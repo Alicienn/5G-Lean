@@ -369,22 +369,23 @@ def saAction (newQfi : Option Nat) (dedicated : Bool) (flows : List Nat) : SaAct
   | none => if flows.isEmpty then .delete else .update flows
 
 /-- The N3IWF may add or remove flows, tells the UE with an INFORMATIONAL request
-carrying the QFIs, deletes an SA without flows and may dedicate SAs to L4S flows. -/
+carrying the QFIs, deletes an SA without flows and may dedicate SAs to L4S flows. The
+default SA is kept: a PDU Session has exactly one, which carries the unmapped flows. -/
 @[req "REQ-23502-4.12.6-009" "REQ-23502-4.12.6-011" "REQ-23502-4.12.6-012"
   "REQ-23502-4.12.6-014"]
 def informational (sa : ChildSa) (add remove : List Nat) : Option ChildSa :=
   let flows := (sa.qfis.filter fun q => !remove.contains q) ++ add
-  if flows.isEmpty then none else some { sa with qfis := flows }
+  if flows.isEmpty && !sa.isDefault then none else some { sa with qfis := flows }
 
-/-- A deleted SA is exactly one left without flows. -/
+/-- A deleted SA is one left without flows, and never the default one. -/
 theorem informational_none (sa : ChildSa) (a r : List Nat) (h : informational sa a r = none) :
-    a = [] := by
+    a = [] ∧ sa.isDefault = false := by
   unfold informational at h
   simp only at h
   split at h
   · rename_i hc
-    rw [List.isEmpty_iff, List.append_eq_nil_iff] at hc
-    exact hc.2
+    rw [Bool.and_eq_true, List.isEmpty_iff, List.append_eq_nil_iff] at hc
+    exact ⟨hc.1.2, by simpa using hc.2⟩
   · simp at h
 
 /-- The UE may reserve or update access resources from the QoS information. -/

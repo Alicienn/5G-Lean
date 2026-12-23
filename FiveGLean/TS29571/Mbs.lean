@@ -18,7 +18,6 @@ open FiveGLean.Spec
 /-! ## Enumerations -/
 
 /-- Table 5.9.3.1-1: `MbsServiceType`. -/
-@[req "REQ-29571-5.9.3.1-001"]
 inductive MbsServiceType where
   | multicast
   | broadcast
@@ -30,6 +29,7 @@ def MbsServiceType.toString : MbsServiceType → String
   | .broadcast => "BROADCAST"
 
 /-- Parses the wire string of `MbsServiceType`. -/
+@[req "REQ-29571-5.9.3.1-001"]
 def MbsServiceType.ofString? : String → Option MbsServiceType
   | "MULTICAST" => some .multicast
   | "BROADCAST" => some .broadcast
@@ -39,7 +39,6 @@ theorem MbsServiceType.ofString?_toString (e : MbsServiceType) : MbsServiceType.
   cases e <;> rfl
 
 /-- Table 5.9.3.2-1: `MbsSessionActivityStatus`. -/
-@[req "REQ-29571-5.9.3.2-001"]
 inductive MbsSessionActivityStatus where
   | active
   | inactive
@@ -51,6 +50,7 @@ def MbsSessionActivityStatus.toString : MbsSessionActivityStatus → String
   | .inactive => "INACTIVE"
 
 /-- Parses the wire string of `MbsSessionActivityStatus`. -/
+@[req "REQ-29571-5.9.3.2-001"]
 def MbsSessionActivityStatus.ofString? : String → Option MbsSessionActivityStatus
   | "ACTIVE" => some .active
   | "INACTIVE" => some .inactive
@@ -103,7 +103,6 @@ theorem BroadcastDeliveryStatus.ofString?_toString (e : BroadcastDeliveryStatus)
   cases e <;> rfl
 
 /-- Table 5.9.3.5-1: `NrRedCapUeInfo`. -/
-@[req "REQ-29571-5.9.3.5-001"]
 inductive NrRedCapUeInfo where
   | nrRedcapUeOnly
   | bothNrRedcapUeAndNonRedcapUe
@@ -117,6 +116,7 @@ def NrRedCapUeInfo.toString : NrRedCapUeInfo → String
   | .nonRedcapUeOnly => "NON_REDCAP_UE_ONLY"
 
 /-- Parses the wire string of `NrRedCapUeInfo`. -/
+@[req "REQ-29571-5.9.3.5-001"]
 def NrRedCapUeInfo.ofString? : String → Option NrRedCapUeInfo
   | "NR_REDCAP_UE_ONLY" => some .nrRedcapUeOnly
   | "BOTH_NR_REDCAP_UE_AND_NON_REDCAP_UE" => some .bothNrRedcapUeAndNonRedcapUe
@@ -135,7 +135,7 @@ abbrev IntendedServiceArea := Bytes
 /-- `MbsFsaId`: 24 bits as six hexadecimal characters, most significant first. -/
 abbrev MbsFsaId := String
 
-@[req "REQ-29571-5.9.2-001" "REQ-29571-5.9.2-002" "REQ-29571-5.9.2-003"]
+@[req "REQ-29571-5.9.2-001" "REQ-29571-5.9.2-002"]
 def isValidMbsFsaId (s : MbsFsaId) : Bool := isHexString 6 s.toList
 
 /-! ## Session identification (Tables 5.9.4.1-1 to 5.9.4.3-1) -/
@@ -146,7 +146,7 @@ structure Tmgi where
   plmnId : PlmnId
   deriving DecidableEq, Repr
 
-@[req "REQ-29571-5.9.4.2-001" "REQ-29571-5.9.4.2-002"]
+@[req "REQ-29571-5.9.4.2-001"]
 def Tmgi.valid (t : Tmgi) : Bool := isHexString 6 t.mbsServiceId.toList && t.plmnId.valid
 
 /-- Table 5.9.4.3-1: `Ssm`. -/
@@ -224,8 +224,7 @@ structure MbsSessionEventReport where
   deriving DecidableEq, Repr
 
 /-- The event time is given when available; some event types carry their data. -/
-@[req "REQ-29571-5.9.4.10-001" "REQ-29571-5.9.4.10-002" "REQ-29571-5.9.4.10-003"
-  "REQ-29571-5.9.4.10-004"]
+@[req "REQ-29571-5.9.4.10-002" "REQ-29571-5.9.4.10-003" "REQ-29571-5.9.4.10-004"]
 def MbsSessionEventReport.valid (timeAvailable : Bool) (r : MbsSessionEventReport) : Bool :=
   (!timeAvailable || r.timeStamp.isSome) &&
   (r.eventType != .ingressTunnelAddChange || r.ingressTunAddrInfo.isSome) &&
@@ -270,7 +269,7 @@ def MbsSessionSubscription.notifies (before : DateTime → DateTime → Bool) (n
   s.expiryTime.all (before now)
 
 /-- The consumer identifier and, on success, the subscription resource URI. -/
-@[req "REQ-29571-5.9.4.7-005" "REQ-29571-5.9.4.7-006" "REQ-29571-5.9.4.7-007"]
+@[req "REQ-29571-5.9.4.7-005" "REQ-29571-5.9.4.7-006"]
 def MbsSessionSubscription.responseValid (consumerKnown createdWithSession : Bool)
     (s : MbsSessionSubscription) : Bool :=
   (!consumerKnown || s.nfcInstanceId.isSome) &&
@@ -368,30 +367,29 @@ structure MbsSession where
   deriving DecidableEq, Repr
 
 /-- A creation request names the session or asks for a TMGI. -/
-@[req "REQ-29571-5.9.4.6-001" "REQ-29571-5.9.4.6-002" "REQ-29571-5.9.4.6-003"]
+@[req "REQ-29571-5.9.4.6-001" "REQ-29571-5.9.4.6-002"]
 def MbsSession.allocRequestValid (s : MbsSession) : Bool :=
   match s.mbsSessionId with
   | none => s.tmgiAllocReq.isSome
   | some i => s.tmgiAllocReq.isNone || i.tmgi.isNone
 
 /-- The response to a TMGI request carries the TMGI and its expiry. -/
-@[req "REQ-29571-5.9.4.6-004" "REQ-29571-5.9.4.6-005" "REQ-29571-5.9.4.6-006"
-  "REQ-29571-5.9.4.6-007"]
+@[req "REQ-29571-5.9.4.6-004" "REQ-29571-5.9.4.6-006"]
 def MbsSession.tmgiResponseValid (req rsp : MbsSession) : Bool :=
   !(req.tmgiAllocReq.getD false) || (rsp.tmgi.isSome && rsp.expirationTime.isSome)
 
 /-- A location dependent session says so. -/
-@[req "REQ-29571-5.9.4.6-008" "REQ-29571-5.9.4.6-009" "REQ-29571-5.9.4.6-010"]
+@[req "REQ-29571-5.9.4.6-008" "REQ-29571-5.9.4.6-009"]
 def MbsSession.locationFlagValid (isLocationDependent : Bool) (s : MbsSession) : Bool :=
   !isLocationDependent || s.locationDependent == some true
 
 /-- The response for a location dependent session assigns an Area Session ID. -/
-@[req "REQ-29571-5.9.4.6-011" "REQ-29571-5.9.4.6-012"]
+@[req "REQ-29571-5.9.4.6-011"]
 def MbsSession.areaSessionResponseValid (req rsp : MbsSession) : Bool :=
   !(req.locationDependent.getD false) || rsp.areaSessionId.isSome
 
 /-- The response to an ingress address request carries the tunnel addresses. -/
-@[req "REQ-29571-5.9.4.6-013" "REQ-29571-5.9.4.6-014" "REQ-29571-5.9.4.6-015"]
+@[req "REQ-29571-5.9.4.6-013" "REQ-29571-5.9.4.6-014"]
 def MbsSession.ingressResponseValid (req rsp : MbsSession) : Bool :=
   !(req.ingressTunAddrReq.getD false) || !rsp.ingressTunAddr.isEmpty
 
@@ -414,15 +412,13 @@ def MbsSession.externalAreaValid (overN33 : Bool) (s : MbsSession) : Bool :=
 
 /-- A request exceeding one MB-SMF's area gets the reduced area, internal or external
 according to the interface (NOTE 3: the two are mutually exclusive). -/
-@[req "REQ-29571-5.9.4.6-021" "REQ-29571-5.9.4.6-022" "REQ-29571-5.9.4.6-023"
-  "REQ-29571-5.9.4.6-025"]
+@[req "REQ-29571-5.9.4.6-021" "REQ-29571-5.9.4.6-023"]
 def MbsSession.reducedAreaValid (overN33 reduced : Bool) (rsp : MbsSession) : Bool :=
   !(rsp.redMbsServArea.isSome && rsp.extRedMbsServArea.isSome) &&
   (!reduced || (if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome))
 
 /-- Multicast-only attributes. -/
-@[req "REQ-29571-5.9.4.6-026" "REQ-29571-5.9.4.6-027" "REQ-29571-5.9.4.6-028"
-  "REQ-29571-5.9.4.6-029"]
+@[req "REQ-29571-5.9.4.6-026" "REQ-29571-5.9.4.6-028"]
 def MbsSession.multicastOnlyValid (s : MbsSession) : Bool :=
   (s.activityStatus.isNone && s.anyUeInd.isNone) || s.serviceType == .multicast
 

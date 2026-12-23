@@ -1,0 +1,937 @@
+batch	29571-b66a68e9-669141	aud-b66a68e9	2026-12-23
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-112	FiveGLean.TS29571.SubscribedDefaultQos.valid	56825a20b0b18fa2	2f4d2a71e1c4f92c	c2950b2557df2e37	isValidFiveQi q.fiveQi && q.arp.valid && q.priorityLevel.all isValidFiveQiPriorityLevel
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-134	FiveGLean.TS29571.RouteInformation.valid	1dc6ffa34b551645	39caf1f923dc0c8a	007ad1605c542447	(r.ipv4Addr.isSome || r.ipv6Addr.isSome)
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-133	FiveGLean.TS29571.RouteToLocation.valid	094f9d747cf76db9	cf7084b49f87fc11	1d0266c5767d47c3	(r.routeInfo.isSome || r.routeProfId.isSome)
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-173	FiveGLean.TS29571.WirelineArea.valid	8cec57a300ff203b	a58926d4b63c9161	a4a49f3f3bbc0e07	a.areaCodeC.isSome.toNat + (!a.combGciAndHfcNIds.isEmpty).toNat == 1
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-174	FiveGLean.TS29571.WirelineServiceAreaRestriction.valid	78118a23e0ade537	de70418e91ff4987	b21dc1a3112fd9a3	r.restrictionType.isSome == r.areas.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-183	FiveGLean.TS29571.UtraLocation.valid	a54764abb039af75	506814ab37d86e15	689ff31cf5a21c43	l.cgi.isSome.toNat + l.sai.isSome.toNat + l.lai.isSome.toNat == 1
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-184	FiveGLean.TS29571.GeraLocation.valid	a54764abb039af75	ce611478fd0ee3ff	0e0ef29570d791af	l.toUtraLocation.valid
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-120	FiveGLean.TS29571.UserLocation.valid	6c814836e0566c6a	c556793f95cc4e3e	ab6633f8cc99865b	(l.eutraLocation.isSome || l.nrLocation.isSome || l.n3gaLocation.isSome ||
+link	29571-b66a68e9-669141	ok	REQ-29571-A.2-121	FiveGLean.TS29571.UserLocation.valid	e861bc56f9a27b7a	c556793f95cc4e3e	ab6633f8cc99865b	l.eutraLocation.isSome || l.nrLocation.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-003	FiveGLean.TS29571.insertAt?	e555b008ffae7a17	0310798fba026533	8a4ccb0691a0f183	if idx ≤ items.length then
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.3.3-003	FiveGLean.TS29571.insertAt?_gt_length	e555b008ffae7a17	a7387aa6ac7ba99f	c1990cb9e289f033	theorem that restates the definition of insertAt?
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-002	FiveGLean.TS29571.jsonAddTokens	8ff93f84a363b26a	83dbc0df79ea584a	8667b0850efbbe2f	| .arr items, [tok], val =>
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-007	FiveGLean.TS29571.jsonRemoveTokens	c372543325ffb231	576f0e7c5a0ea518	ff1155523ad345f3	(removeObjField tok fields).map .obj
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-009	FiveGLean.TS29571.jsonReplaceTokens	c372543325ffb231	5c34d203441083c8	99530ffe3387fe8f	if fields.any (fun p => p.1 == tok) then some (.obj (setObjField tok val fields))
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-005	FiveGLean.TS29571.jsonMoveTokens	32b0eabc2fa4c581	f9cfcec48c350e0a	f96d625f418fe4d7	match jsonGetTokens doc fromToks with
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-006	FiveGLean.TS29571.jsonMoveTokens	7e6570afc14730d0	f9cfcec48c350e0a	f96d625f418fe4d7	if isProperTokenPrefix fromToks pathToks then none
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.3.3-006	FiveGLean.TS29571.jsonMoveTokens_rejects_proper_prefix	7e6570afc14730d0	d4b0deac3e018db8	5d47d26a7db85e43	theorem that restates the first branch of jsonMoveTokens
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-007	FiveGLean.TS29571.isValidTimeNumOffsetChars	e6f64014e13ac761	10b90545825da357	05ee19d1eafd58c7	| some h, some m => h ≤ 23 && m ≤ 59
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-001	FiveGLean.TS29571.isValidIpv6Addr	c8aa8b510e2c9890	8e903a362055d56b	e881674c8c6375ef	if cs.isEmpty || cs.contains '.' then false
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-002	FiveGLean.TS29571.isValidIpv6Prefix	5f93158f4a74badf	24ce7d1980c18e09	ce0ece427b2051cb	(parseCanonicalNatInRange? 0 128 lenCs).isSome
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.2-003	FiveGLean.TS29571.isValidSupportedFeatures	979abdfa4fe60c9a	5d4c43053c240450	7eee5c8c207c484b	rejects the empty string, which the pattern of SupportedFeatures allows
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-004	FiveGLean.TS29571.isValidSupportedFeatures	bd59b865b3e0048d	5d4c43053c240450	7eee5c8c207c484b	only checks the characters, not that each one stands for 4 features
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-004	FiveGLean.TS29571.hexCharFeatureFlags?	bd59b865b3e0048d	1f5a3cb1b75de7c8	b33985a837166187	(v.testBit 3, v.testBit 2, v.testBit 1, v.testBit 0)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-003	FiveGLean.TS29571.SupportedFeatures.supportsFeature	979abdfa4fe60c9a	b18af86ad7b05c15	1e9216ea8b8b3d33	match hexVal? c with
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-005	FiveGLean.TS29571.SupportedFeatures.supportsFeature	d036774ec57cde3e	b18af86ad7b05c15	1e9216ea8b8b3d33	let rev := s.toList.reverse
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-006	FiveGLean.TS29571.hasValidPercentEncoding	c843368b5157b2bf	988288911f1cb22a	5cb63c8a1fc8c9a3	only checks the syntax of percent triplets, not that reserved characters are encoded
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-006	FiveGLean.TS29571.isValidPercentEncodedData	c843368b5157b2bf	664809066ac48637	15e5413e929fff2f	| c :: rest => isUriUnreserved c && go rest
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-006	FiveGLean.TS29571.isValidUri	c843368b5157b2bf	3123d27ee3914129	85b04cea88376907	checks URI syntax, reserved characters are accepted unencoded
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-008	FiveGLean.TS29571.isValidDstSuffixChars	74664c8bac024ff0	55bdd9b10c8ef2d4	04f28d1c39ee35b7	| ['+', '2'] => true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-007	FiveGLean.TS29571.isValidTimeZone	e6f64014e13ac761	20cfa6a6261b4592	b6a0a34e106c04d3	isValidTimeNumOffsetChars (cs.take 6)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-008	FiveGLean.TS29571.isValidTimeZone	74664c8bac024ff0	20cfa6a6261b4592	b6a0a34e106c04d3	isValidDstSuffixChars (cs.drop 6)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-009	FiveGLean.TS29571.isValidMonthOfYear	dff9392049ab86c0	1637e6a0df328b25	00ca0dea29ff208f	only the range 1 to 12, not which month 1 denotes
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-010	FiveGLean.TS29571.isValidMonthOfYear	cf181023c83c99c8	1637e6a0df328b25	00ca0dea29ff208f	only the range 1 to 12, not which month 12 denotes
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-009	FiveGLean.TS29571.monthOfYearName?	dff9392049ab86c0	57686f6e42287a6d	ae83a0d73940bc2f	| 1 => some "January"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-010	FiveGLean.TS29571.monthOfYearName?	cf181023c83c99c8	57686f6e42287a6d	ae83a0d73940bc2f	| 12 => some "December"
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-011	FiveGLean.TS29571.isValidDayOfWeek	20651c24f0a610e5	9c0a7765091aba7e	48119107c7f99b07	only the range 1 to 7, not which day 1 denotes
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-012	FiveGLean.TS29571.isValidDayOfWeek	44bd14b04979a864	9c0a7765091aba7e	48119107c7f99b07	only the range 1 to 7, not which day 7 denotes
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-011	FiveGLean.TS29571.dayOfWeekName?	20651c24f0a610e5	16dc78baf0d8a1c7	31ae3d19b57993a3	| 1 => some "Monday"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-012	FiveGLean.TS29571.dayOfWeekName?	44bd14b04979a864	16dc78baf0d8a1c7	31ae3d19b57993a3	| 7 => some "Sunday"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.2-013	FiveGLean.TS29571.Fqdn.equiv	d49719149a668bcc	fde64050dc53d58c	74ce148da5d4889b	asciiToLower a == asciiToLower b
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.2-013	FiveGLean.TS29571.Fqdn.equiv_refl	d49719149a668bcc	8f24ac140591c2be	0de6d3c721cd9f07	reflexivity of the equivalence says nothing about case
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-013	FiveGLean.TS29571.isValidApiVersionInUri	beeb18e45b0de704	294bcb9171fc6ff0	bcb210dbb9bfad1b	!rest.isEmpty && rest.all isAsciiDigit
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.4.18-001	FiveGLean.TS29571.hasFailedOpIndex	a0b0472c0dce47f3	d758c8a8825b9090	9a5f80864e1d2a4b	requires the wording of the example, any other reason identifying the index is rejected
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.4.6-006	FiveGLean.TS29571.hasFailedOpIndex	0e30b49b7d47cdbe	d758c8a8825b9090	9a5f80864e1d2a4b	requires the wording of the example, any other reason identifying the index is rejected
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.6-001	FiveGLean.TS29571.formatJsonPointerParam	73d639f2cc12c8a0	01073d833956c143	585254d21375092f	identity function, neither the attribute name nor the JSON Pointer encoding is expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-002	FiveGLean.TS29571.formatHeaderParam	d5694b15f31ae178	66697c89ea0e3722	c3a8a6a33fc0c5f3	"header: " ++ name
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-003	FiveGLean.TS29571.formatQueryParam	7d386963e9601fde	ca513758c71ea8ba	4fc49b2e0e47425b	"query: " ++ name
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-004	FiveGLean.TS29571.formatPathVarParam	4386f45e557641ed	d35a284682703459	9741725ca60bcb97	"{" ++ name ++ "}"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-005	FiveGLean.TS29571.formatAccessTokenClaimParam	326b95801b034b97	88dfca5212f8b852	99665d0117cc5deb	"access-token-claim: " ++ name
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.6-001	FiveGLean.TS29571.isValidJsonPointerParam	73d639f2cc12c8a0	c98f40680c5f742d	78ff5b0d178375a3	only checks the pointer syntax, not that it names the attribute
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-002	FiveGLean.TS29571.isValidHeaderParam	d5694b15f31ae178	b89b6fd39c2ad510	e0903b2f3df4b1c7	match stripPrefix? "header: ".toList s.toList with
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-003	FiveGLean.TS29571.isValidQueryParam	7d386963e9601fde	bee35c9fb4c2eae2	3576d02561a05b53	match stripPrefix? "query: ".toList s.toList with
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-004	FiveGLean.TS29571.isValidPathVarParam	4386f45e557641ed	cdb002236e6de5cb	cc7d789c5cdd1fcb	| '{' :: rest =>
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.6-005	FiveGLean.TS29571.isValidAccessTokenClaimParam	326b95801b034b97	e758d3dea05a33f3	27f8325f1c7d7537	match stripPrefix? "access-token-claim: ".toList s.toList with
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.4.6-006	FiveGLean.TS29571.InvalidParam.hasPatchFailureIndex	0e30b49b7d47cdbe	13a7ab53b30f3b5e	53cd1c29536af7c3	requires the wording of the example, any other reason identifying the index is rejected
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.6-006	FiveGLean.TS29571.InvalidParam.hasPatchFailureIndex_none	0e30b49b7d47cdbe	8bfedb786978fcbe	e235440c7393d94b	says only that an absent reason has no index
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-013	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsFormatValid	beeb18e45b0de704	2b2a5c4f497923f7	84022df3434b87f3	!vs.isEmpty && vs.all isValidApiVersionInUri
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.1-004	FiveGLean.TS29571.ProblemDetails.valid	e68cecda68355b34	88c9ca6e85aafaf4	606d983dd14fa1c3	only checks the syntax of supportedFeatures, not the value 0 for no feature
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.1-010	FiveGLean.TS29571.ProblemDetails.valid	3be8f29de230865c	88c9ca6e85aafaf4	606d983dd14fa1c3	only checks the FQDN syntax, not that it is the NRF that rejected the request
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.1-012	FiveGLean.TS29571.ProblemDetails.valid	f3b16f431625d0fd	88c9ca6e85aafaf4	606d983dd14fa1c3	only checks the version syntax, not that the versions are known to be supported
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-013	FiveGLean.TS29571.ProblemDetails.valid	beeb18e45b0de704	88c9ca6e85aafaf4	606d983dd14fa1c3	p.supportedApiVersionsFormatValid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-001	FiveGLean.TS29571.ProblemDetails.titleConsistent	5a920ab9174ff1a8	02b6079bc1f098c7	536ebbbb195d55eb	if a.type == b.type then a.title == b.title else true
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.1-001	FiveGLean.TS29571.ProblemDetails.titleConsistent_refl	5a920ab9174ff1a8	2b3205aa3d8d855b	e43b780e99358cd7	reflexivity says nothing about two occurrences
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-002	FiveGLean.TS29571.ProblemDetails.causeValidInContext	461d5ff20ab779ad	9c3d25f27d58f2fb	52e5b6c6fd53479b	!ctx.appErrorAvailable || p.cause.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-003	FiveGLean.TS29571.ProblemDetails.supportedFeaturesPresentInContext	6a8e171b0b99e6d6	621c7a18eb432d4b	77bdee3547be3e0f	!(ctx.unsupportedQueryParam && ctx.serviceDefinesFeatures) || p.supportedFeatures.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.1-004	FiveGLean.TS29571.ProblemDetails.supportedFeaturesValueValid	e68cecda68355b34	f3aca49abdfea802	f3382666e3730ff3	only the case of a producer without features, the value is not compared with the supported features
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-005	FiveGLean.TS29571.ProblemDetails.accessTokenErrorValidInContext	ea8833f10b4672dc	d79704dd214c1e5c	4d1782d2bb65b873	(!ctx.scpTokenRejectedByNrf || p.accessTokenError.isSome) &&
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-006	FiveGLean.TS29571.ProblemDetails.accessTokenErrorValidInContext	89a37fdfe976867e	d79704dd214c1e5c	4d1782d2bb65b873	| some e, some exp => e == exp
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-007	FiveGLean.TS29571.ProblemDetails.accessTokenRequestValidInContext	b9e1127cda9c62cb	fbb9b7a77e456993	1fd8a065d21efb0f	ctx.scpTokenRejectedByNrf &&
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-008	FiveGLean.TS29571.ProblemDetails.accessTokenRequestValidInContext	757bfd5bb372eda9	fbb9b7a77e456993	1fd8a065d21efb0f	| some exp => r == exp
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-009	FiveGLean.TS29571.ProblemDetails.nrfIdValidInContext	b9e1127cda9c62cb	038ea4a63920a57f	ea7de45c86fd056b	ctx.scpTokenRejectedByNrf &&
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-010	FiveGLean.TS29571.ProblemDetails.nrfIdValidInContext	3be8f29de230865c	038ea4a63920a57f	ea7de45c86fd056b	| some exp => Fqdn.equiv n exp
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-011	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsValidInContext	d247e03b7e489d48	fbe7f7af90ab97d6	c5cec369456d54d3	ctx.scpMajorVersionMismatch &&
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.4.1-012	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsValidInContext	f3b16f431625d0fd	fbe7f7af90ab97d6	c5cec369456d54d3	accepts an empty list, which contains no supported version
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.1-014	FiveGLean.TS29571.ProblemDetails.noProfileMatchInfoValidInContext	3c28b05cdefdfedc	d7fb7b34717364e7	8b5a24ceee5c1423	| some _ => ctx.scpDiscoveryNoProfiles
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.3-001	FiveGLean.TS29571.PatchItem.valid	ccb4ed57759d86ec	1b2f4b3e97803ab8	4f69d6ea62aa766f	isValidJsonPointer item.path &&
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.3-002	FiveGLean.TS29571.PatchItem.valid	84f6bd8451c27c86	1b2f4b3e97803ab8	4f69d6ea62aa766f	| .move | .copy =>
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.3-003	FiveGLean.TS29571.PatchItem.valid	c6be446e8b2ea679	1b2f4b3e97803ab8	4f69d6ea62aa766f	| .add | .replace | .test => item.value.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.3-005	FiveGLean.TS29571.PatchItem.valid	759ab638c9641f1e	1b2f4b3e97803ab8	4f69d6ea62aa766f	nothing in this declaration says that the null value is accepted
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.3-004	FiveGLean.TS29571.PatchItem.validWithType	24488273eec06428	359155252dd20392	6029f715f537d553	only the JSON kind is compared, not the data type of the resource
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.3-005	FiveGLean.TS29571.PatchItem.validWithType	759ab638c9641f1e	359155252dd20392	6029f715f537d553	| some .null => true
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.3-005	FiveGLean.TS29571.PatchItem.null_allowed_validWithType	759ab638c9641f1e	b41617f2aa3f5c4d	54c3ef2a63889e23	theorem that restates a branch of validWithType
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-004	FiveGLean.TS29571.ChangeItem.fromValid	07311dcb58f4462b	73ac0f2ee7526bf5	7834aad799d8d45b	| some f => isValidJsonPointer f && !isProperJsonPointerPrefix f item.path
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-006	FiveGLean.TS29571.ChangeItem.fromValid	7e6570afc14730d0	73ac0f2ee7526bf5	7834aad799d8d45b	!isProperJsonPointerPrefix f item.path
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.8-001	FiveGLean.TS29571.ChangeItem.fromValid	0bdce395bbd25e10	73ac0f2ee7526bf5	7834aad799d8d45b	| .move =>
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-001	FiveGLean.TS29571.ChangeItem.newValuePresent	ee88c28c86c1c40a	de6c25ab29f53b33	f9e7a64150b908c7	| .add | .replace => item.newValue.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-008	FiveGLean.TS29571.ChangeItem.newValuePresent	76908aceb1818873	de6c25ab29f53b33	f9e7a64150b908c7	| .add | .replace => item.newValue.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.8-003	FiveGLean.TS29571.ChangeItem.newValuePresent	bc9e5c6bbdd94a3a	de6c25ab29f53b33	f9e7a64150b908c7	| .add | .replace => item.newValue.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.8-002	FiveGLean.TS29571.ChangeItem.origValueValid	b98696710e5f0d55	852c20cca88da964	73cd1400f575e173	| .add => item.origValue.isNone
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.8-004	FiveGLean.TS29571.ChangeItem.validWithType	8b4a906a0f1fd1d3	0241c3f5e19dede6	35371480b216de23	only the JSON kind is compared, not the data type of the resource
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.8-005	FiveGLean.TS29571.ChangeItem.validWithType	759ab638c9641f1e	0241c3f5e19dede6	35371480b216de23	| some .null => true
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.8-005	FiveGLean.TS29571.ChangeItem.validWithType_null_allowed	759ab638c9641f1e	9a771daf75e521ea	43d340f151118c0f	theorem that restates a branch of validWithType
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-001	FiveGLean.TS29571.ChangeItem.apply	ee88c28c86c1c40a	71b5ff0974a80d49	1b3f16b7e6557faf	| some v => jsonAddTokens doc pathToks v
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-004	FiveGLean.TS29571.ChangeItem.apply	07311dcb58f4462b	71b5ff0974a80d49	1b3f16b7e6557faf	match item.fromPtr.bind parseJsonPointer? with
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.3.3-008	FiveGLean.TS29571.ChangeItem.apply	76908aceb1818873	71b5ff0974a80d49	1b3f16b7e6557faf	| some v => jsonReplaceTokens doc pathToks v
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.9-001	FiveGLean.TS29571.NotifyItem.equivalentOn	2a1aa609f25a7d70	88968e7b40fc925a	5ca1a08f5b13aeab	compares two notifications, does not say that the receiver supports every way
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.9-001	FiveGLean.TS29571.NotifyItem.equivalentOn_refl	2a1aa609f25a7d70	7d66c5f11650cc2e	e89811703239f487	reflexivity says nothing about the two ways of expressing a removal
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.13-001	FiveGLean.TS29571.CnfUnit.eval	30a7910e9fb5dd2b	c9b64ad68d649883	bc9cac89dc6212af	u.cnfUnit.any (Atom.eval env)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.13-001	FiveGLean.TS29571.CnfUnit.eval_nil	30a7910e9fb5dd2b	c689dae2fbc74bdf	675bb2415be667cb	only the value of the empty unit
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.14-001	FiveGLean.TS29571.DnfUnit.eval	7aa11a7a4108cf2b	2d54c83e0f7f82e5	ee9d99db58265307	u.dnfUnit.all (Atom.eval env)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.14-001	FiveGLean.TS29571.DnfUnit.eval_nil	7aa11a7a4108cf2b	3990f510ff1f46bc	634e427c540bcd6f	only the value of the empty unit
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.11-001	FiveGLean.TS29571.Cnf.eval	c205a1f234f3e6c0	408176f79af0e97a	5f247783f9cd42cb	c.cnfUnits.all (CnfUnit.eval env)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.11-001	FiveGLean.TS29571.Cnf.eval_nil	c205a1f234f3e6c0	091b845336d1d607	9788466c58b28087	only the value of the empty formula
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.12-001	FiveGLean.TS29571.Dnf.eval	529249c161165118	9cbe6c7c1e668052	9602127575f01b1b	d.dnfUnits.any (DnfUnit.eval env)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.12-001	FiveGLean.TS29571.Dnf.eval_nil	529249c161165118	b6e361dac294a5c0	a4c11ecf33e52573	only the value of the empty formula
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.4.18-001	FiveGLean.TS29571.ReportItem.hasPatchFailureIndex	a0b0472c0dce47f3	b2c868d2c409525b	6830f1be0d20c5eb	requires the wording of the example, any other reason identifying the index is rejected
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.18-001	FiveGLean.TS29571.ReportItem.hasPatchFailureIndex_none	a0b0472c0dce47f3	e0ceb7fa438bd1f9	806fbc2dcefac54b	says only that an absent reason has no index
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.20-001	FiveGLean.TS29571.Property.valid	eacc0557b8558c21	ceab309b23a5b091	620f95ca8ba80daf	| some v => isValidJsonText v
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.20-001	FiveGLean.TS29571.Property.valid_none_value	eacc0557b8558c21	5bdc6fe3a10326e4	f653284a02c1e107	says only that an absent value is accepted
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.19-001	FiveGLean.TS29571.HalTemplate.resolveMethod	de140c306f4654db	2fc3945907aacce0	9d43c521ee33d3f3	(HttpMethod.ofString? raw).getD .get
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.19-002	FiveGLean.TS29571.HalTemplate.resolveMethod	02a51676066bdd51	2fc3945907aacce0	9d43c521ee33d3f3	(HttpMethod.ofString? raw).getD .get
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.19-003	FiveGLean.TS29571.HalTemplate.resolveContentType	626255fb1ddadbc4	6a43d405223462e8	0721ea11cf92880f	if recognized.contains ct then ct else "application/json"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.19-004	FiveGLean.TS29571.HalTemplate.resolveContentType	531c6105a9fb0946	6a43d405223462e8	0721ea11cf92880f	| some ct => if recognized.contains ct then ct else "application/json"
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.4.19-001	FiveGLean.TS29571.HalTemplate.valid	de140c306f4654db	9672ac2c9a486a06	5c519a870d1e94b7	checks the properties, says nothing about the HTTP method
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.2.4.19-003	FiveGLean.TS29571.HalTemplate.valid	626255fb1ddadbc4	9672ac2c9a486a06	5c519a870d1e94b7	checks the properties, says nothing about the media type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.19-005	FiveGLean.TS29571.HalTemplate.valid	6b62f3f4c9d960d1	9672ac2c9a486a06	5c519a870d1e94b7	validates the listed properties, not that they are included in the request body
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.19-002	FiveGLean.TS29571.HalTemplate.resolveMethod_unknown	02a51676066bdd51	9a5bcaa4c26c8e64	1379b8c5c7b9c433	theorem that restates the definition of resolveMethod
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.19-001	FiveGLean.TS29571.HalTemplate.resolveMethod_toString	de140c306f4654db	8ba10e6bf897c9e0	a8321330f42ddad7	round trip of the method names, not that the link method is applied
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.19-004	FiveGLean.TS29571.HalTemplate.resolveContentType_none	531c6105a9fb0946	3246b73d82e7d665	1fa7abf88b29960f	theorem that restates a branch of resolveContentType
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.21-001	FiveGLean.TS29571.RedirectResponse.validFor	0701c30ac5fd4bcb	e7b7dc6c2f5a257d	121b8b5e06dfb5a3	| .scpToScp => r.cause == some "SCP_REDIRECTION"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.21-002	FiveGLean.TS29571.RedirectResponse.validFor	509d10b1d6a16fcc	e7b7dc6c2f5a257d	121b8b5e06dfb5a3	| .seppToSeppNonN32 => r.cause == some "SEPP_REDIRECTION"
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.21-001	FiveGLean.TS29571.RedirectResponse.validFor_scp	0701c30ac5fd4bcb	a71421c2a88845b1	c6481bcc3e47884b	theorem that restates a branch of validFor
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.21-002	FiveGLean.TS29571.RedirectResponse.validFor_sepp	509d10b1d6a16fcc	861dfa9cf92f588e	dd091dba2f49b0d7	theorem that restates a branch of validFor
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.25-001	FiveGLean.TS29571.StringMatchingCondition.valid	5974597d073d0b38	4737e1a962de5e9e	2434450ee68009c7	| _ => c.matchingString.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.25-001	FiveGLean.TS29571.StringMatchingCondition.valid_matchAll	5974597d073d0b38	0040cdfc62d7d5f3	0f5cbd5e7dfc7deb	theorem that restates a branch of valid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.2.4.24-001	FiveGLean.TS29571.StringMatchingRule.matches	d0902d4eff6612fb	11cce10053a67551	0b2ab57cbbb7c197	r.stringMatchingConditions.all (fun c => c.matches candidate)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.2.4.24-001	FiveGLean.TS29571.StringMatchingRule.matches_cons	d0902d4eff6612fb	66b02372c6754046	d7d9c13cfea1b52f	theorem that restates the definition of matches
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-001	FiveGLean.TS29571.isValidDnn	5310cb59ee20b920	58cb2ea6df1acc27	711b2b5af9f2e793	the rules of TS 23.003 on the Network and Operator Identifiers are not checked
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.2-002	FiveGLean.TS29571.isValidDnn	eaa21144aa8fcac4	58cb2ea6df1acc27	711b2b5af9f2e793	(splitOnChar '.' s.toList).all
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.2-003	FiveGLean.TS29571.dnnEquiv	c259026ed0f284c9	9673ddce700fcfbf	80927710719175ef	asciiToLower a == asciiToLower b
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.2-004	FiveGLean.TS29571.isValidWildcardDnn	cb2e907529dae0b3	05953dbd978a92a6	08cc8e5548d381a3	s == "*"
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-011	FiveGLean.TS29571.Supi.classify	8caf5d179c5adef4	59114da0fa9f4fd4	74374ae24bcfd0ab	classifies the prefix, does not require one of the four kinds
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.2-012	FiveGLean.TS29571.Supi.classify	cd4e6f285db7ce2c	59114da0fa9f4fd4	74374ae24bcfd0ab	IdPrefixKind.imsi.body? s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-013	FiveGLean.TS29571.Supi.ofImsi	f1520bc56961f18e	aea555a1eb8e5d39	4cd939a6de707313	prefixes any string, the IMSI format is not required
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-014	FiveGLean.TS29571.Supi.ofNai	bc94c12bc93a7265	8e7d8ecfa0c41465	1c772a1957903d37	prefixes any string, the NAI format is not required
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-015	FiveGLean.TS29571.Supi.ofWireline	a07fd144a9f6868d	d061b0c5faa8b177	fe980e67060d1413	prefixes any string, the GCI format is not required
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-016	FiveGLean.TS29571.Supi.ofWireline	08f89ac6db6ad7c9	d061b0c5faa8b177	fe980e67060d1413	prefixes any string, the GLI format is not required
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.2-017	FiveGLean.TS29571.Supi.lowerWithHyphenOnly	a7768da06b4e2b3b	781380c5725204d1	1c5019a134588843	isAsciiDigit c || ('a' ≤ c && c ≤ 'z') || c == '-'
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-005	FiveGLean.TS29571.Gpsi.classify	6fdd33e1b3898fc6	455be582ab3d51b9	8c8f4f5cecccae43	classifies the prefix, does not require an External Id or an MSISDN
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.2-006	FiveGLean.TS29571.Gpsi.classify	cd4e6f285db7ce2c	455be582ab3d51b9	8c8f4f5cecccae43	IdPrefixKind.msisdn.body? s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-007	FiveGLean.TS29571.Gpsi.ofExternalId	f0e803886a9a1204	027c3c382fc0a070	03b056a2c0956bef	concatenates any strings, the External Identifier format is not required
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-008	FiveGLean.TS29571.Gpsi.ofMsisdn	a1a6a3cd16516a80	a652ad1783cf89c2	43d326bd45f49e8f	prefixes any string, the MSISDN format is not required
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-010	FiveGLean.TS29571.PeiKind	6f888f94b8592961	54979061264a81b0	267629452de91d3b	only the names of the kinds of identifier
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.3.2-018	FiveGLean.TS29571.isUuidV4	60c557a8ad3595ee	1adec9b9bf2405dc	672c94adf9e56b33	accepts UUIDs whose variant is not that of RFC 9562
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.3.2-019	FiveGLean.TS29571.nfInstanceIdEquiv	b7a5e24061c85579	149038821b62edd8	7f62201f0e19655b	the lower case formatting by the sender is missing
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.2-009	FiveGLean.TS29571.GroupServiceId.service	9cc10e2592c83b60	f99255297aeb581f	f734f8b2f9e2c533	if n = 1 then .nasCongestionControl
+link	29571-b66a68e9-669141	ok	REQ-29571-5.3.3.1-001	FiveGLean.TS29571.GroupServiceId.maySendTo	704e08cc0064f17d	a66e46116e6d846f	3c94fa824fa0b9d3	hplmn || roamingAllows || !(1000 < n)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.3.1-001	FiveGLean.TS29571.MediaResourceType	06fa37381f179c5d	0d90e7a3b4c045e4	24fa142ba8fcf981	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.3.2-001	FiveGLean.TS29571.MediaProxy	cf2dd4cf92095c6a	ecce6b01afae916f	b743d2ba823272ca	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.3.3-001	FiveGLean.TS29571.SecuritySetup	0a2d61d69953557e	c4e6bdc47566787d	602d7186425f0970	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.3.4-001	FiveGLean.TS29571.BdcUsedBy	2e27cfce31352f68	43449cf5319ce1f9	6f6174839bd2de09	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.3.5-001	FiveGLean.TS29571.AdcEndpointType	12fc8a24aa468c0c	f6a9b2da57f4eecd	e8a88c06131b1709	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.3.6-001	FiveGLean.TS29571.ImsEvent	7d32493830443ce4	dab999c072b789b2	4e5c4b7a13a2c1f9	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.3.10-001	FiveGLean.TS29571.RenderingMode	9f7d45cd2e0602d7	8ba28fcc53f1afe6	790a66d22ceb106e	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.4.5-001	FiveGLean.TS29571.AppBindingInfo.dcInfos	2a637b6555bcb604	a93ec0d359728ff8	2c4833ad3b4a6dc7	the recommendation to the sender to use appDcInfoList is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.7-001	FiveGLean.TS29571.MdcEndpoint.valid	fecdd9c04df7b182	697c1d99057e3a47	ef1e7db03b9a975b	(!sctpOverDtls || e.sctpPort.isSome)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.7-002	FiveGLean.TS29571.MdcEndpoint.valid	efad0f6f616c0c4f	697c1d99057e3a47	ef1e7db03b9a975b	(!dtls || e.fingerprint.isSome || !e.fingerprints.isEmpty)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.7-003	FiveGLean.TS29571.MdcEndpoint.valid	efad0f6f616c0c4f	697c1d99057e3a47	ef1e7db03b9a975b	(!dtls || e.fingerprint.isSome || !e.fingerprints.isEmpty)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.7-004	FiveGLean.TS29571.MdcEndpoint.setupValid	7af483e7371fd09f	4bd303185bacadae	b6839c8746716107	e.securitySetup.isNone || dtls
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.8-001	FiveGLean.TS29571.ImsReportingOptions.mode	c3c9b9943122abe5	8e695bd20a32924c	e4b481404f52aa8f	o.reportMode.getD .onEventDetection
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.8-002	FiveGLean.TS29571.ImsReportingOptions.oneTimeValid	6341307c12325b29	d106c3cb3b2b5c95	167e0b02f37ff65b	(o.reportMode.isNone && immediateReport
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.8-003	FiveGLean.TS29571.ImsReportingOptions.oneTimeValid	4a0de422f49ae9e9	d106c3cb3b2b5c95	167e0b02f37ff65b	o.oneTimeReport.isNone ||
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.8-005	FiveGLean.TS29571.ImsReportingOptions.periodicValid	6a91df4bf02ba53b	b88fefe2cc509310	747bba744238e023	(o.reportPeriod.isSome &&
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.8-004	FiveGLean.TS29571.ImsReportingOptions.memberExhausted	c7dbc68a141e7078	3742485754b83394	d45b82b65d2b61c7	o.maxNumOfReports.any (· ≤ sentToUe)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.8-006	FiveGLean.TS29571.ImsReportingOptions.responseExpiryValid	e7f76cd6ac7b5037	fce0e209512ee345	b3dbeae28774c423	(!policyNeedsExpiry || o.expiry.isSome)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.11.4.8-007	FiveGLean.TS29571.ImsReportingOptions.responseExpiryValid	ac9fdf4356dd3100	fce0e209512ee345	b3dbeae28774c423	nothing says that monitoring ceases and the subscription becomes invalid at expiry
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.8-008	FiveGLean.TS29571.ImsReportingOptions.responseExpiryValid	802e4354f3d302ae	fce0e209512ee345	b3dbeae28774c423	o.expiry == some now
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.11-001	FiveGLean.TS29571.ImsEventFilter.validFor	e9dde1befc7a4102	8c431fe14bdc6662	f2bab96e34c1310f	f.appBindingInfo.isNone ||
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.14-001	FiveGLean.TS29571.AdcReport.valid	00c6513d001f0629	76d9763cd64b1974	726c9d75fee853ef	r.adcStatus != .adcIwkEstablished || r.callingId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.18-001	FiveGLean.TS29571.structuredComponents	11d00cf56ccc43d0	505eecbeef7540ea	7dc10e1a534d3baf	(splitOnChar ',' c).map String.ofList
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.19-001	FiveGLean.TS29571.structuredComponents	11d00cf56ccc43d0	505eecbeef7540ea	7dc10e1a534d3baf	(splitOnChar ',' c).map String.ofList
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.20-001	FiveGLean.TS29571.CommunicationsProperties.mayUseLanguage	c71fb090d1c4761b	676df634c0f6859e	9f8bdac776a70daf	p.langs.contains tag
+link	29571-b66a68e9-669141	ok	REQ-29571-5.11.4.24-001	FiveGLean.TS29571.AudioVideoMedia.matchesMLine	a27013b7c82d292b	4e72f3bab3ed7e16	f47a38379432516f	a.transportProto == proto && fmts.contains a.fmt
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.3.1-001	FiveGLean.TS29571.MbsServiceType	e65fca1637e858bc	7a544e930106c077	2846529578c06e5c	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.3.2-001	FiveGLean.TS29571.MbsSessionActivityStatus	652965824d10f361	525180bcc3193d7e	f4f1f3830d3f3d9a	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.3.5-001	FiveGLean.TS29571.NrRedCapUeInfo	1b7ea23a2c22364e	da58888f60e7d7fc	27edbfee2a042ea8	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.2-001	FiveGLean.TS29571.isValidMbsFsaId	636538da12cdb54f	a71b73cef2e23591	5fd158dea47cdbab	isHexString 6 s.toList
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.2-002	FiveGLean.TS29571.isValidMbsFsaId	2449b549bc2ef23b	a71b73cef2e23591	5fd158dea47cdbab	isHexString 6 s.toList
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.2-003	FiveGLean.TS29571.isValidMbsFsaId	891bcf5074195e47	a71b73cef2e23591	5fd158dea47cdbab	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.2-001	FiveGLean.TS29571.Tmgi.valid	2449b549bc2ef23b	5f50b3c891376199	ece45de6d0ecddef	isHexString 6 t.mbsServiceId.toList
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.2-002	FiveGLean.TS29571.Tmgi.valid	2f4133bd449f5e22	5f50b3c891376199	ece45de6d0ecddef	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.10-001	FiveGLean.TS29571.MbsSessionEventReport.valid	e119b6d001b51976	6a7ac963f08cbdb0	aabd89e9ea0bb6c7	only the presence, not that it is the time the event is generated
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.10-002	FiveGLean.TS29571.MbsSessionEventReport.valid	638afd19ff0c0b49	6a7ac963f08cbdb0	aabd89e9ea0bb6c7	!timeAvailable || r.timeStamp.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.10-003	FiveGLean.TS29571.MbsSessionEventReport.valid	fbc0f32305f7e670	6a7ac963f08cbdb0	aabd89e9ea0bb6c7	r.eventType != .ingressTunnelAddChange || r.ingressTunAddrInfo.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.10-004	FiveGLean.TS29571.MbsSessionEventReport.valid	081b33e69c593ebc	6a7ac963f08cbdb0	aabd89e9ea0bb6c7	r.eventType != .broadcastDeliveryStatus || r.broadcastDelStatus.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.8-001	FiveGLean.TS29571.MbsSessionEventReportList.valid	a64964944d08a230	4d438587d8234d7f	fb1da6f04eeab58f	subscriptionCorrId.isNone || l.notifyCorrelationId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.7-001	FiveGLean.TS29571.MbsSessionSubscription.idsValid	a5add5a418e7f26a	1fb5e1095573cabe	b7f79b2e44c28807	s.mbsSessionId.isSome &&
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.7-002	FiveGLean.TS29571.MbsSessionSubscription.idsValid	586fb7faef5225b9	1fb5e1095573cabe	b7f79b2e44c28807	!locationDependent || s.areaSessionId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.7-003	FiveGLean.TS29571.MbsSessionSubscription.notifies	59e6e8979a47f94f	813dd1bfbb302e5e	d94d07a22fa2d9a3	s.expiryTime.all (before now)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.7-004	FiveGLean.TS29571.MbsSessionSubscription.notifies	2d6572853fb59d9b	813dd1bfbb302e5e	d94d07a22fa2d9a3	s.expiryTime.all (before now)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.7-005	FiveGLean.TS29571.MbsSessionSubscription.responseValid	64b770af31c63d0f	6dd6e5015fbda543	7d4393feab7a3a2f	!consumerKnown || s.nfcInstanceId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.7-006	FiveGLean.TS29571.MbsSessionSubscription.responseValid	7d9611bffc92dfc6	6dd6e5015fbda543	7d4393feab7a3a2f	!createdWithSession || s.mbsSessionSubscUri.any isValidUri
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.7-007	FiveGLean.TS29571.MbsSessionSubscription.responseValid	fcb2792f5239f3cd	6dd6e5015fbda543	7d4393feab7a3a2f	only the URI syntax, not that it is the individual subscription resource
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.19-001	FiveGLean.TS29571.MbsQoSReq.valid	c33048f5276997d6	210d6e32092f3676	98d245e1212ed12f	r.averWindow.isNone || resourceType != .nonGbr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-001	FiveGLean.TS29571.MbsSession.allocRequestValid	ddf78a68c1762db2	ab58eb89f6db802a	7d501560f4f0b79b	| none => s.tmgiAllocReq.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-002	FiveGLean.TS29571.MbsSession.allocRequestValid	2dd5c308976e2a23	ab58eb89f6db802a	7d501560f4f0b79b	| some i => s.tmgiAllocReq.isNone || i.tmgi.isNone
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-003	FiveGLean.TS29571.MbsSession.allocRequestValid	45604b19ffa7685d	ab58eb89f6db802a	7d501560f4f0b79b	says when the flag may be present, not how it is set
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-004	FiveGLean.TS29571.MbsSession.tmgiResponseValid	3d3d7d7d1b3dc480	70a33e1705132c5b	3986930ca253950f	rsp.tmgi.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-005	FiveGLean.TS29571.MbsSession.tmgiResponseValid	d554bd55d1e5045b	70a33e1705132c5b	3986930ca253950f	only the presence, not that it is the TMGI allocated to the session
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-006	FiveGLean.TS29571.MbsSession.tmgiResponseValid	17e47f6eabc3c56f	70a33e1705132c5b	3986930ca253950f	rsp.expirationTime.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-007	FiveGLean.TS29571.MbsSession.tmgiResponseValid	53158eef8cb703da	70a33e1705132c5b	3986930ca253950f	only the presence, not that it is the expiry time of the allocated TMGI
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-008	FiveGLean.TS29571.MbsSession.locationFlagValid	95fc6f7db8eb1cba	dcd569da1354901c	ae91810a42e5f2af	!isLocationDependent || s.locationDependent == some true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-009	FiveGLean.TS29571.MbsSession.locationFlagValid	037ad51a308ddd16	dcd569da1354901c	ae91810a42e5f2af	!isLocationDependent ||
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-010	FiveGLean.TS29571.MbsSession.locationFlagValid	45604b19ffa7685d	dcd569da1354901c	ae91810a42e5f2af	nothing stops the value true for a session that is not location dependent
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-011	FiveGLean.TS29571.MbsSession.areaSessionResponseValid	13213e88fe73136f	6a21e34c4af87a57	2d91bd254ea4c7ef	!(req.locationDependent.getD false) || rsp.areaSessionId.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-012	FiveGLean.TS29571.MbsSession.areaSessionResponseValid	18658e807511f302	6a21e34c4af87a57	2d91bd254ea4c7ef	only the presence, not that it is the identifier assigned by the MB-SMF
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-013	FiveGLean.TS29571.MbsSession.ingressResponseValid	45604b19ffa7685d	8dad8aa5e5cc52d8	c2015e900b260b93	req.ingressTunAddrReq.getD false
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-014	FiveGLean.TS29571.MbsSession.ingressResponseValid	6f6823391fc50845	8dad8aa5e5cc52d8	c2015e900b260b93	!rsp.ingressTunAddr.isEmpty
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-015	FiveGLean.TS29571.MbsSession.ingressResponseValid	bff8ca65f61f7b87	8dad8aa5e5cc52d8	c2015e900b260b93	only the presence, not that these are the allocated addresses
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-016	FiveGLean.TS29571.MbsSession.ssmValid	a90619bbe5164112	41531b9f5156cb62	1a02301fd3fa7587	!multicastTransport || (s.mbsSessionId.any (·.ssm.isSome)) || s.ssm.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-017	FiveGLean.TS29571.MbsSession.areaAllowed	7e3cf85cb9ff4f8e	31e38f42621815ef	2de69d31231f8a37	(s.mbsServiceArea.isNone && s.extMbsServiceArea.isNone)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-018	FiveGLean.TS29571.MbsSession.areaAllowed	7e3cf85cb9ff4f8e	31e38f42621815ef	2de69d31231f8a37	s.locationDependent.getD false || localSession
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-019	FiveGLean.TS29571.MbsSession.externalAreaValid	27b883ca2be40166	dbef4e2bfb3e6423	1e454f69dbe07aab	overN33 || (s.extMbsServiceArea.isNone && s.extRedMbsServArea.isNone)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-020	FiveGLean.TS29571.MbsSession.externalAreaValid	0e7e7086fb5c3038	dbef4e2bfb3e6423	1e454f69dbe07aab	s.extMbsServiceArea.all ExternalMbsServiceArea.valid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-024	FiveGLean.TS29571.MbsSession.externalAreaValid	27b883ca2be40166	dbef4e2bfb3e6423	1e454f69dbe07aab	overN33 || (s.extMbsServiceArea.isNone && s.extRedMbsServArea.isNone)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-021	FiveGLean.TS29571.MbsSession.reducedAreaValid	764e4dc6955436ce	3d131ce7952246df	e6b4409ec85a361b	!reduced || (if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-022	FiveGLean.TS29571.MbsSession.reducedAreaValid	972211d8dc1cc02e	3d131ce7952246df	e6b4409ec85a361b	only the presence, not that it is the area in which the session was created
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-023	FiveGLean.TS29571.MbsSession.reducedAreaValid	764e4dc6955436ce	3d131ce7952246df	e6b4409ec85a361b	!reduced || (if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-025	FiveGLean.TS29571.MbsSession.reducedAreaValid	b679019c106ab804	3d131ce7952246df	e6b4409ec85a361b	the geographical or civic alternative is not checked for the reduced area
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-026	FiveGLean.TS29571.MbsSession.multicastOnlyValid	7353eb061040a6f9	1cce97013a08bcd1	6c065a5729d6c833	s.serviceType == .multicast
+link	29571-b66a68e9-669141	noreq	REQ-29571-5.9.4.6-027	FiveGLean.TS29571.MbsSession.multicastOnlyValid	b8d91bfbaf37f8fc	1cce97013a08bcd1	6c065a5729d6c833	a description of the attribute, not a requirement
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-028	FiveGLean.TS29571.MbsSession.multicastOnlyValid	7353eb061040a6f9	1cce97013a08bcd1	6c065a5729d6c833	(s.activityStatus.isNone && s.anyUeInd.isNone) || s.serviceType == .multicast
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.9.4.6-029	FiveGLean.TS29571.MbsSession.multicastOnlyValid	45604b19ffa7685d	1cce97013a08bcd1	6c065a5729d6c833	says where the flag is allowed, not what its values mean
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-030	FiveGLean.TS29571.MbsSession.mayJoin	1c1787304146421b	5077743b2a8d93e5	24435beb17af579b	s.anyUeInd.getD false || authorised
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.6-031	FiveGLean.TS29571.MbsSession.fsaValid	bda1d4fc8b50c27a	8fe82bd9c1b1e415	b7a00b0a8c51c123	s.mbsFsaIdList.isEmpty || s.serviceType == .broadcast
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.13-001	FiveGLean.TS29571.MbsKeyInfo.idsValid	bbf8981b83dd4aae	7e7eaff896dcb960	3512f9504378f023	isBase64OfLength 3 k.keyDomainId
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.13-002	FiveGLean.TS29571.MbsKeyInfo.idsValid	43123653d2d21866	7e7eaff896dcb960	3512f9504378f023	isBase64OfLength 4 k.mskID
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.13-003	FiveGLean.TS29571.MbsKeyInfo.mskValid	2e5a88475e1ee842	2ac715862e35c4da	15678165d2d17a43	k.msk.isSome != updateRequest
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.13-004	FiveGLean.TS29571.MbsKeyInfo.mskValid	204a26250e67a180	2ac715862e35c4da	15678165d2d17a43	k.msk.all (isBase64OfLength 16)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.13-005	FiveGLean.TS29571.MbsKeyInfo.mtkValid	e231e0ef60b0a803	db2d634ef221a994	28bac8f5323d750f	k.mtkID.all (isBase64OfLength 2)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.13-006	FiveGLean.TS29571.MbsKeyInfo.mtkValid	8c8325c8e3e0f96b	db2d634ef221a994	28bac8f5323d750f	k.mtk.all (isBase64OfLength 16)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.9.4.12-001	FiveGLean.TS29571.MbsSecurityContext.valid	30a13104685727be	994221a2e8e8ce77	42a5fd2b7f23070f	c.keyList.all (fun e => e.1.toList.length ≤ 32)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.7.3.1-001	FiveGLean.TS29571.RoamingOdb	bd363448ec06c2ad	1698b1f19c36b96f	11c3206fc5e1d4ce	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.7.3.2-001	FiveGLean.TS29571.OdbPacketServices	90a583c3897b1c2c	d9fa9041b79e1630	d06b75e996fbd4ac	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.8.2-001	FiveGLean.TS29571.mkSmfChargingId	11351636c946e1ef	0a86c572b6012a11	b5d5212942f5bc37	neither the Uint32 range nor the uniqueness within the SMF is checked
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.8.2-002	FiveGLean.TS29571.mkSmfChargingId	8ea33e90311b7b7c	0a86c572b6012a11	b5d5212942f5bc37	any string is accepted as the SMF instance identifier
+link	29571-b66a68e9-669141	ok	REQ-29571-5.12.2-001	FiveGLean.TS29571.isValidAiotAreaCode	2449b549bc2ef23b	7772a31b2ca54e3c	c5712a68142b432f	isHexString 6 s.toList
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.12.2-002	FiveGLean.TS29571.isValidAiotAreaCode	8f4b39cddb3e05eb	7772a31b2ca54e3c	c5712a68142b432f	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.12.2-003	FiveGLean.TS29571.isValidAiotAreaCode	f33259ab3ac6d01c	7772a31b2ca54e3c	c5712a68142b432f	the octet coding of TS 32.422 is not expressed
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-001	FiveGLean.TS29571.ipv6_openapi_statements	e6cd0bd2e8b3960c	71edb7305c91ca4c	aa178df5209ebc2f	one example value, not the rule
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-002	FiveGLean.TS29571.ipv6_openapi_statements	e6cd0bd2e8b3960c	71edb7305c91ca4c	aa178df5209ebc2f	one example value, not the rule
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-003	FiveGLean.TS29571.ipv6_openapi_statements	5f93158f4a74badf	71edb7305c91ca4c	aa178df5209ebc2f	one example value, not the rule
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-004	FiveGLean.TS29571.ipv6_openapi_statements	ab24ba6a47a4c59e	71edb7305c91ca4c	aa178df5209ebc2f	one example value, not the rule
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-135	FiveGLean.TS29571.ServiceAreaRestriction.valid_conditions	d9fdc0b10026bb59	2d5bcbf6180a98f0	c6237e96f299f19b	a theorem restating the validity function
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-136	FiveGLean.TS29571.ServiceAreaRestriction.valid_conditions	f6433e5900e44669	2d5bcbf6180a98f0	c6237e96f299f19b	a theorem restating the validity function
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-137	FiveGLean.TS29571.ServiceAreaRestriction.valid_conditions	630ecbce0b1fa765	2d5bcbf6180a98f0	c6237e96f299f19b	a theorem restating the validity function
+link	29571-b66a68e9-669141	hollow	REQ-29571-A.2-111	FiveGLean.TS29571.NotificationFlag.retrieval_sends_buffered	cc83159a803fe82a	0c23f2e3cacfc1b5	5d64713df86f0783	a theorem restating one branch of the definition
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.2-001	FiveGLean.TS29571.isValidBitRate	e127220b5f3f5ef4	6f40ef29aee74a88	ed14b5b186843087	isNumberWithUnit (bitRateUnits.map Prod.fst) s
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.2-002	FiveGLean.TS29571.isValidPacketRate	b7d9792de1c78c22	c812126c409646f7	0e96af15336cc9c7	isNumberWithUnit ["pps", "kpps", "Mpps", "Gpps", "Tpps"] s
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.2-003	FiveGLean.TS29571.isValidTrafficVolume	ac6ca211cc838a2c	41e7a5e51d1d13c8	bba9fd4aa41d055b	isNumberWithUnit ["B", "kB", "MB", "GB", "TB"] s
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.2-004	FiveGLean.TS29571.encodePacketErrRate	51a7a0e2703b55c5	a906f93c568e1586	71a43d7d11a63b5b	s!"{scalar.val}E-{k.val}"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.2-005	FiveGLean.TS29571.encodePacketErrRate	a52f21f066d4a670	a906f93c568e1586	71a43d7d11a63b5b	s!"{scalar.val}E-{k.val}"
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.2-006	FiveGLean.TS29571.isValidRgWirelineCharacteristics	abcdf68678a15ed6	7f2b49fcdfe519ab	a927907fc92aa1a3	the TR-470 coding of the content is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.2-007	FiveGLean.TS29571.isValidMetadata	3c12a11ad153f78e	2e296e3a8a849071	c7a37ea9d3b73c83	isValidBytes b
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.1-001	FiveGLean.TS29571.PreemptionCapability	66f2fabec5b7d7a9	d582648bf9eefe7f	d0b1a979c41bc889	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.2-001	FiveGLean.TS29571.PreemptionVulnerability	762bf17618b7c903	85b35fa4fd6354ae	0217041d80ca3c8c	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	noreq	REQ-29571-5.5.3.3-001	FiveGLean.TS29571.ReflectiveQosAttribute	b1e6e85ea1335319	69b1aef28648ea4a	276e6a080daefc3a	a description of the enumeration
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.3-002	FiveGLean.TS29571.ReflectiveQosAttribute	e59d29e9ec1965ed	69b1aef28648ea4a	276e6a080daefc3a	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	noreq	REQ-29571-5.5.3.3-003	FiveGLean.TS29571.ReflectiveQosAttribute	6733f5f821b81611	69b1aef28648ea4a	276e6a080daefc3a	a description of one value
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.5-001	FiveGLean.TS29571.NotificationControl	43f4fc94e3563615	4454dd8cab206731	7ff224d35ddb8fdf	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.6-001	FiveGLean.TS29571.QosResourceType	3b45405199539d73	b58b5515870f0b99	497f44a7bf33a9e4	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.12-001	FiveGLean.TS29571.AdditionalQosFlowInfo	382f6072b4297cca	72bd2ee3736abc78	1ac1af6b698d034d	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.13-001	FiveGLean.TS29571.PartitioningCriteria	332b317e2364c290	952510314b17a0a3	de3eea798dbac167	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.3.15-001	FiveGLean.TS29571.PduSetHandlingInfo	f012572044ee6baf	7886b3038f71083e	4feabe127133b6d2	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.1-001	FiveGLean.TS29571.Arp.mayPreempt	dffa94623db1f1c7	50d110ac02d307ef	93cb3e135c88628f	req.preemptCap == .mayPreempt
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.1-002	FiveGLean.TS29571.Arp.mayPreempt	7d16042f0b25c674	50d110ac02d307ef	93cb3e135c88628f	victim.preemptVuln == .preemptable
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.3-001	FiveGLean.TS29571.Dynamic5Qi.presenceValid	f227a876e136b949	0274a680552e925f	0c33a4593fddc48f	d.averWindow.isNone || d.resourceType != .nonGbr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.3-002	FiveGLean.TS29571.Dynamic5Qi.presenceValid	b1083215c62a64ef	0274a680552e925f	0c33a4593fddc48f	d.resourceType != .criticalGbr || d.maxDataBurstVol.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.4-001	FiveGLean.TS29571.NonDynamic5Qi.allowedFor	2d26b5011f977d93	4075d6216496d96d	c28ad801876c0dab	d.averWindow.isNone || t != .nonGbr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.4-002	FiveGLean.TS29571.NonDynamic5Qi.allowedFor	bd179c7dadcdb418	4075d6216496d96d	c28ad801876c0dab	d.maxDataBurstVol.isNone || t == .criticalGbr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.4-003	FiveGLean.TS29571.NonDynamic5Qi.allowedFor	bd179c7dadcdb418	4075d6216496d96d	c28ad801876c0dab	d.extMaxDataBurstVol.isNone || t == .criticalGbr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.12-001	FiveGLean.TS29571.PduSetQosPara.modify	9108e44f936cb005	655371d3481f7a78	44ea5614f271c00f	m.pduSetDelayBudget.getD p.pduSetDelayBudget
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14-002	FiveGLean.TS29571.RtpHeaderExtInfo.idValid	134bfe1988ca8dfa	2c925b8391c49ffd	47a4c71a9d37ffa3	nothing says that the value is the header extension type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14-003	FiveGLean.TS29571.RtpHeaderExtInfo.idValid	919c398d74bff790	2c925b8391c49ffd	47a4c71a9d37ffa3	i.rtpHeaderExtType.isNone || i.rtpHeaderExtId.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14-004	FiveGLean.TS29571.RtpHeaderExtInfo.idValid	cb4f3348e4d75698	2c925b8391c49ffd	47a4c71a9d37ffa3	only the range, not that the identifier is the one of the extension named by the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14-005	FiveGLean.TS29571.RtpHeaderExtInfo.longFormatValid	c37e24a34fea22a5	ec177fb935762043	3442f66360de5a37	i.longFormat.isNone || i.rtpHeaderExtType.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14-006	FiveGLean.TS29571.RtpHeaderExtInfo.longFormatValid	5a3b5934a13aaee0	ec177fb935762043	3442f66360de5a37	nothing says that the value tells a short from a long format
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14-007	FiveGLean.TS29571.RtpHeaderExtInfo.sizeFlagValid	2623268e6e1df549	b4884fac3e96ca1e	72fb4fc498c86647	i.pduSetSizeActive.isNone || i.rtpHeaderExtType == some .pduSetMarking
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14-008	FiveGLean.TS29571.RtpHeaderExtInfo.sizeFlagValid	5ec09aa54eb9a1a7	b4884fac3e96ca1e	72fb4fc498c86647	nothing says what the flag indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14-009	FiveGLean.TS29571.RtpHeaderExtInfo.countFlagValid	2623268e6e1df549	936401cd5842fd07	9fc67ebf1adadb5b	i.pduSetPduCountActive.isNone || i.rtpHeaderExtType == some .pduSetMarking
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14-010	FiveGLean.TS29571.RtpHeaderExtInfo.countFlagValid	173c82dde2dc9801	936401cd5842fd07	9fc67ebf1adadb5b	nothing says what the flag indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14-001	FiveGLean.TS29571.RtpHeaderExtInfo.typeRequiredOk	e8ac7028bfdede43	e1ddc2aec5fcc165	17c1f04a6782fe9b	!usableExtension || i.rtpHeaderExtType.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14A-001	FiveGLean.TS29571.RtpHeaderExtInfo.modify	134bfe1988ca8dfa	455b85fb7caa0ae0	37462149558ead53	nothing says that the value is the header extension type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14A-002	FiveGLean.TS29571.RtpHeaderExtInfoRm.validFor	919c398d74bff790	7b06c0dfffe8c30b	0dd47d29439c60ab	(i.modify m).idValid
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14A-003	FiveGLean.TS29571.RtpHeaderExtInfoRm.validFor	cb4f3348e4d75698	7b06c0dfffe8c30b	0dd47d29439c60ab	only the range, not that the identifier is the one of the extension named by the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14A-004	FiveGLean.TS29571.RtpHeaderExtInfoRm.longFormatOk	c37e24a34fea22a5	2c502f7e16a305e5	18ce44ae257a086b	(i.modify m).longFormatValid
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14A-005	FiveGLean.TS29571.RtpHeaderExtInfoRm.longFormatOk	5a3b5934a13aaee0	2c502f7e16a305e5	18ce44ae257a086b	nothing says that the value tells a short from a long format
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14A-006	FiveGLean.TS29571.RtpHeaderExtInfoRm.sizeFlagOk	2623268e6e1df549	2403a70b5020f732	b76fd3a36d7740af	(i.modify m).sizeFlagValid
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14A-007	FiveGLean.TS29571.RtpHeaderExtInfoRm.sizeFlagOk	5ec09aa54eb9a1a7	2403a70b5020f732	b76fd3a36d7740af	nothing says what the flag indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.14A-008	FiveGLean.TS29571.RtpHeaderExtInfoRm.countFlagOk	2623268e6e1df549	d7c5518fa05e8196	14fc55654f1a49c7	(i.modify m).countFlagValid
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.14A-009	FiveGLean.TS29571.RtpHeaderExtInfoRm.countFlagOk	173c82dde2dc9801	d7c5518fa05e8196	14fc55654f1a49c7	nothing says what the flag indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.15-001	FiveGLean.TS29571.RtpPayloadInfo.valid	0fe2f32d1dc0c367	00ae268313e81415	eaef145b6d846d97	i.rtpPayloadFormat.isNone || !i.rtpPayloadTypeList.isEmpty
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.15-002	FiveGLean.TS29571.RtpPayloadInfo.valid	d403d4f2e4aad526	00ae268313e81415	eaef145b6d846d97	only the range of the values, not which payload types they are
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.15-003	FiveGLean.TS29571.RtpPayloadInfo.valid	b84537f9543e561a	00ae268313e81415	eaef145b6d846d97	nothing says that the value is the payload format of TS 26.522
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.16-001	FiveGLean.TS29571.RtpPayloadInfo.modify	d403d4f2e4aad526	741173e285cdccca	97b13b84d3b8f42f	a merge of fields, nothing about which payload types are listed
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.16-002	FiveGLean.TS29571.RtpPayloadInfo.modify	b84537f9543e561a	741173e285cdccca	97b13b84d3b8f42f	a merge of fields, nothing about the payload format
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.13-004	FiveGLean.TS29571.ProtocolDescription.additionalValid	f4b7a97ee7642067	1b244ae9ae891321	387974c5c6db95a3	p.addRtpHeaderExtInfo.isEmpty || p.rtpHeaderExtInfo.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13-005	FiveGLean.TS29571.ProtocolDescription.additionalValid	0733fd7137df3128	1b244ae9ae891321	387974c5c6db95a3	only the validity of each entry, not which extensions they describe
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.13-002	FiveGLean.TS29571.ProtocolDescription.headerExtOk	296ba079367a8267	6db9611120020f1b	a2b776187440052f	|| p.rtpHeaderExtInfo.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13-003	FiveGLean.TS29571.ProtocolDescription.headerExtOk	9eae4c35c08a07ac	6db9611120020f1b	a2b776187440052f	only the validity of the entry, not which extension it describes
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13-001	FiveGLean.TS29571.ProtocolDescription.valid	365684c8b7d73d09	9480b1f602db402d	055dbd7111c4376f	only the validity of the entries, nothing about the transport protocol
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13-006	FiveGLean.TS29571.ProtocolDescription.valid	e7604343d4323acf	9480b1f602db402d	055dbd7111c4376f	only the validity of each entry, not what the payload information is for
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13-007	FiveGLean.TS29571.ProtocolDescription.valid	55ea0776f57b229d	9480b1f602db402d	055dbd7111c4376f	nothing about end-to-end encrypted traffic
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13A-001	FiveGLean.TS29571.ProtocolDescription.modify	365684c8b7d73d09	44d989607f1a6c4b	2bae4f003e564a2f	a merge of fields, nothing about the transport protocol
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13A-002	FiveGLean.TS29571.ProtocolDescription.modify	5c30026e4035f3f0	44d989607f1a6c4b	2bae4f003e564a2f	a merge of fields, nothing about which extension is described
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13A-005	FiveGLean.TS29571.ProtocolDescription.modify	440faf36039724b9	44d989607f1a6c4b	2bae4f003e564a2f	a merge of fields, nothing about the payload information
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13A-006	FiveGLean.TS29571.ProtocolDescription.modify	55ea0776f57b229d	44d989607f1a6c4b	2bae4f003e564a2f	a merge of fields, nothing about end-to-end encrypted traffic
+link	29571-b66a68e9-669141	ok	REQ-29571-5.5.4.13A-003	FiveGLean.TS29571.ProtocolDescriptionRm.validFor	f4b7a97ee7642067	55dfce56f24c06df	1b5d18240a76f173	(p.modify m).additionalValid
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.5.4.13A-004	FiveGLean.TS29571.ProtocolDescriptionRm.validFor	0733fd7137df3128	55dfce56f24c06df	1b5d18240a76f173	only the validity of each entry, not which extensions they describe
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-024	FiveGLean.TS29571.formatMnc3?	9f038fc5790b31e9	119075c415ed746a	b233ab4284cce033	if isDigitsLen 2 mnc then some ("0" ++ mnc)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-027	FiveGLean.TS29571.formatMnc3?	9f038fc5790b31e9	119075c415ed746a	b233ab4284cce033	if isDigitsLen 2 mnc then some ("0" ++ mnc)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-001	FiveGLean.TS29571.isValidTac	2449b549bc2ef23b	340bfa7afb5eb94d	cc4d92d62e7e4bef	isHexDigitsLen 4 s || isHexDigitsLen 6 s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-002	FiveGLean.TS29571.isValidTac	5d37bbf2a7b141bb	340bfa7afb5eb94d	cc4d92d62e7e4bef	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-001	FiveGLean.TS29571.encodeLegacyTac?	2449b549bc2ef23b	ed66ab980a31c387	6f8fb414e7a37a43	some (encodeHexFixed 4 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-002	FiveGLean.TS29571.encodeLegacyTac?	5d37bbf2a7b141bb	ed66ab980a31c387	6f8fb414e7a37a43	some (encodeHexFixed 4 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-003	FiveGLean.TS29571.encodeLegacyTac?	0e36caab60b087a5	ed66ab980a31c387	6f8fb414e7a37a43	some (encodeHexFixed 4 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-001	FiveGLean.TS29571.encodeExtendedTac?	2449b549bc2ef23b	dcfc266c63f116bc	e8ea036dbdcf7fd7	some (encodeHexFixed 6 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-002	FiveGLean.TS29571.encodeExtendedTac?	5d37bbf2a7b141bb	dcfc266c63f116bc	e8ea036dbdcf7fd7	some (encodeHexFixed 6 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-004	FiveGLean.TS29571.encodeExtendedTac?	052fea972a5c0b4c	dcfc266c63f116bc	e8ea036dbdcf7fd7	some (encodeHexFixed 6 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-003	FiveGLean.TS29571.encodeLegacyTac_example	0e36caab60b087a5	439c17f33e54e504	952c996e27b56acb	encodeLegacyTac? 0x4305 = some "4305"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-004	FiveGLean.TS29571.encodeExtendedTac_example	052fea972a5c0b4c	cc3a542fa8570f01	8f78da45a0640f23	encodeExtendedTac? 0x63F84B = some "63F84B"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-005	FiveGLean.TS29571.isValidEutraCellId	2449b549bc2ef23b	e3ea6da05b452555	b3dc243674c9b223	isHexDigitsLen 7 s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-006	FiveGLean.TS29571.isValidEutraCellId	16e6da0daa27c91b	e3ea6da05b452555	b3dc243674c9b223	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-005	FiveGLean.TS29571.encodeEutraCellId?	2449b549bc2ef23b	f994b1bba3fc0a54	6434a797a0d74433	some (encodeHexFixed 7 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-006	FiveGLean.TS29571.encodeEutraCellId?	16e6da0daa27c91b	f994b1bba3fc0a54	6434a797a0d74433	some (encodeHexFixed 7 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-007	FiveGLean.TS29571.encodeEutraCellId?	6bd91e521f2f7547	f994b1bba3fc0a54	6434a797a0d74433	some (encodeHexFixed 7 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-007	FiveGLean.TS29571.encodeEutraCellId_example	6bd91e521f2f7547	3e50fcfa338c1320	8514e8305e06a78f	encodeEutraCellId? 0x5BD6007 = some "5BD6007"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-008	FiveGLean.TS29571.isValidNrCellId	2449b549bc2ef23b	762a18ddaa95107f	8e80375087ed140f	isHexDigitsLen 9 s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-009	FiveGLean.TS29571.isValidNrCellId	16e6da0daa27c91b	762a18ddaa95107f	8e80375087ed140f	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-008	FiveGLean.TS29571.encodeNrCellId?	2449b549bc2ef23b	67d5c7cabe5adadc	a0a6d088bc201fcb	some (encodeHexFixed 9 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-009	FiveGLean.TS29571.encodeNrCellId?	16e6da0daa27c91b	67d5c7cabe5adadc	a0a6d088bc201fcb	some (encodeHexFixed 9 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-010	FiveGLean.TS29571.encodeNrCellId?	80dd71ef5ebd853b	67d5c7cabe5adadc	a0a6d088bc201fcb	some (encodeHexFixed 9 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-010	FiveGLean.TS29571.encodeNrCellId_example	80dd71ef5ebd853b	117861b4bf462c0c	9107dfd823995583	encodeNrCellId? 0x225BD6007 = some "225BD6007"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-011	FiveGLean.TS29571.isValidN3IwfId	2449b549bc2ef23b	dbb0797d46290369	daf820e5a4354faf	isHexDigitsNonEmpty s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-012	FiveGLean.TS29571.isValidN3IwfId	f9205c71b9a21268	dbb0797d46290369	daf820e5a4354faf	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-011	FiveGLean.TS29571.encodeN3IwfId	2449b549bc2ef23b	478ec4e68639d993	5bcd84457a441acb	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-012	FiveGLean.TS29571.encodeN3IwfId	f9205c71b9a21268	478ec4e68639d993	5bcd84457a441acb	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-013	FiveGLean.TS29571.encodeN3IwfId	1bdedc17c68fa766	478ec4e68639d993	5bcd84457a441acb	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-013	FiveGLean.TS29571.encodeN3IwfId_example	1bdedc17c68fa766	b040fa53f46b1ad7	a7ff6006d2ecd1f3	encodeN3IwfId 0x5BD6 = "5BD6"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-006	FiveGLean.TS29571.encodeN3IwfId_example	1bdedc17c68fa766	b040fa53f46b1ad7	a7ff6006d2ecd1f3	encodeN3IwfId 0x5BD6 = "5BD6"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-014	FiveGLean.TS29571.isValidWAgfId	2449b549bc2ef23b	dcdc6e8c7f36529d	89907445dabe624b	isHexDigitsNonEmpty s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-015	FiveGLean.TS29571.isValidWAgfId	290b0edfb7313738	dcdc6e8c7f36529d	89907445dabe624b	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-014	FiveGLean.TS29571.encodeWAgfId	2449b549bc2ef23b	564bc8c1be5fe690	ea3233c53f1e2033	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-015	FiveGLean.TS29571.encodeWAgfId	290b0edfb7313738	564bc8c1be5fe690	ea3233c53f1e2033	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-016	FiveGLean.TS29571.encodeWAgfId	56baa91ab7e6efa6	564bc8c1be5fe690	ea3233c53f1e2033	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-016	FiveGLean.TS29571.encodeWAgfId_example	56baa91ab7e6efa6	29eb7bd989aa61d2	a46551ce58466e9b	encodeWAgfId 0x5BD6 = "5BD6"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-017	FiveGLean.TS29571.isValidTngfId	2449b549bc2ef23b	8187e3a2ca26e32f	5a47c2d7b2f2cc73	isHexDigitsNonEmpty s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-018	FiveGLean.TS29571.isValidTngfId	5c10d2977c634292	8187e3a2ca26e32f	5a47c2d7b2f2cc73	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-017	FiveGLean.TS29571.encodeTngfId	2449b549bc2ef23b	fce724a045b48500	2abe88a442102d33	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-018	FiveGLean.TS29571.encodeTngfId	5c10d2977c634292	fce724a045b48500	2abe88a442102d33	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-019	FiveGLean.TS29571.encodeTngfId	9852d67694fcae9e	fce724a045b48500	2abe88a442102d33	encodeHexMin val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-019	FiveGLean.TS29571.encodeTngfId_example	9852d67694fcae9e	b2ba4bcc0d2835bb	939ddd4e6e02ed37	encodeTngfId 0x5BD6 = "5BD6"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-020	FiveGLean.TS29571.isValidNgeNbId	8bcbfb3110518833	534bd556653b450f	857debbbaf6cea4b	some rest => rest.length == 5 && rest.all isHexChar
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-021	FiveGLean.TS29571.isValidNgeNbId	1aa3e2363c84866d	534bd556653b450f	857debbbaf6cea4b	rest.all isHexChar
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-022	FiveGLean.TS29571.isValidNgeNbId	2449b549bc2ef23b	534bd556653b450f	857debbbaf6cea4b	rest.all isHexChar
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-023	FiveGLean.TS29571.isValidNgeNbId	0bed347d86b2c372	534bd556653b450f	857debbbaf6cea4b	the order of the characters and the zero padding are not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-020	FiveGLean.TS29571.encodeNgeNbId?	8bcbfb3110518833	2688b6ba2a54eb35	5349161ed22f596f	some ("MacroNGeNB-" ++ encodeHexFixed 5 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-021	FiveGLean.TS29571.encodeNgeNbId?	1aa3e2363c84866d	2688b6ba2a54eb35	5349161ed22f596f	encodeHexFixed 5 val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-022	FiveGLean.TS29571.encodeNgeNbId?	2449b549bc2ef23b	2688b6ba2a54eb35	5349161ed22f596f	encodeHexFixed 5 val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-023	FiveGLean.TS29571.encodeNgeNbId?	0bed347d86b2c372	2688b6ba2a54eb35	5349161ed22f596f	encodeHexFixed 5 val
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-024	FiveGLean.TS29571.isValidNfSetId	9f038fc5790b31e9	4e4fed140d0136d5	ec1d9cd258c552d7	only the three digit format is checked, not the insertion of the zero
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-025	FiveGLean.TS29571.isValidNfSetId	bd8fb8eedb0a8a85	4e4fed140d0136d5	ec1d9cd258c552d7	isValidSetIdToken setId
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-026	FiveGLean.TS29571.NfSetId.equiv	0d7ae0e84291760a	126e4de7bcf75873	19ec813cb8cae2cb	asciiToLower a == asciiToLower b
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-027	FiveGLean.TS29571.isValidNfServiceSetId	9f038fc5790b31e9	115c7b2ade51cb0d	b0a7c33adc70e043	only the three digit format is checked, not the insertion of the zero
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-028	FiveGLean.TS29571.isValidNfServiceSetId	bd8fb8eedb0a8a85	115c7b2ade51cb0d	b0a7c33adc70e043	isValidSetIdToken setId
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-029	FiveGLean.TS29571.NfServiceSetId.equiv	64cfd1e6796a4086	d219b3de75f84b77	460dd9d18e229a47	asciiToLower a == asciiToLower b
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-030	FiveGLean.TS29571.isValidHfcNId	22c696fa781a8bd0	88c53d9b746d50d4	54c2dbe87225e007	s.length ≤ 6
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-031	FiveGLean.TS29571.isValidENbId	8bcbfb3110518833	82b6fe653af2feea	6628b93c3731b5ef	some rest => rest.length == 5 && rest.all isHexChar
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-032	FiveGLean.TS29571.isValidENbId	5e8e131527cbeef9	82b6fe653af2feea	6628b93c3731b5ef	rest.all isHexChar
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-033	FiveGLean.TS29571.isValidENbId	2449b549bc2ef23b	82b6fe653af2feea	6628b93c3731b5ef	rest.all isHexChar
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-034	FiveGLean.TS29571.isValidENbId	d5e21d5ecb26d991	82b6fe653af2feea	6628b93c3731b5ef	the order of the characters and the zero padding are not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-031	FiveGLean.TS29571.encodeENbId?	8bcbfb3110518833	32033dbe228b4091	e102930364ee1a2f	some ("MacroeNB-" ++ encodeHexFixed 5 val)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-032	FiveGLean.TS29571.encodeENbId?	5e8e131527cbeef9	32033dbe228b4091	e102930364ee1a2f	encodeHexFixed 5 val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-033	FiveGLean.TS29571.encodeENbId?	2449b549bc2ef23b	32033dbe228b4091	e102930364ee1a2f	encodeHexFixed 5 val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-034	FiveGLean.TS29571.encodeENbId?	d5e21d5ecb26d991	32033dbe228b4091	e102930364ee1a2f	encodeHexFixed 5 val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-035	FiveGLean.TS29571.isValidGli	cf53c3bf19dc6efd	87b542bdf358c891	41221d520c17c75b	some n => n ≤ 150
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-036	FiveGLean.TS29571.isValidGci	9c90123d0a41c54f	73bda64eb831704d	e0c4c800c6266937	isValidNaiUsername s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.2-039	FiveGLean.TS29571.isValidOffloadPlmnId	033c795dde805a5c	2b0279bd9f07c57f	33212bb938cd2a4b	the hyphen between the two parts is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-040	FiveGLean.TS29571.isValidOffloadUniqueId	862814b88e660a9d	a142b15511dda0a8	ae7f4718b9fa5847	isHexDigitsLen 8 uid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-041	FiveGLean.TS29571.parseOffloadVersion?	c789da358bf46439	17eeae1b9481233e	651967ef1bb7ee0f	if v ≤ 99 then some v else none
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-042	FiveGLean.TS29571.parseOffloadVersion?	a69c2f57f9055ad2	17eeae1b9481233e	651967ef1bb7ee0f	1 ≤ digits.length && digits.length ≤ 2 && digits.all isAsciiDigit
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-037	FiveGLean.TS29571.parseOffloadIdentifier?	341593dac27019ac	d5c2f625e906733a	aa68c8ae59f2452f	some { mcc, mnc, uniqueId := uid, version := none }
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-038	FiveGLean.TS29571.parseOffloadIdentifier?	605106ed353d2b0b	d5c2f625e906733a	aa68c8ae59f2452f	some { mcc, mnc, uniqueId := uid, version := none }
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-039	FiveGLean.TS29571.isValidOffloadIdentifier	033c795dde805a5c	74c22774feb1c558	8b21de59e22ad483	(parseOffloadIdentifier? s).isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-040	FiveGLean.TS29571.isValidOffloadIdentifier	862814b88e660a9d	74c22774feb1c558	8b21de59e22ad483	(parseOffloadIdentifier? s).isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-041	FiveGLean.TS29571.isValidOffloadIdentifier	c789da358bf46439	74c22774feb1c558	8b21de59e22ad483	(parseOffloadIdentifier? s).isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.2-042	FiveGLean.TS29571.isValidOffloadIdentifier	a69c2f57f9055ad2	74c22774feb1c558	8b21de59e22ad483	(parseOffloadIdentifier? s).isSome
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.4.2-041	FiveGLean.TS29571.OffloadIdentifier.overwrites	c789da358bf46439	00b2d8301b75b4ee	edebe738970993a3	the declaration is about a higher version replacing a lower one, not about the identifier containing a version
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.3-001	FiveGLean.TS29571.PduSessionType	2b26101f742f41c1	8090375df6519ad0	8b058a0209212b80	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.3-001	FiveGLean.TS29571.PduSessionType.toString	2b26101f742f41c1	217889b208d3b342	c75552d628a88307	| .ipv4v6 => "IPV4V6"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.3-001	FiveGLean.TS29571.PduSessionType.ofString?	2b26101f742f41c1	60b78d491fb6f2ad	9d578e393a0b90ab	| "IPV4V6" => some .ipv4v6
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.4-001	FiveGLean.TS29571.UpIntegrity	c50df52c81dc372c	db2d4e3f20474aa4	c1c384520aa51613	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.4-001	FiveGLean.TS29571.UpIntegrity.toString	c50df52c81dc372c	e0452e326b08a1e5	e31b54623f39249b	| .notNeeded => "NOT_NEEDED"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.4-001	FiveGLean.TS29571.UpIntegrity.ofString?	c50df52c81dc372c	cd96f0f7376bbee7	7d077e5cba0b0b93	| "NOT_NEEDED" => some .notNeeded
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.4-002	FiveGLean.TS29571.UpIntegrity.allowsProtectionState	70c9b26b58e130b0	7a6c960da13cf57b	3a38348328ed655b	| .required => enabled
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.4-003	FiveGLean.TS29571.UpIntegrity.allowsProtectionState	f81a4b95cfd9b90b	7a6c960da13cf57b	3a38348328ed655b	the recommendation that protection should apply is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.4-004	FiveGLean.TS29571.UpIntegrity.allowsProtectionState	e731d8b4d0af0bcd	7a6c960da13cf57b	3a38348328ed655b	| .notNeeded => !enabled
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.4-002	FiveGLean.TS29571.UpIntegrity.isRequired	70c9b26b58e130b0	c3c450cb0fb96806	593c8a002cb6dc0f	only the name of the value, nothing about protection applying
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.4-003	FiveGLean.TS29571.UpIntegrity.isPreferred	f81a4b95cfd9b90b	49c70bcff4abb1d5	7022c46bd9e9531b	only the name of the value, nothing about protection applying
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.4-004	FiveGLean.TS29571.UpIntegrity.isProhibited	e731d8b4d0af0bcd	a8d098b8dd981949	ca5351c6ce5b3d8f	only the name of the value, nothing about protection not applying
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.5-001	FiveGLean.TS29571.UpConfidentiality	f09422e2b191abce	e850a951542a0b36	cb930b02f7b74397	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.5-001	FiveGLean.TS29571.UpConfidentiality.toString	f09422e2b191abce	e039f4683a775596	c7d8527fa25c9607	| .notNeeded => "NOT_NEEDED"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.5-001	FiveGLean.TS29571.UpConfidentiality.ofString?	f09422e2b191abce	12553f7f4d9e3e7a	f48ff62190bd3083	| "NOT_NEEDED" => some .notNeeded
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.5-002	FiveGLean.TS29571.UpConfidentiality.allowsProtectionState	242d4332a2c821f9	989e5f856b85a8b7	7e7c7ad94656f74b	| .required => enabled
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.5-003	FiveGLean.TS29571.UpConfidentiality.allowsProtectionState	4a7d83eb49202f7b	989e5f856b85a8b7	7e7c7ad94656f74b	the recommendation that protection should apply is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.5-004	FiveGLean.TS29571.UpConfidentiality.allowsProtectionState	125e5e15eb1054c3	989e5f856b85a8b7	7e7c7ad94656f74b	| .notNeeded => !enabled
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.5-002	FiveGLean.TS29571.UpConfidentiality.isRequired	242d4332a2c821f9	bcc604efd3ec1c41	1526e02f166672ab	only the name of the value, nothing about protection applying
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.5-003	FiveGLean.TS29571.UpConfidentiality.isPreferred	4a7d83eb49202f7b	684cef5aa8e69af6	aaed4c2a26a52c07	only the name of the value, nothing about protection applying
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.5-004	FiveGLean.TS29571.UpConfidentiality.isProhibited	125e5e15eb1054c3	6976a55271ebac50	0f99441a86e6fe6f	only the name of the value, nothing about protection not applying
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.7-003	FiveGLean.TS29571.DnaiChangeType	36a0d563a27a4fd2	fb67f2d625bb5bc5	0d20bbf3e47d1081	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.7-003	FiveGLean.TS29571.DnaiChangeType.toString	36a0d563a27a4fd2	1ccc74c6da9f66b1	7443c7419dc9e517	| .earlyLate => "EARLY_LATE"
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.7-003	FiveGLean.TS29571.DnaiChangeType.ofString?	36a0d563a27a4fd2	554bcc833f39f4b7	2b73d923cd82ec83	| "EARLY_LATE" => some .earlyLate
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.7-001	FiveGLean.TS29571.DnaiChangeType.validForSubscription	d94965b826adfdf4	f116453ce3bbfed7	39377d06f0609133	a constant true over all values, the subscription is not modelled
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.7-002	FiveGLean.TS29571.DnaiChangeType.validForNotification	276837974416b3b9	ca53a3ac9f19dd17	9f0a63bde725911b	| .early | .late => true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.7-004	FiveGLean.TS29571.DnaiChangeType.validForNotification	8f14cc939c80650d	ca53a3ac9f19dd17	9f0a63bde725911b	| .earlyLate => false
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.37-001	FiveGLean.TS29571.SubscriptionMuteState.onEvent	60778a8bc6024a2e	740352af14be1400	1add0a09637b1cd3	else if st.muted then ({ st with buffered := st.buffered ++ [ev] }, [])
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.37-002	FiveGLean.TS29571.NotificationFlag.apply	914a49e0136fd127	432d00490da5b3b0	0976a26ab16c730f	| .retrieval => ({ st with muted := true, buffered := [] }, st.buffered)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.41-001	FiveGLean.TS29571.BufferedNotificationsAction.apply	d82faac62dff7a95	dc9866e8c486d69f	6fd1d2dc09719483	| .sendAll => ([], combined)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.41-002	FiveGLean.TS29571.BufferedNotificationsAction.apply	f98fc01b2c5f5617	dc9866e8c486d69f	6fd1d2dc09719483	| .discardAll => ([], [])
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.41-003	FiveGLean.TS29571.BufferedNotificationsAction.apply	a3512c11e5b3019b	dc9866e8c486d69f	6fd1d2dc09719483	(combined.drop excess, [])
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.42-001	FiveGLean.TS29571.SubscriptionAction.applyOnException	868dc93db93fca2e	a229ebcf5d6d9c8c	7fad142336bd8eab	| .close => { st with active := false, muted := false, buffered := [] }
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.42-002	FiveGLean.TS29571.SubscriptionAction.applyOnException	90617e91bf29676f	a229ebcf5d6d9c8c	7fad142336bd8eab	| .continueWithMuting => { st with active := true, muted := true }
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.3.42-003	FiveGLean.TS29571.SubscriptionAction.applyOnException	be524b945d2f0f62	a229ebcf5d6d9c8c	7fad142336bd8eab	| .continueWithoutMuting => { st with active := true, muted := false }
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.44-001	FiveGLean.TS29571.TerminationIndication.movesAllSessionsBack	cc74458cd4f7fdda	632f8ffa2fd41a86	068b72bca3c8858f	only a flag per value, no UE or PDU session moves back
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.2-001	FiveGLean.TS29571.isValidSliceDifferentiator	2449b549bc2ef23b	ab12ed4b45b0be7b	bf1d4a1b6de27b93	isHexDigitsLen 6 s
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.2-002	FiveGLean.TS29571.isValidSliceDifferentiator	bbd94351d89238d3	ab12ed4b45b0be7b	bf1d4a1b6de27b93	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.2-001	FiveGLean.TS29571.Snssai.valid	2449b549bc2ef23b	07042895b69aa490	5da04558338ddad7	isValidSliceDifferentiator d
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.2-002	FiveGLean.TS29571.Snssai.valid	bbd94351d89238d3	07042895b69aa490	5da04558338ddad7	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.2-003	FiveGLean.TS29571.Snssai.sdPresenceValid	0adff22a626ac0fc	6c755895a3b9de3f	45fe94c783965e5b	s.sd.isSome == hasSd
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.2-004	FiveGLean.TS29571.Snssai.toKeyString	1af10986d9e52478	b309728b5b517fd6	286361c7865c550f	the digits and hexadecimal form of the two parts are not enforced
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.2-004	FiveGLean.TS29571.Snssai.ofKeyString?	1af10986d9e52478	c56869e7dbdf415c	97520847be121647	parseCanonicalNatInRange? 0 255 sstCs
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.2-004	FiveGLean.TS29571.isValidSnssaiKeyString	1af10986d9e52478	1a450a5079411d2f	cdccfed88ab21e5b	(Snssai.ofKeyString? str).isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.3-001	FiveGLean.TS29571.PlmnId.toKeyString	1e8fe90f370082a2	049b735254726efc	8fb0257021e6d5a3	concatenates any two strings, nothing checks three digits and two or three digits
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.3-001	FiveGLean.TS29571.PlmnId.ofKeyString?	1e8fe90f370082a2	8343bc25cd7849d7	c121193b6d45d2cb	if isValidMcc mcc && isValidMnc mnc then some { mcc, mnc } else none
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.3-001	FiveGLean.TS29571.isValidPlmnIdKeyString	1e8fe90f370082a2	42f39291792394e9	5bfd96ec467a6447	(PlmnId.ofKeyString? str).isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.33-001	FiveGLean.TS29571.PlmnIdNid.validForNetwork	747b39022351120d	593e9712aa4a516a	88fb0954310979cb	p.valid && p.nid.isSome == isSnpn
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.33-002	FiveGLean.TS29571.PlmnIdNid.toKeyString?	061cd77a1991a572	b80124d453350030	2ad6d283e239e32f	concatenates any three strings, nothing checks the digit counts
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.33-002	FiveGLean.TS29571.PlmnIdNid.ofKeyString?	061cd77a1991a572	d6ed6c5ca74ff575	bb9d4380c9432333	isValidMcc mcc && isValidMnc mnc && isValidNid nid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.33-002	FiveGLean.TS29571.isValidPlmnIdNidKeyString	061cd77a1991a572	7ad5407664d0bea0	c3961eee4f89f587	(PlmnIdNid.ofKeyString? str).isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.4-001	FiveGLean.TS29571.Tai.validForNetwork	5d931f248a9aa0a6	b173ecd9dea1a1a4	956b456c57507043	if isSnpn then t.nid.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.6-001	FiveGLean.TS29571.Ncgi.validForNetwork	6d3c284b9be2edb4	fa841f2c1f24cd3e	e62158a66281c88f	if isSnpn then n.nid.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-001	FiveGLean.TS29571.GNbId.valid	8bcbfb3110518833	a1c8712701297229	36e49d562128836f	isHexDigitsRange 6 8 g.gNBValue
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-002	FiveGLean.TS29571.GNbId.valid	0c617961b7aa1547	a1c8712701297229	36e49d562128836f	isHexDigitsRange 6 8 g.gNBValue
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-003	FiveGLean.TS29571.GNbId.valid	2449b549bc2ef23b	a1c8712701297229	36e49d562128836f	isHexDigitsRange 6 8 g.gNBValue
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-004	FiveGLean.TS29571.GNbId.valid	280f82d2ba6f407f	a1c8712701297229	36e49d562128836f	g.gNBValue.length == expectedNibbles
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-001	FiveGLean.TS29571.GNbId.encode?	8bcbfb3110518833	e254147e9f316ced	476eebc71b3c3033	encodeHexFixed nibbles val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-002	FiveGLean.TS29571.GNbId.encode?	0c617961b7aa1547	e254147e9f316ced	476eebc71b3c3033	encodeHexFixed nibbles val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-003	FiveGLean.TS29571.GNbId.encode?	2449b549bc2ef23b	e254147e9f316ced	476eebc71b3c3033	encodeHexFixed nibbles val
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.29-004	FiveGLean.TS29571.GNbId.encode?	280f82d2ba6f407f	e254147e9f316ced	476eebc71b3c3033	encodeHexFixed nibbles val
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.28-002	FiveGLean.TS29571.GlobalRanNodeId.n3IwfIdFormatValid	1b5116da766a239b	f5c2e190d83e1e97	bc71810e6d0a1623	only the format, not that it is the identifier of the N3IWF
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.28-004	FiveGLean.TS29571.GlobalRanNodeId.gNbIdFormatValid	ee38e343fa6d75c6	1abfdd9afc82ab17	3af5d42230cc8c0f	only the format, not that it is the identifier of that node
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.28-006	FiveGLean.TS29571.GlobalRanNodeId.ngeNbIdFormatValid	daa2bbf39e61ae55	8070a0dd47fd3f0f	547a0c9471d1196b	only the format, not that it is the identifier of that node
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.28-008	FiveGLean.TS29571.GlobalRanNodeId.wagfIdFormatValid	61ebb9903e88f891	83bfb0c3167703b5	d3b55cf53f58825b	only the format, not that it is the identifier of that node
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.28-010	FiveGLean.TS29571.GlobalRanNodeId.tngfIdFormatValid	200b805ad836875c	5909a58f21956867	4221ab6162e50faf	only the format, not that it is the identifier of that node
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.28-013	FiveGLean.TS29571.GlobalRanNodeId.eNbIdFormatValid	fcf4a4914ed60f8c	a82e1e6242e2dd34	986868f561433e0f	only the format, not that it is the identifier of that node
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.28-011	FiveGLean.TS29571.GlobalRanNodeId.nidRequiredForSnpn	0d7593a58e1b1f0a	bf4313fd015ab369	ea2a827b5170f223	if isSnpn then g.nid.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.28-001	FiveGLean.TS29571.GlobalRanNodeId.n3IwfPresenceFor	b3868a2d61757fc0	f72be8f1082da00e	3510d1ad73f2489b	if kind == .n3iwf then g.n3IwfId.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.28-003	FiveGLean.TS29571.GlobalRanNodeId.gNbPresenceFor	7f919b45c05c68d2	797c4c18239c5ac8	3eb2374392feac13	if kind == .gnb then g.gNbId.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.28-005	FiveGLean.TS29571.GlobalRanNodeId.ngeNbPresenceFor	3332f1560b6af371	584f1553685d45a4	eab4cd980b41651b	if kind == .ngenb then g.ngeNbId.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.28-007	FiveGLean.TS29571.GlobalRanNodeId.wagfPresenceFor	098faa4a6f2c938b	7e82e5497ffe4bee	9f184c39b50414d3	if kind == .wagf then g.wagfId.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.28-009	FiveGLean.TS29571.GlobalRanNodeId.tngfPresenceFor	2c485b7b905d21e0	313962d15c2ffd31	4f4e0a32ee445e0f	if kind == .tngf then g.tngfId.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.28-012	FiveGLean.TS29571.GlobalRanNodeId.eNbPresenceFor	6d3de734d930e4a1	d80fcfb65c5c773d	8e76deb75e463b8f	if kind == .enb then g.eNbId.isSome else true
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.28-011	FiveGLean.TS29571.GlobalRanNodeId.validFor_snpn_requires_nid	0d7593a58e1b1f0a	f86f6f2f798eec7e	768cef2887cbe95b	a theorem restating the validity function
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-001	FiveGLean.TS29571.EutraLocation.validForTaiAvailability	01e1c77e95c82183	4cbfa91e11175ad2	61a011733ea3f847	if !taiAvailable then isReservedUnavailableTac e.tai.tac else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-002	FiveGLean.TS29571.EutraLocation.effectiveTai	b1f91be3f3ffd6f5	e0001181bbd4d34c	dd84a167373c095b	if e.ignoreTai.getD false then none else some e.tai
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-003	FiveGLean.TS29571.EutraLocation.effectiveTai	45604b19ffa7685d	e0001181bbd4d34c	dd84a167373c095b	if e.ignoreTai.getD false then none else some e.tai
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-004	FiveGLean.TS29571.EutraLocation.effectiveTai	58e21dd0c0a867e0	e0001181bbd4d34c	dd84a167373c095b	if e.ignoreTai.getD false then none else some e.tai
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-005	FiveGLean.TS29571.EutraLocation.effectiveTai	b0b531bf279fc1d6	e0001181bbd4d34c	dd84a167373c095b	e.ignoreTai.getD false
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-006	FiveGLean.TS29571.EutraLocation.effectiveEcgi	8e97241497d988cd	7a9e480af8cb4d07	67d31039caa855a3	if e.ignoreEcgi.getD false then none else some e.ecgi
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-007	FiveGLean.TS29571.EutraLocation.effectiveEcgi	45604b19ffa7685d	7a9e480af8cb4d07	67d31039caa855a3	if e.ignoreEcgi.getD false then none else some e.ecgi
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-008	FiveGLean.TS29571.EutraLocation.effectiveEcgi	714832d16ab8cffb	7a9e480af8cb4d07	67d31039caa855a3	if e.ignoreEcgi.getD false then none else some e.ecgi
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.8-009	FiveGLean.TS29571.EutraLocation.effectiveEcgi	787ad49ca77d79d8	7a9e480af8cb4d07	67d31039caa855a3	e.ignoreEcgi.getD false
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.9-001	FiveGLean.TS29571.NrLocation.taiConsistentWithNtn	5fced4c8cc6127ad	7e61f3f911a55caf	2a75522cc7591c33	the condition that the first TAC must not be restricted to the UE is left out
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.9-002	FiveGLean.TS29571.NrLocation.effectiveNcgi	37f7f9440195cb3a	ad42c0dee1926068	8fdef701a115f50f	if n.ignoreNcgi.getD false then none else some n.ncgi
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.9-003	FiveGLean.TS29571.NrLocation.effectiveNcgi	45604b19ffa7685d	ad42c0dee1926068	8fdef701a115f50f	if n.ignoreNcgi.getD false then none else some n.ncgi
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.9-004	FiveGLean.TS29571.NrLocation.effectiveNcgi	ad71421c7956716c	ad42c0dee1926068	8fdef701a115f50f	if n.ignoreNcgi.getD false then none else some n.ncgi
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.9-005	FiveGLean.TS29571.NrLocation.effectiveNcgi	897539ddb83604eb	ad42c0dee1926068	8fdef701a115f50f	n.ignoreNcgi.getD false
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.9-006	FiveGLean.TS29571.NrLocation.effectiveTai	75d284eee96086f2	758e3ec96de06d04	3a311b105934455b	if supportsNtnTaiInfo && n.ntnTaiInfo.isSome then none else some n.tai
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-002	FiveGLean.TS29571.N3gaLocation.n3gppTaiValid	be975ce86d4d1ea1	62b8815f5925552a	d7c90b1d980043ab	only the validity of the TAI, not which node reported it
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-003	FiveGLean.TS29571.N3gaLocation.n3IwfIdValid	2b11a7d45a3f15b3	6f1f60cca17fec29	97945ff4d3767a0f	only the format, not that it is the identifier received over NGAP
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-004	FiveGLean.TS29571.N3gaLocation.n3IwfIdValid	2449b549bc2ef23b	6f1f60cca17fec29	97945ff4d3767a0f	isValidN3IwfId x
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-005	FiveGLean.TS29571.N3gaLocation.n3IwfIdValid	f9205c71b9a21268	6f1f60cca17fec29	97945ff4d3767a0f	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-012	FiveGLean.TS29571.N3gaLocation.protocolValid	a91b6d9917f4b4dd	6d116ff604541638	a23008851de4b26f	true for every value of the type, nothing about the protocol used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-013	FiveGLean.TS29571.N3gaLocation.tnapIdValid	af738981a166dccd	8aa7e07a18836f61	96f51caf9370aa0f	only the validity of the value, not that it is present and identifies the TNAP
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-016	FiveGLean.TS29571.N3gaLocation.hfcNodeIdValid	9cedb2546c7ad81f	b4a01913f8887fab	9340a5f92bd03b6f	only the validity of the value, not that it is the identifier received over NGAP
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-018	FiveGLean.TS29571.N3gaLocation.gliValid	a5107e7661e5e0f5	754b88f144411bd7	0c9c2fc375507a83	only the validity of the value, not that it is present and is the line identifier
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-021	FiveGLean.TS29571.N3gaLocation.lineTypeValid	f6bdf4253bd811d5	b87732a6f571c2fe	fcbdf5f37e158393	true for every value of the type, nothing about the line in use
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-022	FiveGLean.TS29571.N3gaLocation.gciValid	d46d7c837d8eedc0	8e6f45180e6b1ce2	18ac7ee04847740f	only the validity of the value, not that it is present and is the cable identifier
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-001	FiveGLean.TS29571.N3gaLocation.n3gppTaiContextOk	f20470c81bd27098	9d8929aa7e5a598e	9e7dfd4a234e9e43	if ctx.iface == .plmnInternal then l.n3gppTai.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-007	FiveGLean.TS29571.N3gaLocation.n3IwfIdContextOk	dbfa5e3a8bc0ecd9	9923fee2912b3d93	75abe73fb739f06b	if ctx.iface == .plmnInternal && ctx.scenario == .untrustedN3ga then l.n3IwfId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-008	FiveGLean.TS29571.N3gaLocation.ueIpContextOk	0350d85a2642af08	02601da735a5d9cb	122a40a6f1245a23	l.ueIpv4Addr.isSome || l.ueIpv6Addr.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-009	FiveGLean.TS29571.N3gaLocation.ueIpContextOk	0350d85a2642af08	02601da735a5d9cb	122a40a6f1245a23	l.ueIpv4Addr.isSome || l.ueIpv6Addr.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-010	FiveGLean.TS29571.N3gaLocation.portContextOk	69afc418ba1b0b80	d9561f43c75a3449	1d947ee47fb070b7	ctx.natDetected && ctx.portInfoAvailable then
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-011	FiveGLean.TS29571.N3gaLocation.protocolContextOk	59a998845f73bb61	9689fc5c5ec8cb25	2ae4d483b3975e0f	if l.protocol.isSome then l.portNumber.isSome else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-014	FiveGLean.TS29571.N3gaLocation.twapContextOk	434c41a0a701b8ed	65ce58b659796bdc	6e9a7283ae1a216f	l.twapId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-015	FiveGLean.TS29571.N3gaLocation.twapContextOk	72d07f6dd79329b4	65ce58b659796bdc	6e9a7283ae1a216f	if ctx.scenario == .n5cw || ctx.scenario == .epdgEpcInterworking then
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-017	FiveGLean.TS29571.N3gaLocation.hfcContextOk	1eaf5d051119b27b	3c97c34e355764d8	f41919e54fce05c7	l.hfcNodeId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-019	FiveGLean.TS29571.N3gaLocation.gliContextOk	7351e81bdfedce24	df1e731aa1b61173	2a41b92332c1971b	l.gli.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-020	FiveGLean.TS29571.N3gaLocation.lineTypeContextOk	c3dbcc822e68e548	351df7e349c6580f	fb29b45f269b4db7	| some _ => ctx.scenario == .brg5gOrFnBrg
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.10-023	FiveGLean.TS29571.N3gaLocation.gciContextOk	aecc136da9c38e64	53604fb12031ebf4	7ad3af743971c907	l.gci.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.10-001	FiveGLean.TS29571.N3gaLocation.n3gppTaiContextOk_n5	f20470c81bd27098	2ebfe3e30054084b	cfdece0404547ba3	a theorem restating one branch of the definition
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.11-001	FiveGLean.TS29571.UpSecurity.allowsProtection	b38c8673c548ccd6	21c71432dd106962	3f2ff00658ca5243	sec.upIntegr.allowsProtectionState integrEnabled
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.11-002	FiveGLean.TS29571.UpSecurity.allowsProtection	89e153e1b05258dc	21c71432dd106962	3f2ff00658ca5243	sec.upConfid.allowsProtectionState confidEnabled
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.12-001	FiveGLean.TS29571.NgApCauseGroup.toNat	bab5a8fa586c3097	836ecc2f9337a75e	6f9b90ec5263ec93	| .nas => 2
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.12-002	FiveGLean.TS29571.NgApCauseGroup.toNat	f4931f4229fac3c8	836ecc2f9337a75e	6f9b90ec5263ec93	| .nas => 2
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.12-001	FiveGLean.TS29571.NgApCauseGroup.ofNat?	bab5a8fa586c3097	ed0de9cd7bbeafd5	af38e056dd91798f	| 2 => some .nas
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.12-002	FiveGLean.TS29571.NgApCauseGroup.ofNat?	f4931f4229fac3c8	ed0de9cd7bbeafd5	af38e056dd91798f	| 2 => some .nas
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.12-001	FiveGLean.TS29571.NgApCause.valid	bab5a8fa586c3097	8e9ce0f748a52ea6	d224749e6fd05587	0 ≤ c.group && c.group ≤ 4
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.12-002	FiveGLean.TS29571.NgApCause.valid	f4931f4229fac3c8	8e9ce0f748a52ea6	d224749e6fd05587	0 ≤ c.group && c.group ≤ 4
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.12-003	FiveGLean.TS29571.NgApCause.valid	39e98a51c3706e91	8e9ce0f748a52ea6	d224749e6fd05587	nothing ties the value to the values of the group of clause 9.4.5
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.13-001	FiveGLean.TS29571.BackupAmfInfo.valid	87df56af917e7434	5f452195126b32e9	c3403b4b4ca5f237	only the format of the name, not that it is the backup AMF able to serve the GUAMIs
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.13-002	FiveGLean.TS29571.BackupAmfInfo.valid	a6a7fa46f32d703e	5f452195126b32e9	c3403b4b4ca5f237	only that the list is not empty and valid, not which GUAMIs it lists
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.13-002	FiveGLean.TS29571.BackupAmfInfo.servesGuami	a6a7fa46f32d703e	e5dc7fdf94e20040	175b05bbd89fa05b	| some gs => gs.contains target
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.14-001	FiveGLean.TS29571.RefToBinaryData.valid	5d36d18ce0a839a6	bab3e52ed17dfae1	f925d9520e7124af	only that the string is not empty, not that it is the Content-ID of the body part
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.17-001	FiveGLean.TS29571.Area.valid	8269af905c8e2f74	06e144438c64c9ed	823439fd92401847	| some ts, none => !ts.isEmpty && ts.all isValidTac
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.17-002	FiveGLean.TS29571.Area.valid	c7a38731dac96ced	06e144438c64c9ed	823439fd92401847	| _, _ => false
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.18-001	FiveGLean.TS29571.ServiceAreaRestriction.valid	69b2a3f89ec74840	738b7fccaa94d5a3	e055ac653c15d3ef	s.restrictionType.isSome == s.areas.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.18-002	FiveGLean.TS29571.ServiceAreaRestriction.valid	99420cb9b2be5a17	738b7fccaa94d5a3	e055ac653c15d3ef	if s.restrictionType == some .notAllowedAreas then s.maxNumOfTAs.isNone else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.18-003	FiveGLean.TS29571.ServiceAreaRestriction.valid	53073c61b7adcb8f	738b7fccaa94d5a3	e055ac653c15d3ef	if s.restrictionType == some .allowedAreas then s.maxNumOfTAsForNotAllowedAreas.isNone else true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.parsePraId?	b06fd8c8481104cd	8c1ea94a9c5f2a70	d91d871236e2735b	parseCanonicalNatInRange? 0 16777215 s.toList
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.isValidPraId	b06fd8c8481104cd	257cd6125e348a2b	033c6081fd68848f	(parsePraId? s).isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.isUeDedicatedPraId	b06fd8c8481104cd	596de040a30d8e04	4f2bccf35669b837	| some n => n ≤ 8388607
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.isCnPredefinedPraId	b06fd8c8481104cd	f7dfc6e9ad7f019f	5f37f0f295458283	| some n => 8388608 ≤ n && n ≤ 16777215
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-002	FiveGLean.TS29571.PresenceInfo.valid	b06fd8c8481104cd	05fa0fd1aa76d2ab	07e81cab1bc7c647	isValidPraId id
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.27-004	FiveGLean.TS29571.PresenceInfo.valid	40bf67496c2d5503	05fa0fd1aa76d2ab	07e81cab1bc7c647	nothing checks that the identifier belongs to the set indicated by praId
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.27-003	FiveGLean.TS29571.PresenceInfo.targetPraId	3fc779d30f9e5971	629228f1aa8aa0c6	0a6988d5768edc8f	picks an identifier, nothing about when the additional identifier may be present
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.27-004	FiveGLean.TS29571.PresenceInfo.targetPraId	40bf67496c2d5503	629228f1aa8aa0c6	0a6988d5768edc8f	picks an identifier, nothing says it belongs to the set indicated by praId
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-001	FiveGLean.TS29571.PresenceInfo.praInterestOk	9a9e7fb8fbd1e8fc	44d6049cc29660d4	cd3fc73e0bee0087	else p.praId.isSome && p.additionalPraId.isNone
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-003	FiveGLean.TS29571.PresenceInfo.praInterestOk	3fc779d30f9e5971	44d6049cc29660d4	cd3fc73e0bee0087	if isSet then p.praId.map isCnPredefinedPraId == some true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-005	FiveGLean.TS29571.PresenceInfo.trackingAreasInterestOk	2d147e56bc8490dc	d5e6d84b6d373958	39b48bf50185a5eb	| none => false
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.27-006	FiveGLean.TS29571.PresenceInfo.trackingAreasInterestOk	595fd114cf710065	d5e6d84b6d373958	39b48bf50185a5eb	checks TAI validity, not that it is the N3GPP TAI
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-007	FiveGLean.TS29571.PresenceInfo.ecgiInterestOk	9743efbaf1b1d777	70268a68eeda8560	d7a7a48ff7d2b9c3	p.ecgiList.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-008	FiveGLean.TS29571.PresenceInfo.ncgiInterestOk	8ace289226ec4a9a	79672d2fa22d8a4e	868d7b0ee1d415ab	p.ncgiList.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-009	FiveGLean.TS29571.PresenceInfo.ngRanNodeInterestOk	70c46d86575ebc1a	0c3992cd9ea6ee28	45131483bb0fab0f	p.globalRanNodeIdList.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.27-010	FiveGLean.TS29571.PresenceInfo.eNbInterestOk	4ac56f09653ab07e	20ebca7e72842e68	b3e972229f48ff13	p.globaleNbIdList.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.27-004	FiveGLean.TS29571.PresenceInfo.targetPraId_additional	40bf67496c2d5503	b7193af6d96c5521	54c97d3ae83da51b	a theorem restating one branch of the definition
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.32-001	FiveGLean.TS29571.AtsssCapability.valid	8e91e734bf4c0f48	8dc87a748770f9a5	5889ae266faa7ff3	if c.rttWithoutPmf == some true then c.mptcp == some true else true
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.35-002	FiveGLean.TS29571.SmallDataRateStatus.remainPacketsUlValid	64c9b52e776a1b75	4911f4c0a6d17160	63cf743200278c5b	only that the number is not negative, not that it is the allowed packet count
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.35-004	FiveGLean.TS29571.SmallDataRateStatus.remainPacketsDlValid	497e97a5dde0c84e	65c62c459efc873d	70c21291996ec51b	only that the number is not negative, not that it is the allowed packet count
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.35-006	FiveGLean.TS29571.SmallDataRateStatus.validityTimeValid	341afa779f09f389	f119d5f6da230550	fbdc5c33973089cb	only the date-time format, not that it is the end of the validity period
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.35-008	FiveGLean.TS29571.SmallDataRateStatus.remainExReportsUlValid	67570249d2993398	0290e4aac3039c46	b17df87e28854123	only that the number is not negative, not that it is the allowed report count
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.35-010	FiveGLean.TS29571.SmallDataRateStatus.remainExReportsDlValid	e9d973912a0f4840	650328235b33c712	8cd5e72bdfdcbecb	only that the number is not negative, not that it is the allowed report count
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.35-001	FiveGLean.TS29571.SmallDataRateStatus.remainPacketsUlPresent	8f95b9fbe6feffd5	d4b2f339757a7bae	a4887bf1d086ba47	!avail.remainPacketsUlAvail || s.remainPacketsUl.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.35-003	FiveGLean.TS29571.SmallDataRateStatus.remainPacketsDlPresent	8f95b9fbe6feffd5	24ac6646aaafa0c8	b3773c2e1117df23	!avail.remainPacketsDlAvail || s.remainPacketsDl.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.35-005	FiveGLean.TS29571.SmallDataRateStatus.validityTimePresent	8f95b9fbe6feffd5	5af0155b647ea2c5	b89879bede9c360f	!avail.validityTimeAvail || s.validityTime.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.35-007	FiveGLean.TS29571.SmallDataRateStatus.remainExReportsUlPresent	8f95b9fbe6feffd5	f3ba811c17397a9a	147c254aa0681c2f	!avail.remainExReportsUlAvail || s.remainExReportsUl.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.35-009	FiveGLean.TS29571.SmallDataRateStatus.remainExReportsDlPresent	8f95b9fbe6feffd5	2e4a0fa377fdaff7	de9f2bf3693ab80f	!avail.remainExReportsDlAvail || s.remainExReportsDl.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.35-001	FiveGLean.TS29571.SmallDataRateStatus.validFor_ul_present	8f95b9fbe6feffd5	3011c9b33b02d585	8e5c43a9e5e7ec33	a theorem restating the validity function
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.40-002	FiveGLean.TS29571.ApnRateStatus.remainPacketsUlValid	9553d29cce202d0d	c08b64d325649409	21a29e4a73456feb	only that the number is not negative, not that it is the allowed packet count
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.40-004	FiveGLean.TS29571.ApnRateStatus.remainPacketsDlValid	17d30368f757ab12	4af6d69b99006252	fec80a9d08bad71b	only that the number is not negative, not that it is the allowed packet count
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.40-006	FiveGLean.TS29571.ApnRateStatus.validityTimeValid	aafb356770b61f2f	becf45c0d1f6f29b	032ced0669f688af	only the date-time format, not that it is the end of the validity period
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.40-008	FiveGLean.TS29571.ApnRateStatus.remainExReportsUlValid	daade67b64d690e1	3886a6ae883fa5bd	88fbe4e5fc791323	only that the number is not negative, not that it is the allowed report count
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.40-010	FiveGLean.TS29571.ApnRateStatus.remainExReportsDlValid	37efdcf364d08164	3265138ec53eb7ce	70db8e5b6e2d0fc3	only that the number is not negative, not that it is the allowed report count
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.40-001	FiveGLean.TS29571.ApnRateStatus.remainPacketsUlPresent	8f95b9fbe6feffd5	8e398e190b51daed	691179b92241249b	!avail.remainPacketsUlAvail || s.remainPacketsUl.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.40-003	FiveGLean.TS29571.ApnRateStatus.remainPacketsDlPresent	8f95b9fbe6feffd5	98fe0d0c8c51a8fb	a826e7603226b42f	!avail.remainPacketsDlAvail || s.remainPacketsDl.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.40-005	FiveGLean.TS29571.ApnRateStatus.validityTimePresent	8f95b9fbe6feffd5	f00a02f15474a6bc	1fca82956f42b9af	!avail.validityTimeAvail || s.validityTime.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.40-007	FiveGLean.TS29571.ApnRateStatus.remainExReportsUlPresent	8f95b9fbe6feffd5	d6126c3715c02d41	8e1c9896f9f6f5af	!avail.remainExReportsUlAvail || s.remainExReportsUl.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.40-009	FiveGLean.TS29571.ApnRateStatus.remainExReportsDlPresent	8f95b9fbe6feffd5	b98b2fa316f1e508	564a50145121928f	!avail.remainExReportsDlAvail || s.remainExReportsDl.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.40-001	FiveGLean.TS29571.ApnRateStatus.validFor_ul_present	8f95b9fbe6feffd5	07fd1a098d00cc46	edb33258e9e9fa43	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.18-001	FiveGLean.TS29571.ServiceAreaRestriction.valid_iff_presence	69b2a3f89ec74840	b2f9909999b5b060	399cf89b2bff0173	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.18-002	FiveGLean.TS29571.ServiceAreaRestriction.valid_iff_presence	99420cb9b2be5a17	b2f9909999b5b060	399cf89b2bff0173	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.32-001	FiveGLean.TS29571.AtsssCapability.valid_rtt_implies_mptcp	8e91e734bf4c0f48	27d6197c2b43bae4	eb27860f1b3fe5ef	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.17-001	FiveGLean.TS29571.Area.valid_not_both	8269af905c8e2f74	bd9c81d8a23132e6	b2de8136d0617833	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.37-002	FiveGLean.TS29571.NotificationFlag.retrieval_remutes	914a49e0136fd127	6a2d0a1157ec08b8	3f7bbc58c5fa855b	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.3.42-001	FiveGLean.TS29571.SubscriptionAction.close_deactivates	868dc93db93fca2e	a6f2b98a01001840	91336ac89dae4b9b	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.43-001	FiveGLean.TS29571.Part2.BatteryIndication	0142d7d596431d57	b6bd0f637b6375db	7b7747da564d222f	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.43-002	FiveGLean.TS29571.Part2.BatteryIndication	e7bab71824d0a9fb	b6bd0f637b6375db	7b7747da564d222f	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.43-003	FiveGLean.TS29571.Part2.BatteryIndication	f441d9198c3ef86b	b6bd0f637b6375db	7b7747da564d222f	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.43-001	FiveGLean.TS29571.Part2.BatteryIndication.isBatteryPowered	0142d7d596431d57	9193e4a33bd79611	b1c587dbc70c5623	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.43-002	FiveGLean.TS29571.Part2.BatteryIndication.isReplaceable	e7bab71824d0a9fb	71dc97bcd3cc8505	32f85684e1b15753	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.43-003	FiveGLean.TS29571.Part2.BatteryIndication.isRechargeable	f441d9198c3ef86b	2869380d6b529a41	e0af5974f0a2d08f	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.45-001	FiveGLean.TS29571.Part2.AcsInfo	29969d37e81579a6	70c363ad1dfa4e5e	86b4de94ad894d58	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.45-002	FiveGLean.TS29571.Part2.AcsInfo	9b41dbd98a0adf3e	70c363ad1dfa4e5e	86b4de94ad894d58	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.45-003	FiveGLean.TS29571.Part2.AcsInfo	1110707a61d434b8	70c363ad1dfa4e5e	86b4de94ad894d58	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.45-001	FiveGLean.TS29571.Part2.AcsInfo.valid	29969d37e81579a6	de3b818c72227005	84bbff60462936af	optValid a.acsUrl isValidUri
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.45-002	FiveGLean.TS29571.Part2.AcsInfo.valid	9b41dbd98a0adf3e	de3b818c72227005	84bbff60462936af	optValid a.acsIpv4Addr isValidIpv4Addr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.45-003	FiveGLean.TS29571.Part2.AcsInfo.valid	1110707a61d434b8	de3b818c72227005	84bbff60462936af	optValid a.acsIpv6Addr isValidIpv6Addr
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.47-002	FiveGLean.TS29571.Part2.NrV2xAuth	d3dfa124ed9e43ef	328d1c2841547e49	344699c7edb02ca7	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.47-004	FiveGLean.TS29571.Part2.NrV2xAuth	b7ec05c660c53512	328d1c2841547e49	344699c7edb02ca7	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.47-001	FiveGLean.TS29571.Part2.NrV2xAuth.validInContext	64b770af31c63d0f	e8dde1c16af1efb8	a414751a32b5b6ab	!ctx.vehicleUeAuthAvailable || a.vehicleUeAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.47-003	FiveGLean.TS29571.Part2.NrV2xAuth.validInContext	64b770af31c63d0f	e8dde1c16af1efb8	a414751a32b5b6ab	!ctx.pedestrianUeAuthAvailable || a.pedestrianUeAuth.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.48-002	FiveGLean.TS29571.Part2.LteV2xAuth	d3dfa124ed9e43ef	7d8b2b8067f3bc1b	c656a2b7a317bad1	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.48-004	FiveGLean.TS29571.Part2.LteV2xAuth	b7ec05c660c53512	7d8b2b8067f3bc1b	c656a2b7a317bad1	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.48-001	FiveGLean.TS29571.Part2.LteV2xAuth.validInContext	64b770af31c63d0f	49827dfcce9d066a	3bf88590ee2147eb	!ctx.vehicleUeAuthAvailable || a.vehicleUeAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.48-003	FiveGLean.TS29571.Part2.LteV2xAuth.validInContext	64b770af31c63d0f	49827dfcce9d066a	3bf88590ee2147eb	!ctx.pedestrianUeAuthAvailable || a.pedestrianUeAuth.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.51-002	FiveGLean.TS29571.Part2.Pc5FlowBitRates	b93e5713b9fd85c3	1feb7bab845df875	78a57db61f7766a8	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.51-004	FiveGLean.TS29571.Part2.Pc5FlowBitRates	1811f3216b005e17	1feb7bab845df875	78a57db61f7766a8	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.51-001	FiveGLean.TS29571.Part2.Pc5FlowBitRates.validInContext	64b770af31c63d0f	780ec8d6b0326d9b	a136bd1ae25249c7	!ctx.guaFbrAvailable || r.guaFbr.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.51-003	FiveGLean.TS29571.Part2.Pc5FlowBitRates.validInContext	64b770af31c63d0f	780ec8d6b0326d9b	a136bd1ae25249c7	!ctx.maxFbrAvailable || r.maxFbr.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.50-002	FiveGLean.TS29571.Part2.Pc5QosFlowItem	9107818a9c0a4af6	59464efa020bc068	b9cdd7ec0881a313	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.50-004	FiveGLean.TS29571.Part2.Pc5QosFlowItem	63ba2f8f259a0887	59464efa020bc068	b9cdd7ec0881a313	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.50-001	FiveGLean.TS29571.Part2.Pc5QosFlowItem.validInContext	64b770af31c63d0f	4f93bf8e33a0d31c	afdcd9044f27a6b7	!ctx.pc5FlowBitRatesAvailable || item.pc5FlowBitRates.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.50-003	FiveGLean.TS29571.Part2.Pc5QosFlowItem.validInContext	64b770af31c63d0f	4f93bf8e33a0d31c	afdcd9044f27a6b7	!ctx.rangeAvailable || item.range.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.49-001	FiveGLean.TS29571.Part2.Pc5QoSPara	d26d0d1aa1aed5ff	f780ee8735fb6e6c	4a0b1a9d366e569f	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.49-003	FiveGLean.TS29571.Part2.Pc5QoSPara	36a31cc251cd7a6f	f780ee8735fb6e6c	4a0b1a9d366e569f	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.49-001	FiveGLean.TS29571.Part2.Pc5QoSPara.valid	d26d0d1aa1aed5ff	81e85ca1295b8c7e	5cb83c8525868dab	!p.pc5QosFlowList.isEmpty
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.49-003	FiveGLean.TS29571.Part2.Pc5QoSPara.valid	36a31cc251cd7a6f	81e85ca1295b8c7e	5cb83c8525868dab	only the bit rate format, not that it is the aggregate of the non-GBR flows
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.49-002	FiveGLean.TS29571.Part2.Pc5QoSPara.validInContext	64b770af31c63d0f	aadd0907eef018d6	3c7955a839c5d433	!pc5LinkAmbrAvailable || p.pc5LinkAmbr.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.60-001	FiveGLean.TS29571.Part2.NssaaStatus	51a04cfe4bb08e55	facb8e5fe8ba71f7	e7bdb3f423a0cfb1	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.60-001	FiveGLean.TS29571.Part2.NssaaStatus.valid	51a04cfe4bb08e55	a9584dd5dffc74df	867d6945bcb0b40f	only the validity of the S-NSSAI, nothing about the status
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.62-002	FiveGLean.TS29571.Part2.TnapId	7480882d6d970d15	77215b5793a1937d	b20a490e28c938fa	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.62-004	FiveGLean.TS29571.Part2.TnapId	3d28d4d01cb81349	77215b5793a1937d	b20a490e28c938fa	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.62-001	FiveGLean.TS29571.Part2.TnapId.validInContext	d7e54235762273c2	f3ff96c257e6c0c4	90c8d445564027d7	!ctx.trustedWlanAccess || t.ssId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.62-003	FiveGLean.TS29571.Part2.TnapId.validInContext	8ac1fd2c02b17046	f3ff96c257e6c0c4	90c8d445564027d7	!(ctx.trustedWlanAccess && ctx.bssidAvailable) || t.bssId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.62-005	FiveGLean.TS29571.Part2.TnapId.validInContext	8ac1fd2c02b17046	f3ff96c257e6c0c4	90c8d445564027d7	ctx.trustedWlanAccess && ctx.civicAddressAvailable
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.62-006	FiveGLean.TS29571.Part2.TnapId.validInContext	1b834f520261cca7	f3ff96c257e6c0c4	90c8d445564027d7	|| ctx.ueBehind5gRgTrustedWlan
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.64-001	FiveGLean.TS29571.Part2.TwapId	47309713e625acb8	e15eeef158e49e34	2aae081aa5318da4	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.64-003	FiveGLean.TS29571.Part2.TwapId	8bc55fae3e5d8f92	e15eeef158e49e34	2aae081aa5318da4	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.64-005	FiveGLean.TS29571.Part2.TwapId	a96f1c014de76257	e15eeef158e49e34	2aae081aa5318da4	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.64-001	FiveGLean.TS29571.Part2.TwapId.valid	47309713e625acb8	33a6e6522aa05cfe	a5f829e3e5462d83	only that the SSID is not empty, not that it is the one received over NGAP
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.64-002	FiveGLean.TS29571.Part2.TwapId.validInContext	64b770af31c63d0f	393413fdbf554d70	0d25eb96b97e91a3	!ctx.bssidAvailable || t.bssId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.64-004	FiveGLean.TS29571.Part2.TwapId.validInContext	64b770af31c63d0f	393413fdbf554d70	0d25eb96b97e91a3	!ctx.civicAddressAvailable || t.civicAddress.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.67-001	FiveGLean.TS29571.Part2.SdRange	a571ddd59699209f	f67105907c43227a	9acdcedfd415b5ef	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.67-002	FiveGLean.TS29571.Part2.SdRange	a571ddd59699209f	f67105907c43227a	9acdcedfd415b5ef	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.67-001	FiveGLean.TS29571.Part2.SdRange.valid	a571ddd59699209f	ae7fb5064113a245	c223efb25c8878ab	Sub2Deps.isValidSd r.start
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.67-002	FiveGLean.TS29571.Part2.SdRange.valid	a571ddd59699209f	ae7fb5064113a245	c223efb25c8878ab	Sub2Deps.isValidSd r.endSd
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.66-001	FiveGLean.TS29571.Part2.SnssaiExtension	4eb3bd9c9ffa8947	0371ab245d179158	2862dfb5fda4183d	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.66-002	FiveGLean.TS29571.Part2.SnssaiExtension	2451f359ee28b47c	0371ab245d179158	2862dfb5fda4183d	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.66-001	FiveGLean.TS29571.Part2.SnssaiExtension.valid	4eb3bd9c9ffa8947	f6e8f0012d3d7720	78d4e2ed89ed6c23	only that the ranges are not empty and valid, not that they are the supported values
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.66-002	FiveGLean.TS29571.Part2.SnssaiExtension.valid	2451f359ee28b47c	f6e8f0012d3d7720	78d4e2ed89ed6c23	optValid ext.wildcardSd (fun b => b == true)
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-002	FiveGLean.TS29571.Part2.ProseServiceAuth.isDirectDiscoveryAuthorized	bc60b08bfcbc2b1f	f85d84a66c289beb	b61060aa9350dc33	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-004	FiveGLean.TS29571.Part2.ProseServiceAuth.isDirectCommunicationAuthorized	efcae111c8acbac0	af280a9082bf7f24	d245fee7f56eafd7	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-006	FiveGLean.TS29571.Part2.ProseServiceAuth.isL2RelayAuthorized	06aaf323bbf10984	80fb56a9de129031	54aee965e6a45baf	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-008	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3RelayAuthorized	787d086c8b0eee47	61080928737f730b	38d2cd924cbb97a3	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-010	FiveGLean.TS29571.Part2.ProseServiceAuth.isL2RemoteAuthorized	2fc9c52a72a0ee1c	0ef4e056a4270ecb	d3fc983d480e8847	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-012	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3RemoteAuthorized	2de7a166758d4296	5b9f9e1d1fe37c14	420aecd7f9f0d96f	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-014	FiveGLean.TS29571.Part2.ProseServiceAuth.isMultipathComL2RemoteAuthorized	de37dba849a0ffa7	f0dbe87f201f9c1e	c73cb721dd802447	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-016	FiveGLean.TS29571.Part2.ProseServiceAuth.isL2UeRelayAuthorized	3b21b96eb8c9f474	f63224f3e1b9cedc	7de6ffb260511537	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-018	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3UeRelayAuthorized	6da89bc02c7c9c90	b0a5129384bfa130	5f50fde094250b83	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-020	FiveGLean.TS29571.Part2.ProseServiceAuth.isL2EndAuthorized	f739984b79c0e2fb	72c92007ca05ee07	2b3905e18176118f	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-022	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3EndAuthorized	50ae87eb1d8b49d1	70332927473475cc	6c1d5e489d4e475b	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-024	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3IntermediateRelayAuthorized	3f887932be5a1e9d	e700070b9a756343	919a58c764835eb7	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-026	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3RemoteMultihopAuthorized	bbf177ce19f03b52	8d72a7c4786dfe98	1f425d1d888e3c47	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-028	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3RelayMultihopAuthorized	771c35e5a69b79e5	bfe2ef8b62bcee28	63fbdfe3c2fc4817	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-030	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3UeRelayMultihopAuthorized	6410a241667d42cc	41d969a563176806	896959d83ef9a78f	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-032	FiveGLean.TS29571.Part2.ProseServiceAuth.isL3EndMultihopAuthorized	b74aca443e40527f	4ebe6bb5dd6bcc57	8e780228ebfa0197	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-034	FiveGLean.TS29571.Part2.ProseServiceAuth.isL2IntermediateRelayAuthorized	66c6ae2d6ad55c40	15781c71c842ab7c	212917059715928f	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-036	FiveGLean.TS29571.Part2.ProseServiceAuth.isL2RemoteMultihopAuthorized	2874b7f498d89cf0	7d99b14430dae323	ff52884ffbfb06b7	only reads the flag
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-038	FiveGLean.TS29571.Part2.ProseServiceAuth.isL2RelayMultihopAuthorized	d1d71ddd42f57080	e28c752e87db5d51	b6524cd3e606b973	only reads the flag
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-001	FiveGLean.TS29571.Part2.ProseServiceAuth.directDiscoveryPresent	64b770af31c63d0f	0209eba2eb163e2c	cee03fd09b3c2d6f	!ctx.proseDirectDiscoveryAuthAvailable || a.proseDirectDiscoveryAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-003	FiveGLean.TS29571.Part2.ProseServiceAuth.directCommunicationPresent	64b770af31c63d0f	5a90334b20716b63	ae4e47844a53940f	!ctx.proseDirectCommunicationAuthAvailable || a.proseDirectCommunicationAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-005	FiveGLean.TS29571.Part2.ProseServiceAuth.l2RelayPresent	64b770af31c63d0f	22bdda3f159711ed	738eda085bc438d7	!ctx.proseL2RelayAuthAvailable || a.proseL2RelayAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-007	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RelayPresent	64b770af31c63d0f	2009348fa5ae6e05	60279cc94f6629c7	!ctx.proseL3RelayAuthAvailable || a.proseL3RelayAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-009	FiveGLean.TS29571.Part2.ProseServiceAuth.l2RemotePresent	64b770af31c63d0f	d5cc28710d42ee14	4c384d895c62915b	!ctx.proseL2RemoteAuthAvailable || a.proseL2RemoteAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-011	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RemotePresent	64b770af31c63d0f	860aed07b5c72819	aa0ae9a9a0c2f1ab	!ctx.proseL3RemoteAuthAvailable || a.proseL3RemoteAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-013	FiveGLean.TS29571.Part2.ProseServiceAuth.multipathComL2RemotePresent	64b770af31c63d0f	8fe46c6617b72d6b	74c7ab442a106c33	!ctx.proseMultipathComL2RemoteAuthAvailable || a.proseMultipathComL2RemoteAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-015	FiveGLean.TS29571.Part2.ProseServiceAuth.l2UeRelayPresent	64b770af31c63d0f	4d25e1f2b6df3b69	de11b7f79a175787	!ctx.proseL2UeRelayAuthAvailable || a.proseL2UeRelayAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-017	FiveGLean.TS29571.Part2.ProseServiceAuth.l3UeRelayPresent	64b770af31c63d0f	3d6c2a982ce4ef3d	1d88a04f4d202c47	!ctx.proseL3UeRelayAuthAvailable || a.proseL3UeRelayAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-019	FiveGLean.TS29571.Part2.ProseServiceAuth.l2EndPresent	64b770af31c63d0f	fabb69556af53113	329111773025de07	!ctx.proseL2EndAuthAvailable || a.proseL2EndAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-021	FiveGLean.TS29571.Part2.ProseServiceAuth.l3EndPresent	64b770af31c63d0f	db3a33b86ce99296	e1b03a7f892e37ef	!ctx.proseL3EndAuthAvailable || a.proseL3EndAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-023	FiveGLean.TS29571.Part2.ProseServiceAuth.l3IntermediateRelayPresent	64b770af31c63d0f	34dc18d63a444832	f83e483890e5b787	!ctx.proseL3IntermediateRelayAuthAvailable || a.proseL3IntermediateRelayAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-025	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RemoteMultihopPresent	64b770af31c63d0f	8b9a376dc9e6193a	db814a74b039e25b	!ctx.proseL3RemoteMultihopAuthAvailable || a.proseL3RemoteMultihopAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-027	FiveGLean.TS29571.Part2.ProseServiceAuth.l3RelayMultihopPresent	64b770af31c63d0f	7f1b82244786de2d	336c371855fea3b7	!ctx.proseL3RelayMultihopAuthAvailable || a.proseL3RelayMultihopAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-029	FiveGLean.TS29571.Part2.ProseServiceAuth.l3UeRelayMultihopPresent	64b770af31c63d0f	635170f812b5d62e	729be3863563599b	!ctx.proseL3UeRelayMultihopAuthAvailable || a.proseL3UeRelayMultihopAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-031	FiveGLean.TS29571.Part2.ProseServiceAuth.l3EndMultihopPresent	64b770af31c63d0f	13da5b774ed5584e	4b48bf0083d25d9b	!ctx.proseL3EndMultihopAuthAvailable || a.proseL3EndMultihopAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-033	FiveGLean.TS29571.Part2.ProseServiceAuth.l2IntermediateRelayPresent	64b770af31c63d0f	5aa737d7cf41fae7	c29aca13d866e0d7	!ctx.proseL2IntermediateRelayAuthAvailable || a.proseL2IntermediateRelayAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-035	FiveGLean.TS29571.Part2.ProseServiceAuth.l2RemoteMultihopPresent	64b770af31c63d0f	b20962d6c343407b	a6f8ffe282793443	!ctx.proseL2RemoteMultihopAuthAvailable || a.proseL2RemoteMultihopAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.68-037	FiveGLean.TS29571.Part2.ProseServiceAuth.l2RelayMultihopPresent	64b770af31c63d0f	e22c68f897651ba0	8519795087a250ab	!ctx.proseL2RelayMultihopAuthAvailable || a.proseL2RelayMultihopAuth.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.68-001	FiveGLean.TS29571.Part2.ProseServiceAuth.validInContext_directDiscovery	64b770af31c63d0f	1e0e652e8121c486	d057f5ab8ab3f613	a theorem restating the validity function
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.71-001	FiveGLean.TS29571.Part2.IpAddr	cd45f475e7ea13df	d654eba6fba47ac8	30eaabc765f9dce7	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.71-002	FiveGLean.TS29571.Part2.IpAddr	a86fe8e5493f52d6	d654eba6fba47ac8	30eaabc765f9dce7	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.71-003	FiveGLean.TS29571.Part2.IpAddr	ed032fdbcfe400e3	d654eba6fba47ac8	30eaabc765f9dce7	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.71-001	FiveGLean.TS29571.Part2.IpAddr.valid	cd45f475e7ea13df	030c8b5c08f0b90b	c34e731b4f1dd907	optValid a.ipv4Addr isValidIpv4Addr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.71-002	FiveGLean.TS29571.Part2.IpAddr.valid	a86fe8e5493f52d6	030c8b5c08f0b90b	c34e731b4f1dd907	optValid a.ipv6Addr isValidIpv6Addr
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.71-003	FiveGLean.TS29571.Part2.IpAddr.valid	ed032fdbcfe400e3	030c8b5c08f0b90b	c34e731b4f1dd907	optValid a.ipv6Prefix isValidIpv6Prefix
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-002	FiveGLean.TS29571.Part2.EcsServerAddr	926ad7130ea71262	89a847806499273d	2c52efb7d7c83a82	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-004	FiveGLean.TS29571.Part2.EcsServerAddr	8b135f059390f817	89a847806499273d	2c52efb7d7c83a82	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-006	FiveGLean.TS29571.Part2.EcsServerAddr	cf23d2639aa44d3d	89a847806499273d	2c52efb7d7c83a82	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-008	FiveGLean.TS29571.Part2.EcsServerAddr	e96e9bfafff43842	89a847806499273d	2c52efb7d7c83a82	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-002	FiveGLean.TS29571.Part2.EcsServerAddr.valid	926ad7130ea71262	3c937e943236d170	52040a5540cb5847	only a non-empty list of valid names, not that they are the names of the servers
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-004	FiveGLean.TS29571.Part2.EcsServerAddr.valid	8b135f059390f817	3c937e943236d170	52040a5540cb5847	only a non-empty list of valid addresses, not that they are the addresses of the servers
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-006	FiveGLean.TS29571.Part2.EcsServerAddr.valid	cf23d2639aa44d3d	3c937e943236d170	52040a5540cb5847	only a non-empty list of valid URIs, not that they are the URIs of the servers
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.69-008	FiveGLean.TS29571.Part2.EcsServerAddr.valid	e96e9bfafff43842	3c937e943236d170	52040a5540cb5847	only that the string is not empty, not that it identifies the server provider
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.69-001	FiveGLean.TS29571.Part2.EcsServerAddr.validInContext	8f95b9fbe6feffd5	a100d7404164b06f	5d1edb1e76e0a223	!ctx.ecsFqdnListAvailable || e.ecsFqdnList.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.69-003	FiveGLean.TS29571.Part2.EcsServerAddr.validInContext	8f95b9fbe6feffd5	a100d7404164b06f	5d1edb1e76e0a223	!ctx.ecsIpAddressListAvailable || e.ecsIpAddressList.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.69-005	FiveGLean.TS29571.Part2.EcsServerAddr.validInContext	8f95b9fbe6feffd5	a100d7404164b06f	5d1edb1e76e0a223	!ctx.ecsUriListAvailable || e.ecsUriList.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.69-007	FiveGLean.TS29571.Part2.EcsServerAddr.validInContext	8f95b9fbe6feffd5	a100d7404164b06f	5d1edb1e76e0a223	!ctx.ecsProviderIdAvailable || e.ecsProviderId.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-001	FiveGLean.TS29571.Part2.SACInfo.numUesValid	9b669a235c0086fd	ce9213452d96c5a6	6119d2a66e5abc5b	only that the number is not negative, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-002	FiveGLean.TS29571.Part2.SACInfo.numUesValid	ee0f5da4366db9f7	ce9213452d96c5a6	6119d2a66e5abc5b	only that the number is not negative, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-003	FiveGLean.TS29571.Part2.SACInfo.numUesValid	cba9abe5be02b791	ce9213452d96c5a6	6119d2a66e5abc5b	only that the number is not negative, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-005	FiveGLean.TS29571.Part2.SACInfo.numPduSessValid	9b669a235c0086fd	09d0dcbf686e8eb6	a63821af508ad7cb	only that the number is not negative, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-006	FiveGLean.TS29571.Part2.SACInfo.numPduSessValid	9b0cc2b6370ba505	09d0dcbf686e8eb6	a63821af508ad7cb	only that the number is not negative, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-007	FiveGLean.TS29571.Part2.SACInfo.numPduSessValid	e91a6218214cb765	09d0dcbf686e8eb6	a63821af508ad7cb	only that the number is not negative, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-009	FiveGLean.TS29571.Part2.SACInfo.percUesValid	9b669a235c0086fd	5537fa0d95e635f4	9acd2cca0b2613a3	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-010	FiveGLean.TS29571.Part2.SACInfo.percUesValid	d727c1dbd9c49384	5537fa0d95e635f4	9acd2cca0b2613a3	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-011	FiveGLean.TS29571.Part2.SACInfo.percUesValid	5a39d5ae91429cf5	5537fa0d95e635f4	9acd2cca0b2613a3	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-013	FiveGLean.TS29571.Part2.SACInfo.percPduSessValid	21f073692489e413	565d4af01c9acda1	5347cab0691c0047	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-014	FiveGLean.TS29571.Part2.SACInfo.percPduSessValid	99c3c8eff69f8c6a	565d4af01c9acda1	5347cab0691c0047	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-015	FiveGLean.TS29571.Part2.SACInfo.percPduSessValid	dc5e24c4f89fec30	565d4af01c9acda1	5347cab0691c0047	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-010	FiveGLean.TS29571.Part2.SACInfo.valid	d727c1dbd9c49384	7fbc47d4c1dc9fb9	c1d3b8b555225c4b	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-014	FiveGLean.TS29571.Part2.SACInfo.valid	99c3c8eff69f8c6a	7fbc47d4c1dc9fb9	c1d3b8b555225c4b	only the range 0 to 100, not what it counts or when it is used
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.72-004	FiveGLean.TS29571.Part2.SACInfo.uesNumericReportOk	997f6fa2fe8ffeb7	6a50c920cd39c821	24af948ae432b9cb	!ctx.uesThresholdWasNumeric || s.numericValNumUes.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.72-008	FiveGLean.TS29571.Part2.SACInfo.pduSessNumericReportOk	a3c966dc862a7126	2412679131e17787	210035f6e07ec923	!ctx.pduSessThresholdWasNumeric || s.numericValNumPduSess.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.72-012	FiveGLean.TS29571.Part2.SACInfo.uesPercentReportOk	b26f787b56007e15	22e6607271078353	631c4f3072aef26f	!ctx.uesThresholdWasPercent || s.percValueNumUes.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.72-016	FiveGLean.TS29571.Part2.SACInfo.pduSessPercentReportOk	79662834f5207cea	d2b687176dbc0727	00e3b00811c21937	!ctx.pduSessThresholdWasPercent || s.percValueNumPduSess.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.72-017	FiveGLean.TS29571.Part2.SACInfo.uesWithPduSessionIndContextOk	32699aae8c3fa8c5	214e248585a4cd05	45a679211978a52f	ctx.usage == .reportStatus && (s.numericValNumUes.isSome || s.percValueNumUes.isSome)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.72-018	FiveGLean.TS29571.Part2.SACInfo.reportsUesWithPduSession	45604b19ffa7685d	724c4edecd1e6a3a	1f9210e8fcb0d0af	s.uesWithPduSessionInd.getD false
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.72-018	FiveGLean.TS29571.Part2.SACInfo.reportsUesWithPduSession_none	45604b19ffa7685d	68afb10a4dc84660	34834cbd8bd37e43	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.74-002	FiveGLean.TS29571.Part2.SpatialValidityCond	084f2b89f5917f3a	b3e953c2f56a70a3	f998ca6b42ee5ada	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.74-003	FiveGLean.TS29571.Part2.SpatialValidityCond	180ab5720adfdf30	b3e953c2f56a70a3	f998ca6b42ee5ada	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.74-002	FiveGLean.TS29571.Part2.SpatialValidityCond.valid	084f2b89f5917f3a	be9cda5db3822b6d	0bde7fe797fb5753	optNonEmptyListValid c.trackingAreaList Sub2Deps.Tai.valid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.74-003	FiveGLean.TS29571.Part2.SpatialValidityCond.valid	180ab5720adfdf30	be9cda5db3822b6d	0bde7fe797fb5753	optNonEmptyListValid c.countries Sub2Deps.isValidMcc
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.74-001	FiveGLean.TS29571.Part2.SpatialValidityCond.validInContext	8f95b9fbe6feffd5	04edcb6e6f79e443	0b7c196e171ef12f	!trackingAreaListAvailable || c.trackingAreaList.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.77-001	FiveGLean.TS29571.Part2.PcfUeCallbackInfo	1f489272cb13bd40	90be50af0588896b	ad2ffee9239b41cb	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.77-001	FiveGLean.TS29571.Part2.PcfUeCallbackInfo.valid	1f489272cb13bd40	6694bef2a7a0a636	92ca8f48e801ba0f	only the URI syntax, not that it is the callback URI on the PCF
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.77-002	FiveGLean.TS29571.Part2.PcfUeCallbackInfo.validInContext	1a320bc954e22286	abb7112648981d44	290c07eb01fe9df3	!bindingInfoAvailable || info.bindingInfo.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.78-001	FiveGLean.TS29571.Part2.PduSessionInfo	62765f07dd962ec5	bc6d5bb15367dcbf	c41fbf342107f3d0	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.78-002	FiveGLean.TS29571.Part2.PduSessionInfo	2ecffe56c7ed6aa5	bc6d5bb15367dcbf	c41fbf342107f3d0	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.78-001	FiveGLean.TS29571.Part2.PduSessionInfo.valid	62765f07dd962ec5	5ba839f965982c2f	55e426f418ef829b	only the validity of the S-NSSAI, not which network it belongs to
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.78-002	FiveGLean.TS29571.Part2.PduSessionInfo.valid	2ecffe56c7ed6aa5	5ba839f965982c2f	55e426f418ef829b	only the validity of the DNN, not that it is the DNN of the session
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.78-003	FiveGLean.TS29571.Part2.PduSessionInfo.matchesContext	9873434c487da3ed	6965e0b639c5e42f	da7e0e5ea47b8a5b	| some newDnn => Sub2Deps.dnnEquiv info.dnn newDnn
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.79-001	FiveGLean.TS29571.Part2.EasIpReplacementInfo	fc265f0b1758e765	dc02e20c44922e05	9f068b4047335490	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.79-002	FiveGLean.TS29571.Part2.EasIpReplacementInfo	dc73b38a485841ba	dc02e20c44922e05	9f068b4047335490	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.79-001	FiveGLean.TS29571.Part2.EasIpReplacementInfo.valid	fc265f0b1758e765	eff6dc2207504d8d	c9e268ef37ed9037	only the validity of the address, not the side of the UPF it is used on
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.79-002	FiveGLean.TS29571.Part2.EasIpReplacementInfo.valid	dc73b38a485841ba	eff6dc2207504d8d	c9e268ef37ed9037	only the validity of the address, not the side of the UPF it is used on
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.83-001	FiveGLean.TS29571.Part2.MutingExceptionInstructions	61ab3c2f7751576b	89a328170dd67e0f	16f860eadab93f78	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.83-002	FiveGLean.TS29571.Part2.MutingExceptionInstructions	02380580afa93c6c	89a328170dd67e0f	16f860eadab93f78	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.84-001	FiveGLean.TS29571.Part2.MutingNotificationsSettings	eb76264e1734a620	f682893e44412332	1024db6a281e69be	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.84-002	FiveGLean.TS29571.Part2.MutingNotificationsSettings	b386f3663ea37c4e	f682893e44412332	1024db6a281e69be	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.84-001	FiveGLean.TS29571.Part2.MutingNotificationsSettings.shouldApplyBufferedAction	eb76264e1734a620	8d85ea9db7ee65be	37ad67c06d1af5ab	| some maxN => bufferedCount > maxN
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.4.4.84-002	FiveGLean.TS29571.Part2.MutingNotificationsSettings.shouldApplyBufferedAction	b386f3663ea37c4e	8d85ea9db7ee65be	37ad67c06d1af5ab	applies the action at exactly the duration, not only after it
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.85-001	FiveGLean.TS29571.Part2.VplmnOffloadingInfo	da90da706b6ad9a1	c2f05aa8bbf195c6	c22da5713606a1ae	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.85-002	FiveGLean.TS29571.Part2.VplmnOffloadingInfo	033a8da1925fd527	c2f05aa8bbf195c6	c22da5713606a1ae	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.85-002	FiveGLean.TS29571.Part2.VplmnOffloadingInfo.isAllowedTraffic	033a8da1925fd527	3870863e983d61d5	5714f707ebe659af	v.allowedTraffic.getD true
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.85-001	FiveGLean.TS29571.Part2.VplmnOffloadingInfo.resolveVplmnId	da90da706b6ad9a1	14ac235428d02806	bf6167131feae8b7	v.vplmnId.getD servingPlmnId
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.86-001	FiveGLean.TS29571.Part2.PartiallyAllowedSnssai	98c6c1e88f8720f3	24a14d84de2fac01	9cdc7dba7c18f824	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.86-002	FiveGLean.TS29571.Part2.PartiallyAllowedSnssai	c5ea8746c974ac26	24a14d84de2fac01	9cdc7dba7c18f824	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.86-001	FiveGLean.TS29571.Part2.PartiallyAllowedSnssai.valid	98c6c1e88f8720f3	daec3b49f6c669fd	2bf6300fd3c2286f	only the validity of the S-NSSAI, not that it is the partially allowed one
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.86-002	FiveGLean.TS29571.Part2.PartiallyAllowedSnssai.valid	c5ea8746c974ac26	daec3b49f6c669fd	2bf6300fd3c2286f	only a non-empty list of valid TAIs, not that the slice is allowed there
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.87-001	FiveGLean.TS29571.Part2.VarRepPeriod	5f888ee75122ea2d	474c2bf986bca6f0	a599144a02a2b58d	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.87-001	FiveGLean.TS29571.Part2.VarRepPeriod.validInContext	5f888ee75122ea2d	d1671f7c26afea93	f49d1b7363038537	!loadBased || v.percValueNfLoad.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.88-002	FiveGLean.TS29571.Part2.RangingSlPosAuth	fbe1dd1a82b05442	5b7fc4ed387a2964	6b542fe467db7bc0	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.88-004	FiveGLean.TS29571.Part2.RangingSlPosAuth	9e8ae769f94657ba	5b7fc4ed387a2964	6b542fe467db7bc0	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.88-006	FiveGLean.TS29571.Part2.RangingSlPosAuth	f8f3349e03a1f7e2	5b7fc4ed387a2964	6b542fe467db7bc0	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.88-008	FiveGLean.TS29571.Part2.RangingSlPosAuth	774265fb9a1ec353	5b7fc4ed387a2964	6b542fe467db7bc0	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.88-001	FiveGLean.TS29571.Part2.RangingSlPosAuth.validInContext	64b770af31c63d0f	f37f6c76ae5c64c0	cd40f72149b9d29b	!ctx.rgSlPosPc5AuthAvailable || a.rgSlPosPc5Auth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.88-003	FiveGLean.TS29571.Part2.RangingSlPosAuth.validInContext	64b770af31c63d0f	f37f6c76ae5c64c0	cd40f72149b9d29b	!ctx.rgSlPosLocAuthAvailable || a.rgSlPosLocAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.88-005	FiveGLean.TS29571.Part2.RangingSlPosAuth.validInContext	64b770af31c63d0f	f37f6c76ae5c64c0	cd40f72149b9d29b	!ctx.rgSlPosClientAuthAvailable || a.rgSlPosClientAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.88-007	FiveGLean.TS29571.Part2.RangingSlPosAuth.validInContext	64b770af31c63d0f	f37f6c76ae5c64c0	cd40f72149b9d29b	!ctx.rgSlPosServerAuthAvailable || a.rgSlPosServerAuth.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.89-002	FiveGLean.TS29571.Part2.NrA2xAuth	6ba84d4bb6407e84	d63e045928f79f03	4f18005b0315e9bc	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.89-001	FiveGLean.TS29571.Part2.NrA2xAuth.validInContext	64b770af31c63d0f	f9d232f6ab1bb82a	ce32f43091551a1b	!uavUeAuthAvailable || a.uavUeAuth.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.90-002	FiveGLean.TS29571.Part2.LteA2xAuth	6ba84d4bb6407e84	12f49d79b25ae0d6	ec6d53d5019b0f37	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.90-001	FiveGLean.TS29571.Part2.LteA2xAuth.validInContext	64b770af31c63d0f	132b9d57f1d7e1ed	17b4dad44855f88f	!uavUeAuthAvailable || a.uavUeAuth.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.91-001	FiveGLean.TS29571.Part2.SliceUsageControlInfo.deregTimerFor	abae970359f58862	378580c565a36fcc	251335a74e462e47	info.deregInactTimer
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.91-002	FiveGLean.TS29571.Part2.SliceUsageControlInfo.sessTimerFor	abae970359f58862	081bd7bb9dcaec8c	83aff269c34db793	info.sessInactTimer
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.91-001	FiveGLean.TS29571.Part2.SliceUsageControlInfo.deregTimer_both_accesses	abae970359f58862	0eaa4289e7c876d0	64edd8aba754ae47	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.91-002	FiveGLean.TS29571.Part2.SliceUsageControlInfo.sessTimer_both_accesses	abae970359f58862	c651f56a64d4f6ad	c2af58777f03b26f	a theorem restating the definition
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.94-001	FiveGLean.TS29571.Part2.NtnTaiInfo	d35466e888aaef95	63ef3955a30496c0	12894159605c8410	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.94-001	FiveGLean.TS29571.Part2.NtnTaiInfo.validInContext	d35466e888aaef95	aae862d79e48e4cd	3a2c7d6cac5baed7	!info.derivedTac.isSome || derivedTacReceived
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.95-002	FiveGLean.TS29571.Part2.MitigationInfo	9a538481212e2f53	9f370e2322a878a5	497fbf51e48807b6	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.95-004	FiveGLean.TS29571.Part2.MitigationInfo	e4cd0476de0b7541	9f370e2322a878a5	497fbf51e48807b6	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.95-002	FiveGLean.TS29571.Part2.MitigationInfo.valid	9a538481212e2f53	11d1059e95474c0f	bc5fb2369180461b	only the range 0 to 100, not that it is the number of registered UEs
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.95-004	FiveGLean.TS29571.Part2.MitigationInfo.valid	e4cd0476de0b7541	11d1059e95474c0f	bc5fb2369180461b	optValid m.newUesInd (fun b => b == true)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.95-001	FiveGLean.TS29571.Part2.MitigationInfo.validInContext	64b770af31c63d0f	2e2ebc4137e1624c	0f1b62ce41a523a3	!percAvailable || m.percValueNumUes.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.95-003	FiveGLean.TS29571.Part2.MitigationInfo.validInContext	64b770af31c63d0f	2e2ebc4137e1624c	0f1b62ce41a523a3	!newUesAvailable || m.newUesInd.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.97-001	FiveGLean.TS29571.Part2.LocalOffloadingManagementInfo	4906297374aaa603	690b341b84382a69	7f65266111214b92	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.97-002	FiveGLean.TS29571.Part2.LocalOffloadingManagementInfo	033a8da1925fd527	690b341b84382a69	7f65266111214b92	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.97-002	FiveGLean.TS29571.Part2.LocalOffloadingManagementInfo.isAllowedTraffic	033a8da1925fd527	0ded9d35729d95a8	e7db16d68655800f	l.allowedTraffic.getD true
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.4.4.97-001	FiveGLean.TS29571.Part2.LocalOffloadingManagementInfo.usesStoredPolicy	4906297374aaa603	e09d5113edd52acd	4916ada6f576118f	the declaration is about using a stored policy, not about the identifier being unique
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.97-001	FiveGLean.TS29571.Part2.LocalOffloadingManagementInfo.valid	4906297374aaa603	5437797eca740333	84d1920fce57e397	only the validity of the identifier, nothing about uniqueness
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.97-002	FiveGLean.TS29571.Part2.LocalOffloadingManagementInfo.valid	033a8da1925fd527	5437797eca740333	84d1920fce57e397	nothing about what the values of allowedTraffic mean
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.98-002	FiveGLean.TS29571.Part2.CagProvisionInformation	dc73bf8b0eed08bd	e3cfff708dce9f0a	96f23c473cb00edc	only a field of the type
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.98-003	FiveGLean.TS29571.Part2.CagProvisionInformation	ba00988fd224b45c	e3cfff708dce9f0a	96f23c473cb00edc	only a field of the type
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.98-001	FiveGLean.TS29571.Part2.CagProvisionInformation.valid	1cffc34e503a1354	679934a9915b0100	68a667cdc885c00f	!needCommon || c.commonValidTimePeriodList.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.98-003	FiveGLean.TS29571.Part2.CagProvisionInformation.valid	ba00988fd224b45c	679934a9915b0100	68a667cdc885c00f	the condition that the additional periods differ from the common ones is not checked
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.4.98-002	FiveGLean.TS29571.Part2.CagProvisionInformation.effectivePeriodsFor	dc73bf8b0eed08bd	4dfcf8b2382585a7	40933dc8e87eee0f	if c.cagInfo.contains cagId then c.commonValidTimePeriodList.getD []
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.4.98-003	FiveGLean.TS29571.Part2.CagProvisionInformation.effectivePeriodsFor	ba00988fd224b45c	4dfcf8b2382585a7	40933dc8e87eee0f	the condition that the additional periods differ from the common ones is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.5.2-001	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.statusContextOk	fce5f0c691cfdd3f	60f37a0b0869021c	2cf2dcd4f7febf1b	!ctx.statusChanged || r.status.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.5.2-002	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.altSnssaiContextOk	27c2ac339dd23131	f7c9d958f3924aa2	6e2e2c8905d2e2c7	!ctx.altSnssaiRequested || r.altSnssai.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.5.2-003	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.altSnssaiContextOk	506a4dedf7fb8d80	f7c9d958f3924aa2	6e2e2c8905d2e2c7	only the validity of the S-NSSAI, not that it is the alternative to the impacted one
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.5.2-004	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.altSnssaiContextOk	1e8ecc911b93c261	f7c9d958f3924aa2	6e2e2c8905d2e2c7	nothing about the contents in the roaming case
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.5.2-005	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.terminationContextOk	99d404d842cc7db7	26cfb232215802fb	7e324bf6e876218f	!ctx.isTerminationNotif || r.nsReplTerminInd.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.5.2-006	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.plmnIdContextOk	3d199e364bf1e062	fef6657575941d55	4d8f236bbac260d3	!(ctx.isRoaming && ctx.impactedIsHplmn) || r.plmnId.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.5.2-007	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.plmnIdContextOk	037ad51a308ddd16	fef6657575941d55	4d8f236bbac260d3	!(ctx.isRoaming && ctx.impactedIsHplmn) ||
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.5.2-008	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.plmnIdContextOk	860ebbf8e29cd0b6	fef6657575941d55	4d8f236bbac260d3	only the validity of the PLMN ID, not that it is the one of the impacted S-NSSAI
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.5.2-009	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.mitigationInfoContextOk	292beca54af6657a	7af6530e00a92e43	4bdd4ee7386bee37	ctx.isReplacementNotif && m.valid
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.5.2-010	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.mitigationInfoContextOk	254b087e33e57d5f	7af6530e00a92e43	4bdd4ee7386bee37	only the validity of the value, not that it is the congestion mitigation information
+link	29571-b66a68e9-669141	ok	REQ-29571-5.4.5.2-011	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.appliesToAllUes	fd0823d2c1a7cbf4	c18d952027ca599c	d255451b19b8e447	r.mitigationInfo.isNone
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.4.5.2-011	FiveGLean.TS29571.Part2.SnssaiReplaceInfo.appliesToAllUes_none	fd0823d2c1a7cbf4	0f311aaa5e8731da	41e9d455b836a447	a theorem restating the definition
+link	29571-b66a68e9-669141	noreq	REQ-29571-5.6.3.1-001	FiveGLean.TS29571.TraceDepth	6c85583103c6f2d5	6fa94e9fef94a173	4bce632fb09d0262	a description of the enumeration
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.1-002	FiveGLean.TS29571.TraceDepth	6b94bb5115c84695	6fa94e9fef94a173	4bce632fb09d0262	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.3-001	FiveGLean.TS29571.JobType	157b065e955d7c82	fc16f7f21d32b29a	9125ad9c385116f2	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.4-001	FiveGLean.TS29571.ReportTypeMdt	bdf870e9955bd677	14e2550d292cb0be	f36708434ef8d8ab	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.5-001	FiveGLean.TS29571.MeasurementLteForMdt	c73e75b062f3b538	ba74db40c422676f	812d9e1c42d5ec46	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.6-001	FiveGLean.TS29571.MeasurementNrForMdt	ce20fa30637625e7	b51144c61db0acf5	f156ebab18ac74b8	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.7-001	FiveGLean.TS29571.SensorMeasurement	aee715af9a0b7f65	71ec4a715bdf2357	918170525b9f8d2c	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.8-001	FiveGLean.TS29571.ReportingTrigger	13950b9ede386fae	b4f4941cf8af1c00	973bb8d1b0da3f2f	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.9-001	FiveGLean.TS29571.ReportIntervalMdt	339d36144260ca37	c338f49201b8c39d	4b7a30cebf455c30	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.10-001	FiveGLean.TS29571.ReportAmountMdt	985f0eec0ed7be38	a00e951c82bbbba3	c421a68c6eb3e19b	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.11-001	FiveGLean.TS29571.EventForMdt	a22b526085f83b75	bbe1db7f21c13370	e64c8234713db9f8	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.12-001	FiveGLean.TS29571.LoggingIntervalMdt	747b16ec3d7ccbc7	2f7e5e046d6843db	27aed1711f086ad8	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.13-001	FiveGLean.TS29571.LoggingDurationMdt	16ae86a972b50e2e	ad918a0bcca09fc2	5cbea24f754aa49f	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.14-001	FiveGLean.TS29571.PositioningMethodMdt	bc277b97de2449f2	fcd0a08554987aa2	4710286d478a8648	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.15-001	FiveGLean.TS29571.CollectionPeriodRmmLteMdt	ffa07014bf60c773	f36413dd034350dd	7f4ca045abf71436	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.16-001	FiveGLean.TS29571.MeasurementPeriodLteMdt	b77348f957de79d4	62046c96c68c572b	ee91485d4a12649b	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.17-001	FiveGLean.TS29571.ReportIntervalNrMdt	0baac5212687f308	5e28feabec0b694f	540e42d77c939808	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.18-001	FiveGLean.TS29571.LoggingIntervalNrMdt	9b6a8d0a88085a05	62336d9d5ae90c81	5ba16f4955f1e52e	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.19-001	FiveGLean.TS29571.CollectionPeriodRmmNrMdt	28ec94042d88037f	1d73e3c4dfe72e5b	c08c13e210f014ae	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.20-001	FiveGLean.TS29571.LoggingDurationNrMdt	e7eedb7311324031	412d26e2765487f1	4e57b64ce6a1623b	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	noreq	REQ-29571-5.6.3.21-001	FiveGLean.TS29571.QoeServiceType	2f74705210fc4816	913d15ad5dc25ab3	04db6a364f72994d	a description of the enumeration
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.21-002	FiveGLean.TS29571.QoeServiceType	2de1b85b431ad622	913d15ad5dc25ab3	04db6a364f72994d	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.22-001	FiveGLean.TS29571.AvailableRanVisibleQoeMetric	2ac4663669925910	28bd05dc2712f2d3	4e89c40d00938afd	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.24-001	FiveGLean.TS29571.BluetoothRssi	d69d081ec13eac31	792bf7b06d6436bc	2130838f05dbbdee	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.25-001	FiveGLean.TS29571.WlanRssi	2fb68823f9ded273	5a92c1aabcf1ed0f	59b85f2e94840425	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.3.26-001	FiveGLean.TS29571.WlanRtt	d7ccd405cc48f7ed	49d5267c2dfd3900	9e282868ae5ebc55	only the names of the values, not the values of the table
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-002	FiveGLean.TS29571.isValidTraceId	6fc919c8f1a5c214	1ffae21fcb2d0115	df62a9e1295298d3	isHexString 6 s.toList
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-003	FiveGLean.TS29571.isValidTraceId	99892f651bcef660	1ffae21fcb2d0115	df62a9e1295298d3	isHexString 6 s.toList
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-004	FiveGLean.TS29571.hexStringValue	b8ca654c9fdb24ea	1fc49352cf0e2a13	b22e02029084f9b7	16 * n + (hexVal? c).getD 0
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-007	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	1fc49352cf0e2a13	b22e02029084f9b7	16 * n + (hexVal? c).getD 0
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-001	FiveGLean.TS29571.isValidTraceRef	12f01dadb08dea64	0433b28176d07255	b4fce799d9e5eb33	(plmn.length == 5 || plmn.length == 6) && plmn.all isAsciiDigit && isHexString 6 tid
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.1-005	FiveGLean.TS29571.isValidNeTypeList	d1786faceca3e1d4	a1a460ac8c56a8dd	5d9ee56646db9197	a string with an odd number of characters is accepted, it is not an octet string
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-006	FiveGLean.TS29571.isValidNeTypeList	2449b549bc2ef23b	a1a460ac8c56a8dd	5d9ee56646db9197	s.toList.all isHexChar
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.1-008	FiveGLean.TS29571.isValidNeTypeList	f33259ab3ac6d01c	a1a460ac8c56a8dd	5d9ee56646db9197	the coding of TS 32.422 is not expressed
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.1-009	FiveGLean.TS29571.isValidTraceEventList	d1786faceca3e1d4	33d7dcafeadaafbe	00dc55e35a469c8f	a string with an odd number of characters is accepted, it is not an octet string
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-010	FiveGLean.TS29571.isValidTraceEventList	2449b549bc2ef23b	33d7dcafeadaafbe	00dc55e35a469c8f	s.toList.all isHexChar
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.1-011	FiveGLean.TS29571.isValidTraceEventList	8f4b39cddb3e05eb	33d7dcafeadaafbe	00dc55e35a469c8f	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.1-012	FiveGLean.TS29571.isValidTraceEventList	f33259ab3ac6d01c	33d7dcafeadaafbe	00dc55e35a469c8f	the coding of TS 32.422 is not expressed
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.1-016	FiveGLean.TS29571.isValidInterfaceList	d1786faceca3e1d4	b06a66cffb59c44b	168336294e345aaf	a string with an odd number of characters is accepted, it is not an octet string
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-017	FiveGLean.TS29571.isValidInterfaceList	2449b549bc2ef23b	b06a66cffb59c44b	168336294e345aaf	s.toList.all isHexChar
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.1-018	FiveGLean.TS29571.isValidInterfaceList	8f4b39cddb3e05eb	b06a66cffb59c44b	168336294e345aaf	the order of the characters in the value is not expressed
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.1-019	FiveGLean.TS29571.isValidInterfaceList	f33259ab3ac6d01c	b06a66cffb59c44b	168336294e345aaf	the coding of TS 32.422 is not expressed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-013	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	87ae95af5e9a84d8	68e3728584091973	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-014	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	87ae95af5e9a84d8	68e3728584091973	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-015	FiveGLean.TS29571.TraceData.sink	bf6f6899a6cb9f1f	bfec2c777f8e73db	7f0de840c0b293f3	| some u => .consumer u
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-020	FiveGLean.TS29571.TraceData.tracedInterfaces	9fcf6cc9acfc014e	52e1b5fd9e7b8698	48636b79702d9b0f	if t.interfaceList.isNone then applicable else listed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-021	FiveGLean.TS29571.TraceData.jobTypeValid	e389bd7cd6318a34	139c9049ec55598a	0ff9c5b9816e30c7	!available || t.jobType.isSome
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.1-022	FiveGLean.TS29571.TraceData.jobTypeValid	69b9b5d2720dba70	139c9049ec55598a	0ff9c5b9816e30c7	t.jobType.all (· == .traceOnly)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.4-001	FiveGLean.TS29571.TacInfo.valid	9666febaa22dd72f	e675d1eb1b1c63af	c7b075a630bc5207	!i.tacList.isEmpty
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.10-001	FiveGLean.TS29571.CagInfo.valid	ba34b277467ba5e6	d70382b7fa87442d	cecb2879829aac17	!i.cagList.isEmpty && i.cagList.all isValidCagId
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.11-001	FiveGLean.TS29571.NidInfo.valid	f8224c303464d0ed	ea2dbdb2178270e9	e3e378312a42cc37	!i.nidList.isEmpty
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.13-001	FiveGLean.TS29571.CellIdNidInfo.valid	f89cc2f0002e9e89	c45769b84ae1d045	c78b1aed43871f87	!i.cellIdNidList.isEmpty
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.14-001	FiveGLean.TS29571.CellIdNidInfo.valid	e5b85f4d4fd3d515	c45769b84ae1d045	c78b1aed43871f87	checks that a list is not empty, the sentence is about the NR cell identity of one entry
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.14-002	FiveGLean.TS29571.CellIdNidInfo.valid	51db6d9bfd150b5c	c45769b84ae1d045	c78b1aed43871f87	checks that a list is not empty, the sentence is about the network identity of one entry
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.15-001	FiveGLean.TS29571.TacNidInfo.valid	ec62abd709fc20c0	681692bf33980320	afb1d3881b13d707	!i.tacNidList.isEmpty
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.16-001	FiveGLean.TS29571.TacNidInfo.valid	a113701baa9643e1	681692bf33980320	afb1d3881b13d707	checks that a list is not empty, the sentence is about the tracking area code of one entry
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.16-002	FiveGLean.TS29571.TacNidInfo.valid	51db6d9bfd150b5c	681692bf33980320	afb1d3881b13d707	checks that a list is not empty, the sentence is about the network identity of one entry
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.3-002	FiveGLean.TS29571.AreaScope.containsNr	5d2f6ec2d51db2bf	8955bd4ca08c1da3	58635cedba030f4b	a.nrCellIdList.contains cell
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.3-003	FiveGLean.TS29571.AreaScope.containsNr	660e2f9c793e0886	8955bd4ca08c1da3	58635cedba030f4b	a.tacList.contains tac
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.3-001	FiveGLean.TS29571.AreaScope.containsEutraOrCag	8a2cb9cfb8fdc30d	0cf0b868c8b33c77	46fca4dd1e3b0ecb	a.eutraCellIdList.contains cell
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.3-004	FiveGLean.TS29571.AreaScope.containsEutraOrCag	9ad471bcf54f3cb5	0cf0b868c8b33c77	46fca4dd1e3b0ecb	cag.any a.cagList.contains
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.5-001	FiveGLean.TS29571.MbsfnArea.valid	bbb090f685ef60ed	a6cdea5534013eb4	865a256d19689ed7	only the range of the value, not that it is the MBSFN area identifier
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.5-002	FiveGLean.TS29571.MbsfnArea.valid	13e55e1f57555837	a6cdea5534013eb4	865a256d19689ed7	only the range of the value, not that it is the carrier frequency
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.6-001	FiveGLean.TS29571.InterFreqTargetInfo.valid	16db934c87fb1b1a	0790650539405016	1ec5d2ab16201baf	only the range of the value, not that it is the download frequency
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.6-002	FiveGLean.TS29571.InterFreqTargetInfo.valid	7f46eaf645f79435	0790650539405016	1ec5d2ab16201baf	only the length and format of the list, not that the UE logs on those cells
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.6-003	FiveGLean.TS29571.InterFreqTargetInfo.logs	f96c2382fe86e5bc	d4ede809b3c9e3b8	65db19906b7b6c87	i.cellIdList.isEmpty ||
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.19-001	FiveGLean.TS29571.MeasurementName.validBluetooth	c19460b8b5f4b6fc	f35bc145966503c1	110651659f5755d3	n.bluetoothName.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.19-002	FiveGLean.TS29571.MeasurementName.validBluetooth	f4190061c7eae915	f35bc145966503c1	110651659f5755d3	only the presence, not that it is the Bluetooth local name used for collection
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.19-003	FiveGLean.TS29571.MeasurementName.validWlan	0e5d543629fa52ed	c86a0fcb96c1eae4	8569fe957fcb978f	n.wlanName.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.19-004	FiveGLean.TS29571.MeasurementName.validWlan	e862dc860b7ab2d9	c86a0fcb96c1eae4	8569fe957fcb978f	only the presence, not that it is the SSID used for collection
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.17-001	FiveGLean.TS29571.BluetoothMeasurement.valid	64b770af31c63d0f	59983168438ee999	60aa4d78a1fd678f	!available || !m.measurementNameList.isEmpty
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.17-002	FiveGLean.TS29571.BluetoothMeasurement.valid	603c54c706a3c941	59983168438ee999	60aa4d78a1fd678f	m.measurementNameList.all MeasurementName.validBluetooth
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.17-003	FiveGLean.TS29571.BluetoothMeasurement.valid	fa01a3df5be39a91	59983168438ee999	60aa4d78a1fd678f	nothing about the RSSI measurement
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.18-001	FiveGLean.TS29571.WlanMeasurement.valid	64b770af31c63d0f	6e08508978105ad6	eb9ce0c6e195b433	!available || !m.measurementNameList.isEmpty
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.18-002	FiveGLean.TS29571.WlanMeasurement.valid	4f63459286947111	6e08508978105ad6	eb9ce0c6e195b433	m.measurementNameList.all MeasurementName.validWlan
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.18-003	FiveGLean.TS29571.WlanMeasurement.valid	25bec2c4a9bec5a8	6e08508978105ad6	eb9ce0c6e195b433	nothing about the RSSI measurement
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.18-004	FiveGLean.TS29571.WlanMeasurement.valid	c68ca3be4e5e69d3	6e08508978105ad6	eb9ce0c6e195b433	nothing about the RTT measurement
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.20-001	FiveGLean.TS29571.SliceScopePerPlmn.valid	88d3f81465c4e694	6886eff992f82710	8d1d5ed0b77136af	only the validity of the PLMN, not that it is where MDT data is collected
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.20-002	FiveGLean.TS29571.SliceScopePerPlmn.valid	ba33efde8a6da9b3	6886eff992f82710	8d1d5ed0b77136af	s.sliceScope.all Snssai.valid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-001	FiveGLean.TS29571.MdtConfiguration.jobTypeValid	f5846b4d944599e9	755cbadea185ada5	47f41a6e64012f97	c.jobType ∈
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-002	FiveGLean.TS29571.MdtConfiguration.jobTypeValid	ec1f91655e209034	755cbadea185ada5	47f41a6e64012f97	[.immediateMdtOnly, .loggedMdtOnly, .immediateMdtAndTrace, .loggedMbsfnMdt,
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-003	FiveGLean.TS29571.MdtConfiguration.reportTypePresent	ab1a3149cfaaee50	cd4e041f4d35a36b	f1fb6683f4bb0483	c.jobType != .loggedMdtOnly || c.reportType.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-004	FiveGLean.TS29571.MdtConfiguration.reportTypePresent	1d7aaeccf8b47498	cd4e041f4d35a36b	f1fb6683f4bb0483	only the presence, nothing about what the value indicates or lists
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-006	FiveGLean.TS29571.MdtConfiguration.measurementListsPresent	15c8f8e3ef7eea56	f833b975be8c3f1b	5b46065636c8bd0f	| .lte => !c.jobType.immediate || !c.measurementLteList.isEmpty
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-007	FiveGLean.TS29571.MdtConfiguration.measurementListsPresent	7cb16b22bd92d47a	f833b975be8c3f1b	5b46065636c8bd0f	only the presence, nothing about what the value indicates or lists
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-008	FiveGLean.TS29571.MdtConfiguration.measurementListsPresent	5dbf11961c78655b	f833b975be8c3f1b	5b46065636c8bd0f	| .nr => !c.jobType.immediateExt || !c.measurementNrList.isEmpty
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-009	FiveGLean.TS29571.MdtConfiguration.measurementListsPresent	8f4a0ccc115c4326	f833b975be8c3f1b	5b46065636c8bd0f	only the presence, nothing about what the value indicates or lists
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-014	FiveGLean.TS29571.MdtConfiguration.triggersExclusive	07358fcd8e47a473	69f92474e65d6284	37b4ea445b4ae8c7	c.reportingTriggerList.contains).length ≤ 1
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.2-012	FiveGLean.TS29571.MdtConfiguration.triggersPresent	edebc24f2dd9e7ba	16234d7141ec6e52	9b55c944e205fd37	for LTE the job types with 5GC UE level measurements are left out
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-013	FiveGLean.TS29571.MdtConfiguration.triggersPresent	06bdfeb412b51bed	16234d7141ec6e52	9b55c944e205fd37	only the presence, nothing about what the value indicates or lists
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-015	FiveGLean.TS29571.MdtConfiguration.reportIntervalPresent	f6bd3f8ca072426d	00ec6aefc7d302a3	3e0eac688c6d910f	| .lte => !c.periodic .lte || c.reportInterval.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-016	FiveGLean.TS29571.MdtConfiguration.reportIntervalPresent	c5f27cc0645fad11	00ec6aefc7d302a3	3e0eac688c6d910f	only the presence, nothing about what the value indicates or lists
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-017	FiveGLean.TS29571.MdtConfiguration.reportIntervalPresent	0e46d5f06443e6a3	00ec6aefc7d302a3	3e0eac688c6d910f	| .nr => !c.periodic .nr || c.reportIntervalNr.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-018	FiveGLean.TS29571.MdtConfiguration.reportIntervalPresent	10dfb3a426e7e1fc	00ec6aefc7d302a3	3e0eac688c6d910f	only the presence, nothing about what the value indicates or lists
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.2-019	FiveGLean.TS29571.MdtConfiguration.reportAmountPresent	f616ddedd0f31b1f	13b501feec935a04	d1c30039f7a24307	the job types with 5GC UE level measurements are left out
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-020	FiveGLean.TS29571.MdtConfiguration.reportAmountPresent	27e927ff4cec8316	13b501feec935a04	d1c30039f7a24307	only the presence, nothing about what the value indicates or lists
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-021	FiveGLean.TS29571.MdtConfiguration.perMeasurementValid	aec04c88d615e946	f15a0b279b35dc71	ceab17481d187973	only the dependency on reportAmount, not the number of reports per measurement
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-022	FiveGLean.TS29571.MdtConfiguration.perMeasurementValid	bcaefa58f65719cf	f15a0b279b35dc71	ceab17481d187973	only the dependency on reportAmount, not the number of reports per measurement
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.2-023	FiveGLean.TS29571.MdtConfiguration.thresholdPresent	183a08c165fa31a4	2e328ff8f6b49c27	221912d51f0d9323	another threshold is accepted in place of the one the sentence requires
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.2-025	FiveGLean.TS29571.MdtConfiguration.thresholdPresent	37e8d7677b4155e2	2e328ff8f6b49c27	221912d51f0d9323	another threshold is accepted in place of the one the sentence requires
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.2-027	FiveGLean.TS29571.MdtConfiguration.thresholdPresent	183a08c165fa31a4	2e328ff8f6b49c27	221912d51f0d9323	another threshold is accepted in place of the one the sentence requires
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.2-029	FiveGLean.TS29571.MdtConfiguration.thresholdPresent	37e8d7677b4155e2	2e328ff8f6b49c27	221912d51f0d9323	another threshold is accepted in place of the one the sentence requires
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-024	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	e0e9df4e5e15cd99	8e6a15fba8d7222d	bf472396bdaecfd7	c.eventThresholdRsrp.all (fun n => 0 ≤ n && n ≤ 97)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-026	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	7cba6bcc1a6afe0d	8e6a15fba8d7222d	bf472396bdaecfd7	c.eventThresholdRsrpNr.all (fun n => 0 ≤ n && n ≤ 127)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-028	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	547508168972f0a6	8e6a15fba8d7222d	bf472396bdaecfd7	c.eventThresholdRsrq.all (fun n => 0 ≤ n && n ≤ 34)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-030	FiveGLean.TS29571.MdtConfiguration.thresholdRangesValid	1e1f1af1ce582967	8e6a15fba8d7222d	bf472396bdaecfd7	c.eventThresholdRsrqNr.all (fun n => 0 ≤ n && n ≤ 127)
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.2-061	FiveGLean.TS29571.MdtConfiguration.sinrValid	c0c5aa6bb616ae30	939e68e281816ab4	31cb56ad1adb80c7	another threshold is accepted in place of the one the sentence requires
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-062	FiveGLean.TS29571.MdtConfiguration.sinrValid	a8bb5fe608981396	939e68e281816ab4	31cb56ad1adb80c7	c.eventThresholdSinrNr.all (fun n => 0 ≤ n && n ≤ 127)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-031	FiveGLean.TS29571.MdtConfiguration.eventListPresent	be328c87db68c833	ce95e7114f83fc7e	8f1e209153dc4573	!(c.jobType.logged && c.reportType == some .eventTrigged) || !c.eventList.isEmpty
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-032	FiveGLean.TS29571.MdtConfiguration.eventListPresent	31b75e864f1c3c93	ce95e7114f83fc7e	8f1e209153dc4573	only the presence, nothing about what the value indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-033	FiveGLean.TS29571.MdtConfiguration.loggingIntervalPresent	71897b8ca42765cd	86a69b84ad2ba998	d837304527e40907	| .lte => !c.jobType.logged || c.loggingInterval.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-034	FiveGLean.TS29571.MdtConfiguration.loggingIntervalPresent	674bea962102479e	86a69b84ad2ba998	d837304527e40907	only the presence, nothing about what the value indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-035	FiveGLean.TS29571.MdtConfiguration.loggingIntervalPresent	4c954ed05f7a3679	86a69b84ad2ba998	d837304527e40907	| .nr => !c.jobType.logged || c.loggingIntervalNr.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-036	FiveGLean.TS29571.MdtConfiguration.loggingIntervalPresent	2a73063ffb9c4391	86a69b84ad2ba998	d837304527e40907	only the presence, nothing about what the value indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-037	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	c0012c900069b1f4	b2855549ce651b21	d29f256cfbc3570f	| .lte => !c.jobType.logged || c.loggingDuration.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-038	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	0a8089c0886573f3	b2855549ce651b21	d29f256cfbc3570f	only the presence, nothing about what the value indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-039	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	c0012c900069b1f4	b2855549ce651b21	d29f256cfbc3570f	| .nr => !c.jobType.logged || c.loggingDurationNr.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-040	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	2e6b9158831e1123	b2855549ce651b21	d29f256cfbc3570f	only the presence, nothing about what the value indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-041	FiveGLean.TS29571.MdtConfiguration.positioningValid	a3f5c22d10718cc4	b71cdc0647a7363a	70e973d375b6960f	c.positioningMethod.isNone || c.jobType.immediateExt
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-042	FiveGLean.TS29571.MdtConfiguration.positioningValid	9336a560d5fa4f9d	b71cdc0647a7363a	70e973d375b6960f	only the presence, nothing about what the value indicates
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-044	FiveGLean.TS29571.MdtConfiguration.positioningValid	a73d33157979ab8e	b71cdc0647a7363a	70e973d375b6960f	c.addPositioningMethodList.isEmpty || c.positioningMethod.isSome
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-045	FiveGLean.TS29571.MdtConfiguration.positioningValid	352b85398e03fffb	b71cdc0647a7363a	70e973d375b6960f	only the dependency on positioningMethod, not that these are the additional methods used
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-043	FiveGLean.TS29571.MdtConfiguration.gnssValidLte	16c7c3d635b2dae0	89a35846958c2f88	1cb900d0c33ae6cb	c.measurementLteList.contains .m1
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-046	FiveGLean.TS29571.MdtConfiguration.gnssValidLte	89f3727e26f3465c	89a35846958c2f88	1cb900d0c33ae6cb	c.measurementLteList.contains .m1
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-047	FiveGLean.TS29571.MdtConfiguration.collectionPeriodLtePresent	7ddde32360922a99	fa5d1f4d57d0f861	2028d313b7d2d637	(c.measurementLteList.contains .m2 || c.measurementLteList.contains .m3)) ||
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-048	FiveGLean.TS29571.MdtConfiguration.collectionPeriodLtePresent	d6fd43fa5196e22e	fa5d1f4d57d0f861	2028d313b7d2d637	only the presence, not that it is used to collect the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-049	FiveGLean.TS29571.MdtConfiguration.collectionPeriodLtePresent	4a83c09f3a004415	fa5d1f4d57d0f861	2028d313b7d2d637	nothing says that the same period is used for all measurements
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-050	FiveGLean.TS29571.MdtConfiguration.collectionPeriodNrPresent	486ce5b1a675a50c	34578580d99233c5	66c9656e5b68a2c7	c.measurementNrList.any (· ∈ [.m4Dl, .m4Ul, .m5Dl, .m5Ul])) ||
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-051	FiveGLean.TS29571.MdtConfiguration.collectionPeriodNrPresent	d6fd43fa5196e22e	34578580d99233c5	66c9656e5b68a2c7	only the presence, not that it is used to collect the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-052	FiveGLean.TS29571.MdtConfiguration.collectionPeriodNrPresent	4a83c09f3a004415	34578580d99233c5	66c9656e5b68a2c7	nothing says that the same period is used for all measurements
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-053	FiveGLean.TS29571.MdtConfiguration.measurementPeriodPresent	6edb7d6851a14169	4eb55f75c1ed6ca8	6ba0c3e5459e5587	c.measurementLteList.any (· ∈ [.m4Dl, .m4Ul, .m5Dl, .m5Ul])) ||
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-054	FiveGLean.TS29571.MdtConfiguration.measurementPeriodPresent	cd9bdc3753f09cab	4eb55f75c1ed6ca8	6ba0c3e5459e5587	only the presence, not that it is used to collect the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-055	FiveGLean.TS29571.MdtConfiguration.measurementPeriodPresent	4d7d8abaf627d9d1	4eb55f75c1ed6ca8	6ba0c3e5459e5587	nothing about using the same period for uplink and downlink
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-056	FiveGLean.TS29571.MdtConfiguration.listsValid	0835f984aac1968c	69b6c8f5d82159e5	4da15505e0e13a1b	only the length of the list, nothing about where collection is allowed
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-057	FiveGLean.TS29571.MdtConfiguration.listsValid	5dc70bf594bb89ed	69b6c8f5d82159e5	4da15505e0e13a1b	c.mbsfnAreaList.isEmpty || c.jobType == .loggedMbsfnMdt
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-058	FiveGLean.TS29571.MdtConfiguration.listsValid	d622c6df08930ee1	69b6c8f5d82159e5	4da15505e0e13a1b	only the length and format of the list, not that logging is performed on them
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-059	FiveGLean.TS29571.MdtConfiguration.appliesToSecondaryNode	45d72942768a88cb	b32665ae1d1ef266	7436b6f9e1b82117	!(c.mnOnlyInd.getD false)
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-060	FiveGLean.TS29571.MdtConfiguration.appliesToSecondaryNode	8aa01786452e05ba	b32665ae1d1ef266	7436b6f9e1b82117	c.mnOnlyInd.getD false
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-010	FiveGLean.TS29571.MdtConfiguration.sensorAndBluetooth	7aac3287f19d4460	4299c3088ba4fad6	a89d319f88d152af	only selects the field of the RAT, nothing about collecting the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-011	FiveGLean.TS29571.MdtConfiguration.sensorAndBluetooth	70857499c928316f	4299c3088ba4fad6	a89d319f88d152af	only selects the field of the RAT, nothing about collecting the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-063	FiveGLean.TS29571.MdtConfiguration.sensorAndBluetooth	b4188a2818b32978	4299c3088ba4fad6	a89d319f88d152af	only selects the field of the RAT, nothing about collecting the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-064	FiveGLean.TS29571.MdtConfiguration.sensorAndBluetooth	d84fb7f76207fd9b	4299c3088ba4fad6	a89d319f88d152af	only selects the field of the RAT, nothing about collecting the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-065	FiveGLean.TS29571.MdtConfiguration.wlan	af75c29af684650a	4c9eb70e313cdfcf	a4f9e9e11f0128ab	only selects the field of the RAT, nothing about collecting the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-066	FiveGLean.TS29571.MdtConfiguration.wlan	8d2aedba651684cd	4c9eb70e313cdfcf	a4f9e9e11f0128ab	only selects the field of the RAT, nothing about collecting the measurements
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.2-005	FiveGLean.TS29571.MdtConfiguration.scopeValid	f8799282d92a7f50	e9412c088af11548	8650be3386c34b83	only the validity of CAG IDs, not that it is the area where data is collected
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.2-067	FiveGLean.TS29571.MdtConfiguration.scopeValid	a083042efbaa8c3e	e9412c088af11548	8650be3386c34b83	c.sliceAreaScope.length ≤ 16 && c.sliceAreaScope.all SliceScopePerPlmn.valid
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.12-001	FiveGLean.TS29571.UeLevelMeasurementsConfiguration.valid	8e948ad32be3db4b	b455341ae05a45e0	dfdf6efbed094793	c.jobType ∈ [.fiveGcUeLevelMeasurementsOnly
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.12-002	FiveGLean.TS29571.UeLevelMeasurementsConfiguration.valid	ec1f91655e209034	b455341ae05a45e0	dfdf6efbed094793	.traceImmediateMdtAndFiveGcUeLevelMeasurements]
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-001	FiveGLean.TS29571.QmcAreaScope.contains	eaf9e07f0e8145af	2bd073b38c3c9bcd	43f27a08d02d73cb	a.nrCellIdList.contains cell
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-002	FiveGLean.TS29571.QmcAreaScope.contains	893f7bc9a84c35a2	2bd073b38c3c9bcd	43f27a08d02d73cb	a.tacList.contains tai.tac
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-003	FiveGLean.TS29571.QmcAreaScope.contains	502b37a35cdeb297	2bd073b38c3c9bcd	43f27a08d02d73cb	a.taiList.contains tai
+link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-004	FiveGLean.TS29571.QmcAreaScope.contains	6385a9e5415b8a3d	2bd073b38c3c9bcd	43f27a08d02d73cb	a.plmnList.contains tai.plmnId
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.7-003	FiveGLean.TS29571.QoeTarget.valid	350a8d08567020b5	e50ec6a8fd300451	2a2005e332735197	only the format of the IMSI and a non empty SUPI, not that the target can carry either
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.9-001	FiveGLean.TS29571.QoeTarget.valid	ce46e446a773ea53	e50ec6a8fd300451	2a2005e332735197	only that the SUPI string is non empty, not that it is the SUPI of the target UE
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.9-002	FiveGLean.TS29571.QoeTarget.valid	4cc02c9618dff758	e50ec6a8fd300451	2a2005e332735197	only the format of the IMSI, not that it is the IMSI of the target UE
+link	29571-b66a68e9-669141	wrong	REQ-29571-5.6.4.7-001	FiveGLean.TS29571.QmcConfigInfo.valid	8be8ec20d8a5c1e4	d91eb73960f3bc75	927d8a22aeac83ef	nothing about the area where the QMC data collection takes place
+link	29571-b66a68e9-669141	hollow	REQ-29571-5.6.4.7-002	FiveGLean.TS29571.QmcConfigInfo.valid	d60b097e6055f156	d91eb73960f3bc75	927d8a22aeac83ef	only the format of an address, not that it is the address of the QMC collection entity

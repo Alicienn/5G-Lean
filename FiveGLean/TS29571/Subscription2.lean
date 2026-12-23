@@ -496,7 +496,6 @@ private def optNonEmptyListValid {α : Type} (o : Option (List α)) (p : α → 
 /-! ## Clause 5.4.4.43: `BatteryIndication` -/
 
 /-- Clause 5.4.4.43 (Table 5.4.4.43-1): `BatteryIndication`. -/
-@[req "REQ-29571-5.4.4.43-001" "REQ-29571-5.4.4.43-002" "REQ-29571-5.4.4.43-003"]
 structure BatteryIndication where
   /-- Whether the UE is battery powered (`false` or absent means not battery powered). -/
   batteryInd : Option Bool := none
@@ -507,17 +506,14 @@ structure BatteryIndication where
   deriving DecidableEq, Repr
 
 /-- Interprets `batteryInd` (`false` when absent). -/
-@[req "REQ-29571-5.4.4.43-001"]
 def BatteryIndication.isBatteryPowered (b : BatteryIndication) : Bool :=
   b.batteryInd.getD false
 
 /-- Interprets `replaceableInd` (`false` when absent). -/
-@[req "REQ-29571-5.4.4.43-002"]
 def BatteryIndication.isReplaceable (b : BatteryIndication) : Bool :=
   b.replaceableInd.getD false
 
 /-- Interprets `rechargeableInd` (`false` when absent). -/
-@[req "REQ-29571-5.4.4.43-003"]
 def BatteryIndication.isRechargeable (b : BatteryIndication) : Bool :=
   b.rechargeableInd.getD false
 
@@ -531,7 +527,6 @@ def BatteryIndication.valid (b : BatteryIndication) : Bool :=
 /-! ## Clause 5.4.4.45: `AcsInfo` -/
 
 /-- Clause 5.4.4.45 (Table 5.4.4.45-1): `AcsInfo`. -/
-@[req "REQ-29571-5.4.4.45-001" "REQ-29571-5.4.4.45-002" "REQ-29571-5.4.4.45-003"]
 structure AcsInfo where
   /-- Optional URL of the Auto-Configuration Server (ACS). -/
   acsUrl : Option Uri := none
@@ -561,7 +556,6 @@ structure V2xAuthAvailability where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.47 (Table 5.4.4.47-1): `NrV2xAuth`. -/
-@[req "REQ-29571-5.4.4.47-002" "REQ-29571-5.4.4.47-004"]
 structure NrV2xAuth where
   /-- Whether the UE is authorized as Vehicle UE over NR V2X. -/
   vehicleUeAuth : Option Sub2Deps.UeAuth := none
@@ -576,7 +570,6 @@ def NrV2xAuth.validInContext (a : NrV2xAuth) (ctx : V2xAuthAvailability) : Bool 
   (!ctx.pedestrianUeAuthAvailable || a.pedestrianUeAuth.isSome)
 
 /-- Clause 5.4.4.48 (Table 5.4.4.48-1): `LteV2xAuth`. -/
-@[req "REQ-29571-5.4.4.48-002" "REQ-29571-5.4.4.48-004"]
 structure LteV2xAuth where
   /-- Whether the UE is authorized as Vehicle UE over LTE V2X. -/
   vehicleUeAuth : Option Sub2Deps.UeAuth := none
@@ -601,7 +594,6 @@ structure Pc5FlowBitRatesContext where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.51 (Table 5.4.4.51-1): `Pc5FlowBitRates`. -/
-@[req "REQ-29571-5.4.4.51-002" "REQ-29571-5.4.4.51-004"]
 structure Pc5FlowBitRates where
   /-- Guaranteed bit rate for the PC5 QoS flow. -/
   guaFbr : Option Sub2Deps.BitRate := none
@@ -630,7 +622,6 @@ structure Pc5QosFlowItemContext where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.50 (Table 5.4.4.50-1): `Pc5QosFlowItem`. -/
-@[req "REQ-29571-5.4.4.50-002" "REQ-29571-5.4.4.50-004"]
 structure Pc5QosFlowItem where
   /-- PC5 5G QoS Identifier (PQI). -/
   pqi : Sub2Deps.FiveQi
@@ -654,7 +645,6 @@ def Pc5QosFlowItem.validInContext (item : Pc5QosFlowItem) (ctx : Pc5QosFlowItemC
   (!ctx.rangeAvailable || item.range.isSome)
 
 /-- Clause 5.4.4.49 (Table 5.4.4.49-1): `Pc5QoSPara`. -/
-@[req "REQ-29571-5.4.4.49-001" "REQ-29571-5.4.4.49-003"]
 structure Pc5QoSPara where
   /-- Non-empty list of PC5 QoS flows (`1..N`). -/
   pc5QosFlowList : List Pc5QosFlowItem
@@ -663,7 +653,7 @@ structure Pc5QoSPara where
   deriving DecidableEq, Repr
 
 /-- Validity predicate for `Pc5QoSPara` checking cardinality (`1..N`) and field formats. -/
-@[req "REQ-29571-5.4.4.49-001" "REQ-29571-5.4.4.49-003"]
+@[req "REQ-29571-5.4.4.49-001"]
 def Pc5QoSPara.valid (p : Pc5QoSPara) : Bool :=
   !p.pc5QosFlowList.isEmpty &&
   p.pc5QosFlowList.all Pc5QosFlowItem.valid &&
@@ -677,7 +667,6 @@ def Pc5QoSPara.validInContext (p : Pc5QoSPara) (pc5LinkAmbrAvailable : Bool) : B
 /-! ## Clause 5.4.4.60: `NssaaStatus` -/
 
 /-- Clause 5.4.4.60 (Table 5.4.4.60-1): `NssaaStatus`. -/
-@[req "REQ-29571-5.4.4.60-001"]
 structure NssaaStatus where
   /-- Subscribed S-NSSAI. -/
   snssai : Sub2Deps.Snssai
@@ -686,7 +675,6 @@ structure NssaaStatus where
   deriving DecidableEq, Repr
 
 /-- Validity predicate for `NssaaStatus`. -/
-@[req "REQ-29571-5.4.4.60-001"]
 def NssaaStatus.valid (n : NssaaStatus) : Bool :=
   n.snssai.valid
 
@@ -707,7 +695,6 @@ structure TnapAccessContext where
 /-- Clause 5.4.4.62 (Table 5.4.4.62-1): `TnapId`.
 (The internal RFC 5580 attribute encoding of `civicAddress` is waived in
 `WaiversSubscription2.md`.) -/
-@[req "REQ-29571-5.4.4.62-002" "REQ-29571-5.4.4.62-004"]
 structure TnapId where
   /-- SSID of the access point (IEEE Std 802.11-2012). -/
   ssId : Option String := none
@@ -744,7 +731,6 @@ structure TwapAvailabilityContext where
 /-- Clause 5.4.4.64 (Table 5.4.4.64-1): `TwapId`.
 (The internal RFC 5580 attribute encoding of `civicAddress` is waived in
 `WaiversSubscription2.md`.) -/
-@[req "REQ-29571-5.4.4.64-001" "REQ-29571-5.4.4.64-003" "REQ-29571-5.4.4.64-005"]
 structure TwapId where
   /-- Mandatory SSID of the access point (IEEE Std 802.11-2012). -/
   ssId : String
@@ -755,7 +741,6 @@ structure TwapId where
   deriving DecidableEq, Repr
 
 /-- Format validity predicate for `TwapId`. -/
-@[req "REQ-29571-5.4.4.64-001"]
 def TwapId.valid (t : TwapId) : Bool :=
   !t.ssId.isEmpty &&
   optValid t.bssId (fun s => !s.isEmpty) &&
@@ -772,7 +757,6 @@ def TwapId.validInContext (t : TwapId) (ctx : TwapAvailabilityContext) : Bool :=
 
 /-- Clause 5.4.4.67 (Table 5.4.4.67-1): `SdRange`.
 The spec attribute `end` is named `endSd` because `end` is a Lean keyword. -/
-@[req "REQ-29571-5.4.4.67-001" "REQ-29571-5.4.4.67-002"]
 structure SdRange where
   /-- Start of the SD range (6 hexadecimal digits). -/
   start : String
@@ -798,7 +782,6 @@ def SdRange.containsSd (r : SdRange) (sd : String) : Bool :=
   | _, _, _ => false
 
 /-- Clause 5.4.4.66 (Table 5.4.4.66-1): `SnssaiExtension`. -/
-@[req "REQ-29571-5.4.4.66-001" "REQ-29571-5.4.4.66-002"]
 structure SnssaiExtension where
   /-- Optional non-empty list of supported SD ranges (`1..N`). -/
   sdRanges : Option (List SdRange) := none
@@ -810,7 +793,7 @@ structure SnssaiExtension where
 * `sdRanges` and `wildcardSd` are mutually exclusive (Table 5.4.4.66-1 note 1);
 * `sdRanges`, when present, is non-empty and contains valid ranges;
 * `wildcardSd`, when present, is set to `true`. -/
-@[req "REQ-29571-5.4.4.66-001" "REQ-29571-5.4.4.66-002"]
+@[req "REQ-29571-5.4.4.66-002"]
 def SnssaiExtension.valid (ext : SnssaiExtension) : Bool :=
   !(ext.sdRanges.isSome && ext.wildcardSd.isSome) &&
   optNonEmptyListValid ext.sdRanges SdRange.valid &&
@@ -893,97 +876,78 @@ structure ProseServiceAuth where
   deriving DecidableEq, Repr
 
 /-- Checks whether the UE is authorized for ProSe Direct Discovery. -/
-@[req "REQ-29571-5.4.4.68-002"]
 def ProseServiceAuth.isDirectDiscoveryAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseDirectDiscoveryAuth == some .authorized
 
 /-- Checks whether the UE is authorized for ProSe Direct Communication. -/
-@[req "REQ-29571-5.4.4.68-004"]
 def ProseServiceAuth.isDirectCommunicationAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseDirectCommunicationAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L2 UE-to-Network Relay. -/
-@[req "REQ-29571-5.4.4.68-006"]
 def ProseServiceAuth.isL2RelayAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL2RelayAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L3 UE-to-Network Relay. -/
-@[req "REQ-29571-5.4.4.68-008"]
 def ProseServiceAuth.isL3RelayAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3RelayAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L2 Remote UE. -/
-@[req "REQ-29571-5.4.4.68-010"]
 def ProseServiceAuth.isL2RemoteAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL2RemoteAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L3 Remote UE. -/
-@[req "REQ-29571-5.4.4.68-012"]
 def ProseServiceAuth.isL3RemoteAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3RemoteAuth == some .authorized
 
 /-- Checks whether the UE is authorized for multi-path Uu + L2 relay communication. -/
-@[req "REQ-29571-5.4.4.68-014"]
 def ProseServiceAuth.isMultipathComL2RemoteAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseMultipathComL2RemoteAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L2 UE-to-UE Relay. -/
-@[req "REQ-29571-5.4.4.68-016"]
 def ProseServiceAuth.isL2UeRelayAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL2UeRelayAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L3 UE-to-UE Relay. -/
-@[req "REQ-29571-5.4.4.68-018"]
 def ProseServiceAuth.isL3UeRelayAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3UeRelayAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L2 End UE. -/
-@[req "REQ-29571-5.4.4.68-020"]
 def ProseServiceAuth.isL2EndAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL2EndAuth == some .authorized
 
 /-- Checks whether the UE is authorized to act as 5G ProSe L3 End UE. -/
-@[req "REQ-29571-5.4.4.68-022"]
 def ProseServiceAuth.isL3EndAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3EndAuth == some .authorized
 
 /-- Checks whether the UE is authorized as 5G ProSe L3 Intermediate UE-to-Network Relay. -/
-@[req "REQ-29571-5.4.4.68-024"]
 def ProseServiceAuth.isL3IntermediateRelayAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3IntermediateRelayAuth == some .authorized
 
 /-- Checks whether the UE is authorized as L3 Remote UE supporting Multi-hop L3 U2N Relay. -/
-@[req "REQ-29571-5.4.4.68-026"]
 def ProseServiceAuth.isL3RemoteMultihopAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3RemoteMultihopAuth == some .authorized
 
 /-- Checks whether the UE is authorized as L3 U2N Relay supporting Multi-hop L3 U2N Relay. -/
-@[req "REQ-29571-5.4.4.68-028"]
 def ProseServiceAuth.isL3RelayMultihopAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3RelayMultihopAuth == some .authorized
 
 /-- Checks whether the UE is authorized as L3 U2U Relay supporting Multi-hop L3 U2U Relay. -/
-@[req "REQ-29571-5.4.4.68-030"]
 def ProseServiceAuth.isL3UeRelayMultihopAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3UeRelayMultihopAuth == some .authorized
 
 /-- Checks whether the UE is authorized as L3 End UE supporting Multi-hop L3 U2U Relay. -/
-@[req "REQ-29571-5.4.4.68-032"]
 def ProseServiceAuth.isL3EndMultihopAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL3EndMultihopAuth == some .authorized
 
 /-- Checks whether the UE is authorized as 5G ProSe L2 Intermediate UE-to-Network Relay. -/
-@[req "REQ-29571-5.4.4.68-034"]
 def ProseServiceAuth.isL2IntermediateRelayAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL2IntermediateRelayAuth == some .authorized
 
 /-- Checks whether the UE is authorized as L2 Remote UE supporting Multi-hop L2 U2N Relay. -/
-@[req "REQ-29571-5.4.4.68-036"]
 def ProseServiceAuth.isL2RemoteMultihopAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL2RemoteMultihopAuth == some .authorized
 
 /-- Checks whether the UE is authorized as L2 U2N Relay supporting Multi-hop L2 U2N Relay. -/
-@[req "REQ-29571-5.4.4.68-038"]
 def ProseServiceAuth.isL2RelayMultihopAuthorized (a : ProseServiceAuth) : Bool :=
   a.proseL2RelayMultihopAuth == some .authorized
 
@@ -1125,7 +1089,6 @@ def ProseServiceAuth.validInContext (a : ProseServiceAuth)
   a.l2RelayMultihopPresent ctx
 
 /-- When ProSe Direct Discovery authorization is available, `validInContext` guarantees presence. -/
-@[req "REQ-29571-5.4.4.68-001"]
 theorem ProseServiceAuth.validInContext_directDiscovery (a : ProseServiceAuth)
     (ctx : ProseServiceAuthAvailability) (hAvail : ctx.proseDirectDiscoveryAuthAvailable = true)
     (h : a.validInContext ctx = true) : a.proseDirectDiscoveryAuth.isSome = true := by
@@ -1136,7 +1099,6 @@ theorem ProseServiceAuth.validInContext_directDiscovery (a : ProseServiceAuth)
 /-! ## Clauses 5.4.4.71 and 5.4.4.69: `IpAddr` and `EcsServerAddr` -/
 
 /-- Clause 5.4.4.71 (Table 5.4.4.71-1): `IpAddr`. -/
-@[req "REQ-29571-5.4.4.71-001" "REQ-29571-5.4.4.71-002" "REQ-29571-5.4.4.71-003"]
 structure IpAddr where
   /-- Optional IPv4 address. -/
   ipv4Addr : Option Ipv4Addr := none
@@ -1168,8 +1130,6 @@ structure EcsServerAddrContext where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.69 (Table 5.4.4.69-1): `EcsServerAddr`. -/
-@[req "REQ-29571-5.4.4.69-002" "REQ-29571-5.4.4.69-004"
-      "REQ-29571-5.4.4.69-006" "REQ-29571-5.4.4.69-008"]
 structure EcsServerAddr where
   /-- Optional list of Edge Configuration Server FQDNs (`1..N`). -/
   ecsFqdnList : Option (List Fqdn) := none
@@ -1182,8 +1142,6 @@ structure EcsServerAddr where
   deriving DecidableEq, Repr
 
 /-- Cardinality and format validity predicate for `EcsServerAddr`. -/
-@[req "REQ-29571-5.4.4.69-002" "REQ-29571-5.4.4.69-004"
-      "REQ-29571-5.4.4.69-006" "REQ-29571-5.4.4.69-008"]
 def EcsServerAddr.valid (e : EcsServerAddr) : Bool :=
   optNonEmptyListValid e.ecsFqdnList isValidFqdn &&
   optNonEmptyListValid e.ecsIpAddressList IpAddr.valid &&
@@ -1233,27 +1191,22 @@ structure SACInfo where
   deriving DecidableEq, Repr
 
 /-- Range validity for `numericValNumUes` (non-negative threshold or current UE count). -/
-@[req "REQ-29571-5.4.4.72-001" "REQ-29571-5.4.4.72-002" "REQ-29571-5.4.4.72-003"]
 def SACInfo.numUesValid (s : SACInfo) : Bool :=
   optValid s.numericValNumUes (fun n => 0 ≤ n)
 
 /-- Range validity for `numericValNumPduSess` (non-negative threshold or current PDU session count). -/
-@[req "REQ-29571-5.4.4.72-005" "REQ-29571-5.4.4.72-006" "REQ-29571-5.4.4.72-007"]
 def SACInfo.numPduSessValid (s : SACInfo) : Bool :=
   optValid s.numericValNumPduSess (fun n => 0 ≤ n)
 
 /-- Range validity for `percValueNumUes` (`0..100` percentage threshold or current UE share). -/
-@[req "REQ-29571-5.4.4.72-009" "REQ-29571-5.4.4.72-010" "REQ-29571-5.4.4.72-011"]
 def SACInfo.percUesValid (s : SACInfo) : Bool :=
   optValid s.percValueNumUes (fun p => 0 ≤ p && p ≤ 100)
 
 /-- Range validity for `percValueNumPduSess` (`0..100` percentage threshold or current PDU session share). -/
-@[req "REQ-29571-5.4.4.72-013" "REQ-29571-5.4.4.72-014" "REQ-29571-5.4.4.72-015"]
 def SACInfo.percPduSessValid (s : SACInfo) : Bool :=
   optValid s.percValueNumPduSess (fun p => 0 ≤ p && p ≤ 100)
 
 /-- Range validity predicate for `SACInfo`: non-negative counts and percentages in `[0, 100]`. -/
-@[req "REQ-29571-5.4.4.72-010" "REQ-29571-5.4.4.72-014"]
 def SACInfo.valid (s : SACInfo) : Bool :=
   s.numUesValid &&
   s.numPduSessValid &&
@@ -1311,7 +1264,6 @@ def SACInfo.reportsUesWithPduSession (s : SACInfo) : Bool :=
   s.uesWithPduSessionInd.getD false
 
 /-- When `uesWithPduSessionInd` is absent, `reportsUesWithPduSession` defaults to `false`. -/
-@[req "REQ-29571-5.4.4.72-018"]
 theorem SACInfo.reportsUesWithPduSession_none (s : SACInfo)
     (h : s.uesWithPduSessionInd = none) : s.reportsUesWithPduSession = false := by
   simp [SACInfo.reportsUesWithPduSession, h]
@@ -1319,7 +1271,6 @@ theorem SACInfo.reportsUesWithPduSession_none (s : SACInfo)
 /-! ## Clause 5.4.4.74: `SpatialValidityCond` -/
 
 /-- Clause 5.4.4.74 (Table 5.4.4.74-1): `SpatialValidityCond`. -/
-@[req "REQ-29571-5.4.4.74-002" "REQ-29571-5.4.4.74-003"]
 structure SpatialValidityCond where
   /-- Optional non-empty list of TAIs (`1..N`). -/
   trackingAreaList : Option (List Sub2Deps.Tai) := none
@@ -1347,7 +1298,6 @@ def SpatialValidityCond.validInContext (c : SpatialValidityCond)
 /-- Clause 5.4.4.77 (Table 5.4.4.77-1): `PcfUeCallbackInfo`.
 (The exact `3gpp-Sbi-Binding` header syntax is defined in TS 29.500 clause 5.2.3.2.6
 and waived in `WaiversSubscription2.md`.) -/
-@[req "REQ-29571-5.4.4.77-001"]
 structure PcfUeCallbackInfo where
   /-- Mandatory callback URI on the PCF for a UE. -/
   callbackUri : Uri
@@ -1356,7 +1306,6 @@ structure PcfUeCallbackInfo where
   deriving DecidableEq, Repr
 
 /-- Format validity predicate for `PcfUeCallbackInfo`. -/
-@[req "REQ-29571-5.4.4.77-001"]
 def PcfUeCallbackInfo.valid (info : PcfUeCallbackInfo) : Bool :=
   isValidUri info.callbackUri &&
   optValid info.bindingInfo (fun s => !s.isEmpty)
@@ -1378,7 +1327,6 @@ structure PduSessionInfoContext where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.78 (Table 5.4.4.78-1): `PduSessionInfo`. -/
-@[req "REQ-29571-5.4.4.78-001" "REQ-29571-5.4.4.78-002"]
 structure PduSessionInfo where
   /-- S-NSSAI in the serving PLMN of the PDU session. -/
   snssai : Sub2Deps.Snssai
@@ -1387,7 +1335,6 @@ structure PduSessionInfo where
   deriving DecidableEq, Repr
 
 /-- Validity predicate for `PduSessionInfo`. -/
-@[req "REQ-29571-5.4.4.78-001" "REQ-29571-5.4.4.78-002"]
 def PduSessionInfo.valid (info : PduSessionInfo) : Bool :=
   info.snssai.valid && Sub2Deps.isValidDnn info.dnn
 
@@ -1415,7 +1362,6 @@ def Sub2EasServerAddress.valid (a : Sub2EasServerAddress) : Bool :=
   a.ip.valid && isValidUinteger a.port
 
 /-- Clause 5.4.4.79 (Table 5.4.4.79-1): `EasIpReplacementInfo`. -/
-@[req "REQ-29571-5.4.4.79-001" "REQ-29571-5.4.4.79-002"]
 structure EasIpReplacementInfo where
   /-- Source EAS address used for traffic on the N3 side of the UPF(s). -/
   source : Sub2EasServerAddress
@@ -1424,14 +1370,12 @@ structure EasIpReplacementInfo where
   deriving DecidableEq, Repr
 
 /-- Validity predicate for `EasIpReplacementInfo`. -/
-@[req "REQ-29571-5.4.4.79-001" "REQ-29571-5.4.4.79-002"]
 def EasIpReplacementInfo.valid (info : EasIpReplacementInfo) : Bool :=
   info.source.valid && info.target.valid
 
 /-! ## Clauses 5.4.4.83 and 5.4.4.84: muting instructions and settings -/
 
 /-- Clause 5.4.4.83 (Table 5.4.4.83-1): `MutingExceptionInstructions`. -/
-@[req "REQ-29571-5.4.4.83-001" "REQ-29571-5.4.4.83-002"]
 structure MutingExceptionInstructions where
   /-- Action applied to buffered notifications on exception while muted. -/
   bufferedNotifs : Option Sub2Deps.BufferedNotificationsAction := none
@@ -1440,7 +1384,6 @@ structure MutingExceptionInstructions where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.84 (Table 5.4.4.84-1): `MutingNotificationsSettings`. -/
-@[req "REQ-29571-5.4.4.84-001" "REQ-29571-5.4.4.84-002"]
 structure MutingNotificationsSettings where
   /-- Maximum number of buffered notifications while muted. -/
   maxNoOfNotif : Option Int := none
@@ -1454,8 +1397,8 @@ def MutingNotificationsSettings.valid (s : MutingNotificationsSettings) : Bool :
   optValid s.durationBufferedNotif isValidDurationSec
 
 /-- Returns `true` when buffering limits require applying `BufferedNotificationsAction`:
-either `bufferedCount` strictly exceeds `maxNoOfNotif` or `elapsedSec` reaches
-`durationBufferedNotif`. -/
+either `bufferedCount` exceeds `maxNoOfNotif` or `elapsedSec` exceeds
+`durationBufferedNotif` (the action applies after the duration, not at it). -/
 @[req "REQ-29571-5.4.4.84-001" "REQ-29571-5.4.4.84-002"]
 def MutingNotificationsSettings.shouldApplyBufferedAction
     (s : MutingNotificationsSettings) (bufferedCount : Int) (elapsedSec : DurationSec) : Bool :=
@@ -1465,14 +1408,13 @@ def MutingNotificationsSettings.shouldApplyBufferedAction
     | none => false
   let durationReached :=
     match s.durationBufferedNotif with
-    | some maxD => elapsedSec ≥ maxD
+    | some maxD => elapsedSec > maxD
     | none => false
   countExceeded || durationReached
 
 /-! ## Clause 5.4.4.85: `VplmnOffloadingInfo` -/
 
 /-- Clause 5.4.4.85 (Table 5.4.4.85-1): `VplmnOffloadingInfo`. -/
-@[req "REQ-29571-5.4.4.85-001" "REQ-29571-5.4.4.85-002"]
 structure VplmnOffloadingInfo where
   /-- Optional offload identifier for the VPLMN offloading information. -/
   offloadIdentifier : Option Sub2Deps.OffloadIdentifier := none
@@ -1527,7 +1469,6 @@ def VplmnOffloadingInfo.valid (v : VplmnOffloadingInfo) : Bool :=
 /-! ## Clause 5.4.4.86: `PartiallyAllowedSnssai` -/
 
 /-- Clause 5.4.4.86 (Table 5.4.4.86-1): `PartiallyAllowedSnssai`. -/
-@[req "REQ-29571-5.4.4.86-001" "REQ-29571-5.4.4.86-002"]
 structure PartiallyAllowedSnssai where
   /-- S-NSSAI that is partially allowed in the Registration Area. -/
   snssai : Sub2Deps.Snssai
@@ -1536,14 +1477,12 @@ structure PartiallyAllowedSnssai where
   deriving DecidableEq, Repr
 
 /-- Validity predicate for `PartiallyAllowedSnssai`. -/
-@[req "REQ-29571-5.4.4.86-001" "REQ-29571-5.4.4.86-002"]
 def PartiallyAllowedSnssai.valid (p : PartiallyAllowedSnssai) : Bool :=
   p.snssai.valid && !p.allowedTaiList.isEmpty && p.allowedTaiList.all Sub2Deps.Tai.valid
 
 /-! ## Clause 5.4.4.87: `VarRepPeriod` -/
 
 /-- Clause 5.4.4.87 (Table 5.4.4.87-1): `VarRepPeriod`. -/
-@[req "REQ-29571-5.4.4.87-001"]
 structure VarRepPeriod where
   /-- Period time in seconds for variable event reports. -/
   repPeriod : DurationSec
@@ -1587,8 +1526,6 @@ structure RangingSlPosAuthAvailability where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.88 (Table 5.4.4.88-1): `RangingSlPosAuth`. -/
-@[req "REQ-29571-5.4.4.88-002" "REQ-29571-5.4.4.88-004"
-      "REQ-29571-5.4.4.88-006" "REQ-29571-5.4.4.88-008"]
 structure RangingSlPosAuth where
   /-- Authorization to perform Ranging/Sidelink Positioning over PC5. -/
   rgSlPosPc5Auth : Option Sub2Deps.UeAuth := none
@@ -1613,7 +1550,6 @@ def RangingSlPosAuth.validInContext (a : RangingSlPosAuth)
 /-! ## Clauses 5.4.4.89 and 5.4.4.90: `NrA2xAuth` and `LteA2xAuth` -/
 
 /-- Clause 5.4.4.89 (Table 5.4.4.89-1): `NrA2xAuth`. -/
-@[req "REQ-29571-5.4.4.89-002"]
 structure NrA2xAuth where
   /-- Whether the UE is authorized as UAV UE over NR A2X. -/
   uavUeAuth : Option Sub2Deps.UeAuth := none
@@ -1625,7 +1561,6 @@ def NrA2xAuth.validInContext (a : NrA2xAuth) (uavUeAuthAvailable : Bool) : Bool 
   !uavUeAuthAvailable || a.uavUeAuth.isSome
 
 /-- Clause 5.4.4.90 (Table 5.4.4.90-1): `LteA2xAuth`. -/
-@[req "REQ-29571-5.4.4.90-002"]
 structure LteA2xAuth where
   /-- Whether the UE is authorized as UAV UE over LTE A2X. -/
   uavUeAuth : Option Sub2Deps.UeAuth := none
@@ -1677,19 +1612,16 @@ def SliceUsageControlInfo.sessTimerFor (info : SliceUsageControlInfo)
   info.sessInactTimer
 
 /-- Theorem stating `deregInactTimer` applies identically to both 3GPP and Non-3GPP access. -/
-@[req "REQ-29571-5.4.4.91-001"]
 theorem SliceUsageControlInfo.deregTimer_both_accesses (info : SliceUsageControlInfo) :
     info.deregTimerFor .threeGpp = info.deregTimerFor .nonThreeGpp := rfl
 
 /-- Theorem stating `sessInactTimer` applies identically to both 3GPP and Non-3GPP access. -/
-@[req "REQ-29571-5.4.4.91-002"]
 theorem SliceUsageControlInfo.sessTimer_both_accesses (info : SliceUsageControlInfo) :
     info.sessTimerFor .threeGpp = info.sessTimerFor .nonThreeGpp := rfl
 
 /-! ## Clause 5.4.4.94: `NtnTaiInfo` -/
 
 /-- Clause 5.4.4.94 (Table 5.4.4.94-1): `NtnTaiInfo`. -/
-@[req "REQ-29571-5.4.4.94-001"]
 structure NtnTaiInfo where
   /-- Serving PLMN (or SNPN) identity. -/
   plmnId : Sub2Deps.PlmnIdNid
@@ -1714,7 +1646,6 @@ def NtnTaiInfo.validInContext (info : NtnTaiInfo) (derivedTacReceived : Bool) : 
 /-! ## Clause 5.4.4.95: `MitigationInfo` -/
 
 /-- Clause 5.4.4.95 (Table 5.4.4.95-1): `MitigationInfo`. -/
-@[req "REQ-29571-5.4.4.95-002" "REQ-29571-5.4.4.95-004"]
 structure MitigationInfo where
   /-- Percentage (`0..100`) of registered UEs for Network Slice Replacement. -/
   percValueNumUes : Option Int := none
@@ -1724,7 +1655,7 @@ structure MitigationInfo where
 
 /-- Validity predicate for `MitigationInfo`: at least one field present (Table 5.4.4.95-1 note),
 percentage in `[0, 100]`, and `newUesInd` set to `true` when present. -/
-@[req "REQ-29571-5.4.4.95-002" "REQ-29571-5.4.4.95-004"]
+@[req "REQ-29571-5.4.4.95-004"]
 def MitigationInfo.valid (m : MitigationInfo) : Bool :=
   (m.percValueNumUes.isSome || m.newUesInd.isSome) &&
   optValid m.percValueNumUes (fun p => 0 ≤ p && p ≤ 100) &&
@@ -1741,7 +1672,6 @@ def MitigationInfo.validInContext (m : MitigationInfo)
 /-! ## Clause 5.4.4.97: `LocalOffloadingManagementInfo` -/
 
 /-- Clause 5.4.4.97 (Table 5.4.4.97-1): `LocalOffloadingManagementInfo`. -/
-@[req "REQ-29571-5.4.4.97-001" "REQ-29571-5.4.4.97-002"]
 structure LocalOffloadingManagementInfo where
   /-- Optional identifier uniquely identifying this info within a PLMN. -/
   offloadIdentifier : Option Sub2Deps.OffloadIdentifier := none
@@ -1773,13 +1703,11 @@ def LocalOffloadingManagementInfo.isAllowedTraffic (l : LocalOffloadingManagemen
   l.allowedTraffic.getD true
 
 /-- Returns `true` when offloading falls back to stored policy (Table 5.4.4.97-1 note 1). -/
-@[req "REQ-29571-5.4.4.97-001"]
 def LocalOffloadingManagementInfo.usesStoredPolicy (l : LocalOffloadingManagementInfo) : Bool :=
   !l.hasTrafficFilter && l.offloadIdentifier.isSome
 
 /-- Validity predicate for `LocalOffloadingManagementInfo`: checks formats, `1..N`
 cardinalities, and Table 5.4.4.97-1 note 2 (at least one of the 7 attributes present). -/
-@[req "REQ-29571-5.4.4.97-001" "REQ-29571-5.4.4.97-002"]
 def LocalOffloadingManagementInfo.valid (l : LocalOffloadingManagementInfo) : Bool :=
   (l.offloadIdentifier.isSome || l.hasTrafficFilter) &&
   optValid l.offloadIdentifier Sub2Deps.isValidOffloadIdentifier &&
@@ -1793,7 +1721,6 @@ def LocalOffloadingManagementInfo.valid (l : LocalOffloadingManagementInfo) : Bo
 /-! ## Clause 5.4.4.98: `CagProvisionInformation` -/
 
 /-- Clause 5.4.4.98 (Table 5.4.4.98-1): `CagProvisionInformation`. -/
-@[req "REQ-29571-5.4.4.98-002" "REQ-29571-5.4.4.98-003"]
 structure CagProvisionInformation where
   /-- Non-empty list of CAG IDs (`1..N`). -/
   cagInfo : List Sub2Deps.CagId
@@ -1815,7 +1742,7 @@ def CagProvisionInformation.effectiveOperation (c : CagProvisionInformation) :
 * `commonValidTimePeriodList` is present when `provisionOperation` is absent, `ADD`, or `REPLACE`;
 * `additionalValidTimePeriodList`, when present, is non-empty and maps valid CAG IDs to
   non-empty lists of valid time periods. -/
-@[req "REQ-29571-5.4.4.98-001" "REQ-29571-5.4.4.98-003"]
+@[req "REQ-29571-5.4.4.98-001"]
 def CagProvisionInformation.valid (c : CagProvisionInformation) : Bool :=
   let needCommon :=
     match c.effectiveOperation with
@@ -1829,7 +1756,7 @@ def CagProvisionInformation.valid (c : CagProvisionInformation) : Bool :=
     Sub2Deps.isValidCagId id && !ps.isEmpty && ps.all Sub2Deps.ValidTimePeriod.valid)
 
 /-- Computes the validity time periods applicable to `cagId` from common and additional lists. -/
-@[req "REQ-29571-5.4.4.98-002" "REQ-29571-5.4.4.98-003"]
+@[req "REQ-29571-5.4.4.98-002"]
 def CagProvisionInformation.effectivePeriodsFor (c : CagProvisionInformation)
     (cagId : Sub2Deps.CagId) : List Sub2Deps.ValidTimePeriod :=
   let common :=
@@ -1920,7 +1847,7 @@ def SnssaiReplaceInfo.statusContextOk (r : SnssaiReplaceInfo)
   !ctx.statusChanged || r.status.isSome
 
 /-- Requires valid `altSnssai` when requested to replace the impacted S-NSSAI. -/
-@[req "REQ-29571-5.4.5.2-002" "REQ-29571-5.4.5.2-003" "REQ-29571-5.4.5.2-004"]
+@[req "REQ-29571-5.4.5.2-002"]
 def SnssaiReplaceInfo.altSnssaiContextOk (r : SnssaiReplaceInfo)
     (ctx : SnssaiReplaceContext) : Bool :=
   (!ctx.altSnssaiRequested || r.altSnssai.isSome) &&
@@ -1933,14 +1860,14 @@ def SnssaiReplaceInfo.terminationContextOk (r : SnssaiReplaceInfo)
   !ctx.isTerminationNotif || r.nsReplTerminInd.isSome
 
 /-- Requires valid `plmnId` in roaming when the impacted S-NSSAI is an HPLMN S-NSSAI. -/
-@[req "REQ-29571-5.4.5.2-006" "REQ-29571-5.4.5.2-007" "REQ-29571-5.4.5.2-008"]
+@[req "REQ-29571-5.4.5.2-006" "REQ-29571-5.4.5.2-007"]
 def SnssaiReplaceInfo.plmnIdContextOk (r : SnssaiReplaceInfo)
     (ctx : SnssaiReplaceContext) : Bool :=
   (!(ctx.isRoaming && ctx.impactedIsHplmn) || r.plmnId.isSome) &&
   optValid r.plmnId Sub2Deps.PlmnId.valid
 
 /-- Checks optional `mitigationInfo` validity for Network Slice Replacement notifications. -/
-@[req "REQ-29571-5.4.5.2-009" "REQ-29571-5.4.5.2-010"]
+@[req "REQ-29571-5.4.5.2-009"]
 def SnssaiReplaceInfo.mitigationInfoContextOk (r : SnssaiReplaceInfo)
     (ctx : SnssaiReplaceContext) : Bool :=
   match r.mitigationInfo with
@@ -1964,7 +1891,6 @@ def SnssaiReplaceInfo.appliesToAllUes (r : SnssaiReplaceInfo) : Bool :=
   r.mitigationInfo.isNone
 
 /-- Absent `mitigationInfo` implies Network Slice Replacement applies to all UEs. -/
-@[req "REQ-29571-5.4.5.2-011"]
 theorem SnssaiReplaceInfo.appliesToAllUes_none (r : SnssaiReplaceInfo)
     (h : r.mitigationInfo = none) : r.appliesToAllUes = true := by
   simp [SnssaiReplaceInfo.appliesToAllUes, h]
