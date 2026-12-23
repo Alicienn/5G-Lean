@@ -126,3 +126,9 @@ each other's declarations). They are now on the right ones.
 | 5.3.5.1-001, 5.3.5.2-001 | what the network may do; no UE rule |
 | 5.4.3.4-001 | lead-in |
 | 5.6.1.2-001 | requirement on the network, encoded as the identity function |
+
+## Removed by the re-read of clause 5.3 (LTM and subsequent CPAC)
+
+| Sentences | Why |
+|-----------|-----|
+| 5.3.5.13.8-001, -028 and -031 | lead-ins |

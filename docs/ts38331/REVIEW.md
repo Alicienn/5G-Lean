@@ -166,3 +166,18 @@ Defects found and rewritten:
   theorems restating a definition.
 
 The rewritten models have one reader, their author.
+
+## Re-read of the oldest modules of clause 5.3
+
+Modules not re-read since they were written. Defects found and rewritten:
+
+* subsequent CPAC applied the bearer actions of an SCG entry to an MCG entry and
+  the reverse (5.3.5.13.8), and the SRB3/SRB5 actions to both;
+* an LTM switch on the MCG left the bearers of the secondary key without new
+  keys (5.3.5.18.6-036 to -043);
+* RLC was reset when the candidate had no `ltm-NoResetID` although one was
+  stored, and `ltm-UE-MeasuredTA-ID` was never stored;
+* constant lists and strings stood for the release exceptions and default
+  configurations; they now filter configuration items and give values.
+
+The rewritten models have one reader, their author.
