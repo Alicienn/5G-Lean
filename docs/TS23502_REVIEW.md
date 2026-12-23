@@ -25,6 +25,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.3.2.2.2 | PDU session establishment, home routed | `PduEstablishment` | Fixed: an always-on session required by the H-SMF without a UE request was never granted by the V-SMF. |
 | 4.3.2.2.3, 4.3.2.2.4 | SMF selection | `PduEstablishment` | No contradiction found. |
 | 4.3.2.3 | Secondary authentication by a DN-AAA server | `SecondaryAuth` | No contradiction found. |
+| 4.11.1.2.1 | 5GS to EPS handover over N26 | `EpsN26Handover` | No contradiction found. The module is a set of separate rules: the UE deletion of the sessions and QoS rules without an EPS bearer (step 11) is not modelled. |
 | 4.12.1 to 4.12.7 | Untrusted non-3GPP access | `Non3gppAccess` | Fixed: the default Child SA of a PDU Session was deleted when it lost its last QoS flow. The module is a set of separate rules. |
 | 4.12.8, 4.12a, 4.12b | Change of AMF after non-3GPP registration, trusted non-3GPP access, devices behind a TWIF | `TrustedAccess` | No contradiction found. The module is a set of separate rules. |
 | 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
@@ -38,7 +39,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 ## Not read in this review
 
-Modules not named above, among them EPS interworking (4.11), policy, exposure and service clauses (4.15, 4.16, 5). Some were
+Modules not named above, among them the rest of EPS interworking (4.11), policy, exposure and service clauses (4.15, 4.16, 5). Some were
 covered by earlier audits; this document makes no claim about them.
 
 ## Known gaps in the procedures read
