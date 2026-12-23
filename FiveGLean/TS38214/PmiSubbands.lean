@@ -34,12 +34,14 @@ def middle (b : Bwp) : List Nat := [b.subbandSize / 2, b.subbandSize / 2]
 
 /-- The first subband: one matrix if the BWP starts in its second half, else one for the rest of
 the first half and one for the second half. -/
+@[req "REQ-38214-5.2.2.2.5-018" "REQ-38214-5.2.2.2.5-019"]
 def first (b : Bwp) : List Nat :=
   if b.subbandSize / 2 ≤ b.start % b.subbandSize then [firstPrbs b]
   else [b.subbandSize / 2 - b.start % b.subbandSize, b.subbandSize / 2]
 
 /-- The last subband: one matrix if the BWP ends in its first half, else one for the first half
 and one for the rest. -/
+@[req "REQ-38214-5.2.2.2.5-020" "REQ-38214-5.2.2.2.5-021"]
 def last (b : Bwp) : List Nat :=
   if lastPrbs b ≤ b.subbandSize / 2 then [lastPrbs b]
   else [b.subbandSize / 2, lastPrbs b - b.subbandSize / 2]
