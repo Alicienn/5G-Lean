@@ -23,7 +23,6 @@ open FiveGLean.Core FiveGLean.TS38413 FiveGLean.TS38413.Iface
 
 /-- The NG-RAN node is `up` only after an NG SETUP RESPONSE was delivered to it; that response was
 sent by an AMF that had received (and accepted) an NG SETUP REQUEST sent by the NG-RAN node. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gnb_up_needs_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) (hup : n.a.phase = .up) :
     (∃ r ∈ n.recvBA, IsSetupResp r) ∧ (∃ o ∈ n.sentBA, IsSetupResp o) ∧
@@ -34,7 +33,6 @@ theorem gnb_up_needs_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : Ng
   exact ⟨⟨r, hr, hrs⟩, ⟨r, h.recvBASent r hr, hrs⟩, ⟨q, h.recvABSent q hq, hqs⟩⟩
 
 /-- The AMF is `up` only after it received an NG SETUP REQUEST and sent an NG SETUP RESPONSE. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem amf_up_needs_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) (hup : n.b.phase = .up) :
     (∃ q ∈ n.recvAB, IsSetupReq q) ∧ ∃ o ∈ n.sentBA, IsSetupResp o :=
@@ -45,7 +43,6 @@ theorem amf_up_needs_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : Ng
 /-- A UE-associated message sent by the NG-RAN node (in flight, delivered, or just sent) exists only
 after the NG Setup: the AMF received an NG SETUP REQUEST and accepted it (NG SETUP RESPONSE sent),
 and the response was delivered to the NG-RAN node. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem gnb_ue_msgs_need_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) {m : NgMsg} (hm : m ∈ n.sentAB) (hu : UeAssoc m) :
     (∃ r ∈ n.recvBA, IsSetupResp r) ∧ (∃ q ∈ n.recvAB, IsSetupReq q) ∧
@@ -71,7 +68,6 @@ theorem gnb_ue_delivered_needs_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCf
 
 /-- A UE-associated message sent by the AMF (in flight, delivered, or just sent) exists only after
 the AMF accepted an NG Setup. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem amf_ue_msgs_need_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) {m : NgMsg} (hm : m ∈ n.sentBA) (hu : UeAssoc m) :
     (∃ q ∈ n.recvAB, IsSetupReq q) ∧ ∃ o ∈ n.sentBA, IsSetupResp o :=
@@ -91,7 +87,6 @@ theorem amf_ue_delivered_needs_setup (kind : LinkKind) (cg : GnbCfg) (ca : AmfCf
 UE-associated message that the step adds to the channel was sent by a node whose phase was `up`
 before the step (and the NG Setup had completed then). Phases can later change (for example after a
 TNL restart), which is why the statement is about the step and not about the later state. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem ue_msg_sent_only_when_up (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (hn : (link kind cg ca).toLTS.Reachable n) (i : NgNetInput) :
     (∀ m ∈ ((link kind cg ca).step n i).1.sentAB.drop n.sentAB.length, UeAssoc m →
@@ -145,7 +140,6 @@ theorem amf_ue_noop_not_up (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (hu : UeAs
 /-- A UE-associated message delivered to a node that is not `up` is not processed: the NG-RAN node
 or the AMF keeps its state and sends at most an ERROR INDICATION. Together with the previous
 theorems: a UE-associated procedure is neither initiated nor acted upon before the NG Setup. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem delivery_before_setup_is_noop (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (n : NgNet)
     (m : NgMsg) (hu : UeAssoc m) :
     (n.ab.head? = some m → n.b.phase ≠ .up →

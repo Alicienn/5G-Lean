@@ -912,8 +912,14 @@ def SuciNai.ofNsi (s : SupiNai) (rid : DigitString 1 4) (schid : DigitString 1 2
     (output : SchemeOutput) : SuciNai :=
   ⟨⟨1, rid, schid, output⟩, s.realm⟩
 
-/-- The SUCI of a network specific identifier SUPI under the null scheme. -/
+/-- In an SNPN the realm of the SUCI may include the MCC, the MNC and the NID of the
+SNPN: the realm of the SUPI that uses the Home Network Domain of the SNPN. -/
 @[req "REQ-23003-28.7.3-003"]
+def SuciNai.ofNsiSnpn (u : Username) (s : SnpnId) (rid : DigitString 1 4)
+    (schid : DigitString 1 2) (output : SchemeOutput) : SuciNai :=
+  SuciNai.ofNsi (SupiNai.ofSnpn u s) rid schid output
+
+/-- The SUCI of a network specific identifier SUPI under the null scheme. -/
 def SuciNai.ofNsiNull (s : SupiNai) (rid : DigitString 1 4) : SuciNai :=
   SuciNai.ofNsi s rid (digs 1 2 "0") (.null s.user)
 
@@ -1094,13 +1100,13 @@ def isNaiRtext (c : Char) : Bool := c.isAlphanum || decide (128 ≤ c.toNat)
 
 /-- A `label` of a NAI realm (IETF RFC 7542 clause 2.2): non-empty, made of
 `utf8-rtext` characters and hyphens, not starting or ending with a hyphen. -/
-@[req "REQ-23003-28.7.6-004" "REQ-23003-28.7.6-006"]
 def isNaiLabel (l : List Char) : Bool :=
   (l.head?.map isNaiRtext).getD false && (l.getLast?.map isNaiRtext).getD false &&
     l.all (fun c => isNaiRtext c || c == '-')
 
 /-- A TNGF ID: it complies with the syntax of a label in the realm part of a
 NAI. -/
+@[req "REQ-23003-28.7.6-004" "REQ-23003-28.7.6-006"]
 def TngfId := { l : List Char // isNaiLabel l = true }
 
 instance : DecidableEq TngfId := inferInstanceAs (DecidableEq (Subtype _))
@@ -1355,9 +1361,15 @@ abbrev NswoSuciNai := NetNai k5gcNswo SuciUsername
 
 /-- The anonymous SUCI in the 5G NSWO use case: the username of the SUCI is
 `anonymous` or empty. -/
-@[req "REQ-23003-28.7.12-002"]
 def NswoSuciNai.anonymous (rid : DigitString 1 4) (name : Username) (net : NetId) : NswoSuciNai :=
   ⟨anonymousSuci rid name, net⟩
+
+/-- The NAI of an anonymous SUCI in 5G NSWO: the username of the SUCI is `anonymous`, or
+empty. -/
+@[req "REQ-23003-28.7.12-002"]
+def NswoSuciNai.anonymousOrEmpty (rid : DigitString 1 4) (empty : Bool) (net : NetId) :
+    NswoSuciNai :=
+  NswoSuciNai.anonymous rid (if empty then ⟨[], rfl⟩ else anonymousName) net
 
 /-- The NAI of 5G NSWO with a SUPI username (clause 28.7.12, SNPN access with
 an indication to use the SUPI): the username of clause 28.7.2. -/
@@ -1414,7 +1426,7 @@ structure NswoAaaNai where
 namespace NswoAaaNai
 
 /-- The printed NAI (configured SUPI username, `anonymous` or empty). -/
-@[req "REQ-23003-28.7.9.2-003" "REQ-23003-28.7.9.2-004"]
+@[req "REQ-23003-28.7.9.2-003"]
 def toChars (n : NswoAaaNai) : List Char :=
   k5gNswo ++ n.supiRealm.val ++ '!' :: (n.user.val ++ '@' :: n.visited.realm k5gNswo)
 
@@ -1431,6 +1443,11 @@ theorem parse?_toChars (n : NswoAaaNai) : parse? n.toChars = some n := by
   obtain ⟨⟨h, hh⟩, u, v⟩ := n
   simp [parse?, toChars, stripPrefix?_append, splitFirst_append _ _ _ hh.no_bang,
     splitFirst_append _ _ _ (Username.no_at u), Username.parse?_val, NetId.parseRealm?_realm, hh]
+
+/-- The decorated NAI based on an anonymous SUPI: its username is `anonymous`, or empty. -/
+@[req "REQ-23003-28.7.9.2-004"]
+def anonymousChars (supiRealm : PlainRealm) (empty : Bool) (visited : NetId) : List Char :=
+  toChars ⟨supiRealm, if empty then ⟨[], rfl⟩ else anonymousName, visited⟩
 
 end NswoAaaNai
 

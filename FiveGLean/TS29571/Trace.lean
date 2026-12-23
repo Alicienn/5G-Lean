@@ -897,7 +897,8 @@ def isValidMdtAlignmentInfo (s : String) : Bool :=
 def isValidTraceId (s : String) : Bool := isHexString 6 s.toList
 
 /-- Value of a hexadecimal string, most significant character first. -/
-@[req "REQ-29571-5.6.4.1-004" "REQ-29571-5.6.4.1-007"]
+@[req "REQ-29571-5.6.4.1-004" "REQ-29571-5.6.4.1-007" "REQ-29571-5.6.4.1-011"
+  "REQ-29571-5.6.4.1-018"]
 def hexStringValue (s : String) : Nat :=
   s.toList.foldl (fun n c => 16 * n + (hexVal? c).getD 0) 0
 

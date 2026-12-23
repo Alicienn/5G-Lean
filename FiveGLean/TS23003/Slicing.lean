@@ -270,9 +270,21 @@ inductive SdSelector where
   | wildcard
   deriving DecidableEq, Repr
 
+/-- The SDs included with a common SST value: a list of ranges of SDs, or the wildcard
+flag that stands for all SD values. -/
+inductive SdSupport where
+  | ranges (l : List (Sd × Sd))
+  | wildcard
+
+/-- The support an NF instance indicates for several S-NSSAIs with a common SST value and
+different SDs. -/
+@[req "REQ-23003-28.4.3-001"]
+structure SnssaiSupport where
+  sst : Sst
+  sds : SdSupport
+
 /-- A common SST value together with a list-free description of SDs: the form
 in which an NF instance registers support for several S-NSSAIs. -/
-@[req "REQ-23003-28.4.3-001"]
 structure SnssaiSet where
   sst : Sst
   sel : SdSelector

@@ -591,7 +591,7 @@ example : (canonicalTel? "tel:+1-201-555-0123;ext=1".toList).map (fun d => Strin
 /-- A Public User Identity (clause 13.4): a SIP URI, a Tel URI, or a SIP URI
 with `user=phone` whose userinfo has the format of the Tel URI (used when the
 identity is a telephone number). -/
-@[req "REQ-23003-13.4-001" "REQ-23003-13.4-002"]
+@[req "REQ-23003-13.4-001"]
 inductive PublicUserId where
   | sip (u : SipUri)
   | tel (t : TelNumber)
@@ -601,6 +601,7 @@ inductive PublicUserId where
 namespace PublicUserId
 
 /-- Text of the identity. -/
+@[req "REQ-23003-13.4-002"]
 def toChars : PublicUserId → List Char
   | .sip u => u.toChars
   | .tel t => telUriChars t
@@ -1058,9 +1059,8 @@ def endsIn3gpp (ls : Labels) : Bool :=
 name from the IMPI. If its last two labels are `3gppnetwork.org`, all labels
 apart from the last two are kept and `pub.3gppnetwork.org` follows; otherwise
 all labels of the domain are used. -/
-@[req "REQ-23003-13.9.1.2-006" "REQ-23003-13.9.1.2-007" "REQ-23003-13.9.1.2-008"
-  "REQ-23003-13.9.1.2-009" "REQ-23003-13.12.2-006" "REQ-23003-13.12.2-007"
-  "REQ-23003-13.12.2-008" "REQ-23003-13.12.2-009"]
+@[req "REQ-23003-13.9.1.2-007" "REQ-23003-13.9.1.2-008" "REQ-23003-13.9.1.2-009"
+  "REQ-23003-13.12.2-007" "REQ-23003-13.12.2-008" "REQ-23003-13.12.2-009"]
 def serviceDomainOfImpi (impiDomain : Labels) : Labels :=
   if endsIn3gpp impiDomain then
     impiDomain.take (impiDomain.length - 2) ++ [pubLabel, l3gppLabel, orgLabel]
@@ -1069,8 +1069,7 @@ def serviceDomainOfImpi (impiDomain : Labels) : Labels :=
 /-- Home network labels when the UE has a USIM and no ISIM:
 `ims.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`, the MNC padded with a leading `0`
 to three digits when it has two significant digits. -/
-@[req "REQ-23003-13.9.1.2-010" "REQ-23003-13.9.1.2-011" "REQ-23003-13.12.2-010"
-  "REQ-23003-13.12.2-011"]
+@[req "REQ-23003-13.9.1.2-011" "REQ-23003-13.12.2-011"]
 def usimOnlyDomain (p : PlmnId) : Labels :=
   [imsLabel, mncLabel p, mccLabel p, pubLabel, l3gppLabel, orgLabel]
 
@@ -1084,6 +1083,15 @@ def serviceHostLabels (first : Label) (impi : Option Nai) (imsi : Imsi) : Labels
   first :: (match impi with
     | some n => serviceDomainOfImpi (impiDomain n)
     | none => usimOnlyDomain imsi.plmn)
+
+/-- The home network domain that the UE derives: from the domain name of the IMPI when
+there is an ISIM, from the IMSI otherwise. -/
+@[req "REQ-23003-13.9.1.2-006" "REQ-23003-13.12.2-006" "REQ-23003-13.9.1.2-010"
+  "REQ-23003-13.12.2-010"]
+def homeNetworkLabels (impi : Option Nai) (imsi : Imsi) : Labels :=
+  match impi with
+  | some n => serviceDomainOfImpi (impiDomain n)
+  | none => usimOnlyDomain imsi.plmn
 
 /-- `http://` prefix. -/
 def httpScheme : List Char := "http://".toList
