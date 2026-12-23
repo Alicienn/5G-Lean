@@ -2272,3 +2272,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-013	FiveGLean.TS24301.Ciot.
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-014	FiveGLean.TS24301.Ciot.netRetrieval	709476c0501ef0a9	d77595a8faaa1859	a4f7ddd1a84377f3	the RACS support of the network is not a condition
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-015	FiveGLean.TS24301.Ciot.assign	a6a3a7b4e22f6ccf	0dc63464fd3b7d74	771f9e5e4ce8dfcb	neither the RACS support of the network nor the carrying messages are expressed
 link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.3.23.1-001	FiveGLean.TS24301.Ciot.restricted	8ce0930242ba2f60	dd9d5f360f2338b0	e2477b4db9e56d6f	without subscription data a technology that is not subject to utilization can be restricted
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.1-002	FiveGLean.TS24301.Transport.usable	272cf6456293c2d1	24f08423fc666be0	0c063ecbbec98cc3	attached && ueSupports
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.1-003	FiveGLean.TS24301.Transport.usable	2424acbe6cb424c8	24f08423fc666be0	0c063ecbbec98cc3	ueSupports && networkSupports
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-001	FiveGLean.TS24301.Transport.ueUserData	3ef55e5bc322ba9c	7ee846ddd0200fa5	578be53df80e378f	(ebi ddx : Nat) (data : List UInt8)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-002	FiveGLean.TS24301.Transport.ueUserData	17f154f6b7de039b	7ee846ddd0200fa5	578be53df80e378f	.userData ebi ddx data
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-003	FiveGLean.TS24301.Transport.ueUserData	b499bd9884168325	7ee846ddd0200fa5	578be53df80e378f	.userData ebi ddx data
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-004	FiveGLean.TS24301.Transport.ueUserData	d3b5ecf203fa009c	7ee846ddd0200fa5	578be53df80e378f	.userData ebi ddx data
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-005	FiveGLean.TS24301.Transport.ueSms	c8d91c49751143cc	352efe5c1a0b0510	d778b759874c9dc7	.sms message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-006	FiveGLean.TS24301.Transport.ueSms	1ec3ef708e906f42	352efe5c1a0b0510	d778b759874c9dc7	.sms message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-007	FiveGLean.TS24301.Transport.ueSms	5e67bca91ee8762e	352efe5c1a0b0510	d778b759874c9dc7	.sms message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-008	FiveGLean.TS24301.Transport.ueLocation	8aad26d9ea54088e	f757754843159c0f	69952322bb2f77d7	(additional : Option (List UInt8))
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-009	FiveGLean.TS24301.Transport.ueLocation	7ddbfbd64581c94b	f757754843159c0f	69952322bb2f77d7	.location ddx
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-010	FiveGLean.TS24301.Transport.ueLocation	02add23b3ae0332d	f757754843159c0f	69952322bb2f77d7	.location ddx
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-012	FiveGLean.TS24301.Transport.ueLocation	2e15a37aafa1e630	f757754843159c0f	69952322bb2f77d7	additional.getD []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-011	FiveGLean.TS24301.Transport.locationLength	c59f643c7fed2a69	af7317eb33224d37	6a0c25629ad82ecb	additionalLength (ueLocation ddx additional payload)
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.6.5.2-013	FiveGLean.TS24301.Transport.locationLength	63b8324390102cac	af7317eb33224d37	6a0c25629ad82ecb	the declaration computes the length of the additional information, not the payload field
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.5.2-014	FiveGLean.TS24301.Transport.ddxFor	8be43981d6e80f65	7b610a54a48e7852	7885cc408750215b	the value is passed through, the rules of the release assistance indication are not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-015	FiveGLean.TS24301.Transport.mmeDeliver	09d5428ef2253623	7c5baa12eade392b	208cb8a0701b2e73	deliver c
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-016	FiveGLean.TS24301.Transport.mmeDeliver	095e3853881e3ba5	7c5baa12eade392b	208cb8a0701b2e73	deliver c
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.2-017	FiveGLean.TS24301.Transport.mmeDeliver	6da90288b9583c7e	7c5baa12eade392b	208cb8a0701b2e73	deliver c
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-001	FiveGLean.TS24301.Transport.mmeUserData	3eaa7389133dc525	96b0f7aef85555ae	4bb4590051b52487	.userData ebi 0 data
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-002	FiveGLean.TS24301.Transport.mmeUserData	5708a866665a25fe	96b0f7aef85555ae	4bb4590051b52487	.userData ebi 0 data
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-003	FiveGLean.TS24301.Transport.mmeUserData	b499bd9884168325	96b0f7aef85555ae	4bb4590051b52487	.userData ebi 0 data
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-004	FiveGLean.TS24301.Transport.mmeUserData	d3b5ecf203fa009c	96b0f7aef85555ae	4bb4590051b52487	.userData ebi 0 data
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-005	FiveGLean.TS24301.Transport.mmeSms	6b7ab720e3a18c59	b9510233603b3b67	01e3f976f25b9b53	.sms message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.5.3-006	FiveGLean.TS24301.Transport.mmeSms	1ec3ef708e906f42	b9510233603b3b67	01e3f976f25b9b53	.sms message
