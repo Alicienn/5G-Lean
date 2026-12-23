@@ -3,8 +3,8 @@ import FiveGLean.Core.Fingerprint
 /-!
 # Audit executable
 
-`lake exe audit <links.json>` loads the compiled `FiveGLean` library (its
-`.olean` files, at run time) and:
+`lake exe audit <links.json> [<root module>]` loads the compiled `FiveGLean` library, or the
+library of the given root module (`FiveGLeanHeavy`), from its `.olean` files at run time, and:
 
 1. checks that no declaration of the library depends on `sorryAx` or on any
    axiom other than `propext`, `Classical.choice` and `Quot.sound`;
@@ -30,7 +30,7 @@ def isProjectDecl (env : Environment) (n : Name) : Bool :=
   match env.getModuleIdxFor? n with
   | some idx =>
     match env.header.moduleNames[idx.toNat]? with
-    | some m => (`FiveGLean).isPrefixOf m
+    | some m => (`FiveGLean).isPrefixOf m || (`FiveGLeanHeavy).isPrefixOf m
     | none => false
   | none => false
 
@@ -75,7 +75,8 @@ unsafe def main (args : List String) : IO UInt32 := do
   let out := args.headD "build/links.json"
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  let env ← importModules #[{ module := `FiveGLean }] {} (trustLevel := 1024)
+  let root := (args[1]?.map String.toName).getD `FiveGLean
+  let env ← importModules #[{ module := root }] {} (trustLevel := 1024)
   let decls := env.constants.toList.toArray.filterMap fun (n, _) =>
     if n.isInternal || !isProjectDecl env n then none else some n
   let forbidden := (reachableAxioms env decls).filter (!allowedAxioms.contains ·)

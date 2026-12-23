@@ -75,7 +75,7 @@ def spBitsRank58 (p : Panel) (v : Nat) : PmiBits :=
 
 /-- Table 6.3.1.1.2-1: PMI bitwidths of a rank `v` report of the single-panel codebook with
 more than two ports. -/
-@[req "REQ-38212-6.3.1.1.2-005" "REQ-38212-6.3.1.1.2-006" "REQ-38212-6.3.1.1.2-010"]
+@[req "REQ-38212-6.3.1.1.2-005"]
 def spPmiBits (p : Panel) (mode : CodebookMode) (v : Nat) : PmiBits :=
   if v ≤ 2 then spBitsRank12 p mode v
   else if v ≤ 4 then spBitsRank34 p
@@ -119,8 +119,7 @@ structure MpPmiBits where
   deriving DecidableEq, Repr
 
 /-- Table 6.3.1.1.2-2. -/
-@[req "REQ-38212-6.3.1.1.2-158" "REQ-38212-6.3.1.1.2-164" "REQ-38212-6.3.1.1.2-167"
-  "REQ-38212-6.3.1.1.2-170"]
+@[req "REQ-38212-6.3.1.1.2-170"]
 def mpPmiBits (m : MpPanel) (mode : CodebookMode) (v : Nat) : MpPmiBits :=
   let i13 : List Nat :=
     if v = 1 then []
@@ -144,8 +143,7 @@ theorem mpPmiBits_eq_range : typeIMpConfigs.all (fun m => [CodebookMode.mode1, .
 
 /-- Table 6.3.1.1.2-3, rank indicator for `codebookType = typeI-SinglePanel`, with `nRI`
 allowed rank values. -/
-@[req "REQ-38212-6.3.1.1.2-322" "REQ-38212-6.3.1.1.2-332" "REQ-38212-6.3.1.1.2-349"
-  "REQ-38212-6.3.1.1.2-351"]
+@[req "REQ-38212-6.3.1.1.2-332"]
 def riBits (ports nRI : Nat) : Nat :=
   if ports ≤ 1 then 0
   else if ports = 2 then min 1 (ceilLog2 nRI)
@@ -153,7 +151,7 @@ def riBits (ports nRI : Nat) : Nat :=
   else ceilLog2 nRI
 
 /-- Table 6.3.1.1.2-3, rank indicator for `reportQuantity = 'cri-RI-CQI'`. -/
-@[req "REQ-38212-6.3.1.1.2-337" "REQ-38212-6.3.1.1.2-352"]
+@[req "REQ-38212-6.3.1.1.2-337"]
 def riBitsCriRiCqi (ports : Nat) : Nat :=
   if ports ≤ 1 then 0 else if ports = 2 then 1 else if ports = 4 then 2 else 3
 
@@ -171,7 +169,7 @@ def cqiBits (v : Nat) : (Nat × Nat) × (Nat × Nat) :=
   if 4 < v then ((4, 4), (2, 2)) else ((4, 0), (2, 0))
 
 /-- Table 6.3.1.1.2-3, CRI, for `K` CSI-RS resources in the resource set. -/
-@[req "REQ-38212-6.3.1.1.2-343" "REQ-38212-6.3.1.1.2-350"]
+@[req "REQ-38212-6.3.1.1.2-343"]
 def criBits (K : Nat) : Nat := ceilLog2 K
 
 /-- The rank field can address every allowed rank: at most one value per antenna port and at
@@ -225,12 +223,12 @@ theorem layers_le_two_pow_liBits : (List.range 8).all (fun v =>
   decide
 
 /-- Table 6.3.1.1.2-4 (multi-panel): rank indicator. -/
-@[req "REQ-38212-6.3.1.1.2-451" "REQ-38212-6.3.1.1.2-454" "REQ-38212-6.3.1.1.2-456"]
+@[req "REQ-38212-6.3.1.1.2-454"]
 def mpRiBits (nRI : Nat) : Nat := min 2 (ceilLog2 nRI)
 
 /-- Tables 6.3.1.1.2-5 (Type II): rank indicator (ranks 1 and 2 only, or 1 to 4 for the
 enhanced codebooks which use other tables). -/
-@[req "REQ-38212-6.3.1.1.2-463" "REQ-38212-6.3.1.1.2-466"]
+@[req "REQ-38212-6.3.1.1.2-466"]
 def typeIIRiBits (nRI : Nat) : Nat := min 1 (ceilLog2 nRI)
 
 /-- Table 6.3.1.1.2-5: indicator of the number of non-zero wideband amplitude coefficients of a
@@ -253,8 +251,7 @@ inductive MeasField where
   deriving DecidableEq, Repr
 
 /-- Tables 6.3.1.1.2-6 (RSRP) and -6A (SINR) have the same bitwidths. -/
-@[req "REQ-38212-6.3.1.1.2-475" "REQ-38212-6.3.1.1.2-482" "REQ-38212-6.3.1.1.2-483"
-  "REQ-38212-6.3.1.1.2-484"]
+@[req "REQ-38212-6.3.1.1.2-482" "REQ-38212-6.3.1.1.2-483" "REQ-38212-6.3.1.1.2-484"]
 def MeasField.bits : MeasField → Nat
   | .criOrSsbri k => ceilLog2 k
   | .value => 7
@@ -277,7 +274,7 @@ theorem le_nMax (B : Nat → Nat) {ranks : List Nat} {r : Nat} (h : r ∈ ranks)
     · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
 
 /-- `O_P = N_max - N_reported`, and `0` for a single CSI-RS port. -/
-@[req "REQ-38212-6.3.1.1.2-537" "REQ-38212-6.3.1.1.2-540" "REQ-38212-6.3.1.1.2-541"]
+@[req "REQ-38212-6.3.1.1.2-537"]
 def paddingBits (ports : Nat) (B : Nat → Nat) (ranks : List Nat) (R : Nat) : Nat :=
   if ports ≤ 1 then 0 else nMax B ranks - B R
 
@@ -292,8 +289,7 @@ structure Report where
   cqi2 : List Bool := []
 
 /-- Table 6.3.1.1.2-7: the bits of a report, with `pad` zero padding bits. -/
-@[req "REQ-38212-6.3.1.1.2-523" "REQ-38212-6.3.1.1.2-529" "REQ-38212-6.3.1.1.2-530"
-  "REQ-38212-6.3.1.1.2-531"]
+@[req "REQ-38212-6.3.1.1.2-529" "REQ-38212-6.3.1.1.2-530" "REQ-38212-6.3.1.1.2-531"]
 def Report.bits (x : Report) (pad : Nat) : List Bool :=
   x.cri ++ x.ri ++ x.li ++ List.replicate pad false ++ x.pmi1 ++ x.pmi2 ++ x.cqi1 ++ x.cqi2
 

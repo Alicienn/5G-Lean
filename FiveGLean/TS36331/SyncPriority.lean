@@ -113,8 +113,14 @@ def carrier (p : Priority) (r : Reference) : Nat :=
   | .gnss, .gnss => 0
   | .gnss, .ue u => carrierGnss u
 
-/-- Every UE stays in a group from 1 to 3 in the `gnss` carrier ranking. -/
+/-- A UE that fits none of the listed descriptions is in the last group of the
+`gnss` carrier ranking. -/
 @[req "REQ-36331-5.10.8.2-050"]
+theorem carrierGnss_other (b : Bool) :
+    carrierGnss ⟨.other, b⟩ = 3 ∧ carrierGnss ⟨.n169, true⟩ = 3 := by
+  cases b <;> decide
+
+/-- Every UE stays in a group from 1 to 3 in the `gnss` carrier ranking. -/
 theorem carrierGnss_range (u : SyncUe) : 1 ≤ carrierGnss u ∧ carrierGnss u ≤ 3 := by
   rcases u with ⟨s, c⟩
   rcases s with _ | b | _ | _ <;> cases c <;> (try cases b) <;> decide

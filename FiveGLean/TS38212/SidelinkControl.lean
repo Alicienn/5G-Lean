@@ -47,7 +47,7 @@ def interlaceFreqBits (m : MaxNum) (nRbSet nSubch : Nat) : Nat :=
   freqBits m nRbSet + freqBits m nSubch
 
 /-- Width of the time resource assignment. -/
-@[req "REQ-38212-8.3.1.1-012"]
+@[req "REQ-38212-8.3.1.1-012" "REQ-38212-8.3.1.2-009"]
 def timeBits : MaxNum → Nat
   | .two => 5
   | .three => 9
@@ -218,7 +218,6 @@ theorem sci1a_size_iuc (c : Sci1aConfig) (h : 2 ≤ c.nReserved) (b : Bool) :
 
 /-- Width of the resource ID indication: one further SL PRS resource with two resources per
 reservation, two with three. -/
-@[req "REQ-38212-8.3.1.2-009"]
 def resourceIdBits (m : MaxNum) (n : Nat) : Nat :=
   match m with
   | .two => clog n
@@ -286,7 +285,6 @@ def sci2cRequestSize (nSubch : Nat) (rbSets : Option Nat) (nPeriods mu : Nat) (t
 
 /-- A request is never longer than an information report, so it can be padded to its size
 (numerologies `μ ≤ 3`). -/
-@[req "REQ-38212-8.4.1.3-035" "REQ-38212-8.4.1.3-036"]
 theorem sci2c_request_le_provide (nSubch : Nat) (rbSets : Option Nat) (nPeriods mu : Nat)
     (b : Bool) (hmu : mu ≤ 3) :
     sci2cRequestSize nSubch rbSets nPeriods mu b ≤ sci2cProvideSize nSubch rbSets nPeriods mu := by

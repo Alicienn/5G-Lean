@@ -142,35 +142,6 @@ def codebookRestriction {α : Type} (r13 older : Option α) : Option α :=
   | some r => some r
   | none => older
 
-/-! ## Dummy fields -/
-
-/-- A field "not used in the specification" has no effect on the UE state. -/
-def ignoreDummy {σ α : Type} (state : σ) (_dummy : Option α) : σ := state
-
-@[req "REQ-36331-6.3.2-033"]
-def csiProcessDummy {σ α : Type} := @ignoreDummy σ α
-
-@[req "REQ-36331-6.3.2-036"]
-def csiRsDummy {σ α : Type} := @ignoreDummy σ α
-
-@[req "REQ-36331-6.3.2-094"]
-def physicalConfigDummy {σ α : Type} := @ignoreDummy σ α
-
-@[req "REQ-36331-6.3.2-116"]
-def pucchDummy {σ α : Type} := @ignoreDummy σ α
-
-@[req "REQ-36331-6.3.2-130"]
-def commonConfigDummy {σ α : Type} := @ignoreDummy σ α
-
-@[req "REQ-36331-6.3.2-156"]
-def dedicatedConfigDummy {σ α : Type} := @ignoreDummy σ α
-
-@[req "REQ-36331-6.3.2-192"]
-def spucchDummy {σ α : Type} := @ignoreDummy σ α
-
-theorem ignoreDummy_independent {σ α : Type} (s : σ) (a b : Option α) :
-    ignoreDummy s a = ignoreDummy s b := rfl
-
 /-! ## MAC -/
 
 /-- The channel access priority class to use: the lowest class, that is the
@@ -310,8 +281,15 @@ inductive UlPath where
   | wlan
   deriving Repr, DecidableEq
 
+/-- `ul-DataSplitDRB-ViaSCG`: the primary and secondary RLC entities of a split
+bearer. An absent field means the same as `FALSE`. -/
 @[req "REQ-36331-6.3.2-078"]
-def splitDrbPath (viaScg : Bool) : UlPath := if viaScg then .scg else .mcg
+def splitDrbRlcEntities (viaScg : Option Bool) : UlPath × UlPath :=
+  if viaScg.getD false then (.scg, .mcg) else (.mcg, .scg)
+
+theorem splitDrb_entities_differ (v : Option Bool) :
+    (splitDrbRlcEntities v).1 ≠ (splitDrbRlcEntities v).2 := by
+  rcases v with _ | _ | _ <;> decide
 
 @[req "REQ-36331-6.3.2-079"]
 def lwaDrbPath (viaWlan : Bool) : UlPath := if viaWlan then .wlan else .mcg
@@ -337,11 +315,8 @@ def rlcReestablishes (reestablishRlc : Option Unit) : Bool := reestablishRlc.isS
 
 /-- The paging is received with wake-up signals where the cell uses them and the
 UE supports them. -/
-@[req "REQ-36331-6.3.2-203"]
+@[req "REQ-36331-6.3.2-203" "REQ-36331-6.3.2-048"]
 def wusAttemptsPaging (supports used : Bool) : Bool := supports && used
-
-@[req "REQ-36331-6.3.2-048"]
-def gwusAttemptsPaging (supports used : Bool) : Bool := wusAttemptsPaging supports used
 
 /-- The PUCCH SCell that carries the feedback of an SCell: it stays when the
 field is not modified, also on a change of PUCCH SCell. -/

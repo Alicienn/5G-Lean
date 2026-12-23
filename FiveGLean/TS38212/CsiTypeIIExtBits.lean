@@ -26,13 +26,13 @@ open FiveGLean.TS38214.Csi
 
 /-- Information fields `X1` of Table 6.3.2.1.2-2A. Its `X2` fields are those of
 Table 6.3.2.1.2-1A, `t1aX2Bits`. -/
-@[req "REQ-38212-6.3.2.1.2-1028" "REQ-38212-6.3.2.1.2-1038" "REQ-38212-6.3.2.1.2-1045"]
+@[req "REQ-38212-6.3.2.1.2-1038" "REQ-38212-6.3.2.1.2-1045"]
 def t2aX1Bits (ports d L v Knz : Nat) : Nat := portSelectionBits ports d + v * t1ai18Bits L v Knz
 
 /-! ### Table 6.3.2.1.2-2B (`typeII-PortSelection-r17`) -/
 
 /-- Width of `i_{1,2}`: `⌈log₂ C(P/2, K₁/2)⌉`. -/
-@[req "REQ-38212-6.3.2.1.2-1257" "REQ-38212-6.3.2.1.2-1266"]
+@[req "REQ-38212-6.3.2.1.2-1266"]
 def ps17i12Bits (ports K1 : Nat) : Nat := ceilLog2 (comb (ports / 2) (K1 / 2))
 
 /-- Width of `i_{1,6}`: `⌈log₂(N-1)⌉`, present if `N > M = 2`. -/
@@ -86,7 +86,7 @@ def cjti19Bits (mode1 : Bool) (N0 N3 O3 : Nat) : Nat :=
 
 /-- Information fields `X1` of Table 6.3.2.1.2-1B; `Ls` lists `L_{σ(n)}` over the `N₀` selected
 CSI-RS resources. -/
-@[req "REQ-38212-6.3.2.1.2-356" "REQ-38212-6.3.2.1.2-366"]
+@[req "REQ-38212-6.3.2.1.2-366"]
 def cjtX1Bits (p : Panel) (Ls : List Nat) (v Knz : Nat) : Nat :=
   Ls.length * t2i11Bits p + (Ls.map (t2i12Bits p)).sum + v * t1ai18Bits Ls.sum v Knz
 
@@ -119,7 +119,6 @@ def dopi18Bits (L v Knz Q : Nat) : Nat := if 1 < v then ceilLog2 (2 * L * Q) els
 def dopi110Bits (N4 Q : Nat) : Nat := if 2 < N4 ∧ Q = 2 then ceilLog2 (N4 - 1) else 0
 
 /-- Information fields `X1` of Table 6.3.2.1.2-1C. -/
-@[req "REQ-38212-6.3.2.1.2-644"]
 def dopX1Bits (p : Panel) (L v Knz Q : Nat) : Nat :=
   t2i11Bits p + t2i12Bits p L + v * dopi18Bits L v Knz Q
 
@@ -142,7 +141,6 @@ theorem dop_single_basis (p : Panel) (L N3 M v Knz N4 : Nat) :
 
 /-- Information fields `X1` of Table 6.3.2.1.2-2C; `K1s` lists `K_{1,σ(n)}` over the selected
 CSI-RS resources. -/
-@[req "REQ-38212-6.3.2.1.2-1339"]
 def cjtPsX1Bits (ports : Nat) (K1s : List Nat) (N M v : Nat) : Nat :=
   (K1s.map (ps17i12Bits ports)).sum + ps17i16Bits N M + v * ceilLog2 (K1s.sum * M)
 
@@ -163,7 +161,7 @@ theorem cjtPs_single_resource (ports K1 N N3 M v Knz O3 : Nat) (mode1 : Bool) :
 
 /-- Table 6.3.2.1.2-2D has the `X1` columns of Table 6.3.2.1.2-2B: TS 38.214 clause 5.2.2.2.11
 configures `N₄ = 1`. -/
-@[req "REQ-38212-6.3.2.1.2-1425" "REQ-38212-6.3.2.1.2-1439"]
+@[req "REQ-38212-6.3.2.1.2-1439"]
 abbrev dopPsX1Bits := psr17X1Bits
 
 /-- Table 6.3.2.1.2-2D has the `X2` columns of Table 6.3.2.1.2-2B. -/

@@ -225,8 +225,7 @@ def dciUnlessDone (c : DciSizeConfig) (step : DciSizes → DciSizes) (s : DciSiz
   if s.withinBudget c then s else step s
 
 /-- Clause 7.3.1.0: the whole size alignment procedure. -/
-@[req "REQ-38212-7.3.1.0-001" "REQ-38212-7.3.1.0-029" "REQ-38212-7.3.1.0-033"
-  "REQ-38212-7.3.1.0-034"]
+@[req "REQ-38212-7.3.1.0-001"]
 def dciAlign (c : DciSizeConfig) : DciSizes :=
   let s := dciFirstPass c
   if s.withinBudget c then s

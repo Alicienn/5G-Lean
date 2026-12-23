@@ -63,8 +63,7 @@ theorem spread_length (d : Nat) (hd : 0 < d) (n : Nat) (l : List α) (h : n * d 
 
 /-- The selection of one OFDM symbol: all free elements (`d = 1`) when at least as many are
 needed, otherwise `n` elements at the distance `d = ⌊free / n⌋`. -/
-@[req "REQ-38212-6.2.7-108" "REQ-38212-6.2.7-111" "REQ-38212-6.2.7-207"
-  "REQ-38212-6.2.7-210"]
+@[req "REQ-38212-6.2.7-108" "REQ-38212-6.2.7-207"]
 def pick (free : List α) (n : Nat) : List α × List α :=
   if free.length ≤ n then (free, []) else spread (free.length / n) n free
 
@@ -291,8 +290,7 @@ def MuxIn.sourceAt (m : MuxIn) (p : Nat × Nat) : Option Src :=
 
 /-- Step 6: the sources of the multiplexed sequence, symbol by symbol and in increasing
 subcarrier order. -/
-@[req "REQ-38212-6.2.7-267" "REQ-38212-6.2.7-269" "REQ-38212-6.2.7-270"
-  "REQ-38212-6.2.7-272"]
+@[req "REQ-38212-6.2.7-269" "REQ-38212-6.2.7-270" "REQ-38212-6.2.7-272"]
 def MuxIn.output (m : MuxIn) : List (Option Src) :=
   m.symbols.zipIdx.flatMap fun (s, l) => s.2.map fun k => m.sourceAt (l, k)
 
@@ -448,7 +446,6 @@ def cgUciLiteral (M g mi m1 : Nat) : List Nat :=
 
 /-- With 12 free subcarriers and 24 elements for each hop, the second hop puts 24 modulation
 symbols on subcarrier 0, because hop 1 has already placed `m(1) = 24`. -/
-@[req "REQ-38212-6.2.7-128"]
 theorem cgUciLiteral_collides : cgUciLiteral 12 24 0 24 = List.replicate 24 0 := by
   decide +kernel
 

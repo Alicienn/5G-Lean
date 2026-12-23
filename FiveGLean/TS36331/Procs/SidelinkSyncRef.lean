@@ -7,8 +7,8 @@ import FiveGLean.TS36331.SyncPriority
 /-!
 # TS 36.331 clauses 5.10.8.2 and 5.10.8a: keeping and choosing the reference
 
-Losing a selected SyncRef UE or GNSS, and choosing the synchronisation carrier
-frequency. The priority groups are in `SyncPriority`; a lower group number means
+Losing a selected SyncRef UE or GNSS, selecting a new reference, and choosing
+the synchronisation carrier frequency. The priority groups are in `SyncPriority`; a lower group number means
 a higher priority.
 -/
 
@@ -19,7 +19,7 @@ open FiveGLean.TS36331.SyncPriority (Priority Reference selectCarrier)
 
 /-- With `typeTxSync` GNSS, or none, a reliable GNSS is the reference in
 coverage. -/
-@[req "REQ-36331-5.10.8.2-001" "REQ-36331-5.10.8.2-008"]
+@[req "REQ-36331-5.10.8.2-003"]
 theorem reliable_gnss_selected (type : Option TxSync) (slss : Bool) (h : type ≠ some .enb) :
     syncRef type true slss = .gnss := by
   cases type with
@@ -27,6 +27,12 @@ theorem reliable_gnss_selected (type : Option TxSync) (slss : Bool) (h : type �
   | some t => cases t
               · exact absurd rfl h
               · rfl
+
+/-- Out of coverage for V2X, `syncPriority` `gnss` with a reliable GNSS selects
+GNSS without a search. -/
+@[req "REQ-36331-5.10.8.2-008"]
+def gnssWithoutSearch (priority : Priority) (gnssReliable : Bool) : Bool :=
+  priority == .gnss && gnssReliable
 
 /-- SLSSID 0 is searched when neither a cell nor GNSS can serve. -/
 @[req "REQ-36331-5.10.8.2-004"]
@@ -80,13 +86,18 @@ def dropGnss (l : Levels) (candidate : Option Measured) (gnssGroup : Nat)
   !gnssReliable ||
     (candidate.map fun c => l.qualifies c && decide (c.group < gnssGroup)) == some true
 
-/-- With a synchronisation carrier selected its reference is used on the other
-frequencies too. -/
+/-- With `syncFreqList` configured and a synchronisation carrier selected, the
+reference of that carrier is used on the other frequencies too. -/
 @[req "REQ-36331-5.10.8.2-007" "REQ-36331-5.10.8.2-029"]
-def referenceUsed {α : Type} (syncCarrier : Option Nat) (onCarrier : Nat → α) (own : α) : α :=
-  match syncCarrier with
-  | some f => onCarrier f
-  | none => own
+def referenceUsed {α : Type} (syncFreqList : Option (List Nat)) (syncCarrier : Option Nat)
+    (onCarrier : Nat → α) (own : α) : α :=
+  match syncFreqList, syncCarrier with
+  | some _, some f => onCarrier f
+  | _, _ => own
+
+/-- Without `syncFreqList` every frequency keeps its own reference. -/
+theorem own_reference_without_list {α : Type} (c : Option Nat) (f : Nat → α) (own : α) :
+    referenceUsed none c f own = own := rfl
 
 /-! ## The synchronisation carrier (clause 5.10.8a) -/
 
@@ -148,5 +159,120 @@ def loseCarrierOutOfCoverage (h : Health) : Bool :=
 theorem healthy_carrier_kept (h : Health) (hg : h.gnssReliable = true) (hc : h.cellMeetsS = true)
     (hu : h.ueAboveMinimum = true) (hs : h.stillSelected = true) : loseCarrier h = false := by
   simp [loseCarrier, hg, hc, hu, hs]
+
+/-! ## Selection and reselection as a state machine -/
+
+/-- The synchronisation reference in use. -/
+inductive Selected
+  | nothing
+  | ue (m : Measured)
+  | gnss
+
+/-- The better of two candidates: the lower group, then the higher S-RSRP. -/
+def better (a b : Measured) : Measured :=
+  if b.group < a.group ∨ (b.group = a.group ∧ a.rsrp < b.rsrp) then b else a
+
+/-- The best detected UE that exceeds the minimum by the hysteresis. -/
+def best (l : Levels) (cands : List Measured) : Option Measured :=
+  match cands.filter l.qualifies with
+  | [] => none
+  | c :: cs => some (cs.foldl better c)
+
+/-- Selection with nothing selected. `gnss` is the priority group of GNSS when it
+is reliable and may be used (V2X). -/
+def select (l : Levels) (cands : List Measured) (gnss : Option Nat) : Selected :=
+  match best l cands, gnss with
+  | some c, some g => if c.group < g then .ue c else .gnss
+  | some c, none => .ue c
+  | none, some _ => .gnss
+  | none, none => .nothing
+
+/-- One evaluation of the measurements. -/
+structure Measurement where
+  /-- The selected SyncRef UE as measured now. -/
+  current : Measured
+  detected : List Measured
+  gnss : Option Nat
+
+/-- Give up the reference if the conditions say so, then select if nothing is
+left. -/
+def step (l : Levels) (sel : Selected) (m : Measurement) : Selected :=
+  match sel with
+  | .nothing => select l m.detected m.gnss
+  | .ue _ =>
+    let strongest := (best l m.detected).getD m.current
+    if dropSyncRef l m.current strongest (m.gnss.getD 0) m.gnss.isSome then
+      select l m.detected m.gnss
+    else .ue m.current
+  | .gnss =>
+    if dropGnss l (best l m.detected) (m.gnss.getD 0) m.gnss.isSome then
+      select l m.detected m.gnss
+    else .gnss
+
+theorem foldl_better_mem (c : Measured) (cs : List Measured) :
+    cs.foldl better c ∈ c :: cs := by
+  induction cs generalizing c with
+  | nil => simp
+  | cons d ds ih =>
+    have h := ih (better c d)
+    rcases List.mem_cons.mp h with he | hm
+    · rw [List.foldl_cons, he]
+      unfold better
+      split <;> simp
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hm)
+
+theorem foldl_better_group (c : Measured) (cs : List Measured) :
+    ∀ d ∈ c :: cs, (cs.foldl better c).group ≤ d.group := by
+  induction cs generalizing c with
+  | nil => simp
+  | cons e es ih =>
+    intro d hd
+    have h := ih (better c e)
+    have hb : (better c e).group ≤ c.group ∧ (better c e).group ≤ e.group := by
+      unfold better
+      split <;> omega
+    have h0 := h _ List.mem_cons_self
+    rcases List.mem_cons.mp hd with rfl | hd
+    · exact Nat.le_trans h0 hb.1
+    · rcases List.mem_cons.mp hd with rfl | hd
+      · exact Nat.le_trans h0 hb.2
+      · exact h d (List.mem_cons_of_mem _ hd)
+
+/-- The selected UE was detected, exceeds the minimum by the hysteresis, and no
+such UE has a better priority group. -/
+theorem best_spec (l : Levels) (cands : List Measured) (c : Measured)
+    (h : best l cands = some c) :
+    c ∈ cands ∧ l.qualifies c = true ∧ ∀ d ∈ cands, l.qualifies d = true → c.group ≤ d.group := by
+  unfold best at h
+  split at h
+  · cases h
+  · next x xs hf =>
+    cases h
+    have hm := foldl_better_mem x xs
+    rw [← hf] at hm
+    obtain ⟨h1, h2⟩ := List.mem_filter.mp hm
+    refine ⟨h1, h2, fun d hd hq => foldl_better_group x xs d ?_⟩
+    rw [← hf]
+    exact List.mem_filter.mpr ⟨hd, hq⟩
+
+/-- An unreliable GNSS is never kept or selected. -/
+theorem no_unreliable_gnss (l : Levels) (sel : Selected) (m : Measurement)
+    (h : m.gnss = none) : step l sel m ≠ .gnss := by
+  have hs : select l m.detected m.gnss ≠ .gnss := by
+    unfold select
+    rw [h]
+    cases best l m.detected <;> simp
+  cases sel with
+  | nothing => exact hs
+  | ue _ =>
+    simp only [step]
+    split
+    · exact hs
+    · simp
+  | gnss =>
+    have hd : dropGnss l (best l m.detected) (m.gnss.getD 0) m.gnss.isSome = true := by
+      simp [dropGnss, h]
+    simp only [step, hd, ite_true]
+    exact hs
 
 end FiveGLean.TS36331.Procs.SidelinkSyncRef

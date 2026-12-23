@@ -117,7 +117,6 @@ theorem fdraBits_le_16 (nRB : Nat) (h : nRB ≤ 275) : fdraBits nRB ≤ 16 := by
 def size42Ok (n : Nat) : Bool := 20 ≤ n && n ≤ 140
 
 /-- Every in-range configuration fits the largest size, the remaining bits being reserved. -/
-@[req "REQ-38212-7.3.1.5.3-045"]
 theorem size42_le_max (c : Cfg42) (h : c.InRange) : c.widths.sum ≤ 140 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
   have hf : fdra42 c.alloc c.nRB c.nRBG ≤ 19 := by
