@@ -78,10 +78,9 @@ inductive LtmEffect where
 
 /-- Clause 5.18.35. The SR configuration and the TCI state indication are nested under the MAC
 reset condition in the specification text (AMB-9901). -/
-@[req "REQ-38321-5.18.35-002" "REQ-38321-5.18.35-003" "REQ-38321-5.18.35-004"
-  "REQ-38321-5.18.35-005" "REQ-38321-5.18.35-006" "REQ-38321-5.18.35-007"
-  "REQ-38321-5.18.35-008" "REQ-38321-5.18.35-009" "REQ-38321-5.18.35-010"
-  "REQ-38321-5.18.35-011"]
+@[req "REQ-38321-5.18.35-003" "REQ-38321-5.18.35-004" "REQ-38321-5.18.35-005"
+  "REQ-38321-5.18.35-006" "REQ-38321-5.18.35-007" "REQ-38321-5.18.35-008" "REQ-38321-5.18.35-009"
+  "REQ-38321-5.18.35-010" "REQ-38321-5.18.35-011"]
 def onLtmCellSwitch (ctx : LtmCtx) (c : LtmCmd) : List LtmEffect :=
   let skip : List LtmEffect := if ctx.scg then [.skipRandomAccess] else []
   let ta : List LtmEffect :=
@@ -209,7 +208,7 @@ structure CltmL1Entry where
   deriving Repr, DecidableEq
 
 /-- The candidate cells for which the event is fulfilled (clause 5.36.2). -/
-@[req "REQ-38321-5.36.2-001" "REQ-38321-5.36.2-002" "REQ-38321-5.36.2-003" "REQ-38321-5.36.2-004"]
+@[req "REQ-38321-5.36.2-004"]
 def cltmFulfilled (es : List CltmL1Entry) : List Nat :=
   (es.filter fun e => e.l1Conditions && e.fulfilledForTtt).map (·.candidateId)
 
@@ -221,7 +220,6 @@ def cltmSelect (es : List CltmL1Entry) (pick : Nat) : Option Nat :=
   if pick ∈ cltmFulfilled es then some pick else none
 
 /-- The Target Configuration ID is the `ltm-CandidateId` minus 1. -/
-@[req "REQ-38321-5.36.3-002"]
 def targetConfigId (candidateId : Nat) : Nat := candidateId - 1
 
 /-- Only a fulfilled candidate is ever executed. -/
@@ -241,21 +239,31 @@ theorem cltmFulfilled_sound (es : List CltmL1Entry) (c : Nat) (h : c ∈ cltmFul
   obtain ⟨e, ⟨he, h1, h2⟩, rfl⟩ := h
   exact ⟨e, he, rfl, h1, h2⟩
 
-/-- Clause 5.36.1: removing or modifying an `ltm-CSI-ReportConfig` (or its `ltm-CSI-ResourceConfig`)
-resets the time-to-trigger of that report configuration. `ttt` holds the elapsed time per
-`ltm-CSI-ReportConfigId`. -/
-@[req "REQ-38321-5.36.1-002"]
-def cltmResetTtt (ttt : List (Nat × Nat)) (reportConfigId : Nat) : List (Nat × Nat) :=
-  ttt.map fun (i, t) => if i == reportConfigId then (i, 0) else (i, t)
+/-- Whether a configuration change resets the time-to-trigger of report configuration `i`: it is
+indicated in `VarLTM-ExecutionConditionList` (`indicated`) and either it (`reports`) or its
+associated `ltm-CSI-ResourceConfig` (`resourceOf i`, in `resources`) is removed or modified. -/
+def cltmTttAffected (indicated : List Nat) (resourceOf : Nat → Nat)
+    (reports resources : List Nat) (i : Nat) : Bool :=
+  indicated.contains i && (reports.contains i || resources.contains (resourceOf i))
 
-theorem cltmResetTtt_zero (ttt : List (Nat × Nat)) (r : Nat) (e : Nat × Nat)
-    (h : e ∈ cltmResetTtt ttt r) (hr : e.1 = r) : e.2 = 0 := by
+/-- Clause 5.36.1: reset of the time-to-trigger of the affected report configurations. `ttt`
+holds the elapsed time per `ltm-CSI-ReportConfigId`. -/
+@[req "REQ-38321-5.36.1-002"]
+def cltmResetTtt (indicated : List Nat) (resourceOf : Nat → Nat) (reports resources : List Nat)
+    (ttt : List (Nat × Nat)) : List (Nat × Nat) :=
+  ttt.map fun (i, t) =>
+    if cltmTttAffected indicated resourceOf reports resources i then (i, 0) else (i, t)
+
+theorem cltmResetTtt_zero (indicated : List Nat) (resourceOf : Nat → Nat)
+    (reports resources : List Nat) (ttt : List (Nat × Nat)) (e : Nat × Nat)
+    (h : e ∈ cltmResetTtt indicated resourceOf reports resources ttt)
+    (ha : cltmTttAffected indicated resourceOf reports resources e.1 = true) : e.2 = 0 := by
   unfold cltmResetTtt at h
   simp only [List.mem_map] at h
   obtain ⟨⟨i, t⟩, _, rfl⟩ := h
-  by_cases hi : i = r
+  by_cases hi : cltmTttAffected indicated resourceOf reports resources i = true
   · simp [hi]
-  · simp [hi] at hr ⊢
+  · simp [hi] at ha
 
 /-- What triggered the conditional LTM cell switch. -/
 inductive CltmTrigger where
@@ -285,6 +293,9 @@ structure CltmCtx where
   /-- At least one SSB of the target cell with SS-RSRP above `cg-RRC-RSRP-ThresholdSSB` is
   amongst the SSBs associated with the CG (L3 only). -/
   ssbAvailable : Bool
+  /-- The SSB or CSI-RS with the L1 measurement that satisfied the event, the one of the CG
+  occasion considered (L1 only; which one is up to the UE). -/
+  l1Rs : Nat := 0
   deriving Repr, DecidableEq
 
 /-- The timing advance used for a RACH-less switch. -/
@@ -295,34 +306,52 @@ inductive CltmTa where
 
 /-- Outcome of the execution procedure. -/
 inductive CltmOutcome where
-  /-- RACH-less CLTM cell switch ongoing; the SSB or CSI-RS is selected (L1) and the timing
-  advance processed. -/
-  | rachLess (ta : CltmTa)
+  /-- RACH-less CLTM cell switch ongoing; the timing advance is processed. `selected`: the SSB or
+  CSI-RS selected by an L1 switch (the L3 selection is not modelled). -/
+  | rachLess (ta : CltmTa) (selected : Option Nat)
   /-- RACH-based CLTM cell switch ongoing; `initiateRa`: a Random Access procedure is initiated
   on the SpCell. -/
   | rachBased (initiateRa : Bool)
   deriving Repr, DecidableEq
 
-/-- The decision tree of clause 5.36.3, after the MAC reset. Only the numbered L1 branches carry
-requirement identifiers; the L3 branches of the clause text are not numbered by the extraction
-of the requirements (their actions follow a NOTE), the function models them as written. -/
-@[req "REQ-38321-5.36.3-001" "REQ-38321-5.36.3-004" "REQ-38321-5.36.3-005" "REQ-38321-5.36.3-006" "REQ-38321-5.36.3-007"
-  "REQ-38321-5.36.3-008" "REQ-38321-5.36.3-009" "REQ-38321-5.36.3-010" "REQ-38321-5.36.3-011"
-  "REQ-38321-5.36.3-012" "REQ-38321-5.36.3-013" "REQ-38321-5.36.3-014"]
+/-- The L1 branches of clause 5.36.3 taken when no stored Timing Advance applies: a measured
+Timing Advance that is valid gives a RACH-less switch, otherwise Random Access is initiated on the
+SpCell and the switch is RACH-based. -/
+@[req "REQ-38321-5.36.3-011" "REQ-38321-5.36.3-012" "REQ-38321-5.36.3-013"
+  "REQ-38321-5.36.3-014"]
+def cltmL1NoStoredTa (c : CltmCtx) : CltmOutcome :=
+  if c.cgConfigured && c.ueBasedTaMeasured && c.measuredTaValid then
+    .rachLess .measured (some c.l1Rs)
+  else .rachBased true
+
+/-- The L1 branches of the decision tree of clause 5.36.3, after the MAC reset: with a configured
+grant and the time alignment timer running (one TAG, or two TAGs) the stored Timing Advance
+Command is processed and the switch is RACH-less. -/
+@[req "REQ-38321-5.36.3-005" "REQ-38321-5.36.3-006" "REQ-38321-5.36.3-008"
+  "REQ-38321-5.36.3-009"]
+def cltmDecideL1 (c : CltmCtx) : CltmOutcome :=
+  if c.cgConfigured && !c.twoTags && c.timerRunning then .rachLess .stored (some c.l1Rs)
+  else if c.cgConfigured && c.twoTags && c.timerRunning then .rachLess .stored (some c.l1Rs)
+  else cltmL1NoStoredTa c
+
+/-- The SSB or CSI-RS of a RACH-less L1 switch is selected. -/
+@[req "REQ-38321-5.36.3-004" "REQ-38321-5.36.3-007" "REQ-38321-5.36.3-010"]
+theorem cltmDecideL1_selects (c : CltmCtx) (ta : CltmTa) (rs : Option Nat)
+    (h : cltmDecideL1 c = .rachLess ta rs) : rs = some c.l1Rs := by
+  unfold cltmDecideL1 cltmL1NoStoredTa at h
+  split at h <;> (try split at h) <;> (try split at h) <;> simp_all
+
+/-- The decision tree of clause 5.36.3, after the MAC reset. -/
 def cltmDecide (c : CltmCtx) : CltmOutcome :=
   match c.trigger with
-  | .l1 =>
-    if c.cgConfigured && !c.twoTags && c.timerRunning then .rachLess .stored
-    else if c.cgConfigured && c.twoTags && c.timerRunning then .rachLess .stored
-    else if c.cgConfigured && c.ueBasedTaMeasured && c.measuredTaValid then .rachLess .measured
-    else .rachBased true
+  | .l1 => cltmDecideL1 c
   | .l3 =>
     if c.cgConfigured && !c.twoTags && c.ssbAvailable then
-      (if c.timerRunning then .rachLess .stored else .rachBased false)
+      (if c.timerRunning then .rachLess .stored none else .rachBased false)
     else if c.cgConfigured && c.twoTags && c.ssbAvailable then
-      (if c.timerRunning then .rachLess .stored else .rachBased false)
+      (if c.timerRunning then .rachLess .stored none else .rachBased false)
     else if c.cgConfigured && c.ueBasedTaMeasured then
-      (if c.measuredTaValid then .rachLess .measured else .rachBased false)
+      (if c.measuredTaValid then .rachLess .measured none else .rachBased false)
     else .rachBased true
 
 /-- After a RACH-less switch the MAC entity attempts to select a configured uplink grant and, if
@@ -336,24 +365,25 @@ inductive CltmCgAction where
 of a configured uplink grant of clause 5.8.2 succeeded). -/
 def cltmCgActions (o : CltmOutcome) (validGrantSelected : Bool) : List CltmCgAction :=
   match o with
-  | .rachLess _ => if validGrantSelected then [.transmitInCgOccasion, .monitorPdcch "5.7"] else []
+  | .rachLess .. => if validGrantSelected then [.transmitInCgOccasion, .monitorPdcch "5.7"] else []
   | .rachBased _ => []
 
 /-- A RACH-based L1 switch initiates Random Access on the SpCell. -/
 theorem cltmDecide_l1_rachBased_initiates (c : CltmCtx) (h : c.trigger = .l1)
     (b : Bool) (hb : cltmDecide c = .rachBased b) : b = true := by
-  simp only [cltmDecide, h] at hb
+  simp only [cltmDecide, cltmDecideL1, cltmL1NoStoredTa, h] at hb
   split at hb <;> (try split at hb) <;> (try split at hb) <;> simp_all
 
 /-- Without a configured grant, the switch is RACH-based and initiates Random Access, for both
 triggers. -/
 theorem cltmDecide_no_cg (c : CltmCtx) (h : c.cgConfigured = false) :
     cltmDecide c = .rachBased true := by
-  unfold cltmDecide
+  unfold cltmDecide cltmDecideL1 cltmL1NoStoredTa
   cases ht : c.trigger <;> simp [h]
 
 /-- A RACH-less switch always needs a configured grant. -/
-theorem cltmDecide_rachLess_cg (c : CltmCtx) (ta : CltmTa) (h : cltmDecide c = .rachLess ta) :
+theorem cltmDecide_rachLess_cg (c : CltmCtx) (ta : CltmTa) (rs : Option Nat)
+    (h : cltmDecide c = .rachLess ta rs) :
     c.cgConfigured = true := by
   cases hc : c.cgConfigured
   · rw [cltmDecide_no_cg c hc] at h; cases h

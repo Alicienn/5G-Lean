@@ -209,11 +209,12 @@ def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
   let blocking := grants.filter fun g => !g.simultaneousWithSr
   -- no overlap with a resource that blocks the SR
   (blocking.isEmpty && !x.slSchOverlap && !x.slPrsOverlap)
-  || x.ableSimultaneousSlSch
+  || (x.slSchOverlap && x.ableSimultaneousSlSch)
   -- lch-basedPrioritization: RAR / Temporary C-RNTI / MSGA payload are not overlapped,
   -- another UL-SCH resource is, the PHY can signal the SR, and the logical channel
   -- that triggered the SR beats every not already de-prioritized blocking grant
-  || (x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty && x.phyCanSignal
+  || (!x.slTriggered && x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty
+      && x.phyCanSignal
       && (blocking.filter fun g => !g.deprioritized).all fun g =>
            prioHigher (some x.lchPriority) g.priority)
   -- sl-PrioritizationThres and ul-PrioritizationThres
@@ -242,14 +243,12 @@ def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
 allowed to be transmitted simultaneously, and the timers of the de-prioritized
 `autonomousTx` configured grants that already started are stopped; otherwise the SR
 is a de-prioritized SR transmission. -/
-@[req "REQ-38321-5.4.4-013" "REQ-38321-5.4.4-014" "REQ-38321-5.4.4-015"
-  "REQ-38321-5.4.4-016"]
+@[req "REQ-38321-5.4.4-014" "REQ-38321-5.4.4-015" "REQ-38321-5.4.4-016"]
 def evalSrOverlap (x : SrCtx) (grants : List OvGrant) : OvResult :=
   if srPrioritized x grants then winOutcome grants [] true else { prioritized := false }
 
 /-- A lone SR with no overlapping resource at all is prioritized and
 de-prioritizes nothing. -/
-@[req "REQ-38321-5.4.4-013"]
 theorem sr_no_overlap_prioritized (x : SrCtx) (h1 : x.slSchOverlap = false)
     (h2 : x.slPrsOverlap = false) :
     evalSrOverlap x [] = { prioritized := true } := by
@@ -258,7 +257,6 @@ theorem sr_no_overlap_prioritized (x : SrCtx) (h1 : x.slSchOverlap = false)
 /-- With `lch-basedPrioritization`, an SR whose logical channel has a lower priority
 than an overlapping, not de-prioritized grant that cannot go simultaneously is
 de-prioritized (when no other condition applies). -/
-@[req "REQ-38321-5.4.4-013"]
 theorem sr_loses_to_higher_grant (g : OvGrant) (x : SrCtx)
     (hg : g.deprioritized = false) (hs : g.simultaneousWithSr = false)
     (hp : prioHigher (some x.lchPriority) g.priority = false)
@@ -269,7 +267,6 @@ theorem sr_loses_to_higher_grant (g : OvGrant) (x : SrCtx)
 
 /-- Every grant de-prioritized by a winning SR transmission is one that is not
 allowed to go simultaneously with the SR. -/
-@[req "REQ-38321-5.4.4-014"]
 theorem srWin_deprio_not_simultaneous (gs : List OvGrant) (i : Nat)
     (x : SrCtx) (h : i ∈ (evalSrOverlap x gs).deprioGrants) :
     ∃ g ∈ gs, g.id = i ∧ g.simultaneousWithSr = false := by
@@ -291,7 +288,6 @@ theorem cRnti_win_deprios_all (gp : Option Nat) (gs : List OvGrant) (srs : List 
 
 /-- A grant is not prioritized when an overlapping configured grant of a
 higher priority exists in the same BWP and was not already de-prioritized. -/
-@[req "REQ-38321-5.4.1-036"]
 theorem cRnti_loses_to_higher_cg (gp : Option Nat) (gs : List OvGrant) (srs : List OvSr)
     (o : OvGrant) (ho : o ∈ gs) (h1 : o.addr = .configured) (h2 : o.sameBwp = true)
     (h3 : o.deprioritized = false) (h4 : prioHigher o.priority gp = true) :
@@ -312,14 +308,12 @@ go into) its MAC PDU; a channel with `priorityAdjustmentThreshold` counts with
 the highest priority that can be applied or has been applied for it in the LCP
 procedure (`grantPrio`); a process with no data has the lowest priority. The
 result feeds `cgProcessBetter`. -/
-@[req "REQ-38321-5.4.1-022"]
 def harqCandidate (chs : List (LcpChannel × PduPrio)) (isRetx : Bool) :
     Option Nat × Bool :=
   (grantPriority chs, isRetx)
 
 /-- For a channel with `priorityAdjustmentThreshold` and a PDU not built yet,
 the priority counted is at least as high as the normal one. -/
-@[req "REQ-38321-5.4.1-022"]
 theorem grantPrio_pending_le (c : LcpChannel) (b : Bool) :
     c.grantPrio (.notBuilt b) ≤ c.priority := by
   unfold LcpChannel.grantPrio
@@ -331,7 +325,6 @@ theorem grantPrio_pending_le (c : LcpChannel) (b : Bool) :
 
 /-- Without a buffered priority adjustable PDCP SDU, `additionalPriority` cannot be
 applied: the channel counts with its `priority`. -/
-@[req "REQ-38321-5.4.1-022"]
 theorem grantPrio_not_buffered (c : LcpChannel) : c.grantPrio (.notBuilt false) = c.priority := by
   unfold LcpChannel.grantPrio
   split
@@ -340,7 +333,6 @@ theorem grantPrio_not_buffered (c : LcpChannel) : c.grantPrio (.notBuilt false) 
 
 /-- With `intraCG-Prioritization`, a process with data beats a process with
 none. -/
-@[req "REQ-38321-5.4.1-022"]
 theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : PduPrio) (r r' : Bool) :
     cgProcessBetter true (harqCandidate [(c, a)] r) (harqCandidate [] r') = true := by
   simp [harqCandidate, cgProcessBetter, grantPriority, grantPriorityBetter]
@@ -361,7 +353,6 @@ def includeMsg3SubPdus (g : UlGrantIn) : Bool :=
 /-- `pduSource` returns the Msg3-then-Multiplexing source exactly when the
 Msg3 subPDUs are included and the Multiplexing and Assembly entity can produce
 a PDU (for a grant that does not take the MSGA branch). -/
-@[req "REQ-38321-5.4.2.1-006"]
 theorem includeMsg3SubPdus_of_source (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
       = false) :
@@ -383,7 +374,6 @@ theorem includeMsg3SubPdus_of_source (c : UlHarqConfig) (g : UlGrantIn) (au : Bo
       · simp at h
       · split at h <;> simp at h
 
-@[req "REQ-38321-5.4.2.1-006"]
 theorem source_of_includeMsg3SubPdus (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
       = false) (hmux : g.muxPdu = true) :
@@ -401,7 +391,6 @@ theorem source_of_includeMsg3SubPdus (c : UlHarqConfig) (g : UlGrantIn) (au : Bo
 
 /-- A fallbackRAR grant never includes the Msg3 subPDUs: its PDU is obtained
 from the Msg3 buffer as is. -/
-@[req "REQ-38321-5.4.2.1-006"]
 theorem fallbackRar_no_msg3SubPdus (g : UlGrantIn) (h : g.addr = .rar) (hf : g.fallbackRar = true) :
     includeMsg3SubPdus g = false := by
   simp [includeMsg3SubPdus, h, hf]
@@ -430,7 +419,6 @@ transmission at all is included). The second condition reads "and/or" as: able t
 be simultaneous with both the NR sidelink and the V2X transmissions (AMB-9721); the
 second alternative of the fourth condition applies whenever an NR sidelink grant
 exists, with or without V2X configured grants. -/
-@[req "REQ-38321-5.4.2.2-011"]
 def ulOverSidelink (x : SlCoexist) : Bool :=
   (!x.nrSlGrant && !x.v2xCg)
   || (x.nrSlGrant && x.v2xCg &&
@@ -465,7 +453,6 @@ def generateTx (x : GenTxCtx) : Bool :=
 
 /-- A measurement gap blocks the transmission of a PDU that does not come from
 the Msg3 or MSGA buffer. -/
-@[req "REQ-38321-5.4.2.2-011"]
 theorem generateTx_gap_blocks (x : GenTxCtx) (h1 : x.fromMsg3Buffer = false)
     (h2 : x.fromMsgaBuffer = false) (h3 : x.noMeasurementGap = false) : generateTx x = false := by
   simp [generateTx, h1, h2, h3]
@@ -487,7 +474,6 @@ def sdtRetxOnOtherCg (sdtRetxTimerConfigured initialCgSdt sameTbs choice : Bool)
 
 /-- The permission is a choice: with the timer and equal TBS both outcomes are
 possible; without them it never applies. -/
-@[req "REQ-38321-5.4.2.2-001" "REQ-38321-5.4.2.2-002"]
 theorem retxOnOtherCg_choice :
     (retxOnOtherCg true true true = true ∧ retxOnOtherCg true true false = false) ∧
     (∀ s c, retxOnOtherCg false s c = false) ∧ (∀ t c, retxOnOtherCg t false c = false) ∧
@@ -511,21 +497,18 @@ def autonomousRetxAllowed (c : UlHarqConfig) (ts : Timers HarqTimer) (h : Fin 32
   | .rachless => !(c.cgRrcRetransmissionTimer.isSome && ts.isRunning (.cgRrcRetransmission h))
 
 /-- While the timer runs the UE does not autonomously retransmit. -/
-@[req "REQ-38321-5.8.2-002"]
 theorem no_autonomous_retx_while_cgRetx_runs (c : UlHarqConfig) (ts : Timers HarqTimer)
     (h : Fin 32) (hc : c.cgRetransmissionTimer.isSome = true)
     (hr : ts.isRunning (.cgRetransmission h) = true) :
     autonomousRetxAllowed c ts h .normal = false := by
   simp [autonomousRetxAllowed, hc, hr]
 
-@[req "REQ-38321-5.8.2-003"]
 theorem no_autonomous_retx_while_sdtRetx_runs (c : UlHarqConfig) (ts : Timers HarqTimer)
     (h : Fin 32) (hc : c.cgSdtRetransmissionTimer.isSome = true)
     (hr : ts.isRunning (.cgSdtRetransmission h) = true) :
     autonomousRetxAllowed c ts h .sdtInitial = false := by
   simp [autonomousRetxAllowed, hc, hr]
 
-@[req "REQ-38321-5.8.2-004"]
 theorem no_autonomous_retx_while_rrcRetx_runs (c : UlHarqConfig) (ts : Timers HarqTimer)
     (h : Fin 32) (hc : c.cgRrcRetransmissionTimer.isSome = true)
     (hr : ts.isRunning (.cgRrcRetransmission h) = true) :
@@ -535,14 +518,12 @@ theorem no_autonomous_retx_while_rrcRetx_runs (c : UlHarqConfig) (ts : Timers Ha
 /-- The three timers also block the delivery of a configured grant to the HARQ
 entity: with `cg-SDT-RetransmissionTimer` running (and no other timer
 configured) nothing is delivered. -/
-@[req "REQ-38321-5.8.2-003"]
 theorem cg_delivery_blocked_while_sdt_timer_runs (x : CgDeliveryCtx)
     (h1 : x.sdtRetxConfigured = true) (h2 : x.sdtRetxRunning = true)
     (h3 : x.cgRetxConfigured = false) (h4 : x.rrcRetxConfigured = false) :
     cgGrantDelivery x = none := by
   simp [cgGrantDelivery, h1, h2, h3, h4]
 
-@[req "REQ-38321-5.8.2-004"]
 theorem cg_delivery_blocked_while_rrc_timer_runs (x : CgDeliveryCtx)
     (h1 : x.rrcRetxConfigured = true) (h2 : x.rrcRetxRunning = true)
     (h3 : x.cgRetxConfigured = false) (h4 : x.sdtRetxConfigured = false) :
@@ -569,6 +550,7 @@ configured by RRC: each logical channel, SCell beam failure recovery, beam
 failure recovery of a BFD-RS set, consistent LBT failure recovery and event
 triggered L1 measurement report is mapped to zero or one configuration (an index
 into `configs`). -/
+@[req "REQ-38321-5.4.4-001"]
 structure SrMapping where
   configs : List SrConfig := []
   map : SrSource → Option Nat := fun _ => none
@@ -577,7 +559,7 @@ structure SrMapping where
 def SrMapping.WellFormed (m : SrMapping) : Prop := ∀ s i, m.map s = some i → i < m.configs.length
 
 /-- The SR configuration of a source, if it has one. -/
-@[req "REQ-38321-5.4.4-001" "REQ-38321-5.4.4-003"]
+@[req "REQ-38321-5.4.4-003"]
 def SrMapping.configFor (m : SrMapping) (s : SrSource) : Option SrConfig :=
   (m.map s).bind fun i => m.configs[i]?
 
@@ -593,17 +575,14 @@ def SrMapping.configForTrigger (m : SrMapping) (s : SrSource) (choice : Nat) :
 
 /-- The dedicated SR configuration of the event triggered L1 measurement report,
 if one is configured. -/
-@[req "REQ-38321-5.4.4-002"]
 def SrMapping.dedicatedL1 (m : SrMapping) : Option SrConfig := m.configFor .l1Report
 
 /-- With no SR configuration, no source has one. -/
-@[req "REQ-38321-5.4.4-001"]
 theorem configFor_none_of_no_configs (m : SrMapping) (h : m.configs = []) (s : SrSource) :
     m.configFor s = none := by
   simp [SrMapping.configFor, h]
 
 /-- A well-formed mapping gives every mapped source a configuration. -/
-@[req "REQ-38321-5.4.4-003"]
 theorem configFor_some_of_mapped (m : SrMapping) (hw : m.WellFormed) (s : SrSource) (i : Nat)
     (hi : m.map s = some i) : (m.configFor s).isSome = true := by
   have := hw s i hi
@@ -611,7 +590,6 @@ theorem configFor_some_of_mapped (m : SrMapping) (hw : m.WellFormed) (s : SrSour
 
 /-- Any SR configuration may be used for a Pre-emptive BSR or a Timing Advance
 report: for every existing configuration there is a choice that selects it. -/
-@[req "REQ-38321-5.4.4-004"]
 theorem preemptive_any_config (m : SrMapping) (i : Nat) (hi : i < m.configs.length) :
     m.configForTrigger .preemptiveBsr i = some m.configs[i] ∧
     m.configForTrigger .timingAdvanceReport i = some m.configs[i] := by
@@ -619,7 +597,6 @@ theorem preemptive_any_config (m : SrMapping) (i : Nat) (hi : i < m.configs.leng
 
 /-- A source without an SR configuration has no valid PUCCH resource for its
 pending SR: the SR procedure of the entity initiates Random Access. -/
-@[req "REQ-38321-5.4.4-003"]
 theorem unmapped_source_random_access (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState)
     (hp : s.pending = true) :
     (srHandle cfg ctx s (.input (.check false false))).2.2 = [.initiateRandomAccess] := by

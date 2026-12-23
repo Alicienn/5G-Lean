@@ -120,12 +120,12 @@ def SpCsiReportingPucchActivationDeactivation.deactivatesSubConfigs (hasSubConfi
 
 /-- `S_i` of the PUCCH spatial relation Activation/Deactivation CE (`0 ≤ i ≤ 7`): 1 activates the
 PUCCH Spatial Relation Info with `PUCCH-SpatialRelationInfoId` `i + 1`, 0 deactivates it. -/
-@[req "REQ-38321-6.1.3.18-002" "REQ-38321-6.1.3.18-003"]
 def PucchSpatialRelationActivationDeactivation.activated
     (x : PucchSpatialRelationActivationDeactivation) (i : Nat) : Bool :=
   i ≤ 7 && bitAt x.s i
 
 /-- The `PUCCH-SpatialRelationInfoId`s that are activated. -/
+@[req "REQ-38321-6.1.3.18-002" "REQ-38321-6.1.3.18-003"]
 def PucchSpatialRelationActivationDeactivation.activeIds
     (x : PucchSpatialRelationActivationDeactivation) : List Nat :=
   ((List.range 8).filter x.activated).map (· + 1)
@@ -192,7 +192,7 @@ def AggregatedSpPositioningSrsActivationDeactivation.activated
 
 /-- `C_i` of the one-octet On-demand SSB Activation/Deactivation CE (`1 ≤ i ≤ 7`): 1 activates
 the on-demand SSB transmission on the SCell with `SCellIndex i`, 0 deactivates it. -/
-@[req "REQ-38321-6.1.3.88-002" "REQ-38321-6.1.3.88-003"]
+@[req "REQ-38321-6.1.3.88-003"]
 def OnDemandSsbActivationDeactivationOneOctet.activated
     (x : OnDemandSsbActivationDeactivationOneOctet) (i : Nat) : Bool :=
   1 ≤ i && i ≤ 7 && bitAt x.c (i - 1)
@@ -205,12 +205,13 @@ def OnDemandSsbActivationDeactivationOneOctet.activatedIf (configured : Nat → 
 
 /-- The on-demand SSB configuration index of SCell `i`: the items follow the `C_i` set, in
 ascending order of `i`. -/
+@[req "REQ-38321-6.1.3.88-002"]
 def OnDemandSsbActivationDeactivationOneOctet.configIndex
     (x : OnDemandSsbActivationDeactivationOneOctet) (i : Nat) : Option Nat :=
   if x.activated i then (x.items[popcount x.c (i - 1)]?).map (·.configIndex) else none
 
 /-- `C_i` of the four-octet On-demand SSB Activation/Deactivation CE (`1 ≤ i ≤ 31`). -/
-@[req "REQ-38321-6.1.3.88-002" "REQ-38321-6.1.3.88-003"]
+@[req "REQ-38321-6.1.3.88-003"]
 def OnDemandSsbActivationDeactivationFourOctets.activated
     (x : OnDemandSsbActivationDeactivationFourOctets) (i : Nat) : Bool :=
   if 1 ≤ i ∧ i ≤ 7 then bitAt x.c7to1 (i - 1)
@@ -224,6 +225,14 @@ def OnDemandSsbActivationDeactivationFourOctets.activated
 def OnDemandSsbActivationDeactivationFourOctets.activatedIf (configured : Nat → Bool)
     (x : OnDemandSsbActivationDeactivationFourOctets) (i : Nat) : Option Bool :=
   unlessIgnored (configured i) (x.activated i)
+
+/-- The on-demand SSB configuration index applied to SCell `i` by the four-octet CE: the
+items follow the `C_i` set, in ascending order of `i`. -/
+@[req "REQ-38321-6.1.3.88-002"]
+def OnDemandSsbActivationDeactivationFourOctets.configIndex
+    (x : OnDemandSsbActivationDeactivationFourOctets) (i : Nat) : Option Nat :=
+  if x.activated i then (x.items[(List.range i).countP x.activated]?).map (·.configIndex)
+  else none
 
 /-! ## Presence of the Resource Serving Cell ID and Resource BWP ID fields -/
 
@@ -290,14 +299,14 @@ def ServingCellSetSrsTciStateIndicationItem.tciStateCellBwp?
 
 /-- The DCI CSI request codepoint of the CSI Trigger State `i`: the ordinal position among the
 states with `T_i = 1`, the first being codepoint 1. -/
-@[req "REQ-38321-6.1.3.13-003"]
+@[req "REQ-38321-6.1.3.13-003" "REQ-38321-6.1.3.13-002"]
 def AperiodicCsiTriggerStateSubselection.codepoint (x : AperiodicCsiTriggerStateSubselection)
     (i : Nat) : Option Nat :=
   if x.selected i then some (1 + (List.range i).countP x.selected) else none
 
 /-- The DCI Transmission Configuration Indication codepoint of the TCI state `i`: the ordinal
 position among the activated states, the first being codepoint 0. -/
-@[req "REQ-38321-6.1.3.14-004"]
+@[req "REQ-38321-6.1.3.14-004" "REQ-38321-6.1.3.14-002" "REQ-38321-6.1.3.14-003"]
 def TciStatesActivationDeactivationPdsch.codepoint (x : TciStatesActivationDeactivationPdsch)
     (i : Nat) : Option Nat :=
   if x.activated i then some ((List.range i).countP x.activated) else none

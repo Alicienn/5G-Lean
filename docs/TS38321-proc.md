@@ -37,7 +37,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.3.1 | 19/19 | `onDlAssignment`, `onConfiguredAssignment`, `configuredHarqId`, `onBroadcastAssignment` |
 | 5.3.2.1, 5.3.2.2 | 17/17 | `DlHarqEntity.receive`, `harqReceive`, `isNewTx`, `generateFeedback` |
 | 5.3.3, 5.13 | 11/11 | `disassembleKeep`, `slDisassembleKeep` |
-| 5.5, 5.6 | 6/6 | `pchDeliver`, `bchDeliver` |
+| 5.5, 5.6 | 6/6 | `pchReceive`, `bchReceive` |
 | 5.9 | 36/36 | `activate`, `deactivate`, `scellHandle`, `scellBehavior` |
 | 5.10 | 7/7 | `dupIndicate` |
 | 5.11 | 6/6 | `reconfEffect` |
@@ -45,7 +45,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.14 | 9/9 | `gapBehavior` |
 | 5.15.1 | 65/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleRaBwps`, `uiReportIndicationAllowed` |
 | 5.16 | 1/1 | `sulSwitchGrantIgnored` |
-| 5.17 | 28/28 | `bfrHandle`, `bfrHandleIfConfigured`, `onBfi`, `bfrCeDecision`, `cancelOnCeTransmitted` |
+| 5.17 | 28/28 | `bfrHandle`, `bfrHandleIfConfigured`, `onBfi`, `bfrCeDecisionOneSet`, `bfrCeDecisionTwoSets` |
 
 The RA-RNTI and MSGB-RNTI formulas are not requirements (no normative keyword): they are `raRnti` and `msgbRnti`, linked to the requirement that says to compute them. Tables 7.2-1 and 7.3-1/7.3-2 carry no requirements; they are `backoffTableMs`, `deltaPreambleLong`, `deltaPreambleShort`.
 

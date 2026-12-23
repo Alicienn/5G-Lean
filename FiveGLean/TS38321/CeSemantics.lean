@@ -63,14 +63,12 @@ def PsiBasedSduDiscardActivationDeactivation.activated (x : PsiBasedSduDiscardAc
 /-- `T_i` of the TCI States Activation/Deactivation for UE-specific PDSCH CE:
 octet `k` of the bitmap holds `T_{8k+7} .. T_{8k}`; 1 activates the TCI state
 `i`. -/
-@[req "REQ-38321-6.1.3.14-002" "REQ-38321-6.1.3.14-003"]
 def TciStatesActivationDeactivationPdsch.activated (x : TciStatesActivationDeactivationPdsch) (i : Nat) : Bool :=
   match x.items[i / 8]? with
   | some o => bitAt o.t (i % 8)
   | none => false
 
 /-- `T_i` of the Aperiodic CSI Trigger State Subselection CE. -/
-@[req "REQ-38321-6.1.3.13-002"]
 def AperiodicCsiTriggerStateSubselection.selected (x : AperiodicCsiTriggerStateSubselection) (i : Nat) : Bool :=
   match x.items[i / 8]? with
   | some o => bitAt o.t (i % 8)
@@ -78,9 +76,16 @@ def AperiodicCsiTriggerStateSubselection.selected (x : AperiodicCsiTriggerStateS
 
 /-- `C_i` of the one-octet Enhanced SCell Activation/Deactivation CE: 1 means that
 the SCell is activated and that a TRS ID field is included for it. -/
-@[req "REQ-38321-6.1.3.55-002" "REQ-38321-6.1.3.55-003"]
 def EnhancedSCellActivationDeactivationOneOctet.activated (x : EnhancedSCellActivationDeactivationOneOctet) (i : Nat) : Bool :=
   1 ≤ i && i ≤ 7 && bitAt x.c (i - 1)
+
+/-- The TRS ID field of SCell `i` in the one-octet Enhanced SCell Activation/Deactivation
+CE: included when `C_i = 1` (the SCell is activated), absent when `C_i = 0` (the SCell is
+deactivated); the fields follow the `C_i` set in ascending order of `i`. -/
+@[req "REQ-38321-6.1.3.55-002" "REQ-38321-6.1.3.55-003"]
+def EnhancedSCellActivationDeactivationOneOctet.trsIdOf
+    (x : EnhancedSCellActivationDeactivationOneOctet) (i : Nat) : Option Nat :=
+  if x.activated i then (x.items[popcount x.c (i - 1)]?).map (·.trsId) else none
 
 /-- `C_i` of the Sidelink Configured Grant Confirmation CE (`1 ≤ i ≤ 8`). -/
 @[req "REQ-38321-6.1.3.34-002" "REQ-38321-6.1.3.34-003"]

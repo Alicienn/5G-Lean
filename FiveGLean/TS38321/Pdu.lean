@@ -455,17 +455,37 @@ def countCe (dir : Direction) (p : CeKind → Bool) (ss : List SubPdu) : Nat :=
 
 open FiveGLean.Spec in
 /-- "A MAC PDU shall contain at most one BFR MAC CE" (6.1.3.23) and "at most one MAC CE for BFR"
-(6.1.3.43). The two clauses are read as two separate limits, one for each group of formats. -/
+(6.1.3.43): at most one of all BFR formats, enhanced or not. -/
 @[req "REQ-38321-6.1.3.23-001" "REQ-38321-6.1.3.43-001"]
 def AtMostOneBfr (dir : Direction) (ss : List SubPdu) : Prop :=
-  countCe dir CeKind.isBfr ss ≤ 1 ∧ countCe dir CeKind.isEnhancedBfr ss ≤ 1
+  countCe dir (fun k => k.isBfr || k.isEnhancedBfr) ss ≤ 1
 
 instance (dir : Direction) (ss : List SubPdu) : Decidable (AtMostOneBfr dir ss) := by
   unfold AtMostOneBfr; infer_instance
 
-/-- A valid MAC PDU: well-formed subPDUs, placement rules of 6.1.2 and at most one BFR MAC CE. -/
+open FiveGLean.Spec in
+/-- At most one Pre-emptive BSR or Extended Pre-emptive BSR MAC CE per MAC PDU. -/
+@[req "REQ-38321-5.4.7-009"]
+def AtMostOnePreemptiveBsr (dir : Direction) (ss : List SubPdu) : Prop :=
+  countCe dir (fun k => k == .preEmptiveBsr || k == .extendedPreEmptiveBsr) ss ≤ 1
+
+instance (dir : Direction) (ss : List SubPdu) : Decidable (AtMostOnePreemptiveBsr dir ss) := by
+  unfold AtMostOnePreemptiveBsr; infer_instance
+
+open FiveGLean.Spec in
+/-- At most one Timing Advance Report MAC CE per MAC PDU. -/
+@[req "REQ-38321-5.4.8-005"]
+def AtMostOneTaReport (dir : Direction) (ss : List SubPdu) : Prop :=
+  countCe dir (· == .timingAdvanceReport) ss ≤ 1
+
+instance (dir : Direction) (ss : List SubPdu) : Decidable (AtMostOneTaReport dir ss) := by
+  unfold AtMostOneTaReport; infer_instance
+
+/-- A valid MAC PDU: well-formed subPDUs, placement rules of 6.1.2, and at most one MAC CE for
+BFR, for Pre-emptive BSR and for Timing Advance reporting. -/
 def PduValid (dir : Direction) (ss : List SubPdu) : Prop :=
-  PduWf dir ss ∧ Ordered dir ss ∧ AtMostOneBfr dir ss
+  PduWf dir ss ∧ Ordered dir ss ∧ AtMostOneBfr dir ss ∧ AtMostOnePreemptiveBsr dir ss ∧
+    AtMostOneTaReport dir ss
 
 /-- Valid PDUs round-trip through the codec. -/
 theorem decodePdu_encodePdu_valid (dir : Direction) (ss : List SubPdu) (h : PduValid dir ss) :

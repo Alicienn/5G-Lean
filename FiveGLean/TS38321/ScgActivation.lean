@@ -106,7 +106,6 @@ def scgDeactivateResetActions : List ScgAction :=
   [.suspendCgType1, .resetMac, .flushHarq]
 
 /-- The reaction to the indication of the upper layers (clause 5.29). -/
-@[req "REQ-38321-5.29-002"]
 def scgStep (_ : ScgState) : ScgInput → ScgState × List ScgAction
   | .activated bfi tat =>
     ({ active := true },
@@ -119,30 +118,41 @@ def scgMachine : Machine ScgState ScgInput ScgAction where
   init := {}
   step := scgStep
 
-/-- While the SCG is deactivated the UE does not transmit SRS, CSI, UL-SCH, PUCCH or RACH on the
-PSCell and does not monitor its PDCCH: no operation is permitted. -/
-def scgPermitted (s : ScgState) (_ : ScgOp) : Bool := s.active
+/-- SRS, CSI reporting, UL-SCH and PUCCH transmissions on the PSCell: none while the SCG is
+deactivated. -/
+@[req "REQ-38321-5.29-018" "REQ-38321-5.29-019" "REQ-38321-5.29-020" "REQ-38321-5.29-021"]
+def scgTransmissions (s : ScgState) : List ScgOp :=
+  if s.active then [.srs, .csiReport, .ulSch, .pucch] else []
+
+/-- RACH transmission and PDCCH monitoring on the PSCell: none while the SCG is deactivated. -/
+@[req "REQ-38321-5.29-022" "REQ-38321-5.29-023"]
+def scgRachAndPdcch (s : ScgState) : List ScgOp :=
+  if s.active then [.rach, .pdcchMonitoring] else []
+
+/-- Whether the operation is permitted on the PSCell. -/
+def scgPermitted (s : ScgState) (op : ScgOp) : Bool :=
+  (scgTransmissions s ++ scgRachAndPdcch s).contains op
 
 theorem scgPermitted_deactivated (s : ScgState) (op : ScgOp) (h : s.active = false) :
-    scgPermitted s op = false := h
+    scgPermitted s op = false := by
+  simp [scgPermitted, scgTransmissions, scgRachAndPdcch, h]
 
 /-- While the SCG is deactivated, SRS, CSI reporting, UL-SCH and PUCCH are forbidden on the
 PSCell. -/
-@[req "REQ-38321-5.29-018" "REQ-38321-5.29-019" "REQ-38321-5.29-020" "REQ-38321-5.29-021"]
 theorem scgPermitted_deactivated_tx (s : ScgState) (h : s.active = false) :
     scgPermitted s .srs = false ∧
     scgPermitted s .csiReport = false ∧
     scgPermitted s .ulSch = false ∧
     scgPermitted s .pucch = false :=
-  ⟨h, h, h, h⟩
+  ⟨scgPermitted_deactivated s _ h, scgPermitted_deactivated s _ h,
+    scgPermitted_deactivated s _ h, scgPermitted_deactivated s _ h⟩
 
 /-- While the SCG is deactivated, RACH transmission and PDCCH monitoring are forbidden on the
 PSCell. -/
-@[req "REQ-38321-5.29-022" "REQ-38321-5.29-023"]
 theorem scgPermitted_deactivated_rach_pdcch (s : ScgState) (h : s.active = false) :
     scgPermitted s .rach = false ∧
     scgPermitted s .pdcchMonitoring = false :=
-  ⟨h, h⟩
+  ⟨scgPermitted_deactivated s _ h, scgPermitted_deactivated s _ h⟩
 
 /-- SCG activation always schedules activation and Type 1 configured grant re-initialization. -/
 theorem scgStep_activate_setup (s : ScgState) (b t : Bool) :
@@ -153,10 +163,12 @@ theorem scgStep_activate_setup (s : ScgState) (b t : Bool) :
 
 /-- After the deactivation indication nothing is permitted, whatever the previous state. -/
 theorem scgStep_deactivate_none (s : ScgState) (op : ScgOp) :
-    scgPermitted (scgStep s .deactivated).1 op = false := rfl
+    scgPermitted (scgStep s .deactivated).1 op = false :=
+  scgPermitted_deactivated _ op rfl
 
 theorem scgStep_activate_permits (s : ScgState) (b t : Bool) (op : ScgOp) :
-    scgPermitted (scgStep s (.activated b t)).1 op = true := rfl
+    scgPermitted (scgStep s (.activated b t)).1 op = true := by
+  cases op <;> rfl
 
 /-- Random Access is requested exactly when the beam failure counter of the PSCell reached the
 maximum or the PTAG time alignment timer is not running. -/

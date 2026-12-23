@@ -103,17 +103,17 @@ def SlLch.toLcp (c : SlLch) : LcpChannel :=
   { id := c.id, priority := c.priority, pbr := c.spbr, bsd := c.sbsd,
     configuredGrantType1Allowed := c.cg1Allowed, allowedCgList := c.allowedCg }
 
-/-- `SBj` of a newly established logical channel. -/
+/-- The `SBj` variables when the logical channel `j` is established: it starts at zero, the other
+channels keep their value. -/
 @[req "REQ-38321-5.22.1.4.1.1-001"]
-def slInitialSbj : Int := 0
+def slEstablishSbj (sbj : Nat → Int) (j : Nat) : Nat → Int := fun i => if i = j then 0 else sbj i
 
 /-- Increment `SBj` by `sPBR x T` before an LCP instance and cap it at the
 sidelink bucket size `sPBR x sBSD`. -/
-@[req "REQ-38321-5.22.1.4.1.1-002" "REQ-38321-5.22.1.4.1.1-003" "REQ-38321-5.22.1.4.1.1-004"]
+@[req "REQ-38321-5.22.1.4.1.1-003" "REQ-38321-5.22.1.4.1.1-004"]
 def slRefill (c : SlLch) (sbj : Int) (elapsed : Nat) : Int := refill c.toLcp sbj elapsed
 
 /-- After a refill `SBj` does not exceed the sidelink bucket size. -/
-@[req "REQ-38321-5.22.1.4.1.1-004"]
 theorem slRefill_le_bucket (c : SlLch) (sbj : Int) (t b : Nat)
     (hb : bucketSize c.toLcp = some b) : slRefill c sbj t ≤ b :=
   refill_le_bucket c.toLcp sbj t b hb
@@ -168,7 +168,6 @@ structure SlDest where
 /-- The best (lowest) priority value of the destination among its eligible
 channels, its MAC CE and its pending SL-PRS; none if it is not in Active time or
 has nothing to send. -/
-@[req "REQ-38321-5.22.1.4.1.2-001"]
 def slDestPriority (anyPos : Bool) (g : SlGrantCtx) (d : SlDest) : Option Nat :=
   if d.inActive then
     ((slEligible anyPos g d.chans).map (·.cfg.priority) ++ d.cePriority.toList
@@ -185,7 +184,6 @@ def slBestDests (g : SlGrantCtx) (ds : List SlDest) : List SlDest :=
 /-- Destination selection. Which destination is selected among several with the
 same highest priority is left to the UE (NOTE 1 of 5.22.1.4.1.2): `oracle`
 picks the `oracle mod n`-th of the `n` best destinations. -/
-@[req "REQ-38321-5.22.1.4.1.2-001"]
 def slSelectDest (oracle : Nat) (g : SlGrantCtx) (ds : List SlDest) : Option SlDest :=
   let b := slBestDests g ds
   if h : b.length = 0 then none else b[oracle % b.length]'(Nat.mod_lt _ (Nat.pos_of_ne_zero h))
@@ -224,7 +222,6 @@ theorem slSelectDest_active (oracle : Nat) (g : SlGrantCtx) (ds : List SlDest) (
 /-- The selected destination has the best priority: every destination that is
 in Active time and has something to send has a priority value that is not
 smaller. -/
-@[req "REQ-38321-5.22.1.4.1.2-001"]
 theorem slSelectDest_best (oracle : Nat) (g : SlGrantCtx) (ds : List SlDest) (d : SlDest)
     (h : slSelectDest oracle g ds = some d) :
     ∃ p, slDestPriority (ds.any fun d => slAnyPositive g d.chans) g d = some p ∧
@@ -254,7 +251,6 @@ def slHighest : List SlLchState → Option SlLchState
 allocation: the conditions of the grant (without the `SBj` condition) and the
 HARQ feedback mode of the highest priority channel (disabled if PSFCH is not
 configured for the grant or the UE cannot receive PSFCH). -/
-@[req "REQ-38321-5.22.1.4.1.2-001"]
 def slSelectChannels (g : SlGrantCtx) (d : SlDest) : List SlLchState :=
   let ok := d.chans.filter (slChanOk g)
   let fb := if g.psfchConfigured && g.psfchCapable then
@@ -414,8 +410,8 @@ remaining resources are served in strict decreasing priority order whatever `SBj
 channels of equal priority equally (`pol.equalPriority`, `slServeEqualPriority`), an SDU that
 fits not being segmented and a segment filling the grant (`slSegmentSize`).
 `hdr` is the subheader size, `rem` the bytes of the grant for SDUs and subheaders. -/
-@[req "REQ-38321-5.22.1.4.1.3-006" "REQ-38321-5.22.1.4.1.3-007" "REQ-38321-5.22.1.4.1.3-008"
-  "REQ-38321-5.22.1.4.1.3-009" "REQ-38321-5.22.1.4.1.3-013"]
+@[req "REQ-38321-5.22.1.4.1.3-007" "REQ-38321-5.22.1.4.1.3-008" "REQ-38321-5.22.1.4.1.3-009"
+  "REQ-38321-5.22.1.4.1.3-013"]
 def slAllocate (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState)
     (pol : SlSchedPolicy := {}) : Nat × List Slot :=
   let r := lcpPol hdr rem g.toLcp pol (slSdSlots pol chs)
@@ -520,7 +516,6 @@ theorem lcpPol_cost_le (hdr rem : Nat) (g : LcpGrant) (pol : SlSchedPolicy) (l :
   omega
 
 /-- The bytes allocated, subheaders included, never exceed the grant. -/
-@[req "REQ-38321-5.22.1.4.1.3-006" "REQ-38321-5.22.1.4.1.3-014"]
 theorem slAllocate_cost_le (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState)
     (pol : SlSchedPolicy := {}) :
     totalCost hdr (slAllocate hdr rem g chs pol).2 ≤ rem := by
@@ -559,7 +554,6 @@ theorem passG_cfg_mem (hdr : Nat) (r : Round) (pol : SlSchedPolicy) :
 
 /-- Only the channels passed to the allocation (those of the selected
 destination) are served: every output slot has the configuration of an input. -/
-@[req "REQ-38321-5.22.1.4.0-001"]
 theorem slAllocate_cfg_mem (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState) (s : Slot)
     (pol : SlSchedPolicy := {})
     (h : s ∈ (slAllocate hdr rem g chs pol).2) : ∃ c ∈ chs, s.cfg = c.cfg.toLcp := by
@@ -582,8 +576,7 @@ theorem slAllocate_cfg_mem (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchSta
 assuming the SL-PRS is transmitted (`tbsWithPrs`); the SL-PRS is transmitted if all
 the SL-SCH data of channels with higher priority than the SL-PRS fits, otherwise
 the TBS is derived without SL-PRS (`tbsWithout`). Returns (SL-PRS transmitted, TBS). -/
-@[req "REQ-38321-5.22.1.4.1.3-001" "REQ-38321-5.22.1.4.1.3-002" "REQ-38321-5.22.1.4.1.3-003"
-  "REQ-38321-5.22.1.4.1.3-004" "REQ-38321-5.22.1.4.1.3-005"]
+@[req "REQ-38321-5.22.1.4.1.3-003" "REQ-38321-5.22.1.4.1.3-004"]
 def slPrsDecision (hdr tbsWithPrs tbsWithout prsPriority : Nat) (chs : List SlLchState) :
     Bool × Nat :=
   let higher := chs.filter fun c => decide (c.cfg.priority < prsPriority) && decide (0 < c.avail)
@@ -600,7 +593,6 @@ def slSkipPdu (csiCe drxCe iucReqCe iucInfoCe : Bool) (nSdus : Nat) (prsShared :
 
 /-- With a grant of at least 12 bytes and data available and allowed, the MAC entity
 does not transmit only padding. -/
-@[req "REQ-38321-5.22.1.4.1.3-015"]
 def slMustCarryData (grantBytes : Nat) (dataAvailableAndAllowed : Bool) : Bool :=
   dataAvailableAndAllowed && decide (12 ≤ grantBytes)
 
@@ -627,7 +619,6 @@ def SlItem.rank : SlItem → Nat
   | .stchOrPrsData => 4
 
 /-- SCCH data first, STCH and SL-PRS data last. -/
-@[req "REQ-38321-5.22.1.4.1.3-023" "REQ-38321-5.22.1.4.1.3-024" "REQ-38321-5.22.1.4.1.3-028"]
 theorem slItem_order (i : SlItem) :
     SlItem.scchData.rank ≤ i.rank ∧ i.rank ≤ SlItem.stchOrPrsData.rank := by
   cases i <;> simp [SlItem.rank]

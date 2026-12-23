@@ -104,7 +104,7 @@ inductive CellDtxDrxOutput where
   deriving Repr, DecidableEq
 
 /-- The handler (clauses 5.34.1 to 5.34.3). -/
-@[req "REQ-38321-5.34.2-001" "REQ-38321-5.34.2-002" "REQ-38321-5.34.3-001" "REQ-38321-5.34.3-002"]
+@[req "REQ-38321-5.34.2-002" "REQ-38321-5.34.3-002" "REQ-38321-5.34.1-001" "REQ-38321-5.34.1-003"]
 def cellDtxDrxHandle (p : CellDtxDrxParams) (_ : TCtx CellDtxDrxTimer) (s : CellDtxDrxState) :
     TEvent CellDtxDrxInput CellDtxDrxTimer →
       CellDtxDrxState × List (TimerCmd CellDtxDrxTimer) × List CellDtxDrxOutput
@@ -200,7 +200,6 @@ structure DtxFacts where
 /-- The MAC entity monitors the PDCCH on this Serving Cell (as specified elsewhere): cell DTX
 deactivated, in the Active Period, a retransmission timer, contention resolution, a pending SR or
 a missing C-RNTI PDCCH, or the Random Access response window of the SpCell. -/
-@[req "REQ-38321-5.34.2-001"]
 def dtxMustMonitor (f : DtxFacts) : Bool :=
   !f.dtxActivated || f.inActivePeriod || f.groupMonitoring || f.raResponseWindowOnSpCell
 
