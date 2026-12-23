@@ -1782,6 +1782,8 @@ import FiveGLean.TS29562.Ee
 import FiveGLean.TS29562.Queries
 import FiveGLean.TS29562.Conformance
 import FiveGLean.TS29565
+import FiveGLean.TS29548
+import FiveGLean.TS29591
 import FiveGLean.TS29520
 import FiveGLean.E2E.Choreography
 import FiveGLean.E2E.Ngap

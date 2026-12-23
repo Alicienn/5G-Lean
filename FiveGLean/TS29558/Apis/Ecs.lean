@@ -584,7 +584,7 @@ def c9_5_2_2_4_2_2_op : Operation :=
 /-- URI and URI variables, clause 9.5.4.2.2. -/
 @[req "REQ-29558-9.5.4.2.2-001"]
 def c9_5_4_2_2_resource : Resource :=
-  { uri := "", variables := ["notifUri"] }
+  { uri := "{notifUri}", variables := ["notifUri"] }
 
 /-- Request and response data structures, clause 9.5.4.2.3.1. -/
 @[req "REQ-29558-9.5.4.2.3.1-001"]
