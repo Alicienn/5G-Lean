@@ -151,22 +151,27 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard pdschN1Cap1 1 true 0 == some 10 && pdschN1Cap1 1 false 0 == some 13
 #guard pdschN1Cap1 0 false (pdschN10 true) == some 14 && pdschN1Cap1 0 false (pdschN10 false) == some 13
 #guard pdschN1Cap1 4 true 0 == none && pdschN1Cap1 6 false 0 == some 192
-#guard pdschN1Cap2Half 1 == some 9 && pdschN1Cap2Half 2 == some 18 && pdschN1Cap2Half 3 == none
+#guard pdschN1Cap2Half 1 true == some 9 && pdschN1Cap2Half 2 true == some 18 &&
+  pdschN1Cap2Half 2 false == none && pdschN1Cap2Half 3 true == none
 #guard pdschD11TypeA 4 == 3 && pdschD11TypeA 9 == 0
 #guard (List.range 15).map (fun l => pdschD11TypeBCap1 l 2) ==
   [0, 0, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0]
 #guard pdschD11TypeBCap1 3 5 == 4 && pdschD11TypeBCap1 5 2 == 2
 #guard pdschD11TypeBCap2 2 1 true == 3 && pdschD11TypeBCap2 2 1 false == 1
 #guard pdschD11TypeBCap2 5 2 false == 2 && pdschD11TypeBCap2 8 2 false == 0
-#guard pdschD3 true true 2 == 2 && pdschD3 false true 2 == 0 && pdschD3 true false 2 == 0
-#guard pdschD2 true 3 == 3 && pdschD2 false 3 == 0
+#guard pdschD3Cap2 true true true 2 == some 2 && pdschD3Cap2 false false true 2 == some 0 &&
+  pdschD3Cap2 false true true 2 == none && pdschD3Cap2 true true false 2 == some 0
+#guard pdschD2 false false false true false false 3 == 3 &&
+  pdschD2 false false false false true true 3 == 0 && pdschD2 true false true true false false 3 == 0
 -- mu = 1: 10 + 7 symbols of 2192 * 64 / 2 Tc
 #guard pdschTproc1 10 0 0 0 1 0 0 == 10 * 70144
 -- d3 (capability 2) lengthens the processing time like d1,1 and d2
 #guard pdschTproc1 10 1 2 3 0 0 0 == 16 * 140288
 #guard harqAckValid 1000 1000 0 && !harqAckValid 1000 1999 1000
-#guard !pdschUsesCap2 true 1 137 && pdschUsesCap2 true 1 136 && pdschUsesCap2 true 0 273
-#guard !pdschCap2Enabled true true && pdschCap2Enabled true false
+#guard !pdschUsesCap2 true true 1 137 && pdschUsesCap2 true true 1 136 && pdschUsesCap2 true true 0 273
+#guard pdschUsesCap2 true false 1 273
+#guard !pdschCap2Enabled true true true && pdschCap2Enabled true true false &&
+  !pdschCap2Enabled false true false
 #guard minSchedZLow 2 == some 2 && minSchedZHigh 6 == some 16 && minSchedZLow 5 == none
 #guard minSchedZUsed 1 true == 2 && minSchedApplySlot 4 3 == 7 && minSchedApplySlot 4 3 (some 9) == 9
 

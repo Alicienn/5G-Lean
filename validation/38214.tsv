@@ -1890,3 +1890,37 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.5-012	FiveGLean.TS38214.collisionOut
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.5-013	FiveGLean.TS38214.collisionOutcome	ff2b7cfa6ae6ecf9	074121a6161b7506	7cd45255b3c7e24b	if a.pri p < b.pri p then .dropSecond else .dropFirst
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.5-014	FiveGLean.TS38214.collisionOutcome	aff59ab4982955f3	074121a6161b7506	7cd45255b3c7e24b	.multiplexOrDrop38213
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.5-015	FiveGLean.TS38214.collisionOutcome	c967be48bf0f0f80	074121a6161b7506	7cd45255b3c7e24b	if a.ltm && !b.ltm then .dropSecond
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-002	FiveGLean.TS38214.PdschDecodingRules.tproc1NoHarq	9a3f8e2c0e7726f2	403a874706dc211f	a11b699f3e767597	pdschTproc1 n1 d11 d2 0 mu tExt 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-010	FiveGLean.TS38214.pdschN10	f5afa47fdc086dac	4d36ac55a45e97b6	295229da98e83083	if l1IsTwelve then 14 else 13
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-012	FiveGLean.TS38214.pdschD11TypeA	6df67647c39e7451	3367dafcd95337fb	5563103569bbaeb7	if lastSymbolIdx < 7 then 7 - lastSymbolIdx else 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-015	FiveGLean.TS38214.pdschD11TypeBCap1	94b72864c454e49a	f9e09109ab2f6227	9a6e8f58b86bda1b	if 7 ≤ l then 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-016	FiveGLean.TS38214.pdschD11TypeBCap1	afe512d18fe75248	f9e09109ab2f6227	9a6e8f58b86bda1b	else if 4 ≤ l then 7 - l
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-017	FiveGLean.TS38214.pdschD11TypeBCap1	ece410e7e36f2001	f9e09109ab2f6227	9a6e8f58b86bda1b	else if l = 3 then 3 + min d 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-018	FiveGLean.TS38214.pdschD11TypeBCap1	8e96d32b6576b170	f9e09109ab2f6227	9a6e8f58b86bda1b	else if l = 2 then 3 + d
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-020	FiveGLean.TS38214.pdschD11TypeBCap2	94b72864c454e49a	f37e4799e68f1b60	541681f3aa0d885b	if 7 ≤ l then 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-021	FiveGLean.TS38214.pdschD11TypeBCap2	e4c59ca450d1a0ee	f37e4799e68f1b60	541681f3aa0d885b	else if 3 ≤ l then d
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-023	FiveGLean.TS38214.pdschD11TypeBCap2	3dcaef8f62581da8	f37e4799e68f1b60	541681f3aa0d885b	if threeSymCoresetSameStart then 3 else d
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-024	FiveGLean.TS38214.pdschD11TypeBCap2	65b629b95a80313c	f37e4799e68f1b60	541681f3aa0d885b	if threeSymCoresetSameStart then 3 else d
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-029	FiveGLean.TS38214.PdschDecodingRules.harqChannel	7a755e2154d30c85	8a32b890c0bc7e1e	c93515fc1c31cc2f	if overlaps then .multiplexed else .pucch
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-033	FiveGLean.TS38214.PdschDecodingRules.d11OfOccasions	15b5fcb948210135	71ad44422dcda247	579e8c8f5ecff3eb	d11.headD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.3-034	FiveGLean.TS38214.PdschDecodingRules.d11OfCandidates	c339f017de9eb8f4	8e2b375046276297	d4ee62b4c91abfef	max first second
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-003	FiveGLean.TS38214.minSchedApplySlot	c5bbc93c413122bc	af409b3f7264c9a4	50de5fe708edbd9b	| none => n + x
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-007	FiveGLean.TS38214.minSchedZUsed	15e03e3664ebdecc	9d74a102602aa5d2	b8f55877b77e560f	if outsideFirstThreeSymbols then z + 1 else z
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-011	FiveGLean.TS38214.minSchedZLow	372d6a883661b0aa	55f4e2df3abe287c	6e49b60639bebe8f	| 0 => some 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-012	FiveGLean.TS38214.minSchedZLow	677e8d7064594187	55f4e2df3abe287c	6e49b60639bebe8f	| 1 => some 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-013	FiveGLean.TS38214.minSchedZLow	8f20d11b02584c63	55f4e2df3abe287c	6e49b60639bebe8f	| 2 => some 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-014	FiveGLean.TS38214.minSchedZLow	99f6d632de7c0e71	55f4e2df3abe287c	6e49b60639bebe8f	| 3 => some 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-015	FiveGLean.TS38214.minSchedZHigh	9b6732b2b965bef6	bd946a1b23ccbc95	824388927ca86f2f	| 5 => some 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.3.1-016	FiveGLean.TS38214.minSchedZHigh	1498d7b3a087f6bf	bd946a1b23ccbc95	824388927ca86f2f	| 6 => some 16
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-011	FiveGLean.TS38214.nextSymbolAfter	bd8d8034232665d2	13ddf064a9ab2aab	d7c274100c3313ab	endTimes.max?.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-013	FiveGLean.TS38214.csiDelayTotal	32e33c7c68aa48b4	dc0087f73a1a7ec0	6017588003f0b087	(max a.1 r.1, max a.2 r.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-032	FiveGLean.TS38214.csiDelayMu	a80cb752f4691c4c	e9ad91211602293a	6a909414aa9bba83	min pdcch (min csiRs ul)
+link	38214-71032915-1d003c	ok	REQ-38214-5.4-059	FiveGLean.TS38214.sbfdDelay	5302752e3f9e66e5	8865545d2010a8d7	cfccc8cc6a617e07	if twoSubbands && capable then (2 * z.1, 2 * z.2) else z
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-003	FiveGLean.TS38214.pdschExpectedHighPdcch	5cd4af83f89ad3b7	5cc42e4b6ab875c4	9048d8c8c007f78f	decide (pdcchEnd + n * symLen ≤ pdschStart)
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-004	FiveGLean.TS38214.pdcchEndForNpdsch	5403c4764d86c6ed	2545bbab17d56be7	8dfc523e6aac2537	ends.max?.getD 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-007	FiveGLean.TS38214.nPdschLow	c266019cc447a3f7	f88e534b896d4683	387ab7a88fa31283	| 0 => some 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-008	FiveGLean.TS38214.nPdschLow	c91c7439e5f95b67	f88e534b896d4683	387ab7a88fa31283	| 1 => some 5
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-009	FiveGLean.TS38214.nPdschLow	3237b1f8135e2e1a	f88e534b896d4683	387ab7a88fa31283	| 2 => some 10
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-010	FiveGLean.TS38214.nPdschLow	71901d7885073f1b	f88e534b896d4683	387ab7a88fa31283	| 3 => some 14
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-011	FiveGLean.TS38214.nPdsch	dc5a89efa057e1cf	d27f7b239fa04712	4ca0262dde8ebfd7	| 5 => some 56
+link	38214-71032915-1d003c	ok	REQ-38214-5.5-012	FiveGLean.TS38214.nPdsch	4ef67f6b0d9a546e	d27f7b239fa04712	4ca0262dde8ebfd7	| 6 => some 112
