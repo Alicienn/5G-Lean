@@ -198,11 +198,11 @@ tells a native from a mapped GUTI. -/
 def tauOldGutiKind (followsMsbRule msbMapped : Bool) (oldGutiType : GutiType) : GutiType :=
   gutiKind followsMsbRule msbMapped oldGutiType
 
-/-- The MME may skip authentication when there is no EPS security context and the UE only has a
-PDN connection for emergency bearer services or RLOS. -/
+/-- An MME configured to do so may skip authentication, even without an EPS security context, for
+a UE that only has a PDN connection for emergency bearer services or RLOS. -/
 @[req "REQ-24301-5.5.3.2.3-003"]
-def mmeMaySkipAuthentication (noSecurityContext onlyEmergencyOrRlosPdn : Bool) : Bool :=
-  noSecurityContext && onlyEmergencyOrRlosPdn
+def mmeMaySkipAuthentication (configuredToSkip onlyEmergencyOrRlosPdn : Bool) : Bool :=
+  configuredToSkip && onlyEmergencyOrRlosPdn
 
 /-- The GUTI provided has a PLMN different from the selected PLMN of the target cell. -/
 def gutiPlmnDiffers (gutiPlmn targetPlmn : Nat) : Bool := gutiPlmn != targetPlmn
