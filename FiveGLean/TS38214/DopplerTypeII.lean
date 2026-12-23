@@ -27,7 +27,6 @@ def cjtPsPortsValid (ntrp ports : Nat) : Bool :=
 
 /-- Table 5.2.2.2.9-1: the `(α₁,…,α_{N_TRP})` of
 `paramCombination-CJT-PS-alpha-r18`, as fractions. -/
-@[req "REQ-38214-5.2.2.2.9-003"]
 def cjtAlphas : Nat → Nat → Option (List (Nat × Nat))
   | 1, 1 => some [(1, 2)]
   | 1, 2 => some [(3, 4)]
@@ -51,6 +50,15 @@ def cjtAlphas : Nat → Nat → Option (List (Nat × Nat))
   | 4, 4 => some [(1, 1), (1, 1), (1, 1), (1, 1)]
   | _, _ => none
 
+/-- The combinations configured by `paramCombination-CJT-PS-alpha-r18`: its `N_L ∈ {1,2,4}`
+elements each give `(α₁,…,α_{N_TRP})` through Table 5.2.2.2.9-1, `αₙ` being that of resource
+`n`. -/
+@[req "REQ-38214-5.2.2.2.9-003"]
+def cjtPsConfiguredCombos (ntrp : Nat) (elements : List Nat) :
+    Option (List (List (Nat × Nat))) :=
+  if CsiCodebookReport.combinationCountValid elements.length then elements.mapM (cjtAlphas ntrp)
+  else none
+
 /-- Table 5.2.2.2.9-2: `(M, β)` of `paramCombination-CJT-PS-r18`. -/
 @[req "REQ-38214-5.2.2.2.9-022" "REQ-38214-5.2.2.2.9-023" "REQ-38214-5.2.2.2.9-024"
   "REQ-38214-5.2.2.2.9-025"]
@@ -62,7 +70,7 @@ def cjtPsMBetaLow : Nat → Option (Nat × (Nat × Nat))
   | _ => none
 
 /-- Table 5.2.2.2.9-2, all rows. -/
-@[req "REQ-38214-5.2.2.2.9-004" "REQ-38214-5.2.2.2.9-016" "REQ-38214-5.2.2.2.9-026"]
+@[req "REQ-38214-5.2.2.2.9-004" "REQ-38214-5.2.2.2.9-026"]
 def cjtPsMBeta (k : Nat) : Option (Nat × (Nat × Nat)) :=
   if k = 5 then some (2, (3, 4)) else cjtPsMBetaLow k
 
@@ -126,7 +134,7 @@ up to 4. -/
 def cjtPsRankAllowed (r : Fin 16) (v : Nat) : Bool := eRankAllowed r v
 
 /-- The CSI-RS resource selection of the CJT port selection codebook. -/
-@[req "REQ-38214-5.2.2.2.9-071" "REQ-38214-5.2.2.2.9-072" "REQ-38214-5.2.2.2.9-073"]
+@[req "REQ-38214-5.2.2.2.9-072"]
 def cjtPsSelected (restricted : Bool) (ntrp bitmap : Nat) : List Nat :=
   cjtSelected restricted ntrp bitmap
 
@@ -138,7 +146,6 @@ def cjtPsReported {α : Type*} [DecidableEq α] (positions : List α) (k3 : α �
   cjtReported positions k3 s
 
 /-- Over `υ` layers `K^NZ - υ` coefficients are reported. -/
-@[req "REQ-38214-5.2.2.2.9-251" "REQ-38214-5.2.2.2.9-252"]
 theorem cjtPsReported_total {α : Type*} [DecidableEq α] (positions : List α)
     (k3 : Nat → α → Bool) (s : Nat → α) (v : Nat)
     (h : ∀ l < v, s l ∈ positions ∧ k3 l (s l) = true) :
@@ -152,8 +159,6 @@ variable {K : Type*} [Field K]
 
 /-- With unit modulus phases and distinct ports per resource a column has squared
 norm `γ`, summed over the selected resources. -/
-@[req "REQ-38214-5.2.2.2.9-263" "REQ-38214-5.2.2.2.9-264" "REQ-38214-5.2.2.2.9-267"
-  "REQ-38214-5.2.2.2.9-276"]
 theorem cjtPsColumnNorm_eq (n0 : Nat) (half L : Nat → Nat) (m : Nat → Nat → Nat)
     (p1 s sc : Nat → Nat → K) (χ χc : Nat → K) (hχ : ∀ j < n0, χc j * χ j = 1)
     (hm : ∀ j < n0, ∀ i < L j, m j i < half j)
@@ -167,8 +172,6 @@ theorem cjtPsColumnNorm_eq (n0 : Nat) (half L : Nat → Nat) (m : Nat → Nat �
   rw [hχ j hj', one_mul, r17ColumnNorm_eq (m j) (hm j hj') (hinj j hj')]
 
 /-- The precoding matrices for `υ` layers have unit total power. -/
-@[req "REQ-38214-5.2.2.2.9-258" "REQ-38214-5.2.2.2.9-259" "REQ-38214-5.2.2.2.9-260"
-  "REQ-38214-5.2.2.2.9-261"]
 theorem cjtPsCodebook_power (n0 v : Nat) (hv : (v : K) ≠ 0) (half L : Nat → Nat)
     (m : Nat → Nat → Nat) (p1 s sc : Nat → Nat → Nat → K) (χ χc : Nat → K)
     (hχ : ∀ j < n0, χc j * χ j = 1) (hm : ∀ j < n0, ∀ i < L j, m j i < half j)
@@ -181,6 +184,23 @@ theorem cjtPsCodebook_power (n0 v : Nat) (hv : (v : K) ≠ 0) (half L : Nat → 
               (fun k => p1 l j (k / L j) * sc l j k)) = 1 :=
   layers_power v hv _ _ hγ
     (fun l _ => cjtPsColumnNorm_eq n0 half L m (p1 l) (s l) (sc l) χ χc hχ hm hinj)
+
+/-- The precoding matrix of `υ` layers: the columns `[W¹ … W^υ]`, with the square of the number
+by whose root it is divided. -/
+@[req "REQ-38214-5.2.2.2.9-258" "REQ-38214-5.2.2.2.9-259" "REQ-38214-5.2.2.2.9-260"]
+def cjtPsColumns {α : Type*} (columns : List α) : Option (List α × Nat) :=
+  if 1 ≤ columns.length ∧ columns.length ≤ 4 then some (columns, columns.length) else none
+
+/-- The column of one layer: for each selected resource the block of its first polarisation and
+then of its second, with the square `γ` of the number by whose root the column is divided. -/
+@[req "REQ-38214-5.2.2.2.9-261" "REQ-38214-5.2.2.2.9-263" "REQ-38214-5.2.2.2.9-264" "REQ-38214-5.2.2.2.9-267"]
+def cjtPsColumn {V : Type*} (ω : K) (t : Nat) (d : Nat → Nat) (beam : Nat → Nat → V)
+    (n0 : Nat) (L : Nat → Nat) (M : Nat) (p1 : Nat → K) (k3 : Nat → Nat → Nat → Bool)
+    (y : Nat → K) (p2 φ : Nat → Nat → Nat → K) (s sc : Nat → Nat → K) : List (V × K) × K :=
+  ((List.range n0).flatMap fun j =>
+      cjtPolarisationEntries ω t d beam L M p1 k3 y p2 φ j 0 ++
+        cjtPolarisationEntries ω t d beam L M p1 k3 y p2 φ j 1,
+    cjtGamma n0 L p1 s sc)
 
 end Precoder
 
@@ -201,14 +221,14 @@ def r19PsValid (M N R : Nat) : Bool := r17ValidN M N && r17ValidR M R
 
 /-- `typeII-PortSelectionRI-Restriction-r19`; the codebook is that of clause
 5.2.2.2.7. -/
-@[req "REQ-38214-5.2.2.2.9-285" "REQ-38214-5.2.2.2.9-286" "REQ-38214-5.2.2.2.9-287"]
+@[req "REQ-38214-5.2.2.2.9-285" "REQ-38214-5.2.2.2.9-286"]
 def r19PsRankAllowed (r : Fin 16) (v : Nat) : Bool := r17RankAllowed r v
 
 /-! ### Predicted PMI: configuration -/
 
 /-- `K ∈ {4,8,12}` aperiodic resources, or one periodic or semi-persistent one,
 with the ports and panels of clause 5.2.2.2.5. -/
-@[req "REQ-38214-5.2.2.2.10-001" "REQ-38214-5.2.2.2.10-002" "REQ-38214-5.2.2.2.10-003"
+@[req "REQ-38214-5.2.2.2.10-001" "REQ-38214-5.2.2.2.10-003"
   "REQ-38214-5.2.2.2.10-004"]
 def dopplerPanel (aperiodic : Bool) (k ports n1 n2 : Nat) : Option Panel :=
   if (if aperiodic then [4, 8, 12].contains k else k == 1) then typeIPanel? ports n1 n2
@@ -255,9 +275,16 @@ def dopplerRankValid (r : Fin 16) (R v : Nat) : Bool := validR R && eRankAllowed
 @[req "REQ-38214-5.2.2.2.10-018" "REQ-38214-5.2.2.2.10-019"]
 def dopplerRankAllowed (r : Fin 16) (v : Nat) : Bool := eRankAllowed r v
 
-/-- `N₄ ∈ {1,2,4,8}`; with `N₄ = 1` the PMI is that of clause 5.2.2.2.5. -/
-@[req "REQ-38214-5.2.2.2.10-020" "REQ-38214-5.2.2.2.10-021" "REQ-38214-5.2.2.2.10-022"]
+/-- The values `N₄ ∈ {1,2,4,8}` of `vectorLengthDD`. -/
 def dopplerN4Valid (n4 : Nat) : Bool := [1, 2, 4, 8].contains n4
+
+/-- What the PMI indicates for a configured `N₄`: for each of the `N₄` consecutive intervals of
+`d` slots, its first slot, the slot after its last one and the number `N₃` of precoding
+matrices. -/
+@[req "REQ-38214-5.2.2.2.10-020" "REQ-38214-5.2.2.2.11-024"]
+def dopplerPmiIntervals (N3 N4 d : Nat) : Option (List (Nat × Nat × Nat)) :=
+  if dopplerN4Valid N4 then some ((List.range N4).map fun ι => (ι * d, (ι + 1) * d, N3))
+  else none
 
 /-! ### Remapping around the strongest coefficient -/
 
@@ -312,13 +339,23 @@ def dopplerReported {α : Type*} [DecidableEq α] (positions : List α) (k3 : α
   cjtReported positions k3 s
 
 /-- Over `υ` layers `K^NZ - υ` coefficients are reported. -/
-@[req "REQ-38214-5.2.2.2.10-184" "REQ-38214-5.2.2.2.10-185"]
 theorem dopplerReported_total {α : Type*} [DecidableEq α] (positions : List α)
     (k3 : Nat → α → Bool) (s : Nat → α) (v : Nat)
     (h : ∀ l < v, s l ∈ positions ∧ k3 l (s l) = true) :
     ∑ l ∈ Finset.range v, (dopplerReported positions (k3 l) (s l)).length + v =
       ∑ l ∈ Finset.range v, (positions.filter (k3 l)).length :=
   cjtReported_total positions k3 s v h
+
+/-- The coefficients of a layer of the predicted PMI codebook that are not reported because their
+`k⁽³⁾` is zero: the remaining `2 L M_υ Q - K_l^NZ`. -/
+@[req "REQ-38214-5.2.2.2.10-184" "REQ-38214-5.2.2.2.10-185"]
+def dopplerNotReported {α : Type*} (positions : List α) (k3 : α → Bool) : List α :=
+  cjtNotReported positions k3
+
+/-- The precoding matrix of `υ` layers of the predicted PMI codebook: the columns `[W¹ … W^υ]`,
+with the square of the number by whose root it is divided. -/
+@[req "REQ-38214-5.2.2.2.10-191" "REQ-38214-5.2.2.2.10-192" "REQ-38214-5.2.2.2.10-193"]
+def dopplerColumns {α : Type*} (columns : List α) : Option (List α × Nat) := cjtPsColumns columns
 
 section Doppler
 
@@ -330,10 +367,25 @@ def dopplerSum (M Q : Nat) (k3 : Nat → Nat → Nat → Bool) (y : Nat → K) (
   ∑ f ∈ Finset.range M, y f *
     ∑ τ ∈ Finset.range Q, z τ * (if k3 k f τ then p2 k f τ * φ k f τ else 0)
 
+/-- `γ_{t,ι,l} = ∑_{i<2L} (p⁽¹⁾_{⌊i/L⌋})² |∑_f y ∑_τ z p⁽²⁾ φ|²`, the modulus squared taken with
+the conjugate values `yc`, `zc`, `p2c` and `φc`. -/
+@[req "REQ-38214-5.2.2.2.10-202"]
+def dopplerGamma (L M Q : Nat) (p1 : Nat → K) (k3 : Nat → Nat → Nat → Bool) (y z yc zc : Nat → K)
+    (p2 φ p2c φc : Nat → Nat → Nat → K) : K :=
+  eGamma L p1 (dopplerSum M Q k3 y z p2 φ) (dopplerSum M Q k3 yc zc p2c φc)
+
+/-- A column `Wˡ` of the predicted PMI codebook: beam `i` of the first polarisation and then of the
+second, with the square `N₁ N₂ γ` of the number by whose root the column is divided. -/
+@[req "REQ-38214-5.2.2.2.10-198" "REQ-38214-5.2.2.2.10-199" "REQ-38214-5.2.2.2.10-200"]
+def dopplerColumn {V : Type*} (n1 n2 : Nat) (beam : Nat → V) (L M Q : Nat) (p1 : Nat → K)
+    (k3 : Nat → Nat → Nat → Bool) (y z yc zc : Nat → K) (p2 φ p2c φc : Nat → Nat → Nat → K) :
+    List (V × K) × K :=
+  ((List.range L).map (fun i => (beam i, p1 0 * dopplerSum M Q k3 y z p2 φ i)) ++
+      (List.range L).map (fun i => (beam i, p1 1 * dopplerSum M Q k3 y z p2 φ (i + L))),
+    (n1 : K) * n2 * dopplerGamma L M Q p1 k3 y z yc zc p2 φ p2c φc)
+
 /-- With distinct beams a column of the predicted PMI codebook has squared norm
 `N₁ N₂ γ`, at every precoding index and Doppler instant. -/
-@[req "REQ-38214-5.2.2.2.10-198" "REQ-38214-5.2.2.2.10-199" "REQ-38214-5.2.2.2.10-200"
-  "REQ-38214-5.2.2.2.10-202"]
 theorem dopplerColumnNorm_eq (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
     (ho1 : 0 < p.o1) (ho2 : 0 < p.o2) (hq : 0 < quarterTurn p) (L q1 q2 M Q : Nat)
     (n : Nat → Nat) (p1 : Nat → K) (k3 : Nat → Nat → Nat → Bool) (y z yc zc : Nat → K)
@@ -347,7 +399,6 @@ theorem dopplerColumnNorm_eq (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p
   eColumnNorm_eq p hζ ho1 ho2 hq L q1 q2 n p1 _ _ hn hinj
 
 /-- The precoding matrices for `υ` layers have unit total power. -/
-@[req "REQ-38214-5.2.2.2.10-191" "REQ-38214-5.2.2.2.10-192" "REQ-38214-5.2.2.2.10-193"]
 theorem dopplerCodebook_power (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
     (ho1 : 0 < p.o1) (ho2 : 0 < p.o2) (hq : 0 < quarterTurn p) (L q1 q2 v : Nat)
     (hv : (v : K) ≠ 0) (hN : (p.n1 : K) * p.n2 ≠ 0) (n : Nat → Nat)
@@ -366,9 +417,22 @@ end Doppler
 
 /-- The port selection codebook for predicted PMI takes its ports from clause
 5.2.2.2.4 and `(α, M, β)` with their restrictions from clause 5.2.2.2.7. -/
-@[req "REQ-38214-5.2.2.2.11-001" "REQ-38214-5.2.2.2.11-002" "REQ-38214-5.2.2.2.11-003"]
+@[req "REQ-38214-5.2.2.2.11-002"]
 def dopplerPsAllowed (ports k : Nat) (r : Fin 16) : Bool :=
   ePsPortsValid ports && r17Allowed ports k r
+
+/-- The CSI-RS resources of the port selection codebook for predicted PMI: `K ∈ {4,8,12}`
+aperiodic ones or a single periodic or semi-persistent one, each with the ports of clause
+5.2.2.2.4. -/
+@[req "REQ-38214-5.2.2.2.11-001"]
+def dopplerPsResourcesValid (aperiodic : Bool) (k ports : Nat) : Bool :=
+  (if aperiodic then [4, 8, 12].contains k else k == 1) && ePsPortsValid ports
+
+/-- `(α, M, β)` of `paramCombinationDoppler-PS-r18`: the mapping of Table 5.2.2.2.7-1 with the
+restrictions of clause 5.2.2.2.7. -/
+@[req "REQ-38214-5.2.2.2.11-003"]
+def dopplerPsParamComb (ports k : Nat) (r : Fin 16) : Option R17Params :=
+  if dopplerPsAllowed ports k r then r17ParamComb k else none
 
 /-- `valueOfN-Doppler-r18` and `R`, as in clause 5.2.2.2.7. -/
 @[req "REQ-38214-5.2.2.2.11-004" "REQ-38214-5.2.2.2.11-005"]
@@ -380,13 +444,17 @@ def dopplerPsValid (M N R : Nat) : Bool := r17ValidN M N && r17ValidR M R
 def dopplerPsRankAllowed (r : Fin 16) (v : Nat) : Bool := r17RankAllowed r v
 
 /-- Only `N₄ = 1`: the PMI and the codebook are those of clause 5.2.2.2.7. -/
-@[req "REQ-38214-5.2.2.2.11-010" "REQ-38214-5.2.2.2.11-011"]
 def dopplerPsN4Valid (n4 : Nat) : Bool := n4 = 1
+
+/-- The port selection codebook indicates `N₃` precoding matrices for one slot interval of `d`
+slots, `vectorLengthDD` giving `N₄ = 1`. -/
+@[req "REQ-38214-5.2.2.2.11-010"]
+def dopplerPsIntervals (N3 N4 d : Nat) : Option (List (Nat × Nat × Nat)) :=
+  if dopplerPsN4Valid N4 then dopplerPmiIntervals N3 N4 d else none
 
 /-- The refined codebook for 48, 64 and 128 ports uses the panels of Table
 5.2.2.2.1a-1. -/
-@[req "REQ-38214-5.2.2.2.11-012" "REQ-38214-5.2.2.2.11-013" "REQ-38214-5.2.2.2.11-014"
-  "REQ-38214-5.2.2.2.11-015"]
+@[req "REQ-38214-5.2.2.2.11-012" "REQ-38214-5.2.2.2.11-014" "REQ-38214-5.2.2.2.11-015"]
 def dopplerR19Panel (ports n1 n2 : Nat) : Option Panel :=
   (r19Configs.find? fun c => c.1 == ports && c.2.n1 == n1 && c.2.n2 == n2).map (·.2)
 
@@ -398,8 +466,7 @@ def paramCombDopplerR19 (k R : Nat) (r : Fin 16) : Option EParams :=
   if (k = 8 || k = 9) && (rankAbove2 r || R = 2) then none else paramCombDoppler k
 
 /-- `R`, the rank restriction and `N₄` of the refined codebook. -/
-@[req "REQ-38214-5.2.2.2.11-021" "REQ-38214-5.2.2.2.11-022" "REQ-38214-5.2.2.2.11-023"
-  "REQ-38214-5.2.2.2.11-024"]
+@[req "REQ-38214-5.2.2.2.11-021" "REQ-38214-5.2.2.2.11-022" "REQ-38214-5.2.2.2.11-023"]
 def dopplerR19Valid (r : Fin 16) (R v n4 : Nat) : Bool :=
   validR R && eRankAllowed r v && dopplerN4Valid n4
 
