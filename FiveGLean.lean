@@ -292,9 +292,19 @@ import FiveGLean.TS38212.Uci
 import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
+import FiveGLean.TS38214.CqiAssumptions
+import FiveGLean.TS38214.CsiNonPmi
+import FiveGLean.TS38214.CsiPairReport
+import FiveGLean.TS38214.CsiParamTables
+import FiveGLean.TS38214.CsiPart2Omission
+import FiveGLean.TS38214.CsiPredictedPmi
+import FiveGLean.TS38214.CsiQclSignals
+import FiveGLean.TS38214.DlPrsProcessing
 import FiveGLean.TS38214.McsTables
 import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.DlPower
+import FiveGLean.TS38214.PdschCapability
+import FiveGLean.TS38214.PdschSlot
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
 import FiveGLean.TS38214.CsiCommon
@@ -302,6 +312,7 @@ import FiveGLean.TS38214.CsiBeam
 import FiveGLean.TS38214.CsiCodebookReport
 import FiveGLean.TS38214.CsiTypeI
 import FiveGLean.TS38214.CsiTypeII
+import FiveGLean.TS38214.TbsTableRows
 import FiveGLean.TS38214.TdraSelect
 import FiveGLean.TS38214.Tests
 import FiveGLean.TS38214.CsiTables
