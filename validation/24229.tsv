@@ -3274,3 +3274,428 @@ link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.1-038	FiveGLean.TS24229.responseTo
 link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.1-039	FiveGLean.TS24229.mayCloseConnection	59d783771b548925	d9f98b434f0a195d	82b69c35b9c7eb33	!(behindNat && registered)
 link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-001	FiveGLean.TS24229.akaIntegrity	34bf98fb1d1f8327	432b4792fc103a37	78ff5ad0159a8feb	only the integrity-protected step of the listed actions is covered
 link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-002	FiveGLean.TS24229.akaIntegrity	94d633554eb78c79	432b4792fc103a37	78ff5ad0159a8feb	| .temporaryWithResponse | .established => "yes"
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-003	FiveGLean.TS24229.pcscfFlow	d78d4badce78420f	543959fc356259ae	bd9506cdc589f28f	only the UDP flows of the listed cases are modelled
+link	24229-c8ccef55-0664c4	noreq	REQ-24229-5.2.2.2-004	FiveGLean.TS24229.pcscfFlow	21f50df161bb08a9	543959fc356259ae	bd9506cdc589f28f	descriptive statement of how the flow is used
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-005	FiveGLean.TS24229.pcscfFlow	d904ce6d02e97c08	543959fc356259ae	bd9506cdc589f28f	((pcscfClient, ueServer), (ueClient, pcscfServer))
+link	24229-c8ccef55-0664c4	noreq	REQ-24229-5.2.2.2-006	FiveGLean.TS24229.pcscfTcpFlow	32b4b3a9e1f0e357	337676115d6b825a	e68febec358d4e43	descriptive statement of how the connection is established
+link	24229-c8ccef55-0664c4	noreq	REQ-24229-5.2.2.2-007	FiveGLean.TS24229.pcscfTcpFlow	90814fab04b0c6c7	337676115d6b825a	e68febec358d4e43	descriptive statement of how the connection is used
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-010	FiveGLean.TS24229.stampSource	9aa2bcf433926c66	4c03de9d1e72e424	e9afcce3697e1fb7	[pv "received" address]
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-007	FiveGLean.TS24229.stampSource	522578be4cacc2f1	4c03de9d1e72e424	e9afcce3697e1fb7	stampSource does not compare private user identities
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-008	FiveGLean.TS24229.akaCheck	ecff850c060ec53b	70a9f18fb23f1ab4	d77cb544ac4078d7	| .unprotected => if i.client.isSome then .forward else .reject4xx
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-009	FiveGLean.TS24229.akaCheck	ae83160a475cca26	70a9f18fb23f1ab4	d77cb544ac4078d7	| .unprotected => if i.client.isSome then .forward else .reject4xx
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-011	FiveGLean.TS24229.akaCheck	88aea039989d40e9	70a9f18fb23f1ab4	d77cb544ac4078d7	if i.verify != some i.sentServer || i.client != some i.challengedClient then .reject4xx
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-012	FiveGLean.TS24229.akaCheck	4a935c0032ccda30	70a9f18fb23f1ab4	d77cb544ac4078d7	if i.verify != some i.sentServer || i.client != some i.challengedClient then .reject4xx
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-013	FiveGLean.TS24229.akaCheck_mismatch	403343a995a1b4f8	aaf817505a10fd22	cc0f9989f5059c93	theorem covers only a Security-Verify mismatch on the temporary association
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.2-016	FiveGLean.TS24229.akaCheck_mismatch	9b252c878debe57a	aaf817505a10fd22	cc0f9989f5059c93	theorem states a Security-Verify mismatch, not a missing Security-Client on an established association
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.2-018	FiveGLean.TS24229.akaCheck_mismatch	adbbd46dcce0e162	aaf817505a10fd22	cc0f9989f5059c93	theorem states a 4xx on mismatch, not the 403 for a different identity
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-043	FiveGLean.TS24229.akaCheck_established	2fa9fbc91d50af1d	a932e62653a1bb23	9445b213d5377c47	theorem only covers the established association
+link	24229-c8ccef55-0664c4	noreq	REQ-24229-5.2.2.2-044	FiveGLean.TS24229.akaCheck_established	7b506284c3c4a867	a932e62653a1bb23	9445b213d5377c47	expectation statement with no obligation
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-045	FiveGLean.TS24229.akaCheck_established	b859afee4fa03715	a932e62653a1bb23	9445b213d5377c47	i.privateId = i.challengedId
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-014	FiveGLean.TS24229.removeAgreement	8895006312b21507	7101e1cee81467a6	c35af05505920623	(m.remove "Security-Client").remove "Security-Verify"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-015	FiveGLean.TS24229.removeAgreement	cb6ac809da71cad1	7101e1cee81467a6	c35af05505920623	(m.remove "Security-Client").remove "Security-Verify"
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-017	FiveGLean.TS24229.removeAgreement	fcfe183e766e863a	7101e1cee81467a6	c35af05505920623	the header field is removed but not stored
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-019	FiveGLean.TS24229.on401Aka	53f1bfd1dbf0458f	6904b3e5e7f147b0	50d571af03c02923	the deletion of the temporary security associations is not covered
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-021	FiveGLean.TS24229.on401Aka	990d4962bf790170	6904b3e5e7f147b0	50d571af03c02923	the keys are returned but not bound to the identity and the associations
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-022	FiveGLean.TS24229.on401Aka	ba64ef869d472b17	6904b3e5e7f147b0	50d571af03c02923	toUe := toUe ({ resp with headers := headers }.add [hdr "Security-Server" securityServer])
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-023	FiveGLean.TS24229.on401Aka	f6f91239dac5c4bc	6904b3e5e7f147b0	50d571af03c02923	hdr "Security-Server" securityServer
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-024	FiveGLean.TS24229.pcscfSupportsIpsec	54f1ddd3eea35bad	4f571685f96115f8	2ae56153b6316c13	support of the mechanism is only tested on an input list
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-025	FiveGLean.TS24229.pcscfSupportsIpsec	2cc9a862f66d32cd	4f571685f96115f8	2ae56153b6316c13	the announcement of the algorithms is not expressed
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-020	FiveGLean.TS24229.SaState.challenge	054d354e5ce6e4fd	4d50fb4b719c242c	30b65b9eb9b3d5a3	{ s with temporary := some ⟨id, now + awaitAuth⟩ }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-026	FiveGLean.TS24229.SaState.challenge	1b6751827bd7da03	4d50fb4b719c242c	30b65b9eb9b3d5a3	{ s with temporary := some ⟨id, now + awaitAuth⟩ }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-027	FiveGLean.TS24229.challengeTarget	dbabb44b7ef251e2	bc243757e3e2ddf0	aaffa0842d4d5f87	if tcp then .inl connection else .inr (received, rport)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-028	FiveGLean.TS24229.challengeTarget	43ca851be38a04ca	bc243757e3e2ddf0	aaffa0842d4d5f87	if tcp then .inl connection else .inr (received, rport)
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-029	FiveGLean.TS24229.SaState.registered	3f9207bbde928321	0775314bf5b2fb71	4d062c3665168d53	the protection of the 200 OK in the same association is not covered
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.2-030	FiveGLean.TS24229.SaState.registered	c04c8889d9fa486a	0775314bf5b2fb71	4d062c3665168d53	SaState.registered does not protect any message
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-035	FiveGLean.TS24229.SaState.registered	916c9fe3a1f4181c	0775314bf5b2fb71	4d062c3665168d53	if initial then { current := some t } else { current := s.current, fresh := some t }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-039	FiveGLean.TS24229.SaState.registered	49ca37f859d4796a	0775314bf5b2fb71	4d062c3665168d53	if initial then { current := some t } else { current := s.current, fresh := some t }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-031	FiveGLean.TS24229.SaState.takeIntoUse	c19e79e3897a24be	46d8fadd366ababa	8ebbc4e7635f26cb	({ s with current := some f, fresh := none },
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-032	FiveGLean.TS24229.SaState.takeIntoUse	f28b6215838f1b36	46d8fadd366ababa	8ebbc4e7635f26cb	s.current.map fun o => { o with endsAt := min o.endsAt (now + t1x64) })
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-033	FiveGLean.TS24229.SaState.takeIntoUse	4f448f8584f69d02	46d8fadd366ababa	8ebbc4e7635f26cb	({ s with current := some f, fresh := none },
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-034	FiveGLean.TS24229.SaState.aboutToExpire	3e261e22e40e9bcb	875aa431052d7aaa	5e9fcfd283a1eeab	{ s with current := s.fresh, fresh := none }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-042	FiveGLean.TS24229.SaState.purge	12767a8e7a2dd002	e28db6db603b14ad	3264e0526c2d2b23	let live (x : Option SaSet) := x.filter fun a => now < a.endsAt
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-036	FiveGLean.TS24229.reauth_keeps_current	8f9934700403709d	ae7ac814fe472aa0	5f5a8a118d7d09af	(s.registered now r false).current = s.current
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-038	FiveGLean.TS24229.reauth_keeps_current	1899b759c0fc9731	ae7ac814fe472aa0	5f5a8a118d7d09af	(s.registered now r false).current = s.current
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-040	FiveGLean.TS24229.reauth_keeps_current	fc03f0f36212cf15	ae7ac814fe472aa0	5f5a8a118d7d09af	(s.registered now r false).fresh.map (·.id) = some t.id
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.2-041	FiveGLean.TS24229.reauth_keeps_current	4300cb0ec1cc647b	ae7ac814fe472aa0	5f5a8a118d7d09af	theorem covers reauthentication, not initial authentication =>SaState.registered
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.2-037	FiveGLean.TS24229.reauth_no_switch	fc03f0f36212cf15	b1bf00786fac48c9	7a553b73f373becb	theorem covers the case without temporary associations =>reauth_keeps_current
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.3-001	FiveGLean.TS24229.digestIntegrity	34bf98fb1d1f8327	c0c9ade6cfeed08a	a14fb6cf39ef685b	only the integrity-protected step of the listed actions is covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.3-002	FiveGLean.TS24229.onRegisterError	72b791246aeee924	05ba694f8ad33b15	2bb51d6e456d326b	as_.filter fun a => !(a.address == address && a.port == port)
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.3-003	FiveGLean.TS24229.on401Digest	53f1bfd1dbf0458f	3159d39b54df7bc1	ef941be98d63e24b	the sending of the 401 unprotected is not covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.3-004	FiveGLean.TS24229.on401Digest	5e34091f634e3bc1	3159d39b54df7bc1	ef941be98d63e24b	{ name := "Security-Server", value := m, params := [flag "mediasec"] }
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.3-005	FiveGLean.TS24229.on401Digest	65728a66c910d26c	3159d39b54df7bc1	ef941be98d63e24b	unprotected sending per RFC 3581 is not expressed
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.3-006	FiveGLean.TS24229.createAssociation	828d1f3022c96f33	a73969b3deed8c6f	41a3ccd0897642cb	the sending of the 200 OK unprotected is not covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.3-007	FiveGLean.TS24229.createAssociation	c7ff7dd29a3fd861	a73969b3deed8c6f	41a3ccd0897642cb	else new :: as_.filter fun a => !(a.address == new.address && a.port == new.port)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.3-008	FiveGLean.TS24229.createAssociation	8f202fccb63baaf5	a73969b3deed8c6f	41a3ccd0897642cb	new :: as_.filter fun a => !(a.address == new.address && a.port == new.port)
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.3-009	FiveGLean.TS24229.createAssociation	d0ee083eb60a060e	a73969b3deed8c6f	41a3ccd0897642cb	createAssociation does not send the 200 OK
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.4-001	FiveGLean.TS24229.pcscfSupportsTls	d2c573dc2e379eeb	bf0f7f1384b4286c	4df6f8bae657014b	support is only tested on input flags
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.4-002	FiveGLean.TS24229.pcscfSupportsTls	b6791963d5655f2c	bf0f7f1384b4286c	4df6f8bae657014b	support is only tested on input flags
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.4-021	FiveGLean.TS24229.pcscfSupportsTls	ce4b53b13aef7f30	bf0f7f1384b4286c	4df6f8bae657014b	the support and indication of the tls mechanism are not expressed
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.4-022	FiveGLean.TS24229.pcscfSupportsTls	636d3897b0c7d4b8	bf0f7f1384b4286c	4df6f8bae657014b	announcement of the ciphersuites is not expressed
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.4-003	FiveGLean.TS24229.tlsCheck	34bf98fb1d1f8327	611a77a3efa690f6	4b087668f99e4087	only the checks are covered, not the removal, rport and received steps
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-005	FiveGLean.TS24229.tlsCheck	7a5023ee92e933bb	611a77a3efa690f6	4b087668f99e4087	then ⟨.reject4xx, none⟩ else ⟨.forward, none⟩
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-008	FiveGLean.TS24229.tlsCheck	e54ecc8d1d6f35de	611a77a3efa690f6	4b087668f99e4087	else if i.verify != some i.sentServer || i.client != some i.challengedClient then
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-009	FiveGLean.TS24229.tlsCheck	70fe5dc11782a913	611a77a3efa690f6	4b087668f99e4087	else if i.verify != some i.sentServer || i.client != some i.challengedClient then
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-013	FiveGLean.TS24229.tls_bound_other_identity	522578be4cacc2f1	ee40d1f16d823326	9e5ffc26dde04b0f	(tlsCheck (.bound p) i a b).check = .reject403
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-014	FiveGLean.TS24229.tls_bound_other_identity	88aea039989d40e9	ee40d1f16d823326	9e5ffc26dde04b0f	theorem states the 403 identity mismatch, not missing header fields
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-015	FiveGLean.TS24229.tls_bound_other_identity	cec8391edc5f9a08	ee40d1f16d823326	9e5ffc26dde04b0f	theorem states the 403 identity mismatch, not the comparison
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-016	FiveGLean.TS24229.tls_bound_other_identity	c225723c08eff121	ee40d1f16d823326	9e5ffc26dde04b0f	theorem states the 403 identity mismatch, not the 4xx on non matching fields
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-010	FiveGLean.TS24229.tls_forward_has_integrity	79ff1c6abeaefcf3	c3848ed6d74b937b	4daef83c91b3e937	theorem states integrity on forwarding, not the 4xx rejection
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-011	FiveGLean.TS24229.tls_forward_has_integrity	f116dd255de326fe	c3848ed6d74b937b	4daef83c91b3e937	theorem states integrity on forwarding, not the removal of header fields =>removeAgreement
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-017	FiveGLean.TS24229.tls_forward_has_integrity	0811b3d609572113	c3848ed6d74b937b	4daef83c91b3e937	theorem states integrity on forwarding, not the removal and storing
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-018	FiveGLean.TS24229.tls_forward_has_integrity	ae0066df7e349d82	c3848ed6d74b937b	4daef83c91b3e937	theorem states integrity on forwarding, not the missing Security-Client rejection =>tlsCheck
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-028	FiveGLean.TS24229.tls_pending_forward	e01e0967b88bfa53	1455f0b27f271526	6240c041257b1a1b	hasResponse = true ∧ i.privateId = i.challengedId
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-029	FiveGLean.TS24229.tls_pending_forward	b2ad94494cee47cc	1455f0b27f271526	6240c041257b1a1b	i.verify = some i.sentServer ∧ i.client = some i.challengedClient
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-030	FiveGLean.TS24229.tls_pending_forward	0a3415334380d1be	1455f0b27f271526	6240c041257b1a1b	(tlsCheck .pending i hasResponse a).integrity = some "tls-pending"
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-004	FiveGLean.TS24229.contactResolvesToSession	2cf734d21f1fea89	9fcfceaad6c15bdc	7d177367c133e42f	contactResolvesToSession does not remove or store the header field
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-006	FiveGLean.TS24229.contactResolvesToSession	5c14dba00e72e3b9	9fcfceaad6c15bdc	7d177367c133e42f	contactResolvesToSession does not insert a received parameter =>stampSource
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-012	FiveGLean.TS24229.contactResolvesToSession	8fedb2a71acbb168	9fcfceaad6c15bdc	7d177367c133e42f	!fqdn || resolved == session
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.4-019	FiveGLean.TS24229.on401Tls	53f1bfd1dbf0458f	40807c1e5b244ccd	ba7c4a4f8c5da30f	the sending of the 401 over the TLS session or unprotected is not covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-020	FiveGLean.TS24229.on401Tls	f1e5f54851c18ed4	40807c1e5b244ccd	ba7c4a4f8c5da30f	resp.add [hdr "Security-Server" "tls"]
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-023	FiveGLean.TS24229.on401Tls	19c29ef508cbf3ea	40807c1e5b244ccd	ba7c4a4f8c5da30f	on401Tls does not choose the destination of the 401 =>challengeTarget
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-024	FiveGLean.TS24229.on401Tls	43ca851be38a04ca	40807c1e5b244ccd	ba7c4a4f8c5da30f	on401Tls does not choose the destination of the 401 =>challengeTarget
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.4-025	FiveGLean.TS24229.createTlsAssociation	828d1f3022c96f33	0fcef064b6fcc6ea	3d824f45339f245b	the protection of the 200 OK in the TLS session is not covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.4-026	FiveGLean.TS24229.createTlsAssociation	f8d6b51081fe02ad	0fcef064b6fcc6ea	3d824f45339f245b	else new :: as_.filter (·.sessionId != new.sessionId)
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.4-027	FiveGLean.TS24229.createTlsAssociation	af03157530605d2b	0fcef064b6fcc6ea	3d824f45339f245b	createTlsAssociation does not protect the 200 OK
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.5-001	FiveGLean.TS24229.nassRegister	34bf98fb1d1f8327	54f0bc5ec996940f	ed4eca7bf09083ab	the query itself is only an input flag
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.5-002	FiveGLean.TS24229.nassRegister	aa8c03893fd335d0	54f0bc5ec996940f	ed4eca7bf09083ab	the query itself is only an input flag
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.5-003	FiveGLean.TS24229.nassRegister	f7f7c1d038707979	54f0bc5ec996940f	ed4eca7bf09083ab	if udp && receivedAdded then { via with params := via.params ++ [pv "rport" port] }
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.5-004	FiveGLean.TS24229.bundledAssociation	5ca6cd6c636a1d87	d2ccf26a1ad6e624	9b75640c8912f3cb	the Security-Server insertion of the listed actions is not covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.5-005	FiveGLean.TS24229.bundledAssociation	1146a0787a73a886	d2ccf26a1ad6e624	9b75640c8912f3cb	resp.values "P-Associated-URI"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.5-006	FiveGLean.TS24229.bundledAssociation	cecd7593edfb7363	d2ccf26a1ad6e624	9b75640c8912f3cb	resp.values "P-Associated-URI"
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.5-007	FiveGLean.TS24229.bundledAssociation	11e5b5d1dfcec82e	d2ccf26a1ad6e624	9b75640c8912f3cb	the first entry being the default identity is not expressed here =>BundledAssociation.defaultIdentity
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.5-008	FiveGLean.TS24229.bundledOk	9d734b5b68984dc2	d11ca296195d9aae	a2ac1f7d4d53506b	on401Digest mediaMechanisms resp
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.6-001	FiveGLean.TS24229.bundledOk	5ca6cd6c636a1d87	d11ca296195d9aae	a2ac1f7d4d53506b	only the Security-Server step of the listed actions is covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.6-006	FiveGLean.TS24229.bundledOk	9d734b5b68984dc2	d11ca296195d9aae	a2ac1f7d4d53506b	on401Digest mediaMechanisms resp
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.6-002	FiveGLean.TS24229.gprsAssociation	1146a0787a73a886	43112f6354d9fb0e	521c0368e9a157d7	bundledAssociation address port resp
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.6-003	FiveGLean.TS24229.gprsAssociation	cecd7593edfb7363	43112f6354d9fb0e	521c0368e9a157d7	bundledAssociation address port resp
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.6-004	FiveGLean.TS24229.gprsAssociation	6742a39760449f85	43112f6354d9fb0e	521c0368e9a157d7	the first entry being the default identity is not expressed here =>BundledAssociation.defaultIdentity
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.2.6-005	FiveGLean.TS24229.gprsAssociation	69320cd4d05da7fd	43112f6354d9fb0e	521c0368e9a157d7	gprsAssociation does not add an rport parameter
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.7-001	FiveGLean.TS24229.registrationRedirect	c0f4f70a3ea88e64	14e1e6ca96f7e09f	efaf933d20000e5b	if refuses then some 305 else none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-046	FiveGLean.TS24229.ignoreRport_none	226986a6ed6f3fe3	8c985bbf60383f7e	05ff58ea01b40bb7	(ignoreRport v).hasParam "rport" = false
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-001	FiveGLean.TS24229.refusal	6dff2965c5b3d9cb	ab53fc04d90f6a0f	570c8d35aa4b9a47	start := .response (if overloaded then 503 else 500)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-002	FiveGLean.TS24229.refusal	97427b9b1d1729ae	ab53fc04d90f6a0f	570c8d35aa4b9a47	headers := (retryAfter.map fun n => hdr "Retry-After" (toString n)).toList
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-003	FiveGLean.TS24229.refusal	3c0e6cb194c11820	ab53fc04d90f6a0f	570c8d35aa4b9a47	start := .response (if overloaded then 503 else 500)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-004	FiveGLean.TS24229.refusal	bcd1113e6f3ad5aa	ab53fc04d90f6a0f	570c8d35aa4b9a47	headers := (retryAfter.map fun n => hdr "Retry-After" (toString n)).toList
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.7.2-017	FiveGLean.TS24229.resourceReason	646b0a26694eb9c0	3feae1e926bd12c7	58d7d6fc3697fa2f	Response-Source is built with a bare urn:3gpp:fe value and no side instead of the p-cscf.orig URN
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-007	FiveGLean.TS24229.provisionalFor	d1192f57d88c786d	2f137b98d38327b3	b0896181f1cdd8ab	if method = "INVITE" then some 100 else none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.3-003	FiveGLean.TS24229.provisionalFor	01ba5ba1ff08ed3f	2f137b98d38327b3	b0896181f1cdd8ab	if method = "INVITE" then some 100 else none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.9.1-001	FiveGLean.TS24229.provisionalFor	a403b048f022dec8	2f137b98d38327b3	b0896181f1cdd8ab	if method = "INVITE" then some 100 else none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.9.2-001	FiveGLean.TS24229.provisionalFor	a403b048f022dec8	2f137b98d38327b3	b0896181f1cdd8ab	if method = "INVITE" then some 100 else none
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.7.2-005	FiveGLean.TS24229.sessionRefresh	0c6902d182bab91f	611b2347a0b22a30	cb7ad3d13c9fb637	only a string naming RFC 4028 behind a permission flag
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.7.2-006	FiveGLean.TS24229.sessionRefresh	daddb843c3fa37eb	611b2347a0b22a30	cb7ad3d13c9fb637	only a string naming RFC 4028
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.7.3-001	FiveGLean.TS24229.sessionRefresh	55ce94f4ef0fe559	611b2347a0b22a30	cb7ad3d13c9fb637	only a string naming RFC 4028 behind a permission flag
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.7.3-002	FiveGLean.TS24229.sessionRefresh	daddb843c3fa37eb	611b2347a0b22a30	cb7ad3d13c9fb637	only a string naming RFC 4028
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-008	FiveGLean.TS24229.addAccessCharging	5d5d92af3efac7ca	c4afed52772ea7d8	406e0dc2a71de1c7	pv "access-network-charging-info" i
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.3-004	FiveGLean.TS24229.addAccessCharging	14b85078b9cdade6	c4afed52772ea7d8	406e0dc2a71de1c7	pv "access-network-charging-info" i
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.4-001	FiveGLean.TS24229.addAccessCharging	bc200aa2716a289a	c4afed52772ea7d8	406e0dc2a71de1c7	pv "access-network-charging-info" i
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.9.1-002	FiveGLean.TS24229.addAccessCharging	d7778bcabec6510a	c4afed52772ea7d8	406e0dc2a71de1c7	pv "access-network-charging-info" i
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.3-005	FiveGLean.TS24229.responseIcid	c9c6c403dae04d2a	cf1a6c8ad3d68dda	0ba1fc12b2ab7ba3	pv "icid-value" requestIcid
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.9.1-003	FiveGLean.TS24229.updatedCharging	eeaf36c8fc42769f	1da058bb1755a317	e06775e3bf398307	addAccessCharging updated vector
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.9.2-002	FiveGLean.TS24229.updatedCharging	a15f54968276b035	1da058bb1755a317	e06775e3bf398307	addAccessCharging updated vector
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-009	FiveGLean.TS24229.roamingFeatureCaps	2145dd01c41a32c1	8344cf5f1e7cd93b	c0d477c40f7c818f	if !(agreed && roamingVisited) then []
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-010	FiveGLean.TS24229.roamingFeatureCaps	0b2fa699d54c7ef4	8344cf5f1e7cd93b	c0d477c40f7c818f	[pv "+g.3gpp.trf" (if trafficLeg then u ++ ";iotl=homeA-visitedA" else u)]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-011	FiveGLean.TS24229.roamingFeatureCaps	cf00fdf887de8459	8344cf5f1e7cd93b	c0d477c40f7c818f	[pv "+g.3gpp.trf" (if trafficLeg then u ++ ";iotl=homeA-visitedA" else u)]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-012	FiveGLean.TS24229.roamingFeatureCaps	87e514147a58f5a8	8344cf5f1e7cd93b	c0d477c40f7c818f	params := [pv "+g.3gpp.mrb" u]
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.7.2-013	FiveGLean.TS24229.mrb_value	aeecd49c4d084021	461f637aed743fa5	610033a35416dc37	theorem covers one combination of inputs
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-014	FiveGLean.TS24229.transparentContact	5ab4f4bc70251f66	a9cb243b934217a5	eb194dac58514def	gruu || featureTag
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.3-006	FiveGLean.TS24229.transparentContact	5ab4f4bc70251f66	a9cb243b934217a5	eb194dac58514def	gruu || featureTag
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-015	FiveGLean.TS24229.inviteResourcePriority	45e4a3da39731cb4	eb6eef1ea46d60fc	236a1656d5fd3e9b	temporary.or (if mpsMessaging && msrp then stored else none)
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.7.2-016	FiveGLean.TS24229.inviteResourcePriority	ce6914896deac4b2	eb6eef1ea46d60fc	236a1656d5fd3e9b	the priority support condition is missing
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.9.1-004	FiveGLean.TS24229.inviteResourcePriority	139a7da8aaa989ff	eb6eef1ea46d60fc	236a1656d5fd3e9b	inviteResourcePriority does not adjust the priority treatment of dialogs
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.9.2-003	FiveGLean.TS24229.inviteResourcePriority	bad3016f9a432ad4	eb6eef1ea46d60fc	236a1656d5fd3e9b	inviteResourcePriority does not adjust the priority treatment of dialogs
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.2-018	FiveGLean.TS24229.inCallAccessUpdate	09e48e871ca3f7fa	ebb601687ecafc8b	3aec6504df93f087	(m.all "Feature-Caps").findSome? (·.paramValue? "+g.3gpp.in-call-access-update")
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.7.3-007	FiveGLean.TS24229.inCallAccessUpdate	2ad37ea5656d8295	ebb601687ecafc8b	3aec6504df93f087	(m.all "Feature-Caps").findSome? (·.paramValue? "+g.3gpp.in-call-access-update")
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.1-002	FiveGLean.TS24229.releaseReasonHeader	90275f137c7da9a5	00bf06e52c867b84	5c2391be50b843af	| .resourcesLost | .signallingLost | .psToCsHandover =>
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.1-001	FiveGLean.TS24229.cancelSignalling	341c91c697a235f4	c739bb66eb880fdd	d25b1fd68c4c9da3	⟨some { start := .request "CANCEL" "", headers := [releaseReasonHeader cause] }, none⟩
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.1-003	FiveGLean.TS24229.cancelSignalling	36ff79fd72159b28	c739bb66eb880fdd	d25b1fd68c4c9da3	| .received .. => [failureCause "2"]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.1-004	FiveGLean.TS24229.cancelMedia	8d4e211ae1c23002	f7490f000670f49f	03fca915bebc3787	if mediaRemovedInTime then ⟨none, none⟩
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.1-005	FiveGLean.TS24229.cancelMedia	b93cc26fd1043b0d	f7490f000670f49f	03fca915bebc3787	{ start := .response 500, headers := if received then [failureCause "1"] else [] }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.1-006	FiveGLean.TS24229.cancelMedia	46f1ebd2234a298f	f7490f000670f49f	03fca915bebc3787	{ start := .response 500, headers := if received then [failureCause "1"] else [] }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.1-007	FiveGLean.TS24229.cancelMedia	fd6a6831cf14692a	f7490f000670f49f	03fca915bebc3787	{ start := .request "CANCEL" "", headers := [releaseReasonHeader .resourcesLost] }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-002	FiveGLean.TS24229.byeToCalled	c7d74075ff24f4b9	5ca995d3283caea5	d717101de46451af	bye s.calledContact s.calledTo s.callingFrom s.callId (s.cseqToCalled + 1) s.routeToCalled
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-003	FiveGLean.TS24229.byeToCalled	60fa065f4fcec540	5ca995d3283caea5	d717101de46451af	bye s.calledContact s.calledTo s.callingFrom
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-039	FiveGLean.TS24229.byeToCalled	5586ecfeb57799c6	5ca995d3283caea5	d717101de46451af	bye s.calledContact s.calledTo s.callingFrom
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-040	FiveGLean.TS24229.byeToCalled	2ae8f24a611a7846	5ca995d3283caea5	d717101de46451af	bye s.calledContact s.calledTo s.callingFrom
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-025	FiveGLean.TS24229.byeToCalling	12a4c4fd43ef7335	42f348f2ddd780ff	0484fedcb1931033	bye uri s.callingFrom s.calledTo s.callId (s.cseqToCalling + 1) s.routeToCalling
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.8.1.2-026	FiveGLean.TS24229.byeToCalling	4fbb34f627026b82	42f348f2ddd780ff	0484fedcb1931033	the request URI is an argument, not the stored Contact of the calling user
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-027	FiveGLean.TS24229.byeToCalling	73506264283c3111	42f348f2ddd780ff	0484fedcb1931033	bye uri s.callingFrom s.calledTo
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-028	FiveGLean.TS24229.byeToCalling	dcbd3d60f87a2d4a	42f348f2ddd780ff	0484fedcb1931033	bye uri s.callingFrom s.calledTo
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-015	FiveGLean.TS24229.requestUriForUe	906527012a989184	bc36870737bd4a39	680921525e47aa4b	| some f => f
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-036	FiveGLean.TS24229.requestUriForUe	402d61b86c9ba16d	bc36870737bd4a39	680921525e47aa4b	| none => gruuAddress.getD contact
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-037	FiveGLean.TS24229.requestUriForUe	6e177c996c515728	bc36870737bd4a39	680921525e47aa4b	| none => gruuAddress.getD contact
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-038	FiveGLean.TS24229.requestUriForUe	3a6c5bcc239cc99e	bc36870737bd4a39	680921525e47aa4b	| some f => f
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-023	FiveGLean.TS24229.byeDestination	60d617bf7b551026	61e1e41c29673bb5	06d3445cb68951cb	flow.getD uri
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-024	FiveGLean.TS24229.byeDestination	28b80c17f9f42bb8	61e1e41c29673bb5	06d3445cb68951cb	flow.getD uri
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-046	FiveGLean.TS24229.byeDestination	f98be6fe18d4fcd2	61e1e41c29673bb5	06d3445cb68951cb	flow.getD uri
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-047	FiveGLean.TS24229.byeDestination	031cf2f263fb9632	61e1e41c29673bb5	06d3445cb68951cb	flow.getD uri
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-001	FiveGLean.TS24229.releaseDialog	8f7dda51d5b380fe	6dfd625be659c2f5	099a6af4633c6117	byeToCalled s cause extra ::
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-010	FiveGLean.TS24229.releaseDialog	b005bff82ffb07c4	6dfd625be659c2f5	099a6af4633c6117	byeToCalled s cause extra ::
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-011	FiveGLean.TS24229.releaseDialog	e01a51ad28f03751	6dfd625be659c2f5	099a6af4633c6117	(if cause = .disallowedSdp then [byeToCalling s other cause extra] else [])
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-012	FiveGLean.TS24229.releaseDialog	f6eaeccb0c39c812	6dfd625be659c2f5	099a6af4633c6117	let other := s.callingContact.getD s.callingFrom
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-033	FiveGLean.TS24229.releaseDialog_length	631a4b88343bb695	cd6d31b00cef422c	77c246cfd92a428f	theorem states the number of requests, not their destination
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.8.1.2-034	FiveGLean.TS24229.releaseDialog_length	3c5aa32415fc2acf	cd6d31b00cef422c	77c246cfd92a428f	theorem states two requests but not that the additional one goes to the called user
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-035	FiveGLean.TS24229.releaseDialog_length	ee4ecc7d294ce799	cd6d31b00cef422c	77c246cfd92a428f	theorem does not state the request URI
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-042	FiveGLean.TS24229.byeToCalled_cseq	4678da1f0b9fb444	405ca89c306c747c	fba9219b8daccf33	hdr "CSeq" (toString (s.cseqToCalled + 1) ++ " BYE") ∈
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-043	FiveGLean.TS24229.byeToCalled_cseq	9572eb67ae9b43f2	405ca89c306c747c	fba9219b8daccf33	theorem states the CSeq, not the Route =>byeToCalled_route
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-044	FiveGLean.TS24229.byeToCalled_cseq	74d4b5416938542f	405ca89c306c747c	fba9219b8daccf33	theorem states the CSeq, not the 488 Reason =>releaseReasonHeader
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-045	FiveGLean.TS24229.byeToCalled_cseq	9a72dec9feeb127f	405ca89c306c747c	fba9219b8daccf33	theorem states the CSeq, not the further header fields
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-030	FiveGLean.TS24229.byeToCalling_cseq	9643af7d14c80a52	d303a059387a9b7d	befe05d7c17ebc07	hdr "CSeq" (toString (s.cseqToCalling + 1) ++ " BYE") ∈ (byeToCalling s u c e).headers
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-031	FiveGLean.TS24229.byeToCalling_cseq	eb447addfe7ea0b5	d303a059387a9b7d	befe05d7c17ebc07	theorem states the CSeq, not the Route =>byeToCalling
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-041	FiveGLean.TS24229.byeToCalling_cseq	4f755c589707a711	d303a059387a9b7d	befe05d7c17ebc07	theorem states the CSeq, not the Call-ID
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-004	FiveGLean.TS24229.byeToCalled_identity	5586ecfeb57799c6	a4afe858203dc787	0d22d00575cc318f	[hdr "To" s.calledTo, hdr "From" s.callingFrom, hdr "Call-ID" s.callId]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-005	FiveGLean.TS24229.byeToCalled_identity	2ae8f24a611a7846	a4afe858203dc787	0d22d00575cc318f	[hdr "To" s.calledTo, hdr "From" s.callingFrom, hdr "Call-ID" s.callId]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-006	FiveGLean.TS24229.byeToCalled_identity	4f755c589707a711	a4afe858203dc787	0d22d00575cc318f	[hdr "To" s.calledTo, hdr "From" s.callingFrom, hdr "Call-ID" s.callId]
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-007	FiveGLean.TS24229.byeToCalled_identity	4678da1f0b9fb444	a4afe858203dc787	0d22d00575cc318f	theorem states the first three headers only, not CSeq
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-008	FiveGLean.TS24229.byeToCalled_route	9572eb67ae9b43f2	631aa14af2d19497	c9e76cb1f3aaec9b	(∀ r ∈ s.routeToCalled, hdr "Route" r ∈ (byeToCalled s c e).headers)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-009	FiveGLean.TS24229.byeToCalled_route	9a72dec9feeb127f	631aa14af2d19497	c9e76cb1f3aaec9b	∀ h ∈ e, h ∈ (byeToCalled s c e).headers
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-022	FiveGLean.TS24229.byeToCalled_route	9a72dec9feeb127f	631aa14af2d19497	c9e76cb1f3aaec9b	the sentence concerns the BYE towards the calling user
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-032	FiveGLean.TS24229.byeToCalled_route	9a72dec9feeb127f	631aa14af2d19497	c9e76cb1f3aaec9b	the sentence concerns the BYE towards the calling user
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-016	FiveGLean.TS24229.byeToCalling_identity	73506264283c3111	2a3e5c254aaf9495	c34ebdba0ce3826f	[hdr "To" s.callingFrom, hdr "From" s.calledTo, hdr "Call-ID" s.callId]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-017	FiveGLean.TS24229.byeToCalling_identity	dcbd3d60f87a2d4a	2a3e5c254aaf9495	c34ebdba0ce3826f	[hdr "To" s.callingFrom, hdr "From" s.calledTo, hdr "Call-ID" s.callId]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-018	FiveGLean.TS24229.byeToCalling_identity	4f755c589707a711	2a3e5c254aaf9495	c34ebdba0ce3826f	[hdr "To" s.callingFrom, hdr "From" s.calledTo, hdr "Call-ID" s.callId]
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-019	FiveGLean.TS24229.byeToCalling_identity	9643af7d14c80a52	2a3e5c254aaf9495	c34ebdba0ce3826f	theorem states the first three headers only, not CSeq =>byeToCalling_cseq
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-020	FiveGLean.TS24229.byeToCalling_route	eb447addfe7ea0b5	fcb181e02df09d6b	cd63769cc2a88db7	(∀ r ∈ s.routeToCalling, hdr "Route" r ∈ (byeToCalling s u c e).headers)
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.8.1.2-021	FiveGLean.TS24229.byeToCalling_route	74d4b5416938542f	fcb181e02df09d6b	cd63769cc2a88db7	theorem does not state the 488 response code =>releaseReasonHeader
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.8.1.2-029	FiveGLean.TS24229.byeToCalling_route	4f755c589707a711	fcb181e02df09d6b	cd63769cc2a88db7	theorem states Route and Reason, not the Call-ID =>byeToCalling_identity
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.8.1.2-013	FiveGLean.TS24229.requestUriForUe_gruu	402d61b86c9ba16d	f27af3ee186d7dee	872eaec9e3238ab7	theorem only covers the GRUU case without a flow
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-014	FiveGLean.TS24229.requestUriForUe_gruu	6e177c996c515728	f27af3ee186d7dee	872eaec9e3238ab7	requestUriForUe c (some a) none = a
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.2-048	FiveGLean.TS24229.forget	fa8075bb0bdf746a	639b83c679804e05	76237cb9515a96af	ds.filter (·.dialogId != dialogId)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.4-001	FiveGLean.TS24229.forget	139adc5909b84533	639b83c679804e05	76237cb9515a96af	ds.filter (·.dialogId != dialogId)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.2-001	FiveGLean.TS24229.forget	eb247f34df1c37dc	639b83c679804e05	76237cb9515a96af	ds.filter (·.dialogId != dialogId)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.3-001	FiveGLean.TS24229.forget	c169619bd1da0166	639b83c679804e05	76237cb9515a96af	ds.filter (·.dialogId != dialogId)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.8.1.3-001	FiveGLean.TS24229.onReleasingDialog	3a45974b7be24e02	ae252690249b620e	9e0c013f44515db7	if releasing then some 481 else none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-001	FiveGLean.TS24229.mustSubscribe	6286df0c35df5dfb	73576964dc818b0a	1ab720dede5197a3	!alreadyKnown.contains privateId
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-002	FiveGLean.TS24229.buildPcscfSubscribe	f45847b2fea58897	aeb97ee8ef43df3e	7c21170a80a84c0f	start := .request "SUBSCRIBE" (subscribeUri c)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-003	FiveGLean.TS24229.buildPcscfSubscribe	dedb717cd21a752d	aeb97ee8ef43df3e	7c21170a80a84c0f	[hdr "From" c.pcscfUri, hdr "To" c.defaultIdentity, hdr "Event" "reg",
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-004	FiveGLean.TS24229.buildPcscfSubscribe	c031c75280a732b1	aeb97ee8ef43df3e	7c21170a80a84c0f	[hdr "From" c.pcscfUri, hdr "To" c.defaultIdentity, hdr "Event" "reg",
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-005	FiveGLean.TS24229.buildPcscfSubscribe	046a232b3e6dea7d	aeb97ee8ef43df3e	7c21170a80a84c0f	[hdr "From" c.pcscfUri, hdr "To" c.defaultIdentity, hdr "Event" "reg",
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-006	FiveGLean.TS24229.subscribe_outlives_registration	4870a9346b4920a3	91be94824bf1d2a1	727ddfa3ebf9de07	(buildPcscfSubscribe c).header? "Expires" =
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.3-007	FiveGLean.TS24229.subscribe_outlives_registration	4dbc57b743328b1b	91be94824bf1d2a1	727ddfa3ebf9de07	theorem states the Expires value, not the asserted identity =>assertedIdentity
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.3-008	FiveGLean.TS24229.subscribe_outlives_registration	3ca3fb0506b8266a	91be94824bf1d2a1	727ddfa3ebf9de07	theorem states the Expires value, not the charging vector
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-009	FiveGLean.TS24229.subscribe_no_term_ioi	f0ea9cffea1f44e9	6ee6a87d09128258	6e880149336fe2c7	h.paramValue? "orig-ioi" == some c.network && !h.hasParam "term-ioi"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-010	FiveGLean.TS24229.subscribe_no_term_ioi	dacb45c5b9f428d3	6ee6a87d09128258	6e880149336fe2c7	h.paramValue? "orig-ioi" == some c.network && !h.hasParam "term-ioi"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-011	FiveGLean.TS24229.subscribeNextHop	4817e4403f28ca8b	6dea5bf49566dbf1	71c1bbcbb33545c7	nextHopKind visited ibcfRequired
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-012	FiveGLean.TS24229.subscribeNextHop	7568ebfdef3978b8	6dea5bf49566dbf1	71c1bbcbb33545c7	nextHopKind visited ibcfRequired
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-013	FiveGLean.TS24229.pcscfOnNotify	62b4adca5978bab0	e8bf89fdf8c320b0	882dc47f3b22db53	{ established := true,
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.3-014	FiveGLean.TS24229.pcscfOnNotify	db51e507ee285058	e8bf89fdf8c320b0	882dc47f3b22db53	only a flag is set, the dialog information is not stored
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-015	FiveGLean.TS24229.pcscfOnNotify	3d5567adaae01530	e8bf89fdf8c320b0	882dc47f3b22db53	expiresAt := now + (stateExpires.or okExpires).getD 0
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.3-016	FiveGLean.TS24229.pcscfOnNotify	cfbb864c35619fd0	e8bf89fdf8c320b0	882dc47f3b22db53	following the RFC 6665 procedures is not expressed
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.3-017	FiveGLean.TS24229.pcscfOnNotify_mps	c857610321d567e5	3225ba3b198413c8	44bc9bcb3c80ff4b	theorem states the MPS mark, not icid and orig-ioi =>pcscfOnNotify
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.3-020	FiveGLean.TS24229.pcscfOnNotify_mps	3dbf2749a829117a	3225ba3b198413c8	44bc9bcb3c80ff4b	theorem only restates the mps argument
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.3-021	FiveGLean.TS24229.pcscfOnNotify_mps	f7c199690e5e2904	3225ba3b198413c8	44bc9bcb3c80ff4b	theorem only restates the mps argument
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-018	FiveGLean.TS24229.notifyResponseVector	f88dd545620d6323	bb5a669fe75a014a	c95d170c121143af	params := (origIoi.map (pv "orig-ioi")).toList ++
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-019	FiveGLean.TS24229.notifyResponseVector	9f1a618db8628050	bb5a669fe75a014a	c95d170c121143af	[pv "term-ioi" network, pv "icid-value" icid] }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-022	FiveGLean.TS24229.pcscfRefreshAfter	b5b8b2da2c741c30	5d891c7487df1589	5227d7cdc60fc1c7	refreshAfter initial
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-023	FiveGLean.TS24229.onPcscfRefreshFailure	0212308fe7edd31f	9e0a1b775fccd009	8fdb0817b7f79553	else (s, false)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.3-024	FiveGLean.TS24229.onPcscfRefreshFailure	26dab87ebb40d4e8	9e0a1b775fccd009	8fdb0817b7f79553	if code = 481 then ({ s with established := false, expiresAt := 0 }, true)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-004	FiveGLean.TS24229.NotifyRegistration.identity	27fe1bfd0db96e80	893207720a97b4f7	3395f70ed014aa83	r.wildcard.getD r.aor
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-005	FiveGLean.TS24229.activates	a1d1898ca8efc8e0	c7f0e2d2ec83d6bf	d1eb9b9c20f1350f	!c.terminated && (c.event == "registered" || c.event == "created")
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.4-006	FiveGLean.TS24229.activates	958e672295dba1e0	c7f0e2d2ec83d6bf	d1eb9b9c20f1350f	activates does not compare the contact URI =>applyRegistration
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-007	FiveGLean.TS24229.bindContact	23db2447855afe7b	8dbd50999b113785	0543964f48df7f07	{ impu := impu, contact := contact, policy := policy } ::
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.4-008	FiveGLean.TS24229.bindContact	043bdc17442436f7	8dbd50999b113785	0543964f48df7f07	display names and parameters are not bound
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-009	FiveGLean.TS24229.bindContact	3aa953629a4c927b	8dbd50999b113785	0543964f48df7f07	{ impu := impu, contact := contact, policy := policy } ::
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-010	FiveGLean.TS24229.applyRegistration	04a91b934d3833e8	3cd9fb20265f7b98	db78a312e3339087	acc.filter fun b => !(b.impu == r.identity && b.contact == c.uri)
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.4-011	FiveGLean.TS24229.applyRegistration	06d0f9a58f50ae0d	3cd9fb20265f7b98	db78a312e3339087	the contact URI and event conditions are not checked for a terminated registration
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.4-001	FiveGLean.TS24229.applyNotify	4ee204bf79780cf3	554076b2b11eb1e7	5f26abad5b87fe8f	only the registration elements are processed, not the dialog and expiry steps
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.4-002	FiveGLean.TS24229.applyNotify	e13c92929426a0d0	554076b2b11eb1e7	5f26abad5b87fe8f	applyNotify does not store dialog information
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.4-003	FiveGLean.TS24229.applyNotify	e6aafdf1ae4a5c81	554076b2b11eb1e7	5f26abad5b87fe8f	applyNotify does not store the expiration time =>pcscfOnNotify
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.2-001	FiveGLean.TS24229.applyNotify	cc9e22e986e0f99d	554076b2b11eb1e7	5f26abad5b87fe8f	rs.foldl (applyRegistration ue) bs
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-012	FiveGLean.TS24229.storeNotifyCharging	f143ef602fc7846a	2d7ba170818357a3	d31f844b7cc75623	{ s with origIoi := origIoi.or s.origIoi }
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.4-013	FiveGLean.TS24229.storeNotifyCharging	f88dd545620d6323	2d7ba170818357a3	d31f844b7cc75623	storeNotifyCharging does not build the response vector =>notifyResponseVector
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.4-014	FiveGLean.TS24229.storeNotifyCharging	70ae03bef12b2edb	2d7ba170818357a3	d31f844b7cc75623	storeNotifyCharging does not build the response vector =>notifyResponseVector
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.2-003	FiveGLean.TS24229.storeNotifyCharging	468ab426c59cac3d	2d7ba170818357a3	d31f844b7cc75623	{ s with origIoi := origIoi.or s.origIoi }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.2-004	FiveGLean.TS24229.dialogResponseVector	f88dd545620d6323	1d233d5c92732dd7	7f95c4979cd86623	notifyResponseVector s.origIoi network (s.icid.getD "")
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.2-005	FiveGLean.TS24229.dialogResponseVector	70ae03bef12b2edb	1d233d5c92732dd7	7f95c4979cd86623	notifyResponseVector s.origIoi network (s.icid.getD "")
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-015	FiveGLean.TS24229.subscriptionAfter	236062659623b777	593e60420ac5d094	c75b379f021c3f33	if stateTerminated then .closed else if bs.isEmpty then .release else .keep
+link	24229-c8ccef55-0664c4	noreq	REQ-24229-5.2.4-016	FiveGLean.TS24229.subscriptionAfter	974d606bf7d253f8	593e60420ac5d094	c75b379f021c3f33	describes what the P-CSCF will receive from the S-CSCF
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-017	FiveGLean.TS24229.subscriptionAfter	f96ab64042a00174	593e60420ac5d094	c75b379f021c3f33	if stateTerminated then .closed else if bs.isEmpty then .release else .keep
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.1-001	FiveGLean.TS24229.deregister	cbde4b4478958f76	6ab2e1cc14a24a59	544aa0a0d02f9117	if c.expires ≠ 0 then bs
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.5.1-002	FiveGLean.TS24229.deregister	e4b8b1ea5ea9d8f1	6ab2e1cc14a24a59	544aa0a0d02f9117	only the removal of bindings is covered, not the follow-up steps of the lead-in
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.1-003	FiveGLean.TS24229.releasable	463709f371adea60	1b7ad32abb42dfd5	6940a1ad822df283	| none => bs.isEmpty
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.1-004	FiveGLean.TS24229.releasable	c34bdb9a45e29ea1	1b7ad32abb42dfd5	6940a1ad822df283	| some f => bs.all (·.regId != some f)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.5.2-002	FiveGLean.TS24229.shortensAssociations	5fb7e7b0133257d2	df2139f2e197408b	690ea93182ff51a3	(allTerminated && stateTerminated) || bs.isEmpty
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-018	FiveGLean.TS24229.applyRegistration_activates	42322281f1e516b6	ea73ea21fab252a7	5bc74194af579fd7	applyRegistration ue bs { aor := aor, terminated := false, contacts := [c] } =
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-019	FiveGLean.TS24229.applyRegistration_ends	fa5717f9b12bfbae	fd967c7cc927c4d9	29f17733f3826acb	(hu : c.uri = ue) (ht : c.terminated = true) (he : c.event ∈ endingEvents)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-020	FiveGLean.TS24229.applyRegistration_ends	958e672295dba1e0	fd967c7cc927c4d9	29f17733f3826acb	(hu : c.uri = ue) (ht : c.terminated = true) (he : c.event ∈ endingEvents)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.4-021	FiveGLean.TS24229.applyRegistration_ends	2d9d5307b7dc001e	fd967c7cc927c4d9	29f17733f3826acb	(hu : c.uri = ue) (ht : c.terminated = true) (he : c.event ∈ endingEvents)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-002	FiveGLean.TS24229.incoming	39a82743cb363686	27e083f8a2381500	942adfcc1209f74b	else if pcrf then .notFound (some imsi)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-003	FiveGLean.TS24229.incoming	1e70782ee2a38b61	27e083f8a2381500	942adfcc1209f74b	else if pcrf then .notFound (some imsi)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-004	FiveGLean.TS24229.incoming	bc23a5099c3e04c5	27e083f8a2381500	942adfcc1209f74b	else if pcrf then .notFound (some imsi)
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-006	FiveGLean.TS24229.incoming	139bd1e040375482	27e083f8a2381500	942adfcc1209f74b	| none => if hss && !bound then .notFound none else .proceed
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-005	FiveGLean.TS24229.removeRestorationInfo	da827c9b00d65873	2510b83122ef01cc	3612d800f53257d7	if pcrf then m.remove "Restoration-Info" else m
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.1-001	FiveGLean.TS24229.terminatingLogging	9539847969d5c2ba	accce45017a930c7	3d0af5d3ecbd7c47	logging ignores the logme parameter of requests
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.2-001	FiveGLean.TS24229.terminatingLogging	13560375c6b3616f	accce45017a930c7	3d0af5d3ecbd7c47	logging inProgress startTrigger stopTrigger
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.2-002	FiveGLean.TS24229.terminatingLogging	b8c26c545b42dc62	accce45017a930c7	3d0af5d3ecbd7c47	appending the logme parameter and deciding whether to log are not expressed
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-007	FiveGLean.TS24229.mediaAllowed	44010289f8cd6e87	5b6f5128b8eaf887	acc2b95bc4fa3793	earlyMediaAuthorised || finalOk
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.2-003	FiveGLean.TS24229.mediaAllowed	44010289f8cd6e87	5b6f5128b8eaf887	acc2b95bc4fa3793	earlyMediaAuthorised || finalOk
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-008	FiveGLean.TS24229.earlyMediaFromUe	700c84dfa5dfe973	71298b58aa1f0eda	9d2613b7c5e51907	else if setInactive then value.map fun _ => "inactive"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.1-009	FiveGLean.TS24229.earlyMediaFromUe	7f5a17c579fb5b4a	71298b58aa1f0eda	9d2613b7c5e51907	if authorised then value
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.2-004	FiveGLean.TS24229.earlyMediaFromUe	700c84dfa5dfe973	71298b58aa1f0eda	9d2613b7c5e51907	else if setInactive then value.map fun _ => "inactive"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.2-005	FiveGLean.TS24229.earlyMediaFromUe	deaac15bcb64005a	71298b58aa1f0eda	9d2613b7c5e51907	if authorised then value
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.3-001	FiveGLean.TS24229.storeRequest	9fed34caf5205f8d	7f77743415e05410	520f7e4576667cd3	only part of the listed steps is covered
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.7-001	FiveGLean.TS24229.storeRequest	f3d1aef436ff00d9	7f77743415e05410	520f7e4576667cd3	only part of the listed steps is covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.3-002	FiveGLean.TS24229.needsTlsSetup	b3ad5a63dcfe39c7	6570f0bf8740f7f3	07e7652b3ca861c7	staticMode && !associationExists
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.3-003	FiveGLean.TS24229.needsTlsSetup	b6a733ffe0fbad25	6570f0bf8740f7f3	07e7652b3ca861c7	sending over the secure connection once set up is not expressed
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.7-002	FiveGLean.TS24229.needsTlsSetup	25c8519c39f64884	6570f0bf8740f7f3	07e7652b3ca861c7	staticMode && !associationExists
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.7-003	FiveGLean.TS24229.needsTlsSetup	fee265a248982b2d	6570f0bf8740f7f3	07e7652b3ca861c7	sending over the secure connection once set up is not expressed
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.5-001	FiveGLean.TS24229.refreshDialog	2de97d33c0cd133b	8769c67e9cb3ab09	3618e87c38492123	sending over the established TLS session and other listed steps are not covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.5-002	FiveGLean.TS24229.refreshDialog	79869f1bfe0bdd79	8769c67e9cb3ab09	3618e87c38492123	via := via :: req.values "Via",
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.5-003	FiveGLean.TS24229.refreshDialog	d94f764a2c0cef2e	8769c67e9cb3ab09	3618e87c38492123	via := via :: req.values "Via",
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.9-001	FiveGLean.TS24229.subsequentToUe	8d6fa497d987180c	5faf15bec6f64b29	009917890e86f987	sending over the established TLS session and other listed steps are not covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.9-002	FiveGLean.TS24229.subsequentToUe	79869f1bfe0bdd79	5faf15bec6f64b29	009917890e86f987	via := via :: req.values "Via", cseq := some cseq,
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.9-003	FiveGLean.TS24229.subsequentToUe	d94f764a2c0cef2e	5faf15bec6f64b29	009917890e86f987	via := via :: req.values "Via", cseq := some cseq,
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.4-021	FiveGLean.TS24229.checkVia	a3f3ebdca2931420	441c6694c47ae82b	b9846e11fe83159b	only the Via verification is covered, not the charging vector step
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-022	FiveGLean.TS24229.checkVia	a2f19564bca39608	441c6694c47ae82b	b9846e11fe83159b	if got = saved then .forward got
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-023	FiveGLean.TS24229.checkVia	51ca680ce380c663	441c6694c47ae82b	b9846e11fe83159b	if got = saved then .forward got
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-024	FiveGLean.TS24229.checkVia	5501a97e515a5eb9	441c6694c47ae82b	b9846e11fe83159b	else if discardOnFailure then .discard
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-025	FiveGLean.TS24229.checkVia_forward	1881b40c787cf929	39144bdaa61ac756	782fb50a833a4b0f	theorem only states the forwarded list, not the discard =>checkVia
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-026	FiveGLean.TS24229.checkVia_forward	c79b9d05393693ac	39144bdaa61ac756	782fb50a833a4b0f	l = s := by
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.6-014	FiveGLean.TS24229.checkVia_forward	a2f19564bca39608	39144bdaa61ac756	782fb50a833a4b0f	theorem only states the forwarded list, not the verification =>checkViaOther
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.6-015	FiveGLean.TS24229.checkVia_forward	51ca680ce380c663	39144bdaa61ac756	782fb50a833a4b0f	theorem only states the forwarded list
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.6-013	FiveGLean.TS24229.checkViaOther	a3f3ebdca2931420	07677badb0883ca7	b8f38837afc8ce43	only the Via verification is covered, not the charging vector step
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-016	FiveGLean.TS24229.checkViaOther	fab3d4f137f912a9	07677badb0883ca7	b8f38837afc8ce43	checkVia saved got discardOnFailure
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-017	FiveGLean.TS24229.checkViaOther	1881b40c787cf929	07677badb0883ca7	b8f38837afc8ce43	checkVia saved got discardOnFailure
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-018	FiveGLean.TS24229.checkViaOther	c79b9d05393693ac	07677badb0883ca7	b8f38837afc8ce43	checkVia saved got discardOnFailure
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.8-001	FiveGLean.TS24229.checkViaStandalone	577af5ebf10716e2	5806e67c7df3fdf3	bc036cf119825e93	only the Via verification is covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.8-002	FiveGLean.TS24229.checkViaStandalone	a2f19564bca39608	5806e67c7df3fdf3	bc036cf119825e93	checkVia saved got discardOnFailure
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.8-003	FiveGLean.TS24229.checkViaStandalone	51ca680ce380c663	5806e67c7df3fdf3	bc036cf119825e93	checkVia saved got discardOnFailure
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.8-004	FiveGLean.TS24229.checkViaStandalone	5501a97e515a5eb9	5806e67c7df3fdf3	bc036cf119825e93	checkVia saved got discardOnFailure
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.10-001	FiveGLean.TS24229.checkViaSubsequent	577af5ebf10716e2	a5b3b5c3ee8b3471	d0934482258b2a4b	only the Via verification is covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.10-002	FiveGLean.TS24229.checkViaSubsequent	a2f19564bca39608	a5b3b5c3ee8b3471	d0934482258b2a4b	checkVia saved got discardOnFailure
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.8-005	FiveGLean.TS24229.checkViaSubsequent	1881b40c787cf929	a5b3b5c3ee8b3471	d0934482258b2a4b	the sentence belongs to the standalone response procedure =>checkViaStandalone
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.8-006	FiveGLean.TS24229.checkViaSubsequent	fdc2427637bcc67a	a5b3b5c3ee8b3471	d0934482258b2a4b	the sentence belongs to the standalone response procedure
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.10-003	FiveGLean.TS24229.checkViaSubsequent_forward	51ca680ce380c663	a0a0b5eb4303ca7b	867922b8ca0741c7	theorem only states the forwarded list =>checkViaSubsequent
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.10-004	FiveGLean.TS24229.checkViaSubsequent_forward	5501a97e515a5eb9	a0a0b5eb4303ca7b	867922b8ca0741c7	theorem only states the forwarded list =>checkViaSubsequent
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.10-005	FiveGLean.TS24229.checkViaSubsequent_forward	1881b40c787cf929	a0a0b5eb4303ca7b	867922b8ca0741c7	theorem only states the forwarded list, not the discard =>checkViaSubsequent
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.10-006	FiveGLean.TS24229.checkViaSubsequent_forward	c79b9d05393693ac	a0a0b5eb4303ca7b	867922b8ca0741c7	(h : checkViaSubsequent s g b = .forward l) : l = s
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-004	FiveGLean.TS24229.checkRecordRoute	fdc2427637bcc67a	d9730b2af6a5daca	8428174b207587d7	checkRecordRoute checks Record-Route, not Via
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-005	FiveGLean.TS24229.checkRecordRoute	563abdbcb1e0c2aa	d9730b2af6a5daca	8428174b207587d7	if request.isSublist response then .forward response
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-006	FiveGLean.TS24229.checkRecordRoute	db1950b33e3ce8d4	d9730b2af6a5daca	8428174b207587d7	if request.isSublist response then .forward response
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-007	FiveGLean.TS24229.checkRecordRoute	fab3d4f137f912a9	d9730b2af6a5daca	8428174b207587d7	else if discardOnFailure then .discard
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-002	FiveGLean.TS24229.checkRecordRoute_failure	fab3d4f137f912a9	685a4ab9af8760da	e26a7a7bd0bdcfaf	theorem is about the Record-Route failure, not the Via verification
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-003	FiveGLean.TS24229.checkRecordRoute_failure	1881b40c787cf929	685a4ab9af8760da	e26a7a7bd0bdcfaf	theorem is about the Record-Route failure, not the Via verification
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-008	FiveGLean.TS24229.checkRecordRoute_failure	1881b40c787cf929	685a4ab9af8760da	e26a7a7bd0bdcfaf	checkRecordRoute q o r b = if b then .discard else .forward (o :: q)
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-009	FiveGLean.TS24229.rewriteEntry	0493e9379d527ddf	91151a60a7299680	f938529e4971bed7	rewriteEntry rewrites one entry and does not replace the Record-Route list =>checkRecordRoute
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-013	FiveGLean.TS24229.rewriteEntry	8f9d874c830dd7fb	91151a60a7299680	f938529e4971bed7	params := e.params.filter (·.name != "comp") }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-014	FiveGLean.TS24229.rewriteEntry	0b9e1120ee0ef876	91151a60a7299680	f938529e4971bed7	{ host := host, port := port, token := flow.or e.token,
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.4-019	FiveGLean.TS24229.rewriteEntry	8639b2af5b2e00ea	91151a60a7299680	f938529e4971bed7	the ob parameter is not copied from the Route header field of the request
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-015	FiveGLean.TS24229.rewriteEntry_no_comp	0480fc125ae30fd2	e9845f081f3e6fac	74b51087cc111e5b	(rewriteEntry h p f e).host = h ∧ (rewriteEntry h p f e).port = p
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-016	FiveGLean.TS24229.rewriteEntry_no_comp	16abc4b6f88dfb0e	e9845f081f3e6fac	74b51087cc111e5b	(rewriteEntry h p f e).host = h ∧ (rewriteEntry h p f e).port = p
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-017	FiveGLean.TS24229.rewriteEntry_no_comp	a0f8a31f6172a910	e9845f081f3e6fac	74b51087cc111e5b	(rewriteEntry h p f e).host = h ∧ (rewriteEntry h p f e).port = p
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-018	FiveGLean.TS24229.rewriteEntry_no_comp	127fba6f660f0749	e9845f081f3e6fac	74b51087cc111e5b	(rewriteEntry h p f e).params.all (·.name != "comp") = true
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-010	FiveGLean.TS24229.rewriteEntry_flow	0480fc125ae30fd2	72368a1c82780b1c	72b9d79f780fddc7	theorem states the flow token, not the host form =>rewriteEntry
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-011	FiveGLean.TS24229.rewriteEntry_flow	16abc4b6f88dfb0e	72368a1c82780b1c	72b9d79f780fddc7	theorem states the flow token, not the host form =>rewriteEntry
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.4-012	FiveGLean.TS24229.rewriteEntry_flow	a0f8a31f6172a910	72368a1c82780b1c	72b9d79f780fddc7	theorem states the flow token, not the host form
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-027	FiveGLean.TS24229.responseVector	6d393b28386c9540	6933f10ae3ff1f9b	650108f5b371b50f	(d.icid.map (pv "icid-value")).toList
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-028	FiveGLean.TS24229.responseVector	cc74be04264ce089	6933f10ae3ff1f9b	650108f5b371b50f	(d.origIoi.map (pv "orig-ioi")).toList
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.4-029	FiveGLean.TS24229.responseVector	e0227f1ad408fa9b	6933f10ae3ff1f9b	650108f5b371b50f	[pv "term-ioi" network]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-019	FiveGLean.TS24229.dialogResponseChargingVector	6e1ebde661a8430b	d87df5f0f52a8e10	e5386636e3bff4af	responseVector d network none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-020	FiveGLean.TS24229.dialogResponseChargingVector	cc74be04264ce089	d87df5f0f52a8e10	e5386636e3bff4af	responseVector d network none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-021	FiveGLean.TS24229.dialogResponseChargingVector	e0227f1ad408fa9b	d87df5f0f52a8e10	e5386636e3bff4af	responseVector d network none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.10-007	FiveGLean.TS24229.subsequentResponseVector	73f4c4fee4e2b761	e79929c6122e2464	58583a085f44b843	responseVector d network none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.10-008	FiveGLean.TS24229.subsequentResponseVector	cc74be04264ce089	e79929c6122e2464	58583a085f44b843	responseVector d network none
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.10-009	FiveGLean.TS24229.subsequentResponseVector	e0227f1ad408fa9b	e79929c6122e2464	58583a085f44b843	responseVector d network none
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.6-002	FiveGLean.TS24229.checkVia_failure	a2f19564bca39608	c12b1b78953ef823	62998bb00cab2def	theorem only covers the failing case
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.6-003	FiveGLean.TS24229.checkVia_failure	51ca680ce380c663	c12b1b78953ef823	62998bb00cab2def	theorem only covers the failing case
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-004	FiveGLean.TS24229.checkVia_failure	fab3d4f137f912a9	c12b1b78953ef823	62998bb00cab2def	checkVia s g b = if b then .discard else .forward s
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-005	FiveGLean.TS24229.checkVia_failure	1881b40c787cf929	c12b1b78953ef823	62998bb00cab2def	checkVia s g b = if b then .discard else .forward s
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.6-010	FiveGLean.TS24229.responseVector_term	6e1ebde661a8430b	8034f7dc51a4134c	097b0123fb8fac93	theorem only states term-ioi membership, not the icid-value =>dialogResponseChargingVector
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.6-011	FiveGLean.TS24229.responseVector_term	cc74be04264ce089	8034f7dc51a4134c	097b0123fb8fac93	theorem only states term-ioi membership, not the orig-ioi =>responseVector
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-012	FiveGLean.TS24229.responseVector_term	e0227f1ad408fa9b	8034f7dc51a4134c	097b0123fb8fac93	pv "term-ioi" n ∈ (dialogResponseChargingVector d n).params
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.4-001	FiveGLean.TS24229.assertResponder	3988983d5b3d9137	cd2960f990a94b56	ab007d14dd2d1d53	only the preferred identity and asserted identity steps of the listed actions are covered
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.4-020	FiveGLean.TS24229.onRefreshResponse	488eb22844bebcb6	c263384423d92df4	a21fdda1321aedc7	the GRUU is neither saved nor associated with the contact address
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.6.4.6-001	FiveGLean.TS24229.onRefreshResponse	43eb682659991f30	c263384423d92df4	a21fdda1321aedc7	only the Contact replacement of the listed steps is covered
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.6-006	FiveGLean.TS24229.onRefreshResponse	fdc2427637bcc67a	c263384423d92df4	a21fdda1321aedc7	onRefreshResponse does not replace Via header fields
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-007	FiveGLean.TS24229.onRefreshResponse	5d5384674f620ddd	c263384423d92df4	a21fdda1321aedc7	contact := ((resp.header? "Contact").map (·.value)).or d.contact
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.6-008	FiveGLean.TS24229.echoFeatureCaps	8ad10edf0656d1db	a27089ceb2354dd9	3a756b9ce0f7054b	echoFeatureCaps does not save the GRUU
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.6-009	FiveGLean.TS24229.echoFeatureCaps	46779ddde8367767	a27089ceb2354dd9	3a756b9ce0f7054b	resp.add inserted
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.3-004	FiveGLean.TS24229.storeRequest_route	35a0ed2ce0a81323	08a499144d0d201d	6bed523e4df597b7	(storeRequest own via fe req).route = req.values "Record-Route"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.3-005	FiveGLean.TS24229.pcscfRecordRoute_protected	79869f1bfe0bdd79	0d52e937956e0039	67e113c740b1dc37	(storeRequest ("sip:" ++ pcscfSentBy h (some p) u) via fe req).recordRoute.head? =
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.3-006	FiveGLean.TS24229.pcscfRecordRoute_protected	d94f764a2c0cef2e	0d52e937956e0039	67e113c740b1dc37	(storeRequest ("sip:" ++ pcscfSentBy h (some p) u) via fe req).recordRoute.head? =
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.3-007	FiveGLean.TS24229.pcscfVia_protected	79869f1bfe0bdd79	e7effc086a6403a6	bed8ddf0946cbbaf	(storeRequest own (pcscfSentBy h (some p) u) fe req).via.head? =
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.3-008	FiveGLean.TS24229.pcscfVia_protected	d94f764a2c0cef2e	e7effc086a6403a6	bed8ddf0946cbbaf	(storeRequest own (pcscfSentBy h (some p) u) fe req).via.head? =
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.5-004	FiveGLean.TS24229.refreshDialog_entry	79869f1bfe0bdd79	bd8af6a466b5e17b	5dd988ffbd47ce43	(refreshDialog ("sip:" ++ pcscfSentBy h (some p) u) via cseq req d).recordRoute.head? =
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.5-005	FiveGLean.TS24229.refreshDialog_entry	d94f764a2c0cef2e	bd8af6a466b5e17b	5dd988ffbd47ce43	(refreshDialog ("sip:" ++ pcscfSentBy h (some p) u) via cseq req d).recordRoute.head? =
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.5-006	FiveGLean.TS24229.refreshDialog_origIoi	53ddc96f0be7860c	6567da2e69910c71	f8b3fe06a2f5178f	(refreshDialog own via cseq req d).origIoi = some o
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.7-004	FiveGLean.TS24229.standaloneRequest_entry	79869f1bfe0bdd79	543a55fde6a1486e	5214e2df996eb06f	theorem states the Record-Route head, not the Via entry =>pcscfVia_protected
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.2.6.4.7-005	FiveGLean.TS24229.standaloneRequest_entry	d94f764a2c0cef2e	543a55fde6a1486e	5214e2df996eb06f	theorem states the Record-Route head, not the Via entry =>pcscfVia_protected
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.6.4.9-004	FiveGLean.TS24229.subsequentToUe_origIoi	53ddc96f0be7860c	2838736e39b57850	1ddae36dacac149b	(subsequentToUe via cseq req d).origIoi = some o
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.2.2.2-001	FiveGLean.TS24229.markIntegrity	34bf98fb1d1f8327	416f9f95193f6593	c461780eed310deb	only the integrity-protected step of the listed actions is covered
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.2.2.2-002	FiveGLean.TS24229.markIntegrity	94d633554eb78c79	416f9f95193f6593	c461780eed310deb	{ m with headers := m.headers.map (setIntegrity (akaIntegrity r)) }
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.3-011	FiveGLean.TS24229.challenge	c135d9db72970e96	e2be0a71201cf8eb	815da71dbcb5058f	st.pending.filter (fun p => !(p.impu == d.impu && p.privateId == d.privateId))
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.4.1.2.3-012	FiveGLean.TS24229.challenge	a04c79c9ba91e600	e2be0a71201cf8eb	815da71dbcb5058f	no reg-await-auth timer is modelled
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.3-013	FiveGLean.TS24229.challenge	40b183b08310990d	e2be0a71201cf8eb	815da71dbcb5058f	st.pending.filter (fun p => !(p.impu == d.impu && p.privateId == d.privateId))
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.2-029	FiveGLean.TS24229.registrationOk	02cbb2a033c2c388	dac5670129e3569b	6ceb76bdc83ff7c3	successResponse
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.4.1.2.2A-036	FiveGLean.TS24229.registrationOk	02cbb2a033c2c388	dac5670129e3569b	6ceb76bdc83ff7c3	the digest authentication information of the 200 OK is not included
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.2-026	FiveGLean.TS24229.accept_binds_lifetime	546394835ae21210	309f83649311bb00	27e2b6c604e86a83	expiresAt := now + min d.expires c.maxExpires
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.2A-033	FiveGLean.TS24229.accept_binds_lifetime	546394835ae21210	309f83649311bb00	27e2b6c604e86a83	expiresAt := now + min d.expires c.maxExpires
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-5.4.1.2.1-016	FiveGLean.TS24229.register	4928e81c1718d7f4	9f29223a4829ab1c	9db78199a60190b7	register does not handle a challenge deemed invalid by the UE
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.4.1.2.2-001	FiveGLean.TS24229.register	9939240546fc6a4d	9f29223a4829ab1c	9db78199a60190b7	the tls-connected value is refused instead of being handled
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-5.4.1.2.2-004	FiveGLean.TS24229.register	996a96ad8ad07867	9f29223a4829ab1c	9db78199a60190b7	a REGISTER without integrity-protected is refused instead of authenticated
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.2-005	FiveGLean.TS24229.register	9a80789fcac1e461	9f29223a4829ab1c	9db78199a60190b7	| some "yes" => protectedRegister c now st d
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-004	FiveGLean.TS24229.rolesOf	d58ff842c9c820ff	143698a5314df0d8	3a4949598f959a47	| .ue | .mgcf | .asTerminating
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-007	FiveGLean.TS24229.rolesOf	b27e0cf10d1c9fff	143698a5314df0d8	3a4949598f959a47	| .pcscf | .ibcf | .ecscf | .iscGateway => .proxy :: (if gateway then [.ua] else [])
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-010	FiveGLean.TS24229.rolesOf	80b7236a677271b9	143698a5314df0d8	3a4949598f959a47	| .icscf | .bgcf | .asProxy => [.proxy]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-011	FiveGLean.TS24229.rolesOf	698de0d84cdc93ec	143698a5314df0d8	3a4949598f959a47	| .scscf => [.proxy, .registrar] ++ (if gateway then [.ua] else [])
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-018	FiveGLean.TS24229.proxy_roles	17a844e83e562bf0	ad0bc320543f088d	cddd6a93940c17ef	rolesOf g .mgcf = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-019	FiveGLean.TS24229.proxy_roles	e06b7631072ad5eb	ad0bc320543f088d	cddd6a93940c17ef	rolesOf g .bgcf = [.proxy]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-020	FiveGLean.TS24229.proxy_roles	16b5d4930e352611	ad0bc320543f088d	cddd6a93940c17ef	rolesOf g .asTerminating = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-021	FiveGLean.TS24229.proxy_roles	f6cc73656d54a16a	ad0bc320543f088d	cddd6a93940c17ef	rolesOf g .asOriginating = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-022	FiveGLean.TS24229.as_roles	1905641e761ebc7e	f95ad310cf0fa03e	7f8f566b9ec04e43	rolesOf g .asProxy = [.proxy]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-023	FiveGLean.TS24229.as_roles	0287fb9764bf3dee	f95ad310cf0fa03e	7f8f566b9ec04e43	rolesOf g .asB2bua = [.ua]
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-025	FiveGLean.TS24229.as_roles	3b0d737e48821834	f95ad310cf0fa03e	7f8f566b9ec04e43	the theorem does not cover an AS receiving third-party registrations
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-026	FiveGLean.TS24229.as_roles	5a3ee38ab5bd2c4d	f95ad310cf0fa03e	7f8f566b9ec04e43	rolesOf g .mrfc = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-028	FiveGLean.TS24229.mrb_ibcf_roles	b048c2038d937359	9633d30f555ad2c6	44060f14e2958e1b	rolesOf true .mrb = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-029	FiveGLean.TS24229.mrb_ibcf_roles	e777d8545687e313	9633d30f555ad2c6	44060f14e2958e1b	rolesOf false .mrb = [.proxy]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-031	FiveGLean.TS24229.mrb_ibcf_roles	b2f303b76c69636e	9633d30f555ad2c6	44060f14e2958e1b	rolesOf false .ibcf = [.proxy]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-032	FiveGLean.TS24229.mrb_ibcf_roles	7b5c8daf14de3f9a	9633d30f555ad2c6	44060f14e2958e1b	rolesOf true .ibcf = [.proxy, .ua]
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-033	FiveGLean.TS24229.ecscf_roles	e36e71197978ba03	159ec136f006f8f3	453e99eb651e079b	theorem is about the E-CSCF, not the IBCF
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-034	FiveGLean.TS24229.ecscf_roles	4562beaf55663093	159ec136f006f8f3	453e99eb651e079b	rolesOf false .ecscf = [.proxy]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-035	FiveGLean.TS24229.ecscf_roles	19a85619d30ce59c	159ec136f006f8f3	453e99eb651e079b	.ua ∈ rolesOf true .ecscf
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-036	FiveGLean.TS24229.ecscf_roles	1e6c2b6c2ea94c50	159ec136f006f8f3	453e99eb651e079b	the operator policy condition on suppression requests is not expressed
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-037	FiveGLean.TS24229.lrf_roles	aeef07ffe2945a57	8d1c748d321ad213	c87cd56e2aafca5b	theorem states the E-CSCF proxy role, not the UA role on dialog release
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-038	FiveGLean.TS24229.lrf_roles	14474bd14887ba59	8d1c748d321ad213	c87cd56e2aafca5b	theorem states the E-CSCF proxy role, not the UA role as notifier
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-039	FiveGLean.TS24229.lrf_roles	d9951ee19027210f	8d1c748d321ad213	c87cd56e2aafca5b	theorem states the E-CSCF proxy role, not the UA role for location by value
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-040	FiveGLean.TS24229.lrf_roles	c4f89f754e816ed7	8d1c748d321ad213	c87cd56e2aafca5b	rolesOf g .lrf = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-041	FiveGLean.TS24229.isc_msc_roles	91a8aad2bec2dcce	4a33143f4bebe017	bc94d5459acb5a13	.proxy ∈ rolesOf g .iscGateway
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-042	FiveGLean.TS24229.isc_msc_roles	4ee36da4ee2cbee9	4a33143f4bebe017	bc94d5459acb5a13	theorem states the proxy role, not the UA role of the IMS-ALG
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-043	FiveGLean.TS24229.isc_msc_roles	973d4a5d77038ecf	4a33143f4bebe017	bc94d5459acb5a13	rolesOf g .mscIcs = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-044	FiveGLean.TS24229.isc_msc_roles	78c209a15b2ef5d5	4a33143f4bebe017	bc94d5459acb5a13	rolesOf g .mscSrvcc = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-045	FiveGLean.TS24229.atcf_roles	a4efd4a90336125a	7fad304a8ab7f677	8d1a5150a3b86b8f	rolesOf g .mscDrvcc = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-046	FiveGLean.TS24229.atcf_roles	539ca3cb65f935fa	7fad304a8ab7f677	8d1a5150a3b86b8f	rolesOf g .eatf = [.ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-047	FiveGLean.TS24229.atcf_roles	20a86bec837972cc	7fad304a8ab7f677	8d1a5150a3b86b8f	rolesOf g .atcf = [.proxy, .ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-048	FiveGLean.TS24229.atcf_roles	23a8e0e2cc82d87c	7fad304a8ab7f677	8d1a5150a3b86b8f	rolesOf g .atcf = [.proxy, .ua]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-012	FiveGLean.TS24229.scscf_registrar	3a75f4d994887aab	3a5817a3ec868a50	555b39db4061a9c7	.ua ∈ rolesOf true .scscf
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-013	FiveGLean.TS24229.scscf_registrar	c4a69905e062f67f	3a5817a3ec868a50	555b39db4061a9c7	.registrar ∈ rolesOf g .scscf
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-014	FiveGLean.TS24229.scscf_registrar	afd8ff36b6633e05	3a5817a3ec868a50	555b39db4061a9c7	the registrar circumstance is replaced by the gateway flag
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-015	FiveGLean.TS24229.scscf_registrar	95518338677b7b6f	3a5817a3ec868a50	555b39db4061a9c7	the notifier circumstance is not expressed
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-016	FiveGLean.TS24229.scscf_ua_role	975b1641e18b0320	be5776772feea332	8329f4ab64f5db8f	the messaging circumstance is not expressed
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-017	FiveGLean.TS24229.scscf_ua_role	538061366278cb1c	be5776772feea332	8329f4ab64f5db8f	the dialog release circumstance is not expressed
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-049	FiveGLean.TS24229.atcf_is_ua	fc54e46554417f50	348c477776e86b20	c93d531c3eb4451b	.ua ∈ rolesOf g .atcf
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-008	FiveGLean.TS24229.pcscf_gateway_ua	c22bb60aff3920ef	5f8f6e18fc2202c1	9bf7cee6017777f3	.ua ∈ rolesOf true .pcscf
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-024	FiveGLean.TS24229.mediaControlClause_as_mrfc	dc7d952f28475e48	62beb40fa66c052f	ac91f82385bdf2cb	only a clause number string
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-027	FiveGLean.TS24229.mediaControlClause_as_mrfc	66e0dec06f658a33	62beb40fa66c052f	ac91f82385bdf2cb	only a clause number string
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-052	FiveGLean.TS24229.routeing_proxy	4d9c0e012d1825c2	630bc1413d6b83de	5becb909aa98374b	rolesOf g .routeing = [.proxy]
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-001	FiveGLean.TS24229.referenceProtocol	4735a05b9fcf7b7c	366537462435a359	791a59350671326b	else if name == "W2" then .w2 else .sip name
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-002	FiveGLean.TS24229.referenceProtocol	63e83042c5baaadf	366537462435a359	791a59350671326b	if name == "Rc" || name == "Ms" then .http name
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-003	FiveGLean.TS24229.referenceProtocol	61b232f5942f9be1	366537462435a359	791a59350671326b	the optional SIP on W2 is only a constructor name
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-005	FiveGLean.TS24229.actsAs	772837488116d562	72598e3cadc96db4	90914cc7bc37f5ef	actsAs does not express access technology specific procedures
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-006	FiveGLean.TS24229.actsAs	cd9f98acf8dc9e49	72598e3cadc96db4	90914cc7bc37f5ef	actsAs does not express the UE with interconnected SIP elements
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.1-009	FiveGLean.TS24229.actsAs	e1d7cfb0aae1f64c	72598e3cadc96db4	90914cc7bc37f5ef	actsAs does not express access technology specific procedures
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.1-050	FiveGLean.TS24229.actsAs	4beac4798c27e0b1	72598e3cadc96db4	90914cc7bc37f5ef	if webrtcProxy then .pcscf else entity
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-051	FiveGLean.TS24229.transactionRank	be5ba3e2582cf618	136ad1ec5fb8aeef	285bda9e77251b5b	priority is only a rank of the emergency flag
+link	24229-c8ccef55-0664c4	hollow	REQ-24229-4.1-030	FiveGLean.TS24229.mrbMediaControlClause	87d2af6bb59fc925	fbbfc4785eaf44d8	0f430d733104675b	only a clause number string
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.2-002	FiveGLean.TS24229.SipAddress.moveTo_user	d83ee7aa97131fc9	7f9472ddd6bc07cc	b906575255bf5e5b	(a.moveTo h).user = a.user
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.2-004	FiveGLean.TS24229.isPublicUserIdentity	32ea4672241f700f	04687fdd13f2f47a	8cc2faaad24cec47	uri.startsWith "sip:" || uri.startsWith "tel:"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.2-005	FiveGLean.TS24229.needsInstanceId	45b027dc3f04324f	fb52b7f58ed74a42	5a0776c201445e43	gruu || multipleRegistration
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.2-006	FiveGLean.TS24229.isGlobalNumber	a0c22def01e08d00	18d6e7a1f4f1ee82	df9746195fa00bd7	isGlobalNumber does not express the sharing of identities
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.2-007	FiveGLean.TS24229.isGlobalNumber	0c6da6bf4ae7257c	18d6e7a1f4f1ee82	df9746195fa00bd7	isGlobalNumber does not express simultaneous registration
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.2-008	FiveGLean.TS24229.isGlobalNumber	311cb5000b46c356	18d6e7a1f4f1ee82	df9746195fa00bd7	tel.startsWith "tel:+"
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.2A-001	FiveGLean.TS24229.needsReliableTransport	b8c973c8062a18ac	8e6033bd6f81ede1	06210054738bdf9b	decide (1300 < size)
+link	24229-c8ccef55-0664c4	noreq	REQ-24229-4.2A-002	FiveGLean.TS24229.usesProtectedPorts	02cb85a411a593bc	b6fdced300c16030	137f7c95e842e78f	bare reference to the port handling of other subclauses
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.2A-003	FiveGLean.TS24229.usesProtectedPorts	1c32c5292e7ef017	b6fdced300c16030	137f7c95e842e78f	!initialRegister && !emergencyNoCredentials
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.2A-004	FiveGLean.TS24229.usesProtectedPorts	3b5ad5d6aca56d3f	b6fdced300c16030	137f7c95e842e78f	!initialRegister && !emergencyNoCredentials
+link	24229-c8ccef55-0664c4	wrong	REQ-24229-4.3-001	FiveGLean.TS24229.handlesStrictRouting	4b9c29ea92118eb8	fa675cb5f0b0f309	74424f91918c7553	handlesStrictRouting does not express loose routeing
+link	24229-c8ccef55-0664c4	ok	REQ-24229-4.3-002	FiveGLean.TS24229.handlesStrictRouting	e358a88f21d5d094	fa675cb5f0b0f309	74424f91918c7553	| .icscf | .ibcf | .scscf | .ecscf => true
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.3-001	FiveGLean.TS24229.intervalTooBrief	f5b32d6804672c37	dcaa276b05ccc42a	1f9f0f1a4d88a3ef	if requested < minimum ∧ requested ≠ 0 then
+link	24229-c8ccef55-0664c4	ok	REQ-24229-5.4.1.2.3-002	FiveGLean.TS24229.intervalTooBrief	125423b8225082c3	dcaa276b05ccc42a	1f9f0f1a4d88a3ef	hdr "Min-Expires" (toString minimum)
