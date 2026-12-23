@@ -196,6 +196,12 @@ conversion leaves blank).
 | 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
 | 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 26.512 | E.2.5 | `FiveGLean.TS26512.CmcdClass.keys` | - | the reserved CMCD keys of each class are in CTA-5004 section 3, not in TS 26.512 | unchecked |
+| 26.512 | 7.6.4.5 | `FiveGLean.TS26512.base64urlAlphabet` | - | the base64url alphabet is defined in IETF RFC 4648 section 5 | diff (Python base64) |
+| 26.512 | 7.6.4.5 | `FiveGLean.Crypto.sha512`, `sha512K`, `sha512H0` | - | SHA-512 is defined in FIPS 180-4 | diff (Python hashlib) |
+| 26.512 | 10.2 | `FiveGLean.TS26512.fiveGmsIop` | - | the URN is defined in TS 26.247 clause 7.3.11 | spec (TS 26.247 V19.1.0) |
+| 26.512 | 7.5.1 | `FiveGLean.TS26512.iso3166` | - | the locator type identifier is defined in TS 26.510 table B.1-1 | spec (TS 26.510 V19.2.0) |
+| 26.512 | 11.4.3 | `FiveGLean.TS26512.reportContentType` | - | the MIME types are in TS 26.247 clause 10.6.1 and TS 26.510 clause 9.5.3.2; that virtual reality reports (TS 26.118) keep the DASH type is an assumption | spec for DASH QoE and CMCD, unchecked for VR |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
