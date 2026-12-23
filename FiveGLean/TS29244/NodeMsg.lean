@@ -208,7 +208,6 @@ def CheckResult.isOk : CheckResult → Bool
 
 /-- Heartbeat Request message body (Table 7.4.2.1-1).
 `recoveryTimeStamp` is Mandatory (M); `sourceIpAddress` is Optional (O). -/
-@[req "REQ-29244-7.4.2.1-001" "REQ-29244-7.4.2.1-002"]
 structure HeartbeatReqBody where
   /-- Recovery Time Stamp IE (M), entity start timestamp (TS 23.007 clause 19A). -/
   recoveryTimeStamp : Option RecoveryTimestamp
@@ -218,7 +217,6 @@ structure HeartbeatReqBody where
 
 /-- Heartbeat Response message body (Table 7.4.2.2-1).
 `recoveryTimeStamp` is Mandatory (M). -/
-@[req "REQ-29244-7.4.2.2-001"]
 structure HeartbeatRespBody where
   /-- Recovery Time Stamp IE (M), responder entity start timestamp (TS 23.007 clause 19A). -/
   recoveryTimeStamp : Option RecoveryTimestamp
@@ -233,7 +231,6 @@ inductive HeartbeatOutcome where
 /-- Validate a Heartbeat Request body (Table 7.4.2.1-1).
 Requires `recoveryTimeStamp`; `sourceIpAddress` is optional (may be present
 when NAT is deployed). -/
-@[req "REQ-29244-7.4.2.1-001" "REQ-29244-7.4.2.1-002"]
 def validateHeartbeatReq (req : HeartbeatReqBody) : CheckResult :=
   match req.recoveryTimeStamp with
   | none => .err .mandatoryIeMissing ieTypeRecoveryTimeStamp
@@ -241,7 +238,6 @@ def validateHeartbeatReq (req : HeartbeatReqBody) : CheckResult :=
 
 /-- Validate a Heartbeat Response body (Table 7.4.2.2-1).
 Requires `recoveryTimeStamp`. -/
-@[req "REQ-29244-7.4.2.2-001"]
 def validateHeartbeatResp (resp : HeartbeatRespBody) : CheckResult :=
   match resp.recoveryTimeStamp with
   | none => .err .mandatoryIeMissing ieTypeRecoveryTimeStamp
@@ -250,7 +246,7 @@ def validateHeartbeatResp (resp : HeartbeatRespBody) : CheckResult :=
 /-- Receiver decision for an incoming Heartbeat Request body.
 Rejects with Mandatory IE missing if `recoveryTimeStamp` is absent; otherwise
 replies with the local node's recovery timestamp. -/
-@[req "REQ-29244-7.4.2.1-001" "REQ-29244-7.4.2.2-001"]
+@[req "REQ-29244-7.4.2.2-001"]
 def handleHeartbeatReq (localRecovery : RecoveryTimestamp) (req : HeartbeatReqBody) :
     HeartbeatOutcome :=
   match validateHeartbeatReq req with
@@ -270,7 +266,6 @@ def HeartbeatRespBody.ofNodeProcResp (resp : HeartbeatResponse) : HeartbeatRespB
 
 /-- PFD context grouped IE (IE Type 59, Table 7.4.3.1-3).
 Contains one or more PFD Contents IEs. -/
-@[req "REQ-29244-7.4.3.1-010" "REQ-29244-7.4.3.1-011"]
 structure PfdContextIE where
   /-- One or more PFD Contents IEs (M; multiple allowed for this PFD). -/
   pfdContents : List (List UInt8)
@@ -278,8 +273,6 @@ structure PfdContextIE where
 
 /-- Application ID's PFDs grouped IE (IE Type 58, Table 7.4.3.1-2).
 Contains a mandatory Application ID and zero or more PFD context IEs. -/
-@[req "REQ-29244-7.4.3.1-005" "REQ-29244-7.4.3.1-006"
-  "REQ-29244-7.4.3.1-007" "REQ-29244-7.4.3.1-008"]
 structure AppIdsPfdsIE where
   /-- Application ID IE (M). -/
   applicationId : Option AppId
@@ -289,12 +282,10 @@ structure AppIdsPfdsIE where
 
 /-- Check whether an `AppIdsPfdsIE` requests deletion of all PFDs for its
 Application ID (PFD context IE absent). -/
-@[req "REQ-29244-7.4.3.1-009"]
 def AppIdsPfdsIE.isDeleteApp (a : AppIdsPfdsIE) : Bool :=
   a.pfdContexts.isEmpty
 
 /-- PFCP PFD Management Request message body (Table 7.4.3.1-1). -/
-@[req "REQ-29244-7.4.3.1-001" "REQ-29244-7.4.3.1-002" "REQ-29244-7.4.3.1-004"]
 structure PfdMgmtReqBody where
   /-- Application ID's PFDs IEs (C; empty deletes all PFDs for all Application IDs). -/
   appIdsPfds : List AppIdsPfdsIE := []
@@ -304,12 +295,10 @@ structure PfdMgmtReqBody where
 
 /-- Check whether a `PfdMgmtReqBody` requests deletion of all stored PFDs for
 all Application IDs (Application ID's PFDs IE absent). -/
-@[req "REQ-29244-7.4.3.1-003"]
 def PfdMgmtReqBody.isDeleteAll (req : PfdMgmtReqBody) : Bool :=
   req.appIdsPfds.isEmpty
 
 /-- PFD Partial Failure Information grouped IE (IE Type 397, Table 7.4.3.2-2). -/
-@[req "REQ-29244-7.4.3.2-006" "REQ-29244-7.4.3.2-007"]
 structure PfdPartialFailureInfoIE where
   /-- Application ID IE (M), failed Application ID. -/
   applicationId : Option AppId
@@ -318,8 +307,6 @@ structure PfdPartialFailureInfoIE where
   deriving DecidableEq, Repr
 
 /-- PFCP PFD Management Response message body (Table 7.4.3.2-1). -/
-@[req "REQ-29244-7.4.3.2-001" "REQ-29244-7.4.3.2-002"
-  "REQ-29244-7.4.3.2-003" "REQ-29244-7.4.3.2-005"]
 structure PfdMgmtRespBody where
   /-- Cause IE (M): acceptance, partial acceptance, or rejection. -/
   cause : Option CauseCode
@@ -337,7 +324,7 @@ def pfdMgmtInterfaceAllowed : NodeMsgInterface → Bool
   | .sxa | .n4mb => false
 
 /-- Validate a PFD context IE: at least one PFD Contents IE must be present. -/
-@[req "REQ-29244-7.4.3.1-010" "REQ-29244-7.4.3.1-011"]
+@[req "REQ-29244-7.4.3.1-011"]
 def validatePfdContext (ctx : PfdContextIE) : CheckResult :=
   match ctx.pfdContents with
   | [] => .err .mandatoryIeMissing ieTypePfdContents
@@ -354,8 +341,6 @@ def validatePfdContexts : List PfdContextIE → CheckResult
 /-- Validate an Application ID's PFDs IE: `applicationId` is mandatory and
 every present PFD context must be valid. An empty `pfdContexts` list is valid
 and requests deletion of all PFDs for that Application ID. -/
-@[req "REQ-29244-7.4.3.1-005" "REQ-29244-7.4.3.1-006"
-  "REQ-29244-7.4.3.1-007" "REQ-29244-7.4.3.1-009"]
 def validateAppIdsPfds (a : AppIdsPfdsIE) : CheckResult :=
   match a.applicationId with
   | none => .err .mandatoryIeMissing ieTypeApplicationId
@@ -372,8 +357,7 @@ def validateAppIdsPfdsList : List AppIdsPfdsIE → CheckResult
 /-- Validate a PFCP PFD Management Request body (Table 7.4.3.1-1).
 An empty `appIdsPfds` list is valid and deletes all PFDs; an optional `nodeId`
 when present must be non-empty. -/
-@[req "REQ-29244-7.4.3.1-001" "REQ-29244-7.4.3.1-002"
-  "REQ-29244-7.4.3.1-003" "REQ-29244-7.4.3.1-004"]
+@[req "REQ-29244-7.4.3.1-001" "REQ-29244-7.4.3.1-002"]
 def validatePfdMgmtReq (req : PfdMgmtReqBody) : CheckResult :=
   match req.nodeId with
   | some "" => .err .mandatoryIeIncorrect ieTypeNodeId
@@ -460,7 +444,6 @@ def handlePfdMgmtReq (localNodeId : NodeId) (iface : NodeMsgInterface)
                 nodeId := some localNodeId })
 
 /-- Validate a PFD Partial Failure Information IE (Table 7.4.3.2-2). -/
-@[req "REQ-29244-7.4.3.2-006" "REQ-29244-7.4.3.2-007"]
 def validatePfdPartialFailureInfo (info : PfdPartialFailureInfoIE) : CheckResult :=
   match info.applicationId with
   | none => .err .mandatoryIeMissing ieTypeApplicationId
@@ -478,8 +461,7 @@ def validatePfdPartialFailureInfos : List PfdPartialFailureInfoIE → CheckResul
     | .ok => validatePfdPartialFailureInfos rest
 
 /-- Validate a PFCP PFD Management Response body (Table 7.4.3.2-1). -/
-@[req "REQ-29244-7.4.3.2-001" "REQ-29244-7.4.3.2-002"
-  "REQ-29244-7.4.3.2-003" "REQ-29244-7.4.3.2-004"]
+@[req "REQ-29244-7.4.3.2-002" "REQ-29244-7.4.3.2-004"]
 def validatePfdMgmtResp (resp : PfdMgmtRespBody) : CheckResult :=
   match resp.cause with
   | none => .err .mandatoryIeMissing ieTypeCause
@@ -496,7 +478,6 @@ def validatePfdMgmtResp (resp : PfdMgmtRespBody) : CheckResult :=
 /-! ## Clause 7.4.5: PFCP Node Report Procedure -/
 
 /-- Node Report Type flags (clause 8.2.69, IE Type 101). -/
-@[req "REQ-29244-7.4.5.1.1-003"]
 structure NodeReportType where
   /-- Bit 1 (UPFR): User Plane Path Failure Report. -/
   upfr : Bool := false
@@ -542,7 +523,6 @@ def validateRemoteGtpuPeers : List RemoteGtpuPeerIE → CheckResult
     | .ok => validateRemoteGtpuPeers rest
 
 /-- User Plane Path Failure Report grouped IE (IE Type 102, Table 7.4.5.1.2-1). -/
-@[req "REQ-29244-7.4.5.1.2-001" "REQ-29244-7.4.5.1.2-002"]
 structure UserPlanePathFailureReportIE where
   /-- Remote GTP-U Peer IEs (M; multiple allowed). -/
   remoteGtpuPeers : List RemoteGtpuPeerIE
@@ -556,14 +536,13 @@ def validatePathFailureReport (r : UserPlanePathFailureReportIE) : CheckResult :
   | _ :: _ => validateRemoteGtpuPeers r.remoteGtpuPeers
 
 /-- User Plane Path Recovery Report grouped IE (IE Type 187, Table 7.4.5.1.3-1). -/
-@[req "REQ-29244-7.4.5.1.3-001" "REQ-29244-7.4.5.1.3-002"]
 structure UserPlanePathRecoveryReportIE where
   /-- Remote GTP-U Peer IEs (M; multiple allowed). -/
   remoteGtpuPeers : List RemoteGtpuPeerIE
   deriving DecidableEq, Repr
 
 /-- Validate a User Plane Path Recovery Report IE. -/
-@[req "REQ-29244-7.4.5.1.3-001" "REQ-29244-7.4.5.1.3-002"]
+@[req "REQ-29244-7.4.5.1.3-002"]
 def validatePathRecoveryReport (r : UserPlanePathRecoveryReportIE) : CheckResult :=
   match r.remoteGtpuPeers with
   | [] => .err .mandatoryIeMissing ieTypeRemoteGtpuPeer
@@ -580,8 +559,6 @@ structure ClockDriftAvail where
   deriving DecidableEq, Repr
 
 /-- Clock Drift Report grouped IE (IE Type 205, Table 7.4.5.1.4-1). -/
-@[req "REQ-29244-7.4.5.1.4-001" "REQ-29244-7.4.5.1.4-002"
-  "REQ-29244-7.4.5.1.4-003" "REQ-29244-7.4.5.1.4-004"]
 structure ClockDriftReportIE where
   /-- Time Domain Number IE (M). -/
   timeDomainNumber : Option Nat
@@ -600,8 +577,7 @@ structure ClockDriftReportIE where
   deriving DecidableEq, Repr
 
 /-- Validate a Clock Drift Report IE against availability of its conditional IEs. -/
-@[req "REQ-29244-7.4.5.1.4-001" "REQ-29244-7.4.5.1.4-005"
-  "REQ-29244-7.4.5.1.4-006" "REQ-29244-7.4.5.1.4-007"]
+@[req "REQ-29244-7.4.5.1.4-005" "REQ-29244-7.4.5.1.4-006" "REQ-29244-7.4.5.1.4-007"]
 def validateClockDriftReport (avail : ClockDriftAvail) (r : ClockDriftReportIE) : CheckResult :=
   match r.timeDomainNumber with
   | none => .err .mandatoryIeMissing ieTypeTimeDomainNumber
@@ -634,8 +610,6 @@ structure QosInfoAvail where
   deriving DecidableEq, Repr
 
 /-- QoS Information grouped IE inside GTP-U Path QoS Report (IE Type 240, Table 7.4.5.1.6-1). -/
-@[req "REQ-29244-7.4.5.1.6-001" "REQ-29244-7.4.5.1.6-002"
-  "REQ-29244-7.4.5.1.6-003" "REQ-29244-7.4.5.1.6-004"]
 structure QosInfoIE where
   /-- Average Packet Delay IE (M). -/
   averagePacketDelay : Option Nat
@@ -648,15 +622,13 @@ structure QosInfoIE where
   deriving DecidableEq, Repr
 
 /-- Validate a DSCP value when present (must fit in 6 bits, `< 64`). -/
-@[req "REQ-29244-7.4.5.1.6-005"]
 def validateDscpValue (d : Option Nat) : CheckResult :=
   match d with
   | none => .ok
   | some v => if v < 64 then .ok else .err .mandatoryIeIncorrect ieTypeTransportLevelMarking
 
 /-- Validate a QoS Information IE (Table 7.4.5.1.6-1). -/
-@[req "REQ-29244-7.4.5.1.6-001" "REQ-29244-7.4.5.1.6-002"
-  "REQ-29244-7.4.5.1.6-003" "REQ-29244-7.4.5.1.6-004"]
+@[req "REQ-29244-7.4.5.1.6-002" "REQ-29244-7.4.5.1.6-003" "REQ-29244-7.4.5.1.6-004"]
 def validateQosInfo (avail : QosInfoAvail) (q : QosInfoIE) : CheckResult :=
   match q.averagePacketDelay with
   | none => .err .mandatoryIeMissing ieTypeAveragePacketDelay
@@ -689,8 +661,6 @@ structure GtpuPathQosAvail where
   deriving DecidableEq, Repr
 
 /-- GTP-U Path QoS Report grouped IE (IE Type 239, Table 7.4.5.1.5-1). -/
-@[req "REQ-29244-7.4.5.1.5-001" "REQ-29244-7.4.5.1.5-002"
-  "REQ-29244-7.4.5.1.5-003" "REQ-29244-7.4.5.1.5-004"]
 structure GtpuPathQosReportIE where
   /-- Remote GTP-U Peer IE (M; IP address plus optional network instance). -/
   remoteGtpuPeer : Option RemoteGtpuPeerIE
@@ -707,8 +677,7 @@ structure GtpuPathQosReportIE where
   deriving DecidableEq, Repr
 
 /-- Validate a GTP-U Path QoS Report IE (Table 7.4.5.1.5-1). -/
-@[req "REQ-29244-7.4.5.1.5-005" "REQ-29244-7.4.5.1.5-006"
-  "REQ-29244-7.4.5.1.5-007" "REQ-29244-7.4.5.1.5-008"]
+@[req "REQ-29244-7.4.5.1.5-008" "REQ-29244-7.4.5.1.5-002"]
 def validateGtpuPathQosReport (avail : GtpuPathQosAvail) (r : GtpuPathQosReportIE) : CheckResult :=
   match r.remoteGtpuPeer with
   | none => .err .mandatoryIeMissing ieTypeRemoteGtpuPeer
@@ -742,7 +711,6 @@ def validateGtpuPathQosReports (avail : GtpuPathQosAvail) :
     | .ok => validateGtpuPathQosReports avail rest
 
 /-- Peer UP Restart Report grouped IE (IE Type 315, Table 7.4.5.1.7-1). -/
-@[req "REQ-29244-7.4.5.1.7-001" "REQ-29244-7.4.5.1.7-002"]
 structure PeerUpRestartReportIE where
   /-- Remote GTP-U Peer IEs (M; multiple allowed). -/
   remoteGtpuPeers : List RemoteGtpuPeerIE
@@ -756,7 +724,6 @@ def validatePeerUpRestartReport (r : PeerUpRestartReportIE) : CheckResult :=
   | _ :: _ => validateRemoteGtpuPeers r.remoteGtpuPeers
 
 /-- Measurement Reporting Type values for N6 Delay Measurement Report (Table 7.4.5.1.8-1). -/
-@[req "REQ-29244-7.4.5.1.8-003"]
 inductive MeasReportingType where
   | periodic
   | eventTriggered
@@ -772,8 +739,6 @@ structure N6DelayMeasCtx where
   deriving DecidableEq, Repr
 
 /-- N6 Delay Measurement Report grouped IE (IE Type 356, Table 7.4.5.1.8-1). -/
-@[req "REQ-29244-7.4.5.1.8-001" "REQ-29244-7.4.5.1.8-002"
-  "REQ-29244-7.4.5.1.8-004" "REQ-29244-7.4.5.1.8-010"]
 structure N6DelayMeasReportIE where
   /-- Measurement EndPoint Address IE (M). -/
   endpointAddress : Option EntityAddr
@@ -794,8 +759,7 @@ structure N6DelayMeasReportIE where
   deriving DecidableEq, Repr
 
 /-- Validate an N6 Delay Measurement Report IE (Table 7.4.5.1.8-1). -/
-@[req "REQ-29244-7.4.5.1.8-005" "REQ-29244-7.4.5.1.8-006"
-  "REQ-29244-7.4.5.1.8-008" "REQ-29244-7.4.5.1.8-010"]
+@[req "REQ-29244-7.4.5.1.8-006" "REQ-29244-7.4.5.1.8-008" "REQ-29244-7.4.5.1.8-001"]
 def validateN6DelayMeasReport (ctx : N6DelayMeasCtx) (r : N6DelayMeasReportIE) : CheckResult :=
   match r.endpointAddress with
   | none => .err .mandatoryIeMissing ieTypeMeasEndpointAddress
@@ -824,7 +788,6 @@ def validateN6DelayMeasReport (ctx : N6DelayMeasCtx) (r : N6DelayMeasReportIE) :
             | none => .ok
 
 /-- Check presence of measurement/failure payloads inside an N6 Delay Measurement Report. -/
-@[req "REQ-29244-7.4.5.1.8-007" "REQ-29244-7.4.5.1.8-009"]
 def n6DelayMeasPayloadPresent (r : N6DelayMeasReportIE) : Bool :=
   r.measurementInfo.isSome || r.failureInfo.isSome
 
@@ -844,8 +807,6 @@ structure NodeReportCtx where
   deriving DecidableEq, Repr
 
 /-- PFCP Node Report Request message body (Table 7.4.5.1.1-1). -/
-@[req "REQ-29244-7.4.5.1.1-002" "REQ-29244-7.4.5.1.1-003"
-  "REQ-29244-7.4.5.1.1-005" "REQ-29244-7.4.5.1.1-009"]
 structure NodeReportReqBody where
   /-- Node ID IE (M), unique identifier of the sending node. -/
   nodeId : Option NodeId
@@ -868,7 +829,6 @@ structure NodeReportReqBody where
   deriving DecidableEq, Repr
 
 /-- PFCP Node Report Response message body (Table 7.4.5.2.1-1). -/
-@[req "REQ-29244-7.4.5.2.1-002" "REQ-29244-7.4.5.2.1-003" "REQ-29244-7.4.5.2.1-004"]
 structure NodeReportRespBody where
   /-- Node ID IE (M), unique identifier of the sending node. -/
   nodeId : Option NodeId
@@ -949,7 +909,7 @@ def validateNodeReportPayloads (ctx : NodeReportCtx) (req : NodeReportReqBody) :
           | .ok => validateN6DelayMeasReports ctx.n6DelayMeasCtx req.n6DelayMeasReports
 
 /-- Validate a PFCP Node Report Request body (Table 7.4.5.1.1-1). -/
-@[req "REQ-29244-7.4.5.1.1-002" "REQ-29244-7.4.5.1.1-003" "REQ-29244-7.4.5.1.1-014"]
+@[req "REQ-29244-7.4.5.1.1-003" "REQ-29244-7.4.5.1.1-014"]
 def validateNodeReportReq (ctx : NodeReportCtx) (req : NodeReportReqBody) : CheckResult :=
   match req.nodeId with
   | none => .err .mandatoryIeMissing ieTypeNodeId
@@ -984,7 +944,7 @@ def handleNodeReportReq (localNodeId : NodeId) (iface : NodeMsgInterface)
       { nodeId := some localNodeId, cause := some .requestAccepted }
 
 /-- Validate a PFCP Node Report Response body (Table 7.4.5.2.1-1). -/
-@[req "REQ-29244-7.4.5.2.1-002" "REQ-29244-7.4.5.2.1-003" "REQ-29244-7.4.5.2.1-004"]
+@[req "REQ-29244-7.4.5.2.1-004"]
 def validateNodeReportResp (resp : NodeReportRespBody) : CheckResult :=
   match resp.nodeId with
   | none => .err .mandatoryIeMissing ieTypeNodeId
@@ -1011,7 +971,6 @@ structure FqCsidIE where
 /-- PFCP Session Set Deletion Request message body (Table 7.4.6.1-1).
 External inclusion rules for the six FQ-CSID fields are specified in
 TS 23.007 clause 23 and TS 23.527 clause 4.6 (see `WaiversNodeMsg.md`). -/
-@[req "REQ-29244-7.4.6.1-003"]
 structure SessionSetDelReqBody where
   /-- Node ID IE (M), node identity of the originating node. -/
   nodeId : Option NodeId
@@ -1041,7 +1000,6 @@ structure SessionSetDelConds where
   deriving DecidableEq, Repr
 
 /-- PFCP Session Set Deletion Response message body (Table 7.4.6.2-1). -/
-@[req "REQ-29244-7.4.6.2-002" "REQ-29244-7.4.6.2-003" "REQ-29244-7.4.6.2-004"]
 structure SessionSetDelRespBody where
   /-- Node ID IE (M), unique identifier of the sending node. -/
   nodeId : Option NodeId
@@ -1073,7 +1031,6 @@ def sessionSetDelRespDirectionAllowed (iface : NodeMsgInterface)
     ((sender == .up && receiver == .cp) || (sender == .cp && receiver == .up))
 
 /-- Validate a PFCP Session Set Deletion Request body (Table 7.4.6.1-1). -/
-@[req "REQ-29244-7.4.6.1-003"]
 def validateSessionSetDelReq (conds : SessionSetDelConds)
     (req : SessionSetDelReqBody) : CheckResult :=
   match req.nodeId with
@@ -1096,7 +1053,7 @@ def validateSessionSetDelReq (conds : SessionSetDelConds)
       .ok
 
 /-- Receiver decision for an incoming PFCP Session Set Deletion Request. -/
-@[req "REQ-29244-7.4.6.1-001" "REQ-29244-7.4.6.1-002" "REQ-29244-7.4.6.2-001"]
+@[req "REQ-29244-7.4.6.1-001" "REQ-29244-7.4.6.1-002" "REQ-29244-7.4.6.2-002"]
 def handleSessionSetDelReq (localNodeId : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (conds : SessionSetDelConds)
     (req : SessionSetDelReqBody) : SessionSetDelRespBody :=
@@ -1112,7 +1069,7 @@ def handleSessionSetDelReq (localNodeId : NodeId) (iface : NodeMsgInterface)
       { nodeId := some localNodeId, cause := some .requestAccepted }
 
 /-- Validate a PFCP Session Set Deletion Response body (Table 7.4.6.2-1). -/
-@[req "REQ-29244-7.4.6.2-002" "REQ-29244-7.4.6.2-003" "REQ-29244-7.4.6.2-004"]
+@[req "REQ-29244-7.4.6.2-004"]
 def validateSessionSetDelResp (resp : SessionSetDelRespBody) : CheckResult :=
   match resp.nodeId with
   | none => .err .mandatoryIeMissing ieTypeNodeId
@@ -1130,7 +1087,6 @@ def validateSessionSetDelResp (resp : SessionSetDelRespBody) : CheckResult :=
 
 /-- A Heartbeat Request missing the mandatory Recovery Time Stamp IE is rejected
 with cause Mandatory IE missing and offending IE Recovery Time Stamp. -/
-@[req "REQ-29244-7.4.2.1-001"]
 theorem hbReq_missing_recoveryTimeStamp_rejected (localRt : RecoveryTimestamp)
     (srcIp : Option EntityAddr) :
     handleHeartbeatReq localRt { recoveryTimeStamp := none, sourceIpAddress := srcIp } =
@@ -1139,7 +1095,7 @@ theorem hbReq_missing_recoveryTimeStamp_rejected (localRt : RecoveryTimestamp)
 
 /-- A valid Heartbeat Request is accepted and receives a response carrying the
 responder's Recovery Time Stamp (regardless of optional Source IP Address). -/
-@[req "REQ-29244-7.4.2.1-002" "REQ-29244-7.4.2.2-001"]
+@[req "REQ-29244-7.4.2.2-001"]
 theorem hbReq_valid_replies_local_timestamp (localRt peerRt : RecoveryTimestamp)
     (srcIp : Option EntityAddr) :
     handleHeartbeatReq localRt { recoveryTimeStamp := some peerRt, sourceIpAddress := srcIp } =
@@ -1184,13 +1140,11 @@ theorem applyAppIdsPfdsEntry_empty_deletes_app (table : List (AppId × List PfdE
 
 /-- An `AppIdsPfdsIE` missing its mandatory Application ID is rejected with
 Mandatory IE missing. -/
-@[req "REQ-29244-7.4.3.1-005"]
 theorem appIdsPfds_missing_appId_rejected (ctxs : List PfdContextIE) :
     validateAppIdsPfds { applicationId := none, pfdContexts := ctxs } =
       .err .mandatoryIeMissing ieTypeApplicationId := rfl
 
 /-- A `PfdContextIE` missing mandatory PFD Contents is rejected with Mandatory IE missing. -/
-@[req "REQ-29244-7.4.3.1-010"]
 theorem pfdContext_empty_rejected :
     validatePfdContext { pfdContents := [] } =
       .err .mandatoryIeMissing ieTypePfdContents := rfl
@@ -1255,7 +1209,6 @@ theorem pfdMgmtResp_partial_without_info_invalid (off : Option Nat) :
 
 /-- A Node Report Request missing its mandatory Node ID IE is rejected with
 cause Mandatory IE missing and offending IE Node ID. -/
-@[req "REQ-29244-7.4.5.1.1-002"]
 theorem nodeReportReq_missing_nodeId_rejected (localNid : NodeId) (iface : NodeMsgInterface)
     (ctx : NodeReportCtx) (req : NodeReportReqBody) (hnone : req.nodeId = none) :
     let resp := handleNodeReportReq localNid iface .up .cp ctx req
@@ -1264,7 +1217,6 @@ theorem nodeReportReq_missing_nodeId_rejected (localNid : NodeId) (iface : NodeM
 
 /-- A Node Report Request missing its mandatory Node Report Type IE is rejected
 with cause Mandatory IE missing and offending IE Node Report Type. -/
-@[req "REQ-29244-7.4.5.1.1-003"]
 theorem nodeReportReq_missing_reportType_rejected (localNid : NodeId) (iface : NodeMsgInterface)
     (ctx : NodeReportCtx) (req : NodeReportReqBody) (nid : NodeId)
     (hnid : req.nodeId = some nid) (hne : nid ≠ "")
@@ -1404,7 +1356,6 @@ theorem nodeReportResp_missing_offendingIe_invalid :
 
 /-- A Session Set Deletion Request missing its mandatory Node ID IE is rejected
 with cause Mandatory IE missing and offending IE Node ID. -/
-@[req "REQ-29244-7.4.6.1-003"]
 theorem sessionSetDelReq_missing_nodeId_rejected (localNid : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (conds : SessionSetDelConds) (req : SessionSetDelReqBody)
     (hdir : sessionSetDelReqDirectionAllowed iface sender receiver = true)

@@ -13,11 +13,9 @@ charging) and SMF control of the UPF over N4 (association of PDU sessions).
 namespace FiveGLean.TS29244.Mbs
 
 /-- One PFCP session per MBS session and area for location dependent services. -/
-@[req "REQ-29244-5.34.2.1-001"]
 def n4mbSessionKey (mbsSession : Nat) (area : Option Nat) : Nat × Option Nat := (mbsSession, area)
 
 /-- What identifies the MBS session: TMGI or SSM address, and the area session id. -/
-@[req "REQ-29244-5.34.2.2-002" "REQ-29244-5.34.2.2-003"]
 structure MbsSession where
   tmgiOrSsm : Nat ⊕ Nat
   area : Option Nat
@@ -42,7 +40,6 @@ theorem controlFlags_restoration (a b : Bool) : (controlFlags a b true).pllssm =
 
 /-- The MB-UPF's allocation: an ingress tunnel (CHOOSE) for Nmb9 or unicast
 N6mb, and a QER inserting the QFI of the MBS QoS flow. -/
-@[req "REQ-29244-5.34.2.2-001" "REQ-29244-5.34.2.2-007" "REQ-29244-5.34.2.2-008"]
 structure Establishment where
   session : Nat
   chooseIngress : Bool
@@ -59,8 +56,8 @@ structure Upf where
 
 /-- The MB-UPF acts on the flags: joins the tree, provides LLSSM and C-TEID,
 returns the ingress tunnel. -/
-@[req "REQ-29244-5.34.2.2-009" "REQ-29244-5.34.2.1A-002" "REQ-29244-5.34.2.1A-003"
-  "REQ-29244-5.34.2.1A-004"]
+@[req "REQ-29244-5.34.2.2-009" "REQ-29244-5.34.2.1A-003" "REQ-29244-5.34.2.1A-004"
+  "REQ-29244-5.34.2.1A-006"]
 def establish (f : ControlFlags) (chooseIngress : Bool) (ingress : Nat) (llssm : Nat × Nat) :
     Upf :=
   { ingress := if chooseIngress then some ingress else none
@@ -68,9 +65,14 @@ def establish (f : ControlFlags) (chooseIngress : Bool) (ingress : Nat) (llssm :
     joinedSsm := f.jmbssm }
 
 /-- The response carries the LLSSM and C-TEID when asked. -/
-@[req "REQ-29244-5.34.2.1A-005" "REQ-29244-5.34.2.1A-006" "REQ-29244-5.34.2.1A-007"]
+@[req "REQ-29244-8.2.208-002" "REQ-29244-5.34.2.1A-007"]
 theorem establish_llssm (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
     (h : f.pllssm = true) : (establish f c i l).llssm = some l := by simp [establish, h]
+
+/-- The MB-UPF joins the multicast tree when `JMBSSM` asks for it. -/
+@[req "REQ-29244-8.2.208-004"]
+theorem establish_joins (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
+    (h : f.jmbssm = true) : (establish f c i l).joinedSsm = true := h
 
 /-- The Apply Action of the MB-UPF FAR. -/
 structure Action where
@@ -83,8 +85,7 @@ structure Action where
 
 /-- Forwarding modes: FSSM for multicast over N3mb/N19mb, MBSU for unicast
 replication, both for both. -/
-@[req "REQ-29244-5.34.2.2-011" "REQ-29244-5.34.2.2-012" "REQ-29244-5.34.2.1A-009"
-  "REQ-29244-5.34.2.1A-010"]
+@[req "REQ-29244-5.34.2.2-012" "REQ-29244-5.34.2.1A-010"]
 def forwardAction (multicast unicast : Bool) : Action := { fssm := multicast, mbsu := unicast }
 
 /-- Which ingress and forwarding instructions the MB-SMF gives: the IP multicast address to
@@ -113,7 +114,8 @@ def n19mbInfoNeeded (beingAssociated associated changed : Bool) : Bool :=
   beingAssociated || (associated && changed)
 
 /-- A copy of the MBS data: to the multicast group and to each unicast tunnel. -/
-@[req "REQ-29244-5.34.2.1A-008" "REQ-29244-5.34.2.1A-011" "REQ-29244-5.34.2.1A-013"]
+@[req "REQ-29244-5.34.2.1A-008" "REQ-29244-5.34.2.1A-011" "REQ-29244-5.34.2.1A-013"
+  "REQ-29244-5.34.2.2-011"]
 def deliver (a : Action) (llssm : Option (Nat × Nat)) (tunnels : List (Nat × Nat)) :
     List (Nat × Nat) :=
   (if a.fssm then llssm.toList else []) ++ (if a.mbsu then tunnels else [])
@@ -128,7 +130,6 @@ theorem deliver_drop (l : Option (Nat × Nat)) (t : List (Nat × Nat)) :
     deliver { drop := true } l t = [] := rfl
 
 /-- The MB-SMF's unicast tunnels, given by NG-RAN nodes and PSA UPFs. -/
-@[req "REQ-29244-5.34.2.2-010" "REQ-29244-5.34.2.1A-012"]
 def addTunnel (tunnels : List (Nat × Nat)) (t : Nat × Nat) : List (Nat × Nat) :=
   if tunnels.contains t then tunnels else tunnels ++ [t]
 
@@ -136,7 +137,6 @@ def addTunnel (tunnels : List (Nat × Nat)) (t : Nat × Nat) : List (Nat × Nat)
 
 /-- What the MB-UPF detects for activation and deactivation: inactivity through
 the timer, activity through NOCP. -/
-@[req "REQ-29244-5.34.2.3-001" "REQ-29244-5.34.2.3-002" "REQ-29244-5.34.2.3-003"]
 inductive Report where
   | inactivity
   | activity
@@ -150,7 +150,7 @@ inductive Trigger where
 
 /-- Deactivation: report subsequent data (BUFF and NOCP) when activation is by
 data, else DROP or BUFF. -/
-@[req "REQ-29244-5.34.2.4-001" "REQ-29244-5.34.2.4-002" "REQ-29244-5.34.2.4-003"]
+@[req "REQ-29244-5.34.2.4-002" "REQ-29244-5.34.2.4-003"]
 def deactivate (activationByData drop : Bool) : Action :=
   if activationByData then { buff := true, nocp := true }
   else if drop then { drop := true } else { buff := true }
@@ -160,14 +160,13 @@ theorem deactivate_stops_delivery (a d : Bool) (l : Option (Nat × Nat)) (t : Li
   cases a <;> cases d <;> rfl
 
 /-- Optionally delete all unicast tunnels (DETEID). -/
-@[req "REQ-29244-5.34.2.4-004"]
+@[req "REQ-29244-5.34.2.4-004" "REQ-29244-8.2.31-007"]
 def deteid (flag : Bool) (tunnels : List (Nat × Nat)) : List (Nat × Nat) :=
   if flag then [] else tunnels
 
 /-- Reactivation: forward again, re-provision the stored tunnels and optionally
 the inactivity timer. -/
-@[req "REQ-29244-5.34.2.4-005" "REQ-29244-5.34.2.4-006" "REQ-29244-5.34.2.4-007"
-  "REQ-29244-5.34.2.4-008"]
+@[req "REQ-29244-5.34.2.4-006" "REQ-29244-5.34.2.4-007"]
 def reactivate (multicast unicast : Bool) (stored : List (Nat × Nat)) (timer : Option Nat) :
     Action × List (Nat × Nat) × Option Nat :=
   (forwardAction multicast unicast, if unicast then stored else [], timer)
@@ -183,18 +182,17 @@ structure Urr where
   deriving DecidableEq, Repr
 
 /-- The valid charging URR: volume based, no quotas. -/
-@[req "REQ-29244-5.34.2.5-004" "REQ-29244-5.34.2.5-005" "REQ-29244-5.34.2.5-006"]
+@[req "REQ-29244-5.34.2.5-005" "REQ-29244-5.34.2.5-006" "REQ-29244-5.34.3.4-003"
+  "REQ-29244-5.34.3.4-004"]
 def chargingUrrValid (u : Urr) : Bool := u.volume && !u.time && !u.event && u.quota.isNone
 
 /-- The same rules for the multicast data of individual delivery on N4. -/
-@[req "REQ-29244-5.34.3.4-002" "REQ-29244-5.34.3.4-003" "REQ-29244-5.34.3.4-004"]
 def individualChargingUrr : Urr := ⟨true, false, false, none⟩
 
 theorem individualChargingUrr_valid : chargingUrrValid individualChargingUrr = true := rfl
 
 /-- The MB-UPF flags MBSCH; the MB-SMF asks for the whole session's volume. -/
-@[req "REQ-29244-5.34.2.5-001" "REQ-29244-5.34.2.5-002" "REQ-29244-5.34.2.5-003"
-  "REQ-29244-5.34.3.4-001"]
+@[req "REQ-29244-5.34.2.5-003" "REQ-29244-5.34.3.4-001"]
 def chargingRequest (smfSupports upfSupports : Bool) : Option Urr :=
   if smfSupports && upfSupports then some individualChargingUrr else none
 
@@ -208,7 +206,6 @@ def measure (volumes : List (Nat × Nat)) (query : Option (List Nat)) : List (Na
 /-! ## N4 association of PDU sessions (5.34.3) -/
 
 /-- Delivery from the MB-UPF to the UPF: multicast or unicast. -/
-@[req "REQ-29244-5.34.3.1-001"]
 inductive Transport where
   | multicast (address source teid : Nat)
   | unicast
@@ -216,7 +213,7 @@ inductive Transport where
 
 /-- With MBSN4 a single N19mb tunnel or multicast join per MBS session and
 area. -/
-@[req "REQ-29244-5.34.3.1-002" "REQ-29244-5.34.3.1-003" "REQ-29244-5.34.3.2-004"]
+@[req "REQ-29244-5.34.3.1-003" "REQ-29244-5.34.3.2-004"]
 def ensureReception (mbsn4 : Bool) (receiving : List (Nat × Option Nat))
     (k : Nat × Option Nat) : List (Nat × Option Nat) × Bool :=
   if mbsn4 && !receiving.contains k then (k :: receiving, true) else (receiving, false)
@@ -227,7 +224,6 @@ theorem ensureReception_once (b : Bool) (r : List (Nat × Option Nat)) (k : Nat 
 
 /-- The association request: session identifiers, transport information, and a
 local F-TEID with CHOOSE or the known N19mb tunnel. -/
-@[req "REQ-29244-5.34.3.2-001" "REQ-29244-5.34.3.2-002" "REQ-29244-5.34.3.2-003"]
 structure Association where
   mbsSession : Nat
   area : Option Nat
@@ -253,7 +249,7 @@ def associate (r : Reception) (session : Nat) : Reception :=
 
 /-- Multiple DL PDRs with different QERs, the multicast QFI mapped to the
 associated unicast one, forwarding or dropping. -/
-@[req "REQ-29244-5.34.3.2-008" "REQ-29244-5.34.3.2-009" "REQ-29244-5.34.3.2-010"]
+@[req "REQ-29244-5.34.3.2-008" "REQ-29244-5.34.3.2-009"]
 def mapQfi (rules : List (Nat × Nat × Bool)) (mbsQfi : Nat) : Option (Nat × Bool) :=
   (rules.find? (·.1 == mbsQfi)).map (·.2)
 
@@ -267,20 +263,17 @@ structure Response where
 
 /-- The response: allocated tunnel id, NN19DT when newly allocated, JMTI when
 joined. -/
-@[req "REQ-29244-5.34.3.2-011" "REQ-29244-5.34.3.2-012" "REQ-29244-5.34.3.2-013"
-  "REQ-29244-5.34.3.2-014"]
+@[req "REQ-29244-5.34.3.2-012" "REQ-29244-5.34.3.2-013" "REQ-29244-5.34.3.2-014"]
 def respond (r : Reception) (allocatedNow : Bool) : Response :=
   { tunnel := r.tunnel, nn19dt := allocatedNow && r.tunnel.isSome, jmti := r.joined }
 
 /-- For unicast, no NN19DT means the tunnel already existed: the SMF need not ask
 the MB-SMF to add it. -/
-@[req "REQ-29244-5.34.3.2-015"]
 def mustRegisterTunnel (resp : Response) : Bool := resp.nn19dt
 
 /-- Leaving: remove the DL PDRs; when the last one goes the session is no longer
 associated, and the last session leaving removes the tunnel (N19DTR). -/
-@[req "REQ-29244-5.34.3.2-016" "REQ-29244-5.34.3.2-017" "REQ-29244-5.34.3.2-018"
-  "REQ-29244-5.34.3.2-019"]
+@[req "REQ-29244-5.34.3.2-017" "REQ-29244-5.34.3.2-018"]
 def leave (r : Reception) (session : Nat) : Reception × Response :=
   let rest := r.sessions.filter (· != session)
   ({ r with sessions := rest, tunnel := if rest.isEmpty then none else r.tunnel },
@@ -294,13 +287,12 @@ theorem leave_last_removes (r : Reception) (s t : Nat) (h : r.sessions = [s])
 
 /-- Reactivation: re-create the DL PDRs if removed, else re-associate the kept
 PDRs with the forwarding FAR. -/
-@[req "REQ-29244-5.34.3.2-021" "REQ-29244-5.34.3.2-022" "REQ-29244-5.34.3.2-023"]
 def reactivatePdu (pdrsRemoved : Bool) : String :=
   if pdrsRemoved then "recreate" else "rebind-to-n3-far"
 
 /-- A new MB-UPF: join the new multicast group, leave the old one, report
 JMTI. -/
-@[req "REQ-29244-5.34.3.2-024" "REQ-29244-5.34.3.2-025" "REQ-29244-5.34.3.2-026"]
+@[req "REQ-29244-5.34.3.2-025" "REQ-29244-5.34.3.2-026"]
 def changeGroup (joinedGroups : List (Nat × Nat)) (old new : Nat × Nat) :
     List (Nat × Nat) × Response :=
   (new :: joinedGroups.filter (· != old), { jmti := true })
@@ -319,8 +311,7 @@ def forwardMbs (r : Reception) (sequence : Option Nat) : List (Nat × Option Nat
 
 /-- A combined UPF/MB-UPF serving as the MB-UPF associates the session like a
 separate UPF, choosing to allocate a tunnel or to indicate the join. -/
-@[req "REQ-29244-5.34.3.3-001" "REQ-29244-5.34.3.3-002" "REQ-29244-5.34.3.3-003"
-  "REQ-29244-5.34.3.3-004"]
+@[req "REQ-29244-5.34.3.3-004"]
 def combined (servesAsMbUpf : Bool) (allocateTunnel : Bool) : Response :=
   if servesAsMbUpf then
     (if allocateTunnel then { tunnel := some 0, nn19dt := true } else { jmti := true })

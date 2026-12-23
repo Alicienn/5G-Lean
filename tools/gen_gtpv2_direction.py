@@ -20,11 +20,27 @@ sys.path.insert(0, str(ROOT / "tools"))
 import gen_gtpv2_tables as tables  # noqa: E402
 IFACE = r"(?:S\d+[abc]?|N26|Sm|Sn)"
 IFACES = rf"{IFACE}(?:\s*(?:/|,|and|or)\s*{IFACE})*"
-NODE = r"(?:MME|S4-SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF|MBMS GW)(?:\([a-z]\))?(?:\s*(?:/|or)\s*(?:the )?(?:MME|S4-SGSN|S4 SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF))*"
+NODE = r"(?:MME|S4-SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF|MBMS GW)(?:\([a-z]\))?(?:\s*(?:/|or)\s*(?:to )?(?:the |a |an )?(?:MME|S4-SGSN|S4 SGSN|SGSN|SGW|PGW|ePDG|TWAN|AMF))*"
 DET = r"(?:a |an |the )?"
-LEG = re.compile(rf"(?:on|over) {DET}(?P<i>{IFACES}) interfaces?,? by {DET}(?P<a>{NODE}) to {DET}(?P<b>{NODE})")
+LEG = re.compile(rf"(?:on|over|and) {DET}(?P<i>{IFACES})(?: interfaces?)?,? by {DET}(?P<a>{NODE}) to {DET}(?P<b>{NODE})")
 # "by the A to the B on the X interface"
 LEG2 = re.compile(rf"by {DET}(?P<a>{NODE}) to {DET}(?P<b>{NODE}) on {DET}(?P<i>{IFACES}) interface")
+
+# "The direction of this message shall be from A to B": no interface is named.
+DIRECTION = re.compile(rf"The direction of this message shall be from (?P<body>{NODE} to {NODE}"
+                       rf"(?: and(?:/or)? from {NODE} to {NODE})*)(?: \(see Table [\d.-]+\))?\.")
+END = re.compile(rf"(?P<a>{NODE}) to (?P<b>{NODE})$")
+
+# Sentences whose statement the legs do not express: they are conditional, they
+# are about one information element and not the message, or a node premise
+# restricts them. Their legs are kept as data without a requirement link.
+NOT_LINKED = {
+    "REQ-29274-7.2.1-194", "REQ-29274-7.2.1-195", "REQ-29274-7.2.1-196", "REQ-29274-7.2.1-197",
+    "REQ-29274-7.2.7-051", "REQ-29274-7.2.7-052", "REQ-29274-7.2.9.1-002",
+    "REQ-29274-7.2.9.2-008", "REQ-29274-7.2.9.2-009", "REQ-29274-7.2.9.2-012",
+    "REQ-29274-7.2.15-021", "REQ-29274-7.4.3-002", "REQ-29274-7.4.4-002",
+    "REQ-29274-7.2.11.1-006",
+}
 
 
 def registry():
@@ -61,7 +77,7 @@ def main():
     codes = registry()
     meta = json.loads((RAW / "index.json").read_text())
     titles = {c["clause"]: c["title"] for c in meta["clauses"]}
-    found = {}
+    found, ends = {}, {}
     for meta_clause in meta["clauses"]:
         clause = meta_clause["clause"]
         if not clause.startswith("7."):
@@ -71,14 +87,21 @@ def main():
             continue
         for n, sentence in tables.requirements(clause):
             rid = f"REQ-29274-{clause}-{n:03d}"
+            whole = DIRECTION.fullmatch(sentence.strip().replace("(s)", ""))
+            if whole:
+                pairs = []
+                for part in re.split(r" and/or from | and from ", whole["body"].strip()):
+                    end = END.match(part.strip())
+                    pairs.append((split(end["a"], r"/|\bor\b"), split(end["b"], r"/|\bor\b")))
+                ends.setdefault(msg, []).append((rid, pairs))
             legs = []
             for pattern in (LEG, LEG2):
                 for leg in pattern.finditer(sentence):
                     ifs = split(leg["i"], r"/|,|\band\b|\bor\b")
                     a = split(leg["a"], r"/|\bor\b")
                     b = split(leg["b"], r"/|\bor\b")
-                    a = [re.sub(r"^the |\([a-z]\)$", "", x) for x in a]
-                    b = [re.sub(r"^the |\([a-z]\)$", "", x) for x in b]
+                    a = [re.sub(r"^(?:to )?(?:the |a |an )?|\([a-z]\)$", "", x) for x in a]
+                    b = [re.sub(r"^(?:to )?(?:the |a |an )?|\([a-z]\)$", "", x) for x in b]
                     legs.append((ifs, a, b))
             if legs:
                 found.setdefault(msg, []).append((rid, legs))
@@ -103,10 +126,19 @@ def main():
             body = ",\n    ".join(
                 "{ interfaces := %s, senders := %s, receivers := %s }"
                 % (lean_list(i), lean_list(a), lean_list(b)) for i, a, b in legs)
-            out += [f'@[req "{rid}"]', f"def {sub} : List Leg :=", f"  [{body}]", ""]
+            if rid not in NOT_LINKED:
+                out.append(f'@[req "{rid}"]')
+            out += [f"def {sub} : List Leg :=", f"  [{body}]", ""]
         out += [f"/-- Legs of the {name}. -/", f"def {ident}Legs : List Leg :=",
                 "  " + " ++ ".join(parts), ""]
         by_code.append((code, ident))
+    for (name, code), sentences in sorted(ends.items(), key=lambda kv: kv[0][1]):
+        for k, (rid, pairs) in enumerate(sentences):
+            body = ", ".join(f"({lean_list(a)}, {lean_list(b)})" for a, b in pairs)
+            suffix = "" if k == 0 else str(k + 1)
+            out += [f"/-- Senders and receivers of the {name}. -/", f'@[req "{rid}"]',
+                    f"def {camel(name)}Direction{suffix} : List (List String × List String) :=",
+                    f"  [{body}]", ""]
     out += ["/-- Legs by message type code. -/", "def legsByType : List (Nat × List Leg) :=",
             "  [" + ",\n   ".join(f"({c}, {i}Legs)" for c, i in by_code) + "]", "",
             "end FiveGLean.TS29274.Msg", ""]

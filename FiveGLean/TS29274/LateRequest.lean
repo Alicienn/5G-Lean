@@ -49,19 +49,13 @@ theorem clampMaxWait_le (r n3 t3 : Nat) : clampMaxWait r n3 t3 ≤ (n3 + 1) * t3
   Nat.min_le_right _ _
 
 /-- The SGW forwards what it received over S5/S8. -/
-@[req "REQ-29274-13.2.2-003" "REQ-29274-13.3.2-004" "REQ-29274-13.3.2-005"]
 def forward (received : Stamps) : Stamps := received
-
-/-- An SGW does not change its T3 and N3 because of the wait time of the
-originator. -/
-@[req "REQ-29274-13.3.1-003" "REQ-29274-13.3.1-004"]
-def retransmissionParams (own : Nat × Nat) (_originatorWait : Option Nat) : Nat × Nat := own
 
 /-! ## Colliding session establishment -/
 
 /-- A request colliding with a session is accepted if it is more recent, or if
 either side lacks a timestamp. -/
-@[req "REQ-29274-13.2.2-001" "REQ-29274-13.2.2-004" "REQ-29274-13.2.2-005"]
+@[req "REQ-29274-13.2.2-004" "REQ-29274-13.2.2-005"]
 def moreRecent (incoming existing : Option Nat) : Bool :=
   match incoming, existing with
   | some a, some b => decide (b < a)
@@ -79,8 +73,7 @@ theorem collisionCause_without_stamp (e : Option Nat) : collisionCause none e = 
 
 /-- The request has timed out at the originator. A receiver with a detected NTP
 failure ignores the wait time. -/
-@[req "REQ-29274-13.3.2-001" "REQ-29274-13.3.2-006" "REQ-29274-13.3.2-007"
-  "REQ-29274-13.3.2-011"]
+@[req "REQ-29274-13.3.2-006" "REQ-29274-13.3.2-011"]
 def timedOut (ntpFailed : Bool) (s : Stamps) (now : Nat) : Bool :=
   match s.origination, s.maxWait with
   | some o, some w => !ntpFailed && decide (o + w < now)
@@ -123,7 +116,7 @@ def compare (stored received : List Nat) : Mismatch :=
 
 /-- A response reporting "Context Not Found" for a bearer makes the receiver
 delete it. -/
-@[req "REQ-29274-14.3.1-001" "REQ-29274-14.3.1-002"]
+@[req "REQ-29274-14.3.1-002"]
 def onContextNotFound (stored : List Nat) (reported : List Nat) : List Nat :=
   stored.filter (!reported.contains ·)
 
@@ -151,7 +144,7 @@ def onModifyPgw (stored : List Nat) (received : Option (List Nat)) : List Nat :=
 
 /-- A mismatch during dedicated bearer creation is not resolved by deleting: the
 missing bearers are kept. -/
-@[req "REQ-29274-14.3.2-001" "REQ-29274-14.3.2-002" "REQ-29274-14.3.2-003"]
+@[req "REQ-29274-14.3.2-003"]
 def onModifyDuringCreation (stored received : List Nat) (creating : Bool) : List Nat :=
   if creating then stored else (onModify stored received).1
 

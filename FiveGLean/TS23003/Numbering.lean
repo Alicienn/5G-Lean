@@ -272,9 +272,16 @@ structure VlrNumberingArea where
 /-- Clause 3.4: the MSRN has the structure of an international E.164 number in
 the area in which it is allocated: country code of the VLR country, NDC of the
 visited PLMN or numbering area, and a subscriber number. -/
-@[req "REQ-23003-3.4-002" "REQ-23003-3.4-003" "REQ-23003-3.4-004" "REQ-23003-3.4-005"]
+@[req "REQ-23003-3.4-002" "REQ-23003-3.4-003" "REQ-23003-3.4-004"]
 def Msrn.ValidFor (r : Msrn) (a : VlrNumberingArea) : Prop :=
   r.cc = a.cc ∧ r.ndc ∈ a.ndcs ∧ 1 ≤ r.sn.length
+
+/-- The subscriber number of an MSRN has the structure appropriate for the numbering
+area that allocates it (`appropriate` is the numbering plan of that area). -/
+@[req "REQ-23003-3.4-005"]
+def Msrn.SubscriberNumberOk (appropriate : VlrNumberingArea → List Digit → Prop) (r : Msrn)
+    (a : VlrNumberingArea) : Prop :=
+  appropriate a r.sn
 
 /-- More than one MSRN may be assigned simultaneously to an MS. -/
 @[req "REQ-23003-3.4-001"]
@@ -326,10 +333,14 @@ structure IpDomain (n : Nat) where
   prefixLen : Fin (n + 1)
 
 /-- Clause 3.7: one or more IP address domains may be allocated to a PLMN. -/
-@[req "REQ-23003-3.7-001"]
 structure PlmnIpDomains where
   ipv4 : List (IpDomain 32)
   ipv6 : List (IpDomain 128)
+
+/-- Clause 3.7: the address plan gives each PLMN its IP address domains, one or more
+of which may be allocated to it. -/
+@[req "REQ-23003-3.7-001"]
+def IpDomainPlan : Type := PlmnId → PlmnIpDomains
 
 /-- Clause 3.7: an IPv4 address is allocated to an MS permanently or
 temporarily during a connection. -/

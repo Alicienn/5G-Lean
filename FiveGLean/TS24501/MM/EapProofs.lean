@@ -58,7 +58,12 @@ theorem amf_retx_le_four {σ : Type} (cfg : AmfConfig) (ausf : Ausf σ) (tc : TC
   · split at hp
     · simp at hp
     · exact hs p hp
-  · split at hp <;> exact hs p hp
+  · split at hp
+    · split at hp <;> exact hs p hp
+    · exact hs p hp
+  · split at hp
+    · split at hp <;> exact hs p hp
+    · exact hs p hp
   · split at hp
     · rename_i q hq
       split at hp
@@ -90,8 +95,8 @@ theorem modAcc_acc (u : UeMm) (a : Access) (f : AccessData → AccessData) :
     (u.modAcc a f).acc a = f (u.acc a) := by
   simp [UeMm.modAcc, UeMm.acc_setAcc]
 
-theorem networkPassed_fst (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) :
-    (networkPassed cfg tc u a).1.1 = u := by
+theorem networkPassed_fst (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) (b : Bool) :
+    (networkPassed cfg tc u a b).1.1 = u := by
   unfold networkPassed; split <;> rfl
 
 /-- The UE's non-current context after an EAP-success that carries the ABBA, when
@@ -105,9 +110,7 @@ theorem onSuccess_store {cfg : UeConfig} {tc : TCtx UeTimer} {u : UeMm} {a : UeE
       some (SecCtx.partialNative ksi.value (kamfOf cfg ab m)) := by
   unfold onSuccess
   simp only [hc, hm, Option.map_some]
-  split
-  · rw [networkPassed_fst]; simp [withContext, modAcc_acc, Store.afterAuthentication]
-  · simp [withContext, modAcc_acc, Store.afterAuthentication]
+  rw [networkPassed_fst]; simp [withContext, modAcc_acc, Store.afterAuthentication]
 
 /-- If the ME created the partial native context earlier, the EAP-success does not
 change the UE's stored contexts. -/
@@ -117,9 +120,7 @@ theorem onSuccess_created {cfg : UeConfig} {tc : TCtx UeTimer} {u : UeMm} {a : U
     (onSuccess cfg tc u a c ksi ab k).1.1 = u := by
   unfold onSuccess
   simp only [hc]
-  split
-  · rw [networkPassed_fst]
-  · split <;> rfl
+  rw [networkPassed_fst]
 
 /-- The AMF's store and its EAP-success after the EAP server accepts the
 response to the pending request. -/
@@ -186,8 +187,8 @@ theorem networkFailed_keep (cfg : UeConfig) (u : UeMm) (a : UeEap) :
     Keep a (networkFailed cfg u a).1.2 := by
   simp [Keep, networkFailed]
 
-theorem networkPassed_keep (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) :
-    Keep a (networkPassed cfg tc u a).1.2 := by
+theorem networkPassed_keep (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) (b : Bool) :
+    Keep a (networkPassed cfg tc u a b).1.2 := by
   unfold networkPassed; split <;> simp [Keep]
 
 theorem dropExchange_keep (cfg : UeConfig) (u : UeMm) (a : UeEap) :
@@ -246,7 +247,7 @@ theorem ue_valid_unchanged (cfg : UeConfig) (tc : TCtx UeTimer) (s : UeMm × UeE
   · exact dropExchange_keep _ _ _
   · exact onReject_keep _ _ _ _ _
   · simp [Keep]
-  · exact networkPassed_keep _ _ _ _
+  · exact networkPassed_keep _ _ _ _ _
   · simp [Keep]
   · simp only []; split <;> simp [Keep, networkFailed]
   · simp [Keep]
@@ -334,14 +335,10 @@ theorem onSuccess_current (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : U
       (u.acc cfg.access).store.current := by
   unfold onSuccess
   simp only []
+  rw [networkPassed_fst]
   split
-  · rw [networkPassed_fst]
-    split
-    · exact withContext_current _ _ _ _
-    · rfl
-  · split
-    · exact withContext_current _ _ _ _
-    · rfl
+  · exact withContext_current _ _ _ _
+  · rfl
 
 /-- Except for an AUTHENTICATION REJECT, which deletes the ngKSI, the UE never
 changes its current 5G NAS security context: the procedure only creates and

@@ -78,6 +78,8 @@ structure DlEnv where
   /-- The AMF uses the "may" to re-send an SMS over the other access after a failed
   delivery. -/
   resendSms : Bool := true
+  /-- The UE is registered over both 3GPP access and non-3GPP access. -/
+  registeredBoth : Bool := true
   deriving Repr
 
 namespace DlEnv
@@ -101,11 +103,11 @@ def buildN1Sm (e : DlEnv) (msg : Bytes) (psi : PduSessionIdentity2) (skipAllowed
 def buildSms (payload : Bytes) : DlNasTransport := plain .sms payload
 
 /-- After a failed delivery of the SMS over one access the AMF may re-send it over the other
-access (an option of the AMF). -/
+access (an option of the AMF), when the UE is registered over both accesses. -/
 @[req "REQ-24501-5.4.5.3.2-008" "REQ-24501-5.4.5.3.2-009"]
 def resendAccess (e : DlEnv) (failedOn : FiveGLean.TS24501.MM.Access) :
     Option FiveGLean.TS24501.MM.Access :=
-  if e.resendSms then
+  if e.resendSms && e.registeredBoth then
     match failedOn with
     | .threeGpp => some .nonThreeGpp
     | .nonThreeGpp => some .threeGpp
@@ -199,8 +201,7 @@ namespace NotFwd
 uses it "if any"; for f) with T3447 congestion control the AMF may include it (clause
 5.4.5.2.4; for CIoT user data, case l2, it always does, see `backoffUseFor`); the other cases
 do not use it. -/
-@[req "REQ-24501-5.4.5.3.2-031" "REQ-24501-5.4.5.3.2-060" "REQ-24501-5.4.5.3.2-071"
-  "REQ-24501-5.4.5.3.2-105"]
+@[req "REQ-24501-5.4.5.3.2-031" "REQ-24501-5.4.5.3.2-060" "REQ-24501-5.4.5.3.2-071"]
 def backoffUse : NotFwd → BackoffUse
   | .routing true => .optional
   | .congestion .t3447 => .optional
@@ -265,7 +266,7 @@ missing, or a required back-off timer is not given. -/
   "REQ-24501-5.4.5.3.2-098" "REQ-24501-5.4.5.3.2-099" "REQ-24501-5.4.5.3.2-100"
   "REQ-24501-5.4.5.3.2-101" "REQ-24501-5.4.5.3.2-102" "REQ-24501-5.4.5.3.2-103"
   "REQ-24501-5.4.5.3.2-104" "REQ-24501-5.4.5.3.2-115" "REQ-24501-5.4.5.3.2-116"
-  "REQ-24501-5.4.5.3.2-117" "REQ-24501-5.4.5.3.2-118"]
+  "REQ-24501-5.4.5.3.2-117" "REQ-24501-5.4.5.3.2-118" "REQ-24501-5.4.5.3.2-105"]
 def notFwdMsg (n : NotFwd) (ul : UlNasTransport) (backoff : Option BackoffTimer) :
     Option DlNasTransport :=
   if !n.admits ul.payloadType || (n.includesPsi && ul.info.psi.isNone) ||
@@ -373,6 +374,8 @@ structure SorFacts where
   checksPass : Bool := true
   /-- The list type is "PLMN ID and access technology list" (otherwise "secured packet"). -/
   plmnList : Bool := true
+  /-- A list of preferred PLMN/access technology combinations is provided. -/
+  listProvided : Bool := true
   hasSnpnSi : Bool := false
   hasSnpnSiLs : Bool := false
   /-- SOR-CMCI present in plain text with "Store SOR-CMCI in ME". -/
@@ -541,7 +544,6 @@ open FiveGLean.TS24501.MM
 
 /-- The 5GSM indication of a 5GMM cause of case g); causes other than the listed ones are
 unexpected (case g1)). The satellite flag decides cause #78. -/
-@[req "REQ-24501-5.4.5.3.3-018" "REQ-24501-5.4.5.3.3-027"]
 def indOf (satelliteFeatures : Bool) (c : MmCause) : SmInd :=
   match c.value.toNat with
   | 22 => .congestionDnn
@@ -563,6 +565,7 @@ def plainBytes : PayloadContainer → Bytes
 
 /-- The message of case g) and g1): the indication with the 5GSM message and, for the
 causes whose case mentions it, the back-off timer value. -/
+@[req "REQ-24501-5.4.5.3.3-027"]
 def notFwdAct (f : DlFacts) (m : DlNasTransport) (c : MmCause) : DlAct :=
   let ind := indOf f.satelliteFeatures c
   .to5gsmNotFwd ind m.psi (match m.payload with | .plain b => b.bytes | _ => [])
@@ -614,6 +617,7 @@ def ciotNotFwdAct (m : DlNasTransport) (c : MmCause) : DlAct :=
   | _ => .ciotUnexpectedCause (plainBytes m.payload)
 
 /-- Case g) and g1): a 5GSM message that the AMF did not forward. -/
+@[req "REQ-24501-5.4.5.3.3-018"]
 def n1SmWithCause (f : DlFacts) (u : UeMm) (m : DlNasTransport) (c : MmCause) :
     UeMm × List DlAct :=
   let a := notFwdAct f m c
@@ -625,14 +629,13 @@ def n1SmWithCause (f : DlFacts) (u : UeMm) (m : DlNasTransport) (c : MmCause) :
 /-- Case d): steering of roaming information. -/
 @[req "REQ-24501-5.4.5.3.3-005" "REQ-24501-5.4.5.3.3-006" "REQ-24501-5.4.5.3.3-007"
   "REQ-24501-5.4.5.3.3-008" "REQ-24501-5.4.5.3.3-009" "REQ-24501-5.4.5.3.3-010"
-  "REQ-24501-5.4.5.3.3-011" "REQ-24501-5.4.5.3.3-012" "REQ-24501-5.4.5.3.3-013"
-  "REQ-24501-5.4.5.3.3-014" "REQ-24501-5.4.5.3.3-015" "REQ-24501-5.4.5.3.3-016"
+  "REQ-24501-5.4.5.3.3-011" "REQ-24501-5.4.5.3.3-012" "REQ-24501-5.4.5.3.3-016"
   "REQ-24501-5.4.5.3.3-017"]
 def sorActs (cfg : UeCfg) (s : SorFacts) : List DlAct :=
   if !s.checksPass then [.discard .sorCheckFailed, .sorAnnexC]
   else
     [.sorStoreCounter] ++
-    (if s.plmnList then [.sorReplacePlmnList] else [.sorSmsToUicc]) ++
+    (if !s.plmnList then [.sorSmsToUicc] else if s.listProvided then [.sorReplacePlmnList] else []) ++
     (if s.hasSnpnSi then [.sorReplaceSnpnSi] else []) ++
     (if s.storeCmci then [.sorStoreCmci] else []) ++
     (if s.hasSnpnSiLs then [.sorReplaceSnpnSiLs] else []) ++
@@ -711,7 +714,7 @@ def upuActs (p : UpuFacts) : List DlAct :=
 
 /-- The facts of the entries of "Multiple payloads": the DL NAS TRANSPORT that corresponds
 to an entry, with the optional IEs decoded by their IEIs. -/
-@[req "REQ-24501-5.4.5.3.3-061" "REQ-24501-5.4.5.3.3-062" "REQ-24501-5.4.5.3.3-063"]
+@[req "REQ-24501-5.4.5.3.3-062"]
 def ofEntry (e : PayloadEntry) : DlNasTransport :=
   let es := e.knownOptionals
   let opt := fun (i : UInt8) => (es.find? (·.iei == i)).map (·.value)
@@ -766,6 +769,7 @@ def single (cfg : UeCfg) (f : DlFacts) (u : UeMm) (m : DlNasTransport) : UeMm ×
 
 /-- Case n): each entry is handled as a single payload (an entry of the type "Multiple
 payloads" and an empty list are discarded). -/
+@[req "REQ-24501-5.4.5.3.3-063"]
 def entries (cfg : UeCfg) (f : DlFacts) (u : UeMm) : List PayloadEntry → UeMm × List DlAct
   | [] => (u, [])
   | e :: es =>

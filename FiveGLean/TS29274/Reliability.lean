@@ -31,7 +31,6 @@ open FiveGLean.Core FiveGLean.Spec
 def seqModulus : Nat := 2 ^ 24
 
 /-- Most significant bit of the sequence number. -/
-@[req "REQ-29274-7.6-012" "REQ-29274-7.6-014"]
 def seqIsCommand (s : Nat) : Bool := decide (2 ^ 23 ≤ s)
 
 /-- Sequence number of a message: commands, and everything they trigger, have
@@ -100,7 +99,6 @@ theorem every_expected_reply_exists :
 
 /-- Timer and counter settings, implementation dependent and possibly
 different per procedure. -/
-@[req "REQ-29274-7.6-017"]
 structure ReliabilityParams where
   t3Response : Nat
   n3Requests : Nat
@@ -157,7 +155,7 @@ def answeredBy (t seq : Nat) (p : Pending) : Bool := p.seq == seq && answersType
 /-- Send an initial message with the next sequence number. `build` produces the
 datagram from that number. A message that expects no reply is sent once and not
 held. A number still outstanding is not reused. -/
-@[req "REQ-29274-7.6-001" "REQ-29274-7.6-004" "REQ-29274-7.6-006" "REQ-29274-7.6-015"]
+@[req "REQ-29274-7.6-004" "REQ-29274-7.6-006" "REQ-29274-7.6-015"]
 def TxState.sendInitial (s : TxState) (p : ReliabilityParams) (msgType : Nat)
     (isCommand : Bool) (build : Nat → List UInt8) : TxState × List TxOut :=
   let seq := seqFor isCommand s.counter
@@ -197,7 +195,7 @@ def TxState.forget (s : TxState) (datagram : List UInt8) : TxState :=
 /-- A message arrives. A retransmission gets the recorded reply. A reply to an
 outstanding message stops its timer and is delivered once. An initial message is
 delivered. Any other reply is discarded. -/
-@[req "REQ-29274-7.6-007" "REQ-29274-7.6-019" "REQ-29274-7.6-020"]
+@[req "REQ-29274-7.6-019" "REQ-29274-7.6-020"]
 def TxState.receive (s : TxState) (msgType seq : Nat) (datagram : List UInt8)
     (accepted : Bool := true) : TxState × List TxOut :=
   match s.received.find? (·.datagram == datagram) with
@@ -212,7 +210,7 @@ def TxState.receive (s : TxState) (msgType seq : Nat) (datagram : List UInt8)
 
 /-- Send the reply to a received message and record it: the first reply wins.
 A reply that expects a reply itself is held and retransmitted. -/
-@[req "REQ-29274-7.6-018" "REQ-29274-7.6-011"]
+@[req "REQ-29274-7.6-007" "REQ-29274-7.6-011" "REQ-29274-7.6-018"]
 def TxState.respond (s : TxState) (request : List UInt8) (seq replyType : Nat)
     (accepted : Bool) (p : ReliabilityParams) (reply : List UInt8) : TxState × List TxOut :=
   match s.received.find? (·.datagram == request) with
@@ -240,7 +238,6 @@ theorem TxState.duplicate_in_progress (s : TxState) (t seq : Nat) (d : List UInt
 
 /-- Once answered, every retransmitted message gets the same reply, which for a
 piggybacked response is the same piggybacked datagram. -/
-@[req "REQ-29274-7.6-018" "REQ-29274-7.6-011"]
 theorem TxState.retransmission_gets_same_reply (s : TxState) (seq : Nat) (req rep : List UInt8)
     (p : ReliabilityParams) (hfresh : s.received.find? (·.datagram == req) = none)
     (hpend : s.pending.any (answeredBy 32 seq) = false) :
@@ -261,7 +258,7 @@ theorem TxState.reused_number_delivered (s : TxState) (t seq : Nat) (d : List UI
   simp [TxState.receive, hfresh, hpend, hi]
 
 /-- A duplicated reply that needs no reply is discarded. -/
-@[req "REQ-29274-7.6-019" "REQ-29274-7.6-020"]
+@[req "REQ-29274-7.6-019"]
 theorem TxState.duplicate_reply_discarded (s : TxState) (t seq : Nat) (d : List UInt8)
     (ht : isInitialType t = false) (hr : expectsReply t = false)
     (hfresh : s.received.find? (·.datagram == d) = none) :
@@ -276,7 +273,7 @@ theorem TxState.duplicate_reply_discarded (s : TxState) (t seq : Nat) (d : List 
 /-- A duplicated reply that needs a reply, such as an accepting Context
 Response, gets the recorded acknowledgement again: a lost acknowledgement is
 repaired. -/
-@[req "REQ-29274-7.6-018" "REQ-29274-7.6-019"]
+@[req "REQ-29274-7.6-019"]
 theorem TxState.duplicate_context_response_acknowledged (s : TxState) (seq : Nat)
     (res ack : List UInt8) (p : ReliabilityParams)
     (hpend : s.pending.any (answeredBy 131 seq) = true)
@@ -313,7 +310,7 @@ private theorem expire_single (c : Nat) (p : Pending) (rc : List Received)
 /-- A message with `n3` allowed retries is retransmitted exactly `n3` times,
 identically, and then reported as failed (an Echo Request is not reported): it
 is sent `N3-REQUESTS + 1` times in all. -/
-@[req "REQ-29274-7.6-001" "REQ-29274-7.6-002" "REQ-29274-7.6-021"]
+@[req "REQ-29274-7.6-002" "REQ-29274-7.6-021"]
 theorem TxState.gives_up_after_n3 (c : Nat) (p : Pending) (rc : List Received) (k : Nat)
     (h : p.retries + k = p.params.n3Requests) :
     TxState.expireTimes ⟨c, [p], rc⟩ p.seq p.msgType (k + 1) =
@@ -628,7 +625,7 @@ request and the response both get through in at least one round, the sender gets
 the response and the request is delivered to the application exactly once, even
 when earlier responses were lost; if no round succeeds, the sender reports
 failure and the request was delivered at most once. -/
-@[req "REQ-29274-7.6-001" "REQ-29274-7.6-018" "REQ-29274-7.6-021"]
+@[req "REQ-29274-7.6-021"]
 theorem Link.reliable (p : ReliabilityParams) (seq : Nat) (req rep : List UInt8)
     (rs : List Round) (h : rs.length = p.n3Requests + 1) :
     (rs.any Round.ok = true →

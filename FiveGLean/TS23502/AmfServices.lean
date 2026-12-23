@@ -6,7 +6,7 @@ import FiveGLean.Core.Spec
 /-!
 # TS 23.502: AMF services (clause 5.2.2)
 
-The optional information of the service operations as catalogues, and the rules
+Information items of the service operations as catalogues, and the rules
 those operations impose as executable functions.
 -/
 

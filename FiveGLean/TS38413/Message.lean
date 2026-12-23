@@ -28,6 +28,13 @@ structure NgIE where
   val : Val
   deriving Repr, Inhabited, BEq
 
+/-- The IEs in the order `order` of their object set, which a sender keeps (TS 38.413
+clause 9.4.1). IEs that `order` does not list stay at the end. Used where a message takes
+further IEs from the environment, which may belong anywhere in the set. -/
+def inSetOrder (order : List Nat) (ies : List NgIE) : List NgIE :=
+  order.flatMap (fun i => ies.filter (·.id == i)) ++
+    ies.filter fun x => !order.contains x.id
+
 /-- An NGAP message with decoded content. -/
 structure NgMsg where
   ep : EP
