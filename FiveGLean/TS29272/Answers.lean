@@ -5,10 +5,11 @@ import FiveGLean.TS29272.Avps
 import FiveGLean.TS29272.LocationNode
 
 /-!
-# TS 29.272 clause 5.2: contents of the answers
+# TS 29.272 clause 5.2: further information elements
 
 The information elements that report the outcome in the Update Location, Cancel Location and
-Purge UE answers, and the default external identifier sent on a subscription data update.
+Purge UE answers, the active APNs of an Update Location request, what a node keeps of the
+received barring and zone codes, and the default external identifier.
 -/
 
 namespace FiveGLean.TS29272
@@ -101,5 +102,42 @@ def externalIdentifiersOnInsert (feature : Bool) (default_ : String)
     (specifics : List (Option String)) : Option String × List (Option String) :=
   ((externalIdentifiers feature default_ none).1,
     specifics.map fun s => (externalIdentifiers feature default_ s).2)
+
+/-- An active APN of an explicitly subscribed APN: context identifier, name, the PDN GW in use
+and the PLMN where it was allocated are all present. -/
+@[req "REQ-29272-5.2.1.1.1-041" "REQ-29272-5.2.1.1.1-042" "REQ-29272-5.2.1.1.1-043"
+  "REQ-29272-5.2.1.1.1-044"]
+def explicitActiveApn (contextId : Nat) (name : String) (pgw : Mip6AgentInfo)
+    (network : String) : ActiveApn :=
+  { contextId, serviceSelection := some name, pgw, visitedNetwork := some network }
+
+/-- The active APN entry of the wildcard APN: its context identifier and the APNs in use, each
+with its PDN GW. -/
+structure WildcardActiveApn where
+  contextId : Nat
+  specificApns : List (String × Mip6AgentInfo)
+
+/-- Build the wildcard entry. -/
+@[req "REQ-29272-5.2.1.1.1-045" "REQ-29272-5.2.1.1.1-046"]
+def wildcardActiveApn (contextId : Nat) (inUse : List (String × Mip6AgentInfo)) :
+    WildcardActiveApn := { contextId, specificApns := inUse }
+
+/-- A Purge UE request carries the last known EPS location whenever it is available. -/
+@[req "REQ-29272-5.2.1.3.1-013"]
+def purgeLocation (lastKnown : Option EpsLocation) : Option EpsLocation := lastKnown
+
+/-- Barring categories the node does not support need not be stored. -/
+@[req "REQ-29272-5.2.2.1.2-071" "REQ-29272-5.2.2.1.2-072"]
+def storedBarring {α : Type} (supported : α → Bool) (received : List α) : List α :=
+  received.filter supported
+
+theorem storedBarring_supported {α : Type} (p : α → Bool) (l : List α) :
+    ∀ c ∈ storedBarring p l, p c = true :=
+  fun _ h => (List.mem_filter.mp h).2
+
+/-- A node without regional subscription need not store zone codes. -/
+@[req "REQ-29272-5.2.2.1.2-073"]
+def storedZoneCodes (regionalSubscription : Bool) (codes : List Nat) : List Nat :=
+  if regionalSubscription then codes else []
 
 end FiveGLean.TS29272

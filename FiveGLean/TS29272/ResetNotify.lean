@@ -29,6 +29,25 @@ structure Rsr where
   hasDeletion : Bool := false
   deriving Repr
 
+/-- A Reset request on shared subscription data names Reset-IDs, and either adds or replaces
+data or deletes it, never both. -/
+@[req "REQ-29272-5.2.4.1.1-013" "REQ-29272-5.2.4.1.1-014" "REQ-29272-5.2.4.1.1-015"
+  "REQ-29272-5.2.4.1.1-016"]
+def Rsr.sharedDataValid (q : Rsr) : Bool :=
+  (!q.hasSubscriptionData || (!q.hasDeletion && !q.resetIds.isEmpty)) &&
+    (!q.hasDeletion || !q.resetIds.isEmpty)
+
+theorem Rsr.sharedData_exclusive (q : Rsr) (h : q.sharedDataValid = true) :
+    ¬ (q.hasSubscriptionData = true ∧ q.hasDeletion = true) := by
+  rintro ⟨hs, hd⟩
+  simp [Rsr.sharedDataValid, hs, hd] at h
+
+theorem Rsr.sharedData_needs_resetId (q : Rsr) (h : q.sharedDataValid = true)
+    (hc : q.hasSubscriptionData = true ∨ q.hasDeletion = true) : q.resetIds.isEmpty = false := by
+  unfold Rsr.sharedDataValid at h
+  revert h hc
+  cases q.hasSubscriptionData <;> cases q.hasDeletion <;> cases q.resetIds.isEmpty <;> simp
+
 /-- User-Id is a UTF8String of leading IMSI digits (MCC, MNC, leading MSIN digits). -/
 @[req "REQ-29272-7.3.50-001" "REQ-29272-7.3.50-002" "REQ-29272-5.2.4.1.1-003"]
 def userIdMatches (userId imsi : String) : Bool := userId.toList.isPrefixOf imsi.toList
@@ -208,6 +227,22 @@ def apnElement (emergency specific : Bool) (apn : String) : Option String :=
   if emergency then none else if specific then some apn else none
 
 theorem apn_absent_for_emergency (s : Bool) (a : String) : apnElement true s a = none := rfl
+
+/-- A newly allocated emergency PDN GW is notified for a non roaming authenticated user when
+operator policy asks for it and access restrictions and features allow it. -/
+@[req "REQ-29272-5.2.5.1.1-055"]
+def emergencyPgwNotification (allocated policy roaming authenticated allowed : Bool) : Bool :=
+  allocated && policy && !roaming && authenticated && allowed
+
+theorem emergencyPgw_not_roaming (a p u al : Bool) :
+    emergencyPgwNotification a p true u al = false := by
+  simp [emergencyPgwNotification]
+
+/-- Failed monitoring configurations and configurations deleted in the SCEF (for example after
+an SCEF restart) are reported to the HSS. -/
+@[req "REQ-29272-5.2.5.1.1-056" "REQ-29272-5.2.5.1.1-057"]
+def monitoringNotification (failed deletedInScef : List Nat) : Bool :=
+  !failed.isEmpty || !deletedInScef.isEmpty
 
 /-- The alert reason: UE presence or available memory. -/
 @[req "REQ-29272-5.2.5.1.1-029" "REQ-29272-5.2.5.1.1-030"]
