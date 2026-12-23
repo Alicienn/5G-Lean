@@ -6,8 +6,9 @@ import FiveGLean.Crypto.Ecies
 /-!
 # ECIES test data (TS 33.501 clause C.4 and RFC 7748)
 
-Implementers' test data of clauses C.4.3.1 (profile A) and C.4.4.1 (profile B), IMSI-based
-SUPI with MSIN `001002086`, and the X25519 vectors of RFC 7748 section 6.1.
+Implementers' test data of clauses C.4.3 (profile A) and C.4.4 (profile B), for an
+IMSI-based SUPI with MSIN `001002086` and for a network specific identifier, and the X25519
+vectors of RFC 7748 section 6.1.
 -/
 
 namespace FiveGLean.Crypto.EciesTests
@@ -85,5 +86,24 @@ def bOutput := hex ("039AAB8376597021E855679A9778EA0B67396E68C66DF32C0F41E9ACCA2
 
 -- a point off the curve is refused
 #guard (decompress (0x04 :: List.replicate 64 1)).isNone
+
+/-! ## Network specific identifier, clauses C.4.3.2 and C.4.4.2
+
+The input `verylongusername1` has 17 octets, so these two cases use two AES counter blocks.
+Their initial counter blocks do not overflow the last 32 bits: the width of the counter
+(clause C.3.4.0) is tested by the `#guard` next to `counterBlock`, not by these data. -/
+
+def nsiInput := hex "766572796C6F6E67757365726E616D6531"
+def aNsiEphPriv := hex "BE9EFF3E9F22A4B42A3D236E7A6C500B3F2E7E0C7449988BA800D664BF4FCD97"
+def aNsiOutput := hex ("977D8B2FDAA7B64AA700D04227D5B440630EA4EC50F9082273A26BB678C92222" ++
+  "8E358A1582ADB15322C10E515141D2039A" ++ "12E1D7783A97F1AC")
+def bNsiEphPriv := hex "90A5898BD29FFA3F261E00E980067C70A2B1B992A21F5B4FEF6D4DF69FE804AD"
+def bNsiOutput := hex ("03759BB22C563D9F4A6B3C1419E543FC2F39D6823F02A9D71162B39399218B244B" ++
+  "BE22D8B9F856A52ED381CD7EAF4CF2D525" ++ "3CDDC61A0A7882EB")
+
+#guard conceal .A aHnPub aNsiEphPriv nsiInput == some aNsiOutput
+#guard deconceal .A aHnPriv aNsiOutput == some nsiInput
+#guard conceal .B bHnPubCompressed bNsiEphPriv nsiInput == some bNsiOutput
+#guard deconceal .B bHnPriv bNsiOutput == some nsiInput
 
 end FiveGLean.Crypto.EciesTests

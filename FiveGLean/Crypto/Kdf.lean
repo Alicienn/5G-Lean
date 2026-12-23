@@ -18,9 +18,9 @@ Requirement links are at clause granularity: each clause of Annex A describes
 exactly one derivation, which the corresponding function formalizes as a whole.
 
 Test vectors: neither TS 33.220 nor TS 33.501 publishes numeric examples for
-these functions, so `KdfTests` checks them against values computed by an
-independent implementation (Python `hmac`/`hashlib`) of the same input
-strings.
+these functions. `KdfTests` checks CK' and IK' against the published data of
+RFC 5448 and the others against values computed by an independent
+implementation (Python `hmac`/`hashlib`) of the same input strings.
 -/
 
 namespace FiveGLean.Crypto.Kdf
@@ -574,6 +574,15 @@ open FiveGLean.Crypto FiveGLean.Crypto.Kdf
 #guard toHex (hmacSha256 (hex "0102030405060708090a0b0c0d0e0f10111213141516171819") (hex "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd")) == "82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b"
 #guard toHex ((hmacSha256 (hex "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c") (hex "546573742057697468205472756e636174696f6e")).take 16) == "a3b6167473100ee06e0c796c2955552b"
 #guard toHex (hmacSha256 (List.replicate 131 0xaa) (utf8 "This is a test using a larger than block-size key and a larger than block-size data. The key needs to be hashed before being used by the HMAC algorithm.")) == "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2"
+
+-- CK' and IK' (A.3), published data: RFC 5448 Appendix C, cases 1 and 2 (network names
+-- "WLAN" and "HRPD"; the first six octets of AUTN are SQN xor AK)
+#guard ckIkPrime (hex "5349fbe098649f948f5d2e973a81c00f") (hex "9744871ad32bf9bbd1dd5ce54e3e2e5a")
+    (utf8 "WLAN") (hex "bb52e91c747a") ==
+  (hex "0093962d0dd84aa5684b045c9edffa04", hex "ccfc230ca74fcc96c0a5d61164f5a76c")
+#guard ckIkPrime (hex "5349fbe098649f948f5d2e973a81c00f") (hex "9744871ad32bf9bbd1dd5ce54e3e2e5a")
+    (utf8 "HRPD") (hex "bb52e91c747a") ==
+  (hex "3820f0277fa5f77732b1fb1d90c1a0da", hex "db94a0ab557ef6c9ab48619ca05b9a9f")
 
 -- the remaining Annex A derivations, values from an independent Python implementation
 -- of the same input strings (hmac and hashlib)
