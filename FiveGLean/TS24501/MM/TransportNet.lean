@@ -10,8 +10,8 @@ import FiveGLean.TS24501.MM.RegReject
 Clause 5.4.5.3.1 (purpose) has no requirement IDs: it lists the cases a) to n) that
 clause 5.4.5.3.2 refines. The sentences of 5.4.5.3.2 about the cases e) to l2) and m3)
 (uplink payloads that the AMF did not forward) are formalized here by `notFwdMsg`, on top
-of `NotFwd` and `DlNasTransport.sendBack` of `TransportCore.lean`, which carry no
-requirement link themselves.
+of `NotFwd` and `DlNasTransport.sendBack` of `TransportCore.lean`. The 5GMM cause of each
+case is linked to `NotFwd.cause` there.
 
 * AMF side (5.4.5.3.2): `DlRequest` is what the AMF has to send to the UE; `DlEnv.build`
   sets the IEs of the DL NAS TRANSPORT for each case.
@@ -244,29 +244,20 @@ container type and the payload container of the returned uplink message, the PDU
 #69, #79, #69, #28, #78, #90, #22/#67/#69, #94) and the Back-off timer value IE where the
 case includes it. `none` when the payload type does not fit the case, a PDU session ID is
 missing, or a required back-off timer is not given. -/
-@[req "REQ-24501-5.4.5.3.2-021" "REQ-24501-5.4.5.3.2-022" "REQ-24501-5.4.5.3.2-023"
-  "REQ-24501-5.4.5.3.2-024" "REQ-24501-5.4.5.3.2-025" "REQ-24501-5.4.5.3.2-026"
+@[req "REQ-24501-5.4.5.3.2-022" "REQ-24501-5.4.5.3.2-023" "REQ-24501-5.4.5.3.2-024"
   "REQ-24501-5.4.5.3.2-027" "REQ-24501-5.4.5.3.2-028" "REQ-24501-5.4.5.3.2-029"
-  "REQ-24501-5.4.5.3.2-030" "REQ-24501-5.4.5.3.2-035" "REQ-24501-5.4.5.3.2-036"
-  "REQ-24501-5.4.5.3.2-037" "REQ-24501-5.4.5.3.2-038" "REQ-24501-5.4.5.3.2-039"
-  "REQ-24501-5.4.5.3.2-040" "REQ-24501-5.4.5.3.2-041" "REQ-24501-5.4.5.3.2-042"
-  "REQ-24501-5.4.5.3.2-043" "REQ-24501-5.4.5.3.2-044" "REQ-24501-5.4.5.3.2-045"
+  "REQ-24501-5.4.5.3.2-036" "REQ-24501-5.4.5.3.2-037" "REQ-24501-5.4.5.3.2-038"
+  "REQ-24501-5.4.5.3.2-041" "REQ-24501-5.4.5.3.2-042" "REQ-24501-5.4.5.3.2-043"
   "REQ-24501-5.4.5.3.2-046" "REQ-24501-5.4.5.3.2-047" "REQ-24501-5.4.5.3.2-048"
-  "REQ-24501-5.4.5.3.2-049" "REQ-24501-5.4.5.3.2-050" "REQ-24501-5.4.5.3.2-051"
-  "REQ-24501-5.4.5.3.2-052" "REQ-24501-5.4.5.3.2-053" "REQ-24501-5.4.5.3.2-054"
-  "REQ-24501-5.4.5.3.2-055" "REQ-24501-5.4.5.3.2-056" "REQ-24501-5.4.5.3.2-057"
-  "REQ-24501-5.4.5.3.2-058" "REQ-24501-5.4.5.3.2-059" "REQ-24501-5.4.5.3.2-061"
+  "REQ-24501-5.4.5.3.2-051" "REQ-24501-5.4.5.3.2-052" "REQ-24501-5.4.5.3.2-053"
+  "REQ-24501-5.4.5.3.2-056" "REQ-24501-5.4.5.3.2-057" "REQ-24501-5.4.5.3.2-058"
   "REQ-24501-5.4.5.3.2-062" "REQ-24501-5.4.5.3.2-063" "REQ-24501-5.4.5.3.2-064"
-  "REQ-24501-5.4.5.3.2-065" "REQ-24501-5.4.5.3.2-066" "REQ-24501-5.4.5.3.2-067"
-  "REQ-24501-5.4.5.3.2-068" "REQ-24501-5.4.5.3.2-069" "REQ-24501-5.4.5.3.2-070"
-  "REQ-24501-5.4.5.3.2-072" "REQ-24501-5.4.5.3.2-073" "REQ-24501-5.4.5.3.2-074"
-  "REQ-24501-5.4.5.3.2-075" "REQ-24501-5.4.5.3.2-076" "REQ-24501-5.4.5.3.2-077"
+  "REQ-24501-5.4.5.3.2-067" "REQ-24501-5.4.5.3.2-068" "REQ-24501-5.4.5.3.2-069"
+  "REQ-24501-5.4.5.3.2-073" "REQ-24501-5.4.5.3.2-074" "REQ-24501-5.4.5.3.2-075"
   "REQ-24501-5.4.5.3.2-078" "REQ-24501-5.4.5.3.2-079" "REQ-24501-5.4.5.3.2-080"
-  "REQ-24501-5.4.5.3.2-081" "REQ-24501-5.4.5.3.2-096" "REQ-24501-5.4.5.3.2-097"
-  "REQ-24501-5.4.5.3.2-098" "REQ-24501-5.4.5.3.2-099" "REQ-24501-5.4.5.3.2-100"
-  "REQ-24501-5.4.5.3.2-101" "REQ-24501-5.4.5.3.2-102" "REQ-24501-5.4.5.3.2-103"
-  "REQ-24501-5.4.5.3.2-104" "REQ-24501-5.4.5.3.2-115" "REQ-24501-5.4.5.3.2-116"
-  "REQ-24501-5.4.5.3.2-117" "REQ-24501-5.4.5.3.2-118" "REQ-24501-5.4.5.3.2-105"]
+  "REQ-24501-5.4.5.3.2-097" "REQ-24501-5.4.5.3.2-098" "REQ-24501-5.4.5.3.2-099"
+  "REQ-24501-5.4.5.3.2-102" "REQ-24501-5.4.5.3.2-103" "REQ-24501-5.4.5.3.2-104"
+  "REQ-24501-5.4.5.3.2-116" "REQ-24501-5.4.5.3.2-117" "REQ-24501-5.4.5.3.2-105"]
 def notFwdMsg (n : NotFwd) (ul : UlNasTransport) (backoff : Option BackoffTimer) :
     Option DlNasTransport :=
   if !n.admits ul.payloadType || (n.includesPsi && ul.info.psi.isNone) ||
