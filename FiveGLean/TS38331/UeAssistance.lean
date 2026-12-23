@@ -311,7 +311,7 @@ structure Preferences where
   mcg : Overheating := {}
   scg : Overheating := {}
 
-@[req "REQ-38331-5.7.4.3-044" "REQ-38331-5.7.4.3-045" "REQ-38331-5.7.4.3-046"
+@[req "REQ-38331-5.7.4.3-045" "REQ-38331-5.7.4.3-046"
   "REQ-38331-5.7.4.3-047"]
 def scgOverheatingCcs (overheated : Bool) (sCells : Option (Nat × Nat)) : Option (Nat × Nat) :=
   if overheated then sCells.map fun c => (c.1 + 1, c.2 + 1) else none
