@@ -395,6 +395,7 @@ def firstTxIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
 /-- Whether `PREAMBLE_POWER_RAMPING_COUNTER` is incremented for a 4-step RA preamble: ordinary
 retry without suspension/LBT failure on the same RS (and not an LTM candidate order), or an
 LTM candidate re-transmission for the same cell and SSB (clause 5.1.3). -/
+@[req "REQ-38321-5.1.3-002" "REQ-38321-5.1.3-003" "REQ-38321-5.1.3-018"]
 def powerRampingInc4 (s : RaState) (rs : Option Nat × Option Nat) : Bool :=
   let f := effFacts s
   let isLtmOrder := match s.trig with | .ltmCandidatePdcchOrder _ _ => true | _ => false
@@ -622,6 +623,7 @@ reached, else wait for the random backoff (if `useBackoff`) then select
 resources again, or select at once. On an SCell whose uplink carrier has no `pusch-Config`,
 the next transmission is delayed until a PDCCH order, unless the contention-free criteria
 are met (clause 5.1.4). -/
+@[req "REQ-38321-5.1.3-033" "REQ-38321-5.1.3-034" "REQ-38321-5.1.5-047"]
 def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   let fallback := s.v.raType == .twoStep &&
     (match s.v.msgATransMaxApplied with
@@ -925,7 +927,7 @@ def onCrPdcch (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo) : RaStep :=
 
 /-- LBT failure indication for a 4-step RA preamble transmission: re-select resources with
 `lbt-FailureRecoveryConfig`, else count the failure (clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-011" "REQ-38321-5.1.3-016"]
+@[req "REQ-38321-5.1.3-011" "REQ-38321-5.1.3-012" "REQ-38321-5.1.3-016"]
 def onLbtFailure4Step (cfg : RaConfig) (s1 : RaState) : RaStep :=
   if cfg.lbtFailureRecovery then startSelection cfg s1
   else onFailure cfg s1 false false
@@ -933,7 +935,7 @@ def onLbtFailure4Step (cfg : RaConfig) (s1 : RaState) : RaStep :=
 /-- LBT failure indication for a 2-step RA MSGA transmission: cancel MSGA payload transmission,
 and re-select 2-step resources with `lbt-FailureRecoveryConfig` or count the failure
 (clause 5.1.3a). -/
-@[req "REQ-38321-5.1.3-028" "REQ-38321-5.1.3-029" "REQ-38321-5.1.3-039"]
+@[req "REQ-38321-5.1.3-028" "REQ-38321-5.1.3-029" "REQ-38321-5.1.3-030" "REQ-38321-5.1.3-039"]
 def onLbtFailure2Step (cfg : RaConfig) (s1 : RaState) : RaStep :=
   let r := if cfg.lbtFailureRecovery then startSelection cfg s1
            else onFailure cfg s1 false false
