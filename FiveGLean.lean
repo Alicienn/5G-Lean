@@ -1026,7 +1026,9 @@ import FiveGLean.TS24229.Mgcf
 import FiveGLean.TS24229.Bgcf
 import FiveGLean.TS24229.BodiesTimers
 import FiveGLean.TS24229.AccessMedia
+import FiveGLean.TS24229.AnnexDigits
 import FiveGLean.TS24229.AnnexEps
+import FiveGLean.TS24229.AnnexHrpd
 import FiveGLean.TS24229.AnnexFiveGs
 import FiveGLean.TS24229.AnnexFixed
 import FiveGLean.TS24229.AnnexGprs
