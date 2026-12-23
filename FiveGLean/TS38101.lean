@@ -10,6 +10,7 @@ import FiveGLean.TS38101.BlockingVariants
 import FiveGLean.TS38101.CaFallback
 import FiveGLean.TS38101.CaPower
 import FiveGLean.TS38101.CaRefsens
+import FiveGLean.TS38101.Channels
 import FiveGLean.TS38101.Concurrency
 import FiveGLean.TS38101.DefaultClass
 import FiveGLean.TS38101.EmissionMask
