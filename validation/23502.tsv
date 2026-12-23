@@ -1973,3 +1973,7 @@ link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.8.2.2-004	FiveGLean.TS23502.V
 link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.14.1-001	FiveGLean.TS23502.VoiceFallback.request	7a0a3d6f341b675a	2061e86296104f5b	225144c20e9ce7ef	a record of its arguments
 link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.14.1-002	FiveGLean.TS23502.VoiceFallback.request	9638965992d059d2	2061e86296104f5b	225144c20e9ce7ef	if dual then some pscell else none
 link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.14.1-003	FiveGLean.TS23502.VoiceFallback.failed	6307b6805fe9fcd5	48b6849d59ea28cf	4cf51cfebc4aac5b	!m.qfis.any switched
+batch	23502-bb3699bc-398da5.f.c	aud-bb3699bc	2026-12-23
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-017	FiveGLean.TS23502.relAmfSliceOrAuthReleaseAllowed	ef41770941e62266	20f27ed551dfa326	1b4c248761ff51af	.sliceCongestedOrUnavailable => needsN1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-018	FiveGLean.TS23502.relAmfLadnReleaseAllowed	85fb8e8da31eb893	bc155c5433a3324e	b19bccfaacb9856b	.noLadnServiceArea => needsN1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-019	FiveGLean.TS23502.relAmfLadnReleaseAllowed	a79bf2f108c4038e	bc155c5433a3324e	b19bccfaacb9856b	.ladnServiceAreaRemoved => needsN1
