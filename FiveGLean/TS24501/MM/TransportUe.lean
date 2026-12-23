@@ -90,7 +90,8 @@ def buildN1 (e : UeBuildEnv) (msg : Bytes) (info : PduSessionInfo) : Option UlNa
 
 /-- The SOR-SNPN-SI indicator: "shall" in SNPN access operation mode, "may" otherwise,
 when the UE supports access to an SNPN using credentials from a credentials holder. -/
-@[req "REQ-24501-5.4.5.2.2-026" "REQ-24501-5.4.5.2.2-027" "REQ-24501-5.4.5.2.2-028"]
+@[req "REQ-24501-5.4.5.2.2-026" "REQ-24501-5.4.5.2.2-027" "REQ-24501-5.4.5.2.2-028"
+  "REQ-24501-5.4.5.3.3-013" "REQ-24501-5.4.5.3.3-014" "REQ-24501-5.4.5.3.3-015"]
 def sorSupport (e : UeBuildEnv) : SorSupport :=
   { cmci := true,
     snpnSi := e.supportsSnpnCredentials && (e.snpnAccessMode || e.sorSnpnSiOptional),

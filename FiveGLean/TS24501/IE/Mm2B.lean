@@ -558,6 +558,7 @@ def encodeBody (e : PayloadEntry) : Bytes :=
     (e.optionals.flatMap OptionalIe.encode ++ e.contents)
 
 /-- Reserved payload container types are rejected. -/
+@[req "REQ-24501-5.4.5.2.3-060"]
 def decodeBody : Bytes → Option PayloadEntry
   | [] => none
   | o :: r =>
@@ -599,6 +600,7 @@ def encode : PayloadContainer → Bytes
   | multiple es => encCounted (lv2Enc PayloadEntry.encodeBody) es
 
 /-- Decoding is driven by the payload container type of the companion IE. -/
+@[req "REQ-24501-5.4.5.2.3-059"]
 def decode (t : PayloadContainerType) (b : Bytes) : Option PayloadContainer :=
   match t with
   | .eventNotification =>
