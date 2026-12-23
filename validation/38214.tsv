@@ -1673,3 +1673,24 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.1.3.2-010	FiveGLean.TS38214.unicastOve
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.3.2-011	FiveGLean.TS38214.unicastOverhead	34b3bcffd40c3cee	d4b7aaad0869818b	80b27675daa4be13	if siRaMsgBOrPagingRnti then 0 else xOverhead.getD 0
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.4.1-011	FiveGLean.TS38214.RmPattern.reserved	bde779fe015dcd8e	e537932c16cd925e	01fcd6a20b35a21b	p.rbBitmap.getD rb false && p.symBitmap.getD (14 * s + sym) false
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.4.1-014	FiveGLean.TS38214.rmPeriodicityDurationOk	b9bd5d9c15eaea2c	5777ea8c85d00f01	7435ffb7798ddcc7	rmPeriodicityLengthOk n && n * unitUs ≤ 40000
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-041	FiveGLean.TS38214.initialUlFilter_sync	ef756d7aa5197a04	d3f871163a9955cc	e5f58b2c58b0b44b	initialUlFilter { usableStates := n, reconfigWithSync := true } = .syncRs
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-043	FiveGLean.TS38214.initialUlFilter_single	43b5ba67c0eaeeec	e1645d4aaf768262	07b8aa153595560f	initialUlFilter c = .singleState
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-051	FiveGLean.TS38214.poolPcisOk	1dd75e6515965cb9	f9baa19852f84946	abc60d95e956adc7	(additionalPciConfigured || (pci == servingPci && pci' == servingPci))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-096	FiveGLean.TS38214.shortOffsetQcl_unified	e103c8116c573455	6f02822b054ab84b	52be27835c02f56f	shortOffsetQcl c = if c.indicatedOtherPci then .lowestCoreset else .indicated
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-097	FiveGLean.TS38214.shortOffsetQcl_unified	9a63e039f0f67b90	6f02822b054ab84b	52be27835c02f56f	shortOffsetQcl c = if c.indicatedOtherPci then .lowestCoreset else .indicated
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-099	FiveGLean.TS38214.prioritizesPdcch	04e9b5c326ef8711	847d3fac1cb50f3b	64d80b5cc94809ab	overlapping && typeDDiffers
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-114	FiveGLean.TS38214.ssbTimingAssumed	ec38bf7965e80af1	aaef5dc850b251fa	5ca0bd741654c48f	otherPci.sfnOffset == serving.sfnOffset
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-116	FiveGLean.TS38214.ssbTimingAssumed	dda80fc46e8dd6e3	aaef5dc850b251fa	5ca0bd741654c48f	otherPci.sfnOffset == serving.sfnOffset
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-122	FiveGLean.TS38214.ssbTimingAssumed	ec38bf7965e80af1	aaef5dc850b251fa	5ca0bd741654c48f	otherPci.sfnOffset == serving.sfnOffset
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.5-129	FiveGLean.TS38214.ssbTimingAssumed	dda80fc46e8dd6e3	aaef5dc850b251fa	5ca0bd741654c48f	otherPci.sfnOffset == serving.sfnOffset
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-021	FiveGLean.TS38214.trsBandwidthAllowed	67aeaa94cee2991b	7237f6967a9dcf9e	4dadff67dd4520d7	trsBandwidthOk c x && trsNarrowOk c x dlOutside &&
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-032	FiveGLean.TS38214.trsSymbolPairs	4d69a5fba19c1138	1dfb007c2e53a338	e9238f2c97131b53	[(4, 8), (5, 9), (6, 10)] ++
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-033	FiveGLean.TS38214.trsSymbolPairs	087adbdac2901328	1dfb007c2e53a338	e9238f2c97131b53	[(4, 8), (5, 9), (6, 10)] ++
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.1-034	FiveGLean.TS38214.trsSymbolPairs	b7db0a65a8994502	1dfb007c2e53a338	e9238f2c97131b53	if fr2 then [(0, 4), (1, 5), (2, 6), (3, 7), (7, 11), (8, 12), (9, 13)] else []
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.2-001	FiveGLean.TS38214.sameTxFilterAssumed	48d46401f7f09b8a	5ff288657b6c0028	a1b2c1f9aaddadeb	repetitionOn && !a.sharesSymbol b
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.2-002	FiveGLean.TS38214.sameTxFilterAssumed	95d9b1d2353f203a	5ff288657b6c0028	a1b2c1f9aaddadeb	repetitionOn && !a.sharesSymbol b
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-001	FiveGLean.TS38214.mobility_without_associatedSsb	9bc4e8e033643ba9	3c7a2d3fb02f196b	43798bfa9a0ef72f	mobilityMustMonitor ssbDetected r = true ∧ mobilityTimingCell servingCell r = servingCell
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-017	FiveGLean.TS38214.mobilityResourceOk	c996602c8f538ad9	63332253642b1fbe	ae398c2ad95d69af	cdmTypeNoCdm && ports == 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-005	FiveGLean.TS38214.dlFallbackDmrs	cb82e1f5ad095de6	5bacd0f57da1a579	fc574708aff2e5ef	additionalPosition := 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-006	FiveGLean.TS38214.dlFallbackDmrs	dd25a93fc96d8487	5bacd0f57da1a579	fc574708aff2e5ef	pdschInDmrsSymbol := durationSyms == 2 && mappingTypeB
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-033	FiveGLean.TS38214.freePorts_enhanced_two	3a87beff2d80ae87	5888a91c43e9e89c	5a8a7ee8e1e3d433	freePorts .eType2 tbl 1 i = .ofIndicatedCdmGroups
