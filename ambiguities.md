@@ -8899,3 +8899,29 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
   `FiveGLean.TS33220.OscoreResponse`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-2355801: a service area expressed both topologically and geographically
+
+- **TS / clause**: TS 23.558, clauses 7.3.3.5 and 7.3.3.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: an EES or EAS service area may be a topological area, a geographical area "or both"; the text does not say whether a UE has to be inside both or inside one of them.
+- **Interpretation chosen**: inside one of the expressions that are given, since both describe the same area.
+- **Alternatives**: inside all of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23558.ServiceArea.covers`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-2355802: the EEC refreshes an ECS discovery subscription
+
+- **TS / clause**: TS 23.558, clause 8.17.2.3.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial error
+- **Issue**: "To maintain the subscription, the EEC shall send a ECS discovery subscription update request". The subscriber of this procedure is the ECS; the EEC takes no part in it.
+- **Interpretation chosen**: the ECS sends the update.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23558.ecsDiscoveryRefreshDue`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
