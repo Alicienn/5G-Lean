@@ -365,10 +365,9 @@ def wirelineReason (r : Reason) : Bool :=
 
 /-- What the 5G-RG or W-AGF may initiate in NON-ALLOWED-SERVICE over wireline
 access. -/
-@[req "REQ-24501-5.3.5.3-002" "REQ-24501-5.3.5.3-003" "REQ-24501-5.3.5.3-004"
-  "REQ-24501-5.3.5.3-005" "REQ-24501-5.3.5.3-006" "REQ-24501-5.3.5.3-007"
-  "REQ-24501-5.3.5.3-008" "REQ-24501-5.3.5.3-009" "REQ-24501-5.3.5.3-010"
-  "REQ-24501-5.3.5.3-011" "REQ-24501-5.3.5.3-012" "REQ-24501-5.3.5.3-013"]
+@[req "REQ-24501-5.3.5.3-003" "REQ-24501-5.3.5.3-004" "REQ-24501-5.3.5.3-005"
+  "REQ-24501-5.3.5.3-006" "REQ-24501-5.3.5.3-007" "REQ-24501-5.3.5.3-008" "REQ-24501-5.3.5.3-009"
+  "REQ-24501-5.3.5.3-010" "REQ-24501-5.3.5.3-011" "REQ-24501-5.3.5.3-012" "REQ-24501-5.3.5.3-013"]
 def permittedWireline (s : UeState) (c : Conn) (a : Act) (r : Reason) : Bool :=
   match s with
   | .registered .nonAllowedService =>
