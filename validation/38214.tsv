@@ -1694,3 +1694,22 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.1.3-017	FiveGLean.TS38214.mobility
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-005	FiveGLean.TS38214.dlFallbackDmrs	cb82e1f5ad095de6	5bacd0f57da1a579	fc574708aff2e5ef	additionalPosition := 2
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-006	FiveGLean.TS38214.dlFallbackDmrs	dd25a93fc96d8487	5bacd0f57da1a579	fc574708aff2e5ef	pdschInDmrsSymbol := durationSyms == 2 && mappingTypeB
 link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.2-033	FiveGLean.TS38214.freePorts_enhanced_two	3a87beff2d80ae87	5888a91c43e9e89c	5a8a7ee8e1e3d433	freePorts .eType2 tbl 1 i = .ofIndicatedCdmGroups
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-028	FiveGLean.TS38214.ptrsMcsConfigOk	b3a7eb52a06f9bbd	5fefac723373ab3a	d22cd73ec4c3c40f	[mcs1, mcs2, mcs3].all (· ≤ ptrsMcs4Dl t)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-031	FiveGLean.TS38214.freqDensity_row_disabled	98f156f5e6bb3519	187c5921461cb495	58413c8b74a2b08f	freqDensity nRb0 nRb1 nRb ≠ .value 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-035	FiveGLean.TS38214.ptrsMcsForDensityDl	b9990169079b5a44	879a572ef7ed32a0	841d1956d4ef89c7	ptrsMcsForDensity (retxMcsLimitDl t) imcs initialImcs
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-038	FiveGLean.TS38214.ptrsPortTwoCodewords	1fd8d0014d72de69	6332a0a3855d6751	f53e8dfa0ebcb4af	if mcs0 < mcs1 then ports1.min? else ports0.min?
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.3-039	FiveGLean.TS38214.ptrsPortTwoCodewords	2dd5882fc607f928	6332a0a3855d6751	f53e8dfa0ebcb4af	if mcs0 < mcs1 then ports1.min? else ports0.min?
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-039	FiveGLean.TS38214.prsTransmitted_option2	33480f243a012539	d8c4161c03f3b3b3	4f93ca7b5850d18f	b.length = repetition ∧ (prsTransmitted m n rep = true → b.getD rep false = true)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-047	FiveGLean.TS38214.prsLayerCommonOk_sets	15b8769ded0c386d	425ca953962ccee3	9cf4709430bc5e1b	s.bandwidthPrbs = t.bandwidthPrbs ∧ s.startPrb = t.startPrb
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-050	FiveGLean.TS38214.prsLayerCommonOk_sets	4d06cef85195d2e7	425ca953962ccee3	9cf4709430bc5e1b	s.bandwidthPrbs = t.bandwidthPrbs ∧ s.startPrb = t.startPrb
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-085	FiveGLean.TS38214.prsRstdReportOk	1759f1d9a569d7d3	d9cf4ee5b229a656	95675d152aed2e07	decide (resourcePairs.length ≤ 4) && decide resourcePairs.Nodup
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-105	FiveGLean.TS38214.prsRxTxReportOk	2863ceef9e0bcb73	54eb33d912ac8583	9bd4d1eb84bf77cb	decide (receivedPrsPerMeasurement.length ≤ 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-107	FiveGLean.TS38214.prsPathReport	a0756f63c03d81b6	393fa7d09ed81119	ca527799c55a475b	(firstPathRsrpp, (paths.take 8).map fun p => (p.1 - reference, p.2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-108	FiveGLean.TS38214.prsPathReport	7a4b9dc5dfbd1618	393fa7d09ed81119	ca527799c55a475b	(firstPathRsrpp, (paths.take 8).map fun p => (p.1 - reference, p.2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-109	FiveGLean.TS38214.prsPathReport	c6f46bcafc8ae647	393fa7d09ed81119	ca527799c55a475b	(firstPathRsrpp, (paths.take 8).map fun p => (p.1 - reference, p.2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-138	FiveGLean.TS38214.prsSetPriorityOrder	ca984acb9c9ed63f	94110bb044ada9df	ba1319ab789eb7f3	(l.mergeSort prsBefore).take 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-144	FiveGLean.TS38214.DlPrsProcessing.durationType1	b9fabd8cc96394b0	e8d73b848672b471	a3bffcc55d76d617	(intervals.map fun i => i.2 - i.1).sum
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-159	FiveGLean.TS38214.rstdTegsPerResourceOk	8188f75b92c4904c	1ece980b14abf5f9	47b490ffb9fc861b	measurements.all fun a => measurements.all fun b => a.2 == b.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-165	FiveGLean.TS38214.DlPrsProcessing.rxAndTxAssociationsComplete	c0ae45ff0fe454f1	a6caa6809baca09f	9091d67f5e617283	!requested || measurements.all fun m => m.2.isSome
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5-170	FiveGLean.TS38214.rxTxTegsWithOneTxTegOk	946920fd615cbdf7	941553bd0aa6e1e8	c0d334368b6e796b	decide (rxTxTegIds.eraseDups.length ≤ 8)
+link	38214-71032915-1d003c	ok	REQ-38214-5.1.6.5.1-004	FiveGLean.TS38214.redCapHoppingGapInstances	39cd3afa457f2ea1	d8b765106d054864	09d8abdf00761907	if connected then some 1 else none
