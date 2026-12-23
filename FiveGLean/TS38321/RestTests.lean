@@ -315,20 +315,22 @@ def sdtF : SdtFacts :=
 #guard fr2GapRestricts false true false
 #guard !fr2GapRestricts false true true
 #guard !fr2GapRestricts false false false
-#guard fr2GapPermits true true .prach
-#guard fr2GapPermits true true .msg3OrMsgAPayload
-#guard fr2GapPermits true true .ulSchConfiguredGrant
-#guard fr2GapPermits true true .modeBUeInitiatedCsiReport
-#guard fr2GapPermits true true .pucchSrUeInitiatedLrr
-#guard !fr2GapPermits true true .ulSchDynamic
-#guard !fr2GapPermits true true .other
-#guard fr2GapPermits true true (.csiReportDuringActivation 3 10)
-#guard !fr2GapPermits true true (.csiReportDuringActivation 3 9)
-#guard !fr2GapPermits true true (.csiReportDuringActivation 0 50)
-#guard fr2GapPermits true true (.l1RsrpReportDuringActivation false 12)
-#guard !fr2GapPermits true true (.l1RsrpReportDuringActivation true 12)
-#guard fr2GapPermits false true .ulSchDynamic
-#guard fr2GapPermits true false .ulSchDynamic
+#guard fr2GapPermits true true false false .prach
+#guard fr2GapPermits true true false false .msg3OrMsgAPayload
+#guard fr2GapPermits true true false false .ulSchConfiguredGrant
+#guard fr2GapPermits true true false false .modeBUeInitiatedCsiReport
+#guard fr2GapPermits true true false false .pucchSrUeInitiatedLrr
+#guard !fr2GapPermits true true false false .ulSchDynamic
+#guard !fr2GapPermits true true false false .other
+#guard fr2GapPermits true true false false (.csiReportDuringActivation 3 10)
+#guard !fr2GapPermits true true false false (.csiReportDuringActivation 3 9)
+#guard !fr2GapPermits true true false false (.csiReportDuringActivation 0 50)
+#guard fr2GapPermits true true false false (.l1RsrpReportDuringActivation false 12)
+#guard !fr2GapPermits true true false false (.l1RsrpReportDuringActivation true 12)
+#guard fr2GapPermits false true false false .ulSchDynamic
+#guard fr2GapPermits true false false false .ulSchDynamic
+#guard !fr2GapPermits true false true false .ulSchDynamic
+#guard fr2GapPermits true false true true .ulSchDynamic
 
 /-! ## 5.33: RACH-less handover -/
 

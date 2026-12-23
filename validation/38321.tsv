@@ -2619,3 +2619,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-008	FiveGLean.TS38321.mbsUnicast
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-016	FiveGLean.TS38321.mbsCycleStart	ef1d4b519c5b1d79	344af4d45b1eef0a	57bc9c7c62524833	([.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled 0])
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-018	FiveGLean.TS38321.mbsNewTxCmds	f44a2fe8f11ad073	39ab10b95707230a	8d9d79d48c6b896f	if mbsActiveTime c ts then [.start .inactivityPtm c.inactivityTicks]
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-040	FiveGLean.TS38321.mbsDrxCommandCmds	f56a7c8d473c2845	40ef6beef2811686	532c9e7b0c8b9cc7	.stop .onDurationPtm
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-041	FiveGLean.TS38321.mbsDrxCommandCmds	c92df930cb0989e6	40ef6beef2811686	532c9e7b0c8b9cc7	.stop .inactivityPtm
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-038	FiveGLean.TS38321.mbsRttExpiryCmds	44c6a8896af86ce0	8bffe1c87c377b92	e37436a6af68a673	if h ∈ s.notDecoded then [.start (.retxPtm h) c.retxPtmTicks] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-039	FiveGLean.TS38321.mbsRttExpiryCmds	b6142e30f972c7d2	8bffe1c87c377b92	e37436a6af68a673	if h ∈ s.notDecoded then [.start (.retxPtm h) c.retxPtmTicks] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.30-002	FiveGLean.TS38321.Fr2UlTx.allowedInGap	b377e5b7616937b3	0dbc31bb73bd3d56	92773de11111b15b	| .prach | .msg3OrMsgAPayload
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.30-003	FiveGLean.TS38321.Fr2UlTx.allowedInGap	a63d675694b3619e	0dbc31bb73bd3d56	92773de11111b15b	.msg3OrMsgAPayload
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.30-004	FiveGLean.TS38321.Fr2UlTx.allowedInGap	577bac6fc8154677	0dbc31bb73bd3d56	92773de11111b15b	.ulSchConfiguredGrant
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.30-005	FiveGLean.TS38321.Fr2UlTx.allowedInGap	4bc51ca72f8011ac	0dbc31bb73bd3d56	92773de11111b15b	.modeBUeInitiatedCsiReport
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.30-006	FiveGLean.TS38321.Fr2UlTx.allowedInGap	96aa0b8ef9c8a909	0dbc31bb73bd3d56	92773de11111b15b	.csiReportDuringActivation cqi ms => decide (cqi ≠ 0) && decide (10 ≤ ms)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.30-007	FiveGLean.TS38321.Fr2UlTx.allowedInGap	c03298a4e5d0568a	0dbc31bb73bd3d56	92773de11111b15b	.l1RsrpReportDuringActivation lowest ms => !lowest && decide (10 ≤ ms)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.30-008	FiveGLean.TS38321.Fr2UlTx.allowedInGap	14a1473859964514	0dbc31bb73bd3d56	92773de11111b15b	.pucchSrUeInitiatedLrr => true
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.30-001	FiveGLean.TS38321.fr2GapPermits	80aa58d14907fb82	ce7076eb871fef1e	c6e4d73a0142a4af	which Serving Cells the gap restricts (FR2 single CC and intra-band CA, or inter-band CA without tx-Support-UL-GapFR2) is folded into one input flag instead of being decided by the model
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.2-002	FiveGLean.TS38321.L1Sample.used	a5030c325a46b2b5	5d729bc4667f0a83	140b029d78e3585b	s.filtered
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.2-002	FiveGLean.TS38321.ltm2Enter	4051935582e833f0	4a8b38591bc137d3	b47dc4618ee91cd7	decide (ms.used + p.hys < p.thresh1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.2-003	FiveGLean.TS38321.ltm2Leave	127549cd4a2b12cf	60c4715ce37a8b9a	9455708f0e6c09d3	decide (ms.used - p.hys > p.thresh1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.3-002	FiveGLean.TS38321.ltm3Enter	4dce7a7422a84ff4	d199fbda4056da32	db07ab34203a4917	decide (mn.used + p.obn - p.hys > ms.used + p.obs + p.off)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.3-003	FiveGLean.TS38321.ltm3Leave	d1aeaac34288524e	99b67df75bd002be	da32c7fa0747db53	decide (mn.used + p.obn + p.hys < ms.used + p.obs + p.off)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.4-002	FiveGLean.TS38321.ltm4Enter	4fc21da00defe36a	5998b3e5feeb3587	7485b48d29a1d05b	decide (mn.used + p.obn - p.hys > p.thresh1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.4-003	FiveGLean.TS38321.ltm4Leave	e8c2400419e44ae9	80a9f8c16b64dbd9	8784ba7215ad0e1b	decide (mn.used + p.obn + p.hys < p.thresh1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.5-002	FiveGLean.TS38321.ltm5Enter	b5d8b00f91d7df40	b70766072b8d9674	c37fef1f8408f26f	decide (ms.used + p.hys < p.thresh1) && decide (mn.used + p.obn - p.hys > p.thresh2)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.5-003	FiveGLean.TS38321.ltm5Leave	55e637dd704bc097	59d549e6d7e0e878	8e886a848b39f3af	decide (ms.used - p.hys > p.thresh1) || decide (mn.used + p.obn + p.hys < p.thresh2)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.2-003	FiveGLean.TS38321.currentBeam	280d3949b85c0cc5	d76bc156d721c362	71d9077dbe01a40f	if pick ∈ indicated then some pick else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.1-008	FiveGLean.TS38321.L1Applicability.candidateRs	fdca59c463c9ab5b	4f13be702bb79b7a	6f4bcf95414271ef	(a.resourceConfigs.lookup a.resourcesForChannelMeasurement).getD []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-006	FiveGLean.TS38321.L1Applicability.deriveApplicable	e54c2884e51947d1	eead185af9c0caff	4a94acee5a2e4e37	sv.filterMap fun r => (lookupServing r).map fun s => (r, s.used)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-007	FiveGLean.TS38321.L1Applicability.measuresCurrentBeam	aef36f9ea2cf0855	a5571ed30a941a4e	8892cc96e3187d5b	if a.eventLtm3 || a.eventLtm5 || (a.eventLtm4 && a.reportCurrentBeam) then some a.servingRs else none
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-008	FiveGLean.TS38321.L1Applicability.measuresCurrentBeam	c215366776bd6bfe	a5571ed30a941a4e	8892cc96e3187d5b	if a.eventLtm3 || a.eventLtm5 || (a.eventLtm4 && a.reportCurrentBeam) then some a.servingRs else none
