@@ -41,8 +41,7 @@ theorem segments_keep_content {α : Type} (parts : List α) :
   · simp [segments]
   · simp [segments]
 
-/-- The message is cut into the fewest pieces of at most `maxSdu` elements. -/
-@[req "REQ-38331-5.7.7.3-001" "REQ-38331-5.7.7.3-002"]
+/-- Cut into the fewest pieces of at most `maxSdu` elements. -/
 def cut {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (pdu : List α) : List (List α) :=
   if pdu.length ≤ maxSdu then [pdu]
   else pdu.take maxSdu :: cut maxSdu h (pdu.drop maxSdu)
@@ -66,45 +65,73 @@ theorem cut_fits {α : Type} (m : Nat) (h : 0 < m) (pdu : List α) :
     · exact List.length_take_le _ _
     · exact ih p hp
 
+/-- The segments of a PDU, as few as possible; nothing if they would exceed the
+number of segments allowed. -/
+@[req "REQ-38331-5.7.7.3-001" "REQ-38331-5.7.7.3-002"]
+def segmentPdu {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (maxSegments : Option Nat)
+    (pdu : List α) : Option (List (List α)) :=
+  let parts := cut maxSdu h pdu
+  if maxSegments.all (parts.length ≤ ·) then some parts else none
+
 @[req "REQ-38331-5.7.7.2-002"]
-def transferUl {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (pdu : List α) :
-    List (Segment (List α)) :=
-  segments (cut maxSdu h pdu)
+def transferUl {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (maxSegments : Option Nat)
+    (pdu : List α) : Option (List (Segment (List α))) :=
+  (segmentPdu maxSdu h maxSegments pdu).map segments
 
 /-! ## Downlink segments (5.7.6) -/
 
-/-- Store each segment, and once all have come assemble the message and drop
-them. -/
-@[req "REQ-38331-5.7.6.3-001" "REQ-38331-5.7.6.3-002"]
+@[req "REQ-38331-5.7.6.3-002"]
 def store {α : Type} (stored : List (Segment (List α))) (s : Segment (List α)) :
     List (Segment (List α)) :=
   stored ++ [s]
 
+inductive SegmentedMessage where
+  | rrcReconfiguration
+  | rrcResume
+  deriving Repr, DecidableEq
+
+/-- The clause that processes an assembled message. -/
+inductive Processing where
+  | reconfiguration5353
+  | resume53134
+  deriving Repr, DecidableEq
+
+def processingOf : SegmentedMessage → Processing
+  | .rrcReconfiguration => .reconfiguration5353
+  | .rrcResume => .resume53134
+
+/-- Once all segments have come, the message is assembled, handed to its
+procedure and the segments are discarded. -/
 @[req "REQ-38331-5.7.6.3-003" "REQ-38331-5.7.6.3-004"]
-def assemble {α : Type} (stored : List (Segment (List α))) :
-    Option (List α) × List (Segment (List α)) :=
-  if stored.any (·.last) then (some (stored.flatMap (·.part)), []) else (none, stored)
+def assemble {α : Type} (kind : SegmentedMessage) (stored : List (Segment (List α))) :
+    Option (Processing × List α) × List (Segment (List α)) :=
+  if stored.any (·.last) then (some (processingOf kind, stored.flatMap (·.part)), [])
+  else (none, stored)
+
+theorem foldl_store {α : Type} (l acc : List (Segment (List α))) :
+    l.foldl store acc = acc ++ l := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons x xs ih => simp [List.foldl_cons, ih, store]
 
 /-- What is cut and sent is what is assembled. -/
-theorem assemble_after_transfer {α : Type} (m : Nat) (h : 0 < m) (pdu : List α) :
-    (assemble ((transferUl m h pdu).foldl store [])).1 = some pdu := by
-  have hfold : ∀ (l acc : List (Segment (List α))), l.foldl store acc = acc ++ l := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons a as ih => intro acc; simp [ih, store]
+theorem assemble_after_transfer {α : Type} (k : SegmentedMessage) (m : Nat) (h : 0 < m)
+    (pdu : List α) (l : List (Segment (List α))) (ht : transferUl m h none pdu = some l) :
+    (assemble k (l.foldl store [])).1 = some (processingOf k, pdu) := by
+  have hl : l = segments (cut m h pdu) := by
+    simpa [transferUl, segmentPdu, eq_comm] using ht
+  subst hl
   have hne : cut m h pdu ≠ [] := by rw [cut]; split <;> simp
-  have hlast : (transferUl m h pdu).any (·.last) = true := by
+  have hlast : (segments (cut m h pdu)).any (·.last) = true := by
     have hpos : 0 < (cut m h pdu).length := List.length_pos_iff.mpr hne
     apply List.any_eq_true.mpr
     refine ⟨⟨(cut m h pdu).length - 1, true, (cut m h pdu)[(cut m h pdu).length - 1]⟩, ?_, rfl⟩
     refine List.mem_mapIdx.mpr ⟨(cut m h pdu).length - 1, by omega, ?_⟩
     simp only [Segment.mk.injEq, true_and, and_true, beq_iff_eq]
     omega
-  have hparts : (transferUl m h pdu).flatMap (·.part) = pdu := by
-    rw [List.flatMap_def, show (transferUl m h pdu).map (·.part) = cut m h pdu from
-      segments_keep_content _, cut_flatten]
-  simp [assemble, hfold, hlast, hparts]
+  have hparts : (segments (cut m h pdu)).flatMap (·.part) = pdu := by
+    rw [List.flatMap_def, segments_keep_content, cut_flatten]
+  simp [assemble, foldl_store, hlast, hparts]
 
 /-! ## Application layer measurement reporting (5.7.16) -/
 
@@ -131,9 +158,11 @@ structure AppReport where
   containers : List Nat
   deriving Repr, DecidableEq
 
-/-- The reporting starts once a configuration and SRB4 or SRB5 exist. -/
+/-- A capable UE in connected state may report once a configuration and SRB4
+or SRB5 exist. -/
 @[req "REQ-38331-5.7.16.2-001"]
-def mayReport (configured srb4 srb5 : Bool) : Bool := configured && (srb4 || srb5)
+def mayReport (capable connected configured srb4 srb5 : Bool) : Bool :=
+  capable && connected && configured && (srb4 || srb5)
 
 /-- The idle configuration not yet sent, with the latest session status (stop
 if none came). -/
@@ -142,19 +171,21 @@ def idlePart (c : AppConfig) : Option Nat × Option Bool :=
   if c.idleConfigSent then (none, none)
   else (c.storedIdleConfig, if c.statusReporting then some (c.lastStatus.getD false) else none)
 
+/-- The containers not yet sent of a configuration that is not suspended, with
+its identity. -/
 @[req "REQ-38331-5.7.16.2-006" "REQ-38331-5.7.16.2-007"]
-def report (c : AppConfig) : AppReport :=
-  ⟨c.id, (idlePart c).1, (idlePart c).2, if c.suspended then [] else c.containers⟩
+def containerReport (c : AppConfig) : Option (Nat × List Nat) :=
+  if c.suspended || c.containers.isEmpty then none else some (c.id, c.containers)
 
 theorem suspended_sends_no_container (c : AppConfig) (h : c.suspended = true) :
-    (report c).containers = [] := by
-  simp [report, h]
+    containerReport c = none := by
+  simp [containerReport, h]
 
 /-! ## Pathloss reference for TA validation (5.7.17) -/
 
 /-- The beam value used: the highest one, or the average (here of the linear
 power values) of up to `n` beams above the threshold. -/
-@[req "REQ-38331-5.7.17-001" "REQ-38331-5.7.17-003" "REQ-38331-5.7.17-004"]
+@[req "REQ-38331-5.7.17-003" "REQ-38331-5.7.17-004"]
 def pathlossRsrp (nBeams threshold : Option Nat) (beams : List Nat) : Nat :=
   let best := beams.max?.getD 0
   match nBeams, threshold with
@@ -185,19 +216,34 @@ structure Switch where
 
 /-- A soft switch capable UE may synchronise to the new satellite between the
 start time and `t-Service`; otherwise at `t-Service`. -/
-@[req "REQ-38331-5.7.19-002" "REQ-38331-5.7.19-005"]
+@[req "REQ-38331-5.7.19-002"]
 def syncWindow (s : Switch) (softCapable : Bool) : Nat × Nat :=
   match softCapable, s.serviceStart with
   | true, some t => (t, s.serviceEnd)
   | _, _ => (s.serviceEnd, s.serviceEnd)
 
-/-- At `t-Service`: T430 restarts from the epoch of the new satellite, and the
-lower layers are told that uplink synchronisation is lost. -/
-@[req "REQ-38331-5.7.19-003" "REQ-38331-5.7.19-004" "REQ-38331-5.7.19-006"
-  "REQ-38331-5.7.19-007"]
-def atServiceEnd (s : Switch) : List String × Nat :=
-  (["stop T430", "uplink synchronisation lost", "uplink synchronisation obtained"],
-    s.epoch + s.validity)
+inductive SwitchAction where
+  | stopT430
+  | ulSyncLost
+  | synchroniseDl
+  | startT430 (expiry : Nat)
+  | ulSyncObtained
+  deriving Repr, DecidableEq
+
+/-- At `t-Service`: T430 is stopped, the loss of uplink synchronisation told,
+the downlink of the new satellite synchronised unless it already was, T430
+restarted from its epoch, and the recovered synchronisation told. -/
+@[req "REQ-38331-5.7.19-003" "REQ-38331-5.7.19-004" "REQ-38331-5.7.19-005"
+  "REQ-38331-5.7.19-006"]
+def atServiceEnd (s : Switch) (t430Running synchronised : Bool) : List SwitchAction :=
+  (if t430Running then [.stopT430] else []) ++ [.ulSyncLost]
+    ++ (if synchronised then [] else [.synchroniseDl])
+    ++ [.startT430 (s.epoch + s.validity), .ulSyncObtained]
+
+@[req "REQ-38331-5.7.19-007"]
+theorem uplink_told_last (s : Switch) (r d : Bool) :
+    (atServiceEnd s r d).getLast? = some .ulSyncObtained := by
+  cases r <;> cases d <;> rfl
 
 /-! ## General rules -/
 
@@ -210,15 +256,32 @@ theorem process_in_order {σ μ : Type} (h : σ → μ → σ) (s : σ) (a b : L
     process h s (a ++ b) = process h (process h s a) b :=
   List.foldl_append ..
 
-/-- The reference SS-RSRP is the current one of the SpCell. -/
-@[req "REQ-38331-5.7.13.1-001"]
-def rsrpReference (current : Int) : Int := current
+/-- When the reference SS-RSRP of the low mobility criterion is taken anew:
+after its configuration, after a random access or a RACH-less handover or LTM
+switch of the CG, when SS-RSRP exceeds it, or when the criterion was not met for
+`TSearchDeltaP-Connected`. -/
+structure ReferenceTrigger where
+  configured : Bool := false
+  accessAfterSync : Bool := false
+  rachlessDone : Bool := false
+  notMetForSearchDeltaP : Bool := false
+  deriving Repr, DecidableEq
 
-/-- The FR2-2 MIMO layer preference of an overheating report. -/
+@[req "REQ-38331-5.7.13.1-001"]
+def rsrpReference (t : ReferenceTrigger) (current reference : Int) : Int :=
+  if t.configured || t.accessAfterSync || t.rachlessDone || t.notMetForSearchDeltaP
+      || decide (reference < current) then current
+  else reference
+
+structure ReducedMimoFr22 where
+  dl : Nat
+  ul : Nat
+  deriving Repr, DecidableEq
+
+/-- The FR2-2 MIMO layer preference of an overheating report for the SCG. -/
 @[req "REQ-38331-5.7.4.3-063" "REQ-38331-5.7.4.3-064" "REQ-38331-5.7.4.3-065"]
-def fr22Layers (preferred : Option (Nat × Nat)) : List (String × Nat) :=
-  preferred.elim [] fun p =>
-    [("reducedMIMO-LayersFR2-2-DL", p.1), ("reducedMIMO-LayersFR2-2-UL", p.2)]
+def fr22Layers (preferred : Option (Nat × Nat)) : Option ReducedMimoFr22 :=
+  preferred.map fun p => ⟨p.1, p.2⟩
 
 /-! ## Sidelink remainder (5.8.9) -/
 
