@@ -76,7 +76,7 @@ inductive UeOut where
 
 /-- The UE handler (clauses 5.4.3.3 and 5.4.3.5). -/
 @[req "REQ-24501-5.4.3.3-001" "REQ-24501-5.4.3.3-002" "REQ-24501-5.4.3.3-003"
-  "REQ-24501-5.4.3.3-004" "REQ-24501-5.4.3.5-001" "REQ-24501-5.4.3.5-002"]
+  "REQ-24501-5.4.3.5-001" "REQ-24501-5.4.3.5-002"]
 def ueHandle (cfg : UeConfig) (tc : TCtx UeTimer) (s : UeIdent) :
     TEvent (Dl ⊕ UeIn) UeTimer → UeIdent × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut)
   | .input (.inl (.request .suci)) =>

@@ -94,7 +94,6 @@ theorem session_agreement {k : Nat} {t : Config} (h : net.Steps sessionStart k t
 /-- After the establishment, the NGAP machines of TS 38.413 agree with the rest of the network:
 neither side waits for an NGAP answer, and the NG-RAN node holds the session with the uplink tunnel
 of the UPF. -/
-@[req "REQ-38413-8.2.1.2-001" "REQ-38413-8.2.1.2-002"]
 theorem session_ngap {k : Nat} {t : Config} (h : net.Steps sessionStart k t) (hq : t.2 = []) :
     t.1.amf.ngap.setups = [] ∧ t.1.sran.ngap.setups = [] ∧ t.1.sran.response = none ∧
       t.1.sran.ngap.sessions.map (fun s => (s.id, s.ulTnl)) = [(Ngap.psId, upfTeid)] := by
@@ -151,7 +150,6 @@ def handoverNotified (s : Nodes) : Bool :=
 
 theorem pathSwitch_check : net.check safe pathSwitchDone 24 xnHandoverStart = true := by decide
 
-@[req "REQ-38413-8.4.4.2-001" "REQ-38413-8.4.4.2-010"]
 theorem xnHandover_ngap {k : Nat} {t : Config} (h : net.Steps xnHandoverStart k t)
     (hq : t.2 = []) : pathSwitchDone t.1 = true :=
   (Choreo.check_sound pathSwitch_check h).2.2.1 hq
@@ -170,7 +168,6 @@ theorem xnHandover_xnap {k : Nat} {t : Config} (h : net.Steps xnHandoverStart k 
 theorem handoverNotify_check : net.check safe handoverNotified 30 n2HandoverStart = true := by
   decide
 
-@[req "REQ-38413-8.4.3.2-001"]
 theorem n2Handover_ngap {k : Nat} {t : Config} (h : net.Steps n2HandoverStart k t)
     (hq : t.2 = []) : handoverNotified t.1 = true :=
   (Choreo.check_sound handoverNotify_check h).2.2.1 hq

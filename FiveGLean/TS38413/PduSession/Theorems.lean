@@ -930,4 +930,22 @@ theorem setupFold_sessions_ok (cfg : GnbCfg) (ans : PsId → SetupAns) (es : Lis
       · split <;> simp <;> omega
     omega
 
+/-- A Security Indication set to "not needed" switches user plane integrity
+protection off for the PDU session, whatever the node can do. -/
+@[req "REQ-38413-8.2.1.2-026"]
+theorem integrity_not_needed (cfg : GnbCfg) (s : SecInd) (h : s.integrity = .notNeeded) :
+    integrityPerformed cfg s = false := by
+  unfold integrityPerformed
+  rw [h]
+  rfl
+
+/-- A Security Indication set to "not needed" switches user plane ciphering off
+for the PDU session, whatever the node can do. -/
+@[req "REQ-38413-8.2.1.2-027"]
+theorem ciphering_not_needed (cfg : GnbCfg) (s : SecInd) (h : s.confidentiality = .notNeeded) :
+    cipherPerformed cfg s = false := by
+  unfold cipherPerformed
+  rw [h]
+  rfl
+
 end FiveGLean.TS38413.PduSession

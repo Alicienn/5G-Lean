@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.Reception
 
 /-!
 # TS 38.331 clauses 5.3 and 5.4: paging, counter check, reject and release
@@ -230,17 +230,31 @@ def mayCheckBarring (pcellChanged targetSib1Acquired : Bool) : Bool :=
 
 /-! ## Handover into NR (5.4.2) and reconfiguration in general (5.3.5) -/
 
-/-- The configuration applied before the handover message: the default L1
-values (but for what SIB1 gives) and the default MAC cell group. -/
-@[req "REQ-38331-5.4.2.3-002" "REQ-38331-5.4.2.3-003" "REQ-38331-5.4.2.3-004"]
-def handoverToNr (sib1Values defaults : List (Nat × Nat)) : List String × List (Nat × Nat) :=
-  (["apply default MAC Cell Group configuration", "perform reconfiguration"],
-    sib1Values ++ defaults.filter fun d => !sib1Values.any (·.1 == d.1))
+/-- `MAC-CellGroupConfig` of clause 9.2.2, timers in subframes. -/
+structure DefaultMac where
+  periodicBsr : Nat := 10
+  retxBsr : Nat := 80
+  phrPeriodic : Nat := 10
+  phrProhibit : Nat := 10
+  phrPowerChangeDb : Nat := 1
+  deriving Repr, DecidableEq
 
-/-- A connected UE may be reconfigured, and get NAS messages along the way. -/
-@[req "REQ-38331-5.3.5.1-001" "REQ-38331-5.3.5.2-001"]
-def reconfigurationContents (connected : Bool) (nas : List Nat) (ltm : Option Nat) :
-    Option (List Nat × Option Nat) :=
-  if connected then some (nas, ltm) else none
+/-- The default L1 parameters, those `SIB1` gives taking their place. -/
+@[req "REQ-38331-5.4.2.3-002"]
+def layerOneValues (sib1Values defaults : List (Nat × Nat)) : List (Nat × Nat) :=
+  sib1Values ++ defaults.filter fun d => !sib1Values.any (·.1 == d.1)
+
+structure HandoverToNr where
+  layerOne : List (Nat × Nat)
+  defaultMac : DefaultMac
+  reconfiguration : Reception.Config × List Reception.Out
+
+/-- A handover to NR applies the defaults and then the reconfiguration
+procedure of clause 5.3.5 to the carried message. -/
+@[req "REQ-38331-5.4.2.3-003" "REQ-38331-5.4.2.3-004"]
+def handoverToNr (sib1Values defaults : List (Nat × Nat)) (c : Reception.Ctx)
+    (m : Reception.Message) (d : Reception.Config) : HandoverToNr :=
+  { layerOne := layerOneValues sib1Values defaults, defaultMac := {},
+    reconfiguration := Reception.receive c m d }
 
 end FiveGLean.TS38331.ConnMisc
