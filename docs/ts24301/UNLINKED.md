@@ -281,3 +281,4 @@ procedure of TS 24.008.
 4.5-047 only permits a configuration; 5.3.7-018 and 5.3.7-019 only introduce the behaviour after
 switch on and define t1 and t.
 5.3.7-055 and 5.4.1.3-001 only introduce a list of actions.
+9.9.3.32-013 and 9.9.3.33-008 only permit a representation of the tracking area code.

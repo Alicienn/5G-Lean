@@ -450,11 +450,18 @@ theorem ofDecimal_wellFormed (a b c d e : Fin 10) (f : Option (Fin 10)) :
   cases f <;> simp [Plmn.wellFormed, Plmn.ofDecimal, h]
 
 /-- Decoding accepts the 1111 filler as a two digit MNC. -/
-@[req "REQ-24301-9.9.3.32-007", req "REQ-24301-9.9.3.32-009", req "REQ-24301-9.9.3.33-007"]
+@[req "REQ-24301-9.9.3.32-007", req "REQ-24301-9.9.3.32-009"]
 def decodePlmn (o2 o3 o4 : Nat) : Plmn :=
   let h (n : Nat) : Fin 16 := ⟨n % 16, Nat.mod_lt _ (by decide)⟩
   let third := h (o3 / 16)
   ⟨h o2, h (o2 / 16), h o3, h o4, h (o4 / 16), if third.val = 15 then none else some third⟩
+
+/-- With a two digit MNC, digit 3 is coded as 1111. -/
+@[req "REQ-24301-9.9.3.33-007"]
+theorem encodePlmn_twoDigitMnc (p : Plmn) (h : p.mnc3 = none) :
+    (encodePlmn p)[1]? = some (15 * 16 + p.mcc3.val) := by
+  simp [encodePlmn, h]
+  decide
 
 /-- PCS 1900 for North America mandates a three digit MNC. -/
 @[req "REQ-24301-9.9.3.32-006"]
@@ -478,7 +485,7 @@ def Tai.delete (t : Tai) : Tai := { t with tac := 0xFFFE }
 
 /-- TACs that mark a deleted TAI: FFFE, or all zeros as found on a USIM. Every other value is a
 legal TAC coded in full hexadecimal. -/
-@[req "REQ-24301-9.9.3.32-013", req "REQ-24301-9.9.3.32-015", req "REQ-24301-9.9.3.33-008"]
+@[req "REQ-24301-9.9.3.32-015"]
 def Tai.isDeleted (t : Tai) : Bool := t.tac == 0xFFFE || t.tac == 0
 
 /-- Number of elements of a partial TAI list from its 5 bit field: 1 to 16, unused values read as

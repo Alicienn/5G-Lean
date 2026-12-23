@@ -3220,3 +3220,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12-002	FiveGLean.TS24301.IeRules
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12-003	FiveGLean.TS24301.IeRules.Plmn.ofDecimal	9db7850c4a23ec22	98cb57da0ea01909	8c2d4568ef00a06b	⟨d mcc1, d mcc2, d mcc3, d mnc1, d mnc2, mnc3.map d⟩
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-004	FiveGLean.TS24301.IeRules.Plmn.ofDecimal	421924197dd6604e	98cb57da0ea01909	8c2d4568ef00a06b	⟨d mcc1, d mcc2, d mcc3, d mnc1, d mnc2, mnc3.map d⟩
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-005	FiveGLean.TS24301.IeRules.Plmn.ofDecimal	9db7850c4a23ec22	98cb57da0ea01909	8c2d4568ef00a06b	⟨d mcc1, d mcc2, d mcc3, d mnc1, d mnc2, mnc3.map d⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.33-005	FiveGLean.TS24301.IeRules.ofDecimal_wellFormed	2f0c6465e5b7f3f8	5a39e208c32c1c30	fbb2e96ec923b61b	(Plmn.ofDecimal a b c d e f).wellFormed = true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.33-006	FiveGLean.TS24301.IeRules.ofDecimal_wellFormed	9db7850c4a23ec22	5a39e208c32c1c30	fbb2e96ec923b61b	(Plmn.ofDecimal a b c d e f).wellFormed = true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-007	FiveGLean.TS24301.IeRules.decodePlmn	1aeb30c9bb1818e6	01bcdd19c3f568fc	eddcafcd481267d7	if third.val = 15 then none else some third
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-009	FiveGLean.TS24301.IeRules.decodePlmn	97b8b31643e862ac	01bcdd19c3f568fc	eddcafcd481267d7	if third.val = 15 then none else some third
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-9.9.3.33-007	FiveGLean.TS24301.IeRules.decodePlmn	de41f0b717312faa	01bcdd19c3f568fc	eddcafcd481267d7	a coding obligation stated on the decoder only
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-006	FiveGLean.TS24301.IeRules.validForPcs1900	756da45ce1c7862b	7a3f462a7c6c4a85	223ea3077b312c0f	p.mnc3.isSome
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-003	FiveGLean.TS24301.IeRules.networkTreatsDeleted	f7653d97be0cb20d	381af3ef8c0ef640	6c315d0a1c7b174b	!p.wellFormed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-011	FiveGLean.TS24301.IeRules.networkTreatsDeleted	c602f7f7e8384ec9	381af3ef8c0ef640	6c315d0a1c7b174b	!p.wellFormed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-012	FiveGLean.TS24301.IeRules.networkTreatsDeleted	d8a66d24c5e00a9a	381af3ef8c0ef640	6c315d0a1c7b174b	networkTwoDigitMnc && p.mnc3.isSome
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-001	FiveGLean.TS24301.IeRules.Tai.delete	af84342a6481cdcd	8ac69a6c831b885c	dfbc6b12cd6de1ef	{ t with tac := 0xFFFE }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-014	FiveGLean.TS24301.IeRules.Tai.delete	d8f4cafb6f6a17ac	8ac69a6c831b885c	dfbc6b12cd6de1ef	{ t with tac := 0xFFFE }
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-9.9.3.32-013	FiveGLean.TS24301.IeRules.Tai.isDeleted	2e234a83684c49da	57dcca0b8536176f	31dd2bd57b6a2def	a permission about the representation
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-015	FiveGLean.TS24301.IeRules.Tai.isDeleted	50693551418b86ea	57dcca0b8536176f	31dd2bd57b6a2def	t.tac == 0
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-9.9.3.33-008	FiveGLean.TS24301.IeRules.Tai.isDeleted	2e234a83684c49da	57dcca0b8536176f	31dd2bd57b6a2def	a permission about the representation
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.33-003	FiveGLean.TS24301.IeRules.elementCount	65a7ba6e8211bc71	d86e2d8745e701ff	791ddf468ed68d97	if field.val < 16 then field.val + 1 else 16
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.33-004	FiveGLean.TS24301.IeRules.partialList_spare	d647f0a6155e4b21	d3f72a9ea5e29234	574868c8e583918f	partialListOctet1 t f / 128 = 0
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.33-001	FiveGLean.TS24301.IeRules.storedTaiList	9611b23ef8a7d9e6	d3754e1fc3ee45f1	c3b09426259257ef	received.take 16
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.33-002	FiveGLean.TS24301.IeRules.storedTaiList	6ab38f7b7972ae5a	d3754e1fc3ee45f1	c3b09426259257ef	received.take 16
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.56-001	FiveGLean.TS24301.IeRules.storedCipheringSets	9611b23ef8a7d9e6	f96b77ea29537544	f7175d5fae4c3b1b	received.take 16
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.56-002	FiveGLean.TS24301.IeRules.storedCipheringSets	3326b3904eae7a3d	f96b77ea29537544	f7175d5fae4c3b1b	received.take 16
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12-001	FiveGLean.TS24301.IeRules.identityTail	fc037b25be7d6d03	dfdb9fb8bfb6631e	b492efb4d78acab7	[a] => [15 * 16 + a.val]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.15-001	FiveGLean.TS24301.IeRules.validEsmContainer	67feabdb912372c8	3c78147fa6a1b128	5e8d97c0dc8fda07	protocolDiscriminator msg == 2
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.51-001	FiveGLean.TS24301.IeRules.validReplayedContainer	1f5d95cb3792af3f	ffe349fb18cc4590	89cd0c6f0b94b6af	plainEmm 0x41 msg
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.51-002	FiveGLean.TS24301.IeRules.validReplayedContainer	9728a2277a8e0b0f	ffe349fb18cc4590	89cd0c6f0b94b6af	plainEmm 0x48 msg
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.28-001	FiveGLean.TS24301.IeRules.shortMacInput	d2e82cbd7cf01164	25d5f905b8592024	b5c3f7a250590c0f	serviceRequest.take 2
