@@ -108,14 +108,12 @@ def enc (b : PdBody) : Bytes :=
 
 def dec : Bytes → Option PdBody
   | fl :: r =>
-    if flag fl 6 || flag fl 7 then Option.none
-    else
-      match optPair (flag fl 4) r with
+    match optPair (flag fl 4) r with
+    | Option.none => Option.none
+    | some (e, r1) =>
+      match decPayloads (flag fl 5) r1 with
       | Option.none => Option.none
-      | some (e, r1) =>
-        match decPayloads (flag fl 5) r1 with
-        | Option.none => Option.none
-        | some pl => some ⟨fld fl 0 4, e, pl⟩
+      | some pl => some ⟨fld fl 0 4, e, pl⟩
   | [] => Option.none
 
 /-- Field ranges and the clause's constraints: "the RTP header extension id [...] coded as binary
@@ -137,16 +135,11 @@ theorem dec_enc (b : PdBody) (h : b.wf) : dec b.enc = some b := by
     rw [flag_octet_iff]; omega
   have f5 : flag (octet (t + 16 * bn e.isSome + 32 * bn pl.isSome)) 5 = pl.isSome := by
     rw [flag_octet_iff]; omega
-  have f6 : flag (octet (t + 16 * bn e.isSome + 32 * bn pl.isSome)) 6 = false := by
-    rw [flag_octet_iff]; have : bn false = 0 := rfl; omega
-  have f7 : flag (octet (t + 16 * bn e.isSome + 32 * bn pl.isSome)) 7 = false := by
-    rw [flag_octet_iff]; have : bn false = 0 := rfl; omega
   have ft : fld (octet (t + 16 * bn e.isSome + 32 * bn pl.isSome)) 0 4 = t := by
     rw [fld_octet]; omega
   have hp := decPayloads_enc pl h2
   have ho := optPair_enc e ((pl.map (fun l => lp16 (encodeItems RtpPayloadInfo.enc l))).getD [])
-  simp only [enc, flags, dec, f4, f5, f6, f7, ft, ho, hp, Bool.or_self]
-  simp
+  simp only [enc, flags, dec, f4, f5, ft, ho, hp]
 
 end PdBody
 
@@ -235,15 +228,16 @@ end ProtocolDescriptions
   some ⟨[⟨2, some ⟨1, some (1, 3), some [⟨1, [96]⟩]⟩⟩, ⟨5, Option.none⟩]⟩
 -- SRTP without optional fields.
 #guard ProtocolDescription.enc ⟨3, some ⟨2, Option.none, Option.none⟩⟩ = [0, 2, 3, 0x02]
--- Spare bits set in octet 7 are rejected.
-#guard ProtocolDescriptions.decode [0, 2, 3, 0x42] = Option.none
+-- Spare bits set in octet 7 are ignored.
+#guard ProtocolDescriptions.decode [0, 2, 3, 0x42] =
+  some ⟨[⟨3, some ⟨2, Option.none, Option.none⟩⟩]⟩
 #guard ProtocolDescription.transportKnown ⟨3, some ⟨7, Option.none, Option.none⟩⟩ = false
 #guard (RtpPayloadInfo.usableTypes ⟨1, [96, 200]⟩) = [96]
 
 /-! ## ECN marking for L4S indication (9.11.4.40), type 4 -/
 
 /-- The ECN marking for L4S indication IE (value part): a list of QRIs (clause 9.11.4.13), one
-octet each. The clause requires at least one entry (minimum length 2 octets). -/
+octet each. The list may be empty: the minimum length of the IE is 2 octets (IEI and length). -/
 structure EcnMarkingL4s where
   qris : List UInt8
   deriving Repr, DecidableEq
@@ -252,18 +246,15 @@ namespace EcnMarkingL4s
 
 def encode (e : EcnMarkingL4s) : Bytes := e.qris
 
-def decode (b : Bytes) : Option EcnMarkingL4s := if b = [] then Option.none else some ⟨b⟩
+def decode (b : Bytes) : Option EcnMarkingL4s := some ⟨b⟩
 
-def wf (e : EcnMarkingL4s) : Prop := e.qris ≠ [] ∧ e.qris.length < 256
+def wf (e : EcnMarkingL4s) : Prop := e.qris.length < 256
 
-theorem decode_encode (e : EcnMarkingL4s) (h : e.wf) : decode (encode e) = some e := by
-  obtain ⟨q⟩ := e
-  obtain ⟨h1, _⟩ := h
-  simp [decode, encode, h1]
+theorem decode_encode (e : EcnMarkingL4s) : decode (encode e) = some e := rfl
 
 end EcnMarkingL4s
 
 #guard EcnMarkingL4s.decode [1, 2, 7] = some ⟨[1, 2, 7]⟩
-#guard EcnMarkingL4s.decode [] = Option.none
+#guard EcnMarkingL4s.decode [] = some ⟨[]⟩
 
 end FiveGLean.TS24501.IE.Sm

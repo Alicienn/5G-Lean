@@ -156,6 +156,16 @@ def k1 : SessKey := { snssai := some 1, dnn := some 2 }
 #guard !(mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some (.secs 9) }).1 1 true)
 #guard !(mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some .deactivated }).1 1 true)
 #guard (mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some .zero }).1 1 true)
+
+-- a zero back-off value stops a running T3587 and lets the UE try again
+def mbsRunning : MbsSt := { backoffs := [(1, .running 9)] }
+def rejectWith (v : ModRel.BoVal) : MbsInfo :=
+  { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some v }
+
+#guard (applyMbs mbsRunning (rejectWith .zero)).2 == [.stopT3587 1]
+#guard mayJoin (applyMbs mbsRunning (rejectWith .zero)).1 1 false
+#guard (applyMbs mbsRunning (rejectWith .deactivated)).2 == [.stopT3587 1]
+#guard !mayJoin (applyMbs mbsRunning (rejectWith .deactivated)).1 1 true
 #guard !(mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .outsideLocalArea }).1 1 false)
 #guard (mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .outsideLocalArea }).1 1 true)
 #guard (applyMbs { joined := [1], lower := [1] } { tmgi := 1, decision := .removed, rejection := some .released }).1.released == [1]

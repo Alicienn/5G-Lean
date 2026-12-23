@@ -243,17 +243,25 @@ def encode (l : TaiList) : Bytes := l.parts.flatMap PartialTaiList.encode
 /-- All TAIs, in order. -/
 def tais (l : TaiList) : List Tai := l.parts.flatMap PartialTaiList.tais
 
-def decodeParts : Nat → Bytes → Option (List PartialTaiList)
-  | _, [] => some []
-  | 0, _ => none
-  | n + 1, bs =>
-    match PartialTaiList.decode bs with
-    | some (p, r) => (decodeParts n r).map (p :: ·)
-    | none => none
+/-- Parses partial lists until 16 TAIs are parsed (`c` counts them); the remaining octets are
+ignored without being parsed. -/
+def decodeParts : Nat → Nat → Bytes → Option (List PartialTaiList)
+  | _, _, [] => some []
+  | 0, _, _ => none
+  | n + 1, c, bs =>
+    if 16 ≤ c then some []
+    else
+      match PartialTaiList.decode bs with
+      | some (p, r) => (decodeParts n (c + p.count) r).map (p :: ·)
+      | none => none
 
 /-- Every partial list takes at least one octet, so the number of octets bounds the number
-of partial lists. -/
-def decode (bs : Bytes) : Option TaiList := (decodeParts bs.length bs).map (⟨·⟩)
+of partial lists. "If more than 16 TAIs are included in this information element, the UE shall
+store the first 16 TAIs and ignore the remaining octets of the information element": once 16
+TAIs are parsed, a malformed tail does not reject the IE. The partial list that contains the
+16th TAI is kept whole; `storedTais` keeps the first 16 TAIs. -/
+@[req "REQ-24501-9.11.3.9-002"]
+def decode (bs : Bytes) : Option TaiList := (decodeParts bs.length 0 bs).map (⟨·⟩)
 
 /-- "The UE shall store the complete list received. If more than 16 TAIs are included in this
 information element, the UE shall store the first 16 TAIs and ignore the remaining octets of
@@ -268,21 +276,24 @@ def wf (l : TaiList) : Prop :=
   7 ≤ l.encode.length ∧ l.encode.length ≤ 112
 
 theorem decodeParts_encode (ps : List PartialTaiList) (hw : ∀ p ∈ ps, p.wf) :
-    ∀ n, ps.length ≤ n → decodeParts n (ps.flatMap PartialTaiList.encode) = some ps := by
+    ∀ n c, ps.length ≤ n → c + (ps.map PartialTaiList.count).sum ≤ 16 →
+      decodeParts n c (ps.flatMap PartialTaiList.encode) = some ps := by
   induction ps with
-  | nil => intro n _; simp [decodeParts]
+  | nil => intro n c _ _; simp [decodeParts]
   | cons p ps ih =>
-    intro n hn
+    intro n c hn hc
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at hn; omega⟩
     have hp : p.wf := hw p (by simp)
     have hps : ∀ q ∈ ps, q.wf := fun q hq => hw q (by simp [hq])
     have hne : p.encode ++ ps.flatMap PartialTaiList.encode ≠ [] := by simp [PartialTaiList.encode]
+    simp only [List.map_cons, List.sum_cons] at hc
+    have h16 : ¬ 16 ≤ c := by have := hp.1; omega
     simp only [List.flatMap_cons]
     cases hh : p.encode ++ ps.flatMap PartialTaiList.encode with
     | nil => exact absurd hh hne
     | cons a b =>
-      rw [← hh, decodeParts, PartialTaiList.decode_encode p hp]
-      · simp [ih hps m (by simp at hn; omega)]
+      rw [← hh, decodeParts, ite_eq_right h16, PartialTaiList.decode_encode p hp]
+      · simp [ih hps m (c + p.count) (by simp at hn; omega) (by omega)]
       · exact hne
 
 theorem length_le_encode (ps : List PartialTaiList) :
@@ -294,25 +305,27 @@ theorem length_le_encode (ps : List PartialTaiList) :
     simp only [List.flatMap_cons, List.length_append, List.length_cons]
     omega
 
-theorem decode_encode_of_forall (l : TaiList) (hw : ∀ p ∈ l.parts, p.wf) :
-    decode l.encode = some l := by
+theorem decode_encode_of_forall (l : TaiList) (hw : ∀ p ∈ l.parts, p.wf)
+    (hc : (l.parts.map PartialTaiList.count).sum ≤ 16) : decode l.encode = some l := by
   simp only [decode, encode]
-  rw [decodeParts_encode l.parts hw _ (length_le_encode l.parts)]
+  rw [decodeParts_encode l.parts hw _ 0 (length_le_encode l.parts) (by omega)]
   rfl
 
 theorem decode_encode (l : TaiList) (h : l.wf) : decode l.encode = some l :=
-  decode_encode_of_forall l h.2.1
+  decode_encode_of_forall l h.2.1 h.2.2.1
 
 /-- Well-formedness of a TAI list used as a length-prefixed field of another IE (an empty list
-is allowed there): every partial list is well-formed and the value part fits the length octet. -/
-def wfLv (l : TaiList) : Prop := (∀ p ∈ l.parts, p.wf) ∧ l.encode.length < 256
+is allowed there): every partial list is well-formed, at most 16 TAIs in total, and the value
+part fits the length octet. -/
+def wfLv (l : TaiList) : Prop :=
+  (∀ p ∈ l.parts, p.wf) ∧ (l.parts.map PartialTaiList.count).sum ≤ 16 ∧ l.encode.length < 256
 
 /-- The length and value part, starting with the second octet of the IE. -/
 def encodeLv (l : TaiList) : Bytes := lv l.encode
 
 theorem decodeLv (l : TaiList) (h : l.wfLv) (r : Bytes) :
     (takeLv (l.encodeLv ++ r)).bind (fun (b, r') => (decode b).map (·, r')) = some (l, r) := by
-  simp [encodeLv, takeLv_lv h.2, decode_encode_of_forall l h.1]
+  simp [encodeLv, takeLv_lv h.2.2, decode_encode_of_forall l h.1 h.2.1]
 
 end TaiList
 
@@ -330,6 +343,12 @@ end TaiList
 -- Reserved type of list 11 is rejected; the number of elements 31 is read as 16.
 #guard (TaiList.decode [0x61, 0x00, 0xF1, 0x10, 0, 0, 1]).isNone
 #guard (PartialTaiList.numElements 31) = 16
+-- Octets after the 16th TAI are ignored, even malformed ones (here the reserved type of list 11).
+#guard (TaiList.decode ((TaiList.mk [.consecutive ⟨0, 0, 1, 0, 1, 15⟩ 1 16]).encode ++
+  [0x60, 0xFF])).map (·.tais.length) = some 16
+-- Before the 16th TAI, a malformed partial list still rejects the IE.
+#guard (TaiList.decode ((TaiList.mk [.consecutive ⟨0, 0, 1, 0, 1, 15⟩ 1 15]).encode ++
+  [0x60, 0xFF])).isNone
 -- More than 16 TAIs: only the first 16 are stored.
 #guard ((TaiList.mk [.nonConsecutive ⟨0, 0, 1, 0, 1, 15⟩ ((List.range 16).map (Fin.ofNat _)),
   .nonConsecutive ⟨0, 0, 1, 0, 1, 15⟩ [5]]).storedTais.length) = 16
