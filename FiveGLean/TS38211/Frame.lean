@@ -13,9 +13,8 @@ import FiveGLean.Core.Spec
   resource blocks, bandwidth part placement, DC subcarrier location.
 * 4.5: carrier aggregation slot offset.
 
-The converted specification text carries no equations (AMB-3801), so the
-formulas below are written from the specification as published and flagged
-as such where they are not visible in the converted text.
+Where a formula is not visible in the converted text (AMB-3801) it is written from the
+specification as published and flagged as such.
 -/
 
 namespace FiveGLean.TS38211.Frame
@@ -29,7 +28,6 @@ def deltaFMax : Nat := 480000
 def nF : Nat := 4096
 
 /-- `κ = T_s / T_c = 64`. -/
-@[req "REQ-38211-4.1-002"]
 def kappa : Nat := 64
 
 /-- `T_c = 1 / (Δf_max · N_f)`: number of `T_c` per second. -/
@@ -41,6 +39,12 @@ def tsPerSecond : Nat := 15000 * 2048
 /-- `κ = T_s / T_c`. -/
 theorem kappa_eq : tcPerSecond = kappa * tsPerSecond := by decide
 
+/-- The constant `κ`: its value 64, `T_s = 1 / (Δf_ref · N_f,ref)` with `Δf_ref = 15 · 10³` Hz
+and `N_f,ref = 2048`, and `κ = T_s / T_c`. -/
+@[req "REQ-38211-4.1-002"]
+theorem kappa_def :
+    kappa = 64 ∧ tsPerSecond = 15 * 10 ^ 3 * 2048 ∧ tcPerSecond = kappa * tsPerSecond := by decide
+
 /-- Cyclic prefix type. -/
 inductive Cp | normal | extended
   deriving DecidableEq, Repr
@@ -48,28 +52,27 @@ inductive Cp | normal | extended
 /-- Subcarrier spacing in kHz: `Δf = 2^μ · 15`. -/
 def scsKHz (μ : Nat) : Nat := 15 * 2 ^ μ
 
-/-- Table 4.2-1: supported numerologies and cyclic prefix. -/
+/-- Table 4.2-1, rows `(μ, Δf in kHz, supported cyclic prefixes)` for `μ = 0, 1, 2`. -/
 @[req "REQ-38211-4.2-009" "REQ-38211-4.2-010" "REQ-38211-4.2-011"]
-def numerologyOk (μ : Nat) (cp : Cp) : Bool :=
-  match μ, cp with
-  | 0, .normal | 1, .normal | 2, .normal | 2, .extended => true
-  | _, _ => false
+def numerologyRowsLow : List (Nat × Nat × List Cp) :=
+  [(0, 15, [.normal]), (1, 30, [.normal]), (2, 60, [.normal, .extended])]
 
-/-- Table 4.2-1, rows 3 to 6. -/
+/-- Table 4.2-1, rows for `μ = 3` to `6`. -/
 @[req "REQ-38211-4.2-012" "REQ-38211-4.2-013" "REQ-38211-4.2-014" "REQ-38211-4.2-015"]
-def numerologyOkHigh (μ : Nat) (cp : Cp) : Bool :=
-  decide (3 ≤ μ ∧ μ ≤ 6) && cp == Cp.normal
+def numerologyRowsHigh : List (Nat × Nat × List Cp) :=
+  [(3, 120, [.normal]), (4, 240, [.normal]), (5, 480, [.normal]), (6, 960, [.normal])]
 
-/-- All supported combinations. -/
-def supported (μ : Nat) (cp : Cp) : Bool := numerologyOk μ cp || numerologyOkHigh μ cp
+/-- Whether Table 4.2-1 supports the cyclic prefix `cp` with numerology `μ`. -/
+def supported (μ : Nat) (cp : Cp) : Bool :=
+  (numerologyRowsLow ++ numerologyRowsHigh).any fun r => r.1 == μ && r.2.2.contains cp
+
+/-- The subcarrier spacing column of Table 4.2-1 is `2^μ · 15` kHz. -/
+theorem numerologyRows_scs :
+    ∀ r ∈ numerologyRowsLow ++ numerologyRowsHigh, r.2.1 = scsKHz r.1 := by decide
 
 theorem extended_only_mu2 (μ : Nat) (h : supported μ .extended = true) : μ = 2 := by
-  unfold supported numerologyOk numerologyOkHigh at h
-  match μ, h with
-  | 0, h => simp at h
-  | 1, h => simp at h
-  | 2, _ => rfl
-  | k + 3, h => simp at h
+  simp [supported, numerologyRowsLow, numerologyRowsHigh] at h
+  exact h.symm
 
 /-! ## Frames, subframes, slots (4.3) -/
 
@@ -78,7 +81,6 @@ def tcPerFrame : Nat := tcPerSecond / 100
 
 def tcPerSubframe : Nat := tcPerSecond / 1000
 
-@[req "REQ-38211-4.3.1-003"]
 theorem frame_is_ten_subframes : tcPerFrame = 10 * tcPerSubframe := by decide
 
 /-- Number of subframes per frame and half frame. -/
@@ -86,13 +88,15 @@ def subframesPerFrame : Nat := 10
 
 def halfFrameOfSubframe (sf : Nat) : Nat := sf / 5
 
-/-- Half-frame 0 holds subframes 0 to 4, half-frame 1 holds 5 to 9. -/
+/-- A frame has two half-frames of five subframes each: half-frame 0 holds subframes 0 to 4,
+half-frame 1 holds 5 to 9. -/
 @[req "REQ-38211-4.3.1-003"]
-theorem half_frame_split : ∀ sf, sf < 10 → (halfFrameOfSubframe sf = 0 ↔ sf < 5) := by
-  intro sf _; unfold halfFrameOfSubframe; omega
+theorem half_frame_split :
+    (List.range subframesPerFrame).map halfFrameOfSubframe =
+      [0, 0, 0, 0, 0, 1, 1, 1, 1, 1] := by decide
 
 /-- Symbols per slot, Tables 4.3.2-1 and 4.3.2-2. -/
-@[req "REQ-38211-4.3.2-024" "REQ-38211-4.3.2-041" "REQ-38211-4.3.2-002"]
+@[req "REQ-38211-4.3.2-002"]
 def symbolsPerSlot : Cp → Nat
   | .normal => 14
   | .extended => 12
@@ -118,13 +122,11 @@ def tbl4321High : List (Nat × Nat × Nat × Nat) :=
 def tbl4322 : List (Nat × Nat × Nat × Nat) := [(2, 12, 40, 4)]
 
 /-- The closed forms agree with the tables. -/
-@[req "REQ-38211-4.3.2-024" "REQ-38211-4.3.2-028" "REQ-38211-4.3.2-030"]
 theorem tables_match :
     ∀ r ∈ tbl4321Low ++ tbl4321High,
       symbolsPerSlot .normal = r.2.1 ∧ slotsPerFrame r.1 = r.2.2.1 ∧
         slotsPerSubframe r.1 = r.2.2.2 := by decide
 
-@[req "REQ-38211-4.3.2-041"]
 theorem table2_match :
     ∀ r ∈ tbl4322, symbolsPerSlot .extended = r.2.1 ∧ slotsPerFrame r.1 = r.2.2.1 ∧
       slotsPerSubframe r.1 = r.2.2.2 := by decide
@@ -157,19 +159,20 @@ theorem slotInFrame_lt (μ sf ns : Nat) (h1 : sf < 10) (h2 : ns < slotsPerSubfra
     rw [Nat.add_mul] at this; omega
   omega
 
-/-- Symbol direction. -/
+/-- The classes of the OFDM symbols of a slot in a downlink or uplink frame. -/
+@[req "REQ-38211-4.3.2-004"]
 inductive SymDir | downlink | flexible | uplink
   deriving DecidableEq, Repr
 
 /-- In a downlink frame the UE assumes downlink transmissions only in downlink
 or flexible symbols. -/
-@[req "REQ-38211-4.3.2-004" "REQ-38211-4.3.2-006"]
+@[req "REQ-38211-4.3.2-006"]
 def dlAllowed : SymDir → Bool
   | .downlink | .flexible => true
   | .uplink => false
 
 /-- In an uplink frame the UE transmits only in uplink or flexible symbols. -/
-@[req "REQ-38211-4.3.2-004" "REQ-38211-4.3.2-007"]
+@[req "REQ-38211-4.3.2-007"]
 def ulAllowed : SymDir → Bool
   | .uplink | .flexible => true
   | .downlink => false
@@ -178,7 +181,6 @@ theorem flexible_both : dlAllowed .flexible = true ∧ ulAllowed .flexible = tru
 
 /-- Table 4.3.2-3: transition time `N_{Rx-Tx}`, `N_{Tx-Rx}` in `T_c`; first
 component FR1, second FR2. -/
-@[req "REQ-38211-4.3.2-043"]
 def transitionTime : Bool → Nat
   | false => 25600
   | true => 13792
@@ -209,9 +211,13 @@ theorem ul_starts_before (d ta : Int) (h : 0 < ta) : ulFrameStartTc d ta < d := 
 /-- `N_sc^RB = 12`. -/
 def nscRB : Nat := 12
 
-/-- Resource element `(k, l)` of a grid. -/
-@[req "REQ-38211-4.4.3-001" "REQ-38211-4.4.3-002"]
+/-- Resource element `(k, l)_{p,μ}`: element of the resource grid of antenna port `p` and
+subcarrier spacing configuration `μ`, identified by its frequency index `k` and its symbol
+position `l`. -/
+@[req "REQ-38211-4.4.3-001"]
 structure Re where
+  p : Nat
+  mu : Nat
   k : Nat
   l : Nat
   deriving DecidableEq, Repr
@@ -325,12 +331,32 @@ theorem interlace_disjoint (b : Bwp) (M l l' m m' : Nat) (hM : 0 < M) (hl : l < 
 /-- Carrier grid: `N_grid^start`, `N_grid^size`. A BWP fits in the grid. -/
 def bwpFits (gridStart gridSize : Nat) (b : Bwp) : Bool :=
   decide (gridStart ≤ b.start ∧ b.start < gridStart + gridSize ∧
-    b.start + b.size ≤ gridStart + gridSize)
+    gridStart < b.start + b.size ∧ b.start + b.size ≤ gridStart + gridSize)
 
-/-- At most four BWPs per direction (and per supplementary uplink), one active. -/
+/-- The bandwidth parts of one link direction: the configured ones and the index of the
+active one (there is exactly one active BWP at a given time). -/
+structure BwpSet where
+  configured : List Bwp
+  active : Nat
+  deriving DecidableEq, Repr
+
+/-- At most four configured BWPs, and the active one is one of them. -/
+def BwpSet.ok (s : BwpSet) : Bool :=
+  decide (s.configured.length ≤ 4 ∧ s.active < s.configured.length)
+
+/-- The BWP configuration of a serving cell: downlink, and where configured uplink and
+supplementary uplink. -/
+structure ServingBwps where
+  dl : BwpSet
+  ul : Option BwpSet
+  sul : Option BwpSet
+  deriving DecidableEq, Repr
+
+/-- Up to four BWPs with a single active one in the downlink, in the uplink, and in the
+supplementary uplink if the UE is configured with one. -/
 @[req "REQ-38211-4.4.5-004" "REQ-38211-4.4.5-006" "REQ-38211-4.4.5-007"]
-def bwpConfigOk (configured active : Nat) : Bool :=
-  decide (configured ≤ 4 ∧ active ≤ 1 ∧ active ≤ configured)
+def bwpConfigOk (c : ServingBwps) : Bool :=
+  c.dl.ok && c.ul.all BwpSet.ok && c.sul.all BwpSet.ok
 
 /-- A resource block lies in the active BWP. -/
 def inBwp (b : Bwp) (crb : Nat) : Bool := decide (b.start ≤ crb ∧ crb < b.start + b.size)
@@ -340,14 +366,29 @@ def inBwp (b : Bwp) (crb : Nat) : Bool := decide (b.start ≤ crb ∧ crb < b.st
 def ulTxAllowed (active : Bwp) (firstCrb nCrb : Nat) : Bool :=
   decide (0 < nCrb) && inBwp active firstCrb && inBwp active (firstCrb + nCrb - 1)
 
-/-- PDSCH, PDCCH and CSI-RS (except RRM) are only expected inside the active BWP. -/
-@[req "REQ-38211-4.4.5-005"]
-def dlRxExpected (active : Bwp) (firstCrb nCrb : Nat) : Bool :=
-  ulTxAllowed active firstCrb nCrb
+/-- Downlink receptions restricted to the active BWP; CSI-RS carries whether it is for RRM. -/
+inductive DlSignal
+  | pdsch
+  | pdcch
+  | csiRs (forRrm : Bool)
+  deriving DecidableEq, Repr
 
-/-- Common MBS frequency resource: contiguous CRBs, numbered like a BWP. -/
+/-- The UE is not expected to receive PDSCH, PDCCH or CSI-RS (except for RRM) outside the
+active BWP. -/
+@[req "REQ-38211-4.4.5-005"]
+def dlRxExpected (active : Bwp) (s : DlSignal) (firstCrb nCrb : Nat) : Bool :=
+  match s with
+  | .csiRs true => true
+  | _ => ulTxAllowed active firstCrb nCrb
+
+/-- A common MBS frequency resource: its common resource blocks, a contiguous set. -/
 @[req "REQ-38211-4.4.6-001"]
-def mbsCrb (f : Bwp) (n : Nat) : Nat := crbOfPrb f n
+def mbsCrbs (f : Bwp) : List Nat := (List.range f.size).map (crbOfPrb f)
+
+theorem mbsCrbs_eq (f : Bwp) : mbsCrbs f = List.range' f.start f.size := by
+  unfold mbsCrbs crbOfPrb
+  rw [List.range'_eq_map_range]
+  exact List.map_congr_left fun n _ => Nat.add_comm n f.start
 
 /-- Transmission of MBS channels outside the common frequency resource is not expected. -/
 @[req "REQ-38211-4.4.6-004"]
@@ -359,13 +400,13 @@ theorem ulTxAllowed_inside (b : Bwp) (c n : Nat) (h : ulTxAllowed b c n = true) 
 
 /-! ## Carrier aggregation (4.5) -/
 
-/-- `μ_offset`: the maximum of the lowest subcarrier spacing configurations of
-the PCell/PSCell and the SCell. -/
+/-- `μ_offset`: the maximum of the lowest subcarrier spacing configurations among those of
+`scs-SpecificCarrierList` of the PCell/PSCell and of the SCell. -/
 @[req "REQ-38211-4.5-004"]
-def muOffset (lowestP lowestS : Nat) : Nat := max lowestP lowestS
-
-theorem muOffset_ge_left (a b : Nat) : a ≤ muOffset a b := Nat.le_max_left _ _
-theorem muOffset_ge_right (a b : Nat) : b ≤ muOffset a b := Nat.le_max_right _ _
+def muOffset (pCellMus sCellMus : List Nat) : Option Nat := do
+  let p ← pCellMus.min?
+  let s ← sCellMus.min?
+  some (max p s)
 
 /-- Tests. -/
 example : tcPerSecond = 1966080000 := by decide
@@ -376,5 +417,11 @@ example : crbOfInterlace ⟨7, 50⟩ 10 3 0 = 13 := by decide
 example : interlaceCount 1 = some 5 := by decide
 example : dcLocationOfValue true 3301 = some .undetermined := by decide
 example : dcLocationOfValue false 3301 = none := by decide
+example : supported 2 .extended = true ∧ supported 3 .extended = false := by decide
+example : muOffset [1, 0] [3, 2] = some 2 := by decide
+example : bwpConfigOk ⟨⟨[⟨0, 24⟩], 0⟩, none, none⟩ = true := by decide
+example : bwpConfigOk ⟨⟨[⟨0, 24⟩], 1⟩, none, none⟩ = false := by decide
+example : dlRxExpected ⟨0, 24⟩ (.csiRs true) 30 4 = true ∧
+    dlRxExpected ⟨0, 24⟩ (.csiRs false) 30 4 = false := by decide
 
 end FiveGLean.TS38211.Frame

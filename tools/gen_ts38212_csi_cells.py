@@ -271,8 +271,9 @@ def main():
                         value = value.replace("Ls.length", "K1s.length")
                     items.append((f"({term})[{k}]? = some ({value})",
                                   cell_ids(cell)))
-                # The row label belongs to the first cell of the row.
-                if heads[0] == header[0]:
+                # The row label belongs to the first cell of the row. In the tables split by
+                # `subbandAmplitude` it goes to the first cell of X2, whose statement depends on it.
+                if heads[0] == (x2_names[0] if has_n3 == "amp" else header[0]):
                     items[0] = (items[0][0], cell_ids(row[0]) + items[0][1])
                 cond = {"short": "N3 ≤ 19", "long": "19 < N3", None: ""}[n3]
                 hyp = ""

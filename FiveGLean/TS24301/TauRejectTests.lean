@@ -40,22 +40,30 @@ open FiveGLean.TS24301.Attach
 #guard rlosRejectSkipsAction true true && !rlosRejectSkipsAction true false
 
 #guard tauBlockedByBarring true true false && !tauBlockedByBarring true true true
-#guard implCounterAction 2 5 == (.retryAfterT3411, 3) && implCounterAction 4 5 == (.waitT3402, 5)
+#guard (implCounterAction 2 5 60 720).startsT3411 == some 60
+#guard (implCounterAction 4 5 60 720).startsT3402 == some 720
+  && (implCounterAction 4 5 60 720).setsTauCounter == some 5
 #guard counterAfterSevereCause 95 1 false == 5 && counterAfterSevereCause 95 1 true == 1
 #guard detachCollision "re-attach required" 0 && !detachCollision "IMSI detach" 0
 #guard !detachCollision "re-attach not required" 2
-#guard extendedWaitAction true false false && !extendedWaitAction false false false
-#guard extendedWaitCpDataTimer true true == some "T3448" && extendedWaitCpDataTimer true false == some "T3346"
+#guard (extendedWaitAction true false false 30).t3346 == some 30
+  && (extendedWaitAction false false false 30) == {}
+#guard (extendedWaitCpDataTimer true true 30).t3448 == some 30
+  && (extendedWaitCpDataTimer true false 30).t3346 == some 30
 #guard mayStartWithT3346Exception true true true false
-#guard counterIncrement 5 false == 5 && counterIncrement 2 false == 3
-#guard counterFiveOutcome 0 == (false, true)
-#guard selectsOtherRat .accessBarredAa false == some false && selectsOtherRat .t3430TimeoutC false == some true
+#guard counterIncrement .t3430TimeoutC false false false 5 == 5
+  && counterIncrement .t3430TimeoutC false false false 2 == 3
+  && counterIncrement .extendedWaitK false false false 2 == 2
+#guard (counterFiveOutcome 0 false).performsT3402ExpiryActions
+  && (counterFiveOutcome 0 false).startsT3402 == none
+#guard selectsOtherRat true false == some .may && selectsOtherRat false false == some .shall
 #guard mayDisableEutra false true true == false
 #guard (smsStatusAbnormal 5).startsT3402
 #guard t3450Action 4 == (true, false) && t3450Action 5 == (false, true)
 #guard alternativeValuesKept 1 == 2 && alternativeValuesKept 2 == 1
 #guard protocolErrorCauseAllowed 99 && !protocolErrorCauseAllowed 22
 #guard repeatedRequestAction false false == "resend accept" && repeatedRequestAction true false == "abort previous and process new"
-#guard retransmitAfterHandover false true true
+#guard retransmitAfterHandover false false true true
+#guard !retransmitAfterHandover true false false false
 
 end FiveGLean.TS24301.Tau

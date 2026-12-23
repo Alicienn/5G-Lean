@@ -50,7 +50,6 @@ open FiveGLean.Core FiveGLean.Spec
 
 /-- `CURRENT_symbol = SFN x slotsPerFrame x symbolsPerSlot + slot x
 symbolsPerSlot + symbol` (without `cg-SDT-PeriodicityExt`). -/
-@[req "REQ-38321-5.4.1-011"]
 def currentSymbol (slotsPerFrame symbolsPerSlot sfn slot symbol : Nat) : Nat :=
   sfn * slotsPerFrame * symbolsPerSlot + slot * symbolsPerSlot + symbol
 
@@ -230,7 +229,7 @@ def cRntiCompletionActions (x : CRntiGrantCtx) : List GrantAction :=
   else []
 
 /-- Actions for a grant for the C-RNTI, Temporary C-RNTI or in an RAR (5.4.1). -/
-@[req "REQ-38321-5.4.1-002" "REQ-38321-5.4.1-003"]
+@[req "REQ-38321-5.4.1-003"]
 def cRntiGrantActions (x : CRntiGrantCtx) : List GrantAction :=
   (if x.forCRnti && x.prevCsOrConfigured then [.considerNdiToggled] else [])
   ++ cRntiCgTimerActions x
@@ -301,7 +300,6 @@ def cgSdtRrcDelivery (x : CgDeliveryCtx) : Option Bool :=
 with NDI toggled, `some false` = delivered with NDI not toggled, `none` = not
 delivered. A retransmission timer branch is entered only when its timer is
 configured and not running. -/
-@[req "REQ-38321-5.4.1-010" "REQ-38321-5.4.1-011"]
 def cgGrantDelivery (x : CgDeliveryCtx) : Option Bool :=
   if !x.cgTimerRunning && !x.cgRetxConfigured && !x.sdtRetxConfigured && !x.rrcRetxConfigured then
     cgNoRetxDelivery x
@@ -328,7 +326,7 @@ overrides it (5.4.1); an RAR / Temporary C-RNTI / MSGA grant always is. The
 inputs are the outcomes of the overlap checks, which depend on lower-layer
 timing. A configured grant additionally yields to an overlapping dynamic
 grant of higher or equal priority. -/
-@[req "REQ-38321-5.4.1-029" "REQ-38321-5.4.1-030" "REQ-38321-5.4.1-031" "REQ-38321-5.4.1-036"]
+@[req "REQ-38321-5.4.1-030" "REQ-38321-5.4.1-031" "REQ-38321-5.4.1-036"]
 def prioritizedGrant (addr : GrantAddr) (noHigherConfigured noHigherOrEqualDynamic
     noHigherSr : Bool) : Bool :=
   match addr with
@@ -339,7 +337,6 @@ def prioritizedGrant (addr : GrantAddr) (noHigherConfigured noHigherOrEqualDynam
 /-- A grant with no data multiplexed or multiplexable has lower priority than
 a grant with data or the channel that triggered an SR; compare priorities as
 values where lower is higher; `none` is the lowest. -/
-@[req "REQ-38321-5.4.1-026"]
 def grantPriorityBetter (a b : Option Nat) : Bool :=
   match a, b with
   | some x, some y => decide (x < y)
@@ -446,7 +443,7 @@ def ndiToggled (g : UlGrantIn) (prevNdi : Bool) : Bool :=
   g.addr != .tempCRnti && g.addr != .csRnti && (g.ndi != prevNdi || (g.addr == .cRnti && g.prevWasCsOrConfigured))
 
 /-- The HARQ entity treats the grant as a new transmission (5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-001" "REQ-38321-5.4.2.1-002"]
+@[req "REQ-38321-5.4.2.1-002"]
 def isNewTx (g : UlGrantIn) (p : ProcState) : Bool :=
   ndiToggled g p.prevNdi
   || (g.addr == .cRnti && p.bufferEmpty)
@@ -479,7 +476,7 @@ def pduSourceRa (g : UlGrantIn) : Option PduSource :=
 
 /-- Non-RA PDU source cases (clause 5.4.2.1): reuse an already obtained `autonomousTx` PDU, or
 obtain a PDU from Multiplexing and Assembly when allowed by prioritization. -/
-@[req "REQ-38321-5.4.2.1-008" "REQ-38321-5.4.2.1-009"]
+@[req "REQ-38321-5.4.2.1-009"]
 def pduSourceAutoOrMux (c : UlHarqConfig) (g : UlGrantIn) (alreadyObtainedAuto : Bool) :
     Option PduSource :=
   if g.autonomousTx && alreadyObtainedAuto then some .alreadyObtained
@@ -620,7 +617,6 @@ grants, C-RNTI grants on a configured-grant process and configured grants of a
 pending process; `cg-RetransmissionTimer` for configured grants. The SDT and RRC
 retransmission timers start for their grants in both cases. Nothing starts the
 first two timers on an LBT failure. -/
-@[req "REQ-38321-5.4.2.1-029"]
 def txTimerCmds (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (k : GrantKind)
     (lbt isRetx wasPending : Bool) : List (TimerCmd HarqTimer) :=
   txCgTimerCmd c h a lbt isRetx wasPending
@@ -696,6 +692,17 @@ initial CG-SDT transmission and no C-RNTI PDCCH was received after it (clause 5.
 def harqCgExpiryOutputs (st : UlHarqSt) (h : Fin 32) : List UlHarqOutput :=
   if (st.harq.stored h).map (·.2) == some .sdtInitial && !st.sdtPdcch then [.sdtFailure] else []
 
+/-- Downlink feedback for a HARQ process: `cg-RetransmissionTimer` stops, and on an
+acknowledgement `configuredGrantTimer` stops too. -/
+@[req "REQ-38321-5.4.2.2-013" "REQ-38321-5.4.2.2-014"]
+def harqFeedbackCmds (h : Fin 32) (ack : Bool) : List (TimerCmd HarqTimer) :=
+  [.stop (.cgRetransmission h)] ++ (if ack then [.stop (.configuredGrant h)] else [])
+
+/-- Expiry of `configuredGrantTimer` of a HARQ process stops its retransmission timers. -/
+@[req "REQ-38321-5.4.2.2-016" "REQ-38321-5.4.2.2-017" "REQ-38321-5.4.2.2-018"]
+def harqCgExpiryCmds (h : Fin 32) : List (TimerCmd HarqTimer) :=
+  [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h), .stop (.cgRrcRetransmission h)]
+
 /-- The handler of the HARQ entity. -/
 def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
     TEvent UlHarqInput HarqTimer → UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput
@@ -723,7 +730,7 @@ def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
                  sdtPdcch := if k == .sdtInitial && !p.isRetx && !lbt then false else st.sdtPdcch },
         txTimerCmds c h a k lbt p.isRetx p.pending, [])
   | .input (.feedback h ack) =>
-    (st, [.stop (.cgRetransmission h)] ++ (if ack then [.stop (.configuredGrant h)] else []), [])
+    (st, harqFeedbackCmds h ack, [])
   | .input .sdtPdcchReceived => ({ st with sdtPdcch := true }, [], [])
   | .input (.cgCancelled h _) =>
     -- the trigger concerns a configured grant (stored for the process) and needs
@@ -735,26 +742,21 @@ def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
       else (st, [], [])
     | _ => (st, [], [])
   | .expiry (.configuredGrant h) =>
-    (st, [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h),
-          .stop (.cgRrcRetransmission h)],
-      harqCgExpiryOutputs st h)
+    (st, harqCgExpiryCmds h, harqCgExpiryOutputs st h)
   | .expiry _ => (st, [], [])
 
 /-- The cancellation of a configured grant stops no timer without `autonomousTx`. -/
-@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
 theorem cancelledCgCmds_needs_autonomousTx (ts : Timers HarqTimer) (h : Fin 32) :
     cancelledCgCmds false ts h = [] := by
   simp [cancelledCgCmds]
 
 /-- A timer that does not run is not stopped. -/
-@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
 theorem cancelledCgCmds_only_running (ts : Timers HarqTimer) (h : Fin 32)
     (h1 : ts.isRunning (.configuredGrant h) = false) (h2 : ts.isRunning (.cgRetransmission h) = false) :
     cancelledCgCmds true ts h = [] := by
   simp [cancelledCgCmds, h1, h2]
 
 /-- Without `lch-basedPrioritization` the cancellation has no MAC effect. -/
-@[req "REQ-38321-5.4.1-027"]
 theorem cgCancelled_needs_lchBased (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (h : Fin 32) (cause : CgCancelCause) (hc : c.lchBasedPrioritization = false) :
     harqHandle c ctx st (.input (.cgCancelled h cause)) = (st, [], []) := by
@@ -763,14 +765,13 @@ theorem cgCancelled_needs_lchBased (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st
   split <;> simp [hc]
 
 /-- The UL HARQ entity as a timed machine. -/
-@[req "REQ-38321-5.4.1-001" "REQ-38321-5.4.2.1-001"]
 def UlHarqMachine (c : UlHarqConfig) : TimedMachine UlHarqSt UlHarqInput UlHarqOutput HarqTimer where
   init := {}
   handle := harqHandle c
 
 /-- When a new transmission request obtains a PDU and is delivered, the HARQ process stores the
 PDU and grant and emits `.newTx` to generate a transmission. -/
-@[req "REQ-38321-5.4.2.2-003" "REQ-38321-5.4.2.2-006"]
+@[req "REQ-38321-5.4.2.2-006"]
 theorem harqHandle_newTx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (g : UlGrantIn) (a : Bool) (src : PduSource)
     (hn : isNewTx g (st.harq.procs g.harq) = true)
@@ -783,7 +784,6 @@ theorem harqHandle_newTx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st
 
 /-- When a retransmission request is not ignored, the HARQ process stores the grant and emits
 `.retx` to generate a retransmission. -/
-@[req "REQ-38321-5.4.2.2-007"]
 theorem harqHandle_retx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (g : UlGrantIn) (a : Bool)
     (hn : isNewTx g (st.harq.procs g.harq) = false)
@@ -793,20 +793,17 @@ theorem harqHandle_retx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st 
   simp [harqHandle, hn, hi, harqRetxStep, UlHarqState.setProc, UlHarqState.setStored]
 
 /-- A toggled NDI (grant not for the Temporary C-RNTI or CS-RNTI) is a new transmission. -/
-@[req "REQ-38321-5.4.2.1-001"]
 theorem ndi_toggle_new_tx (g : UlGrantIn) (p : ProcState) (hn : g.addr ≠ .tempCRnti)
     (hc : g.addr ≠ .csRnti) (ht : g.ndi ≠ p.prevNdi) : isNewTx g p = true := by
   unfold isNewTx ndiToggled
   cases ha : g.addr <;> simp_all
 
 /-- A grant in a Random Access Response is always a new transmission. -/
-@[req "REQ-38321-5.4.2.1-001"]
 theorem rar_is_new_tx (g : UlGrantIn) (p : ProcState) (h : g.addr = .rar) :
     isNewTx g p = true := by
   simp [isNewTx, h]
 
 /-- NDI values of grants for the Temporary C-RNTI are ignored. -/
-@[req "REQ-38321-5.4.2.1-028"]
 theorem tempCRnti_ndi_ignored (g : UlGrantIn) (prev : Bool) (h : g.addr = .tempCRnti) :
     ndiToggled g prev = false := by simp [ndiToggled, h]
 
@@ -820,15 +817,12 @@ theorem ignored_retx_not_delivered (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st
 
 /-- An acknowledgement stops `configuredGrantTimer` and the feedback stops
 `cg-RetransmissionTimer`. -/
-@[req "REQ-38321-5.4.2.2-012" "REQ-38321-5.4.2.2-013" "REQ-38321-5.4.2.2-014"]
 theorem cg_timer_stopped_by_ack (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (h : Fin 32) :
     (harqHandle c ctx st (.input (.feedback h true))).2.1 =
       [.stop (.cgRetransmission h), .stop (.configuredGrant h)] := rfl
 
 /-- Expiry of `configuredGrantTimer` stops the other three timers of the process. -/
-@[req "REQ-38321-5.4.2.2-015" "REQ-38321-5.4.2.2-016" "REQ-38321-5.4.2.2-017"
-  "REQ-38321-5.4.2.2-018"]
 theorem cgTimer_expiry_stops_retx_timers (c : UlHarqConfig) (ctx : TCtx HarqTimer)
     (st : UlHarqSt) (h : Fin 32) :
     (harqHandle c ctx st (.expiry (.configuredGrant h))).2.1 =

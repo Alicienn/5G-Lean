@@ -63,6 +63,9 @@ inductive Resume where
 `elapsed` the time between switch off and switch on (`none` if the UE cannot
 determine it). If `t1 > t` the timer restarts with `t1 - t`; if the UE cannot
 determine `t` it restarts with `t1`; otherwise the timer has run out. -/
+@[req "REQ-24501-5.3.17-017" "REQ-24501-5.3.17-018" "REQ-24501-5.3.17-019"
+  "REQ-24501-5.3.19A.1-005" "REQ-24501-5.3.19A.1-006" "REQ-24501-5.3.19A.2-007"
+  "REQ-24501-5.3.19A.2-008"]
 def resume (t1 : Nat) (elapsed : Option Nat) : Resume :=
   match elapsed with
   | none => .restart t1
@@ -78,7 +81,6 @@ def switchOn (t : PTimer) (sameSubscription : Bool) (elapsed : Option Nat) : Opt
 
 /-- The AMF may start DNN based congestion control when a DNN congestion
 criterion of TS 23.501 is met. -/
-@[req "REQ-24501-5.3.10-001"]
 def dnnCongestionControl (criteriaMet : Bool) (amfChoosesToStart : Bool := true) : Bool :=
   criteriaMet && amfChoosesToStart
 
@@ -88,7 +90,7 @@ def dnnCongestionControl (criteriaMet : Bool) (amfChoosesToStart : Bool := true)
 TS 23.501 is met, or when a UE that does not support S-NSSAI location validity
 information requests a PDU session for an S-NSSAI limited by an NS-AoS and is
 outside the NS-AoS of the S-NSSAI. -/
-@[req "REQ-24501-5.3.11-001" "REQ-24501-5.3.11-002"]
+@[req "REQ-24501-5.3.11-002"]
 def snssaiCongestionControl (criteriaMet : Bool) (ueSupportsLocValidity nsAoSLimited ueInsideNsAoS : Bool)
     (amfChoosesToStart : Bool := true) : Bool :=
   amfChoosesToStart && (criteriaMet || (!ueSupportsLocValidity && nsAoSLimited && !ueInsideNsAoS))
@@ -152,7 +154,7 @@ def storedOnlyNet (snpn : Bool) (e : ExtIe) : Bool := snpn || e.onlyPlmn
 
 /-- The local list on a REGISTRATION ACCEPT over 3GPP access: replaced on every
 receipt, kept when absent unless the UE registered in a different country. -/
-@[req "REQ-24501-5.3.12-005" "REQ-24501-5.3.12-006" "REQ-24501-5.3.12-009" "REQ-24501-5.3.12-014"]
+@[req "REQ-24501-5.3.12-006" "REQ-24501-5.3.12-009"]
 def localOn3gpp (reg : NetId) (s : Em) : Option (List Bytes) → Em
   | some l => { s with loc := l.take maxLocalEm, locSrc := some reg, locNon3gpp := false }
   | none =>
@@ -163,21 +165,21 @@ def localOn3gpp (reg : NetId) (s : Em) : Option (List Bytes) → Em
 /-- The extended list is kept when absent and the registered network has not
 changed; if it changed, an EENLV "only in the PLMN" deletes it and a
 "country" EENLV keeps it unless the country changed. -/
-@[req "REQ-24501-5.3.12-010" "REQ-24501-5.3.12-011" "REQ-24501-5.3.12-012"]
+@[req "REQ-24501-5.3.12-011" "REQ-24501-5.3.12-012"]
 def extKeep (reg : NetId) (s : Em) : Bool :=
   match s.extSrc with
   | none => true
   | some src => if src == reg then true else if s.extOnlyNet then false else src.mcc == reg.mcc
 
 /-- The extended list on a REGISTRATION ACCEPT over 3GPP access. -/
-@[req "REQ-24501-5.3.12-007" "REQ-24501-5.3.12-010" "REQ-24501-5.3.12-014"]
+@[req "REQ-24501-5.3.12-007" "REQ-24501-5.3.12-010"]
 def extOn3gpp (snpn : Bool) (reg : NetId) (s : Em) : Option ExtIe → Em
   | some e => { s with ext := e.numbers.take maxExtEm, extSrc := some reg, extOnlyNet := storedOnlyNet snpn e, extNon3gpp := false }
   | none => if extKeep reg s then s else { s with ext := [], extSrc := none, extOnlyNet := false, extNon3gpp := false }
 
 /-- A REGISTRATION ACCEPT over 3GPP access: the stored lists, and the lists
 provided to the upper layers (the received ones). -/
-@[req "REQ-24501-5.3.12-005" "REQ-24501-5.3.12-008"]
+@[req "REQ-24501-5.3.12-005" "REQ-24501-5.3.12-008" "REQ-24501-5.3.12-014"]
 def onAccept3gpp (snpn : Bool) (reg : NetId) (s : Em) (a : AcceptEm) : Em × ToUpper :=
   let s1 := localOn3gpp reg s a.localIe
   let s2 := extOn3gpp snpn reg s1 a.extIe
@@ -202,22 +204,20 @@ structure NonCtx where
 
 /-- Clause 5.3.12A.2: store the lists received via non-3GPP access when the
 country is known, not yet registered via 3GPP there, and the MCC matches. -/
-@[req "REQ-24501-5.3.12A.2-001"]
 def storeInCountry (c : NonCtx) (reg : NetId) : Bool :=
   c.country == some reg.mcc && c.notRegisteredIn3gppInCountry
 
 /-- The extended list is replaced when the UE is neither registered nor attached
 over 3GPP, the accept comes from another PLMN than the stored list's and the
 stored EENLV says "valid only in the PLMN". -/
-@[req "REQ-24501-5.3.12A.2-003" "REQ-24501-5.3.12A.2-004" "REQ-24501-5.3.12A.2-005"
-  "REQ-24501-5.3.12A.2-006"]
+@[req "REQ-24501-5.3.12A.2-004" "REQ-24501-5.3.12A.2-005" "REQ-24501-5.3.12A.2-006"]
 def replaceExtOtherPlmn (c : NonCtx) (reg : NetId) (s : Em) : Bool :=
   !c.reg3gpp && (match s.extSrc with | some src => src != reg | none => false) && s.extOnlyNet
 
 /-- Without an extended list in the accept, the stored list is discarded (UE
 neither registered nor attached over 3GPP) if the country changed or the PLMN
 differs and the stored EENLV is "only in the PLMN". -/
-@[req "REQ-24501-5.3.12A.2-007" "REQ-24501-5.3.12A.2-008" "REQ-24501-5.3.12A.2-009"]
+@[req "REQ-24501-5.3.12A.2-008" "REQ-24501-5.3.12A.2-009"]
 def discardExtNon3gpp (c : NonCtx) (reg : NetId) (s : Em) : Bool :=
   !c.reg3gpp &&
     (match s.extSrc with
@@ -266,7 +266,7 @@ of subscriber data" (or PLMN subscription). -/
 abbrev Scope := Bytes × Bytes
 
 /-- The scope key. -/
-@[req "REQ-24501-5.3.13-001" "REQ-24501-5.3.13-002" "REQ-24501-5.3.13-003"]
+@[req "REQ-24501-5.3.13-003"]
 def scopeKey (snpnMode : Bool) (snpn entry : Bytes) : Scope :=
   if snpnMode then (snpn, entry) else ([], [])
 
@@ -303,12 +303,13 @@ end ForbStore
 
 /-- Insert a TAI at the end of a list of capacity `cap`; when the list is full
 the oldest entry is deleted. A TAI already present moves to the end. -/
-@[req "REQ-24501-5.3.13-015" "REQ-24501-5.3.13-016"]
+@[req "REQ-24501-5.3.13-016"]
 def insertTai (cap : Nat) (l : List Tai) (t : Tai) : List Tai :=
   let l1 := l.filter (· != t) ++ [t]
   l1.drop (l1.length - cap)
 
-/-- Add a TAI to a list of a scope. -/
+/-- Add a TAI to a list of a scope. A list holds `cap` TAIs, at least 40. -/
+@[req "REQ-24501-5.3.13-015"]
 def ForbStore.add (s : ForbStore) (a : Access) (k : Scope) (which : TaList) (t : Tai) : ForbStore :=
   let f := s.get a k
   match which with
@@ -326,7 +327,6 @@ inductive ForbErase where
   deriving DecidableEq, Repr
 
 /-- The period of the periodic erasure is in the range 12 to 24 hours. -/
-@[req "REQ-24501-5.3.13-006"]
 def validErasePeriod (hours : Nat) : Bool := 12 ≤ hours && hours ≤ 24
 
 /-- The periodic erasure is due when the chosen period has elapsed. -/
@@ -338,7 +338,7 @@ def periodicEraseDue (periodHours elapsedHours : Nat) : Bool :=
 lists; the update of an entry of the list of subscriber data erases only the lists
 associated with that SNPN (and entry, when identified), for both accesses. The
 cap is kept. -/
-@[req "REQ-24501-5.3.13-004" "REQ-24501-5.3.13-005" "REQ-24501-5.3.13-006"]
+@[req "REQ-24501-5.3.13-004" "REQ-24501-5.3.13-005"]
 def forbErase (ev : ForbErase) (s : ForbStore) : ForbStore :=
   match ev with
   | .subscriberEntryUpdated snpn entry =>
@@ -375,7 +375,6 @@ def onLocalizedValidity (s : ForbStore) (snpn entry : Bytes) (emergencyRegistere
 /-- The list that a cause updates: #12 the regional list, #13 and #15 the
 roaming list; over 3GPP access also #62 (the roaming list). Over wireline
 access only #12 and #13 update a list. -/
-@[req "REQ-24501-5.3.13-012" "REQ-24501-5.3.13-014"]
 def causeList (a : Access) (cause : Nat) : Option TaList :=
   match a, cause with
   | _, 12 => some .regional
@@ -397,7 +396,6 @@ roaming" or "... for regional provision of service" IE received in a REGISTRATIO
 REJECT, SERVICE REJECT, DEREGISTRATION REQUEST, REGISTRATION ACCEPT or SERVICE ACCEPT
 update the suitable list; TAIs of a PLMN other than the serving or an equivalent PLMN
 (`plmns`, with `plmnOf` giving the PLMN of a TAI) are ignored. -/
-@[req "REQ-24501-5.3.13-012"]
 def onForbiddenIe (s : ForbStore) (k : Scope) (which : TaList) (plmns : List Bytes) (plmnOf : Tai → Bytes) (tais : List Tai) : ForbStore :=
   (tais.filter (fun t => plmns.contains (plmnOf t))).foldl (fun acc t => acc.add .threeGpp k which t) s
 
@@ -419,7 +417,6 @@ structure PlmnLists where
   deriving DecidableEq, Repr
 
 /-- Activating or deactivating SNPN access operation mode. -/
-@[req "REQ-24501-5.3.13A-001"]
 def toggleSnpnMode (_ : Bool) (l : PlmnLists) : PlmnLists := l
 
 /-! ## Clause 5.3.14: equivalent PLMNs -/
@@ -445,24 +442,27 @@ def eqAfterRegistration (registered : Bytes) : Option (List Bytes) → List Byte
 def equivalentPlmn (l : List Bytes) (a b : Bytes) : Bool := a == b || (l.contains a && l.contains b)
 
 /-- Switch off keeps the stored list. -/
-@[req "REQ-24501-5.3.14-004"]
 def eqOnSwitchOff (e : EqPlmns) : EqPlmns := e
 
-/-- Removal of the USIM deletes the lists; a UE registered for emergency
-services entering 5GMM-DEREGISTERED deletes the list of that access. -/
-@[req "REQ-24501-5.3.14-005"]
-def eqOnUsimRemoved (_ : EqPlmns) : EqPlmns := {}
+/-- What deletes a stored list of equivalent PLMNs. -/
+inductive EqDelete where
+  | usimRemoved
+  /-- A UE registered for emergency services enters 5GMM-DEREGISTERED over the
+  access. -/
+  | emergencyDeregistered (a : Access)
+  deriving DecidableEq, Repr
 
+/-- Removal of the USIM deletes the lists; a UE registered for emergency services
+entering 5GMM-DEREGISTERED deletes the list of that access. -/
 @[req "REQ-24501-5.3.14-005"]
-def eqOnEmergencyDeregistered (a : Access) (e : EqPlmns) : EqPlmns :=
-  match a with
-  | .threeGpp => { e with tg := [] }
-  | .nonThreeGpp => { e with ntg := [] }
+def eqDelete (e : EqPlmns) : EqDelete → EqPlmns
+  | .usimRemoved => {}
+  | .emergencyDeregistered .threeGpp => { e with tg := [] }
+  | .emergencyDeregistered .nonThreeGpp => { e with ntg := [] }
 
 /-- The list of an access; the additional list for non-3GPP access is separate
 when the UE registers to different PLMNs over the two accesses and the lists
 are managed independently. -/
-@[req "REQ-24501-5.3.14-006"]
 def eqOf (e : EqPlmns) : Access → List Bytes
   | .threeGpp => e.tg
   | .nonThreeGpp => e.ntg
@@ -487,7 +487,8 @@ structure EqSnpns where
   deriving DecidableEq, Repr
 
 /-- The UE may support equivalent SNPNs; only a UE that does stores lists. -/
-@[req "REQ-24501-5.3.14A-001" "REQ-24501-5.3.14A-002"]
+@[req "REQ-24501-5.3.14A-001" "REQ-24501-5.3.14A-002" "REQ-24501-5.3.14A-003"
+  "REQ-24501-5.3.14A-008"]
 def eqSnpnStore (e : EqSnpns) (a : Access) (entry : Bytes) (l : List Bytes) : EqSnpns :=
   if !e.supported then e else
   let upd := fun (m : List (Bytes × List Bytes)) => m.filter (·.1 != entry) ++ [(entry, l)]
@@ -497,7 +498,6 @@ def eqSnpnStore (e : EqSnpns) (a : Access) (entry : Bytes) (l : List Bytes) : Eq
 
 /-- The list associated with an entry (per entry of the "list of subscriber
 data", or per PLMN subscription), and for non-3GPP access the additional list. -/
-@[req "REQ-24501-5.3.14A-003" "REQ-24501-5.3.14A-004" "REQ-24501-5.3.14A-008"]
 def eqSnpnOf (e : EqSnpns) (a : Access) (entry : Bytes) : List Bytes :=
   let m := match a with | .threeGpp => e.tg | .nonThreeGpp => e.ntg
   match m.find? (·.1 == entry) with
@@ -511,7 +511,6 @@ def equivalentSnpn (e : EqSnpns) (a : Access) (entry : Bytes) (x y : Bytes) : Bo
   x == y || ((eqSnpnOf e a entry).contains x && (eqSnpnOf e a entry).contains y)
 
 /-- Switch off keeps the stored lists. -/
-@[req "REQ-24501-5.3.14A-006"]
 def eqSnpnOnSwitchOff (e : EqSnpns) : EqSnpns := e
 
 /-- Events that delete the list of an entry. -/
@@ -565,18 +564,17 @@ inductive Drx where
 
 /-- The UE may request eDRX (it may use the cycle stored in the USIM; `wants`
 is the UE's choice), but not during a registration for emergency services. -/
-@[req "REQ-24501-5.3.16-001" "REQ-24501-5.3.16-002" "REQ-24501-5.3.16-003"]
+@[req "REQ-24501-5.3.16-002"]
 def requestEdrx (wants emergencyRegistration : Bool) : Bool := wants && !emergencyRegistration
 
 /-- The UE and the network may negotiate eDRX during a registration procedure
 when the UE has an emergency PDU session. -/
-@[req "REQ-24501-5.3.16-004"]
 def mayNegotiateEdrx (_ : Edrx) : Bool := true
 
 /-- eDRX is used only if the Negotiated extended DRX parameters IE was received
 (provided) in the last registration procedure and there is no emergency PDU
 session (nor a pending local release). -/
-@[req "REQ-24501-5.3.16-005" "REQ-24501-5.3.16-008"]
+@[req "REQ-24501-5.3.16-005"]
 def edrxInUse (e : Edrx) : Bool := e.negotiated && !e.emergencyPdu && !e.blocked
 
 /-- The DRX a UE uses: eDRX, or the stored UE specific DRX parameter if available. -/
@@ -587,7 +585,7 @@ def drxOf (e : Edrx) : Drx := if edrxInUse e then .edrx else .ueSpecific
 were negotiated (UE and network). A local release blocks eDRX until a
 registration or service request with PDU session context synchronization
 delivers parameters. -/
-@[req "REQ-24501-5.3.16-006" "REQ-24501-5.3.16-007" "REQ-24501-5.3.16-008"]
+@[req "REQ-24501-5.3.16-006" "REQ-24501-5.3.16-007"]
 def onEmergencyPduReleased (e : Edrx) (local_ : Bool) : Edrx :=
   if local_ then { e with emergencyPdu := false, blocked := true } else { e with emergencyPdu := false }
 
@@ -595,7 +593,6 @@ def onEmergencyPduReleased (e : Edrx) (local_ : Bool) : Edrx :=
 synchronization carrying the IE (or not). The block is lifted on completion; the
 negotiation status follows the IE only for a registration (the last registration
 procedure decides), a service request keeps it unless it delivers parameters. -/
-@[req "REQ-24501-5.3.16-008"]
 def onSyncProcedure (e : Edrx) (isRegistration negotiatedIe : Bool) : Edrx :=
   { e with negotiated := if isRegistration then negotiatedIe else (e.negotiated || negotiatedIe), blocked := false }
 
@@ -627,7 +624,7 @@ def ConnCause.exempt : ConnCause → Bool
 
 /-- The network considers SGC active when it supports SGC and the T3447 value
 is in the 5GMM context. -/
-@[req "REQ-24501-5.3.17-001" "REQ-24501-5.3.17-002"]
+@[req "REQ-24501-5.3.17-002"]
 def sgcActive (supported : Bool) (valueInContext : Option Nat) : Bool := supported && valueInContext.isSome
 
 /-- The UE state for SGC. -/
@@ -641,7 +638,7 @@ structure SgcUe where
 /-- The UE starts T3447 when the N1 NAS signalling connection is released, if it
 supports SGC, the value is available and non-zero and the connection was not
 established for an exempt cause. -/
-@[req "REQ-24501-5.3.17-003" "REQ-24501-5.3.17-004" "REQ-24501-5.3.17-005" "REQ-24501-5.3.17-006"
+@[req "REQ-24501-5.3.17-015" "REQ-24501-5.3.17-003" "REQ-24501-5.3.17-004" "REQ-24501-5.3.17-005" "REQ-24501-5.3.17-006"
   "REQ-24501-5.3.17-007" "REQ-24501-5.3.17-008" "REQ-24501-5.3.17-009"]
 def onConnectionReleased (u : SgcUe) (cause : ConnCause) : SgcUe :=
   match u.value with
@@ -665,14 +662,14 @@ def amfT3447 (t : PTimer) (cause : ConnCause) (sgcActive ueSupports : Bool) (ctx
 /-- Inter-system change from S1 to N1 mode with a T3447 value IE in the
 REGISTRATION ACCEPT: T3447 keeps running and the received value replaces the
 stored one (used at the next start). -/
-@[req "REQ-24501-5.3.17-013" "REQ-24501-5.3.17-014" "REQ-24501-5.3.17-015"]
+@[req "REQ-24501-5.3.17-013" "REQ-24501-5.3.17-014"]
 def onS1ToN1Accept (u : SgcUe) (ie : Option Nat) : SgcUe :=
   match ie with
   | some v => if u.supports && u.timer.running then { u with value := some v } else u
   | none => u
 
 /-- Switch on with the same USIM: the restart rule. -/
-@[req "REQ-24501-5.3.17-016" "REQ-24501-5.3.17-017" "REQ-24501-5.3.17-018" "REQ-24501-5.3.17-019"]
+@[req "REQ-24501-5.3.17-016"]
 def sgcSwitchOn (u : SgcUe) (sameUsim : Bool) (elapsed : Option Nat) : SgcUe :=
   match switchOn u.timer sameUsim elapsed with
   | some (.restart v) => { u with timer := PTimer.start v }
@@ -688,7 +685,7 @@ inductive CeMode where
 
 /-- Support for the restriction on the use of enhanced coverage is indicated in
 NB-N1 mode, and in WB-N1 mode by a UE that supports CE mode A or CE mode B. -/
-@[req "REQ-24501-5.3.18-001" "REQ-24501-5.3.18-002" "REQ-24501-5.3.18-003"]
+@[req "REQ-24501-5.3.18-002" "REQ-24501-5.3.18-003"]
 def indicatesEcRestrictionSupport : CeMode → Bool
   | .nb => true
   | .wb a b => a || b
@@ -714,7 +711,7 @@ the UE supports CE mode B and use of enhanced coverage or CE mode B is not
 restricted. -/
 @[req "REQ-24501-5.3.18-005"]
 def amfExtendedTimers (ueSupportsCeModeB : Bool) (r : EcRestriction) : Bool :=
-  ueSupportsCeModeB && r == .notRestricted
+  ueSupportsCeModeB && (r == .notRestricted || r == .ceModeBRestricted)
 
 /-- The indications of the generic UE configuration update procedure. -/
 structure GucuInd where
@@ -728,34 +725,40 @@ requested and release of the N1 NAS signalling connection not requested when it
 enforces a change of the restriction, the UE is in 5GMM-CONNECTED mode and no
 registration procedure is ongoing. -/
 @[req "REQ-24501-5.3.18-006"]
-def amfInitiatesGucu (ueSupportsRestriction changeEnforced connected ongoingRegistration : Bool) : Option GucuInd :=
-  if ueSupportsRestriction && changeEnforced && connected && !ongoingRegistration then
+def amfInitiatesGucu (ueSupportsRestriction ueSupportsCeModeB changeEnforced connected
+    ongoingRegistration : Bool) : Option GucuInd :=
+  if (ueSupportsRestriction || ueSupportsCeModeB) && changeEnforced && connected && !ongoingRegistration then
     some { registrationRequested := true, releaseRequested := false }
   else none
 
 /-! ## Clause 5.3.19: congestion control for user data via the control plane -/
-
-/-- The network may activate congestion control for the transport of user data via
-the control plane. -/
-@[req "REQ-24501-5.3.19-001"]
-def cpCongestionActive (decides : Bool) : Bool := decides
 
 /-- The T3448 value the network includes: only for a UE that indicated support for
 control plane CIoT 5GS optimizations, when congestion control is active; the
 value is spread by `spread` so that timeouts are not synchronised. Including the
 value is a network choice (`includes`; e.g. omitted for a high priority UE by local
 policy). -/
-@[req "REQ-24501-5.3.19-002" "REQ-24501-5.3.19-003"]
+@[req "REQ-24501-5.3.19-003"]
 def t3448Value (ueSupportsCpCiot active includes : Bool) (base spread ueIndex : Nat) : Option Nat :=
-  if ueSupportsCpCiot && active && includes then some (base + ueIndex % (spread + 1)) else none
+  if ueSupportsCpCiot && active && includes then some (base + ueIndex % (max spread 1 + 1)) else none
 
 /-- The network stores the control plane data back-off time of the UE when it
 informs the UE of a T3448 value; a message without a value leaves it unchanged. -/
-@[req "REQ-24501-5.3.19-002"]
 def storeCpBackoff (stored : Option Nat) (provided : Option Nat) : Option Nat :=
   match provided with
   | some v => some v
   | none => stored
+
+/-- The network informs the UE of a T3448 value, if it includes one, and stores
+the control plane data back-off time of that UE. The result is the value of the IE
+and the stored back-off time. -/
+@[req "REQ-24501-5.3.19-002"]
+def informCpBackoff (ueSupportsCpCiot active includes : Bool) (base spread ueIndex : Nat)
+    (stored : Option Nat) : Option Nat × Option Nat :=
+  if ueSupportsCpCiot && active && includes then
+    let v := t3448Value ueSupportsCpCiot active includes base spread ueIndex
+    (v, storeCpBackoff stored v)
+  else (none, stored)
 
 /-- Based on the stored back-off time the network may reject the transfer of user
 data via the control plane, but it shall not reject it for a UE configured for
@@ -789,8 +792,7 @@ def plmnT3245Expiry (disasterRoaming : Bool) (p : PlmnForbid) : PlmnForbid :=
   if disasterRoaming then p else { forbiddenPlmn := [], forbiddenGprs := [], usimValid3gpp := true, usimValidNon3gpp := true }
 
 /-- Switch on with the same USIM: restart rule, or the expiry behaviour. -/
-@[req "REQ-24501-5.3.19A.1-003" "REQ-24501-5.3.19A.1-004" "REQ-24501-5.3.19A.1-005"
-  "REQ-24501-5.3.19A.1-006"]
+@[req "REQ-24501-5.3.19A.1-003" "REQ-24501-5.3.19A.1-004"]
 def plmnT3245SwitchOn (disasterRoaming : Bool) (t : PTimer) (p : PlmnForbid) (sameUsim : Bool)
     (elapsed : Option Nat) : PTimer × PlmnForbid :=
   match switchOn t sameUsim elapsed with
@@ -814,7 +816,6 @@ structure SnpnForbid where
 
 /-- The range of the T3245 random value: 12 h to 24 h, or the next valid time
 period for localized services in SNPN (start, end) when there is one. -/
-@[req "REQ-24501-5.3.19A.2-001" "REQ-24501-5.3.19A.2-002" "REQ-24501-5.3.19A.2-003"]
 def snpnT3245Range (localized : Bool) (nextValid : Option (Nat × Nat)) : Nat × Nat :=
   if localized then
     match nextValid with
@@ -836,8 +837,7 @@ def snpnT3245Start (configured localized : Bool) (nextValid : Option (Nat × Nat
 def snpnT3245Expiry (_ : SnpnForbid) : SnpnForbid := {}
 
 /-- Switch on with the same selected entry: restart rule, or expiry. -/
-@[req "REQ-24501-5.3.19A.2-005" "REQ-24501-5.3.19A.2-006" "REQ-24501-5.3.19A.2-007"
-  "REQ-24501-5.3.19A.2-008"]
+@[req "REQ-24501-5.3.19A.2-005" "REQ-24501-5.3.19A.2-006"]
 def snpnT3245SwitchOn (t : PTimer) (p : SnpnForbid) (sameEntry : Bool) (elapsed : Option Nat) :
     PTimer × SnpnForbid :=
   match switchOn t sameEntry elapsed with

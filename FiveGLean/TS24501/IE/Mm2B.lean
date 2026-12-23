@@ -103,8 +103,7 @@ theorem encTai_ne (x : PlmnId × Tac) : encTai x ≠ [] := by
 theorem encodeTac_ne (t : Tac) : encodeTac t ≠ [] := by simp [encodeTac, beEncode]
 
 /-- Coding of one partial list. -/
-@[req "REQ-24501-9.11.3.49-005" "REQ-24501-9.11.3.49-007" "REQ-24501-9.11.3.49-008"
-  "REQ-24501-9.11.3.49-009"]
+@[req "REQ-24501-9.11.3.49-007" "REQ-24501-9.11.3.49-008" "REQ-24501-9.11.3.49-009"]
 def encode : PartialServiceAreaList → Bytes
   | tacs n p ts => hdrOctet (b2n n) 0 (ts.length - 1) :: (p.encode ++ ts.flatMap encodeTac)
   | consecutive n p f k => hdrOctet (b2n n) 1 (k - 1) :: (p.encode ++ encodeTac f)

@@ -170,7 +170,7 @@ def wf (a : AllowedPduSessionStatus) : Prop := a.spareOctets ≤ 30
 
 /-- "PSI(0): Bit 1 octet 3 is spare and shall be coded as zero." "All bits in octet 5 to 34 are
 spare and shall be coded as zero, if the respective octet is included." -/
-@[req "REQ-24501-9.11.3.13-001" "REQ-24501-9.11.3.13-002" "REQ-24501-9.11.3.13-004"]
+@[req "REQ-24501-9.11.3.13-002" "REQ-24501-9.11.3.13-004"]
 def encode (a : AllowedPduSessionStatus) : Bytes :=
   octet a.psi.val0 :: octet a.psi.val1 :: List.replicate a.spareOctets 0
 

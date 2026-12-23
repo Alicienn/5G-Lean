@@ -25,9 +25,12 @@ def mustInform (old new : Nat × Nat) : Bool := old != new
 theorem unchanged_selection_not_informed (s : Nat × Nat) : mustInform s s = false := by
   simp [mustInform]
 
-/-- Two PHRs, one for each SRS resource set, when enabled. -/
+/-- The power headrooms reported, each with the SRS resource set it is
+associated with: two when two PHRs are enabled, one per set, else one that is
+tied to none. -/
 @[req "REQ-38331-11.2.2-004" "REQ-38331-11.2.2-009"]
-def powerHeadrooms (twoPhr : Bool) : Nat := if twoPhr then 2 else 1
+def powerHeadrooms (twoPhr : Bool) : List (Option Nat) :=
+  if twoPhr then [some 0, some 1] else [none]
 
 /-- The `measResultPerMOList` with one entry without any optional field, which
 a sender with no measurement result may send. With results there is no such
@@ -100,11 +103,14 @@ description states otherwise. -/
 def snChangeContentValid (current sent : List FieldValue) (statedOtherwise : List String) : Bool :=
   current.all fun f => sent.contains f || statedOtherwise.contains f.name
 
-/-- A changed listed field goes with its full configuration; other fields are
-always signalled with their value, even unchanged. -/
+/-- The fields the sender includes: a changed listed field with its full
+configuration and every other field with its value, even unchanged, except
+those for which something else is stated. -/
 @[req "REQ-38331-11.2.3-004" "REQ-38331-11.2.3-005"]
-def interNodeContent (listed changed all : List FieldValue) : List FieldValue :=
-  listed.filter changed.contains ++ all.filter fun f => !listed.contains f
+def interNodeContent (listed changed all : List FieldValue) (statedOtherwise : List String) :
+    List FieldValue :=
+  (listed.filter changed.contains ++ all.filter fun f => !listed.contains f).filter
+    fun f => !statedOtherwise.contains f.name
 
 /-! ## Change requests and early implementation (annexes C, D) -/
 
@@ -131,12 +137,13 @@ structure Part where
   deriving Repr, DecidableEq
 
 /-- The parts of the transfer syntax comprehended: all of the indicated release;
-of a later one, those of the features implemented early and those that indicate
-the absence of extensions. -/
+of a later one, those of the features implemented early; and those that indicate
+the absence of extensions up to the release of an early feature. -/
 @[req "REQ-38331-D-001" "REQ-38331-D-002" "REQ-38331-D-006" "REQ-38331-D-007"]
 def comprehends (u : Early) (p : Part) : Bool :=
   decide (p.release ≤ u.release)
-    || u.early.any fun f => f.release == p.release && (f.feature == p.feature || p.indicatesAbsence)
+    || (u.early.any fun f => f.release == p.release && f.feature == p.feature)
+    || (p.indicatesAbsence && u.early.any fun f => decide (p.release ≤ f.release))
 
 theorem indicated_release_comprehended (u : Early) (p : Part) (h : p.release ≤ u.release) :
     comprehends u p = true := by
@@ -168,6 +175,7 @@ def comprehendsSystemInformationField (u : Early) (sib fieldRelease : Nat) : Boo
 #guard mayIgnore { twoRxERedCapPerBand := true } .numberOfRxERedCap
 #guard mayIgnore { twoRxERedCapPerBand := true } .numberOfRxRedCap = false
 #guard comprehends ⟨15, [⟨16, 1, none⟩]⟩ ⟨16, 2, false⟩ = false
+#guard comprehends ⟨15, [⟨17, 1, none⟩]⟩ ⟨16, 2, true⟩
 #guard comprehendsSystemInformationField ⟨15, [⟨17, 1, some 1⟩]⟩ 1 16
 
 end FiveGLean.TS38331.InterNode

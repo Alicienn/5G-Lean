@@ -63,17 +63,43 @@ theorem mem_withPart2 (r : List Bool) (k : Nat) (h : r[k]? = some true) :
   obtain ⟨hk, _⟩ := List.getElem?_eq_some_iff.mp h
   exact List.mem_map.mpr ⟨k, List.mem_filter.mpr ⟨List.mem_range.mpr hk, by simp [h]⟩, rfl⟩
 
-/-- The wideband segment of a report is in the first half of the second sequence. -/
-theorem wideband_in_first_half (r : List Bool) (k : Nat) (h : r[k]? = some true) :
-    Segment.part2Wideband (k + 1) ∈ (secondSequence r).take (withPart2 r).length := by
-  rw [secondSequence, List.take_left' (List.length_map _)]
-  exact List.mem_map_of_mem (mem_withPart2 r k h)
+/-- Report `#(k + 1)` comes, among the reports that have a part 2, after those with a lower
+number. -/
+theorem withPart2_rank (r : List Bool) (k : Nat) (h : r[k]? = some true) :
+    (withPart2 r)[(withPart2 (r.take k)).length]? = some (k + 1) := by
+  obtain ⟨hk, _⟩ := List.getElem?_eq_some_iff.mp h
+  have htake : withPart2 (r.take k) =
+      ((List.range k).filter fun i => r[i]? == some true).map (· + 1) := by
+    rw [withPart2, List.length_take_of_le (Nat.le_of_lt hk)]
+    congr 1
+    apply List.filter_congr
+    intro i hi
+    rw [List.getElem?_take_of_lt (List.mem_range.mp hi)]
+  have hsplit : r.length = k + ((r.length - k - 1) + 1) := by omega
+  rw [htake, withPart2, hsplit, List.range_add, List.filter_append, List.map_append,
+    List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.range_succ_eq_map]
+  simp [h]
 
-/-- The subband segment of a report comes after the wideband segments of all reports. -/
-theorem subband_in_second_half (r : List Bool) (k : Nat) (h : r[k]? = some true) :
-    Segment.part2Subband (k + 1) ∈ (secondSequence r).drop (withPart2 r).length := by
-  rw [secondSequence, List.drop_left' (List.length_map _)]
-  exact List.mem_map_of_mem (mem_withPart2 r k h)
+theorem length_withPart2_take_lt (r : List Bool) (k : Nat) (h : r[k]? = some true) :
+    (withPart2 (r.take k)).length < (withPart2 r).length :=
+  (List.getElem?_eq_some_iff.mp (withPart2_rank r k h)).1
+
+/-- The wideband segments are first in the second sequence, in the order of the report numbers. -/
+theorem wideband_position (r : List Bool) (k : Nat) (h : r[k]? = some true) :
+    (secondSequence r)[(withPart2 (r.take k)).length]? = some (.part2Wideband (k + 1)) := by
+  rw [secondSequence, List.getElem?_append_left (by
+      rw [List.length_map]; exact length_withPart2_take_lt r k h),
+    List.getElem?_map, withPart2_rank r k h]
+  rfl
+
+/-- The subband segments come after the wideband segments of all reports, in the same order. -/
+theorem subband_position (r : List Bool) (k : Nat) (h : r[k]? = some true) :
+    (secondSequence r)[(withPart2 r).length + (withPart2 (r.take k)).length]? =
+      some (.part2Subband (k + 1)) := by
+  rw [secondSequence, List.getElem?_append_right (by
+      rw [List.length_map]; exact Nat.le_add_right _ _),
+    List.length_map, Nat.add_sub_cancel_left, List.getElem?_map, withPart2_rank r k h]
+  rfl
 
 /-! ## Priority order (Clause 5.2.5 of TS 38.214) -/
 

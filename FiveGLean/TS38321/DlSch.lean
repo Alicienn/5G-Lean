@@ -110,9 +110,8 @@ def gRntiForcesToggle (prev : Option DlSource) : Bool :=
 
 /-- Handling of a downlink assignment received for this PDCCH occasion and
 Serving Cell (clause 5.3.1). -/
-@[req "REQ-38321-5.3.1-001" "REQ-38321-5.3.1-002" "REQ-38321-5.3.1-003"
-  "REQ-38321-5.3.1-004" "REQ-38321-5.3.1-005" "REQ-38321-5.3.1-006"
-  "REQ-38321-5.3.1-007" "REQ-38321-5.3.1-008"]
+@[req "REQ-38321-5.3.1-002" "REQ-38321-5.3.1-003" "REQ-38321-5.3.1-004" "REQ-38321-5.3.1-005"
+  "REQ-38321-5.3.1-006" "REQ-38321-5.3.1-007" "REQ-38321-5.3.1-008"]
 def onDlAssignment (a : DlAssignIn) : List DlAssignAction :=
   match a.source with
   | .cRnti | .tempCRnti | .gRntiMulticast =>
@@ -139,8 +138,7 @@ def onDlAssignment (a : DlAssignIn) : List DlAssignAction :=
 /-- A configured downlink assignment whose PDSCH duration does not overlap a
 dynamic assignment is delivered with the NDI considered toggled (clause
 5.3.1). -/
-@[req "REQ-38321-5.3.1-009" "REQ-38321-5.3.1-010" "REQ-38321-5.3.1-011"
-  "REQ-38321-5.3.1-012" "REQ-38321-5.3.1-013"]
+@[req "REQ-38321-5.3.1-010" "REQ-38321-5.3.1-012" "REQ-38321-5.3.1-013"]
 def onConfiguredAssignment (overlapsDynamic : Bool) (harqId : Nat) : List DlAssignAction :=
   if overlapsDynamic then [] else [.deliver harqId .forcedToggled]
 
@@ -203,7 +201,7 @@ def dlNdiToggled (p : DlHarqProc) (t : TbInfo) : Bool :=
 /-- The transmission is a new transmission (clause 5.3.2.2): NDI toggled, or
 the first reception of a broadcast / MCCH / MTCH TB in its schedule, or the
 very first reception of the TB (no previous NDI). -/
-@[req "REQ-38321-5.3.2.2-001" "REQ-38321-5.3.2.2-002" "REQ-38321-5.3.2.2-003"]
+@[req "REQ-38321-5.3.2.2-002" "REQ-38321-5.3.2.2-003"]
 def dlIsNewTx (p : DlHarqProc) (t : TbInfo) : Bool :=
   dlNdiToggled p t || t.firstInSchedule || p.prevNdi.isNone
 
@@ -230,9 +228,8 @@ first time only (to upper layers for the broadcast process); otherwise the
 soft buffer is replaced with the data just tried. The previous NDI is not
 updated by assignments for the Temporary C-RNTI (their NDI is ignored when
 determining toggling for the C-RNTI). -/
-@[req "REQ-38321-5.3.2.2-004" "REQ-38321-5.3.2.2-005" "REQ-38321-5.3.2.2-006"
-  "REQ-38321-5.3.2.2-007" "REQ-38321-5.3.2.2-008" "REQ-38321-5.3.2.2-009"
-  "REQ-38321-5.3.2.2-014"]
+@[req "REQ-38321-5.3.2.2-005" "REQ-38321-5.3.2.2-006" "REQ-38321-5.3.2.2-007"
+  "REQ-38321-5.3.2.2-008" "REQ-38321-5.3.2.2-009" "REQ-38321-5.3.2.2-014"]
 def harqReceive (p : DlHarqProc) (t : TbInfo) : DlHarqResult :=
   let new := dlIsNewTx p t
   let before := if new then false else p.decoded
@@ -335,7 +332,7 @@ def DlHarqEntity.create (n : Nat) : DlHarqEntity := { procs := List.replicate n 
 /-- Allocate a received TB to the HARQ process indicated by the HARQ
 information, or to the broadcast process (clause 5.3.2.1). Returns the new
 entity, the result, and `none` result if the process id is out of range. -/
-@[req "REQ-38321-5.3.2.1-001" "REQ-38321-5.3.2.1-002" "REQ-38321-5.3.2.1-003"]
+@[req "REQ-38321-5.3.2.1-002" "REQ-38321-5.3.2.1-003"]
 def DlHarqEntity.receive (e : DlHarqEntity) (harqId : Nat) (t : TbInfo) :
     DlHarqEntity × Option DlHarqResult :=
   if t.isBroadcastProcess then
@@ -362,19 +359,32 @@ theorem DlHarqEntity.flush_next_is_new (e : DlHarqEntity) (i : Nat) (p : DlHarqP
 
 /-! ## PCH and BCH (clauses 5.5 and 5.6) -/
 
-/-- PCH reception: a PCH assignment on the PDCCH for the P-RNTI starts a
-decoding attempt; a successfully decoded MAC PDU is delivered to upper layers
-(clause 5.5). Returns whether the PDU is delivered. -/
-@[req "REQ-38321-5.5-001" "REQ-38321-5.5-002" "REQ-38321-5.5-003"]
-def pchDeliver (assignedOnPRnti decoded : Bool) : Bool := assignedOnPRnti && decoded
+/-- What the MAC entity does with the PCH or the BCH. -/
+inductive PchBchAction where
+  /-- Attempt to decode the TB (on the PCH), or receive and attempt to decode (the BCH). -/
+  | attemptDecode
+  /-- Deliver the decoded MAC PDU to upper layers. -/
+  | deliverToUpperLayers
+  deriving Repr, DecidableEq
 
-/-- BCH reception: receive and attempt to decode; a decoded TB is delivered to
-upper layers (clause 5.6). -/
-@[req "REQ-38321-5.6-001" "REQ-38321-5.6-002" "REQ-38321-5.6-003"]
-def bchDeliver (decoded : Bool) : Bool := decoded
+/-- PCH reception: a PCH assignment on the PDCCH for the P-RNTI starts a decoding
+attempt as indicated by the PDCCH information; a successfully decoded MAC PDU is
+delivered to upper layers (clause 5.5). -/
+@[req "REQ-38321-5.5-002" "REQ-38321-5.5-003"]
+def pchReceive (assignedOnPRnti decoded : Bool) : List PchBchAction :=
+  if assignedOnPRnti then
+    .attemptDecode :: (if decoded then [.deliverToUpperLayers] else [])
+  else []
 
-theorem pchDeliver_iff (a d : Bool) : pchDeliver a d = true ↔ a = true ∧ d = true := by
-  simp [pchDeliver]
+/-- BCH reception, when the MAC entity needs it: receive and attempt to decode; a
+decoded MAC PDU is delivered to upper layers (clause 5.6). -/
+@[req "REQ-38321-5.6-002" "REQ-38321-5.6-003"]
+def bchReceive (decoded : Bool) : List PchBchAction :=
+  .attemptDecode :: (if decoded then [.deliverToUpperLayers] else [])
+
+theorem pchReceive_delivers_iff (a d : Bool) :
+    PchBchAction.deliverToUpperLayers ∈ pchReceive a d ↔ a = true ∧ d = true := by
+  cases a <;> cases d <;> decide
 
 /-! ## Broadcast downlink assignments (clause 5.3.1) -/
 
@@ -406,8 +416,7 @@ inductive BroadcastAction where
 needs to read the channel, indicate the assignment received for this PDCCH occasion:
 `needsRead` is the choice (from the scheduling information of RRC); without it
 nothing is indicated even if an assignment was received. -/
-@[req "REQ-38321-5.3.1-014" "REQ-38321-5.3.1-015" "REQ-38321-5.3.1-016"
-  "REQ-38321-5.3.1-017" "REQ-38321-5.3.1-018" "REQ-38321-5.3.1-019"]
+@[req "REQ-38321-5.3.1-015" "REQ-38321-5.3.1-017" "REQ-38321-5.3.1-019"]
 def onBroadcastAssignment (ch : BroadcastChannel) (needsRead assignmentReceived : Bool)
     (harqId rv : Nat) : List BroadcastAction :=
   if needsRead && assignmentReceived then
@@ -435,8 +444,7 @@ a reserved or unsupported LCID is discarded together with all the remaining
 subPDUs; a subPDU with an LCID that is not configured or belongs to a
 suspended RB is discarded alone. Returns, for each subPDU, whether it is
 kept. -/
-@[req "REQ-38321-5.13-001" "REQ-38321-5.13-002" "REQ-38321-5.13-003"
-  "REQ-38321-5.13-004" "REQ-38321-5.3.3-002" "REQ-38321-5.3.3-003"]
+@[req "REQ-38321-5.13-002" "REQ-38321-5.13-004" "REQ-38321-5.3.3-003"]
 def disassembleKeep : List SubPduClass → List Bool
   | [] => []
   | .ok :: r => true :: disassembleKeep r
@@ -468,7 +476,7 @@ groupcast" also qualifies "an LCID which is not configured" (AMB-9621):
 `slDisassembleKeepWith … notConfiguredAnyCast` chooses the reading in which such a subPDU is discarded alone for
 every cast type; by default (`false`) a unicast subPDU with an LCID not configured is
 kept (AMB-9614). Returns, for each subPDU, whether it is kept. -/
-@[req "REQ-38321-5.13-005" "REQ-38321-5.13-006" "REQ-38321-5.13-007" "REQ-38321-5.13-008"]
+@[req "REQ-38321-5.13-006" "REQ-38321-5.13-008"]
 def slDisassembleKeepWith (unicast notConfiguredAnyCast : Bool) :
     List SubPduClass → List Bool
   | [] => []

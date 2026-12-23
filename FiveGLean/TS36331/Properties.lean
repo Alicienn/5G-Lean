@@ -40,11 +40,11 @@ theorem inv_of_secured {s : UE} (hs : s.security = true) (hp : s.proc.reestablis
     Inv s :=
   ⟨fun h => by simp [hs] at h, fun h => by simp [hp] at h⟩
 
-theorem leaveToIdle_state (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
-    (leaveToIdle ctx c w).1 = {} := rfl
+theorem leaveToIdle_state (cfg : Config) (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
+    (leaveToIdle cfg ctx c w).1 = {} := rfl
 
-theorem inv_leave (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
-    Inv (leaveToIdle ctx c w).1 := inv_default
+theorem inv_leave (cfg : Config) (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
+    Inv (leaveToIdle cfg ctx c w).1 := inv_default
 
 theorem inv_initiate (cfg : Config) (s : UE) (c : ReestablishmentCause)
     (hs : s.security = true) : Inv (initiateReestablishment cfg s c).1 :=
@@ -55,7 +55,7 @@ theorem inv_recover (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentC
   unfold recover
   split
   · exact inv_initiate cfg s c ‹_›
-  · exact inv_leave ctx l none
+  · exact inv_leave cfg ctx l none
 
 theorem inv_mcgRlf (cfg : Config) (ctx : TCtx T) (s : UE) (hp : s.proc.reestablishing = false) :
     Inv (mcgRadioLinkFailure cfg ctx s).1 := by
@@ -125,6 +125,13 @@ theorem inv_onResumeReject (s : UE) (w : Fin 16) (i : Bool) (h : Inv s) :
   · exact inv_default
   · exact inv_noProc h
 
+theorem inv_onT301 (cfg : Config) (ctx : TCtx T) (s : UE) (h : Inv s) :
+    Inv (onT301OrUnsuitable cfg ctx s).1 := by
+  simp only [onT301OrUnsuitable]
+  split
+  · exact inv_leave ..
+  · exact h
+
 theorem inv_onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : Inv s) :
     Inv (onExpiry cfg ctx s t).1 := by
   cases t <;> simp only [onExpiry]
@@ -134,10 +141,7 @@ theorem inv_onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : Inv s) 
     · split
       · exact inv_noProc h
       · exact h
-  case t301 =>
-    split
-    · exact inv_leave ..
-    · exact h
+  case t301 => exact inv_onT301 cfg ctx s h
   case t302 => exact h
   case t304 => exact inv_onT304 cfg s h
   case t310 =>
@@ -241,6 +245,7 @@ theorem inv_onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) (h : I
     split
     · exact inv_leave ..
     · exact h
+  case selectedCellUnsuitable => exact inv_onT301 cfg ctx s h
   case nrScgFailure =>
     split
     · next hc =>

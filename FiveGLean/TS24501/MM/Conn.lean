@@ -67,7 +67,6 @@ def InitMsg.isServiceRequest : InitMsg → Bool
 
 /-- A UE in 5GMM-IDLE mode over 3GPP access that needs to transmit an initial NAS
 message requests the lower layers to establish an RRC connection. -/
-@[req "REQ-24501-5.3.1.1-001"]
 def establishmentRequested : Mode → Bool
   | .idle => true
   | _ => false
@@ -155,9 +154,10 @@ structure EstCtx where
   request). -/
   iabNode : Bool := false
   sharedNetwork : Bool := false
-  /-- Initial registration for onboarding services in SNPN, or registered for
-  onboarding services. -/
-  onboarding : Bool := false
+  /-- The UE performs an initial registration for onboarding services in SNPN. -/
+  onboardingInitialRegistration : Bool := false
+  /-- The UE is registered for onboarding services in SNPN. -/
+  registeredForOnboarding : Bool := false
   /-- The UE chooses to provide an NSSAI (clause 4.6.2.3; "may"). -/
   provideNssai : Bool := false
   deriving DecidableEq, Repr
@@ -172,12 +172,11 @@ structure EstInds where
 /-- Indications to the lower layers at the establishment of the connection. The IAB
 indication is given only over 3GPP access for a registration or a service request
 procedure. -/
-@[req "REQ-24501-5.3.1.1-011" "REQ-24501-5.3.1.1-012" "REQ-24501-5.3.1.1-013"
-  "REQ-24501-5.3.1.1-014"]
+@[req "REQ-24501-5.3.1.1-011" "REQ-24501-5.3.1.1-014"]
 def estInds (c : EstCtx) (acc : IdAccess) (msg : InitMsg) : EstInds :=
   { iab := c.iabNode && acc == .threeGpp && (msg == .registration || msg.isServiceRequest),
     choosePlmn := c.sharedNetwork, nssai := c.provideNssai,
-    onboarding := c.onboarding }
+    onboarding := c.onboardingInitialRegistration || c.registeredForOnboarding }
 
 /-! ## Clauses 5.3.1.2 and 5.3.1.4: the fallback indication -/
 
@@ -305,7 +304,6 @@ def fallbackInactive (c : FbCtx) : FbAct :=
 /-- In 5GMM-CONNECTED mode with RRC inactive indication the UE applies the
 mobility restrictions and performs the PLMN selection procedures as in
 5GMM-IDLE mode. -/
-@[req "REQ-24501-5.3.1.4-001" "REQ-24501-5.3.1.4-002"]
 def appliesIdleModeRules : Mode → Bool
   | .idle => true
   | .idleSuspend => true
@@ -361,7 +359,6 @@ def onSuspended : Mode → Mode
 /-- On the suspension indication in 5GMM-CONNECTED mode with RRC inactive
 indication, the UE re-initiates a pending procedure that had triggered the request
 to the lower layers (if still needed). -/
-@[req "REQ-24501-5.3.1.4-017"]
 def reinitiateAfterSuspend (m : Mode) (requestPending : Bool) : Bool :=
   m == .connectedInactive && requestPending
 
@@ -388,7 +385,6 @@ def onUiccRefresh : Mode → Mode
 "UE radio capability update needed" moves the UE from 5GMM-CONNECTED mode with RRC
 inactive indication (and from 5GMM-IDLE mode with suspend indication, clause
 5.3.1.5) to 5GMM-IDLE mode. -/
-@[req "REQ-24501-5.3.1.4-011"]
 def onRadioCapUpdate : Mode → Mode
   | .connectedInactive => .idle
   | .idleSuspend => .idle
@@ -425,35 +421,29 @@ def inactiveResumeFailed (b : BarringKind) (c : FbCtx) : ResumeFailAct :=
 
 /-- Transition to 5GMM-IDLE mode on the indication of the transition from
 RRC_INACTIVE to RRC_IDLE, or of the cell selection to E-UTRAN or another RAT. -/
-@[req "REQ-24501-5.3.1.4-039" "REQ-24501-5.3.1.4-040" "REQ-24501-5.3.1.4-041"]
+@[req "REQ-24501-5.3.1.4-039"]
 def onInactiveToIdle : Mode → Mode
   | .connectedInactive => .idle
   | m => m
 
-/-- After the cell selection of a different RAT the UE initiates the registration
-procedure for mobility registration update. -/
-@[req "REQ-24501-5.3.1.4-042"]
-def reselectOtherRatProc : FbProc := .mobilityRegistration
-
 /-- After the transition from RRC_INACTIVE to RRC_IDLE with
-5GMM-REGISTERED.LIMITED-SERVICE entered (`armed`, see `St.limitedArmed`), the UE
+5GMM-REGISTERED.LIMITED-SERVICE entered (see `St.limitedArmed`), the UE
 registers (mobility registration update) upon entering NORMAL-SERVICE if there is
 nothing pending. -/
 @[req "REQ-24501-5.3.1.4-043"]
-def limitedServiceRecovery (armed : Bool) (s : UeState) (nothingPending : Bool) : Bool :=
-  armed && s == .registered .normalService && nothingPending
+def limitedServiceRecovery (limitedServiceEnteredAfterRrcIdle : Bool) (s : UeState)
+    (nothingPending : Bool) : Bool :=
+  limitedServiceEnteredAfterRrcIdle && s == .registered .normalService && nothingPending
 
 /-- Reaction to RAN paging in 5GMM-CONNECTED mode with RRC inactive indication. A
 MUSIM UE that decides not to respond may reject the paging by a service request
 with request type "NAS signalling connection release" and may include its paging
 restriction preferences (both are options, hence parameters). -/
-@[req "REQ-24501-5.3.1.4-044" "REQ-24501-5.3.1.4-045"]
 def ranPagingReject (musimDecidesNotToRespond : Bool) (rejectOption : Bool) : Bool :=
   musimDecidesNotToRespond && rejectOption
 
 /-- AMF paging indication: the UE enters 5GMM-IDLE mode and handles the paging as
 in clause 5.6.1. -/
-@[req "REQ-24501-5.3.1.4-046"]
 def onAmfPaging : Mode → Mode
   | .connectedInactive => .idle
   | m => m
@@ -471,7 +461,6 @@ def timingSyncReconnect (supported requestedToReconnect : Bool) : Mode → Bool
 /-- Idle suspend indication: 5GMM-IDLE mode with suspend indication; the N1 NAS
 signalling connection is not considered released and the secure exchange of NAS
 messages is not terminated. -/
-@[req "REQ-24501-5.3.1.5-001"]
 def onIdleSuspend : Mode → Mode
   | .connected => .idleSuspend
   | m => m
@@ -491,7 +480,7 @@ structure PendMsg where
 emergency services fallback) without NAS message container, or a pending CONTROL
 PLANE SERVICE REQUEST with neither CIoT small data container nor NAS message
 container, is not sent. -/
-@[req "REQ-24501-5.3.1.5-003" "REQ-24501-5.3.1.5-004" "REQ-24501-5.3.1.5-005"]
+@[req "REQ-24501-5.3.1.5-004"]
 def resumeDrops (p : PendMsg) : Bool :=
   match p.msg with
   | .serviceRequest => !p.emergencyFallback && !p.hasNasContainer
@@ -515,7 +504,6 @@ def onResumed : Mode → Mode
 /-- Fallback at the RRC connection resume: 5GMM-IDLE mode without suspend
 indication; the pending initial NAS message is sent as if the RRC connection
 establishment had been requested. -/
-@[req "REQ-24501-5.3.1.5-006"]
 def onResumeFallback : Mode → Mode
   | .idleSuspend => .idle
   | m => m
@@ -523,7 +511,6 @@ def onResumeFallback : Mode → Mode
 /-- The RRC connection resume has failed: 5GMM-IDLE mode with suspend indication if
 the lower layers indicate that the connection is suspended, without otherwise; the
 ongoing NAS procedure is restarted if required. -/
-@[req "REQ-24501-5.3.1.5-007" "REQ-24501-5.3.1.5-008"]
 def onResumeFailed (lowerSuspended : Bool) : Mode → Mode
   | .idleSuspend => if lowerSuspended then .idleSuspend else .idle
   | m => m
@@ -537,7 +524,6 @@ inductive AmfMode where
 
 /-- Idle suspend indication at the AMF: 5GMM-IDLE mode with suspend indication, the
 N1 NAS signalling connection is not considered released. -/
-@[req "REQ-24501-5.3.1.5-009"]
 def AmfMode.onIdleSuspend : AmfMode → AmfMode
   | .connected => .idleSuspend
   | m => m
@@ -630,9 +616,8 @@ structure RegAcceptFacts where
 
 /-- Case b): all ten conditions on the REGISTRATION ACCEPT hold (UE in 3GPP
 access). -/
-@[req "REQ-24501-5.3.1.3-007" "REQ-24501-5.3.1.3-008" "REQ-24501-5.3.1.3-009"
-  "REQ-24501-5.3.1.3-010" "REQ-24501-5.3.1.3-011" "REQ-24501-5.3.1.3-012"
-  "REQ-24501-5.3.1.3-013" "REQ-24501-5.3.1.3-014" "REQ-24501-5.3.1.3-015"
+@[req "REQ-24501-5.3.1.3-008" "REQ-24501-5.3.1.3-009" "REQ-24501-5.3.1.3-010"
+  "REQ-24501-5.3.1.3-011" "REQ-24501-5.3.1.3-012" "REQ-24501-5.3.1.3-013" "REQ-24501-5.3.1.3-014"
   "REQ-24501-5.3.1.3-016" "REQ-24501-5.3.1.3-017"]
 def caseB (f : RegAcceptFacts) : Bool :=
   !f.pendingNssaiOrRcidDel && f.followOnNone
@@ -660,9 +645,8 @@ structure SvcAcceptFacts where
   deriving DecidableEq, Repr
 
 /-- Case f): the SERVICE ACCEPT conditions (UE in 3GPP access). -/
-@[req "REQ-24501-5.3.1.3-024" "REQ-24501-5.3.1.3-025" "REQ-24501-5.3.1.3-026"
-  "REQ-24501-5.3.1.3-027" "REQ-24501-5.3.1.3-028" "REQ-24501-5.3.1.3-029"
-  "REQ-24501-5.3.1.3-030" "REQ-24501-5.3.1.3-031" "REQ-24501-5.3.1.3-032"
+@[req "REQ-24501-5.3.1.3-026" "REQ-24501-5.3.1.3-027" "REQ-24501-5.3.1.3-028"
+  "REQ-24501-5.3.1.3-029" "REQ-24501-5.3.1.3-030" "REQ-24501-5.3.1.3-031" "REQ-24501-5.3.1.3-032"
   "REQ-24501-5.3.1.3-033"]
 def caseF (f : SvcAcceptFacts) : Bool :=
   !f.signallingOrFallbackType
@@ -703,8 +687,7 @@ structure CagFacts where
   deriving DecidableEq, Repr
 
 /-- Case h). -/
-@[req "REQ-24501-5.3.1.3-035" "REQ-24501-5.3.1.3-036" "REQ-24501-5.3.1.3-037"
-  "REQ-24501-5.3.1.3-038"]
+@[req "REQ-24501-5.3.1.3-036" "REQ-24501-5.3.1.3-037" "REQ-24501-5.3.1.3-038"]
 def caseH (f : CagFacts) : Bool :=
   !f.hasEmergencyPdu && (f.cagCellNotAuthorized || f.nonCagCellCagOnly || f.cagCellNoEntry)
 
@@ -717,8 +700,7 @@ structure CaseIFacts where
   deriving DecidableEq, Repr
 
 /-- Case i) (3GPP access, SERVICE ACCEPT received). -/
-@[req "REQ-24501-5.3.1.3-039" "REQ-24501-5.3.1.3-040" "REQ-24501-5.3.1.3-041"
-  "REQ-24501-5.3.1.3-042"]
+@[req "REQ-24501-5.3.1.3-041" "REQ-24501-5.3.1.3-042"]
 def caseI (f : CaseIFacts) : Bool :=
   f.reqTypeRelease || (f.reqTypeRejectPaging && f.cuCommandReceived)
 
@@ -735,7 +717,7 @@ def caseM (isServiceMsg : Bool) (idleInitiated : Bool) (t3448Started : Bool) : B
 
 /-- Case n) (an option for a UE using control plane CIoT 5GS optimization): the
 release assistance indication says that no further data is expected. -/
-@[req "REQ-24501-5.3.1.3-051" "REQ-24501-5.3.1.3-052" "REQ-24501-5.3.1.3-053"]
+@[req "REQ-24501-5.3.1.3-051"]
 def caseN (ciotCp : Bool) (ddxNoFurther : Bool) (optionTaken : Bool) : Bool :=
   ciotCp && ddxNoFurther && optionTaken
 
@@ -802,7 +784,8 @@ REGISTRATION ACCEPT matching b) and m), a SERVICE ACCEPT matching f), i), m) and
 or a CONFIGURATION UPDATE COMMAND matching e) and h)): all of them are returned. -/
 @[req "REQ-24501-5.3.1.3-006" "REQ-24501-5.3.1.3-018" "REQ-24501-5.3.1.3-019"
   "REQ-24501-5.3.1.3-020" "REQ-24501-5.3.1.3-034" "REQ-24501-5.3.1.3-046"
-  "REQ-24501-5.3.1.3-047"]
+  "REQ-24501-5.3.1.3-047" "REQ-24501-5.3.1.3-025"
+  "REQ-24501-5.3.1.3-040"]
 def startsT3540All (cfg : Cfg) : Rx → List Case
   | .regReject cause abnormal t3346 =>
     selCases [(causeStartsT3540 cause abnormal, .a), (cause == 9 || cause == 10, .c),
@@ -828,6 +811,7 @@ def startsT3540All (cfg : Cfg) : Rx → List Case
 
 /-- The cases that start T3540 on reception over the access `a`: the cases b, f, h
 and i only over 3GPP access. -/
+@[req "REQ-24501-5.3.1.3-007" "REQ-24501-5.3.1.3-024" "REQ-24501-5.3.1.3-039"]
 def startsT3540On (cfg : Cfg) (a : Access) (r : Rx) : List Case :=
   (startsT3540All cfg r).filter fun cse => a == .threeGpp || !cse.threeGppOnly
 
@@ -887,13 +871,11 @@ def Reaction.merge (a b : Reaction) : Reaction :=
 
 /-- The behaviour while T3540 runs, by case (the "In case ..." lists of clause
 5.3.1.3). `none`: nothing specific. -/
-@[req "REQ-24501-5.3.1.3-058" "REQ-24501-5.3.1.3-059" "REQ-24501-5.3.1.3-060"
-  "REQ-24501-5.3.1.3-061" "REQ-24501-5.3.1.3-062" "REQ-24501-5.3.1.3-063"
-  "REQ-24501-5.3.1.3-064" "REQ-24501-5.3.1.3-065" "REQ-24501-5.3.1.3-066"
-  "REQ-24501-5.3.1.3-067" "REQ-24501-5.3.1.3-068" "REQ-24501-5.3.1.3-069"
-  "REQ-24501-5.3.1.3-070" "REQ-24501-5.3.1.3-071" "REQ-24501-5.3.1.3-072"
-  "REQ-24501-5.3.1.3-073" "REQ-24501-5.3.1.3-074" "REQ-24501-5.3.1.3-075"
-  "REQ-24501-5.3.1.3-076"]
+@[req "REQ-24501-5.3.1.3-058" "REQ-24501-5.3.1.3-060" "REQ-24501-5.3.1.3-061"
+  "REQ-24501-5.3.1.3-062" "REQ-24501-5.3.1.3-063" "REQ-24501-5.3.1.3-064" "REQ-24501-5.3.1.3-065"
+  "REQ-24501-5.3.1.3-066" "REQ-24501-5.3.1.3-067" "REQ-24501-5.3.1.3-068" "REQ-24501-5.3.1.3-069"
+  "REQ-24501-5.3.1.3-070" "REQ-24501-5.3.1.3-071" "REQ-24501-5.3.1.3-073" "REQ-24501-5.3.1.3-074"
+  "REQ-24501-5.3.1.3-075" "REQ-24501-5.3.1.3-076"]
 def runReaction (cs : Case) : RunEv → Option Reaction
   | .emergencyRequest up =>
     match cs with
@@ -1003,7 +985,6 @@ def followOnRelease (option : Bool) (followOnPending : Bool) (cannotSend : Bool)
 
 /-- Entering PLMN-SEARCH while T3540 is not running: the UE may release the
 connection locally (an option). -/
-@[req "REQ-24501-5.3.1.3-078"]
 def plmnSearchRelease (option : Bool) (t3540Running : Bool) : Bool :=
   option && !t3540Running
 
@@ -1091,7 +1072,7 @@ inductive Lower where
   | fallback (c : FbCtx)
   | idleSuspend
   | resumeFallback
-  | resumeFailed (lowerSuspended : Bool)
+  | resumeFailed (lowerSuspended restartRequired : Bool)
   | inactiveResumeFailed (b : BarringKind) (c : FbCtx)
   | inactiveToIdle
   /-- As `inactiveToIdle`, with 5GMM-REGISTERED.LIMITED-SERVICE entered. -/
@@ -1202,6 +1183,9 @@ def releaseLocal (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) (stopT3540 : Bool) 
    (if stopT3540 then [.stop .t3540] else []) ++ releaseCmds cfg ctx s)
 
 /-- Handler for an indication of the lower layers over 3GPP access. -/
+@[req "REQ-24501-5.3.1.4-040" "REQ-24501-5.3.1.4-041" "REQ-24501-5.3.1.4-042"
+  "REQ-24501-5.3.1.4-044" "REQ-24501-5.3.1.4-045" "REQ-24501-5.3.1.4-046" "REQ-24501-5.3.1.5-003"
+  "REQ-24501-5.3.1.5-005" "REQ-24501-5.3.1.5-006" "REQ-24501-5.3.1.5-007" "REQ-24501-5.3.1.5-008"]
 def lowerThreeGpp (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) (i : Lower) :
     St × List (TimerCmd ConnTimer) × List Out :=
   match i with
@@ -1234,9 +1218,9 @@ def lowerThreeGpp (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) (i : Lower) :
   | .resumeFallback =>
     ({ s with m3 := onResumeFallback s.m3, pend := none }, [],
      if s.m3 == .idleSuspend then s.pendOut ++ [.requestEstablish] else [])
-  | .resumeFailed susp =>
+  | .resumeFailed susp restartRequired =>
     ({ s with m3 := onResumeFailed susp s.m3 }, [],
-     if s.m3 == .idleSuspend then [.restartProcedure] else [])
+     if s.m3 == .idleSuspend && restartRequired then [.restartProcedure] else [])
   | .inactiveResumeFailed b c =>
     if s.m3 == .connectedInactive then
       match inactiveResumeFailed b c with
@@ -1284,6 +1268,7 @@ def rxStart (cfg : Cfg) (s : St) (a : Access) (r : Rx) :
   | [] => (s, [], [])
 
 /-- The handler of the machine. -/
+@[req "REQ-24501-5.3.1.1-001" "REQ-24501-5.3.1.4-011" "REQ-24501-5.3.1.3-078"]
 def handle (cfg : Cfg) (ctx : TCtx ConnTimer) (s : St) :
     TEvent In ConnTimer → St × List (TimerCmd ConnTimer) × List Out
   | .input (.initialNas a id est p rcu) =>

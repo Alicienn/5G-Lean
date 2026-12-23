@@ -18,13 +18,15 @@ open FiveGLean.Spec
 @[req "REQ-38331-6.3.5-001"]
 def startSymbol (configured : Option Nat) : Nat := configured.getD 0
 
-/-- With two starting symbols, a transmission from either ends on the same
+/-- Two PSCCH/PSSCH transmissions of a slot, one from each starting symbol,
+each given by its first symbol and its number of symbols, end on the same
 symbol. -/
 @[req "REQ-38331-6.3.5-002"]
-def slotSymbols (first second finish : Nat) : (Nat × Nat) × (Nat × Nat) :=
-  ((first, finish), (second, finish))
+def sameEndSymbol (first second : Nat × Nat) : Bool :=
+  first.1 + first.2 == second.1 + second.2
 
-theorem same_end (a b e : Nat) : (slotSymbols a b e).1.2 = (slotSymbols a b e).2.2 := rfl
+#guard sameEndSymbol (0, 14) (7, 7)
+#guard !sameEndSymbol (0, 14) (7, 6)
 
 /-- The later release of a value replaces the earlier one, whose MCS bounds or
 index are ignored. -/
@@ -43,10 +45,6 @@ def transmitsSync (networkControlledSyncTx : Option Bool) (ownRule : Bool) : Boo
 @[req "REQ-38331-6.3.5-005"]
 def grantIndicesDistinct (data positioning : List Nat) : Bool :=
   positioning.all fun i => !data.contains i
-
-/-- Sidelink DRX timers count physical slots. -/
-@[req "REQ-38331-6.3.5-006"]
-def drxExpiry (startSlot lengthSlots : Nat) : Nat := startSlot + lengthSlots
 
 /-- UEs sharing a channel occupancy use the energy detection threshold
 configured for it. -/
@@ -111,9 +109,10 @@ different PRB sets. -/
 def occasionsMatchSets (occasions : Nat) (prbSets : List (List Nat)) : Bool :=
   prbSets.length == occasions && prbSets.eraseDups.length == occasions
 
-/-- The PSFCH candidate occasion offset, `o1` when not configured. -/
+/-- The number of candidate PSFCH occasions of a PSCCH/PSSCH transmission, one
+(`o1`) when not configured. -/
 @[req "REQ-38331-6.3.5-020"]
-def occasionOffset (configured : Option Nat) : Nat := configured.getD 1
+def numberOfCandidateOccasions (configured : Option Nat) : Nat := configured.getD 1
 
 /-- The resources near a reserved one that the UE may avoid: up to `n` before
 it when the reservation has higher priority (a smaller L1 value), and up to `m`
@@ -171,8 +170,17 @@ def neighboursOfService (serviceCells : Option (List Nat)) (neighbourList : Opti
 
 theorem unknown_without_information : neighboursOfService none none = .unknown := rfl
 
+inductive Direction where
+  | uplink
+  | downlink
+  deriving Repr, DecidableEq
+
+/-- The ROHC profiles that the UE applies for a multicast or broadcast radio
+bearer: the configured ones, in downlink. -/
 @[req "REQ-38331-6.3.6-005"]
-def rohcProfiles (configured : Option (List Nat)) : List Nat := configured.getD []
+def rohcProfiles (configured : Option (List Nat)) : Direction → List Nat
+  | .downlink => configured.getD []
+  | .uplink => []
 
 /-- Without PTM DRX the UE monitors every slot of the MTCH search space. -/
 @[req "REQ-38331-6.3.6-008" "REQ-38331-6.3.6-011"]

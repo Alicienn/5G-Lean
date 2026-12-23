@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38212.CsiBits
+import FiveGLean.TS38212.RowOrder
 
 /-!
 # TS 38.212 clause 6.3.1.1.2: the fields of a CSI report on PUCCH and their order
@@ -20,12 +21,12 @@ open FiveGLean.TS38214.Csi
 
 /-- What a field of a CSI report carries. -/
 inductive Quantity where
-  | cri | ssbri | criOrSsbri | ri | li | rankCombination | layerIndicators | zeroPadding
+  | cri | ssbri | criOrSsbri | ri | li | rankCombination | zeroPadding
   | pmiX1 | pmiX2 | cqiTb1 | cqiTb2 | rsrp | sinr | capabilityIndex | resourceSet | mri
   | cliRssi | predictedCri | predictedSsbri | predictedRsrp | timeInstance | rsPai
   deriving DecidableEq, Repr
 
-/-- One field: `index` is the number after `#`, the resource of a resource pair or the reported
+/-- One field (`pmiX2` also stands for the codebook index for 2 antenna ports): `index` is the number after `#`, the resource of a resource pair or the reported
 CRI (`0` when the report has only one), `group` the resource group or time instance, and
 `differential` says that the value is relative to the absolute one. -/
 structure CsiField where
@@ -63,6 +64,26 @@ theorem get_append_right {α : Type} {a b : List α} {n k : Nat} {x : α} (ha : 
     (h : b[k]? = some x) : (a ++ b)[n + k]? = some x := by
   rw [List.getElem?_append_right (by omega), show n + k - a.length = k by omega, h]
 
+theorem get_flatMap_range {α : Type} (f : Nat → List α) (K : Nat)
+    (hf : ∀ t, (f t).length = K) (N t k : Nat) (ht : t < N) (hk : k < K) :
+    ((List.range N).flatMap f)[t * K + k]? = (f t)[k]? := by
+  induction N with
+  | zero => omega
+  | succ N ih =>
+    have hl : ((List.range N).flatMap f).length = N * K := by
+      rw [List.length_flatMap, List.map_congr_left (fun x _ => hf x), List.map_const',
+        List.sum_replicate_nat, List.length_range]
+    rw [List.range_succ, List.flatMap_append]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp ht with h | h
+    · have : t * K + k < N * K :=
+        calc t * K + k < t * K + K := by omega
+          _ = (t + 1) * K := (Nat.succ_mul t K).symm
+          _ ≤ N * K := Nat.mul_le_mul_right K h
+      rw [List.getElem?_append_left (by omega), ih h]
+    · subst h
+      rw [List.getElem?_append_right (by omega), hl, Nat.add_sub_cancel_left]
+      simp
+
 /-! ## Reports with PMI (tables -7, -7A, -7B) -/
 
 /-- Table -7: one report with wideband PMI and CQI. -/
@@ -71,9 +92,10 @@ def widebandReport : List CsiField :=
     ⟨.pmiX1, 0, 0, false⟩, ⟨.pmiX2, 0, 0, false⟩, ⟨.cqiTb1, 0, 0, false⟩,
     ⟨.cqiTb2, 0, 0, false⟩]
 
-/-- Table -7A: the report of a CSI-RS resource pair. -/
+/-- Table -7A: the report of a CSI-RS resource pair. The two layer indicators are those of the
+first and of the second resource of the pair. -/
 def pairReport : List CsiField :=
-  [⟨.cri, 0, 0, false⟩, ⟨.rankCombination, 0, 0, false⟩, ⟨.layerIndicators, 0, 0, false⟩,
+  [⟨.cri, 0, 0, false⟩, ⟨.rankCombination, 0, 0, false⟩, ⟨.li, 1, 0, false⟩, ⟨.li, 2, 0, false⟩,
     ⟨.zeroPadding, 0, 0, false⟩, ⟨.pmiX1, 1, 0, false⟩, ⟨.pmiX2, 1, 0, false⟩,
     ⟨.pmiX1, 2, 0, false⟩, ⟨.pmiX2, 2, 0, false⟩, ⟨.cqiTb1, 0, 0, false⟩]
 
@@ -86,6 +108,11 @@ def criBlock (m : Nat) : List CsiField :=
 /-- Table -7B: the report of `M` CRIs. -/
 def multiCriReport (M : Nat) : List CsiField :=
   (List.range M).flatMap fun m => criBlock (m + 1)
+
+/-- The fields of the `(t + 1)`-th CRI of a report of several CRIs are eight positions apart. -/
+theorem multiCri_get (M t k : Nat) (ht : t < M) (hk : k < 8) :
+    (multiCriReport M)[t * 8 + k]? = (criBlock (t + 1))[k]? :=
+  get_flatMap_range (fun m => criBlock (m + 1)) 8 (fun _ => rfl) M t k ht hk
 
 /-! ## Measurement reports (tables -8 to -8H) -/
 
@@ -131,6 +158,31 @@ def predictionReport (N K : Nat) : List CsiField :=
   [⟨.timeInstance, 0, 0, false⟩] ++
     ((List.range N).flatMap fun t => predictedIndicators K (t + 1)) ++
     ((List.range N).flatMap fun t => predictedValues K (t + 1))
+
+theorem predictedBlocks_length (K : Nat) (f : Nat → List CsiField) (hf : ∀ t, (f t).length = K)
+    (N : Nat) : ((List.range N).flatMap f).length = N * K := by
+  rw [List.length_flatMap, List.map_congr_left (fun x _ => hf x), List.map_const',
+    List.sum_replicate_nat, List.length_range]
+
+/-- The position of the indicator `#(k + 1)` of time instance `#(t + 1)`. -/
+theorem prediction_indicator (N K t k : Nat) (ht : t < N) (hk : k < K) :
+    (predictionReport N K)[1 + (t * K + k)]? = some ⟨.predictedCri, k + 1, t + 1, false⟩ := by
+  have hf : ∀ t, (predictedIndicators K (t + 1)).length = K := by simp [predictedIndicators]
+  refine get_append_left (get_append_right (n := 1) rfl ?_)
+  rw [get_flatMap_range _ K hf N t k ht hk]
+  exact get_map_range _ hk
+
+/-- The position of the value `#(k + 1)` of time instance `#(t + 1)`: after all indicators. -/
+theorem prediction_value (N K t k : Nat) (ht : t < N) (hk : k < K) :
+    (predictionReport N K)[1 + N * K + (t * K + k)]? =
+      some ⟨.predictedRsrp, k + 1, t + 1, t + 1 != 1 || k != 0⟩ := by
+  have hf : ∀ t, (predictedIndicators K (t + 1)).length = K := by simp [predictedIndicators]
+  have hg : ∀ t, (predictedValues K (t + 1)).length = K := by simp [predictedValues]
+  refine get_append_right ?_ ?_
+  · rw [List.length_append, predictedBlocks_length K _ hf N]
+    rfl
+  · rw [get_flatMap_range _ K hg N t k ht hk]
+    exact get_map_range _ hk
 
 /-- Table -8H. -/
 def paiReport : List CsiField := [⟨.rsPai, 0, 0, false⟩]

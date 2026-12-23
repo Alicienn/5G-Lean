@@ -42,7 +42,6 @@ theorem rxModReject_ends (cfg : Config) (st : UeSt) (m : ModCtx) (r : Reject)
   simp [rxModReject, hm]
 
 /-- The cause #43 "invalid PDU session identity": local release of the PDU session. -/
-@[req "REQ-24501-6.4.2.5-003"]
 theorem rxModReject_invalidPsi (cfg : Config) (st : UeSt) (m : ModCtx) (r : Reject)
     (hm : st.mod = some m) (hc : r.cause = Cause.invalidPsi) :
     Out.localRelease ∈ (rxModReject cfg st m.pti r).2.2 ∧
@@ -56,7 +55,7 @@ theorem rxModReject_otherPti (cfg : Config) (st : UeSt) (m : ModCtx) (p : Pti) (
   simp [rxModReject, hm, hp]
 
 /-- A reject of a join request is a rejected join; of a leave request, a local leave. -/
-@[req "REQ-24501-6.4.2.4.1-012" "REQ-24501-6.4.2.4.1-013"]
+@[req "REQ-24501-6.4.2.4.1-012"]
 theorem rxModReject_mbs (cfg : Config) (st : UeSt) (m : ModCtx) (r : Reject) (c : MbsContainer)
     (hm : st.mod = some m) (hc : m.tx.msg.mbs = some c) :
     (c.op = .join → Out.mbsJoinRejected ∈ (rxModReject cfg st m.pti r).2.2) ∧
@@ -72,7 +71,6 @@ theorem startRel_ignores_table (cfg : Config) (st : UeSt) (t : Table) (c : Optio
   split <;> simp_all; split <;> simp_all
 
 /-- A release that has to carry a cause but has none is not started. -/
-@[req "REQ-24501-6.4.3.2-005"]
 theorem startRel_mandatory (cfg : Config) (st : UeSt) (o : Bool) :
     startRel cfg st none true o = (st, [], [.refused]) := by
   simp [startRel]
@@ -102,7 +100,6 @@ theorem rxRelReject_local (cfg : Config) (st : UeSt) (r : RelCtx) (hr : st.rel =
   simp [rxRelReject, hr, abortRel, localReleaseOuts]
 
 /-- The fifth expiry of T3582 releases locally and registers with the PDU session status. -/
-@[req "REQ-24501-6.4.3.5-002"]
 theorem relExpiry_abort (cfg : Config) (st : UeSt) (r : RelCtx) (hr : st.rel = some r)
     (h : ¬ r.retx < maxRetransmissions) :
     (relExpiry cfg st).1.rel = none ∧ Out.releasePti r.pti ∈ (relExpiry cfg st).2.2 ∧
@@ -141,7 +138,6 @@ theorem relCommand_both (cfg : Config) (st : UeSt) (r : RelCtx) (acc : Option Ac
   simp [relCommand, hr, hb]
 
 /-- A routing failure indication ends the release with a registration (clause 6.4.3.5 d)). -/
-@[req "REQ-24501-6.4.3.5-007"]
 theorem relNotFwd_routing (cfg : Config) (st : UeSt) (r : RelCtx) (hr : st.rel = some r) :
     (relNotFwd cfg st .routing).2.1 = [.stop .t3582] ∧ (relNotFwd cfg st .routing).1.rel = none ∧
       Out.register (regAccesses st.info) ∈ (relNotFwd cfg st .routing).2.2 := by

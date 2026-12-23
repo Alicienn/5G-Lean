@@ -7,8 +7,8 @@ import FiveGLean.Core.Spec
 # TS 36.331 clause 5.5.4.1: applicable cells and the report triggers
 
 Which neighbours a measurement identity considers, the alternative time to
-trigger, T312, `numberOfTriggeringCells`, and what a periodical report waits
-for. The triggered cell list itself is in `MeasReport.lean`.
+trigger, T312, `numberOfTriggeringCells`. The triggered cell list itself is in
+`MeasReport.lean`, the first periodical reports in `MeasTriggering.lean`.
 -/
 
 namespace FiveGLean.TS36331.MeasApplicability
@@ -47,24 +47,47 @@ inductive Target
   | rmtcResource
   deriving Repr, DecidableEq
 
-/-- Is the target applicable to an E-UTRA measurement identity? -/
-@[req "REQ-36331-5.5.4.1-002" "REQ-36331-5.5.4.1-003" "REQ-36331-5.5.4.1-004"
-  "REQ-36331-5.5.4.1-005"]
-def applicable (k : Kind) (l : Lists) : Target → Bool
-  | .neighbour c =>
-    match k with
-    | .strongestCellsForSon => true
-    | .cgi t => c == t
-    | .cells => if l.useAllowed then l.allowed.contains c else !l.excluded.contains c
-    | _ => false
+/-- A neighbour for periodical reporting and the neighbour events: with
+`useAllowedCellList` only the allowed cells count, otherwise all but the
+excluded ones. -/
+@[req "REQ-36331-5.5.4.1-009" "REQ-36331-5.5.4.1-010"]
+def listed (l : Lists) (c : Nat) : Bool :=
+  if l.useAllowed then l.allowed.contains c else !l.excluded.contains c
+
+/-- A detected neighbour cell. -/
+@[req "REQ-36331-5.5.4.1-002" "REQ-36331-5.5.4.1-003"]
+def neighbourApplicable (k : Kind) (l : Lists) (c : Nat) : Bool :=
+  match k with
+  | .strongestCellsForSon => true
+  | .cgi t => c == t
+  | .cells => listed l c
+  | _ => false
+
+/-- The serving cells. -/
+@[req "REQ-36331-5.5.4.1-004" "REQ-36331-5.5.4.1-005" "REQ-36331-5.5.4.1-006"]
+def servingApplicable (k : Kind) : Target → Bool
   | .pcell => k == .rxTxTimeDiff
   | .pscell => k == .sstd
   | .serving => k == .servingOnly
+  | _ => false
+
+/-- CSI-RS and RSSI resources. -/
+@[req "REQ-36331-5.5.4.1-007" "REQ-36331-5.5.4.1-008"]
+def resourceApplicable (k : Kind) (l : Lists) : Target → Bool
   | .csiRsResource r => k == .csiRs && l.csiRs.contains r
   | .rmtcResource => k == .rssi
+  | _ => false
+
+/-- Is the target applicable to an E-UTRA measurement identity? -/
+def applicable (k : Kind) (l : Lists) : Target → Bool
+  | .neighbour c => neighbourApplicable k l c
+  | .pcell => servingApplicable k .pcell
+  | .pscell => servingApplicable k .pscell
+  | .serving => servingApplicable k .serving
+  | .csiRsResource r => resourceApplicable k l (.csiRsResource r)
+  | .rmtcResource => resourceApplicable k l .rmtcResource
 
 /-- Serving cell events consider only the serving cell. -/
-@[req "REQ-36331-5.5.4.1-006"]
 theorem serving_only (l : Lists) (c : Nat) :
     applicable .servingOnly l (.neighbour c) = false ∧
       applicable .servingOnly l .serving = true := by
@@ -72,18 +95,10 @@ theorem serving_only (l : Lists) (c : Nat) :
 
 /-- CSI-RS identities are those configured; the RSSI resource is the one of the
 timing configuration. -/
-@[req "REQ-36331-5.5.4.1-007" "REQ-36331-5.5.4.1-008"]
 theorem resources (l : Lists) (r : Nat) :
     applicable .csiRs l (.csiRsResource r) = l.csiRs.contains r ∧
       applicable .rssi l .rmtcResource = true := by
-  exact ⟨by simp [applicable], rfl⟩
-
-/-- With the allowed list only listed cells count, otherwise all but the
-excluded ones. -/
-@[req "REQ-36331-5.5.4.1-009" "REQ-36331-5.5.4.1-010"]
-theorem cell_lists (l : Lists) (c : Nat) :
-    applicable .cells l (.neighbour c) =
-      if l.useAllowed then l.allowed.contains c else !l.excluded.contains c := rfl
+  exact ⟨by simp [applicable, resourceApplicable], rfl⟩
 
 /-- The time to trigger of a cell. -/
 @[req "REQ-36331-5.5.4.1-011"]
@@ -119,22 +134,39 @@ def nrNeighbour (eventB isServing excluded : Bool) : Bool :=
 
 /-- T312 starts when the event uses it, T310 runs and it is not running. -/
 @[req "REQ-36331-5.5.4.1-026" "REQ-36331-5.5.4.1-030"]
-def startsT312 (supported useT312 t310Running t312Running : Bool) : Bool :=
-  supported && useT312 && t310Running && !t312Running
+def startsT312 (supported useT312 t310Running t312Running : Bool) (t312 : Nat) :
+    Option Nat :=
+  if supported && useT312 && t310Running && !t312Running then some t312 else none
 
-theorem t312_not_restarted (a b c : Bool) : startsT312 a b c true = false := by
+theorem t312_not_restarted (a b c : Bool) (v : Nat) : startsT312 a b c true v = none := by
   simp [startsT312]
 
-/-- With `numberOfTriggeringCells`, reports wait until enough cells triggered. -/
+/-- The cells triggered list after an entering step, and whether it is reported. -/
+structure Counted where
+  list : Option (List Nat)
+  report : Bool
+/-- One entering step with `numberOfTriggeringCells`: the first cell creates the
+entry, new cells join the list, and the count of reports is reset and a report
+sent when the list first reaches the needed number. -/
 @[req "REQ-36331-5.5.4.1-032" "REQ-36331-5.5.4.1-034" "REQ-36331-5.5.4.1-035"
   "REQ-36331-5.5.4.1-036"]
-def reportsNow (needed triggeredBefore added : Nat) : Bool :=
-  decide (triggeredBefore < needed) && decide (needed ≤ triggeredBefore + added)
+def countedEnter (needed : Nat) (entry : Option (List Nat)) (cells : List Nat) : Counted :=
+  if cells.isEmpty then ⟨entry, false⟩
+  else
+    let old := entry.getD []
+    let new := old ++ cells.filter fun c => !old.contains c
+    ⟨some new, decide (old.length < needed) && decide (needed ≤ new.length)⟩
 
 /-- Nothing is reported while too few cells have triggered. -/
-theorem waits (n t a : Nat) (h : t + a < n) : reportsNow n t a = false := by
-  have : ¬ n ≤ t + a := by omega
-  simp [reportsNow, this]
+theorem waits (n : Nat) (e : Option (List Nat)) (cells l : List Nat)
+    (h : (countedEnter n e cells).list = some l) (hl : l.length < n) :
+    (countedEnter n e cells).report = false := by
+  unfold countedEnter at h ⊢
+  cases hc : cells.isEmpty
+  · simp only [hc, Bool.false_eq_true, ite_false, Option.some.injEq] at h ⊢
+    rw [h]
+    simp [show ¬ n ≤ l.length by omega]
+  · simp
 
 /-- Events D1, D2, H1 and H2 have no cell list: entering creates the entry and
 reports, leaving removes it, with a report only for D1 and D2 on leave. -/
@@ -149,43 +181,6 @@ structure Positional where
 def positional (entryExists entering isDistanceEvent reportOnLeave : Bool) : Positional :=
   if entering then
     if entryExists then ⟨true, false⟩ else ⟨true, true⟩
-  else ⟨false, entryExists && isDistanceEvent && reportOnLeave⟩
-
-/-- What a periodical report without events waits for before it is sent. -/
-inductive Awaits
-  | firstDelayResult
-  | wlanQuantities
-  | pcellQuantity
-  | pcellAndStrongest
-  | location
-  | cbr
-  | sensing
-  | strongestCells
-  deriving Repr, DecidableEq
-
-/-- The purpose and configuration of a periodical report. -/
-inductive Purpose
-  | strongestCells (ulDelay wlan : Bool)
-  | location
-  | sidelink
-  | sensing
-  deriving Repr, DecidableEq
-
-/-- The quantity a first periodical report waits for. -/
-@[req "REQ-36331-5.5.4.1-076" "REQ-36331-5.5.4.1-078" "REQ-36331-5.5.4.1-079"
-  "REQ-36331-5.5.4.1-080"]
-def awaits (amountAboveOne : Bool) : Purpose → Awaits
-  | .strongestCells ulDelay wlan =>
-    if ulDelay then .firstDelayResult else if wlan then .wlanQuantities
-    else if amountAboveOne then .pcellQuantity else .pcellAndStrongest
-  | .location => .location
-  | .sidelink => .cbr
-  | .sensing => .sensing
-
-/-- Location, sidelink and sensing wait for their own result with the PCell. -/
-@[req "REQ-36331-5.5.4.1-081" "REQ-36331-5.5.4.1-082" "REQ-36331-5.5.4.1-083"]
-theorem awaits_extra (b : Bool) :
-    awaits b .location = .location ∧ awaits b .sidelink = .cbr ∧
-      awaits b .sensing = .sensing := ⟨rfl, rfl, rfl⟩
+  else ⟨false, isDistanceEvent && reportOnLeave⟩
 
 end FiveGLean.TS36331.MeasApplicability

@@ -36,11 +36,11 @@ theorem eSupportedPanel_ports {ports n1 n2 : Nat} {p : Panel}
 
 /-- `typeII-RI-Restriction`: rank `υ ≤ 4` may be reported only if the bit
 `r_{υ-1}` is one. -/
-@[req "REQ-38214-5.2.2.2.5-026" "REQ-38214-5.2.2.2.5-027" "REQ-38214-5.2.2.2.5-301"
-  "REQ-38214-5.2.2.2.5-302"]
+@[req "REQ-38214-5.2.2.2.5-026" "REQ-38214-5.2.2.2.5-278" "REQ-38214-5.2.2.2.5-301"]
 def eRankAllowed (r : Fin 16) (v : Nat) : Bool :=
   decide (1 ≤ v ∧ v ≤ 4) && r.val.testBit (v - 1)
 
+@[req "REQ-38214-5.2.2.2.5-027" "REQ-38214-5.2.2.2.5-302"]
 theorem eRankAllowed_le {r : Fin 16} {v : Nat} (h : eRankAllowed r v = true) : v ≤ 4 := by
   simp only [eRankAllowed, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.1.2
@@ -54,12 +54,12 @@ def n3Offset (N3 M : Nat) (minit : Int) (n : Nat) : Nat :=
   if (n : Int) ≤ minit + 2 * M - 1 then n else n + (N3 - 2 * M)
 
 /-- The inverse map used by the UE to build `i₁,₆,l`; `none` outside the window. -/
+@[req "REQ-38214-5.2.2.2.5-251" "REQ-38214-5.2.2.2.5-252"]
 def n3Reported (N3 M : Nat) (minit : Int) (n3 : Nat) : Option Nat :=
   if (n3 : Int) ≤ minit + 2 * M - 1 then some n3
   else if minit + N3 - 1 < (n3 : Int) then some (n3 - (N3 - 2 * M))
   else none
 
-@[req "REQ-38214-5.2.2.2.5-251" "REQ-38214-5.2.2.2.5-252"]
 theorem n3Reported_offset {N3 M n : Nat} {minit : Int} (hN : 2 * M ≤ N3) :
     n3Reported N3 M minit (n3Offset N3 M minit n) = some n := by
   unfold n3Offset n3Reported
@@ -108,6 +108,7 @@ def eSum (M : Nat) (k3 : Nat → Nat → Bool) (y : Nat → K) (p2 φ : Nat → 
 
 /-- `γ = ∑_{i<2L} (p⁽¹⁾_{⌊i/L⌋})² |∑_f y p⁽²⁾ φ|²`, where `s` is the frequency
 sum and `sc` its complex conjugate. -/
+@[req "REQ-38214-5.2.2.2.5-274" "REQ-38214-5.2.2.2.6-103" "REQ-38214-5.2.2.2.7-198"]
 def eGamma (L : Nat) (p1 s sc : Nat → K) : K :=
   ∑ k ∈ Finset.range (2 * L), p1 (k / L) ^ 2 * (sc k * s k)
 
@@ -130,8 +131,6 @@ theorem sum_polarisations (L : Nat) (p1 s sc : Nat → K) :
 
 /-- With distinct beams a column of `typeII-r16` has squared norm `N₁ N₂ γ`
 before the division by `√(N₁ N₂ γ)`. -/
-@[req "REQ-38214-5.2.2.2.5-270" "REQ-38214-5.2.2.2.5-271" "REQ-38214-5.2.2.2.5-272"
-  "REQ-38214-5.2.2.2.5-274"]
 theorem eColumnNorm_eq (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
     (ho1 : 0 < p.o1) (ho2 : 0 < p.o2) (hq : 0 < quarterTurn p) (L q1 q2 : Nat)
     (n : Nat → Nat) (p1 s sc : Nat → K) (hn : ∀ i < L, n i < p.n1 * p.n2)
@@ -153,7 +152,6 @@ theorem layers_power (v : Nat) (hv : (v : K) ≠ 0) (norm γ : Nat → K)
     mul_inv_cancel₀ hv]
 
 /-- The precoding matrices of `typeII-r16` for `υ` layers have unit total power. -/
-@[req "REQ-38214-5.2.2.2.5-267" "REQ-38214-5.2.2.2.5-268" "REQ-38214-5.2.2.2.5-269"]
 theorem eCodebook_power (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
     (ho1 : 0 < p.o1) (ho2 : 0 < p.o2) (hq : 0 < quarterTurn p) (L q1 q2 v : Nat)
     (hv : (v : K) ≠ 0) (hN : (p.n1 : K) * p.n2 ≠ 0)
@@ -169,8 +167,6 @@ theorem eCodebook_power (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
 
 /-- A column of the enhanced port selection codebook has squared norm `γ` before
 the division by `√γ`. -/
-@[req "REQ-38214-5.2.2.2.6-099" "REQ-38214-5.2.2.2.6-100" "REQ-38214-5.2.2.2.6-101"
-  "REQ-38214-5.2.2.2.6-103"]
 theorem ePsColumnNorm_eq {half L : Nat} (hL : L ≤ half) (d i11 : Nat)
     (p1 s sc : Nat → K) :
     portColumnNorm half L d i11 (fun k => p1 (k / L) * s k) (fun k => p1 (k / L) * sc k) =
@@ -179,7 +175,6 @@ theorem ePsColumnNorm_eq {half L : Nat} (hL : L ≤ half) (d i11 : Nat)
 
 /-- The precoding matrices of the enhanced port selection codebook for `υ` layers
 have unit total power. -/
-@[req "REQ-38214-5.2.2.2.6-096" "REQ-38214-5.2.2.2.6-097" "REQ-38214-5.2.2.2.6-098"]
 theorem ePsCodebook_power {half L : Nat} (hL : L ≤ half) (d i11 v : Nat)
     (hv : (v : K) ≠ 0) (p1 s sc : Nat → Nat → K)
     (hγ : ∀ l < v, eGamma L (p1 l) (s l) (sc l) ≠ 0) :
@@ -194,14 +189,13 @@ end Precoder
 /-! ### Codebook subset restriction of `typeII-r16` -/
 
 /-- The bitmap `B = B₁ B₂` and the groups `g⁽ᵏ⁾` are those of clause 5.2.2.2.3. -/
-@[req "REQ-38214-5.2.2.2.5-279"]
 def eRestrictionLength (p : Panel) : Nat := typeIIRestrictionLength p
 
 /-- Position of the two bits of the vector `(x₁, x₂)` of a group. -/
 def eRestrictionIndex (n1 x1 x2 : Nat) : Nat := 2 * (n1 * x2 + x1)
 
 /-- The bit pair `b₂^(k, 2(N₁x₂+x₁)+1) b₂^(k, 2(N₁x₂+x₁))` of a vector. -/
-@[req "REQ-38214-5.2.2.2.5-280" "REQ-38214-5.2.2.2.5-286"]
+@[req "REQ-38214-5.2.2.2.5-280"]
 def eRestrictionPair (b : Nat → Bool) (n1 x1 x2 : Nat) : Fin 4 :=
   ⟨2 * (b (eRestrictionIndex n1 x1 x2 + 1)).toNat + (b (eRestrictionIndex n1 x1 x2)).toNat, by
     have h1 := Bool.toNat_le (b (eRestrictionIndex n1 x1 x2 + 1))
@@ -271,21 +265,19 @@ theorem eAvgAmplitudeOk_zero (p1sq : ℚ) (p2sq : List ℚ) (h1 : 0 < p1sq)
 
 /-- Without `amplitudeSubsetRestriction-r16 = 'supported'` the pairs `01` and `10`
 are not configured. -/
-@[req "REQ-38214-5.2.2.2.5-283"]
 def eAmplitudeBitsOk (supported : Bool) (bits : Fin 4) : Bool :=
   amplitudeBitsOk supported bits
 
 /-! ### Refined codebooks for 48, 64 and 128 ports -/
 
 /-- Table 5.2.2.2.1a-1: the supported `(N₁, N₂)`, with `O₁ = O₂ = 4`. -/
-@[req "REQ-38214-5.2.2.2.5-292" "REQ-38214-5.2.2.2.5-293" "REQ-38214-5.2.2.2.1-151"
-  "REQ-38214-5.2.2.2.1-152"]
+@[req "REQ-38214-5.2.2.2.5-293" "REQ-38214-5.2.2.2.1-152"]
 def r19Configs : List (Nat × Panel) :=
   [(48, ⟨8, 3, 4, 4⟩), (48, ⟨6, 4, 4, 4⟩), (64, ⟨16, 2, 4, 4⟩), (64, ⟨8, 4, 4, 4⟩),
    (128, ⟨16, 4, 4, 4⟩), (128, ⟨8, 8, 4, 4⟩)]
 
 /-- The number of CSI-RS ports is `2 N₁ N₂`. -/
-@[req "REQ-38214-5.2.2.2.5-294" "REQ-38214-5.2.2.2.1-153" "REQ-38214-5.2.2.2.1-154"]
+@[req "REQ-38214-5.2.2.2.5-294" "REQ-38214-5.2.2.2.1-153"]
 theorem r19Configs_ports : r19Configs.all (fun c => c.1 == c.2.ports) = true := by decide
 
 /-- The refined codebooks apply to 48, 64 and 128 ports. -/
@@ -308,7 +300,7 @@ def paramCombR19Allowed (k R : Nat) (r : Fin 16) : Bool :=
 
 /-- Table 5.2.2.2.5a-1: the supported `(X₁, X₂)` of the codebook subset
 restriction. -/
-@[req "REQ-38214-5.2.2.2.5-305" "REQ-38214-5.2.2.2.5-309"]
+@[req "REQ-38214-5.2.2.2.5-305"]
 def cbsrGroupSizes (n1 n2 : Nat) : List (Nat × Nat) :=
   if n1 = 8 ∧ n2 = 3 then [(1, 1), (2, 1), (4, 1)]
   else if n1 = 6 ∧ n2 = 4 then [(1, 1), (2, 1), (2, 2)]
@@ -358,13 +350,12 @@ def paramCombPs (k : Nat) : Option EParams := if k ≤ 6 then paramCombR16 k els
 
 /-- `typeII-PortSelectionRI-Restriction-r16`: the bit `r_{υ-1}` allows rank `υ`,
 up to 4. -/
-@[req "REQ-38214-5.2.2.2.6-009" "REQ-38214-5.2.2.2.6-010" "REQ-38214-5.2.2.2.6-012"
-  "REQ-38214-5.2.2.2.6-013"]
-def ePsRankAllowed (r : Fin 16) (v : Nat) : Bool := eRankAllowed r v
+@[req "REQ-38214-5.2.2.2.6-009" "REQ-38214-5.2.2.2.6-010" "REQ-38214-5.2.2.2.6-013"]
+def ePsRankAllowed (r : Fin 16) (v : Nat) : Bool :=
+  decide (1 ≤ v ∧ v ≤ 4) && r.val.testBit (v - 1)
 
 /-- The `L` ports selected by `i₁,₁` in each polarisation are distinct, so the
 `2 L` ports are. -/
-@[req "REQ-38214-5.2.2.2.6-084" "REQ-38214-5.2.2.2.6-091"]
 theorem ePsPorts_nodup {half L : Nat} (hL : L ≤ half) (d i11 : Nat) :
     ((List.range L).map (selectedPort half d i11)).Nodup := by
   refine List.Nodup.map_on (fun i hi j hj h => ?_) List.nodup_range
@@ -380,5 +371,112 @@ theorem ePsPorts_nodup {half L : Nat} (hL : L ≤ half) (d i11 : Nat) :
 #guard paramCombPs 5 == some ⟨4, (1, 4), some (1, 4), (3, 4)⟩
 #guard paramCombPs 7 == none
 #guard r19CbsrLength 16 4 4 2 == 8
+
+/-- `i₁,₈,l`, the identifier of the strongest coefficient: for one layer the number of non-zero
+bits `k⁽³⁾_{1,i,0}` up to `i₁*`, minus one; for two to four layers `i_l*` itself. -/
+@[req "REQ-38214-5.2.2.2.5-170"]
+def eStrongestIndex (v : Nat) (k3 : Nat → Bool) (iStar : Nat) : Nat :=
+  if v = 1 then ((List.range (iStar + 1)).filter k3).length - 1 else iStar
+
+/-- The indicators of a layer with those of the strongest coefficient set: `k⁽¹⁾` of its
+polarisation is 15 and `(k⁽²⁾, k⁽³⁾, c)` of element `(i*, 0)` is `(7, 1, 0)`, whatever the values
+`k1` and `coef` of a report say, since these are not reported. -/
+@[req "REQ-38214-5.2.2.2.5-201"]
+def eWithStrongest (L iStar : Nat) (k1 : Nat → Nat) (coef : Nat → Nat → Nat × Nat × Nat) :
+    (Nat → Nat) × (Nat → Nat → Nat × Nat × Nat) :=
+  (fun p => if p = iStar / L then 15 else k1 p,
+   fun i f => if i = iStar ∧ f = 0 then (7, 1, 0) else coef i f)
+
+/-- The polarisation whose `k⁽¹⁾` is reported: the one that does not hold the strongest
+coefficient. -/
+@[req "REQ-38214-5.2.2.2.5-203"]
+def eReportedPolarisation (L iStar : Nat) : Nat := (iStar / L + 1) % 2
+
+/-- The elements `(i, f)` of a layer whose `k⁽²⁾` and `c` are reported: those with `k⁽³⁾ = 1` other
+than the strongest one; no other is reported. -/
+@[req "REQ-38214-5.2.2.2.5-204" "REQ-38214-5.2.2.2.5-205" "REQ-38214-5.2.2.2.5-206" "REQ-38214-5.2.2.2.5-207"]
+def eReportedElements (L M iStar : Nat) (k3 : Nat → Nat → Bool) : List (Nat × Nat) :=
+  ((List.range (2 * L)).flatMap fun i => (List.range M).map fun f => (i, f)).filter fun e =>
+    k3 e.1 e.2 && !(e.1 == iStar && e.2 == 0)
+
+/-- The two amplitude mappings: `k⁽¹⁾ ↦ p⁽¹⁾` (Table 5.2.2.2.5-2) and `k⁽²⁾ ↦ p⁽²⁾`
+(Table 5.2.2.2.5-3). -/
+@[req "REQ-38214-5.2.2.2.5-155"]
+def eAmplitudeMaps (k1 k2 : Nat) : Option (Nat × Nat) × Option (Nat × Nat) :=
+  (eAmp1Pow4 k1, eAmp2Sq k2)
+
+/-- The indices `n₃,l` of a layer: `n₃⁽⁰⁾ = 0` and the others from `i₁,₆,l` (and `M_initial` for
+`N₃ > 19`). -/
+@[req "REQ-38214-5.2.2.2.5-220" "REQ-38214-5.2.2.2.5-221"]
+def eN3Elements (N3 M idx : Nat) (minit : Int) : List Nat :=
+  if N3 ≤ 19 then n3Decode N3 M idx else n3DecodeLarge N3 M idx minit
+
+/-- `i₁,₅` that indicates `M_initial` (`N₃ > 19`). -/
+@[req "REQ-38214-5.2.2.2.5-243"]
+def eI15Of (M : Nat) (minit : Int) : Nat := if minit = 0 then 0 else (minit + 2 * M).toNat
+
+/-- `i₁,₆,l` found from the non-zero indices `n₃⁽¹⁾, …, n₃⁽ᴹ⁻¹⁾` for `N₃ ≤ 19`, increasing in `f`
+(`none` otherwise). -/
+@[req "REQ-38214-5.2.2.2.5-242"]
+def eI16OfN3 (N3 M : Nat) (n3 : List Nat) : Option Nat :=
+  if n3.length + 1 = M ∧ n3.Pairwise (· < ·) then
+    some (combEncode (N3 - 1) (M - 1) (n3.map (· - 1)))
+  else none
+
+/-- The values `n⁽ᶠ⁾` reported for the non-zero indices `n₃⁽ᶠ⁾` when `N₃ > 19`: all must lie in
+the window that starts at `M_initial` and increase with `f`. -/
+@[req "REQ-38214-5.2.2.2.5-248"]
+def eN3ToReport (N3 M : Nat) (minit : Int) (n3 : List Nat) : Option (List Nat) :=
+  if n3.Pairwise (· < ·) then n3.mapM (n3Reported N3 M minit) else none
+
+/-- `i₁,₆,l` found from the reported values `n⁽¹⁾, …, n⁽ᴹ⁻¹⁾` when `N₃ > 19`. -/
+@[req "REQ-38214-5.2.2.2.5-254"]
+def eI16OfReported (M : Nat) (n : List Nat) : Nat :=
+  combEncode (2 * M - 1) (M - 1) (n.map (· - 1))
+
+section Column
+
+variable {K : Type*} [Field K]
+
+/-- The entries of one polarisation of a column: beam `i` carries
+`p⁽¹⁾_{pol} Σ_f y⁽ᶠ⁾ p⁽²⁾ φ` of element `i + pol L`. -/
+@[req "REQ-38214-5.2.2.2.5-271" "REQ-38214-5.2.2.2.5-272"]
+def ePolarisationEntries (L M : Nat) (p1 : Nat → K) (k3 : Nat → Nat → Bool) (y : Nat → K)
+    (p2 φ : Nat → Nat → K) (pol : Nat) : List K :=
+  (List.range L).map fun i => p1 pol * eSum M k3 y p2 φ (i + pol * L)
+
+/-- A column `Wˡ`: the two polarisations stacked, with the square `N₁ N₂ γ` of the number by whose
+root the column is divided. -/
+@[req "REQ-38214-5.2.2.2.5-270"]
+def eColumn (p : Panel) (γ : K) (entries : Nat → List K) : List K × K :=
+  (entries 0 ++ entries 1, p.n1 * p.n2 * γ)
+
+end Column
+
+/-- A column of the port selection codebooks: the two polarisations stacked, with the square `γ`
+of the number by whose root the column is divided. -/
+@[req "REQ-38214-5.2.2.2.6-099" "REQ-38214-5.2.2.2.7-194"]
+def ePsColumn {K : Type*} (γ : K) (entries : Nat → List K) : List K × K :=
+  (entries 0 ++ entries 1, γ)
+
+/-- One polarisation of a column of `typeII-PortSelection-r16`: beam `i` is the port vector
+`i₁,₁ d + i` with the coefficient `p⁽¹⁾_{pol} Σ_f y⁽ᶠ⁾ p⁽²⁾ φ` of element `i + pol L`. -/
+@[req "REQ-38214-5.2.2.2.6-100" "REQ-38214-5.2.2.2.6-101"]
+def ePsPolarisationEntries {K : Type*} [Field K] (half d i11 L M : Nat) (p1 : Nat → K)
+    (k3 : Nat → Nat → Bool) (y : Nat → K) (p2 φ : Nat → Nat → K) (pol : Nat) : List (Nat × K) :=
+  (List.range L).map fun i => (selectedPort half d i11 i, p1 pol * eSum M k3 y p2 φ (i + pol * L))
+
+/-- The two-layer codebook: the matrix `[W¹ W²]`, with the square of the number by whose root it
+is divided. -/
+@[req "REQ-38214-5.2.2.2.5-267" "REQ-38214-5.2.2.2.6-096" "REQ-38214-5.2.2.2.7-191" "REQ-38214-5.2.2.2.8-273"]
+def codebookColumns2 {α : Type*} (w1 w2 : α) : List α × Nat := ([w1, w2], 2)
+
+/-- The three-layer codebook `[W¹ W² W³]`. -/
+@[req "REQ-38214-5.2.2.2.5-268" "REQ-38214-5.2.2.2.6-097" "REQ-38214-5.2.2.2.7-192" "REQ-38214-5.2.2.2.8-274"]
+def codebookColumns3 {α : Type*} (w1 w2 w3 : α) : List α × Nat := ([w1, w2, w3], 3)
+
+/-- The four-layer codebook `[W¹ W² W³ W⁴]`. -/
+@[req "REQ-38214-5.2.2.2.5-269" "REQ-38214-5.2.2.2.6-098" "REQ-38214-5.2.2.2.7-193" "REQ-38214-5.2.2.2.8-275"]
+def codebookColumns4 {α : Type*} (w1 w2 w3 w4 : α) : List α × Nat := ([w1, w2, w3, w4], 4)
 
 end FiveGLean.TS38214.Csi

@@ -15,8 +15,8 @@ open FiveGLean.TS24301.Attach
 #guard storedDrx (some 1) (some 2) == some 2 && storedDrx (some 1) none == some 1
 #guard negotiatedDrxNbS1 (some 1) (some 5) (some 3) == (some 3, some 3)
 #guard cpCiotFeatureBits true false == (true, false)
-#guard (wusAssistanceOutcome true true true false).includesNegotiated == false
-#guard (wusAssistanceOutcome false true false true).erasesNegotiated
+#guard (wusAssistanceOutcome true true true true false).includesNegotiated == false
+#guard (wusAssistanceOutcome true true false false true).erasesNegotiated
 #guard sfParamsMayBeSent true true true { waitTime := some 5 } && !sfParamsMayBeSent true true true {}
 #guard unavailabilityDuration (some 3) (some 9) == some 3 && unavailabilityDuration none (some 9) == some 9
 #guard unavailabilityStartOrReceived none 100 == 100
@@ -30,13 +30,15 @@ open FiveGLean.TS24301.Attach
 #guard siptoAction true false == .detachReattach && siptoAction false true == .deactivateReactivationRequested
 #guard reestablishWhenActive true true == .withoutControlPlaneOnly && reestablishWhenActive false false == .nothing
 #guard iwkN26Bit true true true == some false && iwkN26Bit false true true == none
-#guard featureBitsB true true true false true true == (true, false, true)
+#guard featureBitsB true true false true false true true == (true, false, true)
+#guard (featureBitsB false false true true true false false).2.1
 #guard negotiatedImsiOffset 5 (some 7) == 7 && negotiatedImsiOffset 5 none == 5
-#guard atucIeIncluded true true false && !atucIeIncluded true true true
+#guard atucIeIncluded true true && atucRestrictedTechnologies [1, 2] 2 == [1]
 #guard storesPagingRestriction .accepted && discardsPagingRestriction .rejected
-#guard securityActionIdleFromGeranIu true true true true == .useCurrentContext
-#guard securityActionIdleFromGeranIu true false true false == .mapNewContextAndSmc
-#guard plmnWithDisasterCondition none (some 2) (some 3) (some 4) == some 2
+#guard securityActionIdleFromGeranIu true true true true false == .useCurrentContext
+#guard securityActionIdleFromGeranIu true false true false false == .mapNewContextAndSmc
+#guard plmnWithDisasterCondition none (some ⟨2, true, true⟩) (some ⟨3, true, true⟩) (some 4) == some 2
+#guard plmnWithDisasterCondition none (some ⟨2, true, false⟩) none (some 4) == some 4
 #guard includesEpsUpdateResult true true == false
 
 #guard (onTauAccept ⟨true, 3, 4, false, false⟩) == ⟨false, 0, 0, true, true⟩

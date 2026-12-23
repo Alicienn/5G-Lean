@@ -29,12 +29,16 @@ theorem t3_1 (x : Params) :
       t3 .riCriRiCqi .low x = some (3) ∧
       t3 .riCriRiCqi .high x = some (3) ∧
       t3 .li .p1 x = some (0) ∧
+      t3 .li .p2 x = some (ceilLog2 x.v) ∧
+      t3 .li .p4 x = some (min 2 (ceilLog2 x.v)) ∧
+      t3 .li .low x = some (min 2 (ceilLog2 x.v)) ∧
+      t3 .li .high x = some (min 2 (ceilLog2 x.v)) ∧
       t3 .cqiTb1 .p1 x = some (4) ∧
       t3 .cqiTb1 .p2 x = some (4) ∧
       t3 .cqiTb1 .p4 x = some (4) ∧
       t3 .cqiTb1 .low x = some (4) ∧
       t3 .cqiTb1 .high x = some (4) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-3, rows cqiTb2, sbCqiTb1, sbCqiTb2. -/
 @[req "REQ-38212-6.3.1.1.2-340" "REQ-38212-6.3.1.1.2-341" "REQ-38212-6.3.1.1.2-342"]
@@ -349,15 +353,15 @@ theorem t8C_u3 (x : Params) :
       t8C .sbCqiTb2 .p4 x = some (0) ∧
       t8C .sbCqiTb2 .low x = some (0) ∧
       t8C .sbCqiTb2 .high x = some (2) ∧
-      t8C .cri .p2 x = some (ceilLog2 x.k) :=
+      t8C .cri .p2 x = some (ceilLog2 (x.k - x.mR)) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.2.1.2-8C, row cri. -/
 @[req "REQ-38212-6.3.2.1.2-2059" "REQ-38212-6.3.2.1.2-2060" "REQ-38212-6.3.2.1.2-2061"]
 theorem t8C_u4 (x : Params) :
-    t8C .cri .p4 x = some (ceilLog2 x.k) ∧
-      t8C .cri .low x = some (ceilLog2 x.k) ∧
-      t8C .cri .high x = some (ceilLog2 x.k) :=
+    t8C .cri .p4 x = some (ceilLog2 (x.k - x.mR)) ∧
+      t8C .cri .low x = some (ceilLog2 (x.k - x.mR)) ∧
+      t8C .cri .high x = some (ceilLog2 (x.k - x.mR)) :=
   ⟨rfl, rfl, rfl⟩
 
 /-- Table 6.3.2.1.2-8D, rows ri, cqi, sbCqi. -/
@@ -371,7 +375,7 @@ theorem t8D_u0 (x : Params) :
 /-- Table 6.3.2.1.2-8D, row cri. -/
 @[req "REQ-38212-6.3.2.1.2-2070" "REQ-38212-6.3.2.1.2-2071"]
 theorem t8D_u1 (x : Params) :
-    t8D .cri x = some (ceilLog2 x.k) :=
+    t8D .cri x = some (ceilLog2 (x.k - x.mR)) :=
   rfl
 
 /-- Table 6.3.2.1.2-8D, row totalNonZero. -/

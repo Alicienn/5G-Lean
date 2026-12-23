@@ -27,22 +27,30 @@ open FiveGLean.Spec
 
 /-! ## Buffer Size after the logical channel prioritization (6.1.3.1, 6.1.3.33) -/
 
-/-- The amount of data to report in a Buffer Size field: the data volume of the logical channel
-group (of the destination for the SL-BSR) minus what the logical channel prioritization put in the
-MAC PDU, so it may be zero. -/
+/-- The amount of data to report in a Buffer Size field: over all logical channels of the
+logical channel group (of the destination for the SL-BSR), the data volume minus what the
+logical channel prioritization put in the MAC PDU, so it may be zero. Each entry is the
+(data volume, amount put in the PDU) of one channel of the group. -/
 @[req "REQ-38321-6.1.3.1-001" "REQ-38321-6.1.3.33-001"]
-def bufferAfterLcp (volume served : Nat) : Nat := volume - served
+def bufferAfterLcp (channels : List (Nat × Nat)) : Nat :=
+  (channels.map fun c => c.1 - c.2).sum
 
 /-- All the data of the group served by the prioritization: the field reports zero (index 0 of
 table 6.1.3.1-2). -/
-theorem bufferAfterLcp_zero (volume served : Nat) (h : volume ≤ served) :
-    bufferAfterLcp volume served = 0 ∧ (bufferSizeChoice false (bufferAfterLcp volume served)).2 = some 0 := by
-  refine ⟨Nat.sub_eq_zero_of_le h, ?_⟩
-  unfold bufferAfterLcp
-  rw [Nat.sub_eq_zero_of_le h]
+theorem bufferAfterLcp_zero (channels : List (Nat × Nat)) (h : ∀ c ∈ channels, c.1 ≤ c.2) :
+    bufferAfterLcp channels = 0 ∧
+      (bufferSizeChoice false (bufferAfterLcp channels)).2 = some 0 := by
+  have h0 : bufferAfterLcp channels = 0 := by
+    unfold bufferAfterLcp
+    induction channels with
+    | nil => rfl
+    | cons c t ih =>
+      have hc := h c List.mem_cons_self
+      simp only [List.map_cons, List.sum_cons, Nat.sub_eq_zero_of_le hc, Nat.zero_add]
+      exact ih fun x hx => h x (List.mem_cons_of_mem _ hx)
+  refine ⟨h0, ?_⟩
+  rw [h0]
   set_option maxRecDepth 100000 in rfl
-
-theorem bufferAfterLcp_le (volume served : Nat) : bufferAfterLcp volume served ≤ volume := Nat.sub_le _ _
 
 /-! ## PHR of a UE without dynamic power sharing (6.1.3.9, 6.1.3.51, 6.1.3.79, 6.1.3.82) -/
 
@@ -88,13 +96,22 @@ theorem phrOmit_drops_other (cells : List PhrCell) (c : PhrCell) (_hc : c ∈ ce
 
 /-- The Ci bit of a BFR: beam failure is detected (for the SCell, or for at least one BFD-RS set when
 the cell has two sets) and the evaluation of the candidate beams of TS 38.133 has been completed. -/
-@[req "REQ-38321-6.1.3.23-002" "REQ-38321-6.1.3.43-002" "REQ-38321-6.1.3.43-003"]
 def bfrCi (detectedPerBfdSet : List Bool) (evaluationCompleted : Bool) : Bool :=
   detectedPerBfdSet.any id && evaluationCompleted
 
 /-- The octet with the AC field of the cell may be present when Ci = 1 (`doInclude` is the UE's
 choice) and is never present when Ci = 0. -/
 def bfrAcOctet (ci doInclude : Bool) : Bool := ci && doInclude
+
+/-- The Ci bit of a BFR and whether the octet(s) with the AC field are present: Ci is 1
+exactly when beam failure is detected (for the SCell, or for at least one BFD-RS set) and
+the candidate beam evaluation has been completed, and only then may the UE include the AC
+octet(s) (`doInclude`). -/
+@[req "REQ-38321-6.1.3.23-002" "REQ-38321-6.1.3.43-002" "REQ-38321-6.1.3.43-003"]
+def bfrCiAndAcOctet (detectedPerBfdSet : List Bool) (evaluationCompleted doInclude : Bool) :
+    Bool × Bool :=
+  let ci := bfrCi detectedPerBfdSet evaluationCompleted
+  (ci, bfrAcOctet ci doInclude)
 
 theorem bfrAcOctet_present_ci (ci doInclude : Bool) (h : bfrAcOctet ci doInclude = true) : ci = true := by
   revert h; cases ci <;> simp [bfrAcOctet]
@@ -178,7 +195,6 @@ for Resource IDi are present, for an entry whose spatial relation is of type `ty
 for `SRS-PosResourceSetAggBW-CombinationList` exactly when C is 1, except for a Spatial Relation
 Resource IDi with DL-PRS or SSB, which never has them (AMB-9521); for
 `SRS-PosRRC-InactiveAggBW-ConfigList` never. -/
-@[req "REQ-38321-6.1.3.83-003"]
 def aggResourceOctetsPresent (l : AggList) (c : Nat) (ty : SpatialRelationType) : Bool :=
   match l with
   | .bwCombination => c == 1 && ty != .dlPrs && ty != .ssb
@@ -190,6 +206,13 @@ def aggCValid (l : AggList) (c : Nat) : Bool :=
   match l with
   | .bwCombination => decide (c ≤ 1)
   | .rrcInactive => c == 0
+
+/-- Presence of the Resource Serving Cell ID and Resource BWP ID octets as a function of
+the C field: `none` when C is not an allowed value (for
+`SRS-PosRRC-InactiveAggBW-ConfigList` it is set to 0 and the octets are not present). -/
+@[req "REQ-38321-6.1.3.83-003"]
+def aggSpatialOctets (l : AggList) (c : Nat) (ty : SpatialRelationType) : Option Bool :=
+  if aggCValid l c then some (aggResourceOctetsPresent l c ty) else none
 
 theorem aggResourceOctets_inactive (c : Nat) (ty : SpatialRelationType)
     (h : aggCValid .rrcInactive c = true) :
@@ -222,7 +245,6 @@ inductive DuResourceConfig where
   deriving Repr, DecidableEq
 
 /-- Decoding of the 2-bit DU resource configuration field (11 is reserved). -/
-@[req "REQ-38321-6.1.3.63-001" "REQ-38321-6.1.3.64-001"]
 def DuResourceConfig.ofCode : Nat → Option DuResourceConfig
   | 0 => some .fdm
   | 1 => some .nonFdm
@@ -239,6 +261,14 @@ def DuResourceConfig.onFdm : DuResourceConfig → Bool
 def DuResourceConfig.onNonFdm : DuResourceConfig → Bool
   | .nonFdm | .both => true
   | .fdm => false
+
+/-- Whether the power adjustment with DU resource configuration code `c` applies on a
+resource: `fdm` resources, where the simultaneous MT and DU signals do not overlap in
+frequency, or non-FDM ones, where they may (00 FDM, 01 non-FDM, 10 both; `none` for the
+reserved code). -/
+@[req "REQ-38321-6.1.3.63-001" "REQ-38321-6.1.3.64-001"]
+def duAdjustmentApplies (c : Nat) (fdm : Bool) : Option Bool :=
+  (DuResourceConfig.ofCode c).map fun cfg => if fdm then cfg.onFdm else cfg.onNonFdm
 
 theorem DuResourceConfig.ofCode_code (c : DuResourceConfig) : ofCode c.code = some c := by
   cases c <;> rfl

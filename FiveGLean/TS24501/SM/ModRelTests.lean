@@ -344,4 +344,8 @@ def dnnA : DnnAtsss := { ll := .any, steering := { mptcp := true, mpquicE := tru
 #guard smfAtsss { ll := .none, steering := { mpquicIp := true } } { ll := .none, steering := { mpquicIp := true } } ==
   some (⟨{ mpquicIp := true }, .none⟩, ⟨{ mpquicIp := true }, .none⟩)
 
+-- revoking reflective QoS under a timer releases the session, also outside the LADN service area
+#guard initDecision { purpose := .revokeRqos, ladn := true, outsideLadnArea := true, blocked := true }
+  == .initiateRelease
+
 end FiveGLean.TS24501.SM.ModRel.Tests

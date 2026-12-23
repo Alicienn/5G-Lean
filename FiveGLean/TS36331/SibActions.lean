@@ -21,24 +21,49 @@ structure NsPmax where
   deriving Repr, DecidableEq
 
 /-- The first listed emission value that the UE supports. -/
-@[req "REQ-36331-5.2.2.12-003" "REQ-36331-5.2.2.12-004" "REQ-36331-5.2.2.12-010"]
 def firstSupported (supported : List Nat) (list : List NsPmax) : Option NsPmax :=
   list.find? fun e => supported.contains e.emission
 
-/-- The maximum power of the neighbour frequency: the selected entry's own
-value, else `p-Max`. -/
-@[req "REQ-36331-5.2.2.12-005" "REQ-36331-5.2.2.12-006" "REQ-36331-5.2.2.12-007"
-  "REQ-36331-5.2.2.12-011"]
-def maxPower (multiNsPmax : Bool) (supported : List Nat) (list : List NsPmax)
+/-- The emission entry that applies to a neighbour frequency, in `RRC_IDLE` or
+with T311 running (`applies`), on a band that is not downlink only: aerial UEs
+use the aerial list, and only UEs capable of `multiNS-Pmax` pick an entry. -/
+@[req "REQ-36331-5.2.2.12-003" "REQ-36331-5.2.2.12-004" "REQ-36331-5.2.2.12-010"]
+def neighbourEmission (applies dlOnly aerial multiNsPmax : Bool) (supported : List Nat)
+    (list aerialList : Option (List NsPmax)) : Option NsPmax :=
+  if !applies || dlOnly || !multiNsPmax then none
+  else (if aerial then aerialList else list).bind (firstSupported supported)
+
+/-- The power that one block gives: the selected entry's own value, else
+`p-Max`. -/
+def blockPower (multiNsPmax : Bool) (supported : List Nat) (list : Option (List NsPmax))
     (pMax : Int) : Int :=
-  if multiNsPmax then
-    ((firstSupported supported list).bind (·.additionalPmax)).getD pMax
-  else pMax
+  ((if multiNsPmax then list.bind (firstSupported supported) else none).bind
+    (·.additionalPmax)).getD pMax
+
+/-- Aerial UEs, with the aerial list. -/
+@[req "REQ-36331-5.2.2.12-005" "REQ-36331-5.2.2.12-006" "REQ-36331-5.2.2.12-007"]
+def aerialMaxPower (multiNsPmax : Bool) (supported : List Nat)
+    (aerialList : Option (List NsPmax)) (pMax : Int) : Int :=
+  blockPower multiNsPmax supported aerialList pMax
+
+/-- The other UEs, with the ordinary list. -/
+@[req "REQ-36331-5.2.2.12-011" "REQ-36331-5.2.2.12-012" "REQ-36331-5.2.2.12-013"]
+def terrestrialMaxPower (multiNsPmax : Bool) (supported : List Nat)
+    (list : Option (List NsPmax)) (pMax : Int) : Int :=
+  blockPower multiNsPmax supported list pMax
+
+/-- The maximum power of the neighbour frequency. `none` when the UE applies
+nothing from this block. -/
+def maxPower (applies dlOnly aerial multiNsPmax : Bool) (supported : List Nat)
+    (list aerialList : Option (List NsPmax)) (pMax : Int) : Option Int :=
+  if !applies || dlOnly then none
+  else some (if aerial then aerialMaxPower multiNsPmax supported aerialList pMax
+    else terrestrialMaxPower multiNsPmax supported list pMax)
 
 /-- A UE without the multiple `NS-Pmax` capability always uses `p-Max`. -/
-@[req "REQ-36331-5.2.2.12-012" "REQ-36331-5.2.2.12-013"]
-theorem maxPower_single (s : List Nat) (l : List NsPmax) (p : Int) :
-    maxPower false s l p = p := rfl
+theorem maxPower_single (a : Bool) (s : List Nat) (l m : Option (List NsPmax)) (p : Int) :
+    maxPower true false a false s l m p = some p := by
+  simp [maxPower, aerialMaxPower, terrestrialMaxPower, blockPower]
 
 /-- The selected entry is one of the broadcast ones that the UE supports. -/
 theorem firstSupported_sound (s : List Nat) (l : List NsPmax) (e : NsPmax)
@@ -48,26 +73,12 @@ theorem firstSupported_sound (s : List Nat) (l : List NsPmax) (e : NsPmax)
   have := List.find?_some h
   exact List.contains_iff_mem.mp this
 
-/-- What SIB2 changes. -/
-structure Sib2Effects where
-  appliesCommonConfig : Bool
-  /-- `additionalSpectrumEmission` and `ul-CarrierFreq` are ignored. -/
-  disregardsUplink : Bool
-  /-- Timers and constants other than T300 are left alone. -/
-  keepsTimersExceptT300 : Bool
-  appliesTimeAlignmentTimerCommon : Bool
-  deriving Repr, DecidableEq
-
-/-- Apply SIB2. -/
-@[req "REQ-36331-5.2.2.9-002" "REQ-36331-5.2.2.9-005" "REQ-36331-5.2.2.9-006"
-  "REQ-36331-5.2.2.9-008"]
-def sib2 (connected rlfTimersConfigured t311Running multiBand : Bool) : Sib2Effects :=
-  ⟨true, connected && !t311Running && multiBand, connected && rlfTimersConfigured, false⟩
-
-/-- NB-IoT applies the same parts and keeps dedicated timers. -/
-@[req "REQ-36331-5.2.2.9-017" "REQ-36331-5.2.2.9-020" "REQ-36331-5.2.2.9-021"]
-theorem nb_keeps_timers (t m : Bool) :
-    (sib2 true true t m).keepsTimersExceptT300 = true := rfl
+/-- A connected UE outside T311 that supports multi-band cells or
+`multipleNS-Pmax` disregards the `additionalSpectrumEmission` and
+`ul-CarrierFreq` of SIB2. -/
+@[req "REQ-36331-5.2.2.9-008"]
+def sib2DisregardsUplink (connected t311Running multiBandUe multipleNsPmax : Bool) : Bool :=
+  connected && !t311Running && (multiBandUe || multipleNsPmax)
 
 /-- The preconfigured uplink resource kinds a cell may support. -/
 structure PurSupport where
@@ -86,6 +97,7 @@ def supports (s : PurSupport) (suspended fiveGc : Bool) : Bool :=
   | false, false => s.cpPurEpc
 
 /-- A stored `pur-Config` is released when the cell does not support its kind. -/
+@[req "REQ-36331-5.2.2.9-023" "REQ-36331-5.2.2.9-024"]
 def releasesPur (s : PurSupport) (suspended fiveGc idle configured : Bool) : Bool :=
   idle && configured && !supports s suspended fiveGc
 

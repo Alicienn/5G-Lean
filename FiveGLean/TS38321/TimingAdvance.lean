@@ -132,7 +132,9 @@ inductive TaInput where
   | startPosSrsTimer
   | stopPosSrsTimer
   | startCgSdtTimer
-  | stopCgSdtTimer
+  /-- `pdcchReceived`: a PDCCH addressed to the C-RNTI was received after the initial
+  transmission for the CG-SDT with CCCH message. -/
+  | stopCgSdtTimer (pdcchReceived : Bool := false)
   | startPosValidityTimer
   | stopPosValidityTimer
   /-- State indications from other procedures. -/
@@ -235,8 +237,8 @@ def tacPosSrsTimer (cfg : TaConfig) (s : TaState) : List (TimerCmd TaTimer) :=
   else []
 
 /-- CG-SDT or TAG `timeAlignmentTimer` command started after a Timing Advance Command
-(clause 5.2). -/
-@[req "REQ-38321-5.2-005" "REQ-38321-5.2-006"]
+(clause 5.2). After an Absolute Timing Advance Command `g` is the PTAG. -/
+@[req "REQ-38321-5.2-005" "REQ-38321-5.2-006" "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
 def tacCgSdtOrTatTimer (cfg : TaConfig) (s : TaState) (g : TagId) : TimerCmd TaTimer :=
   if s.cgSdtOngoing then .start .cgSdtTimeAlignmentTimer cfg.cgSdtValue else tatStart cfg g
 
@@ -249,7 +251,7 @@ def tacTimers (cfg : TaConfig) (s : TaState) (g : TagId) : List (TimerCmd TaTime
   tacPosSrsTimer cfg s ++ [tacCgSdtOrTatTimer cfg s g]
 
 /-- Apply a Timing Advance Command MAC CE for TAG `g` when `NTA` is maintained (clause 5.2). -/
-@[req "REQ-38321-5.2-001" "REQ-38321-5.2-002"]
+@[req "REQ-38321-5.2-002"]
 def tacMacCeApply (s : TaState) (g : TagId) (cmd : Nat) : Option (TaState × TaOutput) :=
   if s.ntaMaintained g then
     some ({ s with lastCommand := some (g, cmd) }, .applyTimingAdvance g cmd)
@@ -278,12 +280,6 @@ def absTacOneTagPosSrs (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) :
     TaState × List (TimerCmd TaTimer) × List TaOutput :=
   ({ s with lastCommand := some (g, cmd) }, tacPosSrsTimer cfg s, [.applyTimingAdvance g cmd])
 
-/-- Absolute Timing Advance Command for an SpCell without two TAGs: CG-SDT timer or PTAG
-`timeAlignmentTimer`. -/
-@[req "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
-def absTacOneTagCgSdtOrTat (cfg : TaConfig) (s : TaState) (g : TagId) : TimerCmd TaTimer :=
-  tacCgSdtOrTatTimer cfg s g
-
 /-- Absolute Timing Advance Command MAC CE received in response to a MSGA
 with a C-RNTI MAC CE (clause 5.2, clause 5.1.4a). For an SpCell configured with
 two TAGs: apply the command for the PTAG and start or restart its
@@ -295,7 +291,7 @@ def onAbsoluteTac (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaSte
   if (cfg.otherTag g).isSome then absTacTwoTagsStep cfg s g cmd
   else
     let (s', posCmds, outs) := absTacOneTagPosSrs cfg s g cmd
-    (s', posCmds ++ [absTacOneTagCgSdtOrTat cfg s g], outs)
+    (s', posCmds ++ [tacCgSdtOrTatTimer cfg s g], outs)
 
 /-! ## Timing Advance Command in RAR / MSGB and contention resolution (clause 5.2) -/
 
@@ -306,7 +302,7 @@ def rarTwoTagCfraStep (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : T
 
 /-- RAR/MSGB Timing Advance Command for a Serving Cell with two TAGs, contention-based preamble
 (records `pendingCbTag` so contention resolution failure stops the timer). -/
-@[req "REQ-38321-5.2-009" "REQ-38321-5.2-010" "REQ-38321-5.2-011" "REQ-38321-5.2-012"]
+@[req "REQ-38321-5.2-009" "REQ-38321-5.2-010" "REQ-38321-5.2-012"]
 def rarTwoTagCbStep (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) (cmd : Nat) :
     TaStep :=
   if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
@@ -321,7 +317,7 @@ def rarOneTagCfraStep (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : T
 
 /-- RAR/MSGB Timing Advance Command for a Serving Cell without two TAGs, contention-based
 preamble (ignore if timer is running). -/
-@[req "REQ-38321-5.2-015" "REQ-38321-5.2-016" "REQ-38321-5.2-017" "REQ-38321-5.2-023"]
+@[req "REQ-38321-5.2-015" "REQ-38321-5.2-016" "REQ-38321-5.2-023"]
 def rarOneTagCbStep (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) (cmd : Nat) :
     TaStep :=
   if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
@@ -494,38 +490,40 @@ def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) 
 def onPosSrsExpiry (s : TaState) : TaStep :=
   (s, [], [.notifyRrcReleasePosSrs])
 
-/-- Maintain `NTA` on expiry of `cg-SDT-TimeAlignmentTimer`. -/
+/-- On expiry of `cg-SDT-TimeAlignmentTimer` the `NTA` of its TAG, the PTAG, is maintained. -/
 @[req "REQ-38321-5.2-075"]
-def cgSdtExpiryMaintainNta : TaOutput := .maintainNta false 0
+def cgSdtExpiryMaintainNta (ptag : TagId) : TaOutput := .maintainNta false ptag
 
 /-- Expiry of `cg-SDT-TimeAlignmentTimer`. -/
 @[req "REQ-38321-5.2-071" "REQ-38321-5.2-072" "REQ-38321-5.2-073" "REQ-38321-5.2-074"]
-def onCgSdtExpiry (s : TaState) (c_rntiPdcchAfterInitialTx : Bool) : TaStep :=
+def onCgSdtExpiry (s : TaState) (ptag : TagId) (c_rntiPdcchAfterInitialTx : Bool) : TaStep :=
   ({ s with cgSdtOngoing := s.cgSdtOngoing && c_rntiPdcchAfterInitialTx }, [],
    [.clearConfiguredUplinkGrants] ++
    (if c_rntiPdcchAfterInitialTx then [] else [.cgSdtTerminated, .indicateCgSdtTatExpiry]) ++
-   [.flushAllHarq, cgSdtExpiryMaintainNta])
+   [.flushAllHarq, cgSdtExpiryMaintainNta ptag])
 
 /-- Expiry of the other timers of clause 5.2. -/
-def onOtherExpiry (s : TaState) (t : TaTimer) (c_rntiPdcchAfterInitialTx : Bool := false) :
-    TaStep :=
+def onOtherExpiry (cfg : TaConfig) (s : TaState) (t : TaTimer)
+    (c_rntiPdcchAfterInitialTx : Bool := false) : TaStep :=
   match t with
   | .inactivePosSrsTimeAlignmentTimer => onPosSrsExpiry s
-  | .cgSdtTimeAlignmentTimer => onCgSdtExpiry s c_rntiPdcchAfterInitialTx
+  | .cgSdtTimeAlignmentTimer =>
+    onCgSdtExpiry s (((List.finRange 4).find? cfg.isPtag).getD 0) c_rntiPdcchAfterInitialTx
   | _ => (s, [], [])
 
 /-- Upper-layer instruction to start or stop (consider expired) `cg-SDT-TimeAlignmentTimer`. -/
 @[req "REQ-38321-5.2-035" "REQ-38321-5.2-036"]
-def onCgSdtTimerInstruction (cfg : TaConfig) (s : TaState) (start : Bool) : TaStep :=
+def onCgSdtTimerInstruction (cfg : TaConfig) (s : TaState) (start : Bool)
+    (c_rntiPdcchAfterInitialTx : Bool := false) : TaStep :=
   if start then (s, [.start .cgSdtTimeAlignmentTimer cfg.cgSdtValue], [])
   else
-    let r := onOtherExpiry s .cgSdtTimeAlignmentTimer
+    let r := onOtherExpiry cfg s .cgSdtTimeAlignmentTimer c_rntiPdcchAfterInitialTx
     (r.1, [.stop .cgSdtTimeAlignmentTimer] ++ r.2.1, r.2.2)
 
 /-! ## Maintenance of UL synchronization (clause 5.2a) -/
 
 /-- Clause 5.2a: indication of uplink synchronization from upper layers. -/
-@[req "REQ-38321-5.2-082" "REQ-38321-5.2-083" "REQ-38321-5.2-084" "REQ-38321-5.2-085"]
+@[req "REQ-38321-5.2-083" "REQ-38321-5.2-084" "REQ-38321-5.2-085"]
 def onUlSyncIndication (s : TaState) (afterSatelliteSwitchLoss : Bool) : TaStep :=
   ({ s with ulSyncAllowed := true }, [],
    (if afterSatelliteSwitchLoss then [.setNtaZero, .zeroDifferentialKoffset] else []) ++
@@ -540,7 +538,7 @@ def onUlSyncLoss (s : TaState) (satelliteSwitch : Bool) : TaStep :=
 /-! ## Maintenance of UL synchronization for CLTM candidate cell (clause 5.2b) -/
 
 /-- Clause 5.2b: LTM Candidate Timing Advance Command MAC CE for a candidate cell with two TAGs. -/
-@[req "REQ-38321-5.2-089" "REQ-38321-5.2-090" "REQ-38321-5.2-091"]
+@[req "REQ-38321-5.2-090" "REQ-38321-5.2-091"]
 def onCltmCandidateTacTwoTags (cfg : TaConfig) (s : TaState) (c : Fin 8) (tag2 : Bool)
     (cmd : Nat) : TaStep :=
   ({ s with cltmStored := fun c' t' => if c' = c && t' = tag2 then some cmd else s.cltmStored c' t' },
@@ -552,24 +550,35 @@ def onCltmCandidateTacOneTag (cfg : TaConfig) (s : TaState) (c : Fin 8) (cmd : N
   ({ s with cltmStored := fun c' t' => if c' = c && t' = false then some cmd else s.cltmStored c' t' },
    [.start (.ltmTimeAlignmentTimer c false) cfg.ltmTatValue], [])
 
+/-- Contention Resolution not successful after a contention-based preamble whose Timing Advance
+Command started a `timeAlignmentTimer`: that timer is stopped. -/
+@[req "REQ-38321-5.2-011" "REQ-38321-5.2-017"]
+def onCrFailed (cfg : TaConfig) (s : TaState) : TaStep :=
+  match s.pendingCbTag with
+  | some g =>
+    ({ s with pendingCbTag := none }, [.stop (.timeAlignmentTimer g)],
+     onCrFailedRestoreNta cfg s g)
+  | none => (s, [], [])
+
+/-- Contention Resolution successful for an SI request, after the HARQ feedback for the MAC PDU
+with the UE Contention Resolution Identity MAC CE was transmitted: on a Serving Cell without two
+TAGs the `timeAlignmentTimer` started by the Timing Advance Command is stopped. -/
+@[req "REQ-38321-5.2-017"]
+def onCrSiHarqSent (cfg : TaConfig) (s : TaState) : TaStep :=
+  match s.pendingCbTag with
+  | some g =>
+    ({ s with pendingCbTag := none },
+     if (cfg.otherTag g).isSome then [] else [.stop (.timeAlignmentTimer g)], [])
+  | none => (s, [], [])
+
 /-- The handler. -/
 def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
     TEvent TaInput TaTimer → TaStep
   | .input (.tacMacCe g cmd) => onTacMacCe cfg s g cmd
   | .input (.tacInRar g cmd cfra) => onTacInRar cfg ctx s g cmd cfra
   | .input (.absoluteTacMacCe g cmd) => onAbsoluteTac cfg s g cmd
-  | .input .contentionResolutionFailed =>
-    match s.pendingCbTag with
-    | some g =>
-      ({ s with pendingCbTag := none }, [.stop (.timeAlignmentTimer g)],
-       onCrFailedRestoreNta cfg s g)
-    | none => (s, [], [])
-  | .input .contentionResolutionSiHarqSent =>
-    match s.pendingCbTag with
-    | some g =>
-      ({ s with pendingCbTag := none },
-       if (cfg.otherTag g).isSome then [] else [.stop (.timeAlignmentTimer g)], [])
-    | none => (s, [], [])
+  | .input .contentionResolutionFailed => onCrFailed cfg s
+  | .input .contentionResolutionSiHarqSent => onCrSiHarqSent cfg s
   | .input .contentionResolutionSucceeded =>
     match s.pendingCbTag with
     | some g =>
@@ -581,7 +590,7 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
   | .input .startPosSrsTimer => onPosSrsTimerInstruction cfg s true
   | .input .stopPosSrsTimer => onPosSrsTimerInstruction cfg s false
   | .input .startCgSdtTimer => onCgSdtTimerInstruction cfg s true
-  | .input .stopCgSdtTimer => onCgSdtTimerInstruction cfg s false
+  | .input (.stopCgSdtTimer received) => onCgSdtTimerInstruction cfg s false received
   | .input .startPosValidityTimer => onPosValidityTimerInstruction cfg s true
   | .input .stopPosValidityTimer => onPosValidityTimerInstruction cfg s false
   | .input (.setCgSdtOngoing b) => ({ s with cgSdtOngoing := b }, [], [])
@@ -615,7 +624,7 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
     ({ s with cltmStored := fun c' t' => if c' = c then none else s.cltmStored c' t' },
      [.stop (.ltmTimeAlignmentTimer c false), .stop (.ltmTimeAlignmentTimer c true)], [])
   | .expiry (.timeAlignmentTimer g) => onTatExpiry cfg ctx s g
-  | .expiry t => onOtherExpiry s t
+  | .expiry t => onOtherExpiry cfg s t
 
 /-- The time alignment entity as a timed machine. -/
 def taMachine (cfg : TaConfig) : TimedMachine TaState TaInput TaOutput TaTimer where
@@ -671,7 +680,7 @@ def multiPanelSdmPuschAllowed (tciTagRunning : List Bool) : Bool := tciTagRunnin
 /-- A UE Initiated Report Indication on PUCCH for a mode-B UE-initiated CSI report of a
 Serving Cell is transmitted only if its TAG's `timeAlignmentTimer` runs. -/
 @[req "REQ-38321-5.2-081"]
-def ueInitiatedReportIndicationAllowed (tagRunning : Bool) : Bool := tagRunning
+def ueInitiatedReportIndicationAllowed (modeB tagRunning : Bool) : Bool := !modeB || tagRunning
 
 theorem ulAllowedByTci_not_running (l : List Bool) (h : ulAllowedByTci l false = true) :
     false ∉ l := by
