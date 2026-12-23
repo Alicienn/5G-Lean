@@ -119,7 +119,8 @@ inductive NasSmcAnswer where
 
 /-- The UE verifies the command (`verified`) and rejects it otherwise; the PEI
 goes into the Complete message only when requested. -/
-@[req "REQ-33501-6.7.2-009" "REQ-33501-6.7.2-012" "REQ-33501-6.7.2-015"]
+@[req "REQ-33501-6.7.2-009" "REQ-33501-6.7.2-012" "REQ-33501-6.7.2-015"
+  "REQ-33501-6.4.6-014"]
 def ueSmcAnswer (verified : Bool) (c : NasSmcCommand) (pei : Octets) : NasSmcAnswer :=
   if verified then .complete (if c.peiRequested then some pei else none) else .reject
 
