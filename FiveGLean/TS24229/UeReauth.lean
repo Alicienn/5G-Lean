@@ -300,4 +300,41 @@ theorem third_invalid_ignored : mayAnswerInvalid 2 = false := rfl
 #guard onAnswerOutcome (some 200) 0 10 (some 100) 600 = .established 630
 #guard onShortened "c" 5 ⟨"a", true, "c", "shortened", 100⟩ = some ("a", 105)
 
+/-- The UE answers only a challenge whose AUTN passes the MAC and sequence number checks and
+that comes with a Security-Server header field carrying the association parameters. -/
+@[req "REQ-24229-5.1.1.5.1-027" "REQ-24229-5.1.1.5.1-028" "REQ-24229-5.1.1.5.1-029"]
+theorem aka_answer_needs_checks (cs : List Challenge) (s : Option SecurityServer)
+    (check : AutnCheck) (c : Challenge) (h : onAkaChallenge cs s check = .answer c) :
+    check = .valid ∧ (s.map (·.hasSaParameters)).getD false = true := by
+  unfold onAkaChallenge at h
+  split at h
+  · cases h
+  · split at h
+    · rename_i hs
+      refine ⟨?_, hs⟩
+      cases check
+      · rfl
+      all_goals cases h
+    · cases h
+
+/-! ## Where the answering REGISTER goes -/
+
+/-- The protection of the REGISTER that answers the challenge. -/
+inductive AnswerTransport where
+  | temporarySa (protectedServerPort : Nat)
+  | tlsSession
+  deriving DecidableEq, Repr
+
+/-- With IMS AKA the temporary set of security associations and the port it names, with SIP
+digest the TLS session. -/
+def answerTransport (sa : Option TempSa) : AnswerTransport :=
+  sa.elim .tlsSession fun a => .temporarySa a.port
+
+@[req "REQ-24229-5.1.1.5.1-030"]
+theorem answer_over_temporarySa (a : TempSa) :
+    answerTransport (some a) = .temporarySa a.port := rfl
+
+@[req "REQ-24229-5.1.1.5.6-011"]
+theorem answer_over_tls : answerTransport none = .tlsSession := rfl
+
 end FiveGLean.TS24229

@@ -126,17 +126,27 @@ protected server port in Contact and Via. -/
 def akaDeregisterSecurity (ids : Identities) (m : ChallengeMemory) : List Header :=
   [akaAuthorization ids m] ++ securityClientSignalling .imsAka ++ securityVerify m
 
-@[req "REQ-24229-5.1.1.6.2-005" "REQ-24229-5.1.1.6.2-006" "REQ-24229-5.1.1.6.2-007"
-  "REQ-24229-5.1.1.6.2-008"]
+@[req "REQ-24229-5.1.1.6.2-007" "REQ-24229-5.1.1.6.2-008"]
 def akaDeregisterPorts (protectedServer : Nat) : Ports := ⟨protectedServer, protectedServer⟩
+
+/-- The Authorization header field repeats the last nonce and response. -/
+@[req "REQ-24229-5.1.1.6.2-005" "REQ-24229-5.1.1.6.2-006"]
+theorem akaDeregister_nonce (ids : Identities) (m : ChallengeMemory) :
+    (akaAuthorization ids m).paramValue? "nonce" = some m.nonce ∧
+      (akaAuthorization ids m).paramValue? "response" = some m.response := ⟨rfl, rfl⟩
 
 /-- SIP digest: empty nonce and response. -/
 @[req "REQ-24229-5.1.1.6.3-001" "REQ-24229-5.1.1.6.3-002" "REQ-24229-5.1.1.6.3-003"
   "REQ-24229-5.1.1.6.3-004"]
 def digestDeregisterAuth (ids : Identities) : Header := emptyAuthorization ids
 
-@[req "REQ-24229-5.1.1.6.3-005" "REQ-24229-5.1.1.6.3-006" "REQ-24229-5.1.1.6.3-007"]
+@[req "REQ-24229-5.1.1.6.3-007"]
 def digestDeregisterPorts (unprotected : Nat) : Ports := ⟨unprotected, unprotected⟩
+
+@[req "REQ-24229-5.1.1.6.3-005" "REQ-24229-5.1.1.6.3-006"]
+theorem digestDeregister_empty (ids : Identities) :
+    (digestDeregisterAuth ids).paramValue? "nonce" = some "" ∧
+      (digestDeregisterAuth ids).paramValue? "response" = some "" := ⟨rfl, rfl⟩
 
 @[req "REQ-24229-5.1.1.6.4-001" "REQ-24229-5.1.1.6.4-002" "REQ-24229-5.1.1.6.4-003"
   "REQ-24229-5.1.1.6.4-004"]
@@ -241,5 +251,32 @@ theorem afterNotify_other (bs : List Binding) (es : List RegElement) (b : Bindin
 
 #guard (onDeregisterOk ⟨[⟨"a", "c", 1⟩], [1], [], true⟩ "a" "c") = ⟨[], [], [], false⟩
 #guard dialogsToRelease [⟨1, "a", "c", false⟩, ⟨2, "a", "c", true⟩] ["a"] "c" true = [1]
+
+/-! ## Header fields of the deregistration -/
+
+@[req "REQ-24229-5.1.1.6.1-022" "REQ-24229-5.1.1.6.1-023" "REQ-24229-5.1.1.6.1-024"]
+theorem deregister_via_expires (c : UeConfig) (ids : Identities) (impu : String)
+    (s : DeregScope) (p : Bool) :
+    viaHeader c ∈ (buildDeregister c ids impu s p).headers ∧
+      hdr "Expires" "0" ∈ (buildDeregister c ids impu s p).headers ∧
+      (buildDeregister c ids impu s p).start =
+        .request "REGISTER" ("sip:" ++ ids.homeDomain) := by
+  refine ⟨?_, ?_, rfl⟩ <;> simp [buildDeregister]
+
+/-- The media plane mechanisms are still announced. -/
+@[req "REQ-24229-5.1.1.6.1-025"]
+theorem deregister_media_security (c : UeConfig) (ids : Identities) (impu : String)
+    (s : DeregScope) (p : Bool) :
+    ∀ h ∈ securityClientMedia c, h ∈ (buildDeregister c ids impu s p).headers := by
+  intro h hh
+  simp only [buildDeregister, List.mem_append]
+  exact .inl (.inr hh)
+
+@[req "REQ-24229-5.1.1.6.2-009" "REQ-24229-5.1.1.6.2-010"]
+theorem deregister_aka_security (ids : Identities) (m : ChallengeMemory) :
+    hdr "Security-Client" "ipsec-3gpp" ∈ akaDeregisterSecurity ids m ∧
+      securityVerify m <:+ akaDeregisterSecurity ids m := by
+  refine ⟨?_, List.suffix_append _ _⟩
+  simp [akaDeregisterSecurity, securityClientSignalling, signallingMechanism]
 
 end FiveGLean.TS24229

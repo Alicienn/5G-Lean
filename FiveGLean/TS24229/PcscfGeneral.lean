@@ -270,4 +270,22 @@ def supportedRoutingHeaders : List String := ["Path", "Service-Route"]
 #guard accessClass (.pcrfNoLocation "Non-3GPP-EPS" (some "VIRTUAL") (some false))
   = "untrusted-non-3GPP-VIRTUAL-EPC"
 
+/-! ## Access type from the PCRF and visited network identifier -/
+
+/-- With a PCRF the access type follows the reported IP-CAN type, radio access type and
+trust. -/
+@[req "REQ-24229-5.2.1-043"]
+theorem accessClass_from_pcrf (ipCan a i : String) (rat : Option String) (t : Option Bool)
+    (h : ipCan ≠ "Non-3GPP-EPS") :
+    accessClass (.pcrfNoLocation ipCan rat t) = ipCan ∧
+      accessClass (.pcrfLocation a i) = a := by
+  simp [accessClass, h]
+
+/-- At home the "P-Visited-Network-ID" header field carries the pre-provisioned string that
+identifies the network of the P-CSCF. -/
+@[req "REQ-24229-5.2.1-044"]
+theorem visitedNetworkId_home (h v : String) :
+    visitedNetworkId "INVITE" false h v = some (hdr "P-Visited-Network-ID" h) := by
+  simp [visitedNetworkId, noVisitedNetworkId]
+
 end FiveGLean.TS24229

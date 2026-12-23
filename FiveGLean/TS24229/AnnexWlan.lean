@@ -337,4 +337,10 @@ def wlanResourceShare (pcc supports : Bool) : Option String := epsResourceShareR
 def wlanPriorityShare (pcc supports policy : Bool) : Option String :=
   if pcc then priorityShareCapability supports policy else none
 
+/-- After the pending activation the addresses are discovered again and the UE registers. -/
+@[req "REQ-24229-R.2.2.1B-002"]
+theorem wlan_discovers_after_wait :
+    wlanReestablish true true =
+      ["wait-for-activation", "discover-pcscf", "initial-register"] := rfl
+
 end FiveGLean.TS24229

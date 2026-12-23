@@ -52,10 +52,41 @@ def ownAsserted (hidingNetwork roaming : Bool) (own : String) (m : Msg) : Msg :=
     (m.remove "P-Asserted-Identity").add [hdr "P-Asserted-Identity" own]
   else m
 
-/-- Encrypted consecutive entries become one entry with "tokenized-by". -/
-@[req "REQ-24229-5.10.4.2-001"]
-def tokenize (encrypt : List String → String) (network : String) (entries : List String) :
-    String × Param := (encrypt entries, pv "tokenized-by" network)
+/-- Encryption of the header entries of the hiding network. An entry is its value and whether
+it is subject to encryption (added by the hiding network and not the UE entry). `acc` is the
+current run of consecutive entries, encrypted as one string. -/
+def hideRuns (encrypt : List String → String) (network : String) (acc : List String) :
+    List (String × Bool) → List (String × Option String)
+  | [] => if acc.isEmpty then [] else [(encrypt acc, some network)]
+  | (v, true) :: r => hideRuns encrypt network (acc ++ [v]) r
+  | (v, false) :: r =>
+    (if acc.isEmpty then [] else [(encrypt acc, some network)]) ++
+      (v, none) :: hideRuns encrypt network [] r
+
+/-- All consecutive entries subject to encryption give a single encrypted string. -/
+@[req "REQ-24229-5.10.4.2-001" "REQ-24229-5.10.4.2-002" "REQ-24229-5.10.4.2-004"]
+theorem hideRuns_one_token (enc : List String → String) (n : String) (acc l : List String)
+    (h : acc ++ l ≠ []) :
+    hideRuns enc n acc (l.map fun v => (v, true)) = [(enc (acc ++ l), some n)] := by
+  induction l generalizing acc with
+  | nil =>
+    simp only [List.append_nil, ne_eq] at h
+    simp [hideRuns, h]
+  | cons v r ih =>
+    have := ih (acc ++ [v]) (by simp)
+    simpa [hideRuns] using this
+
+/-- The entry written into the header field: the encrypted string made into a hostname that
+names the encrypting network, followed by "tokenized-by". -/
+def tokenEntry (header network encrypted : String) : String :=
+  (if header == "Via" then "SIP/2.0/UDP " else "sip:") ++ encrypted ++ "@" ++ network ++
+    ";tokenized-by=" ++ network
+
+@[req "REQ-24229-5.10.4.2-005" "REQ-24229-5.10.4.2-006" "REQ-24229-5.10.4.2-007"]
+theorem tokenEntry_form (n e : String) :
+    tokenEntry "Via" n e = "SIP/2.0/UDP " ++ e ++ "@" ++ n ++ ";tokenized-by=" ++ n ∧
+      tokenEntry "Route" n e = "sip:" ++ e ++ "@" ++ n ++ ";tokenized-by=" ++ n :=
+  ⟨rfl, rfl⟩
 
 /-- Decrypt the entries tokenized by the hiding network, keep the others. -/
 def decryptEntry (decrypt : String → List String) (network : String)
@@ -68,12 +99,36 @@ def decryptEntries (decrypt : String → List String) (network : String)
     (es : List (String × Option String)) : List String :=
   es.flatMap (decryptEntry decrypt network)
 
-/-- Decryption of a token restores the original entries when the cipher inverts. -/
-@[req "REQ-24229-5.10.4.3-005"]
-theorem decrypt_tokenize (enc : List String → String) (dec : String → List String)
-    (n : String) (l : List String) (h : dec (enc l) = l) :
-    decryptEntries dec n [(enc l, some n)] = l := by
-  simp [decryptEntries, decryptEntry, h]
+/-- Decrypting an encrypted header restores the entries in their original order, when the
+cipher inverts. -/
+@[req "REQ-24229-5.10.4.2-003" "REQ-24229-5.10.4.3-005"]
+theorem decrypt_hideRuns (enc : List String → String) (dec : String → List String)
+    (n : String) (h : ∀ l, dec (enc l) = l) (acc : List String)
+    (es : List (String × Bool)) :
+    decryptEntries dec n (hideRuns enc n acc es) = acc ++ es.map Prod.fst := by
+  have flush : ∀ a : List String,
+      decryptEntries dec n (if a.isEmpty then [] else [(enc a, some n)]) = a := by
+    intro a
+    cases a with
+    | nil => rfl
+    | cons x t => simp [decryptEntries, decryptEntry, h]
+  induction es generalizing acc with
+  | nil => simpa [hideRuns] using flush acc
+  | cons e r ih =>
+    obtain ⟨v, b⟩ := e
+    cases b with
+    | true => simp [hideRuns, ih]
+    | false =>
+      have app : ∀ x y, decryptEntries dec n (x ++ y) =
+          decryptEntries dec n x ++ decryptEntries dec n y := by
+        intro x y
+        simp [decryptEntries]
+      have keep : ∀ y, decryptEntries dec n ((v, none) :: y) =
+          v :: decryptEntries dec n y := by
+        intro y
+        simp [decryptEntries, decryptEntry]
+      rw [hideRuns, app, flush, keep, ih]
+      simp
 
 /-! ## IMS-ALG and screening (clauses 5.10.5 and 5.10.6) -/
 

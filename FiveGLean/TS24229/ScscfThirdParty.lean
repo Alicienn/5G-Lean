@@ -204,4 +204,27 @@ def updateIdentities (registered added removed : List String) : List String :=
 #guard contentType [("a", "x"), ("b", "y")] = some "multipart/mixed"
 #guard deregisterOnFailure { asUri := "as" } none = false
 
+/-! ## Synchronising after a service profile change -/
+
+/-- How the UE and the IM CN entities learn of the change. -/
+inductive ProfileSync where
+  | notifySubscribers
+  /-- Reject a request of the UE with 504, saying restoration is supported. -/
+  | rejectWithRestoration
+  | shortenRegistration (seconds : Nat)
+  deriving DecidableEq, Repr
+
+/-- Notification by default; else the UE is made to register again, by rejection or by a
+shorter lifetime as the operator configures. -/
+def profileSync (byNotify rejectConfigured : Bool) (shortened : Nat) : ProfileSync :=
+  if byNotify then .notifySubscribers
+  else if rejectConfigured then .rejectWithRestoration
+  else .shortenRegistration shortened
+
+@[req "REQ-24229-5.4.1.8-002" "REQ-24229-5.4.1.8-003" "REQ-24229-5.4.1.8-004"]
+theorem profileSync_options (n : Nat) :
+    profileSync true false n = .notifySubscribers ∧
+      profileSync false true n = .rejectWithRestoration ∧
+      profileSync false false n = .shortenRegistration n := ⟨rfl, rfl, rfl⟩
+
 end FiveGLean.TS24229
