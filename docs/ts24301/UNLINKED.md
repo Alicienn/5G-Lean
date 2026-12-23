@@ -221,3 +221,8 @@ formalised.
 | 5.5.1.3.6 | 001 |
 | 5.6.1.4.2 | 082 |
 | 5.6.1.4.3 | 051 |
+
+## Link-by-link validation, third pass: SMS only and emergency attach, authentication, paging
+
+Five sentences that only introduce the items after them lost their link:
+5.4.2.3-003, 5.4.2.3-005, 5.4.2.5-014, 5.4.2.7-044 and 5.5.1.2.6A-001.
