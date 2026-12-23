@@ -23,7 +23,7 @@ inductive Config
   | single (s : Sets)
   | twoTrp (first second : Sets)
 
-@[req "REQ-38213-6-001" "REQ-38213-6-002" "REQ-38213-6-003"]
+@[req "REQ-38213-6-003"]
 def Config.pairs : Config → List Sets
   | .single s => [s]
   | .twoTrp a b => [a, b]
@@ -44,7 +44,7 @@ def rsOfCoreset (sfn : Bool) (states : List Nat) : List Nat := if sfn then state
 
 /-- Two CORESET pool indexes and an SSB with an additional PCI: the additional cell can be in
 `q1,1`, associated with `q0,1`. -/
-@[req "REQ-38213-6-012" "REQ-38213-6-013" "REQ-38213-6-014" "REQ-38213-6-015"]
+@[req "REQ-38213-6-013" "REQ-38213-6-014" "REQ-38213-6-015"]
 def additionalPciApplies (firstPoolZeroOrAbsent secondPoolOne ssbAdditionalPci : Bool) : Bool :=
   firstPoolZeroOrAbsent && secondPoolOne && ssbAdditionalPci
 
@@ -62,34 +62,31 @@ def candidatePortsOk (ports density : Nat) : Bool :=
 
 /-- `Q_out,LR` comes from `rlmInSyncOutOfSyncThreshold`, `Q_in,LR` from
 `rsrp-ThresholdSSB` or `rsrp-ThresholdBFR`. -/
-@[req "REQ-38213-6-019"]
 def qInThreshold (ssb bfr : Option Int) : Option Int := ssb.or bfr
 
 /-- The quality of `q0` uses only SSBs of the PCell or PSCell and CSI-RS quasi co-located with
 the PDCCH DM-RS. -/
-@[req "REQ-38213-6-021"]
 def assessable (isSsb onSpCell qcledWithPdcch : Bool) : Bool :=
   if isSsb then onSpCell else qcledWithPdcch
 
 /-- With `recoverySearchSpaceId` the CORESET of that set has no other search space set. -/
-@[req "REQ-38213-6-029" "REQ-38213-6-030"]
+@[req "REQ-38213-6-030"]
 def recoveryCoresetOk (searchSpaces : List Nat) (recovery : Nat) : Bool :=
   !searchSpaces.contains recovery || searchSpaces.length == 1
 
 /-- A PUCCH resource with spatial relation after a contention based recovery: from 28 symbols
 after the PDCCH that completes the procedure, on the cell of the PRACH. -/
-@[req "REQ-38213-6-048"]
 def pucchStartSymbol (lastPdcchSymbol : Nat) : Nat := newBeamSymbol lastPdcchSymbol
 
 /-- The same for TCI state operation: PDCCH, PDSCH and aperiodic CSI-RS use the QCL of
 `q_new`; PUSCH, PUCCH and SRS use the spatial filter of the last PRACH. -/
-@[req "REQ-38213-6-051" "REQ-38213-6-052" "REQ-38213-6-053"]
+@[req "REQ-38213-6-053"]
 def tciBeams (before : Recovery.Beams) (qNew lastPrachFilter : Recovery.Beam) (now application : Nat) :
     Recovery.Beams :=
   Recovery.pcellBeams before qNew lastPrachFilter now application
 
 /-- Path loss, `p0Alpha` and the adjustment state use the smallest `ul-powercontrolId`. -/
-@[req "REQ-38213-6-057" "REQ-38213-6-074" "REQ-38213-6-076" "REQ-38213-6-108"]
+@[req "REQ-38213-6-108"]
 def powerSetId (ids : List Nat) : Option Nat := Recovery.smallestControlId ids
 
 /-- The first PUSCH MAC CE lists the failed SCells with, for each, whether a candidate beam is
@@ -109,7 +106,6 @@ theorem firstMacCe_cells (l : List (Nat × Option Nat)) :
 
 /-- TCI state operation of an SCell recovery: after 28 symbols, all CORESETs and receptions of
 the SCells of the MAC CE use `q_new`. -/
-@[req "REQ-38213-6-070" "REQ-38213-6-071"]
 def scellTciBeams (before : Recovery.Beams) (qNew : Option Recovery.Beam) (now application : Nat) :
     Recovery.Beams :=
   Recovery.scellBeams before qNew now application
@@ -121,13 +117,11 @@ def trpTxFilter (first : Bool) (q10 q11 current : Option Recovery.Beam) : Option
   if first then q10.or current else q11.or current
 
 /-- The same power parameter sources apply to PUSCH for the TRP cases. -/
-@[req "REQ-38213-6-087" "REQ-38213-6-092" "REQ-38213-6-089" "REQ-38213-6-094"]
 def trpP0Alpha {α : Type} (common : α) (sbfd : Option α) (inSbfd : Bool) : α :=
   Recovery.p0AlphaSet common sbfd inSbfd
 
 /-- With two CORESET pools (or only the second one indexed) the recovery of a TRP follows the
 CORESETs of that pool. -/
-@[req "REQ-38213-6-096"]
 def trpCase (bothIndexed onlySecondOne : Bool) : Bool := bothIndexed || onlySecondOne
 
 end FiveGLean.TS38213.RecoverySets

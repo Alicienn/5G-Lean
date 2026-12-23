@@ -71,7 +71,7 @@ def srPriority (phyPriorityIndex : Option Nat) : Nat := phyPriorityIndex.getD 0
 /-- Link recovery request configuration choice (clause 6, via 9.2.4): with only
 the first configuration `schedulingRequestID-BFR` both sets use it; with both
 configurations set 1 uses the first and set 2 the second. -/
-@[req "REQ-38213-6-059" "REQ-38213-6-060" "REQ-38213-6-061"]
+@[req "REQ-38213-6-060" "REQ-38213-6-061"]
 def lrrConfig (hasSecond : Bool) (set : Nat) : Nat :=
   if hasSecond && set == 2 then 2 else 1
 
@@ -94,7 +94,7 @@ theorem srSlotOccasion_periodic (k o n : Nat) (hk : 2 ≤ k) (_h : o ≤ n)
 
 /-- Number of repetition slots `N`: `pucch-RepetitionNrofSlots` when the PUCCH
 resource is indicated by a DCI format and includes it, otherwise `nrofSlots`. -/
-@[req "REQ-38213-9.2.6-006" "REQ-38213-9.2.6-007" "REQ-38213-9.2.6-008"]
+@[req "REQ-38213-9.2.6-007" "REQ-38213-9.2.6-008"]
 def repetitionCount (byDci : Bool) (pucchRepetitionNrofSlots nrofSlots : Option Nat) :
     Option Nat :=
   match byDci, pucchRepetitionNrofSlots with
@@ -117,7 +117,7 @@ def repSlotLength (subslot : Option Nat) : Nat := subslot.getD 14
 
 /-- First symbol of every repetition: `startingSymbolIndex`, or
 `startingSymbolIndex mod subslotLengthForPUCCH` with sub-slots. -/
-@[req "REQ-38213-9.2.6-013" "REQ-38213-9.2.6-014"]
+@[req "REQ-38213-9.2.6-014"]
 def repFirstSymbol (startingSymbolIndex : Nat) (subslot : Option Nat) : Nat :=
   match subslot with
   | none => startingSymbolIndex
@@ -134,14 +134,13 @@ theorem repFirstSymbol_lt (s l : Nat) (hl : 0 < l) : repFirstSymbol s (some l) <
 /-- Hopping per slot (no DMRS bundling): repetition counter `i` counts every
 slot from the first indicated slot (number 0), transmitted or not; even counters
 use the first PRB, odd counters the second hop PRB. -/
-@[req "REQ-38213-9.2.6-017" "REQ-38213-9.2.6-018" "REQ-38213-9.2.6-019"]
+@[req "REQ-38213-9.2.6-017"]
 def hopPrbPerSlot (startingPrb secondHopPrb i : Nat) : Nat :=
   if i % 2 = 0 then startingPrb else secondHopPrb
 
 /-- Hopping per interval of `w` consecutive slots with `pucch-DMRS-Bundling`
 enabled: `w = pucch-FrequencyHoppingInterval` if provided, otherwise
 `pucch-TimeDomainWindowLength`; the interval number is `⌊i / w⌋`. -/
-@[req "REQ-38213-9.2.6-022" "REQ-38213-9.2.6-023" "REQ-38213-9.2.6-024"]
 def hopPrbPerInterval (startingPrb secondHopPrb w i : Nat) : Nat :=
   if w = 0 then startingPrb else if (i / w) % 2 = 0 then startingPrb else secondHopPrb
 
@@ -188,7 +187,6 @@ def slotAvailable (sym : Nat → SlotFormat.Sym) (ssb : Nat → Bool) (first nsy
 (at most `fuel` of them) and keeping the available ones until `n` are found.
 For paired spectrum (and SUL) every slot is available, so the repetitions use
 the `n` consecutive slots (clause 9.2.6, paired case). -/
-@[req "REQ-38213-9.2.6-033"]
 def collectSlots (avail : Nat → Bool) (start n fuel : Nat) : List Nat :=
   match fuel, n with
   | 0, _ => []
@@ -274,7 +272,7 @@ inductive RepOutcome
 /-- Outcome of a counted slot. A slot in which the UE does not transmit
 (insufficient symbols or overlap with another PUCCH) is still counted in the
 number of slots. -/
-@[req "REQ-38213-9.2.6-027" "REQ-38213-9.2.6-049"]
+@[req "REQ-38213-9.2.6-027"]
 def repOutcome (symbolsAvailable nrofSymbols : Nat) (overlapLost : Bool) : RepOutcome :=
   if symbolsAvailable < nrofSymbols then .tooFewSymbols
   else if overlapLost then .overlapDropped
@@ -313,8 +311,7 @@ highest UCI priority; among several of the same highest priority, the one that
 starts at the earliest slot (the UE does not expect two of them to start in the
 same slot; the first in list order is taken). All the others are not
 transmitted. -/
-@[req "REQ-38213-9.2.6-038" "REQ-38213-9.2.6-039"
-  "REQ-38213-9.2.6-040"]
+@[req "REQ-38213-9.2.6-039" "REQ-38213-9.2.6-040"]
 def repWinner (ps : List RepPucch) : Option RepPucch :=
   ps.foldl (fun acc p =>
     match acc with
@@ -381,7 +378,7 @@ the PUCCH resource has two spatial settings and `n` repetitions: with `n = 2` th
 first and second repetition use the first and second setting; otherwise
 `cyclicMapping` alternates and the sequential mapping uses each setting for two
 consecutive repetitions. -/
-@[req "REQ-38213-9.2.6-045" "REQ-38213-9.2.6-046" "REQ-38213-9.2.6-047"]
+@[req "REQ-38213-9.2.6-046" "REQ-38213-9.2.6-047"]
 def spatialSetting (n : Nat) (cyclic : Bool) (i : Nat) : Nat :=
   if n = 2 ∨ cyclic then i % 2 else (i / 2) % 2
 

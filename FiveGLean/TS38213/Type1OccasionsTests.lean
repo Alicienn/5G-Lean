@@ -14,7 +14,10 @@ namespace FiveGLean.TS38213.Type1Occ
 #guard allOccasions true 0 [[⟨0, ⟨0, 4⟩⟩, ⟨1, ⟨6, 2⟩⟩], [⟨0, ⟨0, 4⟩⟩]]
   = [[(0, 0), (1, 1)], [(0, 2)]]
 #guard visitOrder [2, 1] = [(0, 0), (0, 1), (1, 0)]
-#guard pruneUl false (fun r => r.index == 0) [⟨0, ⟨0, 4⟩⟩, ⟨1, ⟨6, 2⟩⟩] = [⟨1, ⟨6, 2⟩⟩]
+#guard pruneUl false (fun r => r.index == 0) (fun _ => false) [⟨0, ⟨0, 4⟩⟩, ⟨1, ⟨6, 2⟩⟩]
+  = [⟨1, ⟨6, 2⟩⟩]
+#guard pruneUl true (fun r => r.index == 0) (fun _ => true) [⟨0, ⟨0, 4⟩⟩, ⟨1, ⟨6, 2⟩⟩]
+  = [⟨1, ⟨6, 2⟩⟩]
 #guard skippedForBwpChange 8 8 3 4
 
 end FiveGLean.TS38213.Type1Occ

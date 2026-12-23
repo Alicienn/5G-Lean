@@ -63,7 +63,7 @@ def selectedHarq (e : EnhType3Entry) (c : Nat) : List Nat :=
 
 /-- The size of the set of indicated serving cells and of the set of indicated HARQ process numbers
 of each indicated serving cell, from the entry selected by the index. -/
-@[req "REQ-38213-9.1.4-002" "REQ-38213-9.1.4-078"]
+@[req "REQ-38213-9.1.4-002"]
 def enhType3Sizes (entries : List EnhType3Entry) (idx : Nat) : Option (Nat × List Nat) :=
   (entries[idx]?).map fun e => ((selectedCells e).length, (selectedCells e).map (fun c => (selectedHarq e c).length))
 
@@ -77,7 +77,6 @@ transport block 1 for DCI format 1_1, the MCS field for DCI format 1_2, and the 
 transport block 1 of the serving cell with the smallest index among the cells whose frequency domain
 resource assignment is the special pattern for DCI format 1_3. Here `mcsOfCell` gives the MCS of
 transport block 1 per cell index. -/
-@[req "REQ-38213-9.1.4-079" "REQ-38213-9.1.4-080" "REQ-38213-9.1.4-081" "REQ-38213-9.1.4-082"]
 def enhType3IndexFromMcs (fmt : DciFmt) (mcsTb1 : Nat) (specialCells : List Nat)
     (mcsOfCell : Nat → Nat) : Option Nat :=
   match fmt with
@@ -100,18 +99,16 @@ def nTbMax (maxCodeWords : Nat) (spatialBundling cbgConfigured ndiConfigured : B
 
 /-- `N_CBG/TB`: the number of HARQ-ACK bits per transport block of clause 9.1.1 when
 `maxCodeBlockGroupsPerTransportBlock` is provided and CBG based one-shot feedback is configured,
-otherwise 1. -/
+otherwise 0. -/
 @[req "REQ-38213-9.1.4-010"]
 def nCbgPerTb (maxCbgProvided cbgOneShot : Bool) (bitsPerTb : Nat) : Nat :=
-  if maxCbgProvided && cbgOneShot then bitsPerTb else 1
+  if maxCbgProvided && cbgOneShot then bitsPerTb else 0
 
 /-- `N_NDI`: one NDI bit per transport block when NDI feedback is configured. -/
-@[req "REQ-38213-9.1.4-012"]
 def ndiBits (ndiConfigured : Bool) : Nat := if ndiConfigured then 1 else 0
 
 /-- The UE does not expect different values of `maxCodeBlockGroupsPerTransportBlock` for different
 priority indexes. -/
-@[req "REQ-38213-9.1.4-011"]
 def cbgConfigConsistent (maxCbgPerPriority : List Nat) : Bool :=
   match maxCbgPerPriority with
   | [] => true
@@ -147,7 +144,6 @@ structure HarqProc where
 /-- For an SPS PDSCH or a PDSCH scheduled by a DCI format without CBG support, when CBG based
 one-shot feedback is configured, the HARQ-ACK bit of the transport block is repeated `N_CBG`
 times. -/
-@[req "REQ-38213-9.1.4-065"]
 def repeatTbAck (nCbg : Nat) (bit : Bool) : List Bool := List.replicate nCbg bit
 
 /-- The HARQ-ACK bits of transport block `t`, exactly `nCbg` bits (NACK for missing ones). For an
@@ -159,7 +155,7 @@ def tbAck (p : T3Params) (h : HarqProc) (t : Nat) : List Bool :=
 
 /-- A spatially bundled HARQ-ACK bit: binary AND of the bits of the first and second transport
 block; with one transport block the UE assumes ACK for the second one. -/
-@[req "REQ-38213-9.1.4-053" "REQ-38213-9.1.4-054"]
+@[req "REQ-38213-9.1.4-069"]
 def bundledAck (h : HarqProc) : Bool :=
   let b0 := (((h.acks[0]?).getD []).head?).getD false
   let b1 := match h.acks[1]? with
@@ -169,7 +165,6 @@ def bundledAck (h : HarqProc) : Bool :=
 
 /-- `HARQ-ACK` of the single transport block of a PDSCH with one transport block is associated
 with the first transport block: the list of TB bits of a PDSCH with one TB is `[bits]`. -/
-@[req "REQ-38213-9.1.4-064"]
 def singleTbAssociation (bits : List Bool) : List (List Bool) := [bits]
 
 def repeatBits (n : Nat) (f : Nat → List Bool) : List Bool := (List.range n).flatMap f
@@ -182,6 +177,7 @@ def ndiOf (h : HarqProc) (t : Nat) : Bool := (h.ndis[t]?).getD false
 obtained and not yet reported, NACK otherwise; per transport block, or, when bundled, the AND bit
 once per `N_TB,max` (which is 1 unless CBG transmission is configured). Nothing for a process with
 HARQ feedback disabled. -/
+@[req "REQ-38213-9.1.4-065" "REQ-38213-9.1.4-075"]
 def procBits (p : T3Params) (h : HarqProc) : List Bool :=
   if !h.enabled then []
   else if p.ndi then
@@ -287,19 +283,16 @@ theorem selectByMask_length_le {α : Type} (mask : List Bool) (xs : List α) :
 
 /-- One-shot request: when the DCI format has the One-shot HARQ-ACK request field `1`, only the
 Type-3 codebook is multiplexed in the PUCCH or PUSCH of the slot. -/
-@[req "REQ-38213-9.1.4-068"]
 def multiplexedHarqAck (oneShotRequest : Bool) (other type3 : List Bool) : List Bool :=
   if oneShotRequest then type3 else other
 
 /-- With enhanced Type-3 codebooks, the HARQ-ACK information of a Type-1 or Type-2 codebook in the
 slot is associated with HARQ processes of the Type-3 codebook of that slot. -/
-@[req "REQ-38213-9.1.4-069"]
 def type12ProcessesInType3 (type12Procs type3Procs : List (Nat × Nat)) : Bool :=
   type12Procs.all (· ∈ type3Procs)
 
 /-- A frequency domain resource assignment is the special pattern of a request without scheduling:
 all zeros (type 0), all ones (type 1), all equal (dynamic switch). -/
-@[req "REQ-38213-9.1.4-074" "REQ-38213-9.1.4-075" "REQ-38213-9.1.4-076"]
 def fdraRequestPattern (ra : RaType) (block : List Bool) : Bool :=
   match ra with
   | .type0 => allZero block
@@ -309,7 +302,6 @@ def fdraRequestPattern (ra : RaType) (block : List Bool) : Bool :=
 /-- A DCI format with One-shot HARQ-ACK request `1` and a C-RNTI or MCS-C-RNTI CRC whose frequency
 domain resource assignment is the special pattern for one or more serving cells requests a Type-3
 report and schedules no PDSCH on those cells. Returns the cells without scheduling. -/
-@[req "REQ-38213-9.1.4-071" "REQ-38213-9.1.4-072" "REQ-38213-9.1.4-077"]
 def type3RequestOnlyCells (oneShot cOrMcsCRnti : Bool) (cells : List (Nat × RaType × List Bool)) :
     List Nat :=
   if oneShot && cOrMcsCRnti then
@@ -318,26 +310,22 @@ def type3RequestOnlyCells (oneShot cOrMcsCRnti : Bool) (cells : List (Nat × RaT
 
 /-- The UE is expected to provide the HARQ-ACK information not earlier than `n` symbols after the
 last symbol of the PDCCH (`n` from clause 10.2, in symbols); here the check for a start symbol. -/
-@[req "REQ-38213-9.1.4-083"]
 def type3ResponseTimeOk (pdcchLastSymbol n startSymbol : Nat) : Bool :=
   pdcchLastSymbol + n ≤ startSymbol
 
 /-- On a PUSCH the codebook is generated with `harq-ACK-SpatialBundlingPUSCH` in place of
 `harq-ACK-SpatialBundlingPUCCH`. -/
-@[req "REQ-38213-9.1.4-084"]
 def spatialBundlingConfigured (onPusch pucchProvided puschProvided : Bool) : Bool :=
   if onPusch then puschProvided else pucchProvided
 
 /-! ### Retransmission of a HARQ-ACK codebook (9.1.5) -/
 
 /-- The retransmission slot `n + k` must be after the slot `m` of the original transmission. -/
-@[req "REQ-38213-9.1.5-001"]
 def retxSlotValid (origSlot dciSlot : Nat) (k : Int) : Bool :=
   decide ((origSlot : Int) < dciSlot + k)
 
 /-- The offset `k`: one-to-one mapping in ascending order of the values `-7 .. 24` to the values
 of the MCS field (`0 .. 31`). -/
-@[req "REQ-38213-9.1.5-004"]
 def retxOffset (mcsField : Nat) : Option Int :=
   if mcsField < 32 then some ((mcsField : Int) - 7) else none
 
@@ -392,12 +380,12 @@ def appendDeferred (first third : List Bool) (second : Option (List Bool)) : Lis
 /-- Two PUCCHs of the same priority with HARQ-ACK information over several slots overlap: the
 UE multiplexes the information of the PUCCH that starts at the earlier slot. Returns `true` when
 the first PUCCH is the one multiplexed. -/
-@[req "REQ-38213-9.1.5-021" "REQ-38213-9.1.5-022" "REQ-38213-9.1.5-023"]
+@[req "REQ-38213-9.1.5-022" "REQ-38213-9.1.5-023"]
 def firstPucchMultiplexed (startFirst startSecond : Nat) : Bool := startFirst < startSecond
 
 /-- Number of HARQ-ACK information bits for the PUCCH transmission power: first, second and deferred
 (third) HARQ-ACK information bits. -/
-@[req "REQ-38213-9.1.5-024" "REQ-38213-9.1.5-025" "REQ-38213-9.1.5-026" "REQ-38213-9.1.5-027"]
+@[req "REQ-38213-9.1.5-025" "REQ-38213-9.1.5-026" "REQ-38213-9.1.5-027"]
 def powerHarqAckBits (nFirst nSecond nThird : Nat) : Nat := nFirst + nSecond + nThird
 
 theorem appendDeferred_length (f t : List Bool) (s : Option (List Bool)) :

@@ -19,7 +19,7 @@ namespace FiveGLean.TS38213.Type2
 
 /-- A transport block of a HARQ process with disabled feedback has no bits in the Type-2
 codebook. -/
-@[req "REQ-38213-9.1.3-005" "REQ-38213-9.1.3-006"]
+@[req "REQ-38213-9.1.3-005"]
 def keptPdschs (pdschs : List (Bool × Bool)) : List Bool :=
   (pdschs.filter (·.1)).map (·.2)
 
@@ -39,8 +39,7 @@ theorem deferredSlot_applicable (s : Nat) (l : List (Option Nat)) :
 /-! ### On a PUSCH (clause 9.1.3.2) -/
 
 /-- Table 9.1.3-2: the DAI field `(MSB, LSB)` of the scheduling DCI format. -/
-@[req "REQ-38213-9.1.3.2-006" "REQ-38213-9.1.3.2-018" "REQ-38213-9.1.3.2-019"
-  "REQ-38213-9.1.3.2-021"]
+@[req "REQ-38213-9.1.3.2-018" "REQ-38213-9.1.3.2-019" "REQ-38213-9.1.3.2-021"]
 def ulDaiValue (field : Fin 4) : Nat := field.val + 1
 
 /-- The DAI value is the number of counted pairs `X ≥ 1` modulo 4, with 0 written 4. -/
@@ -50,21 +49,22 @@ theorem ulDaiValue_counts (x : Nat) (hx : 1 ≤ x) :
 
 /-- With the DAI value 4 and no PDCCH received, no codebook is generated: the field means that
 nothing is expected. -/
-@[req "REQ-38213-9.1.3.2-010" "REQ-38213-9.1.3.2-012"]
+@[req "REQ-38213-9.1.3.2-012"]
 def noCodebook (vUl : Nat) (receivedPdcch : Bool) : Bool := vUl == 4 && !receivedPdcch
 
 /-- Without a DAI field the PUSCH takes no codebook when nothing was received. -/
-@[req "REQ-38213-9.1.3.2-002" "REQ-38213-9.1.3.2-003" "REQ-38213-9.1.3.2-004"]
 def puschWithoutDai (receivedAny : Bool) : Bool := receivedAny
 
 /-! ### Grouped codebook (clause 9.1.3.3) -/
 
-/-- The first HARQ-ACK information belongs to group `g`, the second to `(g + 1) mod 2`, which is
-empty when its new feedback indicator does not match. -/
+/-- The second HARQ-ACK information, of group `(g + 1) mod 2`: its bits, or, when the indicated
+new feedback indicator does not match the current one, NACKs sized by the DAI of that group
+(clause 9.1.3.1 with `M = 0` and `V_temp2 = V_DAI`). -/
 @[req "REQ-38213-9.1.3.3-020" "REQ-38213-9.1.3.3-027"]
-def secondGroup (indicated : Option Bool) (current : Bool) (bits : List Bool) : List Bool :=
+def secondGroup (indicated : Option Bool) (current : Bool) (nTb : Nat) (vDai : Option Nat)
+    (bits : List Bool) : List Bool :=
   match indicated with
-  | some v => if v != current then [] else bits
+  | some v => if v != current then List.replicate (nTb * vDai.getD 0) false else bits
   | none => bits
 
 /-- `q = 0`: only group `g`. `q = 1`: both, group 0 first. -/
@@ -83,7 +83,7 @@ theorem grouped_only_first (g : Bool) (a b s : List Bool) : grouped g false a b 
   simp [grouped]
 
 /-- The power bit count adds the second group when it is requested. -/
-@[req "REQ-38213-9.1.3.3-049" "REQ-38213-9.1.3.3-050"]
+@[req "REQ-38213-9.1.3.3-050"]
 def nHarqGroups (q : Bool) (ng nOther : Nat) : Nat := if q then ng + nOther else ng
 
 /-! ### Beta offsets of a PUSCH (clause 9.3) -/
@@ -94,6 +94,8 @@ inductive BetaSource
   | semiStatic
   /-- the first of the values of `betaOffsets = 'dynamic'`, for DCI format 0_0 -/
   | firstDynamic
+  /-- the first of the values of `CG-UCI-OnPUSCH = 'dynamic'`, for a configured grant -/
+  | firstDynamicCg
   /-- the beta_offset indicator field of the DCI format -/
   | indicated
   /-- the values of `CG-UCI-OnPUSCH` of a configured grant -/
@@ -107,22 +109,24 @@ structure Pusch where
   cgSemiStatic : Bool := true
   dci00 : Bool := false
   indicatorField : Bool := false
+  /-- `betaOffsets = 'dynamic'` -/
+  dynamic : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-38213-9.3-004" "REQ-38213-9.3-006" "REQ-38213-9.3-008" "REQ-38213-9.3-010"]
 def betaSource (p : Pusch) : BetaSource :=
-  if p.configuredGrant then .configuredGrant
+  if p.configuredGrant then (if p.cgSemiStatic then .configuredGrant else .firstDynamicCg)
   else if p.indicatorField then .indicated
-  else if p.dci00 then .firstDynamic
+  else if p.dci00 && p.dynamic then .firstDynamic
   else .semiStatic
 
 /-- A DCI format with a beta_offset indicator field selects with it. -/
-@[req "REQ-38213-9.3-021" "REQ-38213-9.3-022"]
+@[req "REQ-38213-9.3-022"]
 def indicatedIndex (values : List Nat) (field : Nat) : Option Nat := values[field]?
 
 /-- Tables 9.3-3 and 9.3-3A: a two bit indicator picks one of four configured indexes, a one bit
 indicator one of two. -/
-@[req "REQ-38213-9.3-083" "REQ-38213-9.3-089" "REQ-38213-9.3-093" "REQ-38213-9.3-099"]
+@[req "REQ-38213-9.3-089" "REQ-38213-9.3-099"]
 def betaEntry (bits field : Nat) : Option Nat :=
   if (bits = 1 ∨ bits = 2) ∧ field < 2 ^ bits then some (field + 1) else none
 
@@ -134,21 +138,22 @@ theorem betaEntry_lt (b f e : Nat) (h : betaEntry b f = some e) : e ≤ 2 ^ b :=
 
 /-- The CG-UCI and UTO-UCI have the priority of the PUSCH; with `cg-UCI-Multiplexing` or UTO-UCI
 the HARQ-ACK of that priority is encoded jointly. -/
-@[req "REQ-38213-9.3-025" "REQ-38213-9.3-026" "REQ-38213-9.3-029" "REQ-38213-9.3-030"]
+@[req "REQ-38213-9.3-025" "REQ-38213-9.3-029"]
 def jointlyEncoded (puschPriority ackPriority : Nat) (multiplexing : Bool) : Bool :=
   multiplexing && puschPriority == ackPriority
 
 /-! ### UTO-UCI (clause 9.3.1) -/
 
 /-- The UTO-UCI bitmap: bit 1 means the UE will not transmit that configured grant occasion; a
-reported 1 stays 1 in later reports. -/
-@[req "REQ-38213-9.3.1-001" "REQ-38213-9.3.1-002" "REQ-38213-9.3.1-004"
-  "REQ-38213-9.3.1-005"]
-def utoUpdate (previous new : List Bool) : List Bool :=
-  new.mapIdx fun i b => b || previous.getD i false
+reported 1 stays 1 in later reports. The new bitmap starts `shift` occasions after the previous
+one, so that bit `i` of it is about the same occasion as bit `i + shift` of the previous one. -/
+@[req "REQ-38213-9.3.1-005"]
+def utoUpdate (shift : Nat) (previous new : List Bool) : List Bool :=
+  new.mapIdx fun i b => b || previous.getD (i + shift) false
 
-theorem utoUpdate_keeps (previous new : List Bool) (i : Nat) (h : i < new.length)
-    (hp : previous.getD i false = true) : (utoUpdate previous new)[i]? = some true := by
+theorem utoUpdate_keeps (shift : Nat) (previous new : List Bool) (i : Nat) (h : i < new.length)
+    (hp : previous.getD (i + shift) false = true) :
+    (utoUpdate shift previous new)[i]? = some true := by
   unfold utoUpdate
   rw [List.getElem?_eq_getElem (by simpa using h)]
   simp at hp ⊢
