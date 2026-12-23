@@ -1091,3 +1091,23 @@ link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.2.1.2-002	FiveGLean.E2E.session_ng
 link	38413-ceec2fbe-9e84d7	wrong	REQ-38413-8.4.4.2-001	FiveGLean.E2E.xnHandover_ngap	a244cb8dcd50e72f	38c5ec68d6d946a9	4a96af822d570823	Says the path switch completes, not that transfers are relayed to the SMF.
 link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.4.2-010	FiveGLean.E2E.xnHandover_ngap	df11adbd2508d2b1	38c5ec68d6d946a9	4a96af822d570823	Says the path switch completes, not that the list is ignored.
 link	38413-ceec2fbe-9e84d7	hollow	REQ-38413-8.4.3.2-001	FiveGLean.E2E.n2Handover_ngap	93aeb87fb1db5c45	3a21051097ebcf68	32a8972da99b0bd7	One scenario reaching notify, not the general rule.
+batch	38413-ceec2fbe-527d52.c	aud-ceec2fbe	2026-12-23
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.1.2-013	FiveGLean.TS38413.PduSession.settleSetup	30a9a27bc76260cc	f2461960ca24fc22	1cbe7a7a127847ef	redUlOf := assignUl (fun _ => none) (t.redUl.toList ++ t.addRedUl) rbs
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.1.2-021	FiveGLean.TS38413.PduSession.settleSetup	537329eae1480e7d	f2461960ca24fc22	1cbe7a7a127847ef	integrityPerformed cfg s
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.3.2-034	FiveGLean.TS38413.PduSession.settleModify	e222c00fa2ab097a	1770795539a4813b	cbf935f71a7bb973	(if cfg.supports .addRedundantUlTnl then t.addRedUl.length else 0)
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.3.2-036	FiveGLean.TS38413.PduSession.settleModify	c346e2828e1c6e1c	1770795539a4813b	cbf935f71a7bb973	(if t.redUl.isSome && cfg.supports .redundantUlTnl then 1 else 0)
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.3.2-041	FiveGLean.TS38413.PduSession.settleModify	ade1b5e223677a97	1770795539a4813b	cbf935f71a7bb973	let pool := (if up == some .newTunnel then (t.upFail.map (·.ul)).toList else []) ++ t.addUl
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.1.2-076	FiveGLean.TS38413.PduSession.finishSetup	5ba0ae23ced6c3fe	b6f655abbe8a9a48	33ee1c239c43a84b	cfg.uliOpt
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.3.2-039	FiveGLean.TS38413.PduSession.modifyStep	7e1a22e24d43d9e2	b5df1a7a99f18060	d61a32a3f868b08f	| some .release => [GnbOut.triggerNotify e.id]
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.3.2-040	FiveGLean.TS38413.PduSession.modifyStep	924a23f6e574cf77	b5df1a7a99f18060	d61a32a3f868b08f	| some .move => [GnbOut.triggerModInd e.id]
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.1.2-065	FiveGLean.TS38413.PduSession.onSetupReq	d8693d4e5625cf51	671591a15c33d87e	2cb77fd9414d3a43	imsOuts cfg es
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.2.3.2-060	FiveGLean.TS38413.PduSession.onModReq	237cf6019f1b3189	81f735d56a9ffd3b	caf4ef77d310b44b	imsOuts cfg es
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.4.2.2-068	FiveGLean.TS38413.Mobility.tgtRequest	34d7555cb436c1d9	c3ad5661c9138203	ac69aa0adb06fa2f	let ids := if noPdu then [] else
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.4.1.4-001	FiveGLean.TS38413.Mobility.srcCommand	0951df14e1069352	0080d74392b2fc1b	1263d6bb35fdd433	if invalidTunnel cfg.codec m then
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-8.4.4.2-073	FiveGLean.TS38413.Mobility.pathSwitchAckRules	d95bcdbb9206252c	390cf4a427e755f3	fa3e50dc282b172f	key := "psLteSlAmbr"
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.2.2.12-002	FiveGLean.TS38413.General.relocAllowedNssaiRule	7b0edf948458140e	728b56462db1d83a	ce51d93784c988c7	lAMFCPRelocationIndication.has v "AllowedNSSAI"
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.2.2.12-003	FiveGLean.TS38413.General.relocPartiallyAllowedRule	7b0edf948458140e	a32a08e29c03abad	bf13e0eb7c88b40f	lAMFCPRelocationIndication.has v "Partially-Allowed-NSSAI"
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.1.12-003	FiveGLean.TS38413.General.additionalQosFlowInfoRule	62fdcbacf9deab76	a40780a52c5e7810	e3f6b985763b3d53	lQosFlowLevelQosParameters.has v "additionalQosFlowInformation"
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.1.18-003	FiveGLean.TS38413.General.dynCnPdbUlRule	b6322d3f3074b6dd	12168f77bc9a388f	32245ce71051b5a3	lDynamic5QIDescriptor.has v "CNPacketDelayBudgetUL"
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.1.28-002	FiveGLean.TS38413.General.nonDynCnPdbUlRule	b6322d3f3074b6dd	4d726c7a66697cb1	a9222ecfa7bc162f	lNonDynamic5QIDescriptor.has v "CNPacketDelayBudgetUL"
+link	38413-ceec2fbe-527d52.c	ok	REQ-38413-9.3.4.9-002	FiveGLean.TS38413.General.pathSwitchCnPdbUlRule	b6322d3f3074b6dd	8e42bc2557a9363f	40a600a6da14ac47	lQosFlowParametersItem.has v "CNPacketDelayBudgetUL"
