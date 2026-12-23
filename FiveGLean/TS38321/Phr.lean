@@ -113,6 +113,11 @@ structure PhrState where
   triggered : Bool := false
   mpeTriggered : Bool := false
   seenFirstResource : Bool := false
+  /-- Latest path loss change in dB since the last PHR transmission. -/
+  pathlossDb : Nat := 0
+  /-- Latest required power backoff change in dB since the last PHR transmission, on a cell with
+  UL resources or PUCCH. -/
+  backoffDb : Nat := 0
   deriving Repr, DecidableEq
 
 /-- The events that trigger a PHR unconditionally (5.4.6, list of events). -/
@@ -130,8 +135,9 @@ inductive PhrEvent where
 /-- Inputs of the procedure. -/
 inductive PhrInput where
   | event (e : PhrEvent)
-  /-- The path loss changed by `db` dB for some activated serving cell since
-  the last PHR, with UL resources for a new transmission available. -/
+  /-- The path loss changed by `db` dB since the last PHR for some activated serving cell whose
+  active DL BWP is not dormant; `ulResources`: the MAC entity has UL resources for a new
+  transmission. -/
   | pathlossChange (db : Nat) (ulResources : Bool)
   /-- The required power backoff changed by `db` dB since the last PHR on a
   cell with UL resources or PUCCH. -/
@@ -153,16 +159,55 @@ inductive PhrOutput where
   | generate (f : PhrFormat)
   deriving Repr, DecidableEq
 
-/-- The handler of the PHR procedure. -/
+/-- The path loss trigger: `phr-ProhibitTimer` is not running (it expires or has expired), the
+path loss has changed more than `phr-Tx-PowerFactorChange` dB (`db`, for a pathloss reference of
+an activated serving cell whose active DL BWP is not dormant, since the last PHR transmission), and
+the MAC entity has UL resources for a new transmission. -/
+@[req "REQ-38321-5.4.6-002"]
+def phrChangeTrigger (c : PhrConfig) (prohibitRunning : Bool) (db : Nat) (ulResources : Bool) :
+    Bool :=
+  !prohibitRunning && ulResources && decide (c.txPowerFactorChange < db)
+
+/-- The first UL resource for a new transmission since the last MAC reset starts
+`phr-PeriodicTimer`. -/
+@[req "REQ-38321-5.4.6-004"]
+def phrFirstResourceCmds (c : PhrConfig) (seenFirstResource : Bool) : List (TimerCmd PhrTimer) :=
+  if seenFirstResource then []
+  else match c.periodicTicks with | some v => [.start .periodic v] | none => []
+
+/-- Timer actions when a PHR is reported: `mpe-ProhibitTimer` for an MPE P-MPR report, then
+`phr-PeriodicTimer` and `phr-ProhibitTimer` (start or restart). -/
+@[req "REQ-38321-5.4.6-052" "REQ-38321-5.4.6-054" "REQ-38321-5.4.6-055"]
+def phrReportCmds (c : PhrConfig) (mpeReport : Bool) : List (TimerCmd PhrTimer) :=
+  (if mpeReport then [.start .mpeProhibit c.mpeProhibitTicks] else [])
+  ++ (match c.periodicTicks with | some v => [.start .periodic v] | none => [])
+  ++ [.start .prohibit c.prohibitTicks]
+
+/-- Cancellation when a PHR is reported: all triggered PHRs, including the triggered MPE P-MPR
+reporting; the changes are measured again from this transmission. -/
+@[req "REQ-38321-5.4.6-053" "REQ-38321-5.4.6-056"]
+def phrCancelAll (s : PhrState) : PhrState :=
+  { s with triggered := false, mpeTriggered := false, pathlossDb := 0, backoffDb := 0 }
+
+/-- During an ongoing SDT procedure (clause 5.27), when the UL grant(s) accommodate all pending
+data but not the PHR MAC CE plus its subheader in addition, all triggered PHRs are cancelled. -/
+@[req "REQ-38321-5.4.6-057"]
+def phrSdtCancel (sdtOngoing fitsData fitsPhrToo : Bool) (s : PhrState) : PhrState :=
+  if sdtOngoing && fitsData && !fitsPhrToo then
+    { s with triggered := false, mpeTriggered := false }
+  else s
+
+/-- The handler of the PHR procedure. A change seen while `phr-ProhibitTimer` runs is kept in the
+state and triggers the PHR at the first UL resource after the timer has expired. -/
 def phrHandle (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) :
     TEvent PhrInput PhrTimer → PhrState × List (TimerCmd PhrTimer) × List PhrOutput
   | .input (.event _) => ({ s with triggered := true }, [], [])
   | .input (.pathlossChange db res) =>
-    if !ctx.timers.isRunning .prohibit && res && decide (c.txPowerFactorChange < db)
-    then ({ s with triggered := true }, [], []) else (s, [], [])
+    ({ s with pathlossDb := db,
+              triggered := s.triggered ||
+                phrChangeTrigger c (ctx.timers.isRunning .prohibit) db res }, [], [])
   | .input (.powerBackoffChange db res) =>
-    if !ctx.timers.isRunning .prohibit && res && decide (c.txPowerFactorChange < db)
-    then ({ s with triggered := true }, [], []) else (s, [], [])
+    ({ s with backoffDb := if res then db else 0 }, [], [])
   | .input (.mpe pmpr prevPmpr change) =>
     -- the P-MPR is at least `mpe-Threshold`, or it changed by more than
     -- `phr-Tx-PowerFactorChange` dB due to the measured P-MPR being at least
@@ -172,75 +217,75 @@ def phrHandle (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) :
           (decide (c.txPowerFactorChange < change) && decide (c.mpeThreshold ≤ prevPmpr)))
     then ({ s with triggered := true, mpeTriggered := true }, [], []) else (s, [], [])
   | .input (.ulResources acc mp mt) =>
-    let startFirst : List (TimerCmd PhrTimer) :=
-      if s.seenFirstResource then []
-      else match c.periodicTicks with | some v => [.start .periodic v] | none => []
-    let s1 := { s with seenFirstResource := true }
-    if s.triggered && acc then
-      ({ s1 with triggered := false, mpeTriggered := false },
-        startFirst
-        ++ (if s.mpeTriggered then [.start .mpeProhibit c.mpeProhibitTicks] else [])
-        ++ (match c.periodicTicks with | some v => [.start .periodic v] | none => [])
-        ++ [.start .prohibit c.prohibitTicks],
+    let running := ctx.timers.isRunning .prohibit
+    let s1 := { s with seenFirstResource := true,
+                       triggered := s.triggered || phrChangeTrigger c running s.pathlossDb true
+                         || phrChangeTrigger c running s.backoffDb true }
+    if s1.triggered && acc then
+      (phrCancelAll s1,
+        phrFirstResourceCmds c s.seenFirstResource ++ phrReportCmds c s.mpeTriggered,
         [.generate (phrFormat c mp mt)])
-    else (s1, startFirst, [])
-  | .input .sdtGrantTooSmall => ({ s with triggered := false, mpeTriggered := false }, [], [])
+    else (s1, phrFirstResourceCmds c s.seenFirstResource, [])
+  | .input .sdtGrantTooSmall => (phrSdtCancel true true false s, [], [])
   -- since the last MAC reset (5.4.6): the next first UL resource starts `phr-PeriodicTimer`
-  | .input .macReset => ({ s with seenFirstResource := false }, [], [])
+  | .input .macReset => ({ s with seenFirstResource := false, pathlossDb := 0, backoffDb := 0 },
+      [], [])
   | .expiry .periodic => ({ s with triggered := true }, [], [])
   | .expiry _ => (s, [], [])
 
 /-- The PHR procedure as a timed machine. -/
-@[req "REQ-38321-5.4.6-001" "REQ-38321-5.4.6-002" "REQ-38321-5.4.6-003" "REQ-38321-5.4.6-004"
-  "REQ-38321-5.4.6-052" "REQ-38321-5.4.6-053" "REQ-38321-5.4.6-054" "REQ-38321-5.4.6-055"
-  "REQ-38321-5.4.6-056" "REQ-38321-5.4.6-057"]
 def PhrMachine (c : PhrConfig) : TimedMachine PhrState PhrInput PhrOutput PhrTimer where
   init := {}
   handle := phrHandle c
 
 /-- While `phr-ProhibitTimer` runs, a path loss change does not trigger a PHR. -/
-@[req "REQ-38321-5.4.6-002"]
 theorem pathloss_trigger_needs_prohibit_expired (c : PhrConfig) (ctx : TCtx PhrTimer)
     (s : PhrState) (db : Nat) (res : Bool) (h : ctx.timers.isRunning .prohibit = true) :
-    (phrHandle c ctx s (.input (.pathlossChange db res))).1 = s := by
-  simp [phrHandle, h]
+    (phrHandle c ctx s (.input (.pathlossChange db res))).1.triggered = s.triggered := by
+  simp [phrHandle, phrChangeTrigger, h]
+
+/-- A path loss change seen while the prohibit timer ran is not lost: the first UL resource after
+the timer stopped triggers and generates the PHR. -/
+theorem pathloss_change_kept (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
+    (mp mt : Bool) (hr : ctx.timers.isRunning .prohibit = false)
+    (h : c.txPowerFactorChange < s.pathlossDb) :
+    (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+      = [.generate (phrFormat c mp mt)] := by
+  simp [phrHandle, phrChangeTrigger, hr, h]
 
 /-- Generating a PHR cancels all triggered PHRs (and MPE P-MPR reports). -/
-@[req "REQ-38321-5.4.6-056" "REQ-38321-5.4.6-053"]
 theorem generate_cancels_all (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
     (mp mt : Bool) (h : s.triggered = true) :
     (phrHandle c ctx s (.input (.ulResources true mp mt))).1.triggered = false := by
-  simp [phrHandle, h]
+  simp [phrHandle, phrCancelAll, h]
 
 /-- Generating a PHR restarts `phr-ProhibitTimer`. -/
-@[req "REQ-38321-5.4.6-055"]
 theorem generate_restarts_prohibit (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
     (mp mt : Bool) (h : s.triggered = true) :
     TimerCmd.start PhrTimer.prohibit c.prohibitTicks ∈
       (phrHandle c ctx s (.input (.ulResources true mp mt))).2.1 := by
-  simp [phrHandle, h]
+  simp [phrHandle, phrReportCmds, h]
 
 /-- The first uplink resource for a new transmission since the MAC reset starts
 `phr-PeriodicTimer`. -/
-@[req "REQ-38321-5.4.6-004"]
 theorem first_resource_starts_periodic (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
     (acc mp mt : Bool) (v : Nat) (hv : c.periodicTicks = some v)
     (h : s.seenFirstResource = false) :
     TimerCmd.start PhrTimer.periodic v ∈
       (phrHandle c ctx s (.input (.ulResources acc mp mt))).2.1 := by
   unfold phrHandle
-  simp only [h, hv]
+  simp only [phrFirstResourceCmds, h, hv]
   split <;> simp
 
-/-- A PHR MAC CE is generated only if one was triggered. -/
-@[req "REQ-38321-5.4.6-003"]
+/-- A PHR MAC CE is generated only if one was triggered, before or by this UL resource. -/
 theorem generate_requires_trigger (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
     (acc mp mt : Bool) (f : PhrFormat)
     (h : PhrOutput.generate f ∈ (phrHandle c ctx s (.input (.ulResources acc mp mt))).2.2) :
-    s.triggered = true := by
-  simp only [phrHandle] at h
-  by_cases ht : s.triggered = true ∧ acc = true
-  · exact ht.1
-  · simp [ht] at h
+    (s.triggered || phrChangeTrigger c (ctx.timers.isRunning .prohibit) s.pathlossDb true
+      || phrChangeTrigger c (ctx.timers.isRunning .prohibit) s.backoffDb true) = true := by
+  cases ht : (s.triggered || phrChangeTrigger c (ctx.timers.isRunning .prohibit) s.pathlossDb true
+      || phrChangeTrigger c (ctx.timers.isRunning .prohibit) s.backoffDb true)
+  · simp [phrHandle, ht] at h
+  · rfl
 
 end FiveGLean.TS38321

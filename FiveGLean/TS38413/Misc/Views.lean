@@ -211,7 +211,7 @@ ASN.1 definition and the IEs are put in the order of the definition. UE NGAP
 IDs are given by the two optional arguments. -/
 def mkMsg (ep : EP) (k : MsgKind) (ies : List (Nat × Val))
     (amfUe ranUe : Option Nat := none) : NgMsg :=
-  let sorted := (ies.toArray.qsort fun a b => shapeIndex ep k a.1 < shapeIndex ep k b.1).toList
+  let sorted := ies.mergeSort fun a b => decide (shapeIndex ep k a.1 ≤ shapeIndex ep k b.1)
   { ep := ep, kind := k, amfUeId := amfUe, ranUeId := ranUe,
     ies := sorted.map fun (i, v) =>
       ⟨i, ((ieShape ep k).find? (·.1 == i)).elim .ignore (·.2.1), v⟩ }
@@ -315,6 +315,8 @@ structure MdtConf where
   nr : Option MdtNr
   eutraPresent : Bool
   eutraActivation : Option MdtActivation
+  /-- The *Signalling Based MDT PLMN List* of the E-UTRA configuration. -/
+  eutraPlmnList : Option Val
   mnOnly : Bool
   /-- The whole `MDT-Configuration` value (for the nested items, see `MdtItem`). -/
   raw : Val
@@ -351,6 +353,7 @@ def mdtConf? (v : Val) : Option MdtConf :=
     let ext := V.ext v 2
     some { nr, eutraPresent := eu,
            eutraActivation := (V.field? v 1) >>= (fun e => (V.field? e 0) >>= mdtActivation?),
+           eutraPlmnList := (V.field? v 1) >>= (fun e => V.field? e 3),
            mnOnly := (ext.lookup idMNonlyMDTcollection) == some (.enum 0), raw := v }
   | _ => none
 

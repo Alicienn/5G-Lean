@@ -42,22 +42,22 @@ structure CqiEntry where
   deriving DecidableEq, Repr
 
 /-- Table 5.2.2.1-2: 4-bit CQI table, rows for CQI indices 1 to 4. -/
-@[req "REQ-38214-5.2.2.1-031" "REQ-38214-5.2.2.1-032" "REQ-38214-5.2.2.1-033" "REQ-38214-5.2.2.1-034"]
+@[req "REQ-38214-5.2.2.1-034" "REQ-38214-5.2.2.1-035" "REQ-38214-5.2.2.1-036" "REQ-38214-5.2.2.1-037"]
 def cqiRows1a : List CqiEntry :=
   [⟨2, 78, 1523⟩, ⟨2, 120, 2344⟩, ⟨2, 193, 3770⟩, ⟨2, 308, 6016⟩]
 
 /-- Table 5.2.2.1-2: 4-bit CQI table, rows for CQI indices 5 to 8. -/
-@[req "REQ-38214-5.2.2.1-035" "REQ-38214-5.2.2.1-036" "REQ-38214-5.2.2.1-037" "REQ-38214-5.2.2.1-038"]
+@[req "REQ-38214-5.2.2.1-038" "REQ-38214-5.2.2.1-039" "REQ-38214-5.2.2.1-040" "REQ-38214-5.2.2.1-041"]
 def cqiRows1b : List CqiEntry :=
   [⟨2, 449, 8770⟩, ⟨2, 602, 11758⟩, ⟨4, 378, 14766⟩, ⟨4, 490, 19141⟩]
 
 /-- Table 5.2.2.1-2: 4-bit CQI table, rows for CQI indices 9 to 12. -/
-@[req "REQ-38214-5.2.2.1-039" "REQ-38214-5.2.2.1-040" "REQ-38214-5.2.2.1-041" "REQ-38214-5.2.2.1-042"]
+@[req "REQ-38214-5.2.2.1-042" "REQ-38214-5.2.2.1-043" "REQ-38214-5.2.2.1-044" "REQ-38214-5.2.2.1-045"]
 def cqiRows1c : List CqiEntry :=
   [⟨4, 616, 24063⟩, ⟨6, 466, 27305⟩, ⟨6, 567, 33223⟩, ⟨6, 666, 39023⟩]
 
 /-- Table 5.2.2.1-2: 4-bit CQI table, rows for CQI indices 13 to 15. -/
-@[req "REQ-38214-5.2.2.1-028" "REQ-38214-5.2.2.1-043" "REQ-38214-5.2.2.1-044" "REQ-38214-5.2.2.1-045"]
+@[req "REQ-38214-5.2.2.1-046" "REQ-38214-5.2.2.1-047" "REQ-38214-5.2.2.1-048"]
 def cqiRows1d : List CqiEntry :=
   [⟨6, 772, 45234⟩, ⟨6, 873, 51152⟩, ⟨6, 948, 55547⟩]
 
@@ -66,22 +66,22 @@ def cqiRows1 : List CqiEntry :=
   cqiRows1a ++ cqiRows1b ++ cqiRows1c ++ cqiRows1d
 
 /-- Table 5.2.2.1-3: 4-bit CQI table 2, rows for CQI indices 1 to 4. -/
-@[req "REQ-38214-5.2.2.1-049" "REQ-38214-5.2.2.1-050" "REQ-38214-5.2.2.1-051" "REQ-38214-5.2.2.1-052"]
+@[req "REQ-38214-5.2.2.1-055" "REQ-38214-5.2.2.1-056" "REQ-38214-5.2.2.1-057" "REQ-38214-5.2.2.1-058"]
 def cqiRows2a : List CqiEntry :=
   [⟨2, 78, 1523⟩, ⟨2, 193, 3770⟩, ⟨2, 449, 8770⟩, ⟨4, 378, 14766⟩]
 
 /-- Table 5.2.2.1-3: 4-bit CQI table 2, rows for CQI indices 5 to 8. -/
-@[req "REQ-38214-5.2.2.1-053" "REQ-38214-5.2.2.1-054" "REQ-38214-5.2.2.1-055" "REQ-38214-5.2.2.1-056"]
+@[req "REQ-38214-5.2.2.1-059" "REQ-38214-5.2.2.1-060" "REQ-38214-5.2.2.1-061" "REQ-38214-5.2.2.1-062"]
 def cqiRows2b : List CqiEntry :=
   [⟨4, 490, 19141⟩, ⟨4, 616, 24063⟩, ⟨6, 466, 27305⟩, ⟨6, 567, 33223⟩]
 
 /-- Table 5.2.2.1-3: 4-bit CQI table 2, rows for CQI indices 9 to 12. -/
-@[req "REQ-38214-5.2.2.1-057" "REQ-38214-5.2.2.1-058" "REQ-38214-5.2.2.1-059" "REQ-38214-5.2.2.1-060"]
+@[req "REQ-38214-5.2.2.1-063" "REQ-38214-5.2.2.1-064" "REQ-38214-5.2.2.1-065" "REQ-38214-5.2.2.1-066"]
 def cqiRows2c : List CqiEntry :=
   [⟨6, 666, 39023⟩, ⟨6, 772, 45234⟩, ⟨6, 873, 51152⟩, ⟨8, 711, 55547⟩]
 
 /-- Table 5.2.2.1-3: 4-bit CQI table 2, rows for CQI indices 13 to 15. -/
-@[req "REQ-38214-5.2.2.1-046" "REQ-38214-5.2.2.1-061" "REQ-38214-5.2.2.1-062" "REQ-38214-5.2.2.1-063"]
+@[req "REQ-38214-5.2.2.1-067" "REQ-38214-5.2.2.1-068" "REQ-38214-5.2.2.1-069"]
 def cqiRows2d : List CqiEntry :=
   [⟨8, 797, 62266⟩, ⟨8, 885, 69141⟩, ⟨8, 948, 74063⟩]
 
@@ -90,22 +90,22 @@ def cqiRows2 : List CqiEntry :=
   cqiRows2a ++ cqiRows2b ++ cqiRows2c ++ cqiRows2d
 
 /-- Table 5.2.2.1-4: 4-bit CQI table 3, rows for CQI indices 1 to 4. -/
-@[req "REQ-38214-5.2.2.1-067" "REQ-38214-5.2.2.1-068" "REQ-38214-5.2.2.1-069" "REQ-38214-5.2.2.1-070"]
+@[req "REQ-38214-5.2.2.1-076" "REQ-38214-5.2.2.1-077" "REQ-38214-5.2.2.1-078" "REQ-38214-5.2.2.1-079"]
 def cqiRows3a : List CqiEntry :=
   [⟨2, 30, 586⟩, ⟨2, 50, 977⟩, ⟨2, 78, 1523⟩, ⟨2, 120, 2344⟩]
 
 /-- Table 5.2.2.1-4: 4-bit CQI table 3, rows for CQI indices 5 to 8. -/
-@[req "REQ-38214-5.2.2.1-071" "REQ-38214-5.2.2.1-072" "REQ-38214-5.2.2.1-073" "REQ-38214-5.2.2.1-074"]
+@[req "REQ-38214-5.2.2.1-080" "REQ-38214-5.2.2.1-081" "REQ-38214-5.2.2.1-082" "REQ-38214-5.2.2.1-083"]
 def cqiRows3b : List CqiEntry :=
   [⟨2, 193, 3770⟩, ⟨2, 308, 6016⟩, ⟨2, 449, 8770⟩, ⟨2, 602, 11758⟩]
 
 /-- Table 5.2.2.1-4: 4-bit CQI table 3, rows for CQI indices 9 to 12. -/
-@[req "REQ-38214-5.2.2.1-075" "REQ-38214-5.2.2.1-076" "REQ-38214-5.2.2.1-077" "REQ-38214-5.2.2.1-078"]
+@[req "REQ-38214-5.2.2.1-084" "REQ-38214-5.2.2.1-085" "REQ-38214-5.2.2.1-086" "REQ-38214-5.2.2.1-087"]
 def cqiRows3c : List CqiEntry :=
   [⟨4, 378, 14766⟩, ⟨4, 490, 19141⟩, ⟨4, 616, 24063⟩, ⟨6, 466, 27305⟩]
 
 /-- Table 5.2.2.1-4: 4-bit CQI table 3, rows for CQI indices 13 to 15. -/
-@[req "REQ-38214-5.2.2.1-064" "REQ-38214-5.2.2.1-079" "REQ-38214-5.2.2.1-080" "REQ-38214-5.2.2.1-081"]
+@[req "REQ-38214-5.2.2.1-088" "REQ-38214-5.2.2.1-089" "REQ-38214-5.2.2.1-090"]
 def cqiRows3d : List CqiEntry :=
   [⟨6, 567, 33223⟩, ⟨6, 666, 39023⟩, ⟨6, 772, 45234⟩]
 
@@ -114,22 +114,22 @@ def cqiRows3 : List CqiEntry :=
   cqiRows3a ++ cqiRows3b ++ cqiRows3c ++ cqiRows3d
 
 /-- Table 5.2.2.1-5: 4-bit CQI table 4 (the spec prints 0.377 and 0.877 for indices 2 and 3), rows for CQI indices 1 to 4. -/
-@[req "REQ-38214-5.2.2.1-085" "REQ-38214-5.2.2.1-086" "REQ-38214-5.2.2.1-087" "REQ-38214-5.2.2.1-088"]
+@[req "REQ-38214-5.2.2.1-097" "REQ-38214-5.2.2.1-098" "REQ-38214-5.2.2.1-099" "REQ-38214-5.2.2.1-100"]
 def cqiRows4a : List CqiEntry :=
   [⟨2, 78, 1523⟩, ⟨2, 193, 3770⟩, ⟨2, 449, 8770⟩, ⟨4, 378, 14766⟩]
 
 /-- Table 5.2.2.1-5: 4-bit CQI table 4 (the spec prints 0.377 and 0.877 for indices 2 and 3), rows for CQI indices 5 to 8. -/
-@[req "REQ-38214-5.2.2.1-089" "REQ-38214-5.2.2.1-090" "REQ-38214-5.2.2.1-091" "REQ-38214-5.2.2.1-092"]
+@[req "REQ-38214-5.2.2.1-101" "REQ-38214-5.2.2.1-102" "REQ-38214-5.2.2.1-103" "REQ-38214-5.2.2.1-104"]
 def cqiRows4b : List CqiEntry :=
   [⟨4, 616, 24063⟩, ⟨6, 567, 33223⟩, ⟨6, 666, 39023⟩, ⟨6, 772, 45234⟩]
 
 /-- Table 5.2.2.1-5: 4-bit CQI table 4 (the spec prints 0.377 and 0.877 for indices 2 and 3), rows for CQI indices 9 to 12. -/
-@[req "REQ-38214-5.2.2.1-093" "REQ-38214-5.2.2.1-094" "REQ-38214-5.2.2.1-095" "REQ-38214-5.2.2.1-096"]
+@[req "REQ-38214-5.2.2.1-105" "REQ-38214-5.2.2.1-106" "REQ-38214-5.2.2.1-107" "REQ-38214-5.2.2.1-108"]
 def cqiRows4c : List CqiEntry :=
   [⟨6, 873, 51152⟩, ⟨8, 711, 55547⟩, ⟨8, 797, 62266⟩, ⟨8, 885, 69141⟩]
 
 /-- Table 5.2.2.1-5: 4-bit CQI table 4 (the spec prints 0.377 and 0.877 for indices 2 and 3), rows for CQI indices 13 to 15. -/
-@[req "REQ-38214-5.2.2.1-082" "REQ-38214-5.2.2.1-097" "REQ-38214-5.2.2.1-098" "REQ-38214-5.2.2.1-099"]
+@[req "REQ-38214-5.2.2.1-109" "REQ-38214-5.2.2.1-110" "REQ-38214-5.2.2.1-111"]
 def cqiRows4d : List CqiEntry :=
   [⟨8, 948, 74063⟩, ⟨10, 853, 83301⟩, ⟨10, 948, 92578⟩]
 
@@ -146,6 +146,7 @@ def CqiTable.rows : CqiTable → List CqiEntry
   | .table4 => cqiRows4
 
 /-- The row of a CQI index; `none` for index 0 ("out of range") and for indices above 15. -/
+@[req "REQ-38214-5.2.2.1-033" "REQ-38214-5.2.2.1-054" "REQ-38214-5.2.2.1-075" "REQ-38214-5.2.2.1-096"]
 def CqiTable.entry (t : CqiTable) (i : Nat) : Option CqiEntry :=
   if i = 0 then none else t.rows[i - 1]?
 
@@ -169,8 +170,16 @@ def cqiSelectAux (ok : Nat → Bool) : Nat → Nat
 modulation scheme, target code rate and transport block size "could be received" (predicate
 `ok`, implementation dependent) with a block error probability not above the target of the
 table; 0 ("out of range") if no index qualifies. -/
-@[req "REQ-38214-5.2.2.1-004" "REQ-38214-5.2.2.1-005"]
+@[req "REQ-38214-5.2.2.1-004"]
 def cqiSelect (ok : Nat → Bool) : Nat := cqiSelectAux ok 15
+
+/-- The CQI index to report when `blockError i` is the transport block error probability, as a
+fraction `(num, den)`, with which the combination of CQI index `i` would be received: the highest
+index whose probability does not exceed the target of the configured table. -/
+@[req "REQ-38214-5.2.2.1-005"]
+def cqiReport (table : CqiTable) (blockError : Nat → Nat × Nat) : Nat :=
+  cqiSelect fun i =>
+    decide ((blockError i).1 * table.blerTarget.2 ≤ table.blerTarget.1 * (blockError i).2)
 
 theorem cqiSelectAux_le (ok : Nat → Bool) (n : Nat) : cqiSelectAux ok n ≤ n := by
   induction n with
@@ -272,7 +281,7 @@ def CqiOffsetLevel.contains : CqiOffsetLevel → Int → Bool
 
 /-- Encoder of the 2-bit sub-band differential CQI: offset level `s − w` with `s` the sub-band
 CQI index and `w` the wideband CQI index. -/
-@[req "REQ-38214-5.2.2.1-012" "REQ-38214-5.2.2.1-013" "REQ-38214-5.2.2.1-014"]
+@[req "REQ-38214-5.2.2.1-013"]
 def cqiDiffEncode (wideband sub : Nat) : Fin 4 :=
   if sub = wideband then 0
   else if sub = wideband + 1 then 1
@@ -299,9 +308,20 @@ theorem cqiOffsetLevel_unique (d : Int) (v w : Fin 4)
   rcases h4 v with rfl | rfl | rfl | rfl <;> rcases h4 w with rfl | rfl | rfl | rfl <;>
     first | rfl | (simp [cqiOffsetLevel, CqiOffsetLevel.contains] at hv hw; omega)
 
-/-- The sub-band CQI of a given 4-bit report: a CQI index of the configured table
-(`cqi-BitsPerSubband` configured). -/
-@[req "REQ-38214-5.2.2.1-021" "REQ-38214-5.2.2.1-022"]
-def subbandCqiValid (i : Nat) : Bool := i < 16
+/-- What is reported for one sub-band. -/
+inductive SubbandCqi where
+  /-- The 2-bit sub-band differential CQI. -/
+  | differential (value : Fin 4)
+  /-- A CQI index of the table selected by `cqi-Table`. -/
+  | index (table : CqiTable) (value : Fin 16)
+  deriving DecidableEq, Repr
+
+/-- The report for one sub-band with CQI index `sub`: the 4-bit index itself when
+`cqi-BitsPerSubband` is configured, otherwise the 2-bit differential to the wideband index. -/
+@[req "REQ-38214-5.2.2.1-012" "REQ-38214-5.2.2.1-021" "REQ-38214-5.2.2.1-022"]
+def subbandReport (bitsPerSubbandConfigured : Bool) (table : CqiTable) (wideband : Nat)
+    (sub : Fin 16) : SubbandCqi :=
+  if bitsPerSubbandConfigured then .index table sub
+  else .differential (cqiDiffEncode wideband sub.val)
 
 end FiveGLean.TS38214

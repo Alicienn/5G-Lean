@@ -18,6 +18,10 @@ produces an effect, and that no reception produces none (`macReceive none = []`)
 what the SP resource set identifier fields of 6.1.3.12, 6.1.3.19 and 6.1.3.87 designate, the
 transport channels of a MAC entity (4.2.2) and the network side activation of the SCG (5.29).
 
+The `net_5_18_*` theorems only say that a control element the network sends has an effect;
+they are not links to the sentences that say what each control element does (those are on
+`CeProcedures`).
+
 Main theorems: `macReceive_none`, `net_5_18_2_001` (and its siblings), `macTotals_dl`,
 `macTotals_ltm_ul`, `scgNetwork_none`.
 -/
@@ -38,44 +42,37 @@ theorem macReceive_some (ce : Ce) : macReceive (some ce) = onCe ce := rfl
 
 /-! ## The network may send a control element (5.18) -/
 
-@[req "REQ-38321-5.18.2-001"]
 theorem net_5_18_2_001 (x0 : SpCsiRsCsiImActivationDeactivation) :
     ((Ce.spCsiRsCsiImActivationDeactivation x0).kind.clause518 = some "5.18.2" ∧ onCe (Ce.spCsiRsCsiImActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spCsiRsCsiImActivationDeactivation x0)) = onCe (Ce.spCsiRsCsiImActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.3-001"]
 theorem net_5_18_3_001 (x0 : AperiodicCsiTriggerStateSubselection) :
     ((Ce.aperiodicCsiTriggerStateSubselection x0).kind.clause518 = some "5.18.3" ∧ onCe (Ce.aperiodicCsiTriggerStateSubselection x0) ≠ [] ∧ macReceive (some (Ce.aperiodicCsiTriggerStateSubselection x0)) = onCe (Ce.aperiodicCsiTriggerStateSubselection x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.4-001"]
 theorem net_5_18_4_001 (x0 : TciStatesActivationDeactivationPdsch) :
     ((Ce.tciStatesActivationDeactivationPdsch x0).kind.clause518 = some "5.18.4" ∧ onCe (Ce.tciStatesActivationDeactivationPdsch x0) ≠ [] ∧ macReceive (some (Ce.tciStatesActivationDeactivationPdsch x0)) = onCe (Ce.tciStatesActivationDeactivationPdsch x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.4-002"]
 theorem net_5_18_4_002 (x0 : EnhancedTciStatesActivationDeactivationPdsch) :
     ((Ce.enhancedTciStatesActivationDeactivationPdsch x0).kind.clause518 = some "5.18.4" ∧ onCe (Ce.enhancedTciStatesActivationDeactivationPdsch x0) ≠ [] ∧ macReceive (some (Ce.enhancedTciStatesActivationDeactivationPdsch x0)) = onCe (Ce.enhancedTciStatesActivationDeactivationPdsch x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.5-001"]
 theorem net_5_18_5_001 (x0 : TciStateIndicationPdcch) (x1 : CrossRrhTciStateIndicationPdcch) :
     ((Ce.tciStateIndicationPdcch x0).kind.clause518 = some "5.18.5" ∧ onCe (Ce.tciStateIndicationPdcch x0) ≠ [] ∧ macReceive (some (Ce.tciStateIndicationPdcch x0)) = onCe (Ce.tciStateIndicationPdcch x0)) ∧
     ((Ce.crossRrhTciStateIndicationPdcch x1).kind.clause518 = some "5.18.5" ∧ onCe (Ce.crossRrhTciStateIndicationPdcch x1) ≠ [] ∧ macReceive (some (Ce.crossRrhTciStateIndicationPdcch x1)) = onCe (Ce.crossRrhTciStateIndicationPdcch x1)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, ⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.5-002"]
 theorem net_5_18_5_002 (x0 : EnhancedTciStatesIndicationPdcch) :
     ((Ce.enhancedTciStatesIndicationPdcch x0).kind.clause518 = some "5.18.5" ∧ onCe (Ce.enhancedTciStatesIndicationPdcch x0) ≠ [] ∧ macReceive (some (Ce.enhancedTciStatesIndicationPdcch x0)) = onCe (Ce.enhancedTciStatesIndicationPdcch x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.6-001"]
 theorem net_5_18_6_001 (x0 : SpCsiReportingPucchActivationDeactivation) (x1 : EnhancedSpCsiReportingPucchActivationDeactivation) :
     ((Ce.spCsiReportingPucchActivationDeactivation x0).kind.clause518 = some "5.18.6" ∧ onCe (Ce.spCsiReportingPucchActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spCsiReportingPucchActivationDeactivation x0)) = onCe (Ce.spCsiReportingPucchActivationDeactivation x0)) ∧
     ((Ce.enhancedSpCsiReportingPucchActivationDeactivation x1).kind.clause518 = some "5.18.6" ∧ onCe (Ce.enhancedSpCsiReportingPucchActivationDeactivation x1) ≠ [] ∧ macReceive (some (Ce.enhancedSpCsiReportingPucchActivationDeactivation x1)) = onCe (Ce.enhancedSpCsiReportingPucchActivationDeactivation x1)) ∧
@@ -103,7 +100,6 @@ structure SpCsiPucchState where
 /-- The network may activate a configuration configured with measurement prediction only when the
 UE reported its applicability (TS 38.331); deactivation, and configurations without measurement
 prediction, are not restricted. -/
-@[req "REQ-38321-5.18.6-002"]
 def spCsiNetworkMayActivate (c : SpCsiPucchCfg) (applicableReportedByUe : Bool) (activate : Bool) : Bool :=
   !activate || !c.measPrediction || applicableReportedByUe
 
@@ -153,160 +149,134 @@ def spCsiOnCe (c : SpCsiPucchCfg) (st : SpCsiPucchState) (ce : Ce) (si : Bool) (
   | .enhancedSpCsiReportingPucchActivationDeactivation _ => spCsiApplyEnh c si n
   | _ => st
 
-@[req "REQ-38321-5.18.7-001"]
 theorem net_5_18_7_001 (x0 : SpSrsActivationDeactivation) :
     ((Ce.spSrsActivationDeactivation x0).kind.clause518 = some "5.18.7" ∧ onCe (Ce.spSrsActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spSrsActivationDeactivation x0)) = onCe (Ce.spSrsActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.7-002"]
 theorem net_5_18_7_002 (x0 : EnhancedSpApSrsSpatialRelationIndication) :
     ((Ce.enhancedSpApSrsSpatialRelationIndication x0).kind.clause518 = some "5.18.7" ∧ onCe (Ce.enhancedSpApSrsSpatialRelationIndication x0) ≠ [] ∧ macReceive (some (Ce.enhancedSpApSrsSpatialRelationIndication x0)) = onCe (Ce.enhancedSpApSrsSpatialRelationIndication x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.7-003"]
 theorem net_5_18_7_003 (x0 : SpApSrsTciStateIndication) :
     ((Ce.spApSrsTciStateIndication x0).kind.clause518 = some "5.18.7" ∧ onCe (Ce.spApSrsTciStateIndication x0) ≠ [] ∧ macReceive (some (Ce.spApSrsTciStateIndication x0)) = onCe (Ce.spApSrsTciStateIndication x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.7-004"]
 theorem net_5_18_7_004 (x0 : EnhancedSpApSrsSpatialRelationIndication) :
     ((Ce.enhancedSpApSrsSpatialRelationIndication x0).kind.clause518 = some "5.18.7" ∧ onCe (Ce.enhancedSpApSrsSpatialRelationIndication x0) ≠ [] ∧ macReceive (some (Ce.enhancedSpApSrsSpatialRelationIndication x0)) = onCe (Ce.enhancedSpApSrsSpatialRelationIndication x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.8-001"]
 theorem net_5_18_8_001 (x0 : PucchSpatialRelationActivationDeactivation) :
     ((Ce.pucchSpatialRelationActivationDeactivation x0).kind.clause518 = some "5.18.8" ∧ onCe (Ce.pucchSpatialRelationActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.pucchSpatialRelationActivationDeactivation x0)) = onCe (Ce.pucchSpatialRelationActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.8-002"]
 theorem net_5_18_8_002 (x0 : EnhancedPucchSpatialRelationActivationDeactivation) :
     ((Ce.enhancedPucchSpatialRelationActivationDeactivation x0).kind.clause518 = some "5.18.8" ∧ onCe (Ce.enhancedPucchSpatialRelationActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.enhancedPucchSpatialRelationActivationDeactivation x0)) = onCe (Ce.enhancedPucchSpatialRelationActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.8-003"]
 theorem net_5_18_8_003 (x0 : PucchSpatialRelationActivationDeactivationMultiTrp) :
     ((Ce.pucchSpatialRelationActivationDeactivationMultiTrp x0).kind.clause518 = some "5.18.8" ∧ onCe (Ce.pucchSpatialRelationActivationDeactivationMultiTrp x0) ≠ [] ∧ macReceive (some (Ce.pucchSpatialRelationActivationDeactivationMultiTrp x0)) = onCe (Ce.pucchSpatialRelationActivationDeactivationMultiTrp x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.9-001"]
 theorem net_5_18_9_001 (x0 : SpZpCsiRsActivationDeactivation) :
     ((Ce.spZpCsiRsActivationDeactivation x0).kind.clause518 = some "5.18.9" ∧ onCe (Ce.spZpCsiRsActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spZpCsiRsActivationDeactivation x0)) = onCe (Ce.spZpCsiRsActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.10-001"]
 theorem net_5_18_10_001 (x0 : RecommendedBitRate) :
     ((Ce.recommendedBitRate x0).kind.clause518 = some "5.18.10" ∧ onCe (Ce.recommendedBitRate x0) ≠ [] ∧ macReceive (some (Ce.recommendedBitRate x0)) = onCe (Ce.recommendedBitRate x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.14-001"]
 theorem net_5_18_14_001 (x0 : SrsPathlossReferenceRsUpdate) :
     ((Ce.srsPathlossReferenceRsUpdate x0).kind.clause518 = some "5.18.14" ∧ onCe (Ce.srsPathlossReferenceRsUpdate x0) ≠ [] ∧ macReceive (some (Ce.srsPathlossReferenceRsUpdate x0)) = onCe (Ce.srsPathlossReferenceRsUpdate x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.15-001"]
 theorem net_5_18_15_001 (x0 : PuschPathlossReferenceRsUpdate) :
     ((Ce.puschPathlossReferenceRsUpdate x0).kind.clause518 = some "5.18.15" ∧ onCe (Ce.puschPathlossReferenceRsUpdate x0) ≠ [] ∧ macReceive (some (Ce.puschPathlossReferenceRsUpdate x0)) = onCe (Ce.puschPathlossReferenceRsUpdate x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.16-001"]
 theorem net_5_18_16_001 (x0 : ServingCellSetSrsSpatialRelationIndication) (x1 : ServingCellSetSrsTciStateIndication) :
     ((Ce.servingCellSetSrsSpatialRelationIndication x0).kind.clause518 = some "5.18.16" ∧ onCe (Ce.servingCellSetSrsSpatialRelationIndication x0) ≠ [] ∧ macReceive (some (Ce.servingCellSetSrsSpatialRelationIndication x0)) = onCe (Ce.servingCellSetSrsSpatialRelationIndication x0)) ∧
     ((Ce.servingCellSetSrsTciStateIndication x1).kind.clause518 = some "5.18.16" ∧ onCe (Ce.servingCellSetSrsTciStateIndication x1) ≠ [] ∧ macReceive (some (Ce.servingCellSetSrsTciStateIndication x1)) = onCe (Ce.servingCellSetSrsTciStateIndication x1)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, ⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.17-001"]
 theorem net_5_18_17_001 (x0 : SpPositioningSrsActivationDeactivation) :
     ((Ce.spPositioningSrsActivationDeactivation x0).kind.clause518 = some "5.18.17" ∧ onCe (Ce.spPositioningSrsActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spPositioningSrsActivationDeactivation x0)) = onCe (Ce.spPositioningSrsActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.22-001"]
 theorem net_5_18_22_001 (x0 : PucchPowerControlSetUpdateMultiTrp) :
     ((Ce.pucchPowerControlSetUpdateMultiTrp x0).kind.clause518 = some "5.18.22" ∧ onCe (Ce.pucchPowerControlSetUpdateMultiTrp x0) ≠ [] ∧ macReceive (some (Ce.pucchPowerControlSetUpdateMultiTrp x0)) = onCe (Ce.pucchPowerControlSetUpdateMultiTrp x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.23-001"]
 theorem net_5_18_23_001 (x0 : UnifiedTciStatesActivationDeactivation) :
     ((Ce.unifiedTciStatesActivationDeactivation x0).kind.clause518 = some "5.18.23" ∧ onCe (Ce.unifiedTciStatesActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.unifiedTciStatesActivationDeactivation x0)) = onCe (Ce.unifiedTciStatesActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.24-001"]
 theorem net_5_18_24_001 (x0 : DifferentialKoffset) :
     ((Ce.differentialKoffset x0).kind.clause518 = some "5.18.24" ∧ onCe (Ce.differentialKoffset x0) ≠ [] ∧ macReceive (some (Ce.differentialKoffset x0)) = onCe (Ce.differentialKoffset x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.25-001"]
 theorem net_5_18_25_001 (x0 : BfdRsIndication) :
     ((Ce.bfdRsIndication x0).kind.clause518 = some "5.18.25" ∧ onCe (Ce.bfdRsIndication x0) ≠ [] ∧ macReceive (some (Ce.bfdRsIndication x0)) = onCe (Ce.bfdRsIndication x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.33-001"]
 theorem net_5_18_33_001 (x0 : EnhancedUnifiedTciJoint) (x1 : EnhancedUnifiedTciSeparate) :
     ((Ce.enhancedUnifiedTciJoint x0).kind.clause518 = some "5.18.33" ∧ onCe (Ce.enhancedUnifiedTciJoint x0) ≠ [] ∧ macReceive (some (Ce.enhancedUnifiedTciJoint x0)) = onCe (Ce.enhancedUnifiedTciJoint x0)) ∧
     ((Ce.enhancedUnifiedTciSeparate x1).kind.clause518 = some "5.18.33" ∧ onCe (Ce.enhancedUnifiedTciSeparate x1) ≠ [] ∧ macReceive (some (Ce.enhancedUnifiedTciSeparate x1)) = onCe (Ce.enhancedUnifiedTciSeparate x1)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, ⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.37-001"]
 theorem net_5_18_37_001 (x0 : AggregatedSpPositioningSrsActivationDeactivation) :
     ((Ce.aggregatedSpPositioningSrsActivationDeactivation x0).kind.clause518 = some "5.18.37" ∧ onCe (Ce.aggregatedSpPositioningSrsActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.aggregatedSpPositioningSrsActivationDeactivation x0)) = onCe (Ce.aggregatedSpPositioningSrsActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.38-001"]
 theorem net_5_18_38_001 (x0 : SpCsiRsCsiImActivationDeactivationCandidateCell) :
     ((Ce.spCsiRsCsiImActivationDeactivationCandidateCell x0).kind.clause518 = some "5.18.38" ∧ onCe (Ce.spCsiRsCsiImActivationDeactivationCandidateCell x0) ≠ [] ∧ macReceive (some (Ce.spCsiRsCsiImActivationDeactivationCandidateCell x0)) = onCe (Ce.spCsiRsCsiImActivationDeactivationCandidateCell x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.39-001"]
 theorem net_5_18_39_001 (x0 : PathlossOffsetUpdate) :
     ((Ce.pathlossOffsetUpdate x0).kind.clause518 = some "5.18.39" ∧ onCe (Ce.pathlossOffsetUpdate x0) ≠ [] ∧ macReceive (some (Ce.pathlossOffsetUpdate x0)) = onCe (Ce.pathlossOffsetUpdate x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.40-001"]
 theorem net_5_18_40_001 (x0 : UlRateControl) :
     ((Ce.ulRateControl x0).kind.clause518 = some "5.18.40" ∧ onCe (Ce.ulRateControl x0) ≠ [] ∧ macReceive (some (Ce.ulRateControl x0)) = onCe (Ce.ulRateControl x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.41-001"]
 theorem net_5_18_41_001 (x0 : SpCliMeasurementResourceSetActivationDeactivation) :
     ((Ce.spCliMeasurementResourceSetActivationDeactivation x0).kind.clause518 = some "5.18.41" ∧ onCe (Ce.spCliMeasurementResourceSetActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spCliMeasurementResourceSetActivationDeactivation x0)) = onCe (Ce.spCliMeasurementResourceSetActivationDeactivation x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.42-001"]
 theorem net_5_18_42_001 (x0 : OnDemandSsbActivationDeactivationOneOctet) (x1 : OnDemandSsbActivationDeactivationFourOctets) :
     ((Ce.onDemandSsbActivationDeactivationOneOctet x0).kind.clause518 = some "5.18.42" ∧ onCe (Ce.onDemandSsbActivationDeactivationOneOctet x0) ≠ [] ∧ macReceive (some (Ce.onDemandSsbActivationDeactivationOneOctet x0)) = onCe (Ce.onDemandSsbActivationDeactivationOneOctet x0)) ∧
     ((Ce.onDemandSsbActivationDeactivationFourOctets x1).kind.clause518 = some "5.18.42" ∧ onCe (Ce.onDemandSsbActivationDeactivationFourOctets x1) ≠ [] ∧ macReceive (some (Ce.onDemandSsbActivationDeactivationFourOctets x1)) = onCe (Ce.onDemandSsbActivationDeactivationFourOctets x1)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, ⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.18-001"]
 theorem net_5_18_18_001 (x0 : TimingDelta) :
     ((Ce.timingDelta x0).kind.clause518 = some "5.18.18" ∧ onCe (Ce.timingDelta x0) ≠ [] ∧ macReceive (some (Ce.timingDelta x0)) = onCe (Ce.timingDelta x0)) ∧
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
-@[req "REQ-38321-5.18.29-001"]
 theorem net_5_18_29_001 (x0 : TimingCaseIndication) :
     ((Ce.timingCaseIndication x0).kind.clause518 = some "5.18.29" ∧ onCe (Ce.timingCaseIndication x0) ≠ [] ∧ macReceive (some (Ce.timingCaseIndication x0)) = onCe (Ce.timingCaseIndication x0)) ∧
     macReceive none = [] := by
@@ -336,7 +306,6 @@ theorem net_5_18_29_apply (x : TimingCaseIndication) :
 /-- Clause 5.18.20: the network may send the Positioning Measurement Gap Activation/Deactivation
 Command to a UE configured with pre-configured measurement gaps; the control element has its own
 handler, which activates (A/D = 1) the gap it designates. -/
-@[req "REQ-38321-5.18.20-001"]
 theorem net_5_18_20_001 (x : PositioningMeasurementGapActivationDeactivationCommand) (s : PosGapState) :
     (Ce.positioningMeasurementGapActivationDeactivationCommand x).kind.clause518 = some "5.18.20" ∧
     (Ce.positioningMeasurementGapActivationDeactivationCommand x).kind.ownHandler = true ∧
@@ -346,7 +315,6 @@ theorem net_5_18_20_001 (x : PositioningMeasurementGapActivationDeactivationComm
 
 /-- Clause 5.18.21: the network may send the PPW Activation/Deactivation Command to a UE configured
 with pre-configured PPWs; the control element has its own handler. -/
-@[req "REQ-38321-5.18.21-001"]
 theorem net_5_18_21_001 (x : PpwActivationDeactivationCommand) :
     (Ce.ppwActivationDeactivationCommand x).kind.clause518 = some "5.18.21" ∧
     (Ce.ppwActivationDeactivationCommand x).kind.ownHandler = true ∧
@@ -356,7 +324,6 @@ theorem net_5_18_21_001 (x : PpwActivationDeactivationCommand) :
 /-- Clause 5.18.35: the network may instruct the UE to perform the LTM cell switch procedure by
 sending the LTM Cell Switch Command or the Enhanced LTM Cell Switch Command; each has its own
 handler, which always indicates the trigger to the upper layers. -/
-@[req "REQ-38321-5.18.35-001"]
 theorem net_5_18_35_001 (x : LtmCellSwitchCommand) (y : EnhancedLtmCellSwitchCommand)
     (ctx : LtmCtx) (c : LtmCmd) :
     (Ce.ltmCellSwitchCommand x).kind.clause518 = some "5.18.35" ∧
@@ -393,7 +360,7 @@ structure SetActivation where
 /-- Clause 6.1.3.12: the SP CSI-RS resource set ID designates the Semi Persistent NZP CSI-RS resource
 set to activate or deactivate, and, if present (IM = 1), the SP CSI-IM resource set ID designates the
 Semi Persistent CSI-IM resource set. -/
-@[req "REQ-38321-6.1.3.12-001" "REQ-38321-6.1.3.12-002"]
+@[req "REQ-38321-6.1.3.12-001" "REQ-38321-6.1.3.12-002" "REQ-38321-5.18.2-001"]
 def spCsiRsTargets (x : SpCsiRsCsiImActivationDeactivation) : List SetActivation :=
   { kind := .nzpCsiRs, id := x.spCsiRsResourceSetId, activate := x.activate == 1 } ::
     (match x.spCsiImResourceSetId with
@@ -410,14 +377,14 @@ theorem spCsiRsTargets_im (x : SpCsiRsCsiImActivationDeactivation) (i : Nat)
 
 /-- Clause 6.1.3.19: the SP ZP CSI-RS resource set ID designates the Semi Persistent ZP CSI-RS
 resource set to activate or deactivate. -/
-@[req "REQ-38321-6.1.3.19-001"]
+@[req "REQ-38321-6.1.3.19-001" "REQ-38321-5.18.9-001"]
 def spZpCsiRsTarget (x : SpZpCsiRsActivationDeactivation) : SetActivation :=
   { kind := .spZpCsiRs, id := x.spZpCsiRsResourceSetId, activate := x.activate == 1 }
 
 /-- Clause 6.1.3.87: the SP CLI measurement resource set ID designates either an
 `SRS-RSRP-MeasResourceSet` or a `CLI-RSSI-MeasResourceSet` (which of the two is known from the RRC
 configuration, `isRssi`). -/
-@[req "REQ-38321-6.1.3.87-001"]
+@[req "REQ-38321-6.1.3.87-001" "REQ-38321-5.18.41-001"]
 def spCliTarget (isRssi : Nat → Bool) (x : SpCliMeasurementResourceSetActivationDeactivation) :
     SetActivation :=
   { kind := if isRssi x.spCliResourceSetId then .cliRssiMeas else .srsRsrpMeas,
@@ -447,6 +414,7 @@ structure CellChannels where
 /-- One DL-SCH, one UL-SCH and one RACH on the SpCell; one DL-SCH, zero or one UL-SCH and zero or
 one RACH on a SCell (`ul`, `rach` tell whether it has them); zero or one RACH and no DL-SCH or
 UL-SCH of its own for an LTM candidate cell. -/
+@[req "REQ-38321-4.2.2-001" "REQ-38321-4.2.2-002"]
 def cellChannels (role : CellRole) (ul rach : Bool) : CellChannels :=
   match role with
   | .spCell => { dlSch := 1, ulSch := 1, rach := 1 }
@@ -480,7 +448,6 @@ theorem sum_map_eq_zero {α : Type} (l : List α) (f : α → Nat) (h : ∀ a, f
 
 /-- With one or more SCells there are several DL-SCH (one per cell) and at most one UL-SCH and one
 RACH per cell; the DL-SCH count is exactly one plus the number of SCells. -/
-@[req "REQ-38321-4.2.2-001"]
 theorem macTotals_dl (scells : List (Bool × Bool)) (ltm : List Bool) :
     (macTotals scells ltm).dlSch = 1 + scells.length ∧
     (macTotals scells ltm).ulSch ≤ 1 + scells.length ∧
@@ -498,7 +465,6 @@ theorem macTotals_dl (scells : List (Bool × Bool)) (ltm : List Bool) :
 
 /-- An LTM candidate cell adds at most one RACH and no other transport channel to the MAC entity of
 the Serving Cell. -/
-@[req "REQ-38321-4.2.2-002"]
 theorem macTotals_ltm_ul (scells : List (Bool × Bool)) (r : Bool) (ltm : List Bool) :
     (macTotals scells (r :: ltm)).dlSch = (macTotals scells ltm).dlSch ∧
     (macTotals scells (r :: ltm)).ulSch = (macTotals scells ltm).ulSch ∧
@@ -511,7 +477,6 @@ theorem macTotals_ltm_ul (scells : List (Bool × Bool)) (r : Bool) (ltm : List B
 
 /-- The network may activate or deactivate the SCG: the indication of the upper layers (if any)
 drives the SCG machine; without it the SCG state is unchanged. -/
-@[req "REQ-38321-5.29-001"]
 def scgNetwork (s : ScgState) : Option ScgInput → ScgState
   | none => s
   | some i => (scgStep s i).1

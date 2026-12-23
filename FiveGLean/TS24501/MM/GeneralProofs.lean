@@ -184,13 +184,14 @@ theorem applyT3512_none (c : Option Nat) : applyT3512 c none = c := rfl
 /-- A REGISTRATION REJECT value that was not integrity protected is not applied: the
 default value is used (no stored value). -/
 theorem T3502_reject_unprotected (st : T3502St) (n : Nat) :
-    (st.onReject (some n) false).value = none := rfl
+    (st.onRejectOrNewNetwork (.reject (some n) false)).value = none := rfl
 
 /-- A value received in a REGISTRATION REJECT is dropped when a new PLMN is
 selected. -/
 theorem T3502_newPlmn (n : Nat) (st : T3502St) :
-    ((st.onReject (some n) true).onNewPlmn).value = none := by
-  simp [T3502St.onReject, T3502St.onNewPlmn]
+    ((st.onRejectOrNewNetwork (.reject (some n) true)).onRejectOrNewNetwork .newNetwork).value
+      = none := by
+  simp [T3502St.onRejectOrNewNetwork]
 
 /-! ## Congestion control -/
 
@@ -210,10 +211,10 @@ theorem congestionReject_plmn (alt n : Nat) :
     congestionReject false alt n = { cause := 22, t3346 := some n } := rfl
 
 /-- The values of T3346 for different UEs differ. -/
-theorem t3346Spread_inj (base step i j : Nat) (hs : 0 < step)
+theorem t3346Spread_inj (base step i j : Nat)
     (h : t3346Spread base step i = t3346Spread base step j) : i = j := by
   unfold t3346Spread at h
-  exact Nat.eq_of_mul_eq_mul_left hs (Nat.add_left_cancel h)
+  exact Nat.eq_of_mul_eq_mul_left (by omega) (Nat.add_left_cancel h)
 
 theorem t3346Accesses_both (a : Access) : t3346Accesses a true = [.threeGpp, .nonThreeGpp] := rfl
 

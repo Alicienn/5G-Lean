@@ -38,7 +38,7 @@ structure Attempt where
 def priorityIdentity (i : Nat) : Bool := i == 1 || i == 2 || (11 ≤ i && i ≤ 15)
 
 /-- A priority identity that the cell does not bar. -/
-@[req "REQ-38331-5.3.14.5-001" "REQ-38331-5.3.14.5-002"]
+@[req "REQ-38331-5.3.14.5-002"]
 def identityExempt (p : BarringParams) (a : Attempt) : Bool :=
   a.identities.any fun i => priorityIdentity i && p.exempt.contains i
 

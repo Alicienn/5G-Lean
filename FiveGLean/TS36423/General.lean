@@ -14,7 +14,7 @@ The reading rules of the procedure text are those already modelled for NGAP
 namespace FiveGLean.TS36423
 
 open FiveGLean.Core
-open FiveGLean.TS38413 (EPClass)
+open FiveGLean.TS38413 (EPClass Cause)
 open FiveGLean.TS38413.General (Obligation Decision decideFunctionality InSequence ConnEvent
   ConnNotice signallingConnection)
 
@@ -31,21 +31,21 @@ structure OriginatorRule where
 cannot be performed gives the unsuccessful outcome of a class 1 procedure; "shall, if supported"
 functionality that is not supported lets the procedure go on. -/
 @[req "REQ-36423-4.1-002" "REQ-36423-4.1-003" "REQ-36423-4.1-004"]
-def receiverDecision (cls : EPClass) (ob : Obligation) (cond supportsY canPerformY inform : Bool) :
-    Decision :=
-  decideFunctionality cls ob cond supportsY canPerformY inform
+def receiverDecision (cls : EPClass) (ob : Obligation) (cond supportsY canPerformY inform : Bool)
+    (cause : Cause) : Decision :=
+  decideFunctionality cls ob cond supportsY canPerformY inform cause
 
 /-- A class 1 request with a "shall" function that cannot be performed is answered with the
 unsuccessful outcome. -/
-theorem shall_unperformable (s i : Bool) :
-    receiverDecision .class1 .shall true s false i = .reportUnsuccessful :=
-  TS38413.General.shall_class1_unsuccessful true rfl s i
+theorem shall_unperformable (s i : Bool) (c : Cause) :
+    receiverDecision .class1 .shall true s false i c = .reportUnsuccessful c :=
+  TS38413.General.shall_class1_unsuccessful true rfl s i c
 
 /-- Unsupported "shall, if supported" functionality never fails the procedure. -/
 @[req "REQ-36423-4.1-005" "REQ-36423-4.1-006" "REQ-36423-4.1-007"]
-theorem unsupported_proceeds (cls : EPClass) (cond canPerform inform : Bool) :
-    receiverDecision cls .shallIfSupported cond false canPerform inform ≠ .reportUnsuccessful :=
-  TS38413.General.shallIfSupported_unsupported_proceeds cls cond canPerform inform
+theorem unsupported_proceeds (cls : EPClass) (cond canPerform inform : Bool) (x y : Cause) :
+    receiverDecision cls .shallIfSupported cond false canPerform inform x ≠ .reportUnsuccessful y :=
+  TS38413.General.shallIfSupported_unsupported_proceeds cls cond canPerform inform x y
 
 /-- The optional IEs of a response: those that the procedure text asks for. -/
 @[req "REQ-36423-4.1-008"]

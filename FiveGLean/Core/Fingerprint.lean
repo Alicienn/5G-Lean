@@ -17,7 +17,14 @@ from the compiled environment, two hashes per declaration:
   transitively.
 
 The hashes are computed on the elaborated terms, so comments, docstrings,
-formatting, binder names and proofs do not change them. Constants outside this
+formatting, proofs and the names of bound variables do not change them. The
+names a reader relies on do: the declaration, its explicit parameters, its
+fields and its constructors. Renaming a `Bool` parameter from
+`noSecurityContext` to `configuredToSkip` changes what a declaration says.
+
+`own0` and `deps0` are the hashes without the parameter names, as recorded
+before 2026-12-23. `tools/validation.py migrate` needs them to carry the verdicts
+over; they can be dropped once no branch holds such a verdict. Constants outside this
 library are hashed by name only: they are pinned by the toolchain and by
 `lake-manifest.json`. A toolchain upgrade can change the elaborated terms, and
 then the verdicts lapse.
@@ -112,17 +119,29 @@ private def ownerOf : ConstantInfo → List Name
   | .recInfo v => v.all
   | _ => []
 
+/-- The names of the explicit parameters at the head of a type or of a function.
+Names made up by the elaborator carry macro scopes and are left out. -/
+private def paramNames : Expr → List String
+  | .forallE n _ b i | .lam n _ b i =>
+    let rest := paramNames b
+    if i == .default && !n.hasMacroScopes && n != .anonymous then n.toString :: rest else rest
+  | .mdata _ b => paramNames b
+  | _ => []
+
 /-- Hash of the content of a constant. `ref` stands for the constants of its
 terms, `part` for the constants that belong to it. -/
-private def contentHash (env : Environment) (ref part : Name → UInt64) (n : Name) (c : ConstantInfo) :
-    UInt64 :=
+private def contentHash (env : Environment) (named : Bool) (ref part : Name → UInt64) (n : Name)
+    (c : ConstantInfo) : UInt64 :=
   let kind : UInt64 := match c with
     | .axiomInfo _ => 1 | .defnInfo _ => 2 | .thmInfo _ => 3 | .opaqueInfo _ => 4
     | .quotInfo _ => 5 | .inductInfo _ => 6 | .ctorInfo _ => 7 | .recInfo _ => 8
   let terms := ((termsOf c).mapM (exprHash c.levelParams ref)).run' {}
   let fields := if isStructure env n then
       (getStructureFields env n).toList.map (fun f => str f.toString) else []
-  mix (kind :: terms ++ fields ++ (partsOf env n c).toList.map part ++ (ownerOf c).map ref)
+  let plain := mix (kind :: terms ++ fields ++ (partsOf env n c).toList.map part ++ (ownerOf c).map ref)
+  -- Auxiliary constants have made-up parameter names.
+  let params := if !named || isAux env n then [] else (termsOf c).flatMap paramNames
+  if params.isEmpty then plain else mix (plain :: params.map str)
 
 /-- Collects the types of the projections of a term (`getUsedConstants` does not
 list them), visiting each shared subterm once. -/
@@ -202,8 +221,9 @@ def graphOf (env : Environment) (roots : Array Name) : Graph := Id.run do
           out := out.push comp
   return { components := out, refs }
 
-/-- The `deps` hash of every constant of the graph. -/
-private def depsHashes (env : Environment) (graph : Graph) : Std.HashMap Name UInt64 := Id.run do
+/-- The `deps` hash of every constant of the graph; with parameter names when `named`. -/
+private def depsHashes (env : Environment) (graph : Graph) (named : Bool) :
+    Std.HashMap Name UInt64 := Id.run do
   let mut deep : Std.HashMap Name UInt64 := {}
   for comp in graph.components do
     let inComp : NameHashSet := comp.foldl (·.insert ·) {}
@@ -216,7 +236,7 @@ private def depsHashes (env : Environment) (graph : Graph) : Std.HashMap Name UI
     let locals := comp.map fun n =>
       let head := if isAux env n then 83 else nameHash "decl" n
       let body := match env.find? n with
-        | some c => contentHash env ref ref n c
+        | some c => contentHash env named ref ref n c
         | none => 0
       (n, mixHash head body)
     let whole := mix ((locals.map (·.2)).qsort (· < ·)).toList
@@ -225,21 +245,22 @@ private def depsHashes (env : Environment) (graph : Graph) : Std.HashMap Name UI
   return deep
 
 /-- The `own` hash of a constant. `seen` breaks the cycle of a recursive body. -/
-private partial def ownHash (env : Environment) (seen : List Name) (n : Name) : UInt64 :=
+private partial def ownHash (env : Environment) (named : Bool) (seen : List Name) (n : Name) :
+    UInt64 :=
   match env.find? n with
   | none => nameHash "ext" n
   | some c =>
     let seen := n :: seen
     let ref (r : Name) : UInt64 :=
-      if isProject env r && isAux env r && !seen.contains r then ownHash env seen r
+      if isProject env r && isAux env r && !seen.contains r then ownHash env named seen r
       else nameHash "ref" r
     let part (r : Name) : UInt64 :=
-      if seen.contains r then nameHash "ref" r else ownHash env seen r
+      if seen.contains r then nameHash "ref" r else ownHash env named seen r
     let head := if isAux env n then 83 else nameHash "decl" n
-    mixHash head (contentHash env ref part n c)
+    mixHash head (contentHash env named ref part n c)
 
-/-- The `own` hash of a declaration. -/
-def own (env : Environment) (n : Name) : UInt64 := ownHash env [] n
+/-- The `own` hash of a declaration; with parameter names when `named`. -/
+def own (env : Environment) (n : Name) (named : Bool := true) : UInt64 := ownHash env named [] n
 
 /-- The TS number (without its dot) of a requirement id. -/
 def tsOfReq (r : String) : String :=
@@ -312,11 +333,13 @@ def report (env : Environment) : Json := Id.run do
     | _ => none
   let scenarios := scenarios.qsort (·.toString < ·.toString)
   let graph := graphOf env (links.map (·.decl) ++ scenarios)
-  let deep := depsHashes env graph
+  let deep := depsHashes env graph true
+  let deep0 := depsHashes env graph false
   let linkJson := links.map fun l =>
     let (first, last) := linesOf env l.decl
     Json.mkObj [("decl", toJson l.decl.toString), ("reqs", toJson l.reqs),
       ("own", toJson (hex (own env l.decl))), ("deps", toJson (hex (deep.getD l.decl 0))),
+      ("own0", toJson (hex (own env l.decl false))), ("deps0", toJson (hex (deep0.getD l.decl 0))),
       ("file", toJson (fileOf env l.decl)), ("line", toJson first), ("end", toJson last),
       ("uses", toJson (usesOf env graph l.decl))]
   let linked : Std.HashMap Name (Array String) :=

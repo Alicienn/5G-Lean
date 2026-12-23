@@ -8,8 +8,8 @@ import FiveGLean.TS38211.Frame
 
 Discrete symbol timing of the OFDM baseband signal, in units of `T_c`:
 `N_u^μ = 2048 κ 2^{-μ}`, `N_{CP,l}^μ` (normal and extended) and the start
-`N_start^{μ,l}` of symbol `l` of a subframe. The equations are not in the
-converted text (AMB-3850).
+`N_start^{μ,l}` of symbol `l` of a subframe. The equations were checked against the
+rendered specification (AMB-3850).
 -/
 
 namespace FiveGLean.TS38211.Ofdm

@@ -13,9 +13,8 @@ import FiveGLean.TS38211.PrachRoots
 * `N_CS` tables 6.3.3.1-5 to 6.3.3.1-7 (unrestricted, restricted type A and B).
 * `d_u`, the restricted set type A shift parameters.
 
-The numeric `N_u` and `N_CP` columns and the equations are not in the converted
-text (AMB-3852); they are written from the specification. Restricted set type B is not
-modelled.
+The numeric `N_u` and `N_CP` columns are not in the converted text (AMB-3852); they are
+written from the specification.
 -/
 
 namespace FiveGLean.TS38211.Prach
@@ -52,9 +51,15 @@ def shortFormatC2 : String → Option (Nat × Nat)
 /-- Short formats use `L_RA ∈ {139, 1151, 571}` according to the subcarrier spacing. -/
 def shortLengths : List Nat := [139, 1151, 571]
 
-/-- Restricted sets are only supported by the long formats. -/
+/-- The two types of restricted sets. -/
+inductive RestrictedType | typeA | typeB
+  deriving DecidableEq, Repr
+
+/-- Column "Support for restricted sets" of Tables 6.3.3.1-1 and 6.3.3.1-2: the types of
+restricted sets supported by a preamble format. -/
 @[req "REQ-38211-6.3.3.1-038"]
-def restrictedSupported (long : Bool) : Bool := long
+def restrictedSupport (format : String) : List RestrictedType :=
+  if format ∈ ["0", "1", "2", "3"] then [.typeA, .typeB] else []
 
 /-- Zadoff-Chu root sequence: `x_u(i) = e^{-jπ u i (i + 1) / L_RA}`. -/
 def zcRoot (L u i : Nat) : Ph := ⟨-((u : Int) * i * (i + 1)), L⟩
@@ -63,21 +68,38 @@ def zcRoot (L u i : Nat) : Ph := ⟨-((u : Int) * i * (i + 1)), L⟩
 @[req "REQ-38211-6.3.3.1-004" "REQ-38211-6.3.3.1-005"]
 def preambleSeq (L u cv n : Nat) : Ph := zcRoot L u ((n + cv) % L)
 
-/-- Unrestricted sets: `C_v = v · N_CS` (and `0` when `N_CS = 0`). -/
+/-- Unrestricted sets: `C_v = v · N_CS` for `v = 0 .. ⌊L_RA / N_CS⌋ - 1` when `N_CS ≠ 0`,
+and `C_v = 0` when `N_CS = 0`. -/
 @[req "REQ-38211-6.3.3.1-023" "REQ-38211-6.3.3.1-024"]
-def cyclicShiftUnrestricted (nCs v : Nat) : Nat := v * nCs
+def cyclicShiftUnrestricted (L nCs v : Nat) : Option Nat :=
+  if nCs = 0 then some 0 else if v < L / nCs then some (v * nCs) else none
 
 /-- Number of cyclic shifts per root sequence: `⌊L_RA / N_CS⌋`, or 1 when `N_CS = 0`. -/
 def shiftsPerRoot (L nCs : Nat) : Nat := if nCs = 0 then 1 else L / nCs
 
-/-- Number of root sequences needed for 64 preambles. -/
-@[req "REQ-38211-6.3.3.1-016" "REQ-38211-6.3.3.1-011"]
+/-- Number of root sequences needed for 64 preambles with the unrestricted set. -/
 def rootsNeeded (L nCs : Nat) : Nat := (64 + shiftsPerRoot L nCs - 1) / shiftsPerRoot L nCs
 
 /-- Logical root index and sequence number: the order is cyclic in the table length. -/
 def logicalToU (L i : Nat) : Option Nat :=
   let n := (PrachRoots.rootSeq L 0).isSome
   if n then PrachRoots.rootSeq L (i % (L - 1)) else none
+
+/-- The 64 preambles of a PRACH occasion as pairs (logical root index, cyclic shift).
+`shifts i` are the cyclic shifts `C_v` of the root of logical index `i`, `start` is the index
+configured by `prach-RootSequenceIndex`. Preambles are ordered by increasing cyclic shift
+within a root, then by logical root index; further roots have the consecutive logical indexes,
+index 0 following `L_RA - 2`, until 64 preambles are found. -/
+@[req "REQ-38211-6.3.3.1-011" "REQ-38211-6.3.3.1-016"]
+def preambleList (L : Nat) (shifts : Nat → List Nat) (start : Nat) : List (Nat × Nat) :=
+  ((List.range (L - 1)).flatMap fun k =>
+    let i := (start + k) % (L - 1)
+    ((shifts i).mergeSort (· ≤ ·)).map fun cv => (i, cv)).take 64
+
+theorem preambleList_length_le (L : Nat) (shifts : Nat → List Nat) (start : Nat) :
+    (preambleList L shifts start).length ≤ 64 := by
+  unfold preambleList
+  exact List.length_take_le _ _
 
 /-- Zadoff-Chu terms repeat with period `L_RA`; the unit magnitude is by construction. -/
 theorem zcRoot_periodic (L u i : Nat) (hodd : L % 2 = 1) :
@@ -93,7 +115,6 @@ theorem preambleSeq_zero (L u n : Nat) (hn : n < L) : preambleSeq L u 0 n = zcRo
 
 /-- `N_CS` for `zeroCorrelationZoneConfig` 0 to 15 and `L_RA = 839` with
 `Δf_RA = 1.25 kHz`: (unrestricted, type A, type B). -/
-@[req "REQ-38211-6.3.3.1-207" "REQ-38211-6.3.3.1-208"]
 def nCsTable5 : List (Nat × Option Nat × Option Nat) := [
   (0, some 15, some 15),
   (13, some 18, some 18),
@@ -114,7 +135,6 @@ def nCsTable5 : List (Nat × Option Nat × Option Nat) := [
 ]
 
 /-- Same for `Δf_RA = 5 kHz`. -/
-@[req "REQ-38211-6.3.3.1-207" "REQ-38211-6.3.3.1-208"]
 def nCsTable6 : List (Nat × Option Nat × Option Nat) := [
   (0, some 36, some 36),
   (13, some 57, some 57),
@@ -190,7 +210,6 @@ def restrictedA (L nCs d : Nat) : Option (Nat × Nat × Nat × Nat) :=
   else none
 
 /-- Cyclic shift of restricted set type A: `C_v = d_start ⌊v / n_shift⌋ + (v mod n_shift) N_CS`. -/
-@[req "REQ-38211-6.3.3.1-025"]
 def cyclicShiftA (nShift dStart nCs v : Nat) : Nat := dStart * (v / nShift) + (v % nShift) * nCs
 
 /-- Parameters of the restricted sets: `n_shift`, `d_start`, `d̄̄_start`, `d̄̄̄_start`,
@@ -212,7 +231,7 @@ def restrictedAFull (L nCs d : Nat) : Option Restricted :=
 
 /-- Restricted set type B, six ranges of `d_u` (clause 6.3.3.1). Returns `none` when there
 are no cyclic shifts in the restricted set. -/
-@[req "REQ-38211-6.3.3.1-064" "REQ-38211-6.3.3.1-051" "REQ-38211-6.3.3.1-069" "REQ-38211-6.3.3.1-053"]
+@[req "REQ-38211-6.3.3.1-064" "REQ-38211-6.3.3.1-069"]
 def restrictedB (L nCs d : Int) : Option Restricted :=
   if nCs ≤ 0 then none
   else if nCs ≤ d ∧ 5 * d < L then
@@ -258,6 +277,7 @@ def restrictedW (r : Restricted) : Int := r.nShift * r.nGroup + r.n1
 
 /-- Cyclic shift `C_v` of restricted sets type A and B (`v < w`: groups; then the
 `d̄̄` and `d̄̄̄` blocks of type B). -/
+@[req "REQ-38211-6.3.3.1-025"]
 def cyclicShiftRestricted (r : Restricted) (nCs : Int) (v : Int) : Option Int :=
   let w := restrictedW r
   if v < 0 then none
@@ -283,7 +303,13 @@ def shiftsDistinct (r : Restricted) (nCs : Int) : Bool :=
 #guard rootsNeeded 839 0 == 64
 #guard rootsNeeded 839 13 == 1
 #guard longFormat 3 == some (839, 5000, 24576, 3168)
-#guard cyclicShiftUnrestricted 13 5 == 65
+#guard cyclicShiftUnrestricted 839 13 5 == some 65
+#guard cyclicShiftUnrestricted 839 13 64 == none
+#guard cyclicShiftUnrestricted 839 0 3 == some 0
+#guard preambleList 139 (fun _ => [0]) 136 == (List.range 64).map (fun k => ((136 + k) % 138, 0))
+#guard preambleList 839 (fun _ => (List.range 40).map (· * 20)) 837 ==
+  (List.range 40).map (fun k => (837, 20 * k)) ++ (List.range 24).map (fun k => (0, 20 * k))
+#guard restrictedSupport "0" == [.typeA, .typeB] && restrictedSupport "A1" == []
 #guard nCsLong false 15 == some 419
 #guard preambleSeq 839 129 0 0 == zcRoot 839 129 0
 #guard (restrictedB 839 15 (20 : Int)).isSome

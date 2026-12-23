@@ -1321,3 +1321,342 @@ link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.6-017	FiveGLean.TS38214.CsiPa
 link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.9-008	FiveGLean.TS38214.CsiOffsetReports.delayBound	6c7a3518aa759ede	e7dc5a38e13836bc	7e589f14204687d3	equation lead-in
 link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.9-011	FiveGLean.TS38214.CsiOffsetReports.delayConfigValid	9ff28fe1153597fe	9bfbbd749b5be62c	3ca11dfd6feb1107	the infinite bound is missing
 link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.10-007	FiveGLean.TS38214.CsiOffsetReports.frequencyOffset	6f5e31bc95ba9d14	36b710efc002c6ed	5853826210a76597	the index range is missing
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-006	FiveGLean.TS38214.CsiQclSignals.tciConsistent	0ef4262b91258e9f	39cb2c79afcbf00c	5178b4e261590eab	!(a.1 == b.1 && a.2.1 == b.2.1) || a.2.2 == b.2.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-009	FiveGLean.TS38214.CsiQclSignals.triggerAllowed	0cf4693bff7546f5	f7f8e733ba367607	b1e99c3ffe261b83	bwpActive || capability
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-010	FiveGLean.TS38214.CsiActivation.keptReports	b4406ff9e7910462	d79aead88430fa7a	0d7e463b626a3b5b	activeThen.contains r.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-013	FiveGLean.TS38214.CsiQclSignals.bwpSwitchAllowed	af057f40b89269d5	a452f04dd9ec53fd	cc7bf88ad55f0d6f	decide (switchEnd ≤ triggerEnd)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-014	FiveGLean.TS38214.CsiQclSignals.bwpSwitchAllowed	7600e71058cc8516	a452f04dd9ec53fd	cc7bf88ad55f0d6f	!decide (triggerEnd < s ∧ s < csiRsStart)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-016	FiveGLean.TS38214.CsiAperiodic.requestedState	77e2c02298b6e00c	f09e3c37055e19f9	c68ce54d3d302e2f	some (codepoint - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-017	FiveGLean.TS38214.CsiAperiodic.requestedState	9534ab2a072a86c9	f09e3c37055e19f9	c68ce54d3d302e2f	if codepoint = 0 then none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-020	FiveGLean.TS38214.CsiAperiodic.requestedState	9b39e14cbdbe195e	f09e3c37055e19f9	c68ce54d3d302e2f	if configured ≤ usableCodepoints nTs
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-054	FiveGLean.TS38214.CsiAperiodic.requestedState	baed900171cb1f01	f09e3c37055e19f9	c68ce54d3d302e2f	some (codepoint - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-017	FiveGLean.TS38214.CsiAperiodic.requestedState_zero	9534ab2a072a86c9	1faba4b22399593f	24211d7e54fda76f	requestedState n c s 0 = none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-018	FiveGLean.TS38214.CsiAperiodic.needsSubselection	8151f54bd4f2d10b	3d73c969f34fe4dc	cc52a0a480836907	decide (usableCodepoints nTs < configured)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-042	FiveGLean.TS38214.CsiAperiodic.bandTypeD	beb6264d830a6749	a1d0297e3c70ae4e	5a69e43f51fab7d3	(carriers.map Prod.fst).min?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-048	FiveGLean.TS38214.CsiQclSignals.cliQcl	b3c1e864872c3718	c34c4cfb8e198674	2f1341822f4aeb8f	| true, true => some .qclInfo
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-049	FiveGLean.TS38214.CsiQclSignals.cliQcl	d8f0694831365305	c34c4cfb8e198674	2f1341822f4aeb8f	| false, true => some .indicatedTci
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-050	FiveGLean.TS38214.CsiQclSignals.cliQcl	28497839427f662a	c34c4cfb8e198674	2f1341822f4aeb8f	| false, false => some .latestPdschOrCoreset
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-051	FiveGLean.TS38214.CsiQclSignals.overlapAllowed	0ff44270df9a97e4	997eb547827676db	1d6927c4286e29c7	else pool == otherPool
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-052	FiveGLean.TS38214.CsiQclSignals.overlapAllowed	9f46a82ff55cbeb7	997eb547827676db	1d6927c4286e29c7	if otherPeriodic then typeD == otherTypeD
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-054	FiveGLean.TS38214.CsiAperiodic.requestedState_direct	baed900171cb1f01	78ccdf77ddb07e17	ae3d44ca68e9c96f	requestedState n c s (k + 1) = some k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-055	FiveGLean.TS38214.CsiQclSignals.selectedSet	2953df090ff60684	88a48a91b0fd0b44	646cb69ba8ccc54b	sets[selection]?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-066	FiveGLean.TS38214.CsiAperiodic.offsetAllowed	83b45fde95cf68d7	1839ce809238cb7e	c3415d179bdaca2f	decide (k ≤ offset)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-067	FiveGLean.TS38214.CsiAperiodic.interferenceOffsetsAllowed	1ba9dbfe70aa15e4	89d2ca3dfe8d4a61	e5a4776c66045107	channel == interference
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-097	FiveGLean.TS38214.CsiAperiodic.additionalDelay	9b0a46cde75f03ec	cbfeee252ce2d23f	a0c0d3a050164a0f	if reported = 56 ∨ reported = 112 then some reported else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-106	FiveGLean.TS38214.CsiAperiodic.additionalDelay	6bc22b0f40b52f14	cbfeee252ce2d23f	a0c0d3a050164a0f	| 0 | 1 => some 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-108	FiveGLean.TS38214.CsiAperiodic.additionalDelay	a2c4e6661b85d07a	cbfeee252ce2d23f	a0c0d3a050164a0f	| 2 => some 14
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-110	FiveGLean.TS38214.CsiAperiodic.additionalDelay	c7448c1be506625a	cbfeee252ce2d23f	a0c0d3a050164a0f	| 5 => if reported = 56
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-107	FiveGLean.TS38214.CsiParamTables.switching_rows	89dca3d4e54ecfa4	57db03767510084c	0261f76c67dc1033	CsiAperiodic.additionalDelay 1 reported = some 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-109	FiveGLean.TS38214.CsiParamTables.switching_rows	7f293435f22cc649	57db03767510084c	0261f76c67dc1033	CsiAperiodic.additionalDelay 3 reported = some 28
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-125	FiveGLean.TS38214.CsiParamTables.switching_rows	3237b1f8135e2e1a	57db03767510084c	0261f76c67dc1033	CsiAperiodic.nCsiRs 2 = some 10
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-128	FiveGLean.TS38214.CsiParamTables.switching_rows	4ef67f6b0d9a546e	57db03767510084c	0261f76c67dc1033	CsiAperiodic.nCsiRs 6 = some 112
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-123	FiveGLean.TS38214.CsiAperiodic.nCsiRs	c266019cc447a3f7	2d73c18c242d389f	1a3643e8c5b7d9a3	| 0 => some 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-124	FiveGLean.TS38214.CsiAperiodic.nCsiRs	c91c7439e5f95b67	2d73c18c242d389f	1a3643e8c5b7d9a3	| 1 => some 5
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-126	FiveGLean.TS38214.CsiAperiodic.nCsiRs	71901d7885073f1b	2d73c18c242d389f	1a3643e8c5b7d9a3	| 3 => some 14
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.1-127	FiveGLean.TS38214.CsiAperiodic.nCsiRs	dc5a89efa057e1cf	2d73c18c242d389f	1a3643e8c5b7d9a3	| 5 => some 56
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-014	FiveGLean.TS38214.CsiActivation.spTriggerState	501d70a3b4637702	893fe59b2682d764	6f5f5afa414c928f	states[c]?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-003	FiveGLean.TS38214.CsiActivation.activationExpected	f13c786ea17f479e	1c9d40cca748cef9	b0caf35b979e1407	reports.all fun r => !s.pusch.contains r
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-005	FiveGLean.TS38214.CsiActivation.spStep	7f61640032c91710	2decd32d1019e3c4	fc113a7748ff4c9b	| .activatePucch x => some { s with pucch := x :: s.pucch }
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-007	FiveGLean.TS38214.spApplyFromSlot	67e02329488a46ef	ae851a7a2f475c55	96bbca02b81f49ab	n + 3 * slotsPerSubframe mu + kMac + 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-011	FiveGLean.TS38214.CsiActivation.spCliQcl	3ab2c247fc27a65d	86e5c51f7d2a6098	1f8285f5c371740f	else .latestPdschOrCoreset
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-012	FiveGLean.TS38214.CsiActivation.spCliQcl	b382f1948c55abe5	86e5c51f7d2a6098	1f8285f5c371740f	if unified then .indicatedTci
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-015	FiveGLean.TS38214.spCsiActivationValid	3d9fbc0764205c75	991c703b1afffde1	7001edad52864b33	d.crcSpCsiRnti && allBits false d.harqProcess
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-016	FiveGLean.TS38214.spCsiActivationValid	961e2626e580808a	991c703b1afffde1	7001edad52864b33	d.crcSpCsiRnti
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-024	FiveGLean.TS38214.spCsiActivationValid	37022816a114332d	991c703b1afffde1	7001edad52864b33	allBits false d.harqProcess
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-027	FiveGLean.TS38214.spCsiActivationValid	37022816a114332d	991c703b1afffde1	7001edad52864b33	allBits false d.redundancyVersion
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-016	FiveGLean.TS38214.spCsiReleaseValid	961e2626e580808a	60b32c0d5818f668	6e7d29c655db72cb	d.crcSpCsiRnti
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-032	FiveGLean.TS38214.spCsiReleaseValid	37022816a114332d	60b32c0d5818f668	6e7d29c655db72cb	allBits false d.harqProcess
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-034	FiveGLean.TS38214.spCsiReleaseValid	6911e3e9afcbdc39	60b32c0d5818f668	6e7d29c655db72cb	d.mcs.all (· == true)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-042	FiveGLean.TS38214.spCsiReleaseValid	37022816a114332d	60b32c0d5818f668	6e7d29c655db72cb	allBits false d.redundancyVersion
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-036	FiveGLean.TS38214.spCsiReleaseRaValid	42258a59548b0911	548c58c34b7ea491	5c496cff40a32a43	match raFieldRequiredBit ra d.resourceBlockAssignment mu with
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-037	FiveGLean.TS38214.spCsiReleaseRaValid	a36d475f816541ad	548c58c34b7ea491	5c496cff40a32a43	match raFieldRequiredBit ra d.resourceBlockAssignment mu with
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-038	FiveGLean.TS38214.spCsiReleaseRaValid	e2c13f473186e527	548c58c34b7ea491	5c496cff40a32a43	match raFieldRequiredBit ra d.resourceBlockAssignment mu with
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-039	FiveGLean.TS38214.spCsiReleaseRaValid	61d4901c2e184b55	548c58c34b7ea491	5c496cff40a32a43	match raFieldRequiredBit ra d.resourceBlockAssignment mu with
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.2-043	FiveGLean.TS38214.CsiActivation.resourceActive	3c8a522d33ad4d9c	b8009908af098fa5	527c0f3549ab37b7	s.resources.contains r && r.bwp == s.activeBwp
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-001	FiveGLean.TS38214.CsiUeInitiated.sendsUeiri	7f7eafdbae58f6a1	2f3d5492a5bd4447	8a2d401aa57e2f1b	| none => true
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-005	FiveGLean.TS38214.CsiUeInitiated.sendsUeiri	cfb62c6cd23719de	2f3d5492a5bd4447	8a2d401aa57e2f1b	| some w => decide (instanceCount ≤ (c.instanceAt w now).count)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-008	FiveGLean.TS38214.CsiUeInitiated.Counter.instanceAt	c3f6d3423c04d2a3	ba62c21155f4c0da	3b477dd25512c26f	if c.running now
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-009	FiveGLean.TS38214.CsiUeInitiated.Counter.instanceAt	8c5cf45058fb28bd	ba62c21155f4c0da	3b477dd25512c26f	else { timerEnd := some (now + window), count := 1 }
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-010	FiveGLean.TS38214.CsiUeInitiated.Counter.instanceAt	07bf954d056586f8	ba62c21155f4c0da	3b477dd25512c26f	then { c with count := c.count + 1 }
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-012	FiveGLean.TS38214.CsiUeInitiated.Counter.apply	56d6242e82807f9f	820f19b225e6b2ec	c4a719b8b8302d53	if reset then {} else c
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-013	FiveGLean.TS38214.CsiUeInitiated.Counter.apply	efc444490f4b15b1	820f19b225e6b2ec	c4a719b8b8302d53	| .event1 | .event2 => ch.indicatedTciUpdated
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-014	FiveGLean.TS38214.CsiUeInitiated.Counter.apply	7ad0c38f2fb98a01	820f19b225e6b2ec	c4a719b8b8302d53	| .event7 => ch.qthBeamUpdated
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-015	FiveGLean.TS38214.CsiUeInitiated.Counter.apply	870efefec1e22973	820f19b225e6b2ec	c4a719b8b8302d53	ch.parametersReconfigured
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-016	FiveGLean.TS38214.CsiUeInitiated.triggerStateValid	a35fcb1ae2c131be	74a81e103729d03a	8641b2c6ed1e0083	configs.all (·.eventTriggered) || configs.all (!·.eventTriggered)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-018	FiveGLean.TS38214.CsiUeInitiated.event2Instance	7db367d45fa76631	7d940d6a1f56cdf9	533a34c3115ff52f	decide (current + threshold ≤ candidate)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-027	FiveGLean.TS38214.CsiUeInitiated.tciReferenceSignal	bec5703c0b609d6c	2abe1d1f5a9bdeb7	efa870f572e0fb8f	typeD.getD first
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-028	FiveGLean.TS38214.CsiUeInitiated.tciReferenceSignal	475ef20cd4bb8417	2abe1d1f5a9bdeb7	efa870f572e0fb8f	typeD.getD first
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-040	FiveGLean.TS38214.CsiUeInitiated.tciReferenceSignal	bec5703c0b609d6c	2abe1d1f5a9bdeb7	efa870f572e0fb8f	typeD.getD first
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-041	FiveGLean.TS38214.CsiUeInitiated.tciReferenceSignal	475ef20cd4bb8417	2abe1d1f5a9bdeb7	efa870f572e0fb8f	typeD.getD first
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-029	FiveGLean.TS38214.CsiUeInitiated.sameCc	084da2bb73b25547	3221dcedd5717ec9	98550c05e1ca946f	resourceCcs.all (· == tciCc)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-042	FiveGLean.TS38214.CsiUeInitiated.sameCc	084da2bb73b25547	3221dcedd5717ec9	98550c05e1ca946f	resourceCcs.all (· == tciCc)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-054	FiveGLean.TS38214.CsiUeInitiated.sameCc	cb64e312da72575c	3221dcedd5717ec9	98550c05e1ca946f	resourceCcs.all (· == tciCc)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-030	FiveGLean.TS38214.CsiUeInitiated.event1Instance	14ac6428fae6eb12	ad1f57eca4be5ac1	189282141a4bd58f	decide (current < threshold)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-033	FiveGLean.TS38214.CsiUeInitiated.event1Instance	0ff523e1b8295180	ad1f57eca4be5ac1	189282141a4bd58f	decide (current < threshold)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-043	FiveGLean.TS38214.CsiUeInitiated.event7Instance	87f403b27e2e5d52	54a030d5b2955fbc	5f3b4e1be11720af	| some v => decide (v + threshold ≤ candidate)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-055	FiveGLean.TS38214.CsiUeInitiated.sharedResourceValid	4a93b78248dbb345	c8d76a126523e710	f83fe183fd89af53	def sharedResourceValid (mode : TransmissionMode) (a b : ReportConfig) : Bool :=
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-056	FiveGLean.TS38214.CsiUeInitiated.sharedResourceValid	a390a1691ac37c9f	c8d76a126523e710	f83fe183fd89af53	a.cc == b.cc
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-057	FiveGLean.TS38214.CsiUeInitiated.sharedResourceValid	6e518203f878f3c8	c8d76a126523e710	f83fe183fd89af53	| .modeA => a.triggerState == b.triggerState
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.5.4.1-058	FiveGLean.TS38214.CsiUeInitiated.sharedResourceValid	4fb5f2067d8b6650	c8d76a126523e710	f83fe183fd89af53	| .modeB => a.puschResourceList == b.puschResourceList
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-003	FiveGLean.TS38214.CsiCpu.allCcCapability	7188a361a5af08b8	8be0ddafffd4cd3b	e6758ac970d3284b	if ccs.any id then .subReportsAllCC else .reportsAllCC
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-002	FiveGLean.TS38214.CsiCpu.perCcCapability	d67b643bcf470996	6d4810ccd56799ca	3fb204b60ea4ac73	if ccHasSubConfig then .subReportsPerCC else .reportsPerCC
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-005	FiveGLean.TS38214.cpuUpdated	8dfb50494e17e670	9106c17343fbfa44	acd4b5d9db7f275b	cpuAux (nCpu - occupied)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-006	FiveGLean.TS38214.cpuUpdated	372d1da086858dc5	9106c17343fbfa44	acd4b5d9db7f275b	cpuAux (nCpu - occupied) needs needs.length
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-012	FiveGLean.TS38214.CsiCpu.extraPool	6ac36dc170b40937	0a4be5f83c57112b	6ae63787b1f1266f	else if third && preferThird then some 3 else some 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-013	FiveGLean.TS38214.CsiCpu.extraPool	204469889f7f0282	0a4be5f83c57112b	6ae63787b1f1266f	else if third && preferThird then some 3 else some 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-010	FiveGLean.TS38214.CsiCpu.updatedByPools	7e5a007d9e76fcb1	5896ab04980291b2	10f90ed5a9241deb	decide (i < cpuUpdated nCpux lx needsx)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-011	FiveGLean.TS38214.CsiCpu.updatedByPools	3e9e41880e2263ae	5896ab04980291b2	10f90ed5a9241deb	decide (i < cpuUpdated nCpux lx needsx)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-015	FiveGLean.TS38214.CsiCpu.triggerStateAllowed	78729310aa6170f0	eafc2f2c14247556	3a8b8741fd298c47	decide (nSettings ≤ nCpu)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-043	FiveGLean.TS38214.CsiCpu.predictionCpu	27b71f6f06c93d0e	e4fdf0c40e0071d5	f2de21d32a5d4b0f	if inference || !timeInstances then xs else ys
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-044	FiveGLean.TS38214.CsiCpu.predictionCpu	b225463395eeb398	e4fdf0c40e0071d5	f2de21d32a5d4b0f	if inference || !timeInstances then xs else ys
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-045	FiveGLean.TS38214.CsiCpu.predictionCpu	189a7dcb4fa7f90a	e4fdf0c40e0071d5	f2de21d32a5d4b0f	else ys
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-046	FiveGLean.TS38214.CsiCpu.predictionCpu	079fdc391b12bfc0	e4fdf0c40e0071d5	f2de21d32a5d4b0f	if inference || !timeInstances then xs
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-047	FiveGLean.TS38214.CsiCpu.periodicWindow	862a40db5e62433c	0e461b0d18d49751	a91230e04b43ac37	(resources.filterMap (fun r => latestOccasion r ref)).min?.map
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-048	FiveGLean.TS38214.CsiCpu.periodicWindow	0b2840d70dd902e5	0e461b0d18d49751	a91230e04b43ac37	(fun s => ⟨s, carrierLast⟩)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-049	FiveGLean.TS38214.CsiCpu.triggeredWindow	8c931b9a928c3b4b	6ca5f17a4082527c	cddf766f7698ec9b	⟨pdcchLast + 1, puschLast⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-051	FiveGLean.TS38214.CsiCpu.triggeredWindow	533d17612c3b1589	6ca5f17a4082527c	cddf766f7698ec9b	⟨pdcchLast + 1, puschLast⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-050	FiveGLean.TS38214.CsiCpu.pdcchEnd	9febbfdbfb99cafa	9035b490c81c65dc	204149ec7f5eda47	some end2 => max end1 end2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-052	FiveGLean.TS38214.CsiCpu.pdcchEnd	9febbfdbfb99cafa	9035b490c81c65dc	204149ec7f5eda47	some end2 => max end1 end2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-053	FiveGLean.TS38214.CsiCpu.dopplerSpWindow	6e727c7383a289e2	947b9a53a17b8765	63b1820eacec4ed7	kthLatestOccasion sorted ref kp
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-054	FiveGLean.TS38214.CsiCpu.paiWindow	99531b2c9641b73f	0ef6f4f2cd62ede0	a038e2310444690f	latestOccasion linkedOccasions linkedRef
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-055	FiveGLean.TS38214.CsiCpu.aperiodicNoneWindow	6c08cf0f1ff78b18	4a08adaffe22ada3	3b36bfe117461c43	⟨pdcchLast + 1, max (pdcchLast + 1 + z3) (rsLast + z3')⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-057	FiveGLean.TS38214.CsiCpu.aperiodicNoneWindow	927d086ac60e6319	4a08adaffe22ada3	3b36bfe117461c43	max (pdcchLast + 1 + z3) (rsLast + z3')
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-055	FiveGLean.TS38214.CsiCpu.occasionWindow	6c08cf0f1ff78b18	6ef8a4c1820af8ea	0137e03a7b096007	(transmission.map Occasion.first).min?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-056	FiveGLean.TS38214.CsiCpu.occasionWindow	b92b21cb849c82cc	6ef8a4c1820af8ea	0137e03a7b096007	pure ⟨s, e + z3'⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-061	FiveGLean.TS38214.CsiCpu.occasionWindow	85e28fae10e0c0b1	6ef8a4c1820af8ea	0137e03a7b096007	(transmission.map Occasion.first).min?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-062	FiveGLean.TS38214.CsiCpu.occasionWindow	ae74059ddc3309de	6ef8a4c1820af8ea	0137e03a7b096007	pure ⟨s, e + z3'⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-058	FiveGLean.TS38214.CsiCpu.noneCsiWindow	b74bdb0cdb7eb223	94e4e21d2b055cb5	2fe507b730556607	⟨o.first, o.last + z3'⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-059	FiveGLean.TS38214.CsiCpu.noneCsiWindow	8d94e4c8f4eef8a8	94e4e21d2b055cb5	2fe507b730556607	⟨o.first, o.last + z3'⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-064	FiveGLean.TS38214.CsiCpu.eventTriggeredWindow	5c820f14752092fb	99cb90c37a3e8c9c	2d628188ed003c2f	⟨configured, released⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-065	FiveGLean.TS38214.CsiCpu.activeWithinCapability	afa5a9f83e89a9f8	49c09e503048c9aa	a46c00f23e0a30d7	decide (resources ≤ maxResources) && decide (ports ≤ maxPorts)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-066	FiveGLean.TS38214.CsiCpu.aperiodicActive	bf274e435d26ef98	06c4a52969eab6d5	d94e16781c727487	⟨pdcchEnd pdcch linked, paiLinkedPusch.getD ownPusch⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-067	FiveGLean.TS38214.CsiCpu.aperiodicActive	cb4198c182966f5e	06c4a52969eab6d5	d94e16781c727487	⟨pdcchEnd pdcch linked
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-068	FiveGLean.TS38214.CsiCpu.aperiodicActive	fa87a8434c5ab042	06c4a52969eab6d5	d94e16781c727487	pdcchEnd pdcch linked
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-079	FiveGLean.TS38214.CsiCpu.aperiodicActive	26e98b0302027428	06c4a52969eab6d5	d94e16781c727487	paiLinkedPusch.getD ownPusch
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-069	FiveGLean.TS38214.CsiCpu.configuredActive	7ec3a6a8db2109a6	24a64c7e45d16296	2b8f2d5898413987	⟨applied, ended⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-070	FiveGLean.TS38214.CsiCpu.configuredActive	1cd1982dfcf2d6a7	24a64c7e45d16296	2b8f2d5898413987	⟨applied, ended⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-071	FiveGLean.TS38214.CsiCpu.countReferred	8690adbb371ab890	e0356e0d98271745	2d27af11070e0833	if simultaneous && perOrSp then ⟨1, p⟩ else ⟨n, n * p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-072	FiveGLean.TS38214.CsiCpu.countReferred	2b6dc209ba225358	e0356e0d98271745	2d27af11070e0833	if simultaneous && perOrSp then ⟨1, p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-073	FiveGLean.TS38214.CsiCpu.countReferred	a442d38561cc96b4	e0356e0d98271745	2d27af11070e0833	else ⟨n, n * p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-074	FiveGLean.TS38214.CsiCpu.countPairs	73d9ea4b2be5e53a	98ced3cc6591ff82	6d6825c104c5b673	⟨x, x * p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-075	FiveGLean.TS38214.CsiCpu.countSubConfig	14e0b0a277c4fca8	782a0b62c7b638df	fc6e9a07a364e19b	if nesCounting && perOrSp then ⟨1, p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-076	FiveGLean.TS38214.CsiCpu.countSubConfig	bbe7904745bf7926	782a0b62c7b638df	fc6e9a07a364e19b	else ⟨ps.length, max ps.sum p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-077	FiveGLean.TS38214.CsiCpu.countSubConfig	8b784a162a5b9527	782a0b62c7b638df	fc6e9a07a364e19b	⟨ps.length, max ps.sum p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-078	FiveGLean.TS38214.CsiCpu.countDoppler	3d5a274193e3f737	a3c3d56f9334f296	63b8d04dc0c89c0f	⟨kp, kp * p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-080	FiveGLean.TS38214.CsiCpu.countLargePorts	30a6a0195934fa92	965fe1ed61e31504	36a75bcbd093fd53	⟨1, totalPorts⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-081	FiveGLean.TS38214.CsiCpu.countDopplerR19	178eecc0666d0a54	25f9aab732c53988	6669670ae07f69b7	| .aperiodicOrSp => ⟨kDopp, p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-082	FiveGLean.TS38214.CsiCpu.countDopplerR19	2c032edf7346ea53	25f9aab732c53988	6669670ae07f69b7	| .periodic => ⟨kp, kp * p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-083	FiveGLean.TS38214.CsiCpu.countTypeIr19	4f5efb2ee9d1d5d6	470bb14fff998775	d1064401b2024aab	⟨ps.length, max ps.sum p⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-085	FiveGLean.TS38214.CsiCpu.ltmActive	0390c28182914a97	aa39a2a7d26c42a8	9ab02bb70de44c93	if measuresBeforeSwitch then
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-086	FiveGLean.TS38214.CsiCpu.ltmActive	fdd6867dfd29132c	aa39a2a7d26c42a8	9ab02bb70de44c93	some r => min switchApplied r
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-087	FiveGLean.TS38214.CsiCpu.ltmActive	f463a452108b869f	aa39a2a7d26c42a8	9ab02bb70de44c93	| none => switchApplied
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.6-088	FiveGLean.TS38214.CsiCpu.ltmActive	eb0b437fd59b3fff	aa39a2a7d26c42a8	9ab02bb70de44c93	else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-001	FiveGLean.TS38214.CqiTable.rows	95383bf0c6b0df85	3dbe7532d0eff29d	2cc902c7274143ef	.table1 => cqiRows1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-002	FiveGLean.TS38214.CqiTable.rows	fb8eaee662dc70a2	3dbe7532d0eff29d	2cc902c7274143ef	.table1 => cqiRows1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-003	FiveGLean.TS38214.CqiTable.rows	50a0d6b20ff75ed9	3dbe7532d0eff29d	2cc902c7274143ef	.table1 => cqiRows1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-004	FiveGLean.TS38214.cqiSelect	f899cbdb96b998dd	03b73b50eee3df4f	7f766984ada8b553	cqiSelectAux ok 15
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-006	FiveGLean.TS38214.CqiTable.blerTarget	14895f26e61ea640	d444be90fece313e	c8e70d4ca8b285af	.table1 => (1, 10)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-007	FiveGLean.TS38214.CqiTable.blerTarget	813cd998fba44d31	d444be90fece313e	c8e70d4ca8b285af	.table3 => (1, 100000)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-008	FiveGLean.TS38214.CsiMeasurement.usedOccasions	5598092f7fc74d81	946f68c30c43ce10	a5bbbd84f924ab23	if restricted then past.max?.toList else past
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-010	FiveGLean.TS38214.CsiMeasurement.usedOccasions	f0994cc6854f96c9	946f68c30c43ce10	a5bbbd84f924ab23	if restricted then past.max?.toList else past
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-013	FiveGLean.TS38214.cqiDiffEncode	1450ccb6c4882d8d	d146780096461d86	93ded9043d027553	else if sub = wideband + 1 then 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-017	FiveGLean.TS38214.cqiOffsetLevel	7df7076986566685	beb340eb4b7800ef	eb4597d5783f1eb7	| 0 => .zero
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-018	FiveGLean.TS38214.cqiOffsetLevel	677e8d7064594187	beb340eb4b7800ef	eb4597d5783f1eb7	| 1 => .one
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-019	FiveGLean.TS38214.cqiOffsetLevel	b5af112ebb64eb62	beb340eb4b7800ef	eb4597d5783f1eb7	| 2 => .geTwo
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-020	FiveGLean.TS38214.cqiOffsetLevel	ea7d0bddc684c430	beb340eb4b7800ef	eb4597d5783f1eb7	| 3 => .leMinusOne
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-023	FiveGLean.TS38214.CsiMeasurement.cqiCombination	9e6ea00ad29cffe7	fdc392d994e18040	d0d9b1e9e351ed73	preferred target b c
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-026	FiveGLean.TS38214.CsiMeasurement.cqiCombination	595c6cdd6a27315d	fdc392d994e18040	d0d9b1e9e351ed73	preferred target b c
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-027	FiveGLean.TS38214.CsiMeasurement.cqiCombination	37c734046e54f8ab	fdc392d994e18040	d0d9b1e9e351ed73	preferred target b c
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-024	FiveGLean.TS38214.CsiMeasurement.cqiCombination_spec	7a2e49850d22651b	63ec3ce99a600f14	1b3795c2aaa5bd5b	r ∈ l ∧ ∀ c ∈ l, preferred t r c = true
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.1-027	FiveGLean.TS38214.CsiMeasurement.cqiCombination_spec	37c734046e54f8ab	63ec3ce99a600f14	1b3795c2aaa5bd5b	r ∈ l ∧ ∀ c ∈ l, preferred t r c = true
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-004	FiveGLean.TS38214.Csi.twoTxCbsrBit	75aaaee80d5e8ae4	f210e032a951b761	b2e2423d0e5b7a47	if v = 1 && i < 4 then some i
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-018	FiveGLean.TS38214.Csi.pmiIndexCount	2b54dbcccea9005b	e2c42cadcdc996a4	149fcb6b07e03ec7	if 2 ≤ v ∧ v ≤ 4 then 4 else 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-019	FiveGLean.TS38214.Csi.pmiIndexCount	6dbce11bccf6985e	e2c42cadcdc996a4	149fcb6b07e03ec7	if 2 ≤ v ∧ v ≤ 4 then 4 else 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-021	FiveGLean.TS38214.Csi.layerColumns	b58df89734717a9d	0fc7ab4f78120c84	f13b30c943af51af	| 5 => w5Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-022	FiveGLean.TS38214.Csi.k12Rank2	927a1f3799035ef3	d01affa996941a39	edb938d24cf6c7ef	| 0 => k12Rank2Row0 p
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-026	FiveGLean.TS38214.Csi.typeIConfigs	c1b89a3f6622d1f3	5b10b4ab29b88266	ab58cf1c383fe8ab	⟨2, 1, 4, 1⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-027	FiveGLean.TS38214.Csi.Panel.ports	c63c93a399ef6464	795b36a82f42a4f1	fb68149c892a9073	2 * p.n1 * p.n2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-028	FiveGLean.TS38214.Csi.spRange_i12_zero	5a4bf35e0c5f4a28	87508259f4c52d53	fe3ea5ca08ef475b	p.n2 != 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-030	FiveGLean.TS38214.Csi.cbsrLength	5a2ff6ee35f6d91a	e40105ae9726241a	3f1df60a9793fb8f	p.n1 * p.o1 * (p.n2 * p.o2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-033	FiveGLean.TS38214.Csi.vTildeAllowed	769e0edc943c92d3	8d18134a2c5644e5	a5ff64ed1b920c2f	bitSet bm i0 && bitSet bm (b * (2 * l) + m) && bitSet bm (b * (2 * l + 1) + m)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-034	FiveGLean.TS38214.Csi.vTildeAllowed	03dbe4f062364ed7	8d18134a2c5644e5	a5ff64ed1b920c2f	bitSet bm i0 && bitSet bm (b * (2 * l) + m) && bitSet bm (b * (2 * l + 1) + m)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-035	FiveGLean.TS38214.Csi.spRiRestrictionBits	51180d0a8d536b1c	5cedece284a3deed	997da583059f1fa3	: Nat := 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-037	FiveGLean.TS38214.Csi.spI2RestrictionBits	ee267f1f21e475ee	f287741db8a443e0	07f978d54136138f	: Nat := 16
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-051	FiveGLean.TS38214.Csi.w1Columns	a52d4cfb12ee8dc5	1b43a18e4c0b4e17	097bb855f8c561ab	[.plus 0]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-085	FiveGLean.TS38214.Csi.w1Columns	a52d4cfb12ee8dc5	1b43a18e4c0b4e17	097bb855f8c561ab	[.plus 0]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-099	FiveGLean.TS38214.Csi.w1Columns	a52d4cfb12ee8dc5	1b43a18e4c0b4e17	097bb855f8c561ab	[.plus 0]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-104	FiveGLean.TS38214.Csi.w2Columns	a52d4cfb12ee8dc5	66edea9ced2080ae	6cb4267de67fa6ab	[.plus 0, .minus 1]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-111	FiveGLean.TS38214.Csi.w2Columns	a52d4cfb12ee8dc5	66edea9ced2080ae	6cb4267de67fa6ab	[.plus 0, .minus 1]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-116	FiveGLean.TS38214.Csi.w2Columns	a52d4cfb12ee8dc5	66edea9ced2080ae	6cb4267de67fa6ab	[.plus 0, .minus 1]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-121	FiveGLean.TS38214.Csi.w3Columns	a52d4cfb12ee8dc5	bf040bb3303b5b03	f44fa5d511913c37	[.plus 0, .plus 1, .minus 0]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-125	FiveGLean.TS38214.Csi.w3HighSigns	a52d4cfb12ee8dc5	8ed1d5ac55c05754	8bb7aa4da7bbcfaf	[false, true, false, true]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-129	FiveGLean.TS38214.Csi.w4Columns	a52d4cfb12ee8dc5	9255fa1e45dc0648	b43d7bfd17ba1b07	[.plus 0, .plus 1, .minus 0, .minus 1]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-133	FiveGLean.TS38214.Csi.w4HighSigns	a52d4cfb12ee8dc5	87033a1aab6e699c	79baddfdc3a7c817	[[false, true, true, false]]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-137	FiveGLean.TS38214.Csi.w5Columns	a52d4cfb12ee8dc5	9caa1f3f7782192a	ab39d06b3034d1f3	[.plus 0, .minus 0, .flat 1, .flatNeg 1, .flat 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-141	FiveGLean.TS38214.Csi.w6Columns	a52d4cfb12ee8dc5	25e761bd7694ef26	e6e939d8c2faf72f	[.plus 0, .minus 0, .plus 1, .minus 1, .flat 2, .flatNeg 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-145	FiveGLean.TS38214.Csi.w7Columns	a52d4cfb12ee8dc5	6d92551ec05f0ed8	86199858212bac6f	[.plus 0, .minus 0, .plus 1, .flat 2, .flatNeg 2, .flat 3, .
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-149	FiveGLean.TS38214.Csi.w8Columns	a52d4cfb12ee8dc5	e05e275ea16dfd2b	b40699fe0560215b	[.plus 0, .minus 0, .plus 1, .minus 1, .flat 2, .flatNeg 2,
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-150	FiveGLean.TS38214.Csi.r19Configs_portCounts	00b74769e4c1c351	d0fe5d6e25beb80c	cd01ed900501928f	[48, 64, 128].contains c.1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-152	FiveGLean.TS38214.Csi.r19Configs	e540ed584a8adf4e	eb82b436675e3302	bc620baf8dbc2573	(48, ⟨8, 3, 4, 4⟩)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-153	FiveGLean.TS38214.Csi.r19Configs_ports	6c16a70541c160dc	63760c323e387e80	8b886bef6984ac47	c.1 == c.2.ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-491	FiveGLean.TS38214.Csi.rankAllowed	4a17d3a9ad62045c	103cd954d16d5d0c	755b805c367994b7	decide (1 ≤ v) && bitSet bm (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-493	FiveGLean.TS38214.CodebookReportDetails.groupAllowed	0f1a0ef84d51a772	a1c4fa6f0675f318	92a35782e94bdf33	bitmap.getD (restrictionBit n2 o2 bigX2 x1 x2) false
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-497	FiveGLean.TS38214.CodebookReportDetails.scalingBits	c0444ef225b6544e	a622a996a9143d15	0197fbf4e5575fa3	[3 * i, 3 * i + 1, 3 * i + 2]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-499	FiveGLean.TS38214.CodebookReportDetails.scalingGroup	24cc2f5a9fdd05c1	fee712c9bd76368a	8a32a74342aca1c3	(bigX1 * x1 + l, bigX2 * x2 + m)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-001	FiveGLean.TS38214.Csi.typeIMpConfigs_ports	bf447f3c1bd3b79b	34a34f3283b9694c	bb6101912a416a0f	m.ports ∈ [8, 16, 32]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-003	FiveGLean.TS38214.Csi.typeIMpConfigs	8f67e9b175928c4b	52c02b8cbe410cab	5d1c8a275a979407	⟨2, 2, 1, 4, 1⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-004	FiveGLean.TS38214.Csi.MpPanel.ports	8181faac1eee8ac2	4ce8afd0b3a69e4b	c97c42afecf57ff3	2 * m.ng * m.n1 * m.n2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-005	FiveGLean.TS38214.Csi.mpModeAllowed	3d3b501bf8bfc5f7	eb017d6a22015f12	0850cf253dc31ba3	m.ng == 2 || mode == .mode1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-006	FiveGLean.TS38214.Csi.mpModeAllowed	1bfc79359089c4d0	eb017d6a22015f12	0850cf253dc31ba3	m.ng == 2 || mode == .mode1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-008	FiveGLean.TS38214.Csi.cbsrLength	5a2ff6ee35f6d91a	e40105ae9726241a	3f1df60a9793fb8f	p.n1 * p.o1 * (p.n2 * p.o2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-009	FiveGLean.TS38214.Csi.cbsrBit	8c6ffdca1048c5a6	b01ebebbcfb3312f	ef8e1af985f8154b	p.n2 * p.o2 * l + m
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-010	FiveGLean.TS38214.Csi.mpRiRestrictionBits	b28c6c86faa9047e	d0fa358894bfd59b	e119732f06e5dfb7	: Nat := 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-021	FiveGLean.TS38214.Csi.k12Rank34	9e2d09ea86dd9c35	6865d2b6df601ee9	89c8999fe407345b	| 0 => k12Rank34Row0 p
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-022	FiveGLean.TS38214.Csi.mpRange_i12_zero	5a4bf35e0c5f4a28	c88605792e9d654e	8435fc4e9684bf5b	r.i1[1]? == some 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-028	FiveGLean.TS38214.Csi.mp2Quarter	3f3d5eea16c07762	f6b8495a2ffa7c6d	a5ad9fa12891915b	| 2 => p1 + n1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-029	FiveGLean.TS38214.Csi.mp2Quarter	b48111c10c65fc11	f6b8495a2ffa7c6d	a5ad9fa12891915b	| 2 => p1 + n1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-026	FiveGLean.TS38214.Csi.mp1Quarter	8d89178dfd0178aa	8850659f4b02f78c	98f6f8bd20b418c3	ps.getD (k / 2 - 1) 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-027	FiveGLean.TS38214.Csi.mp1Quarter	b48111c10c65fc11	8850659f4b02f78c	98f6f8bd20b418c3	ps.getD (k / 2 - 1) 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-030	FiveGLean.TS38214.Csi.mpColumns	f794d107e1a14f75	d8b40b5c68f1edd7	0d7582afcfbc79ef	| 1 => w1Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-034	FiveGLean.TS38214.Csi.mpColumns	a52d4cfb12ee8dc5	d8b40b5c68f1edd7	0d7582afcfbc79ef	| 1 => w1Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-037	FiveGLean.TS38214.Csi.mpColumns	a52d4cfb12ee8dc5	d8b40b5c68f1edd7	0d7582afcfbc79ef	| 1 => w1Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-041	FiveGLean.TS38214.Csi.mpColumns2	b48111c10c65fc11	ab033de85fa38196	fc2f12e5b26b5923	w2Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-045	FiveGLean.TS38214.Csi.mpColumns2	b48111c10c65fc11	ab033de85fa38196	fc2f12e5b26b5923	w2Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-050	FiveGLean.TS38214.Csi.mpColumns3	b48111c10c65fc11	f821bcbb3afb41ab	268c42b6710f40ab	w3Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-054	FiveGLean.TS38214.Csi.mpColumns3	b48111c10c65fc11	f821bcbb3afb41ab	268c42b6710f40ab	w3Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-059	FiveGLean.TS38214.Csi.mpColumns4	b48111c10c65fc11	e05c1e29102b501b	af0bdd40cc717b83	w4Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-063	FiveGLean.TS38214.Csi.mpColumns4	b48111c10c65fc11	e05c1e29102b501b	af0bdd40cc717b83	w4Columns
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-003	FiveGLean.TS38214.Csi.TypeIIParams.panelValid	c1b89a3f6622d1f3	b8a0afaa3b4f55bf	cea3aab8821a0807	typeIConfigs.contains t.panel
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-005	FiveGLean.TS38214.Csi.TypeIIParams.beamsValid	7e6fc115ff9d8486	831cf8496d699258	fa1a228ce81bcbd7	if t.panel.ports = 4 then t.L = 2 else 2 ≤ t.L && t.L ≤ 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-006	FiveGLean.TS38214.Csi.TypeIIParams.pskValid	3b862b6370e0c2f4	efad5fa5cc36423f	9d07b18debfbbb83	t.nPsk = 4 || t.nPsk = 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-023	FiveGLean.TS38214.Csi.combEncode	633c868d5203e1a8	e5748d39ee5d149a	5542b211406dae47	comb (N - 1 - n) (L - i)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-017	FiveGLean.TS38214.Csi.combTable1	87877f130ce3d85a	93f74b8aaa22f88b	c6c1e17875641cc3	[15, 105, 455, 1365]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-019	FiveGLean.TS38214.Csi.combDecode	d73ac1282d97b192	087178bc85ff5074	3ffa9fa30bbaac43	(List.range L).foldl
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-020	FiveGLean.TS38214.Csi.combDecode	4df797775bf65299	087178bc85ff5074	3ffa9fa30bbaac43	largestX (L - 1 - i) (N - 1 - i) (L - i) (idx - acc.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-049	FiveGLean.TS38214.Csi.typeIIK2	5fa876fe1c2760ae	ed1f1905127f5eb9	9ad7930d9cfbc8d7	if L = 2 || L = 3 then some 4 else if L = 4 then some 6 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-055	FiveGLean.TS38214.Csi.typeIIBeam	f5dc8056b5f59262	8e8169693c0c4185	d5b76e86e76ffc2f	(p.o1 * (splitBeam p.n1 n).1 + q1, p.o2 * (splitBeam p.n1 n).2 + q2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-061	FiveGLean.TS38214.Csi.typeIIRiRestrictionBits	790b81a3ce37865e	f6e4b494a9bcab99	ab1fc5c0919f289b	: Nat := 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-064	FiveGLean.TS38214.Csi.vectorGroup	94851b9c21654217	dfd32ed9ee634ef1	2e4c6231cdba455b	(p.n1 * r1 + x1, p.n2 * r2 + x2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-067	FiveGLean.TS38214.Csi.restrictedGroups_increasing	8a1ef438d990e473	b4b0e1fe00cfb3da	a2c0e1fee70516af	incrBelow 16 (restrictedGroups p beta1) = true
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-068	FiveGLean.TS38214.Csi.vectorLimitSq	a632bbd6350c58d2	46221fab27d8ff06	166b4a98f699b983	if restricted.contains g then maxAmplitudeSq bits else (1, 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-078	FiveGLean.TS38214.Csi.amplitudeBitsOk	49a76a033967a7c7	e416e4313141779e	fb58b3355362ebab	supported || bits == 0 || bits == 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-001	FiveGLean.TS38214.Csi.PortSelectionParams.portsValid	a0cd9bc20bb69cba	62fde677ad3cafb5	e9e3628858b83f07	[4, 8, 12, 16, 24, 32].contains t.ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-002	FiveGLean.TS38214.Csi.PortSelectionParams.portsValid	f03482787407248f	62fde677ad3cafb5	e9e3628858b83f07	[4, 8, 12, 16, 24, 32].contains t.ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-003	FiveGLean.TS38214.Csi.PortSelectionParams.beamsValid	58c13cceef75ffa7	549edc3ce1111dd4	fea2de1d656f361b	if t.ports = 4 then t.L = 2 else 2 ≤ t.L && t.L ≤ 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-004	FiveGLean.TS38214.Csi.PortSelectionParams.samplingValid	eb94127f8fab74ff	2d466b4e7dd47d9c	f929030ace74840f	1 ≤ t.d ∧ t.d ≤ 4 ∧ t.d ≤ min (t.ports / 2) t.L
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-005	FiveGLean.TS38214.Csi.PortSelectionParams.pskValid	3b862b6370e0c2f4	27bacaf97f04b864	110a638068ac540f	t.nPsk = 4 || t.nPsk = 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-009	FiveGLean.TS38214.Csi.portSelectionRankAllowed	e68c92d96a906b44	d089fa4675996db8	9522cb3da54a076f	decide (1 ≤ v ∧ v ≤ portSelectionMaxRank) && bitmap.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-010	FiveGLean.TS38214.Csi.portSelectionRankAllowed	15e0b1cfdb05f7ee	d089fa4675996db8	9522cb3da54a076f	decide (1 ≤ v ∧ v ≤ portSelectionMaxRank) && bitmap.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-011	FiveGLean.TS38214.Csi.portSelectionFields	2a43228a83375bc1	b2a96a28c716b436	da5a5c6553b7f5f3	(1 + 2 * v, if subbandAmp then 2 * v else v)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-012	FiveGLean.TS38214.Csi.portSelectionI11Count	327350c72acc8f23	7a40243d062237e3	230d1bacf64ce92f	ceilDiv ports (2 * d)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-013	FiveGLean.TS38214.Csi.strongestValid	22e1d712227a3e7b	b6a4fc39ed9fa68e	b5d7fb00f3e11087	decide (i13 < 2 * L)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-016	FiveGLean.TS38214.Csi.coefficientAmpSq	98d74700b44ae58f	6c4deaea14032540	8dcba3f92782fa2f	some (a * c, b * d)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-024	FiveGLean.TS38214.Csi.portSelectionNonzero	7a6431d6d7cad167	f43c21fbd401a384	1d5385e5473cd45b	numNonzero k1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-035	FiveGLean.TS38214.Csi.strongSet	c1676f53b4177099	832261ba90b5a874	ed41d61a3def8d37	.take (min (numNonzero k1) K2 - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-037	FiveGLean.TS38214.Csi.portVector	3249333b488ead30	57d0b5efb2a66b87	55099ee491bb9987	if k = m % half then 1 else 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-001	FiveGLean.TS38214.Csi.eSupportedPanel	40d6d695af77d443	9e3830adab1525cd	6f99b710ed885c73	typeIPanel? ports n1 n2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-003	FiveGLean.TS38214.Csi.eSupportedPanel	9a4deac434664f2f	9e3830adab1525cd	6f99b710ed885c73	typeIPanel? ports n1 n2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-004	FiveGLean.TS38214.Csi.eSupportedPanel	6c16a70541c160dc	9e3830adab1525cd	6f99b710ed885c73	typeIPanel? ports n1 n2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-005	FiveGLean.TS38214.Csi.paramCombR16	83aef3f762b96f57	014089f021d64e69	7777f7a9f4350d97	(paramCombR16Low k).or (paramCombR16High k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-006	FiveGLean.TS38214.Csi.paramCombAllowed	12e18128013a8127	c1632ed9b30fb8d6	97049011918b07ab	(paramCombR16 k).isSome && paramCombPortsOk ports k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-007	FiveGLean.TS38214.Csi.paramCombPortsOk	2c5b2409cfbd6cc3	d63163ec75694ec7	823dec646e74752f	!(ports = 4 && 3 ≤ k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-008	FiveGLean.TS38214.Csi.paramCombPortsOk	022ce304664ef25b	d63163ec75694ec7	823dec646e74752f	!((k = 7 || k = 8) && ports < 32)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-009	FiveGLean.TS38214.Csi.paramCombRankOk	8c5ee43ee1e9594e	9d0cebe2fdf75035	ffeb391e865282ab	!((k = 7 || k = 8) && (rankAbove2Allowed || R = 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-010	FiveGLean.TS38214.Csi.paramCombRankOk	206122bc8d0bc247	9d0cebe2fdf75035	ffeb391e865282ab	!((k = 7 || k = 8) && (rankAbove2Allowed || R = 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-014	FiveGLean.TS38214.PmiSubbands.matrices	740071515b952bbb	a34e8f719271960b	741d5b309a089987	if !twoPerSubband then [prbs]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-016	FiveGLean.TS38214.PmiSubbands.middle	6338c01a22b493a6	91ee2a869363b4cb	da92f0bb8ce47bd7	[b.subbandSize / 2, b.subbandSize / 2]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-018	FiveGLean.TS38214.PmiSubbands.first	6af3a496c518dabf	50be6aee399ed695	cbf7022a7b7ac9c7	if b.subbandSize / 2 ≤ b.start % b.subbandSize then [firstPrbs b]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-019	FiveGLean.TS38214.PmiSubbands.first	b2619a1c9b6aa9ac	50be6aee399ed695	cbf7022a7b7ac9c7	if b.subbandSize / 2 ≤ b.start % b.subbandSize then [firstPrbs b]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-020	FiveGLean.TS38214.PmiSubbands.last	4be4a28d35de5a64	7d32fadcb79db466	85617bb9b98a8243	if lastPrbs b ≤ b.subbandSize / 2 then [lastPrbs b]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-021	FiveGLean.TS38214.PmiSubbands.last	d5007e2c34ad0a58	7d32fadcb79db466	85617bb9b98a8243	if lastPrbs b ≤ b.subbandSize / 2 then [lastPrbs b]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-026	FiveGLean.TS38214.Csi.eRankAllowed	09e42fa0e0517488	1330ee67a18e68e6	251c53736614fbcb	decide (1 ≤ v ∧ v ≤ 4) && r.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-301	FiveGLean.TS38214.Csi.eRankAllowed	b7c577ba3a7d0aaa	1330ee67a18e68e6	251c53736614fbcb	decide (1 ≤ v ∧ v ≤ 4) && r.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-167	FiveGLean.TS38214.Csi.remapN3	3a77ac0e94f37a62	abb5f7ad6d2e9d4c	9fc6ca181b4f4537	(n3 + N3 - n3star % N3) % N3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-168	FiveGLean.TS38214.Csi.remapF	f4681da42325962b	a0c5d0a795c93bab	f6011fee12151b8f	(f + M - fstar % M) % M
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-224	FiveGLean.TS38214.Csi.n3Decode	a501d2ec4761f251	5d7fa96e3aec7093	47f000b94e78be2f	(combDecode (N3 - 1) (M - 1) idx).map (· + 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-225	FiveGLean.TS38214.Csi.n3Decode	f6fe0aec2dbc8199	5d7fa96e3aec7093	47f000b94e78be2f	(combDecode (N3 - 1) (M - 1) idx).map (· + 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-232	FiveGLean.TS38214.Csi.n3Offset	7d320e88672f8587	47d7af21f42838dd	581b4e3784359587	if (n : Int) ≤ minit + 2 * M - 1 then n else n + (N3 - 2 * M)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-233	FiveGLean.TS38214.Csi.n3Offset	2f2bec09758384cf	47d7af21f42838dd	581b4e3784359587	if (n : Int) ≤ minit + 2 * M - 1 then n else n + (N3 - 2 * M)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-235	FiveGLean.TS38214.Csi.n3Offset	d1a3c13ddbdb7e99	47d7af21f42838dd	581b4e3784359587	if (n : Int) ≤ minit + 2 * M - 1 then n else n + (N3 - 2 * M)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-241	FiveGLean.TS38214.Csi.eI16Count	8a2393c7bda74d45	6974fc991466193f	20e9c90cff651deb	comb (N3 - 1) (M - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-276	FiveGLean.TS38214.Csi.eSum	f3fbd0037f39a482	6921018d606ad4b2	e824e51653d9f38f	if k3 k f then p2 k f * φ k f else 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-277	FiveGLean.TS38214.Csi.eRiRestrictionBits	46a87564e5f6ff08	5269b1dd1113fb07	56d9e41116cb0283	: Nat := 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-280	FiveGLean.TS38214.Csi.eRestrictionPair	456798cdf1c46420	2550d361beb3d6d2	6eb8c153decc56ab	eRestrictionIndex n1 x1 x2 + 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-281	FiveGLean.TS38214.Csi.eAvgAmplitudeOk	ea36024656d2a482	faab24b3938d2656	5ec333e7831e6daf	decide ((p2sq.map (p1sq * ·)).sum ≤ gsq * p2sq.length)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-289	FiveGLean.TS38214.Csi.eAmplitudeTable	7d5cc7693cbf81ee	08e40d481b2dddc1	1fa90ed886f0248f	[(0, 1), (1, 4), (1, 2), (1, 1)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-290	FiveGLean.TS38214.Csi.eAmplitudeTable	e2e5a859f4bc87c9	08e40d481b2dddc1	1fa90ed886f0248f	[(0, 1), (1, 4), (1, 2), (1, 1)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-291	FiveGLean.TS38214.Csi.r19Configs_portCounts	d197734ecf653ea4	d0fe5d6e25beb80c	cd01ed900501928f	[48, 64, 128].contains c.1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-293	FiveGLean.TS38214.Csi.r19Configs	e540ed584a8adf4e	eb82b436675e3302	bc620baf8dbc2573	(48, ⟨8, 3, 4, 4⟩)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-294	FiveGLean.TS38214.Csi.r19Configs_ports	6c16a70541c160dc	63760c323e387e80	8b886bef6984ac47	c.1 == c.2.ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-296	FiveGLean.TS38214.Csi.paramCombR19	cf5b5bf25c7621c7	b924a725ae21b211	0ff41e1518221707	paramCombR16 k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-297	FiveGLean.TS38214.Csi.paramCombR19Allowed	2b9b423985118436	9357540ce6736a83	29aae328be5fc91b	(paramCombR19 k).isSome && paramCombRankOk k R (rankAbove2 r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-298	FiveGLean.TS38214.Csi.paramCombR19Allowed	8a6dc7136660dd88	9357540ce6736a83	29aae328be5fc91b	(paramCombR19 k).isSome && paramCombRankOk k R (rankAbove2 r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-299	FiveGLean.TS38214.Csi.paramCombR19Allowed	206122bc8d0bc247	9357540ce6736a83	29aae328be5fc91b	(paramCombR19 k).isSome && paramCombRankOk k R (rankAbove2 r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-304	FiveGLean.TS38214.Csi.r19CbsrLength	f916a395b0f6a97c	7ea1490d9eb2a805	c803cdec1b8a1843	n1 * n2 / (x1 * x2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-305	FiveGLean.TS38214.Csi.cbsrGroupSizes	fe09ab4f5c4699cf	5dc36ca090a8e33e	baf69be906652517	if n1 = 8 ∧ n2 = 3 then [(1, 1), (2, 1), (4, 1)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-001	FiveGLean.TS38214.Csi.ePsPortsValid	ad9ae6bf6252dc94	c871de6d34cc2aa3	c273d284551ce3af	[4, 8, 12, 16, 24, 32].contains ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-003	FiveGLean.TS38214.Csi.ePsSamplingValid	10b0b1dc7175c0eb	32e18f7e0a106a79	d17dbadee3207587	1 ≤ d ∧ d ≤ 4 ∧ d ≤ L
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-004	FiveGLean.TS38214.Csi.paramCombPs	39e9c3c9db14e0d4	46c446d354601244	3c30fbb880274bab	if k ≤ 6 then paramCombR16 k else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-105	FiveGLean.TS38214.Csi.eSum	f3fbd0037f39a482	6921018d606ad4b2	e824e51653d9f38f	if k3 k f then p2 k f * φ k f else 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-200	FiveGLean.TS38214.Csi.eSum	f3fbd0037f39a482	6921018d606ad4b2	e824e51653d9f38f	if k3 k f then p2 k f * φ k f else 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-003	FiveGLean.TS38214.Csi.r17ParamComb	0680bc2006ce0e17	feca4b36582e363d	05923f05dd6cb7c3	(r17ParamCombLow k).or (r17ParamCombHigh k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-003	FiveGLean.TS38214.CsiParamTables.paramR17	0680bc2006ce0e17	f52ac346fa33638d	f66fd93c3b3c831b	(paramR17Low k).or (paramR17High k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-004	FiveGLean.TS38214.Csi.r17Allowed	a471789dff3aa0b5	46de23de1510741b	76249cf21df15c8f	!(k = 5 && ports = 4 && rankAbove2 r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-005	FiveGLean.TS38214.Csi.r17Allowed	2641ad0c0ad9f9db	46de23de1510741b	76249cf21df15c8f	!(k = 5 && ports = 4 && rankAbove2 r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-006	FiveGLean.TS38214.Csi.r17Allowed	003000700e349de1	46de23de1510741b	76249cf21df15c8f	!(k = 5 && ports = 4 && rankAbove2 r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-007	FiveGLean.TS38214.Csi.r17Allowed	c61ed5edca892a73	46de23de1510741b	76249cf21df15c8f	!(k = 5 && ports = 4 && rankAbove2 r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-004	FiveGLean.TS38214.CsiParamTables.paramR17Allowed	a471789dff3aa0b5	4039bd44636ff7ac	426ee1115abea3af	!(k == 5 && ports == 4 && higherRankAllowed)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-005	FiveGLean.TS38214.CsiParamTables.paramR17Allowed	2641ad0c0ad9f9db	4039bd44636ff7ac	426ee1115abea3af	!(k == 5 && ports == 4 && higherRankAllowed)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-006	FiveGLean.TS38214.CsiParamTables.paramR17Allowed	003000700e349de1	4039bd44636ff7ac	426ee1115abea3af	!(k == 5 && ports == 4 && higherRankAllowed)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-007	FiveGLean.TS38214.CsiParamTables.paramR17Allowed	c61ed5edca892a73	4039bd44636ff7ac	426ee1115abea3af	!(k == 5 && ports == 4 && higherRankAllowed)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-016	FiveGLean.TS38214.Csi.r17ParamCombLow	2b8cae54eb97473c	78447dcec18f7597	d04063daf26cb06f	| 4 => some ⟨1, (1, 1), (1, 1)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-017	FiveGLean.TS38214.Csi.r17ParamCombLow	a129e70f928d892c	78447dcec18f7597	d04063daf26cb06f	| 4 => some ⟨1, (1, 1), (1, 1)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-018	FiveGLean.TS38214.Csi.r17ParamCombLow	8755c51588930d57	78447dcec18f7597	d04063daf26cb06f	| 4 => some ⟨1, (1, 1), (1, 1)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-019	FiveGLean.TS38214.Csi.r17ParamCombLow	0a5fab4d4a4e1659	78447dcec18f7597	d04063daf26cb06f	| 4 => some ⟨1, (1, 1), (1, 1)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-016	FiveGLean.TS38214.CsiParamTables.paramR17Low	2b8cae54eb97473c	06233014d726a28c	79df9ccf034a53af	| 4 => some ⟨1, 4, 4⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-017	FiveGLean.TS38214.CsiParamTables.paramR17Low	a129e70f928d892c	06233014d726a28c	79df9ccf034a53af	| 4 => some ⟨1, 4, 4⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-018	FiveGLean.TS38214.CsiParamTables.paramR17Low	8755c51588930d57	06233014d726a28c	79df9ccf034a53af	| 4 => some ⟨1, 4, 4⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-019	FiveGLean.TS38214.CsiParamTables.paramR17Low	0a5fab4d4a4e1659	06233014d726a28c	79df9ccf034a53af	| 4 => some ⟨1, 4, 4⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-020	FiveGLean.TS38214.Csi.r17ParamCombHigh	8498613fb4d6bc45	1c46697592b18fbd	643ac68df895d3ef	| 8 => some ⟨2, (1, 1), (3, 4)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-021	FiveGLean.TS38214.Csi.r17ParamCombHigh	3b7192ecf53e3e83	1c46697592b18fbd	643ac68df895d3ef	| 8 => some ⟨2, (1, 1), (3, 4)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-022	FiveGLean.TS38214.Csi.r17ParamCombHigh	c0d4a877ec0156da	1c46697592b18fbd	643ac68df895d3ef	| 8 => some ⟨2, (1, 1), (3, 4)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-023	FiveGLean.TS38214.Csi.r17ParamCombHigh	3cc6922829e3ec40	1c46697592b18fbd	643ac68df895d3ef	| 8 => some ⟨2, (1, 1), (3, 4)⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-020	FiveGLean.TS38214.CsiParamTables.paramR17High	8498613fb4d6bc45	e2b9df7f1a8f4d84	d387a20a2b9877eb	| 8 => some ⟨2, 4, 3⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-021	FiveGLean.TS38214.CsiParamTables.paramR17High	3b7192ecf53e3e83	e2b9df7f1a8f4d84	d387a20a2b9877eb	| 8 => some ⟨2, 4, 3⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-022	FiveGLean.TS38214.CsiParamTables.paramR17High	c0d4a877ec0156da	e2b9df7f1a8f4d84	d387a20a2b9877eb	| 8 => some ⟨2, 4, 3⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-023	FiveGLean.TS38214.CsiParamTables.paramR17High	3cc6922829e3ec40	e2b9df7f1a8f4d84	d387a20a2b9877eb	| 8 => some ⟨2, 4, 3⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-024	FiveGLean.TS38214.Csi.r17ValidN	324cc402ef7cb08c	8d22a5bba381b9fc	9659ffbaa65c0047	M != 2 || N == 2 || N == 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-025	FiveGLean.TS38214.Csi.r17ValidR	17c009676465b664	3cfbf1a1e8b887dc	28e58ea22256da47	if M = 1 then R == 1 else validR R
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-090	FiveGLean.TS38214.Csi.r17I12Count	efa9cdbda9197cc0	2be4430f3a2f995a	eb1ca6b4c975e32f	comb half L
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-121	FiveGLean.TS38214.Csi.r17I16	413cee5adc999d69	1caaecbc59918920	85328b6cf0d8118f	offset - 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-151	FiveGLean.TS38214.Csi.bitmapReported	0db5804b98ccc7dc	5ec03f4277b6f636	9e7a309ab1548fa3	!decide (v ≤ 2 ∧ knz = ports * m * v)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-153	FiveGLean.TS38214.Csi.r17Amplitudes	5cd6aa21b2bd46d8	87016409977262e2	2d4af6a689fcb6af	(eAmp1Pow4 k1, eAmp2Sq k2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-001	FiveGLean.TS38214.Csi.cjtPanel	8bd34c1cb9d78504	519ac30e43d8254c	2845e9c5bd76999b	if 1 ≤ ntrp ∧ ntrp ≤ 4 then typeIPanel? ports n1 n2 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-002	FiveGLean.TS38214.Csi.cjtPanel	c5caed360fb97ed7	519ac30e43d8254c	2845e9c5bd76999b	if 1 ≤ ntrp ∧ ntrp ≤ 4 then typeIPanel? ports n1 n2 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-003	FiveGLean.TS38214.Csi.cjtPanel	9a4deac434664f2f	519ac30e43d8254c	2845e9c5bd76999b	if 1 ≤ ntrp ∧ ntrp ≤ 4 then typeIPanel? ports n1 n2 else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-004	FiveGLean.TS38214.CsiCodebookReport.portsPerResource	ceb783351d69e6fd	8f8c6d3e0f242762	6a38bb255e9ad40f	2 * n1 * n2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-006	FiveGLean.TS38214.Csi.cjtParamComb	6b11035154e21c93	3619029bed7e57b2	c3975a7b61d5f587	| 7 => some ((1, 2), (1, 2), (1, 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-007	FiveGLean.TS38214.Csi.cjtMarked	549d43cda38c527b	d3a3c95c035c9798	713e52f26ece27c3	| 3, 5 => [1, 2, 3, 4, 5, 7]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-008	FiveGLean.TS38214.Csi.cjtLAllowed	6e62204ae6ca44ce	5f9f0f38041265e1	dcdfdf07928c2c5b	!(ntrp = 1 && kL = 3 && (ports < 32 || rankAbove2 r || R = 2))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-013	FiveGLean.TS38214.CodebookReportDetails.reportedCombination	365c66f8bebd536b	08a5e402a03fab85	4789692006ddc087	if 1 < configured.length then configured[selected]? else configured.head?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-014	FiveGLean.TS38214.CodebookReportDetails.reportedCombination	baabab245943e763	08a5e402a03fab85	4789692006ddc087	if 1 < configured.length then configured[selected]? else configured.head?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-062	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	032131e4b4b01823	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-063	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	c251364671a1a9f5	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-064	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	cc388716ce7da61d	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-065	FiveGLean.TS38214.CsiCodebookReport.rankAllowed	4603f0d9dfad2451	93c33a66b8d59b07	f6f9d9ded4a0f25b	decide (1 ≤ v ∧ v ≤ 4) && bitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-067	FiveGLean.TS38214.Csi.cjtSelected	8295372cd11544ab	36b4038d65fc8a3d	6009c7fa7b221613	if restricted then List.range' 1 ntrp
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-067	FiveGLean.TS38214.CsiCodebookReport.selectedResources	8295372cd11544ab	f4ed56f3779e24a6	252c7b20752e19a3	if restricted then some all
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-068	FiveGLean.TS38214.CsiCodebookReport.selectedResources	25e3524cd60c5b8d	f4ed56f3779e24a6	252c7b20752e19a3	if s.isEmpty then none else some s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-174	FiveGLean.TS38214.CodebookReportDetails.beamVector	c6f98b5596bb7640	f92bf6636104ec2c	0946366e6d4fed9b	(o1 * (n % n1Ports) + q1, o2 * (n / n1Ports) + q2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-180	FiveGLean.TS38214.CodebookReportDetails.offsetResources	cb6889d30526a049	9b06e95fc905622c	a1e2768a4b37ad33	if mode1 then List.range' 2 (n0 - 1) else []
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-184	FiveGLean.TS38214.Csi.cjtValidO3	381cf5000d77b615	06f851f7406d4a4b	de76a9b6c71f72ab	o3 = 1 || o3 = 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-252	FiveGLean.TS38214.CsiCodebookReport.remapPosition	9cfa390328b1deae	816cb20f4d827b0a	84b83382136a919b	subMod f strongestF m
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-251	FiveGLean.TS38214.CsiCodebookReport.remapBasis	3a77ac0e94f37a62	90a77abc40e19748	c4ab2f7a308dae6f	indices.map fun x => subMod x strongest n3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-254	FiveGLean.TS38214.CsiCodebookReport.strongestIndicator	2abc75ba75018761	c276914f034a3df9	aa18a567765dd68f	if rank = 1 then (bitmapF0.take (iStar + 1)).count true - 1 else iStar
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-256	FiveGLean.TS38214.CsiCodebookReport.strongestIndicator	f122d802bce845d5	c276914f034a3df9	aa18a567765dd68f	if rank = 1 then (bitmapF0.take (iStar + 1)).count true - 1 else iStar
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-263	FiveGLean.TS38214.CsiCodebookReport.reportedPolarisation	c421812a2a0c726e	d6e5e8890d61fe68	68999a8649be0807	(iStar / l + 1) % 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-264	FiveGLean.TS38214.Csi.cjtReported	26e12c316d852804	c309bd4ba0e802cc	791e2b0b66d52c5b	(positions.filter k3).erase s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-265	FiveGLean.TS38214.Csi.cjtReported	334a7919f4850a87	c309bd4ba0e802cc	791e2b0b66d52c5b	(positions.filter k3).erase s
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-293	FiveGLean.TS38214.Csi.cjtRestrictionBitsOk	495cbc9ebaf1ec1d	bd34225b42a7b13e	704469002359e9af	bits == 0 || bits == 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-294	FiveGLean.TS38214.Csi.cjtLimit	d19bbb5361cf3da4	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.8-295	FiveGLean.TS38214.Csi.cjtLimit	eaa366a0ad01fd83	fd0154a7548b396d	6bd5f0da20b4b4c7	if noCbsr then (1, 1) else (element.map maxAmplitudeSq).getD (1, 1)

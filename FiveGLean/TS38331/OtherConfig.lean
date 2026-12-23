@@ -146,7 +146,7 @@ theorem set_other (f g : Feature) (setup : Bool) (s : State) (h : g ≠ f) :
   cases setup <;> simp [set, List.mem_filter, h]
 
 /-- Delay budget reporting (`delayBudgetReportingConfig`). -/
-@[req "REQ-38331-5.3.5.9-001" "REQ-38331-5.3.5.9-002" "REQ-38331-5.3.5.9-003"]
+@[req "REQ-38331-5.3.5.9-002" "REQ-38331-5.3.5.9-003"]
 def delayBudget (setup : Bool) (s : State) : State := set .delayBudget setup s
 
 /-- Overheating and in-device coexistence assistance. -/
@@ -211,7 +211,7 @@ structure MusimGaps where
 
 /-- `musim-GapConfig`: `setup` releases then adds the listed periodic gaps,
 `release` removes every MUSIM gap. -/
-@[req "REQ-38331-5.3.5.9-026" "REQ-38331-5.3.5.9-027"]
+@[req "REQ-38331-5.3.5.9-027"]
 def musimGapConfig (setup : Bool) (release addMod : List Nat) (aperiodic : Bool)
     (g : MusimGaps) : MusimGaps :=
   if setup then

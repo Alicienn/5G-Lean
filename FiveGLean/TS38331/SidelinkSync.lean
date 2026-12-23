@@ -58,7 +58,8 @@ inductive Allocation where
 inductive Reference where
   | gnss
   | cell
-  | ue (slssid : Nat) (inCoverage : Bool) (usesThird : Bool) (partOfCoverageChain : Bool)
+  /-- A SyncRef UE and the allocation on which it sends its SLSS. -/
+  | ue (slssid : Nat) (inCoverage : Bool) (slot : Allocation) (partOfCoverageChain : Bool)
   | none
   deriving Repr, DecidableEq
 
@@ -76,8 +77,8 @@ structure SyncConfig where
   thirdConfigured : Bool := false
   /-- Choice of the UE between the two allocations. -/
   chooseSecond : Bool := false
-  /-- Out-of-coverage draw, excluding 336 and 337. -/
-  randomDraw : Nat := 338
+  /-- The random number behind the out-of-coverage identity. -/
+  draw : Nat := 0
 
 private def allocation (second : Bool) : Allocation := if second then .second else .first
 
@@ -92,55 +93,67 @@ def selectCovered (c : SyncConfig) : Reference → Option Selection
 def selectGnss (c : SyncConfig) : Selection :=
   ⟨0, if c.thirdConfigured then .third else .first⟩
 
+/-- The one of the two preconfigured allocations that differs in timing from
+the given one. -/
+def otherAllocation : Allocation → Allocation
+  | .first => .second
+  | _ => .first
+
 /-- A SyncRef UE that is in coverage, or passes coverage on, keeps its
 identity; one on the third allocation is renamed 337; any other is moved to
 the out-of-coverage set. -/
-@[req "REQ-38331-5.8.5.3-011" "REQ-38331-5.8.5.3-012" "REQ-38331-5.8.5.3-013"
-  "REQ-38331-5.8.5.3-014"]
-def selectFromUe (c : SyncConfig) (slssid : Nat) (inCoverage usesThird chain : Bool) :
+@[req "REQ-38331-5.8.5.3-011" "REQ-38331-5.8.5.3-013" "REQ-38331-5.8.5.3-014"
+  "REQ-38331-5.8.5.3-015"]
+def selectFromUe (slssid : Nat) (inCoverage : Bool) (slot : Allocation) (chain : Bool) :
     Selection :=
-  if inCoverage || chain then ⟨slssid, allocation c.chooseSecond⟩
-  else if usesThird then ⟨337, .second⟩
-  else ⟨slssid + 336, allocation c.chooseSecond⟩
+  if inCoverage || chain then ⟨slssid, otherAllocation slot⟩
+  else if slot = .third then ⟨337, .second⟩
+  else ⟨slssid + 336, otherAllocation slot⟩
 
-/-- A reference out of coverage, off the chain and the third allocation, is
-followed with its identity moved 336 up. -/
-@[req "REQ-38331-5.8.5.3-015" "REQ-38331-5.8.5.3-016"]
-theorem out_of_coverage_reference_shifts (c : SyncConfig) (slssid : Nat) :
-    selectFromUe c slssid false false false = ⟨slssid + 336, allocation c.chooseSecond⟩ := rfl
+/-- The SLSS is never sent with the timing of the SLSS of the SyncRef UE. -/
+@[req "REQ-38331-5.8.5.3-012" "REQ-38331-5.8.5.3-016"]
+theorem timing_differs_from_reference (slssid : Nat) (inCoverage : Bool) (slot : Allocation)
+    (chain : Bool) : (selectFromUe slssid inCoverage slot chain).slot ≠ slot := by
+  unfold selectFromUe
+  split
+  · cases slot <;> simp [otherAllocation]
+  · split
+    · rename_i h; subst h; simp
+    · cases slot <;> simp [otherAllocation]
 
-@[req "REQ-38331-5.8.5.3-017" "REQ-38331-5.8.5.3-018"]
-def selectAlone (c : SyncConfig) : Selection := ⟨c.randomDraw, allocation c.chooseSecond⟩
+/-- Without a SyncRef UE: an out-of-coverage identity other than 336 and 337,
+and either allocation. -/
+@[req "REQ-38331-5.8.5.3-018"]
+def selectAlone (c : SyncConfig) : Selection := ⟨338 + c.draw % 334, allocation c.chooseSecond⟩
+
+@[req "REQ-38331-5.8.5.3-017"]
+theorem alone_identity_range (c : SyncConfig) :
+    338 ≤ (selectAlone c).slssid ∧ (selectAlone c).slssid < 672 := by
+  simp only [selectAlone]
+  omega
 
 @[req "REQ-38331-5.8.5.3-005" "REQ-38331-5.8.5.3-006" "REQ-38331-5.8.5.3-010"]
 def select (c : SyncConfig) (r : Reference) : Selection :=
   match r with
-  | .ue s cov third chain => selectFromUe c s cov third chain
+  | .ue s cov slot chain => selectFromUe s cov slot chain
   | .none => selectAlone c
   | .gnss => if c.configuredFrequency then ⟨0, .first⟩ else selectGnss c
   | .cell => ⟨c.cellSlssid, .first⟩
 
-/-- The configured and drawn identities are in range. -/
-structure SyncConfig.InRange (c : SyncConfig) : Prop where
-  cell : c.cellSlssid < 672
-  draw : 338 ≤ c.randomDraw ∧ c.randomDraw < 672
-
-/-- A UE never sends an identity out of range when its reference sends one of
-the coverage set. -/
-theorem select_in_range (c : SyncConfig) (r : Reference) (h : c.InRange)
-    (hr : ∀ s cov third chain, r = .ue s cov third chain → s < 336) :
+/-- A UE never sends an identity out of range when the configured cell identity
+is in range and its reference sends one of the coverage set. -/
+theorem select_in_range (c : SyncConfig) (r : Reference) (hc : c.cellSlssid < 672)
+    (hr : ∀ s cov slot chain, r = .ue s cov slot chain → s < 336) :
     (select c r).slssid < 672 := by
-  have hc := h.cell
-  have hd := h.draw.2
   cases r with
   | gnss =>
     change (if c.configuredFrequency then (⟨0, .first⟩ : Selection) else selectGnss c).slssid < 672
     split <;> simp [selectGnss]
   | cell => exact hc
-  | none => exact hd
-  | ue s cov third chain =>
-    have hs := hr s cov third chain rfl
-    change (selectFromUe c s cov third chain).slssid < 672
+  | none => exact (alone_identity_range c).2
+  | ue s cov slot chain =>
+    have hs := hr s cov slot chain rfl
+    change (selectFromUe s cov slot chain).slssid < 672
     unfold selectFromUe
     split
     · change s < 672
@@ -281,8 +294,8 @@ theorem scheduled_uses_exceptional_only_on_problem (c : TxCtx) (h : c.scheduledC
 
 /-! ## Examples -/
 
-#guard select { configuredFrequency := false } (.ue 5 false false false) = ⟨341, .first⟩
-#guard select { configuredFrequency := false } (.ue 5 false true false) = ⟨337, .second⟩
+#guard select { configuredFrequency := false } (.ue 5 false .first false) = ⟨341, .second⟩
+#guard select { configuredFrequency := false } (.ue 5 false .third false) = ⟨337, .second⟩
 #guard group .gnss false .cell = none
 
 end FiveGLean.TS38331.SlSync

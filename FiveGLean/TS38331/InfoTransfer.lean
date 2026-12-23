@@ -144,26 +144,24 @@ structure UlInfo where
   f1c : Option Nat := none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.2.3-001" "REQ-38331-5.7.2.3-002" "REQ-38331-5.7.2.3-003"
-  "REQ-38331-5.7.2.3-004"]
+@[req "REQ-38331-5.7.2.3-002" "REQ-38331-5.7.2.3-003" "REQ-38331-5.7.2.3-004"]
 def ulMessage (nasFromUpper f1cFromIab : Option Nat) : UlInfo := ⟨nasFromUpper, f1cFromIab⟩
 
 /-- A lost message is reported to the upper layers unless it only carried
 F1-C information. -/
-@[req "REQ-38331-5.7.2.4-001" "REQ-38331-5.7.2.4-002"]
+@[req "REQ-38331-5.7.2.4-002"]
 def reportsFailure (lost : UlInfo) : Bool := lost.nas.isSome
 
 theorem f1c_only_not_reported (i : Option Nat) : reportsFailure ⟨none, i⟩ = false := rfl
 
 /-- The containers of the MR-DC uplink transfers: NR dedicated information,
 E-UTRA dedicated information, and the V2X sidelink one towards E-UTRA. -/
-@[req "REQ-38331-5.7.2.4-003" "REQ-38331-5.7.2.4-004" "REQ-38331-5.7.2.4-005"
-  "REQ-38331-5.7.2.4-006"]
+@[req "REQ-38331-5.7.2.4-004" "REQ-38331-5.7.2.4-005" "REQ-38331-5.7.2.4-006"]
 def mrdcContainers (nr eutra : Option Nat) : List (String × Nat) :=
   (nr.map (("ul-DCCH-MessageNR", ·))).toList
     ++ (eutra.map (("ul-DCCH-MessageEUTRA", ·))).toList
 
-@[req "REQ-38331-5.7.2.4-007" "REQ-38331-5.7.2.4-008" "REQ-38331-5.7.2.4-009"]
+@[req "REQ-38331-5.7.2.4-008" "REQ-38331-5.7.2.4-009"]
 def iratContainer (v2x : Nat) : List (String × Nat) := [("ul-DCCH-MessageEUTRA", v2x)]
 
 /-! ## Failure information for RLC bearers (5.7.5) -/
@@ -185,8 +183,7 @@ structure FailureInfo where
   failureType : FailureType
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.5.3-001" "REQ-38331-5.7.5.3-002" "REQ-38331-5.7.5.3-003"
-  "REQ-38331-5.7.5.3-004"]
+@[req "REQ-38331-5.7.5.3-002" "REQ-38331-5.7.5.3-003" "REQ-38331-5.7.5.3-004"]
 def failureMessage (f : RlcFailure) : FailureInfo :=
   ⟨f.logicalChannel, f.cellGroup, if f.daps then .daps else .rlc⟩
 
@@ -220,7 +217,7 @@ def path (scgBearer srb3 : Bool) (dc : Dc) : Path :=
 
 theorem mcg_failure_over_srb1 (s : Bool) (d : Dc) : path false s d = .srb1 := rfl
 
-@[req "REQ-38331-5.7.5.2-001" "REQ-38331-5.7.5.2-002"]
+@[req "REQ-38331-5.7.5.2-002"]
 def onRlcFailure (f : Option RlcFailure) : Option FailureInfo := f.map failureMessage
 
 end FiveGLean.TS38331.InfoXfer

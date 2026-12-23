@@ -34,7 +34,7 @@ open FiveGLean.Core FiveGLean.TS38321
 #guard backoffFromBi 4 100 == some 4000
 #guard backoffFromBi 4 50 == some 2000
 #guard backoffFromBi 15 100 == none
-#guard randomBackoff 4000 9999 == 4000
+#guard randomBackoff 4000 9999 == 1997
 #guard randomBackoff 4000 120 == 120
 #guard backoffTicks 4000 == 40
 #guard receivedTargetPower (-100) 0 1 2 0 0 == -100
@@ -62,6 +62,15 @@ def cfgRa : RaConfig := { preambleTransMax := 2, powerRampingStep := 2, raRespon
 #guard initialRoType .other {} == .first
 #guard scellInitiationAllowed (.pdcchOrder 0) == false
 #guard scellInitiationAllowed (.pdcchOrder 7) == true
+#guard scellInitiationAllowed (.ltmCandidatePdcchOrder false 7) == true
+#guard scellInitiationAllowed (.ltmCandidatePdcchOrder false 0) == false
+-- The ramping counter is kept only for an LTM re-transmission to the same cell.
+#guard initRampingCounter (.ltmCandidatePdcchOrder true 7) true 4 == 4
+#guard initRampingCounter (.ltmCandidatePdcchOrder true 7) false 4 == 1
+#guard initRampingCounter (.ltmCandidatePdcchOrder false 7) true 4 == 1
+-- SDT beam failure recovery needs no UL grant for contention resolution.
+#guard crDecideCRnti .sdtBfr { addressedToCRnti := true } == .success true
+#guard selectDeltaPreamble (.long 2) == some (-6)
 -- Prioritization: BFR first, then dedicated, then slicing/AI.
 #guard ({ bfr := some { step := some 6 }, dedicated := some { step := some 4 } } : RaPrioSources).resolve
   true true == { step := some 6 }
@@ -284,7 +293,9 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
 #guard !generateFeedback { feedbackDisabled := true }
 #guard generateFeedback { feedbackDisabled := true, spsFirstAfterActivation := true }
 -- PCH, BCH, unknown LCIDs.
-#guard pchDeliver true true && !pchDeliver true false && bchDeliver true
+#guard pchReceive true true == [.attemptDecode, .deliverToUpperLayers]
+#guard pchReceive true false == [.attemptDecode] && pchReceive false true == []
+#guard bchReceive true == [.attemptDecode, .deliverToUpperLayers]
 #guard disassembleKeep [.ok, .reserved, .ok, .ok] == [true, false, false, false]
 #guard disassembleKeep [.ok, .notConfigured, .ok] == [true, false, true]
 
@@ -353,10 +364,15 @@ def cfgBf2 : BfrConfig := { cfgBf with twoSets := true, beamFailureInstanceMaxCo
 #guard !(bfRun cfgBf2 [.input (.beamFailureInstance 0)]).2.contains (.initiateRandomAccess true)
 #guard (bfRun cfgBf2 [.input (.beamFailureInstance 0), .input (.beamFailureInstance 1)]).2.contains
   (.initiateRandomAccess true)
-#guard bfrCeDecision false true true true == [.bfrCe]
-#guard bfrCeDecision false true false true == [.truncatedBfrCe]
-#guard bfrCeDecision false false false false == [.triggerSrScell]
-#guard bfrCeDecision true true true true == [.enhancedBfrCe]
+#guard bfrCeDecision false true true true [] == [.bfrCe]
+#guard bfrCeDecision false true false true [] == [.truncatedBfrCe]
+#guard bfrCeDecision false false false false
+    [{ kind := .scell, triggered0 := true, evalCompleted := true, id := 3 },
+     { kind := .scell, triggered0 := true, id := 4 }] == [.triggerSrScell [3]]
+#guard bfrCeDecision true false false false
+    [{ kind := .spCell, triggered1 := true, evalCompleted := true, twoSets := true }] ==
+  [.triggerSrBfdSets [(0, 1)], .triggerSrScell []]
+#guard bfrCeDecision true true true true [] == [.enhancedBfrCe]
 
 /-! ## Reset, reconfiguration, gaps, duplication -/
 
@@ -407,12 +423,12 @@ def rarState (first : Bool) : RaState :=
 #guard (onRar cfgRa (rarState true) { rapidMatches := true }).2.2.contains (.indicateTargetPower (-100))
 def cfgSbfd : RaConfig :=
   { cfgRa with sbfdSingle := some (some (-95)), preambleReceivedTargetPower := -100 }
-#guard indicatedTargetPower4 cfgSbfd .other true == -95
-#guard indicatedTargetPower4 cfgSbfd .other false == -100
-#guard indicatedTargetPower4 { cfgSbfd with sbfdSingle := some none } .other true == -100
-#guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } .other true == -90
-#guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } .other false == -100
-#guard indicatedTargetPower4 { cfgRa with bfrParams := some (4, -88, 5) } .spCellBfr false == -88
+#guard indicatedTargetPower4 cfgSbfd {} true == -95
+#guard indicatedTargetPower4 cfgSbfd {} false == -100
+#guard indicatedTargetPower4 { cfgSbfd with sbfdSingle := some none } {} true == -100
+#guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} true == -90
+#guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} false == -100
+#guard indicatedTargetPower4 cfgRa { bfrTargetPower := some (-88) } false == -88
 #guard (onRar cfgSbfd (rarState true) { rapidMatches := true, ulGrantInSbfd := true }).2.2.contains
   (.indicateTargetPower (-95))
 #guard (onMsgB cfg2 { phase := .awaitMsgB, facts := facts2 } { fallbackMatches := true }).2.2.contains
@@ -420,9 +436,9 @@ def cfgSbfd : RaConfig :=
 #guard indicatedTargetPower2 cfg2 == -90
 -- Target power precedence: second-RO SBFD value before the beam failure recovery one.
 #guard targetPower4 { cfgRa with bfrParams := some (4, -88, 5), sbfdDual := some (-90) }
-  { roType := .second } .spCellBfr == -90
+  { roType := .second, bfrTargetPower := some (-88) } == -90
 #guard targetPower4 { cfgRa with bfrParams := some (4, -88, 5), sbfdDual := some (-90) }
-  { roType := .first } .spCellBfr == -88
+  { roType := .first, bfrTargetPower := some (-88) } == -88
 -- SIB1 request uses the ra-ResponseWindow of RACH-ConfigSIB1.
 #guard ((runRa { cfgRa with raResponseWindow := 10, raResponseWindowSib1 := 3 }
   [ev (.initiate .sib1Request true { sib1Resources := true } facts1), ev .preambleTransmitted])).1.timers.isRunning
@@ -561,7 +577,7 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard (crTimerPlan false false).delayMs 20 == 0
 #guard (crTimerPlan true false).afterAllRepetitions
 -- A PDCCH order for an LTM candidate cell completes the procedure after the preamble.
-#guard isDone (runRa cfgRa [ev (.initiate (.ltmCandidatePdcchOrder false) true {} facts1)]) true
+#guard isDone (runRa cfgRa [ev (.initiate (.ltmCandidatePdcchOrder false 5) false {} facts1)]) true
 -- DAPS handover and LTM cell switch completion are indicated to the upper layers.
 #guard (complete { trig := .dapsHandover } true).2.2.contains .dapsHandoverSuccess
 #guard (complete { trig := .ltmCellSwitch } true).2.2.contains .ltmCellSwitchSuccess
@@ -590,7 +606,8 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard !ulAllowedAnyCell [false] false false true false
 #guard !ulAllowedCgSdt true false false false
 #guard !ulAllowedByTci [true, false] false
-#guard !ueInitiatedReportIndicationAllowed false
+#guard !ueInitiatedReportIndicationAllowed true false
+#guard ueInitiatedReportIndicationAllowed false false
 
 -- Broadcast assignments: reading is a choice.
 #guard onBroadcastAssignment .bcch true true 1 2 == [.dedicatedBroadcastHarq 1 2]
@@ -606,10 +623,12 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard redCapIdleRaBwps 0 0 none none true false == none
 #guard (bwpBehavior .active true true true true true).csiLogging
 #guard !(bwpBehavior .dormant true true true true true).csiLogging
-#guard !uiReportIndicationAllowed [true, true]
-#guard uiReportIndicationAllowed [true, false]
-#guard ({ bwps := [0, 1], dormant := some 1 } : BwpConfig).wellFormed 4
-#guard !({ bwps := [0, 1], dormant := some 2 } : BwpConfig).wellFormed 4
+#guard !uiReportIndicationAllowed true [true, true]
+#guard uiReportIndicationAllowed false [true, true]
+#guard uiReportIndicationAllowed true [true, false]
+#guard ({ bwps := [0, 1], dormant := some 1, isSpCell := false } : BwpConfig).wellFormed 4
+#guard !({ bwps := [0, 1], dormant := some 1 } : BwpConfig).wellFormed 4
+#guard !({ bwps := [0, 1], dormant := some 2, isSpCell := false } : BwpConfig).wellFormed 4
 -- SCell CSI logging and sidelink reset.
 #guard (activate { csiLogging := true } {} true false false).2.2.contains .csiLogging
 #guard !(activate {} {} true false false).2.2.contains .csiLogging
