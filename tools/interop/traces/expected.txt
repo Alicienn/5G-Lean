@@ -9,10 +9,16 @@ fail session 513 ngap.s-tmsi
 fail session 678 ngap.kgnb
 # F4: UERANSIM UE sends DEREGISTRATION REQUEST in clear under a "ciphered" header.
 fail session 736 sec.ciphered
+fail session 736 model.amf-accepts
 # F5: UERANSIM UE reports a synchronisation failure when the MAC of AUTN is wrong.
 fail wrong_key 98 aka.auts-mac
+fail wrong_key 98 model.ue-aka
 # F6: Open5GS answers an unsupported DNN with 5GMM STATUS.
 fail wrong_dnn 247 nas.not-forwarded
+# F7: Open5GS sends REGISTRATION REJECT unprotected after security mode control, and the
+# UERANSIM UE processes it (TS 24.501 4.4.4.1, 4.4.4.2).
+fail wrong_slice 125 model.ue-accepts
+fail wrong_slice 268 model.ue-accepts
 
 # Rules that each capture exercises: at least one check of each must pass.
 #   require <capture> <rule>
@@ -123,3 +129,29 @@ require wrong_dnn machine.ics-accepted
 require wrong_dnn machine.response
 require wrong_slice machine.release-accepted
 require wrong_slice machine.response
+require session model.ue-accepts
+require session model.amf-accepts
+require session model.ue-aka
+require session model.amf-aka
+require session model.ue-smc
+require session model.amf-smc
+require wrong_dnn model.ue-accepts
+require wrong_dnn model.amf-accepts
+require wrong_dnn model.ue-aka
+require wrong_dnn model.amf-aka
+require wrong_dnn model.ue-smc
+require wrong_dnn model.amf-smc
+require wrong_slice model.ue-accepts
+require wrong_slice model.amf-accepts
+require wrong_slice model.ue-aka
+require wrong_slice model.amf-aka
+require wrong_slice model.ue-smc
+require wrong_slice model.amf-smc
+require wrong_key model.ue-accepts
+require wrong_key model.amf-accepts
+require wrong_key model.amf-aka
+require session model.reg-ie
+require session model.reg-complete
+require session model.sm-accept
+require wrong_dnn model.reg-ie
+require wrong_dnn model.reg-complete

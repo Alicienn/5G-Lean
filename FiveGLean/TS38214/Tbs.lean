@@ -73,9 +73,17 @@ def nscRB : Nat := 12
 
 /-- `N'_RE = N_sc^RB · N_symb^sh − N_DMRS^PRB − N_oh^PRB`: REs for data within one
 PRB (natural subtraction: a negative count is not a valid allocation). -/
-@[req "REQ-38214-5.1.3.2-008" "REQ-38214-5.1.3.2-009" "REQ-38214-5.1.3.2-010"
-  "REQ-38214-5.1.3.2-011"]
+@[req "REQ-38214-5.1.3.2-008"]
 def rePerPrb (nSymb nDmrs nOh : Nat) : Nat := nscRB * nSymb - nDmrs - nOh
+
+/-- The overhead of a unicast PDSCH: `xOverhead` of `PDSCH-ServingCellConfig`, 0 when it is not
+configured, and 0 for SI-RNTI, RA-RNTI, MSGB-RNTI and P-RNTI. -/
+@[req "REQ-38214-5.1.3.2-009" "REQ-38214-5.1.3.2-010" "REQ-38214-5.1.3.2-011"]
+def unicastOverhead (siRaMsgBOrPagingRnti : Bool) (xOverhead : Option Nat) : Nat :=
+  if siRaMsgBOrPagingRnti then 0 else xOverhead.getD 0
+
+example : unicastOverhead true (some 18) = 0 := by decide
+example : unicastOverhead false (some 18) = 18 := by decide
 
 /-- `N_RE = min(156, N'_RE) · n_PRB`; `nPrbOutside` is the number of allocated PRBs
 outside the DL (UL) subbands in the SBFD cases, `0` otherwise. -/
@@ -92,7 +100,7 @@ def overheadOf (xOverhead : Option Nat) (noOverheadRnti : Bool) : Nat :=
 
 /-- Table 5.1.3.2-2: scaling factor `S = (num, den)` for the TB scaling field
 (`P-RNTI`, `RA-RNTI`, `MsgB-RNTI`); codepoint `11` is reserved. -/
-@[req "REQ-38214-5.1.3.2-088" "REQ-38214-5.1.3.2-089" "REQ-38214-5.1.3.2-090" "REQ-38214-5.1.3.2-091"]
+@[req "REQ-38214-5.1.3.2-090" "REQ-38214-5.1.3.2-091"]
 def tbScaling : Nat → Option (Nat × Nat)
   | 0 => some (1, 1)
   | 1 => some (1, 2)
@@ -124,6 +132,7 @@ def ninfoQuant (x d : Nat) : Nat :=
 
 /-- Number of code blocks `C` used in step 4: `⌈(N' + 24)/3816⌉` if `R ≤ 1/4`,
 `⌈(N' + 24)/8424⌉` if `R > 1/4` and `N' > 8424`, and `1` otherwise. -/
+@[req "REQ-38214-5.1.3.2-069"]
 def tbsBlocks (r2048 np : Nat) : Nat :=
   if r2048 ≤ 512 then cdiv (np + 24) 3816
   else if np > 8424 then cdiv (np + 24) 8424
@@ -187,7 +196,6 @@ theorem le_mul_cdiv (a b : Nat) (hb : 0 < b) : a ≤ b * cdiv a b := by
   omega
 
 /-- A small TBS is an entry of Table 5.1.3.2-1. -/
-@[req "REQ-38214-5.1.3.2-030"]
 theorem tbsLookup_mem (n : Nat) : tbsLookup n ∈ tbsTable := by
   unfold tbsLookup
   cases h : tbsTable.find? (· ≥ n) with
@@ -195,13 +203,10 @@ theorem tbsLookup_mem (n : Nat) : tbsLookup n ∈ tbsTable := by
   | none => decide
 
 /-- For `N_info ≤ 3824` the TBS is one of the 93 table entries. -/
-@[req "REQ-38214-5.1.3.2-030"]
 theorem tbsSmall_mem (ni : Nat) : tbsSmall ni ∈ tbsTable := tbsLookup_mem _
 
 /-- For `N_info > 3824` the TBS plus the 24 CRC bits is a multiple of 8, hence
 a whole number of bytes. -/
-@[req "REQ-38214-5.1.3.2-065" "REQ-38214-5.1.3.2-066" "REQ-38214-5.1.3.2-068"
-  "REQ-38214-5.1.3.2-069"]
 theorem tbsLarge_add24_mod8 (r np : Nat) (_h : 0 < np) :
     (tbsLarge r np + 24) % 8 = 0 := by
   unfold tbsLarge

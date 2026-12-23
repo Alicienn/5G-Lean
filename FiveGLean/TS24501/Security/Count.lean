@@ -29,7 +29,6 @@ namespace FiveGLean.TS24501.Security
 
 /-- A NAS COUNT: NAS overflow counter (16 most significant bits) concatenated
 with the NAS sequence number (8 least significant bits). -/
-@[req "REQ-24501-4.4.3.1-002"]
 structure NasCount where
   overflow : Fin 65536
   sqn : Fin 256
@@ -38,6 +37,7 @@ structure NasCount where
 namespace NasCount
 
 /-- The 24-bit value. -/
+@[req "REQ-24501-4.4.3.1-002"]
 def toNat (c : NasCount) : Nat := c.overflow.val * 256 + c.sqn.val
 
 theorem toNat_lt (c : NasCount) : c.toNat < 2 ^ 24 := by
@@ -128,7 +128,6 @@ theorem succ?_sqn {c d : NasCount} (h : c.succ? = some d) :
 
 /-- Increase by one with wrap-around of the whole 24-bit value, allowed only
 when the null integrity algorithm 5G-IA0 is in use (clause 4.4.3.5). -/
-@[req "REQ-24501-4.4.3.5-005"]
 def succWrap (c : NasCount) : NasCount := (c.succ?).getD zero
 
 end NasCount
@@ -138,7 +137,6 @@ end NasCount
 /-- The sender's view of a NAS COUNT: the value that shall be used in the next
 protected message (clause 4.4.3.1: uplink NAS COUNT in the UE, downlink NAS
 COUNT in the AMF). -/
-@[req "REQ-24501-4.4.3.1-004" "REQ-24501-4.4.3.1-005"]
 structure Tx where
   next : NasCount
   deriving DecidableEq, Repr
@@ -163,8 +161,8 @@ to the algorithms, then increases it by one. With a non-null integrity
 algorithm (`nullIntegrity = false`) a wrap-around is not allowed: the node
 releases the NAS signalling connection instead. With 5G-IA0 the wrap-around
 is allowed. -/
-@[req "REQ-24501-4.4.3.1-007" "REQ-24501-4.4.3.3-001" "REQ-24501-4.4.3.4-001"
-  "REQ-24501-4.4.3.5-003" "REQ-24501-4.4.3.5-005" "REQ-24501-4.4.3.5-006"]
+@[req "REQ-24501-4.4.3.5-003" "REQ-24501-4.4.3.5-005" "REQ-24501-4.4.3.1-004"
+  "REQ-24501-4.4.3.1-005"]
 def send (nullIntegrity : Bool) (tx : Tx) : SendResult :=
   match tx.next.succ? with
   | some n => .send tx.next ⟨n⟩
@@ -173,7 +171,6 @@ def send (nullIntegrity : Bool) (tx : Tx) : SendResult :=
 /-- Initial NAS message whose RRC connection could not be established: the
 NAS COUNT is not increased (clause 4.4.3.1). The message is not sent, so the
 stored value is the one to use for the next attempt. -/
-@[req "REQ-24501-4.4.3.1-007"]
 def rrcEstablishmentFailed (txBefore : Tx) : Tx := txBefore
 
 /-- Send `k` protected messages in a row, or stop at the first release.
@@ -254,7 +251,6 @@ successfully integrity checked message (`none` while no message has been
 accepted with this security context), and the values accepted so far, which
 realise replay protection (any mechanism is allowed; this one is exact).
 See AMB-0120. -/
-@[req "REQ-24501-4.4.3.1-001" "REQ-24501-4.4.3.2-001"]
 structure Rx where
   largest : Option NasCount
   accepted : List NasCount
@@ -316,8 +312,7 @@ theorem estimateHigher_least {s : NasCount} {sqn : Fin 256} {e c : NasCount}
 the received sequence number. The overflow counter makes the value higher than
 the stored one, unless the receiver can guarantee that the message was not
 previously accepted (`guaranteed`) and chose a lower value. -/
-@[req "REQ-24501-4.4.3.1-009" "REQ-24501-4.4.3.1-010" "REQ-24501-4.4.3.3-002"
-  "REQ-24501-4.4.3.4-002"]
+@[req "REQ-24501-4.4.3.1-009" "REQ-24501-4.4.3.1-010"]
 def estimate (rx : Rx) (guaranteed : Bool) (choice : Estimate) (sqn : Fin 256) :
     Option NasCount :=
   match choice, rx.largest with
@@ -338,7 +333,7 @@ theorem estimate_sqn {rx : Rx} {g : Bool} {ch : Estimate} {sqn : Fin 256} {e : N
 integrity check: a NAS COUNT value is accepted at most once (replay
 protection); the stored value becomes the largest accepted one. Returns `none`
 when the value was already accepted (replay). -/
-@[req "REQ-24501-4.4.3.2-002" "REQ-24501-4.4.3.3-005"]
+@[req "REQ-24501-4.4.3.2-001"]
 def accept (rx : Rx) (e : NasCount) : Option Rx :=
   if e ∈ rx.accepted then none
   else some ⟨some (match rx.largest with | none => e | some s => s.max e), e :: rx.accepted⟩

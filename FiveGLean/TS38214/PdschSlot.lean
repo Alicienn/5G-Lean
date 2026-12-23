@@ -46,8 +46,6 @@ theorem pdschSlot_k0 (c : Context) (n k0 d : Nat) :
   split <;> omega
 
 /-- Table 5.1.2.1-2, row by row: the redundancy versions of the first four occasions. -/
-@[req "REQ-38214-5.1.2.1-060" "REQ-38214-5.1.2.1-061" "REQ-38214-5.1.2.1-062"
-  "REQ-38214-5.1.2.1-063"]
 theorem rvOf_table :
     (List.range 4).map (PdschRepetition.rvOf 0) = [0, 2, 3, 1] ∧
       (List.range 4).map (PdschRepetition.rvOf 2) = [2, 3, 1, 0] ∧

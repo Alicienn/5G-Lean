@@ -3,6 +3,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import InteropHarness.Ngap
 import InteropHarness.Machines
+import InteropHarness.Endpoints
+import InteropHarness.Sessions
 import FiveGLean.Interop.Nas
 import FiveGLean.Interop.N3
 import FiveGLean.Interop.N4
@@ -28,6 +30,8 @@ open FiveGLean.TS24501 FiveGLean.TS24501.Msg FiveGLean.TS24501.Security
 /-- What has been seen so far. -/
 structure Replay where
   nas : Nas.State
+  /-- The NAS messages of the NGAP PDUs, for the model UE and AMF. -/
+  nasOctets : Array Endpoints.NasOctets := #[]
   checks : Array Check := #[]
   /-- Number of entries of `nas.opened` already handled. -/
   opened : Nat := 0
@@ -197,6 +201,8 @@ def onNgap (r : Replay) (packet : Nat) (m : Ngap) : Replay :=
     ids.flatMap fun id => ((ie id).map items).getD []
   let nasPdus := ((ie 38).bind octetsOf).toList ++
     (listItems [74, 71, 64]).filterMap (fun item => field item 1 >>= octetsOf)
+  let r := { r with nasOctets := r.nasOctets ++ (nasPdus.map fun pdu =>
+    ({ packet, dir, bytes := pdu, newConnection := m.name == "InitialUEMessage" } : Endpoints.NasOctets)).toArray }
   let before := r.nas.ulCount
   let r := nasPdus.foldl (fun r pdu => ({ r with nas := Nas.step r.nas packet dir pdu }).takeNas) r
   -- a SERVICE REQUEST or mobility REGISTRATION REQUEST protected with the current context
@@ -362,9 +368,11 @@ def Replay.line (r : Replay) (line : String) : Replay :=
     else r.check "fixture" packet false s!"unknown protocol {proto}"
   | _ => r
 
-/-- Replay a fixture for the subscriber `sub`; the NAS checks come with the others. -/
-def replay (sub : Subscriber) (text : String) : Array Check :=
+/-- Replay a fixture for the subscriber `sub` of the network, whose UE holds the USIM data
+`ueSub`; the checks of the NAS replay and of the model UE and AMF come with the others. -/
+def replay (sub ueSub : Subscriber) (text : String) : Array Check :=
   let r := (text.splitOn "\n").foldl Replay.line { nas := { sub } }
-  r.nas.checks ++ r.checks
+  r.nas.checks ++ r.checks ++ Endpoints.run sub ueSub r.nasOctets.toList ++
+    Sessions.checksOf r.nas.opened.toList
 
 end InteropCheck

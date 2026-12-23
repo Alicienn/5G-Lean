@@ -27,7 +27,7 @@ def processCountValid (capability32 : Bool) (n : Nat) : Bool :=
 /-- The process numbers in the scheduled order. `true` marks a PDSCH that is received, one that
 overlaps with no UL symbol (nor, if applicable, an invalid symbol type); only those take a
 number and advance it. -/
-@[req "REQ-38214-5.1-004" "REQ-38214-5.1-005" "REQ-38214-5.1-006" "REQ-38214-5.1-008"]
+@[req "REQ-38214-5.1-004" "REQ-38214-5.1-006"]
 def assign (modulus : Nat) : Nat → List Bool → List (Option Nat)
   | _, [] => []
   | h, false :: t => none :: assign modulus h t
@@ -147,7 +147,6 @@ theorem survivors_disjoint (n : Nat) (q : List Sps) :
 
 /-- The symbols after an SI-RNTI PDSCH before which the UE need not decode its
 retransmission. -/
-@[req "REQ-38214-5.1-017"]
 def siGap : Nat → Option Nat
   | 0 | 1 => some 13
   | 2 => some 20
@@ -164,7 +163,7 @@ def dynamicOverridesSps (mu pdcchEnd spsStart : Nat) : Bool :=
 
 /-- With HARQ feedback the next PDSCH of a process starts after the HARQ-ACK; without it, at
 least `T_proc,1` after the previous PDSCH. -/
-@[req "REQ-38214-5.1-010" "REQ-38214-5.1-012"]
+@[req "REQ-38214-5.1-012"]
 def nextPdschAllowed (feedback : Bool) (ackEnd pdschEnd tproc1 nextStart : Nat) : Bool :=
   if feedback then decide (ackEnd < nextStart) else decide (pdschEnd + tproc1 ≤ nextStart)
 

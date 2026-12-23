@@ -32,8 +32,7 @@ def slDecode (n v : Nat) : Nat × Nat :=
 /-- Clauses 5.1.2.1 and 6.1.2.1: `SLIV` of a symbol allocation. The formula uses
 14 symbols for both cyclic prefix lengths; the extended CP only restricts the
 valid `(S, L)` pairs (`S + L ≤ 12`). -/
-@[req "REQ-38214-5.1.2.1-010" "REQ-38214-5.1.2.1-011"
-  "REQ-38214-5.1.2.1-013"]
+@[req "REQ-38214-5.1.2.1-011" "REQ-38214-5.1.2.1-013"]
 def sliv (s l : Nat) : Nat := slEncode 14 s l
 
 /-- Decodes `SLIV` into `(S, L)`. -/
@@ -55,7 +54,6 @@ theorem slivDecode_sliv (s l : Nat) (hs : s < 14) (hl : 1 ≤ l) (hle : l ≤ 14
 /-- Table 5.1.2.1-1: valid PDSCH `(S, L)` combinations. `typeAPos3` tells whether
 `dmrs-TypeA-Position = 3` (needed for `S = 3` of type A). For type B with
 extended CP, `L ∈ {2, 4, 6}`. -/
-@[req "REQ-38214-5.1.2.1-026" "REQ-38214-5.1.2.1-029"]
 def pdschSlValid (extendedCp : Bool) (mapping : MappingType) (typeAPos3 : Bool)
     (s l : Nat) : Bool :=
   match extendedCp, mapping with
@@ -116,7 +114,8 @@ def puschDefaultA? (extendedCp : Bool) (muPusch m : Nat) : Option PuschAlloc := 
 
 /-- Type 1 `RIV` for starting RB `rbStart` and length `lRBs` in a BWP of `n` PRBs
 (clauses 5.1.2.2.2 and 6.1.2.2.2). -/
-@[req "REQ-38214-5.1.2.2.2-003" "REQ-38214-5.1.2.2.2-004" "REQ-38214-5.1.2.2.2-005"]
+@[req "REQ-38214-5.1.2.2.2-003" "REQ-38214-5.1.2.2.2-004" "REQ-38214-5.1.2.2.2-005"
+  "REQ-38214-5.1.2.2.2-007"]
 def riv (n rbStart lRBs : Nat) : Nat := slEncode n rbStart lRBs
 
 /-- Decodes a type 1 `RIV` into `(RB_start, L_RBs)`. -/
@@ -148,14 +147,13 @@ theorem slDecode_slEncode (n s l : Nat) (hs : s < n) (hl : 1 ≤ l) (hle : l ≤
     simp [this] <;> omega
 
 /-- Type 1 `RIV` round trip. -/
-@[req "REQ-38214-5.1.2.2.2-003" "REQ-38214-5.1.2.2.2-007"]
+@[req "REQ-38214-5.1.2.2.2-003"]
 theorem rivDecode_riv (n s l : Nat) (hs : s < n) (hl : 1 ≤ l) (hle : l ≤ n - s) :
     rivDecode n (riv n s l) = (s, l) := slDecode_slEncode n s l hs hl hle
 
 /-- DCI format 1_0 in a USS derived from a CSS size (clause 5.1.2.2.2): the
 scaling factor `K` is the largest value in `{1, 2, 4, 8}` with `K ≤ N_BWP / N_init`
 if `N_BWP > N_init`, and `1` otherwise. -/
-@[req "REQ-38214-5.1.2.2.2-015"]
 def rivK (nBwp nInit : Nat) : Nat :=
   if nBwp > nInit then
     if 8 * nInit ≤ nBwp then 8 else if 4 * nInit ≤ nBwp then 4
@@ -164,7 +162,7 @@ def rivK (nBwp nInit : Nat) : Nat :=
 
 /-- `RIV` of the fallback DCI 1_0 in a USS with a CSS-derived size: the allocation
 is expressed in units of `K` PRBs over the initial size. -/
-@[req "REQ-38214-5.1.2.2.2-008" "REQ-38214-5.1.2.2.2-011" "REQ-38214-5.1.2.2.2-012" "REQ-38214-5.1.2.2.2-013"]
+@[req "REQ-38214-5.1.2.2.2-012" "REQ-38214-5.1.2.2.2-015"]
 def rivFallback (nBwp nInit rbStart lRBs : Nat) : Nat :=
   slEncode nInit (rbStart / rivK nBwp nInit) (lRBs / rivK nBwp nInit)
 

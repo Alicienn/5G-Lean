@@ -140,8 +140,16 @@ def addImsLabel (ls : Labels) : Labels := imsLabel :: ls
 
 /-- Home network domain name derived from the IMSI of a UE without ISIM
 application (clause 13.2): `ims.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-13.2-004"]
 def homeDomain (p : PlmnId) : Labels := addImsLabel (mncMccDomain p)
+
+/-- The home network domain name used by the UE: the one of the ISIM
+application when there is one (`isimDomain`), otherwise the one derived from the
+IMSI. -/
+@[req "REQ-23003-13.2-004"]
+def homeDomainFor (isimDomain : Option Labels) (p : PlmnId) : Labels :=
+  isimDomain.getD (homeDomain p)
+
+theorem homeDomainFor_no_isim (p : PlmnId) : homeDomainFor none p = homeDomain p := rfl
 
 /-- Step 1 of clause 13.2 applied to the IMSI digits, then steps 2 and 3. -/
 @[req "REQ-23003-13.2-005"]
@@ -248,20 +256,9 @@ theorem homeDomain_injective {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
   rw [h, hl] at hp
   exact Option.some.inj (hp.symm.trans hq)
 
-/-- For 3GPP2 systems, if there is no IMC present, the UE derives the home
-network domain name, the private user identity and the public user identity as
-described in Annex C of 3GPP2 X.S0013-004. That derivation lies outside this
-specification and is a parameter here; the model only fixes when it applies. -/
-@[req "REQ-23003-13.2-009" "REQ-23003-13.3-005" "REQ-23003-13.4B-004"]
-def derive3gpp2 {α : Type} (hasImc : Bool) (annexC : α) : Option α :=
-  if hasImc then none else some annexC
-
-theorem derive3gpp2_without_imc {α : Type} (a : α) : derive3gpp2 false a = some a := rfl
-
 /-! ## Clause 13.3: private user identity -/
 
 /-- Network Access Identifier `username@realm` (RFC 4282, clause 2.1). -/
-@[req "REQ-23003-13.3-001"]
 structure Nai where
   username : List Char
   realm : List Char
@@ -278,6 +275,7 @@ def parse? (cs : List Char) : Option Nai :=
 
 /-- A well-formed NAI: a non-empty username without `@` and a realm that is a
 domain name. -/
+@[req "REQ-23003-13.3-001"]
 def Valid (n : Nai) : Prop :=
   n.username ≠ [] ∧ '@' ∉ n.username ∧ ∃ ls, wellFormed ls = true ∧ n.realm = text ls
 
@@ -313,7 +311,6 @@ theorem not_at_digits (ds : List Digit) : '@' ∉ digitsToChars ds := by
 /-- The private user identity derived from the IMSI of a UE without ISIM
 (clause 13.3): the whole digit string as username and the home network domain
 of clause 13.2 as realm. -/
-@[req "REQ-23003-13.3-003"]
 def privateIdOfImsi (i : Imsi) : Nai :=
   ⟨i.toChars, text (homeDomain i.plmn)⟩
 
@@ -330,7 +327,7 @@ def privateIdOfNaiSupi (supi : Nai) : Nai :=
 
 /-- Private user identity used by the UE: the one provisioned (TS 24.229,
 TS 23.228 Annex E.3.1) when known, otherwise the IMSI-derived one. -/
-@[req "REQ-23003-13.3-002"]
+@[req "REQ-23003-13.3-003"]
 def privateId (provisioned : Option Nai) (i : Imsi) : Nai :=
   provisioned.getD (privateIdOfImsi i)
 
@@ -408,10 +405,40 @@ theorem parse?_toChars (u : SipUri) (h : '@' ∉ u.user) : parse? u.toChars = so
   simp only [toChars, parse?, List.append_assoc, stripPrefix?_append]
   simp [breakAt?_append _ _ _ h]
 
+/-- The reserved characters of RFC 3261 (clause 25.1). -/
+def isReserved (c : Char) : Bool := [';', '/', '?', ':', '@', '&', '=', '+', '$', ','].contains c
+
+/-- Normalises the percent-encoding of a URI part for comparison (RFC 3261,
+clause 19.1.4): an encoded ASCII character outside the reserved set is replaced
+by the character itself; other encodings are kept with upper case hexadecimal
+digits. -/
+def pctNormalize : List Char → List Char
+  | [] => []
+  | '%' :: a :: b :: r =>
+    match parseHexFixed 2 [a, b] with
+    | some n =>
+      if n < 128 ∧ isReserved (Char.ofNat n) = false ∧ Char.ofNat n ≠ '%' then
+        Char.ofNat n :: pctNormalize r
+      else '%' :: a.toUpper :: b.toUpper :: pctNormalize r
+    | none => '%' :: a :: b :: pctNormalize r
+  | c :: r => c :: pctNormalize r
+
 /-- SIP URI comparison (RFC 3261, clause 19.1.4): the user part is compared
-case-sensitively, the host part without case. -/
+case-sensitively and the host part without case, after normalising the
+percent-encoding. -/
 @[req "REQ-23003-13.4-007"]
-def Equiv (a b : SipUri) : Prop := a.user = b.user ∧ Apn.lower a.host = Apn.lower b.host
+def Equiv (a b : SipUri) : Prop :=
+  pctNormalize a.user = pctNormalize b.user ∧ Apn.lower a.host = Apn.lower b.host
+
+/-- The example of RFC 3261, clause 19.1.4 (without the URI parameters). -/
+example : pctNormalize "%61lice".toList = "alice".toList ∧
+    Apn.lower "atlanta.com".toList = Apn.lower "AtLanTa.CoM".toList := by decide
+
+/-- The user part is case-sensitive: `ALICE` and `alice` differ. -/
+example : pctNormalize "ALICE".toList ≠ pctNormalize "alice".toList := by decide
+
+/-- A reserved character is not equivalent to its encoding. -/
+example : pctNormalize "a%3ab".toList = "a%3Ab".toList := by decide
 
 theorem Equiv.refl (a : SipUri) : Equiv a a := ⟨rfl, rfl⟩
 theorem Equiv.symm {a b : SipUri} (h : Equiv a b) : Equiv b a := ⟨h.1.symm, h.2.symm⟩
@@ -422,7 +449,6 @@ end SipUri
 
 /-- A local number of a Tel URI: digits (with visual separators) and the
 mandatory `phone-context` parameter identifying the scope of its validity. -/
-@[req "REQ-23003-13.4-003"]
 structure LocalNumber where
   number : List Char
   context : List Char
@@ -430,6 +456,7 @@ structure LocalNumber where
 
 /-- A local number is valid when the number is non-empty, does not look like a
 global number, and the `phone-context` is present (non-empty). -/
+@[req "REQ-23003-13.4-003"]
 def LocalNumber.Valid (n : LocalNumber) : Prop :=
   n.number ≠ [] ∧ n.number.head? ≠ some '+' ∧ ';' ∉ n.number ∧ '@' ∉ n.number ∧
   n.context ≠ [] ∧ ';' ∉ n.context ∧ '@' ∉ n.context
@@ -481,16 +508,31 @@ theorem parseSubscriber?_subscriber (t : TelNumber) (h : t.Valid) :
           (x :: xs) ++ ';' :: (phoneContextParam ++ ctx) from rfl, breakAt?_append _ _ _ n3]
       simp [stripPrefix?_append]
 
-/-- Canonical equivalence of telephone numbers (RFC 3966, clause 4): global
-numbers by their digits; local numbers by their digits (visual separators
-ignored) and their context without case. -/
+/-- Visual separators of RFC 3966. -/
+def isSeparator (c : Char) : Bool := c == '-' || c == '.' || c == '(' || c == ')'
+
+/-- A phone number without its visual separators, in lower case. -/
+def phoneDigits (s : List Char) : List Char := Apn.lower (s.filter (fun c => !isSeparator c))
+
+/-- A `phone-context` value in comparison form: a global number (starting with
+`+`) without visual separators, a domain name in lower case. -/
+def contextForm (c : List Char) : List Char :=
+  if c.head? = some '+' then phoneDigits c else Apn.lower c
+
+/-- Canonical equivalence of telephone numbers (RFC 3966, clause 4): a local
+number never equals a global one; global numbers are compared by their digits;
+local numbers by their phone digits (visual separators ignored, `*`, `#` and
+hexadecimal digits significant, without case) and their context. -/
 @[req "REQ-23003-13.4-009"]
 def Equiv : TelNumber → TelNumber → Prop
   | .global a, .global b => a = b
-  | .local a, .local b => a.number.filter (fun c => (Digit.ofChar? c).isSome) =
-      b.number.filter (fun c => (Digit.ofChar? c).isSome) ∧
-      Apn.lower a.context = Apn.lower b.context
+  | .local a, .local b => phoneDigits a.number = phoneDigits b.number ∧
+      contextForm a.context = contextForm b.context
   | _, _ => False
+
+/-- `*` and `#` are significant, visual separators are not. -/
+example : phoneDigits "*1-2(3)".toList = phoneDigits "*123".toList ∧
+    phoneDigits "*123".toList ≠ phoneDigits "123".toList := by decide
 
 theorem Equiv.refl : ∀ t : TelNumber, Equiv t t
   | .global _ => rfl
@@ -614,14 +656,14 @@ end PublicUserId
 /-- When a Public User Identity is conveyed over a non-roaming II-NNI
 (TS 29.165), a global number is used in a tel-URI or in the user portion of a
 SIP URI with the user=phone parameter, except when the operators agree to
-allow other kinds of numbers. -/
+allow other kinds of numbers. No restriction applies on a roaming II-NNI. -/
 @[req "REQ-23003-13.4-004"]
-def IiNniAllowed (otherNumbersAgreed : Bool) : PublicUserId → Prop
+def IiNniAllowed (roaming otherNumbersAgreed : Bool) : PublicUserId → Prop
   | .sip _ => True
   | .tel (.global _) => True
-  | .tel (.local _) => otherNumbersAgreed = true
+  | .tel (.local _) => roaming = true ∨ otherNumbersAgreed = true
   | .sipPhone (.global _) _ => True
-  | .sipPhone (.local _) _ => otherNumbersAgreed = true
+  | .sipPhone (.local _) _ => roaming = true ∨ otherNumbersAgreed = true
 
 /-- Over the Diameter interfaces (TS 29.229, TS 29.329) the canonical forms of
 SIP URI and Tel URI are used: a SIP URI `sip:username@domain` without
@@ -645,11 +687,10 @@ structure WildcardedUserinfo where
 
 /-- The delimiter of the regular expression of a wildcarded PSI: the
 exclamation mark. -/
-@[req "REQ-23003-13.5-003"]
 def psiDelimiter : Char := '!'
 
 /-- The stored form of the wildcarded userinfo: it includes the delimiters. -/
-@[req "REQ-23003-13.5-004"]
+@[req "REQ-23003-13.5-003" "REQ-23003-13.5-004"]
 def WildcardedUserinfo.toChars (w : WildcardedUserinfo) : List Char :=
   w.pre ++ psiDelimiter :: (w.regex ++ psiDelimiter :: w.post)
 
@@ -678,12 +719,10 @@ theorem WildcardedUserinfo.parse?_toChars (w : WildcardedUserinfo) :
 
 /-- Wildcarded Public User Identities have the same format as wildcarded PSIs
 (clause 13.4A). -/
-@[req "REQ-23003-13.4A-001"]
 abbrev WildcardedPublicUserId := WildcardedUserinfo
 
 /-- The Extended Regular Expression semantics (IEEE 1003.1-2004 Part 1, clause
 9) is a parameter: `matches regex text`. -/
-@[req "REQ-23003-13.5-002"]
 structure EreSemantics where
   matches_ : List Char → List Char → Prop
 
@@ -695,7 +734,6 @@ def WildcardedUserinfo.Matches (ere : EreSemantics) (w : WildcardedUserinfo) (us
 
 /-- When used on an interface the exclamation mark characters of a PSI are not
 interpreted as delimiters: a PSI is compared as plain text. -/
-@[req "REQ-23003-13.5-005"]
 def psiOnInterfaceEq (a b : SipUri) : Prop := a = b
 
 /-- A public service identity: a SIP URI or a Tel URI. -/
@@ -854,37 +892,50 @@ def dash : List Char → Option (List Char)
   | '-' :: r => some r
   | _ => none
 
-/-- `imeival` of RFC 7254: TAC (8 hexadecimal digits), SNR (6) and check digit
-(1), separated by hyphens. -/
+/-- Reads a fixed-width decimal chunk and returns the rest. -/
+def decChunk (w : Nat) (cs : List Char) : Option (Nat × List Char) :=
+  if w ≤ cs.length then (parseDecFixed w (cs.take w)).map (fun n => (n, cs.drop w)) else none
+
+theorem decChunk_decFixed (w n : Nat) (h : n < 10 ^ w) (rest : List Char) :
+    decChunk w (decFixed w n ++ rest) = some (n, rest) := by
+  have hl : (decFixed w n).length = w := decFixed_length w n
+  simp only [decChunk, List.length_append, hl]
+  have hle : w ≤ w + rest.length := by omega
+  simp only [hle, ↓reduceIte]
+  rw [List.take_left' hl, List.drop_left' hl, parseDecFixed_decFixed w n h]
+  rfl
+
+/-- `imeival` of RFC 7254: TAC (8 decimal digits), SNR (6) and spare or check
+digit (1), separated by hyphens. -/
 structure Imeival where
-  tac : Fin (16 ^ 8)
-  snr : Fin (16 ^ 6)
-  chk : Fin 16
+  tac : Fin (10 ^ 8)
+  snr : Fin (10 ^ 6)
+  chk : Digit
   deriving DecidableEq, Repr
 
 namespace Imeival
 
 /-- `tac-snr-chk`. -/
 def toChars (v : Imeival) : List Char :=
-  hexFixed 8 v.tac.val ++ '-' :: (hexFixed 6 v.snr.val ++ '-' :: hexFixed 1 v.chk.val)
+  decFixed 8 v.tac.val ++ '-' :: (decFixed 6 v.snr.val ++ '-' :: [v.chk.toChar])
 
 /-- Reads `tac-snr-chk` (exactly; no optional parameters are accepted). -/
 def parse? (cs : List Char) : Option Imeival := do
-  let (t, r1) ← chunk 8 cs
+  let (t, r1) ← decChunk 8 cs
   let r1 ← dash r1
-  let (s, r2) ← chunk 6 r1
+  let (s, r2) ← decChunk 6 r1
   let r2 ← dash r2
-  let (c, r3) ← chunk 1 r2
-  if h : t < 16 ^ 8 ∧ s < 16 ^ 6 ∧ c < 16 ∧ r3 = [] then
-    some ⟨⟨t, h.1⟩, ⟨s, h.2.1⟩, ⟨c, h.2.2.1⟩⟩
-  else none
+  match r2 with
+  | [c] =>
+    let c ← Digit.ofChar? c
+    if h : t < 10 ^ 8 ∧ s < 10 ^ 6 then some ⟨⟨t, h.1⟩, ⟨s, h.2⟩, c⟩ else none
+  | _ => none
 
 theorem parse?_toChars (v : Imeival) : parse? v.toChars = some v := by
-  obtain ⟨⟨t, ht⟩, ⟨s, hs⟩, ⟨c, hc⟩⟩ := v
-  have hc' : c < 16 ^ 1 := by simpa using hc
-  simp only [toChars]
-  simp [parse?, chunk_hexFixed 8 t ht, chunk_hexFixed 6 s hs, chunk_hexFixed_end 1 c hc', dash, ht, hs,
-    hc]
+  obtain ⟨⟨t, ht⟩, ⟨s, hs⟩, c⟩ := v
+  simp only [toChars, parse?, decChunk_decFixed 8 t ht, Option.bind_eq_bind, Option.bind_some,
+    dash, decChunk_decFixed 6 s hs, Digit.ofChar?_toChar]
+  simp [ht, hs]
 
 end Imeival
 
@@ -931,7 +982,6 @@ end Uuid
 /-- The instance-id of a SIP UA: the IMEI URN `urn:gsma:imei:<imeival>` when an
 IMEI is available (the optional `sw-version` and `imei-version` parameters are
 not included), otherwise a UUID URN `urn:uuid:<uuid>`. -/
-@[req "REQ-23003-13.8-001" "REQ-23003-13.8-002" "REQ-23003-13.8-003" "REQ-23003-13.8-004"]
 inductive InstanceId where
   | imei (v : Imeival)
   | uuid (u : Uuid)
@@ -945,6 +995,9 @@ def imeiUrnPrefix : List Char := "urn:gsma:imei:".toList
 /-- `urn:uuid:`. -/
 def uuidUrnPrefix : List Char := "urn:uuid:".toList
 
+/-- The text of the instance-id: `urn:gsma:imei:<imeival>` without the optional
+`sw-version` and `imei-version` parameters, or `urn:uuid:<uuid>`. -/
+@[req "REQ-23003-13.8-002" "REQ-23003-13.8-003"]
 def toChars : InstanceId → List Char
   | .imei v => imeiUrnPrefix ++ v.toChars
   | .uuid u => uuidUrnPrefix ++ u.toChars
@@ -965,14 +1018,16 @@ theorem parse?_toChars (i : InstanceId) : parse? i.toChars = some i := by
       simp [stripPrefix?, imeiUrnPrefix, uuidUrnPrefix]
     simp [toChars, parse?, this, stripPrefix?_append, Uuid.parse?_toChars]
 
-/-- The instance-id used by a UE: the IMEI URN when an IMEI is available. -/
+/-- The instance-id used by a UE: the IMEI URN when an IMEI is available,
+otherwise the UUID URN. -/
+@[req "REQ-23003-13.8-001" "REQ-23003-13.8-004"]
 def choose (imei : Option Imeival) (uuid : Uuid) : InstanceId :=
   match imei with
   | some v => .imei v
   | none => .uuid uuid
 
 /-- Example: `urn:gsma:imei:90420156-025763-0`. -/
-example : String.ofList (InstanceId.imei ⟨0x90420156, 0x025763, 0⟩).toChars =
+example : String.ofList (InstanceId.imei ⟨90420156, 25763, 0⟩).toChars =
     "urn:gsma:imei:90420156-025763-0" := by decide
 
 /-- Example: `urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6`. -/
@@ -1024,8 +1079,7 @@ def impiDomain (impi : Nai) : Labels := splitDots impi.realm
 
 /-- Labels of a service host created by the UE: the first label, then the home
 network (from the IMPI domain when there is an ISIM, from the IMSI otherwise). -/
-@[req "REQ-23003-13.9.1.2-003" "REQ-23003-13.9.1.2-005" "REQ-23003-13.12.2-003"
-  "REQ-23003-13.12.2-005"]
+@[req "REQ-23003-13.9.1.2-005" "REQ-23003-13.12.2-005"]
 def serviceHostLabels (first : Label) (impi : Option Nai) (imsi : Imsi) : Labels :=
   first :: (match impi with
     | some n => serviceDomainOfImpi (impiDomain n)
@@ -1041,34 +1095,32 @@ def serviceUri (first : Label) (preconfigured : Option (List Char)) (impi : Opti
   preconfigured.getD (httpScheme ++ text (serviceHostLabels first impi imsi))
 
 /-- The XCAP Root URI `http://xcap.<domain>`. -/
-@[req "REQ-23003-13.9.1.2-001"]
+@[req "REQ-23003-13.9.1.2-001" "REQ-23003-13.9.1.2-003" "REQ-23003-13.9.1.2-002"
+  "REQ-23003-13.9.1.2-004"]
 def xcapRootUri (preconfigured : Option (List Char)) (impi : Option Nai) (imsi : Imsi) :
     List Char :=
   serviceUri xcapLabel preconfigured impi imsi
 
 /-- The Default WWSF URI `http://wwsf.<domain>`. -/
-@[req "REQ-23003-13.12.2-001"]
+@[req "REQ-23003-13.12.2-001" "REQ-23003-13.12.2-003" "REQ-23003-13.12.2-002"
+  "REQ-23003-13.12.2-004"]
 def wwsfUri (preconfigured : Option (List Char)) (impi : Option Nai) (imsi : Imsi) :
     List Char :=
   serviceUri wwsfLabel preconfigured impi imsi
 
 /-- A preconfigured or provisioned XCAP Root URI is used when available. -/
-@[req "REQ-23003-13.9.1.2-002"]
 theorem xcapRootUri_preconfigured (u : List Char) (impi : Option Nai) (imsi : Imsi) :
     xcapRootUri (some u) impi imsi = u := rfl
 
 /-- A preconfigured or provisioned WWSF URI is used when available. -/
-@[req "REQ-23003-13.12.2-002"]
 theorem wwsfUri_preconfigured (u : List Char) (impi : Option Nai) (imsi : Imsi) :
     wwsfUri (some u) impi imsi = u := rfl
 
 /-- The first label of the created XCAP root host is `xcap`. -/
-@[req "REQ-23003-13.9.1.2-004"]
 theorem xcap_first_label (impi : Option Nai) (imsi : Imsi) :
     (serviceHostLabels xcapLabel impi imsi).head? = some "xcap".toList := rfl
 
 /-- The first label of the created WWSF host is `wwsf`. -/
-@[req "REQ-23003-13.12.2-004"]
 theorem wwsf_first_label (impi : Option Nai) (imsi : Imsi) :
     (serviceHostLabels wwsfLabel impi imsi).head? = some "wwsf".toList := rfl
 
@@ -1121,18 +1173,20 @@ theorem example_wwsf_usim_only :
 /-- The label prefix `conf-factory`. -/
 def confFactoryLabel : Label := "conf-factory".toList
 
-/-- `sip:mmtel@conf-factory.<home network domain name>`. -/
+/-- `sip:mmtel@conf-factory.<home network domain name>`, with the home network
+domain name of clause 13.2. -/
 @[req "REQ-23003-13.10-001" "REQ-23003-13.10-002"]
-def confFactoryUri (domain : Labels) : SipUri :=
-  ⟨"mmtel".toList, text (confFactoryLabel :: domain)⟩
+def confFactoryUri (isimDomain : Option Labels) (p : PlmnId) : SipUri :=
+  ⟨"mmtel".toList, text (confFactoryLabel :: homeDomainFor isimDomain p)⟩
 
-example : String.ofList (confFactoryUri ["operator".toList, "com".toList]).toChars =
-    "sip:mmtel@conf-factory.operator.com" := by decide
+example : String.ofList (confFactoryUri (some ["operator".toList, "com".toList])
+    exampleImsi.plmn).toChars = "sip:mmtel@conf-factory.operator.com" := by decide
 
-example : String.ofList (confFactoryUri (homeDomain exampleImsi.plmn)).toChars =
+example : String.ofList (confFactoryUri none exampleImsi.plmn).toChars =
     "sip:mmtel@conf-factory.ims.mnc015.mcc234.3gppnetwork.org" := by decide
 
-theorem confFactoryUri_user (d : Labels) : (confFactoryUri d).user = "mmtel".toList := rfl
+theorem confFactoryUri_user (d : Option Labels) (p : PlmnId) :
+    (confFactoryUri d p).user = "mmtel".toList := rfl
 
 /-! ## Clause 13.13: IMEI based identity -/
 
@@ -1140,33 +1194,29 @@ theorem confFactoryUri_user (d : Labels) : (confFactoryUri d).user = "mmtel".toL
 encoded as the `imeival` of RFC 7254, the domain part the home network domain
 name of clause 13.2. -/
 @[req "REQ-23003-13.13-001" "REQ-23003-13.13-002" "REQ-23003-13.13-003" "REQ-23003-13.13-004"]
-def imeiIdentity (v : Imeival) (domain : Labels) : SipUri :=
-  ⟨v.toChars, text domain⟩
+def imeiIdentity (v : Imeival) (isimDomain : Option Labels) (p : PlmnId) : SipUri :=
+  ⟨v.toChars, text (homeDomainFor isimDomain p)⟩
 
-theorem imeiIdentity_roundtrip (v : Imeival) (d : Labels) :
-    SipUri.parse? (imeiIdentity v d).toChars = some (imeiIdentity v d) := by
+theorem imeiIdentity_roundtrip (v : Imeival) (d : Option Labels) (p : PlmnId) :
+    SipUri.parse? (imeiIdentity v d p).toChars = some (imeiIdentity v d p) := by
   apply SipUri.parse?_toChars
   have h : '@' ∉ v.toChars := by
+    have hd : ∀ d : Digit, d.toChar ≠ '@' := by decide
     intro hm
-    simp only [Imeival.toChars, List.mem_append, List.mem_cons] at hm
-    have hh : ∀ ds : List HexDigit, '@' ∉ hexToChars ds := by
-      intro ds h
-      simp only [hexToChars, List.mem_map] at h
-      obtain ⟨x, _, hx⟩ := h
-      have : ∀ x : HexDigit, x.toChar ≠ '@' := by decide
-      exact this x hx
+    simp only [Imeival.toChars, decFixed, List.mem_append, List.mem_cons,
+      List.not_mem_nil, or_false] at hm
     rcases hm with hm | hm | hm | hm | hm
-    · exact hh _ (by simpa [hexFixed] using hm)
+    · exact not_at_digits _ hm
     · cases hm
-    · exact hh _ (by simpa [hexFixed] using hm)
+    · exact not_at_digits _ hm
     · cases hm
-    · exact hh _ (by simpa [hexFixed] using hm)
+    · exact hd _ hm.symm
   exact h
 
-example : String.ofList (imeiIdentity ⟨0x90420156, 0x025763, 0⟩ ["operator".toList, "com".toList]).toChars =
-    "sip:90420156-025763-0@operator.com" := by decide
+example : String.ofList (imeiIdentity ⟨90420156, 25763, 0⟩ (some ["operator".toList, "com".toList])
+    exampleImsi.plmn).toChars = "sip:90420156-025763-0@operator.com" := by decide
 
-example : String.ofList (imeiIdentity ⟨0x90420156, 0x025763, 0⟩ (homeDomain exampleImsi.plmn)).toChars =
+example : String.ofList (imeiIdentity ⟨90420156, 25763, 0⟩ none exampleImsi.plmn).toChars =
     "sip:90420156-025763-0@ims.mnc015.mcc234.3gppnetwork.org" := by decide
 
 /-! ## Executable checks -/

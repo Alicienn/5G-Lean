@@ -344,7 +344,6 @@ theorem rai_text_injective {r s : RaiName} (hl : r.plmn.mnc.length = s.plmn.mnc.
 
 /-- Inter-PLMN roaming: the old RA belongs to another PLMN than the new SGSN, so the new SGSN
 may be unable to determine the address of the old SGSN by itself (clause C.1). -/
-@[req "REQ-23003-C.1-001"]
 def NewSgsnMayBeUnable (newSgsnPlmn : PlmnId) (oldRai : RaiName) : Prop :=
   oldRai.plmn ≠ newSgsnPlmn
 
@@ -362,7 +361,6 @@ def HasDnsServer {Server : Type} (servers : List Server) : Prop := servers ≠ [
 
 /-- Where the NRI-to-SGSN assignments come from: configured by O&M in the new SGSN, or
 retrieved from a DNS server. -/
-@[req "REQ-23003-C.1-007"]
 inductive NriSource where
   | configured
   | dns
@@ -370,7 +368,8 @@ inductive NriSource where
 
 /-- The address of the old SGSN as found by the new SGSN. `nri` is the NRI extracted from the
 old P-TMSI, if the new SGSN is able to extract it. -/
-@[req "REQ-23003-C.1-005" "REQ-23003-C.1-006" "REQ-23003-C.1-008" "REQ-23003-C.1-010"]
+@[req "REQ-23003-C.1-005" "REQ-23003-C.1-006" "REQ-23003-C.1-008" "REQ-23003-C.1-010"
+  "REQ-23003-C.1-007"]
 def oldSgsnAddress {Addr : Type} (dns : List Char → Option Addr)
     (configured : NriName → Option Addr) (src : NriSource) (nri : Option (Fin 65536))
     (rai : RaiName) : Option Addr :=
@@ -485,7 +484,6 @@ def Format.usage : Format → Usage
   | .snpn => .snpnNodesOnly
 
 /-- Care should be taken when choosing the format: the format fitting an intended usage. -/
-@[req "REQ-23003-E-004"]
 def Usage.recommendedFormat : Usage → Format
   | .networkNodesOnly => .network
   | .uesAndNodes => .pub
@@ -501,7 +499,6 @@ theorem recommendedFormat_usage (f : Format) : f.usage.recommendedFormat = f := 
 
 /-- A sub-domain name of one of the formats of Table E.1. The `<service_id>` is a chosen label
 conformant to DNS naming conventions. -/
-@[req "REQ-23003-E-003"]
 inductive Subdomain where
   | network (svc : List Char) (p : PlmnId)
   | pub (svc : List Char) (p : PlmnId)
@@ -662,6 +659,12 @@ theorem parse?_text (d : Subdomain) (hd : d.WellFormed) (isTwo : Bool)
     simp [parseTail?_printTail]
 
 end Subdomain
+
+/-- A proposed new sub-domain name is formatted in one of the formats of Table E.1, with a
+`<service_id>` that is a label conformant to DNS naming conventions. -/
+@[req "REQ-23003-E-003"]
+def IsProposedSubdomain (name : List Char) : Prop :=
+  ∃ d : Subdomain, isDnsLabel d.svc = true ∧ d.text = name
 
 /-- Examples of Table E.1 (service label `svc`, MCC 345, MNC 12, NID 000007ed9d5). -/
 example : String.ofList (Subdomain.network "svc".toList ⟨⟨3, 4, 5⟩, .two 1 2⟩).text =
