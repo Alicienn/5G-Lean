@@ -110,6 +110,8 @@ def element_rows(rows):
 
 def kind(sentence):
     s = sentence.strip()
+    if s == "This IE shall not be sent over N4.":
+        return "never"
     if "only be provided if it is changed" in s:
         return "changed"
     if re.search(r"not (be )?modified shall not be included|not modified shall not be included", s):
@@ -162,6 +164,14 @@ def carries(k, sentence, presence):
         # set is not stated by `replaceAll`.
         return bool(re.search(r"shall (replace|overwrite)", s)) \
             and not s.startswith("If the UP function allocates")
+    if k == "content":
+        # Only a content that is the IE type of the row itself.
+        return bool(re.fullmatch(
+            r"When present, this IE shall contain (an? (Port|User Plane Node) Management "
+            r"Information container|the Alternative SMF IP Address)\.", s))
+    if k == "never":
+        # The row lists no interface, so it states this exclusion.
+        return True
     return k in ("changed", "unmodified", "load")
 
 
@@ -257,7 +267,8 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
                 leftovers.append((rid, sentence))
             continue
         cursor = hit
-        if k in ("pres", "multi", "content", "changed", "unmodified", "replace", "load"):
+        if k in ("pres", "multi", "content", "never", "changed", "unmodified", "replace",
+                 "load"):
             flat[hit][1]["reqs"].append((k, rid, sentence))
         else:
             leftovers.append((rid, sentence))
@@ -289,8 +300,9 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
             appl = ", ".join("true" if cells[i] == "X" else "false" for i in range(3, 8))
             by = {k: [i for kk, i, s in r["reqs"] if kk == k and carries(kk, s, cells[1])]
                   for k in ("pres", "multi", "changed", "unmodified", "replace", "load")}
+            named = [i for kk, i, s in r["reqs"] if kk in ("content", "never") and carries(kk, s, cells[1])]
             out.append(f"/-- {re.sub(r' IE$', '', cells[0])} IE. -/\n"
-                       f"def {rname} : Row :=\n  {{ ieType := {ie}, presence := .{PRESENCE[cells[1]]}, "
+                       f"{attr(named) if named else ''}def {rname} : Row :=\n  {{ ieType := {ie}, presence := .{PRESENCE[cells[1]]}, "
                        f"appl := ⟨{appl}⟩{', multiple := true' if multi else ''} }}\n")
             for j, group in enumerate(chunks(by["pres"])):
                 suffix = "" if j == 0 else str(j + 1)

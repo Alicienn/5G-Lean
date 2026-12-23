@@ -249,6 +249,7 @@ def ueLevelMeasurementsConfiguration : Row :=
   { ieType := 353, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
 /-- Alternative SMF IP Address IE. -/
+@[req "REQ-29244-7.5.4.1-107"]
 def alternativeSMFIPAddress : Row :=
   { ieType := 178, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
@@ -703,6 +704,7 @@ def destinationInterfaceType : Row :=
   { ieType := 160, presence := .conditional, appl := ⟨true, true, false, true, false⟩ }
 
 /-- Data Network Access Identifier IE. -/
+@[req "REQ-29244-7.5.4.3-033"]
 def dataNetworkAccessIdentifier : Row :=
   { ieType := 232, presence := .conditional, appl := ⟨false, false, false, false, false⟩ }
 
@@ -1482,10 +1484,12 @@ end update3GPPAccessForwardingActionInformationInUpdateMARIE
 namespace tscManagementInformationInSessionModificationRequest
 
 /-- Port Management Information Container IE. -/
+@[req "REQ-29244-7.5.4.18-002"]
 def portManagementInformationContainer : Row :=
   { ieType := 202, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
 /-- User Plane Node Management Information Container IE. -/
+@[req "REQ-29244-7.5.4.18-003"]
 def userPlaneNodeManagementInformationContainer : Row :=
   { ieType := 266, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 

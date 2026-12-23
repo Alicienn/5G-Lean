@@ -507,7 +507,8 @@ theorem decodeHeaderWithLength_ignores_spare_octet (h : Header) (len : Nat) (res
 /-- Check header SEID usage for session-related and node-related messages.
 Node-related messages carry no SEID (S = 0); session-related messages always
 carry a SEID (S = 1), set to 0 when the peer's SEID is not available. -/
-@[req "REQ-29244-7.2.2.4.1-006" "REQ-29244-7.2.2.4.1-021"]
+@[req "REQ-29244-7.2.2.4.1-006" "REQ-29244-7.2.2.4.1-021" "REQ-29244-7.2.2.4.2-001"
+  "REQ-29244-7.2.2.4.2-002"]
 def Header.validUsage (sessionRelated : Bool) (peerSeidAvailable : Bool) (h : Header) : Bool :=
   if sessionRelated then
     if peerSeidAvailable then h.seid.isSome else h.seid == some 0
@@ -885,6 +886,7 @@ def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet 
 theorem checkPresence_mandatory_missing (t : Nat) (s c : Bool) :
     checkPresence t .mandatory s c false = .abortMissingMandatory t := rfl
 
+@[req "REQ-29244-7.2.3.2-006"]
 theorem checkPresence_conditional_missing (t : Nat) (s c : Bool) :
     checkPresence t .conditional s c false =
       if s && c then .abortMissingConditional t else .ok := rfl

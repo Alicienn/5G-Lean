@@ -301,6 +301,7 @@ def fTeidSenderAllowed (fromCp : Bool) (vs : Env) : Bool :=
 
 /-- A dual-stack F-TEID carries one TEID shared by both addresses, and both
 flags may be set together, with or without CHOOSE. -/
+@[req "REQ-29244-8.2.3-012"]
 theorem fTeid_dual_stack :
     fTeid.wf [some (.num 3), some (.num 7), some (.bytes [10, 0, 0, 1]),
       some (.bytes (List.replicate 16 1)), none] = true ∧

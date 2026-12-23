@@ -81,6 +81,7 @@ structure Srr where
   deriving Repr
 
 /-- Requests of different consumers go into separate SRRs. -/
+@[req "REQ-29244-5.39.2-003"]
 def srrsSeparate (l : List Srr) : Bool := decide (l.map (·.requester)).Nodup
 
 /-- Reports go to the consumer and, with DUPL or without direct information, to
@@ -127,6 +128,7 @@ theorem onResult_waits (now wt th v : Nat) (w : Wait) (h : now < w.until_) :
   · simp [Nat.not_le.2 h]
 
 /-- Several reports of one session may be concatenated in one message. -/
+@[req "REQ-29244-5.39.4-003"]
 def concatenate (reports : List (Nat × Nat)) : List (List (Nat × Nat)) :=
   if reports.isEmpty then [] else [reports]
 
@@ -200,6 +202,7 @@ theorem congestionControl_shape (f : Features) (q : List Nat) (t w : Nat) (c : C
   · cases h
 
 /-- With DRQOS and QMCON (or QMDRM), reports go to the target NF or the SMF. -/
+@[req "REQ-29244-5.39.3.3-007" "REQ-29244-5.39.3.4-006"]
 def supportsDirect (f : Features) (monitorFeature : Bool) : Bool := f.drqos && monitorFeature
 
 /-- Data rate monitoring: QMDRM, either frequency, averaged over the monitoring
@@ -233,6 +236,7 @@ def bitrateControl (qfis : List Nat) (minimumWait : Nat) (target : Direct) : Con
     none⟩, target)
 
 /-- No measurement period, and reports on every value from the RAN. -/
+@[req "REQ-29244-5.39.3.5-009"]
 theorem bitrateControl_no_period (q : List Nat) (w : Nat) (t : Direct) :
     (bitrateControl q w t).1.period = none ∧ (bitrateControl q w t).1.thresholds = [] :=
   ⟨rfl, rfl⟩

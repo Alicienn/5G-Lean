@@ -198,9 +198,11 @@ def moveReport (other : Option Nat) (pendingUplink : Bool) : Report × Bool :=
     | some t => (.other t, false)
 
 /-- The same rules under MPAS. -/
+@[req "REQ-29244-5.22.3-031" "REQ-29244-5.22.3-032" "REQ-29244-8.2.119-003"]
 theorem moveReport_pending (o : Option Nat) : moveReport o true = (.uisr, true) := rfl
 
 /-- With another report the report type follows its content. -/
+@[req "REQ-29244-5.22.2-024" "REQ-29244-5.22.3-033"]
 theorem moveReport_other (t : Nat) : moveReport (some t) false = (.other t, false) := rfl
 
 /-- Reasons in the SMF Change Reason IE. -/
@@ -278,7 +280,7 @@ def setFqCsid (s : Session) (c : Nat) : Session := { s with fqCsid := some c }
 
 /-- A session is selected by a set modification through its FQ-CSID, Group Id or
 CP address, and moved to a new address. -/
-@[req "REQ-29244-5.22.4-008"]
+@[req "REQ-29244-5.22.4-008" "REQ-29244-5.22.4-009"]
 def setModification (csids groups addresses : List Nat) (newAddress : Nat)
     (ss : List Session) : List Session :=
   ss.map fun s =>

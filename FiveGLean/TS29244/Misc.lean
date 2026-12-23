@@ -346,7 +346,7 @@ inductive PfdResult where
 
 /-- PAPFD on both sides allows installing the good applications; else any failure
 rejects. -/
-@[req "REQ-29244-5.42-002" "REQ-29244-5.42-003" "REQ-29244-5.42-005"]
+@[req "REQ-29244-5.42-002" "REQ-29244-5.42-003" "REQ-29244-5.42-005" "REQ-29244-8.2.1-005"]
 def pfdManagement (cpPapfd upPapfd : Bool) (failed : List (Nat × Nat)) : PfdResult :=
   if failed.isEmpty then .accepted
   else if cpPapfd && upPapfd then .partiallyAccepted failed

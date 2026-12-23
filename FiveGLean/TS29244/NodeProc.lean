@@ -238,19 +238,23 @@ def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
       shouldIncludeInfo p2 changedForPeer tick msgType
 
 /-- On-change policy includes LCI/OCI iff the value has not yet been sent to the peer. -/
+@[req "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.4.3.3-003"]
 theorem shouldIncludeInfo_onChange (changed : Bool) (tick msgType : Nat) :
     shouldIncludeInfo .onChange changed tick msgType = changed := rfl
 
 /-- Every-message policy includes LCI in every eligible message. -/
+@[req "REQ-29244-6.2.3.3.3-004"]
 theorem shouldIncludeInfo_everyMessage (changed : Bool) (tick msgType : Nat) :
     shouldIncludeInfo .everyMessage changed tick msgType = true := rfl
 
 /-- Periodic policy includes LCI/OCI during the first `onTicks` of each cycle. -/
+@[req "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.4.3.3-005"]
 theorem shouldIncludeInfo_periodic (onT offT tick msgType : Nat) (changed : Bool) :
     shouldIncludeInfo (.periodic onT offT) changed tick msgType =
       if onT + offT == 0 then false else decide (tick % (onT + offT) < onT) := rfl
 
 /-- Combined policy applies the conjunction of two inclusion policies. -/
+@[req "REQ-29244-6.2.3.3.3-006" "REQ-29244-6.2.4.3.3-006"]
 theorem shouldIncludeInfo_combined (p1 p2 : InclusionPolicy) (changed : Bool)
     (tick msgType : Nat) :
     shouldIncludeInfo (.combined p1 p2) changed tick msgType =
@@ -258,6 +262,7 @@ theorem shouldIncludeInfo_combined (p1 p2 : InclusionPolicy) (changed : Bool)
   rfl
 
 /-- Message-subset policy includes LCI/OCI only in listed PFCP message types. -/
+@[req "REQ-29244-6.2.3.3.3-007" "REQ-29244-6.2.4.3.3-004" "REQ-29244-6.2.4.3.3-007"]
 theorem shouldIncludeInfo_messageSubset (allowed : List Nat) (changed : Bool)
     (tick msgType : Nat) :
     shouldIncludeInfo (.messageSubset allowed) changed tick msgType =

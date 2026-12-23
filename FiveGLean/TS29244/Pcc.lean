@@ -301,6 +301,7 @@ def Qer.rateForDir (q : Qer) : FlowDir → BitrateLimit
 
 /-- Enforce a QER's MBR cap in `dir`: if `currentBytes + pkt.sizeBytes` exceeds `mbr`,
 discard the packet; otherwise forward it. -/
+@[req "REQ-29244-7.5.2.5-006" "REQ-29244-7.5.4.5-007"]
 def enforceQerBitrate (q : Qer) (dir : FlowDir) (currentBytes : Nat) (pkt : PccPacket) :
     ForwardVerdict :=
   match (q.rateForDir dir).mbr with
@@ -1298,6 +1299,7 @@ def deactivatePredefinedRulesByName (pdr : PccPdr) (namesToDeactivate : List Str
 
 /-- Deactivation request removing predefined FAR/URR/QER IDs via Remove FAR/URR/QER IEs
 in a PFCP Session Modification Request. -/
+@[req "REQ-29244-5.4.9-018"]
 def removePredefinedRuleIds (pdr : PccPdr)
     (removeFarIds removeUrrIds removeQerIds : List RuleId) : PccPdr :=
   { pdr with
@@ -1775,6 +1777,20 @@ def evalDeferredActive (pdr : PccPdr) (now : Nat) : Bool :=
 def evalDeferredBothPassed (actTime deactTime now : Nat) : Bool :=
   evalDeferredActiveSingle (some actTime) (some deactTime) now
 
+/-- Both times have passed and the Activation Time came first: the PDR is inactive. -/
+@[req "REQ-29244-5.4.14-012"]
+theorem deferred_activation_first_inactive (a d now : Nat) (had : a < d) (hd : d ≤ now) :
+    evalDeferredBothPassed a d now = false := by
+  have h : ¬now < d := Nat.not_lt.2 hd
+  simp [evalDeferredBothPassed, evalDeferredActiveSingle, had, h]
+
+/-- Both times have passed and the Deactivation Time came first: the PDR is active. -/
+@[req "REQ-29244-5.4.14-013"]
+theorem deferred_deactivation_first_active (a d now : Nat) (hda : d < a) (ha : a ≤ now) :
+    evalDeferredBothPassed a d now = true := by
+  have h : ¬a < d := Nat.not_lt.2 (Nat.le_of_lt hda)
+  simp [evalDeferredBothPassed, evalDeferredActiveSingle, hda, h, ha]
+
 /-- Theorem for clause 5.4.14 rule (5): when both times have passed and `act < deact`,
 the PDR is immediately inactive. -/
 theorem deferred_both_passed_act_first_inactive (a d now : Nat)
@@ -1886,6 +1902,7 @@ def PacketRateState.startWindow (st : PacketRateState) (q : Qer) (dir : FlowDir)
       else st
 
 /-- Enforcement of one packet within the current time period. -/
+@[req "REQ-29244-8.2.139-010" "REQ-29244-8.2.139-009" "REQ-29244-8.2.139-011"]
 def enforceInWindow (q : Qer) (st : PacketRateState) (dir : FlowDir) (now : Nat)
     (pkt : PccPacket) : PacketRateState × ForwardVerdict :=
   match st.statusPhase with
@@ -1960,7 +1977,8 @@ def enforceInWindow (q : Qer) (st : PacketRateState) (dir : FlowDir) (now : Nat)
 /-- Enforce one packet against a QER's packet rate rules (clause 5.4.15.2): packets are counted
 per time period. While Packet Rate Status information is valid it is enforced first; only
 afterwards are the Packet Rate IE limits enforced. -/
-@[req "REQ-29244-5.4.15.2-009" "REQ-29244-5.4.15.2-014" "REQ-29244-5.4.15.2-015"]
+@[req "REQ-29244-5.4.15.2-009" "REQ-29244-5.4.15.2-014" "REQ-29244-5.4.15.2-015"
+  "REQ-29244-7.5.2.5-013"]
 def enforcePacketRateStep (q : Qer) (st : PacketRateState) (dir : FlowDir) (now : Nat)
     (pkt : PccPacket) : PacketRateState × ForwardVerdict :=
   enforceInWindow q (st.startWindow q dir now) dir now pkt
@@ -1996,7 +2014,8 @@ def provisionPacketRateControl (existingPdrs : List PccPdr) (qerId : RuleId)
 
 /-- Build the Packet Rate Status report for a QER upon PFCP session release.
 Reported iff RCSR is set in QER Control Indications. -/
-@[req "REQ-29244-5.4.15.2-012" "REQ-29244-5.4.15.2-013"]
+@[req "REQ-29244-5.4.15.2-012" "REQ-29244-5.4.15.2-013" "REQ-29244-8.2.174-002"
+  "REQ-29244-5.4.15.2-007"]
 def sessionReleasePacketRateReport (q : Qer) (st : PacketRateState) :
     Option (RuleId × PacketRateStatus) :=
   if q.controlIndications.rcsr then
@@ -2073,7 +2092,7 @@ inductive CombinedRateControlMode where
   deriving DecidableEq, Repr
 
 /-- Provision combined Serving PLMN and Small Data/APN rate control (clause 5.4.15.3). -/
-@[req "REQ-29244-5.4.15.3-009" "REQ-29244-5.4.15.3-010"]
+@[req "REQ-29244-5.4.15.3-009" "REQ-29244-5.4.15.3-010" "REQ-29244-5.4.15.3-008"]
 def provisionCombinedRateControl (pdrs : List PccPdr) (mode : CombinedRateControlMode)
     (mainQerId plmnQerId : RuleId) (mainRate : PacketRateIe)
     (plmnMaxDl : PacketRateLimit) : List PccPdr × List Qer :=

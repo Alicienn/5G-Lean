@@ -223,7 +223,8 @@ structure Parameters where
   deriving DecidableEq, Repr
 
 /-- The UPF allocates what the control information asked for. -/
-@[req "REQ-29244-5.20.2.2-003" "REQ-29244-5.20.3.1-005" "REQ-29244-5.20.2A.2-003"]
+@[req "REQ-29244-5.20.2.2-003" "REQ-29244-5.20.3.1-005" "REQ-29244-5.20.2A.2-003"
+  "REQ-29244-5.20.2A.1-004"]
 def allocate (c : Control) (address port : Nat) : Parameters :=
   { mptcpProxy := if c.mptcp then some (address, port) else none
     mptcpLinkAddresses :=
@@ -356,6 +357,7 @@ inductive ProxyType where
 def proxyInfos (common : Bool) : List ProxyType := if common then [.both] else [.ip, .udp]
 
 /-- The link specific addresses are shared by MPQUIC-IP and MPQUIC-UDP. -/
+@[req "REQ-29244-5.20.2A.2-008"]
 def linkAddressesFor (pair : Endpoint × Endpoint) (_t : ProxyType) : Endpoint × Endpoint := pair
 
 /-- IP address families of an address set. -/
@@ -435,6 +437,7 @@ structure Pmf where
   deriving DecidableEq, Repr
 
 /-- An uplink PMFP message teaches the QoS flow and the UE's address. -/
+@[req "REQ-29244-5.20.6-005"]
 def learn (s : Pmf) (qfi : Nat) (from_ : Endpoint) : Pmf :=
   { s with qfi := some qfi, ueAddress := some from_ }
 
@@ -450,7 +453,30 @@ def Pmf.split (s : Pmf) : Nat × Nat := s.assisted.getD s.provisioned
 theorem assist_terminate (s : Pmf) : (assist true true s none).split = s.provisioned := rfl
 
 /-- Traffic duplication suspension and resumption requests. -/
+@[req "REQ-29244-5.20.6-008"]
 def duplicationRequest (redundant congested : Bool) : Option Bool :=
   if redundant then some congested else none
+
+/-- MPTCP, ATSSS-LL and MPQUIC control information are present exactly when the session needs
+the functionality. -/
+@[req "REQ-29244-7.5.2.10-002" "REQ-29244-7.5.2.10-003" "REQ-29244-7.5.2.10-005"]
+theorem activate_presence (needed : List Steering) :
+    ((activate needed).mptcp = true ↔ Steering.mptcp ∈ needed) ∧
+      ((activate needed).atsssLl = true ↔ Steering.atsssLl ∈ needed) ∧
+      ((activate needed).mpquic ≠ [] ↔ ∃ s ∈ needed, s.isMpquic = true) := by
+  simp [activate, List.filter_eq_nil_iff]
+
+/-- PMF control information is present when the session needs the PMF functionality. -/
+@[req "REQ-29244-7.5.2.10-004"]
+theorem addPmf_presence (c : Control) (qfis : List Nat) : (addPmf c true qfis).pmfi = true := rfl
+
+/-- The response carries MPTCP, PMF and MPQUIC address information when the request asked for
+the functionality and the UPF allocated it. -/
+@[req "REQ-29244-7.5.3.7-002" "REQ-29244-7.5.3.7-004" "REQ-29244-7.5.3.7-006"]
+theorem allocate_presence (c : Control) (address port : Nat) :
+    (allocate c address port).mptcpProxy.isSome = c.mptcp ∧
+      (c.pmfi = true → (allocate c address port).pmfAddress.isSome = true) ∧
+      (c.mpquic ≠ [] → (allocate c address port).quicProxy ≠ []) := by
+  cases h : c.mptcp <;> simp +contextual [allocate, h]
 
 end FiveGLean.TS29244.Atsss

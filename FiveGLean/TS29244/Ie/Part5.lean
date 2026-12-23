@@ -306,6 +306,18 @@ def replicatePacket (vs : Env) (o : PacketOrigin) : Bool :=
   !(ReplicationFlags.prin19i.isSet vs && o.fromN19) &&
   !(ReplicationFlags.prin6i.isSet vs && o.fromN6)
 
+/-- A packet that none of the set flags covers is copied, and the copy gets the FAR, QER and URR. -/
+@[req "REQ-29244-8.2.130-003" "REQ-29244-8.2.130-005" "REQ-29244-8.2.130-007"]
+theorem replicatePacket_otherwise (vs : Env) (o : PacketOrigin)
+    (hUe : ¬(ReplicationFlags.priueai.isSet vs = true ∧ o.fromUe = true))
+    (hN19 : ¬(ReplicationFlags.prin19i.isSet vs = true ∧ o.fromN19 = true))
+    (hN6 : ¬(ReplicationFlags.prin6i.isSet vs = true ∧ o.fromN6 = true)) :
+    replicatePacket vs o = true := by
+  simp only [Bool.not_eq_true, not_and] at hUe hN19 hN6
+  cases h1 : ReplicationFlags.priueai.isSet vs <;>
+    cases h2 : ReplicationFlags.prin19i.isSet vs <;>
+    cases h3 : ReplicationFlags.prin6i.isSet vs <;> simp_all [replicatePacket]
+
 /-- Otherwise, a copy is made and processed. -/
 theorem replicatePacket_of_no_flag (o : PacketOrigin) :
     replicatePacket [some (.bytes [0])] o = true := by

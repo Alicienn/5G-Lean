@@ -44,7 +44,7 @@ structure Ecn where
   deriving DecidableEq, Repr
 
 /-- Enabled per flow and direction, for GBR and non GBR flows, with EML4S. -/
-@[req "REQ-29244-5.38.1-002" "REQ-29244-5.38.1-003"]
+@[req "REQ-29244-5.38.1-002" "REQ-29244-5.38.1-003" "REQ-29244-8.2.216-005"]
 def enableEcn (f : Features) (s : Ecn) (qfi : Nat) (d : Direction) : Ecn :=
   if f.eml4s then ⟨(qfi, d) :: s.enabled⟩ else s
 
@@ -116,7 +116,7 @@ theorem pduSetInfo_end (q s n u : Nat) (i : Option Nat) :
     (pduSetInfo q s n (n + 1) i u).endPdu = true := by simp [pduSetInfo]
 
 /-- PDU set marking per QoS flow in downlink, with PDUSM and RAN support. -/
-@[req "REQ-29244-5.38.3-002" "REQ-29244-5.38.3-003"]
+@[req "REQ-29244-5.38.3-002" "REQ-29244-5.38.3-003" "REQ-29244-8.2.216-006"]
 def startMarking (f : Features) (ranSupports : Bool) (marked : List Nat) (qfi : Nat) : List Nat :=
   if f.pdusm && ranSupports then qfi :: marked else marked
 
@@ -162,7 +162,7 @@ structure QerIndications where
   deriving DecidableEq, Repr
 
 /-- The End of Data Burst is marked on the last PDU of a burst with EDBMI. -/
-@[req "REQ-29244-5.38.4.4-001" "REQ-29244-5.38.4.4-004"]
+@[req "REQ-29244-5.38.4.4-001" "REQ-29244-5.38.4.4-004" "REQ-29244-8.2.216-004"]
 def marksEndOfBurst (q : QerIndications) (lastOfBurst : Bool) : Bool := q.edbmi && lastOfBurst
 
 /-- The Protocol Description may tell the UPF how to find the last PDU, the burst
@@ -178,12 +178,12 @@ structure ProtocolDescription where
 def dynamicTraffic (f : Features) : Bool := f.dyntr
 
 /-- The burst size marked in the first DL packets of a burst. -/
-@[req "REQ-29244-5.38.5.2-001" "REQ-29244-5.38.5.2-003"]
+@[req "REQ-29244-5.38.5.2-001" "REQ-29244-5.38.5.2-003" "REQ-29244-8.2.216-007"]
 def burstSizeMark (q : QerIndications) (firstPackets : Bool) (size : Nat) : Option Nat :=
   if q.dbsmi && firstPackets then some size else none
 
 /-- The time to the next burst marked in DL packets. -/
-@[req "REQ-29244-5.38.5.3-001" "REQ-29244-5.38.5.3-003"]
+@[req "REQ-29244-5.38.5.3-001" "REQ-29244-5.38.5.3-003" "REQ-29244-8.2.216-008"]
 def nextBurstMark (q : QerIndications) (time : Option Nat) : Option Nat :=
   if q.tnbmi then time else none
 

@@ -470,7 +470,7 @@ structure CpFteidEntry where
 
 /-- Provision a PDR/FAR pair for forwarding user plane traffic from UP to CP
 (clause 5.3.1), optionally attaching URRs and QERs. -/
-@[req "REQ-29244-5.3.1-006"]
+@[req "REQ-29244-5.3.1-006" "REQ-29244-5.3.1-003"]
 def makeUpToCpForwardingRules (pdrId farId : RuleId) (src : InterfaceSide)
     (cpFteid : FTeid) (desc : OuterHeaderDesc) (ohr : Option OuterHeaderDesc)
     (urrIds : List RuleId := []) (qerIds : List RuleId := []) : PdrSpec × FarSpec :=
@@ -503,7 +503,7 @@ def identifyPdnBearerByFteid (table : List CpFteidEntry) (pkt : UserPlanePacket)
 /-- Provision a PDR/FAR pair for forwarding user plane traffic from CP to UP
 (clause 5.3.1), with Source Interface = CP function side, Outer Header Removal
 for GTP-U decapsulation, and forwarding towards the intended destination. -/
-@[req "REQ-29244-5.3.1-006"]
+@[req "REQ-29244-5.3.1-006" "REQ-29244-5.3.1-005"]
 def makeCpToUpForwardingRules (pdrId farId : RuleId) (upFteid : FTeid)
     (ohr : OuterHeaderDesc) (dst : InterfaceSide)
     (urrIds : List RuleId := []) (qerIds : List RuleId := []) : PdrSpec × FarSpec :=

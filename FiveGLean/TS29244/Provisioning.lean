@@ -121,6 +121,7 @@ def provisionFlow (fromPcf : Flow) : Flow := fromPcf
 
 /-- A provisioned flow description is written from the network side towards
 the UE or the PDN. -/
+@[req "REQ-29244-5.2.1A.2A-003" "REQ-29244-5.2.1A.2A-004"]
 def networkFlow (network terminal : Nat × Nat) : Flow := { src := network, dst := terminal }
 
 /-- Filter the UP function applies: swapped for uplink (Access), as is otherwise. -/
@@ -166,6 +167,7 @@ theorem deletePdr_filters (s : SdfStore) (pdrs : List (Nat × Nat)) (pdr : Nat) 
 abbrev PfdContents (P : Type) := List (List P)
 
 /-- A PFD Contents IE may carry several values of a property only with PFDE on both sides. -/
+@[req "REQ-29244-5.2.1A.4-003"]
 def PfdContents.sendable {P : Type} (cpPfde upPfde : Bool) (c : PfdContents P) : Bool :=
   (cpPfde && upPfde) || c.all fun values => values.length ≤ 1
 
@@ -320,7 +322,7 @@ inductive Outcome where
 
 /-- With PSUCC on both sides failing rules are reported, otherwise the request
 is rejected. -/
-@[req "REQ-29244-5.2.9-002" "REQ-29244-5.2.9-005"]
+@[req "REQ-29244-5.2.9-002" "REQ-29244-5.2.9-005" "REQ-29244-8.2.1-004"]
 def outcome (cpPsucc upPsucc : Bool) (failed : List Nat) : Outcome :=
   if failed.isEmpty then .accepted
   else if cpPsucc && upPsucc then .partiallyAccepted failed

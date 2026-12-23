@@ -331,7 +331,7 @@ theorem fSeid_ipv4 {vs : Env} {v : Option Val} (h : fSeid.wf vs = true) (hv : vs
 
 /-- Node ID. Fields: Node ID Type, then the IPv4 address (type 0), the IPv6
 address (type 1) or the FQDN (type 2). -/
-@[req "REQ-29244-8.2.38-001" "REQ-29244-8.2.38-002" "REQ-29244-8.2.38-003"]
+@[req "REQ-29244-8.2.38-001" "REQ-29244-8.2.38-002" "REQ-29244-8.2.38-003" "REQ-29244-8.2.38-004"]
 def nodeId : IeDef :=
   { type := 60,
     layout := [flags 0x0F,

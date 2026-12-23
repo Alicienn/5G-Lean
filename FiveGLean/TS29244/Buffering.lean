@@ -138,7 +138,7 @@ structure SessionFlags where
 
 /-- Stop or resume all URRs with ASPOC, whatever their Inactive Measurement
 flag. -/
-@[req "REQ-29244-5.30-006" "REQ-29244-5.30-008"]
+@[req "REQ-29244-5.30-006" "REQ-29244-5.30-008" "REQ-29244-8.2.31-005" "REQ-29244-8.2.31-006"]
 def applySessionFlags (f : SessionFlags) (u : Urr) : Urr :=
   if !u.aspoc then u
   else if f.sumpc then { u with measuring := false }

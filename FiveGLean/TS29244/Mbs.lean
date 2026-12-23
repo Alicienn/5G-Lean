@@ -30,7 +30,8 @@ structure ControlFlags where
 /-- JMBSSM asks to join the source specific multicast tree (multicast N6mb),
 PLLSSM asks for an LLSSM and C-TEID (multicast N3mb/N19mb); no PLLSSM during
 MB-UPF restoration. -/
-@[req "REQ-29244-5.34.2.2-004" "REQ-29244-5.34.2.2-005" "REQ-29244-5.34.2.2-006"]
+@[req "REQ-29244-5.34.2.2-004" "REQ-29244-5.34.2.2-005" "REQ-29244-5.34.2.2-006"
+  "REQ-29244-5.34.2.1A-001"]
 def controlFlags (multicastN6 multicastN3 restoration : Bool) : ControlFlags :=
   { jmbssm := multicastN6, pllssm := multicastN3 && !restoration }
 
@@ -64,8 +65,14 @@ def establish (f : ControlFlags) (chooseIngress : Bool) (ingress : Nat) (llssm :
     joinedSsm := f.jmbssm }
 
 /-- The response carries the LLSSM and C-TEID when asked. -/
+@[req "REQ-29244-8.2.208-002" "REQ-29244-5.34.2.1A-007"]
 theorem establish_llssm (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
     (h : f.pllssm = true) : (establish f c i l).llssm = some l := by simp [establish, h]
+
+/-- The MB-UPF joins the multicast tree when `JMBSSM` asks for it. -/
+@[req "REQ-29244-8.2.208-004"]
+theorem establish_joins (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
+    (h : f.jmbssm = true) : (establish f c i l).joinedSsm = true := h
 
 /-- The Apply Action of the MB-UPF FAR. -/
 structure Action where
@@ -153,7 +160,7 @@ theorem deactivate_stops_delivery (a d : Bool) (l : Option (Nat × Nat)) (t : Li
   cases a <;> cases d <;> rfl
 
 /-- Optionally delete all unicast tunnels (DETEID). -/
-@[req "REQ-29244-5.34.2.4-004"]
+@[req "REQ-29244-5.34.2.4-004" "REQ-29244-8.2.31-007"]
 def deteid (flag : Bool) (tunnels : List (Nat × Nat)) : List (Nat × Nat) :=
   if flag then [] else tunnels
 

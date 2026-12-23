@@ -135,6 +135,7 @@ def selectCombined (r : Request) (ups : List UpNode) : Option (UpNode × UpNode)
     | some b => if coupleRank r c < coupleRank r b then some c else some b) none
 
 /-- The TDF-C selects the TDF-U as in TS 23.214. -/
+@[req "REQ-29244-B.2.5-001"]
 def selectTdf (r : Request) (ups : List UpNode) : Option UpNode := ups.find? (eligiblePgw r)
 
 /-- DNS holds static capacity and canonical node names for topological matching. -/

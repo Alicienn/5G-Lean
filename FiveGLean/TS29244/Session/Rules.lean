@@ -137,6 +137,7 @@ def dqfiFlag (defaultQosRule : Bool) : Bool := defaultQosRule
 def ulpmiFlag (ulPeriodicityFromPcf : Bool) : Bool := !ulPeriodicityFromPcf
 
 /-- DLPMI requests DL periodicity measurement when the PCF gave none. -/
+@[req "REQ-29244-7.5.2.9-048"]
 def dlpmiFlag (dlPeriodicityFromPcf : Bool) : Bool := !dlPeriodicityFromPcf
 
 /-- N6JMI requests N6 jitter measurement. -/
@@ -298,12 +299,15 @@ def traceDeactivated (info : List UInt8) : Bool := info.isEmpty
 def traceWithMeasurement (trace ueMeasurement : Bool) : Bool := trace && ueMeasurement
 
 /-- Duplicated packets use the forwarding parameters except for the redundant transmission ones. -/
+@[req "REQ-29244-7.5.2.3-015"]
 def duplicateParameters {α : Type} (forwarding : α) (redundant : Option α) : α := redundant.getD forwarding
 
 /-- With the TLMIP marking the Transport Level Marking IE is absent. -/
+@[req "REQ-29244-7.5.2.3-028"]
 def markingExclusive (tlmip hasTransportLevelMarking : Bool) : Bool := !(tlmip && hasTransportLevelMarking)
 
 /-- Packet Rate rules are enforced only after the stated event. -/
+@[req "REQ-29244-7.5.2.5-017"]
 def enforcePacketRate (eventOccurred : Bool) (allowed sent : Nat) : Bool := !eventOccurred || decide (sent < allowed)
 
 /-- Packets beyond the suggested buffering limit are discarded. -/
@@ -324,7 +328,7 @@ theorem bufferPacket_length {α : Type} (limit : Nat) (buffer : List α) (p : α
 def pduSetImportance (received : Option Nat) (preconfigured : Nat) : Nat := received.getD preconfigured
 
 /-- Later messages use the new CP F-SEID. -/
-@[req "REQ-29244-7.5.4.1-002"]
+@[req "REQ-29244-7.5.4.1-002" "REQ-29244-7.5.9.1-009"]
 def currentCpFSeid (stored : Nat) (new : Option Nat) : Nat := new.getD stored
 
 /-- Removing a Traffic Endpoint deletes the PDRs that refer to it. -/

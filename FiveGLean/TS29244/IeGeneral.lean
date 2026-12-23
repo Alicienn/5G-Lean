@@ -448,6 +448,7 @@ def validVendorNestedIe (ie : NestedIE) : Bool :=
 
 /-- Vendor-specific IEs may be sent with any PFCP message, regardless of
 `msg.header.messageType`. -/
+@[req "REQ-29244-5.9-001"]
 def canIncludeVendorIe (_msg : StructuredMessage) (vendorIe : NestedIE) : Bool :=
   validVendorNestedIe vendorIe
 
@@ -688,6 +689,18 @@ def checkMissingSpecs (specs : List IeSpec) (ies : List IE)
   specs.map fun spec =>
     checkPresence spec.ieType spec.presence hasSufficientInfo
       (conditionMet spec.ieType) (hasIeType ies spec.ieType)
+
+/-- The presence verification gives the same result whatever the order of the received IEs. -/
+@[req "REQ-29244-8.1.2-009"]
+theorem checkMissingSpecs_any_order (specs : List IeSpec) (ies ies' : List IE) (b : Bool)
+    (c : Nat → Bool) (h : ∀ x, x ∈ ies ↔ x ∈ ies') :
+    checkMissingSpecs specs ies b c = checkMissingSpecs specs ies' b c := by
+  unfold checkMissingSpecs
+  refine List.map_congr_left fun spec _ => ?_
+  have : hasIeType ies spec.ieType = hasIeType ies' spec.ieType := by
+    rw [Bool.eq_iff_iff]
+    simp only [hasIeType, List.any_eq_true, h]
+  rw [this]
 
 theorem hasIeType_perm {ies₁ ies₂ : List IE} (hp : ies₁.Perm ies₂) (t : Nat) :
     hasIeType ies₁ t = hasIeType ies₂ t := by

@@ -175,7 +175,7 @@ structure DeletionReport where
 
 /-- The reports by which the UP function deletes a session: USAR with TEBUR for
 non-zero usage, else UISR, and PSDBU in the last one. -/
-@[req "REQ-29244-5.18.2-002" "REQ-29244-5.18.2-003" "REQ-29244-5.18.2-004"]
+@[req "REQ-29244-5.18.2-002" "REQ-29244-5.18.2-003" "REQ-29244-5.18.2-004" "REQ-29244-5.18.2-001"]
 def deletionReports (nonZero : Nat) : List DeletionReport :=
   match nonZero with
   | 0 => [⟨false, false, true⟩]

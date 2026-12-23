@@ -359,6 +359,7 @@ def sessionReflectorModeStamp : IeDef :=
   { type := 396, layout := [flags 0x01] }
 
 /-- SRM: true is stateful mode, false stateless. -/
+@[req "REQ-29244-8.2.279-003"]
 def statefulReflector (vs : Env) : Bool := bitAt vs 0 1
 
 /-! ## 8.2.280 Transport Level Marking Indications -/

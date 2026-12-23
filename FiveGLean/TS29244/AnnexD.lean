@@ -80,6 +80,15 @@ def inRange (ismf : Bool) (r : Rule) : Bool :=
   if ismf then decide (r.id ≤ 255) && decide (65536 ≤ r.precedence)
   else decide (256 ≤ r.id) && decide (r.precedence ≤ 65535)
 
+/-- A rule of the I-SMF and a rule of the SMF, each in its range, differ both in Rule ID and in
+precedence. -/
+@[req "REQ-29244-D.1-009"]
+theorem inRange_distinct (a b : Rule) (ha : inRange true a = true) (hb : inRange false b = true) :
+    a.id ≠ b.id ∧ a.precedence ≠ b.precedence := by
+  simp only [inRange, ite_true, Bool.and_eq_true, decide_eq_true_eq] at ha hb
+  simp only [Bool.false_eq_true, ite_false, Bool.and_eq_true, decide_eq_true_eq] at hb
+  omega
+
 theorem ranges_disjoint (a b : Rule) (ha : inRange true a = true) (hb : inRange false b = true) :
     a.id ≠ b.id ∧ a.precedence ≠ b.precedence := by
   simp [inRange] at ha hb

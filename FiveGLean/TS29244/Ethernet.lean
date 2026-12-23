@@ -112,7 +112,7 @@ def responder (proxyBit : Bool) : Responder := if proxyBit then .upf else .smf
 
 /-- Provisioning for redirection to the SMF: an ARP filter and/or a Neighbour
 Solicitation application ID, each with a forwarding FAR. -/
-@[req "REQ-29244-5.13.2-002" "REQ-29244-5.13.2-003"]
+@[req "REQ-29244-5.13.2-002" "REQ-29244-5.13.2-003" "REQ-29244-5.13.1-019"]
 def redirectedToSmf (arpPdr ndPdr : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=
   (arpPdr && p.etherType == etherTypeArp) || (ndPdr && isNeighbourSolicitation p nextHeader icmpType)
 
@@ -124,7 +124,7 @@ def answeredByUpf (arpBit insBit : Bool) (p : Frame) (nextHeader icmpType : Nat)
 /-! ## Filter direction (5.13.3A, 5.13.4) -/
 
 /-- Filter applied by the UP function: MAC addresses are swapped for uplink (Access). -/
-@[req "REQ-29244-5.13.3A-003"]
+@[req "REQ-29244-5.13.3A-003" "REQ-29244-5.13.3A-002" "REQ-29244-5.13.4-004"]
 def Filter.applied (access : Bool) (f : Filter) : Filter :=
   if access then { f with src := f.dst, dst := f.src } else f
 
@@ -134,7 +134,7 @@ theorem Filter.applied_involutive (f : Filter) : (f.applied true).applied true =
 abbrev Store := List (Nat × Filter)
 
 /-- The first provisioning carries the BIDE flag, the definition and a new identifier. -/
-@[req "REQ-29244-5.13.4-001"]
+@[req "REQ-29244-5.13.4-001" "REQ-29244-5.13.4-002"]
 def Store.define (s : Store) (bide : Bool) (id : Nat) (f : Filter) : Option Store :=
   if bide && !(s.map (·.1)).contains id then some ((id, f) :: s) else none
 

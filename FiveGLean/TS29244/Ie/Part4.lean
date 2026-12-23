@@ -422,6 +422,8 @@ def macAddressesDetected : IeDef :=
       ((bytesAt vs 2).length == 0 || (bytesAt vs 2).length == 3) }
 
 /-- A length of zero means that the tag is absent; a present tag is coded as the tag IE from octet 5 (three octets). -/
+@[req "REQ-29244-8.2.103-006" "REQ-29244-8.2.103-009" "REQ-29244-8.2.103-005"
+  "REQ-29244-8.2.103-008"]
 def macAddressesDetectedValue (macs : List (List UInt8)) (cTagBytes sTagBytes : Option (List UInt8)) : Env :=
   [some (.items macs), some (.bytes (cTagBytes.getD [])), some (.bytes (sTagBytes.getD []))]
 
@@ -443,6 +445,8 @@ def macAddressesRemoved : IeDef :=
       ((bytesAt vs 2).length == 0 || (bytesAt vs 2).length == 3) }
 
 /-- A length of zero means that the tag is absent; a present tag is coded as the tag IE from octet 5 (three octets). -/
+@[req "REQ-29244-8.2.104-006" "REQ-29244-8.2.104-009" "REQ-29244-8.2.104-005"
+  "REQ-29244-8.2.104-008"]
 def macAddressesRemovedValue (macs : List (List UInt8)) (cTagBytes sTagBytes : Option (List UInt8)) : Env :=
   [some (.items macs), some (.bytes (cTagBytes.getD [])), some (.bytes (sTagBytes.getD []))]
 

@@ -169,6 +169,7 @@ def ueLevelMeasurementsConfiguration : Row :=
   { ieType := 353, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
 /-- Alternative SMF IP Address IE. -/
+@[req "REQ-29244-7.5.2.1-066"]
 def alternativeSMFIPAddress : Row :=
   { ieType := 178, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
@@ -1056,6 +1057,7 @@ def destinationInterfaceType : Row :=
   { ieType := 160, presence := .conditional, appl := ⟨true, true, false, true, false⟩ }
 
 /-- Data Network Access Identifier IE. -/
+@[req "REQ-29244-7.5.2.3-050"]
 def dataNetworkAccessIdentifier : Row :=
   { ieType := 232, presence := .conditional, appl := ⟨false, false, false, false, false⟩ }
 

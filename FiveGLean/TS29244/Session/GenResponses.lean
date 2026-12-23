@@ -244,10 +244,12 @@ end usageReportInSessionModificationResponse
 namespace tscManagementInformationInSessionModificationResponse
 
 /-- Port Management Information Container IE. -/
+@[req "REQ-29244-7.5.5.3-002"]
 def portManagementInformationContainer : Row :=
   { ieType := 202, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 
 /-- User Plane Node Management Information Container IE. -/
+@[req "REQ-29244-7.5.5.3-003"]
 def userPlaneNodeManagementInformationContainer : Row :=
   { ieType := 266, presence := .optional, appl := ⟨false, false, false, true, false⟩ }
 

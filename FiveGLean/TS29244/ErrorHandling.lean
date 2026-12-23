@@ -104,7 +104,7 @@ theorem receive_mandatory_missing (t : Nat) (req : Bool) :
   cases req <;> rfl
 
 /-- A request without a mandatory IE is diagnosed as "Mandatory IE missing". -/
-@[req "REQ-29244-7.2.3.2-024"]
+@[req "REQ-29244-7.2.3.2-024" "REQ-29244-8.2.1-009"]
 theorem diagnoses_mandatory_missing (t : Nat) :
     receive { isRequest := true, missingMandatory := some t } =
       .errorResponse .mandatoryIeMissing (some t) := by
@@ -118,14 +118,14 @@ theorem receive_conditional_missing (t : Nat) (req : Bool) :
   cases req <;> rfl
 
 /-- An IE with an invalid length in a request is reported. -/
-@[req "REQ-29244-7.6.7-001"]
+@[req "REQ-29244-7.6.7-001" "REQ-29244-8.2.1-011"]
 theorem receive_invalid_ie_length (t : Nat) :
     receive { isRequest := true, invalidLengthIe := some t } =
       .errorResponse .invalidLength (some t) := rfl
 
 /-- A semantically invalid mandatory value rejects the request; in a response the
 upper layer is notified. -/
-@[req "REQ-29244-7.6.8-001" "REQ-29244-7.6.8-002" "REQ-29244-7.6.8-004"]
+@[req "REQ-29244-7.6.8-001" "REQ-29244-7.6.8-002" "REQ-29244-7.6.8-004" "REQ-29244-8.2.1-012"]
 theorem receive_incorrect (t : Nat) (req : Bool) :
     receive { isRequest := req, incorrectIe := some t } =
       if req then .errorResponse .mandatoryIeIncorrect (some t) else .stopRetransmitAndNotify := by

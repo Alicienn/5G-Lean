@@ -412,6 +412,7 @@ inductive ValidationError where
   deriving DecidableEq, Repr
 
 /-- Map a validation error to the PFCP Cause value required by Table 8.2.1-1. -/
+@[req "REQ-29244-8.2.1-010"]
 def ValidationError.toCause : ValidationError → CauseValue
   | .missingMandatory _ => .mandatoryIeMissing
   | .missingConditional _ => .conditionalIeMissing
@@ -1195,7 +1196,7 @@ structure VersionNotSupportedResp where
 /-! ## Flag construction helpers -/
 
 /-- Build `PFCPASReq-Flags`: include the IE iff at least one flag is set. -/
-@[req "REQ-29244-7.4.4.1.1-020" "REQ-29244-7.4.4.1.1-021"]
+@[req "REQ-29244-7.4.4.1.1-020" "REQ-29244-7.4.4.1.1-021" "REQ-29244-8.2.178-002"]
 def buildAssocSetupReqFlags (ctx : SenderContext) : Option PfcpAsReqFlags :=
   let uupsi := ctx.role == .up && ctx.configuredForIpups
   if uupsi then some { uupsi := true } else none
@@ -1207,6 +1208,20 @@ def buildAssocSetupRespFlags (ctx : SenderContext) (reqHasRetention : Bool) :
   let psrei := ctx.role == .up && reqHasRetention && ctx.existingAssoc && ctx.sessionsRetained
   let uupsi := ctx.role == .up && ctx.configuredForIpups
   if psrei || uupsi then some { psrei := psrei, uupsi := uupsi } else none
+
+/-- `PSREI` in the response says that an association already existed and its sessions were
+kept; `UUPSI` says that the UPF is configured for IPUPS. -/
+@[req "REQ-29244-8.2.134-002" "REQ-29244-8.2.134-004"]
+theorem assocSetupRespFlags_meaning (ctx : SenderContext) (r : Bool) (f : PfcpAsRspFlags)
+    (h : buildAssocSetupRespFlags ctx r = some f) :
+    (f.psrei = true → ctx.existingAssoc = true ∧ ctx.sessionsRetained = true) ∧
+      (f.uupsi = true → ctx.configuredForIpups = true) := by
+  simp only [buildAssocSetupRespFlags] at h
+  split at h
+  · injection h with h
+    subst h
+    constructor <;> intro hf <;> simp_all
+  · contradiction
 
 /-- Build `PFCPAUReq-Flags`: include the IE iff `PARPS` is set (requires mutual EPFAR). -/
 @[req "REQ-29244-7.4.4.3-006" "REQ-29244-7.4.4.3-007" "REQ-29244-5.18.1-002"]

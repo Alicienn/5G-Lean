@@ -301,6 +301,7 @@ non-3GPP) and Availability Status in bits 3 to 4 (0 unavailable, 1 available). -
 @[req "REQ-29244-8.2.153-002"]
 def accessAvailabilityInformation : IeDef := { type := 219, layout := [flags 0x0F] }
 
+@[req "REQ-29244-8.2.153-003" "REQ-29244-8.2.153-004"]
 def accessAvailabilityValue (nonThreeGpp available : Bool) : Env :=
   [some (.num (nonThreeGpp.toNat + 4 * available.toNat))]
 

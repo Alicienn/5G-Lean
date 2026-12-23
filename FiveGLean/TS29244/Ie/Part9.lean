@@ -124,6 +124,7 @@ inductive RtpHeaderExtensionTypeValue where
   deriving DecidableEq, Repr
 
 /-- Decoding of the RtpHeaderExtensionTypeValue code points. -/
+@[req "REQ-29244-8.2.234-002"]
 def RtpHeaderExtensionTypeValue.ofCode : Nat → RtpHeaderExtensionTypeValue
   | 1 => .pduSetMarking
   | 2 => .dynamicTraffic

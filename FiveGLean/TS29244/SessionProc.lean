@@ -1079,6 +1079,7 @@ def smfSetSuccessor (s : SessionProcState) (releasedPeer : NodeId) : Option Node
 
 /-- List sessions that should be deleted beforehand to collect final usage reports
 when required by operator policy prior to Association Release. -/
+@[req "REQ-29244-6.2.8.1-003"]
 def cpSessionsForFinalUsageBeforeRelease (s : SessionProcState) (upPeer : NodeId)
     (finalUsageRequired : Bool) : List Seid :=
   if !finalUsageRequired then []
@@ -1162,7 +1163,8 @@ structure NodeReportRespMsg where
   deriving DecidableEq, Repr
 
 /-- Build a UP-initiated PFCP Node Report Request message. -/
-@[req "REQ-29244-6.2.9.1-001" "REQ-29244-6.2.9.2-001" "REQ-29244-6.2.9.2-002"]
+@[req "REQ-29244-6.2.9.1-001" "REQ-29244-6.2.9.2-001" "REQ-29244-6.2.9.2-002"
+  "REQ-29244-7.4.5.1.1-002"]
 def buildUpNodeReportReq (s : SessionProcState) (report : NodeReportInfo) :
     NodeReportReqMsg × SessionProcState :=
   let (seq, s') := s.allocSeq
@@ -1240,6 +1242,109 @@ def applyRuleOp (rules : List PfcpRule) (op : RuleUpdateOp) : Option (List PfcpR
     if !rules.any (fun x => x.key == (kind, id)) then none
     else some (removeRuleRefs (rules.filter (fun r => r.key != (kind, id))) [(kind, id)])
 
+/-- Removing a PDR, FAR, URR or QER removes the rule that the operation identifies and no other. -/
+@[req "REQ-29244-7.5.4.6-003" "REQ-29244-7.5.4.7-002" "REQ-29244-7.5.4.8-002"
+  "REQ-29244-7.5.4.9-002"]
+theorem applyRuleOp_remove_exact (rules out : List PfcpRule) (kind : RuleKind) (id : RuleId)
+    (h : applyRuleOp rules (.remove kind id) = some out) :
+    (∃ x ∈ rules, x.key = (kind, id)) ∧
+      out.map PfcpRule.key = (rules.map PfcpRule.key).filter (· != (kind, id)) := by
+  simp only [applyRuleOp] at h
+  split at h
+  · contradiction
+  · rename_i hex
+    injection h with h
+    subst h
+    refine ⟨by simpa using hex, ?_⟩
+    simp [removeRuleRefs, List.filter_map, Function.comp_def, PfcpRule.key]
+
+/-- The rule carried by a Remove PDR, FAR, URR or QER is gone once the removal is applied. -/
+@[req "REQ-29244-7.5.4.1-003" "REQ-29244-7.5.4.1-005" "REQ-29244-7.5.4.1-007"
+  "REQ-29244-7.5.4.1-009"]
+theorem applyRuleOp_remove_gone (rules out : List PfcpRule) (kind : RuleKind) (id : RuleId)
+    (h : applyRuleOp rules (.remove kind id) = some out) : (kind, id) ∉ out.map PfcpRule.key := by
+  rw [(applyRuleOp_remove_exact rules out kind id h).2]
+  simp
+
+/-- A Remove BAR or Remove MAR removes the identified rule and no other. -/
+@[req "REQ-29244-7.5.4.1-011" "REQ-29244-7.5.4.1-061" "REQ-29244-7.5.4.12-002"
+  "REQ-29244-7.5.4.15-002"]
+theorem applyRuleOp_remove_bar_mar (rules out : List PfcpRule) (kind : RuleKind) (id : RuleId)
+    (_hk : kind = .bar ∨ kind = .mar) (h : applyRuleOp rules (.remove kind id) = some out) :
+    out.map PfcpRule.key = (rules.map PfcpRule.key).filter (· != (kind, id)) :=
+  (applyRuleOp_remove_exact rules out kind id h).2
+
+/-- An update reaches the rule that it identifies: every other rule is left as it was, and no
+rule appears, disappears or changes identity. -/
+@[req "REQ-29244-7.5.4.3-002" "REQ-29244-7.5.4.11-002" "REQ-29244-7.5.4.16-002"
+  "REQ-29244-7.5.4.2-002"]
+theorem applyRuleOp_update_only_identified (rules out : List PfcpRule) (kind : RuleKind)
+    (id : RuleId) (pdi : Option Pdi) (refs : Option (List RuleKey)) (payload : Option (List UInt8))
+    (h : applyRuleOp rules (.update kind id pdi refs payload) = some out) :
+    (∃ x ∈ rules, x.key = (kind, id)) ∧ out.map PfcpRule.key = rules.map PfcpRule.key ∧
+      ∀ x ∈ rules, x.key ≠ (kind, id) → x ∈ out := by
+  simp only [applyRuleOp] at h
+  split at h
+  · contradiction
+  · rename_i hex
+    injection h with h
+    subst h
+    refine ⟨by simpa using hex, ?_, fun x hx hne => ?_⟩
+    · rw [List.map_map]
+      refine List.map_congr_left fun x _ => ?_
+      simp only [Function.comp_apply]
+      split <;> rfl
+    · exact List.mem_map.2 ⟨x, hx, by simp [hne]⟩
+
+/-- A list of rule IDs given in an update becomes the whole list of the identified rule. -/
+@[req "REQ-29244-7.5.4.2-009" "REQ-29244-7.5.4.2-011" "REQ-29244-7.5.4.16-022"]
+theorem applyRuleOp_update_refs (rules out : List PfcpRule) (kind : RuleKind) (id : RuleId)
+    (pdi : Option Pdi) (refs : List RuleKey) (payload : Option (List UInt8))
+    (h : applyRuleOp rules (.update kind id pdi (some refs) payload) = some out) :
+    ∀ x ∈ out, x.key = (kind, id) → x.refs = refs := by
+  simp only [applyRuleOp] at h
+  split at h
+  · contradiction
+  · injection h with h
+    subst h
+    intro x hx hkey
+    obtain ⟨y, _, rfl⟩ := List.mem_map.1 hx
+    split at hkey
+    · rename_i hy
+      simp [hy]
+    · rename_i hy
+      exact absurd (by simpa using hkey) hy
+
+/-- Among the rules of one type that a session holds, a Rule ID designates one rule. -/
+@[req "REQ-29244-7.5.2.2-002" "REQ-29244-7.5.2.3-002" "REQ-29244-7.5.2.4-002"
+  "REQ-29244-7.5.2.5-002"]
+theorem rulesConsistent_unique_id (rules : List PfcpRule) (h : rulesConsistent rules = true) :
+    ∀ a ∈ rules, ∀ b ∈ rules, a.kind = b.kind → a.ruleId = b.ruleId → a = b := by
+  intro a ha b hb hk hi
+  have hn : (rules.map PfcpRule.key).Nodup := by
+    simp only [rulesConsistent, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.1.1
+  have hkey : a.key = b.key := by simp [PfcpRule.key, hk, hi]
+  clear h hk hi
+  induction rules with
+  | nil => simp at ha
+  | cons x xs ih =>
+    rw [List.map_cons, List.nodup_cons] at hn
+    rcases List.mem_cons.1 ha with rfl | ha' <;> rcases List.mem_cons.1 hb with rfl | hb'
+    · rfl
+    · exact absurd (List.mem_map.2 ⟨b, hb', hkey.symm⟩) hn.1
+    · exact absurd (List.mem_map.2 ⟨a, ha', hkey⟩) hn.1
+    · exact ih ha' hb' hn.2
+
+/-- A rule cannot be created with a Rule ID that a rule of the same type already uses. -/
+@[req "REQ-29244-7.5.2.6-002" "REQ-29244-7.5.2.8-002" "REQ-29244-7.5.4.4-002"
+  "REQ-29244-7.5.4.5-002"]
+theorem applyRuleOp_create_used_id (rules : List PfcpRule) (r x : PfcpRule) (hx : x ∈ rules)
+    (hk : x.kind = r.kind) (hi : x.ruleId = r.ruleId) : applyRuleOp rules (.create r) = none := by
+  have h : rules.any (fun y => y.key == r.key) = true :=
+    List.any_eq_true.2 ⟨x, hx, by simp [PfcpRule.key, hk, hi]⟩
+  simp [applyRuleOp, h]
+
 /-- Apply the operations in order. The second component lists those that could not be applied. -/
 def runOps : List PfcpRule → List RuleUpdateOp → List PfcpRule × List RuleUpdateOp
   | rules, [] => (rules, [])
@@ -1312,6 +1417,7 @@ inductive Admission where
 /-- Admit the operations on a session with the rules `rules`; `invalid` names the rules the UP
 function cannot store. Without PSUCC one failure refuses the whole request. The result is
 never a set of rules with a dangling reference. -/
+@[req "REQ-29244-7.5.3.1-003" "REQ-29244-7.5.3.1-029"]
 def admitOps (psucc : Bool) (rules : List PfcpRule) (ops : List RuleUpdateOp)
     (invalid : List RuleKey) : Admission :=
   let failed := settle rules ops invalid
@@ -1417,6 +1523,7 @@ def psuccWith (s : SessionProcState) (peer : NodeId) : Bool :=
   | none => false
 
 /-- Store a new session in the UP function and answer with its F-SEID. -/
+@[req "REQ-29244-7.5.3.1-006"]
 def createUpSession (s : SessionProcState) (req : SessionEstReqMsg) (rules : List PfcpRule) :
     SessionProcState × FSeid :=
   let (upFseid, s1) := s.allocFreshSeid
@@ -1434,7 +1541,8 @@ with every reference resolved, the session is created and the cause is `requestA
 Otherwise, if both peers support PSUCC and some rules remain, the session is created with
 them and the cause is `requestPartiallyAccepted`. Otherwise no session context is created
 and the cause is `ruleError` with the first offending Rule ID. -/
-@[req "REQ-29244-6.3.2.3-001" "REQ-29244-6.3.2.3-002" "REQ-29244-6.3.2.3-003"]
+@[req "REQ-29244-6.3.2.3-001" "REQ-29244-6.3.2.3-002" "REQ-29244-6.3.2.3-003"
+  "REQ-29244-7.5.3.1-002"]
 def handleUpSessionEstReq (s : SessionProcState) (validateRule : PfcpRule → Bool)
     (req : SessionEstReqMsg) : SessionProcState × SessionEstRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeSessionEstResp (some req.cpFseid.seid) req.header
@@ -1591,7 +1699,8 @@ def buildCpSessionModReq (s : SessionProcState) (cpSeid : Seid) (ops : List Rule
 /-- UP function handling of a PFCP Session Modification Request. A request for an unknown
 session, for a rule that does not exist, or that would leave a dangling reference is
 refused and changes nothing, unless Partial Success lets the other operations through. -/
-@[req "REQ-29244-6.3.3.3-003" "REQ-29244-6.3.3.3-007" "REQ-29244-6.3.3.3-008"]
+@[req "REQ-29244-6.3.3.3-003" "REQ-29244-6.3.3.3-007" "REQ-29244-6.3.3.3-008"
+  "REQ-29244-7.5.5.1-002"]
 def handleUpSessionModReq (s : SessionProcState) (req : SessionModReqMsg)
     (validateRule : PfcpRule → Bool := fun _ => true) :
     SessionProcState × SessionModRespMsg :=
@@ -1773,7 +1882,8 @@ def buildUpSessionReportReq (s : SessionProcState) (upSeid : Seid)
               psdbu := psdbuFlag }, s')
 
 /-- CP function handling of a PFCP Session Report Request message. -/
-@[req "REQ-29244-6.3.5.3-002" "REQ-29244-6.3.5.3-003" "REQ-29244-6.3.5.3-004"]
+@[req "REQ-29244-6.3.5.3-002" "REQ-29244-6.3.5.3-003" "REQ-29244-6.3.5.3-004"
+  "REQ-29244-8.2.119-002"]
 def handleCpSessionReportReq (s : SessionProcState) (req : SessionReportReqMsg) :
     SessionProcState × SessionReportRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeSessionReportResp (some req.cpFseid.seid) req.header
@@ -2122,6 +2232,7 @@ theorem up_assoc_release_deletes_sessions (s : SessionProcState)
 
 /-- CP Association Release Response deletes local sessions iff MPAS does not
 preserve them (when the cause is success). -/
+@[req "REQ-29244-6.2.8.1-004"]
 theorem cp_assoc_release_resp_mpas (s : SessionProcState) (resp : AssocReleaseRespMsg)
     (other : Bool) (hsuc : resp.cause = .requestAccepted)
     (hmpas : shouldPreserveSessionsOnRelease s resp.nodeId other = true) :
@@ -2221,6 +2332,7 @@ theorem session_mod_unknown_rejected (s : SessionProcState) (req : SessionModReq
   simp [handleUpSessionModReq, hunk, buildMatchedResponseHeader]
 
 /-- An accepted modification returns every queried usage report that is pending. -/
+@[req "REQ-29244-7.5.5.1-036" "REQ-29244-7.5.5.1-039" "REQ-29244-8.2.31-004"]
 theorem session_mod_returns_queried_usage (s : SessionProcState) (req : SessionModReqMsg)
     (validate : PfcpRule → Bool) (ctx : SessionContext) (u : UsageReport)
     (hctx : assocLookup s.sessions req.upFseid.seid = some ctx)
@@ -2241,7 +2353,7 @@ theorem session_mod_returns_queried_usage (s : SessionProcState) (req : SessionM
 
 /-- A refused UP Session Modification discards all the updates and keeps the existing
 session context untouched. -/
-@[req "REQ-29244-6.3.3.3-004" "REQ-29244-6.3.3.3-005"]
+@[req "REQ-29244-6.3.3.3-004" "REQ-29244-6.3.3.3-005" "REQ-29244-8.2.1-016"]
 theorem session_mod_rejected_keeps_context (s : SessionProcState) (req : SessionModReqMsg)
     (ctx : SessionContext) (bad : RuleKey)
     (hctx : assocLookup s.sessions req.upFseid.seid = some ctx)
@@ -2263,6 +2375,16 @@ theorem session_mod_rejected_keeps_context (s : SessionProcState) (req : Session
   dsimp only
   rw [hinv, hres]
   exact ⟨rfl, rfl, rfl⟩
+
+/-- A Modification or Deletion Request for an F-SEID that the UP function does not hold is
+answered with "Session context not found". -/
+@[req "REQ-29244-8.2.1-008"]
+theorem unknown_fseid_cause (s : SessionProcState) (m : SessionModReqMsg) (d : SessionDelReqMsg)
+    (hm : assocLookup s.sessions m.upFseid.seid = none)
+    (hd : assocLookup s.sessions d.upFseid.seid = none) :
+    (handleUpSessionModReq s m).2.cause = .sessionContextNotFound ∧
+      (handleUpSessionDelReq s d).2.cause = .sessionContextNotFound := by
+  simp [handleUpSessionModReq, handleUpSessionDelReq, hm, hd]
 
 /-- A PFCP session is deleted by the UP function only if it exists in `s.sessions`;
 unknown F-SEIDs return `sessionContextNotFound` and leave state unchanged. -/
@@ -2402,6 +2524,7 @@ theorem handleUpAssocUpdateReq_unknown_node (s : SessionProcState) (req : AssocU
   simp [handleUpAssocUpdateReq, hunk]
 
 /-- Receiving an Association Update Response leaves the UP association intact. -/
+@[req "REQ-29244-6.2.7.3.1-004"]
 theorem handleUpAssocUpdateResp_preserves_state (s : SessionProcState)
     (resp : AssocUpdateRespMsg) :
     handleUpAssocUpdateResp s resp = s := rfl

@@ -128,6 +128,7 @@ inductive LeaseOp where
 
 /-- Any SMF of the set may take over, renew or release; renewing keeps the
 address. -/
+@[req "REQ-29244-5.21.2.2-003"]
 def applyLease (now : Nat) (l : Lease) : LeaseOp → Option Lease
   | .takeOver s => some { l with holder := s }
   | .renew t => some { l with expiry := now + t }
@@ -271,7 +272,7 @@ theorem receive_ignores_old (s u : Usage) (h : u.sequence ≤ s.sequence) :
 theorem receive_keeps_without (s : Usage) : receive (some s) none = some s := rfl
 
 /-- Expired information is deleted. -/
-@[req "REQ-29244-5.21.3.2-013"]
+@[req "REQ-29244-5.21.3.2-013" "REQ-29244-5.21.3.2-005"]
 def expire (now : Nat) (s : Option Usage) : Option Usage := s.filter (now < ·.validUntil)
 
 end FiveGLean.TS29244.UeIpAddress

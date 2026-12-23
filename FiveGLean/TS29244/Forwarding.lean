@@ -312,7 +312,7 @@ def MatchPdi.overlaps (a b : MatchPdi) : Bool :=
   optNatOverlap a.mbsSessionId b.mbsSessionId
 
 /-- Check whether a packet matches all outer and inner match fields of a PDI. -/
-@[req "REQ-29244-5.2.1-041"]
+@[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034" "REQ-29244-7.5.2.2-044"]
 def MatchPdi.matchesPacket (pdi : MatchPdi) (pkt : UserPacket) : Bool :=
   matchField pdi.sourceInterface pkt.hdr.sourceInterface &&
   (match pdi.trafficEndpointId, pkt.hdr.trafficEndpointId with
@@ -609,20 +609,20 @@ def FarActionOutput.forwardedCount (o : FarActionOutput) : Nat :=
     o.mbsUnicast.length + o.redundantForwarded.length
 
 /-- Apply `DDPN` notification rule when a DL packet is discarded (buffer full or direct drop). -/
-@[req "REQ-29244-5.2.3.1-009"]
+@[req "REQ-29244-5.2.3.1-009" "REQ-29244-8.2.26-013"]
 def ddpnTriggered (caps : UpForwardingFeatures) (a : ApplyAction) (dir : Direction)
     (alreadyNotifiedSdf : Bool) (discarded : Bool) : Bool :=
   caps.ddds && a.ddpn && (dir == .downlink) && discarded && !alreadyNotifiedSdf
 
 /-- Apply `BDPN` notification rule when the first DL packet for an SDF is buffered. -/
-@[req "REQ-29244-5.2.3.1-010"]
+@[req "REQ-29244-5.2.3.1-010" "REQ-29244-8.2.26-012"]
 def bdpnTriggered (caps : UpForwardingFeatures) (a : ApplyAction) (dir : Direction)
     (alreadyNotifiedSdf : Bool) (bufferedNow : Bool) : Bool :=
   caps.ddds && a.bdpn && (dir == .downlink) && bufferedNow && !alreadyNotifiedSdf
 
 /-- Apply `NOCP` notification rule for first DL packet buffered per FAR (EPC)
 or per QoS flow for a given FAR (5GC). -/
-@[req "REQ-29244-5.2.3.1-008" "REQ-29244-5.2.3.1-020"]
+@[req "REQ-29244-5.2.3.1-008" "REQ-29244-5.2.3.1-020" "REQ-29244-8.2.26-005"]
 def nocpTriggered (rat : RatKind) (a : ApplyAction) (dir : Direction)
     (notifiedFar : Bool) (notifiedQfis : List Nat) (qfi : Nat) : Bool :=
   a.buff && a.nocp && (dir == .downlink) &&
@@ -631,7 +631,7 @@ def nocpTriggered (rat : RatKind) (a : ApplyAction) (dir : Direction)
     | .fiveGc => !(notifiedQfis.contains qfi)
 
 /-- Check if the `FORW` branch forwards a packet. -/
-@[req "REQ-29244-5.2.3.1-004" "REQ-29244-5.2.1-008"]
+@[req "REQ-29244-5.2.3.1-004" "REQ-29244-5.2.1-008" "REQ-29244-8.2.26-003"]
 def evalForwardBranch (f : Far) (pkt : UserPacket) : List (ForwardingParams × UserPacket) :=
   if f.applyAction.forw then
     match f.forwardingParams with
@@ -640,7 +640,7 @@ def evalForwardBranch (f : Far) (pkt : UserPacket) : List (ForwardingParams × U
   else []
 
 /-- Check if the `DUPL` branch duplicates a packet. -/
-@[req "REQ-29244-5.2.3.1-011"]
+@[req "REQ-29244-5.2.3.1-011" "REQ-29244-8.2.26-006"]
 def evalDuplicateBranch (f : Far) (pkt : UserPacket) : List (DuplicatingParams × UserPacket) :=
   if f.applyAction.dupl then
     match f.duplicatingParams with
@@ -649,7 +649,7 @@ def evalDuplicateBranch (f : Far) (pkt : UserPacket) : List (DuplicatingParams �
   else []
 
 /-- Check if the `FSSM` or `MBSU` branches forward MBS session data. -/
-@[req "REQ-29244-5.2.1-007" "REQ-29244-5.2.3.1-005" "REQ-29244-5.2.3.1-006"]
+@[req "REQ-29244-5.2.1-007" "REQ-29244-5.2.3.1-005" "REQ-29244-5.2.3.1-006" "REQ-29244-8.2.26-015"]
 def evalMbsBranches (f : Far) (pkt : UserPacket) :
     List (MbsMulticastParams × UserPacket) × List (MbsUnicastParams × UserPacket) :=
   let mc :=
@@ -665,7 +665,7 @@ def evalMbsBranches (f : Far) (pkt : UserPacket) :
   (mc, uc)
 
 /-- Check if the `DFRT` branch emits a redundant transmission copy. -/
-@[req "REQ-29244-5.2.3.1-013"]
+@[req "REQ-29244-5.2.3.1-013" "REQ-29244-8.2.26-009"]
 def evalRedundantTxBranch (f : Far) (pkt : UserPacket) :
     List (RedundantTxForwardingParams × UserPacket) :=
   if f.applyAction.dfrt then
@@ -675,12 +675,12 @@ def evalRedundantTxBranch (f : Far) (pkt : UserPacket) :
   else []
 
 /-- Check if `EDRT` eliminates a duplicate redundant packet. -/
-@[req "REQ-29244-5.2.3.1-014"]
+@[req "REQ-29244-5.2.3.1-014" "REQ-29244-8.2.26-011"]
 def evalRedundantEliminate (f : Far) (seenIds : List Nat) (pkt : UserPacket) : Bool :=
   f.applyAction.edrt && f.redundantTxDetectionParams.isSome && seenIds.contains pkt.packetId
 
 /-- Evaluate IP multicast join accept (`IPMA`) or deny (`IPMD`) flags. -/
-@[req "REQ-29244-5.2.1-005" "REQ-29244-5.2.3.1-012"]
+@[req "REQ-29244-5.2.1-005" "REQ-29244-5.2.3.1-012" "REQ-29244-8.2.26-007" "REQ-29244-8.2.26-008"]
 def evalIpMulticastJoin (a : ApplyAction) (pkt : UserPacket) : Option Bool :=
   if pkt.hdr.isIpMulticastJoin then
     if a.ipma then some true
@@ -724,9 +724,32 @@ def applyFarAction (caps : UpForwardingFeatures) (rat : RatKind) (f : Far)
     ipMulticastDecision := evalIpMulticastJoin a pkt'
     notifications := notifs }
 
+/-- `BUFF` holds the packet in the buffer while there is room and the packet is not dropped. -/
+@[req "REQ-29244-8.2.26-004"]
+theorem applyFarAction_buff_holds (caps : UpForwardingFeatures) (rat : RatKind)
+    (f : Far) (pkt : UserPacket) (seen : List Nat) (nf : Bool) (nq : List Nat) (nd nb : Bool)
+    (hBuff : f.applyAction.buff = true) (hDrop : f.applyAction.drop = false)
+    (hEdrt : f.applyAction.edrt = false) :
+    (applyFarAction caps rat f pkt seen false nf nq nd nb).buffered =
+      [applyUlHeaderEnrichment caps f pkt] := by
+  simp [applyFarAction, evalRedundantEliminate, hBuff, hDrop, hEdrt]
+
+/-- `MBSU` sends one unicast copy of the packet to each remote peer. -/
+@[req "REQ-29244-8.2.26-016"]
+theorem evalMbsBranches_mbsu_replicates (f : Far) (pkt : UserPacket)
+    (h : f.applyAction.mbsu = true) :
+    (evalMbsBranches f pkt).2.map Prod.fst = f.mbsUnicastParams ∧
+      ∀ c ∈ (evalMbsBranches f pkt).2, c.2 = pkt := by
+  constructor
+  · simp [evalMbsBranches, h, Function.comp_def]
+  · intro c hc
+    simp only [evalMbsBranches, h, ite_true, List.mem_map] at hc
+    obtain ⟨_, _, rfl⟩ := hc
+    rfl
+
 /-- A pure drop FAR (`DROP` set and all forwarding/duplicating/MBS/DFRT flags clear)
 forwards nothing. -/
-@[req "REQ-29244-5.2.3.1-003"]
+@[req "REQ-29244-5.2.3.1-003" "REQ-29244-8.2.26-002"]
 theorem applyFarAction_drop_forwards_nothing (caps : UpForwardingFeatures) (rat : RatKind)
     (f : Far) (pkt : UserPacket) (seen : List Nat) (bufEx nf : Bool) (nq : List Nat)
     (nd nb : Bool)
@@ -1090,6 +1113,7 @@ def Qer.sameContents (a b : Qer) : Bool :=
   a.rqi == b.rqi
 
 /-- Check whether QER Correlation ID is applicable for the session RAT / mobility state. -/
+@[req "REQ-29244-5.2.1-015"]
 def qerCorrelationApplicable (rat : RatKind) (mayMoveToEpc : Bool) : Bool :=
   match rat with
   | .epc => true
@@ -1104,7 +1128,7 @@ inductive QerOutcome where
   deriving DecidableEq, Repr
 
 /-- Apply QER gating control for the packet direction. -/
-@[req "REQ-29244-5.2.5.2-002"]
+@[req "REQ-29244-5.2.5.2-002" "REQ-29244-7.5.2.5-004" "REQ-29244-7.5.4.5-005"]
 def applyQerGating (q : Qer) (pkt : UserPacket) : Bool :=
   match pkt.dir with
   | .uplink => q.ulGate == .open
@@ -1430,6 +1454,7 @@ def lookupFarByCp (st : MultiCpUpState) (cp : NodeId) (seid : Seid) (farId : Rul
 /-! ## Provisioning invariants (clauses 5.2.1 and 5.2.3.1) -/
 
 /-- Collect all QERs across sessions sharing a given Correlation ID (e.g. APN-AMBR). -/
+@[req "REQ-29244-5.2.1-013"]
 def apnAmbrQerGroup (sessions : List ForwardingSession) (corrId : QerCorrelationId) :
     List Qer :=
   sessions.flatMap (fun s => s.qers.filter (fun q => q.correlationId == some corrId))
@@ -1547,7 +1572,7 @@ def findFirstMatch (pkt : UserPacket) : List Pdr → Option Pdr
 
 /-- Select the matching PDR of highest precedence (lowest numeric
 `effectivePrecedence`), stopping once a match is found. -/
-@[req "REQ-29244-5.2.1-036" "REQ-29244-5.2.1-037"]
+@[req "REQ-29244-5.2.1-036" "REQ-29244-5.2.1-037" "REQ-29244-7.5.2.2-003"]
 def selectHighestPrecedencePdr (pdrs : List Pdr) (pkt : UserPacket) : Option Pdr :=
   findFirstMatch pkt (sortByPrecedence pdrs)
 
@@ -1876,5 +1901,15 @@ theorem applyMptcpTranslation_preserves_qos_and_packet_id (tr : MptcpTranslation
     (applyMptcpTranslation tr pkt).rqiMarked = pkt.rqiMarked := by
   unfold applyMptcpTranslation
   split <;> exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- A packet that matches a PDI matches its local F-TEID, UE IP address and SDF filter. -/
+@[req "REQ-29244-7.5.2.7-003" "REQ-29244-7.5.2.7-008" "REQ-29244-7.5.2.2-054"]
+theorem matchesPacket_fields (pdi : MatchPdi) (pkt : UserPacket)
+    (h : pdi.matchesPacket pkt = true) :
+    matchField pdi.outerLocalFTeid pkt.hdr.outerLocalFTeid = true ∧
+      matchField pdi.innerUeIp pkt.hdr.innerUeIp = true ∧
+      matchField pdi.innerSdfTag pkt.hdr.innerSdfTag = true := by
+  simp only [MatchPdi.matchesPacket, Bool.and_eq_true] at h
+  exact ⟨h.1.1.1.1.1.1.2, h.1.1.1.1.2, h.1.1.1.2⟩
 
 end FiveGLean.TS29244.Forwarding
