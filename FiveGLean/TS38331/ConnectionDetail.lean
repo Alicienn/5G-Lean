@@ -359,7 +359,8 @@ theorem s_tmsi_reassembles (t : Nat) : t / 2 ^ 39 * 2 ^ 39 + t % 2 ^ 39 = t := b
   omega
 
 @[req "REQ-38331-5.3.3.4-047" "REQ-38331-5.3.3.4-048"]
-def identityList (c : CompleteCtx) : IdentityList := if c.viaNpn then .npn else .plmn
+def identityList (c : CompleteCtx) : IdentityList × Nat :=
+  (if c.viaNpn then .npn else .plmn, c.selectedPlmn)
 
 /-- `registeredAMF` with `guami-Type`; its PLMN identity only when it differs
 from the selected PLMN. -/
@@ -445,7 +446,7 @@ structure SetupComplete where
 /-- The message that goes to lower layers, which ends the procedure. -/
 @[req "REQ-38331-5.3.3.4-075"]
 def submitSetupComplete (c : CompleteCtx) : List SetupComplete :=
-  [{ sTmsi := sTmsiValue c, identityList := identityList c, selectedPlmn := c.selectedPlmn,
+  [{ sTmsi := sTmsiValue c, identityList := (identityList c).1, selectedPlmn := (identityList c).2,
      registeredAmf := registeredAmf c, upperLists := upperLists c, nodes := nodeIndications c,
      measAvailable := measAvailability c, log := logFlags c, sigLog := sigLogAvailability c,
      reports := reportFlags c, capability := capabilityFlags c, closing := closingFields c }]
