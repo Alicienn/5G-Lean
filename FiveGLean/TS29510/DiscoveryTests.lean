@@ -107,6 +107,10 @@ def cachedAmf : CachedResult :=
 #guard considerCache {} cachedAmf qAmfSvc 50 == .reuseAndFilter
 #guard considerCache { allowSupersetReuse := false } cachedAmf qAmfSvc 50 == .queryNrf
 #guard considerCache {} cachedAmf qSmf 50 == .queryNrf
+-- Omitting a parameter of the cached query is not an extension of it (clause 5.3.2.2.1).
+#guard !qAmf.extends { qAmf with dnn := some "internet" }
+#guard !qAmf.extends { qAmf with supi := some "imsi-001010000000001" }
+#guard { qAmf with dnn := some "internet" }.extends qAmf
 #guard (scpCheckCachedAuth cachedAmf (fun p => p.nfType == "SMF")).isEmpty
 
 -- same-PLMN NFDiscover handler
