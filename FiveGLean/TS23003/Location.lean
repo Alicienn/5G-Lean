@@ -104,7 +104,6 @@ namespace Lai
 
 /-- A valid LAI uses a non-reserved LAC. Invalid LAIs exist in the MS in
 special cases (clause 4.1, TS 24.008). -/
-@[req "REQ-23003-4.1-001"]
 def Valid (l : Lai) : Prop := ¬ l.lac.Reserved
 
 instance (l : Lai) : Decidable l.Valid := by unfold Valid; infer_instance
@@ -201,7 +200,6 @@ end Rai
 abbrev Ci := Fin (2 ^ 16)
 
 /-- Cell Global Identification = LAI || CI (figure 5). -/
-@[req "REQ-23003-4.3.1-001"]
 structure Cgi where
   lai : Lai
   ci : Ci
@@ -233,21 +231,19 @@ theorem parse?_toChars (c : Cgi) : parse? (decide (c.lai.plmn.mnc.length = 2)) c
 end Cgi
 
 /-- Clause 4.3.1: the Cell Identity shall be unique within a location area.
-`cells` lists the cell global identities of a network: no two entries of the
-same location area share a CI unless they are the same cell. -/
+`cgi` gives the Cell Global Identification of each cell of a network: two cells
+of the same location area have different CIs. -/
 @[req "REQ-23003-4.3.1-001"]
-def CiUniqueWithinLai (cells : List Cgi) : Prop :=
-  ∀ c ∈ cells, ∀ d ∈ cells, c.lai = d.lai → c.ci = d.ci → c = d
+def CiUniqueWithinLai {κ : Type} (cells : List κ) (cgi : κ → Cgi) : Prop :=
+  ∀ c ∈ cells, ∀ d ∈ cells, (cgi c).lai = (cgi d).lai → (cgi c).ci = (cgi d).ci → c = d
 
-/-- With `CiUniqueWithinLai`, a cell is determined by its LAI and CI, which is
-what the CGI structure states. -/
-theorem CiUniqueWithinLai.nodup_lai_ci {cells : List Cgi} (h : CiUniqueWithinLai cells)
-    {c d : Cgi} (hc : c ∈ cells) (hd : d ∈ cells) (he : c.ci = d.ci) (hl : c.lai = d.lai) :
-    c = d := h c hc d hd hl he
+/-- Under that rule, a cell is determined by its CGI. -/
+theorem CiUniqueWithinLai.cgi_injective {κ : Type} {cells : List κ} {cgi : κ → Cgi}
+    (h : CiUniqueWithinLai cells cgi) {c d : κ} (hc : c ∈ cells) (hd : d ∈ cells)
+    (he : cgi c = cgi d) : c = d := h c hc d hd (by rw [he]) (by rw [he])
 
 /-- The 6 bit BSIC: Network Colour Code (3 bits) and Base station Colour
 Code (3 bits), figure 6. -/
-@[req "REQ-23003-4.3.2-005"]
 structure Bsic6 where
   ncc : Fin 8
   bcc : Fin 8
@@ -256,7 +252,6 @@ structure Bsic6 where
 /-- The 9 bit BSIC (EC-GSM-IoT, PEO), figure 6a. The figure is not available;
 the NCC and BCC are the same 3 bit fields as in the 6 bit BSIC (they must be
 identical, clause 4.3.2) and the 3 further bits are kept in `ext`. -/
-@[req "REQ-23003-4.3.2-005"]
 structure Bsic9 where
   ncc : Fin 8
   bcc : Fin 8
@@ -307,12 +302,13 @@ def Bsic9.toBsic6 (b : Bsic9) : Bsic6 := ⟨b.ncc, b.bcc⟩
 theorem Bsic9.consistent_toBsic6 (b : Bsic9) : b.Consistent b.toBsic6 := ⟨rfl, rfl⟩
 
 /-- Clause 4.3.2: the NCC should not be reused in adjacent PLMNs that may use
-the same BCCH carrier frequencies. `adjacent` is the list of adjacent PLMN
-pairs. -/
+the same BCCH carrier frequencies in neighbouring areas. `adjacent` is the list
+of adjacent PLMN pairs, `mayShareBcch` tells which pairs may use the same BCCH
+carrier frequencies there. -/
 @[req "REQ-23003-4.3.2-001"]
-def NccDistinctInAdjacentPlmns (nccOf : PlmnId → Fin 8) (adjacent : List (PlmnId × PlmnId)) :
-    Prop :=
-  ∀ pq ∈ adjacent, nccOf pq.1 ≠ nccOf pq.2
+def NccDistinctInAdjacentPlmns (nccOf : PlmnId → Fin 8) (adjacent : List (PlmnId × PlmnId))
+    (mayShareBcch : PlmnId → PlmnId → Prop) : Prop :=
+  ∀ pq ∈ adjacent, mayShareBcch pq.1 pq.2 → nccOf pq.1 ≠ nccOf pq.2
 
 /-- Clause 4.3.2, GERAN network sharing: the NCC of a shared cell differs from
 the NCC used by the neighbouring non-shared cells of the sharing PLMNs, and
@@ -359,16 +355,21 @@ end Rszi
 allowed (`some false`) in a regional subscription zone. -/
 abbrev ZoneDecision := Lai → Option Bool
 
-/-- Clause 4.4: a VLR or SGSN that receives a zone code related to itself shall
-decide for all its location areas whether they are allowed or not allowed. -/
+/-- Clause 4.4: when a VLR or SGSN receives, during updating by the HLR, a zone
+code related to itself (`related`), it can decide for all its MSC or SGSN areas
+(`areas`) and all its location areas (`lais`) whether they are allowed or not
+allowed. -/
 @[req "REQ-23003-4.4-001"]
-def ZoneCodeDecidesAll (areas : List Lai) (decision : ZoneDecision) : Prop :=
-  ∀ a ∈ areas, (decision a).isSome = true
+def ZoneCodeDecidesAll {Area : Type} (related : Bool) (areas : List Area) (lais : List Lai)
+    (areaDecision : Area → Option Bool) (decision : ZoneDecision) : Prop :=
+  related = true → (∀ a ∈ areas, (areaDecision a).isSome = true) ∧
+    ∀ l ∈ lais, (decision l).isSome = true
 
-/-- A total decision procedure satisfies the requirement for any area list. -/
-theorem zoneCodeDecidesAll_of_total (areas : List Lai) (f : Lai → Bool) :
-    ZoneCodeDecidesAll areas (fun a => some (f a)) := by
-  intro a _; rfl
+/-- A total decision procedure satisfies the requirement. -/
+theorem zoneCodeDecidesAll_of_total {Area : Type} (related : Bool) (areas : List Area)
+    (lais : List Lai) (g : Area → Bool) (f : Lai → Bool) :
+    ZoneCodeDecidesAll related areas lais (fun a => some (g a)) (fun l => some (f l)) := by
+  intro _; exact ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
 /-! ## Clause 4.5: Location number -/
 
@@ -390,7 +391,7 @@ numbering plan for the geographic area of the location. `fixedNdc` gives the
 fixed-network NDC of a location. -/
 @[req "REQ-23003-4.5-001"]
 def LspIncludesFixedNdc (fixedNdc : LocationNumber → List Digit) (n : LocationNumber) : Prop :=
-  fixedNdc n <+: n.lsp
+  fixedNdc n <:+: n.lsp
 
 /-- Clause 4.5: the set of location numbers of a PLMN is chosen so that a
 location number can be distinguished from the MSISDN of a subscriber of the

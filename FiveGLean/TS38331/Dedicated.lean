@@ -5,6 +5,7 @@ import FiveGLean.TS38331.Invariants
 import FiveGLean.TS38331.ReceptionInvariants
 import FiveGLean.TS38331.ReestablishmentInvariants
 import FiveGLean.TS38331.IdleCleanup
+import FiveGLean.TS38331.Completion
 import FiveGLean.TS38331.Resume
 
 /-!
@@ -61,6 +62,7 @@ inductive Out where
   | notice (o : LinkFail.Notice)
   | resume (o : Resume.Out)
   | answer (a : Resume.Action)
+  | completion (o : Completion.Out)
 
 /-- The context that the procedures on the configuration read in a state. -/
 structure Env where
@@ -70,6 +72,7 @@ structure Env where
   idle : IdleCleanup.Ctx := {}
   resume : Resume.InitCtx
   resumeAnswer : Resume.AnswerCtx := {}
+  completion : Completion.Env := {}
   /-- A random access problem comes from a random access for beam failure
   recovery. -/
   beamFailureRecovery : Bool := false
@@ -160,12 +163,19 @@ def afterRelease (env : State → Env) (s : State) (e : TEvent In T) : Reception
     else s.cfg
   | _ => s.cfg
 
+/-- The inputs of the completion: whether this is the first reconfiguration
+after a re-establishment is known by the UE machine. -/
+def completionEnv (env : State → Env) (s : State) : Completion.Env :=
+  { (env s).completion with
+    ctx := { (env s).completion.ctx with firstAfterReestablishment := s.ue.firstAfterReest } }
+
 /-- An accepted reconfiguration is executed. -/
 def onReconfiguration (env : State → Env) (s : State) (m : Reception.Message) (r : Reaction) :
     Reception.Config × List Out :=
   if r.2.2.any (· == .ul .rrcReconfigurationComplete) then
     let x := Reception.receive (env s).reception m s.cfg
-    (x.1, x.2.map .config)
+    let y := Completion.run (completionEnv env s) m x.1
+    (y.1, x.2.map .config ++ y.2.map .completion)
   else (s.cfg, [])
 
 /-- A suitable cell selected during re-establishment, recovered by the request. -/
@@ -334,7 +344,7 @@ theorem idle_holds_no_radio (s : State) (h : Inv s) (hi : s.ue.rrc = .idle) :
 section
 -- The procedures are large: keep them folded while the proofs split on the
 -- step.
-attribute [local irreducible] Reception.receive Reest.initiate Reest.onSelectedCell
+attribute [local irreducible] Completion.run Reception.receive Reest.initiate Reest.onSelectedCell
   Reest.onAnswer Reest.recovery Resume.initiate Resume.receive
 
 private theorem reconfiguration_wellFormed (s : State) (m : Reception.Message) (r : Reaction)
@@ -342,7 +352,7 @@ private theorem reconfiguration_wellFormed (s : State) (m : Reception.Message) (
     Reception.WellFormed (onReconfiguration env s m r).1 := by
   unfold onReconfiguration
   split
-  · exact Reception.receive_wellFormed _ _ hm _ h
+  · exact Completion.run_wellFormed _ _ _ (Reception.receive_wellFormed _ _ hm _ h)
   · exact h
 
 private theorem cellSelected_wellFormed (s : State) (h : Reception.WellFormed s.cfg) :

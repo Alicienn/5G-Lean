@@ -880,7 +880,6 @@ def reservedNoTempIdentity : List Octet := [255]
 
 /-- The username of a temporary identity as octets: the prefix digit (ASCII)
 followed by the generated part. -/
-@[req "REQ-23003-14.5-001"]
 def TempIdentity.usernameOctets (t : TempIdentity) : List Nat :=
   (tempPrefix t.method t.kind).toNat :: t.body.map Fin.val
 
@@ -890,19 +889,20 @@ the caller) with the single exception of the reserved value `FF`. -/
 def TempBodyConforms (utf8 : List Octet → Prop) (body : List Octet) : Prop :=
   utf8 body ∨ body = reservedNoTempIdentity
 
-/-- The network allocates only identities whose generated part is UTF-8 and is
-not the reserved `FF` username. `gen` is the generation procedure of clause
-6.4.1 of TS 33.234, which is outside the identity model. -/
-@[req "REQ-23003-14.5-002" "REQ-23003-14.5-004"]
+/-- The network allocates only identities of the NAI username form (RFC 4282,
+clause 2.1): a UTF-8 generated part without `@`, which is not the reserved `FF`
+username. `gen` is the generation procedure of clause 6.4.1 of TS 33.234, which
+is outside the identity model. -/
+@[req "REQ-23003-14.5-001" "REQ-23003-14.5-004"]
 def TempIdentity.Allocatable (gen utf8 : List Octet → Prop) (t : TempIdentity) : Prop :=
-  gen t.body ∧ utf8 t.body ∧ t.body ≠ reservedNoTempIdentity
+  gen t.body ∧ utf8 t.body ∧ t.body ≠ reservedNoTempIdentity ∧ ∀ o ∈ t.body, o.val ≠ 64
 
 theorem TempIdentity.allocatable_conforms {gen utf8 : List Octet → Prop} {t : TempIdentity}
     (h : t.Allocatable gen utf8) : TempBodyConforms utf8 t.body := Or.inl h.2.1
 
 /-- An allocatable identity is never the reserved `FF` identity. -/
 theorem TempIdentity.allocatable_ne_reserved {gen utf8 : List Octet → Prop} {t : TempIdentity}
-    (h : t.Allocatable gen utf8) : t.body ≠ reservedNoTempIdentity := h.2.2
+    (h : t.Allocatable gen utf8) : t.body ≠ reservedNoTempIdentity := h.2.2.1
 
 /-- The username octets of a temporary identity are an NAI username: they
 contain no `@` octet as long as the generated part has none. -/
@@ -917,7 +917,6 @@ theorem TempIdentity.usernameOctets_noAt (t : TempIdentity) (h : ∀ o ∈ t.bod
 /-! ## Clause 14.6: Alternative NAI -/
 
 /-- The realm of the Alternative NAI. -/
-@[req "REQ-23003-14.6-005"]
 def altRealm : List Char := "unreachable.3gppnetwork.org".toList
 
 /-- An Alternative NAI: a non-null username and the fixed realm. -/
@@ -927,11 +926,10 @@ structure AltNai where
   noAt : ∀ c ∈ user, c ≠ '@'
 
 /-- The username is not derived from the IMSI. -/
-@[req "REQ-23003-14.6-003"]
 def AltNai.NotImsiDerived (n : AltNai) : Prop := ¬ ∃ m i, n.user = imsiUser m i
 
 /-- `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-14.6-001" "REQ-23003-14.6-004" "REQ-23003-14.6-006"]
+@[req "REQ-23003-14.6-001" "REQ-23003-14.6-004" "REQ-23003-14.6-005" "REQ-23003-14.6-006"]
 def AltNai.chars (n : AltNai) : List Char := n.user ++ '@' :: altRealm
 
 /-- Reads an Alternative NAI. -/
@@ -963,11 +961,12 @@ def containsSub (pat l : List Char) : Bool :=
   (List.range (l.length + 1)).any fun i => pat.isPrefixOf (l.drop i)
 
 /-- W-APN Network Identifier: a domain name (clause 9.1.1 format) that does not
-contain `w-apn.` and does not end in `.3gppnetwork.org`. -/
+contain `w-apn.` and does not end in `.3gppnetwork.org` (domain names are
+compared without case). -/
 @[req "REQ-23003-14.7.1-001"]
 def wapnNiOk (ni : List Char) : Bool :=
-  isDomainName ni && !containsSub "w-apn.".toList ni &&
-    !(".3gppnetwork.org".toList.isSuffixOf ni)
+  isDomainName ni && !containsSub "w-apn.".toList (ni.map Char.toLower) &&
+    !(".3gppnetwork.org".toList.isSuffixOf (ni.map Char.toLower))
 
 /-- The reserved Network Identifier for IMS emergency calls. -/
 @[req "REQ-23003-14.7.1-007"]
@@ -1176,19 +1175,27 @@ theorem emergencyRealm_eq (i : Imsi) :
   have : "sos.wlan".toList = "sos".toList ++ '.' :: "wlan".toList := by decide
   simp [emergencyRealm, addLabel, homeRealm, derivStep3, derivStep2, realmChars, this]
 
-/-- The emergency NAI built from the IMSI: the forms of 14.3 and 14.4 with the
-emergency realm (for PLMNs where the emergency realm is supported). -/
+/-- The first label of the realm of an emergency NAI: the emergency realm
+`sos.wlan` where the PLMN supports it, otherwise the `wlan` realm. -/
+def emergencyPrefix (supported : Bool) : List Char :=
+  if supported then "sos.wlan".toList else "wlan".toList
+
+/-- The emergency NAI built from the IMSI: the root form of clause 14.3 with the
+emergency realm, for PLMNs where the emergency realm is supported. -/
 @[req "REQ-23003-14.8-002"]
-def emergencyRootNai (n : FullAuth) : List Char := fullAuthNai "sos.wlan".toList n
+def emergencyRootNai (supported : Bool) (n : FullAuth) : List Char :=
+  fullAuthNai (emergencyPrefix supported) n
 
 theorem parseFullAuthNai?_emergencyRootNai (n : FullAuth) :
     parseFullAuthNai? "sos.wlan".toList (decide (n.imsi.plmn.mnc.length = 2))
-      (emergencyRootNai n) = some n :=
+      (emergencyRootNai true n) = some n :=
   parseFullAuthNai?_fullAuthNai _ n
 
-/-- The emergency decorated NAI: the realm of `otherrealm` is the emergency
-realm. -/
-def emergencyDecoratedNai (n : Decorated) : List Char := decoratedNaiWith "sos.wlan".toList n
+/-- The emergency decorated NAI: the decorated form of clause 14.4, the realm of
+`otherrealm` being the emergency realm where it is supported. -/
+@[req "REQ-23003-14.8-002"]
+def emergencyDecoratedNai (supported : Bool) (n : Decorated) : List Char :=
+  decoratedNaiWith (emergencyPrefix supported) n
 
 /-- Upper-case hexadecimal digit character (MAC addresses are printed in
 upper case in the official example). -/

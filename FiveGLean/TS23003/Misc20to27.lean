@@ -200,14 +200,13 @@ theorem digitsToChars_ne_at (ds : List Digit) : ∀ c ∈ digitsToChars ds, c �
 namespace Ics
 
 /-- `ics.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-20.3.2-004" "REQ-23003-20.3.2-005" "REQ-23003-20.3.2-006"
-  "REQ-23003-20.3.2-007"]
 def homeDomainShape : Shape := ⟨["ics"], ["3gppnetwork", "org"]⟩
 
 /-- The home network domain name of the MSC Server enhanced for ICS. -/
 def homeDomain (p : PlmnId) : List Char := homeDomainShape.text p
 
 /-- Clause 20.3.2: the three steps applied to an IMSI. -/
+@[req "REQ-23003-20.3.2-004" "REQ-23003-20.3.2-005" "REQ-23003-20.3.2-006" "REQ-23003-20.3.2-007"]
 theorem homeDomain_of_imsi (i : Imsi) :
     deriveFromImsi homeDomainShape i.plmn.mnc.length i.digits = some (homeDomain i.plmn) :=
   deriveFromImsi_eq _ i
@@ -458,7 +457,6 @@ theorem joinDots_length_succ (l : List Char) (ls : List (List Char)) :
     omega
 
 /-- The default HA-APN Operator Identifier `ha-apn.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-21.2.3-001" "REQ-23003-21.2.3-002"]
 def oiShape : Shape := ⟨["ha-apn"], ["pub", "3gppnetwork", "org"]⟩
 
 /-- The last three labels of the Operator Identifier are `pub.3gppnetwork.org`. -/
@@ -481,11 +479,10 @@ theorem oi_sixLabels (p : PlmnId) : (oiShape.labels p).length = 6 := by
   rw [Shape.labels_length]; rfl
 
 /-- Coding of MNC and MCC in the Operator Identifier. -/
-@[req "REQ-23003-21.2.3-003" "REQ-23003-21.2.3-004" "REQ-23003-21.2.3-005"
-  "REQ-23003-21.2.3-006"]
 theorem oi_coding (p : PlmnId) : ThreeDigitCoding p := threeDigitCoding p
 
 /-- The default HA-APN OI derived from the IMSI components (clause 2.2). -/
+@[req "REQ-23003-21.2.3-003" "REQ-23003-21.2.3-004" "REQ-23003-21.2.3-005" "REQ-23003-21.2.3-006"]
 def defaultOi (i : Imsi) : List Char := oiShape.text i.plmn
 
 /-- Example of clause 21.2.3: MCC 345 and MNC 12. -/
@@ -571,12 +568,13 @@ def isInfixB (pat l : List Char) : Bool :=
   (List.range (l.length + 1)).any fun i => pat.isPrefixOf (l.drop i)
 
 /-- Clause 21.2.2: besides clause 9.1.1, the HA-APN Network Identifier shall not contain
-`ha-apn.` or `w-apn.` and shall not end in `.3gppnetwork.org`. -/
+`ha-apn.` or `w-apn.` and shall not end in `.3gppnetwork.org` (domain names are compared
+without case). -/
 @[req "REQ-23003-21.2.2-001"]
 def NiAllowed (ni : List (List Char)) : Prop :=
-  isInfixB "ha-apn.".toList (joinDots ni) = false ∧
-  isInfixB "w-apn.".toList (joinDots ni) = false ∧
-  ".3gppnetwork.org".toList.isSuffixOf (joinDots ni) = false
+  isInfixB "ha-apn.".toList ((joinDots ni).map Char.toLower) = false ∧
+  isInfixB "w-apn.".toList ((joinDots ni).map Char.toLower) = false ∧
+  ".3gppnetwork.org".toList.isSuffixOf ((joinDots ni).map Char.toLower) = false
 
 /-- An Operator Identifier is never an allowed Network Identifier: it ends in
 `.3gppnetwork.org`. -/
@@ -589,7 +587,11 @@ theorem oi_not_niAllowed (p : PlmnId) : ¬ NiAllowed (oiShape.labels p) := by
     have hp : oiShape.postText = ".pub".toList ++ ".3gppnetwork.org".toList := by decide
     exact ⟨oiShape.preText ++ p.labels ++ ".pub".toList, by
       simp only [Shape.text, hp, List.append_assoc]⟩
-  rw [this] at h3
+  rw [List.isSuffixOf_iff_suffix] at this
+  have hl := this.map Char.toLower
+  have hf : ".3gppnetwork.org".toList.map Char.toLower = ".3gppnetwork.org".toList := by decide
+  rw [hf, ← List.isSuffixOf_iff_suffix] at hl
+  rw [hl] at h3
   cases h3
 
 /-- A reserved service label table: label and the service it stands for. -/
@@ -643,7 +645,6 @@ end Dsmip
 namespace Andsf
 
 /-- `andsf.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org`. -/
-@[req "REQ-23003-22.2.2-001" "REQ-23003-22.2.2-002" "REQ-23003-22.2.2-003"]
 def shape : Shape := ⟨["andsf"], ["pub", "3gppnetwork", "org"]⟩
 
 /-- Which ANDSF is contacted: the visited one (from the Visited PLMN Identity, clause 12.1)
@@ -659,24 +660,27 @@ def Target.plmn : Target → PlmnId
   | .home i => i.plmn
 
 /-- The ANDSF Server Name. -/
+@[req "REQ-23003-22.2.2-006" "REQ-23003-22.2.2-007" "REQ-23003-22.2.2-008"
+  "REQ-23003-22.2.2-009"]
 def serverName (t : Target) : List Char := shape.text t.plmn
 
+@[req "REQ-23003-22.2.2-001"]
 theorem last3 (p : PlmnId) :
     (shape.labels p).drop 3 = ["pub".toList, "3gppnetwork".toList, "org".toList] := rfl
 
+@[req "REQ-23003-22.2.2-002"]
 theorem identifiesPlmn {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
     (h1 : (shape.labels p)[1]? = (shape.labels q)[1]?)
     (h2 : (shape.labels p)[2]? = (shape.labels q)[2]?) : p = q :=
   Shape.identifies_plmn shape hl h1 h2
 
+@[req "REQ-23003-22.2.2-003"]
 theorem firstLabel (p : PlmnId) : (shape.labels p)[0]? = some "andsf".toList := rfl
 
 theorem sixLabels (p : PlmnId) : (shape.labels p).length = 6 := by
   rw [Shape.labels_length]; rfl
 
 /-- Coding of MNC and MCC in the ANDSF-SN. -/
-@[req "REQ-23003-22.2.2-006" "REQ-23003-22.2.2-007" "REQ-23003-22.2.2-008"
-  "REQ-23003-22.2.2-009"]
 theorem coding (p : PlmnId) : ThreeDigitCoding p := threeDigitCoding p
 
 theorem serverName_visited (v : PlmnId) : serverName (.visited v) = shape.text v := rfl
@@ -696,14 +700,14 @@ end Andsf
 namespace Oam
 
 /-- `oam.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-23.2-004" "REQ-23003-23.2-006" "REQ-23003-23.2-007" "REQ-23003-23.2-008"
-  "REQ-23003-23.2-009"]
 def realmShape : Shape := ⟨["oam"], ["3gppnetwork", "org"]⟩
 
 /-- The OAM System Realm/Domain of a PLMN. -/
+@[req "REQ-23003-23.2-004" "REQ-23003-23.2-005"]
 def realm (p : PlmnId) : List Char := realmShape.text p
 
 /-- Derivation from an IMSI (steps 1 to 3 of clause 23.2). -/
+@[req "REQ-23003-23.2-006" "REQ-23003-23.2-007" "REQ-23003-23.2-008" "REQ-23003-23.2-009"]
 theorem realm_of_imsi (i : Imsi) :
     deriveFromImsi realmShape i.plmn.mnc.length i.digits = some (realm i.plmn) :=
   deriveFromImsi_eq realmShape i
@@ -714,7 +718,6 @@ theorem realm_isFqdn (p : PlmnId) : IsFqdn (realm p) :=
   Shape.isFqdn realmShape (by decide) p
 
 /-- Both fields are three digits long; a two digit MNC gets a zero at the beginning. -/
-@[req "REQ-23003-23.2-005"]
 theorem realm_coding (p : PlmnId) : ThreeDigitCoding p := threeDigitCoding p
 
 theorem parse?_realm (p : PlmnId) :
@@ -730,10 +733,11 @@ digits, how it determines the length is implementation dependent: a parameter. -
 def mncLengthChoice (usimLength : Option Nat) (implementationChoice : Nat) : Nat :=
   usimLength.getD implementationChoice
 
-/-- The EUTRAN OAM sub-domain: label `eutran` added in front of the realm. -/
-@[req "REQ-23003-23.3.2.2-001"]
+/-- The EUTRAN OAM sub-domain. -/
 def eutranShape : Shape := ⟨["eutran", "oam"], ["3gppnetwork", "org"]⟩
 
+/-- The EUTRAN OAM sub-domain: label `eutran` added in front of the realm. -/
+@[req "REQ-23003-23.3.2.2-001"]
 theorem eutran_text (p : PlmnId) : eutranShape.text p = "eutran.".toList ++ realm p := by
   simp [eutranShape, realm, realmShape, Shape.text, Shape.preText, Shape.postText, dotAfter,
     dotBefore]
@@ -847,8 +851,7 @@ theorem System.ofLabel?_label (s : System) : System.ofLabel? s.label = some s :=
 
 /-- An MvPnC FQDN `[vendor<ViD>.]<system>.oam.mnc<MNC>.mcc<MCC>.3gppnetwork.org`: the
 `<vendor ID>.<system>.<OAM realm>` pattern. The `<vendor ID>` label is optional; the format of
-the ViD is vendor specific (a parameter, only required to contain no dot). -/
-@[req "REQ-23003-23.3.2.3.1-001" "REQ-23003-23.3.2.3.1-002" "REQ-23003-23.3.2.3.1-003"]
+the ViD is vendor specific (a parameter: `vendor<ViD>` must be a DNS label). -/
 structure Fqdn where
   vendor : Option (List Char)
   system : System
@@ -856,14 +859,14 @@ structure Fqdn where
 
 namespace Fqdn
 
-/-- The vendor ID is a single label. -/
+/-- The vendor label `vendor<ViD>` is a DNS label. -/
 def WellFormed (f : Fqdn) : Prop :=
   match f.vendor with
-  | some v => (∀ c ∈ v, c ≠ '.') ∧ (∀ c ∈ v, c.isAlphanum ∨ c = '-')
+  | some v => isDnsLabel ("vendor".toList ++ v) = true
   | none => True
 
 /-- Printer. -/
-@[req "REQ-23003-23.3.2.3.2-001" "REQ-23003-23.3.2.3.3-001" "REQ-23003-23.3.2.3.4-001"]
+@[req "REQ-23003-23.3.2.3.1-002" "REQ-23003-23.3.2.3.1-003" "REQ-23003-23.3.2.3.2-001" "REQ-23003-23.3.2.3.3-001" "REQ-23003-23.3.2.3.4-001"]
 def text (f : Fqdn) : List Char :=
   (match f.vendor with | some v => "vendor".toList ++ v ++ ['.'] | none => []) ++
     f.system.label ++ '.' :: Oam.realm f.plmn
@@ -898,13 +901,15 @@ theorem parse?_text (f : Fqdn) (hf : f.WellFormed) :
     simp only [Option.bind_eq_bind, Option.bind_some, System.ofLabel?_label]
     simp [Oam.realm, Shape.parse?_text]
   | some v =>
-    obtain ⟨hv1, hv2⟩ := hf
     have hv : ∀ c ∈ "vendor".toList ++ v, c ≠ '.' := by
-      intro c hc
-      simp only [List.mem_append] at hc
-      rcases hc with hc | hc
-      · revert c; decide
-      · exact hv1 c hc
+      intro c hc hdot
+      subst hdot
+      have h : isDnsLabel ("vendor".toList ++ v) = true := hf
+      unfold isDnsLabel at h
+      split at h
+      · simp only [Bool.and_eq_true, List.all_eq_true] at h
+        exact absurd (h.1.1.2 _ hc) (by decide)
+      · simp at h
     simp only [text, parse?]
     have e : ("vendor".toList ++ v ++ ['.'] ++ s.label ++ '.' :: Oam.realm p) =
         ("vendor".toList ++ v) ++ '.' :: (s.label ++ '.' :: Oam.realm p) := by simp
@@ -913,6 +918,49 @@ theorem parse?_text (f : Fqdn) (hf : f.WellFormed) :
     rw [stripPrefix?_append, breakAt_append _ _ _ (system_label_dotfree s)]
     simp only [Option.bind_some, System.ofLabel?_label]
     simp [Oam.realm, Shape.parse?_text]
+
+/-- An MvPnC FQDN is a fully qualified domain name (RFC 1035, RFC 1123). -/
+@[req "REQ-23003-23.3.2.3.1-001"]
+theorem isFqdn (f : Fqdn) (hf : f.WellFormed) : IsFqdn f.text := by
+  obtain ⟨vendor, sys, p⟩ := f
+  have hs : isDnsLabel sys.label = true := by cases sys <;> decide
+  have hr := Shape.labels_dns Oam.realmShape (by decide) p
+  have hlen : (Oam.realm p).length ≤ 40 := by
+    simp [Oam.realm, Shape.text, Shape.preText, Shape.postText, Oam.realmShape, dotAfter,
+      dotBefore, FiveGLean.TS23003.Fqdn.labels_length]
+  have hsys : sys.label.length ≤ 4 := by cases sys <;> decide
+  have e : joinDots (sys.label :: Oam.realmShape.labels p) = sys.label ++ '.' :: Oam.realm p := by
+    rw [Oam.realm, ← Shape.joinDots_labels]; rfl
+  cases vendor with
+  | none =>
+    refine ⟨sys.label :: Oam.realmShape.labels p, by simp, by rw [e]; rfl, ?_, ?_⟩
+    · intro l hl
+      rcases List.mem_cons.1 hl with rfl | hl
+      · exact hs
+      · exact hr l hl
+    · simp only [text, List.nil_append, List.length_append, List.length_cons]; omega
+  | some v =>
+    have hv : isDnsLabel ("vendor".toList ++ v) = true := hf
+    have hvlen : ("vendor".toList ++ v).length ≤ 63 := by
+      have h := hv
+      unfold isDnsLabel at h
+      split at h
+      · simp only [Bool.and_eq_true, decide_eq_true_eq] at h; exact h.1.1.1
+      · simp at h
+    refine ⟨("vendor".toList ++ v) :: sys.label :: Oam.realmShape.labels p, by simp, ?_, ?_, ?_⟩
+    · have : joinDots (("vendor".toList ++ v) :: sys.label :: Oam.realmShape.labels p) =
+          ("vendor".toList ++ v) ++ '.' :: joinDots (sys.label :: Oam.realmShape.labels p) := rfl
+      rw [this, e]; simp [text]
+    · intro l hl
+      rcases List.mem_cons.1 hl with rfl | hl
+      · exact hv
+      rcases List.mem_cons.1 hl with rfl | hl
+      · exact hs
+      · exact hr l hl
+    · have : (text ⟨some v, sys, p⟩).length =
+          ("vendor".toList ++ v).length + 1 + sys.label.length + 1 + (Oam.realm p).length := by
+        simp [text]; omega
+      rw [this]; omega
 
 /-- The CA/RA FQDN example of clause 23.3.2.3.2 (MCC 123, MNC 45, ViD abcd). -/
 example : String.ofList (text ⟨none, .cara, ⟨⟨1, 2, 3⟩, .two 4 5⟩⟩) =
@@ -1308,7 +1356,6 @@ theorem PlmnPart.ofPlmn_valid (scope : Fin 4) (p : PlmnId) (nid : Option (Fin (2
 
 /-- Length of the temporary identity: 180 bits when E = 0, 160 bits when E = 1 and N = 0,
 116 bits when E = 1 and N = 1. -/
-@[req "REQ-23003-24.3.3-001"]
 def tempLength (e n : Bool) : Nat := if e then (if n then 116 else 160) else 180
 
 /-- A ProSe Application Code: PLMN ID part and a temporary identity allocated by the ProSe
@@ -1377,7 +1424,6 @@ def ThisRelease (c : AppCode) : Prop := c.plmn.E = true
 
 /-- The temporary identity contains a metadata index: `len` bits at position `pos` holding the
 value `v`. Position and length are operator specific (parameters). -/
-@[req "REQ-23003-24.3.1-001"]
 def MetadataIndexIs (c : AppCode) (pos len v : Nat) : Prop :=
   pos + len ≤ c.temp.length ∧ bitsVal ((c.temp.drop pos).take len) = v
 
@@ -1511,6 +1557,7 @@ theorem parseNid?_nidUpper (n : Nid) : parseNid? (nidUpper n) = some n := by
   simp [parseNid?, nidUpper_lower, Nid.parse?_toChars]
 
 /-- The labels of the operator part. -/
+@[req "REQ-23003-24.2.3-002" "REQ-23003-24.2.3-003" "REQ-23003-24.2.4-001" "REQ-23003-24.2.4-002"]
 def Operator.labels : Operator → List (List Char)
   | .plmn mcc mnc => ["mcc".toList ++ mcc.toChars, "mnc".toList ++ mnc.toChars]
   | .country mcc => ["mcc".toList ++ mcc.toChars, "mnc*".toList]
@@ -1702,7 +1749,7 @@ end AppId
 
 /-- Clause 24.2.3: the PLMN ID `mcc<MCC>.mnc<MNC>` has three digits for each of MCC and MNC;
 it identifies the PLMN uniquely (among MNCs of the same length, clause 2.2). -/
-@[req "REQ-23003-24.2.3-001" "REQ-23003-24.2.3-002" "REQ-23003-24.2.3-003"]
+@[req "REQ-23003-24.2.3-001"]
 theorem plmnId_unique {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
     (h : Operator.ofPlmn p = Operator.ofPlmn q) : p = q := by
   obtain ⟨m1, n1⟩ := p
@@ -1715,16 +1762,27 @@ theorem plmnId_unique {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
   rw [hn]
 
 /-- Clause 24.2.3 and 24.2.6: the labels of a PLMN ID part and of an SNPN ID part. -/
-@[req "REQ-23003-24.2.6-001" "REQ-23003-24.2.6-002" "REQ-23003-24.2.6-003"
-  "REQ-23003-24.2.6-004"]
+@[req "REQ-23003-24.2.6-002" "REQ-23003-24.2.6-003" "REQ-23003-24.2.6-004"]
 theorem snpnId_labels (s : SnpnId) :
     (Operator.ofSnpn s).labels =
       ["mcc".toList ++ s.plmn.mcc.toChars, "mnc".toList ++ (Mnc3.ofMnc s.plmn.mnc).toChars,
         "nid".toList ++ nidUpper s.nid] ∧ (nidUpper s.nid).length = 11 :=
   ⟨rfl, nidUpper_length _⟩
 
+/-- The SNPN ID identifies the SNPN uniquely (among MNCs of the same length, clause 2.2). -/
+@[req "REQ-23003-24.2.6-001"]
+theorem snpnId_unique {a b : SnpnId} (hl : a.plmn.mnc.length = b.plmn.mnc.length)
+    (h : Operator.ofSnpn a = Operator.ofSnpn b) : a = b := by
+  obtain ⟨⟨m1, n1⟩, i1⟩ := a
+  obtain ⟨⟨m2, n2⟩, i2⟩ := b
+  simp only [Operator.ofSnpn, Operator.snpn.injEq] at h
+  obtain ⟨rfl, h2, rfl⟩ := h
+  have := (Mnc3.ofMnc_eq_iff n1 n2).mp h2
+  have hn : n1 = n2 := by
+    cases n1 <;> cases n2 <;> simp_all [Mnc.padded, Mnc.length, Mnc.digits]
+  rw [hn]
+
 /-- Clause 24.2.4: country-specific and global scope. -/
-@[req "REQ-23003-24.2.4-001" "REQ-23003-24.2.4-002"]
 def Operator.forScope (mcc : Option Mcc) : Operator :=
   match mcc with
   | some m => .country m
@@ -1772,7 +1830,6 @@ namespace Prose
 
 /-- The Home PLMN ProSe Function address
 `prose-function.mnc<MNC>.mcc<MCC>.pub.3gppnetwork.org` (clause 24.5). -/
-@[req "REQ-23003-24.5-004" "REQ-23003-24.5-005" "REQ-23003-24.5-006"]
 def functionShape : Shape := ⟨["prose-function"], ["pub", "3gppnetwork", "org"]⟩
 
 /-- The address is a valid domain name of six labels of letters, digits and hyphens. -/
@@ -1785,7 +1842,7 @@ theorem functionAddress_sixLabels (p : PlmnId) : (functionShape.labels p).length
 
 /-- The UE derives the address from the IMSI unless it is pre-configured or provisioned by the
 network. -/
-@[req "REQ-23003-24.5-003"]
+@[req "REQ-23003-24.5-003" "REQ-23003-24.5-004" "REQ-23003-24.5-005" "REQ-23003-24.5-006"]
 def functionAddress (configured : Option (List Char)) (mncLen : Nat) (imsi : List Digit) :
     Option (List Char) :=
   match configured with
@@ -1840,8 +1897,12 @@ end Mcs
 namespace V2x
 
 /-- The V2X Control Function FQDN `v2xcontrolfunction.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-27.2.2-004" "REQ-23003-27.2.2-005"]
 def shape : Shape := ⟨["v2xcontrolfunction", "epc"], ["3gppnetwork", "org"]⟩
+
+/-- The V2X Control Function FQDN of a PLMN, MNC and MCC coded on three digits. -/
+@[req "REQ-23003-27.2.2-004" "REQ-23003-27.2.2-005" "REQ-23003-27.2.2-006"
+  "REQ-23003-27.2.2-007" "REQ-23003-27.2.2-008" "REQ-23003-27.2.2-009"]
+def fqdn (p : PlmnId) : List Char := shape.text p
 
 /-- The FQDN is composed of six labels. -/
 theorem sixLabels (p : PlmnId) : (shape.labels p).length = 6 := by
@@ -1865,8 +1926,6 @@ theorem identifiesPlmn {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
   Shape.identifies_plmn shape hl h1 h2
 
 /-- Coding of MNC and MCC in the FQDN. -/
-@[req "REQ-23003-27.2.2-006" "REQ-23003-27.2.2-007" "REQ-23003-27.2.2-008"
-  "REQ-23003-27.2.2-009"]
 theorem coding (p : PlmnId) : ThreeDigitCoding p := threeDigitCoding p
 
 /-- Clause 27.2.1: the UE uses the provisioned or pre-configured address, otherwise it

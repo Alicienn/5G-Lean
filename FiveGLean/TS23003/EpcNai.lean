@@ -439,7 +439,7 @@ def reservedFF : List (Fin 256) := [255]
 /-- The username of a pseudonym follows UTF-8 (the predicate `isUtf8` over octets), except for
 the reserved octet value FF, which the UE uses to say that it holds no valid temporary
 identity. -/
-@[req "REQ-23003-19.3.5-002" "REQ-23003-19.3.5-003"]
+@[req "REQ-23003-19.3.5-003"]
 def PseudonymUsername (isUtf8 : List (Fin 256) → Prop) (b : List (Fin 256)) : Prop :=
   isUtf8 b ∨ b = reservedFF
 
@@ -539,8 +539,7 @@ def ImsiDerived (u : List Char) : Prop :=
 def unreachableRealm : List Char := "unreachable.3gppnetwork.org".toList
 
 /-- The Alternative NAI `<any_non_null_string>@unreachable.3gppnetwork.org`. -/
-@[req "REQ-23003-19.3.7-001" "REQ-23003-19.3.7-004" "REQ-23003-19.3.7-005"
-  "REQ-23003-19.3.7-006"]
+@[req "REQ-23003-19.3.7-001" "REQ-23003-19.3.7-004"]
 structure AlternativeNai where
   user : List Char
   nonNull : user ≠ []
@@ -548,6 +547,7 @@ structure AlternativeNai where
 
 namespace AlternativeNai
 
+@[req "REQ-23003-19.3.7-005" "REQ-23003-19.3.7-006"]
 def toNai (a : AlternativeNai) : Nai := ⟨a.user, unreachableRealm⟩
 
 /-- The Alternative NAI shall contain a username part which is not derived from the IMSI. -/
