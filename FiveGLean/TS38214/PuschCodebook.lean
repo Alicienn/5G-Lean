@@ -61,9 +61,14 @@ def distinctAntennaPorts (first second : List Nat) : Bool := first.all (!second.
 
 /-- An SRI in slot `n` refers to the latest transmission of that SRS resource before the PDCCH
 that carries it. -/
-@[req "REQ-38214-6.1.1.1-028" "REQ-38214-6.1.1.1-038"]
+@[req "REQ-38214-6.1.1.1-028" "REQ-38214-6.1.1.1-038" "REQ-38214-6.1.1.2-026"]
 def referredTransmission (pdcchStart : Nat) (transmissions : List Nat) : Option Nat :=
   (transmissions.filter fun t => decide (t < pdcchStart)).max?
+
+/-- With two PDCCH candidates from two search space sets, the one that starts earlier counts for
+the most recent SRS transmission. -/
+@[req "REQ-38214-6.1.1.2-028"]
+def pdcchStartForSri (candidateStarts : List Nat) : Nat := candidateStarts.min?.getD 0
 
 theorem referredTransmission_before (p t : Nat) (l : List Nat)
     (h : referredTransmission p l = some t) : t < p := by
