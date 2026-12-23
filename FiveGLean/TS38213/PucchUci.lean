@@ -54,12 +54,23 @@ def commonRows2 : List CommonRes := [
   ⟨1, 0, 14, some 0, [0, 6]⟩]
 
 /-- Table 9.2.1-1, rows 12 to 15. Row 15 has no PRB offset. -/
-@[req "REQ-38213-9.2.1-045" "REQ-38213-9.2.1-046" "REQ-38213-9.2.1-047" "REQ-38213-9.2.1-048"]
+@[req "REQ-38213-9.2.1-045" "REQ-38213-9.2.1-046" "REQ-38213-9.2.1-047"]
 def commonRows3 : List CommonRes := [
   ⟨1, 0, 14, some 0, [0, 3, 6, 9]⟩,
   ⟨1, 0, 14, some 2, [0, 3, 6, 9]⟩,
   ⟨1, 0, 14, some 4, [0, 3, 6, 9]⟩,
   ⟨1, 0, 14, none, [0, 3, 6, 9]⟩]
+
+/-- PRB offset of a common resource for an initial UL BWP of `nBwp` PRBs; a row without a number
+has `floor(nBwp / 4)`. -/
+def commonPrbOffset (nBwp : Nat) (r : CommonRes) : Nat := r.prbOffset.getD (nBwp / 4)
+
+/-- The last row of Table 9.2.1-1. -/
+@[req "REQ-38213-9.2.1-048"]
+theorem commonRows3_last (nBwp : Nat) :
+    commonRows3.getLast?.map (fun r =>
+        (r.format, r.firstSymbol, r.nSymbols, commonPrbOffset nBwp r, r.csSet)) =
+      some (1, 0, 14, nBwp / 4, [0, 3, 6, 9]) := rfl
 
 /-- Table 9.2.1-1: the sixteen common PUCCH resources of a PUCCH resource set. -/
 def commonTable : List CommonRes :=

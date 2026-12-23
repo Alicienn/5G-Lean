@@ -44,11 +44,11 @@ def table1 : Field → ActFormat → Option Requirement
   | _, _ => none
 
 /-- The HARQ process number row of Table 10.2-1. -/
-@[req "REQ-38213-10.2-024"]
+@[req "REQ-38213-10.2-024" "REQ-38213-10.2-025"]
 theorem table1_harq (f : ActFormat) : table1 .harqProcess f = some .allZeros := rfl
 
-@[req "REQ-38213-10.2-025" "REQ-38213-10.2-026" "REQ-38213-10.2-027"]
-theorem table1_harq_uplink :
+@[req "REQ-38213-10.2-026" "REQ-38213-10.2-027"]
+theorem table1_harq_downlink :
     table1 .harqProcess .f10_12_41 = some .allZeros ∧
       table1 .harqProcess .f11_42 = some .allZeros := ⟨rfl, rfl⟩
 
