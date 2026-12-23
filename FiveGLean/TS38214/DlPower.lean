@@ -16,7 +16,7 @@ namespace FiveGLean.TS38214.DlPower
 
 /-- For SS measurements the SSS EPRE is the same over SS/PBCH blocks and equal to the PBCH DM-RS
 EPRE (0 dB). -/
-@[req "REQ-38214-4.1-002" "REQ-38214-4.1-003" "REQ-38214-4.1-004"]
+@[req "REQ-38214-4.1-003" "REQ-38214-4.1-004"]
 def ssEpreAssumed (sssPerBlock pbchDmrs : List Int) : Bool :=
   (sssPerBlock ++ pbchDmrs).all fun a => (sssPerBlock ++ pbchDmrs).all (a == ·)
 
@@ -28,7 +28,6 @@ theorem ssEpreAssumed_eq (s p : List Int) (h : ssEpreAssumed s p = true) (a b : 
 
 /-- SS and CSI-RS EPRE follow from `ss-PBCH-BlockPower` (the on demand value for on demand
 blocks) and `powerControlOffsetSS`. -/
-@[req "REQ-38214-4.1-006" "REQ-38214-4.1-008"]
 def csiRsEpre (blockPower onDemandPower : Int) (onDemand : Bool) (powerOffsetSs : Int) : Int :=
   (if onDemand then onDemandPower else blockPower) + powerOffsetSs
 
@@ -83,7 +82,6 @@ theorem ptrsRatio_one_layer (t : Bool) :
   cases t <;> decide
 
 /-- For link recovery the PDCCH EPRE to NZP CSI-RS EPRE is 0 dB. -/
-@[req "REQ-38214-4.1-030"]
 def linkRecoveryPdcchEpre (csiRs : Int) : Int := csiRs
 
 /-! ### Tests -/

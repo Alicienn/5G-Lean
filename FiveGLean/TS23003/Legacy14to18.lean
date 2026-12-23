@@ -144,7 +144,6 @@ theorem groupOf_location_irrelevant (a : SaiAllocation Cell Loc) (loc' : Cell �
 
 /-- A cell can belong to several MBMS Service Areas: it is addressable by each
 of its SAIs. -/
-@[req "REQ-23003-15.3-003"]
 theorem addressable_by_each (a : SaiAllocation Cell Loc) (c : Cell) (hc : c ∈ a.cells) :
     ∀ s ∈ a.saisOf c, a.groupOf s c := fun _ hs => ⟨hc, hs⟩
 
@@ -230,16 +229,15 @@ example : String.ofList (mbmsHomeRealm exampleImsi) = "mbms.mnc015.mcc234.3gppne
 @[req "REQ-23003-15.5-006" "REQ-23003-15.5-007" "REQ-23003-15.5-008" "REQ-23003-15.5-009"]
 def serviceAnnouncementFqdn (p : PlmnId) : List Char := realmChars "mbmsbs".toList true p
 
-/-- In a visited network the FQDN is derived from the visited PLMN Identity
-(clause 12.1). -/
-@[req "REQ-23003-15.5-004"]
-def serviceAnnouncementFqdnVisited (visited : PlmnId) : List Char :=
-  serviceAnnouncementFqdn visited
+/-- The Service Announcement FQDN used by a UE: in a visited network (`visited`)
+derived from the visited PLMN Identity (clause 12.1), in the home network from
+the components of the IMSI (clause 2.2). -/
+@[req "REQ-23003-15.5-004" "REQ-23003-15.5-005"]
+def serviceAnnouncementFqdnFor (imsi : Imsi) (visited : Option PlmnId) : List Char :=
+  serviceAnnouncementFqdn (visited.getD imsi.plmn)
 
-/-- In the home network it is derived from the components of the IMSI
-(clause 2.2). -/
-@[req "REQ-23003-15.5-005"]
-def serviceAnnouncementFqdnHome (i : Imsi) : List Char := serviceAnnouncementFqdn i.plmn
+theorem serviceAnnouncementFqdnFor_home (i : Imsi) :
+    serviceAnnouncementFqdnFor i none = serviceAnnouncementFqdn i.plmn := rfl
 
 /-- The FQDN is composed of six labels, the first one being `mbmsbs`, the
 second and third `mnc<MNC>` and `mcc<MCC>`, the last three `pub.3gppnetwork.org`. -/
@@ -391,12 +389,12 @@ example : bsfAddressIsim? "u@ims.3GPPNETWORK.ORG".toList =
 /-- The 3GPP AAA and the BSF discovery requirement of 16.2: the UE discovers the
 BSF address from the UICC application identity: IMSI for a USIM, IMPI for an
 ISIM. -/
-@[req "REQ-23003-16.2-003"]
 inductive UiccIdentity where
   | usim (imsi : Imsi)
   | isim (impi : List Char)
 
 /-- The discovered BSF address. -/
+@[req "REQ-23003-16.2-003"]
 def UiccIdentity.bsfAddress? : UiccIdentity → Option (List Char)
   | .usim i => some (bsfAddressUsim i)
   | .isim impi => bsfAddressIsim? impi
@@ -472,14 +470,13 @@ example : String.ofList (ganFullAuthNai ⟨.sim, exampleImsi⟩) =
 /-- The Fast Re-authentication NAI: the re-authentication identity received
 during the previous EAP procedure is used; a received realm is not modified,
 otherwise the home network realm of 17.2.1 is used. -/
-@[req "REQ-23003-17.2.3-001" "REQ-23003-17.2.3-002"]
+@[req "REQ-23003-17.2.3-001" "REQ-23003-17.2.3-002" "REQ-23003-17.2.3-003"]
 def ganFastReauthNai (id : ReauthId) (imsi : Imsi) : List Char :=
   match id with
   | .completeNai u r => u ++ '@' :: r
   | .usernameOnly u => u ++ '@' :: ganRealm imsi
 
 /-- A received realm is not modified. -/
-@[req "REQ-23003-17.2.3-003"]
 theorem ganFastReauthNai_keeps_realm (u r : List Char) (imsi : Imsi) :
     ganFastReauthNai (.completeNai u r) imsi = u ++ '@' :: r := rfl
 
@@ -549,13 +546,25 @@ theorem IsDomain.addLabel_ganDomain {l : List Char} (hl : IsDomain l) (hlen : l.
 
 /-- The Provisioning GANC-SEGW FQDN: the label `psegw.` added at the beginning of
 the domain name of 17.3.1. -/
-@[req "REQ-23003-17.3.2-004" "REQ-23003-17.3.2-005" "REQ-23003-17.3.2-006"]
+@[req "REQ-23003-17.3.2-005" "REQ-23003-17.3.2-006"]
 def psegwFqdn (i : Imsi) : List Char := addLabel "psegw".toList (ganDomain i)
 
 /-- The Provisioning GANC FQDN: the label `pganc.` added at the beginning of the
 domain name of 17.3.1. -/
-@[req "REQ-23003-17.3.3-004" "REQ-23003-17.3.3-005" "REQ-23003-17.3.3-006"]
+@[req "REQ-23003-17.3.3-005" "REQ-23003-17.3.3-006"]
 def pgancFqdn (i : Imsi) : List Char := addLabel "pganc".toList (ganDomain i)
+
+/-- The Provisioning GANC-SEGW identifier the UE uses: the FQDN or address
+provisioned in the (U)SIM, otherwise the FQDN derived from the IMSI. -/
+@[req "REQ-23003-17.3.2-004"]
+def psegwName (provisioned : Option (List Char)) (i : Imsi) : List Char :=
+  provisioned.getD (psegwFqdn i)
+
+/-- The Provisioning GANC identifier the UE uses: the one provisioned in the
+(U)SIM, otherwise the FQDN derived from the IMSI. -/
+@[req "REQ-23003-17.3.3-004"]
+def pgancName (provisioned : Option (List Char)) (i : Imsi) : List Char :=
+  provisioned.getD (pgancFqdn i)
 
 /-- Reads a provisioning FQDN with a given first label. -/
 def parseProvisioningFqdn? (lbl : List Char) (isTwo : Bool) (cs : List Char) : Option PlmnId := do

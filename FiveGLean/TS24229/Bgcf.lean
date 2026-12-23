@@ -165,14 +165,14 @@ policy. -/
 def bgcfVector (network : String) (feAddr : Option String) (v : Header) : Header :=
   let kept := v.params.filter fun p => p.name != "orig-ioi" && p.name != "term-ioi"
   let address : List Param := (feAddr.map fun x => [pv "fe-identifier" ("fe-addr=" ++ x)]).getD []
-  { v with params := kept ++ pv "orig-ioi" ("Type1" ++ network) :: address }
+  { v with params := kept ++ pv "orig-ioi" ("Type 1" ++ network) :: address }
 
 @[req "REQ-24229-5.6.4-004"]
 theorem bgcfVector_noTerm (n : String) (v : Header) :
     ∀ p ∈ (bgcfVector n none v).params, p.name ≠ "term-ioi" := by
   intro p hp
   have h : p ∈ v.params.filter (fun p => p.name != "orig-ioi" && p.name != "term-ioi") ++
-      [pv "orig-ioi" ("Type1" ++ n)] := hp
+      [pv "orig-ioi" ("Type 1" ++ n)] := hp
   rcases List.mem_append.mp h with h | h
   · have := (List.mem_filter.mp h).2
     simp only [Bool.and_eq_true, bne_iff_ne] at this
@@ -213,7 +213,7 @@ theorem applyLoopback_caps (f : String → String) (h : Option String) (c : Loop
 /-- The received "orig-ioi" is replaced by the type 1 one of this network. -/
 @[req "REQ-24229-5.6.3-014"]
 theorem bgcfVector_orig (n : String) (fe : Option String) (v : Header) :
-    ∀ p ∈ (bgcfVector n fe v).params, p.name = "orig-ioi" → p = pv "orig-ioi" ("Type1" ++ n) := by
+    ∀ p ∈ (bgcfVector n fe v).params, p.name = "orig-ioi" → p = pv "orig-ioi" ("Type 1" ++ n) := by
   intro p hp hn
   simp only [bgcfVector, List.mem_append, List.mem_filter, List.mem_cons] at hp
   rcases hp with ⟨_, hk⟩ | rfl | ha

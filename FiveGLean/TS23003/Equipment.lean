@@ -137,8 +137,8 @@ inductive LastDigitMode where
 /-- The International Mobile station Equipment Identity: TAC (8 digits), SNR
 (6 digits) and the Check Digit / Spare Digit. Each element consists of
 decimal digits only. -/
-@[req "REQ-23003-6.2.1-001" "REQ-23003-6.2.1-002" "REQ-23003-6.2.1-004"
-  "REQ-23003-6.2.1-006"]
+@[req "REQ-23003-6.2.1-001" "REQ-23003-6.2.1-002" "REQ-23003-6.2.1-003"
+  "REQ-23003-6.2.1-005"]
 structure Imei where
   /-- Type Allocation Code, 8 digits. -/
   tac : Fin (10 ^ 8)
@@ -169,7 +169,6 @@ def toChars (i : Imei) : List Char :=
   decFixed 8 i.tac.val ++ decFixed 6 i.snr.val ++ [i.cdsd.toChar]
 
 /-- Length 8 of the TAC and 6 of the SNR, 15 characters in total. -/
-@[req "REQ-23003-6.2.1-003" "REQ-23003-6.2.1-005"]
 theorem toChars_length (i : Imei) : i.toChars.length = 15 := by simp [toChars]
 
 theorem toChars_eq_digits (i : Imei) : i.toChars = digitsToChars i.digits := by
@@ -239,7 +238,6 @@ theorem checkDigitValid_iff_luhn (i : Imei) : i.CheckDigitValid ↔ luhnValid i.
 
 /-- The check digit is a function of TAC and SNR: within a TAC, the serial
 number identifies the equipment, also among IMEIs in check digit form. -/
-@[req "REQ-23003-6.2.1-004"]
 theorem eq_of_tac_snr {a b : Imei} (ha : a.CheckDigitValid) (hb : b.CheckDigitValid)
     (ht : a.tac = b.tac) (hs : a.snr = b.snr) : a = b := by
   obtain ⟨t, s, c⟩ := a
@@ -250,7 +248,6 @@ theorem eq_of_tac_snr {a b : Imei} (ha : a.CheckDigitValid) (hb : b.CheckDigitVa
   simp [ha, hb]
 
 /-- Within one TAC, distinct serial numbers give distinct IMEIs. -/
-@[req "REQ-23003-6.2.1-004"]
 theorem ofTacSnr_injective (tac : Fin (10 ^ 8)) : Function.Injective (ofTacSnr tac) := by
   intro s s' h
   simp only [ofTacSnr, Imei.mk.injEq] at h
@@ -273,11 +270,18 @@ theorem no_single_digit_confusion (i j : Imei) (hi : i.CheckDigitValid) (hj : j.
 
 end Imei
 
+/-- The SNR uniquely identifies each equipment within the TAC, over a
+population `equipment` whose IMEI is given by `imei`. -/
+@[req "REQ-23003-6.2.1-004"]
+def SnrUniqueWithinTac {E : Type} (equipment : List E) (imei : E → Imei) : Prop :=
+  ∀ a ∈ equipment, ∀ b ∈ equipment, (imei a).tac = (imei b).tac →
+    (imei a).snr = (imei b).snr → a = b
+
 /-! ## IMEISV (clause 6.2.2) -/
 
 /-- The IMEISV: TAC (8 digits), SNR (6 digits), SVN (2 digits). -/
-@[req "REQ-23003-6.2.2-001" "REQ-23003-6.2.2-002" "REQ-23003-6.2.2-004"
-  "REQ-23003-6.2.2-006"]
+@[req "REQ-23003-6.2.2-001" "REQ-23003-6.2.2-002" "REQ-23003-6.2.2-003"
+  "REQ-23003-6.2.2-005" "REQ-23003-6.2.2-006" "REQ-23003-6.2.2-007"]
 structure Imeisv where
   tac : Fin (10 ^ 8)
   snr : Fin (10 ^ 6)
@@ -291,7 +295,6 @@ def toChars (v : Imeisv) : List Char :=
   decFixed 8 v.tac.val ++ decFixed 6 v.snr.val ++ decFixed 2 v.svn.val
 
 /-- Lengths 8, 6 and 2 digits. -/
-@[req "REQ-23003-6.2.2-003" "REQ-23003-6.2.2-005" "REQ-23003-6.2.2-007"]
 theorem toChars_length (v : Imeisv) : v.toChars.length = 16 := by simp [toChars]
 
 /-- Reads an IMEISV from 16 decimal characters. -/
@@ -347,6 +350,13 @@ def SameEquipment (i : Imei) (v : Imeisv) : Prop := i.tac = v.tac ∧ i.snr = v.
 
 end Imeisv
 
+/-- The SNR uniquely identifies each equipment within each TAC, over a
+population `equipment` whose IMEISV is given by `imeisv`. -/
+@[req "REQ-23003-6.2.2-004"]
+def SvSnrUniqueWithinTac {E : Type} (equipment : List E) (imeisv : E → Imeisv) : Prop :=
+  ∀ a ∈ equipment, ∀ b ∈ equipment, (imeisv a).tac = (imeisv b).tac →
+    (imeisv a).snr = (imeisv b).snr → a = b
+
 /-- The IMEISV of an ME with the given IMEI and software version. -/
 @[req "REQ-23003-6.3-002"]
 def Imei.withSvn (i : Imei) (n : Fin (10 ^ 2)) : Imeisv := ⟨i.tac, i.snr, n⟩
@@ -378,7 +388,6 @@ theorem SequentialAllocation.lt_of_mem : ∀ (a : Nat) (t : List Nat),
       omega
 
 /-- Sequential allocation never repeats a serial number. -/
-@[req "REQ-23003-6.3-001"]
 theorem SequentialAllocation.nodup : ∀ (l : List Nat), SequentialAllocation l → l.Nodup
   | [] , _ => List.nodup_nil
   | a :: t, h => by
