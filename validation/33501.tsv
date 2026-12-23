@@ -1211,3 +1211,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-019	FiveGLean.TS33501.targ
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-016	FiveGLean.TS33501.resumedBearers	9b2c819e4e4fc8e2	f467b8a5db002489	cd6d0e94fbd9860f	pdcpCount := 0
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-018	FiveGLean.TS33501.resumedBearers	e393fc2cb327d975	f467b8a5db002489	cd6d0e94fbd9860f	activation := before
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-023	FiveGLean.TS33501.resumedBearers	8e4d15b2450a8695	f467b8a5db002489	cd6d0e94fbd9860f	activation := before
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.2.2-004	FiveGLean.TS33501.ranuSendBack	e25156521cfe3c44	7353cca92c27149d	0e164c8b8f66b5f3	[.pathSwitchRequest, .rrcRelease pathSwitchPair.2]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.2.2-005	FiveGLean.TS33501.ranuSendBack	0212d19ed1dd3a78	7353cca92c27149d	0e164c8b8f66b5f3	[.pathSwitchRequest, .rrcRelease pathSwitchPair.2]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-025	FiveGLean.TS33501.UsimSuciData	5177944bb6ded25d	51e095dd7dbb3ee1	46418e1645b4b2ea	part : SubscriptionPart
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-001	FiveGLean.TS33501.meComputeSuci_output	67420bdd983c96e9	b0046dfffe5a8cb1	85d1baefb7624c0f	d.info.homeNetworkPublicKey.isSome = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-003	FiveGLean.TS33501.meComputeSuci_output	f94a15d60433f712	b0046dfffe5a8cb1	85d1baefb7624c0f	d.part.schemeInput = some f.schemeOutput
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-004	FiveGLean.TS33501.meComputeSuci_output	803063fae4dbb2f2	b0046dfffe5a8cb1	85d1baefb7624c0f	d.part.schemeInput = some f.schemeOutput
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.12.4-003	FiveGLean.TS33501.identity_response_is_fresh_suci	cc0090327c42b875	8877415924ad951c	94795f978ed7c0d3	Stated only under the hypothesis that a response is sent; nothing says the UE responds.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.5-002	FiveGLean.TS33501.udmDeconceal	7b493867f0246d39	0e11284c060ca064	c516dd43e09f414b	def udmDeconceal (h : HomeSidf)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.5-003	FiveGLean.TS33501.sidf_refuses_outsiders	dd282cfcb8e3f4ff	4fb1f87acb7d675c	a9e44ceda828506f	udmDeconceal h false f = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.5-001	FiveGLean.TS33501.sidf_decrypts_with_private_key	833df13b4f07b75f	b46adbdf593ad928	1becb87a8a38dc87	udmDeconceal h true f = some input
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-005	FiveGLean.TS33501.nas_smc_protected	ec2652a678e6e3fe	94ab40fe1839e603	4852312da620374b	nasSmcIntegrityKey contexts c alg = some (algKey kamf .nasInt alg 128)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.6-012	FiveGLean.TS33501.amfStep3	c49ffcbf633ea298	fc748f85e62015bf	6ed7ffd01e7de0c7	if authenticationSuccessful then some .securityModeCommand else none
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.4.6-018	FiveGLean.TS33501.amfStep5Protection	384661b2a5e77c7d	044f909d1965fe34	db502448ff416acb	Only a protection value, and no response at all when steps 2 to 4 are omitted.
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.4.6-019	FiveGLean.TS33501.amfStep5Protection	c9e8a8a8958f5178	044f909d1965fe34	db502448ff416acb	The protection is tied to the completion of a security mode procedure, which does not run when steps 2 to 4 are omitted.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.6-010	FiveGLean.TS33501.amfOmissibleSteps	e38084d35fb9c128	84e5d9cbfbe02aa9	0a408ed04f91629b	[.authentication2b, .securityModeCommand3, .securityModeComplete4]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.2-003	FiveGLean.TS33501.reactivationKeys	b45111301865a3af	8a9cee3ac370c491	aac69e1523aa2ba3	initialKgnb kamf { triggering := registrationCount }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.2-006	FiveGLean.TS33501.reactivationKeys	a35c84fd62816b7d	8a9cee3ac370c491	aac69e1523aa2ba3	kRrcInt := algKey kg .rrcInt rrcInt 128
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.1.1.2.2-007	FiveGLean.TS33501.reactivationKeys	bbe535a7fabbece6	8a9cee3ac370c491	aac69e1523aa2ba3	The algorithm identity is a free parameter, not taken from the NAS Security Mode Command.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.2-002	FiveGLean.TS33501.amfReactivation	14f502ea649263e0	463cf300240c7014	72b632f104a56037	(amfAdoptUsedContext used s, reactivate)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.2-004	FiveGLean.TS33501.gnbAfterReactivation	9bef64134111f209	c4ccd9222251d417	8b3aaa322cdf17ef	[.asSecurityModeCommand kgnbKey, .rrcReconfiguration]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.2.1-003	FiveGLean.TS33501.asKeysWhenProtected	46bb5dac6fbc76e1	ff7950691c791d5d	beb4955a85fb4a43	if bearersProtected then
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.1.2.1-006	FiveGLean.TS33501.asKeysWhenProtected	802ecc2a852eb6c4	ff7950691c791d5d	beb4955a85fb4a43	The origin of K_AMF is an ignored parameter: nothing is stated about it.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-001	FiveGLean.TS33501.ueResumeRequest	a664720ce83bbb8e	496ed630d721e967	deebd60b8466f38f	pure { iRnti := i, resumeMacI
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-002	FiveGLean.TS33501.ueResumeRequest	a3a1fd7d5bc57894	496ed630d721e967	deebd60b8466f38f	let i ← stored.iRnti
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-003	FiveGLean.TS33501.ueResumeRequest	755c3194d697cb7b	496ed630d721e967	deebd60b8466f38f	mac (resumeMacInput k varResumeMacInput)

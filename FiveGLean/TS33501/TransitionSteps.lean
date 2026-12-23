@@ -45,11 +45,18 @@ inductive AmfStep3 where
 def amfStep3 (authenticationSuccessful : Bool) : Option AmfStep3 :=
   if authenticationSuccessful then some .securityModeCommand else none
 
-/-- The protection of the AMF's response to the initial NAS message, sent once the security
-mode procedure completed. -/
+/-- The AMF's response to the initial NAS message. -/
+structure InitialNasResponse where
+  answersTo : Octets
+  protection : MessageProtection
+  deriving DecidableEq, Repr
+
+/-- Step 5: after the security mode procedure, or directly when steps 2 to 4 were omitted,
+the AMF sends its response to the complete initial NAS message, ciphered and integrity
+protected. -/
 @[req "REQ-33501-6.4.6-018" "REQ-33501-6.4.6-019"]
-def amfStep5Protection (securityModeCompleted : Bool) : Option MessageProtection :=
-  if securityModeCompleted then some { integrity := true, ciphered := true } else none
+def amfStep5 (initialMessage : Octets) : InitialNasResponse :=
+  { answersTo := initialMessage, protection := { integrity := true, ciphered := true } }
 
 /-- What an AMF that got the context from the last visited AMF still has to do:
 with the old context it deciphers the container itself. -/
@@ -86,9 +93,8 @@ structure ReactivationKeys where
 
 /-- A Registration Request that asks to re-activate PDU sessions, with no NAS
 SMC before the AS SMC: its uplink NAS COUNT is the freshness parameter of K_gNB,
-from which the RRC and UP keys are derived; the NAS keys checking a NAS SMC use
-the algorithm identity that SMC names. -/
-@[req "REQ-33501-6.8.1.1.2.2-003" "REQ-33501-6.8.1.1.2.2-006" "REQ-33501-6.8.1.1.2.2-007"]
+from which the RRC and UP keys are derived. -/
+@[req "REQ-33501-6.8.1.1.2.2-003" "REQ-33501-6.8.1.1.2.2-006"]
 def reactivationKeys (kamf : Octets) (registrationCount : UInt32)
     (smcIntegrity rrcInt rrcEnc upInt upEnc : UInt8) : ReactivationKeys :=
   let kg := initialKgnb kamf { triggering := registrationCount }
@@ -98,6 +104,12 @@ def reactivationKeys (kamf : Octets) (registrationCount : UInt32)
     kUpInt := algKey kg .upInt upInt 128
     kUpEnc := algKey kg .upEnc upEnc 128
     kNasInt := algKey kamf .nasInt smcIntegrity 128 }
+
+/-- The K_NASint with which the UE checks the integrity of a NAS Security Mode Command: it
+is derived with the integrity algorithm identity that the command itself names. -/
+@[req "REQ-33501-6.8.1.1.2.2-007"]
+def ueSmcVerificationKey (kamf : Octets) (c : NasSmcCommand) : Octets :=
+  algKey kamf .nasInt (UInt8.ofNat c.algs.integrity.val) 128
 
 /-- An AMF for which the UE uses a non-current context makes it current, and the
 gNB then activates AS security with an AS SMC. -/
@@ -123,7 +135,7 @@ inductive KamfOrigin where
   | transferFromAmf
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.1.2.1-003" "REQ-33501-6.8.1.2.1-006"]
+@[req "REQ-33501-6.8.1.2.1-003"]
 def asKeysWhenProtected (_ : KamfOrigin) (kamf : Octets) (count : UInt32)
     (rrcInt rrcEnc upInt upEnc : UInt8) (bearersProtected : Bool) :
     Option (Octets × Octets × Octets × Octets) :=

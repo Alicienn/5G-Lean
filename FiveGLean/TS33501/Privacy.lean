@@ -256,16 +256,6 @@ theorem imsiSuci_fields (c : Octets → Octets) (p : HomeNetworkId) (ri : Routin
     (imsiSuci c p ri s k m).scheme = s ∧ (imsiSuci c p ri s k m).keyId = k ∧
       (imsiSuci c p ri s k m).schemeOutput = c m := ⟨rfl, rfl, rfl⟩
 
-/-- The subscription identifier part of a SUPI, from which the scheme input is built: the
-MSIN of an IMSI, or the username of a SUPI in NAI form. -/
-@[req "REQ-33501-6.12.2-003"]
-def subscriptionIdentifierPart :
-    FiveGLean.TS23003.Subscriber.Supi → List FiveGLean.TS23003.Digit ⊕ List Char
-  | .imsi i => .inl i.msin
-  | .nsi n => .inr n.username
-  | .gli n => .inr n.username
-  | .gci n => .inr n.username
-
 /-- The SUCI of a network specific identifier in NAI format: the realm of the SUPI, and a
 username formatted as TS 23.003 does from the SUPI type (1), the routing indicator, the
 scheme identifier and the scheme output with its key identifier. -/
