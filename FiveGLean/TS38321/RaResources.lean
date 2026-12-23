@@ -343,7 +343,6 @@ def allRepSameCombination (l : List RaSet) : Bool :=
   | s :: r => l.all (·.msg1Repetitions) && r.all (·.featureCombination == s.featureCombination)
 
 /-- Identify the candidate sets configured with feature `f` (clause 5.1.1d). -/
-@[req "REQ-38321-5.1.1-103"]
 def identifyByFeature (f : RaFeature) (cands : List RaSet) : List RaSet :=
   cands.filter (fun s => decide (f ∈ s.features))
 
@@ -369,6 +368,7 @@ selected, else the procedure is repeated on the identified sets with the
 remaining features; if none is identified it is repeated on the previous
 candidates. When all features are considered without a decision the first
 remaining candidate is used (the specification does not say; see AMB-9612). -/
+@[req "REQ-38321-5.1.1-103"]
 def selectByPriority : List RaFeature → List RaSet → Option RaSet
   | [], cands => cands.head?
   | f :: rest, cands => selectByPriorityStep f cands (selectByPriority rest)
@@ -469,7 +469,7 @@ def selectSet (sets : List RaSet) (trig : RaTrigger) (i : RaInitFacts) (ro : RoT
   let avail := availableSets c sets
   let byId (o : Option Nat) : Option RaSet := o.bind fun n => avail.find? (·.id == n)
   let pdcchCfra := match trig with | .pdcchOrder k => k != 0 | _ => false
-  let dedicatedCfra := trig == .reconfWithSync && (i.reconfCfra4 || i.reconfCfra2)
+  let dedicatedCfra := trig.isReconfWithSync && (i.reconfCfra4 || i.reconfCfra2)
   let cfra := pdcchCfra || i.ltmCeCfra || dedicatedCfra || (trig.isBfr && (i.bfrCfra4 || f.bfrCfra))
   let si := trig == .siRequest && i.siResources
   let app := applicableFeatures c

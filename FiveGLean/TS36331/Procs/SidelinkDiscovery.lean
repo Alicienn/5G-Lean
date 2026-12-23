@@ -143,9 +143,11 @@ def Ps.relayOk (c : Ps) : Bool :=
 def Ps.primaryRole (c : Ps) : Bool :=
   c.nonRelay || c.relayOk || (c.remote && c.remoteThresholdMet)
 
+/-- On the serving or primary frequency: a dedicated or, in idle, the common
+pool before scheduled resources. -/
 @[req "REQ-36331-5.10.6-002" "REQ-36331-5.10.6-006" "REQ-36331-5.10.6-007"]
 def psPrimary (c : Ps) : Option Resource :=
-  if c.outOfCoverage || !c.allowed || !c.primaryRole then none
+  if !c.onPrimary || c.outOfCoverage || !c.allowed || !c.primaryRole then none
   else match c.poolDedicated, c.connected, c.servingCommon with
     | some p, _, _ => some (.select p)
     | none, false, some p => some (.select p)
@@ -155,7 +157,7 @@ def psPrimary (c : Ps) : Option Resource :=
 @[req "REQ-36331-5.10.6-008" "REQ-36331-5.10.6-009" "REQ-36331-5.10.6-010"
   "REQ-36331-5.10.6-011"]
 def psOther (c : Ps) : Option Resource :=
-  if c.outOfCoverage || !c.allowed || !c.nonRelay then none
+  if c.onPrimary || c.outOfCoverage || !c.allowed || !c.nonRelay then none
   else match c.dedicated, c.interFreqCommon with
     | some d, _ => some d.resource
     | none, some p => some (.select p)

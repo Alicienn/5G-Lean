@@ -111,15 +111,21 @@ theorem leave_removed (r : Bool) (l ids rest : List Nat) (h : (leave r (some l) 
     intro x hx hm
     simp [List.mem_filter, hx] at hm
 
-/-- The last item leaving removes the entry. -/
+/-- Once every listed item has left, the entry is removed and its periodical
+timer stopped. -/
 @[req "REQ-36331-5.5.4.1-060" "REQ-36331-5.5.4.1-061"]
-theorem leave_all (r : Bool) (l : List Nat) (h : l ≠ []) :
-    (leave r (some l) l).1 = none ∧ .stopPeriodic ∈ (leave r (some l) l).2 := by
-  have ha : l.any l.contains = true := by
+theorem leave_all (r : Bool) (l ids : List Nat) (h : l ≠ []) (all : ∀ x ∈ l, x ∈ ids) :
+    (leave r (some l) ids).1 = none ∧ .removeEntry ∈ (leave r (some l) ids).2 ∧
+      .stopPeriodic ∈ (leave r (some l) ids).2 := by
+  have ha : ids.any l.contains = true := by
     cases l with
     | nil => exact absurd rfl h
-    | cons a t => simp
-  simp [leave, ha]
+    | cons a t => exact List.any_eq_true.mpr ⟨a, all a List.mem_cons_self, by simp⟩
+  have e : (l.filter fun x => !ids.contains x) = [] := by
+    simpa [List.filter_eq_nil_iff] using all
+  unfold leave
+  simp only [ha, e, Bool.not_true, Bool.false_eq_true, ite_false, List.isEmpty_nil, ite_true]
+  simp
 
 /-- D1, D2, H1 and H2 have no cell list: the entry itself is the state. -/
 @[req "REQ-36331-5.5.4.1-062" "REQ-36331-5.5.4.1-063" "REQ-36331-5.5.4.1-064"]

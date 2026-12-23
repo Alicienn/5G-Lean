@@ -18,7 +18,8 @@ namespace FiveGLean.TS36331.SyncPriority
 /-- What the SLSSID of a SyncRef UE says. `zero` also records whether SLSS is
 sent in the subframes of `syncOffsetIndicator3`. -/
 inductive Slssid
-  /-- In the set defined for in coverage (other than 0). -/
+  /-- In the set defined for in coverage, 0 to 167 (TS 36.211 clause 9.7),
+  other than 0, which has its own constructor. -/
   | inCoverageSet
   | zero (onOffset3 : Bool)
   | n169
@@ -32,11 +33,14 @@ structure SyncUe where
   inCoverage : Bool
   deriving Repr, DecidableEq
 
-/-- Sidelink communication and discovery. -/
+/-- Sidelink communication and discovery. SLSSID 0 belongs to the set defined
+for in coverage. -/
 @[req "REQ-36331-5.10.8.2-012" "REQ-36331-5.10.8.2-013" "REQ-36331-5.10.8.2-014"]
 def groupSl (u : SyncUe) : Nat :=
   if u.inCoverage then 1
-  else if u.slssid = .inCoverageSet then 2 else 3
+  else match u.slssid with
+    | .inCoverageSet | .zero _ => 2
+    | _ => 3
 
 /-- `syncPriority` of the frequency. -/
 inductive Priority
@@ -44,7 +48,8 @@ inductive Priority
   | gnss
   deriving Repr, DecidableEq
 
-/-- V2X, `syncPriority` `enb`. -/
+/-- V2X, `syncPriority` `enb`. SLSSID 0 is also in the set defined for in
+coverage; the rules that name SLSSID 0 are taken to prevail. -/
 @[req "REQ-36331-5.10.8.2-015" "REQ-36331-5.10.8.2-016" "REQ-36331-5.10.8.2-018"
   "REQ-36331-5.10.8.2-019"]
 def groupEnb (u : SyncUe) : Nat :=

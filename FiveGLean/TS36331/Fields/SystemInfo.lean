@@ -83,12 +83,13 @@ theorem extension_counts_when_base_not_full {α : Type} (base ext : List α) (x 
 
 /-! ## Fields excluded from the estimation of changes (SIB8, SIB16) -/
 
-/-- Fields whose change neither triggers a change notification nor modifies
-`systemInfoValueTag`. -/
-@[req "REQ-36331-6.3.1-022" "REQ-36331-6.3.1-024" "REQ-36331-6.3.1-030"]
+/-- Fields left out of the estimation of changes. -/
 def excludedFromChange : List String := ["longCodeState1XRTT", "systemTimeInfo", "timeInfoUTC"]
 
-/-- Whether a change of the listed fields is a system information change. -/
+/-- Whether a change of the listed fields is a system information change, one
+that gives a change notification and a new `systemInfoValueTag`: the excluded
+fields do not count. -/
+@[req "REQ-36331-6.3.1-022" "REQ-36331-6.3.1-024" "REQ-36331-6.3.1-030"]
 def isSystemInformationChange (changed : List String) : Bool :=
   changed.any fun f => !excludedFromChange.contains f
 
@@ -104,7 +105,7 @@ def notificationConfigUsed {α : Type} (dlBandwidthPrbs : Nat) (field : Option �
   if dlBandwidthPrbs == 6 then none else field
 
 /-- The MBMS frequencies of interest come from all listed SAIs. -/
-@[req "REQ-36331-6.3.1-027"]
+@[req "REQ-36331-6.3.1-027" "REQ-36331-6.7.3.1-008"]
 def frequenciesOfInterest (sais : List Nat) (frequencyOfSai : Nat → List Nat) : List Nat :=
   sais.flatMap frequencyOfSai
 
@@ -124,7 +125,6 @@ def splitSais (seen : List Nat) : List Nat → List Nat × List Nat
       let r := splitSais (s :: seen) rest
       (s :: r.1, r.2)
 
-@[req "REQ-36331-6.7.3.1-008"]
 def nbSaiOffers (listed : List Nat) : List Nat × List Nat := splitSais [] listed
 
 /-- Nothing is dropped from the list. -/
@@ -190,10 +190,24 @@ inductive InterFreqDiscTx where
   | notAllowed
   deriving Repr, DecidableEq
 
+/-- How the UE may get discovery transmission resources on the concerned
+frequency. -/
+inductive DiscAccess where
+  /-- Use the broadcast pool while in RRC_IDLE. -/
+  | usePool (id : Nat)
+  | requestByDedicatedSignalling
+  | acquireFromCarrierSib
+  deriving Repr, DecidableEq
+
+/-- `discTxResourcesInterFreq`: a pool to use in RRC_IDLE, or whether such
+transmission is allowed and how the resources are obtained; `none` is not
+allowed. -/
 @[req "REQ-36331-6.3.1-034"]
-def mayTransmitDiscovery : InterFreqDiscTx → Bool
-  | .notAllowed => false
-  | _ => true
+def discTxAccess : InterFreqDiscTx → Option DiscAccess
+  | .pool id => some (.usePool id)
+  | .allowedByDedicated => some .requestByDedicatedSignalling
+  | .allowedByCarrierSib => some .acquireFromCarrierSib
+  | .notAllowed => none
 
 /-- Where a relay or remote UE in coverage gets discovery resources. -/
 inductive DiscResource where

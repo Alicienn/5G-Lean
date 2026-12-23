@@ -20,12 +20,14 @@ private def act : ActivationDci :=
 
 private def rel : ActivationDci := { act with mcs := [true, true, true], fdra := [true, true] }
 
-#guard validSingle .activation .type1 act == true
-#guard validSingle .release .type1 rel == true
-#guard validSingle .release .type0 rel == false
-#guard validSingle .activation .type1 { act with ndi := true } == false
-#guard validSingle .activation .type1 { act with harqProcess := [false, true] } == false
-#guard validMultiple .activation .type1 { act with harqProcess := [false, true] } == true
+#guard validSingle false .activation .type1 act == true
+#guard validSingle false .release .type1 rel == true
+#guard validSingle false .release .type0 rel == false
+#guard validSingle true .release .type0 rel == true
+#guard validSingle true .release .type2Mu1 rel == false
+#guard validSingle false .activation .type1 { act with ndi := true } == false
+#guard validSingle false .activation .type1 { act with harqProcess := [false, true] } == false
+#guard validMultiple false .activation .type1 { act with harqProcess := [false, true] } == true
 #guard released (some [[0, 2], [1]]) 0 == [0, 2]
 #guard wakeUpReport none true == some true
 #guard wakeUpReport none false == none

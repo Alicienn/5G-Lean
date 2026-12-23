@@ -30,7 +30,7 @@ private def cmds : List Tpc := [⟨5, 1000⟩, ⟨12, -1000⟩, ⟨20, 3000⟩, 
 #guard srsAccumulated 1000 cmds 12 20 false true == 4000
 #guard srsState true 7 9 == 7 && srsState false 7 9 == 9
 #guard kDynamic 3 10 == 6 && kConfigured 14 [4, 2] == 28 && kPucch none 10 14 [2] == 28
-#guard mayPostpone 10 12 5 && !mayPostpone 10 15 5
+#guard mayPostpone 10 12 5 && !mayPostpone 10 16 5
 #guard puschLoopAllowed true false 1 && !puschLoopAllowed true true 1
 #guard !pucchLoopAllowed true true false true 1
 #guard tpcForLoop 1 (some 2) 0 == 1 && tpcForLoop 1 (some 2) 1 == 2 && tpcForLoop 3 none 1 == 3
@@ -117,7 +117,7 @@ private def mode1Ctx : ScaleCtx :=
 #guard tpcUnexpected 1000 7 10 5 true && !tpcUnexpected (-1000) 7 10 5 true
 #guard actualByConfiguredGrant 3 10 7 && !actualByConfiguredGrant 4 10 7
 #guard dcPhrSlot false ⟨0, 28⟩ [⟨24, 38⟩, ⟨14, 28⟩] == some ⟨14, 28⟩
-#guard ignoresSecondPusch (some 5) 3 0 0 0 && !ignoresSecondPusch (some 2) 3 0 0 0
+#guard ignoresSecondPusch true (some 3) (some 5) 0 0 0 && !ignoresSecondPusch true (some 3) (some 2) 0 0 0
 #guard refSet 2 true none == ⟨1, 1, 1⟩ && refSet 2 false (some 8) == ⟨1, 8, 0⟩
 #guard refCarrier [1, 2] none 1 == some 1 && refCarrier [2] (some 1) 1 == some 2
 

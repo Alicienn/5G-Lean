@@ -44,12 +44,22 @@ inductive Acquisition where
 
 /-- Receiving via an MRB; interested on a 6 PRB carrier; otherwise verify with
 the notifications. -/
-@[req "REQ-36331-5.8.1.3-002" "REQ-36331-5.8.1.3-003" "REQ-36331-5.8.1.3-004"]
+@[req "REQ-36331-5.8.1.3-002" "REQ-36331-5.8.1.3-003"]
 def acquisitionDuty (receiving : Bool) (dlBandwidthPrbs notificationRepetitionCoeff : Nat) :
     Acquisition :=
   if receiving then .everyPeriod
   else if dlBandwidthPrbs == 6 then .oncePerPeriod
   else .checkNotification notificationRepetitionCoeff
+
+/-- A UE not receiving, or receiving but possibly interested in a service of
+another MBSFN area, verifies its MCCH information on a carrier other than 6 PRB
+by looking for the change notification this many times per period. -/
+@[req "REQ-36331-5.8.1.3-004"]
+def notificationChecks (receiving interestedElsewhere : Bool)
+    (dlBandwidthPrbs notificationRepetitionCoeff : Nat) : Option Nat :=
+  if (!receiving || interestedElsewhere) && dlBandwidthPrbs != 6 then
+    some notificationRepetitionCoeff
+  else none
 
 /-- What starts the MCCH acquisition procedure. -/
 inductive McchTrigger where
@@ -120,7 +130,7 @@ def establishMrb (lcid tmgi session : Nat) : List BearerStep :=
   [.establishRlc "9.1.1.4", .configureLogicalChannel lcid, .configurePhysical "pmch-Config",
     .indicateUpperLayers tmgi session]
 
-@[req "REQ-36331-5.8.3.4-001"]
+@[req "REQ-36331-5.8.3.4-001" "REQ-36331-5.8.3.4-002" "REQ-36331-5.8.3.4-003"]
 def releaseMrb (tmgi session : Nat) : List BearerStep :=
   [.releaseRlcMacAndPhysical, .indicateUpperLayers tmgi session]
 
@@ -231,6 +241,9 @@ structure Sent where
   frequencies : List Nat
   prioritised : Bool
   services : List Nat
+  /-- Subcarrier spacing, bandwidth and soft buffer size of the receive only
+  mode frequency of interest. -/
+  receiveOnly : List Nat
   /-- Since it was sent, the UE was connected to a PCell broadcasting neither
   SIB15 nor the ROM indication. -/
   lostSib15 : Bool := false
@@ -255,13 +268,14 @@ def needsSib15 (p : PCell) : Bool := p.sib15
 
 /-- Whether an indication is due because of the frequencies of interest. -/
 @[req "REQ-36331-5.8.5.2-004" "REQ-36331-5.8.5.2-005"]
-def frequencyIndicationDue (last : Option Sent) (frequencies : List Nat) (prioritised : Bool) :
-    Bool :=
+def frequencyIndicationDue (last : Option Sent) (frequencies : List Nat) (prioritised : Bool)
+    (receiveOnly : List Nat) : Bool :=
   match last with
   | none => !frequencies.isEmpty
   | some s =>
     if s.lostSib15 then !frequencies.isEmpty
-    else s.frequencies != frequencies || s.prioritised != prioritised
+    else s.frequencies != frequencies || s.prioritised != prioritised ||
+      s.receiveOnly != receiveOnly
 
 /-- Whether one is due because of the services of interest (SC-PTM): only after
 an earlier indication, and on a PCell with SIB20. -/
@@ -271,8 +285,8 @@ def serviceIndicationDue (last : Option Sent) (p : PCell) (services : List Nat) 
     | none => false
     | some s => s.lostSib20 || s.services != services)
 
-theorem unchanged_interest_is_not_repeated (f : List Nat) (b : Bool) (s : List Nat) :
-    frequencyIndicationDue (some ⟨f, b, s, false, false⟩) f b = false := by
+theorem unchanged_interest_is_not_repeated (f : List Nat) (b : Bool) (s o : List Nat) :
+    frequencyIndicationDue (some ⟨f, b, s, o, false, false⟩) f b o = false := by
   simp [frequencyIndicationDue]
 
 /-! ### The interest indication as a state machine -/
@@ -294,46 +308,47 @@ def Interest.onPCell (i : Interest) (p : PCell) : Interest :=
 /-- The message for the current interest: the services only with SIB20 and a
 frequency of interest. -/
 def Interest.message (i : Interest) (frequencies : List Nat) (prioritised : Bool)
-    (services : List Nat) : Sent :=
+    (services receiveOnly : List Nat) : Sent :=
   ⟨frequencies, prioritised,
-    if i.pcell.sib20 && !frequencies.isEmpty then services else [], false, false⟩
+    if i.pcell.sib20 && !frequencies.isEmpty then services else [], receiveOnly, false, false⟩
 
-/-- The procedure on initiation: send and remember the message when one of the
-conditions holds. -/
-@[req "REQ-36331-5.8.5.2-002"]
+/-- The procedure on initiation: submit and remember the message when one of
+the conditions holds. -/
+@[req "REQ-36331-5.8.5.2-002" "REQ-36331-5.8.5.4-003"]
 def Interest.evaluate (i : Interest) (frequencies : List Nat) (prioritised : Bool)
-    (services : List Nat) : Interest × Option Sent :=
-  let m := i.message frequencies prioritised services
+    (services receiveOnly : List Nat) : Interest × Option Sent :=
+  let m := i.message frequencies prioritised services receiveOnly
   if i.pcell.allowsIndication &&
-      (frequencyIndicationDue i.sent frequencies prioritised ||
+      (frequencyIndicationDue i.sent frequencies prioritised receiveOnly ||
         serviceIndicationDue i.sent i.pcell m.services) then
     ({ i with sent := some m }, some m)
   else (i, none)
 
 /-- A PCell without SIB15 and ROM indication gets no indication. -/
 theorem no_indication_without_broadcast (i : Interest) (f : List Nat) (b : Bool)
-    (s : List Nat) (h : i.pcell.allowsIndication = false) : (i.evaluate f b s).2 = none := by
+    (s o : List Nat) (h : i.pcell.allowsIndication = false) :
+    (i.evaluate f b s o).2 = none := by
   simp [Interest.evaluate, h]
 
 /-- The first indication since entering RRC_CONNECTED always names a
 frequency. -/
-theorem first_indication_has_frequency (p : PCell) (f : List Nat) (b : Bool) (s : List Nat)
-    (m : Sent) (h : (Interest.evaluate ⟨p, none⟩ f b s).2 = some m) : f ≠ [] := by
+theorem first_indication_has_frequency (p : PCell) (f : List Nat) (b : Bool) (s o : List Nat)
+    (m : Sent) (h : (Interest.evaluate ⟨p, none⟩ f b s o).2 = some m) : f ≠ [] := by
   intro he
   subst he
   simp [Interest.evaluate, frequencyIndicationDue, serviceIndicationDue] at h
 
 /-- Evaluating again with the same interest sends nothing. -/
-theorem indication_not_repeated (i : Interest) (f : List Nat) (b : Bool) (s : List Nat) :
-    ((i.evaluate f b s).1.evaluate f b s).2 = none := by
+theorem indication_not_repeated (i : Interest) (f : List Nat) (b : Bool) (s o : List Nat) :
+    ((i.evaluate f b s o).1.evaluate f b s o).2 = none := by
   by_cases h : (i.pcell.allowsIndication &&
-      (frequencyIndicationDue i.sent f b ||
-        serviceIndicationDue i.sent i.pcell (i.message f b s).services)) = true
-  · have h1 : (i.evaluate f b s).1 = { i with sent := some (i.message f b s) } := by
+      (frequencyIndicationDue i.sent f b o ||
+        serviceIndicationDue i.sent i.pcell (i.message f b s o).services)) = true
+  · have h1 : (i.evaluate f b s o).1 = { i with sent := some (i.message f b s o) } := by
       simp only [Interest.evaluate, h, ite_true]
     rw [h1]
     simp [Interest.evaluate, Interest.message, frequencyIndicationDue, serviceIndicationDue]
-  · have h1 : (i.evaluate f b s).1 = i := by
+  · have h1 : (i.evaluate f b s o).1 = i := by
       simp only [Interest.evaluate, h, Bool.false_eq_true, ite_false]
     rw [h1]
     simp only [Interest.evaluate, h, Bool.false_eq_true, ite_false]
@@ -365,7 +380,7 @@ structure InterestIndication where
   receiveOnly : Option (Nat × Nat × Nat)
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.8.5.4-001" "REQ-36331-5.8.5.4-026" "REQ-36331-5.8.5.4-003"]
+@[req "REQ-36331-5.8.5.4-001" "REQ-36331-5.8.5.4-026"]
 def interestIndication (frequencies : List Nat) (prioritised : Bool) (p : PCell)
     (services : List Nat) (receiveOnly : Option (Nat × Nat × Nat)) (bandSupported : Bool) :
     InterestIndication :=
@@ -376,9 +391,8 @@ def interestIndication (frequencies : List Nat) (prioritised : Bool) (p : PCell)
 
 /-! ## SC-PTM (5.8a, in the text of clause 5.8.5.4) -/
 
-/-- SC-MCCH information also changes only between modification periods, and the
-SC-MCCH carries the ongoing sessions. -/
-@[req "REQ-36331-5.8.5.4-004" "REQ-36331-5.8.5.4-005"]
+/-- SC-MCCH information also changes only between modification periods. -/
+@[req "REQ-36331-5.8.5.4-005"]
 def scTransmitted {α : Type} (perPeriod : Nat → α) (m sfn : Nat) : α :=
   transmitted perPeriod m sfn
 
@@ -403,13 +417,19 @@ def scApplies (bl interested receiving optional : Bool) : ScTrigger → Bool
   | .newServiceNotification => bl && receiving && optional
 
 /-- When the acquisition starts. -/
-@[req "REQ-36331-5.8.5.4-010" "REQ-36331-5.8.5.4-011" "REQ-36331-5.8.5.4-027"
-  "REQ-36331-5.8.5.4-028"]
+@[req "REQ-36331-5.8.5.4-010" "REQ-36331-5.8.5.4-027" "REQ-36331-5.8.5.4-028"]
 def scStart (bl : Bool) : ScTrigger → Start
   | .enterCell => .nextRepetitionPeriod
   | .changeNotification _ => if bl then .scheduledByNotifyingPdcch else .notifyingSubframe
   | .periodStartWhileReceiving => .everyModificationPeriod
   | .changeOfReceivedService | .newServiceNotification => .nextModificationPeriod
+
+/-- On a change notification a UE without an ongoing MBMS service acquires at
+once: from the notifying subframe, or, for a BL UE, as scheduled by the
+notifying PDCCH. -/
+@[req "REQ-36331-5.8.5.4-011"]
+def scStartOnNotification (bl ongoingService : Bool) : Option Start :=
+  if ongoingService then none else some (scStart bl (.changeNotification false))
 
 @[req "REQ-36331-5.8.5.4-012" "REQ-36331-5.8.5.4-013"]
 theorem bl_change_starts_next_period (b : Bool) :

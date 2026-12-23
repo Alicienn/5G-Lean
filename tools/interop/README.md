@@ -7,7 +7,8 @@
 own lab runs; the subscriber keys are the public test values of TS 35.207 test set 1.
 
 `lake exe interop` (after generating the ASN.1 schemas, see `tools/README.md`) replays them.
-`traces/expected.txt` pins the known deviations and the rules each capture must exercise;
+`traces/expected.txt` pins the known deviations and the rules each capture must exercise (every rule
+that passes on a capture must be listed);
 `traces/mutations.txt` lists corruptions that must be detected.
 
 ## Producing new captures
@@ -38,6 +39,9 @@ CORE=free5gc F5GC_BIN=/tmp/free5gc PACKETRUSHER=/tmp/packetrusher tools/interop/
 ```
 
 The captures of that core are named `free5gc_<scenario>`.
+
+The failed handovers (`ho_refused`, `ho_cancelled`, `ho_expired`) use the same binary:
+`lab/packetrusher_faults.patch` adds the failures, selected by the scenario.
 
 On a kernel without SCTP (some cloud containers) build `sctp_shim.c` and pass it in `SCTP_SHIM`:
 it carries NGAP over TCP for Open5GS and UERANSIM. PacketRusher is then built with `lab/sctp_over_tcp/`

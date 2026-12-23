@@ -15,7 +15,6 @@ namespace FiveGLean.TS24229
 
 open FiveGLean.Spec
 
-@[req "REQ-24229-5.12.1-001"]
 def lrfIgnoresDomainRule : Bool := true
 
 @[req "REQ-24229-5.12.1-002"]
@@ -62,8 +61,7 @@ def lrfVector (orig icid : Option String) (provider : String) : Header :=
       (icid.map fun i => [pv "icid-value" i]).getD [] }
 
 /-- A 300 with the PSAP contacts, each with the reference identifier as P-Asserted-Identity. -/
-@[req "REQ-24229-5.12.2-001" "REQ-24229-5.12.2-002" "REQ-24229-5.12.2-003"
-  "REQ-24229-5.12.2-006"]
+@[req "REQ-24229-5.12.2-002" "REQ-24229-5.12.2-003" "REQ-24229-5.12.2-006" "REQ-24229-5.12.2-001"]
 def lrfRedirect (r : LrfRequest) (psaps : List String) (reference : Option String)
     (provider : String) : Msg :=
   let asserted : List Param := (reference.map fun x => [pv "P-Asserted-Identity" x]).getD []
@@ -111,8 +109,7 @@ private def lrfVectorOrig (icid provider : String) : Header :=
     params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] }
 
 /-- A subscription to all dialogs of an E-CSCF (600 000 s). -/
-@[req "REQ-24229-5.12.3.1-001" "REQ-24229-5.12.3.1-002" "REQ-24229-5.12.3.1-003"
-  "REQ-24229-5.12.3.1-004"]
+@[req "REQ-24229-5.12.3.1-001" "REQ-24229-5.12.3.1-002" "REQ-24229-5.12.3.1-003"]
 def subscribeAllDialogs (ecscf icid provider : String) : Msg :=
   { start := .request "SUBSCRIBE" ecscf,
     headers := [hdr "Event" "dialog", hdr "Expires" "600000", lrfVectorOrig icid provider] }
@@ -128,7 +125,6 @@ def subscribeDialog (asserted route callId toTag icid provider : String) : Msg :
     headers := [hdr "Route" route, event, hdr "Expires" "86400", lrfVectorOrig icid provider] }
 
 /-- The E-CSCF address: the configured one, else the last Via entry, else the source. -/
-@[req "REQ-24229-5.12.3.1-009"]
 def ecscfAddress (configured lastVia : Option String) (source : String) : String :=
   configured.getD (lastVia.getD source)
 
@@ -158,8 +154,7 @@ def subscribeLocation (ecscf callId remoteTag : String) (once : Bool) (icid prov
     headers := [hdr "Event" "presence", dialog, hdr "Expires" (if once then "0" else "86400"),
       lrfVectorOrig icid provider] }
 
-@[req "REQ-24229-5.12.3.2-005" "REQ-24229-5.12.3.2-006" "REQ-24229-5.12.3.2-007"
-  "REQ-24229-5.12.3.2-008"]
+@[req "REQ-24229-5.12.3.2-005" "REQ-24229-5.12.3.2-009"]
 theorem subscribeLocation_noLocalTag (e c t : String) (o : Bool) (i p : String) :
     ∀ h ∈ (subscribeLocation e c t o i p).headers,
       h.hasParam "local-tag" = false ∧ h.hasParam "term-ioi" = false := by
@@ -169,7 +164,7 @@ theorem subscribeLocation_noLocalTag (e c t : String) (o : Bool) (i p : String) 
     simp [Header.hasParam, Header.param?, hdr, pv, lrfVectorOrig]
 
 /-- The record of the dialog is updated with the notified location. -/
-@[req "REQ-24229-5.12.3.2-009" "REQ-24229-5.12.3.2-010"]
+@[req "REQ-24229-5.12.3.2-010"]
 def onLocationNotify (record : List (String × String)) (dialog location : String) :
     List (String × String) := (dialog, location) :: record.filter (·.1 != dialog)
 
@@ -193,5 +188,21 @@ theorem subscribeAll_vector (e i p : String) :
     ∃ v, (subscribeAll e i p).header? "P-Charging-Vector" = some v ∧
       v.paramValue? "icid-value" = some i ∧ v.paramValue? "orig-ioi" = some ("Type 3" ++ p) :=
   ⟨lrfVectorOrig i p, rfl, rfl, rfl⟩
+
+/-- The subscription has the ICID and a type 3 "orig-ioi" of the sending provider. -/
+@[req "REQ-24229-5.12.3.2-007" "REQ-24229-5.12.3.2-008"]
+theorem subscribeDialog_vector (asserted route callId toTag icid provider : String) :
+    ({ name := "P-Charging-Vector",
+       params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] } : Header) ∈
+      (subscribeDialog asserted route callId toTag icid provider).headers := by
+  simp [subscribeDialog, lrfVectorOrig]
+
+/-- The subscription of the LRF to all dialogs carries no "term-ioi". -/
+@[req "REQ-24229-5.12.3.1-004"]
+theorem subscribeAllDialogs_no_term_ioi (e i p : String) :
+    ∀ h ∈ (subscribeAllDialogs e i p).headers, h.hasParam "term-ioi" = false := by
+  intro h hh
+  simp only [subscribeAllDialogs, List.mem_cons, List.not_mem_nil, or_false] at hh
+  rcases hh with rfl | rfl | rfl <;> simp [lrfVectorOrig, Header.hasParam, Header.param?, hdr, pv]
 
 end FiveGLean.TS24229

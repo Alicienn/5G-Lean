@@ -16,16 +16,14 @@ namespace FiveGLean.TS38213.Sidelink
 
 /-- With interlaced RB transmission a RB set has as many sub-channels as interlaces divided
 by the interlaces per sub-channel. -/
-@[req "REQ-38213-16-005"]
 def interlacedSubchannels (interlacesPerRbSet interlacesPerSubchannel : Nat) : Nat :=
   interlacesPerRbSet / interlacesPerSubchannel
 
 /-- Available slots of a resource pool repeat every 10240 ms. -/
-@[req "REQ-38213-16-006"]
 def resourcePoolPeriodMs : Nat := 10240
 
 /-- SL transmissions are within `length` symbols from the start symbol. -/
-@[req "REQ-38213-16-007" "REQ-38213-16-008"]
+@[req "REQ-38213-16-007"]
 def slSymbolAllowed (start length s : Nat) : Bool := decide (start ≤ s ∧ s < start + length)
 
 /-- The SL BWP is deactivated when the active UL BWP of the same carrier has a different
@@ -37,7 +35,7 @@ def slBwpActive (ulMu slMu : Nat) : Bool := ulMu == slMu
 
 /-- `f_start + k (N_gap + 11) · 12 · 15 kHz · 2^μ`, in kHz: the subcarrier 66 position of a
 repeated S-SS/PSBCH block. -/
-@[req "REQ-38213-16.1-007" "REQ-38213-16.1-011" "REQ-38213-16.1-012" "REQ-38213-16.1-013"]
+@[req "REQ-38213-16.1-007" "REQ-38213-16.1-013"]
 def ssbFreqKHz (fStart k nGap mu : Nat) : Nat := fStart + k * (nGap + 11) * 12 * 15 * 2 ^ mu
 
 /-- Adjacent repetitions are `(N_gap + 11)` resource blocks apart. -/
@@ -48,16 +46,16 @@ theorem ssbFreqKHz_step (f k g mu : Nat) :
   omega
 
 /-- The frequency is taken from the anchor value or from the non-anchor list. -/
-@[req "REQ-38213-16.1-008" "REQ-38213-16.1-009" "REQ-38213-16.1-010"]
+@[req "REQ-38213-16.1-009" "REQ-38213-16.1-010"]
 def fStart (anchor : Bool) (absolute : Nat) (nonAnchor : Nat) : Nat :=
   if anchor then absolute else nonAnchor
 
 /-- Slot of S-SS/PSBCH block `i`: `N_offset + (N_interval + 1) i`. -/
-@[req "REQ-38213-16.1-023" "REQ-38213-16.1-025" "REQ-38213-16.1-026" "REQ-38213-16.1-027"]
+@[req "REQ-38213-16.1-023"]
 def ssbSlot (offset interval i : Nat) : Nat := offset + (interval + 1) * i
 
 /-- Slot of an additional candidate occasion `j` of block `i`. -/
-@[req "REQ-38213-16.1-031" "REQ-38213-16.1-032" "REQ-38213-16.1-033"]
+@[req "REQ-38213-16.1-031"]
 def extraSlot (offset interval gap i j : Nat) : Nat :=
   ssbSlot offset interval i + (gap + 1) * (j + 1)
 
@@ -73,7 +71,6 @@ theorem extraSlot_gt (o n g i j : Nat) : ssbSlot o n i < extraSlot o n g i j := 
   omega
 
 /-- The blocks of one period of 16 frames. -/
-@[req "REQ-38213-16.1-021" "REQ-38213-16.1-022"]
 def periodSlots16 (nPeriod offset interval : Nat) : List Nat :=
   (List.range nPeriod).map (ssbSlot offset interval)
 
@@ -101,13 +98,13 @@ def symbolsPerSlot (ecp : Bool) : Nat := if ecp then 12 else 14
 
 /-- Sidelink UL slots of one pattern: `u_slots 2^Δ + ⌊u_sym 2^Δ / L⌋ + I`, where `I` is 1
 when the remaining symbols reach `L − Y`. -/
-@[req "REQ-38213-16.1-047" "REQ-38213-16.1-051" "REQ-38213-16.1-052" "REQ-38213-16.1-055"]
+@[req "REQ-38213-16.1-047" "REQ-38213-16.1-051" "REQ-38213-16.1-052"]
 def uSl (uSlots uSym delta l y : Nat) : Nat :=
   let s := uSym * 2 ^ delta
   uSlots * 2 ^ delta + s / l + (if l - y ≤ s % l then 1 else 0)
 
 /-- Two patterns: the granularity `w` combines them; `pSlots1 = P 2^μ`. -/
-@[req "REQ-38213-16.1-048" "REQ-38213-16.1-054"]
+@[req "REQ-38213-16.1-048"]
 def uSlTwo (u1 u2 w pSlots1 : Nat) : Nat := u2 / w * ((pSlots1 + 1 + w - 1) / w) + u1 / w
 
 /-- Both patterns can be read back from the combined value, at granularity `w`. -/
@@ -129,7 +126,7 @@ def lsb7 (u : Nat) : List Bool := (List.range 7).map fun i => u.testBit (6 - i)
 
 /-- The bits `a0 .. a11`: all ones for paired or unconfigured PC5 only spectrum, else the
 number of patterns, the period bits and the slots. -/
-@[req "REQ-38213-16.1-037" "REQ-38213-16.1-039" "REQ-38213-16.1-041" "REQ-38213-16.1-042"]
+@[req "REQ-38213-16.1-037" "REQ-38213-16.1-039" "REQ-38213-16.1-041"]
 def psbchBits (allOnes twoPatterns : Bool) (period : List Bool) (u : Nat) : List Bool :=
   if allOnes then List.replicate 12 true else twoPatterns :: period ++ lsb7 u
 

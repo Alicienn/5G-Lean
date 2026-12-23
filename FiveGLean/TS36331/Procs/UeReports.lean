@@ -30,27 +30,37 @@ structure ConnEstFail (α : Type) where
   failedAt : Nat
   contents : α
 
-/-- The report: the stored contents, with the time since the failure. -/
+/-- The report, when asked for and the RPLMN is the stored one: the stored
+contents, with the time since the failure. Not in NB-IoT. -/
 @[req "REQ-36331-5.6.5.3-013" "REQ-36331-5.6.5.3-014"]
-def connEstFailReport {α : Type} (stored : ConnEstFail α) (now : Nat) : Nat × α :=
-  (now - stored.failedAt, stored.contents)
+def connEstFailReport {α : Type} (nbIot requested samePlmn : Bool)
+    (stored : Option (ConnEstFail α)) (now : Nat) : Option (Nat × α) :=
+  if !nbIot && requested && samePlmn then
+    stored.map fun f => (now - f.failedAt, f.contents)
+  else none
 
 /-- `maxCellHistory`. -/
 def maxCellHistory : Nat := 16
 
-/-- The mobility history report: the stored entries and one for the current
-cell with the time spent in it, the oldest entry leaving a full report. -/
-@[req "REQ-36331-5.6.5.3-024" "REQ-36331-5.6.5.3-025"]
-def mobilityHistoryReport (entries : List (Nat × Nat)) (currentCell entered now : Nat) :
+/-- The stored entries and one for the current cell with the time spent in it,
+the oldest entry leaving a full report. -/
+def historyWithCurrentCell (entries : List (Nat × Nat)) (currentCell entered now : Nat) :
     List (Nat × Nat) :=
   Logging.addEntry maxCellHistory entries (currentCell, now - entered)
 
-theorem mobilityHistoryReport_bounded (l : List (Nat × Nat)) (c e n : Nat) :
-    (mobilityHistoryReport l c e n).length ≤ maxCellHistory :=
+/-- The mobility history report, when asked for. Not in NB-IoT. -/
+@[req "REQ-36331-5.6.5.3-024" "REQ-36331-5.6.5.3-025"]
+def mobilityHistoryReport (nbIot requested : Bool) (entries : List (Nat × Nat))
+    (currentCell entered now : Nat) : Option (List (Nat × Nat)) :=
+  if !nbIot && requested then some (historyWithCurrentCell entries currentCell entered now)
+  else none
+
+theorem historyWithCurrentCell_bounded (l : List (Nat × Nat)) (c e n : Nat) :
+    (historyWithCurrentCell l c e n).length ≤ maxCellHistory :=
   Logging.addEntry_bounded _ _ _
 
-theorem mobilityHistoryReport_has_current (l : List (Nat × Nat)) (c e n : Nat) :
-    (mobilityHistoryReport l c e n).getLast? = some (c, n - e) :=
+theorem historyWithCurrentCell_has_current (l : List (Nat × Nat)) (c e n : Nat) :
+    (historyWithCurrentCell l c e n).getLast? = some (c, n - e) :=
   Logging.addEntry_keeps_new _ (by decide) _ _
 
 /-- The reports the UE keeps until the network has them. -/
@@ -71,11 +81,15 @@ structure Response where
   randomAccess : List Nat := []
   deriving Repr, DecidableEq
 
+/-- Idle mode results are sent when asked for, outside NB-IoT, if the stored
+report concerns cells other than the PCell. -/
 @[req "REQ-36331-5.6.5.3-026" "REQ-36331-5.6.5.3-027" "REQ-36331-5.6.5.3-028"]
-def respond (idleRequested : Bool) (raRequested : Bool) (s : Stored) : Response :=
-  { idle := if idleRequested then s.idle else none
-    idleExtended := if idleRequested then s.idleExtended else none
-    idleNr := if idleRequested then s.idleNr else none
+def respond (nbIot idleRequested concernsOtherCells raRequested : Bool) (s : Stored) :
+    Response :=
+  let sendIdle := !nbIot && idleRequested && concernsOtherCells
+  { idle := if sendIdle then s.idle else none
+    idleExtended := if sendIdle then s.idleExtended else none
+    idleNr := if sendIdle then s.idleNr else none
     randomAccess := if raRequested then s.randomAccess else [] }
 
 /-- When lower layers confirm the delivery, the reported data is discarded. -/
@@ -103,20 +117,23 @@ theorem delivered_idle_report_discarded (a : Bool) (r : Response) (s : Stored)
     rcases h with h | h | h <;> simp [h]
   simp only [onDelivery, Bool.not_true, Bool.false_eq_true, ite_false, hs, ite_true, and_self]
 
-theorem delivered_reports_are_not_resent (idle : Bool) (s : Stored) :
-    ∀ x ∈ (respond idle true s).randomAccess,
-      x ∉ (onDelivery true false (respond idle true s) s).randomAccess := by
+theorem delivered_reports_are_not_resent (nbIot idle other : Bool) (s : Stored) :
+    ∀ x ∈ (respond nbIot idle other true s).randomAccess,
+      x ∉ (onDelivery true false (respond nbIot idle other true s) s).randomAccess := by
   intro x hx
   simp only [onDelivery, Bool.not_true, Bool.false_eq_true, ite_false, List.mem_filter,
     Bool.not_eq_true', List.contains_eq_mem, decide_eq_false_iff_not]
   exact fun h => h.2 hx
 
-/-- The flight path report lists the waypoints, with the arrival times when
-requested and known. -/
+/-- The flight path report, when asked for and available: the waypoints, with
+the arrival times when requested and known. Not in NB-IoT. -/
 @[req "REQ-36331-5.6.5.3-030" "REQ-36331-5.6.5.3-031"]
-def flightPathReport (includeTimeStamp : Bool) (waypoints : List (Nat × Option Nat)) :
-    List (Nat × Option Nat) :=
-  waypoints.map fun w => (w.1, if includeTimeStamp then w.2 else none)
+def flightPathReport (nbIot requested includeTimeStamp : Bool)
+    (available : Option (List (Nat × Option Nat))) : Option (List (Nat × Option Nat)) :=
+  if !nbIot && requested then
+    available.map fun waypoints =>
+      waypoints.map fun w => (w.1, if includeTimeStamp then w.2 else none)
+  else none
 
 /-! ## In-device coexistence indication (5.6.9) -/
 
@@ -139,6 +156,9 @@ structure Problems where
   hardwareSharing : Option Nat := none
   mrdcDirection : Option Nat := none
   mrdcCombinations : List (List Nat) := []
+  /-- The MR-DC problem only concerns E-UTRA band combinations already listed
+  for UL CA. -/
+  mrdcOnlyEutraListed : Bool := false
   deriving Repr, DecidableEq
 
 /-- What the UE is configured to report. -/
@@ -148,35 +168,56 @@ structure IdcConfig where
   hardwareSharing : Bool := false
   deriving Repr, DecidableEq
 
+/-- The MR-DC assistance information has something to report. -/
+def mrdcAffected (c : IdcConfig) (p : Problems) : Bool :=
+  c.mrdc && !p.mrdcCombinations.isEmpty && !p.mrdcOnlyEutraListed
+
 /-- The `InDeviceCoexIndication` message: all of the assistance information,
-for the configured parts. The UL CA combinations are mandatory for a WLAN or
-Bluetooth victim; `optional` says whether the UE adds them otherwise. -/
+for the configured and affected parts. The band combinations are mandatory for
+a WLAN or Bluetooth victim; `optional` says whether the UE adds them
+otherwise. -/
 @[req "REQ-36331-5.6.9.3-001" "REQ-36331-5.6.9.3-002" "REQ-36331-5.6.9.3-006"
   "REQ-36331-5.6.9.3-009"]
 def idcMessage (c : IdcConfig) (optional : Bool) (p : Problems) : Problems :=
   { p with
-    victimSystem := if c.ulCa || c.mrdc then p.victimSystem else none
+    victimSystem :=
+      if (c.ulCa && !p.ulCaCombinations.isEmpty) || mrdcAffected c p then p.victimSystem
+      else none
     ulCaCombinations :=
       if c.ulCa && (p.victimWlanOrBt || optional) then p.ulCaCombinations else []
     hardwareSharing := if c.hardwareSharing then p.hardwareSharing else none
-    mrdcDirection := if c.mrdc then p.mrdcDirection else none
+    mrdcDirection := if mrdcAffected c p then p.mrdcDirection else none
     mrdcCombinations :=
-      if c.mrdc && (p.victimWlanOrBt || optional) then p.mrdcCombinations else [] }
+      if mrdcAffected c p && (p.victimWlanOrBt || optional) then p.mrdcCombinations else [] }
 
-@[req "REQ-36331-5.6.9.3-007" "REQ-36331-5.6.9.3-008"]
+@[req "REQ-36331-5.6.9.3-007"]
 theorem ulCa_combinations_mandatory_for_wlan_bt (c : IdcConfig) (o : Bool) (p : Problems)
     (hc : c.ulCa = true) (hv : p.victimWlanOrBt = true) :
     (idcMessage c o p).ulCaCombinations = p.ulCaCombinations := by
   simp [idcMessage, hc, hv]
 
-@[req "REQ-36331-5.6.9.3-010" "REQ-36331-5.6.9.3-011" "REQ-36331-5.6.9.3-012"
-  "REQ-36331-5.6.9.3-013"]
+@[req "REQ-36331-5.6.9.3-010" "REQ-36331-5.6.9.3-011" "REQ-36331-5.6.9.3-012"]
 theorem mrdc_information (c : IdcConfig) (o : Bool) (p : Problems) (hc : c.mrdc = true)
+    (hn : p.mrdcCombinations.isEmpty = false) (hl : p.mrdcOnlyEutraListed = false)
     (hv : p.victimWlanOrBt = true) :
     (idcMessage c o p).victimSystem = p.victimSystem ∧
       (idcMessage c o p).mrdcDirection = p.mrdcDirection ∧
       (idcMessage c o p).mrdcCombinations = p.mrdcCombinations := by
-  simp [idcMessage, hc, hv]
+  simp [idcMessage, mrdcAffected, hc, hn, hl, hv]
+
+/-- For another victim the UL CA combinations are the UE's choice. -/
+@[req "REQ-36331-5.6.9.3-008"]
+theorem ulCa_combinations_optional_otherwise (c : IdcConfig) (o : Bool) (p : Problems)
+    (hu : c.ulCa = true) (hv : p.victimWlanOrBt = false) :
+    (idcMessage c o p).ulCaCombinations = (if o then p.ulCaCombinations else []) := by
+  simp [idcMessage, hu, hv]
+
+/-- The same for the MR-DC combinations. -/
+@[req "REQ-36331-5.6.9.3-013"]
+theorem mrdc_combinations_optional_otherwise (c : IdcConfig) (o : Bool) (p : Problems)
+    (hm : mrdcAffected c p = true) (hv : p.victimWlanOrBt = false) :
+    (idcMessage c o p).mrdcCombinations = (if o then p.mrdcCombinations else []) := by
+  simp [idcMessage, hm, hv]
 
 /-- The TDM information: DRX assistance when the UE has it, the subframe
 patterns otherwise. -/
@@ -188,8 +229,8 @@ def tdmAssistance (drx : Option (Nat × Nat × Nat)) (patterns : Option (List Na
 
 /-- TDM information about the SCG uses the MCG as timing reference. -/
 @[req "REQ-36331-5.6.9.3-005"]
-def tdmTimingReference (aboutScg : Bool) (scgTiming mcgTiming : Nat) : Nat :=
-  if aboutScg then mcgTiming else scgTiming
+def tdmTimingReference (aboutScg : Bool) (groupTiming mcgTiming : Nat) : Nat :=
+  if aboutScg then mcgTiming else groupTiming
 
 /-- Whether to send: the first time when there is a problem, afterwards when the
 information differs from the last message. -/
@@ -203,15 +244,17 @@ def idcDue (last : Option Problems) (current : Problems) : Bool :=
 /-- Send when due: the new record of what was last sent, and the message
 submitted to lower layers. -/
 @[req "REQ-36331-5.6.9.3-014"]
-def idcStep (last : Option Problems) (current : Problems) : Option Problems × Option Problems :=
-  if idcDue last current then (some current, some current) else (last, none)
+def idcStep (c : IdcConfig) (optional : Bool) (last : Option Problems) (p : Problems) :
+    Option Problems × Option Problems :=
+  let message := idcMessage c optional p
+  if idcDue last message then (some message, some message) else (last, none)
 
-theorem idc_not_repeated (p : Problems) (last : Option Problems) :
-    (idcStep (idcStep last p).1 p).2 = none := by
-  have d : idcDue (some p) p = false := by simp [idcDue]
-  by_cases h : idcDue last p = true
+theorem idc_not_repeated (c : IdcConfig) (o : Bool) (p : Problems) (last : Option Problems) :
+    (idcStep c o (idcStep c o last p).1 p).2 = none := by
+  have d : idcDue (some (idcMessage c o p)) (idcMessage c o p) = false := by simp [idcDue]
+  by_cases h : idcDue last (idcMessage c o p) = true
   · simp [idcStep, h, d]
-  · have h' : idcDue last p = false := by simpa using h
+  · have h' : idcDue last (idcMessage c o p) = false := by simpa using h
     simp [idcStep, h']
 
 /-! ## UE assistance information (5.6.10) -/
@@ -228,12 +271,10 @@ change. -/
 def mayInitiate (capable connected justConfigured changed : Bool) : Bool :=
   capable && connected && (justConfigured || changed)
 
-/-- Being configured is enough to initiate, also for the NR SCG deactivation
-preference. -/
+/-- The same for the NR SCG deactivation preference. -/
 @[req "REQ-36331-5.6.10.2-006"]
-theorem mayInitiate_on_configuration (changed : Bool) :
-    mayInitiate true true true changed = true := by
-  simp [mayInitiate]
+def mayInitiateScgDeactivation (supported connected justConfigured changed : Bool) : Bool :=
+  mayInitiate supported connected justConfigured changed
 
 /-- Overheating: once configured, on detecting overheating or its end. -/
 @[req "REQ-36331-5.6.10.2-005"]
@@ -258,17 +299,19 @@ inductive RlmEvent where
   | earlyInSync
   deriving Repr, DecidableEq
 
-/-- An expiry is reported when the prohibit timer of its event is not running,
-and starts it. -/
+/-- When configured to report these events, an expiry is reported when the
+prohibit timer of its event is not running, and starts it. -/
 @[req "REQ-36331-5.6.10.2-014" "REQ-36331-5.6.10.2-015"]
-def onRlmEvent (s : Rlm) : RlmEvent → Rlm × Bool
-  | .earlyOutOfSync => if s.t343 then (s, false) else ({ s with t343 := true }, true)
-  | .earlyInSync => if s.t344 then (s, false) else ({ s with t344 := true }, true)
+def onRlmEvent (configured : Bool) (s : Rlm) : RlmEvent → Rlm × Bool
+  | .earlyOutOfSync =>
+    if !configured || s.t343 then (s, false) else ({ s with t343 := true }, true)
+  | .earlyInSync =>
+    if !configured || s.t344 then (s, false) else ({ s with t344 := true }, true)
 
-theorem rlm_event_not_repeated (s : Rlm) (e : RlmEvent) :
-    (onRlmEvent (onRlmEvent s e).1 e).2 = false := by
+theorem rlm_event_not_repeated (c : Bool) (s : Rlm) (e : RlmEvent) :
+    (onRlmEvent c (onRlmEvent c s e).1 e).2 = false := by
   rcases s with ⟨a, b⟩
-  cases e <;> cases a <;> cases b <;> rfl
+  cases c <;> cases e <;> cases a <;> cases b <;> rfl
 
 /-- The fields of `UEAssistanceInformation`. -/
 inductive Field where
@@ -350,7 +393,7 @@ something: `inN` says that `vN` has contents of its own. -/
 def containers (in1450 in1530 in1610 overheatingScg fr22Scg : Bool) : Containers :=
   let c1610 := in1610 || overheatingScg
   let c1530 := in1530 || c1610
-  ⟨in1450 || c1530, c1530, c1610, fr22Scg⟩
+  ⟨in1450 || c1530, c1530, c1610, overheatingScg && fr22Scg⟩
 
 /-- Once the overheating preference for the SCG is gone, nothing is included for
 its sake. -/
@@ -387,11 +430,12 @@ structure PurBroadcast where
   up5gc : Bool := false
   deriving Repr, DecidableEq
 
-/-- The UE may request PUR when the system information allows it for its core
+/-- A connected UE may request PUR when the system information allows it for its core
 network and transport, and its data fits the largest TBS of its category. -/
 @[req "REQ-36331-5.6.23.2-001" "REQ-36331-5.6.23.2-002"]
-def mayRequestPur (b : PurBroadcast) (fiveGc userPlane : Bool) (macPduBits maxTbs : Nat) : Bool :=
-  (match fiveGc, userPlane with
+def mayRequestPur (b : PurBroadcast) (connected fiveGc userPlane : Bool)
+    (macPduBits maxTbs : Nat) : Bool :=
+  connected && (match fiveGc, userPlane with
     | false, false => b.cpEpc
     | false, true => b.upEpc
     | true, false => b.cp5gc

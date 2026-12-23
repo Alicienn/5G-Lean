@@ -34,7 +34,7 @@ structure Tx where
   indicatorField : Bool
 
 /-- The case of the `P_O`, `α` and loop index of a configured grant transmission. -/
-@[req "REQ-38213-7.1.1-023" "REQ-38213-7.1.1-027" "REQ-38213-7.1.1-030"]
+@[req "REQ-38213-7.1.1-023" "REQ-38213-7.1.1-027" "REQ-38213-7.1.1-030" "REQ-38213-7.1.1-160"]
 def cgCase (t : Tx) : Option Cg :=
   if !(t.twoSets && t.alpha2) then none
   else if t.retransmissionOrActivation && t.indicatorField then some .indicator
@@ -42,7 +42,6 @@ def cgCase (t : Tx) : Option Cg :=
   else if t.retransmissionOrActivation && t.byDci00 then some .dci00
   else none
 
-@[req "REQ-38213-7.1.1-160" "REQ-38213-7.1.1-164" "REQ-38213-7.1.1-167"]
 theorem cgCase_needs_alpha2 (t : Tx) (h : t.alpha2 = false) : cgCase t = none := by
   simp [cgCase, h]
 
@@ -56,7 +55,7 @@ def cgDefaultSource {α : Type} (special cg : Option α) : Option α := special.
 /-- A mapping from the SRI field applies when `SRI-PUSCH-PowerControl` has more than one set
 identifier; with two SRI fields there is one mapping per SRS resource set (`codebook` or
 `nonCodebook`). -/
-@[req "REQ-38213-7.1.1-035" "REQ-38213-7.1.1-037" "REQ-38213-7.1.1-041" "REQ-38213-7.1.1-089"]
+@[req "REQ-38213-7.1.1-035" "REQ-38213-7.1.1-041" "REQ-38213-7.1.1-089"]
 def sriMapping (nIds : Nat) : Bool := 1 < nIds
 
 structure OlpcCase where
@@ -66,12 +65,12 @@ structure OlpcCase where
 
 /-- Two SRI fields and the open-loop indication field with two SRS resource sets: the value of
 each set follows the indication. -/
-@[req "REQ-38213-7.1.1-042" "REQ-38213-7.1.1-045" "REQ-38213-7.1.1-061" "REQ-38213-7.1.1-067"]
+@[req "REQ-38213-7.1.1-042" "REQ-38213-7.1.1-045"]
 def olpcPerSet (c : OlpcCase) (olpc : Option Nat) : Option (P0Source × P0Source) :=
   if c.twoSriFields && c.olpcField && c.twoSets then some (olpcBoth olpc) else none
 
 /-- No SRI field and two SRS resource sets: the indicator decides which sets transmit. -/
-@[req "REQ-38213-7.1.1-054" "REQ-38213-7.1.1-060" "REQ-38213-7.1.1-066" "REQ-38213-7.1.1-174"]
+@[req "REQ-38213-7.1.1-054" "REQ-38213-7.1.1-060" "REQ-38213-7.1.1-066"]
 def noSriSets (hasSri twoSets : Bool) (ind : SetIndicator) : List Nat :=
   if !hasSri && twoSets then selectedSets ind else []
 
@@ -92,20 +91,17 @@ def sriLoops (closedLoop : Nat → Nat) (first second : Nat) : Nat × Nat :=
   (closedLoop first, closedLoop second)
 
 /-- With `twoPUSCH-PC-AdjustmentStates` the two states are kept. -/
-@[req "REQ-38213-7.1.1-179"]
 def adjustmentStates (two : Bool) : List Nat := if two then [0, 1] else [0]
 
 /-! ### Power, path loss and bandwidth -/
 
 /-- The PUSCH power of a transmission with parameter set `j` and adjustment state `l`. -/
-@[req "REQ-38213-7.1.1-001" "REQ-38213-7.1.1-157" "REQ-38213-7.1.1-158"]
 def power (pcmax openLoop tpcState : Int) : Int := min pcmax (openLoop + tpcState)
 
 theorem power_le (a b c : Int) : power a b c ≤ a := Int.min_le_left _ _
 
 /-- Table 7.1.1-1 has a row per TPC command field value with its accumulated and absolute
 values. -/
-@[req "REQ-38213-7.1.1-188" "REQ-38213-7.1.1-215" "REQ-38213-7.1.1-216"]
 def tpcRow (absolute : Bool) (accumulated abs : Int) : Int := if absolute then abs else accumulated
 
 /-- In SBFD symbols the bandwidth counts the RBs in both the BWP and the UL sub-band. -/
@@ -117,10 +113,10 @@ inductive Dci00Rs | pucchSpatial | primaryCellDefault | other
 
 /-- DCI format 0_0 without PUCCH resources (or a spatial setting for them) takes another path
 loss RS. -/
-@[req "REQ-38213-7.1.1-120" "REQ-38213-7.1.1-121" "REQ-38213-7.1.1-122"]
+@[req "REQ-38213-7.1.1-121" "REQ-38213-7.1.1-122"]
 def dci00NoPucch (byDci00 hasPucch : Bool) : Bool := byDci00 && !hasPucch
 
-@[req "REQ-38213-7.1.1-126" "REQ-38213-7.1.1-127" "REQ-38213-7.1.1-128"]
+@[req "REQ-38213-7.1.1-127" "REQ-38213-7.1.1-128"]
 def dci00NoSpatial (byDci00 hasSpatial : Bool) : Bool := byDci00 && !hasSpatial
 
 end FiveGLean.TS38213.PuschCase

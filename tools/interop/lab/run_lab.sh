@@ -7,7 +7,9 @@
 #
 # The handover and service request scenarios (n2_handover, xn_handover,
 # service_request) use PacketRusher as gNBs and UE instead of UERANSIM: set
-# PACKETRUSHER to its binary (see build_packetrusher.sh).
+# PACKETRUSHER to its binary (see build_packetrusher.sh). ho_refused,
+# ho_cancelled and ho_expired are N2 handovers that fail, then succeed when
+# tried again.
 #
 # CORE=free5gc runs free5GC instead of Open5GS. Set F5GC_BIN to the directory
 # written by build_free5gc.sh. The free5GC UPF forwards no packet there, so the
@@ -210,7 +212,7 @@ wrong_slice() { gnb_up; ue_up ue-wrong-slice.yaml; sleep 8; }
 pr_up() {
   : "${PACKETRUSHER:?set PACKETRUSHER to the PacketRusher binary}"
   start packetrusher 172.30.0.32 $UERANSIM --privileged \
-    -v "$PACKETRUSHER:/packetrusher:ro" -- \
+    -v "$PACKETRUSHER:/packetrusher:ro" -e "PR_HO_FAULT=${FAULT:-}" -- \
     "ip addr add 172.30.0.33/24 dev eth0 && exec /packetrusher --config /cfg/packetrusher.yml multi-ue --number-of-ues 1 --number-of-gnbs 2 --control-socket /tmp/pr.sock"
   wait_log packetrusher "control" 20
   sleep 3
@@ -231,6 +233,21 @@ n2_handover() {
   pr ng-handover --target 000008
   pr deregister
 }
+
+# The first handover fails, the second one succeeds: the source context and the
+# chain of security keys must have survived. The control command of the failed
+# handover times out, which is expected.
+failed_handover() { # fault of packetrusher_faults.patch
+  FAULT=$1 pr_up
+  pr ng-handover --target 000009 || true
+  # free5GC does not answer this one after a refused handover (docs/INTEROP.md)
+  pr ng-handover --target 000009 || [ "${CORE:-open5gs}" = free5gc ]
+  pr deregister
+}
+
+ho_refused() { failed_handover refuse; }   # the target answers HANDOVER FAILURE
+ho_cancelled() { failed_handover cancel; } # the source cancels after HANDOVER COMMAND
+ho_expired() { failed_handover silent; }   # the target is silent, TNGRELOCprep expires
 
 xn_handover() {
   pr_up

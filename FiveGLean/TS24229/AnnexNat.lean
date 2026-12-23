@@ -53,7 +53,7 @@ theorem ue_asks_rport (p : Bool) (u : NatUe) (h : u.udp = true) :
     flag "rport" ∈ (natRegisterVia p u).params := by
   simp [natRegisterVia, h]
 
-@[req "REQ-24229-F.2.1.2.2-001" "REQ-24229-F.2.1.2.2-002" "REQ-24229-F.2.1.2.2-003"]
+@[req "REQ-24229-F.2.1.2.2-003"]
 theorem unprotected_contact_private (u : NatUe) :
     (natRegisterContact false u).value = "sip:" ++ u.privateHost := rfl
 
@@ -73,7 +73,8 @@ def publicSentByHost (fqdn : Option String) (resolves : String → Bool) (public
   | some f => if resolves f then f else publicIp
   | none => publicIp
 
-@[req "REQ-24229-F.2.1.2.2-006" "REQ-24229-F.2.1.2.2-011"]
+@[req "REQ-24229-F.2.1.2.2-006" "REQ-24229-F.2.1.2.2-011" "REQ-24229-F.2.1.4.1-006"
+  "REQ-24229-F.2.1.4.2-005"]
 theorem publicSentByHost_resolves (f : Option String) (res : String → Bool) (ip : String)
     (h : publicSentByHost f res ip ≠ ip) :
     ∃ n, f = some n ∧ res n = true ∧ publicSentByHost f res ip = n := by
@@ -105,7 +106,6 @@ theorem via_keep (p : Bool) (u : NatUe) (h : u.keepConfiguredOff = false) :
 /-- With IMS AKA the Security-Client header field offers two pairs of security associations,
 with the "ipsec-3gpp" mechanism, the integrity and encryption algorithms (syntax of annex H
 of TS 33.203), and both transport and UDP encapsulated tunnel modes. -/
-@[req "REQ-24229-F.2.1.2.2-016"]
 structure NatSecurityClient where
   mechanism : String := "ipsec-3gpp"
   saPairs : Nat := 2
@@ -115,12 +115,11 @@ structure NatSecurityClient where
 
 def natSecurityClient : NatSecurityClient := {}
 
-@[req "REQ-24229-F.2.1.2.2-013" "REQ-24229-F.2.1.2.2-014" "REQ-24229-F.2.1.2.2-015"
-  "REQ-24229-F.2.1.2.2-017"]
+@[req "REQ-24229-F.2.1.2.2-015" "REQ-24229-F.2.1.2.2-017"]
 theorem security_client_offer :
     natSecurityClient.mechanism = "ipsec-3gpp" ∧ natSecurityClient.saPairs = 2 := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-F.2.1.2.2-018" "REQ-24229-F.2.1.2.2-019"]
+@[req "REQ-24229-F.2.1.2.2-019"]
 theorem offers_both_modes :
     natSecurityClient.algorithmsAnnounced = true ∧
       natSecurityClient.modes = ["trans", "UDP-enc-tun"] := ⟨rfl, rfl⟩
@@ -155,21 +154,20 @@ def natContactTransport (behindNat useTcp : Bool) : Option String :=
   if behindNat && useTcp then some "tcp" else none
 
 /-- A 401, protected or not, leads to the authentication procedures of annex F.2.1.2.5. -/
-@[req "REQ-24229-F.2.1.2.2-026"]
 def natUnauthorizedClause (_integrityProtected : Bool) : String := "F.2.1.2.5"
 
-/-- A 400 with warning 301 "incompatible network address format" makes the UE pick new ports
-and register again. -/
+/-- A 400 with warning 301 "incompatible network address format" to a REGISTER without a
+challenge response: new ports on the initial registration, a new client port on a
+reregistration. -/
 @[req "REQ-24229-F.2.1.2.2-027" "REQ-24229-F.2.1.2.4-010"]
-def onIncompatibleAddress (behindNat challengeAnswered : Bool) : List String :=
+def onIncompatibleAddress (behindNat reregistration : Bool) : List String :=
   if !behindNat then []
-  else if challengeAnswered then ["new-client-port", "resend-register"]
+  else if reregistration then ["new-client-port", "resend-register"]
   else ["new-server-port", "new-client-port", "initial-register"]
 
 /-! ## Reregistration (annex F.2.1.2.4) -/
 
-@[req "REQ-24229-F.2.1.2.4-001" "REQ-24229-F.2.1.2.4-002" "REQ-24229-F.2.1.2.4-003"
-  "REQ-24229-F.2.1.2.4-005"]
+@[req "REQ-24229-F.2.1.2.4-003"]
 theorem reregister_contact (u : NatUe) :
     (natRegisterContact true u).value = "sip:" ++ u.publicHost ∧
       u.instanceId.toList.map (pv "+sip.instance") <+: (natRegisterContact true u).params ∧
@@ -177,12 +175,13 @@ theorem reregister_contact (u : NatUe) :
   refine ⟨rfl, List.prefix_append _ _, ?_⟩
   simp [natRegisterContact]
 
-@[req "REQ-24229-F.2.1.2.4-004" "REQ-24229-F.2.1.2.4-008"]
+@[req "REQ-24229-F.2.1.2.4-004" "REQ-24229-F.2.1.2.4-008" "REQ-24229-K.2.1.4.1-009"
+  "REQ-24229-K.2.1.4.2-003"]
 theorem reregister_unresolved_fqdn (f ip : String) :
     publicSentByHost (some f) (fun _ => false) ip = ip := rfl
 
 /-- The Via of a reregistration carries the public address and keeps "keep". -/
-@[req "REQ-24229-F.2.1.2.4-007" "REQ-24229-F.2.1.2.4-009"]
+@[req "REQ-24229-F.2.1.2.4-007"]
 theorem reregister_via (u : NatUe) (h : u.keepConfiguredOff = false) :
     (natRegisterVia true u).value = u.publicHost ∧
       flag "keep" ∈ (natRegisterVia true u).params :=
@@ -204,8 +203,7 @@ def natChallengeAnswer (challengeCallId privateId previousClient server : String
   { callId := challengeCallId, privateId, securityClient := previousClient,
     securityVerify := server }
 
-@[req "REQ-24229-F.2.1.2.5.1-001" "REQ-24229-F.2.1.2.5.1-002" "REQ-24229-F.2.1.2.5.1-003"
-  "REQ-24229-F.2.1.2.5.1-004"]
+@[req "REQ-24229-F.2.1.2.5.1-003"]
 theorem answer_on_temporary (c i p s : String) :
     (natChallengeAnswer c i p s).temporaryAssociation = true ∧
       (natChallengeAnswer c i p s).privateId = i := ⟨rfl, rfl⟩
@@ -218,12 +216,13 @@ theorem answer_keeps_call_id (c i p s : String) :
 
 /-- A lost or forbidden answer fails the registration; the temporary associations are dropped
 and the old ones kept. -/
+@[req "REQ-24229-5.1.1.5.1-024" "REQ-24229-5.1.1.5.1-025"]
 def onFailedAnswer (status : Option Nat) (oldSetActive : Bool) : List String :=
   if status = some 200 then []
   else ["delete-temporary-sa", "keep-old-sa"] ++
     (if oldSetActive then [] else ["unprotected-register"])
 
-@[req "REQ-24229-F.2.1.2.5.1-008" "REQ-24229-F.2.1.2.5.1-009"]
+@[req "REQ-24229-F.2.1.2.5.1-009"]
 theorem forbidden_fails : onFailedAnswer (some 403) true = ["delete-temporary-sa", "keep-old-sa"] ∧
     onFailedAnswer none true = ["delete-temporary-sa", "keep-old-sa"] := ⟨rfl, rfl⟩
 
@@ -237,7 +236,6 @@ theorem inactive_old_set_restarts :
 def natDeregisterContact (star : Bool) (uris : List String) : List String :=
   if star then ["*"] else uris
 
-@[req "REQ-24229-F.2.1.2.6-001" "REQ-24229-F.2.1.2.6-002" "REQ-24229-F.2.1.2.6-003"]
 theorem deregister_contacts (uris : List String) :
     natDeregisterContact true uris = ["*"] ∧ natDeregisterContact false uris = uris := ⟨rfl, rfl⟩
 
@@ -273,7 +271,7 @@ def natContact (pubGruu tempGruu : Option String) (privacy inDialog : Bool)
 theorem contact_in_dialog (p t : Option String) (priv : Bool) (g ip : String) (n : Nat) :
     natContact p t priv true (some g) ip n = g := rfl
 
-@[req "REQ-24229-F.2.1.4.1-003" "REQ-24229-F.2.1.4.2-001" "REQ-24229-F.2.1.4.2-002"]
+@[req "REQ-24229-F.2.1.4.2-002"]
 theorem contact_with_privacy (p : Option String) (t ip : String) (n : Nat) :
     natContact p (some t) true false none ip n = t := rfl
 
@@ -286,11 +284,10 @@ theorem contact_without_gruu (priv dlg : Bool) (ip : String) (n : Nat) :
 def natRequestVia (publicIp : String) (port : Nat) : Header :=
   hdr "Via" (publicIp ++ ":" ++ toString port)
 
-@[req "REQ-24229-F.2.1.4.1-001" "REQ-24229-F.2.1.4.1-002"]
+@[req "REQ-24229-F.2.1.4.1-002"]
 theorem request_via (ip : String) (n : Nat) :
     (natRequestVia ip n).value = ip ++ ":" ++ toString n := rfl
 
-@[req "REQ-24229-F.2.1.4.1-006" "REQ-24229-F.2.1.4.2-005"]
 theorem request_unresolved_fqdn (ip : String) :
     publicSentByHost none (fun _ => true) ip = ip := rfl
 
@@ -298,13 +295,12 @@ theorem request_unresolved_fqdn (ip : String) :
 def natDiscards (integrityProtected inRegistration : Bool) : Bool :=
   !integrityProtected && !inRegistration
 
-@[req "REQ-24229-F.2.1.4.1-007" "REQ-24229-F.2.1.4.2-006"]
+@[req "REQ-24229-F.2.1.4.1-007" "REQ-24229-F.2.1.4.2-006" "REQ-24229-K.2.1.4.2-004"]
 theorem unprotected_discarded (p r : Bool) :
     natDiscards p r = true ↔ p = false ∧ r = false := by
   cases p <;> cases r <;> decide
 
 /-- A transaction timeout may be treated as the expiry of timer F. -/
-@[req "REQ-24229-F.2.1.4.1-008"]
 def natOnTransactionTimeout (asTimerF : Bool) : Option String :=
   if asTimerF then some "timer-f-procedures" else none
 
@@ -318,6 +314,7 @@ structure NatBinding where
   deriving DecidableEq, Repr
 
 /-- Two UEs behind the same NAT must not share a protected port. -/
+@[req "REQ-24229-F.2.2.2-023"]
 def portClash (registered : List NatBinding) (b : NatBinding) : Bool :=
   registered.any fun r =>
     r.publicIp == b.publicIp && (r.serverPort == b.serverPort || r.clientPort == b.clientPort)
@@ -346,16 +343,14 @@ def pcscfUnprotected (registered : List NatBinding) (r : UnprotectedRegister) :
   else if portClash registered r.binding then .reject 400
   else .forward (r.sentByIsFqdn || r.sentBy != r.source)
 
-@[req "REQ-24229-F.2.2.2-001" "REQ-24229-F.2.2.2-002" "REQ-24229-F.2.2.2-003"
-  "REQ-24229-F.2.2.2-004"]
+@[req "REQ-24229-F.2.2.2-003" "REQ-24229-F.2.2.2-004"]
 theorem missing_security_client (regs : List NatBinding) (r : UnprotectedRegister)
     (h : r.hasSecurityClient = false) : pcscfUnprotected regs r = .reject 400 := by
   simp [pcscfUnprotected, h]
 
 /-- With UDP encapsulation and a sent-by that is an FQDN or differs from the source, the
 forwarded request gets "received". -/
-@[req "REQ-24229-F.2.2.2-005" "REQ-24229-F.2.2.2-006" "REQ-24229-F.2.2.2-007"
-  "REQ-24229-F.2.2.2-011"]
+@[req "REQ-24229-F.2.2.2-011"]
 theorem unprotected_forwarded (regs : List NatBinding) (r : UnprotectedRegister)
     (h1 : r.hasSecurityClient = true) (h2 : r.udpEncTun = true)
     (h3 : portClash regs r.binding = false) :
@@ -373,7 +368,7 @@ theorem rport_is_source_port (n : Bool) (s : String) (p : Nat) :
     ("rport", toString p) ∈ viaParameters n true s p := by
   simp [viaParameters]
 
-@[req "REQ-24229-F.2.2.2-009" "REQ-24229-F.2.2.2-010"]
+@[req "REQ-24229-F.2.2.2-009"]
 theorem clash_is_rejected (regs : List NatBinding) (r : UnprotectedRegister)
     (h1 : r.hasSecurityClient = true) (h2 : r.udpEncTun = true)
     (h3 : portClash regs r.binding = true) : pcscfUnprotected regs r = .reject 400 := by
@@ -393,6 +388,7 @@ structure ProtectedRegister where
 
 /-- On a temporary association the two security header fields must mirror what was sent and
 received; on an established one new Security-Client values must be present and clash free. -/
+@[req "REQ-24229-F.2.2.2-013" "REQ-24229-F.2.2.2-017" "REQ-24229-F.2.2.2-018"]
 def pcscfProtected (r : ProtectedRegister) : NatRegisterAction :=
   if r.temporarySa then
     match r.securityVerify, r.securityClient with
@@ -403,8 +399,7 @@ def pcscfProtected (r : ProtectedRegister) : NatRegisterAction :=
     | some _ => if r.clashes then .reject 400 else .forward false
     | none => .reject 400
 
-@[req "REQ-24229-F.2.2.2-012" "REQ-24229-F.2.2.2-014" "REQ-24229-F.2.2.2-015"
-  "REQ-24229-F.2.2.2-016"]
+@[req "REQ-24229-F.2.2.2-015" "REQ-24229-F.2.2.2-016"]
 theorem temporary_needs_both (r : ProtectedRegister) (h : r.temporarySa = true)
     (hm : r.securityVerify = none ∨ r.securityClient = none) :
     pcscfProtected r = .reject 400 := by
@@ -412,7 +407,6 @@ theorem temporary_needs_both (r : ProtectedRegister) (h : r.temporarySa = true)
   · simp [pcscfProtected, h, hm]
   · cases hv : r.securityVerify <;> simp [pcscfProtected, h, hm, hv]
 
-@[req "REQ-24229-F.2.2.2-013" "REQ-24229-F.2.2.2-017" "REQ-24229-F.2.2.2-018"]
 theorem mismatch_is_rejected (r : ProtectedRegister) (v c : String) (h : r.temporarySa = true)
     (hv : r.securityVerify = some v) (hc : r.securityClient = some c) (hne : v ≠ r.sentServer) :
     pcscfProtected r = .reject 400 := by
@@ -422,17 +416,15 @@ theorem mismatch_is_rejected (r : ProtectedRegister) (v c : String) (h : r.tempo
 def pcscfStripped (securityHeaders : List String) : List String :=
   securityHeaders.filter fun h => h != "Security-Verify" && h != "Security-Client"
 
-@[req "REQ-24229-F.2.2.2-019" "REQ-24229-F.2.2.2-021" "REQ-24229-F.2.2.2-025"]
+@[req "REQ-24229-F.2.2.2-019" "REQ-24229-F.2.2.2-021"]
 theorem stripped_headers (hs : List String) :
     "Security-Verify" ∉ pcscfStripped hs ∧ "Security-Client" ∉ pcscfStripped hs := by
   simp [pcscfStripped, List.mem_filter]
 
-@[req "REQ-24229-F.2.2.2-020" "REQ-24229-F.2.2.2-022"]
 theorem established_needs_client (r : ProtectedRegister) (h : r.temporarySa = false)
     (hc : r.securityClient = none) : pcscfProtected r = .reject 400 := by
   simp [pcscfProtected, h, hc]
 
-@[req "REQ-24229-F.2.2.2-023" "REQ-24229-F.2.2.2-024"]
 theorem established_clash (r : ProtectedRegister) (h : r.temporarySa = false)
     (c : String) (hc : r.securityClient = some c) (hk : r.clashes = true) :
     pcscfProtected r = .reject 400 := by
@@ -456,7 +448,6 @@ def usesUdpEncapsulation (f : ChallengeFacts) : Bool :=
   else f.oldSaUdpEncap
 
 /-- Without a sign of the NAT the procedures of clause 5.2.2.2 apply. -/
-@[req "REQ-24229-F.2.2.2-051"]
 theorem no_received_plain (f : ChallengeFacts) (h : f.toUnprotected = true)
     (h2 : f.receivedParam = false) : usesUdpEncapsulation f = false := by
   simp [usesUdpEncapsulation, h, h2]
@@ -481,40 +472,35 @@ def forwardChallenge (securityServer : String) (resp : Msg) : Challenged :=
   on401Aka securityServer resp
 
 /-- The keys never reach the UE. -/
-@[req "REQ-24229-F.2.2.2-028" "REQ-24229-F.2.2.2-029" "REQ-24229-F.2.2.2-041"
-  "REQ-24229-F.2.2.2-042"]
+@[req "REQ-24229-F.2.2.2-029" "REQ-24229-F.2.2.2-042"]
 theorem forwardChallenge_no_keys (s : String) (resp : Msg) :
     ∀ h ∈ (forwardChallenge s resp).toUe.headers, h.name = "WWW-Authenticate" →
       h.hasParam "ck" = false ∧ h.hasParam "ik" = false := on401Aka_no_keys s resp
 
 /-- To an unprotected REGISTER: new temporary associations with an open port_Uenc. -/
-@[req "REQ-24229-F.2.2.2-026" "REQ-24229-F.2.2.2-027" "REQ-24229-F.2.2.2-030"
-  "REQ-24229-F.2.2.2-031"]
+@[req "REQ-24229-F.2.2.2-027" "REQ-24229-F.2.2.2-031"]
 theorem unprotected_reply_setup (t : Nat) :
     (challengeReply none t).deleteTemporary = true ∧
       (challengeReply none t).mechanism = "ipsec-3gpp" := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-F.2.2.2-032" "REQ-24229-F.2.2.2-033" "REQ-24229-F.2.2.2-034"
-  "REQ-24229-F.2.2.2-035"]
+@[req "REQ-24229-F.2.2.2-033" "REQ-24229-F.2.2.2-035" "REQ-24229-K.2.2.2.2-021"]
 theorem unprotected_reply_leaves_port (t : Nat) :
     (challengeReply none t).modes = ["UDP-enc-tun"] ∧ (challengeReply none t).portUenc = none :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-24229-F.2.2.2-036" "REQ-24229-F.2.2.2-037"]
+@[req "REQ-24229-F.2.2.2-036"]
 theorem unprotected_reply_lifetime (t : Nat) :
     (challengeReply none t).lifetime = t ∧ (challengeReply none t).overOldSa = false :=
   ⟨rfl, rfl⟩
 
 /-- To a REGISTER protected by an old UDP encapsulated set: same port_Uenc, sent over the old
 set. -/
-@[req "REQ-24229-F.2.2.2-039" "REQ-24229-F.2.2.2-040" "REQ-24229-F.2.2.2-043"
-  "REQ-24229-F.2.2.2-044"]
+@[req "REQ-24229-F.2.2.2-040" "REQ-24229-F.2.2.2-044"]
 theorem protected_reply_setup (p t : Nat) :
     (challengeReply (some p) t).deleteTemporary = true ∧
       (challengeReply (some p) t).mechanism = "ipsec-3gpp" := ⟨rfl, rfl⟩
 
-@[req "REQ-24229-F.2.2.2-045" "REQ-24229-F.2.2.2-046" "REQ-24229-F.2.2.2-047"
-  "REQ-24229-F.2.2.2-048"]
+@[req "REQ-24229-F.2.2.2-046" "REQ-24229-F.2.2.2-048"]
 theorem protected_reply_keeps_port (p t : Nat) :
     (challengeReply (some p) t).modes = ["UDP-enc-tun"] ∧
       (challengeReply (some p) t).portUenc = some p := ⟨rfl, rfl⟩
@@ -530,13 +516,13 @@ def natResponseTarget (tcp : Bool) (received : String) (rport : Nat) : Option (S
   if tcp then none else some (received, rport)
 
 /-- The P-CSCF supports symmetric response routeing. -/
-@[req "REQ-24229-F.2.2.1-001" "REQ-24229-F.2.2.2-038"]
+@[req "REQ-24229-F.2.2.1-001"]
 theorem udp_response_to_source (r : String) (p : Nat) :
     natResponseTarget false r p = some (r, p) := rfl
 
 /-! ## P-CSCF registration handling (annex F.4.2) -/
 
-@[req "REQ-24229-F.4.2-001" "REQ-24229-F.4.2-002"]
+@[req "REQ-24229-F.4.2-002" "REQ-24229-F.4.3.2-002"]
 theorem received_added (rp : Bool) (s : String) (p : Nat) :
     ("received", s) ∈ viaParameters true rp s p ∧
       (rp = true → ("rport", toString p) ∈ viaParameters true rp s p) := by
@@ -546,15 +532,14 @@ theorem received_added (rp : Bool) (s : String) (p : Nat) :
     simp [viaParameters]
 
 /-- Keep-alive support is indicated back to a UE that offered it. -/
-@[req "REQ-24229-F.4.2-003"]
 def pcscfOffersKeep (ueSupportsKeep : Bool) : Bool := ueSupportsKeep
 
 /-- A refresh is not forwarded while the P-CSCF timer is in its first half, unless it changes
 capabilities. -/
+@[req "REQ-24229-F.4.2-004"]
 def pcscfForwardsRefresh (timerRunning inHalfTime changesCapabilities : Bool) : Bool :=
   !timerRunning || !inHalfTime || changesCapabilities
 
-@[req "REQ-24229-F.4.2-004"]
 theorem early_refresh_held : pcscfForwardsRefresh true true false = false := rfl
 
 /-- A refresh that is not forwarded is answered from the previous 200 (OK). -/
@@ -573,17 +558,16 @@ def ueExpires (udp : Bool) (granted udpValue : Nat) : Nat :=
   if udp then min granted udpValue else granted
 
 /-- The P-CSCF registration timer: 600 s when the S-CSCF value exceeds 1200 s, else half. -/
+@[req "REQ-24229-F.4.2-008"]
 def pcscfRegistrationTimer (granted : Nat) : Nat :=
   if 1200 < granted then 600 else granted / 2
 
-@[req "REQ-24229-F.4.2-008"]
 theorem registration_timer_bounds (g : Nat) : pcscfRegistrationTimer g ≤ 600 := by
   unfold pcscfRegistrationTimer
   split <;> omega
 
 /-- With several IP contacts the one with the highest qvalue is kept, or one chosen by local
 policy when the qvalues do not decide. -/
-@[req "REQ-24229-F.4.2-009" "REQ-24229-F.4.2-010" "REQ-24229-F.4.2-011"]
 def natChosenContact (contacts : List (String × Nat)) (policyChoice : String) : String :=
   match contacts with
   | [] => policyChoice
@@ -598,7 +582,7 @@ def natChosenContact (contacts : List (String × Nat)) (policyChoice : String) :
 theorem register_response_udp (r : String) (p : Nat) :
     natResponseTarget false r p = some (r, p) := rfl
 
-@[req "REQ-24229-F.4.2-014" "REQ-24229-F.4.2-015"]
+@[req "REQ-24229-F.4.2-014"]
 theorem tcp_reuses_connection (r : String) (p : Nat) : natResponseTarget true r p = none := rfl
 
 /-! ## P-CSCF dialogs behind a NAT (annex F.4.3) -/
@@ -608,31 +592,30 @@ address, else (a GRUU) that of the REGISTER Contact. -/
 def natBindingAddress (contactIp : Option (String × Nat)) (saved : String × Nat) : String × Nat :=
   contactIp.getD saved
 
-@[req "REQ-24229-F.4.3.2-001" "REQ-24229-F.4.3.2-002" "REQ-24229-F.4.3.2-003"]
+@[req "REQ-24229-F.4.3.2-003"]
 theorem binding_from_contact (a saved : String × Nat) : natBindingAddress (some a) saved = a := rfl
 
 @[req "REQ-24229-F.4.3.2-004"]
 theorem binding_from_register (saved : String × Nat) : natBindingAddress none saved = saved := rfl
 
-@[req "REQ-24229-F.4.3.2-005" "REQ-24229-F.4.3.2-006" "REQ-24229-F.4.3.2-007"
-  "REQ-24229-F.4.3.2-008"]
+@[req "REQ-24229-F.4.3.2-005" "REQ-24229-F.4.3.2-006" "REQ-24229-F.4.3.2-007"]
 theorem dialog_response_target (tcp : Bool) (r : String) (p : Nat) :
     natResponseTarget tcp r p = if tcp then none else some (r, p) := rfl
 
-@[req "REQ-24229-F.4.3.2-009" "REQ-24229-F.4.3.2-010" "REQ-24229-F.4.3.2-011"
-  "REQ-24229-F.4.3.2-012"]
+@[req "REQ-24229-F.4.3.2-010"]
 theorem subsequent_via (rp : Bool) (s : String) (p : Nat) :
     ("received", s) ∈ viaParameters true rp s p := by
   simp [viaParameters]
 
 /-- A request for a private address goes to the NAT address bound to it, over the TCP
 connection when there is one. -/
+@[req "REQ-24229-F.4.3.2-013" "REQ-24229-F.4.3.3-001" "REQ-24229-F.4.3.3-010"
+  "REQ-24229-F.4.3.3-012"]
 def natDeliver (tcpAvailable : Bool) (bindings : List ((String × Nat) × (String × Nat)))
     (privateAddress : String × Nat) : Option (String × Nat) :=
   if tcpAvailable then none else bindings.lookup privateAddress
 
-@[req "REQ-24229-F.4.3.2-013" "REQ-24229-F.4.3.2-015" "REQ-24229-F.4.3.2-016"
-  "REQ-24229-F.4.3.2-017"]
+@[req "REQ-24229-F.4.3.2-015" "REQ-24229-F.4.3.2-016"]
 theorem deliver_uses_binding (p q : String × Nat) :
     natDeliver false [(p, q)] p = some q := by
   simp [natDeliver]
@@ -641,20 +624,17 @@ theorem deliver_uses_binding (p q : String × Nat) :
 theorem deliver_over_tcp (b : List ((String × Nat) × (String × Nat))) (p : String × Nat) :
     natDeliver true b p = none := rfl
 
-@[req "REQ-24229-F.4.3.3-001" "REQ-24229-F.4.3.3-003" "REQ-24229-F.4.3.3-004"
-  "REQ-24229-F.4.3.3-005"]
+@[req "REQ-24229-F.4.3.3-003" "REQ-24229-F.4.3.3-004"]
 theorem terminating_deliver (b : List ((String × Nat) × (String × Nat))) (p q : String × Nat) :
     natDeliver false ((p, q) :: b) p = some q := by
   simp [natDeliver]
 
-@[req "REQ-24229-F.4.3.3-006" "REQ-24229-F.4.3.3-007" "REQ-24229-F.4.3.3-008"
-  "REQ-24229-F.4.3.3-009"]
+@[req "REQ-24229-F.4.3.3-007"]
 theorem terminating_via (rp : Bool) (s : String) (p : Nat) :
     viaParameters true rp s p =
       ("received", s) :: if rp then [("rport", toString p)] else [] := rfl
 
-@[req "REQ-24229-F.4.3.3-010" "REQ-24229-F.4.3.3-012" "REQ-24229-F.4.3.3-013"
-  "REQ-24229-F.4.3.3-014"]
+@[req "REQ-24229-F.4.3.3-013"]
 theorem subsequent_deliver_only_bound (b : List ((String × Nat) × (String × Nat)))
     (p q : String × Nat) (h : natDeliver false b p = some q) : b.lookup p = some q := h
 
@@ -671,5 +651,27 @@ def natMediaKeepalives (sdpReceived : Bool) (udpStreams : List Nat) : List Nat :
 @[req "REQ-24229-F.5-002" "REQ-24229-F.5-003"]
 theorem every_stream_kept_alive (streams : List Nat) :
     natMediaKeepalives true streams = streams := rfl
+
+/-- The check of the security association in the procedures of annex K. -/
+@[req "REQ-24229-K.2.2.2.2-005" "REQ-24229-K.2.2.2.2-010"]
+def pcscfProtectedOutbound (r : ProtectedRegister) : NatRegisterAction := pcscfProtected r
+
+/-- The temporary security associations live for the temporary SIP level lifetime, with or
+without an old set. -/
+@[req "REQ-24229-F.2.2.2-034" "REQ-24229-F.2.2.2-047"]
+theorem challengeReply_lifetime (old : Option Nat) (t : Nat) :
+    (challengeReply old t).lifetime = t := rfl
+
+/-- A "rejected" or "deactivated" event removes the registration details. -/
+@[req "REQ-24229-K.2.1.2.7-001"]
+theorem removing_events :
+    "remove-registration" ∈ natOnRegistrationEvent "rejected" ∧
+      "remove-registration" ∈ natOnRegistrationEvent "deactivated" := by
+  decide
+
+/-- The answer to the challenge is sent over the temporary set of security associations. -/
+@[req "REQ-24229-K.2.1.2.5.1-003"]
+theorem answer_uses_temporary (c i p s : String) :
+    (natChallengeAnswer c i p s).temporaryAssociation = true := rfl
 
 end FiveGLean.TS24229

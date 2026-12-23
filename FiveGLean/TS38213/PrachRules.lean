@@ -26,7 +26,6 @@ structure Config where
 
 /-- The PRACH uses the selected format and power, on one occasion or on a set of repetitions
 with the same spatial filter. -/
-@[req "REQ-38213-8.1-006"]
 def occasionsUsed (repetitions : Nat) (set : List Nat) : List Nat := set.take repetitions
 
 theorem occasionsUsed_length (r : Nat) (s : List Nat) : (occasionsUsed r s).length ≤ r :=
@@ -36,12 +35,11 @@ theorem occasionsUsed_length (r : Nat) (s : List Nat) : (occasionsUsed r s).leng
 
 /-- Adaptation parameters are optional, and both configurations use the same preamble
 format. -/
-@[req "REQ-38213-8.1-007" "REQ-38213-8.1-009"]
+@[req "REQ-38213-8.1-009"]
 def formatsOk (common : Nat) (adapt : Option Nat) : Bool := adapt.all (· == common)
 
 /-- Table 8.1-0: mask index `i` of 0 to 3 is the first half, quarter, eighth or sixteenth of
 the association periods of `K_mask` association pattern periods. -/
-@[req "REQ-38213-8.1-010" "REQ-38213-8.1-011" "REQ-38213-8.1-012"]
 def maskFraction (index : Nat) : Option Nat := if index < 4 then some (2 ^ (index + 1)) else none
 
 theorem maskFraction_table : maskFraction 0 = some 2 ∧ maskFraction 1 = some 4 ∧
@@ -50,7 +48,7 @@ theorem maskFraction_table : maskFraction 0 = some 2 ∧ maskFraction 1 = some 4
 /-- Adapted occasions are available when a DCI format 1_0 with P-RNTI or C-RNTI indicates it;
 with P-RNTI for `validityDurationForRACH-Adaptation` from the first frame of the SI
 modification period. -/
-@[req "REQ-38213-8.1-017" "REQ-38213-8.1-018"]
+@[req "REQ-38213-8.1-018"]
 def adaptedAvailable (indicated : Bool) (start duration frame : Nat) : Bool :=
   indicated && start ≤ frame && frame < start + duration
 
@@ -80,7 +78,7 @@ inductive Procedure
   | type2Separate | featureCombination | linkRecovery | dedicatedCfra | candidateCell
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-8.1-027" "REQ-38213-8.1-028" "REQ-38213-8.1-034" "REQ-38213-8.1-035"]
+@[req "REQ-38213-8.1-034" "REQ-38213-8.1-035"]
 def ssbPerRoSource : Procedure → String
   | .type2Separate => "msgA-SSB-PerRACH-OccasionAndCB-PreamblesPerSSB"
   | .featureCombination => "ssb-perRACH-OccasionAndCB-PreamblesPerSSB"
@@ -92,22 +90,19 @@ def ssbPerRoSource : Procedure → String
 
 /-- With a non zero preamble index the mask index gives the occasion among those of the
 indicated SS/PBCH block, on the indicated cell. -/
-@[req "REQ-38213-8.1-056"]
 def orderedOccasion (preamble mask : Nat) (occasionsOfSsb : List Nat) : Option Nat :=
   if preamble = 0 then none else occasionsOfSsb[mask]?
 
 /-- Occasions of the indicated preamble are ordered by frequency index, then time index in the
 slot, then slot: the key of clause 8.1. -/
-@[req "REQ-38213-8.1-064" "REQ-38213-8.1-065" "REQ-38213-8.1-066" "REQ-38213-8.1-067"]
+@[req "REQ-38213-8.1-065" "REQ-38213-8.1-066" "REQ-38213-8.1-067"]
 def orderKey (nFreq nTime freq time slot : Nat) : Nat :=
   Prach.occasionOrder nFreq nTime freq time slot
 
 /-- The sets of repetition occasions are formed per time period with the same ordering
 (frequency first, then time), per frequency resource index. -/
-@[req "REQ-38213-8.1-071" "REQ-38213-8.1-073" "REQ-38213-8.1-074" "REQ-38213-8.1-075"]
 def setStarts (nRep total : Nat) (offset : Option Nat) : List Nat := Prach.setStarts nRep total offset
 
-@[req "REQ-38213-8.1-076" "REQ-38213-8.1-077" "REQ-38213-8.1-078"]
 theorem setStarts_fit (nRep total : Nat) (offset : Option Nat) (s : Nat)
     (h : s ∈ setStarts nRep total offset) : s + nRep ≤ total :=
   Prach.setStarts_fit nRep total offset s h
@@ -120,7 +115,7 @@ def cfraOffset (offsets : List (Nat × Nat)) (repetitions : Nat) : Option Nat :=
 
 /-- With `csirs-ResourceList`, `ra-OccasionList` gives the occasions of the CSI-RS, indexed
 anew in each association pattern period. -/
-@[req "REQ-38213-8.1-082" "REQ-38213-8.1-083"]
+@[req "REQ-38213-8.1-083"]
 def csiRsOccasions (occasions : List Nat) (perPeriod : Nat) : List Nat :=
   occasions.map (· % perPeriod)
 
@@ -128,11 +123,10 @@ def csiRsOccasions (occasions : List Nat) (perPeriod : Nat) : List Nat :=
 
 /-- For unpaired spectrum the SS/PBCH block index is the one of the configuration that applies
 to the cell: the cell ones, or those of the LTM candidate cell. -/
-@[req "REQ-38213-8.1-085" "REQ-38213-8.1-087" "REQ-38213-8.1-089"]
+@[req "REQ-38213-8.1-087" "REQ-38213-8.1-089" "REQ-38213-8.1-094" "REQ-38213-8.1-104"]
 def ssbIndexOf (candidateCell : Bool) (cell ltm : List Nat) (i : Nat) : Option Nat :=
   if candidateCell then ltm[i]? else cell[i]?
 
-@[req "REQ-38213-8.1-094" "REQ-38213-8.1-104"]
 theorem ssbIndexOf_candidate (cell ltm : List Nat) (i : Nat) :
     ssbIndexOf true cell ltm i = ltm[i]? := rfl
 

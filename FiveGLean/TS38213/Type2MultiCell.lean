@@ -42,7 +42,7 @@ theorem cellBits_length (b : Bool) (c : McCell) :
   cases b <;> cases h : c.twoCw <;> cases hb : c.bwpChanged <;> simp [List.length_take] <;> omega
 
 /-- A BWP change makes every bit of the cell NACK. -/
-@[req "REQ-38213-9.1.3.1-239" "REQ-38213-9.1.3.1-240" "REQ-38213-9.1.3.1-241" "REQ-38213-9.1.3.1-288"]
+@[req "REQ-38213-9.1.3.1-240" "REQ-38213-9.1.3.1-241" "REQ-38213-9.1.3.1-289"]
 theorem cellBits_bwpChanged (b : Bool) (c : McCell) (h : c.bwpChanged = true) :
     ∀ x ∈ cellBits b c, x = false := by
   intro x hx
@@ -90,20 +90,19 @@ theorem block_length_bundled (sets : List (List Nat)) (s : List Nat) (hs : s ∈
   | some a => exact (List.max?_eq_some_iff.1 hmax).2 _ hm
 
 /-- The detection of one DCI format 1_3: its block takes the place of the `N_TB` bits. -/
-@[req "REQ-38213-9.1.3.1-264" "REQ-38213-9.1.3.1-309"]
 def detection (cField : Fin 4) (tField : Option (Fin 4)) (w : Nat) (bundling : Bool)
     (cells : List McCell) : Detection :=
   ⟨cField, tField, block w bundling cells⟩
 
 /-- The second sub-codebook: DCI formats in pseudo-code order, `j` and `V_temp` as in the
 unicast codebook, with `width` bits per counted DCI format. -/
-@[req "REQ-38213-9.1.3.1-189" "REQ-38213-9.1.3.1-199" "REQ-38213-9.1.3.1-212" "REQ-38213-9.1.3.1-217"]
+@[req "REQ-38213-9.1.3.1-199" "REQ-38213-9.1.3.1-212" "REQ-38213-9.1.3.1-217"]
 def run (w : Nat) (tD : Nat) (ds : List Detection) : T2State :=
   ds.foldl (fun s d => t2Step w s d tD) {}
 
 /-- A DCI format 1_3 belongs to the second sub-codebook when it schedules more than one cell,
 or indicates SCell dormancy together with a PDSCH. -/
-@[req "REQ-38213-9.1.3.1-190" "REQ-38213-9.1.3.1-191" "REQ-38213-9.1.3.1-193"]
+@[req "REQ-38213-9.1.3.1-190" "REQ-38213-9.1.3.1-191"]
 def inSecond (scheduledCells : Nat) (dormancyIndicated : Bool) : Bool :=
   decide (1 < scheduledCells) || (dormancyIndicated && decide (1 ≤ scheduledCells))
 

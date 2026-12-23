@@ -29,7 +29,7 @@ structure DiscoveryFactors where
   n2InfoClass : Option String := none
   requesterPlmns : List PlmnId := []
   targetPlmns : List PlmnId := []
-  /-- Factors the SCP does not know, by header name. -/
+  /-- Factors the SCP does not know, by parameter name. -/
   others : List (String × String) := []
   deriving DecidableEq, Repr
 
