@@ -706,7 +706,7 @@ theorem machine_consistent (cfg side) :
 /-- A message that establishes the UE-associated logical NG-connection: the AMF sends it with a
 UE NGAP ID it has not used for another connection, and by receiving it the NG-RAN node
 establishes the connection. -/
-@[req "REQ-38413-8.11.1.1-001" "REQ-38413-8.14.2.2-001"]
+@[req "REQ-38413-8.11.1.1-001"]
 theorem connection_established_both_sides (cfg : Cfg) (sa sg : NodeState) (m : NgMsg) (a r : Nat)
     (ha : m.amfUeId = some a) (hr : m.ranUeId = some r) (hu : ueAssoc m.ep = true)
     (he : establishes m.ep = true) (hk : m.kind = .initiating)

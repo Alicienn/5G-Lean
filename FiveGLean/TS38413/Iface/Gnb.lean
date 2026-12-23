@@ -263,6 +263,13 @@ def allowedPniNpnOf (dec : OpenDec) (mrl : Val) : Option Val :=
 contained in the DOWNLINK NAS TRANSPORT message (REQ-38413-8.6.2.2-009). -/
 def cagAccessAllowed (ue : UeCtx) : Bool := ue.allowedPniNpn.isSome
 
+/-- With neither a Mobility Restriction List in the DOWNLINK NAS TRANSPORT message nor
+stored mobility restriction information, no roaming and no access restriction apply to the UE
+(PNI-NPN mobility has its own rule, `General.cagAccessAllowed`). -/
+@[req "REQ-38413-8.6.2.2-008"]
+def noMobilityRestriction (m : NgMsg) (ue : UeCtx) : Bool :=
+  !m.has idMobilityRestrictionList && ue.mrl.isNone
+
 /-- CE-mode-B restriction information applies only when neither the received nor the stored
 Enhanced Coverage Restriction is "restricted". -/
 def ceModeBAllowed (m : NgMsg) (ue : UeCtx) : Bool :=
@@ -271,11 +278,11 @@ def ceModeBAllowed (m : NgMsg) (ue : UeCtx) : Bool :=
 /-- Store the information received in DOWNLINK NAS TRANSPORT in the UE context: the Mobility
 Restriction List overwrites the stored one, the other IEs are stored when present
 (and supported where the specification says so); stored values otherwise stay. -/
-@[req "REQ-38413-8.6.2.2-003" "REQ-38413-8.6.2.2-008" "REQ-38413-8.6.2.2-012"
-  "REQ-38413-8.6.2.2-013" "REQ-38413-8.6.2.2-014" "REQ-38413-8.6.2.2-015"
-  "REQ-38413-8.6.2.2-017" "REQ-38413-8.6.2.2-018" "REQ-38413-8.6.2.2-019"
-  "REQ-38413-8.6.2.2-020" "REQ-38413-8.6.2.2-021" "REQ-38413-8.6.2.2-024"
-  "REQ-38413-8.6.2.2-025" "REQ-38413-8.6.2.2-026" "REQ-38413-8.6.2.2-009"]
+@[req "REQ-38413-8.6.2.2-003" "REQ-38413-8.6.2.2-012" "REQ-38413-8.6.2.2-013"
+  "REQ-38413-8.6.2.2-014" "REQ-38413-8.6.2.2-015" "REQ-38413-8.6.2.2-017"
+  "REQ-38413-8.6.2.2-018" "REQ-38413-8.6.2.2-019" "REQ-38413-8.6.2.2-020"
+  "REQ-38413-8.6.2.2-021" "REQ-38413-8.6.2.2-024" "REQ-38413-8.6.2.2-025"
+  "REQ-38413-8.6.2.2-026"]
 def applyDl (cfg : GnbCfg) (m : NgMsg) (ue : UeCtx) : UeCtx :=
   let sup (id : Nat) (old : Option Val) : Option Val :=
     match m.find? id with
@@ -427,9 +434,8 @@ def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
     let name := match m'.find? idAMFName with
       | some (.chars n) => if m.has idExtendedAMFName && cfg.supports idExtendedAMFName then none else some n
       | _ => none
-    let ext := match m.find? idExtendedAMFName with
-      | some (.chars n) => if cfg.supports idExtendedAMFName then some n else none
-      | _ => none
+    let ext := if cfg.supports idExtendedAMFName
+      then (m.find? idExtendedAMFName).bind extendedNameOf else none
     let backups := items.filterMap fun i =>
       if i.extBackup.isSome && cfg.supports idExtendedBackupAMFName then none else i.backup.map Val.chars
     let extBackups := if cfg.supports idExtendedBackupAMFName then items.filterMap (·.extBackup) else []
@@ -546,9 +552,9 @@ def onAmfCfgUpdate (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
     let name := match m.find? idAMFName with
       | some (.chars n) => if m.has idExtendedAMFName && cfg.supports idExtendedAMFName then st.amfName else some n
       | _ => st.amfName
-    let ext := match m.find? idExtendedAMFName with
-      | some (.chars n) => if cfg.supports idExtendedAMFName then some n else st.amfExtName
-      | _ => st.amfExtName
+    let ext := match (m.find? idExtendedAMFName).bind extendedNameOf with
+      | some n => if cfg.supports idExtendedAMFName then some n else st.amfExtName
+      | none => st.amfExtName
     let st' : GnbState :=
       { st with amfName := name, amfExtName := ext,
                 servedGuamis := (served.map (·.map (·.guami))).getD st.servedGuamis,

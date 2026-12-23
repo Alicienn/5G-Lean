@@ -153,4 +153,11 @@ def t0 : List Conn := [⟨some 7, some 11⟩, ⟨some 8, none⟩]
     == (apReceive t0 9 (.protocol .unspecified) (.other 5 11 false)).errorIndication
 #guard (apReceiveWith true t0 9 (.protocol .unspecified) (.other 7 12 true)).errorIndication == none
 
+-- Case 2 of clause 10.3.1 (value outside the logical range): handled by the received criticality.
+def rangedRx (c : Criticality) : RxMsg :=
+  ⟨EP.ngSetup.code, EP.ngSetup.crit, .initiating, [⟨1, c⟩, ⟨4, .notify⟩]⟩
+#guard iesVerdictRanged rcv pol .ngSetup (fun _ => false) (rangedRx .reject) == ⟨true, .none⟩
+#guard !(iesVerdictRanged rcv pol .ngSetup (· == 1) (rangedRx .reject)).execute
+#guard iesVerdictRanged rcv pol .ngSetup (· == 1) (rangedRx .ignore) == ⟨true, .none⟩
+
 end FiveGLean.TS38413.Tests
