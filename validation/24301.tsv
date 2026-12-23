@@ -2247,3 +2247,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.15-030	FiveGLean.TS24301.Ciot.pass
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.16-002	FiveGLean.TS24301.Ciot.indicatesRestriction	46bf437fcec1b1e8	59d50412457982d1	6318cf611abb0447	| .nbS1 => true
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.16-003	FiveGLean.TS24301.Ciot.indicatesRestriction	1eeb751895a78798	59d50412457982d1	6318cf611abb0447	| .wbS1 => ceModeA || ceModeB
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.16-001	FiveGLean.TS24301.Ciot.mayUseEnhanced	4250b9af5b37c2e2	7eeb7f2337cbbcba	f900729a843478d7	!(restricted && (plmn = registered || plmn ∈ equivalent))
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.16-004	FiveGLean.TS24301.Ciot.mayUseEnhanced	46d7783ddaba7988	7eeb7f2337cbbcba	f900729a843478d7	!(restricted && (plmn = registered || plmn ∈ equivalent))
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.17-007	FiveGLean.TS24301.Ciot.Origin.exempt	dc68e14147a4e990	71b8d3c8dfe50fb7	7cdc6ced898f925b	o.paging || o.attachWithoutPdn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.17-008	FiveGLean.TS24301.Ciot.Origin.exempt	1264317d2ec92128	71b8d3c8dfe50fb7	7cdc6ced898f925b	o.paging || o.attachWithoutPdn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.17-009	FiveGLean.TS24301.Ciot.Origin.exempt	69934028ac1082d8	71b8d3c8dfe50fb7	7cdc6ced898f925b	o.attachWithoutPdn || o.tauWithoutActive
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-5.3.17-018	FiveGLean.TS24301.Ciot.resume	c70d7a575fad7e15	1228569104fadacc	939f5081cd54c247	only defines the symbols t1 and t of the next sentences
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.17-019	FiveGLean.TS24301.Ciot.resume	a6ffd1e3040d18b2	1228569104fadacc	939f5081cd54c247	if t < t1 then some (t1 - t)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.17-020	FiveGLean.TS24301.Ciot.resume	aa72da65c8e3a5b3	1228569104fadacc	939f5081cd54c247	| none => some t1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.17-017	FiveGLean.TS24301.Ciot.afterSwitchOn	9e6329cc94ce3105	17678729364da098	80ead0cfd7743bd7	if sameUsim then resume t1 t else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.20-001	FiveGLean.TS24301.Ciot.request	164883d9ae9c990f	62abbae09097f137	0b0e8cd71996308f	⟨racs, racs && applicableId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.20-002	FiveGLean.TS24301.Ciot.request	eab4bfc2be17d6ed	62abbae09097f137	0b0e8cd71996308f	racs && applicableId
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.20-003	FiveGLean.TS24301.Ciot.request	13898d1111480bfb	62abbae09097f137	0b0e8cd71996308f	racs && applicableId
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.3.20-011	FiveGLean.TS24301.Ciot.request	776920a758a29808	62abbae09097f137	0b0e8cd71996308f	the manufacturer-assigned ID after a deletion indication is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-005	FiveGLean.TS24301.Ciot.onNewConfiguration	212b1416cf2e0d4f	25b003c44f93f7f0	241ba41b869f4b8f	neither the RACS support, the change of configuration nor the tracking area update is expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-006	FiveGLean.TS24301.Ciot.onNewConfiguration	db380fbc31ba6473	25b003c44f93f7f0	241ba41b869f4b8f	neither the RACS support, the change of configuration nor the tracking area update is expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.20-004	FiveGLean.TS24301.Ciot.inSecurityModeComplete	1d0ee03970c1f935	3550fd1dda5e6493	6945675af8898e5b	if requested then id else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.20-007	FiveGLean.TS24301.Ciot.store	e1182eb33035e4ca	aa2aa4702af0bc83	bd0f7256ce7cba1b	(plmn, config, id) ::
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.20-008	FiveGLean.TS24301.Ciot.store	82e40b7e62ddb6b3	aa2aa4702af0bc83	bd0f7256ce7cba1b	.take 16
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.3.20-009	FiveGLean.TS24301.Ciot.lookup	0007b2c62fa78a62	c5542bef67dc3196	f6544f45afba930f	e.1 = plmn && e.2.1 = config
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-010	FiveGLean.TS24301.Ciot.onDeletion	12bc6bd388416746	1487ed75cecc1896	db23a71878678283	the indication received is not a condition and the update is a constant
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.3.20-016	FiveGLean.TS24301.Ciot.onDeletion	f4ddb4f623a76133	1487ed75cecc1896	db23a71878678283	the sentence is what the network sends, the code is what the UE does on reception
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-012	FiveGLean.TS24301.Ciot.netRetrieval	f89b37a65e2c90c0	d77595a8faaa1859	a4f7ddd1a84377f3	the RACS support of the network is not a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-013	FiveGLean.TS24301.Ciot.netRetrieval	b21d18e521367bb0	d77595a8faaa1859	a4f7ddd1a84377f3	the RACS support of the network is not a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-014	FiveGLean.TS24301.Ciot.netRetrieval	709476c0501ef0a9	d77595a8faaa1859	a4f7ddd1a84377f3	the RACS support of the network is not a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.3.20-015	FiveGLean.TS24301.Ciot.assign	a6a3a7b4e22f6ccf	0dc63464fd3b7d74	771f9e5e4ce8dfcb	neither the RACS support of the network nor the carrying messages are expressed
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.3.23.1-001	FiveGLean.TS24301.Ciot.restricted	8ce0930242ba2f60	dd9d5f360f2338b0	e2477b4db9e56d6f	without subscription data a technology that is not subject to utilization can be restricted

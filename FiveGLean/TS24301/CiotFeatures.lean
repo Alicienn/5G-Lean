@@ -237,7 +237,7 @@ def startAfterExpiry (g : Gap) : Gap :=
 def onConnected (g : Gap) : Gap := g
 
 /-- Remaining time after switch off, `t1` left and `t` elapsed if known. -/
-@[req "REQ-24301-5.3.17-018", req "REQ-24301-5.3.17-019", req "REQ-24301-5.3.17-020"]
+@[req "REQ-24301-5.3.17-019", req "REQ-24301-5.3.17-020"]
 def resume (t1 : Nat) : Option Nat → Option Nat
   | some t => if t < t1 then some (t1 - t) else none
   | none => some t1
@@ -264,15 +264,21 @@ structure Request where
   deriving DecidableEq, Repr
 
 /-- A RACS UE sets the bit and reports an applicable ID. -/
-@[req "REQ-24301-5.3.20-001", req "REQ-24301-5.3.20-002", req "REQ-24301-5.3.20-003",
-  req "REQ-24301-5.3.20-011"]
+@[req "REQ-24301-5.3.20-001", req "REQ-24301-5.3.20-002", req "REQ-24301-5.3.20-003"]
 def request (racs applicableId : Bool) (_p : Procedure) : Request :=
   ⟨racs, racs && applicableId, false, false⟩
 
-/-- A new radio configuration: a tracking area update saying so, with availability if any. -/
+/-- A procedure the UE initiates, with what it puts in the request. -/
+structure Initiation where
+  procedure : Procedure
+  request : Request
+  deriving DecidableEq, Repr
+
+/-- A new radio configuration of a RACS UE: a tracking area update saying so, with availability if
+there is an applicable ID for it. -/
 @[req "REQ-24301-5.3.20-005", req "REQ-24301-5.3.20-006"]
-def onNewConfiguration (applicableId : Bool) : Request :=
-  ⟨true, applicableId, true, applicableId⟩
+def onNewConfiguration (racs changed applicableId : Bool) : Option Initiation :=
+  if racs && changed then some ⟨.tau, ⟨true, applicableId, true, applicableId⟩⟩ else none
 
 /-- The ID is sent in SECURITY MODE COMPLETE when the network asks. -/
 @[req "REQ-24301-5.3.20-004"]
@@ -292,10 +298,25 @@ def store (l : List Entry) (plmn config id : Nat) : List Entry :=
 def lookup (l : List Entry) (plmn config : Nat) : Option Nat :=
   (l.find? fun e => e.1 = plmn && e.2.1 = config).map (·.2.2)
 
-/-- A deletion indication removes the serving network's IDs and starts a tracking area update. -/
-@[req "REQ-24301-5.3.20-010", req "REQ-24301-5.3.20-016"]
-def onDeletion (l : List Entry) (plmn : Nat) : List Entry × Bool :=
-  (l.filter fun e => e.1 ≠ plmn, true)
+/-- The messages in which the network assigns or deletes UE radio capability IDs. -/
+inductive Carrier where
+  | attachAccept
+  | tauAccept
+  | gutiReallocationCommand
+  deriving DecidableEq, Repr
+
+/-- A received deletion indication removes the serving network's network-assigned IDs and starts a
+tracking area update, which reports an applicable manufacturer-assigned ID. -/
+@[req "REQ-24301-5.3.20-010", req "REQ-24301-5.3.20-011"]
+def onDeletion (indicated : Bool) (_c : Carrier) (l : List Entry) (plmn : Nat)
+    (manufacturerId : Bool) : List Entry × Option Initiation :=
+  if indicated then
+    (l.filter fun e => e.1 ≠ plmn, some ⟨.tau, ⟨true, manufacturerId, false, false⟩⟩)
+  else (l, none)
+
+/-- A network supporting RACS may ask for the deletion in any of the carrying messages. -/
+@[req "REQ-24301-5.3.20-016"]
+def netDeletionIndication (netRacs wanted : Bool) (_c : Carrier) : Bool := netRacs && wanted
 
 /-- What the network does with a request. -/
 inductive NetAction where
@@ -304,17 +325,18 @@ inductive NetAction where
   | nothing
   deriving DecidableEq, Repr
 
-/-- Retrieval by security mode control. -/
+/-- Retrieval by security mode control, by a network supporting RACS. -/
 @[req "REQ-24301-5.3.20-012", req "REQ-24301-5.3.20-013", req "REQ-24301-5.3.20-014"]
-def netRetrieval (p : Procedure) (r : Request) (idInContext : Bool) : NetAction :=
-  if !r.available then .nothing
+def netRetrieval (netRacs : Bool) (p : Procedure) (r : Request) (idInContext : Bool) : NetAction :=
+  if !netRacs || !r.available then .nothing
   else match p with
     | .attach => .mustRetrieve
     | .tau => if r.urcida && !idInContext then .mustRetrieve else .mayRetrieve
 
-/-- The network may assign an ID to a RACS UE. -/
+/-- A network supporting RACS may assign an ID to a RACS UE, in any of the carrying messages. -/
 @[req "REQ-24301-5.3.20-015"]
-def assign (racs : Bool) (id : Nat) : Option Nat := if racs then some id else none
+def assign (netRacs ueRacs : Bool) (id : Nat) (_c : Carrier) : Option Nat :=
+  if netRacs && ueRacs then some id else none
 
 /-! ## Access technology restriction -/
 
@@ -325,7 +347,7 @@ def restricted (subscription : Option Bool) (subjectInSubscription subjectInConf
     Bool :=
   match subscription with
   | some s => (subjectInSubscription || subjectInConfig) && s
-  | none => config
+  | none => subjectInConfig && config
 
 /-- The UE passes the updated restriction list to the lower layers. -/
 def toLowerLayers (_old new : List (Nat × Nat)) : List (Nat × Nat) := new
