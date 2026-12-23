@@ -1581,13 +1581,6 @@ import FiveGLean.TS23122.SorCmci
 import FiveGLean.TS23122.SorNetwork
 import FiveGLean.TS23122.Recovered
 import FiveGLean.E2E.Timed
-
-/-!
-# FiveGLean
-
-Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
-(Release 19) in Lean 4. Import every module of the library here.
--/
 import FiveGLean.TS36213.Common
 import FiveGLean.TS36213.Sync
 import FiveGLean.TS36213.CellGroups
@@ -1632,3 +1625,12 @@ import FiveGLean.TS36213.UlAckTiming
 import FiveGLean.TS36213.Pmch
 import FiveGLean.TS36213.UlDlConfig
 import FiveGLean.TS36213.Assumptions
+import FiveGLean.TS36213.SlPools
+import FiveGLean.TS36213.SlSensing
+
+/-!
+# FiveGLean
+
+Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
+(Release 19) in Lean 4. Import every module of the library here.
+-/
