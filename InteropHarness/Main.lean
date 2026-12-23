@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import InteropHarness.Replay
+import InteropHarness.Eps
 import InteropHarness.Tables
 import InteropHarness.Builders
 
@@ -33,11 +34,16 @@ def labSubscriber : Subscriber :=
 `wrong_key` and `auth_mac_failure` a key that differs in the last bit from the one of the
 network, and the one of `auth_resync` a sequence number ahead of the network. -/
 def ueSubscriber (capture : String) : Subscriber :=
-  if capture == "wrong_key" || capture == "auth_mac_failure" then
+  if capture == "wrong_key" || capture == "auth_mac_failure" || capture == "eps_wrong_key" then
     { labSubscriber with k := hex "465b5ce8b199b49faa5f0a2ee238a6bd" }
   else if capture == "auth_resync" then
     { labSubscriber with sqnMs := some (hex "000000100000") }
   else labSubscriber
+
+/-- The captures of the EPS lab start with `eps_`. -/
+def replayCapture (name text : String) : Array Check :=
+  if name.startsWith "eps_" then Eps.replay labSubscriber (ueSubscriber name) text
+  else replay labSubscriber (ueSubscriber name) text
 
 def words (l : String) : List String := (l.splitOn " ").filter (· != "")
 
@@ -70,7 +76,7 @@ def mutate (lines : List String) (kind packet : String) (args : List String) :
   | _, _ => throw "unknown mutation"
 
 def failuresOf (capture rule : String) (lines : List String) : Nat :=
-  ((replay labSubscriber (ueSubscriber capture) ("\n".intercalate lines)).filter fun c => !c.ok && c.rule == rule).size
+  ((replayCapture capture ("\n".intercalate lines)).filter fun c => !c.ok && c.rule == rule).size
 
 /-- Every mutation must add a failure of its rule. -/
 def checkMutations (dir : String) : IO Nat := do
@@ -103,7 +109,7 @@ def main (args : List String) : IO UInt32 := do
     | _ => none) |>.eraseDups
   let mut problems := 0
   for name in captures do
-    let checks := replay labSubscriber (ueSubscriber name) (← IO.FS.readFile s!"{dir}/{name}.tsv")
+    let checks := replayCapture name (← IO.FS.readFile s!"{dir}/{name}.tsv")
     let failures := checks.filter (!·.ok)
     let known := expected.filterMap fun
       | ["fail", c, p, rule] => if c == name then some (p.toNat!, rule) else none
