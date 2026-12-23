@@ -44,6 +44,19 @@ def mkCapInfo (amfUe ranUe : Nat) (cap : Val) (paging eutraFormat xr : Option Va
 /-- Whether the paging capability carries both the NR and the E-UTRA parts. -/
 def pagingBoth (v : Val) : Bool := (V.field? v 0).isSome && (V.field? v 1).isSome
 
+/-- The IEs of UE RADIO CAPABILITY INFO INDICATION, besides the UE Radio Capability, that the
+AMF stores for the UE (replacing the stored ones) when it supports them. -/
+def capOtherIEs : List Nat :=
+  [idUERadioCapabilityForPaging, idUERadioCapabilityEUTRAFormat, idXrDeviceWith2Rx]
+
+/-- Stored capability information of UE `a` after the message: the IEs present and supported
+replace the stored ones. -/
+def storeOther (cfg : Cfg) (m : NgMsg) (a : Nat) (old : List ((Nat × Nat) × Val)) :
+    List ((Nat × Nat) × Val) :=
+  let new := capOtherIEs.filterMap fun i =>
+    if cfg.supported i then (m.find? i).map fun v => ((a, i), v) else none
+  old.filter (fun e => !new.any (·.1 == e.1)) ++ new
+
 /-- Reception of a UE RADIO CAPABILITY INFO INDICATION by the AMF: the new
 information replaces the stored one; the paging capability (both parts), the
 E-UTRA format and the XR indication are used if supported. -/
@@ -57,7 +70,8 @@ def capInfoRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
       | some v => if pagingBoth v && cfg.supported idUERadioCapabilityForPaging
           then [.use m.ep idUERadioCapabilityForPaging v] else []
       | none => []
-    ({ st with capStore := st.capStore.filter (·.1 != a) ++ [(a, cap)] },
+    ({ st with capStore := st.capStore.filter (·.1 != a) ++ [(a, cap)],
+               capOther := storeOther cfg m a st.capOther },
       effs ([.storeCapability a cap] ++ paging ++
         useIEs cfg true m [idUERadioCapabilityEUTRAFormat, idXrDeviceWith2Rx]))
   | _, _ => (st, effs [.ignored m .logicalError])
@@ -67,7 +81,7 @@ UE Radio Capability, when present, determines the IMS Voice Support Indicator of
 the response (the value is the decision of the node); the UE Radio Capability ID
 is used if supported; with neither, and without capability information at the
 node, the node requests it from the UE if supported. -/
-@[req "REQ-38413-8.14.2.2-002" "REQ-38413-8.14.2.2-003" "REQ-38413-8.14.2.2-004"]
+@[req "REQ-38413-8.14.2.2-002" "REQ-38413-8.14.2.2-003"]
 def capCheckRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match capCheck? m, m.ranUeId with
   | some c, some r =>
@@ -82,7 +96,6 @@ def capCheckRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
 
 /-- The UE radio capability obtained from the UE is sent to the AMF in a UE RADIO
 CAPABILITY INFO INDICATION. -/
-@[req "REQ-38413-8.14.2.2-004"]
 def ueCapabilityEnv (st : NodeState) (ranUe : Nat) (cap : Val) : R :=
   match amfOfRan st ranUe with
   | some a => ({ st with capKnown := if st.capKnown.contains ranUe then st.capKnown
@@ -93,7 +106,6 @@ def ueCapabilityEnv (st : NodeState) (ranUe : Nat) (cap : Val) : R :=
 /-- UE RADIO CAPABILITY ID MAPPING REQUEST at the AMF: the response must carry
 the UE radio capability mapped to the UE Radio Capability ID (the response
 without the mandatory UE Radio Capability IE is refused by `buildResp`). -/
-@[req "REQ-38413-8.14.3.2-001"]
 def capIdMapRx (st : NodeState) (m : NgMsg) : R := awaitDecision st m []
 
 /-! ## Secondary RAT data usage (8.15) -/
@@ -121,9 +133,9 @@ def secRatRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   let perSession : List Eff := items.filterMap fun it =>
     match (V.field? it 0) >>= V.nat?, V.field? it 1 with
     | some id, some tr =>
-      match cfg.decodeOpen "SecondaryRATDataUsageReportTransfer" tr with
-      | some t => if (V.field? t 0).isSome then some (.smfUsage id tr buffer) else none
-      | none => none
+      let usage := (cfg.decodeOpen "SecondaryRATDataUsageReportTransfer" tr).any
+        fun t => (V.field? t 0).isSome
+      if buffer || usage then some (.smfUsage id tr buffer) else none
     | _, _ => none
   (st, effs ([.act m] ++ perSession))
 
