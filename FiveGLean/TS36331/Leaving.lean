@@ -35,12 +35,18 @@ def onlyCond (m : Meas) (o : Nat) : Bool :=
   (m.ids.any fun i => i.object == o) &&
     m.ids.all fun i => i.object != o || m.condReports.contains i.report
 
-/-- Remove the conditional trigger configurations: their report configurations,
-the objects only they use, and their measurement identities. -/
+/-- A report configuration with a conditional trigger that a measurement
+identity of the current configuration uses. -/
+def condUsed (m : Meas) (r : Nat) : Bool :=
+  m.condReports.contains r && m.ids.any fun i => i.report == r
+
+/-- Remove the conditional trigger configurations that measurement identities
+use: their report configurations, the objects only they use, and the identities.
+A report configuration no identity uses stays. -/
 @[req "REQ-36331-5.3.12-014" "REQ-36331-5.3.12-015" "REQ-36331-5.3.12-016"]
 def removeCondMeas (m : Meas) : Meas :=
-  { reports := m.reports.filter fun r => !m.condReports.contains r,
-    condReports := [],
+  { reports := m.reports.filter fun r => !condUsed m r,
+    condReports := m.condReports.filter fun r => !condUsed m r,
     objects := m.objects.filter fun o => !onlyCond m o,
     ids := m.ids.filter fun i => !m.condReports.contains i.report }
 

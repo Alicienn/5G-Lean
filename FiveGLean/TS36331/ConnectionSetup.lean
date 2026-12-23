@@ -21,6 +21,14 @@ def barringTimers : List Nat := [303, 305, 306, 308]
 /-- Reselection priority, offloading, GNSS and redirection timers. -/
 def idleTimers : List Nat := [320, 350, 360, 322]
 
+/-- Four further availability indications. -/
+structure Other where
+  logWlan : Bool
+  connEstFail : Bool
+  flightPath : Bool
+  mobilityHistory : Bool
+  deriving Repr, DecidableEq
+
 /-- Idle measurements and the delta configuration of NB-IoT. -/
 def otherTimers : List Nat := [331, 323, 309]
 
@@ -101,15 +109,15 @@ structure Available where
 history indications, none of them for NB-IoT. -/
 @[req "REQ-36331-5.3.3.4-076" "REQ-36331-5.3.3.4-077" "REQ-36331-5.3.3.4-078"
   "REQ-36331-5.3.3.4-079"]
-def other (s : Stored) : Bool × Bool × Bool × Bool :=
-  (!s.nbIot && s.logPlmnListed && s.logMeas && s.logWlan,
-    !s.nbIot && s.connEstFail && s.connEstFailSamePlmn,
-    !s.nbIot && s.flightPath,
-    !s.nbIot && s.storesMobilityHistory && s.mobilityHistory)
+def other (s : Stored) : Other :=
+  { logWlan := !s.nbIot && s.logPlmnListed && s.logMeas && s.logWlan
+    connEstFail := !s.nbIot && s.connEstFail && s.connEstFailSamePlmn
+    flightPath := !s.nbIot && s.flightPath
+    mobilityHistory := !s.nbIot && s.storesMobilityHistory && s.mobilityHistory }
 
 /-- Radio link failure and logged measurement indications, each only with its
 report of the registered PLMN; NB-IoT has none of the logged ones. -/
-@[req "REQ-36331-5.3.3.4-068" "REQ-36331-5.3.3.4-073" "REQ-36331-5.3.3.4-074"
+@[req "REQ-36331-5.3.3.4-073" "REQ-36331-5.3.3.4-074"
   "REQ-36331-5.3.3.4-075"]
 def available (s : Stored) : Available :=
   let logs := !s.nbIot && s.logPlmnListed
@@ -117,10 +125,10 @@ def available (s : Stored) : Available :=
     logMbsfn := logs && s.logMbsfn
     logMeas := logs && s.logMeas
     logBt := logs && s.logMeas && s.logBt
-    logWlan := (other s).1
-    connEstFail := (other s).2.1
-    flightPath := (other s).2.2.1
-    mobilityHistory := (other s).2.2.2
+    logWlan := (other s).logWlan
+    connEstFail := (other s).connEstFail
+    flightPath := (other s).flightPath
+    mobilityHistory := (other s).mobilityHistory
     idleMeas := !s.nbIot && s.idleMeas }
 
 /-- What the UE does with the stored context of the DRBs on resume. -/
@@ -137,8 +145,10 @@ inductive Rohc
 is reset. -/
 @[req "REQ-36331-5.3.3.4-093" "REQ-36331-5.3.3.4-094" "REQ-36331-5.3.3.4-095"
   "REQ-36331-5.3.3.4-096"]
-def resumeRohc (suspendedEpc nbIot suspended5gc fullConfig continueRohc : Bool) : List Rohc :=
-  if suspendedEpc || (nbIot && suspended5gc && !fullConfig) then
+def resumeRohc (earlyOrPur suspendedEpc nbIot suspended5gc fullConfig continueRohc : Bool) :
+    List Rohc :=
+  if earlyOrPur then []
+  else if suspendedEpc || (nbIot && suspended5gc && !fullConfig) then
     if continueRohc then [.contextUsed true, .continued] else [.contextUsed false, .reset]
   else []
 

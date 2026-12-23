@@ -38,12 +38,14 @@ def mayInitiateCommonProcedures (imsiOrGutiOrKsiReceived : Bool) : Bool := imsiO
 def combinedAcceptBase (followsEpsAccept : Bool) : Bool := followsEpsAccept
 
 /-- A TMSI reallocation starts T3450 and moves the MME to EMM-COMMON-PROCEDURE-INITIATED. -/
-@[req "REQ-24301-5.5.1.3.4.2-002" "REQ-24301-5.5.1.3.4.2-003"]
+@[req "REQ-24301-5.5.1.3.4.2-003"]
 def combinedMmeTmsiRealloc (reallocate : Bool) : MmeAfterTmsiRealloc := mmeTmsiReallocation reallocate
 
-/-- Without "SMS only" the TAI list should not span more than one location area. -/
-@[req "REQ-24301-5.5.1.3.4.2-004"]
-def combinedTaiListOneLa (smsOnlyIndicated : Bool) (areas : Nat) : Bool := taiListSpansAtMostOneLa smsOnlyIndicated areas
+/-- Whether a TAI list conforms: under the operator policy, without "SMS only" it spans at most one
+location area. -/
+@[req "REQ-24301-5.5.1.3.4.2-004" "REQ-24301-5.5.3.3.4.2-005"]
+def combinedTaiListConforms (operatorPolicy smsOnlyIndicated : Bool) (areas : Nat) : Bool :=
+  !(operatorPolicy && !smsOnlyIndicated) || areas ≤ 1
 
 /-- TMSI handling at the UE and reset of the "SIM/USIM considered invalid for non-GPRS" counter. -/
 @[req "REQ-24301-5.5.1.3.4.2-005" "REQ-24301-5.5.1.3.4.2-006" "REQ-24301-5.5.1.3.4.2-007" "REQ-24301-5.5.1.3.4.2-008"]
@@ -53,16 +55,34 @@ def combinedAttachTmsi (oldTmsi : Option Nat) (imsiIncluded : Bool) (newTmsi : O
 
 def combinedAttachResetsCounter (maintainsCounter : Bool) : Bool := maintainsCounter
 
-/-- "SMS only" in the additional update result, a non-broadcast LAI with SMS in MME, an
-unambiguous TMSI. -/
-@[req "REQ-24301-5.5.1.3.4.2-010" "REQ-24301-5.5.1.3.4.2-011" "REQ-24301-5.5.1.3.4.2-012"]
-def combinedAttachSmsAccept (requestedSmsOnly acceptedAsSmsOnly smsInMme : Bool) : Bool × Bool :=
-  (additionalUpdateResultSmsOnly requestedSmsOnly acceptedAsSmsOnly, smsInMme)
+/-- The non-EPS part of the ATTACH ACCEPT of a UE accepted for EPS services and "SMS only". -/
+structure SmsAcceptIes where
+  smsOnlyInResult : Bool
+  nonBroadcastLai : Bool
+  newTmsi : Option Nat
+  deriving DecidableEq, Repr
 
-/-- CS fallback is not used for MO services after "SMS only"; T3246 may stop otherwise. -/
+/-- "SMS only" is indicated when requested or decided by the network; SMS in MME then needs a
+non-broadcast LAI; an allocated TMSI differs from all assigned ones. -/
+@[req "REQ-24301-5.5.1.3.4.2-010" "REQ-24301-5.5.1.3.4.2-011" "REQ-24301-5.5.1.3.4.2-012"]
+def combinedAttachSmsAccept (requestedSmsOnly requestedCombined decidesSmsOnly smsInMme allocatesTmsi : Bool)
+    (assignedTmsis : List Nat) : SmsAcceptIes :=
+  let smsOnly := requestedSmsOnly || (requestedCombined && decidesSmsOnly)
+  { smsOnlyInResult := smsOnly, nonBroadcastLai := smsOnly && smsInMme,
+    newTmsi := if allocatesTmsi then some (assignedTmsis.foldl max 0 + 1) else none }
+
+/-- CS fallback and T3246 rules after the accept. -/
+structure CsfbRules where
+  mayAttemptCsfbForMo : Bool
+  mayStopT3246 : Bool
+  deriving DecidableEq, Repr
+
+/-- With "SMS only" a mode 2 UE, or a mode 1 UE with IMS voice, does not attempt CS fallback for
+mobile originating services; without it and without low priority a running T3246 may stop. -/
 @[req "REQ-24301-5.5.1.3.4.2-013" "REQ-24301-5.5.1.3.4.2-014"]
-def combinedAttachCsfbRules (mode : CsPsMode) (smsOnly lowPriority : Bool) : Bool × Bool :=
-  (mayUseCsfbForMo mode smsOnly, mayStopT3246 smsOnly lowPriority)
+def combinedAttachCsfbRules (mode : CsPsMode) (smsOnly lowPriority t3246Running : Bool) : CsfbRules :=
+  { mayAttemptCsfbForMo := mayUseCsfbForMo mode smsOnly,
+    mayStopT3246 := t3246Running && mayStopT3246 smsOnly lowPriority }
 
 /-- A LAI in a forbidden list is removed; the CS PLMN joins the equivalent PLMN list. -/
 @[req "REQ-24301-5.5.1.3.4.2-015" "REQ-24301-5.5.1.3.4.2-016"]
@@ -70,37 +90,86 @@ def combinedAttachLaiLists (regional roaming : List Nat) (lai : Nat) (eplmn : Li
     (csPlmn gutiPlmn : Nat) : (List Nat × List Nat) × List Nat :=
   (removeForbiddenLai regional roaming lai, eplmnWithCsPlmn eplmn csPlmn gutiPlmn)
 
-/-- The UE answers the default bearer request with ATTACH COMPLETE, enters EMM-REGISTERED and MM
-idle with EU1 UPDATED. -/
+/-- What the UE does when the accept carries the default bearer request it asked for. -/
+structure AfterAccept where
+  sendsCompleteWithBearerAccept : Bool
+  emmRegistered : Bool
+  mmIdle : Bool
+  eu : EuStatus
+  deriving DecidableEq, Repr
+
+/-- ATTACH COMPLETE with ACTIVATE DEFAULT EPS BEARER CONTEXT ACCEPT, then EMM-REGISTERED, MM-IDLE
+and EU1 UPDATED. -/
 @[req "REQ-24301-5.5.1.3.4.2-017" "REQ-24301-5.5.1.3.4.2-018"]
-def combinedUeAfterComplete (requestedPdn : Bool) : Bool × Bool × Bool × Bool :=
-  (requestedPdn, true, true, true)
+def combinedUeOnAccept (requestedPdn carriesDefaultBearerRequest : Bool) : Option AfterAccept :=
+  if requestedPdn && carriesDefaultBearerRequest then
+    some { sendsCompleteWithBearerAccept := true, emmRegistered := true, mmIdle := true, eu := .eu1 }
+  else none
 
-/-- A mode 1 UE without IMS voice moves to GERAN or UTRAN on "SMS only" or "CS Fallback not
-preferred". -/
-@[req "REQ-24301-5.5.1.3.4.2-019"]
-def combinedDisablesEutra (mode : CsPsMode) (smsOnlyOrNotPreferred : Bool) : Bool :=
-  disablesEutraOnSmsOnly mode smsOnlyOrNotPreferred
+/-- A move to another radio access technology. -/
+structure RatMove where
+  attemptsGeranOrUtran : Bool
+  disablesEutra : Bool
+  deriving DecidableEq, Repr
 
-/-- The MME stops T3450 on ATTACH COMPLETE and may run identification or security mode control. -/
-@[req "REQ-24301-5.5.1.3.4.2-020" "REQ-24301-5.5.1.3.4.2-021"]
-def combinedMmeOnComplete (needsIdentityOrSmc : Bool) : Bool × Bool × Bool := (false, true, needsIdentityOrSmc)
+/-- A mode 1 UE without IMS voice moves to GERAN or UTRAN and disables E-UTRA on "SMS only" or
+"CS Fallback not preferred". -/
+@[req "REQ-24301-5.5.1.3.4.2-019" "REQ-24301-5.5.3.3.4.2-018"]
+def combinedRatAfterSmsOnly (mode : CsPsMode) (smsOnlyOrNotPreferred : Bool) : RatMove :=
+  let move := disablesEutraOnSmsOnly mode smsOnlyOrNotPreferred
+  { attemptsGeranOrUtran := move, disablesEutra := move }
+
+/-- The MME on ATTACH COMPLETE. -/
+structure MmeOnComplete where
+  stopsT3450 : Bool
+  emmRegistered : Bool
+  deriving DecidableEq, Repr
+
+/-- ATTACH COMPLETE stops T3450 and moves the MME to EMM-REGISTERED. -/
+@[req "REQ-24301-5.5.1.3.4.2-020"]
+def combinedMmeOnComplete : MmeOnComplete := { stopsT3450 := true, emmRegistered := true }
+
+/-- After an N1 to S1 change, identification or security mode control is needed for an SRVCC capable
+UE with an emergency PDN connection and no IMEI or IMEISV, when the network supports SRVCC for IMS
+emergency sessions. -/
+@[req "REQ-24301-5.5.1.3.4.2-021"]
+def combinedMmeNeedsImei (afterN1ToS1 networkSrvccEmergency emergencyPdn ueSrvccToGeranUtran hasImeiOrImeisv : Bool) :
+    Bool :=
+  afterN1ToS1 && networkSrvccEmergency && emergencyPdn && ueSrvccToGeranUtran && !hasImeiOrImeisv
+
+/-- An "EPS services only" outcome of the combined attach, where T3410 (not T3430) runs. -/
+structure AttachEpsOnly where
+  stopsT3410 : Bool := true
+  outcome : EpsOnlyOutcome
+  deriving DecidableEq, Repr
+
+/-- The tracking area updating outcome with T3410 stopped instead of T3430. -/
+def attachEpsOnly (o : EpsOnlyOutcome) : AttachEpsOnly := { outcome := { o with stopsT3430 := false } }
 
 /-- Cause #2: T3410 stops, the counter is reset, U3, identities deleted, NORMAL-SERVICE. -/
 @[req "REQ-24301-5.5.1.3.4.3-003" "REQ-24301-5.5.1.3.4.3-004" "REQ-24301-5.5.1.3.4.3-005"]
-def ca2State : EpsOnlyOutcome := eoCause2State
+def ca2State : AttachEpsOnly := attachEpsOnly eoCause2State
 
-@[req "REQ-24301-5.5.1.3.4.3-006" "REQ-24301-5.5.1.3.4.3-007"]
+/-- Cause #2: the non-GPRS counter is set to its maximum. -/
+@[req "REQ-24301-5.5.1.3.4.3-007"]
 def ca2Usim : EpsOnlyOutcome := cause2Usim
 
-@[req "REQ-24301-5.5.1.3.4.3-008" "REQ-24301-5.5.1.3.4.3-009"]
+/-- Cause #2: the USIM is invalid for non-EPS services until switch off, USIM removal or T3245
+expiry. -/
+@[req "REQ-24301-5.5.1.3.4.3-006"]
+def ca2UsimInvalidity : UsimInvalidity := { eps := false, nonEps := true }
+
+/-- Cause #2: a pending CS fallback emergency call leads to GERAN or UTRAN; a mode 1 UE without IMS
+voice disables E-UTRA. -/
+@[req "REQ-24301-5.5.1.3.4.3-008" "REQ-24301-5.5.1.3.4.3-009" "REQ-24301-5.5.3.3.4.3-008"]
 def ca2Fallback (c : CombinedCtx) : EpsOnlyOutcome :=
-  { attemptEmergencyCall := c.emergencyCsfbPending,
+  { selectGeranUtran := c.emergencyCsfbPending, attemptEmergencyCall := c.emergencyCsfbPending,
     disableEutra := c.mode == .mode1ImsVoiceNotAvailable }
 
 /-- Causes #16 and #17: T3410 stops, MM idle, counter incremented unless 5. -/
 @[req "REQ-24301-5.5.1.3.4.3-010" "REQ-24301-5.5.1.3.4.3-011"]
-def ca1617Counter (counter : Nat) : EpsOnlyOutcome × Nat := cause1617Counter counter
+def ca1617Counter (counter : Nat) : AttachEpsOnly × Nat :=
+  (attachEpsOnly (cause1617Counter counter).1, (cause1617Counter counter).2)
 
 /-- Counter below 5: T3411; counter 5: T3402 (modes 2 and 1 with IMS voice) or GERAN/UTRAN. -/
 @[req "REQ-24301-5.5.1.3.4.3-012" "REQ-24301-5.5.1.3.4.3-013" "REQ-24301-5.5.1.3.4.3-014"]
@@ -111,30 +180,46 @@ def ca1617Timers (c : CombinedCtx) (counter : Nat) : EpsOnlyOutcome :=
            { startsT3402 := true, eu := some .eu1, state := some .attemptingToUpdateMm }
        | .mode1ImsVoiceNotAvailable => { selectGeranUtran := true, disableEutra := true }
 
-/-- Cause #18: counter reset, EU1, NORMAL-SERVICE, MM idle with U2. -/
+/-- Cause #18: T3410 stops, counter reset, EU1, NORMAL-SERVICE, MM idle with U2. -/
 @[req "REQ-24301-5.5.1.3.4.3-015" "REQ-24301-5.5.1.3.4.3-016"]
-def ca18State : EpsOnlyOutcome := eoCause18State
+def ca18State : AttachEpsOnly := attachEpsOnly eoCause18State
 
-@[req "REQ-24301-5.5.1.3.4.3-017" "REQ-24301-5.5.1.3.4.3-018" "REQ-24301-5.5.1.3.4.3-019"]
+@[req "REQ-24301-5.5.1.3.4.3-017" "REQ-24301-5.5.1.3.4.3-018"]
 def ca18Rest (c : CombinedCtx) : EpsOnlyOutcome :=
   { selectGeranUtran := c.mode == .mode1ImsVoiceNotAvailable,
     disableEutra := c.mode == .mode1ImsVoiceNotAvailable,
     notifyCsUnavailable := c.mode != .mode1ImsVoiceNotAvailable, noFurtherCombined := true }
 
-/-- Cause #22: counter 5, T3402, EU1, ATTEMPTING-TO-UPDATE-MM, MM idle; failed for non-EPS. -/
+/-- Cause #18: no combined attach or update with this PLMN until switch off or USIM removal. -/
+@[req "REQ-24301-5.5.1.3.4.3-019"]
+def ca18CombinedBarred (samePlmn switchedOff uiccRemoved : Bool) : Bool :=
+  samePlmn && !switchedOff && !uiccRemoved
+
+/-- Cause #22: T3410 stops, counter 5, T3402, EU1, ATTEMPTING-TO-UPDATE-MM, MM idle; failed for
+non-EPS. -/
 @[req "REQ-24301-5.5.1.3.4.3-020" "REQ-24301-5.5.1.3.4.3-021" "REQ-24301-5.5.1.3.4.3-022" "REQ-24301-5.5.1.3.4.3-023"]
-def ca22State : EpsOnlyOutcome := eoCause22State
+def ca22State : AttachEpsOnly := attachEpsOnly eoCause22State
 
-/-- Abnormal cases: an accept for both after an "SMS only" request behaves as EPS and "SMS only". -/
-@[req "REQ-24301-5.5.1.3.6-001" "REQ-24301-5.5.1.3.6-002"]
-def combinedAttachSmsOnlyBoth (requestedSmsOnly acceptedBoth : Bool) : Bool :=
-  smsOnlyAcceptedForBoth requestedSmsOnly acceptedBoth
+/-- How a successful combined attach is taken. -/
+inductive CombinedResult where
+  | epsAndSmsOnly
+  | epsAndNonEps
+  deriving DecidableEq, Repr
 
-/-- EPS only success with an unknown or absent cause: T3410 stops, MM idle, counter incremented. -/
+/-- After an "SMS only" request, an accept for EPS and non-EPS services is taken as "SMS only". -/
+@[req "REQ-24301-5.5.1.3.6-002"]
+def combinedResultAfterAccept (requestedSmsOnly : Bool) (indicated : CombinedResult) : CombinedResult :=
+  if requestedSmsOnly && indicated == .epsAndNonEps then .epsAndSmsOnly else indicated
+
+/-- EPS only success with no EMM cause or one not treated in 5.5.1.3.4.3: T3410 stops, MM idle,
+counter incremented unless 5. -/
 @[req "REQ-24301-5.5.1.3.6-003" "REQ-24301-5.5.1.3.6-004" "REQ-24301-5.5.1.3.6-005"]
-def combinedAbnormalEpsOnly (counter : Nat) : EpsOnlyOutcome × Nat := abnormalEpsOnly counter
+def combinedAbnormalEpsOnly (emmCause : Option Nat) (counter : Nat) : Option (AttachEpsOnly × Nat) :=
+  if emmCause.all (fun c => !([2, 16, 17, 18, 22] : List Nat).contains c) then
+    some (attachEpsOnly (abnormalEpsOnly counter).1, (abnormalEpsOnly counter).2)
+  else none
 
-@[req "REQ-24301-5.5.1.3.6-006" "REQ-24301-5.5.1.3.6-007" "REQ-24301-5.5.1.3.6-008"]
+@[req "REQ-24301-5.5.1.3.6-006" "REQ-24301-5.5.1.3.6-007"]
 def combinedAbnormalTimers (mode : CsPsMode) (counter t3402Value : Nat) : EpsOnlyOutcome :=
   if counter < 5 then abnormalBelow5
   else match mode with
@@ -142,16 +227,43 @@ def combinedAbnormalTimers (mode : CsPsMode) (counter t3402Value : Nat) : EpsOnl
            { startsT3402 := t3402Value != 0, eu := some .eu1, state := some .attemptingToUpdateMm }
        | .mode1ImsVoiceNotAvailable => { selectGeranUtran := true }
 
+/-- At counter 5 with a zero T3402 value, a UE that would run T3402 acts as at its expiry. -/
+@[req "REQ-24301-5.5.1.3.6-008" "REQ-24301-5.5.3.3.6-008"]
+def combinedActsAsT3402Expired (mode : CsPsMode) (counter t3402Value : Nat) : Bool :=
+  counter == 5 && mode != .mode1ImsVoiceNotAvailable && t3402Value == 0
+
+/-- A radio access technology the UE tries to select. -/
+inductive OtherRat where
+  | geran
+  | utran
+  | ngRan
+  deriving DecidableEq, Repr
+
+/-- A mode 1 UE without IMS voice attempts to select GERAN, UTRAN or NG-RAN. -/
+@[req "REQ-24301-5.5.1.3.6-009"]
+def combinedAbnormalTargets (mode : CsPsMode) : List OtherRat :=
+  if mode == .mode1ImsVoiceNotAvailable then [.geran, .utran, .ngRan] else []
+
+/-- In the case of 5.5.1.2.6 with a modification, the UE attempts to select GERAN, UTRAN or
+NG-RAN. -/
+@[req "REQ-24301-5.5.1.3.6-016"]
+def combinedAbnormalTargets5 : List OtherRat := [.geran, .utran, .ngRan]
+
 /-- A mode 1 UE without IMS voice selects GERAN, UTRAN or NG-RAN; E-UTRA may be disabled on GERAN
 or UTRAN, and must not be disabled on NG-RAN when "No E-UTRA Disabling In 5GS" is enabled. -/
-@[req "REQ-24301-5.5.1.3.6-009" "REQ-24301-5.5.1.3.6-010" "REQ-24301-5.5.1.3.6-011"]
+@[req "REQ-24301-5.5.1.3.6-010" "REQ-24301-5.5.1.3.6-011"]
 def combinedAbnormalRat (selectsGeranUtran selectsNgRan noDisablingIn5gs : Bool) : Bool :=
   AttachAbnormal.mayDisableEutra selectsGeranUtran selectsNgRan noDisablingIn5gs
 
-/-- CS fallback calls pending lead to GERAN or UTRAN selection or an abort at the MM sublayer. -/
+/-- With a CS fallback call or emergency call pending, GERAN or UTRAN is selected: MM and CC
+procedures on a suitable cell, else the abort is indicated to the MM sublayer. -/
+def attachCsfbOnAbnormal (callPending cellFound : Bool) : CsfbOutcome :=
+  { selectGeranUtran := callPending, proceedMmCc := callPending && cellFound,
+    abortToMm := callPending && !cellFound }
+
 @[req "REQ-24301-5.5.1.3.6-012" "REQ-24301-5.5.1.3.6-013"]
-def combinedAbnormalCsfb (pending callPending cellFound : Bool) : CsfbOutcome :=
-  csfbOnAbnormal pending callPending cellFound
+def combinedAbnormalCsfb (callPending cellFound : Bool) : CsfbOutcome :=
+  attachCsfbOnAbnormal callPending cellFound
 
 /-- The update status after the abnormal case depends on the attach attempt counter. -/
 @[req "REQ-24301-5.5.1.3.6-014" "REQ-24301-5.5.1.3.6-015"]
@@ -159,32 +271,45 @@ def combinedAbnormalStatus (counter : Nat) : AbnormalStatus :=
   abnormalUpdateStatus counter false
 
 /-- Counter 5 variant: RAT selection and CS fallback. -/
-@[req "REQ-24301-5.5.1.3.6-016" "REQ-24301-5.5.1.3.6-017" "REQ-24301-5.5.1.3.6-018"]
+@[req "REQ-24301-5.5.1.3.6-017" "REQ-24301-5.5.1.3.6-018"]
 def combinedAbnormalRat5 (selectsGeranUtran selectsNgRan noDisablingIn5gs : Bool) : Bool :=
   AttachAbnormal.mayDisableEutra selectsGeranUtran selectsNgRan noDisablingIn5gs
 
 @[req "REQ-24301-5.5.1.3.6-019" "REQ-24301-5.5.1.3.6-020"]
-def combinedAbnormalCsfb5 (pending callPending cellFound : Bool) : CsfbOutcome :=
-  csfbOnAbnormal pending callPending cellFound
+def combinedAbnormalCsfb5 (callPending cellFound : Bool) : CsfbOutcome :=
+  attachCsfbOnAbnormal callPending cellFound
 
 /-! ### Reject (5.5.1.3.5) -/
 
-/-- Network side: the MME rejects with #19 or #15 after a default bearer setup failure, with #22
-for congestion or the service gap timer, and with #31 for CIoT redirection. -/
-@[req "REQ-24301-5.5.1.3.5-001" "REQ-24301-5.5.1.3.5-002" "REQ-24301-5.5.1.3.5-003" "REQ-24301-5.5.1.3.5-004"]
-def mmeCombinedAttachRejectCause (esmCause29 : Bool) : Nat := mmeCauseForPdnReject esmCause29
+/-- A request accepted neither for EPS nor for non-EPS services is answered with ATTACH REJECT. -/
+@[req "REQ-24301-5.5.1.3.5-001"]
+def mmeAnswerCombinedAttach (epsAcceptable nonEpsAcceptable : Bool) (cause : Nat) : Option AttachRejectMsg :=
+  if !epsAcceptable && !nonEpsAcceptable then some { emmCause := cause } else none
 
-@[req "REQ-24301-5.5.1.3.5-005" "REQ-24301-5.5.1.3.5-006"]
-def mmeCombinedMayAddExtended (esmCause29 : Bool) : Bool := mmeMayAddExtendedCause esmCause29
+/-- A failed default bearer rejects a combined attach as in `AttachReject.mmePdnAttachReject`. -/
+@[req "REQ-24301-5.5.1.3.5-003" "REQ-24301-5.5.1.3.5-004" "REQ-24301-5.5.1.3.5-005" "REQ-24301-5.5.1.3.5-006"]
+def mmeCombinedPdnReject (ueSupportsNoPdn mmeSupportsNoPdn includedPdnRequest : Bool)
+    (failure : Option DefaultBearerFailure) (esmCause : Nat) (policyUses15 addsExtendedCause : Bool) :
+    Option AttachRejectMsg :=
+  mmePdnAttachReject ueSupportsNoPdn mmeSupportsNoPdn includedPdnRequest failure esmCause policyUses15
+    addsExtendedCause
 
-@[req "REQ-24301-5.5.1.3.5-007" "REQ-24301-5.5.1.3.5-008" "REQ-24301-5.5.1.3.5-009"]
+/-- Congestion and service gap control give #22 with T3346. -/
+@[req "REQ-24301-5.5.1.3.5-007" "REQ-24301-5.5.1.3.5-008"]
+def mmeCombinedCongestionReject (nasCongestion serviceGap assignsRemaining : Bool)
+    (backoff t3447Remaining : Nat) : Option AttachRejectMsg :=
+  mmeCongestionReject nasCongestion false false serviceGap assignsRemaining backoff t3447Remaining
+
+/-- CIoT core network redirection gives #31 by operator policy. -/
+@[req "REQ-24301-5.5.1.3.5-009"]
 def mmeCombinedRejectCause (congestion serviceGap redirection : Bool) : Option Nat :=
   mmeAttachRejectCause congestion false serviceGap redirection
 
-/-- On receipt the UE stops T3410 and enters MM idle; unprotected #25 and #78 are discarded. -/
-@[req "REQ-24301-5.5.1.3.5-010" "REQ-24301-5.5.1.3.5-011" "REQ-24301-5.5.1.3.5-012"]
-def ueCombinedAttachRejectReceived (integrityProtected : Bool) (cause : Nat) : Bool × Bool :=
-  ueOnAttachRejectReceived integrityProtected cause
+/-- As for the normal attach, and the UE also enters MM IDLE when it stops T3410. -/
+@[req "REQ-24301-5.5.1.3.5-010" "REQ-24301-5.5.1.3.5-011"]
+def ueCombinedAttachRejectReceived (integrityProtected : Bool) (cause : Nat) : RejectReception :=
+  let r := ueOnAttachRejectReceived integrityProtected cause
+  { r with entersMmIdle := r.stopsT3410 }
 
 /-- Effect of a combined attach reject: the EPS part of the normal attach reject plus the extras
 of the combined procedure (MM update status, PLMN selection, E-UTRA handling). -/
@@ -197,24 +322,36 @@ def CombinedAttachReject.merge (a b : CombinedAttachReject) : CombinedAttachReje
   { base := AttachRejectEffect.merge a.base b.base, extra := CombinedExtra.merge a.extra b.extra }
 
 /-- #3, #6, #8: EU3, identities deleted, USIM invalid for EPS and non-EPS, EMM-DEREGISTERED.NO-IMSI. -/
-@[req "REQ-24301-5.5.1.3.5-013" "REQ-24301-5.5.1.3.5-014" "REQ-24301-5.5.1.3.5-015"]
+@[req "REQ-24301-5.5.1.3.5-013" "REQ-24301-5.5.1.3.5-015"]
 def cr368State (c : RejectCtx) : CombinedAttachReject := { base := c368State c }
+
+/-- #3, #6, #8: the USIM is invalid for EPS and non-EPS services. -/
+@[req "REQ-24301-5.5.1.3.5-014"]
+def cr368Usim : UsimInvalidity := c368UsimInvalidity
 
 @[req "REQ-24301-5.5.1.3.5-016" "REQ-24301-5.5.1.3.5-017" "REQ-24301-5.5.1.3.5-018" "REQ-24301-5.5.1.3.5-019"]
 def cr368Counters (c : RejectCtx) : CombinedAttachReject := { base := c368Counters c }
 
 @[req "REQ-24301-5.5.1.3.5-020"]
-def cr8FiveGs (c : RejectCtx) : CombinedAttachReject := { base := c8FiveGs c }
+def cr8FiveGs (singleReg : Bool) : Option FiveGmmSet := c8FiveGs singleReg
 
 /-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED. -/
-@[req "REQ-24301-5.5.1.3.5-021" "REQ-24301-5.5.1.3.5-022" "REQ-24301-5.5.1.3.5-023" "REQ-24301-5.5.1.3.5-024"]
+@[req "REQ-24301-5.5.1.3.5-021" "REQ-24301-5.5.1.3.5-023" "REQ-24301-5.5.1.3.5-024"]
 def cr7State (c : RejectCtx) : CombinedAttachReject := { base := c7State c }
 
-/-- #7: an IMSI attached UE stays IMSI attached with U2 and selects GERAN or UTRAN; E-UTRAN is
-not reselected until switch off. -/
-@[req "REQ-24301-5.5.1.3.5-025" "REQ-24301-5.5.1.3.5-026" "REQ-24301-5.5.1.3.5-027"]
-def cr7Fallback (_c : RejectCtx) : CombinedAttachReject :=
-  { extra := { mmUpdate := some 2, selectGeranUtran := true } }
+/-- #7: the USIM is invalid for EPS services. -/
+@[req "REQ-24301-5.5.1.3.5-022"]
+def cr7Usim : UsimInvalidity := c7UsimInvalidity
+
+/-- #7: a UE already IMSI attached for non-EPS services stays so with U2; GERAN or UTRAN is
+selected. -/
+@[req "REQ-24301-5.5.1.3.5-025" "REQ-24301-5.5.1.3.5-026"]
+def cr7Fallback (imsiAttachedForNonEps : Bool) : CombinedAttachReject :=
+  { extra := { mmUpdate := if imsiAttachedForNonEps then some 2 else none, selectGeranUtran := true } }
+
+/-- #7: E-UTRAN is reselected only after switch off or USIM removal. -/
+@[req "REQ-24301-5.5.1.3.5-027"]
+def cr7MayReselectEutran (switchedOff uiccRemoved : Bool) : Bool := switchedOff || uiccRemoved
 
 @[req "REQ-24301-5.5.1.3.5-028" "REQ-24301-5.5.1.3.5-029"]
 def cr7Delegated (c : RejectCtx) : CombinedAttachReject := { base := c7Delegated c }
@@ -224,12 +361,13 @@ def cr7Delegated (c : RejectCtx) : CombinedAttachReject := { base := c7Delegated
 def cr1135State (c : RejectCtx) : CombinedAttachReject :=
   { base := AttachRejectEffect.merge (c1135State c) (c1135Plmn c) }
 
-@[req "REQ-24301-5.5.1.3.5-034" "REQ-24301-5.5.1.3.5-035" "REQ-24301-5.5.1.3.5-036" "REQ-24301-5.5.1.3.5-037"]
+@[req "REQ-24301-5.5.1.3.5-034" "REQ-24301-5.5.1.3.5-035" "REQ-24301-5.5.1.3.5-036"]
 def cr1135Rest (c : RejectCtx) : CombinedAttachReject :=
   { base := c1135Delegated c, extra := { plmnSelection := true } }
 
-@[req "REQ-24301-5.5.1.3.5-038"]
-def cr35Counter : CombinedAttachReject := { base := { resetsAttachCounter := true } }
+/-- #35 in 5GMM, including the reset of the registration attempt counter. -/
+@[req "REQ-24301-5.5.1.3.5-037" "REQ-24301-5.5.1.3.5-038" "REQ-24301-5.5.3.3.5-056" "REQ-24301-5.5.3.3.5-057"]
+def cr35FiveGs (singleReg : Bool) : Option FiveGmmSet := c35FiveGs singleReg
 
 /-- #12: EU3, identities deleted, counter reset, LIMITED-SERVICE, the TAI is forbidden for
 regional provision. -/
@@ -246,52 +384,88 @@ roaming; otherwise a PLMN selection. -/
 def cr13State (c : RejectCtx) (integrityProtected : Bool) : CombinedAttachReject :=
   { base := c13State c integrityProtected }
 
-@[req "REQ-24301-5.5.1.3.5-049" "REQ-24301-5.5.1.3.5-050" "REQ-24301-5.5.1.3.5-051"]
-def cr13Rest (c : RejectCtx) : CombinedAttachReject :=
-  { base := c13Delegated c, extra := { plmnSelection := true } }
+@[req "REQ-24301-5.5.1.3.5-050" "REQ-24301-5.5.1.3.5-051"]
+def cr13Rest (c : RejectCtx) : CombinedAttachReject := { base := c13Delegated c }
+
+/-- #13: a PLMN selection, unless the UE is registered in N1 mode in dual-registration mode. -/
+@[req "REQ-24301-5.5.1.3.5-049"]
+def cr13Selection (registeredInN1 dualRegistration : Bool) : CombinedAttachReject :=
+  { extra := { plmnSelection := !(registeredInN1 && dualRegistration) } }
 
 /-- #14: EU3, identities deleted, counter reset, PLMN-SEARCH and forbidden PLMNs for GPRS. -/
-@[req "REQ-24301-5.5.1.3.5-052" "REQ-24301-5.5.1.3.5-053" "REQ-24301-5.5.1.3.5-054" "REQ-24301-5.5.1.3.5-055"]
+@[req "REQ-24301-5.5.1.3.5-052" "REQ-24301-5.5.1.3.5-053" "REQ-24301-5.5.1.3.5-054"]
 def cr14State (c : RejectCtx) : CombinedAttachReject := { base := c14State c }
 
-/-- #14: an IMSI attached CS/PS UE sets U2; a mode 1 UE supporting A/Gb or Iu may select GERAN or
-UTRAN (and then disables E-UTRA) or select a PLMN; others delete the equivalent PLMN list. -/
-@[req "REQ-24301-5.5.1.3.5-056" "REQ-24301-5.5.1.3.5-057" "REQ-24301-5.5.1.3.5-058" "REQ-24301-5.5.1.3.5-059"]
-def cr14Fallback (mode1 supportsAgbIu : Bool) : CombinedAttachReject :=
-  { extra := { mmUpdate := some 2, selectGeranUtran := mode1 && supportsAgbIu,
-               disableEutra := mode1 && supportsAgbIu,
-               mayPlmnSelectionNonEps := mode1 && supportsAgbIu } }
+/-- #14: an integrity protected reject sets a maintained PLMN-specific PS-attempt counter to its
+maximum. -/
+@[req "REQ-24301-5.5.1.3.5-055"]
+def cr14SetsPsAttemptCounterMax (c : RejectCtx) (maintainsCounter : Bool) : Bool :=
+  c14SetsPsAttemptCounterMax c maintainsCounter
 
-@[req "REQ-24301-5.5.1.3.5-060" "REQ-24301-5.5.1.3.5-061" "REQ-24301-5.5.1.3.5-062" "REQ-24301-5.5.1.3.5-063"]
+/-- What a UE may do after #14. -/
+inductive Cause14Option where
+  | geranUtranDisablingEutra
+  | plmnSelection
+  deriving DecidableEq, Repr
+
+structure Cause14Fallback where
+  mmUpdate : Option Nat
+  options : List Cause14Option
+  deriving DecidableEq, Repr
+
+/-- #14: a mode 1 or 2 UE already IMSI attached sets U2; a mode 1 UE supporting A/Gb or Iu mode may
+select GERAN or UTRAN (then disabling E-UTRA) or select a PLMN. -/
+@[req "REQ-24301-5.5.1.3.5-056" "REQ-24301-5.5.1.3.5-057" "REQ-24301-5.5.1.3.5-058" "REQ-24301-5.5.1.3.5-059"]
+def cr14Fallback (mode : CsPsMode) (imsiAttachedForNonEps supportsAgbIu : Bool) : Cause14Fallback :=
+  { mmUpdate := if imsiAttachedForNonEps then some 2 else none,
+    options :=
+      if mode != .mode2 && supportsAgbIu then [.geranUtranDisablingEutra, .plmnSelection] else [] }
+
+@[req "REQ-24301-5.5.1.3.5-060" "REQ-24301-5.5.1.3.5-061"]
 def cr14Rest (c : RejectCtx) (mode1S1Only mode2 : Bool) : CombinedAttachReject :=
-  { base := c14FiveGs c,
+  { base := { legacyHandled := c.supportsAgbIu },
     extra := { deletesEplmn := mode1S1Only || mode2, plmnSelection := mode1S1Only || mode2 } }
 
-/-- #15: EU3, identities deleted, counter reset, LIMITED-SERVICE, the TAI is forbidden for
-roaming (unless an ATUC IE applies). -/
+/-- #14 in 5GMM, including the reset of the registration attempt counter. -/
+@[req "REQ-24301-5.5.1.3.5-062" "REQ-24301-5.5.1.3.5-063" "REQ-24301-5.5.3.3.5-083" "REQ-24301-5.5.3.3.5-084"]
+def cr14FiveGs (singleReg : Bool) : Option FiveGmmSet := c14FiveGs singleReg
+
+/-- #15: EU3, identities deleted, counter reset, LIMITED-SERVICE, and the TAI stored (and
+memorized when unprotected) as in the normal attach. -/
 @[req "REQ-24301-5.5.1.3.5-064" "REQ-24301-5.5.1.3.5-065" "REQ-24301-5.5.1.3.5-066" "REQ-24301-5.5.1.3.5-067"]
-def cr15State (c : RejectCtx) (integrityProtected : Bool) : CombinedAttachReject :=
-  { base := c15Tai c integrityProtected }
+def cr15State (c : RejectCtx) (integrityProtected satelliteNotAllowed atucIncluded : Bool) :
+    CombinedAttachReject :=
+  { base := AttachRejectEffect.merge (c15State c)
+      (c15Tai c integrityProtected satelliteNotAllowed atucIncluded) }
 
-/-- #15 with the Extended EMM cause IE or otherwise a search in another tracking area or
-location area. -/
-@[req "REQ-24301-5.5.1.3.5-068" "REQ-24301-5.5.1.3.5-069" "REQ-24301-5.5.1.3.5-070" "REQ-24301-5.5.1.3.5-071"]
-def cr15Extended (wbS1 nbS1 eutraDisablingAllowed satelliteDisablingAllowed integrityOk : Bool)
-    (extended : Option Nat) : CombinedAttachReject :=
-  { base := c15Extended wbS1 nbS1 eutraDisablingAllowed satelliteDisablingAllowed integrityOk extended }
+/-- #15 with the Extended EMM cause: as for the normal attach, except that E-UTRA disabling is
+followed by a search in another location area or 5GS tracking area. -/
+@[req "REQ-24301-5.5.1.3.5-069" "REQ-24301-5.5.1.3.5-070" "REQ-24301-5.5.1.3.5-071" "REQ-24301-5.5.1.3.5-072"]
+def cr15Extended (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled satelliteDisablingConfigured
+    integrityOk : Bool) (extended : Option ExtendedEmmCause) : ExtendedReaction :=
+  let r := c15Extended wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled satelliteDisablingConfigured
+    integrityOk extended
+  if r.disablesEutra then { r with search := some .otherLocationAreaOr5gsTrackingArea } else r
 
-@[req "REQ-24301-5.5.1.3.5-072" "REQ-24301-5.5.1.3.5-073"]
-def cr15Search : CombinedAttachReject := { base := { searchSuitableCell := true } }
+/-- #15: without a reaction to the Extended EMM cause, another tracking or location area is
+searched. -/
+@[req "REQ-24301-5.5.1.3.5-073"]
+def cr15Search (reaction : ExtendedReaction) : CellSearch :=
+  reaction.search.getD .otherTrackingOrLocationArea
 
 @[req "REQ-24301-5.5.1.3.5-074" "REQ-24301-5.5.1.3.5-075"]
 def cr15Delegated (c : RejectCtx) : CombinedAttachReject := { base := delegated c }
 
 /-- #22: a usable T3346 is required; the procedure is aborted, counter reset, EU2,
 ATTEMPTING-TO-ATTACH, T3346 stopped and restarted. -/
-@[req "REQ-24301-5.5.1.3.5-076" "REQ-24301-5.5.1.3.5-077" "REQ-24301-5.5.1.3.5-078"]
+@[req "REQ-24301-5.5.1.3.5-076" "REQ-24301-5.5.1.3.5-077"]
 def cr22State (c : RejectCtx) (present : Bool) (value : Nat) (deactivated : Bool) :
     Option CombinedAttachReject :=
   if AttachReject.t3346Usable present value deactivated then some { base := c22State c } else none
+
+@[req "REQ-24301-5.5.1.3.5-078"]
+def cr22T3346Actions (running integrityProtected : Bool) (received random : Nat) : List T3346Action :=
+  c22T3346Actions running integrityProtected received random
 
 @[req "REQ-24301-5.5.1.3.5-079" "REQ-24301-5.5.1.3.5-080"]
 def cr22Timer (integrityProtected : Bool) (received random : Nat) : Nat :=
@@ -304,48 +478,53 @@ def cr22Delegated (c : RejectCtx) : CombinedAttachReject := { base := c22Delegat
 @[req "REQ-24301-5.5.1.3.5-083" "REQ-24301-5.5.1.3.5-084"]
 def cr25State (c : RejectCtx) : CombinedAttachReject := { base := c25State c }
 
-@[req "REQ-24301-5.5.1.3.5-085" "REQ-24301-5.5.1.3.5-087"]
+@[req "REQ-24301-5.5.1.3.5-085"]
 def cr25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat) :=
   c25Csg allowed csgId plmn
 
-@[req "REQ-24301-5.5.1.3.5-088" "REQ-24301-5.5.1.3.5-089"]
+@[req "REQ-24301-5.5.1.3.5-087" "REQ-24301-5.5.1.3.5-088"]
 def cr25Delegated (c : RejectCtx) : CombinedAttachReject := { base := c25Delegated c }
+
+@[req "REQ-24301-5.5.1.3.5-089"]
+def cr25FiveGs (singleReg : Bool) : Option FiveGmmSet := c25FiveGs singleReg
 
 /-- #31: EU3, identities deleted, counter reset, N1 mode enabled, E-UTRA disabled. -/
 @[req "REQ-24301-5.5.1.3.5-090" "REQ-24301-5.5.1.3.5-091" "REQ-24301-5.5.1.3.5-092" "REQ-24301-5.5.1.3.5-093"]
 def cr31State (c : RejectCtx) : CombinedAttachReject := { base := c31State c }
 
 /-- #36: EU3, identities and equivalent PLMNs deleted, forbidden PLMN list, PLMN selection. -/
-@[req "REQ-24301-5.5.1.3.5-094" "REQ-24301-5.5.1.3.5-095" "REQ-24301-5.5.1.3.5-096" "REQ-24301-5.5.1.3.5-097"]
+@[req "REQ-24301-5.5.1.3.5-094" "REQ-24301-5.5.1.3.5-095" "REQ-24301-5.5.1.3.5-096"]
 def cr36State (c : RejectCtx) : CombinedAttachReject := { base := c36State c }
 
-@[req "REQ-24301-5.5.1.3.5-098" "REQ-24301-5.5.1.3.5-099"]
+@[req "REQ-24301-5.5.1.3.5-097" "REQ-24301-5.5.1.3.5-098" "REQ-24301-5.5.1.3.5-099"]
 def cr36Rest (c : RejectCtx) : CombinedAttachReject :=
   { base := c36Rest c, extra := { plmnSelection := true } }
 
 /-- #42: EU2, identities and equivalent PLMNs deleted, counter 5, E-UTRA disabled for twice T,
 PLMN-SEARCH. -/
-@[req "REQ-24301-5.5.1.3.5-100" "REQ-24301-5.5.1.3.5-101" "REQ-24301-5.5.1.3.5-102"]
+@[req "REQ-24301-5.5.1.3.5-100" "REQ-24301-5.5.1.3.5-102"]
 def cr42State (c : RejectCtx) : CombinedAttachReject := { base := c42State c }
 
-def cr42Delegated (c : RejectCtx) : CombinedAttachReject := { base := c42Delegated c }
+@[req "REQ-24301-5.5.1.3.5-101"]
+def cr42EutraDisabledFor (tValue : Option Nat) (implementationValue : Nat) : Nat :=
+  c42EutraDisabledFor tValue implementationValue
 
 /-- The combined attach reject effect of a cause, composed from the pieces above. -/
 def combinedAttachRejectFor (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
   let parts : List CombinedAttachReject :=
     match cause with
     | 3 | 6 => [cr368State c, cr368Counters c]
-    | 8 => [cr368State c, cr368Counters c, cr8FiveGs c]
-    | 7 => [cr7State c, cr7Fallback c, cr7Delegated c]
+    | 8 => [cr368State c, cr368Counters c]
+    | 7 => [cr7State c, cr7Fallback true, cr7Delegated c]
     | 11 | 35 => [cr1135State c, cr1135Rest c]
     | 12 => [cr12State c false, cr12Delegated c]
-    | 13 => [cr13State c false, cr13Rest c]
+    | 13 => [cr13State c false, cr13Rest c, cr13Selection false false]
     | 14 => [cr14State c]
     | 22 => [{ base := c22State c }]
     | 25 => [cr25State c, cr25Delegated c]
     | 31 => [cr31State c]
     | 36 => [cr36State c, cr36Rest c]
-    | 42 => [cr42State c, cr42Delegated c]
+    | 42 => [cr42State c, { base := delegated c }]
     | _ => []
   parts.foldl CombinedAttachReject.merge {}
 

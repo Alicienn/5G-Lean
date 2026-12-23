@@ -21,11 +21,24 @@ inductive SrbDefaultClause
   | c9_2_1_2
   deriving Repr, DecidableEq
 
-/-- For each SRB of `srb-ToAddModList`: its specified configuration (9.1.2) and
-the default RLC and logical channel configurations of the listed clause. -/
+/-- What is applied for one SRB. -/
+inductive SrbApply
+  /-- The specified configuration of clause 9.1.2. -/
+  | specified9_1_2
+  | rlcDefault (c : SrbDefaultClause)
+  | logicalChannelDefault (c : SrbDefaultClause)
+  deriving Repr, DecidableEq
+
+/-- With `fullConfig` from E-UTRA, for each SRB of `srb-ToAddModList`: its
+specified configuration and the default RLC and logical channel configurations
+of the listed clause. -/
 @[req "REQ-36331-5.4.2.3-005" "REQ-36331-5.4.2.3-006" "REQ-36331-5.4.2.3-007"]
-def srbSetup (srbs : List Nat) : List (Nat × SrbDefaultClause) :=
-  srbs.map fun i => (i, if i = 1 then .c9_2_1_1 else .c9_2_1_2)
+def srbSetup (fullConfig fromEutra : Bool) (srbs : List Nat) : List (Nat × List SrbApply) :=
+  if fullConfig && fromEutra then
+    srbs.map fun i =>
+      let c : SrbDefaultClause := if i = 1 then .c9_2_1_1 else .c9_2_1_2
+      (i, [.specified9_1_2, .rlcDefault c, .logicalChannelDefault c])
+  else []
 
 /-- The target PCell and identity. -/
 structure Target where
@@ -114,21 +127,30 @@ structure Flags where
   connEstFail : Bool
   deriving Repr, DecidableEq
 
+/-- The logged measurement indications. -/
+structure LogFlags where
+  logMbsfn : Bool
+  logMeas : Bool
+  logBt : Bool
+  logWlan : Bool
+  deriving Repr, DecidableEq
+
 /-- Logged measurement indications of this PLMN: for MBSFN while T330 is
 stopped, else for E-UTRA with their Bluetooth and WLAN parts. In order: MBSFN,
 E-UTRA, Bluetooth, WLAN. -/
 @[req "REQ-36331-5.4.2.3-050" "REQ-36331-5.4.2.3-051" "REQ-36331-5.4.2.3-052"
   "REQ-36331-5.4.2.3-053"]
-def logFlags (h : Held) : Bool × Bool × Bool × Bool :=
+def logFlags (h : Held) : LogFlags :=
   let mbsfn := h.mbsfnLogs && h.logPlmnListed && !h.t330Running
   let eutra := !mbsfn && h.logs && h.logPlmnListed
-  (mbsfn, eutra, eutra && h.bluetooth, eutra && h.wlan)
+  { logMbsfn := mbsfn, logMeas := eutra, logBt := eutra && h.bluetooth
+    logWlan := eutra && h.wlan }
 
 /-- Availability indications: reports of this PLMN only. -/
 @[req "REQ-36331-5.4.2.3-049" "REQ-36331-5.4.2.3-054"]
 def flags (h : Held) : Flags :=
   let l := logFlags h
-  ⟨h.rlfReport && h.rlfPlmnListed, l.1, l.2.1, l.2.2.1, l.2.2.2,
+  ⟨h.rlfReport && h.rlfPlmnListed, l.logMbsfn, l.logMeas, l.logBt, l.logWlan,
     h.connEstFail && h.cefSamePlmn⟩
 
 /-- At most one of the two logged measurement indications is present. -/

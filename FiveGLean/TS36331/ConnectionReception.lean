@@ -178,12 +178,20 @@ def complete (s : Stored) : Complete :=
     flightPath := s.suspended && s.flightPath, mobilityHistory := s.history,
     idleAvailable := !s.idleRequested && s.idleMeas, scgResponse := s.nrSecondary }
 
+/-- The NB-IoT fields of the complete message. -/
+structure NbFields where
+  measResultServCell : Bool
+  rlfInfoAvailable : Bool
+  anrInfoAvailable : Bool
+  deriving Repr, DecidableEq
+
 /-- The NB-IoT fields: failure and ANR information in EPC, with the report of
 the registered PLMN. -/
-@[req "REQ-36331-5.3.3.4-207" "REQ-36331-5.3.3.4-208"]
-def nbFields (servingCellMeasInfo nbIot epc rlf rlfListed anr anrListed : Bool) :
-    Bool × Bool × Bool :=
-  (servingCellMeasInfo, nbIot && epc && rlf && rlfListed, nbIot && epc && anr && anrListed)
+@[req "REQ-36331-5.3.3.4-068" "REQ-36331-5.3.3.4-207" "REQ-36331-5.3.3.4-208"]
+def nbFields (servingCellMeasInfo nbIot epc rlf rlfListed anr anrListed : Bool) : NbFields :=
+  { measResultServCell := servingCellMeasInfo
+    rlfInfoAvailable := nbIot && epc && rlf && rlfListed
+    anrInfoAvailable := nbIot && epc && anr && anrListed }
 
 /-- What a setup from RRC_INACTIVE or from a suspended connection releases. -/
 def releaseConfig (keep : List Nat) (config : List Nat) : List Nat :=
@@ -234,11 +242,25 @@ def nrReconnect (r : NrReport) : List Reconnect :=
     (if r.acceptable then [.mobilityFromNr] else []) ++
     (if r.suitable then [if r.ltmSupportedAndSet then .ltmRecovery else .lastFailure] else [])
 
-@[req "REQ-36331-5.3.3.4-045" "REQ-36331-5.3.3.4-046"]
+@[req "REQ-36331-5.3.3.4-045"]
 def eutraReconnect (nbIot info plmnListed cellIdUnset reestablishFailed : Bool) :
     List Reconnect :=
   if !nbIot && info && plmnListed && cellIdUnset && reestablishFailed then [.eutraFailure]
   else []
+
+/-- The global cell identity and tracking area code of a cell. -/
+structure CellGlobal where
+  cellIdentity : Nat
+  trackingAreaCode : Nat
+  deriving Repr, DecidableEq
+
+/-- `eutraReconnectCellId` of `reconnectCellId` after the same setup: the PCell,
+and `none` when nothing is to be set. -/
+@[req "REQ-36331-5.3.3.4-046"]
+def eutraReconnectCell (nbIot info plmnListed cellIdUnset reestablishFailed : Bool)
+    (pcell : CellGlobal) : Option CellGlobal :=
+  if !nbIot && info && plmnListed && cellIdUnset && reestablishFailed then some pcell
+  else none
 
 theorem nr_nothing_if_not_due (r : NrReport) (h : r.due = false) : nrReconnect r = [] := by
   simp [nrReconnect, h]
@@ -251,7 +273,7 @@ inductive Effect
   | storePriorities
   | startT320 (value : Nat)
   | broadcastPriorities
-  | storeOffset
+  | storeOffset (offset : Nat)
   | startT322 (value : Nat)
   | forwardExtendedWait
   /-- The release is indicated with cause `other`. -/
@@ -262,7 +284,8 @@ structure Early where
   nas : Bool
   idleControl : Option (Option Nat)
   nbIot : Bool
-  redirectOffset : Option Nat
+  /-- `redirectedCarrierOffsetDedicated` and `T322` of `redirectedCarrierInfo`. -/
+  redirectOffset : Option (Nat × Nat)
   extendedWait : Bool
   delayTolerant : Bool
   deriving Repr, DecidableEq
@@ -279,7 +302,7 @@ def priorityEffects (e : Early) : List Effect :=
 def earlyEffects (e : Early) : List Effect :=
   (if e.nas then [.forwardNas] else []) ++ priorityEffects e ++
   (match e.nbIot, e.redirectOffset with
-    | true, some t => [.storeOffset, .startT322 t]
+    | true, some (offset, t322) => [.storeOffset offset, .startT322 t322]
     | _, _ => []) ++
   (if e.extendedWait && (e.delayTolerant || e.nbIot) then [.forwardExtendedWait] else []) ++
   [.indicateReleaseOther]

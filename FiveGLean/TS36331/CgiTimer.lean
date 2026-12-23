@@ -62,18 +62,22 @@ theorem positive (o : Object) : 0 < durationMs o := by
   | nrFr2 a => cases a <;> decide
   | other => decide
 
-/-- Adding or replacing an identity stops whichever timer runs and drops its
-report entry. -/
+/-- The reporting state of one measurement identity. `timeToTrigger` says that a
+time to trigger is being measured for it. -/
 structure State where
   entry : Bool
   periodicTimer : Bool
+  timeToTrigger : Bool
   t321 : Option Nat
   deriving Repr, DecidableEq
 
 @[req "REQ-36331-5.5.2.3-005"]
-def add (_s : State) (cgi : Option Object) : State := ⟨false, false, cgi.map durationMs⟩
+def add (_s : State) (cgi : Option Object) : State :=
+  { entry := false, periodicTimer := false, timeToTrigger := false,
+    t321 := cgi.map durationMs }
 
 theorem add_resets (s : State) (o : Option Object) :
-    (add s o).entry = false ∧ (add s o).periodicTimer = false := ⟨rfl, rfl⟩
+    (add s o).entry = false ∧ (add s o).periodicTimer = false ∧
+      (add s o).timeToTrigger = false := ⟨rfl, rfl, rfl⟩
 
 end FiveGLean.TS36331.CgiTimer
