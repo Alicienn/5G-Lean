@@ -206,10 +206,21 @@ def homeDomainShape : Shape := ⟨["ics"], ["3gppnetwork", "org"]⟩
 def homeDomain (p : PlmnId) : List Char := homeDomainShape.text p
 
 /-- Clause 20.3.2: the three steps applied to an IMSI. -/
-@[req "REQ-23003-20.3.2-004" "REQ-23003-20.3.2-005" "REQ-23003-20.3.2-006" "REQ-23003-20.3.2-007"]
 theorem homeDomain_of_imsi (i : Imsi) :
     deriveFromImsi homeDomainShape i.plmn.mnc.length i.digits = some (homeDomain i.plmn) :=
   deriveFromImsi_eq _ i
+
+/-- The three steps written out: MCC and MNC of the IMSI (a two digit MNC gets a zero),
+the domain `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, then the label `ics.` at the beginning. -/
+@[req "REQ-23003-20.3.2-004" "REQ-23003-20.3.2-005" "REQ-23003-20.3.2-006"
+  "REQ-23003-20.3.2-007"]
+theorem homeDomain_steps (i : Imsi) :
+    deriveFromImsi homeDomainShape i.plmn.mnc.length i.digits = some ("ics.mnc".toList ++
+      i.plmn.mnc.toChars3 ++ ".mcc".toList ++ i.plmn.mcc.toChars ++
+      ".3gppnetwork.org".toList) := by
+  rw [deriveFromImsi_eq]
+  simp [homeDomainShape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore,
+    PlmnId.labels]
 
 /-- The home network domain name is an Internet domain name with labels of
 letters, digits and hyphens, beginning and ending with a letter or a digit. -/
@@ -615,12 +626,12 @@ inductive ServiceAccess (haFqdns : List (List (List Char))) (reserved : Reserved
   | byReservedLabel (ni) (h : IndicatesHaByService reserved ni) : ServiceAccess haFqdns reserved ni
 
 /-- Reserved Service Labels and the services they stand for are agreed between operators
-who have roaming agreements: the tables of two operators with a roaming agreement agree on
-every label they share. -/
+who have roaming agreements: the tables of two operators with a roaming agreement give the
+same answer for every label, both the labels reserved and the services they stand for. -/
 @[req "REQ-23003-21.2.2-006"]
 def ReservedLabelsAgreed {Op : Type} (roaming : Op → Op → Prop) (table : Op → ReservedLabels) :
     Prop :=
-  ∀ a b, roaming a b → ∀ r ∈ table a, ∀ r' ∈ table b, r.1 = r'.1 → r.2 = r'.2
+  ∀ a b, roaming a b → ∀ label : List Char, (table a).lookup label = (table b).lookup label
 
 /-- Clause 21.2.1: other stage 3 specifications may define another encoding of the HA-APN
 (W-APN) which takes precedence over the octet encoding of this clause. -/
@@ -707,10 +718,20 @@ def realmShape : Shape := ⟨["oam"], ["3gppnetwork", "org"]⟩
 def realm (p : PlmnId) : List Char := realmShape.text p
 
 /-- Derivation from an IMSI (steps 1 to 3 of clause 23.2). -/
-@[req "REQ-23003-23.2-006" "REQ-23003-23.2-007" "REQ-23003-23.2-008" "REQ-23003-23.2-009"]
 theorem realm_of_imsi (i : Imsi) :
     deriveFromImsi realmShape i.plmn.mnc.length i.digits = some (realm i.plmn) :=
   deriveFromImsi_eq realmShape i
+
+/-- The three steps written out: MCC and MNC of the IMSI (a two digit MNC gets a zero),
+the domain `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, then the label `oam.` at the beginning. -/
+@[req "REQ-23003-23.2-006" "REQ-23003-23.2-007" "REQ-23003-23.2-008" "REQ-23003-23.2-009"]
+theorem realm_steps (i : Imsi) :
+    deriveFromImsi realmShape i.plmn.mnc.length i.digits = some ("oam.mnc".toList ++
+      i.plmn.mnc.toChars3 ++ ".mcc".toList ++ i.plmn.mcc.toChars ++
+      ".3gppnetwork.org".toList) := by
+  rw [deriveFromImsi_eq]
+  simp [realmShape, Shape.text, Shape.preText, Shape.postText, dotAfter, dotBefore,
+    PlmnId.labels]
 
 /-- The realm is an Internet domain name. -/
 @[req "REQ-23003-23.2-001" "REQ-23003-23.2-002" "REQ-23003-23.2-003"]

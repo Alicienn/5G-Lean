@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS23003.Basic
 import FiveGLean.TS23003.Plmn
+import FiveGLean.TS23003.NaiWireline
 
 /-!
 # TS 23.003 clause 14: WLAN interworking (I-WLAN)
@@ -772,6 +773,7 @@ inductive ReauthId where
 /-- The Fast Re-authentication NAI. A complete NAI is used as it is; otherwise
 the username is combined with the realm of the permanent identity, decorated
 as in 14.4 when the Selected PLMN is not the HPLMN. -/
+@[req "REQ-23003-14.4A-001"]
 def fastReauthNai (id : ReauthId) (imsi : Imsi) (selected : PlmnId) : List Char :=
   match id with
   | .completeNai u r => u ++ '@' :: r
@@ -801,7 +803,6 @@ theorem fastReauthNai_decorated (u : List Char) (imsi : Imsi) (sel : PlmnId)
 
 /-- The Fast Re-authentication NAI takes the form of a NAI `username@realm`
 (RFC 4282 clause 2.1) when it is not decorated. -/
-@[req "REQ-23003-14.4A-001"]
 theorem fastReauthNai_form (u : List Char) (hu : ∀ c ∈ u, c ≠ '@') (imsi : Imsi) :
     splitAt? '@' (fastReauthNai (.usernameOnly u) imsi imsi.plmn) = some (u, homeRealm imsi) := by
   rw [fastReauthNai_home]
@@ -885,15 +886,32 @@ def TempIdentity.usernameOctets (t : TempIdentity) : List Nat :=
 
 /-- The generated part follows UTF-8 (RFC 2279, a predicate `utf8` supplied by
 the caller) with the single exception of the reserved value `FF`. -/
-@[req "REQ-23003-14.5-003"]
 def TempBodyConforms (utf8 : List Octet → Prop) (body : List Octet) : Prop :=
   utf8 body ∨ body = reservedNoTempIdentity
+
+/-- Octets that follow the UTF-8 transformation format. -/
+def IsUtf8Octets (b : List Octet) : Prop :=
+  ByteArray.validateUTF8 ⟨(b.map fun o => UInt8.ofNat o.val).toArray⟩ = true
+
+/-- The generated part of a temporary identity is UTF-8, except for the reserved octet
+value `FF`. -/
+@[req "REQ-23003-14.5-003"]
+def TempBodyConformsUtf8 (body : List Octet) : Prop := TempBodyConforms IsUtf8Octets body
+
+/-- A temporary identity takes the form of a NAI username (RFC 4282 clause 2.1, updated
+by RFC 7542 clause 2.2): the username octets are UTF-8 text of `atext` characters
+forming a `dot-string`. -/
+@[req "REQ-23003-14.5-001"]
+def TempIdentity.IsNaiUsername (t : TempIdentity) : Prop :=
+  ∃ s : String, String.fromUTF8? ⟨(t.usernameOctets.map UInt8.ofNat).toArray⟩ = some s ∧
+    s.toList.all FiveGLean.TS23003.Nai.isAtext = true ∧
+    FiveGLean.TS23003.Nai.isDotString s.toList = true
 
 /-- The network allocates only identities of the NAI username form (RFC 4282,
 clause 2.1): a UTF-8 generated part without `@`, which is not the reserved `FF`
 username. `gen` is the generation procedure of clause 6.4.1 of TS 33.234, which
 is outside the identity model. -/
-@[req "REQ-23003-14.5-001" "REQ-23003-14.5-004"]
+@[req "REQ-23003-14.5-004"]
 def TempIdentity.Allocatable (gen utf8 : List Octet → Prop) (t : TempIdentity) : Prop :=
   gen t.body ∧ utf8 t.body ∧ t.body ≠ reservedNoTempIdentity ∧ ∀ o ∈ t.body, o.val ≠ 64
 
@@ -1252,9 +1270,18 @@ theorem EmergencyId.user_ne_at (e : EmergencyId) : ∀ c ∈ e.user, c ≠ '@' :
 /-- `imei<IMEI>@sos.wlan.mnc<visitedMNC>.mcc<visitedMCC>.3gppnetwork.org`, or
 `mac<MAC>@sos.wlan...` if the IMEI is not available. The realm is built from the
 PLMN selected by network selection, with MNC and MCC on three digits. -/
-@[req "REQ-23003-14.8-003" "REQ-23003-14.8-004" "REQ-23003-14.8-005" "REQ-23003-14.8-006"]
+@[req "REQ-23003-14.8-003" "REQ-23003-14.8-005" "REQ-23003-14.8-006"]
 def emergencyIdNai (e : EmergencyId) (visited : PlmnId) : List Char :=
   e.user ++ '@' :: realmChars "sos.wlan".toList false visited
+
+/-- The exact format without IMSI: built with the IMEI, or, if the IMEI is not available,
+with the MAC address. -/
+@[req "REQ-23003-14.8-004"]
+def emergencyIdNaiFor (imei : Option (DigitString 15 15)) (mac : Fin (2 ^ 48))
+    (visited : PlmnId) : List Char :=
+  match imei with
+  | some d => emergencyIdNai (.imei d) visited
+  | none => emergencyIdNai (.mac mac) visited
 
 /-- Reads an emergency NAI without IMSI. -/
 def parseEmergencyIdNai? (isTwo : Bool) (cs : List Char) : Option (EmergencyId × PlmnId) := do

@@ -1,0 +1,769 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS23003.Fqdn
+import FiveGLean.TS29500.IndirectAuth
+import FiveGLean.TS29500.IndirectErrors
+
+/-!
+# TS 29.500: what each hop puts on the wire (clauses 6.1.4 and 6.10)
+
+Authorities and pseudo-headers towards the next hop, `3gpp-Sbi-Discovery-*` headers,
+notification requests sent through an SCP, the `Server` and `Via` values of errors, token
+reuse and the routing decision of a cSEPP.
+-/
+
+namespace FiveGLean.TS29500
+
+open FiveGLean.Spec
+open ReqHeaders (ApiRoot SbiScheme MaxForwardHops NrfUriParam printNrfUriHeader)
+
+/-- HTTP headers as name and value pairs, in order. -/
+abbrev HeaderList := List (String × String)
+
+/-! ## Clause 6.1.4.2: authority within the client's PLMN -/
+
+/-- The addresses a target NF service can be reached at. -/
+structure ServiceAddress where
+  fqdn : Option String := none
+  ip : Option String := none
+  deriving DecidableEq, Repr
+
+/-- The `:authority` towards an origin server of the client's own PLMN. -/
+def intraPlmnAuthority (a : ServiceAddress) (preferIp : Bool) (port : Option Nat) :
+    Option Authority :=
+  let byName := a.fqdn.map fun n => UriHost.fqdn n none
+  let byIp := a.ip.map UriHost.ip
+  (if preferIp then byIp.orElse (fun _ => byName) else byName.orElse (fun _ => byIp)).map
+    (⟨·, port⟩)
+
+/-- The uri-host of that authority is the FQDN or the IP address of the target service, and
+there is an authority as soon as the service has one of the two. -/
+@[req "REQ-29500-6.1.4.2-001" "REQ-29500-6.1.4.2-002" "REQ-29500-6.1.4.2-003"
+  "REQ-29500-6.1.4.2-004"]
+theorem intraPlmnAuthority_host (a : ServiceAddress) (preferIp : Bool) (port : Option Nat) :
+    (∀ x, intraPlmnAuthority a preferIp port = some x →
+      (∃ n, a.fqdn = some n ∧ x.host = .fqdn n none) ∨ (∃ i, a.ip = some i ∧ x.host = .ip i)) ∧
+    ((intraPlmnAuthority a preferIp port).isSome ↔ a.fqdn.isSome ∨ a.ip.isSome) := by
+  cases hf : a.fqdn <;> cases hi : a.ip <;> cases preferIp <;>
+    simp [intraPlmnAuthority, hf, hi]
+
+/-- Inside one PLMN an FQDN without PLMN identifier is as good as one with it. -/
+@[req "REQ-29500-6.1.4.2-005"]
+theorem intraPlmn_fqdn_plmnId_optional (own : PlmnId) (name : String) (port : Option Nat) :
+    (Authority.mk (.fqdn name none) port).valid own own = true ∧
+    (Authority.mk (.fqdn name (some own)) port).valid own own = true := by
+  simp [Authority.valid]
+
+/-! ## Clause 6.1.4.3: towards another PLMN, and between NFs and SEPP -/
+
+/-- The names a URI towards another PLMN can take its authority from. -/
+structure InterPlmnNames where
+  service : String
+  callback : String
+  linkRelation : String
+  deriving DecidableEq, Repr
+
+/-- The authority towards another PLMN, by what the URI designates. -/
+def interPlmnAuthority (names : InterPlmnNames) (target : PlmnId) (port : Option Nat) :
+    UriRole → Authority
+  | .targetService => ⟨.fqdn names.service (some target), port⟩
+  | .callback => ⟨.fqdn names.callback (some target), port⟩
+  | .linkRelation => ⟨.fqdn names.linkRelation (some target), port⟩
+
+/-- Its uri-host is the FQDN of the target service, of the callback URI or of the link
+relation. -/
+@[req "REQ-29500-6.1.4.3.1-004"]
+theorem interPlmnAuthority_host (names : InterPlmnNames) (own target : PlmnId)
+    (port : Option Nat) (role : UriRole) :
+    (interPlmnAuthority names target port role).valid own target = true ∧
+    (interPlmnAuthority names target port role).host =
+      .fqdn (match role with
+        | .targetService => names.service
+        | .callback => names.callback
+        | .linkRelation => names.linkRelation) (some target) := by
+  cases role <;> simp [interPlmnAuthority, Authority.valid]
+
+/-- A SEPP forwards a request of an NF of its PLMN that names the remote target in
+`3gpp-Sbi-Target-apiRoot`: it takes the target from the header, and tells a pSEPP that
+supports the header about it. -/
+@[req "REQ-29500-6.1.4.3.1-008"]
+theorem seppForwards_nf_header (target sepp remoteSepp : ApiRoot) (scp : Option ApiRoot) :
+    seppTarget (nfToSepp target sepp scp) = some target ∧
+    (seppForward (.tls true true) remoteSepp (.header target)).targetHeader = some target ∧
+    (seppForward .prins remoteSepp (.header target)).requestApiRoot = remoteSepp ∧
+    protectedApiRoot (.header target) = target :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- Telescopic FQDN and target header are served by the same SEPP at the same time, so NFs
+that were upgraded and NFs that were not can coexist. -/
+@[req "REQ-29500-6.1.4.3.1-009"]
+theorem sepp_serves_both_solutions (scpOrSepp a b : ApiRoot) :
+    seppTarget { requestApiRoot := scpOrSepp, telescopicTarget := some a } = some a ∧
+    seppTarget { requestApiRoot := scpOrSepp, targetHeader := some b } = some b := ⟨rfl, rfl⟩
+
+/-- Whether a SEPP policy, keyed by the target FQDN, keeps the header solution for a request
+received from the remote PLMN. -/
+def skipTelescopicByPolicy (headerSolutionTargets : List String) (targetFqdn : String) : Bool :=
+  headerSolutionTargets.contains targetFqdn
+
+/-- The host a SEPP puts in a URI it hands to an NF of its PLMN: a telescopic FQDN under its
+own name for a foreign URI, unless the header solution is used. -/
+def seppRewriteHost (seppPlmn : PlmnId) (useHeader : Bool) (u : ForeignUri)
+    (label seppFqdn host : List Char) : List Char :=
+  if mustTelescope seppPlmn useHeader u then
+    FiveGLean.TS23003.Fqdn5Gc.telescopic label seppFqdn
+  else host
+
+/-- On the client side the SEPP forms the telescopic FQDN of TS 23.003 for a URI of another
+PLMN. -/
+@[req "REQ-29500-6.1.4.3.2-001"]
+theorem seppRewriteHost_foreign (p q : PlmnId) (r : UriRole) (l s h : List Char) (hq : q ≠ p) :
+    seppRewriteHost p false ⟨r, q⟩ l s h = FiveGLean.TS23003.Fqdn5Gc.telescopic l s := by
+  simp [seppRewriteHost, mustTelescope, hq]
+
+/-- In a request from the remote PLMN, URIs are left unconverted for the target FQDNs that
+the SEPP's policy names, and converted for the others. -/
+@[req "REQ-29500-6.1.4.3.1-012"]
+theorem seppRewriteHost_by_policy (p q : PlmnId) (r : UriRole) (l s h : List Char)
+    (policy : List String) (fqdn : String) (hq : q ≠ p) :
+    seppRewriteHost p (skipTelescopicByPolicy policy fqdn) ⟨r, q⟩ l s h =
+      if fqdn ∈ policy then h else FiveGLean.TS23003.Fqdn5Gc.telescopic l s := by
+  by_cases hm : fqdn ∈ policy <;>
+    simp [seppRewriteHost, skipTelescopicByPolicy, mustTelescope, hq, hm]
+
+/-! ## Clauses 6.10.1, 6.10.2: the SCP and the pseudo-headers towards it -/
+
+/-- What an NF is given about its SCP. -/
+structure RawScpSetting where
+  scheme : Option String := none
+  host : Option ScpHost := none
+  port : Option Nat := none
+  prefixPath : Option String := none
+  deriving DecidableEq, Repr
+
+/-- The SCP an NF can use from its settings. -/
+def configureScp (r : RawScpSetting) : Option ScpConfig :=
+  match r.scheme.bind SbiScheme.parse, r.host with
+  | some s, some h =>
+    some { scheme := s, host := h, port := r.port, prefixPath := r.prefixPath.getD "" }
+  | _, _ => none
+
+/-- A setting is usable exactly when it has a scheme `http` or `https` and an authority; the
+prefix and the port of the authority are optional. -/
+@[req "REQ-29500-6.10.1-003" "REQ-29500-6.10.1-004" "REQ-29500-6.10.1-007"]
+theorem configureScp_isSome (r : RawScpSetting) :
+    (configureScp r).isSome ↔
+      (r.scheme = some "http" ∨ r.scheme = some "https") ∧ r.host.isSome := by
+  have hp : ∀ t : String, (SbiScheme.parse t).isSome ↔ t = "http" ∨ t = "https" := by
+    intro t
+    unfold SbiScheme.parse
+    split <;> simp_all
+  unfold configureScp
+  cases hs : r.scheme with
+  | none => simp
+  | some t =>
+    have := hp t
+    cases ht : SbiScheme.parse t <;> cases hh : r.host <;> simp_all
+
+/-- Without a configured prefix the SCP's prefix is empty. -/
+@[req "REQ-29500-6.10.1-008"]
+theorem configureScp_default_prefix (r : RawScpSetting) (c : ScpConfig)
+    (h : configureScp r = some c) (hp : r.prefixPath = none) : c.prefixPath = "" := by
+  unfold configureScp at h
+  split at h
+  · cases h
+    simp [hp]
+  · simp at h
+
+/-- The authority string of a configured node: host and optional port. -/
+def ScpConfig.authority (c : ScpConfig) : String :=
+  (match c.host with | .fqdn n => n | .ipLiteral a => a) ++
+  (c.port.map fun p => ":" ++ toString p).getD ""
+
+/-- Sets `:scheme` and `:authority` for the node a request is sent to next; `none` for a
+node that cannot be addressed that way (`https` to an IP address). -/
+def addressHop (next : ScpConfig) (p : PseudoHeaders) : Option PseudoHeaders :=
+  if next.valid then
+    some { p with scheme := some next.scheme.print, authority := some next.authority }
+  else none
+
+/-- The scheme sent to the next node is `http` or `https`. -/
+@[req "REQ-29500-6.10.2.4-002"]
+theorem addressHop_scheme (next : ScpConfig) (p q : PseudoHeaders)
+    (h : addressHop next p = some q) : q.scheme = some "http" ∨ q.scheme = some "https" := by
+  unfold addressHop at h
+  split at h
+  · cases h
+    cases next.scheme <;> simp [SbiScheme.print]
+  · simp at h
+
+/-- `:authority` is that of the next SCP, or of the target instance: FQDN or IP address with
+`http`, an FQDN with `https`. -/
+@[req "REQ-29500-6.10.2.4-003" "REQ-29500-6.10.2.4-013" "REQ-29500-6.10.2.4-020"]
+theorem addressHop_authority (next : ScpConfig) (p q : PseudoHeaders)
+    (h : addressHop next p = some q) :
+    q.authority = some next.authority ∧ (next.scheme = .https → ∃ n, next.host = .fqdn n) := by
+  unfold addressHop at h
+  split at h
+  · rename_i hv
+    cases h
+    refine ⟨rfl, fun hs => ?_⟩
+    cases hh : next.host with
+    | fqdn n => exact ⟨n, rfl⟩
+    | ipLiteral a => simp [ScpConfig.valid, hs, hh] at hv
+  · simp at h
+
+/-- Both forms of address are accepted with `http`. -/
+theorem addressHop_http (next : ScpConfig) (p : PseudoHeaders) (hs : next.scheme = .http) :
+    (addressHop next p).isSome := by
+  unfold addressHop ScpConfig.valid
+  cases next.host <;> simp [hs]
+
+/-- Splits a callback URI into the apiRoot for `3gpp-Sbi-Target-apiRoot` and the path: only
+a prefix received earlier is treated as a deployment specific string. -/
+def splitCallback (scheme : SbiScheme) (host : String) (port : Option Nat) (fullPath : String)
+    (learnedPrefix : Option String) : ApiRoot × String :=
+  match learnedPrefix with
+  | none => (⟨scheme, host, port, none⟩, fullPath)
+  | some p => (⟨scheme, host, port, some p⟩, (fullPath.drop p.length).toString)
+
+/-- A client that received no information about a prefix assumes there is none. -/
+@[req "REQ-29500-6.10.2.4-005"]
+theorem splitCallback_unknown (s : SbiScheme) (h : String) (pt : Option Nat) (path : String) :
+    (splitCallback s h pt path none).1.pathPrefix = none ∧
+    (splitCallback s h pt path none).2 = path := ⟨rfl, rfl⟩
+
+/-- A client that received the prefix sends it in `3gpp-Sbi-Target-apiRoot`. -/
+@[req "REQ-29500-6.10.2.4-006"]
+theorem splitCallback_known (s : SbiScheme) (h : String) (pt : Option Nat)
+    (path pre : String) (scp : ApiRoot) (ck : Option String) :
+    ((clientToScp scp (some (splitCallback s h pt path (some pre)).1)
+      (splitCallback s h pt path (some pre)).2 ck).targetApiRoot.bind (·.pathPrefix)) =
+      some pre := rfl
+
+/-- The notification an HTTP client sends to the SCP: to the callback it knows, or to the
+pseudo target URI for default subscriptions when it knows none. -/
+@[req "REQ-29500-6.10.2.4-007"]
+def notificationToScp (scp : ApiRoot) (callback : Option (ApiRoot × String)) : SbiRequest :=
+  match callback with
+  | none => clientToScp scp none pseudoDefaultNotifyPath none
+  | some (root, path) => clientToScp scp (some root) path none
+
+/-- Without a known target the `:path` is the SCP's prefix then the pseudo target URI. -/
+theorem notificationToScp_default_path (scp : ApiRoot) :
+    (notificationToScp scp none).wirePath =
+      scp.pathPrefix.getD "" ++ "/scp-default-sub-notify-uri" := rfl
+
+/-- Clause 6.10.2.4, last example: the producer posts to the SCP and names the callback's
+apiRoot. -/
+@[req "REQ-29500-6.10.2.4-030"]
+theorem example_prefixed_callback_request :
+    let scp : ApiRoot := ⟨.https, "scp.com", none, some "/1/2/3"⟩
+    let tgt : ApiRoot := ⟨.https, "example.com", none, some "/prefix123"⟩
+    let r := notificationToScp scp (some (tgt, "/a/b/c/notification"))
+    pseudoHeaders .ordinary "POST" "https" r.root.host r.wirePath =
+      ⟨"POST", some "https", some "scp.com", some "/1/2/3/a/b/c/notification"⟩ ∧
+    r.targetApiRoot = some tgt := by decide
+
+/-- Sets the cache key of a request from its target apiRoot alone. -/
+def attachCacheKey (hash : ApiRoot → String) (r : SbiRequest) : SbiRequest :=
+  { r with cacheKey := r.targetApiRoot.map hash }
+
+/-- Requests towards the same target apiRoot carry the same `ck`, whatever else differs. -/
+@[req "REQ-29500-6.10.2.6-002"]
+theorem attachCacheKey_same_target (hash : ApiRoot → String) (a b : SbiRequest)
+    (h : a.targetApiRoot = b.targetApiRoot) :
+    (attachCacheKey hash a).cacheKey = (attachCacheKey hash b).cacheKey := by
+  simp [attachCacheKey, h]
+
+/-- How requests reach an SCP. -/
+inductive ScpRouting where
+  | explicit
+  | interception
+  deriving DecidableEq, Repr
+
+/-- Which routing works, given whether TLS is used up to the SCP. -/
+def ScpRouting.usable (tls : Bool) : ScpRouting → Bool
+  | .explicit => true
+  | .interception => interceptionUsable tls
+
+/-- With TLS only the explicit routing of clause 6.10.2 is left. -/
+@[req "REQ-29500-6.10.2.1-002"]
+theorem tls_needs_explicit_routing (m : ScpRouting) (h : m.usable true = true) :
+    m = .explicit := by
+  cases m
+  · rfl
+  · simp [ScpRouting.usable, interceptionUsable] at h
+
+/-- The explicit routing works with and without TLS. -/
+@[req "REQ-29500-6.10.2.1-003"]
+theorem explicit_routing_usable (tls : Bool) : ScpRouting.explicit.usable tls = true := rfl
+
+/-- The request of a consumer behind an unknown SCP, for a resource under an apiRoot. -/
+def interceptedFor (method authority apiRootPrefix resource : String) (query : Option String) :
+    PseudoHeaders :=
+  interceptedRequest method authority (requestPath apiRootPrefix resource query)
+
+/-- Its `:path` has the path and the query of the target URI. -/
+@[req "REQ-29500-6.10.2A.3-004"]
+theorem interceptedFor_path (m a pre res : String) (q : Option String) :
+    (interceptedFor m a pre res q).path =
+      some (pre ++ res ++ (match q with | none => "" | some x => "?" ++ x)) := by
+  cases q <;> rfl
+
+/-! ## Clauses 6.10.3, 6.10.5, 6.10.6, 6.10.12: discovery headers -/
+
+private def disc (name value : String) : String × String :=
+  ("3gpp-Sbi-Discovery-" ++ name, value)
+
+/-- The headers that convey the discovery factors. -/
+def discoveryHeaders (f : DiscoveryFactors) : HeaderList :=
+  (f.targetNfType.map (disc "target-nf-type")).toList ++
+  (if f.serviceNames.isEmpty then []
+   else [disc "service-names" (",".intercalate f.serviceNames)]) ++
+  (f.targetNfSet.map (disc "target-nf-set-id")).toList ++
+  (f.notificationType.map (disc "notification-type")).toList
+
+/-- Every factor travels in a `3gpp-Sbi-Discovery-` header. -/
+@[req "REQ-29500-6.10.3.2-002"]
+theorem discoveryHeaders_convey (f : DiscoveryFactors) :
+    (∀ h ∈ discoveryHeaders f, ∃ n, h.1 = "3gpp-Sbi-Discovery-" ++ n) ∧
+    (∀ t, f.targetNfType = some t →
+      ("3gpp-Sbi-Discovery-target-nf-type", t) ∈ discoveryHeaders f) ∧
+    (f.serviceNames ≠ [] →
+      ("3gpp-Sbi-Discovery-service-names", ",".intercalate f.serviceNames) ∈
+        discoveryHeaders f) := by
+  refine ⟨fun h hm => ?_, fun t ht => ?_, fun hs => ?_⟩
+  · simp only [discoveryHeaders, List.mem_append, Option.mem_toList,
+      Option.map_eq_some_iff] at hm
+    rcases hm with ((⟨_, _, rfl⟩ | hm) | ⟨_, _, rfl⟩) | ⟨_, _, rfl⟩
+    · exact ⟨_, rfl⟩
+    · split at hm
+      · simp at hm
+      · simp only [List.mem_singleton] at hm
+        exact ⟨_, congrArg Prod.fst hm⟩
+    · exact ⟨_, rfl⟩
+    · exact ⟨_, rfl⟩
+  · simp [discoveryHeaders, ht, disc]
+  · have : f.serviceNames.isEmpty = false := by simpa [List.isEmpty_iff] using hs
+    simp [discoveryHeaders, this, disc]
+
+/-- The NRF to use, named in `3gpp-Sbi-Nrf-Uri` with its API URIs. -/
+def nrfIndication (uris : List NrfUriParam) : HeaderList :=
+  if uris.isEmpty then [] else [("3gpp-Sbi-Nrf-Uri", printNrfUriHeader uris)]
+
+/-- A consumer may name the NRF, or not. -/
+@[req "REQ-29500-6.10.3.2-004" "REQ-29500-6.10.5.1-007"]
+theorem nrfIndication_optional (uris : List NrfUriParam) :
+    (uris ≠ [] → ("3gpp-Sbi-Nrf-Uri", printNrfUriHeader uris) ∈ nrfIndication uris) ∧
+    nrfIndication [] = [] := by
+  refine ⟨fun h => ?_, rfl⟩
+  have : uris.isEmpty = false := by simpa [List.isEmpty_iff] using h
+  simp [nrfIndication, this]
+
+/-- A consumer that leaves the instance to the SCP names the set and gives type, service and
+S-NSSAI. -/
+def setOnlyHeaders (nfType service snssai setId : String) : HeaderList :=
+  discoveryHeaders { targetNfType := some nfType, serviceNames := [service],
+                     targetNfSet := some setId } ++ [disc "snssais" snssai]
+
+@[req "REQ-29500-6.10.5.1-005" "REQ-29500-6.10.5.1-006"]
+theorem setOnlyHeaders_content (nfType service snssai setId : String) :
+    ("3gpp-Sbi-Discovery-target-nf-type", nfType) ∈
+      setOnlyHeaders nfType service snssai setId ∧
+    ("3gpp-Sbi-Discovery-service-names", service) ∈
+      setOnlyHeaders nfType service snssai setId ∧
+    ("3gpp-Sbi-Discovery-snssais", snssai) ∈ setOnlyHeaders nfType service snssai setId := by
+  have hs : ",".intercalate [service] = service := by simp
+  simp [setOnlyHeaders, discoveryHeaders, disc, hs]
+
+/-- The feature header of a request that creates a resource. -/
+def requiredFeatureHeaders (method : String) (required : Option String) : HeaderList :=
+  if method == "PUT" || method == "POST" then
+    (required.map (disc "required-features")).toList
+  else []
+
+/-- A creation request that needs features of the producer says which. -/
+@[req "REQ-29500-6.10.6-002"]
+theorem requiredFeatureHeaders_creation (method features : String)
+    (h : method = "PUT" ∨ method = "POST") :
+    ("3gpp-Sbi-Discovery-required-features", features) ∈
+      requiredFeatureHeaders method (some features) := by
+  rcases h with rfl | rfl <;> simp [requiredFeatureHeaders, disc]
+
+/-- The error of an SCP whose discovery found no producer. -/
+structure DiscoveryFailure where
+  status : Nat
+  cause : String
+  noProfileMatchInfo : Option String
+  deriving DecidableEq, Repr
+
+@[req "REQ-29500-6.10.6-004"]
+def discoveryFailure (matchInfo : Option String) : DiscoveryFailure :=
+  ⟨400, "NF_DISCOVERY_FAILURE", matchInfo⟩
+
+/-- `noProfileMatchInfo` may be there or not; the error is the same. -/
+theorem discoveryFailure_info (i : Option String) :
+    (discoveryFailure i).noProfileMatchInfo = i ∧
+    (discoveryFailure i).status = (discoveryFailure none).status ∧
+    (discoveryFailure i).cause = (discoveryFailure none).cause := ⟨rfl, rfl, rfl⟩
+
+/-- What an SCP sends to the next SCP or domain: the request headers, plus its own `Via`. -/
+def scpRelayHeaders (ownVia : String) (incoming : HeaderList) : HeaderList :=
+  incoming ++ [("via", ownVia)]
+
+/-- An SCP that leaves discovery to a later SCP, or sends towards another PLMN, forwards the
+discovery factors and the authorization headers it received. -/
+@[req "REQ-29500-6.10.3.2-012" "REQ-29500-6.10.12.4.1-002" "REQ-29500-6.10.12.4.1-003"]
+theorem scpRelayHeaders_forwards (ownVia : String) (incoming : HeaderList) :
+    ∀ h ∈ incoming, h ∈ scpRelayHeaders ownVia incoming :=
+  fun _ h => List.mem_append_left _ h
+
+/-- Clause 6.10.3.2: a `preferred-api-versions` header agrees with the request URI. -/
+@[req "REQ-29500-6.10.3.2-018"]
+theorem preferredVersionOk_iff (r : DelegatedRequest) :
+    preferredVersionOk r = true ↔
+      ∀ v, r.factors.preferredApiMajor = some v → v = r.apiMajor := by
+  unfold preferredVersionOk
+  cases r.factors.preferredApiMajor <;> simp
+
+/-! ## Clauses 6.10.3.3, 6.10.5.2: default notifications through an SCP -/
+
+/-- The header naming the message class of an N1 or N2 default subscription. -/
+def messageClassHeaders (notificationType messageClass : String) : HeaderList :=
+  if notificationType = "N1_MESSAGE" then [disc "n1-msg-class" messageClass]
+  else if notificationType = "N2_INFORMATION" then [disc "n2-info-class" messageClass]
+  else []
+
+/-- The headers of a default notification sent with delegated discovery. -/
+def delegatedNotificationHeaders (operation : String) (major : Nat)
+    (notificationType messageClass consumerType : String) (extra : HeaderList) : HeaderList :=
+  [("3gpp-Sbi-Callback", callbackHeader operation major),
+   disc "notification-type" notificationType] ++
+  messageClassHeaders notificationType messageClass ++
+  [disc "target-nf-type" consumerType] ++ extra
+
+@[req "REQ-29500-6.10.3.3-004" "REQ-29500-6.10.3.3-005" "REQ-29500-6.10.3.3-006"
+  "REQ-29500-6.10.3.3-007"]
+theorem delegatedNotificationHeaders_content (op : String) (major : Nat)
+    (ty cls consumer : String) (extra : HeaderList) :
+    let hs := delegatedNotificationHeaders op major ty cls consumer extra
+    ("3gpp-Sbi-Callback", callbackHeader op major) ∈ hs ∧
+    ("3gpp-Sbi-Discovery-notification-type", ty) ∈ hs ∧
+    (ty = "N1_MESSAGE" → ("3gpp-Sbi-Discovery-n1-msg-class", cls) ∈ hs) ∧
+    (ty = "N2_INFORMATION" → ("3gpp-Sbi-Discovery-n2-info-class", cls) ∈ hs) ∧
+    ("3gpp-Sbi-Discovery-target-nf-type", consumer) ∈ hs := by
+  refine ⟨?_, ?_, fun h => ?_, fun h => ?_, ?_⟩ <;>
+    simp [delegatedNotificationHeaders, messageClassHeaders, disc, *]
+
+/-- Further discovery factors are optional: they are added when given. -/
+@[req "REQ-29500-6.10.3.3-008"]
+theorem delegatedNotificationHeaders_extra (op : String) (major : Nat)
+    (ty cls consumer : String) (extra : HeaderList) :
+    delegatedNotificationHeaders op major ty cls consumer extra =
+      delegatedNotificationHeaders op major ty cls consumer [] ++ extra := by
+  simp [delegatedNotificationHeaders]
+
+/-- A notification request without delegated discovery. -/
+structure NotificationRequest where
+  /-- Request URI, when the SCP is unknown and the request goes to the URI itself. -/
+  requestUri : Option String
+  headers : HeaderList
+  deriving DecidableEq, Repr
+
+/-- What the producer knows about the default subscription it notifies. -/
+structure DefaultTarget where
+  operation : String
+  major : Nat
+  notificationType : String
+  messageClass : String
+  notificationUri : String
+  /-- Binding Indication in the NF profile of the consumer. -/
+  binding : Option String := none
+  /-- Discovery factors to reselect a consumer. -/
+  discovery : HeaderList := []
+  callbackUriPrefix : Option String := none
+
+/-- The notification request of the producer, through a known or an unknown SCP. -/
+@[req "REQ-29500-6.10.5.2-004"]
+def indirectNotification (knownScp : Bool) (t : DefaultTarget) : NotificationRequest :=
+  { requestUri := if knownScp then none else some t.notificationUri,
+    headers :=
+      [("3gpp-Sbi-Callback", callbackHeader t.operation t.major)] ++
+      (if knownScp then [("3gpp-Sbi-Target-apiRoot", t.notificationUri)] else []) ++
+      [disc "notification-type" t.notificationType] ++
+      messageClassHeaders t.notificationType t.messageClass ++
+      match t.binding with
+      | some b => [("3gpp-Sbi-Routing-Binding", b)]
+      | none => t.discovery ++
+          (t.callbackUriPrefix.map fun p =>
+            ("3gpp-Sbi-Request-Info", "callback-uri-prefix=\"" ++ p ++ "\"")).toList }
+
+/-- Callback name, notification URI (header or request URI), type and message class. -/
+@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006" "REQ-29500-6.10.5.2-008"
+  "REQ-29500-6.10.5.2-009"]
+theorem indirectNotification_content (known : Bool) (t : DefaultTarget) :
+    let q := indirectNotification known t
+    ("3gpp-Sbi-Callback", callbackHeader t.operation t.major) ∈ q.headers ∧
+    (("3gpp-Sbi-Target-apiRoot", t.notificationUri) ∈ q.headers ∨
+      q.requestUri = some t.notificationUri) ∧
+    ("3gpp-Sbi-Discovery-notification-type", t.notificationType) ∈ q.headers ∧
+    (t.notificationType = "N1_MESSAGE" →
+      ("3gpp-Sbi-Discovery-n1-msg-class", t.messageClass) ∈ q.headers) ∧
+    (t.notificationType = "N2_INFORMATION" →
+      ("3gpp-Sbi-Discovery-n2-info-class", t.messageClass) ∈ q.headers) := by
+  refine ⟨?_, ?_, ?_, fun h => ?_, fun h => ?_⟩
+  · simp [indirectNotification]
+  · cases known <;> simp [indirectNotification]
+  · simp [indirectNotification, disc]
+  · simp [indirectNotification, messageClassHeaders, disc, h]
+  · simp [indirectNotification, messageClassHeaders, disc, h]
+
+/-- The routing binding of the consumer's profile when there is one, else the discovery
+factors and the callback prefix, so that the SCP can reselect. -/
+@[req "REQ-29500-6.10.5.2-010"]
+theorem indirectNotification_reselection (known : Bool) (t : DefaultTarget) :
+    let q := indirectNotification known t
+    (∀ b, t.binding = some b → ("3gpp-Sbi-Routing-Binding", b) ∈ q.headers) ∧
+    (t.binding = none → (∀ h ∈ t.discovery, h ∈ q.headers) ∧
+      ∀ p, t.callbackUriPrefix = some p →
+        ("3gpp-Sbi-Request-Info", "callback-uri-prefix=\"" ++ p ++ "\"") ∈ q.headers) := by
+  refine ⟨fun b h => by simp [indirectNotification, h], fun h => ⟨fun x hx => ?_, fun p hp => ?_⟩⟩
+  · simp [indirectNotification, h, hx]
+  · simp [indirectNotification, h, hp]
+
+/-- What an SCP reselects a notification target with: the routing binding if received, else
+the discovery headers and `3gpp-Sbi-Request-Info`. -/
+def reselectionHeaders (hs : HeaderList) : HeaderList :=
+  if hs.any (·.1 == "3gpp-Sbi-Routing-Binding") then
+    hs.filter (·.1 == "3gpp-Sbi-Routing-Binding")
+  else hs.filter fun h =>
+    h.1.startsWith "3gpp-Sbi-Discovery-" || h.1 == "3gpp-Sbi-Request-Info"
+
+@[req "REQ-29500-6.10.5.2-013"]
+theorem reselectionHeaders_choice (hs : HeaderList) :
+    (∀ b, ("3gpp-Sbi-Routing-Binding", b) ∈ hs →
+      ("3gpp-Sbi-Routing-Binding", b) ∈ reselectionHeaders hs ∧
+      ∀ h ∈ reselectionHeaders hs, h.1 = "3gpp-Sbi-Routing-Binding") ∧
+    ((∀ h ∈ hs, h.1 ≠ "3gpp-Sbi-Routing-Binding") → ∀ h ∈ hs,
+      h.1.startsWith "3gpp-Sbi-Discovery-" = true ∨ h.1 = "3gpp-Sbi-Request-Info" →
+      h ∈ reselectionHeaders hs) := by
+  refine ⟨fun b hb => ?_, fun hno h hm hk => ?_⟩
+  · have : hs.any (·.1 == "3gpp-Sbi-Routing-Binding") = true :=
+      List.any_eq_true.mpr ⟨_, hb, by simp⟩
+    simp only [reselectionHeaders, this, ↓reduceIte]
+    exact ⟨List.mem_filter.mpr ⟨hb, by simp⟩,
+      fun h hm => by simpa using (List.mem_filter.mp hm).2⟩
+  · have : hs.any (·.1 == "3gpp-Sbi-Routing-Binding") = false := by
+      rw [List.any_eq_false]
+      intro x hx
+      simpa using hno x hx
+    simp only [reselectionHeaders, this, Bool.false_eq_true, ↓reduceIte]
+    refine List.mem_filter.mpr ⟨hm, ?_⟩
+    rcases hk with hk | hk <;> simp [hk]
+
+/-! ## Clause 6.10.3.5: alternate CHF -/
+
+/-- A CHF, or the SCP, may name the alternate charging server in the response. -/
+@[req "REQ-29500-6.10.3.5-001"]
+theorem addAlternateChf_names (id : String) (r : RelayedResponse)
+    (h : r.alternateChfId = none) :
+    (addAlternateChf (some id) r).alternateChfId = some id ∧
+    addAlternateChf none r = r := by
+  cases r
+  simp_all [addAlternateChf]
+
+/-! ## Clause 6.10.8: retransmission and originator of errors -/
+
+/-- A client can tell an error of its next hop from one of the server behind it. -/
+@[req "REQ-29500-6.10.8.1-002"]
+theorem client_tells_hop_from_server (hop server proxyType serverType : String) (s : Nat)
+    (c : Option String) :
+    originatedByNextHop hop (originate proxyType hop s c) = some true ∧
+    originatedByNextHop hop (relayError proxyType hop (originate serverType server s c)) =
+      some false := by
+  refine ⟨originatedByNextHop_originate _ _ _ _, ?_⟩
+  simp [originatedByNextHop, relayError, originate]
+
+/-- What an SCP does with an error response. -/
+inductive ScpErrorStep where
+  | forward (e : SbiError)
+  | retry (server : String)
+  deriving DecidableEq, Repr
+
+/-- Retries an alternative server if one is left and retrying is allowed, else forwards. -/
+def scpOnError (scpFqdn : String) (e : SbiError) (alternatives : List String) : ScpErrorStep :=
+  match alternatives with
+  | a :: _ => if e.noRetry then .forward (relayError "SCP" scpFqdn e) else .retry a
+  | [] => .forward (relayError "SCP" scpFqdn e)
+
+/-- With `no-retry` nothing is tried again, anywhere, and the SCP passes the information on
+to the client. -/
+@[req "REQ-29500-6.10.8.1-004"]
+theorem scpOnError_noRetry (fqdn : String) (e : SbiError) (alts : List String)
+    (atProxy : Bool) (h : e.noRetry = true) :
+    retryScope atProxy e = .none ∧
+    ∃ f, scpOnError fqdn e alts = .forward f ∧ f.noRetry = true ∧ f.status = e.status := by
+  refine ⟨retryScope_noRetry _ _ h, relayError "SCP" fqdn e, ?_, h, rfl⟩
+  cases alts <;> simp [scpOnError, h]
+
+/-- Who generates an error. -/
+inductive ErrorOrigin where
+  | scp (fqdn : String)
+  | sepp (fqdn : String)
+  | server (nfType instanceId : String)
+  deriving DecidableEq, Repr
+
+/-- The `Server` value: the NF type of the originator, then its FQDN (SCP, SEPP) or NF
+instance identifier (server). -/
+@[req "REQ-29500-6.10.8.2-002" "REQ-29500-6.10.8.2-003"]
+def serverValue : ErrorOrigin → String
+  | .scp f => "SCP-" ++ f
+  | .sepp f => "SEPP-" ++ f
+  | .server t i => t ++ "-" ++ i
+
+/-- A node relaying a message. -/
+inductive Relay where
+  | httpProxy (name : String)
+  | scp (fqdn : String)
+  | sepp (fqdn : String)
+  deriving DecidableEq, Repr
+
+/-- The `Via` entry of a relaying node: received protocol, then who received. -/
+@[req "REQ-29500-6.10.8.3-002" "REQ-29500-6.10.8.3-003" "REQ-29500-6.10.8.3-004"]
+def viaValue (receivedProtocol : String) : Relay → String
+  | .httpProxy n => receivedProtocol ++ " " ++ n
+  | .scp f => receivedProtocol ++ " SCP-" ++ f
+  | .sepp f => receivedProtocol ++ " SEPP-" ++ f
+
+/-- The `Via` header of a relayed message. -/
+def insertVia (receivedProtocol : String) (r : Relay) (via : List String) : List String :=
+  via ++ [viaValue receivedProtocol r]
+
+/-- Proxies, SCPs and SEPPs each add their entry when they relay a message. -/
+@[req "REQ-29500-6.10.10.3-001"]
+theorem insertVia_adds (p : String) (r : Relay) (via : List String) :
+    viaValue p r ∈ insertVia p r via ∧ (insertVia p r via).length = via.length + 1 := by
+  simp [insertVia]
+
+/-! ## Clause 6.10.10.2: inserting the forwarding depth -/
+
+/-- The `3gpp-Sbi-Max-Forward-Hops` value a client, or an SCP, adds to a request. -/
+@[req "REQ-29500-6.10.10.2-001"]
+def insertForwardDepth (enabled : Bool) (received : Option MaxForwardHops)
+    (configured : Nat) : Option MaxForwardHops :=
+  if enabled && received.isNone then some { hops := configured, nodeType := "scp" }
+  else received
+
+/-- With depth control on and no header received, the message leaves with the maximum number
+of SCPs, of node type `scp`. -/
+theorem insertForwardDepth_adds (configured : Nat) :
+    insertForwardDepth true none configured =
+      some { hops := configured, nodeType := "scp" } := rfl
+
+/-! ## Clause 6.10.11: access tokens -/
+
+/-- The cached token a consumer puts in `Authorization`: one valid for the request. -/
+def tokenForRequest (cache : List CachedToken) (accessScope producerRequires : List String) :
+    Option CachedToken :=
+  cache.find? (reuseToken · accessScope producerRequires)
+
+/-- A consumer holding a token that is valid for the new request sends one. -/
+@[req "REQ-29500-6.10.11.2.1-002"]
+theorem tokenForRequest_reuses (cache : List CachedToken) (a r : List String)
+    (t : CachedToken) (hm : t ∈ cache) (h : reuseToken t a r = true) :
+    ∃ u, tokenForRequest cache a r = some u ∧ reuseToken u a r = true := by
+  have hs : (tokenForRequest cache a r).isSome := List.find?_isSome.mpr ⟨t, hm, h⟩
+  obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hs
+  refine ⟨u, hu, ?_⟩
+  unfold tokenForRequest at hu
+  exact List.find?_some (p := fun k => reuseToken k a r) hu
+
+/-- A token received in a service response is kept and used in the next request. -/
+@[req "REQ-29500-6.10.11.2.1-019" "REQ-29500-6.10.11.2.2A-007"]
+theorem tokenForRequest_stored (cache : List CachedToken) (t : CachedToken)
+    (a r : List String) (h : reuseToken t a r = true) :
+    tokenForRequest (storeToken cache (some t)) a r = some t := by
+  simp [tokenForRequest, storeToken, h]
+
+/-- The `scope` parameter of the Access Token Response: the granted scopes. -/
+def accessTokenScope (requested allowed : List String) : Option String :=
+  (nrfGrant requested allowed).map (" ".intercalate ·)
+
+/-- When the NRF restricts the grant to the allowed scopes, `scope` says which. -/
+@[req "REQ-29500-6.10.11.2.1-016"]
+theorem accessTokenScope_restricted (requested allowed : List String)
+    (h : requested.filter allowed.contains ≠ []) :
+    accessTokenScope requested allowed =
+      some (" ".intercalate (requested.filter allowed.contains)) := by
+  have : (requested.filter allowed.contains).isEmpty = false := by
+    simpa [List.isEmpty_iff] using h
+  simp only [accessTokenScope, nrfGrant, this, Bool.false_eq_true, ↓reduceIte, Option.map_some]
+
+/-- The problem details of an SCP whose token request the NRF rejected: the NRF's error,
+and optionally the request sent and the NRF's FQDN. -/
+@[req "REQ-29500-6.10.11.2.2-005" "REQ-29500-6.10.11.2.2-006" "REQ-29500-6.10.11.2.2-008"
+  "REQ-29500-6.10.11.2.2-009"]
+def denialAfterNrfReject (scpFqdn nrfFqdn nrfError sentRequest : String)
+    (withRequest withNrfId : Bool) : AccessTokenDenied :=
+  accessTokenDenied scpFqdn (some nrfError) (if withRequest then some sentRequest else none)
+    (if withNrfId then some nrfFqdn else none)
+
+/-- `accessTokenError` is what the NRF answered. -/
+theorem denialAfterNrfReject_error (scp nrf err sent : String) (a b : Bool) :
+    (denialAfterNrfReject scp nrf err sent a b).accessTokenError = some err := rfl
+
+/-- The request sent to the NRF and the NRF's FQDN may each be added. -/
+@[req "REQ-29500-6.10.11.2.2-007"]
+theorem denialAfterNrfReject_optional (scp nrf err sent : String) (a b : Bool) :
+    (denialAfterNrfReject scp nrf err sent a b).accessTokenRequest =
+      (if a then some sent else none) ∧
+    (denialAfterNrfReject scp nrf err sent a b).nrfId = (if b then some nrf else none) :=
+  ⟨rfl, rfl⟩
+
+/-- A consumer drops the token the producer refused. -/
+def dropToken (cache : List CachedToken) (used : CachedToken) : List CachedToken :=
+  cache.filter (· != used)
+
+/-- A refusal of the consumer's own token is passed back by the SCP; the consumer deletes
+that token and repeats the request without a token or with another one. -/
+@[req "REQ-29500-6.10.11.2.3-001"]
+theorem consumerToken_refused (cache : List CachedToken) (used : CachedToken) (again : Bool) :
+    onChallenge .fromConsumer again = .forwardToConsumer ∧
+    used ∉ dropToken cache used ∧
+    ∀ a r, tokenForRequest (dropToken cache used) a r ≠ some used := by
+  have hd : used ∉ dropToken cache used := by
+    intro h
+    simp [dropToken] at h
+  refine ⟨rfl, hd, fun a r h => hd ?_⟩
+  unfold tokenForRequest at h
+  exact List.mem_of_find?_eq_some h
+
+/-! ## Clause 6.10.12.3.3: between cSEPP and pSEPP -/
+
+/-- What the cSEPP sends to the pSEPP. A request that names its target, by header or
+telescopic FQDN, follows the SEPP to SEPP routing of clause 6.1.4.3.4. -/
+@[req "REQ-29500-6.10.12.3.3-001"]
+def cseppHop (sec : N32Security) (psepp : ApiRoot) (telescopic : Option ApiRoot)
+    (r : CrossRequest) : N32Out :=
+  match telescopic, r.targetApiRoot with
+  | some t, _ => seppForward sec psepp (.telescopic t)
+  | none, some t => seppForward sec psepp (.header t)
+  | none, none =>
+    match sec with
+    | .prins => seppForward .prins psepp (.cleartext r.root)
+    | .tls _ _ => { requestApiRoot := psepp, targetHeader := none }
+
+/-- Without a target address the request still goes to the pSEPP: under PRINS as in clause
+6.1.4.3.4, and never with a target header. -/
+@[req "REQ-29500-6.10.12.3.3-002" "REQ-29500-6.10.12.3.3-003"]
+theorem cseppHop_without_target (sec : N32Security) (psepp : ApiRoot) (r : CrossRequest)
+    (h : r.targetApiRoot = none) :
+    (cseppHop sec psepp none r).requestApiRoot = psepp ∧
+    (cseppHop sec psepp none r).targetHeader = none ∧
+    (sec = .prins →
+      cseppHop sec psepp none r = seppForward .prins psepp (.cleartext r.root)) := by
+  cases sec <;> simp [cseppHop, h, seppForward]
+
+end FiveGLean.TS29500
