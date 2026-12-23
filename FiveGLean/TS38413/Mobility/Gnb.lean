@@ -238,20 +238,20 @@ def srcOverallExpiry (_cfg : Cfg) (s : GnbState) : Res :=
 ID, the UL COUNT and the DL COUNT are included (an item of `DrbStatus` carries all three; the
 Receive Status of UL PDCP SDUs is optional, inside the UL value). -/
 @[req "REQ-38413-8.4.6.2-001"]
-def srcUlStatus (cfg : Cfg) (s : GnbState) (drbs : List DrbStatus) : Res :=
+def srcUlStatus (_cfg : Cfg) (s : GnbState) (drbs : List DrbStatus) : Res :=
   match s.src with
   | .prepared _ =>
       (s, [], [.inl (mkUplinkRANStatusTransfer s.srcAmf s.srcRan
-        (cfg.codec.enc "RANStatusTransfer-TransparentContainer" (statusVal drbs)))])
+        (statusVal drbs))])
   | _ => ign s .noContext
 
 /-- Uplink RAN early status transfer: DRB ID and FIRST DL COUNT for each DAPS DRB. -/
 @[req "REQ-38413-8.4.9.2-001"]
-def srcUlEarlyStatus (cfg : Cfg) (s : GnbState) (drbs : List DrbStatus) : Res :=
+def srcUlEarlyStatus (_cfg : Cfg) (s : GnbState) (drbs : List DrbStatus) : Res :=
   match s.src with
   | .prepared _ =>
       (s, [], [.inl (mkUplinkRANEarlyStatusTransfer s.srcAmf s.srcRan
-        (cfg.codec.enc "EarlyStatusTransfer-TransparentContainer" (earlyVal drbs)))])
+        (earlyVal drbs))])
   | _ => ign s .noContext
 
 /-- HANDOVER SUCCESS received: the UE accessed the target (DAPS). A message that refers to a
@@ -628,24 +628,24 @@ below it is delivered, DL COUNT: first downlink packet without PDCP SN; the Rece
 PDCP SDUs may be used in a Status Report). -/
 @[req "REQ-38413-8.4.7.2-001" "REQ-38413-8.4.7.2-002" "REQ-38413-8.4.7.2-003"
   "REQ-38413-8.4.7.2-004" "REQ-38413-8.4.7.3-001"]
-def tgtStatus (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
+def tgtStatus (_cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt.prepared? with
   | some (a, r, f) =>
       if m.amfUeId != some a || m.ranUeId != some r then ign s .idMismatch
       else if f then ign s .fullConfiguration
       else
-        let ds := msgDrbs cfg.codec m
+        let ds := msgDrbs m
         (s, [], [.inr (.applyStatus ds (ds.any fun d => receiveStatusPresent d.ul))])
   | none => ign s .noPreparedHandover
 
 /-- DOWNLINK RAN EARLY STATUS TRANSFER: the FIRST DL COUNT is the COUNT of the first downlink
 SDU forwarded by the source; ignored when no prepared handover exists. -/
 @[req "REQ-38413-8.4.10.2-001" "REQ-38413-8.4.10.3-001"]
-def tgtEarlyStatus (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
+def tgtEarlyStatus (_cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt.prepared? with
   | some (a, r, _) =>
       if m.amfUeId != some a || m.ranUeId != some r then ign s .idMismatch
-      else (s, [], [.inr (.applyEarlyStatus (msgEarlyDrbs cfg.codec m))])
+      else (s, [], [.inr (.applyEarlyStatus (msgEarlyDrbs m))])
   | none => ign s .noPreparedHandover
 
 /-! ## Path switch -/

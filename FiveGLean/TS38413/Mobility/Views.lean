@@ -229,15 +229,15 @@ def mkHandoverCancel (amf ran : Nat) (cause : Cause) : NgMsg :=
   mkMsg .handoverCancel .initiating (idIes .reject amf ran ++ [ie idCause .ignore cause.toVal])
 
 /-- UPLINK RAN STATUS TRANSFER. -/
-def mkUplinkRANStatusTransfer (amf ran : Nat) (container : List UInt8) : NgMsg :=
+def mkUplinkRANStatusTransfer (amf ran : Nat) (container : Val) : NgMsg :=
   mkMsg .uplinkRANStatusTransfer .initiating
-    (idIes .reject amf ran ++ [ie idRANStatusTransferTransparentContainer .reject (.octets container)])
+    (idIes .reject amf ran ++ [ie idRANStatusTransferTransparentContainer .reject container])
 
 /-- UPLINK RAN EARLY STATUS TRANSFER. -/
-def mkUplinkRANEarlyStatusTransfer (amf ran : Nat) (container : List UInt8) : NgMsg :=
+def mkUplinkRANEarlyStatusTransfer (amf ran : Nat) (container : Val) : NgMsg :=
   mkMsg .uplinkRANEarlyStatusTransfer .initiating
     (idIes .reject amf ran ++
-      [ie idEarlyStatusTransferTransparentContainer .reject (.octets container)])
+      [ie idEarlyStatusTransferTransparentContainer .reject container])
 
 /-! ### Messages sent by the AMF, source side -/
 
@@ -271,15 +271,15 @@ def mkHandoverSuccess (amf ran : Nat) : NgMsg :=
   mkMsg .handoverSuccess .initiating (idIes .reject amf ran)
 
 /-- DOWNLINK RAN STATUS TRANSFER. -/
-def mkDownlinkRANStatusTransfer (amf ran : Nat) (container : List UInt8) : NgMsg :=
+def mkDownlinkRANStatusTransfer (amf ran : Nat) (container : Val) : NgMsg :=
   mkMsg .downlinkRANStatusTransfer .initiating
-    (idIes .reject amf ran ++ [ie idRANStatusTransferTransparentContainer .reject (.octets container)])
+    (idIes .reject amf ran ++ [ie idRANStatusTransferTransparentContainer .reject container])
 
 /-- DOWNLINK RAN EARLY STATUS TRANSFER. -/
-def mkDownlinkRANEarlyStatusTransfer (amf ran : Nat) (container : List UInt8) : NgMsg :=
+def mkDownlinkRANEarlyStatusTransfer (amf ran : Nat) (container : Val) : NgMsg :=
   mkMsg .downlinkRANEarlyStatusTransfer .initiating
     (idIes .reject amf ran ++
-      [ie idEarlyStatusTransferTransparentContainer .reject (.octets container)])
+      [ie idEarlyStatusTransferTransparentContainer .reject container])
 
 /-! ### Messages of the target side -/
 
@@ -299,21 +299,39 @@ structure HoRequestContent where
   /-- Further IEs (Mobility Restriction List, Trace Activation, ...) in order. -/
   extra : List NgIE := []
 
+/-- The IEs listed in the order of their ASN.1 object set `order` (clause 9.4.4:
+a receiver answers IEs out of order with an abstract syntax error, 10.3.6); IEs
+that are not in the set follow. -/
+def orderIes (order : List Nat) (ies : List NgIE) : List NgIE :=
+  order.flatMap (fun i => ies.filter (·.id == i)) ++ ies.filter fun x => !order.contains x.id
+
+/-- The IE ids of `HandoverRequestIEs`, in ASN.1 order. -/
+def handoverRequestOrder : List Nat :=
+  [10, 29, 15, 110, 18, 119, 93, 41, 37, 73, 0, 108, 34, 101, 36, 33, 91, 28, 146, 165, 177,
+   199, 205, 209, 216, 215, 218, 217, 219, 222, 234, 254, 264, 206, 326, 335, 345, 346, 347,
+   373, 374, 375, 376, 377, 378, 400, 403, 414, 430, 450, 455]
+
+/-- The IE ids of `PathSwitchRequestAcknowledgeIEs`, in ASN.1 order. -/
+def pathSwitchAckOrder : List Nat :=
+  [10, 85, 119, 93, 41, 77, 68, 0, 18, 91, 19, 146, 165, 177, 205, 206, 209, 216, 215, 218,
+   217, 219, 222, 234, 264, 254, 326, 345, 346, 347, 359, 199, 373, 374, 375, 376, 377, 378,
+   400, 414, 430, 450]
+
 /-- The `PDU Session Resource Setup List HO Req` IE: identifier, S-NSSAI and transfer. -/
 def hoReqList (l : List (Nat × Val × List UInt8)) : Val :=
   .seqOf (l.map fun (i, s, t) => .seq [some (.int i), some s, some (.octets t), none] [])
 
-/-- HANDOVER REQUEST (clause 9.2.3.4). The mandatory IEs come first, in the order of the
-ASN.1; the optional IEs of `extra` follow. -/
+/-- HANDOVER REQUEST (clause 9.2.3.4), with the IEs of `extra` at their place in
+the order of the ASN.1. -/
 def mkHandoverRequest (amf : Nat) (c : HoRequestContent) : NgMsg :=
   mkMsg .handoverResourceAllocation .initiating
-    ([ie idAMFUENGAPID .reject (.int amf), ie idHandoverType .reject (.enum c.handoverType),
+    (orderIes handoverRequestOrder ([ie idAMFUENGAPID .reject (.int amf), ie idHandoverType .reject (.enum c.handoverType),
       ie idCause .ignore c.cause.toVal, ie idUEAggregateMaximumBitRate .reject c.ambr,
       ie idUESecurityCapabilities .reject c.ueSecCap, ie idSecurityContext .reject c.secContext,
       ie idPDUSessionResourceSetupListHOReq .reject (hoReqList c.sessions),
       ie idAllowedNSSAI .reject c.allowedNssai,
       ie idSourceToTargetTransparentContainer .reject (.octets c.container),
-      ie idGUAMI .reject c.guami] ++ c.extra)
+      ie idGUAMI .reject c.guami] ++ c.extra))
 
 /-- HANDOVER REQUEST ACKNOWLEDGE (clause 9.2.3.5). -/
 def mkHandoverRequestAcknowledge (amf ran : Nat) (admitted : List (Nat × List UInt8))
@@ -359,12 +377,12 @@ def mkPathSwitchRequestAcknowledge (amf ran : Nat) (secContext allowedNssai : Va
     (switched : List (Nat × List UInt8)) (released : List (Nat × List UInt8))
     (extra : List NgIE := []) : NgMsg :=
   mkMsg .pathSwitchRequest .successful
-    (idIes .ignore amf ran ++
+    (orderIes pathSwitchAckOrder (idIes .ignore amf ran ++
       [ie idSecurityContext .reject secContext,
        ie idPDUSessionResourceSwitchedList .ignore (pduList switched)] ++
       (if released.isEmpty then []
         else [ie idPDUSessionResourceReleasedListPSAck .ignore (pduList released)]) ++
-      [ie idAllowedNSSAI .reject allowedNssai] ++ extra)
+      [ie idAllowedNSSAI .reject allowedNssai] ++ extra))
 
 /-- PATH SWITCH REQUEST FAILURE (clause 9.2.3.10). -/
 def mkPathSwitchRequestFailure (amf ran : Nat) (released : List (Nat × List UInt8)) : NgMsg :=

@@ -166,14 +166,15 @@ theorem ids_dlEarly (a r c) : HasIds a r (mkDownlinkRANEarlyStatusTransfer a r c
 @[simp] theorem ep_request (a c) : (mkHandoverRequest a c).ep = .handoverResourceAllocation := rfl
 @[simp] theorem kind_request (a c) : (mkHandoverRequest a c).kind = .initiating := rfl
 theorem amf_request (a c) : (mkHandoverRequest a c).amfUeId = some a := by
-  simp [mkHandoverRequest]
+  simp [mkHandoverRequest, mkMsg, orderIes, handoverRequestOrder, ie, idAMFUENGAPID, idHandoverType,
+    idCause, Val.nat?, List.filter_cons]
 
 @[simp] theorem ep_psAck (a r s n sw rl e) :
     (mkPathSwitchRequestAcknowledge a r s n sw rl e).ep = .pathSwitchRequest := rfl
 @[simp] theorem kind_psAck (a r s n sw rl e) :
     (mkPathSwitchRequestAcknowledge a r s n sw rl e).kind = .successful := rfl
 theorem ids_psAck (a r s n sw rl e) : HasIds a r (mkPathSwitchRequestAcknowledge a r s n sw rl e) := by
-  simp [mkPathSwitchRequestAcknowledge]
+  simp only [mkPathSwitchRequestAcknowledge, List.append_assoc]; exact mkMsg_ordered_idIes _ _ _ _ _ _
 @[simp] theorem ep_psFail (a r rl) : (mkPathSwitchRequestFailure a r rl).ep = .pathSwitchRequest := rfl
 @[simp] theorem kind_psFail (a r rl) : (mkPathSwitchRequestFailure a r rl).kind = .unsuccessful := rfl
 theorem ids_psFail (a r rl) : HasIds a r (mkPathSwitchRequestFailure a r rl) := by
@@ -244,7 +245,7 @@ theorem aRequest_facts (s : AmfState) (a : Nat) (c : HoRequestContent) (e : AmfE
   unfold aRequest
   rcases hs : s.tgt with _ | _ | _ | _ <;> simp only [aign] <;> afacts
 
-theorem aSendStatus_facts (s : AmfState) (c : List UInt8) (early : Bool) (e : AmfEnv) :
+theorem aSendStatus_facts (s : AmfState) (c : Val) (early : Bool) (e : AmfEnv) :
     AFacts s (aSendStatus s c early).1 (.inr e) (msgsOf (aSendStatus s c early).2) := by
   unfold aSendStatus
   rcases hs : s.tgt with _ | _ | ⟨a, r⟩ | ⟨a, r⟩ <;> simp only [aign] <;> cases early <;> afacts <;> first | exact ⟨_, _, ⟨rfl, rfl⟩, ids_dlStatus _ _ _⟩ | exact ⟨_, _, ⟨rfl, rfl⟩, ids_dlEarly _ _ _⟩

@@ -133,7 +133,7 @@ def aStatus (s : AmfState) (m : NgMsg) (early : Bool) : ARes :=
   else
     match s.src, m.find? (if early then idEarlyStatusTransferTransparentContainer
                           else idRANStatusTransferTransparentContainer) with
-    | .commanded, some v => (s, [.inr (.statusFromSource (v.bytes?.getD []) early)])
+    | .commanded, some v => (s, [.inr (.statusFromSource v early)])
     | _, _ => aign s .noContext
 
 /-- Notify the source node that the UE accessed the target: HANDOVER SUCCESS. -/
@@ -191,7 +191,7 @@ def aNotify (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   | _ => aign s .noContext
 
 /-- Forward the status of the source to the target. -/
-def aSendStatus (s : AmfState) (container : List UInt8) (early : Bool) : ARes :=
+def aSendStatus (s : AmfState) (container : Val) (early : Bool) : ARes :=
   match s.tgt with
   | .acked amf ran | .notified amf ran =>
       (s, [.inl (if early then mkDownlinkRANEarlyStatusTransfer amf ran container
