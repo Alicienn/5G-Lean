@@ -3295,3 +3295,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-002	FiveGLean.TS24301.Machine.
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.2.7-003	FiveGLean.TS24301.Machine.Mme.onT3460	07ae229dca364135	42ca1f6b251fdc24	23738dd3e65d00d7	the release of the NAS signalling connection is missing
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.3.7-002	FiveGLean.TS24301.Machine.Mme.onT3460	aad2e60bb9d75ce9	42ca1f6b251fdc24	23738dd3e65d00d7	if s.emm = .authenticating then .authRequest .valid else .securityModeCommand
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.3.7-003	FiveGLean.TS24301.Machine.Mme.onT3460	0dff588bcf1cfa46	42ca1f6b251fdc24	23738dd3e65d00d7	else abortAttach s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.7-005	FiveGLean.TS24301.Machine.Mme.onT3450Attach	ebebb1d09c4c869d	6d5ddd2121e73d0a	162be7832fd35b5b	retx := s.retx + 1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.7-006	FiveGLean.TS24301.Machine.Mme.onT3450Attach	423bb21a8b63cfb6	6d5ddd2121e73d0a	162be7832fd35b5b	else deregister s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.7-007	FiveGLean.TS24301.Machine.Mme.onT3450Tau	945b06c8d8691cdb	bdc732511c6d0595	e71fb635a28c178f	[reply .tauAccept]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-001	FiveGLean.TS24301.Machine.Mme.onT3422	59f9ab6d47e16e46	1e5df4e56f4d4c51	1af718a93a2775af	[reply (.detachRequest s.detachKind)]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-002	FiveGLean.TS24301.Machine.Mme.onT3422	531e6d2d304fe309	1e5df4e56f4d4c51	1af718a93a2775af	else if s.detachKind.keepsEps then backToRegistered s else deregister s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.3.5-003	FiveGLean.TS24301.Machine.Mme.onT3422	2834c53894291c18	1e5df4e56f4d4c51	1af718a93a2775af	else if s.detachKind.keepsEps then backToRegistered s else deregister s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.1.6-001	FiveGLean.TS24301.Machine.Mme.onT3485	2d4574dd89017cbe	562b0b7167d6ac67	fe83e73681e5b3f3	.activateDefault b.ebi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.1.6-002	FiveGLean.TS24301.Machine.Mme.onT3485	cc52b2ec8ac6cebb	562b0b7167d6ac67	fe83e73681e5b3f3	{ s with esm := none }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.2.6-001	FiveGLean.TS24301.Machine.Mme.onT3485	0c5fbd329c033271	562b0b7167d6ac67	fe83e73681e5b3f3	.activateDedicated b.ebi l
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.2.6-002	FiveGLean.TS24301.Machine.Mme.onT3485	44258b8fdbb9a2b9	562b0b7167d6ac67	fe83e73681e5b3f3	{ s with esm := none }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.5-001	FiveGLean.TS24301.Machine.Mme.onT3495	2753d828e356b179	c4a81e841214eeab	d3b46728e38ec9a3	[reply (.deactivate e)]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.5-002	FiveGLean.TS24301.Machine.Mme.onT3495	8fc6a2bee3f54e13	c4a81e841214eeab	d3b46728e38ec9a3	Bearer.remove s.bearers e
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.2-001	FiveGLean.TS24301.Machine.Ue.startAttach	f8152c84c6a20075	d00e12c19144ab50	1b0112c9e3815937	stopAll
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.2-002	FiveGLean.TS24301.Machine.Ue.startAttach	b5fb2c4bd4d33c3a	d00e12c19144ab50	1b0112c9e3815937	stopAll
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.2-001	FiveGLean.TS24301.Machine.Ue.startTau	88d34d12f1b07289	fe19d9c7b5431be9	1ac85d3b983e162f	send (.tauRequest 0)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.1-006	FiveGLean.TS24301.Machine.Ue.startDetach	39d90661553db945	c9beec5f207e7c01	008fcb0bda11a60f	.start .t3421 (cfg .t3421)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.2.2.2-002	FiveGLean.TS24301.Machine.Ue.deregister	a6a4fbd1fe6c9b20	a68843a509cb9b3b	a4312e922e6c0b23	bearers := []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-055	FiveGLean.TS24301.Machine.Ue.attachFailed	da55107891da7738	a1d00ca66776bb16	9999a78e66fa759b	stopAll
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.1.2.6-056	FiveGLean.TS24301.Machine.Ue.attachFailed	fc33b39af2be2835	a1d00ca66776bb16	9999a78e66fa759b	min 5 (s.attachCount + 1)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.1.2.6-058	FiveGLean.TS24301.Machine.Ue.attachFailed	72ef837fca043879	a1d00ca66776bb16	9999a78e66fa759b	no deletion of the GUTI, TAI list or KSI and no update status
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.6-074	FiveGLean.TS24301.Machine.Ue.tauFailed	7ce622aa2ec6e6ad	f68a4173099d4159	2f3693036e967037	stopAll
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.3.2.6-077	FiveGLean.TS24301.Machine.Ue.tauFailed	0b22fd5e1e120efe	f68a4173099d4159	2f3693036e967037	if n < 5 then .t3411
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-012	FiveGLean.TS24301.Machine.Ue.onValidChallenge	01771f49e8d48160	b85e26e05595309a	fdeacbe6f36a810f	restartGuard cfg s
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-027	FiveGLean.TS24301.Machine.Ue.onValidChallenge	680ede177e7eecdc	b85e26e05595309a	fdeacbe6f36a810f	.stop .t3420
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.2.7-028	FiveGLean.TS24301.Machine.Ue.onValidChallenge	e77399b241fdc859	b85e26e05595309a	fdeacbe6f36a810f	[send .authResponse]

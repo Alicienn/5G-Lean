@@ -175,7 +175,7 @@ def backToRegistered (s : UeState) (out : List UeOut := []) : UeRes :=
 
 /-- Attach abnormal case: T3410 stops, the attempt counter is incremented (up to 5), then T3411
 runs, or T3402 when the counter reaches 5. -/
-@[req "REQ-24301-5.5.1.2.6-055" "REQ-24301-5.5.1.2.6-056" "REQ-24301-5.5.1.2.6-058"]
+@[req "REQ-24301-5.5.1.2.6-055" "REQ-24301-5.5.1.2.6-056"]
 def attachFailed (s : UeState) : UeRes :=
   let n := min 5 (s.attachCount + 1)
   let t : Retry := if n < 5 then .t3411 else .t3402
