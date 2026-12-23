@@ -2558,3 +2558,10 @@ link	38331-ec750847-5566eb.c	ok	REQ-38331-11.2.2-028	FiveGLean.TS38331.InterNode
 link	38331-ec750847-5566eb.c	ok	REQ-38331-11.2.2-029	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .nrEutra, .mrdc => needed
 link	38331-ec750847-5566eb.c	ok	REQ-38331-11.2.2-030	FiveGLean.TS38331.InterNodeInclusion.nr_dc_nr_capabilities_need_id	676b535d005aca87	624474fc703928c7	e7541b82a22172ab	towardsSecondary .nrNr true .nr = .optional
 link	38331-ec750847-5566eb.c	ok	REQ-38331-11.2.3-006	FiveGLean.TS38331.MbsAndSi.mayOmitCandidateCells	7a9300d7b4773d80	646e47150ce27ef0	a028e0e188bf91a3	!changeOfNode
+batch	38331-ec750847-30db5e.f.c	aud-ec750847	2026-12-23
+link	38331-ec750847-30db5e.f.c	ok	REQ-38331-4.2.1-004	FiveGLean.TS38331.Framework.drxInState	e058fbe129d8d014	3caa476970d8e6a6	080bae733b68be8f	| .inactive => [.ueSpecific, .ptmBroadcast, .ptmMulticast]
+link	38331-ec750847-30db5e.f.c	ok	REQ-38331-4.2.1-003	FiveGLean.TS38331.Framework.ueSpecificDrxFrom	a3f44f7b340e0644	3af5cc03805228eb	f6729f6f3e5a3f87	| .inactive => [.upper, .rrc]
+link	38331-ec750847-30db5e.f.c	ok	REQ-38331-4.2.1-005	FiveGLean.TS38331.Framework.ueSpecificDrxFrom	7325db4c2cebfe6e	3af5cc03805228eb	f6729f6f3e5a3f87	| .connected => [.lower]
+link	38331-ec750847-30db5e.f.c	ok	REQ-38331-4.2.1-005	FiveGLean.TS38331.Framework.every_drx_when_connected	7325db4c2cebfe6e	17c0f4a634305b45	b1771aa01fb59137	d ∈ drxInState .connected
+link	38331-ec750847-30db5e.f.c	ok	REQ-38331-4.2.1-006	FiveGLean.TS38331.Framework.every_drx_when_connected	70ad7af6f19d5bf9	17c0f4a634305b45	b1771aa01fb59137	d ∈ drxInState .connected
+link	38331-ec750847-30db5e.f.c	ok	REQ-38331-4.2.1-007	FiveGLean.TS38331.Framework.every_drx_when_connected	3f764c1a11feb716	17c0f4a634305b45	b1771aa01fb59137	d ∈ drxInState .connected
