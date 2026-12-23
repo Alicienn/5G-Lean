@@ -69,7 +69,6 @@ theorem registration_agreement {k : Nat} {t : Config} (h : net.Steps registratio
 
 theorem session_check : net.check safe sessionGoal 24 sessionStart = true := by decide
 
-@[req "REQ-23502-4.3.2.2.1-086" "REQ-23502-4.3.2.2.1-111"]
 theorem session_sound {k : Nat} {t : Config} (h : net.Steps sessionStart k t) :
     safe t.1 = true ∧ none ∉ net.succ t ∧ (t.2 = [] → sessionGoal t.1 = true) ∧ k < 24 :=
   Choreo.check_sound session_check h
@@ -84,7 +83,6 @@ theorem session_confluent {k : Nat} {t : Config} (h : net.Steps sessionStart k t
   simp only [sessionGoal, Bool.and_eq_true, decide_eq_true_eq] at this
   exact this.1.1
 
-@[req "REQ-23502-4.3.2.2.1-086"]
 theorem session_agreement {k : Nat} {t : Config} (h : net.Steps sessionStart k t) (hq : t.2 = []) :
     t.1.ue.sm.state = .pduSessionActive ∧ t.1.smf.session.isSome = true ∧
       t.1.upf.dl = some (.sran, ranTeid .sran) ∧ t.1.sran.dl = some (ranTeid .sran) := by
@@ -104,7 +102,6 @@ theorem session_ngap {k : Nat} {t : Config} (h : net.Steps sessionStart k t) (hq
 
 theorem xnHandover_check : net.check safe handoverGoal 24 xnHandoverStart = true := by decide
 
-@[req "REQ-23502-4.9.1.3.3-009" "REQ-23502-4.9.1.3.3-011"]
 theorem xnHandover_sound {k : Nat} {t : Config} (h : net.Steps xnHandoverStart k t) :
     safe t.1 = true ∧ none ∉ net.succ t ∧ (t.2 = [] → handoverGoal t.1 = true) ∧ k < 24 :=
   Choreo.check_sound xnHandover_check h
@@ -115,7 +112,6 @@ theorem xnHandover_completes :
 
 theorem n2Handover_check : net.check safe handoverGoal 30 n2HandoverStart = true := by decide
 
-@[req "REQ-23502-4.9.1.3.3-009" "REQ-23502-4.9.1.3.3-011"]
 theorem n2Handover_sound {k : Nat} {t : Config} (h : net.Steps n2HandoverStart k t) :
     safe t.1 = true ∧ none ∉ net.succ t ∧ (t.2 = [] → handoverGoal t.1 = true) ∧ k < 30 :=
   Choreo.check_sound n2Handover_check h
@@ -179,12 +175,10 @@ context on a message of another link (from the target over Xn, from the AMF over
 alone does not prevent the release from arriving first: a real network relies on a timer for this
 (clause 4.9.1.3.3 supervises the release over N2 with a timer). -/
 
-@[req "REQ-23502-4.9.1.3.3-011"]
 theorem xnHandover_endMarker_may_be_late :
     ∃ k t, net.Steps xnHandoverStart k t ∧ lateEndMarker t = true :=
   Choreo.somewhere_sound (fuel := 14) (by decide)
 
-@[req "REQ-23502-4.9.1.3.3-007" "REQ-23502-4.9.1.3.3-011"]
 theorem n2Handover_endMarker_needs_timer :
     ∃ k t, net.Steps n2HandoverStart k t ∧ lateEndMarker t = true :=
   Choreo.somewhere_sound (fuel := 22) (by decide)
