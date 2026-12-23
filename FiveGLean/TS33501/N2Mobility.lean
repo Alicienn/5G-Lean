@@ -243,6 +243,18 @@ def targetGnbHandover (r : PathSwitchKeys) (nasc : Option Nasc) (t : TargetCell)
    { ncc := r.pair.ncc, nasc, keySetChangeIndicator := r.nsci },
    { store with unused := none, keySetChange := r.nsci })
 
+/-- In the further handovers the gNB takes keySetChangeIndicator of the Handover Command
+from what it stored. -/
+def furtherHandoverCommand (store : GnbKeyStore) (ncc : Fin 8) (nasc : Option Nasc) :
+    HandoverCommand :=
+  { ncc, nasc, keySetChangeIndicator := store.keySetChange }
+
+/-- After an NSCI the gNB sets keySetChangeIndicator to true in further handovers. -/
+@[req "REQ-33501-6.9.2.3.2-016"]
+theorem key_set_change_after_nsci (old : GnbKeyStore) (r : PathSwitchKeys) (ncc : Fin 8)
+    (nasc : Option Nasc) (h : r.nsci = true) :
+    (furtherHandoverCommand (targetStorePair old r) ncc nasc).keySetChangeIndicator = true := h
+
 /-! ## UE handling of the NASC (clause 6.9.2.3.4) -/
 
 structure UeNas where
