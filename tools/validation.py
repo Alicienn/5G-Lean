@@ -418,6 +418,7 @@ SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rej
 
 def report(_args):
     links, e2e, reqs, registry, errors = load_all()
+    live(registry)
     per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
     errors += more
     total = {k: sum(v[k] for v in per.values()) for k in SUMMED}
@@ -441,6 +442,7 @@ def report(_args):
 
 def status(args):
     links, e2e, reqs, registry, errors = load_all()
+    live(registry)
     per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
     wanted = c.nodot(args.ts) if args.ts else None
     print(f"{'TS':9} {'state':10} {'links':>7} {'audited':>8} {'validated':>10} {'lapsed':>7}")
@@ -658,6 +660,7 @@ def how_to_answer(tsn, probe):
 
 def next_packet(args):
     links, _, reqs, registry, _ = load_all()
+    live(registry)
     tsn = c.nodot(args.ts)
     if not AUDITOR.fullmatch(args.auditor):
         sys.exit("--auditor must be an id printed by `new-auditor`")
@@ -691,6 +694,7 @@ def next_packet(args):
 
 def sample(args):
     links, _, reqs, registry, _ = load_all()
+    live(registry)
     tsn = c.nodot(args.ts)
     batches, _, errors = parse(tsn, registry.get(tsn, []), reqs)
     batch = batches.get(args.batch)
@@ -738,6 +742,7 @@ def evidence_ok(evidence, code):
 
 def record(args):
     links, _, reqs, registry, _ = load_all()
+    live(registry)
     tsn = c.nodot(args.ts)
     if not packet_path(tsn).exists():
         sys.exit("no packet: run `next` or `sample` first")
@@ -1100,37 +1105,56 @@ def withdraw(args):
     print(f"{len(keys - taken)} verdict(s) withdrawn in validation/withdrawn/{tsn}.tsv")
 
 
+def unlisted(registry, own, deleted):
+    """({tsn: self reviews}, {tsn: {key: reason}} of deleted rows) not yet in the registry files."""
+    selfs, lost = {}, {}
+    for tsn, keys in self_reviews(registry, own).items():
+        listed = {(f[1], f[2], f[3]) for _, f in registry[tsn] if f[0] == "self"}
+        if set(keys) - listed:
+            selfs[tsn] = sorted(set(keys) - listed)
+    for (tsn, *key), where in deleted.items():
+        if not any(f[0] == "withdrawn" and (f[1], f[2], f[3]) == tuple(key) for _, f in registry.get(tsn, [])):
+            lost.setdefault(tsn, {})[tuple(key)] = f"row deleted from the registry by {where}"
+    return selfs, lost
+
+
+def live(registry):
+    """Add, in memory, what `authors` has not listed yet: a pull request merged while the
+    check was elsewhere must not count on main in the meantime."""
+    _, own, deleted, _ = history()
+    selfs, lost = unlisted(registry, own, deleted)
+    for tsn, keys in selfs.items():
+        registry.setdefault(tsn, []).extend((0, ["self", *k]) for k in keys)
+    for tsn, keys in lost.items():
+        registry.setdefault(tsn, []).extend((0, ["withdrawn", *k, today(), r]) for k, r in keys.items())
+
+
 def authors(args):
     """Write validation/self/ and the withdrawals of deleted rows. With --check, fail when
     this branch adds or deletes rows without them; older misses only warn, so that they
     never block an unrelated pull request."""
     registry, _ = load_registry()
     _, own, deleted, fresh = history()
-    found = self_reviews(registry, own)
-    lost = {}
-    for (tsn, *key), where in deleted.items():
-        if not any(f[0] == "withdrawn" and (f[1], f[2], f[3]) == tuple(key) for _, f in registry.get(tsn, [])):
-            lost.setdefault(tsn, {})[tuple(key)] = f"row deleted from the registry by {where}"
+    selfs, lost = unlisted(registry, own, deleted)
     blocking = sum(deleted[tsn, *k].startswith("branch ") for tsn, keys in lost.items() for k in keys)
     missing = sum(map(len, lost.values()))
     for tsn, keys in sorted(lost.items()):
         print(f"TS {dotted(tsn)}: {len(keys)} deleted verdict(s) without a `withdrawn` row")
         if not args.check:
             add_withdrawals(tsn, keys)
-    for tsn, keys in sorted(found.items()):
-        listed = {(f[1], f[2], f[3]) for _, f in registry[tsn] if f[0] == "self"}
-        new = [k for k in keys if k not in listed]
+    for tsn, new in sorted(selfs.items()):
         missing += len(new)
         blocking += sum((tsn, *k) in fresh for k in new)
-        print(f"TS {dotted(tsn)}: {len(keys)} verdict(s) on the reviewer's own code, {len(new)} not listed")
+        print(f"TS {dotted(tsn)}: {len(new)} verdict(s) on the reviewer's own code to list")
         if not args.check:
+            listed = {(f[1], f[2], f[3]) for _, f in registry[tsn] if f[0] == "self"}
             path = REGISTRY / "self" / f"{tsn}.tsv"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("".join("self\t" + "\t".join(k) + "\n" for k in sorted(listed | set(keys))),
+            path.write_text("".join("self\t" + "\t".join(k) + "\n" for k in sorted(listed | set(new))),
                             encoding="utf-8")
     if args.check and missing - blocking:
-        print(f"::warning::{missing - blocking} verdict(s) already on main are not listed: "
-              "run `python3 -I tools/validation.py authors`")
+        print(f"::warning::{missing - blocking} verdict(s) already on main are not listed yet (they do not "
+              "count in the report): `python3 -I tools/validation.py authors` lists them")
     if args.check and blocking:
         sys.exit(f"{blocking} verdict(s) of this branch must not count (given by the branch that wrote the code, or "
                  "deleted instead of withdrawn): run `python3 -I tools/validation.py authors` and "
