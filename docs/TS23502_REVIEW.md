@@ -19,6 +19,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.2.3.3 | Network triggered service request | `NwServiceRequest` | Fixed: the Non-Allowed Area rejection was missing; a UE with a running back-off timer and no non-3GPP access ignored paging. |
 | 4.2.4 | UE configuration update | `DeregConfig` | Fixed: command sent to a CM-IDLE UE; sessions of a slice no longer allowed were kept; the AMF never accepted PDU sessions again after a required registration; the UE never started that registration on entering CM-IDLE. |
 | 4.2.6 | AN release | `DeregConfig` | Fixed: the optional deregistration only sent a message and kept the UE registered (also with an emergency session); secondary RAT usage data was dropped by the composed run. |
+| 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
 | 4.3.3.2 | PDU session modification, non-roaming | `PduModification` | Fixed: a QoS flow whose modification the (R)AN rejected was removed; it keeps its previous configuration (TS 38.413 clause 8.2.3.2). |
 | 4.3.4.2, 4.3.4.3 | PDU session release, non-roaming and home routed | `PduRelease` | Fixed: the skip indicator depended on a free input, while the SMF always includes it except to change an SSC mode 2 anchor; the AMF could release the SM context alone only on a status mismatch. |
 | 4.9.1.2 | Xn based handover | `Handover` | No contradiction found. The module is a set of separate rules, not a state machine (see below). |
@@ -28,7 +29,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 | Clause | Procedure | Module |
 |---|---|---|
-| 4.3.2 | PDU session establishment | `PduEstablishment` |
+| 4.3.2.2.2 to 4.3.2.4 | PDU session establishment, home routed, secondary authentication | `PduEstablishment` |
 | 4.3.3.3 | PDU session modification, home routed | `PduModification` (only the steps on rejected QoS flows) |
 
 ## Not read in this review
@@ -57,3 +58,6 @@ as far as the review saw, but no theorem speaks about them.
   choice to keep it with the user plane deactivated is not there.
 - 4.2.3.2 step 5b: the choices of the SMF on an intermediate UPF and the re-establishment of
   the PDU session are not part of the composed service request.
+- 4.3.2.2.1 step 2: rejection of a move between accesses when the SMF belongs to another PLMN
+  than the AMF and the HPLMN.
+- 4.3.2.2.1 step 14: the update of the UE QoS rules after the (R)AN rejected QoS flows.

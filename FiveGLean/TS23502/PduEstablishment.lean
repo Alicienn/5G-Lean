@@ -1462,7 +1462,8 @@ def pduEstRanHandleN2 (n2 : Option PduEstN2SmInfo) (_cnAssistedTuning : Option S
   | some info =>
     let allQfis := info.qosProfiles.map (·.qfi)
     let accepted := allQfis.filter (fun q => !rejectedQfis.contains q)
-    let fwd := resourcesOk && !upEnforcementNotFulfilled
+    -- an unfulfilled "Preferred" policy is only notified: the resources are still set up
+    let fwd := resourcesOk && !(upEnforcementNotFulfilled && info.upSecurityPolicy == .required)
     { nasForwardedToUe := fwd
       resourceAdditionsIncluded := fwd
       anTunnelInfo := if fwd then anTunnel else none
@@ -1498,6 +1499,8 @@ structure PduEstSmContext where
   released : Bool := false
   mobilityEventSubscribed : Bool := false
   cnAssistedTuningSent : Bool := false
+  /-- The SMF handles another PDU session of the UE for the same DNN and S-NSSAI. -/
+  otherSessionSameDnn : Bool := false
   deriving DecidableEq, Repr
 
 /-- SMF configuration and local policies. -/
@@ -1799,7 +1802,10 @@ def pduEstSmfCleanupOnFailure (ctx : PduEstSmContext) (upf : PduEstUpfState)
     (udm : PduEstUdmState) : PduEstSmContext × PduEstUpfState × PduEstUdmState :=
   let upf' := pduEstUpfRelease upf ctx.pduId
   let udm' := match ctx.supi with
-    | some supi => pduEstUdmUnsubscribe udm supi ctx.dnn ctx.hplmnSNssai
+    | some supi =>
+      -- unsubscribe only when no other session needs the subscription data
+      if ctx.otherSessionSameDnn then udm
+      else pduEstUdmUnsubscribe udm supi ctx.dnn ctx.hplmnSNssai
     | none => udm
   let ctx' : PduEstSmContext := {
     ctx with
