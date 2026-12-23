@@ -570,6 +570,8 @@ import FiveGLean.TS38212.CsiCells
 import FiveGLean.TS38212.CsiMapping
 import FiveGLean.TS38212.CsiReportFields
 import FiveGLean.TS38212.CsiReportRows
+import FiveGLean.TS38212.CsiReportOrder
+import FiveGLean.TS38212.CsiReportOrderRows
 import FiveGLean.TS38212.CsiTypeICells
 import FiveGLean.TS38212.CsiTypeIColumns
 import FiveGLean.TS38212.CsiTypeIIBits
