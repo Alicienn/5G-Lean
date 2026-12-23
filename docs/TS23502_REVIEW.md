@@ -44,11 +44,11 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.9.1.3.1 to 4.9.1.3.3 | N2 based handover | `Handover` | No contradiction found. Same limit: separate rules; the composed run is in `FiveGLean/E2E`. |
 | 4.16.1 to 4.16.6 | AM and SM policy association procedures | `PolicyAssociation` | Fixed: the PCF unsubscribes from the CHF when the AM association ends; in roaming it neither alters counter reporting nor subscribes to analytics at an AM modification. Not modelled: usage deduction in the UDR, counter changes at an AMF relocation. |
 | 4.16.7 to 4.16.16 | Background data transfer, spending limits, UE policy associations, application triggered policy, PDTQ, URSP enforcement reports | `PolicyServices` | Fixed: the latest activated pending policy counter status applies, whatever the order of the list. Separate rules: invalidation and removal of a BDT policy the AF does not replace are not modelled. |
-| 4.15.3 (event exposure), 4.15.6.6, 4.15.6.6a | Event exposure subscriptions, AF session with required QoS | `EventExposure`, `AfRequests` | Fixed: a TSCTSF discovered from the NRF can be used, not only a configured one. Not modelled: unsubscription at the maximum number of reports, removal of the UEs without resources in a multi member session. |
+| 4.15 | Network capability exposure | `EventExposure`, `AfRequests`, `ParameterProvisioning`, `TimeSyncExposure`, `UpfExposure`, `UeIdExposure`, `MemberUeSelection` | Fixed: a TSCTSF discovered from the NRF can be used; an AM influence policy without application or SM dependency is decided at once; a multi member request is sent when monitoring is not asked; the UPF ignores the termination indication for any UE; time synchronization stays active in the coverage area whatever the clock quality, and the adjusted area presence follows the Registration Area; the sponsoring status of a chargeable party request is kept. The parameter tables were not compared field by field. Not modelled: unsubscription at the maximum number of reports, removal of the UEs without resources in a multi member session. |
 
 ## Not read in this review
 
-Modules not named above, among them the the rest of exposure (4.15) and the service clauses (5). Some were
+Modules not named above, among them the service clauses (5). Some were
 covered by earlier audits; this document makes no claim about them.
 
 ## Known gaps in the procedures read
@@ -78,3 +78,5 @@ as far as the review saw, but no theorem speaks about them.
   V-SMF decision on it.
 - 4.4.3.5: the removal of PFDs from the UPF and the push of updated ones; only the provision of
   missing PFDs is modelled.
+- 4.15.6.10: a route selection precedence with spatial validity that does not match the UE falls
+  back to the default precedence; the text can also be read as the parameter set not applying.
