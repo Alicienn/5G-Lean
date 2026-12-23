@@ -31,3 +31,14 @@ open FiveGLean.TS23502
 #guard EpsGeneral.repeatUrspIndication true true
 #guard !EpsGeneral.releaseAfterReauthInEps (some .keep)
 #guard EpsGeneral.pdnReleaseSteps false == [.bearers]
+
+#guard EpsN26Handover.flowsRequiringEbi ⟨true, []⟩ [⟨1, true, 1⟩, ⟨2, false, 9⟩] == [1]
+#guard EpsN26Handover.forwardingIndications false false == ⟨true, false⟩
+#guard EpsN26Handover.discoverSmf [(1, ["a"]), (2, ["b"])] "b" == some 2
+#guard EpsN26Handover.storeRateStatus [] 4 true none (some 9) == [(4, 9)]
+#guard EpsN26Handover.erabsToEstablish [5] [6] == [5]
+#guard (EpsN26Handover.eventsToReport [1] [2]).isNone
+#guard (EpsN26Handover.relocateToReselected 1 (fun _ => true) 3 4 7 []).isNone
+#guard EpsN26Handover.flowsToRemoveAfterHandover true [1, 2] [1] == some [2]
+#guard EpsN26Handover.initiateCancel false false .timerExpiry == some (.timerExpiry, .mme)
+#guard (EpsN26Handover.onRelocationCancel false [⟨1, true⟩, ⟨2, false⟩] [8]).1 == [⟨2, false⟩]

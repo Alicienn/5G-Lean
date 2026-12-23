@@ -24,11 +24,35 @@ structure Flow where
   isDefault : Bool
   deriving DecidableEq, Repr
 
-/-- The SMF determines which flows need an EBI from the QoS profile and operator
-policy. -/
+/-- The QoS profile of a QoS Flow. -/
+structure QosProfile where
+  /-- The QoS Flow. -/
+  qfi : Nat
+  /-- It is a GBR flow. -/
+  gbr : Bool
+  /-- 5QI. -/
+  fiveQi : Nat
+  deriving DecidableEq, Repr
+
+/-- The operator policy on EPS Bearer IDs. -/
+structure EbiPolicy where
+  /-- GBR flows get an EPS Bearer ID. -/
+  gbrFlows : Bool
+  /-- 5QIs whose flows get an EPS Bearer ID. -/
+  fiveQis : List Nat
+  deriving DecidableEq, Repr
+
+/-- The SMF determines the QoS Flows that require EPS Bearer IDs from their QoS profiles and the
+operator policy. -/
 @[req "REQ-23502-4.11.1.1-002"]
-def flowsNeedingEbi (policy : Flow → Bool) (flows : List Flow) : List Nat :=
-  (flows.filter policy).map (·.qfi)
+def flowsRequiringEbi (policy : EbiPolicy) (profiles : List QosProfile) : List Nat :=
+  (profiles.filter fun p => (policy.gbrFlows && p.gbr) || policy.fiveQis.contains p.fiveQi).map
+    (·.qfi)
+
+/-- With PCC deployed, the PCF may provide the 5G QoS parameters to the SMF+PGW-C. -/
+@[req "REQ-23502-4.11.1.1-005"]
+def qosFromPcf (pccDeployed pcfProvides : Bool) (profile : QosProfile) : Option QosProfile :=
+  if pccDeployed && pcfProvides then some profile else none
 
 /-- A downlink only bearer always gets, besides its downlink filters, a TFT filter
 that disallows useful uplink. -/
@@ -38,7 +62,7 @@ def tftForBearer (downlinkOnly : Bool) (filters : List Nat) (dropAll : Nat) : Li
 
 /-- With PCC, the Precedence for TFT packet filter allocation orders the PCC
 rules; 5G QoS parameters may come from the PCF. -/
-@[req "REQ-23502-4.11.1.1-003" "REQ-23502-4.11.1.1-005"]
+@[req "REQ-23502-4.11.1.1-003"]
 def allocationOrder (rules : List Flow) : List Flow :=
   rules.mergeSort fun a b => decide (a.precedence ≤ b.precedence)
 
@@ -60,10 +84,23 @@ inductive Forwarding where
   deriving DecidableEq, Repr
 
 /-- Forwarding is direct when a direct path exists, else indirect if possible. -/
-@[req "REQ-23502-4.11.1.1-007" "REQ-23502-4.11.1.1-008" "REQ-23502-4.11.1.2.2.2-004"
-  "REQ-23502-4.11.1.2.2.2-005"]
+@[req "REQ-23502-4.11.1.1-007" "REQ-23502-4.11.1.1-008"]
 def forwarding (directPath indirectPossible : Bool) : Forwarding :=
   if directPath then .direct else if indirectPossible then .indirect else .none
+
+/-- The data forwarding indications of the N2 SM information container. -/
+structure ForwardingIndications where
+  /-- "Data forwarding not possible". -/
+  notPossible : Bool
+  /-- "Direct Forwarding Path Availability". -/
+  directPathAvailable : Bool
+  deriving DecidableEq, Repr
+
+/-- The SMF includes "Data forwarding not possible" when neither forwarding applies, and the
+direct path indication when it was told that direct forwarding applies. -/
+@[req "REQ-23502-4.11.1.2.2.2-004" "REQ-23502-4.11.1.2.2.2-005"]
+def forwardingIndications (directApplicable indirectApplicable : Bool) : ForwardingIndications :=
+  ⟨!directApplicable && !indirectApplicable, directApplicable⟩
 
 /-- The N2 SM information says that data forwarding is not possible or that a
 direct path is available. -/
@@ -72,20 +109,40 @@ def smIndication : Forwarding → Option String
   | .direct => some "Direct Forwarding Path Availability"
   | .indirect => Option.none
 
-/-- Interworking discovery: the AMF queries NRF with the S5/S8 FQDN of the SMF
-received from the MME. -/
-@[req "REQ-23502-4.11.1.1-009"]
-def discoveryKey (s5Fqdn : String) : String × String := ("s5s8Fqdn", s5Fqdn)
-
 /-- Small Data Rate Control status returned in the context response, taken from
 the UPF or SCEF+NEF, stored by the AMF. -/
-@[req "REQ-23502-4.11.1.1-010"]
 def smallDataStatus (used : Bool) (fromUpf fromNef : Option Nat) : Option Nat :=
   if used then fromUpf.orElse fun _ => fromNef else Option.none
 
-/-- The source node indicates the selected PLMN in the TAI of HO Required. -/
+/-- The AMF finds the SMF instance with a discovery query on the FQDN of its S5/S8 interface,
+received from the MME. Each instance is an identifier and the FQDNs it registered. -/
+@[req "REQ-23502-4.11.1.1-009"]
+def discoverSmf (instances : List (Nat × List String)) (s5s8Fqdn : String) : Option Nat :=
+  (instances.find? fun i => i.2.contains s5s8Fqdn).map (·.1)
+
+/-- The Small Data Rate Control Statuses that the AMF stores after the context response of the
+SMF+PGW-C, which carries the status from the PGW-U+UPF or from the SCEF+NEF. -/
+@[req "REQ-23502-4.11.1.1-010"]
+def storeRateStatus (stored : List (Nat × Nat)) (session : Nat) (used : Bool)
+    (fromUpf fromNef : Option Nat) : List (Nat × Nat) :=
+  match smallDataStatus used fromUpf fromNef with
+  | some s => (session, s) :: stored
+  | none => stored
+
+/-- The `Handover Required` of the source NG-RAN towards a shared EPS network. -/
+structure HandoverRequired where
+  /-- PLMN ID of the target TAI: the selected PLMN. -/
+  plmn : Nat
+  /-- Tracking area code. -/
+  tac : Nat
+  deriving DecidableEq, Repr
+
+/-- Towards a shared EPS network the source NG-RAN selects a PLMN and tells it to the AMF in
+the TAI of `Handover Required`. -/
 @[req "REQ-23502-4.11.1.2.1-001"]
-def handoverTai (selectedPlmn tac : Nat) : Nat × Nat := (selectedPlmn, tac)
+def sharedHandoverRequired (sharedPlmns : List Nat) (suitable : Nat → Bool) (tac : Nat) :
+    Option HandoverRequired :=
+  (sharedPlmns.find? suitable).map fun p => ⟨p, tac⟩
 
 /-- From a shared NG-RAN the AMF may indicate 5GS PLMN preference to the MME. -/
 @[req "REQ-23502-4.11.1.2.1-002"]
@@ -182,59 +239,90 @@ support user plane integrity protection in EPS. -/
 def integrityFilter (mme ue : Bool) (bearers : List BearerContext) : List BearerContext :=
   bearers.filter fun b => !b.upIntegrityRequired || (mme && ue)
 
-/-- "Return preferred" may be included and may be used by the MME. -/
-@[req "REQ-23502-4.11.1.2.1-012" "REQ-23502-4.11.1.2.1-013"]
-def returnPreferred (include_ : Bool) : Option Bool :=
-  if include_ then some true else Option.none
+/-- The part of the `Forward Relocation Request` that this clause adds. -/
+structure ForwardRelocation where
+  /-- Target tracking area. -/
+  targetTai : Nat
+  /-- The "Return preferred" parameter is present. -/
+  returnPreferred : Bool
+  deriving DecidableEq, Repr
 
-/-- When secondary RAT restrictions match in EPS and 5GS the AMF may set the EPS
-restriction from the subscription. -/
+/-- The AMF may include "Return preferred" in the `Forward Relocation Request`. -/
+@[req "REQ-23502-4.11.1.2.1-012"]
+def forwardRelocation (targetTai : Nat) (includesReturnPreferred : Bool) : ForwardRelocation :=
+  ⟨targetTai, includesReturnPreferred⟩
+
+/-- Subject to operator policy, when the secondary RAT access restriction condition is the same
+in EPS and 5GS, the AMF may set the EPS condition from the subscription of the UE. -/
 @[req "REQ-23502-4.11.1.2.1-014"]
-def epsRatRestriction (policySame : Bool) (subscribed : Option Bool) : Option Bool :=
-  if policySame then subscribed else Option.none
+def epsRestrictionFromSubscription (policyAllows sameCondition amfChooses subscribed : Bool) :
+    Option Bool :=
+  if policyAllows && sameCondition && amfChooses then some subscribed else none
 
-/-- Handover Request may carry a Handover Restriction List with PLMN IDs. -/
+/-- The `Handover Request` towards the target eNB. -/
+structure EpsHandoverRequest where
+  /-- PLMN IDs of the Handover Restriction List, when present. -/
+  restrictionPlmns : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The `Handover Request` may carry a Handover Restriction List with PLMN IDs. -/
 @[req "REQ-23502-4.11.1.2.1-015"]
-def restrictionList (include_ : Bool) (plmns : List Nat) : List Nat :=
-  if include_ then plmns else []
-
-/-- The target eNB sets up the bearers listed by the MME even if absent from the
-source container. -/
-@[req "REQ-23502-4.11.1.2.1-016"]
-def erabsToSetup (fromMme fromContainer : List Nat) : List Nat :=
-  fromMme ++ fromContainer.filter fun e => !fromMme.contains e
-
-/-- Every bearer listed by the MME is established. -/
-theorem erabsToSetup_mme (a b : List Nat) : ∀ e ∈ a, e ∈ erabsToSetup a b := by
-  intro e h; exact List.mem_append_left _ h
-
-/-- With indirect forwarding the SMF+PGW-C may select an intermediate
-PGW-U+UPF. -/
-@[req "REQ-23502-4.11.1.2.1-017"]
-def forwardingUpf (indirect : Bool) (chosen : Option Nat) : Option Nat :=
-  if indirect then chosen else Option.none
+def epsHandoverRequest (restrictedPlmns : List Nat) (includes : Bool) : EpsHandoverRequest :=
+  ⟨if includes then some restrictedPlmns else none⟩
 
 /-- A timer at the AMF supervises release of NG-RAN resources. -/
 @[req "REQ-23502-4.11.1.2.1-018"]
 def releaseRan (elapsed timer : Nat) : Bool := timer ≤ elapsed
 
-/-- Subscribed events are reported with an SMF initiated policy modification, and
-the PCF may give back removed rules, which triggers bearer activation. -/
-@[req "REQ-23502-4.11.1.2.1-019" "REQ-23502-4.11.1.2.1-020"]
-def afterHandoverPolicy (eventSubscribed restoredRules : Bool) : List String :=
-  (if eventSubscribed then ["SM policy modification"] else []) ++
-    (if restoredRules then ["dedicated bearer activation"] else [])
+/-- The target eNB establishes the E-RABs of the bearers that the MME listed, whether or not
+the source to target container has them. -/
+@[req "REQ-23502-4.11.1.2.1-016"]
+def erabsToEstablish (fromMme _fromContainer : List Nat) : List Nat := fromMme
+
+/-- With indirect forwarding the SMF+PGW-C may select an intermediate PGW-U+UPF for it. -/
+@[req "REQ-23502-4.11.1.2.1-017"]
+def selectForwardingUpf (indirect chooses : Bool) (candidates : List Nat) : Option Nat :=
+  if indirect && chooses then candidates.head? else none
+
+/-- The subscribed events that occurred, which the SMF+PGW-C reports to the PCF with an SMF
+initiated SM Policy Association Modification. -/
+@[req "REQ-23502-4.11.1.2.1-019"]
+def eventsToReport (subscribed occurred : List Nat) : Option (List Nat) :=
+  let report := occurred.filter subscribed.contains
+  if report.isEmpty then none else some report
+
+/-- With PCC, the PCF may provide the removed PCC rules again, and the SMF+PGW-C then activates
+dedicated bearers for them: the rules provided and the bearers activated. -/
+@[req "REQ-23502-4.11.1.2.1-020"]
+def restoreRules (pccDeployed pcfRestores : Bool) (removed : List Nat) : List Nat × List Nat :=
+  if pccDeployed && pcfRestores then (removed, removed) else ([], [])
 
 /-- A supporting MME may tell the AMF that the source EPS PLMN is preferred, and
 the AMF may then store it. -/
-@[req "REQ-23502-4.11.1.2.2.1-001" "REQ-23502-4.11.1.2.2.2-001"]
+@[req "REQ-23502-4.11.1.2.2.2-001"]
 def storedEpsPlmn (returnPreferred store : Bool) (plmn : Nat) : Option Nat :=
   if returnPreferred && store then some plmn else Option.none
 
-/-- A node knowing that stored E-UTRA capabilities may differ triggers their
-retrieval from the UE, in both directions of handover. -/
+/-- A supporting MME may tell the AMF over N26 that the source EPS PLMN is preferred at a later
+change of the UE to an EPS shared network. -/
+@[req "REQ-23502-4.11.1.2.2.1-001"]
+def mmeReturnPreferred (mmeSupports provides : Bool) (sourcePlmn : Nat) : Option Nat :=
+  if mmeSupports && provides then some sourcePlmn else none
+
+/-- What a target node does with the stored E-UTRA capabilities of the UE. -/
+inductive CapabilityAction where
+  /-- Retrieve them again from the UE. -/
+  | retrieveFromUe
+  /-- Use the stored ones. -/
+  | useStored
+  deriving DecidableEq, Repr
+
+/-- A target node, in either direction of the handover, that knows that the applicable E-UTRA
+capabilities may differ from those stored in the source node retrieves them again from the
+UE. -/
 @[req "REQ-23502-4.11.1.2.2.1-003" "REQ-23502-4.11.1.2.2.1-004"]
-def refetchEutraCapability (mayDiffer : Bool) : Bool := mayDiffer
+def targetEutraCapability (knowsMayDiffer : Bool) : CapabilityAction :=
+  if knowsMayDiffer then .retrieveFromUe else .useStored
 
 /-- MME UE context transferred in preparation. -/
 structure MmeContext where
@@ -252,18 +340,45 @@ and bearers, and may include the LTE-M indication. -/
 def mmeContext (imsi imei sec cap : Nat) (bearers : List Nat) (lteM : Bool) : MmeContext :=
   ⟨imsi, imei, sec, cap, bearers, lteM⟩
 
-/-- With dynamic PCC the SMF+PGW-C may start a policy modification, and in home
-routed roaming the V-SMF may apply VPLMN policies. -/
-@[req "REQ-23502-4.11.1.2.2.2-003" "REQ-23502-4.11.1.2.2.2-008"]
-def preparationPolicies (dynamicPcc homeRouted : Bool) : List String :=
-  (if dynamicPcc then ["SMF initiated SM policy modification"] else []) ++
-    (if homeRouted then ["VPLMN policies"] else [])
-
 /-- The initial AMF may reselect a target AMF from the S-NSSAI and then relocate
 the UE context to it. -/
-@[req "REQ-23502-4.11.1.2.2.2-009"]
 def reselectTarget (snssai : Nat) (serves : Nat → Bool) (initial other : Nat) : Nat :=
   if serves snssai then initial else other
+
+/-- A request of the SMF+PGW-C to the PCF for an SM Policy Association Modification. -/
+structure PolicyModificationRequest where
+  /-- The PDU Session. -/
+  session : Nat
+  deriving DecidableEq, Repr
+
+/-- With dynamic PCC the SMF+PGW-C may initiate an SM Policy Modification towards the PCF. -/
+@[req "REQ-23502-4.11.1.2.2.2-003"]
+def initiatePolicyModification (dynamicPcc chooses : Bool) (session : Nat) :
+    Option PolicyModificationRequest :=
+  if dynamicPcc && chooses then some ⟨session⟩ else none
+
+/-- In home routed roaming the V-SMF may apply the VPLMN policy to the bit rate. -/
+@[req "REQ-23502-4.11.1.2.2.2-008"]
+def vsmfBitRate (homeRouted chooses : Bool) (home vplmnLimit : Nat) : Nat :=
+  if homeRouted && chooses then min home vplmnLimit else home
+
+/-- `Namf_Communication_RelocateUEContext` request of the initial AMF. -/
+structure RelocateUeContext where
+  /-- The selected target AMF. -/
+  targetAmf : Nat
+  /-- The UE. -/
+  supi : Nat
+  /-- PDU Session ID and S-NSSAI of each session. -/
+  sessions : List (Nat × Nat)
+  deriving DecidableEq, Repr
+
+/-- When the initial AMF reselects a target AMF from the S-NSSAI, it relocates the UE context to
+it. -/
+@[req "REQ-23502-4.11.1.2.2.2-009"]
+def relocateToReselected (snssai : Nat) (serves : Nat → Bool) (initial other supi : Nat)
+    (sessions : List (Nat × Nat)) : Option RelocateUeContext :=
+  let t := reselectTarget snssai serves initial other
+  if t == initial then none else some ⟨t, supi, sessions⟩
 
 /-- The target AMF gives NG-RAN a PLMN list with at least the serving PLMN, and
 the last used EPS PLMN when preferred. -/
@@ -281,11 +396,16 @@ def fetchCapability (c : RadioCapability) : Option Nat :=
 
 /-- The target node selects capabilities like in the NG-RAN handover and does not
 reuse the source ones for other UEs. -/
-@[req "REQ-23502-4.11.1.2.2.2-012" "REQ-23502-4.11.1.2.2.2-013"
-  "REQ-23502-4.11.1.2.2.2-014" "REQ-23502-4.11.1.2.2.2-015"]
+@[req "REQ-23502-4.11.1.2.2.2-012" "REQ-23502-4.11.1.2.2.2-013" "REQ-23502-4.11.1.2.2.2-015"]
 def targetCapability (c : RadioCapability) (fromCore : Option (List UInt8)) :
     Option (List UInt8) :=
   usedCapability c fromCore
+
+/-- With an ID whose capabilities are not stored, the T-RAN may request the full capabilities
+from the core network. -/
+@[req "REQ-23502-4.11.1.2.2.2-014"]
+def requestCapabilityFromCore (c : RadioCapability) (chooses : Bool) : Option Nat :=
+  if chooses then Handover.capabilityRequest c else none
 
 /-- Source capabilities are never cached. -/
 @[req "REQ-23502-4.11.1.2.2.2-016"]
@@ -293,11 +413,30 @@ def capabilityCache (c : RadioCapability) (fromCore : Option (List UInt8)) :
     Option (List UInt8) :=
   cacheAfter c fromCore
 
-/-- After the handover the SMF removes the flows the target did not accept, and
-may configure PDU Set handling. -/
-@[req "REQ-23502-4.11.1.2.2.2-017" "REQ-23502-4.11.1.2.2.2-018"]
-def afterCompletion (rejected : List Nat) (pduSet activate : Bool) : List Nat × Bool :=
-  (rejected, pduSet && activate)
+/-- The QoS Flows that the SMF removes by a PDU Session Modification once the handover is
+complete, because the target NG-RAN did not accept them. -/
+@[req "REQ-23502-4.11.1.2.2.2-017"]
+def flowsToRemoveAfterHandover (completed : Bool) (flows accepted : List Nat) :
+    Option (List Nat) :=
+  let rejected := flows.filter (!accepted.contains ·)
+  if completed && !rejected.isEmpty then some rejected else none
+
+/-- A PDU Session Modification for PDU Set based handling. -/
+structure PduSetModification where
+  /-- PDU Set QoS parameters for NG-RAN. -/
+  ranParameters : Option (List Nat)
+  /-- The PSA UPF identifies and marks downlink PDU Sets. -/
+  upfMarking : Bool
+  deriving DecidableEq, Repr
+
+/-- After the handover the SMF may modify the session according to the PDU Set Based Handling
+Support Indication: parameters to NG-RAN, and marking on or off at the PSA UPF. -/
+@[req "REQ-23502-4.11.1.2.2.2-018"]
+def pduSetModification (completed chooses indication : Bool) (parameters : List Nat) :
+    Option PduSetModification :=
+  if completed && chooses then
+    some ⟨if indication then some parameters else none, indication⟩
+  else none
 
 /-- The UE resumes uplink only for flows and sessions with radio resources. -/
 @[req "REQ-23502-4.11.1.2.2.3-001"]
@@ -342,13 +481,48 @@ structure Progress where
 /-- The source node may cancel until the command is sent, for a timer or another
 internal event, and must send a cancel when the UE returns or contact is lost
 after the command. -/
-@[req "REQ-23502-4.11.1.2.3-001" "REQ-23502-4.11.1.2.3-002" "REQ-23502-4.11.1.2.3-003"]
+@[req "REQ-23502-4.11.1.2.3-001" "REQ-23502-4.11.1.2.3-003"]
 def cancelMessage (p : Progress) (wantsToCancel : Bool) : Bool :=
   (!p.commandSent && wantsToCancel) || (p.commandSent && p.failedAtUe)
 
-/-- On a relocation cancel the SMF deletes the resources prepared for handover
-and stops monitoring timers. -/
+/-- Why the source node cancels. -/
+inductive CancelReason where
+  /-- A timer expired. -/
+  | timerExpiry
+  /-- Another event in the source node. -/
+  | internalEvent
+  deriving DecidableEq, Repr
+
+/-- The source core node that receives the cancel. -/
+inductive CoreNode where
+  /-- AMF, for an NG-RAN source. -/
+  | amf
+  /-- MME, for an E-UTRAN source. -/
+  | mme
+  deriving DecidableEq, Repr
+
+/-- The source node starts a cancellation by sending a handover cancel message, with its reason,
+to its core node. -/
+@[req "REQ-23502-4.11.1.2.3-002"]
+def initiateCancel (commandSent fromNgRan : Bool) (reason : CancelReason) :
+    Option (CancelReason × CoreNode) :=
+  if commandSent then none else some (reason, if fromNgRan then .amf else .mme)
+
+/-- A session resource held in the SMF UPF. -/
+structure Resource where
+  /-- Identifier. -/
+  id : Nat
+  /-- It was established during the handover preparation. -/
+  fromPreparation : Bool
+  deriving DecidableEq, Repr
+
+/-- On a Relocation Cancel Indication in non-roaming and local breakout, the SMF deletes the
+resources established during preparation and stops the handover timers: what is left of
+both. -/
 @[req "REQ-23502-4.11.1.2.3-004"]
-def smfCancel (_prepared : List Nat) (_timers : List Nat) : List Nat × List Nat := ([], [])
+def onRelocationCancel (homeRouted : Bool) (resources : List Resource) (timers : List Nat) :
+    List Resource × List Nat :=
+  if homeRouted then (resources, timers)
+  else (resources.filter (!·.fromPreparation), [])
 
 end FiveGLean.TS23502.EpsN26Handover
