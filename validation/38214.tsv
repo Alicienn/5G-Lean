@@ -1728,3 +1728,20 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.10-175	FiveGLean.TS38214.Csi.dop
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.10-182	FiveGLean.TS38214.Csi.dopplerReported	fa6a8ce8ecfcaeb0	c502ad9fe5f73350	2b3d70e69f8bb797	cjtReported positions k3 s
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.10-183	FiveGLean.TS38214.Csi.dopplerReported	afe2d36bd4c2ece7	c502ad9fe5f73350	2b3d70e69f8bb797	cjtReported positions k3 s
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.10-204	FiveGLean.TS38214.Csi.cjtRestrictionBitsOk	1be5292535d5206b	09e06fd19ea22c91	93520da9eaea0087	bits == 0 || bits == 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-002	FiveGLean.TS38214.Csi.dopplerPsAllowed	f522d90f8b1262f5	07db3873189a9978	6d121048f717f10f	ePsPortsValid ports
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-004	FiveGLean.TS38214.Csi.dopplerPsValid	e1df924692cf5162	fcc2c162f03b1d49	5608b5282b901c4b	r17ValidN M N && r17ValidR M R
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-005	FiveGLean.TS38214.Csi.dopplerPsValid	66e8f6624ffac29b	fcc2c162f03b1d49	5608b5282b901c4b	r17ValidN M N && r17ValidR M R
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-006	FiveGLean.TS38214.Csi.dopplerPsRankAllowed	08f64ff3be132880	32e916f6d25e28b0	b98d928b928dc2ab	r17RankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-007	FiveGLean.TS38214.Csi.dopplerPsRankAllowed	c251364671a1a9f5	32e916f6d25e28b0	b98d928b928dc2ab	r17RankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-008	FiveGLean.TS38214.Csi.dopplerPsRankAllowed	70c789b00582a30c	32e916f6d25e28b0	b98d928b928dc2ab	r17RankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-009	FiveGLean.TS38214.Csi.dopplerPsRankAllowed	4603f0d9dfad2451	32e916f6d25e28b0	b98d928b928dc2ab	r17RankAllowed r v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-012	FiveGLean.TS38214.Csi.dopplerR19Panel	47bad009d25b19f2	e14eeb62712b0c87	e2964be1ac09149b	(r19Configs.find? fun c => c.1 == ports && c.2.n1 == n1 && c.2.n2 == n2).map (·.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-014	FiveGLean.TS38214.Csi.dopplerR19Panel	e540ed584a8adf4e	e14eeb62712b0c87	e2964be1ac09149b	(r19Configs.find? fun c => c.1 == ports && c.2.n1 == n1 && c.2.n2 == n2).map (·.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-015	FiveGLean.TS38214.Csi.dopplerR19Panel	6c16a70541c160dc	e14eeb62712b0c87	e2964be1ac09149b	(r19Configs.find? fun c => c.1 == ports && c.2.n1 == n1 && c.2.n2 == n2).map (·.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-017	FiveGLean.TS38214.Csi.paramCombDopplerR19	f86e5d9fa105c1c7	a3ec88246ef8fb5d	9c5fb48fd0be200f	if (k = 8 || k = 9) && (rankAbove2 r || R = 2) then none else paramCombDoppler k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-018	FiveGLean.TS38214.Csi.paramCombDopplerR19	03ae1d3057fc9798	a3ec88246ef8fb5d	9c5fb48fd0be200f	if (k = 8 || k = 9) && (rankAbove2 r || R = 2) then none else paramCombDoppler k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-019	FiveGLean.TS38214.Csi.paramCombDopplerR19	50d512d71c1e6692	a3ec88246ef8fb5d	9c5fb48fd0be200f	if (k = 8 || k = 9) && (rankAbove2 r || R = 2) then none else paramCombDoppler k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-020	FiveGLean.TS38214.Csi.paramCombDopplerR19	364808b309f910ad	a3ec88246ef8fb5d	9c5fb48fd0be200f	if (k = 8 || k = 9) && (rankAbove2 r || R = 2) then none else paramCombDoppler k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-021	FiveGLean.TS38214.Csi.dopplerR19Valid	8c9a399febeb81b4	94a8c1a8f6e6e287	2cf6f55063f35dab	validR R && eRankAllowed r v && dopplerN4Valid n4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-022	FiveGLean.TS38214.Csi.dopplerR19Valid	997bdfa4f0ac574e	94a8c1a8f6e6e287	2cf6f55063f35dab	validR R && eRankAllowed r v && dopplerN4Valid n4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.11-023	FiveGLean.TS38214.Csi.dopplerR19Valid	c251364671a1a9f5	94a8c1a8f6e6e287	2cf6f55063f35dab	validR R && eRankAllowed r v && dopplerN4Valid n4
