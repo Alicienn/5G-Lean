@@ -2633,3 +2633,164 @@ link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-001	FiveGLean.TS23502.PfdUp
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-002	FiveGLean.TS23502.PfdUpuRat.usageReportPath	c34d5e7dbf49dd67	9ae4277a3ee92bd7	c78b3470c48274c7	adds conditions of other sentences to a may
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-003	FiveGLean.TS23502.PfdUpuRat.usageReportPath	5eaa02fd3cea30ec	9ae4277a3ee92bd7	c78b3470c48274c7	no RAN Usage Data Report message
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.21-004	FiveGLean.TS23502.PfdUpuRat.usageReportPath	649b24cd8fb14e1e	9ae4277a3ee92bd7	c78b3470c48274c7	no carrying message
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.1-001	FiveGLean.TS23502.Atsss.validCombination	86d7d90213f2ceda	ea3f57858ae75af5	c5e5e04b45e6f2c7	c3 == .fiveGc || cN == .fiveGc
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.1-002	FiveGLean.TS23502.Atsss.mayStart	109b355a135d8f60	e8f86ba318f8b7f4	25639592cc838917	a function that returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.1-003	FiveGLean.TS23502.Atsss.mayStart	8014b81eb3c06195	e8f86ba318f8b7f4	25639592cc838917	a function that returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.1-004	FiveGLean.TS23502.Atsss.mayStart	830c7e6da3cc1bed	e8f86ba318f8b7f4	25639592cc838917	a function that returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.1-005	FiveGLean.TS23502.Atsss.mayStart	0ef3aa129b3247c2	e8f86ba318f8b7f4	25639592cc838917	a function that returns its argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.1-006	FiveGLean.TS23502.Atsss.no_procedure_without_atsss	709d603da2c1a16b	efdfc19428ea6cf3	ccc9823ee78846cb	a theorem that restates a definition
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-006	FiveGLean.TS23502.Atsss.upfFunctions	a189a6ca335c9e42	9f72f1ef7e4af69d	9d16555b7bbc4237	only a flag, no instruction to measure
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-007	FiveGLean.TS23502.Atsss.upfFunctions	ec81a25c2313db5c	9f72f1ef7e4af69d	9d16555b7bbc4237	the may is forced and no instruction is stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-008	FiveGLean.TS23502.Atsss.upfFunctions	cfeccd36282a7b4e	9f72f1ef7e4af69d	9d16555b7bbc4237	the may is forced and no instruction is stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-005	FiveGLean.TS23502.Atsss.measurementInfo	3fa1f4cfd6c06ac8	3dc77e64cf35bbd0	032970f671a15e1b	no UE capability and the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-012	FiveGLean.TS23502.Atsss.measurementInfo	7a5822a9dd83ccb2	3dc77e64cf35bbd0	032970f671a15e1b	the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-013	FiveGLean.TS23502.Atsss.measurementInfo	472189d91bb287ff	3dc77e64cf35bbd0	032970f671a15e1b	one flag for both MPTCP and MPQUIC information
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-014	FiveGLean.TS23502.Atsss.measurementInfo	5bc3cfbb9a904b00	3dc77e64cf35bbd0	032970f671a15e1b	one flag for both MPTCP and MPQUIC information
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.1-009	FiveGLean.TS23502.Atsss.measurementPorts	84ba2c727a7119a0	9260152cccd3ec60	bbe55a1d5a21a61b	[(f, .threeGpp, base + 2 * i), (f, .nonThreeGpp, base + 2 * i + 1)]
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.1-010	FiveGLean.TS23502.Atsss.measurementPorts	a4cb42768af8f21b	9260152cccd3ec60	bbe55a1d5a21a61b	about measurement ports, not about the two kinds of addresses
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-002	FiveGLean.TS23502.Atsss.amfAcceptsMa	ca50a876fd74c6e1	e9d2ae2bf58b9393	3a2c636bcbd88e43	checked at the AMF, the request of the UE is not stated
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.1-003	FiveGLean.TS23502.Atsss.amfAcceptsMa	312ff0a0d39b8a62	e9d2ae2bf58b9393	3a2c636bcbd88e43	!(r.registeredBoth && !r.allowedOnBoth)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.1-004	FiveGLean.TS23502.Atsss.amfAcceptsMa	b8c5891fc729d165	e9d2ae2bf58b9393	3a2c636bcbd88e43	&& !r.ladn
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-001	FiveGLean.TS23502.Atsss.n2Access	a76d07ed2e9b4d97	195250e04b43e92f	9fdffe798ed4cdeb	no request message, only an access parameter
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-011	FiveGLean.TS23502.Atsss.n2Access	a58fff3155193814	195250e04b43e92f	9fdffe798ed4cdeb	no accepted indication
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.1-015	FiveGLean.TS23502.Atsss.n2Access	19511d10a9478ba6	195250e04b43e92f	9fdffe798ed4cdeb	no N2 SM information or message
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.1-001	FiveGLean.TS23502.Atsss.n2Access	a76d07ed2e9b4d97	195250e04b43e92f	9fdffe798ed4cdeb	no request message, only an access parameter
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.1-002	FiveGLean.TS23502.Atsss.homeRoutedAtsss	31e362bdce0f7800	6745aaaf5ff66682	bdb36aeb3f1a7647	no Ethernet condition and no refusal of the session
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.2-002	FiveGLean.TS23502.Atsss.homeRoutedAtsss	31e362bdce0f7800	6745aaaf5ff66682	bdb36aeb3f1a7647	no Ethernet condition and no refusal of the session
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.1-003	FiveGLean.TS23502.Atsss.vsmfForward	a0f037b86ec3d693	1faa32b8bc42f576	e4fea37bee18adc7	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.1-004	FiveGLean.TS23502.Atsss.vsmfForward	4f3a9b2bbecdf437	1faa32b8bc42f576	e4fea37bee18adc7	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.1-005	FiveGLean.TS23502.Atsss.vsmfForward	1ac2808bceb99590	1faa32b8bc42f576	e4fea37bee18adc7	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.2-003	FiveGLean.TS23502.Atsss.vsmfForward	4f3a9b2bbecdf437	1faa32b8bc42f576	e4fea37bee18adc7	a function returning its arguments
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.2.2-001	FiveGLean.TS23502.Atsss.selectSwitchingSmf	25b215e84303b3b9	35605eb5404fe0fe	6b793f423fb55847	only support flags, no selection of V-SMF and H-SMF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-004	FiveGLean.TS23502.Atsss.selectSwitchingSmf	634b84f46da1e35a	35605eb5404fe0fe	6b793f423fb55847	about selecting SMFs, not about the second establishment
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-005	FiveGLean.TS23502.Atsss.selectSwitchingSmf	13eec5da2b14b11e	35605eb5404fe0fe	6b793f423fb55847	about selecting SMFs, not about the request on the other access
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-006	FiveGLean.TS23502.Atsss.selectSwitchingSmf	f3c126f6b7fe49de	35605eb5404fe0fe	6b793f423fb55847	about selecting SMFs, not about the request type
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.2.2-007	FiveGLean.TS23502.Atsss.secondLeg	cf4dbe29384b665b	fb1326418c0122bb	59ff436816e22397	⟨id, true, supportsSwitching⟩
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-008	FiveGLean.TS23502.Atsss.secondLeg	15dbfc700e986314	fb1326418c0122bb	59ff436816e22397	about the request of the UE, not about the AMF selecting a V-SMF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-009	FiveGLean.TS23502.Atsss.secondLeg	c00780a1eec0e419	fb1326418c0122bb	59ff436816e22397	about the request of the UE, not about the AMF informing the V-SMF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.4-005	FiveGLean.TS23502.Atsss.secondLeg	e31694d326c189b3	fb1326418c0122bb	59ff436816e22397	⟨id, true, supportsSwitching⟩
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-010	FiveGLean.TS23502.Atsss.tunnels	300565404f81f6c4	d4c7e1f7d4ba51c3	8e3aabbd8f86b6ab	about tunnel counts, not about the N9 tunnel CN information
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-011	FiveGLean.TS23502.Atsss.tunnels	7c0cbe80d3407170	d4c7e1f7d4ba51c3	8e3aabbd8f86b6ab	about tunnel counts, not about the support indication in the accept
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.2.2-012	FiveGLean.TS23502.Atsss.tunnels	62ce8c244012298b	d4c7e1f7d4ba51c3	8e3aabbd8f86b6ab	about tunnel counts, not about updated ATSSS rules
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.2.2-013	FiveGLean.TS23502.Atsss.tunnels	18e03078d138ca05	d4c7e1f7d4ba51c3	8e3aabbd8f86b6ab	if bothViaVupf then ⟨2, 2⟩ else ⟨2, 1⟩
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.1-001	FiveGLean.TS23502.Atsss.extendWithPdn	becd6ccd7785ab95	ce8fe8039493a045	b50f43fe8d0001ef	no ATSSS connectivity is stated
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.3.1-002	FiveGLean.TS23502.Atsss.extendWithPdn	2583d181f35e32b5	ce8fe8039493a045	b50f43fe8d0001ef	l.set a (some .epc)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.1-003	FiveGLean.TS23502.Atsss.extendWithPdn	c90afc39cfa468af	ce8fe8039493a045	b50f43fe8d0001ef	about adding a leg, not about the registration mode
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.1-004	FiveGLean.TS23502.Atsss.extendWithPdn	43a296ca8f73e751	ce8fe8039493a045	b50f43fe8d0001ef	about adding a leg, not about ATSSS rules via the EPC
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.1-005	FiveGLean.TS23502.Atsss.epsAtsss	ea79a902fd782d0a	af1a94545861fd4e	61329ed29c62f793	about adding a leg, not about releasing the non-3GPP access
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.1-006	FiveGLean.TS23502.Atsss.epsAtsss	eccc713af03b26cc	af1a94545861fd4e	61329ed29c62f793	no restriction to the EPS leg
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.3.1-007	FiveGLean.TS23502.Atsss.epsAtsss	623342547c47bc1c	af1a94545861fd4e	61329ed29c62f793	mpquicE := a.mpquicE && !interworking
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.1-008	FiveGLean.TS23502.Atsss.epsAtsss	6d1b9bf0f1780857	af1a94545861fd4e	61329ed29c62f793	about steering functionalities, not about the PMF protocol
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.2-001	FiveGLean.TS23502.Atsss.sameAnchor	bfcba8153a1801ba	edf3c24348f1b9f9	1f651adfe02c2c23	a comparison of two anchors, not the selection by the MME
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.2-001	FiveGLean.TS23502.Atsss.sameAnchor	f25e41d7d57441c4	edf3c24348f1b9f9	1f651adfe02c2c23	a comparison of two anchors, not the selection by the ePDG
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.2-003	FiveGLean.TS23502.Atsss.sameAnchor	4be16f3a7495389b	edf3c24348f1b9f9	1f651adfe02c2c23	a comparison of two anchors, not the selection from the UE context
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.2-006	FiveGLean.TS23502.Atsss.sameAnchor	f800b95970a31771	edf3c24348f1b9f9	1f651adfe02c2c23	a comparison of two anchors, not the selection by the ePDG
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.3.2-002	FiveGLean.TS23502.Atsss.addThreeGppLeg	aeb47257f78e85cd	b6dd88b6d348ee25	c5faf81333d47b83	else .pduSessionMaRequest
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.3.2-003	FiveGLean.TS23502.Atsss.addThreeGppLeg	c31e336831e0f9b3	b6dd88b6d348ee25	c5faf81333d47b83	if s.registeredEpcNon3gpp then .none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.2-004	FiveGLean.TS23502.Atsss.addThreeGppLeg	894a0df4c3846fa1	b6dd88b6d348ee25	c5faf81333d47b83	no PCO indication and no PDU Session ID
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.2-002	FiveGLean.TS23502.Atsss.addThreeGppLeg	a8d5156c895cd8dd	b6dd88b6d348ee25	c5faf81333d47b83	about adding 3GPP resources, not non-3GPP resources through 5GC
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.1-002	FiveGLean.TS23502.Atsss.addNon3gppLeg	014858dcffd4a688	203df19fc9840827	11812d1b6233c487	about the request message, not about extending with a PDN Connection
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.4.2-004	FiveGLean.TS23502.Atsss.addNon3gppLeg	5a4c8767f5b09147	203df19fc9840827	11812d1b6233c487	refused only when the other leg is also asked through EPC
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.4.2-005	FiveGLean.TS23502.Atsss.addNon3gppLeg	4ef4dab3b24f3a1b	203df19fc9840827	11812d1b6233c487	no IP address, PDU Session ID or capabilities
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.2.4.2-011	FiveGLean.TS23502.Atsss.addNon3gppLeg	c3b5e6804295ac2d	203df19fc9840827	11812d1b6233c487	if s.attachedEpc3gpp && toEpc then .none
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.2-005	FiveGLean.TS23502.Atsss.pdnType	d3a8783df5a12971	815bcb39cdcb5ce2	0b776ac53c66660f	no non-IP use for EPS interworking decision of the UE
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.2-006	FiveGLean.TS23502.Atsss.pdnType	1a5888a079e3a000	815bcb39cdcb5ce2	0b776ac53c66660f	no local association at UE and SMF, only a name
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.2-007	FiveGLean.TS23502.Atsss.pdnType	eccc713af03b26cc	815bcb39cdcb5ce2	0b776ac53c66660f	about the PDN type, not about restricting to ATSSS-LL
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.2-008	FiveGLean.TS23502.Atsss.moveThreeGpp	87a5f2b81b8f8ded	6779b0e6dd4df489	154a6c9475956d83	no EN-DC
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.2-009	FiveGLean.TS23502.Atsss.moveThreeGpp	dd648e4641a75e2a	6779b0e6dd4df489	154a6c9475956d83	no RAT support condition
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.2-010	FiveGLean.TS23502.Atsss.moveThreeGpp	e08a24fbcabf7bf4	6779b0e6dd4df489	154a6c9475956d83	no RAT support condition
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.2-007	FiveGLean.TS23502.Atsss.moveThreeGpp	6673e2b0a310a7b6	6779b0e6dd4df489	154a6c9475956d83	about moving the 3GPP leg, not about Dual Connectivity
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.4.2-008	FiveGLean.TS23502.Atsss.moveThreeGpp_keeps	e694f2a58d2203a1	f90919f991671a2c	b07716139e3fd647	no RAT support condition
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.4.2-009	FiveGLean.TS23502.Atsss.moveThreeGpp_keeps	e08a24fbcabf7bf4	f90919f991671a2c	b07716139e3fd647	no RAT support condition
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.1-001	FiveGLean.TS23502.Atsss.releaseOnEps	87781bc413eda634	3fe0d20d0a8e0e1f	5c0ef307b97c9723	about keeping a leg, not about multi-access connectivity
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.1-003	FiveGLean.TS23502.Atsss.releaseOnEps	c90afc39cfa468af	3fe0d20d0a8e0e1f	5c0ef307b97c9723	a theorem about the other leg, not about the registration mode
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.1-004	FiveGLean.TS23502.Atsss.releaseOnEps	43a296ca8f73e751	3fe0d20d0a8e0e1f	5c0ef307b97c9723	about releasing a leg, not about ATSSS rules via the EPC
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.4.2-010	FiveGLean.TS23502.Atsss.releaseOnEps	fdf3e660d8b3fc97	3fe0d20d0a8e0e1f	5c0ef307b97c9723	no movement from NG-RAN to E-UTRAN
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.3-001	FiveGLean.TS23502.Atsss.uplinkRules	cae386c6dab0fd66	1939cee1d214f3ea	7d52cb7893e757d7	an uplink rule name, not the separate tunnels
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.3-002	FiveGLean.TS23502.Atsss.uplinkRules	776aaf69f118592c	1939cee1d214f3ea	7d52cb7893e757d7	an uplink rule name, not the mapping of QoS flows to a bearer
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.2.3.3-003	FiveGLean.TS23502.Atsss.uplinkRules	793566febcb0c5b8	1939cee1d214f3ea	7d52cb7893e757d7	only the uplink rule name, not both treatments per traffic
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.3.3-004	FiveGLean.TS23502.Atsss.uplinkRules	3fc910400708c523	1939cee1d214f3ea	7d52cb7893e757d7	an uplink rule name, not the downlink N4 treatment by the UPF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.1-005	FiveGLean.TS23502.Atsss.tunnels_per_access	e1d1bf3af75d1601	950f1a268c976781	dc47e4531400335b	a theorem about setting a leg, not about the PMF protocol
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.2.4.3-001	FiveGLean.TS23502.Atsss.tunnels_per_access	936bf1ac1fabdcb6	950f1a268c976781	dc47e4531400335b	a theorem about setting a leg, not about separate tunnels
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.3.1-001	FiveGLean.TS23502.Atsss.upgradeIndication	01c42fb973eef484	d1bf24f82d307fdc	55d5645864876da3	no decision of the network to convert the session
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.2-001	FiveGLean.TS23502.Atsss.upgradeIndication	13089c2abed2b17d	d1bf24f82d307fdc	55d5645864876da3	atsssCapable5gc && !singleAccessMandated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.3.2-002	FiveGLean.TS23502.Atsss.upgradeIndication	4a47f9f32eae2e50	d1bf24f82d307fdc	55d5645864876da3	the meaning of the indication for the network does not appear
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.3.3-001	FiveGLean.TS23502.Atsss.upgradeIndication	5a5a0ba52a504cf4	d1bf24f82d307fdc	55d5645864876da3	no ATSSS capabilities in the request and a condition added
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.3.2-003	FiveGLean.TS23502.Atsss.amfForwardUpgrade	c186c843745c9c98	f39197d9d79693c4	793c19d83be50e0f	no selection of an SMF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.2-004	FiveGLean.TS23502.Atsss.amfForwardUpgrade	742a4a05afaa6127	f39197d9d79693c4	793c19d83be50e0f	if indicated && r.allowedOnBoth && !r.ladn then some r.registeredBoth else none
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.2-005	FiveGLean.TS23502.Atsss.amfForwardUpgrade	0d95cabffe2316af	f39197d9d79693c4	793c19d83be50e0f	then some r.registeredBoth
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.2-006	FiveGLean.TS23502.Atsss.amfForwardUpgrade	e4f7f0b4619abf6c	f39197d9d79693c4	793c19d83be50e0f	&& !r.ladn then some r.registeredBoth
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.3.3-002	FiveGLean.TS23502.Atsss.amfForwardUpgrade_nssai	c2e18480ae373ee7	034134492fe81bb3	5adcded901156923	a theorem about the S-NSSAI check, not about selecting V-SMF and H-SMF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.3-003	FiveGLean.TS23502.Atsss.amfForwardUpgrade_nssai	84c3280b2f991c21	034134492fe81bb3	5adcded901156923	amfForwardUpgrade true r = none
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.3.3-004	FiveGLean.TS23502.Atsss.amfForwardUpgrade_nssai	733d5f1566c6dbe2	034134492fe81bb3	5adcded901156923	a theorem about the S-NSSAI check, not about the registration indication
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.3.4-002	FiveGLean.TS23502.Atsss.amfForwardUpgrade_nssai	5d1dce225c40fae6	034134492fe81bb3	5adcded901156923	a theorem about the S-NSSAI check, not about selecting a V-SMF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.3.1-002	FiveGLean.TS23502.Atsss.smfUpgrade	6c4f58c88407a290	882df3ff0c530357	fd7363ae75c29bcb	no traffic offload or aggregation reasons beyond a flag
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.2-007	FiveGLean.TS23502.Atsss.smfUpgrade	cf687770d4da185d	882df3ff0c530357	fd7363ae75c29bcb	!i.dynamicPcc
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.2-008	FiveGLean.TS23502.Atsss.smfUpgrade	17b89e9490e5d3aa	882df3ff0c530357	fd7363ae75c29bcb	i.subscriptionAllows && i.operatorPolicy
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.2-009	FiveGLean.TS23502.Atsss.smfUpgrade	048bfaa9b0530417	882df3ff0c530357	fd7363ae75c29bcb	i.indicationFromAmf && !i.dynamicPcc
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.3.3-005	FiveGLean.TS23502.Atsss.smfUpgrade_needs_indication	af2233b3e33b452e	9304556f4fd268e4	7d7088e365b6554b	the theorem only covers the missing indication
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.3.3-006	FiveGLean.TS23502.Atsss.smfUpgrade_needs_indication	6b7dadc081fd8385	9304556f4fd268e4	7d7088e365b6554b	about the missing indication, not about the basis of the decision
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.3.3-007	FiveGLean.TS23502.Atsss.smfUpgrade_needs_indication	e65e102feb837a14	9304556f4fd268e4	7d7088e365b6554b	smfUpgrade i = false
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.3.4-003	FiveGLean.TS23502.Atsss.smfUpgrade_needs_indication	af2233b3e33b452e	9304556f4fd268e4	7d7088e365b6554b	the theorem covers only dynamic PCC
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.3.4-001	FiveGLean.TS23502.Atsss.smfUpgrade_no_dynamic_pcc	5a5a0ba52a504cf4	6d7c053ad82b0d94	84cf97ad4bcefd37	a theorem about dynamic PCC, not about the indication sent by the UE
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.3.4-004	FiveGLean.TS23502.Atsss.smfUpgrade_no_dynamic_pcc	6b7dadc081fd8385	6d7c053ad82b0d94	84cf97ad4bcefd37	a theorem about dynamic PCC, not about the basis of the decision
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.4-001	FiveGLean.TS23502.Atsss.downlinkAccess	325a43d472057adc	44a83bdee1c7ca79	6d94a2fdaf13c7b7	round trip times given per access, no correlation of measurement packets
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.4-002	FiveGLean.TS23502.Atsss.downlinkAccess	f5d08f2a34864332	44a83bdee1c7ca79	6d94a2fdaf13c7b7	no N3 or N9 tunnel
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.5-001	FiveGLean.TS23502.Atsss.downlinkAccess	ed4806552174c7eb	44a83bdee1c7ca79	6d94a2fdaf13c7b7	no access availability report
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.5A-001	FiveGLean.TS23502.Atsss.duplication	5ef67a97bef26ad1	593dbd16de4f3aa2	a61513e7b7c8c4b7	no PMF message and no access
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.5A-002	FiveGLean.TS23502.Atsss.duplication	35d7d3b4eda37ed4	593dbd16de4f3aa2	a61513e7b7c8c4b7	no PMF message and no access
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.6.2.1-001	FiveGLean.TS23502.Atsss.moveToEps	d78779a3620d5327	645841af747e5f82	90c113c26ab77a5b	adds a condition on the MA indication
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.6.2.1-002	FiveGLean.TS23502.Atsss.moveToEps	864102acba4eca40	645841af747e5f82	90c113c26ab77a5b	the support of the non-3GPP leg in EPC is not checked
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.6.2.1-003	FiveGLean.TS23502.Atsss.moveToEps	a780b04ebdc2a963	645841af747e5f82	90c113c26ab77a5b	the may is forced
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.6.2.2-001	FiveGLean.TS23502.Atsss.moveToEps	d78779a3620d5327	645841af747e5f82	90c113c26ab77a5b	adds a condition on the MA indication
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.6.2.1-004	FiveGLean.TS23502.Atsss.mayAddEpcLeg	3e6cb5f299a0885f	b6aa32fd7227e1c9	940768daf7a4b3eb	!(l.threeGpp == some .epc && l.nonThreeGpp == some .epc)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.6.2.2-002	FiveGLean.TS23502.Atsss.mayAddEpcLeg	864102acba4eca40	b6aa32fd7227e1c9	940768daf7a4b3eb	about adding an EPC leg, not about keeping the session
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.6.2.2-003	FiveGLean.TS23502.Atsss.mayAddEpcLeg	a780b04ebdc2a963	b6aa32fd7227e1c9	940768daf7a4b3eb	about adding an EPC leg, not about releasing resources
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.6.2.2-004	FiveGLean.TS23502.Atsss.mayAddEpcLeg	3e6cb5f299a0885f	b6aa32fd7227e1c9	940768daf7a4b3eb	!(l.threeGpp == some .epc && l.nonThreeGpp == some .epc)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.6.2.5-001	FiveGLean.TS23502.Atsss.moveToEps_keeps_non3gpp	907b2a3bfc8e385e	f57238388ab1789b	09fe2ef129144043	the theorem does not use the PDN Connection as 3GPP leg
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.6.2.5-002	FiveGLean.TS23502.Atsss.moveToEps_keeps_non3gpp	c6d6c64a6462f32f	f57238388ab1789b	09fe2ef129144043	the theorem does not use the PDN Connection as 3GPP leg
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.6.3-001	FiveGLean.TS23502.Atsss.onModifyToMa	551da7fd7fccaa1f	d865ad20cb24203e	e536edf94348f65b	the may is forced
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.6.3-002	FiveGLean.TS23502.Atsss.onModifyToMa	d70467a2cf518e30	d865ad20cb24203e	e536edf94348f65b	if samePlmnBoth && !allowedOnBoth then
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.6.3-003	FiveGLean.TS23502.Atsss.onModifyToMa	d9a5e42c9b3294b5	d865ad20cb24203e	e536edf94348f65b	about rejecting the modification, not about measurement information
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.6.3-004	FiveGLean.TS23502.Atsss.onModifyToMa	330934b35abdea86	d865ad20cb24203e	e536edf94348f65b	about rejecting the modification, not about adding the second access
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.7-001	FiveGLean.TS23502.Atsss.addResources	ff76a93b90e39540	536d9d01b2a337a5	bfa0c52dc46cd793	no establishment procedure by the UE
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.7-002	FiveGLean.TS23502.Atsss.addResources	d78a1bef4abb1615	536d9d01b2a337a5	bfa0c52dc46cd793	about user plane contexts, not about updated ATSSS rules
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.7-003	FiveGLean.TS23502.Atsss.addResources	bf3d10b10ff9d53e	536d9d01b2a337a5	bfa0c52dc46cd793	contexts := if r.contexts.contains a then r.contexts else r.contexts ++ [a]
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.7-004	FiveGLean.TS23502.Atsss.procedureFor	f302bd2171d1de85	b600ce46af8015d8	fa488f07b0e2655b	else if byUe then "Registration or Service Request"
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.7-005	FiveGLean.TS23502.Atsss.procedureFor	cd91df7c4bc51972	b600ce46af8015d8	fa488f07b0e2655b	else "Network Triggered Service Request"
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.7-006	FiveGLean.TS23502.Atsss.procedureFor	59e29e18702dcbbb	b600ce46af8015d8	fa488f07b0e2655b	if deactivate then "CN-initiated UP deactivation"
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.7-007	FiveGLean.TS23502.Atsss.mayEstablish	6b04d3bf21c9fca1	8700faf3763d6475	7a6ec669e4222117	!(a == .threeGpp && securityRequired && !accessCanEnforce)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.8.2-001	FiveGLean.TS23502.Atsss.moveGbr	439257045496ee26	c5691ee7b280d643	e87a038d908be447	about moving a GBR flow, not about updating the rules
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.8.2-002	FiveGLean.TS23502.Atsss.moveGbr	8e1fef5027c62d85	c5691ee7b280d643	e87a038d908be447	about moving a GBR flow, not about the access availability report
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.8.2-003	FiveGLean.TS23502.Atsss.moveGbr	7a55dda65808438b	c5691ee7b280d643	e87a038d908be447	adds the availability of the other access as a condition
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.8.2-004	FiveGLean.TS23502.Atsss.moveGbr	b268fbda318f3213	c5691ee7b280d643	e87a038d908be447	about moving a GBR flow, not about the updated N4 rules
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.8.3-001	FiveGLean.TS23502.Atsss.moveGbr_available	17a17d1b0ebfe274	a8a16de040f48fdd	d4cff3d1f267d42f	a theorem about moving flows, not about updating the rules
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.8.3-002	FiveGLean.TS23502.Atsss.moveGbr_available	fb9ace48f6d1649a	a8a16de040f48fdd	d4cff3d1f267d42f	a theorem about moving flows, not about the access availability report
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.8.3-003	FiveGLean.TS23502.Atsss.moveGbr_available	7e339fbe88239453	a8a16de040f48fdd	d4cff3d1f267d42f	the theorem only says that the target is available
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.9.4-001	FiveGLean.TS23502.Atsss.onUnreachable	8630a81b2987b1de	4c7b4156847e978c	40913e73896a754b	about an unreachable UE, not about the Steering Mode
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.9.4-002	FiveGLean.TS23502.Atsss.onUnreachable	3f0d8d79f3f4a8b5	4c7b4156847e978c	40913e73896a754b	about an unreachable UE, not about the target access of a NAS message
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.4-003	FiveGLean.TS23502.Atsss.onUnreachable	f1c67a43c1b7d90b	4c7b4156847e978c	40913e73896a754b	| .threeGpp => (.notifyUnreachable, .threeGpp)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.9.4-004	FiveGLean.TS23502.Atsss.onUnreachable	b69ce17e071a2575	4c7b4156847e978c	40913e73896a754b	no N4 Session Modification to the anchor UPF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.9.4-005	FiveGLean.TS23502.Atsss.onUnreachable_access	e5f187a6d97ff965	e5e648a0649eb6dc	084e5846209480d7	a theorem about the access, not about rejecting the request
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.9.4-006	FiveGLean.TS23502.Atsss.onUnreachable_access	c831837f821b242b	e5e648a0649eb6dc	084e5846209480d7	no N4 Session Modification to the anchor UPF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-001	FiveGLean.TS23502.Atsss.maySwitch	a3192bc060486840	a73fe1aebdb90491	46a72edbd3b3ddc7	s.ueSupports && s.networkSupports && s.samePlmn
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-002	FiveGLean.TS23502.Atsss.maySwitch	b09cc03a55c30ea6	a73fe1aebdb90491	46a72edbd3b3ddc7	s.ueSupports && s.networkSupports && s.samePlmn
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.9.5-003	FiveGLean.TS23502.Atsss.maySwitch	2e68b4d3c7c19712	a73fe1aebdb90491	46a72edbd3b3ddc7	about switching support, not about the PDU Session IDs included
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-006	FiveGLean.TS23502.Atsss.maySwitch	abed5d4887ba886d	a73fe1aebdb90491	46a72edbd3b3ddc7	s.ueSupports && s.networkSupports && s.samePlmn
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-004	FiveGLean.TS23502.Atsss.oldResourcesIndication	b636bbce8a3aab11	79f409a7e2a01104	f3e5e084d485831b	maySwitch s && s.oldUpUsable
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-005	FiveGLean.TS23502.Atsss.oldResourcesIndication	c0100c37c0dd497b	79f409a7e2a01104	f3e5e084d485831b	maySwitch s && s.oldUpUsable
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.9.5-007	FiveGLean.TS23502.Atsss.releaseOld	ceb0c3c9f47c99b6	27fb01a55ec532e5	14deabf34e0e051b	about sessions to deactivate, not about the AN release
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.9.5-008	FiveGLean.TS23502.Atsss.releaseOld	7ec0d8d4e48f86e3	27fb01a55ec532e5	14deabf34e0e051b	no notification to the SMF and no order with the context release
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.22.9.5-013	FiveGLean.TS23502.Atsss.releaseOld	f04caacb5798bc27	27fb01a55ec532e5	14deabf34e0e051b	a cross reference to the steps of another figure
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-014	FiveGLean.TS23502.Atsss.releaseOld	0f09b4ba95c66e75	27fb01a55ec532e5	14deabf34e0e051b	(sessions.filter (·.2)).map (·.1)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.9.5-009	FiveGLean.TS23502.Atsss.smfStep	d2700407b9b28d32	9d2aa41832e47691	7314248ac5f4ae43	the pending data event changes nothing and no request is made
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.9.5-010	FiveGLean.TS23502.Atsss.smfStep	8b3070eb5b62f446	9d2aa41832e47691	7314248ac5f4ae43	about the SMF state, not about the AMF rejecting the request
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-011	FiveGLean.TS23502.Atsss.smfStep	a269c08f3372e983	9d2aa41832e47691	7314248ac5f4ae43	| _, .temporaryReject => .waiting timer
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.9.5-012	FiveGLean.TS23502.Atsss.smfStep	df5ee6c24ba9e56a	9d2aa41832e47691	7314248ac5f4ae43	| .waiting _, .amfMessage => .reinvoked
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.10.1-001	FiveGLean.TS23502.Atsss.releaseAccess	d20d17de442d1766	d0dbd21c95f1c35d	bf1d477a7816358f	no trigger of the release
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.10.2-001	FiveGLean.TS23502.Atsss.releaseAccess	cd930697ea234d5d	d0dbd21c95f1c35d	bf1d477a7816358f	some a, false
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.22.10.2-002	FiveGLean.TS23502.Atsss.releaseAccess	31df44c0a41d0126	d0dbd21c95f1c35d	bf1d477a7816358f	some a, false
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.10.3-001	FiveGLean.TS23502.Atsss.releaseAccess	224b1a604536f7fb	d0dbd21c95f1c35d	bf1d477a7816358f	no Nsmf_PDUSession_UpdateSMContext invocation
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.10.3-002	FiveGLean.TS23502.Atsss.releaseAccess_keeps_other	319fa97fd272d65f	b7c51d7bb5ed4968	9374dbebe8d50587	a theorem keeping the other leg, not about indicating the access
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.10.3-003	FiveGLean.TS23502.Atsss.releaseAccess_keeps_other	d2191810b8cee187	b7c51d7bb5ed4968	9374dbebe8d50587	a theorem keeping the other leg, not about indicating the access
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.10.3-004	FiveGLean.TS23502.Atsss.releaseAccess_keeps_other	6854bc395c31f626	b7c51d7bb5ed4968	9374dbebe8d50587	a theorem keeping the other leg, not about the skip indicator
