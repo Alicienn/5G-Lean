@@ -210,6 +210,8 @@ import FiveGLean.TS36213.PucchTdd
 import FiveGLean.TS36213.PucchTddCa
 import FiveGLean.TS36213.PucchTddF3
 import FiveGLean.TS36213.PucchTddF4
+import FiveGLean.TS36213.PucchSr
+import FiveGLean.TS36213.UlAckTiming
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
