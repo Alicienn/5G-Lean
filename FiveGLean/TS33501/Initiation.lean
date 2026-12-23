@@ -39,8 +39,12 @@ inductive AuthMethod where
   | fiveGAka
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.1.1.1-002"]
 def mandatoryMethods : List AuthMethod := [.eapAkaPrime, .fiveGAka]
+
+/-- Whatever method the home network selects, the UE and the serving network support it. -/
+@[req "REQ-33501-6.1.1.1-002"]
+theorem every_method_supported (m : AuthMethod) : m ∈ mandatoryMethods := by
+  cases m <;> simp [mandatoryMethods]
 
 /-- The subscriber identifier in the request: a SUCI or a SUPI. -/
 @[req "REQ-33501-6.1.2-005" "REQ-33501-6.1.2-006"]
@@ -56,7 +60,7 @@ structure SeafTrigger where
   policyWantsAuthentication : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.1.2-001" "REQ-33501-6.1.2-003"]
+@[req "REQ-33501-6.1.2-001"]
 def seafMayInitiate (t : SeafTrigger) : Bool :=
   t.signallingConnectionEstablishment && t.policyWantsAuthentication
 
@@ -92,6 +96,16 @@ def seafRequest (gutiSupi : Option Octets) (suci : Octets) (snId : String)
 
 theorem seafRequest_reauth_has_supi (s suci : Octets) (n : String) :
     (seafRequest (some s) suci n).subscriber = .supi s := rfl
+
+/-- When its policy asks for authentication during a procedure that establishes a
+signalling connection, the SEAF sends the request to the AUSF. -/
+def seafInitiate (t : SeafTrigger) (request : AuthRequest) : Option AuthRequest :=
+  if seafMayInitiate t then some request else none
+
+@[req "REQ-33501-6.1.2-003"]
+theorem seaf_sends_when_it_wishes (request : AuthRequest) :
+    seafInitiate ⟨true, true⟩ request = some request :=
+  rfl
 
 /-- The AUSF's local rules on who may use which serving network name. -/
 structure AusfPolicy where
