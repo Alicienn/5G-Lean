@@ -30,9 +30,24 @@ structure SourceConfig where
   commonKept : Bool
   deriving Repr, DecidableEq
 
+/-- The dedicated configurations of the source. -/
+inductive Dedicated
+  | mcgCRnti
+  | sdap
+  | pdcp
+  | rlc
+  | logicalChannels
+  | loggedMeasConfig
+  deriving Repr, DecidableEq
+
+/-- With `fullConfig` from E-UTRA only the MCG C-RNTI survives. -/
+@[req "REQ-36331-5.4.2.3-003"]
+def keptDedicated (fullConfig fromEutra : Bool) (d : Dedicated) : Bool :=
+  !(fullConfig && fromEutra) || d == .mcgCRnti
+
 /-- Delta signalling on 5GC keeps SDAP and PDCP; `fullConfig` from E-UTRA
 releases all dedicated (except the MCG C-RNTI) and common configuration. -/
-@[req "REQ-36331-5.4.2.3-002" "REQ-36331-5.4.2.3-003" "REQ-36331-5.4.2.3-004"]
+@[req "REQ-36331-5.4.2.3-002" "REQ-36331-5.4.2.3-004"]
 def source (fullConfig on5gc fromEutra : Bool) : SourceConfig :=
   let release := fullConfig && fromEutra
   { sdapPdcpKept := !fullConfig && on5gc, dedicatedKept := !release, commonKept := !release }

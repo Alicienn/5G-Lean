@@ -134,10 +134,11 @@ def nrNeighbour (eventB isServing excluded : Bool) : Bool :=
 
 /-- T312 starts when the event uses it, T310 runs and it is not running. -/
 @[req "REQ-36331-5.5.4.1-026" "REQ-36331-5.5.4.1-030"]
-def startsT312 (supported useT312 t310Running t312Running : Bool) : Bool :=
-  supported && useT312 && t310Running && !t312Running
+def startsT312 (supported useT312 t310Running t312Running : Bool) (t312 : Nat) :
+    Option Nat :=
+  if supported && useT312 && t310Running && !t312Running then some t312 else none
 
-theorem t312_not_restarted (a b c : Bool) : startsT312 a b c true = false := by
+theorem t312_not_restarted (a b c : Bool) (v : Nat) : startsT312 a b c true v = none := by
   simp [startsT312]
 
 /-- The cells triggered list after an entering step, and whether it is reported. -/
@@ -180,6 +181,6 @@ structure Positional where
 def positional (entryExists entering isDistanceEvent reportOnLeave : Bool) : Positional :=
   if entering then
     if entryExists then ⟨true, false⟩ else ⟨true, true⟩
-  else ⟨false, entryExists && isDistanceEvent && reportOnLeave⟩
+  else ⟨false, isDistanceEvent && reportOnLeave⟩
 
 end FiveGLean.TS36331.MeasApplicability

@@ -129,9 +129,19 @@ def beforeTransmission (suspended inactive : Bool) : List Step × Option Bool :=
   else if inactive then ([.discardMtEdt], some false)
   else ([.discardContext, .releaseInactiveConfig, .discardMtEdt], none)
 
+/-- What a resumption releases or stops of the previous configuration. -/
+inductive ResumeRelease
+  /-- MR-DC release. -/
+  | mrdc
+  /-- T346a to T346e of the SCG. -/
+  | scgTimers
+  | mcgSCells
+  deriving Repr, DecidableEq
+
 /-- The releases when resuming with the previous configuration. -/
 @[req "REQ-36331-5.3.3.2-033" "REQ-36331-5.3.3.2-038" "REQ-36331-5.3.3.2-039"]
-def resumeReleases (enDc keepsScg keepsMcgScells : Bool) : Bool × Bool × Bool :=
-  (enDc && !keepsScg, enDc, !keepsMcgScells)
+def resumeReleases (enDc keepsScg keepsMcgScells : Bool) : List ResumeRelease :=
+  (if enDc && !keepsScg then [.mrdc] else []) ++ (if enDc then [.scgTimers] else []) ++
+  (if !keepsMcgScells then [.mcgSCells] else [])
 
 end FiveGLean.TS36331.InitiationSteps

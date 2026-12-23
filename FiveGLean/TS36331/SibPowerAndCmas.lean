@@ -63,7 +63,6 @@ def receive (l : List Assembly) (k : Key) (seg : Nat × List UInt8) (area : List
   else l ++ [⟨k, [seg], [(seg.1, area)]⟩]
 
 /-- A complete message is assembled in segment order. -/
-@[req "REQ-36331-5.2.2.19-006" "REQ-36331-5.2.2.19-007"]
 def assemble (segments : List (Nat × List UInt8)) : List UInt8 :=
   (segments.mergeSort fun a b => a.1 ≤ b.1).flatMap (·.2)
 

@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS36331.ReleaseActions
 
 /-!
 # TS 36.331 clause 5.3.8.3: reception of the release
@@ -136,10 +137,17 @@ theorem broadcast_iff (i a : Option (Option Nat)) :
     priorities i a = .broadcast ↔ i = none ∧ a = none := by
   cases i <;> cases a <;> simp [priorities, alternativePriorities]
 
+/-- The core network types told to upper layers after the cell selection. -/
+structure CnIndication where
+  availableTypes : List Nat
+  receivedType : Nat
+  deriving Repr, DecidableEq
+
 /-- 5GC redirection to E-UTRA also reports the core network type. -/
 @[req "REQ-36331-5.3.8.3-026"]
-def cnIndication (redirectEutra fiveGc : Bool) (cnType : Option Nat) : Option Nat :=
-  if redirectEutra && fiveGc then cnType else none
+def cnIndication (redirectEutra fiveGc : Bool) (availableTypes : List Nat)
+    (cnType : Option Nat) : Option CnIndication :=
+  if redirectEutra && fiveGc then cnType.map (⟨availableTypes, ·⟩) else none
 
 /-- Idle measurement configuration after the release. -/
 structure Idle where
@@ -217,16 +225,32 @@ def pur (s : Pur) (thresholdConfigured : Bool) (servingRsrp : Int) : Option PurS
 theorem pur_release (s : Pur) (t : Bool) (r : Int) :
     (pur s t r none).stored = false ∧ (pur s t r none).timeAlignment = none := ⟨rfl, rfl⟩
 
+/-- The dedicated offset that is stored and the T322 that is started. -/
+structure Redirection where
+  storedOffset : Int
+  t322 : Nat
+  deriving Repr, DecidableEq
+
 /-- The NB-IoT dedicated redirection offset and T322. -/
 @[req "REQ-36331-5.3.8.3-052" "REQ-36331-5.3.8.3-053"]
-def redirectOffset (nbIot : Bool) (offset : Option Int) (t322 : Nat) : Option (Int × Nat) :=
-  if nbIot then offset.map (·, t322) else none
+def redirectOffset (nbIot : Bool) (offset : Option Int) (t322 : Nat) : Option Redirection :=
+  if nbIot then offset.map (⟨·, t322⟩) else none
+
+/-- `extendedWaitTime` and `extendedWaitTime-CPdata` as forwarded to upper
+layers. -/
+structure ForwardedWaits where
+  extendedWaitTime : Option Nat
+  extendedWaitTimeCpData : Option Nat
+  deriving Repr, DecidableEq
 
 /-- The waiting times forwarded to upper layers. -/
 @[req "REQ-36331-5.3.8.3-056" "REQ-36331-5.3.8.3-057"]
-def waits (delayTolerantOrNbIot cpOnly : Bool) (extended cpData : Option Nat) :
-    Option Nat × Option Nat :=
-  (if delayTolerantOrNbIot then extended else none, if cpOnly then cpData else none)
+def waits (cause : ReleaseActions.Cause) (delayTolerantOrNbIot nbIotCpOnly : Bool)
+    (extended cpData : Option Nat) : ForwardedWaits :=
+  if cause = .loadBalancingTauRequired || cause = .csFallbackHighPriority then ⟨none, none⟩
+  else
+    ⟨if delayTolerantOrNbIot then extended else none,
+      if nbIotCpOnly then cpData else none⟩
 
 /-- How the release ends. -/
 inductive Ending

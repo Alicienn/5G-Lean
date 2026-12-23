@@ -95,9 +95,19 @@ inductive TimerSource
   | sib2
   deriving Repr, DecidableEq
 
+/-- What becomes of the common radio configurations. -/
+inductive CommonConfig
+  | released
+  | kept
+  deriving Repr, DecidableEq
+
+/-- With `mobilityControlInfo` the common radio configurations are released. -/
+@[req "REQ-36331-5.3.5.8-017"]
+def commonRadio (mobility : Bool) : CommonConfig := if mobility then .released else .kept
+
 /-- With mobility the common configuration is released and the defaults are
 used, else the broadcast values. -/
-@[req "REQ-36331-5.3.5.8-017" "REQ-36331-5.3.5.8-018" "REQ-36331-5.3.5.8-019"]
+@[req "REQ-36331-5.3.5.8-018" "REQ-36331-5.3.5.8-019"]
 def timers (mobility : Bool) : Bool × TimerSource :=
   if mobility then (true, .default925) else (false, .sib2)
 

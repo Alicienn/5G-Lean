@@ -100,7 +100,6 @@ structure Extras where
   deriving Repr, DecidableEq
 
 /-- The average of the samples of one report interval. -/
-@[req "REQ-36331-5.5.5.1-043" "REQ-36331-5.5.5.1-045"]
 def average (samples : List Int) : Option Int :=
   if samples.isEmpty then none else some (samples.foldl (· + ·) 0 / samples.length)
 

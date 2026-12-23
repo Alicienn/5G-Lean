@@ -90,7 +90,7 @@ def emergencyBarred (s : Sib2Barring) (classes : List Nat) : Bool :=
 /-- Is an establishment of the given kind allowed by a cell connected to EPC
 (clause 5.3.3.2)? Without `ac-BarringForCSFB`, mobile originating CS fallback
 follows the mobile originating data parameters. -/
-@[req "REQ-36331-5.3.3.2-019" "REQ-36331-5.3.3.2-080" "REQ-36331-5.3.3.2-083"]
+@[req "REQ-36331-5.3.3.2-080" "REQ-36331-5.3.3.2-083"]
 def epcAllowed (s : Sib2Barring) (t : BarringTimers) (k : AccessKind) (classes : List Nat)
     (mpsRedirect : Bool) (rand : Fin 100) : Bool :=
   match k with
@@ -99,6 +99,14 @@ def epcAllowed (s : Sib2Barring) (t : BarringTimers) (k : AccessKind) (classes :
   | .moData => acCheck (t.t302 || t.t303) s.moData classes mpsRedirect rand
   | .moSignalling => acCheck (t.t302 || t.t305) s.moSignalling classes mpsRedirect rand
   | .moCsfb => acCheck (t.t302 || t.t306) (s.csfb <|> s.moData) classes mpsRedirect rand
+
+/-- A barred mobile terminating call: upper layers hear of the failure and that
+barring applies to this kind of call. -/
+@[req "REQ-36331-5.3.3.2-019"]
+def reportedBarring (k : AccessKind) (t : BarringTimers) : Option AccessKind :=
+  match k with
+  | .mobileTerminating => if t.t302 then some .mobileTerminating else none
+  | _ => none
 
 /-- Without barring information and barring timers nothing is barred. -/
 theorem epcAllowed_no_barring (k : AccessKind) (c : List Nat) (m : Bool) (r : Fin 100) :

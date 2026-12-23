@@ -127,15 +127,13 @@ def heightEnter (hasEntry : Bool) : Bool × List Action :=
   if hasEntry then (true, []) else (true, [.createEntry, .resetCount, .report])
 
 @[req "REQ-36331-5.5.4.1-065" "REQ-36331-5.5.4.1-066" "REQ-36331-5.5.4.1-067"]
-def heightLeave (distanceEvent reportOnLeave hasEntry : Bool) : Bool × List Action :=
-  if hasEntry then
-    (false, (if distanceEvent && reportOnLeave then [.report] else []) ++
-      [.removeEntry, .stopPeriodic])
-  else (false, [])
+def heightLeave (distanceEvent reportOnLeave : Bool) : Bool × List Action :=
+  (false, (if distanceEvent && reportOnLeave then [.report] else []) ++
+    [.removeEntry, .stopPeriodic])
 
 /-- Only the distance events report when leaving. -/
-theorem height_events_silent (r h : Bool) : .report ∉ (heightLeave false r h).2 := by
-  cases h <;> simp [heightLeave]
+theorem height_events_silent (r : Bool) : .report ∉ (heightLeave false r).2 := by
+  simp [heightLeave]
 
 /-- A first RSSI or channel occupancy result creates the entry and reports. -/
 @[req "REQ-36331-5.5.4.1-068" "REQ-36331-5.5.4.1-069" "REQ-36331-5.5.4.1-070"
@@ -189,8 +187,7 @@ def pairNeed : Purpose → Option Need
   | _ => none
 
 /-- When the first report of a `purpose` configuration is sent. -/
-@[req "REQ-36331-5.5.4.1-076" "REQ-36331-5.5.4.1-077" "REQ-36331-5.5.4.1-078"
-  "REQ-36331-5.5.4.1-079"]
+@[req "REQ-36331-5.5.4.1-076" "REQ-36331-5.5.4.1-078" "REQ-36331-5.5.4.1-079"]
 def need (f : First) : Option Need :=
   match f.purpose with
   | .location | .sidelink | .sensing => pairNeed f.purpose
@@ -202,6 +199,18 @@ def need (f : First) : Option Need :=
     else some .pcell
   | .strongestCellsForSon => some .strongestCells
   | .cgi => none
+
+/-- With `ul-DelayValueConfig` the first report follows the first result of the
+DRB it names. -/
+inductive DelayWait
+  | firstResultOfDrb (drb : Nat)
+  deriving Repr, DecidableEq
+
+@[req "REQ-36331-5.5.4.1-077"]
+def delayValueWait (f : First) (drb : Option Nat) : Option DelayWait :=
+  if f.purpose == .strongestCells && !f.strongestCsiRs && f.periodical then
+    drb.map .firstResultOfDrb
+  else none
 
 /-- One report waits for the strongest cell too, more reports do not. -/
 @[req "REQ-36331-5.5.4.1-080"]

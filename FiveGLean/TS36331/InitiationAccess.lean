@@ -150,8 +150,25 @@ structure Csfb where
   startT303 : Bool
   deriving Repr, DecidableEq
 
-/-- A barred CS fallback call. -/
+/-- The "AC barring parameter" of the CS fallback check. -/
+inductive CsfbParameter
+  | forCsfb
+  | forMoData
+  deriving Repr, DecidableEq
+
+/-- An access barring check: the timer used as "Tbarring" and the parameter. -/
+structure CsfbBarringCheck where
+  tBarring : Nat
+  parameter : CsfbParameter
+  deriving Repr, DecidableEq
+
+/-- CS fallback is checked with T306 and `ac-BarringForCSFB` when broadcast,
+else with `ac-BarringForMO-Data`. -/
 @[req "REQ-36331-5.3.3.2-085" "REQ-36331-5.3.3.2-087"]
+def csfbCheck (csfbBroadcast : Bool) : CsfbBarringCheck :=
+  ⟨306, if csfbBroadcast then .forCsfb else .forMoData⟩
+
+/-- A barred CS fallback call. -/
 def barredCsfb (csfbBroadcast t303Running : Bool) : Csfb :=
   if csfbBroadcast then ⟨true, false⟩ else ⟨false, !t303Running⟩
 

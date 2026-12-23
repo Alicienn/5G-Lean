@@ -53,27 +53,41 @@ structure Sib25 (α : Type) where
   perPlmn : List (Nat × α) := []
   common : Option α := none
 
-/-- The entry of the selected PLMN wins over the common one; without either the
-attempt is allowed (`none`). -/
-@[req "REQ-36331-5.3.16.2-013" "REQ-36331-5.3.16.2-014" "REQ-36331-5.3.16.2-015"
-  "REQ-36331-5.3.16.2-016"]
-def select {α : Type} (s : Sib25 α) (plmnIndex : Nat) : Option α :=
-  (s.perPlmn.lookup plmnIndex).or s.common
-
-/-- `UAC-BarringCommon` of NB-IoT is used first, then the entry of the PLMN. -/
-@[req "REQ-36331-5.3.16.2-036" "REQ-36331-5.3.16.2-037" "REQ-36331-5.3.16.2-038"
-  "REQ-36331-5.3.16.2-039"]
-def selectNb {α : Type} (common : Option α) (perPlmn : List (Nat × α)) (plmnIndex : Nat) :
-    Option α :=
-  common.or (perPlmn.lookup plmnIndex)
-
-/-- Outcome of the NB-IoT procedure before any random draw. -/
+/-- Outcome of the procedure before any random draw. -/
 inductive NbStep where
   | barred
   | allowed
   /-- Apply clause 5.3.16.5 with the entry of the category. -/
   | check
   deriving Repr, DecidableEq
+
+/-- The entry of the selected PLMN wins over the common one; without either the
+attempt is allowed (`none`). -/
+@[req "REQ-36331-5.3.16.2-013" "REQ-36331-5.3.16.2-014" "REQ-36331-5.3.16.2-015"]
+def select {α : Type} (s : Sib25 α) (plmnIndex : Nat) : Option α :=
+  (s.perPlmn.lookup plmnIndex).or s.common
+
+/-- Without an applicable entry the attempt is allowed. -/
+@[req "REQ-36331-5.3.16.2-016"]
+def afterSelection {α : Type} (s : Sib25 α) (plmnIndex : Nat) : NbStep :=
+  if (select s plmnIndex).isSome then .check else .allowed
+
+/-- `UAC-BarringCommon` of NB-IoT is used first, then the entry of the PLMN. -/
+@[req "REQ-36331-5.3.16.2-036" "REQ-36331-5.3.16.2-037" "REQ-36331-5.3.16.2-038"]
+def selectNb {α : Type} (common : Option α) (perPlmn : List (Nat × α)) (plmnIndex : Nat) :
+    Option α :=
+  common.or (perPlmn.lookup plmnIndex)
+
+/-- Without a common or PLMN entry the NB-IoT attempt is allowed. -/
+@[req "REQ-36331-5.3.16.2-039"]
+def afterSelectionNb {α : Type} (common : Option α) (perPlmn : List (Nat × α))
+    (plmnIndex : Nat) : NbStep :=
+  if (selectNb common perPlmn plmnIndex).isSome then .check else .allowed
+
+/-- The `UAC-BarringPerCat` entry of the Access Category, if the list has one. -/
+@[req "REQ-36331-5.3.16.2-041"]
+def selectPerCat {α : Type} (perCat : List (Nat × α)) (cat : Nat) : Option α :=
+  perCat.lookup cat
 
 /-- The NB-IoT procedure. `barringForIdentity` are the Access Identities whose
 bit of `uac-BarringForAccessIdentity` is zero. -/
@@ -87,7 +101,7 @@ def nbStep (t309 : Bool) (cat : Nat) (abBarring5gc applicable : Bool)
   else .check
 
 /-- With no entry for the category the NB-IoT attempt is allowed. -/
-@[req "REQ-36331-5.3.16.2-041" "REQ-36331-5.3.16.2-042" "REQ-36331-5.3.16.2-043"]
+@[req "REQ-36331-5.3.16.2-042" "REQ-36331-5.3.16.2-043"]
 def nbEntry {α : Type} (perCat : List (Nat × α)) (cat : Nat) : NbStep :=
   if (perCat.lookup cat).isSome then .check else .allowed
 

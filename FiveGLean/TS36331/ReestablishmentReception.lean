@@ -166,13 +166,22 @@ theorem side_logs (s : Stored) (h : (fill s).logBt = true ∨ (fill s).logWlan =
 /-- Flight path information is indicated exactly when available. -/
 theorem flight_path (s : Stored) : (fill s).flightPath = s.flightPath := rfl
 
+/-- The GNSS fields of an NTN connection. -/
+inductive NtnField
+  | gnssValidityDuration
+  | gnssPositionFixDuration
+  deriving Repr, DecidableEq
+
 /-- The NTN fields. -/
 @[req "REQ-36331-5.3.7.5-026" "REQ-36331-5.3.7.5-027" "REQ-36331-5.3.7.5-043"
   "REQ-36331-5.3.7.5-044"]
-def ntnFields (ntn gnssCapable reporting : Bool) : Bool × Bool :=
-  (ntn, ntn && gnssCapable && reporting)
+def ntnFields (ntn gnssCapable reporting : Bool) : List NtnField :=
+  if ntn then
+    .gnssValidityDuration ::
+      (if gnssCapable && reporting then [.gnssPositionFixDuration] else [])
+  else []
 
-theorem no_fix_outside_ntn (g r : Bool) : ntnFields false g r = (false, false) := rfl
+theorem no_fix_outside_ntn (g r : Bool) : ntnFields false g r = [] := rfl
 
 /-- NB-IoT: the serving cell measurement and, with EPC, the report indications
 for the RPLMN. `rlfPlmns` and `anrPlmns` are the PLMN lists of the stored

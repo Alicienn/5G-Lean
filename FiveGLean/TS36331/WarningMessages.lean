@@ -10,7 +10,7 @@ A warning message, identified by its message identifier and serial number, may
 come in segments. The UE collects them and forwards the message once all of
 them were received. Several messages may be assembled at the same time.
 
-Not modelled: the geographical area coordinates, the discarding after three
+Not modelled: the discarding after three
 hours and the ETWS primary notification of SIB10 (SIB11 is in `WarningEtws.lean`).
 -/
 
@@ -52,6 +52,7 @@ def deliver (s : Segment) : Delivered := ⟨s.msgId, s.serial, s.dcs, s.data, s.
 
 /-- The assembled message, when the last segment and all before it are
 stored. -/
+@[req "REQ-36331-5.2.2.19-006" "REQ-36331-5.2.2.19-007"]
 def assemble (store : List Segment) (s : Segment) : Option Delivered :=
   match store.find? fun x => sameMsg x s && x.last with
   | none => none

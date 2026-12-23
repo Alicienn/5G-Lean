@@ -46,6 +46,11 @@ structure SiProfile where
   disasterRoaming : Bool := false
   /-- The UE is NTN capable and `SystemInformationBlockType31` is scheduled. -/
   ntnSib31 : Bool := false
+  /-- A BL UE or a UE in CE. -/
+  blOrCe : Bool := false
+  /-- Such a UE supports resource reservation. -/
+  resourceReservation : Bool := false
+  nbIot : Bool := false
   deriving Repr, DecidableEq
 
 private def when_ (b : Bool) (x : List SiBlock) : List SiBlock := if b then x else []
@@ -53,10 +58,13 @@ private def when_ (b : Bool) (x : List SiBlock) : List SiBlock := if b then x el
 /-- The required system information in `RRC_IDLE` (clause 5.2.2.3). -/
 @[req "REQ-36331-5.2.2.3-003"]
 def requiredIdle (p : SiProfile) : List SiBlock :=
-  [.mib, .sib 1, .sib 2, .sib 3, .sib 4, .sib 5, .sib 21] ++
-  when_ p.utra [.sib 6] ++ when_ p.geran [.sib 7] ++ when_ p.cdma2000 [.sib 8] ++
-  when_ p.nr [.sib 24] ++ when_ p.wlanInterworking [.sib 17] ++ when_ p.eutra5gc [.sib 25] ++
-  when_ p.v2x [.sib 26] ++ when_ p.nrSidelink [.sib 28] ++ when_ p.disasterRoaming [.sib 30]
+  if p.nbIot then [.mib, .sib 1, .sib 2, .sib 3, .sib 4, .sib 5, .sib 22]
+  else
+    [.mib, .sib 1, .sib 2, .sib 3, .sib 4, .sib 5, .sib 21] ++
+    when_ p.utra [.sib 6] ++ when_ p.geran [.sib 7] ++ when_ p.cdma2000 [.sib 8] ++
+    when_ p.nr [.sib 24] ++ when_ p.wlanInterworking [.sib 17] ++ when_ p.eutra5gc [.sib 25] ++
+    when_ (p.blOrCe && p.resourceReservation) [.sib 29] ++
+    when_ p.v2x [.sib 26] ++ when_ p.nrSidelink [.sib 28] ++ when_ p.disasterRoaming [.sib 30]
 
 /-- An NTN capable UE in `RRC_IDLE` that is initiating a connection establishment
 or resume also needs `SystemInformationBlockType31`, if scheduled. -/
@@ -67,27 +75,46 @@ def requiredIdleInitiating (p : SiProfile) (initiating : Bool) : List SiBlock :=
 /-- The required system information in `RRC_INACTIVE` (clause 5.2.2.3). -/
 @[req "REQ-36331-5.2.2.3-005"]
 def requiredInactive (p : SiProfile) : List SiBlock :=
-  requiredIdle { p with wlanInterworking := false, eutra5gc := true }
+  requiredIdle { p with wlanInterworking := false, eutra5gc := true, nbIot := false }
+
+/-- What a UE that is not a BL UE, not in CE and not an NB-IoT UE needs when
+connected. -/
+@[req "REQ-36331-5.2.2.3-008"]
+def requiredConnectedFull (p : SiProfile) : List SiBlock :=
+  if p.blOrCe || p.nbIot then []
+  else [.mib, .sib 1, .sib 2] ++ when_ p.cdma2000 [.sib 8] ++
+    when_ p.wlanInterworking [.sib 17] ++ when_ p.eutra5gc [.sib 25]
+
+/-- What a BL UE, a UE in CE or an NB-IoT UE needs when connected: nothing
+here unless T311 runs. -/
+def requiredConnectedReduced (p : SiProfile) (t311Running : Bool) : List SiBlock :=
+  if !(p.blOrCe || p.nbIot) || !t311Running then []
+  else [.mib, .sib 1, .sib 2] ++ when_ (p.blOrCe && p.eutra5gc) [.sib 25] ++
+    when_ (p.blOrCe && p.resourceReservation) [.sib 29] ++
+    when_ p.ntnSib31 [.sib 31] ++ when_ p.nbIot [.sib 22]
 
 /-- The required system information in `RRC_CONNECTED` (clause 5.2.2.3). The
 block 31 of an NTN capable UE is required while T317 is not running. -/
-@[req "REQ-36331-5.2.2.3-004" "REQ-36331-5.2.2.3-008" "REQ-36331-5.2.2.3-010"]
-def requiredConnected (p : SiProfile) (t317Running : Bool) : List SiBlock :=
-  [.mib, .sib 1, .sib 2] ++ when_ p.cdma2000 [.sib 8] ++
-  when_ p.wlanInterworking [.sib 17] ++ when_ p.eutra5gc [.sib 25] ++
-  when_ (p.ntnSib31 && !t317Running) [.sib 31]
+@[req "REQ-36331-5.2.2.3-010"]
+def requiredConnected (p : SiProfile) (t317Running t311Running : Bool) : List SiBlock :=
+  requiredConnectedFull p ++ requiredConnectedReduced p t311Running ++
+    when_ (p.ntnSib31 && !t317Running) [.sib 31]
 
 /-- The required system information by RRC state. -/
-def required (p : SiProfile) (t317Running initiating : Bool) : RrcState → List SiBlock
+def required (p : SiProfile) (t317Running t311Running initiating : Bool) :
+    RrcState → List SiBlock
   | .idle => requiredIdleInitiating p initiating
   | .inactive => requiredInactive p
-  | .connected => requiredConnected p t317Running
+  | .connected => requiredConnected p t317Running t311Running
 
 /-- Every state requires MIB, SIB1 and SIB2. -/
-theorem required_core (p : SiProfile) (t i : Bool) (s : RrcState) :
-    .mib ∈ required p t i s ∧ .sib 1 ∈ required p t i s ∧ .sib 2 ∈ required p t i s := by
+theorem required_core (p : SiProfile) (t t' i : Bool) (s : RrcState) (h : p.blOrCe = false)
+    (hn : p.nbIot = false) :
+    .mib ∈ required p t t' i s ∧ .sib 1 ∈ required p t t' i s ∧
+      .sib 2 ∈ required p t t' i s := by
   cases s <;>
-    simp [required, requiredIdle, requiredIdleInitiating, requiredInactive, requiredConnected]
+    simp [required, requiredIdle, requiredIdleInitiating, requiredInactive, requiredConnected,
+      requiredConnectedFull, h, hn]
 
 /-! ## Validity and change -/
 
@@ -231,8 +258,11 @@ def mayInitiate (now tag : Nat) (store : List StoredSi) : Bool :=
 system information for the cell uses the downlink bandwidth for the uplink
 until SIB2 is received (clause 5.2.2.6). -/
 @[req "REQ-36331-5.2.2.6-003"]
-def ulBandwidthBeforeSib2 (dlBandwidth : Nat) (applies hasValidSi : Bool) : Option Nat :=
-  if applies && !hasValidSi then some dlBandwidth else none
+def ulBandwidthBeforeSib2 (dlBandwidth : Nat) (state : RrcState)
+    (t311Running hasValidSi : Bool) : Option Nat :=
+  if (state == .idle || (state == .connected && t311Running)) && !hasValidSi then
+    some dlBandwidth
+  else none
 
 /-! ## SystemInformationBlockType1 and 2 -/
 

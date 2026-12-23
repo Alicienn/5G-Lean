@@ -42,9 +42,15 @@ def context (stored : Option Context) (afterResume : Bool) (current : Context) :
   | some old, true => refreshed old current
   | _, _ => current
 
+/-- The release cause used when leaving RRC_INACTIVE on cell selection. -/
+inductive InactiveRelease
+  | other
+  deriving Repr, DecidableEq
+
 /-- Selecting an inter-RAT cell or another core network type leaves
 RRC_INACTIVE with cause `other`. -/
 @[req "REQ-36331-5.3.8.7-022"]
-def leavesInactive (interRat coreChanged : Bool) : Bool := interRat || coreChanged
+def leavesInactive (interRat coreChanged : Bool) : Option InactiveRelease :=
+  if interRat || coreChanged then some .other else none
 
 end FiveGLean.TS36331.InactiveEntry

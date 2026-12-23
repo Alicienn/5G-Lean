@@ -61,7 +61,17 @@ def handover (rat : Rat) (systemInfo : Bool) : List Step :=
   | .cdma1xrtt => [.forwardToCdma rat]
   | .cdmaHrpd => [.forwardToCdma rat]
 
-@[req "REQ-36331-5.4.3.3-019" "REQ-36331-5.4.3.3-020" "REQ-36331-5.4.3.3-021"
+/-- A timer started with a given value. -/
+structure TimerStart where
+  timer : Nat
+  value : Nat
+  deriving Repr, DecidableEq
+
+/-- A cell change order starts T304 with the `t304` of the command. -/
+@[req "REQ-36331-5.4.3.3-019"]
+def cellChangeTimer (t304 : Nat) : TimerStart := ⟨304, t304⟩
+
+@[req "REQ-36331-5.4.3.3-020" "REQ-36331-5.4.3.3-021"
   "REQ-36331-5.4.3.3-022"]
 def cellChangeOrder (geran controlOrderIncluded systemInfo : Bool) : List Step :=
   .startT304 ::

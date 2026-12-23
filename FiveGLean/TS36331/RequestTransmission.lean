@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS36331.ConnectionReception
 
 /-!
 # TS 36.331 clauses 5.3.3.3 to 5.3.3.3c: transmission of the request messages
@@ -212,8 +213,19 @@ def purIndication (s : PurState) (repetitions : Option Nat) (thresholdSet taAdju
   ⟨repetitions.getD s.repetitions,
     if thresholdSet && taAdjusted then current else s.referenceRsrp⟩
 
+/-- The CP transmissions that lower layers report as successful. -/
+inductive CpSuccess
+  | pur
+  | cbMsg3Edt
+  deriving Repr, DecidableEq
+
+/-- Success is handled as the reception of an empty `RRCEarlyDataComplete`
+(clause 5.3.3.4b). -/
 @[req "REQ-36331-5.3.3.3-060" "REQ-36331-5.3.3.3-061"]
-def onSuccess (transmissionSucceeded : Bool) : Option (List UInt8) :=
-  if transmissionSucceeded then some [] else none
+def onSuccess (indication : Option CpSuccess) (nbIot delayTolerant : Bool) :
+    List ConnectionReception.Effect :=
+  if indication.isSome then
+    ConnectionReception.earlyEffects ⟨false, none, nbIot, none, false, delayTolerant⟩
+  else []
 
 end FiveGLean.TS36331.RequestTransmission

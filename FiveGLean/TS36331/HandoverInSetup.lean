@@ -140,9 +140,17 @@ theorem one_log (h : Held) : ¬ ((flags h).logMbsfn = true ∧ (flags h).logMeas
   rw [a] at b
   cases b
 
+/-- Where T310, T311, N310 and N311 come from. -/
+inductive RlfTimerSource
+  | configured
+  /-- The default values of clause 9.2.5. -/
+  | default925
+  deriving Repr, DecidableEq
+
 /-- Without `rlf-TimersAndConstants` set to setup the 9.2.5 defaults apply to
 T310, T311, N310 and N311. -/
 @[req "REQ-36331-5.4.2.3-057"]
-def rlfDefaults (rlfTimersSetup : Bool) : Bool := !rlfTimersSetup
+def rlfDefaults (rlfTimersSetup : Bool) : RlfTimerSource :=
+  if rlfTimersSetup then .configured else .default925
 
 end FiveGLean.TS36331.HandoverInSetup

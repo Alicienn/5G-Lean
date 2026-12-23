@@ -183,14 +183,32 @@ def special (r : Report) : List Special :=
   (if r.sftdPscell then [.sftdPscell] else []) ++
   (if r.sftdNeighbours then [.sftdNeighbours] else []) ++ (if r.rssi then [.rssi] else [])
 
+/-- What the RSSI configuration asks to measure. -/
+inductive RssiQuantity
+  | rssi
+  | channelOccupancy
+  deriving Repr, DecidableEq
+
 /-- The configured RSSI measurement also measures channel occupancy. -/
 @[req "REQ-36331-5.5.3.1-044"]
-def rssiMeasured (r : Report) : Bool := r.gapsAvailable && r.rssi
+def rssiQuantities (r : Report) : List RssiQuantity :=
+  if r.gapsAvailable && r.rssi then [.rssi, .channelOccupancy] else []
+
+/-- The trigger type of a reporting configuration. -/
+inductive ReportTrigger
+  | event
+  | periodical
+  | condReconfigurationTriggerEutra
+  | condReconfigurationTriggerNr
+  deriving Repr, DecidableEq
 
 /-- Reporting criteria are evaluated except for conditional reconfiguration
 triggers. -/
 @[req "REQ-36331-5.5.3.1-045"]
-def evaluatesReporting (condTrigger : Bool) : Bool := !condTrigger
+def evaluatesReporting : ReportTrigger → Bool
+  | .condReconfigurationTriggerEutra => false
+  | .condReconfigurationTriggerNr => false
+  | _ => true
 
 /-- The CSI-RS resources of the discovery signals are measured when gaps allow,
 neighbour measurements are needed, `measDS-Config` is configured, the UE

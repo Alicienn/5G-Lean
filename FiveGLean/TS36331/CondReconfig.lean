@@ -67,7 +67,7 @@ def configure (v : List Entry) (toRemove : List Nat) (toAddMod : List AddMod) : 
 /-- The triggered candidates (clause 5.3.5.9.4): only after AS security
 activation, those with a non-empty trigger condition all of whose measurement
 identities are fulfilled for the target cell. -/
-@[req "REQ-36331-5.3.5.9.4-001" "REQ-36331-5.3.5.9.4-009"]
+@[req "REQ-36331-5.3.5.9.4-009"]
 def triggered (secured : Bool) (fulfilled : Nat → Nat → Bool) (v : List Entry) : List Entry :=
   if !secured then []
   else v.filter fun e => !e.trigger.isEmpty && e.trigger.all (fulfilled · e.toApply.targetPci)

@@ -80,9 +80,30 @@ inductive Eab
   | discard
   deriving Repr, DecidableEq
 
+/-- When the stored access barring information is looked at again. -/
+inductive AcquireMoment
+  | enteredIdle (storedValid : Bool)
+  /-- `SystemInformationBlockType1` acquired after a parameters change
+  notification. -/
+  | changeNotification
+  /-- A cell is entered during `RRC_IDLE`. -/
+  | enteredCell
+  /-- Before an establishment, resumption or re-establishment; `longEdrx` is an
+  eDRX cycle longer than the modification period. -/
+  | beforeConnection (longEdrx : Bool)
+  | other
+  deriving Repr, DecidableEq
+
+def AcquireMoment.due : AcquireMoment → Bool
+  | .enteredIdle storedValid => !storedValid
+  | .changeNotification => true
+  | .enteredCell => true
+  | .beforeConnection longEdrx => longEdrx
+  | .other => false
+
 @[req "REQ-36331-5.2.2.4-025" "REQ-36331-5.2.2.4-026"]
-def eab (capable scheduled : Bool) : Option Eab :=
-  if capable then some (if scheduled then .start else .discard) else none
+def eab (capable scheduled : Bool) (m : AcquireMoment) : Option Eab :=
+  if capable && m.due then some (if scheduled then .start else .discard) else none
 
 /-- Sidelink communication and discovery on the primary frequency. -/
 @[req "REQ-36331-5.2.2.4-027" "REQ-36331-5.2.2.4-028"]
@@ -138,7 +159,8 @@ def otherBlocks (nprach2 positioningRequested nrCapable nrConfigured : Bool)
 /-- SIB25 for BL or CE UEs in 5GC: started before connection attempts, else
 discarded. -/
 @[req "REQ-36331-5.2.2.4-042"]
-def sib25 (reducedOrCe5gc scheduled : Bool) : Option Eab := eab reducedOrCe5gc scheduled
+def sib25 (reducedOrCe5gc scheduled : Bool) (m : AcquireMoment) : Option Eab :=
+  eab reducedOrCe5gc scheduled m
 
 /-- NTN: SIB31 before access and while T317 is not running, SIB32 with
 discontinuous coverage. -/
@@ -215,7 +237,7 @@ def acquireOn (cdmaRequest : Bool) : List Nat := if cdmaRequest then [8] else []
 
 /-- The dedicated common configuration is dropped once the block is read. -/
 @[req "REQ-36331-5.2.2.4-009"]
-def dropDedicated (common : Option Nat) (blockRead : Bool) : Option Nat :=
-  if blockRead then none else common
+def dropDedicated (common : Option Nat) (handoverCompleted blockRead : Bool) : Option Nat :=
+  if handoverCompleted && blockRead then none else common
 
 end FiveGLean.TS36331.SiTriggers

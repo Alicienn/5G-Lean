@@ -26,9 +26,20 @@ inductive LwaAct
 @[req "REQ-36331-5.3.10.3-061"]
 def ac (configured : Bool) : List LwaAct := if configured then [.applyWlanAc] else []
 
+/-- What upper layers hear about an LWA DRB. -/
+inductive LwaIndication
+  | drbEstablished (epsBearerIdentity : Nat)
+  deriving Repr, DecidableEq
+
+/-- A DRB that is not yet configured is announced with its
+`eps-BearerIdentity`. -/
+@[req "REQ-36331-5.3.10.3-062"]
+def establishedIndication (current : List Nat) (drb epsBearerIdentity : Nat) :
+    Option LwaIndication :=
+  if current.contains drb then none else some (.drbEstablished epsBearerIdentity)
+
 /-- A new LWA DRB. -/
-@[req "REQ-36331-5.3.10.3-058" "REQ-36331-5.3.10.3-059" "REQ-36331-5.3.10.3-060"
-  "REQ-36331-5.3.10.3-062"]
+@[req "REQ-36331-5.3.10.3-058" "REQ-36331-5.3.10.3-059" "REQ-36331-5.3.10.3-060"]
 def add (wlanAc : Bool) : List LwaAct :=
   [.establishPdcp, .establishRlc, .enableLwaap] ++ ac wlanAc ++ [.indicateEstablished]
 

@@ -67,19 +67,35 @@ theorem secondary_setup_once (g : Group) (p : Bool) :
     (secondary g p (some .setup)).length = 1 := by
   simp [secondary]
 
-/-- DC specific establishment: a split DRB when `drb-ToAddModList` also lists
-it, else an SCG DRB. -/
-@[req "REQ-36331-5.3.10.3-022" "REQ-36331-5.3.10.3-023" "REQ-36331-5.3.10.3-024"]
-def establishSplit : List Act :=
-  [.establishPdcp .mcg, .establishRlc .mcg false, .establishRlc .scg false,
-    .indicateEstablished]
+/-- A step of the DC specific establishment of a new DRB. -/
+inductive DcStep
+  | establishPdcp (security : Group)
+  | establishRlc (g : Group) (secondary : Bool)
+  /-- The secondary bearer is associated with the E-UTRA PDCP entity. -/
+  | associateEutraPdcp
+  /-- Upper layers hear of the DRB and its `eps-BearerIdentity`. -/
+  | indicate (epsBearerIdentity : Nat)
+  deriving Repr, DecidableEq
 
-/-- The SCG DRB, with its optional secondary RLC bearer. -/
-@[req "REQ-36331-5.3.10.3-025" "REQ-36331-5.3.10.3-026" "REQ-36331-5.3.10.3-027"
-  "REQ-36331-5.3.10.3-028"]
-def establishScg (dup : Bool) : List Act :=
-  [.establishPdcp .scg, .establishRlc .scg false] ++
-    (if dup then [.establishRlc .scg true] else []) ++ [.indicateEstablished]
+/-- A new DRB that `drb-ToAddModList` also lists is added as a split DRB. -/
+@[req "REQ-36331-5.3.10.3-022" "REQ-36331-5.3.10.3-023" "REQ-36331-5.3.10.3-024"]
+def establishSplit (inMcgList : Bool) : List DcStep :=
+  if inMcgList then
+    [.establishPdcp .mcg, .establishRlc .mcg false, .establishRlc .scg false]
+  else []
+
+/-- Otherwise it is an SCG DRB, with its optional secondary RLC bearer. -/
+@[req "REQ-36331-5.3.10.3-025" "REQ-36331-5.3.10.3-026" "REQ-36331-5.3.10.3-027"]
+def establishScg (inMcgList dup : Bool) : List DcStep :=
+  if inMcgList then []
+  else [.establishPdcp .scg, .establishRlc .scg false] ++
+    (if dup then [.establishRlc .scg true, .associateEutraPdcp] else [])
+
+/-- The DC specific establishment of a DRB listed in `drb-ToAddModListSCG`
+that is not part of the configuration. -/
+@[req "REQ-36331-5.3.10.3-028"]
+def establishDc (inMcgList dup : Bool) (epsBearerIdentity : Nat) : List DcStep :=
+  establishSplit inMcgList ++ establishScg inMcgList dup ++ [.indicate epsBearerIdentity]
 
 /-- Split to MCG: the SCG RLC goes, the MCG side is reconfigured. -/
 @[req "REQ-36331-5.3.10.3-029" "REQ-36331-5.3.10.3-030" "REQ-36331-5.3.10.3-031"

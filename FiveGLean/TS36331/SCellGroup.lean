@@ -114,10 +114,21 @@ inductive ScgRlc
   deriving Repr, DecidableEq
 
 /-- A new identity establishes; a current one reconfigures. -/
-@[req "REQ-36331-5.3.10.3-085" "REQ-36331-5.3.10.3-086" "REQ-36331-5.3.10.3-087"
+@[req "REQ-36331-5.3.10.3-085" "REQ-36331-5.3.10.3-087"
   "REQ-36331-5.3.10.3-088"]
 def neDcBearer (current : List Nat) (drb : Nat) (reestablishRlc : Bool) : ScgRlc :=
   if current.contains drb then .reconfigure reestablishRlc else .establish
+
+/-- The association made for a new SCG RLC bearer of NE-DC. -/
+inductive NrAssociation
+  | nrPdcp (drb : Nat)
+  deriving Repr, DecidableEq
+
+/-- A new SCG RLC bearer is associated with the NR PDCP entity that has the
+same `drb-Identity`. -/
+@[req "REQ-36331-5.3.10.3-086"]
+def nrPdcpAssociation (current : List Nat) (drb : Nat) : Option NrAssociation :=
+  if current.contains drb then none else some (.nrPdcp drb)
 
 /-- The secondary RLC bearer of a DRB (duplication). -/
 inductive Secondary
@@ -133,11 +144,22 @@ inductive Action
   | none
   deriving Repr, DecidableEq
 
+/-- The steps that add a secondary MCG RLC bearer. -/
+inductive SecondaryStep
+  | establishRlcAndDtch
+  | associateEutraPdcp (drb : Nat)
+  deriving Repr, DecidableEq
+
+/-- A setup on a DRB without a secondary bearer establishes it and associates
+it with the E-UTRA PDCP entity of the same `drb-Identity`. -/
+@[req "REQ-36331-5.3.10.3-004" "REQ-36331-5.3.10.3-019"]
+def establishSecondary (drb : Nat) (setup configured : Bool) : List SecondaryStep :=
+  if setup && !configured then [.establishRlcAndDtch, .associateEutraPdcp drb] else []
+
 /-- Setup establishes a missing secondary bearer (associated with the E-UTRA
 PDCP entity of the same identity) and reconfigures an existing one; release
 removes it. -/
-@[req "REQ-36331-5.3.10.3-004" "REQ-36331-5.3.10.3-018" "REQ-36331-5.3.10.3-019"
-  "REQ-36331-5.3.10.3-020"]
+@[req "REQ-36331-5.3.10.3-018" "REQ-36331-5.3.10.3-020"]
 def secondary (configured : Bool) : Option Secondary → Action
   | some .release => .release
   | some .setup => if configured then .reconfigure else .establish

@@ -26,10 +26,17 @@ def enter (criteria relaxedFulfilled : Bool) (serving : Int) (s : State) : State
 
 /-- After a measurement the reference follows a drop larger than the
 threshold and restarts T326. -/
-@[req "REQ-36331-5.5.8-006" "REQ-36331-5.5.8-007"]
+@[req "REQ-36331-5.5.8-006"]
 def measured (criteria : Bool) (nrsrp offset delta : Int) (s : State) : State :=
   let level := nrsrp - offset
   if criteria && decide (delta < s.reference - level) then ⟨level, true⟩ else s
+
+/-- The value with which T326 is started or restarted by that measurement. -/
+@[req "REQ-36331-5.5.8-007"]
+def t326Start (criteria : Bool) (nrsrp offset delta : Int) (tMeasureDeltaP : Nat)
+    (s : State) : Option Nat :=
+  if criteria && decide (delta < s.reference - (nrsrp - offset)) then some tMeasureDeltaP
+  else none
 
 theorem reference_updated (nrsrp offset delta : Int) (s : State)
     (h : delta < s.reference - (nrsrp - offset)) :

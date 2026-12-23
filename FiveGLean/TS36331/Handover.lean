@@ -91,12 +91,14 @@ theorem complete_stops (r : List Nat) :
 /-- A CSI or SRS configuration that needs the SFN of the target PCell is only
 applied once the SFN is known. -/
 @[req "REQ-36331-5.3.5.4-101" "REQ-36331-5.3.5.4-102"]
-def applicable (parts : List (Nat × Bool)) (sfnKnown : Bool) : List Nat :=
-  (parts.filter fun p => !p.2 || sfnKnown).map (·.1)
+def applicable (parts : List (Nat × Bool)) (raCompleted rachSkipReception sfnKnown : Bool) :
+    List Nat :=
+  if !(raCompleted || rachSkipReception) then []
+  else (parts.filter fun p => !p.2 || sfnKnown).map (·.1)
 
 theorem all_applied (parts : List (Nat × Bool)) :
-    applicable parts true = parts.map (·.1) := by
-  simp only [applicable, Bool.or_true]
+    applicable parts true false true = parts.map (·.1) := by
+  simp [applicable]
   rw [List.filter_eq_self.mpr fun _ _ => rfl]
 
 end FiveGLean.TS36331.Handover
