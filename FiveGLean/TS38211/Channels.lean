@@ -108,10 +108,14 @@ def pdcchCinit (nRnti nId : Nat) : Nat := (nRnti * 2 ^ 16 + nId) % 2 ^ 31
 def pbchCinit (cellId : Nat) : Nat := cellId
 
 /-- PBCH scrambling uses the bits of the Gold sequence starting at `v · M`, where
-`v` is the 2 (for `L = 4`) or 3 (for `L = 8`, `64`) least significant bits of the
-candidate SS/PBCH block index. -/
+`v` is the 2 (for `L̄max = 4`) or 3 (for `L̄max > 4`, which includes the values 10 and 20
+of shared spectrum) least significant bits of the candidate SS/PBCH block index. -/
 def pbchV (lMax iSsb : Nat) : Option Nat :=
-  if lMax = 4 then some (iSsb % 4) else if lMax = 8 ∨ lMax = 64 then some (iSsb % 8) else none
+  if lMax = 4 then some (iSsb % 4) else if 4 < lMax then some (iSsb % 8) else none
+
+#guard pbchV 4 6 = some 2
+#guard pbchV 10 9 = some 1
+#guard pbchV 20 17 = some 1
 
 /-- The `n_ID` of the PDSCH is a 10 bit value and `n_RNTI` a 16 bit value: the
 three fields of `pdschCinit` do not overlap, so the initialisation is below `2^31`. -/
