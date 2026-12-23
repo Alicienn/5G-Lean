@@ -159,7 +159,7 @@ def sendAttachAccept (s : MmeState) (ebi : Nat) : MmeRes :=
     stopEsm ++ stopEmm ++ [.start .t3450 (cfg .t3450)], [reply (.attachAccept ebi)])
 
 /-- TRACKING AREA UPDATE ACCEPT with a new GUTI: T3450 runs until COMPLETE. -/
-@[req "REQ-24301-5.5.3.2.4-001" "REQ-24301-5.5.3.2.4-003"]
+@[req "REQ-24301-5.5.3.2.4-001"]
 def sendTauAccept (s : MmeState) : MmeRes :=
   ({ s with emm := .tauWait, retx := 0 },
     stopEmm ++ [.start .t3450 (cfg .t3450)], [reply .tauAccept])
@@ -197,7 +197,7 @@ def onAttachRequest (s : MmeState) (info : Nat) : MmeRes :=
 
 /-- TRACKING AREA UPDATE REQUEST received before ATTACH COMPLETE: T3450 stops and the update is
 rejected with cause #10 "implicitly detached". -/
-@[req "REQ-24301-5.5.1.2.7-013" "REQ-24301-5.5.1.2.7-014"]
+@[req "REQ-24301-5.5.1.2.7-013"]
 def tauWhileAttachWaiting (s : MmeState) : MmeRes := deregister s [reply (.tauReject 10)]
 
 /-- Security mode control collides with the update: it is aborted and the UE's procedure goes
