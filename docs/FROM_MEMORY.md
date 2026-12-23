@@ -262,3 +262,4 @@ conversion leaves blank).
 | 33.220 | P.3.3 | `FiveGLean.TS33220.OscoreParams` | - | default OSCORE values (version 1, AEAD 10 = AES-CCM-16-64-128) from RFC 8613 | spec (RFC 8613) |
 | 33.220 | E | `FiveGLean.TS33220.dnsMatch` | - | RFC 2818 clause 3.1 wildcard rule | spec (RFC 2818 section 3.1; corrected: `*` also matches a label fragment, as in `f*`) |
 | 33.220 | 4.5.2 | `FiveGLean.TS33220.genAv` | - | AKA vector `AUTN = SQN xor AK, AMF, MAC-A` of TS 33.102 (Milenage checked by its own tests) | spec (TS 33.102) |
+| 38.413 | 8.7.1.1 | `FiveGLean.TS38413.Composition.Mob.gate`, the PDU session and UE context gates | - | modelling choice: before NG Setup an input is dropped silently; the clause only says NG Setup is the first NGAP procedure, not what a node does with an earlier message | unchecked |
