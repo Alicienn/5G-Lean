@@ -608,8 +608,7 @@ def srsSetIndicator : Nat → Option SrsSetUse
   | _ => none
 
 /-- The number of SRIs and TPMIs that are used: two only for both sets. -/
-@[req "REQ-38214-6.1.1.2-015" "REQ-38214-6.1.1.2-017" "REQ-38214-6.1.1.2-023"
-  "REQ-38214-6.1.1.2-024"]
+@[req "REQ-38214-6.1.1.2-024"]
 def srisUsed (codepoint : Nat) : Option Nat :=
   (srsSetIndicator codepoint).map fun u => if u == .bothSets then 2 else 1
 
@@ -618,21 +617,44 @@ inductive PanelScheme where
   | none | sdm | sfn
   deriving DecidableEq, Repr
 
-/-- Layer ranges of the two SRIs: SDM (and no scheme) stacks the layers of the second
-set after the first; SFN gives both sets the same layers. -/
-@[req "REQ-38214-6.1.1.2-014" "REQ-38214-6.1.1.2-020"]
-def sriLayers (s : PanelScheme) (v1 v2 : Nat) : List Nat × List Nat :=
-  match s with
-  | .sfn => (List.range v1, List.range v1)
-  | _ => (List.range v1, List.range' v1 v2)
+/-- Layers of the SRIs under `multipanelSchemeSDM` or `multipanelSchemeSFN`: with codepoint
+`10` of the SRS resource set indicator, or with `srs-ResourceIndicator2`, both SRIs are used, on
+stacked layers for SDM and on the same layers for SFN. With `00` or `01` the second SRI is
+reserved and `11` is reserved. No SRI indicates more than `Lmax` layers. -/
+@[req "REQ-38214-6.1.1.2-015" "REQ-38214-6.1.1.2-017" "REQ-38214-6.1.1.2-020"
+  "REQ-38214-6.1.1.2-023"]
+def multiPanelSriLayers (s : PanelScheme) (codepoint : Nat) (indicator2Provided : Bool)
+    (v1 v2 lmax : Nat) : Option (List Nat × Option (List Nat)) :=
+  if codepoint == 2 || indicator2Provided then
+    if decide (v1 ≤ lmax) && decide (v2 ≤ lmax) then
+      match s with
+      | .sdm => some (List.range v1, some (List.range' v1 v2))
+      | .sfn => if v1 == v2 then some (List.range v1, some (List.range v1)) else none
+      | .none => none
+    else none
+  else if codepoint == 0 || codepoint == 1 then
+    if v1 ≤ lmax then some (List.range v1, none) else none
+  else none
 
-/-- With SDM the two sets use different layers. -/
-theorem sriLayers_sdm_disjoint (v1 v2 : Nat) :
-    ∀ l ∈ (sriLayers .sdm v1 v2).1, l ∉ (sriLayers .sdm v1 v2).2 := by
-  intro l h1 h2
-  simp only [sriLayers, List.mem_range, List.mem_range'] at h1 h2
-  obtain ⟨i, _, e⟩ := h2
-  omega
+/-- With SDM the two SRIs never share a layer. -/
+theorem multiPanelSriLayers_sdm_disjoint (cp : Nat) (i2 : Bool) (v1 v2 lmax : Nat)
+    (a b : List Nat) (h : multiPanelSriLayers .sdm cp i2 v1 v2 lmax = some (a, some b)) :
+    ∀ l ∈ a, l ∉ b := by
+  unfold multiPanelSriLayers at h
+  split at h
+  · split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      intro l h1 h2
+      simp only [List.mem_range, List.mem_range'] at h1 h2
+      obtain ⟨i, _, e⟩ := h2
+      omega
+    · simp at h
+  · split at h
+    · split at h
+      · simp at h
+      · simp at h
+    · simp at h
 
 /-- Two indicated SRIs name SRS resources with the same number of SRS antenna ports
 (`nrofSRS-Ports`). -/
@@ -659,26 +681,91 @@ theorem sriTransmission_before (t c : List Nat) (x : Nat) (h : sriTransmission t
   exact this
 
 /-- The PUSCH uses the SRS ports of the indicated resources. -/
-@[req "REQ-38214-6.1.1.1-063" "REQ-38214-6.1.1.2-040"]
+@[req "REQ-38214-6.1.1.1-063"]
 def puschAntennaPorts (indicatedResourcePorts : List (List Nat)) : List Nat :=
   indicatedResourcePorts.flatten
+
+/-- Non-codebook PUSCH antenna ports: the SRS port of the `(i+1)`-th resource of the set is
+`1000 + i`, and the PUSCH uses the ports of the indicated resources. -/
+@[req "REQ-38214-6.1.1.2-040"]
+def indicatedSrsAntennaPorts (indicatedPositions : List Nat) : List Nat :=
+  indicatedPositions.map (1000 + ·)
 
 /-- One-to-one mapping of the indicated SRIs to DM-RS ports and layers in increasing
 order. -/
 @[req "REQ-38214-6.1.1.2-039"]
 def sriLayerMap (sris : List Nat) : List (Nat × Nat) := sris.zipIdx
 
-/-- Non-codebook SRS resources have one port, occupy the same RBs when simultaneous
-and are not partially overlapped; a set has at most 1, 2, 3, 4 or 8 by
+/-- What schedules a PUSCH: a DCI format or a configured grant. -/
+inductive PuschScheduling where
+  | dci (f : PuschDciFormat)
+  | configuredGrant
+  deriving DecidableEq, Repr
+
+/-- Non-codebook based PUSCH is scheduled by DCI 0_0 or, when at least one SRS resource is
+configured in the set with usage `nonCodebook`, by DCI 0_1, 0_2, 0_3 or a configured grant. -/
+@[req "REQ-38214-6.1.1.2-001" "REQ-38214-6.1.1.2-043"]
+def nonCodebookSchedulable (resources : Nat) : PuschScheduling → Bool
+  | .dci .f00 => true
+  | _ => decide (1 ≤ resources)
+
+/-- Where two SRIs come from: two DCI fields, or `srs-ResourceIndicator` and
+`srs-ResourceIndicator2` of the configured grant. -/
+inductive SriSource where
+  | dciFields
+  | configuredGrantIndicators
+  deriving DecidableEq, Repr
+
+/-- With `multipanelSchemeSDM` or `SFN` and two SRS resource sets, DCI 0_1 and 0_2 carry two SRI
+fields and a configured grant has two SRS resource indicators. -/
+@[req "REQ-38214-6.1.1.2-014"]
+def multiPanelSriSource (s : PanelScheme) (sets : Nat) : PuschScheduling → Option SriSource
+  | .dci .f01 | .dci .f02 => if s != .none && sets == 2 then some .dciFields else none
+  | .configuredGrant => if s != .none && sets == 2 then some .configuredGrantIndicators else none
+  | .dci _ => none
+
+/-- SRS resources of a `nonCodebook` set that are transmitted simultaneously occupy the same
+resource blocks. -/
+@[req "REQ-38214-6.1.1.2-005"]
+def simultaneousSrsRbsOk (rbSets : List (List Nat)) : Bool :=
+  rbSets.all (· == rbSets.headD [])
+
+/-- Resources of a `nonCodebook` set in one carrier do not partially overlap in time: two of
+them use the same symbols or no common symbol. -/
+@[req "REQ-38214-6.1.1.2-006"]
+def nonCodebookSrsTimesOk (symbols : List (List Nat)) : Bool :=
+  symbols.all fun a => symbols.all fun b => a == b || a.all (!b.contains ·)
+
+/-- Non-codebook SRS resources have one port, and a set has at most 1, 2, 3, 4 or 8 of them by
 capability. -/
-@[req "REQ-38214-6.1.1.2-005" "REQ-38214-6.1.1.2-006" "REQ-38214-6.1.1.2-007"
-  "REQ-38214-6.1.1.2-011"]
+@[req "REQ-38214-6.1.1.2-007" "REQ-38214-6.1.1.2-011"]
 def nonCodebookSrsOk (maxResources : Nat) (ports : List Nat) : Bool :=
   [1, 2, 3, 4, 8].contains maxResources && decide (ports.length ≤ maxResources) && ports.all (· == 1)
 
-/-- One associated NZP CSI-RS resource or set per SRS resource set. -/
-@[req "REQ-38214-6.1.1.2-030" "REQ-38214-6.1.1.2-038" "REQ-38214-6.1.1.3-003"]
-def associatedCsiRsOk (associated : List (Option Nat)) : Bool := associated.all (·.isSome)
+/-- At most one NZP CSI-RS resource or resource set is configured for each SRS resource set with
+usage `nonCodebook`; `associated` lists those of each set. -/
+@[req "REQ-38214-6.1.1.2-030"]
+def oneCsiRsPerSrsSet (associated : List (List Nat)) : Bool :=
+  associated.all fun l => decide (l.length ≤ 1)
+
+/-- The higher layer parameters of `SRS-ResourceSet` that name the CSI-RS to measure. -/
+inductive SrsCsiRsParameter where
+  | associatedCsiRs
+  | associatedCsiRsSet
+  deriving DecidableEq, Repr
+
+/-- For a periodic or semi-persistent SRS resource set the CSI-RS resource is named by
+`associatedCSI-RS` and a resource set by `associatedCSI-RS-Set`. -/
+@[req "REQ-38214-6.1.1.2-038"]
+def periodicSrsCsiRsParameter (aperiodicSrs isResourceSet : Bool) : Option SrsCsiRsParameter :=
+  if aperiodicSrs then none
+  else some (if isResourceSet then .associatedCsiRsSet else .associatedCsiRs)
+
+/-- With `txConfig` `nonCodebook` in SBFD operation, every SRS resource set has an associated
+CSI-RS. -/
+@[req "REQ-38214-6.1.1.3-003"]
+def sbfdAssociatedCsiRsOk (cfg : TxConfig) (associated : List (Option Nat)) : Bool :=
+  cfg != .nonCodebook || associated.all (·.isSome)
 
 /-- An SRS resource with `spatialRelationInfo` and a set with `associatedCSI-RS` are not
 combined. -/
@@ -692,16 +779,19 @@ under `42 · 2^max(0, μ−3)` symbols, `μ` the smaller SCS. -/
 def srsPrecoderUpdateExpected (gap muCsi muSrs : Nat) : Bool :=
   decide (42 * 2 ^ (min muCsi muSrs - 3) ≤ gap)
 
-/-- Aperiodic SRS with aperiodic CSI-RS: the SRS request is not `00` and not used across
-carriers or BWPs, the CSI-RS is in the DCI slot, no `typeD` states and no minimum
-scheduling offset. -/
-@[req "REQ-38214-6.1.1.2-034" "REQ-38214-6.1.1.2-035" "REQ-38214-6.1.1.2-036"
-  "REQ-38214-6.1.1.2-037"]
+/-- Aperiodic SRS with aperiodic CSI-RS: the CSI-RS is present when the SRS request is not `00`
+and not used across carriers or BWPs; a request other than `00` is not expected with a minimum
+scheduling offset above 0, and no `typeD` TCI state is configured. -/
+@[req "REQ-38214-6.1.1.2-034" "REQ-38214-6.1.1.2-035" "REQ-38214-6.1.1.2-037"]
 def aperiodicCsiRsForSrs (srsRequest : Nat) (crossScheduling : Bool) (k0Min : Nat)
     (typeDStates : Bool) : Option Bool :=
   if typeDStates then none
   else if srsRequest != 0 && decide (0 < k0Min) then none
   else some (srsRequest != 0 && !crossScheduling)
+
+/-- The CSI-RS of an aperiodic SRS is in the slot of the SRS request field. -/
+@[req "REQ-38214-6.1.1.2-036"]
+def aperiodicCsiRsSlotOk (csiRsSlot srsRequestSlot : Nat) : Bool := csiRsSlot == srsRequestSlot
 
 /-! ### SRS association with symbol types (clause 6.1.1.3) -/
 
@@ -725,9 +815,16 @@ def sriTransmissionOfType (t : SymbolType) (transmissions : List (Nat × SymbolT
 def srsSetOfType (sets : List (Nat × SymbolType)) (t : SymbolType) : List Nat :=
   (sets.filter (·.2 == t)).map (·.1)
 
-/-- With `sbfd-Config2-Transmission` the SRI applies to the sets of both types; with one
-resource in each the SRI field is absent. -/
-@[req "REQ-38214-6.1.1.3-008" "REQ-38214-6.1.1.3-016" "REQ-38214-6.1.1.3-021"]
+/-- With `sbfd-Config2-Transmission` the SRI applies to the sets of both symbol types, otherwise
+to the sets of the symbol type of the PUSCH. -/
+@[req "REQ-38214-6.1.1.3-008" "REQ-38214-6.1.1.3-016"]
+def sriApplicableSets (config2 : Bool) (sets : List (Nat × SymbolType)) (t : SymbolType) :
+    List Nat :=
+  if config2 then sets.map (·.1) else srsSetOfType sets t
+
+/-- With `sbfd-Config2-Transmission` and one SRS resource in the sets of each type, the SRI field
+is absent. -/
+@[req "REQ-38214-6.1.1.3-021"]
 def sriFieldPresent (config2 : Bool) (sbfdResources nonSbfdResources : Nat) : Bool :=
   !config2 || !(sbfdResources == 1 && nonSbfdResources == 1)
 
@@ -744,5 +841,11 @@ def type1GrantOk (setId sri2 precoding2 : Bool) (cfg : TxConfig) : Bool :=
 #guard dci00SpatialRelation [(3, [7, 4]), (1, [9, 2])] = some 2
 #guard sriTransmission [1, 5, 9] [8, 6] = some 5
 #guard srisUsed 2 = some 2 && srisUsed 3 = none
+#guard multiPanelSriLayers .sdm 2 false 2 1 2 = some ([0, 1], some [2])
+#guard multiPanelSriLayers .sfn 2 false 2 2 2 = some ([0, 1], some [0, 1])
+#guard multiPanelSriLayers .sdm 1 false 2 0 2 = some ([0, 1], none)
+#guard multiPanelSriLayers .sdm 3 false 1 1 2 = none
+#guard nonCodebookSrsTimesOk [[12], [12], [13]] && !nonCodebookSrsTimesOk [[12, 13], [13]]
+#guard indicatedSrsAntennaPorts [0, 2] = [1000, 1002]
 
 end FiveGLean.TS38214

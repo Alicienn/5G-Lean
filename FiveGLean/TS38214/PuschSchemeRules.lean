@@ -17,7 +17,6 @@ namespace FiveGLean.TS38214
 
 /-- With `txConfig` set to either value, every uplink DCI format schedules PUSCH
 under that scheme, except format 0_0, which is not tied to a scheme. -/
-@[req "REQ-38214-6.1.1.2-001"]
 theorem puschSchemeFor_configured (cfg : TxConfig) (f : PuschDciFormat) :
     (puschSchemeFor (some cfg) f).isSome = true := by
   cases f <;> rfl
@@ -123,8 +122,7 @@ theorem setsValid_two (a b : Nat) :
     PuschCodebook.setsValid a (some b) = true ↔ 1 ≤ a ∧ b = a := by
   simp [PuschCodebook.setsValid]
 
-@[req "REQ-38214-6.1.1.2-013" "REQ-38214-6.1.1.2-025" "REQ-38214-6.1.1.2-027"
-  "REQ-38214-6.1.1.2-043"]
+@[req "REQ-38214-6.1.1.2-025"]
 theorem setsValid_needs_resource (a : Nat) (b : Option Nat)
     (h : PuschCodebook.setsValid a b = true) : 1 ≤ a := by
   simp only [PuschCodebook.setsValid, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -154,10 +152,10 @@ def carriesSrsRequest (fieldIn02or12 : Bool) : SrsRequestDci → Bool
   | .f02 | .f12 => fieldIn02or12
   | _ => true
 
-/-- A non-codebook SRS precoder may be computed from a set of 2 to 4 NZP CSI-RS
-resources that together form 48, 64 or 128 ports. -/
+/-- A non-codebook SRS precoder may be computed from one associated NZP CSI-RS resource, or
+from a set of 2 to 4 resources that together form 48, 64 or 128 ports. -/
 @[req "REQ-38214-6.1.1.2-029"]
-def aggregatedCsiRsOk (resources ports : Nat) : Bool :=
-  decide (2 ≤ resources ∧ resources ≤ 4) && [48, 64, 128].contains ports
+def srsPrecoderCsiRsOk (resources ports : Nat) : Bool :=
+  resources == 1 || (decide (2 ≤ resources ∧ resources ≤ 4) && [48, 64, 128].contains ports)
 
 end FiveGLean.TS38214

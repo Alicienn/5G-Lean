@@ -28,8 +28,10 @@ def fieldsUsed : Codepoint → Option (List Nat)
 /-- The rank is within `maxRank` (or `maxRankDCI-0-2`). -/
 def rankValid (maxRank rank : Nat) : Bool := decide (1 ≤ rank ∧ rank ≤ maxRank)
 
-/-- `txConfig = codebook` needs an SRS resource, and two sets have as many resources each. -/
-@[req "REQ-38214-6.1.1.1-017" "REQ-38214-6.1.1.1-019"]
+/-- Codebook and non-codebook transmission need an SRS resource, and two sets have as many
+resources each. -/
+@[req "REQ-38214-6.1.1.1-017" "REQ-38214-6.1.1.1-019" "REQ-38214-6.1.1.2-013"
+  "REQ-38214-6.1.1.2-027"]
 def setsValid (first : Nat) (second : Option Nat) : Bool :=
   decide (1 ≤ first) && second.all (· == first)
 
