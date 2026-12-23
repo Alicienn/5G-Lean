@@ -117,3 +117,12 @@ each other's declarations). They are now on the right ones.
 |-----------|-----|
 | 5.9.1.1-002 and -003 | describe what the network may put in the MCCH message and system information; no UE rule |
 | 5.9.3.3-001, 5.9.3.4-001, 5.10.3.2-001, 5.10.3.3-001 | lead-ins |
+
+## Removed by the re-read of clauses 5.1, 5.4 and 5.6
+
+| Sentences | Why |
+|-----------|-----|
+| 5.1.2-004 | terminology ("radio bearer" covers SRB, DRB and MRB), encoded as a constant list only |
+| 5.3.5.1-001, 5.3.5.2-001 | what the network may do; no UE rule |
+| 5.4.3.4-001 | lead-in |
+| 5.6.1.2-001 | requirement on the network, encoded as the identity function |

@@ -148,3 +148,21 @@ lines of its clause. Defects found and rewritten:
   the `SIB20` cases that send it again.
 
 The rewritten model has one reader, its author.
+
+## Re-read of clauses 5.1, 5.4 and 5.6
+
+Defects found and rewritten:
+
+* `stopT316` cleared the RLF report when T316 was not running and kept it when
+  the UE had no fast MCG recovery report, the opposite of 5.4.3.3;
+* two modules each for the releases of 5.4.3.4 and for the failure of 5.4.3.5,
+  with string lists for the releases;
+* the default configurations of 5.4.2.3 were strings and the reconfiguration was
+  not run;
+* a too large capability message without segmentation was "not possible",
+  whereas 5.6.1.3 submits it;
+* band combination filtering ignored the per-band maxima, the `eutra` RAT type
+  and uplink releases as fallbacks; several fields were identity functions or
+  theorems restating a definition.
+
+The rewritten models have one reader, their author.

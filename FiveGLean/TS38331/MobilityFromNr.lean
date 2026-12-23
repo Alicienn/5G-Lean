@@ -21,23 +21,40 @@ inductive Target where
 
 structure Command where
   target : Target
-  nasSecurityParam : Bool := false
+  /-- `nas-SecurityParamFromNR`. -/
+  nasSecurityParam : Option Nat := none
   voiceFallback : Bool := false
   emergencyFallback : Bool := false
   deriving Repr, DecidableEq
 
-/-- The UE state the procedure reads and changes. -/
+/-- The global cell identity of the PSCell, or else its physical identity and
+carrier frequency. -/
+inductive PsCellId where
+  | global (cgi : Nat)
+  | physical (pci frequency : Nat)
+  deriving Repr, DecidableEq
+
+def psCellId (cgi : Option Nat) (pci frequency : Nat) : PsCellId :=
+  match cgi with
+  | some g => .global g
+  | none => .physical pci frequency
+
+structure RlfReport where
+  elapsedT316 : Option Nat := none
+  pscell : Option PsCellId := none
+  other : List Nat := []
+  deriving Repr, DecidableEq
+
+/-- The UE state the reception of the command reads and changes. -/
 structure State where
   t310 : Bool := false
   t312 : Bool := false
+  /-- The elapsed time of T316, while it runs. -/
   t316 : Option Nat := none
   t390 : Bool := false
-  rlfReportForMcgRecovery : Bool := false
-  rlfReportElapsedT316 : Option Nat := none
-  rlfReportPscell : Option Nat := none
-  rlfReportStored : Bool := false
-  pscell : Option Nat := none
-  successHoConfigured : Bool := false
+  supportsFastMcgReport : Bool := false
+  pscell : Option PsCellId := none
+  rlfReport : Option RlfReport := none
   deriving Repr, DecidableEq
 
 /-! ## Reception (5.4.3.3) -/
@@ -45,60 +62,82 @@ structure State where
 @[req "REQ-38331-5.4.3.3-002" "REQ-38331-5.4.3.3-003" "REQ-38331-5.4.3.3-008"]
 def stopTimers (s : State) : State := { s with t310 := false, t312 := false, t390 := false }
 
-/-- A running T316 stops; its elapsed time and the PSCell go into the RLF
-report, or the report is cleared if it did not run. -/
+/-- A running T316 stops. With fast MCG recovery reporting, its elapsed time
+and the PSCell go into the RLF report; without it, the report is cleared. -/
 @[req "REQ-38331-5.4.3.3-004" "REQ-38331-5.4.3.3-005" "REQ-38331-5.4.3.3-006"
   "REQ-38331-5.4.3.3-007"]
 def stopT316 (s : State) : State :=
   match s.t316 with
+  | none => s
   | some elapsed =>
-    if s.rlfReportForMcgRecovery then
-      { s with t316 := none, rlfReportElapsedT316 := some elapsed, rlfReportPscell := s.pscell }
-    else { s with t316 := none }
-  | none =>
-    { s with rlfReportStored := false, rlfReportElapsedT316 := none, rlfReportPscell := none }
+    if s.supportsFastMcgReport then
+      { s with t316 := none,
+               rlfReport := some { s.rlfReport.getD {} with
+                 elapsedT316 := some elapsed, pscell := s.pscell } }
+    else { s with t316 := none, rlfReport := none }
 
-structure Outcome where
-  state : State
-  barringActionsPerformed : Bool
-  towards : Target
-  nasForwarded : Bool
+inductive Out where
+  /-- The actions of clause 5.3.14.4, when barring by T390 ends. -/
+  | barringAlleviation
+  | mobilityInitiated (towards : Target)
+  | forwardNasSecurityParam (value : Nat)
+  | accessTarget (rat : Target)
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.4.3.3-009" "REQ-38331-5.4.3.3-014"]
-def onCommand (s : State) (c : Command) : Outcome :=
-  { state := stopTimers (stopT316 s), barringActionsPerformed := s.t390,
-    towards := c.target, nasForwarded := c.nasSecurityParam }
-
+/-- The upper layers learn of the mobility and get the NAS security parameter,
+if included. -/
 @[req "REQ-38331-5.4.3.3-010" "REQ-38331-5.4.3.3-011" "REQ-38331-5.4.3.3-012"
   "REQ-38331-5.4.3.3-013"]
-theorem command_targets_its_rat (s : State) (c : Command) :
-    (onCommand s c).towards = c.target ∧ (onCommand s c).nasForwarded = c.nasSecurityParam :=
-  ⟨rfl, rfl⟩
+def toUpperLayers (c : Command) : List Out :=
+  .mobilityInitiated c.target :: c.nasSecurityParam.toList.map .forwardNasSecurityParam
+
+@[req "REQ-38331-5.4.3.3-009" "REQ-38331-5.4.3.3-014"]
+def onCommand (s : State) (c : Command) : State × List Out :=
+  (stopTimers (stopT316 s),
+    (if s.t390 then [.barringAlleviation] else []) ++ toUpperLayers c ++ [.accessTarget c.target])
 
 theorem no_radio_timer_after_command (s : State) (c : Command) :
-    (onCommand s c).state.t310 = false ∧ (onCommand s c).state.t312 = false ∧
-      (onCommand s c).state.t316 = none := by
+    (onCommand s c).1.t310 = false ∧ (onCommand s c).1.t312 = false ∧
+      (onCommand s c).1.t316 = none := by
+  unfold onCommand stopTimers stopT316
   refine ⟨rfl, rfl, ?_⟩
-  simp only [onCommand, stopTimers, stopT316]
-  cases s.t316 with
-  | none => rfl
-  | some e => dsimp only; split <;> rfl
+  cases h : s.t316 <;> simp [h]
+  split <;> rfl
 
 /-! ## Success (5.4.3.4) -/
 
-/-- What the source side releases, in order. -/
-@[req "REQ-38331-5.4.3.4-003" "REQ-38331-5.4.3.4-005" "REQ-38331-5.4.3.4-006"
-  "REQ-38331-5.4.3.4-007"]
-def releaseSteps : List String :=
-  ["reset MAC", "stop timers", "release ran-NotificationAreaInfo", "release AS security context",
-    "release radio resources"]
+/-- What the source side holds. -/
+structure Source where
+  /-- Numbers of the running timers. -/
+  timers : List Nat := []
+  ranNotificationArea : Option Nat := none
+  /-- The AS security keys. -/
+  keys : List Nat := []
+  rlc : List Nat := []
+  macConfigured : Bool := false
+  /-- Radio bearers with a PDCP and SDAP entity. -/
+  bearers : List Nat := []
+  appLayerConfigs : List Nat := []
+  /-- `VarAppLayerIdleConfig` and `VarAppLayerPLMN-ListConfig`. -/
+  appLayerVariables : List Nat := []
+  appLayerReports : List Nat := []
+  appLayerReporting : Bool := false
+  csiLog : List Nat := []
+  successHoConfigured : Bool := false
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.4.3.4-001" "REQ-38331-5.4.3.4-002" "REQ-38331-5.4.3.4-008"]
-def onSuccess (s : State) (t : Target) (t316WasRunning : Bool) : List String :=
-  (if !t316WasRunning && s.successHoConfigured && t == .eutra then
-      ["determine successful handover report"] else [])
-    ++ releaseSteps ++ ["release PDCP and SDAP entities"]
+inductive SourceOut where
+  | determineSuccessHoReport
+  | resetMac
+  | appLayerReleased (configs : List Nat)
+  | connectionReleased (cause : String)
+  deriving Repr, DecidableEq
+
+/-- The successful handover report is determined for E-UTRA when T316 was not
+running and `successHO-Config` was configured. -/
+@[req "REQ-38331-5.4.3.4-002"]
+def successReportDue (s : Source) (t : Target) (t316WasRunning : Bool) : Bool :=
+  !t316WasRunning && s.successHoConfigured && t == .eutra
 
 /-- All timers stop but the ones that outlive the RAT change. -/
 @[req "REQ-38331-5.4.3.4-004"]
@@ -107,11 +146,60 @@ def survivingTimers (running : List Nat) : List Nat :=
 
 theorem only_three_survive (l : List Nat) : ∀ t ∈ survivingTimers l, t = 325 ∨ t = 330 ∨ t = 400 := by
   intro t ht
-  simpa [or_assoc] using (List.mem_filter.mp ht).2
+  simp [survivingTimers, List.mem_filter] at ht
+  omega
 
-theorem report_only_without_t316 (s : State) (t : Target) :
-    "determine successful handover report" ∉ onSuccess s t true := by
-  simp [onSuccess, releaseSteps]
+/-- The notification area, the security context and the radio resources go. -/
+@[req "REQ-38331-5.4.3.4-003" "REQ-38331-5.4.3.4-005" "REQ-38331-5.4.3.4-006"
+  "REQ-38331-5.4.3.4-007"]
+def releaseRadio (s : Source) : Source × List SourceOut :=
+  ({ s with ranNotificationArea := none, keys := [], rlc := [], macConfigured := false },
+    [.resetMac])
+
+@[req "REQ-38331-5.4.3.4-008"]
+def releaseBearers (s : Source) : Source := { s with bearers := [] }
+
+/-- With an application layer measurement configuration: upper layers are told,
+the configurations and unsent reports go. -/
+@[req "REQ-38331-5.4.3.4-009" "REQ-38331-5.4.3.4-010" "REQ-38331-5.4.3.4-011"
+  "REQ-38331-5.4.3.4-012"]
+def releaseAppLayer (s : Source) : Source × List SourceOut :=
+  if s.appLayerConfigs.isEmpty then (s, [])
+  else ({ s with appLayerConfigs := [], appLayerVariables := [], appLayerReports := [],
+                 appLayerReporting := false }, [.appLayerReleased s.appLayerConfigs])
+
+@[req "REQ-38331-5.4.3.4-013"]
+def discardCsiLog (s : Source) : Source := { s with csiLog := [] }
+
+/-- The connection release is indicated with cause `other` to E-UTRA with a NAS
+security parameter and to UTRA. -/
+@[req "REQ-38331-5.4.3.4-014"]
+def releaseCause (c : Command) : Option String :=
+  match c.target with
+  | .eutra => c.nasSecurityParam.map fun _ => "other"
+  | .utraFdd => some "other"
+
+/-- The actions of the source side after a successful handover. -/
+def onSuccess (s : Source) (c : Command) (t316WasRunning : Bool) : Source × List SourceOut :=
+  let radio := releaseRadio { s with timers := survivingTimers s.timers }
+  let app := releaseAppLayer (releaseBearers radio.1)
+  (discardCsiLog app.1,
+    (if successReportDue s c.target t316WasRunning then [.determineSuccessHoReport] else [])
+      ++ radio.2 ++ app.2 ++ (releaseCause c).toList.map .connectionReleased)
+
+theorem report_only_without_t316 (s : Source) (t : Target) :
+    successReportDue s t true = false := rfl
+
+theorem releaseAppLayer_empties (s : Source) : (releaseAppLayer s).1.appLayerConfigs = [] := by
+  unfold releaseAppLayer
+  split
+  · next h => exact List.isEmpty_iff.1 h
+  · rfl
+
+theorem no_app_layer_left (s : Source) (c : Command) (b : Bool) :
+    (onSuccess s c b).1.appLayerConfigs = [] :=
+  releaseAppLayer_empties (releaseBearers (releaseRadio
+    { s with timers := survivingTimers s.timers }).1)
 
 /-! ## Failure (5.4.3.5) -/
 
@@ -122,42 +210,56 @@ inductive Failure where
   deriving Repr, DecidableEq
 
 inductive Recovery where
-  | toIdle
-  /-- Back to the source configuration, then re-establishment. -/
-  | reestablish
+  /-- Actions upon going to `RRC_IDLE` with the given cause. -/
+  | toIdle (cause : String)
+  /-- Back to the source PCell configuration, then re-establishment. -/
+  | revertAndReestablish (sourceConfig : Nat)
   deriving Repr, DecidableEq
 
 structure CellSearch where
   suitableSelected : Bool
-  /-- No suitable cell, but an acceptable one for an ongoing emergency
-  call. -/
-  acceptableForEmergency : Bool
+  /-- With no suitable cell, an acceptable one supporting emergency calls was
+  selected. -/
+  acceptableForEmergency : Bool := false
+  ongoingEmergencyCall : Bool := false
   deriving Repr, DecidableEq
 
-/-- A voice or emergency fallback that fails to connect looks for an E-UTRA
-cell and goes to idle if it finds one; every other failure goes back to the
-source and re-establishes. -/
-@[req "REQ-38331-5.4.3.5-003" "REQ-38331-5.4.3.5-004" "REQ-38331-5.4.3.5-005"]
-def recovery (f : Failure) (c : Command) (search : CellSearch) : Recovery :=
-  if f = .cannotConnect ∧ (c.voiceFallback || c.emergencyFallback) = true
-      ∧ (search.suitableSelected || search.acceptableForEmergency) = true then .toIdle
-  else .reestablish
-
-@[req "REQ-38331-5.4.3.5-002"]
+/-- Handover failure information is stored for E-UTRA when the UE supports the
+inter-RAT report. -/
+@[req "REQ-38331-5.4.3.5-002" "REQ-38331-5.4.3.5-008"]
 def storesHoFailure (c : Command) (supportsReport : Bool) : Bool :=
   c.target == .eutra && supportsReport
 
-theorem ordinary_mobility_reestablishes (f : Failure) (c : Command) (s : CellSearch)
+@[req "REQ-38331-5.4.3.5-006" "REQ-38331-5.4.3.5-007" "REQ-38331-5.4.3.5-009"
+  "REQ-38331-5.4.3.5-010"]
+def backToSource (sourceConfig : Nat) : Recovery := .revertAndReestablish sourceConfig
+
+/-- After a fallback that failed to connect, an E-UTRA cell found ends in
+`RRC_IDLE`; none found goes back to the source. -/
+@[req "REQ-38331-5.4.3.5-003" "REQ-38331-5.4.3.5-004" "REQ-38331-5.4.3.5-005"]
+def afterFallbackSearch (search : CellSearch) (sourceConfig : Nat) : Recovery :=
+  if search.suitableSelected || (search.acceptableForEmergency && search.ongoingEmergencyCall)
+  then .toIdle "RRC connection failure"
+  else .revertAndReestablish sourceConfig
+
+def recovery (f : Failure) (c : Command) (search : CellSearch) (sourceConfig : Nat) : Recovery :=
+  if f = .cannotConnect ∧ (c.voiceFallback || c.emergencyFallback) = true then
+    afterFallbackSearch search sourceConfig
+  else backToSource sourceConfig
+
+theorem ordinary_mobility_reestablishes (f : Failure) (c : Command) (s : CellSearch) (n : Nat)
     (h₁ : c.voiceFallback = false) (h₂ : c.emergencyFallback = false) :
-    recovery f c s = .reestablish := by
-  simp [recovery, h₁, h₂]
+    recovery f c s n = .revertAndReestablish n := by
+  simp [recovery, backToSource, h₁, h₂]
 
 theorem idle_only_after_connection_failure (f : Failure) (c : Command) (s : CellSearch)
-    (h : recovery f c s = .toIdle) : f = .cannotConnect := by
+    (n : Nat) (cause : String) (h : recovery f c s n = .toIdle cause) : f = .cannotConnect := by
   unfold recovery at h
   split at h
-  · rename_i hc
-    exact hc.1
-  · cases h
+  · next hc => exact hc.1
+  · simp [backToSource] at h
+
+#guard recovery .cannotConnect { target := .eutra, voiceFallback := true }
+  { suitableSelected := false, acceptableForEmergency := true } 4 = .revertAndReestablish 4
 
 end FiveGLean.TS38331.MobNr
