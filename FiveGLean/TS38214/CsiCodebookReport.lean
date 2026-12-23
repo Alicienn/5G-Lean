@@ -182,7 +182,6 @@ def usesDopplerBasis (n4 : Nat) : Option Bool :=
 def offsetIndex (d : Nat) : Option Nat := if d = 0 then none else some (d - 1)
 
 /-- The joint transmission codebooks: `N_L ∈ {1, 2, 4}` port or beam combinations. -/
-@[req "REQ-38214-5.2.2.2.9-003"]
 def combinationCountValid (n : Nat) : Bool := n == 1 || n == 2 || n == 4
 
 /-- Every CSI-RS resource of the set has `2 N1 N2` ports. -/

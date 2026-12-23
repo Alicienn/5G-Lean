@@ -27,7 +27,6 @@ def cjtPsPortsValid (ntrp ports : Nat) : Bool :=
 
 /-- Table 5.2.2.2.9-1: the `(α₁,…,α_{N_TRP})` of
 `paramCombination-CJT-PS-alpha-r18`, as fractions. -/
-@[req "REQ-38214-5.2.2.2.9-003"]
 def cjtAlphas : Nat → Nat → Option (List (Nat × Nat))
   | 1, 1 => some [(1, 2)]
   | 1, 2 => some [(3, 4)]
@@ -51,6 +50,15 @@ def cjtAlphas : Nat → Nat → Option (List (Nat × Nat))
   | 4, 4 => some [(1, 1), (1, 1), (1, 1), (1, 1)]
   | _, _ => none
 
+/-- The combinations configured by `paramCombination-CJT-PS-alpha-r18`: its `N_L ∈ {1,2,4}`
+elements each give `(α₁,…,α_{N_TRP})` through Table 5.2.2.2.9-1, `αₙ` being that of resource
+`n`. -/
+@[req "REQ-38214-5.2.2.2.9-003"]
+def cjtPsConfiguredCombos (ntrp : Nat) (elements : List Nat) :
+    Option (List (List (Nat × Nat))) :=
+  if CsiCodebookReport.combinationCountValid elements.length then elements.mapM (cjtAlphas ntrp)
+  else none
+
 /-- Table 5.2.2.2.9-2: `(M, β)` of `paramCombination-CJT-PS-r18`. -/
 @[req "REQ-38214-5.2.2.2.9-022" "REQ-38214-5.2.2.2.9-023" "REQ-38214-5.2.2.2.9-024"
   "REQ-38214-5.2.2.2.9-025"]
@@ -62,7 +70,7 @@ def cjtPsMBetaLow : Nat → Option (Nat × (Nat × Nat))
   | _ => none
 
 /-- Table 5.2.2.2.9-2, all rows. -/
-@[req "REQ-38214-5.2.2.2.9-004" "REQ-38214-5.2.2.2.9-016" "REQ-38214-5.2.2.2.9-026"]
+@[req "REQ-38214-5.2.2.2.9-004" "REQ-38214-5.2.2.2.9-026"]
 def cjtPsMBeta (k : Nat) : Option (Nat × (Nat × Nat)) :=
   if k = 5 then some (2, (3, 4)) else cjtPsMBetaLow k
 
@@ -126,7 +134,7 @@ up to 4. -/
 def cjtPsRankAllowed (r : Fin 16) (v : Nat) : Bool := eRankAllowed r v
 
 /-- The CSI-RS resource selection of the CJT port selection codebook. -/
-@[req "REQ-38214-5.2.2.2.9-071" "REQ-38214-5.2.2.2.9-072" "REQ-38214-5.2.2.2.9-073"]
+@[req "REQ-38214-5.2.2.2.9-072"]
 def cjtPsSelected (restricted : Bool) (ntrp bitmap : Nat) : List Nat :=
   cjtSelected restricted ntrp bitmap
 
@@ -138,7 +146,6 @@ def cjtPsReported {α : Type*} [DecidableEq α] (positions : List α) (k3 : α �
   cjtReported positions k3 s
 
 /-- Over `υ` layers `K^NZ - υ` coefficients are reported. -/
-@[req "REQ-38214-5.2.2.2.9-251" "REQ-38214-5.2.2.2.9-252"]
 theorem cjtPsReported_total {α : Type*} [DecidableEq α] (positions : List α)
     (k3 : Nat → α → Bool) (s : Nat → α) (v : Nat)
     (h : ∀ l < v, s l ∈ positions ∧ k3 l (s l) = true) :
@@ -152,8 +159,6 @@ variable {K : Type*} [Field K]
 
 /-- With unit modulus phases and distinct ports per resource a column has squared
 norm `γ`, summed over the selected resources. -/
-@[req "REQ-38214-5.2.2.2.9-263" "REQ-38214-5.2.2.2.9-264" "REQ-38214-5.2.2.2.9-267"
-  "REQ-38214-5.2.2.2.9-276"]
 theorem cjtPsColumnNorm_eq (n0 : Nat) (half L : Nat → Nat) (m : Nat → Nat → Nat)
     (p1 s sc : Nat → Nat → K) (χ χc : Nat → K) (hχ : ∀ j < n0, χc j * χ j = 1)
     (hm : ∀ j < n0, ∀ i < L j, m j i < half j)
@@ -167,8 +172,6 @@ theorem cjtPsColumnNorm_eq (n0 : Nat) (half L : Nat → Nat) (m : Nat → Nat �
   rw [hχ j hj', one_mul, r17ColumnNorm_eq (m j) (hm j hj') (hinj j hj')]
 
 /-- The precoding matrices for `υ` layers have unit total power. -/
-@[req "REQ-38214-5.2.2.2.9-258" "REQ-38214-5.2.2.2.9-259" "REQ-38214-5.2.2.2.9-260"
-  "REQ-38214-5.2.2.2.9-261"]
 theorem cjtPsCodebook_power (n0 v : Nat) (hv : (v : K) ≠ 0) (half L : Nat → Nat)
     (m : Nat → Nat → Nat) (p1 s sc : Nat → Nat → Nat → K) (χ χc : Nat → K)
     (hχ : ∀ j < n0, χc j * χ j = 1) (hm : ∀ j < n0, ∀ i < L j, m j i < half j)
@@ -181,6 +184,23 @@ theorem cjtPsCodebook_power (n0 v : Nat) (hv : (v : K) ≠ 0) (half L : Nat → 
               (fun k => p1 l j (k / L j) * sc l j k)) = 1 :=
   layers_power v hv _ _ hγ
     (fun l _ => cjtPsColumnNorm_eq n0 half L m (p1 l) (s l) (sc l) χ χc hχ hm hinj)
+
+/-- The precoding matrix of `υ` layers: the columns `[W¹ … W^υ]`, with the square of the number
+by whose root it is divided. -/
+@[req "REQ-38214-5.2.2.2.9-258" "REQ-38214-5.2.2.2.9-259" "REQ-38214-5.2.2.2.9-260"]
+def cjtPsColumns {α : Type*} (columns : List α) : Option (List α × Nat) :=
+  if 1 ≤ columns.length ∧ columns.length ≤ 4 then some (columns, columns.length) else none
+
+/-- The column of one layer: for each selected resource the block of its first polarisation and
+then of its second, with the square `γ` of the number by whose root the column is divided. -/
+@[req "REQ-38214-5.2.2.2.9-261" "REQ-38214-5.2.2.2.9-263" "REQ-38214-5.2.2.2.9-264" "REQ-38214-5.2.2.2.9-267"]
+def cjtPsColumn {V : Type*} (ω : K) (t : Nat) (d : Nat → Nat) (beam : Nat → Nat → V)
+    (n0 : Nat) (L : Nat → Nat) (M : Nat) (p1 : Nat → K) (k3 : Nat → Nat → Nat → Bool)
+    (y : Nat → K) (p2 φ : Nat → Nat → Nat → K) (s sc : Nat → Nat → K) : List (V × K) × K :=
+  ((List.range n0).flatMap fun j =>
+      cjtPolarisationEntries ω t d beam L M p1 k3 y p2 φ j 0 ++
+        cjtPolarisationEntries ω t d beam L M p1 k3 y p2 φ j 1,
+    cjtGamma n0 L p1 s sc)
 
 end Precoder
 
@@ -201,7 +221,7 @@ def r19PsValid (M N R : Nat) : Bool := r17ValidN M N && r17ValidR M R
 
 /-- `typeII-PortSelectionRI-Restriction-r19`; the codebook is that of clause
 5.2.2.2.7. -/
-@[req "REQ-38214-5.2.2.2.9-285" "REQ-38214-5.2.2.2.9-286" "REQ-38214-5.2.2.2.9-287"]
+@[req "REQ-38214-5.2.2.2.9-285" "REQ-38214-5.2.2.2.9-286"]
 def r19PsRankAllowed (r : Fin 16) (v : Nat) : Bool := r17RankAllowed r v
 
 /-! ### Predicted PMI: configuration -/
