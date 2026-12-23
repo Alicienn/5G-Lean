@@ -2178,3 +2178,163 @@ link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-379	FiveGLean.TS38331.FieldMisc.
 link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-380	FiveGLean.TS38331.FieldMisc.ntnUeTime	dda6e29a93e70d73	cfb1a756382c49a5	41dbac465b43828f	indicated + delayToReferencePoint
 link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-490	FiveGLean.TS38331.FieldMisc.notified	88f757c9458eebc1	c08cb9521ed1752d	170a11e1ac44e447	f == .other
 link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-491	FiveGLean.TS38331.FieldMisc.notified	d948f4d5caa439b4	c08cb9521ed1752d	170a11e1ac44e447	f == .other
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-492	FiveGLean.TS38331.FieldMisc.notified	bececae9e2e8bf40	c08cb9521ed1752d	170a11e1ac44e447	f == .other
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-381	FiveGLean.TS38331.FieldMisc.reference_time_excluded	399bd3b1fd32a716	5ed758cb7baff613	767ba759a56f92cb	notified .referenceTime = false ∧ modifiesValueTag .referenceTime = false
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-058	FiveGLean.TS38331.FieldMisc.multicastBandwidth	9399c2cdda9bde64	51ee33a40b954f21	bfa535651921cf33	FieldPhy.decodeRiv riv
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-382	FiveGLean.TS38331.FieldMisc.receiveFdmTdm	3a0589180a4da7da	1e3d703112443846	084195f9c5203e43	{ fdmTdm := some v, slotBased := none }
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-383	FiveGLean.TS38331.FieldMisc.receiveSlotBased	8fc5807eed06d450	ce650758f1172685	9c7b9b4481452deb	{ fdmTdm := none, slotBased := some v }
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-372	FiveGLean.TS38331.FieldMisc.activatedFailureRs	3b5b2980d3e7eff0	de1bb0f2cf14c4a2	e2b622779cc79133	sets.flatMap fun set => if set.length ≤ maxPerSet then set else []
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-373	FiveGLean.TS38331.FieldMisc.monitoredFor	c5c17f8052e451dc	9296a5464338fa0c	4c587afda8c02087	| .beamFailure => (false, true)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-374	FiveGLean.TS38331.FieldMisc.monitoredFor	ee8bd9ca4f560728	9296a5464338fa0c	4c587afda8c02087	| .rlf => (true, false)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-298	FiveGLean.TS38331.FieldMisc.additionalPrbOffset	5e587bb5dca80dbb	b7d895b872aba8a1	38822b90016f3597	configured.getD 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-002	FiveGLean.TS38331.FieldMisc.mayAssumeSimilarBeams	455ecc2e9ed58727	bb8047c396bc46ac	66e67e930ea0bfab	associated1 == associated2
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-062	FiveGLean.TS38331.FieldMisc.executesAfterFailure	81d596d7a4f537b4	3c49a0fc2dea1354	ef8277d2cd7313ef	attemptCondReconfig && selectedIsCandidate && firstSelection
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-063	FiveGLean.TS38331.FieldMisc.selectSkCounter	e4d05210d0a8fb57	fea9582cf808195d	0aae18560937e1ab	| c :: rest => some (c, rest)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-081	FiveGLean.TS38331.FieldMisc.qOffsetTemp	218f7279dc5ada45	7ffd8b9f64c04f69	25e6bf17ab9ea08f	| none => .infinity
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-139	FiveGLean.TS38331.FieldMisc.redCapExclusive	7bd506afb9096099	48e5c82ffed1ef52	21aa337e7e3988c3	!(redCap && eRedCap)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-179	FiveGLean.TS38331.FieldMisc.ssbAssociation	213948ad82a8ec11	441b3fc1a3a4e245	642fe40d8fc8e64b	candidateIds.zip ssbResources
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-011	FiveGLean.TS38331.FieldPhy.decodeRiv	6ae485c503c53fa7	4800a4c358a95668	1a720617367fb74b	if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-419	FiveGLean.TS38331.FieldPhy.decodeRiv	b2c9457f9b6c5591	4800a4c358a95668	1a720617367fb74b	if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-420	FiveGLean.TS38331.FieldPhy.decodeRiv	b2c9457f9b6c5591	4800a4c358a95668	1a720617367fb74b	if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-421	FiveGLean.TS38331.FieldPhy.decodeRiv	b2c9457f9b6c5591	4800a4c358a95668	1a720617367fb74b	if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.1-029	FiveGLean.TS38331.FieldPhy.reducedBandwidth	80a598a3aacb6d3f	beea366ac26807fd	9cba5225accbbc6f	if twelve then (15, 12) else (25, 20)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-418	FiveGLean.TS38331.FieldPhy.reducedBandwidth	c148b2a5a5957df8	beea366ac26807fd	9cba5225accbbc6f	if twelve then (15, 12) else (25, 20)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-016	FiveGLean.TS38331.FieldPhy.failureDetectionValid	501fa3f51f838a63	54b0e0e1aac1e7b7	a1457a39f14b145b	decide (resources ≤ 8)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-496	FiveGLean.TS38331.FieldPhy.spsSettings	e60cb4697755de1d	9dc1dc425032f560	702d6c33c72c0197	if lowSe then lowSeTable else table
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-497	FiveGLean.TS38331.FieldPhy.spsSettings	67b7917bea6ad7f9	9dc1dc425032f560	702d6c33c72c0197	if lowSe then lowSeTable else table
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-498	FiveGLean.TS38331.FieldPhy.spsSettings	c9469a2d31eed526	9dc1dc425032f560	702d6c33c72c0197	extended.getD harq
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-018	FiveGLean.TS38331.FieldPhy.prioritisation	276886aab0901b22	7383932bfb87476d	27ea3bb91fc4c98f	if slicingOverrides then slicing else accessIdentity
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-019	FiveGLean.TS38331.FieldPhy.prioritisation	aed42a2dffbfcfe6	7383932bfb87476d	27ea3bb91fc4c98f	if slicingOverrides then slicing else accessIdentity
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-020	FiveGLean.TS38331.FieldPhy.prioritisation	97be03e50d8c5b99	7383932bfb87476d	27ea3bb91fc4c98f	if slicingOverrides then slicing else accessIdentity
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-021	FiveGLean.TS38331.FieldPhy.msg3Repetition	2fb0ae3d87c9b3b7	765534a4e9abceb0	df25f121947a2e73	mcs.getD [0, 1, 2, 3, 4, 5, 6, 7]
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-022	FiveGLean.TS38331.FieldPhy.msg3Repetition	f57ee104d3172470	765534a4e9abceb0	df25f121947a2e73	repetitions.getD [1, 2, 3, 4]
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-023	FiveGLean.TS38331.FieldPhy.secondPrachOccasions	e7d6c4fbf913d1fa	cc0ffa4706d02d0d	84e86414d57de923	if indicatedSbfdCfra then sbfdRachConfig else none
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-127	FiveGLean.TS38331.FieldPhy.peiValid	e0c268115ee9e51e	158e9aa1d4b3dae9	77117b926df48713	decide (perPei ≤ ns) || perPei % ns == 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-128	FiveGLean.TS38331.FieldPhy.epreValid	1c20e81e90809f3d	b20bd81633979128	3e6fe57e2391e16f	decide (wus - ss ≤ 3 ∧ ss - wus ≤ 3)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-129	FiveGLean.TS38331.FieldPhy.epreValid	46e2ec261e19c491	b20bd81633979128	3e6fe57e2391e16f	decide (-6 ≤ ss - wus ∧ ss - wus ≤ 0)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-130	FiveGLean.TS38331.FieldPhy.epreValid	1c20e81e90809f3d	b20bd81633979128	3e6fe57e2391e16f	decide (wus - ss ≤ 3 ∧ ss - wus ≤ 3)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-131	FiveGLean.TS38331.FieldPhy.epreValid	46e2ec261e19c491	b20bd81633979128	3e6fe57e2391e16f	decide (-6 ≤ ss - wus ∧ ss - wus ≤ 0)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-132	FiveGLean.TS38331.FieldPhy.overlaidSequencePresent	e914de2cfddceea2	afbb8e4de09be8d3	f37c659f57c1fbd7	!(fr1 && overlaid == 16 / m) || present
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-143	FiveGLean.TS38331.FieldPhy.ssbParametersValid	327a54b98599a618	8e5b3ee463a5527a	96a71f9b9e45ac13	ssbFrequency || !ssbParameters
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-144	FiveGLean.TS38331.FieldPhy.referenceCellValid	6e07edc1172c9f69	fa156d6bc7973636	248233d36d19d15b	!(isSCell || isPSCell) || activated
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-146	FiveGLean.TS38331.FieldPhy.nsValid	48da4d3a6ba46c55	be8b87fc28001e88	72072a3052c1ec33	if c.applicable then [55, 57, 1].contains c.ns else c.ns == 1
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-149	FiveGLean.TS38331.FieldPhy.bandFor	6988894d91a9784d	be5bb7bbaff3b38f	b1bc0f3678d82f4b	listed.find? supported.contains
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-151	FiveGLean.TS38331.FieldPhy.aerialAwareBandFor	0d60a28295636ffb	993a3789ed725541	4aa19518ab453b8f	| true, some bands => bandFor bands supported
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-147	FiveGLean.TS38331.FieldPhy.maximumPower	ad7a53c334e2448a	32af77974b043ebb	a2ed65902b7b855b	else fr1Limits.foldl min
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-148	FiveGLean.TS38331.FieldPhy.maximumPower	c7de21b3eeef8871	32af77974b043ebb	a2ed65902b7b855b	if fr2 then rfLimit
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-152	FiveGLean.TS38331.FieldPhy.maximumPower	c7de21b3eeef8871	32af77974b043ebb	a2ed65902b7b855b	if fr2 then rfLimit
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-227	FiveGLean.TS38331.FieldPhy.countsForSiChange	8082a01df5e1cad0	ac4fad7c49a2c97d	91198d17f7fe5587	f == .other
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-228	FiveGLean.TS38331.FieldPhy.countsForSiChange	783b7391427e23b2	ac4fad7c49a2c97d	91198d17f7fe5587	f == .other
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-231	FiveGLean.TS38331.FieldPhy.countsForSiChange	bdb7779803356469	ac4fad7c49a2c97d	91198d17f7fe5587	f == .other
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-229	FiveGLean.TS38331.FieldPhy.validity_duration_rule	f76576d4e3d814dd	e03ad0db873ba7eb	68bc30540d10cc47	validityUpdateValid true epochTime taInfo ephemeris = (epochTime || taInfo || ephemeris)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-232	FiveGLean.TS38331.FieldPhy.ta_changes_not_notified	4b10a5f172f7d71a	c25520db57467b45	2699b05369234e73	countsForSiChange .taCommonDrift = false
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-233	FiveGLean.TS38331.FieldPhy.ta_changes_not_notified	787c843a2a85f344	c25520db57467b45	2699b05369234e73	countsForSiChange .taCommonDriftVariant = false
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-234	FiveGLean.TS38331.FieldPhy.mayIncludeTaReport	f3d10dc9db56d07e	e82d4b49a896062b	5969ce8bad7c9c5b	configured && cgSdt
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-248	FiveGLean.TS38331.FieldPhy.monitorsPagingInInitialBwp	152c6614e974c38b	31071991d6f25b82	b94645c391f1e6b7	!s.idle && !s.t319aRunning && s.cgSdtSelected && s.extendedCgSdtPeriodicity
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-249	FiveGLean.TS38331.FieldPhy.monitorsPagingInInitialBwp	152c6614e974c38b	31071991d6f25b82	b94645c391f1e6b7	!s.idle && !s.t319aRunning && s.cgSdtSelected && s.extendedCgSdtPeriodicity
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-423	FiveGLean.TS38331.FieldPhy.coresetId	d561caee1dcec01e	11326548c964c8fc	814e7dfe693216c7	r16.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-425	FiveGLean.TS38331.FieldPhy.symbolBitmap	183230879384a66b	f18d1d2eb47b0661	271e5ab8f9473c93	if extendedCp then bits.take (bits.length - 2) else bits
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-426	FiveGLean.TS38331.FieldPhy.searchSpaceIdValid	72516617ac26c0b1	a7687029358908ac	c48cfce33d96900f	id != 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-290	FiveGLean.TS38331.FieldPhy.dlDataToUlAck	b7559ccaa935f483	bce62153981886e2	44fc691eb36c35af	extended.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-294	FiveGLean.TS38331.FieldPhy.format3Prbs	e0cb66824effd0de	36123b54dcd4fa7b	16178a8ec797c4d7	if formatV1610Configured then none else some nrofPrbs
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-291	FiveGLean.TS38331.FieldPhy.spatialIndex	83876eaa49433f4e	7594d1f861867eea	791810fbd8fca11b	if cyclical then repetition % 2 else repetition / 2 % 2
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-305	FiveGLean.TS38331.FieldPhy.puschSrsSetIndex	d14ccdd9aa2b3fa7	cfa3a477b04394ac	25847ca8ce190ad7	if occasions ≤ 2 then occasion % 2 else spatialIndex cyclical occasion
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-295	FiveGLean.TS38331.FieldPhy.interlaceValid	1f127c761b8e970f	90d6e65576992d1a	87a5da513e0d500f	[1, 9, 5].any fun x => interlace1 == (interlace0 + x) % 10
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-296	FiveGLean.TS38331.FieldPhy.resourceSetValid	ae9b26b464439ef0	c63442b47c34c185	dcc07cb3f3aab847	payload ≤ maxPayload
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-297	FiveGLean.TS38331.FieldPhy.resourceSetValid	fb6e839c2b30a637	c63442b47c34c185	dcc07cb3f3aab847	resources ≤ (if setId = 0 then 32 else 8)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-303	FiveGLean.TS38331.FieldPhy.mappingTypesConsistent	d383b999e4855af2	c339b4e8ed523a81	c6c539124912a673	a.others == b.others
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-304	FiveGLean.TS38331.FieldPhy.mappingTypesConsistent	d383b999e4855af2	c339b4e8ed523a81	c6c539124912a673	a.others == b.others
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-306	FiveGLean.TS38331.FieldPhy.puschMcsTable	dadc81f3b397d760	0ea576931f8853be	212b6c5af58b8ecb	if transformPrecoding then precoded.getD 64 else table
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-307	FiveGLean.TS38331.FieldPhy.puschMcsTable	6f9f8565281bf930	0ea576931f8853be	212b6c5af58b8ecb	precoded.getD 64
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-308	FiveGLean.TS38331.FieldPhy.betaOffsetBits	c292777a53a5aad1	09dba44679a76b29	baeaf96bdba6ffd7	if priorityPresent then 1 else 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-309	FiveGLean.TS38331.FieldPhy.betaOffsetBits	9c326462ea160840	09dba44679a76b29	baeaf96bdba6ffd7	if dynamic then (if twoBits then 2 else 1) else 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-310	FiveGLean.TS38331.FieldPhy.betaOffsetBits	b8650002b0c6b278	09dba44679a76b29	baeaf96bdba6ffd7	if dynamic then (if twoBits then 2 else 1) else 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-501	FiveGLean.TS38331.FieldPhy.srsField	1c33f4b2bad96f64	7aa658d664d76451	59ea38b167dc89d3	extended.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-502	FiveGLean.TS38331.FieldPhy.srsField	cfe059d14c2cc4df	7aa658d664d76451	59ea38b167dc89d3	extended.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-505	FiveGLean.TS38331.FieldPhy.srsField	d063c33c319e5f3a	7aa658d664d76451	59ea38b167dc89d3	extended.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-503	FiveGLean.TS38331.FieldPhy.srsResourceMapping	f3dac95957b8b25a	eec2c49b6dca3579	d9ef42e15621f9cb	else if r16 then .r16 else .base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-504	FiveGLean.TS38331.FieldPhy.srs_r17_rules	942a553a8134899e	f1c2d98755887f98	ad089a0061a63b6f	r16 = false ∧ srsResourceMapping r16 true = .r17 ∧ nrofSymbols % repetitionFactor = 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-506	FiveGLean.TS38331.FieldPhy.triggersSrs	0c6c83109c1e02df	a9aafab24cc03aaa	7a80c62d237f048f	codepoint == configured || additional.contains codepoint
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-507	FiveGLean.TS38331.FieldPhy.triggersSrs	a4daf26156dcd352	a9aafab24cc03aaa	7a80c62d237f048f	codepoint == configured || additional.contains codepoint
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-342	FiveGLean.TS38331.FieldRach.resolve	71dbd3fd7ddb7fbc	e86f6027e65778a5	718bc0dbcde3030f	if s.additional then s.sameAdditional else s.bwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-343	FiveGLean.TS38331.FieldRach.resolve	bab83e9b32afcb44	e86f6027e65778a5	718bc0dbcde3030f	if s.additional then s.sameAdditional else s.bwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-348	FiveGLean.TS38331.FieldRach.resolve	fbe404c7a5e2ef70	e86f6027e65778a5	718bc0dbcde3030f	s.own.orElse fun _ => if s.additional then s.sameAdditional else s.bwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-349	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	71dbd3fd7ddb7fbc	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-353	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	4f57ebe97a49ff06	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-356	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	0be2c7195bc2e5e9	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-358	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	71dbd3fd7ddb7fbc	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-352	FiveGLean.TS38331.FieldRach.plain_uses_bwp	25ae29abe846bee9	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-355	FiveGLean.TS38331.FieldRach.plain_uses_bwp	c158bb02b296451b	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-359	FiveGLean.TS38331.FieldRach.plain_uses_bwp	6ecea37c3f84390a	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-362	FiveGLean.TS38331.FieldRach.plain_uses_bwp	04064172ddf50129	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-325	FiveGLean.TS38331.FieldRach.resolveAdditional	71dbd3fd7ddb7fbc	c002159285cfd8d0	16480da8abbe45eb	resolve { own, additional := true, sameAdditional }
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-361	FiveGLean.TS38331.FieldRach.resolveAdditional	71dbd3fd7ddb7fbc	c002159285cfd8d0	16480da8abbe45eb	resolve { own, additional := true, sameAdditional }
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-346	FiveGLean.TS38331.FieldRach.msgATargetPower	30e0577fbc7ee062	77d8eb52c6b149d3	208b0ddd57f2160f	own.getD bwpFourStep
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-344	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-351	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-354	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-357	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-360	FiveGLean.TS38331.FieldRach.allowed_only_if	6687940d661e2ddf	70f613482aa57acd	b2c64d9796b6225b	(present = true → c.fourStepConfigured = false ∨ c.separateOccasions = true)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-347	FiveGLean.TS38331.FieldRach.allowedWithoutFourStep	8196a7f0673639d4	6e6a1e880c6ad651	1adbac0f6e4c77ef	!present || !c.fourStepConfigured
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-338	FiveGLean.TS38331.FieldRach.validTargetPower	c0fb20d479585bea	2e63db871682548e	20eb849c04f4464b	dbm % 2 == 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-345	FiveGLean.TS38331.FieldRach.validTargetPower	9c60eed203f6efff	2e63db871682548e	20eb849c04f4464b	dbm % 2 == 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-337	FiveGLean.TS38331.FieldRach.prachIndex	c747162ffe739a56	dcb6d8d5450e6a84	bd5363df644e825b	extended.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-350	FiveGLean.TS38331.FieldRach.treatedAsExtendedIndex	b4bacc866d8f85b8	f28205134739a20a	0418c7df6da93413	decide (256 ≤ value ∧ value ≤ 262)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-340	FiveGLean.TS38331.FieldRach.responseWindow	1039901f72c47698	cd079f33908c6277	b1fff86f5f40278f	(v1700.orElse fun _ => v1610).getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-339	FiveGLean.TS38331.FieldRach.usedOutsideEarlySync	004c094e1928f8dd	a46026933e6c0149	4e7a31856795e5eb	if earlySync then none else value
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-341	FiveGLean.TS38331.FieldRach.usedOutsideEarlySync	004c094e1928f8dd	a46026933e6c0149	4e7a31856795e5eb	if earlySync then none else value
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-322	FiveGLean.TS38331.FieldRach.multipleOfSsbPerOccasion	61c21ea08b8c1f11	70868f220d4cbc4f	d0c69882bd91c9b7	ssbPerOccasion.all fun n => preambles % n == 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-334	FiveGLean.TS38331.FieldRach.multipleOfSsbPerOccasion	281ec96abcc83a07	70868f220d4cbc4f	d0c69882bd91c9b7	ssbPerOccasion.all fun n => preambles % n == 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-323	FiveGLean.TS38331.FieldRach.validTwoStepPreambles	74c1883b04344e84	56bff7b4ee63af9d	a95a71aa16950587	decide (twoStep + fourStepPerSsb ≤ perSsb)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-318	FiveGLean.TS38331.FieldRach.rootLengthValid	92e6dc04a7516613	0232d938857807a0	908abe74787fea83	dedicatedFormatLength.all (rootSequenceLength == ·)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-319	FiveGLean.TS38331.FieldRach.rootSequenceIndex	64ddc318c182d5df	e1df7f8be535999e	5e50b05c5637b42f	r16.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-140	FiveGLean.TS38331.FieldRach.preambleGroup	08749d58fe580ca7	a608278d4425a0bb	8b8aecbffd161037	if bits < threshold then .a else .b
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-320	FiveGLean.TS38331.FieldRach.preambleGroup	e825343d75387c3b	a608278d4425a0bb	8b8aecbffd161037	if bits < threshold then .a else .b
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-327	FiveGLean.TS38331.FieldRach.preambleGroup	4b2bafb007f607cc	a608278d4425a0bb	8b8aecbffd161037	if bits < threshold then .a else .b
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-141	FiveGLean.TS38331.FieldRach.eligibleSsbs	10d5d053ec310917	d47668fab2501831	259dba193e516c17	(measured.filter fun m => decide (m.2 > threshold)).map (·.1)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-321	FiveGLean.TS38331.FieldRach.eligibleSsbs	10d5d053ec310917	d47668fab2501831	259dba193e516c17	(measured.filter fun m => decide (m.2 > threshold)).map (·.1)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-324	FiveGLean.TS38331.FieldRach.eligibleSsbs	10d5d053ec310917	d47668fab2501831	259dba193e516c17	(measured.filter fun m => decide (m.2 > threshold)).map (·.1)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-142	FiveGLean.TS38331.FieldRach.separateMsgAParameter	b02a74444a53a6c9	04eb6f36b829be45	bdd3fd1165b6e9ab	own.getD bwpTwoStep
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-328	FiveGLean.TS38331.FieldRach.cfraResourceFor	cf78d090a257f357	422d382bd8de0813	983064b7510604d3	resources.find? (·.beam == beam)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-336	FiveGLean.TS38331.FieldRach.cfraResourceFor	a9cb085844068221	422d382bd8de0813	983064b7510604d3	resources.find? (·.beam == beam)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-330	FiveGLean.TS38331.FieldRach.cfraGeneric	6c3471496095e4e9	2a1616d3fd092b81	3428f827d143cc5b	preambleReceivedTargetPower := common.preambleReceivedTargetPower,
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-329	FiveGLean.TS38331.FieldRach.ignoredWithRepetition	2c8f011071c3be35	23642a17c77cfc17	7854dee03275128f	if cfraRepetition then none else value
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-331	FiveGLean.TS38331.FieldRach.secondOccasions	e40195be64959bbf	1da6fd89090f809b	82bfe79bd41a63ef	configured && sbfdAware
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-332	FiveGLean.TS38331.FieldRach.secondOccasions	ae1e10a656296cab	1da6fd89090f809b	82bfe79bd41a63ef	configured && sbfdAware
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-333	FiveGLean.TS38331.FieldRach.preambleCount	8a1b1b16b29890c9	1db0a2a017cef9f3	8ed19d36802c4833	else if occasions then some 64 else none
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-335	FiveGLean.TS38331.FieldRach.msgAValue	6635f835cc60658b	7fe9b53fceaf11ea	342864e2cfc247d3	configured.getD 0
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-210	FiveGLean.TS38331.FieldRach.msgAPuschConfig	95361f274b94f616	39801fce325f6da3	0b70237c0b4544d3	selected.or initial
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-212	FiveGLean.TS38331.FieldRach.msgAResources	f5f0eab35fdcd30b	d7ab21c909283bb2	ceca84918c92106f	if redCap then c.redCapInitialBwp.orElse fun _ => c.initialBwp else c.initialBwp
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-211	FiveGLean.TS38331.FieldRach.msgAResourcesFor	942013d258cd95f4	6c292bd82fecb38e	b16e397cbbd41083	| .a => groupA
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-213	FiveGLean.TS38331.FieldRach.msgAResourcesFor	014cdfe4ae6462b5	6c292bd82fecb38e	b16e397cbbd41083	| .b => groupB
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-214	FiveGLean.TS38331.FieldRach.msgAMappingType	18c0b5237c7f4dd6	ea95860bef7af609	97ec99ee9273a55b	configured.getD ofTimeDomainAllocation
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-216	FiveGLean.TS38331.FieldRach.msgATimeDomain	8a38dba5f4efe213	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-217	FiveGLean.TS38331.FieldRach.msgATimeDomain	b331ed76763f9efd	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-218	FiveGLean.TS38331.FieldRach.msgATimeDomain	629dfae4af6fac3c	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-215	FiveGLean.TS38331.FieldRach.msgAAlpha	fa30a0bb797e6554	fb46fa8e3daa90de	af7c46feb9b2e937	(msgA.orElse fun _ => msg3).getD 1
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-494	FiveGLean.TS38331.FieldRest.releaseTriggers	2dac8f30480f5fb9	a95972ef08557cda	a523f2303c07a617	configured.filter fun t => !(release ++ releaseExt).contains t
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-499	FiveGLean.TS38331.FieldRest.mayInterrupt	ca3de3ea2658d900	c5e7163c206eefda	cd1145d1f9c3f487	indicated == cell && hasPusch && sameCellGroup && srsOngoing
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-500	FiveGLean.TS38331.FieldRest.mayInterrupt	ab54e83933a709b9	c5e7163c206eefda	cd1145d1f9c3f487	indicated == cell && hasPusch && sameCellGroup && srsOngoing
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-511	FiveGLean.TS38331.FieldRest.ssbIndices	dc40f32f492b5bf9	1323b6a183c16dbc	11d997e80967860f	filterMap fun p => if p.2 then some p.1 else none
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-512	FiveGLean.TS38331.FieldRest.ssbIndices	1724c298f83984f4	1323b6a183c16dbc	11d997e80967860f	filterMap fun p => if p.2 then some p.1 else none
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-513	FiveGLean.TS38331.FieldRest.taReportTriggersSr	c4846cdabc2493a1	92eff35c2fbc2315	b4c94fb7f032a65b	configured && reportTriggered
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-514	FiveGLean.TS38331.FieldRest.periodicity	27ae54f1d59bccbd	24636e5a981da761	cf662d128396632f	v1530.getD base
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-517	FiveGLean.TS38331.FieldRest.centre	eac1649e908ddc2f	19c2cbb64edd01d6	3abcda7bf21b4daf	(lowest.low + highest.high) / 2
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-518	FiveGLean.TS38331.FieldRest.extendedGridScs	5ddff61f22102d6c	ffa577dbff0c14dd	afb90af7bb9dcb9b	else (nearestLower carriers frequency).map (·.scs)
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-516	FiveGLean.TS38331.FieldRest.dcLocations	83ada088ce32bf95	84ddde63991d29db	f6b9ff966380a62f	if activeUplinks = 1 && defaultFromActive then locations.take 1 else locations
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-520	FiveGLean.TS38331.FieldRest.reportedBwpId	b1a58ce7f89bd628	80b7ce2e069d6ac3	9dfcf5182243e323	if reportedDeactivated then none else some bwpId
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-521	FiveGLean.TS38331.FieldRest.mayReportDeactivated	7a71aee3a93ae7f6	a19bacbf0ac57bc4	828b3419486cb983	!isPCell
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-522	FiveGLean.TS38331.FieldRest.secondPaAllowed	54125c0e532d38a9	0ff1198f705888c4	eabbf5c11715445b	!firstDeactivated && !secondDeactivated
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.6.2-001	FiveGLean.TS38331.FieldRest.requestedSibs	25c9edeb0fb5d38a	18f13c8597c42fa2	45c5dca0c2e95a37	| .notRequested _ => none
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.6.2-002	FiveGLean.TS38331.FieldRest.logicalChannel	ec721956d3ec4c2c	2b03050b041bf5e5	58aadc8b269ea66f	v1800.getD r16
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.6.2-003	FiveGLean.TS38331.FieldRest.presenceUnchanged	662d137d34012026	d48c4b6da01eeb00	da51b1e82c87470f	!established || old.isSome == new.isSome
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.6.2-004	FiveGLean.TS38331.FieldRest.applySidelink	6d56b8bc831be763	53bdf78b063161cd	5574b7a3e5d76937	if full then new else new ++ stored.filter
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-066	FiveGLean.TS38331.FieldSched.effectiveHarq	fc35fd12ea973b7b	7c99dbf4be353898	89c6e8d584331daf	override c.slots e.slots
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-067	FiveGLean.TS38331.FieldSched.effectiveHarq	48c8157b2fa83c85	7c99dbf4be353898	89c6e8d584331daf	override c.harqOffset e.harqOffset
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-068	FiveGLean.TS38331.FieldSched.effectiveHarq	82dc8eecedc7b5ab	7c99dbf4be353898	89c6e8d584331daf	override c.harqOffset2 e.harqOffset2
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-072	FiveGLean.TS38331.FieldSched.effectiveHarq	d47f5f5f5f167d95	7c99dbf4be353898	89c6e8d584331daf	override c.harqProcesses e.harqProcesses
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-074	FiveGLean.TS38331.FieldSched.effectiveTransmission	6a9d5cb19137b182	08fbe516901906b6	404bce2cbfc7a8c3	override c.periodicity e.periodicity
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-075	FiveGLean.TS38331.FieldSched.effectiveTransmission	075e727ff53c27fd	08fbe516901906b6	404bce2cbfc7a8c3	override c.precodingAndLayers e.precodingAndLayers
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-076	FiveGLean.TS38331.FieldSched.effectiveTransmission	aad85878792bc544	08fbe516901906b6	404bce2cbfc7a8c3	override c.repK e.repK
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-078	FiveGLean.TS38331.FieldSched.effectiveTransmission	c4f1574ea8aaed46	08fbe516901906b6	404bce2cbfc7a8c3	override c.timeDomainAllocation e.timeDomainAllocation
+link	38331-ec750847-5566eb.c	ok	REQ-38331-6.3.2-079	FiveGLean.TS38331.FieldSched.effectiveOffset	d25757016221f480	99043bda3c8c080e	cda425589c0ab647	override c.timeDomainOffset e.timeDomainOffset
