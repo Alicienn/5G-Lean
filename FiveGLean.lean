@@ -248,6 +248,7 @@ import FiveGLean.TS38202.Model
 import FiveGLean.TS38202.Combinations
 import FiveGLean.TS38202.Tests
 import FiveGLean.TS38212.Crc
+import FiveGLean.TS38212.CsiBits
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
 import FiveGLean.TS38212.Ldpc
@@ -255,6 +256,7 @@ import FiveGLean.TS38212.Polar
 import FiveGLean.TS38212.SmallBlock
 import FiveGLean.TS38212.RateMatching
 import FiveGLean.TS38212.Dci
+import FiveGLean.TS38212.DciSize
 import FiveGLean.TS38212.Uci
 import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
@@ -347,6 +349,10 @@ import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.Links
+import FiveGLean.TS38212.TableRows
+import FiveGLean.TS38212.PrecodingTypes
+import FiveGLean.TS38212.PrecodingTables
+import FiveGLean.TS38212.PrecodingChecks
 import FiveGLean.TS38212.AntennaPortTypes
 import FiveGLean.TS38212.UlAntennaPorts
 import FiveGLean.TS38212.DlAntennaPorts
