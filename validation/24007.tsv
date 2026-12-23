@@ -163,3 +163,14 @@ link	24007-d1c83466-8687a9	ok	REQ-24007-11.2.5-004	FiveGLean.TS24007.MessageDesc
 link	24007-d1c83466-8687a9	ok	REQ-24007-11.2.3.2.3.2.2-004	FiveGLean.TS24007.Sequenced.cnFirstAfterRedirection	8b261956e213ef7e	613721900e0fdeb8	b04932d5ca58888f	cnStep .mmCcSs ms (some nsdFromRedirection) nsd
 link	24007-d1c83466-8687a9	ok	REQ-24007-11.2.3.2.3.2.2-005	FiveGLean.TS24007.Sequenced.cnFirstAfterRedirection	9c1253bb90959a20	613721900e0fdeb8	b04932d5ca58888f	cnStep .mmCcSs ms (some nsdFromRedirection) nsd
 link	24007-d1c83466-8687a9	ok	REQ-24007-11.2.3.2.3.2.2-006	FiveGLean.TS24007.Sequenced.cnFirstAfterRedirection	dfd4e843d0e725cc	613721900e0fdeb8	b04932d5ca58888f	cnStep .mmCcSs ms (some nsdFromRedirection) nsd
+check	24007-b66a68e9-418cc2	aud-ef4aad20	2026-12-23	578a6ca3c0c5dc4c
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.1.1.3-001	FiveGLean.TS24007.MessageDesc.WellFormed	8983effbe5d740f9	4d44b684a49607c0	599140e760d56c6f	∀ d ∈ m.nonImperative, d.shape.format.hasIEI = true
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-005	FiveGLean.TS24007.Sequenced.msStep	2504e45572c68241	0b55ef70b93776ac	557be9cbb71b13eb	modulus .rel99OrLater
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-004	FiveGLean.TS24007.Sequenced.msStep	30a3a81f17083add	0b55ef70b93776ac	557be9cbb71b13eb	(s.vsd f + 1) % s.modulo f
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.1-005	FiveGLean.TS24007.diagnoseMessageTypeRel98	d3422a2bad11e6e0	4f233e2a782631f0	42c681cb419fae43	else if !implemented mt then .notImplemented
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-001	FiveGLean.TS24007.parseNonImperative	0fda2b95037a280a	8b0869340d8ce38b	db43a2847b523a2f	parseIEs cls bs.length bs
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-005	FiveGLean.TS24007.diagnosePresence	2fb492e87e010a3c	5fa2820b354c3689	6feafe6b729187ef	| some true, false => some (.missingConditional d.name)
+probe	24007-b66a68e9-418cc2	hollow	REQ-24007-11.2.4-011	FiveGLean.TS24007.MessageDesc.SingleIEIPerIE	37c7a51660b1ebfa	678e501758247e2b	76e47a029c5471f3	type 1 TV IEs have a half-octet IEI that ieiOctet? drops, so two type 1 IEs with the same IEI satisfy the predicate
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.2.1-009	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	69418e91d4fb3169	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-010	FiveGLean.TS24007.diagnoseNonImperative	cace3833977b7c60	bf5c04400697b6e7	91b9fcbdb5335617	descs.filterMap fun d => diagnosePresence d (isPresent d ies) (staticCondition d ies)
+probe	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.3-005	FiveGLean.TS24007.TI.flag_disambiguates	3080adc59865a5ee	21ed6ea7b0ba0cad	fad2accb1d80d1ef	receivedKey ⟨flagFor true, v⟩ ≠ receivedKey ⟨flagFor false, v⟩
