@@ -192,7 +192,6 @@ deliveries, losses, TNL restarts) and PDU session inputs:
   SETUP RESPONSE;
 * each processed message was received while the gate's phase, the phase of its interface node, was
   `.up`. -/
-@[req "REQ-38413-8.7.1.1-001"]
 theorem joint_gated_needs_setup (kindI : LinkKind) (cgI : Iface.GnbCfg) (caI : Iface.AmfCfg)
     (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (ig ia : Hdr) (is : List JIn) :
     let j := ((joint kindI cgI caI kind cg ca ig ia).run (joint kindI cgI caI kind cg ca ig ia).init is).1

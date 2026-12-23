@@ -668,6 +668,8 @@ inductive EmergencyCase where
   | initialRegistration (emergencyServices : Bool)
   | mobilityUpdate
   | serviceRequest
+  /-- After a primary authentication: on the network side only after a failed one, on
+  the UE side after any one. -/
   | afterFailedAuth
   deriving DecidableEq, Repr
 
@@ -717,7 +719,7 @@ def nullCommandEps (n26 s1Supported : Bool) (case : EmergencyCase) (c : Smc.Comm
 /-- A REGISTRATION REQUEST whose ngKSI is not a valid current context of the
 AMF: the AMF indicates the new mapped context (type "mapped" and the KSI of the
 source system, `sourceKsi`) or, for emergency, ngKSI "000". -/
-@[req "REQ-24501-5.4.2.2-017" "REQ-24501-5.4.2.2-018" "REQ-24501-5.4.2.2-019"]
+@[req "REQ-24501-5.4.2.2-018" "REQ-24501-5.4.2.2-019"]
 def ngksiForUnknown (sourceKsi : Option (Fin 7)) (emergencyNull : Bool) : Option Ksi :=
   if emergencyNull then some ⟨.native, 0⟩ else sourceKsi.map fun v => ⟨.mapped, v⟩
 

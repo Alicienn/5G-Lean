@@ -333,11 +333,10 @@ emergency registration, MINT and satellite IEs, PEIPS, access technology utiliza
 control, LP-WUSPS and LP-WUS status. -/
 @[req "REQ-24501-5.4.4.3-011" "REQ-24501-5.4.4.3-012" "REQ-24501-5.4.4.3-013"
   "REQ-24501-5.4.4.3-014" "REQ-24501-5.4.4.3-015" "REQ-24501-5.4.4.3-031" "REQ-24501-5.4.4.3-032"
-  "REQ-24501-5.4.4.3-033" "REQ-24501-5.4.4.3-034" "REQ-24501-5.4.4.3-068" "REQ-24501-5.4.4.3-071"
-  "REQ-24501-5.4.4.3-075" "REQ-24501-5.4.4.3-076" "REQ-24501-5.4.4.3-078" "REQ-24501-5.4.4.3-084"
-  "REQ-24501-5.4.4.3-085" "REQ-24501-5.4.4.3-086" "REQ-24501-5.4.4.3-087" "REQ-24501-5.4.4.3-088"
-  "REQ-24501-5.4.4.3-089" "REQ-24501-5.4.4.3-090" "REQ-24501-5.4.4.3-091" "REQ-24501-5.4.4.3-070"
-  "REQ-24501-5.4.4.3-074"]
+  "REQ-24501-5.4.4.3-033" "REQ-24501-5.4.4.3-034" "REQ-24501-5.4.4.3-071" "REQ-24501-5.4.4.3-075"
+  "REQ-24501-5.4.4.3-076" "REQ-24501-5.4.4.3-078" "REQ-24501-5.4.4.3-084" "REQ-24501-5.4.4.3-085"
+  "REQ-24501-5.4.4.3-086" "REQ-24501-5.4.4.3-087" "REQ-24501-5.4.4.3-088" "REQ-24501-5.4.4.3-089"
+  "REQ-24501-5.4.4.3-090" "REQ-24501-5.4.4.3-091" "REQ-24501-5.4.4.3-070" "REQ-24501-5.4.4.3-074"]
 def applyOther (cfg : UeConfig) (f : UeFacts) (s : UeStore) (c : Cmd) : UeStore :=
   { s with fullName := upd s.fullName c.fullName, shortName := upd s.shortName c.shortName, localTimeZone := upd s.localTimeZone c.localTimeZone, universalTime := upd s.universalTime c.universalTime, daylightSaving := upd s.daylightSaving c.daylightSaving, serviceArea := upd s.serviceArea c.serviceAreaList, ladn := updLadn s.ladn c.ladn, extLadn := updLadn s.extLadn c.extLadn, truncatedTmsi := upd s.truncatedTmsi c.truncatedTmsi, mico := upd s.mico c.mico, smsAllowed := match c.sms with | some b => some b | none => s.smsAllowed, oacd := match c.oacd with | some [] => none | some l => some l | none => s.oacd, t3447 := if f.serviceGapControl then upd s.t3447 c.t3447 else s.t3447, ueRadioCapId := if racsOk f then (if c.ueRadioCapIdDeletion then none else upd s.ueRadioCapId c.ueRadioCapId) else s.ueRadioCapId, emergencyRegistered := s.emergencyRegistered || c.emergencyRegistered, disasterPlmns := if f.supportsMint && c.disasterPlmns.isSome then (if cfg.storeDisasterPlmns then c.disasterPlmns else none) else s.disasterPlmns, disasterRoamWait := if f.supportsMint then upd s.disasterRoamWait c.disasterRoamWait else s.disasterRoamWait, disasterReturnWait := if f.supportsMint then upd s.disasterReturnWait c.disasterReturnWait else s.disasterReturnWait, dcMaxTimeOffset := upd s.dcMaxTimeOffset c.dcMaxTimeOffset, peips := if f.supportsPeips then upd s.peips c.peips else s.peips, atuc := if f.supportsAtuc then (match c.atuc with | some a => a | none => s.atuc) else s.atuc, lpWusps := if f.supportsLpWusps then (match c.lpWusps with | some a => a | none => s.lpWusps) else s.lpWusps, lpWusEnabled := if f.supportsLpWusDisabling then (match c.lpWus with | some e => e | none => true) else s.lpWusEnabled }
 
@@ -371,9 +370,9 @@ def rejectedOuts (cfg : UeConfig) (c : Cmd) : List UeOut :=
 /-- The reaction to the CAG information list received in a CAG information list IE or
 an Extended CAG information list IE (clause 5.4.4.3, in SNPN access operation mode the
 content is ignored, clause 5.4.4.5 f)). -/
-@[req "REQ-24501-5.4.4.3-039" "REQ-24501-5.4.4.3-040" "REQ-24501-5.4.4.3-041"
-  "REQ-24501-5.4.4.3-042" "REQ-24501-5.4.4.3-043" "REQ-24501-5.4.4.3-044"
-  "REQ-24501-5.4.4.3-045" "REQ-24501-5.4.4.3-046" "REQ-24501-5.4.4.3-047"]
+@[req "REQ-24501-5.4.4.3-040" "REQ-24501-5.4.4.3-041" "REQ-24501-5.4.4.3-042"
+  "REQ-24501-5.4.4.3-043" "REQ-24501-5.4.4.3-044" "REQ-24501-5.4.4.3-045" "REQ-24501-5.4.4.3-046"
+  "REQ-24501-5.4.4.3-047"]
 def cagReaction (f : UeFacts) : Option CagReaction :=
   match f.cagEntry with
   | some e =>
@@ -405,9 +404,9 @@ def firstOf (l : List (Bool × List UeOut)) : List UeOut :=
 
 /-- The registration procedure that follows the command, for the commands that
 indicate "registration requested" (clause 5.4.4.3), and for SMS over NAS. -/
-@[req "REQ-24501-5.4.4.3-035" "REQ-24501-5.4.4.3-048" "REQ-24501-5.4.4.3-049"
-  "REQ-24501-5.4.4.3-050" "REQ-24501-5.4.4.3-051" "REQ-24501-5.4.4.3-052" "REQ-24501-5.4.4.3-053"
-  "REQ-24501-5.4.4.3-054" "REQ-24501-5.4.4.3-055" "REQ-24501-5.4.4.3-056"]
+@[req "REQ-24501-5.4.4.3-035" "REQ-24501-5.4.4.3-049" "REQ-24501-5.4.4.3-051"
+  "REQ-24501-5.4.4.3-052" "REQ-24501-5.4.4.3-053" "REQ-24501-5.4.4.3-054" "REQ-24501-5.4.4.3-055"
+  "REQ-24501-5.4.4.3-056"]
 def regDecision (cfg : UeConfig) (f : UeFacts) (c : Cmd) : List UeOut :=
   let group := c.nssaiGroup
   let a := c.regRequested && (!c.hasOtherParams && !c.nitz || group || c.partiallyAllowed.isSome)

@@ -206,7 +206,6 @@ theorem gnb_step_acc (cfg : GnbCfg) (ord : ExpiryOrder Tm) (pend : GnbState → 
 
 /-- INITIAL CONTEXT SETUP: at every prefix of every schedule, the NG-RAN node has sent at most as
 many responses as requests it received, and it received at most as many as the AMF sent. -/
-@[req "REQ-38413-8.3.1.2-009" "REQ-38413-8.3.1.3-001" "REQ-38413-8.3.1.3-003"]
 theorem net_ics (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Params)
     (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1
@@ -226,7 +225,6 @@ theorem net_ics (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Par
       (by simp [reqG]) s i) is
 
 /-- UE CONTEXT MODIFICATION: as `net_ics`. -/
-@[req "REQ-38413-8.3.4.3-001" "REQ-38413-8.3.4.4-001"]
 theorem net_mod (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Params)
     (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1
@@ -246,7 +244,6 @@ theorem net_mod (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Par
       (by simp [reqG]) s i) is
 
 /-- UE CONTEXT RELEASE: UE CONTEXT RELEASE COMPLETE only after a UE CONTEXT RELEASE COMMAND, once. -/
-@[req "REQ-38413-8.3.3.2-001" "REQ-38413-8.3.3.2-002"]
 theorem net_release (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Params)
     (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1
@@ -266,7 +263,6 @@ theorem net_release (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca :
       (by simp [reqG]) s i) is
 
 /-- UE CONTEXT SUSPEND (answered by the AMF). -/
-@[req "REQ-38413-8.3.11.2-002" "REQ-38413-8.3.11.3-001"]
 theorem net_suspend (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Params)
     (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1
@@ -279,7 +275,6 @@ theorem net_suspend (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca :
       | inr e => simpa [amf] using amfEnv_susp_acc s e) is
 
 /-- UE CONTEXT RESUME (answered by the AMF). -/
-@[req "REQ-38413-8.3.12.2-003" "REQ-38413-8.3.12.2-004" "REQ-38413-8.3.12.3-001"]
 theorem net_resume (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Params)
     (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1
@@ -292,7 +287,6 @@ theorem net_resume (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : 
       | inr e => simpa [amf] using amfEnv_res_acc s e) is
 
 /-- MT COMMUNICATION HANDLING (answered by the AMF). -/
-@[req "REQ-38413-8.3.13.3-001"]
 theorem net_mt (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm) (ca : Params)
     (is : List UIn) :
     let n := ((ueLink kind cg ord ca).run (ueLink kind cg ord ca).init is).1

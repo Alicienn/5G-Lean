@@ -498,8 +498,7 @@ def removeRejectedSnssai (c : Cmd) (s : Bytes) : Cmd :=
 /-- The Service-level-AA container for the result of the UUAA-MM procedure: the SLAR value
 (success or failure), the CAA-level UAV ID as service-level device ID, the payload with its
 type, and for a C2 authorization payload the C2AR value. -/
-@[req "REQ-24501-5.4.4.2-067" "REQ-24501-5.4.4.2-068" "REQ-24501-5.4.4.2-069"
-  "REQ-24501-5.4.4.2-070"]
+@[req "REQ-24501-5.4.4.2-068" "REQ-24501-5.4.4.2-069" "REQ-24501-5.4.4.2-070"]
 def uuaaContainer (succeeded : Bool) (deviceId payload payloadType : Option Bytes) (c2Payload c2Success : Bool) : UuaaContainer :=
   { slar := some succeeded, deviceId := deviceId, payload := payload, payloadType := if payload.isSome then payloadType else none, c2ar := if payload.isSome && payloadType.isSome && c2Payload then some c2Success else none }
 
@@ -594,8 +593,8 @@ def replacementIe (n : Need) (c : Cmd) : Cmd :=
 with an emergency PDU session: the non-emergency single access PDU sessions of 3GPP access,
 the MA PDU sessions without non-3GPP user plane, and the 3GPP user plane of the MA PDU
 sessions on both accesses. The emergency PDU session is never released. -/
-@[req "REQ-24501-5.4.4.2-055" "REQ-24501-5.4.4.2-056" "REQ-24501-5.4.4.2-057"
-  "REQ-24501-5.4.4.2-058" "REQ-24501-5.4.4.2-059"]
+@[req "REQ-24501-5.4.4.2-056" "REQ-24501-5.4.4.2-057" "REQ-24501-5.4.4.2-058"
+  "REQ-24501-5.4.4.2-059"]
 def smfReleases (cfg : NetConfig) (n : Need) : List SmfAction :=
   if cfg.cagLocalRelease && n.emergencyPdu && (n.cagCellNoneAuthorized || n.nonCagCellOnlyViaCag) then
     n.sessions.filterMap (fun p =>
@@ -614,7 +613,7 @@ def smfReleaseIndicated (cfg : NetConfig) (n : Need) : Bool :=
 /-- The emergency registered bit of the 5GS registration result IE: set when the AMF indicated
 the local release of the sessions to the SMF, and for a UE registered for disaster roaming
 services with an ongoing emergency PDU session. -/
-@[req "REQ-24501-5.4.4.2-060" "REQ-24501-5.4.4.2-061"]
+@[req "REQ-24501-5.4.4.2-061"]
 def emergencyIe (cfg : NetConfig) (n : Need) (c : Cmd) : Cmd :=
   { c with emergencyRegistered := c.emergencyRegistered || smfReleaseIndicated cfg n || n.disasterEmergencyPdu }
 
@@ -622,7 +621,6 @@ def emergencyIe (cfg : NetConfig) (n : Need) (c : Cmd) : Cmd :=
 allowed NSSAI only when the AMF cannot determine an allowed NSSAI: the command with the
 Network slicing indication loses its allowed NSSAI; a command only due to allowed NSSAI changes
 carries no other parameter. -/
-@[req "REQ-24501-5.4.4.2-024" "REQ-24501-5.4.4.2-034"]
 def undeterminedIe (n : Need) (c : Cmd) : Cmd :=
   if !n.allowedUndetermined then c
   else if c.slicingSubscriptionChanged then { c with allowedNssai := none }
@@ -635,8 +633,7 @@ enhanced coverage restriction, end of a disaster condition or redirection to EPC
 a change of SMSF (if the AMF chooses so), a UE radio capability ID deletion, access identity
 1 or 2 information the UE cannot get in the Priority indicator IE. -/
 @[req "REQ-24501-5.4.4.2-012" "REQ-24501-5.4.4.2-016" "REQ-24501-5.4.4.2-017"
-  "REQ-24501-5.4.4.2-021" "REQ-24501-5.4.4.2-024" "REQ-24501-5.4.4.2-026" "REQ-24501-5.4.4.2-027"
-  "REQ-24501-5.4.4.2-034" "REQ-24501-5.4.4.2-064" "REQ-24501-5.4.4.2-078"]
+  "REQ-24501-5.4.4.2-021" "REQ-24501-5.4.4.2-064" "REQ-24501-5.4.4.2-078"]
 def regRequestedBit (cfg : NetConfig) (n : Need) (c : Cmd) : Bool :=
   c.regRequested || n.renegotiate || (n.allowedRelocation && c.allowedNssai.isSome) ||
     (n.partialRelocation && c.partiallyAllowed.isSome) ||
@@ -648,20 +645,24 @@ def regRequestedBit (cfg : NetConfig) (n : Need) (c : Cmd) : Bool :=
 /-- The Signalling connection maintain request bit: "release of N1 NAS signalling
 connection not required" accompanies the registration requested of the enforcement
 cases and of the SMSF change. -/
-@[req "REQ-24501-5.4.4.2-026" "REQ-24501-5.4.4.2-027"]
 def scmrBit (cfg : NetConfig) (n : Need) (c : Cmd) : Option Bool :=
   if n.enforceEcOrDisasterOrEpc || (cfg.registrationForSmsfChange && n.smsfChange) then some true
   else c.scmr
+
+/-- The "registration requested" bit and the Signalling connection maintain request bit
+that accompanies it for the enforcement cases and the change of SMSF. -/
+@[req "REQ-24501-5.4.4.2-026" "REQ-24501-5.4.4.2-027"]
+def indicationBits (cfg : NetConfig) (n : Need) (c : Cmd) : Bool × Option Bool :=
+  (regRequestedBit cfg n c, scmrBit cfg n c)
 
 /-- The content of the command before the bits decided from it: the IEs the UE does not
 support are dropped, the rejected NSSAI and CAG information go into their IE. -/
 @[req "REQ-24501-5.4.4.2-022" "REQ-24501-5.4.4.2-023" "REQ-24501-5.4.4.2-042"
   "REQ-24501-5.4.4.2-047" "REQ-24501-5.4.4.2-048" "REQ-24501-5.4.4.2-049" "REQ-24501-5.4.4.2-050"
-  "REQ-24501-5.4.4.2-052" "REQ-24501-5.4.4.2-063" "REQ-24501-5.4.4.2-073" "REQ-24501-5.4.4.2-074"
-  "REQ-24501-5.4.4.2-075" "REQ-24501-5.4.4.2-076" "REQ-24501-5.4.4.2-079" "REQ-24501-5.4.4.2-082"
-  "REQ-24501-5.4.4.2-083" "REQ-24501-5.4.4.2-084" "REQ-24501-5.4.4.2-085" "REQ-24501-5.4.4.2-086"
-  "REQ-24501-5.4.4.2-087" "REQ-24501-5.4.4.2-006" "REQ-24501-5.4.4.2-020"
-  "REQ-24501-5.4.4.2-077"]
+  "REQ-24501-5.4.4.2-052" "REQ-24501-5.4.4.2-073" "REQ-24501-5.4.4.2-074" "REQ-24501-5.4.4.2-075"
+  "REQ-24501-5.4.4.2-076" "REQ-24501-5.4.4.2-079" "REQ-24501-5.4.4.2-082" "REQ-24501-5.4.4.2-083"
+  "REQ-24501-5.4.4.2-084" "REQ-24501-5.4.4.2-085" "REQ-24501-5.4.4.2-086" "REQ-24501-5.4.4.2-087"
+  "REQ-24501-5.4.4.2-006" "REQ-24501-5.4.4.2-020" "REQ-24501-5.4.4.2-077"]
 def buildContent (cfg : NetConfig) (n : Need) : Cmd :=
   let c1 := ladnConv cfg n.caps n.ladnSingleSnssai n.content
   let c2 := nssrgIe n (nsacIe n (sliceExpiryIe n (replacementIe n c1)))
@@ -672,10 +673,12 @@ def buildContent (cfg : NetConfig) (n : Need) : Cmd :=
 /-- The command the AMF builds. `none` when nothing is to be conveyed (the AMF sends
 parameters, the registration requested indication, or both). Acknowledgement is requested
 unless only the NITZ information is included. -/
-@[req "REQ-24501-5.4.4.2-011" "REQ-24501-5.4.4.2-013"]
+@[req "REQ-24501-5.4.4.2-011" "REQ-24501-5.4.4.2-013" "REQ-24501-5.4.4.2-024"
+  "REQ-24501-5.4.4.2-034"]
 def buildCore (cfg : NetConfig) (n : Need) : Cmd :=
   let c := buildContent cfg n
-  let c3 := { c with regRequested := regRequestedBit cfg n c, scmr := scmrBit cfg n c }
+  let bits := indicationBits cfg n c
+  let c3 := { c with regRequested := bits.1, scmr := bits.2 }
   { c3 with ack := c3.ackRequired }
 
 /-- The command the AMF builds, if there is something to convey. -/
@@ -700,8 +703,8 @@ S-NSSAI requested over `access`: success (allowed over the access of the request
 `partialOnly`, partially allowed over 3GPP access), no rejection; failure or revocation
 (rejected for the failed or revoked NSSAA, over the access of the request, and removed
 from the allowed and partially allowed NSSAI). -/
-@[req "REQ-24501-5.4.4.2-028" "REQ-24501-5.4.4.2-029" "REQ-24501-5.4.4.2-030"
-  "REQ-24501-5.4.4.2-031" "REQ-24501-5.4.4.2-032"]
+@[req "REQ-24501-5.4.4.2-028" "REQ-24501-5.4.4.2-029" "REQ-24501-5.4.4.2-031"
+  "REQ-24501-5.4.4.2-032"]
 def nssaaResult (access : Access) (allowed part : List Bytes) (s : Bytes) (success partialOnly : Bool) : NssaaOutcome :=
   let add := fun (l : List Bytes) => if s ∈ l then l else l ++ [s]
   if success then
@@ -746,12 +749,17 @@ information list, UE radio capability ID, PEIPS, access technology utilization c
 LP-WUSPS, LP-WUS status). -/
 @[req "REQ-24501-5.4.4.4-002" "REQ-24501-5.4.4.4-003" "REQ-24501-5.4.4.4-004"
   "REQ-24501-5.4.4.4-005" "REQ-24501-5.4.4.4-006" "REQ-24501-5.4.4.4-007" "REQ-24501-5.4.4.4-010"
-  "REQ-24501-5.4.4.4-011" "REQ-24501-5.4.4.4-012" "REQ-24501-5.4.4.4-014" "REQ-24501-5.4.4.4-015"
-  "REQ-24501-5.4.4.4-016" "REQ-24501-5.4.4.4-017" "REQ-24501-5.4.4.4-018" "REQ-24501-5.4.4.4-019"
-  "REQ-24501-5.4.4.4-020" "REQ-24501-5.4.4.4-021" "REQ-24501-5.4.4.6-019" "REQ-24501-5.4.4.6-020"
-  "REQ-24501-5.4.4.6-021"]
+  "REQ-24501-5.4.4.4-011" "REQ-24501-5.4.4.4-014" "REQ-24501-5.4.4.4-015" "REQ-24501-5.4.4.4-016"
+  "REQ-24501-5.4.4.4-017" "REQ-24501-5.4.4.4-018" "REQ-24501-5.4.4.4-019" "REQ-24501-5.4.4.4-020"
+  "REQ-24501-5.4.4.4-021" "REQ-24501-5.4.4.6-019" "REQ-24501-5.4.4.6-020"]
 def commit (s : NetStore) (c : Cmd) : NetStore :=
   { s with gutis := match c.guti with | some g => [g] | none => s.gutis, taiLists := match c.taiList with | some t => [t] | none => s.taiLists, peips := match c.peips with | some p => [p] | none => s.peips, lpWusps := match c.lpWusps with | some (some p) => [p] | some none => [] | none => s.lpWusps, lpWusStatuses := match c.lpWus with | some e => [!e] | none => s.lpWusStatuses, lpWusDisabled := match c.lpWus with | some e => !e | none => s.lpWusDisabled, allowed := upd s.allowed c.allowedNssai, configured := upd s.configured c.configuredNssai, serviceArea := upd s.serviceArea c.serviceAreaList, truncated := upd s.truncated c.truncatedTmsi, ladn := upd s.ladn c.ladn, extLadn := upd s.extLadn c.extLadn, cag := upd s.cag c.cag, ueRadioCapId := upd s.ueRadioCapId c.ueRadioCapId, atuc := match c.atuc with | some a => a | none => s.atuc, t3447 := upd s.t3447 c.t3447 }
+
+/-- While old and new values are both valid, the new ones of the command (5G-GUTI and the
+TAI list provided with it) become the only valid ones once the UE uses the new 5G-GUTI. -/
+@[req "REQ-24501-5.4.4.6-021"]
+def validateOnUse (s : NetStore) (c : Cmd) (usesNew : Bool) : NetStore :=
+  if usesNew then s.commit c else s
 
 /-- The old and the new values are both valid (until the old ones can be considered
 invalid): 5G-GUTI, TAI list, PEIPS, LP-WUSPS, LP-WUS status. -/
@@ -962,7 +970,7 @@ def amfResponse (cfg : NetConfig) (t3555 : Nat) (s : AmfGucu) (both usesNew : Bo
   match s.retry with
   | none => (s, [], [])
   | some c =>
-    let s1 := if usesNew then { s with store := s.store.commit c, retry := none } else s
+    let s1 := { s with store := s.store.validateOnUse c usesNew, retry := if usesNew then none else some c }
     let id : List AmfOut := if !usesNew && cfg.identifyOnOldGuti then [.identificationThenUpdate] else []
     if both || (!usesNew && cfg.reinitiateOnResponse) then
       ({ s1 with pending := some { cmd := c, releaseAfter := s.retryRelease }, retry := none, retryRelease := false }, [.start .t3555 t3555], id ++ [.sendCommand c])
@@ -971,7 +979,7 @@ def amfResponse (cfg : NetConfig) (t3555 : Nat) (s : AmfGucu) (both usesNew : Bo
 /-- Assign a new 5G-GUTI (clause 5.4.4.1): after a successful service request (or resumption)
 that responds to paging the AMF initiates the procedure with the new 5G-GUTI, after the transport
 of pending 5GSM downlink signalling if the service request was triggered by it. -/
-@[req "REQ-24501-5.4.4.1-002" "REQ-24501-5.4.4.1-003" "REQ-24501-5.4.4.1-004"]
+@[req "REQ-24501-5.4.4.1-003" "REQ-24501-5.4.4.1-004"]
 def amfPaged (t3555 : Nat) (s : AmfGucu) (g : Bytes) (smDlPending : Bool) :
     AmfGucu × List (TimerCmd AmfTimer) × List AmfOut :=
   if smDlPending then ({ s with gutiDue := some g }, [], [])
