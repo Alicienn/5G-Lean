@@ -1006,7 +1006,13 @@ import FiveGLean.TS24301.PdnConnectivityTests
 import FiveGLean.TS24301.PdnConnectivityRejectTests
 import FiveGLean.TS24301.Authentication
 import FiveGLean.TS24301.AuthenticationTests
+import FiveGLean.TS24301.BearerAllocation
 import FiveGLean.TS24301.BearerModification
+import FiveGLean.TS24301.DeactivationGeneralTests
+import FiveGLean.TS24301.EpsBearerDeactivate
+import FiveGLean.TS24301.GeneralUpdate
+import FiveGLean.TS24301.EpsBearerModify
+import FiveGLean.TS24301.EsmNetworkProceduresTests
 import FiveGLean.TS24301.BearerModificationTests
 import FiveGLean.TS24301.EstablishmentCause
 import FiveGLean.TS24301.EstablishmentCauseTests
@@ -1017,7 +1023,10 @@ import FiveGLean.TS24301.EsmInformationElements
 import FiveGLean.TS24301.EsmInformationElementsTests
 import FiveGLean.TS24301.NasConnection
 import FiveGLean.TS24301.NasConnectionTests
+import FiveGLean.TS24301.NasProtection
+import FiveGLean.TS24301.NasSecurityTests
 import FiveGLean.TS24301.Paging
+import FiveGLean.TS24301.SecurityContext
 import FiveGLean.TS24301.PagingTests
 import FiveGLean.TS24301.SecurityModeControl
 import FiveGLean.TS24301.SecurityModeControlTests
