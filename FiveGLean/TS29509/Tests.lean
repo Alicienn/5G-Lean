@@ -15,7 +15,7 @@ namespace FiveGLean.TS29509.Tests
 open FiveGLean.TS29509 FiveGLean.TS33501 FiveGLean.Crypto.Kdf FiveGLean.Crypto
 
 def env : Env :=
-  { apiRoot := "https://ausf.example", keys := ⟨fun c i _ _ => (c, i), fun c i => c ++ i⟩,
+  { apiRoot := "https://ausf.example", keys := ⟨fun c i => c ++ i⟩,
     eapChallenge := fun av => av.rand, eapRes := some, eapSuccess := [3], eapFailure := [4],
     eapNotification := [12], msk := fun c i => c ++ i }
 

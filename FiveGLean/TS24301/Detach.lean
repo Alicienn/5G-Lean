@@ -66,8 +66,7 @@ inductive UeReason where
   | disablingEpsServices
   deriving DecidableEq, Repr
 
-/-- The detach procedure is invoked, with the type that fits the reason. -/
-@[req "REQ-24301-5.5.2.1-001"]
+/-- The detach type that fits the reason for invoking the detach procedure. -/
 def detachTypeFor : UeReason → UeDetachType
   | .nonEpsServicesWanted => .imsiDetach
   | _ => .epsDetach
@@ -86,13 +85,20 @@ them may detach and re-attach to regain normal service, if in or moving to a sui
 def mayDetachThenReattach (attachedForEmergency noLongerRequired suitableCell : Bool) : Bool :=
   attachedForEmergency && noLongerRequired && suitableCell
 
-/-- A detach requested by the HSS for a UE with emergency bearers sends no DETACH REQUEST
-(clause 6.4.4.1 applies instead). -/
-@[req "REQ-24301-5.5.2.1-004"]
-def mmeSendsDetachRequestForHssDetach (hasEmergencyBearers : Bool) : Bool :=
-  !hasEmergencyBearers
+/-- What the MME does for a detach requested by the HSS. -/
+inductive HssDetachAction where
+  | sendDetachRequest
+  /-- Deactivate the non-emergency bearers instead, as in clause 6.4.4.1. -/
+  | deactivateNonEmergencyBearers
+  deriving DecidableEq, Repr
 
-theorem hss_detach_emergency_no_request : mmeSendsDetachRequestForHssDetach true = false := rfl
+/-- A detach requested by the HSS for a UE with emergency bearers sends no DETACH REQUEST; the
+MME follows clause 6.4.4.1. -/
+@[req "REQ-24301-5.5.2.1-004"]
+def mmeOnHssDetach (hasEmergencyBearers : Bool) : HssDetachAction :=
+  if hasEmergencyBearers then .deactivateNonEmergencyBearers else .sendDetachRequest
+
+theorem hss_detach_emergency_no_request : mmeOnHssDetach true ≠ .sendDetachRequest := by decide
 
 /-- A UE supporting A/Gb or Iu mode stores the TIN in non-volatile memory for a later attach. -/
 def storesTin (supportsAGbOrIu : Bool) : Bool := supportsAGbOrIu
@@ -124,7 +130,6 @@ def afterRequestSent (state : EmmState) (t : UeDetachType) (switchOff : Bool) :
   | .combinedEpsImsi => (.deregisteredInitiated, .imsiDetachPending, t3421)
 
 /-- A switch off detach never starts T3421. -/
-@[req "REQ-24301-5.5.2.2.1-006"]
 theorem switchOff_no_t3421 (s : EmmState) (t : UeDetachType) :
     (afterRequestSent s t true).2.2 = false := by
   cases t <;> simp [afterRequestSent]
@@ -140,15 +145,15 @@ def mayPowerOffAfterSent (requestSent : Bool) : Bool := requestSent
 /-- Security context handling after the last DETACH REQUEST. -/
 inductive SecurityAction where
   | storeCurrentNative
-  | storeNonCurrentNativeAndDeleteMapped
+  | storeNonCurrentNativeDeleteMappedAndPartial
   | none
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.2.2.1-013" "REQ-24301-5.5.2.2.1-014" "REQ-24301-5.5.2.2.1-015"]
+@[req "REQ-24301-5.5.2.2.1-014" "REQ-24301-5.5.2.2.1-015"]
 def securityAfterLastRequest (currentNative : Bool) (currentMapped : Bool)
     (nonCurrentFullNative : Bool) : SecurityAction :=
   if currentNative then .storeCurrentNative
-  else if currentMapped && nonCurrentFullNative then .storeNonCurrentNativeAndDeleteMapped
+  else if currentMapped && nonCurrentFullNative then .storeNonCurrentNativeDeleteMappedAndPartial
   else .none
 
 /-- Parameters of the UE for the end state selection. -/
@@ -168,15 +173,14 @@ def abortEnd (e : UeEnd) : EmmState × MmState :=
   | .combinedEpsImsi => (.deregistered, .null)
   | .epsDetach => if e.disablingEps then (.null, .other) else (.deregistered, .other)
 
-/-- The procedure is aborted on lower layer failure or release of the signalling connection. -/
-@[req "REQ-24301-5.5.2.2.4-004"]
-def abortsOnLowerLayerFailure (acceptReceived : Bool) : Bool := !acceptReceived
+/-- The fifth expiry of T3421 aborts the procedure, with the end states of `abortEnd`; earlier
+expiries leave the state unchanged. -/
+@[req "REQ-24301-5.5.2.2.4-012" "REQ-24301-5.5.2.2.4-013" "REQ-24301-5.5.2.2.4-014"
+  "REQ-24301-5.5.2.2.4-015"]
+def onT3421Expiry (expiriesSoFar : Nat) (e : UeEnd) : Option (EmmState × MmState) :=
+  if 4 ≤ expiriesSoFar then some (abortEnd e) else none
 
-/-- On the fifth expiry of T3421 the procedure is aborted with the same end states. -/
-@[req "REQ-24301-5.5.2.2.4-012" "REQ-24301-5.5.2.2.4-013" "REQ-24301-5.5.2.2.4-014" "REQ-24301-5.5.2.2.4-015"]
-def endAfterFifthExpiry (e : UeEnd) : EmmState × MmState := abortEnd e
-
-theorem endAfterFifthExpiry_eq (e : UeEnd) : endAfterFifthExpiry e = abortEnd e := rfl
+theorem onT3421Expiry_fifth (e : UeEnd) : onT3421Expiry 4 e = some (abortEnd e) := rfl
 
 /-- The UE receives the DETACH ACCEPT: T3421 is stopped and the end state is the one of the
 detach (PS mode, or CS/PS mode with S1 mode only). -/
@@ -187,12 +191,20 @@ def onDetachAccept (e : UeEnd) : EmmState × MmState × Bool :=
 
 theorem onDetachAccept_stops_t3421 (e : UeEnd) : (onDetachAccept e).2.2 = true := rfl
 
-/-- Combined detach in CS/PS mode with A/Gb or Iu support and not due to switch off or
-eCall inactivity: update status U2, E-UTRA capability disabled, select GERAN or UTRAN. -/
+/-- What a CS/PS mode UE does after the DETACH ACCEPT. -/
+structure CsPsFallback where
+  mmUpdateStatusU2 : Bool
+  disableEutra : Bool
+  selectGeranUtran : Bool
+  deriving DecidableEq, Repr
+
+/-- CS/PS mode 1 or 2 with A/Gb or Iu support, not due to switch off or eCall inactivity: update
+status U2, E-UTRA capability disabled and GERAN or UTRAN selection attempted. -/
 @[req "REQ-24301-5.5.2.2.2-007"]
 def csPsFallbackAfterAccept (csPsMode : Bool) (supportsAGbOrIu : Bool) (switchOff : Bool)
-    (ecall : Bool) : Bool :=
-  csPsMode && supportsAGbOrIu && !switchOff && !ecall
+    (ecall : Bool) : CsPsFallback :=
+  let applies := csPsMode && supportsAGbOrIu && !switchOff && !ecall
+  { mmUpdateStatusU2 := applies, disableEutra := applies, selectGeranUtran := applies }
 
 /-- The T3421 machine: number of expiries so far. -/
 structure T3421 where
@@ -205,7 +217,7 @@ inductive T3421Action where
   deriving DecidableEq, Repr
 
 /-- First four expiries: retransmit and restart T3421. Fifth expiry: abort. -/
-@[req "REQ-24301-5.5.2.2.4-009" "REQ-24301-5.5.2.2.4-010" "REQ-24301-5.5.2.2.4-011"]
+@[req "REQ-24301-5.5.2.2.4-010" "REQ-24301-5.5.2.2.4-011"]
 def T3421.expire (t : T3421) : T3421 × T3421Action :=
   if t.expiries < 4 then (⟨t.expiries + 1⟩, .retransmitAndRestart)
   else (⟨t.expiries + 1⟩, .abort)
@@ -221,10 +233,6 @@ theorem t3421_four_retransmissions :
     (T3421.expire ⟨3⟩).1 = ⟨4⟩ ∧ (T3421.expire ⟨3⟩).2 = .retransmitAndRestart := by
   decide
 
-/-- Barred access: the signalling is not started; in WB-S1 mode the UE may detach locally. -/
-@[req "REQ-24301-5.5.2.2.4-001" "REQ-24301-5.5.2.2.4-002" "REQ-24301-5.5.2.2.4-003"]
-def barredAction (nbS1 : Bool) : Bool × Bool := (false, !nbS1)
-
 /-- Collision of a received message with a UE initiated detach. -/
 inductive CollisionAction where
   | ignoreMessage
@@ -236,19 +244,23 @@ inductive CollisionAction where
 
 /-- UE receives a DETACH REQUEST during its own detach: ignored for "switch off", otherwise
 treated as in clause 5.5.2.3.2. -/
-@[req "REQ-24301-5.5.2.2.4-016" "REQ-24301-5.5.2.2.4-017" "REQ-24301-5.5.2.2.4-018"]
+@[req "REQ-24301-5.5.2.2.4-017" "REQ-24301-5.5.2.2.4-018"]
 def collisionWithNetworkDetach (ownSwitchOff : Bool) : CollisionAction :=
   if ownSwitchOff then .ignoreMessage else .treatPerNetworkProcedure
 
-/-- Received "IMSI detach" during an own EPS or combined detach: both procedures progress. -/
-@[req "REQ-24301-5.5.2.2.4-019"]
-def progressBothOnImsiDetach (ownType : UeDetachType) : Bool :=
-  ownType == .epsDetach || ownType == .combinedEpsImsi
+/-- "IMSI detach" received during an own EPS or combined detach. -/
+structure ImsiDetachCollision where
+  progressBoth : Bool
+  reattachNonEpsNeeded : Bool
+  deriving DecidableEq, Repr
 
-/-- In that case the UE need not re-attach to non-EPS services. -/
-@[req "REQ-24301-5.5.2.2.4-020"]
-def needNotReattachNonEps (received : NetDetachType) (ownType : UeDetachType) : Bool :=
-  received == .imsiDetach && progressBothOnImsiDetach ownType
+/-- Both procedures progress, and the UE need not re-attach to non-EPS services. -/
+@[req "REQ-24301-5.5.2.2.4-019" "REQ-24301-5.5.2.2.4-020"]
+def imsiDetachCollision (received : NetDetachType) (ownType : UeDetachType) :
+    Option ImsiDetachCollision :=
+  if received == .imsiDetach && (ownType == .epsDetach || ownType == .combinedEpsImsi) then
+    some { progressBoth := true, reattachNonEpsNeeded := false }
+  else none
 
 /-- EMM common procedure messages received during the UE detach. -/
 inductive CommonMessage where
@@ -262,7 +274,6 @@ inductive CommonMessage where
   deriving DecidableEq, Repr
 
 /-- Authentication, security mode and identity requests are answered and the detach continues. -/
-@[req "REQ-24301-5.5.2.2.4-025"]
 def respondsToCommonRequest : CommonMessage → Bool
   | .authenticationRequest | .securityModeCommand | .identityRequest => true
   | _ => false
@@ -270,7 +281,8 @@ def respondsToCommonRequest : CommonMessage → Bool
 /-- Detach and EMM common procedure collision: ignored for "switch off"; both continue for an
 IMSI detach; for the other detach types GUTI reallocation, EMM STATUS and EMM INFORMATION are
 ignored. -/
-@[req "REQ-24301-5.5.2.2.4-021" "REQ-24301-5.5.2.2.4-022" "REQ-24301-5.5.2.2.4-023" "REQ-24301-5.5.2.2.4-024"]
+@[req "REQ-24301-5.5.2.2.4-022" "REQ-24301-5.5.2.2.4-023" "REQ-24301-5.5.2.2.4-024"
+  "REQ-24301-5.5.2.2.4-025"]
 def commonProcedureCollision (switchOff : Bool) (imsiDetach : Bool) (m : CommonMessage) :
     CollisionAction :=
   if switchOff then .ignoreMessage
@@ -298,10 +310,6 @@ when it is still in the list. -/
 def txFailureWithTaiChange (usimRemovalOrSwitchOff : Bool) (taiInList : Bool) : TaChangeAction :=
   if taiInList then .restartProcedure else taChange usimRemovalOrSwitchOff
 
-/-- Transmission failure without TAI change: restart. -/
-@[req "REQ-24301-5.5.2.2.4-031"]
-def txFailureNoTaiChange : TaChangeAction := .restartProcedure
-
 /-- Detach and paging collision: a CS SERVICE NOTIFICATION is ignored during a combined
 detach. -/
 @[req "REQ-24301-5.5.2.2.4-032"]
@@ -320,7 +328,7 @@ structure MmeDetachResult where
   state : EmmState
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.2.2.2-001" "REQ-24301-5.5.2.2.2-002" "REQ-24301-5.5.2.2.2-003"]
+@[req "REQ-24301-5.5.2.2.2-001" "REQ-24301-5.5.2.2.2-003"]
 def mmeOnUeDetach (switchOff : Bool) : MmeDetachResult :=
   { sendAccept := !switchOff, deactivateBearersLocally := true, state := .deregistered }
 
@@ -328,7 +336,7 @@ theorem mme_accept_iff_not_switch_off (s : Bool) : (mmeOnUeDetach s).sendAccept 
 
 /-- Combined EPS/IMSI detach and IMSI detach on the network side: accept unless "switch off",
 bearers deactivated only for the combined detach. -/
-@[req "REQ-24301-5.5.2.2.3-001" "REQ-24301-5.5.2.2.3-002"]
+@[req "REQ-24301-5.5.2.2.3-001"]
 def mmeOnImsiOrCombined (switchOff : Bool) (t : UeDetachType) : MmeDetachResult :=
   { sendAccept := !switchOff, deactivateBearersLocally := t == .combinedEpsImsi,
     state := if t == .combinedEpsImsi then .deregistered else .registeredNormalService }
@@ -339,7 +347,7 @@ inductive CsgAction where
   | networkDetachCause25
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.2.2.5-001" "REQ-24301-5.5.2.2.5-002" "REQ-24301-5.5.2.2.5-003" "REQ-24301-5.5.2.2.5-004"]
+@[req "REQ-24301-5.5.2.2.5-002" "REQ-24301-5.5.2.2.5-003" "REQ-24301-5.5.2.2.5-004"]
 def csgDetachAction (imsiDetach : Bool) (emergencyPdn : Bool) : CsgAction :=
   if imsiDetach && emergencyPdn then .acceptAndDeactivateNonEmergency
   else .networkDetachCause25
@@ -347,10 +355,10 @@ def csgDetachAction (imsiDetach : Bool) (emergencyPdn : Bool) : CsgAction :=
 /-- Retransmission of the DETACH ACCEPT not delivered due to handover: after a successful intra
 MME handover with the target TA in the TAI list, or when the handover fails and the S1
 signalling connection exists. -/
-@[req "REQ-24301-5.5.2.2.5-005" "REQ-24301-5.5.2.2.5-006" "REQ-24301-5.5.2.2.5-007"]
+@[req "REQ-24301-5.5.2.2.5-006" "REQ-24301-5.5.2.2.5-007"]
 def retransmitAcceptAfterHandover (intraMme : Bool) (targetTaInList : Bool)
     (handoverFailed : Bool) (s1Exists : Bool) : Bool :=
-  (intraMme && targetTaInList) || (handoverFailed && s1Exists)
+  (!handoverFailed && intraMme && targetTaInList) || (handoverFailed && s1Exists)
 
 /-! ## Network initiated detach -/
 
@@ -367,17 +375,20 @@ def T3422.expire (t : T3422) : T3422 × T3421Action :=
 
 theorem t3422_fifth_aborts : (T3422.expire ⟨4⟩).2 = .abort := rfl
 
-/-- Whether the MME EMM state is unchanged at the end of the procedure: it is for an IMSI
-detach and for "re-attach not required" with cause #2; otherwise EMM-DEREGISTERED. This is
-the end of the procedure after the DETACH ACCEPT and after the fifth T3422 expiry. -/
+/-- The MME EMM state at the end of the network initiated detach: unchanged for an IMSI detach and
+for "re-attach not required" with cause #2, otherwise EMM-DEREGISTERED. -/
 @[req "REQ-24301-5.5.2.3.3-002" "REQ-24301-5.5.2.3.5-003"]
-def mmeStateUnchanged (t : NetDetachType) (cause : Option Nat) : Bool :=
-  t == .imsiDetach || (t == .reattachNotRequired && cause == some 2)
+def mmeStateAfterDetach (t : NetDetachType) (cause : Option Nat) (current : EmmState) :
+    EmmState :=
+  if t == .imsiDetach || (t == .reattachNotRequired && cause == some 2) then current
+  else .deregistered
 
-/-- Lower layer failure: the procedure is aborted and the state is as in `mmeStateUnchanged`. -/
+/-- Lower layer failure: the procedure is aborted (first component) and the MME state is as at the
+end of the procedure. -/
 @[req "REQ-24301-5.5.2.3.5-004"]
-def mmeOnLowerLayerFailure (t : NetDetachType) (cause : Option Nat) : Bool :=
-  !mmeStateUnchanged t cause
+def mmeOnLowerLayerFailure (t : NetDetachType) (cause : Option Nat) (current : EmmState) :
+    Bool × EmmState :=
+  (true, mmeStateAfterDetach t cause current)
 
 /-- Content of the network DETACH REQUEST. -/
 structure NetRequest where
@@ -391,14 +402,34 @@ structure NetRequest where
   mintEpsDisasterNotApplicableAtLocation : Bool := false
   deriving DecidableEq, Repr
 
-/-- After sending, for "re-attach required" or "re-attach not required" with a cause other
-than #2: the MME stores a native or deletes a mapped security context (also on a local
-detach), deactivates the bearers locally and enters EMM-DEREGISTERED-INITIATED. Returns
-(security context handled, bearers deactivated and state entered). -/
-@[req "REQ-24301-5.5.2.3.1-003" "REQ-24301-5.5.2.3.1-004"]
-def mmeAfterSending (r : NetRequest) (localDetach : Bool) : Bool × Bool :=
-  let applies := (r.detachType != .imsiDetach) && (r.cause != some 2)
-  (applies || localDetach, applies)
+/-- What happens to the current EPS security context. -/
+inductive MmeContextAction where
+  | storeNative
+  | deleteMapped
+  deriving DecidableEq, Repr
+
+/-- For "re-attach required" or "re-attach not required" with a cause other than #2, or on a local
+detach: a native context is stored, a mapped one deleted. -/
+@[req "REQ-24301-5.5.2.3.1-003"]
+def mmeContextAfterSending (r : NetRequest) (localDetach currentContextNative : Bool) :
+    Option MmeContextAction :=
+  if (r.detachType != .imsiDetach && r.cause != some 2) || localDetach then
+    some (if currentContextNative then .storeNative else .deleteMapped)
+  else none
+
+/-- Bearer and state handling of the MME once the DETACH REQUEST is sent. -/
+structure MmeAfterRequest where
+  deactivateBearersLocally : Bool
+  state : EmmState
+  deriving DecidableEq, Repr
+
+/-- For "re-attach required" or "re-attach not required" with a cause other than #2 the MME
+deactivates the bearers locally and enters EMM-DEREGISTERED-INITIATED. -/
+@[req "REQ-24301-5.5.2.3.1-004"]
+def mmeAfterSending (r : NetRequest) (current : EmmState) : MmeAfterRequest :=
+  if r.detachType != .imsiDetach && r.cause != some 2 then
+    { deactivateBearersLocally := true, state := .deregisteredInitiated }
+  else { deactivateBearersLocally := false, state := current }
 
 /-- Cause #78 when the network is not allowed to operate at the UE location (satellite or LSP
 PLMN). -/
@@ -408,40 +439,44 @@ def causeForNotAllowedLocation (r : NetRequest) : Option Nat :=
 
 /-- Access technology utilization control: cause #15 with the IE marking the access technology
 of the cell as restricted. -/
-@[req "REQ-24301-5.5.2.3.1-006" "REQ-24301-5.5.2.3.1-007"]
+@[req "REQ-24301-5.5.2.3.1-006"]
 def atucRequest (r : NetRequest) : Option (Nat × Bool) :=
   if r.ueSupportsAtuc && r.notAttachedForDisasterRoaming && r.mmeNeedsAtucUpdate
   then some (15, true) else none
 
-/-- Forbidden TAIs reported: roaming list, regional list, or both. -/
-@[req "REQ-24301-5.5.2.3.1-008" "REQ-24301-5.5.2.3.1-009" "REQ-24301-5.5.2.3.1-010" "REQ-24301-5.5.2.3.1-011"]
-def forbiddenTaiLists (roaming regional : Bool) : List String :=
-  (if roaming then ["roaming"] else []) ++ (if regional then ["regional"] else [])
+/-- With the request above, the access technology of the E-UTRAN cell on which the DETACH
+REQUEST is sent is indicated as restricted (cell access technology, restricted). -/
+@[req "REQ-24301-5.5.2.3.1-007"]
+def atucRestrictedIndication (r : NetRequest) (cellAccessTechnology : Nat) : Option (Nat × Bool) :=
+  (atucRequest r).map fun _ => (cellAccessTechnology, true)
 
 /-- The MME may include the S&F satellite operation parameters. -/
 @[req "REQ-24301-5.5.2.3.1-012"]
 def mayIncludeSfParams (ueSupportsSf mmeInSfMode : Bool) : Bool := ueSupportsSf && mmeInSfMode
 
-/-- MINT-EPS disaster return: cause #11 when the PLMN of the MME is forbidden (may), cause #13
-when the disaster no longer applies at the location (shall). -/
+/-- MINT-EPS disaster roaming: the cause of the network detach and whether a disaster return wait
+range may be included. Cause #13 when the disaster condition no longer applies at the location,
+cause #11 when it no longer applies in the PLMN and the PLMN of the MME is forbidden. -/
 @[req "REQ-24301-5.5.2.3.1-013" "REQ-24301-5.5.2.3.1-014"]
-def disasterCause (disasterEnded forbiddenPlmn notApplicableAtLocation : Bool) : Option Nat :=
-  if notApplicableAtLocation then some 13
-  else if disasterEnded && forbiddenPlmn then some 11 else none
+def disasterCause (attachedForDisasterRoaming disasterEnded forbiddenPlmn notApplicableHere : Bool) :
+    Option (Nat × Bool) :=
+  if !attachedForDisasterRoaming then none
+  else if notApplicableHere then some (13, true)
+  else if disasterEnded && forbiddenPlmn then some (11, true) else none
 
 /-- First group of the UE actions on "re-attach required": bearers deactivated locally and
 the congestion and back-off timers stopped. -/
 structure ReattachTimers where
   deactivateBearers : Bool
   stopT3346 : Bool
-  stopT3396AndEsmBackoff : Bool
-  stop5gsmBackoff : Bool
+  stopT3396AndNonCongestionEsmBackoff : Bool
+  stopNonCongestion5gsmBackoff : Bool
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.5.2.3.2-001" "REQ-24301-5.5.2.3.2-002" "REQ-24301-5.5.2.3.2-003" "REQ-24301-5.5.2.3.2-004"]
 def onReattachRequiredTimers (singleRegistration : Bool) : ReattachTimers :=
-  { deactivateBearers := true, stopT3346 := true, stopT3396AndEsmBackoff := true,
-    stop5gsmBackoff := singleRegistration }
+  { deactivateBearers := true, stopT3346 := true, stopT3396AndNonCongestionEsmBackoff := true,
+    stopNonCongestion5gsmBackoff := singleRegistration }
 
 /-- Second group: accept, state, attach after the release, N1 mode and the PDN connections. -/
 structure ReattachFollowUp where
@@ -475,20 +510,19 @@ def onImsiDetach : ImsiDetachActions :=
 def updateStatusU2 (attachedBoth : Bool) (t : NetDetachType) (cause : Option Nat) : Bool :=
   attachedBoth && (t == .reattachRequired || (t == .reattachNotRequired && cause.isNone))
 
-/-- "Re-attach not required" with no cause or a cause other than #2: bearers deactivated,
-accept sent, EMM-DEREGISTERED. -/
+/-- The UE actions on "re-attach not required" with no cause or a cause other than #2. -/
+structure ReattachNotRequiredActions where
+  deactivateBearersLocally : Bool
+  sendAccept : Bool
+  endState : EmmState
+  deriving DecidableEq, Repr
+
+/-- Bearers deactivated locally, DETACH ACCEPT sent and EMM-DEREGISTERED entered. -/
 @[req "REQ-24301-5.5.2.3.2-015" "REQ-24301-5.5.2.3.2-016"]
-def onReattachNotRequiredNoSpecialCause (cause : Option Nat) : Option EmmState :=
-  if cause != some 2 then some .deregistered else none
-
-/-- Only TAIs of the serving or an equivalent PLMN are stored in the forbidden list. -/
-@[req "REQ-24301-5.5.2.3.2-017" "REQ-24301-5.5.2.3.2-018"]
-def storeForbiddenTais (serving : Nat → Bool) (received : List Nat) : List Nat :=
-  received.filter serving
-
-theorem storeForbiddenTais_subset (serving : Nat → Bool) (r : List Nat) (x : Nat)
-    (h : x ∈ storeForbiddenTais serving r) : serving x = true := by
-  simpa [storeForbiddenTais] using (List.mem_filter.mp h).2
+def onReattachNotRequiredNoSpecialCause (cause : Option Nat) : Option ReattachNotRequiredActions :=
+  if cause != some 2 then
+    some { deactivateBearersLocally := true, sendAccept := true, endState := .deregistered }
+  else none
 
 /-- S&F monitoring list handling. -/
 inductive SfAction where
@@ -500,7 +534,7 @@ inductive SfAction where
 def sfAction (listPresent : Bool) : SfAction := if listPresent then .replaceStored else .deleteStored
 
 /-- The EMM cause is ignored for "IMSI detach" and "re-attach required". -/
-@[req "REQ-24301-5.5.2.3.2-021" "REQ-24301-5.5.2.3.2-022"]
+@[req "REQ-24301-5.5.2.3.2-021"]
 def effectiveCause (t : NetDetachType) (cause : Option Nat) : Option Nat :=
   match t with
   | .reattachNotRequired => cause
@@ -543,6 +577,16 @@ inductive CauseAction where
   | resetRegistrationCounter
   | forbiddenPlmnsForGprs
   | disableEutra
+  | proceedMmProcedure
+  | handleMmPer24008
+  | setPlmnPsCounterMax
+  | stillImsiAttachedNonEps
+  | setEuStatus2NotUpdated
+  | startT3402
+  | setGprsStatusGu2
+  | deleteGmmParameters
+  | enterGmmDeregistered
+  | set5gmmDeregistered5U2
   deriving DecidableEq, Repr
 
 structure UeCtx where
@@ -573,16 +617,17 @@ def cause2 : List CauseAction :=
 
 /-- Causes #3, #6 and #8, first part: EU3, deletion of the identities, the USIM invalid for EPS
 services, the equivalent PLMN list deleted and the state EMM-DEREGISTERED.NO-IMSI. -/
-@[req "REQ-24301-5.5.2.3.2-026" "REQ-24301-5.5.2.3.2-027" "REQ-24301-5.5.2.3.2-028" "REQ-24301-5.5.2.3.2-029"]
+@[req "REQ-24301-5.5.2.3.2-026" "REQ-24301-5.5.2.3.2-027" "REQ-24301-5.5.2.3.2-028"]
 def cause368Core : List CauseAction :=
   [.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi, .usimInvalidForEps,
    .deleteEquivalentPlmns, .enterState .deregisteredNoImsi]
 
 /-- Causes #3, #6 and #8, second part: the counters for the invalid SIM and the A/Gb or Iu
 handling. -/
-@[req "REQ-24301-5.5.2.3.2-030" "REQ-24301-5.5.2.3.2-031" "REQ-24301-5.5.2.3.2-032"]
+@[req "REQ-24301-5.5.2.3.2-029" "REQ-24301-5.5.2.3.2-030"
+  "REQ-24301-5.5.2.3.2-031" "REQ-24301-5.5.2.3.2-032"]
 def cause368Counters (c : UeCtx) : List CauseAction :=
-  [.setInvalidCountersMax] ++ when c.agbOrIu [.handleMmGmmPer24008, .usimInvalidForNonEps]
+  [.setInvalidCountersMax, .usimInvalidForNonEps] ++ when c.agbOrIu [.handleMmGmmPer24008]
 
 /-- Causes #3, #6 and #8, single-registration mode. -/
 @[req "REQ-24301-5.5.2.3.2-033" "REQ-24301-5.5.2.3.2-034"]
@@ -600,7 +645,8 @@ def cause7Core : List CauseAction :=
 @[req "REQ-24301-5.5.2.3.2-039" "REQ-24301-5.5.2.3.2-040" "REQ-24301-5.5.2.3.2-041" "REQ-24301-5.5.2.3.2-042"]
 def cause7Rest (c : UeCtx) : List CauseAction :=
   when c.agbOrIu [.handleMmGmmPer24008] ++
-  when (c.csPsMode && c.imsiAttachedNonEps) [.updateStatusU2, .selectGeranUtran, .noReselectEutran] ++
+  when (c.csPsMode && c.imsiAttachedNonEps)
+    [.updateStatusU2, .selectGeranUtran, .proceedMmProcedure, .noReselectEutran] ++
   when c.singleRegistration [.handle5gmmPer24501]
 
 /-- Cause #11, first part. -/
@@ -624,7 +670,7 @@ def cause12Core : List CauseAction :=
    .enterState .deregisteredLimitedService, .storeCurrentTaiForbiddenRegional]
 
 /-- Cause #12, second part. -/
-@[req "REQ-24301-5.5.2.3.2-054" "REQ-24301-5.5.2.3.2-055" "REQ-24301-5.5.2.3.2-056"]
+@[req "REQ-24301-5.5.2.3.2-054" "REQ-24301-5.5.2.3.2-056"]
 def cause12Rest (c : UeCtx) : List CauseAction :=
   when c.agbOrIu [.handleMmGmmPer24008] ++ when c.singleRegistration [.handle5gmmPer24501]
 
@@ -635,7 +681,7 @@ def cause13Core : List CauseAction :=
    .enterState .deregisteredPlmnSearch, .storeCurrentTaiForbiddenRoaming, .plmnSelection]
 
 /-- Cause #13, second part. -/
-@[req "REQ-24301-5.5.2.3.2-061" "REQ-24301-5.5.2.3.2-062" "REQ-24301-5.5.2.3.2-063" "REQ-24301-5.5.2.3.2-064"]
+@[req "REQ-24301-5.5.2.3.2-061" "REQ-24301-5.5.2.3.2-063" "REQ-24301-5.5.2.3.2-064"]
 def cause13Rest (c : UeCtx) : List CauseAction :=
   when c.agbOrIu [.handleMmGmmPer24008] ++ when c.singleRegistration [.handle5gmmPer24501] ++
   when (c.mintEps && c.disasterWaitPresent) [.storeDisasterReturnWait]
@@ -649,16 +695,16 @@ def cause14Core : List CauseAction :=
 /-- Cause #14, second part: PLMN counter and the PS or CS/PS mode handling. -/
 @[req "REQ-24301-5.5.2.3.2-069" "REQ-24301-5.5.2.3.2-070" "REQ-24301-5.5.2.3.2-071" "REQ-24301-5.5.2.3.2-072"]
 def cause14Modes (c : UeCtx) : List CauseAction :=
-  when c.integrityChecked [.setPlmnCounterMax] ++
+  when c.integrityChecked [.setPlmnPsCounterMax] ++
   when (!c.csPsMode) [.deleteEquivalentPlmns, .plmnSelection] ++
-  when (c.csPsMode && c.imsiAttachedNonEps) [.stillAttachedEps, .updateStatusU2] ++
-  when (c.csPsMode1 && c.agbOrIu) [.selectGeranUtran]
+  when (c.csPsMode && c.imsiAttachedNonEps) [.stillImsiAttachedNonEps, .updateStatusU2] ++
+  when (c.csPsMode1 && c.agbOrIu) [.selectGeranUtran, .proceedMmProcedure]
 
 /-- Cause #14, third part. -/
 @[req "REQ-24301-5.5.2.3.2-073" "REQ-24301-5.5.2.3.2-074" "REQ-24301-5.5.2.3.2-075" "REQ-24301-5.5.2.3.2-076"]
 def cause14Rat (c : UeCtx) : List CauseAction :=
   when (c.csPsMode1 && c.agbOrIu) [.disableEutra, .plmnSelection] ++
-  when (c.csPsMode && c.s1ModeOnly) [.deleteEquivalentPlmns, .plmnSelection] ++
+  when (c.csPsMode && (!c.csPsMode1 || c.s1ModeOnly)) [.deleteEquivalentPlmns, .plmnSelection] ++
   when c.agbOrIu [.handleMmGmmPer24008]
 
 /-- Cause #14, single-registration mode. -/
@@ -674,7 +720,7 @@ def cause15Core (c : UeCtx) : List CauseAction :=
   (if c.atucPresent then [.storeAtuc] else [.storeCurrentTaiForbiddenRoaming])
 
 /-- Cause #15, second part. -/
-@[req "REQ-24301-5.5.2.3.2-083" "REQ-24301-5.5.2.3.2-084" "REQ-24301-5.5.2.3.2-085" "REQ-24301-5.5.2.3.2-086"]
+@[req "REQ-24301-5.5.2.3.2-083" "REQ-24301-5.5.2.3.2-084" "REQ-24301-5.5.2.3.2-086"]
 def cause15Rest (c : UeCtx) : List CauseAction :=
   [.searchSuitableCell] ++ when c.agbOrIu [.handleMmGmmPer24008] ++
   when c.singleRegistration [.handle5gmmPer24501]
@@ -687,7 +733,7 @@ def cause25Core (c : UeCtx) : List CauseAction :=
   when (c.csg && c.csgInOperatorList) [.applyOperatorCsgList]
 
 /-- Cause #25, second part. -/
-@[req "REQ-24301-5.5.2.3.2-091" "REQ-24301-5.5.2.3.2-092" "REQ-24301-5.5.2.3.2-093" "REQ-24301-5.5.2.3.2-094"]
+@[req "REQ-24301-5.5.2.3.2-091" "REQ-24301-5.5.2.3.2-092" "REQ-24301-5.5.2.3.2-094"]
 def cause25Rest (c : UeCtx) : List CauseAction :=
   [.searchSuitableCell] ++ when c.agbOrIu [.handleMmGmmPer24008] ++
   when c.singleRegistration [.set5gmmDeregistered5U3, .resetRegistrationCounter]
@@ -697,7 +743,7 @@ def cause25Rest (c : UeCtx) : List CauseAction :=
 def cause78Abnormal (c : UeCtx) : Bool := !c.satelliteCell
 
 /-- Cause #78: status, equivalent PLMNs, identities, counter. -/
-@[req "REQ-24301-5.5.2.3.2-096" "REQ-24301-5.5.2.3.2-097" "REQ-24301-5.5.2.3.2-098"]
+@[req "REQ-24301-5.5.2.3.2-096" "REQ-24301-5.5.2.3.2-097"]
 def cause78Core : List CauseAction :=
   [.setEuStatus3RoamingNotAllowed, .deleteEquivalentPlmns, .deleteGutiTaiKsi,
    .resetAttachCounter, .storeNotAllowedToOperate, .startOperateTimer,
@@ -720,18 +766,28 @@ def cause36Core (c : UeCtx) : List CauseAction :=
 def cause36Rest (c : UeCtx) : List CauseAction :=
   [.plmnSelection] ++ when c.singleRegistration [.handle5gmmPer24501]
 
+/-- A UE IMSI attached for non-EPS services also handles the MM parameters for causes #12, #13,
+#15 and #25. -/
+@[req "REQ-24301-5.5.2.3.2-055" "REQ-24301-5.5.2.3.2-062" "REQ-24301-5.5.2.3.2-085"
+  "REQ-24301-5.5.2.3.2-093"]
+def imsiAttachedAdditionalMm (c : UeCtx) (cause : Nat) : List CauseAction :=
+  when (c.imsiAttachedNonEps && (cause == 12 || cause == 13 || cause == 15 || cause == 25))
+    [.handleMmPer24008]
+
 /-- UE actions per EMM cause of a "re-attach not required" detach: the sum of the parts above
 (not itself a requirement statement). -/
 def causeActions (c : UeCtx) : Nat → List CauseAction
   | 2 => cause2
-  | 3 | 6 | 8 => cause368Core ++ cause368Counters c ++ cause368Single c 3
+  | 3 => cause368Core ++ cause368Counters c ++ cause368Single c 3
+  | 6 => cause368Core ++ cause368Counters c ++ cause368Single c 6
+  | 8 => cause368Core ++ cause368Counters c ++ cause368Single c 8
   | 7 => cause7Core ++ cause7Rest c
   | 11 => cause11Core c ++ cause11Rest c
-  | 12 => cause12Core ++ cause12Rest c
-  | 13 => cause13Core ++ cause13Rest c
+  | 12 => cause12Core ++ cause12Rest c ++ imsiAttachedAdditionalMm c 12
+  | 13 => cause13Core ++ cause13Rest c ++ imsiAttachedAdditionalMm c 13
   | 14 => cause14Core ++ cause14Modes c ++ cause14Rat c ++ cause14Single c
-  | 15 => cause15Core c ++ cause15Rest c
-  | 25 => cause25Core c ++ cause25Rest c
+  | 15 => cause15Core c ++ cause15Rest c ++ imsiAttachedAdditionalMm c 15
+  | 25 => cause25Core c ++ cause25Rest c ++ imsiAttachedAdditionalMm c 25
   | 78 => cause78Core ++ cause78Single c
   | 36 => cause36Core c ++ cause36Rest c
   | _ => []
@@ -740,6 +796,11 @@ def causeActions (c : UeCtx) : Nat → List CauseAction
 theorem cause3_no_imsi (c : UeCtx) :
     CauseAction.enterState .deregisteredNoImsi ∈ causeActions c 3 := by
   simp [causeActions, cause368Core]
+
+/-- Cause #8 also sets the 5GMM parameters in single-registration mode. -/
+theorem cause8_5gmm_deregistered (c : UeCtx) (h : c.singleRegistration = true) :
+    CauseAction.set5gmmDeregistered5U3 ∈ causeActions c 8 := by
+  simp [causeActions, cause368Single, when, h]
 
 theorem cause11_plmn_selection (c : UeCtx) : CauseAction.plmnSelection ∈ causeActions c 11 := by
   simp [causeActions, cause11Rest]
@@ -764,12 +825,12 @@ theorem cause15_no_atuc (c : UeCtx) (h : c.atucPresent = false) :
 update status EU2, T3402 started, CS/PS mode update status U2. -/
 @[req "REQ-24301-5.5.2.3.4-002" "REQ-24301-5.5.2.3.4-003"]
 def otherCauseCore (c : UeCtx) : List CauseAction :=
-  [.deleteGutiTaiKsi, .deleteEquivalentPlmns, .updateStatusU2, .startT3245IfConfigured] ++
-  when (c.csPsMode && c.imsiAttachedNonEps) [.stillAttachedEps, .updateStatusU2]
+  [.deleteGutiTaiKsi, .deleteEquivalentPlmns, .setEuStatus2NotUpdated, .startT3402] ++
+  when (c.csPsMode && c.imsiAttachedNonEps) [.stillImsiAttachedNonEps, .updateStatusU2]
 
 /-- The state entered after the abnormal case b: PLMN search or attempting to attach for a UE
 without A/Gb, Iu or N1 support (may), and for other UEs one of three options. -/
-@[req "REQ-24301-5.5.2.3.4-004" "REQ-24301-5.5.2.3.4-005" "REQ-24301-5.5.2.3.4-006"]
+@[req "REQ-24301-5.5.2.3.4-004"]
 def otherCauseStates (supportsMultiRat : Bool) : List EmmState :=
   if supportsMultiRat
   then [.deregistered, .deregisteredPlmnSearch, .deregisteredAttemptingToAttach]
@@ -778,8 +839,8 @@ def otherCauseStates (supportsMultiRat : Bool) : List EmmState :=
 /-- GPRS update status GU2 and, in single-registration mode, the 5GMM parameters. -/
 @[req "REQ-24301-5.5.2.3.4-007" "REQ-24301-5.5.2.3.4-008"]
 def otherCauseGprs5g (c : UeCtx) : List CauseAction :=
-  when c.agbOrIu [.handleMmGmmPer24008] ++
-  when c.singleRegistration [.set5gmmDeregistered5U3, .delete5gGuti]
+  when c.agbOrIu [.setGprsStatusGu2, .deleteGmmParameters, .enterGmmDeregistered] ++
+  when c.singleRegistration [.set5gmmDeregistered5U2, .delete5gGuti]
 
 /-- Network collisions with UE messages while the network detach is running. -/
 inductive NetCollisionAction where
@@ -843,6 +904,6 @@ S1 signalling connection. -/
 @[req "REQ-24301-5.5.2.3.5-016" "REQ-24301-5.5.2.3.5-017"]
 def retransmitRequestAfterHandover (intraMme : Bool) (targetTaInList : Bool)
     (handoverFailed : Bool) (s1Exists : Bool) : Bool :=
-  (intraMme && targetTaInList) || (handoverFailed && s1Exists)
+  (!handoverFailed && intraMme && targetTaInList) || (handoverFailed && s1Exists)
 
 end FiveGLean.TS24301.Detach

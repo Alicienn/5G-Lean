@@ -43,6 +43,49 @@ structure Sample where
   ocp : Int := 0
   deriving Repr, DecidableEq
 
+/-- Event A5, PCell or PSCell worse than threshold 1 and neighbour better than
+threshold 2: entering needs both conditions. -/
+@[req "REQ-36331-5.5.4.6-002"]
+def a5Entering (t1 t2 hys : Int) (x : Sample) : Bool :=
+  MeasEvents.a5Enter x.ms x.mn x.ofn x.ocn hys t1 t2
+
+/-- Event A5 is left when at least one of the leaving conditions holds. -/
+@[req "REQ-36331-5.5.4.6-003"]
+def a5Leaving (t1 t2 hys : Int) (x : Sample) : Bool :=
+  MeasEvents.a5Leave x.ms x.mn x.ofn x.ocn hys t1 t2
+
+/-- Event A6, neighbour offset better than the SCell `ms`: entering condition. -/
+@[req "REQ-36331-5.5.4.6-007"]
+def a6Entering (off hys : Int) (x : Sample) : Bool :=
+  MeasEvents.a6Enter x.mn x.ocn x.ms x.ocp hys off
+
+/-- Event A6: leaving condition. -/
+@[req "REQ-36331-5.5.4.6-008"]
+def a6Leaving (off hys : Int) (x : Sample) : Bool :=
+  MeasEvents.a6Leave x.mn x.ocn x.ms x.ocp hys off
+
+/-- Event B1, inter-RAT neighbour (NR in EN-DC) better than a threshold:
+entering condition. -/
+@[req "REQ-36331-5.5.4.7-002"]
+def b1Entering (th hys : Int) (x : Sample) : Bool :=
+  MeasEvents.b1Enter x.mn x.ofn x.ocn hys th
+
+/-- Event B1: leaving condition. -/
+@[req "REQ-36331-5.5.4.7-003"]
+def b1Leaving (th hys : Int) (x : Sample) : Bool :=
+  MeasEvents.b1Leave x.mn x.ofn x.ocn hys th
+
+/-- Event B2, PCell worse than threshold 1 and inter-RAT neighbour better than
+threshold 2: entering needs both conditions. -/
+@[req "REQ-36331-5.5.4.8-002"]
+def b2Entering (t1 t2 hys : Int) (x : Sample) : Bool :=
+  MeasEvents.b2Enter x.ms x.mn x.ofn x.ocn hys t1 t2
+
+/-- Event B2 is left when at least one of the leaving conditions holds. -/
+@[req "REQ-36331-5.5.4.8-003"]
+def b2Leaving (t1 t2 hys : Int) (x : Sample) : Bool :=
+  MeasEvents.b2Leave x.ms x.mn x.ofn x.ocn hys t1 t2
+
 /-- The entering condition of an event (clauses 5.5.4.2 to 5.5.4.8). -/
 @[req "REQ-36331-5.5.4.2-002" "REQ-36331-5.5.4.3-002" "REQ-36331-5.5.4.4-002"
   "REQ-36331-5.5.4.5-002"]
@@ -52,10 +95,10 @@ def entering (e : Event) (hys : Int) (x : Sample) : Bool :=
   | .a2 th => MeasEvents.a2Enter x.ms hys th
   | .a3 off => MeasEvents.a3Enter x.mn x.ofn x.ocn x.ms x.ofp x.ocp hys off
   | .a4 th => MeasEvents.a4Enter x.mn x.ofn x.ocn hys th
-  | .a5 t1 t2 => MeasEvents.a5Enter x.ms x.mn x.ofn x.ocn hys t1 t2
-  | .a6 off => MeasEvents.a6Enter x.mn x.ocn x.ms x.ocp hys off
-  | .b1 th => MeasEvents.b1Enter x.mn x.ofn x.ocn hys th
-  | .b2 t1 t2 => MeasEvents.b2Enter x.ms x.mn x.ofn x.ocn hys t1 t2
+  | .a5 t1 t2 => a5Entering t1 t2 hys x
+  | .a6 off => a6Entering off hys x
+  | .b1 th => b1Entering th hys x
+  | .b2 t1 t2 => b2Entering t1 t2 hys x
 
 /-- The leaving condition of an event. -/
 @[req "REQ-36331-5.5.4.2-003" "REQ-36331-5.5.4.3-003" "REQ-36331-5.5.4.4-003"
@@ -66,10 +109,10 @@ def leaving (e : Event) (hys : Int) (x : Sample) : Bool :=
   | .a2 th => MeasEvents.a2Leave x.ms hys th
   | .a3 off => MeasEvents.a3Leave x.mn x.ofn x.ocn x.ms x.ofp x.ocp hys off
   | .a4 th => MeasEvents.a4Leave x.mn x.ofn x.ocn hys th
-  | .a5 t1 t2 => MeasEvents.a5Leave x.ms x.mn x.ofn x.ocn hys t1 t2
-  | .a6 off => MeasEvents.a6Leave x.mn x.ocn x.ms x.ocp hys off
-  | .b1 th => MeasEvents.b1Leave x.mn x.ofn x.ocn hys th
-  | .b2 t1 t2 => MeasEvents.b2Leave x.ms x.mn x.ofn x.ocn hys t1 t2
+  | .a5 t1 t2 => a5Leaving t1 t2 hys x
+  | .a6 off => a6Leaving off hys x
+  | .b1 th => b1Leaving th hys x
+  | .b2 t1 t2 => b2Leaving t1 t2 hys x
 
 /-- With a non-negative hysteresis no event enters and leaves at once. -/
 theorem exclusive (e : Event) (hys : Int) (x : Sample) (h : 0 ≤ hys) :
@@ -91,36 +134,6 @@ theorem entering_not_leaving (e : Event) (hys : Int) (x : Sample) (h : 0 ≤ hys
   cases hl : leaving e hys x
   · rfl
   · exact absurd ⟨he, hl⟩ (exclusive e hys x h)
-
-/-- Event A5: serving worse than threshold 1 and neighbour better than
-threshold 2; it is left when either stops holding. -/
-@[req "REQ-36331-5.5.4.6-002" "REQ-36331-5.5.4.6-003"]
-theorem a5_conditions (t1 t2 hys : Int) (x : Sample) :
-    entering (.a5 t1 t2) hys x =
-        (decide (x.ms + hys < t1) && decide (x.mn + x.ofn + x.ocn - hys > t2)) ∧
-      leaving (.a5 t1 t2) hys x =
-        (decide (x.ms - hys > t1) || decide (x.mn + x.ofn + x.ocn + hys < t2)) := ⟨rfl, rfl⟩
-
-/-- Event A6: neighbour offset better than the SCell. -/
-@[req "REQ-36331-5.5.4.6-007" "REQ-36331-5.5.4.6-008"]
-theorem a6_conditions (off hys : Int) (x : Sample) :
-    entering (.a6 off) hys x = decide (x.mn + x.ocn - hys > x.ms + x.ocp + off) ∧
-      leaving (.a6 off) hys x = decide (x.mn + x.ocn + hys < x.ms + x.ocp + off) := ⟨rfl, rfl⟩
-
-/-- Event B1: inter-RAT neighbour (NR in EN-DC) better than a threshold. -/
-@[req "REQ-36331-5.5.4.7-002" "REQ-36331-5.5.4.7-003"]
-theorem b1_conditions (th hys : Int) (x : Sample) :
-    entering (.b1 th) hys x = decide (x.mn + x.ofn + x.ocn - hys > th) ∧
-      leaving (.b1 th) hys x = decide (x.mn + x.ofn + x.ocn + hys < th) := ⟨rfl, rfl⟩
-
-/-- Event B2: PCell worse than threshold 1 and inter-RAT neighbour better than
-threshold 2. -/
-@[req "REQ-36331-5.5.4.8-002" "REQ-36331-5.5.4.8-003"]
-theorem b2_conditions (t1 t2 hys : Int) (x : Sample) :
-    entering (.b2 t1 t2) hys x =
-        (decide (x.ms + hys < t1) && decide (x.mn + x.ofn + x.ocn - hys > t2)) ∧
-      leaving (.b2 t1 t2) hys x =
-        (decide (x.ms - hys > t1) || decide (x.mn + x.ofn + x.ocn + hys < t2)) := ⟨rfl, rfl⟩
 
 /-- One evaluation with `timeToTrigger`: `held` counts the consecutive samples
 for which the pending condition (entering when not triggered, leaving when

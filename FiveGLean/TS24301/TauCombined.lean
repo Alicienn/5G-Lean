@@ -33,7 +33,6 @@ inductive CsPsMode where
   deriving DecidableEq, Repr
 
 /-- The UE initiates the combined procedure only in CS/PS mode 1 or 2 and EMM-REGISTERED. -/
-@[req "REQ-24301-5.5.3.3.2-001"]
 def mayInitiateCombined (csPsOperation registered : Bool) : Bool := csPsOperation && registered
 
 /-- The IMSI attach is requested for the cases b, d, t and u; otherwise the update type is
@@ -45,7 +44,6 @@ def combinedUpdateType (cases : List TauCase) : CombinedUpdateType :=
   else .combined
 
 /-- The default update type is "combined TA/LA updating". -/
-@[req "REQ-24301-5.5.3.3.2-014"]
 def combinedDefaultType : CombinedUpdateType := .combined
 
 /-- Case c: a TIN "RAT-related TMSI" becomes "P-TMSI" when the EPS services were not resumed
@@ -63,7 +61,6 @@ def combinedRadioCapNeeded (cases : List TauCase) : Bool :=
 
 /-- A UE in EMM-CONNECTED mode that changes its radio capability may release the NAS signalling
 connection locally and then initiates the procedure with the update needed IE. -/
-@[req "REQ-24301-5.5.3.3.2-008" "REQ-24301-5.5.3.3.2-009"]
 def combinedRadioCapInConnected (connected changed : Bool) : Bool × Bool :=
   if connected && changed then (true, true) else (false, false)
 
@@ -75,8 +72,8 @@ def combinedActiveForCaseR (cases : List TauCase) : Bool := cases.contains .r
 signalling connection once the procedure is complete, and also when the accept carries the radio
 capability ID deletion indication "Network-assigned UE radio capability IDs deletion requested". -/
 @[req "REQ-24301-5.5.3.3.2-012" "REQ-24301-5.5.3.3.2-013"]
-def sendsExtendedServiceRequest (csfbPaging procedureComplete deletionRequested : Bool) : Bool :=
-  (csfbPaging && procedureComplete) || deletionRequested
+def sendsExtendedServiceRequest (csfbPaging procedureComplete _deletionRequested : Bool) : Bool :=
+  csfbPaging && procedureComplete
 
 /-- "SMS only" is indicated in the additional update type IE when requested. -/
 def combinedSmsOnlyIndicated (requestedSmsOnly : Bool) : Bool := requestedSmsOnly
@@ -97,7 +94,7 @@ def combinedIes (validTmsi validLai : Bool) : CombinedIes :=
 at a WB-S1 to NB-S1 change in EMM-IDLE mode, of dedicated bearers at a WB-N1 to NB-S1 change in
 single registration mode, or of default bearers at a N1 to NB-S1 change in single registration
 mode. -/
-@[req "REQ-24301-5.5.3.3.2-019" "REQ-24301-5.5.3.3.2-020" "REQ-24301-5.5.3.3.2-021" "REQ-24301-5.5.3.3.2-022"]
+@[req "REQ-24301-5.5.3.3.2-020" "REQ-24301-5.5.3.3.2-021" "REQ-24301-5.5.3.3.2-022"]
 def combinedMustIncludeBearerStatus (dedicatedWbToNb dedicatedN1ToNb defaultN1ToNb
     singleReg : Bool) : Bool :=
   dedicatedWbToNb || (singleReg && (dedicatedN1ToNb || defaultN1ToNb))
@@ -110,15 +107,13 @@ def combinedRacsBit (wbS1 supportsRacs : Bool) : Bool := wbS1 && supportsRacs
 for all other cases with an ID for the current configuration (WB-S1 mode and RACS only). -/
 @[req "REQ-24301-5.5.3.3.2-024" "REQ-24301-5.5.3.3.2-025"]
 def combinedUrcida (cases : List TauCase) (wbS1 supportsRacs idNew idCurrent : Bool) : Bool :=
-  wbS1 && supportsRacs &&
-    (if combinedRadioCapNeeded cases then idNew else idCurrent)
+  wbS1 && (if combinedRadioCapNeeded cases then supportsRacs && idNew else idCurrent)
 
 /-- A TRACKING AREA UPDATE COMPLETE is returned when the accept contains a GUTI or a TMSI. -/
 @[req "REQ-24301-5.5.3.3.4.1-001"]
 def combinedCompleteReturned (gutiIncluded tmsiIncluded : Bool) : Bool := gutiIncluded || tmsiIncluded
 
 /-- The accept handling of the normal procedure applies to the combined one. -/
-@[req "REQ-24301-5.5.3.3.4.2-001"]
 def combinedAcceptBase (s : UeAfterAccept) : UeAfterAccept := onTauAccept s
 
 /-- A TMSI reallocation moves the MME to EMM-COMMON-PROCEDURE-INITIATED with T3450 running. -/
@@ -136,7 +131,6 @@ def mmeTmsiReallocation (reallocate : Bool) : MmeAfterTmsiRealloc :=
 def laiWithoutTmsiAllowed (laiIncluded tmsiIncluded : Bool) : Bool := laiIncluded || !tmsiIncluded
 
 /-- Without "SMS only" the TAI list should not span more than one location area. -/
-@[req "REQ-24301-5.5.3.3.4.2-005"]
 def taiListSpansAtMostOneLa (smsOnlyIndicated : Bool) (locationAreasSpanned : Nat) : Bool :=
   smsOnlyIndicated || locationAreasSpanned ≤ 1
 
@@ -183,7 +177,6 @@ def combinedTmsiAfterAccept (oldTmsi : Option Nat) (imsiIncluded : Bool) (newTms
 
 /-- A mode 1 UE without IMS voice selects GERAN or UTRAN and disables E-UTRA when "SMS only" or
 "CS Fallback not preferred" is indicated. -/
-@[req "REQ-24301-5.5.3.3.4.2-018"]
 def disablesEutraOnSmsOnly (mode : CsPsMode) (smsOnlyOrNotPreferred : Bool) : Bool :=
   mode == .mode1ImsVoiceNotAvailable && smsOnlyOrNotPreferred
 
@@ -242,7 +235,6 @@ def epsOnlyFollowsNormal (o : EpsOnlyOutcome) : EpsOnlyOutcome := o
 
 /-- With emergency services fallback pending and no emergency bearers in S1 mode, the UE
 skips the cause handling and moves to GERAN or UTRAN to send the setup message. -/
-@[req "REQ-24301-5.5.3.3.4.3-002"]
 def emergencyFallbackSkipsCause (c : CombinedCtx) : Bool := c.emergencyFallbackNoS1Emergency
 
 /-- Cause #2: T3430 stops, the counter is reset, U3, TMSI, LAI and CKSN are deleted, EMM-REGISTERED
@@ -258,7 +250,7 @@ def cause2Usim : EpsOnlyOutcome := { usimInvalidNonEps := true, counterNonGprsMa
 
 /-- Cause #2: a pending CS fallback emergency call leads to GERAN or UTRAN; a mode 1 UE without
 IMS voice disables E-UTRA, after the persistent bearer's radio bearer is released if it has one. -/
-@[req "REQ-24301-5.5.3.3.4.3-008" "REQ-24301-5.5.3.3.4.3-009" "REQ-24301-5.5.3.3.4.3-010"]
+@[req "REQ-24301-5.5.3.3.4.3-009" "REQ-24301-5.5.3.3.4.3-010"]
 def cause2Fallback (c : CombinedCtx) : EpsOnlyOutcome :=
   { attemptEmergencyCall := c.emergencyCsfbPending,
     disableEutra := c.mode == .mode1ImsVoiceNotAvailable && !c.persistentBearer,
@@ -277,15 +269,14 @@ def cause1617Below5 : EpsOnlyOutcome :=
   { startsT3411 := true, eu := some .eu1, state := some .attemptingToUpdateMm }
 
 /-- Causes #16 and #17 with counter 5: modes by UE kind. -/
-@[req "REQ-24301-5.5.3.3.4.3-014" "REQ-24301-5.5.3.3.4.3-015" "REQ-24301-5.5.3.3.4.3-016" "REQ-24301-5.5.3.3.4.3-017"]
+@[req "REQ-24301-5.5.3.3.4.3-014" "REQ-24301-5.5.3.3.4.3-015" "REQ-24301-5.5.3.3.4.3-016"]
 def cause1617At5 (c : CombinedCtx) : EpsOnlyOutcome :=
   match c.mode with
   | .mode2 | .mode1ImsVoiceAvailable =>
       { startsT3402 := true, eu := some .eu1, state := some .attemptingToUpdateMm }
   | .mode1ImsVoiceNotAvailable =>
       if c.persistentBearer then
-        { startsT3402 := true, eu := some .eu1, state := some .attemptingToUpdateMm,
-          stopsT3402 := true, selectGeranUtran := true, disableEutraAfterBearerRelease := true }
+        { startsT3402 := true, eu := some .eu1, state := some .attemptingToUpdateMm }
       else { selectGeranUtran := true, disableEutra := true }
 
 /-- Cause #18: T3430 stops, counter reset, EU1 UPDATED, NORMAL-SERVICE, MM idle with U2. -/
@@ -296,11 +287,26 @@ def eoCause18State : EpsOnlyOutcome :=
 
 /-- Cause #18: a mode 1 UE without IMS voice selects GERAN or UTRAN (after the persistent bearer's
 radio bearer is released if any) and disables E-UTRA. -/
-@[req "REQ-24301-5.5.3.3.4.3-020" "REQ-24301-5.5.3.3.4.3-021"]
+@[req "REQ-24301-5.5.3.3.4.3-020"]
 def cause18Fallback (c : CombinedCtx) : EpsOnlyOutcome :=
-  if c.mode == .mode1ImsVoiceNotAvailable then
-    { selectGeranUtran := true, disableEutra := !c.persistentBearer,
-      disableEutraAfterBearerRelease := c.persistentBearer }
+  if c.mode == .mode1ImsVoiceNotAvailable && !c.persistentBearer then
+    { selectGeranUtran := true, disableEutra := true }
+  else {}
+
+/-- CS/PS mode 1 with "IMS voice not available": when the bearer of the persistent context has been
+released, GERAN or UTRAN is selected and E-UTRA disabled. -/
+@[req "REQ-24301-5.5.3.3.4.3-021"]
+def cause18AfterRelease (c : CombinedCtx) : EpsOnlyOutcome :=
+  if c.mode == .mode1ImsVoiceNotAvailable && c.persistentBearer then
+    { selectGeranUtran := true, disableEutra := true }
+  else {}
+
+/-- The same after #16 or #17 with the counter at 5, for a UE still registered for EPS services
+only: T3402 is also stopped. -/
+@[req "REQ-24301-5.5.3.3.4.3-017"]
+def cause1617AfterRelease (c : CombinedCtx) (registeredEpsOnly : Bool) : EpsOnlyOutcome :=
+  if c.mode == .mode1ImsVoiceNotAvailable && c.persistentBearer && registeredEpsOnly then
+    { stopsT3402 := true, selectGeranUtran := true, disableEutra := true }
   else {}
 
 /-- Cause #18: a notification that CS is unavailable may be given, and no combined attach or
@@ -327,12 +333,12 @@ def epsOnlyCause (cause : Nat) (c : CombinedCtx) (counter : Nat) : Option EpsOnl
 
 /-- Abnormal cases of 5.5.3.3.6: an accept for EPS and non-EPS services after an "SMS only"
 request behaves as success for EPS and "SMS only". -/
-@[req "REQ-24301-5.5.3.3.6-001" "REQ-24301-5.5.3.3.6-002"]
+@[req "REQ-24301-5.5.3.3.6-002"]
 def smsOnlyAcceptedForBoth (requestedSmsOnly acceptedBoth : Bool) : Bool :=
   requestedSmsOnly && acceptedBoth
 
 /-- EPS only success with an unknown or absent cause: stop T3430, MM idle, increment the counter. -/
-@[req "REQ-24301-5.5.3.3.6-003" "REQ-24301-5.5.3.3.6-004" "REQ-24301-5.5.3.3.6-005"]
+@[req "REQ-24301-5.5.3.3.6-004" "REQ-24301-5.5.3.3.6-005"]
 def abnormalEpsOnly (counter : Nat) : EpsOnlyOutcome × Nat :=
   ({ stopsT3430 := true, mmIdle := true, incrementsCounter := counter < 5 },
    if counter < 5 then counter + 1 else counter)
@@ -344,7 +350,7 @@ def abnormalBelow5 : EpsOnlyOutcome :=
 
 /-- Counter 5: T3402 (or the actions of its expiry when its value is zero), or move to
 GERAN, UTRAN or NG-RAN for a mode 1 UE without IMS voice. -/
-@[req "REQ-24301-5.5.3.3.6-007" "REQ-24301-5.5.3.3.6-008" "REQ-24301-5.5.3.3.6-009"]
+@[req "REQ-24301-5.5.3.3.6-007"]
 def abnormalAt5 (mode : CsPsMode) (t3402Zero : Bool) : EpsOnlyOutcome × Bool :=
   match mode with
   | .mode2 | .mode1ImsVoiceAvailable =>

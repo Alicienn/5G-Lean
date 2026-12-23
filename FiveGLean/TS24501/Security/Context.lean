@@ -123,7 +123,7 @@ theorem empty_wf : empty.WF := ⟨by simp [empty], by simp [empty]⟩
 /-- Rule a: after a successful primary authentication, which creates a new
 partial native context, the non-current context, if any, is deleted; the new
 partial native context becomes the non-current one. -/
-@[req "REQ-24501-4.4.2.1.1-008"]
+@[req "REQ-24501-4.4.2.1.1-008" "REQ-24501-4.4.2.6-001"]
 def afterAuthentication (s : Store) (v : Fin 7) (kamf : Bytes) : Store :=
   { s with nonCurrent := some (SecCtx.partialNative v kamf) }
 
@@ -158,8 +158,7 @@ The UE variant with multiple records of NAS security context storage
 (rule b 1 to 2) keeps the previously current context in the USIM records; this
 does not change the contexts used for protection and is modelled in the UE
 storage. -/
-@[req "REQ-24501-4.4.2.1.1-009" "REQ-24501-4.4.2.1.1-010" "REQ-24501-4.4.2.1.1-019"
-  "REQ-24501-4.4.2.6-001"]
+@[req "REQ-24501-4.4.2.1.1-009" "REQ-24501-4.4.2.1.1-019" "REQ-24501-4.4.2.2-016"]
 def takeIntoUse (s : Store) (t : SmcTarget) (algs : Algs) (f : SecCtx → SecCtx) : Store :=
   match t with
   | .nonCurrent =>
@@ -214,8 +213,7 @@ where
 (rule h: after the change to S1 mode completes; rule i: change from S1 mode to
 N1 mode in 5GMM-IDLE mode) the UE deletes the mapped context and a non-current
 full native context, if any, becomes the current one. -/
-@[req "REQ-24501-4.4.2.1.1-022" "REQ-24501-4.4.2.1.1-023" "REQ-24501-4.4.2.1.1-024"
-  "REQ-24501-4.4.2.1.1-025" "REQ-24501-4.4.2.1.1-026"]
+@[req "REQ-24501-4.4.2.1.1-024"]
 def deleteMapped (s : Store) : Store :=
   match s.nonCurrent with
   | some n =>
@@ -228,13 +226,12 @@ the associated context are considered invalid, i.e. the current context is
 deleted (clause 4.4.2.1.1; used for instance on K_AUSF invalid in an initial
 registration and before the next uplink message after a NAS COUNT wrap-around,
 clause 4.4.3.5). -/
-@[req "REQ-24501-4.4.2.1.1-003" "REQ-24501-4.4.2.1.1-004" "REQ-24501-4.4.3.5-004"]
+@[req "REQ-24501-4.4.2.1.1-003"]
 def deleteKsi (s : Store) : Store := { s with current := none }
 
 /-- The UE is deregistered from emergency services (for instance before
 registering for normal service): the current context, which was not written to
 the USIM or the non-volatile memory, is deleted (clause 4.4.2.1.1 rule c). -/
-@[req "REQ-24501-4.4.2.1.1-014"]
 def deregisteredFromEmergency (s : Store) : Store := { s with current := none }
 
 /-! ### Well-formedness is preserved -/
@@ -337,6 +334,24 @@ theorem deregisteredFromEmergency_wf {s : Store} (h : s.WF) :
     s.deregisteredFromEmergency.WF :=
   ⟨by simp [deregisteredFromEmergency], h.2⟩
 
+/-- A UE in single-registration mode in a network supporting the N26 interface
+that changes from N1 mode to S1 mode deletes a mapped 5G NAS security context: in
+5GMM-IDLE mode after the tracking area updating or attach procedure succeeded, in
+5GMM-CONNECTED mode after the inter-system change completed. -/
+@[req "REQ-24501-4.4.2.1.1-022" "REQ-24501-4.4.2.1.1-023"]
+def deleteMappedAfterN1ToS1 (singleReg n26 fiveGmmIdle tauOrAttachCompleted changeCompleted : Bool)
+    (s : Store) : Store :=
+  if singleReg && n26 && (if fiveGmmIdle then tauOrAttachCompleted else changeCompleted) then
+    s.deleteMapped
+  else s
+
+/-- A change from S1 mode to N1 mode in 5GMM-IDLE mode (single-registration mode,
+N26 interface): a non-current full native context becomes the current one and the
+mapped context, if any, is deleted. -/
+@[req "REQ-24501-4.4.2.1.1-025" "REQ-24501-4.4.2.1.1-026"]
+def onIdleS1ToN1 (singleReg n26 fiveGmmIdle : Bool) (s : Store) : Store :=
+  if singleReg && n26 && fiveGmmIdle then s.deleteMapped else s
+
 end Store
 
 /-! ## Storage on the USIM or in non-volatile memory (clauses 4.4.2.1.2, 4.4.2.1.3) -/
@@ -353,7 +368,6 @@ namespace Stored
 
 /-- The UE initiates an initial registration, or leaves 5GMM-DEREGISTERED for a
 state other than 5GMM-NULL: the stored context is marked invalid. -/
-@[req "REQ-24501-4.4.2.1.2-001"]
 def markInvalid (s : Stored) : Stored := { s with valid := false }
 
 /-- The UE enters 5GMM-DEREGISTERED from a state other than 5GMM-NULL, or aborts
@@ -362,11 +376,40 @@ native context is stored and marked valid. Only then is it marked valid. A
 mapped context, a context created with the null algorithms for emergency
 services (rule c) and the absence of a context leave the stored one unchanged.
 -/
-@[req "REQ-24501-4.4.2.1.3-001" "REQ-24501-4.4.2.1.1-014"]
 def storeCurrent (s : Stored) (current : Option SecCtx) (emergencyNull : Bool) : Stored :=
   match current with
   | some c => if c.isNative && !emergencyNull then ⟨some c, true⟩ else s
   | none => s
+
+/-- A UE capable of registration over a single access only marks the stored context
+invalid when it initiates an initial registration or leaves 5GMM-DEREGISTERED for
+a state other than 5GMM-NULL. -/
+@[req "REQ-24501-4.4.2.1.2-001"]
+def markInvalidSingleAccess (singleAccessOnly initiatesInitialRegistration
+    leavesDeregisteredNotToNull : Bool) (s : Stored) : Stored :=
+  if singleAccessOnly && (initiatesInitialRegistration || leavesDeregisteredNotToNull) then
+    s.markInvalid
+  else s
+
+/-- A UE capable of registration over a single access only stores the current
+native context and marks it valid only when it enters 5GMM-DEREGISTERED from a
+state other than 5GMM-NULL, or aborts an initial registration without having left
+5GMM-DEREGISTERED. -/
+@[req "REQ-24501-4.4.2.1.3-001"]
+def storeSingleAccess (singleAccessOnly entersDeregisteredNotFromNull
+    abortsInitialRegistrationStillDeregistered : Bool) (s : Stored) (current : Option SecCtx)
+    (emergencyNull : Bool) : Stored :=
+  if singleAccessOnly &&
+      (entersDeregisteredNotFromNull || abortsInitialRegistrationStillDeregistered) then
+    s.storeCurrent current emergencyNull
+  else s
+
+/-- A UE deregistered from emergency services deletes the current context and
+does not update the USIM and non-volatile ME memory with it. -/
+@[req "REQ-24501-4.4.2.1.1-014"]
+def leaveEmergencyServices (deregisteredFromEmergencyServices : Bool) (s : Store)
+    (stored : Stored) : Store × Stored :=
+  if deregisteredFromEmergencyServices then (s.deregisteredFromEmergency, stored) else (s, stored)
 
 end Stored
 
@@ -386,9 +429,8 @@ mode NAS transparent container. With a new K_AMF, both NAS COUNTs are then set
 to zero. In both cases the downlink NAS COUNT is then increased by one. Returns
 the signalled sequence number and the new context (with K_AMF replaced by
 `newKamf` if given). -/
-@[req "REQ-24501-4.4.2.3-002" "REQ-24501-4.4.2.3-003" "REQ-24501-4.4.2.3-004"
-  "REQ-24501-4.4.2.3-005" "REQ-24501-4.4.2.3-006" "REQ-24501-4.4.3.1-015"
-  "REQ-24501-4.4.3.1-016" "REQ-24501-4.4.3.1-017" "REQ-24501-4.4.3.1-018"]
+@[req "REQ-24501-4.4.2.3-003" "REQ-24501-4.4.2.3-005" "REQ-24501-4.4.2.3-006"
+  "REQ-24501-4.4.3.1-015" "REQ-24501-4.4.3.1-016" "REQ-24501-4.4.3.1-017" "REQ-24501-4.4.3.1-018"]
 def amfIntraN1Container (c : SecCtx) (newKamf : Option Bytes) : Fin 256 × SecCtx :=
   let sqn := c.tx.next.sqn
   let c' := match newKamf with
@@ -420,7 +462,7 @@ def ueS1ToN1Mapped (m : SecCtx) : SecCtx := m.resetCounts
 NAS sequence number of the downlink NAS COUNT used to derive K'_ASME is put in
 the N1 mode to S1 mode NAS transparent container, then the stored downlink NAS
 COUNT is increased by one. Returns that count and the new context. -/
-@[req "REQ-24501-4.4.2.4-002" "REQ-24501-4.4.3.1-014"]
+@[req "REQ-24501-4.4.3.1-014"]
 def amfN1ToS1Container (c : SecCtx) : NasCount × SecCtx := (c.tx.next, c.bumpTx)
 
 /-- The eKSI of the mapped EPS context derived at an inter-system change from N1

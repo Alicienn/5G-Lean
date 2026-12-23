@@ -508,7 +508,6 @@ def parseCapped : Nat → Nat → Bytes → Option T
 shall store the first 8 rejected S-NSSAIs and ignore the remaining octets": once 8
 rejected S-NSSAIs are parsed, the rest is not parsed, so malformed octets after them do
 not reject the IE. -/
-@[req "REQ-24501-9.11.3.75-002"]
 def decode (bs : Bytes) : Option T :=
   if bs.length < 3 ∨ 88 < bs.length then none
   else parseCapped bs.length 0 bs
@@ -661,7 +660,7 @@ def unrestricted (p : PagingRestriction) (i : Nat) : Bool :=
   if i < 8 then Bytes.bit p.psi0to7 (i + 1) else Bytes.bit p.psi8to15 (i - 7)
 
 /-- Spare bits 5 to 8 of octet 3 and PSI(0) are zero; no octets 6 to 35 are sent. -/
-@[req "REQ-24501-9.11.3.77-001" "REQ-24501-9.11.3.77-002" "REQ-24501-9.11.3.77-003"]
+@[req "REQ-24501-9.11.3.77-001" "REQ-24501-9.11.3.77-002"]
 def encode (p : PagingRestriction) : Bytes :=
   octet p.type.toBits ::
     (if p.type.hasPsi then [p.psi0to7 &&& 0xFE, p.psi8to15] else [])

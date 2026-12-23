@@ -83,9 +83,13 @@ COT = [
      "by\n    intro c h1 h2 h3 h4\n    unfold cotBits\n    split <;> rcases h4 with h4 | h4 <;> "
      "simp_all"),
     (r"0otherwise\.",
-     "∀ c : CgUciConfig, c.edThreshold = false → c.semiStatic = false → c.fr22 = false →\n"
-     "      c.sharingOffset = false → cotBits c = 0",
-     "by\n    intro c h1 h2 h3 h4\n    unfold cotBits\n    split <;> simp [h1, h2, h3, h4]"),
+     "∀ c : CgUciConfig,\n"
+     "      (c.sharingList = none ∨ (c.edThreshold || c.semiStatic || c.fr22) = false) →\n"
+     "      ¬(c.edThreshold = false ∧ c.semiStatic = false ∧ c.sharingOffset = true) →\n"
+     "      cotBits c = 0",
+     "by\n    intro c h1 h2\n    cases hl : c.sharingList <;> cases he : c.edThreshold <;>\n"
+     "      cases hs : c.semiStatic <;> cases hf : c.fr22 <;> cases ho : c.sharingOffset <;>\n"
+     "      simp_all [cotBits]"),
 ]
 
 
@@ -121,20 +125,32 @@ def srs_request(t):
             continue
         v = int(row[0][0], 2)
         for column, (_, sentences) in enumerate(row[1:]):
+            # column 0: every format but 2_3 typeA; column 1: DCI format 2_3 with typeA
+            if column == 0:
+                binders = "∀ (α : Type) (triggers : α → List Nat) (sets : List α),\n      "
+                call = f"triggeredSets triggers sets {v}"
+                selected = f"(triggers s).contains {v}"
+                proof = "fun _ _ _ => rfl"
+            else:
+                binders = ("∀ (α : Type) (antennaSwitching aperiodic : α → Bool) "
+                           "(cellSet : α → Nat)\n      (sets : List α), ")
+                call = f"triggeredCellSet antennaSwitching aperiodic cellSet sets {v}"
+                selected = f"antennaSwitching s && aperiodic s && cellSet s == {v}"
+                proof = "fun _ _ _ _ _ => rfl"
             for sentence, rid in sentences:
                 s = flat(sentence)
                 if s == "NoaperiodicSRSresourcesettriggered":
                     assert v == 0
-                    out = "none"
+                    statement = f"{binders}{call} = []"
                 else:
-                    m = (re.fullmatch(r".*aperiodicSRS-ResourceTrigger(?:List)?setto(\d)"
-                                      r"(?:whentriggeredbyDCIformats.*)?", s)
-                         or re.fullmatch(r".*'antennaSwitching'.*fora(\d)(?:st|nd|rd)setof"
-                                         r"servingcellsconfiguredbyhigherlayers", s))
+                    pattern = (r".*aperiodicSRS-ResourceTrigger(?:List)?setto(\d)"
+                               r"(?:whentriggeredbyDCIformats.*)?" if column == 0 else
+                               r".*'antennaSwitching'.*fora(\d)(?:st|nd|rd)setof"
+                               r"servingcellsconfiguredbyhigherlayers")
+                    m = re.fullmatch(pattern, s)
                     assert m and int(m[1]) == v, (v, s)
-                    out = f"some {v}"
-                yield (f"srsTrigger {v} = {out}", "rfl", rid,
-                       f"value {row[0][0]}, column {column + 2}")
+                    statement = f"{binders}{call} =\n      sets.filter fun s => {selected}"
+                yield (statement, proof, rid, f"value {row[0][0]}, column {column + 2}")
 
 
 def set_indication(t):
@@ -144,7 +160,10 @@ def set_indication(t):
         v = int(row[0][0])
         for sentence, rid in row[1][1]:
             s = flat(sentence)
-            get = f"(setIndication false {v}).map"
+            # rows 0 to 2 hold with and without a multipanel scheme, row 3 only without one
+            binder, m_arg, proof = (("∀ multipanel : Bool,\n      ", "multipanel", "fun _ => rfl")
+                                    if v < 3 else ("", "false", "rfl"))
+            get = f"{binder}(setIndication {m_arg} {v}).map"
             if m := re.fullmatch(r"SRSresourceindicatorfieldandPrecodinginformationandnumberof"
                                  r"layersfieldareassociatedwiththe(first|second)SRSresourceset;",
                                  s):
@@ -165,10 +184,11 @@ def set_indication(t):
                 out = f"{get} (·.tci) = some [1, 2]"
             elif re.fullmatch(r"IfmultipanelSchemeSDMormultipanelSchemeSFNisconfigured,thisrow"
                               r"isreserved\.", s):
-                out = f"setIndication true {v} = none"
+                assert v == 3
+                out, proof = f"setIndication true {v} = none", "rfl"
             else:
                 raise AssertionError(s)
-            yield (out, "rfl", rid, f"value {v}")
+            yield (out, proof, rid, f"value {v}")
 
 
 def slot_offset(t):
@@ -190,8 +210,10 @@ def slot_offset(t):
                 else:
                     m = re.fullmatch(r"The(\d)(?:st|nd|rd|th)entryinavailableSlotOffsetList,if"
                                      r"configuredfortheaperiodicSRSresourceset;", s)
-                    assert m, s
-                    out, proof = f"slotOffsetEntry {k} {v} = some {int(m[1]) - 1}", "rfl"
+                    assert m and int(m[1]) == v + 1, (v, s)
+                    out = (f"∀ (entries : List Nat) (x : Nat), entries[{v}]? = some x →\n"
+                           f"      slotOffset (some entries) {k} {v} = some x")
+                    proof = "by\n    intro entries x h\n    simp [slotOffset, slotOffsetEntry, h]"
                 yield (out, proof, rid, f"K={k}, value {v}")
 
 

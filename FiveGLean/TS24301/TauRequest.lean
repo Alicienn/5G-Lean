@@ -22,7 +22,6 @@ open FiveGLean.TS24301.Attach
 
 /-- Reasons for initiating the tracking area updating procedure (cases a to zj; `ee` is the
 label used by one requirement of the specification text). -/
-@[req "REQ-24301-5.5.3.2.2-001"]
 inductive TauCase where
   | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w
   | x | y | z | za | zb | zc | zd | ze | zf | zg | zh | zi | zj | ee
@@ -91,7 +90,7 @@ def tauRadioCapabilityCases (u : TauIn) (q : TauReq) : TauReq :=
 
 /-- A UE in EMM-CONNECTED mode that changes its radio capability may release the NAS
 connection locally, and then initiates the procedure with the update needed IE. -/
-@[req "REQ-24301-5.5.3.2.2-004" "REQ-24301-5.5.3.2.2-005"]
+@[req "REQ-24301-5.5.3.2.2-005"]
 def radioCapabilityChangeInConnected (connected changed : Bool) (q : TauReq) : Bool × TauReq :=
   if connected && changed then (true, { q with radioCapabilityUpdateNeeded := true }) else (false, q)
 
@@ -103,7 +102,13 @@ def tinForCaseL (cases : List TauCase) (tin : Tin) : Tin :=
 /-- Case r sets the "active" flag and the "signalling active" flag. -/
 @[req "REQ-24301-5.5.3.2.2-007" "REQ-24301-5.5.3.2.2-008"]
 def tauCaseR (u : TauIn) (q : TauReq) : TauReq :=
-  if u.cases.contains .r then { q with active := true, signallingActive := true } else q
+  if u.cases.contains .r then { q with active := true } else q
+
+/-- Case r for a UE that only uses EPS services with control plane CIoT EPS optimization (with or
+without overhead reduction): the "signalling active" flag is set. -/
+@[req "REQ-24301-5.5.3.2.2-008"]
+def tauCaseRSignalling (onlyCpCiot : Bool) (u : TauIn) (q : TauReq) : TauReq :=
+  if u.cases.contains .r && onlyCpCiot then { q with signallingActive := true } else q
 
 /-- ProSe resources or V2X PC5 resources set the "active" flag; V2X also sets the type to
 "TA updating". -/
@@ -158,7 +163,7 @@ def tauSmsOnly (u : TauIn) (q : TauReq) : TauReq :=
 def tauCapCiotSatMint (u : TauIn) (q : TauReq) : TauReq := guarded u ruleCiotCoverageSatMint q
 
 /-- Unavailability information due to discontinuous coverage. -/
-@[req "REQ-24301-5.5.3.2.2-023" "REQ-24301-5.5.3.2.2-024" "REQ-24301-5.5.3.2.2-025"]
+@[req "REQ-24301-5.5.3.2.2-023" "REQ-24301-5.5.3.2.2-025"]
 def tauUnavailability (u : TauIn) (q : TauReq) : TauReq :=
   if !onlyPeriodic u.cases && u.netSupportsEdc && u.satelliteEutran && u.needsUnavailabilityInfo then
     { q with unavailabilityIe := true, mayIncludeUnavailabilityTimes := true }
@@ -196,7 +201,7 @@ structure TauTimers where
   deriving DecidableEq, Repr
 
 /-- T3430 is started; T3402, T3411 and T3442 are stopped. -/
-@[req "REQ-24301-5.5.3.2.2-035" "REQ-24301-5.5.3.2.2-036" "REQ-24301-5.5.3.2.2-037" "REQ-24301-5.5.3.2.2-038"]
+@[req "REQ-24301-5.5.3.2.2-036" "REQ-24301-5.5.3.2.2-037" "REQ-24301-5.5.3.2.2-038"]
 def timersAtTauStart (_t : TauTimers) : TauTimers :=
   { t3402 := false, t3411 := false, t3442 := false, t3430 := true }
 
@@ -209,31 +214,36 @@ structure TauGuti where
   ueStatusRegistered : Bool := false
   deriving DecidableEq, Repr
 
+/-- Cases z and zd, which identify the UE with a GUTI mapped from the 5G-GUTI. -/
+def isHandoverCase (cases : List TauCase) : Bool := cases.contains .z || cases.contains .zd
+
 /-- A UE without A/Gb and Iu mode includes a valid native GUTI. -/
 @[req "REQ-24301-5.5.3.2.2-039" "REQ-24301-5.5.3.2.2-040"]
-def oldGutiNoLegacy (h : IdHold) : TauGuti :=
-  if h.validGuti then { oldGuti := .guti, oldGutiType := some .native } else {}
+def oldGutiNoLegacy (cases : List TauCase) (h : IdHold) : TauGuti :=
+  if !isHandoverCase cases && h.validGuti then { oldGuti := .guti, oldGutiType := some .native }
+  else {}
 
 /-- TIN "P-TMSI" with a valid native P-TMSI and RAI: mapped GUTI, signature, Additional GUTI. -/
 @[req "REQ-24301-5.5.3.2.2-042" "REQ-24301-5.5.3.2.2-043" "REQ-24301-5.5.3.2.2-044"]
-def oldGutiTinPtmsi (h : IdHold) : TauGuti :=
-  if h.validPtmsiRai then
+def oldGutiTinPtmsi (cases : List TauCase) (h : IdHold) : TauGuti :=
+  if !isHandoverCase cases && h.validPtmsiRai then
     { oldGuti := .gutiMappedFromPtmsi, oldGutiType := some .mapped,
       oldPtmsiSignature := h.ptmsiSignature, additionalGuti := h.validGuti }
   else {}
 
 /-- TIN "GUTI" or "RAT-related TMSI" with a valid GUTI: the native GUTI. -/
 @[req "REQ-24301-5.5.3.2.2-045"]
-def oldGutiTinGuti (h : IdHold) : TauGuti :=
-  if h.validGuti then { oldGuti := .guti, oldGutiType := some .native } else {}
+def oldGutiTinGuti (cases : List TauCase) (h : IdHold) : TauGuti :=
+  if !isHandoverCase cases && h.validGuti then { oldGuti := .guti, oldGutiType := some .native }
+  else {}
 
 /-- Old GUTI handling for all cases except z and zd. -/
-@[req "REQ-24301-5.5.3.2.2-041"]
-def tauOldGuti (supportsAgbOrIu : Bool) (tin : Tin) (h : IdHold) : TauGuti :=
-  if !supportsAgbOrIu then oldGutiNoLegacy h
+def tauOldGuti (cases : List TauCase) (supportsAgbOrIu : Bool) (tin : Tin) (h : IdHold) :
+    TauGuti :=
+  if !supportsAgbOrIu then oldGutiNoLegacy cases h
   else match tin with
-    | .ptmsi => oldGutiTinPtmsi h
-    | .guti | .ratRelatedTmsi => oldGutiTinGuti h
+    | .ptmsi => oldGutiTinPtmsi cases h
+    | .guti | .ratRelatedTmsi => oldGutiTinGuti cases h
     | .deleted => {}
 
 /-- The "active" flag may be set with pending uplink user data, or uplink signalling for a UE
@@ -301,7 +311,7 @@ structure NonCurrentNative where
   deriving DecidableEq, Repr
 
 /-- The non-current native NAS key set identifier with its GUTI. -/
-@[req "REQ-24301-5.5.3.2.2-055" "REQ-24301-5.5.3.2.2-056"]
+@[req "REQ-24301-5.5.3.2.2-056"]
 def nonCurrentNativeKsi (hasNonCurrent : Bool) : NonCurrentNative :=
   { ksiIncluded := hasNonCurrent, tscNative := hasNonCurrent }
 
@@ -334,7 +344,7 @@ def mayIncludeBearerStatus (idle : Bool) : Bool := idle
 
 /-- The EPS bearer context status IE is mandatory after local deactivation due to an inter-system
 change to NB-S1 mode. -/
-@[req "REQ-24301-5.5.3.2.2-070" "REQ-24301-5.5.3.2.2-071" "REQ-24301-5.5.3.2.2-072" "REQ-24301-5.5.3.2.2-073"]
+@[req "REQ-24301-5.5.3.2.2-071" "REQ-24301-5.5.3.2.2-072" "REQ-24301-5.5.3.2.2-073"]
 def mustIncludeBearerStatus (dedicatedWbToNb dedicatedN1ToNb defaultN1ToNb singleReg : Bool) : Bool :=
   dedicatedWbToNb || (singleReg && (dedicatedN1ToNb || defaultN1ToNb))
 
@@ -432,11 +442,17 @@ def tauReleaseRequest (musim netSupportsRelease requestsRelease netSupportsPagin
 def tauCapRclin (u : TauIn) (q : TauReq) : TauReq := guarded u ruleRclin q
 
 /-- Case zj: disaster roaming update with the PLMN with disaster condition IE. -/
-@[req "REQ-24301-5.5.3.2.2-111" "REQ-24301-5.5.3.2.2-112"]
+@[req "REQ-24301-5.5.3.2.2-111"]
 def tauDisaster (u : TauIn) (disasterTrigger : Bool) (q : TauReq) : TauReq :=
   if u.cases.contains .zj && disasterTrigger then
-    { q with updateType := .disasterRoamingUpdate, disasterPlmnIe := true }
+    { q with updateType := .disasterRoamingUpdate }
   else q
+
+/-- In case zj the UE determined PLMN with disaster condition IE is included under the conditions
+on that PLMN and on the GUTI that would identify it. -/
+@[req "REQ-24301-5.5.3.2.2-112"]
+def tauDisasterPlmnIe (d : DisasterIdCtx) (u : TauIn) (q : TauReq) : TauReq :=
+  if u.cases.contains .zj && includesDisasterPlmnIe d then { q with disasterPlmnIe := true } else q
 
 /-- While registered for disaster roaming with the condition still applying, the update type stays
 "disaster roaming update". -/
@@ -446,9 +462,10 @@ def tauKeepDisaster (registeredForDisaster conditionApplies : Bool) (q : TauReq)
   else q
 
 /-- Composition of the capability and flag rules (no requirement cited here). -/
-def buildTau (u : TauIn) : TauReq :=
+def buildTau (u : TauIn) (onlyCpCiot : Bool := false) (d : DisasterIdCtx := {}) : TauReq :=
   let steps : List (TauIn → TauReq → TauReq) :=
-    [tauUpdateType, tauRadioCapabilityCases, tauCaseR, tauDrx, tauDrxNbS1, tauCapEdrx, tauCapPsm,
+    [tauUpdateType, tauRadioCapabilityCases, tauCaseR, tauCaseRSignalling onlyCpCiot,
+     tauDisasterPlmnIe d, tauDrx, tauDrxNbS1, tauCapEdrx, tauCapPsm,
      tauSmsOnly, tauCapCiotSatMint, tauUnavailability, tauCapDrbEdt, tauCapCpCiot,
      tauCapCoverageBackoffUpip, tauCapAtuc, tauCapV2xSgc, tauCapSrvcc, tauCapProse, tauCapEpco,
      tauCapDcnrN1, tauCap15Bearers, tauCapMusimRelease, tauCapMusimPaging, tauCapRacs, tauCapWus,

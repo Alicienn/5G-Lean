@@ -21,24 +21,33 @@ inductive Object
   | other
   deriving Repr, DecidableEq
 
+/-- T321 for an E-UTRA object: short with `si-RequestForHO`, shorter still for
+a category 0 UE. -/
+@[req "REQ-36331-5.5.2.3-006" "REQ-36331-5.5.2.3-007" "REQ-36331-5.5.2.3-008"]
+def eutraMs : (siRequestForHo category0 : Bool) → Nat
+  | true, true => 190
+  | true, false => 150
+  | false, _ => 1000
+
+/-- T321 for a UTRA object. -/
+@[req "REQ-36331-5.5.2.3-009"]
+def utraMs (tdd siRequestForHo : Bool) : Nat :=
+  if siRequestForHo then (if tdd then 1000 else 2000) else 8000
+
+/-- T321 for an NR object in FR2. -/
+@[req "REQ-36331-5.5.2.3-011" "REQ-36331-5.5.2.3-012"]
+def nrFr2Ms (autonomousGaps : Bool) : Nat := if autonomousGaps then 5000 else 16000
+
 /-- T321 in milliseconds. -/
-@[req "REQ-36331-5.5.2.3-006" "REQ-36331-5.5.2.3-007" "REQ-36331-5.5.2.3-008"
-  "REQ-36331-5.5.2.3-009"]
+@[req "REQ-36331-5.5.2.3-010" "REQ-36331-5.5.2.3-013"]
 def durationMs : Object → Nat
-  | .eutra true true => 190
-  | .eutra true false => 150
-  | .eutra false _ => 1000
-  | .utraFdd true => 2000
-  | .utraTdd true => 1000
-  | .utraFdd false => 8000
-  | .utraTdd false => 8000
+  | .eutra si category0 => eutraMs si category0
+  | .utraFdd si => utraMs false si
+  | .utraTdd si => utraMs true si
   | .nrFr1 => 2000
-  | .nrFr2 true => 5000
-  | .nrFr2 false => 16000
+  | .nrFr2 gaps => nrFr2Ms gaps
   | .other => 8000
 
-@[req "REQ-36331-5.5.2.3-010" "REQ-36331-5.5.2.3-011" "REQ-36331-5.5.2.3-012"
-  "REQ-36331-5.5.2.3-013"]
 theorem nr_and_other :
     durationMs .nrFr1 = 2000 ∧ durationMs (.nrFr2 true) = 5000 ∧
       durationMs (.nrFr2 false) = 16000 ∧ durationMs .other = 8000 := by

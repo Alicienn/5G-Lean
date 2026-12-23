@@ -58,7 +58,7 @@ structure Mcc3 where
 
 namespace Mcc3
 
-@[req "REQ-24501-9.11.4.34-004" "REQ-24501-9.11.4.34-005"]
+@[req "REQ-24501-9.11.4.34-004"]
 def enc (m : Mcc3) : Bytes :=
   [ofNibbles (PlmnId.fin16 m.d2) (PlmnId.fin16 m.d1), ofNibbles 15 (PlmnId.fin16 m.d3)]
 
@@ -80,7 +80,6 @@ end Mcc3
 5 of octet 4): none (0), geographical service area (1, geographical description of TS 23.032,
 opaque), tracking areas (2), country-wide MCCs (3); the other values are spare and the receiving
 entity ignores the condition (kept as `unknown`). -/
-@[req "REQ-24501-9.11.4.34-002"]
 inductive Spatial where
   | noCondition
   | geographic (b : Bytes)

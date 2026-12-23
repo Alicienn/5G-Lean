@@ -136,30 +136,35 @@ def prgSizeSelect (cfg : PrbBundlingCfg) (indicator contiguous : Bool) (schedPrb
 
 /-- The two valued first set with indicator 1: wideband iff contiguous and larger than half of the
 bandwidth part (the rule of the 'n2-wideband' and 'n4-wideband' settings). -/
-@[req "REQ-38214-5.1.2.3-019" "REQ-38214-5.1.2.3-020"]
+@[req "REQ-38214-5.1.2.3-019"]
 theorem prgSizeSelect_two (set2 : PrgSize) (n bwp : Nat) (c : Bool) :
     prgSizeSelect (.dynamicBundling [.n2, .wideband] set2) true c n bwp
       = if c && bwp < 2 * n then .wideband else .n2 := by
   simp [prgSizeSelect]
 
-/-- DCI format 1_0 or 4_0 for broadcast and 4_1 for multicast: `P'_BWP` is 2 PRBs. -/
+/-- DCI format 1_0 or 4_0 for broadcast and 4_1 for multicast: `P'_BWP` is 2 PRBs, whatever
+is configured. -/
 @[req "REQ-38214-5.1.2.3-013"]
-def prgSizeFallback : PrgSize := .n2
+def prgSizeForDci (dci10Or40Or41 : Bool) (configured : PrgSize) : PrgSize :=
+  if dci10Or40Or41 then .n2 else configured
 
-/-- A bundle size of 4 PRBs is not expected when the nominal RBG size is configured or when the
+/-- A bundle size of 4 PRBs is not expected when the nominal RBG size is 2 or when the
 VRB-to-PRB interleaving unit is 2. -/
 @[req "REQ-38214-5.1.2.3-022"]
-def prgN4Allowed (nominalRbgConfigured : Bool) (interleavingUnit : Option Nat) : Bool :=
-  !(nominalRbgConfigured || interleavingUnit == some 2)
+def prgN4Allowed (nominalRbgSize : Nat) (interleavingUnit : Option Nat) : Bool :=
+  !(nominalRbgSize == 2 || interleavingUnit == some 2)
 
 /-- Size of the first PRG: `P' − nStart mod P'` (the PRGs are partitioned from CRB 0). -/
-@[req "REQ-38214-5.1.2.3-008"]
 def prgFirstSize (nStart p : Nat) : Nat := p - nStart % p
 
 /-- Size of the last PRG: `(nStart + nSize) mod P'` if that is nonzero, otherwise `P'`. -/
-@[req "REQ-38214-5.1.2.3-008"]
 def prgLastSize (nStart nSize p : Nat) : Nat :=
   if (nStart + nSize) % p = 0 then p else (nStart + nSize) % p
+
+/-- The sizes of the first and of the last PRG of a bandwidth part. -/
+@[req "REQ-38214-5.1.2.3-008"]
+def prgEdgeSizes (nStart nSize p : Nat) : Nat × Nat :=
+  (prgFirstSize nStart p, prgLastSize nStart nSize p)
 
 theorem prgFirstSize_pos (nStart p : Nat) (hp : 0 < p) : 0 < prgFirstSize nStart p := by
   unfold prgFirstSize

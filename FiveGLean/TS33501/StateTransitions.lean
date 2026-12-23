@@ -53,12 +53,13 @@ def keepable (c : SecCtx) : Bool := c.isNative && c.isFull
 def RmStore.dropMappedAndPartial (s : RmStore) : RmStore :=
   { current := s.current.filter keepable, nonCurrent := s.nonCurrent.filter keepable }
 
-@[req "REQ-33501-6.8.1.1.1-002" "REQ-33501-6.8.1.1.1-003" "REQ-33501-6.8.1.1.1-004"]
+@[req "REQ-33501-6.8.1.1.1-003" "REQ-33501-6.8.1.1.1-004"]
 def rmDeregisterCommon (s : RmStore) : RmStore := s.promoteNative.dropMappedAndPartial
 
 /-- Per reason: reject and subscription withdrawn remove everything, switch off
 keeps only the current native context, the other reasons keep everything. -/
-@[req "REQ-33501-6.8.1.1.1-005" "REQ-33501-6.8.1.1.1-006" "REQ-33501-6.8.1.1.1-007" "REQ-33501-6.8.1.1.1-010"]
+@[req "REQ-33501-6.8.1.1.1-002" "REQ-33501-6.8.1.1.1-005" "REQ-33501-6.8.1.1.1-006"
+  "REQ-33501-6.8.1.1.1-007"]
 def rmDeregister (r : DeregReason) (s : RmStore) : RmStore :=
   let t := rmDeregisterCommon s
   match r with
@@ -74,6 +75,11 @@ def rmRegistrationReject (per24501 : Option (RmStore → RmStore)) (s : RmStore)
   match per24501 with
   | none => {}
   | some f => f (rmDeregisterCommon s)
+
+@[req "REQ-33501-6.8.1.1.1-010"]
+theorem subscription_withdrawn_removes_all (s : RmStore) :
+    rmDeregister .subscriptionWithdrawn s = {} :=
+  rfl
 
 theorem rmRegistrationReject_item1 (s : RmStore) :
     rmRegistrationReject none s = rmDeregister .registrationReject s := rfl
@@ -110,6 +116,8 @@ structure StoredContext where
   ctx : SecCtx
   place : Storage
   valid : Bool
+  /-- The NAS connection identifier stored with the NAS COUNTs. -/
+  connection : Option (Fin 32) := none
   deriving DecidableEq, Repr
 
 /-- On entering RM-DEREGISTERED the ME stores the full native context (not the
@@ -118,7 +126,7 @@ with no such context an old stored one is invalidated. -/
 @[req "REQ-33501-6.8.1.1.1-012" "REQ-33501-6.8.1.1.1-013" "REQ-33501-6.8.1.1.1-014"]
 def meStoreOnDeregister (usimRm : Bool) (volatileNative : Option SecCtx)
     (stored : Option StoredContext) : Option StoredContext :=
-  match volatileNative with
+  match volatileNative.filter keepable with
   | some c => some { ctx := c, place := keyStorage usimRm, valid := true }
   | none => stored.map ({ · with valid := false })
 
@@ -140,16 +148,23 @@ theorem retrieved_once (c : Option SecCtx) (s : Option StoredContext) :
     (meRetrieve none (meRetrieve c s).2).1 = none := by
   cases s <;> simp [meRetrieve, Option.filter]
 
-/-- The retrieved context becomes current with NAS keys derived from K_AMF. -/
-@[req "REQ-33501-6.8.1.1.2.1-003" "REQ-33501-6.8.1.1.2.1-004"]
+/-- A retrieved context becomes the current one. -/
+@[req "REQ-33501-6.8.1.1.2.1-004"]
+theorem retrieved_becomes_current (s : StoredContext) (h : s.valid = true) :
+    (meRetrieve none (some s)).1 = some s.ctx := by
+  simp [meRetrieve, h, Option.filter]
+
+/-- NAS keys of the retrieved context are derived from its K_AMF. -/
+@[req "REQ-33501-6.8.1.1.2.1-003"]
 def nasKeysAfterRetrieve (c : SecCtx) (integrity ciphering : UInt8) : Octets × Octets :=
   amfNasKeys c.kamf integrity ciphering
 
 /-- A failed attempt to leave RM-DEREGISTERED stores the updated context again,
 valid. -/
 @[req "REQ-33501-6.8.1.1.2.1-007"]
-def meStoreAfterFailure (usimRm : Bool) (updated : SecCtx) : StoredContext :=
-  { ctx := updated, place := keyStorage usimRm, valid := true }
+def meStoreAfterFailure (usimRm : Bool) (updated : SecCtx) (a : Access) : StoredContext :=
+  { ctx := updated, place := keyStorage usimRm, valid := true,
+    connection := some (nasConnectionId a) }
 
 /-! ## K_gNB freshness (clauses 6.8.1.1.2 and 6.8.1.2.2) -/
 
@@ -180,11 +195,26 @@ def accessKeyAfterSmc (a : Access) (kamf : Octets) (ulCountOfThatAccess : UInt32
 
 /-- After a primary authentication the counts restart at zero; the Security Mode
 Complete then carries the start value used for K_gNB. -/
-@[req "REQ-33501-6.8.1.1.2.3-002" "REQ-33501-6.8.1.1.2.3-003" "REQ-33501-6.8.1.1.2.3-004" "REQ-33501-6.8.1.2.2-007"]
+@[req "REQ-33501-6.8.1.2.2-007"]
 def countsAfterAuthentication : NasCountPairs := countsAfter (.reset .newPartialNativeContext)
   { threeGpp := (1, 1), nonThreeGpp := (1, 1) }
 
 theorem authentication_resets_counts : countsAfterAuthentication = {} := rfl
+
+/-- The uplink NAS COUNT of the NAS Security Mode Complete that follows a primary
+authentication. -/
+def smcCompleteCount : UInt32 := UInt32.ofNat countsAfterAuthentication.threeGpp.1
+
+/-- That message carries the start value of the uplink NAS COUNT. -/
+@[req "REQ-33501-6.8.1.1.2.3-004"]
+theorem smc_complete_carries_start_value : smcCompleteCount = 0 := rfl
+
+/-- After a primary authentication K_gNB is derived with the KDF of Annex A from the fresh
+K_AMF and the start value of the uplink NAS COUNT. -/
+@[req "REQ-33501-6.8.1.1.2.3-002" "REQ-33501-6.8.1.1.2.3-003"]
+theorem kgnb_after_authentication (kamf : Octets) :
+    initialKgnb kamf { triggering := smcCompleteCount } = kgnb kamf 0 .threeGpp :=
+  rfl
 
 /-- The AMF may run a new authentication although a full native context exists. -/
 @[req "REQ-33501-6.8.1.1.2.3-001" "REQ-33501-6.8.1.1.2.4-002" "REQ-33501-6.8.1.2.1-002"]
@@ -198,7 +228,8 @@ structure InitialNas where
   connection : Fin 32
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.1.2.1-001" "REQ-33501-6.8.1.2.1-004" "REQ-33501-6.8.1.2.1-005" "REQ-33501-6.8.1.1.2.4-001"]
+@[req "REQ-33501-6.8.1.2.1-001" "REQ-33501-6.8.1.2.1-004" "REQ-33501-6.8.1.2.1-005"
+  "REQ-33501-6.8.1.1.2.4-001"]
 def initialNas (a : Access) (current : Option SecCtx) : InitialNas :=
   match current with
   | some c => { ksi := some c.ksi, protectedWith := some c.kamf, connection := nasConnectionId a }
@@ -207,10 +238,27 @@ def initialNas (a : Access) (current : Option SecCtx) : InitialNas :=
 theorem no_context_signals_no_key (a : Access) :
     encodeNgKsi (initialNas a none).ksi = (false, 7) := rfl
 
+/-- A Registration Request protected with the current context. -/
+structure ProtectedRegistrationRequest where
+  guti : Octets
+  ksi : Ksi
+  algs : Option Algs
+  protection : MessageProtection
+  deriving DecidableEq, Repr
+
+/-- The UE protects the Registration Request with the current context and its algorithms,
+with integrity only, and puts in the 5G-GUTI and ngKSI. -/
+@[req "REQ-33501-6.8.1.1.2.2-001" "REQ-33501-6.8.1.3-001" "REQ-33501-6.8.1.3-002"
+  "REQ-33501-6.8.1.3-003"]
+def registrationRequestProtected (current : SecCtx) (guti : Octets) :
+    ProtectedRegistrationRequest :=
+  { guti, ksi := current.ksi, algs := current.algs,
+    protection := { integrity := true, ciphered := false } }
+
 /-- The Registration Request is integrity protected only, with the current
 context's algorithms; an AMF that sees a context it holds as non-current makes it
 current and drops the other. -/
-@[req "REQ-33501-6.8.1.3-001" "REQ-33501-6.8.1.3-002" "REQ-33501-6.8.1.3-003" "REQ-33501-6.8.1.3-004"]
+@[req "REQ-33501-6.8.1.3-004"]
 def amfAdoptUsedContext (used : Ksi) (s : RmStore) : RmStore :=
   match s.nonCurrent with
   | some n => if n.ksi = used then { current := some n, nonCurrent := none } else s
@@ -226,13 +274,15 @@ theorem used_becomes_current (s : RmStore) (n : SecCtx) (h : s.nonCurrent = some
 structure UeKeys where
   nasContext : Option SecCtx
   asKeys : Option Octets
+  radioBearers : List Nat := []
   deriving DecidableEq, Repr
 
 /-- Releasing the RRC connection deletes the AS context at gNB and UE; the NAS
 context stays at AMF and UE. -/
-@[req "REQ-33501-6.8.1.2.1-007" "REQ-33501-6.8.1.2.4-001" "REQ-33501-6.8.1.2.4-002"]
-def releaseToIdle (k : UeKeys) : UeKeys := { k with asKeys := none }
+@[req "REQ-33501-6.8.1.2.1-007" "REQ-33501-6.8.1.2.4-001"]
+def releaseToIdle (k : UeKeys) : UeKeys := { k with asKeys := none, radioBearers := [] }
 
+@[req "REQ-33501-6.8.1.2.4-002"]
 theorem idle_keeps_nas (k : UeKeys) : (releaseToIdle k).nasContext = k.nasContext := rfl
 
 /-! ## RRC_INACTIVE (clause 6.8.2) -/
@@ -270,13 +320,19 @@ def ueOnRelease (macOk : Bool) (sentNcc iRnti : Nat) (freshNh : Option Octets)
     (c : AsContext) : AsContext :=
   if macOk then suspendAt sentNcc iRnti freshNh c else c
 
+/-- The UE stores the received I-RNTI with the current context. -/
+@[req "REQ-33501-6.8.2.1.2-015"]
+theorem ue_stores_irnti (sentNcc iRnti : Nat) (freshNh : Option Octets) (c : AsContext) :
+    (ueOnRelease true sentNcc iRnti freshNh c).iRnti = some iRnti :=
+  rfl
+
 theorem suspend_drops_ciphering_keys (n r : Nat) (h : Option Octets) (c : AsContext) :
     let s := suspendAt n r h c
     s.krrcEnc = none ∧ s.kupEnc = none ∧ s.kupInt = none ∧ s.krrcInt = c.krrcInt := by
   simp [suspendAt]
 
 /-- The keys K_gNB survives exactly when the NCC is unchanged. -/
-@[req "REQ-33501-6.8.2.1.2-014" "REQ-33501-6.8.2.1.2-015"]
+@[req "REQ-33501-6.8.2.1.2-014"]
 theorem kgnb_kept_iff (n r : Nat) (nh : Option Octets) (c : AsContext) (k : Octets)
     (h : c.kgnb = some k) : (suspendAt n r nh c).kgnb = some k ↔ n = c.ncc := by
   by_cases e : n = c.ncc <;> simp [suspendAt, h, e]
@@ -295,8 +351,14 @@ theorem same_ncc_keeps_all (r : Nat) (nh : Option Octets) (c : AsContext) :
 
 /-- The gNB uses a fresh unused {NCC, NH} pair if it has one, else the current
 NCC. -/
-@[req "REQ-33501-6.8.2.1.2-002" "REQ-33501-6.8.2.1.2-004" "REQ-33501-6.8.2.1.2-005"]
+@[req "REQ-33501-6.8.2.1.2-004" "REQ-33501-6.8.2.1.2-005"]
 def releaseNcc (freshPair : Option Nat) (current : Nat) : Nat := freshPair.getD current
+
+/-- The contents of an RRCRelease with suspendConfig. -/
+structure SuspendRelease where
+  iRnti : Nat
+  ncc : Nat
+  deriving DecidableEq, Repr
 
 /-- The UE ID part of the I-RNTI differs between consecutive suspensions. -/
 @[req "REQ-33501-6.8.2.1.2-003"]
@@ -305,6 +367,12 @@ def nextIRnti (previous candidate other : Nat) : Nat :=
 
 theorem iRnti_changes (p c o : Nat) (h : o ≠ p) : nextIRnti p c o ≠ p := by
   unfold nextIRnti; split <;> assumption
+
+/-- The gNB/ng-eNB sends a fresh I-RNTI and an NCC in the RRCRelease. -/
+@[req "REQ-33501-6.8.2.1.2-002"]
+def rrcReleaseSuspend (freshPair : Option Nat) (currentNcc previousIRnti candidate other : Nat) :
+    SuspendRelease :=
+  { iRnti := nextIRnti previousIRnti candidate other, ncc := releaseNcc freshPair currentNcc }
 
 /-- Inputs of the ResumeMAC-I: K_RRCint with BEARER, COUNT all ones and
 DIRECTION 1. -/
@@ -346,9 +414,20 @@ def ueOnResumeReply (r : ResumeReply) (s : ResumeState) : ResumeState :=
 theorem reject_keeps_old_context (s : ResumeState) : (ueOnResumeReply .reject s).old = s.old := by
   cases h : s.fresh <;> simp [ueOnResumeReply]
 
+/-- The UE decrypts the RRCResume message with the new K_RRCenc. -/
+def ueDecryptResume (decrypt : Octets → Octets → Octets) (s : ResumeState) (message : Octets) :
+    Option Octets :=
+  s.fresh.bind fun f => f.krrcEnc.map fun k => decrypt k message
+
+@[req "REQ-33501-6.8.2.1.3-020"]
+theorem resume_decrypted_with_new_key (decrypt : Octets → Octets → Octets) (old new : AsContext)
+    (k message : Octets) (h : new.krrcEnc = some k) :
+    ueDecryptResume decrypt ⟨old, some new⟩ message = some (decrypt k message) := by
+  simp [ueDecryptResume, h]
+
 /-- The target node answers with RRCResume only when it keeps the algorithms and
 can apply the UP security activation; otherwise the UE starts over. -/
-@[req "REQ-33501-6.8.2.1.3-013" "REQ-33501-6.8.2.1.3-014" "REQ-33501-6.8.2.1.3-015" "REQ-33501-6.8.2.1.3-019"]
+@[req "REQ-33501-6.8.2.1.3-013" "REQ-33501-6.8.2.1.3-014" "REQ-33501-6.8.2.1.3-019"]
 def targetResumeFull (c : NodeConfig) (r : RetrieveContextResponse) (upSupported : Bool) :
     ResumeDecision :=
   if upSupported then targetResume c r else .rrcSetupFallback
@@ -361,16 +440,24 @@ cell are kept. -/
 structure ResumedBearers where
   pdcpCount : Nat
   activation : UpActivation
+  /-- The AS keys in use in PDCP. -/
+  pdcpKeys : AsContext
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-6.8.2.1.3-016" "REQ-33501-6.8.2.1.3-018" "REQ-33501-6.8.2.1.3-023"]
-def resumedBearers (before : UpActivation) : ResumedBearers :=
-  { pdcpCount := 0, activation := before }
+def resumedBearers (before : UpActivation) (newKeys : AsContext) : ResumedBearers :=
+  { pdcpCount := 0, activation := before, pdcpKeys := newKeys }
 
-/-- A RAN notification area update that sends the UE straight back to
-RRC_INACTIVE needs a fresh {NCC, NH} from a Path Switch, whose NCC goes into the
-RRCRelease. -/
+/-- What the target does in a RAN notification area update that sends the UE straight back
+to RRC_INACTIVE. -/
+inductive RanuStep where
+  | pathSwitchRequest
+  | rrcRelease (ncc : Fin 8)
+  deriving DecidableEq, Repr
+
+/-- A Path Switch gets a fresh {NCC, NH} before the RRCRelease, which carries that NCC. -/
 @[req "REQ-33501-6.8.2.2.2-004" "REQ-33501-6.8.2.2.2-005"]
-def ranuReleaseNcc (pathSwitchPair : NhWithCounter) : Fin 8 := pathSwitchPair.ncc
+def ranuSendBack (pathSwitchPair : Octets × Fin 8) : List RanuStep :=
+  [.pathSwitchRequest, .rrcRelease pathSwitchPair.2]
 
 end FiveGLean.TS33501

@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38212.CsiTwoPartFields
+import FiveGLean.TS38212.RowOrder
+import Mathlib.Data.List.Sort
 
 /-!
 # TS 38.212 clause 6.3.2.1.2: the priority groups of CSI part 2 for Type II codebooks
@@ -62,6 +64,60 @@ inductive Part where
   | cqiSecondSubbandEven
   | cqiSecondSubbandOdd
   deriving DecidableEq, Repr
+
+/-- The coefficients of an index in decreasing order of priority: a lower value of the priority
+function `pri` (`Pri(l, i, f)` of TS 38.214 clause 5.2.3) is a higher priority. -/
+def priorityOrder {α : Type} (pri : α → Nat) (cs : List α) : List α :=
+  cs.insertionSort fun a b => pri a ≤ pri b
+
+/-- The coefficients whose bits a piece of a group carries, out of all the coefficients `cs` of
+its index, in the order of the bits. -/
+def Part.coefficients {α : Type} (pri : α → Nat) (cs : List α) : Part → List α
+  | .high _ n _ => (priorityOrder pri cs).take n
+  | .low _ n _ => (priorityOrder pri cs).drop (cs.length - n)
+  | _ => cs
+
+/-- A `high` piece carries the `n` coefficients of highest priority and a `low` piece the `n` of
+lowest priority, in decreasing order of priority. -/
+def Part.PriorityRule (p : Part) : Prop :=
+  ∀ (α : Type) (pri : α → Nat) (cs : List α),
+    match p with
+    | .high _ n _ => ∃ rest, (p.coefficients pri cs ++ rest).Perm cs ∧
+        (p.coefficients pri cs ++ rest).Pairwise (fun a b => pri a ≤ pri b) ∧
+        (p.coefficients pri cs).length = min n cs.length
+    | .low _ n _ => ∃ rest, (rest ++ p.coefficients pri cs).Perm cs ∧
+        (rest ++ p.coefficients pri cs).Pairwise (fun a b => pri a ≤ pri b) ∧
+        (p.coefficients pri cs).length = min n cs.length
+    | _ => True
+
+theorem priorityOrder_perm {α : Type} (pri : α → Nat) (cs : List α) :
+    (priorityOrder pri cs).Perm cs :=
+  List.perm_insertionSort _ _
+
+theorem priorityOrder_sorted {α : Type} (pri : α → Nat) (cs : List α) :
+    (priorityOrder pri cs).Pairwise fun a b => pri a ≤ pri b := by
+  have : IsTrans α fun a b => pri a ≤ pri b := ⟨fun _ _ _ => Nat.le_trans⟩
+  have : Std.Total fun a b => pri a ≤ pri b := ⟨fun _ _ => Nat.le_total _ _⟩
+  exact List.pairwise_insertionSort _ _
+
+theorem Part.priorityRule (p : Part) : p.PriorityRule := by
+  intro α pri cs
+  have hl : (priorityOrder pri cs).length = cs.length := (priorityOrder_perm pri cs).length_eq
+  cases p with
+  | high i n bits =>
+    refine ⟨(priorityOrder pri cs).drop n, ?_, ?_, ?_⟩ <;>
+      simp only [Part.coefficients, List.take_append_drop]
+    · exact priorityOrder_perm pri cs
+    · exact priorityOrder_sorted pri cs
+    · rw [List.length_take, hl]
+  | low i n bits =>
+    refine ⟨(priorityOrder pri cs).take (cs.length - n), ?_, ?_, ?_⟩ <;>
+      simp only [Part.coefficients, List.take_append_drop]
+    · exact priorityOrder_perm pri cs
+    · exact priorityOrder_sorted pri cs
+    · rw [List.length_drop, hl]
+      omega
+  | _ => trivial
 
 /-- Amplitude and phase coefficients of group 1, `max(0, ⌈K^NZ/2⌉ - v)`. -/
 def firstCount (x : Sizes) : Nat := (x.knz + 1) / 2 - x.v

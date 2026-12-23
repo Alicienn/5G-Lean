@@ -145,20 +145,35 @@ theorem without_best_cell_option_reports (t r : List Nat) (s a : Nat) :
 
 /-! ## SFTD, CGI and SCell activation -/
 
-@[req "REQ-38331-5.5.4.1-100" "REQ-38331-5.5.4.1-101"]
-def sftdAvailable (drxNeighbourMeas allPairs : Bool) : List String :=
-  if allPairs then (if drxNeighbourMeas then ["stop T322"] else []) ++ ["report"] else []
+inductive SftdOut where
+  | stopT322
+  | report
+  deriving Repr, DecidableEq
 
-/-- Without the DRX option the report may also go at the maximal delay, and for
-E-UTRA it covers the PSCell. -/
-@[req "REQ-38331-5.5.4.1-102" "REQ-38331-5.5.4.1-103"]
-def sftdDue (available maxDelayReached : Bool) : Bool := available || maxDelayReached
+/-- NR SFTD: with `drx-SFTD-NeighMeas` the report waits for every requested
+pair and stops T322; without it the report also goes at the maximal measurement
+delay. -/
+@[req "REQ-38331-5.5.4.1-100" "REQ-38331-5.5.4.1-101" "REQ-38331-5.5.4.1-102"]
+def sftdNr (drxNeighbourMeas allPairs maxDelayReached : Bool) : List SftdOut :=
+  if drxNeighbourMeas then (if allPairs then [.stopT322, .report] else [])
+  else if allPairs || maxDelayReached then [.report] else []
 
+/-- E-UTRA SFTD: the pair of PCell and E-UTRA PSCell. -/
+@[req "REQ-38331-5.5.4.1-103"]
+def sftdEutra (available maxDelayReached : Bool) : List SftdOut :=
+  if available || maxDelayReached then [.report] else []
+
+structure CgiOutcome where
+  result : Result
+  stopT321 : Bool
+  deriving Repr, DecidableEq
+
+/-- `SIB1` acquired, or the cell is not transmitting it. -/
 @[req "REQ-38331-5.5.4.1-104" "REQ-38331-5.5.4.1-105" "REQ-38331-5.5.4.1-106"
   "REQ-38331-5.5.4.1-107"]
-def cgiAcquired (sib1OrAbsent : Bool) : Result × List String :=
-  if sib1OrAbsent then ({ entry := some newEntry, report := true }, ["stop T321"])
-  else ({ entry := none }, [])
+def cgiAcquired (sib1OrAbsent : Bool) : CgiOutcome :=
+  if sib1OrAbsent then ⟨{ entry := some newEntry, report := true }, true⟩
+  else ⟨{ entry := none }, false⟩
 
 @[req "REQ-38331-5.5.4.1-108" "REQ-38331-5.5.4.1-109" "REQ-38331-5.5.4.1-110"]
 def t321Expired : Result := { entry := some newEntry, report := true }
@@ -167,7 +182,7 @@ def t321Expired : Result := { entry := some newEntry, report := true }
 def t322Expired (e : Entry) : Result := { entry := some e, report := true }
 
 theorem cgi_always_answered (b : Bool) (h : b = false) :
-    (cgiAcquired b).1.report = false ∧ t321Expired.report = true := by
+    (cgiAcquired b).result.report = false ∧ t321Expired.report = true := by
   subst h
   exact ⟨rfl, rfl⟩
 

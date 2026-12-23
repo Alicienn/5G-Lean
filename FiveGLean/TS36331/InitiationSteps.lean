@@ -39,30 +39,19 @@ structure Check where
   failure : Failure
   deriving Repr, DecidableEq
 
-/-- ACDC uses T308, stopped before the check. -/
+/-- When upper layers make the connection subject to ACDC, SIB2 has the
+category list and ACDC applies to the UE, the check uses T308; a barred access
+ends with the ACDC failure. -/
 @[req "REQ-36331-5.3.3.2-017" "REQ-36331-5.3.3.2-018"]
-def acdcCheck (barred : Bool) : Check × Option Failure :=
-  (⟨.t308, .acdc⟩, if barred then some .acdc else none)
+def acdcCheck (subject listBroadcast applicable barred : Bool) : Option (Check × Option Failure) :=
+  if subject && listBroadcast && applicable then
+    some (⟨.t308, .acdc⟩, if barred then some .acdc else none)
+  else none
 
 /-- EAB ends the procedure with the failure indication. -/
 @[req "REQ-36331-5.3.3.2-013"]
 def eabCheck (subject barred : Bool) : Option Failure :=
   if subject && barred then some .eab else none
-
-/-- Emergency calls are barred by class or by the emergency flag. -/
-@[req "REQ-36331-5.3.3.2-077" "REQ-36331-5.3.3.2-078"]
-def emergencyBarred (barringForEmergency special allSpecialBarred : Bool) : Bool :=
-  barringForEmergency && (if special then allSpecialBarred else true)
-
-theorem emergency_needs_flag (s a : Bool) : emergencyBarred false s a = false := rfl
-
-/-- Originating data uses T303, signalling T305. -/
-@[req "REQ-36331-5.3.3.2-080" "REQ-36331-5.3.3.2-083" "REQ-36331-5.3.3.2-089"]
-def checkOf : Failure → Option Check
-  | .originating => some ⟨.t303, .originating⟩
-  | .signalling => some ⟨.t305, .signalling⟩
-  | .disasterRoaming => some ⟨.t395, .disasterRoaming⟩
-  | _ => none
 
 /-! ## NB-IoT -/
 
@@ -108,11 +97,13 @@ def nbDefaults (obtainLocation taReport : Bool) : List Step :=
 
 @[req "REQ-36331-5.3.3.2-071" "REQ-36331-5.3.3.2-103" "REQ-36331-5.3.3.2-104"
   "REQ-36331-5.3.3.2-105"]
-def startAccess (taReport : Bool) : List Step :=
-  .timeAlignmentCommon :: (if taReport then [.reportTimingAdvance] else []) ++ [.startT300]
+def startAccess (supportsTaReport taReportIncluded cbMsg3Edt : Bool) : List Step :=
+  .timeAlignmentCommon ::
+    (if supportsTaReport && taReportIncluded && !cbMsg3Edt then [.reportTimingAdvance]
+      else []) ++ [.startT300]
 
-theorem t300_last (b : Bool) : (startAccess b).getLast? = some .startT300 := by
-  cases b <;> rfl
+theorem t300_last (a b c : Bool) : (startAccess a b c).getLast? = some .startT300 := by
+  cases a <;> cases b <;> cases c <;> rfl
 
 /-- The messages that can be sent. -/
 inductive Msg
@@ -121,22 +112,36 @@ inductive Msg
   | setup
   deriving Repr, DecidableEq
 
-/-- Resumption first, then early data for CP-EDT or PUR, else the request. -/
-@[req "REQ-36331-5.3.3.2-106" "REQ-36331-5.3.3.2-108" "REQ-36331-5.3.3.2-110"
-  "REQ-36331-5.3.3.2-111"]
+/-- A new connection: early data for CP-EDT or PUR, else the request. -/
+@[req "REQ-36331-5.3.3.2-110" "REQ-36331-5.3.3.2-111" "REQ-36331-5.3.3.2-074"]
+def newConnectionMessage (cpEdtOrPur : Bool) : Msg :=
+  if cpEdtOrPur then .earlyData else .setup
+
+/-- Resumption first. -/
+@[req "REQ-36331-5.3.3.2-106" "REQ-36331-5.3.3.2-108"]
 def message (suspendedOrInactive cpEdtOrPur : Bool) : Msg :=
-  if suspendedOrInactive then .resume else if cpEdtOrPur then .earlyData else .setup
+  if suspendedOrInactive then .resume else newConnectionMessage cpEdtOrPur
 
 /-- What a resume from RRC_INACTIVE or a new connection does first. -/
 @[req "REQ-36331-5.3.3.2-107" "REQ-36331-5.3.3.2-109"]
 def beforeTransmission (suspended inactive : Bool) : List Step × Option Bool :=
-  if suspended then ([], none)
-  else if inactive then ([], some false)
+  if suspended then ([.discardMtEdt], none)
+  else if inactive then ([.discardMtEdt], some false)
   else ([.discardContext, .releaseInactiveConfig, .discardMtEdt], none)
+
+/-- What a resumption releases or stops of the previous configuration. -/
+inductive ResumeRelease
+  /-- MR-DC release. -/
+  | mrdc
+  /-- T346a to T346e of the SCG. -/
+  | scgTimers
+  | mcgSCells
+  deriving Repr, DecidableEq
 
 /-- The releases when resuming with the previous configuration. -/
 @[req "REQ-36331-5.3.3.2-033" "REQ-36331-5.3.3.2-038" "REQ-36331-5.3.3.2-039"]
-def resumeReleases (enDc keepsScg keepsMcgScells : Bool) : Bool × Bool × Bool :=
-  (enDc && !keepsScg, enDc, !keepsMcgScells)
+def resumeReleases (enDc keepsScg keepsMcgScells : Bool) : List ResumeRelease :=
+  (if enDc && !keepsScg then [.mrdc] else []) ++ (if enDc then [.scgTimers] else []) ++
+  (if !keepsMcgScells then [.mcgSCells] else [])
 
 end FiveGLean.TS36331.InitiationSteps

@@ -137,11 +137,11 @@ structure N1N2Request where
 inductive N1N2Response where
   | transferred
   | attemptingToReach
-  | ueNotReachable
+  /-- The UE is unreachable; the flag is the indication that the SMF need not re-trigger. -/
+  | ueNotReachable (smfNeedNotRetrigger : Bool)
   | reachableOnlyRegulatory
   | asyncInvoked
-  /-- Paging blocked; the flag is the indication that the SMF need not re-trigger. -/
-  | pagingBlocked (smfNeedNotRetrigger : Bool)
+  | pagingBlocked
   | temporarilyRejected
   deriving DecidableEq, Repr
 
@@ -171,7 +171,7 @@ def simultaneous (c : AmfUeContext) : Bool :=
   c.samePlmn && registeredOn c .threeGpp && registeredOn c .nonThreeGpp
 
 /-- The AMF detects downlink data related to voice and may use the Voice Service Indication. -/
-@[req "REQ-23502-4.2.3.3-058" "REQ-23502-4.2.3.3-060"]
+@[req "REQ-23502-4.2.3.3-058"]
 def voiceIndication (c : AmfUeContext) (r : N1N2Request) : Bool := c.voiceFeature && r.voiceRelated
 
 /-- The UE is CM-IDLE and the AMF must page, or answer that it cannot reach the UE. MICO UEs
@@ -179,9 +179,10 @@ are never paged. -/
 @[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012" "REQ-23502-4.2.3.3-013"
   "REQ-23502-4.2.3.3-014"]
 def amfPageOrReject (c : AmfUeContext) : Decision :=
-  if c.pagingBlocked then ⟨.pagingBlocked (!c.smfSubscribedReachability), .none, false⟩
+  if c.pagingBlocked then ⟨.pagingBlocked, .none, false⟩
   else if !c.reachable || c.mico then
-    ⟨if c.asyncComm then .asyncInvoked else .ueNotReachable, .none, false⟩
+    ⟨if c.asyncComm then .asyncInvoked
+     else .ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
 
 /-- Handling of a `Namf_Communication_N1N2MessageTransfer` request by the AMF. -/
@@ -204,10 +205,9 @@ def amfHandleN1N2 (c : AmfUeContext) (r : N1N2Request) : Decision :=
       if simultaneous c then
         (if idleOn c .threeGpp then amfPageOrReject c
          else ⟨.attemptingToReach, .nasNotify .threeGpp, true⟩)
-      else ⟨.ueNotReachable, .none, false⟩
+      else ⟨.ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
 
 /-- A page is only sent over an access in which the UE is CM-IDLE. -/
-@[req "REQ-23502-4.2.3.3-002"]
 theorem page_only_when_idle (c : AmfUeContext) (r : N1N2Request) (x : Access)
     (h : (amfHandleN1N2 c r).action = .page x) : c.cm.get x = .idle := by
   unfold amfHandleN1N2 amfPageOrReject at h
@@ -215,7 +215,6 @@ theorem page_only_when_idle (c : AmfUeContext) (r : N1N2Request) (x : Access)
     simp_all [idleOn]
 
 /-- MICO UEs are not paged. -/
-@[req "REQ-23502-4.2.3.3-012"]
 theorem mico_not_paged (c : AmfUeContext) (r : N1N2Request) (x : Access)
     (hm : c.mico = true) : (amfHandleN1N2 c r).action ≠ .page x := by
   intro h
@@ -225,7 +224,6 @@ theorem mico_not_paged (c : AmfUeContext) (r : N1N2Request) (x : Access)
 
 /-- A UE that is not CM-IDLE over the access of the PDU session is never paged: the
 message is delivered. -/
-@[req "REQ-23502-4.2.3.3-002"]
 theorem connected_target_delivered (c : AmfUeContext) (r : N1N2Request)
     (hreg : c.regWithAmfChange = false) (ha : c.nonAllowedArea = false)
     (hc : idleOn c r.pduAccess = false) :
@@ -248,16 +246,24 @@ asynchronous communication indication. -/
 theorem unreachable_answer (c : AmfUeContext) (hb : c.pagingBlocked = false)
     (hu : c.reachable = false ∨ c.mico = true) :
     (amfPageOrReject c).response =
-      (if c.asyncComm then .asyncInvoked else .ueNotReachable) := by
+      (if c.asyncComm then .asyncInvoked
+       else .ueNotReachable (!c.smfSubscribedReachability)) := by
   unfold amfPageOrReject
   rcases hu with hu | hu <;> simp [hb, hu]
 
-/-- Blocked paging indicates that the SMF need not re-trigger when it did not subscribe to
-the UE reachability event. -/
-@[req "REQ-23502-4.2.3.3-013" "REQ-23502-4.2.3.3-014"]
+/-- A rejection for an unreachable UE indicates that the SMF need not re-trigger when it did
+not subscribe to the UE reachability event. -/
+@[req "REQ-23502-4.2.3.3-014"]
+theorem unreachable_need_not_retrigger (c : AmfUeContext) (hb : c.pagingBlocked = false)
+    (hu : c.reachable = false ∨ c.mico = true) (ha : c.asyncComm = false) :
+    (amfPageOrReject c).response = .ueNotReachable (!c.smfSubscribedReachability) := by
+  rw [unreachable_answer c hb hu]
+  simp [ha]
+
+/-- Blocked paging sends no page and says so. -/
+@[req "REQ-23502-4.2.3.3-013"]
 theorem blocked_paging_indication (c : AmfUeContext) (hb : c.pagingBlocked = true) :
-    (amfPageOrReject c).response = .pagingBlocked (!c.smfSubscribedReachability) ∧
-    (amfPageOrReject c).action = .none := by
+    (amfPageOrReject c).response = .pagingBlocked ∧ (amfPageOrReject c).action = .none := by
   simp [amfPageOrReject, hb]
 
 /-- A Registration with AMF change in progress yields a temporary rejection. -/
@@ -276,15 +282,16 @@ theorem non_allowed_area_rejects (c : AmfUeContext) (r : N1N2Request)
   unfold amfHandleN1N2
   cases hw : c.regWithAmfChange <;> simp [ha, hp, hreach, hm]
 
-/-- With the voice indication the AMF pages rather than notifying through non-3GPP access. -/
+/-- Voice related downlink data for a reachable UE that is CM-IDLE over 3GPP access is
+paged over 3GPP access, not notified through non-3GPP access. -/
 @[req "REQ-23502-4.2.3.3-060"]
-theorem voice_not_notified_via_non3gpp (c : AmfUeContext) (r : N1N2Request)
-    (hv : voiceIndication c r = true) :
-    (amfHandleN1N2 c r).action ≠ .nasNotify .nonThreeGpp := by
-  intro h
-  unfold amfHandleN1N2 amfPageOrReject at h
-  cases hr : r.pduAccess <;> simp only [hr] at h <;> (repeat' split at h) <;>
-    simp_all [idleOn]
+theorem voice_paged_over_threeGpp (c : AmfUeContext) (r : N1N2Request)
+    (hv : voiceIndication c r = true) (hr : r.pduAccess = .threeGpp)
+    (hi : c.cm.get .threeGpp = .idle) (hw : c.regWithAmfChange = false)
+    (ha : c.nonAllowedArea = false) (hb : c.pagingBlocked = false)
+    (hre : c.reachable = true) (hm : c.mico = false) :
+    (amfHandleN1N2 c r).action = .page .threeGpp := by
+  simp [amfHandleN1N2, amfPageOrReject, idleOn, hv, hr, hi, hw, ha, hb, hre, hm]
 
 /-! ## SMF side -/
 
@@ -320,8 +327,8 @@ or when paging is blocked. -/
 def smfUnreachableUpfAction (resp : N1N2Response) (extBuf : Bool) : SmfChoice → Bool
   | .stopDataNotifications | .discardBufferedDl | .stopNotificationsAndDiscard =>
     match resp with
-    | .ueNotReachable | .reachableOnlyRegulatory => !extBuf
-    | .pagingBlocked _ => true
+    | .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+    | .pagingBlocked => true
     | _ => false
   | _ => false
 
@@ -330,13 +337,13 @@ while the UE is unreachable (without Extended Buffering) or paging is blocked. -
 @[req "REQ-23502-4.2.3.3-024"]
 def smfMayRefrainFromN1N2 (resp : N1N2Response) (extBuf : Bool) : Bool :=
   match resp with
-  | .ueNotReachable | .reachableOnlyRegulatory => !extBuf
-  | .pagingBlocked _ => true
+  | .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+  | .pagingBlocked => true
   | _ => false
 
 /-- SMF options to ask the UPF to discard DL data / suppress Data Notifications
 or to report User Plane setup failure. -/
-@[req "REQ-23502-4.2.3.3-010" "REQ-23502-4.2.3.3-019"]
+@[req "REQ-23502-4.2.3.3-019"]
 def smfUpfControlChoice : SmfChoice → Bool
   | .forwardDlToSmf | .reportUpSetupFailure => true
   | _ => false
@@ -369,7 +376,7 @@ theorem cp_buffering_forwards : smfDlInstruction true = .forwardToSmf := rfl
 /-- With Extended Buffering the SMF may not stop buffering for an unreachable UE. -/
 @[req "REQ-23502-4.2.3.3-020"]
 theorem no_discard_with_extended_buffering :
-    smfMayChoose .ueNotReachable true .discardBufferedDl = false := rfl
+    smfMayChoose (.ueNotReachable false) true .discardBufferedDl = false := rfl
 
 /-- Temporary buffering is only for temporarily rejected requests. -/
 @[req "REQ-23502-4.2.3.3-025"]
@@ -457,7 +464,7 @@ def notificationTimerExpiry (serviceRequestReceived : Bool) (choice : NotifTimer
 
 /-- Whether another page with priority is sent while waiting for the response to a page
 sent without priority. -/
-@[req "REQ-23502-4.2.3.3-036" "REQ-23502-4.2.3.3-037"]
+@[req "REQ-23502-4.2.3.3-036"]
 def repageWithPriority (sentWithPriority priorityArp : Bool) : Bool :=
   !sentWithPriority && priorityArp
 
@@ -561,7 +568,7 @@ structure NgapPaging where
 
 /-- The NG-RAN nodes to page: those of the recommended information if available, otherwise
 the nodes that served the UE last, otherwise all registered nodes. -/
-@[req "REQ-23502-4.2.3.3-045" "REQ-23502-4.2.3.3-046" "REQ-23502-4.2.3.3-047"
+@[req "REQ-23502-4.2.3.3-045" "REQ-23502-4.2.3.3-046"
   "REQ-23502-4.2.3.3-049"]
 def pagingNodes (p : PagingInputs) : List Nat :=
   match p.recommended with
@@ -569,6 +576,7 @@ def pagingNodes (p : PagingInputs) : List Nat :=
   | none => if p.lastServingNodes.isEmpty then p.registeredNodes else p.lastServingNodes
 
 /-- Recommended cells conveyed to one node. -/
+@[req "REQ-23502-4.2.3.3-047"]
 def cellsFor (p : PagingInputs) (n : Nat) : List Nat :=
   match p.recommended with
   | some l => (l.find? fun e => e.1 == n).map (·.2) |>.getD []

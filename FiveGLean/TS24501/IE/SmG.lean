@@ -374,7 +374,6 @@ def oct4 (i : ReceivedMbsInfo) : UInt8 :=
 /-- Receiver interpretation of the rejection cause: values are only meaningful for MD join-rejected
 or remove-UE, and the unused value 111 is interpreted as 000 ("All other values are unused in this
 version of the specification and interpreted as 000 if received"). -/
-@[req "REQ-24501-9.11.4.31-001"]
 def causeOfBits (d : MbsDecision) (c : Fin 8) : Fin 8 :=
   if d.hasCause = true ∧ c.val ≠ 7 then c else 0
 
