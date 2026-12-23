@@ -4,10 +4,9 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 
 /-!
-# TS 36.331 clauses 5.3.8.7 and 5.2.2.9: entering RRC_INACTIVE, SIB2 flags
+# TS 36.331 clause 5.3.8.7: entering RRC_INACTIVE
 
-The actions on entering RRC_INACTIVE, and the indications of SIB2 that are
-forwarded to upper layers or reported absent.
+The actions on entering RRC_INACTIVE.
 
 Not modelled: the UE Inactive AS Context contents and the access barring
 alleviation.
@@ -58,15 +57,5 @@ theorem timers_after (s : State) (w : Bool) :
   constructor
   · simp [enter]
   · cases w <;> simp [enter, keeps]
-
-/-- What upper layers get for an optional indication of SIB2: its value, or that
-it is absent. -/
-@[req "REQ-36331-5.2.2.9-009" "REQ-36331-5.2.2.9-010" "REQ-36331-5.2.2.9-011"
-  "REQ-36331-5.2.2.9-012"]
-def forwardIndication (present : Option Nat) : Option Nat := present
-
-/-- The user plane CIoT and RLOS indications, same rule. -/
-@[req "REQ-36331-5.2.2.9-013" "REQ-36331-5.2.2.9-014" "REQ-36331-5.2.2.9-025"]
-def forwardUpRlos (up rlos : Option Nat) : Option Nat × Option Nat := (up, rlos)
 
 end FiveGLean.TS36331.Inactive
