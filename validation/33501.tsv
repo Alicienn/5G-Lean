@@ -1186,3 +1186,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.1.2.2-007	FiveGLean.TS33501.
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.1.1.2.3-004	FiveGLean.TS33501.smc_complete_carries_start_value	ff0fd801d3b31891	941de19230bb9419	41b69cce63be0323	An equality between a constant and zero: nothing about the message or the key derivation that uses it.
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.1.1.2.3-002	FiveGLean.TS33501.kgnb_after_authentication	918a088210c92600	66338717cd0c80ac	fd9bc8c745eca553	The start value is placed in the count of the triggering message, not in that of the Security Mode Complete, so the override is not shown.
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.3-003	FiveGLean.TS33501.kgnb_after_authentication	9bb55edd582836c5	66338717cd0c80ac	fd9bc8c745eca553	= kgnb kamf 0 .threeGpp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.4-001	FiveGLean.TS33501.initialNas	9bad02ded8f251ce	3740433f0d7cde2d	c5bf4894ad63b3a3	connection := nasConnectionId a
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.2.1-001	FiveGLean.TS33501.initialNas	c855e19c13fb1417	3740433f0d7cde2d	c5bf4894ad63b3a3	protectedWith := some c.kamf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.2.1-004	FiveGLean.TS33501.initialNas	f73c7c919e51d165	3740433f0d7cde2d	c5bf4894ad63b3a3	protectedWith := some c.kamf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.2.1-005	FiveGLean.TS33501.initialNas	c121a359b4a27bc0	3740433f0d7cde2d	c5bf4894ad63b3a3	{ ksi := none, protectedWith := none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.2-001	FiveGLean.TS33501.registrationRequestProtected	74d1a6741db34059	48c85b3a53b74bbc	d33ee49b8050b7d7	def registrationRequestProtected (current : SecCtx) (guti : Octets)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.3-001	FiveGLean.TS33501.registrationRequestProtected	f8b912f1a5ce9187	48c85b3a53b74bbc	d33ee49b8050b7d7	{ guti, ksi := current.ksi, algs := current.algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.3-002	FiveGLean.TS33501.registrationRequestProtected	ae1185cad538c176	48c85b3a53b74bbc	d33ee49b8050b7d7	{ integrity := true, ciphered := false }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.3-003	FiveGLean.TS33501.registrationRequestProtected	3bc6ccc678821572	48c85b3a53b74bbc	d33ee49b8050b7d7	algs := current.algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.3-004	FiveGLean.TS33501.amfAdoptUsedContext	c766ab91e8a55f02	6f7b6e2404f8f257	8ddc6adea4c22c47	{ current := some n, nonCurrent := none }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.2.1-007	FiveGLean.TS33501.releaseToIdle	c0984354ba23abd4	5219a89999f7485a	4d90af0f31bb1b93	{ k with asKeys := none, radioBearers := [] }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.2.4-001	FiveGLean.TS33501.releaseToIdle	4cd956b01377e51e	5219a89999f7485a	4d90af0f31bb1b93	{ k with asKeys := none, radioBearers := [] }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.2.4-002	FiveGLean.TS33501.idle_keeps_nas	5460008736477de6	503c4897c9edccbb	0aa6c4b827836043	(releaseToIdle k).nasContext = k.nasContext
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.2-015	FiveGLean.TS33501.ue_stores_irnti	2ea37118d5e8d394	3bdd08d770c47df8	c5601e583cd0025b	(ueOnRelease true sentNcc iRnti freshNh c).iRnti = some iRnti
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.2-014	FiveGLean.TS33501.kgnb_kept_iff	06992d9044602078	3a12c397289007f5	ba575031bda3dd6f	(suspendAt n r nh c).kgnb = some k ↔ n = c.ncc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.2-004	FiveGLean.TS33501.releaseNcc	ac4a760b70c91fd1	8cfe9eff886d6caf	c43fec07efe9016f	freshPair.getD current
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.2-005	FiveGLean.TS33501.releaseNcc	9fd072ed185622c4	8cfe9eff886d6caf	c43fec07efe9016f	freshPair.getD current
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.2-003	FiveGLean.TS33501.nextIRnti	49f512e1cebd0a83	2923152a2f2f0821	fc2699e99f4d398f	if candidate ≠ previous then candidate
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.2-002	FiveGLean.TS33501.rrcReleaseSuspend	3aec32966f9799f7	84f5b3959521e76e	b00f4963e0410e13	iRnti := nextIRnti previousIRnti candidate other
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-020	FiveGLean.TS33501.resume_decrypted_with_new_key	11718bbbd1bfcac5	598f39a4c91975b0	60096f975ff62f2f	some (decrypt k message)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-013	FiveGLean.TS33501.targetResumeFull	b302ab9eb670a512	54ee16d500cb1345	5182b884c46e6ba3	if upSupported then targetResume c r
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-014	FiveGLean.TS33501.targetResumeFull	7453fd1cb0df1ea9	54ee16d500cb1345	5182b884c46e6ba3	if upSupported then targetResume c r
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-019	FiveGLean.TS33501.targetResumeFull	1f102e2c0051991a	54ee16d500cb1345	5182b884c46e6ba3	else .rrcSetupFallback
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-016	FiveGLean.TS33501.resumedBearers	9b2c819e4e4fc8e2	f467b8a5db002489	cd6d0e94fbd9860f	pdcpCount := 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-018	FiveGLean.TS33501.resumedBearers	e393fc2cb327d975	f467b8a5db002489	cd6d0e94fbd9860f	activation := before
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-023	FiveGLean.TS33501.resumedBearers	8e4d15b2450a8695	f467b8a5db002489	cd6d0e94fbd9860f	activation := before
