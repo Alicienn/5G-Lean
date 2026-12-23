@@ -131,19 +131,20 @@ inductive EpsRelease where
   deriving DecidableEq, Repr
 
 @[req "REQ-24229-L.2.2.1B-002" "REQ-24229-L.2.2.1B-003" "REQ-24229-L.2.2.1B-004"]
-def releaseAfterLoss (dedicated onlySipBearers : Bool) : EpsRelease :=
-  if !dedicated then .nothing
+def releaseAfterLoss (recoveryFailed dedicated onlySipBearers : Bool) : EpsRelease :=
+  if !(recoveryFailed && dedicated) then .nothing
   else if onlySipBearers then .pdnDisconnect else .bearerResourceModification
 
 /-- Losing the default bearer of the signalling PDN means a new initial registration once
 the P-CSCF address is obtained. -/
 @[req "REQ-24229-L.2.2.1B-005"]
-def registersAfterLoss (defaultLost available : Bool) : Bool := defaultLost && available
+def registersAfterLoss (defaultLost bearerAvailable pcscfAcquired : Bool) : Bool :=
+  defaultLost && bearerAvailable && pcscfAcquired
 
 @[req "REQ-24229-L.2.2.1C-001" "REQ-24229-L.2.2.1C-002"
   "REQ-24229-L.2.2.1C-003" "REQ-24229-L.2.2.1C-004"]
-def epsPcscfFromList (reselection : Bool) (current : String) (list : List String) :
-    Option String := pcscfFromList reselection current list
+def epsPcscfFromList (usedMethodII reselection : Bool) (current : String)
+    (list : List String) : Option String := pcscfFromList usedMethodII reselection current list
 
 @[req "REQ-24229-L.2.2.1C-007"]
 def epsRegistersNow (fromNetworkList ongoingSession : Bool) : Bool :=
@@ -166,9 +167,13 @@ def epsCorrelatedSession (templateFlows : List Nat) (sessions : List (Nat × Lis
 
 /-- Restricted media are not sent; the policy may come from the files or the management
 object, the files winning. -/
-@[req "REQ-24229-L.2.2.5.1D-002"]
 def allowedMedia (restricted media : List String) : List String :=
   media.filter fun m => !restricted.contains m
+
+/-- A UE that supports the restriction policy does not send the restricted media. -/
+@[req "REQ-24229-L.2.2.5.1D-002"]
+def epsAllowedMedia (supportsPolicy : Bool) (restricted media : List String) : List String :=
+  if supportsPolicy then allowedMedia restricted media else media
 
 @[req "REQ-24229-L.2.2.5.1D-005" "REQ-24229-L.2.2.5.1D-006" "REQ-24229-L.2.2.5.1D-007"
   "REQ-24229-L.2.2.5.1D-004"]
@@ -902,8 +907,8 @@ def filterCriteriaSource (temporaryRecord : Bool) : String :=
   if temporaryRecord then "temporary-record" else "user-profile"
 
 /-- After the pending activation the bearer procedures run again, then registration. -/
-theorem eps_registers_after_loss (avail : Bool) :
-    registersAfterLoss true avail = avail := by
+theorem eps_registers_after_loss (avail acquired : Bool) :
+    registersAfterLoss true avail acquired = (avail && acquired) := by
   cases avail <;> rfl
 
 /-- The authentication challenge response is the "response" parameter. -/
@@ -935,9 +940,14 @@ theorem eps_file_roaming_node_wins (c : ExemptConfig) (l m m' : List String)
       ∀ x ∈ l, x ∈ exemptServices { c with moRoaming := some m } .visited :=
   file_roaming_node_wins c l m m' h loc
 
-/-- A media stream that needs another QoS modifies the resources. -/
+/-- A further SDP answer that the requested resources cannot accommodate, because of another
+QoS or an additional flow, makes the UE request further resources. -/
 @[req "REQ-24229-L.2.2.5.2-005"]
-theorem eps_different_qos : epsOnFurtherProvisional false false = .modify := rfl
+theorem eps_further_resources (fitsExisting newFlows : Bool) (h : fitsExisting = false) :
+    epsOnFurtherProvisional fitsExisting newFlows =
+      if newFlows then .establish else .modify := by
+  subst h
+  cases newFlows <;> rfl
 
 /-- With no "received" parameter in the Via header field, the "sent-by" address is compared
 with the stored UE IP address (and the one from the HSS). -/
@@ -946,10 +956,10 @@ theorem rlos_sent_by_compared (stored hss sentBy : String) :
     checkRlosAddress stored none sentBy hss =
       if sentBy = stored || sentBy = hss then none else some 403 := rfl
 
-/-- The private user identity is read from the "username" parameter of Authorization. -/
+/-- The request answering the challenge carries an Authorization header field with the
+private user identity of the user in "username". -/
 @[req "REQ-24229-5.4.1.2.2-015"]
-theorem authorization_username (u : String) (rest : List (String × String)) :
-    rlosPrivateIdentity (("username", u) :: rest) = some u := by
-  simp [rlosPrivateIdentity]
+def carriesPrivateIdentity (privateId : String) (m : Msg) : Bool :=
+  (m.header? "Authorization").bind (·.paramValue? "username") == some privateId
 
 end FiveGLean.TS24229

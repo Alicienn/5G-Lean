@@ -5,6 +5,14 @@ self	24229-764491f5-5d01c1.c	REQ-24229-8.2.1-007	FiveGLean.TS24229.compartment_n
 self	24229-764491f5-5d01c1.c	REQ-24229-8.2.1-008	FiveGLean.TS24229.compartmentStep
 self	24229-764491f5-5d01c1.c	REQ-24229-8.2.1-010	FiveGLean.TS24229.conforming_memory
 self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1-026	FiveGLean.TS24229.epsAllPcscfsUsed
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1B-002	FiveGLean.TS24229.releaseAfterLoss
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1B-003	FiveGLean.TS24229.releaseAfterLoss
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1B-004	FiveGLean.TS24229.releaseAfterLoss
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1B-005	FiveGLean.TS24229.registersAfterLoss
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1C-001	FiveGLean.TS24229.epsPcscfFromList
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1C-002	FiveGLean.TS24229.epsPcscfFromList
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1C-003	FiveGLean.TS24229.epsPcscfFromList
+self	24229-764491f5-5d01c1.c	REQ-24229-L.2.2.1C-004	FiveGLean.TS24229.epsPcscfFromList
 self	24229-764491f5-5d01c1.c	REQ-24229-L.3.1.2-002	FiveGLean.TS24229.availableForCalls
 self	24229-764491f5-5d01c1.c	REQ-24229-L.3.1.2-004	FiveGLean.TS24229.availableForCalls
 self	24229-764491f5-5d01c1.c	REQ-24229-L.3.1.2-005	FiveGLean.TS24229.availableForCalls
@@ -23,6 +31,10 @@ self	24229-764491f5-5d01c1.c	REQ-24229-L.3.3.2.2-017	FiveGLean.TS24229.challenge
 self	24229-764491f5-5d01c1.c	REQ-24229-L.3.3.2.2-022	FiveGLean.TS24229.epsReplaceFlow
 self	24229-764491f5-5d01c1.c	REQ-24229-N.2.2.2-009	FiveGLean.TS24229.keeps_digits_without_dialog
 self	24229-764491f5-5d01c1.c	REQ-24229-N.2.2.2-015	FiveGLean.TS24229.routed_policy
+self	24229-764491f5-5d01c1.c	REQ-24229-U.2.2.1-005	FiveGLean.TS24229.fiveGsPduRequest
+self	24229-764491f5-5d01c1.c	REQ-24229-U.2.2.1-019	FiveGLean.TS24229.fiveGsAllPcscfsUsed
+self	24229-764491f5-5d01c1.c	REQ-24229-U.2.2.1C-002	FiveGLean.TS24229.fiveGsPcscfFromList
+self	24229-764491f5-5d01c1.c	REQ-24229-U.2.2.1C-004	FiveGLean.TS24229.fiveGsPcscfFromList
 self	24229-c8ccef55-0664c4	REQ-24229-10.2.3.1-002	FiveGLean.TS24229.supportsFunction
 self	24229-c8ccef55-0664c4	REQ-24229-10.2.4.1-002	FiveGLean.TS24229.supportsFunction
 self	24229-c8ccef55-0664c4	REQ-24229-10.3.2.1-002	FiveGLean.TS24229.support_needs_listed_method

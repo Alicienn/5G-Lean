@@ -185,12 +185,14 @@ theorem reactivate_dedicated (a b : Bool) (m : List Nat) : (reactivate true a b 
 Re-selection support" any received address may be chosen. -/
 @[req "REQ-24229-B.2.2.1C-001" "REQ-24229-B.2.2.1C-002"
   "REQ-24229-B.2.2.1C-003" "REQ-24229-B.2.2.1C-004"]
-def pcscfFromList (reselection : Bool) (current : String) (list : List String) : Option String :=
-  if reselection then list.head?
+def pcscfFromList (usedMethodII reselection : Bool) (current : String)
+    (list : List String) : Option String :=
+  if !usedMethodII then some current
+  else if reselection then list.head?
   else if list.contains current then some current else list.head?
 
 theorem pcscfFromList_keeps (c : String) (l : List String) (h : l.contains c = true) :
-    pcscfFromList false c l = some c := by
+    pcscfFromList true false c l = some c := by
   unfold pcscfFromList
   rw [h]
   rfl
