@@ -117,10 +117,22 @@ theorem aboveThreshold_values (t : Int) (l : List Cell) :
   simp only [aboveThreshold, List.mem_filter, decide_eq_true_iff] at hc
   exact hc.2
 
-/-- The serving cell results, stored when NR carriers are measured. -/
-@[req "REQ-36331-5.6.20.2-008" "REQ-36331-5.6.20.2-023"]
-def servingResult {α : Type} (measures : Bool) (result : α) : Option α :=
-  if measures then some result else none
+/-- With E-UTRA carriers, the serving cell result holds the quantities of
+`reportQuantities`. -/
+@[req "REQ-36331-5.6.20.2-008"]
+def servingResultEutra (reportQuantities : List Quantity) (measured : Quantity → Int) :
+    List (Quantity × Int) :=
+  reportQuantities.map fun q => (q, measured q)
+
+/-- With NR carriers, the serving cell result holds both RSRP and RSRQ, whatever
+the report quantities are. -/
+@[req "REQ-36331-5.6.20.2-023"]
+def servingResultNr (measured : Quantity → Int) : List (Quantity × Int) :=
+  [(.rsrp, measured .rsrp), (.rsrq, measured .rsrq)]
+
+theorem servingResultNr_covers (q : Quantity) (measured : Quantity → Int) :
+    (q, measured q) ∈ servingResultNr measured := by
+  cases q <;> simp [servingResultNr]
 
 /-- A beam and the value of the sorting quantity, the best first. -/
 structure Beam where

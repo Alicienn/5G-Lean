@@ -273,18 +273,6 @@ def RlcChange.allowed (c : RlcChange) : Bool :=
   (!c.modeChanged || c.fullConfig) &&
   (!c.sizesChanged || c.handover || c.firstAfterReestablishment || c.scgChangeForScgOrSplit)
 
-/-- With (NG)EN-DC, `reestablishRLC` may be set for the MCG RLC bearer of a DRB
-moved from SN terminated split to MN terminated MCG. -/
-@[req "REQ-36331-6.3.2-171"]
-def reestablishRlcAllowedEnDc (mcgBearerOfDrb snSplitToMnMcg : Bool) : Bool :=
-  mcgBearerOfDrb && snSplitToMnMcg
-
-/-- With NE-DC, the same for the SCG RLC bearer of a DRB or SRB on a key
-refresh of an MN terminated split bearer. -/
-@[req "REQ-36331-6.3.2-172"]
-def reestablishRlcAllowedNeDc (scgBearer mnSplitKeyRefresh : Bool) : Bool :=
-  scgBearer && mnSplitKeyRefresh
-
 /-! ## Sidelink (6.3.8) -/
 
 /-- A pool list uses one pool selection method. -/
