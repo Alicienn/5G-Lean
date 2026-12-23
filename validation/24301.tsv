@@ -2470,3 +2470,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-007	FiveGLean.TS24301.Deac
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-009	FiveGLean.TS24301.Deact.onReactivationWithoutApn	e7dc29e8974e2459	bb1c54c11fcea07f	07d1710c61324e43	the cause, the default bearer and the missing APN are not conditions
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-011	FiveGLean.TS24301.Deact.onReactivationWithoutApn	53827562168cb896	bb1c54c11fcea07f	07d1710c61324e43	only the emergency flag is a condition
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-012	FiveGLean.TS24301.Deact.onReactivationWithoutApn	080205f62ec15780	bb1c54c11fcea07f	07d1710c61324e43	only the emergency flag is a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-010	FiveGLean.TS24301.Deact.resourcesToRequestAgain	3c60be18a83fc08e	3af2e6b8cf12fb7f	3ce5584f2c00cfab	ueRequested.filter (released.contains ·)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-013	FiveGLean.TS24301.Deact.releasesAggregate	14d9b4c508135e27	29218dc79c2e736f	84189b07d643280f	if pti = 0 ∨ pti = 255 then none else some pti
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-014	FiveGLean.TS24301.Deact.withT3396	b87948fc73d1ec02	7550df9f64d69cee	fbd6acbc0d48fe1b	if r.cause = 26 then { r with t3396 := value } else r
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-015	FiveGLean.TS24301.Deact.timerFor	262e3ff5f7bf74b6	0752a3e82eb2ab46	e2907f64345ff087	the dependence of the actions on the value is not the whole handling, only a state
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-016	FiveGLean.TS24301.Deact.timerFor	c9d886f874c9f5d1	0752a3e82eb2ab46	e2907f64345ff087	only the timer state for a value is given, not the APN instance
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-017	FiveGLean.TS24301.Deact.timerFor	0033ccef8355e42c	0752a3e82eb2ab46	e2907f64345ff087	the block on further requests is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-018	FiveGLean.TS24301.Deact.noApnTimer	9c6b79348c708e90	650d5f8dee14663a	50f616497b2c0ed7	the handling is not tied to the timer without APN being stopped
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-019	FiveGLean.TS24301.Deact.noApnTimer	4d570fdc3176225c	650d5f8dee14663a	50f616497b2c0ed7	the block on further requests is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-022	FiveGLean.TS24301.Deact.noApnTimer	256fe63e6cd0c235	650d5f8dee14663a	50f616497b2c0ed7	neither the block nor the events that lift it are expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-025	FiveGLean.TS24301.Deact.noApnTimer	be76c6c6b838eb53	650d5f8dee14663a	50f616497b2c0ed7	the permission to send again is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-021	FiveGLean.TS24301.Deact.blocksRequests	020f162895e1c32d	b0d88bb09cfae9aa	2076962e16098e9b	neither the block nor the events that lift it are expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-024	FiveGLean.TS24301.Deact.blocksRequests	20d2dcce8dc0f1aa	b0d88bb09cfae9aa	2076962e16098e9b	the permission to send again is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-026	FiveGLean.TS24301.Deact.afterSwitchOn	ae135eb274ae39bd	558d9d6fd5aadaa5	e6c6c87c720b8713	the switch off with a running timer and the same USIM are not conditions
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.4.4.3-027	FiveGLean.TS24301.Deact.afterSwitchOn	a519469940e784e1	558d9d6fd5aadaa5	e6c6c87c720b8713	only defines the symbols t1 and t of the next sentences
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-028	FiveGLean.TS24301.Deact.afterSwitchOn	a6ffd1e3040d18b2	558d9d6fd5aadaa5	e6c6c87c720b8713	if t < t1 then some (t1 - t)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-029	FiveGLean.TS24301.Deact.afterSwitchOn	62b48bae6768a97c	558d9d6fd5aadaa5	e6c6c87c720b8713	| none => some t1
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-030	FiveGLean.TS24301.Deact.dualPriorityClause	15d85d0167f7c473	8bba28059d41f645	031e28ccce20ad53	the rejected request and the specific APN are folded into one flag
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-031	FiveGLean.TS24301.Deact.dualPriorityClause	81db4d15092420e1	8bba28059d41f645	031e28ccce20ad53	the request without APN sent with the ATTACH REQUEST is folded into one flag
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.3-032	FiveGLean.TS24301.Deact.withoutT3396	98e0bec04abe7294	373aa9e98efeba48	12f906b83f4c525b	the missing T3396 IE is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.3-033	FiveGLean.TS24301.Deact.onAccept	7619116f1429097e	b45e5e6ee3a247ef	f6b45586d7651b83	{ m with state := .inactive, t3495 := false }
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.4-001	FiveGLean.TS24301.Deact.onLastDefault	c962d79ad3a8a495	bcb8c671fda0c166	557038f93d8fce07	that the bearer is the default of the last PDN connection is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.4-002	FiveGLean.TS24301.Deact.onLastDefault	efcb394496969d72	bcb8c671fda0c166	557038f93d8fce07	.detach true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.4-003	FiveGLean.TS24301.Deact.onLastDefault	8c722b6aab460a6c	bcb8c671fda0c166	557038f93d8fce07	if emmRegisteredWithoutPdn then .deactivate
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.5-001	FiveGLean.TS24301.Deact.onExpiry	2753d828e356b179	40d2fc6cf24ba20a	619b9ac2b6296a2f	if m.expiries < 4 then (.retransmit
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.5-002	FiveGLean.TS24301.Deact.onExpiry	8fc6a2bee3f54e13	40d2fc6cf24ba20a	619b9ac2b6296a2f	else (.abortLocally

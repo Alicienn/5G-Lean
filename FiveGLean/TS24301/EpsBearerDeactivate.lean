@@ -188,45 +188,97 @@ inductive Timer where
 def withT3396 (r : Request) (value : Option Nat) : Request :=
   if r.cause = 26 then { r with t3396 := value } else r
 
-/-- The timer for a received value; a running value restarts it. -/
-@[req "REQ-24301-6.4.4.3-015", req "REQ-24301-6.4.4.3-016", req "REQ-24301-6.4.4.3-017"]
+/-- The T3396 state a received value leads to; a running value restarts a running timer. -/
 def timerFor : Value → Timer
   | .running s => .started s
   | .deactivated => .deactivated
   | .zero => .stopped
 
-/-- The timer without APN, set when no APN was given and the connection is not for
-emergency. -/
-@[req "REQ-24301-6.4.4.3-018", req "REQ-24301-6.4.4.3-019", req "REQ-24301-6.4.4.3-022",
-  req "REQ-24301-6.4.4.3-025"]
-def noApnTimer (apnProvided emergency : Bool) (v : Value) : Option Timer :=
-  if !apnProvided && !emergency then some (timerFor v) else none
+/-- The T3396 instance: of the APN, or the one without APN. -/
+inductive Instance where
+  | apn
+  | noApn
+  deriving DecidableEq, Repr
 
-/-- A deactivated value keeps blocking requests, and zero stops the timer of the APN. -/
-@[req "REQ-24301-6.4.4.3-021", req "REQ-24301-6.4.4.3-024"]
-def blocksRequests : Timer → Bool
-  | .stopped => false
-  | _ => true
+/-- What a received value does: the instance, its new state and whether the UE may send another
+PDN CONNECTIVITY REQUEST, BEARER RESOURCE MODIFICATION REQUEST or BEARER RESOURCE ALLOCATION
+REQUEST for it. A running value or "deactivated" blocks these requests. -/
+structure Action where
+  target : Instance
+  timer : Timer
+  mayRequest : Bool
+  deriving DecidableEq, Repr
+
+/-- The handling for the APN of the connection: a running value restarts the timer and blocks
+requests until it expires or stops, zero stops it and allows them. -/
+@[req "REQ-24301-6.4.4.3-016", req "REQ-24301-6.4.4.3-017", req "REQ-24301-6.4.4.3-024"]
+def apnAction (v : Value) : Action := ⟨.apn, timerFor v, v == .zero⟩
+
+/-- The same for the timer without APN, when the UE gave none and the request type was neither
+"emergency" nor "handover of emergency bearer services". -/
+@[req "REQ-24301-6.4.4.3-018", req "REQ-24301-6.4.4.3-019", req "REQ-24301-6.4.4.3-025"]
+def noApnAction (apnProvided emergency : Bool) (v : Value) : Option Action :=
+  if !apnProvided && !emergency then some ⟨.noApn, timerFor v, v == .zero⟩ else none
+
+/-- The actions depend on the received value and on the APN. -/
+@[req "REQ-24301-6.4.4.3-015"]
+def onValue (apnProvided emergency : Bool) (v : Value) : Option Action :=
+  if apnProvided then some (apnAction v) else noApnAction apnProvided emergency v
+
+/-- The events that may end a deactivated T3396. -/
+inductive Release where
+  | switchedOff
+  | usimRemoved
+  | activateDefaultRequest
+  | activateDedicatedRequest
+  | modifyRequest
+  | deactivateWithReactivation (defaultBearer : Bool)
+  deriving DecidableEq, Repr
+
+/-- A deactivated T3396 ends at switch off or USIM removal, and on network requests for the same
+APN, or for a connection established without APN when it is the timer without APN. -/
+@[req "REQ-24301-6.4.4.3-021", req "REQ-24301-6.4.4.3-022"]
+def releasesDeactivated (e : Release) (sameTarget : Bool) : Bool :=
+  match e with
+  | .switchedOff | .usimRemoved => true
+  | .activateDefaultRequest | .activateDedicatedRequest | .modifyRequest => sameTarget
+  | .deactivateWithReactivation defaultBearer => defaultBearer && sameTarget
 
 /-- A PLMN or inter-system change leaves T3396 as it is. -/
 def afterChange (t : Timer) : Timer := t
 
 /-- Time left after switching on again, with `t1` left at switch off and `t` elapsed. -/
-@[req "REQ-24301-6.4.4.3-026", req "REQ-24301-6.4.4.3-027", req "REQ-24301-6.4.4.3-028",
-  req "REQ-24301-6.4.4.3-029"]
+@[req "REQ-24301-6.4.4.3-028", req "REQ-24301-6.4.4.3-029"]
 def afterSwitchOn (t1 : Nat) : Option Nat → Option Nat
   | some t => if t < t1 then some (t1 - t) else none
   | none => some t1
 
-/-- A dual priority UE whose restarted timer comes from a low priority rejection follows
-6.5.5. -/
-@[req "REQ-24301-6.4.4.3-030", req "REQ-24301-6.4.4.3-031"]
-def dualPriorityClause (dualPriority restarted lowPriorityReject : Bool) : Option String :=
-  if dualPriority && restarted && lowPriorityReject then some "6.5.5" else none
+/-- A timer running at switch off, `remaining` then, resumes at switch on with the same USIM. -/
+@[req "REQ-24301-6.4.4.3-026"]
+def resumeAtSwitchOn (sameUsim : Bool) (remaining elapsed : Option Nat) : Option Nat :=
+  match remaining with
+  | some t1 => if sameUsim then afterSwitchOn t1 elapsed else none
+  | none => none
 
-/-- Without a T3396 IE the UE just deactivates and accepts. -/
+/-- The requests with low access priority whose rejection started T3396. -/
+inductive LowPriorityRejected where
+  | pdnConnectivityForApn
+  | bearerResourceModificationForApn
+  | bearerResourceAllocationForApn
+  /-- A PDN CONNECTIVITY REQUEST without APN sent with an ATTACH REQUEST. -/
+  | attachPdnConnectivityWithoutApn
+  deriving DecidableEq, Repr
+
+/-- A dual priority UE whose restarted timer comes from such a rejection follows 6.5.5. -/
+@[req "REQ-24301-6.4.4.3-030", req "REQ-24301-6.4.4.3-031"]
+def dualPriorityClause (dualPriority restarted : Bool) (rejected : Option LowPriorityRejected) :
+    Option String :=
+  if dualPriority && restarted && rejected.isSome then some "6.5.5" else none
+
+/-- Without a T3396 IE the UE deactivates and accepts. -/
 @[req "REQ-24301-6.4.4.3-032"]
-def withoutT3396 (ebi : Nat) : Accept × Option Timer := (answer ebi, none)
+def acceptWithoutT3396 (t3396 : Option Value) (ebi : Nat) : Option Accept :=
+  if t3396.isNone then some (answer ebi) else none
 
 /-- The ACCEPT stops T3495 and the context is inactive at the MME. -/
 @[req "REQ-24301-6.4.4.3-033"]
@@ -240,11 +292,11 @@ inductive LastAction where
   | deactivate
   deriving DecidableEq, Repr
 
-/-- Without EMM-REGISTERED without PDN connection the UE detaches and should attach again;
-with it the UE just deactivates. -/
+/-- For the default bearer of the last PDN connection: without EMM-REGISTERED without PDN
+connection the UE detaches and should attach again; with it the UE just deactivates. -/
 @[req "REQ-24301-6.4.4.4-001", req "REQ-24301-6.4.4.4-002", req "REQ-24301-6.4.4.4-003"]
-def onLastDefault (emmRegisteredWithoutPdn : Bool) : LastAction :=
-  if emmRegisteredWithoutPdn then .deactivate else .detach true
+def onLastDefault (defaultOfLastConnection emmRegisteredWithoutPdn : Bool) : LastAction :=
+  if defaultOfLastConnection && !emmRegisteredWithoutPdn then .detach true else .deactivate
 
 /-! ## 6.4.4.5 Abnormal cases -/
 
