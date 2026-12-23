@@ -61,8 +61,12 @@ COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by ab
 
 The radio link may also lose the PDU SESSION ESTABLISHMENT REQUEST. The T3580 handling of the
 TS 24.501 abnormal cases (`Est.Abn`) then retransmits it: up to four losses the session is
-established (`session_loss_sound`), with five the UE gives up (`session_loss_five`). No other message
-is lost in this model and no other retransmission timer is run; in particular a lost ESTABLISHMENT
+established (`session_loss_sound`), with five the UE gives up (`session_loss_five`).
+
+A lost REGISTRATION REQUEST is repaired by the UE's TS 24.501 handler: T3510 expires, T3511 restarts
+the registration, and after the fifth failure T3502 does (`request_loss_sound`, seven losses). The
+UE timers expire only when the links are quiet. No other message is lost in this model and no other
+retransmission timer is run; in particular a lost ESTABLISHMENT
 ACCEPT is not covered, since it travels in an RRC reconfiguration.
 
 ## What is reused and what is abstracted
