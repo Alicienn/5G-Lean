@@ -410,6 +410,8 @@ import FiveGLean.TS36331.ReestablishmentCell
 import FiveGLean.TS36331.SecurityMode
 import FiveGLean.TS36331.LowerRelease
 import FiveGLean.TS36331.RlfActions
+import FiveGLean.TS36331.FullConfig
+import FiveGLean.TS36331.InactiveEntry
 import FiveGLean.TS36331.EstablishmentStart
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
