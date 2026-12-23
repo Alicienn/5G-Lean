@@ -56,6 +56,7 @@ the declarations were compared with them.
 | 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`) |
 | 5.3.5.5.1 | executed by `Reception.cellGroup` |
 | 5.5.2.1 | executed by `Reception.measLists` and `Reception.measSettings` |
+| 5.3.7 | the three modules of constant lists and strings are replaced by `Reestablishment.lean`, which acts on the dedicated configuration |
 
 ### Simplifications that remain in these sub-clauses
 
@@ -67,3 +68,13 @@ the declarations were compared with them.
   not run on this state.
 - The link between `Reception` and the UE machine reads SRB2 and the DRB lists
   of `radioBearerConfig` only (`Dedicated.bearerView`).
+- The UE machine sends `RRCReestablishmentRequest` on every suitable cell, so
+  `Dedicated` connects only the request recovery; the conditional and LTM
+  recoveries of `Reest.onSelectedCell` are not reached from it.
+- The UE machine suspends SRB2 and the DRBs at initiation even when a
+  conditional or LTM recovery is configured; the suspensions of the
+  configuration (`Config.suspended`) follow the text.
+- The conditions of clause 5.3.7.3 on the selected cell (candidate of a stored
+  reconfiguration, T1 leaving condition) are one input, `CellCtx.condCandidate`.
+- Lower-layer instructions (MAC, PDCP, RLC defaults, key derivations) are
+  outputs; their effect is not modelled here.
