@@ -1,5 +1,6 @@
 self	38331-0f01697a-e37051	REQ-38331-6.3.2-427	FiveGLean.TS38331.FieldPhy.repetitionValid
 self	38331-0f01697a-e37051	REQ-38331-6.3.2-428	FiveGLean.TS38331.FieldPhy.repetitionValid
+self	38331-58e98be3-11ee7d.f.c	REQ-38331-11.2.3-005	FiveGLean.TS38331.InterNode.interNodeContent
 self	38331-cf0bd2e9-5c9a8f.c	REQ-38331-5.2.2.4.3-006	FiveGLean.TS38331.SibRx.sib2Supplementary
 self	38331-cf0bd2e9-5c9a8f.c	REQ-38331-5.2.2.4.3-007	FiveGLean.TS38331.SibRx.sib2Supplementary
 self	38331-cf0bd2e9-5c9a8f.c	REQ-38331-5.2.2.4.3-008	FiveGLean.TS38331.SibRx.sib2Supplementary

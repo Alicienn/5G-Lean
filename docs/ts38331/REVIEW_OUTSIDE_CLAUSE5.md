@@ -141,3 +141,49 @@ The errors and what was done:
 The 17 links on the new or rewritten declarations have to be read by another
 reader, and the batch of this review is still to be counter-checked. Clause 5 is
 not covered here.
+
+## Fifth review
+
+On 2026-12-23 a fifth reader read the 17 links rewritten by the fourth review
+(11 right, 6 hollow: 6.3.3-014 to 019) and counter-checked the two batches of
+that review. The batch of clause 4 passed. In the batch of 776 links the 17th
+link drawn was wrong (6.3.2-112), so the batch is void and all its links were
+read again.
+
+| The 776 links of the void batch | Links |
+|---|---|
+| right | 766 |
+| wrong | 5 |
+| hollow | 5 |
+
+About one link in 80 that had passed the fourth review was still not right. All
+sixteen rejected links are fixed; none was removed.
+
+- 6.3.3-014 to 019: the SRS switching times counted every entry of `bandList`,
+  where the sentences count the NR bands or the E-UTRA bands.
+- 6.3.3-020: the order was an input of the model instead of the order of the NR
+  band entries of `bandList`.
+- 6.3.3-033: `sl-ParametersEUTRA1` to `3` were merged into one list.
+- 6.2.2-053: one priority per preamble partition, where priorities are given per
+  feature.
+- 6.3.2-140, 320, 327: group B preambles chosen at the threshold itself, against
+  TS 38.321 clause 5.1.2.
+- 6.3.2-112: a permission modelled as an obligation.
+- 11.2.3-004: a changed field was dropped from an inter-node message when
+  something else was stated for it.
+- 6.3.2-486, 487: a theorem that only restated a definition.
+
+For theorems, this review applied one rule: a theorem that states the sentence
+for the case the sentence names is right; a theorem whose statement is the whole
+body of a definition is hollow.
+
+## What is still missing outside clause 5
+
+- 793 links, 776 audited. The other 17 are on declarations written or changed by
+  the fifth reader and need another reader
+  (`tools/validation.py status --ts 38.331 --list`).
+- The batch of the fifth review still needs its counter-check, so these links
+  are audited and not yet validated.
+- The behaviour review of docs/VALIDATION.md is not recorded: it covers all links
+  of the specification and lapses when one of them changes, while clause 5 is
+  still being reviewed.
