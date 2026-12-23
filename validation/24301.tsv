@@ -3195,3 +3195,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.27-005	FiveGLean.TS24301.IeRules
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.47-001	FiveGLean.TS24301.IeRules.controlPlaneMobileTerminating	1959814d3e557a80	6f061fcbc5a7edf1	d8daf03297e7d6c7	v.val == 1
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.62-001	FiveGLean.TS24301.IeRules.pagingProbability	83fb214fbde5c7a6	23be2bd9b231f28b	1456863532e83f2f	if v.val ≤ 20 then v.val else 20
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.63-001	FiveGLean.TS24301.IeRules.nbS1DrxCycle	9023ab1214a58d77	848445e5583d96b2	2ea32edd39eaaa9b	if 1 ≤ v.val ∧ v.val ≤ 6 then some (16 * 2 ^ v.val) else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.69-001	FiveGLean.TS24301.IeRules.unavailabilityDiscontinuousCoverage	2f2ea03946da60af	fb267dbb146d244f	4bf50d2eda162deb	v.val == 1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.73-001	FiveGLean.TS24301.IeRules.monitoringListIndication	8f4f496d67fc056b	f4f14a91bf7de570	f78f486c45cb80d3	if v = 3 then 0 else v
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12A-002	FiveGLean.TS24301.IeRules.feature_ciot_bits	1aa6d050868bcb79	db797aa4e5d8a0ec	06f1baa391d240ab	c.cpCiot = true → s1uSupported c = c.s1uData
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12A-003	FiveGLean.TS24301.IeRules.feature_ciot_bits	c0b71c28303f6b46	db797aa4e5d8a0ec	06f1baa391d240ab	c.cpCiot = true → s1uSupported c = c.s1uData
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12A-004	FiveGLean.TS24301.IeRules.feature_ciot_bits	1aa6d050868bcb79	db797aa4e5d8a0ec	06f1baa391d240ab	c.cpCiot = true → s1uSupported c = c.s1uData
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12A-005	FiveGLean.TS24301.IeRules.feature_ciot_bits	1b1ff9da6a56f1a0	db797aa4e5d8a0ec	06f1baa391d240ab	c.cpCiot = true → s1uSupported c = c.s1uData
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.34-002	FiveGLean.TS24301.IeRules.ue_ciot_bits	1b004ee30102e10f	239ff01d2a763d30	b570a535a17d0b83	feature_ciot_bits c d
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.34-003	FiveGLean.TS24301.IeRules.ue_ciot_bits	bbd823383df7c605	239ff01d2a763d30	b570a535a17d0b83	feature_ciot_bits c d
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.34-004	FiveGLean.TS24301.IeRules.ue_ciot_bits	1b004ee30102e10f	239ff01d2a763d30	b570a535a17d0b83	feature_ciot_bits c d
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.34-005	FiveGLean.TS24301.IeRules.ue_ciot_bits	ceef452d4ca9bab7	239ff01d2a763d30	b570a535a17d0b83	feature_ciot_bits c d
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12A-001	FiveGLean.TS24301.IeRules.featureOctets4and5	8eb9d353ec0a1899	2a3bcdedba283ca7	5c682da18afd6c6f	((contents[1]?).getD 0, (contents[2]?).getD 0)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.35-001	FiveGLean.TS24301.IeRules.storedRadioCapability	61d5ce9b5026ea41	e2f7ad0c876420cd	1fd2647bae80735b	if updateNeeded then none else stored
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.59-001	FiveGLean.TS24301.IeRules.securityModeCompleteCapabilityId	b412dd90b2780722	1c5123933e685a5f	a6c8426a336e425b	if requested then some id else none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-001	FiveGLean.TS24301.IeRules.securityOptionalOctets_rules	1eb119d25a1a9f7d	3ef2a5aded1483b3	2243b86ad666425b	5 ∈ securityOptionalOctets iu gb → 6 ∈ securityOptionalOctets iu gb
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-002	FiveGLean.TS24301.IeRules.securityOptionalOctets_rules	f4e39e96e98c5b6f	3ef2a5aded1483b3	2243b86ad666425b	7 ∉ securityOptionalOctets iu false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-003	FiveGLean.TS24301.IeRules.securityOptionalOctets_rules	86f870e9c8aa6c2d	3ef2a5aded1483b3	2243b86ad666425b	securityOptionalOctets false false = []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.36-004	FiveGLean.TS24301.IeRules.securityOptionalOctets_rules	d8b9ee2fab2c3ddc	3ef2a5aded1483b3	2243b86ad666425b	securityOptionalOctets false true = [5, 6, 7]
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12-004	FiveGLean.TS24301.IeRules.encodePlmn	ff0b6071c5bffc05	877ba5e19838f2fc	3a5126826913a14b	(p.mnc3.getD 15).val * 16 + p.mcc3.val
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-002	FiveGLean.TS24301.IeRules.encodePlmn	c83ef01c5b2d89bb	877ba5e19838f2fc	3a5126826913a14b	(p.mnc3.getD 15).val * 16 + p.mcc3.val
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-008	FiveGLean.TS24301.IeRules.encodePlmn	6dbf557bcbc8401f	877ba5e19838f2fc	3a5126826913a14b	(p.mnc3.getD 15).val * 16 + p.mcc3.val
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-010	FiveGLean.TS24301.IeRules.encodePlmn	2ca0b2f8bad87049	877ba5e19838f2fc	3a5126826913a14b	(p.mnc3.getD 15).val * 16 + p.mcc3.val
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12-002	FiveGLean.TS24301.IeRules.Plmn.ofDecimal	421924197dd6604e	98cb57da0ea01909	8c2d4568ef00a06b	⟨d mcc1, d mcc2, d mcc3, d mnc1, d mnc2, mnc3.map d⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.12-003	FiveGLean.TS24301.IeRules.Plmn.ofDecimal	9db7850c4a23ec22	98cb57da0ea01909	8c2d4568ef00a06b	⟨d mcc1, d mcc2, d mcc3, d mnc1, d mnc2, mnc3.map d⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-004	FiveGLean.TS24301.IeRules.Plmn.ofDecimal	421924197dd6604e	98cb57da0ea01909	8c2d4568ef00a06b	⟨d mcc1, d mcc2, d mcc3, d mnc1, d mnc2, mnc3.map d⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.3.32-005	FiveGLean.TS24301.IeRules.Plmn.ofDecimal	9db7850c4a23ec22	98cb57da0ea01909	8c2d4568ef00a06b	⟨d mcc1, d mcc2, d mcc3, d mnc1, d mnc2, mnc3.map d⟩
