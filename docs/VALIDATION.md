@@ -181,6 +181,13 @@ and `sample` showed the lines before its **first** occurrence. A verdict read th
 
 Batches read with the right context have an id ending in `.c`. The verdicts stay in the registry.
 
+## Counter-checks and branches
+
+A batch that failed its counter-check counts for nothing, including rows carried over or added on
+another branch before the two were merged: the tool accepts them, keep every row, and the links are
+read again. When rows were only carried over after a passing counter-check, its links stay `audited`,
+not `validated`, until `migrate --ts N` restarts the counter-check.
+
 ## Comparison scripts
 
 Some links can be checked mechanically and exhaustively: the cells of a generated table against the

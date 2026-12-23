@@ -162,14 +162,24 @@ class Batch:
         self.checks = {}   # checker -> population digest
         self.probes = []   # (checker, key, hashes, verdict)
         self.skips = []    # key
+        self.sealed = None  # number of rows counter-checked, when rows were carried over since
 
-    def digest(self):
-        return digest("\t".join((*k, *h, v)) for k, h, v in self.rows)
+    def digest(self, size=None):
+        return digest("\t".join((*k, *h, v)) for k, h, v in self.rows[:size])
+
+    def sealed_size(self, seal):
+        """The number of rows a counter-check sealed, when every later row only
+        repeats one of their verdicts (`migrate` on another branch); else None."""
+        for size in range(len(self.rows) - 1, 0, -1):
+            if self.digest(size) == seal:
+                known = {(k, v) for k, _, v in self.rows[:size]}
+                return size if all((k, v) in known for k, _, v in self.rows[size:]) else None
+        return None
 
     def order(self):
         """The pairs judged ok, in the order the counter-check must read them."""
-        seed = self.digest()
-        pairs = {k for k, _, v in self.rows if v == "ok"}
+        seed = self.digest(self.sealed)
+        pairs = {k for k, _, v in self.rows[:self.sealed] if v == "ok"}
         return sorted(pairs, key=lambda k: hashlib.sha256("\t".join((seed, *k)).encode()).hexdigest())
 
     def void(self):
@@ -177,7 +187,7 @@ class Batch:
 
     def passed(self, links, reqs):
         """True when the seeded sample of the batch was read without a defect."""
-        if self.void() or not self.checks:
+        if self.void() or not self.checks or self.sealed:
             return False
         skipped = set(self.skips)
         if any(k in links and current(links, reqs, k) == h
@@ -286,8 +296,15 @@ def parse(tsn, rows, reqs):
             bad(n, f"probe of {key[0]} {key[1]}: the batch holds no ok verdict with these hashes")
         batch.probes.append((None, key, hashes, f[2]))  # the checker is in the `check` row
     for name, batch in batches.items():
-        for checker, sealed in batch.checks.items():
-            if sealed != batch.digest():
+        # A batch that failed its counter-check counts for nothing, whatever was carried
+        # over or changed afterwards: there is nothing left to protect.
+        if batch.void():
+            continue
+        for checker, seal in batch.checks.items():
+            if seal != batch.digest():
+                batch.sealed = batch.sealed_size(seal)
+                if batch.sealed:
+                    continue  # not passed any more: `migrate` restarts the counter-check
                 errors.append(f"{tsn}.tsv: batch {name} changed after {checker} started to counter-check it "
                               "(add new verdicts to a new batch)")
         if batch.checks:
@@ -704,6 +721,8 @@ def sample(args):
         sys.exit("--auditor must be a new-auditor id other than the one of the batch")
     if batch.void():
         sys.exit("this batch failed a counter-check: its links are due for a new review")
+    if batch.sealed:
+        sys.exit(f"rows were carried over since this counter-check started: run `migrate --ts {args.ts}` first")
     if batch.passed(links, reqs):
         sys.exit("this batch already passed its counter-check")
     order = batch.order()
@@ -1005,9 +1024,14 @@ def migrated(lines, links, reqs, born, unchanged):
         added.append("\t".join(f[:6] + [rec["own"], rec["deps"], f[8]]))
         have.add((f[1], *key, *now))
         count["carried"] += 1
-    # A counter-check is seeded by the content of its batch: it starts again.
+    # A counter-check is seeded by the content of its batch: it starts again, also when
+    # rows carried over on another branch changed that content after it was drawn.
+    content = {}
+    for _, f in links_of:
+        content.setdefault(f[1], []).append("\t".join((f[3], f[4], f[5], f[6], f[7], f[2])))
     touched = {line.split("\t")[1] for line in added}
-    dropped = {f[1] for f in rows if f[0] == "check" and f[1] in touched}
+    dropped = {f[1] for f in rows if f[0] == "check" and f[1] not in voided
+               and (f[1] in touched or f[4] != digest(content.get(f[1], [])))}
     return added, count, dropped
 
 
