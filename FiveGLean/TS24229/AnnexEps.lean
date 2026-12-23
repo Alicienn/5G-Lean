@@ -461,9 +461,13 @@ theorem rlosInvite_contact (r q i p : String) :
     (rlosInvite r q i p).sipInstance = true ∧ (rlosInvite r q i p).gruu = false := ⟨rfl, rfl⟩
 
 @[req "REQ-24229-L.3.1.7.3.2-013" "REQ-24229-L.3.1.7.3.2-014"
-  "REQ-24229-L.3.1.7.3.2-015" "REQ-24229-L.3.1.7.3.2-016"]
+  "REQ-24229-L.3.1.7.3.2-015"]
 def rlosAccessInfo (isCancel isAck : Bool) : Option Bool :=
   if isCancel then none else some (!isAck)
+
+/-- "P-Preferred-Identity" of the INVITE is the IMEI based identity. -/
+@[req "REQ-24229-L.3.1.7.3.2-016"]
+theorem rlosInvite_imei (r q i p : String) : (rlosInvite r q i p).preferredIdentity = i := rfl
 
 /-- The Via carries the address and unprotected port, with "rport" for UDP. -/
 @[req "REQ-24229-L.3.1.7.3.2-021" "REQ-24229-L.3.1.7.3.2-022"]
@@ -696,7 +700,7 @@ def checkRlosAddress (stored fromVia fromHss : String) : Option Nat :=
 
 /-- The registration time may be reduced, or refused as too brief. -/
 @[req "REQ-24229-L.3.3.2.2-013" "REQ-24229-L.3.3.2.2-029"
-  "REQ-24229-L.3.3.2.2-030"]
+  "REQ-24229-L.3.3.2.2-028"]
 def rlosExpires (requested minimum maximum : Nat) : Nat × Option Nat :=
   if requested < minimum then (requested, some 423) else (min requested maximum, none)
 
@@ -706,8 +710,7 @@ theorem rlosExpires_bounded (r lo hi : Nat) (h : lo ≤ r) : (rlosExpires r lo h
   exact Nat.min_le_right _ _
 
 /-- The Path header field gives the preloaded Route list, kept in order. -/
-@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-026"
-  "REQ-24229-L.3.3.2.2-027" "REQ-24229-L.3.3.2.2-028"]
+@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-026" "REQ-24229-L.3.3.2.2-027"]
 def epsPreloadedRoute (path : List String) : List String := path
 
 theorem epsPreloadedRoute_order (p : List String) : epsPreloadedRoute p = p := rfl
@@ -718,10 +721,25 @@ theorem epsPreloadedRoute_order (p : List String) : epsPreloadedRoute p = p := r
 def challengeProceeds (callIdMatches responseIncluded : Bool) : Bool :=
   callIdMatches && responseIncluded
 
-@[req "REQ-24229-L.3.3.2.2-019" "REQ-24229-L.3.3.2.2-020"
-  "REQ-24229-L.3.3.2.2-021"]
+@[req "REQ-24229-L.3.3.2.2-020" "REQ-24229-L.3.3.2.2-021"]
 def challengeFailed (responseIncluded responseMatches : Bool) : Bool :=
   responseIncluded && !responseMatches
+
+/-- The private user identity of the answer is its "username" parameter. -/
+def rlosPrivateIdentity (params : List (String × String)) : Option String :=
+  params.lookup "username"
+
+@[req "REQ-24229-L.3.3.2.2-019"]
+theorem rlosPrivateIdentity_username (u : String) (rest : List (String × String)) :
+    rlosPrivateIdentity (("username", u) :: rest) = some u := by
+  simp [rlosPrivateIdentity]
+
+/-- The "icid-value" of the REGISTER is stored with the registration. -/
+def rlosStoreIcid (stored received : Option String) : Option String := received.or stored
+
+@[req "REQ-24229-L.3.3.2.2-030"]
+theorem rlosStoreIcid_received (s : Option String) (i : String) :
+    rlosStoreIcid s (some i) = some i := rfl
 
 /-- A new flow replaces the old one: the dialogs of that flow end with 480 and the
 registration subscribers are notified; a refresh leaves it intact. -/
