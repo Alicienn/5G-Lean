@@ -54,9 +54,14 @@ CLOG = {"nRI": "x.nRI", "nRI,sTRP": "x.nRI", "nRI,NCJT": "x.nRI", "(v)": "x.v", 
         "(NMon+1)": "(x.mon + 1)"}
 NONZERO = {
     "⌈log2(K0)⌉ifmaxallowedrankis1;⌈log2(2K0)⌉otherwise": "x.k0",
-    "⌈log2⌈2βM1Lmax⌉⌉ifmaxallowedrankis1;⌈log22⌈2βM1Lmax⌉⌉otherwise": "x.nzMax",
-    "⌈log2⌈βMK1,max⌉⌉ifmaxallowedrankis1;⌈log22⌈βMK1,max⌉⌉otherwise": "x.nzMax",
+    "⌈log2⌈2βM1Lmax⌉⌉ifmaxallowedrankis1;⌈log22⌈2βM1Lmax⌉⌉otherwise":
+        "(typeIINonZeroBound betaNum betaDen M1 Lmax)",
+    "⌈log2⌈βMK1,max⌉⌉ifmaxallowedrankis1;⌈log22⌈βMK1,max⌉⌉otherwise":
+        "(portSelectionNonZeroBound betaNum betaDen M K1max)",
 }
+# the variables of a bound, bound by the theorem that states it
+BOUNDS = {"typeIINonZeroBound": "betaNum betaDen M1 Lmax",
+          "portSelectionNonZeroBound": "betaNum betaDen M K1max"}
 # cells that the conversion leaves empty, read from the docx
 LOST = {("3", "li", "p2"): "⌈log2υ⌉", ("3", "li", "p4"): "min(2,⌈log2υ⌉)",
         ("3", "li", "low"): "min(2,⌈log2υ⌉)", ("3", "li", "high"): "min(2,⌈log2υ⌉)"}
@@ -80,8 +85,10 @@ def facts(function, field, column, cell):
         return [f"{name} = some {width(cell)}"]
     if cell in NONZERO:
         k = NONZERO[cell]
-        return [f"{name} {{ x with maxRankOne := true }} = some (ceilLog2 {k})",
-                f"{name} {{ x with maxRankOne := false }} = some (ceilLog2 (2 * {k}))"]
+        # a bound written out in the cell is stated, not left as the parameter `nzMax`
+        given = f"nzMax := {k[1:-1]}, " if k.startswith("(") else ""
+        return [f"{name} {{ x with {given}maxRankOne := true }} = some (ceilLog2 {k})",
+                f"{name} {{ x with {given}maxRankOne := false }} = some (ceilLog2 (2 * {k}))"]
     if field == "criTwoTrp":
         assert cell == "⌈log2(M1)⌉forthefirstCRI;⌈log2(M2)⌉forthesecondCRI", cell
         return [f"{function} .criFirst .{column} x = some (ceilLog2 x.m1)",
@@ -147,6 +154,9 @@ def main():
                 statement = " ∧\n      ".join(stated)
                 proof = "rfl" if len(stated) == 1 else "⟨" + ", ".join(["rfl"] * len(stated)) + "⟩"
                 binder = " (x : Params)" if "x." in statement or " x " in statement else ""
+                for bound, variables in BOUNDS.items():
+                    if bound in statement:
+                        binder = f" ({variables} : Nat)" + binder
                 names = ", ".join(dict.fromkeys(d for _, d in group))
                 names = ("rows " if ", " in names else "row ") + names
                 out.append(f"\n/-- Table {tid}, {names}. -/\n{g.req_attr(gids)}"

@@ -33,13 +33,22 @@ inductive Field where
   | diffRsrp | srsRsrp | configIndicator | conditionMet | sgcs1 | sgcs2
   deriving DecidableEq, Repr
 
+/-- `⌈2βM1Lmax⌉` of Table 6.3.2.1.2-8A, with `β = betaNum / betaDen`: it bounds the number of
+non-zero coefficients of a layer of `typeII-CJT`. -/
+def typeIINonZeroBound (betaNum betaDen M1 Lmax : Nat) : Nat :=
+  (2 * betaNum * M1 * Lmax + betaDen - 1) / betaDen
+
+/-- `⌈βMK1,max⌉` of Table 6.3.2.1.2-9A, the bound of `typeII-CJT-PortSelection`. -/
+def portSelectionNonZeroBound (betaNum betaDen M K1max : Nat) : Nat :=
+  (betaNum * M * K1max + betaDen - 1) / betaDen
+
 /-- The quantities that the formulas depend on. `nRI` is the number of allowed rank (or rank
 combination) values, `v` the rank (`v1`, `v2` those of a resource pair), `m1`, `m2` and `n` the
 numbers of resources `M1`, `M2` and resource pairs `N`, `k` a number of resources or report
 configurations, `mR` is `M_R`, the number of resources configured to report their CSI without a
 CRI (`mr-SelectedResources`; 0 if it is not configured), `mon` the number of monitoring occasions, `beams` is `L`, `k0` is `K0`, and
-`nzMax` is the rounded product (`⌈2βM1Lmax⌉` or `⌈βMK1,max⌉`) that bounds the number of non-zero
-coefficients. -/
+`nzMax` is the bound of the number of non-zero coefficients (`typeIINonZeroBound` or
+`portSelectionNonZeroBound`). -/
 structure Params where
   nRI : Nat := 1
   v : Nat := 1

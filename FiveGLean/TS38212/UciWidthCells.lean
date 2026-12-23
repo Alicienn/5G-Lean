@@ -306,9 +306,9 @@ theorem t8A_u0 (x : Params) :
 
 /-- Table 6.3.2.1.2-8A, row totalNonZero. -/
 @[req "REQ-38212-6.3.2.1.2-2018" "REQ-38212-6.3.2.1.2-2019" "REQ-38212-6.3.2.1.2-2020"]
-theorem t8A_u1 (x : Params) :
-    t8A .totalNonZero { x with maxRankOne := true } = some (ceilLog2 x.nzMax) ∧
-      t8A .totalNonZero { x with maxRankOne := false } = some (ceilLog2 (2 * x.nzMax)) :=
+theorem t8A_u1 (betaNum betaDen M1 Lmax : Nat) (x : Params) :
+    t8A .totalNonZero { x with nzMax := typeIINonZeroBound betaNum betaDen M1 Lmax, maxRankOne := true } = some (ceilLog2 (typeIINonZeroBound betaNum betaDen M1 Lmax)) ∧
+      t8A .totalNonZero { x with nzMax := typeIINonZeroBound betaNum betaDen M1 Lmax, maxRankOne := false } = some (ceilLog2 (2 * (typeIINonZeroBound betaNum betaDen M1 Lmax))) :=
   ⟨rfl, rfl⟩
 
 /-- Table 6.3.2.1.2-8C, row ri. -/
@@ -410,9 +410,9 @@ theorem t9A_u0 (x : Params) :
 
 /-- Table 6.3.2.1.2-9A, row totalNonZero. -/
 @[req "REQ-38212-6.3.2.1.2-2094" "REQ-38212-6.3.2.1.2-2095" "REQ-38212-6.3.2.1.2-2096"]
-theorem t9A_u1 (x : Params) :
-    t8A .totalNonZero { x with maxRankOne := true } = some (ceilLog2 x.nzMax) ∧
-      t8A .totalNonZero { x with maxRankOne := false } = some (ceilLog2 (2 * x.nzMax)) :=
+theorem t9A_u1 (betaNum betaDen M K1max : Nat) (x : Params) :
+    t8A .totalNonZero { x with nzMax := portSelectionNonZeroBound betaNum betaDen M K1max, maxRankOne := true } = some (ceilLog2 (portSelectionNonZeroBound betaNum betaDen M K1max)) ∧
+      t8A .totalNonZero { x with nzMax := portSelectionNonZeroBound betaNum betaDen M K1max, maxRankOne := false } = some (ceilLog2 (2 * (portSelectionNonZeroBound betaNum betaDen M K1max))) :=
   ⟨rfl, rfl⟩
 
 /-- Table 6.3.2.1.2-14, rows cri, ssbri. -/

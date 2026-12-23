@@ -1474,6 +1474,12 @@ def uci_width(decl, doc, caps):
         stated = False
         for (_, col), text in row[1:]:
             names = [columns[c] for c in range(col, col + table.span[(r, col)][1])]
+            # A product written out in the cell (`⌈2βM1Lmax⌉`, `⌈βMK1,max⌉`) is read as one
+            # symbol below, so a statement about such a cell is not judged here.
+            if "β" in text:
+                if any((field, name) in facts for field in fields for name in names):
+                    raise Unsupported(f"Table {cap} row {r}: the product of the cell is not compared")
+                continue
             value = uci_cell(text)
             ok, any_fact = True, False
             for field in fields:
