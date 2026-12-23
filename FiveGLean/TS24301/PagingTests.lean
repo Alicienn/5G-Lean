@@ -42,5 +42,6 @@ private def ue : Ue :=
 #guard csOnAnswer .detachImsi = some .progressDetach
 #guard pagesForSms ⟨true, false, false, false⟩
 #guard (smsPaging (some 2) true true).priority
+#guard (initiatePaging true false).startsTimer = .t3415
 
 end FiveGLean.TS24301.Paging

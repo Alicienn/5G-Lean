@@ -93,10 +93,21 @@ inductive Timer where
   | t3415
   deriving DecidableEq, Repr
 
-/-- Timer started with the paging request to the lower layer. -/
-@[req "REQ-24301-5.6.2.2.1.1-018", req "REQ-24301-5.6.2.2.1.1-019"]
+/-- The guard timer of the paging procedure. -/
+@[req "REQ-24301-5.6.2.2.1.1-019"]
 def timerFor (edrxAccepted emergencyPdn : Bool) : Timer :=
   if edrxAccepted && !emergencyPdn then .t3415 else .t3413
+
+/-- What the EMM entity does to initiate the procedure. -/
+structure Initiation where
+  requestsLowerLayerToPage : Bool
+  startsTimer : Timer
+  deriving DecidableEq, Repr
+
+/-- The EMM entity asks the lower layer to start paging and starts the guard timer. -/
+@[req "REQ-24301-5.6.2.2.1.1-018"]
+def initiatePaging (edrxAccepted emergencyPdn : Bool) : Initiation :=
+  { requestsLowerLayerToPage := true, startsTimer := timerFor edrxAccepted emergencyPdn }
 
 /-- A started T3415 is shorter than T3-RESPONSE. -/
 @[req "REQ-24301-5.6.2.2.1.1-021"]
