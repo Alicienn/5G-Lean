@@ -246,9 +246,11 @@ def t2 := (onReject ctx1 { cause := 67, value := some (.secs 100) } []).table
 def t3 := (onReject ctx1 { cause := 69, value := some (.secs 100) } []).table
 #guard t3.map (·.kind) == [BoKind.t3585] && t3.map (·.key) == [{ snssai := some 1 }]
 #guard blk t3 { att .estReq with key := { snssai := some 1, dnn := some 9 } }
--- A PLMN change does not stop the timer, and the other PLMN is not blocked.
+-- A PLMN change does not stop the timer. T3396 is kept per DNN, so it still blocks in the other
+-- PLMN (clause 6.2.7); T3584 applies to the registered PLMN only.
 #guard applyEvent t1 .plmnChange == t1
-#guard !blk t1 (att .estReq 2)
+#guard blk t1 (att .estReq 2)
+#guard !blk t2 (att .estReq 2)
 -- ABO bit: all PLMNs.
 def t4 := (onReject ctx1 { cause := 69, value := some (.secs 100), abo := true } []).table
 #guard blk t4 (att .estReq 2)

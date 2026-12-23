@@ -692,8 +692,7 @@ def wusDetermined (c : AmfConfig) (f : ReqFacts) : Option Bytes :=
 emergency registration), PEIPS assistance (UE supports NR paging subgrouping) and
 LP-WUSPS assistance. -/
 @[req "REQ-24501-5.5.1.2.4-032" "REQ-24501-5.5.1.2.4-033" "REQ-24501-5.5.1.2.4-034"
-  "REQ-24501-5.5.1.2.4-035" "REQ-24501-5.5.1.2.4-036" "REQ-24501-5.5.1.2.4-037"
-  "REQ-24501-8.2.7.39-001"]
+  "REQ-24501-5.5.1.2.4-035" "REQ-24501-5.5.1.2.4-036" "REQ-24501-5.5.1.2.4-037"]
 def pagingAssistance (c : AmfConfig) (f : ReqFacts) : Option Bytes × Option Bytes × Option Bytes :=
   ((if f.kind != .emergency then wusDetermined c f else none),
    (if f.caps.nrPssi && c.peipsAccepted then c.peipsAssistance else none),
@@ -792,12 +791,14 @@ the AMF activates congestion control for user data over the control plane. -/
 def t3448Ie (c : AmfConfig) (f : ReqFacts) : Option Gt :=
   if f.caps.cpCiot then c.congestionControlT3448 else none
 
-/-- The Truncated 5G-S-TMSI configuration IE: for a UE in NB-N1 mode using control
-plane CIoT 5GS optimization when the network is configured to provide it. -/
+/-- The Truncated 5G-S-TMSI configuration IE: for a UE in NB-N1 mode that requests control
+plane CIoT 5GS optimization, when the AMF accepts it and is configured to provide the
+configuration. -/
 @[req "REQ-24501-5.5.1.2.4-078" "REQ-24501-8.2.7.37-002" "REQ-24501-8.2.7.37-004"
-  "REQ-24501-8.2.7.37-005" "REQ-24501-8.2.7.37-001"]
+  "REQ-24501-8.2.7.37-005" "REQ-24501-8.2.7.37-001" "REQ-24501-8.2.7.37-003"]
 def truncatedIe (c : AmfConfig) (f : ReqFacts) : Option Bytes :=
-  if f.nbN1Mode && f.caps.cpCiot && c.cpCiotAccepted then c.truncatedConfiguration else none
+  if f.nbN1Mode && f.cpCiotRequested && f.caps.cpCiot && c.cpCiotAccepted then c.truncatedConfiguration
+  else none
 
 /-- The Service-level-AA container IE, for a UE that included the CAA-level UAV ID,
 has a valid aerial UE subscription, and for which the UUAA procedure is to be

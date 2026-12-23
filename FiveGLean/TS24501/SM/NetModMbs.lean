@@ -90,12 +90,12 @@ def mayDeleteMulticastFlows (smfChoice : Bool) (i : MbsInfo) : Bool :=
   smfChoice && i.decision == .removed
 
 /-- Update of the MBS security information: the session ID and the MBS security container. -/
-@[req "REQ-24501-6.3.2.2-045" "REQ-24501-8.3.9.16-005"]
+@[req "REQ-24501-6.3.2.2-045"]
 def securityInfo (tmgi : Nat) : MbsInfo :=
   { tmgi := tmgi, decision := .securityUpdate, securityContainer := true }
 
 /-- Update of the MBS service area: the session ID and the updated service area. -/
-@[req "REQ-24501-6.3.2.2-046" "REQ-24501-8.3.9.16-004"]
+@[req "REQ-24501-6.3.2.2-046"]
 def areaInfo (tmgi : Nat) : MbsInfo :=
   { tmgi := tmgi, decision := .serviceAreaUpdate, serviceArea := true }
 
