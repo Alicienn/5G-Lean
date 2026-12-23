@@ -164,7 +164,6 @@ theorem covers_of_wholePlmn (a : SaiAllocation Cell Loc) (reachable : Cell → P
 the corresponding cells are MBMS capable. (Uniqueness within a PLMN is the fact
 that `saisOf` is a function of the PLMN allocation: one SAI value names one
 group of cells; the same value in another PLMN names another group.) -/
-@[req "REQ-23003-15.3-006"]
 def Valid (a : SaiAllocation Cell Loc) : Prop :=
   ∀ s : Sai, s ≠ Sai.wholePlmn → ∀ c, a.groupOf s c → a.capable c
 
@@ -173,6 +172,13 @@ theorem Valid.capable_of_covers {a : SaiAllocation Cell Loc} (h : a.Valid)
   h s hs c hc
 
 end SaiAllocation
+
+/-- The SAIs of one PLMN, each with the cells it names. With the exception of SAI 0, an
+SAI is unique in the PLMN and all the cells that it names are MBMS capable. -/
+@[req "REQ-23003-15.3-006"]
+def SaiPlanValid {Cell : Type} (plan : List (Sai × List Cell)) (capable : Cell → Prop) : Prop :=
+  ((plan.map Prod.fst).filter (· ≠ Sai.wholePlmn)).Nodup ∧
+    ∀ e ∈ plan, e.1 ≠ Sai.wholePlmn → ∀ c ∈ e.2, capable c
 
 /-! ## Clause 15.4: home network realm for MBMS roaming -/
 
