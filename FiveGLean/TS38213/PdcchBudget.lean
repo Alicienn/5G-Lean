@@ -32,7 +32,7 @@ namespace FiveGLean.TS38213
 abbrev SpanCombo := Nat × Nat
 
 /-- Table 10.1-2A: candidates per span, `μ ∈ {0, 1}`, combination `(2,2)`, `(4,3)`, `(7,3)`. -/
-@[req "REQ-38213-10.1-245" "REQ-38213-10.1-246"]
+@[req "REQ-38213-10.1-248" "REQ-38213-10.1-249"]
 def maxCandidatesPerSpan (mu : Nat) (c : SpanCombo) : Option Nat :=
   match mu, c with
   | 0, (2, 2) => some 14 | 0, (4, 3) => some 28 | 0, (7, 3) => some 44
@@ -57,7 +57,7 @@ def maxCandidatesPerGroup (mu : Nat) (c : SpanCombo) : Option Nat :=
   | _, _ => none
 
 /-- Table 10.1-3B: non-overlapped CCEs per group of slots. -/
-@[req "REQ-38213-10.1-273" "REQ-38213-10.1-274"]
+@[req "REQ-38213-10.1-270" "REQ-38213-10.1-271"]
 def maxCcesPerGroup (mu : Nat) (c : SpanCombo) : Option Nat :=
   match mu, c with
   | 5, (4, 1) => some 32 | 5, (4, 2) => some 32
@@ -80,7 +80,7 @@ abbrev CellsPerMu := List Nat
 `μ` (each entry of `cells` is `N_cells,0 + γ · N_cells,1` for one SCS), given the single-cell maximum `maxMu`: the plain per-cell maximum times the
 number of cells when the total number of cells is within the capability, and the
 proportional share `⌊cap · max · n_μ / Σ n⌋` otherwise. -/
-@[req "REQ-38213-10.1-282" "REQ-38213-10.1-287" "REQ-38213-10.1-291"]
+@[req "REQ-38213-10.1-282" "REQ-38213-10.1-288" "REQ-38213-10.1-291"]
 def multiCellBudget (cap : Nat) (cells : CellsPerMu) (mu maxMu : Nat) : Nat :=
   let n := cells.getD mu 0
   let total := cells.sum
@@ -135,7 +135,7 @@ structure SsAlloc where
   deriving Repr
 
 /-- New non-overlapped CCEs a set adds to the already counted ones. -/
-@[req "REQ-38213-10.1-338"]
+@[req "REQ-38213-10.1-335"]
 def newCces (seen : List CceUse) (s : SsAlloc) : List CceUse :=
   (s.cces.eraseDups).filter fun c => c ∉ seen
 
@@ -143,8 +143,7 @@ def newCces (seen : List CceUse) (s : SsAlloc) : List CceUse :=
 candidate budget `m` and CCE budget `c`, given the CCEs already counted (CSS sets
 and allocated USS sets): a set is allocated when its candidates and its new CCEs
 fit in what remains; the loop stops at the first set that does not fit. -/
-@[req "REQ-38213-10.1-328" "REQ-38213-10.1-334" "REQ-38213-10.1-342"
-  "REQ-38213-10.1-343"]
+@[req "REQ-38213-10.1-339" "REQ-38213-10.1-340" "REQ-38213-10.1-341" "REQ-38213-10.1-342"]
 def allocUss : Nat → Nat → List CceUse → List SsAlloc → List SsAlloc
   | _, _, _, [] => []
   | m, c, seen, s :: rest =>
@@ -186,7 +185,7 @@ theorem allocUss_candidates_le (m c : Nat) (seen : List CceUse) (l : List SsAllo
     · simp
 
 /-- CSS sets must not exceed the budget (the UE does not expect that). -/
-@[req "REQ-38213-10.1-307"]
+@[req "REQ-38213-10.1-304"]
 def cssWithinBudget (cssCandidates cssCces maxCand maxCce : Nat) : Bool :=
   decide (cssCandidates ≤ maxCand) && decide (cssCces ≤ maxCce)
 

@@ -5832,6 +5832,45 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
 
+### AMB-3735501: LPP sequence number on a message without a body
+
+- **TS / clause**: TS 37.355, clauses 4.3.2 and 6.2
+- **Version**: 19.4.0
+- **Kind**: contradiction
+- **Issue**: Clause 4.3.2 requires a sequence number "in all LPP messages sent for a particular location session" (REQ-37355-4.3.2-001), while the description of `sequenceNumber` in clause 6.2 says the field "shall be omitted" unless a message body is included (REQ-37355-6.2-003). An acknowledgement-only message cannot satisfy both.
+- **Interpretation chosen**: The field description wins: a message without a body carries no sequence number. The receiver processes unnumbered messages (REQ-37355-4.3.2-005), so the two readings interoperate.
+- **Alternatives**: Number acknowledgement-only messages too.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37355.Transport.stamp`, `FiveGLean.TS37355.Transport.ackOnly`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3735502: LPP sequence numbers cannot stay distinct beyond 256 messages
+
+- **TS / clause**: TS 37.355, clause 4.3.2
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: REQ-37355-4.3.2-002 requires sequence numbers to be distinct for different messages of one direction of a session, but `SequenceNumber` is `INTEGER (0..255)`.
+- **Interpretation chosen**: Sequence numbers increase modulo 256. Distinctness holds for any 256 consecutive messages, which is enough for the duplicate detection of the stop-and-wait procedure over channels that do not reorder (proved in `FiveGLean.TS37355.Transport.confirmed_delivered`).
+- **Alternatives**: Limit a session to 256 messages per direction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37355.Transport.seqOf`, `FiveGLean.TS37355.Transport.seqOf_window`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3735503: sign of K = normInv(IRallocation / 2) in the integrity bounds
+
+- **TS / clause**: TS 37.355, clauses 6.4.3 and 6.5.2.2
+- **Version**: 19.4.0
+- **Kind**: omission
+- **Issue**: The integrity bounds are `mean + K * stdDev` with `K = normInv(IRallocation / 2)` (for example REQ-37355-6.4.3-008) and must be exceeded with probability below `IRallocation`. `normInv` is not defined; the usual inverse normal cumulative distribution is negative for a probability below one half, which would put the bound below the mean.
+- **Interpretation chosen**: `K` is the absolute value of `normInv(IRallocation / 2)`; the function is a parameter of the model.
+- **Alternatives**: `normInv` defined on the upper tail, which gives the same value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37355.NrCommon.scaledBound`, `FiveGLean.TS37355.NrCommon.integrityBound`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
 - **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4
@@ -7511,6 +7550,39 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
 
+### AMB-3641301: "does not admit at least one non-GBR E-RAB"
+
+- **TS / clause**: TS 36.413, clause 8.4.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The sentence can mean that no non-GBR E-RAB is admitted, or that at least one requested non-GBR E-RAB is refused.
+- **Interpretation chosen**: The handover fails only when no non-GBR E-RAB is admitted.
+- **Alternatives**: fail as soon as one requested non-GBR E-RAB is refused.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.handleHandover`
+
+### AMB-3641302: cause for Correlation ID together with SIPTO Correlation ID
+
+- **TS / clause**: TS 36.413, clauses 8.2.1.4 and 8.3.1.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The E-RAB is considered failed, but no cause value is given although causes are asked to be precise.
+- **Interpretation chosen**: The cause is "semantic error".
+- **Alternatives**: "unspecified".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.correlationRefusal`
+
+### AMB-3641303: linear relation of the eHRPD Sector Capacity Class Value
+
+- **TS / clause**: TS 36.413, clause B.1.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: A linear relation between sector capacity and class value (1..100) is asked, without its origin or scale.
+- **Interpretation chosen**: The class is proportional to the capacity relative to the largest one, clamped to 1..100.
+- **Alternatives**: any other linear map with a non zero offset.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36413.Son.capacityClass`
+
 ### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
 
 - **TS / clause**: TS 36.423, clause 8.7.7.2
@@ -7717,6 +7789,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
   FiveGLean.TS23273.Privacy.authorize.
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
+
+### AMB-2327302: TS 23.273 does not say how a codeword is verified in the UE
+
+- **TS / clause**: TS 23.273, clauses 5.4.2.2.3, 6.1.2 (NOTE 5) and 7.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-23273-5.4.2.2.3-009 lets the profile have the codeword verified by the UE. No
+  step of clause 6 says how the codeword reaches the UE, what the UE does with a wrong one, or
+  what happens when the privacy option of the same entry is "without notification", so that no
+  message is sent to the UE at all.
+- **Interpretation chosen**: the GMLC refuses a request without a codeword, since the client
+  "shall provide a codeword in order to locate the UE"; the value is not checked in the model.
+- **Alternatives**: accept a request without codeword and let the UE refuse it; force a
+  notification with verification.
+- **CR reference**: none
+- **Decided by**: author, 2026-12-23
 
 ### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
 
