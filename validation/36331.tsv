@@ -955,3 +955,177 @@ link	36331-f7590646-12dd48	ok	REQ-36331-5.3.12-002	FiveGLean.TS36331.leaveToIdle
 link	36331-f7590646-12dd48	ok	REQ-36331-5.3.12-010	FiveGLean.TS36331.leaveToIdle	35440cfda2e779a2	b1b40f1e7fa77d47	3e1564f09baf121b	stopAllExceptT302 ++ h.1
 link	36331-f7590646-12dd48	ok	REQ-36331-5.3.12-012	FiveGLean.TS36331.suspend	a7e9e84b2c56f048	da1dd9c3b8d642b7	1524d392b863b66f	.lower .reestablishRlc
 link	36331-f7590646-12dd48	ok	REQ-36331-5.3.12-023	FiveGLean.TS36331.suspend	4c50e95e18d3da03	da1dd9c3b8d642b7	1524d392b863b66f	cfg := s.cfg.suspendAll
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-020	FiveGLean.TS36331.MobilityExecution.dapsDrbs	c4302ab56e45a48c	e9ed582969e646e6	7db27599ac549aaf	if anyDaps drbs then .newMacEntity :: drbs.flatMap dapsDrb else []
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-025	FiveGLean.TS36331.MobilityExecution.dapsSrbs	1a3e15674a1f60f7	9c8d9acbeff7284f	7e4632e72f9f18ab	.newSrbPdcp s
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-026	FiveGLean.TS36331.MobilityExecution.dapsSrbs	3c7b3dd10d33908a	9c8d9acbeff7284f	7e4632e72f9f18ab	.newSrbRlcDcch s
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-027	FiveGLean.TS36331.MobilityExecution.dapsSrbs	3b3667553a47eeb6	9c8d9acbeff7284f	7e4632e72f9f18ab	[.suspendSourceSrbs]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-048	FiveGLean.TS36331.MobilityExecution.derivedKeys	72db03c424f237d3	8968d96103bd5d00	97131a929d8efec7	else [.rrcInt alg.1, .rrcEncUpEnc alg.2]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-049	FiveGLean.TS36331.MobilityExecution.derivedKeys	bb799fb2116e7c79	8968d96103bd5d00	97131a929d8efec7	if !towards5gc && upCapableOrRn then [.rrcInt alg.1, .upInt alg.1
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-050	FiveGLean.TS36331.MobilityExecution.derivedKeys	4fd2af7835d9b13e	8968d96103bd5d00	97131a929d8efec7	.rrcEncUpEnc alg.2
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-052	FiveGLean.TS36331.MobilityExecution.derivedKeys	61e3503c12243e61	8968d96103bd5d00	97131a929d8efec7	if !towards5gc && upCapableOrRn then [.rrcInt alg.1, .upInt alg.1
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-036	FiveGLean.TS36331.MobilityExecution.procedures	1c74906055369b58	a7cbfd5fadaa59ae	ff5e4385b1a0b8af	def procedures (m : Message) : List Procedure := ((wanted m).filter (·.1)).map (·.2)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-041	FiveGLean.TS36331.MobilityExecution.procedures	0782fa0448e0b1e1	a7cbfd5fadaa59ae	ff5e4385b1a0b8af	def procedures (m : Message) : List Procedure := ((wanted m).filter (·.1)).map (·.2)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-042	FiveGLean.TS36331.MobilityExecution.procedures	79c8f3b065ade0d8	a7cbfd5fadaa59ae	ff5e4385b1a0b8af	def procedures (m : Message) : List Procedure := ((wanted m).filter (·.1)).map (·.2)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-043	FiveGLean.TS36331.MobilityExecution.procedures	f0a04bda224aec2e	a7cbfd5fadaa59ae	ff5e4385b1a0b8af	def procedures (m : Message) : List Procedure := ((wanted m).filter (·.1)).map (·.2)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-072	FiveGLean.TS36331.MobilityExecution.always_run	3b2a5f40c35cc23e	0bd2c5301b266475	a2479d1e9378eeaf	Procedure.measurementRelated ∈ procedures m
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-074	FiveGLean.TS36331.MobilityExecution.always_run	e4b6767b5f5cfe63	0bd2c5301b266475	a2479d1e9378eeaf	Procedure.autonomousRemoval ∈ procedures m
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-075	FiveGLean.TS36331.MobilityExecution.always_run	d6221b4a0be80fcc	0bd2c5301b266475	a2479d1e9378eeaf	Procedure.releaseProximity ∈ procedures m
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-080	FiveGLean.TS36331.MobilityExecution.always_run	514086730cc2b386	0bd2c5301b266475	a2479d1e9378eeaf	Procedure.releaseLwip ∈ procedures m
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-079	FiveGLean.TS36331.MobilityExecution.lwa_released	f103c37d934bcf4f	1a5862d7051c06cb	10f3306213563bf3	(h : m.keepLwa = false)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-085	FiveGLean.TS36331.MobilityExecution.complete	de05e639929d9c0f	5ddc9154d83c13ea	d6b086fa8c79c76f	rlfInfo := h.rlfReport && h.rlfPlmns.contains h.rplmn
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-086	FiveGLean.TS36331.MobilityExecution.complete	7394524a4a45a0d8	5ddc9154d83c13ea	d6b086fa8c79c76f	let mbsfn := h.mbsfnLogs && h.logPlmns.contains h.rplmn && !h.t330Running
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-087	FiveGLean.TS36331.MobilityExecution.complete	1ff8499fa6b5b4be	5ddc9154d83c13ea	d6b086fa8c79c76f	let eutra := !mbsfn && h.logs && h.logPlmns.contains h.rplmn
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.4-088	FiveGLean.TS36331.MobilityExecution.complete	aa43d9fbdb351b5c	5ddc9154d83c13ea	d6b086fa8c79c76f	logBt := eutra && h.bluetooth
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.3-019	FiveGLean.TS36331.MobilityFromEutra.cellChangeTimer	16a675f56c4551e5	776397dc811788ab	678a420042520da3	⟨304, t304⟩
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.9-021	FiveGLean.TS36331.OtherConfiguration.release	d1b1d7083f80e69c	ec79fe494c82f162	36bc7f896765278f	s.running.filter fun t => timerOf f ≠ some t
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.9-024	FiveGLean.TS36331.OtherConfiguration.release	c9f581bd05facdcd	ec79fe494c82f162	36bc7f896765278f	s.running.filter fun t => timerOf f ≠ some t
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.9-025	FiveGLean.TS36331.OtherConfiguration.release	99c9e169536d1a01	ec79fe494c82f162	36bc7f896765278f	s.running.filter fun t => timerOf f ≠ some t
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.9-029	FiveGLean.TS36331.OtherConfiguration.appLayer	12f793fce654ccec	55c93661db584ecc	2e0abfd2f14931c7	| some serviceType => [.forwardContainer serviceType, .reportEnabled]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.9-030	FiveGLean.TS36331.OtherConfiguration.appLayer	9ea6ea31f41b805d	55c93661db584ecc	2e0abfd2f14931c7	| some serviceType => [.forwardContainer serviceType, .reportEnabled]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.9-031	FiveGLean.TS36331.OtherConfiguration.appLayer	b4f307eb87955299	55c93661db584ecc	2e0abfd2f14931c7	| none => [.clearUpperLayers, .discardReports, .reportDisabled]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.9-032	FiveGLean.TS36331.OtherConfiguration.appLayer	8b431d1e86351c65	55c93661db584ecc	2e0abfd2f14931c7	| none => [.clearUpperLayers, .discardReports, .reportDisabled]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.2.3-002	FiveGLean.TS36331.PagingReception.record	5c6f016893729c14	4e2e23e3238c34f1	964fcf061d8ca42f	if matchesUpper u r then [.forward (u.causeSupported && !u.nbIot), .storeMtEdt]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.2.3-003	FiveGLean.TS36331.PagingReception.record	0acf93b2c0e9464b	4e2e23e3238c34f1	964fcf061d8ca42f	if matchesUpper u r then [.forward (u.causeSupported && !u.nbIot), .storeMtEdt]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.2.3-005	FiveGLean.TS36331.PagingReception.record	cfdda989fb800f74	4e2e23e3238c34f1	964fcf061d8ca42f	if u.priorityAccessIdentity then .resumeHighPriority else .resumeMtAccess
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.2.3-007	FiveGLean.TS36331.PagingReception.inactive_upper_match	5c6f016893729c14	b3a67b8ebe15849a	cd4e0444e92ae20f	record u r = [.forward u.causeSupported, .leaveInactive]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.2.3-008	FiveGLean.TS36331.PagingReception.inactive_upper_match	7f32b6efe1d79acc	b3a67b8ebe15849a	cd4e0444e92ae20f	record u r = [.forward u.causeSupported, .leaveInactive]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.2.3-009	FiveGLean.TS36331.PagingReception.inactive_upper_match	ee5c9c50d7c29871	b3a67b8ebe15849a	cd4e0444e92ae20f	record u r = [.forward u.causeSupported, .leaveInactive]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-002	FiveGLean.TS36331.RadioConfig.bearerPlan	fd20c34f83f283b9	c38f49472b1c360d	7d485baf5f518dc7	[Step.srbAddMod, .drbRelease, .drbAddMod].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-003	FiveGLean.TS36331.RadioConfig.bearerPlan	459e6ea08252612e	c38f49472b1c360d	7d485baf5f518dc7	[Step.srbAddMod, .drbRelease, .drbAddMod].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-004	FiveGLean.TS36331.RadioConfig.bearerPlan	77f9a51077392c8f	c38f49472b1c360d	7d485baf5f518dc7	[Step.srbAddMod, .drbRelease, .drbAddMod].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-005	FiveGLean.TS36331.RadioConfig.lowerPlan	96cc9714dfdcfc95	d311bd14ceab1952	9172744e1564b907	[Step.macMain, .sps, .physical, .rlfTimers].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-006	FiveGLean.TS36331.RadioConfig.lowerPlan	00dad645dc9f707e	d311bd14ceab1952	9172744e1564b907	[Step.macMain, .sps, .physical, .rlfTimers].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-007	FiveGLean.TS36331.RadioConfig.lowerPlan	c77aa3716cc7329b	d311bd14ceab1952	9172744e1564b907	[Step.macMain, .sps, .physical, .rlfTimers].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-008	FiveGLean.TS36331.RadioConfig.lowerPlan	401679bf8cce9383	d311bd14ceab1952	9172744e1564b907	[Step.macMain, .sps, .physical, .rlfTimers].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-009	FiveGLean.TS36331.RadioConfig.restrictionPlan	858948b29ad7bcae	229dc85f9bf641a6	507e7731710c8c13	[Step.measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-010	FiveGLean.TS36331.RadioConfig.restrictionPlan	e53c2dd8146fa87d	229dc85f9bf641a6	507e7731710c8c13	[Step.measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-011	FiveGLean.TS36331.RadioConfig.restrictionPlan	73087a18c14a9afe	229dc85f9bf641a6	507e7731710c8c13	[Step.measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-012	FiveGLean.TS36331.RadioConfig.restrictionPlan	6bcc814a6db2320a	229dc85f9bf641a6	507e7731710c8c13	[Step.measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-013	FiveGLean.TS36331.RadioConfig.plan	66bb864e993f05f1	60b583e90556fa75	11838d8dc946064b	[Step.srbRelease, .schedulingRequest].filter p
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-015	FiveGLean.TS36331.RadioConfig.cRntiAfterPur	0ca66e7bc9188f8d	f0145f433d3d2cdb	9812e2b2318fdc17	if usedPur then some (newUeIdentity.getD purRnti) else none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.0-016	FiveGLean.TS36331.RadioConfig.cRntiAfterPur	2a4e79eeb57abab6	f0145f433d3d2cdb	9812e2b2318fdc17	if usedPur then some (newUeIdentity.getD purRnti) else none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.7-002	FiveGLean.TS36331.RadioConfig.timerValues	ff90ab20511f10c2	d5ac55f89dada7c1	2bb0e887c8368c83	| .release => sib2
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.7-003	FiveGLean.TS36331.RadioConfig.timerValues	936dc6a25eac0fd8	d5ac55f89dada7c1	2bb0e887c8368c83	| .setup v => v
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.7-004	FiveGLean.TS36331.RadioConfig.releaseScgTimers	e6c36222d12829af	a112da8786a28ed3	108212290e6485eb	t313Running := false
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.7-005	FiveGLean.TS36331.RadioConfig.releaseScgTimers	ebf0d61915484ecc	a112da8786a28ed3	108212290e6485eb	t313 := none, n313 := none, n314 := none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.7-007	FiveGLean.TS36331.RadioConfig.releaseMcgFailureTimer	5e71cc7f6b648dd9	97332a1fd9672cf7	2f0b4a9e321a1f83	t316Running := false
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.7-008	FiveGLean.TS36331.RadioConfig.releaseMcgFailureTimer	8971fdb5fe5ee6d4	97332a1fd9672cf7	2f0b4a9e321a1f83	t316 := none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-099	FiveGLean.TS36331.RadioConfig.scellStateOnModify	dcecadcd23a5928a	79b2116336aadccd	9913e14fb8f10a8f	if inResume || inNrEmbedded then some (scellStateOnAdd indicated) else none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-100	FiveGLean.TS36331.RadioConfig.scellStateOnModify	0f79ab2a12bfa293	79b2116336aadccd	9913e14fb8f10a8f	if inResume || inNrEmbedded then some (scellStateOnAdd indicated) else none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.3-101	FiveGLean.TS36331.RadioConfig.scellStateOnModify	f929f97083444948	79b2116336aadccd	9913e14fb8f10a8f	if inResume || inNrEmbedded then some (scellStateOnAdd indicated) else none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-002	FiveGLean.TS36331.RadioConfig.reconfigureCommTx	044226cb24a0576b	74e4258fee105f71	35ab40dc52d8a90f	(reconfigure s c, .sc)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-003	FiveGLean.TS36331.RadioConfig.reconfigureCommTx	678a5f03284d6a3c	74e4258fee105f71	35ab40dc52d8a90f	(reconfigure s c, .sc)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-004	FiveGLean.TS36331.RadioConfig.reconfigureDiscTx	c5c9582e9e642d74	0386a304f422223c	70e65ae277f300d7	(reconfigure s c, .discovery)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-005	FiveGLean.TS36331.RadioConfig.reconfigureDiscTx	5a7c2e90cfdf78f8	0386a304f422223c	70e65ae277f300d7	(reconfigure s c, .discovery)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-006	FiveGLean.TS36331.RadioConfig.reconfigureDiscTxPs	1e2144176f13ea20	a15dd7b6dd912e68	51d19633f208a937	(reconfigure s c, .discovery)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-007	FiveGLean.TS36331.RadioConfig.reconfigureDiscTxPs	b890eb2250cb3645	a15dd7b6dd912e68	51d19633f208a937	(reconfigure s c, .discovery)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-010	FiveGLean.TS36331.RadioConfig.reconfigureGaps	35de7fbd1d7ddfc4	6b6b8f5b2b53865a	c2c9276e66c0f8c7	(reconfigure s c, .gap)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-011	FiveGLean.TS36331.RadioConfig.reconfigureGaps	37fd19231aa98f8e	6b6b8f5b2b53865a	c2c9276e66c0f8c7	(reconfigure s c, .gap)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-012	FiveGLean.TS36331.RadioConfig.reconfigureGaps	0ab7cb89b9b196b5	6b6b8f5b2b53865a	c2c9276e66c0f8c7	(reconfigure s c, .gap)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.10.15-013	FiveGLean.TS36331.RadioConfig.reconfigureGaps	75d3fb2be539b3f2	6b6b8f5b2b53865a	c2c9276e66c0f8c7	(reconfigure s c, .gap)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-004	FiveGLean.TS36331.ReconfigSteps.dapsRelease	e54dab0eb36375ed	715ca218784dfdcd	e4393daebc64178f	[.resetSourceMac, .releaseSourceMac]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-008	FiveGLean.TS36331.ReconfigSteps.dapsRelease	0947bd724d82339f	715ca218784dfdcd	e4393daebc64178f	.releaseSourcePdcp srb
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-009	FiveGLean.TS36331.ReconfigSteps.dapsRelease	e6096046db8f19ad	715ca218784dfdcd	e4393daebc64178f	.releaseSourceSrbRlc srb
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-010	FiveGLean.TS36331.ReconfigSteps.dapsRelease	45707b8722ae3e7f	715ca218784dfdcd	e4393daebc64178f	[.releaseSourcePhysical]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-013	FiveGLean.TS36331.ReconfigSteps.cells	1c74906055369b58	52fdb466c75937b9	d13d65e998dfffaf	when_ (m.firstAfterReestablishment && m.fullConfig) [.radioConfiguration]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-015	FiveGLean.TS36331.ReconfigSteps.cells	ec4c8dc572ecc8fd	52fdb466c75937b9	d13d65e998dfffaf	when_ m.dedicated [.radioResource]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-016	FiveGLean.TS36331.ReconfigSteps.cells	0782fa0448e0b1e1	52fdb466c75937b9	d13d65e998dfffaf	when_ m.scellRelease [.scellRelease]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-017	FiveGLean.TS36331.ReconfigSteps.cells	65f3a029486ebe06	52fdb466c75937b9	d13d65e998dfffaf	when_ m.scellAddMod [.scellAddMod]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-018	FiveGLean.TS36331.ReconfigSteps.groups	79c8f3b065ade0d8	0c8bc70e665ad36f	7bb3ad27c83121c7	when_ m.groupRelease [.scellGroupRelease]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-019	FiveGLean.TS36331.ReconfigSteps.groups	457f50318ae66ab8	0c8bc70e665ad36f	7bb3ad27c83121c7	when_ m.groupAddMod [.scellGroupAddMod]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-020	FiveGLean.TS36331.ReconfigSteps.groups	f0a04bda224aec2e	0c8bc70e665ad36f	7bb3ad27c83121c7	when_ (m.scgConfiguration || m.splitDrbWithPdcpConfig && m.dedicated && m.drbToAddMod)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-021	FiveGLean.TS36331.ReconfigSteps.groups	f5d6da1a604e3385	0c8bc70e665ad36f	7bb3ad27c83121c7	when_ (m.nrConfigRelease || m.endcReleaseAndAdd) [.mrDcRelease]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-022	FiveGLean.TS36331.ReconfigSteps.nr	990544b9f206a104	1f32249211ce83d2	b4da7f2e6aff9f2f	when_ m.skCounter [.keyUpdate]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-023	FiveGLean.TS36331.ReconfigSteps.nr	3d0a2cbd5252cc69	1f32249211ce83d2	b4da7f2e6aff9f2f	when_ m.nrSecondary [.nrReconfiguration]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-024	FiveGLean.TS36331.ReconfigSteps.nr	a8786f9594adce90	1f32249211ce83d2	b4da7f2e6aff9f2f	when_ m.bearer1 [.radioBearer1]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-025	FiveGLean.TS36331.ReconfigSteps.nr	a8786f9594adce90	1f32249211ce83d2	b4da7f2e6aff9f2f	when_ m.bearer2 [.radioBearer2]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-026	FiveGLean.TS36331.ReconfigSteps.broadcast	f1ff273a842fef92	01b726f35ef34a4a	93262b11e65b6d53	when_ m.firstAfterReestablishment [.resumeBearers]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-027	FiveGLean.TS36331.ReconfigSteps.broadcast	69ecf1d879de27ec	01b726f35ef34a4a	93262b11e65b6d53	when_ m.sib1 [.sib1]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-028	FiveGLean.TS36331.ReconfigSteps.broadcast	ee86ebdc1024c5e5	01b726f35ef34a4a	93262b11e65b6d53	when_ m.sib2 [.sib2]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-029	FiveGLean.TS36331.ReconfigSteps.broadcast	6fe7eff69abdd9de	01b726f35ef34a4a	93262b11e65b6d53	when_ m.sib31 [.sib31]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-031	FiveGLean.TS36331.ReconfigSteps.measurement	cad432054e336205	fe27ae1064765a8f	1ab221e0000cffa3	when_ m.measConfig [.measConfig]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-032	FiveGLean.TS36331.ReconfigSteps.measurement	e4b6767b5f5cfe63	fe27ae1064765a8f	1ab221e0000cffa3	[.autonomousRemoval]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-033	FiveGLean.TS36331.ReconfigSteps.measurement	844227aa745ddf87	fe27ae1064765a8f	1ab221e0000cffa3	when_ m.otherConfig [.otherConfig]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-034	FiveGLean.TS36331.ReconfigSteps.sidelinks	ed2aa8048c5e96a0	38f5a47bf506858b	6740242b40635443	when_ m.obtainLocation [.attemptLocation]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-035	FiveGLean.TS36331.ReconfigSteps.sidelinks	8157e6069bc22571	38f5a47bf506858b	6740242b40635443	when_ (m.slDiscConfig || m.slCommConfig) [.sidelink]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-036	FiveGLean.TS36331.ReconfigSteps.sidelinks	f7d8f7aedaa7eb44	38f5a47bf506858b	6740242b40635443	when_ m.v2x [.v2xSidelink]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-037	FiveGLean.TS36331.ReconfigSteps.sidelinks	ade44bafa9e5bffc	38f5a47bf506858b	6740242b40635443	when_ m.nrSidelink [.nrSidelink]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-038	FiveGLean.TS36331.ReconfigSteps.offload	8fb850456cbf973a	f686c6c6d47cf48d	9f11a1fced4604d3	when_ m.wlanOffload [.wlanOffload]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-039	FiveGLean.TS36331.ReconfigSteps.offload	5dbf0b84125f4133	f686c6c6d47cf48d	9f11a1fced4604d3	when_ m.rclwi [.wlanSteering]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-040	FiveGLean.TS36331.ReconfigSteps.offload	a5a07e049b9db816	f686c6c6d47cf48d	9f11a1fced4604d3	when_ m.lwa [.lwa]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-041	FiveGLean.TS36331.ReconfigSteps.offload	5480fbc97fe6ce5f	f686c6c6d47cf48d	9f11a1fced4604d3	when_ m.lwip [.lwip]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-042	FiveGLean.TS36331.ReconfigSteps.tail	48e82f32103844b4	5d3ac2f30a8ed9c4	7df7cf657b73e28f	when_ (m.atSetup && m.noUlGapsNeeded) [.stopUlGaps]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-043	FiveGLean.TS36331.ReconfigSteps.tail	a39b26c1fa6341a2	5d3ac2f30a8ed9c4	7df7cf657b73e28f	when_ m.condReconfig [.conditional]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-044	FiveGLean.TS36331.ReconfigSteps.complete	370c8a44b1e68ecd	47f9192f885bb403	2b87f05b86d51c0f	h.gapRequested, h.gapRequested
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-045	FiveGLean.TS36331.ReconfigSteps.complete	96c0605992be36fa	47f9192f885bb403	2b87f05b86d51c0f	h.reducedPerformance
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-046	FiveGLean.TS36331.ReconfigSteps.complete	6747f08eef24cb60	47f9192f885bb403	2b87f05b86d51c0f	h.nrSecondary,
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.3-047	FiveGLean.TS36331.ReconfigSteps.complete	3256a6a831fa401b	47f9192f885bb403	2b87f05b86d51c0f	if h.nrSecondary then h.selectedCond else none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.5-004	FiveGLean.TS36331.ReconfigSteps.onCannotComply	edf14229dfcce363	e6e52f38cabc255c	1c5a4167cb68879b	else if !securityActivated then .leaveOther
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.5.5-005	FiveGLean.TS36331.ReconfigSteps.onCannotComply	62b5aa24479249bc	e6e52f38cabc255c	1c5a4167cb68879b	else .reestablish
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-040	FiveGLean.TS36331.ReestablishmentCell.requestOrLeave	d23f63027407fd14	0326b1c16e839f03	2488302138784fef	!s.cpReestablishmentBroadcast then .leave
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-041	FiveGLean.TS36331.ReestablishmentCell.requestOrLeave	8e52195144d49791	0326b1c16e839f03	2488302138784fef	else .request
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-004	FiveGLean.TS36331.ReestablishmentCell.decideCell	d23f63027407fd14	8e1341d95ec1e3a2	71a7c5c0b18fe09b	if !s.eutra || !s.sameCore then .leave
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-006	FiveGLean.TS36331.ReestablishmentCell.decideCell	248796ca1738033c	8e1341d95ec1e3a2	71a7c5c0b18fe09b	else if s.rlfOrHandoverFailure && s.attemptCondReconf && s.usableCandidate then
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-043	FiveGLean.TS36331.ReestablishmentCell.decideCell	d23f63027407fd14	8e1341d95ec1e3a2	71a7c5c0b18fe09b	if !s.eutra || !s.sameCore then .leave
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-009	FiveGLean.TS36331.ReestablishmentReception.secKeys	10927075bccaa0a5	5593d21936fa1cc9	a438b29a3a2ea21b	[.storeNcc, .deriveRrcInt, .deriveRrcEncUpEnc]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-010	FiveGLean.TS36331.ReestablishmentReception.secKeys	f2519e50c784efd7	5593d21936fa1cc9	a438b29a3a2ea21b	[.storeNcc, .deriveRrcInt, .deriveRrcEncUpEnc]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-011	FiveGLean.TS36331.ReestablishmentReception.secKeys	4444fc4fc166977f	5593d21936fa1cc9	a438b29a3a2ea21b	[.storeNcc, .deriveRrcInt, .deriveRrcEncUpEnc]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-012	FiveGLean.TS36331.ReestablishmentReception.secKeys	11dc2e753580d399	5593d21936fa1cc9	a438b29a3a2ea21b	if c.rn || c.upIntegrityCapable then [.deriveUpInt]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-006	FiveGLean.TS36331.ReestablishmentReception.secured	282e51ea6143a34d	ebcf8e047c837a12	87c5258648f92d83	[.reestablishRlcSrb1, .radioConfig, .resumeSrb1]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-007	FiveGLean.TS36331.ReestablishmentReception.secured	bb24f214c6632ff7	ebcf8e047c837a12	87c5258648f92d83	[.reestablishRlcSrb1, .radioConfig, .resumeSrb1]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-008	FiveGLean.TS36331.ReestablishmentReception.secured	a16a2fbb3e76bdcc	ebcf8e047c837a12	87c5258648f92d83	[.reestablishRlcSrb1, .radioConfig, .resumeSrb1]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-028	FiveGLean.TS36331.ReestablishmentReception.secured	e2948e7e5129d7f0	ebcf8e047c837a12	87c5258648f92d83	++ [.submitComplete]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-034	FiveGLean.TS36331.ReestablishmentReception.nbCheck	5da4a0a8d2b2c48a	3a539798a3c995d0	a35fb445cc54cc37	if dlNasMacOk then [.validateDlNasMac]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-035	FiveGLean.TS36331.ReestablishmentReception.nbCheck	5f66c8ec2412f4a4	3a539798a3c995d0	a35fb445cc54cc37	else [.validateDlNasMac, .leaveRrcFailure]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-038	FiveGLean.TS36331.ReestablishmentReception.unsecured	4de27e06c94bafd8	767ea620eeb1e374	0e518b2ae749124b	[.reestablishRlcSrb1bis, .radioConfig]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-039	FiveGLean.TS36331.ReestablishmentReception.unsecured	bb24f214c6632ff7	767ea620eeb1e374	0e518b2ae749124b	[.reestablishRlcSrb1bis, .radioConfig]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-041	FiveGLean.TS36331.ReestablishmentReception.unsecured	5ca2f44aa2001481	767ea620eeb1e374	0e518b2ae749124b	++ [.resumeSrb1bis, .submitComplete]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-021	FiveGLean.TS36331.ReestablishmentRequest.releases	5b957d79e76a1c66	34005c460df926aa	a5d1f22ea304f983	when_ mrDc [.mrDcRelease]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-026	FiveGLean.TS36331.ReestablishmentRequest.releases	819c161ab9daf6a6	34005c460df926aa	a5d1f22ea304f983	when_ rn [.releaseRnSubframe]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-027	FiveGLean.TS36331.ReestablishmentRequest.offload	f103c37d934bcf4f	5c7617679ae4832e	b6760c55cff77a2f	when_ (condReconf && lwa) [.releaseLwa]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-028	FiveGLean.TS36331.ReestablishmentRequest.offload	514086730cc2b386	5c7617679ae4832e	b6760c55cff77a2f	when_ (condReconf && lwip) [.releaseLwip]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-033	FiveGLean.TS36331.ReestablishmentRequest.offload	7bfb598130bea230	5c7617679ae4832e	b6760c55cff77a2f	[.removeConditional]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-038	FiveGLean.TS36331.ReestablishmentRequest.access	327fd4cd0a8b30b4	6f2885b56938ea17	e91a90b9eebf175b	.timeAlignment ::
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-039	FiveGLean.TS36331.ReestablishmentRequest.access	6429dac4282cb9b7	6f2885b56938ea17	e91a90b9eebf175b	when_ (supportsTaReport && taReportInSib2) [.reportTimingAdvance]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.4-010	FiveGLean.TS36331.ReestablishmentRequest.nbIdentity	699940c3d2df199d	2e174defd70365cb	46d4da0724c02753	if fiveGc then truncated5gsTmsi else sTmsi
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.4-011	FiveGLean.TS36331.ReestablishmentRequest.nbIdentity	df4670c8bdcb829c	2e174defd70365cb	46d4da0724c02753	if fiveGc then truncated5gsTmsi else sTmsi
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.4-012	FiveGLean.TS36331.ReestablishmentRequest.nbIdentity	1684e9f2d63dc74e	2e174defd70365cb	46d4da0724c02753	sTmsi, ulNasMac, ulNasCount)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.4-013	FiveGLean.TS36331.ReestablishmentRequest.nbIdentity	f93e69f722263a82	2e174defd70365cb	46d4da0724c02753	sTmsi, ulNasMac, ulNasCount)
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.4-017	FiveGLean.TS36331.ReestablishmentRequest.cqi	27b9c6eacff0760e	a7caf20d5eda3476	fb734d97cecc14c7	if nbIot && supported && reportingInSib2 then some value else none
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.2-038	FiveGLean.TS36331.ReestablishmentSteps.purReleases	af3fe6a02a1a6d75	abe6101f2777038a	fe17618623a7bf0f	when_ (stored && otherCell) [.releasePur, .discardPur]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.2-039	FiveGLean.TS36331.ReestablishmentSteps.purReleases	e6d11add86ae4c49	abe6101f2777038a	fe17618623a7bf0f	when_ (stored && otherCell) [.releasePur, .discardPur]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.2-001	FiveGLean.TS36331.ReestablishmentSteps.mayInitiate	7dd707c28c205c0c	cc6fa9c7334e4225	6dff152f2211eed7	securityActivated || nbIotCpReestablishment
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.3-003	FiveGLean.TS36331.onMobilityFromEutra	3de057b5bb3de3a1	1b8eff275a85250f	c7e25b83735bd8d3	[.stop .t310, .stop .t316]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.3-005	FiveGLean.TS36331.onMobilityFromEutra	b2571d39a8efbcbc	1b8eff275a85250f	c7e25b83735bd8d3	[.stop .t310, .stop .t316]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.4-002	FiveGLean.TS36331.onMobilitySuccess	ea7dd62f8a773e20	d62ab6a9d39111a7	31fc4d9ba1e4b1ef	[.stop .t304], [.upper (.released .other)])
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.4-004	FiveGLean.TS36331.onMobilitySuccess	89e6fdad97b0eec1	d62ab6a9d39111a7	31fc4d9ba1e4b1ef	[.lower .resetMac, .lower .releaseAsContext]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.4-005	FiveGLean.TS36331.onMobilitySuccess	0d625fd395159bcc	d62ab6a9d39111a7	31fc4d9ba1e4b1ef	.stop .t302 :: stopAllExceptT302
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.4-007	FiveGLean.TS36331.onMobilitySuccess	5f39506467339cb8	d62ab6a9d39111a7	31fc4d9ba1e4b1ef	[.lower .resetMac, .lower .releaseAsContext]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.5-002	FiveGLean.TS36331.onMobilityFailure	fcf5f305e7a98c1c	acd3cf39736c75ba	3ebd55d1a09fc517	initiateReestablishment cfg s .handoverFailure
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.5-003	FiveGLean.TS36331.onMobilityFailure	9e27350f649ba166	acd3cf39736c75ba	3ebd55d1a09fc517	if c.csFallback then [.upper .csFallbackFailure] else []
+link	36331-f7590646-12dd48	ok	REQ-36331-5.4.3.5-006	FiveGLean.TS36331.onMobilityFailure	f84db3f7741da5c6	acd3cf39736c75ba	3ebd55d1a09fc517	initiateReestablishment cfg s .handoverFailure
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-045	FiveGLean.TS36331.ReestablishmentReception.unsecured	e2948e7e5129d7f0	767ea620eeb1e374	0e518b2ae749124b	++ [.resumeSrb1bis, .submitComplete]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-021	FiveGLean.TS36331.ReestablishmentReception.measurements_then_submit	3b2a5f40c35cc23e	7e768e9b46b33081	c020e2012186740f	secured c = a ++ [.measActions, .autonomousRemoval, .submitComplete]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-022	FiveGLean.TS36331.ReestablishmentReception.measurements_then_submit	e4b6767b5f5cfe63	7e768e9b46b33081	c020e2012186740f	secured c = a ++ [.measActions, .autonomousRemoval, .submitComplete]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-036	FiveGLean.TS36331.ReestablishmentReception.unsecured_srb1	4e40b1ea74d16b3b	fa7f3c04e72df436	aa3d97f70f110da3	.reestablishPdcpSrb1 ∈ unsecured c
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-037	FiveGLean.TS36331.ReestablishmentReception.unsecured_srb1	282e51ea6143a34d	fa7f3c04e72df436	aa3d97f70f110da3	.reestablishRlcSrb1 ∈ unsecured c
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-040	FiveGLean.TS36331.ReestablishmentReception.unsecured_srb1	a16a2fbb3e76bdcc	fa7f3c04e72df436	aa3d97f70f110da3	.resumeSrb1 ∈ unsecured c
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-014	FiveGLean.TS36331.ReestablishmentReception.fill	e22814fc65f32a4d	9c1af5c69ca5ad22	dc7de88ac552a247	rlfHere := s.rlf && s.rlfPlmns.contains s.rplmn
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-015	FiveGLean.TS36331.ReestablishmentReception.fill	7394524a4a45a0d8	9c1af5c69ca5ad22	dc7de88ac552a247	let mbsfn := s.mbsfn && s.logPlmns.contains s.rplmn && !s.t330
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-016	FiveGLean.TS36331.ReestablishmentReception.fill	1ff8499fa6b5b4be	9c1af5c69ca5ad22	dc7de88ac552a247	let log := !mbsfn && s.logged && s.logPlmns.contains s.rplmn
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-019	FiveGLean.TS36331.ReestablishmentReception.fill	252608456231e546	9c1af5c69ca5ad22	dc7de88ac552a247	connEstFail := s.connEstFailPlmn == some s.rplmn
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-026	FiveGLean.TS36331.ReestablishmentReception.ntnFields	4e6ced171c5b2051	6de6eae9f481778e	ce90e428a99d8423	.gnssValidityDuration ::
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-027	FiveGLean.TS36331.ReestablishmentReception.ntnFields	64d68a64638af456	6de6eae9f481778e	ce90e428a99d8423	if gnssCapable && reporting then [.gnssPositionFixDuration]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-043	FiveGLean.TS36331.ReestablishmentReception.ntnFields	4e6ced171c5b2051	6de6eae9f481778e	ce90e428a99d8423	.gnssValidityDuration ::
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-044	FiveGLean.TS36331.ReestablishmentReception.ntnFields	64d68a64638af456	6de6eae9f481778e	ce90e428a99d8423	if gnssCapable && reporting then [.gnssPositionFixDuration]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-029	FiveGLean.TS36331.ReestablishmentReception.mbmsFollowUps	4c7ea4acce5fcd8d	b4d16ce3af9fa204	f443c8ec2ea7398f	(if s.sib15 then [.getSib15] else [])
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-030	FiveGLean.TS36331.ReestablishmentReception.mbmsFollowUps	425dd85b91cb3a0d	b4d16ce3af9fa204	f443c8ec2ea7398f	[.mbmsFrequencies, .mbmsServices, .mbmsInterest]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-031	FiveGLean.TS36331.ReestablishmentReception.mbmsFollowUps	720a82000ed4855e	b4d16ce3af9fa204	f443c8ec2ea7398f	[.mbmsFrequencies, .mbmsServices, .mbmsInterest]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-032	FiveGLean.TS36331.ReestablishmentReception.mbmsFollowUps	add9c12815f57520	b4d16ce3af9fa204	f443c8ec2ea7398f	[.mbmsFrequencies, .mbmsServices, .mbmsInterest]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.5-033	FiveGLean.TS36331.ReestablishmentReception.followUps	38d3548ea8e1f514	20271714eec997d7	2b588af89287808f	if s.sib18 && s.commChange || s.sib19 && s.discChange || s.sib21V2x && s.v2xChange
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-003	FiveGLean.TS36331.ReestablishmentRequest.suitable	a153861a2b227699	3210afeef1103ab7	8ea1d6e5d222808f	when_ t309 [.unifiedAccessAlleviation]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-008	FiveGLean.TS36331.ReestablishmentRequest.suitable	679e8e40b332063f	3210afeef1103ab7	8ea1d6e5d222808f	when_ (!applying && condReconf) ([.suspendRbs, .resetMac]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-009	FiveGLean.TS36331.ReestablishmentRequest.suitable	89e6fdad97b0eec1	3210afeef1103ab7	8ea1d6e5d222808f	when_ (!applying && condReconf) ([.suspendRbs, .resetMac]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-010	FiveGLean.TS36331.ReestablishmentRequest.suitable	8ec75b12cb43736e	3210afeef1103ab7	8ea1d6e5d222808f	when_ scells [.releaseScells]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-011	FiveGLean.TS36331.ReestablishmentRequest.releases	a4eb1e0e52c3dfe9	34005c460df926aa	a5d1f22ea304f983	when_ groups [.releaseScellGroups]
+link	36331-f7590646-12dd48	ok	REQ-36331-5.3.7.3-012	FiveGLean.TS36331.ReestablishmentRequest.releases	9b2229dffc1cca80	34005c460df926aa	a5d1f22ea304f983	[.physicalDefault]
