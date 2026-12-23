@@ -91,9 +91,8 @@ def attach (a : Attach) : Selection :=
   else if a.lowPriority then ⟨.delayTolerant, .originatingSignalling⟩
   else ⟨.moSignalling, .originatingSignalling⟩
 
-/-- Rows of the attach procedure: normal, low priority, emergency and exception data. -/
-@[req "REQ-24301-D.1-009", req "REQ-24301-D.1-010", req "REQ-24301-D.1-011",
-  req "REQ-24301-D.1-012"]
+/-- Rows of the attach procedure, with an emergency attach giving "Emergency call". -/
+@[req "REQ-24301-D.1-011"]
 theorem attach_rows :
     (attach {}).cause = .moSignalling ∧ (attach { lowPriority := true }).cause = .delayTolerant ∧
       (∀ a : Attach, a.emergencyType = true ∨ a.forEmergencyServices = true →
@@ -101,6 +100,22 @@ theorem attach_rows :
       (attach { exceptionData := true }).cause = .moExceptionData := by
   refine ⟨rfl, rfl, fun a h => ?_, rfl⟩
   rcases h with h | h <;> simp [attach, h]
+
+/-- An attach that is not for emergency services nor for exception data uses MO signalling, or
+delay tolerant with the low priority indicator. -/
+@[req "REQ-24301-D.1-009", req "REQ-24301-D.1-010"]
+theorem attach_normal (a : Attach) (h1 : a.emergencyType = false)
+    (h2 : a.forEmergencyServices = false) (h3 : a.exceptionData = false) :
+    attach a = ⟨if a.lowPriority then .delayTolerant else .moSignalling,
+      .originatingSignalling⟩ := by
+  cases h : a.lowPriority <;> simp [attach, h1, h2, h3, h]
+
+/-- A non emergency attach for an exceptional event uses MO exception data. -/
+@[req "REQ-24301-D.1-012"]
+theorem attach_exceptionData (a : Attach) (h1 : a.emergencyType = false)
+    (h2 : a.forEmergencyServices = false) (h3 : a.exceptionData = true) :
+    (attach a).cause = .moExceptionData := by
+  simp [attach, h1, h2, h3]
 
 /-! ## EAB -/
 
@@ -159,67 +174,88 @@ def tau (t : Tau) : Selection :=
     ⟨if t.lowPriority then .delayTolerant else .moSignalling, .originatingSignalling⟩
   else ⟨.moSignalling, t.media.callType .originatingSignalling⟩
 
-/-- A TAU with no service started and normal priority uses MO signalling; a started MMTEL voice
-or video call keeps MO signalling with the matching call type. -/
-@[req "REQ-24301-D.1-013", req "REQ-24301-D.1-014", req "REQ-24301-D.1-015"]
-theorem tau_idle_and_moCall :
-    tau {} = ⟨.moSignalling, .originatingSignalling⟩ ∧
-      tau { media := .moVoice } = ⟨.moSignalling, .mmtelVoice⟩ ∧
-      tau { media := .moVideo } = ⟨.moSignalling, .mmtelVideo⟩ := by decide
+/-- A tracking area update to which no row of higher precedence applies: no emergency, no
+exception data, no paging and no call pull. -/
+structure Tau.Ordinary (t : Tau) : Prop where
+  noEmergencyPdn : t.emergencyPdn = false
+  noCsfbEmergency : t.csfbEmergencyPending = false
+  noExceptionData : t.exceptionData = false
+  notPaging : t.paging = none
+  noCallPull : t.callPull = false
 
-/-- Mobile terminated MMTEL calls and SMS over IP or NAS. -/
-@[req "REQ-24301-D.1-016", req "REQ-24301-D.1-017", req "REQ-24301-D.1-018",
-  req "REQ-24301-D.1-019"]
-theorem tau_mtCall_and_smsoip :
-    tau { media := .mtVoice } = ⟨.moSignalling, .mmtelVoice⟩ ∧
-      tau { media := .mtVideo } = ⟨.moSignalling, .mmtelVideo⟩ ∧
-      tau { media := .moSmsoip } = ⟨.moSignalling, .smsOverIp⟩ ∧
-      tau { media := .mtSmsoip } = ⟨.moSignalling, .smsOverIp⟩ := by decide
+/-- With no service started: MO signalling, or delay tolerant with the low priority indicator. -/
+@[req "REQ-24301-D.1-013", req "REQ-24301-D.1-021"]
+theorem tau_noService (t : Tau) (h : t.Ordinary) (hm : t.media = .none) :
+    tau t = ⟨if t.lowPriority then .delayTolerant else .moSignalling,
+      .originatingSignalling⟩ := by
+  simp [tau, h.noEmergencyPdn, h.noCsfbEmergency, h.noExceptionData, h.notPaging, h.noCallPull, hm]
 
-/-- SMS over NAS or S102, and the low priority TAU without any service. -/
-@[req "REQ-24301-D.1-020", req "REQ-24301-D.1-021"]
-theorem tau_sms_and_lowPriority :
-    tau { media := .moSms } = ⟨.moSignalling, .sms⟩ ∧
-      tau { lowPriority := true } = ⟨.delayTolerant, .originatingSignalling⟩ := by decide
+/-- A started MMTEL voice call, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-014", req "REQ-24301-D.1-016", req "REQ-24301-D.1-022",
+  req "REQ-24301-D.1-024"]
+theorem tau_voice (t : Tau) (h : t.Ordinary) (hm : t.media = .moVoice ∨ t.media = .mtVoice) :
+    tau t = ⟨.moSignalling, .mmtelVoice⟩ := by
+  rcases hm with hm | hm <;> simp [tau, Media.callType, h.noEmergencyPdn, h.noCsfbEmergency,
+    h.noExceptionData, h.notPaging, h.noCallPull, hm]
 
-/-- A started MMTEL call overrides the low priority indicator. -/
-@[req "REQ-24301-D.1-022", req "REQ-24301-D.1-023", req "REQ-24301-D.1-024",
+/-- A started MMTEL video call, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-015", req "REQ-24301-D.1-017", req "REQ-24301-D.1-023",
   req "REQ-24301-D.1-025"]
-theorem tau_lowPriority_calls :
-    tau { lowPriority := true, media := .moVoice } = ⟨.moSignalling, .mmtelVoice⟩ ∧
-      tau { lowPriority := true, media := .moVideo } = ⟨.moSignalling, .mmtelVideo⟩ ∧
-      tau { lowPriority := true, media := .mtVoice } = ⟨.moSignalling, .mmtelVoice⟩ ∧
-      tau { lowPriority := true, media := .mtVideo } = ⟨.moSignalling, .mmtelVideo⟩ := by decide
+theorem tau_video (t : Tau) (h : t.Ordinary) (hm : t.media = .moVideo ∨ t.media = .mtVideo) :
+    tau t = ⟨.moSignalling, .mmtelVideo⟩ := by
+  rcases hm with hm | hm <;> simp [tau, Media.callType, h.noEmergencyPdn, h.noCsfbEmergency,
+    h.noExceptionData, h.notPaging, h.noCallPull, hm]
 
-/-- A started short message service overrides the low priority indicator. -/
-@[req "REQ-24301-D.1-026", req "REQ-24301-D.1-027", req "REQ-24301-D.1-028"]
-theorem tau_lowPriority_sms :
-    tau { lowPriority := true, media := .moSmsoip } = ⟨.moSignalling, .smsOverIp⟩ ∧
-      tau { lowPriority := true, media := .mtSmsoip } = ⟨.moSignalling, .smsOverIp⟩ ∧
-      tau { lowPriority := true, media := .moSms } = ⟨.moSignalling, .sms⟩ := by decide
+/-- A started SMS over IP, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-018", req "REQ-24301-D.1-019", req "REQ-24301-D.1-026",
+  req "REQ-24301-D.1-027"]
+theorem tau_smsOverIp (t : Tau) (h : t.Ordinary)
+    (hm : t.media = .moSmsoip ∨ t.media = .mtSmsoip) :
+    tau t = ⟨.moSignalling, .smsOverIp⟩ := by
+  rcases hm with hm | hm <;> simp [tau, Media.callType, h.noEmergencyPdn, h.noCsfbEmergency,
+    h.noExceptionData, h.notPaging, h.noCallPull, hm]
+
+/-- A requested SMS over NAS or S102, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-020", req "REQ-24301-D.1-028"]
+theorem tau_sms (t : Tau) (h : t.Ordinary) (hm : t.media = .moSms) :
+    tau t = ⟨.moSignalling, .sms⟩ := by
+  simp [tau, Media.callType, h.noEmergencyPdn, h.noCsfbEmergency, h.noExceptionData, h.notPaging,
+    h.noCallPull, hm]
 
 /-- Paging and "call-pull-initiated" give MT access. -/
 @[req "REQ-24301-D.1-029", req "REQ-24301-D.1-030"]
-theorem tau_terminating (d : CnDomain) :
-    tau { paging := some d } = ⟨.mtAccess, .terminatingCalls⟩ ∧
-      tau { callPull := true } = ⟨.mtAccess, .terminatingCalls⟩ := ⟨rfl, rfl⟩
+theorem tau_terminating (t : Tau) (h1 : t.emergencyPdn = false)
+    (h2 : t.csfbEmergencyPending = false) (h3 : t.exceptionData = false)
+    (h : t.paging.isSome = true ∨ t.callPull = true) :
+    tau t = ⟨.mtAccess, .terminatingCalls⟩ := by
+  rcases h with h | h <;> simp [tau, h1, h2, h3, h]
 
 /-- Emergency conditions take precedence; exception data is next. -/
-@[req "REQ-24301-D.1-031", req "REQ-24301-D.1-032", req "REQ-24301-D.1-033"]
+@[req "REQ-24301-D.1-031", req "REQ-24301-D.1-032"]
 theorem tau_emergency_and_exception (t : Tau) :
     (t.csfbEmergencyPending = true → (tau t).cause = .emergencyCall) ∧
       (t.emergencyPdn = true → (tau t).cause = .emergencyCall) ∧
       (tau { exceptionData := true }).cause = .moExceptionData := by
   refine ⟨fun h => ?_, fun h => ?_, rfl⟩ <;> simp [tau, h]
 
-/-- TAU that requests resources for V2X or ProSe. -/
-@[req "REQ-24301-D.1-034", req "REQ-24301-D.1-035", req "REQ-24301-D.1-036",
-  req "REQ-24301-D.1-037"]
-theorem tau_sidelink :
-    (tau { v2x := true }).cause = .moSignalling ∧
-      (tau { v2x := true, lowPriority := true }).cause = .delayTolerant ∧
-      (tau { prose := true }).cause = .moSignalling ∧
-      (tau { prose := true, lowPriority := true }).cause = .delayTolerant := by decide
+/-- Without emergency, an exceptional event gives MO exception data. -/
+@[req "REQ-24301-D.1-033"]
+theorem tau_exceptionData (t : Tau) (h1 : t.emergencyPdn = false)
+    (h2 : t.csfbEmergencyPending = false) (h : t.exceptionData = true) :
+    (tau t).cause = .moExceptionData := by
+  simp [tau, h1, h2, h]
+
+/-- An update that requests V2X resources over PC5. -/
+@[req "REQ-24301-D.1-034", req "REQ-24301-D.1-035"]
+theorem tau_v2x (t : Tau) (h : t.Ordinary) (hm : t.media = .none) (_hv : t.v2x = true) :
+    (tau t).cause = if t.lowPriority then .delayTolerant else .moSignalling := by
+  simp [tau_noService t h hm]
+
+/-- An update that requests ProSe resources. -/
+@[req "REQ-24301-D.1-036", req "REQ-24301-D.1-037"]
+theorem tau_prose (t : Tau) (h : t.Ordinary) (hm : t.media = .none) (_hp : t.prose = true) :
+    (tau t).cause = if t.lowPriority then .delayTolerant else .moSignalling := by
+  simp [tau_noService t h hm]
 
 /-- Selection for the detach procedure. -/
 def detach : Selection := ⟨.moSignalling, .originatingSignalling⟩
@@ -258,72 +294,73 @@ def packet (p : Packet) : Selection :=
       if p.purpose = .ulSignallingSms then .sms else .originatingCalls⟩
   else ⟨.moData, p.media.callType .originatingCalls⟩
 
-/-- SERVICE REQUEST for user plane resources, idle or with a mobile originated call. -/
-@[req "REQ-24301-D.1-038", req "REQ-24301-D.1-039", req "REQ-24301-D.1-040"]
-theorem packet_idle_and_moCall :
-    packet {} = ⟨.moData, .originatingCalls⟩ ∧
-      packet { media := .moVoice } = ⟨.moData, .mmtelVoice⟩ ∧
-      packet { media := .moVideo } = ⟨.moData, .mmtelVideo⟩ := by decide
+/-- A packet service request to which no row of higher precedence applies: no emergency, no
+paging and no call pull. -/
+structure Packet.Ordinary (p : Packet) : Prop where
+  noEmergency : p.emergency = false
+  notPaging : p.pagingPs = false
+  noCallPull : p.callPull = false
 
-/-- Mobile terminated calls and SMS over IP. -/
-@[req "REQ-24301-D.1-041", req "REQ-24301-D.1-042", req "REQ-24301-D.1-043",
-  req "REQ-24301-D.1-044"]
-theorem packet_mtCall_and_smsoip :
-    packet { media := .mtVoice } = ⟨.moData, .mmtelVoice⟩ ∧
-      packet { media := .mtVideo } = ⟨.moData, .mmtelVideo⟩ ∧
-      packet { media := .moSmsoip } = ⟨.moData, .smsOverIp⟩ ∧
-      packet { media := .mtSmsoip } = ⟨.moData, .smsOverIp⟩ := by decide
+/-- User plane resources or uplink signalling with no service started: MO data, or delay tolerant
+with a low priority indicator that is not overridden. -/
+@[req "REQ-24301-D.1-038", req "REQ-24301-D.1-046", req "REQ-24301-D.1-048",
+  req "REQ-24301-D.1-050"]
+theorem packet_noService (p : Packet) (h : p.Ordinary) (hm : p.media = .none)
+    (hp : p.purpose = .userPlane ∨ p.purpose = .ulSignalling) :
+    packet p = ⟨if p.lowPriority && !p.overridden then .delayTolerant else .moData,
+      .originatingCalls⟩ := by
+  rcases hp with hp | hp <;> simp [packet, h.noEmergency, h.notPaging, h.noCallPull, hm, hp]
 
-/-- Emergency services and uplink signalling. -/
-@[req "REQ-24301-D.1-045", req "REQ-24301-D.1-046", req "REQ-24301-D.1-047"]
-theorem packet_emergency_and_signalling :
-    packet { emergency := true } = ⟨.emergencyCall, .emergencyCalls⟩ ∧
-      packet { purpose := .ulSignalling } = ⟨.moData, .originatingCalls⟩ ∧
-      packet { purpose := .ulSignallingSms } = ⟨.moData, .sms⟩ := by decide
+/-- A started MMTEL voice call, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-039", req "REQ-24301-D.1-041", req "REQ-24301-D.1-051",
+  req "REQ-24301-D.1-053"]
+theorem packet_voice (p : Packet) (h : p.Ordinary) (hm : p.media = .moVoice ∨ p.media = .mtVoice) :
+    packet p = ⟨.moData, .mmtelVoice⟩ := by
+  rcases hm with hm | hm <;>
+    simp [packet, Media.callType, h.noEmergency, h.notPaging, h.noCallPull, hm]
 
-/-- A dual priority override restores MO data; an emergency PDN request gives Emergency call; a
-low priority UE with no service started is delay tolerant. -/
-@[req "REQ-24301-D.1-048", req "REQ-24301-D.1-049", req "REQ-24301-D.1-050"]
-theorem packet_priority :
-    (∀ q, q = PacketPurpose.userPlane ∨ q = .ulSignalling →
-        (packet { purpose := q, lowPriority := true, overridden := true }).cause = .moData) ∧
-      (packet { emergency := true, lowPriority := true }).cause = .emergencyCall ∧
-      (∀ q, q = PacketPurpose.userPlane ∨ q = .ulSignalling →
-        (packet { purpose := q, lowPriority := true }).cause = .delayTolerant) := by
-  refine ⟨fun q h => ?_, rfl, fun q h => ?_⟩ <;> rcases h with rfl | rfl <;> rfl
-
-/-- A low priority UE with a started MMTEL call uses MO data. -/
-@[req "REQ-24301-D.1-051", req "REQ-24301-D.1-052", req "REQ-24301-D.1-053",
+/-- A started MMTEL video call, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-040", req "REQ-24301-D.1-042", req "REQ-24301-D.1-052",
   req "REQ-24301-D.1-054"]
-theorem packet_lowPriority_calls :
-    packet { lowPriority := true, media := .moVoice } = ⟨.moData, .mmtelVoice⟩ ∧
-      packet { lowPriority := true, media := .moVideo } = ⟨.moData, .mmtelVideo⟩ ∧
-      packet { lowPriority := true, media := .mtVoice } = ⟨.moData, .mmtelVoice⟩ ∧
-      packet { lowPriority := true, media := .mtVideo } = ⟨.moData, .mmtelVideo⟩ := by decide
+theorem packet_video (p : Packet) (h : p.Ordinary) (hm : p.media = .moVideo ∨ p.media = .mtVideo) :
+    packet p = ⟨.moData, .mmtelVideo⟩ := by
+  rcases hm with hm | hm <;>
+    simp [packet, Media.callType, h.noEmergency, h.notPaging, h.noCallPull, hm]
 
-/-- A low priority UE with a short message service uses MO data. -/
-@[req "REQ-24301-D.1-055", req "REQ-24301-D.1-056", req "REQ-24301-D.1-057"]
-theorem packet_lowPriority_sms :
-    packet { lowPriority := true, media := .moSmsoip } = ⟨.moData, .smsOverIp⟩ ∧
-      packet { lowPriority := true, media := .mtSmsoip } = ⟨.moData, .smsOverIp⟩ ∧
-      packet { lowPriority := true, purpose := .ulSignallingSms } = ⟨.moData, .sms⟩ := by decide
+/-- A started SMS over IP, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-043", req "REQ-24301-D.1-044", req "REQ-24301-D.1-055",
+  req "REQ-24301-D.1-056"]
+theorem packet_smsOverIp (p : Packet) (h : p.Ordinary)
+    (hm : p.media = .moSmsoip ∨ p.media = .mtSmsoip) : packet p = ⟨.moData, .smsOverIp⟩ := by
+  rcases hm with hm | hm <;>
+    simp [packet, Media.callType, h.noEmergency, h.notPaging, h.noCallPull, hm]
 
-/-- Paging, "call-pull-initiated" and ProSe. -/
-@[req "REQ-24301-D.1-058", req "REQ-24301-D.1-059", req "REQ-24301-D.1-060",
-  req "REQ-24301-D.1-061"]
-theorem packet_terminating_and_prose :
-    packet { pagingPs := true } = ⟨.mtAccess, .terminatingCalls⟩ ∧
-      packet { callPull := true } = ⟨.mtAccess, .terminatingCalls⟩ ∧
-      packet { purpose := .prose } = ⟨.moData, .originatingCalls⟩ ∧
-      packet { purpose := .prose, lowPriority := true } =
-        ⟨.delayTolerant, .originatingCalls⟩ := by decide
+/-- Uplink signalling for MO SMS over NAS or S102, whatever the low priority indicator. -/
+@[req "REQ-24301-D.1-047", req "REQ-24301-D.1-057"]
+theorem packet_sms (p : Packet) (h : p.Ordinary) (hm : p.media = .none)
+    (hp : p.purpose = .ulSignallingSms) : packet p = ⟨.moData, .sms⟩ := by
+  simp [packet, h.noEmergency, h.notPaging, h.noCallPull, hm, hp]
 
-/-- Requests for V2X communication over PC5. -/
-@[req "REQ-24301-D.1-062", req "REQ-24301-D.1-063"]
-theorem packet_v2x :
-    packet { purpose := .v2x } = ⟨.moData, .originatingCalls⟩ ∧
-      packet { purpose := .v2x, lowPriority := true } =
-        ⟨.delayTolerant, .originatingCalls⟩ := by decide
+/-- Emergency bearer services and an emergency PDN connectivity request. -/
+@[req "REQ-24301-D.1-045", req "REQ-24301-D.1-049"]
+theorem packet_emergency (p : Packet) (h : p.emergency = true) :
+    packet p = ⟨.emergencyCall, .emergencyCalls⟩ := by
+  simp [packet, h]
+
+/-- Paging and "call-pull-initiated" give MT access. -/
+@[req "REQ-24301-D.1-058", req "REQ-24301-D.1-059"]
+theorem packet_terminating (p : Packet) (h1 : p.emergency = false)
+    (h : p.pagingPs = true ∨ p.callPull = true) : packet p = ⟨.mtAccess, .terminatingCalls⟩ := by
+  rcases h with h | h <;> simp [packet, h1, h]
+
+/-- Resources for ProSe or for V2X over PC5. -/
+@[req "REQ-24301-D.1-060", req "REQ-24301-D.1-061", req "REQ-24301-D.1-062",
+  req "REQ-24301-D.1-063"]
+theorem packet_sidelink (p : Packet) (h : p.Ordinary) (hm : p.media = .none)
+    (hp : p.purpose = .prose ∨ p.purpose = .v2x) :
+    packet p = ⟨if p.lowPriority && !p.overridden then .delayTolerant else .moData,
+      .originatingCalls⟩ := by
+  rcases hp with hp | hp <;> simp [packet, h.noEmergency, h.notPaging, h.noCallPull, hm, hp]
 
 /-! ## Extended service request -/
 
@@ -366,61 +403,54 @@ theorem extended_csFallback :
       extended .mtCsFallback = ⟨.mtAccess, .terminatingCalls⟩ ∧
       extended .csFallbackEmergency = ⟨.emergencyCall, .emergencyCalls⟩ := by decide
 
-/-- Normal priority extended service request, idle or with a mobile originated call. -/
-@[req "REQ-24301-D.1-071", req "REQ-24301-D.1-072", req "REQ-24301-D.1-073"]
-theorem extended_idle_and_moCall :
-    extended (.packetViaS1 {}) = ⟨.moData, .originatingCalls⟩ ∧
-      extended (.packetViaS1 { media := .moVoice }) = ⟨.moData, .mmtelVoice⟩ ∧
-      extended (.packetViaS1 { media := .moVideo }) = ⟨.moData, .mmtelVideo⟩ := by decide
+/-- Packet services via S1 with no service started. -/
+@[req "REQ-24301-D.1-071", req "REQ-24301-D.1-079"]
+theorem extended_noService (p : Packet) (h : p.Ordinary) (hm : p.media = .none)
+    (hp : p.purpose = .userPlane ∨ p.purpose = .ulSignalling) :
+    extended (.packetViaS1 p) =
+      ⟨if p.lowPriority && !p.overridden then .delayTolerant else .moData,
+        .originatingCalls⟩ :=
+  packet_noService p h hm hp
 
-/-- Normal priority: mobile terminated calls and SMS over IP. -/
-@[req "REQ-24301-D.1-074", req "REQ-24301-D.1-075", req "REQ-24301-D.1-076",
-  req "REQ-24301-D.1-077"]
-theorem extended_mtCall_and_smsoip :
-    extended (.packetViaS1 { media := .mtVoice }) = ⟨.moData, .mmtelVoice⟩ ∧
-      extended (.packetViaS1 { media := .mtVideo }) = ⟨.moData, .mmtelVideo⟩ ∧
-      extended (.packetViaS1 { media := .moSmsoip }) = ⟨.moData, .smsOverIp⟩ ∧
-      extended (.packetViaS1 { media := .mtSmsoip }) = ⟨.moData, .smsOverIp⟩ := by decide
+/-- Packet services via S1 with an MMTEL voice call. -/
+@[req "REQ-24301-D.1-072", req "REQ-24301-D.1-074", req "REQ-24301-D.1-080",
+  req "REQ-24301-D.1-082"]
+theorem extended_voice (p : Packet) (h : p.Ordinary)
+    (hm : p.media = .moVoice ∨ p.media = .mtVoice) :
+    extended (.packetViaS1 p) = ⟨.moData, .mmtelVoice⟩ :=
+  packet_voice p h hm
 
-/-- SMS over NAS or S102, and the idle low priority request. -/
-@[req "REQ-24301-D.1-078", req "REQ-24301-D.1-079"]
-theorem extended_sms_and_lowPriority :
-    extended (.packetViaS1 { media := .moSms }) = ⟨.moData, .sms⟩ ∧
-      extended (.packetViaS1 { lowPriority := true }) =
-        ⟨.delayTolerant, .originatingCalls⟩ := by decide
-
-/-- Low priority with a started MMTEL call. -/
-@[req "REQ-24301-D.1-080", req "REQ-24301-D.1-081", req "REQ-24301-D.1-082",
+/-- Packet services via S1 with an MMTEL video call. -/
+@[req "REQ-24301-D.1-073", req "REQ-24301-D.1-075", req "REQ-24301-D.1-081",
   req "REQ-24301-D.1-083"]
-theorem extended_lowPriority_calls :
-    extended (.packetViaS1 { lowPriority := true, media := .moVoice }) = ⟨.moData, .mmtelVoice⟩ ∧
-      extended (.packetViaS1 { lowPriority := true, media := .moVideo }) =
-        ⟨.moData, .mmtelVideo⟩ ∧
-      extended (.packetViaS1 { lowPriority := true, media := .mtVoice }) =
-        ⟨.moData, .mmtelVoice⟩ ∧
-      extended (.packetViaS1 { lowPriority := true, media := .mtVideo }) =
-        ⟨.moData, .mmtelVideo⟩ := by decide
+theorem extended_video (p : Packet) (h : p.Ordinary)
+    (hm : p.media = .moVideo ∨ p.media = .mtVideo) :
+    extended (.packetViaS1 p) = ⟨.moData, .mmtelVideo⟩ :=
+  packet_video p h hm
 
-/-- Low priority with a short message service. -/
-@[req "REQ-24301-D.1-084", req "REQ-24301-D.1-085", req "REQ-24301-D.1-086"]
-theorem extended_lowPriority_sms :
-    extended (.packetViaS1 { lowPriority := true, media := .moSmsoip }) =
-        ⟨.moData, .smsOverIp⟩ ∧
-      extended (.packetViaS1 { lowPriority := true, media := .mtSmsoip }) =
-        ⟨.moData, .smsOverIp⟩ ∧
-      extended (.packetViaS1 { lowPriority := true, media := .moSms }) = ⟨.moData, .sms⟩ := by
-  decide
+/-- Packet services via S1 with SMS over IP. -/
+@[req "REQ-24301-D.1-076", req "REQ-24301-D.1-077", req "REQ-24301-D.1-084",
+  req "REQ-24301-D.1-085"]
+theorem extended_smsOverIp (p : Packet) (h : p.Ordinary)
+    (hm : p.media = .moSmsoip ∨ p.media = .mtSmsoip) :
+    extended (.packetViaS1 p) = ⟨.moData, .smsOverIp⟩ :=
+  packet_smsOverIp p h hm
 
-/-- ProSe and V2X through an extended service request. -/
+/-- Packet services via S1 with SMS over NAS or S102. -/
+@[req "REQ-24301-D.1-078", req "REQ-24301-D.1-086"]
+theorem extended_sms (p : Packet) (h : p.Ordinary) (hm : p.media = .moSms) :
+    extended (.packetViaS1 p) = ⟨.moData, .sms⟩ := by
+  simp [extended, packet, Media.callType, h.noEmergency, h.notPaging, h.noCallPull, hm]
+
+/-- Packet services via S1 for ProSe or V2X over PC5. -/
 @[req "REQ-24301-D.1-087", req "REQ-24301-D.1-088", req "REQ-24301-D.1-089",
   req "REQ-24301-D.1-090"]
-theorem extended_sidelink :
-    (extended (.packetViaS1 { purpose := .prose })).cause = .moData ∧
-      (extended (.packetViaS1 { purpose := .prose, lowPriority := true })).cause =
-        .delayTolerant ∧
-      (extended (.packetViaS1 { purpose := .v2x })).cause = .moData ∧
-      (extended (.packetViaS1 { purpose := .v2x, lowPriority := true })).cause =
-        .delayTolerant := by decide
+theorem extended_sidelink (p : Packet) (h : p.Ordinary) (hm : p.media = .none)
+    (hp : p.purpose = .prose ∨ p.purpose = .v2x) :
+    extended (.packetViaS1 p) =
+      ⟨if p.lowPriority && !p.overridden then .delayTolerant else .moData,
+        .originatingCalls⟩ :=
+  packet_sidelink p h hm hp
 
 /-! ## Control plane service request and EMM TRANSPORT -/
 
@@ -463,36 +493,35 @@ def transport (m : Mode) (p : CpPurpose) (lowPriority : Bool) : Selection :=
 
 /-- Control plane service request: paging and data. -/
 @[req "REQ-24301-D.1-091", req "REQ-24301-D.1-092", req "REQ-24301-D.1-093"]
-theorem controlPlane_data (m : Mode) :
-    controlPlane m .mtResponse false = ⟨.mtAccess, .terminatingCalls⟩ ∧
-      controlPlane m .data false = ⟨.moData, .originatingCalls⟩ ∧
-      controlPlane m .data true = ⟨.delayTolerant, .originatingCalls⟩ := ⟨rfl, rfl, rfl⟩
+theorem controlPlane_data (m : Mode) (low : Bool) :
+    controlPlane m .mtResponse low = ⟨.mtAccess, .terminatingCalls⟩ ∧
+      controlPlane m .data low =
+        ⟨if low then .delayTolerant else .moData, .originatingCalls⟩ := ⟨rfl, rfl⟩
 
 /-- Control plane service request: MO SMS in both modes and exception data. -/
 @[req "REQ-24301-D.1-094", req "REQ-24301-D.1-095", req "REQ-24301-D.1-096",
   req "REQ-24301-D.1-097"]
 theorem controlPlane_sms_and_exception (m : Mode) (low : Bool) :
-    controlPlane .wbS1 .moSms false = ⟨.moData, .sms⟩ ∧
-      controlPlane .nbS1 .moSms false = ⟨.moData, .originatingCalls⟩ ∧
-      controlPlane .nbS1 .moSms true = ⟨.delayTolerant, .originatingCalls⟩ ∧
-      (controlPlane m .exceptionData low).cause = .moExceptionData :=
-  ⟨rfl, rfl, rfl, rfl⟩
+    controlPlane .wbS1 .moSms low = ⟨.moData, .sms⟩ ∧
+      controlPlane .nbS1 .moSms low =
+        ⟨if low then .delayTolerant else .moData, .originatingCalls⟩ ∧
+      (controlPlane m .exceptionData low).cause = .moExceptionData := by
+  refine ⟨rfl, ?_, rfl⟩
+  cases low <;> rfl
 
-/-- EMM TRANSPORT: paging, data and MO SMS. -/
-@[req "REQ-24301-D.1-098", req "REQ-24301-D.1-099", req "REQ-24301-D.1-100",
-  req "REQ-24301-D.1-101"]
-theorem transport_basic (m : Mode) :
-    (transport m .mtResponse false).cause = .mtAccess ∧
-      (transport m .data false).cause = .moData ∧
-      transport .wbS1 .moSms false = ⟨.moData, .sms⟩ ∧
-      transport .nbS1 .moSms false = ⟨.moData, .originatingCalls⟩ := by
-  cases m <;> decide
+/-- EMM TRANSPORT: paging and data, delay tolerant only for a low priority NB-S1 UE. -/
+@[req "REQ-24301-D.1-098", req "REQ-24301-D.1-099", req "REQ-24301-D.1-102"]
+theorem transport_data (m : Mode) (low : Bool) :
+    transport m .mtResponse low = ⟨.mtAccess, .terminatingCalls⟩ ∧
+      transport m .data low =
+        ⟨if m = .nbS1 && low then .delayTolerant else .moData, .originatingCalls⟩ := ⟨rfl, rfl⟩
 
-/-- EMM TRANSPORT of a low priority NB-S1 UE, and exception data. -/
-@[req "REQ-24301-D.1-102", req "REQ-24301-D.1-103", req "REQ-24301-D.1-104"]
-theorem transport_lowPriority_and_exception (m : Mode) (low : Bool) :
-    (transport .nbS1 .data true).cause = .delayTolerant ∧
-      (transport .nbS1 .moSms true).cause = .moData ∧
+/-- EMM TRANSPORT: MO SMS keeps MO data whatever the low priority indicator, and exception data. -/
+@[req "REQ-24301-D.1-100", req "REQ-24301-D.1-101", req "REQ-24301-D.1-103",
+  req "REQ-24301-D.1-104"]
+theorem transport_sms_and_exception (m : Mode) (low : Bool) :
+    transport .wbS1 .moSms low = ⟨.moData, .sms⟩ ∧
+      transport .nbS1 .moSms low = ⟨.moData, .originatingCalls⟩ ∧
       (transport m .exceptionData low).cause = .moExceptionData := ⟨rfl, rfl, rfl⟩
 
 /-! ## Selection for any NAS procedure -/

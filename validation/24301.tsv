@@ -2945,3 +2945,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-003	FiveGLean.TS24301.EsmMore.onSt
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-004	FiveGLean.TS24301.EsmMore.onStatusUe	34f5660a3c09dd8d	47c457a15b8b5d9a	f483f9eff21c58c3	actionFor cause
 link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.7-006	FiveGLean.TS24301.EsmMore.onStatusMme	fba63dd6b84bbabd	384fe774b14736c6	324b784c75da6a1b	only introduces the list of actions
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-007	FiveGLean.TS24301.EsmMore.onStatusMme	e3c4b576796914c4	384fe774b14736c6	324b784c75da6a1b	actionFor cause
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-005	FiveGLean.TS24301.EsmMore.other_cause	bf54e69dcf70b844	13a0f0121772ac24	0582a02d1db1a587	onStatusUe cause = .none
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-009	FiveGLean.TS24301.RrcCause.attach_rows	ce9c4d368f247c3e	efdebdf92e2e9452	5895f59231080083	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-010	FiveGLean.TS24301.RrcCause.attach_rows	9b09094a0db79a98	efdebdf92e2e9452	5895f59231080083	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-011	FiveGLean.TS24301.RrcCause.attach_rows	dfc9aac01ec1ea3d	efdebdf92e2e9452	5895f59231080083	a.emergencyType = true ∨ a.forEmergencyServices = true
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-012	FiveGLean.TS24301.RrcCause.attach_rows	ce7017abb82ac98d	efdebdf92e2e9452	5895f59231080083	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-007	FiveGLean.TS24301.RrcCause.Eab.overridden	c203562a7c3eb972	30aa2d267c3a675d	93a79baf7179fe8f	e.overrideAllowed && (e.upperLayerOverride || e.pdnWithOverride)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-008	FiveGLean.TS24301.RrcCause.Eab.overridden	66cc92b418945543	30aa2d267c3a675d	93a79baf7179fe8f	e.overrideAllowed && (e.upperLayerOverride || e.pdnWithOverride)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-003	FiveGLean.TS24301.RrcCause.eabApplies	4130fc77544fef67	8248d0aceacb0c6a	001b9201c8a79e8f	e.configured && !e.ac11to15
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-004	FiveGLean.TS24301.RrcCause.eabApplies	fd245a890360efa6	8248d0aceacb0c6a	001b9201c8a79e8f	!e.ac11to15
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-005	FiveGLean.TS24301.RrcCause.eabApplies	c1fa5670da494b02	8248d0aceacb0c6a	001b9201c8a79e8f	!e.answeringPaging
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-D.1-006	FiveGLean.TS24301.RrcCause.eabApplies	87c26baeeb468351	8248d0aceacb0c6a	001b9201c8a79e8f	c != .emergencyCall
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-013	FiveGLean.TS24301.RrcCause.tau_idle_and_moCall	3ef79e6e989e723d	aed89082be37ca57	c79f90008d3bd2ab	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-014	FiveGLean.TS24301.RrcCause.tau_idle_and_moCall	30a51371d07c954c	aed89082be37ca57	c79f90008d3bd2ab	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-015	FiveGLean.TS24301.RrcCause.tau_idle_and_moCall	35ca1df180594364	aed89082be37ca57	c79f90008d3bd2ab	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-016	FiveGLean.TS24301.RrcCause.tau_mtCall_and_smsoip	97728ab85cd312e8	4f5b478adceb96d0	b12920d3188c5cb7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-017	FiveGLean.TS24301.RrcCause.tau_mtCall_and_smsoip	6eb1fdaa71ba1ae1	4f5b478adceb96d0	b12920d3188c5cb7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-018	FiveGLean.TS24301.RrcCause.tau_mtCall_and_smsoip	050c9119ec211635	4f5b478adceb96d0	b12920d3188c5cb7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-019	FiveGLean.TS24301.RrcCause.tau_mtCall_and_smsoip	d74a1e108c147fe3	4f5b478adceb96d0	b12920d3188c5cb7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-020	FiveGLean.TS24301.RrcCause.tau_sms_and_lowPriority	ce78b4952a6568af	50dda80377154628	5a7f21b89154b8c3	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-021	FiveGLean.TS24301.RrcCause.tau_sms_and_lowPriority	5bec980baee9b19a	50dda80377154628	5a7f21b89154b8c3	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-022	FiveGLean.TS24301.RrcCause.tau_lowPriority_calls	fb1230b3336d285e	01c5ac008934b549	4666844b210c29c7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-023	FiveGLean.TS24301.RrcCause.tau_lowPriority_calls	0c06ad7a0cb9d916	01c5ac008934b549	4666844b210c29c7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-024	FiveGLean.TS24301.RrcCause.tau_lowPriority_calls	1afb623e635f23b2	01c5ac008934b549	4666844b210c29c7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-025	FiveGLean.TS24301.RrcCause.tau_lowPriority_calls	805a1e453d3cff83	01c5ac008934b549	4666844b210c29c7	an example with default values, not the rule
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-D.1-026	FiveGLean.TS24301.RrcCause.tau_lowPriority_sms	2864aba641e68a4a	48c161138cc6e433	8cf181da8506406f	an example with default values, not the rule
