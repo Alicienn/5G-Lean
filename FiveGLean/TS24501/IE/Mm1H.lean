@@ -358,8 +358,8 @@ theorem decodePrefix_encode (d : CipheringDataSet) (h : d.wf) (r : Bytes) :
   rw [takeN_append hdu]
   simp only [Option.bind_some]
   simp only [TaiList.encodeLv]
-  rw [takeLv_lv ht.2]
-  simp [TaiList.decode_encode_of_forall tl ht.1, decU16_encode]
+  rw [takeLv_lv ht.2.2]
+  simp [TaiList.decode_encode_of_forall tl ht.1 ht.2.1, decU16_encode]
 
 end CipheringDataSet
 
@@ -436,6 +436,6 @@ def exampleSet : CipheringDataSet :=
 example : exampleSet.wf := by
   refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
     by decide, ?_⟩
-  exact ⟨by decide, by decide⟩
+  exact ⟨by decide, by decide, by decide⟩
 
 end FiveGLean.TS24501.IE.Mm1
