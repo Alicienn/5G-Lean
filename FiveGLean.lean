@@ -885,6 +885,8 @@ import FiveGLean.TS38212.DlAntennaPorts
 import FiveGLean.TS38212.AntennaPortChecks
 import FiveGLean.TS38212.UciWidthCells
 import FiveGLean.TS38212.UciWidths
+import FiveGLean.TS38212.PriorityGroupRows
+import FiveGLean.TS38212.PriorityGroups
 import FiveGLean.TS23003.Annexes
 import FiveGLean.TS23003.Apn
 import FiveGLean.TS23003.Basic
