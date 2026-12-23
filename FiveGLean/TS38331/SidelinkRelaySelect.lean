@@ -236,6 +236,34 @@ def searches (cellWeak : Bool) (selected : Option Selected) (thresh : Int) : Boo
   | none => true
   | some s => s.weak thresh || !s.usable || s.linkFailed || s.releaseRequested
 
+/-! ### Layer 3 filter coefficient -/
+
+/-- Where a U2N Remote UE takes its filter coefficient from. -/
+inductive Camping where
+  | idleOrInactive
+  | connected
+  | outOfCoverage
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.8.15.3-002"]
+def u2nFilterCoefficient (state : Camping) (sib12 dedicated preconfigured : Nat) : Nat :=
+  match state with
+  | .idleOrInactive => sib12
+  | .connected => dedicated
+  | .outOfCoverage => preconfigured
+
+/-- The U2U coefficient, when the configuration provides one. A relay UE
+evaluating a source Remote UE always takes the discovery (`sd-`) coefficient;
+otherwise the coefficient follows the kind of measurement. -/
+@[req "REQ-38331-5.8.16.2-006" "REQ-38331-5.8.16.3-003" "REQ-38331-5.8.17.2-006"
+  "REQ-38331-5.8.17.3-001"]
+def u2uFilterCoefficient (evaluatesSource sdRsrp : Bool) (sl sd : Option Nat) : Option Nat :=
+  if evaluatesSource || sdRsrp then sd else sl
+
+theorem source_evaluation_uses_discovery_coefficient (a b : Bool) (sl sd : Option Nat) :
+    u2uFilterCoefficient true a sl sd = u2uFilterCoefficient true b sl sd := by
+  simp [u2uFilterCoefficient]
+
 /-- A candidate qualifies when its discovery power exceeds the threshold by
 the hysteresis. -/
 @[req "REQ-38331-5.8.15.3-003"]

@@ -228,6 +228,21 @@ inductive RsType where
   | slPrs
   deriving Repr, DecidableEq
 
+/-- The results derived for a measurement identity: the trigger quantity and
+each report quantity, on the reference signal of the measurement object. -/
+@[req "REQ-38331-5.8.10.3.1-003" "REQ-38331-5.8.10.3.1-004"]
+def quantitiesToDerive (rs : RsType) (trigger : Nat) (reportQuantities : List Nat) :
+    List (Nat × RsType) :=
+  (if reportQuantities.contains trigger then reportQuantities
+    else trigger :: reportQuantities).map fun q => (q, rs)
+
+theorem trigger_is_derived (rs : RsType) (t : Nat) (l : List Nat) :
+    (t, rs) ∈ quantitiesToDerive rs t l := by
+  unfold quantitiesToDerive
+  split
+  next h => exact List.mem_map.mpr ⟨t, List.contains_iff_mem.mp h, rfl⟩
+  next => exact List.mem_map.mpr ⟨t, List.mem_cons_self, rfl⟩
+
 /-- The quantity is filtered in layer 3 after it is measured. -/
 @[req "REQ-38331-5.8.10.3.2-004"]
 def filtered (l3 : Int → Int → Int) (previous : Option Int) (measured : Int) : Int :=
