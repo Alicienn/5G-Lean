@@ -453,7 +453,9 @@ import FiveGLean.TS38212.SmallBlock
 import FiveGLean.TS38212.RateMatching
 import FiveGLean.TS38212.Dci
 import FiveGLean.TS38212.Dci01
+import FiveGLean.TS38212.Dci02
 import FiveGLean.TS38212.Dci11
+import FiveGLean.TS38212.Dci12
 import FiveGLean.TS38212.DciSize
 import FiveGLean.TS38212.FallbackDci
 import FiveGLean.TS38212.GroupDci
