@@ -317,30 +317,94 @@ def useSmallExceptionRate (s : Stored) (received : Option Nat) (movedToN1 : Bool
 
 /-! ## Passing information up -/
 
-/-- MTU sizes and DNS security information go to the upper layers, which use the latter for DNS
-over (D)TLS. -/
-@[req "REQ-24301-6.4.1.3-015", req "REQ-24301-6.4.1.3-017", req "REQ-24301-6.4.1.3-018",
-  req "REQ-24301-6.4.1.3-019"]
-def toUpperLayers (mtu dns serverInfo : Option Nat) : List Nat :=
-  mtu.toList ++ dns.toList ++ serverInfo.toList
+/-- The MTU sizes received in the protocol configuration options. -/
+structure Mtus where
+  nonIp : Option Nat
+  ethernetPayload : Option Nat
+  ipv4 : Option Nat
+  unstructured : Option Nat
+  deriving DecidableEq, Repr
+
+/-- ECS configuration information: IPv4 or IPv6 addresses and FQDNs, the ECSP identifiers and the
+optional spatial validity conditions. -/
+structure EcsConfiguration where
+  addresses : List String
+  ecspIds : List String
+  spatialValidity : Option String
+  deriving DecidableEq, Repr
+
+/-- What the ESM sublayer passes to the upper layer. -/
+inductive ToUpper where
+  | nonIpLinkMtu (size : Nat)
+  | ethernetPayloadMtu (size : Nat)
+  | ipv4LinkMtu (size : Nat)
+  | unstructuredLinkMtu (size : Nat)
+  | dnsSecurity (information : String)
+  | ecs (configuration : EcsConfiguration)
+  deriving DecidableEq, Repr
+
+/-- Each received MTU size is passed to the upper layer. -/
+@[req "REQ-24301-6.4.1.3-015"]
+def passMtus (m : Mtus) : List ToUpper :=
+  m.nonIp.toList.map .nonIpLinkMtu ++ m.ethernetPayload.toList.map .ethernetPayloadMtu ++
+    m.ipv4.toList.map .ipv4LinkMtu ++ m.unstructured.toList.map .unstructuredLinkMtu
+
+/-- Received DNS server security information is passed to the upper layer. -/
+@[req "REQ-24301-6.4.1.3-017"]
+def passDnsSecurity (information : Option String) : List ToUpper :=
+  information.toList.map .dnsSecurity
+
+/-- How DNS queries are sent. -/
+inductive DnsTransport where
+  | overTls (information : String)
+  deriving DecidableEq, Repr
+
+/-- The UE uses the security information to send DNS over (D)TLS. -/
+@[req "REQ-24301-6.4.1.3-018"]
+def dnsTransport (information : Option String) : Option DnsTransport :=
+  information.map .overTls
+
+/-- A UE that can provide ECS configuration information to its EEC passes it up when at least one
+address or FQDN and one ECSP identifier are received. -/
+@[req "REQ-24301-6.4.1.3-019"]
+def passEcs (supportsEec : Bool) (c : EcsConfiguration) : Option ToUpper :=
+  if supportsEec && !c.addresses.isEmpty && !c.ecspIds.isEmpty then some (.ecs c) else none
 
 /-- "Uplink data not allowed" forbids user data on the connection. -/
 @[req "REQ-24301-6.4.1.3-016"]
 def mayUplink (notAllowed : Bool) : Bool := !notAllowed
 
-/-- With URSP provisioning support on both ends the UE follows with a bearer resource
-modification carrying the UE STATE INDICATION. -/
+/-- The content of a UE policy container sent by the UE. -/
+inductive PolicyMessage where
+  | ueStateIndication
+  deriving DecidableEq, Repr
+
+/-- A UE requested bearer resource modification that carries a UE policy container. -/
+structure PolicyModification where
+  content : PolicyMessage
+  lengthOctets : Nat
+  deriving DecidableEq, Repr
+
+/-- With the URSP provisioning in EPS support indicator sent by the UE and received in the request,
+the UE follows with a bearer resource modification carrying the UE STATE INDICATION in a container
+with a two octet length, and otherwise does not. -/
 @[req "REQ-24301-6.4.1.3-022"]
-def sendsStateIndication (ueIndicated networkIndicated : Bool) : Bool :=
-  ueIndicated && networkIndicated
+def urspFollowUp (ueIndicated networkIndicated : Bool) : Option PolicyModification :=
+  if ueIndicated && networkIndicated then some ⟨.ueStateIndication, 2⟩ else none
 
 /-- Offered UE policy containers are relayed in both directions. -/
 def relayPolicy (received reply : Option Nat) : Option Nat × Option Nat := (received, reply)
 
 /-! ## Procedure context and failures -/
 
-/-- A failed attach or default activation fails the default and dedicated bearers. -/
-@[req "REQ-24301-6.4.1.1-001", req "REQ-24301-6.4.2.1-003"]
+/-- When the attach procedure that the default activation is part of fails, the UE treats the
+default bearer as not activated. -/
+@[req "REQ-24301-6.4.1.1-001"]
+def defaultAfterAttach (partOfAttach attachFailed : Bool) (s : State) : State :=
+  if partOfAttach && attachFailed then .inactive else s
+
+/-- A failed attach or default activation fails the dedicated bearer. -/
+@[req "REQ-24301-6.4.2.1-003"]
 def implicitlyFailed (attachFailed defaultFailed : Bool) : Bool := attachFailed || defaultFailed
 
 /-- A TFT may be given to the default bearer at any time and changed later. -/
@@ -348,17 +412,43 @@ def assignTft (_current new : List Filter) : List Filter := new
 
 /-- How the UE rejects a default activation: an ESM failure to EMM during attach, with the reject
 message when both sides support EMM-REGISTERED without PDN connection, else alone. -/
-@[req "REQ-24301-6.4.1.4-001", req "REQ-24301-6.4.1.4-002", req "REQ-24301-6.4.1.4-003"]
+@[req "REQ-24301-6.4.1.4-001", req "REQ-24301-6.4.1.4-002"]
 def rejectDefault (inAttach withoutPdn : Bool) : List String :=
   if inAttach then
     "ESM failure to EMM" ::
       (if withoutPdn then ["ACTIVATE DEFAULT EPS BEARER CONTEXT REJECT"] else [])
   else ["ACTIVATE DEFAULT EPS BEARER CONTEXT REJECT"]
 
-/-- Lowering NB-S1 mode or N1 inter-system change deactivates the dedicated bearers and reports the
-bearer context status. -/
-@[req "REQ-24301-6.4.2.1-005", req "REQ-24301-6.4.2.1-006"]
-def toNbS1 (dedicated : List Nat) : List Nat × Bool := ([], !dedicated.isEmpty)
+/-- A rejection sent outside the attach procedure and the state the UE enters. -/
+structure StandaloneReject where
+  message : String
+  state : State
+  deriving DecidableEq, Repr
+
+/-- Outside the attach procedure the UE sends the reject and enters BEARER CONTEXT INACTIVE. -/
+@[req "REQ-24301-6.4.1.4-003"]
+def rejectStandalone (inAttach : Bool) : Option StandaloneReject :=
+  if inAttach then none else some ⟨"ACTIVATE DEFAULT EPS BEARER CONTEXT REJECT", .inactive⟩
+
+/-- The dedicated bearers deactivated on a mobility and whether the TRACKING AREA UPDATE REQUEST
+carries the EPS bearer context status IE. -/
+structure BearerSync where
+  inactivated : List Nat
+  statusInTau : Bool
+  deriving DecidableEq, Repr
+
+/-- Moving from WB-S1 mode to NB-S1 mode in EMM-IDLE mode with active dedicated bearers, the UE
+deactivates them locally and reports the bearer context status. -/
+@[req "REQ-24301-6.4.2.1-005"]
+def fromWbS1ToNbS1 (idle : Bool) (activeDedicated : List Nat) : Option BearerSync :=
+  if idle && !activeDedicated.isEmpty then some ⟨activeDedicated, true⟩ else none
+
+/-- On a change from WB-N1 mode to NB-S1 mode in EMM-IDLE mode, a single-registration UE sets each
+mapped dedicated bearer to inactive and reports the bearer context status. -/
+@[req "REQ-24301-6.4.2.1-006"]
+def fromWbN1ToNbS1 (idle singleRegistration : Bool) (mappedDedicated : List Nat) :
+    Option BearerSync :=
+  if idle && singleRegistration then some ⟨mappedDedicated, true⟩ else none
 
 /-! ## Rejecting a dedicated activation -/
 
@@ -371,13 +461,37 @@ inductive TftError where
   deriving DecidableEq, Repr
 
 /-- The cause of each error: #41, #42, #44 and #45. -/
-@[req "REQ-24301-6.4.2.4-004", req "REQ-24301-6.4.2.4-005", req "REQ-24301-6.4.2.4-006",
-  req "REQ-24301-6.4.2.4-011"]
 def causeOf : TftError → Nat
   | .semanticOperation => 41
   | .syntacticOperation => 42
   | .semanticFilters => 44
   | .syntacticFilters => 45
+
+/-- What the UE finds in the TFT of a dedicated activation request. -/
+structure TftCheck where
+  createNew : Bool
+  filterListEmpty : Bool
+  otherOperationSyntaxError : Bool
+  ineffectiveFilter : Bool
+  noUplinkFilter : Bool
+  duplicateIdentifiers : Bool
+  otherFilterSyntaxError : Bool
+  deriving DecidableEq, Repr
+
+/-- The check of the TFT for the types of TFT IE errors: operation errors first, then errors in the
+packet filters. -/
+@[req "REQ-24301-6.4.2.4-003"]
+def checkTft (t : TftCheck) : Option TftError :=
+  if !t.createNew then some .semanticOperation
+  else if t.filterListEmpty || t.otherOperationSyntaxError then some .syntacticOperation
+  else if t.ineffectiveFilter || t.noUplinkFilter then some .semanticFilters
+  else if t.duplicateIdentifiers || t.otherFilterSyntaxError then some .syntacticFilters
+  else none
+
+/-- The ESM cause with which the UE rejects a request whose TFT has an error. -/
+@[req "REQ-24301-6.4.2.4-004", req "REQ-24301-6.4.2.4-005", req "REQ-24301-6.4.2.4-006",
+  req "REQ-24301-6.4.2.4-011"]
+def tftCause (t : TftCheck) : Option Nat := (checkTft t).map causeOf
 
 /-- The reject message. -/
 structure RejectMessage where
@@ -385,16 +499,10 @@ structure RejectMessage where
   cause : Nat
   deriving DecidableEq, Repr
 
-/-- The UE may reject with the bearer identity and a cause, after checking the TFT. -/
-@[req "REQ-24301-6.4.2.4-001", req "REQ-24301-6.4.2.4-002", req "REQ-24301-6.4.2.4-003"]
-def reject (ebi : Nat) (error : Option TftError) : Option RejectMessage :=
-  error.map fun e => ⟨ebi, causeOf e⟩
-
-/-- Identical precedence with old packet filters. -/
-inductive Conflict where
-  | oldNotDefault
-  | oldDefault
-  deriving DecidableEq, Repr
+/-- The UE may reject a request with the reject message, which carries the bearer identity and the
+cause for the reason of the rejection. -/
+@[req "REQ-24301-6.4.2.4-001", req "REQ-24301-6.4.2.4-002"]
+def reject (ebi cause : Nat) : RejectMessage := ⟨ebi, cause⟩
 
 /-- What the UE does about it. -/
 inductive Step where
@@ -405,16 +513,18 @@ inductive Step where
   | detachAndReattach
   deriving DecidableEq, Repr
 
-/-- Old filters of dedicated bearers are deleted and the network told; old filters of the
-default bearer release the connection, and the last one without a PDN-less registration leads to
-detach and reattach. -/
-@[req "REQ-24301-6.4.2.4-007", req "REQ-24301-6.4.2.4-008", req "REQ-24301-6.4.2.4-009",
-  req "REQ-24301-6.4.2.4-010"]
-def onConflict (c : Conflict) (lastConnection withoutPdn : Bool) : List Step :=
-  match c with
-  | .oldNotDefault => [.processNew, .deleteOld, .resourceModification]
-  | .oldDefault =>
-    .releaseConnection :: if lastConnection && !withoutPdn then [.detachAndReattach] else []
+/-- Old filters of dedicated bearers: no error, the new request is processed, and once it succeeds
+the old filters are deleted and the network is told by a bearer resource modification. -/
+@[req "REQ-24301-6.4.2.4-007", req "REQ-24301-6.4.2.4-008"]
+def onOldDedicatedFilters (processedSuccessfully : Bool) : List Step :=
+  .processNew ::
+    if processedSuccessfully then [.deleteOld, .resourceModification] else []
+
+/-- Old filters of the default bearer release the PDN connection; the last one without support of
+EMM-REGISTERED without PDN connection leads to detach and re-attach. -/
+@[req "REQ-24301-6.4.2.4-009", req "REQ-24301-6.4.2.4-010"]
+def onOldDefaultFilters (lastConnection withoutPdn : Bool) : List Step :=
+  .releaseConnection :: if lastConnection && !withoutPdn then [.detachAndReattach] else []
 
 /-! ## Identity conflicts and abnormal cases -/
 
@@ -425,11 +535,12 @@ structure Context where
   deriving DecidableEq, Repr
 
 /-- A request reusing an identity deactivates the old context, and a reused default bearer takes
-its dedicated bearers along. -/
+its dedicated bearers along; the UE then goes on with the requested activation. -/
 @[req "REQ-24301-6.4.1.5-001", req "REQ-24301-6.4.1.5-002", req "REQ-24301-6.4.2.5-001",
   req "REQ-24301-6.4.2.5-002"]
-def onReusedIdentity (contexts : List Context) (ebi : Nat) : List Context :=
-  contexts.filter fun c => c.ebi ≠ ebi && c.linked ≠ some ebi
+def onReusedIdentity (contexts : List Context) (requested : Context) : List Context :=
+  (contexts.filter fun c => c.ebi ≠ requested.ebi && c.linked ≠ some requested.ebi) ++
+    [requested]
 
 /-- The linked identity must be that of an active default bearer, else cause #43. -/
 @[req "REQ-24301-6.4.2.5-003"]
