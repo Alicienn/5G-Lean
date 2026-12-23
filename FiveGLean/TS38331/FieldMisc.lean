@@ -60,10 +60,10 @@ def originalEmissionValid (original : Nat) (extended : Option Nat) : Bool :=
   extended.isNone || original == 7
 
 /-- A field with a release suffix replaces the field without suffix. -/
-@[req "REQ-38331-6.3.2-082" "REQ-38331-6.3.2-375" "REQ-38331-6.3.2-300"]
+@[req "REQ-38331-6.3.2-082" "REQ-38331-6.3.2-375" "REQ-38331-6.3.2-300" "REQ-38331-6.3.2-226"]
 def extendedValue {α : Type} (base : α) (extended : Option α) : α := extended.getD base
 
-@[req "REQ-38331-6.3.2-301" "REQ-38331-6.3.2-302" "REQ-38331-6.3.2-226"]
+@[req "REQ-38331-6.3.2-301" "REQ-38331-6.3.2-302"]
 def spatialRelationId (base : Nat) (v1610 : Option Nat) : Nat := v1610.getD base
 
 /-- `powerControlOffset` of an NZP CSI-RS resource received in an
@@ -121,25 +121,34 @@ def csiImMatches (csiIm nzp : List Nat) : Bool := csiIm.length == nzp.length
 @[req "REQ-38331-6.3.2-091"]
 def csiRsBandwidth (configured bwp : Nat) : Nat := min configured bwp
 
+/-- CSI measurements are logged in every `everyNth` occasion of the logged CSI
+resources, which occur every `resourcePeriod` slots from slot `offset`:
+`loggingPeriodicity` is a multiple of the resource periodicity. -/
 @[req "REQ-38331-6.3.2-093"]
-def loggedCsi (periodicity : Nat) (slot : Nat) : Bool := slot % periodicity == 0
+def loggedCsi (everyNth resourcePeriod offset slot : Nat) : Bool :=
+  slot % resourcePeriod == offset && slot / resourcePeriod % everyNth == 0
 
-/-- With group based beam reporting the network configures two CSI SSB resource
-sets. -/
+#guard (List.range 30).filter (loggedCsi 2 5 1) = [1, 11, 21]
+
+/-- With group based beam reporting the network configures two resource sets,
+each of CSI SSB or NZP CSI-RS resources. -/
 @[req "REQ-38331-6.3.2-107"]
-def ssbSetsValid (groupBased : Bool) (resourceSets : Nat) : Bool :=
-  !groupBased || resourceSets == 2
+def ssbSetsValid (groupBased : Bool) (ssbSets nzpSets : Nat) : Bool :=
+  !groupBased || ssbSets + nzpSets == 2
 
 /-- The same for NZP CSI-RS resource sets, for periodic and semi-persistent
 resources. -/
 @[req "REQ-38331-6.3.2-108"]
-def nzpSetsValid (periodicOrSemiPersistent groupBased : Bool) (resourceSets : Nat) : Bool :=
-  !(periodicOrSemiPersistent && groupBased) || resourceSets == 2
+def nzpSetsValid (periodicOrSemiPersistent groupBased : Bool) (nzpSets ssbSets : Nat) : Bool :=
+  !(periodicOrSemiPersistent && groupBased) || nzpSets + ssbSets == 2
 
-/-- In a pair, one resource is in each group. -/
+/-- In a pair, one resource is in group 1 and the other one in group 2. -/
 @[req "REQ-38331-6.3.2-237"]
 def pairValid (pair : Nat × Nat) (group1 group2 : List Nat) : Bool :=
-  group1.contains pair.1 && group2.contains pair.2
+  (group1.contains pair.1 && group2.contains pair.2)
+    || (group2.contains pair.1 && group1.contains pair.2)
+
+#guard pairValid (3, 1) [1] [3]
 
 /-- Without the repetition flag set to on, the UE may not assume one spatial
 filter. -/
@@ -161,12 +170,11 @@ theorem default_window_valid (t m : Nat) : bundlingValid (bundlingWindow none t 
   simp [bundlingValid, bundlingWindow, Nat.min_le_right]
 
 /-- Group hopping with transform precoding follows the cell parameter; the UE
-specific field disables it except for Msg3. -/
-@[req "REQ-38331-6.3.2-125" "REQ-38331-6.3.2-311"]
+specific field disables it for PUSCH transmissions except Msg3. -/
+@[req "REQ-38331-6.3.2-125" "REQ-38331-6.3.2-311" "REQ-38331-6.3.2-126"]
 def groupHopping (cellSpecific ueDisables msg3 : Bool) : Bool :=
   cellSpecific && (msg3 || !ueDisables)
 
-@[req "REQ-38331-6.3.2-126"]
 theorem msg3_keeps_cell_setting (c d : Bool) : groupHopping c d true = c := by
   simp [groupHopping]
 
@@ -196,8 +204,16 @@ def samePeriodicity (periods : List Nat) : Bool := periods.all fun p => periods.
 @[req "REQ-38331-6.3.2-225"]
 def prsSetFits (duration periodicity : Nat) : Bool := decide (duration ≤ periodicity)
 
+/-- Whether a `measPRS-Offset` leaves the UE the time it needs to start the PRS
+measurements on the other carrier before the positioning occasion, whose start
+is mapped to subframe `occasionStart` of the serving cell. Offsets and subframes
+are modulo 40, and `startTime` is in subframes. -/
 @[req "REQ-38331-6.3.2-165"]
-def measPrsOffset (mapping startTime : Nat) : Nat := mapping + startTime
+def measPrsOffsetValid (offset startTime occasionStart : Nat) : Bool :=
+  decide (startTime ≤ (occasionStart % 40 + 40 - offset % 40) % 40)
+
+#guard measPrsOffsetValid 38 4 2
+#guard !measPrsOffsetValid 2 4 2
 
 @[req "REQ-38331-6.3.2-239"]
 def odSsbPeriodValid (value : Nat) (ssbPeriodicity : Option Nat) : Bool :=
@@ -271,12 +287,17 @@ inductive SiField where
 
 /-- Whether a change of the field leads to a system information change
 notification. -/
-@[req "REQ-38331-6.3.2-381" "REQ-38331-6.3.2-490" "REQ-38331-6.3.2-491" "REQ-38331-6.3.2-492"]
+@[req "REQ-38331-6.3.2-490" "REQ-38331-6.3.2-491" "REQ-38331-6.3.2-492"]
 def notified (f : SiField) : Bool := f == .other
 
 /-- A change of `referenceTimeInfo` does not modify `valueTag`. -/
-@[req "REQ-38331-6.3.2-381"]
 def modifiesValueTag (f : SiField) : Bool := f != .referenceTime
+
+/-- A change of `referenceTimeInfo` leads neither to a change notification nor
+to a new `valueTag`. -/
+@[req "REQ-38331-6.3.2-381"]
+theorem reference_time_excluded :
+    notified .referenceTime = false ∧ modifiesValueTag .referenceTime = false := by decide
 
 /-! ## Activation and release -/
 
@@ -299,12 +320,12 @@ def receiveFdmTdm {α β : Type} (_s : RepetitionScheme α β) (v : α) : Repeti
 def receiveSlotBased {α β : Type} (_s : RepetitionScheme α β) (v : β) : RepetitionScheme α β :=
   { fdmTdm := none, slotBased := some v }
 
-/-- After a reconfiguration with `failureDetectionSetN`, all reference signals
-of the sets are activated if each set has at most `maxPerSet`, else all are
+/-- After a reconfiguration with `failureDetectionSetN`, the reference signals
+of a set are all activated if the set has at most `maxPerSet` of them, else all
 deactivated. -/
 @[req "REQ-38331-6.3.2-372"]
 def activatedFailureRs (sets : List (List Nat)) (maxPerSet : Nat) : List Nat :=
-  if sets.all fun set => decide (set.length ≤ maxPerSet) then sets.flatten else []
+  sets.flatMap fun set => if set.length ≤ maxPerSet then set else []
 
 inductive RlmPurpose where
   | beamFailure
@@ -394,6 +415,6 @@ def sameOrderLists {α β : Type} (first : List α) (second : List β) : Bool :=
 #guard bundlingWindow none 8 4 = 4
 #guard rateMatched [true, false] [false, true] = [(0, 1)]
 #guard activatedFailureRs [[1, 2], [3]] 2 = [1, 2, 3]
-#guard activatedFailureRs [[1, 2], [3]] 1 = []
+#guard activatedFailureRs [[1, 2], [3]] 1 = [3]
 
 end FiveGLean.TS38331.FieldMisc

@@ -45,10 +45,22 @@ theorem drawn_offset_in_period {period : Nat} (draw : Fin period) :
 
 /-- The cells whose timing the UE may use to derive the SSB index of all
 neighbour cells on a frequency (`deriveSSB-IndexFromCell`). -/
-@[req "REQ-38331-6.3.2-203" "REQ-38331-6.3.2-191" "REQ-38331-6.3.1-006"]
+@[req "REQ-38331-6.3.2-191" "REQ-38331-6.3.1-006"]
 def ssbIndexTimingCells (deriveSsbIndexFromCell : Bool) (own : Nat) (detected : List Nat) :
     List Nat :=
   if deriveSsbIndexFromCell then detected else [own]
+
+/-- The same for a `MeasObjectNR`: with a serving cell on its SSB frequency and
+subcarrier spacing the timing is that of this serving cell, without one that of
+any detected cell. -/
+@[req "REQ-38331-6.3.2-203"]
+def measObjectTimingCells (deriveSsbIndexFromCell : Bool) (own : Nat)
+    (servingCell : Option Nat) (detected : List Nat) : List Nat :=
+  if deriveSsbIndexFromCell then
+    match servingCell with
+    | some serving => [serving]
+    | none => detected
+  else [own]
 
 /-- With `deriveSSB-IndexFromCellInter` included, `deriveSSB-IndexFromCell` is
 true. -/
@@ -68,16 +80,21 @@ def addedNeighbours (reportAddNeighMeas : Bool) (servingFrequencies : List Nat)
   else []
 
 /-- With `reportOnBestCellChange` set to `n`, report only when the `n` best
-cells changed. -/
+cells changed; with a single cell in `best`, only that one is compared. -/
 @[req "REQ-38331-6.3.2-389"]
 def shouldReport (onBestCellChange : Option Nat) (previousBest best : List Nat) : Bool :=
   match onBestCellChange with
-  | some n => previousBest.take n != best.take n
+  | some n =>
+    let compared := min n best.length
+    previousBest.take compared != best.take compared
   | none => true
 
 theorem unchanged_best_not_reported (n : Nat) (l : List Nat) :
     shouldReport (some n) l l = false := by
   simp [shouldReport]
+
+#guard !shouldReport (some 2) [1, 2] [1]
+#guard shouldReport (some 2) [1, 2] [2, 1]
 
 /-- The leaving condition of an entry of the triggered list (cell, relay or CLI
 resource) starts reporting when `reportOnLeave` is set. -/

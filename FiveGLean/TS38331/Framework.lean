@@ -30,8 +30,7 @@ inductive State where
   deriving Repr, DecidableEq
 
 /-- Which DRX may be configured in each state. -/
-@[req "REQ-38331-4.2.1-001" "REQ-38331-4.2.1-002" "REQ-38331-4.2.1-003"
-  "REQ-38331-4.2.1-004"]
+@[req "REQ-38331-4.2.1-002" "REQ-38331-4.2.1-004"]
 def drxInState : State → List Drx
   | .idle => [.ueSpecific, .ptmBroadcast]
   | .inactive => [.ueSpecific, .ptmBroadcast, .ptmMulticast]
@@ -66,7 +65,6 @@ inductive RrcContent where
 
 /-- The SRB of a message: SRB1 for RRC messages and, until SRB2 is established,
 for NAS messages too. -/
-@[req "REQ-38331-4.2.2-001"]
 def srbFor (content : RrcContent) (srb2Established : Bool) : Nat :=
   match content with
   | .rrc => 1
@@ -194,6 +192,27 @@ inductive LogicalChannel where
   | scch
   deriving Repr, DecidableEq
 
+/-- The role of the UE in a sidelink relay, as far as it changes how SRBs are
+carried. -/
+inductive RelayRole where
+  | none
+  | l2U2nRemote
+  /-- An L2 intermediate U2N relay UE in the multi hop case. -/
+  | l2IntermediateRelay
+  deriving Repr, DecidableEq
+
+/-- The SRB of a message and its logical channel: SRB1 for RRC messages and,
+until SRB2 is established, for NAS messages, on DCCH except for an L2 U2N remote
+UE or an intermediate relay, which this function leaves to the sidelink relay
+(`none`). -/
+@[req "REQ-38331-4.2.2-001"]
+def srbCarriage (content : RrcContent) (srb2Established : Bool) (role : RelayRole) :
+    Nat × Option LogicalChannel :=
+  (srbFor content srb2Established,
+    match role with
+    | .none => some .dcch
+    | .l2U2nRemote | .l2IntermediateRelay => Option.none)
+
 inductive Transport where
   | bch
   | dlSch
@@ -276,10 +295,17 @@ def fromSdu (sdu : List Bool) : List Bool := sdu
 
 theorem round_trip (p : List Bool) : fromSdu (toSdu p) = p := rfl
 
-/-- A contained type is not decoded automatically, so its errors do not reach
-the containing one. -/
+/-- The reception of a message with a contained type: the outer decoding
+(`none` if it fails) gives the fields and the octets of the container, and the
+contained type is decoded on its own, `none` if that fails. -/
 @[req "REQ-38331-8.1-002"]
-def decodeContainer {α : Type} (_contents : α → Option α) (raw : α) : α := raw
+def receiveWithContainer {α β : Type} (outer : Option (α × List Bool))
+    (contained : List Bool → Option β) : Option (α × Option β) :=
+  outer.map fun (fields, octets) => (fields, contained octets)
+
+theorem contained_error_keeps_message {α β : Type} (fields : α) (octets : List Bool) :
+    receiveWithContainer (some (fields, octets)) (fun _ => (none : Option β))
+      = some (fields, none) := rfl
 
 structure Pdu where
   body : List Nat
@@ -287,11 +313,12 @@ structure Pdu where
   spare : List Bool := []
   deriving Repr, DecidableEq
 
-/-- A transmitter of this version sends no extension and zero spare bits,
-later versions may add extensions. -/
+/-- A transmitter of this version sends no extension, unless the PDU type says
+otherwise, and zero spare bits; later versions may add extensions. -/
 @[req "REQ-38331-8.4-001" "REQ-38331-8.4-002" "REQ-38331-8.4-003"]
-def Compliant (sameVersion : Bool) (p : Pdu) : Prop :=
-  (sameVersion = true → p.extension = []) ∧ ∀ b ∈ p.spare, b = false
+def Compliant (sameVersion extensionIndicatedForType : Bool) (p : Pdu) : Prop :=
+  (sameVersion = true → extensionIndicatedForType = false → p.extension = []) ∧
+    ∀ b ∈ p.spare, b = false
 
 /-- Padding with zeros up to a whole number of octets. -/
 @[req "REQ-38331-8.5-001" "REQ-38331-8.5-002"]
@@ -321,11 +348,19 @@ release. -/
 def scgSupported (cellsToRelease : List Nat) (pscellIndex : Nat) : Bool :=
   !cellsToRelease.contains pscellIndex
 
-/-- A timer of value zero expires as soon as started. -/
-@[req "REQ-38331-7.1.2-001"]
-def expiryTime (start value : Nat) : Nat := start + value
+/-- A started timer: running until a time, or already expired. -/
+inductive Started where
+  | running (expiry : Nat)
+  | expired
+  deriving Repr, DecidableEq
 
-theorem zero_timer_expires_at_start (t : Nat) : expiryTime t 0 = t := rfl
+/-- Starting a timer: with value zero it expires immediately, unless a rule
+states otherwise for that timer. -/
+@[req "REQ-38331-7.1.2-001"]
+def startTimer (now value : Nat) (statedOtherwise : Option Started := none) : Started :=
+  statedOtherwise.getD (if value = 0 then .expired else .running (now + value))
+
+theorem zero_timer_expires_at_start (t : Nat) : startTimer t 0 = .expired := rfl
 
 /-- What a parameter is set to by default: the listed value, or else released
 or false, so that its feature is not configured. -/
