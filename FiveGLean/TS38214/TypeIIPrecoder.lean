@@ -34,7 +34,6 @@ def typeIIBeam (p : Panel) (q1 q2 n : Nat) : Nat × Nat :=
 /-- Size of the phase alphabet of `φ_{l,i}`: `1` when the wideband amplitude is
 zero, `N_PSK` for all coefficients without subband amplitude, and with subband
 amplitude `N_PSK` for the strongest coefficients and `4` for the weakest. -/
-@[req "REQ-38214-5.2.2.2.3-056"]
 def phaseAlphabet (nPsk : Nat) (nonzero subbandAmplitude strong : Bool) : Nat :=
   if !nonzero then 1 else if !subbandAmplitude || strong then nPsk else 4
 
@@ -138,7 +137,6 @@ theorem typeIIBeam_orthogonal (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder 
 /-- Squared norm of one column of Table 5.2.2.2.3-5 before normalisation. The
 coefficient of beam `i` in polarisation `pol` is `coef (pol * L + i)`, standing
 for `p⁽¹⁾ p⁽²⁾ φ`, and `conj` gives its complex conjugate. -/
-@[req "REQ-38214-5.2.2.2.3-059"]
 def typeIIColumnNorm (p : Panel) (ζ : K) (L q1 q2 : Nat) (n : Nat → Nat)
     (coef conj : Nat → K) : K :=
   ∑ pol ∈ Finset.range 2, ∑ i ∈ Finset.range L, ∑ j ∈ Finset.range L,
@@ -180,7 +178,6 @@ end Norm
 
 /-- Table 5.2.2.2.3-5 is defined for one and two layers; the two columns of
 `W^(2)` are independent columns `W¹` and `W²`, scaled by `1/√2`. -/
-@[req "REQ-38214-5.2.2.2.3-057"]
 def typeIILayers (v : Nat) : Option (List Nat) :=
   if v = 1 then some [1] else if v = 2 then some [1, 2] else none
 
@@ -188,13 +185,10 @@ def typeIILayers (v : Nat) : Option (List Nat) :=
 
 /-- The four restricted group indices `g⁽ᵏ⁾`: `0` to `3` when `N₂ = 1`, else
 decoded from `β₁` with the combinatorial algorithm over the `O₁ O₂` groups. -/
-@[req "REQ-38214-5.2.2.2.3-066" "REQ-38214-5.2.2.2.3-069" "REQ-38214-5.2.2.2.3-070"
-  "REQ-38214-5.2.2.2.3-072"]
 def restrictedGroups (p : Panel) (beta1 : Nat) : List Nat :=
   if p.n2 = 1 then [0, 1, 2, 3] else combDecode (p.o1 * p.o2) 4 beta1
 
 /-- `(r₁, r₂)` of a group index `g = O₁ r₂ + r₁`. -/
-@[req "REQ-38214-5.2.2.2.3-073" "REQ-38214-5.2.2.2.3-074"]
 def groupCoords (o1 g : Nat) : Nat × Nat := (g % o1, g / o1)
 
 theorem groupCoords_index (o1 g : Nat) :
@@ -226,7 +220,7 @@ theorem beta1_bits : comb 16 4 = 1820 ∧ comb 16 4 ≤ 2 ^ 11 := by decide
 
 /-- Vector group `G(r₁, r₂)`: the `(l, m)` of the vectors
 `v_{N₁r₁+x₁, N₂r₂+x₂}`. -/
-@[req "REQ-38214-5.2.2.2.3-064" "REQ-38214-5.2.2.2.3-065"]
+@[req "REQ-38214-5.2.2.2.3-064"]
 def vectorGroup (p : Panel) (r1 r2 : Nat) : List (Nat × Nat) :=
   (List.range p.n1).flatMap fun x1 =>
     (List.range p.n2).map fun x2 => (p.n1 * r1 + x1, p.n2 * r2 + x2)
@@ -240,13 +234,11 @@ theorem mem_vectorGroup (p : Panel) (h1 : 0 < p.n1) (h2 : 0 < p.n2) (l m : Nat) 
 
 /-- The bitmap `B = B₁ B₂`: `B₁` has 11 bits, or none when `N₂ = 1`; `B₂`
 concatenates four sequences of `2 N₁ N₂` bits, one per restricted group. -/
-@[req "REQ-38214-5.2.2.2.3-063" "REQ-38214-5.2.2.2.3-075" "REQ-38214-5.2.2.2.3-076"]
 def typeIIRestrictionLength (p : Panel) : Nat :=
   (if p.n2 = 1 then 0 else 11) + 4 * (2 * p.n1 * p.n2)
 
 /-- Maximum squared amplitude `(p⁽¹⁾)²`, as `(numerator, denominator)`, of a
 vector with the two restriction bits `bits` (Table 5.2.2.2.3-6). -/
-@[req "REQ-38214-5.2.2.2.3-077" "REQ-38214-5.2.2.2.3-079"]
 def maxAmplitudeSq : Fin 4 → Nat × Nat
   | 0 => (0, 1)
   | 1 => (1, 4)
@@ -276,5 +268,113 @@ example : typeIIBeam ⟨4, 2, 4, 4⟩ 1 3 6 = (9, 7) := by decide
 -- β1 = 0 restricts the groups 12 to 15; the largest β1 restricts the groups 0 to 3.
 example : restrictedGroups ⟨4, 2, 4, 4⟩ 0 = [12, 13, 14, 15] ∧
     restrictedGroups ⟨4, 2, 4, 4⟩ 1819 = [0, 1, 2, 3] := by decide +kernel
+
+/-- The elements of `n₁` and `n₂` found from `i₁,₂`, as pairs `(n₁⁽ⁱ⁾, n₂⁽ⁱ⁾)`: the indices
+`n⁽ⁱ⁾` of the combinatorial algorithm split into the two antenna dimensions. -/
+@[req "REQ-38214-5.2.2.2.3-018"]
+def typeIIBeamsOfI12 (p : Panel) (L i12 : Nat) : List (Nat × Nat) :=
+  (combDecode (p.n1 * p.n2) L i12).map (splitBeam p.n1)
+
+/-- `i₁,₂` found from known `n₁` and `n₂`: with `n⁽ⁱ⁾ = N₁ n₂⁽ⁱ⁾ + n₁⁽ⁱ⁾` increasing in `i`
+(`none` for another order). -/
+@[req "REQ-38214-5.2.2.2.3-021" "REQ-38214-5.2.2.2.3-022"]
+def typeIIi12 (p : Panel) (beams : List (Nat × Nat)) : Option Nat :=
+  let ns := beams.map fun b => p.n1 * b.2 + b.1
+  if ns.Pairwise (· < ·) then some (combEncode (p.n1 * p.n2) ns.length ns) else none
+
+/-- Every index of the combinatorial algorithm is below `N`. -/
+theorem combDecode_le (N L idx : Nat) : ∀ n ∈ combDecode N L idx, n ≤ N - 1 := by
+  unfold combDecode
+  suffices h : ∀ (is : List Nat) (acc : List Nat × Nat), (∀ n ∈ acc.1, n ≤ N - 1) →
+      ∀ n ∈ (is.foldl (fun (acc : List Nat × Nat) i =>
+        let x := largestX (L - 1 - i) (N - 1 - i) (L - i) (idx - acc.2)
+        (acc.1 ++ [N - 1 - x], acc.2 + comb x (L - i))) acc).1, n ≤ N - 1 from
+    h _ ([], 0) (by simp)
+  intro is
+  induction is with
+  | nil => intro acc h; simpa using h
+  | cons i is ih =>
+    intro acc h
+    apply ih
+    intro n hn
+    rcases List.mem_append.1 hn with hn | hn
+    · exact h n hn
+    · rw [List.mem_singleton.1 hn]
+      exact Nat.sub_le _ _
+
+/-- With `N₂ = 1`, `q₂` has the single value `0` and every `n₂⁽ⁱ⁾` is `0`, so neither is
+reported. -/
+@[req "REQ-38214-5.2.2.2.3-024"]
+theorem typeII_n2_one (p : Panel) (hp : p ∈ typeIConfigs) (h : p.n2 = 1) (hn : 0 < p.n1)
+    (L i12 : Nat) : p.o2 = 1 ∧ ∀ b ∈ typeIIBeamsOfI12 p L i12, b.2 = 0 := by
+  constructor
+  · have all := typeIConfigs_o2
+    rw [List.all_eq_true] at all
+    have := all p hp
+    simp [h] at this
+    exact this.2
+  · intro b hb
+    obtain ⟨n, hn', rfl⟩ := List.mem_map.1 hb
+    have hle := combDecode_le (p.n1 * p.n2) L i12 n hn'
+    rw [h, Nat.mul_one] at hle
+    have hlt : n < p.n1 := by omega
+    simp [splitBeam, Nat.mod_eq_of_lt hlt]
+
+/-- `(N₁, N₂) = (2, 1)`: `n₁ = [0, 1]`, `n₂ = [0, 0]` and `i₁,₂` has a single value. -/
+@[req "REQ-38214-5.2.2.2.3-025"]
+theorem typeII_forced_two_one : i12Count ⟨2, 1, 4, 1⟩ 2 = 1 ∧
+    typeIIBeamsOfI12 ⟨2, 1, 4, 1⟩ 2 0 = [(0, 0), (1, 0)] := by decide
+
+/-- `(N₁, N₂) = (4, 1)`, `L = 4`: `n₁ = [0, 1, 2, 3]`, `n₂ = [0, 0, 0, 0]` and `i₁,₂` has a
+single value. -/
+@[req "REQ-38214-5.2.2.2.3-026"]
+theorem typeII_forced_four_one : i12Count ⟨4, 1, 4, 1⟩ 4 = 1 ∧
+    typeIIBeamsOfI12 ⟨4, 1, 4, 1⟩ 4 0 = [(0, 0), (1, 0), (2, 0), (3, 0)] := by decide
+
+/-- `(N₁, N₂) = (2, 2)`, `L = 4`: `n₁ = [0, 1, 0, 1]`, `n₂ = [0, 0, 1, 1]` and `i₁,₂` has a
+single value. -/
+@[req "REQ-38214-5.2.2.2.3-027"]
+theorem typeII_forced_two_two : i12Count ⟨2, 2, 4, 4⟩ 4 = 1 ∧
+    typeIIBeamsOfI12 ⟨2, 2, 4, 4⟩ 4 0 = [(0, 0), (1, 0), (0, 1), (1, 1)] := by decide
+
+/-- The four restricted vector groups of `β₁` with their coordinates: the group indices
+`g⁽ᵏ⁾ = O₁ r₂⁽ᵏ⁾ + r₁⁽ᵏ⁾` and the indicators `(r₁⁽ᵏ⁾, r₂⁽ᵏ⁾)`. -/
+@[req "REQ-38214-5.2.2.2.3-066" "REQ-38214-5.2.2.2.3-072"]
+def restrictedGroupCoords (p : Panel) (beta1 : Nat) : List (Nat × Nat × Nat) :=
+  (restrictedGroups p beta1).map fun g => (g, groupCoords p.o1 g)
+
+/-- The `w` low bits of `n`, most significant first. -/
+def bitsMsbFirst (w n : Nat) : List Bool := (List.range w).reverse.map n.testBit
+
+/-- The group indices and the bits `B₁` for the restricted groups `g⁽ᵏ⁾`: with `N₂ = 1` the
+groups are `0..3` and `B₁` is empty, otherwise `B₁` holds the 11 bits of
+`β₁ = Σₖ C(O₁O₂-1-g⁽ᵏ⁾, 4-k)`. -/
+@[req "REQ-38214-5.2.2.2.3-069" "REQ-38214-5.2.2.2.3-070"]
+def restrictionGroupsAndB1 (p : Panel) (groups : List Nat) : List Nat × List Bool :=
+  if p.n2 = 1 then ([0, 1, 2, 3], [])
+  else (groups, bitsMsbFirst 11 (combEncode (p.o1 * p.o2) 4 groups))
+
+/-- `B₂ = B₂⁽⁰⁾ B₂⁽¹⁾ B₂⁽²⁾ B₂⁽³⁾`. -/
+@[req "REQ-38214-5.2.2.2.3-075"]
+def typeIIB2 (blocks : Fin 4 → List Bool) : List Bool :=
+  blocks 0 ++ blocks 1 ++ blocks 2 ++ blocks 3
+
+/-- The bitmap `n1-n2-codebookSubsetRestriction`: `B = B₁ B₂`. -/
+@[req "REQ-38214-5.2.2.2.3-063"]
+def typeIIRestrictionBitmap (p : Panel) (groups : List Nat) (blocks : Fin 4 → List Bool) :
+    List Bool :=
+  (restrictionGroupsAndB1 p groups).2 ++ typeIIB2 blocks
+
+/-- `B₂⁽ᵏ⁾ = b₂⁽ᵏ,²ᴺ¹ᴺ²⁻¹⁾ … b₂⁽ᵏ,⁰⁾`, from the bits `b i` of group `k`. -/
+@[req "REQ-38214-5.2.2.2.3-076"]
+def typeIIB2Block (p : Panel) (b : Nat → Bool) : List Bool :=
+  (List.range (2 * p.n1 * p.n2)).reverse.map b
+
+/-- The maximum amplitude (squared) of the vector `(x₁, x₂)` of a restricted group, read from the
+bits `2(N₁x₂+x₁)+1` and `2(N₁x₂+x₁)` of the group. -/
+@[req "REQ-38214-5.2.2.2.3-077"]
+def vectorMaxAmplitudeSq (p : Panel) (b : Nat → Bool) (x1 x2 : Nat) : Nat × Nat :=
+  let i := 2 * (p.n1 * x2 + x1)
+  maxAmplitudeSq ⟨(2 * (b (i + 1)).toNat + (b i).toNat) % 4, Nat.mod_lt _ (by decide)⟩
 
 end FiveGLean.TS38214.Csi

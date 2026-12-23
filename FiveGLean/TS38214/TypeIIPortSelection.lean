@@ -51,7 +51,7 @@ def PortSelectionParams.samplingValid (t : PortSelectionParams) : Bool :=
   decide (1 ≤ t.d ∧ t.d ≤ 4 ∧ t.d ≤ min (t.ports / 2) t.L)
 
 /-- `N_PSK ∈ {4,8}`; `subbandAmplitude` is a Boolean. -/
-@[req "REQ-38214-5.2.2.2.4-005" "REQ-38214-5.2.2.2.4-006"]
+@[req "REQ-38214-5.2.2.2.4-005"]
 def PortSelectionParams.pskValid (t : PortSelectionParams) : Bool := t.nPsk = 4 || t.nPsk = 8
 
 def PortSelectionParams.valid (t : PortSelectionParams) : Bool :=
@@ -72,12 +72,11 @@ theorem PortSelectionParams.L_le_half (t : PortSelectionParams) (h : t.valid = t
     omega
 
 /-- At most two layers are reported. -/
-@[req "REQ-38214-5.2.2.2.4-007"]
 def portSelectionMaxRank : Nat := 2
 
 /-- `typeII-PortSelectionRI-Restriction` is the bit pair `r₁ r₀`; rank `υ` may be
 reported only if `r_{υ-1}` is one. -/
-@[req "REQ-38214-5.2.2.2.4-008" "REQ-38214-5.2.2.2.4-009" "REQ-38214-5.2.2.2.4-010"]
+@[req "REQ-38214-5.2.2.2.4-007" "REQ-38214-5.2.2.2.4-009" "REQ-38214-5.2.2.2.4-010"]
 def portSelectionRankAllowed (bitmap : Fin 4) (v : Nat) : Bool :=
   decide (1 ≤ v ∧ v ≤ portSelectionMaxRank) && bitmap.val.testBit (v - 1)
 
@@ -94,12 +93,12 @@ def portSelectionFields (v : Nat) (subbandAmp : Bool) : Nat × Nat :=
 def portSelectionI11Count (ports d : Nat) : Nat := ceilDiv ports (2 * d)
 
 /-- The strongest coefficient of a layer is one of the `2 L`. -/
-@[req "REQ-38214-5.2.2.2.4-013"]
+@[req "REQ-38214-5.2.2.2.4-013" "REQ-38214-5.2.2.2.3-029"]
 def strongestValid (L i13 : Nat) : Bool := decide (i13 < 2 * L)
 
 /-- Squared amplitude `(p⁽¹⁾ p⁽²⁾)²` of a coefficient with indicators `k⁽¹⁾`
 (Table 5.2.2.2.3-2) and `k⁽²⁾` (Table 5.2.2.2.3-3). -/
-@[req "REQ-38214-5.2.2.2.4-014" "REQ-38214-5.2.2.2.4-016"]
+@[req "REQ-38214-5.2.2.2.4-016" "REQ-38214-5.2.2.2.3-032"]
 def coefficientAmpSq (k1 k2 : Nat) : Option (Nat × Nat) :=
   match typeIIAmp1Sq k1, typeIIAmp2Sq k2 with
   | some (a, b), some (c, d) => some (a * c, b * d)
@@ -107,24 +106,28 @@ def coefficientAmpSq (k1 k2 : Nat) : Option (Nat × Nat) :=
 
 /-- The strongest coefficient is not reported: it has `k⁽¹⁾ = 7`, `k⁽²⁾ = 1` and
 phase index `0`, which is amplitude one. -/
-@[req "REQ-38214-5.2.2.2.4-022"]
 theorem coefficientAmpSq_strongest : coefficientAmpSq 7 1 = some (1, 1) := by decide
+
+/-- The indicators `(k⁽¹⁾, k⁽²⁾, c)` of element `i`: those of the strongest coefficient are
+`(7, 1, 0)` and are not reported, the others are the reported ones. -/
+@[req "REQ-38214-5.2.2.2.4-022"]
+def elementIndicators (reported : Nat → Nat × Nat × Nat) (strongest i : Nat) : Nat × Nat × Nat :=
+  if i = strongest then (7, 1, 0) else reported i
 
 /-- The other `2 L - 1` wideband amplitude indicators are reported; `M_l` counts
 the positive ones, the strongest included. -/
-@[req "REQ-38214-5.2.2.2.4-023" "REQ-38214-5.2.2.2.4-024"]
+@[req "REQ-38214-5.2.2.2.4-024"]
 def portSelectionNonzero (k1 : List Nat) : Nat := numNonzero k1
 
 /-- Without subband amplitude every `k⁽²⁾` is one, `i₂,₂` is not reported, and the
 `M_l - 1` non-strongest coefficients with `k⁽¹⁾ > 0` report a phase. -/
-@[req "REQ-38214-5.2.2.2.4-026" "REQ-38214-5.2.2.2.4-027" "REQ-38214-5.2.2.2.4-028"]
 def phasesReportedWideband (k1 : List Nat) (strongest : Nat) : List Nat :=
   (List.range k1.length).filter fun i => i != strongest && 0 < k1.getD i 0
 
 /-- With subband amplitude, the coefficients that report amplitude and phase: the
 `min(M_l, K⁽²⁾) - 1` largest `k⁽¹⁾`, the strongest coefficient excluded. Equal
 indicators are taken in increasing index order. -/
-@[req "REQ-38214-5.2.2.2.4-029" "REQ-38214-5.2.2.2.4-030" "REQ-38214-5.2.2.2.4-035"]
+@[req "REQ-38214-5.2.2.2.4-035" "REQ-38214-5.2.2.2.3-053"]
 def strongSet (k1 : List Nat) (strongest K2 : Nat) : List Nat :=
   ((phasesReportedWideband k1 strongest).mergeSort
       fun i j => decide (k1.getD j 0 ≤ k1.getD i 0)).take
@@ -162,7 +165,6 @@ theorem selectedPort_injective {half d i11 i j : Nat} (hi : i < half) (hj : j < 
 /-- Squared norm of a column of Table 5.2.2.2.4-1 before normalisation: the
 coefficient of beam `i` in polarisation `pol` is `coef (pol * L + i)`, standing
 for `p⁽¹⁾ p⁽²⁾ φ`, and `conj` gives its complex conjugate. -/
-@[req "REQ-38214-5.2.2.2.4-036" "REQ-38214-5.2.2.2.4-038" "REQ-38214-5.2.2.2.4-040"]
 def portColumnNorm {K : Type*} [CommSemiring K] (half L d i11 : Nat)
     (coef conj : Nat → K) : K :=
   ∑ pol ∈ Finset.range 2, ∑ k ∈ Finset.range half,
@@ -206,5 +208,36 @@ example : (List.range 3).map (selectedPort 4 2 1) = [2, 3, 0] := by decide
 -- Ties are broken towards the smaller index.
 #guard strongSet [3, 7, 5, 5] 1 3 == [2, 3]
 #guard strongSet [5, 7, 3, 5] 1 3 == [0, 3]
+
+/-- The numbers of values that the second amplitude `k⁽²⁾` and the phase indicator `c` of one
+element can take in the report; a single value means that the element is not reported (`k⁽²⁾ = 1`,
+`c = 0`). -/
+structure ElementAlphabet where
+  k2Values : Nat
+  cValues : Nat
+  deriving DecidableEq, Repr
+
+/-- `subbandAmplitude = 'false'`: `k⁽²⁾` is never reported; `c` is reported, with `N_PSK` values,
+for the elements with `k⁽¹⁾ > 0` other than the strongest one. -/
+@[req "REQ-38214-5.2.2.2.3-045" "REQ-38214-5.2.2.2.3-046" "REQ-38214-5.2.2.2.4-027" "REQ-38214-5.2.2.2.4-028"]
+def widebandElement (nPsk : Nat) (k1 : List Nat) (strongest i : Nat) : ElementAlphabet :=
+  ⟨1, if i ∈ phasesReportedWideband k1 strongest then nPsk else 1⟩
+
+/-- `subbandAmplitude = 'true'`: the `min(M, K⁽²⁾) - 1` strongest elements report `k⁽²⁾ ∈ {0,1}`
+and `c` with `N_PSK` values, the weaker non-zero ones report `c ∈ {0,…,3}` only, and the others
+nothing. -/
+@[req "REQ-38214-5.2.2.2.3-048" "REQ-38214-5.2.2.2.4-030" "REQ-38214-5.2.2.2.3-051" "REQ-38214-5.2.2.2.3-052"]
+def subbandElement (nPsk K2 : Nat) (k1 : List Nat) (strongest i : Nat) : ElementAlphabet :=
+  if i ∈ strongSet k1 strongest K2 then ⟨2, nPsk⟩
+  else if i ∈ phasesReportedWideband k1 strongest then ⟨1, 4⟩
+  else ⟨1, 1⟩
+
+/-- Outside the strongest elements, `k⁽²⁾` is not reported and is 1. -/
+@[req "REQ-38214-5.2.2.2.3-050"]
+theorem subbandElement_k2 (nPsk K2 : Nat) (k1 : List Nat) (strongest i : Nat)
+    (h : i ∉ strongSet k1 strongest K2) : (subbandElement nPsk K2 k1 strongest i).k2Values = 1 := by
+  unfold subbandElement
+  rw [ite_eq_right h]
+  split <;> rfl
 
 end FiveGLean.TS38214.Csi
