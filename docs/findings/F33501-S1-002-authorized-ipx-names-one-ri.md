@@ -15,3 +15,4 @@
   SEPP and the second signer to be the second RI configured in the receiving SEPP
   (`ReceiveEnv.secondRi`). Theorems: `chainOkFull_first`, `accepted_chain_at_most_two`,
   `accepted_ops_not_encrypted`.
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0: confirmed. Clause 13.2.4.3.1.2 b) defines the authorizedIPX ID as the first hop RI authorized to update the message, so the single value is by design; the missing rule is the one for the second RI.

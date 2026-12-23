@@ -8,6 +8,7 @@ import FiveGLean.TS29507.DataModel
 import FiveGLean.TS29507.Lifecycle
 import FiveGLean.TS29507.Notify
 import FiveGLean.TS29507.Policy
+import FiveGLean.TS29507.ProvisionedContent
 import FiveGLean.TS29507.Service
 import FiveGLean.TS29507.Types
 import FiveGLean.TS29507.Update

@@ -22,9 +22,9 @@ structure CongestionRequest extends Request where
 
 @[req "REQ-23288-6.8.1-005" "REQ-23288-6.8.1-006" "REQ-23288-6.8.1-007"]
 def CongestionRequest.ok (r : CongestionRequest) : Bool :=
-  r.toRequest.common [] &&
+  r.toRequest.common ["applicable time window", "network status indication"] &&
     (match r.target with
-     | .anyUe => true
+     | .anyUe => !r.areas.isEmpty
      | .ues supis => supis.length == 1
      | _ => false)
 

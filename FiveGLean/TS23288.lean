@@ -23,6 +23,7 @@ import FiveGLean.TS23288.Discovery
 import FiveGLean.TS23288.Exposure
 import FiveGLean.TS23288.Federated
 import FiveGLean.TS23288.MlModel
+import FiveGLean.TS23288.RequestContents
 import FiveGLean.TS23288.Roaming
 import FiveGLean.TS23288.Services
 import FiveGLean.TS23288.Sources

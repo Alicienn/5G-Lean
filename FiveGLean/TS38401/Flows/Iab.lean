@@ -255,6 +255,15 @@ def oamPriority : OamTraffic → Nat
   | .counter => 2
   | .software => 3
 
+/-- Whether the transport of this OAM traffic has to be real-time. Counter
+transport, which is bursty, need not be. -/
+def oamNeedsRealTime : OamTraffic → Bool
+  | .alarm | .command => true
+  | .counter | .configuration | .software => false
+
+@[req "REQ-38401-8.9.11-004"]
+theorem counters_not_real_time : oamNeedsRealTime .counter = false := rfl
+
 #guard oamPriority .alarm < oamPriority .counter && oamPriority .software > oamPriority .counter
 
 inductive IpSource where
