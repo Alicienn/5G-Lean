@@ -470,6 +470,7 @@ import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
 import FiveGLean.TS38214.CqiAssumptions
+import FiveGLean.TS38214.CsiConfigRules
 import FiveGLean.TS38214.CsiNonPmi
 import FiveGLean.TS38214.CsiPairReport
 import FiveGLean.TS38214.CsiParamTables
@@ -478,13 +479,17 @@ import FiveGLean.TS38214.CsiPredictedPmi
 import FiveGLean.TS38214.CsiQclSignals
 import FiveGLean.TS38214.CsiReportRules
 import FiveGLean.TS38214.DlPrsProcessing
+import FiveGLean.TS38214.MbsTb
 import FiveGLean.TS38214.McsTables
 import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.DlPower
 import FiveGLean.TS38214.PdschCapability
+import FiveGLean.TS38214.PdschOccasions
 import FiveGLean.TS38214.PdschSchemes
 import FiveGLean.TS38214.PdschSlot
 import FiveGLean.TS38214.PmiSubbands
+import FiveGLean.TS38214.PuschSchemeRules
+import FiveGLean.TS38214.PuschSlotAvailability
 import FiveGLean.TS38214.PuschSrsAssoc
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
@@ -504,6 +509,8 @@ import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38214.DmrsPtrs
 import FiveGLean.TS38214.CsiTests
 import FiveGLean.TS38214.RateMatch
+import FiveGLean.TS38214.TypeIMultiPanel
+import FiveGLean.TS38214.TypeIPrecoder
 import FiveGLean.TS38214.VrbPrb
 import FiveGLean.TS38214.CsiRsConfig
 import FiveGLean.TS38214.Srs
