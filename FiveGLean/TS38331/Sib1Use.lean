@@ -142,7 +142,7 @@ inductive Act where
   | acquireSiMessage (sib : Nat) (positioning : Bool)
   | requestSi (sib : Nat)
   | requestPosSi (sib : Nat)
-  | acquireRequiredSib (sib : Nat)
+  | acquireRequiredSib (sib : Nat) (positioning : Bool)
   | considerSulConfigured
   deriving Repr, DecidableEq
 
@@ -163,9 +163,12 @@ def forwardedConnected (s : Sib1) : List Act :=
       ++ if s.posSibMapping then [.forwardPosSibMapping] else [])
 
 @[req "REQ-38331-5.2.2.4.2-029" "REQ-38331-5.2.2.4.2-030" "REQ-38331-5.2.2.4.2-031"]
-def connected (s : Sib1) (needed : List Needed) : List Act :=
+def connected (s : Sib1) (needed neededPos : List Needed) : List Act :=
   forwardedConnected s ++ [.applyServingCellConfigCommon]
-    ++ needed.map fun n => if n.stored then .useStored n.sib false else .acquireRequiredSib n.sib
+    ++ needed.map (fun n =>
+      if n.stored then .useStored n.sib false else .acquireRequiredSib n.sib false)
+    ++ neededPos.map fun n =>
+      if n.stored then .useStored n.sib true else .acquireRequiredSib n.sib true
 
 /-! ## Can the UE use the cell -/
 
@@ -386,7 +389,7 @@ def camping (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
 def useSib1 (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
     (needed neededPos : List Needed) : Outcome :=
   if mode.camping then camping mode u s i needed neededPos
-  else .used (connected s (needed ++ neededPos))
+  else .used (connected s needed neededPos)
 
 /-- On reception the acquired SIB1 replaces the stored one, then it is used. -/
 @[req "REQ-38331-5.2.2.4.2-002"]

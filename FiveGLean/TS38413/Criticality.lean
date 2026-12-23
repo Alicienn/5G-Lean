@@ -95,9 +95,21 @@ abbrev notifyOnly (r : Receiver) (ep : EP) (m : RxMsg) (ies : List IEDiag) : Ver
 every detected abstract syntax error of the whole message is acted on according to the
 criticality and presence information. The behaviour of each case is stated by the theorems
 below. -/
-@[req "REQ-38413-10.3.4.2-001" "REQ-38413-10.3.6-001" "REQ-38413-10.3.1-003"]
+@[req "REQ-38413-10.3.4.2-001" "REQ-38413-10.3.6-001"]
 abbrev iesVerdict (r : Receiver) (pol : Policy) (ep : EP) (m : RxMsg) : Verdict :=
   RanAp.Crit.iesVerdict r pol ep m
+
+/-- Abstract syntax errors including case 2 of clause 10.3.1: a received IE for which
+`violated` holds has a value outside its logical range, so it is handled as not comprehended,
+by the criticality sent by the originator; the other cases are those of `iesVerdict`. A
+conditional IE that should be absent stays a case 5 error. -/
+@[req "REQ-38413-10.3.1-003"]
+def iesVerdictRanged (r : Receiver) (pol : Policy) (ep : EP) (violated : Nat → Bool)
+    (m : RxMsg) : Verdict :=
+  iesVerdict { r with spec := fun e k => (r.spec e k).map fun s =>
+    { s with supported := s.supported &&
+        !(violated s.id && (m.ies.any fun ie => ie.id == s.id) &&
+          !(s.presence == .conditional && !s.condHolds)) } } pol ep m
 
 /-- Precedence rules of clause 10.5 (NGAP instance). -/
 @[req "REQ-38413-10.5-001" "REQ-38413-10.5-002" "REQ-38413-10.5-003"]

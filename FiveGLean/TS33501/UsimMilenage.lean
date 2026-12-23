@@ -143,7 +143,6 @@ def arpfAv (k opc rand sqn amf : Octets) : ArpfQuintet :=
 def setSeparationBit (amf : Octets) : Octets := (amf.headD 0 ||| 0x80) :: amf.drop 1
 
 /-- A vector for EAP-AKA' or 5G AKA has an AUTN whose separation bit is 1. -/
-@[req "REQ-33501-6.1.3.1-001"]
 theorem arpfAv_separation_bit (k opc rand sqn amf : Octets) (hs : sqn.length = 6)
     (h5 : (f5 k opc rand).length = 6) :
     separationBit (arpfAv k opc rand sqn (setSeparationBit amf)).autn = true := by
@@ -168,7 +167,9 @@ def arpfHeAv (k opc rand sqn amf snn : Octets) : HeAv :=
   let v := arpfAv k opc rand sqn (setSeparationBit amf)
   udmHeAv rand v.autn v.xres v.ck v.ik snn
 
-/-- EAP-AKA': the ARPF derives CK' and IK' from the CK and IK it computes from K. -/
+/-- EAP-AKA': the ARPF first generates a vector whose AMF has the separation bit set, then
+derives CK' and IK' from the CK and IK it computes from K. -/
+@[req "REQ-33501-6.1.3.1-001"]
 def arpfAvPrime (k opc rand sqn amf snn : Octets) : Option AvPrime :=
   let v := arpfAv k opc rand sqn (setSeparationBit amf)
   udmAvPrime rand v.autn v.xres v.ck v.ik snn

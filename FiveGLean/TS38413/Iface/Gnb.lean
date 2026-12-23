@@ -263,6 +263,13 @@ def allowedPniNpnOf (dec : OpenDec) (mrl : Val) : Option Val :=
 contained in the DOWNLINK NAS TRANSPORT message (REQ-38413-8.6.2.2-009). -/
 def cagAccessAllowed (ue : UeCtx) : Bool := ue.allowedPniNpn.isSome
 
+/-- With neither a Mobility Restriction List in the DOWNLINK NAS TRANSPORT message nor
+stored mobility restriction information, no roaming and no access restriction apply to the UE
+(PNI-NPN mobility has its own rule, `General.cagAccessAllowed`). -/
+@[req "REQ-38413-8.6.2.2-008"]
+def noMobilityRestriction (m : NgMsg) (ue : UeCtx) : Bool :=
+  !m.has idMobilityRestrictionList && ue.mrl.isNone
+
 /-- CE-mode-B restriction information applies only when neither the received nor the stored
 Enhanced Coverage Restriction is "restricted". -/
 def ceModeBAllowed (m : NgMsg) (ue : UeCtx) : Bool :=
@@ -271,11 +278,11 @@ def ceModeBAllowed (m : NgMsg) (ue : UeCtx) : Bool :=
 /-- Store the information received in DOWNLINK NAS TRANSPORT in the UE context: the Mobility
 Restriction List overwrites the stored one, the other IEs are stored when present
 (and supported where the specification says so); stored values otherwise stay. -/
-@[req "REQ-38413-8.6.2.2-003" "REQ-38413-8.6.2.2-008" "REQ-38413-8.6.2.2-012"
-  "REQ-38413-8.6.2.2-013" "REQ-38413-8.6.2.2-014" "REQ-38413-8.6.2.2-015"
-  "REQ-38413-8.6.2.2-017" "REQ-38413-8.6.2.2-018" "REQ-38413-8.6.2.2-019"
-  "REQ-38413-8.6.2.2-020" "REQ-38413-8.6.2.2-021" "REQ-38413-8.6.2.2-024"
-  "REQ-38413-8.6.2.2-025" "REQ-38413-8.6.2.2-026" "REQ-38413-8.6.2.2-009"]
+@[req "REQ-38413-8.6.2.2-003" "REQ-38413-8.6.2.2-012" "REQ-38413-8.6.2.2-013"
+  "REQ-38413-8.6.2.2-014" "REQ-38413-8.6.2.2-015" "REQ-38413-8.6.2.2-017"
+  "REQ-38413-8.6.2.2-018" "REQ-38413-8.6.2.2-019" "REQ-38413-8.6.2.2-020"
+  "REQ-38413-8.6.2.2-021" "REQ-38413-8.6.2.2-024" "REQ-38413-8.6.2.2-025"
+  "REQ-38413-8.6.2.2-026"]
 def applyDl (cfg : GnbCfg) (m : NgMsg) (ue : UeCtx) : UeCtx :=
   let sup (id : Nat) (old : Option Val) : Option Val :=
     match m.find? id with
@@ -427,9 +434,8 @@ def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
     let name := match m'.find? idAMFName with
       | some (.chars n) => if m.has idExtendedAMFName && cfg.supports idExtendedAMFName then none else some n
       | _ => none
-    let ext := match m.find? idExtendedAMFName with
-      | some (.chars n) => if cfg.supports idExtendedAMFName then some n else none
-      | _ => none
+    let ext := if cfg.supports idExtendedAMFName
+      then (m.find? idExtendedAMFName).bind extendedNameOf else none
     let backups := items.filterMap fun i =>
       if i.extBackup.isSome && cfg.supports idExtendedBackupAMFName then none else i.backup.map Val.chars
     let extBackups := if cfg.supports idExtendedBackupAMFName then items.filterMap (·.extBackup) else []
@@ -438,14 +444,16 @@ def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
                 servedGuamis := gs, plmnSupport := ps, backupAmfs := backups, extBackupAmfs := extBackups,
                 snpnSupport := snpnItems cfg pitems,
                 plmnSupportList := m'.find? idPLMNSupportList,
-                guamiType := (m.find? idGUAMIType),
+                guamiType := (m'.find? idServedGUAMIList).bind (servedGuamiTypesOf cfg.decodeOpen),
                 iabSupported := m.has idIABSupported && cfg.supports idIABSupported,
                 mobileIabSupported := m.has idMobileIABSupported && cfg.supports idMobileIABSupported,
                 unavailable := [], overloads := [], amfOverloaded := false }
     let (st2, rel) := if agree then (st1, []) else
       let (s, o) := releaseConns st1 st1.conns; (s, o)
     (st2, rel ++ [eff .setupDone] ++
-      uses cfg m' [idPLMNSupportList] [idIABSupported, idMobileIABSupported, idGUAMIType, idExtendedAMFName])
+      -- the GUAMI Types are stored and used for further AMF selection (not only if supported)
+      (st1.guamiType.toList.map fun t => eff (.useIe m.ep idGUAMIType t)) ++
+      uses cfg m' [idPLMNSupportList] [idIABSupported, idMobileIABSupported, idExtendedAMFName])
   | _, _ => (st, [eff (.procedureFailed .ngSetup)])
 
 /-- NG SETUP FAILURE: the Time to Wait is respected before a new setup. -/
@@ -546,9 +554,9 @@ def onAmfCfgUpdate (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
     let name := match m.find? idAMFName with
       | some (.chars n) => if m.has idExtendedAMFName && cfg.supports idExtendedAMFName then st.amfName else some n
       | _ => st.amfName
-    let ext := match m.find? idExtendedAMFName with
-      | some (.chars n) => if cfg.supports idExtendedAMFName then some n else st.amfExtName
-      | _ => st.amfExtName
+    let ext := match (m.find? idExtendedAMFName).bind extendedNameOf with
+      | some n => if cfg.supports idExtendedAMFName then some n else st.amfExtName
+      | none => st.amfExtName
     let st' : GnbState :=
       { st with amfName := name, amfExtName := ext,
                 servedGuamis := (served.map (·.map (·.guami))).getD st.servedGuamis,
@@ -561,6 +569,9 @@ def onAmfCfgUpdate (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
                 plmnSupport := (plmnItems.map fun l => (l.filter (·.nid.isNone)).map (·.plmn)).getD st.plmnSupport,
                 snpnSupport := (plmnItems.map (snpnItems cfg)).getD st.snpnSupport,
                 plmnSupportList := (m.find? idPLMNSupportList).or st.plmnSupportList,
+                -- the new served GUAMI list replaces the GUAMI Types as well
+                guamiType := if served.isSome
+                  then (m.find? idServedGUAMIList).bind (servedGuamiTypesOf dec) else st.guamiType,
                 tnl := (st.tnl.filter fun a => !removed.contains a) ++ newAssocs }
     let ack := mkMsg .amfConfigurationUpdate .successful
       ((if ok.isEmpty then [] else

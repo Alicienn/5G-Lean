@@ -97,9 +97,46 @@ def GnbState.srcIds (s : GnbState) (m : NgMsg) : Bool :=
 /-- Ignore a message or input. -/
 def ign (s : GnbState) (why : IgnoreReason) : Res := (s, [], [.inr (.ignored why)])
 
-/-- The directives of the rules of a message for the NG-RAN node. -/
+/-- The items of a Data Forwarding Response DRB List that contain the *DL Forwarding UP TNL
+Information* (component 1), or `none` when no item does. -/
+def drbsWithDlForwarding : Val → Option Val
+  | .seqOf items =>
+      match items.filter (fun
+        | .seq (_ :: some _ :: _) _ => true
+        | _ => false) with
+      | [] => none
+      | l => some (.seqOf l)
+  | _ => none
+
+/-- In an intra-system handover the source node considers that the target accepts the downlink
+forwarding of each DRB of the HANDOVER COMMAND for which the DL Forwarding UP TNL Information
+is present (8.4.1.2). -/
+@[req "REQ-38413-8.4.1.2-008"]
+def dlForwardingDrbDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
+  if m.handoverType? == some hoIntra5gs then
+    (applyRules cfg.codec cfg.supports .ran (handoverCommandRules.filter (·.key == "hcDlFwdDrb"))
+      m).filterMap fun d =>
+        match d.vals.filterMap drbsWithDlForwarding with
+        | [] => none
+        | vs => some { d with vals := vs }
+  else []
+
+/-- In an inter-system handover with direct data forwarding the source node considers that the
+target eNB accepts the downlink forwarding of the E-RABs of the Data Forwarding Response E-RAB
+List (8.4.1.2). -/
+@[req "REQ-38413-8.4.1.2-009"]
+def dlForwardingERabDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
+  if m.handoverType?.any (· != hoIntra5gs) then
+    applyRules cfg.codec cfg.supports .ran (handoverCommandRules.filter (·.key == "hcDlFwdERab")) m
+  else []
+
+/-- The directives of the rules of a message for the NG-RAN node; the DL forwarding rules of
+the HANDOVER COMMAND apply only for the Handover Type of their sentence. -/
 def ranDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ GnbOut) :=
-  (applyRules cfg.codec cfg.supports .ran rules m).map fun d => .inr (.directive d)
+  ((applyRules cfg.codec cfg.supports .ran rules m).flatMap fun d =>
+    if d.key == "hcDlFwdDrb" then dlForwardingDrbDirs cfg m
+    else if d.key == "hcDlFwdERab" && (dlForwardingERabDirs cfg m).isEmpty then []
+    else [d]).map fun d => .inr (.directive d)
 
 /-- All the rules of the mobility procedures. -/
 def allRules : List Rule :=
@@ -339,12 +376,23 @@ def ceModeBIgnoredKeys (m : NgMsg) : List String :=
 def markIgnored (ign : List String) (d : Directive) : Directive :=
   if ign.contains d.key then { d with handling := .ignore } else d
 
+/-- In an intra-system handover, a Direct Forwarding Path Availability IE ("direct path
+available") of a Handover Request Transfer makes the target node, if supported, assign the UP
+transport layer information for direct data forwarding (8.4.2.2). -/
+@[req "REQ-38413-8.4.2.2-028"]
+def directForwardingDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
+  if m.handoverType? == some hoIntra5gs then
+    applyRules cfg.codec cfg.supports .ran
+      (handoverRequestRules.filter (·.key == "hoDirectFwdPath")) m
+  else []
+
 /-- The directives of the HANDOVER REQUEST rules for the target NG-RAN node: the IEs that the
 specification asks the node to ignore are reported with the handling `ignore`. -/
 @[req "REQ-38413-8.4.2.2-088"]
 def hoDirs (cfg : Cfg) (m : NgMsg) : List (NgMsg ⊕ GnbOut) :=
   let ign := mdtIgnoredKeys cfg.codec m ++ ceModeBIgnoredKeys m
-  (applyRules cfg.codec cfg.supports .ran handoverRequestRules m).map fun d =>
+  ((applyRules cfg.codec cfg.supports .ran handoverRequestRules m).filter fun d =>
+    d.key != "hoDirectFwdPath" || !(directForwardingDirs cfg m).isEmpty).map fun d =>
     .inr (.directive (markIgnored ign d))
 
 /-- The directives of the PATH SWITCH REQUEST ACKNOWLEDGE rules for the NG-RAN node. -/
@@ -356,8 +404,7 @@ def psDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ GnbOut)
 the Mobility Restriction List is absent (except for the PNI-NPN mobility), none when one of the
 QoS flows includes the particular ARP value; roaming or access to CAG cells is allowed only
 if the Allowed PNI-NPN List is present. -/
-@[req "REQ-38413-8.4.2.2-034" "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-036"
-  "REQ-38413-8.4.2.2-037"]
+@[req "REQ-38413-8.4.2.2-034" "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-036"]
 def accessRestrictionsOf (cfg : Cfg) (m : NgMsg) : Bool × Bool :=
   (m.has idMobilityRestrictionList && !cfg.arpExempt m, cfg.allowedPniNpn m)
 

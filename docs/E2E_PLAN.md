@@ -160,14 +160,14 @@ failure cases are in the proofs.
 
 * **Procedure:** TS 23.401 5.3.2.1, 5.3.4, 5.3.5; TS 24.301 4.4, 5.4, 5.5.1, 5.6; TS 33.401 6.1,
   7.2.
-* **Bricks:** S1AP codec, GTPv2-C codec and presence tables, PFCP, GTP-U, the S6a AVP table,
-  MILENAGE, the EPS KDFs, 128-EEA2 and 128-EIA2.
+* **Bricks:** S1AP, NAS (TS 24.301), GTPv2-C (with its presence tables), PFCP and GTP-U codecs,
+  the S6a AVP table, MILENAGE, the EPS KDFs, 128-EEA2 and 128-EIA2.
 * **Observable:** see "What agrees in EPS" in [INTEROP.md](INTEROP.md).
 * **Failures tested:** wrong vector, challenge, response, MAC, NAS COUNT, short MAC, K_eNB,
-  capability, tunnel, UE address, GTPv2-C sequence number, TEID and missing IE (mutations); a wrong
-  key and an unknown APN (captures).
-* **Does not prove:** anything on the content of the NAS messages that needs a TS 24.301 codec,
-  S1 handover, the radio side.
+  capability, tunnel, UE address, APN, bearer identity, S-TMSI, unknown NAS IEI, GTPv2-C sequence
+  number, TEID and missing IE (mutations); a wrong key and an unknown APN (captures).
+* **Does not prove:** the coding inside the NAS information elements beyond those compared, the
+  EPS NAS state machines on these messages, S1 handover, the radio side.
 
 ### `E2E-EPS-INTERWORKING`
 
@@ -186,8 +186,8 @@ GUTI mapping of TS 23.003 2.10.2 (`FiveGLean/TS23003/Guti.lean`) and the procedu
 2. **The other scenarios against free5GC** (registration with user plane and paging need its UPF,
    hence a kernel with the gtp5g module); the handovers and the UE-triggered service request are done.
 3. **A QoS flow added by a policy change**, and a handover that is cancelled or refused.
-4. **A codec of the TS 24.301 messages**, so that the EPS replay compares what the NAS messages
-   carry.
+4. **The EPS NAS machines of `FiveGLean/TS24301`** on the decoded NAS messages of the EPS
+   captures.
 5. **Roaming** with two PLMNs and SEPP (TS 33.501 13, TS 29.573 N32), then IMS and emergency
    sessions.
 

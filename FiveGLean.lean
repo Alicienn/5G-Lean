@@ -1145,6 +1145,7 @@ import FiveGLean.RanAp.Tests
 import FiveGLean.TS38413.Basic
 import FiveGLean.TS38413.Procedure
 import FiveGLean.TS38413.Criticality
+import FiveGLean.TS38413.Establishment
 import FiveGLean.TS38413.ApId
 import FiveGLean.TS38413.CriticalityTests
 import FiveGLean.TS38413.Message
@@ -1263,6 +1264,8 @@ import FiveGLean.TS24301.AttachRejectTests
 import FiveGLean.TS24301.AttachMore
 import FiveGLean.TS24301.AttachCombined
 import FiveGLean.TS24301.AttachCombinedTests
+import FiveGLean.TS24301.Codec.Message
+import FiveGLean.TS24301.Codec.Tables
 import FiveGLean.TS24301.Machine.Common
 import FiveGLean.TS24301.Machine.Mme
 import FiveGLean.TS24301.Machine.MmeProofs

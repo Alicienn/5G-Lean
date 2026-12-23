@@ -255,4 +255,17 @@ private def multiCp : MultiCpUpState :=
 example : matchField (some { value := 0x0A010000, mask := some 0xFFFF0000 }) 0x0A010005 = true := by
   decide
 
+-- DDPN: only the first discarded downlink packet of a PDR is notified
+private def ddpnSession : ForwardingSession :=
+  { seid := 1, kind := .pduSession, rat := .fiveGc, interface := .sxb
+    pdrs := [{ pdrId := 1, precedence := 10, dir := .downlink, pdi := {}, farId := some 1 }]
+    fars := [{ farId := 1, applyAction := { drop := true, ddpn := true } }] }
+
+private def ddpnFirst : PacketHandlingResult := handlePacketInSession fullCaps ddpnSession sampleDlPkt
+
+#guard ddpnFirst.farOutput.map (·.notifications) == some [.firstDlDiscardedSdf]
+
+#guard (ddpnFirst.updatedSession.bind fun s =>
+  (handlePacketInSession fullCaps s sampleDlPkt).farOutput.map (·.notifications)) == some []
+
 end FiveGLean.TS29244.Forwarding

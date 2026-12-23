@@ -39,13 +39,6 @@ inductive AuthMethod where
   | fiveGAka
   deriving DecidableEq, Repr
 
-def mandatoryMethods : List AuthMethod := [.eapAkaPrime, .fiveGAka]
-
-/-- Whatever method the home network selects, the UE and the serving network support it. -/
-@[req "REQ-33501-6.1.1.1-002"]
-theorem every_method_supported (m : AuthMethod) : m ∈ mandatoryMethods := by
-  cases m <;> simp [mandatoryMethods]
-
 /-- The subscriber identifier in the request: a SUCI or a SUPI. -/
 @[req "REQ-33501-6.1.2-005" "REQ-33501-6.1.2-006"]
 inductive SubscriberId where

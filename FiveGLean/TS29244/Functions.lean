@@ -853,7 +853,7 @@ def isFteidReqAllowed (req : PdrAllocReq) : Bool :=
 Establishment or Modification Request (clauses 5.5.1 and 5.5.3). Supports
 `CHOOSE`, `CHOOSE ID` sharing, redundant transmission F-TEIDs, and restoration
 re-establishment. -/
-@[req "REQ-29244-5.5.3-005"]
+@[req "REQ-29244-5.5.3-005" "REQ-29244-5.5.1-003"]
 def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
     (reqs : List PdrAllocReq) : FteidAllocResult :=
   let rec go (p : FteidPool) (chooseMap : List (Nat × FTeid))
@@ -887,8 +887,16 @@ def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
             let (p', f) := allocateFreshFteid p seid r.pdrId r.trafficEndpointId r.localFteidReq.redundant
             go p' (assocSet chooseMap cid f) ((r.pdrId, f) :: acc) rest
         | none =>
-          let (p', f) := allocateFreshFteid p seid r.pdrId r.trafficEndpointId r.localFteidReq.redundant
-          go p' chooseMap ((r.pdrId, f) :: acc) rest
+          -- PDRs that refer to one Traffic Endpoint use its F-TEID
+          match r.trafficEndpointId.bind fun t => p.bindings.find? fun b =>
+              b.seid == seid && b.trafficEndpointIds.contains t &&
+                b.fteid.redundant == r.localFteidReq.redundant with
+          | some b =>
+            let p' := shareBindingWithPdr p b.fteid.teid r.pdrId
+            go p' chooseMap ((r.pdrId, b.fteid) :: acc) rest
+          | none =>
+            let (p', f) := allocateFreshFteid p seid r.pdrId r.trafficEndpointId r.localFteidReq.redundant
+            go p' chooseMap ((r.pdrId, f) :: acc) rest
   go pool [] [] reqs
 
 /-- Remove a PDR reference from all F-TEID bindings and free any binding that
@@ -902,13 +910,13 @@ def releasePdrFteid (pool : FteidPool) (seid : Seid) (pdrId : RuleId) : FteidPoo
     else some b
   { pool with bindings := updated }
 
-/-- Remove a Traffic Endpoint reference and free any binding that no longer has
-any referencing PDR or Traffic Endpoint (clause 5.5.3). -/
+/-- Remove a Traffic Endpoint and free its F-TEID. The PDRs that referred to the Traffic
+Endpoint are deleted with it (clause 5.2.1A.2), so they no longer hold the F-TEID. -/
 def releaseTrafficEndpointFteid (pool : FteidPool) (seid : Seid) (teId : Nat) : FteidPool :=
   let updated := pool.bindings.filterMap fun b =>
-    if b.seid == seid then
+    if b.seid == seid && b.trafficEndpointIds.contains teId then
       let remainingTes := b.trafficEndpointIds.filter (· != teId)
-      if b.pdrIds.isEmpty && remainingTes.isEmpty then none
+      if remainingTes.isEmpty then none
       else some { b with trafficEndpointIds := remainingTes }
     else some b
   { pool with bindings := updated }
@@ -916,6 +924,35 @@ def releaseTrafficEndpointFteid (pool : FteidPool) (seid : Seid) (teId : Nat) : 
 /-- Delete a PFCP session and free all F-TEIDs assigned to it (clause 5.5.3). -/
 def releaseSessionFteids (pool : FteidPool) (seid : Seid) : FteidPool :=
   { pool with bindings := pool.bindings.filter (fun b => b.seid != seid) }
+
+/-- What a request removes from a session. -/
+inductive FteidRemoval where
+  | pdr (id : RuleId)
+  | trafficEndpoint (id : Nat)
+  | session
+  deriving DecidableEq, Repr
+
+/-- On a request to remove a PDR or a Traffic Endpoint, or to delete a PFCP session, the UP
+function frees the F-TEIDs that no PDR, Traffic Endpoint or session still uses. -/
+@[req "REQ-29244-5.5.3-006"]
+def releaseFteids (pool : FteidPool) (seid : Seid) : FteidRemoval → FteidPool
+  | .pdr id => releasePdrFteid pool seid id
+  | .trafficEndpoint id => releaseTrafficEndpointFteid pool seid id
+  | .session => releaseSessionFteids pool seid
+
+/-- The CP function asks the UP function to allocate the F-TEID by setting the CHOOSE flag in
+the Local F-TEID IE of the PDR, or, with `redundant`, in the Local F-TEID for Redundant
+Transmission IE. -/
+@[req "REQ-29244-5.5.3-001" "REQ-29244-5.5.3-007"]
+def cpRequestFteid (pdrId : RuleId) (redundant : Bool := false) : PdrAllocReq :=
+  { pdrId := pdrId, localFteidReq := { choose := true, redundant := redundant } }
+
+/-- To have one F-TEID for several PDRs of one request, the CP function sets CHOOSE in each
+of them with the same CHOOSE ID. -/
+@[req "REQ-29244-5.5.3-002" "REQ-29244-5.5.3-003" "REQ-29244-5.5.3-004"]
+def cpRequestSharedFteid (pdrIds : List RuleId) (chooseId : Nat) : List PdrAllocReq :=
+  pdrIds.map fun id =>
+    { pdrId := id, localFteidReq := { choose := true, chooseId := some chooseId } }
 
 /-! ## Clause 5.6: PFCP Session Handling -/
 

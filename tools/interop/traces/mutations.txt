@@ -121,7 +121,7 @@ replace eps_session 73 eps.mac 075d220002f070c1 075d220002f070c0
 duplicate eps_session 88 eps.count
 replace eps_session 183 eps.short-mac c703b46b c703b46c
 replace eps_wrong_key 66 eps.failure-cause 075c14 075c15
-replace eps_wrong_key 67 eps.nas-plain 020754 020454
+replace eps_wrong_key 67 eps.nas-decode 020754 020454
 
 # EPS, what the MME gives the eNB: K_eNB, the UE security capabilities, the SGW tunnel, and a
 # message that lacks a mandatory IE
@@ -142,3 +142,12 @@ replace eps_session 122 eps.tunnel ac1e0032 ac1e0033
 replace eps_session 123 eps.tunnel 010000000001ac1e0032 010000000009ac1e0032
 replace eps_session 130 eps.tunnel 30ff0054000000f1 30ff0054000000f2
 replace eps_session 130 eps.ue-ip 0a2d00020a2d0001 0a2d00090a2d0001
+
+# EPS NAS content: another APN, bearer identity or UE address than on S11 and S1AP, an IEI that
+# the message does not have (the flipped octets are ciphered ones), and another S-TMSI in a
+# paging than that of the GUTI
+replace eps_session 88 eps.apn dce65c006440 dce65d006440
+replace eps_session 112 eps.bearer-id 8ad5a8bcc1 8ad5a8bcd1
+replace eps_session 112 eps.ue-ip 62be89282e 62be89282f
+replace eps_session 76 eps.nas-ie-known f400821960 f400821967
+replace eps_session 181 eps.guti c0000006 c0000007

@@ -67,6 +67,58 @@ theorem EiContent.toMsg_ids (c : EiContent) (a r : Nat) (m : NgMsg) (h : c.ids =
     simp [h, mkMsg, NgMsg.lift, NgMsg.find?, ie, nat?, idAMFUENGAPID, idRANUENGAPID, idCause,
       idCriticalityDiagnostics, idFiveGSTMSI]
 
+/-- Every ERROR INDICATION among the outputs carries the AMF UE NGAP ID `a` and the RAN UE
+NGAP ID `r`. -/
+def EiKeepsIds {α : Type} (a r : Nat) (o : List (NgMsg ⊕ α)) : Prop :=
+  ∀ e ∈ o.filterMap Sum.getLeft?, e.ep = .errorIndication → e.amfUeId = some a ∧ e.ranUeId = some r
+
+theorem resetAckMsg_ep (echo : Bool) (s : ResetScope) : (resetAckMsg echo s).ep = .ngReset := by
+  cases s <;> rfl
+
+set_option maxHeartbeats 1000000 in
+/-- In reaction to a message that carries both UE NGAP IDs, every ERROR INDICATION sent by the
+NG-RAN node carries them. -/
+@[req "REQ-38413-8.7.5.2-002"]
+theorem gnb_onMsg_eiKeeps (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (a r : Nat)
+    (ha : m.amfUeId = some a) (hr : m.ranUeId = some r) :
+    EiKeepsIds a r (Gnb.onMsg cfg st m).2 := by
+  intro e he hep
+  unfold Gnb.onMsg at he
+  split at he
+  all_goals (try split at he)
+  all_goals
+    simp only [Gnb.onPaging, Gnb.onMulticastPaging, Gnb.onReroute, Gnb.onSetupResponse, Gnb.onSetupFailure, Gnb.onRanCfgAck, Gnb.onRanCfgFailure, Gnb.onAmfCfgUpdate, Gnb.onReset, Gnb.onResetAck, Gnb.onErrorIndication, Gnb.onStatusIndication, Gnb.onOverloadStart, Gnb.onOverloadStop, Gnb.onRemovalResponse, Gnb.onRemovalFailure, Gnb.onDownlinkSon, Gnb.onDlNas, Gnb.incompatible] at he
+  all_goals (repeat' split at he)
+  all_goals
+    simp [Gnb.send, Gnb.eff, Gnb.uses, Gnb.releaseConns, Gnb.eiFor, List.filterMap_map,
+      List.filterMap_append, Function.comp_def] at he
+  all_goals first
+    | exact EiContent.toMsg_ids _ a r _ (by simp_all [ueIdsOf]) he
+    | (subst he; simp [Gnb.amfUpdateFailureMsg, resetAckMsg_ep, mkMsg, NgMsg.lift] at hep; done)
+    | (simp [Option.bind_eq_some_iff] at he; done)
+
+set_option maxHeartbeats 1000000 in
+/-- In reaction to a message that carries both UE NGAP IDs, every ERROR INDICATION sent by the
+AMF carries them. -/
+@[req "REQ-38413-8.7.5.2-002"]
+theorem amf_onMsg_eiKeeps (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (a r : Nat)
+    (ha : m.amfUeId = some a) (hr : m.ranUeId = some r) :
+    EiKeepsIds a r (Amf.onMsg cfg st m).2 := by
+  intro e he hep
+  unfold Amf.onMsg at he
+  split at he
+  all_goals (try split at he)
+  all_goals
+    simp only [Amf.onInitialUe, Amf.onUplinkNas, Amf.onNasNonDelivery, Amf.onSetupRequest, Amf.onRanCfgUpdate, Amf.onCfgUpdateAck, Amf.onCfgUpdateFailure, Amf.onReset, Amf.onResetAck, Amf.onErrorIndication, Amf.onRemovalRequest, Amf.onUplinkSon, Amf.incompatible, Amf.checkIds] at he
+  all_goals (repeat' split at he)
+  all_goals
+    simp [Amf.send, Amf.eff, Amf.uses, Amf.releaseConns, Amf.eiFor, List.filterMap_map,
+      List.filterMap_append, Function.comp_def] at he
+  all_goals first
+    | exact EiContent.toMsg_ids _ a r _ (by simp_all [ueIdsOf]) he
+    | (subst he; simp [Amf.setupFailureMsg, Amf.ranUpdateFailureMsg, resetAckMsg_ep, mkMsg, NgMsg.lift] at hep; done)
+    | (obtain ⟨_, _, _, _, _, h⟩ := he; split at h <;> cases h)
+
 /-! ## NG Setup precedes UE-associated procedures -/
 
 /-- No INITIAL UE MESSAGE before the NG Setup is done. -/
@@ -501,10 +553,10 @@ theorem ran_node_name_stored (dec : OpenDec) (m : NgMsg) (old : RanInfo) (n : Li
   simp [Amf.ranInfoOf, h]
 
 /-- An Extended RAN Node Name received is stored and is the name by which the node is known,
-whatever RAN Node Name comes with it. -/
-@[req "REQ-38413-8.7.2.2-007"]
+whatever RAN Node Name comes with it (NG SETUP REQUEST and RAN CONFIGURATION UPDATE). -/
+@[req "REQ-38413-8.7.1.2-010" "REQ-38413-8.7.2.2-007"]
 theorem extended_ran_node_name_used (dec : OpenDec) (m : NgMsg) (old : RanInfo) (n : List Nat)
-    (h : m.find? idExtendedRANNodeName = some (.chars n)) :
+    (h : (m.find? idExtendedRANNodeName).bind extendedNameOf = some n) :
     Amf.RanInfo.displayName (Amf.ranInfoOf dec m old) = some n := by
   simp [Amf.ranInfoOf, Amf.RanInfo.displayName, h]
 
