@@ -7260,6 +7260,24 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.PathSwitch.uuUnavailableCode`
 
+## AMB-2458701
+
+- **TS / clause**: TS 24.587 clause 6.1.2.2.4
+- **Issue**: When a service oriented establishment request (no target user info) is answered by several target UEs, the text creates one link context per accepting UE but does not say what happens when the same UE accepts twice, for example after a retransmission of the request.
+- **Interpretation chosen**: An ACCEPT from a layer-2 ID that already answered the same request is ignored, so one peer gives one link.
+- **Alternatives**: a second link to the same peer, or replacing the first one.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24587.Link.onAccept`
+
+## AMB-2458702
+
+- **TS / clause**: TS 24.587 clauses 6.1.2.2.3, 6.1.2.7.2, 6.1.2.7.3
+- **Issue**: The text speaks of the "2 MSBs" and "2 LSBs" of the K_NRP ID. Abbreviation 3.2 defines MSB as "Most Significant 8 Bits" and clauses 8.4.20 and 8.4.21 carry 16 bits each, so a half of the 32-bit K_NRP ID is two octets, not two bits.
+- **Interpretation chosen**: 16 bits per half.
+- **Alternatives**: two bits (which would not fit the information elements).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24587.Link.newKnrpId`, `FiveGLean.TS24587.Link.knrpIdAtTarget`
+
 ## AMB-2455406
 
 - **TS / clause**: TS 24.554 clause 8b.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-557)
