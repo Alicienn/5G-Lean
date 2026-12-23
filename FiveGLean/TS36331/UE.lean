@@ -386,8 +386,7 @@ def onHandoverToEutra (type : HandoverType) (r : Reconfig) (t304 : Fin 8) : Reac
 
 /-- `MobilityFromEUTRACommand` (clause 5.4.3.3): stop T310 and T316, start T304
 when the command carries it, and access the target RAT. -/
-@[req "REQ-36331-5.4.3.3-003" "REQ-36331-5.4.3.3-005" "REQ-36331-5.4.3.3-009"
-  "REQ-36331-5.4.3.3-011"]
+@[req "REQ-36331-5.4.3.3-003" "REQ-36331-5.4.3.3-005"]
 def onMobilityFromEutra (s : UE) (c : MobilityCmd) : Reaction :=
   ({ s with outgoing := some c, outOfSync := 0, inSync := 0 },
     [.stop .t310, .stop .t316] ++
@@ -413,8 +412,7 @@ def onMobilitySuccess (cfg : Config) (ctx : TCtx T) (s : UE) (c : MobilityCmd) :
 
 /-- Failure of mobility from E-UTRA (clause 5.4.3.5): stop T304, report a failed
 CS fallback, keep the source configuration and initiate re-establishment. -/
-@[req "REQ-36331-5.4.3.5-002" "REQ-36331-5.4.3.5-003" "REQ-36331-5.4.3.5-004"
-  "REQ-36331-5.4.3.5-006"]
+@[req "REQ-36331-5.4.3.5-002" "REQ-36331-5.4.3.5-003" "REQ-36331-5.4.3.5-006"]
 def onMobilityFailure (cfg : Config) (s : UE) (c : MobilityCmd) : Reaction :=
   let r := initiateReestablishment cfg s .handoverFailure
   (r.1, r.2.1, (if c.csFallback then [.upper .csFallbackFailure] else []) ++ r.2.2)

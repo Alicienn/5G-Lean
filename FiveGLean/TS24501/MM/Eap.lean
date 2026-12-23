@@ -53,14 +53,12 @@ inductive PrimaryAuth where
   deriving DecidableEq, Repr
 
 /-- The UE and the AMF support both procedures (clause 5.4.1.1). -/
-@[req "REQ-24501-5.4.1.1-001"]
 def supportedPrimaryAuth : List PrimaryAuth := [.fiveGAka, .eap]
 
 /-- The AMF sets the retransmission timer of the EAP authenticator
 (IETF RFC 3748 clause 4.3) to an infinite value: `none` is "never". The
 retransmissions of an EAP-request are those of the AUTHENTICATION REQUEST by
 T3560 (clause 5.4.1.2.4.4), which repeat the same message. -/
-@[req "REQ-24501-5.4.1.2.1-001"]
 def authenticatorRetransmission : Option Nat := none
 
 /-! ## Messages -/
@@ -106,7 +104,6 @@ inductive Ul where
 
 /-- The ABBA value of this release: length 2 and contents 0000H (clause
 5.4.1.2.4.2). -/
-@[req "REQ-24501-5.4.1.2.4.2-004"]
 def abba : Bytes := Aka.abbaThisRelease
 
 /-- The entity that runs the UE side of the procedure. -/
@@ -150,7 +147,6 @@ inductive PeerResult where
 /-- The EAP method on the UE side: the UE may support acting as peer of
 EAP-AKA', of EAP-TLS, of another method that supports mutual authentication,
 or of EAP-TTLS. -/
-@[req "REQ-24501-5.4.1.2.3.1-001" "REQ-24501-5.4.1.2.3A.1-001" "REQ-24501-5.4.1.2.3A.2-001"]
 abbrev Peer := PeerCtx → Bytes → PeerResult
 
 /-- The key derivations of TS 33.501: K_AUSF from the EMSK or the MSK, K_SEAF
@@ -197,11 +193,6 @@ K_AUSF from the EMSK and K_SEAF from K_AUSF; the AAA server generates the MSK
 (clauses 5.4.1.2.2.5, 5.4.1.2.3.1, 5.4.1.2.3A.1). The AUSF may support EAP-AKA',
 EAP-TLS, other methods, EAP-TTLS, and for N5GC and AUN3 devices at least one
 method of TS 33.501 annex O or Z. -/
-@[req "REQ-24501-5.4.1.2.3.1-002" "REQ-24501-5.4.1.2.3.1-003" "REQ-24501-5.4.1.2.3.1-009"
-  "REQ-24501-5.4.1.2.3.1-010" "REQ-24501-5.4.1.2.3.1-015" "REQ-24501-5.4.1.2.3A.1-002"
-  "REQ-24501-5.4.1.2.3A.1-003" "REQ-24501-5.4.1.2.3A.1-009" "REQ-24501-5.4.1.2.3A.1-010"
-  "REQ-24501-5.4.1.2.3A.1-015" "REQ-24501-5.4.1.2.3A.2-002" "REQ-24501-5.4.1.2.3A.2-003"
-  "REQ-24501-5.4.1.2.3B.1-001" "REQ-24501-5.4.1.2.3C.1-001"]
 structure Ausf (σ : Type) where
   init : σ
   start : σ → Bytes → σ × AusfReply
@@ -281,11 +272,12 @@ notification. An EAP-Request/Identity and an EAP-Request/AKA'-Identity are
 answered with the identity, except that an AT_PERMANENT_REQ is answered with the
 client-error "unable to process packet". -/
 @[req "REQ-24501-5.4.1.2.2.1-001" "REQ-24501-5.4.1.2.2.1-004" "REQ-24501-5.4.1.2.2.2-008"
-  "REQ-24501-5.4.1.2.2.3-001" "REQ-24501-5.4.1.2.2.3-002" "REQ-24501-5.4.1.2.2.3-003"
-  "REQ-24501-5.4.1.2.2.3-008" "REQ-24501-5.4.1.2.2.4-001" "REQ-24501-5.4.1.2.2.4-002"
-  "REQ-24501-5.4.1.2.2.4-003" "REQ-24501-5.4.1.2.2.4-004" "REQ-24501-5.4.1.2.2.6-001"
-  "REQ-24501-5.4.1.2.2.6B-001" "REQ-24501-5.4.1.2.2.6B-002" "REQ-24501-5.4.1.2.2.6B-003"
-  "REQ-24501-5.4.1.2.2.6B-004" "REQ-24501-5.4.1.2.2.6B-005" "REQ-24501-5.4.1.2.2.12-001"]
+  "REQ-24501-5.4.1.2.2.3-001" "REQ-24501-5.4.1.2.2.3-003" "REQ-24501-5.4.1.2.2.3-008"
+  "REQ-24501-5.4.1.2.2.4-001" "REQ-24501-5.4.1.2.2.4-002" "REQ-24501-5.4.1.2.2.4-003"
+  "REQ-24501-5.4.1.2.2.4-004" "REQ-24501-5.4.1.2.2.6-001" "REQ-24501-5.4.1.2.2.6B-001"
+  "REQ-24501-5.4.1.2.2.6B-002" "REQ-24501-5.4.1.2.2.6B-003" "REQ-24501-5.4.1.2.2.6B-004"
+  "REQ-24501-5.4.1.2.2.6B-005" "REQ-24501-5.4.1.2.2.12-001" "REQ-24501-5.4.1.2.2.2-009"
+  "REQ-24501-5.4.1.2.2.2-010"]
 def akaPrimePeer (p : AkaPrimeUe) : Peer := fun ctx body =>
   match p.codec.parseReq body with
   | none => .error (p.codec.encodeRsp (.clientError false))
@@ -343,7 +335,7 @@ structure SrvSt where
 /-- EAP-success: the EMSK or MSK gives K_AUSF (for the AAA server, the AUSF
 derives K_AUSF from the MSK it receives), K_SEAF is derived from K_AUSF and
 provided to the AMF. -/
-@[req "REQ-24501-5.4.1.2.2.5-001" "REQ-24501-5.4.1.2.2.5-002"]
+@[req "REQ-24501-5.4.1.2.2.5-001"]
 def srvSuccess (c : AkaPrimeServer) (v : AkaPrimeVector) : AusfReply :=
   .success (some (c.keys.kseaf (c.keys.kausf v.material))) ⟨none, none⟩
 
@@ -477,6 +469,8 @@ structure UeConfig where
   t3247 : Nat
   /-- Number of ticks in a minute. -/
   ticksPerMinute : Nat
+  /-- T3247 is already running (a timer of TS 24.008). -/
+  t3247Running : Bool := false
   /-- The EAP method uses the credentials of the USIM (EAP-AKA' and EAP-TLS,
   clauses 5.4.1.2.2.11 and 5.4.1.2.3.1): the USIM is then considered invalid and
   the single-registration EMM handling applies on an AUTHENTICATION REJECT. The
@@ -502,8 +496,8 @@ broadcast identity of a non shared cell, or the identity of the valid 5G-GUTI, o
 else of the valid 4G-GUTI, in a shared cell). When operating in SNPN access
 operation mode it is the identity of the selected SNPN (`UeMm.servingNet`),
 whatever the handovers. -/
-@[req "REQ-24501-5.4.1.2.2.2-009" "REQ-24501-5.4.1.2.2.2-010" "REQ-24501-5.4.1.2.2.2-011"
-  "REQ-24501-5.4.1.2.2.2-012" "REQ-24501-5.4.1.2.2.2-013" "REQ-24501-5.4.1.2.2.2-014"]
+@[req "REQ-24501-5.4.1.2.2.2-011" "REQ-24501-5.4.1.2.2.2-012" "REQ-24501-5.4.1.2.2.2-013"
+  "REQ-24501-5.4.1.2.2.2-014"]
 def expectedSnn (cfg : UeConfig) (u : UeMm) : Option Bytes :=
   if cfg.snpnMode then some (cfg.snnOf u.servingNet)
   else some (cfg.snnOf (Aka.servingNetworkId cfg.mobility))
@@ -513,8 +507,6 @@ integrity protection: the configured value, constrained to the range between 30
 minutes and 60 minutes. "If the timer is not running" is checked by the receiver
 of the `startT3247` output, the 5GMM layer that owns T3247 (a timer of
 TS 24.008). -/
-@[req "REQ-24501-5.4.1.2.2.11-016" "REQ-24501-5.4.1.2.3.1-033" "REQ-24501-5.4.1.2.3A.1-027"
-  "REQ-24501-5.4.1.2.3B.1-011" "REQ-24501-5.4.1.2.3C.1-011"]
 def t3247Ticks (cfg : UeConfig) : Nat :=
   max (30 * cfg.ticksPerMinute) (min (60 * cfg.ticksPerMinute) cfg.t3247)
 
@@ -522,10 +514,9 @@ def t3247Ticks (cfg : UeConfig) : Nat :=
 operation mode and the credentials in use (the default UE credentials for
 onboarding services, otherwise those of the selected entry) contain an
 indication to use MSK; otherwise it is the EMSK. -/
-@[req "REQ-24501-5.4.1.2.2.3-003" "REQ-24501-5.4.1.2.2.3-004" "REQ-24501-5.4.1.2.3.1-008"
-  "REQ-24501-5.4.1.2.3.1-011" "REQ-24501-5.4.1.2.3.1-053" "REQ-24501-5.4.1.2.3.1-054"
-  "REQ-24501-5.4.1.2.3A.1-008" "REQ-24501-5.4.1.2.3A.1-011" "REQ-24501-5.4.1.2.3A.1-041"
-  "REQ-24501-5.4.1.2.3A.1-042"]
+@[req "REQ-24501-5.4.1.2.2.3-004" "REQ-24501-5.4.1.2.3.1-008" "REQ-24501-5.4.1.2.3.1-011"
+  "REQ-24501-5.4.1.2.3.1-053" "REQ-24501-5.4.1.2.3.1-054" "REQ-24501-5.4.1.2.3A.1-008"
+  "REQ-24501-5.4.1.2.3A.1-011" "REQ-24501-5.4.1.2.3A.1-041" "REQ-24501-5.4.1.2.3A.1-042"]
 def useMsk (cfg : UeConfig) (u : UeMm) : Bool :=
   cfg.snpnMode && match u.net with
     | .snpn true _ => cfg.defaultCredsMsk
@@ -547,8 +538,6 @@ def kamfOf (cfg : UeConfig) (ab m : Bytes) : Bytes := cfg.keys.kamf ab (kseafOf 
 /-- Create a partial native 5G NAS security context identified by the ngKSI in
 the volatile memory of the ME and store K_AMF in it: it becomes the non-current
 context and the previous non-current context is deleted. -/
-@[req "REQ-24501-5.4.1.2.2.3-005" "REQ-24501-5.4.1.2.2.3-006" "REQ-24501-5.4.1.2.3.1-012"
-  "REQ-24501-5.4.1.2.3.1-013" "REQ-24501-5.4.1.2.3A.1-012" "REQ-24501-5.4.1.2.3A.1-013"]
 def withContext (cfg : UeConfig) (u : UeMm) (ksi : Ksi) (kamf : Bytes) : UeMm :=
   u.modAcc cfg.access fun d => { d with store := d.store.afterAuthentication ksi.value kamf }
 
@@ -560,8 +549,6 @@ def sorKey (a : UeEap) : Option Bytes := a.valid.map (·.1)
 
 /-- The retransmission timers stopped at the first failure are started again
 (clause 5.4.1.2.4.5 items a, e and the end of the clause). -/
-@[req "REQ-24501-5.4.1.2.4.5-004" "REQ-24501-5.4.1.2.4.5-010" "REQ-24501-5.4.1.2.4.5-023"
-  "REQ-24501-5.4.1.2.4.5-024" "REQ-24501-5.4.1.2.4.5-025"]
 def restart (cfg : UeConfig) (l : List UeTimer) : List (TimerCmd UeTimer) :=
   l.map fun t => .start t (cfg.timers t)
 
@@ -605,14 +592,15 @@ update. -/
 @[req "REQ-24501-5.4.1.2.1-002" "REQ-24501-5.4.1.2.2.3-006" "REQ-24501-5.4.1.2.2.4-005"
   "REQ-24501-5.4.1.2.2.4-006" "REQ-24501-5.4.1.2.2.4-007" "REQ-24501-5.4.1.2.3.1-016"
   "REQ-24501-5.4.1.2.3.1-017" "REQ-24501-5.4.1.2.3.1-018" "REQ-24501-5.4.1.2.3A.1-016"
-  "REQ-24501-5.4.1.2.3A.1-017" "REQ-24501-5.4.1.2.3A.1-018" "REQ-24501-5.4.1.2.3A.2-004"
-  "REQ-24501-5.4.1.2.3B.1-005" "REQ-24501-5.4.1.2.3B.1-006" "REQ-24501-5.4.1.2.3B.1-007"
-  "REQ-24501-5.4.1.2.3B.1-008" "REQ-24501-5.4.1.2.3C.1-005" "REQ-24501-5.4.1.2.3C.1-006"
-  "REQ-24501-5.4.1.2.3C.1-007" "REQ-24501-5.4.1.2.3C.1-008" "REQ-24501-5.4.1.2.4.3-001"
-  "REQ-24501-5.4.1.2.4.3-002" "REQ-24501-5.4.1.2.4.3-003" "REQ-24501-5.4.1.2.4.5-001"
-  "REQ-24501-5.4.1.2.4.5-002" "REQ-24501-5.4.1.2.4.5-003" "REQ-24501-5.4.1.2.4.5-004"
-  "REQ-24501-5.4.1.2.4.5-011" "REQ-24501-5.4.1.2.4.5-013" "REQ-24501-5.4.1.2.4.5-014"
-  "REQ-24501-5.4.1.2.4.5-015" "REQ-24501-5.4.1.2.4.5-016" "REQ-24501-5.4.1.2.4.5-017"]
+  "REQ-24501-5.4.1.2.3A.1-017" "REQ-24501-5.4.1.2.3A.1-018" "REQ-24501-5.4.1.2.3B.1-005"
+  "REQ-24501-5.4.1.2.3B.1-006" "REQ-24501-5.4.1.2.3B.1-007" "REQ-24501-5.4.1.2.3B.1-008"
+  "REQ-24501-5.4.1.2.3C.1-005" "REQ-24501-5.4.1.2.3C.1-006" "REQ-24501-5.4.1.2.3C.1-007"
+  "REQ-24501-5.4.1.2.3C.1-008" "REQ-24501-5.4.1.2.4.3-001" "REQ-24501-5.4.1.2.4.3-002"
+  "REQ-24501-5.4.1.2.4.3-003" "REQ-24501-5.4.1.2.4.5-001" "REQ-24501-5.4.1.2.4.5-002"
+  "REQ-24501-5.4.1.2.4.5-003" "REQ-24501-5.4.1.2.4.5-004" "REQ-24501-5.4.1.2.4.5-011"
+  "REQ-24501-5.4.1.2.4.5-013" "REQ-24501-5.4.1.2.4.5-015" "REQ-24501-5.4.1.2.4.5-016"
+  "REQ-24501-5.4.1.2.4.5-017" "REQ-24501-5.4.1.2.2.3-005" "REQ-24501-5.4.1.2.3.1-012"
+  "REQ-24501-5.4.1.2.3.1-013" "REQ-24501-5.4.1.2.3A.1-012" "REQ-24501-5.4.1.2.3A.1-013"]
 def onRequest (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) (ksi : Ksi)
     (ab : Bytes) (eid : Nat) (body : Bytes) :
     (UeMm × UeEap) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
@@ -662,9 +650,10 @@ arrives: it stops T3520, starts again the suspended retransmission timers, and
 considers itself registered for emergency services. -/
 @[req "REQ-24501-5.4.1.2.4.5-019" "REQ-24501-5.4.1.2.4.5-023" "REQ-24501-5.4.1.2.4.5-024"
   "REQ-24501-5.4.1.2.4.5-025" "REQ-24501-5.4.1.2.4.5-026"]
-def networkPassed (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) :
+def networkPassed (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap)
+    (smcReceived : Bool) :
     (UeMm × UeEap) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
-  if cfg.emergency ∧ tc.timers.isRunning .t3520 then
+  if smcReceived ∧ cfg.emergency ∧ tc.timers.isRunning .t3520 then
     ((u, { a with failures := 0, suspended := [] }), .stop .t3520 :: restart cfg a.suspended,
       [.inr .registeredForEmergency])
   else ((u, a), [], [])
@@ -701,12 +690,11 @@ def onSuccess (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) (c : C
     | .rg, some k => some (cfg.keys.pmk k)
     | _, _ => a.pmk
   let a1 : UeEap := { a with valid := fresh1, fresh := none, created := none, material := none, last := none, sorCounter := 0, uparCounter := 0, pmk := pmk1 }
-  let r := if c = .securityModeCommand then networkPassed cfg tc u1 a1 else ((u1, a1), [], [])
+  let r := networkPassed cfg tc u1 a1 (c = .securityModeCommand)
   (r.1, r.2.1, .inr (.complete .success) :: r.2.2)
 
 /-- An EAP-failure: the UE deletes the partial native 5G NAS security context
 and the new K_AUSF and K_SEAF, if any were created. The valid keys are kept. -/
-@[req "REQ-24501-5.4.1.2.2.11-001" "REQ-24501-5.4.1.2.3.1-056" "REQ-24501-5.4.1.2.3A.1-044"]
 def dropExchange (cfg : UeConfig) (u : UeMm) (a : UeEap) : UeMm × UeEap :=
   (u.modAcc cfg.access fun d => { d with store := dropPartial d.store a.created },
     { a with created := none, fresh := none, material := none, last := none })
@@ -738,9 +726,6 @@ stops only T3510, T3517, T3519 and T3521, not T3516 and T3520, which the AKA tai
 also stops; and, for an EAP method that does not use the USIM credentials, the
 USIM is not invalidated and no single-registration EMM handling is requested.
 `u0` is the state before the handler. -/
-@[req "REQ-24501-5.4.1.2.2.11-003" "REQ-24501-5.4.1.2.2.11-038" "REQ-24501-5.4.1.2.3.1-022"
-  "REQ-24501-5.4.1.2.3.1-050" "REQ-24501-5.4.1.2.3A.1-021" "REQ-24501-5.4.1.2.3A.1-038"
-  "REQ-24501-5.4.1.2.3B.1-014" "REQ-24501-5.4.1.2.3C.1-014"]
 def eapRejectTail (cfg : UeConfig) (u0 : UeMm)
     (r : UeMm × List (TimerCmd UeTimer) × List (Aka.Ul ⊕ Aka.UeOut)) :
     UeMm × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
@@ -766,42 +751,37 @@ methods that use the USIM credentials). The `startT3247` output carries
 `t3247Ticks`; its receiver starts T3247 only if it is not running. A W-AGF or
 5G-RG always starts T3247 and handles the reject for the non-3GPP access like the
 unprotected case. See AMB-0128. -/
-@[req "REQ-24501-5.4.1.2.2.10-002" "REQ-24501-5.4.1.2.2.10-003" "REQ-24501-5.4.1.2.2.11-002"
-  "REQ-24501-5.4.1.2.2.11-003" "REQ-24501-5.4.1.2.2.11-004" "REQ-24501-5.4.1.2.2.11-005"
-  "REQ-24501-5.4.1.2.2.11-006" "REQ-24501-5.4.1.2.2.11-007" "REQ-24501-5.4.1.2.2.11-008"
-  "REQ-24501-5.4.1.2.2.11-009" "REQ-24501-5.4.1.2.2.11-010" "REQ-24501-5.4.1.2.2.11-011"
-  "REQ-24501-5.4.1.2.2.11-012" "REQ-24501-5.4.1.2.2.11-013" "REQ-24501-5.4.1.2.2.11-014"
-  "REQ-24501-5.4.1.2.2.11-015" "REQ-24501-5.4.1.2.2.11-016" "REQ-24501-5.4.1.2.2.11-017"
-  "REQ-24501-5.4.1.2.2.11-018" "REQ-24501-5.4.1.2.2.11-019" "REQ-24501-5.4.1.2.2.11-020"
-  "REQ-24501-5.4.1.2.2.11-021" "REQ-24501-5.4.1.2.2.11-022" "REQ-24501-5.4.1.2.2.11-023"
-  "REQ-24501-5.4.1.2.2.11-024" "REQ-24501-5.4.1.2.2.11-025" "REQ-24501-5.4.1.2.2.11-026"
-  "REQ-24501-5.4.1.2.2.11-027" "REQ-24501-5.4.1.2.2.11-028" "REQ-24501-5.4.1.2.2.11-029"
-  "REQ-24501-5.4.1.2.2.11-030" "REQ-24501-5.4.1.2.2.11-031" "REQ-24501-5.4.1.2.2.11-032"
-  "REQ-24501-5.4.1.2.2.11-033" "REQ-24501-5.4.1.2.2.11-034" "REQ-24501-5.4.1.2.2.11-035"
-  "REQ-24501-5.4.1.2.2.11-036" "REQ-24501-5.4.1.2.2.11-037" "REQ-24501-5.4.1.2.2.11-038"
-  "REQ-24501-5.4.1.2.3.1-019" "REQ-24501-5.4.1.2.3.1-020" "REQ-24501-5.4.1.2.3.1-022"
-  "REQ-24501-5.4.1.2.3.1-023" "REQ-24501-5.4.1.2.3.1-024" "REQ-24501-5.4.1.2.3.1-025"
-  "REQ-24501-5.4.1.2.3.1-026" "REQ-24501-5.4.1.2.3.1-027" "REQ-24501-5.4.1.2.3.1-028"
-  "REQ-24501-5.4.1.2.3.1-029" "REQ-24501-5.4.1.2.3.1-030" "REQ-24501-5.4.1.2.3.1-031"
-  "REQ-24501-5.4.1.2.3.1-032" "REQ-24501-5.4.1.2.3.1-033" "REQ-24501-5.4.1.2.3.1-034"
-  "REQ-24501-5.4.1.2.3.1-035" "REQ-24501-5.4.1.2.3.1-036" "REQ-24501-5.4.1.2.3.1-037"
-  "REQ-24501-5.4.1.2.3.1-038" "REQ-24501-5.4.1.2.3.1-039" "REQ-24501-5.4.1.2.3.1-040"
-  "REQ-24501-5.4.1.2.3.1-041" "REQ-24501-5.4.1.2.3.1-042" "REQ-24501-5.4.1.2.3.1-043"
-  "REQ-24501-5.4.1.2.3.1-044" "REQ-24501-5.4.1.2.3.1-045" "REQ-24501-5.4.1.2.3.1-046"
-  "REQ-24501-5.4.1.2.3.1-047" "REQ-24501-5.4.1.2.3.1-048" "REQ-24501-5.4.1.2.3.1-049"
-  "REQ-24501-5.4.1.2.3.1-050" "REQ-24501-5.4.1.2.3.1-057" "REQ-24501-5.4.1.2.3A.1-019"
-  "REQ-24501-5.4.1.2.3A.1-020" "REQ-24501-5.4.1.2.3A.1-021" "REQ-24501-5.4.1.2.3A.1-022"
-  "REQ-24501-5.4.1.2.3A.1-023" "REQ-24501-5.4.1.2.3A.1-024" "REQ-24501-5.4.1.2.3A.1-025"
-  "REQ-24501-5.4.1.2.3A.1-026" "REQ-24501-5.4.1.2.3A.1-027" "REQ-24501-5.4.1.2.3A.1-028"
-  "REQ-24501-5.4.1.2.3A.1-029" "REQ-24501-5.4.1.2.3A.1-030" "REQ-24501-5.4.1.2.3A.1-031"
-  "REQ-24501-5.4.1.2.3A.1-032" "REQ-24501-5.4.1.2.3A.1-033" "REQ-24501-5.4.1.2.3A.1-034"
-  "REQ-24501-5.4.1.2.3A.1-035" "REQ-24501-5.4.1.2.3A.1-036" "REQ-24501-5.4.1.2.3A.1-037"
-  "REQ-24501-5.4.1.2.3A.1-038" "REQ-24501-5.4.1.2.3A.1-045" "REQ-24501-5.4.1.2.3B.1-009"
-  "REQ-24501-5.4.1.2.3B.1-010" "REQ-24501-5.4.1.2.3B.1-011" "REQ-24501-5.4.1.2.3B.1-012"
+@[req "REQ-24501-5.4.1.2.2.11-002" "REQ-24501-5.4.1.2.2.11-003" "REQ-24501-5.4.1.2.2.11-004"
+  "REQ-24501-5.4.1.2.2.11-005" "REQ-24501-5.4.1.2.2.11-006" "REQ-24501-5.4.1.2.2.11-009"
+  "REQ-24501-5.4.1.2.2.11-010" "REQ-24501-5.4.1.2.2.11-011" "REQ-24501-5.4.1.2.2.11-012"
+  "REQ-24501-5.4.1.2.2.11-013" "REQ-24501-5.4.1.2.2.11-014" "REQ-24501-5.4.1.2.2.11-015"
+  "REQ-24501-5.4.1.2.2.11-016" "REQ-24501-5.4.1.2.2.11-017" "REQ-24501-5.4.1.2.2.11-018"
+  "REQ-24501-5.4.1.2.2.11-019" "REQ-24501-5.4.1.2.2.11-020" "REQ-24501-5.4.1.2.2.11-021"
+  "REQ-24501-5.4.1.2.2.11-022" "REQ-24501-5.4.1.2.2.11-023" "REQ-24501-5.4.1.2.2.11-024"
+  "REQ-24501-5.4.1.2.2.11-025" "REQ-24501-5.4.1.2.2.11-026" "REQ-24501-5.4.1.2.2.11-027"
+  "REQ-24501-5.4.1.2.2.11-028" "REQ-24501-5.4.1.2.2.11-029" "REQ-24501-5.4.1.2.2.11-030"
+  "REQ-24501-5.4.1.2.2.11-031" "REQ-24501-5.4.1.2.2.11-032" "REQ-24501-5.4.1.2.2.11-033"
+  "REQ-24501-5.4.1.2.2.11-034" "REQ-24501-5.4.1.2.2.11-035" "REQ-24501-5.4.1.2.2.11-036"
+  "REQ-24501-5.4.1.2.2.11-037" "REQ-24501-5.4.1.2.2.11-038" "REQ-24501-5.4.1.2.3.1-022"
+  "REQ-24501-5.4.1.2.3.1-023" "REQ-24501-5.4.1.2.3.1-024" "REQ-24501-5.4.1.2.3.1-026"
+  "REQ-24501-5.4.1.2.3.1-027" "REQ-24501-5.4.1.2.3.1-028" "REQ-24501-5.4.1.2.3.1-029"
+  "REQ-24501-5.4.1.2.3.1-030" "REQ-24501-5.4.1.2.3.1-031" "REQ-24501-5.4.1.2.3.1-032"
+  "REQ-24501-5.4.1.2.3.1-033" "REQ-24501-5.4.1.2.3.1-034" "REQ-24501-5.4.1.2.3.1-035"
+  "REQ-24501-5.4.1.2.3.1-036" "REQ-24501-5.4.1.2.3.1-037" "REQ-24501-5.4.1.2.3.1-038"
+  "REQ-24501-5.4.1.2.3.1-039" "REQ-24501-5.4.1.2.3.1-040" "REQ-24501-5.4.1.2.3.1-041"
+  "REQ-24501-5.4.1.2.3.1-042" "REQ-24501-5.4.1.2.3.1-043" "REQ-24501-5.4.1.2.3.1-044"
+  "REQ-24501-5.4.1.2.3.1-045" "REQ-24501-5.4.1.2.3.1-046" "REQ-24501-5.4.1.2.3.1-047"
+  "REQ-24501-5.4.1.2.3.1-048" "REQ-24501-5.4.1.2.3.1-049" "REQ-24501-5.4.1.2.3.1-050"
+  "REQ-24501-5.4.1.2.3.1-057" "REQ-24501-5.4.1.2.3A.1-021" "REQ-24501-5.4.1.2.3A.1-022"
+  "REQ-24501-5.4.1.2.3A.1-024" "REQ-24501-5.4.1.2.3A.1-025" "REQ-24501-5.4.1.2.3A.1-026"
+  "REQ-24501-5.4.1.2.3A.1-027" "REQ-24501-5.4.1.2.3A.1-028" "REQ-24501-5.4.1.2.3A.1-029"
+  "REQ-24501-5.4.1.2.3A.1-030" "REQ-24501-5.4.1.2.3A.1-031" "REQ-24501-5.4.1.2.3A.1-032"
+  "REQ-24501-5.4.1.2.3A.1-033" "REQ-24501-5.4.1.2.3A.1-034" "REQ-24501-5.4.1.2.3A.1-035"
+  "REQ-24501-5.4.1.2.3A.1-036" "REQ-24501-5.4.1.2.3A.1-037" "REQ-24501-5.4.1.2.3A.1-038"
+  "REQ-24501-5.4.1.2.3A.1-045" "REQ-24501-5.4.1.2.3B.1-011" "REQ-24501-5.4.1.2.3B.1-012"
   "REQ-24501-5.4.1.2.3B.1-013" "REQ-24501-5.4.1.2.3B.1-014" "REQ-24501-5.4.1.2.3B.1-016"
-  "REQ-24501-5.4.1.2.3C.1-009" "REQ-24501-5.4.1.2.3C.1-010" "REQ-24501-5.4.1.2.3C.1-011"
-  "REQ-24501-5.4.1.2.3C.1-012" "REQ-24501-5.4.1.2.3C.1-013" "REQ-24501-5.4.1.2.3C.1-014"
-  "REQ-24501-5.4.1.2.3C.1-020"]
+  "REQ-24501-5.4.1.2.3C.1-011" "REQ-24501-5.4.1.2.3C.1-012" "REQ-24501-5.4.1.2.3C.1-013"
+  "REQ-24501-5.4.1.2.3C.1-014" "REQ-24501-5.4.1.2.3C.1-020"]
 def onReject (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) (ic : Bool) :
     (UeMm × UeEap) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let d := dropExchange cfg u a
@@ -814,7 +794,11 @@ def onReject (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) (ic : B
       if cfg.kind = .ue ∧ (ic ∨ cfg.t3245Configured) then
         let r0 := Aka.rejectAccepted acfg d.1
         (keepAttempts d.1 r0.1, r0.2.1, r0.2.2)
-      else Aka.rejectUnprotected acfg tc d.1
+      else
+        let r1 := Aka.rejectUnprotected acfg tc d.1
+        let start : List (Aka.Ul ⊕ Aka.UeOut) :=
+          if cfg.t3247Running then [] else [.inr (.startT3247 acfg.t3247)]
+        (r1.1, r1.2.1, start ++ r1.2.2)
     let r' := eapRejectTail cfg d.1 r
     ((r'.1, d.2), r'.2.1, .inr (.complete .failure) :: r'.2.2)
 
@@ -824,7 +808,8 @@ as in 5G AKA. See AMB-0129 and AMB-0130. -/
 @[req "REQ-24501-5.4.1.2.2.11-002" "REQ-24501-5.4.1.2.4.5-005" "REQ-24501-5.4.1.2.4.5-006"
   "REQ-24501-5.4.1.2.4.5-007" "REQ-24501-5.4.1.2.4.5-008" "REQ-24501-5.4.1.2.4.5-012"
   "REQ-24501-5.4.1.2.4.5-018" "REQ-24501-5.4.1.2.4.5-020" "REQ-24501-5.4.1.2.4.5-021"
-  "REQ-24501-5.4.1.2.4.5-022"]
+  "REQ-24501-5.4.1.2.2.11-001" "REQ-24501-5.4.1.2.3.1-056" "REQ-24501-5.4.1.2.3A.1-044"
+  "REQ-24501-5.4.1.2.4.5-014"]
 def ueHandle (cfg : UeConfig) (tc : TCtx UeTimer) (s : UeMm × UeEap) :
     TEvent (Dl ⊕ UeIn) UeTimer → (UeMm × UeEap) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut)
   | .input (.inl (.request ksi ab eid body)) => onRequest cfg tc s.1 s.2 ksi ab eid body
@@ -834,7 +819,7 @@ def ueHandle (cfg : UeConfig) (tc : TCtx UeTimer) (s : UeMm × UeEap) :
   | .input (.inl (.reject _ ic)) => onReject cfg tc s.1 s.2 ic
   | .input (.inr .enterIdle) =>
     ((s.1, { s.2 with failures := 0, last := none }), [.stop .t3520], [])
-  | .input (.inr .securityModeCommand) => networkPassed cfg tc s.1 s.2
+  | .input (.inr .securityModeCommand) => networkPassed cfg tc s.1 s.2 true
   | .input (.inr (.transmissionFailure inList)) =>
     let outs : List (Ul ⊕ UeOut) :=
       match cfg.trigger with
@@ -944,10 +929,13 @@ inductive AmfIn where
   /-- After cause #71: send the same EAP-request again with a new ngKSI. -/
   | resendWithKsi (ksi : Ksi)
   | lowerLayerFailure
-  /-- The request could not be delivered because of an intra AMF handover; the
-  handover completed with the target TA in the TAI list, or failed with the N1
-  NAS signalling connection kept. -/
-  | retransmitAfterHandover
+  /-- The request could not be delivered because of an intra AMF handover,
+  which has now completed successfully; whether the target TA is in the TAI
+  list. -/
+  | notDeliveredHandoverCompleted (targetInTaiList : Bool)
+  /-- The lower layers report a failure of the handover procedure; whether the
+  N1 NAS signalling connection exists. -/
+  | handoverFailure (n1Exists : Bool)
   deriving DecidableEq, Repr
 
 /-- What the AMF reports to its 5GMM layer. -/
@@ -985,18 +973,16 @@ ABBA and K_SEAF, and, for a 5G-RG acting on behalf of an AUN3 device, includes t
 AUN3 device security key: the Master session key or K_WAGF according to the 5G key
 hierarchy support of the AUN3 device (`aun3KeyFor`). An EAP-failure is transported by the configured route:
 in an AUTHENTICATION RESULT or AUTHENTICATION REJECT, with the ngKSI. -/
-@[req "REQ-24501-5.4.1.2.2.2-004" "REQ-24501-5.4.1.2.2.2-006" "REQ-24501-5.4.1.2.2.2-007"
-  "REQ-24501-5.4.1.2.2.5-003" "REQ-24501-5.4.1.2.2.5-004" "REQ-24501-5.4.1.2.2.6A-002"
-  "REQ-24501-5.4.1.2.2.10-004" "REQ-24501-5.4.1.2.3.1-004" "REQ-24501-5.4.1.2.3.1-006"
-  "REQ-24501-5.4.1.2.3.1-007" "REQ-24501-5.4.1.2.3.1-021" "REQ-24501-5.4.1.2.3A.1-004"
-  "REQ-24501-5.4.1.2.3A.1-006" "REQ-24501-5.4.1.2.3A.1-007" "REQ-24501-5.4.1.2.3B.1-002"
-  "REQ-24501-5.4.1.2.3B.1-003" "REQ-24501-5.4.1.2.3B.1-004" "REQ-24501-5.4.1.2.3C.1-002"
-  "REQ-24501-5.4.1.2.3C.1-003" "REQ-24501-5.4.1.2.3C.1-004" "REQ-24501-5.4.1.2.3C.1-016"
-  "REQ-24501-5.4.1.2.3C.1-017" "REQ-24501-5.4.1.2.3C.1-018" "REQ-24501-5.4.1.2.4.2-001"
-  "REQ-24501-5.4.1.2.4.2-002" "REQ-24501-5.4.1.2.4.2-003" "REQ-24501-5.4.1.2.4.2-004"
-  "REQ-24501-5.4.1.2.4.2-005" "REQ-24501-5.4.1.2.5.2-001" "REQ-24501-5.4.1.2.5.2-002"
-  "REQ-24501-5.4.1.2.5.2-003" "REQ-24501-5.4.1.2.5.2-004" "REQ-24501-5.4.1.2.5.2-005"
-  "REQ-24501-5.4.1.2.5.2-006" "REQ-24501-5.4.1.2.5.2-007" "REQ-24501-5.4.1.2.5.2-008"]
+@[req "REQ-24501-5.4.1.2.2.2-006" "REQ-24501-5.4.1.2.2.2-007" "REQ-24501-5.4.1.2.2.6A-002"
+  "REQ-24501-5.4.1.2.2.10-004" "REQ-24501-5.4.1.2.3.1-006" "REQ-24501-5.4.1.2.3.1-007"
+  "REQ-24501-5.4.1.2.3.1-021" "REQ-24501-5.4.1.2.3A.1-006" "REQ-24501-5.4.1.2.3A.1-007"
+  "REQ-24501-5.4.1.2.3B.1-003" "REQ-24501-5.4.1.2.3B.1-004" "REQ-24501-5.4.1.2.3C.1-003"
+  "REQ-24501-5.4.1.2.3C.1-004" "REQ-24501-5.4.1.2.3C.1-016" "REQ-24501-5.4.1.2.3C.1-017"
+  "REQ-24501-5.4.1.2.3C.1-018" "REQ-24501-5.4.1.2.4.2-001" "REQ-24501-5.4.1.2.4.2-002"
+  "REQ-24501-5.4.1.2.4.2-003" "REQ-24501-5.4.1.2.4.2-004" "REQ-24501-5.4.1.2.4.2-005"
+  "REQ-24501-5.4.1.2.5.2-001" "REQ-24501-5.4.1.2.5.2-002" "REQ-24501-5.4.1.2.5.2-003"
+  "REQ-24501-5.4.1.2.5.2-004" "REQ-24501-5.4.1.2.5.2-005" "REQ-24501-5.4.1.2.5.2-006"
+  "REQ-24501-5.4.1.2.5.2-007" "REQ-24501-5.4.1.2.5.2-008"]
 def onReply {σ : Type} (cfg : AmfConfig) (s : AmfEap σ) (k : Ksi) :
     AusfReply → AmfEap σ × List (TimerCmd Aka.Timer) × List (Dl ⊕ AmfOut)
   | .request eid body =>
@@ -1032,10 +1018,15 @@ pending request, which is not retransmitted any more since T3560 is stopped. The
 response with the identifier of the pending request goes to the EAP server (EAP
 encapsulation, clause 5.4.1.2.2.6A for an identification). After a first cause #71 the AMF keeps the
 request, to send it again with a new ngKSI. A request that could not be delivered
-because of a handover is retransmitted. See AMB-0130. -/
+because of an intra AMF handover is retransmitted when the handover completes
+and the target TA is in the TAI list; after a handover failure it is
+retransmitted if the N1 NAS signalling connection exists. See AMB-0130. -/
 @[req "REQ-24501-5.4.1.2.2.2-004" "REQ-24501-5.4.1.2.4.3-004" "REQ-24501-5.4.1.2.4.4-001"
   "REQ-24501-5.4.1.2.4.4-002" "REQ-24501-5.4.1.2.4.4-003" "REQ-24501-5.4.1.2.4.4-004"
-  "REQ-24501-5.4.1.2.4.5-001"]
+  "REQ-24501-5.4.1.2.3.1-004"
+  "REQ-24501-5.4.1.2.3A.1-004"
+  "REQ-24501-5.4.1.2.3B.1-002"
+  "REQ-24501-5.4.1.2.3C.1-002"]
 def amfHandle {σ : Type} (cfg : AmfConfig) (ausf : Ausf σ) (_ : TCtx Aka.Timer) (s : AmfEap σ) :
     TEvent (Ul ⊕ AmfIn) Aka.Timer → AmfEap σ × List (TimerCmd Aka.Timer) × List (Dl ⊕ AmfOut)
   | .input (.inr (.start k snn idt)) =>
@@ -1056,9 +1047,17 @@ def amfHandle {σ : Type} (cfg : AmfConfig) (ausf : Ausf σ) (_ : TCtx Aka.Timer
     match s.pending with
     | some _ => ({ s with pending := none }, [.stop .t3560], [.inr (.aborted false)])
     | none => (s, [], [])
-  | .input (.inr .retransmitAfterHandover) =>
+  | .input (.inr (.notDeliveredHandoverCompleted targetInTaiList)) =>
     match s.pending with
-    | some p => (s, [], [.inl (.request p.ksi abba p.eid p.body)])
+    | some p =>
+      if targetInTaiList then (s, [], [.inl (.request p.ksi abba p.eid p.body)])
+      else (s, [], [])
+    | none => (s, [], [])
+  | .input (.inr (.handoverFailure n1Exists)) =>
+    match s.pending with
+    | some p =>
+      if n1Exists then (s, [], [.inl (.request p.ksi abba p.eid p.body)])
+      else (s, [], [])
     | none => (s, [], [])
   | .expiry .t3560 =>
     match s.pending with

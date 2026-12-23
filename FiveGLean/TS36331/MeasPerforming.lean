@@ -76,10 +76,12 @@ def when_ (b : Bool) (i : Item) : List Item := if b then [i] else []
 @[req "REQ-36331-5.5.3.1-023" "REQ-36331-5.5.3.1-024" "REQ-36331-5.5.3.1-025"
   "REQ-36331-5.5.3.1-026"]
 def eutraExtras (c : Cell) : List Item :=
-  when_ c.includeMultiBandInfo .bandIndicator ++
-  when_ (c.includeMultiBandInfo && c.multipleBands) .additionalBands ++
-  when_ (c.includeMultiBandInfo && c.bandPriorityIncluded) .bandPriority ++
-  when_ (c.broadcasts5gc && c.ueHas5gc) .access5gc
+  if c.rat = .eutra then
+    when_ c.includeMultiBandInfo .bandIndicator ++
+    when_ (c.includeMultiBandInfo && c.multipleBands) .additionalBands ++
+    when_ (c.includeMultiBandInfo && c.bandPriorityIncluded) .bandPriority ++
+    when_ (c.broadcasts5gc && c.ueHas5gc) .access5gc
+  else []
 
 /-- The identifiers of UTRA, GERAN and HRPD cells. -/
 @[req "REQ-36331-5.5.3.1-027" "REQ-36331-5.5.3.1-028" "REQ-36331-5.5.3.1-029"
@@ -249,7 +251,8 @@ on the PCell in connected. -/
 @[req "REQ-36331-5.5.3.1-008" "REQ-36331-5.5.3.1-009" "REQ-36331-5.5.3.1-010"
   "REQ-36331-5.5.3.1-012"]
 def coveredCbrPools (s : CbrSituation) : Option CbrPools :=
-  if s.isServing then some (if s.connected then .dedicated else .sib21Common)
+  if !s.measuringUe || !s.coveredOrListed then none
+  else if s.isServing then some (if s.connected then .dedicated else .sib21Common)
   else if s.interFreqPools then some .interFreq
   else if s.broadcastsSib21 then some .sib21Common
   else none

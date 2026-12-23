@@ -56,6 +56,7 @@ def start (autn : Bytes) : NetInput (TInput Aka.AmfIn) (TInput Aka.UeIn) :=
 def nominal := run [start [1], .deliverAB, .deliverBA]
 
 #guard (nominal.2.contains (.inl (.success ksi1)))
+#guard (nominal.2.contains (.inl .initiateSecurityModeControl))
 #guard nominal.1.a.st.store.nonCurrent = some (SecCtx.partialNative 1 [0x10, 0x21])
 #guard nominal.1.b.st.1.tg.store.nonCurrent = some (SecCtx.partialNative 1 [0x10, 0x21])
 
@@ -128,6 +129,14 @@ def rejectedIdle :=
     ExpiryOrder.canonical).init [.input (.inl (.reject false))]
 
 #guard rejectedIdle.1.st.1 = ue0
+
+/-! T3247 is drawn between 30 and 60 minutes and not restarted while running. -/
+def t3520Running : TCtx UeTimer := ⟨⟨fun t => if t = .t3520 then some 1 else none⟩, 0⟩
+
+#guard (Aka.ueHandle { ueCfg with t3247 := 10 } t3520Running (ue0, ⟨none, 1, []⟩)
+  (.input (.inl (.reject false)))).2.2.contains (.inr (.startT3247 1800))
+#guard !(Aka.ueHandle { ueCfg with t3247Running := true } t3520Running (ue0, ⟨none, 1, []⟩)
+  (.input (.inl (.reject false)))).2.2.contains (.inr (.startT3247 2400))
 
 /-! ## Identification: same SUCI while T3519 runs, a fresh one after -/
 

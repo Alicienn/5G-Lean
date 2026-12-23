@@ -20,6 +20,8 @@ structure State where
   defaultMacReleased : Bool := false
   /-- Running timers, by number. -/
   timers : List Nat := []
+  /-- Timers started by the procedure with their values. -/
+  started : List (Nat × Nat) := []
   /-- Established radio bearers; `0` is SRB0. -/
   bearers : List Nat := []
   /-- Radio bearers not suspended. -/
@@ -31,42 +33,53 @@ structure State where
 /-- Timers that keep running. -/
 def keeps : List Nat := [302, 309, 320, 323, 325, 330]
 
+/-- The timers running after entering RRC_INACTIVE, and those started with
+their values. -/
+structure Timers where
+  running : List Nat
+  started : List (Nat × Nat)
+
 /-- The timers on entering RRC_INACTIVE: all but the listed ones stop, T309 too,
-and T302 starts when a `waitTime` came with the release. -/
+and T302 starts with the `waitTime` that came with the release. -/
 @[req "REQ-36331-5.3.8.7-003" "REQ-36331-5.3.8.7-005" "REQ-36331-5.3.8.7-007"]
-def timersOnEnter (running : List Nat) (waitTime : Bool) : List Nat :=
-  ((running.filter keeps.contains).filter fun t => t != 309) ++ (if waitTime then [302] else [])
+def timersOnEnter (running : List Nat) (waitTime : Option Nat) : Timers :=
+  { running := ((running.filter keeps.contains).filter fun t => t != 309) ++
+      (waitTime.map fun _ => 302).toList
+    started := (waitTime.map fun w => (302, w)).toList }
 
 /-- Entering RRC_INACTIVE: reset MAC, release the default MAC configuration and
-re-establish RLC. -/
+re-establish RLC for all SRBs and DRBs. -/
 @[req "REQ-36331-5.3.8.7-002" "REQ-36331-5.3.8.7-004"]
-def enter (s : State) (waitTime : Bool) : State :=
+def enter (s : State) (waitTime : Option Nat) : State :=
+  let t := timersOnEnter s.timers waitTime
   { s with
     macReset := true
     defaultMacReleased := true
-    timers := timersOnEnter s.timers waitTime
-    rlcReestablished := s.bearers.filter fun b => b != 0 }
+    timers := t.running
+    started := t.started
+    rlcReestablished := s.bearers }
 
-/-- The bearer, timer and upper layer part: start T380 when a periodic RNAU
-timer is configured, suspend all bearers except SRB0, tell upper layers and
+/-- The bearer, timer and upper layer part: start T380 with a configured
+`periodic-RNAU-timer`, suspend all bearers except SRB0, tell upper layers and
 enter RRC_INACTIVE. -/
 @[req "REQ-36331-5.3.8.7-016" "REQ-36331-5.3.8.7-017" "REQ-36331-5.3.8.7-019"
   "REQ-36331-5.3.8.7-020"]
-def onSuspendRelease (s : State) (waitTime periodicRnau : Bool) : State :=
+def onSuspendRelease (s : State) (waitTime periodicRnau : Option Nat) : State :=
   let r := enter s waitTime
   { r with
-    timers := r.timers ++ (if periodicRnau then [380] else [])
+    timers := r.timers ++ (periodicRnau.map fun _ => 380).toList
+    started := r.started ++ (periodicRnau.map fun v => (380, v)).toList
     active := r.active.filter fun b => b == 0
     suspendedIndicated := true
     inactive := true }
 
 /-- Only SRB0 stays. -/
-theorem only_srb0 (s : State) (w p : Bool) : ∀ b ∈ (onSuspendRelease s w p).active, b = 0 := by
+theorem only_srb0 (s : State) (w p : Option Nat) : ∀ b ∈ (onSuspendRelease s w p).active, b = 0 := by
   intro b hb
   simpa using (List.mem_filter.mp hb).2
 
 /-- T309 does not run afterwards. -/
-theorem t309_stopped (s : State) (w p : Bool) : 309 ∉ (onSuspendRelease s w p).timers := by
+theorem t309_stopped (s : State) (w p : Option Nat) : 309 ∉ (onSuspendRelease s w p).timers := by
   cases w <;> cases p <;> simp [onSuspendRelease, enter, timersOnEnter, keeps]
 
 end FiveGLean.TS36331.Inactive

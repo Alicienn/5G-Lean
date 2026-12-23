@@ -6,7 +6,7 @@ import FiveGLean.Core.Spec
 /-!
 # TS 23.502: NRF service information (clause 5.2.7)
 
-The optional information an NF may register in its profile, the information a
+The information an NF may register in its profile, the information a
 discovery request may carry and the information a discovery answer may hold, as
 catalogues per NF type, with the discovery filter they drive.
 -/

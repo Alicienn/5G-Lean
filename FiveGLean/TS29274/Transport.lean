@@ -21,7 +21,6 @@ inductive Addr where
   deriving DecidableEq, Repr
 
 /-- UDP port registered for GTPv2-C. -/
-@[req "REQ-29274-4.2.1.1-001" "REQ-29274-4.2.1.0-001"]
 def gtpcPort : Nat := 2123
 
 /-- Source and destination of an IP/UDP packet. -/
@@ -33,8 +32,7 @@ structure Envelope where
   deriving DecidableEq, Repr
 
 /-- Envelope of an initial message from a locally chosen source port. -/
-@[req "REQ-29274-4.2.2.1-001" "REQ-29274-4.2.2.1-007" "REQ-29274-4.2.1.1-002"
-  "REQ-29274-4.2.1.1-003"]
+@[req "REQ-29274-4.2.1.1-001" "REQ-29274-4.2.2.1-001" "REQ-29274-4.2.2.1-007"]
 def initial (src dst : Addr) (srcPort : Nat) : Envelope :=
   { src, srcPort, dst, dstPort := gtpcPort }
 
@@ -45,12 +43,6 @@ the message it answers, swapped. -/
 def reply (e : Envelope) : Envelope :=
   { src := e.dst, srcPort := e.dstPort, dst := e.src, dstPort := e.srcPort }
 
-/-- A piggybacked initial message travels in the same packet as the triggered
-response it follows. -/
-@[req "REQ-29274-4.2.1.3-001" "REQ-29274-4.2.1.3-002" "REQ-29274-4.2.2.3-001"
-  "REQ-29274-4.2.2.3-002"]
-def piggybacked (response : Envelope) : Envelope := response
-
 theorem reply_reply (e : Envelope) : reply (reply e) = e := rfl
 
 /-- The answer to an initial message is sent from the registered port. -/
@@ -58,8 +50,7 @@ theorem reply_initial (s d : Addr) (p : Nat) : (reply (initial s d p)).srcPort =
 
 /-- When a request has been forwarded in an SGSN pool, the port and address the
 forwarding node copied in the request are used instead. -/
-@[req "REQ-29274-4.2.1.2-003" "REQ-29274-4.2.1.2-004" "REQ-29274-4.2.1.2-005"
-  "REQ-29274-4.2.1.2-006"]
+@[req "REQ-29274-4.2.1.2-003" "REQ-29274-4.2.1.2-004" "REQ-29274-4.2.1.2-006"]
 def forwardedReply (e : Envelope) (originalPort : Option Nat) : Envelope :=
   match originalPort with
   | some p => { reply e with dstPort := p }
@@ -68,14 +59,10 @@ def forwardedReply (e : Envelope) (originalPort : Option Nat) : Envelope :=
 /-- The destination address of a response to a forwarded request comes from the
 Address for Control Plane IE, or the Sender's F-TEID of a Forward Relocation
 Request. -/
-@[req "REQ-29274-4.2.2.2-003" "REQ-29274-4.2.2.2-004" "REQ-29274-4.2.2.2-005"
-  "REQ-29274-4.2.2.2-007"]
+@[req "REQ-29274-4.2.2.2-004" "REQ-29274-4.2.2.2-005"
+  "REQ-29274-4.2.2.2-007" "REQ-29274-7.3.9-002"]
 def forwardedDestination (e : Envelope) (controlPlaneAddress : Option Addr) : Addr :=
   controlPlaneAddress.getD (reply e).dst
-
-/-- The CIoT forwarding case also takes the source address from the request. -/
-@[req "REQ-29274-4.2.2.2-006"]
-def forwardedSource (e : Envelope) : Addr := e.dst
 
 /-- A Create Session or Modify Bearer Request puts in the Sender F-TEID only the
 IP address type of the destination. -/
@@ -84,11 +71,6 @@ def senderTeidFamilyOk : Addr → Addr → Bool
   | .v4 _, .v4 _ => true
   | .v6 _, .v6 _ => true
   | _, _ => false
-
-/-- A dual stack gateway may advertise both address types, and a new MME, SGSN
-or SGW may switch type. -/
-@[req "REQ-29274-4.2.2.1-003" "REQ-29274-4.2.2.1-004" "REQ-29274-10.1-001"]
-def advertisable : List Addr → Bool := fun a => !a.isEmpty
 
 /-- Priority of the header gives a DSCP marking (clause 10.3). -/
 @[req "REQ-29274-10.3-001"]
@@ -115,10 +97,6 @@ def teidScope : Interface → TeidScope
   | .s3 | .s10 | .s16 | .n26 | .s11 | .s4 => .ue
   | .sm | .sn => .mbmsService
 
-/-- The pair is shared by the messages of its unit. -/
-@[req "REQ-29274-4.1-004" "REQ-29274-4.1-007" "REQ-29274-4.1-012" "REQ-29274-4.1-015"]
-def shared (i : Interface) (s : TeidScope) : Bool := teidScope i == s
-
 /-- What is left of the unit a TEID-C serves. -/
 structure ScopeState where
   bearers : Nat
@@ -144,11 +122,6 @@ def isrTeid (old : Nat) (new? : Option Nat) : Nat × Option Nat :=
   | some n => (n, some old)
   | none => (old, none)
 
-/-- The PGW chooses its TEID values unpredictably: allocation draws from a
-source that is not the previous value. -/
-@[req "REQ-29274-4.1-001"]
-def pgwAllocate (random : Nat → Nat) (n : Nat) : Nat := random n % 2 ^ 32
-
 /-! ## Feature discovery (clause 11.2) -/
 
 /-- Features announced per peer address. -/
@@ -156,7 +129,7 @@ abbrev PeerFeatures := List (Addr × List Nat)
 
 /-- An Echo Request or Response without the Sending Node Features IE says the
 sender supports no feature. -/
-@[req "REQ-29274-11.2.2-001" "REQ-29274-11.2.2-002" "REQ-29274-11.2.2-003"]
+@[req "REQ-29274-11.2.2-002" "REQ-29274-11.2.2-003"]
 def onEcho (t : PeerFeatures) (peer : Addr) (features : Option (List Nat)) : PeerFeatures :=
   (peer, features.getD []) :: t.filter (fun p => p.1 != peer)
 
@@ -168,8 +141,7 @@ theorem featuresOf_onEcho (t : PeerFeatures) (peer : Addr) (f : Option (List Nat
   simp [featuresOf, onEcho]
 
 /-- A backward incompatible feature is used only when the peer supports it. -/
-@[req "REQ-29274-11.1.1-002" "REQ-29274-11.1.1-004" "REQ-29274-11.2.1-001"
-  "REQ-29274-11.1.1-001"]
+@[req "REQ-29274-11.1.1-002"]
 def mayUse (t : PeerFeatures) (peer : Addr) (feature : Nat) : Bool :=
   (featuresOf t peer).contains feature
 

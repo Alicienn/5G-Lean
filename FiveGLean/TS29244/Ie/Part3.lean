@@ -16,25 +16,25 @@ open FiveGLean.Core FiveGLean.Spec FiveGLean.TS29244
 /-! ## 8.2.46 Time of First Packet -/
 
 /-- Time of First Packet: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.46-001" "REQ-29244-8.2.46-002" "REQ-29244-8.2.46-003"]
+@[req "REQ-29244-8.2.46-001" "REQ-29244-8.2.46-003"]
 def timeOfFirstPacket : IeDef := uintIe 69 4
 
 /-! ## 8.2.47 Time of Last Packet -/
 
 /-- Time of Last Packet: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.47-001" "REQ-29244-8.2.47-002" "REQ-29244-8.2.47-003"]
+@[req "REQ-29244-8.2.47-001" "REQ-29244-8.2.47-003"]
 def timeOfLastPacket : IeDef := uintIe 70 4
 
 /-! ## 8.2.52 Start Time -/
 
 /-- Start Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.52-001" "REQ-29244-8.2.52-002" "REQ-29244-8.2.52-003"]
+@[req "REQ-29244-8.2.52-001" "REQ-29244-8.2.52-003"]
 def startTime : IeDef := uintIe 75 4
 
 /-! ## 8.2.53 End Time -/
 
 /-- End Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.53-001" "REQ-29244-8.2.53-002" "REQ-29244-8.2.53-003"]
+@[req "REQ-29244-8.2.53-001" "REQ-29244-8.2.53-003"]
 def endTime : IeDef := uintIe 76 4
 
 /-! ## 8.2.48 Quota Holding Time -/
@@ -46,7 +46,7 @@ def quotaHoldingTime : IeDef := uintIe 71 4
 /-! ## 8.2.49 Dropped DL Traffic Threshold -/
 
 /-- Dropped DL Traffic Threshold: flags DLPA and DLBY, then the packet and byte counts they announce. -/
-@[req "REQ-29244-8.2.49-001" "REQ-29244-8.2.49-004" "REQ-29244-8.2.49-005" "REQ-29244-8.2.49-006"]
+@[req "REQ-29244-8.2.49-001" "REQ-29244-8.2.49-004" "REQ-29244-8.2.49-006"]
 def droppedDlTrafficThreshold : IeDef :=
   { type := 72, layout := [flags 0x03, (uint 8).ifBit 0 1, (uint 8).ifBit 0 2] }
 
@@ -64,13 +64,12 @@ theorem droppedDlTrafficThreshold_bytes {vs : Env} {v : Option Val} (h : dropped
   rw [IeDef.present _ h 2 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-@[req "REQ-29244-8.2.49-007"]
 def droppedBytes (vs : Env) : Nat := numAt vs 2
 
 /-! ## 8.2.50 Volume Quota -/
 
 /-- Volume Quota: flags TOVOL, ULVOL, DLVOL and the volumes in octets; at least one flag is set. -/
-@[req "REQ-29244-8.2.50-001" "REQ-29244-8.2.50-005" "REQ-29244-8.2.50-007" "REQ-29244-8.2.50-008"]
+@[req "REQ-29244-8.2.50-001" "REQ-29244-8.2.50-005" "REQ-29244-8.2.50-007"]
 def volumeQuota : IeDef :=
   { type := 73,
     layout := [flags 0x07, (uint 8).ifBit 0 1, (uint 8).ifBit 0 2, (uint 8).ifBit 0 3],
@@ -138,42 +137,42 @@ def outerHeaderCreation : IeDef :=
     valid := fun vs => numAt vs 0 != 0 || numAt vs 1 != 0 }
 
 /-- The TEID is present exactly when a GTP-U header is requested. -/
-@[req "REQ-29244-8.2.56-007" "REQ-29244-8.2.56-008" "REQ-29244-8.2.56-009"]
+@[req "REQ-29244-8.2.56-007" "REQ-29244-8.2.56-008"]
 theorem outerHeaderCreation_teid {vs : Env} {v : Option Val} (h : outerHeaderCreation.wf vs = true) (hv : vs[2]? = some v) :
     v.isSome = (bitAt vs 0 1 || bitAt vs 0 2) := by
   rw [IeDef.present _ h 2 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The IPv4 address is present exactly when an IPv4 header is requested. -/
-@[req "REQ-29244-8.2.56-010" "REQ-29244-8.2.56-011" "REQ-29244-8.2.56-012"]
+@[req "REQ-29244-8.2.56-010" "REQ-29244-8.2.56-011"]
 theorem outerHeaderCreation_ipv4 {vs : Env} {v : Option Val} (h : outerHeaderCreation.wf vs = true) (hv : vs[3]? = some v) :
     v.isSome = (bitAt vs 0 1 || bitAt vs 0 3 || bitAt vs 0 5) := by
   rw [IeDef.present _ h 3 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The IPv6 address is present exactly when an IPv6 header is requested. -/
-@[req "REQ-29244-8.2.56-013" "REQ-29244-8.2.56-014" "REQ-29244-8.2.56-015"]
+@[req "REQ-29244-8.2.56-013" "REQ-29244-8.2.56-014"]
 theorem outerHeaderCreation_ipv6 {vs : Env} {v : Option Val} (h : outerHeaderCreation.wf vs = true) (hv : vs[4]? = some v) :
     v.isSome = (bitAt vs 0 2 || bitAt vs 0 4 || bitAt vs 0 6) := by
   rw [IeDef.present _ h 4 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The port is present exactly when a UDP/IP header is requested. -/
-@[req "REQ-29244-8.2.56-016" "REQ-29244-8.2.56-017" "REQ-29244-8.2.56-018"]
+@[req "REQ-29244-8.2.56-016" "REQ-29244-8.2.56-017"]
 theorem outerHeaderCreation_port {vs : Env} {v : Option Val} (h : outerHeaderCreation.wf vs = true) (hv : vs[5]? = some v) :
     v.isSome = (bitAt vs 0 3 || bitAt vs 0 4) := by
   rw [IeDef.present _ h 5 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The C-TAG is present exactly when its setting is requested, on three octets as in the C-TAG IE. -/
-@[req "REQ-29244-8.2.56-019" "REQ-29244-8.2.56-020" "REQ-29244-8.2.56-021"]
+@[req "REQ-29244-8.2.56-019" "REQ-29244-8.2.56-020"]
 theorem outerHeaderCreation_cTag {vs : Env} {v : Option Val} (h : outerHeaderCreation.wf vs = true) (hv : vs[6]? = some v) :
     v.isSome = bitAt vs 0 7 := by
   rw [IeDef.present _ h 6 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The S-TAG is present exactly when its setting is requested, on three octets as in the S-TAG IE. -/
-@[req "REQ-29244-8.2.56-022" "REQ-29244-8.2.56-023" "REQ-29244-8.2.56-024"]
+@[req "REQ-29244-8.2.56-022" "REQ-29244-8.2.56-023"]
 theorem outerHeaderCreation_sTag {vs : Env} {v : Option Val} (h : outerHeaderCreation.wf vs = true) (hv : vs[7]? = some v) :
     v.isSome = bitAt vs 0 8 := by
   rw [IeDef.present _ h 7 rfl hv]
@@ -181,7 +180,7 @@ theorem outerHeaderCreation_sTag {vs : Env} {v : Option Val} (h : outerHeaderCre
 
 /-- With both GTP-U bits set (dual-stack peer), the outgoing packet goes to the
 IPv4 or to the IPv6 address: either choice is allowed. -/
-@[req "REQ-29244-8.2.56-005" "REQ-29244-8.2.56-006"]
+@[req "REQ-29244-8.2.56-006"]
 def outerHeaderDestinationAllowed (ipv4 ipv6 chosen : List UInt8) : Bool :=
   chosen == ipv4 || chosen == ipv6
 
@@ -197,28 +196,22 @@ def barId : IeDef := uintIe 88 1
 def cpFunctionFeatures : IeDef := bitmap 89 1
 
 /-- A feature advertised by a CP Function Features value; spare bits are never read and an octet an older peer does not send reads as not supported. -/
-@[req "REQ-29244-8.2.58-001" "REQ-29244-8.2.58-002"]
 def cpFeatureSupported (vs : Env) (f : Flag) : Bool := f.isSet vs
 
 /-! ## 8.2.59 Usage Information -/
 
 /-- Usage Information: a flag bitmap. -/
-@[req "REQ-29244-8.2.59-001" "REQ-29244-8.2.59-002"]
+@[req "REQ-29244-8.2.59-001"]
 def usageInformation : IeDef := bitmap 90 1
 
-@[req "REQ-29244-8.2.59-003"]
 def UsageInformation.bef : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.59-004"]
 def UsageInformation.aft : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.59-005"]
 def UsageInformation.uae : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.59-006"]
 def UsageInformation.ube : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.59-007"]
 def UsageInformation.spare : Flag := ⟨0, 5⟩
 
 /-! ## 8.2.60 Application Instance ID -/
@@ -251,36 +244,42 @@ theorem flowDirection_of_unsendable (v : Nat) (h : flowDirectionSendable v = fal
 /-- UE IP Address. Fields: flags (V6, V4, S/D, IPv6D, CHV4, CHV6, IP6PL), IPv4,
 IPv6, IPv6 Prefix Delegation Bits, IPv6 Prefix Length. A CHOOSE bit excludes the
 corresponding V bit, so no address is carried. -/
-@[req "REQ-29244-8.2.62-001" "REQ-29244-8.2.62-010" "REQ-29244-8.2.62-011"]
+@[req "REQ-29244-8.2.62-001" "REQ-29244-8.2.62-010" "REQ-29244-8.2.62-015"]
 def ueIpAddress : IeDef :=
   { type := 93,
     layout := [flags 0x7F, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1, (uint 1).ifBit 0 4,
       (uint 1).ifBit 0 7],
     valid := fun vs => !(bitAt vs 0 1 && bitAt vs 0 6) && !(bitAt vs 0 2 && bitAt vs 0 5) }
 
-/-- The IPv6 address is present iff V6 is set. -/
+/-- The IPv6 address is present iff V6 is set, and then CHV6 is not set. -/
 @[req "REQ-29244-8.2.62-002"]
 theorem ueIpAddress_ipv6 {vs : Env} {v : Option Val} (h : ueIpAddress.wf vs = true) (hv : vs[2]? = some v) :
-    v.isSome = bitAt vs 0 1 := by
-  rw [IeDef.present _ h 2 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+    v.isSome = bitAt vs 0 1 ∧ (bitAt vs 0 1 = true → bitAt vs 0 6 = false) := by
+  refine ⟨?_, fun hb => ?_⟩
+  · rw [IeDef.present _ h 2 rfl hv]
+    simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+  · have := IeDef.valid_of_wf _ h
+    simp [ueIpAddress, hb] at this
+    simp [this]
 
-/-- The IPv4 address is present iff V4 is set. -/
+/-- The IPv4 address is present iff V4 is set, and then CHV4 is not set. -/
 @[req "REQ-29244-8.2.62-003"]
 theorem ueIpAddress_ipv4 {vs : Env} {v : Option Val} (h : ueIpAddress.wf vs = true) (hv : vs[1]? = some v) :
-    v.isSome = bitAt vs 0 2 := by
-  rw [IeDef.present _ h 1 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+    v.isSome = bitAt vs 0 2 ∧ (bitAt vs 0 2 = true → bitAt vs 0 5 = false) := by
+  refine ⟨?_, fun hb => ?_⟩
+  · rw [IeDef.present _ h 1 rfl hv]
+    simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+  · have := IeDef.valid_of_wf _ h
+    simp [ueIpAddress, hb] at this
+    simp [this]
 
 /-- The delegation bits field is present iff IPv6D is set. -/
-@[req "REQ-29244-8.2.62-005"]
 theorem ueIpAddress_delegationBits {vs : Env} {v : Option Val} (h : ueIpAddress.wf vs = true) (hv : vs[3]? = some v) :
     v.isSome = bitAt vs 0 4 := by
   rw [IeDef.present _ h 3 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- CHOOSE bits exclude the corresponding address. -/
-@[req "REQ-29244-8.2.62-006" "REQ-29244-8.2.62-008"]
 theorem ueIpAddress_choose_excludes_address {vs : Env} (h : ueIpAddress.wf vs = true) :
     (bitAt vs 0 5 = true → bitAt vs 0 2 = false) ∧ (bitAt vs 0 6 = true → bitAt vs 0 1 = false) := by
   have := ueIpAddress.valid_of_wf h
@@ -295,7 +294,6 @@ def ueIpSenderAllowed (fromCp : Bool) (vs : Env) : Bool :=
   fromCp || (!bitAt vs 0 5 && !bitAt vs 0 6)
 
 /-- The S/D bit is cleared and ignored outside the PDI IE. -/
-@[req "REQ-29244-8.2.62-004"]
 def ueIpIsDestination (insidePdi : Bool) (vs : Env) : Bool := insidePdi && bitAt vs 0 3
 
 /-- Length in bits of the IPv6 prefix: /64 by default, shortened by the delegation bits. -/
@@ -308,7 +306,7 @@ def ueIpv6Matches (prefixLength ueAddress packetAddress : Nat) : Bool :=
   packetAddress >>> (128 - prefixLength) == ueAddress >>> (128 - prefixLength)
 
 /-- A zero delegation or prefix length field lets the UP function use its local configuration. -/
-@[req "REQ-29244-8.2.62-014" "REQ-29244-8.2.62-015" "REQ-29244-8.2.62-016"]
+@[req "REQ-29244-8.2.62-014" "REQ-29244-8.2.62-016"]
 def configuredOrDefault (field localValue : Nat) : Nat :=
   if field == 0 then localValue else field
 
@@ -329,33 +327,45 @@ def packetRate : IeDef :=
       (uint 2).when (fun e => bitAt e 0 3 && bitAt e 0 2)],
     valid := fun vs => numAt vs 0 != 0 }
 
-/-- The uplink rate is present iff ULPR is set. -/
+/-- The uplink time unit and rate are present iff ULPR is set. -/
 @[req "REQ-29244-8.2.63-002"]
-theorem packetRate_uplink {vs : Env} {v : Option Val} (h : packetRate.wf vs = true) (hv : vs[2]? = some v) :
-    v.isSome = bitAt vs 0 1 := by
-  rw [IeDef.present _ h 2 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+theorem packetRate_uplink {vs : Env} {unit rate : Option Val} (h : packetRate.wf vs = true)
+    (hu : vs[1]? = some unit) (hr : vs[2]? = some rate) :
+    unit.isSome = bitAt vs 0 1 ∧ rate.isSome = bitAt vs 0 1 := by
+  rw [IeDef.present _ h 1 rfl hu, IeDef.present _ h 2 rfl hr]
+  match vs, hu, hr with
+  | _ :: _ :: _ :: _, _, _ =>
+    simp [Slot.when, Slot.ifBit, uint, flags, bitAt, numAt]
 
-/-- The downlink rate is present iff DLPR is set. -/
+/-- The downlink time unit and rate are present iff DLPR is set. -/
 @[req "REQ-29244-8.2.63-003"]
-theorem packetRate_downlink {vs : Env} {v : Option Val} (h : packetRate.wf vs = true) (hv : vs[4]? = some v) :
-    v.isSome = bitAt vs 0 2 := by
-  rw [IeDef.present _ h 4 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+theorem packetRate_downlink {vs : Env} {unit rate : Option Val} (h : packetRate.wf vs = true)
+    (hu : vs[3]? = some unit) (hr : vs[4]? = some rate) :
+    unit.isSome = bitAt vs 0 2 ∧ rate.isSome = bitAt vs 0 2 := by
+  rw [IeDef.present _ h 3 rfl hu, IeDef.present _ h 4 rfl hr]
+  match vs, hu, hr with
+  | _ :: _ :: _ :: _ :: _ :: _, _, _ =>
+    simp [Slot.when, Slot.ifBit, uint, flags, bitAt, numAt]
 
-/-- With APRC, the additional uplink rate follows ULPR. -/
+/-- With APRC, the additional uplink time unit and rate follow ULPR. -/
 @[req "REQ-29244-8.2.63-004" "REQ-29244-8.2.63-005"]
-theorem packetRate_additionalUplink {vs : Env} {v : Option Val} (h : packetRate.wf vs = true) (hv : vs[6]? = some v) :
-    v.isSome = (bitAt vs 0 3 && bitAt vs 0 1) := by
-  rw [IeDef.present _ h 6 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+theorem packetRate_additionalUplink {vs : Env} {unit rate : Option Val} (h : packetRate.wf vs = true)
+    (hu : vs[5]? = some unit) (hr : vs[6]? = some rate) :
+    unit.isSome = (bitAt vs 0 3 && bitAt vs 0 1) ∧ rate.isSome = (bitAt vs 0 3 && bitAt vs 0 1) := by
+  rw [IeDef.present _ h 5 rfl hu, IeDef.present _ h 6 rfl hr]
+  match vs, hu, hr with
+  | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _, _, _ =>
+    simp [Slot.when, Slot.ifBit, uint, flags, bitAt, numAt]
 
-/-- With APRC, the additional downlink rate follows DLPR. -/
+/-- With APRC, the additional downlink time unit and rate follow DLPR. -/
 @[req "REQ-29244-8.2.63-006" "REQ-29244-8.2.63-007"]
-theorem packetRate_additionalDownlink {vs : Env} {v : Option Val} (h : packetRate.wf vs = true) (hv : vs[8]? = some v) :
-    v.isSome = (bitAt vs 0 3 && bitAt vs 0 2) := by
-  rw [IeDef.present _ h 8 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+theorem packetRate_additionalDownlink {vs : Env} {unit rate : Option Val} (h : packetRate.wf vs = true)
+    (hu : vs[7]? = some unit) (hr : vs[8]? = some rate) :
+    unit.isSome = (bitAt vs 0 3 && bitAt vs 0 2) ∧ rate.isSome = (bitAt vs 0 3 && bitAt vs 0 2) := by
+  rw [IeDef.present _ h 7 rfl hu, IeDef.present _ h 8 rfl hr]
+  match vs, hu, hr with
+  | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _, _, _ =>
+    simp [Slot.when, Slot.ifBit, uint, flags, bitAt, numAt]
 
 @[req "REQ-29244-8.2.63-009"]
 theorem packetRate_several_bits : packetRate.wf
@@ -374,13 +384,12 @@ def withinPacketRate (maximum sentInUnit : Nat) : Bool := decide (sentInUnit ≤
 
 /-- Outer Header Removal: the description octet, then the optional GTP-U Extension
 Header Deletion octet. -/
-@[req "REQ-29244-8.2.64-001" "REQ-29244-8.2.64-002" "REQ-29244-8.2.64-005" "REQ-29244-8.2.64-006"]
+@[req "REQ-29244-8.2.64-001"]
 def outerHeaderRemoval : IeDef :=
   { type := 95, layout := [uint 1, tailOctets],
     valid := fun vs => decide ((bytesAt vs 1).length ≤ 1) }
 
 /-- The deletion octet is sent exactly when some extension header is not to be forwarded. -/
-@[req "REQ-29244-8.2.64-003" "REQ-29244-8.2.64-004"]
 def outerHeaderRemovalValue (description : Nat) (deletion : Option UInt8) : Env :=
   [some (.num description), some (.bytes deletion.toList)]
 
@@ -392,7 +401,7 @@ def recoveryTimeStamp : IeDef := uintIe 96 4
 /-! ## 8.2.66 DL Flow Level Marking -/
 
 /-- DL Flow Level Marking: flags TTC and SCI, then the ToS/Traffic Class and Service Class Indicator octets. -/
-@[req "REQ-29244-8.2.66-001" "REQ-29244-8.2.66-004" "REQ-29244-8.2.66-005" "REQ-29244-8.2.66-006"]
+@[req "REQ-29244-8.2.66-001" "REQ-29244-8.2.66-004" "REQ-29244-8.2.66-006"]
 def dlFlowLevelMarking : IeDef :=
   { type := 97, layout := [flags 0x03, (octets 2).ifBit 0 1, (octets 2).ifBit 0 2] }
 
@@ -413,49 +422,51 @@ theorem dlFlowLevelMarking_sci {vs : Env} {v : Option Val} (h : dlFlowLevelMarki
 /-! ## 8.2.67 Header Enrichment -/
 
 /-- Header Enrichment: header type, then the length-prefixed field name and value. -/
-@[req "REQ-29244-8.2.67-001" "REQ-29244-8.2.67-002" "REQ-29244-8.2.67-003" "REQ-29244-8.2.67-004"]
+@[req "REQ-29244-8.2.67-001" "REQ-29244-8.2.67-003" "REQ-29244-8.2.67-004"]
 def headerEnrichment : IeDef := { type := 98, layout := [flags 0x1F, sized 1, sized 1] }
 
-/-- For an HTTP header the name is a token and the value holds no CR, LF or NUL
-(IETF RFC 9110 field syntax). -/
+/-- A token character of IETF RFC 9110. -/
+def isTchar (c : UInt8) : Bool :=
+  (0x30 ≤ c && c ≤ 0x39) || (0x41 ≤ c && c ≤ 0x5A) || (0x61 ≤ c && c ≤ 0x7A) ||
+    "!#$%&'*+-.^_`|~".toUTF8.toList.contains c
+
+/-- Optional whitespace: a space or a horizontal tab. -/
+def isOws (c : UInt8) : Bool := c == 0x20 || c == 0x09
+
+/-- For an HTTP header the name is a token and the value is made of visible characters,
+octets above 0x7F, spaces and tabs, without leading or trailing whitespace (the field syntax
+of IETF RFC 9110). -/
 @[req "REQ-29244-8.2.67-005"]
 def httpFieldWellFormed (name value : List UInt8) : Bool :=
-  !name.isEmpty && name.all (fun c => 0x20 < c && c < 0x7F && c != 0x3A) &&
-    value.all (fun c => c != 0x0D && c != 0x0A && c != 0)
+  !name.isEmpty && name.all isTchar &&
+    value.all (fun c => (0x21 ≤ c && c != 0x7F) || isOws c) &&
+    !value.head?.any isOws && !value.getLast?.any isOws
 
 /-! ## 8.2.68 Measurement Information -/
 
 /-- Measurement Information: a flag bitmap. -/
-@[req "REQ-29244-8.2.68-001" "REQ-29244-8.2.68-002" "REQ-29244-8.2.68-013"]
+@[req "REQ-29244-8.2.68-001" "REQ-29244-8.2.68-013"]
 def measurementInformation : IeDef := bitmap 100 1 anyBit
 
-@[req "REQ-29244-8.2.68-003"]
 def MeasurementInformation.mbqe : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.68-004"]
 def MeasurementInformation.inam : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.68-005"]
 def MeasurementInformation.radi : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.68-006"]
 def MeasurementInformation.istm : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.68-007"]
 def MeasurementInformation.mnop : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.68-008"]
 def MeasurementInformation.sspoc : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.68-009"]
 def MeasurementInformation.aspoc : Flag := ⟨0, 7⟩
 
-@[req "REQ-29244-8.2.68-010"]
 def MeasurementInformation.ciam : Flag := ⟨0, 8⟩
 
 /-- Pause state of a URR after receiving Measurement Information: with ASPOC, INAM
 counts only when CIAM is set; without ASPOC, CIAM is ignored. -/
-@[req "REQ-29244-8.2.68-011" "REQ-29244-8.2.68-012"]
+@[req "REQ-29244-8.2.68-011" "REQ-29244-8.2.68-012" "REQ-29244-8.2.68-010"]
 def measurementPaused (urrAspoc paused : Bool) (vs : Env) : Bool :=
   if urrAspoc then
     if MeasurementInformation.ciam.isSet vs then MeasurementInformation.inam.isSet vs else paused
@@ -468,13 +479,11 @@ theorem measurementInformation_several_bits :
 /-! ## 8.2.69 Node Report Type -/
 
 /-- Node Report Type: a flag bitmap. -/
-@[req "REQ-29244-8.2.69-001" "REQ-29244-8.2.69-002" "REQ-29244-8.2.69-005"]
+@[req "REQ-29244-8.2.69-001" "REQ-29244-8.2.69-005"]
 def nodeReportType : IeDef := bitmap 101 1 anyBit
 
-@[req "REQ-29244-8.2.69-003"]
 def NodeReportType.upfr : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.69-004"]
 def NodeReportType.uprr : Flag := ⟨0, 2⟩
 
 @[req "REQ-29244-8.2.69-006"]
@@ -484,21 +493,21 @@ theorem nodeReportType_several_bits : nodeReportType.wf [some (.bytes [0x03])] =
 
 /-- Remote GTP-U Peer: flags (V6, V4, DI, NI, RTS), IPv4, IPv6, Destination
 Interface, Network Instance and Recovery Time Stamp. V4 or V6 is set. -/
-@[req "REQ-29244-8.2.70-001" "REQ-29244-8.2.70-007" "REQ-29244-8.2.70-008" "REQ-29244-8.2.70-009"]
+@[req "REQ-29244-8.2.70-001" "REQ-29244-8.2.70-007" "REQ-29244-8.2.70-010" "REQ-29244-8.2.70-011"]
 def remoteGtpuPeer : IeDef :=
   { type := 103,
     layout := [flags 0x1F, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1, (sized 2).ifBit 0 3,
       (sized 2).ifBit 0 4, (uint 4).ifBit 0 5],
     valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2 }
 
-/-- The IPv6 address is present iff V6 is set. -/
+/-- The IPv6 address is present iff V6 is set, and then CHV6 is not set. -/
 @[req "REQ-29244-8.2.70-002"]
 theorem remoteGtpuPeer_ipv6 {vs : Env} {v : Option Val} (h : remoteGtpuPeer.wf vs = true) (hv : vs[2]? = some v) :
     v.isSome = bitAt vs 0 1 := by
   rw [IeDef.present _ h 2 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-/-- The IPv4 address is present iff V4 is set. -/
+/-- The IPv4 address is present iff V4 is set, and then CHV4 is not set. -/
 @[req "REQ-29244-8.2.70-003"]
 theorem remoteGtpuPeer_ipv4 {vs : Env} {v : Option Val} (h : remoteGtpuPeer.wf vs = true) (hv : vs[1]? = some v) :
     v.isSome = bitAt vs 0 2 := by
@@ -513,14 +522,14 @@ theorem remoteGtpuPeer_destinationInterface {vs : Env} {v : Option Val} (h : rem
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The Network Instance is present iff NI is set; it is coded as that IE from octet 5. -/
-@[req "REQ-29244-8.2.70-005" "REQ-29244-8.2.70-010"]
+@[req "REQ-29244-8.2.70-005"]
 theorem remoteGtpuPeer_networkInstance {vs : Env} {v : Option Val} (h : remoteGtpuPeer.wf vs = true) (hv : vs[4]? = some v) :
     v.isSome = bitAt vs 0 4 := by
   rw [IeDef.present _ h 4 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The Recovery Timestamp, coded as the Time Stamp IE, is present iff RTS is set. -/
-@[req "REQ-29244-8.2.70-006" "REQ-29244-8.2.70-011"]
+@[req "REQ-29244-8.2.70-006"]
 theorem remoteGtpuPeer_recoveryTimeStamp {vs : Env} {v : Option Val} (h : remoteGtpuPeer.wf vs = true) (hv : vs[5]? = some v) :
     v.isSome = bitAt vs 0 5 := by
   rw [IeDef.present _ h 5 rfl hv]
@@ -535,7 +544,7 @@ def urSeqn : IeDef := uintIe 104 4
 /-! ## 8.2.72 Activate Predefined Rules -/
 
 /-- Activate Predefined Rules: the name of one or more predefined rules. -/
-@[req "REQ-29244-8.2.72-001" "REQ-29244-8.2.72-002" "REQ-29244-8.2.72-003"]
+@[req "REQ-29244-8.2.72-001" "REQ-29244-8.2.72-003"]
 def activatePredefinedRules : IeDef := octetStringIe 106
 
 end FiveGLean.TS29244.Ie

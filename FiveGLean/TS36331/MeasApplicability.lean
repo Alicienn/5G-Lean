@@ -145,17 +145,20 @@ theorem t312_not_restarted (a b c : Bool) (v : Nat) : startsT312 a b c true v = 
 structure Counted where
   list : Option (List Nat)
   report : Bool
+  /-- The value that `numberOfReportsSent` is set to, if this step sets it. -/
+  numberOfReportsSent : Option Nat
 /-- One entering step with `numberOfTriggeringCells`: the first cell creates the
 entry, new cells join the list, and the count of reports is reset and a report
 sent when the list first reaches the needed number. -/
 @[req "REQ-36331-5.5.4.1-032" "REQ-36331-5.5.4.1-034" "REQ-36331-5.5.4.1-035"
   "REQ-36331-5.5.4.1-036"]
 def countedEnter (needed : Nat) (entry : Option (List Nat)) (cells : List Nat) : Counted :=
-  if cells.isEmpty then ⟨entry, false⟩
+  if cells.isEmpty then ⟨entry, false, none⟩
   else
     let old := entry.getD []
     let new := old ++ cells.filter fun c => !old.contains c
-    ⟨some new, decide (old.length < needed) && decide (needed ≤ new.length)⟩
+    let reached := decide (old.length < needed) && decide (needed ≤ new.length)
+    ⟨some new, reached, if reached then some 0 else none⟩
 
 /-- Nothing is reported while too few cells have triggered. -/
 theorem waits (n : Nat) (e : Option (List Nat)) (cells l : List Nat)

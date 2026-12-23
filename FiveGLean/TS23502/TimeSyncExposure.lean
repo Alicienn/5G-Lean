@@ -141,15 +141,19 @@ theorem areaOfInterest_sub (c : List Nat) (p : Nat → Bool) (n : Bool) :
   · exact (List.mem_filter.mp h).1
   · exact h
 
-/-- With "Adjust AoI based on RA", the AMF aligns the area of interest on the
-registration area and reports presence. -/
+/-- With "Adjust AoI based on RA", the AMF may align the area of interest on the
+registration area, and reports the UE inside exactly when the area shares a TA with
+the registration area, wherever the UE was last seen. -/
 @[req "REQ-23502-4.15.9.3.2-006" "REQ-23502-4.15.9.3.2-007"
   "REQ-23502-4.15.9.3.2-008" "REQ-23502-4.15.9.3.2-009"]
 def adjustAoi (adjust : Bool) (aoi registrationArea : List Nat) (ueTa : Nat) :
     List Nat × Bool :=
   let area := if adjust && aoi.any registrationArea.contains then
     aoi ++ registrationArea.filter (fun t => !aoi.contains t) else aoi
-  (area, area.contains ueTa)
+  (area, if adjust then aoi.any registrationArea.contains else aoi.contains ueTa)
+
+#guard (adjustAoi true [1] [1, 2] 3).2
+#guard (adjustAoi true [1] [2] 1).2 = false
 
 /-- The same subscription procedure for access stratum time distribution. -/
 @[req "REQ-23502-4.15.9.4-010" "REQ-23502-4.15.9.4-011" "REQ-23502-4.15.9.4-012"
@@ -162,13 +166,16 @@ capability steps for a new session. -/
 @[req "REQ-23502-4.15.9.3.2-010" "REQ-23502-4.15.9.3.2-011"]
 def initializeInstance (dsTts : List Nat) (nwTt : Nat) : List Nat := dsTts ++ [nwTt]
 
-/-- On a presence or clock quality change the TSCTSF activates or deactivates the
-service, may update Announce clockQuality and notifies the AF, which may then
-update or delete the configuration. -/
+/-- The service is active while the UE is in the coverage area, whatever the clock
+quality, and the AF is notified when the presence or the acceptance result changes;
+the AF may then update or delete the configuration. -/
 @[req "REQ-23502-4.15.9.3.2-012" "REQ-23502-4.15.9.3.2-013"
   "REQ-23502-4.15.9.3.2-014" "REQ-23502-4.15.9.3.2-015"]
-def onPresenceChange (inArea criteriaMet : Bool) : Bool × Bool :=
-  (inArea && criteriaMet, !inArea || !criteriaMet)
+def onPresenceChange (wasInArea inArea wasMet criteriaMet : Bool) : Bool × Bool :=
+  (inArea, wasInArea != inArea || wasMet != criteriaMet)
+
+#guard onPresenceChange true true true false = (true, true)
+#guard onPresenceChange false true true true = (true, true)
 
 /-- The response may say whether the UEs are in the requested coverage. -/
 @[req "REQ-23502-4.15.9.3.3-002"]
@@ -249,7 +256,7 @@ def aggregate (answers : List (Nat × Bool)) : List Nat :=
   (answers.filter (·.2)).map (·.1)
 
 /-- On a status change the TSCTSF decides whether the UE is affected; a
-degradation narrows the area of interest to the affected nodes, an improvement
+degradation adds the affected nodes to the area of interest, an improvement
 removes them. -/
 @[req "REQ-23502-4.15.9.5.1-008" "REQ-23502-4.15.9.5.1-009"
   "REQ-23502-4.15.9.5.1-010"]

@@ -52,7 +52,7 @@ The RA-RNTI and MSGB-RNTI formulas are not requirements (no normative keyword): 
 Not modelled (unlinked requirements):
 
 - 5.1.1 (rest): Msg1 and Msg3 repetition and the feature-combination selection of clauses 5.1.1b to 5.1.1d (sets of Random Access resources, `featurePriorities`), LTM candidate cell conditions (including the LTM candidate cell variant of the power ramping counter condition, REQ-38321-5.1.3-003, which is therefore not linked).
-- 5.1.2 to 5.1.5 (rest): PRACH occasion determination rules of TS 38.213 (the occasion is an input), switching of the RO type after `preambleTransMaxRO-Type`, Msg1 repetition switching, NTN start offsets of the response window and contention resolution timer, delay of the next transmission for an SCell without `pusch-Config`, eRedCap bandwidth case.
+- 5.1.2 to 5.1.5 (rest): PRACH occasion determination rules of TS 38.213 (the occasion is an input), switching of the RO type after `preambleTransMaxRO-Type`, Msg1 repetition switching, NTN start offsets of the response window and contention resolution timer, eRedCap bandwidth case.
 - 5.2: the LTM and CLTM timers of 5.2b, the stored-TA application for conditional LTM, TCI-state based clearing (modelled as one action), clearing of the configured grant Type 1 of a CSI report.
 - 5.3.1: the SPS activation timing (clause 5.8, UL/DL configured assignments are in another worker's scope), the BCCH, MCCH and MTCH reading may-rules.
 - 5.12: the second half of the Sidelink-specific reset (PC5-RRC connection).

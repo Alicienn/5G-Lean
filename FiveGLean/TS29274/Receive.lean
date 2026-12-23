@@ -35,7 +35,7 @@ def messageRejected (ies : List Ie) : Bool :=
 
 /-- IE level checks of a message of type `msgType`: nothing is reported for an
 Echo Request, nor for IEs absent from a rejecting response. -/
-@[req "REQ-29274-7.7.6-004" "REQ-29274-7.7.6-009" "REQ-29274-7.7.6-002"]
+@[req "REQ-29274-7.7.6-002" "REQ-29274-7.7.6-004" "REQ-29274-7.7.6-009" "REQ-29274-7.7.7-001"]
 def Table.checkMessage (t : Table) (rc : Receiver) (msgType : Nat) (received : List Ie) :
     Checked :=
   let c := t.check rc received
@@ -90,7 +90,6 @@ def bearerContextType : Nat := 93
 def pdnConnectionType : Nat := 109
 
 /-- The Cause rejecting an error found inside a grouped IE. -/
-@[req "REQ-29274-8.4-007" "REQ-29274-8.4-008"]
 def groupCause (groupType : Nat) (value : Nat) (offending : Offending) : Cause :=
   { value, offending := some offending,
     bce := groupType == bearerContextType, pce := groupType == pdnConnectionType }
