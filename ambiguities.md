@@ -8076,3 +8076,10 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Issue**: "Clause 5.1B.2 except clause 5.1B.2.2 and 5.1.2B.3 shall apply": there is no clause 5.1.2B.3.
 - **Interpretation chosen**: The reference is to clause 5.1B.2.3, replaced by clause 5.6A.2.2.
 
+### AMB-3813307: TS 38.133 clause 5.6A.2.1 lost comparison sign in the T_DRX definition
+
+- **TS / clause**: TS 38.133, clauses 5.6.1A.1 and 5.6A.2.1 (REQ-38133-5.6.1A.1-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: "when RAN eDRX 10.24s" has no comparison sign and no condition on the CN eDRX cycle.
+- **Interpretation chosen**: RAN eDRX cycle at most 10.24 s with CN eDRX cycle above 10.24 s, the only case left by the two other definitions.

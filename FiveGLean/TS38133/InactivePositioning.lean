@@ -65,6 +65,32 @@ def mustMeasureNeighbours (failedCycles nServCycles : Nat) : Bool :=
 def selectionTimeMs (fr2 : Bool) (n1v edrxMs : Nat) : Nat :=
   max 10000 (if fr2 then n1v * edrxMs else edrxMs)
 
+/-! ## Definitions used with a long inactive eDRX cycle -/
+
+/-- `T_DRX`: the cycle `T` when both eDRX cycles are at most 10.24 s; the larger of `T` inside
+and outside the CN PTW when only the CN cycle is longer (the comparison sign is lost in the
+converted text); the larger of the PTW cycles when the RAN eDRX cycle exceeds 10.24 s. -/
+@[req "REQ-38133-5.6.1A.1-007" "REQ-38133-5.6.1A.1-008" "REQ-38133-5.6.1A.1-009"]
+def tDrxMs (ranMs cnMs t inPtw outPtw cnCycle ranCycle : Nat) : Nat :=
+  if 10240 < ranMs then max cnCycle ranCycle
+  else if 10240 < cnMs then max inPtw outPtw
+  else t
+
+@[req "REQ-38133-5.6A.2.1-007" "REQ-38133-5.6A.2.1-008" "REQ-38133-5.6A.2.1-009"]
+def redCapTDrxMs (ranMs cnMs t inPtw outPtw cnCycle ranCycle : Nat) : Nat :=
+  tDrxMs ranMs cnMs t inPtw outPtw cnCycle ranCycle
+
+@[req "REQ-38133-5.6.1A.1-006" "REQ-38133-5.6.1A.1-010" "REQ-38133-5.6A.2.1-006"
+  "REQ-38133-5.6A.2.1-010"]
+theorem m1Serv_tServ (smtc tDrx tPos : Nat) :
+    m1Serv smtc (tServMs tDrx tPos) = 2 ↔ 20 < smtc ∧ tDrx ≤ 640 ∧ tPos ≤ 640 := by
+  unfold m1Serv tServMs
+  split <;> omega
+
+/-- The serving cell is measured whether or not the UE is inside a PTW. -/
+@[req "REQ-38133-5.6.1A.1-011" "REQ-38133-5.6A.2.1-011"]
+def servingMeasurementAllowed (_insidePtw : Bool) : Bool := true
+
 /-- Intra-frequency period tables with a long inactive eDRX cycle (FR1, FR2-1). -/
 @[req "REQ-38133-5.6.1A.2-001"]
 def intraTables : List String := ["5.6.1A.2-1", "5.6.1A.2-2"]

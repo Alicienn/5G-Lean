@@ -105,6 +105,11 @@ def csiUnrestrictedAtg (sameScsAsSsb diffNumerology : Bool) : Bool :=
   "REQ-38133-8.1D.3.3-005"]
 def csiWithCsiUnrestrictedVariant (sameSymbol : Bool) : Bool := csiWithCsiUnrestricted sameSymbol
 
+/-- When CSI-RS measurements restrict each other, a longer period is expected but the
+specification defines no requirement for it. -/
+@[req "REQ-38133-8.1C.3.3-005"]
+def longerCsiRlmPeriodRequirement : Option Nat := none
+
 /-! ## Transitions -/
 
 @[req "REQ-38133-8.1A.3-001" "REQ-38133-8.1A.3-002" "REQ-38133-8.1A.3-004" "REQ-38133-8.1A.3-005"]

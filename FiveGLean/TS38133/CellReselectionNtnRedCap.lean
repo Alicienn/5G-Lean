@@ -33,6 +33,11 @@ def appliesRedCap (d : Deployment) : Bool := applies d
   "REQ-38133-4.2E.2.1.1-004"]
 def carriersOk (intra nrInter total : Nat) : Bool := 1 ≤ intra && 6 ≤ nrInter && 11 ≤ total
 
+/-- At most the required number of E-UTRA carriers: 6 FDD and 6 TDD, by capability. -/
+@[req "REQ-38133-4.2E.2.1.1-005" "REQ-38133-4.2E.2.1.1-006"]
+def eutraCarriersRequired (fddSupported tddSupported : Bool) : Nat × Nat :=
+  (if fddSupported then 6 else 0, if tddSupported then 6 else 0)
+
 /-- Without idle mode E-UTRA measurements the capability of clause 4.2C.2.1 applies. -/
 @[req "REQ-38133-4.2E.2.1.2-001"]
 def defaultLayers : Layers := minimumLayers
