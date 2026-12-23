@@ -121,9 +121,7 @@ def initialUeOrder : List Nat :=
 
 /-- The IEs in the order of the INITIAL UE MESSAGE definition (IEs outside the definition
 stay at the end). -/
-def inInitialUeOrder (ies : List NgIE) : List NgIE :=
-  initialUeOrder.flatMap (fun i => ies.filter (·.id == i)) ++
-    ies.filter fun x => !initialUeOrder.contains x.id
+def inInitialUeOrder (ies : List NgIE) : List NgIE := inSetOrder initialUeOrder ies
 
 /-- INITIAL UE MESSAGE: the 5G-S-TMSI, GUAMI, GUAMI Type and Requested NSSAI received from the
 radio interface are included. -/
@@ -377,14 +375,17 @@ def onReroute (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
 
 /-! ## NG Setup (clause 8.7.1) -/
 
+/-- The IE ids of the NG SETUP REQUEST object set, in order. -/
+def setupRequestOrder : List Nat := [27, 82, 102, 21, 147, 204, 273, 475, 483]
+
 /-- NG SETUP REQUEST. -/
 def setupReqMsg (r : SetupReq) : NgMsg :=
-  mkMsg .ngSetup .initiating
+  mkMsg .ngSetup .initiating (inSetOrder setupRequestOrder
     ([ie idGlobalRANNodeID .reject r.ranNodeId] ++
      (r.name.map fun n => ie idRANNodeName .ignore (.chars n)).toList ++
-     [ie idSupportedTAList .reject (supportedTAListValN r.tacs r.plmns r.snpn),
+     [ie idSupportedTAList .reject (supportedTAListValN r.tacs r.plmns r.snpn r.slices),
       ie idDefaultPagingDRX .ignore (.enum r.defaultPagingDrx)] ++
-     (if r.retain then [ie idUERetentionInformation .ignore (.enum 0)] else []) ++ r.extra)
+     (if r.retain then [ie idUERetentionInformation .ignore (.enum 0)] else []) ++ r.extra))
 
 /-- The NG Setup is the first NGAP procedure after the TNL association is operational:
 no other procedure is initiated before the setup is done; a setup is initiated only
@@ -458,14 +459,17 @@ def onSetupFailure (st : GnbState) (m : NgMsg) : R :=
 
 /-! ## RAN Configuration Update (clause 8.7.2) -/
 
+/-- The IE ids of the RAN CONFIGURATION UPDATE object set, in order. -/
+def ranCfgUpdateOrder : List Nat := [82, 102, 21, 27, 167, 204, 273, 483, 475]
+
 /-- RAN CONFIGURATION UPDATE: IEs absent mean unchanged. -/
 def ranCfgUpdateMsg (u : RanCfgUpdate) : NgMsg :=
-  mkMsg .ranConfigurationUpdate .initiating
+  mkMsg .ranConfigurationUpdate .initiating (inSetOrder ranCfgUpdateOrder
     ((u.name.map fun n => ie idRANNodeName .ignore (.chars n)).toList ++
-     (u.tacs.map fun t => ie idSupportedTAList .reject (supportedTAListValN t u.plmns u.snpn)).toList ++
+     (u.tacs.map fun t => ie idSupportedTAList .reject (supportedTAListValN t u.plmns u.snpn u.slices)).toList ++
      (u.defaultPagingDrx.map fun d => ie idDefaultPagingDRX .ignore (.enum d)).toList ++
      (u.ranNodeId.map fun g => ie idGlobalRANNodeID .ignore g).toList ++
-     (u.tnlToRemove.map fun t => ie idNGRANTNLAssociationToRemoveList .reject t).toList ++ u.extra)
+     (u.tnlToRemove.map fun t => ie idNGRANTNLAssociationToRemoveList .reject t).toList ++ u.extra))
 
 /-- Initiation of a RAN Configuration Update. While a previous update has no outcome, only
 a further update with identical content may be re-initiated; no update is initiated while

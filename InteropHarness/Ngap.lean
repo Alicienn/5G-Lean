@@ -28,10 +28,61 @@ def typeIndex (name : String) : Option Nat := ngapEnv.names.toList.findIdx? (· 
 def openType (owner : String) (key : Nat) : Option Nat :=
   (FiveGLean.Gen.ASN1.TS38413.openRows.find? fun r => r.1 == owner && r.2.1 == key).map (·.2.2)
 
+/-- The type of the IE `id` in the message or transfer `owner`. An IE written as
+`OCTET STRING (CONTAINING ...)` has no named type, so it is an octet string. -/
+def ieType (owner : String) (id : Nat) : Option Ty :=
+  match openType owner id with
+  | some i => some (.ref i)
+  | none =>
+    if FiveGLean.Gen.ASN1.TS38413.ieRows.any (fun r => r.1 == owner && r.2.1 == id) then
+      some (.octetString {})
+    else none
+
 def decodeAt (i : Nat) (os : List UInt8) : Option Val := PER.aperDecode ngapEnv (.ref i) os
 
 def reencodes (i : Nat) (v : Val) (os : List UInt8) : Bool :=
   PER.aperEncode ngapEnv (.ref i) v == some os
+
+def critOf : Nat → Criticality
+  | 0 => .reject
+  | 1 => .ignore
+  | _ => .notify
+
+/-- The alternative of NGAP-PDU that carries a message of kind `k`. -/
+def outerOf : MsgKind → String
+  | .initiating => "InitiatingMessage"
+  | .successful => "SuccessfulOutcome"
+  | .unsuccessful => "UnsuccessfulOutcome"
+
+/-- The rows (IE id, criticality, presence) of the object set of the message type `name`. -/
+def ieSet (name : String) : List (Nat × Nat × Nat) :=
+  (FiveGLean.Gen.ASN1.TS38413.ieRows.toList.filter (·.1 == name)).map (·.2)
+
+/-- What breaks TS 38.413 in the IE list of `m`, against the object set of its message: an IE
+that is not in the set, a criticality other than the specified one, IEs out of the order of
+the set or repeated (clauses 9.4.1 and 10.3.6), a missing mandatory IE. -/
+def structureErrors (m : NgMsg) : List String :=
+  match openType (outerOf m.kind) m.ep.code with
+  | none => [s!"no message for procedure code {m.ep.code}"]
+  | some i =>
+    let name := ngapEnv.names[i]?.getD "?"
+    let rows := ieSet name
+    let row (id : Nat) := rows.findIdx? (·.1 == id)
+    let unknown := m.ies.filterMap fun ie =>
+      if (row ie.id).isNone then some s!"{name}: IE {ie.id} is not in the object set" else none
+    let crit := m.ies.filterMap fun ie =>
+      match rows.find? (·.1 == ie.id) with
+      | some (_, c, _) =>
+        if ie.crit = critOf c then none else some s!"{name}: criticality of IE {ie.id}"
+      | none => none
+    let positions := m.ies.filterMap (row ·.id)
+    let order := (positions.zip positions.tail).filterMap fun (a, b) =>
+      if a < b then none
+      else some s!"{name}: IE {(rows[b]?.map (·.1)).getD 0} after IE {(rows[a]?.map (·.1)).getD 0}"
+    let missing := rows.filterMap fun (id, _, presence) =>
+      if presence == 0 && !m.ies.any (·.id == id) then some s!"{name}: mandatory IE {id} is missing"
+      else none
+    unknown ++ crit ++ order ++ missing
 
 /-- A decoded NGAP PDU. -/
 structure Ngap where
@@ -69,25 +120,21 @@ def containerIes (v : Val) : List (Nat × Nat × List UInt8) :=
     let os ← field ie 2 >>= octetsOf
     pure (id, crit, os)
 
-def critOf : Nat → Criticality
-  | 0 => .reject
-  | 1 => .ignore
-  | _ => .notify
-
 /-- Decode the IEs of a message or transfer whose first component is its IE container. -/
 def decodeIes (packet : Nat) (owner : String) (v : Val) :
     List NgIE × List Check :=
   let ies := containerIes ((field v 0).getD (.seqOf []))
   ies.foldl (fun (acc, checks) (id, crit, os) =>
-    match openType owner id with
+    match ieType owner id with
     | none => (acc, checks ++ [⟨"ngap.ie-known", packet, false, s!"{owner} IE {id}"⟩])
-    | some i =>
-      match decodeAt i os with
+    | some t =>
+      match PER.aperDecode ngapEnv t os with
       | none => (acc, checks ++ [⟨"ngap.ie-decode", packet, false, s!"{owner} IE {id}"⟩])
       | some w =>
+        let same := PER.aperEncode ngapEnv t w == some os
         (acc ++ [⟨id, critOf crit, w⟩],
-         checks ++ [⟨"ngap.ie-reencode", packet, reencodes i w os,
-           if reencodes i w os then "" else s!"{owner} IE {id}"⟩])) ([], [])
+         checks ++ [⟨"ngap.ie-reencode", packet, same,
+           if same then "" else s!"{owner} IE {id}"⟩])) ([], [])
 
 /-- Decode a transfer: an OCTET STRING that contains a named type. -/
 def decodeTransfer (packet : Nat) (name : String) (os : List UInt8) : Option Val × List Check :=
@@ -132,7 +179,11 @@ def decodeNgap (packet : Nat) (os : List UInt8) : Option Ngap × List Check :=
             | none => fail s!"unknown elementary procedure {code}"
             | some ep =>
               let ue (id : Nat) := (ies.find? (·.id == id)).bind (natOf ·.val)
-              (some ⟨name, { ep, kind, amfUeId := ue 10, ranUeId := ue 85, ies }⟩, checks)
+              let msg : NgMsg := { ep, kind, amfUeId := ue 10, ranUeId := ue 85, ies }
+              let errors := structureErrors msg
+              let checks := checks ++
+                [⟨"ngap.ie-structure", packet, errors.isEmpty, "; ".intercalate errors⟩]
+              (some ⟨name, msg⟩, checks)
       | _, _ => fail "outer PDU"
     | _ => fail "not an NGAP-PDU"
 

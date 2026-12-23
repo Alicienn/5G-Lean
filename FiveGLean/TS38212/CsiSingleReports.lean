@@ -55,7 +55,6 @@ theorem others_sorted (ids : List Nat) (ref : Nat) : (others ids ref).Pairwise (
 
 /-- Table -3G. `sets` lists the IDs of the CSI-RS resource sets for tracking, `refD` and `refF`
 are the reference sets of the delay and of the frequency offset. -/
-@[req "REQ-38212-6.3.2.1.2-1636" "REQ-38212-6.3.2.1.2-1637" "REQ-38212-6.3.2.1.2-1638"]
 def cjtcDdF (sets : List Nat) (refD refF : Nat) : List Entry :=
   [⟨.delayRefSet, 0, 0⟩, ⟨.freqRefSet, 0, 0⟩] ++
     ((others sets refD).map fun s => ⟨.delayOffset, s, 0⟩) ++

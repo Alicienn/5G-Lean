@@ -43,12 +43,16 @@ def releaseConns (st : AmfState) (rel : List Conn) : AmfState × List Out :=
 
 /-! ## Paging (clause 8.5): initiated by the AMF -/
 
+/-- The IE ids of the PAGING object set, in order. -/
+def pagingOrder : List Nat :=
+  [115, 50, 103, 52, 118, 51, 11, 203, 202, 205, 208, 223, 222, 332, 342, 344, 477, 495]
+
 /-- PAGING message for a UE: the UE Paging Identity and the TAI List for Paging are
 mandatory; the other IEs are those given. -/
 def pagingMsg (uePagingId : Val) (tais : List Tai) (extra : List NgIE) : NgMsg :=
-  mkMsg .paging .initiating
+  mkMsg .paging .initiating (inSetOrder pagingOrder
     ([ie idUEPagingIdentity .ignore uePagingId,
-      ie idTAIListForPaging .ignore (.seqOf (tais.map fun t => mkSeq [some (taiVal t), none]))] ++ extra)
+      ie idTAIListForPaging .ignore (.seqOf (tais.map fun t => mkSeq [some (taiVal t), none]))] ++ extra))
 
 /-! ## NAS transport (clause 8.6) -/
 
@@ -94,6 +98,11 @@ def onInitialUe (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
         (used.map fun i => eff (.useIe m.ep i.id i.val)) ++ edt)
   | _, _ => (st, [eff (.procedureFailed .initialUEMessage)])
 
+/-- The IE ids of the DOWNLINK NAS TRANSPORT object set, in order. -/
+def downlinkNasOrder : List Nat :=
+  [10, 85, 48, 83, 38, 36, 31, 110, 0, 177, 205, 206, 209, 222, 117, 228, 226, 264, 334, 34, 414,
+   400, 443]
+
 /-- DOWNLINK NAS TRANSPORT to send. If the UE-associated logical NG-connection is not
 established the AMF allocates a unique AMF UE NGAP ID; the UE-AMBR is included when the AMF has
 not sent it previously. -/
@@ -106,10 +115,12 @@ def onDownlinkNas (st : AmfState) (d : DlNas) : R :=
     | none => ((apReceive st.conns st.nextAmf (.radioNetwork causeUnknownLocalUeNgapId)
                   (.first d.ran)).table, st.nextAmf, st.nextAmf + 1)
   let sendAmbr := d.ambr.isSome && !st.ambrSent.contains d.ran
+  -- the two UE NGAP ID IEs open the object set, so only what follows them needs ordering
   let msg := mkMsg .downlinkNASTransport .initiating
-    ([amfIdIE amf, ranIdIE d.ran, ie idNASPDU .reject d.nas] ++
-     (if sendAmbr then (d.ambr.map fun a => ie idUEAggregateMaximumBitRate .ignore a).toList else []) ++
-     d.extra)
+    ([amfIdIE amf, ranIdIE d.ran] ++ inSetOrder downlinkNasOrder
+      ([ie idNASPDU .reject d.nas] ++
+       (if sendAmbr then (d.ambr.map fun a => ie idUEAggregateMaximumBitRate .ignore a).toList else []) ++
+       d.extra))
   ({ st with conns := conns, nextAmf := nextAmf,
              ambrSent := if sendAmbr then st.ambrSent ++ [d.ran] else st.ambrSent },
     [send msg])
@@ -230,7 +241,8 @@ def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
             (withBackupNames cfg.backupNames cfg.extBackupNames cfg.servedGuamis)),
           ie idRelativeAMFCapacity .ignore (.int cfg.relativeCapacity),
           ie idPLMNSupportList .reject (plmnItemListVal
-            (cfg.plmnSupport.map (fun p => ({ plmn := p } : PlmnItem)) ++ cfg.snpnSupport))] ++
+            (cfg.plmnSupport.map (fun p => ({ plmn := p } : PlmnItem)) ++ cfg.snpnSupport)
+            cfg.slices)] ++
          (if agree then [ie idUERetentionInformation .ignore (.enum 0)] else []) ++
          (if cfg.iab then [ie idIABSupported .ignore (.enum 0)] else []) ++
          (if cfg.mobileIab then [ie idMobileIABSupported .ignore (.enum 0)] else []))
@@ -268,15 +280,19 @@ def onRanCfgUpdate (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
 
 /-! ## AMF Configuration Update (clause 8.7.3), AMF side -/
 
+/-- The IE ids of the AMF CONFIGURATION UPDATE object set, in order. -/
+def amfCfgUpdateOrder : List Nat := [1, 96, 86, 80, 6, 7, 8, 274]
+
 /-- AMF CONFIGURATION UPDATE to send (absent IE = unchanged). -/
 def amfCfgUpdateMsg (u : AmfCfgUpdate) : NgMsg :=
-  mkMsg .amfConfigurationUpdate .initiating
+  mkMsg .amfConfigurationUpdate .initiating (inSetOrder amfCfgUpdateOrder
     ((u.name.map fun n => ie idAMFName .reject (.chars n)).toList ++
      (u.guamis.map fun g => ie idServedGUAMIList .reject
        (servedGuamiListVal (withBackupNames u.backupNames u.extBackupNames g))).toList ++
      (if u.plmnSupport.isSome || !u.snpnSupport.isEmpty then
        [ie idPLMNSupportList .reject (plmnItemListVal
-         ((u.plmnSupport.getD []).map (fun p => ({ plmn := p } : PlmnItem)) ++ u.snpnSupport))]
+         ((u.plmnSupport.getD []).map (fun p => ({ plmn := p } : PlmnItem)) ++ u.snpnSupport)
+         u.slices)]
       else []) ++
      (if u.tnlToAdd.isEmpty then [] else
        [ie idAMFTNLAssociationToAddList .ignore
@@ -285,7 +301,7 @@ def amfCfgUpdateMsg (u : AmfCfgUpdate) : NgMsg :=
        [ie idAMFTNLAssociationToRemoveList .ignore
          (.seqOf (u.tnlToRemove.map fun (a, r) => mkSeq [some (endpointVal a),
            r.map fun x => .seqOf [extItemVal idTNLAssocAddrNgran .reject (endpointVal x)]]))]) ++
-     u.extra)
+     u.extra))
 
 /-- Initiation of an AMF Configuration Update; while a previous update has no outcome only an
 identical update may be re-initiated; none while a Time to Wait runs. -/

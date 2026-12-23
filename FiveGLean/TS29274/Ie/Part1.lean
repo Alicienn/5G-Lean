@@ -43,7 +43,6 @@ def recovery : IeDef := { type := 3, layout := [uint 1] }
 
 /-- APN (clause 8.6): the full APN, network and operator identifiers, encoded as
 in TS 23.003 clause 9.1. -/
-@[req "REQ-29274-8.6-001"]
 def apn : IeDef :=
   { type := 71, layout := [tailOctets],
     valid := fun v => (TS23003.Apn.decode? ((bytesAt v 0).map UInt8.toNat)).isSome }
@@ -58,6 +57,12 @@ def kbpsOfBps (bps : Nat) : Nat := (bps + 999) / 1000
 
 theorem kbpsOfBps_ceil (bps : Nat) : bps ≤ kbpsOfBps bps * 1000 ∧
     kbpsOfBps bps * 1000 < bps + 1000 := by
+  unfold kbpsOfBps; omega
+
+/-- A conversion that leaves a fraction is rounded upwards. -/
+@[req "REQ-29274-8.38-003"]
+theorem kbpsOfBps_fraction (bps : Nat) (h : bps % 1000 ≠ 0) :
+    kbpsOfBps bps = bps / 1000 + 1 := by
   unfold kbpsOfBps; omega
 
 /-- EPS Bearer ID (clause 8.8): 4 bits, the other bits spare. -/
@@ -76,7 +81,6 @@ def ipAddress : IeDef :=
     valid := fun v => (bytesAt v 0).length == 4 || (bytesAt v 0).length == 16 }
 
 /-- PCO (clause 8.13), the TS 24.008 value copied transparently. -/
-@[req "REQ-29274-8.13-001"]
 def pco : IeDef := { type := 78, layout := [tailOctets] }
 
 /-- PDN type values of clauses 8.14 and 8.34. -/
@@ -163,7 +167,6 @@ def tmsi : IeDef := { type := 88, layout := [tailOctets] }
 def globalCnId : IeDef := { type := 89, layout := [octets 3, tailOctets] }
 
 /-- S103 PDN Data Forwarding Info (clause 8.25). -/
-@[req "REQ-29274-8.25-001"]
 def s103Pdf : IeDef := { type := 90, layout := [sized 1, uint 4, counted 1 1] }
 
 /-- S1-U Data Forwarding Info (clause 8.26). -/
@@ -187,12 +190,11 @@ def traceInformation : IeDef :=
     layout := [octets 3, octets 3, octets 9, uint 2, uint 1, octets 12, tailOctets] }
 
 /-- Bearer Flags (clause 8.32): ASI, Vind, VB and PPC. -/
-@[req "REQ-29274-8.32-001"]
 def bearerFlags : IeDef := { type := 97, layout := [flags 0x0F] }
 
 /-- A bearer marked with the Activity Status Indicator is preserved without a
 radio access bearer, which the target need not set up. -/
-@[req "REQ-29274-8.32-002" "REQ-29274-8.32-003"]
+@[req "REQ-29274-8.32-003"]
 def rabSetupNeeded (bearerFlagOctet : Nat) : Bool := !bearerFlagOctet.testBit 3
 
 /-- Procedure Transaction Id (clause 8.35). -/

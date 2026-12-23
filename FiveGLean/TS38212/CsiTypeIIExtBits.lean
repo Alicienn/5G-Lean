@@ -26,13 +26,11 @@ open FiveGLean.TS38214.Csi
 
 /-- Information fields `X1` of Table 6.3.2.1.2-2A. Its `X2` fields are those of
 Table 6.3.2.1.2-1A, `t1aX2Bits`. -/
-@[req "REQ-38212-6.3.2.1.2-1038" "REQ-38212-6.3.2.1.2-1045"]
 def t2aX1Bits (ports d L v Knz : Nat) : Nat := portSelectionBits ports d + v * t1ai18Bits L v Knz
 
 /-! ### Table 6.3.2.1.2-2B (`typeII-PortSelection-r17`) -/
 
 /-- Width of `i_{1,2}`: `⌈log₂ C(P/2, K₁/2)⌉`. -/
-@[req "REQ-38212-6.3.2.1.2-1266"]
 def ps17i12Bits (ports K1 : Nat) : Nat := ceilLog2 (comb (ports / 2) (K1 / 2))
 
 /-- Width of `i_{1,6}`: `⌈log₂(N-1)⌉`, present if `N > M = 2`. -/
@@ -41,12 +39,9 @@ def ps17i16Bits (N M : Nat) : Nat := if M < N ∧ M = 2 then ceilLog2 (N - 1) el
 /-- Width of the bitmaps `i_{1,7,l}` over the layers: for ranks 1 and 2 they are not reported
 when every coefficient is non-zero. `K` is the number of port coefficients per layer and basis
 vector. -/
-@[req "REQ-38212-6.3.2.1.2-1320" "REQ-38212-6.3.2.1.2-1327" "REQ-38212-6.3.2.1.2-1332"
-  "REQ-38212-6.3.2.1.2-1336"]
 def psBitmapBits (K M v Knz : Nat) : Nat := if v ≤ 2 ∧ Knz = v * K * M then 0 else v * K * M
 
 /-- Information fields `X1` of Table 6.3.2.1.2-2B. -/
-@[req "REQ-38212-6.3.2.1.2-1271"]
 def psr17X1Bits (ports K1 N M v : Nat) : Nat :=
   ps17i12Bits ports K1 + ps17i16Bits N M + v * ceilLog2 (K1 * M)
 
@@ -86,12 +81,10 @@ def cjti19Bits (mode1 : Bool) (N0 N3 O3 : Nat) : Nat :=
 
 /-- Information fields `X1` of Table 6.3.2.1.2-1B; `Ls` lists `L_{σ(n)}` over the `N₀` selected
 CSI-RS resources. -/
-@[req "REQ-38212-6.3.2.1.2-366"]
 def cjtX1Bits (p : Panel) (Ls : List Nat) (v Knz : Nat) : Nat :=
   Ls.length * t2i11Bits p + (Ls.map (t2i12Bits p)).sum + v * t1ai18Bits Ls.sum v Knz
 
 /-- Information fields `X2` of Table 6.3.2.1.2-1B. -/
-@[req "REQ-38212-6.3.2.1.2-466"]
 def cjtX2Bits (Ls : List Nat) (N3 M v Knz O3 : Nat) (mode1 : Bool) : Nat :=
   v * 4 + t1ai15Bits N3 M + v * t1ai16Bits N3 M + cjti19Bits mode1 Ls.length N3 O3
     + 3 * (Knz - v) + 4 * (Knz - v) + v * (2 * Ls.sum * M)
@@ -112,7 +105,6 @@ theorem cjt_offset_fits (N3 O3 d : Nat) (h : d < O3 * N3) : d < 2 ^ ceilLog2 (O3
 /-! ### Table 6.3.2.1.2-1C (`typeII-Doppler`) -/
 
 /-- Width of `i_{1,8,l}` with `Q` Doppler-domain basis vectors. -/
-@[req "REQ-38212-6.3.2.1.2-670"]
 def dopi18Bits (L v Knz Q : Nat) : Nat := if 1 < v then ceilLog2 (2 * L * Q) else ceilLog2 Knz
 
 /-- Width of `i_{1,10,l}`: present if `N₄ > 2` and `Q = 2`. -/
@@ -123,8 +115,6 @@ def dopX1Bits (p : Panel) (L v Knz Q : Nat) : Nat :=
   t2i11Bits p + t2i12Bits p L + v * dopi18Bits L v Knz Q
 
 /-- Information fields `X2` of Table 6.3.2.1.2-1C. -/
-@[req "REQ-38212-6.3.2.1.2-894" "REQ-38212-6.3.2.1.2-903" "REQ-38212-6.3.2.1.2-912"
-  "REQ-38212-6.3.2.1.2-921"]
 def dopX2Bits (L N3 M v Knz N4 Q : Nat) : Nat :=
   v * 4 + t1ai15Bits N3 M + v * t1ai16Bits N3 M + v * dopi110Bits N4 Q
     + 3 * (Knz - v) + 4 * (Knz - v) + v * (2 * L * M * Q)
@@ -161,12 +151,9 @@ theorem cjtPs_single_resource (ports K1 N N3 M v Knz O3 : Nat) (mode1 : Bool) :
 
 /-- Table 6.3.2.1.2-2D has the `X1` columns of Table 6.3.2.1.2-2B: TS 38.214 clause 5.2.2.2.11
 configures `N₄ = 1`. -/
-@[req "REQ-38212-6.3.2.1.2-1439"]
 abbrev dopPsX1Bits := psr17X1Bits
 
 /-- Table 6.3.2.1.2-2D has the `X2` columns of Table 6.3.2.1.2-2B. -/
-@[req "REQ-38212-6.3.2.1.2-1488" "REQ-38212-6.3.2.1.2-1495" "REQ-38212-6.3.2.1.2-1500"
-  "REQ-38212-6.3.2.1.2-1504"]
 abbrev dopPsX2Bits := psr17X2Bits
 
 end FiveGLean.TS38212.Csi
