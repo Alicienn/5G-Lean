@@ -962,13 +962,10 @@ structure RaSelFacts where
   /-- A candidate in `candidateBeamRSList` above its RSRP threshold (the one
   the implementation selects). -/
   bfrCandidate : Option BeamRs := none
-  /-- The CSI-RS candidate has no `ra-PreambleIndex`: use the quasi-colocated
-  SSB's preamble. -/
-  csiHasNoPreamble : Bool := false
-  /-- The SSB of `candidateBeamRSList` quasi-colocated with the selected CSI-RS, and its
-  `ra-PreambleIndex`. -/
+  /-- The `ra-PreambleIndex`es configured for the SSBs and CSI-RSs of `candidateBeamRSList`. -/
+  bfrPreambles : List (BeamRs × Nat) := []
+  /-- The SSB of `candidateBeamRSList` quasi-colocated with the selected CSI-RS. -/
   qclSsb : Nat := 0
-  qclSsbPreamble : Nat := 0
   /-- The SSB signalled by the PDCCH order. -/
   pdcchSsb : Nat := 0
   /-- Contention-free resources signalled by an LTM Cell Switch Command MAC CE:
@@ -987,8 +984,16 @@ structure RaSelFacts where
   ssbAbove : Option Nat := none
   /-- The SSB to take when none is above the threshold ("select any SSB"). -/
   anySsb : Nat := 0
-  /-- The `ra-PreambleIndex` corresponding to the selected resource, or the
-  preamble drawn at random with equal probability. -/
+  /-- The `ra-PreambleIndex`es configured in `rach-ConfigDedicated` for the SSBs and CSI-RSs. -/
+  dedicatedPreambles : List (BeamRs × Nat) := []
+  /-- The contention-based preambles of the selected RA type associated with the selected SSB, in
+  Random Access Preambles group A and group B. -/
+  groupAPreambles : List Nat := []
+  groupBPreambles : List Nat := []
+  /-- A uniform random draw, which picks the contention-based preamble. -/
+  preambleDraw : Nat := 0
+  /-- The draw of an SI or SIB1 request preamble (`siPreamble`); without a preamble partition it
+  is the preamble itself. -/
   preamble : Nat := 0
   /-- The type was switched from 2-step to 4-step during this procedure, and
   the group selected then (if any). -/
@@ -1166,17 +1171,31 @@ def siPre (f : RaSelFacts) : Nat :=
   | some (s, p, r) => siPreamble s p r f.preamble
   | none => f.preamble
 
+/-- The `ra-PreambleIndex` configured for a reference signal in a list (0 if it has none). -/
+def preambleOf (l : List (BeamRs × Nat)) (rs : BeamRs) : Nat := (l.lookup rs).getD 0
+
+/-- A preamble of the selected group, picked among those associated with the selected SSB: every
+one of them is reached by the same number of values of a uniform draw over a multiple of their
+number (clauses 5.1.2 and 5.1.2a). -/
+def drawCbPreamble (g : RaGroup) (f : RaSelFacts) : Nat :=
+  let pool := match g with
+    | .a => f.groupAPreambles
+    | .b => f.groupBPreambles
+  pool.getD (f.preambleDraw % pool.length) 0
+
 /-- 4-step beam failure recovery contention-free resource selection (5.1.2): the preamble of the
 selected SSB or CSI-RS, or, for a CSI-RS without `ra-PreambleIndex`, the preamble of the SSB of
 `candidateBeamRSList` quasi-colocated with it. -/
 @[req "REQ-38321-5.1.2-002" "REQ-38321-5.1.2-003" "REQ-38321-5.1.2-004"]
 def select4Bfr (rs : BeamRs) (f : RaSelFacts) : RaSelection :=
   match rs with
-  | .ssb i => { kind := .bfrCfra, preamble := f.preamble, ssb := some i }
+  | .ssb i => { kind := .bfrCfra, preamble := preambleOf f.bfrPreambles rs, ssb := some i }
   | .csiRs j =>
-    if f.csiHasNoPreamble then
-      { kind := .bfrCfra, preamble := f.qclSsbPreamble, ssb := some f.qclSsb, csiRs := some j }
-    else { kind := .bfrCfra, preamble := f.preamble, ssb := none, csiRs := some j }
+    match f.bfrPreambles.lookup rs with
+    | none =>
+      { kind := .bfrCfra, preamble := preambleOf f.bfrPreambles (.ssb f.qclSsb),
+        ssb := some f.qclSsb, csiRs := some j }
+    | some p => { kind := .bfrCfra, preamble := p, ssb := none, csiRs := some j }
 
 /-- 4-step PDCCH-order resource selection (5.1.2). -/
 @[req "REQ-38321-5.1.2-005" "REQ-38321-5.1.2-006"]
@@ -1191,12 +1210,13 @@ def select4Ltm (p s : Nat) : RaSelection :=
 /-- 4-step dedicated SSB resource selection (5.1.2). -/
 @[req "REQ-38321-5.1.2-009" "REQ-38321-5.1.2-010"]
 def select4DedSsb (s : Nat) (f : RaSelFacts) : RaSelection :=
-  { kind := .dedicatedSsb, preamble := f.preamble, ssb := some s }
+  { kind := .dedicatedSsb, preamble := preambleOf f.dedicatedPreambles (.ssb s), ssb := some s }
 
 /-- 4-step dedicated CSI-RS resource selection (5.1.2). -/
 @[req "REQ-38321-5.1.2-011" "REQ-38321-5.1.2-012"]
 def select4DedCsi (c : Nat) (f : RaSelFacts) : RaSelection :=
-  { kind := .dedicatedCsi, preamble := f.preamble, ssb := none, csiRs := some c }
+  { kind := .dedicatedCsi, preamble := preambleOf f.dedicatedPreambles (.csiRs c), ssb := none,
+    csiRs := some c }
 
 /-- 4-step SI request resource selection (5.1.2). -/
 @[req "REQ-38321-5.1.2-013" "REQ-38321-5.1.2-014" "REQ-38321-5.1.2-016"]
@@ -1211,7 +1231,7 @@ def select4Sib1Req (f : RaSelFacts) : RaSelection :=
 /-- 4-step contention-based resource selection (5.1.2). -/
 @[req "REQ-38321-5.1.2-021" "REQ-38321-5.1.2-022" "REQ-38321-5.1.2-030" "REQ-38321-5.1.2-031"]
 def select4Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
-  { kind := .contentionBased (group4 cfg v f), preamble := f.preamble,
+  { kind := .contentionBased (group4 cfg v f), preamble := drawCbPreamble (group4 cfg v f) f,
     ssb := some (f.ssbAbove.getD f.anySsb) }
 
 /-- Random Access Resource selection for 4-step RA type (clause 5.1.2): the
@@ -1257,12 +1277,12 @@ where
 
 /-- 2-step dedicated SSB resource selection (5.1.2a). -/
 def select2DedSsb (s : Nat) (f : RaSelFacts) : RaSelection :=
-  { kind := .dedicatedSsb, preamble := f.preamble, ssb := some s }
+  { kind := .dedicatedSsb, preamble := preambleOf f.dedicatedPreambles (.ssb s), ssb := some s }
 
 /-- 2-step contention-based resource selection (5.1.2a). -/
 @[req "REQ-38321-5.1.2-042" "REQ-38321-5.1.2-043" "REQ-38321-5.1.2-050" "REQ-38321-5.1.2-051"]
 def select2Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
-  { kind := .contentionBased (group2 cfg v f), preamble := f.preamble,
+  { kind := .contentionBased (group2 cfg v f), preamble := drawCbPreamble (group2 cfg v f) f,
     ssb := some (f.ssbAbove.getD f.anySsb) }
 
 /-- Random Access Resource selection for 2-step RA type (clause 5.1.2a):
