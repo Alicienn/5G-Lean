@@ -126,7 +126,6 @@ theorem n2_loss_check :
 
 /-- An N2 handover with a lost preparation message: every run is safe, no message is unexpected,
 and a run with nothing left to do has handed over or abandoned. -/
-@[req "REQ-38413-8.4.1.3-003" "REQ-38413-8.4.5.4-001"]
 theorem n2_loss_sound {k : Nat} {t : LossyHandover}
     (h : Explore.Steps (succ droppableN2) n2Start k t) :
     safe t.c.1 = true ∧ none ∉ succ droppableN2 t ∧ (succ droppableN2 t = [] → goal t = true) ∧

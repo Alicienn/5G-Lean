@@ -28,6 +28,7 @@ structure Ue where
   deriving Repr, DecidableEq
 
 /-- The cause set by the access identities. -/
+@[req "REQ-38331-5.3.2.3-004" "REQ-38331-5.3.2.3-005" "REQ-38331-5.3.2.3-006"]
 def priorityCause (ids : List Nat) : Option String :=
   if ids.contains 1 then some "mps-PriorityAccess"
   else if ids.contains 2 then some "mcs-PriorityAccess"
@@ -44,8 +45,7 @@ structure GroupList where
 
 /-- Paged with its I-RNTI, an inactive UE resumes; `mt-SDT` needs the SDT
 conditions and no joined session that requires connected mode. -/
-@[req "REQ-38331-5.3.2.3-004" "REQ-38331-5.3.2.3-005" "REQ-38331-5.3.2.3-006"
-  "REQ-38331-5.3.2.3-007"]
+@[req "REQ-38331-5.3.2.3-007" "REQ-38331-5.3.2.3-008" "REQ-38331-5.3.2.3-009"]
 def resumeCause (u : Ue) (mtSdtIndicated : Bool) (g : GroupList) : String :=
   match priorityCause u.accessIdentities with
   | some c => c
@@ -54,7 +54,6 @@ def resumeCause (u : Ue) (mtSdtIndicated : Bool) (g : GroupList) : String :=
         && (!g.present || !g.joined || g.allReceivableInactive) then "mt-SDT"
     else "mt-Access"
 
-@[req "REQ-38331-5.3.2.3-008" "REQ-38331-5.3.2.3-009"]
 theorem terminating_access_by_default (u : Ue) (g : GroupList)
     (h : priorityCause u.accessIdentities = none) : resumeCause u false g = "mt-Access" := by
   simp [resumeCause, h]
@@ -69,18 +68,18 @@ inductive Outcome where
 /-- One paging record. A UE in inactive paged with its upper layer identity
 goes to idle. -/
 @[req "REQ-38331-5.3.2.3-010" "REQ-38331-5.3.2.3-011" "REQ-38331-5.3.2.3-012"]
-def record (u : Ue) (causeSupported mtSdt : Bool) (g : GroupList) (id : Identity) :
+def record (u : Ue) (causeSupported accessType mtSdt : Bool) (g : GroupList) (id : Identity) :
     List Outcome :=
   match id with
   | .upperLayer i =>
     if i == u.upperId then
-      .forward true causeSupported :: if u.inactive then [.goIdle] else []
+      .forward accessType causeSupported :: if u.inactive then [.goIdle] else []
     else [.ignore]
   | .fullIRnti i =>
     if u.inactive && i == u.iRnti then [.resume (resumeCause u mtSdt g)] else [.ignore]
 
-theorem idle_ue_ignores_i_rnti (u : Ue) (c m : Bool) (g : GroupList) (i : Nat)
-    (h : u.inactive = false) : record u c m g (.fullIRnti i) = [.ignore] := by
+theorem idle_ue_ignores_i_rnti (u : Ue) (c a m : Bool) (g : GroupList) (i : Nat)
+    (h : u.inactive = false) : record u c a m g (.fullIRnti i) = [.ignore] := by
   simp [record, h]
 
 /-! ## Group paging -/
@@ -112,24 +111,31 @@ inductive GroupAct where
   | acquireConfiguration
   deriving Repr, DecidableEq
 
+/-- Told to stop for every joined session: the PTM configuration of
+`RRCRelease` applies again, and the multicast MCCH is read when present. -/
+@[req "REQ-38331-5.3.2.3-021" "REQ-38331-5.3.2.3-022" "REQ-38331-5.3.2.3-023"]
+def allStoppedActs (mcch : Bool) : List GroupAct :=
+  .applyReleasePtm :: (if mcch then [.monitorMcch, .acquireConfiguration] else [])
+
+/-- Told to stop for a session whose PTM configuration `RRCRelease` did not
+have: that configuration applies and the multicast MCCH is read. -/
+@[req "REQ-38331-5.3.2.3-024" "REQ-38331-5.3.2.3-025"]
+def someStoppedActs : List GroupAct := [.applyReleasePtm, .acquireConfiguration]
+
 /-- Sessions that can be monitored without leaving inactive. -/
-@[req "REQ-38331-5.3.2.3-020" "REQ-38331-5.3.2.3-021" "REQ-38331-5.3.2.3-022"
-  "REQ-38331-5.3.2.3-023"]
+@[req "REQ-38331-5.3.2.3-020"]
 def stayInactive (c : GroupCtx) (ss : List Session) : List GroupAct :=
   .monitorGRnti ::
-    if ss.all (·.stoppedMonitoring) then
-      .applyReleasePtm :: (if c.mcch then [.monitorMcch, .acquireConfiguration] else [])
-    else if ss.any fun s => s.stoppedMonitoring && !s.ptmInRelease then
-      [.applyReleasePtm, .acquireConfiguration]
+    if ss.all (·.stoppedMonitoring) then allStoppedActs c.mcch
+    else if ss.any fun s => s.stoppedMonitoring && !s.ptmInRelease then someStoppedActs
     else []
 
-@[req "REQ-38331-5.3.2.3-024" "REQ-38331-5.3.2.3-025"]
 theorem stopped_session_reconfigures (c : GroupCtx) (ss : List Session) (s : Session) (h : s ∈ ss)
     (k : s.stoppedMonitoring = true) (p : s.ptmInRelease = false) :
     .applyReleasePtm ∈ stayInactive c ss := by
   have a : (ss.any fun s => s.stoppedMonitoring && !s.ptmInRelease) = true :=
     List.any_eq_true.mpr ⟨s, h, by simp [k, p]⟩
-  unfold stayInactive
+  unfold stayInactive allStoppedActs someStoppedActs
   rw [a]
   split <;> simp
 

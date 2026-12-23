@@ -42,16 +42,11 @@ theorem addMod_keeps_entry (stored : List Entry) (e : Entry) :
     · simpa [merge] using k
   · simp
 
-structure Processed where
-  entries : List Entry
-  evaluate : Bool
-  deriving Repr, DecidableEq
-
 /-- Processing a received list stores each entry, then evaluates the
-execution conditions. -/
+execution conditions on the result. -/
 @[req "REQ-38331-5.3.5.13.3-009"]
-def processAddModList (stored received : List Entry) : Processed :=
-  { entries := received.foldl addMod stored, evaluate := true }
+def processAddModList {α : Type} (evaluate : List Entry → α) (stored received : List Entry) : α :=
+  evaluate (received.foldl addMod stored)
 
 private theorem addMod_keeps_other (stored : List Entry) (e : Entry) (i : Nat)
     (h : stored.any (·.id == i) = true) : (addMod stored e).any (·.id == i) = true := by
@@ -73,7 +68,7 @@ private theorem foldl_keeps (received stored : List Entry) (i : Nat)
 
 /-- Every received identity is stored after processing the whole list. -/
 theorem every_received_entry_stored (stored received : List Entry) :
-    ∀ e ∈ received, (processAddModList stored received).entries.any (·.id == e.id) = true := by
+    ∀ e ∈ received, (processAddModList id stored received).any (·.id == e.id) = true := by
   intro e he
   simp only [processAddModList]
   induction received generalizing stored with
@@ -108,9 +103,20 @@ def measConfig : Condition → Group
 def considered (plain scg : List Nat) (subsequent : Bool) : List Nat :=
   if !plain.isEmpty && !scg.isEmpty && subsequent then scg else plain ++ scg
 
+/-- The condition events the criterion distinguishes. -/
+inductive Event where
+  | t1
+  | distance
+  | measurement
+  deriving Repr, DecidableEq
+
+/-- T1 needs its entry condition; the distance and measurement events need it
+during the time to trigger. -/
 @[req "REQ-38331-5.3.5.13.4-016"]
-def fulfilled (entryConditionMet metForTimeToTrigger : Bool) (timeBased : Bool) : Bool :=
-  if timeBased then entryConditionMet else metForTimeToTrigger
+def fulfilled (e : Event) (entryConditionMet metForTimeToTrigger : Bool) : Bool :=
+  match e with
+  | .t1 => entryConditionMet
+  | .distance | .measurement => metForTimeToTrigger
 
 structure Execution where
   applied : Nat
@@ -120,17 +126,20 @@ structure Execution where
 /-- Bearers absent from the subsequent candidate configuration are
 released. -/
 @[req "REQ-38331-5.3.5.13.8-096" "REQ-38331-5.3.5.13.8-097"]
-def execute (stored : Nat) (current candidate : List Nat) : Execution :=
-  { applied := stored, releasedBearers := current.filter (!candidate.contains ·) }
+def execute (stored : Nat) (complete : Bool) (current candidate reference : List Nat) :
+    Execution :=
+  let kept := if complete then candidate else candidate ++ reference
+  { applied := stored, releasedBearers := current.filter (!kept.contains ·) }
 
-theorem kept_bearers_not_released (s : Nat) (cur cand : List Nat) :
-    ∀ b ∈ cand, b ∉ (execute s cur cand).releasedBearers := by
+theorem kept_bearers_not_released (s : Nat) (c : Bool) (cur cand ref : List Nat) :
+    ∀ b ∈ cand, b ∉ (execute s c cur cand ref).releasedBearers := by
   intro b hb h
-  simp [execute, hb] at h
+  cases c <;> simp [execute, List.mem_filter, hb] at h
 
 /-! ## Examples -/
 
 #guard considered [1] [2] true = [2]
-#guard (execute 7 [1, 2] [2]).releasedBearers = [1]
+#guard (execute 7 true [1, 2] [2] [1]).releasedBearers = [1]
+#guard (execute 7 false [1, 2] [2] [1]).releasedBearers = []
 
 end FiveGLean.TS38331.CondReconfigRest
