@@ -8083,3 +8083,11 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Kind**: missing
 - **Issue**: "when RAN eDRX 10.24s" has no comparison sign and no condition on the CN eDRX cycle.
 - **Interpretation chosen**: RAN eDRX cycle at most 10.24 s with CN eDRX cycle above 10.24 s, the only case left by the two other definitions.
+
+### AMB-3813308: TS 38.133 SRS carrier switching tables disagree on one entry
+
+- **TS / clause**: TS 38.133, tables 8.2.1.2.12-1, 8.2.2.2.9-1 and 8.2.4.2.9-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: For 1 ms victim slots and 900 µs switching time, X1 is 3 slots in tables 8.2.1.2.12-1 and 8.2.4.2.9-1 and 2 slots in table 8.2.2.2.9-1.
+- **Interpretation chosen**: Each table is transcribed as printed.
