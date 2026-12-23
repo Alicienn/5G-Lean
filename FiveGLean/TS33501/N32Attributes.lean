@@ -72,6 +72,7 @@ theorem reformat_clear_length (attrs : List Attribute) :
 
 /-- The value of every attribute whose path must be encrypted ends up in the
 ciphered block. -/
+@[req "REQ-33501-13.2.3.1-002"]
 theorem must_encrypt_ends_up_ciphered (p : EncryptionPolicy) (m : PlacementMapping)
     (raw : List (String × String)) (x : String × String) (hx : x ∈ raw)
     (hs : (mustEncryptEff p m).contains x.1 = true) :

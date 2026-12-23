@@ -7,136 +7,14 @@ import FiveGLean.TS33501.Non3gpp
 # TS 33.501 clauses 13.1 to 13.2.3: transport security of the service based
 architecture, between SEPPs, and the protection policies
 
-The model records which transport protection applies on each leg, how a SEPP
-picks its trust anchor from the peer PLMN ID, the N32-c negotiation and the
-application layer protection policies.
+The model covers the TLS profile between network functions, the telescopic FQDN
+and target header, how a SEPP picks its trust anchor and transport protection,
+the N32-c negotiation, the N32-f context and the protection policies.
+
+The SBA certificate profile of TS 33.310 [5] is not modelled.
 -/
 
 namespace FiveGLean.TS33501
-
-/-! ## TLS between network functions (clause 13.1) -/
-
-/-- What an SBA endpoint supports and checks. -/
-structure SbaTlsProfile where
-  mutualAuth : Bool := true
-  serverAndClientCerts : Bool := true
-  certificateProfile : String := "TS 33.310 6.1.3c"
-  tlsProfile : String := "TS 33.210 6.2"
-  sni : Bool := true
-  deriving DecidableEq, Repr
-
-@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-004" "REQ-33501-13.1.0-005"]
-def sbaTlsProfile : SbaTlsProfile := {}
-
-@[req "REQ-33501-13.1.0-002" "REQ-33501-13.1.0-006"]
-def acceptNf (allowed : List String) (identity : String) (chainValid hasSni : Bool) : Bool :=
-  chainValid && hasSni && allowed.contains identity
-
-/-- TLS within a PLMN unless the network is secured by other means. -/
-@[req "REQ-33501-13.1.0-007"]
-def useTlsInPlmn (otherwiseSecured : Bool) : Bool := !otherwiseSecured
-
-/-- A telescopic FQDN folds a foreign FQDN under the SEPP's own domain, which a
-wildcard certificate covers. -/
-structure Telescopic where
-  label : String
-  domain : String
-  deriving DecidableEq, Repr
-
-@[req "REQ-33501-13.1.1.0-001" "REQ-33501-13.1.1.0-002" "REQ-33501-13.1.1.1-001" "REQ-33501-13.1.1.1-002"]
-def toTelescopic (seppDomain : String) (encode : String → String) (foreign : String) : Telescopic :=
-  ⟨encode foreign, seppDomain⟩
-
-@[req "REQ-33501-13.1.1.1-003" "REQ-33501-13.1.1.1-004"]
-def fromTelescopic (decode : String → String) (t : Telescopic) : String := decode t.label
-
-theorem telescopic_round_trip (d : String) (enc dec : String → String)
-    (h : ∀ x, dec (enc x) = x) (f : String) : fromTelescopic dec (toTelescopic d enc f) = f :=
-  h f
-
-/-- The alternative: the target apiRoot travels in a header. With PRINS it gives
-the apiRoot; with TLS on N32 only the authority is replaced. -/
-structure SbiRequest where
-  authority : String
-  targetApiRoot : String
-  deriving DecidableEq, Repr
-
-@[req "REQ-33501-13.1.1.0-003" "REQ-33501-13.1.1.2-001" "REQ-33501-13.1.1.2-002" "REQ-33501-13.1.1.2-003"]
-def seppForwardTls (receivingSepp : String) (r : SbiRequest) : SbiRequest :=
-  { r with authority := receivingSepp }
-
-theorem target_header_unchanged (s : String) (r : SbiRequest) :
-    (seppForwardTls s r).targetApiRoot = r.targetApiRoot := rfl
-
-/-! ## Protection between SEPPs (clause 13.1.2) -/
-
-structure TrustAnchor where
-  roots : List String
-  plmnIds : List String
-  riIds : List String := []
-  deriving DecidableEq, Repr
-
-/-- A PLMN ID or RI identifier appears in at most one trust anchor. -/
-@[req "REQ-33501-13.1.2-002" "REQ-33501-13.1.2-003" "REQ-33501-13.1.2-004"]
-def anchorsFor (anchors : List TrustAnchor) (ids : List String) : List TrustAnchor :=
-  anchors.filter fun a => ids.any fun i => a.plmnIds.contains i || a.riIds.contains i
-
-/-- The anchor of the certificate's PLMN IDs: rejected when none or several. -/
-@[req "REQ-33501-13.1.2-005" "REQ-33501-13.1.2-007" "REQ-33501-13.1.2-019" "REQ-33501-13.1.2-020"]
-def selectAnchor (anchors : List TrustAnchor) (certIds : List String) : Option TrustAnchor :=
-  match anchorsFor anchors certIds with
-  | [a] => some a
-  | _ => none
-
-@[req "REQ-33501-13.1.2-006"]
-def verifyChain (anchors : List TrustAnchor) (certIds : List String) (root : String) : Bool :=
-  match selectAnchor anchors certIds with
-  | some a => a.roots.contains root
-  | none => false
-
-theorem two_anchors_rejected (a b : TrustAnchor) (l : List TrustAnchor) (anchors : List TrustAnchor)
-    (ids : List String) (root : String) (h : anchorsFor anchors ids = a :: b :: l) :
-    verifyChain anchors ids root = false := by
-  simp [verifyChain, selectAnchor, h]
-
-/-- What sits between the two SEPPs. -/
-inductive Intermediaries where
-  | none
-  | ipRoutingOnly
-  | modifying
-  deriving DecidableEq, Repr
-
-inductive N32Security where
-  | tls
-  | prins
-  deriving DecidableEq, Repr
-
-/-- N32-c always uses TLS; N32-f uses TLS without intermediaries, either with
-routing-only ones, and PRINS with modifying ones. -/
-@[req "REQ-33501-13.1.2-001" "REQ-33501-13.1.2-008" "REQ-33501-13.1.2-009" "REQ-33501-13.1.2-014"]
-def n32fAllowed : Intermediaries → List N32Security
-  | .none => [.tls]
-  | .ipRoutingOnly => [.tls, .prins]
-  | .modifying => [.prins]
-
-theorem modifying_needs_prins : N32Security.tls ∉ n32fAllowed .modifying := by decide
-
-/-- An N32-f TLS connection is correlated with its N32-c connection: it may not
-introduce PLMN IDs that N32-c did not show. -/
-@[req "REQ-33501-13.1.2-010" "REQ-33501-13.1.2-011"]
-def correlates (n32cIds n32fIds : List String) : Bool := n32fIds.all n32cIds.contains
-
-/-- PLMN IDs in headers and JSON fields are checked against the trust anchor;
-mismatches can be logged only. -/
-@[req "REQ-33501-13.1.2-012" "REQ-33501-13.1.2-013"]
-def checkPlmnIds (a : TrustAnchor) (inMessage : List String) (logOnly : Bool) : Bool × Bool :=
-  let ok := inMessage.all a.plmnIds.contains
-  (ok || logOnly, !ok)
-
-/-- With PRINS the hop to an intermediary also has NDS/IP or a mutually
-authenticated TLS VPN, with certificate identities checked. -/
-@[req "REQ-33501-13.1.2-015" "REQ-33501-13.1.2-016" "REQ-33501-13.1.2-017" "REQ-33501-13.1.2-018"]
-def riHopProtections : List String := ["NDS/IP", "TLS VPN"]
 
 /-! ## Executable TLS profile (clause 13.1.0 and TS 33.210 clause 6.2)
 
@@ -160,6 +38,8 @@ def forbiddenVersions : List TlsVersion := [.ssl2, .ssl3, .tls10, .tls11]
 structure TlsEndpoint where
   versions : List TlsVersion
   mutualAuth : Bool
+  /-- HTTP/2 over TLS -/
+  https : Bool
   serverCert : Bool
   clientCert : Bool
   /-- a client sends the SNI extension -/
@@ -171,8 +51,9 @@ structure TlsEndpoint where
 def versionsConform (l : List TlsVersion) : Bool :=
   l.contains .tls12 && l.contains .tls13 && !(forbiddenVersions.any l.contains)
 
+@[req "REQ-33501-13.1.0-005"]
 def endpointConforms (e : TlsEndpoint) : Bool :=
-  versionsConform e.versions && e.mutualAuth && e.serverCert && e.clientCert &&
+  versionsConform e.versions && e.mutualAuth && e.https && e.serverCert && e.clientCert &&
     e.sendsSni && !e.pskKe && !e.ffdhe2048
 
 /-- The version of the handshake: the highest both sides support. -/
@@ -205,10 +86,10 @@ theorem conforming_endpoints_negotiate (c s : TlsEndpoint) (hc : endpointConform
     (hs : endpointConforms s = true) : (negotiateVersion c.versions s.versions).isSome = true := by
   have hc' : versionsConform c.versions = true := by
     simp only [endpointConforms, Bool.and_eq_true] at hc
-    exact hc.1.1.1.1.1.1
+    exact hc.1.1.1.1.1.1.1
   have hs' : versionsConform s.versions = true := by
     simp only [endpointConforms, Bool.and_eq_true] at hs
-    exact hs.1.1.1.1.1.1
+    exact hs.1.1.1.1.1.1.1
   have h12 : (c.versions.contains .tls12 && s.versions.contains .tls12) = true := by
     simp only [(conforming_versions_have_tls12 _ hc').1, (conforming_versions_have_tls12 _ hs').1,
       Bool.and_self]
@@ -217,24 +98,332 @@ theorem conforming_endpoints_negotiate (c s : TlsEndpoint) (hc : endpointConform
   · simp only [ite_eq_left h13, Option.isSome_some]
   · simp only [ite_eq_right h13, ite_eq_left h12, Option.isSome_some]
 
-/-- A conforming endpoint offers mutual authentication and neither of the
+/-- A conforming endpoint offers mutually authenticated TLS and HTTPS, holds
+server and client certificates, sends SNI as a client, and offers neither of the
 excluded TLS 1.3 features. -/
+@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-006"]
 theorem conforming_endpoint_properties (e : TlsEndpoint) (h : endpointConforms e = true) :
-    e.mutualAuth = true ∧ e.pskKe = false ∧ e.ffdhe2048 = false := by
-  rcases e with ⟨v, m, sc, cc, sni, p, f⟩
-  cases m <;> cases p <;> cases f <;> simp_all [endpointConforms]
+    e.mutualAuth = true ∧ e.https = true ∧ e.serverCert = true ∧ e.clientCert = true ∧
+      e.sendsSni = true ∧ e.pskKe = false ∧ e.ffdhe2048 = false := by
+  simp only [endpointConforms, Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨_, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
+
+/-! ## Peer authentication and use of TLS (clause 13.1.0) -/
+
+/-- An end entity certificate, after chain verification. -/
+structure PeerCertificate where
+  identity : String
+  chainValid : Bool
+  deriving DecidableEq, Repr
+
+/-- The identity used for authentication and policy checks is the one of the
+verified end entity certificate. -/
+@[req "REQ-33501-13.1.0-002" "REQ-33501-13.1.2-018"]
+def authenticatePeer (allowed : List String) (cert : PeerCertificate) : Option String :=
+  if cert.chainValid && allowed.contains cert.identity then some cert.identity else none
+
+theorem authenticatePeer_sound (allowed : List String) (cert : PeerCertificate) (i : String)
+    (h : authenticatePeer allowed cert = some i) : i = cert.identity ∧ i ∈ allowed := by
+  unfold authenticatePeer at h
+  split at h
+  · rename_i hc
+    obtain rfl := Option.some.inj h
+    simp only [Bool.and_eq_true, List.contains_eq_mem, decide_eq_true_eq] at hc
+    exact ⟨rfl, hc.2⟩
+  · simp at h
+
+/-- TLS within a PLMN unless the network is secured by other means. -/
+@[req "REQ-33501-13.1.0-007"]
+def useTlsInPlmn (otherwiseSecured : Bool) : Bool := !otherwiseSecured
+
+/-! ## Telescopic FQDN and target header (clause 13.1.1) -/
+
+/-- One label, the foreign FQDN with the delimiter `d` in place of the periods,
+followed by the SEPP's domain. -/
+def telescopicFqdn (d : Char) (seppDomain foreign : String) : String :=
+  String.ofList
+    (foreign.toList.map (fun c => if c = '.' then d else c) ++ '.' :: seppDomain.toList)
+
+/-- Back to the original FQDN: the delimiter becomes a period again and the
+SEPP's own suffix is removed. Any other FQDN is left as it is. -/
+@[req "REQ-33501-13.1.1.1-004"]
+def originalFqdn (d : Char) (seppDomain fqdn : String) : String :=
+  let suffix := '.' :: seppDomain.toList
+  if suffix.isSuffixOf fqdn.toList then
+    String.ofList ((fqdn.toList.take (fqdn.toList.length - suffix.length)).map
+      fun c => if c = d then '.' else c)
+  else fqdn
+
+theorem original_of_telescopic (d : Char) (seppDomain foreign : String)
+    (h : d ∉ foreign.toList) :
+    originalFqdn d seppDomain (telescopicFqdn d seppDomain foreign) = foreign := by
+  have hs : ('.' :: seppDomain.toList).isSuffixOf
+      (foreign.toList.map (fun c => if c = '.' then d else c) ++ '.' :: seppDomain.toList) =
+      true := by
+    rw [List.isSuffixOf_iff_suffix]
+    exact List.suffix_append _ _
+  have hm : ∀ l : List Char, d ∉ l →
+      (l.map (fun c => if c = '.' then d else c)).map (fun c => if c = d then '.' else c) =
+        l := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons a t ih =>
+      intro hl
+      simp only [List.mem_cons, not_or] at hl
+      rw [List.map_cons, List.map_cons, ih hl.2]
+      by_cases ha : a = '.'
+      · simp [ha]
+      · simp [ha, Ne.symm hl.1]
+  simp only [originalFqdn, telescopicFqdn, String.toList_ofList, hs, ite_true]
+  rw [List.take_left' (by simp), hm _ h, String.ofList_toList]
+
+/-- Does the certificate `*.seppDomain` cover the FQDN? Exactly one label may
+precede the domain. -/
+def wildcardCovers (seppDomain fqdn : String) : Bool :=
+  let suffix := '.' :: seppDomain.toList
+  suffix.isSuffixOf fqdn.toList &&
+    !(fqdn.toList.take (fqdn.toList.length - suffix.length)).contains '.'
+
+/-- The SEPP's wildcard certificate covers every telescopic FQDN it generates, so
+it can authenticate with it towards the NF or SCP. -/
+@[req "REQ-33501-13.1.1.0-002" "REQ-33501-13.1.1.1-003"]
+theorem wildcard_covers_telescopic (d : Char) (seppDomain foreign : String) (h : d ≠ '.') :
+    wildcardCovers seppDomain (telescopicFqdn d seppDomain foreign) = true := by
+  have hs : ('.' :: seppDomain.toList).isSuffixOf
+      (foreign.toList.map (fun c => if c = '.' then d else c) ++ '.' :: seppDomain.toList) =
+      true := by
+    rw [List.isSuffixOf_iff_suffix]
+    exact List.suffix_append _ _
+  have hn : '.' ∉ foreign.toList.map (fun c => if c = '.' then d else c) := by
+    intro hm
+    obtain ⟨c, _, hc⟩ := List.mem_map.mp hm
+    split at hc
+    · exact h hc
+    · rename_i hne
+      exact hne hc
+  simp only [wildcardCovers, telescopicFqdn, String.toList_ofList, hs, Bool.true_and]
+  rw [List.take_left' (by simp)]
+  simpa using hn
+
+/-- The content of a message received over N32-f, with the FQDNs it carries. -/
+inductive N32fContent where
+  | nfDiscoveryResponse (targets : List String)
+  | subscription (callback : String)
+  | pduSessionCreate (vsmfSession : String)
+  | other (fqdns : List String)
+  deriving DecidableEq, Repr
+
+def N32fContent.fqdns : N32fContent → List String
+  | .nfDiscoveryResponse l => l
+  | .subscription c => [c]
+  | .pduSessionCreate v => [v]
+  | .other l => l
+
+/-- The messages for which the SEPP generates telescopic FQDNs: NF discovery
+response, subscription with a callback URI and `PduSessionCreateData`. -/
+def rewriteReceived (d : Char) (seppDomain : String) : N32fContent → N32fContent
+  | .nfDiscoveryResponse l => .nfDiscoveryResponse (l.map (telescopicFqdn d seppDomain))
+  | .subscription c => .subscription (telescopicFqdn d seppDomain c)
+  | .pduSessionCreate v => .pduSessionCreate (telescopicFqdn d seppDomain v)
+  | .other l => .other l
+
+/-- What the SEPP forwards inside the PLMN for those three messages carries only
+FQDNs of its own domain. -/
+@[req "REQ-33501-13.1.1.1-001" "REQ-33501-13.1.1.1-002"]
+theorem received_fqdns_telescopic (d : Char) (seppDomain : String) (c : N32fContent)
+    (hd : d ≠ '.') (h : ∀ l, c ≠ .other l) :
+    ∀ f ∈ (rewriteReceived d seppDomain c).fqdns, wildcardCovers seppDomain f = true := by
+  cases c with
+  | nfDiscoveryResponse l =>
+    intro f hf
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hf
+    exact wildcard_covers_telescopic d seppDomain x hd
+  | subscription x =>
+    intro f hf
+    simp [rewriteReceived, N32fContent.fqdns] at hf
+    subst hf
+    exact wildcard_covers_telescopic d seppDomain x hd
+  | pduSessionCreate x =>
+    intro f hf
+    simp [rewriteReceived, N32fContent.fqdns] at hf
+    subst hf
+    exact wildcard_covers_telescopic d seppDomain x hd
+  | other l => exact absurd rfl (h l)
+
+/-- An SBI request: authority, apiRoot of the request URI and the
+`3gpp-Sbi-Target-apiRoot` header. -/
+structure SbiRequest where
+  authority : String
+  apiRoot : String
+  targetApiRoot : Option String
+  deriving DecidableEq, Repr
+
+/-- The SEPP supports both ways for an NF of its PLMN to name a target: the
+target header, or else a telescopic FQDN as authority. -/
+@[req "REQ-33501-13.1.1.0-001" "REQ-33501-13.1.1.0-003"]
+def targetOf (d : Char) (seppDomain : String) (r : SbiRequest) : String :=
+  r.targetApiRoot.getD (originalFqdn d seppDomain r.authority)
+
+/-- With PRINS the header gives the apiRoot of the protected request, and is
+removed. -/
+@[req "REQ-33501-13.1.1.2-001"]
+def seppForwardPrins (r : SbiRequest) : SbiRequest :=
+  { r with apiRoot := r.targetApiRoot.getD r.apiRoot, targetApiRoot := none }
+
+/-- With TLS the authority becomes the FQDN of the receiving SEPP. -/
+@[req "REQ-33501-13.1.1.2-002"]
+def seppForwardTls (receivingSepp : String) (r : SbiRequest) : SbiRequest :=
+  { r with authority := receivingSepp }
+
+@[req "REQ-33501-13.1.1.2-003"]
+theorem target_header_unchanged (s : String) (r : SbiRequest) :
+    (seppForwardTls s r).targetApiRoot = r.targetApiRoot := rfl
+
+/-! ## Protection between SEPPs (clause 13.1.2) -/
+
+/-- Trusted root certificates with their PLMN IDs, and for PRINS possibly the RI
+identifiers. -/
+@[req "REQ-33501-13.1.2-003"]
+structure TrustAnchor where
+  roots : List String
+  plmnIds : List String
+  riIds : List String := []
+  deriving DecidableEq, Repr
+
+def anchorsDisjoint (a b : TrustAnchor) : Bool :=
+  !(a.plmnIds.any b.plmnIds.contains) && !(a.riIds.any b.riIds.contains)
+
+/-- The SEPP's set of trust anchors: a new one is refused if it repeats a PLMN ID
+or an RI identifier. -/
+@[req "REQ-33501-13.1.2-002"]
+def addAnchor (store : List TrustAnchor) (a : TrustAnchor) : List TrustAnchor :=
+  if store.all (anchorsDisjoint a) then a :: store else store
+
+/-- A PLMN ID or RI identifier stays in at most one trust anchor. -/
+@[req "REQ-33501-13.1.2-004"]
+theorem addAnchor_disjoint (store : List TrustAnchor) (a : TrustAnchor)
+    (h : store.Pairwise fun x y => anchorsDisjoint x y = true) :
+    (addAnchor store a).Pairwise fun x y => anchorsDisjoint x y = true := by
+  unfold addAnchor
+  split
+  · rename_i ha
+    exact List.pairwise_cons.mpr ⟨List.all_eq_true.mp ha, h⟩
+  · exact h
+
+/-- The anchors that list one of the identifiers of a certificate. -/
+def anchorsFor (ids : TrustAnchor → List String) (anchors : List TrustAnchor)
+    (certIds : List String) : List TrustAnchor :=
+  anchors.filter fun a => certIds.any (ids a).contains
+
+/-- The anchor of the PLMN IDs of a SEPP certificate: the certificate is rejected
+when they map to different anchors. -/
+@[req "REQ-33501-13.1.2-005" "REQ-33501-13.1.2-007"]
+def selectAnchor (anchors : List TrustAnchor) (certPlmnIds : List String) : Option TrustAnchor :=
+  match anchorsFor (·.plmnIds) anchors certPlmnIds with
+  | [a] => some a
+  | _ => none
+
+/-- The same for the RI identifiers of an RI certificate. -/
+@[req "REQ-33501-13.1.2-019" "REQ-33501-13.1.2-020"]
+def selectRiAnchor (anchors : List TrustAnchor) (certRiIds : List String) : Option TrustAnchor :=
+  match anchorsFor (·.riIds) anchors certRiIds with
+  | [a] => some a
+  | _ => none
+
+@[req "REQ-33501-13.1.2-006"]
+def verifyChain (anchors : List TrustAnchor) (certIds : List String) (root : String) : Bool :=
+  match selectAnchor anchors certIds with
+  | some a => a.roots.contains root
+  | none => false
+
+theorem two_anchors_rejected (a b : TrustAnchor) (l : List TrustAnchor) (anchors : List TrustAnchor)
+    (ids : List String) (root : String)
+    (h : anchorsFor (·.plmnIds) anchors ids = a :: b :: l) :
+    verifyChain anchors ids root = false := by
+  simp [verifyChain, selectAnchor, h]
+
+/-- What sits between the two SEPPs. -/
+inductive Intermediaries where
+  | none
+  | ipRoutingOnly
+  | modifying
+  deriving DecidableEq, Repr
+
+inductive N32Security where
+  | tls
+  | prins
+  deriving DecidableEq, Repr
+
+def n32cSecurity (_ : Intermediaries) : N32Security := .tls
+
+/-- N32-c uses TLS whatever sits between the SEPPs. -/
+@[req "REQ-33501-13.1.2-001"]
+theorem n32c_uses_tls (i : Intermediaries) : n32cSecurity i = .tls := rfl
+
+/-- N32-f uses TLS without intermediaries, either with routing-only ones, and
+PRINS with modifying ones. -/
+@[req "REQ-33501-13.1.2-008" "REQ-33501-13.1.2-009" "REQ-33501-13.1.2-014"]
+def n32fAllowed : Intermediaries → List N32Security
+  | .none => [.tls]
+  | .ipRoutingOnly => [.tls, .prins]
+  | .modifying => [.prins]
+
+theorem modifying_needs_prins : N32Security.tls ∉ n32fAllowed .modifying := by decide
+
+structure N32cCertificate where
+  connection : Nat
+  plmnIds : List String
+  deriving DecidableEq, Repr
+
+/-- The N32-c connection an N32-f TLS connection belongs to: one whose
+certificate has every PLMN ID of the N32-f certificate. Without one the N32-f
+certificate is rejected. -/
+@[req "REQ-33501-13.1.2-010" "REQ-33501-13.1.2-011"]
+def correlate (n32c : List N32cCertificate) (n32fIds : List String) : Option N32cCertificate :=
+  n32c.find? fun c => n32fIds.all c.plmnIds.contains
+
+theorem correlate_sound (n32c : List N32cCertificate) (f : List String) (c : N32cCertificate)
+    (h : correlate n32c f = some c) (x : String) (hx : x ∈ f) : x ∈ c.plmnIds := by
+  have := List.find?_some h
+  simp only [List.all_eq_true] at this
+  simpa using this x hx
+
+/-- PLMN IDs in headers and JSON fields are matched against those of the trust
+anchor or of the N32-f context. Returns whether the message passes and what is
+logged; in logging mode it always passes. -/
+@[req "REQ-33501-13.1.2-012" "REQ-33501-13.1.2-013"]
+def checkPlmnIds (expected inMessage : List String) (logOnly : Bool) : Bool × List String :=
+  let bad := inMessage.filter fun i => !expected.contains i
+  (bad.isEmpty || logOnly, bad)
+
+/-- Transport protection between a SEPP and an RI. -/
+inductive RiHopProtection where
+  | ndsIp
+  | tlsVpn (mutualAuth : Bool)
+  | none
+  deriving DecidableEq, Repr
+
+/-- With PRINS the hop to an RI also has NDS/IP or a mutually authenticated TLS
+VPN. -/
+@[req "REQ-33501-13.1.2-015" "REQ-33501-13.1.2-016" "REQ-33501-13.1.2-017"]
+def riHopOk : N32Security → RiHopProtection → Bool
+  | .prins, .ndsIp => true
+  | .prins, .tlsVpn mutualAuth => mutualAuth
+  | .prins, .none => false
+  | .tls, _ => true
 
 /-- The selected anchor is one of the SEPP's anchors and lists one of the
 identifiers of the certificate. -/
 theorem selectAnchor_sound (anchors : List TrustAnchor) (ids : List String) (a : TrustAnchor)
     (h : selectAnchor anchors ids = some a) :
-    a ∈ anchors ∧ ∃ i ∈ ids, (a.plmnIds.contains i || a.riIds.contains i) = true := by
+    a ∈ anchors ∧ ∃ i ∈ ids, a.plmnIds.contains i = true := by
   unfold selectAnchor at h
   split at h
   · rename_i b hf
-    have hb : b = a := Option.some.inj h
-    rw [← hb]
-    have hm : b ∈ anchorsFor anchors ids := by rw [hf]; simp
+    obtain rfl := Option.some.inj h
+    have hm : b ∈ anchorsFor (·.plmnIds) anchors ids := by rw [hf]; simp
     unfold anchorsFor at hm
     obtain ⟨h1, h2⟩ := List.mem_filter.mp hm
     exact ⟨h1, by simpa using h2⟩
@@ -250,140 +439,9 @@ theorem verifyChain_sound (anchors : List TrustAnchor) (ids : List String) (root
     exact ⟨a, ha, by simpa using h⟩
   · simp at h
 
-theorem correlates_sound (c f : List String) (h : correlates c f = true) (x : String)
-    (hx : x ∈ f) : x ∈ c := by
-  simp only [correlates, List.all_eq_true] at h
-  simpa using h x hx
-
-/-- An N32-f certificate with a PLMN ID absent from the N32-c certificate is rejected. -/
-theorem extra_plmn_rejected (c f : List String) (x : String) (hx : x ∈ f) (hn : x ∉ c) :
-    correlates c f = false := by
-  cases hh : correlates c f
-  · rfl
-  · exact absurd (correlates_sound c f hh x hx) hn
-
-
-/-! ## N32-c negotiation (clause 13.2.2) -/
-
-@[req "REQ-33501-13.2.2.1-001"]
-structure ExchangeRequest where
-  cipherSuites : List Nat
-  contextId : Nat
-  deriving DecidableEq, Repr
-
-/-- The responder picks, by local policy (here: the initiator's priority order),
-a suite it also supports. -/
-@[req "REQ-33501-13.2.2.2-001" "REQ-33501-13.2.2.2-002" "REQ-33501-13.2.2.2-003" "REQ-33501-13.2.2.2-005"]
-def selectSuite (supported : List Nat) (r : ExchangeRequest) : Option Nat :=
-  r.cipherSuites.find? supported.contains
-
-theorem selected_is_common (s : List Nat) (r : ExchangeRequest) (c : Nat)
-    (h : selectSuite s r = some c) : c ∈ r.cipherSuites ∧ c ∈ s := by
-  refine ⟨List.mem_of_find?_eq_some h, ?_⟩
-  simpa using List.find?_some h
-
-structure ExchangeResponse where
-  suite : Nat
-  contextId : Nat
-  deriving DecidableEq, Repr
-
-@[req "REQ-33501-13.2.2.2-004" "REQ-33501-13.2.2.2-006" "REQ-33501-13.2.2.2-007"]
-def respond (supported : List Nat) (myContextId : Nat) (r : ExchangeRequest) :
-    Option ExchangeResponse :=
-  (selectSuite supported r).map fun s => ⟨s, myContextId⟩
-
-/-- Policies (or a security profile) and RI security information are exchanged
-and stored by both sides. -/
-structure PolicyStore (α : Type) where
-  peer : Option α := none
-
-@[req "REQ-33501-13.2.2.2-008" "REQ-33501-13.2.2.2-009" "REQ-33501-13.2.2.2-010" "REQ-33501-13.2.2.2-011"]
-def storePeer {α : Type} (sent : Option α) (s : PolicyStore α) : PolicyStore α :=
-  { peer := sent.or s.peer }
-
-@[req "REQ-33501-13.2.2.2-012" "REQ-33501-13.2.2.2-013" "REQ-33501-13.2.2.2-014" "REQ-33501-13.2.2.2-015"]
-def exchangePolicies {α : Type} (mine theirs : Option α) : PolicyStore α × PolicyStore α :=
-  (storePeer theirs {}, storePeer mine {})
-
-/-- The N32-f master key is exported from the TLS session; the exporter depends
-on the TLS version. -/
-@[req "REQ-33501-13.2.2.2-016" "REQ-33501-13.2.2.2-017" "REQ-33501-13.2.2.2-018" "REQ-33501-13.2.2.2-019"]
-def exporter (tls13 : Bool) : String := if tls13 then "RFC 8446 7.5" else "RFC 5705"
-
-/-- Reverse traffic and later N32-c exchanges use new TLS sessions. -/
-@[req "REQ-33501-13.2.2.2-020" "REQ-33501-13.2.2.2-021"]
-def reverseNeedsNewSession (initiatorOfFirst sender : Bool) : Bool := initiatorOfFirst != sender
-
-/-- Errors are signalled with a cause over N32-c, or over N32-f first when the
-intermediaries need them, with the affected message IDs. -/
-structure N32Error where
-  cause : String
-  messageIds : List Nat
-  channels : List String
-  deriving DecidableEq, Repr
-
-@[req "REQ-33501-13.2.2.3-001" "REQ-33501-13.2.2.3-002" "REQ-33501-13.2.2.3-003" "REQ-33501-13.2.2.3-005"]
-def errorMessage (cause : String) (ids : List Nat) : N32Error := ⟨cause, ids, ["N32-c"]⟩
-
-@[req "REQ-33501-13.2.2.3-004"]
-def errorChannels (riRelevant n32fDelivered : Bool) : List String :=
-  if !riRelevant then ["N32-c"] else if n32fDelivered then ["N32-f"] else ["N32-f", "N32-c"]
-
-/-! ## N32-f context (clause 13.2.2.4) -/
-
-/-- Each side chooses a random context ID; the sender puts the receiver's choice
-in the message metadata so that the receiver finds the right keys. -/
-@[req "REQ-33501-13.2.2.4.1-001" "REQ-33501-13.2.2.4.1-002" "REQ-33501-13.2.2.4.1-003" "REQ-33501-13.2.2.4.1-004"]
-structure ContextIds where
-  initiator : Nat
-  responder : Nat
-  deriving DecidableEq, Repr
-
-structure PeerInfo where
-  plmnId : String
-  seppId : String
-  address : String
-  deriving DecidableEq, Repr
-
-structure N32fContext where
-  keys : List (List UInt8)
-  suite : Nat
-  encryptionPolicyIds : List Nat
-  modificationPolicies : List Nat
-  riProviders : List (String × List String)
-  counters : List Nat
-  ivs : List (List UInt8)
-  peer : PeerInfo
-  validity : Nat
-  usage : String := "PRINS"
-  deriving DecidableEq, Repr
-
-@[req "REQ-33501-13.2.2.4.1-005" "REQ-33501-13.2.2.4.1-006"]
-def findContext (table : List (Nat × N32fContext)) (id : Nat) : Option N32fContext :=
-  table.lookup id
-
-@[req "REQ-33501-13.2.2.4.2-001" "REQ-33501-13.2.2.4.2-002" "REQ-33501-13.2.2.4.2-003" "REQ-33501-13.2.2.4.2-004"]
-def peerOf (c : N32fContext) : String × String × String :=
-  (c.peer.plmnId, c.peer.seppId, c.peer.address)
-
-@[req "REQ-33501-13.2.2.4.3-001" "REQ-33501-13.2.2.4.3-002" "REQ-33501-13.2.2.4.3-003" "REQ-33501-13.2.2.4.3-004"]
-def keysOf (c : N32fContext) : List (List UInt8) × Nat × List Nat :=
-  (c.keys, c.suite, c.encryptionPolicyIds)
-
-@[req "REQ-33501-13.2.2.4.3-005" "REQ-33501-13.2.2.4.3-006" "REQ-33501-13.2.2.4.3-007" "REQ-33501-13.2.2.4.3-008"]
-def policiesOf (c : N32fContext) : List Nat × List Nat := (c.modificationPolicies, c.counters)
-
-@[req "REQ-33501-13.2.2.4.3-009" "REQ-33501-13.2.2.4.3-010" "REQ-33501-13.2.2.4.3-011" "REQ-33501-13.2.2.4.3-012"]
-def riSecurityInfo (c : N32fContext) (provider : String) : Option (List String) :=
-  c.riProviders.lookup provider
-
-@[req "REQ-33501-13.2.2.4.4-001" "REQ-33501-13.2.2.4.4-002" "REQ-33501-13.2.2.4.4-003"]
-def usable (now : Nat) (c : N32fContext) : Bool := now < c.validity && c.usage == "PRINS"
-
 /-! ## Protection policies (clause 13.2.3) -/
 
 /-- Data types that a policy can require to be encrypted. -/
-@[req "REQ-33501-13.2.3.3-005" "REQ-33501-13.2.3.3-006"]
 inductive DataType where
   | supiOrNai
   | authenticationVector
@@ -393,89 +451,434 @@ inductive DataType where
   | other
   deriving DecidableEq, Repr
 
+/-- A data-type encryption policy, with its identifier and release. -/
+@[req "REQ-33501-13.2.3.2-003"]
 structure EncryptionPolicy where
   id : Nat
   release : Nat
   encrypt : List DataType
   deriving DecidableEq, Repr
 
-/-- Which IEs (JSON paths) of one API hold which data type. -/
+/-- Which IEs (JSON paths) of one API hold which data type, and which API it is:
+NF name, API version, mapping identifier and NF release. -/
+@[req "REQ-33501-13.2.3.3-007"]
 structure PlacementMapping where
   api : String
   ies : List (String × DataType)
+  nfName : String := ""
+  apiVersion : String := ""
+  mappingId : Nat := 0
+  release : Nat := 19
   deriving DecidableEq, Repr
 
+/-- The IEs an RI provider may modify, as JSON paths. -/
+@[req "REQ-33501-13.2.3.4-004"]
 structure ModificationPolicy where
   provider : String
   allowedPaths : List String
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.2.3.1-001" "REQ-33501-13.2.3.1-002" "REQ-33501-13.2.3.2-001" "REQ-33501-13.2.3.2-003"]
+/-- The IEs to encrypt: those holding a data type the policy names. -/
+@[req "REQ-33501-13.2.3.2-001"]
 def mustEncrypt (p : EncryptionPolicy) (m : PlacementMapping) : List String :=
   (m.ies.filter fun x => p.encrypt.contains x.2).map (·.1)
 
-/-- Policies are per roaming partner and the two sides' encryption policies must
-be equal. -/
-@[req "REQ-33501-13.2.3.2-002" "REQ-33501-13.2.3.2-004"]
-def policiesConsistent (mine theirs : EncryptionPolicy) : Bool := mine.encrypt == theirs.encrypt
+/-- The encryption policies of the two partner SEPPs name the same data types. -/
+def policiesConsistent (mine theirs : EncryptionPolicy) : Bool :=
+  mine.encrypt.all theirs.encrypt.contains && theirs.encrypt.all mine.encrypt.contains
 
-@[req "REQ-33501-13.2.3.3-001" "REQ-33501-13.2.3.3-002" "REQ-33501-13.2.3.3-003" "REQ-33501-13.2.3.3-004"]
+/-- Equal policies make both SEPPs cipher the same IEs. -/
+@[req "REQ-33501-13.2.3.2-004"]
+theorem consistent_same_ciphering (mine theirs : EncryptionPolicy) (m : PlacementMapping)
+    (h : policiesConsistent mine theirs = true) : mustEncrypt mine m = mustEncrypt theirs m := by
+  simp only [policiesConsistent, Bool.and_eq_true, List.all_eq_true] at h
+  unfold mustEncrypt
+  congr 1
+  apply List.filter_congr
+  intro x _
+  rw [Bool.eq_iff_iff]
+  exact ⟨fun hx => h.1 _ (by simpa using hx), fun hx => h.2 _ (by simpa using hx)⟩
+
+/-- The IEs of one data type. -/
+@[req "REQ-33501-13.2.3.3-001" "REQ-33501-13.2.3.3-002" "REQ-33501-13.2.3.3-003"
+  "REQ-33501-13.2.3.3-004"]
 def iesOfType (m : PlacementMapping) (t : DataType) : List String :=
   (m.ies.filter fun x => x.2 == t).map (·.1)
 
-@[req "REQ-33501-13.2.3.3-007" "REQ-33501-13.2.3.3-008"]
-def mappingFor (stored : List PlacementMapping) (api : String) : Option PlacementMapping :=
-  stored.find? (·.api == api)
+/-- A mapping tells for each type, cryptographic material and authorization
+tokens included, exactly which IEs hold it. -/
+@[req "REQ-33501-13.2.3.3-005" "REQ-33501-13.2.3.3-006"]
+theorem mem_iesOfType (m : PlacementMapping) (t : DataType) (ie : String) :
+    ie ∈ iesOfType m t ↔ (ie, t) ∈ m.ies := by
+  simp only [iesOfType, List.mem_map, List.mem_filter, beq_iff_eq]
+  constructor
+  · rintro ⟨x, ⟨hx, rfl⟩, rfl⟩
+    exact hx
+  · intro h
+    exact ⟨(ie, t), ⟨h, rfl⟩, rfl⟩
 
-/-- An intermediary may modify only the listed paths (`covers` handles the
-wildcards), never one that holds encrypted data. -/
-@[req "REQ-33501-13.2.3.4-001" "REQ-33501-13.2.3.4-004" "REQ-33501-13.2.3.4-005" "REQ-33501-13.2.3.4-010"]
-def modificationAllowed (covers : String → String → Bool) (p : ModificationPolicy)
-    (encrypted : List String) (path : String) : Bool :=
-  p.allowedPaths.any (covers · path) && !encrypted.contains path
+/-- Segment-wise path matching: `*` stands for exactly one path segment. -/
+def segCovers : List String → List String → Bool
+  | [], [] => true
+  | p :: ps, s :: ss => (p == "*" || p == s) && segCovers ps ss
+  | _, _ => false
 
-theorem encrypted_never_modifiable (c : String → String → Bool) (p : ModificationPolicy)
-    (e : List String) (x : String) (h : x ∈ e) : modificationAllowed c p e x = false := by
+/-- JSON paths are `/` separated. The wildcard syntax is not given in the
+clause (see `docs/FROM_MEMORY.md`). -/
+def pathCovers (pattern path : String) : Bool :=
+  segCovers (pattern.splitOn "/") (path.splitOn "/")
+
+theorem segCovers_refl (l : List String) : segCovers l l = true := by
+  induction l with
+  | nil => rfl
+  | cons a t ih => simp [segCovers, ih]
+
+/-- A wildcard segment stands for any segment. -/
+@[req "REQ-33501-13.2.3.4-005"]
+theorem segCovers_wildcard (s : String) (ps ss : List String) :
+    segCovers ("*" :: ps) (s :: ss) = segCovers ps ss := by
+  simp [segCovers]
+
+/-- An RI may modify only the listed paths, never one that holds encrypted
+data. -/
+@[req "REQ-33501-13.2.3.4-001"]
+def modificationAllowed (p : ModificationPolicy) (encrypted : List String) (path : String) : Bool :=
+  p.allowedPaths.any (pathCovers · path) && !encrypted.contains path
+
+theorem encrypted_never_modifiable (p : ModificationPolicy) (e : List String) (x : String)
+    (h : x ∈ e) : modificationAllowed p e x = false := by
   simp [modificationAllowed, h]
 
-/-- Agreed with each intermediary beforehand, exchanged by both partners, stored
-per partner and provider, and resident in the SEPP. -/
-@[req "REQ-33501-13.2.3.4-002" "REQ-33501-13.2.3.4-003" "REQ-33501-13.2.3.4-006" "REQ-33501-13.2.3.4-007"]
-def policyFor (stored : List (String × ModificationPolicy)) (partner provider : String) :
-    Option ModificationPolicy :=
-  (stored.find? fun x => x.1 == partner && x.2.provider == provider).map (·.2)
+/-- The policies of the two kinds. -/
+structure ProtectionSuite where
+  encryption : EncryptionPolicy
+  modification : List ModificationPolicy
 
+/-- Together they say which IEs are confidentiality protected and which an RI may
+modify. -/
+@[req "REQ-33501-13.2.3.1-001"]
+def protectionOfIe (s : ProtectionSuite) (m : PlacementMapping) (ie : String) : Bool × Bool :=
+  ((mustEncrypt s.encryption m).contains ie,
+    s.modification.any fun p => modificationAllowed p (mustEncrypt s.encryption m) ie)
+
+theorem never_both (s : ProtectionSuite) (m : PlacementMapping) (ie : String)
+    (h : (protectionOfIe s m ie).1 = true) : (protectionOfIe s m ie).2 = false := by
+  simp only [protectionOfIe, List.contains_eq_mem, decide_eq_true_eq] at h
+  simp [protectionOfIe, modificationAllowed, h]
+
+/-- What the SEPP stores: for outgoing messages the generic and partner specific
+encryption policies, the placement mappings and the modification policies (per RI
+provider, `none` for any partner, or per provider and partner); for incoming
+messages the partner specific policies of both kinds. -/
+@[req "REQ-33501-13.2.3.4-007" "REQ-33501-13.2.3.5-002" "REQ-33501-13.2.3.5-007"]
 structure SeppPolicies where
   generic : EncryptionPolicy
-  perPartner : List (String × EncryptionPolicy)
-  mappings : List PlacementMapping
-  modifications : List (String × ModificationPolicy)
+  perPartner : List (String × EncryptionPolicy) := []
+  mappings : List PlacementMapping := []
+  modifications : List (Option String × ModificationPolicy) := []
+  incomingEncryption : List (String × EncryptionPolicy) := []
+  incomingModifications : List (String × ModificationPolicy) := []
 
 /-- A partner specific encryption policy takes precedence over the generic one. -/
-@[req "REQ-33501-13.2.3.5-001" "REQ-33501-13.2.3.5-002" "REQ-33501-13.2.3.5-003" "REQ-33501-13.2.3.5-004"]
+@[req "REQ-33501-13.2.3.2-002" "REQ-33501-13.2.3.5-003" "REQ-33501-13.2.3.5-004"]
 def effectivePolicy (s : SeppPolicies) (partner : String) : EncryptionPolicy :=
   (s.perPartner.lookup partner).getD s.generic
 
-@[req "REQ-33501-13.2.3.5-005" "REQ-33501-13.2.3.5-006" "REQ-33501-13.2.3.5-007" "REQ-33501-13.2.3.5-008"]
-def outgoingMappings (s : SeppPolicies) (api : String) : Option PlacementMapping :=
-  mappingFor s.mappings api
+/-- The operator sets the policy of a partner by hand. -/
+@[req "REQ-33501-13.2.3.5-001"]
+def configurePartnerPolicy (s : SeppPolicies) (partner : String) (p : EncryptionPolicy) :
+    SeppPolicies :=
+  { s with perPartner := (partner, p) :: s.perPartner }
 
-@[req "REQ-33501-13.2.3.5-009" "REQ-33501-13.2.3.4-008" "REQ-33501-13.2.3.4-009"]
+theorem configure_effective (s : SeppPolicies) (partner : String) (p : EncryptionPolicy) :
+    effectivePolicy (configurePartnerPolicy s partner p) partner = p := by
+  simp [effectivePolicy, configurePartnerPolicy]
+
+/-- The placement mapping of an API, held by the SEPP. -/
+@[req "REQ-33501-13.2.3.3-008" "REQ-33501-13.2.3.5-005"]
+def mappingFor (s : SeppPolicies) (api : String) : Option PlacementMapping :=
+  s.mappings.find? (·.api == api)
+
+private def findModification (l : List (Option String × ModificationPolicy))
+    (partner : Option String) (provider : String) : Option ModificationPolicy :=
+  (l.find? fun x => x.1 == partner && x.2.provider == provider).map (·.2)
+
+/-- The modification policy of an RI provider for a partner: the one specific to
+both, else the one of the provider. -/
+@[req "REQ-33501-13.2.3.4-006" "REQ-33501-13.2.3.5-006"]
+def policyFor (s : SeppPolicies) (partner provider : String) : Option ModificationPolicy :=
+  (findModification s.modifications (some partner) provider).or
+    (findModification s.modifications none provider)
+
+/-- An N32 connection is set up only when a modification policy was agreed with
+each of the RI providers on the way. -/
+@[req "REQ-33501-13.2.3.4-002"]
+def mayEstablishN32 (s : SeppPolicies) (partner : String) (providers : List String) : Bool :=
+  providers.all fun p => (policyFor s partner p).isSome
+
+/-- The policy stored for receiving from a partner through one of its RI
+providers. -/
+@[req "REQ-33501-13.2.3.4-008" "REQ-33501-13.2.3.5-009"]
 def incomingModification (s : SeppPolicies) (partner provider : String) :
     Option ModificationPolicy :=
-  policyFor s.modifications partner provider
+  (s.incomingModifications.find? fun x => x.1 == partner && x.2.provider == provider).map (·.2)
 
-/-- A received policy that differs from the configured one leads to an error
-message or a local warning, as the operator chooses. -/
+@[req "REQ-33501-13.2.3.5-008"]
+def incomingEncryption (s : SeppPolicies) (partner : String) : Option EncryptionPolicy :=
+  s.incomingEncryption.lookup partner
+
 inductive MismatchAction where
   | none
   | sendError
   | warn
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.2.3.6-001" "REQ-33501-13.2.3.6-002" "REQ-33501-13.2.3.6-003" "REQ-33501-13.2.3.6-004"]
-def onReceivedPolicy {α : Type} [BEq α] (configured received : α) (operatorSendsError : Bool) :
-    MismatchAction :=
-  if configured == received then .none else if operatorSendsError then .sendError else .warn
+/-- Policies received over N32-c are compared with those configured by hand for
+the partner and RI provider; a mismatch in either leads to an error message or a
+local warning, as the operator chooses. -/
+@[req "REQ-33501-13.2.3.6-001" "REQ-33501-13.2.3.6-002" "REQ-33501-13.2.3.6-003"
+  "REQ-33501-13.2.3.6-004"]
+def onReceivedPolicies (s : SeppPolicies) (partner : String) (encryption : EncryptionPolicy)
+    (modification : ModificationPolicy) (operatorSendsError : Bool) : MismatchAction :=
+  if incomingEncryption s partner == some encryption &&
+      incomingModification s partner modification.provider == some modification then .none
+  else if operatorSendsError then .sendError else .warn
+
+/-! ## N32-c negotiation (clause 13.2.2) -/
+
+structure RiSecurityInfo where
+  provider : String
+  keys : List String
+  deriving DecidableEq, Repr
+
+/-- Complete policies, or only a security profile. -/
+@[req "REQ-33501-13.2.2.2-014"]
+inductive PolicyOffer where
+  | complete (suite : ProtectionSuite)
+  | profile (id : Nat)
+
+/-- The configuration a SEPP brings to the negotiation. `contextId` is the random
+value it picked for this exchange. -/
+structure SeppConfig where
+  cipherSuites : List Nat
+  contextId : Nat
+  policy : Option PolicyOffer := none
+  riInfo : List RiSecurityInfo := []
+
+/-- The Security Parameter Exchange request: what may be exchanged is the cipher
+suites, the N32-f context ID, the policies and the RI security information. -/
+@[req "REQ-33501-13.2.2.1-001"]
+structure ExchangeRequest where
+  cipherSuites : List Nat
+  contextId : Nat
+  policy : Option PolicyOffer
+  riInfo : List RiSecurityInfo
+
+structure ExchangeResponse where
+  suite : Nat
+  contextId : Nat
+  policy : Option PolicyOffer
+  riInfo : List RiSecurityInfo
+
+/-- The initiator sends its cipher suites in its order of priority, and its
+policies. -/
+@[req "REQ-33501-13.2.2.2-002" "REQ-33501-13.2.2.2-003" "REQ-33501-13.2.2.2-010"]
+def buildRequest (c : SeppConfig) : ExchangeRequest :=
+  ⟨c.cipherSuites, c.contextId, c.policy, c.riInfo⟩
+
+/-- The responder picks among the suites both support, by local policy (by
+default the initiator's highest priority). -/
+@[req "REQ-33501-13.2.2.2-005"]
+def selectSuite (supported : List Nat) (r : ExchangeRequest)
+    (localPolicy : List Nat → Option Nat := List.head?) : Option Nat :=
+  localPolicy (r.cipherSuites.filter supported.contains)
+
+theorem selected_is_common (s : List Nat) (r : ExchangeRequest) (c : Nat)
+    (h : selectSuite s r = some c) : c ∈ r.cipherSuites ∧ c ∈ s := by
+  have := List.mem_filter.mp (List.mem_of_head? h)
+  exact ⟨this.1, by simpa using this.2⟩
+
+@[req "REQ-33501-13.2.2.2-006" "REQ-33501-13.2.2.2-007" "REQ-33501-13.2.2.2-012"]
+def respond (c : SeppConfig) (r : ExchangeRequest) : Option ExchangeResponse :=
+  (selectSuite c.cipherSuites r).map fun s => ⟨s, c.contextId, c.policy, c.riInfo⟩
+
+/-- What a SEPP holds after the negotiation. -/
+structure N32cState where
+  myContextId : Nat
+  peerContextId : Nat
+  suite : Nat
+  peerPolicy : Option PolicyOffer
+  peerRiInfo : List RiSecurityInfo
+
+/-- The exchange between the initiating and the responding SEPP: the state each
+ends with. -/
+def negotiateN32c (i r : SeppConfig) : Option (N32cState × N32cState) :=
+  (respond r (buildRequest i)).map fun a =>
+    (⟨i.contextId, a.contextId, a.suite, a.policy, a.riInfo⟩,
+     ⟨r.contextId, (buildRequest i).contextId, a.suite, (buildRequest i).policy,
+       (buildRequest i).riInfo⟩)
+
+private theorem negotiateN32c_some (i r : SeppConfig) (a b : N32cState)
+    (h : negotiateN32c i r = some (a, b)) :
+    ∃ s, selectSuite r.cipherSuites (buildRequest i) = some s ∧
+      a = ⟨i.contextId, r.contextId, s, r.policy, r.riInfo⟩ ∧
+      b = ⟨r.contextId, i.contextId, s, i.policy, i.riInfo⟩ := by
+  unfold negotiateN32c respond at h
+  rw [Option.map_map, Option.map_eq_some_iff] at h
+  obtain ⟨s, hs, h⟩ := h
+  simp only [Function.comp, Prod.mk.injEq] at h
+  exact ⟨s, hs, h.1.symm, h.2.symm⟩
+
+/-- Both SEPPs agree on one suite that both support. -/
+@[req "REQ-33501-13.2.2.2-001"]
+theorem n32c_suite (i r : SeppConfig) (a b : N32cState)
+    (h : negotiateN32c i r = some (a, b)) :
+    a.suite = b.suite ∧ a.suite ∈ i.cipherSuites ∧ a.suite ∈ r.cipherSuites := by
+  obtain ⟨s, hs, rfl, rfl⟩ := negotiateN32c_some i r a b h
+  have := selected_is_common _ _ _ hs
+  exact ⟨rfl, this.1, this.2⟩
+
+/-- Each SEPP gets the context ID chosen by the other, to put in the messages it
+sends to it. -/
+@[req "REQ-33501-13.2.2.2-004" "REQ-33501-13.2.2.4.1-002" "REQ-33501-13.2.2.4.1-003"]
+theorem n32c_contexts (i r : SeppConfig) (a b : N32cState)
+    (h : negotiateN32c i r = some (a, b)) :
+    a.peerContextId = b.myContextId ∧ b.peerContextId = a.myContextId ∧
+      a.peerContextId = r.contextId ∧ b.peerContextId = i.contextId := by
+  obtain ⟨s, _, rfl, rfl⟩ := negotiateN32c_some i r a b h
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- Each SEPP stores the policies the other sent, if any. -/
+@[req "REQ-33501-13.2.2.2-008" "REQ-33501-13.2.2.2-009" "REQ-33501-13.2.2.2-011"
+  "REQ-33501-13.2.2.2-013"]
+theorem n32c_policies (i r : SeppConfig) (a b : N32cState)
+    (h : negotiateN32c i r = some (a, b)) : a.peerPolicy = r.policy ∧ b.peerPolicy = i.policy := by
+  obtain ⟨s, _, rfl, rfl⟩ := negotiateN32c_some i r a b h
+  exact ⟨rfl, rfl⟩
+
+/-- Both SEPPs end up with the other's RI security information, and both sides'
+modification policies are exchanged, covering the whole connection. -/
+@[req "REQ-33501-13.2.2.2-015" "REQ-33501-13.2.3.4-003"]
+theorem n32c_ri_info (i r : SeppConfig) (a b : N32cState)
+    (h : negotiateN32c i r = some (a, b)) :
+    a.peerRiInfo = r.riInfo ∧ b.peerRiInfo = i.riInfo ∧
+      (∀ s, r.policy = some (.complete s) → a.peerPolicy = some (.complete s)) ∧
+      (∀ s, i.policy = some (.complete s) → b.peerPolicy = some (.complete s)) := by
+  obtain ⟨s, _, rfl, rfl⟩ := negotiateN32c_some i r a b h
+  exact ⟨rfl, rfl, fun _ h => h, fun _ h => h⟩
+
+inductive TlsExporter where
+  | rfc5705
+  | rfc8446
+  deriving DecidableEq, Repr
+
+/-- The keying material is exported from the TLS session, with the exporter of
+its TLS version. -/
+@[req "REQ-33501-13.2.2.2-016" "REQ-33501-13.2.2.2-017" "REQ-33501-13.2.2.2-018"]
+def exporterFor : TlsVersion → Option TlsExporter
+  | .tls12 => some .rfc5705
+  | .tls13 => some .rfc8446
+  | _ => none
+
+inductive SeppRole where
+  | initiator
+  | responder
+  deriving DecidableEq, Repr
+
+structure N32cSession where
+  client : SeppRole
+  mutualTls : Bool := true
+  deriving DecidableEq, Repr
+
+/-- To send over N32-c a SEPP uses a session in which it is the client, and sets
+up a new mutually authenticated one if it has none: the responder for its first
+reverse traffic, either SEPP after a teardown. -/
+@[req "REQ-33501-13.2.2.2-020" "REQ-33501-13.2.2.2-021"]
+def openN32c (sessions : List N32cSession) (sender : SeppRole) : List N32cSession :=
+  if sessions.any (·.client == sender) then sessions else ⟨sender, true⟩ :: sessions
+
+theorem responder_opens_second :
+    openN32c [⟨.initiator, true⟩] .responder = [⟨.responder, true⟩, ⟨.initiator, true⟩] := by
+  decide
+
+/-! ### Error handling (clause 13.2.2.3) -/
+
+structure N32Error where
+  cause : String
+  messageIds : List UInt64
+  deriving DecidableEq, Repr
+
+/-- The error is mapped to a cause code, carried in a message to the peer SEPP. -/
+@[req "REQ-33501-13.2.2.3-001" "REQ-33501-13.2.2.3-002"]
+def errorMessage {ε : Type} (causeOf : ε → String) (e : ε) (messageIds : List UInt64) :
+    N32Error := ⟨causeOf e, messageIds⟩
+
+inductive Channel where
+  | n32c
+  | n32f
+  deriving DecidableEq, Repr
+
+/-- The channels tried: N32-c, or for an error relevant to the RIs N32-f and then
+N32-c if that delivery failed. -/
+@[req "REQ-33501-13.2.2.3-003" "REQ-33501-13.2.2.3-004"]
+def errorChannels (riRelevant n32fDelivered : Bool) : List Channel :=
+  if !riRelevant then [.n32c] else if n32fDelivered then [.n32f] else [.n32f, .n32c]
+
+/-! ## N32-f context (clause 13.2.2.4) -/
+
+@[req "REQ-33501-13.2.2.4.2-001" "REQ-33501-13.2.2.4.2-002" "REQ-33501-13.2.2.4.2-003"
+  "REQ-33501-13.2.2.4.2-004"]
+structure PeerInfo where
+  remotePlmnId : String
+  remoteSeppId : String
+  remoteSeppAddress : String
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-13.2.2.4.3-001" "REQ-33501-13.2.2.4.3-002" "REQ-33501-13.2.2.4.3-003"
+  "REQ-33501-13.2.2.4.3-009"]
+structure SessionSecurity where
+  sessionKeys : List (List UInt8)
+  cipherSuite : Nat
+  ivs : List (List UInt8)
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-13.2.2.4.3-004" "REQ-33501-13.2.2.4.3-005" "REQ-33501-13.2.2.4.3-006"
+  "REQ-33501-13.2.2.4.3-008"]
+structure PolicyRecords where
+  encryptionPolicyIds : List Nat
+  modificationPolicies : List (Nat × ModificationPolicy)
+  counters : List Nat
+  deriving DecidableEq, Repr
+
+/-- One entry of the RI security information list: provider identifier and its
+raw public keys or certificates. -/
+@[req "REQ-33501-13.2.2.4.3-007" "REQ-33501-13.2.2.4.3-010" "REQ-33501-13.2.2.4.3-011"
+  "REQ-33501-13.2.2.4.3-012"]
+structure RiEntry where
+  providerId : String
+  publicKeys : List String
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-13.2.2.4.4-001" "REQ-33501-13.2.2.4.4-002" "REQ-33501-13.2.2.4.4-003"]
+structure ContextInfo where
+  validity : Nat
+  usage : String := "PRINS"
+  deriving DecidableEq, Repr
+
+structure N32fContext where
+  peer : PeerInfo
+  security : SessionSecurity
+  policies : PolicyRecords
+  riList : List RiEntry
+  info : ContextInfo
+  deriving DecidableEq, Repr
+
+/-- The context ID carried over N32-f names the context to use. -/
+@[req "REQ-33501-13.2.2.4.1-001"]
+def findContext (table : List (Nat × N32fContext)) (id : Nat) : Option N32fContext :=
+  table.lookup id
+
+def usable (now : Nat) (c : N32fContext) : Bool :=
+  now < c.info.validity && c.info.usage == "PRINS"
 
 end FiveGLean.TS33501

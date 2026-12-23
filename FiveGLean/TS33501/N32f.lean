@@ -273,7 +273,7 @@ def requestMetadata (messageId : UInt64) (p : N32fParameters) : Metadata :=
 
 /-- The context ID is the one exchanged over N32-c for the context that protects
 the message. -/
-@[req "REQ-33501-13.2.4.3.1.2-009" "REQ-33501-13.2.4.3.1.2-010"]
+@[req "REQ-33501-13.2.4.3.1.2-009" "REQ-33501-13.2.4.3.1.2-010" "REQ-33501-13.2.2.4.1-005"]
 theorem requestMetadata_context (i : UInt64) (p : N32fParameters) :
     (requestMetadata i p).contextId = p.contextId := rfl
 
@@ -609,22 +609,6 @@ structure Intermediary where
   allowed : List String
   deriving DecidableEq, Repr
 
-/-- Segment-wise path matching: `*` stands for exactly one path segment. -/
-def segCovers : List String → List String → Bool
-  | [], [] => true
-  | p :: ps, s :: ss => (p == "*" || p == s) && segCovers ps ss
-  | _, _ => false
-
-/-- JSON paths are `/` separated. The wildcard syntax is not given in the
-clause (see `docs/FROM_MEMORY.md`). -/
-def pathCovers (pattern path : String) : Bool :=
-  segCovers (pattern.splitOn "/") (path.splitOn "/")
-
-theorem segCovers_refl (l : List String) : segCovers l l = true := by
-  induction l with
-  | nil => rfl
-  | cons a t ih => simp [segCovers, ih]
-
 /-- One patch is acceptable: known RI, ES256 signature under one of its keys,
 bound to this JWE tag, every written path covered by its modification policy and
 none of them an encrypted IE. -/
@@ -766,7 +750,7 @@ def encryptedPaths (c : List (String × (String ⊕ Nat))) : List String :=
 
 /-- No encrypted IE was moved or copied elsewhere: every reference to the
 encrypted block sits where the sending SEPP put it. -/
-@[req "REQ-33501-13.2.4.1-015"]
+@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-009" "REQ-33501-13.2.3.4-010"]
 def encRefsInPlace (sent patched : List (String × (String ⊕ Nat))) : Bool :=
   patched.all fun x => match x.2 with
     | .inr i => sent.contains (x.1, .inr i)
@@ -793,7 +777,8 @@ structure ToNf where
 
 structure ReceivingSepp where
   aead : Aead
-  sessionKey : List UInt8
+  /-- Session key of each N32-f context, by the context ID this SEPP chose. -/
+  contexts : List (Nat × List UInt8)
   env : ReceiveEnv
   plausible : List (String × (String ⊕ Nat)) → Bool := fun _ => true
   /-- PLMN IDs found in the headers and JSON elements. -/
@@ -815,7 +800,8 @@ network function. -/
 @[req "REQ-33501-13.2.4.8-019" "REQ-33501-13.2.4.8-020" "REQ-33501-13.2.4.8-026"
   "REQ-33501-13.2.4.8-027"]
 def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
-  (s.aead.decrypt s.sessionKey m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag).bind fun plain =>
+  ((s.contexts.lookup m.jwe.aad.metadata.contextId).bind fun key =>
+    s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag).bind fun plain =>
     if (m.mods.isEmpty || m.jwe.aad.metadata.authorizedIpxId.isSome) &&
         chainOkFull (s.envFor m) m.mods && encRefsInPlace m.jwe.aad.clear (currentClear m) &&
         s.plausible (currentClear m) then
@@ -827,9 +813,24 @@ def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
 returned by a successful AEAD check. -/
 @[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002" "REQ-33501-13.2.4.8-021"]
 theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
-    (h : s.aead.decrypt s.sessionKey m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none) :
+    (h : ∀ key, s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none) :
     pSeppReceive s m = none := by
-  simp [pSeppReceive, h]
+  have : ((s.contexts.lookup m.jwe.aad.metadata.contextId).bind fun key =>
+      s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag) = none := by
+    cases s.contexts.lookup m.jwe.aad.metadata.contextId <;> simp [h]
+  simp [pSeppReceive, this]
+
+/-- The context ID of the metadata selects the key with which the message is
+decrypted and checked. -/
+@[req "REQ-33501-13.2.2.4.1-006"]
+theorem pSeppReceive_context (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
+    (h : pSeppReceive s m = some o) :
+    ∃ key, s.contexts.lookup m.jwe.aad.metadata.contextId = some key ∧
+      (s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag).isSome = true := by
+  unfold pSeppReceive at h
+  obtain ⟨plain, hp, _⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨key, hk, hd⟩ := Option.bind_eq_some_iff.mp hp
+  exact ⟨key, hk, by simp [hd]⟩
 
 /-- An accepted message has a verified chain of patches, applied in order to the
 cleartext block, with no encrypted IE moved. -/
@@ -861,29 +862,26 @@ def acceptHubError (adjacent : Intermediary) (verify : String → Signed → Boo
 
 /-! ## The sending SEPP (clauses 13.2.4.1 and 13.2.4.8) -/
 
-/-- A telescopic FQDN is the original FQDN followed by the SEPP's domain. -/
-def stripDomain (domain fqdn : String) : String :=
-  let suffix := ("." ++ domain).toList
-  if suffix.isSuffixOf fqdn.toList then
-    String.ofList (fqdn.toList.take (fqdn.toList.length - suffix.length))
-  else fqdn
-
-def restoreFqdn (ownDomain : String) (m : HttpMessage) : HttpMessage :=
+def restoreFqdn (delimiter : Char) (ownDomain : String) (m : HttpMessage) : HttpMessage :=
   { m with pseudoHeaders := m.pseudoHeaders.map fun a =>
-      if a.path == ":authority" then { a with value := stripDomain ownDomain a.value } else a }
+      if a.path == ":authority" then
+        { a with value := originalFqdn delimiter ownDomain a.value }
+      else a }
 
 structure SendingSepp where
   aead : Aead
   sessionKey : List UInt8
   enc : String
   domain : String
+  /-- Stands for the periods in the label of a telescopic FQDN. -/
+  delimiter : Char
   params : N32fParameters
   /-- The SEPP of the other PLMN, used when no RI is authorized. -/
   peer : String
 
 /-- The blocks the sending SEPP protects for a request. -/
 def SendingSepp.blocks (s : SendingSepp) (m : HttpMessage) : Reformatted :=
-  reformat (closeSensitive (restoreFqdn s.domain m).attributes)
+  reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)
 
 /-- The sending SEPP restores the original FQDN, reformats the request and
 applies JWE before anything leaves on N32-f. -/
@@ -934,9 +932,9 @@ reformatted it, every value restored. -/
 theorem send_receive (s : SendingSepp) (r : ReceivingSepp) (ids ids' : SeppSender)
     (iv : List UInt8) (m : HttpMessage) (w : N32fMessage)
     (h : seppSend s ids iv m = some (w, ids')) (ha : r.aead = s.aead)
-    (hk : r.sessionKey = s.sessionKey) (hp : ∀ c, r.plausible c = true) :
+    (hk : r.contexts.lookup s.params.contextId = some s.sessionKey) (hp : ∀ c, r.plausible c = true) :
     ∃ o, pSeppReceive r w = some o ∧
-      o.request = (closeSensitive (restoreFqdn s.domain m).attributes).map
+      o.request = (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes).map
         fun a => (a.path, a.value) := by
   simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨x, _, rfl, _⟩ := h
@@ -946,18 +944,23 @@ theorem send_receive (s : SendingSepp) (r : ReceivingSepp) (ids ids' : SeppSende
     rw [List.all_eq_true]
     rintro ⟨p, v⟩ hx
     cases v <;> simp [hx]
-  have hr := restore_reformat (closeSensitive (restoreFqdn s.domain m).attributes)
-  simp [pSeppReceive, ha, hk, jweSeal, s.aead.decrypt_encrypt, currentClear, chainOkFull, hrefs, hp,
+  have hr := restore_reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)
+  simp [pSeppReceive, ha, hk, jweSeal, requestMetadata, s.aead.decrypt_encrypt, currentClear, chainOkFull, hrefs, hp,
     SendingSepp.blocks, hr]
 
-/-- Modification policy with wildcards: allowed paths are matched by
-`pathCovers`; an encrypted IE is never modifiable. -/
-def modificationAllowedW (p : ModificationPolicy) (encrypted : List String) (path : String) : Bool :=
-  modificationAllowed pathCovers p encrypted path
+/-- The session keys of a context come from the exported N32-f master key. -/
+@[req "REQ-33501-13.2.2.2-019"]
+def n32fSessionKey (exporter : String → List UInt8 → Nat → List UInt8)
+    (hkdfExpand : List UInt8 → List UInt8 → Nat → List UInt8) (contextId : List UInt8)
+    (clientIsN32cInitiator request : Bool) (len : Nat) : List UInt8 :=
+  n32Kdf hkdfExpand (n32MasterKey exporter) contextId
+    (n32fLabel clientIsN32cInitiator request false) len
 
-theorem modificationAllowedW_not_encrypted (p : ModificationPolicy) (e : List String) (x : String)
-    (h : x ∈ e) : modificationAllowedW p e x = false :=
-  encrypted_never_modifiable pathCovers p e x h
+/-- The error message for failed N32-f messages carries the message IDs read
+from their metadata. -/
+@[req "REQ-33501-13.2.2.3-005"]
+def n32fErrorMessage {ε : Type} (causeOf : ε → String) (e : ε) (failed : List N32fMessage) :
+    N32Error := errorMessage causeOf e (failed.map (·.jwe.aad.metadata.messageId))
 
 /-! ### A run through one RI -/
 
@@ -973,15 +976,15 @@ private def toyJws : Jws where
   verify_sign sk m := by simp
 
 private def toyRequest : HttpMessage :=
-  { pseudoHeaders := [⟨":authority", "nrf.home.sepp.visited", false⟩]
+  { pseudoHeaders := [⟨":authority", "nrf-home.sepp.visited", false⟩]
     headers := [⟨"/x-user", "supi-1", false⟩]
     payload := [⟨"/supi", "supi-1", true⟩, ⟨"/priority", "1", false⟩] }
 
 private def toyRun (ri : RiAgent) : Option (List (String × String)) :=
   let sender : SendingSepp :=
-    ⟨toyAead, [1], "A128GCM", "sepp.visited", ⟨7, ["cipx"]⟩, "psepp"⟩
+    ⟨toyAead, [1], "A128GCM", "sepp.visited", '-', ⟨7, ["cipx"]⟩, "psepp"⟩
   let receiver : ReceivingSepp :=
-    { aead := toyAead, sessionKey := [1], contextPlmn := "00101"
+    { aead := toyAead, contexts := [(7, [1])], contextPlmn := "00101"
       env := { known := [⟨"cipx", ["k"], ["/priority", "/x-user"]⟩], verify := toyJws.verify
                tag := [], encrypted := [], authorizedIpx := "" } }
   (seppSend sender {} [0] toyRequest).bind fun x =>

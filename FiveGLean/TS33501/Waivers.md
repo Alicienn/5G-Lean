@@ -139,11 +139,13 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.16.4-002 | Introduces the two requirements that follow it. |
 | 6.17.2-001 | Inter-SN SCG LTM reuses the SCPAC procedures of clause 6.10.2.4. |
 
-## TS 33.501 clause 13.2.4: requirements without a Lean link
+## TS 33.501 clause 13: requirements without a Lean link
 
 | Requirement | Reason |
 |---|---|
 | 13.2.4.9-001 | The JWE profile is defined in TS 33.210 and is not modelled. |
+| 13.1.0-004 | The SBA certificate profile is defined in TS 33.310 and is not modelled. |
+| 13.2.2.4.1-004 | Randomness of the context ID cannot be expressed; the model takes the chosen value as input. |
 
 ## TS 33.501 annex Z: requirements without a Lean link
 
