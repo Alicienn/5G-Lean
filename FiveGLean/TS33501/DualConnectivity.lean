@@ -165,6 +165,7 @@ structure SnKeys where
   deriving DecidableEq, Repr
 
 /-- RRC and UP keys from K_SN: Annex A.8 for a gNB, TS 33.401 A.7 for an ng-eNB. -/
+@[req "REQ-33501-6.10.3.2-002"]
 def snKeys (node : SnNode) (k : Octets) (enc int : UInt8) : SnKeys :=
   match node with
   | .gnb =>
@@ -196,7 +197,9 @@ structure SnRequest where
   drbs : List Nat := []
   deriving Repr
 
-/-- The MN derives K_SN with a fresh counter value and sends it to the SN. -/
+/-- The MN derives K_SN with a fresh counter value and sends it to the SN. It does so
+whenever it decides to update K_SN, by the SN Modification procedure. -/
+@[req "REQ-33501-6.10.2.2.2-002"]
 def mnSnRequest (m : MnKeys) (refreshed : Octets) (caps : UeSecurityCapabilities)
     (p : UpPolicy) (decision : Option UpActivation) (drbs : List Nat) : SnRequest × MnKeys :=
   let (v, m') := m.allocate refreshed
@@ -336,7 +339,7 @@ structure SnAck where
 /-- The SN selects its algorithms from the capabilities in the request, decides the
 activation once for all the DRBs of the session and sends both to the MN in the
 acknowledge. -/
-@[req "REQ-33501-6.10.2.1-011" "REQ-33501-6.10.4-015"]
+@[req "REQ-33501-6.10.2.1-011" "REQ-33501-6.10.4-015" "REQ-33501-6.10.2.4.4-003"]
 def snHandleRequest (cfg : NodeConfig) (v : MrDc) (ueSupportsNgEnbUpIp prefer : Bool)
     (r : SnRequest) : Option SnAck := do
   let algs ← nodeChooseAs cfg r.caps
@@ -355,7 +358,7 @@ theorem snAck_algorithms (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : Sn
   exact ha
 
 /-- The SN applies the UP security policy and reports the activation of every DRB. -/
-@[req "REQ-33501-6.10.2.1-010" "REQ-33501-6.10.2.4.4-003"]
+@[req "REQ-33501-6.10.2.1-010"]
 theorem snAck_indications (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : SnRequest)
     (ack : SnAck) (h : snHandleRequest cfg v s prefer r = some ack) :
     ∃ a, snActivation v s r.upPolicy r.upDecision prefer = some a ∧
@@ -471,8 +474,7 @@ def ueApplyReconfiguration (node : SnNode) (kgnbKey : Octets) (s : UeSn) (macOk 
 
 /-- An included SN Counter makes the UE compute K_SN, the keys below it with the indicated
 algorithms, and activate the protection as indicated. -/
-@[req "REQ-33501-6.10.2.1-012" "REQ-33501-6.10.2.1-013" "REQ-33501-6.10.2.1-014"
-  "REQ-33501-6.10.3.3-005"]
+@[req "REQ-33501-6.10.2.1-013" "REQ-33501-6.10.2.1-014" "REQ-33501-6.10.3.3-005"]
 theorem ue_computes_on_counter (node : SnNode) (k : Octets) (s : UeSn) (v : Nat) (ack : SnAck) :
     let u := ueApplyReconfiguration node k s true (mnReconfiguration (some v) ack)
     u.ksn = some (deriveKsn k v) ∧
@@ -480,6 +482,23 @@ theorem ue_computes_on_counter (node : SnNode) (k : Octets) (s : UeSn) (v : Nat)
         (UInt8.ofNat ack.algs.integrity.val)) ∧
       u.indications = ack.indications :=
   ⟨rfl, rfl, rfl⟩
+
+/-- The reconfiguration that follows an SN request with a new K_SN names the counter value
+used for it. -/
+def mnReconfigurationFor (r : SnRequest) (ack : SnAck) : MrDcReconfiguration :=
+  mnReconfiguration (some r.snCounter) ack
+
+/-- The MN includes the SN Counter of the K_SN that it sent to the SN, and the UE computes
+the same K_SN from it. -/
+@[req "REQ-33501-6.10.2.1-012"]
+theorem counter_included_and_ue_computes_ksn (node : SnNode) (m : MnKeys) (r : Octets)
+    (caps : UeSecurityCapabilities) (p : UpPolicy) (d : Option UpActivation) (drbs : List Nat)
+    (u : UeSn) (ack : SnAck) :
+    let out := mnSnRequest m r caps p d drbs
+    (mnReconfigurationFor out.1 ack).snCounter = some out.1.snCounter ∧
+      (ueApplyReconfiguration node out.2.kng u true (mnReconfigurationFor out.1 ack)).ksn =
+        some out.1.ksn :=
+  ⟨rfl, rfl⟩
 
 theorem ue_ignores_bad_mac (node : SnNode) (k : Octets) (s : UeSn) (r : MrDcReconfiguration) :
     ueApplyReconfiguration node k s false r = s :=
@@ -501,12 +520,15 @@ def snStartUsing (node : SnNode) (s : SnContext) (k : Octets) (algs : ChosenAlgs
       (UInt8.ofNat algs.integrity.val))
     usedBearerIds := s.bearers }
 
-@[req "REQ-33501-6.10.2.2.1-003" "REQ-33501-6.10.3.2-002"]
-theorem ue_sn_keys_agree (node : SnNode) (kgnbKey : Octets) (s : SnContext) (u : UeSn) (v : Nat)
-    (ack : SnAck) :
-    (snStartUsing node s (deriveKsn kgnbKey v) ack.algs).keys =
-      (ueApplyReconfiguration node kgnbKey u true (mnReconfiguration (some v) ack)).keys :=
-  rfl
+@[req "REQ-33501-6.10.2.2.1-003"]
+theorem ue_sn_keys_from_fresh_ksn (node : SnNode) (kgnbKey : Octets) (s : SnContext) (u : UeSn)
+    (v : Nat) (ack : SnAck) :
+    let keys := some (snKeys node (deriveKsn kgnbKey v) (UInt8.ofNat ack.algs.ciphering.val)
+      (UInt8.ofNat ack.algs.integrity.val))
+    (snStartUsing node s (deriveKsn kgnbKey v) ack.algs).keys = keys ∧
+      (ueApplyReconfiguration node kgnbKey u true (mnReconfiguration (some v) ack)).keys =
+        keys :=
+  ⟨rfl, rfl⟩
 
 /-- The SN may delete K_SN once all keys below it are derived; all of them are derived at
 once. -/
@@ -591,7 +613,7 @@ def mnOnRekey (newKng : Octets) (caps : UeSecurityCapabilities) (p : UpPolicy)
     (d : Option UpActivation) (drbs : List Nat) : SnRequest × MnKeys :=
   mnSnRequest (MnKeys.established newKng) newKng caps p d drbs
 
-@[req "REQ-33501-6.10.2.2.1-002" "REQ-33501-6.10.2.2.2-002"]
+@[req "REQ-33501-6.10.2.2.1-002"]
 theorem rekey_renews_ksn (k : Octets) (caps : UeSecurityCapabilities) (p : UpPolicy)
     (d : Option UpActivation) (drbs : List Nat) :
     (mnOnRekey k caps p d drbs).1.ksn = deriveKsn k 0 ∧
@@ -617,18 +639,31 @@ def SnContext.onEvent (s : SnContext) : SnEvent → SnContext
     if left.isEmpty then releaseSn s else { s with bearers := left }
   | _ => releaseSn s
 
-/-- Releasing the last bearer, or moving the bearers to another SN, deletes K_SN and the SN
-RRC and UP keys. -/
+/-- The same events at the UE: it deletes K_SN and the keys below it when the last bearer at
+the SN is released, when the SN changes and at a handover or re-establishment of the MN. -/
+def UeSn.onEvent (u : UeSn) : SnEvent → UeSn
+  | .bearerReleased id =>
+    let left := u.indications.filter (·.1 != id)
+    if left.isEmpty then {} else { u with indications := left }
+  | _ => {}
+
+/-- Releasing the last bearer, or moving the bearers to another SN, makes the SN and the UE
+delete K_SN and the SN RRC and UP keys. -/
 @[req "REQ-33501-6.10.2.3-001" "REQ-33501-6.10.2.3-002"]
-theorem sn_keys_deleted (s : SnContext) (id : Nat) (h : s.bearers = [id]) :
+theorem sn_keys_deleted (s : SnContext) (u : UeSn) (id : Nat) (a : UpActivation)
+    (h : s.bearers = [id]) (hu : u.indications = [(id, a)]) :
     (s.onEvent (.bearerReleased id)).ksn = none ∧ (s.onEvent (.bearerReleased id)).keys = none ∧
-      (s.onEvent .snChanged).ksn = none ∧ (s.onEvent .snChanged).keys = none := by
-  simp [SnContext.onEvent, h, releaseSn]
+      (s.onEvent .snChanged).ksn = none ∧ (s.onEvent .snChanged).keys = none ∧
+      (u.onEvent (.bearerReleased id)).ksn = none ∧
+      (u.onEvent (.bearerReleased id)).keys = none ∧ (u.onEvent .snChanged).ksn = none ∧
+      (u.onEvent .snChanged).keys = none := by
+  simp [SnContext.onEvent, UeSn.onEvent, h, hu, releaseSn]
 
 @[req "REQ-33501-6.10.5-001"]
-theorem handover_releases_sn (s : SnContext) :
-    (s.onEvent .masterHandover).bearers = [] ∧ (s.onEvent .masterHandover).keys = none :=
-  ⟨rfl, rfl⟩
+theorem handover_releases_sn (s : SnContext) (u : UeSn) :
+    (s.onEvent .masterHandover).bearers = [] ∧ (s.onEvent .masterHandover).keys = none ∧
+      (u.onEvent .masterHandover).indications = [] ∧ (u.onEvent .masterHandover).keys = none :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-33501-6.10.7-001"]
 theorem reestablishment_releases_sn (s : SnContext) :
