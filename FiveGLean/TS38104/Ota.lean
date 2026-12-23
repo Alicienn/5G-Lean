@@ -456,7 +456,7 @@ theorem fSteps_match_obue :
   decide +kernel
 
 /-- Optional and regional additional limits of BS type 2-O. -/
-@[req "REQ-38104-9.7.5.3.3-001" "REQ-38104-9.7.5.3.3-002"]
+@[req "REQ-38104-9.7.5.3.3-001" "REQ-38104-9.7.5.3.3-002" "REQ-38104-4.5-023"]
 def Additional2OOk (applied : Bool) (ok : Prop) : Prop := AdditionalSpuriousOk applied ok
 
 /-! ## OTA transmitter intermodulation (clause 9.8) -/

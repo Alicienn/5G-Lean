@@ -108,7 +108,7 @@ def Rated1H (cls : BsClass) (limitLin : BsClass → Option Nat) (nCounted sysLin
 
 /-- Shared spectrum channel access: regional power limits apply when the BS is deployed in a region
 where they apply, under the conditions declared by the manufacturer. -/
-@[req "REQ-38104-6.2.1-003"]
+@[req "REQ-38104-6.2.1-003" "REQ-38104-4.5-006"]
 def RegionalPowerLimitOk (deployedWhereApplicable declaredConditions : Bool)
     (regionalLimit rated : Int) : Prop :=
   deployedWhereApplicable ∧ declaredConditions → rated ≤ regionalLimit
@@ -160,7 +160,7 @@ theorem powerAccuracy_normal_extreme {p r : Int} (h : PowerAccuracy1CNormal p r)
 /-! ## Additional regional output power limits (clause 6.2.4) -/
 
 /-- Regions may add requirements: a level satisfies the base requirement and every regional one. -/
-@[req "REQ-38104-6.2.4-001" "REQ-38104-9.3.4-001"]
+@[req "REQ-38104-6.2.4-001" "REQ-38104-9.3.4-001" "REQ-38104-4.5-005"]
 def WithRegional (base : Int → Prop) (regional : List (Int → Prop)) (x : Int) : Prop :=
   base x ∧ ∀ r ∈ regional, r x
 

@@ -367,7 +367,7 @@ theorem rxSpurious_lt_tx (f : Nat) : rxSpuriousDdBm f < spuriousGeneralDdBm .b f
 def RxSpuriousOk1C (limit : Nat) (powers : List Nat) : Prop := ∀ p ∈ powers, p ≤ limit
 
 /-- In Japan, for bands n41 and n90, the sum over all antenna connectors is limited. -/
-@[req "REQ-38104-7.6.3-002"]
+@[req "REQ-38104-7.6.3-002" "REQ-38104-4.5-022"]
 def RxSpuriousJapan1C (band limit : Nat) (powers : List Nat) : Prop :=
   band ∈ [41, 90] → GroupSumWithin 1 limit powers
 

@@ -545,7 +545,8 @@ def MeetsInIdleBand (t : List Seg) (p : Int) (fmax : Nat) (measured : List Int) 
 
 /-- A limit established regionally (FCC Title 47, or shared spectrum rules) is met when the BS is
 deployed where it applies, under the declared conditions. -/
-@[req "REQ-38104-6.6.4.2.5.1-001" "REQ-38104-6.6.4.2.5.5-001"]
+@[req "REQ-38104-6.6.4.2.5.1-001" "REQ-38104-6.6.4.2.5.5-001" "REQ-38104-4.5-011"
+  "REQ-38104-4.5-012"]
 def RegionalEmissionOk (deployedWhereApplicable declaredConditions : Bool) (ok : Prop) : Prop :=
   deployedWhereApplicable = true → declaredConditions = true → ok
 
@@ -557,7 +558,7 @@ inductive RegionalLimitForm where
 
 /-- DTT protection (band n20, BS types 1-C and 1-H): in the 8 MHz channel centred on
 `8 N + 306 MHz`, `21 ≤ N ≤ 60`, the emission stays below the declared `P_EM,N`. -/
-@[req "REQ-38104-6.6.4.2.5.2-001"]
+@[req "REQ-38104-6.6.4.2.5.2-001" "REQ-38104-4.5-013"]
 def DttOk (t : BsType) (declared measured : Nat → Int) : Prop :=
   t.Conducted → ∀ n, 21 ≤ n ∧ n ≤ 60 → measured n ≤ declared n
 
@@ -640,7 +641,7 @@ def N24Ok (x : N24Declared) (broadband narrow : Nat → Int) : Prop :=
 def ObueOk1C (limit : Nat) (powers : List Nat) : Prop := ∀ p ∈ powers, p ≤ limit
 
 /-- In Japan, for bands n41 and n90, the limit applies to the sum over all antenna connectors. -/
-@[req "REQ-38104-6.6.4.3-002"]
+@[req "REQ-38104-6.6.4.3-002" "REQ-38104-4.5-014"]
 def ObueJapan1C (band limit : Nat) (powers : List Nat) : Prop :=
   band ∈ [41, 90] → GroupSumWithin 1 limit powers
 
