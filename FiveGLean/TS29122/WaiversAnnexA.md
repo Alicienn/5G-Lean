@@ -1,0 +1,91 @@
+# Waivers: TS 29.122 Annex A (OpenAPI files)
+
+The 82 sentences below are all the requirements of Annex A. Apart from A.1-001 (the annex takes
+precedence on encodings) and A.2-001 (name of the physical file), they are `description` comments
+inside the OpenAPI (YAML) files. Those comments repeat, often cut at a line break, statements of
+the attribute and data type tables of clause 5 (formalized in `Apis/` and `Constraints.lean`), of
+the procedures of clause 4.4 (`Procedures/`) and of the weekday numbering of clause 5.2.1.1
+(`General.lean`). They are waived rather than linked a second time.
+
+- REQ-29122-A.1-001
+- REQ-29122-A.2-001
+- REQ-29122-A.2-002
+- REQ-29122-A.2-003
+- REQ-29122-A.2-004
+- REQ-29122-A.2-005
+- REQ-29122-A.2-006
+- REQ-29122-A.2-007
+- REQ-29122-A.2-008
+- REQ-29122-A.2-009
+- REQ-29122-A.2-010
+- REQ-29122-A.2-011
+- REQ-29122-A.2-012
+- REQ-29122-A.3-001
+- REQ-29122-A.3-002
+- REQ-29122-A.3-003
+- REQ-29122-A.3-004
+- REQ-29122-A.3-005
+- REQ-29122-A.3-006
+- REQ-29122-A.3-007
+- REQ-29122-A.3-008
+- REQ-29122-A.3-009
+- REQ-29122-A.3-010
+- REQ-29122-A.3-011
+- REQ-29122-A.3-012
+- REQ-29122-A.3-013
+- REQ-29122-A.3-014
+- REQ-29122-A.3-015
+- REQ-29122-A.3-016
+- REQ-29122-A.3-017
+- REQ-29122-A.3-018
+- REQ-29122-A.3-019
+- REQ-29122-A.3-020
+- REQ-29122-A.3-021
+- REQ-29122-A.3-022
+- REQ-29122-A.3-023
+- REQ-29122-A.4-001
+- REQ-29122-A.4-002
+- REQ-29122-A.5-001
+- REQ-29122-A.6-001
+- REQ-29122-A.6-002
+- REQ-29122-A.9-001
+- REQ-29122-A.9-002
+- REQ-29122-A.10-001
+- REQ-29122-A.10-002
+- REQ-29122-A.10-003
+- REQ-29122-A.10-004
+- REQ-29122-A.10-005
+- REQ-29122-A.10-006
+- REQ-29122-A.10-007
+- REQ-29122-A.10-008
+- REQ-29122-A.11-001
+- REQ-29122-A.11-002
+- REQ-29122-A.11-003
+- REQ-29122-A.11-004
+- REQ-29122-A.11-005
+- REQ-29122-A.11-006
+- REQ-29122-A.11-007
+- REQ-29122-A.11-008
+- REQ-29122-A.11-009
+- REQ-29122-A.12-001
+- REQ-29122-A.12-002
+- REQ-29122-A.12-003
+- REQ-29122-A.12-004
+- REQ-29122-A.12-005
+- REQ-29122-A.12-006
+- REQ-29122-A.13-001
+- REQ-29122-A.13-002
+- REQ-29122-A.13-003
+- REQ-29122-A.13-004
+- REQ-29122-A.13-005
+- REQ-29122-A.14-001
+- REQ-29122-A.14-002
+- REQ-29122-A.14-003
+- REQ-29122-A.14-004
+- REQ-29122-A.14-005
+- REQ-29122-A.14-006
+- REQ-29122-A.14-007
+- REQ-29122-A.16-001
+- REQ-29122-A.16-002
+- REQ-29122-A.16-003
+- REQ-29122-A.16-004

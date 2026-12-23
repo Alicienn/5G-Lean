@@ -7000,6 +7000,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
 
+### AMB-2912201: two spellings of the northbound load and overload headers
+
+- **TS / clause**: TS 29.122, clauses 5.2.8.3.1 and 5.2.11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Table 5.2.8.3.1-1 names the headers `Nb-Api-Lci` and `Nb-Api-Oci`; clause 5.2.11 writes `Nbi-Api-Lci` and `Nbi-Api-Oci`.
+- **Interpretation chosen**: The names of the table that defines the headers.
+- **Alternatives**: the names of clause 5.2.11.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29122.NbHeader.name`
+
+### AMB-2912202: a map attribute with cardinality 0..1
+
+- **TS / clause**: TS 29.122, clauses 5.2.1.4 and 5.3.2.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Clause 5.2.1.4 keeps `0..1` for single values and gives `M..N` with `N` greater than one to arrays and maps; `enrgRepThres` is a `map(EnergyInfo)` with cardinality `0..1`.
+- **Interpretation chosen**: `0..1` means the map is optional; its keys are checked separately.
+- **Alternatives**: a map limited to one entry, which would contradict the description allowing several.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
+
 ### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
 
 - **TS / clause**: TS 36.423, clause 8.7.7.2
