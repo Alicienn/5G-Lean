@@ -3388,3 +3388,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.20-001	FiveGLean.TS24301.Messag
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.7-002	FiveGLean.TS24301.Messages.t3423Value	5616fe4ea8b769fc	708fcaba9ba8fb25	3945f513aa63426f	ie.getD defaultValue
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.10-002	FiveGLean.TS24301.Messages.t3423Value	5616fe4ea8b769fc	708fcaba9ba8fb25	3945f513aa63426f	ie.getD defaultValue
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.1-001	FiveGLean.TS24301.Coding.headerOctets	ae607494fa983fd4	d1a89e94cf433e02	f9b288060bd51dc3	if esm then [.ptiOctet] else []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.5-001	FiveGLean.TS24301.Messages.attachCause	d7da1005b8adc55d	419f05746c45fd90	9d00a0e6c4e70847	c.combined && c.nonEpsFailed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.13-001	FiveGLean.TS24301.Messages.attachPsm	65856221122bfc7e	e488324702b30f2f	426bc2c566641e4b	ieIf (psmGranted c) .t3324
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.13-002	FiveGLean.TS24301.Messages.attachPsm	e7e40fe2988c5af5	e488324702b30f2f	426bc2c566641e4b	ieIf (psmGranted c) .t3324
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.13-003	FiveGLean.TS24301.Messages.attachPsm	3aea1a0efd48d13b	e488324702b30f2f	426bc2c566641e4b	ieIf (psmGranted c) .t3324
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.14-001	FiveGLean.TS24301.Messages.attachEdrx	49e69f4ae0481077	217fcfcae1149f12	e3e252d48895b52f	ieIf (edrxGranted c) .eDrx
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.14-002	FiveGLean.TS24301.Messages.attachEdrx	d36329591046dfd3	217fcfcae1149f12	e3e252d48895b52f	ieIf (edrxGranted c) .eDrx
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.14-003	FiveGLean.TS24301.Messages.attachEdrx	9358f3a8ca3d88b7	217fcfcae1149f12	e3e252d48895b52f	ieIf (edrxGranted c) .eDrx
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.24-001	FiveGLean.TS24301.Messages.attachWus	406ed77aeae0eba3	98572158baf1d5cd	134b38dda75e506b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.24-002	FiveGLean.TS24301.Messages.attachWus	ab027538d68a0089	98572158baf1d5cd	134b38dda75e506b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.24-003	FiveGLean.TS24301.Messages.attachWus	20764f8571b3e509	98572158baf1d5cd	134b38dda75e506b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.24-004	FiveGLean.TS24301.Messages.attachWus	202e3fea348590ea	98572158baf1d5cd	134b38dda75e506b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.25-001	FiveGLean.TS24301.Messages.attachPaging	ddf63ec79a43c302	5deb4d66066b07cc	39d77b315a3c4823	ieIf c.ueIncludedNbDrx .nbDrx
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.26-001	FiveGLean.TS24301.Messages.attachPaging	7c983a8842860d56	5deb4d66066b07cc	39d77b315a3c4823	c.supportsPagingCollisionControl && c.ueIncludedImsiOffset
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.29-001	FiveGLean.TS24301.Messages.attachSatellite	f0dcecadbc0288ab	e3b1be68dadbecdc	e7a2c1b43cac8e5b	ieIf c.needsUnavailabilityParameters .unavailability
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.1.31-001	FiveGLean.TS24301.Messages.attachSatellite	d9541021eabc2c25	e3b1be68dadbecdc	e7a2c1b43cac8e5b	ieIf c.needsStoreAndForwardParameters .storeAndForward
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.1-002	FiveGLean.TS24301.Coding.wellRepeated	deafd59e25a44bbf	d0555260b665e0d5	bfd7704eb4ec3c93	(ies.filter (· ∉ repeatable)).Nodup
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.3.1-001	FiveGLean.TS24301.Coding.interpretHeader	08635b259c90c229	3659d151ed16f2d0	d995247de0f672af	if 13 ≤ h ∧ h ≤ 15 then 12 else h
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.3.1-002	FiveGLean.TS24301.Coding.isPlainHeader	1f14c41eea9840cd	3867da0995832882	2edf5a3eb0aaba2f	h == 0
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-9.3.1-003	FiveGLean.TS24301.Coding.isPlainHeader	7fe41a669bf2d5c3	3867da0995832882	2edf5a3eb0aaba2f	only the receiver test is given and nothing about how the sender encodes it
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.3.2-001	FiveGLean.TS24301.Coding.selectableEbi	bb7b453e1985bb16	accb3490b43a33ce	bd6eb9789c605243	else ebi == 0 || (5 ≤ ebi && ebi ≤ 15)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.5-001	FiveGLean.TS24301.Coding.carriesMac	6300e3406f4eb526	00d4b8f816d627e4	adbeface64f41f83	protectedOrTransport && validContext && securityStarted
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.7-001	FiveGLean.TS24301.Coding.allowedInContainer	8168ffd88af63f2b	4aa6fbf6eb2c0e32	b02bea95c03a18b7	| .securityProtected | .serviceRequest | .emmTransport => false
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.2.6-001	FiveGLean.TS24301.Coding.fromEutraOctet2	8eaf4b67c9e42621	01f17ff6360feb04	730260bbc5a7b873	dlCount.zeroExtend 8
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.2.7-001	FiveGLean.TS24301.Coding.toEutraOctet6	339274aed7804cd9	f2f059f55d7ca9bc	b8d6a4fde8820487	(ciphering.zeroExtend 8 <<< 4)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-9.9.2.7-002	FiveGLean.TS24301.Coding.toEutraOctet7	c35c0ad9472eb45e	b38580745d923566	2cdf09652ef4df33	(if tsc then 8 else 0)
