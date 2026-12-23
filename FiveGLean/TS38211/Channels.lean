@@ -75,7 +75,7 @@ inductive PuschTx
 
 /-- PUSCH: `c_init = n_RNTI · 2^16 + n_RAPID · 2^10 + n_ID` for msgA and
 `n_RNTI · 2^15 + q · 2^14 + n_ID` otherwise. -/
-@[req "REQ-38211-6.3.1.1-018"]
+@[req "REQ-38211-6.3.1.1-018" "REQ-38211-6.3.1.1-029"]
 def puschCinit (tx : PuschTx) (nId : Nat) : Nat :=
   match tx with
   | .msgA raRnti nRapid => raRnti * 2 ^ 16 + nRapid * 2 ^ 10 + nId
