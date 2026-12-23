@@ -1859,3 +1859,78 @@ link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-065	FiveGLean.TS24301.Auth.r
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-066	FiveGLean.TS24301.Auth.rlosRestartsTimers	490b136b0b75bf0f	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-067	FiveGLean.TS24301.Auth.rlosRestartsTimers	373cdb824a5344fd	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-068	FiveGLean.TS24301.Auth.rlosRestartsTimers	5b72297af3c1aecd	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.1-001	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	fd2fd1aaef6a9467	af7b862c61bf2b97	d65eb358b3a2c68f	!attached || rlos
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-033	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	1bfbc32a1de28e4b	af7b862c61bf2b97	d65eb358b3a2c68f	!attached || rlos || procedureOngoing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.3-001	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	a9a74801b4d5133c	af7b862c61bf2b97	d65eb358b3a2c68f	!attached || rlos
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.3-002	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	bf1eade9674b7dda	af7b862c61bf2b97	d65eb358b3a2c68f	rlos || procedureOngoing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-001	FiveGLean.TS24301.Paging.basicPaging	e073a52c85d9c149	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-002	FiveGLean.TS24301.Paging.basicPaging	b54fa2ac35f8cbf7	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-003	FiveGLean.TS24301.Paging.basicPaging	2bb3a2eeaec12ab1	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-004	FiveGLean.TS24301.Paging.basicPaging	047772536342190e	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-005	FiveGLean.TS24301.Paging.dataPagingVoiceOnly	eaf98a53fde449d2	df5524e0f08da295	7318a485732f29ab	| .all, _ => false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-006	FiveGLean.TS24301.Paging.dataPagingVoiceOnly	2c5589034e19ec34	df5524e0f08da295	7318a485732f29ab	| .exceptVoice, d => d.voice
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-007	FiveGLean.TS24301.Paging.dataPagingVoiceOnly	92f9c7e7e8575c1a	df5524e0f08da295	7318a485732f29ab	| .exceptVoice, d => d.voice
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-008	FiveGLean.TS24301.Paging.dataPaging	e84812591b3b85ed	275360113f7a12ec	e0f222fdbf2f249b	| .exceptPdn => d.unrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-009	FiveGLean.TS24301.Paging.dataPaging	7b41ab454e154a69	275360113f7a12ec	e0f222fdbf2f249b	| .exceptVoiceAndPdn => d.voice || d.unrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-010	FiveGLean.TS24301.Paging.dataPaging	6840bb1aae1917ec	275360113f7a12ec	e0f222fdbf2f249b	| .exceptVoiceAndPdn => d.voice || d.unrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-011	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	eaf98a53fde449d2	6d8a5b47b064d9b2	97c16057c2bef95b	| .all, _ => false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-012	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	2c5589034e19ec34	6d8a5b47b064d9b2	97c16057c2bef95b	| .exceptVoice, s => s.emm || s.esmVoicePdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-013	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	fd61382e388c6b3f	6d8a5b47b064d9b2	97c16057c2bef95b	| .exceptVoice, s => s.emm || s.esmVoicePdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-014	FiveGLean.TS24301.Paging.signallingPaging	e84812591b3b85ed	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptPdn => s.emm || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-015	FiveGLean.TS24301.Paging.signallingPaging	11d4349f48282f85	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptPdn => s.emm || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-016	FiveGLean.TS24301.Paging.signallingPaging	7b41ab454e154a69	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptVoiceAndPdn => s.emm || s.esmVoicePdn || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-017	FiveGLean.TS24301.Paging.signallingPaging	ecd65a6ec2ee6fc7	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptVoiceAndPdn => s.emm || s.esmVoicePdn || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.2.1.1-018	FiveGLean.TS24301.Paging.timerFor	05b99671a203c32c	d959fc9f1de47a31	c3409ff3e93bfc2f	the request to the lower layer to start paging is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-019	FiveGLean.TS24301.Paging.timerFor	97ab5e1f88b68da3	d959fc9f1de47a31	c3409ff3e93bfc2f	if edrxAccepted && !emergencyPdn then .t3415 else .t3413
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-021	FiveGLean.TS24301.Paging.validT3415	525e18d3aac87899	82de7f81a3870ab6	14a5005b57b90087	t3415 < t3Response
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-020	FiveGLean.TS24301.Paging.parameters	b128c8f182a0fc58	9fdf984f8f7cf19a	26fe318d07ec5e8f	voiceData && voiceIndicationSupported
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.2.1.1-022	FiveGLean.TS24301.Paging.parameters	ef56b4ad9ea56864	9fdf984f8f7cf19a	26fe318d07ec5e8f	the expired and not expired subscriptions are not distinguished, the list is passed as given
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-023	FiveGLean.TS24301.Paging.parameters	65cebd3389f2766a	9fdf984f8f7cf19a	26fe318d07ec5e8f	if wantsCsg && !emergencyPdn then some csg else none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-024	FiveGLean.TS24301.Paging.parameters	d535db1810e4ca00	9fdf984f8f7cf19a	26fe318d07ec5e8f	some csg else none, probability
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-025	FiveGLean.TS24301.Paging.reactionPlain	1b63a126423a11df	43cb9efb9a9f07fe	e09d270fec065237	if update then .trackingAreaUpdate else .serviceRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-026	FiveGLean.TS24301.Paging.reactionPlain	db143c0742239020	43cb9efb9a9f07fe	e09d270fec065237	else .serviceRequest, suspended
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-027	FiveGLean.TS24301.Paging.reactionPlain	86fafd08f166150c	43cb9efb9a9f07fe	e09d270fec065237	if update then .trackingAreaUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-028	FiveGLean.TS24301.Paging.reactionCiot	1944e21a8bdc8db8	8f29a0f3064a1b1d	1cb35bc086f3f7b7	if update then .trackingAreaUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-029	FiveGLean.TS24301.Paging.reactionCiot	e2221a6a04dd62af	8f29a0f3064a1b1d	1cb35bc086f3f7b7	else if suspended then .suspendedBehaviour else .serviceRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-030	FiveGLean.TS24301.Paging.reactionCiot	d3109cd4bed05b89	8f29a0f3064a1b1d	1cb35bc086f3f7b7	if update then .trackingAreaUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-031	FiveGLean.TS24301.Paging.reactionCiot	9d62cee28569a3e7	8f29a0f3064a1b1d	1cb35bc086f3f7b7	if suspended then .suspendedBehaviour
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-032	FiveGLean.TS24301.Paging.mayRejectPaging	5e3fa86a8d71eea0	d1b7b40b07e8abdb	434b80e22a84f68f	networkSupportsReject && musim && declines
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-011	FiveGLean.TS24301.Paging.mayRejectPaging	39e261ae5460982d	d1b7b40b07e8abdb	434b80e22a84f68f	networkSupportsReject && musim && declines
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-034	FiveGLean.TS24301.Paging.onUeProcedure	bea433e31f10ff56	accca13500059f5e	f32bb0d6fca06bb7	{ m with timer := none }
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-035	FiveGLean.TS24301.Paging.isAbnormalAnswer	2c5ba280a72f1894	df910956735662ff	ac994b51c4308ff3	| .attachRequest => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-036	FiveGLean.TS24301.Paging.stopsOnSuccess	2fcd510ed465b182	e4401b679801bd40	4e1559016d26b86f	c.integrityOk || a = .lowerLayerContextResume
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-037	FiveGLean.TS24301.Paging.onAnswer	f260930541c9fb60	16418064e91e013e	640fe9bf84d469c7	else m
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-038	FiveGLean.TS24301.Paging.onAnswer	e8648a11ee10f183	16418064e91e013e	640fe9bf84d469c7	c.emergencyPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-039	FiveGLean.TS24301.Paging.onAnswer	4152b18032dbee49	16418064e91e013e	640fe9bf84d469c7	a = .tauRequest && c.securityDone
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-040	FiveGLean.TS24301.Paging.onExpiry	b06c1ac3d724c224	9f58379d83a67748	2196b1c85c6f9483	| .t3413 => .mayRepage
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-043	FiveGLean.TS24301.Paging.onExpiry	dba655c23e531da1	9f58379d83a67748	2196b1c85c6f9483	| .t3415 => .abortAndContinue
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-041	FiveGLean.TS24301.Paging.withPriority	77669eb2e8483a84	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-042	FiveGLean.TS24301.Paging.withPriority	dc43bd5f0a94f60b	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-003	FiveGLean.TS24301.Paging.withPriority	77669eb2e8483a84	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-004	FiveGLean.TS24301.Paging.withPriority	dc43bd5f0a94f60b	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.2-001	FiveGLean.TS24301.Paging.onAttachDuringPaging	b9c377251db9aba3	495be29b6f17eb88	902d9e3252088693	then .abort else .progress
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.2-002	FiveGLean.TS24301.Paging.onAttachDuringPaging	8da3b6442ba957a2	495be29b6f17eb88	902d9e3252088693	then .abort else .progress
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.2-003	FiveGLean.TS24301.Paging.onAttachDuringPaging	2d53fa33eb8f439d	495be29b6f17eb88	902d9e3252088693	integrityOk || authenticationDone
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-005	FiveGLean.TS24301.Paging.localDetach	2bc576ae29766ef6	ae6a836845697dc5	c96269571cc638af	procedureOngoing := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-006	FiveGLean.TS24301.Paging.localDetach	ec72f629e8bd228e	ae6a836845697dc5	c96269571cc638af	t3346 := false, bearers := [], attached := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-007	FiveGLean.TS24301.Paging.deleteRegistration	bcc94b336d4ec7bc	79876defa1d11931	fe786d7f2dc3f9c3	lastTai := none, taiList := [], guti := none, ksiAsme := none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-008	FiveGLean.TS24301.Paging.deleteRegistration	30c62d3d13ec4335	79876defa1d11931	fe786d7f2dc3f9c3	status := .notUpdated, deregistered := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-009	FiveGLean.TS24301.Paging.deleteRegistration	8d79fe0c46ca3d6f	79876defa1d11931	fe786d7f2dc3f9c3	t3396 := false
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.2.2-010	FiveGLean.TS24301.Paging.onImsiPaging	0e6f267e919a41e0	263a643adcf385fb	e91e653ac6902693	a flag stands for the GMM parameters, none of them is named
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-013	FiveGLean.TS24301.Paging.onImsiPaging	5c9bfa04ee7b8bd7	263a643adcf385fb	e91e653ac6902693	forbiddenListsIgnored := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-011	FiveGLean.TS24301.Paging.attachAfter	68e3343c24b9565e	aab4d07ce49b621e	8accaae3c161ec33	if csPsMode then .combined else .eps
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-012	FiveGLean.TS24301.Paging.attachAfter	968ac96570d05076	aab4d07ce49b621e	8accaae3c161ec33	if csPsMode then .combined else .eps
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-001	FiveGLean.TS24301.Paging.csPagingAllowed	fc9abc4e8ecfdf6b	fc7100f304ffd65b	5bdfb1d80340ca8f	imsiAttached && r ≠ .all && r ≠ .exceptPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-002	FiveGLean.TS24301.Paging.csPagingAllowed	502937cb81fccd17	fc7100f304ffd65b	5bdfb1d80340ca8f	r ≠ .all && r ≠ .exceptPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-003	FiveGLean.TS24301.Paging.csPagingAllowed	aa62b22bb5531bfd	fc7100f304ffd65b	5bdfb1d80340ca8f	r ≠ .all
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-004	FiveGLean.TS24301.Paging.csPagingAllowed	4698f723788df7a2	fc7100f304ffd65b	5bdfb1d80340ca8f	r ≠ .exceptPdn
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.3.1-005	FiveGLean.TS24301.Paging.csCsgList	ef56b4ad9ea56864	7d4e04b1e771b2a2	c963e142a2e22fd7	the expired and not expired subscriptions are not distinguished
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-006	FiveGLean.TS24301.Paging.csCsgList	65cebd3389f2766a	7d4e04b1e771b2a2	c963e142a2e22fd7	if wantsCsg && !emergencyPdn then some csg else none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-007	FiveGLean.TS24301.Paging.notify	2736b276a7a0624d	a6ffee03759ca0c6	af451b8dd923a9c7	if connectionExists && !isSms then some ⟨params⟩ else none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-008	FiveGLean.TS24301.Paging.notify	aaeb394141287832	a6ffee03759ca0c6	af451b8dd923a9c7	some ⟨params⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-009	FiveGLean.TS24301.Paging.csReaction	545b68e0a8234a97	0d0860d7bf78eea2	75d993ddd935fa2f	⟨update, idle, !idle && wantsUser⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-010	FiveGLean.TS24301.Paging.csReaction	746fbf4643a197aa	0d0860d7bf78eea2	75d993ddd935fa2f	⟨update, idle, !idle && wantsUser⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-012	FiveGLean.TS24301.Paging.csReaction	b5e0ff043caa4782	0d0860d7bf78eea2	75d993ddd935fa2f	!idle && wantsUser
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-001	FiveGLean.TS24301.Paging.csOnAttach	b9c377251db9aba3	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-002	FiveGLean.TS24301.Paging.csOnAttach	8da3b6442ba957a2	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-003	FiveGLean.TS24301.Paging.csOnAttach	2d53fa33eb8f439d	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
