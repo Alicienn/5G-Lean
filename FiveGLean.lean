@@ -509,6 +509,7 @@ import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38214.DmrsPtrs
 import FiveGLean.TS38214.CsiTests
 import FiveGLean.TS38214.RateMatch
+import FiveGLean.TS38214.TypeIIPrecoder
 import FiveGLean.TS38214.TypeIMultiPanel
 import FiveGLean.TS38214.TypeIPrecoder
 import FiveGLean.TS38214.VrbPrb
