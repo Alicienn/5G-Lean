@@ -222,6 +222,7 @@ import FiveGLean.TS38331.FieldRemainder
 import FiveGLean.TS38331.ReconfigContent
 import FiveGLean.TS38331.UaiPreferences
 import FiveGLean.TS38331.ReleaseContent
+import FiveGLean.TS38331.ResumeInit
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
