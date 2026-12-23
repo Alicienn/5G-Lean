@@ -281,14 +281,31 @@ inductive Kind where
   | tmsi
   deriving DecidableEq, Repr
 
-/-- The response carries the requested identity or "no identity" if it cannot be encoded. -/
+/-- The identity in an IDENTITY RESPONSE. -/
+inductive Reported where
+  | identity (kind : Kind) (value : Nat)
+  | noIdentity
+  deriving DecidableEq, Repr
+
+/-- A connected UE answers with the requested identity, or with "no identity" when it cannot
+encode it. -/
 @[req "REQ-24301-5.4.4.3-001", req "REQ-24301-5.4.4.3-002", req "REQ-24301-5.4.4.3-003",
   req "REQ-24301-5.4.4.5-001"]
-def respond (connected : Bool) (held : Kind → Option Nat) (k : Kind) :
-    Option (Kind × Option Nat) :=
-  if connected then some (k, held k) else none
+def respond (connected : Bool) (held : Kind → Option Nat) (k : Kind) : Option Reported :=
+  if connected then
+    some (match held k with
+      | some v => .identity k v
+      | none => .noIdentity)
+  else none
 
-/-- What the UE does when the identification is disturbed. -/
+/-- The procedure that triggered the identification. -/
+inductive Trigger where
+  | trackingAreaUpdate
+  | attach
+  | serviceRequest
+  deriving DecidableEq, Repr
+
+/-- What the UE does after aborting a disturbed identification. -/
 inductive Restart where
   | tau
   | attach
@@ -296,34 +313,63 @@ inductive Restart where
   | tauForTai
   deriving DecidableEq, Repr
 
-/-- The cases: procedure that triggered it, or a TAI change. -/
+/-- A failed transmission of the response: an update or an attach that triggered the
+identification is initiated again; after a service request, a TAI that left the list gives a
+tracking area update and otherwise the UE chooses. -/
 @[req "REQ-24301-5.4.4.5-002", req "REQ-24301-5.4.4.5-003", req "REQ-24301-5.4.4.5-004",
   req "REQ-24301-5.4.4.5-005"]
-def restart (duringTau duringAttach taiChanged inList : Bool) : Restart :=
-  if taiChanged && !inList then .tauForTai
-  else if taiChanged then .upToUe
-  else if duringTau then .tau else if duringAttach then .attach else .upToUe
+def restart (trigger : Trigger) (taiChanged inList : Bool) : Restart :=
+  match trigger with
+  | .trackingAreaUpdate => .tau
+  | .attach => .attach
+  | .serviceRequest => if taiChanged && !inList then .tauForTai else .upToUe
 
 /-- Other disturbances leave the re-run to the UE. -/
 def otherAbort : Restart := .upToUe
 
-/-- The network on a lower layer failure and T3470 expiry. -/
-@[req "REQ-24301-5.4.4.6-001", req "REQ-24301-5.4.4.6-002", req "REQ-24301-5.4.4.6-003"]
-def onT3470 (n : Nat) (lowerFailure : Bool) : Expiry :=
-  if lowerFailure then .abort else onT3450 n
+/-- What the network does at an expiry of T3470. -/
+inductive T3470Action where
+  | retransmitAndRestart
+  | abortIdentificationAndEmmProcedure
+  deriving DecidableEq, Repr
+
+/-- The request is retransmitted four times; the fifth expiry aborts the identification and any
+ongoing EMM procedure. -/
+@[req "REQ-24301-5.4.4.6-002", req "REQ-24301-5.4.4.6-003"]
+def onT3470 (n : Nat) : T3470Action :=
+  if n ≤ 4 then .retransmitAndRestart else .abortIdentificationAndEmmProcedure
+
+/-- A lower layer failure before the response aborts any ongoing EMM procedure. -/
+@[req "REQ-24301-5.4.4.6-001"]
+def abortsEmmProcedure (lowerFailure responseReceived : Bool) : Bool :=
+  lowerFailure && !responseReceived
 
 /-- An attach request arriving during identification, without an attach pending: proceed with the
 new one only when its content differs. -/
 @[req "REQ-24301-5.4.4.6-004", req "REQ-24301-5.4.4.6-005", req "REQ-24301-5.4.4.6-006"]
 def onAttachDuring (attachPending differs : Bool) : Bool := !attachPending || differs
 
-/-- Other procedures during identification. -/
+/-- A procedure the UE starts while it is being identified. -/
+inductive During where
+  | detach (switchOff : Bool)
+  | trackingAreaUpdate
+  | extendedService
+  deriving DecidableEq, Repr
+
+/-- What the network does with both procedures. -/
+structure DuringHandling where
+  identificationAborted : Bool
+  otherProgressed : Bool
+  deriving DecidableEq, Repr
+
+/-- A detach for switch off aborts the identification; after any other detach, a tracking area
+update or a CS fallback service request the identification goes on and both are handled. -/
 @[req "REQ-24301-5.4.4.6-007", req "REQ-24301-5.4.4.6-008", req "REQ-24301-5.4.4.6-009",
   req "REQ-24301-5.4.4.6-010"]
-def onOther (detachForIdentity : Bool) : Collision → Handling
-  | .detach => if detachForIdentity then ⟨false, false, false⟩ else ⟨true, false, true⟩
-  | .trackingAreaUpdate | .extendedService => ⟨false, false, true⟩
-  | .attach => ⟨true, false, true⟩
+def onOther : During → DuringHandling
+  | .detach switchOff => { identificationAborted := switchOff, otherProgressed := true }
+  | .trackingAreaUpdate | .extendedService =>
+    { identificationAborted := false, otherProgressed := true }
 
 /-- The identification message is retransmitted like the reallocation command. -/
 @[req "REQ-24301-5.4.4.6-011", req "REQ-24301-5.4.4.6-012"]

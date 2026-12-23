@@ -3120,3 +3120,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.6-017	FiveGLean.TS24301.Identity
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.6-018	FiveGLean.TS24301.Identity.onCollision	15b91ae29d1c07bf	f5e47c29835d2413	984be0a393669e0f	.attach => ⟨true, true, true⟩
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.6-019	FiveGLean.TS24301.Identity.onCollision	134b3fe4ac8d2a36	f5e47c29835d2413	984be0a393669e0f	.detach | .trackingAreaUpdate => ⟨true, false, true⟩
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.6-020	FiveGLean.TS24301.Identity.onCollision	7bcf678bf5eaee83	f5e47c29835d2413	984be0a393669e0f	.detach | .trackingAreaUpdate => ⟨true, false, true⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.6-022	FiveGLean.TS24301.Identity.onCollision	da59cb5ebf62a137	f5e47c29835d2413	984be0a393669e0f	| .extendedService => ⟨false, false, true⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.6-023	FiveGLean.TS24301.Identity.retransmits	8490d7864b460cc3	112a4bbe51bfea7c	0408b3e4ec4333af	| .intraMmeHandover inList => inList
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.1.6-024	FiveGLean.TS24301.Identity.retransmits	ba965fbbb74eceaf	112a4bbe51bfea7c	0408b3e4ec4333af	| .handoverFailure s1 => s1
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.3-001	FiveGLean.TS24301.Identity.respond	003eb7da5ead366b	70342ecc585c3f36	e962602e74f3cc13	if connected then some (k, held k)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.3-002	FiveGLean.TS24301.Identity.respond	f571996ba2d91a31	70342ecc585c3f36	e962602e74f3cc13	if connected then some (k, held k)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.3-003	FiveGLean.TS24301.Identity.respond	ae8e68e04046755d	70342ecc585c3f36	e962602e74f3cc13	if connected then some (k, held k)
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.4.5-001	FiveGLean.TS24301.Identity.respond	65b596108d6006a0	70342ecc585c3f36	e962602e74f3cc13	the identity type no identity is not expressed
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.4.4.5-002	FiveGLean.TS24301.Identity.restart	796da307995fc2df	ac98c67816abb276	79b707ea3654e21b	a TAI change overrides the re-initiation of the tracking area update
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.4.4.5-003	FiveGLean.TS24301.Identity.restart	b9e3aad2b0464c89	ac98c67816abb276	79b707ea3654e21b	a TAI change overrides the re-initiation of the attach
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.5-004	FiveGLean.TS24301.Identity.restart	1de4b63e2257255d	ac98c67816abb276	79b707ea3654e21b	if taiChanged && !inList then .tauForTai
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.5-005	FiveGLean.TS24301.Identity.restart	96edcf0876eef353	ac98c67816abb276	79b707ea3654e21b	else if taiChanged then .upToUe
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.4.6-001	FiveGLean.TS24301.Identity.onT3470	e7bcf2639b0a1411	9144b0563467d985	3102110fe0dc284b	the abort of any ongoing EMM procedure is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-002	FiveGLean.TS24301.Identity.onT3470	d19b03d25c3ee434	9144b0563467d985	3102110fe0dc284b	else onT3450 n
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.4.6-003	FiveGLean.TS24301.Identity.onT3470	e51a7350d71e645d	9144b0563467d985	3102110fe0dc284b	the abort of any ongoing EMM procedure is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-004	FiveGLean.TS24301.Identity.onAttachDuring	52869977a9077452	5ab2f8c69c5160cd	2f74788949a485af	!attachPending || differs
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-005	FiveGLean.TS24301.Identity.onAttachDuring	9e4ea75671cf46a7	5ab2f8c69c5160cd	2f74788949a485af	!attachPending || differs
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-006	FiveGLean.TS24301.Identity.onAttachDuring	2d7b9dded3370ed2	5ab2f8c69c5160cd	2f74788949a485af	!attachPending || differs
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.4.4.6-007	FiveGLean.TS24301.Identity.onOther	c6f0e8d3bcc7c6e9	4e8cc9f763c2e0cc	bb172c1d7058b7a3	the switch off cause is not an input
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.4.4.6-008	FiveGLean.TS24301.Identity.onOther	c1ab73c1c02f7e76	4e8cc9f763c2e0cc	bb172c1d7058b7a3	the detach is not responded to for causes other than switch off
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-009	FiveGLean.TS24301.Identity.onOther	68b9c10f0ccb1af3	4e8cc9f763c2e0cc	bb172c1d7058b7a3	| .trackingAreaUpdate | .extendedService => ⟨false, false, true⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-010	FiveGLean.TS24301.Identity.onOther	3041d053243e5435	4e8cc9f763c2e0cc	bb172c1d7058b7a3	| .trackingAreaUpdate | .extendedService => ⟨false, false, true⟩
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-011	FiveGLean.TS24301.Identity.retransmitsIdentity	de7ecaf1e2ea1309	1852f2ffdb0482cd	b12ff9c9087e3673	retransmits f
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.4.6-012	FiveGLean.TS24301.Identity.retransmitsIdentity	900c38a82444dd9e	1852f2ffdb0482cd	b12ff9c9087e3673	retransmits f
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.5.1-001	FiveGLean.TS24301.Identity.onInformation	ff4758e3c032d516	0906cb586eff475d	f1bcaaa496992f97	if supports then (content, none)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.4.5.3-001	FiveGLean.TS24301.Identity.onInformation	234c2e1237145e42	0906cb586eff475d	f1bcaaa496992f97	if supports then (content, none)
