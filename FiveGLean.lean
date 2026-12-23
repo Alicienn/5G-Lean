@@ -336,6 +336,10 @@ import FiveGLean.TS38213.PdcchCandidateRules
 import FiveGLean.TS38213.PdcchCandidateRulesTests
 import FiveGLean.TS38213.Type1Occasions
 import FiveGLean.TS38213.Type1OccasionsTests
+import FiveGLean.TS38213.Type1Inputs
+import FiveGLean.TS38213.Type1InputsTests
+import FiveGLean.TS38213.Type1Loop
+import FiveGLean.TS38213.Type1LoopTests
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
