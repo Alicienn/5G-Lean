@@ -6,6 +6,7 @@ import FiveGLean.TS38213.SidelinkPower
 import FiveGLean.TS38213.SidelinkPriority
 import FiveGLean.TS38213.SidelinkPsfch
 import FiveGLean.TS38213.SidelinkReport
+import FiveGLean.TS38213.SidelinkCodebook
 
 /-!
 # Tests for the sidelink procedures of clauses 16 to 16.2
@@ -87,5 +88,22 @@ namespace FiveGLean.TS38213.Sidelink
 #guard pscchStart (some 3) (some 7) 0 true false = 8
 #guard pscchStart (some 3) (some 7) 0 true true = 4
 #guard indicatedSlots [4, 10, 36, 40] 3 = [4, 10]
+
+end FiveGLean.TS38213.Sidelink
+
+namespace FiveGLean.TS38213.Sidelink
+
+#guard mA 8 0 0 2 (fun _ => true) [1, 2] = 4
+#guard mA 8 1 0 1 (fun _ => true) [1, 2] = 1
+#guard mA 8 0 1 1 (fun _ => true) [2] = 2
+#guard semiStaticBits 3 (fun j => if j = 1 then some true else none) = [false, true, false]
+#guard puschCodebook (vSaiSemiStatic false) false = false
+#guard saiValue 5 = 1
+#guard (slRun [(0, true), (1, true), (0, false)]).positions = [(0, true), (1, true), (4, false)]
+#guard slSize (slRun [(0, true), (1, true), (0, false)]) true = 6
+#guard puschAdjust 0 3 2 = (1, 2)
+#guard puschSkips 4 false false
+#guard slNHarq 3 2 [1, 1] 1 = 4
+#guard earliestLteStart 1000 10 5 1 = 5995
 
 end FiveGLean.TS38213.Sidelink

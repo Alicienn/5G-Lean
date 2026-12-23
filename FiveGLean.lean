@@ -334,6 +334,7 @@ import FiveGLean.TS38213.SidelinkPower
 import FiveGLean.TS38213.SidelinkPriority
 import FiveGLean.TS38213.SidelinkPsfch
 import FiveGLean.TS38213.SidelinkReport
+import FiveGLean.TS38213.SidelinkCodebook
 import FiveGLean.TS38213.RedCap
 import FiveGLean.TS38213.RedCapTests
 import FiveGLean.TS38213.Mbs
