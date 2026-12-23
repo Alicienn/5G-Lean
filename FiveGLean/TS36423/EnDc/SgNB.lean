@@ -43,6 +43,8 @@ structure SnUe where
   /-- E-RABs for which a secondary SgNB tunnel was offered without a secondary MeNB
   tunnel: the MeNB has to provide one before `SGNB RECONFIGURATION COMPLETE`. -/
   awaitingMeNbTunnel : List ErabId := []
+  /-- The `SGNB MODIFICATION REQUIRED` that the MeNB has not yet confirmed or refused. -/
+  pendingRequired : Option ModificationRequired := none
   deriving DecidableEq, Repr
 
 /-- An input of the en-gNB. -/
@@ -223,8 +225,10 @@ def SnUe.onModification (p : SnPolicy) (s : SnUe) (r : ModificationRequest) : Sn
   match s.context with
   | none => (s, [])
   | some ctx =>
-    if s.tdcOverall = some .snModification ∧ followsSnModification r = false then
-      let s' := { s with tdcOverall := none, awaitingRefusal := true }
+    if s.releasing then
+      (s, [.send (.modificationReject .messageNotCompatibleWithReceiverState)])
+    else if s.tdcOverall = some .snModification ∧ followsSnModification r = false then
+      let s' := { s with tdcOverall := none, awaitingRefusal := true, pendingRequired := none }
       let res := s'.applyModification p ctx r
       (res.1, .stopTdcOverall :: .procedureFailed :: res.2)
     else s.applyModification p ctx r
@@ -259,12 +263,15 @@ def confirmContext (p : SnPolicy) (ies : ContextIes) (ctx : SnContext) : SnConte
       dlCoordination := (coordinationValue ies ctx.ies).2
       coordinationAssistance := coordinationAssistanceValue p.supports ies ctx.ies } }
 
-/-- `SGNB MODIFICATION CONFIRM` stops `TDCoverall`. -/
+/-- `SGNB MODIFICATION CONFIRM` stops `TDCoverall`, and the en-gNB applies the modification it
+asked for, as the MeNB did. -/
 @[req "REQ-36423-8.7.7.2-014"]
 def SnUe.onConfirm (p : SnPolicy) (s : SnUe) (items : List ConfirmedModification)
     (ies : ContextIes) : SnReaction :=
   if s.tdcOverall = some .snModification then
     ({ s with context := s.context.map (confirmContext p ies)
+              erabs := (s.pendingRequired.map (requiredErabs s.erabs)).getD s.erabs
+              pendingRequired := none
               tdcOverall := none, secondaryPending := [] },
       .stopTdcOverall ::
         (missingSecondary s.secondaryPending items).map .secondaryBearerFailed ++
@@ -274,9 +281,10 @@ def SnUe.onConfirm (p : SnPolicy) (s : SnUe) (items : List ConfirmedModification
 /-- A refusal ends the supervision of an SgNB initiated modification or change. -/
 def SnUe.onRefuse (s : SnUe) (kind : Supervision) : SnReaction :=
   if s.tdcOverall = some kind then
-    ({ s with tdcOverall := none, secondaryPending := [] }, [.stopTdcOverall])
+    ({ s with tdcOverall := none, secondaryPending := [], pendingRequired := none },
+      [.stopTdcOverall])
   else if s.awaitingRefusal ∧ kind = .snModification then
-    ({ s with awaitingRefusal := false }, [])
+    ({ s with awaitingRefusal := false, pendingRequired := none }, [])
   else (s, [])
 
 /-- `SGNB CHANGE CONFIRM`: stop the timer, stop providing user data and start forwarding. -/
@@ -310,7 +318,8 @@ def SnUe.onReleaseRequest (p : SnPolicy) (s : SnUe) (r : ReleaseRequest) : SnRea
         (if p.cpcTriggered then [.cpcExecuted] else []) ++
         [.send (.releaseRequestAck
           { sgnbUeId := r.sgnbUeId, snStatus, scgHistory := p.hasScgHistory })]
-      ({ s with tdcOverall := none, userData := false, releasing := true },
+      ({ s with tdcOverall := none, userData := false, releasing := true,
+                pendingRequired := none },
         (if s.tdcOverall.isSome then [.stopTdcOverall] else []) ++ outputs)
 
 /-- The `UE CONTEXT RELEASE` releases the UE context at once, also right after a release
@@ -341,7 +350,8 @@ def SnUe.onExpiry (p : SnPolicy) (s : SnUe) : SnReaction :=
   | some .addition | some .modification =>
     ({ s with tdcOverall := none, releasing := true }, [.reconfigurationNotApplied, release])
   | some .snModification | some .snChange =>
-    ({ s with tdcOverall := none, releasing := p.releasesOnFailure, secondaryPending := [] },
+    ({ s with tdcOverall := none, releasing := p.releasesOnFailure, secondaryPending := [],
+              pendingRequired := none },
       .procedureFailed :: (if p.releasesOnFailure then [release] else []))
 
 /-- The en-gNB starts a modification: `SGNB MODIFICATION REQUIRED` and `TDCoverall`. -/
@@ -351,7 +361,8 @@ def SnUe.requireModification (p : SnPolicy) (s : SnUe) (q : ModificationRequired
   let q := { q with rrcConfigIndication := q.rrcConfigIndication.or (appliedConfigIndication p) }
   if s.context.isSome && s.tdcOverall.isNone && !s.releasing then
     ({ s with tdcOverall := some .snModification,
-              secondaryPending := (q.toModify.filter (·.secondarySgNbDl.isSome)).map (·.id) },
+              secondaryPending := (q.toModify.filter (·.secondarySgNbDl.isSome)).map (·.id),
+              pendingRequired := some q },
       [.startTdcOverall, .send (.modificationRequired q)])
   else (s, [])
 
@@ -367,7 +378,8 @@ def SnUe.requireChange (s : SnUe) (q : ChangeRequired) : SnReaction :=
 def SnUe.requireRelease (s : SnUe) (r : ReleaseRequired) : SnReaction :=
   if s.context.isSome && !s.releasing then
     let t := s.stopTimer
-    ({ t.1 with releasing := true }, t.2 ++ [.send (.releaseRequired r)])
+    ({ t.1 with releasing := true, pendingRequired := none },
+      t.2 ++ [.send (.releaseRequired r)])
   else (s, [])
 
 /-- One step of the en-gNB. -/
@@ -443,8 +455,10 @@ theorem SnUe.step_inv (p : SnPolicy) (s : SnUe) (e : SnEvent) (h : s.Inv) : (s.s
       · exact h
       · rename_i ctx hc
         split
-        · exact applyModification_inv p _ ctx r (by simp [hc])
-        · exact applyModification_inv p _ ctx r (by simp [hc])
+        · exact h
+        · split
+          · exact applyModification_inv p _ ctx r (by simp [hc])
+          · exact applyModification_inv p _ ctx r (by simp [hc])
     | modificationConfirm items ies =>
       simp only [step, onConfirm]
       split
@@ -518,6 +532,55 @@ theorem SnUe.run_inv (p : SnPolicy) (es : List SnEvent) (s : SnUe) (h : s.Inv) :
   induction es generalizing s with
   | nil => exact h
   | cons e es ih => exact ih _ (step_inv p s e h)
+
+/-- Without a UE context nothing but a new addition request gives the en-gNB one: after the UE
+context is released, late messages and local events are ignored. -/
+theorem SnUe.released_stays (p : SnPolicy) (s : SnUe) (e : SnEvent) (hi : s.Inv)
+    (h : s.context = none) (he : ∀ r, e ≠ .rx (.additionRequest r)) :
+    (s.step p e).1.context = none := by
+  have ht : s.tdcOverall = none := by
+    cases ht : s.tdcOverall with
+    | none => rfl
+    | some k =>
+      have := hi (by simp [ht])
+      simp [h] at this
+  cases e with
+  | rx m =>
+    cases m with
+    | additionRequest r => exact absurd rfl (he r)
+    | reconfigurationComplete f =>
+      simp [step, onReconfigurationComplete, releaseUnanswered, stopTimer, ht, h]
+    | modificationRequest r => simp [step, onModification, h]
+    | modificationConfirm items ies => simp [step, onConfirm, ht, h]
+    | modificationRefuse c | changeRefuse c =>
+      simp only [step, onRefuse, ht, reduceCtorEq, ite_false]
+      split
+      all_goals exact h
+    | changeConfirm c => simp [step, onChangeConfirm, ht, h]
+    | releaseRequest r => simp [step, onReleaseRequest, h]
+    | releaseConfirm f =>
+      simp only [step, onReleaseConfirm]
+      split
+      all_goals exact h
+    | ueContextRelease => simp [step, onContextRelease, h]
+  | tdcOverallExpiry => simp [step, onExpiry, ht, h]
+  | startModification q => simp [step, requireModification, h]
+  | startChange q => simp [step, requireChange, h]
+  | startRelease r => simp [step, requireRelease, h]
+  | startCounterCheck => exact h
+  | reportActivity ue erabs => exact h
+
+/-- The same for any sequence of events without an addition request. -/
+theorem SnUe.released_forever (p : SnPolicy) (es : List SnEvent) (s : SnUe) (hi : s.Inv)
+    (h : s.context = none) (he : ∀ r, .rx (.additionRequest r) ∉ es) :
+    (s.run p es).context = none := by
+  unfold run
+  induction es generalizing s with
+  | nil => exact h
+  | cons e es ih =>
+    refine ih _ (step_inv p s e hi) (released_stays p s e hi h fun r hr => ?_) fun r hr => ?_
+    · exact he r (by simp [hr])
+    · exact he r (List.mem_cons_of_mem _ hr)
 
 /-- A release request for a context that does not exist is ignored. -/
 @[req "REQ-36423-8.7.9.4-001"]

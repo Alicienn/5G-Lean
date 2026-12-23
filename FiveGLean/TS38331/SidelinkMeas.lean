@@ -76,6 +76,16 @@ theorem wf_dropIds (v : VarMeas) (p : MeasId → Bool) (h : v.Wf) : (dropIds v p
 def removeIds (v : VarMeas) (remove : List Nat) : VarMeas :=
   dropIds v fun m => remove.contains m.id
 
+/-- Dropped identities leave no report entry, so their periodical timer and
+information are gone. -/
+@[req "REQ-38331-5.8.10.2.3-005" "REQ-38331-5.8.10.2.4-005" "REQ-38331-5.8.10.2.6-005"]
+theorem dropped_leave_no_entry (v : VarMeas) (p : MeasId → Bool) :
+    ∀ e ∈ (dropIds v p).entries, ∀ m ∈ v.ids, p m = true → m.id ≠ e.measId := by
+  intro e he m hm hp h
+  have k := (List.mem_filter.mp he).2
+  simp only [Bool.not_eq_true', List.any_eq_false, Bool.and_eq_true, beq_iff_eq, not_and] at k
+  exact k m hm hp h
+
 /-- Replace or add the entry; its report entry starts over. -/
 @[req "REQ-38331-5.8.10.2.3-001" "REQ-38331-5.8.10.2.3-002" "REQ-38331-5.8.10.2.3-003"
   "REQ-38331-5.8.10.2.3-004"]
@@ -85,7 +95,6 @@ def addId (v : VarMeas) (m : MeasId) : VarMeas :=
     { v' with ids := m :: v'.ids }
   else v'
 
-@[req "REQ-38331-5.8.10.2.3-005"]
 theorem wf_addId (v : VarMeas) (m : MeasId) (h : v.Wf) : (addId v m).Wf := by
   have h' := wf_dropIds v (fun x => x.id == m.id) h
   unfold addId
@@ -110,7 +119,6 @@ def removeObject (v : VarMeas) (o : Nat) : VarMeas :=
   let v' := dropIds v fun m => m.object == o
   { v' with objects := v'.objects.filter (· != o) }
 
-@[req "REQ-38331-5.8.10.2.4-005"]
 theorem wf_removeObject (v : VarMeas) (o : Nat) (h : v.Wf) : (removeObject v o).Wf := by
   have h' := wf_dropIds v (fun m => m.object == o) h
   refine ⟨fun m hm => ?_, h'.report, h'.entry⟩
@@ -124,7 +132,6 @@ def removeReport (v : VarMeas) (r : Nat) : VarMeas :=
   let v' := dropIds v fun m => m.report == r
   { v' with reports := v'.reports.filter (· != r) }
 
-@[req "REQ-38331-5.8.10.2.6-005"]
 theorem wf_removeReport (v : VarMeas) (r : Nat) (h : v.Wf) : (removeReport v r).Wf := by
   have h' := wf_dropIds v (fun m => m.report == r) h
   refine ⟨h'.object, fun m hm => ?_, h'.entry⟩
@@ -338,8 +345,15 @@ def afterReport (e : ReportEntry) (amount : Nat) (isPeriodic : Bool) : After :=
   if e.numberSent < amount then ⟨some { e with timerRunning := true }, true⟩
   else if isPeriodic then ⟨none, false⟩ else ⟨some e, true⟩
 
+/-- The last periodical report removes the entry and the identity. -/
+@[req "REQ-38331-5.8.10.5.1-009"]
+theorem last_periodical_drops_identity (e : ReportEntry) (amount : Nat)
+    (h : amount ≤ e.numberSent + 1) :
+    (afterReport e amount true).entry = none ∧ (afterReport e amount true).keepId = false := by
+  simp [afterReport, Nat.not_lt.mpr h]
+
 /-- The periodical timer only runs while reports remain to be sent. -/
-@[req "REQ-38331-5.8.10.5.1-009" "REQ-38331-5.8.10.5.1-010"]
+@[req "REQ-38331-5.8.10.5.1-010"]
 theorem timer_only_while_reports_remain (e : ReportEntry) (n : Nat) (p : Bool) (e' : ReportEntry)
     (h : (afterReport e n p).entry = some e') (ht : e'.timerRunning = true) : e'.numberSent < n := by
   unfold afterReport at h

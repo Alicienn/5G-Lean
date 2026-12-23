@@ -184,8 +184,8 @@ def storedImei (imei : String) : String := (imei.take 14).toString
 /-- Record updates common to both interfaces: new terminal information and SRVCC capability
 (forgotten when absent), URRP cleared by the node that registers, dynamic PDN GW data replaced
 by the list of active APNs. -/
-@[req "REQ-29272-5.2.1.1.3-035" "REQ-29272-5.2.1.1.3-036" "REQ-29272-5.2.1.1.3-025"
-  "REQ-29272-5.2.1.1.3-033"]
+@[req "REQ-29272-5.2.1.1.3-035" "REQ-29272-5.2.1.1.3-036"
+  "REQ-29272-5.2.1.1.3-025"]
 def recordAfterCommon (r : HssRecord) (u : Ulr) : HssRecord :=
   { r with
     terminalInfo := (u.terminalInfo.map storedImei).or r.terminalInfo

@@ -163,7 +163,7 @@ structure ProtocolDescription where
   uplink : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-23501-5.37.5.1-005" "REQ-23501-5.37.5.1-006" "REQ-23501-5.37.5.1-008"]
+@[req "REQ-23501-5.37.5.1-006" "REQ-23501-5.37.5.1-008"]
 def ruleSource (pcf smfConfig : Option PduSetRule) : Option PduSetRule := pcf <|> smfConfig
 
 /-- With only a protocol description and a marking UPF the SMF may indicate

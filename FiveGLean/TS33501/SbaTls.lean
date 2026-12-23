@@ -383,6 +383,7 @@ def usable (now : Nat) (c : N32fContext) : Bool := now < c.validity && c.usage =
 /-! ## Protection policies (clause 13.2.3) -/
 
 /-- Data types that a policy can require to be encrypted. -/
+@[req "REQ-33501-13.2.3.3-005" "REQ-33501-13.2.3.3-006"]
 inductive DataType where
   | supiOrNai
   | authenticationVector
@@ -422,7 +423,7 @@ def policiesConsistent (mine theirs : EncryptionPolicy) : Bool := mine.encrypt =
 def iesOfType (m : PlacementMapping) (t : DataType) : List String :=
   (m.ies.filter fun x => x.2 == t).map (·.1)
 
-@[req "REQ-33501-13.2.3.3-005" "REQ-33501-13.2.3.3-006" "REQ-33501-13.2.3.3-007" "REQ-33501-13.2.3.3-008"]
+@[req "REQ-33501-13.2.3.3-007" "REQ-33501-13.2.3.3-008"]
 def mappingFor (stored : List PlacementMapping) (api : String) : Option PlacementMapping :=
   stored.find? (·.api == api)
 

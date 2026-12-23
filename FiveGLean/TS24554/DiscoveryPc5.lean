@@ -127,13 +127,18 @@ def andOctets (a b : List UInt8) : List UInt8 := List.zipWith (· &&& ·) a b
 def filterMatches (f : DiscoveryMask) (code : List UInt8) : Bool :=
   f.masks.any (fun m => andOctets code m == andOctets f.code m)
 
-@[req "REQ-24554-6.2.14.2.1.4-009" "REQ-24554-6.2.14.2.1.4-010" "REQ-24554-6.2.14.2.1.4-011"
-  "REQ-24554-6.2.14.2.1.4-012"]
+@[req "REQ-24554-6.2.14.2.1.4-009" "REQ-24554-6.2.14.2.1.4-012" "REQ-24554-6.2.14.2.1.4-013"
+  "REQ-24554-6.2.14.2.1.4-014"]
 def anyMatch (filters : List DiscoveryMask) (code : List UInt8) : Bool :=
   filters.any (filterMatches · code)
 
+/-- The filters of the authorised targets (restricted discovery) are all applied. -/
+@[req "REQ-24554-6.2.14.2.1.4-010" "REQ-24554-6.2.14.2.1.4-011"]
+theorem anyMatch_append (a b : List DiscoveryMask) (c : List UInt8) :
+    anyMatch (a ++ b) c = (anyMatch a c || anyMatch b c) := by
+  simp [anyMatch, List.any_append]
+
 /-- A filter whose mask has all bits set accepts exactly its own code. -/
-@[req "REQ-24554-6.2.14.2.1.4-013" "REQ-24554-6.2.14.2.1.4-014"]
 theorem full_mask_exact (c d : List UInt8) (h : c.length = d.length) :
     filterMatches ⟨c, [List.replicate c.length 0xFF]⟩ d = true ↔ d = c := by
   have full : ∀ x : List UInt8, andOctets x (List.replicate x.length 0xFF) = x := by
@@ -152,12 +157,18 @@ theorem full_mask_exact (c d : List UInt8) (h : c.length = d.length) :
 
 structure Monitor where
   requested : Bool := true
-  lowerLayersSupport : Bool := true
+  /-- Authorised to monitor (served, or allowed outside NG-RAN). -/
+  authorised : Bool := true
+  /-- The counter of the discovery slot is within max offset of the ProSe clock. -/
+  counterInOffset : Bool := true
+  /-- T5060 or T5062 has not expired. -/
+  codeTimerRunning : Bool := true
   duskReceived : Bool := false
   duikReceived : Bool := false
 
 @[req "REQ-24554-6.2.14.2.1.4-001"]
-def startsMonitoring (m : Monitor) : Bool := m.requested && m.lowerLayersSupport
+def startsMonitoring (m : Monitor) : Bool :=
+  m.requested && m.authorised && m.counterInOffset && m.codeTimerRunning
 
 /-- Unprotect with the DUSK and DUCK, then check the MIC with the DUIK, in that order. -/
 @[req "REQ-24554-6.2.14.2.1.4-002" "REQ-24554-6.2.14.2.1.4-003" "REQ-24554-6.2.14.2.1.4-004"]

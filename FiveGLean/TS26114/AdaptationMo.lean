@@ -148,7 +148,7 @@ def rateForEvent (list : List Nat) (n : Nat) : Option Nat :=
 
 /-- Down-switch on ECN: directly to the minimum rate or stepwise by the list, as
 `STEPWISE_DOWNSWITCH` says. -/
-@[req "REQ-26114-17.2-036" "REQ-26114-17.2-033"]
+@[req "REQ-26114-17.2-036"]
 def ecnTarget (stepwise : Bool) (minRate : Nat) (list : List Nat) (event : Nat) : Nat :=
   if stepwise then (rateForEvent list event).getD minRate else minRate
 

@@ -212,7 +212,7 @@ def sgsMmeIdentity (supported : Bool) (sgs s6a : String) : Option String :=
 
 /-- Adjacent-PLMNs lists likely handover targets; Supported-Services the monitoring
 services. -/
-@[req "REQ-29272-5.2.1.1.1-026" "REQ-29272-5.2.1.1.1-030" "REQ-29272-5.2.1.1.1-031"
+@[req "REQ-29272-5.2.1.1.1-026" "REQ-29272-5.2.1.1.1-030"
   "REQ-29272-5.2.1.1.2-083"]
 def adjacentAndServices (adjacent : List String) (monitoring : Bool) :
     List String × Option String :=
@@ -407,7 +407,7 @@ def lipaAllowed (roaming vplmnLipaAllowed : Bool) (permission : Option LipaPermi
     | _ => false
 
 /-- Whether an APN may also be used without LIPA: "only" forbids it. -/
-@[req "REQ-29272-5.2.1.1.2-051" "REQ-29272-5.2.1.1.2-052" "REQ-29272-5.2.1.1.2-053"]
+@[req "REQ-29272-5.2.1.1.2-051" "REQ-29272-5.2.1.1.2-053"]
 def nonLipaAllowed (permission : Option LipaPermission) : Bool := permission != some .only
 
 theorem lipa_absent_refused (r v : Bool) : lipaAllowed r v none = false := by
@@ -471,7 +471,7 @@ def highRrcPriority (mps : Nat) (csEmlppSubscribed epsSubscribed csFallback : Bo
 
 /-- The SMS data of the answer with "MME Registered for SMS" are stored and the MME counts
 itself registered. -/
-@[req "REQ-29272-5.2.1.1.2-068" "REQ-29272-5.2.1.1.2-072"]
+@[req "REQ-29272-5.2.1.1.2-068"]
 def smsRegisteredFrom (ulaFlags : Nat) : Bool := ulaFlags.testBit UlaFlag.mmeRegisteredForSms.bit
 
 /-- The restoration priority of an APN: subscribed at home; a roamer's value or a local default

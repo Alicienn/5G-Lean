@@ -112,9 +112,14 @@ def firstForwardedCounts (supported : Bool) (items : List EarlyStatusItem) :
     List (ErabId × Count) :=
   items.filterMap (fun i => i.firstDl.map (fun c => (i.erab, c.effective supported)))
 
-/-- The values the source (or CPAC sending node) passes on to the receiver. -/
+/-- The values the source (or CPAC sending node) passes on to the receiver: the extended value,
+when included and supported, is forwarded instead of the basic one. -/
 @[req "REQ-36423-8.2.7.2-004"]
-def forwardedEarlyStatus (items : List EarlyStatusItem) : List EarlyStatusItem := items
+def forwardedEarlyStatus (supported : Bool) (items : List EarlyStatusItem) :
+    List EarlyStatusItem :=
+  items.map fun i =>
+    { i with firstDl := i.firstDl.map (fun c => { base := c.effective supported })
+             discardDl := i.discardDl.map (fun c => { base := c.effective supported }) }
 
 /-! ## Which context a status message concerns -/
 

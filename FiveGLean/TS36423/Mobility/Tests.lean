@@ -74,4 +74,24 @@ private def items : List StatusItem :=
 #guard useStatus { fullConfiguration := true } items = []
 #guard mayDeliverUl (some 3) 2 = false
 
+/-! ## Sequences that the audit found mishandled -/
+
+/-- Two candidate cells at the maximum, then a replacement of one of them. -/
+def choReplaceRun : SourceUe :=
+  ({} : SourceUe).run [.prepare 1 true, .ack 1 (some 2), .prepare 2 true, .ack 2 (some 2),
+    .prepare 1 true, .ack 1 (some 2)]
+
+-- The replacement is possible at the maximum and the cell is listed once.
+#guard choReplaceRun.prepared == [1, 2]
+
+-- The UE returns, then the target's release arrives late: the source goes on serving.
+#guard (({} : SourceUe).run
+  [.prepare 1 false, .ack 1 none, .ueReturns, .contextRelease]).context
+
+-- A cancel that names the New eNB UE X2AP ID leaves the other preparation of the same Old ID.
+#guard cancelPreparation [{ oldUeId := 1, newUeId := 2, cells := [5] },
+    { oldUeId := 1, newUeId := 3, cells := [6] }]
+    { oldUeId := 1, newUeId := some 2, cause := 0 } ==
+  [{ oldUeId := 1, newUeId := 3, cells := [6] }]
+
 end FiveGLean.TS36423.Mobility.Tests

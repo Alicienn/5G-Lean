@@ -548,6 +548,7 @@ theorem dualCm_set_preserves_other (s : DualCmState) (a b : Access) (v : CmState
   cases a <;> cases b <;> simp_all [DualCmState.set, DualCmState.get]
 
 /-- Reasons for which a UE in CM-CONNECTED with RRC_INACTIVE may resume the RRC connection. -/
+@[req "REQ-23501-5.3.3.2.5-010"]
 inductive ResumeTrigger where
   | uplinkDataPending
   | mobileInitiatedNas
@@ -559,8 +560,7 @@ inductive ResumeTrigger where
 
 /-- The listed triggers allow resuming the RRC connection. The last listed one, the expiry
 of the periodic RAN Notification Area Update timer, has no requirement ID of its own. -/
-@[req "REQ-23501-5.3.3.2.5-009" "REQ-23501-5.3.3.2.5-010" "REQ-23501-5.3.3.2.5-011"
-  "REQ-23501-5.3.3.2.5-012"]
+@[req "REQ-23501-5.3.3.2.5-009" "REQ-23501-5.3.3.2.5-011" "REQ-23501-5.3.3.2.5-012"]
 def mayResumeRrc : ResumeTrigger → Bool
   | .other => false
   | _ => true

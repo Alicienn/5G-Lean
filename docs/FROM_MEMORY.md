@@ -196,6 +196,12 @@ conversion leaves blank).
 | 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
 | 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 26.512 | E.2.5 | `FiveGLean.TS26512.CmcdClass.keys` | - | the reserved CMCD keys of each class are in CTA-5004 section 3, not in TS 26.512 | unchecked |
+| 26.512 | 7.6.4.5 | `FiveGLean.TS26512.base64urlAlphabet` | - | the base64url alphabet is defined in IETF RFC 4648 section 5 | diff (Python base64) |
+| 26.512 | 7.6.4.5 | `FiveGLean.Crypto.sha512`, `sha512K`, `sha512H0` | - | SHA-512 is defined in FIPS 180-4 | diff (Python hashlib) |
+| 26.512 | 10.2 | `FiveGLean.TS26512.fiveGmsIop` | - | the URN is defined in TS 26.247 clause 7.3.11 | spec (TS 26.247 V19.1.0) |
+| 26.512 | 7.5.1 | `FiveGLean.TS26512.iso3166` | - | the locator type identifier is defined in TS 26.510 table B.1-1 | spec (TS 26.510 V19.2.0) |
+| 26.512 | 11.4.3 | `FiveGLean.TS26512.reportContentType` | - | the MIME types are in TS 26.247 clause 10.6.1 and TS 26.510 clause 9.5.3.2; that virtual reality reports (TS 26.118) keep the DASH type is an assumption | spec for DASH QoE and CMCD, unchecked for VR |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
@@ -209,6 +215,7 @@ conversion leaves blank).
 | 38.331 | 5.5.4.11, 5.5.4.12 | `FiveGLean.TS38331.MeasEvents2.c1Enter`, `c1Leave`, `c2Enter`, `c2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 | spec |
 | 38.331 | 5.5.4.15 | `FiveGLean.TS38331.MeasEvents2.d1Enter`, `d1Leave`, `d2Enter`, `d2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 (D2 takes the form of D1) | spec |
 | 38.214 | 5.1.2.2.2 | `FiveGLean.TS38331.FieldPhy.decodeRiv`, `encodeRiv` | - | TS 38.331 gives only the reference to the resource indicator value; its formula (N = 275) is written from TS 38.214 | unchecked |
+| 38.214 | 5.2.2.2.1 | `w3HighSigns`, `w4HighSigns`, `highInner` (TypeIPrecoder.lean) | 3811 | the rendering shows the tilde of `v~_{l,m}` on the first column only; all columns are read as using it, since a column on `v_{l,m}` would exceed `P_CSI-RS` entries | spec (rendered page 141, with this inference) |
 | 36.413 | 8.12.4.2 | `FiveGLean.TS36413.pwsFailure` | - | the MME behaviour is delegated to TS 23.041; only "record the failed cells" is modelled | unchecked |
 | 36.413 | 8.2.3, 8.3 | `FiveGLean.TS36413.mmeHandleReport` | - | delegated to TS 23.401: usage reports appended to charging data, location and paging information replaced | unchecked |
 | 36.413 | 8.10.2.2, 8.10.4.2 | `FiveGLean.TS36413.TraceControl.mmeOnFailure`, `anonymise` | - | delegated to TS 32.422: a failed trace reference is dropped, the privacy indicator removes the subscriber identity | unchecked |
@@ -217,6 +224,7 @@ conversion leaves blank).
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 36.213 | 4.2.3 | `FiveGLean.TS36213.Sync.ntaOffset` (frame structure type 3) | none | TS 36.211 clause 8.1 gives 0 for type 1 and 624 for type 2 (checked); 624 for type 3 is assumed | unchecked |
 | 29.273 | 5.1.2.1.1, 7.1.2.1.1 | `authorizeAuthenticate`, `authorizeOnly`, `ReauthType.value` (AUTHORIZE_AUTHENTICATE 3, AUTHORIZE_ONLY 2, Re-Auth-Request-Type 0/1) | none | enumerations of IETF RFC 6733 | spec (RFC 6733 text) |
 | 29.273 | 9.1.2.1.1 | `Result.successRelocateHa` code 2009, `noStateMaintained`, `stateMaintained` | none | IETF RFC 5778 and RFC 6733 values | spec (RFC 5778 and RFC 6733 text) |
 | 29.273 | 5.1.2.2.1 | `terminationAdministrative` (Termination-Cause 4) | none | DIAMETER_ADMINISTRATIVE value of RFC 6733, not quoted by the specification | unchecked |

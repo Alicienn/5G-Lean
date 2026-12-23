@@ -191,8 +191,7 @@ def mkPathSwitchAck (ambrOld ambrNew : Nat) (statusSent : Bool) (verified : Bool
 
 /-- Same answers on relocation; failed dedicated bearers are released in the core and the
 target deletes their contexts. -/
-@[req "REQ-23401-5.5.1.1.3-015" "REQ-23401-5.5.1.1.3-016" "REQ-23401-5.5.1.1.3-017"
-  "REQ-23401-5.5.1.1.3-018"]
+@[req "REQ-23401-5.5.1.1.3-016" "REQ-23401-5.5.1.1.3-017" "REQ-23401-5.5.1.1.3-018"]
 def releaseFailedDedicated (l : List HoPdn) : List Nat :=
   l.flatMap fun p => (p.dedicated.filter (!·.2)).map (·.1)
 

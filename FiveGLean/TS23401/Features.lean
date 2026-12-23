@@ -162,12 +162,13 @@ theorem voice_centric_restricted (p : Bool) : ceModeBRestricted true p = true :=
 
 /-- The MME sends the restriction in S1 messages and uses extended NAS timers when not
 restricted. -/
+@[req "REQ-23401-4.3.27.1-004"]
 def ceModeBMessages : List String :=
   ["PAGING", "INITIAL CONTEXT SETUP REQUEST", "HANDOVER REQUEST",
     "PATH SWITCH REQUEST ACKNOWLEDGE", "CONNECTION ESTABLISHMENT INDICATION",
     "DOWNLINK NAS TRANSPORT"]
 
-@[req "REQ-23401-4.3.27.1-004" "REQ-23401-4.3.27.1-005"]
+@[req "REQ-23401-4.3.27.1-005"]
 def useExtendedNasTimers (supportsCeB restricted : Bool) : Bool := supportsCeB && !restricted
 
 /-- Enhanced coverage costs resources; the restriction holds in equivalent PLMNs and the UE
