@@ -62,7 +62,6 @@ structure NetAs where
 
 /-- Initial AS security context: K_gNB with NCC 0, no NH at the gNB (clause
 6.9.2.1.1: the AMF does not send an NH at initial set-up). -/
-@[req "REQ-33501-6.9.2.1.1-001" "REQ-33501-6.9.2.1.1-002" "REQ-33501-6.9.2.1.1-003"]
 def UeAs.initial (kamf : Octets) (smcCount : UInt32) : UeAs :=
   let k := initialChain (kgnb kamf smcCount .threeGpp)
   { kamf, asKamf := kamf, smcCount, current := k, nh := k }
@@ -106,7 +105,7 @@ def UeAs.handover (u : UeAs) (received : Fin 8) (ksci : Bool) (t : TargetCell) :
 /-- The AMF's answer to a Path Switch Request (clause 6.9.2.3.2): the next fresh NH
 with NCC increased by one, or, when a new K_AMF is pending, the new initial K_gNB
 at NCC 0 with the NSCI. The target gNB stores the pair as its unused pair. -/
-@[req "REQ-33501-6.9.2.3.2-008" "REQ-33501-6.9.2.3.2-009" "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-013"]
+@[req "REQ-33501-6.9.2.3.2-008" "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-013"]
 def NetAs.pathSwitch (n : NetAs) (targetKey : Chain) : NetAs :=
   if n.pending then
     let p := initialChain (kgnb n.kamf n.smcCount .threeGpp)
@@ -119,7 +118,7 @@ def NetAs.pathSwitch (n : NetAs) (targetKey : Chain) : NetAs :=
 /-- Xn handover: the source gNB derives vertically when it holds an unused pair,
 horizontally otherwise; the Handover Command carries the NCC and, when the source
 gNB received the NSCI, the keySetChangeIndicator; the path switch follows. -/
-@[req "REQ-33501-6.9.2.3.2-001" "REQ-33501-6.9.2.3.2-002" "REQ-33501-6.9.2.3.2-003" "REQ-33501-6.9.2.3.2-010"]
+@[req "REQ-33501-6.9.2.3.2-001" "REQ-33501-6.9.2.3.2-002"]
 def NetAs.xnHandover (n : NetAs) (t : TargetCell) : NetAs × HoCmd :=
   let d := sourceDerive n.current n.unused t
   (n.pathSwitch d, { ncc := d.ncc, keySetChange := n.nsci })
@@ -127,15 +126,24 @@ def NetAs.xnHandover (n : NetAs) (t : TargetCell) : NetAs × HoCmd :=
 /-- AS re-keying by UE context modification (clauses 6.9.2.2 and 6.9.4.4): a new
 K_gNB from the K_AMF of the active NAS context, NCC 0, all earlier NH values
 deleted, and the intra-cell derivation for the serving cell `t`. -/
-@[req "REQ-33501-6.9.4.4-010" "REQ-33501-6.9.4.4-011" "REQ-33501-6.9.4.4-012" "REQ-33501-6.9.4.4-015"]
+@[req "REQ-33501-6.9.4.4-012"]
 def NetAs.contextModification (n : NetAs) (t : TargetCell) : NetAs :=
   let k := kgnb n.kamf n.smcCount .threeGpp
   { n with asKamf := n.kamf, current := { key := kngStar k t, ncc := 0 }, unused := none,
            amf := initialChain k, pending := false, nsci := false }
 
+@[req "REQ-33501-6.9.4.4-010" "REQ-33501-6.9.4.4-011"]
 def UeAs.contextModification (u : UeAs) (t : TargetCell) : UeAs :=
   let k := kgnb u.kamf u.smcCount .threeGpp
   { u with asKamf := u.kamf, current := { key := kngStar k t, ncc := 0 }, nh := initialChain k }
+
+/-- A context modification leaves no old NH at the UE, the gNB or the AMF. -/
+@[req "REQ-33501-6.9.4.4-015"]
+theorem contextModification_deletes_old_nh (u : UeAs) (n : NetAs) (t : TargetCell) :
+    (u.contextModification t).nh = initialChain (kgnb u.kamf u.smcCount .threeGpp) ∧
+      (n.contextModification t).unused = none ∧
+      (n.contextModification t).amf = initialChain (kgnb n.kamf n.smcCount .threeGpp) :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- The invariant relating the two sides. In the normal regime the gNB's unused pair
 is the AMF's latest pair (or absent, only before the first path switch), the AMF

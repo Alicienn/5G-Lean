@@ -146,14 +146,31 @@ theorem kn3iwf_input_ne_kgnb (c : UInt32) :
 the context setup response sent and the Registration Accept forwarded over it. -/
 inductive N3iwfStep where
   | eapFailure
-  | ipsecEstablished
+  /-- IKEv2 goes on with `msk` as its key. -/
+  | ipsecEstablished (msk : Octets)
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-7.2.1-032" "REQ-33501-7.2.1-033" "REQ-33501-7.2.1-036" "REQ-33501-7.2.1-037"]
 def n3iwfOnKey (key : Option Octets) : N3iwfStep :=
   match key with
-  | some _ => .ipsecEstablished
+  | some k => .ipsecEstablished k
   | none => .eapFailure
+
+/-- Where the AMF got the K_AMF of the UE. -/
+inductive KamfFrom where
+  | seaf
+  | otherAmf
+  deriving DecidableEq, Repr
+
+/-- On receiving K_AMF, from the SEAF or as K_AMF' from another AMF, the AMF derives
+K_N3IWF and sends it to the N3IWF. -/
+def amfKn3iwfOnKamf (_ : KamfFrom) (kamfKey : Octets) (uplinkCount : UInt32) : Option Octets :=
+  some (kn3iwf kamfKey uplinkCount)
+
+/-- In both cases the N3IWF receives K_N3IWF and uses it as the MSK of IKEv2. -/
+@[req "REQ-33501-6.2.2.1-021" "REQ-33501-6.2.2.1-023"]
+theorem n3iwf_uses_kn3iwf_as_msk (f : KamfFrom) (kamfKey : Octets) (n : UInt32) :
+    n3iwfOnKey (amfKn3iwfOnKamf f kamfKey n) = .ipsecEstablished (kn3iwf kamfKey n) := rfl
 
 /-- All later NAS messages use the IPsec SA; separate SAs may serve NAS and PDU
 sessions, with MOBIKE to restore them. -/
