@@ -532,7 +532,7 @@ structure T3447State where
 
 /-- T3447: the new value replaces the stored one; without it the stored value is erased and the
 timer stopped. -/
-@[req "REQ-24301-5.5.1.2.4-129" "REQ-24301-5.5.1.2.4-130"]
+@[req "REQ-24301-5.5.1.2.4-129" "REQ-24301-5.5.1.2.4-130" "REQ-24301-5.5.3.2.4-186" "REQ-24301-5.5.3.2.4-187"]
 def ueT3447After (sgcIndicated : Bool) (s : T3447State) (received : Option Nat) : T3447State :=
   if !sgcIndicated then s
   else match received with
@@ -595,7 +595,7 @@ structure SfUeTimers where
   deriving DecidableEq, Repr
 
 /-- With a non-zero S&F wait time the UE stops T3451 and T3452 and starts T3451 with it. -/
-@[req "REQ-24301-5.5.1.2.4-142"]
+@[req "REQ-24301-5.5.1.2.4-142" "REQ-24301-5.5.3.2.4-229"]
 def ueSfWaitTime (s : SfUeTimers) (wait : Option Nat) : SfUeTimers :=
   match wait with
   | some w => if w == 0 then s else ⟨some w, none⟩

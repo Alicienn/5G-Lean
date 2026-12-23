@@ -43,7 +43,7 @@ def combinedMmeTmsiRealloc (reallocate : Bool) : MmeAfterTmsiRealloc := mmeTmsiR
 
 /-- Whether a TAI list conforms: under the operator policy, without "SMS only" it spans at most one
 location area. -/
-@[req "REQ-24301-5.5.1.3.4.2-004"]
+@[req "REQ-24301-5.5.1.3.4.2-004" "REQ-24301-5.5.3.3.4.2-005"]
 def combinedTaiListConforms (operatorPolicy smsOnlyIndicated : Bool) (areas : Nat) : Bool :=
   !(operatorPolicy && !smsOnlyIndicated) || areas ≤ 1
 
@@ -114,7 +114,7 @@ structure RatMove where
 
 /-- A mode 1 UE without IMS voice moves to GERAN or UTRAN and disables E-UTRA on "SMS only" or
 "CS Fallback not preferred". -/
-@[req "REQ-24301-5.5.1.3.4.2-019"]
+@[req "REQ-24301-5.5.1.3.4.2-019" "REQ-24301-5.5.3.3.4.2-018"]
 def combinedRatAfterSmsOnly (mode : CsPsMode) (smsOnlyOrNotPreferred : Bool) : RatMove :=
   let move := disablesEutraOnSmsOnly mode smsOnlyOrNotPreferred
   { attemptsGeranOrUtran := move, disablesEutra := move }
@@ -161,7 +161,7 @@ def ca2UsimInvalidity : UsimInvalidity := { eps := false, nonEps := true }
 
 /-- Cause #2: a pending CS fallback emergency call leads to GERAN or UTRAN; a mode 1 UE without IMS
 voice disables E-UTRA. -/
-@[req "REQ-24301-5.5.1.3.4.3-008" "REQ-24301-5.5.1.3.4.3-009"]
+@[req "REQ-24301-5.5.1.3.4.3-008" "REQ-24301-5.5.1.3.4.3-009" "REQ-24301-5.5.3.3.4.3-008"]
 def ca2Fallback (c : CombinedCtx) : EpsOnlyOutcome :=
   { selectGeranUtran := c.emergencyCsfbPending, attemptEmergencyCall := c.emergencyCsfbPending,
     disableEutra := c.mode == .mode1ImsVoiceNotAvailable }
@@ -228,7 +228,7 @@ def combinedAbnormalTimers (mode : CsPsMode) (counter t3402Value : Nat) : EpsOnl
        | .mode1ImsVoiceNotAvailable => { selectGeranUtran := true }
 
 /-- At counter 5 with a zero T3402 value, a UE that would run T3402 acts as at its expiry. -/
-@[req "REQ-24301-5.5.1.3.6-008"]
+@[req "REQ-24301-5.5.1.3.6-008" "REQ-24301-5.5.3.3.6-008"]
 def combinedActsAsT3402Expired (mode : CsPsMode) (counter t3402Value : Nat) : Bool :=
   counter == 5 && mode != .mode1ImsVoiceNotAvailable && t3402Value == 0
 
@@ -366,7 +366,7 @@ def cr1135Rest (c : RejectCtx) : CombinedAttachReject :=
   { base := c1135Delegated c, extra := { plmnSelection := true } }
 
 /-- #35 in 5GMM, including the reset of the registration attempt counter. -/
-@[req "REQ-24301-5.5.1.3.5-037" "REQ-24301-5.5.1.3.5-038"]
+@[req "REQ-24301-5.5.1.3.5-037" "REQ-24301-5.5.1.3.5-038" "REQ-24301-5.5.3.3.5-056" "REQ-24301-5.5.3.3.5-057"]
 def cr35FiveGs (singleReg : Bool) : Option FiveGmmSet := c35FiveGs singleReg
 
 /-- #12: EU3, identities deleted, counter reset, LIMITED-SERVICE, the TAI is forbidden for
@@ -427,7 +427,7 @@ def cr14Rest (c : RejectCtx) (mode1S1Only mode2 : Bool) : CombinedAttachReject :
     extra := { deletesEplmn := mode1S1Only || mode2, plmnSelection := mode1S1Only || mode2 } }
 
 /-- #14 in 5GMM, including the reset of the registration attempt counter. -/
-@[req "REQ-24301-5.5.1.3.5-062" "REQ-24301-5.5.1.3.5-063"]
+@[req "REQ-24301-5.5.1.3.5-062" "REQ-24301-5.5.1.3.5-063" "REQ-24301-5.5.3.3.5-083" "REQ-24301-5.5.3.3.5-084"]
 def cr14FiveGs (singleReg : Bool) : Option FiveGmmSet := c14FiveGs singleReg
 
 /-- #15: EU3, identities deleted, counter reset, LIMITED-SERVICE, and the TAI stored (and

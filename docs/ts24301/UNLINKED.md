@@ -160,8 +160,12 @@ and are linked nowhere any more, so they count as not formalised.
 
 Every link of these procedures was read against its whole sentence (registry
 `validation/24301.tsv`). Declarations that did not encode their sentence were rewritten or
-lost their link. The following 226 requirements were linked before and are linked nowhere
-any more, so they count as not formalised.
+lost their link. That pass left 226 requirements linked nowhere. A control of 60 of them drawn at random
+(seed `pr537-removals`) found more than two whose behaviour an existing declaration already
+stated, so the affected categories (5GMM and GMM handling, timers, T3447, abnormal cases) were
+reread over all 226. 30 links were moved to the declaration that states the behaviour; these new
+pairs have not been reviewed yet. The following 196 requirements are still linked nowhere,
+so they count as not formalised.
 
 | Clause | Requirement numbers |
 | --- | --- |
@@ -179,17 +183,21 @@ any more, so they count as not formalised.
 | 5.5.3.2.4A | 002, 003, 004, 005, 007, 011, 012, 015, 016 |
 | 5.5.3.2.5A | 006 |
 | 5.5.3.2.5B | 001, 002, 006, 007 |
-| 5.5.3.2.6A | 001, 002, 003, 004, 005, 006 |
+| 5.5.3.2.6A | 001, 002, 005, 006 |
 | 5.5.3.2.2 | 004, 024, 035, 041, 055, 070 |
-| 5.5.3.2.4 | 004, 012, 013, 014, 017, 020, 023, 024, 025, 026, 031, 034, 035, 038, 040, 042, 043, 044, 045, 048, 051, 052, 053, 059, 063, 066, 075, 076, 077, 080, 086, 098, 101, 106, 108, 109, 110, 124, 128, 133, 143, 144, 145, 146, 147, 155, 156, 157, 159, 173, 174, 181, 186, 187, 198, 204, 205, 207, 209, 210, 214, 229, 230 |
-| 5.5.3.2.5 | 002, 003, 008, 009, 011, 012, 013, 014, 015, 019, 021, 022, 023, 026, 027, 028, 031, 040, 066, 067, 094, 097, 098, 107, 114, 116, 120, 125, 126, 128, 131, 132, 142, 144, 146, 147, 151, 153, 161, 164, 165 |
+| 5.5.3.2.4 | 004, 012, 013, 014, 017, 020, 023, 024, 025, 026, 031, 034, 035, 038, 040, 042, 043, 044, 045, 048, 051, 052, 053, 059, 063, 066, 075, 076, 077, 080, 086, 098, 101, 106, 108, 109, 110, 124, 128, 133, 143, 144, 145, 146, 147, 155, 156, 157, 159, 173, 174, 181, 198, 204, 205, 207, 209, 210, 214, 230 |
+| 5.5.3.2.5 | 002, 003, 008, 009, 011, 012, 013, 014, 015, 019, 021, 022, 023, 026, 027, 028, 031, 094, 107, 114, 120, 125, 128, 131, 132, 142, 151, 153, 161, 164, 165 |
 | 5.5.3.2.6 | 005, 017, 019, 025, 043, 056, 057, 058, 066, 073, 080, 081, 087 |
 | 5.5.3.2.7 | 002, 004, 008, 011 |
 | 5.5.3.3.2 | 001, 008, 009, 014, 019 |
-| 5.5.3.3.4.2 | 001, 005, 018 |
-| 5.5.3.3.4.3 | 002, 008 |
-| 5.5.3.3.5 | 001, 003, 005, 006, 007, 010, 012, 020, 034, 044, 056, 057, 083, 084, 090, 091, 097, 099, 108, 109, 112, 115, 123, 127, 131, 133, 135, 136 |
-| 5.5.3.3.6 | 001, 003, 008, 009 |
+| 5.5.3.3.4.2 | 001 |
+| 5.5.3.3.4.3 | 002 |
+| 5.5.3.3.5 | 001, 003, 005, 006, 010, 012, 034, 044, 091, 097, 108, 112, 115, 123, 127, 131, 135 |
+| 5.5.3.3.6 | 001, 003, 009 |
+
+Some of them are stated by a declaration that already cites four requirements (the limit), for
+example 5.5.3.3.2-014 (`combinedUpdateType`), 5.5.3.2.5-107 (`c15Extended`) and
+5.5.3.2.5-131 (`c31State`).
 
 ## Link-by-link validation, second pass: attach accept, attach reject, combined attach
 

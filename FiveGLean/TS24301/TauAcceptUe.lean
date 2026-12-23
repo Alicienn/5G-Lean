@@ -327,7 +327,7 @@ structure SmsFailureResult where
   startsT3402 : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4A-009" "REQ-24301-5.5.3.2.4A-010"]
+@[req "REQ-24301-5.5.3.2.4A-009" "REQ-24301-5.5.3.2.4A-010" "REQ-24301-5.5.3.2.6A-003" "REQ-24301-5.5.3.2.6A-004"]
 def smsFailureCounterUpdate (counter : Nat) : SmsFailureResult :=
   let c := if counter == 5 then 5 else counter + 1
   { t3430Running := false, counter := c, startsT3411 := c < 5, startsT3402 := c ≥ 5 }

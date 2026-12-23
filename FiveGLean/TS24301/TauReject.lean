@@ -51,7 +51,7 @@ def mmeAssignsT3346 : MmeRejectReason → Bool
 
 /-- Reasons with a fixed cause: redirection #31, N1 to S1 without N26 #9, identity not derivable
 #9, feeder link #83, disaster roaming #80, location #78. -/
-@[req "REQ-24301-5.5.3.2.5-006" "REQ-24301-5.5.3.2.5-007" "REQ-24301-5.5.3.2.5-010"]
+@[req "REQ-24301-5.5.3.2.5-006" "REQ-24301-5.5.3.2.5-007" "REQ-24301-5.5.3.2.5-010" "REQ-24301-5.5.3.3.5-007"]
 def mmeRejectCauseFixed : MmeRejectReason → Nat
   | .coreNetworkRedirection => 31
   | .n1ToS1WithoutN26 => 9
@@ -368,7 +368,7 @@ def cause15Lists (c : RejCtx) (satelliteValueIncluded : Bool := false)
 
 /-- #15 with the Extended EMM cause IE: the E-UTRA capability may be disabled in WB-S1 mode, NB-IoT
 in NB-S1 mode, satellite E-UTRAN when configured; otherwise a suitable cell is searched. -/
-@[req "REQ-24301-5.5.3.2.5-106" "REQ-24301-5.5.3.2.5-109"]
+@[req "REQ-24301-5.5.3.2.5-106" "REQ-24301-5.5.3.2.5-109" "REQ-24301-5.5.3.3.5-090"]
 def cause15Extended (wbS1 eutraNotAllowedValue supportsAndEnabled : Bool) : RejectEffect :=
   { disableEutra := wbS1 && eutraNotAllowedValue && supportsAndEnabled,
     searchSuitableCell := true }
@@ -414,7 +414,7 @@ selection rules; a suitable cell is searched. -/
 def cause25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat) :=
   allowed.filter (fun e => e != (csgId, plmn))
 
-@[req "REQ-24301-5.5.3.2.5-127"]
+@[req "REQ-24301-5.5.3.2.5-126" "REQ-24301-5.5.3.2.5-127"]
 def cause25Delegated (c : RejCtx) : RejectEffect := RejectEffect.merge (delegated c) { searchSuitableCell := true }
 
 /-- #31: EU3, counter reset, EMM-REGISTERED.LIMITED-SERVICE, N1 mode enabled and E-UTRA disabled. -/

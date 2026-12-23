@@ -281,7 +281,7 @@ def c368Counters (c : RejectCtx) : AttachRejectEffect :=
     legacyHandled := c.supportsAgbIu, fiveGHandled := c.singleReg }
 
 /-- #8 in 5GMM: 5U3 and the 5G identities deleted. -/
-@[req "REQ-24301-5.5.1.2.5-038"]
+@[req "REQ-24301-5.5.1.2.5-038" "REQ-24301-5.5.3.2.5-040" "REQ-24301-5.5.3.3.5-020"]
 def c8FiveGs (singleReg : Bool) : Option FiveGmmSet :=
   if singleReg then some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := false }
   else none
@@ -312,7 +312,7 @@ def c1135Plmn (c : RejectCtx) : AttachRejectEffect :=
 def c1135Delegated (c : RejectCtx) : AttachRejectEffect := delegated c
 
 /-- #35 in 5GMM: 5U3, identities deleted, registration attempt counter reset. -/
-@[req "REQ-24301-5.5.1.2.5-053" "REQ-24301-5.5.1.2.5-054"]
+@[req "REQ-24301-5.5.1.2.5-053" "REQ-24301-5.5.1.2.5-054" "REQ-24301-5.5.3.2.5-066" "REQ-24301-5.5.3.2.5-067"]
 def c35FiveGs (singleReg : Bool) : Option FiveGmmSet :=
   if singleReg then some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
   else none
@@ -381,7 +381,7 @@ def c14SetsPsAttemptCounterMax (c : RejectCtx) (maintainsCounter : Bool) : Bool 
   !c.s101 && c.integrityOk && maintainsCounter
 
 /-- #14 in 5GMM: 5U3, identities deleted, registration attempt counter reset. -/
-@[req "REQ-24301-5.5.1.2.5-079" "REQ-24301-5.5.1.2.5-080"]
+@[req "REQ-24301-5.5.1.2.5-079" "REQ-24301-5.5.1.2.5-080" "REQ-24301-5.5.3.2.5-097" "REQ-24301-5.5.3.2.5-098"]
 def c14FiveGs (singleReg : Bool) : Option FiveGmmSet :=
   if singleReg then some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
   else none
@@ -485,7 +485,7 @@ inductive T3346Action where
   deriving DecidableEq, Repr
 
 /-- #22: a running T3346 is stopped before it is started again. -/
-@[req "REQ-24301-5.5.1.2.5-098"]
+@[req "REQ-24301-5.5.1.2.5-098" "REQ-24301-5.5.3.2.5-116" "REQ-24301-5.5.3.3.5-099"]
 def c22T3346Actions (running integrityProtected : Bool) (received random : Nat) : List T3346Action :=
   (if running then [.stop] else []) ++ [.start (t3346Start integrityProtected received random)]
 
@@ -545,7 +545,7 @@ def c42State (_c : RejectCtx) : AttachRejectEffect :=
 
 /-- #42: the seconds during which the timer runs and E-UTRA stays disabled: twice T, or an
 implementation value when the higher priority PLMN search is disabled. -/
-@[req "REQ-24301-5.5.1.2.5-122"]
+@[req "REQ-24301-5.5.1.2.5-122" "REQ-24301-5.5.3.2.5-144" "REQ-24301-5.5.3.3.5-133"]
 def c42EutraDisabledFor (tValue : Option Nat) (implementationValue : Nat) : Nat :=
   match tValue with
   | some t => 2 * t
@@ -560,12 +560,12 @@ structure GmmSet where
   deriving DecidableEq, Repr
 
 /-- #42 in A/Gb or Iu mode: GU2 and the GPRS identities deleted. -/
-@[req "REQ-24301-5.5.1.2.5-124"]
+@[req "REQ-24301-5.5.1.2.5-124" "REQ-24301-5.5.3.2.5-146"]
 def c42Gmm (supportsAgbIu : Bool) : Option GmmSet :=
   if supportsAgbIu then some { updateStatus := 2, deletesIdentity := true } else none
 
 /-- #42 in 5GMM: 5U2 and the 5G identities deleted. -/
-@[req "REQ-24301-5.5.1.2.5-125"]
+@[req "REQ-24301-5.5.1.2.5-125" "REQ-24301-5.5.3.2.5-147" "REQ-24301-5.5.3.3.5-136"]
 def c42FiveGs (singleReg : Bool) : Option FiveGmmSet :=
   if singleReg then some { updateStatus := 2, deletesIdentity := true, resetsRegistrationCounter := false }
   else none
