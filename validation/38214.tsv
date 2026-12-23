@@ -1057,3 +1057,175 @@ link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.1-074	FiveGLean.TS38214.CsiR
 link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.1-069	FiveGLean.TS38214.CsiConfigRules.kDoppValid	44d5437bbc7c7a5b	9ebab47babdbc494	75fc84ba061cd95b	the K periodic or semi-persistent and K aperiodic per group parts are missing
 link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.1-077	FiveGLean.TS38214.CsiResources.interferenceLayers	3f44f0311c6fe6fb	d4fe3b2c37d22367	8650a34f04b0c4d3	the L1-SINR exception is missing
 link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.1-078	FiveGLean.TS38214.CsiResources.interferenceLayers	7344e5ab0272a38b	d4fe3b2c37d22367	8650a34f04b0c4d3	list lead-in
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-003	FiveGLean.TS38214.CsiReporting.pmiKind	971441398bf59133	4a34cc931199c594	a9ca5b00994c8033	.criRiPmiCqi | .criRiLiPmiCqi => .preferredMatrix
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-008	FiveGLean.TS38214.CsiReporting.pmiKind	8b13dc6ad3dec40e	4a34cc931199c594	a9ca5b00994c8033	.criRiI1 | .criRiI1Cqi => .widebandI1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-011	FiveGLean.TS38214.CsiReporting.pmiKind	8b13dc6ad3dec40e	4a34cc931199c594	a9ca5b00994c8033	.criRiI1 | .criRiI1Cqi => .widebandI1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-007	FiveGLean.TS38214.CsiReporting.configurationValid	31f03b6fe10b11c2	5519569440e4b309	4ec6139ee9c0efab	then typeISinglePanel && widebandPmi
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-010	FiveGLean.TS38214.CsiReporting.configurationValid	31f03b6fe10b11c2	5519569440e4b309	4ec6139ee9c0efab	then typeISinglePanel && widebandPmi
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-016	FiveGLean.TS38214.CsiNonPmi.reportableRank	fc927c33b3ff8f81	917ded5ab51c3578	dc0966f25c36a7a3	configured[v - 1]?.getD false
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-015	FiveGLean.TS38214.CsiNonPmi.rankPorts	2dd76a4334a05a61	fc291986e8e04104	3c0030f29a32e513	(s.drop (rankStart v)).take v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-018	FiveGLean.TS38214.CsiNonPmi.rankPorts	0000349fa7e36e7b	fc291986e8e04104	3c0030f29a32e513	| none => List.range v
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-042	FiveGLean.TS38214.CsiReporting.pairValid	ea42092b0d31be7a	423e592cba1c5b2b	14bb41c8f5648da3	g.1 != g.2 && simultaneous g.1 g.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-039	FiveGLean.TS38214.CsiReporting.mustMeasure	5d6b0b3f90a16cbd	fd6a41504e4a2f54	43754ec95f3e2247	decide (index < 64)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-037	FiveGLean.TS38214.CsiReporting.linkAllowed	93748b0e3c4169a7	670fc31778f51e1c	17a4601fb491cfaf	| .semiPersistent, l => l != .periodic
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-038	FiveGLean.TS38214.CsiReporting.linkAllowed	9275bdc94af022b2	670fc31778f51e1c	17a4601fb491cfaf	| .aperiodic, l => l == .aperiodic
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-117	FiveGLean.TS38214.CsiReporting.linkAllowed	60f4879ad4b3e337	670fc31778f51e1c	17a4601fb491cfaf	| .semiPersistent, l => l != .periodic
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-118	FiveGLean.TS38214.CsiReporting.linkAllowed	ff78089a99b2d54c	670fc31778f51e1c	17a4601fb491cfaf	| .aperiodic, l => l == .aperiodic
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-045	FiveGLean.TS38214.CsiReporting.tdcpDelaysValid	1e64d63e07f6a477	011e34ec19c3ccc1	05958019434ecc07	(ds.length == 1 || multiCapability)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-052	FiveGLean.TS38214.CsiReporting.delayBit	e237fa08b18aab3e	79fcc0a54a6240b1	650be1bcdd304b33	decide (offset + spread ≤ cyclicPrefix)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-057	FiveGLean.TS38214.CsiNonPmi.compensates	13e4093dd04c2cfa	0a2f6ec4af75177e	0f4e9beba44b7ecb	jointlyTriggered || configured
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-059	FiveGLean.TS38214.CsiNonPmi.compensates	2106f8ce31f5d119	0a2f6ec4af75177e	0f4e9beba44b7ecb	jointlyTriggered || configured
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-067	FiveGLean.TS38214.CsiReporting.jointReport	cc2de69393f41c71	6a30d3c0661b537e	b55fcbc5d2428087	(reportedOffsets nTrp ref1, reportedOffsets nTrp ref2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-070	FiveGLean.TS38214.CsiReporting.phaseOffsetCount	c27b361611fe21da	4c6b215dc7dbd17b	cb08462343caee5b	(nTrp - 1) * min 16 (subbands.getD 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-073	FiveGLean.TS38214.CsiReporting.phaseOffsetCount	b451e943f2a8ac82	4c6b215dc7dbd17b	cb08462343caee5b	min 16 (subbands.getD 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-072	FiveGLean.TS38214.CsiReporting.phaseSubbandSizeValid	c6d9944fe369d256	20705fe833c69392	838c261667c2c0af	[1, 2, 4, 8, 16].contains p
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-090	FiveGLean.TS38214.CsiReporting.selectedResource	0389514e7dd6a4a1	937c981478fb079c	c624a02a3cd61d1b	configured[cri]?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-182	FiveGLean.TS38214.CsiReporting.selectedResource	0329be26a87e0710	937c981478fb079c	c624a02a3cd61d1b	configured[cri]?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-205	FiveGLean.TS38214.CsiReporting.selectedResource	b223cb06ec8dab65	937c981478fb079c	c624a02a3cd61d1b	configured[cri]?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-081	FiveGLean.TS38214.CsiReporting.maxPortsPerResource	17900df26bc32aea	c3f18a48f18d3fdd	fe086c20306c6c93	if ks = 2 then some 16
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-082	FiveGLean.TS38214.CsiReporting.maxPortsPerResource	43edd81836291bb5	c3f18a48f18d3fdd	fe086c20306c6c93	else if 2 < ks ∧ ks ≤ 8 then some 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-084	FiveGLean.TS38214.CsiReporting.maxPortsMultiCri	d095f88f64fc88bb	aba6b5474144b380	44b7852f56aa7a47	2 ≤ ks ∧ ks ≤ 4 then some 32
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-085	FiveGLean.TS38214.CsiReporting.maxPortsMultiCri	ac384c3d1c63b59b	aba6b5474144b380	44b7852f56aa7a47	5 ≤ ks ∧ ks ≤ 8 then some 16
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-087	FiveGLean.TS38214.CsiReporting.multiCriValid	3738863262c6dcb0	d1b141a325440d44	21edc1922ab6572f	decide (m ≤ min 4 ks ∧ ks ≤ 8)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-094	FiveGLean.TS38214.CsiReportRules.imAssociation	547d36f3836d3a13	3f85887082d1f051	089240cc42f94e37	some (channel.zip csiIm)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-095	FiveGLean.TS38214.CsiReportRules.nzpImValid	b8de5d965db30f28	9c07a8872be640a5	e76ad957536649af	resources == 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-099	FiveGLean.TS38214.CsiPredictedPmi.intervalLength	860c7ff1a71a2c66	07ef243995e2b118	7ebfa096d4756d9b	if unitIsM then m else 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-100	FiveGLean.TS38214.CsiPredictedPmi.intervalLength	4dbe7c266059cd32	07ef243995e2b118	7ebfa096d4756d9b	else periodicity
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-104	FiveGLean.TS38214.CsiPredictedPmi.codebookAllowed	f8a1f22a874fb782	c4b366a9badea56e	036cac020eb0d60f	n4 == 1 || !portSelection
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-107	FiveGLean.TS38214.CsiPredictedPmi.codebookAllowed	8b6c44ee22983225	c4b366a9badea56e	036cac020eb0d60f	n4 == 1 || !portSelection
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-112	FiveGLean.TS38214.CsiPredictedPmi.cqiCount	6c9c6edbd015fb76	fb68e7baa8bdddc4	60e578c266f9b90f	| .two => 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-109	FiveGLean.TS38214.CsiPredictedPmi.secondCqiBits	1b8c21207aa3828c	18cc90359cdc92c2	34590b36097504d7	4 + match subbands with
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-120	FiveGLean.TS38214.CsiPairReport.maxPorts	9155dc3fa750dd7d	4d390de3636b0f76	46d54b43bc03c1a3	if k = 1 then some 32
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-121	FiveGLean.TS38214.CsiPairReport.maxPorts	1cd613b0504d8c3a	4d390de3636b0f76	46d54b43bc03c1a3	else if 2 < k ∧ k < 8 then some 8
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-122	FiveGLean.TS38214.CsiPairReport.Layout.criValues	952697a0eaf76e32	4539ec955c1c909b	2e2a478f1bf8616b	l.m1 + l.m2 + l.n
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-123	FiveGLean.TS38214.CsiPairReport.Layout.criValues	c9db85d48fbae75c	4539ec955c1c909b	2e2a478f1bf8616b	l.m1 + l.m2 + l.n
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-124	FiveGLean.TS38214.CsiReporting.singleResources	7417ea4962d026d0	43d239f47f7cd6f7	f2bc2c6933f64f0f	if mode = .mode1 0 then (0, 0)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-126	FiveGLean.TS38214.CsiReporting.singleResources	c6cf954c068d8ff2	43d239f47f7cd6f7	f2bc2c6933f64f0f	if shared then (k1, k2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-127	FiveGLean.TS38214.CsiReporting.singleResources	991a9c80f8702d75	43d239f47f7cd6f7	f2bc2c6933f64f0f	(k1 - inPair1, k2 - inPair2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-129	FiveGLean.TS38214.CsiReporting.csiImIndex	1ef2f6e337666a31	83e54de6e593c634	ccb513c673f41647	| .inl i => i
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-130	FiveGLean.TS38214.CsiReporting.csiImIndex	32fa967312d897f3	83e54de6e593c634	ccb513c673f41647	| .inr p => m + p
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-137	FiveGLean.TS38214.CsiPairReport.fields	da526826dbd9ade2	d8fdf681c79d0afa	33026ca4a1863dc7	| .pair _ => ⟨2, 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-139	FiveGLean.TS38214.CsiPairReport.fields	68d3bff725ce8257	d8fdf681c79d0afa	33026ca4a1863dc7	⟨1, 1, if liConfigured then 1 else 0, codewords⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-141	FiveGLean.TS38214.CsiPairReport.fields	9cbbbc88c8980f08	d8fdf681c79d0afa	33026ca4a1863dc7	⟨1, 1, if liConfigured then 1 else 0, codewords⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-135	FiveGLean.TS38214.CsiPairReport.mode1Cris	f6d9cb4114b48396	12c5a89f3e6a00ea	a18b5390163455ab	| 2 => some [.pair k1, .group1 k2, .group2 k3]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-135	FiveGLean.TS38214.CsiReporting.mode1CriCount	f6d9cb4114b48396	0e442868b852870e	e42a3b04ee649dc7	if x ≤ 2 then some (x + 1) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-136	FiveGLean.TS38214.CsiPairReport.csiImEntry	58fe1153aaf4c5dc	3dc21691701f60b6	e9855e470e87a6cb	some (l.m1 + l.m2 + k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-138	FiveGLean.TS38214.CsiPairReport.csiImEntry	f92ed6a359e68020	3dc21691701f60b6	e9855e470e87a6cb	if k < l.m1 + l.m2 then some k
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-140	FiveGLean.TS38214.CsiPairReport.csiImEntry	bc350b2935d27d59	3dc21691701f60b6	e9855e470e87a6cb	some (l.m1 + k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-143	FiveGLean.TS38214.CsiReporting.mode2Cri	0eceae0383fae9d3	0f2bd4269288f317	3fdf59cb835cd353	if k < m then some (.inl k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-144	FiveGLean.TS38214.CsiReporting.mode2Cri	336b0d9becb8b456	0f2bd4269288f317	3fdf59cb835cd353	some (.inr (k - m))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-147	FiveGLean.TS38214.CsiReporting.jointRank	a0a9fb1fb0349598	c3eb7e9d31fd11fd	e96f21723156af2f	| 3 => some (2, 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-148	FiveGLean.TS38214.CsiReporting.jointRank	006a1e768d511e1f	c3eb7e9d31fd11fd	e96f21723156af2f	| 1 => some (1, 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-150	FiveGLean.TS38214.CsiNonPmi.singleRankAllowed	7e7ce4cd896789ce	3059632275050d3c	3869b543dbfe454b	strpBitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-151	FiveGLean.TS38214.CsiNonPmi.singleRankAllowed	def37ae592cad1dd	3059632275050d3c	3869b543dbfe454b	strpBitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-152	FiveGLean.TS38214.CsiNonPmi.singleRankAllowed	15e0b1cfdb05f7ee	3059632275050d3c	3869b543dbfe454b	strpBitmap.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-153	FiveGLean.TS38214.CsiReporting.rankCombinationAllowed	c95257e98e78b047	b7a6ce81725b632f	55b3d93062a90deb	bitmap.testBit i
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-154	FiveGLean.TS38214.CsiReporting.rankCombinationAllowed	6d672bead6679675	b7a6ce81725b632f	55b3d93062a90deb	bitmap.testBit i
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-155	FiveGLean.TS38214.CsiReporting.rankCombinationAllowed	aed4c9ed5889e9dc	b7a6ce81725b632f	55b3d93062a90deb	bitmap.testBit i
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-156	FiveGLean.TS38214.CsiSubConfigRules.restrictionFor	cff5aabc08c41314	19bc9c14d72e6e14	4ea87b0c2dab1907	if group = 0 then first else second
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-157	FiveGLean.TS38214.CsiSubConfigRules.restrictionFor	0aea5c22919ce7f6	19bc9c14d72e6e14	4ea87b0c2dab1907	if group = 0 then first
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-158	FiveGLean.TS38214.CsiSubConfigRules.restrictionFor	a0bccb7a2a393bb0	19bc9c14d72e6e14	4ea87b0c2dab1907	else second
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-160	FiveGLean.TS38214.CsiSubConfigRules.reportValid	a75182e332a7d678	743489c075f52d1c	f0f6855a7d7be5ef	c == .singlePanelR19) && !valueOfM
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-161	FiveGLean.TS38214.CsiSubConfigRules.mixedCodebooksValid	768e41621dea369d	c18fbb09b26505a2	4d3a9778d36c7623	c == .singlePanel || c == .multiPanel
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-164	FiveGLean.TS38214.CsiReporting.enabledPorts	9e5be56109bbeaf8	6779e35040495edb	a776510820e2c25b	bits[i]?.getD false
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-167	FiveGLean.TS38214.CsiReporting.enabledPorts	e9a567829fa9c6a9	6779e35040495edb	a776510820e2c25b	bits[i]?.getD false
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-165	FiveGLean.TS38214.CsiReporting.pmiPortMap	66f102bc8872df72	5df41f39c814746a	e148cf99ab7aceab	(p, 3000 + k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-168	FiveGLean.TS38214.CsiReporting.pmiPortMap	dcb9fe902eb91159	5df41f39c814746a	e148cf99ab7aceab	(p, 3000 + k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-169	FiveGLean.TS38214.CsiReporting.enabledCountValid	a9fd28e52c172228	16f509e6fe9e8561	2457e2a72dbabf5b	[48, 64, 128].contains n
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-170	FiveGLean.TS38214.CsiSubConfigRules.subsetParams	eeeac905284c7c50	96c30f6dda559b49	cdb6ab7a131b7553	(if ports = 2 then [.twoTxRestriction] else [])
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-172	FiveGLean.TS38214.CsiSubConfigRules.subsetParams	9e67e48dd26ec9e8	96c30f6dda559b49	cdb6ab7a131b7553	[.codebookModeR19, .riRestrictionR19
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-173	FiveGLean.TS38214.CsiSubConfigRules.codebookModeNeeded	717b55003d973e72	ccc7afff05c09a13	57a4408d26bb7207	all.contains .singlePanel && all.contains .multiPanel
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-179	FiveGLean.TS38214.CsiReporting.subConfigResources	b87810b717500112	661f84d4e608c542	6754daf7f7db759b	list.getD set
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-176	FiveGLean.TS38214.CsiReportRules.listsValid	e13a207cff62ebd5	dab69579095cd92b	76679e475803a673	disjoint a b || (anyPowerOffset && a == b)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-177	FiveGLean.TS38214.CsiReportRules.resourceListAllowed	c970ed34b609ffc7	e7e6a7c25ec6855b	2cbcf7c3e94be32f	!singlePanelR19 || s.resources.isNone
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-178	FiveGLean.TS38214.CsiSubConfigRules.criResource	6c667e39e7568b42	6e57109b211ebf07	8b5efc6d56ea5637	list[k]?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-181	FiveGLean.TS38214.CsiReportRules.allowedWithSubConfigs	df82425bf0261fcf	e4dcbce1ee894b5c	d5cf5aee7d43d133	!excludedWithSubConfigs.contains q
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-187	FiveGLean.TS38214.CsiReportRules.liCodebookAllowed	1b4757c6c2ef0b24	05b8e1613fc67c6f	33e08e6b553c2c0f	| .typeI | .typeII => true
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-188	FiveGLean.TS38214.CsiReportRules.beamResourcesValid	354ca0c46a04091c	29ee2f4f7d3a0b66	0cff0916ca6ef793	!(beam && aperiodic && !forPrediction) || decide (resources ≤ 16)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-190	FiveGLean.TS38214.CsiReporting.liCodeword	728910d97a6a41fa	6316379f00e31ddf	1ac7d82d43e28d83	if cqi0 < c then 1 else 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-201	FiveGLean.TS38214.CsiSubConfigRules.ltmResource	33175f20e3ba1546	a78c7565db317873	8e1f6f7a0492e61b	list[k]?
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-202	FiveGLean.TS38214.CsiSubConfigRules.spCellEntries	c61a6e920aec20f6	3291fd237ffb72e4	5d75218d0439b693	entries.filter fun e => e.2 == spCell
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.1.4.2-206	FiveGLean.TS38214.CsiSubConfigRules.spCellEntries	cdb923b46aa3fcb3	3291fd237ffb72e4	5d75218d0439b693	entries.filter fun e => e.2 == spCell
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-002	FiveGLean.TS38214.CsiReporting.pmiKind	03998533ac5ef54d	4a34cc931199c594	a9ca5b00994c8033	says nothing of the other quantities, only that there is no PMI
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-006	FiveGLean.TS38214.CsiReporting.configurationValid	622345cf85f92c1b	5519569440e4b309	4ec6139ee9c0efab	condition lead-in
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-009	FiveGLean.TS38214.CsiReporting.configurationValid	77f8d957ecbe01d0	5519569440e4b309	4ec6139ee9c0efab	condition lead-in
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-014	FiveGLean.TS38214.CsiNonPmi.reportableRank	c53fd07fc94b6e3f	917ded5ab51c3578	dc0966f25c36a7a3	does not order ports by layer or link resources by id
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-019	FiveGLean.TS38214.CsiNonPmi.rankPorts	36a6af90c5176906	fc291986e8e04104	3c0030f29a32e513	number of ports from the port subset is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-020	FiveGLean.TS38214.CsiNonPmi.rankPorts	5d79ea9bd14c1554	fc291986e8e04104	3c0030f29a32e513	identity precoder is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-023	FiveGLean.TS38214.CsiReporting.reportedBeams	5604fa253e136f31	e79a8224689a4556	267037953d01ad73	64 resource limit and strongest beam are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-024	FiveGLean.TS38214.CsiReporting.pairValid	abdf7a4c91e2ae58	423e592cba1c5b2b	14bb41c8f5648da3	64 resource limit is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-025	FiveGLean.TS38214.CsiReporting.groupValid	e954595cb9074ac5	82386e0049635c73	6dec844759596397	group count and 64 resource limit are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-026	FiveGLean.TS38214.CsiReporting.groupValid	088e419a4ee0ea2b	82386e0049635c73	6dec844759596397	group count and 64 resource limit are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-027	FiveGLean.TS38214.CsiReporting.groupValid	ddbdd92b32241128	82386e0049635c73	6dec844759596397	group count and 64 resource limit are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-029	FiveGLean.TS38214.CsiReporting.mustMeasure	8a79c703ba969c15	fd6a41504e4a2f54	43754ec95f3e2247	the 64 limit on predicted resources is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-031	FiveGLean.TS38214.CsiReporting.predictedReport	0eb88d4ce5143ae7	70d89c5ecde9f72b	2860e83e609c2eaf	distinct beams are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-032	FiveGLean.TS38214.CsiReporting.predictedReport	78a21ea0c92984fa	70d89c5ecde9f72b	2860e83e609c2eaf	distinct beams are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-033	FiveGLean.TS38214.CsiReporting.predictedReport	27a26d0509c6aa26	70d89c5ecde9f72b	2860e83e609c2eaf	distinct beams are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-034	FiveGLean.TS38214.CsiReporting.predictedReport	17e405de3d770b25	70d89c5ecde9f72b	2860e83e609c2eaf	distinct beams are missing
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-035	FiveGLean.TS38214.CsiReporting.linkRequired	c492b88323e46c69	b915055f918daa92	467fd6df280c9183	condition lead-in
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-036	FiveGLean.TS38214.CsiReporting.linkRequired	587c516d91bfcb81	b915055f918daa92	467fd6df280c9183	quantity of the linked report is not checked
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-115	FiveGLean.TS38214.CsiReporting.linkRequired	1d1863c897427ee2	b915055f918daa92	467fd6df280c9183	condition lead-in
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-116	FiveGLean.TS38214.CsiReporting.linkRequired	b346122baeb7bb23	b915055f918daa92	467fd6df280c9183	kind of the linked report is not checked
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-041	FiveGLean.TS38214.Csi.buildReportCore	9d2752241f52d488	770453a861db25d9	8d588905b98e1107	disabled condition is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-041	FiveGLean.TS38214.Csi.reportedBeams	9d2752241f52d488	281db633000df7ba	9d55f7ade5e1020f	distinct beams are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-044	FiveGLean.TS38214.CsiReporting.tdcpDelaysValid	514232fe536fcf7f	011e34ec19c3ccc1	05958019434ecc07	the amplitude report is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-046	FiveGLean.TS38214.CsiReporting.Delay.allowed	86aba44d7736bb19	643d14eac62ac8ed	8e479ba69a5b49ab	long delay capability is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-047	FiveGLean.TS38214.CsiReporting.tdcpValues	1929102d0410f43d	2ce5dcc7e044cf5b	42b81d69472a2393	capability condition is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-049	FiveGLean.TS38214.CsiReporting.reportedOffsets	39961a7b3ad97d5e	1e2fe9015653ec99	199ea9c988a74bb7	selection of the reference is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-051	FiveGLean.TS38214.CsiReporting.reportedOffsets	2f9a701e335c6ba8	1e2fe9015653ec99	199ea9c988a74bb7	the zero value is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-062	FiveGLean.TS38214.CsiReporting.reportedOffsets	39961a7b3ad97d5e	1e2fe9015653ec99	199ea9c988a74bb7	selection of the reference is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-064	FiveGLean.TS38214.CsiReporting.reportedOffsets	0abe21d51781365e	1e2fe9015653ec99	199ea9c988a74bb7	the zero value is missing
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-050	FiveGLean.TS38214.CsiReporting.delayBit	6db2a3fc3ba87b1f	79fcc0a54a6240b1	650be1bcdd304b33	states the d bit, not the offset interval report
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-053	FiveGLean.TS38214.CsiReporting.delayBit	9859c7e7d754af3f	79fcc0a54a6240b1	650be1bcdd304b33	not reported is missing
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-055	FiveGLean.TS38214.CsiNonPmi.linkedSets	fb555acac3fc3ef5	0f5790225e9a78de	a0f161de504c6487	orders by identifier, not by configuration order
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-058	FiveGLean.TS38214.CsiNonPmi.compensates	8193712430a0bcf1	0a2f6ec4af75177e	0f4e9beba44b7ecb	which report is compensated is missing
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-063	FiveGLean.TS38214.CsiReporting.jointReport	8f58172b70bad033	6a30d3c0661b537e	b55fcbc5d2428087	joint report, not the frequency offset report
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-066	FiveGLean.TS38214.CsiReporting.jointReport	f77d320b850b87f3	6a30d3c0661b537e	b55fcbc5d2428087	selection among the sets is missing
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-069	FiveGLean.TS38214.CsiReporting.phaseOffsetCount	38d08c0b95247d13	4c6b215dc7dbd17b	cb08462343caee5b	counts phase offsets, not the reference selection
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-071	FiveGLean.TS38214.CsiReporting.phaseOffsetCount	0f5c6717ea45872a	4c6b215dc7dbd17b	cb08462343caee5b	the zero value is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-074	FiveGLean.TS38214.CsiReporting.firstSubbandSize	5241085deb2c7783	70e28fdeafbc8b89	f1b07f0278c81173	the last subband size is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-076	FiveGLean.TS38214.CsiSubConfigRules.reportedOffsets	79998fbc51297824	c57cbe96b1696b65	8eb51d5a07c6285b	the zero value is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-080	FiveGLean.TS38214.CsiReporting.selectedResource	456bed94cbc2b2a3	937c981478fb079c	c624a02a3cd61d1b	the CSI-IM entry of the CRI is missing
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-083	FiveGLean.TS38214.CsiReporting.maxPortsMultiCri	fece0f82f56fc5b6	aba6b5474144b380	44b7852f56aa7a47	condition lead-in
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-086	FiveGLean.TS38214.CsiReporting.multiCriValid	d459954df52cc7c6	d1b141a325440d44	21edc1922ab6572f	independent calculation per resource is missing
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-088	FiveGLean.TS38214.CsiReporting.multiCriValid	090c8ec6103559f0	d1b141a325440d44	21edc1922ab6572f	none of the M = 2 constraints is stated
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-089	FiveGLean.TS38214.CsiReporting.multiCriValid	e7c93e45338cc2d9	d1b141a325440d44	21edc1922ab6572f	the M CRIs and the M_R exception are not stated
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-091	FiveGLean.TS38214.CsiNonPmi.restrictionOf	8501f9ae63b12508	4e7b5b90cfc3e918	b3c839afaba5aa83	codebook types are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-092	FiveGLean.TS38214.CsiNonPmi.restrictionOf	a4607c16bbe7482a	4e7b5b90cfc3e918	b3c839afaba5aa83	codebook types and bit values are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-098	FiveGLean.TS38214.CsiPredictedPmi.n4Valid	1e6d859e5cc9bf11	167ec6fff9df721c	c529e0cd2b545dab	the N4 intervals are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-101	FiveGLean.TS38214.CsiCqiSignal.firstPredictedSlot	fa005aed62c0ef6a	a15108d073234227	9b323a1c646746ab	allowed offsets are missing
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-102	FiveGLean.TS38214.CsiCqiSignal.firstPredictedSlot	b21fde211e58f488	a15108d073234227	9b323a1c646746ab	variable definitions
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-103	FiveGLean.TS38214.CsiPredictedPmi.interval	5d18dbace754db57	ba4da95b0d7029b7	b74e00f2d41609cb	the slot offset condition is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-106	FiveGLean.TS38214.CsiPredictedPmi.interval	b974871ea5db2981	ba4da95b0d7029b7	b74e00f2d41609cb	the range of j is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-103	FiveGLean.TS38214.CsiPredictedPmi.negativeOffsetAllowed	5d18dbace754db57	4ff84d06ca6b4b21	9dd79a261a506047	the reported interval is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-108	FiveGLean.TS38214.CsiPredictedPmi.cqiCount	32ee178d91b122bb	fb68e7baa8bdddc4	60e578c266f9b90f	per subband or band is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-110	FiveGLean.TS38214.CsiPredictedPmi.cqiIntervals	833623ce824092fe	3007b321fa073afa	24beb8c4bf69c433	the slots of the CQI are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-111	FiveGLean.TS38214.CsiPredictedPmi.cqiIntervals	911a0c9a1493b2a9	3007b321fa073afa	24beb8c4bf69c433	the second slot is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-113	FiveGLean.TS38214.CsiPredictedPmi.cqiIntervals	cc95482e92c05636	3007b321fa073afa	24beb8c4bf69c433	the slot of the CQI is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-114	FiveGLean.TS38214.CsiPredictedPmi.cqiIntervals	77959aa7cfaa406f	3007b321fa073afa	24beb8c4bf69c433	the slot of the CQI is missing
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-119	FiveGLean.TS38214.CsiPairReport.maxPorts	95eba47f68d18599	4d390de3636b0f76	46d54b43bc03c1a3	condition lead-in
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-125	FiveGLean.TS38214.CsiReporting.singleResources	fe067742b31a0968	43d239f47f7cd6f7	f2bc2c6933f64f0f	condition lead-in
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-128	FiveGLean.TS38214.CsiReporting.csiImIndex	3da835c362ae0ea0	83e54de6e593c634	ccb513c673f41647	size of the CSI-IM set is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-132	FiveGLean.TS38214.CsiPairReport.pairConfigValid	2df9e20043a11ed7	0387af34cfcbacf3	2e95ec61d6215b83	resource pairs are not identified
+link	38214-71032915-1d003c	noreq	REQ-38214-5.2.1.4.2-134	FiveGLean.TS38214.CsiPairReport.fields	9a9dcb6fca2332ff	d8fdf681c79d0afa	33026ca4a1863dc7	lead-in
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-136	FiveGLean.TS38214.CsiReporting.mode1CriCount	58fe1153aaf4c5dc	0e442868b852870e	e42a3b04ee649dc7	CSI-RS and CSI-IM entries are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-138	FiveGLean.TS38214.CsiReporting.mode1CriCount	f92ed6a359e68020	0e442868b852870e	e42a3b04ee649dc7	CSI-RS and CSI-IM entries are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-140	FiveGLean.TS38214.CsiReporting.mode1CriCount	bc350b2935d27d59	0e442868b852870e	e42a3b04ee649dc7	CSI-RS and CSI-IM entries are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-142	FiveGLean.TS38214.CsiReporting.mode2Cri	9c6973351e545cf5	0f2bd4269288f317	3fdf59cb835cd353	the CSI-IM entry is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-145	FiveGLean.TS38214.CsiReporting.mode2Cri	8ca88d7996d76e04	0f2bd4269288f317	3fdf59cb835cd353	the report contents are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-149	FiveGLean.TS38214.CsiNonPmi.singleRankAllowed	02fb3bd5ba53becf	3059632275050d3c	3869b543dbfe454b	the two parameters are missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-163	FiveGLean.TS38214.CsiReporting.enabledPorts	57cad160dcdc091c	6779e35040495edb	a776510820e2c25b	bitmap length is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-166	FiveGLean.TS38214.CsiReporting.enabledPorts	fb32ec8596820c43	6779e35040495edb	a776510820e2c25b	bitmap length is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-171	FiveGLean.TS38214.CsiSubConfigRules.i2RestrictionNeeded	2fccce7ff4ba0e6c	f29c7af0a79da376	6806935cb414d443	port subset condition is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-175	FiveGLean.TS38214.CsiReporting.subConfigResources	06f055389655184b	661f84d4e608c542	6754daf7f7db759b	list within the set is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-186	FiveGLean.TS38214.CsiReportRules.riResourcesValid	6d2a9e1d3596f352	8f89465837b14761	3c84491d17090d97	opaque exception flag
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-189	FiveGLean.TS38214.CsiReporting.liCodeword	90f836382a95d028	6316379f00e31ddf	1ac7d82d43e28d83	strongest layer is missing
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-191	FiveGLean.TS38214.CsiReportRules.liLayers	7b5a6bd819779340	7bed276764b818ce	a31b18892f3613af	strongest layer is missing
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-193	FiveGLean.TS38214.CsiReporting.mayAverage	e88d7f0ddfceee30	baf7b4cfe2cbb6a4	36191df1336b706b	ignores which indication the UE is provided with
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-194	FiveGLean.TS38214.CsiReporting.mayAverage	43949e84d3b11897	baf7b4cfe2cbb6a4	36191df1336b706b	ignores which indication the UE is provided with
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-195	FiveGLean.TS38214.CsiReporting.mayAverage	b8fe287965f4fbb8	baf7b4cfe2cbb6a4	36191df1336b706b	ignores which indication the UE is provided with
+link	38214-71032915-1d003c	hollow	REQ-38214-5.2.1.4.2-197	FiveGLean.TS38214.CsiReportRules.ssbriReportValid	e1e4e96e96fd3cb9	d45af401774063fe	1218479fd2f6ebd7	the PCI condition is missing
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-199	FiveGLean.TS38214.CsiReporting.ltmReportedBeams	907d24b9ff08cb5e	1ab6bec3876ced72	db125001eb743a13	counts one candidate cell too many with spCellInclusion
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-200	FiveGLean.TS38214.CsiReporting.ltmReportedBeams	226e7c0a99078444	1ab6bec3876ced72	db125001eb743a13	counts one candidate cell too many with spCellInclusion
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-203	FiveGLean.TS38214.CsiReporting.ltmReportedBeams	fc88001cca85aa9b	1ab6bec3876ced72	db125001eb743a13	counts one candidate cell too many with spCellInclusion
+link	38214-71032915-1d003c	wrong	REQ-38214-5.2.1.4.2-204	FiveGLean.TS38214.CsiReporting.ltmReportedBeams	3722dbca6f48b20f	1ab6bec3876ced72	db125001eb743a13	counts one candidate cell too many with spCellInclusion

@@ -81,9 +81,18 @@ def reportSlot (n' muDl muUl nUl muOffUl nDl muOffDl : Nat) : Int :=
       ((2 ^ muDl : Nat) : Int) / ((2 ^ (muOffUl + muOffDl) : Nat) : Int)
 
 /-- The first of the `N4` predicted slot intervals starts at `l = n + δ`. -/
-@[req "REQ-38214-5.2.1.4.2-101" "REQ-38214-5.2.1.4.2-102"]
 def firstPredictedSlot (n' muDl muUl nUl muOffUl nDl muOffDl : Nat) (delta : Int) : Int :=
   reportSlot n' muDl muUl nUl muOffUl nDl muOffDl + delta
+
+/-- The first predicted slot interval starts at `l = n + δ` where `δ ∈ {-n_CSI_ref, 0, 1, 2}` is
+the configured `predictionDelay`, `-n_CSI_ref` only with the capability. -/
+@[req "REQ-38214-5.2.1.4.2-101"]
+def predictedStartSlot (n' muDl muUl nUl muOffUl nDl muOffDl nCsiRef : Nat)
+    (negativeCapability : Bool) (delta : Int) : Option Int :=
+  if delta = 0 ∨ delta = 1 ∨ delta = 2 ∨
+      (delta = -(nCsiRef : Int) ∧ negativeCapability = true) then
+    some (firstPredictedSlot n' muDl muUl nUl muOffUl nDl muOffDl delta)
+  else none
 
 /-- Without cell offsets and with equal subcarrier spacings the reference is the uplink
 slot itself. -/

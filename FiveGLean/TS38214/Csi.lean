@@ -329,7 +329,7 @@ def subbandSizeChoices (nPrb : Nat) : Option (Nat × Nat) :=
 
 /-- The first sub-band has `NSB − N_start mod NSB` PRBs, the last has the remaining PRBs
 (`(N_start + N_size) mod NSB`, or `NSB` when that is 0) and all others have `NSB` PRBs. -/
-@[req "REQ-38214-5.2.1.4-069"]
+@[req "REQ-38214-5.2.1.4-069" "REQ-38214-5.2.1.4.2-074"]
 def subbandPartition (nStart nSize nsb : Nat) : List Nat :=
   let first := nsb - nStart % nsb
   let full := (nSize - first) / nsb

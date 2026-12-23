@@ -139,6 +139,7 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38212-10](F38212-10-dai-width-format-02.md) | TS 38.212 7.3.1.1.3, downlink assignment index | contradiction | low |
 | [F38214-1](F38214-1-restriction-vector-group.md) | TS 38.214 5.2.2.2.1a, `G_a(x1, x2)` | spec error | low |
 | [F38214-2](F38214-2-activated-tci-state-count.md) | TS 38.214 5.1.5, activation of TCI states | inconsistency | low |
+| [F38214-3](F38214-3-predicted-quantity-typo.md) | TS 38.214 5.2.1.4.2, predicted report with time instances | spec error | low |
 
 ### TS 29.222 (prefix F29222)
 

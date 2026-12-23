@@ -150,7 +150,6 @@ def usesDifferential (nrofReportedRS : Nat) (groupBased : Bool) : Bool :=
 
 /-- Number of beams in one report instance: two with group based reporting,
 else `nrofReportedRS` (clause 5.2.1.4.2). -/
-@[req "REQ-38214-5.2.1.4.2-041"]
 def reportedBeams (nrofReportedRS : Nat) (groupBased : Bool) : Nat :=
   if groupBased then 2 else nrofReportedRS
 
@@ -200,7 +199,6 @@ structure BeamReport where
 measured value, ties kept in input order, and the `n` different resource indices
 of the strongest beams are reported. Returns `none` if fewer than `n` beams were
 measured. -/
-@[req "REQ-38214-5.2.1.4.2-041"]
 def buildReportCore (absIdx : Int → Nat) (diffIdx : Int → Int → Nat) (n : Nat)
     (ms : List BeamMeas) : Option BeamReport :=
   let sorted := ms.mergeSort (fun a b => decide (b.val ≤ a.val))
