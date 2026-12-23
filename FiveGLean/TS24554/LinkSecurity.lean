@@ -59,8 +59,7 @@ structure SmcStart where
   deriving Repr, DecidableEq
 
 /-- The initiating UE (the target of the establishment) is addressed by the request. -/
-@[req "REQ-24554-7.2.10.2-001" "REQ-24554-7.2.10.2-002" "REQ-24554-7.2.10.2-003"
-  "REQ-24554-7.2.10.2-004"]
+@[req "REQ-24554-7.2.10.2-001" "REQ-24554-7.2.10.2-002" "REQ-24554-7.2.10.2-003"]
 def smcPrecondition (s : SmcStart) : Bool :=
   s.targetInfoMatches || (s.targetInfoAbsent && s.interestedInService)
 
@@ -82,7 +81,7 @@ inductive Key where
   "REQ-24554-7.2.10.2-014"]
 def initiatorKeys : KeyPath → List Key
   | .direct => [.nonce2, .knrpSess, .nrpek, .nrpik]
-  | .relayControlPlane => [.nonce2, .krelaySess, .krelayEnc, .krelayInt]
+  | .relayControlPlane => [.krelaySess, .krelayEnc, .krelayInt]
   | .relayUserPlane => [.knrpSess, .nrpek, .nrpik]
 
 @[req "REQ-24554-7.2.10.2-015" "REQ-24554-7.2.10.2-016" "REQ-24554-7.2.10.2-017"
@@ -115,40 +114,65 @@ structure SmcInput where
   lsbSessId : Nat := 0
   gpi : Bool := false
   eap : Bool := false
+  /-- The Nonce_2 received from the network over the control plane. -/
+  receivedNonce2 : Nat := 0
+  /-- The authentication method needs information sent to the peer. -/
+  authNeedsInfo : Bool := true
+  /-- Emergency service over a relay without security (security failed or peer known by PEI). -/
+  emergencyNull : Bool := false
   deriving Repr, DecidableEq
+
+/-- The algorithms the command indicates: null ones for unsecured emergency access. -/
+def commandAlgorithms (i : SmcInput) : Algorithms :=
+  if i.emergencyNull then ⟨0, 0⟩ else i.algorithms
 
 @[req "REQ-24554-7.2.10.2-019" "REQ-24554-7.2.10.2-020" "REQ-24554-7.2.10.2-021"
   "REQ-24554-7.2.10.2-022"]
 def buildCommand (i : SmcInput) : SmcCommand :=
-  { keyContainer := i.path == .direct && i.newKnrp,
+  { keyContainer := i.path == .direct && i.newKnrp && i.authNeedsInfo,
     msbKnrpId := i.newKnrp || i.receivedKey,
-    nonce2 := match i.path with
-      | .direct => some i.nonce
-      | .relayUserPlane => some i.freshness2
-      | .relayControlPlane => some i.nonce,
-    algorithms := i.algorithms, replayedCapabilities := i.capabilities,
+    nonce2 := if (commandAlgorithms i).integrity == 0 then none
+      else some (match i.path with
+        | .direct => i.nonce
+        | .relayUserPlane => i.freshness2
+        | .relayControlPlane => i.receivedNonce2),
+    algorithms := commandAlgorithms i, replayedCapabilities := i.capabilities,
     replayedPolicy := i.policy,
-    lsbSessId := if i.algorithms.integrity == 0 then none else some i.lsbSessId,
+    lsbSessId := if (commandAlgorithms i).integrity == 0 then none else some i.lsbSessId,
     gpi := i.gpi && i.path == .relayUserPlane, eap := i.eap && i.path == .relayControlPlane }
 
 @[req "REQ-24554-7.2.10.2-023" "REQ-24554-7.2.10.2-024" "REQ-24554-7.2.10.2-025"
   "REQ-24554-7.2.10.2-026"]
 theorem command_key_fields (i : SmcInput) :
     ((buildCommand i).msbKnrpId = (i.newKnrp || i.receivedKey)) ∧
-    (i.path = .relayUserPlane → (buildCommand i).nonce2 = some i.freshness2) := by
-  refine ⟨rfl, fun h => ?_⟩
-  simp [buildCommand, h]
+    (i.path = .relayUserPlane → (commandAlgorithms i).integrity ≠ 0 →
+      (buildCommand i).nonce2 = some i.freshness2) := by
+  refine ⟨rfl, fun h n => ?_⟩
+  simp [buildCommand, h, n]
 
-@[req "REQ-24554-7.2.10.2-027" "REQ-24554-7.2.10.2-028" "REQ-24554-7.2.10.2-029"
-  "REQ-24554-7.2.10.2-030"]
+@[req "REQ-24554-7.2.10.2-027" "REQ-24554-7.2.10.2-029" "REQ-24554-7.2.10.2-030"]
 theorem command_replays (i : SmcInput) :
-    (buildCommand i).algorithms = i.algorithms ∧
+    (buildCommand i).algorithms = commandAlgorithms i ∧
     (buildCommand i).replayedCapabilities = i.capabilities ∧
     (buildCommand i).replayedPolicy = i.policy := ⟨rfl, rfl, rfl⟩
 
+@[req "REQ-24554-7.2.10.2-028"]
+theorem command_emergency_null (i : SmcInput) (h : i.emergencyNull = true) :
+    (buildCommand i).algorithms = ⟨0, 0⟩ := by simp [buildCommand, commandAlgorithms, h]
+
 @[req "REQ-24554-7.2.10.2-031" "REQ-24554-7.2.10.2-032" "REQ-24554-7.2.10.2-033"]
-theorem command_optional_fields (i : SmcInput) (h : i.algorithms.integrity = 0) :
+theorem command_optional_fields (i : SmcInput) (h : (commandAlgorithms i).integrity = 0) :
     (buildCommand i).lsbSessId = none := by simp [buildCommand, h]
+
+/-- The two MSBs of the K_NRP ID are chosen so that the identifier is unused in the initiator. -/
+@[req "REQ-24554-7.2.10.2-004"]
+def freeMsb (used : List (BitVec 2)) : Option (BitVec 2) :=
+  ([0, 1, 2, 3] : List (BitVec 2)).find? fun b => !used.contains b
+
+theorem freeMsb_fresh (used : List (BitVec 2)) (b : BitVec 2) (h : freeMsb used = some b) :
+    used.contains b = false := by
+  have := List.find?_some h
+  simpa using this
 
 /-- The KNRP-sess ID is formed from the MSB received in the request and the own LSB, only
 when protection is not null. -/
@@ -197,7 +221,8 @@ def checkCommand (t : TargetSec) (m : SmcCommand) : Option Cause :=
   else if m.replayedCapabilities != t.sentCapabilities then some .securityCapabilitiesMismatch
   else if t.establishment && m.replayedPolicy != t.sentPolicy then
     some .securityCapabilitiesMismatch
-  else if m.lsbSessId.any (t.usedLsbIds.contains ·) then some .knrpSessIdConflict
+  else if t.establishment && m.lsbSessId.any (t.usedLsbIds.contains ·) then
+    some .knrpSessIdConflict
   else if t.authSyncFailure then some .synchronisationError
   else none
 
@@ -205,12 +230,23 @@ def checkCommand (t : TargetSec) (m : SmcCommand) : Option Cause :=
   "REQ-24554-7.2.10.3-017"]
 theorem accepted_command (t : TargetSec) (m : SmcCommand) (h : checkCommand t m = none) :
     m.replayedCapabilities = t.sentCapabilities ∧
-    m.lsbSessId.any (t.usedLsbIds.contains ·) = false := by
+    (t.establishment = true → m.replayedPolicy = t.sentPolicy ∧
+      m.lsbSessId.any (t.usedLsbIds.contains ·) = false) ∧
+    (m.algorithms.integrity ≠ 0 → t.integrityCheckOk = true) := by
   unfold checkCommand at h
   repeat' split at h
   all_goals try contradiction
-  refine ⟨by simp_all, ?_⟩
-  simp_all
+  refine ⟨by simp_all, fun e => ⟨by simp_all, by simp_all⟩, fun n => by simp_all⟩
+
+@[req "REQ-24554-7.2.10.5-005" "REQ-24554-7.2.10.5-006"]
+theorem altered_or_conflicting_rejected (t : TargetSec) (m : SmcCommand)
+    (h : checkCommand t m = some .securityCapabilitiesMismatch ∨
+      checkCommand t m = some .knrpSessIdConflict) :
+    m.replayedCapabilities ≠ t.sentCapabilities ∨ m.replayedPolicy ≠ t.sentPolicy ∨
+      m.lsbSessId.any (t.usedLsbIds.contains ·) = true := by
+  unfold checkCommand at h
+  repeat' split at h
+  all_goals simp_all
 
 /-- The keys the target derives once integrity is not null. -/
 @[req "REQ-24554-7.2.10.3-004" "REQ-24554-7.2.10.3-005" "REQ-24554-7.2.10.3-006"
@@ -236,11 +272,14 @@ theorem cipher_key_needs_ciphering (p : KeyPath) (a : Algorithms) (h : a.cipheri
 
 /-- A new root key is derived per path, and its identifier completed with two LSBs unique in
 the target. -/
-@[req "REQ-24554-7.2.10.3-018" "REQ-24554-7.2.10.3-019" "REQ-24554-7.2.10.3-020"
-  "REQ-24554-7.2.10.3-023"]
+@[req "REQ-24554-7.2.10.3-018" "REQ-24554-7.2.10.3-019" "REQ-24554-7.2.10.3-020"]
 def rootKey : KeyPath → String
   | .relayControlPlane => "KNR_ProSe"
   | _ => "KNRP"
+
+/-- A GPI in the command, over a relay link, gives the target its UP-PRUK and UP-PRUK ID. -/
+@[req "REQ-24554-7.2.10.3-023"]
+def derivesUpPruk (relayLink : Bool) (m : SmcCommand) : Bool := relayLink && m.gpi
 
 def freeLsb (used : List (BitVec 2)) : Option (BitVec 2) :=
   ([0, 1, 2, 3] : List (BitVec 2)).find? fun b => !used.contains b
@@ -334,9 +373,24 @@ theorem sessId_agree (a : Algorithms) (msb lsb : BitVec 8) (h : a.integrity ≠ 
 
 /-! ## Completion and rejection (7.2.10.4, 7.2.10.5) -/
 
+/-- What the initiator does on the COMPLETE message. -/
+structure SmcDone where
+  timer : Supervision
+  /-- The procedure that triggered security mode control goes on. -/
+  proceed : Bool
+  /-- The old security context of the target UE is deleted. -/
+  dropOldContext : Bool
+  deriving Repr, DecidableEq
+
+/-- T5089 stops; with a null integrity algorithm the message is not checked, otherwise it must
+pass the integrity check. -/
 @[req "REQ-24554-7.2.10.4-001" "REQ-24554-7.2.10.4-002" "REQ-24554-7.2.10.4-003"]
-def onComplete (integrityOk : Bool) : Supervision × Bool × Bool :=
-  (.idle, integrityOk, integrityOk)
+def onComplete (a : Algorithms) (integrityOk : Bool) : SmcDone :=
+  let ok := a.integrity == 0 || integrityOk
+  { timer := .idle, proceed := ok, dropOldContext := ok }
+
+theorem null_integrity_proceeds (a : Algorithms) (b : Bool) (h : a.integrity = 0) :
+    (onComplete a b).proceed = true := by simp [onComplete, h]
 
 structure SmcReject where
   cause : Cause
@@ -351,16 +405,33 @@ def rejectCommand (c : Cause) (establishment noTargetInfo : Bool) : SmcReject ×
   ({ cause := c, randAuts := c == .synchronisationError },
    !(establishment && noTargetInfo))
 
-@[req "REQ-24554-7.2.10.5-005" "REQ-24554-7.2.10.5-006" "REQ-24554-7.2.10.5-007"
-  "REQ-24554-7.2.10.5-008"]
+@[req "REQ-24554-7.2.10.5-007"]
 theorem reject_sync (e n : Bool) :
     (rejectCommand .synchronisationError e n).1.randAuts = true := rfl
 
-/-- The initiator drops the security context, and after a synchronisation failure on a
-relay link may fetch a fresh GPI. -/
+/-- What the initiator does on a reject. -/
+structure SmcRejectReaction where
+  timer : Supervision
+  deactivateSecurity : Bool := true
+  /-- The command is sent again with another LSB of the K_NRP-sess ID. -/
+  retransmitWithNewLsb : Bool := false
+  mayFetchGpi : Bool := false
+  abortTriggering : Bool := false
+  deriving Repr, DecidableEq
+
+/-- T5089 stops and security is deactivated; cause #9 retransmits the command (T5089
+restarts), cause #14 with RAND and AUTS over a relay link allows a fresh GPI, any other cause
+aborts the triggering procedure. -/
 @[req "REQ-24554-7.2.10.5-009" "REQ-24554-7.2.10.5-010"]
-def onSmcReject (r : SmcReject) (relayLink : Bool) : Supervision × Bool × Bool :=
-  (.idle, true, relayLink && r.cause == .synchronisationError && r.randAuts)
+def onSmcReject (r : SmcReject) (relayLink : Bool) : SmcRejectReaction :=
+  if r.cause == .knrpSessIdConflict then { timer := .start, retransmitWithNewLsb := true }
+  else if r.cause == .synchronisationError && r.randAuts && relayLink then
+    { timer := .idle, mayFetchGpi := true }
+  else { timer := .idle, abortTriggering := true }
+
+theorem lsb_conflict_retries (r : SmcReject) (b : Bool) (h : r.cause = .knrpSessIdConflict) :
+    (onSmcReject r b).abortTriggering = false ∧ (onSmcReject r b).timer = .start := by
+  simp [onSmcReject, h]
 
 @[req "REQ-24554-7.2.10.6.1-001" "REQ-24554-7.2.10.6.1-002" "REQ-24554-7.2.10.6.1-003"]
 def onT5089 (max : Nat) (s : Supervision) : Supervision := s.expire max
@@ -388,6 +459,8 @@ structure RekeyCtx where
   nullIntegrity : Bool := false
   wantNewKnrp : Bool := false
   relayLink : Bool := false
+  /-- The link is between a remote UE and a UE-to-network relay UE. -/
+  u2n : Bool := false
   networkAssisted : Bool := false
   validUpPruk : Bool := false
   prukIdIsNai : Bool := true
@@ -400,11 +473,12 @@ def mayRekey (c : RekeyCtx) : Bool := c.linkExists
 @[req "REQ-24554-7.2.11.2-003" "REQ-24554-7.2.11.2-004" "REQ-24554-7.2.11.2-005"
   "REQ-24554-7.2.11.2-006"]
 def buildRekey (c : RekeyCtx) : RekeyRequest :=
-  let pruk := c.validUpPruk && c.relayLink && c.networkAssisted
-  { keyContainer := !(c.relayLink && c.networkAssisted) && !c.nullIntegrity,
+  let relayed := c.u2n || (c.relayLink && c.networkAssisted)
+  let pruk := c.validUpPruk && relayed
+  { keyContainer := !relayed && !c.nullIntegrity,
     nonce1 := !c.nullIntegrity, capabilities := c.capabilities,
     msbSessId := !c.nullIntegrity,
-    reauthentication := c.wantNewKnrp && !(c.relayLink && c.networkAssisted),
+    reauthentication := c.wantNewKnrp && !relayed,
     userKeyId := pruk, hplmn := pruk && !c.prukIdIsNai }
 
 @[req "REQ-24554-7.2.11.2-007" "REQ-24554-7.2.11.2-008" "REQ-24554-7.2.11.2-009"
