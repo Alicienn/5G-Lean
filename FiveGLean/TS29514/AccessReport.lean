@@ -278,7 +278,7 @@ inductive MultiAccessChange where
 
 /-- The `ACCESS_TYPE_CHANGE` notification. -/
 structure AccessTypeReport where
-  access : AccessType
+  accessType : AccessType
   anGwAddr : Option String
   addAccessInfo : Option AccessType := none
   relAccessInfo : Option AccessType := none
@@ -287,7 +287,7 @@ structure AccessTypeReport where
 /-- The report: the additional and released access attributes only exist with `ATSSS`. -/
 def accessTypeReport (atsss : Bool) (current : AccessType) (gateway : Option String)
     (change : Option MultiAccessChange) : AccessTypeReport :=
-  let base : AccessTypeReport := { access := current, anGwAddr := gateway }
+  let base : AccessTypeReport := { accessType := current, anGwAddr := gateway }
   match atsss, change with
   | true, some (.first second) => { base with addAccessInfo := second }
   | true, some (.added a) => { base with addAccessInfo := some a }
@@ -299,7 +299,7 @@ def accessTypeReport (atsss : Bool) (current : AccessType) (gateway : Option Str
   "REQ-29514-4.2.3.2-049"]
 theorem access_type_reported (atsss : Bool) (c : AccessType) (g : Option String)
     (m : Option MultiAccessChange) :
-    (accessTypeReport atsss c g m).access = c ∧ (accessTypeReport atsss c g m).anGwAddr = g := by
+    (accessTypeReport atsss c g m).accessType = c ∧ (accessTypeReport atsss c g m).anGwAddr = g := by
   unfold accessTypeReport
   split <;> exact ⟨rfl, rfl⟩
 
@@ -307,11 +307,11 @@ theorem access_type_reported (atsss : Bool) (c : AccessType) (g : Option String)
 @[req "REQ-29514-4.2.5.2-012" "REQ-29514-4.2.5.2-014" "REQ-29514-4.2.6.2-018"
   "REQ-29514-4.2.6.2-019"]
 theorem access_type_notified (c : AccessType) (g : Option String) :
-    (accessTypeReport false c g none) = { access := c, anGwAddr := g } := rfl
+    (accessTypeReport false c g none) = { accessType := c, anGwAddr := g } := rfl
 
 @[req "REQ-29514-4.2.6.3-023" "REQ-29514-4.2.6.3-024"]
 theorem access_type_at_subscription (atsss : Bool) (c : AccessType) (g : Option String) :
-    (accessTypeReport atsss c g none) = { access := c, anGwAddr := g } := by
+    (accessTypeReport atsss c g none) = { accessType := c, anGwAddr := g } := by
   cases atsss <;> rfl
 
 /-- A first report with both accesses carries the second one in `addAccessInfo`. -/

@@ -150,7 +150,7 @@ structure AuthSubscription where
   encTopcKey : Option String := none
   hssGroupId : Option String := none
   vectorGenerationInHss : Option Bool := none
-  n5gcDeviceAuthMethod : Option AuthMethod := none
+  n5gcAuthMethod : Option AuthMethod := none
   rgAuthenticationInd : Bool := false
   supi : Option String := none
   akmaAllowed : Bool := false
@@ -189,7 +189,7 @@ def AuthSubscription.hssMethodOk (a : AuthSubscription) : Bool :=
 device behind a cable RG. -/
 @[req "REQ-29505-5.4.2.2-001" "REQ-29505-5.4.2.2-012"]
 def AuthSubscription.methodFor (a : AuthSubscription) (fiveGCapable : Bool) : Option AuthMethod :=
-  if fiveGCapable then some a.authenticationMethod else a.n5gcDeviceAuthMethod
+  if fiveGCapable then some a.authenticationMethod else a.n5gcAuthMethod
 
 /-- The OPc used: the stored value when present, else derived from OP and K. -/
 @[req "REQ-29505-5.4.2.2-008"]

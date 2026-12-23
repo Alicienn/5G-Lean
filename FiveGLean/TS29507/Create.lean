@@ -98,7 +98,7 @@ structure UeContext where
   ueSliceMbrs : List (Snssai × Ambr) := []
   nwdafDatas : List String := []
   targetSnssais : Option (List Snssai) := none
-  enrgSavInd : Option Bool := none
+  enrgSavInd : Option Nat := none
 
 /-- `PolicyAssociationRequest`: the request body. -/
 structure Request extends UeContext where

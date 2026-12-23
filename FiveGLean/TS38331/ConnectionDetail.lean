@@ -289,6 +289,33 @@ def enhancedPosReselection (hopping aggregated additional : Bool) : List String 
       ++ (if additional then ["srs-PosRRC-InactiveAggBW-AdditionalCarriers"] else [])
   else []
 
+/-- What the cell change rules of the resume procedure look at. -/
+structure ResumeCellChange where
+  /-- T319 or T302 runs, or an SDT procedure is ongoing. -/
+  pending : Bool := false
+  t390 : Bool := false
+  srsInactive : Bool := false
+  validityArea : Bool := false
+  srsOngoing : Bool := false
+  inside : Bool := true
+  sameArea : Bool := true
+  autonomousTa : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The `if` / `else if` chain of clause 5.3.13.6: the positioning rules only
+apply when no request is pending and T390 does not run. -/
+def onCellChange (c : ResumeCellChange) : CellChangeOutcome × List PosStep :=
+  if c.pending then (cellChangeInResume true c.t390, [])
+  else if c.t390 then (cellChangeInResume false true, [])
+  else if c.srsInactive then (.nothing, reselectWithPosSrs)
+  else if c.validityArea && c.srsOngoing then
+    (.nothing, validityArea c.inside c.sameArea c.autonomousTa)
+  else (.nothing, [])
+
+theorem pending_takes_precedence (c : ResumeCellChange) (h : c.pending = true) :
+    onCellChange c = (.goIdle "RRC Resume failure", []) := by
+  simp [onCellChange, cellChangeInResume, h]
+
 /-! ## The record of a failed request (5.3.3.7, 5.3.13.5) -/
 
 structure FailRecord where
@@ -384,8 +411,16 @@ theorem short_id_by_default (f s : Nat) :
     resumeRequest false f s = ⟨"RRCResumeRequest", s⟩ := rfl
 
 /-- These parts of the inactive context are not restored before sending. -/
-@[req "REQ-38331-5.3.13.3-006" "REQ-38331-5.3.13.3-007" "REQ-38331-5.3.13.3-008"]
 def notYetRestored : List String := ["masterCellGroup", "mrdc-SecondaryCellGroup", "pdcp-Config"]
+
+/-- What of the stored context comes back before the request is sent. -/
+def restoredAtRequest (stored : List String) : List String :=
+  stored.filter (!notYetRestored.contains ·)
+
+@[req "REQ-38331-5.3.13.3-006" "REQ-38331-5.3.13.3-007" "REQ-38331-5.3.13.3-008"]
+theorem excluded_not_restored (stored : List String) (p : String) (h : p ∈ notYetRestored) :
+    p ∉ restoredAtRequest stored := by
+  simp [restoredAtRequest, h]
 
 @[req "REQ-38331-5.3.13.3-009" "REQ-38331-5.3.13.3-010" "REQ-38331-5.3.13.3-011"]
 def resumeMacI (mac : Nat) : Nat := mac % 2 ^ 16
@@ -402,6 +437,40 @@ inductive SecurityStep where
   "REQ-38331-5.3.13.3-015"]
 def resumeSecurity : List SecurityStep :=
   [.deriveKgnb, .deriveAsKeys, .applyIntegrity, .applyCiphering]
+
+/-! ### The request as a whole -/
+
+inductive RequestStep where
+  | select (request : ResumeRequest)
+  | restoreContext (parts : List String)
+  | setMacI (mac : Nat)
+  | security (step : SecurityStep)
+  | reestablishPdcpSrb1
+  | resumeSrb1
+  | restoreSdtBearers (bearers : List Nat)
+  | submit
+  deriving Repr, DecidableEq
+
+/-- Clause 5.3.13.3 in order; `sdt` lists the bearers configured for SDT when
+the resume is for small data. -/
+def requestSteps (useFull : Bool) (fullIRnti shortIRnti mac : Nat) (stored : List String)
+    (sdt : Option (List Nat)) : List RequestStep :=
+  [.select (resumeRequest useFull fullIRnti shortIRnti),
+    .restoreContext (restoredAtRequest stored), .setMacI (resumeMacI mac)]
+    ++ resumeSecurity.map .security ++ [.reestablishPdcpSrb1, .resumeSrb1]
+    ++ (match sdt with
+      | some l => [.restoreSdtBearers l]
+      | none => [])
+    ++ [.submit]
+
+/-- Integrity protection and ciphering are configured before SRB1 is resumed
+and before the request is submitted. -/
+theorem protection_before_submit (u : Bool) (f s m : Nat) (c : List String)
+    (sdt : Option (List Nat)) :
+    (requestSteps u f s m c sdt).idxOf (.security .applyCiphering)
+      < (requestSteps u f s m c sdt).idxOf .resumeSrb1 ∧
+    (requestSteps u f s m c sdt).getLast? = some .submit := by
+  cases sdt <;> simp [requestSteps, resumeSecurity, List.idxOf_cons]
 
 /-! ## Receiving `RRCResume` (5.3.13.4) -/
 
@@ -433,9 +502,19 @@ theorem restore_only_on_request (m : ResumeMsg) :
   obtain ⟨f, a, b⟩ := m
   cases f <;> cases a <;> cases b <;> decide
 
-/-- Restored SCells start deactivated. -/
+/-- The restored SCells, with whether each is activated: none is. -/
+def restoredSCells (m : ResumeMsg) (scells : List Nat) : List (Nat × Bool) :=
+  if m.fullConfig then [] else scells.map (·, false)
+
 @[req "REQ-38331-5.3.13.4-011"]
-def restoredSCellState : String := "deactivated"
+theorem restored_scells_deactivated (m : ResumeMsg) (scells : List Nat) :
+    ∀ c ∈ restoredSCells m scells, c.2 = false := by
+  intro c hc
+  unfold restoredSCells at hc
+  split at hc
+  · simp at hc
+  · obtain ⟨_, -, rfl⟩ := List.mem_map.mp hc
+    rfl
 
 @[req "REQ-38331-5.3.13.4-003" "REQ-38331-5.3.13.4-005" "REQ-38331-5.3.13.4-006"]
 def resumeTimerSteps (t319a t331 : Bool) : List Step :=
@@ -490,15 +569,6 @@ def resumeExtras (appLayer remoteUe sidelink : Bool) : List String :=
   (if appLayer then ["appLayerMeasConfig"] else [])
     ++ (if remoteUe then ["sl-L2RemoteUE-Config"] else [])
     ++ (if sidelink then ["sl-ConfigDedicatedNR"] else [])
-
-/-! ## RNA update and other exits from `RRC_INACTIVE` -/
-
-@[req "REQ-38331-5.3.13.8-004" "REQ-38331-5.3.13.8-005" "REQ-38331-5.3.13.12-001"
-  "REQ-38331-5.3.13.12-002"]
-def leaveInactiveOther : String := "other"
-
-@[req "REQ-38331-5.3.13.11-001" "REQ-38331-5.3.13.11-002"]
-def unableToComply : String := "RRC Resume failure"
 
 /-! ## Examples -/
 

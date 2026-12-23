@@ -170,11 +170,6 @@ def receives (rnti : Nat) (stopped : List Nat) : Bool := !stopped.contains rnti
 def mrbWanted (sessionOngoing interested inArea capable : Bool) : Bool :=
   sessionOngoing && interested && inArea && capable
 
-/-- A multicast MRB may be modified on moving to a cell where its PDCP COUNT
-is synchronised within the RNA. -/
-@[req "REQ-38331-5.10.3.1-002"]
-def mayModify (countSynchronised : Bool) : Bool := countSynchronised
-
 /-! ## MBS interest (5.9.4) -/
 
 structure Session where

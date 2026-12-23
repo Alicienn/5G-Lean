@@ -91,8 +91,8 @@ structure DefaultQos where
 structure ChargingInformation where
   primaryChfAddress : String
   secondaryChfAddress : Option String := none
-  chfInstanceId : Option String := none
-  chfSetId : Option String := none
+  primaryChfInstanceId : Option String := none
+  primaryChfSetId : Option String := none
   deriving DecidableEq, Repr
 
 /-- Access network charging identifier of the default QoS flow. -/
@@ -154,7 +154,7 @@ structure SmPolicyContextData where
   chargingCharacteristics : Option String := none
   accNetChId : Option AccNetChId := none
   chargEntityAddr : Option String := none
-  psDataOffStatus : Bool := false
+  threeGppPsDataOffStatus : Bool := false
   refQosIndication : Bool := false
   userLocationInfo : Option String := none
   sliceInfo : Option String := none

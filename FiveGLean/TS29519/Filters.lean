@@ -197,7 +197,7 @@ def anyUeGroup : String := "AnyUE"
 
 /-- `subscriber-categories`: all of them. -/
 @[req "REQ-29519-6.2.5.3.1-006"]
-def influenceCategories (cats : List String) : Criterion := .allOf "subscriberCat" cats
+def influenceCategories (cats : List String) : Criterion := .allOf "subscriberCatList" cats
 
 /-! ## Influence Data subscriptions (6.2.7) -/
 
@@ -388,7 +388,7 @@ subscriptions; one of the two is present. -/
 def policySubsCriteria (monResources : Option (List String)) (ueId : Option String) :
     Option (List Criterion) :=
   if monResources.isNone && ueId.isNone then none
-  else some ((monResources.map (Criterion.oneOf "monitoredResourceUri")).toList ++
+  else some ((monResources.map (Criterion.oneOf "monitoredResourceUris")).toList ++
     (ueId.map fun u => Criterion.oneOf "ueId" [u]).toList)
 
 /-- Without `data-subset-names` all the policy data subsets are returned. -/

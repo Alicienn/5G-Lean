@@ -271,7 +271,9 @@ theorem daps_releases_source (d : Bool) :
 
 @[req "REQ-38331-5.3.7.2-063" "REQ-38331-5.3.7.2-064"
   "REQ-38331-5.3.7.2-065"]
-def relayReleases : List Extra := [.relayUeConfig, .remoteUeConfig, .srapEntity]
+def relayReleases (relayUe remoteUe srap : Bool) : List Extra :=
+  (if relayUe then [.relayUeConfig] else []) ++ (if remoteUe then [.remoteUeConfig] else [])
+    ++ (if srap then [.srapEntity] else [])
 
 structure PathConfig where
   ncr : Bool := false
@@ -352,9 +354,6 @@ theorem one_recovery (c : CellCtx) :
       (.performLtmSwitch ∈ onSelectedCell c → .sendRequest ∉ onSelectedCell c) := by
   obtain ⟨a, b, r, t⟩ := c
   cases a <;> cases b <;> cases r <;> cases t <;> decide
-
-@[req "REQ-38331-5.3.7.3-008" "REQ-38331-5.3.7.3-009"]
-def onInterRatCell : String := "RRC_IDLE with release cause 'RRC connection failure'"
 
 @[req "REQ-38331-5.3.7.3-010" "REQ-38331-5.3.7.3-011"
   "REQ-38331-5.3.7.3-016" "REQ-38331-5.3.7.3-017"]

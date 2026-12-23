@@ -365,7 +365,7 @@ structure QosMonReport where
 
 /-- `CapabilityReport`: whether QoS monitoring of a type is supported. -/
 structure CapabilityReport where
-  supported : Bool
+  capReport : Bool
   capType : String := "PACKET_DELAY"
   deriving DecidableEq, Repr
 
@@ -488,7 +488,7 @@ theorem batReport_content {q : Option TscQosReq} {o : Int} {p : Option Nat}
 def capabilityNotificationReport (supported : Bool) (all affected : List Nat) :
     EventNotification :=
   { event := .qosMonCapRepo, flowIds := affectedFlows all affected,
-    qosMonCapRepos := [("PACKET_DELAY", { supported })] }
+    qosMonCapRepos := [("PACKET_DELAY", { capReport := supported })] }
 
 theorem reports_valid (s : Bool) (a f : List Nat) (u : AccumulatedUsage) :
     (capabilityNotificationReport s a f).valid = true ∧

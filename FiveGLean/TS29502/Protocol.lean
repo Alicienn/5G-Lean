@@ -131,7 +131,7 @@ def uriVariables : String → List String
   | _ => []
 
 @[req "REQ-29502-6.1.3.7.2-001"]
-def callbackUriVariables : List String := ["statusNotificationUri", "vsmfPduSessionUri"]
+def callbackUriVariables : List String := ["vsmfPduSessionUri", "ismfPduSessionUri"]
 
 /-! ### Retries, clause 6.1.2.5 -/
 

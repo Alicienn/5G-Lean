@@ -30,7 +30,7 @@ def rsrqAssumptions (twoPorts wideband : Bool) : Nat × Bool := (if twoPorts the
 def widebandAllowed (flag : Bool) (allowedBandwidthRb : Nat) : Bool :=
   !flag || decide (50 ≤ allowedBandwidthRb)
 
-@[req "REQ-38331-6.3.2-199" "REQ-38331-6.3.2-200" "REQ-38331-6.3.2-201"]
+@[req "REQ-38331-6.3.2-199" "REQ-38331-6.3.2-200"]
 def measuredBand (objectBand : Nat) (_pscellThere : Bool) : Nat := objectBand
 
 /-- Without `rmtc-SubframeOffset` the UE draws one uniformly from the period. -/

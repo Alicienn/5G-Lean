@@ -916,30 +916,32 @@ def CustomHeaderName.toString : CustomHeaderName → String
   | .nrfUriCallback => "3gpp-Sbi-Nrf-Uri-Callback"
   | .nfPeerInfo => "3gpp-Sbi-NF-Peer-Info"
 
-/-- Canonical ABNF rule name for each custom header (clause 5.2.3.1). -/
+/-- ABNF rule name of each custom header (clause 5.2.3.1), as in the ABNF file of the
+specification. The discovery headers are a family named after their query parameter and
+have no rule of their own. -/
 @[req "REQ-29500-5.2.3.1-022" "REQ-29500-5.2.3.1-023"]
-def CustomHeaderName.abnfRuleName : CustomHeaderName → String
-  | .messagePriority => "Sbi-Message-Priority-Header"
-  | .callback => "Sbi-Callback-Header"
-  | .targetApiRoot => "Sbi-Target-apiRoot-Header"
-  | .scpApiRoot => "Sbi-Scp-ApiRoot-Header"
-  | .routingBinding => "Sbi-Routing-Binding-Header"
-  | .binding => "Sbi-Binding-Header"
-  | .discoveryPrefix => "Sbi-Discovery-Header"
-  | .producerId => "Sbi-Producer-Id-Header"
-  | .oci => "Sbi-Oci-Header"
-  | .lci => "Sbi-Lci-Header"
-  | .clientCredentials => "Sbi-Client-Credentials-Header"
-  | .sourceNfClientCredentials => "Sbi-Source-NF-Client-Credentials-Header"
-  | .nrfUri => "Sbi-Nrf-Uri-Header"
-  | .targetNfId => "Sbi-Target-Nf-Id-Header"
-  | .maxForwardHops => "Sbi-Max-Forward-Hops-Header"
-  | .originatingNetworkId => "Sbi-Originating-Network-Id-Header"
-  | .accessScope => "Sbi-Access-Scope-Header"
-  | .accessToken => "Sbi-Access-Token-Header"
-  | .targetNfGroupId => "Sbi-Target-Nf-Group-Id-Header"
-  | .nrfUriCallback => "Sbi-Nrf-Uri-Callback-Header"
-  | .nfPeerInfo => "Sbi-NF-Peer-Info-Header"
+def CustomHeaderName.abnfRuleName : CustomHeaderName → Option String
+  | .messagePriority => some "Sbi-Message-Priority-Header"
+  | .callback => some "Sbi-Callback-Header"
+  | .targetApiRoot => some "Sbi-Target-apiRoot-Header"
+  | .scpApiRoot => some "Sbi-Scp-ApiRoot-Header"
+  | .routingBinding => some "Sbi-Routing-Binding-Header"
+  | .binding => some "Sbi-Binding-Header"
+  | .discoveryPrefix => none
+  | .producerId => some "Sbi-Producer-Id-Header"
+  | .oci => some "Sbi-Oci-Header"
+  | .lci => some "Sbi-Lci-Header"
+  | .clientCredentials => some "Sbi-Client-Credentials-Header"
+  | .sourceNfClientCredentials => some "Sbi-Source-NF-Client-Credentials-Header"
+  | .nrfUri => some "Sbi-Nrf-Uri-Header"
+  | .targetNfId => some "Sbi-Target-Nf-Id-Header"
+  | .maxForwardHops => some "Sbi-Max-Forward-Hops-Header"
+  | .originatingNetworkId => some "Sbi-Originating-Network-Id-Header"
+  | .accessScope => some "Sbi-Access-Scope-Header"
+  | .accessToken => some "Sbi-Access-Token-Header"
+  | .targetNfGroupId => some "Sbi-Target-Nf-Group-Id-Header"
+  | .nrfUriCallback => some "Sbi-Nrf-Uri-Callback-Header"
+  | .nfPeerInfo => some "Sbi-NF-Peer-Info-Header"
 
 /-- Complete list of all 21 mandatory custom headers (Table 5.2.3.2.1-1). -/
 @[req "REQ-29500-5.2.3.2.1-001"]
@@ -955,7 +957,7 @@ theorem mandatoryCustomHeaders_nodup : mandatoryCustomHeaders.Nodup := by decide
 theorem mandatoryCustomHeaders_prefix :
     mandatoryCustomHeaders.all (fun h => strHasPrefix h.toString "3gpp-Sbi-") = true := by decide
 theorem mandatoryCustomHeaders_rule_names :
-    mandatoryCustomHeaders.all (fun h => followsSbiRuleNaming h.abnfRuleName) = true := by decide
+    mandatoryCustomHeaders.all (fun h => h.abnfRuleName.all followsSbiRuleNaming) = true := by decide
 
 /-! ## Clause 5.2.3.2.2: `3gpp-Sbi-Message-Priority` -/
 

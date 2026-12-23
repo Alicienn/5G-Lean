@@ -166,6 +166,7 @@ theorem table29B_rows_0 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-29B, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-1346" "REQ-38212-7.3.1.1.2-1347" "REQ-38212-7.3.1.1.2-1348" "REQ-38212-7.3.1.1.2-1349"]
 theorem table29B_rows_1 :
     ([(sriTable 5 2)[4]? == some [4],
      (sriTable 6 2)[4]? == some [4],
@@ -184,156 +185,26 @@ theorem table29B_rows_1 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-29B, row group 2. -/
-@[req "REQ-38212-7.3.1.1.2-1350" "REQ-38212-7.3.1.1.2-1353" "REQ-38212-7.3.1.1.2-1355" "REQ-38212-7.3.1.1.2-1357"]
+@[req "REQ-38212-7.3.1.1.2-1350" "REQ-38212-7.3.1.1.2-1351" "REQ-38212-7.3.1.1.2-1352"]
 theorem table29B_rows_2 :
     ([(sriTable 5 2).length == 15 && decide (2 ^ sriBits 5 2 == 16),
      (sriTable 6 2)[20]? == (combos 6 2)[14]? && 14 < (combos 6 2).length,
-     (sriTable 8 2)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length,
-     (sriTable 6 2).length == 21 && decide (2 ^ sriBits 6 2 == 32),
+     (sriTable 8 2)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-1353" "REQ-38212-7.3.1.1.2-1354" "REQ-38212-7.3.1.1.2-1355" "REQ-38212-7.3.1.1.2-1356"]
+theorem table29B_rows_3 :
+    ([(sriTable 6 2).length == 21 && decide (2 ^ sriBits 6 2 == 32),
      (sriTable 7 2)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length,
      (sriTable 7 2).length == 28 && decide (2 ^ sriBits 7 2 == 32),
-     (sriTable 8 2)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length,
-     (sriTable 8 2).length == 36 && decide (2 ^ sriBits 8 2 == 64)] : List Bool).all id = true := by
+     (sriTable 8 2)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-29B-1, row group 0. -/
-theorem table29BC_rows_0 :
-    ([(combos 5 2)[0]? == some [0, 1],
-     (combos 6 2)[0]? == some [0, 1],
-     (combos 7 2)[0]? == some [0, 1],
-     (combos 8 2)[0]? == some [0, 1],
-     (combos 5 2)[1]? == some [0, 2],
-     (combos 6 2)[1]? == some [0, 2],
-     (combos 7 2)[1]? == some [0, 2],
-     (combos 8 2)[1]? == some [0, 2],
-     (combos 5 2)[2]? == some [0, 3],
-     (combos 6 2)[2]? == some [0, 3],
-     (combos 7 2)[2]? == some [0, 3],
-     (combos 8 2)[2]? == some [0, 3],
-     (combos 5 2)[3]? == some [0, 4],
-     (combos 6 2)[3]? == some [0, 4],
-     (combos 7 2)[3]? == some [0, 4],
-     (combos 8 2)[3]? == some [0, 4]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-29B-1, row group 1. -/
-theorem table29BC_rows_1 :
-    ([(combos 5 2)[4]? == some [1, 2],
-     (combos 6 2)[4]? == some [0, 5],
-     (combos 7 2)[4]? == some [0, 5],
-     (combos 8 2)[4]? == some [0, 5],
-     (combos 5 2)[5]? == some [1, 3],
-     (combos 6 2)[5]? == some [1, 2],
-     (combos 7 2)[5]? == some [0, 6],
-     (combos 8 2)[5]? == some [0, 6],
-     (combos 5 2)[6]? == some [1, 4],
-     (combos 6 2)[6]? == some [1, 3],
-     (combos 7 2)[6]? == some [1, 2],
-     (combos 8 2)[6]? == some [0, 7],
-     (combos 5 2)[7]? == some [2, 3],
-     (combos 6 2)[7]? == some [1, 4],
-     (combos 7 2)[7]? == some [1, 3],
-     (combos 8 2)[7]? == some [1, 2]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-29B-1, row group 2. -/
-theorem table29BC_rows_2 :
-    ([(combos 5 2)[8]? == some [2, 4],
-     (combos 6 2)[8]? == some [1, 5],
-     (combos 7 2)[8]? == some [1, 4],
-     (combos 8 2)[8]? == some [1, 3],
-     (combos 5 2)[9]? == some [3, 4],
-     (combos 6 2)[9]? == some [2, 3],
-     (combos 7 2)[9]? == some [1, 5],
-     (combos 8 2)[9]? == some [1, 4],
-     (combos 5 2)[10]? == none,
-     (combos 6 2)[10]? == some [2, 4],
-     (combos 7 2)[10]? == some [1, 6],
-     (combos 8 2)[10]? == some [1, 5],
-     (combos 5 2)[11]? == none,
-     (combos 6 2)[11]? == some [2, 5],
-     (combos 7 2)[11]? == some [2, 3],
-     (combos 8 2)[11]? == some [1, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-29B-1, row group 3. -/
-theorem table29BC_rows_3 :
-    ([(combos 5 2)[12]? == none,
-     (combos 6 2)[12]? == some [3, 4],
-     (combos 7 2)[12]? == some [2, 4],
-     (combos 8 2)[12]? == some [1, 7],
-     (combos 5 2)[13]? == none,
-     (combos 6 2)[13]? == some [3, 5],
-     (combos 7 2)[13]? == some [2, 5],
-     (combos 8 2)[13]? == some [2, 3],
-     (combos 5 2)[14]? == none,
-     (combos 6 2)[14]? == some [4, 5],
-     (combos 7 2)[14]? == some [2, 6],
-     (combos 8 2)[14]? == some [2, 4],
-     (combos 5 2)[15]? == none,
-     (combos 6 2)[15]? == none,
-     (combos 7 2)[15]? == some [3, 4],
-     (combos 8 2)[15]? == some [2, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-29B-1, row group 4. -/
-theorem table29BC_rows_4 :
-    ([(combos 5 2)[16]? == none,
-     (combos 6 2)[16]? == none,
-     (combos 7 2)[16]? == some [3, 5],
-     (combos 8 2)[16]? == some [2, 6],
-     (combos 5 2)[17]? == none,
-     (combos 6 2)[17]? == none,
-     (combos 7 2)[17]? == some [3, 6],
-     (combos 8 2)[17]? == some [2, 7],
-     (combos 5 2)[18]? == none,
-     (combos 6 2)[18]? == none,
-     (combos 7 2)[18]? == some [4, 5],
-     (combos 8 2)[18]? == some [3, 4],
-     (combos 5 2)[19]? == none,
-     (combos 6 2)[19]? == none,
-     (combos 7 2)[19]? == some [4, 6],
-     (combos 8 2)[19]? == some [3, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-29B-1, row group 5. -/
-theorem table29BC_rows_5 :
-    ([(combos 5 2)[20]? == none,
-     (combos 6 2)[20]? == none,
-     (combos 7 2)[20]? == some [5, 6],
-     (combos 8 2)[20]? == some [3, 6],
-     (combos 5 2)[21]? == none,
-     (combos 6 2)[21]? == none,
-     (combos 7 2)[21]? == none,
-     (combos 8 2)[21]? == some [3, 7],
-     (combos 5 2)[22]? == none,
-     (combos 6 2)[22]? == none,
-     (combos 7 2)[22]? == none,
-     (combos 8 2)[22]? == some [4, 5],
-     (combos 5 2)[23]? == none,
-     (combos 6 2)[23]? == none,
-     (combos 7 2)[23]? == none,
-     (combos 8 2)[23]? == some [4, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-29B-1, row group 6. -/
-theorem table29BC_rows_6 :
-    ([(combos 5 2)[24]? == none,
-     (combos 6 2)[24]? == none,
-     (combos 7 2)[24]? == none,
-     (combos 8 2)[24]? == some [4, 7],
-     (combos 5 2)[25]? == none,
-     (combos 6 2)[25]? == none,
-     (combos 7 2)[25]? == none,
-     (combos 8 2)[25]? == some [5, 6],
-     (combos 5 2)[26]? == none,
-     (combos 6 2)[26]? == none,
-     (combos 7 2)[26]? == none,
-     (combos 8 2)[26]? == some [5, 7],
-     (combos 5 2)[27]? == none,
-     (combos 6 2)[27]? == none,
-     (combos 7 2)[27]? == none,
-     (combos 8 2)[27]? == some [6, 7]] : List Bool).all id = true := by
+/-- Table 7.3.1.1.2-29B, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-1357"]
+theorem table29B_rows_4 :
+    ([(sriTable 8 2).length == 36 && decide (2 ^ sriBits 8 2 == 64)] : List Bool).all id = true := by
   decide +kernel
 
 /-- Table 7.3.1.1.2-30, row group 0. -/
@@ -460,6 +331,7 @@ theorem table30B_rows_0 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-30B, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-1490" "REQ-38212-7.3.1.1.2-1491" "REQ-38212-7.3.1.1.2-1492" "REQ-38212-7.3.1.1.2-1493"]
 theorem table30B_rows_1 :
     ([(sriTable 5 3)[4]? == some [4],
      (sriTable 6 3)[4]? == some [4],
@@ -478,309 +350,49 @@ theorem table30B_rows_1 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-30B, row group 2. -/
-@[req "REQ-38212-7.3.1.1.2-1502"]
+@[req "REQ-38212-7.3.1.1.2-1494" "REQ-38212-7.3.1.1.2-1495" "REQ-38212-7.3.1.1.2-1496"]
 theorem table30B_rows_2 :
     ([(sriTable 5 3)[15]? == (combos 5 3)[0]? && 0 < (combos 5 3).length,
      (sriTable 6 3)[20]? == (combos 6 2)[14]? && 14 < (combos 6 2).length,
-     (sriTable 8 3)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length,
-     (sriTable 6 3)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
-     (sriTable 7 3)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length,
-     (sriTable 5 3)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
+     (sriTable 8 3)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-1497" "REQ-38212-7.3.1.1.2-1498"]
+theorem table30B_rows_3 :
+    ([(sriTable 6 3)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
+     (sriTable 7 3)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-1499" "REQ-38212-7.3.1.1.2-1500" "REQ-38212-7.3.1.1.2-1501"]
+theorem table30B_rows_4 :
+    ([(sriTable 5 3)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
      (sriTable 7 3)[28]? == (combos 7 3)[0]? && 0 < (combos 7 3).length,
-     (sriTable 8 3)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length,
-     (sriTable 5 3).length == 25 && decide (2 ^ sriBits 5 3 == 32),
+     (sriTable 8 3)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-1502" "REQ-38212-7.3.1.1.2-1503" "REQ-38212-7.3.1.1.2-1504"]
+theorem table30B_rows_5 :
+    ([(sriTable 5 3).length == 25 && decide (2 ^ sriBits 5 3 == 32),
      (sriTable 6 3)[40]? == (combos 6 3)[19]? && 19 < (combos 6 3).length,
      (sriTable 8 3)[36]? == (combos 8 3)[0]? && 0 < (combos 8 3).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-30B, row group 3. -/
-@[req "REQ-38212-7.3.1.1.2-1505" "REQ-38212-7.3.1.1.2-1507" "REQ-38212-7.3.1.1.2-1509"]
-theorem table30B_rows_3 :
+/-- Table 7.3.1.1.2-30B, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-1505" "REQ-38212-7.3.1.1.2-1506" "REQ-38212-7.3.1.1.2-1507" "REQ-38212-7.3.1.1.2-1508"]
+theorem table30B_rows_6 :
     ([(sriTable 6 3).length == 41 && decide (2 ^ sriBits 6 3 == 64),
      (sriTable 7 3)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length,
      (sriTable 7 3).length == 63 && decide (2 ^ sriBits 7 3 < 128),
-     (sriTable 8 3)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length,
-     (sriTable 8 3).length == 92 && decide (2 ^ sriBits 8 3 == 128)] : List Bool).all id = true := by
+     (sriTable 8 3)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-30B-1, row group 0. -/
-theorem table30BC_rows_0 :
-    ([(combos 5 3)[0]? == some [0, 1, 2],
-     (combos 6 3)[0]? == some [0, 1, 2],
-     (combos 7 3)[0]? == some [0, 1, 2],
-     (combos 8 3)[0]? == some [0, 1, 2],
-     (combos 5 3)[1]? == some [0, 1, 3],
-     (combos 6 3)[1]? == some [0, 1, 3],
-     (combos 7 3)[1]? == some [0, 1, 3],
-     (combos 8 3)[1]? == some [0, 1, 3],
-     (combos 5 3)[2]? == some [0, 1, 4],
-     (combos 6 3)[2]? == some [0, 1, 4],
-     (combos 7 3)[2]? == some [0, 1, 4],
-     (combos 8 3)[2]? == some [0, 1, 4],
-     (combos 5 3)[3]? == some [0, 2, 3],
-     (combos 6 3)[3]? == some [0, 1, 5],
-     (combos 7 3)[3]? == some [0, 1, 5],
-     (combos 8 3)[3]? == some [0, 1, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 1. -/
-theorem table30BC_rows_1 :
-    ([(combos 5 3)[4]? == some [0, 2, 4],
-     (combos 6 3)[4]? == some [0, 2, 3],
-     (combos 7 3)[4]? == some [0, 1, 6],
-     (combos 8 3)[4]? == some [0, 1, 6],
-     (combos 5 3)[5]? == some [0, 3, 4],
-     (combos 6 3)[5]? == some [0, 2, 4],
-     (combos 7 3)[5]? == some [0, 2, 3],
-     (combos 8 3)[5]? == some [0, 1, 7],
-     (combos 5 3)[6]? == some [1, 2, 3],
-     (combos 6 3)[6]? == some [0, 2, 5],
-     (combos 7 3)[6]? == some [0, 2, 4],
-     (combos 8 3)[6]? == some [0, 2, 3],
-     (combos 5 3)[7]? == some [1, 2, 4],
-     (combos 6 3)[7]? == some [0, 3, 4],
-     (combos 7 3)[7]? == some [0, 2, 5],
-     (combos 8 3)[7]? == some [0, 2, 4]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 2. -/
-theorem table30BC_rows_2 :
-    ([(combos 5 3)[8]? == some [1, 3, 4],
-     (combos 6 3)[8]? == some [0, 3, 5],
-     (combos 7 3)[8]? == some [0, 2, 6],
-     (combos 8 3)[8]? == some [0, 2, 5],
-     (combos 5 3)[9]? == some [2, 3, 4],
-     (combos 6 3)[9]? == some [0, 4, 5],
-     (combos 7 3)[9]? == some [0, 3, 4],
-     (combos 8 3)[9]? == some [0, 2, 6],
-     (combos 5 3)[10]? == none,
-     (combos 6 3)[10]? == some [1, 2, 3],
-     (combos 7 3)[10]? == some [0, 3, 5],
-     (combos 8 3)[10]? == some [0, 2, 7],
-     (combos 5 3)[11]? == none,
-     (combos 6 3)[11]? == some [1, 2, 4],
-     (combos 7 3)[11]? == some [0, 3, 6],
-     (combos 8 3)[11]? == some [0, 3, 4]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 3. -/
-theorem table30BC_rows_3 :
-    ([(combos 5 3)[12]? == none,
-     (combos 6 3)[12]? == some [1, 2, 5],
-     (combos 7 3)[12]? == some [0, 4, 5],
-     (combos 8 3)[12]? == some [0, 3, 5],
-     (combos 5 3)[13]? == none,
-     (combos 6 3)[13]? == some [1, 3, 4],
-     (combos 7 3)[13]? == some [0, 4, 6],
-     (combos 8 3)[13]? == some [0, 3, 6],
-     (combos 5 3)[14]? == none,
-     (combos 6 3)[14]? == some [1, 3, 5],
-     (combos 7 3)[14]? == some [0, 5, 6],
-     (combos 8 3)[14]? == some [0, 3, 7],
-     (combos 5 3)[15]? == none,
-     (combos 6 3)[15]? == some [1, 4, 5],
-     (combos 7 3)[15]? == some [1, 2, 3],
-     (combos 8 3)[15]? == some [0, 4, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 4. -/
-theorem table30BC_rows_4 :
-    ([(combos 5 3)[16]? == none,
-     (combos 6 3)[16]? == some [2, 3, 4],
-     (combos 7 3)[16]? == some [1, 2, 4],
-     (combos 8 3)[16]? == some [0, 4, 6],
-     (combos 5 3)[17]? == none,
-     (combos 6 3)[17]? == some [2, 3, 5],
-     (combos 7 3)[17]? == some [1, 2, 5],
-     (combos 8 3)[17]? == some [0, 4, 7],
-     (combos 5 3)[18]? == none,
-     (combos 6 3)[18]? == some [2, 4, 5],
-     (combos 7 3)[18]? == some [1, 2, 6],
-     (combos 8 3)[18]? == some [0, 5, 6],
-     (combos 5 3)[19]? == none,
-     (combos 6 3)[19]? == some [3, 4, 5],
-     (combos 7 3)[19]? == some [1, 3, 4],
-     (combos 8 3)[19]? == some [0, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 5. -/
-theorem table30BC_rows_5 :
-    ([(combos 5 3)[20]? == none,
-     (combos 6 3)[20]? == none,
-     (combos 7 3)[20]? == some [1, 3, 5],
-     (combos 8 3)[20]? == some [0, 6, 7],
-     (combos 5 3)[21]? == none,
-     (combos 6 3)[21]? == none,
-     (combos 7 3)[21]? == some [1, 3, 6],
-     (combos 8 3)[21]? == some [1, 2, 3],
-     (combos 5 3)[22]? == none,
-     (combos 6 3)[22]? == none,
-     (combos 7 3)[22]? == some [1, 4, 5],
-     (combos 8 3)[22]? == some [1, 2, 4],
-     (combos 5 3)[23]? == none,
-     (combos 6 3)[23]? == none,
-     (combos 7 3)[23]? == some [1, 4, 6],
-     (combos 8 3)[23]? == some [1, 2, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 6. -/
-theorem table30BC_rows_6 :
-    ([(combos 5 3)[24]? == none,
-     (combos 6 3)[24]? == none,
-     (combos 7 3)[24]? == some [1, 5, 6],
-     (combos 8 3)[24]? == some [1, 2, 6],
-     (combos 5 3)[25]? == none,
-     (combos 6 3)[25]? == none,
-     (combos 7 3)[25]? == some [2, 3, 4],
-     (combos 8 3)[25]? == some [1, 2, 7],
-     (combos 5 3)[26]? == none,
-     (combos 6 3)[26]? == none,
-     (combos 7 3)[26]? == some [2, 3, 5],
-     (combos 8 3)[26]? == some [1, 3, 4],
-     (combos 5 3)[27]? == none,
-     (combos 6 3)[27]? == none,
-     (combos 7 3)[27]? == some [2, 3, 6],
-     (combos 8 3)[27]? == some [1, 3, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 7. -/
-theorem table30BC_rows_7 :
-    ([(combos 5 3)[28]? == none,
-     (combos 6 3)[28]? == none,
-     (combos 7 3)[28]? == some [2, 4, 5],
-     (combos 8 3)[28]? == some [1, 3, 6],
-     (combos 5 3)[29]? == none,
-     (combos 6 3)[29]? == none,
-     (combos 7 3)[29]? == some [2, 4, 6],
-     (combos 8 3)[29]? == some [1, 3, 7],
-     (combos 5 3)[30]? == none,
-     (combos 6 3)[30]? == none,
-     (combos 7 3)[30]? == some [2, 5, 6],
-     (combos 8 3)[30]? == some [1, 4, 5],
-     (combos 5 3)[31]? == none,
-     (combos 6 3)[31]? == none,
-     (combos 7 3)[31]? == some [3, 4, 5],
-     (combos 8 3)[31]? == some [1, 4, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 8. -/
-theorem table30BC_rows_8 :
-    ([(combos 5 3)[32]? == none,
-     (combos 6 3)[32]? == none,
-     (combos 7 3)[32]? == some [3, 4, 6],
-     (combos 8 3)[32]? == some [1, 4, 7],
-     (combos 5 3)[33]? == none,
-     (combos 6 3)[33]? == none,
-     (combos 7 3)[33]? == some [3, 5, 6],
-     (combos 8 3)[33]? == some [1, 5, 6],
-     (combos 5 3)[34]? == none,
-     (combos 6 3)[34]? == none,
-     (combos 7 3)[34]? == some [4, 5, 6],
-     (combos 8 3)[34]? == some [1, 5, 7],
-     (combos 5 3)[35]? == none,
-     (combos 6 3)[35]? == none,
-     (combos 7 3)[35]? == none,
-     (combos 8 3)[35]? == some [1, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 9. -/
-theorem table30BC_rows_9 :
-    ([(combos 5 3)[36]? == none,
-     (combos 6 3)[36]? == none,
-     (combos 7 3)[36]? == none,
-     (combos 8 3)[36]? == some [2, 3, 4],
-     (combos 5 3)[37]? == none,
-     (combos 6 3)[37]? == none,
-     (combos 7 3)[37]? == none,
-     (combos 8 3)[37]? == some [2, 3, 5],
-     (combos 5 3)[38]? == none,
-     (combos 6 3)[38]? == none,
-     (combos 7 3)[38]? == none,
-     (combos 8 3)[38]? == some [2, 3, 6],
-     (combos 5 3)[39]? == none,
-     (combos 6 3)[39]? == none,
-     (combos 7 3)[39]? == none,
-     (combos 8 3)[39]? == some [2, 3, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 10. -/
-theorem table30BC_rows_10 :
-    ([(combos 5 3)[40]? == none,
-     (combos 6 3)[40]? == none,
-     (combos 7 3)[40]? == none,
-     (combos 8 3)[40]? == some [2, 4, 5],
-     (combos 5 3)[41]? == none,
-     (combos 6 3)[41]? == none,
-     (combos 7 3)[41]? == none,
-     (combos 8 3)[41]? == some [2, 4, 6],
-     (combos 5 3)[42]? == none,
-     (combos 6 3)[42]? == none,
-     (combos 7 3)[42]? == none,
-     (combos 8 3)[42]? == some [2, 4, 7],
-     (combos 5 3)[43]? == none,
-     (combos 6 3)[43]? == none,
-     (combos 7 3)[43]? == none,
-     (combos 8 3)[43]? == some [2, 5, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 11. -/
-theorem table30BC_rows_11 :
-    ([(combos 5 3)[44]? == none,
-     (combos 6 3)[44]? == none,
-     (combos 7 3)[44]? == none,
-     (combos 8 3)[44]? == some [2, 5, 7],
-     (combos 5 3)[45]? == none,
-     (combos 6 3)[45]? == none,
-     (combos 7 3)[45]? == none,
-     (combos 8 3)[45]? == some [2, 6, 7],
-     (combos 5 3)[46]? == none,
-     (combos 6 3)[46]? == none,
-     (combos 7 3)[46]? == none,
-     (combos 8 3)[46]? == some [3, 4, 5],
-     (combos 5 3)[47]? == none,
-     (combos 6 3)[47]? == none,
-     (combos 7 3)[47]? == none,
-     (combos 8 3)[47]? == some [3, 4, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 12. -/
-theorem table30BC_rows_12 :
-    ([(combos 5 3)[48]? == none,
-     (combos 6 3)[48]? == none,
-     (combos 7 3)[48]? == none,
-     (combos 8 3)[48]? == some [3, 4, 7],
-     (combos 5 3)[49]? == none,
-     (combos 6 3)[49]? == none,
-     (combos 7 3)[49]? == none,
-     (combos 8 3)[49]? == some [3, 5, 6],
-     (combos 5 3)[50]? == none,
-     (combos 6 3)[50]? == none,
-     (combos 7 3)[50]? == none,
-     (combos 8 3)[50]? == some [3, 5, 7],
-     (combos 5 3)[51]? == none,
-     (combos 6 3)[51]? == none,
-     (combos 7 3)[51]? == none,
-     (combos 8 3)[51]? == some [3, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-30B-1, row group 13. -/
-theorem table30BC_rows_13 :
-    ([(combos 5 3)[52]? == none,
-     (combos 6 3)[52]? == none,
-     (combos 7 3)[52]? == none,
-     (combos 8 3)[52]? == some [4, 5, 6],
-     (combos 5 3)[53]? == none,
-     (combos 6 3)[53]? == none,
-     (combos 7 3)[53]? == none,
-     (combos 8 3)[53]? == some [4, 5, 7],
-     (combos 5 3)[54]? == none,
-     (combos 6 3)[54]? == none,
-     (combos 7 3)[54]? == none,
-     (combos 8 3)[54]? == some [4, 6, 7],
-     (combos 5 3)[55]? == none,
-     (combos 6 3)[55]? == none,
-     (combos 7 3)[55]? == none,
-     (combos 8 3)[55]? == some [5, 6, 7]] : List Bool).all id = true := by
+/-- Table 7.3.1.1.2-30B, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-1509"]
+theorem table30B_rows_7 :
+    ([(sriTable 8 3).length == 92 && decide (2 ^ sriBits 8 3 == 128)] : List Bool).all id = true := by
   decide +kernel
 
 /-- Table 7.3.1.1.2-31, row group 0. -/
@@ -910,6 +522,7 @@ theorem table31B_rows_0 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31B, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-1730" "REQ-38212-7.3.1.1.2-1731" "REQ-38212-7.3.1.1.2-1732" "REQ-38212-7.3.1.1.2-1733"]
 theorem table31B_rows_1 :
     ([(sriTable 5 4)[4]? == some [4],
      (sriTable 6 4)[4]? == some [4],
@@ -928,393 +541,72 @@ theorem table31B_rows_1 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31B, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-1734" "REQ-38212-7.3.1.1.2-1735" "REQ-38212-7.3.1.1.2-1736"]
 theorem table31B_rows_2 :
     ([(sriTable 5 4)[15]? == (combos 5 3)[0]? && 0 < (combos 5 3).length,
      (sriTable 6 4)[20]? == (combos 6 2)[14]? && 14 < (combos 6 2).length,
-     (sriTable 8 4)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length,
-     (sriTable 6 4)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
-     (sriTable 7 4)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length,
-     (sriTable 5 4)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
+     (sriTable 8 4)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-1737" "REQ-38212-7.3.1.1.2-1738"]
+theorem table31B_rows_3 :
+    ([(sriTable 6 4)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
+     (sriTable 7 4)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-1739" "REQ-38212-7.3.1.1.2-1740" "REQ-38212-7.3.1.1.2-1741"]
+theorem table31B_rows_4 :
+    ([(sriTable 5 4)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
      (sriTable 7 4)[28]? == (combos 7 3)[0]? && 0 < (combos 7 3).length,
-     (sriTable 8 4)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length,
-     (sriTable 5 4)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
+     (sriTable 8 4)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-1742" "REQ-38212-7.3.1.1.2-1743" "REQ-38212-7.3.1.1.2-1744"]
+theorem table31B_rows_5 :
+    ([(sriTable 5 4)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
      (sriTable 6 4)[40]? == (combos 6 3)[19]? && 19 < (combos 6 3).length,
      (sriTable 8 4)[36]? == (combos 8 3)[0]? && 0 < (combos 8 3).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31B, row group 3. -/
-@[req "REQ-38212-7.3.1.1.2-1750" "REQ-38212-7.3.1.1.2-1753"]
-theorem table31B_rows_3 :
+/-- Table 7.3.1.1.2-31B, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-1745" "REQ-38212-7.3.1.1.2-1746"]
+theorem table31B_rows_6 :
     ([(sriTable 6 4)[41]? == (combos 6 4)[0]? && 0 < (combos 6 4).length,
-     (sriTable 7 4)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length,
-     (sriTable 5 4)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
+     (sriTable 7 4)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-1747" "REQ-38212-7.3.1.1.2-1748" "REQ-38212-7.3.1.1.2-1749"]
+theorem table31B_rows_7 :
+    ([(sriTable 5 4)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
      (sriTable 7 4)[63]? == (combos 7 4)[0]? && 0 < (combos 7 4).length,
-     (sriTable 8 4)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length,
-     (sriTable 5 4).length == 30 && decide (2 ^ sriBits 5 4 == 32),
+     (sriTable 8 4)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-1750" "REQ-38212-7.3.1.1.2-1751" "REQ-38212-7.3.1.1.2-1752"]
+theorem table31B_rows_8 :
+    ([(sriTable 5 4).length == 30 && decide (2 ^ sriBits 5 4 == 32),
      (sriTable 6 4)[55]? == (combos 6 4)[14]? && 14 < (combos 6 4).length,
-     (sriTable 8 4)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length,
-     (sriTable 6 4).length == 56 && decide (2 ^ sriBits 6 4 == 64),
-     (sriTable 7 4)[97]? == (combos 7 4)[34]? && 34 < (combos 7 4).length] : List Bool).all id = true := by
+     (sriTable 8 4)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31B, row group 4. -/
-@[req "REQ-38212-7.3.1.1.2-1755" "REQ-38212-7.3.1.1.2-1757"]
-theorem table31B_rows_4 :
-    ([(sriTable 7 4).length == 98 && decide (2 ^ sriBits 7 4 == 128),
-     (sriTable 8 4)[161]? == (combos 8 4)[69]? && 69 < (combos 8 4).length,
-     (sriTable 8 4).length == 162 && decide (2 ^ sriBits 8 4 == 256)] : List Bool).all id = true := by
+/-- Table 7.3.1.1.2-31B, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-1753" "REQ-38212-7.3.1.1.2-1754" "REQ-38212-7.3.1.1.2-1755" "REQ-38212-7.3.1.1.2-1756"]
+theorem table31B_rows_9 :
+    ([(sriTable 6 4).length == 56 && decide (2 ^ sriBits 6 4 == 64),
+     (sriTable 7 4)[97]? == (combos 7 4)[34]? && 34 < (combos 7 4).length,
+     (sriTable 7 4).length == 98 && decide (2 ^ sriBits 7 4 == 128),
+     (sriTable 8 4)[161]? == (combos 8 4)[69]? && 69 < (combos 8 4).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31B-1, row group 0. -/
-theorem table31BC_rows_0 :
-    ([(combos 5 4)[0]? == some [0, 1, 2, 3],
-     (combos 6 4)[0]? == some [0, 1, 2, 3],
-     (combos 7 4)[0]? == some [0, 1, 2, 3],
-     (combos 8 4)[0]? == some [0, 1, 2, 3],
-     (combos 5 4)[1]? == some [0, 1, 2, 4],
-     (combos 6 4)[1]? == some [0, 1, 2, 4],
-     (combos 7 4)[1]? == some [0, 1, 2, 4],
-     (combos 8 4)[1]? == some [0, 1, 2, 4],
-     (combos 5 4)[2]? == some [0, 1, 3, 4],
-     (combos 6 4)[2]? == some [0, 1, 2, 5],
-     (combos 7 4)[2]? == some [0, 1, 2, 5],
-     (combos 8 4)[2]? == some [0, 1, 2, 5],
-     (combos 5 4)[3]? == some [0, 2, 3, 4],
-     (combos 6 4)[3]? == some [0, 1, 3, 4],
-     (combos 7 4)[3]? == some [0, 1, 2, 6],
-     (combos 8 4)[3]? == some [0, 1, 2, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 1. -/
-theorem table31BC_rows_1 :
-    ([(combos 5 4)[4]? == some [1, 2, 3, 4],
-     (combos 6 4)[4]? == some [0, 1, 3, 5],
-     (combos 7 4)[4]? == some [0, 1, 3, 4],
-     (combos 8 4)[4]? == some [0, 1, 2, 7],
-     (combos 5 4)[5]? == none,
-     (combos 6 4)[5]? == some [0, 1, 4, 5],
-     (combos 7 4)[5]? == some [0, 1, 3, 5],
-     (combos 8 4)[5]? == some [0, 1, 3, 4],
-     (combos 5 4)[6]? == none,
-     (combos 6 4)[6]? == some [0, 2, 3, 4],
-     (combos 7 4)[6]? == some [0, 1, 3, 6],
-     (combos 8 4)[6]? == some [0, 1, 3, 5],
-     (combos 5 4)[7]? == none,
-     (combos 6 4)[7]? == some [0, 2, 3, 5],
-     (combos 7 4)[7]? == some [0, 1, 4, 5],
-     (combos 8 4)[7]? == some [0, 1, 3, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 2. -/
-theorem table31BC_rows_2 :
-    ([(combos 5 4)[8]? == none,
-     (combos 6 4)[8]? == some [0, 2, 4, 5],
-     (combos 7 4)[8]? == some [0, 1, 4, 6],
-     (combos 8 4)[8]? == some [0, 1, 3, 7],
-     (combos 5 4)[9]? == none,
-     (combos 6 4)[9]? == some [0, 3, 4, 5],
-     (combos 7 4)[9]? == some [0, 1, 5, 6],
-     (combos 8 4)[9]? == some [0, 1, 4, 5],
-     (combos 5 4)[10]? == none,
-     (combos 6 4)[10]? == some [1, 2, 3, 4],
-     (combos 7 4)[10]? == some [0, 2, 3, 4],
-     (combos 8 4)[10]? == some [0, 1, 4, 6],
-     (combos 5 4)[11]? == none,
-     (combos 6 4)[11]? == some [1, 2, 3, 5],
-     (combos 7 4)[11]? == some [0, 2, 3, 5],
-     (combos 8 4)[11]? == some [0, 1, 4, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 3. -/
-theorem table31BC_rows_3 :
-    ([(combos 5 4)[12]? == none,
-     (combos 6 4)[12]? == some [1, 2, 4, 5],
-     (combos 7 4)[12]? == some [0, 2, 3, 6],
-     (combos 8 4)[12]? == some [0, 1, 5, 6],
-     (combos 5 4)[13]? == none,
-     (combos 6 4)[13]? == some [1, 3, 4, 5],
-     (combos 7 4)[13]? == some [0, 2, 4, 5],
-     (combos 8 4)[13]? == some [0, 1, 5, 7],
-     (combos 5 4)[14]? == none,
-     (combos 6 4)[14]? == some [2, 3, 4, 5],
-     (combos 7 4)[14]? == some [0, 2, 4, 6],
-     (combos 8 4)[14]? == some [0, 1, 6, 7],
-     (combos 5 4)[15]? == none,
-     (combos 6 4)[15]? == none,
-     (combos 7 4)[15]? == some [0, 2, 5, 6],
-     (combos 8 4)[15]? == some [0, 2, 3, 4]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 4. -/
-theorem table31BC_rows_4 :
-    ([(combos 5 4)[16]? == none,
-     (combos 6 4)[16]? == none,
-     (combos 7 4)[16]? == some [0, 3, 4, 5],
-     (combos 8 4)[16]? == some [0, 2, 3, 5],
-     (combos 5 4)[17]? == none,
-     (combos 6 4)[17]? == none,
-     (combos 7 4)[17]? == some [0, 3, 4, 6],
-     (combos 8 4)[17]? == some [0, 2, 3, 6],
-     (combos 5 4)[18]? == none,
-     (combos 6 4)[18]? == none,
-     (combos 7 4)[18]? == some [0, 3, 5, 6],
-     (combos 8 4)[18]? == some [0, 2, 3, 7],
-     (combos 5 4)[19]? == none,
-     (combos 6 4)[19]? == none,
-     (combos 7 4)[19]? == some [0, 4, 5, 6],
-     (combos 8 4)[19]? == some [0, 2, 4, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 5. -/
-theorem table31BC_rows_5 :
-    ([(combos 5 4)[20]? == none,
-     (combos 6 4)[20]? == none,
-     (combos 7 4)[20]? == some [1, 2, 3, 4],
-     (combos 8 4)[20]? == some [0, 2, 4, 6],
-     (combos 5 4)[21]? == none,
-     (combos 6 4)[21]? == none,
-     (combos 7 4)[21]? == some [1, 2, 3, 5],
-     (combos 8 4)[21]? == some [0, 2, 4, 7],
-     (combos 5 4)[22]? == none,
-     (combos 6 4)[22]? == none,
-     (combos 7 4)[22]? == some [1, 2, 3, 6],
-     (combos 8 4)[22]? == some [0, 2, 5, 6],
-     (combos 5 4)[23]? == none,
-     (combos 6 4)[23]? == none,
-     (combos 7 4)[23]? == some [1, 2, 4, 5],
-     (combos 8 4)[23]? == some [0, 2, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 6. -/
-theorem table31BC_rows_6 :
-    ([(combos 5 4)[24]? == none,
-     (combos 6 4)[24]? == none,
-     (combos 7 4)[24]? == some [1, 2, 4, 6],
-     (combos 8 4)[24]? == some [0, 2, 6, 7],
-     (combos 5 4)[25]? == none,
-     (combos 6 4)[25]? == none,
-     (combos 7 4)[25]? == some [1, 2, 5, 6],
-     (combos 8 4)[25]? == some [0, 3, 4, 5],
-     (combos 5 4)[26]? == none,
-     (combos 6 4)[26]? == none,
-     (combos 7 4)[26]? == some [1, 3, 4, 5],
-     (combos 8 4)[26]? == some [0, 3, 4, 6],
-     (combos 5 4)[27]? == none,
-     (combos 6 4)[27]? == none,
-     (combos 7 4)[27]? == some [1, 3, 4, 6],
-     (combos 8 4)[27]? == some [0, 3, 4, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 7. -/
-theorem table31BC_rows_7 :
-    ([(combos 5 4)[28]? == none,
-     (combos 6 4)[28]? == none,
-     (combos 7 4)[28]? == some [1, 3, 5, 6],
-     (combos 8 4)[28]? == some [0, 3, 5, 6],
-     (combos 5 4)[29]? == none,
-     (combos 6 4)[29]? == none,
-     (combos 7 4)[29]? == some [1, 4, 5, 6],
-     (combos 8 4)[29]? == some [0, 3, 5, 7],
-     (combos 5 4)[30]? == none,
-     (combos 6 4)[30]? == none,
-     (combos 7 4)[30]? == some [2, 3, 4, 5],
-     (combos 8 4)[30]? == some [0, 3, 6, 7],
-     (combos 5 4)[31]? == none,
-     (combos 6 4)[31]? == none,
-     (combos 7 4)[31]? == some [2, 3, 4, 6],
-     (combos 8 4)[31]? == some [0, 4, 5, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 8. -/
-theorem table31BC_rows_8 :
-    ([(combos 5 4)[32]? == none,
-     (combos 6 4)[32]? == none,
-     (combos 7 4)[32]? == some [2, 3, 5, 6],
-     (combos 8 4)[32]? == some [0, 4, 5, 7],
-     (combos 5 4)[33]? == none,
-     (combos 6 4)[33]? == none,
-     (combos 7 4)[33]? == some [2, 4, 5, 6],
-     (combos 8 4)[33]? == some [0, 4, 6, 7],
-     (combos 5 4)[34]? == none,
-     (combos 6 4)[34]? == none,
-     (combos 7 4)[34]? == some [3, 4, 5, 6],
-     (combos 8 4)[34]? == some [0, 5, 6, 7],
-     (combos 5 4)[35]? == none,
-     (combos 6 4)[35]? == none,
-     (combos 7 4)[35]? == none,
-     (combos 8 4)[35]? == some [1, 2, 3, 4]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 9. -/
-theorem table31BC_rows_9 :
-    ([(combos 5 4)[36]? == none,
-     (combos 6 4)[36]? == none,
-     (combos 7 4)[36]? == none,
-     (combos 8 4)[36]? == some [1, 2, 3, 5],
-     (combos 5 4)[37]? == none,
-     (combos 6 4)[37]? == none,
-     (combos 7 4)[37]? == none,
-     (combos 8 4)[37]? == some [1, 2, 3, 6],
-     (combos 5 4)[38]? == none,
-     (combos 6 4)[38]? == none,
-     (combos 7 4)[38]? == none,
-     (combos 8 4)[38]? == some [1, 2, 3, 7],
-     (combos 5 4)[39]? == none,
-     (combos 6 4)[39]? == none,
-     (combos 7 4)[39]? == none,
-     (combos 8 4)[39]? == some [1, 2, 4, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 10. -/
-theorem table31BC_rows_10 :
-    ([(combos 5 4)[40]? == none,
-     (combos 6 4)[40]? == none,
-     (combos 7 4)[40]? == none,
-     (combos 8 4)[40]? == some [1, 2, 4, 6],
-     (combos 5 4)[41]? == none,
-     (combos 6 4)[41]? == none,
-     (combos 7 4)[41]? == none,
-     (combos 8 4)[41]? == some [1, 2, 4, 7],
-     (combos 5 4)[42]? == none,
-     (combos 6 4)[42]? == none,
-     (combos 7 4)[42]? == none,
-     (combos 8 4)[42]? == some [1, 2, 5, 6],
-     (combos 5 4)[43]? == none,
-     (combos 6 4)[43]? == none,
-     (combos 7 4)[43]? == none,
-     (combos 8 4)[43]? == some [1, 2, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 11. -/
-theorem table31BC_rows_11 :
-    ([(combos 5 4)[44]? == none,
-     (combos 6 4)[44]? == none,
-     (combos 7 4)[44]? == none,
-     (combos 8 4)[44]? == some [1, 2, 6, 7],
-     (combos 5 4)[45]? == none,
-     (combos 6 4)[45]? == none,
-     (combos 7 4)[45]? == none,
-     (combos 8 4)[45]? == some [1, 3, 4, 5],
-     (combos 5 4)[46]? == none,
-     (combos 6 4)[46]? == none,
-     (combos 7 4)[46]? == none,
-     (combos 8 4)[46]? == some [1, 3, 4, 6],
-     (combos 5 4)[47]? == none,
-     (combos 6 4)[47]? == none,
-     (combos 7 4)[47]? == none,
-     (combos 8 4)[47]? == some [1, 3, 4, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 12. -/
-theorem table31BC_rows_12 :
-    ([(combos 5 4)[48]? == none,
-     (combos 6 4)[48]? == none,
-     (combos 7 4)[48]? == none,
-     (combos 8 4)[48]? == some [1, 3, 5, 6],
-     (combos 5 4)[49]? == none,
-     (combos 6 4)[49]? == none,
-     (combos 7 4)[49]? == none,
-     (combos 8 4)[49]? == some [1, 3, 5, 7],
-     (combos 5 4)[50]? == none,
-     (combos 6 4)[50]? == none,
-     (combos 7 4)[50]? == none,
-     (combos 8 4)[50]? == some [1, 3, 6, 7],
-     (combos 5 4)[51]? == none,
-     (combos 6 4)[51]? == none,
-     (combos 7 4)[51]? == none,
-     (combos 8 4)[51]? == some [1, 4, 5, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 13. -/
-theorem table31BC_rows_13 :
-    ([(combos 5 4)[52]? == none,
-     (combos 6 4)[52]? == none,
-     (combos 7 4)[52]? == none,
-     (combos 8 4)[52]? == some [1, 4, 5, 7],
-     (combos 5 4)[53]? == none,
-     (combos 6 4)[53]? == none,
-     (combos 7 4)[53]? == none,
-     (combos 8 4)[53]? == some [1, 4, 6, 7],
-     (combos 5 4)[54]? == none,
-     (combos 6 4)[54]? == none,
-     (combos 7 4)[54]? == none,
-     (combos 8 4)[54]? == some [1, 5, 6, 7],
-     (combos 5 4)[55]? == none,
-     (combos 6 4)[55]? == none,
-     (combos 7 4)[55]? == none,
-     (combos 8 4)[55]? == some [2, 3, 4, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 14. -/
-theorem table31BC_rows_14 :
-    ([(combos 5 4)[56]? == none,
-     (combos 6 4)[56]? == none,
-     (combos 7 4)[56]? == none,
-     (combos 8 4)[56]? == some [2, 3, 4, 6],
-     (combos 5 4)[57]? == none,
-     (combos 6 4)[57]? == none,
-     (combos 7 4)[57]? == none,
-     (combos 8 4)[57]? == some [2, 3, 4, 7],
-     (combos 5 4)[58]? == none,
-     (combos 6 4)[58]? == none,
-     (combos 7 4)[58]? == none,
-     (combos 8 4)[58]? == some [2, 3, 5, 6],
-     (combos 5 4)[59]? == none,
-     (combos 6 4)[59]? == none,
-     (combos 7 4)[59]? == none,
-     (combos 8 4)[59]? == some [2, 3, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 15. -/
-theorem table31BC_rows_15 :
-    ([(combos 5 4)[60]? == none,
-     (combos 6 4)[60]? == none,
-     (combos 7 4)[60]? == none,
-     (combos 8 4)[60]? == some [2, 3, 6, 7],
-     (combos 5 4)[61]? == none,
-     (combos 6 4)[61]? == none,
-     (combos 7 4)[61]? == none,
-     (combos 8 4)[61]? == some [2, 4, 5, 6],
-     (combos 5 4)[62]? == none,
-     (combos 6 4)[62]? == none,
-     (combos 7 4)[62]? == none,
-     (combos 8 4)[62]? == some [2, 4, 5, 7],
-     (combos 5 4)[63]? == none,
-     (combos 6 4)[63]? == none,
-     (combos 7 4)[63]? == none,
-     (combos 8 4)[63]? == some [2, 4, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 16. -/
-theorem table31BC_rows_16 :
-    ([(combos 5 4)[64]? == none,
-     (combos 6 4)[64]? == none,
-     (combos 7 4)[64]? == none,
-     (combos 8 4)[64]? == some [2, 5, 6, 7],
-     (combos 5 4)[65]? == none,
-     (combos 6 4)[65]? == none,
-     (combos 7 4)[65]? == none,
-     (combos 8 4)[65]? == some [3, 4, 5, 6],
-     (combos 5 4)[66]? == none,
-     (combos 6 4)[66]? == none,
-     (combos 7 4)[66]? == none,
-     (combos 8 4)[66]? == some [3, 4, 5, 7],
-     (combos 5 4)[67]? == none,
-     (combos 6 4)[67]? == none,
-     (combos 7 4)[67]? == none,
-     (combos 8 4)[67]? == some [3, 4, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31B-1, row group 17. -/
-theorem table31BC_rows_17 :
-    ([(combos 5 4)[68]? == none,
-     (combos 6 4)[68]? == none,
-     (combos 7 4)[68]? == none,
-     (combos 8 4)[68]? == some [3, 5, 6, 7],
-     (combos 5 4)[69]? == none,
-     (combos 6 4)[69]? == none,
-     (combos 7 4)[69]? == none,
-     (combos 8 4)[69]? == some [4, 5, 6, 7]] : List Bool).all id = true := by
+/-- Table 7.3.1.1.2-31B, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-1757"]
+theorem table31B_rows_10 :
+    ([(sriTable 8 4).length == 162 && decide (2 ^ sriBits 8 4 == 256)] : List Bool).all id = true := by
   decide +kernel
 
 /-- Table 7.3.1.1.2-31C, row group 0. -/
@@ -1338,6 +630,7 @@ theorem table31C_rows_0 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31C, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-1980" "REQ-38212-7.3.1.1.2-1981" "REQ-38212-7.3.1.1.2-1982" "REQ-38212-7.3.1.1.2-1983"]
 theorem table31C_rows_1 :
     ([(sriTable 5 5)[4]? == some [4],
      (sriTable 6 5)[4]? == some [4],
@@ -1356,277 +649,89 @@ theorem table31C_rows_1 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31C, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-1984" "REQ-38212-7.3.1.1.2-1985" "REQ-38212-7.3.1.1.2-1986"]
 theorem table31C_rows_2 :
     ([(sriTable 5 5)[15]? == (combos 5 3)[0]? && 0 < (combos 5 3).length,
      (sriTable 6 5)[20]? == (combos 6 2)[14]? && 14 < (combos 6 2).length,
-     (sriTable 8 5)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length,
-     (sriTable 6 5)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
-     (sriTable 7 5)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length,
-     (sriTable 5 5)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
+     (sriTable 8 5)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-1987" "REQ-38212-7.3.1.1.2-1988"]
+theorem table31C_rows_3 :
+    ([(sriTable 6 5)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
+     (sriTable 7 5)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-1989" "REQ-38212-7.3.1.1.2-1990" "REQ-38212-7.3.1.1.2-1991"]
+theorem table31C_rows_4 :
+    ([(sriTable 5 5)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
      (sriTable 7 5)[28]? == (combos 7 3)[0]? && 0 < (combos 7 3).length,
-     (sriTable 8 5)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length,
-     (sriTable 5 5)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
+     (sriTable 8 5)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-1992" "REQ-38212-7.3.1.1.2-1993" "REQ-38212-7.3.1.1.2-1994"]
+theorem table31C_rows_5 :
+    ([(sriTable 5 5)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
      (sriTable 6 5)[40]? == (combos 6 3)[19]? && 19 < (combos 6 3).length,
      (sriTable 8 5)[36]? == (combos 8 3)[0]? && 0 < (combos 8 3).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31C, row group 3. -/
-@[req "REQ-38212-7.3.1.1.2-2002"]
-theorem table31C_rows_3 :
+/-- Table 7.3.1.1.2-31C, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-1995" "REQ-38212-7.3.1.1.2-1996"]
+theorem table31C_rows_6 :
     ([(sriTable 6 5)[41]? == (combos 6 4)[0]? && 0 < (combos 6 4).length,
-     (sriTable 7 5)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length,
-     (sriTable 5 5)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
+     (sriTable 7 5)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-1997" "REQ-38212-7.3.1.1.2-1998" "REQ-38212-7.3.1.1.2-1999"]
+theorem table31C_rows_7 :
+    ([(sriTable 5 5)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
      (sriTable 7 5)[63]? == (combos 7 4)[0]? && 0 < (combos 7 4).length,
-     (sriTable 8 5)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length,
-     (sriTable 5 5)[30]? == some [0, 1, 2, 3, 4],
+     (sriTable 8 5)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-2000" "REQ-38212-7.3.1.1.2-2001"]
+theorem table31C_rows_8 :
+    ([(sriTable 5 5)[30]? == some [0, 1, 2, 3, 4],
      (sriTable 6 5)[55]? == (combos 6 4)[14]? && 14 < (combos 6 4).length,
-     (sriTable 8 5)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length,
-     (sriTable 5 5).length == 31 && decide (2 ^ sriBits 5 5 == 32),
+     (sriTable 8 5)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-2002" "REQ-38212-7.3.1.1.2-2003" "REQ-38212-7.3.1.1.2-2004"]
+theorem table31C_rows_9 :
+    ([(sriTable 5 5).length == 31 && decide (2 ^ sriBits 5 5 == 32),
      (sriTable 6 5)[56]? == (combos 6 5)[0]? && 0 < (combos 6 5).length,
      (sriTable 7 5)[97]? == (combos 7 4)[34]? && 34 < (combos 7 4).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31C, row group 4. -/
-@[req "REQ-38212-7.3.1.1.2-2009" "REQ-38212-7.3.1.1.2-2011"]
-theorem table31C_rows_4 :
+/-- Table 7.3.1.1.2-31C, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-2005" "REQ-38212-7.3.1.1.2-2006" "REQ-38212-7.3.1.1.2-2007" "REQ-38212-7.3.1.1.2-2008"]
+theorem table31C_rows_10 :
     ([(sriTable 7 5)[98]? == (combos 7 5)[0]? && 0 < (combos 7 5).length,
      (sriTable 8 5)[161]? == (combos 8 4)[69]? && 69 < (combos 8 4).length,
      (sriTable 6 5)[61]? == (combos 6 5)[5]? && 5 < (combos 6 5).length,
-     (sriTable 8 5)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length,
-     (sriTable 6 5).length == 62 && decide (2 ^ sriBits 6 5 == 64),
+     (sriTable 8 5)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C, row group 11. -/
+@[req "REQ-38212-7.3.1.1.2-2009" "REQ-38212-7.3.1.1.2-2010" "REQ-38212-7.3.1.1.2-2011" "REQ-38212-7.3.1.1.2-2012"]
+theorem table31C_rows_11 :
+    ([(sriTable 6 5).length == 62 && decide (2 ^ sriBits 6 5 == 64),
      (sriTable 7 5)[118]? == (combos 7 5)[20]? && 20 < (combos 7 5).length,
      (sriTable 7 5).length == 119 && decide (2 ^ sriBits 7 5 == 128),
      (sriTable 8 5)[217]? == (combos 8 5)[55]? && 55 < (combos 8 5).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31C, row group 5. -/
+/-- Table 7.3.1.1.2-31C, row group 12. -/
 @[req "REQ-38212-7.3.1.1.2-2013"]
-theorem table31C_rows_5 :
+theorem table31C_rows_12 :
     ([(sriTable 8 5).length == 218 && decide (2 ^ sriBits 8 5 == 256)] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 0. -/
-theorem table31CC_rows_0 :
-    ([(combos 6 5)[0]? == some [0, 1, 2, 3, 4],
-     (combos 7 5)[0]? == some [0, 1, 2, 3, 4],
-     (combos 8 5)[0]? == some [0, 1, 2, 3, 4],
-     (combos 6 5)[1]? == some [0, 1, 2, 3, 5],
-     (combos 7 5)[1]? == some [0, 1, 2, 3, 5],
-     (combos 8 5)[1]? == some [0, 1, 2, 3, 5],
-     (combos 6 5)[2]? == some [0, 1, 2, 4, 5],
-     (combos 7 5)[2]? == some [0, 1, 2, 3, 6],
-     (combos 8 5)[2]? == some [0, 1, 2, 3, 6],
-     (combos 6 5)[3]? == some [0, 1, 3, 4, 5],
-     (combos 7 5)[3]? == some [0, 1, 2, 4, 5],
-     (combos 8 5)[3]? == some [0, 1, 2, 3, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 1. -/
-theorem table31CC_rows_1 :
-    ([(combos 6 5)[4]? == some [0, 2, 3, 4, 5],
-     (combos 7 5)[4]? == some [0, 1, 2, 4, 6],
-     (combos 8 5)[4]? == some [0, 1, 2, 4, 5],
-     (combos 6 5)[5]? == some [1, 2, 3, 4, 5],
-     (combos 7 5)[5]? == some [0, 1, 2, 5, 6],
-     (combos 8 5)[5]? == some [0, 1, 2, 4, 6],
-     (combos 6 5)[6]? == none,
-     (combos 7 5)[6]? == some [0, 1, 3, 4, 5],
-     (combos 8 5)[6]? == some [0, 1, 2, 4, 7],
-     (combos 6 5)[7]? == none,
-     (combos 7 5)[7]? == some [0, 1, 3, 4, 6],
-     (combos 8 5)[7]? == some [0, 1, 2, 5, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 2. -/
-theorem table31CC_rows_2 :
-    ([(combos 6 5)[8]? == none,
-     (combos 7 5)[8]? == some [0, 1, 3, 5, 6],
-     (combos 8 5)[8]? == some [0, 1, 2, 5, 7],
-     (combos 6 5)[9]? == none,
-     (combos 7 5)[9]? == some [0, 1, 4, 5, 6],
-     (combos 8 5)[9]? == some [0, 1, 2, 6, 7],
-     (combos 6 5)[10]? == none,
-     (combos 7 5)[10]? == some [0, 2, 3, 4, 5],
-     (combos 8 5)[10]? == some [0, 1, 3, 4, 5],
-     (combos 6 5)[11]? == none,
-     (combos 7 5)[11]? == some [0, 2, 3, 4, 6],
-     (combos 8 5)[11]? == some [0, 1, 3, 4, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 3. -/
-theorem table31CC_rows_3 :
-    ([(combos 6 5)[12]? == none,
-     (combos 7 5)[12]? == some [0, 2, 3, 5, 6],
-     (combos 8 5)[12]? == some [0, 1, 3, 4, 7],
-     (combos 6 5)[13]? == none,
-     (combos 7 5)[13]? == some [0, 2, 4, 5, 6],
-     (combos 8 5)[13]? == some [0, 1, 3, 5, 6],
-     (combos 6 5)[14]? == none,
-     (combos 7 5)[14]? == some [0, 3, 4, 5, 6],
-     (combos 8 5)[14]? == some [0, 1, 3, 5, 7],
-     (combos 6 5)[15]? == none,
-     (combos 7 5)[15]? == some [1, 2, 3, 4, 5],
-     (combos 8 5)[15]? == some [0, 1, 3, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 4. -/
-theorem table31CC_rows_4 :
-    ([(combos 6 5)[16]? == none,
-     (combos 7 5)[16]? == some [1, 2, 3, 4, 6],
-     (combos 8 5)[16]? == some [0, 1, 4, 5, 6],
-     (combos 6 5)[17]? == none,
-     (combos 7 5)[17]? == some [1, 2, 3, 5, 6],
-     (combos 8 5)[17]? == some [0, 1, 4, 5, 7],
-     (combos 6 5)[18]? == none,
-     (combos 7 5)[18]? == some [1, 2, 4, 5, 6],
-     (combos 8 5)[18]? == some [0, 1, 4, 6, 7],
-     (combos 6 5)[19]? == none,
-     (combos 7 5)[19]? == some [1, 3, 4, 5, 6],
-     (combos 8 5)[19]? == some [0, 1, 5, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 5. -/
-theorem table31CC_rows_5 :
-    ([(combos 6 5)[20]? == none,
-     (combos 7 5)[20]? == some [2, 3, 4, 5, 6],
-     (combos 8 5)[20]? == some [0, 2, 3, 4, 5],
-     (combos 6 5)[21]? == none,
-     (combos 7 5)[21]? == none,
-     (combos 8 5)[21]? == some [0, 2, 3, 4, 6],
-     (combos 6 5)[22]? == none,
-     (combos 7 5)[22]? == none,
-     (combos 8 5)[22]? == some [0, 2, 3, 4, 7],
-     (combos 6 5)[23]? == none,
-     (combos 7 5)[23]? == none,
-     (combos 8 5)[23]? == some [0, 2, 3, 5, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 6. -/
-theorem table31CC_rows_6 :
-    ([(combos 6 5)[24]? == none,
-     (combos 7 5)[24]? == none,
-     (combos 8 5)[24]? == some [0, 2, 3, 5, 7],
-     (combos 6 5)[25]? == none,
-     (combos 7 5)[25]? == none,
-     (combos 8 5)[25]? == some [0, 2, 3, 6, 7],
-     (combos 6 5)[26]? == none,
-     (combos 7 5)[26]? == none,
-     (combos 8 5)[26]? == some [0, 2, 4, 5, 6],
-     (combos 6 5)[27]? == none,
-     (combos 7 5)[27]? == none,
-     (combos 8 5)[27]? == some [0, 2, 4, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 7. -/
-theorem table31CC_rows_7 :
-    ([(combos 6 5)[28]? == none,
-     (combos 7 5)[28]? == none,
-     (combos 8 5)[28]? == some [0, 2, 4, 6, 7],
-     (combos 6 5)[29]? == none,
-     (combos 7 5)[29]? == none,
-     (combos 8 5)[29]? == some [0, 2, 5, 6, 7],
-     (combos 6 5)[30]? == none,
-     (combos 7 5)[30]? == none,
-     (combos 8 5)[30]? == some [0, 3, 4, 5, 6],
-     (combos 6 5)[31]? == none,
-     (combos 7 5)[31]? == none,
-     (combos 8 5)[31]? == some [0, 3, 4, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 8. -/
-theorem table31CC_rows_8 :
-    ([(combos 6 5)[32]? == none,
-     (combos 7 5)[32]? == none,
-     (combos 8 5)[32]? == some [0, 3, 4, 6, 7],
-     (combos 6 5)[33]? == none,
-     (combos 7 5)[33]? == none,
-     (combos 8 5)[33]? == some [0, 3, 5, 6, 7],
-     (combos 6 5)[34]? == none,
-     (combos 7 5)[34]? == none,
-     (combos 8 5)[34]? == some [0, 4, 5, 6, 7],
-     (combos 6 5)[35]? == none,
-     (combos 7 5)[35]? == none,
-     (combos 8 5)[35]? == some [1, 2, 3, 4, 5]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 9. -/
-theorem table31CC_rows_9 :
-    ([(combos 6 5)[36]? == none,
-     (combos 7 5)[36]? == none,
-     (combos 8 5)[36]? == some [1, 2, 3, 4, 6],
-     (combos 6 5)[37]? == none,
-     (combos 7 5)[37]? == none,
-     (combos 8 5)[37]? == some [1, 2, 3, 4, 7],
-     (combos 6 5)[38]? == none,
-     (combos 7 5)[38]? == none,
-     (combos 8 5)[38]? == some [1, 2, 3, 5, 6],
-     (combos 6 5)[39]? == none,
-     (combos 7 5)[39]? == none,
-     (combos 8 5)[39]? == some [1, 2, 3, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 10. -/
-theorem table31CC_rows_10 :
-    ([(combos 6 5)[40]? == none,
-     (combos 7 5)[40]? == none,
-     (combos 8 5)[40]? == some [1, 2, 3, 6, 7],
-     (combos 6 5)[41]? == none,
-     (combos 7 5)[41]? == none,
-     (combos 8 5)[41]? == some [1, 2, 4, 5, 6],
-     (combos 6 5)[42]? == none,
-     (combos 7 5)[42]? == none,
-     (combos 8 5)[42]? == some [1, 2, 4, 5, 7],
-     (combos 6 5)[43]? == none,
-     (combos 7 5)[43]? == none,
-     (combos 8 5)[43]? == some [1, 2, 4, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 11. -/
-theorem table31CC_rows_11 :
-    ([(combos 6 5)[44]? == none,
-     (combos 7 5)[44]? == none,
-     (combos 8 5)[44]? == some [1, 2, 5, 6, 7],
-     (combos 6 5)[45]? == none,
-     (combos 7 5)[45]? == none,
-     (combos 8 5)[45]? == some [1, 3, 4, 5, 6],
-     (combos 6 5)[46]? == none,
-     (combos 7 5)[46]? == none,
-     (combos 8 5)[46]? == some [1, 3, 4, 5, 7],
-     (combos 6 5)[47]? == none,
-     (combos 7 5)[47]? == none,
-     (combos 8 5)[47]? == some [1, 3, 4, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 12. -/
-theorem table31CC_rows_12 :
-    ([(combos 6 5)[48]? == none,
-     (combos 7 5)[48]? == none,
-     (combos 8 5)[48]? == some [1, 3, 5, 6, 7],
-     (combos 6 5)[49]? == none,
-     (combos 7 5)[49]? == none,
-     (combos 8 5)[49]? == some [1, 4, 5, 6, 7],
-     (combos 6 5)[50]? == none,
-     (combos 7 5)[50]? == none,
-     (combos 8 5)[50]? == some [2, 3, 4, 5, 6],
-     (combos 6 5)[51]? == none,
-     (combos 7 5)[51]? == none,
-     (combos 8 5)[51]? == some [2, 3, 4, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31C-1, row group 13. -/
-theorem table31CC_rows_13 :
-    ([(combos 6 5)[52]? == none,
-     (combos 7 5)[52]? == none,
-     (combos 8 5)[52]? == some [2, 3, 4, 6, 7],
-     (combos 6 5)[53]? == none,
-     (combos 7 5)[53]? == none,
-     (combos 8 5)[53]? == some [2, 3, 5, 6, 7],
-     (combos 6 5)[54]? == none,
-     (combos 7 5)[54]? == none,
-     (combos 8 5)[54]? == some [2, 4, 5, 6, 7],
-     (combos 6 5)[55]? == none,
-     (combos 7 5)[55]? == none,
-     (combos 8 5)[55]? == some [3, 4, 5, 6, 7]] : List Bool).all id = true := by
   decide +kernel
 
 /-- Table 7.3.1.1.2-31D, row group 0. -/
@@ -1650,6 +755,7 @@ theorem table31D_rows_0 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31D, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-2194" "REQ-38212-7.3.1.1.2-2195" "REQ-38212-7.3.1.1.2-2196" "REQ-38212-7.3.1.1.2-2197"]
 theorem table31D_rows_1 :
     ([(sriTable 5 6)[4]? == some [4],
      (sriTable 6 6)[4]? == some [4],
@@ -1668,142 +774,99 @@ theorem table31D_rows_1 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31D, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-2198" "REQ-38212-7.3.1.1.2-2199" "REQ-38212-7.3.1.1.2-2200"]
 theorem table31D_rows_2 :
     ([(sriTable 5 6)[15]? == (combos 5 3)[0]? && 0 < (combos 5 3).length,
      (sriTable 6 6)[20]? == (combos 6 2)[14]? && 14 < (combos 6 2).length,
-     (sriTable 8 6)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length,
-     (sriTable 6 6)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
-     (sriTable 7 6)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length,
-     (sriTable 5 6)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
+     (sriTable 8 6)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-2201" "REQ-38212-7.3.1.1.2-2202"]
+theorem table31D_rows_3 :
+    ([(sriTable 6 6)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
+     (sriTable 7 6)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-2203" "REQ-38212-7.3.1.1.2-2204" "REQ-38212-7.3.1.1.2-2205"]
+theorem table31D_rows_4 :
+    ([(sriTable 5 6)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
      (sriTable 7 6)[28]? == (combos 7 3)[0]? && 0 < (combos 7 3).length,
-     (sriTable 8 6)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length,
-     (sriTable 5 6)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
+     (sriTable 8 6)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-2206" "REQ-38212-7.3.1.1.2-2207" "REQ-38212-7.3.1.1.2-2208"]
+theorem table31D_rows_5 :
+    ([(sriTable 5 6)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
      (sriTable 6 6)[40]? == (combos 6 3)[19]? && 19 < (combos 6 3).length,
      (sriTable 8 6)[36]? == (combos 8 3)[0]? && 0 < (combos 8 3).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31D, row group 3. -/
-@[req "REQ-38212-7.3.1.1.2-2216"]
-theorem table31D_rows_3 :
+/-- Table 7.3.1.1.2-31D, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-2209" "REQ-38212-7.3.1.1.2-2210"]
+theorem table31D_rows_6 :
     ([(sriTable 6 6)[41]? == (combos 6 4)[0]? && 0 < (combos 6 4).length,
-     (sriTable 7 6)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length,
-     (sriTable 5 6)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
+     (sriTable 7 6)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-2211" "REQ-38212-7.3.1.1.2-2212" "REQ-38212-7.3.1.1.2-2213"]
+theorem table31D_rows_7 :
+    ([(sriTable 5 6)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
      (sriTable 7 6)[63]? == (combos 7 4)[0]? && 0 < (combos 7 4).length,
-     (sriTable 8 6)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length,
-     (sriTable 5 6)[30]? == some [0, 1, 2, 3, 4],
+     (sriTable 8 6)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-2214" "REQ-38212-7.3.1.1.2-2215"]
+theorem table31D_rows_8 :
+    ([(sriTable 5 6)[30]? == some [0, 1, 2, 3, 4],
      (sriTable 6 6)[55]? == (combos 6 4)[14]? && 14 < (combos 6 4).length,
-     (sriTable 8 6)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length,
-     (sriTable 5 6).length == 31 && decide (2 ^ sriBits 5 6 == 32),
+     (sriTable 8 6)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-2216" "REQ-38212-7.3.1.1.2-2217" "REQ-38212-7.3.1.1.2-2218"]
+theorem table31D_rows_9 :
+    ([(sriTable 5 6).length == 31 && decide (2 ^ sriBits 5 6 == 32),
      (sriTable 6 6)[56]? == (combos 6 5)[0]? && 0 < (combos 6 5).length,
      (sriTable 7 6)[97]? == (combos 7 4)[34]? && 34 < (combos 7 4).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31D, row group 4. -/
-@[req "REQ-38212-7.3.1.1.2-2224"]
-theorem table31D_rows_4 :
+/-- Table 7.3.1.1.2-31D, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-2219" "REQ-38212-7.3.1.1.2-2220" "REQ-38212-7.3.1.1.2-2221" "REQ-38212-7.3.1.1.2-2222"]
+theorem table31D_rows_10 :
     ([(sriTable 7 6)[98]? == (combos 7 5)[0]? && 0 < (combos 7 5).length,
      (sriTable 8 6)[161]? == (combos 8 4)[69]? && 69 < (combos 8 4).length,
      (sriTable 6 6)[61]? == (combos 6 5)[5]? && 5 < (combos 6 5).length,
-     (sriTable 8 6)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length,
-     (sriTable 6 6)[62]? == some [0, 1, 2, 3, 4, 5],
+     (sriTable 8 6)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D, row group 11. -/
+@[req "REQ-38212-7.3.1.1.2-2223" "REQ-38212-7.3.1.1.2-2224" "REQ-38212-7.3.1.1.2-2225" "REQ-38212-7.3.1.1.2-2226"]
+theorem table31D_rows_11 :
+    ([(sriTable 6 6)[62]? == some [0, 1, 2, 3, 4, 5],
      (sriTable 7 6)[118]? == (combos 7 5)[20]? && 20 < (combos 7 5).length,
      (sriTable 6 6).length == 63 && decide (2 ^ sriBits 6 6 == 64),
      (sriTable 7 6)[119]? == (combos 7 6)[0]? && 0 < (combos 7 6).length,
      (sriTable 8 6)[217]? == (combos 8 5)[55]? && 55 < (combos 8 5).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31D, row group 5. -/
-@[req "REQ-38212-7.3.1.1.2-2229" "REQ-38212-7.3.1.1.2-2231"]
-theorem table31D_rows_5 :
+/-- Table 7.3.1.1.2-31D, row group 12. -/
+@[req "REQ-38212-7.3.1.1.2-2227" "REQ-38212-7.3.1.1.2-2228" "REQ-38212-7.3.1.1.2-2229" "REQ-38212-7.3.1.1.2-2230"]
+theorem table31D_rows_12 :
     ([(sriTable 8 6)[218]? == (combos 8 6)[0]? && 0 < (combos 8 6).length,
      (sriTable 7 6)[125]? == (combos 7 6)[6]? && 6 < (combos 7 6).length,
      (sriTable 7 6).length == 126 && decide (2 ^ sriBits 7 6 == 128),
-     (sriTable 8 6)[245]? == (combos 8 6)[27]? && 27 < (combos 8 6).length,
-     (sriTable 8 6).length == 246 && decide (2 ^ sriBits 8 6 == 256)] : List Bool).all id = true := by
+     (sriTable 8 6)[245]? == (combos 8 6)[27]? && 27 < (combos 8 6).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31D-1, row group 0. -/
-theorem table31DC_rows_0 :
-    ([(combos 7 6)[0]? == some [0, 1, 2, 3, 4, 5],
-     (combos 8 6)[0]? == some [0, 1, 2, 3, 4, 5],
-     (combos 7 6)[1]? == some [0, 1, 2, 3, 4, 6],
-     (combos 8 6)[1]? == some [0, 1, 2, 3, 4, 6],
-     (combos 7 6)[2]? == some [0, 1, 2, 3, 5, 6],
-     (combos 8 6)[2]? == some [0, 1, 2, 3, 4, 7],
-     (combos 7 6)[3]? == some [0, 1, 2, 4, 5, 6],
-     (combos 8 6)[3]? == some [0, 1, 2, 3, 5, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31D-1, row group 1. -/
-theorem table31DC_rows_1 :
-    ([(combos 7 6)[4]? == some [0, 1, 3, 4, 5, 6],
-     (combos 8 6)[4]? == some [0, 1, 2, 3, 5, 7],
-     (combos 7 6)[5]? == some [0, 2, 3, 4, 5, 6],
-     (combos 8 6)[5]? == some [0, 1, 2, 3, 6, 7],
-     (combos 7 6)[6]? == some [1, 2, 3, 4, 5, 6],
-     (combos 8 6)[6]? == some [0, 1, 2, 4, 5, 6],
-     (combos 7 6)[7]? == none,
-     (combos 8 6)[7]? == some [0, 1, 2, 4, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31D-1, row group 2. -/
-theorem table31DC_rows_2 :
-    ([(combos 7 6)[8]? == none,
-     (combos 8 6)[8]? == some [0, 1, 2, 4, 6, 7],
-     (combos 7 6)[9]? == none,
-     (combos 8 6)[9]? == some [0, 1, 2, 5, 6, 7],
-     (combos 7 6)[10]? == none,
-     (combos 8 6)[10]? == some [0, 1, 3, 4, 5, 6],
-     (combos 7 6)[11]? == none,
-     (combos 8 6)[11]? == some [0, 1, 3, 4, 5, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31D-1, row group 3. -/
-theorem table31DC_rows_3 :
-    ([(combos 7 6)[12]? == none,
-     (combos 8 6)[12]? == some [0, 1, 3, 4, 6, 7],
-     (combos 7 6)[13]? == none,
-     (combos 8 6)[13]? == some [0, 1, 3, 5, 6, 7],
-     (combos 7 6)[14]? == none,
-     (combos 8 6)[14]? == some [0, 1, 4, 5, 6, 7],
-     (combos 7 6)[15]? == none,
-     (combos 8 6)[15]? == some [0, 2, 3, 4, 5, 6]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31D-1, row group 4. -/
-theorem table31DC_rows_4 :
-    ([(combos 7 6)[16]? == none,
-     (combos 8 6)[16]? == some [0, 2, 3, 4, 5, 7],
-     (combos 7 6)[17]? == none,
-     (combos 8 6)[17]? == some [0, 2, 3, 4, 6, 7],
-     (combos 7 6)[18]? == none,
-     (combos 8 6)[18]? == some [0, 2, 3, 5, 6, 7],
-     (combos 7 6)[19]? == none,
-     (combos 8 6)[19]? == some [0, 2, 4, 5, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31D-1, row group 5. -/
-theorem table31DC_rows_5 :
-    ([(combos 7 6)[20]? == none,
-     (combos 8 6)[20]? == some [0, 3, 4, 5, 6, 7],
-     (combos 7 6)[21]? == none,
-     (combos 8 6)[21]? == some [1, 2, 3, 4, 5, 6],
-     (combos 7 6)[22]? == none,
-     (combos 8 6)[22]? == some [1, 2, 3, 4, 5, 7],
-     (combos 7 6)[23]? == none,
-     (combos 8 6)[23]? == some [1, 2, 3, 4, 6, 7]] : List Bool).all id = true := by
-  decide +kernel
-
-/-- Table 7.3.1.1.2-31D-1, row group 6. -/
-theorem table31DC_rows_6 :
-    ([(combos 7 6)[24]? == none,
-     (combos 8 6)[24]? == some [1, 2, 3, 5, 6, 7],
-     (combos 7 6)[25]? == none,
-     (combos 8 6)[25]? == some [1, 2, 4, 5, 6, 7],
-     (combos 7 6)[26]? == none,
-     (combos 8 6)[26]? == some [1, 3, 4, 5, 6, 7],
-     (combos 7 6)[27]? == none,
-     (combos 8 6)[27]? == some [2, 3, 4, 5, 6, 7]] : List Bool).all id = true := by
+/-- Table 7.3.1.1.2-31D, row group 13. -/
+@[req "REQ-38212-7.3.1.1.2-2231"]
+theorem table31D_rows_13 :
+    ([(sriTable 8 6).length == 246 && decide (2 ^ sriBits 8 6 == 256)] : List Bool).all id = true := by
   decide +kernel
 
 /-- Table 7.3.1.1.2-31E, row group 0. -/
@@ -1827,6 +890,7 @@ theorem table31E_rows_0 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31E, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-2328" "REQ-38212-7.3.1.1.2-2329" "REQ-38212-7.3.1.1.2-2330" "REQ-38212-7.3.1.1.2-2331"]
 theorem table31E_rows_1 :
     ([(sriTable 5 7)[4]? == some [4],
      (sriTable 6 7)[4]? == some [4],
@@ -1845,53 +909,89 @@ theorem table31E_rows_1 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31E, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-2332" "REQ-38212-7.3.1.1.2-2333" "REQ-38212-7.3.1.1.2-2334"]
 theorem table31E_rows_2 :
     ([(sriTable 5 7)[15]? == (combos 5 3)[0]? && 0 < (combos 5 3).length,
      (sriTable 6 7)[20]? == (combos 6 2)[14]? && 14 < (combos 6 2).length,
-     (sriTable 8 7)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length,
-     (sriTable 6 7)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
-     (sriTable 7 7)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length,
-     (sriTable 5 7)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
+     (sriTable 8 7)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31E, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-2335" "REQ-38212-7.3.1.1.2-2336"]
+theorem table31E_rows_3 :
+    ([(sriTable 6 7)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
+     (sriTable 7 7)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31E, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-2337" "REQ-38212-7.3.1.1.2-2338" "REQ-38212-7.3.1.1.2-2339"]
+theorem table31E_rows_4 :
+    ([(sriTable 5 7)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
      (sriTable 7 7)[28]? == (combos 7 3)[0]? && 0 < (combos 7 3).length,
-     (sriTable 8 7)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length,
-     (sriTable 5 7)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
+     (sriTable 8 7)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31E, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-2340" "REQ-38212-7.3.1.1.2-2341" "REQ-38212-7.3.1.1.2-2342"]
+theorem table31E_rows_5 :
+    ([(sriTable 5 7)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
      (sriTable 6 7)[40]? == (combos 6 3)[19]? && 19 < (combos 6 3).length,
      (sriTable 8 7)[36]? == (combos 8 3)[0]? && 0 < (combos 8 3).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31E, row group 3. -/
-@[req "REQ-38212-7.3.1.1.2-2350"]
-theorem table31E_rows_3 :
+/-- Table 7.3.1.1.2-31E, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-2343" "REQ-38212-7.3.1.1.2-2344"]
+theorem table31E_rows_6 :
     ([(sriTable 6 7)[41]? == (combos 6 4)[0]? && 0 < (combos 6 4).length,
-     (sriTable 7 7)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length,
-     (sriTable 5 7)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
+     (sriTable 7 7)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31E, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-2345" "REQ-38212-7.3.1.1.2-2346" "REQ-38212-7.3.1.1.2-2347"]
+theorem table31E_rows_7 :
+    ([(sriTable 5 7)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
      (sriTable 7 7)[63]? == (combos 7 4)[0]? && 0 < (combos 7 4).length,
-     (sriTable 8 7)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length,
-     (sriTable 5 7)[30]? == some [0, 1, 2, 3, 4],
+     (sriTable 8 7)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31E, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-2348" "REQ-38212-7.3.1.1.2-2349"]
+theorem table31E_rows_8 :
+    ([(sriTable 5 7)[30]? == some [0, 1, 2, 3, 4],
      (sriTable 6 7)[55]? == (combos 6 4)[14]? && 14 < (combos 6 4).length,
-     (sriTable 8 7)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length,
-     (sriTable 5 7).length == 31 && decide (2 ^ sriBits 5 7 == 32),
+     (sriTable 8 7)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31E, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-2350" "REQ-38212-7.3.1.1.2-2351" "REQ-38212-7.3.1.1.2-2352"]
+theorem table31E_rows_9 :
+    ([(sriTable 5 7).length == 31 && decide (2 ^ sriBits 5 7 == 32),
      (sriTable 6 7)[56]? == (combos 6 5)[0]? && 0 < (combos 6 5).length,
      (sriTable 7 7)[97]? == (combos 7 4)[34]? && 34 < (combos 7 4).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31E, row group 4. -/
-@[req "REQ-38212-7.3.1.1.2-2358"]
-theorem table31E_rows_4 :
+/-- Table 7.3.1.1.2-31E, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-2353" "REQ-38212-7.3.1.1.2-2354" "REQ-38212-7.3.1.1.2-2355" "REQ-38212-7.3.1.1.2-2356"]
+theorem table31E_rows_10 :
     ([(sriTable 7 7)[98]? == (combos 7 5)[0]? && 0 < (combos 7 5).length,
      (sriTable 8 7)[161]? == (combos 8 4)[69]? && 69 < (combos 8 4).length,
      (sriTable 6 7)[61]? == (combos 6 5)[5]? && 5 < (combos 6 5).length,
-     (sriTable 8 7)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length,
-     (sriTable 6 7)[62]? == some [0, 1, 2, 3, 4, 5],
+     (sriTable 8 7)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31E, row group 11. -/
+@[req "REQ-38212-7.3.1.1.2-2357" "REQ-38212-7.3.1.1.2-2358" "REQ-38212-7.3.1.1.2-2359" "REQ-38212-7.3.1.1.2-2360"]
+theorem table31E_rows_11 :
+    ([(sriTable 6 7)[62]? == some [0, 1, 2, 3, 4, 5],
      (sriTable 7 7)[118]? == (combos 7 5)[20]? && 20 < (combos 7 5).length,
      (sriTable 6 7).length == 63 && decide (2 ^ sriBits 6 7 == 64),
      (sriTable 7 7)[119]? == (combos 7 6)[0]? && 0 < (combos 7 6).length,
      (sriTable 8 7)[217]? == (combos 8 5)[55]? && 55 < (combos 8 5).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31E, row group 5. -/
-@[req "REQ-38212-7.3.1.1.2-2364"]
-theorem table31E_rows_5 :
+/-- Table 7.3.1.1.2-31E, row group 12. -/
+@[req "REQ-38212-7.3.1.1.2-2361" "REQ-38212-7.3.1.1.2-2362" "REQ-38212-7.3.1.1.2-2363" "REQ-38212-7.3.1.1.2-2364"]
+theorem table31E_rows_12 :
     ([(sriTable 8 7)[218]? == (combos 8 6)[0]? && 0 < (combos 8 6).length,
      (sriTable 7 7)[125]? == (combos 7 6)[6]? && 6 < (combos 7 6).length,
      (sriTable 7 7)[126]? == some [0, 1, 2, 3, 4, 5, 6],
@@ -1900,17 +1000,17 @@ theorem table31E_rows_5 :
      (sriTable 8 7)[246]? == some [0, 1, 2, 3, 4, 5, 6]] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31E, row group 6. -/
-theorem table31E_rows_6 :
+/-- Table 7.3.1.1.2-31E, row group 13. -/
+theorem table31E_rows_13 :
     ([(sriTable 8 7)[247]? == some [0, 1, 2, 3, 4, 5, 7],
      (sriTable 8 7)[248]? == some [0, 1, 2, 3, 4, 6, 7],
      (sriTable 8 7)[249]? == some [0, 1, 2, 3, 5, 6, 7],
      (sriTable 8 7)[250]? == some [0, 1, 2, 4, 5, 6, 7]] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31E, row group 7. -/
+/-- Table 7.3.1.1.2-31E, row group 14. -/
 @[req "REQ-38212-7.3.1.1.2-2365"]
-theorem table31E_rows_7 :
+theorem table31E_rows_14 :
     ([(sriTable 8 7)[251]? == some [0, 1, 3, 4, 5, 6, 7],
      (sriTable 8 7)[252]? == some [0, 2, 3, 4, 5, 6, 7],
      (sriTable 8 7)[253]? == some [1, 2, 3, 4, 5, 6, 7],
@@ -1938,6 +1038,7 @@ theorem table31F_rows_0 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31F, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-2376" "REQ-38212-7.3.1.1.2-2377" "REQ-38212-7.3.1.1.2-2378" "REQ-38212-7.3.1.1.2-2379"]
 theorem table31F_rows_1 :
     ([(sriTable 5 8)[4]? == some [4],
      (sriTable 6 8)[4]? == some [4],
@@ -1956,53 +1057,89 @@ theorem table31F_rows_1 :
   decide +kernel
 
 /-- Table 7.3.1.1.2-31F, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-2380" "REQ-38212-7.3.1.1.2-2381" "REQ-38212-7.3.1.1.2-2382"]
 theorem table31F_rows_2 :
     ([(sriTable 5 8)[15]? == (combos 5 3)[0]? && 0 < (combos 5 3).length,
      (sriTable 6 8)[20]? == (combos 6 2)[14]? && 14 < (combos 6 2).length,
-     (sriTable 8 8)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length,
-     (sriTable 6 8)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
-     (sriTable 7 8)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length,
-     (sriTable 5 8)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
+     (sriTable 8 8)[8]? == (combos 8 2)[0]? && 0 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31F, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-2383" "REQ-38212-7.3.1.1.2-2384"]
+theorem table31F_rows_3 :
+    ([(sriTable 6 8)[21]? == (combos 6 3)[0]? && 0 < (combos 6 3).length,
+     (sriTable 7 8)[27]? == (combos 7 2)[20]? && 20 < (combos 7 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31F, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-2385" "REQ-38212-7.3.1.1.2-2386" "REQ-38212-7.3.1.1.2-2387"]
+theorem table31F_rows_4 :
+    ([(sriTable 5 8)[24]? == (combos 5 3)[9]? && 9 < (combos 5 3).length,
      (sriTable 7 8)[28]? == (combos 7 3)[0]? && 0 < (combos 7 3).length,
-     (sriTable 8 8)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length,
-     (sriTable 5 8)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
+     (sriTable 8 8)[35]? == (combos 8 2)[27]? && 27 < (combos 8 2).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31F, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-2388" "REQ-38212-7.3.1.1.2-2389" "REQ-38212-7.3.1.1.2-2390"]
+theorem table31F_rows_5 :
+    ([(sriTable 5 8)[25]? == (combos 5 4)[0]? && 0 < (combos 5 4).length,
      (sriTable 6 8)[40]? == (combos 6 3)[19]? && 19 < (combos 6 3).length,
      (sriTable 8 8)[36]? == (combos 8 3)[0]? && 0 < (combos 8 3).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31F, row group 3. -/
-@[req "REQ-38212-7.3.1.1.2-2398"]
-theorem table31F_rows_3 :
+/-- Table 7.3.1.1.2-31F, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-2391" "REQ-38212-7.3.1.1.2-2392"]
+theorem table31F_rows_6 :
     ([(sriTable 6 8)[41]? == (combos 6 4)[0]? && 0 < (combos 6 4).length,
-     (sriTable 7 8)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length,
-     (sriTable 5 8)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
+     (sriTable 7 8)[62]? == (combos 7 3)[34]? && 34 < (combos 7 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31F, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-2393" "REQ-38212-7.3.1.1.2-2394" "REQ-38212-7.3.1.1.2-2395"]
+theorem table31F_rows_7 :
+    ([(sriTable 5 8)[29]? == (combos 5 4)[4]? && 4 < (combos 5 4).length,
      (sriTable 7 8)[63]? == (combos 7 4)[0]? && 0 < (combos 7 4).length,
-     (sriTable 8 8)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length,
-     (sriTable 5 8)[30]? == some [0, 1, 2, 3, 4],
+     (sriTable 8 8)[91]? == (combos 8 3)[55]? && 55 < (combos 8 3).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31F, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-2396" "REQ-38212-7.3.1.1.2-2397"]
+theorem table31F_rows_8 :
+    ([(sriTable 5 8)[30]? == some [0, 1, 2, 3, 4],
      (sriTable 6 8)[55]? == (combos 6 4)[14]? && 14 < (combos 6 4).length,
-     (sriTable 8 8)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length,
-     (sriTable 5 8).length == 31 && decide (2 ^ sriBits 5 8 == 32),
+     (sriTable 8 8)[92]? == (combos 8 4)[0]? && 0 < (combos 8 4).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31F, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-2398" "REQ-38212-7.3.1.1.2-2399" "REQ-38212-7.3.1.1.2-2400"]
+theorem table31F_rows_9 :
+    ([(sriTable 5 8).length == 31 && decide (2 ^ sriBits 5 8 == 32),
      (sriTable 6 8)[56]? == (combos 6 5)[0]? && 0 < (combos 6 5).length,
      (sriTable 7 8)[97]? == (combos 7 4)[34]? && 34 < (combos 7 4).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31F, row group 4. -/
-@[req "REQ-38212-7.3.1.1.2-2406"]
-theorem table31F_rows_4 :
+/-- Table 7.3.1.1.2-31F, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-2401" "REQ-38212-7.3.1.1.2-2402" "REQ-38212-7.3.1.1.2-2403" "REQ-38212-7.3.1.1.2-2404"]
+theorem table31F_rows_10 :
     ([(sriTable 7 8)[98]? == (combos 7 5)[0]? && 0 < (combos 7 5).length,
      (sriTable 8 8)[161]? == (combos 8 4)[69]? && 69 < (combos 8 4).length,
      (sriTable 6 8)[61]? == (combos 6 5)[5]? && 5 < (combos 6 5).length,
-     (sriTable 8 8)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length,
-     (sriTable 6 8)[62]? == some [0, 1, 2, 3, 4, 5],
+     (sriTable 8 8)[162]? == (combos 8 5)[0]? && 0 < (combos 8 5).length] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31F, row group 11. -/
+@[req "REQ-38212-7.3.1.1.2-2405" "REQ-38212-7.3.1.1.2-2406" "REQ-38212-7.3.1.1.2-2407" "REQ-38212-7.3.1.1.2-2408"]
+theorem table31F_rows_11 :
+    ([(sriTable 6 8)[62]? == some [0, 1, 2, 3, 4, 5],
      (sriTable 7 8)[118]? == (combos 7 5)[20]? && 20 < (combos 7 5).length,
      (sriTable 6 8).length == 63 && decide (2 ^ sriBits 6 8 == 64),
      (sriTable 7 8)[119]? == (combos 7 6)[0]? && 0 < (combos 7 6).length,
      (sriTable 8 8)[217]? == (combos 8 5)[55]? && 55 < (combos 8 5).length] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31F, row group 5. -/
-@[req "REQ-38212-7.3.1.1.2-2412"]
-theorem table31F_rows_5 :
+/-- Table 7.3.1.1.2-31F, row group 12. -/
+@[req "REQ-38212-7.3.1.1.2-2409" "REQ-38212-7.3.1.1.2-2410" "REQ-38212-7.3.1.1.2-2411" "REQ-38212-7.3.1.1.2-2412"]
+theorem table31F_rows_12 :
     ([(sriTable 8 8)[218]? == (combos 8 6)[0]? && 0 < (combos 8 6).length,
      (sriTable 7 8)[125]? == (combos 7 6)[6]? && 6 < (combos 7 6).length,
      (sriTable 7 8)[126]? == some [0, 1, 2, 3, 4, 5, 6],
@@ -2011,25 +1148,1166 @@ theorem table31F_rows_5 :
      (sriTable 8 8)[246]? == some [0, 1, 2, 3, 4, 5, 6]] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31F, row group 6. -/
-theorem table31F_rows_6 :
+/-- Table 7.3.1.1.2-31F, row group 13. -/
+theorem table31F_rows_13 :
     ([(sriTable 8 8)[247]? == some [0, 1, 2, 3, 4, 5, 7],
      (sriTable 8 8)[248]? == some [0, 1, 2, 3, 4, 6, 7],
      (sriTable 8 8)[249]? == some [0, 1, 2, 3, 5, 6, 7],
      (sriTable 8 8)[250]? == some [0, 1, 2, 4, 5, 6, 7]] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31F, row group 7. -/
-theorem table31F_rows_7 :
+/-- Table 7.3.1.1.2-31F, row group 14. -/
+theorem table31F_rows_14 :
     ([(sriTable 8 8)[251]? == some [0, 1, 3, 4, 5, 6, 7],
      (sriTable 8 8)[252]? == some [0, 2, 3, 4, 5, 6, 7],
      (sriTable 8 8)[253]? == some [1, 2, 3, 4, 5, 6, 7],
      (sriTable 8 8)[254]? == some [0, 1, 2, 3, 4, 5, 6, 7]] : List Bool).all id = true := by
   decide +kernel
 
-/-- Table 7.3.1.1.2-31F, row group 8. -/
-theorem table31F_rows_8 :
+/-- Table 7.3.1.1.2-31F, row group 15. -/
+@[req "REQ-38212-7.3.1.1.2-2413"]
+theorem table31F_rows_15 :
     ([(sriTable 8 8).length == 255 && decide (2 ^ sriBits 8 8 == 256)] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B-1, row group 0. -/
+@[req "REQ-38212-7.3.1.1.2-1363" "REQ-38212-7.3.1.1.2-1366" "REQ-38212-7.3.1.1.2-1369" "REQ-38212-7.3.1.1.2-1372"]
+theorem table29BC_rows_0 :
+    ([(combos 5 2)[0]? == some [0, 1],
+     (combos 6 2)[0]? == some [0, 1],
+     (combos 7 2)[0]? == some [0, 1],
+     (combos 8 2)[0]? == some [0, 1],
+     (combos 5 2)[1]? == some [0, 2],
+     (combos 6 2)[1]? == some [0, 2],
+     (combos 7 2)[1]? == some [0, 2],
+     (combos 8 2)[1]? == some [0, 2],
+     (combos 5 2)[2]? == some [0, 3],
+     (combos 6 2)[2]? == some [0, 3],
+     (combos 7 2)[2]? == some [0, 3],
+     (combos 8 2)[2]? == some [0, 3],
+     (combos 5 2)[3]? == some [0, 4],
+     (combos 6 2)[3]? == some [0, 4],
+     (combos 7 2)[3]? == some [0, 4],
+     (combos 8 2)[3]? == some [0, 4]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B-1, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-1375" "REQ-38212-7.3.1.1.2-1378" "REQ-38212-7.3.1.1.2-1381" "REQ-38212-7.3.1.1.2-1384"]
+theorem table29BC_rows_1 :
+    ([(combos 5 2)[4]? == some [1, 2],
+     (combos 6 2)[4]? == some [0, 5],
+     (combos 7 2)[4]? == some [0, 5],
+     (combos 8 2)[4]? == some [0, 5],
+     (combos 5 2)[5]? == some [1, 3],
+     (combos 6 2)[5]? == some [1, 2],
+     (combos 7 2)[5]? == some [0, 6],
+     (combos 8 2)[5]? == some [0, 6],
+     (combos 5 2)[6]? == some [1, 4],
+     (combos 6 2)[6]? == some [1, 3],
+     (combos 7 2)[6]? == some [1, 2],
+     (combos 8 2)[6]? == some [0, 7],
+     (combos 5 2)[7]? == some [2, 3],
+     (combos 6 2)[7]? == some [1, 4],
+     (combos 7 2)[7]? == some [1, 3],
+     (combos 8 2)[7]? == some [1, 2]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B-1, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-1387" "REQ-38212-7.3.1.1.2-1390" "REQ-38212-7.3.1.1.2-1393" "REQ-38212-7.3.1.1.2-1396"]
+theorem table29BC_rows_2 :
+    ([(combos 5 2)[8]? == some [2, 4],
+     (combos 6 2)[8]? == some [1, 5],
+     (combos 7 2)[8]? == some [1, 4],
+     (combos 8 2)[8]? == some [1, 3],
+     (combos 5 2)[9]? == some [3, 4],
+     (combos 6 2)[9]? == some [2, 3],
+     (combos 7 2)[9]? == some [1, 5],
+     (combos 8 2)[9]? == some [1, 4],
+     (combos 5 2)[10]? == none,
+     (combos 6 2)[10]? == some [2, 4],
+     (combos 7 2)[10]? == some [1, 6],
+     (combos 8 2)[10]? == some [1, 5],
+     (combos 5 2)[11]? == none,
+     (combos 6 2)[11]? == some [2, 5],
+     (combos 7 2)[11]? == some [2, 3],
+     (combos 8 2)[11]? == some [1, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B-1, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-1399" "REQ-38212-7.3.1.1.2-1402" "REQ-38212-7.3.1.1.2-1405" "REQ-38212-7.3.1.1.2-1408"]
+theorem table29BC_rows_3 :
+    ([(combos 5 2)[12]? == none,
+     (combos 6 2)[12]? == some [3, 4],
+     (combos 7 2)[12]? == some [2, 4],
+     (combos 8 2)[12]? == some [1, 7],
+     (combos 5 2)[13]? == none,
+     (combos 6 2)[13]? == some [3, 5],
+     (combos 7 2)[13]? == some [2, 5],
+     (combos 8 2)[13]? == some [2, 3],
+     (combos 5 2)[14]? == none,
+     (combos 6 2)[14]? == some [4, 5],
+     (combos 7 2)[14]? == some [2, 6],
+     (combos 8 2)[14]? == some [2, 4],
+     (combos 5 2)[15]? == none,
+     (combos 6 2)[15]? == none,
+     (combos 7 2)[15]? == some [3, 4],
+     (combos 8 2)[15]? == some [2, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B-1, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-1411" "REQ-38212-7.3.1.1.2-1414" "REQ-38212-7.3.1.1.2-1417" "REQ-38212-7.3.1.1.2-1420"]
+theorem table29BC_rows_4 :
+    ([(combos 5 2)[16]? == none,
+     (combos 6 2)[16]? == none,
+     (combos 7 2)[16]? == some [3, 5],
+     (combos 8 2)[16]? == some [2, 6],
+     (combos 5 2)[17]? == none,
+     (combos 6 2)[17]? == none,
+     (combos 7 2)[17]? == some [3, 6],
+     (combos 8 2)[17]? == some [2, 7],
+     (combos 5 2)[18]? == none,
+     (combos 6 2)[18]? == none,
+     (combos 7 2)[18]? == some [4, 5],
+     (combos 8 2)[18]? == some [3, 4],
+     (combos 5 2)[19]? == none,
+     (combos 6 2)[19]? == none,
+     (combos 7 2)[19]? == some [4, 6],
+     (combos 8 2)[19]? == some [3, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B-1, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-1423" "REQ-38212-7.3.1.1.2-1426" "REQ-38212-7.3.1.1.2-1429" "REQ-38212-7.3.1.1.2-1432"]
+theorem table29BC_rows_5 :
+    ([(combos 5 2)[20]? == none,
+     (combos 6 2)[20]? == none,
+     (combos 7 2)[20]? == some [5, 6],
+     (combos 8 2)[20]? == some [3, 6],
+     (combos 5 2)[21]? == none,
+     (combos 6 2)[21]? == none,
+     (combos 7 2)[21]? == none,
+     (combos 8 2)[21]? == some [3, 7],
+     (combos 5 2)[22]? == none,
+     (combos 6 2)[22]? == none,
+     (combos 7 2)[22]? == none,
+     (combos 8 2)[22]? == some [4, 5],
+     (combos 5 2)[23]? == none,
+     (combos 6 2)[23]? == none,
+     (combos 7 2)[23]? == none,
+     (combos 8 2)[23]? == some [4, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-29B-1, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-1435" "REQ-38212-7.3.1.1.2-1438" "REQ-38212-7.3.1.1.2-1441" "REQ-38212-7.3.1.1.2-1444"]
+theorem table29BC_rows_6 :
+    ([(combos 5 2)[24]? == none,
+     (combos 6 2)[24]? == none,
+     (combos 7 2)[24]? == none,
+     (combos 8 2)[24]? == some [4, 7],
+     (combos 5 2)[25]? == none,
+     (combos 6 2)[25]? == none,
+     (combos 7 2)[25]? == none,
+     (combos 8 2)[25]? == some [5, 6],
+     (combos 5 2)[26]? == none,
+     (combos 6 2)[26]? == none,
+     (combos 7 2)[26]? == none,
+     (combos 8 2)[26]? == some [5, 7],
+     (combos 5 2)[27]? == none,
+     (combos 6 2)[27]? == none,
+     (combos 7 2)[27]? == none,
+     (combos 8 2)[27]? == some [6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 0. -/
+@[req "REQ-38212-7.3.1.1.2-1515" "REQ-38212-7.3.1.1.2-1518" "REQ-38212-7.3.1.1.2-1521" "REQ-38212-7.3.1.1.2-1524"]
+theorem table30BC_rows_0 :
+    ([(combos 5 3)[0]? == some [0, 1, 2],
+     (combos 6 3)[0]? == some [0, 1, 2],
+     (combos 7 3)[0]? == some [0, 1, 2],
+     (combos 8 3)[0]? == some [0, 1, 2],
+     (combos 5 3)[1]? == some [0, 1, 3],
+     (combos 6 3)[1]? == some [0, 1, 3],
+     (combos 7 3)[1]? == some [0, 1, 3],
+     (combos 8 3)[1]? == some [0, 1, 3],
+     (combos 5 3)[2]? == some [0, 1, 4],
+     (combos 6 3)[2]? == some [0, 1, 4],
+     (combos 7 3)[2]? == some [0, 1, 4],
+     (combos 8 3)[2]? == some [0, 1, 4],
+     (combos 5 3)[3]? == some [0, 2, 3],
+     (combos 6 3)[3]? == some [0, 1, 5],
+     (combos 7 3)[3]? == some [0, 1, 5],
+     (combos 8 3)[3]? == some [0, 1, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-1527" "REQ-38212-7.3.1.1.2-1530" "REQ-38212-7.3.1.1.2-1533" "REQ-38212-7.3.1.1.2-1536"]
+theorem table30BC_rows_1 :
+    ([(combos 5 3)[4]? == some [0, 2, 4],
+     (combos 6 3)[4]? == some [0, 2, 3],
+     (combos 7 3)[4]? == some [0, 1, 6],
+     (combos 8 3)[4]? == some [0, 1, 6],
+     (combos 5 3)[5]? == some [0, 3, 4],
+     (combos 6 3)[5]? == some [0, 2, 4],
+     (combos 7 3)[5]? == some [0, 2, 3],
+     (combos 8 3)[5]? == some [0, 1, 7],
+     (combos 5 3)[6]? == some [1, 2, 3],
+     (combos 6 3)[6]? == some [0, 2, 5],
+     (combos 7 3)[6]? == some [0, 2, 4],
+     (combos 8 3)[6]? == some [0, 2, 3],
+     (combos 5 3)[7]? == some [1, 2, 4],
+     (combos 6 3)[7]? == some [0, 3, 4],
+     (combos 7 3)[7]? == some [0, 2, 5],
+     (combos 8 3)[7]? == some [0, 2, 4]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-1539" "REQ-38212-7.3.1.1.2-1542" "REQ-38212-7.3.1.1.2-1545" "REQ-38212-7.3.1.1.2-1548"]
+theorem table30BC_rows_2 :
+    ([(combos 5 3)[8]? == some [1, 3, 4],
+     (combos 6 3)[8]? == some [0, 3, 5],
+     (combos 7 3)[8]? == some [0, 2, 6],
+     (combos 8 3)[8]? == some [0, 2, 5],
+     (combos 5 3)[9]? == some [2, 3, 4],
+     (combos 6 3)[9]? == some [0, 4, 5],
+     (combos 7 3)[9]? == some [0, 3, 4],
+     (combos 8 3)[9]? == some [0, 2, 6],
+     (combos 5 3)[10]? == none,
+     (combos 6 3)[10]? == some [1, 2, 3],
+     (combos 7 3)[10]? == some [0, 3, 5],
+     (combos 8 3)[10]? == some [0, 2, 7],
+     (combos 5 3)[11]? == none,
+     (combos 6 3)[11]? == some [1, 2, 4],
+     (combos 7 3)[11]? == some [0, 3, 6],
+     (combos 8 3)[11]? == some [0, 3, 4]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-1551" "REQ-38212-7.3.1.1.2-1554" "REQ-38212-7.3.1.1.2-1557" "REQ-38212-7.3.1.1.2-1560"]
+theorem table30BC_rows_3 :
+    ([(combos 5 3)[12]? == none,
+     (combos 6 3)[12]? == some [1, 2, 5],
+     (combos 7 3)[12]? == some [0, 4, 5],
+     (combos 8 3)[12]? == some [0, 3, 5],
+     (combos 5 3)[13]? == none,
+     (combos 6 3)[13]? == some [1, 3, 4],
+     (combos 7 3)[13]? == some [0, 4, 6],
+     (combos 8 3)[13]? == some [0, 3, 6],
+     (combos 5 3)[14]? == none,
+     (combos 6 3)[14]? == some [1, 3, 5],
+     (combos 7 3)[14]? == some [0, 5, 6],
+     (combos 8 3)[14]? == some [0, 3, 7],
+     (combos 5 3)[15]? == none,
+     (combos 6 3)[15]? == some [1, 4, 5],
+     (combos 7 3)[15]? == some [1, 2, 3],
+     (combos 8 3)[15]? == some [0, 4, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-1563" "REQ-38212-7.3.1.1.2-1566" "REQ-38212-7.3.1.1.2-1569" "REQ-38212-7.3.1.1.2-1572"]
+theorem table30BC_rows_4 :
+    ([(combos 5 3)[16]? == none,
+     (combos 6 3)[16]? == some [2, 3, 4],
+     (combos 7 3)[16]? == some [1, 2, 4],
+     (combos 8 3)[16]? == some [0, 4, 6],
+     (combos 5 3)[17]? == none,
+     (combos 6 3)[17]? == some [2, 3, 5],
+     (combos 7 3)[17]? == some [1, 2, 5],
+     (combos 8 3)[17]? == some [0, 4, 7],
+     (combos 5 3)[18]? == none,
+     (combos 6 3)[18]? == some [2, 4, 5],
+     (combos 7 3)[18]? == some [1, 2, 6],
+     (combos 8 3)[18]? == some [0, 5, 6],
+     (combos 5 3)[19]? == none,
+     (combos 6 3)[19]? == some [3, 4, 5],
+     (combos 7 3)[19]? == some [1, 3, 4],
+     (combos 8 3)[19]? == some [0, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-1575" "REQ-38212-7.3.1.1.2-1578" "REQ-38212-7.3.1.1.2-1581" "REQ-38212-7.3.1.1.2-1584"]
+theorem table30BC_rows_5 :
+    ([(combos 5 3)[20]? == none,
+     (combos 6 3)[20]? == none,
+     (combos 7 3)[20]? == some [1, 3, 5],
+     (combos 8 3)[20]? == some [0, 6, 7],
+     (combos 5 3)[21]? == none,
+     (combos 6 3)[21]? == none,
+     (combos 7 3)[21]? == some [1, 3, 6],
+     (combos 8 3)[21]? == some [1, 2, 3],
+     (combos 5 3)[22]? == none,
+     (combos 6 3)[22]? == none,
+     (combos 7 3)[22]? == some [1, 4, 5],
+     (combos 8 3)[22]? == some [1, 2, 4],
+     (combos 5 3)[23]? == none,
+     (combos 6 3)[23]? == none,
+     (combos 7 3)[23]? == some [1, 4, 6],
+     (combos 8 3)[23]? == some [1, 2, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-1587" "REQ-38212-7.3.1.1.2-1590" "REQ-38212-7.3.1.1.2-1593" "REQ-38212-7.3.1.1.2-1596"]
+theorem table30BC_rows_6 :
+    ([(combos 5 3)[24]? == none,
+     (combos 6 3)[24]? == none,
+     (combos 7 3)[24]? == some [1, 5, 6],
+     (combos 8 3)[24]? == some [1, 2, 6],
+     (combos 5 3)[25]? == none,
+     (combos 6 3)[25]? == none,
+     (combos 7 3)[25]? == some [2, 3, 4],
+     (combos 8 3)[25]? == some [1, 2, 7],
+     (combos 5 3)[26]? == none,
+     (combos 6 3)[26]? == none,
+     (combos 7 3)[26]? == some [2, 3, 5],
+     (combos 8 3)[26]? == some [1, 3, 4],
+     (combos 5 3)[27]? == none,
+     (combos 6 3)[27]? == none,
+     (combos 7 3)[27]? == some [2, 3, 6],
+     (combos 8 3)[27]? == some [1, 3, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-1599" "REQ-38212-7.3.1.1.2-1602" "REQ-38212-7.3.1.1.2-1605" "REQ-38212-7.3.1.1.2-1608"]
+theorem table30BC_rows_7 :
+    ([(combos 5 3)[28]? == none,
+     (combos 6 3)[28]? == none,
+     (combos 7 3)[28]? == some [2, 4, 5],
+     (combos 8 3)[28]? == some [1, 3, 6],
+     (combos 5 3)[29]? == none,
+     (combos 6 3)[29]? == none,
+     (combos 7 3)[29]? == some [2, 4, 6],
+     (combos 8 3)[29]? == some [1, 3, 7],
+     (combos 5 3)[30]? == none,
+     (combos 6 3)[30]? == none,
+     (combos 7 3)[30]? == some [2, 5, 6],
+     (combos 8 3)[30]? == some [1, 4, 5],
+     (combos 5 3)[31]? == none,
+     (combos 6 3)[31]? == none,
+     (combos 7 3)[31]? == some [3, 4, 5],
+     (combos 8 3)[31]? == some [1, 4, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-1611" "REQ-38212-7.3.1.1.2-1614" "REQ-38212-7.3.1.1.2-1617" "REQ-38212-7.3.1.1.2-1620"]
+theorem table30BC_rows_8 :
+    ([(combos 5 3)[32]? == none,
+     (combos 6 3)[32]? == none,
+     (combos 7 3)[32]? == some [3, 4, 6],
+     (combos 8 3)[32]? == some [1, 4, 7],
+     (combos 5 3)[33]? == none,
+     (combos 6 3)[33]? == none,
+     (combos 7 3)[33]? == some [3, 5, 6],
+     (combos 8 3)[33]? == some [1, 5, 6],
+     (combos 5 3)[34]? == none,
+     (combos 6 3)[34]? == none,
+     (combos 7 3)[34]? == some [4, 5, 6],
+     (combos 8 3)[34]? == some [1, 5, 7],
+     (combos 5 3)[35]? == none,
+     (combos 6 3)[35]? == none,
+     (combos 7 3)[35]? == none,
+     (combos 8 3)[35]? == some [1, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-1623" "REQ-38212-7.3.1.1.2-1626" "REQ-38212-7.3.1.1.2-1629" "REQ-38212-7.3.1.1.2-1632"]
+theorem table30BC_rows_9 :
+    ([(combos 5 3)[36]? == none,
+     (combos 6 3)[36]? == none,
+     (combos 7 3)[36]? == none,
+     (combos 8 3)[36]? == some [2, 3, 4],
+     (combos 5 3)[37]? == none,
+     (combos 6 3)[37]? == none,
+     (combos 7 3)[37]? == none,
+     (combos 8 3)[37]? == some [2, 3, 5],
+     (combos 5 3)[38]? == none,
+     (combos 6 3)[38]? == none,
+     (combos 7 3)[38]? == none,
+     (combos 8 3)[38]? == some [2, 3, 6],
+     (combos 5 3)[39]? == none,
+     (combos 6 3)[39]? == none,
+     (combos 7 3)[39]? == none,
+     (combos 8 3)[39]? == some [2, 3, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-1635" "REQ-38212-7.3.1.1.2-1638" "REQ-38212-7.3.1.1.2-1641" "REQ-38212-7.3.1.1.2-1644"]
+theorem table30BC_rows_10 :
+    ([(combos 5 3)[40]? == none,
+     (combos 6 3)[40]? == none,
+     (combos 7 3)[40]? == none,
+     (combos 8 3)[40]? == some [2, 4, 5],
+     (combos 5 3)[41]? == none,
+     (combos 6 3)[41]? == none,
+     (combos 7 3)[41]? == none,
+     (combos 8 3)[41]? == some [2, 4, 6],
+     (combos 5 3)[42]? == none,
+     (combos 6 3)[42]? == none,
+     (combos 7 3)[42]? == none,
+     (combos 8 3)[42]? == some [2, 4, 7],
+     (combos 5 3)[43]? == none,
+     (combos 6 3)[43]? == none,
+     (combos 7 3)[43]? == none,
+     (combos 8 3)[43]? == some [2, 5, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 11. -/
+@[req "REQ-38212-7.3.1.1.2-1647" "REQ-38212-7.3.1.1.2-1650" "REQ-38212-7.3.1.1.2-1653" "REQ-38212-7.3.1.1.2-1656"]
+theorem table30BC_rows_11 :
+    ([(combos 5 3)[44]? == none,
+     (combos 6 3)[44]? == none,
+     (combos 7 3)[44]? == none,
+     (combos 8 3)[44]? == some [2, 5, 7],
+     (combos 5 3)[45]? == none,
+     (combos 6 3)[45]? == none,
+     (combos 7 3)[45]? == none,
+     (combos 8 3)[45]? == some [2, 6, 7],
+     (combos 5 3)[46]? == none,
+     (combos 6 3)[46]? == none,
+     (combos 7 3)[46]? == none,
+     (combos 8 3)[46]? == some [3, 4, 5],
+     (combos 5 3)[47]? == none,
+     (combos 6 3)[47]? == none,
+     (combos 7 3)[47]? == none,
+     (combos 8 3)[47]? == some [3, 4, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 12. -/
+@[req "REQ-38212-7.3.1.1.2-1659" "REQ-38212-7.3.1.1.2-1662" "REQ-38212-7.3.1.1.2-1665" "REQ-38212-7.3.1.1.2-1668"]
+theorem table30BC_rows_12 :
+    ([(combos 5 3)[48]? == none,
+     (combos 6 3)[48]? == none,
+     (combos 7 3)[48]? == none,
+     (combos 8 3)[48]? == some [3, 4, 7],
+     (combos 5 3)[49]? == none,
+     (combos 6 3)[49]? == none,
+     (combos 7 3)[49]? == none,
+     (combos 8 3)[49]? == some [3, 5, 6],
+     (combos 5 3)[50]? == none,
+     (combos 6 3)[50]? == none,
+     (combos 7 3)[50]? == none,
+     (combos 8 3)[50]? == some [3, 5, 7],
+     (combos 5 3)[51]? == none,
+     (combos 6 3)[51]? == none,
+     (combos 7 3)[51]? == none,
+     (combos 8 3)[51]? == some [3, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-30B-1, row group 13. -/
+@[req "REQ-38212-7.3.1.1.2-1671" "REQ-38212-7.3.1.1.2-1674" "REQ-38212-7.3.1.1.2-1677" "REQ-38212-7.3.1.1.2-1680"]
+theorem table30BC_rows_13 :
+    ([(combos 5 3)[52]? == none,
+     (combos 6 3)[52]? == none,
+     (combos 7 3)[52]? == none,
+     (combos 8 3)[52]? == some [4, 5, 6],
+     (combos 5 3)[53]? == none,
+     (combos 6 3)[53]? == none,
+     (combos 7 3)[53]? == none,
+     (combos 8 3)[53]? == some [4, 5, 7],
+     (combos 5 3)[54]? == none,
+     (combos 6 3)[54]? == none,
+     (combos 7 3)[54]? == none,
+     (combos 8 3)[54]? == some [4, 6, 7],
+     (combos 5 3)[55]? == none,
+     (combos 6 3)[55]? == none,
+     (combos 7 3)[55]? == none,
+     (combos 8 3)[55]? == some [5, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 0. -/
+@[req "REQ-38212-7.3.1.1.2-1763" "REQ-38212-7.3.1.1.2-1766" "REQ-38212-7.3.1.1.2-1769" "REQ-38212-7.3.1.1.2-1772"]
+theorem table31BC_rows_0 :
+    ([(combos 5 4)[0]? == some [0, 1, 2, 3],
+     (combos 6 4)[0]? == some [0, 1, 2, 3],
+     (combos 7 4)[0]? == some [0, 1, 2, 3],
+     (combos 8 4)[0]? == some [0, 1, 2, 3],
+     (combos 5 4)[1]? == some [0, 1, 2, 4],
+     (combos 6 4)[1]? == some [0, 1, 2, 4],
+     (combos 7 4)[1]? == some [0, 1, 2, 4],
+     (combos 8 4)[1]? == some [0, 1, 2, 4],
+     (combos 5 4)[2]? == some [0, 1, 3, 4],
+     (combos 6 4)[2]? == some [0, 1, 2, 5],
+     (combos 7 4)[2]? == some [0, 1, 2, 5],
+     (combos 8 4)[2]? == some [0, 1, 2, 5],
+     (combos 5 4)[3]? == some [0, 2, 3, 4],
+     (combos 6 4)[3]? == some [0, 1, 3, 4],
+     (combos 7 4)[3]? == some [0, 1, 2, 6],
+     (combos 8 4)[3]? == some [0, 1, 2, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-1775" "REQ-38212-7.3.1.1.2-1778" "REQ-38212-7.3.1.1.2-1781" "REQ-38212-7.3.1.1.2-1784"]
+theorem table31BC_rows_1 :
+    ([(combos 5 4)[4]? == some [1, 2, 3, 4],
+     (combos 6 4)[4]? == some [0, 1, 3, 5],
+     (combos 7 4)[4]? == some [0, 1, 3, 4],
+     (combos 8 4)[4]? == some [0, 1, 2, 7],
+     (combos 5 4)[5]? == none,
+     (combos 6 4)[5]? == some [0, 1, 4, 5],
+     (combos 7 4)[5]? == some [0, 1, 3, 5],
+     (combos 8 4)[5]? == some [0, 1, 3, 4],
+     (combos 5 4)[6]? == none,
+     (combos 6 4)[6]? == some [0, 2, 3, 4],
+     (combos 7 4)[6]? == some [0, 1, 3, 6],
+     (combos 8 4)[6]? == some [0, 1, 3, 5],
+     (combos 5 4)[7]? == none,
+     (combos 6 4)[7]? == some [0, 2, 3, 5],
+     (combos 7 4)[7]? == some [0, 1, 4, 5],
+     (combos 8 4)[7]? == some [0, 1, 3, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-1787" "REQ-38212-7.3.1.1.2-1790" "REQ-38212-7.3.1.1.2-1793" "REQ-38212-7.3.1.1.2-1796"]
+theorem table31BC_rows_2 :
+    ([(combos 5 4)[8]? == none,
+     (combos 6 4)[8]? == some [0, 2, 4, 5],
+     (combos 7 4)[8]? == some [0, 1, 4, 6],
+     (combos 8 4)[8]? == some [0, 1, 3, 7],
+     (combos 5 4)[9]? == none,
+     (combos 6 4)[9]? == some [0, 3, 4, 5],
+     (combos 7 4)[9]? == some [0, 1, 5, 6],
+     (combos 8 4)[9]? == some [0, 1, 4, 5],
+     (combos 5 4)[10]? == none,
+     (combos 6 4)[10]? == some [1, 2, 3, 4],
+     (combos 7 4)[10]? == some [0, 2, 3, 4],
+     (combos 8 4)[10]? == some [0, 1, 4, 6],
+     (combos 5 4)[11]? == none,
+     (combos 6 4)[11]? == some [1, 2, 3, 5],
+     (combos 7 4)[11]? == some [0, 2, 3, 5],
+     (combos 8 4)[11]? == some [0, 1, 4, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-1799" "REQ-38212-7.3.1.1.2-1802" "REQ-38212-7.3.1.1.2-1805" "REQ-38212-7.3.1.1.2-1808"]
+theorem table31BC_rows_3 :
+    ([(combos 5 4)[12]? == none,
+     (combos 6 4)[12]? == some [1, 2, 4, 5],
+     (combos 7 4)[12]? == some [0, 2, 3, 6],
+     (combos 8 4)[12]? == some [0, 1, 5, 6],
+     (combos 5 4)[13]? == none,
+     (combos 6 4)[13]? == some [1, 3, 4, 5],
+     (combos 7 4)[13]? == some [0, 2, 4, 5],
+     (combos 8 4)[13]? == some [0, 1, 5, 7],
+     (combos 5 4)[14]? == none,
+     (combos 6 4)[14]? == some [2, 3, 4, 5],
+     (combos 7 4)[14]? == some [0, 2, 4, 6],
+     (combos 8 4)[14]? == some [0, 1, 6, 7],
+     (combos 5 4)[15]? == none,
+     (combos 6 4)[15]? == none,
+     (combos 7 4)[15]? == some [0, 2, 5, 6],
+     (combos 8 4)[15]? == some [0, 2, 3, 4]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-1811" "REQ-38212-7.3.1.1.2-1814" "REQ-38212-7.3.1.1.2-1817" "REQ-38212-7.3.1.1.2-1820"]
+theorem table31BC_rows_4 :
+    ([(combos 5 4)[16]? == none,
+     (combos 6 4)[16]? == none,
+     (combos 7 4)[16]? == some [0, 3, 4, 5],
+     (combos 8 4)[16]? == some [0, 2, 3, 5],
+     (combos 5 4)[17]? == none,
+     (combos 6 4)[17]? == none,
+     (combos 7 4)[17]? == some [0, 3, 4, 6],
+     (combos 8 4)[17]? == some [0, 2, 3, 6],
+     (combos 5 4)[18]? == none,
+     (combos 6 4)[18]? == none,
+     (combos 7 4)[18]? == some [0, 3, 5, 6],
+     (combos 8 4)[18]? == some [0, 2, 3, 7],
+     (combos 5 4)[19]? == none,
+     (combos 6 4)[19]? == none,
+     (combos 7 4)[19]? == some [0, 4, 5, 6],
+     (combos 8 4)[19]? == some [0, 2, 4, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-1823" "REQ-38212-7.3.1.1.2-1826" "REQ-38212-7.3.1.1.2-1829" "REQ-38212-7.3.1.1.2-1832"]
+theorem table31BC_rows_5 :
+    ([(combos 5 4)[20]? == none,
+     (combos 6 4)[20]? == none,
+     (combos 7 4)[20]? == some [1, 2, 3, 4],
+     (combos 8 4)[20]? == some [0, 2, 4, 6],
+     (combos 5 4)[21]? == none,
+     (combos 6 4)[21]? == none,
+     (combos 7 4)[21]? == some [1, 2, 3, 5],
+     (combos 8 4)[21]? == some [0, 2, 4, 7],
+     (combos 5 4)[22]? == none,
+     (combos 6 4)[22]? == none,
+     (combos 7 4)[22]? == some [1, 2, 3, 6],
+     (combos 8 4)[22]? == some [0, 2, 5, 6],
+     (combos 5 4)[23]? == none,
+     (combos 6 4)[23]? == none,
+     (combos 7 4)[23]? == some [1, 2, 4, 5],
+     (combos 8 4)[23]? == some [0, 2, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-1835" "REQ-38212-7.3.1.1.2-1838" "REQ-38212-7.3.1.1.2-1841" "REQ-38212-7.3.1.1.2-1844"]
+theorem table31BC_rows_6 :
+    ([(combos 5 4)[24]? == none,
+     (combos 6 4)[24]? == none,
+     (combos 7 4)[24]? == some [1, 2, 4, 6],
+     (combos 8 4)[24]? == some [0, 2, 6, 7],
+     (combos 5 4)[25]? == none,
+     (combos 6 4)[25]? == none,
+     (combos 7 4)[25]? == some [1, 2, 5, 6],
+     (combos 8 4)[25]? == some [0, 3, 4, 5],
+     (combos 5 4)[26]? == none,
+     (combos 6 4)[26]? == none,
+     (combos 7 4)[26]? == some [1, 3, 4, 5],
+     (combos 8 4)[26]? == some [0, 3, 4, 6],
+     (combos 5 4)[27]? == none,
+     (combos 6 4)[27]? == none,
+     (combos 7 4)[27]? == some [1, 3, 4, 6],
+     (combos 8 4)[27]? == some [0, 3, 4, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-1847" "REQ-38212-7.3.1.1.2-1850" "REQ-38212-7.3.1.1.2-1853" "REQ-38212-7.3.1.1.2-1856"]
+theorem table31BC_rows_7 :
+    ([(combos 5 4)[28]? == none,
+     (combos 6 4)[28]? == none,
+     (combos 7 4)[28]? == some [1, 3, 5, 6],
+     (combos 8 4)[28]? == some [0, 3, 5, 6],
+     (combos 5 4)[29]? == none,
+     (combos 6 4)[29]? == none,
+     (combos 7 4)[29]? == some [1, 4, 5, 6],
+     (combos 8 4)[29]? == some [0, 3, 5, 7],
+     (combos 5 4)[30]? == none,
+     (combos 6 4)[30]? == none,
+     (combos 7 4)[30]? == some [2, 3, 4, 5],
+     (combos 8 4)[30]? == some [0, 3, 6, 7],
+     (combos 5 4)[31]? == none,
+     (combos 6 4)[31]? == none,
+     (combos 7 4)[31]? == some [2, 3, 4, 6],
+     (combos 8 4)[31]? == some [0, 4, 5, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-1859" "REQ-38212-7.3.1.1.2-1862" "REQ-38212-7.3.1.1.2-1865" "REQ-38212-7.3.1.1.2-1868"]
+theorem table31BC_rows_8 :
+    ([(combos 5 4)[32]? == none,
+     (combos 6 4)[32]? == none,
+     (combos 7 4)[32]? == some [2, 3, 5, 6],
+     (combos 8 4)[32]? == some [0, 4, 5, 7],
+     (combos 5 4)[33]? == none,
+     (combos 6 4)[33]? == none,
+     (combos 7 4)[33]? == some [2, 4, 5, 6],
+     (combos 8 4)[33]? == some [0, 4, 6, 7],
+     (combos 5 4)[34]? == none,
+     (combos 6 4)[34]? == none,
+     (combos 7 4)[34]? == some [3, 4, 5, 6],
+     (combos 8 4)[34]? == some [0, 5, 6, 7],
+     (combos 5 4)[35]? == none,
+     (combos 6 4)[35]? == none,
+     (combos 7 4)[35]? == none,
+     (combos 8 4)[35]? == some [1, 2, 3, 4]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-1871" "REQ-38212-7.3.1.1.2-1874" "REQ-38212-7.3.1.1.2-1877" "REQ-38212-7.3.1.1.2-1880"]
+theorem table31BC_rows_9 :
+    ([(combos 5 4)[36]? == none,
+     (combos 6 4)[36]? == none,
+     (combos 7 4)[36]? == none,
+     (combos 8 4)[36]? == some [1, 2, 3, 5],
+     (combos 5 4)[37]? == none,
+     (combos 6 4)[37]? == none,
+     (combos 7 4)[37]? == none,
+     (combos 8 4)[37]? == some [1, 2, 3, 6],
+     (combos 5 4)[38]? == none,
+     (combos 6 4)[38]? == none,
+     (combos 7 4)[38]? == none,
+     (combos 8 4)[38]? == some [1, 2, 3, 7],
+     (combos 5 4)[39]? == none,
+     (combos 6 4)[39]? == none,
+     (combos 7 4)[39]? == none,
+     (combos 8 4)[39]? == some [1, 2, 4, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-1883" "REQ-38212-7.3.1.1.2-1886" "REQ-38212-7.3.1.1.2-1889" "REQ-38212-7.3.1.1.2-1892"]
+theorem table31BC_rows_10 :
+    ([(combos 5 4)[40]? == none,
+     (combos 6 4)[40]? == none,
+     (combos 7 4)[40]? == none,
+     (combos 8 4)[40]? == some [1, 2, 4, 6],
+     (combos 5 4)[41]? == none,
+     (combos 6 4)[41]? == none,
+     (combos 7 4)[41]? == none,
+     (combos 8 4)[41]? == some [1, 2, 4, 7],
+     (combos 5 4)[42]? == none,
+     (combos 6 4)[42]? == none,
+     (combos 7 4)[42]? == none,
+     (combos 8 4)[42]? == some [1, 2, 5, 6],
+     (combos 5 4)[43]? == none,
+     (combos 6 4)[43]? == none,
+     (combos 7 4)[43]? == none,
+     (combos 8 4)[43]? == some [1, 2, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 11. -/
+@[req "REQ-38212-7.3.1.1.2-1895" "REQ-38212-7.3.1.1.2-1898" "REQ-38212-7.3.1.1.2-1901" "REQ-38212-7.3.1.1.2-1904"]
+theorem table31BC_rows_11 :
+    ([(combos 5 4)[44]? == none,
+     (combos 6 4)[44]? == none,
+     (combos 7 4)[44]? == none,
+     (combos 8 4)[44]? == some [1, 2, 6, 7],
+     (combos 5 4)[45]? == none,
+     (combos 6 4)[45]? == none,
+     (combos 7 4)[45]? == none,
+     (combos 8 4)[45]? == some [1, 3, 4, 5],
+     (combos 5 4)[46]? == none,
+     (combos 6 4)[46]? == none,
+     (combos 7 4)[46]? == none,
+     (combos 8 4)[46]? == some [1, 3, 4, 6],
+     (combos 5 4)[47]? == none,
+     (combos 6 4)[47]? == none,
+     (combos 7 4)[47]? == none,
+     (combos 8 4)[47]? == some [1, 3, 4, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 12. -/
+@[req "REQ-38212-7.3.1.1.2-1907" "REQ-38212-7.3.1.1.2-1910" "REQ-38212-7.3.1.1.2-1913" "REQ-38212-7.3.1.1.2-1916"]
+theorem table31BC_rows_12 :
+    ([(combos 5 4)[48]? == none,
+     (combos 6 4)[48]? == none,
+     (combos 7 4)[48]? == none,
+     (combos 8 4)[48]? == some [1, 3, 5, 6],
+     (combos 5 4)[49]? == none,
+     (combos 6 4)[49]? == none,
+     (combos 7 4)[49]? == none,
+     (combos 8 4)[49]? == some [1, 3, 5, 7],
+     (combos 5 4)[50]? == none,
+     (combos 6 4)[50]? == none,
+     (combos 7 4)[50]? == none,
+     (combos 8 4)[50]? == some [1, 3, 6, 7],
+     (combos 5 4)[51]? == none,
+     (combos 6 4)[51]? == none,
+     (combos 7 4)[51]? == none,
+     (combos 8 4)[51]? == some [1, 4, 5, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 13. -/
+@[req "REQ-38212-7.3.1.1.2-1919" "REQ-38212-7.3.1.1.2-1922" "REQ-38212-7.3.1.1.2-1925" "REQ-38212-7.3.1.1.2-1928"]
+theorem table31BC_rows_13 :
+    ([(combos 5 4)[52]? == none,
+     (combos 6 4)[52]? == none,
+     (combos 7 4)[52]? == none,
+     (combos 8 4)[52]? == some [1, 4, 5, 7],
+     (combos 5 4)[53]? == none,
+     (combos 6 4)[53]? == none,
+     (combos 7 4)[53]? == none,
+     (combos 8 4)[53]? == some [1, 4, 6, 7],
+     (combos 5 4)[54]? == none,
+     (combos 6 4)[54]? == none,
+     (combos 7 4)[54]? == none,
+     (combos 8 4)[54]? == some [1, 5, 6, 7],
+     (combos 5 4)[55]? == none,
+     (combos 6 4)[55]? == none,
+     (combos 7 4)[55]? == none,
+     (combos 8 4)[55]? == some [2, 3, 4, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 14. -/
+@[req "REQ-38212-7.3.1.1.2-1931" "REQ-38212-7.3.1.1.2-1934" "REQ-38212-7.3.1.1.2-1937" "REQ-38212-7.3.1.1.2-1940"]
+theorem table31BC_rows_14 :
+    ([(combos 5 4)[56]? == none,
+     (combos 6 4)[56]? == none,
+     (combos 7 4)[56]? == none,
+     (combos 8 4)[56]? == some [2, 3, 4, 6],
+     (combos 5 4)[57]? == none,
+     (combos 6 4)[57]? == none,
+     (combos 7 4)[57]? == none,
+     (combos 8 4)[57]? == some [2, 3, 4, 7],
+     (combos 5 4)[58]? == none,
+     (combos 6 4)[58]? == none,
+     (combos 7 4)[58]? == none,
+     (combos 8 4)[58]? == some [2, 3, 5, 6],
+     (combos 5 4)[59]? == none,
+     (combos 6 4)[59]? == none,
+     (combos 7 4)[59]? == none,
+     (combos 8 4)[59]? == some [2, 3, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 15. -/
+@[req "REQ-38212-7.3.1.1.2-1943" "REQ-38212-7.3.1.1.2-1946" "REQ-38212-7.3.1.1.2-1949" "REQ-38212-7.3.1.1.2-1952"]
+theorem table31BC_rows_15 :
+    ([(combos 5 4)[60]? == none,
+     (combos 6 4)[60]? == none,
+     (combos 7 4)[60]? == none,
+     (combos 8 4)[60]? == some [2, 3, 6, 7],
+     (combos 5 4)[61]? == none,
+     (combos 6 4)[61]? == none,
+     (combos 7 4)[61]? == none,
+     (combos 8 4)[61]? == some [2, 4, 5, 6],
+     (combos 5 4)[62]? == none,
+     (combos 6 4)[62]? == none,
+     (combos 7 4)[62]? == none,
+     (combos 8 4)[62]? == some [2, 4, 5, 7],
+     (combos 5 4)[63]? == none,
+     (combos 6 4)[63]? == none,
+     (combos 7 4)[63]? == none,
+     (combos 8 4)[63]? == some [2, 4, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 16. -/
+@[req "REQ-38212-7.3.1.1.2-1955" "REQ-38212-7.3.1.1.2-1958" "REQ-38212-7.3.1.1.2-1961" "REQ-38212-7.3.1.1.2-1964"]
+theorem table31BC_rows_16 :
+    ([(combos 5 4)[64]? == none,
+     (combos 6 4)[64]? == none,
+     (combos 7 4)[64]? == none,
+     (combos 8 4)[64]? == some [2, 5, 6, 7],
+     (combos 5 4)[65]? == none,
+     (combos 6 4)[65]? == none,
+     (combos 7 4)[65]? == none,
+     (combos 8 4)[65]? == some [3, 4, 5, 6],
+     (combos 5 4)[66]? == none,
+     (combos 6 4)[66]? == none,
+     (combos 7 4)[66]? == none,
+     (combos 8 4)[66]? == some [3, 4, 5, 7],
+     (combos 5 4)[67]? == none,
+     (combos 6 4)[67]? == none,
+     (combos 7 4)[67]? == none,
+     (combos 8 4)[67]? == some [3, 4, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31B-1, row group 17. -/
+@[req "REQ-38212-7.3.1.1.2-1967" "REQ-38212-7.3.1.1.2-1970"]
+theorem table31BC_rows_17 :
+    ([(combos 5 4)[68]? == none,
+     (combos 6 4)[68]? == none,
+     (combos 7 4)[68]? == none,
+     (combos 8 4)[68]? == some [3, 5, 6, 7],
+     (combos 5 4)[69]? == none,
+     (combos 6 4)[69]? == none,
+     (combos 7 4)[69]? == none,
+     (combos 8 4)[69]? == some [4, 5, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 0. -/
+@[req "REQ-38212-7.3.1.1.2-2019" "REQ-38212-7.3.1.1.2-2022" "REQ-38212-7.3.1.1.2-2025" "REQ-38212-7.3.1.1.2-2028"]
+theorem table31CC_rows_0 :
+    ([(combos 6 5)[0]? == some [0, 1, 2, 3, 4],
+     (combos 7 5)[0]? == some [0, 1, 2, 3, 4],
+     (combos 8 5)[0]? == some [0, 1, 2, 3, 4],
+     (combos 6 5)[1]? == some [0, 1, 2, 3, 5],
+     (combos 7 5)[1]? == some [0, 1, 2, 3, 5],
+     (combos 8 5)[1]? == some [0, 1, 2, 3, 5],
+     (combos 6 5)[2]? == some [0, 1, 2, 4, 5],
+     (combos 7 5)[2]? == some [0, 1, 2, 3, 6],
+     (combos 8 5)[2]? == some [0, 1, 2, 3, 6],
+     (combos 6 5)[3]? == some [0, 1, 3, 4, 5],
+     (combos 7 5)[3]? == some [0, 1, 2, 4, 5],
+     (combos 8 5)[3]? == some [0, 1, 2, 3, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-2031" "REQ-38212-7.3.1.1.2-2034" "REQ-38212-7.3.1.1.2-2037" "REQ-38212-7.3.1.1.2-2040"]
+theorem table31CC_rows_1 :
+    ([(combos 6 5)[4]? == some [0, 2, 3, 4, 5],
+     (combos 7 5)[4]? == some [0, 1, 2, 4, 6],
+     (combos 8 5)[4]? == some [0, 1, 2, 4, 5],
+     (combos 6 5)[5]? == some [1, 2, 3, 4, 5],
+     (combos 7 5)[5]? == some [0, 1, 2, 5, 6],
+     (combos 8 5)[5]? == some [0, 1, 2, 4, 6],
+     (combos 6 5)[6]? == none,
+     (combos 7 5)[6]? == some [0, 1, 3, 4, 5],
+     (combos 8 5)[6]? == some [0, 1, 2, 4, 7],
+     (combos 6 5)[7]? == none,
+     (combos 7 5)[7]? == some [0, 1, 3, 4, 6],
+     (combos 8 5)[7]? == some [0, 1, 2, 5, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-2043" "REQ-38212-7.3.1.1.2-2046" "REQ-38212-7.3.1.1.2-2049" "REQ-38212-7.3.1.1.2-2052"]
+theorem table31CC_rows_2 :
+    ([(combos 6 5)[8]? == none,
+     (combos 7 5)[8]? == some [0, 1, 3, 5, 6],
+     (combos 8 5)[8]? == some [0, 1, 2, 5, 7],
+     (combos 6 5)[9]? == none,
+     (combos 7 5)[9]? == some [0, 1, 4, 5, 6],
+     (combos 8 5)[9]? == some [0, 1, 2, 6, 7],
+     (combos 6 5)[10]? == none,
+     (combos 7 5)[10]? == some [0, 2, 3, 4, 5],
+     (combos 8 5)[10]? == some [0, 1, 3, 4, 5],
+     (combos 6 5)[11]? == none,
+     (combos 7 5)[11]? == some [0, 2, 3, 4, 6],
+     (combos 8 5)[11]? == some [0, 1, 3, 4, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-2055" "REQ-38212-7.3.1.1.2-2058" "REQ-38212-7.3.1.1.2-2061" "REQ-38212-7.3.1.1.2-2064"]
+theorem table31CC_rows_3 :
+    ([(combos 6 5)[12]? == none,
+     (combos 7 5)[12]? == some [0, 2, 3, 5, 6],
+     (combos 8 5)[12]? == some [0, 1, 3, 4, 7],
+     (combos 6 5)[13]? == none,
+     (combos 7 5)[13]? == some [0, 2, 4, 5, 6],
+     (combos 8 5)[13]? == some [0, 1, 3, 5, 6],
+     (combos 6 5)[14]? == none,
+     (combos 7 5)[14]? == some [0, 3, 4, 5, 6],
+     (combos 8 5)[14]? == some [0, 1, 3, 5, 7],
+     (combos 6 5)[15]? == none,
+     (combos 7 5)[15]? == some [1, 2, 3, 4, 5],
+     (combos 8 5)[15]? == some [0, 1, 3, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-2067" "REQ-38212-7.3.1.1.2-2070" "REQ-38212-7.3.1.1.2-2073" "REQ-38212-7.3.1.1.2-2076"]
+theorem table31CC_rows_4 :
+    ([(combos 6 5)[16]? == none,
+     (combos 7 5)[16]? == some [1, 2, 3, 4, 6],
+     (combos 8 5)[16]? == some [0, 1, 4, 5, 6],
+     (combos 6 5)[17]? == none,
+     (combos 7 5)[17]? == some [1, 2, 3, 5, 6],
+     (combos 8 5)[17]? == some [0, 1, 4, 5, 7],
+     (combos 6 5)[18]? == none,
+     (combos 7 5)[18]? == some [1, 2, 4, 5, 6],
+     (combos 8 5)[18]? == some [0, 1, 4, 6, 7],
+     (combos 6 5)[19]? == none,
+     (combos 7 5)[19]? == some [1, 3, 4, 5, 6],
+     (combos 8 5)[19]? == some [0, 1, 5, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-2079" "REQ-38212-7.3.1.1.2-2082" "REQ-38212-7.3.1.1.2-2085" "REQ-38212-7.3.1.1.2-2088"]
+theorem table31CC_rows_5 :
+    ([(combos 6 5)[20]? == none,
+     (combos 7 5)[20]? == some [2, 3, 4, 5, 6],
+     (combos 8 5)[20]? == some [0, 2, 3, 4, 5],
+     (combos 6 5)[21]? == none,
+     (combos 7 5)[21]? == none,
+     (combos 8 5)[21]? == some [0, 2, 3, 4, 6],
+     (combos 6 5)[22]? == none,
+     (combos 7 5)[22]? == none,
+     (combos 8 5)[22]? == some [0, 2, 3, 4, 7],
+     (combos 6 5)[23]? == none,
+     (combos 7 5)[23]? == none,
+     (combos 8 5)[23]? == some [0, 2, 3, 5, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-2091" "REQ-38212-7.3.1.1.2-2094" "REQ-38212-7.3.1.1.2-2097" "REQ-38212-7.3.1.1.2-2100"]
+theorem table31CC_rows_6 :
+    ([(combos 6 5)[24]? == none,
+     (combos 7 5)[24]? == none,
+     (combos 8 5)[24]? == some [0, 2, 3, 5, 7],
+     (combos 6 5)[25]? == none,
+     (combos 7 5)[25]? == none,
+     (combos 8 5)[25]? == some [0, 2, 3, 6, 7],
+     (combos 6 5)[26]? == none,
+     (combos 7 5)[26]? == none,
+     (combos 8 5)[26]? == some [0, 2, 4, 5, 6],
+     (combos 6 5)[27]? == none,
+     (combos 7 5)[27]? == none,
+     (combos 8 5)[27]? == some [0, 2, 4, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 7. -/
+@[req "REQ-38212-7.3.1.1.2-2103" "REQ-38212-7.3.1.1.2-2106" "REQ-38212-7.3.1.1.2-2109" "REQ-38212-7.3.1.1.2-2112"]
+theorem table31CC_rows_7 :
+    ([(combos 6 5)[28]? == none,
+     (combos 7 5)[28]? == none,
+     (combos 8 5)[28]? == some [0, 2, 4, 6, 7],
+     (combos 6 5)[29]? == none,
+     (combos 7 5)[29]? == none,
+     (combos 8 5)[29]? == some [0, 2, 5, 6, 7],
+     (combos 6 5)[30]? == none,
+     (combos 7 5)[30]? == none,
+     (combos 8 5)[30]? == some [0, 3, 4, 5, 6],
+     (combos 6 5)[31]? == none,
+     (combos 7 5)[31]? == none,
+     (combos 8 5)[31]? == some [0, 3, 4, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 8. -/
+@[req "REQ-38212-7.3.1.1.2-2115" "REQ-38212-7.3.1.1.2-2118" "REQ-38212-7.3.1.1.2-2121" "REQ-38212-7.3.1.1.2-2124"]
+theorem table31CC_rows_8 :
+    ([(combos 6 5)[32]? == none,
+     (combos 7 5)[32]? == none,
+     (combos 8 5)[32]? == some [0, 3, 4, 6, 7],
+     (combos 6 5)[33]? == none,
+     (combos 7 5)[33]? == none,
+     (combos 8 5)[33]? == some [0, 3, 5, 6, 7],
+     (combos 6 5)[34]? == none,
+     (combos 7 5)[34]? == none,
+     (combos 8 5)[34]? == some [0, 4, 5, 6, 7],
+     (combos 6 5)[35]? == none,
+     (combos 7 5)[35]? == none,
+     (combos 8 5)[35]? == some [1, 2, 3, 4, 5]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 9. -/
+@[req "REQ-38212-7.3.1.1.2-2127" "REQ-38212-7.3.1.1.2-2130" "REQ-38212-7.3.1.1.2-2133" "REQ-38212-7.3.1.1.2-2136"]
+theorem table31CC_rows_9 :
+    ([(combos 6 5)[36]? == none,
+     (combos 7 5)[36]? == none,
+     (combos 8 5)[36]? == some [1, 2, 3, 4, 6],
+     (combos 6 5)[37]? == none,
+     (combos 7 5)[37]? == none,
+     (combos 8 5)[37]? == some [1, 2, 3, 4, 7],
+     (combos 6 5)[38]? == none,
+     (combos 7 5)[38]? == none,
+     (combos 8 5)[38]? == some [1, 2, 3, 5, 6],
+     (combos 6 5)[39]? == none,
+     (combos 7 5)[39]? == none,
+     (combos 8 5)[39]? == some [1, 2, 3, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 10. -/
+@[req "REQ-38212-7.3.1.1.2-2139" "REQ-38212-7.3.1.1.2-2142" "REQ-38212-7.3.1.1.2-2145" "REQ-38212-7.3.1.1.2-2148"]
+theorem table31CC_rows_10 :
+    ([(combos 6 5)[40]? == none,
+     (combos 7 5)[40]? == none,
+     (combos 8 5)[40]? == some [1, 2, 3, 6, 7],
+     (combos 6 5)[41]? == none,
+     (combos 7 5)[41]? == none,
+     (combos 8 5)[41]? == some [1, 2, 4, 5, 6],
+     (combos 6 5)[42]? == none,
+     (combos 7 5)[42]? == none,
+     (combos 8 5)[42]? == some [1, 2, 4, 5, 7],
+     (combos 6 5)[43]? == none,
+     (combos 7 5)[43]? == none,
+     (combos 8 5)[43]? == some [1, 2, 4, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 11. -/
+@[req "REQ-38212-7.3.1.1.2-2151" "REQ-38212-7.3.1.1.2-2154" "REQ-38212-7.3.1.1.2-2157" "REQ-38212-7.3.1.1.2-2160"]
+theorem table31CC_rows_11 :
+    ([(combos 6 5)[44]? == none,
+     (combos 7 5)[44]? == none,
+     (combos 8 5)[44]? == some [1, 2, 5, 6, 7],
+     (combos 6 5)[45]? == none,
+     (combos 7 5)[45]? == none,
+     (combos 8 5)[45]? == some [1, 3, 4, 5, 6],
+     (combos 6 5)[46]? == none,
+     (combos 7 5)[46]? == none,
+     (combos 8 5)[46]? == some [1, 3, 4, 5, 7],
+     (combos 6 5)[47]? == none,
+     (combos 7 5)[47]? == none,
+     (combos 8 5)[47]? == some [1, 3, 4, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 12. -/
+@[req "REQ-38212-7.3.1.1.2-2163" "REQ-38212-7.3.1.1.2-2166" "REQ-38212-7.3.1.1.2-2169" "REQ-38212-7.3.1.1.2-2172"]
+theorem table31CC_rows_12 :
+    ([(combos 6 5)[48]? == none,
+     (combos 7 5)[48]? == none,
+     (combos 8 5)[48]? == some [1, 3, 5, 6, 7],
+     (combos 6 5)[49]? == none,
+     (combos 7 5)[49]? == none,
+     (combos 8 5)[49]? == some [1, 4, 5, 6, 7],
+     (combos 6 5)[50]? == none,
+     (combos 7 5)[50]? == none,
+     (combos 8 5)[50]? == some [2, 3, 4, 5, 6],
+     (combos 6 5)[51]? == none,
+     (combos 7 5)[51]? == none,
+     (combos 8 5)[51]? == some [2, 3, 4, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31C-1, row group 13. -/
+@[req "REQ-38212-7.3.1.1.2-2175" "REQ-38212-7.3.1.1.2-2178" "REQ-38212-7.3.1.1.2-2181" "REQ-38212-7.3.1.1.2-2184"]
+theorem table31CC_rows_13 :
+    ([(combos 6 5)[52]? == none,
+     (combos 7 5)[52]? == none,
+     (combos 8 5)[52]? == some [2, 3, 4, 6, 7],
+     (combos 6 5)[53]? == none,
+     (combos 7 5)[53]? == none,
+     (combos 8 5)[53]? == some [2, 3, 5, 6, 7],
+     (combos 6 5)[54]? == none,
+     (combos 7 5)[54]? == none,
+     (combos 8 5)[54]? == some [2, 4, 5, 6, 7],
+     (combos 6 5)[55]? == none,
+     (combos 7 5)[55]? == none,
+     (combos 8 5)[55]? == some [3, 4, 5, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D-1, row group 0. -/
+@[req "REQ-38212-7.3.1.1.2-2237" "REQ-38212-7.3.1.1.2-2240" "REQ-38212-7.3.1.1.2-2243" "REQ-38212-7.3.1.1.2-2246"]
+theorem table31DC_rows_0 :
+    ([(combos 7 6)[0]? == some [0, 1, 2, 3, 4, 5],
+     (combos 8 6)[0]? == some [0, 1, 2, 3, 4, 5],
+     (combos 7 6)[1]? == some [0, 1, 2, 3, 4, 6],
+     (combos 8 6)[1]? == some [0, 1, 2, 3, 4, 6],
+     (combos 7 6)[2]? == some [0, 1, 2, 3, 5, 6],
+     (combos 8 6)[2]? == some [0, 1, 2, 3, 4, 7],
+     (combos 7 6)[3]? == some [0, 1, 2, 4, 5, 6],
+     (combos 8 6)[3]? == some [0, 1, 2, 3, 5, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D-1, row group 1. -/
+@[req "REQ-38212-7.3.1.1.2-2249" "REQ-38212-7.3.1.1.2-2252" "REQ-38212-7.3.1.1.2-2255" "REQ-38212-7.3.1.1.2-2258"]
+theorem table31DC_rows_1 :
+    ([(combos 7 6)[4]? == some [0, 1, 3, 4, 5, 6],
+     (combos 8 6)[4]? == some [0, 1, 2, 3, 5, 7],
+     (combos 7 6)[5]? == some [0, 2, 3, 4, 5, 6],
+     (combos 8 6)[5]? == some [0, 1, 2, 3, 6, 7],
+     (combos 7 6)[6]? == some [1, 2, 3, 4, 5, 6],
+     (combos 8 6)[6]? == some [0, 1, 2, 4, 5, 6],
+     (combos 7 6)[7]? == none,
+     (combos 8 6)[7]? == some [0, 1, 2, 4, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D-1, row group 2. -/
+@[req "REQ-38212-7.3.1.1.2-2261" "REQ-38212-7.3.1.1.2-2264" "REQ-38212-7.3.1.1.2-2267" "REQ-38212-7.3.1.1.2-2270"]
+theorem table31DC_rows_2 :
+    ([(combos 7 6)[8]? == none,
+     (combos 8 6)[8]? == some [0, 1, 2, 4, 6, 7],
+     (combos 7 6)[9]? == none,
+     (combos 8 6)[9]? == some [0, 1, 2, 5, 6, 7],
+     (combos 7 6)[10]? == none,
+     (combos 8 6)[10]? == some [0, 1, 3, 4, 5, 6],
+     (combos 7 6)[11]? == none,
+     (combos 8 6)[11]? == some [0, 1, 3, 4, 5, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D-1, row group 3. -/
+@[req "REQ-38212-7.3.1.1.2-2273" "REQ-38212-7.3.1.1.2-2276" "REQ-38212-7.3.1.1.2-2279" "REQ-38212-7.3.1.1.2-2282"]
+theorem table31DC_rows_3 :
+    ([(combos 7 6)[12]? == none,
+     (combos 8 6)[12]? == some [0, 1, 3, 4, 6, 7],
+     (combos 7 6)[13]? == none,
+     (combos 8 6)[13]? == some [0, 1, 3, 5, 6, 7],
+     (combos 7 6)[14]? == none,
+     (combos 8 6)[14]? == some [0, 1, 4, 5, 6, 7],
+     (combos 7 6)[15]? == none,
+     (combos 8 6)[15]? == some [0, 2, 3, 4, 5, 6]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D-1, row group 4. -/
+@[req "REQ-38212-7.3.1.1.2-2285" "REQ-38212-7.3.1.1.2-2288" "REQ-38212-7.3.1.1.2-2291" "REQ-38212-7.3.1.1.2-2294"]
+theorem table31DC_rows_4 :
+    ([(combos 7 6)[16]? == none,
+     (combos 8 6)[16]? == some [0, 2, 3, 4, 5, 7],
+     (combos 7 6)[17]? == none,
+     (combos 8 6)[17]? == some [0, 2, 3, 4, 6, 7],
+     (combos 7 6)[18]? == none,
+     (combos 8 6)[18]? == some [0, 2, 3, 5, 6, 7],
+     (combos 7 6)[19]? == none,
+     (combos 8 6)[19]? == some [0, 2, 4, 5, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D-1, row group 5. -/
+@[req "REQ-38212-7.3.1.1.2-2297" "REQ-38212-7.3.1.1.2-2300" "REQ-38212-7.3.1.1.2-2303" "REQ-38212-7.3.1.1.2-2306"]
+theorem table31DC_rows_5 :
+    ([(combos 7 6)[20]? == none,
+     (combos 8 6)[20]? == some [0, 3, 4, 5, 6, 7],
+     (combos 7 6)[21]? == none,
+     (combos 8 6)[21]? == some [1, 2, 3, 4, 5, 6],
+     (combos 7 6)[22]? == none,
+     (combos 8 6)[22]? == some [1, 2, 3, 4, 5, 7],
+     (combos 7 6)[23]? == none,
+     (combos 8 6)[23]? == some [1, 2, 3, 4, 6, 7]] : List Bool).all id = true := by
+  decide +kernel
+
+/-- Table 7.3.1.1.2-31D-1, row group 6. -/
+@[req "REQ-38212-7.3.1.1.2-2309" "REQ-38212-7.3.1.1.2-2312" "REQ-38212-7.3.1.1.2-2315" "REQ-38212-7.3.1.1.2-2318"]
+theorem table31DC_rows_6 :
+    ([(combos 7 6)[24]? == none,
+     (combos 8 6)[24]? == some [1, 2, 3, 5, 6, 7],
+     (combos 7 6)[25]? == none,
+     (combos 8 6)[25]? == some [1, 2, 4, 5, 6, 7],
+     (combos 7 6)[26]? == none,
+     (combos 8 6)[26]? == some [1, 3, 4, 5, 6, 7],
+     (combos 7 6)[27]? == none,
+     (combos 8 6)[27]? == some [2, 3, 4, 5, 6, 7]] : List Bool).all id = true := by
   decide +kernel
 
 end FiveGLean.TS38212.Sri

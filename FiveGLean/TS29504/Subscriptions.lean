@@ -221,7 +221,7 @@ def udmToNotify (servingNodes : List String) (udms : List DiscoveredUdm) : Optio
 /-- A change of an attribute. Arrays are sent whole; if every element is removed the original array
 is given in `origValue`. -/
 structure ChangeItem where
-  name : String
+  path : String
   newValue : List String
   origValue : Option (List String) := none
   deriving DecidableEq, Repr
@@ -229,7 +229,7 @@ structure ChangeItem where
 /-- The representation of a changed array attribute. -/
 @[req "REQ-29504-5.2.2.8.3-002" "REQ-29504-5.2.2.8.3-003"]
 def arrayChange (name : String) (old new : List String) : ChangeItem :=
-  { name, newValue := new,
+  { path := name, newValue := new,
     origValue := if new.isEmpty && !old.isEmpty then some old else none }
 
 /-- An emptied array is never sent without its original content. -/

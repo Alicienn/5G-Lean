@@ -7014,6 +7014,71 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 
 ## AMB 29244-IE
 
+### AMB-2921401: who retrieves the transfer policy of a reference identifier
+
+- **TS / clause**: TS 29.214, clauses 4.4.1 and 4.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-29214-4.4.1-065 says the PCRF retrieves the transfer policy from the SPR for the received Reference-Id; REQ-29214-4.4.2-013 says the AF does, although the AF has no interface to the SPR.
+- **Interpretation chosen**: the PCRF retrieves it in both procedures.
+- **Alternatives**: the AF holds a copy of the policy.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29214.transferPolicyCheck`, `FiveGLean.TS29214.transferPolicyAnswer`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2921402: annex A.1 refers to a clause 4.4.47 which does not exist
+
+- **TS / clause**: TS 29.214, annex A.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-29214-A.1-027 describes the use of Priority-Sharing-Indicator "as described in clause 4.4.47".
+- **Interpretation chosen**: clause 4.4.8, Priority Sharing Request.
+- **Alternatives**: none found.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29214.withComponentSharing`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2921403: the health monitoring text has no clause 4.4.6.10 heading
+
+- **TS / clause**: TS 29.214, clauses 4.4.6.9, A.22 and E.14
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: annexes A.22 and E.14 refer to clause 4.4.6.10, while the converted text holds the health monitoring procedure inside clause 4.4.6.9 (PLMN information change), after REQ-29214-4.4.6.9-002.
+- **Interpretation chosen**: the sentences from REQ-29214-4.4.6.9-003 on are the procedure the annexes call 4.4.6.10.
+- **Alternatives**: a missing clause in the converted text.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29214.healthReport`, `FiveGLean.TS29214.healthSetup`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2921404: clause number of PC-Session-Recovery-Status in the AVP table
+
+- **TS / clause**: TS 29.214, table 5.3.0.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the table gives clause 5.3.142 for PC-Session-Recovery-Status; the AVP is defined in clause 5.3.81.
+- **Interpretation chosen**: the definition of clause 5.3.81; the model keeps only name, code, type and flag rules.
+- **Alternatives**: none found.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29214.rxAvps`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2921405: rounding of the kbit/s value of the extended bandwidth AVPs
+
+- **TS / clause**: TS 29.214, clause 4.4.10
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: a bit rate above 2^32-1 bit/s is sent in an Extended AVP in kbit/s; the text does not say how a rate which is not a multiple of 1000 bit/s is rounded.
+- **Interpretation chosen**: round up, so that the requested bandwidth is never reduced.
+- **Alternatives**: round down, or to the nearest value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29214.encodeBandwidth`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-2924401: TS 29.244 Redirect Information address length for port-only redirection
 
 - **TS / clause**: TS 29.244, clause 8.2.20
@@ -7241,6 +7306,20 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-23
 
+### AMB-2651208: API version of the Media AS configuration APIs
+
+- **TS / clause**: TS 26.512, clauses 9.2.2, 9.3.2, 9.4.2, 9.5.2 and the OpenAPI files
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the clauses set `{apiVersion}` to `v1`, while the OpenAPI files of the four M3
+  configuration APIs declare the server `{apiRoot}/3gpp-mas-configuration/v3`.
+- **Interpretation chosen**: `v1`, the value written in the clauses.
+- **Alternatives**: `v3` of the OpenAPI files.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS26512.M3.basePath`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
 ## AMB-2455401
 
 - **TS / clause**: TS 24.554 clause 10.3.7.15
@@ -7427,6 +7506,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2951801: TS 29.518 N2 information class of ranging and sidelink positioning
+
+- **TS / clause**: TS 29.518, clause 6.1.6.3.4 and the OpenAPI file
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: table 6.1.6.3.4-1 writes `RANGING_SL`, the OpenAPI enumeration writes `RSPP`.
+- **Interpretation chosen**: `RANGING_SL`, the value of the clause table.
+- **Alternatives**: `RSPP` of the OpenAPI file.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29518.N2InformationClass.toString`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
 ### AMB-2956501: TS 29.565 meaning of "within" for coverage areas and periods
 
 - **TS / clause**: TS 29.565, clauses 5.2.2.5.2 and 5.4.2.2.2
@@ -7509,6 +7601,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Kind**: spec error
 - **Issue**: the procedure uses "altSerReqNotSuppInd", the table defines "altQosNotSuppInd".
 - **Interpretation chosen**: both name the same attribute, the one of the table.
+
+### AMB-2957101: TS 29.571 spelling of the out of coverage MDT event
+
+- **TS / clause**: TS 29.571, clause 5.6.3.11 and clause A.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: table 5.6.3.11-1 writes `OUT_OF_COVERAGE`, the OpenAPI enumeration writes `OUT_OF_COVERAG`.
+- **Interpretation chosen**: `OUT_OF_COVERAGE`, the value of the clause table.
+- **Alternatives**: the truncated OpenAPI spelling.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.EventForMdt.toString`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-2957102: TS 29.571 values of the NR MDT logging interval
+
+- **TS / clause**: TS 29.571, clause 5.6.3.18 and clause A.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: table 5.6.3.18-1 lists the values in milliseconds from `1280` to `61440`, the OpenAPI enumeration lists `128` to `6144` for the same intervals.
+- **Interpretation chosen**: the values of the clause table.
+- **Alternatives**: the values of the OpenAPI file.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.LoggingIntervalNrMdt.toString`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
 
 ### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
 
@@ -7687,6 +7805,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29562.Sdm.RepoHss.follows`, `FiveGLean.TS29562.Sdm.repositoryPut`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-2956209: URI of the IMS service level trace information resource
+
+- **TS / clause**: TS 29.562, clauses 6.2.3.1 and 6.2.3.14.2, OpenAPI file Nhss_imsSDM
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the resource is written `service-level-trace-info` in the resource table,
+  `service-trace-level-information` in clause 6.2.3.14.2 and `service-level-trace-information`
+  in the OpenAPI file.
+- **Interpretation chosen**: `service-level-trace-information`, the OpenAPI file, which is what
+  an implementation is generated from.
+- **Alternatives**: the two other spellings.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29562.resource_c6_2_3_14_2`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
 
 ### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
 

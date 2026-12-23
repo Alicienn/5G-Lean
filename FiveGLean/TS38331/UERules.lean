@@ -276,10 +276,16 @@ theorem n311_stops_t310 (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- A measurement report with `useT312` while T310 runs starts T312. -/
 @[req "REQ-38331-5.5.4.1-022"]
-theorem t312_starts (cfg : Config) (ctx : TCtx T) (s : UE) (v : Fin 8)
+theorem t312_starts (cfg : Config) (ctx : TCtx T) (s : UE) (v : Fin 8) (hs : s.security = true)
     (h : ctx.timers.isRunning .t310 = true) (h' : ctx.timers.isRunning .t312 = false) :
     (onInput cfg ctx s (.lower (.t312Report v))).2.1 = [.start .t312 (msOfT312 v)] := by
-  simp [onInput, h, h']
+  simp [onInput, hs, h, h']
+
+/-- Without activated AS security no measurement report starts T312. -/
+@[req "REQ-38331-5.5.4.1-001"]
+theorem no_t312_without_security (cfg : Config) (ctx : TCtx T) (s : UE) (v : Fin 8)
+    (hs : s.security = false) : (onInput cfg ctx s (.lower (.t312Report v))).2.1 = [] := by
+  simp [onInput, hs]
 
 /-- Radio link failure with fast MCG link recovery: T310 and T312 stop, T316
 starts and `MCGFailureInformation` is sent. -/
@@ -366,6 +372,28 @@ theorem data_inactivity (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .con
 @[req "REQ-38331-5.3.8.6-002"]
 theorem leave_wait_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .connected) :
     onInput cfg ctx s (.lower .leaveWaitExpiry) = goIdle ctx .other none := by
+  simp [onInput, h]
+
+/-- No suitable cell in `RRC_INACTIVE`, camping on an acceptable one. -/
+@[req "REQ-38331-5.3.13.8-004" "REQ-38331-5.3.13.8-005"]
+theorem inactive_acceptableCellOnly (cfg : Config) (ctx : TCtx T) (s : UE)
+    (h : s.rrc = .inactive) :
+    onInput cfg ctx s (.lower .acceptableCellOnly) = goIdle ctx .other none := by
+  simp [onInput, h]
+
+/-- A `RRCResume` the UE cannot comply with fails the resume. -/
+@[req "REQ-38331-5.3.13.11-001" "REQ-38331-5.3.13.11-002"]
+theorem resume_not_complied (cfg : Config) (ctx : TCtx T) (s : UE) (c : InactiveCtx)
+    (rb : RadioBearerConfig) (h : s.proc = .resuming) (hc : s.inactive = some c) :
+    onInput cfg ctx s (.dl ⟨.rrcResume rb, true⟩ false) =
+      goIdle ctx .rrcResumeFailure none := by
+  simp [onInput, withProtection, onIntegrityFailure, h, hc]
+
+/-- Selecting an inter-RAT cell during re-establishment abandons it. -/
+@[req "REQ-38331-5.3.7.3-008" "REQ-38331-5.3.7.3-009"]
+theorem reestablishment_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause)
+    (h : s.proc = .reestSelecting c) :
+    onInput cfg ctx s (.lower .interRatCell) = goIdle ctx .rrcConnectionFailure none := by
   simp [onInput, h]
 
 /-- Reselection of an inter-RAT cell in `RRC_INACTIVE`. -/

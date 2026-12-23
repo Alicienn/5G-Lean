@@ -120,9 +120,6 @@ def twoCarrierPresent (firstDeactivated secondDeactivated : Bool) : Bool :=
 
 /-! ## The short message (6.5) -/
 
-@[req "REQ-38331-6.5-001"]
-def mayStopMonitoringPaging (bit : Bool) : Bool := bit
-
 /-- A connected UE that supports paging adaptation or not watches for the
 indication at least once per modification period, in the occasions it may
 monitor. -/

@@ -216,8 +216,8 @@ def trafficData (f : Features) (periodUl periodDl : Option Nat) (measure : Bool)
     (repFreqs : List String) (repPeriod jitterThr : Option Nat) : Option TrafficParaData :=
   if !f.has "PowerSaving" then none
   else
-    let paras := "N6_JITTER" ::
-      (if periodUl.isNone && periodDl.isNone then ["UL_PERIODICITY", "DL_PERIODICITY"] else [])
+    let paras := "DL_N6_JITTER" ::
+      (if periodUl.isNone && periodDl.isNone then ["UL_PERIOD", "DL_PERIOD"] else [])
     some
       { periodUl := periodUl, periodDl := periodDl
         reqTrafficParas := if measure then paras else []
