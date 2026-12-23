@@ -4656,3 +4656,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.1-064	FiveGLean.TS36331.MeasAppl
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.1-065	FiveGLean.TS36331.MeasApplicability.positional	256f266870c7d90e	36c3256314c78948	07bb27b7e254f1f3	else ⟨false, isDistanceEvent && reportOnLeave⟩
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.4.1-066	FiveGLean.TS36331.MeasApplicability.positional	5152f31fe75a2118	36c3256314c78948	07bb27b7e254f1f3	else ⟨false, isDistanceEvent && reportOnLeave⟩
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.2-002	FiveGLean.TS36331.Meas.VarMeas.removeId	0cd930f878782780	6b41ace3a8ea8f38	1965767efff2d107	v.dropIds (·.id == i)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.2-003	FiveGLean.TS36331.Meas.VarMeas.removeId	81fa28abd0684d1b	6b41ace3a8ea8f38	1965767efff2d107	v.dropIds (·.id == i)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.3-002	FiveGLean.TS36331.Meas.VarMeas.addModId	442c50e2e9a8040c	9e09ccb8f29e4580	60ca4bab3f01c833	ids := m :: v.ids.filter (·.id != m.id)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.3-003	FiveGLean.TS36331.Meas.VarMeas.addModId	960a4e898fb39592	9e09ccb8f29e4580	60ca4bab3f01c833	ids := m :: v.ids.filter (·.id != m.id)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.3-004	FiveGLean.TS36331.Meas.VarMeas.addModId	81fa28abd0684d1b	9e09ccb8f29e4580	60ca4bab3f01c833	reportList := v.reportList.filter (· != m.id)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.4-002	FiveGLean.TS36331.Meas.VarMeas.removeObject	6d10a2672f8b321c	242531fb3fdb06b4	e78a739a7acf3007	objects := v.objects.filter (·.1 != o)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.4-003	FiveGLean.TS36331.Meas.VarMeas.removeObject	9bde8b60488f81dd	242531fb3fdb06b4	e78a739a7acf3007	v.dropIds (·.obj == o)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.4-004	FiveGLean.TS36331.Meas.VarMeas.removeObject	81fa28abd0684d1b	242531fb3fdb06b4	e78a739a7acf3007	v.dropIds (·.obj == o)
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-5.5.2.5-002	FiveGLean.TS36331.Meas.VarMeas.addModObject	ae93e12017d41394	80c7dee2713eb9d7	a68a687191e9728f	the exception (the cell, subframe, WLAN and resource pool lists are kept) is not in the code, which replaces an opaque content
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.6-002	FiveGLean.TS36331.Meas.VarMeas.removeReport	fdb83aedf218ebd7	bca9209117abda90	14b0d146d0a4ab2f	reports := v.reports.filter (·.1 != r)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.6-003	FiveGLean.TS36331.Meas.VarMeas.removeReport	0d06b7a2344c3dc0	bca9209117abda90	14b0d146d0a4ab2f	v.dropIds (·.report == r)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.6-004	FiveGLean.TS36331.Meas.VarMeas.removeReport	81fa28abd0684d1b	bca9209117abda90	14b0d146d0a4ab2f	v.dropIds (·.report == r)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.7-002	FiveGLean.TS36331.Meas.VarMeas.addModReport	d537eb6e3af5ca70	adc94c817a72e9b7	21d060bf2ba6dcd7	reports := (r, c) :: v.reports.filter (·.1 != r)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.7-003	FiveGLean.TS36331.Meas.VarMeas.addModReport	7a33ee22fc7b574b	adc94c817a72e9b7	21d060bf2ba6dcd7	reportList := v.reportList.filter (fun i => !linked.contains i)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.7-005	FiveGLean.TS36331.Meas.VarMeas.addModReport	f96dc745adff2c82	adc94c817a72e9b7	21d060bf2ba6dcd7	reports := (r, c) :: v.reports.filter (·.1 != r)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.1-002	FiveGLean.TS36331.Meas.VarMeas.configure	c88a942912f0366d	30aee0d0e1e7c1a2	2fb059046a1bbcb7	c.objectsToRemove.foldl VarMeas.removeObject v
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.1-003	FiveGLean.TS36331.Meas.VarMeas.configure	c1a81a6103281056	30aee0d0e1e7c1a2	2fb059046a1bbcb7	c.objectsToAddMod.foldl (fun v x => v.addModObject x.1 x.2) v
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.1-007	FiveGLean.TS36331.Meas.VarMeas.configure	574fbc583985081e	30aee0d0e1e7c1a2	2fb059046a1bbcb7	c.idsToRemove.foldl VarMeas.removeId v
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.2.1-008	FiveGLean.TS36331.Meas.VarMeas.configure	8fb355bfcb7d585d	30aee0d0e1e7c1a2	2fb059046a1bbcb7	c.idsToAddMod.foldl VarMeas.addModId v
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.6.1-002	FiveGLean.TS36331.Meas.VarMeas.handover	4b8e0b37098ec99b	fb2b4c627c5343f5	310c2a850d997823	if m.obj == source then { m with obj := target }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.6.1-003	FiveGLean.TS36331.Meas.VarMeas.handover	4ff08cae48093a96	fb2b4c627c5343f5	310c2a850d997823	else if m.obj == target then { m with obj := source }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.6.1-004	FiveGLean.TS36331.Meas.VarMeas.handover	b0c94ba42c204f24	fb2b4c627c5343f5	310c2a850d997823	else v.dropIds (·.obj == source)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.6.1-005	FiveGLean.TS36331.Meas.VarMeas.handover	e9d2c7aa3b52eb58	fb2b4c627c5343f5	310c2a850d997823	{ v with reportList := [] }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.5.1-012	FiveGLean.TS36331.MeasContents.neighbours	27750ea2ed5dea8c	b862ac2cf12a1261	3f1f7db83c66dcb7	applicable.mergeSort fun a b => b.quantity ≤ a.quantity
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.5.1-003	FiveGLean.TS36331.MeasContents.build	050df33491ec0cfd	6c272d0d640a6a5c	ef68d7583f4a44d7	⟨measId, pcell,
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.5.5.1-004	FiveGLean.TS36331.MeasContents.build	f17913fa5a33cf2c	6c272d0d640a6a5c	ef68d7583f4a44d7	⟨measId, pcell,
