@@ -5,6 +5,7 @@ import FiveGLean.TS38101.AcsVariants
 import FiveGLean.TS38101.Ampr
 import FiveGLean.TS38101.Applicability
 import FiveGLean.TS38101.Atg
+import FiveGLean.TS38101.BlockingVariants
 import FiveGLean.TS38101.CaFallback
 import FiveGLean.TS38101.CaPower
 import FiveGLean.TS38101.CaRefsens
