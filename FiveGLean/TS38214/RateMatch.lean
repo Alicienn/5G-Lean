@@ -79,7 +79,6 @@ def RmPattern.wellFormed (p : RmPattern) : Bool :=
 def RmPattern.unitSlots (p : RmPattern) : Nat := p.symBitmap.length / 14
 
 /-- Allowed lengths of `periodicityAndPattern`, in units. -/
-@[req "REQ-38214-5.1.4.1-014"]
 def rmPeriodicityLengthOk (n : Nat) : Bool := [1, 2, 4, 5, 8, 10, 20, 40].contains n
 
 /-- Unit count allowed and total duration (`n` units of `unitUs` microseconds each) at most 40 ms. -/
