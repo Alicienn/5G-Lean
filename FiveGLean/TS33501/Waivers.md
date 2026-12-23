@@ -139,6 +139,12 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.16.4-002 | Introduces the two requirements that follow it. |
 | 6.17.2-001 | Inter-SN SCG LTM reuses the SCPAC procedures of clause 6.10.2.4. |
 
+## TS 33.501 clause 13.2.4: requirements without a Lean link
+
+| Requirement | Reason |
+|---|---|
+| 13.2.4.9-001 | The JWE profile is defined in TS 33.210 and is not modelled. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
