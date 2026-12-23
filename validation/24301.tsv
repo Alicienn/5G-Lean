@@ -2368,3 +2368,17 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-009	FiveGLean.TS24301.Disaster.on
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-014	FiveGLean.TS24301.Disaster.onWaitExpiry	b0d7e2b287534eb2	b5d9f0f90d1e857f	cae9b801b9ede133	an unnamed constant of a pair does not say the timer is not started again before the disaster ends
 link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-4.12-011	FiveGLean.TS24301.Disaster.resume	5481745eb1975622	15d19a9b1c40e43f	a13ab39bfd4c02cb	only defines the symbols t1 and t of the next sentences
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-012	FiveGLean.TS24301.Disaster.resume	a6ffd1e3040d18b2	15d19a9b1c40e43f	a13ab39bfd4c02cb	if t < t1 then some (t1 - t)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-010	FiveGLean.TS24301.Disaster.resumeWait	90ea61edd6b22478	6271fc6aec350eb7	2c44f88c9b30df33	if sameUsim && selectsSame then resume t1 t else none
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-018	FiveGLean.TS24301.Disaster.mayRegisterNow	41839423b34fbc52	f077e807956b2818	849f88d383dbda8f	neither the emergency registration type nor the timer staying is expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-019	FiveGLean.TS24301.Disaster.onReturnExpiry	354ed5be3bdf84a5	15acfaca668d10c7	bb74a357cc9252cb	else .attachNow
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-020	FiveGLean.TS24301.Disaster.onReturnExpiry	369e872c98f7aa70	15acfaca668d10c7	bb74a357cc9252cb	then .attachAfterEmergencyRelease
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-021	FiveGLean.TS24301.Disaster.onReturnExpiry	50f1a64730ac407b	15acfaca668d10c7	bb74a357cc9252cb	the case without a return wait timer is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-026	FiveGLean.TS24301.Disaster.mayStartReturnAgain	4682f1bb02688569	65c5df7765ccb65b	c51702d58aa5050f	!usedSinceSelection || newSelection
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-4.12-028	FiveGLean.TS24301.Disaster.deactivated	e936a63a84a4518d	c3dc5a902d26cb70	eb8c2537844a7033	the end of the disaster, the disaster attachment and the emergency PDN connection are not conditions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.12-029	FiveGLean.TS24301.Disaster.detachAndSelect	6ae4003a1f25e95b	3f6df773e9537935	1ebbcfc81d43e61b	attachedForDisaster && removedFromForbidden
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-001	FiveGLean.TS24301.Coverage.mayReport	fb876c0fd46d3de1	b765c081050d9966	9b7a56e9d6f1f283	both && satellite
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-010	FiveGLean.TS24301.Coverage.stopsOffsetBasic	ed67cbc218ea3e4a	ed76517fc8f7cd20	15cc953bc739c9d3	| .paging | .emergencyService | .emergencyPdn => true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-011	FiveGLean.TS24301.Coverage.stopsOffsetBasic	602e2d90ed18285c	ed76517fc8f7cd20	15cc953bc739c9d3	.emergencyService | .emergencyPdn => true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-012	FiveGLean.TS24301.Coverage.stopsOffsetBasic	4e7a2639d885b5c0	ed76517fc8f7cd20	15cc953bc739c9d3	.emergencyPdn => true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-013	FiveGLean.TS24301.Coverage.stopsOffsetOther	c008c5e017d9b36c	a1504035a8f6893f	7680c64bde087fd7	.emergencyFallback | .newTrackingArea
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-014	FiveGLean.TS24301.Coverage.stopsOffsetOther	2f19797adf87e42b	a1504035a8f6893f	7680c64bde087fd7	.emergencyFallback | .newTrackingArea

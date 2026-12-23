@@ -103,29 +103,50 @@ def resumeWait (sameUsim selectsSame : Bool) (t1 : Nat) (t : Option Nat) : Optio
 def resumeReturn (sameUsim selectsUeDetermined : Bool) (t1 : Nat) (t : Option Nat) : Option Nat :=
   if sameUsim && selectsUeDetermined then resume t1 t else none
 
-/-- When the disaster ends the UE stops the wait timer and selects a PLMN, then possibly waits the
-return wait range before registering. -/
+/-- When the disaster ends the UE stops the wait timer and selects a PLMN, then either waits the
+return wait range before registering or registers. -/
 inductive Return where
   | stopWaitTimer
   | selectPlmn
   | startReturnTimer (seconds : Nat)
+  | register
   deriving DecidableEq, Repr
 
-/-- The steps at the end of the disaster condition. -/
-@[req "REQ-24301-4.12-015", req "REQ-24301-4.12-016", req "REQ-24301-4.12-017"]
-def onDisasterEnd (alreadySelected : Bool) (returnRange : Option (Nat × Nat)) (random : Nat) :
-    List Return :=
+/-- The steps at the end of the disaster condition: the return wait timer is for a selected UE
+determined PLMN with disaster condition and a stored range; otherwise the UE registers. -/
+@[req "REQ-24301-4.12-015", req "REQ-24301-4.12-016", req "REQ-24301-4.12-017",
+  req "REQ-24301-4.12-021"]
+def onDisasterEnd (alreadySelected selectsDisasterPlmn : Bool) (returnRange : Option (Nat × Nat))
+    (random : Nat) : List Return :=
   [.stopWaitTimer] ++ (if alreadySelected then [] else [.selectPlmn]) ++
     match returnRange with
-    | some (lo, hi) => [.startReturnTimer (lo + random % (hi - lo + 1))]
-    | none => []
+    | some (lo, hi) =>
+      if selectsDisasterPlmn then [.startReturnTimer (lo + random % (hi - lo + 1))]
+      else [.register]
+    | none => [.register]
 
-/-- While the return timer runs only an emergency registration, the timer staying. -/
+/-- The registration the UE initiates on the PLMN it selected after the disaster. -/
+inductive RegistrationType where
+  | emergencyRegistration
+  | notEmergency
+  deriving DecidableEq, Repr
+
+/-- What a wish to register leads to, and whether the return wait timer still runs. -/
+structure RegistrationAttempt where
+  registration : Option RegistrationType
+  timerRunning : Bool
+  deriving DecidableEq, Repr
+
+/-- While the return timer runs, only an "emergency registration" for a needed emergency PDU
+session, keeping the timer running. -/
 @[req "REQ-24301-4.12-018"]
-def mayRegisterNow (timerRunning emergency : Bool) : Bool := !timerRunning || emergency
+def registrationAttempt (timerRunning emergencyNeeded : Bool) : RegistrationAttempt :=
+  if timerRunning then
+    ⟨if emergencyNeeded then some .emergencyRegistration else none, true⟩
+  else ⟨some .notEmergency, false⟩
 
-/-- Expiry of the return timer, or no timer: register, after an emergency PDU session if any. -/
-@[req "REQ-24301-4.12-019", req "REQ-24301-4.12-020", req "REQ-24301-4.12-021"]
+/-- Expiry of the return timer: register if still camped, after an emergency PDU session if any. -/
+@[req "REQ-24301-4.12-019", req "REQ-24301-4.12-020"]
 def onReturnExpiry (camped emergency : Bool) : AtExpiry :=
   if !camped then .nothing
   else if emergency then .attachAfterEmergencyRelease else .attachNow
@@ -135,10 +156,14 @@ def onReturnExpiry (camped emergency : Bool) : AtExpiry :=
 def mayStartReturnAgain (usedSinceSelection newSelection : Bool) : Bool :=
   !usedSinceSelection || newSelection
 
-/-- The MME's actions once the disaster has ended for a UE with an emergency PDN connection. -/
+/-- Once the disaster has ended for a UE attached for disaster roaming with an emergency PDN
+connection, the MME deactivates all non-emergency bearer contexts. -/
 @[req "REQ-24301-4.12-028"]
-def deactivated (emergencyOf : Nat → Bool) (bearers : List Nat) : List Nat :=
-  bearers.filter fun b => !emergencyOf b
+def deactivated (disasterEnded attachedForDisaster hasEmergencyPdn : Bool)
+    (emergencyOf : Nat → Bool) (bearers : List Nat) : List Nat :=
+  if disasterEnded && attachedForDisaster && hasEmergencyPdn then
+    bearers.filter fun b => !emergencyOf b
+  else []
 
 /-- Removal of the PLMN from the forbidden lists leads to detach and PLMN selection. -/
 @[req "REQ-24301-4.12-029"]
