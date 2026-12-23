@@ -87,8 +87,7 @@ inductive Verdict
 /-- The verdict: 5GC without security keeps only `waitTime`, a redirection to
 GERAN or UTRAN that upper layers forbid drops the message, and NR redirection
 or priorities without security drop and leave. -/
-@[req "REQ-36331-5.3.8.3-018" "REQ-36331-5.3.8.3-019" "REQ-36331-5.3.8.3-020"
-  "REQ-36331-5.3.8.3-021"]
+@[req "REQ-36331-5.3.8.3-018" "REQ-36331-5.3.8.3-020"]
 def verdict (fiveGcNoCp security upperForbids : Bool) (c : Content) : Verdict :=
   if fiveGcNoCp && !security then .waitTimeOnly
   else if (c.redirectGeranUtra || c.priorityGeranUtra) && !security && upperForbids then
@@ -97,15 +96,29 @@ def verdict (fiveGcNoCp security upperForbids : Bool) (c : Content) : Verdict :=
     .leaveOther
   else .accept
 
+/-- The release cause of the leaving actions that replace the normal ones. -/
+@[req "REQ-36331-5.3.8.3-019" "REQ-36331-5.3.8.3-021"]
+def leaveOn : Verdict → Option ReleaseActions.LeaveCause
+  | .accept => none
+  | .waitTimeOnly => some .other
+  | .leaveOther => some .other
+  | .ignoreAll => some .other
+
 /-- With AS security nothing is dropped. -/
 theorem secured_accepts (f u : Bool) (c : Content) : verdict f true u c = .accept := by
   simp [verdict]
 
-/-- The fields dropped without security. -/
+/-- The fields dropped without security. An `idleModeMobilityControlInfo` with
+NR priorities is dropped whole, with its GERAN and UTRA priorities. -/
 @[req "REQ-36331-5.3.8.3-022" "REQ-36331-5.3.8.3-023" "REQ-36331-5.3.8.3-024"]
 def withoutSecurity (security : Bool) (c : Content) : Content :=
   if security then c
-  else { c with redirectNr := false, priorityListNr := false, altFreqPriorities := false }
+  else
+    { c with
+      redirectNr := false
+      priorityListNr := false
+      priorityGeranUtra := c.priorityGeranUtra && !c.priorityListNr
+      altFreqPriorities := false }
 
 theorem dropped_then_accept (f u : Bool) (c : Content) (hf : f = false) (hu : u = false) :
     verdict f false u (withoutSecurity false c) = .accept := by
@@ -143,11 +156,12 @@ structure CnIndication where
   receivedType : Nat
   deriving Repr, DecidableEq
 
-/-- 5GC redirection to E-UTRA also reports the core network type. -/
+/-- 5GC redirection to E-UTRA also reports the core network type, after the cell
+selection. -/
 @[req "REQ-36331-5.3.8.3-026"]
-def cnIndication (redirectEutra fiveGc : Bool) (availableTypes : List Nat)
+def cnIndication (cellSelected redirectEutra fiveGc : Bool) (availableTypes : List Nat)
     (cnType : Option Nat) : Option CnIndication :=
-  if redirectEutra && fiveGc then cnType.map (⟨availableTypes, ·⟩) else none
+  if cellSelected && redirectEutra && fiveGc then cnType.map (⟨availableTypes, ·⟩) else none
 
 /-- Idle measurement configuration after the release. -/
 structure Idle where
@@ -227,14 +241,17 @@ theorem pur_release (s : Pur) (t : Bool) (r : Int) :
 
 /-- The dedicated offset that is stored and the T322 that is started. -/
 structure Redirection where
+  /-- The frequency of `redirectedCarrierInfo` the offset is stored for. -/
+  frequency : Nat
   storedOffset : Int
   t322 : Nat
   deriving Repr, DecidableEq
 
 /-- The NB-IoT dedicated redirection offset and T322. -/
 @[req "REQ-36331-5.3.8.3-052" "REQ-36331-5.3.8.3-053"]
-def redirectOffset (nbIot : Bool) (offset : Option Int) (t322 : Nat) : Option Redirection :=
-  if nbIot then offset.map (⟨·, t322⟩) else none
+def redirectOffset (nbIot : Bool) (frequency : Nat) (offset : Option Int) (t322 : Nat) :
+    Option Redirection :=
+  if nbIot then offset.map (⟨frequency, ·, t322⟩) else none
 
 /-- `extendedWaitTime` and `extendedWaitTime-CPdata` as forwarded to upper
 layers. -/

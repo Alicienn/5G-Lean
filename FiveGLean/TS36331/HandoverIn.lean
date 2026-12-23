@@ -54,8 +54,11 @@ def source (fullConfig on5gc fromEutra : Bool) : SourceConfig :=
 
 /-- The PDCP of an SRB after a `fullConfig` handover. -/
 inductive Pdcp
+  /-- Released and established with E-UTRA PDCP. -/
   | eutra
-  | nr
+  /-- Released and established with NR PDCP with the default configuration of
+  TS 38.331 clause 9.2.1. -/
+  | nrDefault
   | unchanged
   deriving Repr, DecidableEq
 
@@ -66,7 +69,7 @@ def srbPdcp (fullConfig fromEutra : Bool) (t : HandoverType) : Pdcp :=
   if fullConfig && fromEutra then
     match t with
     | .fivegcToEpc => .eutra
-    | .epcTo5gc => .nr
+    | .epcTo5gc => .nrDefault
     | .intra5gc | .interRat => .unchanged
   else .unchanged
 
@@ -90,23 +93,27 @@ structure Keys where
 /-- From 5GC to EPC: the mapped `KASME`, the chaining count stored and the core
 network change indicated. -/
 @[req "REQ-36331-5.4.2.3-021" "REQ-36331-5.4.2.3-022" "REQ-36331-5.4.2.3-023"]
-def keysToEpc (ncc : Nat) : Keys := ⟨.mappedKasme, some ncc, false, true⟩
+def keysToEpc (t : HandoverType) (ncc : Nat) : Option Keys :=
+  if t = .fivegcToEpc then some ⟨.mappedKasme, some ncc, false, true⟩ else none
 
 /-- Within 5GC: `KAMF` and the NAS container with a key change, else chaining;
 the chaining count is stored in both cases. -/
 @[req "REQ-36331-5.4.2.3-024" "REQ-36331-5.4.2.3-025" "REQ-36331-5.4.2.3-026"
   "REQ-36331-5.4.2.3-027"]
-def keysIntra5gc (keyChange nasContainer : Bool) (ncc : Nat) : Keys :=
-  if keyChange then ⟨.kamf, some ncc, nasContainer, false⟩
-  else ⟨.chaining ncc, some ncc, false, false⟩
+def keysIntra5gc (t : HandoverType) (keyChange nasContainer : Bool) (ncc : Nat) :
+    Option Keys :=
+  if t ≠ .intra5gc then none
+  else if keyChange then some ⟨.kamf, some ncc, nasContainer, false⟩
+  else some ⟨.chaining ncc, some ncc, false, false⟩
 
 /-- The keys for each handover type: into 5GC or from another RAT the NAS
 container or security parameter goes up. -/
 @[req "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-029" "REQ-36331-5.4.2.3-030"]
 def keys (t : HandoverType) (keyChange nasContainer : Bool) (ncc : Nat) : Keys :=
   match t with
-  | .fivegcToEpc => keysToEpc ncc
-  | .intra5gc => keysIntra5gc keyChange nasContainer ncc
+  | .fivegcToEpc => (keysToEpc t ncc).getD ⟨.mappedKasme, some ncc, false, true⟩
+  | .intra5gc =>
+    (keysIntra5gc t keyChange nasContainer ncc).getD ⟨.chaining ncc, some ncc, false, false⟩
   | .epcTo5gc => ⟨.interworking, none, true, false⟩
   | .interRat => ⟨.nasSecurityParam, none, true, false⟩
 

@@ -62,32 +62,52 @@ structure SetupOptions where
   maxCapaSegments : Bool
   deriving Repr, DecidableEq
 
+/-- The CIoT optimisation indications of the message. -/
+structure Ciot where
+  attachWithoutPdn : Bool
+  upCiot : Bool
+  cpCiot : Bool
+  cpCiot5gs : Bool
+  deriving Repr, DecidableEq
+
+/-- Three further optional fields. -/
+structure Extra where
+  ulGaps : Bool
+  iabNode : Bool
+  maxCapaSegments : Bool
+  deriving Repr, DecidableEq
+
 /-- CIoT indications. -/
 @[req "REQ-36331-5.3.3.4-059" "REQ-36331-5.3.3.4-060" "REQ-36331-5.3.3.4-061"
   "REQ-36331-5.3.3.4-062"]
-def ciot (ue : Ue) (u : Upper) : Bool × Bool × Bool × Bool :=
-  (ue.ciotEps && u.attachWithoutPdn, ue.ciotEps && u.upCiot,
-    ue.ciotEps && !ue.nbIot && u.cpCiot, ue.ciot5gs && !ue.nbIot && u.cpCiot5gs)
+def ciot (ue : Ue) (u : Upper) : Ciot :=
+  { attachWithoutPdn := ue.ciotEps && u.attachWithoutPdn
+    upCiot := ue.ciotEps && u.upCiot
+    cpCiot := ue.ciotEps && !ue.nbIot && u.cpCiot
+    cpCiot5gs := ue.ciot5gs && !ue.nbIot && u.cpCiot5gs }
 
 /-- UL gaps, IAB and the largest segment count, the last not for NB-IoT and only
 during an attach or tracking area update. -/
 @[req "REQ-36331-5.3.3.4-082" "REQ-36331-5.3.3.4-145" "REQ-36331-5.3.3.4-148"]
-def flags (ue : Ue) (u : Upper) : Bool × Bool × Bool :=
-  (ue.needsUlGaps, ue.iab, ue.maxCapaSegmentation && !ue.nbIot && u.attachOrTau)
+def flags (ue : Ue) (u : Upper) : Extra :=
+  { ulGaps := ue.needsUlGaps
+    iabNode := ue.iab
+    maxCapaSegments := ue.maxCapaSegmentation && !ue.nbIot && u.attachOrTau }
 
 /-- Assemble the optional fields. -/
 @[req "REQ-36331-5.3.3.4-063" "REQ-36331-5.3.3.4-070" "REQ-36331-5.3.3.4-071"
   "REQ-36331-5.3.3.4-081"]
 def setupOptions (ue : Ue) (u : Upper) : SetupOptions :=
-  let (a, up, cp, cp5) := ciot ue u
-  { attachWithoutPdn := a, upCiot := up, cpCiot := cp, cpCiot5gs := cp5
+  let c := ciot ue u
+  { attachWithoutPdn := c.attachWithoutPdn, upCiot := c.upCiot, cpCiot := c.cpCiot
+    cpCiot5gs := c.cpCiot5gs
     rnSubframeConfigReq := ue.rn
     dcnId := if ue.epc then u.dcnId else none
     lteM := !ue.epc && ue.bl
     rlos := !ue.nbIot && u.rlosAccess
-    ulGaps := (flags ue u).1
-    iabNode := (flags ue u).2.1
-    maxCapaSegments := (flags ue u).2.2 }
+    ulGaps := (flags ue u).ulGaps
+    iabNode := (flags ue u).iabNode
+    maxCapaSegments := (flags ue u).maxCapaSegments }
 
 /-- UL segmentation may be indicated, never for NB-IoT. -/
 @[req "REQ-36331-5.3.3.4-084"]
