@@ -82,8 +82,9 @@ theorem setup_on (s : State) (f : Feature) : f ∈ (setup s f).on := by
   "REQ-36331-5.3.10.9-022"]
 theorem setup_idempotent (s : State) (f : Feature) : setup (setup s f) f = setup s f := by
   have h : (setup s f).on.contains f = true := by simpa using setup_on s f
-  conv => lhs; unfold setup
-  simp only [h, ite_true]
+  have id : ∀ t : State, t.on.contains f = true → setup t f = t := fun t ht => by
+    simp only [setup, ht, ite_true]
+  exact id _ h
 
 @[req "REQ-36331-5.3.10.9-023" "REQ-36331-5.3.10.9-026" "REQ-36331-5.3.10.9-027"]
 theorem setup_keeps (s : State) (f g : Feature) (hg : g ∈ s.on) : g ∈ (setup s f).on := by
