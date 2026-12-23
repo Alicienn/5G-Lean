@@ -15,7 +15,7 @@ namespace FiveGLean.TS38213.Sidelink
 open FiveGLean.TS38213
 
 /-- The value of a parameter with a Rel-17 and a Rel-16 version. -/
-@[req "REQ-38213-16.2.0-005" "REQ-38213-16.2.1-011" "REQ-38213-16.2.1-022" "REQ-38213-16.2.3-009"]
+@[req "REQ-38213-16.2.1-011" "REQ-38213-16.2.1-022" "REQ-38213-16.2.3-009"]
 def relParam (r17 r16 : Option Int) (supports17 : Bool) : Option Int :=
   if supports17 then r17.or r16 else r16
 
@@ -28,7 +28,7 @@ def plTerm (p0 : Int) (mu m : Nat) (alpha pl : Int) : Int := p0 + bwTerm mu m + 
 
 /-- The path loss reference signal of the DL: that of DCI format 0_0 scheduled PUSCH when
 monitored, else the SS/PBCH block used to obtain MIB. -/
-@[req "REQ-38213-16.2.0-007" "REQ-38213-16.2.0-008" "REQ-38213-16.2.0-009"]
+@[req "REQ-38213-16.2.0-008" "REQ-38213-16.2.0-009"]
 def plRs {α : Type} (monitorsDci00 : Bool) (puschRs mibSsb : α) : α :=
   if monitorsDci00 then puschRs else mibSsb
 
@@ -53,7 +53,7 @@ theorem ssbPower_le (pcmax : Int) (offset p0 : Option Int) (mu : Nat) (a : Optio
 
 /-- A non-anchor RB set gets the remaining power `p'`, capped by the path loss term when
 `dl-P0-PSBCH` is provided. -/
-@[req "REQ-38213-16.2.0-012" "REQ-38213-16.2.0-013" "REQ-38213-16.2.0-014"]
+@[req "REQ-38213-16.2.0-013" "REQ-38213-16.2.0-014"]
 def nonAnchorPower (p' : Int) (p0 : Option Int) (mu : Nat) (alpha : Option Int) (pl : Int) : Int :=
   match p0 with
   | none => p'
@@ -69,7 +69,7 @@ theorem nonAnchorPower_le (p' : Int) (p0 : Option Int) (mu : Nat) (a : Option In
 /-! ### PSSCH and PSCCH (clauses 16.2.1 and 16.2.2), SL PRS (clause 16.2.3A) -/
 
 /-- `P_D`: the DL path loss term, or the cap when `dl-P0` is not provided. -/
-@[req "REQ-38213-16.2.1-007" "REQ-38213-16.2.1-009" "REQ-38213-16.2.3A-012" "REQ-38213-16.2.3A-014"]
+@[req "REQ-38213-16.2.1-007" "REQ-38213-16.2.3A-012"]
 def pD (cap : Int) (p0 : Option Int) (mu m : Nat) (alpha : Option Int) (pl : Int) : Int :=
   match p0 with
   | none => cap
@@ -105,7 +105,7 @@ theorem slPower_le_cbr (pc x d s : Int) : slPower pc (some x) d s ≤ x := by
 def rbRatio (part total : Nat) : Int := tenLog10 part - tenLog10 total
 
 /-- The PSCCH share and the PSSCH power in the symbols with PSCCH. -/
-@[req "REQ-38213-16.2.2-002" "REQ-38213-16.2.2-005" "REQ-38213-16.2.2-006" "REQ-38213-16.2.1-030"]
+@[req "REQ-38213-16.2.2-002" "REQ-38213-16.2.1-030"]
 def pscchSplit (pPssch : Int) (mPscch mPssch : Nat) : Int × Int :=
   (rbRatio mPscch mPssch + pPssch, rbRatio (mPssch - mPscch) mPssch + pPssch)
 
@@ -126,7 +126,7 @@ def psfchOne (p0 : Int) (mu : Nat) (alpha : Option Int) (pl : Int) : Int :=
 def nOneK (counts : List Nat) (k : Nat) : Nat := max 1 (counts.take k).sum
 
 /-- The largest `K` whose PSFCHs fit under `P_CMAX`, 0 when none. -/
-@[req "REQ-38213-16.2.3-024" "REQ-38213-16.2.3-025" "REQ-38213-16.2.3-045" "REQ-38213-16.2.3-046"]
+@[req "REQ-38213-16.2.3-025" "REQ-38213-16.2.3-046"]
 def bestK (pOne pcmax : Int) (counts : List Nat) : Nat :=
   ((List.range (counts.length + 1)).filter fun k =>
     decide (pOne + tenLog10 (nOneK counts k) ≤ pcmax)).foldl max 0
@@ -162,7 +162,7 @@ theorem psfchPower_le_one (p c : Int) (b : Bool) (n : Nat) : psfchPower p c b n 
 def psfchPowerNoP0 (pcmax : Int) (nTx : Nat) : Int := pcmax - tenLog10 nTx
 
 /-- When the scheduled PSFCHs exceed the maximum, the UE selects the maximum number. -/
-@[req "REQ-38213-16.2.3-015" "REQ-38213-16.2.3-036"]
+@[req "REQ-38213-16.2.3-015"]
 def psfchCandidates (scheduled maximum : Nat) : Nat := min scheduled maximum
 
 /-! ### SL PRS parameters by resource pool (clause 16.2.3A) -/
@@ -184,7 +184,6 @@ def prsParam {α : Type} (pool : PrsPool) (psschValue slPrsValue : α) : α :=
 def prsAlphaPct (pool : PrsPool) (pssch slPrs : Option Int) : Int :=
   alphaPct (prsParam pool pssch slPrs)
 
-@[req "REQ-38213-16.2.3A-017" "REQ-38213-16.2.3A-028"]
 theorem prsAlphaPct_default (pool : PrsPool) : prsAlphaPct pool none none = 100 := by
   cases pool <;> rfl
 
@@ -194,7 +193,7 @@ def prsPriority (pool : PrsPool) (pssch slPrs : Nat) : Nat := prsParam pool pssc
 
 /-- The path loss reference of `PL_D`: that of a PUSCH scheduled by DCI format 0_0 when the UE
 monitors the format, else the SS/PBCH block of the MIB. -/
-@[req "REQ-38213-16.2.3A-018" "REQ-38213-16.2.3A-019" "REQ-38213-16.2.3A-020"]
+@[req "REQ-38213-16.2.3A-019" "REQ-38213-16.2.3A-020"]
 theorem prs_plRs {α : Type} (puschRs mibSsb : α) :
     plRs true puschRs mibSsb = puschRs ∧ plRs false puschRs mibSsb = mibSsb := ⟨rfl, rfl⟩
 
@@ -203,11 +202,11 @@ inductive PrsSignal | pssch | psschDmrs | slPrs
   deriving Repr, DecidableEq
 
 /-- `referenceSignalPower` is the filtered transmit power per RE of PSSCH or of SL PRS. -/
-@[req "REQ-38213-16.2.3A-030" "REQ-38213-16.2.3A-031" "REQ-38213-16.2.3A-032"]
+@[req "REQ-38213-16.2.3A-031" "REQ-38213-16.2.3A-032"]
 def prsPowerSignal (pool : PrsPool) : PrsSignal := prsParam pool .pssch .slPrs
 
 /-- The reported RSRP is measured on the PSSCH DM-RS or on the SL PRS. -/
-@[req "REQ-38213-16.2.3A-033" "REQ-38213-16.2.3A-034" "REQ-38213-16.2.3A-035"]
+@[req "REQ-38213-16.2.3A-034" "REQ-38213-16.2.3A-035"]
 def prsRsrpSignal (pool : PrsPool) : PrsSignal := prsParam pool .psschDmrs .slPrs
 
 end FiveGLean.TS38213.Sidelink

@@ -33,7 +33,7 @@ structure Cursor where
 def start : Cursor := ⟨0, 0, 0, 0, 0⟩
 
 /-- Each written bit advances `j`; each TB ends with `g = 0`, and each process with `t = 0`. -/
-@[req "REQ-38213-9.1.4-017" "REQ-38213-9.1.4-018" "REQ-38213-9.1.4-019"]
+@[req "REQ-38213-9.1.4-018" "REQ-38213-9.1.4-019"]
 def more (c : Cursor) (nCells nHarq : Nat) : Bool := decide (c.cell < nCells) && decide (c.process < nHarq)
 
 /-! ### Branches of one HARQ process -/
@@ -49,24 +49,23 @@ theorem procBits_disabled (p : T3Params) (h : HarqProc) (hd : h.enabled = false)
 
 /-- With `NDI_HARQ = 0`, the NDI branch: each transport block gives its CBG bits and then the NDI
 value, and with no CBG configuration its single bit and the NDI. -/
-@[req "REQ-38213-9.1.4-022" "REQ-38213-9.1.4-025" "REQ-38213-9.1.4-029" "REQ-38213-9.1.4-036"]
+@[req "REQ-38213-9.1.4-025" "REQ-38213-9.1.4-029" "REQ-38213-9.1.4-036"]
 theorem ndi_branch (p : T3Params) (h : HarqProc) (he : h.enabled = true) (hn : p.ndi = true) :
     procBits p h = repeatBits p.nTb fun t => tbAck p h t ++ [ndiOf h t] := by
   simp [procBits, he, hn]
 
 /-- The CBG loop writes `N_CBG` bits per transport block, incrementing `j` and `g`. -/
-@[req "REQ-38213-9.1.4-023" "REQ-38213-9.1.4-024" "REQ-38213-9.1.4-026" "REQ-38213-9.1.4-027"]
+@[req "REQ-38213-9.1.4-024"]
 theorem cbg_loop_length (p : T3Params) (h : HarqProc) (t : Nat) :
     (tbAck p h t).length = p.nCbg := tbAck_length p h t
 
 /-- The NDI bit is one more bit per transport block, then `g = 0` and the next one. -/
-@[req "REQ-38213-9.1.4-030" "REQ-38213-9.1.4-031" "REQ-38213-9.1.4-032" "REQ-38213-9.1.4-037"]
 theorem ndi_length (p : T3Params) (h : HarqProc) (t : Nat) :
     (tbAck p h t ++ [ndiOf h t]).length = p.nCbg + 1 := by simp [tbAck_length]
 
 /-- Without CBG feedback the NDI branch writes per transport block the bit, then the NDI
 value. -/
-@[req "REQ-38213-9.1.4-035" "REQ-38213-9.1.4-038" "REQ-38213-9.1.4-039" "REQ-38213-9.1.4-040"]
+@[req "REQ-38213-9.1.4-035"]
 theorem tb_loop (p : T3Params) (h : HarqProc) (he : h.enabled = true) (hn : p.ndi = true)
     (h1 : p.nCbg = 1) : (procBits p h).length = p.nTb * 2 := by
   rw [procBits_length]; simp [he, hn, h1]
@@ -80,13 +79,13 @@ theorem fresh_branch (p : T3Params) (h : HarqProc) (he : h.enabled = true) (hn :
   simp [procBits, he, hn, hb]
 
 /-- The loops of the fresh branch advance `j`, `g` and `t`. -/
-@[req "REQ-38213-9.1.4-048" "REQ-38213-9.1.4-050" "REQ-38213-9.1.4-051" "REQ-38213-9.1.4-061"]
+@[req "REQ-38213-9.1.4-048"]
 theorem fresh_length (p : T3Params) (h : HarqProc) (he : h.enabled = true) (hn : p.ndi = false)
     (hb : p.bundling = false) : (procBits p h).length = p.nTb * p.nCbg := by
   rw [procBits_length]; simp [he, hn, hb]
 
 /-- With spatial bundling one AND bit is written per `N_TB,max`. -/
-@[req "REQ-38213-9.1.4-066" "REQ-38213-9.1.4-067" "REQ-38213-9.1.4-070" "REQ-38213-9.1.4-073"]
+@[req "REQ-38213-9.1.4-070"]
 theorem bundled_branch (p : T3Params) (h : HarqProc) (he : h.enabled = true) (hn : p.ndi = false)
     (hb : p.bundling = true) (h1 : p.nCbg = 1) :
     procBits p h = repeatBits p.nTb fun _ =>
@@ -95,14 +94,14 @@ theorem bundled_branch (p : T3Params) (h : HarqProc) (he : h.enabled = true) (hn
 
 /-- A single transport block of a PDSCH belongs to the first one, and a PDSCH without CBG
 support repeats its bit. -/
-@[req "REQ-38213-9.1.4-089" "REQ-38213-9.1.4-090"]
+@[req "REQ-38213-9.1.4-089"]
 def noCbgBits (nCbg : Nat) (bit : Bool) : List (List Bool) := singleTbAssociation (repeatTbAck nCbg bit)
 
 /-! ### The DCI trigger -/
 
 /-- A DCI format with the one-shot request determines the PUCCH or PUSCH, and the slot and
 cell with `pucch-sSCellPattern`; only the Type-3 codebook is multiplexed. -/
-@[req "REQ-38213-9.1.4-091" "REQ-38213-9.1.4-092" "REQ-38213-9.1.4-093"]
+@[req "REQ-38213-9.1.4-093"]
 def onlyType3 (oneShot : Bool) (others : List Bool) (type3 : List Bool) : List Bool :=
   if oneShot then type3 else others
 
@@ -123,13 +122,13 @@ def noPdschField (alloc : Allocation) (bits : List Bool) : Bool :=
 
 /-- A DCI format with the request and CRC of C-RNTI or MCS-C-RNTI whose assignment is such a
 value requests the report without scheduling a PDSCH. -/
-@[req "REQ-38213-9.1.4-095" "REQ-38213-9.1.4-096" "REQ-38213-9.1.4-097" "REQ-38213-9.1.4-102"]
+@[req "REQ-38213-9.1.4-096" "REQ-38213-9.1.4-097" "REQ-38213-9.1.4-102"]
 def requestWithoutPdsch (oneShot cRnti : Bool) (cells : List (Allocation × List Bool)) : Bool :=
   oneShot && cRnti && cells.any fun c => noPdschField c.1 c.2
 
 /-- The indicated sets of cells and processes come from the entry of the enhanced codebook
 index, which without the indicator field is the MCS field of clause 9.1.4. -/
-@[req "REQ-38213-9.1.4-103" "REQ-38213-9.1.4-104"]
+@[req "REQ-38213-9.1.4-104"]
 def enhIndex (field : Option Nat) (mcs : Nat) : Nat := field.getD mcs
 
 /-- The MCS field used by DCI format: transport block 1 for 1_1, the MCS field for 1_2, and

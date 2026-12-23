@@ -19,7 +19,7 @@ namespace FiveGLean.TS38213.Type2
 
 /-- A transport block of a HARQ process with disabled feedback has no bits in the Type-2
 codebook. -/
-@[req "REQ-38213-9.1.3-005" "REQ-38213-9.1.3-006"]
+@[req "REQ-38213-9.1.3-005"]
 def keptPdschs (pdschs : List (Bool × Bool)) : List Bool :=
   (pdschs.filter (·.1)).map (·.2)
 
@@ -39,8 +39,7 @@ theorem deferredSlot_applicable (s : Nat) (l : List (Option Nat)) :
 /-! ### On a PUSCH (clause 9.1.3.2) -/
 
 /-- Table 9.1.3-2: the DAI field `(MSB, LSB)` of the scheduling DCI format. -/
-@[req "REQ-38213-9.1.3.2-006" "REQ-38213-9.1.3.2-018" "REQ-38213-9.1.3.2-019"
-  "REQ-38213-9.1.3.2-021"]
+@[req "REQ-38213-9.1.3.2-018" "REQ-38213-9.1.3.2-019" "REQ-38213-9.1.3.2-021"]
 def ulDaiValue (field : Fin 4) : Nat := field.val + 1
 
 /-- The DAI value is the number of counted pairs `X ≥ 1` modulo 4, with 0 written 4. -/
@@ -50,11 +49,10 @@ theorem ulDaiValue_counts (x : Nat) (hx : 1 ≤ x) :
 
 /-- With the DAI value 4 and no PDCCH received, no codebook is generated: the field means that
 nothing is expected. -/
-@[req "REQ-38213-9.1.3.2-010" "REQ-38213-9.1.3.2-012"]
+@[req "REQ-38213-9.1.3.2-012"]
 def noCodebook (vUl : Nat) (receivedPdcch : Bool) : Bool := vUl == 4 && !receivedPdcch
 
 /-- Without a DAI field the PUSCH takes no codebook when nothing was received. -/
-@[req "REQ-38213-9.1.3.2-002" "REQ-38213-9.1.3.2-003" "REQ-38213-9.1.3.2-004"]
 def puschWithoutDai (receivedAny : Bool) : Bool := receivedAny
 
 /-! ### Grouped codebook (clause 9.1.3.3) -/
@@ -85,7 +83,7 @@ theorem grouped_only_first (g : Bool) (a b s : List Bool) : grouped g false a b 
   simp [grouped]
 
 /-- The power bit count adds the second group when it is requested. -/
-@[req "REQ-38213-9.1.3.3-049" "REQ-38213-9.1.3.3-050"]
+@[req "REQ-38213-9.1.3.3-050"]
 def nHarqGroups (q : Bool) (ng nOther : Nat) : Nat := if q then ng + nOther else ng
 
 /-! ### Beta offsets of a PUSCH (clause 9.3) -/
@@ -123,12 +121,12 @@ def betaSource (p : Pusch) : BetaSource :=
   else .semiStatic
 
 /-- A DCI format with a beta_offset indicator field selects with it. -/
-@[req "REQ-38213-9.3-021" "REQ-38213-9.3-022"]
+@[req "REQ-38213-9.3-022"]
 def indicatedIndex (values : List Nat) (field : Nat) : Option Nat := values[field]?
 
 /-- Tables 9.3-3 and 9.3-3A: a two bit indicator picks one of four configured indexes, a one bit
 indicator one of two. -/
-@[req "REQ-38213-9.3-083" "REQ-38213-9.3-089" "REQ-38213-9.3-093" "REQ-38213-9.3-099"]
+@[req "REQ-38213-9.3-089" "REQ-38213-9.3-099"]
 def betaEntry (bits field : Nat) : Option Nat :=
   if (bits = 1 ∨ bits = 2) ∧ field < 2 ^ bits then some (field + 1) else none
 
@@ -140,7 +138,7 @@ theorem betaEntry_lt (b f e : Nat) (h : betaEntry b f = some e) : e ≤ 2 ^ b :=
 
 /-- The CG-UCI and UTO-UCI have the priority of the PUSCH; with `cg-UCI-Multiplexing` or UTO-UCI
 the HARQ-ACK of that priority is encoded jointly. -/
-@[req "REQ-38213-9.3-025" "REQ-38213-9.3-026" "REQ-38213-9.3-029" "REQ-38213-9.3-030"]
+@[req "REQ-38213-9.3-025" "REQ-38213-9.3-029"]
 def jointlyEncoded (puschPriority ackPriority : Nat) (multiplexing : Bool) : Bool :=
   multiplexing && puschPriority == ackPriority
 
@@ -149,8 +147,7 @@ def jointlyEncoded (puschPriority ackPriority : Nat) (multiplexing : Bool) : Boo
 /-- The UTO-UCI bitmap: bit 1 means the UE will not transmit that configured grant occasion; a
 reported 1 stays 1 in later reports. The new bitmap starts `shift` occasions after the previous
 one, so that bit `i` of it is about the same occasion as bit `i + shift` of the previous one. -/
-@[req "REQ-38213-9.3.1-001" "REQ-38213-9.3.1-002" "REQ-38213-9.3.1-004"
-  "REQ-38213-9.3.1-005"]
+@[req "REQ-38213-9.3.1-005"]
 def utoUpdate (shift : Nat) (previous new : List Bool) : List Bool :=
   new.mapIdx fun i b => b || previous.getD (i + shift) false
 

@@ -32,12 +32,10 @@ theorem applies_mcg (s : Css) : applies .mcg s = true := by
 
 /-- Monitoring means receiving each candidate of the search space sets of the active BWP and
 decoding it according to the monitored DCI formats. -/
-@[req "REQ-38213-10-005"]
 def monitored {α : Type} (decode : α → Bool) (candidates : List α) : List α := candidates.filter decode
 
 /-- With `monitoringCapabilityConfig` the UE takes the limit of that capability; each
 occasion lies in one span. -/
-@[req "REQ-38213-10-011" "REQ-38213-10-015"]
 def limitOf (configured default : Nat) (provided : Bool) : Nat := if provided then configured else default
 
 @[req "REQ-38213-10-022"]
@@ -66,11 +64,11 @@ theorem mixed_reports (release cells : Nat) (h : 1 < cells) :
 /-! ### NR-DC -/
 
 /-- In NR-DC each cell group gets its own maximum, indicated by the MCG and SCG fields. -/
-@[req "REQ-38213-10-084" "REQ-38213-10-091" "REQ-38213-10-103" "REQ-38213-10-109"]
+@[req "REQ-38213-10-091" "REQ-38213-10-109"]
 def groupCap (mcg scg : Nat) (g : CellGroup) : Nat := capR16Dc mcg scg (g == .scg)
 
 /-- With mixed releases each group gets one value per release. -/
-@[req "REQ-38213-10-164" "REQ-38213-10-188" "REQ-38213-10-207" "REQ-38213-10-226"]
+@[req "REQ-38213-10-188" "REQ-38213-10-207" "REQ-38213-10-226"]
 def groupCapMixed (values : List (Nat × Nat)) (g : CellGroup) : List Nat :=
   values.map fun v => if g = .scg then v.2 else v.1
 

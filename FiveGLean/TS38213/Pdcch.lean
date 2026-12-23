@@ -31,12 +31,13 @@ structure SsTiming where
 
 /-- `(n_f · N_slot^frame + n_{s,f} − o_s) mod k_s = 0` for the absolute slot
 number `n = n_f · N_slot^frame + n_{s,f}`. -/
+@[req "REQ-38213-10.1-168"]
 def SsTiming.isStart (t : SsTiming) (n : Nat) : Bool :=
   decide (t.ks ≠ 0) && (((n : Int) - t.os) % t.ks == 0)
 
 /-- Slot `n` is monitored if one of the `ts` consecutive slots starting at a
 start slot is `n`: the UE monitors for `ts` slots from each start slot. -/
-@[req "REQ-38213-10.1-168" "REQ-38213-10.1-169"]
+@[req "REQ-38213-10.1-169"]
 def SsTiming.monitored (t : SsTiming) (n : Nat) : Bool :=
   (List.range t.ts).any fun d => d ≤ n && t.isStart (n - d)
 
@@ -54,7 +55,6 @@ def absSlot (nf slotsPerFrame nsf : Nat) : Nat := nf * slotsPerFrame + nsf
 
 /-- The multiplier `A_p` of the UE-specific hash: 39827, 39829 or 39839 for
 `p mod 3 = 0, 1, 2`. -/
-@[req "REQ-38213-10.1-183"]
 def hashA (p : Nat) : Nat := [39827, 39829, 39839][p % 3]!
 
 /-- The modulus `D = 65537` of the hash. -/
@@ -62,7 +62,6 @@ def hashD : Nat := 65537
 
 /-- `Y_{p,n}` of a USS: `Y_{p,-1} = n_RNTI ≠ 0` and `Y_{p,n} = (A_p · Y_{p,n-1}) mod D`.
 `n` is the slot number in the frame `n_{s,f}^μ`. -/
-@[req "REQ-38213-10.1-183"]
 def ussY (p nRnti : Nat) : Nat → Nat
   | 0 => (hashA p * nRnti) % hashD
   | n + 1 => (hashA p * ussY p nRnti n) % hashD
@@ -195,7 +194,6 @@ def maxCcesPerSlot : Nat → Option Nat
 /-- `frequencyDomainResources`: bit `i` (MSB first) selects the group of 6
 consecutive PRBs starting at PRB `groupStart + 6 i`; returns the selected PRBs in
 ascending order. -/
-@[req "REQ-38213-10.1-080"]
 def coresetPrbs (groupStart : Nat) (bitmap : List Bool) : List Nat :=
   (bitmap.zipIdx.filter (·.1)).flatMap fun (_, i) =>
     (List.range 6).map (groupStart + 6 * i + ·)

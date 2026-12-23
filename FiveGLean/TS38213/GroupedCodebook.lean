@@ -22,7 +22,7 @@ structure Dci where
   deriving Repr, DecidableEq
 
 /-- `g` is the PDSCH group index of the last DCI format that has one. -/
-@[req "REQ-38213-9.1.3.3-001" "REQ-38213-9.1.3.3-002" "REQ-38213-9.1.3.3-003"]
+@[req "REQ-38213-9.1.3.3-002"]
 def groupOf (dcis : List Dci) : Option Nat := (dcis.filterMap (·.group)).getLast?
 
 /-- `k` is the timing field, else the configured list. -/
@@ -49,14 +49,12 @@ theorem otherTotalDai_dropped (d : Option Nat) : otherTotalDai 1 true d = none :
 
 /-- `q`, the number of requested groups, is 0 for one group and 1 for both. The DCI formats
 of one occasion that have `q = 0` do not differ in `g`. -/
-@[req "REQ-38213-9.1.3.3-010" "REQ-38213-9.1.3.3-011" "REQ-38213-9.1.3.3-012"
-  "REQ-38213-9.1.3.3-013"]
+@[req "REQ-38213-9.1.3.3-011" "REQ-38213-9.1.3.3-012"]
 def consistent (dcis : List Dci) : Bool :=
   ((dcis.filter (·.requested == some false)).filterMap (·.group)).eraseDups.length ≤ 1
 
 /-- The first codebook holds the DCI formats with the same `g` and `h(g)`, and those without
 `g` or `h` that are associated with them; at least one of them must give an `h(g)` value. -/
-@[req "REQ-38213-9.1.3.3-015" "REQ-38213-9.1.3.3-016" "REQ-38213-9.1.3.3-017"]
 def inGroupCodebook (g : Nat) (h : Bool) (associated : Bool) (d : Dci) : Bool :=
   match d.group, d.nfi.bind toggle with
   | some g', some (h', _) => g' == g && h' == h
@@ -85,7 +83,7 @@ theorem withSps_length (a b c : List Bool) :
 
 /-- Which DAI applies for multiplexing on PUSCH: the UL DAI of the scheduling DCI format when
 it has one, else the DL values of the PUCCH occasion. -/
-@[req "REQ-38213-9.1.3.3-039" "REQ-38213-9.1.3.3-040"]
+@[req "REQ-38213-9.1.3.3-040"]
 def daiForPusch (ulDai : Option Nat) (dlDai : Nat) : Nat := ulDai.getD dlDai
 
 /-- A DCI format without New feedback indicator puts its reception in group 0, and its `h(g)`

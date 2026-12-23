@@ -29,7 +29,7 @@ theorem ssb_ne_csiRs (i j : Nat) : sameTypeD (.ssb i) (.csiRs j) = false := rfl
 
 /-- The CORESETs monitored in overlapping occasions: those with the property of the first
 winner and, with two properties allowed, those of a second winner with a different one. -/
-@[req "REQ-38213-10.1-360" "REQ-38213-10.1-361" "REQ-38213-10.1-362" "REQ-38213-10.1-369"]
+@[req "REQ-38213-10.1-360" "REQ-38213-10.1-369"]
 def monitoredProperties (two : Bool) (ordered : List TypeD) : List TypeD :=
   match ordered with
   | [] => []
@@ -56,18 +56,18 @@ def overlappingUss (sets : List (Nat × Bool)) : Option Nat :=
 
 /-- The properties are determined independently for each `coresetPoolIndex` value with
 `twoQCL-TypeD-ForMultiDCI`. -/
-@[req "REQ-38213-10.1-352" "REQ-38213-10.1-353" "REQ-38213-10.1-354" "REQ-38213-10.1-355"]
+@[req "REQ-38213-10.1-352" "REQ-38213-10.1-353" "REQ-38213-10.1-355"]
 def perPool (two : Bool) (pool0 pool1 : List TypeD) : List TypeD :=
   monitoredProperties two pool0 ++ monitoredProperties two pool1
 
 /-- Without any `typeD` property the UE monitors all the overlapping occasions. -/
-@[req "REQ-38213-10.1-376" "REQ-38213-10.1-377" "REQ-38213-10.1-378" "REQ-38213-10.1-379"]
+@[req "REQ-38213-10.1-378" "REQ-38213-10.1-379"]
 def monitorsAll (hasTypeD : Bool) : Bool := !hasTypeD
 
 /-! ### Pending scheduling DCI formats -/
 
 /-- At most 16 scheduling DCI formats per cell capability can be pending per direction. -/
-@[req "REQ-38213-10.1-380" "REQ-38213-10.1-384" "REQ-38213-10.1-385" "REQ-38213-10.1-386"]
+@[req "REQ-38213-10.1-380" "REQ-38213-10.1-385" "REQ-38213-10.1-386"]
 def pendingOk (cells pendingPdsch pendingPusch : Nat) : Bool :=
   pendingPdsch ≤ 16 * cells && pendingPusch ≤ 16 * cells
 
@@ -81,7 +81,6 @@ theorem pendingOk_mono (a b p q : Nat) (h : a ≤ b) (ha : pendingOk a p q = tru
 def pendingPerGroupOk (groups : List (Nat × Nat × Nat)) : Bool :=
   groups.all fun g => pendingOk g.1 g.2.1 g.2.2
 
-@[req "REQ-38213-10.1-407" "REQ-38213-10.1-408" "REQ-38213-10.1-411" "REQ-38213-10.1-412"]
 theorem pendingPerGroupOk_append (a b : List (Nat × Nat × Nat)) :
     pendingPerGroupOk (a ++ b) = (pendingPerGroupOk a && pendingPerGroupOk b) := by
   simp [pendingPerGroupOk, List.all_append]
@@ -102,11 +101,11 @@ def linkedDoubling (numBd : Nat) (later : Bool) (candidates : Nat) : Nat :=
   if numBd == 3 && later then 2 * candidates else candidates
 
 /-- The CSS candidates counted before the USS sets are allocated. -/
-@[req "REQ-38213-10.1-330" "REQ-38213-10.1-331" "REQ-38213-10.1-332" "REQ-38213-10.1-334"]
+@[req "REQ-38213-10.1-334"]
 def cssTotal (perSet : List (List Nat)) : Nat := (perSet.map List.sum).sum
 
 /-- The USS sets are considered in ascending order of index, from `j = 0`. -/
-@[req "REQ-38213-10.1-338" "REQ-38213-10.1-343" "REQ-38213-10.1-344"]
+@[req "REQ-38213-10.1-331"]
 def ussOrder (indices : List Nat) : List Nat := indices.mergeSort (· ≤ ·)
 
 theorem ussOrder_length (l : List Nat) : (ussOrder l).length = l.length :=
@@ -132,7 +131,6 @@ def applicableBwp (indicated active : Nat) (hasIndicator : Bool) : Nat :=
 
 /-- Unpaired spectrum: no PDCCH on cell `c1` overlapping an SRS transmission of a cell without
 PUSCH or PUCCH. -/
-@[req "REQ-38213-10.1-432"]
 def monitorsOverSrs (unpaired overlapsSrs srsOnlyCell : Bool) : Bool :=
   !(unpaired && overlapsSrs && srsOnlyCell)
 

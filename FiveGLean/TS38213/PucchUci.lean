@@ -62,7 +62,6 @@ def commonRows3 : List CommonRes := [
   ⟨1, 0, 14, none, [0, 3, 6, 9]⟩]
 
 /-- Table 9.2.1-1: the sixteen common PUCCH resources of a PUCCH resource set. -/
-@[req "REQ-38213-9.2.1-001" "REQ-38213-9.2.1-003"]
 def commonTable : List CommonRes :=
   commonRows0 ++ commonRows1 ++ commonRows2 ++ commonRows3
 
@@ -80,7 +79,7 @@ def maxUci : Nat := 1706
 /-- Upper UCI size bounds of the four sets: `2`, `N₂`, `N₃`, `1706`, where
 `N₂`, `N₃` are `maxPayloadSize` of sets 1 and 2 or `1706`. `cfg i` is
 `none` if set `i` is not provided, else its optional `maxPayloadSize`. -/
-@[req "REQ-38213-9.2.1-078" "REQ-38213-9.2.1-080" "REQ-38213-9.2.1-083" "REQ-38213-9.2.1-084"]
+@[req "REQ-38213-9.2.1-080" "REQ-38213-9.2.1-084"]
 def setBound (cfg : Nat → Option (Option Nat)) : Nat → Nat
   | 0 => 2
   | 1 => ((cfg 1).bind id).getD maxUci
@@ -120,7 +119,7 @@ theorem selectSet_small (cfg : Nat → Option (Option Nat)) (o : Nat) (h : o ≤
 
 /-- Resource index `r_PUCCH` before dedicated configuration (set of 16
 resources): `⌊2 n_CCE / N_CCE⌋ + 2 Δ_PRI`. -/
-@[req "REQ-38213-9.2.1-008" "REQ-38213-9.2.1-003"]
+@[req "REQ-38213-9.2.1-008"]
 def rPucchCommon (nCce nCceTotal pri : Nat) : Nat := 2 * nCce / nCceTotal + 2 * pri
 
 /-- The index is one of the sixteen resources of Table 9.2.1-1. -/
@@ -133,7 +132,7 @@ theorem rPucchCommon_lt (n N pri : Nat) (hn : n < N) (hp : pri < 8) :
 
 /-- Resource index in the first dedicated set with `R` resources: `Δ_PRI`
 for `R ≤ 8`, otherwise the CCE based formula of clause 9.2.3. -/
-@[req "REQ-38213-9.2.3-037" "REQ-38213-9.2.3-038"]
+@[req "REQ-38213-9.2.3-037"]
 def rPucchDedicated (R nCce nCceTotal pri : Nat) : Nat :=
   if R ≤ 8 then pri
   else if pri < R % 8 then nCce * ((R + 7) / 8) / nCceTotal + pri * ((R + 7) / 8)
@@ -168,18 +167,17 @@ theorem rPucchDedicated_lt (R n N pri : Nat) (hn : n < N) (hp : pri < 8)
 
 /-- Slot of the PUCCH carrying the HARQ-ACK of a PDSCH ending in DL slot `nD`: `n + k`, with `n`
 the last UL slot overlapping `nD`, given by `lastUl`. -/
-@[req "REQ-38213-9.2.3-014"]
+@[req "REQ-38213-9.2.3-014" "REQ-38213-9.2.3-015" "REQ-38213-9.2.3-016"]
 def pucchSlot (lastUl : Nat → Nat) (nD k : Nat) : Nat := lastUl nD + k
 
 /-- Table 9.2.3-1: a timing indicator field value selects the value of
 `dl-DataToUL-ACK` with that index. -/
-@[req "REQ-38213-9.2.3-021" "REQ-38213-9.2.3-022" "REQ-38213-9.2.3-023"]
 def timingValue (dataToUlAck : List Nat) (field : Nat) : Option Nat := dataToUlAck[field]?
 
 /-- Table 9.2.3-2: a PUCCH resource indicator field with `bits ∈ {1,2,3}`
 selects among the first `2^bits` entries of `resourceList` (at most eight);
 absent field selects the first one. -/
-@[req "REQ-38213-9.2.3-033" "REQ-38213-9.2.3-034" "REQ-38213-9.2.3-035"]
+@[req "REQ-38213-9.2.3-034" "REQ-38213-9.2.3-035"]
 def resourceFromList (resourceList : List Nat) (bits : Nat) (field : Nat) : Option Nat :=
   if field < 2 ^ bits ∧ field < 8 then resourceList[field]? else none
 
@@ -223,7 +221,6 @@ def srWithHarqF1 (harqBits : Nat) (srFmt : Fmt) (srPositive : Bool) : SrAction :
 /-- Clause 9.2.5.1. `harqBits`: number of HARQ-ACK bits, `srFmt` the format
 of the SR resource, `harqFmt` the format of the HARQ-ACK resource, `srPositive`
 whether the SR is positive. For formats 2, 3 and 4 the SR bits are appended to the UCI. -/
-@[req "REQ-38213-9.2.5.1-029"]
 def srWithHarq (harqBits : Nat) (harqFmt srFmt : Fmt) (srPositive : Bool) : SrAction :=
   match harqFmt with
   | .f0 => srWithHarqF0 harqBits srPositive
@@ -233,7 +230,6 @@ def srWithHarq (harqBits : Nat) (harqFmt srFmt : Fmt) (srPositive : Bool) : SrAc
 /-- Table 9.2.5-1: cyclic shift selection of format 0 with a positive SR and one HARQ-ACK bit,
 `{0 ↦ 3, 1 ↦ 9}` in units of `N_cs/12` of 12. The table is empty in the converted text
 (AMB-3801), values from TS 38.213. -/
-@[req "REQ-38213-9.2.5.1-008" "REQ-38213-9.2.5.1-009" "REQ-38213-9.2.5.1-010"]
 def srCyclicShift1 : List Bool → Option Nat
   | [false] => some 3 | [true] => some 9
   | _ => none
@@ -241,7 +237,6 @@ def srCyclicShift1 : List Bool → Option Nat
 /-- Table 9.2.5-2: cyclic shift selection of format 0 with a positive SR and two HARQ-ACK bits,
 `{00 ↦ 1, 01 ↦ 4, 11 ↦ 7, 10 ↦ 10}` in units of `N_cs/12` of 12. The table is empty in the
 converted text (AMB-3801), values from TS 38.213. -/
-@[req "REQ-38213-9.2.5.1-015" "REQ-38213-9.2.5.1-016" "REQ-38213-9.2.5.1-017"]
 def srCyclicShift2 : List Bool → Option Nat
   | [false, false] => some 1 | [false, true] => some 4
   | [true, true] => some 7 | [true, false] => some 10
@@ -249,7 +244,6 @@ def srCyclicShift2 : List Bool → Option Nat
 
 /-- Cyclic shift selection of format 0 with a positive SR: the shift offset
 (in units of `N_cs/12` of 12) for one bit (Table 9.2.5-1) and for two bits (Table 9.2.5-2). -/
-@[req "REQ-38213-9.2.5.1-006"]
 def srCyclicShift : List Bool → Option Nat
   | [b] => srCyclicShift1 [b]
   | [a, b] => srCyclicShift2 [a, b]
@@ -270,7 +264,6 @@ theorem harqCsiContent_exclusive (h c : Bool) :
 the first resource; a second one is added if the first uses format 2 and a
 non overlapping format 2 resource remains, or the first is format 3/4 and a
 non overlapping format 2 resource remains. -/
-@[req "REQ-38213-9.2.5-004" "REQ-38213-9.2.5-005" "REQ-38213-9.2.5-006"]
 def additionalCsiResource (first : Fmt) (remainingNonOverlapping : List Fmt) : Option Fmt :=
   match first with
   | .f2 => remainingNonOverlapping.head?
@@ -281,14 +274,13 @@ def additionalCsiResource (first : Fmt) (remainingNonOverlapping : List Fmt) : O
 
 /-- Table 9.3-1 (HARQ-ACK, CG-UCI, UTO-UCI), in thousandths; reserved
 indexes `21..31` give `none`. -/
-@[req "REQ-38213-9.3-012" "REQ-38213-9.3-031" "REQ-38213-9.3-033" "REQ-38213-9.3-054"]
+@[req "REQ-38213-9.3-033" "REQ-38213-9.3-054"]
 def betaAckTable (idx : Nat) : Option Nat :=
   [1000, 2000, 2500, 3125, 4000, 5000, 6250, 8000, 10000, 12625, 15875, 20000,
    31000, 50000, 80000, 126000, 600, 400, 200, 100, 50][idx]?
 
 /-- Table 9.3-2 (CSI Part 1 and Part 2), in thousandths; reserved indexes
 `19..31` give `none`. -/
-@[req "REQ-38213-9.3-018" "REQ-38213-9.3-065"]
 def betaCsiTable (idx : Nat) : Option Nat :=
   [1125, 1250, 1375, 1625, 1750, 2000, 2250, 2500, 2875, 3125, 3500, 4000,
    5000, 6250, 8000, 10000, 12625, 15875, 20000][idx]?

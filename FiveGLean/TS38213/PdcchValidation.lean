@@ -59,7 +59,7 @@ def fdraRelease (t : Fdra) (b : List Bool) : Bool :=
 
 /-- Tables 10.2-1 and 10.2-2: one configuration. The HARQ process number is all zeros; a release
 also needs all-ones MCS and the release pattern of the FDRA. -/
-@[req "REQ-38213-10.2-007" "REQ-38213-10.2-017" "REQ-38213-10.2-034" "REQ-38213-10.2-045"]
+@[req "REQ-38213-10.2-007"]
 def validSingle (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
   preconditions p d && allZeros d.harqProcess && allZeros d.rv &&
     match p with
@@ -68,7 +68,7 @@ def validSingle (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
 
 /-- Tables 10.2-3 and 10.2-4: several configurations, the HARQ process number selects one, so it
 is not fixed. -/
-@[req "REQ-38213-10.2-008" "REQ-38213-10.2-009" "REQ-38213-10.2-014" "REQ-38213-10.2-053"]
+@[req "REQ-38213-10.2-009" "REQ-38213-10.2-014"]
 def validMultiple (p : Purpose) (t : Fdra) (d : ActivationDci) : Bool :=
   preconditions p d && allZeros d.rv &&
     match p with
@@ -87,7 +87,7 @@ def accept {α : Type} (valid : Bool) (info : α) : Option α := if valid then s
 
 /-- The configuration an activation addresses, or the configurations a release addresses: an
 entry of the deactivation state list when there is one, else the HARQ process number itself. -/
-@[req "REQ-38213-10.2-010" "REQ-38213-10.2-011" "REQ-38213-10.2-012"]
+@[req "REQ-38213-10.2-011" "REQ-38213-10.2-012"]
 def released (stateList : Option (List (List Nat))) (harqValue : Nat) : List Nat :=
   match stateList with
   | some l => l.getD harqValue []
@@ -100,7 +100,7 @@ def multicastReleaseOk (targets : List (Nat × Bool)) : Bool :=
 
 /-- `N` symbols after an SPS release PDCCH before the HARQ-ACK, in half symbols, for the smallest
 SCS of the PDCCH and the PUCCH. -/
-@[req "REQ-38213-10.2-079" "REQ-38213-10.2-080"]
+@[req "REQ-38213-10.2-080"]
 def releaseN (cap2 : Bool) (mu : Nat) : Option Nat :=
   if cap2 then
     match mu with | 0 => some 10 | 1 => some 11 | 2 => some 22 | _ => none
@@ -209,7 +209,7 @@ theorem applyPerCell_length (b : List Bool) (s : List Bwp) :
 
 /-- `N` symbols after a DCI format 1_1/1_3 indicating SCell dormancy before the HARQ-ACK, in
 half symbols. -/
-@[req "REQ-38213-10.3-065" "REQ-38213-10.3-066"]
+@[req "REQ-38213-10.3-066"]
 def dormancyN (cap2 : Bool) (mu : Nat) : Option Nat :=
   if cap2 then
     match mu with | 0 => some 14 | 1 => some 15 | 2 => some 30 | _ => none

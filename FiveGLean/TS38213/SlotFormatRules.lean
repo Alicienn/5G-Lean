@@ -21,7 +21,7 @@ open SlotFormat
 /-- A downlink or flexible symbol inside the configured range of SBFD symbols is an SBFD
 symbol; uplink symbols of the common configuration never are. The range runs from
 `first` to `last` (both inclusive, on the symbol timeline). -/
-@[req "REQ-38213-11.1-040" "REQ-38213-11.1-041" "REQ-38213-11.1-043" "REQ-38213-11.1-048"]
+@[req "REQ-38213-11.1-043" "REQ-38213-11.1-048"]
 def isSbfd (semi : Sym) (first last t : Nat) : Bool := semi != .U && first ≤ t && t ≤ last
 
 theorem uplink_not_sbfd (first last t : Nat) : isSbfd .U first last t = false := by
@@ -29,7 +29,7 @@ theorem uplink_not_sbfd (first last t : Nat) : isSbfd .U first last t = false :=
 
 /-- Length in milliseconds (times 8, to stay integral) of the configuration period of the
 SBFD symbols: `P`, or `P + P₂` when `pattern2` is provided. -/
-@[req "REQ-38213-11.1-049" "REQ-38213-11.1-050"]
+@[req "REQ-38213-11.1-050"]
 def sbfdPeriod (p : Nat) (p2 : Option Nat) : Nat := p + p2.getD 0
 
 /-- The RBs of an uplink or downlink sub-band: the RIV (with a size of 275 RBs) gives a
@@ -41,7 +41,6 @@ def subBand (offsetToCarrier riv : Nat) : Nat × Nat :=
 
 /-- In an SBFD symbol the UE uses only RBs that are both in the active BWP and in the
 sub-band of the same direction. -/
-@[req "REQ-38213-11.1-066"]
 def rbUsable (bwp subband : Nat × Nat) (rb : Nat) : Bool :=
   (bwp.1 ≤ rb && rb < bwp.1 + bwp.2) && (subband.1 ≤ rb && rb < subband.1 + subband.2)
 
@@ -60,12 +59,12 @@ def repetitionKindsOk (config2 : Bool) (kinds : List Bool) : Bool := config2 || 
 
 /-- Type 1 CG PUSCH and periodic or semi-persistent PUCCH or SRS stay in symbols of one
 kind, and a PUCCH occasion that is mapped to both kinds is not transmitted. -/
-@[req "REQ-38213-11.1-051" "REQ-38213-11.1-052" "REQ-38213-11.1-062"]
+@[req "REQ-38213-11.1-052"]
 def occasionSent (kinds : List Bool) : Bool := sameKind kinds
 
 /-- With `sbfd-Config2`, the first transmission or reception can be in non-SBFD symbols and
 the second in SBFD symbols. -/
-@[req "REQ-38213-11.1-053" "REQ-38213-11.1-054" "REQ-38213-11.1-055" "REQ-38213-11.1-056"]
+@[req "REQ-38213-11.1-054" "REQ-38213-11.1-055"]
 theorem config2_mixes (kinds : List Bool) : repetitionKindsOk true kinds = true := by
   simp [repetitionKindsOk]
 
@@ -107,7 +106,7 @@ theorem cancelPartial_late (set : List Nat) (l t s : Nat) (h : s ∈ cancelParti
 
 /-- On symbols indicated as uplink, no PDCCH, PDSCH, CSI-RS or (without measurement gap)
 DL PRS is received, even if the overlap is partial. -/
-@[req "REQ-38213-11.1-098" "REQ-38213-11.1-099"]
+@[req "REQ-38213-11.1-098"]
 def semiRxAllowed (set : List Sym) : Bool := set.all (· != .U)
 
 /-- On symbols indicated as downlink and not as SBFD, nothing is transmitted, even if the
@@ -182,7 +181,7 @@ def refDirection (semi : Sym) (cfgUl cfgDl : Bool) : Sym :=
   | d => d
 
 /-- Cells of the same band do not have opposite semi-static directions on a symbol. -/
-@[req "REQ-38213-11.1-130" "REQ-38213-11.1-131"]
+@[req "REQ-38213-11.1-131"]
 def sameBandOk (ref other : Sym) : Bool := dedConsistent ref other
 
 /-- For cells of the same band, a UE does not expect a DCI scheduling a transmission on
@@ -205,7 +204,7 @@ def otherMayReceive (refDirs : List Sym) : Bool := refDirs.all (· != .U)
 /-- On a symbol with a direction on the reference cell, configured transmission and
 configured reception on another cell are never both allowed. -/
 theorem no_configured_collision (d : Sym) (h : d ≠ .F) :
-    ¬ (otherMayTransmit d = true ∧ otherMayReceive d = true) := by
+    ¬ (otherMayTransmit [d] = true ∧ otherMayReceive [d] = true) := by
   cases d <;> simp_all [otherMayTransmit, otherMayReceive]
 
 /-- A DCI scheduled reception on another cell is not expected on a symbol that is uplink on
@@ -226,7 +225,6 @@ def dciPairOk (first second : Option Sym) : Bool :=
 /-- For cells of different bands, a symbol with opposite semi-static directions on the
 other and the reference cell is treated as flexible on the other cell: higher layer
 configured signals are then not required to be received nor transmitted there. -/
-@[req "REQ-38213-11.1-136"]
 def otherAssumed (ref other : Sym) : Sym := if dedConsistent ref other then other else .F
 
 /-! ### DCI format 2_0: reference SCS and splitting -/
@@ -242,7 +240,7 @@ def refScsValid (fr1 : Bool) (mu : Nat) : Bool := if fr1 then mu ≤ 2 else mu =
 
 /-- A slot format for reference SCS `muSfi` applied to a BWP with SCS `mu`: each symbol of
 the format covers `2^(mu - muSfi)` consecutive symbols. -/
-@[req "REQ-38213-11.1.1-817" "REQ-38213-11.1.1-819" "REQ-38213-11.1.1-827" "REQ-38213-11.1.1-828"]
+@[req "REQ-38213-11.1.1-819" "REQ-38213-11.1.1-827" "REQ-38213-11.1.1-828"]
 def expandFormat (f : List Sym) (d : Nat) : List Sym := f.flatMap (List.replicate (2 ^ d))
 
 theorem expandFormat_length (f : List Sym) (d : Nat) :
@@ -281,7 +279,7 @@ theorem splitPaired_sizes (muDl muUl : Nat) (group : List Nat)
     simp [hz, h]
 
 /-- The same split for a first and a supplementary UL carrier. -/
-@[req "REQ-38213-11.1.1-829" "REQ-38213-11.1.1-830" "REQ-38213-11.1.1-831" "REQ-38213-11.1.1-832"]
+@[req "REQ-38213-11.1.1-829" "REQ-38213-11.1.1-832"]
 def splitSul (mu muSul : Nat) (group : List Nat) : List Nat × List Nat :=
   (group.take (2 ^ (mu - muSul)), group.drop (2 ^ (mu - muSul)))
 
@@ -362,7 +360,8 @@ do not. -/
 @[req "REQ-38213-11.1.1-852" "REQ-38213-11.1.1-853" "REQ-38213-11.1.1-854" "REQ-38213-11.1.1-858"]
 theorem withSfi_flexible (inCot : Bool) :
     withSfi .dciRx .F inCot = true ∧ withSfi .dciTx .F inCot = true ∧
-      withSfi .cfgPdschCsiRs .F inCot = false ∧ withSfi .cfgSrs .F inCot = false := by
+      withSfi .cfgPdschCsiRs .F inCot = false ∧ withSfi .cfgSrs .F inCot = false ∧
+      withSfi .cfgUl .F inCot = false := by
   cases inCot <;> decide
 
 /-- Flexible symbols without a DCI format 2_0: configured PDSCH is not received (`isPdsch`),
@@ -379,7 +378,7 @@ def withoutSfi (a : Activity) (isPdsch coDurations inCot enableConfiguredUl : Bo
 /-- Without DCI format 2_0 and without `enableConfiguredUL`, the configured uplink
 transmissions on flexible symbols are cancelled as when a DCI format indicates
 reception. -/
-@[req "REQ-38213-11.1.1-882" "REQ-38213-11.1.1-885" "REQ-38213-11.1.1-889" "REQ-38213-11.1.1-890"]
+@[req "REQ-38213-11.1.1-882" "REQ-38213-11.1.1-885"]
 def cancelNoSfi (partialCap : Bool) (set : List Nat) (pdcchLast tproc : Nat) : List Nat :=
   if partialCap then cancelPartial set pdcchLast tproc else cancelFull set pdcchLast tproc
 
@@ -434,7 +433,6 @@ def coresetSym (sfi : Option Sym) (dciTx : Bool) : Sym :=
 
 /-- A DCI format that schedules a transmission lets the UE skip the RRM measurements on
 other cells of the band (FR1, when the RRM restrictions do not apply). -/
-@[req "REQ-38213-11.1.1-893"]
 def rrmRequired (fr1 : Bool) (measurement dciTx : List Nat) : Bool :=
   !(fr1 && measurement.any dciTx.contains)
 

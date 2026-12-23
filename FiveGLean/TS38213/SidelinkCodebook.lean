@@ -26,8 +26,7 @@ def anchorSlot (nU k1 muUl muSl : Nat) : Bool := (nU - k1 + 1) % 2 ^ (muUl - muS
 def slSlot (nU k1 muUl muSl nS : Nat) : Nat := (nU - k1) * 2 ^ (muSl - muUl) / 2 ^ (muUl - muSl) + nS
 
 /-- The pool slots with PSFCH behind one slot timing value: `N_PSFCH` occasions each. -/
-@[req "REQ-38213-16.5.1.1-016" "REQ-38213-16.5.1.1-020" "REQ-38213-16.5.1.1-022"
-  "REQ-38213-16.5.1.1-025"]
+@[req "REQ-38213-16.5.1.1-016" "REQ-38213-16.5.1.1-020" "REQ-38213-16.5.1.1-022"]
 def occasionsOfK1 (nU k1 muUl muSl nPsfch : Nat) (psfchPoolSlot : Nat → Bool) : Nat :=
   if anchorSlot nU k1 muUl muSl then
     ((List.range (2 ^ (muSl - muUl))).filter fun nS =>
@@ -60,7 +59,6 @@ theorem semiStaticBits_length (m : Nat) (r : Nat → Option Bool) :
     (semiStaticBits m r).length = m := by simp [semiStaticBits]
 
 /-- The number of HARQ-ACK bits for PUCCH power control: the received ones. -/
-@[req "REQ-38213-16.5.1.1-038"]
 def semiStaticPowerBits (received : List Nat) : Nat := received.sum
 
 /-! ### Semi-static codebook on PUSCH (clause 16.5.1.2) -/
@@ -90,25 +88,21 @@ theorem saiValue_range (y : Nat) : 1 ≤ saiValue y ∧ saiValue y ≤ 4 := by
   unfold saiValue; omega
 
 /-- Table 16.5.2.2-1 uses the same values. -/
-@[req "REQ-38213-16.5.2.2-019" "REQ-38213-16.5.2.2-020" "REQ-38213-16.5.2.2-021"
-  "REQ-38213-16.5.2.2-022"]
 theorem saiValue_periodic (y : Nat) (h : 1 ≤ y) : saiValue (y + 4) = saiValue y := by
   unfold saiValue; omega
 
 /-- The pseudo-code over the monitoring occasions: each detected counter SAI (field 0 to 3)
 takes position `4 j + V − 1`, `j` increasing when the counter wraps. -/
-@[req "REQ-38213-16.5.2.1-019" "REQ-38213-16.5.2.1-024" "REQ-38213-16.5.2.1-028"
-  "REQ-38213-16.5.2.1-033"]
+@[req "REQ-38213-16.5.2.1-019" "REQ-38213-16.5.2.1-024" "REQ-38213-16.5.2.1-028"]
 def slRun (ds : List (Fin 4 × Bool)) : T2State :=
   ds.foldl (fun s d => t2Step 1 s ⟨d.1, none, [d.2]⟩) {}
 
 /-- `O_ACK = 4 j + V_temp`, plus one bit for a configured grant. -/
-@[req "REQ-38213-16.5.2.1-034" "REQ-38213-16.5.2.1-036" "REQ-38213-16.5.2.1-037"
-  "REQ-38213-16.5.2.1-038"]
+@[req "REQ-38213-16.5.2.1-034" "REQ-38213-16.5.2.1-036" "REQ-38213-16.5.2.1-037"]
 def slSize (s : T2State) (cg : Bool) : Nat := 4 * s.j + s.vTemp + (if cg then 1 else 0)
 
 /-- With the SAI field of the PUSCH grant: `j` increases when `V_temp > V_T-SAI`. -/
-@[req "REQ-38213-16.5.2.2-007" "REQ-38213-16.5.2.2-008"]
+@[req "REQ-38213-16.5.2.2-008"]
 def puschAdjust (j vTemp vSai : Nat) : Nat × Nat := (if vSai < vTemp then j + 1 else j, vSai)
 
 /-- The adjustment never shrinks the size. -/
@@ -118,14 +112,12 @@ theorem puschAdjust_size (j v s : Nat) (hv : v ≤ 4) (hs : 1 ≤ s) :
   split <;> simp <;> omega
 
 /-- The HARQ-ACK bits are dropped when the SAI is 4 and nothing was received. -/
-@[req "REQ-38213-16.5.2.2-009" "REQ-38213-16.5.2.2-010" "REQ-38213-16.5.2.2-011"
-  "REQ-38213-16.5.2.2-013"]
+@[req "REQ-38213-16.5.2.2-010" "REQ-38213-16.5.2.2-011" "REQ-38213-16.5.2.2-013"
+  "REQ-38213-16.5.2.2-012"]
 def puschSkips (vSai : Nat) (anyMonitoringDci anyConfigured : Bool) : Bool :=
   vSai == 4 && !anyMonitoringDci && !anyConfigured
 
 /-- `n_HARQ-ACK = (V_last − U_SAI) mod 4 + Σ N_received + N_CG`. -/
-@[req "REQ-38213-16.5.2.1-044" "REQ-38213-16.5.2.1-045" "REQ-38213-16.5.2.1-046"
-  "REQ-38213-16.5.2.1-048"]
 def slNHarq (vLast uSai : Nat) (received : List Nat) (nCg : Nat) : Nat :=
   (((vLast : Int) - uSai) % 4).toNat + received.sum + nCg
 
@@ -140,12 +132,11 @@ theorem slNHarq_complete (v u : Nat) (r : List Nat) (cg : Nat) (h : v % 4 = u % 
 
 /-- The E-UTRA transmission activated by DCI format 3_1 starts no earlier than `4 + m` ms (plus
 `X`) after the DCI, with half the timing advance removed; in µs. -/
-@[req "REQ-38213-16.6-001" "REQ-38213-16.6-002"]
 def earliestLteStart (tDci halfTa x m : Nat) : Nat := tDci - halfTa + x + (4 + m) * 1000
 
 /-- With time division multiplexed E-UTRA and NR, subframe boundaries are aligned: the NR
 boundary takes the E-UTRA one. -/
-@[req "REQ-38213-16.7-001" "REQ-38213-16.7-002" "REQ-38213-16.7-003" "REQ-38213-16.7-004"]
+@[req "REQ-38213-16.7-002" "REQ-38213-16.7-003" "REQ-38213-16.7-004"]
 def alignedBoundary (tdmKnown : Bool) (lte nr : Nat) : Nat := if tdmKnown then lte else nr
 
 end FiveGLean.TS38213.Sidelink

@@ -17,12 +17,12 @@ open FiveGLean.TS38213.Type1Occ
 
 /-- Occasions are determined for a serving cell, DL BWP and UL BWP; a deactivated cell uses
 `firstActiveDownlinkBWP-Id`. -/
-@[req "REQ-38213-9.1.2.1-001" "REQ-38213-9.1.2.1-002"]
+@[req "REQ-38213-9.1.2.1-002"]
 def occasionBwp (deactivated : Bool) (active firstActive : Nat) : Nat :=
   if deactivated then firstActive else active
 
 /-- The set `K_1` of the UL BWP of the PCell, or of the PUCCH-sSCell when the DCI points to it. -/
-@[req "REQ-38213-9.1.2.1-003" "REQ-38213-9.1.2.1-004"]
+@[req "REQ-38213-9.1.2.1-004"]
 def k1Source (onSScell : Bool) (pcell sscell : List Nat) : List Nat :=
   if onSScell then sscell else pcell
 
@@ -61,13 +61,10 @@ def usesMulticastRules (multicast fdmed mode1 : Bool) : Bool := multicast && (fd
 
 /-- The rows: the union over the DCI formats; with multicast `fdmed` the unicast formats and the
 multicast formats separately. -/
-@[req "REQ-38213-9.1.2.1-022" "REQ-38213-9.1.2.1-023" "REQ-38213-9.1.2.1-024"
-  "REQ-38213-9.1.2.1-025"]
 def rowUnion (tables : List (List Nat)) : List Nat := (tables.flatten).eraseDups
 
 /-- `referenceOfSLIVDCI-1-2`: a row with `K_0 = 0`, type B mapping and an occasion starting at
 `s0 > 0` gets a copy starting at `S + S_0` when it fits in the slot. -/
-@[req "REQ-38213-9.1.2.1-026"]
 def referenceRow (extendedCp : Bool) (s0 s l : Nat) : Option Nat :=
   if 0 < s0 ∧ s + s0 + l ≤ (if extendedCp then 12 else 14) then some (s + s0) else none
 
@@ -91,12 +88,11 @@ def scsRatio (muDl muUl : Nat) : Nat × Nat := (2 ^ (muDl - muUl), 2 ^ (muUl - m
 
 /-- With joint feedback for two `coresetPoolIndex` values the cells with a second CORESET are in
 the second set, each set in ascending order of the cell index. -/
-@[req "REQ-38213-9.1.2.1-030" "REQ-38213-9.1.2.1-031" "REQ-38213-9.1.2.1-032"
-  "REQ-38213-9.1.2.1-033"]
+@[req "REQ-38213-9.1.2.1-036"]
 def secondSet (cells : List (Nat × Bool)) : List Nat :=
   ((cells.filter (·.2)).map (·.1)).mergeSort (· ≤ ·)
 
-@[req "REQ-38213-9.1.2.1-036" "REQ-38213-9.1.2.1-037"]
+@[req "REQ-38213-9.1.2.1-037"]
 def firstSet (cells : List (Nat × Bool)) : List Nat :=
   (cells.map (·.1)).mergeSort (· ≤ ·)
 
@@ -106,14 +102,13 @@ theorem secondSet_length_le (c : List (Nat × Bool)) : (secondSet c).length ≤ 
 
 /-- With unicast and multicast `fdmed` reception, the unicast and multicast cells form two
 sets with their own maximum number of code words; multicast uses one CBG per block. -/
-@[req "REQ-38213-9.1.2.1-040" "REQ-38213-9.1.2.1-041" "REQ-38213-9.1.2.1-042"
-  "REQ-38213-9.1.2.1-043"]
+@[req "REQ-38213-9.1.2.1-041" "REQ-38213-9.1.2.1-042" "REQ-38213-9.1.2.1-043"]
 def unicastMulticastSets (cells : List (Nat × Bool × Bool)) : List Nat × List Nat :=
   (((cells.filter (·.2.1)).map (·.1)).mergeSort (· ≤ ·),
     ((cells.filter (·.2.2)).map (·.1)).mergeSort (· ≤ ·))
 
 /-- In the set of multicast cells `maxCodeBlockGroupsPerTransportBlock` is 1. -/
-@[req "REQ-38213-9.1.2.1-044" "REQ-38213-9.1.2.1-047"]
+@[req "REQ-38213-9.1.2.1-047"]
 def maxCbgPerTb (multicastSet : Bool) (configured : Nat) : Nat :=
   if multicastSet then 1 else configured
 
@@ -127,18 +122,14 @@ def codeWords (fdmed : Bool) (unicast multicast : Nat) : Nat :=
 
 /-- `R_T` and `K_1,T` are built row by row: for each row its entries, its `K_0` values and the
 offsets `ΔK_0`. -/
-@[req "REQ-38213-9.1.2.1-053" "REQ-38213-9.1.2.1-054" "REQ-38213-9.1.2.1-055"
-  "REQ-38213-9.1.2.1-056"]
+@[req "REQ-38213-9.1.2.1-054"]
 def rowsOfEntries (rows : List (List Type1.Entry)) : Nat := rows.length
 
-@[req "REQ-38213-9.1.2.1-057" "REQ-38213-9.1.2.1-058" "REQ-38213-9.1.2.1-059"
-  "REQ-38213-9.1.2.1-060"]
+@[req "REQ-38213-9.1.2.1-060"]
 def entriesAndK0 (row : List Type1.Entry) : List Type1.Entry × List Nat :=
   (row, (row.map (·.k0)).eraseDups)
 
 /-- The offsets `ΔK_0` of a row: the last `K_0` minus each `K_0`. -/
-@[req "REQ-38213-9.1.2.1-062" "REQ-38213-9.1.2.1-063" "REQ-38213-9.1.2.1-064"
-  "REQ-38213-9.1.2.1-065"]
 def deltaK0 (k0s : List Nat) : List Nat := (k0s.map fun k => k0s.max?.getD 0 - k).eraseDups
 
 theorem deltaK0_zero (k0s : List Nat) (h : k0s ≠ []) : 0 ∈ deltaK0 k0s := by
@@ -158,7 +149,6 @@ lowest configuration index. -/
 def releaseLocation (configIndices : List Nat) : Option Nat := configIndices.min?
 
 /-- A TCI state update without PDSCH is located like a correctly decoded PDSCH. -/
-@[req "REQ-38213-9.1.2.1-079"]
 def stateUpdateBit : Bool := true
 
 /-- `subslotLengthForPUCCH` is that of the PCell with `pucch-sSCellPattern`, else of the cell

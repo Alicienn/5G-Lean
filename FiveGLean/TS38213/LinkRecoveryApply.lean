@@ -18,7 +18,7 @@ abbrev Beam := Nat
 
 /-- The application symbol: 28 symbols after the last symbol of the PDCCH reception, the last
 of the two candidates when they are linked. -/
-@[req "REQ-38213-6-046" "REQ-38213-6-047" "REQ-38213-6-035" "REQ-38213-6-038"]
+@[req "REQ-38213-6-046"]
 def applicationSymbol (candidateEnds : List Nat) : Option Nat :=
   candidateEnds.max?.map newBeamSymbol
 
@@ -56,7 +56,7 @@ structure Beams where
 
 /-- After the application symbol all three follow `q_new`, the UL filter being that of the last
 PRACH for a PCell. -/
-@[req "REQ-38213-6-039" "REQ-38213-6-040" "REQ-38213-6-041" "REQ-38213-6-042"]
+@[req "REQ-38213-6-041" "REQ-38213-6-042"]
 def pcellBeams (before : Beams) (qNew lastPrachFilter : Beam) (now application : Nat) : Beams :=
   if application ≤ now then ⟨qNew, lastPrachFilter, qNew⟩ else before
 
@@ -65,7 +65,7 @@ theorem pcellBeams_before (b : Beams) (q f : Beam) (now a : Nat) (h : now < a) :
   simp [pcellBeams, Nat.not_le.2 h]
 
 /-- On an SCell of a MAC CE recovery the UL filter and the path loss follow `q_new`. -/
-@[req "REQ-38213-6-063" "REQ-38213-6-064" "REQ-38213-6-072" "REQ-38213-6-073"]
+@[req "REQ-38213-6-064" "REQ-38213-6-072" "REQ-38213-6-073"]
 def scellBeams (before : Beams) (qNew : Option Beam) (now application : Nat) : Beams :=
   match qNew with
   | some q => if application ≤ now then ⟨q, q, q⟩ else before
@@ -73,7 +73,7 @@ def scellBeams (before : Beams) (qNew : Option Beam) (now application : Nat) : B
 
 /-- With two TRPs each set of CORESETs follows its own `q_new`; a set without one keeps its
 beam. -/
-@[req "REQ-38213-6-078" "REQ-38213-6-079" "REQ-38213-6-080" "REQ-38213-6-082"]
+@[req "REQ-38213-6-079" "REQ-38213-6-080"]
 def trpBeams (first second : Beams) (q1 q2 : Option Beam) (now application : Nat) :
     Beams × Beams :=
   (scellBeams first q1 now application, scellBeams second q2 now application)
@@ -94,7 +94,7 @@ structure PucchParams where
   deriving DecidableEq, Repr
 
 /-- PUCCH power parameters of clause 7.2.1 after a recovery. -/
-@[req "REQ-38213-6-036" "REQ-38213-6-037" "REQ-38213-6-049" "REQ-38213-6-050"]
+@[req "REQ-38213-6-037" "REQ-38213-6-050"]
 def pucchAfterRecovery (qNew : Beam) : PucchParams := ⟨0, qNew, 0⟩
 
 /-- The power control sets indexed by `ul-powercontrolId`: the smallest id is used. -/
@@ -102,18 +102,16 @@ def pucchAfterRecovery (qNew : Beam) : PucchParams := ⟨0, qNew, 0⟩
 def smallestControlId (ids : List Nat) : Option Nat := ids.min?
 
 /-- The `p0Alpha` set for PUSCH, the SBFD one when configured for the SBFD symbols. -/
-@[req "REQ-38213-6-043" "REQ-38213-6-044" "REQ-38213-6-045" "REQ-38213-6-055"]
 def p0AlphaSet {α : Type} (common : α) (sbfd : Option α) (inSbfd : Bool) : α :=
   if inSbfd then sbfd.getD common else common
 
 /-- The new beam is used for the RS set of the CORESET with index 0 and for the PDCCH of the
 recovery search space. -/
-@[req "REQ-38213-6-033" "REQ-38213-6-034"]
 def recoverySpaceBeam (qNew : Beam) (afterDetection : Bool) (current : Beam) : Beam :=
   if afterDetection then qNew else current
 
 /-- A LRR on PUCCH is used for the SCell unless the PUCCH on the PCell was not transmitted. -/
-@[req "REQ-38213-6-065" "REQ-38213-6-066" "REQ-38213-6-067" "REQ-38213-6-068"]
+@[req "REQ-38213-6-066" "REQ-38213-6-067" "REQ-38213-6-068"]
 def pucchScellUsesNewBeam (spatialRelationProvided lrrNotSentOrOnPcell scellIndicated : Bool) :
     Bool :=
   spatialRelationProvided && lrrNotSentOrOnPcell && scellIndicated

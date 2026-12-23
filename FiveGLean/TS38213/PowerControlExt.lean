@@ -84,31 +84,28 @@ def plUsesMibSsb (c : PlCtx) : Bool := (!c.plRsProvided && !c.defaultBeamSrs) ||
 
 /-- A PUSCH scheduled by a RAR UL grant or of Type-2 random access uses the RS of
 the corresponding PRACH transmission. -/
-@[req "REQ-38213-7.1.1-108"]
 def plUsesPrach (c : PlCtx) : Bool := c.rarOrType2
 
 /-- DCI format 0_0 with a PUCCH spatial setting: the RS of that PUCCH setting. -/
-@[req "REQ-38213-7.1.1-111" "REQ-38213-7.1.1-112" "REQ-38213-7.1.1-113"]
+@[req "REQ-38213-7.1.1-111" "REQ-38213-7.1.1-113"]
 def plUsesPucchRs (c : PlCtx) : Bool := c.dci00 && c.pucchSpatial
 
 /-- DCI format 0_0 without a PUCCH spatial setting and with
 `enableDefaultBeamPL-ForPUSCH0-0`: the periodic RS of `typeD` of the lowest
 CORESET. -/
-@[req "REQ-38213-7.1.1-123" "REQ-38213-7.1.1-124" "REQ-38213-7.1.1-129" "REQ-38213-7.1.1-130"]
+@[req "REQ-38213-7.1.1-123" "REQ-38213-7.1.1-129"]
 def plUsesCoresetTypeD (c : PlCtx) : Bool := c.dci00 && !c.pucchSpatial && c.defaultBeam00
 
 /-- Not DCI format 0_0, `enableDefaultBeamPL-ForSRS` and no path loss RS: the RS of
 an SRS resource. -/
-@[req "REQ-38213-7.1.1-114"]
 def plUsesSrs (c : PlCtx) : Bool := c.defaultBeamSrs && !c.plRsProvided
 
 /-- With `SRI-PUSCH-PowerControl`, the path loss RS mapped from the SRI field. -/
-@[req "REQ-38213-7.1.1-109"]
 def plUsesSri (c : PlCtx) : Bool := c.hasSri && c.sriPcProvided
 
 /-- Path loss RS selection, in the order of the clause; the fallback is the RS
 with `PUSCH-PathlossReferenceRS-Id` equal to zero. -/
-@[req "REQ-38213-7.1.1-115" "REQ-38213-7.1.1-116" "REQ-38213-7.1.1-117" "REQ-38213-7.1.1-118"]
+@[req "REQ-38213-7.1.1-116" "REQ-38213-7.1.1-117" "REQ-38213-7.1.1-118"]
 def selectPlRs (c : PlCtx) : PlRsSource :=
   if plUsesMibSsb c then .mibSsb
   else if plUsesPrach c then .prachRs
@@ -127,6 +124,7 @@ theorem selectPlRs_before_dedicated (c : PlCtx) (h : c.dedicated = false) :
 
 /-- A RAR UL grant PUSCH uses the PRACH reference signal (once dedicated
 parameters with a path loss RS exist). -/
+@[req "REQ-38213-7.1.1-108"]
 theorem selectPlRs_rar (c : PlCtx) (h1 : c.plRsProvided = true) (h2 : c.rarOrType2 = true)
     (h3 : c.dedicated = true) : selectPlRs c = .prachRs := by
   simp [selectPlRs, plUsesMibSsb, plUsesPrach, h1, h2, h3]
@@ -160,19 +158,18 @@ def deltaTfMdb (bNum bDen betaX100 : Nat) : Option Int :=
   if v = 0 then none else some (tenLog10 v - tenLog10 sc)
 
 /-- `Δ_TF = 0` when `deltaMCS` is not enabled (`K_s = 0`). -/
-@[req "REQ-38213-7.1.1-151" "REQ-38213-7.1.1-152"]
+@[req "REQ-38213-7.1.1-151"]
 def deltaTf (deltaMcsEnabled : Bool) (bNum bDen betaX100 : Nat) : Int :=
   if deltaMcsEnabled then (deltaTfMdb bNum bDen betaX100).getD 0 else 0
 
 theorem deltaTf_disabled (a b c : Nat) : deltaTf false a b c = 0 := by simp [deltaTf]
 
 /-- `BPRE` for UL-SCH data: `Σ K_r / N_RE` as a fraction. -/
-@[req "REQ-38213-7.1.1-153" "REQ-38213-7.1.1-154"]
 def bpreData (sumK nRe : Nat) : Nat × Nat := (sumK, nRe)
 
 /-- `BPRE` for CSI without UL-SCH data: `Q_m · R / β_offset` with the code rate
 `R` as `rateX1024 / 1024` and `β_offset = betaX100 / 100`. -/
-@[req "REQ-38213-7.1.1-153" "REQ-38213-7.1.1-155" "REQ-38213-7.1.1-156"]
+@[req "REQ-38213-7.1.1-153"]
 def bpreCsi (qm rateX1024 betaX100 : Nat) : Nat × Nat := (qm * rateX1024 * 100, 1024 * betaX100)
 
 /-! ### Power headroom -/
@@ -184,24 +181,23 @@ def puschFormula (p : PuschPower) : Int :=
 theorem puschPower_eq_min (p : PuschPower) : puschPower p = min p.pcmax (puschFormula p) := rfl
 
 /-- Type 1 power headroom, actual PUSCH: `P̃_CMAX − formula` (no `min`). -/
-@[req "REQ-38213-7.7.1-001" "REQ-38213-7.7.1-009" "REQ-38213-7.7.1-010"
-  "REQ-38213-7.7.1-011"]
+@[req "REQ-38213-7.7.1-010"]
 def phType1Actual (p : PuschPower) : Int := p.pcmax - puschFormula p
 
 /-- Reference PUSCH: `P̃_CMAX` computed with MPR = A-MPR = P-MPR = ΔT_C = 0 (a
 parameter `pcmaxRef`), `P_O` / `α` of set 0, path loss RS 0, the closed loop state
 `f(i, 0)` of adjustment state `l = 0`, and no bandwidth or `Δ_TF` term. -/
-@[req "REQ-38213-7.7.1-021" "REQ-38213-7.7.1-029" "REQ-38213-7.7.1-030" "REQ-38213-7.7.1-031"]
+@[req "REQ-38213-7.7.1-029" "REQ-38213-7.7.1-030"]
 def phType1Reference (pcmaxRef p0 alphaPct pl f : Int) : Int :=
   pcmaxRef - (p0 + alphaPl alphaPct pl + f)
 
 /-- Type 3 power headroom, actual SRS. -/
-@[req "REQ-38213-7.7.3-001" "REQ-38213-7.7.3-002" "REQ-38213-7.7.3-003"]
+@[req "REQ-38213-7.7.3-002"]
 def phType3Actual (p : SrsPower) : Int :=
   p.pcmax - (p.p0 + bwTerm p.mu p.mSrs + alphaPl p.alphaPct p.pl + p.h)
 
 /-- Type 3 power headroom, reference SRS (SRS resource set 0). -/
-@[req "REQ-38213-7.7.3-004" "REQ-38213-7.7.3-005" "REQ-38213-7.7.3-006"]
+@[req "REQ-38213-7.7.3-005"]
 def phType3Reference (pcmaxRef p0 alphaPct pl h : Int) : Int :=
   pcmaxRef - (p0 + alphaPl alphaPct pl + h)
 
@@ -220,7 +216,7 @@ transmission. -/
 inductive PhrChoice | type1 | type3
   deriving DecidableEq, Repr
 
-@[req "REQ-38213-7.7-009" "REQ-38213-7.7-010" "REQ-38213-7.7-011"]
+@[req "REQ-38213-7.7-010" "REQ-38213-7.7-011"]
 def phrChoice (t1Actual t3Actual : Bool) : PhrChoice :=
   if t1Actual == t3Actual then .type1 else if t1Actual then .type1 else .type3
 
@@ -244,7 +240,7 @@ def msg3Alpha (alphaPct : Option Int) : Int := alphaPct.getD 100
 /-- Initial closed loop state of the Msg3 PUSCH: `f(0) = ΔP_rampup + δ_msg2` with
 `ΔP_rampup = min(max(0, P_CMAX − (P_O + bw + α PL + Δ_TF + δ_msg2)), ΔP_rampuprequested)`
 and `δ_msg2` the TPC command of the RAR UL grant. -/
-@[req "REQ-38213-7.1.1-209" "REQ-38213-7.1.1-210" "REQ-38213-7.1.1-211"]
+@[req "REQ-38213-7.1.1-209"]
 def msg3F0 (pcmax p0 bw alphaTimesPl deltaTf deltaMsg2 rampRequested : Int) : Int :=
   min (max 0 (pcmax - (p0 + bw + alphaTimesPl + deltaTf + deltaMsg2))) rampRequested + deltaMsg2
 

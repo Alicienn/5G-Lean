@@ -25,7 +25,7 @@ structure Candidate where
 
 /-- A reception of two linked candidates starts with the earlier one and ends with the one that
 ends later. -/
-@[req "REQ-38213-10-007" "REQ-38213-10-008" "REQ-38213-10-009"]
+@[req "REQ-38213-10-008" "REQ-38213-10-009"]
 def reception (a b : Candidate) : Candidate := ⟨min a.first b.first, max a.last b.last⟩
 
 theorem reception_contains (a b : Candidate) :
@@ -46,7 +46,7 @@ inductive Unit | slot | span | slotGroup
 
 /-- The unit of the candidate and CCE maxima: per slot, per span or per group of `X_s` slots.
 Without `monitoringCapabilityConfig` it is per slot up to `μ = 3` and per slot group above. -/
-@[req "REQ-38213-10-012" "REQ-38213-10-013" "REQ-38213-10-014" "REQ-38213-10-016"]
+@[req "REQ-38213-10-012" "REQ-38213-10-013" "REQ-38213-10-014"]
 def budgetUnit (configured : Option Capability) (mu : Nat) : Unit :=
   match configured with
   | some .r15 => .slot
@@ -64,7 +64,7 @@ structure Span where
 
 /-- Spans of a combination `(X, Y)`: at most `Y` symbols each, first symbols at least `X`
 apart. -/
-@[req "REQ-38213-10-021" "REQ-38213-10-023" "REQ-38213-10-024"]
+@[req "REQ-38213-10-023"]
 def validSpans (x y : Nat) : List Span → Bool
   | a :: b :: rest => decide (a.len ≤ y) && decide (a.start + x ≤ b.start) &&
       validSpans x y (b :: rest)
@@ -95,7 +95,7 @@ def spanCombinations : List (Nat × Nat) := [(2, 2), (4, 3), (7, 3)]
 theorem spanCombinations_ok : ∀ c ∈ spanCombinations, c.2 ≤ c.1 := by decide
 
 /-- Groups of `X_s` slots are consecutive from the start of a subframe. -/
-@[req "REQ-38213-10-028" "REQ-38213-10-029" "REQ-38213-10-030"]
+@[req "REQ-38213-10-029"]
 def slotGroup (xs slot : Nat) : Nat := slot / xs
 
 theorem slotGroup_start (xs g : Nat) (h : 0 < xs) : slotGroup xs (g * xs) = g := by
@@ -143,7 +143,7 @@ theorem monitoredRbSets_all (n : Nat) : monitoredRbSets none n = List.range n :=
 
 /-- `N_cells^cap`: the cells with one CORESET pool plus `R` times those with two pools, or the
 value the UE reports. -/
-@[req "REQ-38213-10-063" "REQ-38213-10-065" "REQ-38213-10-066" "REQ-38213-10-067"]
+@[req "REQ-38213-10-063" "REQ-38213-10-066" "REQ-38213-10-067"]
 def capCells (n0 n1 r : Nat) (reported : Option Nat) : Nat := reported.getD (n0 + r * n1)
 
 theorem capCells_ge (n0 n1 r : Nat) (h : 1 ≤ r) : n0 + n1 ≤ capCells n0 n1 r none := by
@@ -153,7 +153,7 @@ theorem capCells_ge (n0 n1 r : Nat) (h : 1 ≤ r) : n0 + n1 ≤ capCells n0 n1 r
 
 /-- For the `r16` capability the count is that of the configured cells, or the reported
 `pdcch-MonitoringCA`. -/
-@[req "REQ-38213-10-081" "REQ-38213-10-082" "REQ-38213-10-083"]
+@[req "REQ-38213-10-082" "REQ-38213-10-083"]
 def capCellsR16 (configured : Nat) (reported : Option Nat) : Nat := reported.getD configured
 
 /-! ### NR-DC split -/

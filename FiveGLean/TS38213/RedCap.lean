@@ -20,7 +20,7 @@ def dlBwpFits (bwpRbs maxRbs : Nat) : Bool := decide (bwpRbs ≤ maxRbs)
 
 /-- The initial UL BWP: `initialUplinkBWP-RedCap` when provided, required when the common one
 is too wide. -/
-@[req "REQ-38213-17.1-003" "REQ-38213-17.1-004"]
+@[req "REQ-38213-17.1-004"]
 def initialUlBwp (common : Nat) (redcap : Option Nat) (maxRbs : Nat) : Option Nat :=
   match redcap with
   | some r => if r ≤ maxRbs then some r else none
@@ -46,7 +46,7 @@ theorem initialUlBwp_fits (c m v : Nat) (r : Option Nat) (h : initialUlBwp c r m
 def cyclicShiftIndex (rPucch nCs : Nat) : Nat := rPucch % nCs
 
 /-- The PRB of the PUCCH without frequency hopping, from the lower or the upper edge. -/
-@[req "REQ-38213-17.1-015" "REQ-38213-17.1-016" "REQ-38213-17.1-017"]
+@[req "REQ-38213-17.1-015" "REQ-38213-17.1-016"]
 def pucchPrb (lowerEdge : Bool) (size offset addOffset rPucch nCs : Nat) : Nat :=
   if lowerEdge then offset + addOffset + rPucch / nCs
   else size - offset - addOffset - 1 - rPucch / nCs
@@ -61,14 +61,13 @@ theorem pucchPrb_mirror (size o a r n : Nat) (h : o + a + r / n < size) :
 
 /-- The UE need not monitor a candidate that overlaps a candidate SS/PBCH block of the
 `NonCellDefiningSSB` unless it monitors Type0-PDCCH CSS. -/
-@[req "REQ-38213-17.1-026" "REQ-38213-17.1-027" "REQ-38213-17.1-028" "REQ-38213-17.1-029"]
+@[req "REQ-38213-17.1-027" "REQ-38213-17.1-028" "REQ-38213-17.1-029"]
 def monitoringRequired (type0Css overlapsNcdSsb : Bool) : Bool := type0Css || !overlapsNcdSsb
 
 /-! ### eRedCap (clause 17.1A) -/
 
 /-- The bandwidth a UE without `eRedCapNotReducedBB-BW` handles: 25 PRBs at 15 kHz, 12 at
 30 kHz. -/
-@[req "REQ-38213-17.1A-002" "REQ-38213-17.1A-006" "REQ-38213-17.1A-007"]
 def maxPrbs (mu : Nat) : Option Nat :=
   match mu with
   | 0 => some 25
@@ -76,16 +75,14 @@ def maxPrbs (mu : Nat) : Option Nat :=
   | _ => none
 
 /-- Msg3 needs at least `N_T,1 + N_T,2` plus 1.5 ms (15 kHz) or 1.0 ms (30 kHz). -/
-@[req "REQ-38213-17.1A-011"]
 def msg3Gap (mu nT1 nT2 : Nat) : Nat := nT1 + nT2 + (if mu = 0 then 1500 else 1000)
 
 /-- A PRACH retransmission is ready `N_T,1` plus 1.75 ms (15 kHz) or 1.25 ms (30 kHz) after the
 PDSCH or the window. -/
-@[req "REQ-38213-17.1A-012" "REQ-38213-17.1A-013" "REQ-38213-17.1A-014" "REQ-38213-17.1A-015"]
+@[req "REQ-38213-17.1A-015"]
 def prachReady (mu nT1 : Nat) : Nat := nT1 + (if mu = 0 then 1750 else 1250)
 
 /-- A PUCCH for successRAR needs `N_T,1` plus 1.5 ms (15 kHz) or 1.0 ms (30 kHz). -/
-@[req "REQ-38213-17.1A-016" "REQ-38213-17.1A-017" "REQ-38213-17.1A-018" "REQ-38213-17.1A-019"]
 def pucchGap (mu nT1 : Nat) : Nat := nT1 + (if mu = 0 then 1500 else 1000)
 
 theorem pucchGap_lt_msg3Gap (mu nT1 nT2 : Nat) (h : 0 < nT2) :
@@ -106,7 +103,7 @@ inductive UlKind | prach | puschOrPucch | srs
 /-- A dynamic DL reception (PDSCH or CSI-RS) against a dynamic UL transmission on an NTN cell, when
 the UE is collision capable: `commonCss` means the first DCI came from a Type0/0A/1/2 CSS set. A
 PRACH leaves the choice to the UE whatever the DCI. -/
-@[req "REQ-38213-17.2-005" "REQ-38213-17.2-006" "REQ-38213-17.2-007" "REQ-38213-17.2-008"]
+@[req "REQ-38213-17.2-006" "REQ-38213-17.2-007" "REQ-38213-17.2-008"]
 def dynamicCollision (ul : UlKind) (commonCss prioritizeUl ulStartsBeforeTproc : Bool) : HdChoice :=
   if ul == .prach || commonCss then .either
   else if prioritizeUl || ulStartsBeforeTproc then .transmit
@@ -120,7 +117,6 @@ theorem dynamicCollision_transmit (c p s : Bool) :
   cases c <;> cases p <;> cases s <;> decide
 
 /-- An SRS is resolved against a DL reception like a PUSCH or PUCCH. -/
-@[req "REQ-38213-17.2-012" "REQ-38213-17.2-013" "REQ-38213-17.2-014"]
 theorem dynamicCollision_srs (c p s : Bool) :
     dynamicCollision .srs c p s = dynamicCollision .puschOrPucch c p s := by
   cases c <;> cases p <;> cases s <;> decide
@@ -134,7 +130,7 @@ theorem dynamicCollision_srs_transmit (c p s : Bool) :
 /-- A semi-static DL reception against a semi-static UL transmission; `pdcch` tells a PDCCH from a
 PDSCH, CSI-RS or PRS. `none`: the clause states no rule, for a PDSCH, CSI-RS or PRS when
 `ntn-RedcapPrioritizeUL-Semistatic` is provided (AMB-3862). -/
-@[req "REQ-38213-17.2-028" "REQ-38213-17.2-029" "REQ-38213-17.2-030" "REQ-38213-17.2-031"]
+@[req "REQ-38213-17.2-029" "REQ-38213-17.2-030" "REQ-38213-17.2-031"]
 def semiStaticCollision (pdcch commonCss prioritizeUl : Bool) : Option HdChoice :=
   if pdcch && commonCss then some .either
   else if prioritizeUl then (if pdcch then some .transmit else none)
@@ -145,7 +141,7 @@ def semiStaticCollision (pdcch commonCss prioritizeUl : Bool) : Option HdChoice 
 def configuredReceive (dciTransmitsInSet : Bool) : Bool := !dciTransmitsInSet
 
 /-- A configured UL transmission may not be cancelled within `T_proc,2` of the DCI. -/
-@[req "REQ-38213-17.2-020" "REQ-38213-17.2-021"]
+@[req "REQ-38213-17.2-021"]
 def cancelUl (firstSymbol pdcchEnd tProc : Nat) : Bool := decide (pdcchEnd + tProc < firstSymbol)
 
 /-- SRS symbols within `T_proc,2` of the DCI stay, the later ones are cancelled. -/
@@ -155,12 +151,11 @@ def srsKept (symbols : List Nat) (pdcchEnd tProc : Nat) : List Nat :=
 
 /-- The DL reception and the Rx-Tx switching leave a gap of `gap` symbols on both sides of an
 SS/PBCH block `[first, last]`. -/
-@[req "REQ-38213-17.2-033" "REQ-38213-17.2-034" "REQ-38213-17.2-035"]
+@[req "REQ-38213-17.2-034" "REQ-38213-17.2-035"]
 def ulClearOfSsb (ulFirst ulLast first last txRx rxTx : Nat) : Bool :=
   decide (ulLast + txRx < first ∨ last + rxTx < ulFirst)
 
 /-- A transmission clear of the block does not overlap it. -/
-@[req "REQ-38213-17.2-038"]
 theorem ulClearOfSsb_disjoint (uf ul f l t r : Nat) (h : ulClearOfSsb uf ul f l t r = true) : ¬∃ s, uf ≤ s ∧ s ≤ ul ∧ f ≤ s ∧ s ≤ l := by
   unfold ulClearOfSsb at h
   rw [decide_eq_true_eq] at h

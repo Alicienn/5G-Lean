@@ -18,17 +18,16 @@ namespace FiveGLean.TS38213.Type2Access
 
 /-- Number of consecutive preambles mapped to one PUSCH occasion and DMRS resource:
 `ceil(T_preamble / T_PUSCH)`. -/
-@[req "REQ-38213-8.1A-034" "REQ-38213-8.1A-038" "REQ-38213-8.1A-043"]
+@[req "REQ-38213-8.1A-043"]
 def preamblesPerPo (tPreamble tPusch : Nat) : Nat := (tPreamble + tPusch - 1) / tPusch
 
 /-- PUSCH resource (occasion and DMRS) of the preamble with position `p` in the preamble
 order. -/
-@[req "REQ-38213-8.1A-035" "REQ-38213-8.1A-036" "REQ-38213-8.1A-037" "REQ-38213-8.1A-006"]
+@[req "REQ-38213-8.1A-034" "REQ-38213-8.1A-038"]
 def resourceOfPreamble (nPreamble p : Nat) : Nat := p / nPreamble
 
 /-- Position of a PUSCH resource: frequency occasion, DMRS resource, time occasion in the
 slot, slot, in this order. -/
-@[req "REQ-38213-8.1A-039" "REQ-38213-8.1A-040" "REQ-38213-8.1A-041" "REQ-38213-8.1A-042"]
 def resourceIndex (nF nDmrs nT f d t s : Nat) : Nat := ((s * nT + t) * nDmrs + d) * nF + f
 
 /-- At most `nPreamble` preambles share one PUSCH resource. -/
@@ -78,7 +77,7 @@ def msgAConfig {α : Type} (active initial : Option α) : Option α := active.or
 
 /-- First RB of the frequency occasion `k`: offset of the first one, then occasions of
 `nRb` RBs separated by `guard` RBs. -/
-@[req "REQ-38213-8.1A-009" "REQ-38213-8.1A-010" "REQ-38213-8.1A-011" "REQ-38213-8.1A-012"]
+@[req "REQ-38213-8.1A-009" "REQ-38213-8.1A-011"]
 def poFirstRb (first nRb guard k : Nat) : Nat := first + k * (nRb + guard)
 
 /-- Occasions do not overlap. -/
@@ -91,22 +90,21 @@ theorem poFirstRb_apart (f n g k k' : Nat) (h : k < k') :
 
 /-- First symbol of the time occasion `t` of a slot: occasions of equal duration separated
 by the guard period. -/
-@[req "REQ-38213-8.1A-022" "REQ-38213-8.1A-023" "REQ-38213-8.1A-024"]
+@[req "REQ-38213-8.1A-023"]
 def poFirstSymbol (s len guard t : Nat) : Nat := s + t * (len + guard)
 
 /-- In a PRACH or PUSCH slot, the UE does not send both a preamble and a MsgA PUSCH. -/
-@[req "REQ-38213-8.1A-021"]
 def msgASlotOk (preamble pusch : Bool) : Bool := !(preamble && pusch)
 
 /-- A PUSCH occasion is valid if it overlaps no valid PRACH occasion and either lies within
 uplink symbols, or does not precede an SS/PBCH block of its slot and starts `gap` symbols
 after the last downlink and SS/PBCH symbols. -/
-@[req "REQ-38213-8.1A-044" "REQ-38213-8.1A-049" "REQ-38213-8.1A-050" "REQ-38213-8.1A-052"]
+@[req "REQ-38213-8.1A-044" "REQ-38213-8.1A-050"]
 def poValid (overlapsRo : Bool) (gap : Nat) (o : Prach.Occasion) : Bool :=
   !overlapsRo && Prach.validFirst gap o
 
 /-- Without a common TDD configuration only the SS/PBCH blocks constrain the occasion. -/
-@[req "REQ-38213-8.1A-046" "REQ-38213-8.1A-047" "REQ-38213-8.1A-048"]
+@[req "REQ-38213-8.1A-047"]
 def poValidNoTdd (overlapsRo : Bool) (gap : Nat) (o : Prach.Occasion) : Bool :=
   !overlapsRo && !o.precedesSsb && decide (o.lastSsbEnd + gap ≤ o.start)
 
@@ -134,12 +132,10 @@ def ntnWindowStart (start tTa kMac : Nat) (adjusted : Bool) : Nat :=
 
 /-- The UE accepts the MsgB transport block when the LSBs of the SFN field, if present,
 match the SFN of its PRACH. -/
-@[req "REQ-38213-8.2A-008" "REQ-38213-8.2A-021"]
 def sfnMatches (lsbField : Option Nat) (bits prachSfn : Nat) : Bool :=
   lsbField.all (· == prachSfn % 2 ^ bits)
 
 /-- Values of the HARQ feedback timing field `k` of a successRAR, by SCS configuration. -/
-@[req "REQ-38213-8.2A-013"]
 def successRarK (mu field : Nat) : Option Nat :=
   if mu ≤ 3 then [1, 2, 3, 4, 5, 6, 7, 8][field]?
   else if mu = 5 then [7, 8, 12, 16, 20, 24, 28, 32][field]?
@@ -158,7 +154,7 @@ def ackTimeOk (nT1 gapUs : Nat) : Bool := nT1 + 500 ≤ gapUs
 
 /-- After a window without success, the UE is ready for a new PRACH within
 `N_T1 + 0.75 ms`; for 1.25 and 5 kHz preambles `N_1` assumes `mu = 0`. -/
-@[req "REQ-38213-8.2A-022" "REQ-38213-8.2-010" "REQ-38213-8.2-012"]
+@[req "REQ-38213-8.2A-022" "REQ-38213-8.2-010"]
 def prachReadyUs (nT1 : Nat) : Nat := nT1 + 750
 
 /-- `N_1` for `mu = 0`. -/
@@ -183,7 +179,7 @@ def fieldBits (shared : Bool) : Nat := if shared then 12 else 14
 
 /-- A short field is truncated to the RIV width; a long one is interpreted after inserting
 zeros after the hopping bits. Returns the number of bits dropped or inserted. -/
-@[req "REQ-38213-8.3-008" "REQ-38213-8.3-010" "REQ-38213-8.3-011" "REQ-38213-8.3-012"]
+@[req "REQ-38213-8.3-008" "REQ-38213-8.3-011" "REQ-38213-8.3-012"]
 def adjustField (shared : Bool) (nBwp : Nat) : Nat ⊕ Nat :=
   if shortField shared nBwp then .inl (fieldBits shared - rivBits nBwp)
   else .inr (rivBits nBwp - fieldBits shared)
@@ -229,7 +225,7 @@ def hopOffset (nBwp bits : Nat) : Option Int :=
     | _ => none
 
 /-- The value `11` of the two hopping bits is reserved. -/
-@[req "REQ-38213-8.3-035" "REQ-38213-8.3-023" "REQ-38213-8.3-024"]
+@[req "REQ-38213-8.3-035"]
 theorem hopOffset_reserved (n : Nat) : hopOffset n 3 = none := by
   unfold hopOffset
   split <;> rfl
@@ -285,13 +281,12 @@ def msg3Carrier (prachCarrier : Nat) (repetitions : Bool) : Nat × Option Nat :=
 
 /-- Number of repetitions: the 2 MSBs of the MCS field pick one of four configured values;
 the MCS is the 2 LSBs (RAR grant) or 3 LSBs (DCI format 0_0). -/
-@[req "REQ-38213-8.3-046" "REQ-38213-8.3-047"]
+@[req "REQ-38213-8.3-047"]
 def msg3Mcs (dci00 : Bool) (mcsField : Nat) : Nat × Nat :=
   if dci00 then (mcsField / 8, mcsField % 8) else (mcsField / 4, mcsField % 4)
 
 /-- Repetition slots: the first `n` slots from `start` without a downlink symbol in the
 repetition (unpaired), or consecutive slots (paired). -/
-@[req "REQ-38213-8.3-048" "REQ-38213-8.3-049"]
 def repetitionSlots (paired : Bool) (usable : Nat → Bool) (start n horizon : Nat) : List Nat :=
   (((List.range horizon).map (start + ·)).filter fun s => paired || usable s).take n
 

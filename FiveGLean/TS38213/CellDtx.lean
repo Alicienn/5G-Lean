@@ -51,7 +51,7 @@ def nesEnabled (nesEvent bit : Bool) : Option Bool := if nesEvent then some bit 
 def monitorCellsOk (cells : List Nat) : Bool := decide (cells.length ≤ 1)
 
 /-- Table 11.5-1: minimum time gap `d` in slots of the active DL BWP, by SCS in kHz. -/
-@[req "REQ-38213-11.5-014" "REQ-38213-11.5-015" "REQ-38213-11.5-016" "REQ-38213-11.5-017"]
+@[req "REQ-38213-11.5-016" "REQ-38213-11.5-017"]
 def gapSlots15to30 : List (Nat × Nat) := [(15, 3), (30, 6)]
 
 @[req "REQ-38213-11.5-018" "REQ-38213-11.5-019" "REQ-38213-11.5-020" "REQ-38213-11.5-021"]
@@ -115,7 +115,7 @@ def periodicity (n value : Nat) : Option Periodicity :=
   else none
 
 /-- With two listed periodicities, `'10'` selects the second one. -/
-@[req "REQ-38213-11.6-005" "REQ-38213-11.6-008"]
+@[req "REQ-38213-11.6-008"]
 theorem periodicity_two : periodicity 2 2 = some (.burst 1) ∧ periodicity 2 3 = none := by
   decide
 

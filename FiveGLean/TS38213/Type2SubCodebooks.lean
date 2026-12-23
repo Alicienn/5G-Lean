@@ -42,12 +42,11 @@ theorem before_total (a b : Pair) (h : a ≠ b) : before a b = true ∨ before b
 
 /-- For DCI formats over several serving cells the smallest cell index replaces the cell
 index, and the counter runs separately. -/
-@[req "REQ-38213-9.1.3.1-013" "REQ-38213-9.1.3.1-015" "REQ-38213-9.1.3.1-016" "REQ-38213-9.1.3.1-008"]
 def multiCellPair (pdschStart occasion : Nat) (cells : List Nat) : Option Pair :=
   cells.min?.map fun c => ⟨pdschStart, c, occasion⟩
 
 /-- Monitoring occasions are the union over the serving cells, indexed by start time. -/
-@[req "REQ-38213-9.1.3.1-005" "REQ-38213-9.1.3.1-006" "REQ-38213-9.1.3.1-007"]
+@[req "REQ-38213-9.1.3.1-005" "REQ-38213-9.1.3.1-006"]
 def occasions (perCell : List (List Nat)) : List Nat :=
   (perCell.flatten.mergeSort (· ≤ ·)).eraseDups
 
@@ -63,7 +62,6 @@ def widthsConsistent (widths : List Nat) : Bool := widths.eraseDups.length ≤ 1
 
 /-- `n_HARQ-ACK = ((V_last - Σ U_DAI,c) mod T_D) N_TB,max + Σ N_received`: the DCI formats
 missed after the last detected one count as `N_TB,max` bits each. -/
-@[req "REQ-38213-9.1.3.1-096" "REQ-38213-9.1.3.1-111" "REQ-38213-9.1.3.1-115"]
 def nHarq (tD nTbMax vLast : Nat) (u received : List Nat) : Nat :=
   (((vLast : Int) - (u.sum : Nat)) % (tD : Int)).toNat * nTbMax + received.sum
 
@@ -92,7 +90,7 @@ def vLast (cells : Nat) (lastCounter lastTotal : Option Nat) : Nat :=
 
 /-- An ACK is reported for a DCI format that has HARQ-ACK information without scheduling a
 PDSCH and does not trigger a Type-3 report. -/
-@[req "REQ-38213-9.1.3.1-085" "REQ-38213-9.1.3.1-117"]
+@[req "REQ-38213-9.1.3.1-085"]
 def noPdschBits (count : Nat) : List Bool := List.replicate count true
 
 /-! ### CBG, TBG and multi-PDSCH sub-codebooks -/
@@ -105,7 +103,7 @@ theorem pad_length (w : Nat) (b : List Bool) : (pad w b).length = max w b.length
   simp [pad]; omega
 
 /-- A serving cell's CBG bits are padded with NACK up to the maximum over cells. -/
-@[req "REQ-38213-9.1.3.1-130" "REQ-38213-9.1.3.1-131"]
+@[req "REQ-38213-9.1.3.1-131"]
 def cbgCellBits (maxBits : Nat) (cbgs : List Bool) : List Bool := pad maxBits cbgs
 
 /-- The second sub-codebook (CBG or TBG based) follows the first one (TB based). -/
@@ -114,7 +112,7 @@ def appendSub (first second : List Bool) : List Bool := first ++ second
 
 /-- The cells split into a TB group and a CBG (or TBG) group: the first sub-codebook also
 carries SPS, DCI without PDSCH and TCI state updates. -/
-@[req "REQ-38213-9.1.3.1-120" "REQ-38213-9.1.3.1-121" "REQ-38213-9.1.3.1-123" "REQ-38213-9.1.3.1-128"]
+@[req "REQ-38213-9.1.3.1-120" "REQ-38213-9.1.3.1-121" "REQ-38213-9.1.3.1-128"]
 def splitCells (cells : List Nat) (cbg : Nat → Bool) : List Nat × List Nat :=
   (cells.filter fun c => !cbg c, cells.filter cbg)
 
@@ -142,12 +140,11 @@ theorem groupBit_all_overlap (l : List (Bool × Bool)) (h : ∀ p ∈ l, p.1 = t
 
 /-- Without bundling groups, one bit per PDSCH, NACK when it overlaps uplink symbols, padded
 with NACK to the maximum number of PDSCHs. -/
-@[req "REQ-38213-9.1.3.1-152" "REQ-38213-9.1.3.1-153" "REQ-38213-9.1.3.1-156" "REQ-38213-9.1.3.1-157"]
+@[req "REQ-38213-9.1.3.1-153" "REQ-38213-9.1.3.1-157" "REQ-38213-9.1.3.1-158"]
 def multiPdschBits (maxPdsch : Nat) (pdschs : List (Bool × Bool)) : List Bool :=
   pad maxPdsch (pdschs.map fun p => !p.1 && p.2)
 
 /-- Every codebook block of a serving cell has the maximum size. -/
-@[req "REQ-38213-9.1.3.1-154" "REQ-38213-9.1.3.1-158"]
 theorem multiPdschBits_length (m : Nat) (p : List (Bool × Bool)) (h : p.length ≤ m) :
     (multiPdschBits m p).length = m := by
   simp [multiPdschBits, pad_length, Nat.max_eq_left h]
@@ -158,12 +155,11 @@ def tbgCellBits (maxBits : Nat) (bits : List Bool) : List Bool := pad maxBits bi
 
 /-- TBG generation covers the TBs in ascending order; the number of bits per group is the
 configured maximum of groups. -/
-@[req "REQ-38213-9.1.3.1-144" "REQ-38213-9.1.3.1-148"]
 def groupBits (maxGroups : Nat) (groups : List (List (Bool × Bool))) : List Bool :=
   pad maxGroups (groups.map groupBit)
 
 /-- The counter and total DAI apply separately to each sub-codebook. -/
-@[req "REQ-38213-9.1.3.1-133" "REQ-38213-9.1.3.1-174"]
+@[req "REQ-38213-9.1.3.1-133" "REQ-38213-9.1.3.1-174" "REQ-38213-9.1.3.1-398"]
 def perSubcodebook {α : Type} (dcis : List (Bool × α)) (second : Bool) : List α :=
   (dcis.filter (·.1 == second)).map (·.2)
 
@@ -174,7 +170,6 @@ def nHarqCbg (tD maxCbg vLast : Nat) (u received : List Nat) : Nat :=
   nHarq tD maxCbg vLast u received
 
 /-- `n_HARQ-ACK` with two sub-codebooks is the sum over them. -/
-@[req "REQ-38213-9.1.3.1-135"]
 def nHarqTwo (tb cbg : Nat) : Nat := tb + cbg
 
 end FiveGLean.TS38213.Type2Sub

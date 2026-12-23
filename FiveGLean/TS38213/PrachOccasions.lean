@@ -24,14 +24,14 @@ inductive Kind | first | second
 
 /-- In paired spectrum or on a supplementary uplink, and without a common TDD
 configuration, every PRACH occasion is a first occasion. -/
-@[req "REQ-38213-8-004" "REQ-38213-8-006"]
+@[req "REQ-38213-8-006"]
 def allFirst (paired hasTdd : Bool) : Bool := paired || !hasTdd
 
 /-- Kind of a PRACH occasion in unpaired spectrum with a common TDD configuration.
 `ulOrFlex`: only uplink or flexible symbols; `onlySbfd`: only SBFD symbols; `sbfdDl`: at
 least one SBFD symbol is downlink in the common configuration; `single`, `dual`: the SBFD
 RACH configuration provided. `none`: neither. -/
-@[req "REQ-38213-8-007" "REQ-38213-8-008" "REQ-38213-8-009"]
+@[req "REQ-38213-8-008" "REQ-38213-8-009"]
 def occasionKind (ulOrFlex onlySbfd sbfdDl single dual : Bool) : Option Kind :=
   if ulOrFlex && !dual then some .first
   else if dual || (onlySbfd && sbfdDl && single) then some .second
@@ -54,7 +54,7 @@ def nGapHigh (scsKhz : Nat) : Option Nat :=
   if scsKhz = 480 then some 8 else if scsKhz = 960 then some 16 else none
 
 /-- `N_gap` of a preamble: 0 for format B4. -/
-@[req "REQ-38213-8.1-106" "REQ-38213-8.1-107"]
+@[req "REQ-38213-8.1-106"]
 def gapOf (formatB4 : Bool) (scsKhz : Nat) : Option Nat :=
   if formatB4 then some 0 else (RandomAccess.nGap scsKhz).or (nGapHigh scsKhz)
 
@@ -73,7 +73,7 @@ structure Occasion where
 /-- A first occasion with a common TDD configuration is valid if it is within uplink
 symbols, or does not precede an SS/PBCH block and starts at least `gap` symbols after the
 last downlink and SS/PBCH symbols. -/
-@[req "REQ-38213-8.1-090" "REQ-38213-8.1-092" "REQ-38213-8.1-093" "REQ-38213-8.1-091"]
+@[req "REQ-38213-8.1-092"]
 def validFirst (gap : Nat) (o : Occasion) : Bool :=
   o.onlyUl || (!o.precedesSsb && decide (o.lastDlEnd + gap ≤ o.start) &&
     decide (o.lastSsbEnd + gap ≤ o.start))
@@ -104,7 +104,6 @@ theorem validFirst_no_ssb (g : Nat) (o : Occasion) (h : validFirst g o = true)
 
 /-- With an adapted SS/PBCH periodicity, PRACH is not sent on a valid occasion that precedes
 a block or starts less than `gap` symbols after the last one. -/
-@[req "REQ-38213-8.1-105"]
 def transmitAfterAdaptation (gap : Nat) (o : Occasion) : Bool :=
   !o.precedesSsb && decide (o.lastSsbEnd + gap ≤ o.start)
 
@@ -117,7 +116,7 @@ def adaptedValid (overlapsCommon : Bool) : Bool := !overlapsCommon
 
 /-- Type-2 with a common configuration of occasions: `Q` preambles of the index `n` start at
 `n N_total / N + R`. -/
-@[req "REQ-38213-8.1-025" "REQ-38213-8.1-032" "REQ-38213-8.1-033"]
+@[req "REQ-38213-8.1-033"]
 def msgAStart (nSsbPerRo nTotal r n : Nat) : Nat :=
   RandomAccess.preambleStart nSsbPerRo nTotal n + r
 
@@ -132,7 +131,7 @@ def mappedGroups (ssbPerOcc occPerSsb nSsb total : Nat) : Nat :=
 /-- The SS/PBCH block indexes of occasion `k` (in mapping order): its group `j` carries the
 position `k / occPerSsb * ssbPerOcc + j` of the cyclic list, when that group belongs to a
 complete cycle. -/
-@[req "REQ-38213-8.1-037" "REQ-38213-8.1-038" "REQ-38213-8.1-039"]
+@[req "REQ-38213-8.1-037" "REQ-38213-8.1-038"]
 def ssbsOfOccasion (ssbPerOcc occPerSsb total : Nat) (ssbs : List Nat) (k : Nat) : List Nat :=
   (List.range ssbPerOcc).filterMap fun j =>
     if k / occPerSsb * ssbPerOcc + j < mappedGroups ssbPerOcc occPerSsb ssbs.length total then
@@ -141,7 +140,7 @@ def ssbsOfOccasion (ssbPerOcc occPerSsb total : Nat) (ssbs : List Nat) (k : Nat)
 
 /-- Occasions of an association period that are used: those holding a group of a complete
 mapping cycle; the rest carry no index and are not used. -/
-@[req "REQ-38213-8.1-046" "REQ-38213-8.1-048"]
+@[req "REQ-38213-8.1-046"]
 def usedOccasions (ssbPerOcc occPerSsb nSsb total : Nat) : Nat :=
   (mappedGroups ssbPerOcc occPerSsb nSsb total + ssbPerOcc - 1) / ssbPerOcc * occPerSsb
 
@@ -226,7 +225,7 @@ theorem maskedPeriod_antitone (m total p : Nat) (h : maskedPeriod (m + 1) total 
 
 /-- The PRACH mask index selects the occasion among those of the SS/PBCH block index, in the
 first available mapping cycle, the numbering restarting in each cycle. -/
-@[req "REQ-38213-8.1-060" "REQ-38213-8.1-061" "REQ-38213-8.1-062" "REQ-38213-8.1-063"]
+@[req "REQ-38213-8.1-062" "REQ-38213-8.1-063"]
 def selectOccasion (maskIndex : Nat) (cycles : List (List Nat)) : Option Nat :=
   (cycles.filterMap (·[maskIndex]?)).head?
 
@@ -239,7 +238,7 @@ theorem selectOccasion_first (m : Nat) (c : List Nat) (rest : List (List Nat)) (
 /-- Start positions, among the valid occasions of one frequency and SS/PBCH block index in
 time order, of the sets of `nRep` consecutive occasions: after a set, the next one starts
 `offset` occasions later (`msg1-RepetitionTimeOffsetROGroup`), or after the set. -/
-@[req "REQ-38213-8.1-068" "REQ-38213-8.1-072" "REQ-38213-8.1-079" "REQ-38213-8.1-080"]
+@[req "REQ-38213-8.1-072" "REQ-38213-8.1-079" "REQ-38213-8.1-080" "REQ-38213-8.1-077"]
 def setStarts (nRep total : Nat) (offset : Option Nat) : List Nat :=
   let step := max nRep (offset.getD nRep)
   (List.range (if step = 0 then 0 else (total + step - nRep) / step)).map (· * step)
@@ -274,7 +273,7 @@ theorem setStarts_apart (nRep total : Nat) (off : Option Nat) :
 /-- The repetition time period: the smallest number of association pattern periods that
 holds, for every SS/PBCH block index, at least one set (`setsAfter n` is the smallest
 number of sets per index after `n` pattern periods). -/
-@[req "REQ-38213-8.1-069" "REQ-38213-8.1-070"]
+@[req "REQ-38213-8.1-069"]
 def repetitionPeriod (setsAfter : Nat → Nat) (bound : Nat) : Option Nat :=
   (List.range bound).find? fun n => 0 < setsAfter n
 
@@ -296,7 +295,7 @@ def orderEnd (last1 : Nat) (last2 : Option Nat) : Nat := max last1 (last2.getD 0
 /-- Time in microseconds that separates the end of the PDCCH order from the PRACH:
 `N_T2 + Δ_BWPSwitching + Δ_Delay + T_switch + T_SSB + Δ_RF/BB`, where `Δ_Delay` is 0.5 ms
 in FR1 and 0.25 ms in FR2. -/
-@[req "REQ-38213-8.1-115" "REQ-38213-8.1-117" "REQ-38213-8.1-118" "REQ-38213-8.1-119"]
+@[req "REQ-38213-8.1-115" "REQ-38213-8.1-118"]
 def orderGapUs (nT2 bwpSwitch tSwitch tSsb rfBb : Nat) (fr1 : Bool) : Nat :=
   nT2 + bwpSwitch + (if fr1 then 500 else 250) + tSwitch + tSsb + rfBb
 
@@ -312,14 +311,14 @@ def n2Mu (longFormat : Bool) (orderMu prachMu : Nat) : Nat :=
 
 /-- Required separation in symbols between PRACH and PUSCH, PUCCH or SRS in different
 slots, by the smallest SCS configuration. -/
-@[req "REQ-38213-8.1-125" "REQ-38213-8.1-127"]
+@[req "REQ-38213-8.1-127"]
 def separationSymbols (mu : Nat) : Option Nat :=
   if mu ≤ 1 then some 2 else if mu ≤ 3 then some 4 else if mu = 5 then some 16
   else if mu = 6 then some 32 else none
 
 /-- PRACH and another uplink transmission: not in the same slot, and at least `N` symbols
 apart in different slots. -/
-@[req "REQ-38213-8.1-123" "REQ-38213-8.1-124" "REQ-38213-8.1-128"]
+@[req "REQ-38213-8.1-124" "REQ-38213-8.1-125"]
 def prachAndUl (sameSlot : Bool) (gapSymbols n : Nat) : Bool := !sameSlot && decide (n ≤ gapSymbols)
 
 /-- A UE with `SSB-MTC-AdditionalPCI` does not send PRACH and receive the SS/PBCH block of

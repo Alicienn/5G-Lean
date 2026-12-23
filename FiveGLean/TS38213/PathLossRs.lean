@@ -18,7 +18,6 @@ namespace FiveGLean.TS38213.Pl
 
 /-- A UE does not expect to maintain more than four path loss estimates per serving cell for
 PUSCH, PUCCH and SRS (positioning SRS excluded). -/
-@[req "REQ-38213-7-002"]
 def estimatesWithinLimit (maintained : List Nat) : Bool := decide (maintained.length ≤ 4)
 
 /-- With more than four RS configured, the UE keeps at most four of them. -/
@@ -53,12 +52,10 @@ def activationSlot (k nSlotSubframe : Nat) : Nat := k + 3 * nSlotSubframe + 1
 
 /-- With unified TCI states the RS is `pathlossReferenceRS-Id` of the indicated (or LTM
 candidate) state. -/
-@[req "REQ-38213-7-008"]
 def rsFromTci (tciRs legacyRs : Option Nat) : Option Nat := tciRs.or legacyRs
 
 /-- An SRS resource set without `followUnifiedTCI-StateSRS` uses the TCI state of its resource
 with the lowest `SRS-ResourceId`. -/
-@[req "REQ-38213-7-013"]
 def lowestSrsResource (ids : List Nat) : Option Nat := ids.min?
 
 /-- A TCI state with `pathlossOffset` lowers the path loss estimate by the offset. -/
@@ -86,7 +83,7 @@ def pdcchEnd (end1 end2 : Nat) : Nat := max end1 end2
 
 /-- A handover without RACH takes the SS/PBCH block of the CORESET 0 QCL of the target cell,
 or the RS of the configured TCI state. -/
-@[req "REQ-38213-7.1.1-104" "REQ-38213-7.1.1-105"]
+@[req "REQ-38213-7.1.1-105"]
 def rachLessRs (coreset0Ssb tciRs : Option Nat) : Option Nat := tciRs.or coreset0Ssb
 
 /-- The configured RS indexes: each identifies an SS/PBCH block or a CSI-RS resource. -/
@@ -94,13 +91,13 @@ inductive RsKind | ssb (idx : Nat) | csiRs (idx : Nat)
   deriving Repr, DecidableEq
 
 /-- The RS of a `pusch-PathlossReferenceRS-Id`. -/
-@[req "REQ-38213-7.1.1-106" "REQ-38213-7.1.1-107"]
+@[req "REQ-38213-7.1.1-107"]
 def rsOfId (cfg : List (Nat × RsKind)) (id : Nat) : Option RsKind :=
   (cfg.find? fun e => e.1 == id).map (·.2)
 
 /-- With `pathlossReferenceLinking` the RS is measured on the indicated serving cell, otherwise
 on the cell itself. -/
-@[req "REQ-38213-7.1.1-110" "REQ-38213-7.1.1-119" "REQ-38213-7.1.1-141"]
+@[req "REQ-38213-7.1.1-110" "REQ-38213-7.1.1-141"]
 def rsCell (cell : Nat) (linking : Option Nat) : Nat := linking.getD cell
 
 /-- A CORESET with two activated TCI states gives the RS of the first. -/
@@ -130,11 +127,9 @@ def cgRs (c : CgCtx) : Nat :=
   else c.fromActivation.getD 0
 
 /-- Type 1 with two SRS resource sets: `pathlossReferenceIndex` and `pathlossReferenceIndex2`. -/
-@[req "REQ-38213-7.1.1-135"]
 def cgType1TwoSets (index index2 : Nat) : Nat × Nat := (index, index2)
 
 /-- Activation with two SRI fields: the RS ids mapped to the two values. -/
-@[req "REQ-38213-7.1.1-137" "REQ-38213-7.1.1-138"]
 def cgActivationTwoSets (mapping : Nat → Nat) (sri1 sri2 : Nat) : Nat × Nat :=
   (mapping sri1, mapping sri2)
 
@@ -172,7 +167,6 @@ def noSriRsTwoSets (m1 m2 : List (Nat × Nat)) : Nat × Nat := (mappedRs m1 0, m
 def noUpdateTwoSets : Nat × Nat := (0, 1)
 
 /-- The SRI field(s) select the RS index(es). -/
-@[req "REQ-38213-7.1.1-109"]
 def sriRs (mapping : Nat → Nat) (sri1 : Nat) (sri2 : Option Nat) : Nat × Option Nat :=
   (mapping sri1, sri2.map mapping)
 
@@ -210,13 +204,12 @@ def pucchUsesMib (c : PucchCtx) : Bool := (!c.rsProvided && !c.defaultBeam) || !
 
 /-- `enableDefaultBeamPL-ForPUCCH` without RS list or spatial relation: a periodic `typeD` RS
 of the lowest CORESET of the primary cell. -/
-@[req "REQ-38213-7.2.1-038" "REQ-38213-7.2.1-039" "REQ-38213-7.2.1-040"
-  "REQ-38213-7.2.1-042"]
+@[req "REQ-38213-7.2.1-038" "REQ-38213-7.2.1-039" "REQ-38213-7.2.1-040"]
 def pucchUsesCoreset (c : PucchCtx) : Bool :=
   !c.rsProvided && !c.spatialRelation && c.defaultBeam && !c.mixedPools
 
 /-- Selection of the PUCCH path loss RS. -/
-@[req "REQ-38213-7.2.1-031" "REQ-38213-7.2.1-035" "REQ-38213-7.2.1-036"]
+@[req "REQ-38213-7.2.1-035" "REQ-38213-7.2.1-036"]
 def pucchRs (c : PucchCtx) : PucchRs :=
   if pucchUsesMib c then .mibSsb
   else if pucchUsesCoreset c then .coresetTypeD
@@ -234,13 +227,12 @@ def pucchRsIndexValid (qd maxRs : Nat) : Bool := decide (qd < maxRs)
 
 /-- A spatial relation maps its identifier to a `referenceSignal` of
 `PUCCH-PathlossReferenceRS` through `pucch-PathlossReferenceRS-Id`. -/
-@[req "REQ-38213-7.2.1-030" "REQ-38213-7.2.1-032"]
+@[req "REQ-38213-7.2.1-030" "REQ-38213-7.2.1-032" "REQ-38213-7.2.1-031"]
 def pucchRsOfRelation (relationToId : List (Nat × Nat)) (refs : List (Nat × RsKind))
     (relation : Nat) : Option RsKind :=
   ((relationToId.find? fun e => e.1 == relation).map (·.2)).bind (rsOfId refs)
 
 /-- The RS set may hold SS/PBCH block and CSI-RS indexes. -/
-@[req "REQ-38213-7.2.1-029"]
 def rsKindIndex : RsKind → Nat
   | .ssb i => i
   | .csiRs i => i
@@ -273,8 +265,7 @@ def srsUsesMib (rsProvided defaultBeam dedicated : Bool) : Bool :=
 
 /-- Default beam of SRS: lowest CORESET `typeD` RS, or the active PDSCH TCI state with the
 lowest identifier when the cell has no CORESET. -/
-@[req "REQ-38213-7.3.1-021" "REQ-38213-7.3.1-022" "REQ-38213-7.3.1-023"
-  "REQ-38213-7.3.1-024"]
+@[req "REQ-38213-7.3.1-022" "REQ-38213-7.3.1-023" "REQ-38213-7.3.1-024"]
 def srsDefaultRs (coresets : List (Nat × List Nat)) (pdschTcis : List Nat) : Option Nat :=
   if coresets.isEmpty then pdschTcis.min?
   else

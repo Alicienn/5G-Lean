@@ -93,7 +93,6 @@ def rbSetMayUse (t : Avail) (cells : List MtUse) (i : Indications) (other : List
   duMayUse t cells i other
 
 /-- The availability indications of the RB set clause are those of the symbol clause. -/
-@[req "REQ-38213-14-648" "REQ-38213-14-653" "REQ-38213-14-654" "REQ-38213-14-655"]
 theorem rbSetMayUse_eq (t : Avail) (c o : List MtUse) (i : Indications) :
     rbSetMayUse t c i o = duMayUse t c i o := rfl
 

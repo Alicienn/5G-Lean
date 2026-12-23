@@ -13,7 +13,7 @@ namespace FiveGLean.TS38213.Type1General
 
 /-- The clause applies with `pdsch-HARQ-ACK-Codebook = semi-static`. With semi-static for only
 one of unicast or multicast, only that configuration is considered. -/
-@[req "REQ-38213-9.1.2-001" "REQ-38213-9.1.2-002"]
+@[req "REQ-38213-9.1.2-002"]
 def configsFor {α : Type} (unicastSemiStatic multicastSemiStatic : Bool) (unicast multicast : List α) :
     List α :=
   (if unicastSemiStatic then unicast else []) ++ (if multicastSemiStatic then multicast else [])
@@ -23,7 +23,6 @@ def configsFor {α : Type} (unicastSemiStatic multicastSemiStatic : Bool) (unica
 def provided (processDisabled : List Bool) : Bool := !processDisabled.all id
 
 /-- A disabled process reports NACK (its CBGs too, and they are not counted as received). -/
-@[req "REQ-38213-9.1.2-004" "REQ-38213-9.1.2-005"]
 def bits (disabled : Bool) (decoded : List Bool) : List Bool :=
   if disabled then decoded.map fun _ => false else decoded
 
@@ -56,11 +55,11 @@ def timingAllowed (oneShot inapplicable : Bool) : Bool := oneShot || !inapplicab
 /-- The UL slot that carries the feedback of the PDSCH of DL slot `n_D` is the one overlapping
 its end with sub-slots, else the last one overlapping the DL slot; it is on the primary cell
 with `pucch-sSCellPattern`, else on the PUCCH cell. -/
-@[req "REQ-38213-9.1.2-012" "REQ-38213-9.1.2-017" "REQ-38213-9.1.2-018" "REQ-38213-9.1.2-019"]
+@[req "REQ-38213-9.1.2-017" "REQ-38213-9.1.2-019"]
 def ulSlot (subslots : Bool) (endOverlap lastOverlap : Nat) : Nat :=
   if subslots then endOverlap else lastOverlap
 
-@[req "REQ-38213-9.1.2-015" "REQ-38213-9.1.2-020"]
+@[req "REQ-38213-9.1.2-020" "REQ-38213-9.1.2-018"]
 def ulCell (sscellPattern : Bool) (primary pucchCell : Nat) : Nat :=
   if sscellPattern then primary else pucchCell
 
@@ -77,13 +76,13 @@ def onlyOne (nSps nRelease nPdsch : Nat) : Bool :=
 
 /-- The loop counts: serving cells, SPS configurations of a cell and DL slots with feedback on
 the PUCCH. -/
-@[req "REQ-38213-9.1.2-029" "REQ-38213-9.1.2-030" "REQ-38213-9.1.2-031"]
+@[req "REQ-38213-9.1.2-029" "REQ-38213-9.1.2-030"]
 def counts (cells : List (List (List (Option Bool)))) : Nat × List Nat :=
   (cells.length, cells.map (·.length))
 
 /-- A slot enters the SPS codebook when SPS PDSCHs are configured up to it, it is not dropped
 for overlaps, uplink or cell DTX, and the feedback is on this PUCCH. -/
-@[req "REQ-38213-9.1.2-039" "REQ-38213-9.1.2-041" "REQ-38213-9.1.2-042" "REQ-38213-9.1.2-044"]
+@[req "REQ-38213-9.1.2-041" "REQ-38213-9.1.2-042" "REQ-38213-9.1.2-044"]
 def slotCounts (configured uplink dtx onThisPucch : Bool) : Bool :=
   configured && !uplink && !dtx && onThisPucch
 

@@ -21,7 +21,6 @@ def resourceList (nReports : Nat) (multiProvided : Bool) : Nat :=
   if 1 < nReports ∧ multiProvided then 1 else 0
 
 /-- With two `PUCCH-Config` the lists refer to resources of the first one. -/
-@[req "REQ-38213-9.2.5.2-003"]
 def resourceConfig (_nConfigs : Nat) : Nat := 0
 
 /-- With one PUCCH resource set for HARQ-ACK, `simultaneousHARQ-ACK-CSI` is not expected. -/
@@ -44,14 +43,12 @@ structure Report where
   deriving Repr, DecidableEq
 
 /-- `O_UCI`: HARQ-ACK, SR, Part 1 and Part 2 CSI bits and CRC bits. -/
-@[req "REQ-38213-9.2.5.2-007" "REQ-38213-9.2.5.2-008" "REQ-38213-9.2.5.2-009"
-  "REQ-38213-9.2.5.2-012"]
 def uciBits (ack sr : Nat) (reports : List Report) (crc : Nat) : Nat :=
   ack + sr + (reports.map (·.part1)).sum + (reports.map (·.part2)).sum + crc
 
 /-- The HARQ-ACK and SR bit counts: `O_ACK` is the codebook size, `O_SR` is 0 without an SR
 occasion, else as in clause 9.2.5.1. -/
-@[req "REQ-38213-9.2.5.2-010" "REQ-38213-9.2.5.2-011"]
+@[req "REQ-38213-9.2.5.2-011"]
 def srBits (occasion : Bool) (bitsOfClause : Nat) : Nat := if occasion then bitsOfClause else 0
 
 /-! ### Quantities of the capacity -/
@@ -81,7 +78,6 @@ def mRb (nrofPrbs : Option Nat) : Nat := nrofPrbs.getD 1
 /-! ### Selection of reports -/
 
 /-- The number of reports sent: the largest `n` whose first `n` reports fit. -/
-@[req "REQ-38213-9.2.5.2-031" "REQ-38213-9.2.5.2-033" "REQ-38213-9.2.5.2-044"]
 def reported (total : Nat) (fits : Nat → Bool) : Nat :=
   ((List.range (total + 1)).reverse.find? fits).getD 0
 
@@ -114,8 +110,7 @@ def selectionOrder (bothLists : Bool) (reports : List Report) : List Report :=
 
 /-- The resource used for CSI without a PDCCH: the first of the resources (ordered by capacity)
 that holds the bits, else the last one, with report selection. -/
-@[req "REQ-38213-9.2.5.2-022" "REQ-38213-9.2.5.2-023" "REQ-38213-9.2.5.2-024"
-  "REQ-38213-9.2.5.2-025"]
+@[req "REQ-38213-9.2.5.2-024" "REQ-38213-9.2.5.2-025"]
 def pickResource (capacities : List Nat) (o : Nat) : Nat :=
   match capacities.findIdx? (o ≤ ·) with
   | some i => i
@@ -136,7 +131,6 @@ def csiListUsed (overlapping multiProvided : Bool) : Bool := !(overlapping && mu
 
 /-- With a PDCCH, the resource is that of the indicator of the last DCI format of the slot, from
 the set of clause 9.2.1 for the UCI bits. -/
-@[req "REQ-38213-9.2.5.2-028" "REQ-38213-9.2.5.2-029" "REQ-38213-9.2.5.2-030"]
 def lastDciResource {R : Type} (inSlot : List R) : Option R := inSlot.getLast?
 
 /-! ### Interlaced PUCCH -/
@@ -146,8 +140,7 @@ inductive Interlaces | first | both | likeResourceSet (prbs : Nat)
 
 /-- The interlaces that carry the bits: the first if it holds them, else both if provided and
 large enough, else the rules of the resource set with that many PRBs. -/
-@[req "REQ-38213-9.2.5.2-034" "REQ-38213-9.2.5.2-038" "REQ-38213-9.2.5.2-039"
-  "REQ-38213-9.2.5.2-040"]
+@[req "REQ-38213-9.2.5.2-038" "REQ-38213-9.2.5.2-039" "REQ-38213-9.2.5.2-040"]
 def interlaces (o cap0 : Nat) (cap1 : Option Nat) (prbs0 : Nat) (prbs1 : Option Nat) :
     Interlaces :=
   if o ≤ cap0 then .first
@@ -165,8 +158,6 @@ inductive Selection
 
 /-- With sub-band CSI: all bits if they fit; else all Part 1 and the first Part 2 reports that
 fit; else no Part 2 and as many Part 1 reports as fit. -/
-@[req "REQ-38213-9.2.5.2-045" "REQ-38213-9.2.5.2-047" "REQ-38213-9.2.5.2-049"
-  "REQ-38213-9.2.5.2-050"]
 def subband (total : Nat) (allFits : Bool) (part2Fits part1Fits : Nat → Bool) : Selection :=
   if allFits then .all
   else if reported total part2Fits ≠ 0 then .part2 (reported total part2Fits)

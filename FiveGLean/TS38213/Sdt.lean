@@ -44,7 +44,6 @@ def assocLong : Nat → Option (List Nat)
   | _ => none
 
 /-- Periods longer than 640 ms take an association period of one configured grant period. -/
-@[req "REQ-38213-19.1-029" "REQ-38213-19.1-030" "REQ-38213-19.1-031" "REQ-38213-19.1-032"]
 def longPeriods : List Nat :=
   [1280, 2560, 5120, 10240, 61440, 122880, 307200, 604160, 1208320, 1802240, 3604480]
 
@@ -67,7 +66,7 @@ theorem assocPeriods_long : ∀ t ∈ longPeriods, assocPeriods t = some [1] := 
 /-- The smallest association period, in configured grant periods, that maps every SS/PBCH
 block index at least once: `ssbPerOccasion` indexes per valid occasion and DM-RS resource,
 `resources` of them in each period. -/
-@[req "REQ-38213-19.1-009" "REQ-38213-19.1-003" "REQ-38213-19.1-004" "REQ-38213-19.1-010"]
+@[req "REQ-38213-19.1-009"]
 def assocPeriod (allowed : List Nat) (resources ssbPerOccasion nSsb : Nat) : Option Nat :=
   allowed.find? fun k => decide (nSsb ≤ k * resources * ssbPerOccasion)
 
@@ -79,7 +78,7 @@ theorem assocPeriod_enough (a : List Nat) (r n s k : Nat) (h : assocPeriod a r n
 /-! ### Mapping and validity -/
 
 /-- Only full mapping cycles are used: the leftover resources are not mapped. -/
-@[req "REQ-38213-19.1-011" "REQ-38213-19.1-013"]
+@[req "REQ-38213-19.1-011"]
 def mappedResources (available nSsbIndexes : Nat) (ssbPerResource : Nat) : Nat :=
   (available * ssbPerResource / nSsbIndexes * nSsbIndexes + ssbPerResource - 1) / ssbPerResource
 
@@ -93,7 +92,7 @@ theorem mappedResources_le (a n p : Nat) (hp : 0 < p) : mappedResources a n p �
 
 /-- DM-RS resources of an occasion come first, then the periods: resource `d` of period `p`
 with `R` resources per occasion is number `p R + d`. -/
-@[req "REQ-38213-19.1-040" "REQ-38213-19.1-041" "REQ-38213-19.1-042" "REQ-38213-19.1-043"]
+@[req "REQ-38213-19.1-042"]
 def resourceNumber (period dmrs perOccasion : Nat) : Nat := period * perOccasion + dmrs
 
 theorem resourceNumber_inj (p d p' d' r : Nat) (hd : d < r) (hd' : d' < r)
@@ -107,7 +106,7 @@ theorem resourceNumber_inj (p d p' d' r : Nat) (hd : d < r) (hd' : d' < r)
   exact ⟨h1, h2⟩
 
 /-- All repetitions map to the same SS/PBCH block, and are valid only all together. -/
-@[req "REQ-38213-19.1-006" "REQ-38213-19.1-007" "REQ-38213-19.1-008"]
+@[req "REQ-38213-19.1-008"]
 def repetitionsValid (valid : List Bool) : Bool := valid.all id
 
 /-- Validity in unpaired spectrum: without TDD configuration the occasion does not precede an

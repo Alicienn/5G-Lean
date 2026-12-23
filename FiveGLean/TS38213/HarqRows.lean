@@ -31,8 +31,7 @@ def rowSource (multiList bundling : Bool) : RowSource :=
 
 /-- `C(R)`, the number of rows, and `m`, the smallest last symbol; the loop over `R` removes
 the rows that start at or before `m`. -/
-@[req "REQ-38213-9.1.2.1-176" "REQ-38213-9.1.2.1-177" "REQ-38213-9.1.2.1-178"
-  "REQ-38213-9.1.2.1-181"]
+@[req "REQ-38213-9.1.2.1-177" "REQ-38213-9.1.2.1-181"]
 def overlapGroup (r : Row) (rs : List Row) : List Row :=
   (r :: rs).filter fun x => x.sliv.start ≤ smallestLast r rs
 
@@ -52,7 +51,6 @@ def nCellsDl (cells : List Nat) : Nat := cells.length
 
 /-- With a multi-PDSCH list, spatial bundling and no `nrofHARQ-BundlingGroups`, bits are
 generated over all PDSCH receptions of the DCI format on the cell. -/
-@[req "REQ-38213-9.1.3.1-155"]
 def bundlesAllReceptions (multiList spatial groups : Bool) : Bool := multiList && spatial && !groups
 
 /-- A monitoring occasion before an active UL BWP change of the PUCCH cell is skipped when the
@@ -77,7 +75,6 @@ def firstSubCodebook (noMultiList onePdschPerCell groupsOne : Bool) : Bool :=
 
 /-- Else a DCI format 1_3 with several PDSCH receptions, on one or several cells, goes to the
 second one. -/
-@[req "REQ-38213-9.1.3.1-340" "REQ-38213-9.1.3.1-352"]
 def secondSubCodebook (pdschCount cellCount : Nat) : Bool := 1 < pdschCount || 1 < cellCount
 
 /-- With `nrofHARQ-BundlingGroups`, a dormancy indication counts as receptions of the smallest
@@ -94,7 +91,6 @@ def counted (hasHarqInfo schedulesPdsch : Bool) : Bool := schedulesPdsch || hasH
 
 /-- With a multi-PDSCH list for DCI format 1_3 on cell `mc`, the procedure above generates the
 bits of the set of cells. -/
-@[req "REQ-38213-9.1.3.1-390"]
 def setValues (perCell : List (List Bool)) : List Bool := perCell.flatten
 
 end FiveGLean.TS38213.HarqRows

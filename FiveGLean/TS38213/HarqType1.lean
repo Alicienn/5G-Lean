@@ -21,7 +21,7 @@ namespace FiveGLean.TS38213.Type1
 
 /-- The priority index a codebook collects: one codebook takes priority 0, two codebooks take
 priority 0 then 1. -/
-@[req "REQ-38213-9.1-002" "REQ-38213-9.1-003" "REQ-38213-9.1-005" "REQ-38213-9.1-008"]
+@[req "REQ-38213-9.1-002" "REQ-38213-9.1-005"]
 def codebookPriorities (two : Bool) : List Nat := if two then [0, 1] else [0]
 
 /-- The HARQ-ACK information of one priority. -/
@@ -124,7 +124,7 @@ theorem fallback_spsOnly (n : Nat) : fallback (List.replicate (n + 1) .spsPdsch)
 
 /-- A single PDSCH scheduled by DCI format 1_0 or 4_1 falls back exactly when it is on the
 PCell with counter DAI 1. -/
-@[req "REQ-38213-9.1.2.2-007" "REQ-38213-9.1.2.2-020" "REQ-38213-9.1.2.2-029"]
+@[req "REQ-38213-9.1.2.2-007" "REQ-38213-9.1.2.2-029"]
 theorem fallback_single (c : Nat) (onPCell : Bool) :
     fallback [.pdsch10 c onPCell] = true ↔ c = 1 ∧ onPCell = true := by
   by_cases h : c = 1 <;> cases onPCell <;> simp [fallback, h]
@@ -133,8 +133,7 @@ theorem fallback_single (c : Nat) (onPCell : Bool) :
 
 /-- The SPS part: serving cells in order, then SPS configurations, then slots; a slot contributes
 when the UE is configured to receive in it (not uplink, not in a cell DTX non-active period). -/
-@[req "REQ-38213-9.1.2-028" "REQ-38213-9.1.2-034" "REQ-38213-9.1.2-045"
-  "REQ-38213-9.1.2-046"]
+@[req "REQ-38213-9.1.2-034" "REQ-38213-9.1.2-045"]
 def spsCodebook (cells : List (List (List (Option Bool)))) : List Bool :=
   cells.flatMap fun configs => configs.flatMap fun slots => slots.filterMap id
 
@@ -150,7 +149,7 @@ theorem spsCodebook_length (cells : List (List (List (Option Bool)))) :
 
 /-- The PDSCH repetitions of a reception ending in DL slot `nD` occupy `nD − N + 1 .. nD`; the
 HARQ-ACK is reported only in slot `n + k`, elsewhere the bit is NACK. -/
-@[req "REQ-38213-9.1.2-013" "REQ-38213-9.1.2-016" "REQ-38213-9.1.2-022"]
+@[req "REQ-38213-9.1.2-016" "REQ-38213-9.1.2-022"]
 def reportedBit (n k slot : Nat) (ack : Bool) : Bool := ack && slot == n + k
 
 theorem reportedBit_elsewhere (n k s : Nat) (a : Bool) (h : s ≠ n + k) :
@@ -161,14 +160,13 @@ theorem reportedBit_elsewhere (n k s : Nat) (a : Bool) (h : s ≠ n + k) :
 
 /-- `K₁` is the union of the value lists of the monitored DCI formats without inapplicable
 values (`none`). -/
-@[req "REQ-38213-9.1.2.1-006" "REQ-38213-9.1.2.1-007" "REQ-38213-9.1.2.1-008"
-  "REQ-38213-9.1.2.1-009"]
+@[req "REQ-38213-9.1.2.1-008" "REQ-38213-9.1.2.1-009"]
 def k1Set (lists : List (List (Option Nat))) : List Nat :=
   (lists.flatMap fun l => l.filterMap id).eraseDups
 
 /-- With `type1CodebookGenerationMode = 'mode1'`: the common values, the unicast only values and
 the multicast only values. -/
-@[req "REQ-38213-9.1.2.1-016" "REQ-38213-9.1.2.1-017"]
+@[req "REQ-38213-9.1.2.1-017"]
 def mode1Sets (k1 k1m : List Nat) : List Nat × List Nat × List Nat :=
   (k1.filter k1m.contains, k1.filter (!k1m.contains ·), k1m.filter (!k1.contains ·))
 
@@ -186,14 +184,13 @@ structure Entry where
   deriving Repr, DecidableEq
 
 /-- With `timeDomainHARQ-BundlingType1` a row is represented by its last SLIV. -/
-@[req "REQ-38213-9.1.2.1-049" "REQ-38213-9.1.2.1-050" "REQ-38213-9.1.2.1-051"]
+@[req "REQ-38213-9.1.2.1-051"]
 def lastSlivRows (rows : List (List Entry)) : List (List Entry) :=
   rows.filterMap fun r => r.getLast?.map fun e => [e]
 
 /-- Without bundling, the slot timing values `K₁,T` add `ΔK₀ = max K₀ − K₀` scaled by
 `2^{μUL − μDL}`, rounded both ways. -/
-@[req "REQ-38213-9.1.2.1-052" "REQ-38213-9.1.2.1-061" "REQ-38213-9.1.2.1-066"
-  "REQ-38213-9.1.2.1-070"]
+@[req "REQ-38213-9.1.2.1-061" "REQ-38213-9.1.2.1-070"]
 def k1T (muUl muDl : Nat) (k1 : List Nat) (row : List Entry) : List Nat :=
   let maxK0 := (row.map (·.k0)).max?.getD 0
   (row.flatMap fun e =>
@@ -263,8 +260,7 @@ theorem occasionBits_length (c : CellCfg) (r : Option Rx) :
 
 /-- The Type-1 codebook of the serving cells: each cell has the occasions of its set `M_{A,c}`,
 in order. -/
-@[req "REQ-38213-9.1.2.1-215" "REQ-38213-9.1.2.1-216" "REQ-38213-9.1.2.1-218"
-  "REQ-38213-9.1.2.1-221"]
+@[req "REQ-38213-9.1.2.1-215" "REQ-38213-9.1.2.1-216" "REQ-38213-9.1.2.1-221"]
 def codebook (cells : List (CellCfg × List (Option Rx))) : List Bool :=
   cells.flatMap fun c => c.2.flatMap (occasionBits c.1)
 
@@ -283,8 +279,7 @@ theorem codebook_length (cells : List (CellCfg × List (Option Rx))) :
 
 /-- A PDSCH of a time-domain bundled row: the AND of the PDSCHs outside uplink symbols, only when
 the PDSCH with the last SLIV is received, else NACK. -/
-@[req "REQ-38213-9.1.2.1-226" "REQ-38213-9.1.2.1-238" "REQ-38213-9.1.2.1-239"
-  "REQ-38213-9.1.2.1-246"]
+@[req "REQ-38213-9.1.2.1-226" "REQ-38213-9.1.2.1-239"]
 def bundledRow (lastReceived : Bool) (pdschs : List Rx) : Bool :=
   lastReceived && pdschs.all fun x => x.tb1 && x.tb2.getD true
 
@@ -292,13 +287,11 @@ theorem bundledRow_nack (pdschs : List Rx) : bundledRow false pdschs = false := 
 
 /-- The second transport block bit of a non bundled, two block configuration when only one
 block, a release or a TCI update was received: NACK. -/
-@[req "REQ-38213-9.1.2.1-214"]
 def secondTbBit (r : Option Rx) : Bool := (r.bind (·.tb2)).getD false
 
 /-- A PDSCH that cannot carry CBG feedback repeats its bit `N_max` times, except with one
 serving cell and a single occasion. -/
-@[req "REQ-38213-9.1.2.1-206" "REQ-38213-9.1.2.1-207" "REQ-38213-9.1.2.1-208"
-  "REQ-38213-9.1.2.1-211"]
+@[req "REQ-38213-9.1.2.1-206" "REQ-38213-9.1.2.1-208" "REQ-38213-9.1.2.1-211"]
 def nonCbgBits (cells occasions nMax : Nat) (ack : Bool) : List Bool :=
   if cells = 1 ∧ occasions = 1 then [ack] else List.replicate nMax ack
 
@@ -306,8 +299,7 @@ def nonCbgBits (cells occasions nMax : Nat) (ack : Bool) : List Bool :=
 
 /-- With two CORESET pools and joint feedback, or unicast and multicast, a codebook is built per
 set of serving cells and the second follows the first. -/
-@[req "REQ-38213-9.1.2.1-035" "REQ-38213-9.1.2.1-038" "REQ-38213-9.1.2.1-039"
-  "REQ-38213-9.1.2.1-045"]
+@[req "REQ-38213-9.1.2.1-038" "REQ-38213-9.1.2.1-039" "REQ-38213-9.1.2.1-045"]
 def concatSets (first second : List (CellCfg × List (Option Rx))) : List Bool :=
   codebook first ++ codebook second
 
@@ -374,16 +366,16 @@ theorem nHarq_le_bits (cells : List (CellCfg × List (Option Rx)))
 /-! ### On a PUSCH (clause 9.1.2.2) -/
 
 /-- `V_T-DAI^UL` is 0 for a DAI field set to '0', else 1. -/
-@[req "REQ-38213-9.1.2.2-022" "REQ-38213-9.1.2.2-031"]
+@[req "REQ-38213-9.1.2.2-031"]
 def ulDai (field : Bool) : Nat := if field then 1 else 0
 
 /-- A codebook is multiplexed in a PUSCH when its DAI value is 1, or when the report is one of
 the single items. -/
-@[req "REQ-38213-9.1.2.2-016" "REQ-38213-9.1.2.2-017" "REQ-38213-9.1.2.2-026"]
+@[req "REQ-38213-9.1.2.2-017"]
 def onPusch (vDai : Nat) (items : List Item) : Bool := vDai == 1 || fallback items
 
 /-- HARQ-ACK information detected after the PDCCH that scheduled the PUSCH is NACK. -/
-@[req "REQ-38213-9.1.2.2-009" "REQ-38213-9.1.2.2-010" "REQ-38213-9.1.2.2-011"]
+@[req "REQ-38213-9.1.2.2-009" "REQ-38213-9.1.2.2-011"]
 def puschBit (detectedOccasion puschDciOccasion : Nat) (ack : Bool) : Bool :=
   ack && decide (detectedOccasion ≤ puschDciOccasion)
 

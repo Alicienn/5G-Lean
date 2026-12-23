@@ -9,71 +9,54 @@ import FiveGLean.TS38213.Type0Pdcch
 
 namespace FiveGLean.TS38213.Type0Pdcch
 
-@[req "REQ-38213-13-033"]
 theorem coreset0Table_t0 :
     coreset0Table 15 15 .minBw3Narrow false false = some .t0 := by decide
 
-@[req "REQ-38213-13-043"]
 theorem coreset0Table_t1 :
     coreset0Table 15 15 .minBw5or10 false false = some .t1 := by decide
 
-@[req "REQ-38213-13-050"]
 theorem coreset0Table_t1A :
     coreset0Table 15 15 .minBw5or10 true false = some .t1A := by decide
 
-@[req "REQ-38213-13-064"]
 theorem coreset0Table_t2 :
     coreset0Table 15 30 .minBw5or10 false false = some .t2 := by decide
 
-@[req "REQ-38213-13-072"]
 theorem coreset0Table_t3 :
     coreset0Table 30 15 .minBw5or10 false false = some .t3 := by decide
 
-@[req "REQ-38213-13-085"]
 theorem coreset0Table_t4 :
     coreset0Table 30 30 .minBw5or10 false false = some .t4 := by decide
 
-@[req "REQ-38213-13-103"]
 theorem coreset0Table_t4A :
     coreset0Table 30 30 .minBw5or10 true false = some .t4A := by decide
 
-@[req "REQ-38213-13-117"]
 theorem coreset0Table_t5 :
     coreset0Table 30 15 .minBw40OrNote17 false false = some .t5 := by decide
 
-@[req "REQ-38213-13-130"]
 theorem coreset0Table_t6 :
     coreset0Table 30 30 .minBw40OrNote17 false false = some .t6 := by decide
 
-@[req "REQ-38213-13-142"]
 theorem coreset0Table_t7 :
     coreset0Table 120 60 .minBw5or10 false false = some .t7 := by decide
 
-@[req "REQ-38213-13-156"]
 theorem coreset0Table_t8 :
     coreset0Table 120 120 .minBw5or10 false false = some .t8 := by decide
 
-@[req "REQ-38213-13-174"]
 theorem coreset0Table_t9 :
     coreset0Table 240 60 .minBw5or10 false false = some .t9 := by decide
 
-@[req "REQ-38213-13-192"]
 theorem coreset0Table_t10 :
     coreset0Table 240 120 .minBw5or10 false false = some .t10 := by decide
 
-@[req "REQ-38213-13-210"]
 theorem coreset0Table_t10A :
     coreset0Table 120 120 .minBw5or10 false true = some .t10A := by decide
 
-@[req "REQ-38213-13-220"]
 theorem monTableFor_fr1 :
     monTableFor 0 = some .m11 ∧ monTableFor 1 = some .m11 := by decide
 
-@[req "REQ-38213-13-244"]
 theorem monTableFor_fr2 :
     monTableFor 2 = some .m12 ∧ monTableFor 3 = some .m12 := by decide
 
-@[req "REQ-38213-13-260"]
 theorem monTableFor_fr22 :
     monTableFor 5 = some .m12A ∧ monTableFor 6 = some .m12A := by decide
 
@@ -89,19 +72,15 @@ def pat23TableFor (ssbScs pdcchScs : Nat) : Option Pat23Table :=
   | 960, 960 => some .t15A
   | _, _ => none
 
-@[req "REQ-38213-13-282"]
 theorem pat23TableFor_13 :
     pat23TableFor 120 60 = some .t13 := by decide
 
-@[req "REQ-38213-13-306"]
 theorem pat23TableFor_14 :
     pat23TableFor 240 120 = some .t14 := by decide
 
-@[req "REQ-38213-13-330"]
 theorem pat23TableFor_15 :
     pat23TableFor 120 120 = some .t15 := by decide
 
-@[req "REQ-38213-13-354"]
 theorem pat23TableFor_15A :
     pat23TableFor 480 480 = some .t15A ∧ pat23TableFor 960 960 = some .t15A := by decide
 
@@ -191,7 +170,6 @@ def coreset0ExtendedCp : Bool := false
 /-- Table 13-0: configurations 0 to 9 are for the SS/PBCH blocks on the raster of TS 38.101-1
 Table 5.4.3.3-2 and 10 to 11 for those located by NOTE 12 of Table 5.4.3.3-1; 6 to 9 use
 non-interleaved mapping. -/
-@[req "REQ-38213-13-003"]
 def t0IndexApplies (note12Raster : Bool) (idx : Nat) : Bool :=
   if note12Raster then idx == 10 || idx == 11 else decide (idx ≤ 9)
 
@@ -210,13 +188,13 @@ theorem t0_index_partition (i : Nat) (h : i ≤ 11) :
 
 /-- SCS of the CORESET: `subCarrierSpacingCommon`, except in FR2-2 where it is that of the
 SS/PBCH block. The offset is defined in that SCS. -/
-@[req "REQ-38213-13-005" "REQ-38213-13-006" "REQ-38213-13-013"]
+@[req "REQ-38213-13-006"]
 def coreset0Scs (fr22 : Bool) (common ssbScs : Nat) : Nat := if fr22 then ssbScs else common
 
 /-- Offset from the CORESET to the common RB overlapping the SS/PBCH block for operation with
 shared spectrum in FR1: the table offset on a raster entry, the sum of two offsets otherwise
 (an SS/PBCH block given by `ssbFrequency` for `reportCGI`). -/
-@[req "REQ-38213-13-008" "REQ-38213-13-009" "REQ-38213-13-010" "REQ-38213-13-011"]
+@[req "REQ-38213-13-009" "REQ-38213-13-010" "REQ-38213-13-011"]
 def coreset0SharedOffset (tableOffset : Int) (onRaster : Bool) (secondOffset : Int) : Int :=
   if onRaster then tableOffset else tableOffset + secondOffset
 
@@ -250,7 +228,6 @@ theorem sharedMonitoringSlots_qcl (q : Nat → Bool) (f : Nat → List Nat) (l :
   rfl
 
 /-- Patterns 2 and 3 without shared spectrum: one slot, with the SS/PBCH periodicity. -/
-@[req "REQ-38213-13-028" "REQ-38213-13-029"]
 def pat23Monitoring (ssbPeriod slot : Nat) : Nat × List Nat := (ssbPeriod, [slot])
 
 /-- Radio link monitoring and measurements in the initial DL BWP use the SS/PBCH block that

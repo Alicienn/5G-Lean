@@ -62,8 +62,13 @@ def groupsC (k : Carrier) : List Nat :=
   else if k.paired then (if k.freqMhz ≤ 3000 then [0, 1] else List.range 4)
   else if k.freqMhz < 1880 then [0, 1] else List.range 4
 
+/-- With shared spectrum channel access Case C has the ten values of `n` from 0 to 9. -/
+@[req "REQ-38213-4.1-024"]
+theorem groupsC_shared (paired : Bool) (f : Nat) :
+    groupsC ⟨f, true, paired⟩ = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] := rfl
+
 /-- The values of `n` of Cases D and E in FR2. -/
-@[req "REQ-38213-4.1-024" "REQ-38213-4.1-026" "REQ-38213-4.1-028"]
+@[req "REQ-38213-4.1-026" "REQ-38213-4.1-028"]
 def groupsDE (c : Case) : List Nat :=
   if c = .D then [0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18]
   else [0, 1, 2, 3, 5, 6, 7, 8]
@@ -79,7 +84,7 @@ def groups (c : Case) (k : Carrier) : List Nat :=
 
 /-- First symbols of the candidate SS/PBCH blocks of a half frame, in increasing order;
 their positions in the list are the candidate indexes. -/
-@[req "REQ-38213-4.1-007" "REQ-38213-4.1-037"]
+@[req "REQ-38213-4.1-007"]
 def candidates (c : Case) (k : Carrier) : List Nat :=
   (groups c k).flatMap fun n => (patternA c).1.map (· + (patternA c).2 * n)
 
@@ -100,7 +105,7 @@ theorem candidates_wf : ∀ x ∈ [(Case.A, 0), (.B, 1), (.C, 1), (.D, 3), (.E, 
 
 /-- Maximum number of SS/PBCH block indexes: `L̄max`, except 8 on shared spectrum in FR1
 for `L̄max = 10` (15 kHz) or 20 (30 kHz). -/
-@[req "REQ-38213-4.1-038" "REQ-38213-4.1-039" "REQ-38213-4.1-050"]
+@[req "REQ-38213-4.1-038" "REQ-38213-4.1-039"]
 def lMax (sharedFr1 : Bool) (lbar : Nat) : Nat :=
   if sharedFr1 && (lbar == 10 || lbar == 20) then 8 else lbar
 
@@ -109,7 +114,6 @@ bits given by PBCH payload bits. -/
 @[req "REQ-38213-4.1-040" "REQ-38213-4.1-041"]
 def dmrsBits (lbar : Nat) : Nat := if lbar = 4 then 2 else 3
 
-@[req "REQ-38213-4.1-042" "REQ-38213-4.1-043" "REQ-38213-4.1-044"]
 def payloadBits (lbar : Nat) : Nat :=
   match lbar with
   | 10 => 1
@@ -154,17 +158,17 @@ theorem transmitted_lt (bits : List Bool) : ∀ i ∈ transmitted bits, i < bits
 
 /-- Duration of the discovery burst window in half milliseconds: configured, else a half
 frame (5 ms). -/
-@[req "REQ-38213-4.1-051" "REQ-38213-4.1-052" "REQ-38213-4.1-053" "REQ-38213-4.1-054"]
+@[req "REQ-38213-4.1-052" "REQ-38213-4.1-053"]
 def discoveryWindowHalfMs (configured : Option Nat) : Nat := configured.getD 10
 
 /-- Two candidate blocks are quasi co-located when their values modulo `N_SSB^QCL` agree
 (the DM-RS sequence index in FR1, the candidate index in FR2-2). -/
-@[req "REQ-38213-4.1-058" "REQ-38213-4.1-059" "REQ-38213-4.1-069" "REQ-38213-4.1-070"]
+@[req "REQ-38213-4.1-058" "REQ-38213-4.1-069"]
 def quasiColocated (nQcl a b : Nat) : Bool := a % nQcl == b % nQcl
 
 /-- In a discovery burst window at most `N_SSB^QCL` blocks are sent, and at most one per
 block index. -/
-@[req "REQ-38213-4.1-055" "REQ-38213-4.1-060" "REQ-38213-4.1-071"]
+@[req "REQ-38213-4.1-060" "REQ-38213-4.1-071"]
 def windowOk (nQcl : Nat) (sent : List Nat) : Bool :=
   decide (sent.length ≤ nQcl) && decide (sent.map (· % nQcl)).Nodup
 
@@ -202,7 +206,7 @@ def coreset0Present (fr1 : Bool) (kSsb : Nat) : Bool := decide (kSsb < if fr1 th
 /-- Earliest slot (of the PUCCH numerology) for the actions of an activation command
 received in a PDSCH ending in slot `n`, with HARQ-ACK in slot `n + m`: `n + k` with
 `k = m + 3 N_slot^{subframe,mu} + 1`. -/
-@[req "REQ-38213-4.3-001" "REQ-38213-4.3-005"]
+@[req "REQ-38213-4.3-005"]
 def activationSlot (n m mu : Nat) : Nat := n + (m + 3 * 2 ^ mu + 1)
 
 /-- The activation actions come at least 3 ms after the HARQ-ACK slot. -/

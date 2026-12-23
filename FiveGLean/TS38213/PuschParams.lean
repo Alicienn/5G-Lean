@@ -42,21 +42,20 @@ structure JCtx where
   deriving Repr
 
 /-- `j = 0`: Type-1 based initial access or a RAR UL grant (re)transmission. -/
-@[req "REQ-38213-7.1.1-016" "REQ-38213-7.1.1-017"]
+@[req "REQ-38213-7.1.1-016"]
 def usesType1Set (c : JCtx) : Bool := c.initialViaType1 || c.rarGrant
 
 /-- `j = 0` with the MsgA values: Type-2 based initial access or the MsgA PUSCH. -/
-@[req "REQ-38213-7.1.1-019" "REQ-38213-7.1.1-020"]
+@[req "REQ-38213-7.1.1-019"]
 def usesType2Set (c : JCtx) : Bool := c.initialViaType2 || c.msgA
 
 /-- `j = 2`: not two SRS resource sets and no SRI field (RAR retransmissions excluded), or no
 `SRI-PUSCH-PowerControl`. -/
-@[req "REQ-38213-7.1.1-048"]
 def usesDefaultSet (c : JCtx) : Bool := !c.twoSrsSets && ((!c.hasSri && !c.rarGrant) || !c.sriPc)
 
 /-- The index `j`: 0 for random access, 1 for a configured grant, 2 by default, otherwise
 `sriJ`, the value of `{2, …, J − 1}` selected by the SRI field. -/
-@[req "REQ-38213-7.1.1-022"]
+@[req "REQ-38213-7.1.1-048"]
 def jOf (c : JCtx) (sriJ : Nat) : Nat :=
   if usesType1Set c || usesType2Set c then 0
   else if c.configured then 1
@@ -72,13 +71,12 @@ theorem jOf_configured (c : JCtx) (s : Nat) (h : c.configured = true)
 
 /-- `P_O_NOMINAL(0)` after Type-1 access: `preambleReceivedTargetPower` plus `Δ_PREAMBLE_Msg3`
 (0 dB if `msg3-DeltaPreamble` and `deltaPreamble` are absent). -/
-@[req "REQ-38213-7.1.1-017" "REQ-38213-7.1.1-018"]
 def nominal0 (preambleTarget : Int) (deltaPreambleMsg3 : Option Int) : Int :=
   preambleTarget + deltaPreambleMsg3.getD 0
 
 /-- `P_O_NOMINAL(0)` for Type-2 access: the MsgA target (else the preamble target) plus
 `Δ_MsgA_PUSCH` (else `Δ_PREAMBLE_Msg3`). -/
-@[req "REQ-38213-7.1.1-020" "REQ-38213-7.1.1-021"]
+@[req "REQ-38213-7.1.1-021"]
 def nominal0MsgA (msgATarget : Option Int) (preambleTarget : Int) (msgADelta : Option Int)
     (deltaPreambleMsg3 : Option Int) : Int :=
   msgATarget.getD preambleTarget + msgADelta.getD (deltaPreambleMsg3.getD 0)
@@ -88,7 +86,6 @@ def nominal0MsgA (msgATarget : Option Int) (preambleTarget : Int) (msgADelta : O
 def nominal1 (withoutGrant : Option Int) (nom0 : Int) : Int := withoutGrant.getD nom0
 
 /-- `P_O_NOMINAL(j)` for `j ≥ 2`: `p0-NominalWithGrant`, else `P_O_NOMINAL(0)`. -/
-@[req "REQ-38213-7.1.1-033"]
 def nominalGrant (withGrant : Option Int) (nom0 : Int) : Int := withGrant.getD nom0
 
 /-- `P_O(j)` is the sum of the nominal and the UE component. -/
@@ -150,23 +147,17 @@ theorem cgP0_length (i : SetIndicator) (a b : Int) :
 
 /-- Configured grant Type 1 with two sets: a first value associated with the first
 `srs-ResourceIndicator` and a second with the second one. -/
-@[req "REQ-38213-7.1.1-028" "REQ-38213-7.1.1-029"]
 def cgType1P0 (p0a p0b : Int) : Int × Int := (p0a, p0b)
 
-@[req "REQ-38213-7.1.1-083" "REQ-38213-7.1.1-084"]
 def cgType1Alpha (a b : Int) : Int × Int := (a, b)
 
-@[req "REQ-38213-7.1.1-165" "REQ-38213-7.1.1-166"]
 def cgType1Loop (l1 l2 : Nat) : Nat × Nat := (l1, l2)
 
 /-- Retransmission or activation by DCI format 0_0: only the first value. -/
-@[req "REQ-38213-7.1.1-031"]
 def cgDci00P0 (p0a _p0b : Int) : Int := p0a
 
-@[req "REQ-38213-7.1.1-086"]
 def cgDci00Alpha (a _b : Int) : Int := a
 
-@[req "REQ-38213-7.1.1-168"]
 def cgDci00Loop (l1 _l2 : Nat) : Nat := l1
 
 /-! ### Open-loop parameter set indication -/
@@ -244,12 +235,10 @@ def p0OfSriOlpc (p0Sets : List (Nat × List Int)) (m : SriMap) (sri : Nat) : Opt
 
 /-- Two SRI fields and the open-loop field: `0` uses the alpha sets, `1` the first values of
 the `P0-PUSCH-Set`s of the two lists. -/
-@[req "REQ-38213-7.1.1-043" "REQ-38213-7.1.1-044"]
 def twoSriOlpc (olpcOne : Bool) (fromAlphaSet fromP0Set : Int × Int) : Int × Int :=
   if olpcOne then fromP0Set else fromAlphaSet
 
 /-- The non-codebook variant of the same choice. -/
-@[req "REQ-38213-7.1.1-046" "REQ-38213-7.1.1-047"]
 def twoSriOlpcNonCodebook (olpcOne : Bool) (fromAlphaSet fromP0Set : Int × Int) : Int × Int :=
   twoSriOlpc olpcOne fromAlphaSet fromP0Set
 

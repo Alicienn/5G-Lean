@@ -30,7 +30,6 @@ theorem taAdjust_neutral (mu : Nat) (n : Int) : taAdjust mu n 31 = some n := by
   simp [taAdjust]
 
 /-- A larger command advances the uplink more. -/
-@[req "REQ-38213-4.2-019"]
 theorem taAdjust_monotone (mu : Nat) (n : Int) (a b : Nat) (x y : Int)
     (ha : taAdjust mu n a = some x) (hb : taAdjust mu n b = some y) (h : a ≤ b) : x ≤ y := by
   unfold taAdjust at ha hb
@@ -50,12 +49,10 @@ def referenceMu (activeMus : List Nat) : Nat := activeMus.foldl max 0
 
 /-- `N_{T,1} + N_{T,2} + N_{TA,max}` is given in microseconds; `k` is the number of slots
 `ceil(N_slot^{subframe,mu} (N_T1 + N_T2 + N_TAmax + 0.5 ms) / 1 ms)`. -/
-@[req "REQ-38213-4.2-020" "REQ-38213-4.2-023"]
 def kSlots (mu durationUs : Nat) : Nat := (2 ^ mu * (durationUs + 500) + 999) / 1000
 
 /-- The adjustment of a command received in uplink slot `n` applies from slot
 `n + k + 1 + 2^mu · K_offset`, with `K_offset = K_cell - K_UE`. -/
-@[req "REQ-38213-4.2-020" "REQ-38213-4.2-024"]
 def applySlot (n mu durationUs kCell kUe : Nat) : Nat :=
   n + kSlots mu durationUs + 1 + 2 ^ mu * (kCell - kUe)
 
@@ -66,7 +63,6 @@ theorem applySlot_later (n mu d a b : Nat) : n < applySlot n mu d a b := by
 /-- With PUSCH repetitions in an OCC group over the slots `first` to `last`, a timing
 change that would fall inside the group after its first repetition waits for the slot
 after it. -/
-@[req "REQ-38213-4.2-021"]
 def occApplySlot (slot first last : Nat) : Nat :=
   if first < slot ∧ slot ≤ last then last + 1 else slot
 
