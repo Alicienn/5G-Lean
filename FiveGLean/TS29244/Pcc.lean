@@ -138,14 +138,12 @@ def ForwardVerdict.isForward : ForwardVerdict → Bool
 /-! ## 2. Gating Control (clause 5.4.3) -/
 
 /-- Gate Status IE value for a single direction. -/
-@[req "REQ-29244-5.4.3-001"]
 inductive GateStatus where
   | open
   | closed
   deriving DecidableEq, Repr
 
 /-- Uplink and downlink Gate Status carried in a QER. -/
-@[req "REQ-29244-5.4.3-001"]
 structure GateControl where
   /-- Uplink gate status. -/
   ul : GateStatus := .open
@@ -159,7 +157,7 @@ def GateControl.forDir (g : GateControl) : FlowDir → GateStatus
   | .dl => g.dl
 
 /-- Return whether a single gate permits forwarding in the given direction. -/
-@[req "REQ-29244-5.4.3-003"]
+@[req "REQ-29244-5.4.3-003" "REQ-29244-5.4.3-001"]
 def gateAllows (g : GateControl) (dir : FlowDir) : Bool :=
   match g.forDir dir with
   | .open => true
@@ -239,7 +237,6 @@ structure PacketRateLimit where
   deriving DecidableEq, Repr
 
 /-- Packet Rate IE carried in a QER (clause 5.4.15.2). -/
-@[req "REQ-29244-5.4.15.2-004" "REQ-29244-5.4.15.2-005"]
 structure PacketRateIe where
   /-- Maximum uplink packet rate. -/
   maxUl : Option PacketRateLimit := none
@@ -252,7 +249,6 @@ structure PacketRateIe where
   deriving DecidableEq, Repr
 
 /-- Packet Rate Status IE carried in a QER or reported on release/query. -/
-@[req "REQ-29244-5.4.15.2-006"]
 structure PacketRateStatus where
   /-- Remaining allowed uplink packets before `validityTime`. -/
   remainingUl : Option Nat := none
@@ -267,7 +263,6 @@ structure PacketRateStatus where
   deriving DecidableEq, Repr
 
 /-- QER Control Indications flags relevant to PCC packet rate enforcement. -/
-@[req "REQ-29244-5.4.15.2-007"]
 structure QerControlIndications where
   /-- Rate Control Status Reporting (RCSR) flag. -/
   rcsr : Bool := false
@@ -306,7 +301,7 @@ def Qer.rateForDir (q : Qer) : FlowDir → BitrateLimit
 
 /-- Enforce a QER's MBR cap in `dir`: if `currentBytes + pkt.sizeBytes` exceeds `mbr`,
 discard the packet; otherwise forward it. -/
-@[req "REQ-29244-5.4.4-011"]
+@[req "REQ-29244-7.5.2.5-006" "REQ-29244-7.5.4.5-007"]
 def enforceQerBitrate (q : Qer) (dir : FlowDir) (currentBytes : Nat) (pkt : PccPacket) :
     ForwardVerdict :=
   match (q.rateForDir dir).mbr with
@@ -742,25 +737,13 @@ theorem mapPccPrecedence_exact (pdrs : List PccPdr) (targetId : String) (prec : 
     exact absurd htgt hneq
 
 /-- Create a session-level QER. -/
-@[req "REQ-29244-5.4.4-003"]
 def createSessionQer (qerId : RuleId) (ulRate dlRate : BitrateLimit) : Qer :=
   { qerId := qerId, scope := .session, ulRate := ulRate, dlRate := dlRate }
 
 /-- Create an SDF or application-level QER. -/
-@[req "REQ-29244-5.4.4-003"]
 def createSdfAppQer (qerId : RuleId) (targetId : String)
     (ulRate dlRate : BitrateLimit) : Qer :=
   { qerId := qerId, scope := .sdfOrApp targetId, ulRate := ulRate, dlRate := dlRate }
-
-/-- Create an aggregate QER for SDFs sharing the same GBR QCI (EPC). -/
-@[req "REQ-29244-5.4.4-004"]
-def createGbrQciQer (qerId : RuleId) (qci : Nat) (ulRate dlRate : BitrateLimit) : Qer :=
-  { qerId := qerId, scope := .aggregateGbrQci qci, ulRate := ulRate, dlRate := dlRate }
-
-/-- Create an aggregate QER for SDFs sharing the same GBR QFI (5GC). -/
-@[req "REQ-29244-5.4.4-005"]
-def createGbrQfiQer (qerId : RuleId) (qfi : Nat) (ulRate dlRate : BitrateLimit) : Qer :=
-  { qerId := qerId, scope := .aggregateGbrQfi qfi, ulRate := ulRate, dlRate := dlRate }
 
 /-- Append a rule ID to a list if not already present. -/
 def insertUniqueId (xs : List RuleId) (id : RuleId) : List RuleId :=
@@ -801,34 +784,47 @@ structure QosProvisionResult where
   qers : List Qer
   deriving DecidableEq, Repr
 
+/-- The aggregate GBR scope a rule belongs to: its QCI, or else its QFI. -/
+def PccRuleSpec.aggregateScope (r : PccRuleSpec) : Option QerScope :=
+  match r.gbrQci, r.gbrQfi with
+  | some qci, _ => some (.aggregateGbrQci qci)
+  | none, some qfi => some (.aggregateGbrQfi qfi)
+  | none, none => none
+
+/-- Sum of the bitrate limits of the members of an aggregate. -/
+def BitrateLimit.add (a b : BitrateLimit) : BitrateLimit :=
+  let sum : Option Nat → Option Nat → Option Nat
+    | some x, some y => some (x + y)
+    | some x, none => some x
+    | none, y => y
+  { gbr := sum a.gbr b.gbr, mbr := sum a.mbr b.mbr }
+
 /-- Provision session-level, SDF/app-level, and aggregate GBR QCI/QFI QERs and attach them
-to the session's PDRs (clause 5.4.4). -/
-@[req "REQ-29244-5.4.4-001"]
+to the session's PDRs (clause 5.4.4): one aggregate QER for each GBR QCI or QFI, shared by all
+the rules that have it. -/
+@[req "REQ-29244-5.4.4-003" "REQ-29244-5.4.4-004" "REQ-29244-5.4.4-005"]
 def provisionQosControl (existingPdrs : List PccPdr) (rules : List PccRuleSpec)
     (sessionQerId : RuleId) (sessionUl sessionDl : BitrateLimit)
     (nextPdrId nextQerId : RuleId) : QosProvisionResult :=
   let pdrs0 := ensurePdrsForRules existingPdrs rules nextPdrId
   let sessQer := createSessionQer sessionQerId sessionUl sessionDl
   let pdrs1 := attachSessionQer pdrs0 sessionQerId
-  let rec go (qid : RuleId) (pdrsAcc : List PccPdr) (qersAcc : List Qer) :
-      List PccRuleSpec → QosProvisionResult
-    | [] => { pdrs := pdrsAcc, qers := qersAcc }
-    | r :: rs =>
-      let pdrsPrec := mapPccPrecedenceToPdrs pdrsAcc r.targetId r.precedence
-      let sdfQer := createSdfAppQer qid r.targetId r.ulRate r.dlRate
-      let pdrsSdf := attachSdfAppQer pdrsPrec r.targetId qid
-      match r.gbrQci, r.gbrQfi with
-      | some qci, _ =>
-        let aggQer := createGbrQciQer (qid + 1) qci r.ulRate r.dlRate
-        let pdrsAgg := attachAggregateQer pdrsSdf [r.targetId] (qid + 1)
-        go (qid + 2) pdrsAgg (qersAcc ++ [sdfQer, aggQer]) rs
-      | none, some qfi =>
-        let aggQer := createGbrQfiQer (qid + 1) qfi r.ulRate r.dlRate
-        let pdrsAgg := attachAggregateQer pdrsSdf [r.targetId] (qid + 1)
-        go (qid + 2) pdrsAgg (qersAcc ++ [sdfQer, aggQer]) rs
-      | none, none =>
-        go (qid + 1) pdrsSdf (qersAcc ++ [sdfQer]) rs
-  go nextQerId pdrs1 [sessQer] rules
+  let sdf := rules.zipIdx.map fun p => (nextQerId + p.2, p.1)
+  let pdrs2 := sdf.foldl (fun acc p =>
+    attachSdfAppQer (mapPccPrecedenceToPdrs acc p.2.targetId p.2.precedence)
+      p.2.targetId p.1) pdrs1
+  let sdfQers := sdf.map fun p => createSdfAppQer p.1 p.2.targetId p.2.ulRate p.2.dlRate
+  let scopes := (rules.filterMap PccRuleSpec.aggregateScope).eraseDups
+  let aggregates := scopes.zipIdx.map fun p =>
+    (nextQerId + rules.length + p.2, p.1,
+      rules.filter fun r => r.aggregateScope == some p.1)
+  let pdrs3 := aggregates.foldl (fun acc a =>
+    attachAggregateQer acc (a.2.2.map (·.targetId)) a.1) pdrs2
+  let aggQers := aggregates.map fun a =>
+    ({ qerId := a.1, scope := a.2.1,
+       ulRate := (a.2.2.map (·.ulRate)).foldl BitrateLimit.add {},
+       dlRate := (a.2.2.map (·.dlRate)).foldl BitrateLimit.add {} } : Qer)
+  { pdrs := pdrs3, qers := sessQer :: sdfQers ++ aggQers }
 
 /-! ## 6. Usage Monitoring (clause 5.4.6) -/
 
@@ -840,19 +836,21 @@ inductive MonitoringScope where
   | scoped (includedTargets : List String)
   deriving DecidableEq, Repr
 
-/-- Ensure PDRs exist for the targets to be monitored (clause 5.4.6). -/
+/-- Ensure an uplink and a downlink PDR exist for each target to be monitored (clause 5.4.6). -/
 @[req "REQ-29244-5.4.6-002"]
 def ensureMonitoringPdrs (existing : List PccPdr) (targets : List String)
     (nextPdrId : RuleId) : List PccPdr :=
   let rec go (id : RuleId) (acc : List PccPdr) : List String → List PccPdr
     | [] => acc
     | t :: ts =>
-      if acc.any (fun p => p.targetId == some t) then
-        go id acc ts
-      else
-        go (id + 1)
-          (acc ++ [{ pdrId := id, precedence := 100, sourceIf := .access, targetId := some t }])
-          ts
+      let has (i : SourceInterface) := acc.any fun p => p.targetId == some t && p.sourceIf == i
+      let ul : List PccPdr :=
+        if has .access then []
+        else [{ pdrId := id, precedence := 100, sourceIf := .access, targetId := some t }]
+      let dl : List PccPdr :=
+        if has .core then []
+        else [{ pdrId := id + ul.length, precedence := 100, sourceIf := .core, targetId := some t }]
+      go (id + ul.length + dl.length) (acc ++ ul ++ dl) ts
   go nextPdrId existing targets
 
 /-- Create a URR for a given Monitoring Key. -/
@@ -891,7 +889,6 @@ def associateScopedUrr (pdrs : List PccPdr) (urrId : RuleId) (includedTargets : 
 
 /-- Control Usage Reporting in the UP function by ensuring PDRs, creating a URR per
 Monitoring Key, and associating it at session or SDF/app scope. -/
-@[req "REQ-29244-5.4.6-001"]
 def provisionUsageMonitoring (existingPdrs : List PccPdr) (urrId : RuleId)
     (monitoringKey : String) (scope : MonitoringScope)
     (volThreshold : Option Nat := none) (timeThreshold : Option Nat := none)
@@ -915,7 +912,6 @@ inductive EnforcementPoint where
   deriving DecidableEq, Repr
 
 /-- Configuration describing available redirect destinations. -/
-@[req "REQ-29244-5.4.7-001"]
 structure RedirectConfig where
   /-- Source that supplied the redirect destination. -/
   source : RedirectSource
@@ -930,7 +926,6 @@ structure RedirectConfig where
   deriving DecidableEq, Repr
 
 /-- For EPC and 5GC, traffic redirection is always enforced in the UP function. -/
-@[req "REQ-29244-5.4.7-002"]
 def redirectEnforcementPoint (_domain : CoreDomain) : EnforcementPoint :=
   .upFunction
 
@@ -942,7 +937,7 @@ def upRedirectCapabilityValid (handlesRedirectableTraffic upSupportsRedir : Bool
 
 /-- Select the effective redirect destination. A redirect destination provided by the CP
 function prevails over a preconfigured redirect destination in the UP function. -/
-@[req "REQ-29244-5.4.7-006"]
+@[req "REQ-29244-5.4.7-006" "REQ-29244-5.4.7-001"]
 def effectiveRedirectTarget (cfg : RedirectConfig) : Sum RedirectInfo String :=
   match cfg.cpDestination with
   | some info => Sum.inl info
@@ -996,7 +991,7 @@ theorem http_redirect_uses_url_and_access (farId : RuleId) (src : RedirectSource
 
 /-- Provision traffic redirection by ensuring PDR(s), creating the redirect FAR, and
 associating the FAR to the PDRs (clause 5.4.7). -/
-@[req "REQ-29244-5.4.7-004" "REQ-29244-5.4.7-005" "REQ-29244-5.4.7-010"]
+@[req "REQ-29244-5.4.7-005" "REQ-29244-5.4.7-010"]
 def provisionTrafficRedirection (existingPdrs : List PccPdr) (targetId : String)
     (farId : RuleId) (cfg : RedirectConfig) (nextPdrId : RuleId) : List PccPdr × Far :=
   let hasPdr := existingPdrs.any (fun p => p.targetId == some targetId)
@@ -1063,7 +1058,7 @@ def enforceForwardingPolicy (far : Far)
 
 /-- Control Traffic Steering towards (S)Gi-LAN, N6-LAN, or N6 by ensuring PDRs, creating
 a steering FAR, and associating it to those PDRs. -/
-@[req "REQ-29244-5.4.8-004" "REQ-29244-5.4.8-005" "REQ-29244-5.4.8-007"]
+@[req "REQ-29244-5.4.8-005" "REQ-29244-5.4.8-007"]
 def provisionTrafficSteering (existingPdrs : List PccPdr) (targetId : String)
     (farId : RuleId) (mode : SteeringMode) (nextPdrId : RuleId) : List PccPdr × Far :=
   let hasPdr := existingPdrs.any (fun p => p.targetId == some targetId)
@@ -1179,7 +1174,6 @@ def buildPredefinedFar (farId : RuleId) (d : PredefinedRuleDef) : Option Far :=
     | none, none => some { farId := farId, applyActionTag := "forward" }
 
 /-- Build URR(s) for each monitoring key and charging key tuple of a predefined rule. -/
-@[req "REQ-29244-5.4.9-008"]
 def buildPredefinedUrrs (startUrrId : RuleId) (d : PredefinedRuleDef) : List UrrConfig :=
   let monUrrs := d.monitoringKeys.zipIdx.map fun (mk, idx) =>
     createUrrForMonitoringKey (startUrrId + idx) mk
@@ -1197,7 +1191,6 @@ structure PredefinedEnforcementPlan where
   deriving Repr
 
 /-- Enforce an activated predefined PCC/ADC rule in the UP function (clause 5.4.9). -/
-@[req "REQ-29244-5.4.9-003"]
 def enforcePredefinedRule (existingPdrs : List PccPdr) (d : PredefinedRuleDef)
     (nextPdrId qerId farId startUrrId : RuleId) : PredefinedEnforcementPlan :=
   let pdrs0 := ensurePredefinedPdrs existingPdrs d nextPdrId
@@ -1216,7 +1209,6 @@ def enforcePredefinedRule (existingPdrs : List PccPdr) (d : PredefinedRuleDef)
 
 /-- Check whether a 32-bit Rule ID has its most significant bit (bit 8 of octet 1,
 i.e. bit 31 of the 32-bit ID, `0x80000000`) set, identifying a predefined rule ID. -/
-@[req "REQ-29244-5.4.9-009" "REQ-29244-5.4.9-010"]
 def isPredefinedRuleId (id : RuleId) : Bool :=
   id ≥ 0x80000000
 
@@ -1228,7 +1220,6 @@ inductive PredefinedActivationMsg where
 
 /-- Predefined policy activation payload carried in Create PDR (Session Establishment)
 or Update PDR (Session Modification). -/
-@[req "REQ-29244-5.4.9-010" "REQ-29244-5.4.9-011" "REQ-29244-5.4.9-012"]
 structure PredefinedActivationReq where
   /-- Containing message/IE context. -/
   msgKind : PredefinedActivationMsg
@@ -1295,14 +1286,13 @@ def handlePredefinedConflict (policy : PredefinedConflictPolicy)
     | .rejectRuleFailure => .rejected (.ruleError firstId) firstId
 
 /-- Predefined rule usage report validity: URR ID may be predefined or dynamic. -/
-@[req "REQ-29244-5.4.9-015" "REQ-29244-5.4.9-016"]
+@[req "REQ-29244-5.4.9-016"]
 def isValidPredefinedOrDynamicUrrReport (knownDynamicIds knownPredefIds : List RuleId)
     (report : PccUsageReport) : Bool :=
   knownDynamicIds.contains report.urrId || knownPredefIds.contains report.urrId
 
 /-- Deactivation request for predefined rules activated via Predefined Rule Name
 (Deactivate Predefined Rules IE inside Update PDR of PFCP Session Modification Request). -/
-@[req "REQ-29244-5.4.9-017"]
 def deactivatePredefinedRulesByName (pdr : PccPdr) (namesToDeactivate : List String) : PccPdr :=
   { pdr with activePredefinedRules :=
       pdr.activePredefinedRules.filter (fun n => !namesToDeactivate.contains n) }
@@ -1334,7 +1324,7 @@ def createChargingUrr (urrId : RuleId) (tuple : ChargingKeyTuple) : UrrConfig :=
   { urrId := urrId, chargingKey := some tuple }
 
 /-- Associate charging URR(s) to the relevant PDRs of the PFCP session. -/
-@[req "REQ-29244-5.4.10-002" "REQ-29244-5.4.10-005"]
+@[req "REQ-29244-5.4.10-005"]
 def attachChargingUrrs (pdrs : List PccPdr) (targetId : Option String) (urrIds : List RuleId) :
     List PccPdr :=
   match targetId with
@@ -1377,8 +1367,7 @@ def withTariffMonitoringTimes (u : UrrConfig) (monTime : Nat)
 
 /-- Build Application Detection Information according to clause 5.4.11.
 When `reducedAppDetInfo` is set, only the Application ID is reported. -/
-@[req "REQ-29244-5.4.11-008" "REQ-29244-5.4.11-009"
-  "REQ-29244-5.4.11-011" "REQ-29244-5.4.11-012"]
+@[req "REQ-29244-5.4.11-009" "REQ-29244-5.4.11-011" "REQ-29244-5.4.11-012" "REQ-29244-5.4.11-013"]
 def buildAppDetectionInfo (cfg : UrrConfig) (appId : AppId) (ev : TrafficEvent)
     (isStop : Bool) (startedInstance : Option String := none) : AppDetectionInfo :=
   if cfg.reducedAppDetInfo then
@@ -1429,7 +1418,7 @@ structure MeasureResult where
 
 /-- Core computable UP usage measurement, threshold detection, quota enforcement,
 tariff-change splitting, and application start/stop reporting function. -/
-@[req "REQ-29244-5.4.10-007" "REQ-29244-5.4.11-007" "REQ-29244-5.4.11-013"]
+@[req "REQ-29244-5.4.11-007"]
 def measureTraffic (cfg : UrrConfig) (st : UrrState) (ev : TrafficEvent) : MeasureResult :=
   if st.measurementStopped then
     { state := st, reports := [] }
@@ -1670,7 +1659,7 @@ def createAppReportingUrr (urrId : RuleId) (reportStart reportStop : Bool)
 
 /-- Instruct the UP function to detect and report applications by creating PDRs,
 creating a start/stop URR, and associating the URR to the PDRs. -/
-@[req "REQ-29244-5.4.11-001" "REQ-29244-5.4.11-002" "REQ-29244-5.4.11-010"]
+@[req "REQ-29244-5.4.11-002" "REQ-29244-5.4.11-010" "REQ-29244-5.4.11-006"]
 def provisionAppReporting (existingPdrs : List PccPdr) (appId : AppId)
     (pdrId urrId : RuleId) (reportStart reportStop : Bool)
     (zeroQuotaFarId : Option RuleId := none) (unsolicited : Bool := false) :
@@ -1687,7 +1676,6 @@ def provisionAppReporting (existingPdrs : List PccPdr) (appId : AppId)
   (existingPdrs ++ [pdr], urr)
 
 /-- A PDR configured for unsolicited application reporting omits the UE IP address in PDI. -/
-@[req "REQ-29244-5.4.11-006"]
 def isUnsolicitedAppPdr (p : PccPdr) : Bool :=
   p.appId.isSome && p.ueIp.isNone
 
@@ -1745,7 +1733,6 @@ def deriveIntermTlm (far : Far) (incomingDscp : Option Nat)
 /-! ## 13. Deferred PDR activation and deactivation (clause 5.4.14) -/
 
 /-- Feature negotiation state for Deferred PDR Activation and Deactivation (DPDRA). -/
-@[req "REQ-29244-5.4.14-001"]
 structure DpdraSupport where
   cpSupported : Bool := false
   upSupported : Bool := false
@@ -1787,9 +1774,22 @@ def evalDeferredActive (pdr : PccPdr) (now : Nat) : Bool :=
   evalDeferredActiveSingle pdr.activationTime pdr.deactivationTime now
 
 /-- Public check specifically capturing rules (5) and (6) when both timestamps have passed. -/
-@[req "REQ-29244-5.4.14-012" "REQ-29244-5.4.14-013"]
 def evalDeferredBothPassed (actTime deactTime now : Nat) : Bool :=
   evalDeferredActiveSingle (some actTime) (some deactTime) now
+
+/-- Both times have passed and the Activation Time came first: the PDR is inactive. -/
+@[req "REQ-29244-5.4.14-012"]
+theorem deferred_activation_first_inactive (a d now : Nat) (had : a < d) (hd : d ≤ now) :
+    evalDeferredBothPassed a d now = false := by
+  have h : ¬now < d := Nat.not_lt.2 hd
+  simp [evalDeferredBothPassed, evalDeferredActiveSingle, had, h]
+
+/-- Both times have passed and the Deactivation Time came first: the PDR is active. -/
+@[req "REQ-29244-5.4.14-013"]
+theorem deferred_deactivation_first_active (a d now : Nat) (hda : d < a) (ha : a ≤ now) :
+    evalDeferredBothPassed a d now = true := by
+  have h : ¬a < d := Nat.not_lt.2 (Nat.le_of_lt hda)
+  simp [evalDeferredBothPassed, evalDeferredActiveSingle, hda, h, ha]
 
 /-- Theorem for clause 5.4.14 rule (5): when both times have passed and `act < deact`,
 the PDR is immediately inactive. -/
@@ -1812,13 +1812,11 @@ theorem deferred_both_passed_deact_first_active (a d now : Nat)
 /-- Update a PDR's active flag at time `now`. When changing from active to inactive,
 the PDR entry (with its FAR, URR(s), QER(s)) remains stored in the list, while packet
 matching skips inactive PDRs as if deleted. -/
-@[req "REQ-29244-5.4.14-004"]
 def refreshDeferredPdrs (pdrs : List PccPdr) (now : Nat) : List PccPdr :=
   pdrs.map (fun p => { p with active := evalDeferredActive p now })
 
 /-- Match only active PDRs during user-plane packet processing (inactive PDRs behave
 as deleted even though kept stored). -/
-@[req "REQ-29244-5.4.14-004"]
 def matchActivePdrs (pdrs : List PccPdr) (srcIf : SourceInterface) : List PccPdr :=
   pdrs.filter (fun p => p.active && p.sourceIf == srcIf)
 
@@ -1837,8 +1835,7 @@ inductive PacketRateUseCase where
   deriving DecidableEq, Repr
 
 /-- Validate where each packet rate enforcement use case applies (clause 5.4.15.1). -/
-@[req "REQ-29244-5.4.15.1-001" "REQ-29244-5.4.15.1-002"
-      "REQ-29244-5.4.15.1-003" "REQ-29244-5.4.15.1-004"]
+@[req "REQ-29244-5.4.15.1-003"]
 def packetRateUseCaseAllowed (uc : PacketRateUseCase) (isN4Interface : Bool)
     (epcInterworking : Bool) : Bool :=
   match uc with
@@ -1854,7 +1851,6 @@ def servingPlmnDirAllowed (dir : FlowDir) : Bool :=
   | .ul => false
 
 /-- Check whether packet rate enforcement can be instructed in the given PFCP context. -/
-@[req "REQ-29244-5.4.15.2-001"]
 def isValidPacketRateInterface (isSxbOrN4 : Bool) : Bool := isSxbOrN4
 
 /-- Effective maximum allowed packets per time unit for a direction (clause 5.4.15.2):
@@ -1877,16 +1873,37 @@ structure PacketRateState where
   ulCount : Nat := 0
   /-- Count of DL packets forwarded in the current window. -/
   dlCount : Nat := 0
+  /-- Start of the current uplink time period. -/
+  ulWindowStart : Nat := 0
+  /-- Start of the current downlink time period. -/
+  dlWindowStart : Nat := 0
   /-- Current active Packet Rate Status phase (remaining allowed packets until expiry). -/
   statusPhase : Option PacketRateStatus := none
   deriving DecidableEq, Repr
 
-/-- Enforce one packet against a QER's packet rate rules (clause 5.4.15.2).
-If Packet Rate Status IE is active (validity time not yet expired and remaining > 0),
-enforce the status first; only afterwards enforce the Packet Rate IE limits. -/
-@[req "REQ-29244-5.4.15.2-008" "REQ-29244-5.4.15.2-009"
-      "REQ-29244-5.4.15.2-014" "REQ-29244-5.4.15.2-015"]
-def enforcePacketRateStep (q : Qer) (st : PacketRateState) (dir : FlowDir) (now : Nat)
+/-- The time period of the packet rate of a direction. -/
+def packetRateWindow (pr : PacketRateIe) (dir : FlowDir) : Option Nat :=
+  match dir with
+  | .ul => (pr.maxUl.orElse fun _ => pr.additionalMaxUl).map (·.timeUnit)
+  | .dl => (pr.maxDl.orElse fun _ => pr.additionalMaxDl).map (·.timeUnit)
+
+/-- Restart the packet count of a direction once its time period has elapsed. -/
+def PacketRateState.startWindow (st : PacketRateState) (q : Qer) (dir : FlowDir) (now : Nat) :
+    PacketRateState :=
+  match q.packetRate.bind (fun pr => packetRateWindow pr dir) with
+  | none => st
+  | some w =>
+    match dir with
+    | .ul =>
+      if 0 < w ∧ st.ulWindowStart + w ≤ now then { st with ulCount := 0, ulWindowStart := now }
+      else st
+    | .dl =>
+      if 0 < w ∧ st.dlWindowStart + w ≤ now then { st with dlCount := 0, dlWindowStart := now }
+      else st
+
+/-- Enforcement of one packet within the current time period. -/
+@[req "REQ-29244-8.2.139-010" "REQ-29244-8.2.139-009" "REQ-29244-8.2.139-011"]
+def enforceInWindow (q : Qer) (st : PacketRateState) (dir : FlowDir) (now : Nat)
     (pkt : PccPacket) : PacketRateState × ForwardVerdict :=
   match st.statusPhase with
   | some ps =>
@@ -1957,19 +1974,29 @@ def enforcePacketRateStep (q : Qer) (st : PacketRateState) (dir : FlowDir) (now 
       else
         (st, .discard)
 
-/-- Once the Packet Rate IE counter reaches `effectiveMaxPackets` (and no status phase
-is active), further packets are discarded. -/
+/-- Enforce one packet against a QER's packet rate rules (clause 5.4.15.2): packets are counted
+per time period. While Packet Rate Status information is valid it is enforced first; only
+afterwards are the Packet Rate IE limits enforced. -/
+@[req "REQ-29244-5.4.15.2-009" "REQ-29244-5.4.15.2-014" "REQ-29244-5.4.15.2-015"
+  "REQ-29244-7.5.2.5-013"]
+def enforcePacketRateStep (q : Qer) (st : PacketRateState) (dir : FlowDir) (now : Nat)
+    (pkt : PccPacket) : PacketRateState × ForwardVerdict :=
+  enforceInWindow q (st.startWindow q dir now) dir now pkt
+
+/-- Once the Packet Rate IE counter of the current time period reaches `effectiveMaxPackets`
+(and no status phase is active), further packets are discarded. -/
 theorem packet_rate_exhausted_discards (q : Qer) (st : PacketRateState) (dir : FlowDir)
     (now maxPkts : Nat) (pkt : PccPacket)
     (hnoStatus : st.statusPhase = none)
     (hmax : q.packetRate.bind (fun pr => effectiveMaxPackets pr dir) = some maxPkts)
-    (hfull : (match dir with | .ul => st.ulCount | .dl => st.dlCount) ≥ maxPkts) :
+    (hfull : (match dir with | .ul => st.ulCount | .dl => st.dlCount) ≥ maxPkts)
+    (hwindow : st.startWindow q dir now = st) :
     (enforcePacketRateStep q st dir now pkt).2 = .discard := by
-  cases dir <;> unfold enforcePacketRateStep <;> simp only [hnoStatus, hmax] <;>
+  rw [enforcePacketRateStep, hwindow]
+  cases dir <;> unfold enforceInWindow <;> simp only [hnoStatus, hmax] <;>
     split <;> dsimp only at hfull ⊢ <;> omega
 
 /-- Provision packet rate enforcement QER and associate it to target PDRs. -/
-@[req "REQ-29244-5.4.15.2-002" "REQ-29244-5.4.15.2-003"]
 def provisionPacketRateControl (existingPdrs : List PccPdr) (qerId : RuleId)
     (rate : PacketRateIe) (status : Option PacketRateStatus) (rcsr : Bool)
     (correlationId : Option Nat := none) : List PccPdr × Qer :=
@@ -1987,7 +2014,8 @@ def provisionPacketRateControl (existingPdrs : List PccPdr) (qerId : RuleId)
 
 /-- Build the Packet Rate Status report for a QER upon PFCP session release.
 Reported iff RCSR is set in QER Control Indications. -/
-@[req "REQ-29244-5.4.15.2-012" "REQ-29244-5.4.15.2-013"]
+@[req "REQ-29244-5.4.15.2-012" "REQ-29244-5.4.15.2-013" "REQ-29244-8.2.174-002"
+  "REQ-29244-5.4.15.2-007"]
 def sessionReleasePacketRateReport (q : Qer) (st : PacketRateState) :
     Option (RuleId × PacketRateStatus) :=
   if q.controlIndications.rcsr then
@@ -2014,7 +2042,7 @@ def releaseAllRequestedRateStatuses (entries : List (Qer × PacketRateState)) :
   entries.filterMap (fun (q, st) => sessionReleasePacketRateReport q st)
 
 /-- Build Serving PLMN rate control QER (DL rate only, RCSR = false). -/
-@[req "REQ-29244-5.4.15.3-001" "REQ-29244-5.4.15.3-002" "REQ-29244-5.4.15.3-003"]
+@[req "REQ-29244-5.4.15.3-002" "REQ-29244-5.4.15.3-003"]
 def makeServingPlmnRateQer (qerId : RuleId) (maxDl : PacketRateLimit) : Qer :=
   { qerId := qerId
     scope := .session
@@ -2064,7 +2092,7 @@ inductive CombinedRateControlMode where
   deriving DecidableEq, Repr
 
 /-- Provision combined Serving PLMN and Small Data/APN rate control (clause 5.4.15.3). -/
-@[req "REQ-29244-5.4.15.3-008" "REQ-29244-5.4.15.3-009" "REQ-29244-5.4.15.3-010"]
+@[req "REQ-29244-5.4.15.3-009" "REQ-29244-5.4.15.3-010" "REQ-29244-5.4.15.3-008"]
 def provisionCombinedRateControl (pdrs : List PccPdr) (mode : CombinedRateControlMode)
     (mainQerId plmnQerId : RuleId) (mainRate : PacketRateIe)
     (plmnMaxDl : PacketRateLimit) : List PccPdr × List Qer :=
@@ -2099,7 +2127,7 @@ structure MobilityRateUpdate where
 
 /-- Update the same QER on 5GS↔EPS mobility: switch between Small Data Rate Control
 and APN rate control and request immediate Packet Rate Status reporting. -/
-@[req "REQ-29244-5.4.15.3-011" "REQ-29244-5.4.15.3-012"]
+@[req "REQ-29244-5.4.15.3-012"]
 def handleMobilityRateControl (dir : MobilityDirection) (qer : Qer)
     (targetRate : PacketRateIe) (targetStatus : Option PacketRateStatus) :
     MobilityRateUpdate :=
@@ -2117,7 +2145,6 @@ def handleMobilityRateControl (dir : MobilityDirection) (qer : Qer)
 /-! ## 15. QoS Differentiation for SNPN (clause 5.4.16) and UEs behind RG (5.4.17) -/
 
 /-- Optional SNPN QoS differentiation scenario (clause 5.4.16.1). -/
-@[req "REQ-29244-5.4.16.1-001" "REQ-29244-5.4.16.1-002" "REQ-29244-5.4.16.1-003"]
 inductive SnpnQosDiffScenario where
   /-- UE accesses PLMN services via SNPN. -/
   | plmnViaSnpn

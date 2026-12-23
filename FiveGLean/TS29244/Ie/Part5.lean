@@ -74,7 +74,7 @@ def timeStamp : IeDef := uintIe 156 4
 /-! ## 8.2.115 Averaging Window -/
 
 /-- Averaging Window: the duration in milliseconds over which bit rates are computed. -/
-@[req "REQ-29244-8.2.115-001" "REQ-29244-8.2.115-002" "REQ-29244-8.2.115-003" "REQ-29244-8.2.115-004"]
+@[req "REQ-29244-8.2.115-002" "REQ-29244-8.2.115-003"]
 def averagingWindow : IeDef := uintIe 157 4
 
 /-! ## 8.2.116 Paging Policy Indicator -/
@@ -86,7 +86,6 @@ def pagingPolicyIndicator : IeDef := { type := 158, layout := [flags 0x07] }
 /-! ## 8.2.117 APN/DNN -/
 
 /-- APN/DNN: the full name, Network Identifier and Operator Identifier. -/
-@[req "REQ-29244-8.2.117-001"]
 def apnDnn : IeDef := octetStringIe 159
 
 /-! ## 8.2.118 3GPP Interface Type -/
@@ -98,40 +97,33 @@ def interfaceType3gpp : IeDef := { type := 160, layout := [flags 0x3F] }
 /-! ## 8.2.119 PFCPSRReq-Flags -/
 
 /-- PFCPSRReq-Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.119-001"]
 def pfcpsrReqFlags : IeDef := bitmap 161 1
 
-@[req "REQ-29244-8.2.119-002"]
 def PfcpsrReqFlags.psdbu : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.119-003"]
 def PfcpsrReqFlags.pppcp : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.119-004"]
 def PfcpsrReqFlags.spare : Flag := ⟨0, 3⟩
 
 /-! ## 8.2.120 PFCPAUReq-Flags -/
 
 /-- PFCPAUReq-Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.120-001"]
 def pfcpauReqFlags : IeDef := bitmap 162 1
 
-@[req "REQ-29244-8.2.120-002"]
 def PfcpauReqFlags.parps : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.120-003"]
 def PfcpauReqFlags.spare : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.121 Activation Time -/
 
 /-- Activation Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.121-002" "REQ-29244-8.2.121-003" "REQ-29244-8.2.121-004"]
+@[req "REQ-29244-8.2.121-002" "REQ-29244-8.2.121-004"]
 def activationTime : IeDef := uintIe 163 4
 
 /-! ## 8.2.122 Deactivation Time -/
 
 /-- Deactivation Time: a UTC time, the seconds half of an RFC 5905 timestamp. -/
-@[req "REQ-29244-8.2.122-002" "REQ-29244-8.2.122-003" "REQ-29244-8.2.122-004"]
+@[req "REQ-29244-8.2.122-002" "REQ-29244-8.2.122-004"]
 def deactivationTime : IeDef := uintIe 164 4
 
 /-- A PDR is active from its Activation Time until its Deactivation Time. -/
@@ -142,7 +134,7 @@ def pdrActiveAt (activation deactivation : Option Nat) (now : Nat) : Bool :=
 /-! ## 8.2.123 MAR ID -/
 
 /-- MAR ID: an Unsigned binary integer on 2 octets. -/
-@[req "REQ-29244-8.2.123-001" "REQ-29244-8.2.123-002" "REQ-29244-8.2.123-003"]
+@[req "REQ-29244-8.2.123-001" "REQ-29244-8.2.123-003"]
 def marId : IeDef := uintIe 170 2
 
 /-! ## 8.2.124 Steering Functionality -/
@@ -192,11 +184,11 @@ theorem SteeringModeValue.code_wf (x : SteeringModeValue) : steeringMode.wf [som
 /-! ## 8.2.126 Weight -/
 
 /-- Weight: a percentage. -/
-@[req "REQ-29244-8.2.126-001" "REQ-29244-8.2.126-002"]
+@[req "REQ-29244-8.2.126-001"]
 def weight : IeDef := uintIe 173 1
 
 /-- Values above 100 are considered as 0. -/
-@[req "REQ-29244-8.2.126-003"]
+@[req "REQ-29244-8.2.126-003" "REQ-29244-8.2.126-002"]
 def weightValue (v : Nat) : Nat := if v ≤ 100 then v else 0
 
 /-! ## 8.2.127 Priority -/
@@ -224,19 +216,18 @@ theorem PriorityValue.code_wf (x : PriorityValue) : priority.wf [some (.num x.co
   cases x <;> decide
 
 /-- "No Standby" may be used when the network defines no standby access. -/
-@[req "REQ-29244-8.2.127-003"]
 theorem priority_noStandby_allowed : priority.wf [some (.num PriorityValue.noStandby.code)] = true := by decide
 
 /-! ## 8.2.128 UE IP address Pool Identity -/
 
 /-- UE IP address Pool Identity: a two-octet length and the pool name, as Framed-Pool or Framed-Ipv6-Pool. -/
-@[req "REQ-29244-8.2.128-001" "REQ-29244-8.2.128-002"]
+@[req "REQ-29244-8.2.128-001"]
 def ueIpAddressPoolIdentity : IeDef := { type := 177, layout := [sized 2] }
 
 /-! ## 8.2.129 Alternative SMF IP Address -/
 
 /-- Alternative SMF IP Address: flags V6 and V4 and PPE, then the addresses they announce. -/
-@[req "REQ-29244-8.2.129-001" "REQ-29244-8.2.129-002" "REQ-29244-8.2.129-006"]
+@[req "REQ-29244-8.2.129-001" "REQ-29244-8.2.129-002"]
 def alternativeSmfIpAddress : IeDef :=
   { type := 178, layout := [flags 0x07, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1],
     valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2 }
@@ -265,7 +256,7 @@ def preferredSmfAddress (vs : Env) : Option (List UInt8) :=
 /-! ## 8.2.135 CP PFCP Entity IP Address -/
 
 /-- CP PFCP Entity IP Address: flags V6 and V4, then the addresses they announce. -/
-@[req "REQ-29244-8.2.135-001" "REQ-29244-8.2.135-002" "REQ-29244-8.2.135-005"]
+@[req "REQ-29244-8.2.135-001" "REQ-29244-8.2.135-002"]
 def cpPfcpEntityIpAddress : IeDef :=
   { type := 185, layout := [flags 0x03, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1],
     valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2 }
@@ -290,16 +281,12 @@ theorem cpPfcpEntityIpAddress_ipv4 {vs : Env} {v : Option Val} (h : cpPfcpEntity
 @[req "REQ-29244-8.2.130-001"]
 def packetReplicationCarryOn : IeDef := bitmap 179 1
 
-@[req "REQ-29244-8.2.130-002"]
 def ReplicationFlags.priueai : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.130-004"]
 def ReplicationFlags.prin19i : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.130-006"]
 def ReplicationFlags.prin6i : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.130-008"]
 def ReplicationFlags.dcaroni : Flag := ⟨0, 4⟩
 
 /-- Origin of a received packet, as seen by the replication rules. -/
@@ -319,8 +306,19 @@ def replicatePacket (vs : Env) (o : PacketOrigin) : Bool :=
   !(ReplicationFlags.prin19i.isSet vs && o.fromN19) &&
   !(ReplicationFlags.prin6i.isSet vs && o.fromN6)
 
-/-- Otherwise, a copy is made and processed. -/
+/-- A packet that none of the set flags covers is copied, and the copy gets the FAR, QER and URR. -/
 @[req "REQ-29244-8.2.130-003" "REQ-29244-8.2.130-005" "REQ-29244-8.2.130-007"]
+theorem replicatePacket_otherwise (vs : Env) (o : PacketOrigin)
+    (hUe : ¬(ReplicationFlags.priueai.isSet vs = true ∧ o.fromUe = true))
+    (hN19 : ¬(ReplicationFlags.prin19i.isSet vs = true ∧ o.fromN19 = true))
+    (hN6 : ¬(ReplicationFlags.prin6i.isSet vs = true ∧ o.fromN6 = true)) :
+    replicatePacket vs o = true := by
+  simp only [Bool.not_eq_true, not_and] at hUe hN19 hN6
+  cases h1 : ReplicationFlags.priueai.isSet vs <;>
+    cases h2 : ReplicationFlags.prin19i.isSet vs <;>
+    cases h3 : ReplicationFlags.prin6i.isSet vs <;> simp_all [replicatePacket]
+
+/-- Otherwise, a copy is made and processed. -/
 theorem replicatePacket_of_no_flag (o : PacketOrigin) :
     replicatePacket [some (.bytes [0])] o = true := by
   simp [replicatePacket, Flag.isSet, Flag.inBytes, bytesAt, ReplicationFlags.priueai,
@@ -329,7 +327,7 @@ theorem replicatePacket_of_no_flag (o : PacketOrigin) :
 /-! ## 8.2.131 SMF Set ID -/
 
 /-- SMF Set ID: a spare octet and the FQDN of the SMF Set. -/
-@[req "REQ-29244-8.2.131-001" "REQ-29244-8.2.131-002"]
+@[req "REQ-29244-8.2.131-002"]
 def smfSetId : IeDef := { type := 180, layout := [flags 0, tailOctets] }
 
 /-- The FQDN is encoded as in DNS messages without the trailing zero byte. -/
@@ -351,16 +349,12 @@ def numberOfReports : IeDef := uintIe 182 2
 /-! ## 8.2.134 PFCPASRsp-Flags -/
 
 /-- PFCPASRsp-Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.134-001"]
 def pfcpasRspFlags : IeDef := bitmap 184 1
 
-@[req "REQ-29244-8.2.134-002" "REQ-29244-8.2.134-003"]
 def PfcpasRspFlags.psrei : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.134-004" "REQ-29244-8.2.134-005"]
 def PfcpasRspFlags.uupsi : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.134-006"]
 def PfcpasRspFlags.spare : Flag := ⟨0, 3⟩
 
 end FiveGLean.TS29244.Ie

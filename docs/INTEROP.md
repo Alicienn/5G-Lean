@@ -8,6 +8,9 @@ repository. See [E2E_PLAN.md](E2E_PLAN.md).
 ## What agrees
 
 * Every NGAP, NAS, PFCP and GTP-U message of the captures decodes and encodes back to the same octets.
+* Every NGAP message of the captures follows the object set of its message: known IEs, the specified
+  criticality, the order of TS 38.413 9.4.1 and the mandatory IEs. The same check is applied to the
+  messages that the machines of this repository build.
 * Every NAS MAC verifies; the 5G AKA values computed here equal those of Open5GS (XRES*, HXRES*,
   KAUSF, KSEAF) and of the UE (RES*); KgNB and the security capabilities match.
 * Tunnel endpoints, QoS flow identifiers, UE addresses and SMF containers agree across NGAP, PFCP,
@@ -59,6 +62,16 @@ Each one is pinned in `tools/interop/traces/expected.txt`.
 | `HoRequestContent.sessions` had no S-NSSAI, which is mandatory in HANDOVER REQUEST | S-NSSAI added |
 | UE CONTEXT RESUME RESPONSE listed failed sessions with octets instead of a cause | `ResumeDecision.failed` carries causes |
 | Nothing turned NGAP octets into the messages of the machines; NAS security had no real algorithms | `InteropHarness/`, `FiveGLean/Interop/` |
+| NG SETUP REQUEST, NG SETUP RESPONSE, RAN and AMF CONFIGURATION UPDATE had empty slice support lists, which the ASN.1 does not allow: the first procedure of N2 could not be encoded by either node | Slice lists in `SetupReq`, `RanCfgUpdate`, `AmfCfg`, `AmfCfgUpdate` |
+| Further IEs given by the environment were appended at the end of PAGING, DOWNLINK NAS TRANSPORT, NG SETUP REQUEST and the configuration updates, out of the order that a receiver requires (TS 38.413 10.3.6) | `inSetOrder` |
+| BROADCAST SESSION TRANSPORT FAILURE lacked its mandatory failure transfer, and a failure that carried it was refused | IE 417 added |
+| NG RESET ACKNOWLEDGE could carry an empty connection list | The list is left out |
+| The harness did not know the IEs written as `OCTET STRING (CONTAINING ...)` and would have reported a capture that holds one | `ieType` |
+
+Open: the RAN status transfer and early status transfer containers are octet strings in the model
+while the ASN.1 gives structured types, so those four messages cannot be encoded and the AMF machine
+would forward an empty container for a decoded one; the further IEs of HANDOVER REQUEST and PATH
+SWITCH REQUEST ACKNOWLEDGE can be out of order.
 
 ## Limits
 

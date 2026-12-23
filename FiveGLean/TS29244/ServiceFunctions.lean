@@ -26,19 +26,17 @@ inductive Delegation where
 def delegationValue (cpChooses : Option Nat) : Nat := cpChooses.getD 0
 
 /-- Additional prefixes are provisioned in the PDI or the Traffic Endpoint. -/
-@[req "REQ-29244-5.14-007"]
 def addPrefix (prefixes : List (List UInt8)) (p : List UInt8) : List (List UInt8) :=
   prefixes ++ [p]
 
 /-! ## Trace (5.15) -/
 
 /-- The trace session of a PFCP session: at most one. -/
-@[req "REQ-29244-5.15-005"]
 abbrev Trace := Option (List UInt8)
 
 /-- Trace Information activates or replaces; a null length deactivates. A UPF
 advertising TRACE accepts it. -/
-@[req "REQ-29244-5.15-001" "REQ-29244-5.15-002" "REQ-29244-5.15-003" "REQ-29244-5.15-004"]
+@[req "REQ-29244-5.15-002" "REQ-29244-5.15-004" "REQ-29244-5.15-005"]
 def updateTrace (upTrace : Bool) (current : Trace) (info : Option (List UInt8)) : Trace :=
   if !upTrace then current
   else match info with
@@ -62,12 +60,11 @@ def Route.covers (r : Route) (a : Nat) : Bool :=
 
 /-- Framed routes match the source on uplink and the destination on downlink,
 when the UPF advertised FRRT. -/
-@[req "REQ-29244-5.16-001" "REQ-29244-5.16-002" "REQ-29244-5.16-004" "REQ-29244-5.16-005"]
+@[req "REQ-29244-5.16-004" "REQ-29244-5.16-005"]
 def framedMatch (frrt uplink : Bool) (routes : List Route) (src dst : Nat) : Bool :=
   frrt && routes.any (·.covers (if uplink then src else dst))
 
 /-- The UP function applies framed route matching. -/
-@[req "REQ-29244-5.16-003"]
 theorem framedMatch_unsupported (uplink : Bool) (routes : List Route) (s d : Nat) :
     framedMatch false uplink routes s d = false := rfl
 
@@ -78,7 +75,6 @@ abbrev Branching := List (Nat × Nat)
 
 /-- Insertion needs two or more anchors, each with an uplink rule; the downlink
 rules lead to the UE tunnel. -/
-@[req "REQ-29244-5.17.2-001" "REQ-29244-5.17.2-002" "REQ-29244-5.17.2-003"]
 def branchingValid (ulRules dlRules : Branching) : Bool :=
   decide (2 ≤ ulRules.length) && decide (2 ≤ dlRules.length)
 
@@ -104,8 +100,7 @@ structure ForwardingRule where
 
 /-- 5GS to EPS: one rule per E-RAB with its QFIs, removing the PDU Session
 Container, towards the SGW tunnel of that E-RAB. -/
-@[req "REQ-29244-5.17.3-001" "REQ-29244-5.17.3-002" "REQ-29244-5.17.3-003"
-  "REQ-29244-5.17.3-004"]
+@[req "REQ-29244-5.17.3-003" "REQ-29244-5.17.3-004"]
 def toEps (bearers : List (Nat × List Nat)) (sgwTunnel : Nat → Nat) : List ForwardingRule :=
   bearers.map fun b => ⟨b.1, b.2, true, none, sgwTunnel b.1⟩
 
@@ -119,8 +114,7 @@ theorem toEps_tunnel (bearers : List (Nat × List Nat)) (t : Nat → Nat) :
 
 /-- EPS to 5GS: one rule per E-RAB inserting one of its QFIs, all towards the
 tunnel of the PDU session. -/
-@[req "REQ-29244-5.17.3-006" "REQ-29244-5.17.3-007" "REQ-29244-5.17.3-008"
-  "REQ-29244-5.17.3-009"]
+@[req "REQ-29244-5.17.3-007" "REQ-29244-5.17.3-008" "REQ-29244-5.17.3-009"]
 def toFiveGs (bearers : List (Nat × List Nat)) (ngRanTunnel : Nat) : List ForwardingRule :=
   bearers.map fun b => ⟨b.1, [], false, b.2.head?, ngRanTunnel⟩
 
@@ -146,8 +140,7 @@ inductive ReleaseEvent where
   deriving DecidableEq, Repr
 
 /-- Release preparation, then the usage reports, then URSS, then the release. -/
-@[req "REQ-29244-5.18.1-001" "REQ-29244-5.18.1-002" "REQ-29244-5.18.1-009"
-  "REQ-29244-5.18.1-011"]
+@[req "REQ-29244-5.18.1-011"]
 def releaseStep : ReleasePhase → ReleaseEvent → ReleasePhase
   | .associated, .preparationStart true => .preparing
   | .preparing, .allReportsSent => .reportsSent
@@ -166,7 +159,7 @@ theorem released_after_reports (s : ReleasePhase) (e : ReleaseEvent)
 
 /-- No new session is established once preparation started; both update requests
 are answered successfully. -/
-@[req "REQ-29244-5.18.1-003" "REQ-29244-5.18.1-004" "REQ-29244-5.18.1-010"]
+@[req "REQ-29244-5.18.1-003"]
 def mayEstablish (s : ReleasePhase) : Bool := s == .associated
 
 /-- MPAS associations of an SMF set use EPFAR only for the last association. -/
@@ -182,16 +175,14 @@ structure DeletionReport where
 
 /-- The reports by which the UP function deletes a session: USAR with TEBUR for
 non-zero usage, else UISR, and PSDBU in the last one. -/
-@[req "REQ-29244-5.18.2-001" "REQ-29244-5.18.2-002" "REQ-29244-5.18.2-003"
-  "REQ-29244-5.18.2-004"]
+@[req "REQ-29244-5.18.2-002" "REQ-29244-5.18.2-003" "REQ-29244-5.18.2-004" "REQ-29244-5.18.2-001"]
 def deletionReports (nonZero : Nat) : List DeletionReport :=
   match nonZero with
   | 0 => [⟨false, false, true⟩]
   | n + 1 => (List.replicate n ⟨true, true, false⟩) ++ [⟨true, true, true⟩]
 
 /-- Exactly the last report carries PSDBU. -/
-@[req "REQ-29244-5.18.2-005" "REQ-29244-5.18.1-005" "REQ-29244-5.18.1-006"
-  "REQ-29244-5.18.1-008"]
+@[req "REQ-29244-5.18.2-005" "REQ-29244-5.18.1-008"]
 theorem deletionReports_last (n : Nat) :
     ((deletionReports n).filter (·.psdbu)).length = 1 ∧
       (deletionReports n).getLast?.map (·.psdbu) = some true := by
@@ -211,7 +202,6 @@ theorem deletionReports_tebur (n : Nat) :
 /-! ## Predefined PDRs (5.19) -/
 
 /-- A predefined PDR configured in the UP function. -/
-@[req "REQ-29244-5.19-003" "REQ-29244-5.19-004" "REQ-29244-5.19-005"]
 structure Predefined where
   name : Nat
   group : Option Nat := none
@@ -221,7 +211,6 @@ structure Predefined where
   deriving DecidableEq, Repr
 
 /-- Session specific parameters given when activating. -/
-@[req "REQ-29244-5.19-006" "REQ-29244-5.19-007" "REQ-29244-5.19-008" "REQ-29244-5.19-009"]
 structure Activation where
   endpoint : Nat
   qfi : Option Nat := none
@@ -246,17 +235,19 @@ abbrev Active := List Nat
 
 /-- Activation requires ADPDP on both sides and a configured PDR; a group name
 activates its members. -/
-@[req "REQ-29244-5.19-001" "REQ-29244-5.19-002" "REQ-29244-5.19-013" "REQ-29244-5.19-015"]
+@[req "REQ-29244-5.19-002" "REQ-29244-5.19-015" "REQ-29244-5.19-003"]
 def activate (adpdp : Bool) (configured : List Predefined) (active : Active) (ref : Nat) : Active :=
   if !adpdp then active
   else active ++ ((configured.filter fun p => p.name == ref || p.group == some ref).map (·.name)).filter
     (!active.contains ·)
 
-/-- Deactivation removes the referenced PDR. -/
-@[req "REQ-29244-5.19-014"]
-def deactivate (active : Active) (ref : Nat) : Active := active.filter (· != ref)
+/-- Deactivation removes the referenced PDR, or every PDR of the referenced group. -/
+@[req "REQ-29244-5.19-014" "REQ-29244-5.19-015"]
+def deactivate (configured : List Predefined) (active : Active) (ref : Nat) : Active :=
+  active.filter fun n => n != ref && !configured.any fun p => p.name == n && p.group == some ref
 
-theorem deactivate_not_mem (active : Active) (ref : Nat) : ref ∉ deactivate active ref := by
+theorem deactivate_not_mem (configured : List Predefined) (active : Active) (ref : Nat) :
+    ref ∉ deactivate configured active ref := by
   simp [deactivate, List.mem_filter]
 
 /-- Only configured PDRs become active. -/

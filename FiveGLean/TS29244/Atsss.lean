@@ -27,7 +27,6 @@ inductive Core where
   deriving DecidableEq, Repr
 
 /-- Kinds of non-3GPP access network connected to 5GC. -/
-@[req "REQ-29244-5.20.1-006"]
 inductive Non3GppNetwork where
   | untrusted
   | trusted
@@ -35,7 +34,6 @@ inductive Non3GppNetwork where
   deriving DecidableEq, Repr
 
 /-- Steering functionalities. -/
-@[req "REQ-29244-5.20.1-007" "REQ-29244-5.20.1-008" "REQ-29244-5.20.1-009"]
 inductive Steering where
   | mptcp
   | atsssLl
@@ -52,7 +50,7 @@ def Steering.isMpquic : Steering → Bool
 
 /-- Access combinations a MA PDU session supports: the UE has to support the
 combinations involving EPC or ePDG. -/
-@[req "REQ-29244-5.20.1-002" "REQ-29244-5.20.1-003" "REQ-29244-5.20.1-004" "REQ-29244-5.20.1-005"]
+@[req "REQ-29244-5.20.1-003" "REQ-29244-5.20.1-004" "REQ-29244-5.20.1-005"]
 def combinationAllowed (threeGpp non3Gpp : Core) (ueSupports : Bool) : Bool :=
   match threeGpp, non3Gpp with
   | .fiveGC, .fiveGC => true
@@ -67,7 +65,6 @@ inductive PduType where
   deriving DecidableEq, Repr
 
 /-- Features the UPF sets in the UP Function Features IE. -/
-@[req "REQ-29244-5.20.1-001" "REQ-29244-5.20.1-013"]
 structure Features where
   supported : List Steering
   redundantSteering : Bool
@@ -89,7 +86,7 @@ def flowAssignmentValid (t : PduType) (flows : List (Nat × Steering)) : Bool :=
   decide (flows.map (·.1)).Nodup && flows.all (fun f => usableFor t f.2)
 
 /-- UPF selection for a MA PDU session. -/
-@[req "REQ-29244-5.20.1-016" "REQ-29244-5.20.1-017"]
+@[req "REQ-29244-5.20.1-017"]
 def selectUpf (wanted : List Steering) (needRedundant : Bool) (ups : List Features) :
     Option Features :=
   ups.find? fun f => wanted.all f.supported.contains && (!needRedundant || f.redundantSteering)
@@ -115,7 +112,6 @@ def needsMar (redundant : Bool) (p : DlPdr) : Bool := !p.gbr || redundant
 theorem needsMar_nonGbr (r : Bool) : needsMar r ⟨false⟩ = true := rfl
 
 /-- The MAR is handled as the non-GBR or the GBR MAR of the provisioning clause. -/
-@[req "REQ-29244-5.20.1-019" "REQ-29244-5.20.1-021"]
 def marKind (p : DlPdr) : String := if p.gbr then "gbr" else "non-gbr"
 
 /-- A tunnel of the session: the access it serves and the interface. -/
@@ -126,7 +122,7 @@ inductive Interface where
   deriving DecidableEq, Repr
 
 /-- The interface used towards an access. -/
-@[req "REQ-29244-5.20.1-025" "REQ-29244-5.20.1-026"]
+@[req "REQ-29244-5.20.1-026"]
 def interfaceFor : Core → Interface
   | .fiveGC => .n3n9
   | .epc => .s5s8
@@ -134,7 +130,7 @@ def interfaceFor : Core → Interface
 
 /-- Uplink PDRs for the two tunnels: one per access, several towards EPC for
 dedicated bearers. -/
-@[req "REQ-29244-5.20.1-022" "REQ-29244-5.20.1-023" "REQ-29244-5.20.1-027"]
+@[req "REQ-29244-5.20.1-023" "REQ-29244-5.20.1-027"]
 def ulPdrs (non3GppBearers threeGppBearers : Nat) : List (Access × Nat) :=
   (List.range (max 1 threeGppBearers)).map (Access.threeGpp, ·) ++
   (List.range (max 1 non3GppBearers)).map (Access.non3Gpp, ·)
@@ -142,16 +138,18 @@ def ulPdrs (non3GppBearers threeGppBearers : Nat) : List (Access × Nat) :=
 theorem ulPdrs_two : (ulPdrs 1 1).length = 2 := by decide
 
 /-- A MAR refers to one FAR towards each access. -/
-@[req "REQ-29244-5.20.1-024" "REQ-29244-5.20.1-028"]
 structure Mar where
   threeGppFar : Option Nat
   non3GppFar : Option Nat
   deriving DecidableEq, Repr
 
-/-- MARs of different PDRs may share FARs: nothing forbids it. -/
-@[req "REQ-29244-5.20.1-029"]
-def marsFor (pdrs : List Nat) (far5gc epcFar : Nat) : List (Nat × Mar) :=
-  pdrs.map fun p => (p, ⟨some far5gc, some epcFar⟩)
+/-- The MAR of each DL PDR refers to one FAR towards the 5GC access and one towards the EPS
+bearer its QoS flow is mapped to. MARs share the 5GC FAR, and share the EPC FAR when their QoS
+flows are mapped to the same bearer. -/
+@[req "REQ-29244-5.20.1-029" "REQ-29244-5.20.1-028"]
+def marsFor (pdrs : List Nat) (far5gc : Nat) (bearerOf farOfBearer : Nat → Nat) :
+    List (Nat × Mar) :=
+  pdrs.map fun p => (p, ⟨some far5gc, some (farOfBearer (bearerOf p))⟩)
 
 /-- Control information the SMF sends at establishment or modification. -/
 structure Control where
@@ -202,7 +200,6 @@ def combine (a b : Control) : Control :=
     pmfi := a.pmfi || b.pmfi, pqpm := a.pqpm || b.pqpm, qfis := a.qfis ++ b.qfis }
 
 /-- A modification replaces the control information with the new values. -/
-@[req "REQ-29244-5.20.2.2-005" "REQ-29244-5.20.3.1-010" "REQ-29244-5.20.2A.2-015"]
 def modifyControl (_old new : Control) : Control := new
 
 /-- The multipath applicable indication of an UL PDR. -/
@@ -226,7 +223,7 @@ structure Parameters where
   deriving DecidableEq, Repr
 
 /-- The UPF allocates what the control information asked for. -/
-@[req "REQ-29244-5.20.2.1-002" "REQ-29244-5.20.2.2-003" "REQ-29244-5.20.3.1-005"
+@[req "REQ-29244-5.20.2.2-003" "REQ-29244-5.20.3.1-005" "REQ-29244-5.20.2A.2-003"
   "REQ-29244-5.20.2A.1-004"]
 def allocate (c : Control) (address port : Nat) : Parameters :=
   { mptcpProxy := if c.mptcp then some (address, port) else none
@@ -238,7 +235,6 @@ def allocate (c : Control) (address port : Nat) : Parameters :=
       if c.mpquic.isEmpty then [] else [(.threeGpp, address + 2), (.non3Gpp, address + 3)] }
 
 /-- The response returns MPQUIC parameters for what was requested. -/
-@[req "REQ-29244-5.20.2A.2-003"]
 theorem allocate_quic (c : Control) (a p : Nat) :
     (allocate c a p).quicProxy.map (·.1) = c.mpquic := by
   simp [allocate, Function.comp_def]
@@ -267,8 +263,6 @@ def steeringModeValid (s : Steering) (redundant : Bool) : Bool := !(redundant &&
 abbrev Endpoint := Nat × Nat
 
 /-- What the proxy stores for a multipath TCP connection. -/
-@[req "REQ-29244-5.20.2.3-002" "REQ-29244-5.20.2.3-003" "REQ-29244-5.20.2.3-004"
-  "REQ-29244-5.20.2.3-005"]
 structure MptcpEntry where
   linkAddresses : List (Access × Endpoint)
   ueAddress : Option Endpoint
@@ -278,7 +272,8 @@ structure MptcpEntry where
 
 /-- The proxy creates the entry with the remote host and either the UE address or
 an N6 routable one. -/
-@[req "REQ-29244-5.20.2.3-001" "REQ-29244-5.20.2.3-006" "REQ-29244-5.20.2.3-007"]
+@[req "REQ-29244-5.20.2.3-006" "REQ-29244-5.20.2.3-003" "REQ-29244-5.20.2.3-004"
+  "REQ-29244-5.20.2.3-005"]
 def mptcpEntry (links : List (Access × Endpoint)) (ue : Endpoint) (n6 : Option Endpoint)
     (remote : Endpoint) : MptcpEntry :=
   { linkAddresses := links
@@ -298,7 +293,7 @@ structure Packet where
   deriving DecidableEq, Repr
 
 /-- The proxy rewrites the addresses of a detected uplink packet. -/
-@[req "REQ-29244-5.20.2.4-001" "REQ-29244-5.20.2.4-002"]
+@[req "REQ-29244-5.20.2.4-002" "REQ-29244-5.20.2.3-007"]
 def translateUplink (e : MptcpEntry) (p : Packet) : Packet :=
   { src := e.n6Address.getD (e.ueAddress.getD p.src), dst := e.remote }
 
@@ -313,8 +308,6 @@ def detectDownlink (marSteering : Option Steering) (s : Steering) (destinationKn
   marSteering == some s || destinationKnown
 
 /-- What the proxy stores for a multipath QUIC connection. -/
-@[req "REQ-29244-5.20.2A.3-002" "REQ-29244-5.20.2A.3-003" "REQ-29244-5.20.2A.3-004"
-  "REQ-29244-5.20.2A.3-007"]
 structure MpquicEntry where
   linkAddresses : List (Access × Endpoint)
   proxy : Endpoint
@@ -326,15 +319,14 @@ structure MpquicEntry where
 /-- The source endpoint is the UE's routable address, or a routable N6 address
 paired with the non routable one; the remote endpoint comes from the HTTP Connect
 request for MPQUIC-UDP. -/
-@[req "REQ-29244-5.20.2A.3-001" "REQ-29244-5.20.2A.3-005" "REQ-29244-5.20.2A.3-006"
-  "REQ-29244-5.20.2A.3-009"]
+@[req "REQ-29244-5.20.2A.3-005" "REQ-29244-5.20.2A.3-006" "REQ-29244-5.20.2A.3-003"
+  "REQ-29244-5.20.2A.3-004"]
 def mpquicEntry (links : List (Access × Endpoint)) (proxy ue : Endpoint)
     (n6 : Option Endpoint) (connect : Option Endpoint) (s : Steering) (qfi : Nat) : MpquicEntry :=
   { linkAddresses := links, proxy := proxy, source := n6.getD ue
     remote := if s == .mpquicUdp then connect else none, qfi := qfi }
 
 /-- The stored entry is used to forward in both directions. -/
-@[req "REQ-29244-5.20.2A.3-008"]
 def forwardDownlink (e : MpquicEntry) (a : Access) : Option Endpoint :=
   (e.linkAddresses.find? (·.1 == a)).map (·.2)
 
@@ -344,7 +336,7 @@ address. -/
 def headerVersion (connectionIsV6 : Bool) : Nat := if connectionIsV6 then 6 else 4
 
 /-- Downlink traffic of a QoS flow goes on the connection of that flow. -/
-@[req "REQ-29244-5.20.2A.4-002"]
+@[req "REQ-29244-5.20.2A.4-002" "REQ-29244-5.20.2A.3-007"]
 def connectionFor (entries : List MpquicEntry) (qfi : Nat) : Option MpquicEntry :=
   entries.find? (·.qfi == qfi)
 
@@ -376,11 +368,10 @@ structure Families where
 
 /-- Both families for an IPv4v6 session (shall) and for Ethernet with MPQUIC-E
 (should). -/
-@[req "REQ-29244-5.20.2A.2-009" "REQ-29244-5.20.2A.2-010" "REQ-29244-5.20.2A.2-011"]
 def proxyFamiliesIp (v4 v6 : Bool) : Families := ⟨v4, v6⟩
 
 /-- MPQUIC-E allocates both families. -/
-@[req "REQ-29244-5.20.2A.2-012" "REQ-29244-5.20.2A.2-013" "REQ-29244-5.20.2A.2-014"]
+@[req "REQ-29244-5.20.2A.2-013" "REQ-29244-5.20.2A.2-014"]
 def proxyFamiliesEthernet (upfSupportsE : Bool) : Families := ⟨upfSupportsE, upfSupportsE⟩
 
 /-! ## Access availability (5.20.4.2, 5.20.5) -/
@@ -402,14 +393,13 @@ def Availability.get (a : Availability) : Access → Bool
   | .non3Gpp => a.non3Gpp
 
 /-- A change of availability is reported when the SMF asked for it. -/
-@[req "REQ-29244-5.20.4.2-001" "REQ-29244-5.20.4.2-002"]
+@[req "REQ-29244-5.20.4.2-002"]
 def accessReport (instructed : Bool) (a : Availability) (x : Access) (v : Bool) :
     Option (Access × Bool) :=
   if instructed && a.get x != v then some (x, v) else none
 
 /-- Permanent loss removes the forwarding information of the access; gaining an
 access adds it. -/
-@[req "REQ-29244-5.20.5-001" "REQ-29244-5.20.5-002" "REQ-29244-5.20.5-004"]
 def updateMar (m : Mar) : Access → Option Nat → Mar
   | .threeGpp, f => { m with threeGppFar := f }
   | .non3Gpp, f => { m with non3GppFar := f }
@@ -428,13 +418,11 @@ theorem dlFar_unavailable (m : Mar) (a : Availability) (x : Access) :
   cases x <;> simp [dlFar, Availability.set, Availability.get]
 
 /-- The SMF tells the UPF about transient loss and recovery. -/
-@[req "REQ-29244-5.20.5-005" "REQ-29244-5.20.5-006"]
 def availabilityInfo (a : Availability) (x : Access) (v : Bool) : Availability := a.set x v
 
 /-! ## Performance measurement (5.20.6) -/
 
 /-- Measurements per QoS flow. -/
-@[req "REQ-29244-5.20.6-001"]
 inductive Measurement where
   | rtt
   | packetLoss
@@ -449,8 +437,7 @@ structure Pmf where
   deriving DecidableEq, Repr
 
 /-- An uplink PMFP message teaches the QoS flow and the UE's address. -/
-@[req "REQ-29244-5.20.6-002" "REQ-29244-5.20.6-003" "REQ-29244-5.20.6-004"
-  "REQ-29244-5.20.6-005"]
+@[req "REQ-29244-5.20.6-005"]
 def learn (s : Pmf) (qfi : Nat) (from_ : Endpoint) : Pmf :=
   { s with qfi := some qfi, ueAddress := some from_ }
 
@@ -469,5 +456,27 @@ theorem assist_terminate (s : Pmf) : (assist true true s none).split = s.provisi
 @[req "REQ-29244-5.20.6-008"]
 def duplicationRequest (redundant congested : Bool) : Option Bool :=
   if redundant then some congested else none
+
+/-- MPTCP, ATSSS-LL and MPQUIC control information are present exactly when the session needs
+the functionality. -/
+@[req "REQ-29244-7.5.2.10-002" "REQ-29244-7.5.2.10-003" "REQ-29244-7.5.2.10-005"]
+theorem activate_presence (needed : List Steering) :
+    ((activate needed).mptcp = true ↔ Steering.mptcp ∈ needed) ∧
+      ((activate needed).atsssLl = true ↔ Steering.atsssLl ∈ needed) ∧
+      ((activate needed).mpquic ≠ [] ↔ ∃ s ∈ needed, s.isMpquic = true) := by
+  simp [activate, List.filter_eq_nil_iff]
+
+/-- PMF control information is present when the session needs the PMF functionality. -/
+@[req "REQ-29244-7.5.2.10-004"]
+theorem addPmf_presence (c : Control) (qfis : List Nat) : (addPmf c true qfis).pmfi = true := rfl
+
+/-- The response carries MPTCP, PMF and MPQUIC address information when the request asked for
+the functionality and the UPF allocated it. -/
+@[req "REQ-29244-7.5.3.7-002" "REQ-29244-7.5.3.7-004" "REQ-29244-7.5.3.7-006"]
+theorem allocate_presence (c : Control) (address port : Nat) :
+    (allocate c address port).mptcpProxy.isSome = c.mptcp ∧
+      (c.pmfi = true → (allocate c address port).pmfAddress.isSome = true) ∧
+      (c.mpquic ≠ [] → (allocate c address port).quicProxy ≠ []) := by
+  cases h : c.mptcp <;> simp +contextual [allocate, h]
 
 end FiveGLean.TS29244.Atsss
