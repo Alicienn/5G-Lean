@@ -7251,6 +7251,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
 
+### AMB-2327302: TS 23.273 does not say how a codeword is verified in the UE
+
+- **TS / clause**: TS 23.273, clauses 5.4.2.2.3, 6.1.2 (NOTE 5) and 7.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-23273-5.4.2.2.3-009 lets the profile have the codeword verified by the UE. No
+  step of clause 6 says how the codeword reaches the UE, what the UE does with a wrong one, or
+  what happens when the privacy option of the same entry is "without notification", so that no
+  message is sent to the UE at all.
+- **Interpretation chosen**: the GMLC refuses a request without a codeword, since the client
+  "shall provide a codeword in order to locate the UE"; the value is not checked in the model.
+- **Alternatives**: accept a request without codeword and let the UE refuse it; force a
+  notification with verification.
+- **CR reference**: none
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
 
 - **TS / clause**: TS 36.133, tables 8.1.2.3.1.2-6 and 8.1.2.3.2.2-6

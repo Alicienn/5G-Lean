@@ -34,20 +34,24 @@ def poiOf : ClientType → Bool
   | .emergency | .lawfulIntercept => true
   | .valueAdded | .plmnOperator => false
 
-/-- What the GMLC stores for an external LCS client. -/
-@[req "REQ-23273-7.2.1-002" "REQ-23273-7.2.1-003" "REQ-23273-7.2.1-004"
-  "REQ-23273-7.2.1-005"]
+/-- What the GMLC stores for an external LCS client (table 7.2.1-1). -/
+@[req "REQ-23273-7.2.1-002" "REQ-23273-7.2.1-004"]
 structure ClientInfo where
   clientType : ClientType
   /-- E.164 identifiers, usable for MT-LR and MO-LR. -/
   externalIds : List String := []
   /-- The UEs for which the client may request a location; `none` means any. -/
   authorisedUes : Option (List String) := none
+  /-- The access barring list: SUPIs or groups for which a location request is barred. -/
+  barredUes : List String := []
   /-- The co-ordinate system, per service type, in which estimates are provided. -/
   coordinateSystem : List (Nat × String) := []
   /-- The service identities allowed for the client. -/
   allowedServices : List Nat := []
+  /-- The maximum number of target UEs in one request. -/
   maxTargetUes : Nat := 1
+  /-- The same maximum, where it differs for a service type. -/
+  maxTargetsByService : List (Nat × Nat) := []
   deriving DecidableEq, Repr
 
 /-! ## The privacy profile (5.4.2, 7.1) -/
@@ -149,9 +153,11 @@ is not one of them. -/
 def identifiedOptions : List PrivacyOption :=
   [.withoutNotification, .withNotification, .verifyAllowIfNoResponse, .verifyDenyIfNoResponse]
 
-/-- Every entry of the profile uses an alternative of its kind. -/
+/-- Every entry of the profile uses an alternative of its kind, and only the unidentified
+and service type entries ask for a codeword. -/
 def Profile.wellFormed (p : Profile) : Bool :=
-  p.clients.all (fun x => identifiedOptions.contains x.2.option) &&
+  p.clients.all (fun x => x.2.codeword == .notRequired) &&
+    p.clients.all (fun x => identifiedOptions.contains x.2.option) &&
     p.serviceTypes.all (fun x => identifiedOptions.contains x.2.option) &&
     unidentifiedOptions.contains p.unidentified.option
 
@@ -197,11 +203,14 @@ def Profile.entryFor (p : Profile) (r : Requester) : Entry :=
       | some e => e
       | none => p.unidentified
 
-/-- The GMLC checks a codeword when the profile lists codewords for it. -/
-@[req "REQ-23273-6.1.2-005" "REQ-23273-5.5-006"]
+-- see AMB-2327302
+/-- A client of an entry that asks for a codeword must supply one. The GMLC checks it against
+the codewords of the profile, or leaves the value to the UE. -/
+@[req "REQ-23273-5.4.2.2.3-009" "REQ-23273-5.5-006"]
 def codewordAccepted (c : Codeword) (supplied : Option String) : Bool :=
   match c with
-  | .notRequired | .checkInUe => true
+  | .notRequired => true
+  | .checkInUe => supplied.isSome
   | .checkInGmlc codes =>
     match supplied with
     | some w => codes.contains w
@@ -248,7 +257,6 @@ theorem authorize_poi (p : Profile) (r : Requester) (t : Nat) (h : Bool)
   simp [authorize, hp]
 
 /-- The LPI takes precedence over the subscribed classes for every client without POI. -/
-@[req "REQ-23273-5.4.3-001"]
 theorem authorize_lpi_blocks (p : Profile) (r : Requester) (t : Nat) (h : Bool)
     (hp : poiOf r.clientType = false) (hl : p.lpi.blocks t = true) :
     authorize p r t h = .refused := by
@@ -297,6 +305,23 @@ theorem unidentified_never_silent (p : Profile) (r : Requester) (t : Nat) (h : B
           revert ho hi
           cases p.unidentified.option <;> simp [unidentifiedOptions, PrivacyOption.indication]
         · cases hf
+
+/-- A value added client of an entry that asks for a codeword is never admitted without
+supplying one. -/
+@[req "REQ-23273-5.4.2.2.3-009"]
+theorem codeword_required (p : Profile) (r : Requester) (t : Nat) (h : Bool)
+    (hc : r.clientType = .valueAdded) (ha : authorize p r t h ≠ .refused)
+    (hw : (p.entryFor r).codeword ≠ .notRequired) : r.codeword.isSome = true := by
+  cases hs : r.codeword with
+  | some w => rfl
+  | none =>
+    refine absurd ?_ ha
+    have hn : codewordAccepted (p.entryFor r).codeword r.codeword = false := by
+      cases hk : (p.entryFor r).codeword with
+      | notRequired => exact absurd hk hw
+      | checkInUe => simp [codewordAccepted, hs]
+      | checkInGmlc codes => simp [codewordAccepted, hs]
+    simp [authorize, hc, poiOf, hn]
 
 /-- Outside the valid time period of its entry, a client without POI is refused. -/
 @[req "REQ-23273-7.1-012" "REQ-23273-7.1-018"]
@@ -365,7 +390,6 @@ def initialIndication (ind : Indication) (area : Option Area) (deferred : Bool) 
 
 /-- The second request, if any, given whether the first estimate is in the permitted area.
 A result outside the area is discarded, without asking the user. -/
-@[req "REQ-23273-5.4.5-001"]
 def secondRequest (ind : Indication) (area : Option Area) (deferred : Bool) (inArea : Bool) :
     Option SecondRequest :=
   if area.isNone || deferred || !inArea then none
@@ -423,7 +447,7 @@ structure Udm where
 def Udm.profile (u : Udm) (supi : String) : Profile := (u.profiles.lookup supi).getD {}
 
 /-- An NF, for instance GMLC or NEF, subscribes to updates of a UE's privacy profile. -/
-@[req "REQ-23273-6.12.1-001" "REQ-23273-5.4.6-001"]
+@[req "REQ-23273-6.12.1-001"]
 def Udm.subscribe (u : Udm) (nf supi : String) : Udm :=
   { u with subscribers := (nf, supi) :: u.subscribers }
 
@@ -452,9 +476,21 @@ def Udm.updateLpi (u : Udm) (supi : String) (l : Lpi) (_src : LpiSource) :
   ({ u with profiles := (supi, p) :: u.profiles }, u.watchers supi)
 
 /-- After an update the stored profile carries the new LPI. -/
+@[req "REQ-23273-5.4.3-001"]
 theorem updateLpi_profile (u : Udm) (supi : String) (l : Lpi) (s : LpiSource) :
     (u.updateLpi supi l s).1.profile supi = { u.profile supi with lpi := l } := by
   simp [Udm.updateLpi, Udm.profile]
+
+/-- Once the UE disallows location without a time limit, every later check against the stored
+profile refuses every client without POI. -/
+@[req "REQ-23273-5.4.3-001"]
+theorem updateLpi_disallow_refuses (u : Udm) (supi : String) (s : LpiSource) (r : Requester)
+    (t : Nat) (h : Bool) (hp : poiOf r.clientType = false) :
+    authorize ((u.updateLpi supi { disallowed := true } s).1.profile supi) r t h
+      = .refused := by
+  apply authorize_lpi_blocks _ _ _ _ hp
+  rw [updateLpi_profile]
+  rfl
 
 /-- A subscribed consumer is notified of the change. -/
 theorem updateLpi_notifies (u : Udm) (nf supi : String) (l : Lpi) (s : LpiSource) :
