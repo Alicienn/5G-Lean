@@ -22,7 +22,7 @@ resource request) and the handling of a received IUC information MAC CE.
 
 Theorems: `slLatencyMachine_cancel_on_expiry` (a report whose timer expires is
 cancelled), `slLatency_generate_cancels` (generating the CE cancels the trigger),
-`slBsr_atMostOne`, `slBsr_regular_over_padding`, `slSrCancelled_bsr_pdu`,
+`slBsr_atMostOne`, `slBsr_regular_over_padding`, `slSrOnPdu_keeps_after_assembly`,
 `slCe_sr_iff`.
 -/
 
@@ -41,35 +41,74 @@ inductive SlSrTrigger where
   | prsRequest
   deriving Repr, DecidableEq
 
-/-- Events that cancel it. -/
-inductive SlSrEvent where
-  /-- A MAC PDU is transmitted that includes the MAC CE reporting up to (and including) the last
-  triggering event (SL-BSR MAC CE, SL LBT failure MAC CE, SL-PRS Resource Request MAC CE), or all
-  triggered Sidelink consistent LBT failures of the SL BWP are cancelled. -/
-  | pduWithCe
-  /-- The SL grant(s) can accommodate all pending data (SL-BSR), the Sidelink CSI Reporting MAC
-  CE, the Sidelink DRX Command MAC CE, or all pending aperiodic SL-PRS transmissions. -/
-  | grantAccommodates
-  /-- The triggered SL-CSI reporting is cancelled due to latency non-fulfilment. -/
-  | csiLatencyCancel
-  /-- RRC configures Sidelink resource allocation mode 2. -/
-  | rrcMode2
+/-- A pending scheduling request of the sidelink: what triggered it, its destination (SL-CSI
+reporting and SL-DRX Command indication), whether it was triggered prior to the assembly of the
+MAC PDU at hand, and the index of its `sr-ProhibitTimer`. -/
+structure SlSr where
+  trigger : SlSrTrigger
+  dest : Nat := 0
+  beforeAssembly : Bool := true
+  prohibitTimer : Nat := 0
   deriving Repr, DecidableEq
 
-/-- A pending SR is cancelled, and its `sr-ProhibitTimer` stopped, when the MAC PDU with the MAC
-CE of its procedure is transmitted (for the SL LBT failure also when all the failures of the SL
-BWP are cancelled). -/
-@[req "REQ-38321-5.22.1.5-003" "REQ-38321-5.22.1.5-004" "REQ-38321-5.22.1.5-009"]
-def slSrCancelledByPdu : SlSrTrigger → Bool
-  | .slBsr | .lbtFailure | .prsRequest => true
-  | .csiReport | .drxCommand => false
+/-- The pending SRs left after an event, and the `sr-ProhibitTimer`s to stop. -/
+structure SlSrOutcome where
+  pending : List SlSr
+  stoppedTimers : List Nat
+  deriving Repr, DecidableEq
 
-/-- A pending SR is cancelled when the SL grant(s) can accommodate what it was triggered for. -/
+/-- Cancel the pending SRs selected by `cancel` and stop each respective `sr-ProhibitTimer`. -/
+def slSrCancelWhere (pending : List SlSr) (cancel : SlSr → Bool) : SlSrOutcome :=
+  { pending := pending.filter (!cancel ·),
+    stoppedTimers := (pending.filter cancel).map (·.prohibitTimer) }
+
+/-- Cancellation on the transmission of a MAC PDU. `pdu` lists the MAC CEs of the PDU, each with
+whether it reports up to (and including) the last event that triggered its procedure prior to the
+assembly. SL-BSR and SL-PRS resource request SRs need such a CE and were triggered prior to the
+assembly. SL LBT failure SRs need the SL LBT failure MAC CE, or all the triggered Sidelink
+consistent LBT failures of the SL BWP being cancelled. -/
+@[req "REQ-38321-5.22.1.5-003" "REQ-38321-5.22.1.5-004" "REQ-38321-5.22.1.5-009"]
+def slSrOnPdu (pending : List SlSr) (pdu : List (SlSrTrigger × Bool)) (allLbtCancelled : Bool) :
+    SlSrOutcome :=
+  slSrCancelWhere pending fun p =>
+    match p.trigger with
+    | .slBsr => p.beforeAssembly && pdu.contains (.slBsr, true)
+    | .lbtFailure => pdu.any (·.1 == .lbtFailure) || allLbtCancelled
+    | .prsRequest => p.beforeAssembly && pdu.contains (.prsRequest, true)
+    | .csiReport | .drxCommand => false
+
+/-- What the SL grant(s) can accommodate, and the reports of each destination. -/
+structure SlSrGrant where
+  /-- All pending data available for transmission in sidelink fits. -/
+  allDataFits : Bool := false
+  /-- All pending aperiodic SL-PRS transmissions fit. -/
+  allPrsFits : Bool := false
+  /-- Destinations whose Sidelink CSI Reporting MAC CE fits. -/
+  csiCeFits : List Nat := []
+  /-- Destinations whose Sidelink DRX Command MAC CE fits. -/
+  drxCeFits : List Nat := []
+  /-- Destinations with SL-CSI reporting triggered and not cancelled. -/
+  csiTriggered : List Nat := []
+  /-- Destinations with an SL-DRX Command indication triggered and not cancelled. -/
+  drxTriggered : List Nat := []
+  /-- Destinations whose triggered SL-CSI reporting is cancelled due to latency
+  non-fulfilment. -/
+  csiLate : List Nat := []
+  deriving Repr
+
+/-- Cancellation when the SL grant(s) can accommodate what the SR was triggered for, or when the
+SL-CSI reporting is cancelled due to latency non-fulfilment. -/
 @[req "REQ-38321-5.22.1.5-005" "REQ-38321-5.22.1.5-006" "REQ-38321-5.22.1.5-007"
   "REQ-38321-5.22.1.5-010"]
-def slSrCancelledByGrant : SlSrTrigger → Bool
-  | .slBsr | .csiReport | .drxCommand | .prsRequest => true
-  | .lbtFailure => false
+def slSrOnGrant (pending : List SlSr) (g : SlSrGrant) : SlSrOutcome :=
+  slSrCancelWhere pending fun p =>
+    match p.trigger with
+    | .slBsr => g.allDataFits
+    | .csiReport =>
+      (g.csiTriggered.contains p.dest && g.csiCeFits.contains p.dest) || g.csiLate.contains p.dest
+    | .drxCommand => g.drxTriggered.contains p.dest && g.drxCeFits.contains p.dest
+    | .prsRequest => g.allPrsFits
+    | .lbtFailure => false
 
 /-- Pending SRs cancelled when RRC configures Sidelink resource allocation mode 2. -/
 @[req "REQ-38321-5.22.1.5-008"]
@@ -77,14 +116,11 @@ def slSrCancelledByMode2 : SlSrTrigger → Bool
   | .slBsr | .csiReport | .drxCommand => true
   | .lbtFailure | .prsRequest => false
 
-/-- The pending SR is cancelled (and its `sr-ProhibitTimer` stopped) by the event. -/
-def slSrCancelled (t : SlSrTrigger) : SlSrEvent → Bool
-  | .pduWithCe => slSrCancelledByPdu t
-  | .grantAccommodates => slSrCancelledByGrant t
-  | .csiLatencyCancel => t == .csiReport
-  | .rrcMode2 => slSrCancelledByMode2 t
-
-theorem slSrCancelled_bsr_pdu : slSrCancelled .slBsr .pduWithCe = true := rfl
+/-- A BSR SR triggered after the assembly of the MAC PDU stays pending when the PDU is sent. -/
+theorem slSrOnPdu_keeps_after_assembly (pending : List SlSr) (pdu : List (SlSrTrigger × Bool))
+    (allLbtCancelled : Bool) (p : SlSr) (hp : p ∈ pending) (ht : p.trigger = .slBsr)
+    (hb : p.beforeAssembly = false) : p ∈ (slSrOnPdu pending pdu allLbtCancelled).pending := by
+  simp [slSrOnPdu, slSrCancelWhere, hp, ht, hb]
 
 /-- A pending SR triggered by the Sidelink consistent LBT failure recovery without a
 corresponding SR configuration initiates a Random Access procedure and is cancelled. -/
@@ -144,6 +180,13 @@ LCG of the same Destination, or none of them has data. -/
 def slBsrRegularTrigger (newPriority : Nat) (others : List Nat) : Bool :=
   others.isEmpty || others.all fun p => decide (newPriority < p)
 
+/-- Mapping restrictions of the logical channel that triggered an SL-BSR: `sl-AllowedSCS-List`
+and `sl-MaxPUSCH-Duration`, each when configured. -/
+structure SlBsrMapping where
+  allowedScs : Option (List Nat) := none
+  maxPuschDuration : Option Nat := none
+  deriving Repr
+
 /-- Inputs of the SL-BSR procedure. -/
 inductive SlBsrInput where
   /-- New SL data of an LCG becomes available; `trigger` is the result of
@@ -157,12 +200,16 @@ inductive SlBsrInput where
   applied for the highest priority one. -/
   | setHasData (b : Bool) (topDelayApplied : Bool := false)
   /-- Evaluation against the UL-SCH resources: available for a new transmission, accommodate the
-  SL-BSR MAC CE plus subheader after LCP, `sl-AllowedSCS-List` and `sl-MaxPUSCH-Duration` of the
-  triggering channel are satisfied; `allTruncated`: every generated SL-BSR is truncated. -/
-  | evaluate (available accommodates mappingOk allTruncated : Bool)
+  SL-BSR MAC CE plus subheader after LCP; `mapping`: the restrictions of the triggering channel;
+  `scs` and `duration`: Subcarrier Spacing index and PUSCH transmission duration of the
+  resources; `allTruncated`: every generated SL-BSR is truncated. -/
+  | evaluate (available accommodates : Bool) (mapping : SlBsrMapping) (scs duration : Nat)
+    (allTruncated : Bool)
   | newDataGrant
-  /-- A MAC PDU with an SL-BSR covering the last triggering event is transmitted. -/
-  | pduWithBsr
+  /-- A MAC PDU with an SL-BSR MAC CE is transmitted. `coversLast`: the CE contains the buffer
+  status up to (and including) the last event that triggered an SL-BSR prior to the assembly;
+  `since`: the triggers raised after the assembly. -/
+  | pduWithBsr (coversLast : Bool) (since : SlBsrState)
   /-- The SL grant(s) can accommodate all pending data: the pending SR(s) are cancelled
   (mandatory) and the MAC entity may cancel the triggered SL-BSRs (`cancel`, its choice). -/
   | grantFitsAllData (cancel : Bool)
@@ -199,12 +246,16 @@ def slBsrGenerateCmds (cfg : SlBsrConfig) (allTruncated : Bool) : List (TimerCmd
    | some p => if allTruncated then [] else [.start .periodic p]
    | none => []) ++ [.start .retx cfg.retxTicks]
 
-/-- A Regular SL-BSR triggers a Scheduling Request when the delay timer is not running and there
-is no UL-SCH resource for a new transmission, or it cannot accommodate the MAC CE, or the SCS or
-PUSCH duration restriction of the triggering channel is not met (`mappingOk`). -/
+/-- A Regular SL-BSR whose `sl-logicalChannelSR-DelayTimer` is not running triggers a
+Scheduling Request when there is no UL-SCH resource for a new transmission, when the resources
+cannot accommodate the SL-BSR, or when their Subcarrier Spacing index or PUSCH duration is not
+allowed by the restrictions of the triggering channel. -/
 @[req "REQ-38321-5.22.1.6-017"]
-def slBsrSrNeeded (regular delayRunning available accommodates mappingOk : Bool) : Bool :=
-  regular && !delayRunning && (!available || !accommodates || !mappingOk)
+def slBsrSrNeeded (regular delayRunning available accommodates : Bool) (m : SlBsrMapping)
+    (scs duration : Nat) : Bool :=
+  regular && !delayRunning && (!available || !accommodates ||
+    (match m.allowedScs with | some l => !l.contains scs | none => false) ||
+    (match m.maxPuschDuration with | some d => decide (d < duration) | none => false))
 
 /-- `sl-retxBSR-Timer` restarts upon an SL grant for new data on any SL-SCH. -/
 @[req "REQ-38321-5.22.1.6-020"]
@@ -215,10 +266,16 @@ def slBsrNewGrantCmds (cfg : SlBsrConfig) : List (TimerCmd SlBsrTimer) :=
 def SlBsrState.cancelAll (s : SlBsrState) : SlBsrState :=
   { s with regular := false, periodic := false, padding := false }
 
-/-- A transmitted MAC PDU with an SL-BSR MAC CE up to the last triggering event cancels all
-SL-BSRs (and the pending SR). -/
+/-- A transmitted MAC PDU with an SL-BSR MAC CE that contains the buffer status up to the last
+triggering event cancels all the SL-BSRs triggered prior to its assembly; those raised since stay
+triggered. -/
 @[req "REQ-38321-5.22.1.6-022"]
-def slBsrOnPdu (s : SlBsrState) : SlBsrState × List SlBsrOutput := (s.cancelAll, [.cancelSr])
+def slBsrOnPdu (s : SlBsrState) (coversLast : Bool) (since : SlBsrState) :
+    SlBsrState × List SlBsrOutput :=
+  if coversLast then
+    ({ s with regular := since.regular, periodic := since.periodic, padding := since.padding },
+      [.cancelSr])
+  else (s, [])
 
 /-- SL grants that accommodate all pending data: the triggered SL-BSRs may be cancelled
 (`cancel`, the choice of the UE); the pending SR is cancelled. -/
@@ -242,14 +299,15 @@ def slBsrHandle (cfg : SlBsrConfig) (ctx : TCtx SlBsrTimer) (s : SlBsrState) :
     else ({ s with hasData := true }, [], [])
   | .input .paddingFits => ({ s with padding := true }, [], [])
   | .input (.setHasData b d) => ({ s with hasData := b, topDelayApplied := d }, [], [])
-  | .input (.evaluate avail acc mapOk allTrunc) =>
+  | .input (.evaluate avail acc m scs duration allTrunc) =>
     let gen := slBsrGenerate s avail acc
     (s, if gen.isSome then slBsrGenerateCmds cfg allTrunc else [],
       (match gen with | some k => [.generate k] | none => []) ++
-      (if slBsrSrNeeded s.regular (ctx.timers.isRunning .srDelay) avail acc mapOk then
+      (if slBsrSrNeeded s.regular (ctx.timers.isRunning .srDelay) avail acc m scs duration then
         [.triggerSr] else []))
   | .input .newDataGrant => (s, slBsrNewGrantCmds cfg, [])
-  | .input .pduWithBsr => ((slBsrOnPdu s).1, [], (slBsrOnPdu s).2)
+  | .input (.pduWithBsr covers since) =>
+    ((slBsrOnPdu s covers since).1, [], (slBsrOnPdu s covers since).2)
   | .input (.grantFitsAllData cancel) =>
     ((slBsrOnGrantFits s cancel).1, [], (slBsrOnGrantFits s cancel).2)
   | .input .rrcMode2 => slBsrOnMode2 s
@@ -267,12 +325,12 @@ def SlBsrMachine (cfg : SlBsrConfig) : TimedMachine SlBsrState SlBsrInput SlBsrO
 /-- A MAC PDU contains at most one SL-BSR MAC CE: the evaluation generates at most one. -/
 @[req "REQ-38321-5.22.1.6-018"]
 theorem slBsr_atMostOne (cfg : SlBsrConfig) (ctx : TCtx SlBsrTimer) (s : SlBsrState)
-    (a b c d : Bool) :
-    ((slBsrHandle cfg ctx s (.input (.evaluate a b c d))).2.2.filter
+    (a b d : Bool) (m : SlBsrMapping) (scs duration : Nat) :
+    ((slBsrHandle cfg ctx s (.input (.evaluate a b m scs duration d))).2.2.filter
       (fun o => match o with | .generate _ => true | _ => false)).length ≤ 1 := by
   simp only [slBsrHandle]
   cases slBsrGenerate s a b <;>
-    cases slBsrSrNeeded s.regular (ctx.timers.isRunning .srDelay) a b c <;> simp
+    cases slBsrSrNeeded s.regular (ctx.timers.isRunning .srDelay) a b m scs duration <;> simp
 
 /-- A triggered Regular or Periodic SL-BSR is never reported as a padding SL-BSR. -/
 theorem slBsr_regular_over_padding (s : SlBsrState) (a b : Bool)
@@ -336,10 +394,20 @@ def slBsrCeBytes (n : Nat) : Nat := 2 * n + (if 2 * n < 256 then 2 else 3)
 decreasing order of the highest priority of their channels with data (clause 6.1.3.33). The list
 is the prioritized LCGs for the report of clause 5.22.1.6 that prioritizes the SL-BSR, and all the
 LCGs with data otherwise. -/
-@[req "REQ-38321-5.22.1.6-010" "REQ-38321-5.22.1.6-012"]
+@[req "REQ-38321-5.22.1.6-012"]
 def slTruncatedLcgs {α : Type} (lcgs : List α) (availBytes : Nat) : List α :=
   lcgs.take (((List.range (lcgs.length + 1)).filter
     fun n => decide (slBsrCeBytes n ≤ availBytes)).getLastD 0)
+
+/-- The LCGs reported for a format: all of them, or as many as fit, taken from the prioritized
+ones only when the SL-BSR is truncated because it could not carry all of those. -/
+@[req "REQ-38321-5.22.1.6-010"]
+def slBsrReportedLcgs {α : Type} (f : SlBsrFormat) (prioritized : α → Bool) (lcgs : List α)
+    (availBytes : Nat) : List α :=
+  match f with
+  | .allLcgs => lcgs
+  | .truncatedPrioritized => slTruncatedLcgs (lcgs.filter prioritized) availBytes
+  | .truncated => slTruncatedLcgs lcgs availBytes
 
 /-! ## Latency-bound reports: SL-CSI reporting and SL-IUC information (5.22.1.7, 5.22.1.10.1) -/
 

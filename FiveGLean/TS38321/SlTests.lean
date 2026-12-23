@@ -323,11 +323,11 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slBsrRegularTrigger 4 [3, 5] == false
 #guard slBsrRegularTrigger 4 [] == true
 -- Regular SL-BSR without UL resources triggers an SR; with resources it is generated and the timers start.
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false true false)]).2 == [.triggerSr]
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true true false)]).2
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false)]).2
   == [.generate .regular]
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true true false),
-    .input .pduWithBsr]).2 == [.generate .regular, .cancelSr]
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false),
+    .input (.pduWithBsr true {})]).2 == [.generate .regular, .cancelSr]
 -- The SR is cancelled (mandatory) when the grant fits all data; the SL-BSRs only if the UE chooses.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData false)]).2 == [.cancelSr]
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData true)]).2 == [.cancelSr]
@@ -340,11 +340,11 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slMonitorSci (Timers.empty : Timers SlDrxTimer) {} true == true
 #guard slMonitorSci (Timers.empty : Timers SlDrxTimer) {} false == false
 -- With the delay timer applied and running no SR is sent.
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .input (.evaluate false false true false)]).2 == []
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .input (.evaluate false false {} 0 0 false)]).2 == []
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .tick, .tick, .tick, .tick,
-    .input (.evaluate false false true false)]).2 == [.triggerSr]
+    .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
 -- Mode 2 cancels all.
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input .rrcMode2, .input (.evaluate true true true false)]).2
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input .rrcMode2, .input (.evaluate true true {} 0 0 false)]).2
   == [.cancelSr]
 #guard slBsrFormat false false true false 100 80 50 == .allLcgs
 #guard slBsrFormat false false true false 60 80 50 == .truncated
@@ -355,9 +355,31 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slTruncatedLcgs [1, 2, 3] 7 == [1, 2]
 #guard slTruncatedLcgs [1, 2, 3] 3 == []
 #guard slBsrFormat true false false false 90 80 50 == .allLcgs
-#guard slSrCancelled .slBsr .pduWithCe == true
-#guard slSrCancelled .csiReport .csiLatencyCancel == true
-#guard slSrCancelled .lbtFailure .grantAccommodates == false
+-- SL SR cancellation: a BSR SR needs a CE covering the last trigger and an SR raised before the
+-- assembly; each cancelled SR stops its own prohibit timer.
+def srPend : List SlSr :=
+  [{ trigger := .slBsr, prohibitTimer := 1 }, { trigger := .lbtFailure, prohibitTimer := 2 },
+   { trigger := .slBsr, beforeAssembly := false, prohibitTimer := 3 }]
+#guard (slSrOnPdu srPend [(.slBsr, true)] false).stoppedTimers == [1]
+#guard (slSrOnPdu srPend [(.slBsr, false)] false).stoppedTimers == []
+#guard (slSrOnPdu srPend [(.lbtFailure, false)] false).stoppedTimers == [2]
+#guard (slSrOnPdu srPend [] true).stoppedTimers == [2]
+def srCsi : List SlSr := [{ trigger := .csiReport, dest := 7, prohibitTimer := 4 }]
+#guard (slSrOnGrant srCsi { csiTriggered := [7], csiCeFits := [7] }).stoppedTimers == [4]
+#guard (slSrOnGrant srCsi { csiCeFits := [7] }).stoppedTimers == []
+#guard (slSrOnGrant srCsi { csiTriggered := [7], csiCeFits := [8] }).pending == srCsi
+#guard (slSrOnGrant srCsi { csiLate := [7] }).pending == []
+#guard (slSrOnGrant srPend { allDataFits := true }).stoppedTimers == [1, 3]
+-- SL-BSR cancellation and SR trigger conditions.
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false),
+  .input (.pduWithBsr false {})]).1.st.regular == true
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false),
+  .input (.pduWithBsr true { regular := true })]).1.st.regular == true
+#guard slBsrSrNeeded true false true true {} 1 4 == false
+#guard slBsrSrNeeded true false true true { allowedScs := some [0] } 1 4 == true
+#guard slBsrSrNeeded true false true true { maxPuschDuration := some 2 } 1 4 == true
+#guard slBsrReportedLcgs .truncatedPrioritized (fun n : Nat => n == 2) [1, 2, 3] 8 == [2]
+#guard slBsrReportedLcgs .truncated (fun n : Nat => n == 2) [1, 2, 3] 8 == [1, 2, 3]
 #guard slLbtSrNeedsRa false == true
 
 def csiM := (SlCsiMachine 20 true).toMachine .canonical
