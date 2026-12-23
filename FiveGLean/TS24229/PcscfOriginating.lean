@@ -203,15 +203,26 @@ def initialRoute (static : Bool) (icscf own : String) (serviceRoute route : List
   let route := if route.head? = some own then route.tail else route
   if static then .forward (icscf :: route) else verifyRoute serviceRoute route replace
 
-@[req "REQ-24229-5.2.6.3.3-005" "REQ-24229-5.2.6.3.3-006" "REQ-24229-5.2.6.3.7-001"
-  "REQ-24229-5.2.6.3.7-002"]
+@[req "REQ-24229-5.2.6.3.7-001" "REQ-24229-5.2.6.3.7-002" "REQ-24229-5.2.6.3.7-003"]
 def standaloneRoute (static : Bool) (icscf own : String) (serviceRoute route : List String)
     (replace : Bool) : RouteOutcome :=
   initialRoute static icscf own serviceRoute route replace
 
+/-- A preloaded route that does not match is rejected with 400, or replaced by the
+Service-Route list. -/
+@[req "REQ-24229-5.2.6.3.3-005" "REQ-24229-5.2.6.3.3-006"]
+theorem verifyRoute_mismatch (e r : List String) (h : r ≠ e) :
+    verifyRoute e r false = .reject400 ∧ verifyRoute e r true = .forward e := by
+  simp [verifyRoute, h]
+
+@[req "REQ-24229-5.2.6.3.7-004" "REQ-24229-5.2.6.3.7-005" "REQ-24229-5.2.6.3.7-006"]
+theorem standaloneRoute_mismatch (icscf own : String) (sr r : List String)
+    (hh : r.head? ≠ some own) (h : r ≠ sr) :
+    standaloneRoute false icscf own sr r false = .reject400 ∧
+      standaloneRoute false icscf own sr r true = .forward sr := by
+  simp [standaloneRoute, initialRoute, verifyRoute, hh, h]
+
 /-- The second entry: the ATCF used for the registration, else an IBCF when required. -/
-@[req "REQ-24229-5.2.6.3.7-003" "REQ-24229-5.2.6.3.7-004" "REQ-24229-5.2.6.3.7-005"
-  "REQ-24229-5.2.6.3.7-006"]
 def extraHop (atcf ibcf : Option String) (visited ibcfRequired : Bool)
     (route : List String) : List String :=
   match atcf with
@@ -280,14 +291,18 @@ def assertIdentities (privileged : Bool) (parties : Parties) (displayName : Opti
 def originatingVector (icid network : String) (feAddr : Option String) : Header :=
   { name := "P-Charging-Vector", value := "",
     params := [pv "icid-value" icid, pv "orig-ioi" network] ++
-      (feAddr.map (pv "fe-addr")).toList }
+      (feAddr.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
 
-@[req "REQ-24229-5.2.6.3.7-010" "REQ-24229-5.2.6.3.7-011" "REQ-24229-5.2.6.3.11-007"
-  "REQ-24229-5.2.6.3.11-008"]
+@[req "REQ-24229-5.2.6.3.7-010" "REQ-24229-5.2.6.3.11-007" "REQ-24229-5.2.6.3.11-008"]
 theorem originatingVector_ioi (i n : String) (f : Option String) :
     (originatingVector i n f).paramValue? "orig-ioi" = some n ∧
       (originatingVector i n f).hasParam "term-ioi" = false := by
   cases f <;> exact ⟨rfl, rfl⟩
+
+/-- The "fe-addr" element added by local policy. -/
+@[req "REQ-24229-5.2.6.3.7-011" "REQ-24229-5.2.6.3.11-009"]
+theorem originatingVector_feAddr (i n a : String) :
+    (originatingVector i n (some a)).paramValue? "fe-identifier" = some ("fe-addr=" ++ a) := rfl
 
 /-- Contact GRUUs and dialog data saved so that the P-CSCF can release the session. -/
 @[req "REQ-24229-5.2.6.3.3-013" "REQ-24229-5.2.6.3.5-013"]
@@ -391,17 +406,51 @@ def subsequentRoute (dialogs : List PcscfDialog) (dialogId publicId own : String
   inDialogRoute dialogs dialogId publicId own route replace
 
 /-- A request in a dialog uses the icid of the initial request and its sending network. -/
-@[req "REQ-24229-5.2.6.3.5-009" "REQ-24229-5.2.6.3.5-010" "REQ-24229-5.2.6.3.5-011"
-  "REQ-24229-5.2.6.3.5-012"]
 def inDialogVector (d : PcscfDialog) (network : String) : Header :=
   originatingVector d.icid network none
 
-@[req "REQ-24229-5.2.6.3.5-014" "REQ-24229-5.2.6.3.5-015" "REQ-24229-5.2.6.3.5-016"
-  "REQ-24229-5.2.6.3.9-008"]
+/-- A request of a dialog that passes has its Route replaced by the reversed Record-Route list
+of the dialog. -/
+@[req "REQ-24229-5.2.6.3.9-008"]
+theorem subsequentRoute_replaced (ds : List PcscfDialog) (i p o : String) (r l : List String)
+    (b : Bool) (h : subsequentRoute ds i p o r b = .forward l) :
+    ∃ d ∈ ds, l = dialogRoute o d.recordRoute := by
+  obtain ⟨d, hd, _, hl⟩ := inDialogRoute_forward ds i p o r l b h
+  exact ⟨d, hd, hl⟩
+
+/-- The Via entry the P-CSCF adds to a request of a dialog: its FQDN or IP address. -/
+def inDialogVia (host : String) (m : Msg) : Msg :=
+  { m with headers := hdr "Via" host :: m.headers }
+
+@[req "REQ-24229-5.2.6.3.5-009" "REQ-24229-5.2.6.3.5-010" "REQ-24229-5.2.6.3.5-011"]
+theorem inDialogVia_top (host : String) (m : Msg) :
+    (inDialogVia host m).values "Via" = host :: m.values "Via" := by
+  simp [inDialogVia, Msg.values, Msg.all, hdr]
+
+/-- The Feature-Caps inserted in the initial request are inserted again into a target refresh
+request forwarded in the same direction. -/
+def refreshFeatureCaps (inserted : List Header) (sameDirection : Bool) (m : Msg) : Msg :=
+  if sameDirection then m.add inserted else m
+
+@[req "REQ-24229-5.2.6.3.5-014"]
+theorem refreshFeatureCaps_same (l : List Header) (m : Msg) :
+    ∀ h ∈ l, h ∈ (refreshFeatureCaps l true m).headers := by
+  intro h hh
+  simp [refreshFeatureCaps, Msg.add, hh]
+
+/-- The charging vector of a request of a dialog carries no "term-ioi". -/
+@[req "REQ-24229-5.2.6.3.5-016" "REQ-24229-5.2.6.3.9-011"]
+theorem inDialogVector_noTerm (d : PcscfDialog) (n : String) :
+    (inDialogVector d n).hasParam "term-ioi" = false := rfl
+
+@[req "REQ-24229-5.2.6.3.9-009" "REQ-24229-5.2.6.3.9-010"]
+theorem inDialogVector_subsequent (d : PcscfDialog) (n : String) :
+    (inDialogVector d n).paramValue? "icid-value" = some d.icid ∧
+      (inDialogVector d n).paramValue? "orig-ioi" = some n := ⟨rfl, rfl⟩
+
 def onTargetRefresh (d : PcscfDialog) (contact : String) (cseq : Nat) : PcscfDialog :=
   { d with contact := some contact, cseq := some cseq }
 
-@[req "REQ-24229-5.2.6.3.9-009" "REQ-24229-5.2.6.3.9-010" "REQ-24229-5.2.6.3.9-011"]
 def onSubsequent (d : PcscfDialog) (cseq : Nat) : PcscfDialog := { d with cseq := some cseq }
 
 /-! ## Unknown methods outside a dialog (clause 5.2.6.3.11) -/
@@ -415,12 +464,11 @@ def unknownMethodRoute (serviceRoute route : List String) (replace : Bool) : Rou
   else .reject400
 
 /-- The other steps are those of a stand-alone request. -/
-@[req "REQ-24229-5.2.6.3.11-005" "REQ-24229-5.2.6.3.11-006" "REQ-24229-5.2.6.3.11-009"
-  "REQ-24229-5.2.6.3.11-010"]
+@[req "REQ-24229-5.2.6.3.11-005" "REQ-24229-5.2.6.3.11-006"]
 def unknownMethodHops (atcf ibcf : Option String) (visited ibcfRequired : Bool)
     (route : List String) : List String := extraHop atcf ibcf visited ibcfRequired route
 
-@[req "REQ-24229-5.2.6.3.11-011"]
+@[req "REQ-24229-5.2.6.3.11-010" "REQ-24229-5.2.6.3.11-011"]
 def unknownMethodFailure (try_ : String → Attempt) (icscfs : List String) : Nat ⊕ String :=
   forwardTo try_ icscfs
 
@@ -432,7 +480,7 @@ def unknownMethodFailure (try_ : String → Attempt) (icscfs : List String) : Na
 
 /-! ## Charging of in-dialog requests, restoration action and per URI checks -/
 
-@[req "REQ-24229-5.2.6.3.5-017"]
+@[req "REQ-24229-5.2.6.3.5-015" "REQ-24229-5.2.6.3.5-017"]
 theorem inDialogVector_params (d : PcscfDialog) (n : String) :
     (inDialogVector d n).paramValue? "icid-value" = some d.icid ∧
       (inDialogVector d n).paramValue? "orig-ioi" = some n := ⟨rfl, rfl⟩
