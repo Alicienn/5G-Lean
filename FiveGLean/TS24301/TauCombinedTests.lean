@@ -64,7 +64,8 @@ open FiveGLean.TS24301.Attach
 #guard (csfbOnAbnormal true true true).proceedMmCc
 
 -- Combined reject
-#guard mmeCombinedRejectCause10 true true == some 10
+#guard mmeCombinedRejectCause10 2 0 == some 10
+#guard mmeCombinedRejectCause10 1 1 == none && mmeCombinedRejectCause10 0 0 == none
 #guard mmeCombinedRejectCause true false false false == some 22
 #guard mmeCombinedRejectCause false true false false == some 9
 #guard (combinedRejectEffect 8 { integrityOk := true } {}).extra.usimInvalidNonEps

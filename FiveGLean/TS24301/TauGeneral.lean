@@ -205,7 +205,8 @@ def tauOldGutiKind (followsMsbRule msbMapped : Bool) (oldGutiType : GutiType) : 
 /-- An MME configured to do so may skip authentication, even without an EPS security context, for
 a UE that only has a PDN connection for emergency bearer services or RLOS. -/
 @[req "REQ-24301-5.5.3.2.3-003"]
-def mmeMaySkipAuthentication (configuredToSkip onlyEmergencyOrRlosPdn : Bool) : Bool :=
+def mmeMaySkipAuthentication (configuredToSkip onlyEmergencyOrRlosPdn _contextAvailable : Bool) :
+    Bool :=
   configuredToSkip && onlyEmergencyOrRlosPdn
 
 /-- The GUTI provided has a PLMN different from the selected PLMN of the target cell. -/

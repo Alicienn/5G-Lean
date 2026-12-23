@@ -92,8 +92,8 @@ def nothingPending (f : FallbackCtx) : Bool := !f.csfb && !f.onex && !f.emergenc
 
 /-- Network side: the MME rejects with cause #10 after locally deactivating all the bearers. -/
 @[req "REQ-24301-5.5.3.3.5-002"]
-def mmeCombinedRejectCause10 (deactivatedLocally noActiveBearerRemains : Bool) : Option Nat :=
-  if deactivatedLocally && noActiveBearerRemains then some 10 else none
+def mmeCombinedRejectCause10 (deactivatedBearers remainingActiveBearers : Nat) : Option Nat :=
+  if deactivatedBearers > 0 && remainingActiveBearers == 0 then some 10 else none
 
 /-- Network side: cause #22 with T3346 for congestion control or the service gap timer, cause
 #9 for N1 to S1 change without N26, cause #31 for CIoT redirection. -/
