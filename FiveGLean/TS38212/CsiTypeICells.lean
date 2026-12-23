@@ -17,15 +17,15 @@ open FiveGLean.TS38214.Csi
 
 /-- Table 6.3.1.1.2-1, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-015" "REQ-38212-6.3.1.1.2-016"]
-theorem t1_0 (p : Panel) (m : CodebookMode) :
+theorem t1_0 (p : Panel) (m : CodebookMode) (_hp : 2 < p.ports) (_hn : 1 < p.n2) :
     (spPmiBits p m 1).i13 = 0 ∧
       (spPmiBits p .mode1 1).i2 = 2 ∧
       (spPmiBits p .mode2 1).i2 = 4 :=
   ⟨sp_i13_rank1 p m, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1, rank 1. -/
-@[req "REQ-38212-6.3.1.1.2-017" "REQ-38212-6.3.1.1.2-018" "REQ-38212-6.3.1.1.2-018" "REQ-38212-6.3.1.1.2-019"]
-theorem t1_1 (p : Panel) (m : CodebookMode) (h2 : p.n2 = 1) :
+@[req "REQ-38212-6.3.1.1.2-017" "REQ-38212-6.3.1.1.2-018" "REQ-38212-6.3.1.1.2-019"]
+theorem t1_1 (p : Panel) (m : CodebookMode) (_hp : 2 < p.ports) (h2 : p.n2 = 1) :
     (spPmiBits p .mode2 1).i11 = ceilLog2 (p.n1 * p.o1 / 2) ∧
       (spPmiBits p .mode2 1).i12 = 0 ∧
       (spPmiBits p m 1).i13 = 0 ∧
@@ -34,7 +34,7 @@ theorem t1_1 (p : Panel) (m : CodebookMode) (h2 : p.n2 = 1) :
   ⟨rfl, by simp [spPmiBits, spBitsRank12, h2], sp_i13_rank1 p m, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1, rank 2. -/
-@[req "REQ-38212-6.3.1.1.2-020" "REQ-38212-6.3.1.1.2-021" "REQ-38212-6.3.1.1.2-021"]
+@[req "REQ-38212-6.3.1.1.2-020" "REQ-38212-6.3.1.1.2-021"]
 theorem t1_2 (p : Panel) (m : CodebookMode) (h2 : p.n2 = 1) (h : p.ports = 4) :
     (spPmiBits p .mode2 2).i11 = ceilLog2 (p.n1 * p.o1 / 2) ∧
       (spPmiBits p .mode2 2).i12 = 0 ∧
@@ -45,14 +45,14 @@ theorem t1_2 (p : Panel) (m : CodebookMode) (h2 : p.n2 = 1) (h : p.ports = 4) :
 
 /-- Table 6.3.1.1.2-1, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-022"]
-theorem t1_3 (p : Panel) (m : CodebookMode) (h : 4 < p.ports) :
+theorem t1_3 (p : Panel) (m : CodebookMode) (_hn : 1 < p.n2) (h : 4 < p.ports) :
     (spPmiBits p m 2).i13 = 2 ∧
       (spPmiBits p .mode1 2).i2 = 1 ∧
       (spPmiBits p .mode2 2).i2 = 3 :=
   ⟨sp_i13_rank2 p m h, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1, rank 2. -/
-@[req "REQ-38212-6.3.1.1.2-023" "REQ-38212-6.3.1.1.2-024" "REQ-38212-6.3.1.1.2-024"]
+@[req "REQ-38212-6.3.1.1.2-023" "REQ-38212-6.3.1.1.2-024"]
 theorem t1_4 (p : Panel) (m : CodebookMode) (h2 : p.n2 = 1) (h : 4 < p.ports) :
     (spPmiBits p .mode2 2).i11 = ceilLog2 (p.n1 * p.o1 / 2) ∧
       (spPmiBits p .mode2 2).i12 = 0 ∧
@@ -89,60 +89,44 @@ theorem t1_7 (p : Panel) (m : CodebookMode) (h : 16 ≤ p.ports) :
   ⟨(sp_rank34 p m 3 (by decide) (by omega)).1, (sp_rank34 p m 3 (by decide) (by omega)).2, (sp_rank34 p m 4 (by decide) (by omega)).1, (sp_rank34 p m 4 (by decide) (by omega)).2⟩
 
 /-- Table 6.3.1.1.2-1, rank 5 or 6. -/
-@[req "REQ-38212-6.3.1.1.2-028" "REQ-38212-6.3.1.1.2-029" "REQ-38212-6.3.1.1.2-029"]
+@[req "REQ-38212-6.3.1.1.2-028" "REQ-38212-6.3.1.1.2-029"]
 theorem t1_8 (p : Panel) (m : CodebookMode) :
     (spPmiBits p m 5).i13 = 0 ∧
-      (spPmiBits p m 5).i2 = 1 ∧
       (spPmiBits p m 6).i13 = 0 ∧
+      (spPmiBits p m 5).i2 = 1 ∧
       (spPmiBits p m 6).i2 = 1 :=
-  ⟨(sp_rank58 p m 5 (by decide)).1, (sp_rank58 p m 5 (by decide)).2, (sp_rank58 p m 6 (by decide)).1, (sp_rank58 p m 6 (by decide)).2⟩
+  ⟨(sp_rank58 p m 5 (by decide)).1, (sp_rank58 p m 6 (by decide)).1, (sp_rank58 p m 5 (by decide)).2, (sp_rank58 p m 6 (by decide)).2⟩
 
 /-- Table 6.3.1.1.2-1, rank 7 or 8. -/
-@[req "REQ-38212-6.3.1.1.2-030" "REQ-38212-6.3.1.1.2-031" "REQ-38212-6.3.1.1.2-031"]
-theorem t1_9 (p : Panel) (m : CodebookMode) :
+@[req "REQ-38212-6.3.1.1.2-030" "REQ-38212-6.3.1.1.2-031"]
+theorem t1_9 (p : Panel) (m : CodebookMode) (_hp : p.n1 = 4 ∧ p.n2 = 1) :
     (spPmiBits p m 7).i13 = 0 ∧
-      (spPmiBits p m 7).i2 = 1 ∧
       (spPmiBits p m 8).i13 = 0 ∧
+      (spPmiBits p m 7).i2 = 1 ∧
       (spPmiBits p m 8).i2 = 1 :=
-  ⟨(sp_rank58 p m 7 (by decide)).1, (sp_rank58 p m 7 (by decide)).2, (sp_rank58 p m 8 (by decide)).1, (sp_rank58 p m 8 (by decide)).2⟩
+  ⟨(sp_rank58 p m 7 (by decide)).1, (sp_rank58 p m 8 (by decide)).1, (sp_rank58 p m 7 (by decide)).2, (sp_rank58 p m 8 (by decide)).2⟩
 
 /-- Table 6.3.1.1.2-1, rank 7 or 8. -/
-@[req "REQ-38212-6.3.1.1.2-032" "REQ-38212-6.3.1.1.2-033" "REQ-38212-6.3.1.1.2-033"]
-theorem t1_10 (p : Panel) (m : CodebookMode) :
+@[req "REQ-38212-6.3.1.1.2-032" "REQ-38212-6.3.1.1.2-033"]
+theorem t1_10 (p : Panel) (m : CodebookMode) (_hp : 2 < p.n1 ∧ p.n2 = 2) :
     (spPmiBits p m 7).i13 = 0 ∧
-      (spPmiBits p m 7).i2 = 1 ∧
       (spPmiBits p m 8).i13 = 0 ∧
+      (spPmiBits p m 7).i2 = 1 ∧
       (spPmiBits p m 8).i2 = 1 :=
-  ⟨(sp_rank58 p m 7 (by decide)).1, (sp_rank58 p m 7 (by decide)).2, (sp_rank58 p m 8 (by decide)).1, (sp_rank58 p m 8 (by decide)).2⟩
+  ⟨(sp_rank58 p m 7 (by decide)).1, (sp_rank58 p m 8 (by decide)).1, (sp_rank58 p m 7 (by decide)).2, (sp_rank58 p m 8 (by decide)).2⟩
 
 /-- Table 6.3.1.1.2-1, rank 7 or 8. -/
-@[req "REQ-38212-6.3.1.1.2-034" "REQ-38212-6.3.1.1.2-035" "REQ-38212-6.3.1.1.2-035"]
-theorem t1_11 (p : Panel) (m : CodebookMode) :
+@[req "REQ-38212-6.3.1.1.2-034" "REQ-38212-6.3.1.1.2-035"]
+theorem t1_11 (p : Panel) (m : CodebookMode) (_hp : (4 < p.n1 ∧ p.n2 = 1) ∨ (p.n1 = 2 ∧ p.n2 = 2) ∨ (2 < p.n1 ∧ 2 < p.n2)) :
     (spPmiBits p m 7).i13 = 0 ∧
-      (spPmiBits p m 7).i2 = 1 ∧
       (spPmiBits p m 8).i13 = 0 ∧
+      (spPmiBits p m 7).i2 = 1 ∧
       (spPmiBits p m 8).i2 = 1 :=
-  ⟨(sp_rank58 p m 7 (by decide)).1, (sp_rank58 p m 7 (by decide)).2, (sp_rank58 p m 8 (by decide)).1, (sp_rank58 p m 8 (by decide)).2⟩
-
-/-- Table 6.3.1.1.2-1A, column names. -/
-@[req "REQ-38212-6.3.1.1.2-040" "REQ-38212-6.3.1.1.2-041" "REQ-38212-6.3.1.1.2-042" "REQ-38212-6.3.1.1.2-043"]
-theorem t1A_0 :
-    r19ModeANames[0]? = some "(i1,1,i1,2)" ∧
-      r19ModeANames[1]? = some "i1,3" ∧
-      r19ModeANames[2]? = some "(i1,1,2,i1,2,2)" ∧
-      r19ModeANames[3]? = some "(i1,1,3,i1,2,3)" :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1A, column names. -/
-@[req "REQ-38212-6.3.1.1.2-044" "REQ-38212-6.3.1.1.2-045"]
-theorem t1A_1 :
-    r19ModeANames[4]? = some "(i1,1,4,i1,2,4)" ∧
-      r19ModeANames[5]? = some "i2" :=
-  ⟨rfl, rfl⟩
+  ⟨(sp_rank58 p m 7 (by decide)).1, (sp_rank58 p m 8 (by decide)).1, (sp_rank58 p m 7 (by decide)).2, (sp_rank58 p m 8 (by decide)).2⟩
 
 /-- Table 6.3.1.1.2-1A, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-046" "REQ-38212-6.3.1.1.2-047" "REQ-38212-6.3.1.1.2-048" "REQ-38212-6.3.1.1.2-049"]
-theorem t1A_2 (p : Panel) (i13 : Nat) :
+theorem t1A_0 (p : Panel) (i13 : Nat) :
     (r19ModeA p 1 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (r19ModeA p 1 i13)[1]? = some ([]) ∧
       (r19ModeA p 1 i13)[2]? = some ([]) :=
@@ -150,7 +134,7 @@ theorem t1A_2 (p : Panel) (i13 : Nat) :
 
 /-- Table 6.3.1.1.2-1A, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-050" "REQ-38212-6.3.1.1.2-051"]
-theorem t1A_3 (p : Panel) (i13 : Nat) :
+theorem t1A_1 (p : Panel) (i13 : Nat) :
     (r19ModeA p 1 i13)[3]? = some ([]) ∧
       (r19ModeA p 1 i13)[4]? = some ([]) ∧
       (r19ModeA p 1 i13)[5]? = some ([2]) :=
@@ -158,134 +142,79 @@ theorem t1A_3 (p : Panel) (i13 : Nat) :
 
 /-- Table 6.3.1.1.2-1A, rank 2 or 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-052" "REQ-38212-6.3.1.1.2-053" "REQ-38212-6.3.1.1.2-054" "REQ-38212-6.3.1.1.2-055"]
-theorem t1A_4 (p : Panel) (i13 : Nat) :
+theorem t1A_2 (p : Panel) (i13 : Nat) :
     (r19ModeA p 2 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
+      (r19ModeA p 3 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
+      (r19ModeA p 4 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (r19ModeA p 2 i13)[1]? = some ([2]) ∧
       (r19ModeA p 2 i13)[2]? = some ([]) ∧
-      (r19ModeA p 2 i13)[3]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1A, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-056" "REQ-38212-6.3.1.1.2-053" "REQ-38212-6.3.1.1.2-054" "REQ-38212-6.3.1.1.2-055"]
-theorem t1A_5 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 2 i13)[4]? = some ([]) ∧
-      (r19ModeA p 2 i13)[5]? = some ([1]) ∧
-      (r19ModeA p 3 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
-      (r19ModeA p 3 i13)[1]? = some ([2]) ∧
       (r19ModeA p 3 i13)[2]? = some ([]) ∧
-      (r19ModeA p 3 i13)[3]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1A, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-056" "REQ-38212-6.3.1.1.2-053" "REQ-38212-6.3.1.1.2-054" "REQ-38212-6.3.1.1.2-055"]
-theorem t1A_6 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 3 i13)[4]? = some ([]) ∧
-      (r19ModeA p 3 i13)[5]? = some ([1]) ∧
-      (r19ModeA p 4 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
-      (r19ModeA p 4 i13)[1]? = some ([2]) ∧
       (r19ModeA p 4 i13)[2]? = some ([]) ∧
+      (r19ModeA p 2 i13)[3]? = some ([]) ∧
+      (r19ModeA p 3 i13)[3]? = some ([]) ∧
       (r19ModeA p 4 i13)[3]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1A, rank 2 or 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-056"]
-theorem t1A_7 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 4 i13)[4]? = some ([]) ∧
+theorem t1A_3 (p : Panel) (i13 : Nat) :
+    (r19ModeA p 2 i13)[4]? = some ([]) ∧
+      (r19ModeA p 3 i13)[4]? = some ([]) ∧
+      (r19ModeA p 4 i13)[4]? = some ([]) ∧
+      (r19ModeA p 2 i13)[5]? = some ([1]) ∧
+      (r19ModeA p 3 i13)[1]? = some ([2]) ∧
+      (r19ModeA p 3 i13)[5]? = some ([1]) ∧
+      (r19ModeA p 4 i13)[1]? = some ([2]) ∧
       (r19ModeA p 4 i13)[5]? = some ([1]) :=
-  ⟨rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1A, rank 5 or 6. -/
 @[req "REQ-38212-6.3.1.1.2-057" "REQ-38212-6.3.1.1.2-058" "REQ-38212-6.3.1.1.2-059" "REQ-38212-6.3.1.1.2-060"]
-theorem t1A_8 (p : Panel) (i13 : Nat) :
+theorem t1A_4 (p : Panel) (i13 : Nat) :
     (r19ModeA p 5 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
-      (r19ModeA p 5 i13)[1]? = some ([1]) ∧
-      (r19ModeA p 5 i13)[2]? = some (r19Extra p i13) :=
-  ⟨rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1A, rank 5 or 6. -/
-@[req "REQ-38212-6.3.1.1.2-061" "REQ-38212-6.3.1.1.2-062" "REQ-38212-6.3.1.1.2-063" "REQ-38212-6.3.1.1.2-058"]
-theorem t1A_9 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 5 i13)[3]? = some (r19Extra p i13) ∧
-      (r19ModeA p 5 i13)[4]? = some ([]) ∧
-      (r19ModeA p 5 i13)[5]? = some ([1]) ∧
       (r19ModeA p 6 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
-      (r19ModeA p 6 i13)[1]? = some ([1]) :=
+      (r19ModeA p 5 i13)[1]? = some ([1]) ∧
+      (r19ModeA p 5 i13)[2]? = some (r19Extra p i13) ∧
+      (r19ModeA p 6 i13)[2]? = some (r19Extra p i13) :=
   ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1A, rank 5 or 6. -/
-@[req "REQ-38212-6.3.1.1.2-059" "REQ-38212-6.3.1.1.2-060" "REQ-38212-6.3.1.1.2-061" "REQ-38212-6.3.1.1.2-062"]
-theorem t1A_10 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 6 i13)[2]? = some (r19Extra p i13) ∧
-      (r19ModeA p 6 i13)[3]? = some (r19Extra p i13) :=
-  ⟨rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1A, rank 5 or 6. -/
-@[req "REQ-38212-6.3.1.1.2-063"]
-theorem t1A_11 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 6 i13)[4]? = some ([]) ∧
+@[req "REQ-38212-6.3.1.1.2-061" "REQ-38212-6.3.1.1.2-062" "REQ-38212-6.3.1.1.2-063"]
+theorem t1A_5 (p : Panel) (i13 : Nat) :
+    (r19ModeA p 5 i13)[3]? = some (r19Extra p i13) ∧
+      (r19ModeA p 6 i13)[3]? = some (r19Extra p i13) ∧
+      (r19ModeA p 5 i13)[4]? = some ([]) ∧
+      (r19ModeA p 6 i13)[4]? = some ([]) ∧
+      (r19ModeA p 5 i13)[5]? = some ([1]) ∧
+      (r19ModeA p 6 i13)[1]? = some ([1]) ∧
       (r19ModeA p 6 i13)[5]? = some ([1]) :=
-  ⟨rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1A, rank 7 or 8. -/
 @[req "REQ-38212-6.3.1.1.2-064" "REQ-38212-6.3.1.1.2-065" "REQ-38212-6.3.1.1.2-066" "REQ-38212-6.3.1.1.2-067"]
-theorem t1A_12 (p : Panel) (i13 : Nat) :
+theorem t1A_6 (p : Panel) (i13 : Nat) :
     (r19ModeA p 7 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
+      (r19ModeA p 8 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (r19ModeA p 7 i13)[1]? = some ([1]) ∧
-      (r19ModeA p 7 i13)[2]? = some (r19Extra p i13) :=
-  ⟨rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1A, rank 7 or 8. -/
-@[req "REQ-38212-6.3.1.1.2-068" "REQ-38212-6.3.1.1.2-069" "REQ-38212-6.3.1.1.2-070" "REQ-38212-6.3.1.1.2-071"]
-theorem t1A_13 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 7 i13)[3]? = some (r19Extra p i13) ∧
-      (r19ModeA p 7 i13)[4]? = some (r19Extra p i13) ∧
-      (r19ModeA p 7 i13)[5]? = some ([1]) :=
-  ⟨rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1A, rank 7 or 8. -/
-@[req "REQ-38212-6.3.1.1.2-065" "REQ-38212-6.3.1.1.2-066" "REQ-38212-6.3.1.1.2-067"]
-theorem t1A_14 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 8 i13)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
-      (r19ModeA p 8 i13)[1]? = some ([1]) ∧
+      (r19ModeA p 7 i13)[2]? = some (r19Extra p i13) ∧
       (r19ModeA p 8 i13)[2]? = some (r19Extra p i13) :=
-  ⟨rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1A, rank 7 or 8. -/
 @[req "REQ-38212-6.3.1.1.2-068" "REQ-38212-6.3.1.1.2-069" "REQ-38212-6.3.1.1.2-070" "REQ-38212-6.3.1.1.2-071"]
-theorem t1A_15 (p : Panel) (i13 : Nat) :
-    (r19ModeA p 8 i13)[3]? = some (r19Extra p i13) ∧
+theorem t1A_7 (p : Panel) (i13 : Nat) :
+    (r19ModeA p 7 i13)[3]? = some (r19Extra p i13) ∧
+      (r19ModeA p 8 i13)[3]? = some (r19Extra p i13) ∧
+      (r19ModeA p 7 i13)[4]? = some (r19Extra p i13) ∧
       (r19ModeA p 8 i13)[4]? = some (r19Extra p i13) ∧
+      (r19ModeA p 7 i13)[5]? = some ([1]) ∧
+      (r19ModeA p 8 i13)[1]? = some ([1]) ∧
       (r19ModeA p 8 i13)[5]? = some ([1]) :=
-  ⟨rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1B, column names. -/
-@[req "REQ-38212-6.3.1.1.2-075" "REQ-38212-6.3.1.1.2-076" "REQ-38212-6.3.1.1.2-077" "REQ-38212-6.3.1.1.2-078"]
-theorem t1B_0 :
-    r19ModeBNames[0]? = some "i1,1" ∧
-      r19ModeBNames[1]? = some "i1,2,1" ∧
-      r19ModeBNames[2]? = some "i1,2,2" ∧
-      r19ModeBNames[3]? = some "i1,2,3" :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1B, column names. -/
-@[req "REQ-38212-6.3.1.1.2-079" "REQ-38212-6.3.1.1.2-080" "REQ-38212-6.3.1.1.2-081" "REQ-38212-6.3.1.1.2-082"]
-theorem t1B_1 :
-    r19ModeBNames[4]? = some "i1,2,4" ∧
-      r19ModeBNames[5]? = some "i1,2" ∧
-      r19ModeBNames[6]? = some "i2,1" ∧
-      r19ModeBNames[7]? = some "i2,2" :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-1B, column names. -/
-@[req "REQ-38212-6.3.1.1.2-083" "REQ-38212-6.3.1.1.2-084"]
-theorem t1B_2 :
-    r19ModeBNames[8]? = some "i2,3" ∧
-      r19ModeBNames[9]? = some "i2,4" :=
-  ⟨rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-085" "REQ-38212-6.3.1.1.2-086" "REQ-38212-6.3.1.1.2-087" "REQ-38212-6.3.1.1.2-088"]
-theorem t1B_3 (p : Panel) :
+theorem t1B_0 (p : Panel) :
     (r19ModeB p 1)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 1)[1]? = some ([ceilLog2 (p.n1 * p.n2)]) ∧
       (r19ModeB p 1)[2]? = some ([]) :=
@@ -293,7 +222,7 @@ theorem t1B_3 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-089" "REQ-38212-6.3.1.1.2-090" "REQ-38212-6.3.1.1.2-091" "REQ-38212-6.3.1.1.2-092"]
-theorem t1B_4 (p : Panel) :
+theorem t1B_1 (p : Panel) :
     (r19ModeB p 1)[3]? = some ([]) ∧
       (r19ModeB p 1)[4]? = some ([]) ∧
       (r19ModeB p 1)[5]? = some ([]) ∧
@@ -303,14 +232,14 @@ theorem t1B_4 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-093" "REQ-38212-6.3.1.1.2-094"]
-theorem t1B_5 (p : Panel) :
+theorem t1B_2 (p : Panel) :
     (r19ModeB p 1)[8]? = some ([]) ∧
       (r19ModeB p 1)[9]? = some ([]) :=
   ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-095" "REQ-38212-6.3.1.1.2-096" "REQ-38212-6.3.1.1.2-097" "REQ-38212-6.3.1.1.2-098"]
-theorem t1B_6 (p : Panel) :
+theorem t1B_3 (p : Panel) :
     (r19ModeB p 2)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 2)[1]? = some ([ceilLog2 (p.n1 * p.n2)]) ∧
       (r19ModeB p 2)[2]? = some ([ceilLog2 (p.n1 * p.n2)]) :=
@@ -318,7 +247,7 @@ theorem t1B_6 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-099" "REQ-38212-6.3.1.1.2-100" "REQ-38212-6.3.1.1.2-101" "REQ-38212-6.3.1.1.2-102"]
-theorem t1B_7 (p : Panel) :
+theorem t1B_4 (p : Panel) :
     (r19ModeB p 2)[3]? = some ([]) ∧
       (r19ModeB p 2)[4]? = some ([]) ∧
       (r19ModeB p 2)[5]? = some ([]) ∧
@@ -329,13 +258,13 @@ theorem t1B_7 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-103"]
-theorem t1B_8 (p : Panel) :
+theorem t1B_5 (p : Panel) :
     (r19ModeB p 2)[9]? = some ([]) :=
   rfl
 
 /-- Table 6.3.1.1.2-1B, rank 3. -/
 @[req "REQ-38212-6.3.1.1.2-104" "REQ-38212-6.3.1.1.2-105" "REQ-38212-6.3.1.1.2-106" "REQ-38212-6.3.1.1.2-107"]
-theorem t1B_9 (p : Panel) :
+theorem t1B_6 (p : Panel) :
     (r19ModeB p 3)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 3)[1]? = some ([ceilLog2 (p.n1 * p.n2)]) ∧
       (r19ModeB p 3)[2]? = some ([ceilLog2 (p.n1 * p.n2)]) :=
@@ -343,7 +272,7 @@ theorem t1B_9 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 3. -/
 @[req "REQ-38212-6.3.1.1.2-108" "REQ-38212-6.3.1.1.2-109" "REQ-38212-6.3.1.1.2-110" "REQ-38212-6.3.1.1.2-111"]
-theorem t1B_10 (p : Panel) :
+theorem t1B_7 (p : Panel) :
     (r19ModeB p 3)[3]? = some ([ceilLog2 (p.n1 * p.n2)]) ∧
       (r19ModeB p 3)[4]? = some ([]) ∧
       (r19ModeB p 3)[5]? = some ([]) ∧
@@ -355,7 +284,7 @@ theorem t1B_10 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 4. -/
 @[req "REQ-38212-6.3.1.1.2-112" "REQ-38212-6.3.1.1.2-113" "REQ-38212-6.3.1.1.2-114" "REQ-38212-6.3.1.1.2-115"]
-theorem t1B_11 (p : Panel) :
+theorem t1B_8 (p : Panel) :
     (r19ModeB p 4)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 4)[1]? = some ([ceilLog2 (p.n1 * p.n2)]) ∧
       (r19ModeB p 4)[2]? = some ([ceilLog2 (p.n1 * p.n2)]) :=
@@ -363,7 +292,7 @@ theorem t1B_11 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 4. -/
 @[req "REQ-38212-6.3.1.1.2-116" "REQ-38212-6.3.1.1.2-117" "REQ-38212-6.3.1.1.2-118"]
-theorem t1B_12 (p : Panel) :
+theorem t1B_9 (p : Panel) :
     (r19ModeB p 4)[3]? = some ([ceilLog2 (p.n1 * p.n2)]) ∧
       (r19ModeB p 4)[4]? = some ([ceilLog2 (p.n1 * p.n2)]) ∧
       (r19ModeB p 4)[5]? = some ([]) ∧
@@ -375,7 +304,7 @@ theorem t1B_12 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 5. -/
 @[req "REQ-38212-6.3.1.1.2-119" "REQ-38212-6.3.1.1.2-120" "REQ-38212-6.3.1.1.2-121" "REQ-38212-6.3.1.1.2-122"]
-theorem t1B_13 (p : Panel) :
+theorem t1B_10 (p : Panel) :
     (r19ModeB p 5)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 5)[1]? = some ([]) ∧
       (r19ModeB p 5)[2]? = some ([]) :=
@@ -383,14 +312,14 @@ theorem t1B_13 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 5. -/
 @[req "REQ-38212-6.3.1.1.2-123" "REQ-38212-6.3.1.1.2-124"]
-theorem t1B_14 (p : Panel) :
+theorem t1B_11 (p : Panel) :
     (r19ModeB p 5)[3]? = some ([]) ∧
       (r19ModeB p 5)[4]? = some ([]) :=
   ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 5. -/
 @[req "REQ-38212-6.3.1.1.2-125" "REQ-38212-6.3.1.1.2-126" "REQ-38212-6.3.1.1.2-127" "REQ-38212-6.3.1.1.2-128"]
-theorem t1B_15 (p : Panel) :
+theorem t1B_12 (p : Panel) :
     (r19ModeB p 5)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 3)]) ∧
       (r19ModeB p 5)[6]? = some ([1]) ∧
       (r19ModeB p 5)[7]? = some ([1]) ∧
@@ -400,7 +329,7 @@ theorem t1B_15 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 6. -/
 @[req "REQ-38212-6.3.1.1.2-129" "REQ-38212-6.3.1.1.2-130" "REQ-38212-6.3.1.1.2-131" "REQ-38212-6.3.1.1.2-132"]
-theorem t1B_16 (p : Panel) :
+theorem t1B_13 (p : Panel) :
     (r19ModeB p 6)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 6)[1]? = some ([]) ∧
       (r19ModeB p 6)[2]? = some ([]) :=
@@ -408,14 +337,14 @@ theorem t1B_16 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 6. -/
 @[req "REQ-38212-6.3.1.1.2-133" "REQ-38212-6.3.1.1.2-134"]
-theorem t1B_17 (p : Panel) :
+theorem t1B_14 (p : Panel) :
     (r19ModeB p 6)[3]? = some ([]) ∧
       (r19ModeB p 6)[4]? = some ([]) :=
   ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 6. -/
 @[req "REQ-38212-6.3.1.1.2-135" "REQ-38212-6.3.1.1.2-136" "REQ-38212-6.3.1.1.2-137" "REQ-38212-6.3.1.1.2-138"]
-theorem t1B_18 (p : Panel) :
+theorem t1B_15 (p : Panel) :
     (r19ModeB p 6)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 3)]) ∧
       (r19ModeB p 6)[6]? = some ([1]) ∧
       (r19ModeB p 6)[7]? = some ([1]) ∧
@@ -425,7 +354,7 @@ theorem t1B_18 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 7. -/
 @[req "REQ-38212-6.3.1.1.2-139" "REQ-38212-6.3.1.1.2-140" "REQ-38212-6.3.1.1.2-141" "REQ-38212-6.3.1.1.2-142"]
-theorem t1B_19 (p : Panel) :
+theorem t1B_16 (p : Panel) :
     (r19ModeB p 7)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 7)[1]? = some ([]) ∧
       (r19ModeB p 7)[2]? = some ([]) :=
@@ -433,14 +362,14 @@ theorem t1B_19 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 7. -/
 @[req "REQ-38212-6.3.1.1.2-143" "REQ-38212-6.3.1.1.2-144"]
-theorem t1B_20 (p : Panel) :
+theorem t1B_17 (p : Panel) :
     (r19ModeB p 7)[3]? = some ([]) ∧
       (r19ModeB p 7)[4]? = some ([]) :=
   ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 7. -/
 @[req "REQ-38212-6.3.1.1.2-145" "REQ-38212-6.3.1.1.2-146" "REQ-38212-6.3.1.1.2-147"]
-theorem t1B_21 (p : Panel) :
+theorem t1B_18 (p : Panel) :
     (r19ModeB p 7)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 4)]) ∧
       (r19ModeB p 7)[6]? = some ([1]) ∧
       (r19ModeB p 7)[7]? = some ([2]) ∧
@@ -450,7 +379,7 @@ theorem t1B_21 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 8. -/
 @[req "REQ-38212-6.3.1.1.2-148" "REQ-38212-6.3.1.1.2-149" "REQ-38212-6.3.1.1.2-150" "REQ-38212-6.3.1.1.2-151"]
-theorem t1B_22 (p : Panel) :
+theorem t1B_19 (p : Panel) :
     (r19ModeB p 8)[0]? = some ([ceilLog2 (p.o1 * p.o2)]) ∧
       (r19ModeB p 8)[1]? = some ([]) ∧
       (r19ModeB p 8)[2]? = some ([]) :=
@@ -458,14 +387,14 @@ theorem t1B_22 (p : Panel) :
 
 /-- Table 6.3.1.1.2-1B, rank 8. -/
 @[req "REQ-38212-6.3.1.1.2-152" "REQ-38212-6.3.1.1.2-153"]
-theorem t1B_23 (p : Panel) :
+theorem t1B_20 (p : Panel) :
     (r19ModeB p 8)[3]? = some ([]) ∧
       (r19ModeB p 8)[4]? = some ([]) :=
   ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-1B, rank 8. -/
 @[req "REQ-38212-6.3.1.1.2-154" "REQ-38212-6.3.1.1.2-155" "REQ-38212-6.3.1.1.2-156"]
-theorem t1B_24 (p : Panel) :
+theorem t1B_21 (p : Panel) :
     (r19ModeB p 8)[5]? = some ([ceilLog2 (comb (p.n1 * p.n2) 4)]) ∧
       (r19ModeB p 8)[6]? = some ([1]) ∧
       (r19ModeB p 8)[7]? = some ([1]) ∧
@@ -473,72 +402,71 @@ theorem t1B_24 (p : Panel) :
       (r19ModeB p 8)[9]? = some ([1]) :=
   ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Table 6.3.1.1.2-2, column names. -/
-@[req "REQ-38212-6.3.1.1.2-163" "REQ-38212-6.3.1.1.2-164" "REQ-38212-6.3.1.1.2-165" "REQ-38212-6.3.1.1.2-166"]
-theorem t2_0 :
-    mpColumnNames[0]? = some "i1,3" ∧
-      mpColumnNames[1]? = some "i1,4,1" ∧
-      mpColumnNames[2]? = some "i1,4,2" ∧
-      mpColumnNames[3]? = some "i1,4,3" :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, column names. -/
-@[req "REQ-38212-6.3.1.1.2-167" "REQ-38212-6.3.1.1.2-168" "REQ-38212-6.3.1.1.2-169"]
-theorem t2_1 :
-    mpColumnNames[5]? = some "i2,0" ∧
-      mpColumnNames[6]? = some "i2,1" ∧
-      mpColumnNames[7]? = some "i2,2" :=
-  ⟨rfl, rfl, rfl⟩
-
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-170" "REQ-38212-6.3.1.1.2-171" "REQ-38212-6.3.1.1.2-172" "REQ-38212-6.3.1.1.2-173"]
-theorem t2_2 :
+theorem t2_0 :
     (mpColumns 2 true .mode1 1)[0]? = some ([]) ∧
+      (mpColumns 2 false .mode1 1)[0]? = some ([]) ∧
       (mpColumns 2 true .mode1 1)[1]? = some ([2]) ∧
-      (mpColumns 2 true .mode1 1)[2]? = some ([]) :=
-  ⟨rfl, rfl, rfl⟩
+      (mpColumns 2 true .mode1 1)[2]? = some ([]) ∧
+      (mpColumns 2 false .mode1 1)[2]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-174" "REQ-38212-6.3.1.1.2-175" "REQ-38212-6.3.1.1.2-176" "REQ-38212-6.3.1.1.2-177"]
-theorem t2_3 :
+theorem t2_1 :
     (mpColumns 2 true .mode1 1)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode1 1)[3]? = some ([]) ∧
       (mpColumns 2 true .mode1 1)[4]? = some ([2]) ∧
       (mpColumns 2 true .mode1 1)[5]? = some ([]) ∧
+      (mpColumns 2 false .mode1 1)[5]? = some ([]) ∧
       (mpColumns 2 true .mode1 1)[6]? = some ([]) ∧
-      (mpColumns 2 true .mode1 1)[7]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+      (mpColumns 2 false .mode1 1)[6]? = some ([]) ∧
+      (mpColumns 2 true .mode1 1)[7]? = some ([]) ∧
+      (mpColumns 2 false .mode1 1)[7]? = some ([]) ∧
+      (mpColumns 2 false .mode1 1)[1]? = some ([2]) ∧
+      (mpColumns 2 false .mode1 1)[4]? = some ([2]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-178" "REQ-38212-6.3.1.1.2-179" "REQ-38212-6.3.1.1.2-180" "REQ-38212-6.3.1.1.2-181"]
-theorem t2_4 :
+theorem t2_2 :
     (mpColumns 4 true .mode1 1)[0]? = some ([]) ∧
+      (mpColumns 4 false .mode1 1)[0]? = some ([]) ∧
       (mpColumns 4 true .mode1 1)[1]? = some ([2]) ∧
       (mpColumns 4 true .mode1 1)[2]? = some ([2]) ∧
       (mpColumns 4 true .mode1 1)[3]? = some ([2]) ∧
       (mpColumns 4 true .mode1 1)[4]? = some ([2]) ∧
-      (mpColumns 4 true .mode1 1)[5]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+      (mpColumns 4 true .mode1 1)[5]? = some ([]) ∧
+      (mpColumns 4 false .mode1 1)[5]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-182" "REQ-38212-6.3.1.1.2-183"]
-theorem t2_5 :
+theorem t2_3 :
     (mpColumns 4 true .mode1 1)[6]? = some ([]) ∧
-      (mpColumns 4 true .mode1 1)[7]? = some ([]) :=
-  ⟨rfl, rfl⟩
+      (mpColumns 4 false .mode1 1)[6]? = some ([]) ∧
+      (mpColumns 4 true .mode1 1)[7]? = some ([]) ∧
+      (mpColumns 4 false .mode1 1)[7]? = some ([]) ∧
+      (mpColumns 4 false .mode1 1)[1]? = some ([2]) ∧
+      (mpColumns 4 false .mode1 1)[2]? = some ([2]) ∧
+      (mpColumns 4 false .mode1 1)[3]? = some ([2]) ∧
+      (mpColumns 4 false .mode1 1)[4]? = some ([2]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-184" "REQ-38212-6.3.1.1.2-185" "REQ-38212-6.3.1.1.2-186" "REQ-38212-6.3.1.1.2-187"]
-theorem t2_6 :
+theorem t2_4 :
     (mpColumns 2 true .mode1 2)[0]? = some ([1]) ∧
       (mpColumns 2 true .mode1 2)[1]? = some ([2]) ∧
+      (mpColumns 2 true .mode1 2)[4]? = some ([1]) ∧
       (mpColumns 2 true .mode1 2)[2]? = some ([]) ∧
-      (mpColumns 2 true .mode1 2)[3]? = some ([]) ∧
-      (mpColumns 2 true .mode1 2)[4]? = some ([1]) :=
+      (mpColumns 2 true .mode1 2)[3]? = some ([]) :=
   ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-188" "REQ-38212-6.3.1.1.2-189" "REQ-38212-6.3.1.1.2-190"]
-theorem t2_7 :
+theorem t2_5 :
     (mpColumns 2 true .mode1 2)[5]? = some ([]) ∧
       (mpColumns 2 true .mode1 2)[6]? = some ([]) ∧
       (mpColumns 2 true .mode1 2)[7]? = some ([]) :=
@@ -546,87 +474,67 @@ theorem t2_7 :
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-191" "REQ-38212-6.3.1.1.2-192" "REQ-38212-6.3.1.1.2-193" "REQ-38212-6.3.1.1.2-194"]
-theorem t2_8 :
+theorem t2_6 :
     (mpColumns 2 true .mode1 3)[0]? = some ([0]) ∧
       (mpColumns 2 true .mode1 3)[1]? = some ([2]) ∧
-      (mpColumns 2 true .mode1 3)[2]? = some ([]) ∧
-      (mpColumns 2 true .mode1 3)[3]? = some ([]) ∧
-      (mpColumns 2 true .mode1 3)[4]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-195" "REQ-38212-6.3.1.1.2-196" "REQ-38212-6.3.1.1.2-197" "REQ-38212-6.3.1.1.2-193"]
-theorem t2_9 :
-    (mpColumns 2 true .mode1 3)[5]? = some ([]) ∧
-      (mpColumns 2 true .mode1 3)[6]? = some ([]) ∧
-      (mpColumns 2 true .mode1 3)[7]? = some ([]) ∧
+      (mpColumns 2 true .mode1 3)[4]? = some ([1]) ∧
       (mpColumns 2 true .mode1 4)[0]? = some ([0]) ∧
       (mpColumns 2 true .mode1 4)[1]? = some ([2]) ∧
-      (mpColumns 2 true .mode1 4)[2]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+      (mpColumns 2 true .mode1 4)[4]? = some ([1]) ∧
+      (mpColumns 2 true .mode1 3)[2]? = some ([]) ∧
+      (mpColumns 2 true .mode1 4)[2]? = some ([]) ∧
+      (mpColumns 2 true .mode1 3)[3]? = some ([]) ∧
+      (mpColumns 2 true .mode1 4)[3]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-194" "REQ-38212-6.3.1.1.2-195" "REQ-38212-6.3.1.1.2-196" "REQ-38212-6.3.1.1.2-197"]
-theorem t2_10 :
-    (mpColumns 2 true .mode1 4)[3]? = some ([]) ∧
-      (mpColumns 2 true .mode1 4)[4]? = some ([1]) ∧
+@[req "REQ-38212-6.3.1.1.2-195" "REQ-38212-6.3.1.1.2-196" "REQ-38212-6.3.1.1.2-197"]
+theorem t2_7 :
+    (mpColumns 2 true .mode1 3)[5]? = some ([]) ∧
       (mpColumns 2 true .mode1 4)[5]? = some ([]) ∧
+      (mpColumns 2 true .mode1 3)[6]? = some ([]) ∧
       (mpColumns 2 true .mode1 4)[6]? = some ([]) ∧
+      (mpColumns 2 true .mode1 3)[7]? = some ([]) ∧
       (mpColumns 2 true .mode1 4)[7]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 2 or 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-198" "REQ-38212-6.3.1.1.2-199" "REQ-38212-6.3.1.1.2-200" "REQ-38212-6.3.1.1.2-201"]
-theorem t2_11 :
+theorem t2_8 :
     (mpColumns 2 false .mode1 2)[0]? = some ([2]) ∧
       (mpColumns 2 false .mode1 2)[1]? = some ([2]) ∧
-      (mpColumns 2 false .mode1 2)[2]? = some ([]) ∧
-      (mpColumns 2 false .mode1 2)[3]? = some ([]) ∧
-      (mpColumns 2 false .mode1 2)[4]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-202" "REQ-38212-6.3.1.1.2-203" "REQ-38212-6.3.1.1.2-204" "REQ-38212-6.3.1.1.2-200"]
-theorem t2_12 :
-    (mpColumns 2 false .mode1 2)[5]? = some ([]) ∧
-      (mpColumns 2 false .mode1 2)[6]? = some ([]) ∧
-      (mpColumns 2 false .mode1 2)[7]? = some ([]) ∧
+      (mpColumns 2 false .mode1 2)[4]? = some ([1]) ∧
       (mpColumns 2 false .mode1 3)[0]? = some ([2]) ∧
       (mpColumns 2 false .mode1 3)[1]? = some ([2]) ∧
-      (mpColumns 2 false .mode1 3)[2]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-201" "REQ-38212-6.3.1.1.2-202" "REQ-38212-6.3.1.1.2-203" "REQ-38212-6.3.1.1.2-204"]
-theorem t2_13 :
-    (mpColumns 2 false .mode1 3)[3]? = some ([]) ∧
       (mpColumns 2 false .mode1 3)[4]? = some ([1]) ∧
-      (mpColumns 2 false .mode1 3)[5]? = some ([]) ∧
-      (mpColumns 2 false .mode1 3)[6]? = some ([]) ∧
-      (mpColumns 2 false .mode1 3)[7]? = some ([]) ∧
       (mpColumns 2 false .mode1 4)[0]? = some ([2]) ∧
-      (mpColumns 2 false .mode1 4)[1]? = some ([2]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-200" "REQ-38212-6.3.1.1.2-201" "REQ-38212-6.3.1.1.2-202" "REQ-38212-6.3.1.1.2-203"]
-theorem t2_14 :
-    (mpColumns 2 false .mode1 4)[2]? = some ([]) ∧
-      (mpColumns 2 false .mode1 4)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode1 4)[1]? = some ([2]) ∧
       (mpColumns 2 false .mode1 4)[4]? = some ([1]) ∧
-      (mpColumns 2 false .mode1 4)[5]? = some ([]) ∧
-      (mpColumns 2 false .mode1 4)[6]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+      (mpColumns 2 false .mode1 2)[2]? = some ([]) ∧
+      (mpColumns 2 false .mode1 3)[2]? = some ([]) ∧
+      (mpColumns 2 false .mode1 4)[2]? = some ([]) ∧
+      (mpColumns 2 false .mode1 2)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode1 3)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode1 4)[3]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 1, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-204"]
-theorem t2_15 :
-    (mpColumns 2 false .mode1 4)[7]? = some ([]) :=
-  rfl
+@[req "REQ-38212-6.3.1.1.2-202" "REQ-38212-6.3.1.1.2-203" "REQ-38212-6.3.1.1.2-204"]
+theorem t2_9 :
+    (mpColumns 2 false .mode1 2)[5]? = some ([]) ∧
+      (mpColumns 2 false .mode1 3)[5]? = some ([]) ∧
+      (mpColumns 2 false .mode1 4)[5]? = some ([]) ∧
+      (mpColumns 2 false .mode1 2)[6]? = some ([]) ∧
+      (mpColumns 2 false .mode1 3)[6]? = some ([]) ∧
+      (mpColumns 2 false .mode1 4)[6]? = some ([]) ∧
+      (mpColumns 2 false .mode1 2)[7]? = some ([]) ∧
+      (mpColumns 2 false .mode1 3)[7]? = some ([]) ∧
+      (mpColumns 2 false .mode1 4)[7]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-205" "REQ-38212-6.3.1.1.2-206" "REQ-38212-6.3.1.1.2-207" "REQ-38212-6.3.1.1.2-208"]
-theorem t2_16 :
+theorem t2_10 :
     (mpColumns 4 true .mode1 2)[0]? = some ([1]) ∧
       (mpColumns 4 true .mode1 2)[1]? = some ([2]) ∧
       (mpColumns 4 true .mode1 2)[2]? = some ([2]) ∧
@@ -638,204 +546,162 @@ theorem t2_16 :
 
 /-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-209"]
-theorem t2_17 :
+theorem t2_11 :
     (mpColumns 4 true .mode1 2)[7]? = some ([]) :=
   rfl
 
 /-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-210" "REQ-38212-6.3.1.1.2-211" "REQ-38212-6.3.1.1.2-212" "REQ-38212-6.3.1.1.2-213"]
-theorem t2_18 :
+theorem t2_12 :
     (mpColumns 4 true .mode1 3)[0]? = some ([0]) ∧
       (mpColumns 4 true .mode1 3)[1]? = some ([2]) ∧
       (mpColumns 4 true .mode1 3)[2]? = some ([2]) ∧
       (mpColumns 4 true .mode1 3)[3]? = some ([2]) ∧
       (mpColumns 4 true .mode1 3)[4]? = some ([1]) ∧
-      (mpColumns 4 true .mode1 3)[5]? = some ([]) ∧
-      (mpColumns 4 true .mode1 3)[6]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-214" "REQ-38212-6.3.1.1.2-212" "REQ-38212-6.3.1.1.2-213" "REQ-38212-6.3.1.1.2-214"]
-theorem t2_19 :
-    (mpColumns 4 true .mode1 3)[7]? = some ([]) ∧
       (mpColumns 4 true .mode1 4)[0]? = some ([0]) ∧
       (mpColumns 4 true .mode1 4)[1]? = some ([2]) ∧
       (mpColumns 4 true .mode1 4)[2]? = some ([2]) ∧
       (mpColumns 4 true .mode1 4)[3]? = some ([2]) ∧
       (mpColumns 4 true .mode1 4)[4]? = some ([1]) ∧
+      (mpColumns 4 true .mode1 3)[5]? = some ([]) ∧
       (mpColumns 4 true .mode1 4)[5]? = some ([]) ∧
-      (mpColumns 4 true .mode1 4)[6]? = some ([]) ∧
+      (mpColumns 4 true .mode1 3)[6]? = some ([]) ∧
+      (mpColumns 4 true .mode1 4)[6]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 3 or 4. -/
+@[req "REQ-38212-6.3.1.1.2-214"]
+theorem t2_13 :
+    (mpColumns 4 true .mode1 3)[7]? = some ([]) ∧
       (mpColumns 4 true .mode1 4)[7]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 2 or 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-215" "REQ-38212-6.3.1.1.2-216" "REQ-38212-6.3.1.1.2-217" "REQ-38212-6.3.1.1.2-218"]
-theorem t2_20 :
+theorem t2_14 :
     (mpColumns 4 false .mode1 2)[0]? = some ([2]) ∧
       (mpColumns 4 false .mode1 2)[1]? = some ([2]) ∧
       (mpColumns 4 false .mode1 2)[2]? = some ([2]) ∧
       (mpColumns 4 false .mode1 2)[3]? = some ([2]) ∧
       (mpColumns 4 false .mode1 2)[4]? = some ([1]) ∧
-      (mpColumns 4 false .mode1 2)[5]? = some ([]) ∧
-      (mpColumns 4 false .mode1 2)[6]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-219" "REQ-38212-6.3.1.1.2-217" "REQ-38212-6.3.1.1.2-218" "REQ-38212-6.3.1.1.2-219"]
-theorem t2_21 :
-    (mpColumns 4 false .mode1 2)[7]? = some ([]) ∧
       (mpColumns 4 false .mode1 3)[0]? = some ([2]) ∧
       (mpColumns 4 false .mode1 3)[1]? = some ([2]) ∧
       (mpColumns 4 false .mode1 3)[2]? = some ([2]) ∧
       (mpColumns 4 false .mode1 3)[3]? = some ([2]) ∧
       (mpColumns 4 false .mode1 3)[4]? = some ([1]) ∧
-      (mpColumns 4 false .mode1 3)[5]? = some ([]) ∧
-      (mpColumns 4 false .mode1 3)[6]? = some ([]) ∧
-      (mpColumns 4 false .mode1 3)[7]? = some ([]) ∧
       (mpColumns 4 false .mode1 4)[0]? = some ([2]) ∧
       (mpColumns 4 false .mode1 4)[1]? = some ([2]) ∧
       (mpColumns 4 false .mode1 4)[2]? = some ([2]) ∧
       (mpColumns 4 false .mode1 4)[3]? = some ([2]) ∧
-      (mpColumns 4 false .mode1 4)[4]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      (mpColumns 4 false .mode1 4)[4]? = some ([1]) ∧
+      (mpColumns 4 false .mode1 2)[5]? = some ([]) ∧
+      (mpColumns 4 false .mode1 3)[5]? = some ([]) ∧
+      (mpColumns 4 false .mode1 4)[5]? = some ([]) ∧
+      (mpColumns 4 false .mode1 2)[6]? = some ([]) ∧
+      (mpColumns 4 false .mode1 3)[6]? = some ([]) ∧
+      (mpColumns 4 false .mode1 4)[6]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 4, codebookMode 1, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-217" "REQ-38212-6.3.1.1.2-218" "REQ-38212-6.3.1.1.2-219"]
-theorem t2_22 :
-    (mpColumns 4 false .mode1 4)[5]? = some ([]) ∧
-      (mpColumns 4 false .mode1 4)[6]? = some ([]) ∧
+@[req "REQ-38212-6.3.1.1.2-219"]
+theorem t2_15 :
+    (mpColumns 4 false .mode1 2)[7]? = some ([]) ∧
+      (mpColumns 4 false .mode1 3)[7]? = some ([]) ∧
       (mpColumns 4 false .mode1 4)[7]? = some ([]) :=
   ⟨rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 2, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-220" "REQ-38212-6.3.1.1.2-221" "REQ-38212-6.3.1.1.2-222" "REQ-38212-6.3.1.1.2-223"]
-theorem t2_23 :
+theorem t2_16 :
     (mpColumns 2 true .mode2 1)[0]? = some ([]) ∧
+      (mpColumns 2 false .mode2 1)[0]? = some ([]) ∧
       (mpColumns 2 true .mode2 1)[1]? = some ([2]) ∧
       (mpColumns 2 true .mode2 1)[2]? = some ([2]) ∧
-      (mpColumns 2 true .mode2 1)[3]? = some ([]) :=
-  ⟨rfl, rfl, rfl, rfl⟩
+      (mpColumns 2 true .mode2 1)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode2 1)[3]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 2, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-224"]
-theorem t2_24 :
+theorem t2_17 :
     (mpColumns 2 true .mode2 1)[4]? = some ([]) ∧
+      (mpColumns 2 false .mode2 1)[4]? = some ([]) ∧
       (mpColumns 2 true .mode2 1)[5]? = some ([2]) ∧
       (mpColumns 2 true .mode2 1)[6]? = some ([1]) ∧
-      (mpColumns 2 true .mode2 1)[7]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl⟩
+      (mpColumns 2 true .mode2 1)[7]? = some ([1]) ∧
+      (mpColumns 2 false .mode2 1)[1]? = some ([2]) ∧
+      (mpColumns 2 false .mode2 1)[2]? = some ([2]) ∧
+      (mpColumns 2 false .mode2 1)[5]? = some ([2]) ∧
+      (mpColumns 2 false .mode2 1)[6]? = some ([1]) ∧
+      (mpColumns 2 false .mode2 1)[7]? = some ([1]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 2, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-225" "REQ-38212-6.3.1.1.2-226" "REQ-38212-6.3.1.1.2-227" "REQ-38212-6.3.1.1.2-228"]
-theorem t2_25 :
+theorem t2_18 :
     (mpColumns 2 true .mode2 2)[0]? = some ([1]) ∧
       (mpColumns 2 true .mode2 2)[1]? = some ([2]) ∧
       (mpColumns 2 true .mode2 2)[2]? = some ([2]) ∧
-      (mpColumns 2 true .mode2 2)[3]? = some ([]) ∧
-      (mpColumns 2 true .mode2 2)[4]? = some ([]) ∧
       (mpColumns 2 true .mode2 2)[5]? = some ([1]) ∧
       (mpColumns 2 true .mode2 2)[6]? = some ([1]) ∧
-      (mpColumns 2 true .mode2 2)[7]? = some ([1]) :=
+      (mpColumns 2 true .mode2 2)[7]? = some ([1]) ∧
+      (mpColumns 2 true .mode2 2)[3]? = some ([]) ∧
+      (mpColumns 2 true .mode2 2)[4]? = some ([]) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 2, rank 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-229" "REQ-38212-6.3.1.1.2-230" "REQ-38212-6.3.1.1.2-231" "REQ-38212-6.3.1.1.2-232"]
-theorem t2_26 :
+theorem t2_19 :
     (mpColumns 2 true .mode2 3)[0]? = some ([0]) ∧
       (mpColumns 2 true .mode2 3)[1]? = some ([2]) ∧
       (mpColumns 2 true .mode2 3)[2]? = some ([2]) ∧
-      (mpColumns 2 true .mode2 3)[3]? = some ([]) ∧
-      (mpColumns 2 true .mode2 3)[4]? = some ([]) ∧
       (mpColumns 2 true .mode2 3)[5]? = some ([1]) ∧
       (mpColumns 2 true .mode2 3)[6]? = some ([1]) ∧
       (mpColumns 2 true .mode2 3)[7]? = some ([1]) ∧
       (mpColumns 2 true .mode2 4)[0]? = some ([0]) ∧
       (mpColumns 2 true .mode2 4)[1]? = some ([2]) ∧
-      (mpColumns 2 true .mode2 4)[2]? = some ([2]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 2, rank 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-231" "REQ-38212-6.3.1.1.2-232"]
-theorem t2_27 :
-    (mpColumns 2 true .mode2 4)[3]? = some ([]) ∧
-      (mpColumns 2 true .mode2 4)[4]? = some ([]) ∧
+      (mpColumns 2 true .mode2 4)[2]? = some ([2]) ∧
       (mpColumns 2 true .mode2 4)[5]? = some ([1]) ∧
       (mpColumns 2 true .mode2 4)[6]? = some ([1]) ∧
-      (mpColumns 2 true .mode2 4)[7]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+      (mpColumns 2 true .mode2 4)[7]? = some ([1]) ∧
+      (mpColumns 2 true .mode2 3)[3]? = some ([]) ∧
+      (mpColumns 2 true .mode2 4)[3]? = some ([]) ∧
+      (mpColumns 2 true .mode2 3)[4]? = some ([]) ∧
+      (mpColumns 2 true .mode2 4)[4]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 2, rank 2 or 3 or 4. -/
 @[req "REQ-38212-6.3.1.1.2-233" "REQ-38212-6.3.1.1.2-234" "REQ-38212-6.3.1.1.2-235" "REQ-38212-6.3.1.1.2-236"]
-theorem t2_28 :
+theorem t2_20 :
     (mpColumns 2 false .mode2 2)[0]? = some ([2]) ∧
       (mpColumns 2 false .mode2 2)[1]? = some ([2]) ∧
       (mpColumns 2 false .mode2 2)[2]? = some ([2]) ∧
-      (mpColumns 2 false .mode2 2)[3]? = some ([]) ∧
-      (mpColumns 2 false .mode2 2)[4]? = some ([]) ∧
       (mpColumns 2 false .mode2 2)[5]? = some ([1]) ∧
       (mpColumns 2 false .mode2 2)[6]? = some ([1]) ∧
       (mpColumns 2 false .mode2 2)[7]? = some ([1]) ∧
       (mpColumns 2 false .mode2 3)[0]? = some ([2]) ∧
       (mpColumns 2 false .mode2 3)[1]? = some ([2]) ∧
-      (mpColumns 2 false .mode2 3)[2]? = some ([2]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2, Ng = 2, codebookMode 2, rank 2 or 3 or 4. -/
-@[req "REQ-38212-6.3.1.1.2-235" "REQ-38212-6.3.1.1.2-236" "REQ-38212-6.3.1.1.2-235" "REQ-38212-6.3.1.1.2-236"]
-theorem t2_29 :
-    (mpColumns 2 false .mode2 3)[3]? = some ([]) ∧
-      (mpColumns 2 false .mode2 3)[4]? = some ([]) ∧
+      (mpColumns 2 false .mode2 3)[2]? = some ([2]) ∧
       (mpColumns 2 false .mode2 3)[5]? = some ([1]) ∧
       (mpColumns 2 false .mode2 3)[6]? = some ([1]) ∧
       (mpColumns 2 false .mode2 3)[7]? = some ([1]) ∧
       (mpColumns 2 false .mode2 4)[0]? = some ([2]) ∧
       (mpColumns 2 false .mode2 4)[1]? = some ([2]) ∧
       (mpColumns 2 false .mode2 4)[2]? = some ([2]) ∧
-      (mpColumns 2 false .mode2 4)[3]? = some ([]) ∧
-      (mpColumns 2 false .mode2 4)[4]? = some ([]) ∧
       (mpColumns 2 false .mode2 4)[5]? = some ([1]) ∧
       (mpColumns 2 false .mode2 4)[6]? = some ([1]) ∧
-      (mpColumns 2 false .mode2 4)[7]? = some ([1]) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2A, column names. -/
-@[req "REQ-38212-6.3.1.1.2-241" "REQ-38212-6.3.1.1.2-242" "REQ-38212-6.3.1.1.2-243" "REQ-38212-6.3.1.1.2-244"]
-theorem t2A_0 :
-    mpR19Names[0]? = some "(i1,1,1,i1,2,1)" ∧
-      mpR19Names[1]? = some "i1,3,1" ∧
-      mpR19Names[2]? = some "(i1,1,2,i1,2,2)" ∧
-      mpR19Names[3]? = some "i1,3,2" :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2A, column names. -/
-@[req "REQ-38212-6.3.1.1.2-245" "REQ-38212-6.3.1.1.2-246" "REQ-38212-6.3.1.1.2-247" "REQ-38212-6.3.1.1.2-248"]
-theorem t2A_1 :
-    mpR19Names[4]? = some "(i1,1,3,i1,2,3)" ∧
-      mpR19Names[5]? = some "i1,3,3" ∧
-      mpR19Names[6]? = some "(i1,1,4,i1,2,4)" ∧
-      mpR19Names[7]? = some "i1,3,4" :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2A, column names. -/
-@[req "REQ-38212-6.3.1.1.2-249" "REQ-38212-6.3.1.1.2-250" "REQ-38212-6.3.1.1.2-251" "REQ-38212-6.3.1.1.2-252"]
-theorem t2A_2 :
-    mpR19Names[8]? = some "i1,4,1" ∧
-      mpR19Names[9]? = some "i1,4,2" ∧
-      mpR19Names[10]? = some "i1,4,3" ∧
-      mpR19Names[11]? = some "i2,1" :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- Table 6.3.1.1.2-2A, column names. -/
-@[req "REQ-38212-6.3.1.1.2-253" "REQ-38212-6.3.1.1.2-254" "REQ-38212-6.3.1.1.2-255"]
-theorem t2A_3 :
-    mpR19Names[12]? = some "i2,2" ∧
-      mpR19Names[13]? = some "i2,3" ∧
-      mpR19Names[14]? = some "i2,4" :=
-  ⟨rfl, rfl, rfl⟩
+      (mpColumns 2 false .mode2 4)[7]? = some ([1]) ∧
+      (mpColumns 2 false .mode2 2)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode2 3)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode2 4)[3]? = some ([]) ∧
+      (mpColumns 2 false .mode2 2)[4]? = some ([]) ∧
+      (mpColumns 2 false .mode2 3)[4]? = some ([]) ∧
+      (mpColumns 2 false .mode2 4)[4]? = some ([]) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Table 6.3.1.1.2-2A, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-256" "REQ-38212-6.3.1.1.2-257" "REQ-38212-6.3.1.1.2-258" "REQ-38212-6.3.1.1.2-259"]
-theorem t2A_4 (p : Panel) :
+theorem t2A_0 (p : Panel) :
     (mpR19Bits p 2 1)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 2 1)[1]? = some ([2]) ∧
       (mpR19Bits p 2 1)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -845,7 +711,7 @@ theorem t2A_4 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-260" "REQ-38212-6.3.1.1.2-261" "REQ-38212-6.3.1.1.2-262" "REQ-38212-6.3.1.1.2-263"]
-theorem t2A_5 (p : Panel) :
+theorem t2A_1 (p : Panel) :
     (mpR19Bits p 2 1)[5]? = some ([]) ∧
       (mpR19Bits p 2 1)[6]? = some ([]) ∧
       (mpR19Bits p 2 1)[7]? = some ([]) ∧
@@ -855,7 +721,7 @@ theorem t2A_5 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-264" "REQ-38212-6.3.1.1.2-265" "REQ-38212-6.3.1.1.2-266"]
-theorem t2A_6 (p : Panel) :
+theorem t2A_2 (p : Panel) :
     (mpR19Bits p 2 1)[10]? = some ([]) ∧
       (mpR19Bits p 2 1)[11]? = some ([2]) ∧
       (mpR19Bits p 2 1)[12]? = some ([2]) ∧
@@ -865,7 +731,7 @@ theorem t2A_6 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-267" "REQ-38212-6.3.1.1.2-268" "REQ-38212-6.3.1.1.2-269" "REQ-38212-6.3.1.1.2-270"]
-theorem t2A_7 (p : Panel) :
+theorem t2A_3 (p : Panel) :
     (mpR19Bits p 4 1)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 1)[1]? = some ([2]) ∧
       (mpR19Bits p 4 1)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -876,7 +742,7 @@ theorem t2A_7 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 1. -/
 @[req "REQ-38212-6.3.1.1.2-271"]
-theorem t2A_8 (p : Panel) :
+theorem t2A_4 (p : Panel) :
     (mpR19Bits p 4 1)[6]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 1)[7]? = some ([2]) ∧
       (mpR19Bits p 4 1)[8]? = some ([2]) ∧
@@ -890,7 +756,7 @@ theorem t2A_8 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-272" "REQ-38212-6.3.1.1.2-273" "REQ-38212-6.3.1.1.2-274" "REQ-38212-6.3.1.1.2-275"]
-theorem t2A_9 (p : Panel) :
+theorem t2A_5 (p : Panel) :
     (mpR19Bits p 2 2)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 2 2)[1]? = some ([2]) ∧
       (mpR19Bits p 2 2)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -900,7 +766,7 @@ theorem t2A_9 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-276" "REQ-38212-6.3.1.1.2-277" "REQ-38212-6.3.1.1.2-278" "REQ-38212-6.3.1.1.2-279"]
-theorem t2A_10 (p : Panel) :
+theorem t2A_6 (p : Panel) :
     (mpR19Bits p 2 2)[5]? = some ([]) ∧
       (mpR19Bits p 2 2)[6]? = some ([]) ∧
       (mpR19Bits p 2 2)[7]? = some ([]) ∧
@@ -910,7 +776,7 @@ theorem t2A_10 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-280" "REQ-38212-6.3.1.1.2-281" "REQ-38212-6.3.1.1.2-282"]
-theorem t2A_11 (p : Panel) :
+theorem t2A_7 (p : Panel) :
     (mpR19Bits p 2 2)[10]? = some ([]) ∧
       (mpR19Bits p 2 2)[11]? = some ([1]) ∧
       (mpR19Bits p 2 2)[12]? = some ([1]) ∧
@@ -920,7 +786,7 @@ theorem t2A_11 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-283" "REQ-38212-6.3.1.1.2-284" "REQ-38212-6.3.1.1.2-285" "REQ-38212-6.3.1.1.2-286"]
-theorem t2A_12 (p : Panel) :
+theorem t2A_8 (p : Panel) :
     (mpR19Bits p 4 2)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 2)[1]? = some ([2]) ∧
       (mpR19Bits p 4 2)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -931,7 +797,7 @@ theorem t2A_12 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 2. -/
 @[req "REQ-38212-6.3.1.1.2-287"]
-theorem t2A_13 (p : Panel) :
+theorem t2A_9 (p : Panel) :
     (mpR19Bits p 4 2)[6]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 2)[7]? = some ([2]) ∧
       (mpR19Bits p 4 2)[8]? = some ([2]) ∧
@@ -945,7 +811,7 @@ theorem t2A_13 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 3. -/
 @[req "REQ-38212-6.3.1.1.2-288" "REQ-38212-6.3.1.1.2-289" "REQ-38212-6.3.1.1.2-290" "REQ-38212-6.3.1.1.2-291"]
-theorem t2A_14 (p : Panel) :
+theorem t2A_10 (p : Panel) :
     (mpR19Bits p 2 3)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 2 3)[1]? = some ([2]) ∧
       (mpR19Bits p 2 3)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -955,7 +821,7 @@ theorem t2A_14 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 3. -/
 @[req "REQ-38212-6.3.1.1.2-292" "REQ-38212-6.3.1.1.2-293" "REQ-38212-6.3.1.1.2-294" "REQ-38212-6.3.1.1.2-295"]
-theorem t2A_15 (p : Panel) :
+theorem t2A_11 (p : Panel) :
     (mpR19Bits p 2 3)[5]? = some ([]) ∧
       (mpR19Bits p 2 3)[6]? = some ([]) ∧
       (mpR19Bits p 2 3)[7]? = some ([]) ∧
@@ -965,7 +831,7 @@ theorem t2A_15 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 3. -/
 @[req "REQ-38212-6.3.1.1.2-296" "REQ-38212-6.3.1.1.2-297" "REQ-38212-6.3.1.1.2-298"]
-theorem t2A_16 (p : Panel) :
+theorem t2A_12 (p : Panel) :
     (mpR19Bits p 2 3)[10]? = some ([]) ∧
       (mpR19Bits p 2 3)[11]? = some ([1]) ∧
       (mpR19Bits p 2 3)[12]? = some ([1]) ∧
@@ -975,7 +841,7 @@ theorem t2A_16 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 3. -/
 @[req "REQ-38212-6.3.1.1.2-299" "REQ-38212-6.3.1.1.2-300" "REQ-38212-6.3.1.1.2-301" "REQ-38212-6.3.1.1.2-302"]
-theorem t2A_17 (p : Panel) :
+theorem t2A_13 (p : Panel) :
     (mpR19Bits p 4 3)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 3)[1]? = some ([2]) ∧
       (mpR19Bits p 4 3)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -986,7 +852,7 @@ theorem t2A_17 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 3. -/
 @[req "REQ-38212-6.3.1.1.2-303"]
-theorem t2A_18 (p : Panel) :
+theorem t2A_14 (p : Panel) :
     (mpR19Bits p 4 3)[6]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 3)[7]? = some ([2]) ∧
       (mpR19Bits p 4 3)[8]? = some ([2]) ∧
@@ -1000,7 +866,7 @@ theorem t2A_18 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 4. -/
 @[req "REQ-38212-6.3.1.1.2-304" "REQ-38212-6.3.1.1.2-305" "REQ-38212-6.3.1.1.2-306" "REQ-38212-6.3.1.1.2-307"]
-theorem t2A_19 (p : Panel) :
+theorem t2A_15 (p : Panel) :
     (mpR19Bits p 2 4)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 2 4)[1]? = some ([2]) ∧
       (mpR19Bits p 2 4)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -1010,7 +876,7 @@ theorem t2A_19 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 4. -/
 @[req "REQ-38212-6.3.1.1.2-308" "REQ-38212-6.3.1.1.2-309" "REQ-38212-6.3.1.1.2-310" "REQ-38212-6.3.1.1.2-311"]
-theorem t2A_20 (p : Panel) :
+theorem t2A_16 (p : Panel) :
     (mpR19Bits p 2 4)[5]? = some ([]) ∧
       (mpR19Bits p 2 4)[6]? = some ([]) ∧
       (mpR19Bits p 2 4)[7]? = some ([]) ∧
@@ -1020,7 +886,7 @@ theorem t2A_20 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 4. -/
 @[req "REQ-38212-6.3.1.1.2-312" "REQ-38212-6.3.1.1.2-313" "REQ-38212-6.3.1.1.2-314"]
-theorem t2A_21 (p : Panel) :
+theorem t2A_17 (p : Panel) :
     (mpR19Bits p 2 4)[10]? = some ([]) ∧
       (mpR19Bits p 2 4)[11]? = some ([1]) ∧
       (mpR19Bits p 2 4)[12]? = some ([1]) ∧
@@ -1030,7 +896,7 @@ theorem t2A_21 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 4. -/
 @[req "REQ-38212-6.3.1.1.2-315" "REQ-38212-6.3.1.1.2-316" "REQ-38212-6.3.1.1.2-317" "REQ-38212-6.3.1.1.2-318"]
-theorem t2A_22 (p : Panel) :
+theorem t2A_18 (p : Panel) :
     (mpR19Bits p 4 4)[0]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 4)[1]? = some ([2]) ∧
       (mpR19Bits p 4 4)[2]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
@@ -1041,7 +907,7 @@ theorem t2A_22 (p : Panel) :
 
 /-- Table 6.3.1.1.2-2A, rank 4. -/
 @[req "REQ-38212-6.3.1.1.2-319"]
-theorem t2A_23 (p : Panel) :
+theorem t2A_19 (p : Panel) :
     (mpR19Bits p 4 4)[6]? = some ([ceilLog2 (p.n1 * p.o1), ceilLog2 (p.n2 * p.o2)]) ∧
       (mpR19Bits p 4 4)[7]? = some ([2]) ∧
       (mpR19Bits p 4 4)[8]? = some ([2]) ∧

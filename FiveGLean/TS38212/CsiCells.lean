@@ -16,7 +16,7 @@ namespace FiveGLean.TS38212.Csi
 open FiveGLean.TS38214.Csi
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-021" "REQ-38212-6.3.2.1.2-022" "REQ-38212-6.3.2.1.2-023"]
+@[req "REQ-38212-6.3.2.1.2-023"]
 theorem t1_x1_r1off_0 (p : Panel) (L : Nat) :
     (r15X1 p L 1)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
   rfl
@@ -41,20 +41,25 @@ theorem t1_x1_r1off_2 (p : Panel) (L : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude off, X2. -/
-@[req "REQ-38212-6.3.2.1.2-032" "REQ-38212-6.3.2.1.2-033" "REQ-38212-6.3.2.1.2-034" "REQ-38212-6.3.2.1.2-035"]
+@[req "REQ-38212-6.3.2.1.2-021" "REQ-38212-6.3.2.1.2-022" "REQ-38212-6.3.2.1.2-032" "REQ-38212-6.3.2.1.2-033"]
 theorem t1_x2_r1off_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 false nPsk K2 M1 M2 1)[0]? = some ((M1 - 1) * ceilLog2 nPsk) ∧
-      (r15X2 false nPsk K2 M1 M2 1)[1]? = some (0) ∧
-      (r15X2 false nPsk K2 M1 M2 1)[2]? = some (0) ∧
+      (r15X2 false nPsk K2 M1 M2 1)[1]? = some (0) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude off, X2. -/
+@[req "REQ-38212-6.3.2.1.2-034" "REQ-38212-6.3.2.1.2-035"]
+theorem t1_x2_r1off_1 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 false nPsk K2 M1 M2 1)[2]? = some (0) ∧
       (r15X2 false nPsk K2 M1 M2 1)[3]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-036" "REQ-38212-6.3.2.1.2-037" "REQ-38212-6.3.2.1.2-038"]
+@[req "REQ-38212-6.3.2.1.2-038"]
 theorem t1_x1_r2off_0 (p : Panel) (L : Nat) :
     (r15X1 p L 2)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
   rfl
@@ -79,20 +84,25 @@ theorem t1_x1_r2off_2 (p : Panel) (L : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude off, X2. -/
-@[req "REQ-38212-6.3.2.1.2-047" "REQ-38212-6.3.2.1.2-048" "REQ-38212-6.3.2.1.2-049" "REQ-38212-6.3.2.1.2-050"]
+@[req "REQ-38212-6.3.2.1.2-036" "REQ-38212-6.3.2.1.2-037" "REQ-38212-6.3.2.1.2-047" "REQ-38212-6.3.2.1.2-048"]
 theorem t1_x2_r2off_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 false nPsk K2 M1 M2 2)[0]? = some ((M1 - 1) * ceilLog2 nPsk) ∧
-      (r15X2 false nPsk K2 M1 M2 2)[1]? = some ((M2 - 1) * ceilLog2 nPsk) ∧
-      (r15X2 false nPsk K2 M1 M2 2)[2]? = some (0) ∧
+      (r15X2 false nPsk K2 M1 M2 2)[1]? = some ((M2 - 1) * ceilLog2 nPsk) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude off, X2. -/
+@[req "REQ-38212-6.3.2.1.2-049" "REQ-38212-6.3.2.1.2-050"]
+theorem t1_x2_r2off_1 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 false nPsk K2 M1 M2 2)[2]? = some (0) ∧
       (r15X2 false nPsk K2 M1 M2 2)[3]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-051" "REQ-38212-6.3.2.1.2-052" "REQ-38212-6.3.2.1.2-053"]
+@[req "REQ-38212-6.3.2.1.2-053"]
 theorem t1_x1_r1on_0 (p : Panel) (L : Nat) :
     (r15X1 p L 1)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
   rfl
@@ -117,26 +127,31 @@ theorem t1_x1_r1on_2 (p : Panel) (L : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-062" "REQ-38212-6.3.2.1.2-063" "REQ-38212-6.3.2.1.2-064" "REQ-38212-6.3.2.1.2-065"]
+@[req "REQ-38212-6.3.2.1.2-051" "REQ-38212-6.3.2.1.2-052" "REQ-38212-6.3.2.1.2-062" "REQ-38212-6.3.2.1.2-063"]
 theorem t1_x2_r1on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-066" "REQ-38212-6.3.2.1.2-067" "REQ-38212-6.3.2.1.2-068" "REQ-38212-6.3.2.1.2-069"]
+@[req "REQ-38212-6.3.2.1.2-064" "REQ-38212-6.3.2.1.2-065" "REQ-38212-6.3.2.1.2-066" "REQ-38212-6.3.2.1.2-067"]
 theorem t1_x2_r1on_1 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) ∧
-      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) ∧
-      (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
+      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-1, rank 1, subbandAmplitude on, X2. -/
+@[req "REQ-38212-6.3.2.1.2-068" "REQ-38212-6.3.2.1.2-069"]
+theorem t1_x2_r1on_2 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
       (r15X2 true nPsk K2 M1 M2 1)[3]? = some (0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rfl
-  · rfl
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-070" "REQ-38212-6.3.2.1.2-071" "REQ-38212-6.3.2.1.2-072"]
+@[req "REQ-38212-6.3.2.1.2-072"]
 theorem t1_x1_r2on_0 (p : Panel) (L : Nat) :
     (r15X1 p L 2)[0]? = some (ceilLog2 (p.o1 * p.o2)) := by
   rfl
@@ -161,13 +176,13 @@ theorem t1_x1_r2on_2 (p : Panel) (L : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-081" "REQ-38212-6.3.2.1.2-082" "REQ-38212-6.3.2.1.2-083" "REQ-38212-6.3.2.1.2-084"]
+@[req "REQ-38212-6.3.2.1.2-070" "REQ-38212-6.3.2.1.2-071" "REQ-38212-6.3.2.1.2-081" "REQ-38212-6.3.2.1.2-082"]
 theorem t1_x2_r2on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-1, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-085"]
+@[req "REQ-38212-6.3.2.1.2-083" "REQ-38212-6.3.2.1.2-084" "REQ-38212-6.3.2.1.2-085"]
 theorem t1_x2_r2on_1 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
@@ -2536,32 +2551,49 @@ theorem t1C_x2_r4long_8 (L N3 M Knz N4 Q : Nat) (h : 19 < N3) :
   rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-971" "REQ-38212-6.3.2.1.2-972" "REQ-38212-6.3.2.1.2-973" "REQ-38212-6.3.2.1.2-974"]
+@[req "REQ-38212-6.3.2.1.2-973" "REQ-38212-6.3.2.1.2-974" "REQ-38212-6.3.2.1.2-975" "REQ-38212-6.3.2.1.2-976"]
 theorem t2_x1_r1off_0 (ports d L : Nat) :
     (r15PsX1 ports d L 1)[0]? = some (ceilLog2 (ceilDiv ports (2 * d))) ∧
-      (r15PsX1 ports d L 1)[1]? = some (ceilLog2 (2 * L)) := by
-  refine ⟨?_, ?_⟩
+      (r15PsX1 ports d L 1)[1]? = some (ceilLog2 (2 * L)) ∧
+      (r15PsX1 ports d L 1)[2]? = some (3 * (2 * L - 1)) ∧
+      (r15PsX1 ports d L 1)[3]? = some (0) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rfl
+  · rfl
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-975" "REQ-38212-6.3.2.1.2-976" "REQ-38212-6.3.2.1.2-977"]
+@[req "REQ-38212-6.3.2.1.2-977"]
 theorem t2_x1_r1off_1 (ports d L : Nat) :
-    (r15PsX1 ports d L 1)[2]? = some (3 * (2 * L - 1)) ∧
-      (r15PsX1 ports d L 1)[3]? = some (0) ∧
-      (r15PsX1 ports d L 1)[4]? = some (0) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+    (r15PsX1 ports d L 1)[4]? = some (0) := by
+  rfl
+
+/-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude off, X2. -/
+@[req "REQ-38212-6.3.2.1.2-971" "REQ-38212-6.3.2.1.2-972" "REQ-38212-6.3.2.1.2-978" "REQ-38212-6.3.2.1.2-979"]
+theorem t2_x2_r1off_0 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 false nPsk K2 M1 M2 1)[0]? = some ((M1 - 1) * ceilLog2 nPsk) ∧
+      (r15X2 false nPsk K2 M1 M2 1)[1]? = some (0) := by
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude off, X2. -/
-@[req "REQ-38212-6.3.2.1.2-978" "REQ-38212-6.3.2.1.2-979" "REQ-38212-6.3.2.1.2-980" "REQ-38212-6.3.2.1.2-981"]
-theorem t2_x2_r1off_0 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 false nPsk K2 M1 M2 1)[0]? = some ((M1 - 1) * ceilLog2 nPsk) ∧
-      (r15X2 false nPsk K2 M1 M2 1)[1]? = some (0) ∧
-      (r15X2 false nPsk K2 M1 M2 1)[2]? = some (0) ∧
+@[req "REQ-38212-6.3.2.1.2-980" "REQ-38212-6.3.2.1.2-981"]
+theorem t2_x2_r1off_1 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 false nPsk K2 M1 M2 1)[2]? = some (0) ∧
       (r15X2 false nPsk K2 M1 M2 1)[3]? = some (0) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude off, X1. -/
+@[req "REQ-38212-6.3.2.1.2-984" "REQ-38212-6.3.2.1.2-985" "REQ-38212-6.3.2.1.2-986" "REQ-38212-6.3.2.1.2-987"]
+theorem t2_x1_r2off_0 (ports d L : Nat) :
+    (r15PsX1 ports d L 2)[0]? = some (ceilLog2 (ceilDiv ports (2 * d))) ∧
+      (r15PsX1 ports d L 2)[1]? = some (ceilLog2 (2 * L)) ∧
+      (r15PsX1 ports d L 2)[2]? = some (3 * (2 * L - 1)) ∧
+      (r15PsX1 ports d L 2)[3]? = some (ceilLog2 (2 * L)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -2569,32 +2601,36 @@ theorem t2_x2_r1off_0 (nPsk K2 M1 M2 : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-982" "REQ-38212-6.3.2.1.2-983" "REQ-38212-6.3.2.1.2-984" "REQ-38212-6.3.2.1.2-985"]
-theorem t2_x1_r2off_0 (ports d L : Nat) :
-    (r15PsX1 ports d L 2)[0]? = some (ceilLog2 (ceilDiv ports (2 * d))) ∧
-      (r15PsX1 ports d L 2)[1]? = some (ceilLog2 (2 * L)) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
-
-/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude off, X1. -/
-@[req "REQ-38212-6.3.2.1.2-986" "REQ-38212-6.3.2.1.2-987" "REQ-38212-6.3.2.1.2-988"]
+@[req "REQ-38212-6.3.2.1.2-988"]
 theorem t2_x1_r2off_1 (ports d L : Nat) :
-    (r15PsX1 ports d L 2)[2]? = some (3 * (2 * L - 1)) ∧
-      (r15PsX1 ports d L 2)[3]? = some (ceilLog2 (2 * L)) ∧
-      (r15PsX1 ports d L 2)[4]? = some (3 * (2 * L - 1)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
+    (r15PsX1 ports d L 2)[4]? = some (3 * (2 * L - 1)) := by
+  rfl
+
+/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude off, X2. -/
+@[req "REQ-38212-6.3.2.1.2-982" "REQ-38212-6.3.2.1.2-983" "REQ-38212-6.3.2.1.2-989" "REQ-38212-6.3.2.1.2-990"]
+theorem t2_x2_r2off_0 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 false nPsk K2 M1 M2 2)[0]? = some ((M1 - 1) * ceilLog2 nPsk) ∧
+      (r15X2 false nPsk K2 M1 M2 2)[1]? = some ((M2 - 1) * ceilLog2 nPsk) := by
+  refine ⟨?_, ?_⟩
   · rfl
   · rfl
 
 /-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude off, X2. -/
-@[req "REQ-38212-6.3.2.1.2-989" "REQ-38212-6.3.2.1.2-990" "REQ-38212-6.3.2.1.2-991" "REQ-38212-6.3.2.1.2-992"]
-theorem t2_x2_r2off_0 (nPsk K2 M1 M2 : Nat) :
-    (r15X2 false nPsk K2 M1 M2 2)[0]? = some ((M1 - 1) * ceilLog2 nPsk) ∧
-      (r15X2 false nPsk K2 M1 M2 2)[1]? = some ((M2 - 1) * ceilLog2 nPsk) ∧
-      (r15X2 false nPsk K2 M1 M2 2)[2]? = some (0) ∧
+@[req "REQ-38212-6.3.2.1.2-991" "REQ-38212-6.3.2.1.2-992"]
+theorem t2_x2_r2off_1 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 false nPsk K2 M1 M2 2)[2]? = some (0) ∧
       (r15X2 false nPsk K2 M1 M2 2)[3]? = some (0) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X1. -/
+@[req "REQ-38212-6.3.2.1.2-995" "REQ-38212-6.3.2.1.2-996" "REQ-38212-6.3.2.1.2-997" "REQ-38212-6.3.2.1.2-998"]
+theorem t2_x1_r1on_0 (ports d L : Nat) :
+    (r15PsX1 ports d L 1)[0]? = some (ceilLog2 (ceilDiv ports (2 * d))) ∧
+      (r15PsX1 ports d L 1)[1]? = some (ceilLog2 (2 * L)) ∧
+      (r15PsX1 ports d L 1)[2]? = some (3 * (2 * L - 1)) ∧
+      (r15PsX1 ports d L 1)[3]? = some (0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -2602,38 +2638,42 @@ theorem t2_x2_r2off_0 (nPsk K2 M1 M2 : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-993" "REQ-38212-6.3.2.1.2-994" "REQ-38212-6.3.2.1.2-995" "REQ-38212-6.3.2.1.2-996"]
-theorem t2_x1_r1on_0 (ports d L : Nat) :
-    (r15PsX1 ports d L 1)[0]? = some (ceilLog2 (ceilDiv ports (2 * d))) ∧
-      (r15PsX1 ports d L 1)[1]? = some (ceilLog2 (2 * L)) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
-
-/-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-997" "REQ-38212-6.3.2.1.2-998" "REQ-38212-6.3.2.1.2-999"]
+@[req "REQ-38212-6.3.2.1.2-999"]
 theorem t2_x1_r1on_1 (ports d L : Nat) :
-    (r15PsX1 ports d L 1)[2]? = some (3 * (2 * L - 1)) ∧
-      (r15PsX1 ports d L 1)[3]? = some (0) ∧
-      (r15PsX1 ports d L 1)[4]? = some (0) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
-  · rfl
-  · rfl
+    (r15PsX1 ports d L 1)[4]? = some (0) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1000" "REQ-38212-6.3.2.1.2-1001" "REQ-38212-6.3.2.1.2-1002" "REQ-38212-6.3.2.1.2-1003"]
+@[req "REQ-38212-6.3.2.1.2-993" "REQ-38212-6.3.2.1.2-994" "REQ-38212-6.3.2.1.2-1000" "REQ-38212-6.3.2.1.2-1001"]
 theorem t2_x2_r1on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1004" "REQ-38212-6.3.2.1.2-1005" "REQ-38212-6.3.2.1.2-1006" "REQ-38212-6.3.2.1.2-1007"]
+@[req "REQ-38212-6.3.2.1.2-1002" "REQ-38212-6.3.2.1.2-1003" "REQ-38212-6.3.2.1.2-1004" "REQ-38212-6.3.2.1.2-1005"]
 theorem t2_x2_r1on_1 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 1)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) ∧
-      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) ∧
-      (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
+      (r15X2 true nPsk K2 M1 M2 1)[1]? = some (0) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-2, rank 1, subbandAmplitude on, X2. -/
+@[req "REQ-38212-6.3.2.1.2-1006" "REQ-38212-6.3.2.1.2-1007"]
+theorem t2_x2_r1on_2 (nPsk K2 M1 M2 : Nat) :
+    (r15X2 true nPsk K2 M1 M2 1)[2]? = some (min M1 K2 - 1) ∧
       (r15X2 true nPsk K2 M1 M2 1)[3]? = some (0) := by
+  refine ⟨?_, ?_⟩
+  · rfl
+  · rfl
+
+/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X1. -/
+@[req "REQ-38212-6.3.2.1.2-1010" "REQ-38212-6.3.2.1.2-1011" "REQ-38212-6.3.2.1.2-1012" "REQ-38212-6.3.2.1.2-1013"]
+theorem t2_x1_r2on_0 (ports d L : Nat) :
+    (r15PsX1 ports d L 2)[0]? = some (ceilLog2 (ceilDiv ports (2 * d))) ∧
+      (r15PsX1 ports d L 2)[1]? = some (ceilLog2 (2 * L)) ∧
+      (r15PsX1 ports d L 2)[2]? = some (3 * (2 * L - 1)) ∧
+      (r15PsX1 ports d L 2)[3]? = some (ceilLog2 (2 * L)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
@@ -2641,33 +2681,19 @@ theorem t2_x2_r1on_1 (nPsk K2 M1 M2 : Nat) :
   · rfl
 
 /-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1008" "REQ-38212-6.3.2.1.2-1009" "REQ-38212-6.3.2.1.2-1010" "REQ-38212-6.3.2.1.2-1011"]
-theorem t2_x1_r2on_0 (ports d L : Nat) :
-    (r15PsX1 ports d L 2)[0]? = some (ceilLog2 (ceilDiv ports (2 * d))) ∧
-      (r15PsX1 ports d L 2)[1]? = some (ceilLog2 (2 * L)) := by
-  refine ⟨?_, ?_⟩
-  · rfl
-  · rfl
-
-/-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X1. -/
-@[req "REQ-38212-6.3.2.1.2-1012" "REQ-38212-6.3.2.1.2-1013" "REQ-38212-6.3.2.1.2-1014"]
+@[req "REQ-38212-6.3.2.1.2-1014"]
 theorem t2_x1_r2on_1 (ports d L : Nat) :
-    (r15PsX1 ports d L 2)[2]? = some (3 * (2 * L - 1)) ∧
-      (r15PsX1 ports d L 2)[3]? = some (ceilLog2 (2 * L)) ∧
-      (r15PsX1 ports d L 2)[4]? = some (3 * (2 * L - 1)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rfl
-  · rfl
-  · rfl
+    (r15PsX1 ports d L 2)[4]? = some (3 * (2 * L - 1)) := by
+  rfl
 
 /-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1015" "REQ-38212-6.3.2.1.2-1016" "REQ-38212-6.3.2.1.2-1017" "REQ-38212-6.3.2.1.2-1018"]
+@[req "REQ-38212-6.3.2.1.2-1008" "REQ-38212-6.3.2.1.2-1009" "REQ-38212-6.3.2.1.2-1015" "REQ-38212-6.3.2.1.2-1016"]
 theorem t2_x2_r2on_0 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
 
 /-- Table 6.3.2.1.2-2, rank 2, subbandAmplitude on, X2. -/
-@[req "REQ-38212-6.3.2.1.2-1019"]
+@[req "REQ-38212-6.3.2.1.2-1017" "REQ-38212-6.3.2.1.2-1018" "REQ-38212-6.3.2.1.2-1019"]
 theorem t2_x2_r2on_1 (nPsk K2 M1 M2 : Nat) :
     (r15X2 true nPsk K2 M1 M2 2)[0]? = some (min M1 K2 * ceilLog2 nPsk - ceilLog2 nPsk + 2 * (M1 - min M1 K2)) := by
   rfl
