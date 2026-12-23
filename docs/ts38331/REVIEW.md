@@ -53,7 +53,7 @@ the declarations were compared with them.
 
 | Sub-clause | Result |
 |---|---|
-| 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`) |
+| 5.3.5.3 | the reception procedure returned clause names; it is now executed on the dedicated configuration (`Reception.lean`), followed by the completion (`Completion.lean`), whose conditions were compared with the text and several of them were missing |
 | 5.3.5.5.1 | executed by `Reception.cellGroup` |
 | 5.5.2.1 | executed by `Reception.measLists` and `Reception.measSettings` |
 | 5.3.7 | the three modules of constant lists and strings are replaced by `Reestablishment.lean`, which acts on the dedicated configuration |
@@ -63,9 +63,12 @@ the declarations were compared with them.
 
 ### Simplifications that remain in these sub-clauses
 
-- The completion message content (`ReconfigContent.lean`) takes several of the
-  conditions of the text as Boolean inputs, for example the availability of the
-  logged reports.
+- The completion (`Completion.lean`) takes the variables of other
+  specifications and of measurements as inputs (`Completion.Ctx`), for example
+  the networks of the stored reports, the flight path changes and the CSI
+  applicability status.
+- The actions on successful random access (5.3.5.3-159 to 177) are a separate
+  function that the combined machine does not run.
 - Dedicated paging, E-UTRA sidelink configuration, FR2 UL gap, MUSIM gaps and
   positioning assistance are handed over as instructions; their procedures are
   not run on this state.
