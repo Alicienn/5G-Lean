@@ -859,23 +859,29 @@ def abortSmc : Trigger → AfterAbort
   | .serviceRequest false => .registrationProcedure
   | .serviceRequest true => .ueImplementationReruns
 
-/-- Emergency services fallback abort (clauses 5.4.2.6 e, f and 5.4.1.3.7 g, h):
-the UE aborts the procedure, stops the timer, releases locally (the N1 NAS
-signalling connection too in the security mode case), selects an E-UTRA cell
-and, if it changed to S1 mode in single-registration mode, disables N1 mode for
-3GPP access. -/
+/-- Emergency services fallback abort (clauses 5.4.2.6 and 5.4.1.3.7): the UE
+aborts the procedure, stops the timer, releases locally the resources of the
+procedure (the N1 NAS signalling connection too in the security mode case),
+enters 5GMM-REGISTERED, selects an E-UTRA cell and, if it changed to S1 mode in
+single-registration mode, disables N1 mode for 3GPP access. -/
 structure FallbackOutcome where
+  abortProcedure : Bool
   stopTimer : Nat
+  releaseResources : Bool
   releaseN1 : Bool
-  newState : Bool
+  enterRegistered : Bool
   selectEutra : Bool
   disableN1 : Bool
   deriving DecidableEq, Repr
 
-/-- `timer` is the number of the timer to stop (3517 or 3510). -/
-@[req "REQ-24501-5.4.2.6-008"]
-def emergencyFallback (timer : Nat) (changedToS1 singleReg : Bool) : FallbackOutcome :=
-  ⟨timer, true, true, true, changedToS1 && singleReg⟩
+/-- The security mode command was not accepted during a service request procedure
+for emergency services fallback (`serviceRequest`, T3517) or during a
+registration for mobility and periodic registration update that performs it
+(T3510). -/
+@[req "REQ-24501-5.4.2.6-005" "REQ-24501-5.4.2.6-006" "REQ-24501-5.4.2.6-007"
+  "REQ-24501-5.4.2.6-008"]
+def emergencyFallback (serviceRequest changedToS1 singleReg : Bool) : FallbackOutcome :=
+  ⟨true, if serviceRequest then 3517 else 3510, true, true, true, true, changedToS1 && singleReg⟩
 
 /-- Which of two colliding procedures continue. -/
 structure Progress where

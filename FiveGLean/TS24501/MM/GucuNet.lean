@@ -659,7 +659,8 @@ support are dropped, the rejected NSSAI and CAG information go into their IE. -/
   "REQ-24501-5.4.4.2-052" "REQ-24501-5.4.4.2-063" "REQ-24501-5.4.4.2-073" "REQ-24501-5.4.4.2-074"
   "REQ-24501-5.4.4.2-075" "REQ-24501-5.4.4.2-076" "REQ-24501-5.4.4.2-079" "REQ-24501-5.4.4.2-082"
   "REQ-24501-5.4.4.2-083" "REQ-24501-5.4.4.2-084" "REQ-24501-5.4.4.2-085" "REQ-24501-5.4.4.2-086"
-  "REQ-24501-5.4.4.2-087" "REQ-24501-5.4.4.2-006"]
+  "REQ-24501-5.4.4.2-087" "REQ-24501-5.4.4.2-006" "REQ-24501-5.4.4.2-020"
+  "REQ-24501-5.4.4.2-077"]
 def buildContent (cfg : NetConfig) (n : Need) : Cmd :=
   let c1 := ladnConv cfg n.caps n.ladnSingleSnssai n.content
   let c2 := nssrgIe n (nsacIe n (sliceExpiryIe n (replacementIe n c1)))
@@ -670,7 +671,7 @@ def buildContent (cfg : NetConfig) (n : Need) : Cmd :=
 /-- The command the AMF builds. `none` when nothing is to be conveyed (the AMF sends
 parameters, the registration requested indication, or both). Acknowledgement is requested
 unless only the NITZ information is included. -/
-@[req "REQ-24501-5.4.4.2-011"]
+@[req "REQ-24501-5.4.4.2-011" "REQ-24501-5.4.4.2-013"]
 def buildCore (cfg : NetConfig) (n : Need) : Cmd :=
   let c := buildContent cfg n
   let c3 := { c with regRequested := regRequestedBit cfg n c, scmr := scmrBit cfg n c }
@@ -953,7 +954,7 @@ def amfCollision (s : AmfGucu) (i : AmfIn) : AmfGucu × List (TimerCmd AmfTimer)
     | _ => (s, [], [])
 
 /-- The UE responds while old and new values are valid. -/
-@[req "REQ-24501-5.4.4.6-011" "REQ-24501-5.4.4.6-015" "REQ-24501-5.4.4.6-021"
+@[req "REQ-24501-5.4.4.6-011" "REQ-24501-5.4.4.6-015" "REQ-24501-5.4.4.6-018"
   "REQ-24501-5.4.4.6-022"]
 def amfResponse (cfg : NetConfig) (t3555 : Nat) (s : AmfGucu) (both usesNew : Bool) :
     AmfGucu × List (TimerCmd AmfTimer) × List AmfOut :=

@@ -133,7 +133,7 @@ def nullCmd : Smc.Command := ⟨⟨.native, 0⟩, Algs.null, [], false, false, n
 -- F41
 #guard progressBoth == ⟨true, true⟩
 #guard abortSmc (.serviceRequest false) == .registrationProcedure
-#guard (emergencyFallback 3517 true true).disableN1
+#guard (emergencyFallback true true true).disableN1
 -- F18: keys change only for an accepted command after 5G AKA with the partial context
 #guard (adoptNewKeys true true true ⟨none, none, 4, 5⟩ [1] [2]).sorCounter == 0
 #guard (adoptNewKeys true true false ⟨none, none, 4, 5⟩ [1] [2]).sorCounter == 4

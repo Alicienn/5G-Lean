@@ -841,6 +841,7 @@ def emergencyInfo (cfg : AmfCfg) (m : UlNasTransport) : UlNasTransport :=
 /-- A forward after the selection of an SMF, which creates the routing context. The preliminary
 actions (`pre`, and the use of the S-NSSAI to be replaced) take place whether or not the SMF
 selection succeeds; when it fails the message is sent back (cases e and f). -/
+@[req "REQ-24501-5.4.5.2.5-011" "REQ-24501-5.4.5.2.5-023"]
 def selectAndForward (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) (pre : List Prelim := [])
     (mode : SelMode := .fresh) : AmfOut :=
   let repl : List Prelim :=

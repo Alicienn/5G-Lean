@@ -118,6 +118,7 @@ inductive EmergencyAuth where
 with an emergency PDU session; it selects the null algorithms in a security mode
 control procedure, or aborts and keeps the current context (`nullSmc`: the AMF's
 choice). -/
+@[req "REQ-24501-5.4.1.3.7-056"]
 def emergencyAuthFailure (nullSmc : Bool) : EmergencyAuth :=
   if nullSmc then .nullSmc else .abortKeepContext
 
@@ -150,9 +151,10 @@ resources locally and enter 5GMM-REGISTERED, without releasing the N1 NAS
 signalling connection (unlike clause 5.4.2.6), then select an E-UTRA cell and,
 in single-registration mode after a change to S1 mode, disable N1 mode for
 3GPP access. -/
-@[req "REQ-24501-5.4.1.3.7-055"]
+@[req "REQ-24501-5.4.1.3.7-052" "REQ-24501-5.4.1.3.7-053" "REQ-24501-5.4.1.3.7-054"
+  "REQ-24501-5.4.1.3.7-055"]
 def authFallback (serviceRequest changedToS1 singleReg : Bool) : Security.Gaps.FallbackOutcome :=
-  ⟨if serviceRequest then 3517 else 3510, false, true, true, changedToS1 && singleReg⟩
+  ⟨true, if serviceRequest then 3517 else 3510, true, false, true, true, changedToS1 && singleReg⟩
 
 /-! ## Registration attempt counter and related counters (clause 5.5.1.1) -/
 
