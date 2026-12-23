@@ -4195,3 +4195,129 @@ link	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-031	FiveGLean.TS38211.Sync.reK
 link	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-032	FiveGLean.TS38211.Sync.reKind	d20268c911bb808b	2e61975283ef62c8	1803defc968e31a3	.sss
 link	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-033	FiveGLean.TS38211.Sync.reKind	6526376d5f0a9765	2e61975283ef62c8	1803defc968e31a3	else if 48 ≤ k ∧ k ≤ 191 then .zero
 link	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-034	FiveGLean.TS38211.Sync.reKind	6081527c20eb6d50	2e61975283ef62c8	1803defc968e31a3	.pbch
+check	38211-65ca27f1-98c235.c	aud-29e6f4b4	2026-12-23	d46ac334a08ad53d
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.2.2-027	FiveGLean.TS38214.freqDensity	01a26eea588bc45b	76301e7d91d1c4d1	e72f8b5c8faa20d7	else if nRb < nRb1 then .value 2
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1.3-002	FiveGLean.TS38211.Sync.pbchRe	581b01347fb49254	2929abcaa0f04a01	75622524a3f98e4b	reKind ν l k == some .pbch
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-047	FiveGLean.TS38211.Prach.restrictedA	a635da55bf8566d0	9113e60673872505	d88a030872ee9183	if nCs ≤ d ∧ 3 * d < L then
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.1-008	FiveGLean.TS38211.PucchFormats.formats03	2823a0ec79ef567b	bd4908d652bee7f0	feb3e20683ee58c3	⟨3, 4, 14, false⟩
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.7.2-005	FiveGLean.TS38211.Prs.cinit	9a56d51f328ea140	f3ab84add74d8671	09af5d491f93515b	(2 ^ 22 * (nIdSeq / 1024) + 2 ^ 10 * (nSymbSlot * ns + l + 1) * (2 * (nIdSeq % 1024) + 1)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-332	FiveGLean.TS38211.CodebookLinks.l7_4_0	14b9af2e494e092d	7450df41556d4791	0e0fdecc5d61b3f3	part FiveGLean.TS38211.Codebook.tbl7 4 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-331	FiveGLean.TS38211.CodebookLinks.l7_4_0	92c437c8ad5cca16	7450df41556d4791	0e0fdecc5d61b3f3	part FiveGLean.TS38211.Codebook.tbl7 4 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.5.2-005	FiveGLean.TS38211.CsiRsSeq.cinit	9a56d51f328ea140	83dab435fb6033aa	0bf8a3c3b05d376f	(2 ^ 10 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + nId) % 2 ^ 31
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.3-084	FiveGLean.TS38211.SrsFreq.nIdx	4e61a7ebb8fb7fbc	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	else (fb c bhop b nSrs + base) % nBranch c b
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.1-011	FiveGLean.TS38211.Sequences.zcRoot	2e043588f93d23af	c220433ca1b780e6	f9cdc3d822a71b0f	let a := n * (u + 1)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.2-084	FiveGLean.TS38211.SrsSeq.csMax	cb476778e64d24e9	a80bee9181d71700	ad2c38f92ab27553	| 8 => 6
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.4-002	FiveGLean.TS38211.Frame.crbOfPrb	19a0899db365c0ac	fac9178b43413f9e	44de50e8079303cb	def crbOfPrb (b : Bwp) (nPrb : Nat) : Nat := nPrb + b.start
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.2.2-008	FiveGLean.TS38211.Ptrs.times	0ade907760fa14cd	06b25292dee0f7f1	f56625dc5a0629c7	let lo := if i = 0 then lref else lref + (i - 1) * L + 1
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.1.2-006	FiveGLean.TS38211.Channels.pdschOrderRows	af5bb230f8c37a80	4ae6bab48d4ac73f	2e70387ce7548d0f	(.qam64, 6)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.1.2-005	FiveGLean.TS38211.Channels.pdschOrderRows	be801f77a56912ef	4ae6bab48d4ac73f	2e70387ce7548d0f	(.qam16, 4)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-029	FiveGLean.TS38211.Frame.tbl4321High	33dc4b61524ba5aa	8b4d1df586bcbc0a	20827115eacdddd3	(5, 14, 320, 32)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-249	FiveGLean.TS38211.CodebookLinks.l5_8_0	d67e1b03577c340e	6d8606c798e7049f	b2d69b7c0d5df3a3	part FiveGLean.TS38211.Codebook.tbl5 8 [2]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-144	FiveGLean.TS38211.CodebookLinks.l3_6_0	e965de7f7693a3b1	bd938a1cd0ea9639	584f832d30b63fc3	part FiveGLean.TS38211.Codebook.tbl3 6 [2]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.2-008	FiveGLean.TS38211.SrsSeq.wTdm	61a93b25799692d3	8ea8b1dbbb97e642	4ce71ff5fe7e5bab	if l % 2 = 0 ∧ p ∈ [1000, 1001, 1004, 1005] then 1
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-328	FiveGLean.TS38211.CodebookLinks.l7_3_0	98779c63917ad2aa	d0a4668bcfca7546	cbf35941ee89c833	part FiveGLean.TS38211.Codebook.tbl7 3 []
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-273	FiveGLean.TS38211.CodebookLinks.l5_16_0	c7a96ee6ff719728	8277fbece96c1896	358f545d5166811b	part FiveGLean.TS38211.Codebook.tbl5 16 [1, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.2-011	FiveGLean.TS38211.Frame.dcLocationOfValue	f36fabcdc8c76f73	ef69adecacdbf7e4	b5c1e463abfd7b1b	else if ul ∧ v = 3301 then some .undetermined
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-035	FiveGLean.TS38211.CodebookLinks.l1_0_0	16ce41c7e1c386ef	048610a8a1ef6d38	10d63e42dffce45b	part FiveGLean.TS38211.Codebook.tbl1 0 []
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-069	FiveGLean.TS38211.Prach.restrictedB	2787bedff56f2818	063a2a125b8ad252	d5b8faaa60898b33	let ds := 4 * d + ns * nCs
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-064	FiveGLean.TS38211.Prach.restrictedB	7155c7dbccb9eb74	063a2a125b8ad252	d5b8faaa60898b33	else if nCs ≤ d ∧ 5 * d < L then
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-224	FiveGLean.TS38211.CodebookLinks.l4_2_0	d5e9e4b483dc203f	e164adcea3429239	5df33995880dbfeb	part FiveGLean.TS38211.Codebook.tbl4 2 [1]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-304	FiveGLean.TS38211.CodebookLinks.l6_3_0	25f37f1385825e84	5c3fe30dd30d8557	343754ccfd5d7313	part FiveGLean.TS38211.Codebook.tbl6 3 []
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.3-004	FiveGLean.TS38211.Frame.crbOfSubcarrier	bc11aaa5d00b12ae	c7b4ddf58d7f2806	b38cb28e374a9fef	def crbOfSubcarrier (k : Nat) : Nat := k / nscRB
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.1.1-006	FiveGLean.TS38211.Channels.pdschCinit	4c498dd1e874ef78	a509241cfa942953	d324bcf1b465500f	nRnti * 2 ^ 15 + q * 2 ^ 14 + nId
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.2-004	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	518576fd53735551	e3e8b6b21ec43383	45303f2322182537	| .srsPusch => some 1000
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.2.1-012	FiveGLean.TS38211.PucchSeq.uv	70e22c45c0516166	8da21916f7969415	7ea994029df08c37	| .disable => (nId % 30, c.getD (2 * ns + nHop) 0 % 2)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-024	FiveGLean.TS38211.Frame.tbl4321Low	2cf90c33b1377526	02b305dd7f9f66f2	0aebacf71f95ea0f	(0, 14, 10, 1)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.1-029	FiveGLean.TS38211.Channels.puschNRnti	0f3caf77e63b8cf1	63fb2f164d1d8e8d	45e833a644526f5b	| .msgA o carrier => TS38321.raRnti o.sId o.tId o.fId carrier.id
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.1-006	FiveGLean.TS38211.PucchFormats.formats03	11ed23cd700f9466	bd4908d652bee7f0	feb3e20683ee58c3	⟨1, 4, 14, true⟩
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-056	FiveGLean.TS38211.CodebookLinks.l2_6_0	e965de7f7693a3b1	e53a3628989cb981	3cf2de8e1b939fd3	part FiveGLean.TS38211.Codebook.tbl2 6 [2]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-032	FiveGLean.TS38211.Sync.reKind	d20268c911bb808b	2e61975283ef62c8	1803defc968e31a3	some (if 56 ≤ k ∧ k ≤ 182 then .sss
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-033	FiveGLean.TS38211.Sync.reKind	6526376d5f0a9765	2e61975283ef62c8	1803defc968e31a3	else if 48 ≤ k ∧ k ≤ 191 then .zero
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-034	FiveGLean.TS38211.Sync.reKind	6081527c20eb6d50	2e61975283ef62c8	1803defc968e31a3	else some (if k % 4 = ν then .dmrs else .pbch)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.2.3-005	FiveGLean.TS38211.Channels.pdcchCinit	4c498dd1e874ef78	acd09376595908f7	7f62aa289c2df96b	(nRnti * 2 ^ 16 + nId) % 2 ^ 31
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.3-003	FiveGLean.TS38211.Frame.crbOfSubcarrier	4d03470f84202bc8	c7b4ddf58d7f2806	b38cb28e374a9fef	def crbOfSubcarrier (k : Nat) : Nat := k / nscRB
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.6-014	FiveGLean.TS38211.Frame.interlaceCount	47639ddb30356992	9686ff578cdfcdb2	27f523c86aeb419b	| 0 => some 10
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-002	FiveGLean.TS38211.Frame.symbolsPerSlot	cf470cbb4a624cd3	91120c4252ed0b08	a67b42f7166b9c8f	| .normal => 14
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.1-005	FiveGLean.TS38211.Sequences.gold	be2f5590f147b036	da88683f7acaa879	6b4a14e8a99814d3	(a[n + goldNc]! + b[n + goldNc]!) % 2
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.3-011	FiveGLean.TS38211.SrsSeq.msc	c0332c8127f935d5	197834eb7b4a6f72	92556f56e564cf23	mSrsB * 12 / (ktc * pf)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.1-007	FiveGLean.TS38211.PucchFormats.formats03	151fa9fa0c2e6ac2	bd4908d652bee7f0	feb3e20683ee58c3	⟨2, 1, 2, false⟩
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-006	FiveGLean.TS38211.Frame.dlAllowed	be43ffcb1ac66131	c50c82abae37f909	e85c9c5279eda52f	| .downlink | .flexible => true
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.6-002	FiveGLean.TS38211.Frame.crbOfInterlace	f447761720e0d50a	a71e9d9518a0c467	fe7a2e58e2507823	b.start + ((l + M - b.start % M) % M) + M * m
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-025	FiveGLean.TS38211.Frame.tbl4321Low	6fa43da99238b87c	02b305dd7f9f66f2	0aebacf71f95ea0f	(1, 14, 20, 2)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-154	FiveGLean.TS38211.CodebookLinks.l3_10_0	189f40034be7a199	4b7b8c7e990e663c	485dd950cd63ab07	part FiveGLean.TS38211.Codebook.tbl3 10 [3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.2-007	FiveGLean.TS38211.Channels.prsFirstPort	e93f32ee8a07d8d7	508cc7bcc1c57902	7ac960d092b9e087	def prsFirstPort : Nat := 5000
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-269	FiveGLean.TS38211.CodebookLinks.l5_15_0	85f7a8e7047932ae	aa2b920b6e13f41f	4f13d7f551e9520f	part FiveGLean.TS38211.Codebook.tbl5 15 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.2.1-002	FiveGLean.TS38211.PucchSeq.uv	ac1921367e42e463	8da21916f7969415	7ea994029df08c37	| .neither => (nId % 30, 0)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.2.1-010	FiveGLean.TS38211.PucchSeq.uv	755308b04cd4a579	8da21916f7969415	7ea994029df08c37	| .enable => ((byteAt c (8 * (2 * ns + nHop)) + nId % 30) % 30, 0)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-043	FiveGLean.TS38211.CodebookLinks.l2_0_0	e81a62c816cc905c	b7721203157d145c	c862d9b55446c20f	part FiveGLean.TS38211.Codebook.tbl2 0 []
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-003	FiveGLean.TS38211.Frame.firstSymbolOfSlot	e0a14d3e8e0b4826	c5d8255a14744390	672b049092484d37	nsInSubframe * symbolsPerSlot cp
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-005	FiveGLean.TS38211.Prach.preambleSeq	768172b676265b58	a056d6e0218f4d75	4611d7e610b40c5b	zcRoot L u ((n + cv) % L)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.1-004	FiveGLean.TS38211.Sequences.zcBase	b79f35413ca6454a	5a3c0a74653fae64	8e788da8a5c71e93	zcTerm (zcRoot m u v) (nZc m) (n % nZc m)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-029	FiveGLean.TS38211.Prach.restrictedW	de5ef6260dc32942	11f39bef02e38d25	093ca7e580afda5b	r.nShift * r.nGroup + r.n1
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-284	FiveGLean.TS38211.CodebookLinks.l5_19_0	c86cde1ae559744b	77a5b2001c351c12	a96b9c3f1969a46f	part FiveGLean.TS38211.Codebook.tbl5 19 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.1-010	FiveGLean.TS38211.Sequences.x2	60b4bff481fbb074	28c8e07af4789d0e	430bb4771d38d65b	(cInit / 2 ^ i.val) % 2
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-243	FiveGLean.TS38211.CodebookLinks.l5_6_0	1e33147d1c09c3fd	fb3ea7ab0af38946	a0ff9b203b046b9b	part FiveGLean.TS38211.Codebook.tbl5 6 [3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.6-015	FiveGLean.TS38211.Frame.interlaceCount	c91c7439e5f95b67	9686ff578cdfcdb2	27f523c86aeb419b	| 1 => some 5
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.1-009	FiveGLean.TS38211.PucchFormats.format4	5a6c7d5a241bbc1f	f958993c585116dd	47f92d3895ad31f3	def format4 : List Row := [⟨4, 4, 14, false⟩]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-053	FiveGLean.TS38211.Prach.restrictedA	1327217795ef20f0	9113e60673872505	d88a030872ee9183	let nGroup := L / dStart
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.3-077	FiveGLean.TS38211.SrsFreq.nIdx	6cf4ffaa30e120f0	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	if bhop ≥ bSrs ∨ b ≤ bhop then base % nBranch c b
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.2-009	FiveGLean.TS38211.Frame.dcLocationOfValue	6bddcf948cfaa7b0	ef69adecacdbf7e4	b5c1e463abfd7b1b	else if v = 3300 then some .outside
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-314	FiveGLean.TS38211.CodebookLinks.l6_6_0	7cead7ec970eab87	8d6e44c5ba2dee2c	a1c5e928c84f2e6b	part FiveGLean.TS38211.Codebook.tbl6 6 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.2-030	FiveGLean.TS38211.SrsSeq.pBar	6bcac081b6c01295	baaed905de1eedef	fe0794d9c9321def	(if p - 1000 < 4 then 1000 + p % 2 else 1000 + p % 2 + 2, 4)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.3.1-020	FiveGLean.TS38211.Ofdm.nStart	85a0e76a75ad19d7	a04e5acd3b5c19f0	33cada92b951b30f	| l + 1 => nStart μ cp l + symLen μ cp l
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.3.1-013	FiveGLean.TS38211.Ofdm.nCp	5da7686888012bb4	9c2f98206030ad04	6b51a2a86c549a47	144 * kappa / 2 ^ μ + (if l = 0 ∨ l = 7 * 2 ^ μ then 16 * kappa else 0)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.3.1-011	FiveGLean.TS38211.Ofdm.nCp	3976956a3f2ee384	9c2f98206030ad04	6b51a2a86c549a47	| .extended => 512 * kappa / 2 ^ μ
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-325	FiveGLean.TS38211.CodebookLinks.l7_2_0	52b32d8d3ff886e0	b6b5b2252ab90a92	123c93923856d28f	part FiveGLean.TS38211.Codebook.tbl7 2 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-007	FiveGLean.TS38211.Frame.ulAllowed	f1b49c7e1ae7b6be	e44bbefb17353786	b70ae6f81c13c90f	| .uplink | .flexible => true
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-266	FiveGLean.TS38211.CodebookLinks.l5_14_0	f875fb87f861db85	5f16f691397f9477	a95aac65d8768433	part FiveGLean.TS38211.Codebook.tbl5 14 []
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.6-005	FiveGLean.TS38211.Frame.crbOfInterlace	74e3826b52f7ee9f	a71e9d9518a0c467	fe7a2e58e2507823	b.start + ((l + M - b.start % M) % M) + M * m
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.2-005	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	69a05b8c07f6b147	e3e8b6b21ec43383	45303f2322182537	| .pucch => some 2000
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.2-010	FiveGLean.TS38211.Sequences.type1Base	5b34ab90fbe98eb8	c5471061aa3d8bcc	d626d13dc504c79b	some ⟨-((u + 1 : Int) * (n + 1) * (n + 2)), 31⟩
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.2-001	FiveGLean.TS38211.Sequences.type1Base	565a36bd655e59d3	c5471061aa3d8bcc	d626d13dc504c79b	| some t => (t[u]?).bind fun row => (row[n]?).map fun φ => ⟨φ, 4⟩
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-307	FiveGLean.TS38211.CodebookLinks.l6_4_0	f6aa69db9e8270c6	38704bfc885fb7f5	73792ef56c77fe13	part FiveGLean.TS38211.Codebook.tbl6 4 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-308	FiveGLean.TS38211.CodebookLinks.l6_4_0	3162c954f31f554e	38704bfc885fb7f5	73792ef56c77fe13	part FiveGLean.TS38211.Codebook.tbl6 4 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-030	FiveGLean.TS38211.Frame.tbl4321High	3cf3e67d44a73044	8b4d1df586bcbc0a	20827115eacdddd3	(6, 14, 640, 64)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-026	FiveGLean.TS38211.Frame.tbl4321Low	4e3bfe6875e453b8	02b305dd7f9f66f2	0aebacf71f95ea0f	(2, 14, 40, 4)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.1.1-002	FiveGLean.TS38211.Dmrs.sequenceBits	f94fd60a8c4e553e	39d589351cb30649	d400ebfae3f8d84b	Sequences.gold c len
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.2.1.2-004	FiveGLean.TS38211.PtrsPusch.cinit	55d88b6b7c5fded8	e7ce898ebbac59bc	00b946baf8a137cb	(2 ^ 17 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + 2 * nId) % 2 ^ 31
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.2-082	FiveGLean.TS38211.SrsSeq.csMax	5d59dbbf8a542415	a80bee9181d71700	ad2c38f92ab27553	| 2 => 8
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.1-006	FiveGLean.TS38211.Sequences.gold	7000b19b49a9e0e4	da88683f7acaa879	6b4a14e8a99814d3	let a := x1 (goldNc + len)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.1-001	FiveGLean.TS38211.Sequences.gold	aa8c426d447ed678	da88683f7acaa879	6b4a14e8a99814d3	(a[n + goldNc]! + b[n + goldNc]!) % 2
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.1-007	FiveGLean.TS38211.Sequences.gold	0e0825247a77fd5c	da88683f7acaa879	6b4a14e8a99814d3	let b := x2 cInit (goldNc + len)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-028	FiveGLean.TS38211.Frame.tbl4321High	271f04d5b1ae9d9f	8b4d1df586bcbc0a	20827115eacdddd3	(4, 14, 160, 16)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.3.2-027	FiveGLean.TS38211.Frame.tbl4321Low	7796a9528a89b784	02b305dd7f9f66f2	0aebacf71f95ea0f	(3, 14, 80, 8)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.1.3-001	FiveGLean.TS38211.Channels.layerMap	1de47982911c6fac	981caf5ad525b337	5e5854934b73ce37	some (layerMapCw ν0 cw0 ++ layerMapCw ν1 cw1)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.2-083	FiveGLean.TS38211.SrsSeq.csMax	d74e6867ddc2dff1	a80bee9181d71700	ad2c38f92ab27553	| 4 => 12
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.3-083	FiveGLean.TS38211.SrsFreq.nIdx	8ff64ba837ce6211	2ed9d30dc2561dbb	a6fccfdcf0a18e6f	else (fb c bhop b nSrs + base) % nBranch c b
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.1-010	FiveGLean.TS38211.Sequences.zcRoot	ac8573b22a8dd9fb	c220433ca1b780e6	f9cdc3d822a71b0f	let parity := (2 * a / 31) % 2
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.6-007	FiveGLean.TS38211.Frame.interlaceSizeOk	5a3b069dad764885	d78ca5cc7b16550f	da2c26e39c22acaf	decide (10 ≤ (interlaceBlocks b M l).length)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.1-005	FiveGLean.TS38211.PucchFormats.formats03	7a057eeb3ddd562e	bd4908d652bee7f0	feb3e20683ee58c3	⟨0, 1, 2, true⟩
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.2.2-012	FiveGLean.TS38211.Ptrs.times	e810bdf064e00bae	06b25292dee0f7f1	f56625dc5a0629c7	let lref' := hits.foldl max 0
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.2.2-020	FiveGLean.TS38211.Ptrs.subcarrier	93035f2e34728163	46cd544ab83a9f07	84abeb8bd92931ef	kRefRe + (i * K + kRb) * 12
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.1.2-008	FiveGLean.TS38211.Channels.pdschOrderRow1024	3ece362b60ff559a	6a2bc1aeff90227a	c4cd6c94885c8133	(.qam1024, 10)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.3.1-031	FiveGLean.TS38211.Sync.reKind	6aa6b5e96601657f	2e61975283ef62c8	1803defc968e31a3	some (if 56 ≤ k ∧ k ≤ 182 then .pss else .zero)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.2.2-011	FiveGLean.TS38211.Channels.reggInterleave	65134fa2a6b22664	cdfb7a0bb082462e	5c1f46f87349738f	(row * c + col + nShift) % b
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-4.4.4.4-005	FiveGLean.TS38211.Frame.crbOfPrb	811f28c17ebaba19	fac9178b43413f9e	44de50e8079303cb	nPrb + b.start
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.4.1.4.3-087	FiveGLean.TS38211.SrsFreq.nSrsAperiodic	7a9f0141317de845	f4db3d77da8d63b7	f20c8e9c1d82600f	def nSrsAperiodic (l' s r : Nat) : Nat := l' / (s * r)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.1-005	FiveGLean.TS38211.Sequences.zcBase	90a503d2b33c343a	5a3c0a74653fae64	8e788da8a5c71e93	zcTerm (zcRoot m u v) (nZc m) (n % nZc m)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.1.2-007	FiveGLean.TS38211.Channels.pdschOrderRows	6f927f7b09c8d8ce	4ae6bab48d4ac73f	2e70387ce7548d0f	(.qam256, 8)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-326	FiveGLean.TS38211.CodebookLinks.l7_2_0	3fb69bb188cd2b8d	b6b5b2252ab90a92	123c93923856d28f	part FiveGLean.TS38211.Codebook.tbl7 2 [2, 3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.4.1-013	FiveGLean.TS38211.PucchSeq.orth	3b2e20ee0e0716fb	e9ff6d7647ec0223	c2534315fd90aa2f	| 7, 3 => [0, 3, 6, 2, 5, 1, 4]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-066	FiveGLean.TS38211.CodebookLinks.l2_10_0	189f40034be7a199	76828ccaa46cab6e	9738451120b0e5eb	part FiveGLean.TS38211.Codebook.tbl2 10 [3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-004	FiveGLean.TS38211.Prach.preambleSeq	b7cebd75b9a5acd8	a056d6e0218f4d75	4611d7e610b40c5b	zcRoot L u ((n + cv) % L)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.1.5-246	FiveGLean.TS38211.CodebookLinks.l5_7_0	f7fd0a80f63400da	8dc85ea3a1332238	de0ad2c749ba255b	part FiveGLean.TS38211.Codebook.tbl5 7 [3]
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.2-003	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	ed8f055dd73756b4	e3e8b6b21ec43383	45303f2322182537	| .ulDmrsPusch => some 0
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.2-006	FiveGLean.TS38211.Channels.PortFamily.firstPortUl	27334dcdaa79f65a	e3e8b6b21ec43383	45303f2322182537	| .prach => some 4000
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.3.1-012	FiveGLean.TS38211.Ofdm.nCp	e9e2c73436bfaeb4	9c2f98206030ad04	6b51a2a86c549a47	(if l = 0 ∨ l = 7 * 2 ^ μ then 16 * kappa else 0)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.4.1.1.1-003	FiveGLean.TS38211.Dmrs.cinit	55d88b6b7c5fded8	b6a60cee4ddda894	d4fa29046af4960f	(2 ^ 17 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + 2 ^ 17 * (lambdaBar / 2)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-7.3.1.2-004	FiveGLean.TS38211.Channels.pdschOrderRows	003867f8d574382a	4ae6bab48d4ac73f	2e70387ce7548d0f	(.qpsk, 2)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.2.2.2-013	FiveGLean.TS38211.PucchSeq.ncs	18664088dd627aa6	f141a3067a209498	ffb94b12120ef847	byteAt c (8 * nSymbSlot * ns + 8 * l)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.2-006	FiveGLean.TS38211.Sequences.type1Base	3a92611ea33d8239	c5471061aa3d8bcc	d626d13dc504c79b	if m = 6 then some LowPaprTables.type1M6
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.2-004	FiveGLean.TS38211.Sequences.type1Base	4cdc8c7cd56ce4fe	c5471061aa3d8bcc	d626d13dc504c79b	(row[n]?).map fun φ => ⟨φ, 4⟩
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-5.2.2.1-013	FiveGLean.TS38211.Sequences.nZc	e33dce7a42f59e4d	2a658cdef1a5cf7a	2a76b2c0d16b4f97	def nZc (m : Nat) : Nat := lastPrimeLE (m - 1)
+probe	38211-65ca27f1-98c235.c	ok	REQ-38211-6.3.3.1-051	FiveGLean.TS38211.Prach.restrictedA	3b4fe28b42c356c8	9113e60673872505	d88a030872ee9183	let nShift := d / nCs
+batch	38211-29e6f4b4-f34be9.c	aud-29e6f4b4	2026-12-23
+link	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.5-008	FiveGLean.TS38211.Frame.ulSignalAllowed	45077db8a1ef89ba	deae523c012228fc	59b6d36307f29a1b	| .pusch | .pucch | .srs .srsResource true => ulTxAllowed active firstCrb nCrb
+link	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.5-009	FiveGLean.TS38211.Frame.ulSignalAllowed	b82df2f4bacaa836	deae523c012228fc	59b6d36307f29a1b	| .pusch | .pucch | .srs .srsResource true => ulTxAllowed active firstCrb nCrb
+link	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.6-004	FiveGLean.TS38211.Frame.mbsRxExpected	ef188e79169a881c	1f1e8e3a21bad9b7	f66f1c8249ddb38f	!rnti.isMbs || inBwp f crb
+behaviour	aud-29e6f4b4	2026-12-23	2c4a7a3bd5d08ec2	docs/TS38211_REVIEW.md
