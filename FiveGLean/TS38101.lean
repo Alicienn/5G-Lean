@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38101.AcsVariants
 import FiveGLean.TS38101.Ampr
 import FiveGLean.TS38101.Applicability
 import FiveGLean.TS38101.Atg

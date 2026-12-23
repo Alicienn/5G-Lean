@@ -7948,3 +7948,29 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38101.sharedSpectrumReference`
 - **Status**: open
 - **Decided by**: author, 2026-12-23
+
+### AMB-3810115: Intra-band contiguous CA ACS case 2 of bandwidth class C omits the per carrier term
+
+- **TS / clause**: TS 38.101-1, clause 7.5A.1, Table 7.5A.1-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The wanted power of class B and class D is per carrier with `+ 10log(NRB,c/NRB_agg)` added, but class C prints only `-56.5` dBm. With two equal carriers, -56.5 dBm per carrier is -53.5 dBm in total and the interferer is then only 28.5 dB above the wanted signal, not ACS - 1.5 = 31.5 dB as in every other case.
+- **Interpretation chosen**: -56.5 dBm is the aggregated wanted power, split per carrier as in classes B and D.
+- **Alternatives**: -56.5 dBm per carrier.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.caAcsCase`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810116: Negative interferer offset of class C CA selectivity has the wrong sign on Foffset
+
+- **TS / clause**: TS 38.101-1, clause 7.5A.1, Tables 7.5A.1-2 and 7.5A.1-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The lower offset of class C is printed `-BWchannel CA/2 + Foffset`, which lies closer to the wanted signal than the upper offset; the other classes print `-10 - Foffset` and `-25 - Foffset`.
+- **Interpretation chosen**: The lower offset is `-(BWchannel CA/2 + Foffset)`, symmetric with the upper one.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.caInterfererOffsetKHz`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
