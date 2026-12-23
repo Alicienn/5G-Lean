@@ -39,3 +39,4 @@ import FiveGLean.TS29212.SgwRestoration
 import FiveGLean.TS29212.NonThreeGpp
 import FiveGLean.TS29212.FixedBroadband
 import FiveGLean.TS29212.BroadbandAccess
+import FiveGLean.TS29212.Recovered

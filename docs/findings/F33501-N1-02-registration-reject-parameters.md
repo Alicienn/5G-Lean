@@ -39,3 +39,5 @@ Both items are quoted from the clause text; the model does not choose between th
 
 Merge items 1 and 3: state that the parameters are removed or kept as TS 24.501 specifies
 per cause, with the cases of full removal listed.
+
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0: confirmed, quotes accurate.

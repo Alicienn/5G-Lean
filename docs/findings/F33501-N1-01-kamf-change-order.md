@@ -48,3 +48,5 @@ explicitly, so this is not an artifact of the model.
 In 6.7.2 step 2a, say that when the K_AMF_change_flag is set the UE derives the new K_AMF
 and NAS keys first and uses them for the integrity check, and that the derived keys and
 the reset NAS COUNTs are discarded if the check fails.
+
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0: confirmed, quotes accurate.

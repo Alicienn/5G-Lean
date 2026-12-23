@@ -21,3 +21,5 @@ applies as written (`allUes_eq_amfEmergency`).
 
 Suggested fix: add "subject to the configured policy of clause 10.2.2.1" to the first bullet of
 10.2.2.2 b).
+
+* **Rechecked:** 2026-12-22 against TS 33.501 V19.7.0: confirmed, quotes accurate.
