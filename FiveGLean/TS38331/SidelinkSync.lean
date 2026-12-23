@@ -103,8 +103,13 @@ def selectFromUe (c : SyncConfig) (slssid : Nat) (inCoverage usesThird chain : B
   else if usesThird then ⟨337, .second⟩
   else ⟨slssid + 336, allocation c.chooseSecond⟩
 
-@[req "REQ-38331-5.8.5.3-015" "REQ-38331-5.8.5.3-016" "REQ-38331-5.8.5.3-017"
-  "REQ-38331-5.8.5.3-018"]
+/-- A reference out of coverage, off the chain and the third allocation, is
+followed with its identity moved 336 up. -/
+@[req "REQ-38331-5.8.5.3-015" "REQ-38331-5.8.5.3-016"]
+theorem out_of_coverage_reference_shifts (c : SyncConfig) (slssid : Nat) :
+    selectFromUe c slssid false false false = ⟨slssid + 336, allocation c.chooseSecond⟩ := rfl
+
+@[req "REQ-38331-5.8.5.3-017" "REQ-38331-5.8.5.3-018"]
 def selectAlone (c : SyncConfig) : Selection := ⟨c.randomDraw, allocation c.chooseSecond⟩
 
 @[req "REQ-38331-5.8.5.3-005" "REQ-38331-5.8.5.3-006" "REQ-38331-5.8.5.3-010"]

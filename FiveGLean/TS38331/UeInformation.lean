@@ -443,11 +443,14 @@ structure HoOutcome where
 
 /-- The report is stored if at least one condition holds; its causes are those
 conditions. -/
-@[req "REQ-38331-5.7.10.6-001" "REQ-38331-5.7.10.6-002"]
 def shrCauses (o : HoOutcome) : List String :=
   (if o.t304Over then ["t304-cause"] else []) ++ (if o.t310Over then ["t310-cause"] else [])
     ++ (if o.t312Over then ["t312-cause"] else [])
     ++ (if o.dapsSourceRlf then ["sourceDAPS-Failure"] else [])
+
+/-- A new successful handover report replaces the stored one. -/
+@[req "REQ-38331-5.7.10.6-001" "REQ-38331-5.7.10.6-002"]
+def newShrReport (_stored : List String) (o : HoOutcome) : List String := shrCauses o
 
 def shrStored (o : HoOutcome) : Bool := !(shrCauses o).isEmpty
 
