@@ -95,12 +95,11 @@ theorem unreachable_no_report (b : Bool) (s : Reachability) :
 
 /-! ## Checks of a modification request -/
 
-def notStored : Failure := ⟨403, "INVALID_GUAMI"⟩
-
-/-- A modification whose GUAMI differs from the stored one is rejected. -/
+/-- A modification whose MCC, MNC, AMF Region ID or AMF Set ID differs from the
+stored GUAMI is rejected (`Uecm.patchAmf` and `Uecm.purge` apply this). -/
 @[req "REQ-29503-6.2.6.2.7-001" "REQ-29503-6.2.6.2.8-001"]
-def guamiOk (stored received : String) : Reply Unit :=
-  if stored == received then .ok () else .error notStored
+def guamiOk (stored received : Uecm.Guami) : Reply Unit :=
+  if stored.sameSet received then .ok () else .error Uecm.invalidGuami
 
 /-- The NF Set Id, when present, or else the NF Instance Id must match the stored
 registration. -/
