@@ -249,4 +249,13 @@ def exPeer : NfPeerInfo :=
 #guard isRoutingApiRootHeaderPermitted .targetApiRoot && isAuthOrNrfRequestHeaderPermitted .clientCredentials
 #guard isHopOrNrfCallbackHeaderPermitted .maxForwardHops && isProducerOrControlHeaderPermitted .oci
 
+-- non ASCII text is encoded as its UTF-8 octets
+#guard pctEncode "é" == "%C3%A9"
+#guard pctDecode "%C3%A9" == some "é"
+#guard pctDecode "%E2%82%AC" == some "€"
+#guard pctDecode "%C3" == none
+#guard isSimpleUri "http://nrf.example/nnrf-disc/v1"
+#guard !isSimpleUri "://"
+#guard !isSimpleUri "http://a<b"
+
 end FiveGLean.TS29500.ReqHeadersTests
