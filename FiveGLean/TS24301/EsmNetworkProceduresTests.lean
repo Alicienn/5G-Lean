@@ -43,7 +43,7 @@ namespace FiveGLean.TS24301.BearerAlloc
 #guard (otherBackoff 31 .deactivated [.expiry]).map (·.mayRequest) = some false
 #guard afterSwitchOn 10 (some 4) = some 6
 #guard afterSwitchOn 10 (some 12) = none
-#guard (withoutBackoffIe 32 ⟨false, some 5, none⟩ none).1 = .running 12
+#guard withoutBackoffIe 32 ⟨false, some 5, none⟩ none = .running 12
 #guard blockedInS1 [⟨false, true, false⟩] false = false
 #guard blockedInS1 [⟨true, true, false⟩] false
 #guard blockedInS1 [⟨true, true, false⟩] true = false
