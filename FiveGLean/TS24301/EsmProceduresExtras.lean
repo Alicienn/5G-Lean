@@ -405,19 +405,26 @@ structure T3396 where
 
 /-- Received data goes up and stops T3396 for the connection's APN, or for no APN unless the
 request was for emergency. -/
-@[req "REQ-24301-6.6.4.3-001", req "REQ-24301-6.6.4.3-002", req "REQ-24301-6.6.4.3-003",
-  req "REQ-24301-6.6.4.3-004"]
+@[req "REQ-24301-6.6.4.3-003", req "REQ-24301-6.6.4.3-004"]
 def onData (t : T3396) (d : Data) (apn : Option Nat) (normalRequest : Bool) : List Nat × T3396 :=
   (d.payload, match apn with
     | some a => { t with apns := t.apns.filter (· ≠ a) }
     | none => if normalRequest then { t with noApn := false } else t)
 
 /-- The same when the data arrives through EMM. -/
-@[req "REQ-24301-6.6.5.3-002", req "REQ-24301-6.6.5.3-003", req "REQ-24301-6.6.5.3-004",
-  req "REQ-24301-6.6.5.3-005"]
+@[req "REQ-24301-6.6.5.3-004", req "REQ-24301-6.6.5.3-005"]
 def onEmmData (t : T3396) (d : Data) (apn : Option Nat) (normalRequest : Bool) :
     List Nat × T3396 :=
   onData t d apn normalRequest
+
+/-- What the ESM entity hands to the upper layers. -/
+structure ToUpperLayers where
+  userData : List Nat
+  deriving DecidableEq, Repr
+
+/-- Received user data, from the message or from EMM, goes to the upper layers. -/
+@[req "REQ-24301-6.6.4.3-002", req "REQ-24301-6.6.5.3-003"]
+def forwardToUpperLayers (d : Data) : ToUpperLayers := { userData := d.payload }
 
 /-- With T3396 running only high priority or exception data may be sent. -/
 @[req "REQ-24301-6.6.4.4-001"]
@@ -438,17 +445,34 @@ inductive Retry where
 
 /-- Outside the TAI list: abort, update with "signalling active", retry; inside it or unchanged:
 retry at once with a service request, if data remains. -/
-@[req "REQ-24301-6.6.4.4-002", req "REQ-24301-6.6.4.4-003", req "REQ-24301-6.6.4.4-004"]
+@[req "REQ-24301-6.6.4.4-002", req "REQ-24301-6.6.4.4-003"]
 def onTransmissionFailure (taiChanged inList cpStillUsed dataExists : Bool) : Retry :=
   if taiChanged && !inList then
     (if cpStillUsed && dataExists then .afterTau true else .nothing)
   else if dataExists then .serviceRequestNow else .nothing
 
-/-- The NAS MAC for the lower layers: MAC, the five low bits of the uplink count, then increment.
-The MAC computation itself (TS 33.401) is a parameter. -/
+/-- With the TAI unchanged or still in the TAI list, data that remains is sent again at once in an
+ESM DATA TRANSPORT message inside a CONTROL PLANE SERVICE REQUEST. -/
+@[req "REQ-24301-6.6.4.4-004"]
+def reinitiateAtOnce (taiChanged inList dataExists : Bool) : Option (List String) :=
+  if (!taiChanged || inList) && dataExists then
+    some ["CONTROL PLANE SERVICE REQUEST", "ESM DATA TRANSPORT"]
+  else none
+
+/-- What the NAS gives the lower layers, and the uplink NAS COUNT afterwards. -/
+structure NasMacResult where
+  nasMac : Nat
+  countLsb5 : Nat
+  nextUplinkCount : Nat
+  deriving DecidableEq, Repr
+
+/-- The NAS MAC with the five low bits of the uplink NAS COUNT used for it, after which the count
+goes up by one. The MAC computation itself (TS 33.401) is a parameter. -/
 @[req "REQ-24301-6.6.4.4-005", req "REQ-24301-6.6.4.4-006"]
-def nasMacFor (mac : Nat → Nat) (uplinkCount : Nat) : (Nat × Nat) × Nat :=
-  ((mac uplinkCount, uplinkCount % 32), uplinkCount + 1)
+def nasMacFor (mac : Nat → Nat) (uplinkCount : Nat) : NasMacResult :=
+  { nasMac := mac uplinkCount
+    countLsb5 := uplinkCount % 32
+    nextUplinkCount := uplinkCount + 1 }
 
 /-! ## ESM STATUS -/
 
@@ -468,13 +492,11 @@ def actionFor (cause : Nat) : Action :=
   else .none
 
 /-- The UE's reaction. -/
-@[req "REQ-24301-6.7-001", req "REQ-24301-6.7-002", req "REQ-24301-6.7-003",
-  req "REQ-24301-6.7-004"]
+@[req "REQ-24301-6.7-002", req "REQ-24301-6.7-003", req "REQ-24301-6.7-004"]
 def onStatusUe (cause : Nat) : Action := actionFor cause
 
 /-- The MME's reaction. -/
-@[req "REQ-24301-6.7-006", req "REQ-24301-6.7-007", req "REQ-24301-6.7-008",
-  req "REQ-24301-6.7-009"]
+@[req "REQ-24301-6.7-007", req "REQ-24301-6.7-008", req "REQ-24301-6.7-009"]
 def onStatusMme (cause : Nat) : Action := actionFor cause
 
 /-- Any other cause leads to no state transition. -/

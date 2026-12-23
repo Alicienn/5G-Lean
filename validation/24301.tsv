@@ -2920,3 +2920,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.2-002	FiveGLean.TS24301.EsmMore.
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.2-002	FiveGLean.TS24301.EsmMore.fits	8f7c1229401599ac	79434009e1cc9c28	54833bf3780e6983	length ≤ if ethernet then payloadMtu else linkMtu
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.2-003	FiveGLean.TS24301.EsmMore.fits	7aab5414e7295bb7	79434009e1cc9c28	54833bf3780e6983	length ≤ if ethernet then payloadMtu else linkMtu
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.2-004	FiveGLean.TS24301.EsmMore.route	ebe4c088170849d2	f40cb89c4344d1c2	91053af73a3db21b	connections.find? fun c => c.1 = d.ebi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.2-004	FiveGLean.TS24301.EsmMore.route	76e521cb794dcedc	f40cb89c4344d1c2	91053af73a3db21b	connections.find? fun c => c.1 = d.ebi
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.3-001	FiveGLean.TS24301.EsmMore.netData	bd2115006102979f	f7add25f5dcab121	04ad5358bdbec017	⟨ebi, payload, none⟩
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.6.4.3-001	FiveGLean.TS24301.EsmMore.onData	99b55a013420942f	7ee80e1486aedf5d	8b2b0d6727755c43	only introduces the list of actions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.4.3-002	FiveGLean.TS24301.EsmMore.onData	01a09a87f50fe69f	7ee80e1486aedf5d	8b2b0d6727755c43	an unnamed pair, the upper layers are not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.3-003	FiveGLean.TS24301.EsmMore.onData	b12d59ea0d98ebc6	7ee80e1486aedf5d	8b2b0d6727755c43	some a => { t with apns := t.apns.filter (· ≠ a) }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.3-004	FiveGLean.TS24301.EsmMore.onData	01f932471fcf57c0	7ee80e1486aedf5d	8b2b0d6727755c43	none => if normalRequest then { t with noApn := false } else t
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.6.5.3-002	FiveGLean.TS24301.EsmMore.onEmmData	ea14c383ed29929c	dc4187bc01c9c441	3da1076f1d8b4e2f	only introduces the list of actions
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.5.3-003	FiveGLean.TS24301.EsmMore.onEmmData	ee17679fb1dc7e09	dc4187bc01c9c441	3da1076f1d8b4e2f	an unnamed pair, the upper layers are not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.3-004	FiveGLean.TS24301.EsmMore.onEmmData	b12d59ea0d98ebc6	dc4187bc01c9c441	3da1076f1d8b4e2f	onData t d apn normalRequest
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.3-005	FiveGLean.TS24301.EsmMore.onEmmData	01f932471fcf57c0	dc4187bc01c9c441	3da1076f1d8b4e2f	onData t d apn normalRequest
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.4-001	FiveGLean.TS24301.EsmMore.maySendData	eb63205cf52d4929	afbc2f7eecef468c	77f1061fc1749873	!t3396 || ac11to15
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.4-001	FiveGLean.TS24301.EsmMore.maySendReduced	18c4488d9d85bda5	204ac7e6325cc685	24953c29325c31f3	maySendData t3396 ac11to15 exceptionData exceptionAllowed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.4-002	FiveGLean.TS24301.EsmMore.maySendReduced	99fca5487b54fc27	204ac7e6325cc685	24953c29325c31f3	maySendData t3396 ac11to15 exceptionData exceptionAllowed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.5.4-003	FiveGLean.TS24301.EsmMore.maySendReduced	a999cf82a972e787	204ac7e6325cc685	24953c29325c31f3	maySendData t3396 ac11to15 exceptionData exceptionAllowed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.4-002	FiveGLean.TS24301.EsmMore.onTransmissionFailure	4cb8de5edfd0c744	5736ff074d1f0e48	6e005926105e39b7	if cpStillUsed && dataExists then .afterTau true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.6.4.4-003	FiveGLean.TS24301.EsmMore.onTransmissionFailure	4162140c53d7a25b	5736ff074d1f0e48	6e005926105e39b7	.afterTau true
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.4.4-004	FiveGLean.TS24301.EsmMore.onTransmissionFailure	91b59e7a24958b80	5736ff074d1f0e48	6e005926105e39b7	the ESM DATA TRANSPORT message in the service request is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.4.4-005	FiveGLean.TS24301.EsmMore.nasMacFor	3195c45a044965ac	bae406dbe8226d32	aadbc1f1a8892d9b	an unnamed tuple
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.6.4.4-006	FiveGLean.TS24301.EsmMore.nasMacFor	ba5aa451d032f1e6	bae406dbe8226d32	aadbc1f1a8892d9b	an unnamed tuple
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.7-001	FiveGLean.TS24301.EsmMore.onStatusUe	4bd4f1b16ac75aa7	47c457a15b8b5d9a	f483f9eff21c58c3	only introduces the list of actions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-002	FiveGLean.TS24301.EsmMore.onStatusUe	1019ae484ea786d2	47c457a15b8b5d9a	f483f9eff21c58c3	actionFor cause
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-003	FiveGLean.TS24301.EsmMore.onStatusUe	d68fb5e16b0a53b0	47c457a15b8b5d9a	f483f9eff21c58c3	actionFor cause
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-004	FiveGLean.TS24301.EsmMore.onStatusUe	34f5660a3c09dd8d	47c457a15b8b5d9a	f483f9eff21c58c3	actionFor cause
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.7-006	FiveGLean.TS24301.EsmMore.onStatusMme	fba63dd6b84bbabd	384fe774b14736c6	324b784c75da6a1b	only introduces the list of actions
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.7-007	FiveGLean.TS24301.EsmMore.onStatusMme	e3c4b576796914c4	384fe774b14736c6	324b784c75da6a1b	actionFor cause
