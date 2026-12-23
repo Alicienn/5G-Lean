@@ -436,6 +436,7 @@ import FiveGLean.TS24501.Tests
 import FiveGLean.TS24501.MM.BehaviourConsistency
 import FiveGLean.TS24501.MM.SecurityProperties
 import FiveGLean.TS38101
+import FiveGLean.TS38101FR2
 import FiveGLean.TS38201.General
 import FiveGLean.TS38201.Documents
 import FiveGLean.TS38201.Links

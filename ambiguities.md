@@ -7921,6 +7921,71 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 
 ## AMB 38133 (TS 38.133 RRM)
 
+### AMB-3810201: EIS spherical coverage percentile is stated on the CCDF
+
+- **TS / clause**: TS 38.101-2, clause 7.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: imprecision
+- **Issue**: The EIS spherical coverage tables give a percentile of the CCDF of the EIS, while the EIRP tables give a percentile of the CDF. The text does not restate which side of the distribution must meet the level.
+- **Interpretation chosen**: the `p`-th percentile of the CCDF is read as the `(100 − p)`-th percentile of the CDF, so that at least `p` % of the sphere reaches the level.
+- **Alternatives**: the same percentile of the CDF, which would ask much less of the sphere.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.eisCdfPercentile`, `FiveGLean.TS38101FR2.eisSphericalMet`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810202: No uplink allocation for band n259 in the sensitivity configuration
+
+- **TS / clause**: TS 38.101-2, Table 7.3.2.1-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: Table 7.3.2.1-2 has no row for n259, although a reference sensitivity is stated for that band.
+- **Interpretation chosen**: n259 uses the uplink resource blocks of the other FR2-1 bands.
+- **Alternatives**: the sensitivity requirement of n259 cannot be verified.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.ulRbs`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810203: Edge allocations may reduce less than inner ones for DFT-s-OFDM 64 QAM
+
+- **TS / clause**: TS 38.101-2, Tables 6.2.2.3-2b and 6.2.2.3-2c
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: imprecision
+- **Issue**: For DFT-s-OFDM 64 QAM in FR2-2 with channels of 400 MHz or more, the inner allocation allows a larger MPR (9.5 dB) than the edge allocation (9.0 dB), the opposite of every other row.
+- **Interpretation chosen**: the values are encoded as written; the ordering theorem excludes this case.
+- **Alternatives**: the two values are swapped by mistake.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.pc3Mpr`, `FiveGLean.TS38101FR2.pc3Wt_ordered`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810204: Precedence of the two CA MPR bandwidth bases
+
+- **TS / clause**: TS 38.101-2, clauses 6.2A.2.2.1 and 6.2A.2.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The clauses give a bandwidth basis for `mpr-DL-Independent-r19` and one for `mpr-ActivateDependent-r19`, but not which applies when the UE supports both.
+- **Interpretation chosen**: the downlink independent basis comes first, taken on the activated uplink carriers when the UE also supports the activation dependent one and those carriers are contiguous.
+- **Alternatives**: the activation dependent basis first, on the cumulative activated bandwidth.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.bandwidthBasis`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810205: BW_intraCA is not defined
+
+- **TS / clause**: TS 38.101-2, clause 6.2A.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The CA A-MPR conditions compare an offset frequency with `BW_intraCA`, a symbol the specification does not define.
+- **Interpretation chosen**: it is the aggregated channel bandwidth of the uplink CA configuration.
+- **Alternatives**: the cumulative aggregated bandwidth of the component carriers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.caAMpr`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
 
 - **TS / clause**: TS 38.133, clauses 7.2.2, 7.2A.2, 7.2C.2 (Tables 7.2.2-1, 7.2A.2-1, 7.2C.2-1)
