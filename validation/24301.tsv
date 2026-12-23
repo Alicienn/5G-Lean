@@ -2382,3 +2382,21 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-011	FiveGLean.TS24301.Coverage.
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-012	FiveGLean.TS24301.Coverage.stopsOffsetBasic	4e7a2639d885b5c0	ed76517fc8f7cd20	15cc953bc739c9d3	.emergencyPdn => true
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-013	FiveGLean.TS24301.Coverage.stopsOffsetOther	c008c5e017d9b36c	a1504035a8f6893f	7680c64bde087fd7	.emergencyFallback | .newTrackingArea
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-014	FiveGLean.TS24301.Coverage.stopsOffsetOther	2f19797adf87e42b	a1504035a8f6893f	7680c64bde087fd7	.emergencyFallback | .newTrackingArea
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-017	FiveGLean.TS24301.Coverage.stopsOffset	239091d1664c1609	b6ac83816744aa63	635256a1827c4537	w = .highPriorityAccess
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.4-018	FiveGLean.TS24301.Coverage.onOffsetExpiry	27e62ce12e78514d	1e76545d9704beb5	05a200834a12b137	if expired then some "TRACKING AREA UPDATE REQUEST"
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.2-003	FiveGLean.TS24301.Coverage.t3452Value	2ed640c5463c25c8	65729048c3d1d1d5	cfa3bbc635b7c537	if attempt = 1 && received ≤ maximum then received
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.2-004	FiveGLean.TS24301.Coverage.t3452Value	7253454546bc3517	65729048c3d1d1d5	cfa3bbc635b7c537	else received
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.2-005	FiveGLean.TS24301.Coverage.t3452Value	14cfba08adb6f404	65729048c3d1d1d5	cfa3bbc635b7c537	1800 + random % 1801
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.2-006	FiveGLean.TS24301.Coverage.mayLeave	c7035b7b5fd0487a	f5d365822decb448	aea4a3ed4f5b5e8f	1 ≤ threshold && threshold ≤ attempts
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.2-009	FiveGLean.TS24301.Coverage.blocked3452	54b1f6200cbbd252	2068d0c281f61b97	420e2ab1beb3b753	else c.inBroadcastAreas
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.2-010	FiveGLean.TS24301.Coverage.blocked3452	0bf484f4932c32a4	2068d0c281f61b97	420e2ab1beb3b753	if broadcastWasInList then c.areaInTaiList
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.3-001	FiveGLean.TS24301.Coverage.storeParameters	9bd950863d66b4c3	bb81d58f19ea40db	9475384c7ec4238f	.present l => some l
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.3-002	FiveGLean.TS24301.Coverage.storeParameters	a99d97b816b422ec	bb81d58f19ea40db	9475384c7ec4238f	.deleteStored => none
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-4.11.5.3-003	FiveGLean.TS24301.Coverage.storeParameters	17977ea0ee584126	bb81d58f19ea40db	9475384c7ec4238f	some d => some d
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.1.3.2.4.6-001	FiveGLean.TS24301.EmmExtra.mayInitiate	9ca240d23f32c86e	dd85a45678ea6f08	f9e00f10cb6b1c8f	the substate with these procedures is called accessBarredRegistered and no substate is named UPDATE-NEEDED as the clause does
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.1.3.2.4.3-002	FiveGLean.TS24301.EmmExtra.mayExchangeData	7371e58c51f492c5	43c2fce9650e3264	3a3671dd4c5ad30f	no data is forbidden in updateNeeded, the sentence is about ATTEMPTING-TO-UPDATE
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-5.1.3.2.1-001	FiveGLean.TS24301.EmmExtra.establish	4aa112b4e02b5690	612c70d4d2c3b095	44437ac578fdeeab	only says what the clause does not describe
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.1.3.2.2.1-001	FiveGLean.TS24301.EmmExtra.establish	721835babee3c19e	612c70d4d2c3b095	44437ac578fdeeab	only the absence of an attach is expressed, mayInitiate even allows every procedure in EMM-NULL
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.3.4.1-001	FiveGLean.TS24301.EmmExtra.mmeAnswers	a2ea40fbd0c21de1	b164a1173647d055	8987105030583487	.attach | .combinedAttach | .detach => true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.3.4.1-002	FiveGLean.TS24301.EmmExtra.mmeAnswers	c5077e2fbb4fe792	b164a1173647d055	8987105030583487	.trackingAreaUpdate => contextDetached
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.3.4.1-003	FiveGLean.TS24301.EmmExtra.mmeAnswers	b9c83330c18b1646	b164a1173647d055	8987105030583487	.combinedAttach | .detach => true

@@ -34,14 +34,18 @@ inductive Procedure where
 
 /-- The states and substates with their own restrictions. -/
 inductive Sub where
+  /-- EMM-NULL. -/
   | null
-  | deregisteredNormal
+  /-- EMM-DEREGISTERED. -/
+  | deregistered
+  /-- EMM-REGISTERED. -/
   | registered
   | eCallInactive
-  | accessBarredDeregistered
-  | accessBarredRegistered
-  | noCell
+  | attemptingToUpdate
   | updateNeeded
+  | noCell
+  | attemptingToUpdateMm
+  | imsiDetachInitiated
   | other
   deriving DecidableEq, Repr
 
@@ -50,27 +54,39 @@ inductive Sub where
   req "REQ-24301-5.1.3.2.4.6-001", req "REQ-24301-5.1.3.2.4.7-001"]
 def mayInitiate (s : Sub) (p : Procedure) : Bool :=
   match s with
+  | .null => false
   | .eCallInactive => p = .eCall || p = .testCall
-  | .accessBarredDeregistered => p = .trackingAreaUpdate || p = .detach
-  | .accessBarredRegistered =>
-    p = .trackingAreaUpdate || p = .detach || p = .pagingServiceRequest
+  | .attemptingToUpdate => p = .trackingAreaUpdate || p = .detach
+  | .updateNeeded => p = .trackingAreaUpdate || p = .detach || p = .pagingServiceRequest
   | .noCell => p = .cellReselection || p = .plmnReselection
   | _ => true
 
-/-- Data exchange in the substates: none while an update is pending, allowed once registered. -/
+/-- No user data or signalling is exchanged in ATTEMPTING-TO-UPDATE; it is in
+ATTEMPTING-TO-UPDATE-MM and IMSI-DETACH-INITIATED. -/
 @[req "REQ-24301-5.1.3.2.4.3-002", req "REQ-24301-5.1.3.2.4.8-001",
-  req "REQ-24301-5.1.3.2.4.9-001", req "REQ-24301-5.1.3.2.2.4-001"]
-def mayExchangeData (s : Sub) : Bool := s != .updateNeeded
+  req "REQ-24301-5.1.3.2.4.9-001"]
+def mayExchangeData (s : Sub) : Bool := s != .attemptingToUpdate
 
-/-- In the null state nothing is performed; a deregistered UE establishes a context by attaching.
-The clause leaves abnormal cases to the other clauses. -/
-@[req "REQ-24301-5.1.3.2.1-001", req "REQ-24301-5.1.3.2.2.1-001",
-  req "REQ-24301-5.1.3.2.2.2-001"]
+/-- What a registered UE may do. -/
+structure Services where
+  userData : Bool
+  signalling : Bool
+  replyToPaging : Bool
+  deriving DecidableEq, Repr
+
+/-- In EMM-REGISTERED the UE may exchange user data and signalling and reply to paging. -/
+@[req "REQ-24301-5.1.3.2.2.4-001"]
+def registeredServices (s : Sub) : Option Services :=
+  if s = .registered then some ⟨true, true, true⟩ else none
+
+/-- No EPS mobility management function is performed in EMM-NULL. -/
+@[req "REQ-24301-5.1.3.2.2.1-001"]
+def performsMmFunction (s : Sub) : Bool := s != .null
+
+/-- A deregistered UE establishes an EMM context by attaching. -/
+@[req "REQ-24301-5.1.3.2.2.2-001"]
 def establish (s : Sub) (combined : Bool) : Option Procedure :=
-  match s with
-  | .null => none
-  | .deregisteredNormal => some (if combined then .combinedAttach else .attach)
-  | _ => none
+  if s = .deregistered then some (if combined then .combinedAttach else .attach) else none
 
 /-- What the MME answers. -/
 @[req "REQ-24301-5.1.3.4.1-001", req "REQ-24301-5.1.3.4.1-002", req "REQ-24301-5.1.3.4.1-003"]
