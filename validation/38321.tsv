@@ -2694,3 +2694,29 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.stri
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-021	FiveGLean.TS38321.UlItem.rankTierControl	19b803f9fb7c850a	96da001b615d6bf1	56d3132383434017	.cRntiCeOrUlCcchData => some 0
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-022	FiveGLean.TS38321.UlItem.rankTierControl	81ab4a2b5175cd09	96da001b615d6bf1	56d3132383434017	.bfrOrCgConfirmationOrEventL1Ce => some 1
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-023	FiveGLean.TS38321.UlItem.rankTierControl	c455bdc579cb7222	96da001b615d6bf1	56d3132383434017	.slCgConfirmationCe => some 2
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-024	FiveGLean.TS38321.UlItem.rankTierControl	26c0f1a87cb8cef0	96da001b615d6bf1	56d3132383434017	.lbtFailureCe => some 3
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-025	FiveGLean.TS38321.UlItem.rankTierStatus	5425c3bb13c2189f	f269e6534f3a429d	e48057db47822e2f	.slLbtFailureCe => some 4
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-026	FiveGLean.TS38321.UlItem.rankTierStatus	25cb4a2c47aae84c	f269e6534f3a429d	e48057db47822e2f	.timingAdvanceReportCe => some 5
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-027	FiveGLean.TS38321.UlItem.rankTierStatus	a02d9ae6298019d0	f269e6534f3a429d	e48057db47822e2f	.delayStatusReportCe => some 6
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-028	FiveGLean.TS38321.UlItem.rankTierStatus	3e1a430774beb20c	f269e6534f3a429d	e48057db47822e2f	.prioritizedSlBsrCe => some 7
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-029	FiveGLean.TS38321.UlItem.rankTierBsrPhr	02fc7c2ca68f8f3c	992b1770d4d58765	15c5f6cd482f46ab	.bsrCeNotPadding => some 8
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-030	FiveGLean.TS38321.UlItem.rankTierBsrPhr	3065c771c2ce126a	992b1770d4d58765	15c5f6cd482f46ab	.phrCe => some 9
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-031	FiveGLean.TS38321.UlItem.rankTierBsrPhr	4bd8a9934dbf0b69	992b1770d4d58765	15c5f6cd482f46ab	.positioningGapRequestCe => some 10
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-032	FiveGLean.TS38321.UlItem.rankTierBsrPhr	6ac8a6d07965f8c7	992b1770d4d58765	15c5f6cd482f46ab	.desiredGuardSymbolsCe => some 11
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-033	FiveGLean.TS38321.UlItem.rankTierTimingSl	90b18a44e1ddcae0	643795bddfadd96d	b263935cc029d2c7	.case6TimingRequestCe => some 12
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-034	FiveGLean.TS38321.UlItem.rankTierTimingSl	86fa06fb2663d712	643795bddfadd96d	b263935cc029d2c7	.preemptiveBsrCe => some 13
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-035	FiveGLean.TS38321.UlItem.rankTierTimingSl	c30c0442ba4601c0	643795bddfadd96d	b263935cc029d2c7	.slBsrCeNotPrioritizedNotPadding => some 14
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-036	FiveGLean.TS38321.UlItem.rankTierTimingSl	eb0abbbf951576ef	643795bddfadd96d	b263935cc029d2c7	.slPrsResourceRequestCe => some 15
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-037	FiveGLean.TS38321.UlItem.rankTierIabData	e94e385ea088240c	a1f501429b8519e0	22279b7c56209283	.iabCe => some 16
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-038	FiveGLean.TS38321.UlItem.rankTierIabData	851642a4e478c625	a1f501429b8519e0	22279b7c56209283	.dataAnyLogicalChannelExceptUlCcch => some 17
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-039	FiveGLean.TS38321.UlItem.rankTierIabData	b186a7907d6bd06f	a1f501429b8519e0	22279b7c56209283	.bitRateQueryCe => some 18
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-040	FiveGLean.TS38321.UlItem.rankTierIabData	55d3e1499882ddd8	a1f501429b8519e0	22279b7c56209283	.paddingBsrCe => some 19
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-041	FiveGLean.TS38321.UlItem.rankTierSlPadding	a55cd2a74e760a54	cd6d778f565e1b66	3591548c5e7c728f	.slPaddingBsrCe => some 20
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-020	FiveGLean.TS38321.UlItem.rank	0d690f54efd78df2	f49b5f11004d4cac	0fce893e8868d1ef	(i.rankTierControl <|> i.rankTierStatus <|> i.rankTierBsrPhr <|>
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-042	FiveGLean.TS38321.UlItem.beatsSidelink	2380ce019ed748c9	451dfdcf545b1418	846e777da6c778ab	decide (i.rank < UlItem.dataAnyLogicalChannelExceptUlCcch.rank)
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.3.1.3-018	FiveGLean.TS38321.skipUplinkTx	bb101f4544823a3e	aa188654797ca851	9f88ce56f2ba030f	that the MAC PDU includes only the periodic BSR and that no data is available for any LCG are folded into one input flag
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-016	FiveGLean.TS38321.mustCarryData	63ac4f38a11a260a	069ff7a06e8f44d5	e25d8576139fdc33	dataAvailableAndAllowed && decide ((if eLcid then 10 else 8) ≤ grantBytes)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.1-001	FiveGLean.TS38321.LcpMachine	5fe5684807a36eda	a833892bc65fbca7	18f5560ea0572d5b	init := { chs := chs.map fun c => { cfg := c, bj := initialBj } }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.3.1.3-011	FiveGLean.TS38321.lcpWith	7cfa8d0efebca3a5	8a62fdae33d6cb9e	a82c4b421f80794b	secondRoundEqual hdr r1.1 r1.2
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.3.1.3-011	FiveGLean.TS38321.passLimited_equal_service	7cfa8d0efebca3a5	55cf806855a9778c	aff53db28aee0b83	the theorem covers one turn only, with a grant and data large enough for a full share for every channel; the sentence is carried by lcpWith
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.3.1.3-011	FiveGLean.TS38321.equalShare_first_turn	7cfa8d0efebca3a5	9bc7e4362c7764dc	868d9e37db9d98c3	the theorem covers the first turn only, under assumptions on the data and the grant; the sentence is carried by lcpWith
