@@ -44,7 +44,7 @@ theorem trust_same_for_all_dns (t : Bool) (a b : String) : trustForDn t a = trus
 
 /-- The USIM list of trusted access networks takes precedence over the list
 pre-configured in the ME. -/
-@[req "REQ-33501-7.1-005" "REQ-33501-7.1-006"]
+@[req "REQ-33501-7.1-006"]
 def trustedList (usim me : Option (List String)) : List String := (usim.or me).getD []
 
 /-! ## Nodes and messages -/

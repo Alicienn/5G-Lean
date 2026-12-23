@@ -18,17 +18,18 @@ namespace FiveGLean.TS33501
 open FiveGLean.Crypto FiveGLean.Crypto.Kdf
 
 /-- The service code of the serving network name. -/
-@[req "REQ-33501-6.1.1.4.2-002" "REQ-33501-6.1.1.4.3-002"]
 def serviceCode : String := "5G"
 
 /-- The serving network name as built by the UE, from the SN Id of the network it
 is authenticating to. -/
-@[req "REQ-33501-6.1.1.4.2-001" "REQ-33501-6.1.1.4.2-003" "REQ-33501-6.1.1.4.2-004"]
+@[req "REQ-33501-6.1.1.4.2-001" "REQ-33501-6.1.1.4.2-003" "REQ-33501-6.1.1.4.2-004"
+  "REQ-33501-6.1.1.4.2-002"]
 def ueServingNetworkName (snId : String) : String := serviceCode ++ ":" ++ snId
 
 /-- The serving network name as built by the SEAF, from the SN Id of the serving
 network to which the AUSF sends the authentication data. -/
-@[req "REQ-33501-6.1.1.4.3-001" "REQ-33501-6.1.1.4.3-003" "REQ-33501-6.1.1.4.3-004"]
+@[req "REQ-33501-6.1.1.4.3-001" "REQ-33501-6.1.1.4.3-003" "REQ-33501-6.1.1.4.3-004"
+  "REQ-33501-6.1.1.4.3-002"]
 def seafServingNetworkName (snId : String) : String := serviceCode ++ ":" ++ snId
 
 /-- UE and SEAF build the same name from the same SN Id. -/

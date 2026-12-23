@@ -27,7 +27,7 @@ inductive SmfRole where
   deriving DecidableEq, Repr
 
 /-- Which SMF is the EAP authenticator. -/
-@[req "REQ-33501-11.1.1-002" "REQ-33501-11.1.1-003" "REQ-33501-11.1.1-004" "REQ-33501-11.1.1-005"]
+@[req "REQ-33501-11.1.1-002" "REQ-33501-11.1.1-003" "REQ-33501-11.1.1-004"]
 def eapAuthenticator : Deployment → SmfRole
   | .nonRoaming => .smf
   | .localBreakout => .vSmf
@@ -35,7 +35,7 @@ def eapAuthenticator : Deployment → SmfRole
 
 /-- EAP travels in SM NAS messages; in home routed roaming the V-SMF proxies
 between the AMF and the H-SMF. -/
-@[req "REQ-33501-11.1.2-001" "REQ-33501-11.1.3-001"]
+@[req "REQ-33501-11.1.2-001" "REQ-33501-11.1.3-001" "REQ-33501-11.1.1-005"]
 def eapPath : Deployment → List String
   | .homeRouted => ["UE", "AMF", "V-SMF", "H-SMF", "UPF", "DN-AAA"]
   | _ => ["UE", "AMF", "SMF", "UPF", "DN-AAA"]
@@ -85,7 +85,6 @@ inductive ReauthInitiator where
   deriving DecidableEq, Repr
 
 /-- The DN-AAA may revoke at any time; the SMF may then release the session. -/
-@[req "REQ-33501-11.1.4-001"]
 def onRevocation (known : AuthorizedList) (id dn : String) : AuthorizedList :=
   known.filter (· != (id, dn))
 

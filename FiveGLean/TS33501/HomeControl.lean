@@ -181,7 +181,6 @@ inductive Access where
 
 /-- An AMF registered at the UDM for one access, with the callback URI for
 re-authentication notifications. -/
-@[req "REQ-33501-6.1.5.2-003"]
 structure RegisteredAmf where
   id : Nat
   access : Access

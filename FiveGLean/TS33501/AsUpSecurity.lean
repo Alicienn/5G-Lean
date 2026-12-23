@@ -41,7 +41,7 @@ structure UpActivation where
 
 /-- One protection: "Required" is on (impossible if the node cannot), "Not
 needed" is off, "Preferred" is the node's choice. -/
-@[req "REQ-33501-6.6.1-005" "REQ-33501-6.6.1-006" "REQ-33501-6.6.1-007"]
+@[req "REQ-33501-6.6.1-005" "REQ-33501-6.6.1-007"]
 def activate (r : UpRequirement) (capable choosesPreferred : Bool) : Option Bool :=
   match r with
   | .required => if capable then some true else none
@@ -91,9 +91,21 @@ theorem notNeeded_is_off (p : UpPolicy) (c : UpCapability) (i j : Bool) (a : UpA
 
 /-- The activation each DRB of the session gets, as indicated in the RRC Connection
 Reconfiguration message. -/
-@[req "REQ-33501-6.6.1-004" "REQ-33501-6.6.2-004"]
 def activateDrbs (a : UpActivation) (drbs : List Nat) : List (Nat × UpActivation) :=
   drbs.map (·, a)
+
+/-- The RRC Connection Reconfiguration that activates UP security: one indication per DRB. -/
+structure UpActivationReconfiguration where
+  indications : List (Nat × UpActivation)
+  deriving DecidableEq, Repr
+
+/-- The gNB/ng-eNB activates UP protection on each DRB as the received UP security policy
+says, and tells the UE with RRC signalling; a session it cannot protect as required gets no
+such message. -/
+@[req "REQ-33501-6.6.1-004" "REQ-33501-6.6.2-004"]
+def gnbUpActivation (p : UpPolicy) (c : UpCapability) (preferI preferC : Bool)
+    (drbs : List Nat) : Option UpActivationReconfiguration :=
+  (admitSession p c preferI preferC).map fun a => ⟨activateDrbs a drbs⟩
 
 /-- The policy decides for all DRBs of the session: a required protection is on in each of
 them and one that is not needed is off in each. -/
@@ -239,7 +251,7 @@ structure SmfVerdict where
   logMismatch : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.6.1-012" "REQ-33501-6.6.1-013" "REQ-33501-6.6.1-014" "REQ-33501-6.6.1-015"]
+@[req "REQ-33501-6.6.1-013" "REQ-33501-6.6.1-014" "REQ-33501-6.6.1-015"]
 def smfVerifyPolicy (stored reported : UpPolicy) : SmfVerdict :=
   if reported = stored then { correction := none, logMismatch := false }
   else { correction := some stored, logMismatch := true }

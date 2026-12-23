@@ -68,7 +68,6 @@ theorem f1_e1_mechanisms :
 theorem e1_dtls : .dtls ∈ mandatory .e1 := by decide
 
 /-- What the transport on an interface must provide. -/
-@[req "REQ-33501-9.2-001" "REQ-33501-9.3-001" "REQ-33501-9.4-001" "REQ-33501-9.9-001"]
 def required (_ : Interface) : Protection := .full
 
 /-- What each mechanism provides. -/
@@ -124,15 +123,25 @@ structure PeerCheck where
   chainValid : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-9.2-005" "REQ-33501-9.4-005"]
+@[req "REQ-33501-9.2-005" "REQ-33501-9.4-005" "REQ-33501-9.8.3-004"]
 def acceptPeer (allowed : List String) (c : PeerCheck) : Bool :=
   c.chainValid && allowed.contains c.certificateIdentity
 
-@[req "REQ-33501-9.2-006" "REQ-33501-9.4-006" "REQ-33501-9.8.2-006" "REQ-33501-9.8.2-007"]
+@[req "REQ-33501-9.8.2-006"]
 def mutualAuthentication (allowedA allowedB : List String) (a b : PeerCheck) : Bool :=
   acceptPeer allowedB a && acceptPeer allowedA b
 
-@[req "REQ-33501-9.8.3-004" "REQ-33501-9.8.3-005"]
+/-- The mechanisms with which the two ends of N2, Xn, F1-C and E1 authenticate each other. -/
+def mutualAuthMechanisms : Interface → List Mechanism
+  | .n2 | .xnC | .f1C | .e1 => [.dtls, .ipsecEspIkev2]
+  | _ => []
+
+/-- Mutual authentication over one of these interfaces, with DTLS or IKEv2. -/
+@[req "REQ-33501-9.2-006" "REQ-33501-9.4-006" "REQ-33501-9.8.2-007" "REQ-33501-9.8.3-005"]
+def mutualAuthOn (i : Interface) (m : Mechanism) (allowedA allowedB : List String)
+    (a b : PeerCheck) : Bool :=
+  (mutualAuthMechanisms i).contains m && mutualAuthentication allowedA allowedB a b
+
 theorem mutual_needs_both (x y : List String) (a b : PeerCheck)
     (h : mutualAuthentication x y a b = true) : a.chainValid = true ∧ b.chainValid = true := by
   simp [mutualAuthentication, acceptPeer] at h

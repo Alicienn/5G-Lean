@@ -17,6 +17,7 @@ namespace FiveGLean.TS33501
 open FiveGLean.TS24501.Security
 
 /-- Fields of the NAS Security Mode Command. -/
+@[req "REQ-33501-6.7.2-003"]
 structure NasSmcCommand where
   replayedCaps : UeSecurityCapabilities
   algs : ChosenAlgs
@@ -37,7 +38,7 @@ def AlgorithmLists.withoutNullUnless (l : AlgorithmLists) (nullAllowed : Bool) :
 /-- The AMF builds the command: chosen algorithms, replayed capabilities, ngKSI,
 and the EPS algorithms when it supports N26 interworking. It never selects NIA0
 unless `nullAllowed`. -/
-@[req "REQ-33501-6.7.1.1-005" "REQ-33501-6.7.2-002" "REQ-33501-6.7.2-003" "REQ-33501-6.7.2-006"]
+@[req "REQ-33501-6.7.1.1-005" "REQ-33501-6.7.2-002" "REQ-33501-6.7.2-006"]
 def amfSmcCommand (l : AlgorithmLists) (nullAllowed : Bool) (caps : UeSecurityCapabilities)
     (ksi : Ksi) (n26 : Bool) (eps : ChosenAlgs) (horizontalKamf : Bool) : Option NasSmcCommand :=
   (chooseAlgs (l.withoutNullUnless nullAllowed) caps).map fun a =>

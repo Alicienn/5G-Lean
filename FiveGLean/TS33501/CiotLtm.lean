@@ -49,10 +49,17 @@ theorem nas_transport_protected (n : Nat) :
       smallDataTreatment n .dlNasTransport = ⟨n, true, true, false⟩ := ⟨rfl, rfl⟩
 
 /-- The receiver verifies integrity and only then deciphers. -/
-@[req "REQ-33501-6.16.1.1-002" "REQ-33501-6.16.1.1-005" "REQ-33501-6.16.1.1-007"]
+@[req "REQ-33501-6.16.1.1-005" "REQ-33501-6.16.1.1-007"]
 def receiveSmallData (integrityOk : Bool) (decipher : Octets → Octets) (container : Octets) :
     Option Octets :=
   if integrityOk then some (decipher container) else none
+
+/-- The AMF verifies the integrity of the whole Control Plane Service Request and only then
+deciphers its ciphered container. -/
+@[req "REQ-33501-6.16.1.1-002"]
+def amfReceiveCpServiceRequest (verifyMessage : Octets → Bool)
+    (containerOf decipher : Octets → Octets) (message : Octets) : Option Octets :=
+  if verifyMessage message then some (decipher (containerOf message)) else none
 
 /-- The LENGTH input of the ciphering algorithm is that of the container. -/
 @[req "REQ-33501-6.16.1.1-003"]

@@ -51,7 +51,7 @@ def sidfDeconceal (s : SchemeId) (hnPriv out : Octets) : Option Octets :=
 
 /-- The SUCI of a SUPI: fields in clear, scheme output concealed. The key identifier is 0
 if and only if the null scheme is used (TS 23.003 clause 2.2B). -/
-@[req "REQ-33501-6.12.2-003" "REQ-33501-6.12.2-004" "REQ-33501-6.12.2-005" "REQ-33501-6.12.2-001"]
+@[req "REQ-33501-6.12.2-004" "REQ-33501-6.12.2-005" "REQ-33501-6.12.2-001"]
 def computeSuci (st : SupiType) (hn : HomeNetworkId) (ri : RoutingIndicator) (s : SchemeId)
     (keyId : Fin 256) (hnPub ephPriv input : Octets) : Option SuciFields :=
   if s.val = 0 ∨ keyId.val ≠ 0 then
@@ -160,7 +160,7 @@ structure UePolicy where
   supported : List SchemeId
 
 /-- The scheme chosen by the ME. -/
-@[req "REQ-33501-6.12.2-019" "REQ-33501-6.12.2-023" "REQ-33501-6.12.2-025"]
+@[req "REQ-33501-6.12.2-019"]
 def UePolicy.scheme (p : UePolicy) : Option SchemeId :=
   if p.unauthEmergencyNoGuti || p.homeConfiguredNull then some 0
   else meScheme p.supported p.info

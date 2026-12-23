@@ -114,7 +114,7 @@ inductive SuciMessage where
   | other
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.12.2-016" "REQ-33501-6.12.2-017" "REQ-33501-6.12.2-018"]
+@[req "REQ-33501-6.12.2-016"]
 def maySendSuci : SuciMessage → Bool
   | .other => false
   | _ => true
@@ -167,9 +167,14 @@ def newGutiMandatory : GutiTrigger → Bool
 
 /-- A new 5G-GUTI only goes out with NAS security active, and before the N1
 connection is released or suspended. -/
-@[req "REQ-33501-6.12.3-001" "REQ-33501-6.12.3-005" "REQ-33501-6.12.3-007"]
+@[req "REQ-33501-6.12.3-001"]
 def maySendGuti (nasSecurityActive connectionStillUp : Bool) : Bool :=
   nasSecurityActive && connectionStillUp
+
+/-- A NAS signalling connection for which a new 5G-GUTI is due is released or suspended
+only after the 5G-GUTI has been sent. -/
+@[req "REQ-33501-6.12.3-005" "REQ-33501-6.12.3-007"]
+def mayReleaseNas (newGutiDue newGutiSent : Bool) : Bool := !newGutiDue || newGutiSent
 
 /-- A new I-RNTI only with AS security active; the gNB assigns one when it sends
 the UE back to RRC_INACTIVE. -/
@@ -180,9 +185,9 @@ def assignIRnti (asSecurityActive : Bool) (old fresh spare : Nat) : Option Nat :
 /-- On the move to RRC_INACTIVE the gNB, whose AS security is then active, assigns an
 I-RNTI different from the previous one. -/
 @[req "REQ-33501-6.12.3-010"]
-theorem inactive_gets_new_irnti (old fresh spare : Nat) (h : spare ≠ old) :
+theorem inactive_gets_new_irnti (old fresh spare : Nat) :
     ∃ v, assignIRnti true old fresh spare = some v ∧ v ≠ old :=
-  ⟨_, rfl, iRnti_changes old fresh spare h⟩
+  ⟨_, rfl, iRnti_changes old fresh spare⟩
 
 /-! ## Identification and de-concealment (clauses 6.12.4 and 6.12.5) -/
 
@@ -232,7 +237,7 @@ def imsiSuci (conceal : Octets → Octets) (plmn : HomeNetworkId) (ri : RoutingI
     (scheme : SchemeId) (keyId : Fin 256) (msin : Octets) : SuciFields :=
   buildSuci conceal .imsi plmn ri scheme keyId msin
 
-@[req "REQ-33501-6.12.2-010" "REQ-33501-6.12.2-011" "REQ-33501-6.12.2-012"]
+@[req "REQ-33501-6.12.2-010" "REQ-33501-6.12.2-011" "REQ-33501-6.12.2-012" "REQ-33501-6.12.2-003"]
 theorem imsiSuci_fields (c : Octets → Octets) (p : HomeNetworkId) (ri : RoutingIndicator)
     (s : SchemeId) (k : Fin 256) (m : Octets) :
     (imsiSuci c p ri s k m).scheme = s ∧ (imsiSuci c p ri s k m).keyId = k ∧

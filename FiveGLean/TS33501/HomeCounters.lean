@@ -242,8 +242,18 @@ def UeCounter.accept (u : UeCounter) (counter : Nat) (macOk : Bool) : Option UeC
   if u.stored < counter ∧ counter ≤ 0xFFFF ∧ macOk = true then some ⟨counter⟩ else none
 
 /-- A new K_AUSF sets the UE counter to 0. -/
-@[req "REQ-33501-6.14.2.3-002" "REQ-33501-6.15.2.2-002"]
 def UeCounter.onNewKausf : UeCounter := {}
+
+/-- What the UE holds with a stored K_AUSF. -/
+structure UeKausfCounters where
+  kausf : Octets
+  sor : UeCounter := .onNewKausf
+  upu : UeCounter := .onNewKausf
+  deriving DecidableEq, Repr
+
+/-- Storing a newly derived K_AUSF initialises both counters. -/
+@[req "REQ-33501-6.14.2.3-002" "REQ-33501-6.15.2.2-002"]
+def ueOnStoreKausf (kausf : Octets) : UeKausfCounters := { kausf }
 
 @[req "REQ-33501-6.14.2.3-009" "REQ-33501-6.14.2.3-010" "REQ-33501-6.14.2.3-003"]
 def ueSorAccept (u : UeCounter) (counter : Nat) (macOk : Bool) : Option UeCounter :=
@@ -371,14 +381,14 @@ theorem ausfProtect_counter (f : Nat → Octets → Octets) (c c' : AusfCounter)
 /-- The UE verifies the MAC computed as the AUSF does (`macOf`, Annex A.17 or
 A.19) and the counter; when an acknowledgement was requested it answers with
 MAC-I_UE (`ackOf`, Annex A.18 or A.20) using the stored counter. -/
-@[req "REQ-33501-6.14.2.1-010" "REQ-33501-6.14.2.1-011" "REQ-33501-6.14.2.1-012" "REQ-33501-6.14.2.3-011"]
+@[req "REQ-33501-6.14.2.1-010" "REQ-33501-6.14.2.3-011"]
 def ueOnSor (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     UeCounter × Option Octets :=
   match u.accept m.counter (macOf m.counter m.payload == m.mac) with
   | some u' => (u', if m.ackRequested then some (ackOf u'.stored m.payload) else none)
   | none => (u, none)
 
-@[req "REQ-33501-6.15.2.1-014" "REQ-33501-6.15.2.1-018" "REQ-33501-6.15.2.1-019" "REQ-33501-6.15.2.2-011"]
+@[req "REQ-33501-6.15.2.1-014" "REQ-33501-6.15.2.2-011"]
 def ueOnUpu (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     UeCounter × Option Octets := ueOnSor macOf ackOf u m
 
@@ -407,15 +417,28 @@ theorem udm_selects_latest_ausf (clearOld : Bool) (ausf : Nat) (c : ResultConfir
     udmSelectAusf (udmConfirm clearOld ausf c s).status = some ausf := by
   simp [udmSelectAusf, udmConfirm, h]
 
-/-- The UDM may refresh a counter nearing its end by a new authentication. -/
+/-- A UDM that supports home triggered authentication may refresh a counter nearing its end
+by a new authentication; `threshold` is its local policy. -/
 @[req "REQ-33501-6.14.2.1-015" "REQ-33501-6.15.2.1-024"]
-def udmShouldReauthenticate (threshold counter : Nat) : Bool := threshold ≤ counter
+def udmShouldReauthenticate (homeTriggeredSupported : Bool) (threshold counter : Nat) : Bool :=
+  homeTriggeredSupported && decide (threshold ≤ counter)
 
-/-- The AMF relays the transparent container, or builds it from the individual
-information elements, and returns the UE's acknowledgement. -/
-@[req "REQ-33501-6.14.2.2-006" "REQ-33501-6.15.2.1-011" "REQ-33501-6.15.2.1-012" "REQ-33501-6.15.2.1-013"]
-def amfContainer (fromUdm : Option Octets) (build : Unit → Octets) : Octets :=
-  fromUdm.getD (build ())
+/-- The Nudm_SDM_Notification: the transparent container, when the UDM sends one ready. -/
+structure SdmNotification where
+  container : Option Octets
+  deriving DecidableEq, Repr
+
+/-- The DL NAS Transport message to the served UE, with the transparent container. -/
+structure DlNasTransport where
+  transparentContainer : Octets
+  deriving DecidableEq, Repr
+
+/-- On the notification the AMF sends a DL NAS Transport with the received container, or with
+the one it constructs from the individual information elements. -/
+@[req "REQ-33501-6.14.2.2-006" "REQ-33501-6.15.2.1-011" "REQ-33501-6.15.2.1-012"
+  "REQ-33501-6.15.2.1-013"]
+def amfOnSdmNotification (n : SdmNotification) (construct : Unit → Octets) : DlNasTransport :=
+  { transparentContainer := n.container.getD (construct ()) }
 
 /-- The transparent container with the MAC-I_UE received from the UE. -/
 structure AckContainer where
@@ -561,9 +584,30 @@ def udmMayOmitSor (ueExpects listChanged : Bool) : Bool := !ueExpects && !listCh
 
 /-- After verifying the MAC and counter (`ueOnSor`), the UE answers over the
 UL NAS Transport with MAC-I_UE in the transparent container. -/
-@[req "REQ-33501-6.14.2.2-007" "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009"]
+@[req "REQ-33501-6.14.2.2-007"]
 def ueSorUplink (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     Option Octets := (ueOnSor macOf ackOf u m).2
+
+/-- The NAS message with which the UE acknowledges, carrying the MAC-I_UE in the SOR or UPU
+transparent container. -/
+inductive UeAckMessage where
+  | registrationComplete (containerMac : Octets)
+  | ulNasTransport (containerMac : Octets)
+  deriving DecidableEq, Repr
+
+/-- At registration the verified and requested acknowledgement goes in the Registration
+Complete. -/
+@[req "REQ-33501-6.14.2.1-011" "REQ-33501-6.14.2.1-012"]
+def ueAckAtRegistration (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
+    (m : HomeMessage) : Option UeAckMessage :=
+  (ueOnSor macOf ackOf u m).2.map .registrationComplete
+
+/-- After the registration the acknowledgement goes in a UL NAS Transport. -/
+@[req "REQ-33501-6.14.2.2-008" "REQ-33501-6.14.2.2-009" "REQ-33501-6.15.2.1-018"
+  "REQ-33501-6.15.2.1-019"]
+def ueAckOverNasTransport (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
+    (m : HomeMessage) : Option UeAckMessage :=
+  (ueOnSor macOf ackOf u m).2.map .ulNasTransport
 
 /-- The UPU procedure uses the same two delivery forms. -/
 @[req "REQ-33501-6.15.2.1-006" "REQ-33501-6.15.2.1-009"]

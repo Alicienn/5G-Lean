@@ -226,3 +226,14 @@ The list is produced by comparing the links with the extracted requirements.
 | Requirement(s) | Reason |
 |---|---|
 | Z.3-003 | Leftover drafting instruction about a removed editor's note, not a requirement. |
+
+## TS 33.501: links withdrawn by the link review
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.1.2-014 | The AUSF's temporary storage of the serving network name is not modelled: the model passes the name as an argument to each step. |
+| 6.1.3.2.0-001 | The dispatch of each Nudm_UEAuthentication_Get request to the creation of one 5G HE AV is not modelled; only the content of the vector is. |
+| 6.1.5.2-003 | The callback URI is a field of the registration record, but no AMF registration step or implicit subscription is modelled. |
+| 6.10.4-001 | Deriving all keys at once or on demand is an implementation choice with no observable difference; the model derives them at once. |
+| 6.8.1.1.0-001 | A registration state per access type is only declared as a record; no transition of it is modelled here. |
+| 7.1-005 | The condition that the USIM supports the non-3GPP access service is not modelled; only the precedence of its list (7.1-006) is. |

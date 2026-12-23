@@ -103,7 +103,7 @@ def deriveKsn (kgnbKey : Octets) (counter : Nat) : Octets := ksn kgnbKey (natBE 
 
 /-- The KDF of K_SN takes the key of the master node (K_gNB, or K_eNB for an ng-eNB) and as
 P0 the SN Counter as a non-negative integer on two octets (L0 = `00 02`). -/
-@[req "REQ-33501-A.16-003" "REQ-33501-A.16-004" "REQ-33501-A.16-005"]
+@[req "REQ-33501-A.16-003" "REQ-33501-A.16-004"]
 theorem deriveKsn_input (masterKey : Octets) (counter : Nat) :
     deriveKsn masterKey counter =
         FiveGLean.Crypto.Kdf.kdf masterKey [FiveGLean.Crypto.Kdf.fcKsn] [natBE 2 counter] ∧
@@ -163,6 +163,12 @@ def snKeys (node : SnNode) (k : Octets) (enc int : UInt8) : SnKeys :=
       FiveGLean.Crypto.KdfEps.epsAlgKey k .rrcInt int 128,
       FiveGLean.Crypto.KdfEps.epsAlgKey k .upEnc enc 128,
       FiveGLean.Crypto.KdfEps.epsAlgKey k .upInt int 128⟩
+
+/-- The input key of K_SN is K_gNB when the master node is a gNB and K_eNB when it is an
+ng-eNB. -/
+@[req "REQ-33501-A.16-005"]
+def mnDeriveKsn (master : SnNode) (kgnbKey kenbKey : Octets) (counter : Nat) : Octets :=
+  deriveKsn (match master with | .gnb => kgnbKey | .ngEnb => kenbKey) counter
 
 /-! ## The request to the SN and its answer (clauses 6.10.2.1 and 6.10.3.3) -/
 
@@ -464,10 +470,15 @@ theorem ue_sn_keys_agree (node : SnNode) (kgnbKey : Octets) (s : SnContext) (u :
 
 /-- The SN may delete K_SN once all keys below it are derived; all of them are derived at
 once. -/
-@[req "REQ-33501-6.10.3.2-003" "REQ-33501-6.10.4-001"]
 def activateSnKeys (node : SnNode) (s : SnContext) (enc int : UInt8) (dropKsn : Bool) :
     SnContext :=
   { s with keys := s.ksn.map (snKeys node · enc int), ksn := if dropKsn then none else s.ksn }
+
+/-- Once all the keys below it are derived, the SN and the UE may delete K_SN. -/
+@[req "REQ-33501-6.10.3.2-003"]
+def deleteKsnOnceDerived (keys : Option SnKeys) (ksn : Option Octets) (delete : Bool) :
+    Option Octets :=
+  if delete && keys.isSome then none else ksn
 
 /-! ## Bearer identities and renewal of K_SN (clauses 6.10.2.1 and 6.10.2.2) -/
 

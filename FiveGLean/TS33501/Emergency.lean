@@ -165,6 +165,8 @@ normal registration or an authenticated emergency UE is never downgraded. -/
 rejected, IMSI required with optional authentication, or all UEs allowed. -/
 inductive EmergencyPolicy where
   | rejectsEmergency
+  /-- emergency registrations of authenticated UEs only -/
+  | authenticatedOnly
   | imsiRequiredAuthOptional
   | allUesAllowed
   deriving DecidableEq, Repr
@@ -172,6 +174,7 @@ inductive EmergencyPolicy where
 /-- Whether the policy lets an unauthenticated emergency session be set up at all. -/
 def EmergencyPolicy.allowsUnauthenticated : EmergencyPolicy → Bool
   | .rejectsEmergency => false
+  | .authenticatedOnly => false
   | .imsiRequiredAuthOptional => true
   | .allUesAllowed => true
 
@@ -197,6 +200,10 @@ def amfRegistrationDecision (pol : EmergencyPolicy) (kind : RegistrationKind) (h
   | .emergency =>
     match pol with
     | .rejectsEmergency => .rejected
+    | .authenticatedOnly =>
+      match auth with
+      | .currentContextOnly | .succeeded => .normal
+      | _ => .rejected
     | .imsiRequiredAuthOptional =>
       match auth with
       | .currentContextOnly | .succeeded => .normal
@@ -281,7 +288,7 @@ theorem ue_accepts_null_choice (pol : EmergencyPolicy) (hasSupi : Bool) (auth : 
 /-- Context storage after an SMC (clause 10.2.2.1): after NEA0 and NIA0 the stored native
 context is marked invalid and the current context is not written; otherwise nothing changes
 and writing is allowed. Result: (stored native context valid, writing allowed). -/
-@[req "REQ-33501-10.2.2.1-003" "REQ-33501-10.2.2.1-004" "REQ-33501-10.2.2.2-010" "REQ-33501-10.2.2.2-001"]
+@[req "REQ-33501-10.2.2.1-003" "REQ-33501-10.2.2.1-004"]
 def afterSmcStorage (nea nia : Nat) (storedValid : Bool) : Bool × Bool :=
   if nea = 0 ∧ nia = 0 then (false, false) else (storedValid, true)
 

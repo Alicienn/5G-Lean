@@ -103,7 +103,7 @@ def NodeConfig.lists (c : NodeConfig) (nas : Bool) : AlgorithmLists :=
   if nas then c.nas else c.as
 
 /-- The AS choice of a gNB/ng-eNB, from the capabilities received from the AMF. -/
-@[req "REQ-33501-6.7.3.0-004" "REQ-33501-6.7.3.0-005" "REQ-33501-6.7.3.0-006" "REQ-33501-6.7.3.0-003"]
+@[req "REQ-33501-6.7.3.0-005" "REQ-33501-6.7.3.0-006" "REQ-33501-6.7.3.0-003"]
 def nodeChooseAs (c : NodeConfig) (caps : UeSecurityCapabilities) : Option ChosenAlgs :=
   chooseAlgs (c.lists false) caps
 
@@ -230,7 +230,7 @@ structure PathSwitchAck where
   logMismatch : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.7.3.1-005" "REQ-33501-6.7.3.1-006" "REQ-33501-6.7.3.1-007" "REQ-33501-6.7.3.1-008"]
+@[req "REQ-33501-6.7.3.1-006" "REQ-33501-6.7.3.1-007" "REQ-33501-6.7.3.1-008"]
 def amfPathSwitch (stored received : UeSecurityCapabilities) : PathSwitchAck :=
   if received = stored then { correctedCaps := none, logMismatch := false }
   else { correctedCaps := some stored, logMismatch := true }

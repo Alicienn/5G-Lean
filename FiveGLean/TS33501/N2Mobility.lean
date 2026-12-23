@@ -203,10 +203,16 @@ def buildNasc (m : CreateUeContext) (algs : ChosenAlgs) (algsChanged : Bool)
 /-- With a change indication the target AMF hands the received {NH, NCC} with the
 NSCI to the gNB, then moves to NCC 1; otherwise it stores and forwards the pair
 unchanged. -/
-@[req "REQ-33501-6.9.2.3.3-027" "REQ-33501-6.9.2.3.3-028" "REQ-33501-6.9.2.3.3-029" "REQ-33501-6.9.2.3.3-030"]
+@[req "REQ-33501-6.9.2.3.3-027" "REQ-33501-6.9.2.3.3-028" "REQ-33501-6.9.2.3.3-029"]
 def targetAmfHandoverRequest (m : CreateUeContext) : PathSwitchKeys × Chain :=
   ({ pair := m.pair, nsci := m.keyAmfChangeInd },
    if m.keyAmfChangeInd then m.pair.next m.kamf else m.pair)
+
+/-- Without keyAmfChangeInd the target AMF stores the received K_AMF and {NH, NCC} pair and
+sends that pair to the target node. The result is what it stores and what it sends. -/
+@[req "REQ-33501-6.9.2.3.3-030"]
+def targetAmfSameKey (m : CreateUeContext) : Option ((Octets × Chain) × Chain) :=
+  if m.keyAmfChangeInd then none else some ((m.kamf, m.pair), m.pair)
 
 theorem change_indication_gives_ncc_one (s : SourceAmf) :
     (targetAmfHandoverRequest (sourceHandoverRequired s true).1).2.ncc = 1 := by

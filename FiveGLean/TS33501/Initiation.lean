@@ -134,7 +134,7 @@ inductive AusfReply where
 
 /-- The AUSF stores the name temporarily, or refuses it; a Disaster Roaming request goes on to
 the UDM only if the local configuration allows it. -/
-@[req "REQ-33501-6.1.2-014" "REQ-33501-6.1.2-015" "REQ-33501-6.1.2-016"]
+@[req "REQ-33501-6.1.2-015" "REQ-33501-6.1.2-016"]
 def ausfAdmit (p : AusfPolicy) (r : AuthRequest) : AusfReply :=
   if !ausfAuthorizes p r then .servingNetworkNotAuthorized
   else if r.disasterRoaming && !p.disasterRoamingAllowed then .disasterRoamingRefused

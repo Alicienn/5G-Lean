@@ -513,7 +513,8 @@ def scopesFor (producer : NfProfile) (consumerType consumerId : String) :
 /-- The NRF's answer to a token request: the client credentials grant only, the
 parameters verified, the consumer authorized; then a protected token, else an
 OAuth 2.0 error. -/
-@[req "REQ-33501-13.4.1.0-001" "REQ-33501-13.4.1.1.2-016" "REQ-33501-13.4.1.1.2-029"]
+@[req "REQ-33501-13.4.1.0-001" "REQ-33501-13.4.1.1.2-016" "REQ-33501-13.4.1.1.2-029"
+  "REQ-33501-13.4.1.1.2-010"]
 def nrfRespond (n : Nrf) (now lifetime : Nat) (cert : NfCertificate) (q : TokenRequest) :
     TokenResponse :=
   if q.grantType != "client_credentials" then .error "unsupported_grant_type"
@@ -525,7 +526,7 @@ def nrfRespond (n : Nrf) (now lifetime : Nat) (cert : NfCertificate) (q : TokenR
       | none => .error "unauthorized_client"
 
 /-- A token is issued only to an authorized consumer, and protected. -/
-@[req "REQ-33501-13.4.1.1.2-010" "REQ-33501-13.4.1.1.2-012" "REQ-33501-13.4.1.1.2-026"]
+@[req "REQ-33501-13.4.1.1.2-012" "REQ-33501-13.4.1.1.2-026"]
 theorem token_only_if_authorized (n : Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (s : SignedToken) (h : nrfRespond n now l cert q = .token s) :
     nrfAuthorize n.producers n.policy q = true ∧ s.claims.issuer = n.id ∧

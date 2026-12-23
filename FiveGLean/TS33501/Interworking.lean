@@ -168,20 +168,25 @@ structure EpsRegistration where
 /-- The UE builds the request; its stored EPS uplink COUNT is then incremented by one
 (clause 8.2), while the K'_AMF derivation uses the COUNT of the enclosed message. -/
 @[req "REQ-33501-8.2-004" "REQ-33501-8.2-005" "REQ-33501-8.2-006" "REQ-33501-8.2-007"]
-def ueEpsRegistration (capability : Octets) (mappedGuti : Nat) (enclosed : Octets)
+def ueEpsRegistration (capability : Octets) (mappedGuti : Nat) (tau : Octets)
+    (epsProtect : Nat → Octets → Octets) (encode : EpsRegistration → Octets)
     (epsUplink : Nat) (current : Option (Nat × Nat × (Octets → Octets))) :
     EpsRegistration × Nat :=
-  ({ capability, mappedGuti, enclosed, epsCount := epsUplink
-     nativeGuti := current.map fun c => (c.1, c.2.1)
-     mac := current.map fun c => c.2.2 enclosed }, epsUplink + 1)
+  let request : EpsRegistration :=
+    { capability, mappedGuti, enclosed := epsProtect epsUplink tau, epsCount := epsUplink
+      nativeGuti := current.map fun c => (c.1, c.2.1), mac := none }
+  ({ request with mac := current.map fun c => c.2.2 (encode request) }, epsUplink + 1)
 
-theorem unprotected_without_context (c : Octets) (g : Nat) (e : Octets) (n : Nat) :
-    (ueEpsRegistration c g e n none).1.mac = none := rfl
+theorem unprotected_without_context (c : Octets) (g : Nat) (e : Octets)
+    (p : Nat → Octets → Octets) (enc : EpsRegistration → Octets) (n : Nat) :
+    (ueEpsRegistration c g e p enc n none).1.mac = none := rfl
 
 /-- The stored COUNT moves on by one, the message keeps the old one. -/
-theorem eps_count_increment (c : Octets) (g : Nat) (e : Octets) (n : Nat)
+theorem eps_count_increment (c : Octets) (g : Nat) (e : Octets)
+    (p : Nat → Octets → Octets) (enc : EpsRegistration → Octets) (n : Nat)
     (cur : Option (Nat × Nat × (Octets → Octets))) :
-    (ueEpsRegistration c g e n cur).1.epsCount = n ∧ (ueEpsRegistration c g e n cur).2 = n + 1 :=
+    (ueEpsRegistration c g e p enc n cur).1.epsCount = n ∧
+      (ueEpsRegistration c g e p enc n cur).2 = n + 1 :=
   ⟨rfl, rfl⟩
 
 /-- The Context Request the AMF sends to the MME named by the mapped 5G-GUTI, with the
@@ -223,14 +228,14 @@ inductive EpsOutcome where
 
 /-- The AMF fetches the context from the MME, which verifies the enclosed TAU or
 Attach; then the AMF verifies the 5G integrity when it holds the context. -/
-@[req "REQ-33501-8.2-008" "REQ-33501-8.2-009" "REQ-33501-8.2-010" "REQ-33501-8.2-011"]
+@[req "REQ-33501-8.2-010" "REQ-33501-8.2-011" "REQ-33501-8.2-013" "REQ-33501-8.2-014"]
 def amfOnEpsRegistration (mmeVerifies : Bool) (nativeCheck : Option Bool) (preferMapped : Bool) :
     EpsOutcome :=
   if nativeCheck = some true then .useNative
   else if !mmeVerifies then .noContext
   else if preferMapped then .mapped else .authenticate
 
-@[req "REQ-33501-8.2-012" "REQ-33501-8.2-013" "REQ-33501-8.2-014"]
+@[req "REQ-33501-8.2-012"]
 theorem native_wins (m p : Bool) : amfOnEpsRegistration m (some true) p = .useNative := by
   simp [amfOnEpsRegistration]
 
@@ -714,9 +719,16 @@ structure PostHandoverRegistration where
   protectedByMapped : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-8.4.2-026" "REQ-33501-8.4.2-027"]
+@[req "REQ-33501-8.4.2-026"]
 def uePostHandoverRegistration (nativeGuti : Option Nat) : PostHandoverRegistration :=
   ⟨nativeGuti, true⟩
+
+/-- The UE protects the Registration Request that follows the handover with its current,
+mapped, 5G security context. -/
+@[req "REQ-33501-8.4.2-027"]
+def ueProtectAfterHandover {α : Type} (u : UeContexts α) (protect : α → Octets → Octets)
+    (message : Octets) : Option Octets :=
+  (u.current.filter (·.mapped)).map fun c => protect c.data message
 
 /-- A validated request lets the old AMF skip its check and hand over the native
 context; activating it deletes the new mapped one. Without a native context a
@@ -796,7 +808,7 @@ structure TauRequest where
   deriving DecidableEq, Repr
 
 /-- The TAU request is protected as a 5G NAS message with the 5G uplink COUNT. -/
-@[req "REQ-33501-8.5.2-001" "REQ-33501-8.5.2-002" "REQ-33501-8.5.2-015"]
+@[req "REQ-33501-8.5.2-001" "REQ-33501-8.5.2-002"]
 def ueTauRequest (mac : Nat → Octets → Octets) (uplink5g : Nat) (tau : Octets) : TauRequest :=
   ⟨uplink5g, tau, mac uplink5g tau⟩
 

@@ -50,7 +50,7 @@ def separationBit (autn : Octets) : Bool :=
   | [] => false
 
 /-- The UDM/ARPF builds the 5G HE AV: K_AUSF (Annex A.2), XRES* (Annex A.4). -/
-@[req "REQ-33501-6.1.3.2.0-001" "REQ-33501-6.1.3.2.0-002" "REQ-33501-6.1.3.2.0-003"]
+@[req "REQ-33501-6.1.3.2.0-002" "REQ-33501-6.1.3.2.0-003"]
 def udmHeAv (rand autn res ck ik snn : Octets) : HeAv :=
   { rand, autn,
     xresStar := resStar ck ik snn rand res,
@@ -233,11 +233,24 @@ def ausfConfirm (rejectExpired : Bool) (p : AusfPending) (res : Octets) : Confir
 
 /-- The answer of the AUSF tells the SEAF whether the authentication succeeded: success
 exactly when the AV is usable and RES* equals XRES*. -/
-@[req "REQ-33501-6.1.3.2.0-031"]
 theorem ausfConfirm_indication (b : Bool) (p : AusfPending) (res : Octets) :
     ausfConfirm b p res = .failure ↔ (p.expired && b) = true ∨ (res == p.xresStar) = false := by
   unfold ausfConfirm
   cases h1 : p.expired && b <;> cases h2 : res == p.xresStar <;> simp
+
+/-- The Nausf_UEAuthentication_Authenticate Response: whether the authentication succeeded
+from the home network point of view, and what a success releases. -/
+structure AuthenticateResponse where
+  authenticationSucceeded : Bool
+  confirmation : Confirmation
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.1.3.2.0-031"]
+def ausfAuthenticateResponse (rejectExpired : Bool) (p : AusfPending) (res : Octets) :
+    AuthenticateResponse :=
+  let c := ausfConfirm rejectExpired p res
+  { authenticationSucceeded := match c with | .success .. => true | .failure => false,
+    confirmation := c }
 
 /-- K_SEAF leaves the AUSF only after a successful comparison. -/
 @[req "REQ-33501-6.1.3.2.0-032"]
