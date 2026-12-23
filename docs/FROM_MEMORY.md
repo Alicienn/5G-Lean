@@ -16,6 +16,8 @@ conversion leaves blank).
 | TS | Clause | Lean declaration | AMB | Reason | Check |
 |----|--------|------------------|-----|--------|-------|
 | 38.401 | 9.1 | `FiveGLean.TS38401.sfn` | 3840101 | SFN formula lost: SFN = time mod period(SFN), time in 10 ms units, period 1024 | spec (rendered clause 9.1) |
+| 24.302 | 7.2.2.1 | `FiveGLean.TS24302.Tunnel.idrType` | none | ID_FQDN = 2 comes from IETF RFC 7296 | unchecked |
+| 24.302 | 6.4.2.6.2 | `FiveGLean.TS24302.Twan.linkLocal` | none | the FE80::/64 link local prefix comes from IETF RFC 4291 | unchecked |
 | 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | spec (figure 11.2.12.1) |
 | 38.300 | 4.7.4.5 | `FiveGLean.TS38300.iabDuDlTiming` | none | the combination TA/2 + T_delta is not in TS 38.300 (it is in TS 38.213 clause 14, whose equations are lost in conversion) | spec (TS 38.213 clause 14, `T_delta` standing for the whole correction term) |
 | 38.300 | 16.14.2.2 | `FiveGLean.TS38300.preCompensatedTa` | none | the RTT up to the reference point is taken as service link RTT plus common TA; the exact TA formula is in TS 38.211 clause 4.3, equations lost in conversion | spec (TS 38.211 clause 4.3.1) |
@@ -211,5 +213,3 @@ conversion leaves blank).
 | 31.102 | 4.4.11.11 | `FiveGLean.TS31102.encodeRoutingIndicator` | - | BCD digit order of the routing indicator is that of TS 24.501 | unchecked |
 | 31.102 | 7.1.1.1 | `FiveGLean.TS31102.c3` | - | GSM cipher key conversion function c3 of TS 33.102 | unchecked |
 | 31.102 | B.1 | `FiveGLean.TS31102.pack8` | - | the first raster point is bit 8; the drawing that fixes the order is lost in conversion | unchecked |
-| 24.302 | 7.2.2.1 | `FiveGLean.TS24302.Tunnel.idrType` | none | ID_FQDN = 2 comes from IETF RFC 7296 | unchecked |
-| 24.302 | 6.4.2.6.2 | `FiveGLean.TS24302.Twan.linkLocal` | none | the FE80::/64 link local prefix comes from IETF RFC 4291 | unchecked |
