@@ -146,14 +146,14 @@ theorem encodeParts_fst (encode : List Bool → List Bool) (p1 p2 p2' : List Boo
 
 /-- Part 1 of a `typeI-SinglePanel` report with two Resource Groups and `N` Resource Pairs: the
 RI(s), the CRI(s) and the CQI(s) of the first codeword, zero padded to the fixed size. -/
-@[req "REQ-38214-5.2.3-021"]
+@[req "REQ-38214-5.2.3-021" "REQ-38214-5.2.4-015"]
 def pairsPart1 (size : Nat) (ris cris firstCqis : List (List Bool)) : List Bool :=
   padPart1 size (ris.flatten ++ cris.flatten ++ firstCqis.flatten)
 
 /-- Part 1 of a report of `M` CRIs (`valueOfM`, `typeI-SinglePanel` or `typeII-r16`): `M` CRIs,
 or `M - M_R` with `mr-SelectedResources`, `M` RIs and `M` CQIs, zero padded to the fixed
 size. -/
-@[req "REQ-38214-5.2.3-025" "REQ-38214-5.2.3-036"]
+@[req "REQ-38214-5.2.3-025" "REQ-38214-5.2.3-036" "REQ-38214-5.2.4-019"]
 def multiCriPart1 (size m mR : Nat) (mrSelectedResources : Bool)
     (cri ri cqi : Nat → List Bool) : List Bool :=
   let cris := if mrSelectedResources then m - mR else m
@@ -170,7 +170,7 @@ structure ReportedSet where
 
 /-- Part 2 of Type I CSI for several sets: for each one the PMI and LI, if reported, and the CQI
 of the second codeword, if reported, when the rank is larger than 4. -/
-@[req "REQ-38214-5.2.3-022" "REQ-38214-5.2.3-024" "REQ-38214-5.2.3-026"]
+@[req "REQ-38214-5.2.3-022" "REQ-38214-5.2.3-024" "REQ-38214-5.2.3-026" "REQ-38214-5.2.4-016"]
 def part2Sets (sets : List ReportedSet) : List (List CsiField) :=
   sets.map fun s =>
     (typeIParts false false s.cqiReported s.pmiReported s.liReported s.rank).2
