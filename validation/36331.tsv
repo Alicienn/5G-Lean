@@ -4106,3 +4106,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.1-009	FiveGLean.TS36331.Fields.Mes
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.1-010	FiveGLean.TS36331.Fields.MessageClasses.ulCcch	82002a22e0fa5ec4	9a8e2a34c3e05118	2d405e3e6c6589c7	{ direction := .uplink, channel := .ccch }
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.1-011	FiveGLean.TS36331.Fields.MessageClasses.ulDcch	a6abd9d6abaf906c	01b89964ed6e4041	cf63ed873e27f25b	{ direction := .uplink, channel := .dcch, relayNode := true }
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.1-012	FiveGLean.TS36331.Fields.MessageClasses.scMcchMessage	4250ab685195b110	de17a01b924b7c8a	55391ef8f9f902c7	{ direction := .downlink, channel := .scMcch }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.5.1-001	FiveGLean.TS36331.Fields.MessageClasses.sbcchSlBch	aadcfa21d7144fd6	456fc4700d2afeb2	3427a28765b893ab	{ direction := .sidelink, channel := .sbcch, transport := some "SL-BCH" }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.1-003	FiveGLean.TS36331.Fields.MessageClasses.bcchDlSchNb	27124323cae6f06c	34b30708fddad96b	45986afce8f9e583	{ bcchDlSch with nbIot := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.1-004	FiveGLean.TS36331.Fields.MessageClasses.pcchNb	31c15471362d179f	77df1af0e71fe1ba	df7e96159fbe02cb	{ pcchMessage with nbIot := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.1-005	FiveGLean.TS36331.Fields.MessageClasses.dlCcchNb	d7c040be68dfd7b0	68eff97cdc6e375b	5c3ae99ad79c5517	{ dlCcch with nbIot := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.1-006	FiveGLean.TS36331.Fields.MessageClasses.dlDcchNb	e6a7fd3fdd97a57e	12a5fae6e20f0f27	c0ae84796c89700f	{ dlDcch with nbIot := true, relayNode := false }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.1-007	FiveGLean.TS36331.Fields.MessageClasses.ulCcchNb	922cf8446f781f32	79a8f3dd8f8962d8	8a83f931623d37c3	{ ulCcch with nbIot := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.1-008	FiveGLean.TS36331.Fields.MessageClasses.scMcchNb	4d86534c5a4d390c	31612ce64a2bb726	3c61675c7e98484b	{ scMcchMessage with nbIot := true }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.1-009	FiveGLean.TS36331.Fields.MessageClasses.ulDcchNb	b426245d002fb913	fda665cdf8f0f2f3	9b7c85411d44f1ab	{ ulDcch with nbIot := true, relayNode := false }
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-056	FiveGLean.TS36331.Fields.Messages.bandByIndicator	f0d97fd7859c1667	a7bcc2195a8e3df4	02794b7df393f5b7	if supported indicator then some indicator
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-057	FiveGLean.TS36331.Fields.Messages.bandByIndicator	eaf1a388ff295084	a7bcc2195a8e3df4	02794b7df393f5b7	else selectBand multi supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-054	FiveGLean.TS36331.Fields.Messages.bandSib1	25cfa794b0bf08ef	ffa8d1fbf12f96f1	f6ec2bc151b33ff3	match selectBand multi supported with
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-055	FiveGLean.TS36331.Fields.Messages.bandSib1	462d02f0ee3fdfce	ffa8d1fbf12f96f1	f6ec2bc151b33ff3	| none => if supported indicator then some indicator else none
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-058	FiveGLean.TS36331.Fields.Messages.bandSib1	6b093ba2f192c76e	ffa8d1fbf12f96f1	f6ec2bc151b33ff3	else bandByIndicator indicator multi supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-069	FiveGLean.TS36331.Fields.Messages.bandSib1Mbms	f0d97fd7859c1667	e04d75e5988ccd1b	5687c4fa4edcc833	bandByIndicator indicator multi supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-070	FiveGLean.TS36331.Fields.Messages.bandSib1Mbms	eaf1a388ff295084	e04d75e5988ccd1b	5687c4fa4edcc833	bandByIndicator indicator multi supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-011	FiveGLean.TS36331.Fields.Messages.bandSib1Nb	d3eded700adec4a9	5fe6396de3b2ce6d	6849ca490c00415b	bandByIndicator indicator multi supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-012	FiveGLean.TS36331.Fields.Messages.bandSib1Nb	1b73c2a7fa60a774	5fe6396de3b2ce6d	6849ca490c00415b	bandByIndicator indicator multi supported
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-059	FiveGLean.TS36331.Fields.Messages.rsrqMeasurementSib1	ecc84b2f6a8df43c	c70b06e476f18824	367c5ac4eccce28f	rsrqMeasurementSib3 allSymbolsPresent widebandPresent supportsAll supportsWide
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-060	FiveGLean.TS36331.Fields.Messages.rsrqMeasurementSib1	7e4070491e0641d6	c70b06e476f18824	367c5ac4eccce28f	rsrqMeasurementSib3 allSymbolsPresent widebandPresent supportsAll supportsWide
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-011	FiveGLean.TS36331.Fields.Messages.phichConfigUsed	716543d780be8413	8657cbd23f89400e	144d5b7d8c2f4ab7	if blOrCe then none else some field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-014	FiveGLean.TS36331.Fields.Messages.pmchList	0fc1750fc4bfec6a	4931f36c3f12d279	ed475f8d2fbbd28f	carrierList base ext
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-6.2.2-053	FiveGLean.TS36331.Fields.Messages.mayAssumeNotMbsfn	0f5f7b9a318ac145	9763c3632e7e846c	eab52368e0ff3fb7	the condition 'if this field is present' (fdd-DownlinkOrTddSubframeBitmapBR) is left out: the assumption is made even without the bitmap
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-072	FiveGLean.TS36331.Fields.Messages.reducedCategoriesValid	f09206021ceed0ec	f0f7208ab8763a54	af018de1e2e94917	combinations.contains (downlink, uplink)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-006	FiveGLean.TS36331.Fields.Network.affectedCombListsExclusive	851a9f1ec913a066	44c86a0b3ca581be	a8f994e9a6135237	r11.isNone || r13.isNone
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-007	FiveGLean.TS36331.Fields.Network.drxOffsetValid	247a41fc66db10c4	b688c8c7b4285d8e	fcfeed92e6238907	offset < cycleLength
