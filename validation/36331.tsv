@@ -4606,3 +4606,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-021	FiveGLean.TS36331.Leaving.s
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.12-022	FiveGLean.TS36331.Leaving.store	9b3a9775305f6201	89329ae9699dd942	e8b2be7ec5efb087	continueRohc := rohc
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-001	FiveGLean.TS36331.LinkFailure.scgFailure	e27f5c4db316c9b7	7fd1a901afc0465a	8fc9392a5c6ac05b	[.resetScgMac, if neDc then .scgFailureViaNrMcg else .scgFailureInformation]
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-002	FiveGLean.TS36331.LinkFailure.scgFailure	1e173632bcd9e3ad	7fd1a901afc0465a	8fc9392a5c6ac05b	scgSuspended := true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-003	FiveGLean.TS36331.LinkFailure.scgFailure	176c00d73ac01843	7fd1a901afc0465a	8fc9392a5c6ac05b	[.resetScgMac, if neDc
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-004	FiveGLean.TS36331.LinkFailure.scgFailure	6177245d5ed6547d	7fd1a901afc0465a	8fc9392a5c6ac05b	t307 := false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-005	FiveGLean.TS36331.LinkFailure.scg_report_path	2b3ff94d71069a17	9b2a2458bcebe0b6	2f09329af1939847	(if neDc then Output.scgFailureViaNrMcg else .scgFailureInformation) ∈
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.13.2-006	FiveGLean.TS36331.LinkFailure.scg_report_path	6344783a0d4dd700	9b2a2458bcebe0b6	2f09329af1939847	(if neDc then Output.scgFailureViaNrMcg else .scgFailureInformation) ∈
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.2-002	FiveGLean.TS36331.LinkFailure.mcgFailure	3de057b5bb3de3a1	d7834bf00715d270	d8015d481c2be10f	t310 := false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.2-003	FiveGLean.TS36331.LinkFailure.mcgFailure	7fca1c62a6f88b71	d7834bf00715d270	d8015d481c2be10f	t312 := false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.2-004	FiveGLean.TS36331.LinkFailure.mcgFailure	ba721ec11cd347ad	d7834bf00715d270	d8015d481c2be10f	mcgSuspended := true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.2-006	FiveGLean.TS36331.LinkFailure.mcgFailure	be9a931990c3d215	d7834bf00715d270	d8015d481c2be10f	choEvaluation := false
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.4-008	FiveGLean.TS36331.LinkFailure.mcg_report_path	f2d8175aef70266f	617b1d34a0168425	d9205e1765c49207	(mcgFailure s splitSrb1).1.t316 = true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.4-009	FiveGLean.TS36331.LinkFailure.mcg_report_path	96b387d56052f8a8	617b1d34a0168425	d9205e1765c49207	(if splitSrb1 then Output.mcgFailureViaSrb1 else .mcgFailureViaSrb3) ∈
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.4-010	FiveGLean.TS36331.LinkFailure.mcg_report_path	3992f445401653eb	617b1d34a0168425	d9205e1765c49207	(if splitSrb1 then Output.mcgFailureViaSrb1 else .mcgFailureViaSrb3) ∈
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.6.26.5-002	FiveGLean.TS36331.LinkFailure.onT316Expiry	9744e6238309a89f	2e4fdf2f12c71b2a	c2bac125d43193a3	if s.t316 then ({ s with t316 := false }, [.reestablishment]) else (s, [])
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.13-002	FiveGLean.TS36331.LowerRelease.pucchFields	47cb51995d652008	c77d13455a860874	5eb1c6cbf83f3b5b	c.harqOnIndicated.map .cqiReportScell
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.13-003	FiveGLean.TS36331.LowerRelease.pucchFields	ba03029a7cb87abb	c77d13455a860874	5eb1c6cbf83f3b5b	[.cqiReport, .schedulingRequest]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.13-005	FiveGLean.TS36331.LowerRelease.pucchFields	9d21284b9b225c05	c77d13455a860874	5eb1c6cbf83f3b5b	| .spucch => c.serving.map .schedulingRequestSpucch
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.13-007	FiveGLean.TS36331.LowerRelease.srFields	11803d63cd88900b	7f43c78b90cd61f5	35483bd0a0df6beb	| .srs => [.soundingRs]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.13-009	FiveGLean.TS36331.LowerRelease.srFields	9792fce12089f2a8	7f43c78b90cd61f5	35483bd0a0df6beb	| .sr => [.srWithHarqAck, .srWithoutHarqAck, .srSpsBsr]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.13-010	FiveGLean.TS36331.LowerRelease.srFields	d6979187ffebaad4	7f43c78b90cd61f5	35483bd0a0df6beb	| .sr => [.srWithHarqAck, .srWithoutHarqAck, .srSpsBsr]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.3.13-011	FiveGLean.TS36331.LowerRelease.srFields	470213cd46b89600	7f43c78b90cd61f5	35483bd0a0df6beb	| .sr => [.srWithHarqAck, .srWithoutHarqAck, .srSpsBsr]
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.8.3.3-005	FiveGLean.TS36331.Mbms.establish	ff3261757dbc7a11	8f2c50b4617e87a4	e5a1001bfb4e0fab	(b.tmgi, b.session)
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.8.5.3-004	FiveGLean.TS36331.Mbms.serviceOfInterest	53a8155a892cd57c	addeffad43dfa91c	58d5130b52a56da3	s.scPtmCapable && s.wanted
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.8.5.3-005	FiveGLean.TS36331.Mbms.serviceOfInterest	fe54cd3335947e2f	addeffad43dfa91c	58d5130b52a56da3	s.wanted && s.ongoing
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-5.8.5.3-006	FiveGLean.TS36331.Mbms.serviceOfInterest	25814abe239565e6	addeffad43dfa91c	58d5130b52a56da3	s.ongoing && s.onInterestFreq
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-5.8.5.3-007	FiveGLean.TS36331.Mbms.serviceOfInterest	2478543c5fc0bf2f	addeffad43dfa91c	58d5130b52a56da3	the condition on the USD SAIs included in SIB15 of the PCell for a frequency of interest is one Bool field: nothing computes it
+link	36331-9cd1d861-953e4e.c	hollow	REQ-36331-5.8.5.4-002	FiveGLean.TS36331.Mbms.indication	8e3ec15f786e87d3	7b3a58b91540c23f	3def50409b1487ef	which EARFCN is used (the one of freqBandIndicator in SIB1 for the serving frequency, else SIB15) is left out
