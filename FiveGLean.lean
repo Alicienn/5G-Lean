@@ -239,6 +239,11 @@ import FiveGLean.TS38331.SyncRefSelection
 import FiveGLean.TS38331.CapabilityBands
 import FiveGLean.TS38331.VisitedCells
 import FiveGLean.TS38331.SidelinkReportContent
+import FiveGLean.TS38331.InterNodeInclusion
+import FiveGLean.TS38331.MeasTimers
+import FiveGLean.TS38331.CannotComply
+import FiveGLean.TS38331.ConnEstFailReport
+import FiveGLean.TS38331.McgRlfActions
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE

@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 38.331 clause 5.3.3.7: the connection establishment failure report
+
+What happens to `VarConnEstFailReport` and its list when T300 expires.
+-/
+
+namespace FiveGLean.TS38331.ConnEstFailReport
+
+open FiveGLean.Spec
+
+structure Report where
+  /-- PLMN, or SNPN in SNPN access mode. -/
+  network : Nat
+  cell : Nat
+  fails : Nat := 0
+  neighbours : List Nat := []
+  perRa : List Nat := []
+  deriving Repr, DecidableEq
+
+structure Store where
+  current : Option Report := none
+  history : List Report := []
+  deriving Repr, DecidableEq
+
+structure Failure where
+  network : Nat
+  cell : Nat
+  neighbours : List Nat := []
+  perRa : List Nat := []
+  multipleReports : Bool := false
+  maxReports : Nat := 4
+  deriving Repr, DecidableEq
+
+/-- The former report joins the list when the failure is in another cell of the
+same network and there is room. -/
+@[req "REQ-38331-5.3.3.7-005"]
+def archive (s : Store) (f : Failure) : List Report :=
+  match s.current with
+  | some r =>
+    if f.multipleReports && r.network == f.network && r.cell != f.cell &&
+        s.history.length < f.maxReports then s.history ++ [r]
+    else s.history
+  | none => s.history
+
+/-- The counter restarts for another network or cell. -/
+@[req "REQ-38331-5.3.3.7-006" "REQ-38331-5.3.3.7-013"]
+def counter (s : Store) (f : Failure) : Nat :=
+  match s.current with
+  | some r => if r.network == f.network && r.cell == f.cell then r.fails + 1 else 1
+  | none => 1
+
+@[req "REQ-38331-5.3.3.7-007"]
+def pruneHistory (f : Failure) (history : List Report) : List Report :=
+  if f.multipleReports && history.any (·.network != f.network) then [] else history
+
+/-- The current report is rebuilt from the failure; only the counter carries
+over. -/
+@[req "REQ-38331-5.3.3.7-008" "REQ-38331-5.3.3.7-009" "REQ-38331-5.3.3.7-010"
+  "REQ-38331-5.3.3.7-011"]
+def fresh (s : Store) (f : Failure) : Report :=
+  { network := f.network, cell := f.cell, fails := counter s f, neighbours := f.neighbours,
+    perRa := f.perRa }
+
+@[req "REQ-38331-5.3.3.7-012"]
+def onFailure (s : Store) (f : Failure) : Store :=
+  { current := some (fresh s f), history := pruneHistory f (archive s f) }
+
+/-- Upper layers are told and the procedure ends. -/
+@[req "REQ-38331-5.3.3.7-014"]
+def upperLayerNotice : String := "failure to establish the RRC connection"
+
+theorem repeated_failure_counts (s : Store) (f : Failure) :
+    ((onFailure (onFailure s f) f).current.map (·.fails)) = some (counter s f + 1) := by
+  simp [onFailure, fresh, counter]
+
+theorem history_bounded (s : Store) (f : Failure) (h : s.history.length ≤ f.maxReports) :
+    (onFailure s f).history.length ≤ f.maxReports := by
+  have a : (archive s f).length ≤ f.maxReports := by
+    unfold archive
+    split
+    · split
+      · next hc =>
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+        simp only [List.length_append, List.length_cons, List.length_nil]
+        omega
+      · exact h
+    · exact h
+  simp only [onFailure, pruneHistory]
+  split
+  · simp
+  · exact a
+
+/-! ## Examples -/
+
+#guard (onFailure {} { network := 1, cell := 2 }).current.map (·.fails) = some 1
+
+end FiveGLean.TS38331.ConnEstFailReport
