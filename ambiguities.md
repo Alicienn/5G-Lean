@@ -7611,6 +7611,36 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
+### AMB-3621308: DAI values reach only four HARQ-ACK positions
+
+- **TS / clause**: TS 36.213, clause 7.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the HARQ-ACK bit of a PDSCH with a DAI is placed at position DAI - 1, and the DAI takes the
+  values 1 to 4, while UL/DL configuration 5 has up to 9 downlink subframes in one bundling window.
+- **Interpretation chosen**: the position is DAI - 1 as written; only positions 0 to 3 are reachable in
+  this form of the codebook.
+- **Alternatives**: the DAI is read modulo 4 and unwrapped with the order of the subframes.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36213.HarqAck.ackPosition`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
+### AMB-3621309: missing "+ 1" in the upper block of the CEModeB flexible start allocation
+
+- **TS / clause**: TS 36.213, clause 8.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: for the values '110' and '111' the two physical resource blocks are written
+  {max(l_e, n_RB + n_NB0 + 2i), min(N_RB - l_e - 1, n_RB + n_NB0 + 2i)}, the same block twice, while
+  Table 8.1.3-1 allocates two consecutive blocks.
+- **Interpretation chosen**: the upper block is min(N_RB - l_e - 1, n_RB + n_NB0 + 2i + 1).
+- **Alternatives**: the literal text, a single block.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36213.Ul.type2FlexPrbs`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
 ### AMB-3641301: "does not admit at least one non-GBR E-RAB"
 
 - **TS / clause**: TS 36.413, clause 8.4.2.3
