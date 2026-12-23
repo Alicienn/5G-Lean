@@ -22,7 +22,7 @@ open FiveGLean.TS23003 FiveGLean.TS23003.Subscriber
 abbrev SchemeId := Fin 16
 
 /-- What the USIM gives the ME for the SUCI calculation. -/
-@[req "REQ-33501-6.12.2-023"]
+@[req "REQ-33501-6.12.2-023" "REQ-33501-5.2.5-013"]
 structure SuciInfo where
   homeNetworkPublicKey : Option (Fin 256 × Octets)
   /-- Scheme identifiers the operator allows, highest priority first. -/
@@ -30,6 +30,7 @@ structure SuciInfo where
   routingIndicator : RoutingIndicator
 
 /-- The operator's decision, indicated by the USIM, on who computes the SUCI. -/
+@[req "REQ-33501-5.2.5-006" "REQ-33501-5.2.5-009"]
 inductive SuciCalculator where
   | me (info : SuciInfo)
   | usim
@@ -60,7 +61,7 @@ def meScheme (supported : List SchemeId) (i : SuciInfo) : Option SchemeId :=
   if i.homeNetworkPublicKey.isNone || i.priority.isEmpty then some 0
   else i.priority.find? (supported.contains ·)
 
-@[req "REQ-33501-6.12.2-027"]
+@[req "REQ-33501-6.12.2-027" "REQ-33501-5.2.5-007" "REQ-33501-5.2.5-008"]
 theorem missing_key_or_list_null (s : List SchemeId) (i : SuciInfo)
     (h : i.homeNetworkPublicKey = none ∨ i.priority = []) : meScheme s i = some 0 := by
   rcases h with h | h <;> simp [meScheme, h]
@@ -120,6 +121,7 @@ def maySendSuci : SuciMessage → Bool
 
 /-- The identity of an initial registration: the 5G-GUTI for this PLMN if the UE has one,
 else a SUCI. -/
+@[req "REQ-33501-5.2.5-001"]
 def initialRegistrationIdentity (guti : Option Octets) (suci : SuciFields) :
     Sum Octets SuciFields :=
   match guti with
@@ -262,5 +264,10 @@ def validPriorityList (l : List SchemeId) : Bool := !l.isEmpty && l.all (fun x =
 the HPLMN (0xC to 0xF); the other identifiers are reserved. -/
 @[req "REQ-33501-6.12.2-002"]
 def specifiedScheme (s : SchemeId) : Bool := s.val ≤ 2 || 12 ≤ s.val
+
+/-- A USIM without Routing Indicator gives the default value of TS 23.003. -/
+@[req "REQ-33501-5.2.5-014"]
+theorem routing_indicator_default :
+    FiveGLean.TS23003.Subscriber.riOfConfig none = FiveGLean.TS23003.Subscriber.defaultRi := rfl
 
 end FiveGLean.TS33501

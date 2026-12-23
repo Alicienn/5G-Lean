@@ -123,6 +123,15 @@ def ausfReport (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod) (sn
     ResultConfirmation :=
   { supi, success, timestamp := now, method := m, servingNetworkName := snn }
 
+/-- Whether the authentication succeeded or failed, the report reaches the UDM,
+which records it. -/
+@[req "REQ-33501-5.8.2-009"]
+theorem udm_learns_every_outcome (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod)
+    (snn : String) (clearOld : Bool) (ausf : Nat) (s : UdmAuthStatus) :
+    (udmConfirm clearOld ausf (ausfReport supi success now m snn) s).status.last =
+      some (ausfReport supi success now m snn) := by
+  cases success <;> simp [udmConfirm, ausfReport]
+
 /-- The anchor key of a successful run is the K_SEAF the SEAF received. -/
 @[req "REQ-33501-6.1.3.2.0-034"]
 def anchorKey : Confirmation → Option Octets

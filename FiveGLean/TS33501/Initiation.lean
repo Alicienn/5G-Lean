@@ -182,4 +182,31 @@ theorem no_method_without_supi (c : UdmConfig) (r : AuthRequest) (s : Octets)
     (h : r.subscriber = .suci s) (hn : c.deconceal s = none) : udmSelect c r = none := by
   simp [udmSelect, h, hn]
 
+/-- The network goes on only for a serving network it authorizes for the name in
+the request, and the anchor key derivation is specific to that name: a UE that
+shares the key knows the network was authorized. -/
+@[req "REQ-33501-5.1.2-005"]
+theorem served_only_by_authorized_network (p : AusfPolicy) (r : AuthRequest) (n : String)
+    (h : ausfAdmit p r = .proceed n) :
+    ausfAuthorizes p r = true ∧
+      ∀ b, FiveGLean.Crypto.Kdf.inputString [0x6C] [FiveGLean.Crypto.Kdf.utf8 b] =
+        FiveGLean.Crypto.Kdf.inputString [0x6C] [FiveGLean.Crypto.Kdf.utf8 n] →
+        b = r.servingNetworkName := by
+  refine ⟨(proceed_checked p r n h).1, fun b hb => ?_⟩
+  have hn : n = r.servingNetworkName := by
+    unfold ausfAdmit at h
+    split at h
+    · simp at h
+    split at h
+    · simp at h
+    exact (AusfReply.proceed.inj h).symm
+  rw [← hn]
+  exact kseaf_input_binds_name b n hb
+
+/-- Authentication with a SUCI: without a 5G-GUTI mapped SUPI, the request
+carries the SUCI the UE sent. -/
+@[req "REQ-33501-5.5.3-001" "REQ-33501-5.6-002"]
+theorem suci_starts_authentication (suci : Octets) (snId : String) :
+    (seafRequest none suci snId).subscriber = .suci suci := rfl
+
 end FiveGLean.TS33501

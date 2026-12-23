@@ -97,7 +97,7 @@ def activateDrbs (a : UpActivation) (drbs : List Nat) : List (Nat × UpActivatio
 
 /-- The policy decides for all DRBs of the session: a required protection is on in each of
 them and one that is not needed is off in each. -/
-@[req "REQ-33501-6.6.1-002" "REQ-33501-6.6.1-003"]
+@[req "REQ-33501-6.6.1-002" "REQ-33501-6.6.1-003" "REQ-33501-5.3.2-002" "REQ-33501-5.3.3-002"]
 theorem drbs_follow_policy (p : UpPolicy) (c : UpCapability) (i j : Bool) (a : UpActivation)
     (h : admitSession p c i j = some a) (drbs : List Nat) (d : Nat × UpActivation)
     (hd : d ∈ activateDrbs a drbs) :
@@ -268,7 +268,7 @@ theorem policy_restored (c : UpCapability) (i j : Bool) (cur : UpActivation)
 
 /-- The ng-eNB activates UP integrity according to the policy and whether the UE
 indicates support (EIA7). -/
-@[req "REQ-33501-6.6.1-022"]
+@[req "REQ-33501-6.6.1-022" "REQ-33501-5.4-001"]
 def ngEnbIntegrity (r : UpRequirement) (ueSupportsEia7 prefer : Bool) : Option Bool :=
   activate r ueSupportsEia7 prefer
 
@@ -286,7 +286,7 @@ def ueEpsIntegrityBits (supported : List AlgId) (eutraTo5gc : Bool) : List AlgId
   if eutraTo5gc then 7 :: supported else supported
 
 /-- A UE that supports E-UTRA connected to 5GC sets the EIA7 bit. -/
-@[req "REQ-33501-6.6.4.3-001"]
+@[req "REQ-33501-6.6.4.3-001" "REQ-33501-5.2.1-002"]
 theorem eutra_ue_indicates_eia7 (supported : List AlgId) :
     (7 : AlgId) ∈ ueEpsIntegrityBits supported true :=
   List.mem_cons_self
@@ -313,6 +313,13 @@ theorem protection_has_key (a : UpActivation) (i e : Bool) :
     let d := configureDrb a i e
     (d.integrity = true → d.hasKupInt = true) ∧ (d.ciphering = true → d.hasKupEnc = true) := by
   simp +contextual [configureDrb]
+
+/-- The UE, like the node, switches ciphering and integrity of a DRB on as the
+node indicates. -/
+@[req "REQ-33501-5.2.2-002" "REQ-33501-5.2.3-003"]
+theorem ue_activates_as_indicated (a : UpActivation) (hasKupInt hasKupEnc : Bool) :
+    (configureDrb a hasKupInt hasKupEnc).ciphering = a.confidentiality ∧
+      (configureDrb a hasKupInt hasKupEnc).integrity = a.integrity := ⟨rfl, rfl⟩
 
 /-- DRB addition with its UP security activation, possible only once RRC security is
 activated. -/
@@ -354,7 +361,7 @@ theorem complete_only_after_verification (mac expected : BitVec 32) :
 
 /-- UP (and RRC) confidentiality is applied by PDCP: with ciphering configured and active,
 the data and MAC-I of the PDU are the enciphering of the PDCP plaintext. -/
-@[req "REQ-33501-6.6.3-001"]
+@[req "REQ-33501-6.6.3-001" "REQ-33501-5.2.2-001" "REQ-33501-5.3.2-001" "REQ-33501-5.3.2-003"]
 theorem pdcp_provides_confidentiality (cfg : FiveGLean.TS38323.PdcpConfig)
     (sec : FiveGLean.TS38323.SecurityConfig) (dir : FiveGLean.TS38323.Direction)
     (count sduType knrp : Nat) (sdu : List UInt8) (ha : cfg.kind.cipheringApplicable = true)
@@ -434,6 +441,16 @@ theorem replay_rejected (alg : AlgId) (h : alg ≠ 0) (seen : List Nat) (m : Pdc
 /-- Replay protection is on with integrity, except with NIA0. -/
 @[req "REQ-33501-6.5.1-002"]
 def rrcReplayProtection (alg : AlgId) : Bool := alg != 0
+
+/-- A bearer with integrity on discards a message with a bad MAC-I and, with a
+non-null algorithm, accepts a COUNT only once. -/
+@[req "REQ-33501-5.2.3-001" "REQ-33501-5.3.3-001" "REQ-33501-5.3.3-003"]
+theorem integrity_and_replay_protection (alg : AlgId) (h : alg ≠ 0) (seen : List Nat)
+    (m : PdcpRx) :
+    (m.macOk = false → acceptPdu alg seen m = none) ∧
+      ∀ s, acceptPdu alg seen m = some s → acceptPdu alg s m = none := by
+  refine ⟨fun hm => ?_, fun s hs => replay_rejected alg h seen m s hs⟩
+  simp [acceptPdu, hm]
 
 /-! ## UE capability transfer (clause 6.5.3) -/
 

@@ -92,7 +92,7 @@ theorem interconnect_uses_ipsec :
       Mechanism.ipsecEspIkev2.gives = .full :=
   ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-33501-12.3-001"]
+@[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002"]
 theorem nef_af_uses_tls : mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full :=
   ⟨rfl, rfl⟩
 
@@ -151,13 +151,13 @@ theorem distinct_classes_distinct_sa (a b : Nat) (l : List Nat) (ha : a ∈ l)
 /-! ## NEF exposure (clause 12) -/
 
 /-- NEF and an external AF authenticate each other with certificates over TLS. -/
-@[req "REQ-33501-12.2-001" "REQ-33501-12.2-003"]
+@[req "REQ-33501-12.2-001" "REQ-33501-12.2-003" "REQ-33501-5.9.2.3-003"]
 def nefAfAuthentication (nefAllowed afAllowed : List String) (nef af : PeerCheck) : Bool :=
   mutualAuthentication nefAllowed afAllowed nef af
 
 /-- AF requests are authorized with OAuth; with CAPIF the core function picks the
 CAPIF-2e method. -/
-@[req "REQ-33501-12.4-001"]
+@[req "REQ-33501-12.4-001" "REQ-33501-5.9.2.3-006"]
 def nefServes (authenticated tokenValid : Bool) : Bool := authenticated && tokenValid
 
 /-- A NEF that exposes through CAPIF gets the method from the CAPIF core function: one that
@@ -173,5 +173,15 @@ theorem capif_core_chooses (core : FiveGLean.TS29222.Ccf) (cfg : FiveGLean.TS292
 with TLS. -/
 @[req "REQ-33501-6.16.3-002"]
 theorem nidd_uses_tls : .tls ∈ mandatory .nefAf := by decide
+
+/-- Every mechanism of F1-C, F1-U and E1 gives integrity, confidentiality and
+replay protection, and each of the three has one. -/
+@[req "REQ-33501-5.3.9-001" "REQ-33501-5.3.9-003" "REQ-33501-5.3.10-001"]
+theorem f1_e1_fully_protected :
+    ∀ i ∈ [Interface.f1C, .f1U, .e1], mandatory i ≠ [] ∧ ∀ m ∈ mandatory i, m.gives = .full := by
+  intro i hi
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+  refine ⟨?_, fun m _ => by cases m <;> rfl⟩
+  rcases hi with rfl | rfl | rfl <;> decide
 
 end FiveGLean.TS33501

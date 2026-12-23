@@ -297,7 +297,7 @@ def anchorsDisjoint (a b : TrustAnchor) : Bool :=
 
 /-- The SEPP's set of trust anchors: a new one is refused if it repeats a PLMN ID
 or an RI identifier. -/
-@[req "REQ-33501-13.1.2-002"]
+@[req "REQ-33501-13.1.2-002" "REQ-33501-5.9.3.2-014"]
 def addAnchor (store : List TrustAnchor) (a : TrustAnchor) : List TrustAnchor :=
   if store.all (anchorsDisjoint a) then a :: store else store
 
@@ -326,7 +326,7 @@ def selectAnchor (anchors : List TrustAnchor) (certPlmnIds : List String) : Opti
   | _ => none
 
 /-- The same for the RI identifiers of an RI certificate. -/
-@[req "REQ-33501-13.1.2-019" "REQ-33501-13.1.2-020"]
+@[req "REQ-33501-13.1.2-019" "REQ-33501-13.1.2-020" "REQ-33501-5.9.3.2-013"]
 def selectRiAnchor (anchors : List TrustAnchor) (certRiIds : List String) : Option TrustAnchor :=
   match anchorsFor (·.riIds) anchors certRiIds with
   | [a] => some a
@@ -393,7 +393,7 @@ theorem correlate_sound (n32c : List N32cCertificate) (f : List String) (c : N32
 /-- PLMN IDs in headers and JSON fields are matched against those of the trust
 anchor or of the N32-f context. Returns whether the message passes and what is
 logged; in logging mode it always passes. -/
-@[req "REQ-33501-13.1.2-012" "REQ-33501-13.1.2-013"]
+@[req "REQ-33501-13.1.2-012" "REQ-33501-13.1.2-013" "REQ-33501-5.9.3.2-010"]
 def checkPlmnIds (expected inMessage : List String) (logOnly : Bool) : Bool × List String :=
   let bad := inMessage.filter fun i => !expected.contains i
   (bad.isEmpty || logOnly, bad)
@@ -541,7 +541,7 @@ theorem segCovers_wildcard (s : String) (ps ss : List String) :
 
 /-- An RI may modify only the listed paths, never one that holds encrypted
 data. -/
-@[req "REQ-33501-13.2.3.4-001"]
+@[req "REQ-33501-13.2.3.4-001" "REQ-33501-5.9.3.1-002"]
 def modificationAllowed (p : ModificationPolicy) (encrypted : List String) (path : String) : Bool :=
   p.allowedPaths.any (pathCovers · path) && !encrypted.contains path
 
@@ -688,7 +688,7 @@ def buildRequest (c : SeppConfig) : ExchangeRequest :=
 
 /-- The responder picks among the suites both support, by local policy (by
 default the initiator's highest priority). -/
-@[req "REQ-33501-13.2.2.2-005"]
+@[req "REQ-33501-13.2.2.2-005" "REQ-33501-5.9.3.2-006"]
 def selectSuite (supported : List Nat) (r : ExchangeRequest)
     (localPolicy : List Nat → Option Nat := List.head?) : Option Nat :=
   localPolicy (r.cipherSuites.filter supported.contains)

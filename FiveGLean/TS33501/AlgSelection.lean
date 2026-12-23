@@ -118,6 +118,7 @@ theorem chooseAlgs_supported {l : AlgorithmLists} {c : UeSecurityCapabilities}
 
 /-- The chosen pair has the highest priority among the algorithms allowed by the
 operator and announced by the UE, for ciphering and for integrity. -/
+@[req "REQ-33501-5.11.2-002"]
 theorem chooseAlgs_optimal {l : AlgorithmLists} {c : UeSecurityCapabilities}
     {r : ChosenAlgs} (h : chooseAlgs l c = some r) :
     (∀ b ∈ l.ciphering, b ∈ c.ciphering →

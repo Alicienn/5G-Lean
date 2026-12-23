@@ -244,7 +244,7 @@ theorem nas_protocol_integrity (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
       exact ⟨algs, count, ha, rfl, rfl⟩
 
 /-- A message sent ciphered carries the enciphered content. -/
-@[req "REQ-33501-6.4.4.0-001"]
+@[req "REQ-33501-6.4.4.0-001" "REQ-33501-5.5.1-001"]
 theorem nas_protocol_confidentiality (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
     (d : Direction) (sht : Sht) (m : Bytes) (s : Sealed)
     (h : protect A ctx b d sht m = .ok s ctx') (hc : sht.ciphered = true) :
@@ -270,7 +270,7 @@ theorem unprotected_refused_once_established (A : Algorithms) (classify : Bytes 
 
 /-- Before that, a message without integrity protection is accepted exactly in the cases
 TS 24.501 lists, where it cannot be protected. -/
-@[req "REQ-33501-6.4.3.2-005"]
+@[req "REQ-33501-6.4.3.2-005" "REQ-33501-5.2.3-008"]
 theorem unprotected_only_in_listed_cases (A : Algorithms) (classify : Bytes → MsgView)
     (p : CheckParams) (r : RxSide) (m : Bytes) (h : r.established = false) :
     ((ueReceive A classify p r (.plain m)).1 = .process m false ↔
@@ -339,7 +339,7 @@ theorem replay_protection_with_integrity (A : Algorithms) (ctx ctx' : SecCtx) (b
         · simp [hz, (Rx.accept_fresh hv).2]
 
 /-- The receiver accepts each NAS COUNT value only once with the same security context. -/
-@[req "REQ-33501-6.4.3.2-003"]
+@[req "REQ-33501-6.4.3.2-003" "REQ-33501-5.5.2-001"]
 theorem nas_count_accepted_once (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
     (d : Direction) (g g' : Bool) (ch ch' : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
     (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)

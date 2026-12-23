@@ -330,7 +330,7 @@ theorem newContextId_fresh (used : List Nat) : newContextId used ∉ used := by
 
 /-- The master key comes from the TLS exporter with the registered label, an
 empty context and length 64. -/
-@[req "REQ-33501-13.2.4.4.1-002" "REQ-33501-13.2.4.4.1-003"]
+@[req "REQ-33501-13.2.4.4.1-002" "REQ-33501-13.2.4.4.1-003" "REQ-33501-5.9.3.2-007"]
 def n32MasterKey (exporter : String → List UInt8 → Nat → List UInt8) : List UInt8 :=
   exporter "EXPORTER_3GPP_N32_MASTER" [] 64
 
@@ -624,6 +624,20 @@ def patchOkFull (known : List Intermediary) (verify : String → Signed → Bool
       s.body.copies.all fun c => ri.allowed.any (pathCovers · c.2) && !encrypted.contains c.2
   | none => false
 
+/-- An accepted patch names a known RI and verifies under one of its keys, so
+the receiving SEPP can tell who changed what. -/
+@[req "REQ-33501-5.9.3.2-012"]
+theorem accepted_patch_identifiable (known : List Intermediary) (verify : String → Signed → Bool)
+    (tag : List UInt8) (encrypted : List String) (s : Signed)
+    (h : patchOkFull known verify tag encrypted s = true) :
+    ∃ ri ∈ known, ri.name = s.body.identity ∧ ∃ k ∈ ri.keys, verify k s = true := by
+  unfold patchOkFull at h
+  split at h
+  · rename_i ri hr
+    simp only [Bool.and_eq_true, List.any_eq_true] at h
+    exact ⟨ri, List.mem_of_find?_eq_some hr, by simpa using List.find?_some hr, h.1.1.1.2⟩
+  · simp at h
+
 /-- What the receiving SEPP holds: the RI security information obtained over
 N32-c, the IEs of the message that are encrypted, the RI named by the sending
 SEPP in the "authorizedIPX ID" field, and the second RI it has configured. -/
@@ -638,7 +652,8 @@ structure ReceiveEnv where
 /-- The chain is empty, or one patch by the authorized RI under the exchanged
 policy, or that patch followed by one of the configured second RI under the
 configured policy. A longer chain is refused. -/
-@[req "REQ-33501-13.2.4.7-005" "REQ-33501-13.2.4.7-007" "REQ-33501-13.2.4.5.2-001"]
+@[req "REQ-33501-13.2.4.7-005" "REQ-33501-13.2.4.7-007" "REQ-33501-13.2.4.5.2-001"
+  "REQ-33501-5.9.3.2-011"]
 def chainOkFull (e : ReceiveEnv) : List Signed → Bool
   | [] => true
   | [a] => a.body.identity == e.authorizedIpx && patchOkFull e.known e.verify e.tag e.encrypted a
@@ -750,7 +765,8 @@ def encryptedPaths (c : List (String × (String ⊕ Nat))) : List String :=
 
 /-- No encrypted IE was moved or copied elsewhere: every reference to the
 encrypted block sits where the sending SEPP put it. -/
-@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-009" "REQ-33501-13.2.3.4-010"]
+@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-009" "REQ-33501-13.2.3.4-010"
+  "REQ-33501-5.9.3.2-017"]
 def encRefsInPlace (sent patched : List (String × (String ⊕ Nat))) : Bool :=
   patched.all fun x => match x.2 with
     | .inr i => sent.contains (x.1, .inr i)
@@ -811,7 +827,8 @@ def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
 
 /-- Nothing is accepted unless the JWE tag verifies: the plaintext is only
 returned by a successful AEAD check. -/
-@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002" "REQ-33501-13.2.4.8-021"]
+@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002" "REQ-33501-13.2.4.8-021"
+  "REQ-33501-5.9.3.1-005"]
 theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
     (h : ∀ key, s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none) :
     pSeppReceive s m = none := by
@@ -854,7 +871,7 @@ theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
 
 /-- An error of a Roaming Hub is accepted only with a signature of the adjacent
 Roaming Hub. -/
-@[req "REQ-33501-13.2.4.7-012"]
+@[req "REQ-33501-13.2.4.7-012" "REQ-33501-5.9.3.2-023" "REQ-33501-5.9.3.2-035"]
 def acceptHubError (adjacent : Intermediary) (verify : String → Signed → Bool)
     (e : HubError) : Bool :=
   !e.mods.isEmpty &&
@@ -926,6 +943,16 @@ theorem seppSend_message_id (s : SendingSepp) (ids ids' : SeppSender) (iv : List
   simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨x, hx, rfl, rfl⟩ := h
   exact newMessageId_unique ids x.2 x.1 hx
+
+/-- What leaves the sending SEPP on N32-f is sealed with the session key of the
+two SEPPs, and no value it encrypts is also in the clear. -/
+@[req "REQ-33501-5.9.3.1-003" "REQ-33501-5.9.3.2-004"]
+theorem seppSend_confidential (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
+    (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
+    (∃ md, w.jwe = jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m)) ∧
+      ∀ p v, (p, Sum.inl v) ∈ (s.blocks m).clear → v ∉ (s.blocks m).ciphered := by
+  obtain ⟨i, hi⟩ := seppSend_protects s ids ids' iv m w h
+  exact ⟨⟨_, hi⟩, fun p v hc => no_clear_copy _ p v hc⟩
 
 /-- Sent and received with no RI change, a request arrives as the sending SEPP
 reformatted it, every value restored. -/

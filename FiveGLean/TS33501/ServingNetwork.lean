@@ -88,7 +88,7 @@ def kseafForSnId (kAusf : List UInt8) (snId : String) : List UInt8 :=
 /-- Anchor key binding: two different serving network names give different KDF
 input strings for K_SEAF, so K_SEAF is specific to the serving network (up to
 collisions of HMAC-SHA-256). -/
-@[req "REQ-33501-6.1.1.3-001" "REQ-33501-6.1.1.3-004"]
+@[req "REQ-33501-6.1.1.3-001" "REQ-33501-6.1.1.3-004" "REQ-33501-5.1.2-003"]
 theorem kseaf_input_binds_name (a b : String)
     (h : inputString [0x6C] [utf8 a] = inputString [0x6C] [utf8 b]) : a = b :=
   utf8_inj (inputString_single_inj _ _ _ h)

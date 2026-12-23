@@ -116,7 +116,7 @@ inductive NrfOp where
 
 /-- The NRF serves discovery, registration and token requests only of an
 authenticated NF that is authorized for the operation. -/
-@[req "REQ-33501-13.3.1.1-001" "REQ-33501-13.3.1.3-003"]
+@[req "REQ-33501-13.3.1.1-001" "REQ-33501-13.3.1.3-003" "REQ-33501-5.9.2.1-002"]
 def nrfProcess {α : Type} (authenticated : Bool) (authorized : NrfOp → Bool) (op : NrfOp)
     (handle error : α) : α :=
   if authenticated && authorized op then handle else error
@@ -152,7 +152,8 @@ def nrfDiscovery (profiles : List NfProfile) (producerType consumerType : String
     p.nfType == producerType && discoveryAllowed p consumerType servingPlmn
   if found.isEmpty then none else some found
 
-@[req "REQ-33501-13.3.1.3-004" "REQ-33501-13.3.1.3-005" "REQ-33501-13.3.1.3-007"]
+@[req "REQ-33501-13.3.1.3-004" "REQ-33501-13.3.1.3-005" "REQ-33501-13.3.1.3-007"
+  "REQ-33501-5.9.2.1-003"]
 theorem discovery_only_authorized (profiles : List NfProfile) (pt ct : String)
     (s : Option String) :
     (∀ l, nrfDiscovery profiles pt ct s = some l →
@@ -182,6 +183,12 @@ def producerServes (tokenBased localPolicy tokenAccepted : Bool) : Bool :=
 
 @[req "REQ-33501-13.3.0-001" "REQ-33501-13.3.0-002"]
 theorem without_tokens_local_policy (p t : Bool) : producerServes false p t = p := rfl
+
+/-- An SCP co-located with the NF relies on the co-location. -/
+@[req "REQ-33501-5.9.2.4-004"]
+theorem scp_colocation_suffices (transportProtection : Bool) :
+    peerAuth .scpNf transportProtection true = .implicit := by
+  cases transportProtection <;> rfl
 
 /-! ## Client credentials assertion (clause 13.3.8) -/
 
@@ -267,7 +274,8 @@ inductive NfRole where
   | producer
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.4.1.1.1-001" "REQ-33501-13.4.1.1.1-002" "REQ-33501-13.4.1.1.1-003"]
+@[req "REQ-33501-13.4.1.1.1-001" "REQ-33501-13.4.1.1.1-002" "REQ-33501-13.4.1.1.1-003"
+  "REQ-33501-5.9.2.2-001"]
 def oauthRole : NfRole → OAuthRole
   | .nrf => .authorizationServer
   | .consumer => .client
@@ -1101,6 +1109,7 @@ def respondCapability (tls : N32cTls) (supported : List N32Mechanism) (r : Capab
     localPolicy (r.mechanisms.filter supported.contains)
   else none
 
+@[req "REQ-33501-5.9.3.1-012" "REQ-33501-5.9.3.2-005"]
 theorem selected_mechanism_common (tls : N32cTls) (s : List N32Mechanism)
     (r : CapabilityRequest) (x : N32Mechanism) (h : respondCapability tls s r = some x) :
     x ∈ r.mechanisms ∧ x ∈ s ∧ tls.mutualAuth = true := by

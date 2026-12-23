@@ -40,6 +40,7 @@ def schemeOutput (s : SchemeId) (hnPub ephPriv input : Octets) : Option Octets :
     | none => none
 
 /-- The SIDF: de-concealment with the home network private key. -/
+@[req "REQ-33501-5.8.2-001" "REQ-33501-5.8.2-003"]
 def sidfDeconceal (s : SchemeId) (hnPriv out : Octets) : Option Octets :=
   if s.val = 0 then some out
   else
@@ -245,7 +246,7 @@ def SubscriptionPart.schemeInput : SubscriptionPart → Octets
 /-- What the ME reads from the USIM: the SUPI with its type, and the SUCI calculation
 information (routing indicator, home network public key and its identifier, priority list
 of protection schemes). -/
-@[req "REQ-33501-6.12.2-025"]
+@[req "REQ-33501-6.12.2-025" "REQ-33501-5.2.5-003" "REQ-33501-5.2.5-004" "REQ-33501-5.2.5-005"]
 structure UsimSuciData where
   info : SuciInfo
   supiType : SupiType
@@ -300,11 +301,12 @@ theorem identity_response_is_fresh_suci (m n : Nat) (em cfg : Bool) (d : UsimSuc
 /-! ## The SIDF (clause 6.12.5) -/
 
 /-- The home network private keys, by key identifier, held at the UDM. -/
+@[req "REQ-33501-5.8.2-005"]
 structure HomeSidf where
   privateKeys : List (Fin 256 × Octets)
 
 /-- De-concealment at the UDM, for a requester of the home network only. -/
-@[req "REQ-33501-6.12.5-002"]
+@[req "REQ-33501-6.12.5-002" "REQ-33501-5.8.2-002"]
 def udmDeconceal (h : HomeSidf) (requesterInHomeNetwork : Bool) (f : SuciFields) :
     Option Octets :=
   if !requesterInHomeNetwork then none

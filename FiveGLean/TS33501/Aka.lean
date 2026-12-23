@@ -263,6 +263,22 @@ theorem supi_returned_for_suci (b : Bool) (p : AusfPending) (res k : Octets) (s 
   · simp only [Confirmation.success.injEq] at h; simpa using h.2.symm
   · simp at h
 
+/-- With a SUCI, the SUPI is released only once the authentication is confirmed. -/
+@[req "REQ-33501-5.8.2-008"]
+theorem supi_released_only_on_success (b : Bool) (p : AusfPending) (res k x : Octets)
+    (h : ausfConfirm b p res = .success k (some x)) :
+    res = p.xresStar ∧ p.fromSuci = true ∧ x = p.supi := by
+  unfold ausfConfirm at h
+  split at h
+  · simp at h
+  split at h
+  · rename_i e
+    simp only [Confirmation.success.injEq] at h
+    obtain ⟨_, h2⟩ := h
+    cases hs : p.fromSuci <;> simp [hs] at h2
+    exact ⟨by simpa using e, rfl, h2.symm⟩
+  · simp at h
+
 /-- What the SEAF hands to the AMF: ngKSI and K_AMF, plus the SUPI. -/
 structure AmfContext where
   ngKsi : Nat
@@ -300,7 +316,7 @@ theorem no_context_without_supi (ksi : Nat) (abba k : Octets) :
 
 /-- With a SUCI the SEAF holds no SUPI of its own, so a context reaches the AMF only with the
 SUPI and K_SEAF of the AUSF answer. -/
-@[req "REQ-33501-6.1.3.2.0-039"]
+@[req "REQ-33501-6.1.3.2.0-039" "REQ-33501-5.1.2-002"]
 theorem suci_context_needs_ausf_supi (ksi : Nat) (abba : Octets) (c : Confirmation)
     (ctx : AmfContext) (h : seafHandOver ksi abba none c = some ctx) :
     ∃ kseaf, c = .success kseaf (some ctx.supi) := by

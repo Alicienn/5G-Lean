@@ -136,6 +136,7 @@ def ueVerifiesCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Boo
 
 /-- A command whose replayed capabilities differ from the UE's own is not
 verified. -/
+@[req "REQ-33501-5.1.1-001" "REQ-33501-5.11.2-005"]
 theorem ueVerifies_rejects_modified_caps (stored : UeSecurityCapabilities) (m n : Bool)
     (c : NasSmcCommand) (h : c.replayedCaps ≠ stored) :
     ueVerifiesCommand stored m n c = false := by

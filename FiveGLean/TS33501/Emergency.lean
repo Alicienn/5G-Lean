@@ -208,6 +208,7 @@ def amfRegistrationDecision (pol : EmergencyPolicy) (kind : RegistrationKind) (h
 
 /-- NULL algorithms are chosen only for an emergency registration, under a policy that
 allows unauthenticated sessions, when the UE is not authenticated. -/
+@[req "REQ-33501-5.1.2-008"]
 theorem null_decision_conditions (pol : EmergencyPolicy) (kind : RegistrationKind)
     (hasSupi : Bool) (auth : AuthState)
     (h : amfRegistrationDecision pol kind hasSupi auth = .nullAlgorithms) :
@@ -363,5 +364,13 @@ theorem emergency_after_normal_registration (pol : EmergencyPolicy) (hasSupi : B
 #guard ueAcceptsSmc false 2 2 == true
 #guard afterSmcStorage 0 0 true == (false, false)
 #guard afterSmcStorage 1 1 true == (true, true)
+
+/-- A network configured for it serves an emergency registration of a UE that
+cannot be authenticated, with NULL algorithms. -/
+@[req "REQ-33501-5.1.2-007"]
+theorem unauthenticated_emergency_supported (hasSupi : Bool) :
+    amfRegistrationDecision .allUesAllowed .emergency hasSupi .failedAtNetwork =
+      .nullAlgorithms := by
+  cases hasSupi <;> rfl
 
 end FiveGLean.TS33501
