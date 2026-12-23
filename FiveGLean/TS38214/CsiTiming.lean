@@ -49,7 +49,6 @@ theorem validDlSlot_gap (symbols : List SlotSymbol) :
 
 /-- Slot `n` of the downlink numerology aligned with the uplink slot `n'` of the report:
 `n = ⌊n' · 2^{μ_DL} / 2^{μ_UL}⌋` (without `ca-SlotOffset` terms). -/
-@[req "REQ-38214-5.2.2.5-003" "REQ-38214-5.2.2.5-004"]
 def alignDlSlot (nUl muDl muUl : Nat) : Nat := nUl * 2 ^ muDl / 2 ^ muUl
 
 /-- Search for the smallest `k ≥ lo`, `k ≤ n`, such that slot `n - k` is a valid downlink slot. -/
@@ -60,7 +59,6 @@ def nCqiRefAux (valid : Nat → Bool) (n : Nat) : Nat → Nat → Option Nat
 /-- `n_CQI_ref`: the smallest value `≥ lo` such that slot `n − n_CQI_ref` is a valid downlink slot
 (`valid` tells whether a slot index is a valid downlink slot). `none` if there is no such
 value: the CSI report is then omitted. -/
-@[req "REQ-38214-5.2.2.5-006" "REQ-38214-5.2.2.5-007" "REQ-38214-5.2.2.5-009"]
 def nCqiRef (valid : Nat → Bool) (n lo : Nat) : Option Nat :=
   nCqiRefAux valid n (n + 1) lo
 
@@ -116,8 +114,6 @@ theorem nCqiRef_none (valid : Nat → Bool) (n lo : Nat) (h : nCqiRef valid n lo
 /-- The smallest allowed `n_CQI_ref` for periodic and semi-persistent reports with a single
 CSI-RS/SSB resource (`4 · 2^μ`) or with several (`5 · 2^μ`); a UE capability can replace the
 bound for `typeI-SinglePanel-r19` (`capMin`). -/
-@[req "REQ-38214-5.2.2.5-005" "REQ-38214-5.2.2.5-006" "REQ-38214-5.2.2.5-007"
-  "REQ-38214-5.2.2.5-008"]
 def periodicRefMin (muDl : Nat) (singleResource : Bool) (capMin : Option Nat := none) : Nat :=
   match capMin with
   | some m => m
@@ -132,13 +128,42 @@ theorem periodicRefMin_single_lt_multi (muDl : Nat) :
 /-- Lower bound of `n_CQI_ref` for aperiodic reports: `⌊Z' / N_symb^slot⌋` slots, with `Z'` the
 delay requirement of clause 5.4 in symbols; 0 when the DCI indicates a report in the same slot as
 the request (the reference resource is then in that slot). -/
-@[req "REQ-38214-5.2.2.5-009"]
 def aperiodicRefMin (zPrime nSymbSlot : Nat) (sameSlotAsRequest : Bool) : Nat :=
   if sameSlotAsRequest then 0 else zPrime / nSymbSlot
 
 /-- For modeB UE-initiated reports `n_CQI_ref` is the smallest value `≥ ⌊Z'/N_symb^slot⌋`. -/
-@[req "REQ-38214-5.2.2.5-010"]
 def modeBRefMin (zPrime nSymbSlot : Nat) : Nat := zPrime / nSymbSlot
+
+/-- The downlink slot of the CSI reference resource of a report in uplink slot `n'` (or in an OCC
+group starting there): `n - n_CSI_ref - K_offset · 2^{μ_DL} / 2^{μ_Koffset}`, where `n` adds to
+the aligned slot `⌊n' · 2^{μ_DL} / 2^{μ_UL}⌋` the term
+`⌊(N_offset,UL / 2^{μ_offset,UL} - N_offset,DL / 2^{μ_offset,DL}) · 2^{μ_DL}⌋` of the
+`ca-SlotOffset` of the two cells, and `μ_Koffset` is 0 in FR1 and FR2-NTN. -/
+@[req "REQ-38214-5.2.2.5-003" "REQ-38214-5.2.2.5-004"]
+def csiReferenceSlot (nUl muDl muUl : Nat) (caUl : Int) (muOffUl : Nat) (caDl : Int)
+    (muOffDl nCsiRef kOffset muKOffset : Nat) (fr1OrFr2Ntn : Bool) : Int :=
+  (alignDlSlot nUl muDl muUl : Int) +
+    (caUl * 2 ^ muOffDl - caDl * 2 ^ muOffUl) * 2 ^ muDl / 2 ^ (muOffUl + muOffDl) -
+    nCsiRef - (kOffset * 2 ^ muDl / 2 ^ (if fr1OrFr2Ntn then 0 else muKOffset) : Nat)
+
+/-- `n_CSI_ref` of periodic and semi-persistent reports: the smallest value that designates a
+valid downlink slot and is at least `4 · 2^{μ_DL}` with a single CSI-RS/SSB resource,
+`5 · 2^{μ_DL}` with several, or `10 · 2^{μ_DL}` with `typeI-SinglePanel-r19`, 128 ports and
+capability 2. -/
+@[req "REQ-38214-5.2.2.5-005" "REQ-38214-5.2.2.5-006" "REQ-38214-5.2.2.5-007" "REQ-38214-5.2.2.5-008"]
+def nCsiRefPeriodic (valid : Nat → Bool) (n muDl : Nat) (singleResource r19Capability2With128 : Bool) :
+    Option Nat :=
+  nCqiRef valid n
+    (if r19Capability2With128 then 10 * 2 ^ muDl else periodicRefMin muDl singleResource)
+
+/-- `n_CSI_ref` of aperiodic reports and of UE-initiated ones: 0, the slot of the CSI request, when
+the DCI asks for the report in that slot (not in mode B), otherwise the smallest value of at least
+`⌊Z' / N_symb^slot⌋` that designates a valid downlink slot. -/
+@[req "REQ-38214-5.2.2.5-009" "REQ-38214-5.2.2.5-010"]
+def nCsiRefAperiodic (valid : Nat → Bool) (n zPrime nSymbSlot : Nat) (modeB sameSlotAsRequest : Bool) :
+    Option Nat :=
+  if !modeB && sameSlotAsRequest then (if valid n then some 0 else none)
+  else nCqiRef valid n (zPrime / nSymbSlot)
 
 /-! ### Omission of reports -/
 

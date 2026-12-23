@@ -120,7 +120,6 @@ theorem dciLe_trans (j : Bool) (a b c : Dci) (hab : dciLe j a b = true)
   omega
 
 /-- The indexed list of detected DCI formats; its last element is the last DCI format. -/
-@[req "REQ-38213-9-030"]
 def indexDcis (joint : Bool) (ds : List Dci) : List Dci := ds.mergeSort (dciLe joint)
 
 theorem indexDcis_sorted (j : Bool) (ds : List Dci) :
@@ -134,7 +133,7 @@ theorem indexDcis_length (j : Bool) (ds : List Dci) : (indexDcis j ds).length = 
 
 /-- `ackNackFeedbackMode = separate` with two CORESET pools keeps one codebook procedure per
 pool. -/
-@[req "REQ-38213-9-040" "REQ-38213-9-041"]
+@[req "REQ-38213-9-040"]
 def codebookPools (separate : Bool) (ds : List Dci) : List (List Dci) :=
   if separate then [ds.filter (·.pool == 0), ds.filter (·.pool == 1)] else [ds]
 
@@ -192,7 +191,7 @@ structure Mixed where
 
 /-- CSI and SR of the smaller priority are dropped; HARQ-ACK of both and SR of the larger
 priority stay. -/
-@[req "REQ-38213-9-104" "REQ-38213-9-105"]
+@[req "REQ-38213-9-105"]
 def multiplexDiff (m : Mixed) : Mixed := { m with lowCsi := false, lowSr := false }
 
 theorem multiplexDiff_keeps_ack (m : Mixed) :
@@ -205,13 +204,11 @@ def dropNegativeSr (positive intoLowPusch : Bool) : Bool := !positive && intoLow
 
 /-- With CSI Part 1 and Part 2 of the larger priority in the PUSCH the smaller priority
 HARQ-ACK is dropped; with CSI of the smaller priority its Part 2 is dropped. -/
-@[req "REQ-38213-9-107" "REQ-38213-9-108" "REQ-38213-9-110"]
 def puschDrops (highCsiTwoParts lowCsiTwoParts highAckPresent : Bool) : Bool × Bool :=
   (highCsiTwoParts, !highCsiTwoParts && lowCsiTwoParts && highAckPresent)
 
 /-- A smaller priority HARQ-ACK is dropped when it would go in an `n1PUCCH-AN` resource of the
 larger priority. -/
-@[req "REQ-38213-9-109"]
 def dropLowAckN1 (usesN1PucchAn : Bool) : Bool := usesN1PucchAn
 
 /-- Without multiplexing of different priorities only the larger priority PUCCH or PUSCH is
@@ -317,7 +314,6 @@ structure Candidate where
 
 /-- With `sTx-2Panel` and separate feedback the candidates belong to the CORESET pool of the
 HARQ-ACK PUCCH. -/
-@[req "REQ-38213-9-205"]
 def poolCandidates (separate : Bool) (pool : Nat) (cs : List Candidate) : List Candidate :=
   if separate then cs.filter (·.pool == pool) else cs
 
@@ -333,7 +329,7 @@ def candLe (a b : Candidate) : Bool :=
 
 /-- Without aperiodic CSI in any candidate: the smallest cell, the earliest PUSCH on it, and
 among two starting together the one of CORESET pool 0. -/
-@[req "REQ-38213-9-207" "REQ-38213-9-208" "REQ-38213-9-209"]
+@[req "REQ-38213-9-208" "REQ-38213-9-209"]
 def choosePusch (cs : List Candidate) : Option Candidate := (cs.mergeSort candLe).head?
 
 theorem choosePusch_mem (cs : List Candidate) (c : Candidate) (h : choosePusch cs = some c) :
@@ -357,7 +353,6 @@ theorem uciSlots_subset (p q : List Nat) (s : Nat) (h : s ∈ uciSlots p q) : s 
 inductive CgOutcome | multiplex | dropPusch | other
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9-215"]
 def cgUciOutcome (cgUciMultiplexing samePriority : Bool) : CgOutcome :=
   if cgUciMultiplexing then .multiplex else if samePriority then .dropPusch else .other
 
@@ -371,7 +366,7 @@ def samePuschSlotUci (mu1 mu2 : Nat) (pucchSlots : List Nat) : Bool :=
 
 /-- With `K_cell,offset` or `K_UE,offset` a PUCCH or PUSCH slot `n + k` is moved by
 `2^{μ − μ_Koffset} K_offset`. -/
-@[req "REQ-38213-9-220" "REQ-38213-9-221"]
+@[req "REQ-38213-9-221"]
 def shiftedSlot (n k mu muK : Nat) (kOffset : Option Nat) : Nat :=
   n + k + 2 ^ (mu - muK) * kOffset.getD 0
 
@@ -380,7 +375,7 @@ theorem shiftedSlot_no_offset (n k mu muK : Nat) : shiftedSlot n k mu muK none =
 
 /-- The `K_UE,offset` in force is the one of the slot of the last PDCCH symbol, 0 for a PUCCH
 or PUSCH scheduled with TC-RNTI. -/
-@[req "REQ-38213-9-222" "REQ-38213-9-223"]
+@[req "REQ-38213-9-223"]
 def ueOffset (tcRnti : Bool) (atPdcchEnd : Nat) : Nat := if tcRnti then 0 else atPdcchEnd
 
 /-- A new `K_UE,offset` applies from the first slot after `k + 3 N_slot^{subframe,μ}`. -/
@@ -393,11 +388,12 @@ def ueOffsetSlot (k nSlotSubframe : Nat) : Nat := k + 3 * nSlotSubframe + 1
 def PucchCell := Bool
 
 /-- Bit `b` of `pucch-sSCellPattern` indicates the cell of each reference slot. -/
-@[req "REQ-38213-9-228" "REQ-38213-9-229"]
+@[req "REQ-38213-9-228"]
 def patternCell (pattern : List Bool) (slot : Nat) : Option Bool :=
   pattern[slot % pattern.length]?
 
 /-- A UE transmits a PUCCH in a slot on a cell only when the pattern indicates that cell. -/
+@[req "REQ-38213-9-229"]
 def pucchOnCell (pattern : List Bool) (slot : Nat) (sscell : Bool) : Bool :=
   patternCell pattern slot == some sscell
 
@@ -423,7 +419,7 @@ theorem harqCell_sps (d : Bool) (i : Option Bool) : harqCell d true i = false :=
 
 /-- The power of a PUCCH on the PUCCH-sSCell uses the `p0-PUCCH-Value`, path loss RS and
 closed loop state `g_{b,0,c}(i,0)` configured for that cell. -/
-@[req "REQ-38213-9-236" "REQ-38213-9-237" "REQ-38213-9-238"]
+@[req "REQ-38213-9-236" "REQ-38213-9-237"]
 def sscellPowerParams {α : Type} (pcell sscell : α) (onSscell : Bool) : α :=
   if onSscell then sscell else pcell
 

@@ -73,7 +73,7 @@ theorem rlmIndication_outOfSync_no_good (qOut qIn : Int) (h : qOut ≤ qIn) (qs 
 
 /-- Indication period (ms): the maximum of the shortest periodicity of the
 monitoring resources and 10 ms (non-DRX) or the DRX period (DRX). -/
-@[req "REQ-38213-5-032" "REQ-38213-5-033" "REQ-38213-5-034" "REQ-38213-5-035"]
+@[req "REQ-38213-5-033" "REQ-38213-5-035"]
 def indicationPeriod (drxPeriod : Option Nat) (periodicities : List Nat) : Nat :=
   let shortest := periodicities.foldl min (periodicities.headD 0)
   max shortest (drxPeriod.getD 10)
@@ -82,7 +82,7 @@ def indicationPeriod (drxPeriod : Option Nat) (periodicities : List Nat) : Nat :
 SS/PBCH blocks per half frame): the number of `RadioLinkMonitoringRS` that can
 be configured for link recovery and RLM, and the number used for RLM. The column
 header of the converted table is garbled (AMB-3803). -/
-@[req "REQ-38213-5-019" "REQ-38213-5-027" "REQ-38213-5-028" "REQ-38213-5-029"]
+@[req "REQ-38213-5-027" "REQ-38213-5-028" "REQ-38213-5-029"]
 def rlmTable : Nat → Option (Nat × Nat)
   | 4 => some (2, 2) | 8 => some (6, 4) | 64 => some (8, 8) | _ => none
 
@@ -97,7 +97,7 @@ structure TciRs where
 
 /-- RSs are taken in order of shortest monitoring periodicity; for equal
 periodicity the CORESET with the highest index first. -/
-@[req "REQ-38213-5-015" "REQ-38213-5-016" "REQ-38213-6-011"]
+@[req "REQ-38213-5-016" "REQ-38213-6-011"]
 def TciRs.before (a b : TciRs) : Bool :=
   decide (a.periodicity < b.periodicity) ||
     (a.periodicity == b.periodicity && decide (b.coreset ≤ a.coreset))
@@ -217,12 +217,12 @@ def bfrWindowStart (n mu : Nat) (kmac : Option Nat) : Nat := n + 4 + 2 ^ mu * km
 
 theorem newBeamSymbol_gt (n : Nat) : n < newBeamSymbol n := by simp [newBeamSymbol]
 
-/-- Default `q0` when not provided: RS of the active TCI states of the CORESETs in
+/-- Default `q0` when not provided: periodic RS of the active TCI states of the CORESETs in
 order of ascending monitoring periodicity (equal: descending CORESET index), at
 most `maxN` (two by default). Same order as for the RLM RSs. -/
-@[req "REQ-38213-6-004" "REQ-38213-6-008" "REQ-38213-6-009" "REQ-38213-6-010"]
+@[req "REQ-38213-6-004" "REQ-38213-6-010"]
 def defaultBfdSet (maxN : Nat) (cands : List TciRs) : List TciRs :=
-  (cands.mergeSort TciRs.before).take maxN
+  ((cands.filter (·.periodic)).mergeSort TciRs.before).take maxN
 
 theorem defaultBfdSet_length_le (n : Nat) (c : List TciRs) : (defaultBfdSet n c).length ≤ n := by
   simp [defaultBfdSet]; omega

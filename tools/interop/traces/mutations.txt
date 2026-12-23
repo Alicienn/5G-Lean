@@ -85,3 +85,10 @@ replace xn_handover 449 machine.handover 005540020001 005540020003
 # free5GC: the next hop, and the uplink tunnel, which its SMF allocates itself
 replace free5gc_n2_handover 1003 ngap.nh 107b23ddaf9fdbbb 107b23ddaf9fdbbc
 replace free5gc_n2_handover 845 n3.upf-teid ac1e001600000002 ac1e001600000009
+
+# Failed handovers: the answer of the AMF, the connection that it releases, a request that stays
+# without answer, and the cause of a cancellation
+replace ho_refused 461 model.amf-handover 005540020001 005540020009
+replace ho_refused 460 ngap.release-target 007200024002 007200024007
+drop ho_refused 461 ngap.ho-answered
+replace ho_cancelled 455 machine.handover 000f40020140 000f40020280

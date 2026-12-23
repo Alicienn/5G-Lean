@@ -20,7 +20,7 @@ open FiveGLean.TS38213.SlotFormat
 #guard (duTimeDiff 1000 0 0 false).isNone
 #guard txMode none = .case1
 #guard nTaOffset2 2 1 = 1024
-#guard txTime .case7 100 1 0 = .ta 1124
+#guard txTime (some .case7) 100 1 0 = .ta 1124
 
 #guard (List.range 14).map (Slot.sym (.explicit (some 2) (some 1))) =
   [.D, .D, .F, .F, .F, .F, .F, .F, .F, .F, .F, .F, .F, .U]

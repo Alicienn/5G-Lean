@@ -11,15 +11,15 @@ import FiveGLean.TS38213.OnDemandSib1
 namespace FiveGLean.TS38213.Mobility
 
 #guard intraFrequency true = .target
-#guard interFrequency false true = .unexpected
-#guard interFrequency true true = .target
+#guard interFrequency false false true = .unexpected
+#guard interFrequency false true true = .target
 #guard sourceCancellable 20 5 10 2
 #guard sourceCancellable 16 5 10 2 = false
 #guard prachGap 1 = 2
 #guard prachGap 3 = 4
 #guard bwpWithin (3, 9) (0, 20)
 #guard afterSwitch [1, 2, 3] 2 = [2]
-#guard dropServing true false true
+#guard dropServing true true false false false false false
 #guard rachlessRv none = 0
 #guard usableOccasions [(0, 4), (1, 5), (2, 4)] 4 = [0, 2]
 

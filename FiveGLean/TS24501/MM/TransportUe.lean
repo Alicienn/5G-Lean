@@ -519,7 +519,13 @@ structure Fwd where
 
 /-- Actions that the AMF performs before the disposition. -/
 inductive Prelim where
+  /-- Store the PDU session routing context. The model has no SMF identities: the SMF ID of
+  the context is that of the SMF the message is forwarded to, so its source (selected SMF,
+  subscription context, context of another or of the old PDU session) is given by the branch
+  that emits the action. -/
   | storeRoutingContext (emergency : Bool)
+  /-- Local release of the PDU session by the AMF, with the request to the SMF to release
+  it locally too. -/
   | localReleaseOfPduSession
   | genericUeConfigurationUpdate
   | useSnssaiToBeReplaced
@@ -835,13 +841,15 @@ def n1Abnormal (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : Option NotFwd 
 
 /-- Emergency PDU session: the S-NSSAI and DNN come from the AMF emergency configuration
 data and the received ones are ignored. -/
+@[req "REQ-24501-5.4.5.2.3-027"]
 def emergencyInfo (cfg : AmfCfg) (m : UlNasTransport) : UlNasTransport :=
   { m with info := { m.info with snssai := cfg.emergencySnssai, dnn := cfg.emergencyDnn } }
 
 /-- A forward after the selection of an SMF, which creates the routing context. The preliminary
 actions (`pre`, and the use of the S-NSSAI to be replaced) take place whether or not the SMF
 selection succeeds; when it fails the message is sent back (cases e and f). -/
-@[req "REQ-24501-5.4.5.2.5-011" "REQ-24501-5.4.5.2.5-023"]
+@[req "REQ-24501-5.4.5.2.3-012" "REQ-24501-5.4.5.2.3-044" "REQ-24501-5.4.5.2.5-011"
+  "REQ-24501-5.4.5.2.5-012" "REQ-24501-5.4.5.2.5-023" "REQ-24501-5.4.5.2.5-024"]
 def selectAndForward (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) (pre : List Prelim := [])
     (mode : SelMode := .fresh) : AmfOut :=
   let repl : List Prelim :=
@@ -851,11 +859,23 @@ def selectAndForward (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) (pre : Lis
     forwardSmf c m (pre ++ [.storeRoutingContext false] ++ repl) none (some (select cfg c m mode))
   else selectionFailure cfg c m (pre ++ repl)
 
+/-- The S-NSSAI is to be replaced and the UE gave no alternative one: generic UE configuration
+update first. The action stands for the retrieval of the alternative S-NSSAI (TS 23.501
+clause 5.15.19, outside the model) followed by that procedure. -/
+@[req "REQ-24501-5.4.5.2.3-011"]
+def freshPre (c : AmfCtx) (m : UlNasTransport) : List Prelim :=
+  if c.supportsSliceReplacement && c.snssaiToBeReplaced && m.info.alternativeSnssai.isNone
+  then [.genericUeConfigurationUpdate] else []
+
 /-- The AMF has a routing context for the PDU session ID and the UE. -/
+@[req "REQ-24501-5.4.5.2.3-001" "REQ-24501-5.4.5.2.3-002" "REQ-24501-5.4.5.2.3-033"
+  "REQ-24501-5.4.5.2.5-013" "REQ-24501-5.4.5.2.5-025" "REQ-24501-5.4.5.2.5-026"
+  "REQ-24501-5.4.5.2.5-027" "REQ-24501-5.4.5.2.5-034" "REQ-24501-5.4.5.2.5-035"
+  "REQ-24501-5.4.5.2.5-036"]
 def routeWithCtx (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
   match m.info.requestType with
   | some .initialRequest =>
-    selectAndForward cfg { c with hasCtxPsi := false } m [.localReleaseOfPduSession]
+    selectAndForward cfg { c with hasCtxPsi := false } m (.localReleaseOfPduSession :: freshPre c m)
   | some .existingPduSession =>
     if c.ctxEmergency then
       (if cfg.forwardExistingOnEmergency then forwardSmf c (emergencyInfo cfg m) else routingFailure c m)
@@ -877,16 +897,20 @@ def routeWithCtx (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
       else none
     forwardSmf c m [] ex
 
-/-- No routing context for the PDU session ID, and no Old PDU session ID. -/
-def freshPre (c : AmfCtx) (m : UlNasTransport) : List Prelim :=
-  if c.supportsSliceReplacement && c.snssaiToBeReplaced && m.info.alternativeSnssai.isNone
-  then [.genericUeConfigurationUpdate] else []
-
+/-- No routing context for the PDU session ID, and no Old PDU session ID. A "MA PDU request"
+goes to the SMF of the subscription context when there is one, else an SMF is selected (the
+AMF does not use its option to send the message back in that case). -/
+@[req "REQ-24501-5.4.5.2.3-024" "REQ-24501-5.4.5.2.3-025" "REQ-24501-5.4.5.2.3-026"
+  "REQ-24501-5.4.5.2.3-029" "REQ-24501-5.4.5.2.3-030" "REQ-24501-5.4.5.2.3-031"
+  "REQ-24501-5.4.5.2.3-032" "REQ-24501-5.4.5.2.3-034" "REQ-24501-5.4.5.2.3-035"
+  "REQ-24501-5.4.5.2.5-001" "REQ-24501-5.4.5.2.5-003" "REQ-24501-5.4.5.2.5-014"]
 def routeFresh (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
   let pre := freshPre c m
   match m.info.requestType with
   | some .initialRequest => selectAndForward cfg c m pre
-  | some .maPduRequest => selectAndForward cfg c m pre
+  | some .maPduRequest =>
+    if c.subscriptionSmfId then forwardSmf c m [.storeRoutingContext false]
+    else selectAndForward cfg c m pre
   | some .existingPduSession =>
     if c.subscriptionSmfId then forwardSmf c m [.storeRoutingContext false]
     else if cfg.replyOnNoSubscriptionSmf then routingFailure c m else { disp := .abort }
@@ -902,6 +926,8 @@ def routeFresh (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
     if cfg.replyOnUnknownRequestType then routingFailure c m else { disp := .abort }
 
 /-- The Old PDU session ID IE is included (clause 5.4.5.2.3 a) 2) and the abnormal cases 4 and 9). -/
+@[req "REQ-24501-5.4.5.2.3-036" "REQ-24501-5.4.5.2.5-002" "REQ-24501-5.4.5.2.5-004"
+  "REQ-24501-5.4.5.2.5-016"]
 def routeOld (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
   if m.info.requestType == some .initialRequest && !c.hasCtxPsi then
     if c.hasCtxOld then
@@ -930,17 +956,6 @@ def markCpCiot (o : AmfOut) : AmfOut :=
   | _ => o
 
 /-- The AMF handling of a UL NAS TRANSPORT carrying N1 SM information. -/
-@[req "REQ-24501-5.4.5.2.3-001" "REQ-24501-5.4.5.2.3-002" "REQ-24501-5.4.5.2.3-011"
-  "REQ-24501-5.4.5.2.3-012" "REQ-24501-5.4.5.2.3-022" "REQ-24501-5.4.5.2.3-024"
-  "REQ-24501-5.4.5.2.3-025" "REQ-24501-5.4.5.2.3-026" "REQ-24501-5.4.5.2.3-027"
-  "REQ-24501-5.4.5.2.3-029" "REQ-24501-5.4.5.2.3-030" "REQ-24501-5.4.5.2.3-031"
-  "REQ-24501-5.4.5.2.3-032" "REQ-24501-5.4.5.2.3-033" "REQ-24501-5.4.5.2.3-034"
-  "REQ-24501-5.4.5.2.3-035" "REQ-24501-5.4.5.2.3-036" "REQ-24501-5.4.5.2.3-044"
-  "REQ-24501-5.4.5.2.5-001" "REQ-24501-5.4.5.2.5-002" "REQ-24501-5.4.5.2.5-003"
-  "REQ-24501-5.4.5.2.5-004" "REQ-24501-5.4.5.2.5-012" "REQ-24501-5.4.5.2.5-013"
-  "REQ-24501-5.4.5.2.5-014" "REQ-24501-5.4.5.2.5-016" "REQ-24501-5.4.5.2.5-024"
-  "REQ-24501-5.4.5.2.5-025" "REQ-24501-5.4.5.2.5-026" "REQ-24501-5.4.5.2.5-027"
-  "REQ-24501-5.4.5.2.5-034" "REQ-24501-5.4.5.2.5-035" "REQ-24501-5.4.5.2.5-036"]
 def n1Handle (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) : AmfOut :=
   match n1Early cfg c m with
   | some r => reply r.1 m r.2

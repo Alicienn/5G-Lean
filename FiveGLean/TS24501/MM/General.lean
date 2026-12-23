@@ -106,8 +106,7 @@ structure SuciCtx where
   deriving DecidableEq, Repr
 
 /-- Does the UE use the "null-scheme"? -/
-@[req "REQ-24501-5.3.2-003" "REQ-24501-5.3.2-004" "REQ-24501-5.3.2-005"
-  "REQ-24501-5.3.2-006" "REQ-24501-5.3.2-007" "REQ-24501-5.3.2-008"
+@[req "REQ-24501-5.3.2-004" "REQ-24501-5.3.2-005" "REQ-24501-5.3.2-006" "REQ-24501-5.3.2-007"
   "REQ-24501-5.3.2-009" "REQ-24501-5.3.2-010"]
 def usesNullScheme (c : SuciCtx) : Bool :=
   if c.snpnMode && c.onboarding then !c.keyProvisioned || c.nullConfigured
@@ -497,11 +496,12 @@ inductive T3502Event where
 
 /-- A value in a REGISTRATION REJECT applies only if the message was integrity
 protected, until a new value is received with integrity protection or a new PLMN
-or SNPN is selected. Otherwise the default value is used (no stored value). -/
+or SNPN is selected: an unprotected REJECT does not end it. Otherwise the default
+value is used (no stored value). -/
 @[req "REQ-24501-5.3.8-002"]
 def T3502St.onRejectOrNewNetwork (st : T3502St) : T3502Event → T3502St
   | .reject (some n) true => { value := some n, fromReject := true }
-  | .reject (some _) false => {}
+  | .reject (some _) false => if st.fromReject then st else {}
   | .reject none _ => st
   | .newNetwork => if st.fromReject then {} else st
 
@@ -686,7 +686,7 @@ de-registration timer, MICO mode and T3346. After an emergency PDU session the
 indication of the strictly periodic registration timer is ignored only for the last
 registration attempt: the MICO state is reset, and a later REGISTRATION ACCEPT is
 applied as received. -/
-@[req "REQ-24501-5.3.6-017" "REQ-24501-5.3.6-022" "REQ-24501-5.3.6-021" "REQ-24501-5.3.6-023"
+@[req "REQ-24501-5.3.6-017" "REQ-24501-5.3.6-021" "REQ-24501-5.3.6-022" "REQ-24501-5.3.6-023"
   "REQ-24501-5.3.6-025" "REQ-24501-5.3.6-026" "REQ-24501-5.3.6-035" "REQ-24501-5.3.7-002"
   "REQ-24501-5.3.7-006" "REQ-24501-5.3.7-007" "REQ-24501-5.3.7-008" "REQ-24501-5.3.7-009"
   "REQ-24501-5.3.7-011" "REQ-24501-5.3.7-024" "REQ-24501-5.3.7-025" "REQ-24501-5.3.9-015"

@@ -18,7 +18,7 @@ inductive Content | ackNack | nackOnly | conflict
 
 /-- A SCI format scheduling PSSCH can ask for HARQ-ACK (ACK/NACK or NACK only). Scheme 2
 inter-UE coordination adds PSFCH with conflict information, on resources indicated by SCI 1-A. -/
-@[req "REQ-38213-16.3.0-001" "REQ-38213-16.3.0-002" "REQ-38213-16.3.0-005" "REQ-38213-16.3.0-006"]
+@[req "REQ-38213-16.3.0-002" "REQ-38213-16.3.0-005"]
 def contents (scheme2 : Bool) : List Content :=
   if scheme2 then [.ackNack, .nackOnly, .conflict] else [.ackNack, .nackOnly]
 
@@ -47,7 +47,7 @@ theorem firstSuccess_earliest (slots : List Nat) (n : Nat) (access : Nat → Boo
 
 /-- HARQ-ACK uses `sl-PSFCH-RB-Set` and conflict information `sl-RB-SetPSFCH`; the two sets of
 PRBs are expected to be different. -/
-@[req "REQ-38213-16.3.0-014" "REQ-38213-16.3.0-015" "REQ-38213-16.3.0-016" "REQ-38213-16.3.0-020"]
+@[req "REQ-38213-16.3.0-016" "REQ-38213-16.3.0-020" "REQ-38213-16.3.0-035"]
 def prbSetsDisjoint (harq conflict : List Nat) : Bool := harq.all fun p => !conflict.contains p
 
 /-- With `dedicatedInterlace` one PSFCH takes all PRBs of an interlace of the RB set. -/
@@ -61,7 +61,7 @@ def orderInterlaces (l : List Nat) : List Nat := l.mergeSort
 
 /-- With `commonInterlace` a subset of a first (common) interlace and a subset of
 `N_PRB^PSFCH` PRBs of a second interlace are used; HARQ-ACK and conflict subsets differ. -/
-@[req "REQ-38213-16.3.0-032" "REQ-38213-16.3.0-033" "REQ-38213-16.3.0-035"]
+@[req "REQ-38213-16.3.0-032"]
 def commonInterlacePrbs (commonPart secondPart : List Nat) : List Nat := commonPart ++ secondPart
 
 /-- With `sl-TransmissionStructureForPSFCH` resources are indexed by interlace or PRB subset
@@ -99,7 +99,6 @@ def harqTable : Sci → Option Nat
   | .a2 .broadcast => none
 
 /-- The captions of Tables 16.3-2 and 16.3-3 match the reporting kind. -/
-@[req "REQ-38213-16.3.0-072" "REQ-38213-16.3.0-075"]
 def tableOfContent : Content → Nat
   | .ackNack => 2
   | .nackOnly => 3
@@ -117,7 +116,7 @@ structure ConflictContext where
 /-- A first UE informs a second one when it is an intended receiver that cannot receive in the
 slot (half duplex), the PSFCH occasion is not passed, the flag in SCI 1-A is set if
 `sl-IndicationUE-B` is enabled, and it decides to send. -/
-@[req "REQ-38213-16.3.0-081" "REQ-38213-16.3.0-082" "REQ-38213-16.3.0-083" "REQ-38213-16.3.0-084"]
+@[req "REQ-38213-16.3.0-082" "REQ-38213-16.3.0-083" "REQ-38213-16.3.0-084"]
 def halfDuplexTarget (c : ConflictContext) : Bool :=
   c.intendedReceiver && c.halfDuplexOk && c.occasionNotPassed &&
     (!c.indicationUeB || c.receiverFlag)
@@ -128,7 +127,7 @@ def informs (c : ConflictContext) (decides : Bool) : Bool := halfDuplexTarget c 
 /-- Condition on two reserved resources: the first UE was indicated both (at least one with
 `sl-TypeUE-A`), the two overlap in time and frequency, and the occasions of both UEs are not
 passed. -/
-@[req "REQ-38213-16.3.0-087" "REQ-38213-16.3.0-088" "REQ-38213-16.3.0-089" "REQ-38213-16.3.0-091"]
+@[req "REQ-38213-16.3.0-088" "REQ-38213-16.3.0-091"]
 def overlapCase (typeUeA first second overlap : Bool) : Bool :=
   (if typeUeA then first || second else first && second) && overlap
 
@@ -141,7 +140,6 @@ inductive Condition | rsrpThreshold | rsrpDifference
 
 /-- `sl-OptionForCondition2-A-1` configures how a conflict of reserved resources is determined:
 by an RSRP threshold or by an RSRP difference. -/
-@[req "REQ-38213-16.3.0-097"]
 def conflict (rule : Condition) (other intended bound : Int) : Bool :=
   match rule with
   | .rsrpThreshold => Sidelink.conflictByThreshold other bound
@@ -160,12 +158,11 @@ def occasionAnchor (slOccasionOne : Bool) : Anchor :=
 
 /-- With `0`, a slot within the `N_occasion` candidates is used only when it is at least `T3`
 slots before the resource. -/
-@[req "REQ-38213-16.3.0-109"]
 def usableFromSci (slot resource t3 : Nat) : Bool := Sidelink.conflictTimely slot resource t3
 
 /-- With `1`, without shared spectrum the latest PSFCH slot that is at least `T3` slots before
 the resource; with shared spectrum the latest `n` such slots, in ascending order. -/
-@[req "REQ-38213-16.3.0-110" "REQ-38213-16.3.0-111" "REQ-38213-16.3.0-113"]
+@[req "REQ-38213-16.3.0-111" "REQ-38213-16.3.0-113"]
 def latestSlots (slots : List Nat) (resource t3 n : Nat) : List Nat :=
   let ok := slots.filter fun s => Sidelink.conflictTimely s resource t3
   ok.drop (ok.length - n)

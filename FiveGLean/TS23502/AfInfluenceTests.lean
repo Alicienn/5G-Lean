@@ -9,41 +9,70 @@ namespace FiveGLean.TS23502
 
 private def afSample : AfInfluenceRequest :=
   { transaction := 7, ueAddress := some 11, privateAddress := true,
-    hrSbo := true, supi := some 4, hplmnContext := some (1, 2),
     dnais := [9, 10], sfcIds := [3], headerControl := some 5,
     eventSubscriptions := [6], considerN6Delay := true,
-    notificationTarget := some 8 }
+    notificationTarget := some 8, dynamicDnais := true }
 
-#guard afIsHrSbo {} afSample
-#guard (afStoreRequest {} afSample).1.udrRequests == [afSample]
-#guard (afStoreRequest {} afSample).2
+private def afRecord : AfHrSboInfo := { ueIp := 11, supi := 4, hplmnDnn := 1, hplmnSnssai := 2 }
+
 #guard (afPolicyFromRequest afSample).dnais == [9, 10]
-#guard (afPolicyFromRequest afSample).sfcIds == [3]
 #guard (afPolicyFromRequest afSample).headerControl == some 5
-#guard (afPolicyFromRequest afSample).measureN6Delay
-#guard (afPcfPolicyUpdate .viaNef afSample).notificationTarget == some 8
-#guard (afPcfPolicyUpdate .viaNef afSample).receivedViaNef
-#guard !(afPcfPolicyUpdate .directPcf afSample).receivedViaNef
+#guard afSmfInformUpfHrSbo .vSmf true 11 4 1 2 == some (.vSmf, afRecord)
+#guard afSmfInformUpfHrSbo .vSmf false 11 4 1 2 == none
+#guard afNefIsHrSboPrivate [] true [afRecord] 11
+#guard !afNefIsHrSboPrivate [] false [afRecord] 11
+#guard afNefIsHrSboPrivate [11] false [] 11
+#guard afFindPcf none [(11, 40)] 11 == some 40
+#guard afFindPcf (some 41) [(11, 40)] 11 == some 41
 
-private def relocationState : AfRelocationState :=
-  { requestRouting := some 4, activeDnai := some 1, afAcknowledged := true }
+private def afSession : AfSessionRef :=
+  { dnn := 1, snssai := 2, ueIp := 11, gpsi := 30, groups := [50], subscriberCategories := [60] }
 
-private def relocationGoodReply : AfRelocationReply :=
-  { accepted := true, targetDnai := some 2, routingData := some 4, uplinkBuffering := false }
+#guard afImpactedSessions .anyUe 1 2 [afSession] == [afSession]
+#guard afImpactedSessions (.subscriberCategories [60] [51]) 1 2 [afSession] == []
+#guard afImpactedSessions (.subscriberCategories [60] []) 1 2 [afSession] == [afSession]
+#guard (afSubmitRequest .anyUe true afSample []) == (.viaNef, [afSample])
+#guard (afSubmitRequest (.ueAddress 11) true afSample []) == (.directPcf, [])
+#guard afAnyUeSubscribers (some 1) == [.pcf, .smfViaNef]
+#guard (afAddTargetDnais afSample [12] .n6Routing).hasN6Routing
+#guard afInstanceChangeOperations .source == [.update]
+#guard (afUpdateSubscription ⟨8⟩ (some 9)).notificationTarget == 9
+#guard afPcfDnaiList [9, 10] (some [⟨9, 1⟩, ⟨10, 5⟩]) 3 == [10]
+#guard afSmfTargetDnai [9, 10] (some [⟨9, 1⟩, ⟨10, 5⟩, ⟨12, 9⟩]) == some 10
+#guard afSmfTargetDnai [9, 10] none == some 9
+#guard (afSmfEasAssistance true (fun _ => 70) true false).map (·.easDeploymentInfo) == some 70
+#guard afSmfEasAssistance false (fun _ => 70) true false == none
+#guard afSmfSteeringRule (afPolicyFromRequest afSample) 80 == some (.n6LanSteering [3] 80)
+#guard afSmfHeaderRule (afPolicyFromRequest afSample) == some (.headerHandling 5)
 
-private def relocationBadReply : AfRelocationReply :=
-  { accepted := true, targetDnai := some 2, routingData := some 5 }
+private def afSubscription : AfEventSubscription :=
+  { notificationTarget := 8, viaNef := true, early := true, late := true, sourceAfDnais := [9] }
 
-#guard (afRelocationReply relocationState relocationGoodReply true).activeDnai == some 2
-#guard (afRelocationReply relocationState relocationBadReply false).activeDnai == some 1
-#guard (afHrSboHandle true true).provideHomeContext
-#guard (afHrSboHandle true true).notifyAmf
+#guard afNotificationReceiver none .early == none
+#guard (afNotificationReceiver (some afSubscription) .early) == some .nef
+#guard (afEarlyNotification afSubscription (.targetDnai 10) true 90).map (·.2.targetAfId) ==
+  some (some 90)
+#guard (afEarlyNotification afSubscription (.targetDnai 9) true 90).map (·.2.targetAfId) ==
+  some none
+#guard afLateNotification afSubscription (.servingPlmnChange 1 2 3) false true 90 == none
+#guard afCandidateDnais [9, 10, 12] (fun d => 20 - d) 2 == [12, 10]
+#guard (afEarlyReply true false { accepted := true }).accepted == false
+#guard afBufferingAfterReply true { accepted := true, bufferingNoLongerNeeded := true } == false
+#guard (afFollowUpRequest .npcfPolicyAuthorization .update (some 4) (some 5)).routingData == some 4
+#guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true 3 == ⟨1, 2, some 3⟩
+#guard afHnefHplmnParams none (some (1, 2)) == some (1, 2)
 
 #guard (afDeactivateUp { alwaysOn := true } .inactivity true false).reportInactivity == false
 #guard (afDeactivateUp { alwaysOn := false } .inactivity true false).reportInactivity
-#guard (afDeactivateUp { upfAtN3 := true } .areaExit true false).releaseN3Upf
-#guard (afDeactivateUp { rrcInactive := true } .ladnExit false true).ranSignalsNow == false
-#guard (afSelectSliceInstance [3, 4] true).selectedInstance == some 3
+#guard afReleasesN3Upf .handoverFailure false
+#guard afSmfInactivityReport true 5 (some 7) == none
+#guard afSmfInactivityReport false 5 (some 7) == some ⟨7⟩
+#guard afReleaseIntermediateUpfs true [1, 2] == [.sessionRelease 1, .sessionRelease 2]
+#guard afModifyConnectingUpf false 1 true true true true == none
+#guard afModifyN3Upf false 1 true false true true ==
+  some (.sessionModification 1 false true false false)
+#guard afNgRanReleaseSignalling 5 true == none
+#guard afAmfSelectNewNsi true 3 (fun s => [s, 4]) == some 3
 #guard (afSelectSliceInstance [] true).changedSlices
 
 example (s : AfDeactivateState) (c : AfDeactivateCause) (r l : Bool)

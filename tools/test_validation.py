@@ -188,9 +188,22 @@ def main():
     partial[-1] = row("probe", "B1.c", "ok", order[2], links, reqs)
     s, e = run(links, reqs, partial)
     check("hand-picked probe", any("seeded sample" in x for x in e))
-    late = checked + [row("link", "B1.c", "ok", first, changed, reqs)]
+    late = checked + [row("link", "B1.c", "hollow", first, changed, reqs)]
     s, e = run(links, reqs, late)
     check("batch is sealed", any("changed after" in x for x in e))
+
+    # `migrate` on one branch, the counter-check on another, then both merged.
+    renamed = {k: dict(x, own="n") for k, x in links.items()}
+    carried = [row("link", "B1.c", "ok", k, renamed, reqs) for k in sorted(links)]
+    s, e = run(renamed, reqs, counter_check(rows, links, reqs, verdict="hollow") + carried)
+    check("a void batch stays void with carried rows",
+          not e and s["links_audited"] == 0 and s["links_validated"] == 0 and s["links_stale"] == 3)  # back in `next`
+    s, e = run(renamed, reqs, checked + carried)
+    check("rows carried after the seal are audited, not validated",
+          not e and s["links_audited"] == 3 and s["links_validated"] == 0)
+    old = {k: {"own": "n", "deps": "b", "own0": "a", "deps0": "b", "file": "F.lean", "uses": []} for k in links}
+    lines = ["\t".join(r) for r in checked + carried]
+    check("migrate restarts that counter-check", v.migrated(lines, old, reqs, {}, lambda *_: True)[2] == {"B1.c"})
 
     big_links, big_reqs = fixture(200)
     big = registry(big_links, big_reqs)

@@ -15,7 +15,7 @@ namespace FiveGLean.TS38213.Sssg
 
 /-- A Type3 CSS or USS set has a group index from `searchSpaceGroupIdList` or its `-r17` form;
 without one the switching procedures do not apply to it. -/
-@[req "REQ-38213-10.4-001" "REQ-38213-10.4-002" "REQ-38213-10.4-003" "REQ-38213-10.4-004"]
+@[req "REQ-38213-10.4-004"]
 def groupOf (legacy r17 : Option Nat) : Option Nat := r17.or legacy
 
 theorem groupOf_none : groupOf none none = none := rfl
@@ -49,15 +49,21 @@ theorem nextBoundary_lt (t p x : Nat) (hx : 0 < x) : nextBoundary t p x < t + p 
   omega
 
 /-- The slot group length used at `mu`: `X_s` slots for 5 and 6, else one slot. -/
-@[req "REQ-38213-10.4-090" "REQ-38213-10.4-091"]
 def groupLength (mu xs : Nat) : Nat := if mu = 5 ∨ mu = 6 then xs else 1
 
 /-- The switch back to group 0: after the timer expiry or the end of the channel occupancy,
 and not before a skipping duration ends. -/
-@[req "REQ-38213-10.4-028" "REQ-38213-10.4-029" "REQ-38213-10.4-089" "REQ-38213-10.4-092"]
+@[req "REQ-38213-10.4-028" "REQ-38213-10.4-029" "REQ-38213-10.4-092" "REQ-38213-10.4-090"]
 def switchBack (timerEnd : Nat) (cotEnd skipEnd : Option Nat) (p mu xs : Nat) : Nat :=
   max (nextBoundary (min timerEnd (cotEnd.getD timerEnd)) p (groupLength mu xs))
     (skipEnd.getD 0)
+
+/-- For SCS configurations 5 and 6 the switch is at the first slot of a group of `Xs` slots. -/
+@[req "REQ-38213-10.4-091"]
+theorem switchBack_high_scs (timerEnd p xs : Nat) :
+    switchBack timerEnd none none p 5 xs = nextBoundary timerEnd p xs ∧
+      switchBack timerEnd none none p 6 xs = nextBoundary timerEnd p xs := by
+  simp [switchBack, groupLength]
 
 /-- With a DCI format 2_0 set, the timer expiry or the COT end also leads back to group 0. -/
 @[req "REQ-38213-10.4-036" "REQ-38213-10.4-037"]
@@ -67,11 +73,10 @@ def switchBackDci20 (timerEnd : Nat) (dci20End : Option Nat) (p mu xs : Nat) : N
 /-! ### Timer -/
 
 /-- The timer counts slots of the smallest SCS among the BWPs, and does not change with it. -/
-@[req "REQ-38213-10.4-018"]
 def referenceMu (mus : List Nat) : Nat := mus.foldl min 6
 
 /-- A scheduling DCI in a slot resets the timer; otherwise it is decremented. -/
-@[req "REQ-38213-10.4-086" "REQ-38213-10.4-087" "REQ-38213-10.4-088"]
+@[req "REQ-38213-10.4-087" "REQ-38213-10.4-088"]
 def timerStep (value initial : Nat) (dciInSlot : Bool) : Nat :=
   if dciInSlot then initial else value - 1
 
@@ -80,7 +85,6 @@ theorem timerStep_le (v i : Nat) (d : Bool) (h : v ≤ i) : timerStep v i d ≤ 
 
 /-- The slot and symbol to start or stop monitoring are determined per serving cell (or the
 cells of its group). -/
-@[req "REQ-38213-10.4-038"]
 def appliesAt (cells : List Nat) (t : Nat) : List (Nat × Nat) := cells.map fun c => (c, t)
 
 /-! ### The PDCCH monitoring adaptation field -/
@@ -93,7 +97,7 @@ inductive Action
   deriving Repr, DecidableEq
 
 /-- With skipping durations only: a one bit field. -/
-@[req "REQ-38213-10.4-039" "REQ-38213-10.4-040" "REQ-38213-10.4-041" "REQ-38213-10.4-042"]
+@[req "REQ-38213-10.4-041" "REQ-38213-10.4-042"]
 def skipOneBit (durations : List Nat) (field : Fin 2) : Action :=
   match field.val with
   | 0 => .none_
@@ -103,7 +107,7 @@ def skipOneBit (durations : List Nat) (field : Fin 2) : Action :=
 
 /-- With skipping durations only: a two bit field, the value 3 being reserved for two
 durations. -/
-@[req "REQ-38213-10.4-043" "REQ-38213-10.4-044" "REQ-38213-10.4-045" "REQ-38213-10.4-046"]
+@[req "REQ-38213-10.4-044" "REQ-38213-10.4-045" "REQ-38213-10.4-046" "REQ-38213-10.4-047"]
 def skipTwoBits (durations : List Nat) (field : Fin 4) : Action :=
   match field.val with
   | 0 => .none_
@@ -111,15 +115,14 @@ def skipTwoBits (durations : List Nat) (field : Fin 4) : Action :=
     | some d => .skip d
     | none => .reserved
 
-@[req "REQ-38213-10.4-047"]
 theorem skipTwoBits_reserved (a b : Nat) : skipTwoBits [a, b] 3 = .reserved := rfl
 
 /-- With groups only: a one bit field switches to group 0 or 1, stopping the others. -/
-@[req "REQ-38213-10.4-048" "REQ-38213-10.4-049" "REQ-38213-10.4-050" "REQ-38213-10.4-051"]
+@[req "REQ-38213-10.4-050" "REQ-38213-10.4-051"]
 def switchOneBit (field : Fin 2) : Action := .switchTo field.val true (field.val != 0)
 
 /-- With groups only: a two bit field switches to group 0, 1 or 2; 3 is reserved. -/
-@[req "REQ-38213-10.4-052" "REQ-38213-10.4-053" "REQ-38213-10.4-054" "REQ-38213-10.4-055"]
+@[req "REQ-38213-10.4-053" "REQ-38213-10.4-054" "REQ-38213-10.4-055"]
 def switchTwoBits (field : Fin 4) : Action :=
   if field.val < 3 then .switchTo field.val true (field.val != 0) else .reserved
 
@@ -127,7 +130,7 @@ def switchTwoBits (field : Fin 4) : Action :=
 theorem switchTwoBits_reserved : switchTwoBits 3 = .reserved := rfl
 
 /-- With both and one duration: 00 and 01 switch, 10 skips, 11 is reserved. -/
-@[req "REQ-38213-10.4-057" "REQ-38213-10.4-058" "REQ-38213-10.4-059" "REQ-38213-10.4-060"]
+@[req "REQ-38213-10.4-059" "REQ-38213-10.4-060"]
 def mixedOne (duration : Nat) (field : Fin 4) : Action :=
   match field.val with
   | 0 => .switchTo 0 true false
@@ -140,7 +143,7 @@ theorem mixedOne_values (d : Nat) : mixedOne d 2 = .skip d ∧ mixedOne d 3 = .r
   ⟨rfl, rfl⟩
 
 /-- With both and two durations: 00 and 01 switch, 10 and 11 skip for the two durations. -/
-@[req "REQ-38213-10.4-063" "REQ-38213-10.4-064" "REQ-38213-10.4-065" "REQ-38213-10.4-066"]
+@[req "REQ-38213-10.4-064" "REQ-38213-10.4-065" "REQ-38213-10.4-066"]
 def mixedTwo (d1 d2 : Nat) (field : Fin 4) : Action :=
   match field.val with
   | 0 => .switchTo 0 true false
@@ -153,7 +156,7 @@ theorem mixedTwo_three (d1 d2 : Nat) : mixedTwo d1 d2 3 = .skip d2 := rfl
 
 /-- A switch indication applies at the first slot (or slot group) at least `P_switch` after the
 PDCCH. -/
-@[req "REQ-38213-10.4-068" "REQ-38213-10.4-069" "REQ-38213-10.4-070"]
+@[req "REQ-38213-10.4-069" "REQ-38213-10.4-070"]
 def switchStart (pdcchEnd p mu xs : Nat) : Nat := nextBoundary pdcchEnd p (groupLength mu xs)
 
 theorem switchStart_after (t p mu xs : Nat) (h : 0 < xs) : t + p ≤ switchStart t p mu xs := by
@@ -165,7 +168,7 @@ theorem switchStart_after (t p mu xs : Nat) (h : 0 < xs) : t + p ≤ switchStart
 /-- With `sr-TriggeredSearchSpaceSwitchGroupId`, a positive SR moves to that group from the
 first slot `P_switch` after the PUCCH, on all cells of the cell group, or during the RACH
 windows. -/
-@[req "REQ-38213-10.4-071" "REQ-38213-10.4-072" "REQ-38213-10.4-073"]
+@[req "REQ-38213-10.4-071" "REQ-38213-10.4-073"]
 def srGroup (configured : Option Nat) (positiveSr rachWindow : Bool) : Option Nat :=
   if positiveSr ∨ rachWindow then configured else none
 
@@ -187,7 +190,7 @@ structure Skip where
   deriving Repr
 
 /-- The UE skips unless one of the exceptions holds. -/
-@[req "REQ-38213-10.4-075" "REQ-38213-10.4-076" "REQ-38213-10.4-077" "REQ-38213-10.4-082"]
+@[req "REQ-38213-10.4-075" "REQ-38213-10.4-082"]
 def skips (s : Skip) : Bool :=
   !(s.srPendingBefore || s.srAfter || s.nackResumption || s.outsideActiveTime) &&
     !(s.raWindow || s.contentionResolved || s.srCancelled)
@@ -204,7 +207,7 @@ theorem skips_raWindow (s : Skip) (h : s.raWindow = true ∨ s.contentionResolve
 
 /-- On a new active BWP the UE resumes monitoring, with group 0 if group indexes are
 provided. -/
-@[req "REQ-38213-10.4-083" "REQ-38213-10.4-084" "REQ-38213-10.4-085"]
+@[req "REQ-38213-10.4-084" "REQ-38213-10.4-085"]
 def onNewBwp (groupsProvided : Bool) : Action :=
   if groupsProvided then .switchTo 0 false false else .none_
 
@@ -212,14 +215,13 @@ def onNewBwp (groupsProvided : Bool) : Action :=
 
 /-- A second indication within the skipping slot, or within `P_switch` of a switch, is not
 expected to differ. -/
-@[req "REQ-38213-10.4-093" "REQ-38213-10.4-094" "REQ-38213-10.4-095" "REQ-38213-10.4-096"]
+@[req "REQ-38213-10.4-096" "REQ-38213-10.4-097" "REQ-38213-10.4-098"]
 def secondConsistent (first second : Action) (secondSlot firstSlot : Nat) (skipFirst : Bool)
     (pStart : Nat) : Bool :=
   if (skipFirst ∧ secondSlot = firstSlot) ∨ (!skipFirst ∧ secondSlot < pStart) then
     first == second
   else true
 
-@[req "REQ-38213-10.4-097" "REQ-38213-10.4-098"]
 theorem secondConsistent_same (a : Action) (s f p : Nat) (k : Bool) :
     secondConsistent a a s f k p = true := by
   unfold secondConsistent; split <;> simp
