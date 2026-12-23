@@ -216,9 +216,7 @@ def onCsIndication (uri : String) : CsIndication → Msg
     let identity : List Header := (i.map fun p => [hdr "P-Asserted-Identity" p]).getD []
     { start := .response 200, headers := identity }
   | .release => { start := .request "BYE" uri }
-  | .bearerLost =>
-    let info : List Header := [hdr "Error-Info" "bearer lost"]
-    { start := .request "BYE" uri, headers := info }
+  | .bearerLost => { start := .request "BYE" uri }
 
 @[req "REQ-24229-5.5.3.2.2-012"]
 theorem answer_identity (u p : String) :
@@ -233,9 +231,11 @@ theorem release_sends_bye (u : String) :
     (onCsIndication u .release).start = .request "BYE" u ∧
     (onCsIndication u .bearerLost).start = .request "BYE" u := ⟨rfl, rfl⟩
 
+/-- The BYE request for a lost bearer may point to information about the loss in an
+Error-Info header field. -/
 @[req "REQ-24229-5.5.4.3-003"]
-theorem bearerLost_errorInfo (u : String) :
-    (onCsIndication u .bearerLost).has "Error-Info" = true := rfl
+def bearerLostBye (uri : String) (pointer : Option String) : Msg :=
+  (onCsIndication uri .bearerLost).add (pointer.toList.map (hdr "Error-Info"))
 
 /-- Preconditions are indicated in a modification exactly when they were used at setup, never
 with Require; a re-INVITE also offers "100rel". -/

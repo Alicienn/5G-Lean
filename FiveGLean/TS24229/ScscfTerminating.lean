@@ -201,17 +201,19 @@ def gruuRoutingNeeded (recordRouteSaved validGruu : Bool) : Bool := recordRouteS
 /-- The alias of a tel URI is added for a non privileged sender. -/
 @[req "REQ-24229-5.4.3.3-065" "REQ-24229-5.4.3.3-066"]
 def responseAlias (privileged : Bool) (displayName : Option String) (number home : String) :
-    Option String := if privileged then none else some (sipAlias displayName number home)
+    Option String := if privileged then none else some (sipAlias displayName ("+" ++ number) home)
 
 /-- The alias ends with "user=phone" and keeps the display name of the tel URI. -/
 @[req "REQ-24229-5.4.3.3-057" "REQ-24229-5.4.3.3-058"]
 theorem responseAlias_named (d n h : String) :
-    responseAlias false (some d) n h = some (sipAlias (some d) n h) := rfl
+    responseAlias false (some d) n h =
+      some (d ++ " <" ++ ("sip:" ++ ("+" ++ n) ++ "@" ++ h ++ ";user=phone") ++ ">") := rfl
 
 /-- The added alias carries "user=phone". -/
 @[req "REQ-24229-5.4.3.3-059" "REQ-24229-5.4.3.3-067"]
 theorem responseAlias_userPhone (n h : String) :
-    responseAlias false none n h = some ("sip:" ++ n ++ "@" ++ h ++ ";user=phone") := rfl
+    responseAlias false none n h =
+      some ("sip:" ++ ("+" ++ n) ++ "@" ++ h ++ ";user=phone") := rfl
 
 theorem responseAlias_privileged (d : Option String) (n h : String) :
     responseAlias true d n h = none := rfl
