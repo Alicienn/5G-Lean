@@ -181,7 +181,7 @@ inductive SmfLadnAction where
 
 /-- The SMF releases the PDU session or the user-plane resources only, according to the
 operator's policy, and in both cases does not initiate the transfer of CIoT user data. -/
-@[req "REQ-24501-6.2.6-011" "REQ-24501-6.2.6-012" "REQ-24501-6.2.6-013" "REQ-24501-6.2.6-014"]
+@[req "REQ-24501-6.2.6-012" "REQ-24501-6.2.6-013" "REQ-24501-6.2.6-014"]
 def smfOnMovedOut : MovedOutPolicy → List SmfLadnAction
   | .releaseSession => [.releasePduSession, .noCiotTransfer]
   | .releaseUserPlaneKeepSession => [.releaseUserPlaneKeepSession, .noCiotTransfer]
