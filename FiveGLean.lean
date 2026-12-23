@@ -345,6 +345,8 @@ import FiveGLean.TS38213.SdtNcrTests
 import FiveGLean.TS38213.Mobility
 import FiveGLean.TS38213.OnDemandSib1
 import FiveGLean.TS38213.MobilityTests
+import FiveGLean.TS38213.LinkRecoveryApply
+import FiveGLean.TS38213.LinkRecoveryApplyTests
 import FiveGLean.TS38213.SidelinkTests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
