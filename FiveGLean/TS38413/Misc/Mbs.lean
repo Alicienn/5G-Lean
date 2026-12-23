@@ -54,7 +54,7 @@ Service Area and the MBS Session FSA ID List are taken into account, the
 Supported UE Type List and the Associated Session ID if supported; the node
 answers with the response or with the failure. -/
 @[req "REQ-38413-8.17.1.2-001" "REQ-38413-8.17.1.2-002" "REQ-38413-8.17.1.2-003"
-  "REQ-38413-8.17.1.2-004" "REQ-38413-8.17.1.3-001"]
+  "REQ-38413-8.17.1.2-004"]
 def bcSetupRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -70,7 +70,7 @@ def bcSetupRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
 
 /-- Handling of a BROADCAST SESSION MODIFICATION REQUEST by the NG-RAN node. -/
 @[req "REQ-38413-8.17.2.2-001" "REQ-38413-8.17.2.2-002" "REQ-38413-8.17.2.2-003"
-  "REQ-38413-8.17.2.2-004" "REQ-38413-8.17.2.2-005" "REQ-38413-8.17.2.3-001"]
+  "REQ-38413-8.17.2.2-004" "REQ-38413-8.17.2.2-005"]
 def bcModifyRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -112,7 +112,7 @@ def bcReleaseRequiredRx (st : NodeState) (m : NgMsg) : R :=
 uses the Shared NG-U Unicast TNL Information, if included, as the downlink
 termination point; the AMF answers with the response or with the failure when the
 shared NG-U transport cannot be set up. -/
-@[req "REQ-38413-8.17.5.2-001" "REQ-38413-8.17.5.3-001"]
+@[req "REQ-38413-8.17.5.2-001"]
 def bcTransportRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -129,8 +129,7 @@ Shared NG-U Unicast TNL Information as downlink termination point; when it is
 absent, IP multicast is used and the response must carry the Shared NG-U
 Multicast TNL Information (checked by `mbsDecideCheck`); the TAI MBS Support
 List is used if supported. -/
-@[req "REQ-38413-8.18.1.2-001" "REQ-38413-8.18.1.2-002" "REQ-38413-8.18.1.2-003"
-  "REQ-38413-8.18.1.2-004" "REQ-38413-8.18.1.3-001"]
+@[req "REQ-38413-8.18.1.2-002" "REQ-38413-8.18.1.2-004"]
 def distSetupRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -149,7 +148,7 @@ def distSetupRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
 /-- Reception of a DISTRIBUTION RELEASE REQUEST by the AMF: with unicast shared
 NG-U transport the MB-SMF releases the shared NG-U transport; the AMF responds
 after removing the NG-U resource (the decision of the environment). -/
-@[req "REQ-38413-8.18.2.2-001" "REQ-38413-8.18.2.2-003"]
+@[req "REQ-38413-8.18.2.2-001"]
 def distReleaseRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -164,7 +163,6 @@ def distReleaseRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
 /-- Handling of a MULTICAST SESSION ACTIVATION REQUEST by the NG-RAN node: the
 node activates the previously requested resources and answers with the
 response, or with the failure with an appropriate cause when it cannot. -/
-@[req "REQ-38413-8.18.3.3-001"]
 def mcActivateRx (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -190,9 +188,8 @@ Service Area Information, the QoS flows to set up or modify and to release, and
 the MBS Session TNL Information 5GC are taken into account; the node answers
 with the response, or with the failure when it cannot perform any of the updates.
 The response copies the MBS Area Session ID. -/
-@[req "REQ-38413-8.18.5.2-001" "REQ-38413-8.18.5.2-002" "REQ-38413-8.18.5.2-003"
-  "REQ-38413-8.18.5.2-004" "REQ-38413-8.18.5.2-005" "REQ-38413-8.18.5.2-006"
-  "REQ-38413-8.18.5.2-007" "REQ-38413-8.18.5.3-001"]
+@[req "REQ-38413-8.18.5.2-001" "REQ-38413-8.18.5.2-003" "REQ-38413-8.18.5.2-004"
+  "REQ-38413-8.18.5.2-005" "REQ-38413-8.18.5.2-006" "REQ-38413-8.18.5.2-007"]
 def mcUpdateRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
@@ -229,8 +226,6 @@ session, and the Shared NG-U TNL Information in the Distribution Release request
 when unicast shared NG-U transport is used; the AMF includes the MBS Area
 Session ID in the Multicast Session Update request of a location dependent
 session. -/
-@[req "REQ-38413-8.18.1.2-001" "REQ-38413-8.18.2.2-002" "REQ-38413-8.18.2.2-003"
-  "REQ-38413-8.18.5.2-002"]
 def mbsSendCheck (cfg : Cfg) (st : NodeState) (m : NgMsg) : Option Refusal :=
   match m.find? idMBSSessionID with
   | none => none

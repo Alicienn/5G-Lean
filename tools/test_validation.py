@@ -147,6 +147,22 @@ def main():
     s, e = run(links, reqs, [["link", "nobatch", "ok", *first, "a", "b", "c", "n"]])
     check("missing batch row", len(e) == 1)
 
+    before = "namespace D\n/-- a -/\ndef f (x : Bool) := x\ndef g := 1\n"
+    check("comment and neighbour changes keep the source", v.same_source(
+        before, "namespace D\n/-- b -/\ndef f (x : Bool) := x\ndef g := 2\n", "D.f"))
+    check("a renamed parameter changes it", not v.same_source(before, before.replace("x", "y"), "D.f"))
+    old = {k: {"own": "n", "deps": "n", "own0": "a", "deps0": "b", "file": "F.lean", "uses": []}
+           for k in links}
+    lines = ["\t".join(r) for r in rows]
+    added, count, _ = v.migrated(lines, old, reqs, {}, lambda *_: True)
+    check("migration carries valid verdicts", count["carried"] == 3 and all("\tn\tn\t" in x for x in added))
+    s, e = run(old, reqs, [x.split("\t") for x in lines + added])
+    check("carried verdicts count", s["links_audited"] == 3 and not e)
+    check("migrating twice adds nothing", not v.migrated(lines + added, old, reqs, {}, lambda *_: True)[0])
+    check("not when the source changed since", not v.migrated(lines, old, reqs, {}, lambda *_: False)[0])
+    stale = {k: dict(x, own0="other") for k, x in old.items()}
+    check("nor when the code changed", v.migrated(lines, stale, reqs, {}, lambda *_: True)[1]["lapsed"] == 3)
+
     check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
         "/-- secret -/\ndef f := 1 -- secret")))
     check("attributes are not evidence", not v.evidence_ok("REQ-24501", v.strip_comments(

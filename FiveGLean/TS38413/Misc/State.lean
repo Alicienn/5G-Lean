@@ -327,6 +327,8 @@ structure NodeState where
   capKnown : List Nat := []
   /-- AMF: stored radio capability per AMF UE NGAP ID. -/
   capStore : List (Nat × Val) := []
+  /-- AMF: further radio capability information per (AMF UE NGAP ID, IE identifier). -/
+  capOther : List ((Nat × Nat) × Val) := []
   /-- Known MBS sessions. -/
   mbs : List MbsRec := []
   /-- gNB: routing IDs for which timing synchronisation status is reported. -/

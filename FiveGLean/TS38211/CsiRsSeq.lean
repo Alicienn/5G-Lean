@@ -24,21 +24,17 @@ def cinit (nSymbSlot ns l nId : Nat) : Nat :=
 
 theorem cinit_lt (a b c d : Nat) : cinit a b c d < 2 ^ 31 := Nat.mod_lt _ (by decide)
 
-/-- `1 - 2 c` for a bit `c` (taken modulo 2). -/
-def sgn (x : Nat) : Int := 1 - 2 * ((x % 2 : Nat) : Int)
-
-theorem sgn_sq (x : Nat) : sgn x * sgn x = 1 := by
-  unfold sgn
-  rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h]
-
-/-- `r(m)` times `√2`, as `(re, im)` with entries `±1`. -/
+/-- The reference-signal sequence `r(m) = 1/√2 (1 - 2c(2m)) + j 1/√2 (1 - 2c(2m + 1))`, as
+the QPSK point. -/
 @[req "REQ-38211-7.4.1.5.2-001"]
-def seqPair (c : List Nat) (m : Nat) : Int × Int :=
-  (sgn (c.getD (2 * m) 0), sgn (c.getD (2 * m + 1) 0))
+def seqPoint (c : List Nat) (m : Nat) : Modulation.Pt :=
+  Modulation.qpsk (c.getD (2 * m) 0 % 2) (c.getD (2 * m + 1) 0 % 2)
 
-theorem seqPair_unit (c : List Nat) (m : Nat) :
-    (seqPair c m).1 * (seqPair c m).1 = 1 ∧ (seqPair c m).2 * (seqPair c m).2 = 1 :=
-  ⟨sgn_sq _, sgn_sq _⟩
+theorem seqPoint_unit (c : List Nat) (m : Nat) :
+    (seqPoint c m).re * (seqPoint c m).re = 1 ∧ (seqPoint c m).im * (seqPoint c m).im = 1 := by
+  have h : ∀ x : Nat, Modulation.sgn (x % 2) * Modulation.sgn (x % 2) = 1 := fun x => by
+    rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [Modulation.sgn, h]
+  exact ⟨h _, h _⟩
 
 /-- `α = ρ` for one port, `2ρ` otherwise. -/
 def alpha (rho n : Nat) : Nat := if n = 1 then rho else 2 * rho

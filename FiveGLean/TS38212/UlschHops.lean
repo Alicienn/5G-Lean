@@ -92,14 +92,12 @@ structure Alloc where
   deriving Repr, DecidableEq
 
 /-- PUSCH with UL-SCH and frequency hopping: each kind is halved, rounding down in hop 1. -/
-@[req "REQ-38212-6.2.7-028" "REQ-38212-6.2.7-030" "REQ-38212-6.2.7-033"
-  "REQ-38212-6.2.7-034"]
+@[req "REQ-38212-6.2.7-033" "REQ-38212-6.2.7-034" "REQ-38212-6.2.7-036"]
 def withUlsch (t : Alloc) : Alloc × Alloc :=
   (⟨(hopSplit t.ack).1, (hopSplit t.csi1).1, (hopSplit t.csi2).1, (hopSplit t.cgUci).1⟩,
     ⟨(hopSplit t.ack).2, (hopSplit t.csi1).2, (hopSplit t.csi2).2, (hopSplit t.cgUci).2⟩)
 
 /-- Nothing is lost or invented by the split, also for the CG-UCI. -/
-@[req "REQ-38212-6.2.7-035" "REQ-38212-6.2.7-036"]
 theorem withUlsch_sum (t : Alloc) :
     (withUlsch t).1.ack + (withUlsch t).2.ack = t.ack ∧
       (withUlsch t).1.csi1 + (withUlsch t).2.csi1 = t.csi1 ∧
@@ -109,12 +107,10 @@ theorem withUlsch_sum (t : Alloc) :
 
 /-- The hops of a PUSCH with UL-SCH: without frequency hopping there is one, which takes
 everything. -/
-@[req "REQ-38212-6.2.7-056" "REQ-38212-6.2.7-059" "REQ-38212-6.2.7-060"
-  "REQ-38212-6.2.7-061"]
+@[req "REQ-38212-6.2.7-059" "REQ-38212-6.2.7-060" "REQ-38212-6.2.7-061"]
 def split (hopping : Bool) (t : Alloc) : List Alloc :=
   if hopping then [(withUlsch t).1, (withUlsch t).2] else [t]
 
-@[req "REQ-38212-6.2.7-023" "REQ-38212-6.2.7-062"]
 theorem split_length (hopping : Bool) (t : Alloc) :
     (split hopping t).length = if hopping then 2 else 1 := by
   cases hopping <;> rfl
@@ -127,8 +123,7 @@ def rvdSplit (r : Nat) : Nat × Nat := hopSplit r
 
 /-- Only HARQ-ACK (`a` elements) and CSI part 1 (`c1` elements): the HARQ-ACK takes half in
 hop 1, at most `M₃`, and CSI part 1 fills the rest of hop 1. -/
-@[req "REQ-38212-6.2.7-037" "REQ-38212-6.2.7-038" "REQ-38212-6.2.7-039"
-  "REQ-38212-6.2.7-040"]
+@[req "REQ-38212-6.2.7-038" "REQ-38212-6.2.7-039" "REQ-38212-6.2.7-040"]
 def ackCsi1 (c : Cap) (a c1 : Nat) : Alloc × Alloc :=
   let a1 := min (a / 2) c.m3
   let b1 := c.m1 - a1
@@ -137,8 +132,7 @@ def ackCsi1 (c : Cap) (a c1 : Nat) : Alloc × Alloc :=
 /-- HARQ-ACK, CSI part 1 and CSI part 2. `many` says that there are more than two HARQ-ACK
 bits; otherwise `r` elements are reserved for them, which CSI part 1 avoids and CSI part 2
 may use. -/
-@[req "REQ-38212-6.2.7-041" "REQ-38212-6.2.7-042" "REQ-38212-6.2.7-043"
-  "REQ-38212-6.2.7-044"]
+@[req "REQ-38212-6.2.7-042" "REQ-38212-6.2.7-043" "REQ-38212-6.2.7-044"]
 def ackCsi (many : Bool) (c : Cap) (r a c1 : Nat) : Alloc × Alloc :=
   let a1 := min (a / 2) c.m3
   let b1 := min (c1 / 2) (if many then c.m1 - a1 else c.m1 - (rvdSplit r).1)
@@ -147,9 +141,10 @@ def ackCsi (many : Bool) (c : Cap) (r a c1 : Nat) : Alloc × Alloc :=
     { ack := a - a1, csi1 := b2,
       csi2 := if many then c.m2 - (a - a1) - b2 else c.m2 - b2 })
 
+attribute [req "REQ-38212-6.2.7-045" "REQ-38212-6.2.7-046"] ackCsi
+
 /-- CSI part 1 and CSI part 2 only. -/
-@[req "REQ-38212-6.2.7-047" "REQ-38212-6.2.7-048" "REQ-38212-6.2.7-049"
-  "REQ-38212-6.2.7-050"]
+@[req "REQ-38212-6.2.7-048" "REQ-38212-6.2.7-049" "REQ-38212-6.2.7-050"]
 def csiOnly (c : Cap) (r c1 : Nat) : Alloc × Alloc :=
   let b1 := min (c1 / 2) (c.m1 - (rvdSplit r).1)
   ({ csi1 := b1, csi2 := c.m1 - b1 }, { csi1 := c1 - b1, csi2 := c.m2 - (c1 - b1) })
@@ -166,7 +161,6 @@ theorem ackCsi1_fills (c : Cap) (a c1 : Nat) (h : a + c1 = c.m1 + c.m2) (ha : a 
 /-- With more than two HARQ-ACK bits, hop 2 holds its HARQ-ACK and CSI part 1, and CSI part 2
 gets exactly the rest, when half of the HARQ-ACK fits in `M₃` and CSI part 2 gets at least one
 element. -/
-@[req "REQ-38212-6.2.7-045" "REQ-38212-6.2.7-046"]
 theorem ackCsi_fits (c : Cap) (r a c1 : Nat) (h : a + c1 < c.m1 + c.m2) (ha : a / 2 ≤ c.m3)
     (h3 : c.m3 ≤ c.m1) (h12 : c.m1 ≤ c.m2) :
     (ackCsi true c r a c1).2.ack + (ackCsi true c r a c1).2.csi1 ≤ c.m2 ∧

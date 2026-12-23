@@ -61,8 +61,7 @@ inductive Action where
 
 /-- The SCG MAC reset and the release of every RLC and BH RLC bearer of the
 SCG. -/
-@[req "REQ-38331-5.3.5.4-001" "REQ-38331-5.3.5.4-002" "REQ-38331-5.3.5.4-003"
-  "REQ-38331-5.3.5.4-004"]
+@[req "REQ-38331-5.3.5.4-002" "REQ-38331-5.3.5.4-003" "REQ-38331-5.3.5.4-004"]
 def releaseBearers (s : State) : State × List Action :=
   let r1 := CellGroup.releaseRlcBearers (s.scg.bearers.map (·.lcid)) s.scg
   let r2 := CellGroup.releaseBhChannels r1.1.bhChannels r1.1
@@ -198,7 +197,7 @@ def mrdcLtm (c : MrdcCtx) : List MrdcAction :=
 
 /-- MR-DC release (5.3.5.10): for an NR SCG, the SCG release of 5.3.5.4 and the
 related configurations; for an E-UTRA SCG, its release. -/
-@[req "REQ-38331-5.3.5.10-001" "REQ-38331-5.3.5.10-005" "REQ-38331-5.3.5.10-014"]
+@[req "REQ-38331-5.3.5.10-005" "REQ-38331-5.3.5.10-014"]
 def mrdcRelease (c : MrdcCtx) (s : State) : State × List MrdcAction :=
   if c.nrScg then
     let r := releaseScg c.trigger s

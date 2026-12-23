@@ -49,6 +49,8 @@ structure ScellConfig where
   firstBwpDormant : Bool := false
   /-- CSI logging is configured for the SCell. -/
   csiLogging : Bool := false
+  /-- PUCCH is configured on the SCell. -/
+  pucchConfigured : Bool := false
   deriving Repr, Inhabited
 
 /-- Inputs of the SCell entity. -/
@@ -74,7 +76,16 @@ inductive ScellInput where
 /-- Outputs. -/
 inductive ScellOutput where
   | indicateTrs
-  | normalOperation
+  /-- SRS transmissions on the SCell. -/
+  | srsTransmissions
+  /-- CSI reporting for the SCell. -/
+  | csiReporting
+  /-- PDCCH monitoring on the SCell. -/
+  | pdcchMonitoringOnScell
+  /-- PDCCH monitoring for the SCell. -/
+  | pdcchMonitoringForScell
+  /-- PUCCH transmissions on the SCell. -/
+  | pucchTransmissions
   /-- CSI logging for the SCell (part of normal SCell operation, if configured). -/
   | csiLogging
   | stopBwpInactivityTimer
@@ -113,6 +124,26 @@ def deactivate (s : ScellState) : ScellStep :=
     .clearConfiguredAssignmentsAndType2Grants, .clearSemiPersistentCsiPusch, .suspendCgType1,
     .flushHarq, .cancelConsistentLbtFailure, .abortRandomAccess])
 
+/-- The parts of normal SCell operation on an activated SCell: SRS transmissions, CSI reporting
+and PDCCH monitoring on and for the SCell. -/
+@[req "REQ-38321-5.9-004" "REQ-38321-5.9-005" "REQ-38321-5.9-007" "REQ-38321-5.9-008"]
+def scellNormalOperation : List ScellOutput :=
+  [.srsTransmissions, .csiReporting, .pdcchMonitoringOnScell, .pdcchMonitoringForScell]
+
+/-- Normal operation includes PUCCH transmissions on the SCell, if configured. -/
+@[req "REQ-38321-5.9-009"]
+def scellPucchOperation (cfg : ScellConfig) : List ScellOutput :=
+  if cfg.pucchConfigured then [.pucchTransmissions] else []
+
+/-- CSI is logged for an SCell only when it is activated and CSI logging is configured. -/
+@[req "REQ-38321-5.9-027"]
+def scellCsiLogging (activated configured : Bool) : Bool := activated && configured
+
+/-- Whether the PDCCH is monitored for scheduling multiple cells of a set of
+`MC-DCI-SetOfCells`: not when the set includes a deactivated SCell (`inSet`). -/
+@[req "REQ-38321-5.9-033"]
+def scellMonitorsMultiCellDci (activated inSet : Bool) : Bool := activated || !inSet
+
 /-- Actions on activation (clause 5.9). `wasDeactivated`: the SCell was
 deactivated before; `trs`: a TRS is indicated; `viaMacCe`: the activation is by
 an (Enhanced) SCell Activation/Deactivation MAC CE (not by `sCellState` at
@@ -122,9 +153,8 @@ SCell was deactivated before (or is activated at configuration); the
 grants Type 1 and the PHR trigger are done at every activation as long as the
 active DL BWP is not the dormant BWP. The activation indication to upper layers
 is given only for a MAC CE that activates a deactivated SCell. -/
-@[req "REQ-38321-5.9-003" "REQ-38321-5.9-004" "REQ-38321-5.9-005" "REQ-38321-5.9-007"
-  "REQ-38321-5.9-008" "REQ-38321-5.9-009" "REQ-38321-5.9-010" "REQ-38321-5.9-011"
-  "REQ-38321-5.9-012" "REQ-38321-5.9-013" "REQ-38321-5.9-014" "REQ-38321-5.9-006"]
+@[req "REQ-38321-5.9-003" "REQ-38321-5.9-010" "REQ-38321-5.9-011" "REQ-38321-5.9-012"
+  "REQ-38321-5.9-013" "REQ-38321-5.9-014" "REQ-38321-5.9-006"]
 def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe : Bool) :
     ScellStep :=
   let timer : List (TimerCmd ScellTimer) :=
@@ -136,7 +166,8 @@ def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe :
    (if wasDeactivated && trs then [ScellOutput.indicateTrs] else []) ++
    (if wasDeactivated then
       (if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer]
-       else [.normalOperation] ++ (if cfg.csiLogging then [ScellOutput.csiLogging] else [])) ++
+       else scellNormalOperation ++ scellPucchOperation cfg ++
+         (if cfg.csiLogging then [ScellOutput.csiLogging] else [])) ++
       [.activateFirstBwps]
     else []) ++
    (if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr]) ++
@@ -144,8 +175,7 @@ def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe :
     else []))
 
 /-- The handler. -/
-@[req "REQ-38321-5.9-001" "REQ-38321-5.9-002" "REQ-38321-5.9-024" "REQ-38321-5.9-034"
-  "REQ-38321-5.9-035"]
+@[req "REQ-38321-5.9-024" "REQ-38321-5.9-035"]
 def scellHandle (cfg : ScellConfig) (_ctx : TCtx ScellTimer) (s : ScellState) :
     TEvent ScellInput ScellTimer → ScellStep
   | .input .configuredActivated => activate cfg s true false false
@@ -167,9 +197,8 @@ def scellHandle (cfg : ScellConfig) (_ctx : TCtx ScellTimer) (s : ScellState) :
 configured behaviour of the active BWP when activated; when deactivated no SRS,
 CSI reporting or logging, UL-SCH, RACH, PDCCH monitoring (on and for the
 SCell, including multi-cell DCI) or PUCCH. -/
-@[req "REQ-38321-5.9-025" "REQ-38321-5.9-026" "REQ-38321-5.9-027" "REQ-38321-5.9-028"
-  "REQ-38321-5.9-029" "REQ-38321-5.9-030" "REQ-38321-5.9-031" "REQ-38321-5.9-032"
-  "REQ-38321-5.9-033"]
+@[req "REQ-38321-5.9-025" "REQ-38321-5.9-026" "REQ-38321-5.9-028" "REQ-38321-5.9-029"
+  "REQ-38321-5.9-030" "REQ-38321-5.9-031" "REQ-38321-5.9-032"]
 def scellBehavior (activated : Bool) (b : BwpBehavior) : BwpBehavior :=
   if activated then b
   else { ulSch := false, rach := false, pdcch := false, pucch := false, csi := false,

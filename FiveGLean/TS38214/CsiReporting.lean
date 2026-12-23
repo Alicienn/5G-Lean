@@ -287,13 +287,14 @@ def selectedResource (configured : List Nat) (cri : Nat) : Option Nat := configu
 
 /-- The channel and interference measurement resources the CSI parameters are derived from when
 CRI `k` is reported: the `(k+1)`-th entry of the channel set and, if configured, the `(k+1)`-th
-entry of the interference set. -/
+entry of the interference set. It applies to the report quantities with a CRI that the clause
+lists, except for the excluded codebook types, with more than one channel resource. -/
 @[req "REQ-38214-5.2.1.4.2-080"]
-def cmrImrForCri (channel : List Nat) (interference : Option (List Nat)) (cri : Nat) :
-    Option (Nat × Option Nat) :=
-  match channel[cri]? with
-  | none => none
-  | some c => some (c, interference.bind (·[cri]?))
+def cmrImrForCri (criReportQuantity excludedCodebook : Bool) (channel : List Nat)
+    (interference : Option (List Nat)) (cri : Nat) : Option (Nat × Option Nat) :=
+  if criReportQuantity && !excludedCodebook && decide (1 < channel.length) then
+    channel[cri]?.map fun c => (c, interference.bind (·[cri]?))
+  else none
 
 /-- The largest number of ports of each of `K_s` resources: 16 for two, 8 for more. -/
 @[req "REQ-38214-5.2.1.4.2-081" "REQ-38214-5.2.1.4.2-082"]
@@ -328,8 +329,8 @@ def reportedCriCount (typeII aperiodic capability : Bool) (m : Nat) (mr : Option
   match mr with
   | none => some m
   | some r =>
-    if aperiodic && capability && decide (r < m) && (r == 1 || (!typeII && r == 2)) then
-      some (m - r)
+    if !(aperiodic && capability) then some m
+    else if decide (r < m) && (r == 1 || (!typeII && r == 2)) then some (m - r)
     else none
 
 /-! ### Resource pairs -/

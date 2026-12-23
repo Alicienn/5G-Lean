@@ -28,7 +28,9 @@ structure DlPrsResource where
   numSymbols : Nat
   deriving DecidableEq, Repr
 
-/-- A DL PRS resource set. -/
+/-- A DL PRS resource set: one periodicity, slot offset and repetition configuration for all its
+resources. -/
+@[req "REQ-38214-5.1.6.5-028"]
 structure DlPrsSet where
   /-- `nr-DL-PRS-ResourceSetID`. -/
   id : Nat
@@ -131,7 +133,7 @@ theorem prsResource_unique (s : DlPrsSet) (h : prsResourceIdsOk s = true)
 
 /-- The slot of a resource is the set offset plus the resource offset, in the period;
 repetitions are `timeGap` slots apart. -/
-@[req "REQ-38214-5.1.6.5-032" "REQ-38214-5.1.6.5-058" "REQ-38214-5.1.6.5-028"]
+@[req "REQ-38214-5.1.6.5-032" "REQ-38214-5.1.6.5-058"]
 def prsResourceSlot (s : DlPrsSet) (r : DlPrsResource) (instance_ rep : Nat) : Nat :=
   instance_ * s.periodSlots + s.periodOffset + r.slotOffset + rep * (s.timeGap.getD 1)
 
@@ -375,11 +377,13 @@ def prsAngleUncertaintyOk (zenith : Bool) (range : Nat) : Bool :=
 def tegOk (margin : Int) (errors : List Int) : Bool :=
   errors.all fun a => errors.all fun b => decide (a - b ≤ margin)
 
-/-- At most 4 measurements with different DL PRS resources per TEG and `dl-PRS-ID`,
-and at most 8 TEGs for one resource. -/
+/-- Each measurement is `(TEG, dl-PRS-ID, DL PRS resource)`: the measurements of one UE TEG and one
+`dl-PRS-ID` are at most 4, each with a different resource. -/
 @[req "REQ-38214-5.1.6.5-156" "REQ-38214-5.1.6.5-163" "REQ-38214-5.1.6.5-166"
   "REQ-38214-5.1.6.5.3-006"]
-def tegMeasurementsOk (perTegPerId : List Nat) : Bool := perTegPerId.all (· ≤ 4)
+def tegMeasurementsOk (measurements : List (Nat × Nat × Nat)) : Bool :=
+  decide measurements.Nodup && measurements.all fun m =>
+    decide (measurements.countP (fun n => n.1 == m.1 && n.2.1 == m.2.1) ≤ 4)
 
 /-- A resource measured with different TEGs uses at most 8 of them. -/
 @[req "REQ-38214-5.1.6.5-168"]

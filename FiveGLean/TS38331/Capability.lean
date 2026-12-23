@@ -43,7 +43,7 @@ def container : Rat → Container
   | .utraFdd => ⟨.utraFdd, false, false, false⟩
 
 /-- One container per RAT asked for, in the order asked. -/
-@[req "REQ-38331-5.6.1.3-001" "REQ-38331-5.6.1.3-006" "REQ-38331-5.6.1.3-007"]
+@[req "REQ-38331-5.6.1.3-006" "REQ-38331-5.6.1.3-007"]
 def containers (asked : List Rat) (supported : Rat → Bool) : List Container :=
   (asked.filter supported).map container
 
@@ -111,7 +111,7 @@ def priority (f : Filter) (c : BandCombination) : Nat :=
 
 /-- The candidates: the combinations within the filter, those with the first
 listed band first. -/
-@[req "REQ-38331-5.6.1.4-002" "REQ-38331-5.6.1.4-005" "REQ-38331-5.6.1.4-006"]
+@[req "REQ-38331-5.6.1.4-005" "REQ-38331-5.6.1.4-006"]
 def candidates (f : Filter) (supported : List BandCombination) : List BandCombination :=
   (supported.filter (withinLimits f)).mergeSort fun a b => priority f a ≤ priority f b
 

@@ -20,12 +20,15 @@ open FiveGLean.Core FiveGLean.TS24501.Security FiveGLean.TS24501.MM
 #guard suciScheme {} == .protectedScheme
 #guard suciScheme { keyProvisioned := false } == .nullScheme
 #guard suciScheme { nullConfigured := true } == .nullScheme
-#guard suciScheme { emergencyNoGuti := true } == .nullScheme
+#guard suciScheme { emergencyRegistrationNeeded := true, usimValidAfterFailure := true } == .nullScheme
+#guard suciScheme { emergencyRegistrationNeeded := true } == .protectedScheme
+#guard suciScheme { emergencyDeregistrationNeeded := true } == .nullScheme
+#guard suciScheme { emergencyDeregistrationNeeded := true, validGuti := true } == .protectedScheme
 #guard suciScheme { emergencyIdentityRequest := true } == .nullScheme
 #guard suciScheme { snpnMode := true, nullConfigured := true, anonymousConfigured := true } == .anonymous
-#guard suciScheme { snpnMode := true, nullConfigured := true, anonymousConfigured := true, emergencyNoGuti := true } == .nullScheme
+#guard suciScheme { snpnMode := true, nullConfigured := true, anonymousConfigured := true, emergencyRegistrationNeeded := true } == .nullScheme
 #guard suciScheme { snpnMode := true, onboarding := true, keyProvisioned := false } == .nullScheme
-#guard suciScheme { snpnMode := true, onboarding := true, emergencyNoGuti := true } == .protectedScheme
+#guard suciScheme { snpnMode := true, onboarding := true, emergencyDeregistrationNeeded := true } == .protectedScheme
 #guard Device.suciScheme (.rgForAun3 false) {} == some .nullScheme
 #guard Device.suciScheme (.rgForAun3 true) {} == none
 #guard Device.suciScheme .wagfForN5gc {} == some .nullScheme
@@ -48,12 +51,14 @@ open FiveGLean.Core FiveGLean.TS24501.Security FiveGLean.TS24501.MM
 #guard includesMacPei { isRg := true } .emergencyRegistration == false
 #guard includesMacPei {} .identityResponse == false
 #guard includesMacPei { device := .wagfForN5gc } .identityResponse == false
-#guard macAddressValid true .cableModem == true
-#guard macAddressValid true .manufacturerPermanent == false
+#guard macAddressValid .crg .cableModem == true
+#guard macAddressValid .crg .manufacturerPermanent == false
+#guard macAddressValid .fnRg .other == false
 #guard peisSeparate [(1, [1]), (2, [2])] == true
 #guard peisSeparate [(1, [1]), (2, [1])] == false
-#guard peiFor [(1, [9])] 1 [7] == [9]
-#guard peiFor [(1, [9])] 2 [7] == [7]
+#guard peiFor [(1, [9])] 1 [7] == some [9]
+#guard peiFor [(1, [9])] 2 [7] == some [7]
+#guard peiFor [(1, [9])] 2 [9] == none
 #guard peiUsable [(1, [9])] 2 [9] == false
 #guard peiUsable [(1, [9])] 1 [9] == true
 
@@ -140,10 +145,10 @@ def req1 : MicoRequest := { mico := true, activeTime := some 5, requestedT3512 :
 #guard nonThreeGppTimersOk 10 6 == true
 #guard nonThreeGppTimersOk 6 6 == false
 #guard (T3502St.onAccept {} (some 30)).value == some 30
-#guard ((T3502St.onReject {} (some 30) true).onNewPlmn).value == none
-#guard (T3502St.onReject {} (some 30) false).value == none
-#guard (T3502St.onReject { value := some 50 } (some 30) false).value == none
-#guard (T3502St.onReject { value := some 50 } none false).value == some 50
+#guard ((T3502St.onRejectOrNewNetwork {} (.reject (some 30) true)).onRejectOrNewNetwork .newNetwork).value == none
+#guard (T3502St.onRejectOrNewNetwork {} (.reject (some 30) false)).value == none
+#guard (T3502St.onRejectOrNewNetwork { value := some 50 } (.reject (some 30) false)).value == none
+#guard (T3502St.onRejectOrNewNetwork { value := some 50 } (.reject none false)).value == some 50
 #guard (T3502St.current {} 720) == 720
 
 /-! ## Congestion control -/

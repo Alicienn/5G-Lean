@@ -210,7 +210,7 @@ theorem applyPrecedence_not_executed (r : Receiver) (isEI : Bool) (v : Verdict)
   split
   · exact h
   · split
-    · rfl
+    · exact h
     · split
       · rfl
       · exact h

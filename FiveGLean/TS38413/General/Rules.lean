@@ -26,7 +26,6 @@ open FiveGLean.Spec FiveGLean.Core
 /-- A rule on the behaviour of the originating node is a function of what is visible at the
 interface: the sequence of NGAP messages exchanged, nothing of the node's internal state. By
 its type, such a rule cannot depend on invisible information. -/
-@[req "REQ-38413-4.1-001"]
 structure OriginatorRule where
   name : String
   /-- Whether the observed trace (oldest message first) respects the rule. -/
@@ -55,10 +54,12 @@ inductive Obligation where
 
 /-- What the receiving node does with functionality Y requested in a request. -/
 inductive Decision where
+  /-- The condition of the procedure text does not hold: Y is not asked for. -/
+  | notRequired
   /-- Y is performed. -/
   | perform
   /-- The message used to report the unsuccessful outcome is sent, with a cause. -/
-  | reportUnsuccessful
+  | reportUnsuccessful (cause : Cause)
   /-- The procedure is executed without Y, the requesting node is told. -/
   | proceedInforming
   /-- The procedure is executed without Y, the requesting node is not told. -/
@@ -69,35 +70,35 @@ inductive Decision where
 
 /-- The receiving node supports procedure X and the procedure text asks it to perform Y under a
 condition `cond`. `supportsY`: the node implements Y; `canPerformY`: Y can be performed now;
-`inform`: the node chooses to tell the requesting node about a not supported function. -/
-@[req "REQ-38413-4.1-002" "REQ-38413-4.1-003" "REQ-38413-4.1-004" "REQ-38413-4.1-005"
-  "REQ-38413-4.1-006" "REQ-38413-4.1-007"]
-def decideFunctionality (cls : EPClass) (ob : Obligation) (cond supportsY canPerformY inform : Bool) :
-    Decision :=
-  if !cond then .perform
+`inform`: the node chooses to tell the requesting node about a not supported function;
+`cause`: the appropriate cause value of an unsuccessful outcome. -/
+@[req "REQ-38413-4.1-003" "REQ-38413-4.1-004" "REQ-38413-4.1-006" "REQ-38413-4.1-007"]
+def decideFunctionality (cls : EPClass) (ob : Obligation) (cond supportsY canPerformY inform : Bool)
+    (cause : Cause) : Decision :=
+  if !cond then .notRequired
   else match ob with
     | .shall =>
         if canPerformY then .perform
         else match cls with
-          | .class1 => .reportUnsuccessful
+          | .class1 => .reportUnsuccessful cause
           | .class2 => .skipLocally
     | .shallIfSupported =>
         if supportsY then
           (if canPerformY then .perform
            else match cls with
-             | .class1 => .reportUnsuccessful
+             | .class1 => .reportUnsuccessful cause
              | .class2 => .skipLocally)
         else if inform then .proceedInforming else .proceedSilently
 
 /-- A class 1 request with a "shall" function that cannot be performed is answered with the
 unsuccessful outcome message. -/
-theorem shall_class1_unsuccessful (cond : Bool) (hc : cond = true) (s i : Bool) :
-    decideFunctionality .class1 .shall cond s false i = .reportUnsuccessful := by
+theorem shall_class1_unsuccessful (cond : Bool) (hc : cond = true) (s i : Bool) (c : Cause) :
+    decideFunctionality .class1 .shall cond s false i c = .reportUnsuccessful c := by
   subst hc; simp [decideFunctionality]
 
 /-- A "shall, if supported" function that is not supported never makes the procedure fail. -/
-theorem shallIfSupported_unsupported_proceeds (cls : EPClass) (c p i : Bool) :
-    decideFunctionality cls .shallIfSupported c false p i ≠ .reportUnsuccessful := by
+theorem shallIfSupported_unsupported_proceeds (cls : EPClass) (c p i : Bool) (x y : Cause) :
+    decideFunctionality cls .shallIfSupported c false p i x ≠ .reportUnsuccessful y := by
   unfold decideFunctionality
   cases c <;> cases i <;> simp
 
@@ -212,12 +213,6 @@ def mandatoryIncluded (p : Presence) (included : Bool) : Bool :=
   | .mandatory => included
   | _ => true
 
-@[req "REQ-38413-9.1.1-002"]
-def optionalFree (p : Presence) (_included : Bool) : Bool :=
-  match p with
-  | .optional => true
-  | _ => true
-
 @[req "REQ-38413-9.1.1-003"]
 def conditionalOnlyIfSatisfied (p : Presence) (cond included : Bool) : Bool :=
   match p with
@@ -240,22 +235,23 @@ def conditionalRequiredWhenSatisfied (p : Presence) (cond included : Bool) : Boo
 
 /-- The presence column holds for an IE. -/
 def presenceOk (p : Presence) (cond included : Bool) : Bool :=
-  mandatoryIncluded p included && optionalFree p included &&
+  mandatoryIncluded p included &&
   conditionalOnlyIfSatisfied p cond included && conditionalOtherwiseExcluded p cond included &&
   conditionalRequiredWhenSatisfied p cond included
 
 theorem presenceOk_mandatory (cond included : Bool) :
     presenceOk .mandatory cond included = included := by
-  cases included <;> simp [presenceOk, mandatoryIncluded, optionalFree,
+  cases included <;> simp [presenceOk, mandatoryIncluded,
     conditionalOnlyIfSatisfied, conditionalOtherwiseExcluded, conditionalRequiredWhenSatisfied]
 
+@[req "REQ-38413-9.1.1-002"]
 theorem presenceOk_optional (cond included : Bool) : presenceOk .optional cond included = true := by
-  simp [presenceOk, mandatoryIncluded, optionalFree, conditionalOnlyIfSatisfied,
+  simp [presenceOk, mandatoryIncluded, conditionalOnlyIfSatisfied,
     conditionalOtherwiseExcluded, conditionalRequiredWhenSatisfied]
 
 theorem presenceOk_conditional (cond included : Bool) :
     presenceOk .conditional cond included = (included == cond) := by
-  cases cond <;> cases included <;> simp [presenceOk, mandatoryIncluded, optionalFree,
+  cases cond <;> cases included <;> simp [presenceOk, mandatoryIncluded,
     conditionalOnlyIfSatisfied, conditionalOtherwiseExcluded, conditionalRequiredWhenSatisfied]
 
 /-- The message satisfies the presence column of its definition. -/

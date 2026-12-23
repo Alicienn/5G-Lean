@@ -164,7 +164,8 @@ def smallData (s : Suspend) : List Act :=
     (s.sdtDrbs.map (fun d => .apply s!"SDT on DRB {d}")
       ++ when_ s.sdtSrb2 [.apply "SDT on SRB2"]
       ++ s.rlcBearers.map (fun b => .reestablish s!"RLC bearer {b}")
-      ++ [.apply "PDCP SDU discard on SRB1 and SRB2"])
+      ++ .apply "PDCP SDU discard on SRB1"
+        :: when_ s.sdtSrb2 [.apply "PDCP SDU discard on SRB2"])
 
 @[req "REQ-38331-5.3.8.3-037" "REQ-38331-5.3.8.3-038" "REQ-38331-5.3.8.3-039"
   "REQ-38331-5.3.8.3-040"]
@@ -473,7 +474,8 @@ private theorem exits_idle (c : IdleConfig) : (idleMeasurements c).countP Act.is
 private theorem exits_smallData (s : Suspend) : (smallData s).countP Act.isExit = 0 := by
   unfold smallData
   refine countP_when _ _ ?_
-  simp [List.countP_eq_zero, Act.isExit, when_]
+  obtain ⟨_, a, _, _, _, _, _, _⟩ := s
+  cases a <;> simp [List.countP_eq_zero, Act.isExit, when_]
 
 private theorem exits_resources (s : Suspend) :
     (resources s ++ preconfiguredAreas s).countP Act.isExit = 0 := by

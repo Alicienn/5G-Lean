@@ -141,9 +141,9 @@ theorem lbtOnFailure_state (cfg : LbtConfig) (s : LbtState) (h : cfg.maxCount �
   by_cases hm : s.activeBwp ∈ s.triggered <;> simp [hm]
 
 /-- The handler. -/
-@[req "REQ-38321-5.21.2-002" "REQ-38321-5.21.2-003" "REQ-38321-5.21.2-004" "REQ-38321-5.21.2-005"
-  "REQ-38321-5.21.2-006" "REQ-38321-5.21.2-007" "REQ-38321-5.21.2-008" "REQ-38321-5.21.2-009"
-  "REQ-38321-5.21.2-010" "REQ-38321-5.21.2-015" "REQ-38321-5.21.2-016" "REQ-38321-5.21.2-017"]
+@[req "REQ-38321-5.21.2-003" "REQ-38321-5.21.2-004" "REQ-38321-5.21.2-005" "REQ-38321-5.21.2-006"
+  "REQ-38321-5.21.2-007" "REQ-38321-5.21.2-008" "REQ-38321-5.21.2-009" "REQ-38321-5.21.2-010"
+  "REQ-38321-5.21.2-015" "REQ-38321-5.21.2-016" "REQ-38321-5.21.2-017"]
 def lbtHandle (cfg : LbtConfig) (_ : TCtx LbtTimer) (s : LbtState) :
     TEvent LbtInput LbtTimer → LbtState × List (TimerCmd LbtTimer) × List LbtOutput
   | .input .lbtFailure => lbtOnFailure cfg s
@@ -266,7 +266,7 @@ logical channel prioritization; `scellTriggered`: triggered and not cancelled in
 SCell; `healthyFits`: such resources are available in a Serving Cell for which consistent LBT
 failure has not been triggered. With only the SpCell failed and no room, nothing is generated and
 no scheduling request is triggered (the SpCell recovers by Random Access). -/
-@[req "REQ-38321-5.21.2-011" "REQ-38321-5.21.2-012" "REQ-38321-5.21.2-013" "REQ-38321-5.21.2-014"]
+@[req "REQ-38321-5.21.2-012" "REQ-38321-5.21.2-013" "REQ-38321-5.21.2-014"]
 def lbtCeDecision (spTriggered spFits scellTriggered healthyFits : Bool) : Option LbtCeAction :=
   if spTriggered && spFits then some .generateCe
   else if scellTriggered then (if healthyFits then some .generateCe else some .triggerSr)
