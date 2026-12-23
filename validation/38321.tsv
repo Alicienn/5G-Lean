@@ -2984,3 +2984,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-056	FiveGLean.TS38321.mcDlPdcchS
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-057	FiveGLean.TS38321.mcDlPdcchStopRetxCmds	2f4be87907ba430c	12d033a2e1b7e9d0	035bff63d6631537	.stop (.retxUni h)
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-021	FiveGLean.TS38321.mbsShouldMonitorOccasion	0a15bf3b1d755f20	0c3a6ce2f2a2b67f	5b2bcb766b29cf0f	c.mode == .multicastUnicastDrx
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-042	FiveGLean.TS38321.mbsCycleStart	ef1d4b519c5b1d79	344af4d45b1eef0a	57bc9c7c62524833	.start .slotOffsetPtm c.slotOffset
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.7-058	FiveGLean.TS38321.mbsNewTxCmds	f44a2fe8f11ad073	39ab10b95707230a	8d9d79d48c6b896f	if mbsActiveTime c ts then [.start .inactivityPtm c.inactivityTicks]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-017	FiveGLean.TS38321.l1ApplyLeaveTrigger	7e3316a59d839023	7269d8b91ff6b67c	b70ebd73632bc7b7	if cfg.reportOnLeave then s.addTrig .leave else s
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.35.3.1-018	FiveGLean.TS38321.l1OnTimerExpiry	7e3316a59d839023	a3e9eb146db3805d	2876442c37746c0f	s.addTrig .periodic
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.21.2-013	FiveGLean.TS38321.lbtCeDecision	f29c8dd63626b7ef	51924604d46c7c2a	363f76c68c551e47	else if scellTriggered then (if healthyFits then some .generateCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.18.35-009	FiveGLean.TS38321.onLtmCellSwitch	5d2979c85505590a	2cdf5272c66ae92e	d7d187535d54595b	else if ctx.ueBasedTaMeasured then [.processMeasuredTa, .rachLessOngoing] ++ skip
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.36.3-012	FiveGLean.TS38321.cltmL1NoStoredTa	09284f61d35b5858	afd6a6af01335bba	a6d5a1cd9297ae4b	.rachLess .measured (some c.l1Rs)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.6-006	FiveGLean.TS38321.phrMultiHeadroomTwoPhr	3a88b86265741356	f47f9342bf4fbffc	69d4ef19d48bee43	if c.mtrpType1Reporting then [.type1Two]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.6-015	FiveGLean.TS38321.phrMultiHeadroom	e95424b41cee61e2	b55d329c31e2e1d7	dcc3e7dc259c83a3	else [.type1OrType3]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.6-043	FiveGLean.TS38321.phrSingleStdPcmaxMpe	835abf780a2dfcae	972604d8bd3a1c95	75fb5e3baf51c9ef	if c.mpeReportingFr2 && x.fr2 then [.mpe]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.6-044	FiveGLean.TS38321.phrSingleStdExt	14c63c1619d61ef7	e80642d843d9380d	64f1dfc935a04137	if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.6-045	FiveGLean.TS38321.phrSingleStdExt	f883d59e97392374	e80642d843d9380d	64f1dfc935a04137	if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-030	FiveGLean.TS38321.ctrIncrement	3b9a389b11ea76a3	f973334eb192e045	786b968683e31eaf	preambleTransmissionCounter := v.preambleTransmissionCounter + 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-031	FiveGLean.TS38321.ctrIncrement	e8c75229167a12c0	f973334eb192e045	786b968683e31eaf	onSpCell && decide (v'.preambleTransmissionCounter = v.transMax + 1)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.6-002	FiveGLean.TS38321.complete	39f79d9dd0575243	6fbf3eedf093bb28	199cb882c7a16d9b	.discardCfraResources true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.6-003	FiveGLean.TS38321.complete	6e7fdf7e0ab5dfe7	6fbf3eedf093bb28	199cb882c7a16d9b	.flushHarqMsg3, .flushHarqMsgA
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-021	FiveGLean.TS38321.firstTxIndications	9f1c8b3ef949a7ab	ea2e01e336172b39	0e46b61842552123	if !s.facts.ccchInitiated then [.includeCRntiCe]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-022	FiveGLean.TS38321.firstTxIndications	46c9e4d7db9c3e86	ea2e01e336172b39	0e46b61842552123	.includeBfrCe s.init.anyCellTwoBfdSets
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-023	FiveGLean.TS38321.firstTxIndications	a00e959ddeed7dda	ea2e01e336172b39	0e46b61842552123	.includeBfrCe s.init.anyCellTwoBfdSets
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-024	FiveGLean.TS38321.firstTxIndications	46c9e4d7db9c3e86	ea2e01e336172b39	0e46b61842552123	s.trig == .bfrBothSets then [.includeBfrCe true]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-002	FiveGLean.TS38321.powerRampingCounterNext	e8e672ee84a8edd4	0c24a109dabc7aab	f67199cde7dcd52f	if powerRampingInc4 s rs then s.v.powerRampingCounter + 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-003	FiveGLean.TS38321.powerRampingCounterNext	e8e672ee84a8edd4	0c24a109dabc7aab	f67199cde7dcd52f	if powerRampingInc4 s rs then s.v.powerRampingCounter + 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.2-058	FiveGLean.TS38321.msgAGrantDelivery	ded74e65bf4cda20	fbabb962e15cad52	5be26fc7ac99d487	(msgAGrant f contentionBased group preamble prachSlot).toList.map RaOutput.deliverMsgAGrant
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-025	FiveGLean.TS38321.transmit2Step	01ef4e84e0f19f28	87c244ce9b6cf7bf	b278e9fd17a5a037	if first then [.storeMsgABuffer]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.1.3-026	FiveGLean.TS38321.transmit2Step	b0785ffdad737249	87c244ce9b6cf7bf	b278e9fd17a5a037	msgbRnti o.sId o.tId o.fId v2.carrier.id
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.1.3-027	FiveGLean.TS38321.transmit2Step	eeafdbbe0335289d	87c244ce9b6cf7bf	b278e9fd17a5a037	The instruction of the sentence uses msgA-PreambleReceivedTargetPower, which the output of the model does not carry.
