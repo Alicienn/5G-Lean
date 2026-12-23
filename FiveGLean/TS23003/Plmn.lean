@@ -266,6 +266,7 @@ structure Nid where
 namespace Nid
 
 /-- The assignment mode of the NID. -/
+@[req "REQ-23003-12.7.3-002"]
 def assignmentMode (n : Nid) : NidAssignmentMode := NidAssignmentMode.ofCode n.mode
 
 /-- The NID as 11 lower-case hexadecimal digits. -/
@@ -320,7 +321,7 @@ structure SnpnId where
   deriving DecidableEq, Repr
 
 /-- Group ID for Network Selection: MCC, MNC and a 44-bit NID. -/
-@[req "REQ-23003-12.7.3-001" "REQ-23003-12.7.3-002"]
+@[req "REQ-23003-12.7.3-001"]
 abbrev Gin := SnpnId
 
 /-! ## Home Network Domain (clause 28.2) -/
@@ -331,9 +332,15 @@ def homeNetworkDomain (p : PlmnId) : List Char :=
   "5gc.".toList ++ p.labels ++ ".3gppnetwork.org".toList
 
 /-- `5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-28.2-003" "REQ-23003-28.2-004"]
+@[req "REQ-23003-28.2-004"]
 def snpnHomeNetworkDomain (s : SnpnId) : List Char :=
   "5gc.nid".toList ++ s.nid.toChars ++ ".".toList ++ s.plmn.labels ++ ".3gppnetwork.org".toList
+
+/-- The Home Network Domain of an SNPN used by an NF: the one pre-configured in
+the NF if there is one, otherwise the structured one. -/
+@[req "REQ-23003-28.2-003"]
+def snpnHomeNetworkDomainFor (preconfigured : Option (List Char)) (s : SnpnId) : List Char :=
+  preconfigured.getD (snpnHomeNetworkDomain s)
 
 /-- The example of clause 28.2: MCC 345, MNC 12. -/
 example : String.ofList (homeNetworkDomain ⟨⟨3, 4, 5⟩, .two 1 2⟩) =

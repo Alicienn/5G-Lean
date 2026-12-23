@@ -57,7 +57,7 @@ open Aiot
 /-- The Version ID is the one configured in the UCMF (the argument of the
 network-assigned form), present only for a Type Field of 1, written on two
 hexadecimal digits. -/
-@[req "REQ-23003-29.2-010" "REQ-23003-29.2-011" "REQ-23003-29.2-012"]
+@[req "REQ-23003-29.2-011" "REQ-23003-29.2-012"]
 theorem versionId_element (v : Fin (2 ^ 8)) (r : Fin (2 ^ 44)) (x : UeRadioCapId) :
     (UeRadioCapId.network v r).versionId? = some v ∧
       (x.versionId?.isSome = true → x.typeField = .network) ∧
@@ -66,7 +66,7 @@ theorem versionId_element (v : Fin (2 ^ 8)) (r : Fin (2 ^ 44)) (x : UeRadioCapId
 
 /-- The Radio Configuration Identifier identifies the radio configuration and is
 written on eleven hexadecimal digits. -/
-@[req "REQ-23003-29.2-013" "REQ-23003-29.2-014"]
+@[req "REQ-23003-29.2-014"]
 theorem rci_element (v : Fin (2 ^ 8)) (r : Fin (2 ^ 44)) :
     (UeRadioCapId.network v r).rci = r ∧ (hexFixed 11 r.val).length = 11 :=
   ⟨rfl, hexFixed_length _ _⟩

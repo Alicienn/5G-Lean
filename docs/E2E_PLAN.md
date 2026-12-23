@@ -23,7 +23,8 @@ Found while preparing this plan:
 | No NGAP message built by a machine was ever encoded | Closed for the PDU session lists (`InteropHarness/Builders.lean`); it found four builders that could not be encoded, now fixed |
 | The PDU Session Resource machines take an abstract transfer codec; only toy codecs exist | Open |
 | The NAS authentication and security mode control machines were never driven by decoded NAS messages | Closed: `InteropHarness/Endpoints.lean` |
-| The registration, service request and 5GSM state machines are never driven by decoded NAS messages | Open |
+| REGISTRATION ACCEPT and PDU SESSION ESTABLISHMENT ACCEPT never reached the UE machines as octets | Closed: `InteropHarness/Sessions.lean` |
+| The AMF and SMF sides of registration and session establishment, service request, release and deregistration machines are never driven by decoded NAS messages | Open |
 | SBI messages are read as JSON by the harness; no model of the SBI services is run | Open |
 | RRC is absent from every composition | Open |
 

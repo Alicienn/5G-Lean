@@ -49,14 +49,12 @@ open FiveGLean.Core FiveGLean.TS24501.Security FiveGLean.TS24501.MM
 
 /-- An IDENTITY REQUEST that the UE processes without secure exchange asks for the
 SUCI only, so the UE discloses nothing else before security is activated. -/
-@[req "REQ-24501-4.4.4.2-002"]
 theorem ue_unprotected_identity_only_suci (v : MsgView) (h : ueMayProcessUnprotected v = true)
     (hk : v.kind = .identityRequest) : v.identitySuci = true := by
   simpa [ueMayProcessUnprotected, hk] using h
 
 /-- A DEREGISTRATION ACCEPT answering a switch-off de-registration is never processed
 without integrity protection. -/
-@[req "REQ-24501-4.4.4.2-007"]
 theorem ueMayProcessUnprotected_no_dereg_switchoff (v : MsgView) (hk : v.kind = .deregistrationAccept)
     (hs : v.forSwitchOff = true) : ueMayProcessUnprotected v = false := by
   simp [ueMayProcessUnprotected, hk, hs]
@@ -165,7 +163,6 @@ theorem auth_reject_saturated (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm)
 /-- A message of a kind that clause 4.4.4.2 does not name (REGISTRATION ACCEPT,
 CONFIGURATION UPDATE COMMAND, ...) is not processed by the UE before secure exchange
 of NAS messages: the 5G-GUTI cannot be assigned by an unprotected message. -/
-@[req "REQ-24501-4.4.4.2-002"]
 theorem ueMayProcessUnprotected_other (v : MsgView) (hk : v.kind = .other) :
     ueMayProcessUnprotected v = false := by
   simp [ueMayProcessUnprotected, hk]

@@ -1117,7 +1117,6 @@ def nrfTarget (home : PlmnId) (known : PlmnId → Option (List Char)) : NrfOp �
   | .discover t => (known t).getD (nrfFqdn t)
 
 /-- The vNSSF reaches the hNSSF at the NSSF FQDN of the home PLMN (clause 28.3.2.4.1). -/
-@[req "REQ-23003-28.3.2.4.1-001"]
 def nssfRoamingTarget (hplmn : PlmnId) : List Char := nssfFqdn hplmn
 
 /-- An API root (TS 29.501): scheme `https`, an authority, an optional port and an
@@ -1167,7 +1166,7 @@ theorem parseDerived?_toChars (a : List Char) :
 
 /-- The API root of the hNRF services. -/
 @[req "REQ-23003-28.3.2.3.3-001" "REQ-23003-28.3.2.3.3-002" "REQ-23003-28.3.2.3.3-003"
-  "REQ-23003-28.3.2.3.3-004" "REQ-23003-28.3.2.3.3-005"]
+  "REQ-23003-28.3.2.3.3-004" "REQ-23003-28.3.2.3.3-005" "REQ-23003-28.3.2.3.1-003"]
 def nrfApiRoot (p : PlmnId) : ApiRoot := derivedApiRoot (nrfFqdn p)
 
 /-- The API root of the hNSSF services. -/
@@ -1200,7 +1199,8 @@ theorem apiRoot_example :
 
 /-- `<AMF-id>.amf.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, with an `<AMF-id>` of at
 least one label. -/
-@[req "REQ-23003-28.3.2.5-002" "REQ-23003-28.3.2.5-003" "REQ-23003-28.3.2.5-005"]
+@[req "REQ-23003-28.3.2.5-002" "REQ-23003-28.3.2.5-003" "REQ-23003-28.3.2.5-005"
+  "REQ-23003-28.3.2.5-004"]
 def amfNameFqdn (id : Labels) (p : PlmnId) : List Char :=
   homePlmn.print (id.labels ++ [lit "amf"]) p
 
@@ -1248,7 +1248,7 @@ theorem amfNameFqdn_isDomainName (id : Labels) (p : PlmnId)
 
 /-- The 5GS TAI FQDN. -/
 @[req "REQ-23003-28.3.2.6-001" "REQ-23003-28.3.2.6-002" "REQ-23003-28.3.2.6-003"
-  "REQ-23003-28.3.2.6-004"]
+  "REQ-23003-28.3.2.6-004" "REQ-23003-28.3.2.6-005" "REQ-23003-28.3.2.6-006"]
 def taiFqdn (t : PlmnTac 24) : List Char := tai5gs.print [] t
 
 theorem parseTaiFqdn (t : PlmnTac 24) :
@@ -1270,7 +1270,8 @@ theorem taiFqdn_isDomainName (t : PlmnTac 24) : isDomainName (taiFqdn t) = true 
 def amfSetSubdomain (p : PlmnId) : List Char := lit "amfset" ++ '.' :: homeNetworkDomain p
 
 /-- The AMF Set FQDN of a PLMN. -/
-@[req "REQ-23003-28.3.2.7-002"]
+@[req "REQ-23003-28.3.2.7-002" "REQ-23003-28.3.2.7-003" "REQ-23003-28.3.2.7-004"
+  "REQ-23003-28.3.2.7-005"]
 def amfSetFqdn (k : AmfSetKey PlmnId) : List Char := amfSetPlmn.print [] k
 
 /-- The AMF Set FQDN of an SNPN with a NID. -/
@@ -1280,7 +1281,7 @@ def amfSetFqdnSnpn (k : AmfSetKey SnpnId) : List Char := amfSetSnpn.print [] k
 
 /-- An AMF Set of an SNPN identified by an SNPN domain name pre-configured in the NF:
 `set<AMF Set Id>.region<AMF Region Id>.amfset.<SNPN domain name>`. -/
-@[req "REQ-23003-28.3.2.7-006" "REQ-23003-28.3.2.7-007" "REQ-23003-28.3.2.7-008"]
+@[req "REQ-23003-28.3.2.7-006" "REQ-23003-28.3.2.7-007"]
 def amfSetFqdnDomain (setId : AmfSetId) (region : AmfRegionId) (dom : Labels) : List Char :=
   joinDots ([hexLabel "set" 3 setId.val, hexLabel "region" 2 region.val, lit "amfset"] ++ dom.labels)
 
@@ -1315,7 +1316,8 @@ theorem parseAmfSetFqdnDomain?_amfSetFqdnDomain (setId : AmfSetId) (region : Amf
   simp [e1, e2, Labels.ofLabels?_labels]
 
 /-- The AMF Instance FQDN. -/
-@[req "REQ-23003-28.3.2.8-002"]
+@[req "REQ-23003-28.3.2.8-002" "REQ-23003-28.3.2.8-003" "REQ-23003-28.3.2.8-004"
+  "REQ-23003-28.3.2.8-005"]
 def amfInstanceFqdn (k : AmfInstanceKey) : List Char := amfInstance.print [] k
 
 /-- The AMF Instance FQDN uniquely identifies an AMF instance. -/
@@ -1349,7 +1351,7 @@ theorem amfInstanceFqdn_isDomainName (k : AmfInstanceKey) :
 /-! ## SMF Set FQDN (clause 28.3.2.9) -/
 
 /-- The SMF Set FQDN of a PLMN: `set<Set Id>.smfset.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-@[req "REQ-23003-28.3.2.9-002" "REQ-23003-28.3.2.9-001"]
+@[req "REQ-23003-28.3.2.9-002" "REQ-23003-28.3.2.9-001" "REQ-23003-28.3.2.9-003"]
 def smfSetFqdn (k : SmfSetKey PlmnId) : List Char := smfSetPlmn.print [] k
 
 /-- The SMF Set FQDN of an SNPN with a NID. -/
@@ -1358,7 +1360,7 @@ def smfSetFqdnSnpn (k : SmfSetKey SnpnId) : List Char := smfSetSnpn.print [] k
 
 /-- The SMF Set FQDN of an SNPN identified by a pre-configured SNPN domain name:
 `set<Set Id>.smfset.<SNPN domain name>`. -/
-@[req "REQ-23003-28.3.2.9-004" "REQ-23003-28.3.2.9-005" "REQ-23003-28.3.2.9-006"]
+@[req "REQ-23003-28.3.2.9-004"]
 def smfSetFqdnDomain (k : SmfSetKey Labels) : List Char :=
   joinDots ([lit "set" ++ k.setId, lit "smfset"] ++ k.net.labels)
 
@@ -1406,7 +1408,7 @@ theorem smfSetFqdnSnpn_isDomainName (k : SmfSetKey SnpnId) :
 
 /-- `<label(s) assigned by a PLMN>.smsf.5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, used as
 the Diameter identity of an SMSF. -/
-@[req "REQ-23003-28.3.2.10-001" "REQ-23003-28.3.2.10-002" "REQ-23003-28.3.2.10-003"]
+@[req "REQ-23003-28.3.2.10-001" "REQ-23003-28.3.2.10-002"]
 def smsfFqdn (ids : Labels) (p : PlmnId) : List Char :=
   homePlmn.print (ids.labels ++ [lit "smsf"]) p
 
@@ -1429,7 +1431,8 @@ theorem parseSmsfFqdn?_smsfFqdn (ids : Labels) (p : PlmnId) :
   homePlmn.parseIdKw?_print "smsf" (by decide) ids p
 
 /-- The 5G DDNMF FQDN. -/
-@[req "REQ-23003-28.3.2.11-001" "REQ-23003-28.3.2.11-002" "REQ-23003-28.3.2.11-003"]
+@[req "REQ-23003-28.3.2.11-001" "REQ-23003-28.3.2.11-002" "REQ-23003-28.3.2.11-003"
+  "REQ-23003-28.3.2.11-004"]
 def ddnmfFqdn (p : PlmnId) : List Char := ddnmf.print [] p
 
 theorem parseDdnmfFqdn (p : PlmnId) :
@@ -1446,8 +1449,6 @@ theorem ddnmfFqdn_isDomainName (p : PlmnId) : isDomainName (ddnmfFqdn p) = true 
 /-- Every FQDN of this module that codes an MNC pads a two digit MNC to three digits
 (`mnc012` for MNC 12): requirements on the three digit coding of the MNC in the 5G
 DDNMF, AMF Name, TAI, AMF Set, AMF Instance, SMF Set and N3IWF FQDNs. -/
-@[req "REQ-23003-28.3.2.11-004" "REQ-23003-28.3.2.5-004" "REQ-23003-28.3.2.6-005"
-  "REQ-23003-28.3.2.7-003" "REQ-23003-28.3.2.8-003" "REQ-23003-28.3.2.9-003"]
 theorem mnc_three_digit_coding (a b : Digit) :
     mncLabel (.two a b) = lit "mnc" ++ digitsToChars [0, a, b] ∧
     (mncLabel (.two a b)).length = 6 :=
@@ -1456,8 +1457,6 @@ theorem mnc_three_digit_coding (a b : Digit) :
 /-- Hexadecimal fields (TAC bytes, AMF Set Id, AMF Region Id, AMF Pointer) are
 printed with a fixed number of digits, shorter values get `0` digits inserted at the
 left side. -/
-@[req "REQ-23003-28.3.2.6-006" "REQ-23003-28.3.2.7-004" "REQ-23003-28.3.2.7-005"
-  "REQ-23003-28.3.2.8-004" "REQ-23003-28.3.2.8-005"]
 theorem hex_fields_fixed_width :
     (∀ n, (hexFixed 2 n).length = 2) ∧ (∀ n, (hexFixed 3 n).length = 3) ∧
     hexFixed 2 1 = ['0', '1'] ∧ hexFixed 3 1 = ['0', '0', '1'] :=
@@ -1575,7 +1574,6 @@ theorem nodeZone_eq (p : PlmnId) : nodeZone p = "node.".toList ++ homeNetworkDom
   simp [joinDots, lit]
 
 /-- A zone is reserved for the operator: no name defined by 3GPP lies at or below it. -/
-@[req "REQ-23003-28.17-002"]
 def OperatorZone (zone : List Char) (threeGppNames : List (List Char)) : Prop :=
   ∀ n ∈ threeGppNames, ¬ zone <:+ n
 
@@ -1599,16 +1597,24 @@ theorem nodeZone_operatorZone (p q : PlmnId) :
 /-- The Home Network Domain `dom` is the trailing part of `fqdn`. -/
 def HasTrailing (dom fqdn : List Char) : Prop := dom <:+ fqdn
 
-/-- Routing HTTP/2 requests to an NF in a different PLMN: the FQDN of the target NF has
-the Home Network Domain of that PLMN as trailing part. The NF FQDNs of this module with
-at least one prefix label satisfy this. -/
+/-- Routing HTTP/2 requests to an NF in a different PLMN `p`: the FQDN of the target NF
+has the Home Network Domain of that PLMN as trailing part. -/
 @[req "REQ-23003-28.5.1-001"]
+def RoutableToPlmn (target : List Char) (p : PlmnId) : Prop :=
+  HasTrailing (homeNetworkDomain p) target
+
+/-- Routing HTTP/2 requests to an NF in a different SNPN `s` (clause 28.18.1): the FQDN of
+the target NF has the Home Network Domain of the SNPN as trailing part. -/
+@[req "REQ-23003-28.18.1-001"]
+def RoutableToSnpn (target : List Char) (s : SnpnId) : Prop :=
+  HasTrailing (snpnHomeNetworkDomain s) target
+
+/-- The NF FQDNs of this module with at least one prefix label are routable to their PLMN. -/
 theorem plmn_nf_fqdn_routable (pre : List (List Char)) (hne : pre ≠ []) (p : PlmnId) :
     HasTrailing (homeNetworkDomain p) (homePlmn.print pre p) := by
   rw [← homePlmn_print_nil]; exact homePlmn.print_suffix pre p hne
 
-/-- Routing HTTP/2 requests to an NF in a different SNPN (clause 28.18.1). -/
-@[req "REQ-23003-28.18.1-001"]
+/-- The NF FQDNs of an SNPN with at least one prefix label are routable to their SNPN. -/
 theorem snpn_nf_fqdn_routable (pre : List (List Char)) (hne : pre ≠ []) (s : SnpnId) :
     HasTrailing (snpnHomeNetworkDomain s) (homeSnpn.print pre s) := by
   rw [← homeSnpn_print_nil]; exact homeSnpn.print_suffix pre s hne
@@ -1639,7 +1645,6 @@ def telescopic (label sepp : List Char) : List Char := label ++ '.' :: sepp
 
 /-- The Telescopic FQDN built from the FQDN of the other PLMN (possibly rewritten by the
 other PLMN SEPP for topology hiding). -/
-@[req "REQ-23003-28.5.2-003"]
 def telescopicOf (replace : List Char → List Char) (otherPlmnFqdn sepp : List Char) :
     List Char := telescopic (replace otherPlmnFqdn) sepp
 

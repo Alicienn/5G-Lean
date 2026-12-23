@@ -233,7 +233,6 @@ attribute [simp] pdschRule01 pdschRule02 pdschRule03 pdschRule04 pdschRule05 pds
 
 /-- The rules of clause 5.1.3.1 in the order of the specification: each rule is a condition and the
 table and effective `I_MCS` used when it is the first one that holds. -/
-@[req "REQ-38214-5.1.3.1-001"]
 def pdschRules (cfg : PdschMcsCfg) (ctx : PdschCtx) : List (Bool × PdschMcsTable × Nat) :=
   let v := PdschView.of cfg ctx
   [pdschRule01 cfg v,
@@ -259,7 +258,7 @@ def pdschRules (cfg : PdschMcsCfg) (ctx : PdschCtx) : List (Bool × PdschMcsTabl
 
 /-- Clause 5.1.3.1: the table and the effective `I_MCS` of a PDSCH (the first rule that holds;
 table 5.1.3.1-1 if none does). -/
-@[req "REQ-38214-5.1.3.1-054" "REQ-38214-5.1.3.1-055"]
+@[req "REQ-38214-5.1.3.1-055"]
 def pdschMcsSelect (cfg : PdschMcsCfg) (ctx : PdschCtx) : PdschMcsTable × Nat :=
   match (pdschRules cfg ctx).find? (·.1) with
   | some r => r.2

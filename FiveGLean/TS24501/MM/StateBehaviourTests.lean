@@ -78,7 +78,7 @@ def mayR (a : Act) : Reaction := Reaction.may a
   [sh .resetRegistrationAttempts, sh (.initialRegistration false), mayR (.initialRegistration true)]
 #guard deregNoSupi .emergencyRegistration == [mayR (.initialRegistration true)]
 #guard deregNoCell .cellFound == [sh .cellSelection, sh .enterNewSubstate]
-#guard deregInitialRegistrationNeeded true .registrationNeeded == [sh (.initialRegistration false)]
+#guard deregInitialRegistrationNeeded true .barringAlleviated == [sh (.initialRegistration false)]
 #guard deregBehaviour .limitedService .threeGpp {} true .enterNormalServiceCell == [sh (.initialRegistration false)]
 
 -- 5GMM-REGISTERED.
@@ -106,7 +106,8 @@ def mayR (a : Act) : Reaction := Reaction.may a
 #guard regAttempting .threeGpp { highPrioritySnpn := true } .highPriorityPduRequest == [mayR .mobilityRegistration]
 #guard regAttempting .nonThreeGpp { highPrioritySnpn := true } .highPriorityPduRequest == []
 #guard regLimitedService {} .cellEvent == [sh .cellSelection]
-#guard regPlmnSearch { newIsSnpn := true, snpnMobilityUpdateOk := true } .newNetworkSelected == [sh .resetRegistrationAttempts, sh .mobilityRegistration]
+#guard regPlmnSearch { newIsSnpn := true, snpnsEquivalent := true, snpnIdsGloballyUnique := true }
+  .newNetworkSelected == [sh .resetRegistrationAttempts, sh .mobilityRegistration]
 #guard regPlmnSearch { newIsSnpn := true } .newNetworkSelected == [mayR .localDeregistration, sh (.initialRegistration false)]
 #guard regNoCell .cellFound == [sh .cellSelection, sh .enterNewSubstate]
 #guard regUpdateNeeded {} .barringAlleviated == [sh .enterNewSubstate]
@@ -123,7 +124,9 @@ def mayR (a : Act) : Reaction := Reaction.may a
 #guard returnSubstate { eCallOnly := true } == .normalService
 #guard deregAttempting .threeGpp { fasterRecovery := true, t3502Running := true, longTimerCounterBelowMax := true } .longTimerEvent == []
 #guard deregAttempting .threeGpp { fasterRecovery := true, entryByAbnormalCase := true, t3502Running := true, longTimerCounterBelowMax := true } .longTimerEvent == [mayR (.reEnableRegisterAndIncrementLongCounter true)]
-#guard iscN1ToS1Idle true true true == { ue := .deregistered .noCellAvailable, emm := .deregistered, next := some .epsAttachHandover }
+#guard iscN1ToS1Idle true true true ==
+  { ue := .deregistered .noCellAvailable, emm := .deregistered,
+    next := some .epsAttachHandover, emmNormalService := true }
 #guard (iscN1ToS1Idle true true false).next == some .trackingAreaUpdating
 #guard (iscN1ToS1Idle false true true).next == some .epsAttach
 #guard commonRegistrationHolds true true true (.registered .normalService) .registeredNormalService
