@@ -23,14 +23,30 @@ structure Context where
   session : Nat
   kind : Kind
   mrbs : List Nat
-  /-- Cells where MBS session resources were established. -/
+  /-- Cells where MBS session resources are established. -/
   cells : List Nat
+  /-- The MBS Service Area last received, if any. -/
+  area : Option (List Nat) := none
   deriving DecidableEq, Repr, Inhabited
 
 abbrev State := List Context
 
 /-- The MRBs that a cell of the gNB-DU can serve. -/
 abbrev Capable := Nat → Nat → Bool
+
+/-- The served cells within the MBS Service Area; all of them without one. -/
+def targetCells (served : List Nat) (area : Option (List Nat)) : List Nat :=
+  match area with
+  | some a => served.filter (a.contains ·)
+  | none => served
+
+theorem targetCells_served (served : List Nat) (area : Option (List Nat)) :
+    ∀ c ∈ targetCells served area, c ∈ served := by
+  intro c hc
+  unfold targetCells at hc
+  split at hc
+  · exact (List.mem_filter.mp hc).1
+  · exact hc
 
 /-- The requested MRBs established in at least one cell. -/
 def established (cap : Capable) (cells : List Nat) (mrbs : List Nat) : List Nat :=
@@ -62,8 +78,7 @@ def setupList (cap : Capable) (cells mrbs : List Nat) : List Nat := established 
 @[req "REQ-38473-8.14.1.2-004" "REQ-38473-8.14.6.2-004"]
 def failedList (cap : Capable) (cells mrbs : List Nat) : List Nat := failed cap cells mrbs
 
-/-- The Broadcast Area Scope: the cells where resources were established. -/
-@[req "REQ-38473-8.14.1.2-006"]
+/-- The cells where resources of the MRBs are established. -/
 def areaScope (cap : Capable) (cells mrbs : List Nat) : List Nat :=
   cells.filter fun c => mrbs.any fun m => cap c m
 
@@ -73,33 +88,141 @@ theorem areaScope_cells (cap : Capable) (cells mrbs : List Nat) :
   obtain ⟨h1, h2⟩ := List.mem_filter.mp hc
   exact ⟨h1, by simpa using h2⟩
 
-/-- A context setup fails when not one MRB can be established in any cell. -/
+/-- The Broadcast Area Scope IE of a setup response: present when the request had an MBS
+Service Area, or when not every served cell got resources. -/
+@[req "REQ-38473-8.14.1.2-006"]
+def scopeInSetup (area : Option (List Nat)) (served cells : List Nat) : Option (List Nat) :=
+  if area.isSome || served.any (fun c => !cells.contains c) then some cells else none
+
+/-- Without a Service Area, the scope is left out only when all served cells have the
+resources. -/
+theorem scopeInSetup_none (served cells : List Nat)
+    (h : scopeInSetup none served cells = none) : ∀ c ∈ served, c ∈ cells := by
+  intro c hc
+  unfold scopeInSetup at h
+  split at h
+  · cases h
+  · rename_i hn
+    simp only [Option.isSome_none, Bool.false_or, List.any_eq_true, not_exists, not_and] at hn
+    simpa using hn c hc
+
+/-- A context setup fails when not one MRB can be established in any cell. The resources are
+in served cells of the MBS Service Area. -/
 @[req "REQ-38473-8.14.1.3-001" "REQ-38473-8.14.6.3-001"]
-def setup (cap : Capable) (cells : List Nat) (session : Nat) (kind : Kind)
-    (mrbs : List Nat) : Except String Context :=
+def setup (cap : Capable) (served : List Nat) (area : Option (List Nat)) (session : Nat)
+    (kind : Kind) (mrbs : List Nat) : Except String Context :=
+  let cells := targetCells served area
   if (established cap cells mrbs).isEmpty then .error "MBS session context not established"
   else .ok { session, kind, mrbs := established cap cells mrbs,
-             cells := areaScope cap cells mrbs }
+             cells := areaScope cap cells mrbs, area }
 
-theorem setup_ok_nonempty (cap : Capable) (cells : List Nat) (s : Nat) (k : Kind)
-    (mrbs : List Nat) (c : Context) (h : setup cap cells s k mrbs = .ok c) : c.mrbs ≠ [] := by
+theorem setup_ok_nonempty (cap : Capable) (served : List Nat) (area : Option (List Nat))
+    (s : Nat) (k : Kind) (mrbs : List Nat) (c : Context)
+    (h : setup cap served area s k mrbs = .ok c) : c.mrbs ≠ [] := by
   unfold setup at h
+  simp only at h
   split at h
   · cases h
   · rename_i hn
     cases h
     simpa using hn
 
-/-- A modification sets up the requested new MRBs and modifies the listed ones; every one is
-reported, and it fails when none can be performed. -/
+/-- A context set up with an MBS Service Area has resources in served cells of that area
+only. -/
+theorem setup_in_area (cap : Capable) (served a : List Nat) (s : Nat) (k : Kind)
+    (mrbs : List Nat) (c : Context) (h : setup cap served (some a) s k mrbs = .ok c) :
+    ∀ x ∈ c.cells, x ∈ served ∧ x ∈ a := by
+  unfold setup at h
+  simp only at h
+  split at h
+  · cases h
+  · cases h
+    intro x hx
+    have := (areaScope_cells cap _ mrbs x hx).1
+    obtain ⟨h1, h2⟩ := List.mem_filter.mp this
+    exact ⟨h1, by simpa using h2⟩
+
+/-- A MODIFICATION REQUEST of an MBS context. -/
+structure Modification where
+  toSetup : List Nat := []
+  toModify : List Nat := []
+  toRelease : List Nat := []
+  area : Option (List Nat) := none
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The MRBs that stay. -/
+def keptMrbs (c : Context) (m : Modification) : List Nat :=
+  c.mrbs.filter fun x => !m.toRelease.contains x
+
+/-- With a new MBS Service Area the resources follow it: released in the cells outside,
+established in the cells that enter it. Without one the cells stay. -/
+@[req "REQ-38473-8.14.4.2-010"]
+def cellsAfter (cap : Capable) (served : List Nat) (c : Context) (m : Modification) :
+    List Nat :=
+  match m.area with
+  | some a => areaScope cap (targetCells served (some a)) (keptMrbs c m ++ m.toSetup)
+  | none => c.cells
+
+/-- The context once an accepted modification is performed. -/
+def applyModification (cap : Capable) (served : List Nat) (c : Context) (m : Modification) :
+    Context :=
+  let cells := cellsAfter cap served c m
+  { c with
+    mrbs := (keptMrbs c m).filter (fun x => !m.toSetup.contains x) ++
+      established cap cells m.toSetup,
+    cells := cells,
+    area := m.area.or c.area }
+
+/-- Whether something can be performed even when no requested MRB can be established or
+modified. -/
+def Modification.hasOtherChange (m : Modification) : Bool :=
+  !m.toRelease.isEmpty || m.area.isSome
+
+/-- A modification sets up the requested new MRBs, modifies and releases the listed ones and
+moves to a new Service Area; it fails only when none of this can be performed. The response
+carries the Area Scope when the area was given or the cells changed. -/
 @[req "REQ-38473-8.14.4.2-002" "REQ-38473-8.14.9.2-002" "REQ-38473-8.14.4.3-001"
   "REQ-38473-8.14.9.3-001"]
-def modify (cap : Capable) (c : Context) (toSetup toModify : List Nat) :
-    Except String Context :=
-  if !(toSetup ++ toModify).isEmpty &&
-      (established cap c.cells (toSetup ++ toModify)).isEmpty then
+def modify (cap : Capable) (served : List Nat) (c : Context) (m : Modification) :
+    Except String (Context × Option (List Nat)) :=
+  let cells := cellsAfter cap served c m
+  if !(m.toSetup ++ m.toModify).isEmpty &&
+      (established cap cells (m.toSetup ++ m.toModify)).isEmpty && !m.hasOtherChange then
     .error "no requested modification can be performed"
-  else .ok { c with mrbs := c.mrbs ++ established cap c.cells toSetup }
+  else .ok (applyModification cap served c m,
+    if m.area.isSome || cells != c.cells then some cells else none)
+
+theorem modify_ok (cap : Capable) (served : List Nat) (c c' : Context) (m : Modification)
+    (sc : Option (List Nat)) (h : modify cap served c m = .ok (c', sc)) :
+    c' = applyModification cap served c m := by
+  unfold modify at h
+  simp only at h
+  split at h
+  · cases h
+  · cases h
+    rfl
+
+/-- After a modification with an MBS Service Area, the resources are in served cells of that
+area only. -/
+theorem modify_in_area (cap : Capable) (served : List Nat) (c c' : Context) (m : Modification)
+    (sc : Option (List Nat)) (a : List Nat) (ha : m.area = some a)
+    (h : modify cap served c m = .ok (c', sc)) : ∀ x ∈ c'.cells, x ∈ served ∧ x ∈ a := by
+  rw [modify_ok cap served c c' m sc h]
+  intro x hx
+  simp only [applyModification, cellsAfter, ha] at hx
+  have := (areaScope_cells cap _ _ x hx).1
+  obtain ⟨h1, h2⟩ := List.mem_filter.mp this
+  exact ⟨h1, by simpa using h2⟩
+
+/-- A released MRB is gone, unless the same request sets it up again. -/
+theorem modify_releases (cap : Capable) (served : List Nat) (c c' : Context)
+    (m : Modification) (sc : Option (List Nat)) (h : modify cap served c m = .ok (c', sc))
+    (x : Nat) (hx : x ∈ m.toRelease) (hn : x ∉ m.toSetup) : x ∉ c'.mrbs := by
+  rw [modify_ok cap served c c' m sc h]
+  simp only [applyModification, List.mem_append, not_or]
+  refine ⟨fun hm => ?_, fun hm => hn (List.mem_filter.mp hm).1⟩
+  have := (List.mem_filter.mp (List.mem_filter.mp hm).1).2
+  simp [hx] at this
 
 @[req "REQ-38473-8.14.4.2-003" "REQ-38473-8.14.4.2-004" "REQ-38473-8.14.9.2-003"
   "REQ-38473-8.14.9.2-004"]
@@ -130,23 +253,40 @@ theorem release_gone (s : State) (session : Nat) :
 
 /-! ## Group paging and F1-U distribution -/
 
-/-- The cells paged for an MBS session: the cells of the Multicast Paging Area when given,
-else all served cells of the indicated PLMN. -/
-@[req "REQ-38473-8.14.5.2-001" "REQ-38473-8.14.5.2-005"]
-def pagingCells (served : List (Nat × Nat)) (plmn : Nat) (area : Option (List Nat)) :
-    List Nat :=
-  match area with
-  | some cells => cells
-  | none => (served.filter (·.2 == plmn)).map (·.1)
+/-- The served cells of the PLMN of the MBS Session ID. -/
+def plmnCells (served : List (Nat × Nat)) (plmn : Nat) : List Nat :=
+  (served.filter (·.2 == plmn)).map (·.1)
 
-theorem pagingCells_plmn (served : List (Nat × Nat)) (plmn : Nat) :
-    ∀ c ∈ pagingCells served plmn none, (c, plmn) ∈ served := by
+/-- The cells paged for an MBS session: all served cells of the indicated PLMN, or those
+among them in the MC Paging Cell List when it is given and supported. -/
+@[req "REQ-38473-8.14.5.2-001" "REQ-38473-8.14.5.2-005"]
+def pagingCells (served : List (Nat × Nat)) (plmn : Nat) (list : Option (List Nat))
+    (listSupported : Bool := true) : List Nat :=
+  match list with
+  | some cells =>
+    if listSupported then (plmnCells served plmn).filter (cells.contains ·)
+    else plmnCells served plmn
+  | none => plmnCells served plmn
+
+theorem plmnCells_served (served : List (Nat × Nat)) (plmn : Nat) :
+    ∀ c ∈ plmnCells served plmn, (c, plmn) ∈ served := by
   intro c hc
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hc
   obtain ⟨h1, h2⟩ := List.mem_filter.mp hx
   have : x.2 = plmn := by simpa using h2
   rw [← this]
   exact h1
+
+/-- Paging never goes to a cell that the gNB-DU does not serve for the PLMN. -/
+theorem pagingCells_plmn (served : List (Nat × Nat)) (plmn : Nat) (list : Option (List Nat))
+    (b : Bool) : ∀ c ∈ pagingCells served plmn list b, (c, plmn) ∈ served := by
+  intro c hc
+  unfold pagingCells at hc
+  split at hc
+  · split at hc
+    · exact plmnCells_served served plmn c (List.mem_filter.mp hc).1
+    · exact plmnCells_served served plmn c hc
+  · exact plmnCells_served served plmn c hc
 
 -- see AMB-3847301
 /-- F1-U resources of a distribution: the gNB-CU allocates them and answers, or fails the
