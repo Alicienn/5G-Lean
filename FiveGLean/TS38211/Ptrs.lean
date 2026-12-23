@@ -45,7 +45,6 @@ theorem times_valid : ∀ len ∈ List.range 15, ∀ L ∈ [1, 2, 4], ∀ d ∈ 
     (times len L [d]).all (fun t => t < len ∧ t ≠ d) = true := by decide
 
 /-- `k_ref^RB` (`n_RNTI` selects the RB offset of the PT-RS comb). -/
-@[req "REQ-38211-7.4.1.2.2-025" "REQ-38211-7.4.1.2.2-026" "REQ-38211-7.4.1.2.2-027"]
 def kRefRb (nRnti nRb K : Nat) : Nat :=
   if nRb % K = 0 then nRnti % K else nRnti % (nRb % K)
 

@@ -39,11 +39,9 @@ for MDT only the Interfaces To Trace and Trace Depth are ignored; the optional
 MDT items and area scopes are taken into account if supported, the PNI-NPN Area
 Scope of MDT being ignored when the Area Scope of MDT is PNI-NPN based and the
 Network Slice Area Scope of MDT being ignored for Logged MDT only. -/
-@[req "REQ-38413-8.11.1.2-001" "REQ-38413-8.11.1.2-002" "REQ-38413-8.11.1.2-003"
-  "REQ-38413-8.11.1.2-004" "REQ-38413-8.11.1.2-005" "REQ-38413-8.11.1.2-006"
-  "REQ-38413-8.11.1.2-007" "REQ-38413-8.11.1.2-008" "REQ-38413-8.11.1.2-010"
-  "REQ-38413-8.11.1.2-011" "REQ-38413-8.11.1.2-012" "REQ-38413-8.11.1.2-013"
-  "REQ-38413-8.11.1.2-014" "REQ-38413-8.11.1.3-001" "REQ-38413-8.11.1.3-002"]
+@[req "REQ-38413-8.11.1.2-002" "REQ-38413-8.11.1.2-003" "REQ-38413-8.11.1.2-005"
+  "REQ-38413-8.11.1.2-010" "REQ-38413-8.11.1.2-011" "REQ-38413-8.11.1.2-012"
+  "REQ-38413-8.11.1.2-013" "REQ-38413-8.11.1.3-001" "REQ-38413-8.11.1.3-002"]
 def tracePlan (cfg : Cfg) (mdt : Option MdtConf) : TracePlan :=
   let act := mdt.bind (mdtActivationOf cfg)
   let mdtOnly := act == some .immediateOnly || act == some .loggedOnly
@@ -56,7 +54,9 @@ def tracePlan (cfg : Cfg) (mdt : Option MdtConf) : TracePlan :=
     items := match mdt with
       | some c => if mdtOk then (cfg.mdtItems c.raw).filter cfg.itemSupported else []
       | none => [],
-    plmnList := if mdtOk && mdtOnly then nr.bind (·.plmnList) else none,
+    plmnList := if mdtOk && mdtOnly then
+        (if cfg.isGnb then nr.bind (·.plmnList) else mdt.bind (·.eutraPlmnList))
+      else none,
     pniNpnScope := if mdtOk && cfg.supported idPNINPNAreaScopeofMDT && !pniBased
       then nr.bind (·.pniNpnScope) else none,
     usesAreaScopePniNpn := mdtOk && cfg.supported idPNINPNAreaScopeofMDT && pniBased,

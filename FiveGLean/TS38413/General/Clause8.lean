@@ -25,25 +25,13 @@ def Layout.erase (L : Layout) (v : Val) (n : String) : Val :=
     | none => v
   | _, _ => v
 
-/-- 8.3.1.2: the SMF receives the *PDU Session Resource Setup Response Transfer* transparently
-and, in case the splitting PDU session is not used by the NG-RAN node (`splitUsed = false`),
-should remove the additional transport layer information, if any. -/
+/-- 8.3.1.2: the splitting PDU session is used when the NG-RAN node answers with *Additional DL
+QoS Flow per TNL Information*. Otherwise the SMF removes the additional transport layer
+information it had proposed (`proposed`), if any. -/
 @[req "REQ-38413-8.3.1.2-010"]
-def smfCleanSetupResponse (splitUsed : Bool) (transfer : Val) : Val :=
-  if splitUsed then transfer
-  else lPDUSessionResourceSetupResponseTransfer.erase transfer "additionalDLQosFlowPerTNLInformation"
-
-theorem smfClean_removes (t : Val) :
-    lPDUSessionResourceSetupResponseTransfer.get (smfCleanSetupResponse false t)
-      "additionalDLQosFlowPerTNLInformation" = none := by
-  cases t with
-  | seq root ext =>
-    simp only [smfCleanSetupResponse, Bool.false_eq_true, ite_false]
-    unfold lPDUSessionResourceSetupResponseTransfer Layout.erase Layout.get
-    simp [List.findIdx?_cons, List.getElem?_set]
-  | _ => rfl
-
-theorem smfClean_keeps_when_split (t : Val) : smfCleanSetupResponse true t = t := rfl
+def smfAdditionalTnlKept {α : Type} (proposed : List α) (responseTransfer : Val) : List α :=
+  if (lPDUSessionResourceSetupResponseTransfer.get responseTransfer
+      "additionalDLQosFlowPerTNLInformation").isSome then proposed else []
 
 /-- 8.3.6.2: the NG-RAN node takes the *Ranging and Sidelink Positioning Service Information* of a
 HANDOVER REQUEST into account, if supported: the value handed to that service. -/

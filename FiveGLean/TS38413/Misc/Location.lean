@@ -18,7 +18,6 @@ open FiveGLean.ASN1 FiveGLean.Spec
 
 /-- The Location Report message (it may be used as a response to the Location
 Reporting Control, clause 8.12.3.2). -/
-@[req "REQ-38413-8.12.3.2-001"]
 def mkLocReport (amfUe ranUe : Nat) (uli reqType : Val) (presence : Option Val) : NgMsg :=
   mkMsg .locationReport .initiating
     ([(idUserLocationInformation, uli), (idLocationReportingRequestType, reqType)] ++
@@ -41,7 +40,6 @@ def aoiRelevant : EventType → Bool
 /-- The reference IDs received in a request to stop UE presence reporting: the
 one to be cancelled and, if supported, those of the Additional Cancelled
 Location Reporting Reference ID List. -/
-@[req "REQ-38413-8.12.1.2-006"]
 def cancelledRefs (cfg : Cfg) (t : LocReqType) : List Nat :=
   (t.toBeCancelled.toList) ++
     (if cfg.supported idAdditionalCancelledlocationReportingReferenceIDList then
@@ -59,9 +57,8 @@ def dropLoc (st : NodeState) (ranUe : Nat) : NodeState :=
 action is performed for the UE. Several equal Location Reporting Reference IDs
 raise a Location Reporting Failure Indication; an Area of Interest List with an
 event that does not concern the presence is ignored. -/
-@[req "REQ-38413-8.12.1.2-001" "REQ-38413-8.12.1.2-002" "REQ-38413-8.12.1.2-003"
-  "REQ-38413-8.12.1.2-004" "REQ-38413-8.12.1.2-005" "REQ-38413-8.12.1.2-006"
-  "REQ-38413-8.12.1.2-007" "REQ-38413-8.12.1.3-001" "REQ-38413-8.12.1.3-002"]
+@[req "REQ-38413-8.12.1.2-001" "REQ-38413-8.12.1.2-002" "REQ-38413-8.12.1.2-006"
+  "REQ-38413-8.12.1.3-001" "REQ-38413-8.12.1.3-002"]
 def locControlRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
   match locControl? m, m.amfUeId, m.ranUeId, m.find? idLocationReportingRequestType with
   | some lc, some a, some r, some rv =>
@@ -121,8 +118,7 @@ def reportsOn (l : LocRec) (presence : Option Val) (pscell : Bool) : Bool :=
 
 /-- A new location of a UE: the Location Report of the active request. A direct
 report is sent once. -/
-@[req "REQ-38413-8.12.1.2-003" "REQ-38413-8.12.1.2-004" "REQ-38413-8.12.1.2-005"
-  "REQ-38413-8.12.3.2-001"]
+@[req "REQ-38413-8.12.1.2-004" "REQ-38413-8.12.3.2-001"]
 def locationEnv (st : NodeState) (ranUe : Nat) (uli : Val) (presence : Option Val)
     (pscell : Bool) : R :=
   match st.locs.find? (·.ranUe == ranUe), amfOfRan st ranUe with

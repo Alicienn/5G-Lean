@@ -43,7 +43,6 @@ def cellsOfArea {Cell : Type} [DecidableEq (List UInt8)] (cells : List Cell)
   cells.filter (fun c => decide (m c = a))
 
 /-- An Emergency Area ID may consist of several cells; the grouping is the operator's choice. -/
-@[req "REQ-38413-9.3.1.48-001"]
 theorem emergency_area_many_cells :
     ∃ (m : EmergencyAreaMap Nat), (cellsOfArea [1, 2, 3] m [0, 0, 1]).length = 3 :=
   ⟨fun _ => [0, 0, 1], by decide⟩
@@ -68,7 +67,6 @@ def LastVisitedCell.content : LastVisitedCell → List UInt8
   | .ngRan i | .eUtran i | .utran i | .geran i => i
 
 /-- Last Visited Cell Information may contain cell specific information of any of the four kinds. -/
-@[req "REQ-38413-9.3.1.96-001"]
 theorem last_visited_cell_specific (i : List UInt8) :
     (LastVisitedCell.ngRan i).content = i ∧ (LastVisitedCell.eUtran i).content = i ∧
     (LastVisitedCell.utran i).content = i ∧ (LastVisitedCell.geran i).content = i :=
@@ -82,7 +80,6 @@ structure LastVisitedPSCell where
   deriving DecidableEq, Repr
 
 /-- The Last Visited PSCell Information may carry cell specific information, but need not. -/
-@[req "REQ-38413-9.3.1.235-001"]
 theorem last_visited_pscell_optional :
     (LastVisitedPSCell.mk none).cellSpecific = none ∧
     ∀ i, (LastVisitedPSCell.mk (some i)).cellSpecific = some i :=
@@ -103,7 +100,6 @@ def validAmfName (n : String) : Bool :=
 def amfDisplayName (n : String) : Option String := if validAmfName n then some n else none
 
 /-- An AMF Name identifies the AMF and may be used as its human readable name unchanged. -/
-@[req "REQ-38413-9.3.3.21-001"]
 theorem amf_name_human_readable (n : String) (h : validAmfName n = true) :
     amfDisplayName n = some n := by simp [amfDisplayName, h]
 
@@ -119,7 +115,6 @@ structure AiotfName where
 def AiotfName.display (n : AiotfName) : Option String := n.utf8.orElse (fun _ => n.visible)
 
 /-- The AIOTF name may be used as a human readable name. -/
-@[req "REQ-38413-9.3.3.76-001"]
 theorem aiotf_name_human_readable (s : String) :
     ({ visible := some s } : AiotfName).display = some s ∧
     ({ utf8 := some s } : AiotfName).display = some s := ⟨rfl, rfl⟩
@@ -128,12 +123,12 @@ theorem aiotf_name_human_readable (s : String) :
 
 /-- Cell Capacity Class Value: `1` for the minimum capacity, `100` for the maximum, and a linear
 relation in between. -/
+@[req "REQ-38413-9.3.1.198-001"]
 def capacityClassValue (minCap maxCap cap : Nat) : Nat :=
   if maxCap ≤ minCap then 1 else 1 + 99 * (min (max cap minCap) maxCap - minCap) / (maxCap - minCap)
 
 /-- The class value is in `1..100`, equals `1` at the minimum capacity and `100` at the maximum,
 and is monotone in the capacity. -/
-@[req "REQ-38413-9.3.1.198-001"]
 theorem capacityClass_scale (minCap maxCap : Nat) (h : minCap < maxCap) :
     capacityClassValue minCap maxCap minCap = 1 ∧ capacityClassValue minCap maxCap maxCap = 100 := by
   have h1 : ¬ maxCap ≤ minCap := by omega
@@ -142,7 +137,6 @@ theorem capacityClass_scale (minCap maxCap : Nat) (h : minCap < maxCap) :
   simp [capacityClassValue, h1, Nat.le_of_lt h, e]
 
 /-- Monotonicity of the class value. -/
-@[req "REQ-38413-9.3.1.198-001"]
 theorem capacityClass_mono (minCap maxCap a b : Nat) (hab : a ≤ b) :
     capacityClassValue minCap maxCap a ≤ capacityClassValue minCap maxCap b := by
   unfold capacityClassValue
@@ -155,18 +149,17 @@ theorem capacityClass_mono (minCap maxCap a b : Nat) (hab : a ≤ b) :
 
 /-- Capacity Value: share of the E-UTRAN resources still available, on a linear `0..100` scale,
 after the minimum resources of existing services are reserved. -/
+@[req "REQ-38413-9.3.1.199-001" "REQ-38413-9.3.1.199-002"]
 def capacityValue (total reserved used : Nat) : Nat :=
   if total = 0 then 0 else 100 * (total - min total (reserved + used)) / total
 
 /-- `0` when nothing is available, `100` when everything is available (no reservation, no use). -/
-@[req "REQ-38413-9.3.1.199-001" "REQ-38413-9.3.1.199-002"]
 theorem capacityValue_scale (total : Nat) (h : 0 < total) :
     capacityValue total 0 0 = 100 ∧ capacityValue total total 0 = 0 := by
   have e : 100 * total / total = 100 := Nat.mul_div_cancel _ h
   simp [capacityValue, Nat.pos_iff_ne_zero.mp h, e]
 
 /-- More reserved resources never increase the reported capacity. -/
-@[req "REQ-38413-9.3.1.199-001"]
 theorem capacityValue_antitone (total r r' u : Nat) (h : r ≤ r') :
     capacityValue total r' u ≤ capacityValue total r u := by
   unfold capacityValue
@@ -197,7 +190,6 @@ def qoeCollected (indicated : CommServiceType) (service : ServiceKind) : Bool :=
   decide (indicated = service)
 
 /-- Exactly one communication service type is collected for a given indication. -/
-@[req "REQ-38413-9.3.1.224-002"]
 theorem qoeCollected_unique (t s : CommServiceType) : qoeCollected t s = true ↔ t = s := by
   simp [qoeCollected]
 

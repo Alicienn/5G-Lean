@@ -163,12 +163,12 @@ def strictlyIncreasing : List Nat → Bool
   | a :: b :: rest => decide (a < b) && strictlyIncreasing (b :: rest)
   | _ => true
 
-/-- Order and multiplicity check of clause 10.3.6: the comprehended IEs must
-appear in the order of the definition, each at most once. Only the IEs of the
-receiver's version are considered. -/
+/-- Order and multiplicity check of clause 10.3.6: the IEs specified in the
+receiver's version must appear in the order of the definition, each at most
+once. IEs that the version does not specify are not considered; an IE that it
+specifies but the receiver does not support still is. -/
 def orderedOk (specs : List IESpec) (ies : List RxIE) : Bool :=
-  strictlyIncreasing
-    (ies.filterMap fun ie => if comprehends specs ie.id then specIndex specs ie.id else none)
+  strictlyIncreasing (ies.filterMap fun ie => specIndex specs ie.id)
 
 /-- A conditional IE is present although its condition is false (clause 10.3.3). -/
 def erroneouslyPresent (specs : List IESpec) (ies : List RxIE) : Bool :=
@@ -277,10 +277,12 @@ def iesVerdict (r : Receiver ε) (pol : Policy) (ep : ε) (m : RxMsg) : Verdict 
 
 /-- What a node gets from its lower layer for one NGAP-PDU. -/
 inductive Rx (ε : Type) where
-  /-- The PDU cannot be decoded (transfer syntax error, clause 10.2), or its
-  type of message cannot be decoded (clause 10.3.4.1A). `ep` is the procedure
-  when it was recognised (it matters only for the Error Indication message). -/
+  /-- The PDU cannot be decoded (transfer syntax error, clause 10.2). `ep` is the
+  procedure when it was recognised (it matters only for the Error Indication
+  message). -/
   | undecodable (ep : Option ε)
+  /-- The type of message cannot be decoded (clause 10.3.4.1A). -/
+  | unknownType (ep : Option ε)
   | msg (m : RxMsg)
   deriving Repr, Inhabited
 
@@ -291,25 +293,32 @@ def Report.isSent : Report → Bool
 
 /-- Precedence rules of clause 10.5, applied to a verdict computed from the
 other clauses: an error in an Error Indication message never triggers an Error
-Indication (local error handling instead), and a report whose receiver cannot be
-determined becomes local error handling. -/
+Indication (local error handling instead, without changing whether the message
+is acted on), and a report whose receiver cannot be determined terminates the
+procedure with local error handling. -/
 def applyPrecedence (r : Receiver ε) (isEI : Bool) (v : Verdict) : Verdict :=
   if v.report = .none then v
-  else if isEI then ⟨false, .localError⟩
+  else if isEI then ⟨v.execute, .localError⟩
   else if v.report.isSent && !r.peerKnown then ⟨false, .localError⟩
   else v
 
-/-- Transfer syntax error (clause 10.2) and undecodable type of message
-(clause 10.3.4.1A): an Error Indication with a cause of the transfer syntax
-group. -/
+/-- Transfer syntax error (clause 10.2): an Error Indication with a cause of the
+transfer syntax group, when the node follows the "should" of the clause. -/
 def undecodableVerdict (pol : Policy) : Verdict :=
   ⟨false, if pol.initiateEIOnTransferSyntax then
     .errorIndication pol.undecodableCause ⟨none, none, none, []⟩ else .none⟩
+
+/-- Undecodable type of message (clause 10.3.4.1A): an Error Indication is
+always initiated. -/
+def unknownTypeVerdict (pol : Policy) : Verdict :=
+  ⟨false, .errorIndication pol.undecodableCause ⟨none, none, none, []⟩⟩
 
 /-- The complete reaction of a receiver to one NGAP-PDU (clause 10). -/
 def Receiver.receive (r : Receiver ε) (pol : Policy) : Rx ε → Verdict
   | .undecodable ep =>
       applyPrecedence r (ep.any ProcInfo.isErrorIndication) (undecodableVerdict pol)
+  | .unknownType ep =>
+      applyPrecedence r (ep.any ProcInfo.isErrorIndication) (unknownTypeVerdict pol)
   | .msg m =>
       match r.epOf m.procCode with
       | none => applyPrecedence r false (procCodeVerdict m)

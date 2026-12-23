@@ -65,17 +65,25 @@ def groupCinit : Hopping → Nat → Nat
   | .enable, nId => nId / 30
   | .disable, nId => 32 * (nId / 30) + nId % 30
 
-/-- Cyclic shift index `(m₀ + m_cs + m_int + n_cs) mod 12` (the angle is `2π/12` times it). -/
-@[req "REQ-38211-6.3.2.2.2-001" "REQ-38211-6.3.2.2.2-009"]
-def alphaIndex (m0 mcs mint ncs' : Nat) : Nat := (m0 + mcs + mint + ncs') % 12
+/-- Cyclic shift index `(m₀ + m_cs + m_int + n_cs(n_s, l + l')) mod 12` of the symbol `l'` of
+the PUCCH transmission starting at symbol `l` (the angle `α` is `2π/12` times it). `c` is the
+Gold sequence with `c_init = n_ID`. -/
+@[req "REQ-38211-6.3.2.2.2-001"]
+def alphaIndex (c : List Nat) (nSymbSlot ns l l' m0 mcs mint : Nat) : Nat :=
+  (m0 + mcs + mint + ncs c nSymbSlot ns (l + l')) % 12
 
-theorem alphaIndex_lt (a b c d : Nat) : alphaIndex a b c d < 12 := Nat.mod_lt _ (by decide)
+theorem alphaIndex_lt (c : List Nat) (a b d e f g h : Nat) : alphaIndex c a b d e f g h < 12 :=
+  Nat.mod_lt _ (by decide)
+
+/-- `m_cs` is 0 except for PUCCH format 0, where it is given by the information to be
+transmitted (TS 38.213 clause 9.2), here `info`. -/
+@[req "REQ-38211-6.3.2.2.2-009"]
+def mCs (format info : Nat) : Nat := if format = 0 then info else 0
 
 /-- `m_int = 5 n_IRB` with interlaced mapping, otherwise `0`. -/
 def mInt (interlaced : Bool) (nIrb : Nat) : Nat := if interlaced then 5 * nIrb else 0
 
-/-- Table 6.3.2.4.1-1: `N_SF` for `m' = 0, 1` with the hop (no hopping: `(N_SF, 0)` total). -/
-@[req "REQ-38211-6.3.2.4.1-011"]
+/-- `N_SF` of Table 6.3.2.4.1-1 without intra-slot frequency hopping. -/
 def nSfNoHop (len : Nat) : Nat := len / 2
 
 /-- Intra-slot hopping rows `(m'=0, m'=1)`: `⌊len/4⌋`... see table; stored explicitly. -/
@@ -84,11 +92,22 @@ def nSfHop (len : Nat) : Nat × Nat :=
   | 4 | 5 => (1, 1) | 6 | 7 => (1, 2) | 8 | 9 => (2, 2) | 10 | 11 => (2, 3)
   | 12 | 13 => (3, 3) | 14 => (3, 4) | _ => (0, 0)
 
+/-- Table 6.3.2.4.1-1: `N_SF,m'^PUCCH,1` of a PUCCH format 1 of `len` symbols (4 to 14),
+with or without intra-slot frequency hopping. -/
+@[req "REQ-38211-6.3.2.4.1-011"]
+def nSf (len : Nat) (hop : Bool) (m' : Nat) : Option Nat :=
+  if len < 4 ∨ 14 < len then none
+  else match hop, m' with
+    | false, 0 => some (nSfNoHop len)
+    | true, 0 => some (nSfHop len).1
+    | true, 1 => some (nSfHop len).2
+    | _, _ => none
+
 theorem nSf_total : ∀ len ∈ List.range' 4 11,
     (nSfHop len).1 + (nSfHop len).2 = nSfNoHop len := by decide
 
 /-- Table 6.3.2.4.1-2: orthogonal sequence phases, rows for `N_SF = 1..7`, index `i`. -/
-@[req "REQ-38211-6.3.2.4.1-024" "REQ-38211-6.3.2.4.1-013"]
+@[req "REQ-38211-6.3.2.4.1-013"]
 def orth (nSf i : Nat) : List Nat :=
   match nSf, i with
   | 1, 0 => [0]

@@ -343,8 +343,14 @@ def usageItem (id : Nat) (withInfo : Bool) : Val :=
   .seq [some (ist id), some (.seq [if withInfo then some (.seqOf []) else none, none] []), none] []
 def s1 := run cfgG cfgA (tr0 ++ [.envA (.initiate (mkSecRat cfgG 10 20
   (.seqOf [usageItem 1 true, usageItem 2 false]) (some (.enum 0)) (some uli))), .deliverAB])
+-- sent because of a handover: every PDU session's transfer is buffered
 #guard (aE s1).any (fun | .smfUsage 1 _ true => true | _ => false)
-#guard !(aE s1).any (fun | .smfUsage 2 _ _ => true | _ => false)
+#guard (aE s1).any (fun | .smfUsage 2 _ true => true | _ => false)
+-- not for a handover: only the sessions whose transfer holds usage information
+def s1b := run cfgG cfgA (tr0 ++ [.envA (.initiate (mkSecRat cfgG 10 20
+  (.seqOf [usageItem 1 true, usageItem 2 false]) none (some uli))), .deliverAB])
+#guard (aE s1b).any (fun | .smfUsage 1 _ false => true | _ => false)
+#guard !(aE s1b).any (fun | .smfUsage 2 _ _ => true | _ => false)
 #guard (mkSecRat cfgG 10 20 (.seqOf []) none (some uli)).has idUserLocationInformation
 #guard !(mkSecRat { cfgG with supported := fun i => i != idUserLocationInformation } 10 20 (.seqOf []) none (some uli)).has idUserLocationInformation
 
