@@ -58,6 +58,8 @@ the declarations were compared with them.
 | 5.5.2.1 | executed by `Reception.measLists` and `Reception.measSettings` |
 | 5.3.7 | the three modules of constant lists and strings are replaced by `Reestablishment.lean`, which acts on the dedicated configuration |
 | 5.3.10 | lists of strings are replaced by typed decisions and report fields; some report conditions that were missing were added; the failure cause is stored by `Dedicated` |
+| 5.5.1 | the clause describes what the network may configure; the links on constant lists of measurement types are removed |
+| 5.5.5.1 | lists of field names and constant records are replaced by typed report entries under the conditions of the text; the bookkeeping after sending acts on `VarMeasReportList` (`MeasReport.lean`, `MeasReportContent.lean`); these functions are not run by `Dedicated` |
 | 5.3.11 | the releases are stated on the dedicated configuration (`IdleCleanup.lean`) and run by `Dedicated` |
 | 5.3.13.1, 5.3.13.2, 5.3.13.3, 5.3.13.4 up to the message content, 5.3.13.5, 5.3.13.6 | the lists of strings are replaced by `Resume.lean`, which releases, restores and configures the dedicated configuration and is run by `Dedicated`; links on lead-in sentences and duplicated records were removed |
 
