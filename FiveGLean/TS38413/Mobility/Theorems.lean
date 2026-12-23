@@ -65,6 +65,17 @@ theorem mkMsg_idIes4 (ep : EP) (k : MsgKind) (c : Criticality) (a r : Nat) (x y 
     HasIds a r (mkMsg ep k (idIes c a r ++ x ++ y ++ z ++ w)) := by
   rw [List.append_assoc, List.append_assoc, List.append_assoc]; exact mkMsg_idIes _ _ _ _ _ _
 
+/-- Putting the IEs in the order of the ASN.1 keeps the pair of identifiers. -/
+theorem mkMsg_ordered_idIes (ep : EP) (k : MsgKind) (c : Criticality) (a r : Nat)
+    (rest : List NgIE) :
+    HasIds a r (mkMsg ep k (inSetOrder pathSwitchAckOrder (idIes c a r ++ rest))) := by
+  have h : (rest.filter (·.id == 10)).find? (·.id == 85) = none := by
+    rw [List.find?_eq_none]
+    intro x hx
+    simp_all [List.mem_filter]
+  simp [HasIds, mkMsg, inSetOrder, pathSwitchAckOrder, idIes, ie, idAMFUENGAPID, idRANUENGAPID,
+    Val.nat?, List.filter_cons, List.find?_append, h]
+
 /-! ## Source NG-RAN node -/
 
 section Source
@@ -401,7 +412,9 @@ theorem aPsResult_ids (s : AmfState) (r : PsResult) (ran : Nat) (noPdu : Bool)
   simp only [aPsResult, hs] at hx
   split at hx <;> simp [msgsOf] at hx <;> subst hx <;>
     simp only [mkPathSwitchRequestAcknowledge, mkPathSwitchRequestFailure, List.append_assoc] <;>
-    exact mkMsg_idIes _ _ _ _ _ _
+    first
+      | exact mkMsg_ordered_idIes _ _ _ _ _ _
+      | exact mkMsg_idIes _ _ _ _ _ _
 
 /-- (b) The cancellation always leaves the source role idle. -/
 theorem aCancel_idle (s : AmfState) (m : NgMsg) (h : s.srcIds m = true) :

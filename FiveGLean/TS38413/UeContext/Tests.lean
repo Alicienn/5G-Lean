@@ -96,19 +96,25 @@ def ics2 := run (icsReq [(1, []), (2, [])] ++
   [gEnv (.icsResult { ok := true, setup := [(1, [0xAA])], failed := [(2, [0xBB])] }), toAmf])
 #guard (gs ics2).ics == none && (as ics2).icsPending == none
 #guard ((gs ics2).ctx.map (·.pdus)) == some [1]
-#guard hasOut ics2 (fun | .inr (.smfTransfer [1] true) => true | _ => false)
-#guard hasOut ics2 (fun | .inr (.smfTransfer [2] false) => true | _ => false)
+#guard hasOut ics2 (fun | .inr (.smfTransfer [(1, [0xAA])] true) => true | _ => false)
+#guard hasOut ics2 (fun | .inr (.smfTransfer [(2, [0xBB])] false) => true | _ => false)
 -- the response lists exactly the requested PDU sessions
 #guard (reconcile [1, 2] [(1, [0xAA])] [(2, [0xBB])] []) == ([(1, [0xAA])], [(2, [0xBB])])
 -- a PDU session that was not requested is never reported; a missing result is a failure
 #guard (reconcile [1, 2] [(1, []), (5, [])] [] [9]) == ([(1, [])], [(2, [9])])
+
+/-- A PDU Session ID listed twice is never reported as set up. -/
+def ics2d := run (icsReq [(1, []), (1, [])] ++
+  [gEnv (.icsResult { ok := true, setup := [(1, [0xAA])] }), toAmf])
+#guard ((gs ics2d).ctx.map (·.pdus)) == some []
+#guard hasOut ics2d (fun | .inr (.smfTransfer l false) => l.map (·.1) == [1] | _ => false)
 
 /-- The NG UE context cannot be established: ICS FAILURE with the PDU session
 resources reported as failed; the AMF may consider the NAS PDU not delivered. -/
 def ics3 := run (icsReq [(1, [])] ++
   [gEnv (.icsResult { ok := false, cause := .radioNetwork 22 }), toAmf])
 #guard (gs ics3).ics == none && (gs ics3).ctx.isNone
-#guard hasOut ics3 (fun | .inr (.smfTransfer [1] false) => true | _ => false)
+#guard hasOut ics3 (fun | .inr (.smfTransfer l false) => l.map (·.1) == [1] | _ => false)
 #guard hasOut ics3 (fun | .inr .nasNotDelivered => true | _ => false)
 #guard (as ics3).icsPending == none
 
@@ -117,7 +123,7 @@ def ics4 := run (icsReq [(1, [])]) { cfg with allowedEnc := [3] }
 #guard (gs ics4).ics == none && (gs ics4).ctx.isNone
 #guard (gs ics4).amfId == some 7   -- the connection is established at reception
 def ics4' := run (icsReq [(1, [])] ++ [toAmf]) { cfg with allowedEnc := [3] }
-#guard hasOut ics4' (fun | .inr (.smfTransfer [1] false) => true | _ => false)
+#guard hasOut ics4' (fun | .inr (.smfTransfer l false) => l.map (·.1) == [1] | _ => false)
 
 /-- Integrity: no allowed algorithm matches (UE only NIA3, node allows NIA1). -/
 def ics5 := run [aEnv (.attach 7 9), sendIcs (icsIes [] [3]), toGnb] { cfg with allowedInt := [1] }
@@ -279,13 +285,20 @@ def mod7 (old : Bool) := run (ctxUp ++ [aEnv (.sendMod [ie idNewAMFUENGAPID .rej
 #guard ((mod7 false).1.ab.head?.bind (·.amfUeId)) == some 70
 
 /-- QMC deactivation and Management Based MDT PLMN modification list. -/
-def mod8 := run (ctxUp ++ [aEnv (.sendMod [ie idQMCConfigInfo .ignore (.int 1)]), toGnb,
+def qoeRef (n : UInt8) : Val := .octets [0, 0, 0, 0, 0, n]
+def qmcConfig (refs : List UInt8) : Val :=
+  .seq [some (.seqOf (refs.map fun n => .seq [some (.seq [some (qoeRef n)] [])] []))] []
+def qmcDeactivate (refs : List UInt8) : Val := .seq [some (.seqOf (refs.map qoeRef))] []
+
+def mod8 := run (ctxUp ++ [aEnv (.sendMod [ie idQMCConfigInfo .ignore (qmcConfig [1])]), toGnb,
   gEnv (.modResult { ok := true }), toAmf,
-  aEnv (.sendMod [ie idQMCDeactivation .ignore (.enum 0),
+  aEnv (.sendMod [ie idQMCDeactivation .ignore (qmcDeactivate [1]),
                   ie idManagementBasedMDTPLMNModificationList .ignore (.int 4)]), toGnb,
   gEnv (.modResult { ok := true }), toAmf])
 #guard ((gs mod8).ctx.map fun c => c.store.get? (.top idQMCConfigInfo)) == some none
 #guard ((gs mod8).ctx.map fun c => c.store.get? (.top idManagementBasedMDTPLMNList)) == some (some (.int 4))
+-- only the listed configurations are deactivated
+#guard qmcRemaining (qmcConfig [1, 2]) (qmcDeactivate [1]) == some (qmcConfig [2])
 
 /-! ## RRC Inactive Transition Report -/
 
