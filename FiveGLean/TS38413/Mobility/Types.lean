@@ -365,9 +365,9 @@ inductive AmfEnv where
   /-- Target association: send a HANDOVER REQUEST. -/
   | requestHandover (amf : Nat) (c : HoRequestContent)
   /-- Target association: forward a RAN status transfer (uplink status from the source). -/
-  | sendDlStatus (container : List UInt8)
+  | sendDlStatus (container : Val)
   /-- Target association: forward an early status transfer. -/
-  | sendDlEarlyStatus (container : List UInt8)
+  | sendDlEarlyStatus (container : Val)
   /-- Source association: notify the source node of the success (HANDOVER SUCCESS). -/
   | sendHandoverSuccess
   /-- Path switch: the core network finished the switch. -/
@@ -389,7 +389,7 @@ inductive AmfOut where
   /-- The target rejected the HANDOVER REQUEST (cause). -/
   | targetFailed (cause : Option Cause)
   /-- Uplink status received from the source, to be forwarded to the target. -/
-  | statusFromSource (container : List UInt8) (early : Bool)
+  | statusFromSource (container : Val) (early : Bool)
   /-- The UE arrived at the target; the source is to be notified when requested. -/
   | handoverNotified (notifySource : Bool)
   /-- Notify the source node: feed `sendHandoverSuccess` to its association. -/
@@ -482,17 +482,14 @@ def earlyVal (drbs : List DrbStatus) : Val :=
   .seq [some (.choice 0 (.seq [some (.seqOf (drbs.map fun d =>
     .seq [some (.int d.drb), some d.dl, none] []))] []))] []
 
-/-- The DRB status items of a RAN status transfer message (decoded with the codec). -/
-def msgDrbs (cd : Codec) (m : NgMsg) : List DrbStatus :=
-  match m.find? idRANStatusTransferTransparentContainer with
-  | some v => (v.bytes?.bind (cd.dec "RANStatusTransfer-TransparentContainer")).elim [] drbItems
-  | none => []
+/-- The DRB status items of a RAN status transfer message (the container is a
+`SEQUENCE`, not an octet string). -/
+def msgDrbs (m : NgMsg) : List DrbStatus :=
+  (m.find? idRANStatusTransferTransparentContainer).elim [] drbItems
 
 /-- The DRB items of an early status transfer message. -/
-def msgEarlyDrbs (cd : Codec) (m : NgMsg) : List DrbStatus :=
-  match m.find? idEarlyStatusTransferTransparentContainer with
-  | some v => (v.bytes?.bind (cd.dec "EarlyStatusTransfer-TransparentContainer")).elim [] earlyItems
-  | none => []
+def msgEarlyDrbs (m : NgMsg) : List DrbStatus :=
+  (m.find? idEarlyStatusTransferTransparentContainer).elim [] earlyItems
 
 /-- The `Handover Type` of a message. -/
 def _root_.FiveGLean.TS38413.NgMsg.handoverType? (m : NgMsg) : Option Nat := (m.find? idHandoverType).bind Val.enum?

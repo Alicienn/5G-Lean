@@ -133,11 +133,10 @@ def aStatus (s : AmfState) (m : NgMsg) (early : Bool) : ARes :=
   else
     match s.src, m.find? (if early then idEarlyStatusTransferTransparentContainer
                           else idRANStatusTransferTransparentContainer) with
-    | .commanded, some v => (s, [.inr (.statusFromSource (v.bytes?.getD []) early)])
+    | .commanded, some v => (s, [.inr (.statusFromSource v early)])
     | _, _ => aign s .noContext
 
 /-- Notify the source node that the UE accessed the target: HANDOVER SUCCESS. -/
-@[req "REQ-38413-8.4.3.2-002"]
 def aSendSuccess (s : AmfState) : ARes :=
   match s.src with
   | .commanded => ({ s with src := .idle }, [.inl (mkHandoverSuccess s.amf s.ran)])
@@ -155,7 +154,7 @@ def aRequest (s : AmfState) (amf : Nat) (c : HoRequestContent) : ARes :=
 
 /-- HANDOVER REQUEST ACKNOWLEDGE received: the transfer IEs are passed to the SMFs; when the
 request carried the No PDU Session Indication IE the admitted list is ignored. -/
-@[req "REQ-38413-8.4.2.2-017" "REQ-38413-8.4.2.2-069" "REQ-38413-8.4.2.2-096"]
+@[req "REQ-38413-8.4.2.2-017" "REQ-38413-8.4.2.2-069"]
 def aAck (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   match s.tgt, m.amfUeId, m.ranUeId with
   | .requested amf _ noPdu, some a, some r =>
@@ -170,7 +169,6 @@ def aAck (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   | _, _, _ => aign s .noContext
 
 /-- HANDOVER FAILURE received. -/
-@[req "REQ-38413-8.4.2.3-001"]
 def aFailure (s : AmfState) (m : NgMsg) : ARes :=
   match s.tgt with
   | .requested amf _ _ =>
@@ -180,7 +178,7 @@ def aFailure (s : AmfState) (m : NgMsg) : ARes :=
 
 /-- HANDOVER NOTIFY received: the AMF notifies the source node when the Notify Source NG-RAN
 Node IE is included and the feature is supported. -/
-@[req "REQ-38413-8.4.3.2-001" "REQ-38413-8.4.3.2-002"]
+@[req "REQ-38413-8.4.3.2-002"]
 def aNotify (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   match s.tgt with
   | .acked amf ran =>
@@ -193,7 +191,7 @@ def aNotify (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   | _ => aign s .noContext
 
 /-- Forward the status of the source to the target. -/
-def aSendStatus (s : AmfState) (container : List UInt8) (early : Bool) : ARes :=
+def aSendStatus (s : AmfState) (container : Val) (early : Bool) : ARes :=
   match s.tgt with
   | .acked amf ran | .notified amf ran =>
       (s, [.inl (if early then mkDownlinkRANEarlyStatusTransfer amf ran container

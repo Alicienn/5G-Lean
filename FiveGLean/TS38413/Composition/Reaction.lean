@@ -173,7 +173,6 @@ theorem loseBA_no_reaction (cg : GnbCfg) (ca : AmfCfg) (n : NgNet) :
 
 /-- Every IE of a message gets exactly one of the four reactions of clause 10.3.2, and the number of
 reactions is the number of IEs. -/
-@[req "REQ-38413-10.3.2-001"]
 theorem ie_reaction_total (specs : List IESpec) (m : NgMsg) :
     (m.toRx.ies.map (reactionOf specs)).length = m.ies.length ∧
     ∀ ie ∈ m.toRx.ies,
@@ -193,7 +192,6 @@ theorem ie_reaction_total (specs : List IESpec) (m : NgMsg) :
 /-- The verdict of any receiver on a delivered message is determined: either its procedure code is
 not comprehended (clause 10.3.4.1), or the IE rules apply (clauses 10.3.4.2, 10.3.5 and 10.3.6);
 the precedence rules of clause 10.5 are applied in both cases. -/
-@[req "REQ-38413-10.3.2-001"]
 theorem delivered_verdict_cases (r : Receiver) (pol : Policy) (m : NgMsg) :
     (r.epOf m.toRx.procCode = none ∧
       r.receive pol (.msg m.toRx) = applyPrecedence r false (procCodeVerdict m.toRx)) ∨
@@ -216,7 +214,6 @@ theorem applyPrecedence_not_executed (r : Receiver) (isEI : Bool) (v : Verdict)
       · exact h
 
 /-- A delivered message that initiates a procedure and has a `reject` diagnostic is not executed. -/
-@[req "REQ-38413-10.3.2-001"]
 theorem delivered_reject_not_executed (r : Receiver) (pol : Policy) (m : NgMsg) (ep : EP)
     (hep : r.epOf m.toRx.procCode = some ep) (hk : m.kind = .initiating)
     (hr : hasReject (diagsOf (r.spec ep m.kind) m.toRx.ies) = true) :
@@ -228,7 +225,6 @@ theorem delivered_reject_not_executed (r : Receiver) (pol : Policy) (m : NgMsg) 
 /-- End to end: in every reachable state of the connected nodes, on any link, every message
 delivered to either node has a determined verdict for every receiver description, and every one of
 its IEs has exactly one reaction. -/
-@[req "REQ-38413-10.3.2-001"]
 theorem net_delivered_verdicts (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) {n : NgNet}
     (_hn : (link kind cg ca).toLTS.Reachable n) (r : Receiver) (pol : Policy) (specs : List IESpec) :
     ∀ m ∈ n.recvAB ++ n.recvBA,
