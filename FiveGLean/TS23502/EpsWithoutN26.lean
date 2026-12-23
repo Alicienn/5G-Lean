@@ -238,7 +238,7 @@ structure UeEntry where
 
 /-- UE counting with a new access type: nothing changes for the same NF, a new NF
 is added without counting again, and a UE without entry is counted. -/
-@[req "REQ-23502-4.11.5.9-005" "REQ-23502-4.11.5.9-007" "REQ-23502-4.11.5.9-008"]
+@[req "REQ-23502-4.11.5.9-006" "REQ-23502-4.11.5.9-008"]
 def countAccess (entry : Option UeEntry) (nf count : Nat) : UeEntry × Nat :=
   match entry with
   | none => (⟨[nf]⟩, count + 1)
@@ -249,7 +249,7 @@ theorem countAccess_known (e : UeEntry) (nf n : Nat) : (countAccess (some e) nf 
 
 /-- With one entry of the new Access Type under another NF ID, the NSACF may add
 the new NF ID and does not increase the count. -/
-@[req "REQ-23502-4.11.5.9-006"]
+@[req "REQ-23502-4.11.5.9-007"]
 def countOtherNf (addNf : Bool) (e : UeEntry) (nf count : Nat) : UeEntry × Nat :=
   (if addNf then ⟨nf :: e.nfIds⟩ else e, count)
 

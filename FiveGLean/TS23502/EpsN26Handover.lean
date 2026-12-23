@@ -175,10 +175,16 @@ inductive PdnType where
 
 /-- Ethernet and Unstructured sessions become non-IP PDN connections, locally
 remembered as Ethernet or Unstructured in UE and SMF. -/
-@[req "REQ-23502-4.11.1.2.1-005" "REQ-23502-4.11.1.2.1-006"]
+@[req "REQ-23502-4.11.1.2.1-006"]
 def toPdnType : PduType → PdnType × Option PduType
   | .ip => (.ip, Option.none)
   | t => (.nonIp, some t)
+
+/-- When EPS supports the PDN type non-IP but not Ethernet, the SMF also sets the
+PDN Type of the EPS bearer context of an Ethernet session to non-IP. -/
+@[req "REQ-23502-4.11.1.2.1-005"]
+def smfBearerPdnType (t : PduType) (epsNonIp epsEthernet : Bool) : Option PdnType :=
+  if t == .ethernet && epsNonIp && !epsEthernet then some .nonIp else Option.none
 
 /-- Back to 5GS, a non-IP connection associated to Ethernet or Unstructured keeps
 that PDU session type. -/
@@ -200,11 +206,19 @@ def capabilityToTarget (retrieved : Bool) (limit : Nat) (cap : List UInt8) :
     Option (List UInt8) :=
   Handover.sendCapability retrieved limit cap
 
-/-- The emergency indication of an emergency fallback goes in the transparent
-container and the target allocates bearers accordingly. -/
+/-- Source to Target Transparent Container of an emergency fallback handover. -/
+structure FallbackContainer where
+  emergencyIndication : Bool
+  deriving DecidableEq, Repr
+
+/-- At a handover for emergency fallback NG-RAN may forward the Emergency
+indication in the transparent container, and the target eNB allocates radio
+bearer resources with the indication received. -/
 @[req "REQ-23502-4.11.1.2.1-009"]
-def emergencyContainer (emergencyFallback include_ : Bool) : Option Bool :=
-  if emergencyFallback && include_ then some true else Option.none
+def emergencyFallbackHandover (emergencyFallback forward : Bool)
+    (enbAllocates : Bool → List Nat) : FallbackContainer × List Nat :=
+  let container : FallbackContainer := ⟨emergencyFallback && forward⟩
+  (container, enbAllocates container.emergencyIndication)
 
 /-- EPS bearer contexts returned to the AMF. -/
 structure BearerContext where
@@ -336,7 +350,7 @@ structure MmeContext where
 
 /-- The context holds IMSI, ME identity, security context, UE network capability
 and bearers, and may include the LTE-M indication. -/
-@[req "REQ-23502-4.11.1.2.2.2-002"]
+@[req "REQ-23502-4.11.1.2.2.2-002" "REQ-23502-4.11.1.3.3-004"]
 def mmeContext (imsi imei sec cap : Nat) (bearers : List Nat) (lteM : Bool) : MmeContext :=
   ⟨imsi, imei, sec, cap, bearers, lteM⟩
 
@@ -358,7 +372,7 @@ def initiatePolicyModification (dynamicPcc chooses : Bool) (session : Nat) :
   if dynamicPcc && chooses then some ⟨session⟩ else none
 
 /-- In home routed roaming the V-SMF may apply the VPLMN policy to the bit rate. -/
-@[req "REQ-23502-4.11.1.2.2.2-008"]
+@[req "REQ-23502-4.11.1.2.2.2-008" "REQ-23502-4.11.1.3.3-014"]
 def vsmfBitRate (homeRouted chooses : Bool) (home vplmnLimit : Nat) : Nat :=
   if homeRouted && chooses then min home vplmnLimit else home
 

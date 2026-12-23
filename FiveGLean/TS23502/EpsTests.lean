@@ -64,3 +64,6 @@ open FiveGLean.TS23502
 #guard !EpsWithoutN26.validNsacfAssignment 2 1 3
 #guard EpsWithoutN26.epdgSelectGateway true false true true == some .combined
 #guard (EpsWithoutN26.cnTypeSubscribe 1 (some 60)).durationOfReporting == some 60
+#guard EpsN26Handover.smfBearerPdnType .ethernet true false == some .nonIp
+#guard EpsN26Handover.smfBearerPdnType .ethernet true true == none
+#guard (EpsN26Handover.emergencyFallbackHandover true true (fun b => if b then [1] else [])).2 == [1]
