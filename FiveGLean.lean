@@ -611,6 +611,7 @@ import FiveGLean.TS38214.PuschSlotAvailability
 import FiveGLean.TS38214.PuschSrsAssoc
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
+import FiveGLean.TS38214.CodebookReportDetails
 import FiveGLean.TS38214.CsiCommon
 import FiveGLean.TS38214.CsiBeam
 import FiveGLean.TS38214.CsiCodebookReport
@@ -677,11 +678,13 @@ import FiveGLean.TS38214.CsiRefResource
 import FiveGLean.TS38214.CsiAperiodic
 import FiveGLean.TS38214.CsiCqiSignal
 import FiveGLean.TS38214.CsiMeasurement
+import FiveGLean.TS38214.CsiOffsetReports
 import FiveGLean.TS38214.CsiResources
 import FiveGLean.TS38214.CsiRsNzp
 import FiveGLean.TS38214.CsiReporting
 import FiveGLean.TS38214.CsiSubConfigRules
 import FiveGLean.TS38214.CsiUeInitiated
+import FiveGLean.TS38214.FormulaStatements
 import FiveGLean.TS38214.PdschDecodingRules
 import FiveGLean.TS38214.UplinkSidelinkRules
 import FiveGLean.TS38213.HarqAck
