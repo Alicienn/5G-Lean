@@ -98,7 +98,17 @@ theorem b_paging (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : GBoring st (Gnb.on
   unfold Gnb.onPaging; hand
 
 theorem b_mpaging (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : GBoring st (Gnb.onMulticastPaging cfg st m) := by
-  unfold Gnb.onMulticastPaging; hand
+  unfold Gnb.onMulticastPaging
+  split
+  · refine ⟨id, fun x hx => ?_, List.Sublist.refl _, rfl⟩
+    -- the pages and their DRX values are outputs to the radio side, never NGAP messages
+    obtain ⟨o, ho, h⟩ := List.mem_filterMap.1 hx
+    obtain ⟨area, _, ho⟩ := List.mem_flatMap.1 ho
+    rcases List.mem_cons.1 ho with rfl | ho
+    · cases h
+    · obtain ⟨d, _, rfl⟩ := List.mem_map.1 ho
+      cases h
+  · hand
 
 theorem b_uplink (st : GnbState) (ran : Nat) (p u : FiveGLean.ASN1.Val) : GBoring st (Gnb.onUplinkNas st ran p u) := by
   unfold Gnb.onUplinkNas; hand
@@ -368,14 +378,16 @@ theorem ab_removal (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : ABoring st (Amf.
   unfold Amf.onRemovalRequest; ahand
 
 theorem ab_upson (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : ABoring st (Amf.onUplinkSon cfg st m) := by
-  have hp : peerMsgs (Amf.sonPairs.filterMap fun (u, d) =>
-      (m.find? u).map fun v => Amf.eff (.forwardSon (Amf.sonTarget cfg u v)
-        (mkMsg .downlinkRANConfigurationTransfer .initiating [ie d .ignore v]))) = [] :=
+  have hp : peerMsgs (Amf.sonPairs.filterMap fun (u, d) => (m.find? u).map fun v =>
+      if u == idSONConfigurationTransferUL then
+        Amf.eff (.forwardSon (Amf.sonTarget cfg u v)
+          (mkMsg .downlinkRANConfigurationTransfer .initiating [ie d .ignore v]))
+      else Amf.eff (.forwardSonToMme u v)) = [] :=
     peerMsgs_filterMap _ _ (by
       intro a x h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨v, _, rfl⟩ := h
-      rfl)
+      split <;> rfl)
   unfold Amf.onUplinkSon
   by_cases hu : (st.phase != .up) = true
   · rw [ite_eq_left hu]; ahand

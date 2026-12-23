@@ -39,7 +39,6 @@ def phaseOrder (p : Panel) : Nat := 4 * (p.n1 * p.o1) * (p.n2 * p.o2)
 def quarterTurn (p : Panel) : Nat := (p.n1 * p.o1) * (p.n2 * p.o2)
 
 /-- Exponent of the entry `(a, b)` of the beam `v_{l,m}`. -/
-@[req "REQ-38214-5.2.2.2.1-024"]
 def beamExp (p : Panel) (l m a b : Nat) : Nat :=
   4 * (p.n2 * p.o2) * l * a + 4 * (p.n1 * p.o1) * m * b
 
@@ -338,14 +337,12 @@ end Inner
 
 /-- Two-layer reporting: every row of Table 5.2.2.2.1-3, on every supported
 panel, gives orthogonal layers. -/
-@[req "REQ-38214-5.2.2.2.1-105" "REQ-38214-5.2.2.2.1-112" "REQ-38214-5.2.2.2.1-117"]
 theorem rank2_orthogonal :
     typeIConfigs.all (fun p => (List.range 4).all fun i =>
       (k12Rank2 p i).all fun k => rankOrthogonal p 2 [(0, 0), k]) = true := by decide
 
 /-- Three and four layers with fewer than 16 ports: every row of
 Table 5.2.2.2.1-4 gives orthogonal layers. -/
-@[req "REQ-38214-5.2.2.2.1-122" "REQ-38214-5.2.2.2.1-130"]
 theorem rank34_orthogonal :
     (typeIConfigs.filter (·.ports < 16)).all (fun p => (List.range 4).all fun i =>
       (k12Rank34 p i).all fun k =>
@@ -432,6 +429,12 @@ theorem highPort_blocks :
 `i₁,₃` for two to four layers. -/
 @[req "REQ-38214-5.2.2.2.1-018" "REQ-38214-5.2.2.2.1-019" "REQ-38214-5.2.2.2.1-020"]
 def pmiIndexCount (v : Nat) : Nat := if 2 ≤ v ∧ v ≤ 4 then 4 else 3
+
+/-- The composite codebook index `i₁`: `[i₁,₁, i₁,₂, i₁,₃]` for two to four layers, otherwise
+`[i₁,₁, i₁,₂]`. -/
+@[req "REQ-38214-5.2.2.2.1-020"]
+def compositeI1 (v i11 i12 i13 : Nat) : List Nat :=
+  if 2 ≤ v ∧ v ≤ 4 then [i11, i12, i13] else [i11, i12]
 
 /-- Outside two to four layers `i₁,₃` takes a single value. -/
 theorem spRange_i13_absent :

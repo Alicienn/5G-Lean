@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38214.CsiTables
 
 /-!
 # TS 38.214 clauses 5.2.2.1, 5.2.2.5, 5.2.2.6 and 5.2.2.7: CSI measurements
@@ -19,11 +20,20 @@ namespace FiveGLean.TS38214.CsiMeasurement
 /-- The measurement occasions (first symbols) used for a report with CSI reference resource at
 `ref`: every occasion no later than it without time restriction, only the most recent one with
 `timeRestrictionFor… = 'Configured'`. -/
-@[req "REQ-38214-5.2.2.1-008" "REQ-38214-5.2.2.1-009" "REQ-38214-5.2.2.1-010"
-  "REQ-38214-5.2.2.1-011"]
+@[req "REQ-38214-5.2.2.1-008" "REQ-38214-5.2.2.1-010"]
 def usedOccasions (restricted : Bool) (occasions : List Int) (ref : Int) : List Int :=
   let past := occasions.filter (fun t => decide (t ≤ ref))
   if restricted then past.max?.toList else past
+
+/-- The occasion used with `timeRestrictionFor… = 'Configured'`: the most recent one no later than
+the CSI reference resource, among those in the cell DTX active period when cell DTX is activated
+(`cellDtxActive` is then the test for that period). -/
+@[req "REQ-38214-5.2.2.1-009" "REQ-38214-5.2.2.1-011"]
+def latestOccasion (cellDtxActive : Option (Int → Bool)) (occasions : List Int) (ref : Int) :
+    List Int :=
+  usedOccasions true (match cellDtxActive with
+    | some active => occasions.filter active
+    | none => occasions) ref
 
 theorem usedOccasions_le (r : Bool) (o : List Int) (ref t : Int)
     (h : t ∈ usedOccasions r o ref) : t ≤ ref := by
@@ -59,13 +69,20 @@ def preferred (target : Nat) (a b : Combination) : Bool :=
 
 /-- The combination relevant for a CQI index: among those with the indicated modulation that the
 PDSCH could signal, the code rate closest to the CQI's, the smallest transport block on ties. -/
-@[req "REQ-38214-5.2.2.1-023" "REQ-38214-5.2.2.1-025" "REQ-38214-5.2.2.1-026"
-  "REQ-38214-5.2.2.1-027"]
+@[req "REQ-38214-5.2.2.1-023" "REQ-38214-5.2.2.1-026" "REQ-38214-5.2.2.1-027"]
 def cqiCombination (target : Nat) (signalable : List Combination) : Option Combination :=
   signalable.foldl (fun best c =>
     match best with
     | some b => if preferred target b c then some b else some c
     | none => some c) none
+
+/-- The transport block for a CQI entry: only combinations with the modulation order indicated by
+the CQI index count, among which the closest code rate is taken. Each signalable combination comes
+with its modulation order. -/
+@[req "REQ-38214-5.2.2.1-025"]
+def cqiTransportBlock (entry : CqiEntry) (signalable : List (Nat × Combination)) :
+    Option Combination :=
+  cqiCombination entry.rate1024 ((signalable.filter (·.1 == entry.qm)).map (·.2))
 
 theorem preferred_refl (t : Nat) (a : Combination) : preferred t a a = true := by
   simp [preferred]
