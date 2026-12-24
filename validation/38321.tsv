@@ -5853,3 +5853,27 @@ link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.27-007	FiveGLean.TS38321.QueryS
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.28-004	FiveGLean.TS38321.QueryState.serveDesiredIabMtPsdRange	a70fc2559cb0af31	0e2af6297d724432	3ab4e038d8bde08f	s.serveOne .desiredIabMtPsdRange cell accommodates
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.28-005	FiveGLean.TS38321.QueryState.serveDesiredIabMtPsdRange	9146cd40f8aa0078	0e2af6297d724432	3ab4e038d8bde08f	s.serveOne .desiredIabMtPsdRange cell accommodates
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.30-004	FiveGLean.TS38321.QueryState.serveCase6TimingRequest	d4e2e65b81d0f1f4	236aa7303df96e89	8616300d3da3ac0f	s.serveOne .case6TimingRequest cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.30-005	FiveGLean.TS38321.QueryState.serveCase6TimingRequest	03ee3ff84a9e0bd6	236aa7303df96e89	8616300d3da3ac0f	s.serveOne .case6TimingRequest cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.10-003	FiveGLean.TS38321.rbrOnReceived	740eba3e312d4f4b	14d1d6f59f175549	df80ab5e4b9e021b	[.indicate q]
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.10-006	FiveGLean.TS38321.rbrOnRequest	467b846ff1946e12	dbacd51340141506	9da46645348db15b	p.lcid == q.lcid && p.uplink == q.uplink
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.10-008	FiveGLean.TS38321.rbrOnUlNewTx	ad75a97f1ee2f636	d8c92c8984365e6c	d084e37dbbbaadc3	r.2.map .generate
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.10-009	FiveGLean.TS38321.rbrOnUlNewTx	6a458880c8e24475	d8c92c8984365e6c	d084e37dbbbaadc3	.start (rbrTimer q.lcid q.uplink) v
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.10-010	FiveGLean.TS38321.rbrOnUlNewTx	01af6cf2be105575	d8c92c8984365e6c	d084e37dbbbaadc3	pending := r.1
+link	38321-a8da6e26-a666f3.f.c	hollow	REQ-38321-5.18.40-006	FiveGLean.TS38321.ulrcEligible	bbbb0edfde6c6789	6a504c7a01c84136	c3eccfa29204538f	The sentence applies when UL-SCH resources are available for a new transmission; the list function states only the prohibit timer condition.
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.40-002	FiveGLean.TS38321.ulrcOnReceived	e89a922fce494fe5	ebb0930d6b4498ef	e6a1b5bd7be7491b	[.indicateRates rs]
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.40-004	FiveGLean.TS38321.ulrcOnRequest	0c0a3a0ef88a1a93	064d4d62714fa224	1e6bc0b0e2327d1b	s.pending.any (·.flow == q.flow)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.40-003	FiveGLean.TS38321.ulrcOnUlSch	772fe492acb1d3f6	267e848c3c763514	65a99284d7d67bcb	[.generate sent]
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.40-007	FiveGLean.TS38321.ulrcOnUlSch	6bd78f29d3e2ee25	267e848c3c763514	65a99284d7d67bcb	if sent.isEmpty then (s, [], [])
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.40-008	FiveGLean.TS38321.ulrcOnUlSch	8652cde11855e10e	267e848c3c763514	65a99284d7d67bcb	.start (ulrcTimer q.flow) (cfg.prohibit q.flow)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.40-009	FiveGLean.TS38321.ulrcOnUlSch	4951eecf2a4cd9c6	267e848c3c763514	65a99284d7d67bcb	s.pending.filter fun q => q ∉ sent
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.10-001	FiveGLean.TS38321.SCellActivationDeactivationOneOctet.activatedIf	f8147e09fb0fa77f	aaf8719b21530066	c661c880cc9ce90f	unlessIgnored (configured i) (x.activated i)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.10-001	FiveGLean.TS38321.SCellActivationDeactivationFourOctets.activatedIf	f8147e09fb0fa77f	f297d474fbd6f3b5	0977258064a288d3	unlessIgnored (configured i) (x.activated i)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.55-001	FiveGLean.TS38321.EnhancedSCellActivationDeactivationOneOctet.activatedIf	f8147e09fb0fa77f	4323a152476aca9d	7693028cd1c9279b	unlessIgnored (configured i) (x.activated i)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.55-001	FiveGLean.TS38321.EnhancedSCellActivationDeactivationFourOctets.activatedIf	f8147e09fb0fa77f	24040f471a3144b4	165dff5e0c884447	unlessIgnored (configured i) (x.activated i)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.34-001	FiveGLean.TS38321.SidelinkConfiguredGrantConfirmation.confirmedIf	147886ba5f4ed6bd	64dcc66bb7b0ac59	a369573e0255726b	unlessIgnored (configured i) (x.confirmed i)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.13-001	FiveGLean.TS38321.AperiodicCsiTriggerStateSubselection.selectedIf	7324f7da563adfc6	1a6e783769cbc870	0ffc7bcb2c0f3c23	unlessIgnored (decide (i < listSize)) (x.selected i)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.14-001	FiveGLean.TS38321.TciStatesActivationDeactivationPdsch.activatedIf	2b02b702d664d3be	99588a4d28743793	5b8b1297237bbd6b	unlessIgnored (configured i) (x.activated i)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.14-005	FiveGLean.TS38321.TciStatesActivationDeactivationPdsch.coresetPool	4baa297950e4a5b7	35477c9ef1ef0796	d6cb6c483b773c5b	some (if x.coresetPoolId = 1 then 1 else 0)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.14-006	FiveGLean.TS38321.TciStatesActivationDeactivationPdsch.coresetPool	0db574ef5fc11696	35477c9ef1ef0796	d6cb6c483b773c5b	coresetPoolIndexConfigured &&
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.14-007	FiveGLean.TS38321.TciStatesActivationDeactivationPdsch.coresetPool	3badd82406398a53	35477c9ef1ef0796	d6cb6c483b773c5b	decide (cellListSize ≤ 1)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.6-001	FiveGLean.TS38321.SpCsiReportingPucchActivationDeactivation.activated	7a0aafeafe4f11d8	2b933688ee56c9ec	d618141222a731cb	i ≤ 3 && bitAt x.s i
