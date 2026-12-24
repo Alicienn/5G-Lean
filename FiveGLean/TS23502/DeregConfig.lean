@@ -992,7 +992,7 @@ Refuses to initiate deregistration when an emergency PDU Session is established 
 releases the other PDU Sessions), and explicitly sends Deregistration Request when the UE is
 CM-CONNECTED. A UE that is CM-IDLE over 3GPP access is paged first: nothing is released
 until it answers. A request from the UDM is acknowledged in every case. -/
-@[req "REQ-23502-4.2.2.3.3-003" "REQ-23502-4.2.2.3.3-005" "REQ-23502-4.2.2.3.1-001"]
+@[req "REQ-23502-4.2.2.3.3-005"]
 def amfHandleNetworkDeregTrigger (s : AmfState) (trigger : NetworkDeregTrigger)
     (deregType : NetworkDeregType) (target : AccessTarget) (fromUdm : Bool) :
     AmfState × List ProtocolMsg :=

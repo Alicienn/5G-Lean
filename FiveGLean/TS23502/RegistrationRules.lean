@@ -18,22 +18,25 @@ open FiveGLean.Spec FiveGLean.TS23501
 
 /-! ## Context transfer and analytics -/
 
-/-- The new AMF asks the old AMF for the UE context, sending the complete Registration
+/-- The new AMF may ask the old AMF for the UE context, sending the complete Registration
 Request and the Access Type, when the request carries a 5G-GUTI, the AMF has changed and no
 UDSF is deployed. -/
 @[req "REQ-23502-4.2.2.2.2-045"]
 def newAmfContextTransferRequest (req : RegRequest) (access : Access)
-    (amfChanged udsfDeployed : Bool) : Option (RegRequest × Access) :=
+    (amfChanged udsfDeployed invokes : Bool) : Option (RegRequest × Access) :=
   match req.ueId with
-  | .nativeGuti _ => if amfChanged && !udsfDeployed then some (req, access) else none
+  | .nativeGuti _ =>
+    if amfChanged && !udsfDeployed && invokes then some (req, access) else none
   | _ => none
 
-/-- Analytics subscriptions taken over by the new AMF, and what is left at the old one. -/
+/-- The new AMF may take over the analytics subscriptions it received in the UE context
+transfer. The result also gives what is left at the old AMF. -/
 @[req "REQ-23502-4.2.2.2.2-059"]
-def analyticsHandover (old : RegOldAmfState) (takeOver : Bool) (unneededIds : List Nat) :
-    List Nat × RegOldAmfState :=
-  (if takeOver then old.analyticsSubIds else [],
-    oldAmfUpdateAnalytics old takeOver unneededIds)
+def analyticsHandover (old : RegOldAmfState) (received : RegContextTransferResponse)
+    (takeOver : Bool) (unneededIds : List Nat) : List Nat × RegOldAmfState :=
+  let taken := takeOver && !received.analyticsSubIds.isEmpty
+  (if taken then received.analyticsSubIds else [],
+    oldAmfUpdateAnalytics old taken unneededIds)
 
 /-! ## UDM and PCF -/
 
@@ -143,19 +146,34 @@ def amfContinuesAfterUdm (regType : RegType) (udmSucceeded : Bool) : Bool :=
 /-- When the AMF decides to steer the UE to EPS, it does so by rejecting the request. -/
 @[req "REQ-23502-4.2.2.2.2-128"]
 theorem amfRejectReason_steersToEps (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
-    (req : RegRequest) (sub : RegSubscriptionData) (hb : req.preferredNetworkBehaviour = none)
+    (req : RegRequest) (sub : RegSubscriptionData)
+    (hb : ∀ pb, req.preferredNetworkBehaviour = some pb →
+      pb.compatibleWith cfg.supportedNetworkBehaviour = true)
     (hsteer : cfg.steerToEps = true) (hepc : cfg.epcAvailable = true) :
     amfRejectReason cfg s n2 req sub = some (.steeringToEps, [], false) := by
   unfold amfRejectReason
-  simp [hb, amfCheckSteerToEps, hsteer, hepc]
+  cases h : req.preferredNetworkBehaviour with
+  | none => simp [amfCheckSteerToEps, hsteer, hepc]
+  | some pb => simp [hb pb h, amfCheckSteerToEps, hsteer, hepc]
 
-/-- With MICO accepted and mobile terminated data or signalling pending, the Extended
-Connected Time is given to the RAN and the N2 connection is kept at least that long (second
-component). -/
+/-- What the AMF does with the N2 connection for a UE in MICO mode. -/
+structure RegMicoHold where
+  /-- Extended Connected Time provided to the RAN. -/
+  extendedConnectedTimeToRan : Option Nat := none
+  /-- Minimum time for which the AMF maintains the N2 connection. -/
+  n2ConnectionMaintainedAtLeast : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- With MICO accepted and mobile terminated data or signalling pending, the AMF maintains
+the N2 connection for at least the Extended Connected Time and provides that time to the
+RAN. -/
 @[req "REQ-23502-4.2.2.2.2-130"]
 def amfMicoConnectionHold (micoAccepted mtPending : Bool) (extendedTime : Nat) :
-    Option Nat × Nat :=
-  if micoAccepted && mtPending then (some extendedTime, extendedTime) else (none, 0)
+    RegMicoHold :=
+  if micoAccepted && mtPending then
+    { extendedConnectedTimeToRan := some extendedTime
+      n2ConnectionMaintainedAtLeast := some extendedTime }
+  else {}
 
 /-- MBSR indication without MBSR operation in the subscription: the AMF either accepts and
 gives the authorization information (first component) or, where the PLMN does not allow
@@ -183,14 +201,26 @@ def amfRrcInactiveAssistance (info : TS23501.RrcInactiveAssistance)
 
 /-! ## The UE on receiving the Registration Accept -/
 
-/-- The PLMNs the UE holds a slicing configuration for after the accept: all are erased on a
-subscription change, and the current one is configured from what was received. -/
+/-- The network slicing configuration a UE holds for one PLMN. -/
+structure RegPlmnSlicing where
+  /-- The PLMN. -/
+  plmn : Nat
+  /-- The Configured NSSAI. -/
+  configuredNssai : List RegSnssai := []
+  /-- The Allowed NSSAI. -/
+  allowedNssai : List RegSnssai := []
+  deriving DecidableEq, Repr
+
+/-- The slicing configurations of the UE after the accept: on a subscription change those of
+all PLMNs are erased, and the current PLMN is configured from the received information when
+there is some. -/
 @[req "REQ-23502-4.2.2.2.2-120"]
-def ueSlicingConfigAfterAccept (s : RegUeState) (currentPlmn : Nat) (acc : RegAccept) :
-    List Nat :=
-  let kept := (ueApplySlicingAndCapUpdates s acc).1
-  if acc.configuredNssai.isEmpty then kept
-  else currentPlmn :: kept.filter (· != currentPlmn)
+def ueSlicingConfigAfterAccept (configs : List RegPlmnSlicing) (currentPlmn : Nat)
+    (acc : RegAccept) : List RegPlmnSlicing :=
+  let kept := if acc.networkSlicingSubChanged then [] else configs
+  if acc.configuredNssai.isEmpty && acc.allowedNssai.isEmpty then kept
+  else { plmn := currentPlmn, configuredNssai := acc.configuredNssai
+         allowedNssai := acc.allowedNssai } :: kept.filter (·.plmn != currentPlmn)
 
 /-- Whether the UE uses Enhanced Coverage after the accept: the stored value of Enhanced
 Coverage Restricted decides. -/
