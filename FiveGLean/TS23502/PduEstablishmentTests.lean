@@ -326,4 +326,33 @@ private def tPcfReq : PduEstPcfReq := { pcfId := "pcf", snssai := tSlice, dnn :=
 -- Without an accepted configuration no context is established.
 #guard pduEstSmfHcContext true false true none == none
 
+-- The reject of step 17 is sent only on a failure of the user plane resources.
+private def tRanFailed : PduEstRanResponse :=
+  { nasForwardedToUe := false
+    resourceAdditionsIncluded := false
+    upSetupFailed := true }
+
+private def tRanOk : PduEstRanResponse :=
+  { nasForwardedToUe := true
+    resourceAdditionsIncluded := true }
+
+#guard pduEstSmfUpdateSmContextReject tRanFailed .preferred ==
+  some { n1 := .reject .upResourceSetupFailed }
+#guard pduEstSmfUpdateSmContextReject tRanOk .required == none
+
+-- The UDM may store in the UDR, and the SMF may modify the policy association, or not.
+private def tUdmReg : PduEstUdmReg :=
+  { supi := "imsi"
+    pduId := 1
+    smfId := "smf"
+    dnn := tDnn
+    snssai := tSlice
+    emergency := false }
+
+#guard pduEstUdmMayStoreInUdr false [] tUdmReg == []
+#guard pduEstUdmMayStoreInUdr true [] tUdmReg == [tUdmReg]
+#guard pduEstSmfBridgeModification true false == none
+#guard pduEstSmfBridgeModification true true ==
+  some { metTriggers := [.bridgeRouterInfoAvailable] }
+
 end FiveGLean.TS23502

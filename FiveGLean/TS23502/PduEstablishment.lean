@@ -1168,12 +1168,17 @@ def pduEstUdmRegister (udm : PduEstUdmState) (supi : PduEstSupi) (pduId : PduEst
     }
     ({ udm with uecmRegistrations := entry :: udm.uecmRegistrations }, true)
 
-/-- The UDM stores the registration of a PDU Session in the UE context in SMF data of the UDR
-(`Nudr_DM_Update`). -/
-@[req "REQ-23502-4.3.2.2.1-118"]
+/-- The registration of a PDU Session as stored in the UE context in SMF data of the UDR. -/
 def pduEstUdmStoreInUdr (udrData : List PduEstUdmReg) (entry : PduEstUdmReg) :
     List PduEstUdmReg :=
   entry :: udrData.filter (fun e => !(e.supi == entry.supi && e.pduId == entry.pduId))
+
+/-- The UDM may further store (`stores`) the information of the registration in the UDR by
+`Nudr_DM_Update`, in the UE context in SMF data. -/
+@[req "REQ-23502-4.3.2.2.1-118"]
+def pduEstUdmMayStoreInUdr (stores : Bool) (udrData : List PduEstUdmReg)
+    (entry : PduEstUdmReg) : List PduEstUdmReg :=
+  if stores then pduEstUdmStoreInUdr udrData entry else udrData
 
 /-- After a deregistration the UDM removes the PDU Session from the UE context in SMF data of
 the UDR (`Nudr_DM_Update`). -/
@@ -1307,9 +1312,7 @@ def pduEstPcfUrspAwareDecision (prevNotified : Bool) (urspReport : Option PduEst
     Bool :=
   prevNotified || urspReport.isSome
 
-/-- Determine whether SMF should initiate SM Policy Association Modification because the 5GS
-Bridge/Router Information trigger is armed. -/
-@[req "REQ-23502-4.3.2.2.1-123"]
+/-- The 5GS Bridge/Router information trigger is armed and the information is available. -/
 def pduEstPcfBridgeRouterArmed (resp : PduEstPcfResp) (bridgeInfoAvailable : Bool) : Bool :=
   resp.tsnBridgeRouterTrigger && bridgeInfoAvailable
 
@@ -1376,6 +1379,12 @@ def pduEstSmfPolicyModification (performs : Bool) (set met : List PduEstPcrt) :
     Option PduEstSmPolicyUpdateReq :=
   let report := met.filter (fun t => set.contains t)
   if performs && !report.isEmpty then some { metTriggers := report } else none
+
+/-- When the trigger for 5GS Bridge/Router information available is armed, the SMF may initiate
+(`initiates`) the SM Policy Association Modification. -/
+@[req "REQ-23502-4.3.2.2.1-123"]
+def pduEstSmfBridgeModification (armed initiates : Bool) : Option PduEstSmPolicyUpdateReq :=
+  if armed && initiates then some { metTriggers := [.bridgeRouterInfoAvailable] } else none
 
 /-- `Npcf_PolicyAuthorization_Notify` from the PCF for the PDU Session to the PCF for the UE. -/
 structure PduEstUrspNotify where
@@ -2237,8 +2246,26 @@ def pduEstSmfCleanupOnFailure (ctx : PduEstSmContext) (upf : PduEstUpfState)
   }
   (ctx', upf', udm')
 
+/-- `Nsmf_PDUSession_UpdateSMContext` Response of step 17 that rejects the establishment: it carries
+the N1 SM container. -/
+structure PduEstSmContextUpdateReject where
+  n1 : PduEstN1Container
+  deriving DecidableEq, Repr
+
+/-- If the N2 SM information indicates a failure of the user plane resource setup, or that no user
+plane resources could be established while the User Plane Enforcement Policy indicated
+"required", the SMF rejects the PDU Session establishment with a PDU Session Establishment Reject
+in the `Nsmf_PDUSession_UpdateSMContext` Response of step 17. -/
+@[req "REQ-23502-4.3.2.2.1-115" "REQ-23502-4.3.2.2.1-116"]
+def pduEstSmfUpdateSmContextReject (ran : PduEstRanResponse) (upPolicy : PduEstUpPolicy) :
+    Option PduEstSmContextUpdateReject :=
+  if ran.upSetupFailed then some { n1 := .reject .upResourceSetupFailed }
+  else if ran.upEnforcementNotFulfilled && upPolicy == .required then
+    some { n1 := .reject .upEnforcementRequiredFailed }
+  else none
+
 /-- SMF handles the N2 PDU Session Response from (R)AN (step 15). -/
-@[req "REQ-23502-4.3.2.2.1-114" "REQ-23502-4.3.2.2.1-115" "REQ-23502-4.3.2.2.1-116"]
+@[req "REQ-23502-4.3.2.2.1-114"]
 def pduEstSmfHandleN2Response (ctx : PduEstSmContext) (ran : PduEstRanResponse)
     (upPolicy : PduEstUpPolicy) (upf : PduEstUpfState) (udm : PduEstUdmState) :
     PduEstSmContext × PduEstUpfState × PduEstUdmState × Option PduEstN1N2Transfer :=
