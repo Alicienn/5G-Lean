@@ -82,7 +82,6 @@ theorem upf_other_flow_notifies (s : UpfDlState) (flow flow' dscp dscp' : Nat) (
   simp [upfDownlink, ht, hs, hf, hf', hne]
 
 /-- The DSCP is included exactly for IP sessions with Paging Policy Differentiation. -/
-@[req "REQ-23502-4.2.3.3-008"]
 theorem upf_dscp_only_for_ip (s : UpfDlState) (flow dscp : Nat) (pdu : PduType) (ppd : Bool)
     (n : DataNotification) (h : (upfDownlink s flow dscp pdu ppd).2 = some n) :
     n.dscp.isSome = (ppd && pdu.isIp) := by
@@ -355,10 +354,20 @@ def smfMayRefrainFromN1N2 (resp : N1N2Response) (extBuf : Bool) : Bool :=
 
 /-- SMF options to ask the UPF to discard DL data / suppress Data Notifications
 or to report User Plane setup failure. -/
-@[req "REQ-23502-4.2.3.3-019"]
 def smfUpfControlChoice : SmfChoice → Bool
   | .forwardDlToSmf | .reportUpSetupFailure => true
   | _ => false
+
+/-- The notification of the SMF to the UPF that the User Plane set-up failed. -/
+structure UpSetupFailureNotice where
+  n4Session : Nat
+  deriving DecidableEq, Repr
+
+/-- The SMF may notify the UPF about the User Plane set-up failure. -/
+@[req "REQ-23502-4.2.3.3-019"]
+def smfNotifyUpfSetupFailure (notifies setupFailed : Bool) (n4Session : Nat) :
+    Option UpSetupFailureNotice :=
+  if notifies && setupFailed then some ⟨n4Session⟩ else none
 
 /-- Whether the SMF may take a choice after an AMF answer; `extBuf` tells that Extended
 Buffering applies. -/
@@ -442,7 +451,7 @@ structure ExtBufferingPlan where
 
 /-- Build the plan from the Estimated Maximum Wait time, the SMF choice of time, the
 Suggested Number of Downlink Packets (if configured) and a default count. -/
-@[req "REQ-23502-4.2.3.3-026" "REQ-23502-4.2.3.3-028" "REQ-23502-4.2.3.3-029"]
+@[req "REQ-23502-4.2.3.3-029"]
 def planExtendedBuffering (maxWait chosen : Nat) (suggested : Option Nat)
     (defaultCount : Nat) (stopDn : Bool) : ExtBufferingPlan :=
   ⟨max chosen maxWait, suggested.getD defaultCount, false, stopDn⟩
@@ -454,9 +463,41 @@ theorem ext_buffering_time_ge (maxWait chosen : Nat) (s : Option Nat) (d : Nat) 
   simp only [planExtendedBuffering]; exact Nat.le_max_right _ _
 
 /-- No additional N1N2 transfer is sent under Extended Buffering. -/
-@[req "REQ-23502-4.2.3.3-027"]
 theorem ext_buffering_no_more_n1n2 (m c : Nat) (s : Option Nat) (d : Nat) (b : Bool) :
     (planExtendedBuffering m c s d b).furtherN1N2 = false := rfl
+
+/-- The DL Buffering Suggested Packet Count, which may be derived from the Suggested Number of
+Downlink Packets configuration parameter when it is available. -/
+@[req "REQ-23502-4.2.3.3-028"]
+def suggestedPacketCount (usesParameter : Bool) (suggested : Option Nat) (derived : Nat) : Nat :=
+  if usesParameter then suggested.getD derived else derived
+
+/-- The two ways of extended buffering. -/
+inductive ExtBufferingOption where
+  | storeInSmf (time : Nat)
+  | failureIndicationToUpf (time : Nat) (suggestedCount : Option Nat)
+  deriving DecidableEq, Repr
+
+/-- With an Estimated Maximum Wait time from the AMF and Extended Buffering applying, the SMF may
+store the data itself or send the UPF a failure indication with the buffering time and,
+optionally, a suggested packet count. -/
+@[req "REQ-23502-4.2.3.3-026"]
+def smfExtendedBufferingChoice (estimatedMaxWait : Option Nat) (applies bufferingInSmf : Bool)
+    (chosen : Nat) (suggestedCount : Option Nat) : Option ExtBufferingOption :=
+  match estimatedMaxWait with
+  | some wait =>
+    if applies then
+      some (if bufferingInSmf then .storeInSmf (max chosen wait)
+        else .failureIndicationToUpf (max chosen wait) suggestedCount)
+    else none
+  | none => none
+
+/-- While the SMF stores the downlink data for the Extended Buffering time, subsequent downlink
+packets make it send no further Namf_Communication_N1N2MessageTransfer. -/
+@[req "REQ-23502-4.2.3.3-027"]
+def smfTransferOnSubsequentData (storingInSmf : Bool) (transfer : N1N2Transfer) :
+    Option N1N2Transfer :=
+  if storingInSmf then none else some transfer
 
 /-! ## Notification timer, voice and priority paging -/
 
@@ -474,18 +515,35 @@ def notificationTimerExpiry (serviceRequestReceived : Bool) (choice : NotifTimer
 
 /-- Whether another page with priority is sent while waiting for the response to a page
 sent without priority. -/
-@[req "REQ-23502-4.2.3.3-036"]
 def repageWithPriority (sentWithPriority priorityArp : Bool) : Bool :=
   !sentWithPriority && priorityArp
 
 /-- The AMF shall page again when a priority ARP arrives after an unprioritised page. -/
-@[req "REQ-23502-4.2.3.3-036"]
 theorem priority_arp_repages : repageWithPriority false true = true := rfl
 
+/-- A Paging message with a Paging Priority. -/
+structure PriorityPage where
+  ue : Nat
+  pagingPriority : Nat
+  deriving DecidableEq, Repr
+
+/-- While it waits for the response to a page sent without Paging Priority, a transfer with a
+priority service ARP makes the AMF send another page with the suitable Paging Priority. -/
+@[req "REQ-23502-4.2.3.3-036"]
+def amfRepage (sentWithPriority priorityArp : Bool) (ue priority : Nat) : Option PriorityPage :=
+  if repageWithPriority sentWithPriority priorityArp then some ⟨ue, priority⟩ else none
+
 /-- Further priority paging for a subsequent message is a local policy decision. -/
-@[req "REQ-23502-4.2.3.3-037"]
 def subsequentPriorityPaging (sameOrHigher localPolicy : Bool) : Bool :=
   sameOrHigher && localPolicy
+
+/-- For a subsequent transfer of the same or a higher priority, the AMF may determine from local
+policy whether to page again with the suitable Paging Priority. -/
+@[req "REQ-23502-4.2.3.3-037"]
+def amfSubsequentPriorityPage (previousPriority newPriority : Nat)
+    (localPolicy : Nat → Nat → Bool) (ue : Nat) : Option PriorityPage :=
+  if previousPriority ≤ newPriority && localPolicy ue newPriority then some ⟨ue, newPriority⟩
+  else none
 
 /-- Follow-up AMF actions after a successful network triggered Service Request. -/
 inductive AmfFollowUp where
@@ -515,9 +573,15 @@ structure PduSessionInfo where
 
 /-- User plane activation at a Service Request from 3GPP access in CM-IDLE: the requested
 sessions and all URLLC sessions. -/
-@[req "REQ-23502-4.2.3.3-069"]
 def sessionsToActivate (all : List PduSessionInfo) (requested : List Nat) : List Nat :=
   (all.filter fun s => s.urllc || requested.contains s.id).map (·.id)
+
+/-- When the UE initiates the Service Request from 3GPP access in CM-IDLE, the user plane of every
+URLLC session is activated with that of the requested ones. -/
+@[req "REQ-23502-4.2.3.3-069"]
+def serviceRequestActivation (from3gpp wasIdle : Bool) (all : List PduSessionInfo)
+    (requested : List Nat) : List Nat :=
+  if from3gpp && wasIdle then sessionsToActivate all requested else requested
 
 /-- Every URLLC session is activated. -/
 @[req "REQ-23502-4.2.3.3-069"]
