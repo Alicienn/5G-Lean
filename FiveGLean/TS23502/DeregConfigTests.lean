@@ -225,6 +225,23 @@ def cfgRacsDelRes :=
 #guard (amfStep amfIdle (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
   { guti := some 9 } false false false true false none none)).2 == [.pagingRequest 42]
 
+-- A later update without a registration indication keeps the awaited registration.
+#guard (amfStep { testAmf with pendingRequiredReg := true }
+  (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
+    { guti := some 9 } false false false true false none none)).1.pendingRequiredReg
+
+-- Only NITZ: no acknowledgement. An indication without any parameter: acknowledgement.
+#guard !requiresConfigAck { nitz := some 1 } false false
+#guard requiresConfigAck {} false true
+
+-- Step 3a only when nothing else than MICO or Enhanced Coverage Restricted information is sent.
+#guard (amfStep testAmf (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
+  { mico := some true } false false true true false none none)).1.pendingConfigFollowUp ==
+  .step3aImmediateReg
+#guard (amfStep testAmf (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
+  { mico := some true, guti := some 9 } false false true true false none none)).1.pendingConfigFollowUp ==
+  .step3cAnd4ReleaseThenReg
+
 -- A new Allowed NSSAI releases, after the acknowledgement, the sessions of removed slices.
 def amfSliceUpdate :=
   amfStep { testAmf with sessions := [{ sess3gppNormal with snssai := 7 }] }

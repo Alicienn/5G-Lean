@@ -76,7 +76,7 @@ def testCodec : Codec where
   encModUnsucc := fun c => bs ([4] ++ encCause c)
   encRelRes := fun r => bs [5, if r.ulTlContainer then 1 else 0]
   encNotify := fun n => bs ([6, n.released.length] ++ n.released.map (·.1) ++ [n.notify.length]
-    ++ n.notify.flatMap fun f => [f.qfi, if f.fulfilled then 1 else 0, if f.altIndex then 1 else 0])
+    ++ n.notify.flatMap fun f => [f.qfi, if f.fulfilled then 1 else 0, f.altIndex.getD 0])
   encNotifyRel := fun r => bs ([7] ++ encCause r.cause)
   encModInd := fun t => bs ([8] ++ t.bearers.flatMap encB)
 
@@ -436,6 +436,34 @@ def redT : SetupTransfer := { ulTnl := 100, redUl := some 400, flows := [{ qfi :
   | .success r s _ => (r.redBearers, s.redUlOf) == ([⟨2, [1]⟩], [(2, 400)]) | _ => false)
 #guard (match settleSetup cfg 1 none redT [] (.ok { bearers := [⟨1, [1]⟩], drb := [(1, 1)] }) with
   | .failure _ => true | _ => false)
+-- 8.2.1.2-033: a flow whose Redundant QoS Flow Indicator is "false" is not put on a redundant
+-- bearer, and a request whose flows are all "false" needs no redundant bearer
+def redNo : QosFlow := { qfi := 1, gbr := false, ies := [.redundantQosFlowIndicatorFalse] }
+def redF : SetupTransfer := { redT with flows := [redNo, { qfi := 2, gbr := false }] }
+#guard (match settleSetup cfg 1 none redF []
+    (.ok { bearers := [⟨1, [1, 2]⟩], drb := [(1, 1), (2, 1)], redBearers := [⟨2, [1, 2]⟩] }) with
+  | .success r _ _ => r.redBearers == [⟨2, [2]⟩] | _ => false)
+#guard (match settleSetup cfg 1 none { redF with flows := redF.flows.take 1 } []
+    (.ok { bearers := [⟨1, [1]⟩], drb := [(1, 1)], redBearers := [⟨2, [1]⟩] }) with
+  | .success r _ _ => r.redBearers == [] | _ => false)
+-- 8.2.1.2-004: at least one DRB is established, also for flows associated with MBS QoS flows
+def mbsT : SetupTransfer := { ulTnl := 100, flows := [{ qfi := 1, gbr := false, mbs := true }] }
+#guard (match settleSetup cfg 1 none mbsT [] (.ok { bearers := [⟨1, [1]⟩] }) with
+  | .failure _ => true | _ => false)
+#guard (match settleSetup cfg 1 none mbsT [] (.ok { bearers := [⟨1, [1]⟩], drb := [(1, 1)] }) with
+  | .success .. => true | _ => false)
+-- 8.2.1.2-044: the pre-empted flow is named
+#guard (match settleSetup cfg 1 none
+    { ulTnl := 100, flows := [{ qfi := 1, gbr := false, arp := ⟨5, true, true⟩ }] } []
+    (.ok { bearers := [⟨1, [1]⟩], drb := [(1, 1)], preempt := [(1, [⟨41, ⟨9, false, true⟩⟩])] }) with
+  | .success _ _ vs => vs.map (·.ref) == [41] | _ => false)
+-- 8.2.4.2-006, -007: the set index and the feedback are given for a flow not fulfilled only
+#guard (cleanNotify { sess0 with flows := [⟨1, some 1, ⟨8, false, true⟩, true, false, [], false⟩] }
+    { notify := [{ qfi := 1, fulfilled := false, altIndex := some 3, tscFeedback := some [9] },
+      { qfi := 1, fulfilled := true, altIndex := some 3, tscFeedback := some [9] }] }).notify
+  == [{ qfi := 1, fulfilled := false, altIndex := some 3, tscFeedback := some [9] },
+      { qfi := 1, fulfilled := true }]
+
 -- 8.2.3.2-004: the S-NSSAI is the extension IE with `id-S-NSSAI`, other extensions are ignored
 def snssaiItem (ext : Option Val) : Val :=
   .seq [some (.int 1), none, some (.octets [1]), ext] []

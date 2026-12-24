@@ -106,7 +106,6 @@ theorem amfSmcCommand_supported (l : AlgorithmLists) (na : Bool) (caps : UeSecur
     exact chooseAlgs_supported hc
 
 /-- A horizontal K_AMF derivation is flagged to the UE. -/
-@[req "REQ-33501-6.7.2-004"]
 theorem horizontal_derivation_flagged (l : AlgorithmLists) (na : Bool)
     (caps : UeSecurityCapabilities)
     (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
@@ -115,10 +114,25 @@ theorem horizontal_derivation_flagged (l : AlgorithmLists) (na : Bool)
   cases hc : chooseAlgs (l.withoutNullUnless na) caps <;> simp [hc] at h
   subst h; rfl
 
-/-- The UE stores, and the AMF keeps in the UE context, the EPS algorithms. -/
-@[req "REQ-33501-6.7.2-007" "REQ-33501-6.7.2-008"]
+/-- The EPS algorithms to keep after a command: those it carries, else the ones kept
+before. -/
 def storeEpsAlgs (old : Option ChosenAlgs) (c : NasSmcCommand) : Option ChosenAlgs :=
   c.epsAlgs.or old
+
+/-- What concerns EPS interworking in the UE security context at the AMF. -/
+structure UeSecurityContextAtAmf where
+  ksi : Ksi
+  epsAlgs : Option ChosenAlgs := none
+  deriving DecidableEq, Repr
+
+/-- The AMF builds the command and keeps the EPS algorithms it selected in the UE security
+context. -/
+@[req "REQ-33501-6.7.2-008"]
+def amfSmcKeepingEpsAlgs (ctx : UeSecurityContextAtAmf) (l : AlgorithmLists)
+    (nullAllowed : Bool) (caps : UeSecurityCapabilities) (n26 : Bool) (eps : ChosenAlgs)
+    (horizontalKamf : Bool) : Option (UeSecurityContextAtAmf × NasSmcCommand) :=
+  (amfSmcCommand l nullAllowed caps ctx.ksi n26 eps horizontalKamf).map fun c =>
+    ({ ctx with epsAlgs := storeEpsAlgs ctx.epsAlgs c }, c)
 
 /-- What the UE does with the new K_AMF on the change flag: derive K_AMF' (Annex
 A.13) and reset the NAS COUNTs. -/
@@ -128,10 +142,13 @@ structure UeKamfState where
   dlCount : Nat
   deriving DecidableEq, Repr
 
+/-- On the change flag of a NAS Security Mode Command the UE derives K_AMF' (Annex A.13)
+with the uplink NAS COUNT it sent in the Registration Request, and sets the NAS COUNTs to
+zero. -/
 @[req "REQ-33501-6.7.2-010"]
-def ueOnKamfChange (flag : Bool) (dlCount : UInt32) (s : UeKamfState) : UeKamfState :=
+def ueOnKamfChange (flag : Bool) (regCount : UInt32) (s : UeKamfState) : UeKamfState :=
   if flag then
-    { kamf := FiveGLean.Crypto.Kdf.kamfPrime s.kamf (.handover dlCount), ulCount := 0, dlCount := 0 }
+    { kamf := FiveGLean.Crypto.Kdf.kamfPrime s.kamf (.idle regCount), ulCount := 0, dlCount := 0 }
   else s
 
 /-- The answer of the UE to the command. -/
@@ -151,7 +168,6 @@ capabilities equal the ones the UE sent (so that a modification by an attacker i
 detected, which is the protection against bidding down), the integrity check
 passes, and the null integrity algorithm is accepted only when clause 10 allows
 it. -/
-@[req "REQ-33501-6.7.2-009"]
 def ueVerifiesCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Bool)
     (c : NasSmcCommand) : Bool :=
   decide (c.replayedCaps = stored) && macOk && (c.algs.integrity != 0 || nullAllowed)
@@ -211,8 +227,8 @@ theorem rejected_command_activates_nothing (f : EndFlags) :
 
 /-- The key the UE checks the command's MAC with: with the K_AMF change flag the
 UE first derives K'_AMF (Annex A.13, clause 6.9.3) and takes the NAS keys from it. -/
-def ueSmcIntegrityKamf (flag : Bool) (dlCount : UInt32) (kamf : Octets) : Octets :=
-  if flag then FiveGLean.Crypto.Kdf.kamfPrime kamf (.handover dlCount) else kamf
+def ueSmcIntegrityKamf (flag : Bool) (regCount : UInt32) (kamf : Octets) : Octets :=
+  if flag then FiveGLean.Crypto.Kdf.kamfPrime kamf (.idle regCount) else kamf
 
 /-- What the UE takes into use after verifying the command: all four NAS protections, with
 the security context indicated by the ngKSI of the command. -/

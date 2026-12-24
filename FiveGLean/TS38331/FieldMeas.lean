@@ -104,11 +104,41 @@ theorem unchanged_best_not_reported (n : Nat) (l : List Nat) :
 #guard !shouldReport (some 2) [1, 2] [1]
 #guard shouldReport (some 2) [1, 2] [2, 1]
 
-/-- The leaving condition of an entry of the triggered list (cell, relay or CLI
-resource) starts reporting when `reportOnLeave` is set. -/
-@[req "REQ-38331-6.3.2-390" "REQ-38331-6.3.2-384" "REQ-38331-6.3.2-394"]
-def reportsOnLeave (reportOnLeave : Bool) (triggered : List Nat) (leaving : Nat) : Bool :=
-  reportOnLeave && triggered.contains leaving
+/-- A cell or a L2 U2N Relay UE for which a leaving condition is met. -/
+inductive LeavingNeighbour where
+  | cell (identity : Nat)
+  | relayUe (identity : Nat)
+  deriving Repr, DecidableEq
+
+/-- With `reportOnLeave`, meeting the leaving condition initiates measurement
+reporting for a cell of `cellsTriggeredList` and for a L2 U2N Relay UE of
+`relaysTriggeredList`. -/
+@[req "REQ-38331-6.3.2-390" "REQ-38331-6.3.2-384"]
+def reportsOnLeaveOfCellOrRelay (reportOnLeave : Bool)
+    (cellsTriggeredList relaysTriggeredList : List Nat) : LeavingNeighbour → Bool
+  | .cell c => reportOnLeave && cellsTriggeredList.contains c
+  | .relayUe u => reportOnLeave && relaysTriggeredList.contains u
+
+#guard reportsOnLeaveOfCellOrRelay true [1] [2] (.relayUe 2)
+#guard !reportsOnLeaveOfCellOrRelay true [1] [2] (.cell 2)
+
+/-- A CLI measurement resource for which a leaving condition is met. -/
+inductive LeavingCliResource where
+  | srs (identity : Nat)
+  | rssi (identity : Nat)
+  deriving Repr, DecidableEq
+
+/-- With `reportOnLeave`, meeting the leaving condition initiates measurement
+reporting for a CLI measurement resource of `srsTriggeredList` or
+`rssiTriggeredList`. -/
+@[req "REQ-38331-6.3.2-394"]
+def reportsOnLeaveOfCliResource (reportOnLeave : Bool)
+    (srsTriggeredList rssiTriggeredList : List Nat) : LeavingCliResource → Bool
+  | .srs r => reportOnLeave && srsTriggeredList.contains r
+  | .rssi r => reportOnLeave && rssiTriggeredList.contains r
+
+#guard reportsOnLeaveOfCliResource true [3] [] (.srs 3)
+#guard !reportsOnLeaveOfCliResource true [3] [] (.rssi 3)
 
 /-- The location and altitude events whose configuration has its own
 `reportOnLeave`. -/
@@ -342,14 +372,17 @@ structure RefServCellCheck where
   asRecommended : Bool
   deriving Repr, DecidableEq
 
-/-- The check of `refServCellIndex`; without the field there is no timing
-reference whose band could differ. -/
+/-- The check of `refServCellIndex`: `refServCellBand` is the band of the serving
+cell that the field names, `none` without the field, when there is no timing
+reference whose band could differ from that of the CSI-RS resources. -/
 @[req "REQ-38331-6.3.2-111"]
-def refServCellCheck (present sameBand : Bool) (resources : List MobilityResource) :
-    RefServCellCheck :=
-  ⟨refServCellAllowed present resources, !present || sameBand⟩
+def refServCellCheck (refServCellBand : Option Nat) (csiRsResourceBand : Nat)
+    (resources : List MobilityResource) : RefServCellCheck :=
+  ⟨refServCellAllowed refServCellBand.isSome resources,
+    refServCellBand.all (· == csiRsResourceBand)⟩
 
-#guard refServCellCheck true false [{ cellId := 1 }] = ⟨true, false⟩
+#guard refServCellCheck (some 78) 77 [{ cellId := 1 }] = ⟨true, false⟩
+#guard refServCellCheck none 77 [{ cellId := 1 }] = ⟨true, true⟩
 
 /-- The number of values `k_i` that a row of the CSI-RS location table of
 TS 38.211 takes: the number of bits of `frequencyDomainAllocation` to set. -/

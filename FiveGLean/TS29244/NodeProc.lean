@@ -186,16 +186,24 @@ structure ExtParam where
 /-- Check whether the sender is permitted to include an optional extension
 parameter towards a peer: non-critical parameters may always be sent;
 critical parameters require confirmed peer support. -/
-@[req "REQ-29244-6.2.3.3.1-008" "REQ-29244-6.2.3.3.1-009"
-  "REQ-29244-6.2.4.3.1-007" "REQ-29244-6.2.4.3.1-008"]
+@[req "REQ-29244-6.2.3.3.1-008" "REQ-29244-6.2.4.3.1-007"]
 def canSendExtParam (support : PeerSupport) (p : ExtParam) : Bool :=
   !p.critical || support.supportedCriticalParams.contains p.paramId
 
 /-- Check whether all extension parameters in a list may be sent to a peer. -/
-@[req "REQ-29244-6.2.3.3.1-008" "REQ-29244-6.2.3.3.1-009"
-  "REQ-29244-6.2.4.3.1-007" "REQ-29244-6.2.4.3.1-008"]
+@[req "REQ-29244-6.2.3.3.1-008" "REQ-29244-6.2.4.3.1-007"]
 def canSendExtParams (support : PeerSupport) (ps : List ExtParam) : Bool :=
   ps.all (canSendExtParam support)
+
+/-- The extension parameters of an instance sent to a peer: a critical one only if the peer is
+known to support it. -/
+@[req "REQ-29244-6.2.3.3.1-009" "REQ-29244-6.2.4.3.1-008"]
+def supportedExt (support : PeerSupport) (ps : List ExtParam) : List ExtParam :=
+  ps.filter (canSendExtParam support)
+
+theorem supportedExt_allowed (support : PeerSupport) (ps : List ExtParam) :
+    canSendExtParams support (supportedExt support ps) = true :=
+  List.all_eq_true.2 fun _ hp => (List.mem_filter.1 hp).2
 
 theorem canSendExtParams_critical_requires_support (support : PeerSupport) (p : ExtParam)
     (hc : p.critical = true) (hok : canSendExtParam support p = true) :
@@ -223,9 +231,14 @@ inductive InclusionPolicy where
   | combined (p1 p2 : InclusionPolicy)
   deriving DecidableEq, Repr
 
+/-- Whether the value with sequence number `seq` has not already been provided to `peer`. -/
+@[req "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.4.3.3-003"]
+def changedForPeer (provided : List (NodeId × SeqNum)) (peer : NodeId) (seq : SeqNum) : Bool :=
+  assocLookup provided peer != some seq
+
 /-- Evaluate whether an LCI or OCI IE should be piggybacked in an outgoing message. -/
-@[req "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.3.3.3-004" "REQ-29244-6.2.3.3.3-005"
-  "REQ-29244-6.2.3.3.3-006"]
+@[req "REQ-29244-6.2.3.3.3-004" "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.3.3.3-006"
+  "REQ-29244-6.2.3.3.3-007"]
 def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
     (tick msgType : Nat) : Bool :=
   match policy with
@@ -239,21 +252,8 @@ def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
     shouldIncludeInfo p1 changedForPeer tick msgType &&
       shouldIncludeInfo p2 changedForPeer tick msgType
 
-/-- Whether a message carries Load Control Information: the policies of clause 6.2.3.3.3. -/
-@[req "REQ-29244-6.2.3.3.3-007"]
-def includeLoadInfo (policy : InclusionPolicy) (changedForPeer : Bool) (tick msgType : Nat) :
-    Bool :=
-  shouldIncludeInfo policy changedForPeer tick msgType
-
-/-- Whether a message carries the OCI IE: the policies of clause 6.2.4.3.3. -/
-@[req "REQ-29244-6.2.4.3.3-003" "REQ-29244-6.2.4.3.3-004" "REQ-29244-6.2.4.3.3-005"
-  "REQ-29244-6.2.4.3.3-006"]
-def includeOverloadInfo (policy : InclusionPolicy) (changedForPeer : Bool) (tick msgType : Nat) :
-    Bool :=
-  shouldIncludeInfo policy changedForPeer tick msgType
-
 /-- The OCI IE may be sent in a subset of the applicable messages only. -/
-@[req "REQ-29244-6.2.4.3.3-007"]
+@[req "REQ-29244-6.2.4.3.3-004" "REQ-29244-6.2.4.3.3-007"]
 def includeOverloadInfoIn (msgTypes : List Nat) (msgType : Nat) : Bool :=
   shouldIncludeInfo (.messageSubset msgTypes) false 0 msgType
 
@@ -284,9 +284,7 @@ theorem shouldIncludeInfo_messageSubset (allowed : List Nat) (changed : Bool)
       allowed.contains msgType := rfl
 
 /-- Check whether a metric change magnitude meets the sender's significance threshold
-(default 5 units) to avoid advertising tiny fluctuations. -/
-@[req "REQ-29244-6.2.3.3.2.2-005" "REQ-29244-6.2.3.3.2.2-006"
-  "REQ-29244-6.2.4.3.2.3-002" "REQ-29244-6.2.4.3.2.3-003"]
+to avoid advertising tiny fluctuations. -/
 def shouldAdvertiseMetricChange (threshold oldMetric newMetric : Nat) : Bool :=
   let diff := if oldMetric ≤ newMetric then newMetric - oldMetric else oldMetric - newMetric
   diff ≥ threshold
@@ -324,8 +322,7 @@ def nextLciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
 
 /-- Update the UP function's full node-level LCI state. Increments the Load
 Control Sequence Number if and only if the LCI content changed. -/
-@[req "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.1-003" "REQ-29244-6.2.3.3.2.1-001"
-  "REQ-29244-6.2.3.3.2.1-002"]
+@[req "REQ-29244-6.2.3.3.1-003" "REQ-29244-6.2.3.3.2.1-001" "REQ-29244-6.2.3.3.2.1-002"]
 def publishLci (current : Option LoadControlInfo) (newMetric : Nat)
     (newExt : List ExtParam := []) (genTime : Option Nat := none) : LoadControlInfo :=
   let clamped := min newMetric 100
@@ -338,8 +335,16 @@ def publishLci (current : Option LoadControlInfo) (newMetric : Nat)
     else
       { seqNum := nextLciSeq prev.seqNum genTime, metric := clamped, extParams := newExt }
 
+/-- The sender refrains from advertising a change of the Load Metric below the threshold, 5
+units by default: the information that it provides stays the previous one. -/
+@[req "REQ-29244-6.2.3.3.2.2-005" "REQ-29244-6.2.3.3.2.2-006"]
+def advertiseLci (prev : LoadControlInfo) (newMetric : Nat) (newExt : List ExtParam := [])
+    (genTime : Option Nat := none) (threshold : Nat := 5) : LoadControlInfo :=
+  if prev.extParams == newExt &&
+      !shouldAdvertiseMetricChange threshold prev.metric (min newMetric 100) then prev
+  else publishLci (some prev) newMetric newExt genTime
+
 /-- Determine whether a received LCI differs from the stored LCI according to LCSN. -/
-@[req "REQ-29244-6.2.3.3.2.1-001" "REQ-29244-6.2.3.3.2.1-007"]
 def lciChanged (stored : Option LoadControlInfo) (incoming : LoadControlInfo) : Bool :=
   match stored with
   | none => true
@@ -347,15 +352,16 @@ def lciChanged (stored : Option LoadControlInfo) (incoming : LoadControlInfo) : 
 
 /-- Receiver update rule for node-level LCI keyed by UP Node ID.
 Overwrites the stored LCI if none exists, if the incoming LCSN is strictly
-higher, or if `allowReset` signals a rollover or peer restart. -/
-@[req "REQ-29244-6.2.3.3.1-004" "REQ-29244-6.2.3.3.1-005"]
+higher, or if `allowReset` signals a rollover or peer restart. Information with the stored
+LCSN has not changed and is not taken. -/
+@[req "REQ-29244-6.2.3.3.1-004" "REQ-29244-6.2.3.3.1-005" "REQ-29244-6.2.3.3.2.1-007"]
 def recvLci (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
     (incoming : LoadControlInfo) (allowReset : Bool := false) :
     List (NodeId × LoadControlInfo) :=
   match assocLookup table peer with
   | none => assocSet table peer incoming
   | some prev =>
-    if incoming.seqNum > prev.seqNum || allowReset then
+    if allowReset || lciChanged (some prev) incoming && incoming.seqNum > prev.seqNum then
       assocSet table peer incoming
     else
       table
@@ -415,7 +421,6 @@ structure OverloadControlInfo where
   deriving DecidableEq, Repr
 
 /-- Well-formedness of an Overload Reduction Metric (percentage in `[0, 100]`). -/
-@[req "REQ-29244-6.2.4.3.2.3-001"]
 def OverloadControlInfo.metricWf (oci : OverloadControlInfo) : Prop :=
   oci.reductionMetric ≤ 100
 
@@ -432,8 +437,7 @@ def nextOciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
 
 /-- Update the UP function's full node-level OCI state. Increments the Overload
 Control Sequence Number if and only if the OCI content changed. -/
-@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.4.2.1-001"
-  "REQ-29244-6.2.4.3.2.1-003"]
+@[req "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.4.2.1-001" "REQ-29244-6.2.4.3.2.1-003"]
 def publishOci (current : Option OverloadControlInfo) (validityPeriod reductionMetric : Nat)
     (explicitNodeIdScope : Option NodeId := none) (newExt : List ExtParam := [])
     (genTime : Option Nat := none) : OverloadControlInfo :=
@@ -471,11 +475,35 @@ structure StoredOci where
   deriving DecidableEq, Repr
 
 /-- Determine whether an incoming OCI carries a different OCSN than the stored one. -/
-@[req "REQ-29244-6.2.4.3.2.1-002" "REQ-29244-6.2.4.3.2.1-008"]
 def ociChanged (stored : Option StoredOci) (incoming : OverloadControlInfo) : Bool :=
   match stored with
   | none => true
   | some prev => prev.info.seqNum != incoming.seqNum
+
+/-- A new sequence number differs from the previous one: two instances generated at two
+instants are told apart. -/
+@[req "REQ-29244-6.2.4.3.2.1-002"]
+theorem nextOciSeq_ne (prev : SeqNum) (genTime : Option Nat) : nextOciSeq prev genTime ≠ prev := by
+  unfold nextOciSeq
+  cases genTime with
+  | none => exact Nat.succ_ne_self prev
+  | some t =>
+    dsimp only
+    split
+    · exact Nat.ne_of_gt ‹_›
+    · exact Nat.succ_ne_self prev
+
+/-- The sender refrains from advertising a change of the Overload Reduction Metric below the
+threshold, 5 units by default, unless the overload ends (metric 0). -/
+@[req "REQ-29244-6.2.4.3.2.3-002" "REQ-29244-6.2.4.3.2.3-003"]
+def advertiseOci (prev : OverloadControlInfo) (validityPeriod reductionMetric : Nat)
+    (scope : Option NodeId := none) (newExt : List ExtParam := [])
+    (genTime : Option Nat := none) (threshold : Nat := 5) : OverloadControlInfo :=
+  if prev.validityPeriod == validityPeriod && prev.explicitNodeIdScope == scope &&
+      prev.extParams == newExt && reductionMetric != 0 &&
+      !shouldAdvertiseMetricChange threshold prev.reductionMetric (min reductionMetric 100) then
+    prev
+  else publishOci (some prev) validityPeriod reductionMetric scope newExt genTime
 
 /-- Return the active OCI for `key` at time `now`, or `none` if absent or expired. -/
 @[req "REQ-29244-6.2.4.3.2.2-001" "REQ-29244-6.2.4.3.2.2-003"]
@@ -488,7 +516,8 @@ def activeOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey) (n
 /-- Receiver update rule for OCI keyed by entity IP or explicit Node ID.
 Ignores stale/duplicate OCSNs (without restarting the validity timer) unless
 `allowReset` signals a rollover or peer restart, or the stored entry has expired. -/
-@[req "REQ-29244-6.2.4.3.1-004" "REQ-29244-6.2.4.3.2.1-007" "REQ-29244-6.2.4.3.2.2-001"]
+@[req "REQ-29244-6.2.4.3.1-004" "REQ-29244-6.2.4.3.2.1-007" "REQ-29244-6.2.4.3.2.1-008"
+  "REQ-29244-6.2.4.3.2.2-001"]
 def recvOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey)
     (incoming : OverloadControlInfo) (now : Nat) (allowReset : Bool := false) :
     List (OciTargetKey × StoredOci) :=
@@ -497,7 +526,8 @@ def recvOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey)
     assocSet table key { info := incoming, expiresAt := now + incoming.validityPeriod }
   | some prev =>
     let expired := now ≥ prev.expiresAt
-    if incoming.seqNum > prev.info.seqNum || allowReset || expired then
+    if allowReset || expired ||
+        ociChanged (some prev) incoming && incoming.seqNum > prev.info.seqNum then
       assocSet table key { info := incoming, expiresAt := now + incoming.validityPeriod }
     else
       table
@@ -629,8 +659,7 @@ Responses are never throttled. Non-priority requests are ordered from lowest
 priority to highest priority and throttled before priority (eMPS/emergency)
 requests; priority requests are exempted unless the requested reduction cannot
 be satisfied without throttling them. -/
-@[req "REQ-29244-6.2.4.2-004" "REQ-29244-6.2.4.4.1-001"
-  "REQ-29244-6.2.4.4.1-002" "REQ-29244-6.2.4.4.1-005"]
+@[req "REQ-29244-6.2.4.2-004" "REQ-29244-6.2.4.4.1-002" "REQ-29244-6.2.4.4.1-005"]
 def throttleBatch (cfg : NodeConfig) (reductionMetric : Nat)
     (msgs : List CandidateMessage) : List (CandidateMessage × ThrottleAction) :=
   let reqs := msgs.filter (·.isRequest)
@@ -648,6 +677,16 @@ def throttleBatch (cfg : NodeConfig) (reductionMetric : Nat)
   resps.map (fun m => (m, .send)) ++
     decideList normalReqs normalDropCount ++
     decideList prioReqs prioDropCount
+
+/-- Throttling of the messages towards the peer of `key`, by the Overload Reduction Metric of the
+Overload Control Information that it sent and that is still valid; without any, all are sent. -/
+@[req "REQ-29244-6.2.4.4.1-001"]
+def throttleTowards (cfg : NodeConfig) (table : List (OciTargetKey × StoredOci))
+    (key : OciTargetKey) (now : Nat) (msgs : List CandidateMessage) :
+    List (CandidateMessage × ThrottleAction) :=
+  match activeOci table key now with
+  | none => msgs.map fun m => (m, .send)
+  | some oci => throttleBatch cfg oci.reductionMetric msgs
 
 /-- Priority (eMPS/emergency) requests are never throttled while the requested
 drop target can be satisfied by non-priority requests alone. -/
@@ -973,12 +1012,14 @@ sent for established associations. -/
 def heartbeatTargets (s : PfcpNodeState) : List (NodeId × EntityAddr) :=
   s.associations.flatMap fun (nid, a) => a.peerEntities.map (fun e => (nid, e))
 
-/-- Construct an outgoing Heartbeat Request message to check peer liveness. -/
+/-- A Heartbeat Request towards the PFCP entity `target` of a peer node, to find out whether it
+is alive. -/
 @[req "REQ-29244-6.2.2.2-001"]
-def sendHeartbeatRequest (s : PfcpNodeState) : HeartbeatRequest × PfcpNodeState :=
+def sendHeartbeatRequest (s : PfcpNodeState) (target : NodeId × EntityAddr) :
+    (NodeId × EntityAddr) × HeartbeatRequest × PfcpNodeState :=
   let (seq, s') := s.allocSeq
   let hdr : Header := { messageType := msgTypeHeartbeatReq, seid := none, sequence := seq }
-  ({ header := hdr, recoveryTimestamp := s.recoveryTimestamp }, s')
+  (target, { header := hdr, recoveryTimestamp := s.recoveryTimestamp }, s')
 
 /-- Handle an incoming Heartbeat Request from any peer (even unknown or
 unassociated). Always produces a Heartbeat Response with matching sequence
@@ -1049,6 +1090,36 @@ def assocUpdate (s : PfcpNodeState) (peer : NodeId)
 /-- Release a PFCP association with `peer`. -/
 def assocRelease (s : PfcpNodeState) (peer : NodeId) : PfcpNodeState :=
   { s with associations := assocErase s.associations peer }
+
+/-- The UP function puts its load control information in a message to a peer when the inclusion
+policy says so: the whole instance that it holds, even if only part of it changed, without the
+critical parameters that the peer is not known to support. It remembers the sequence number
+that the peer received. -/
+@[req "REQ-29244-6.2.3.3.1-002"]
+def provideLci (s : PfcpNodeState) (support : PeerSupport) (policy : InclusionPolicy)
+    (provided : List (NodeId × SeqNum)) (peer : NodeId) (tick msgType : Nat)
+    (msg : PiggybackInfo) : PiggybackInfo × List (NodeId × SeqNum) :=
+  match s.localLci with
+  | none => (msg, provided)
+  | some lci =>
+    if shouldIncludeInfo policy (changedForPeer provided peer lci.seqNum) tick msgType then
+      ({ msg with lci := some { lci with extParams := supportedExt support lci.extParams } },
+        assocSet provided peer lci.seqNum)
+    else (msg, provided)
+
+/-- The same for the overload control information. The inclusion policy of the sender may be
+periodic or a combination of approaches. -/
+@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.3-005" "REQ-29244-6.2.4.3.3-006"]
+def provideOci (s : PfcpNodeState) (support : PeerSupport) (policy : InclusionPolicy)
+    (provided : List (NodeId × SeqNum)) (peer : NodeId) (tick msgType : Nat)
+    (msg : PiggybackInfo) : PiggybackInfo × List (NodeId × SeqNum) :=
+  match s.localOci with
+  | none => (msg, provided)
+  | some oci =>
+    if shouldIncludeInfo policy (changedForPeer provided peer oci.seqNum) tick msgType then
+      ({ msg with oci := some { oci with extParams := supportedExt support oci.extParams } },
+        assocSet provided peer oci.seqNum)
+    else (msg, provided)
 
 /-- Process piggybacked Load Control Information received in any extended PFCP message. -/
 @[req "REQ-29244-6.2.3.3.3-008"]
@@ -1239,7 +1310,8 @@ theorem recvLci_updates_on_newer (table : List (NodeId × LoadControlInfo)) (pee
     (prev inc : LoadControlInfo) (hprev : assocLookup table peer = some prev)
     (hgt : inc.seqNum > prev.seqNum) :
     assocLookup (recvLci table peer inc false) peer = some inc := by
-  simp [recvLci, hprev, hgt, assocLookup_set_self]
+  have hc : lciChanged (some prev) inc = true := by simp [lciChanged, Nat.ne_of_lt hgt]
+  simp [recvLci, hprev, hgt, hc, assocLookup_set_self]
 
 /-- `recvLci` ignores stale or duplicate LCSNs when reset is not allowed. -/
 @[req "REQ-29244-6.2.3.3.2.1-006" "REQ-29244-6.2.3.3.2.1-008"]
@@ -1346,7 +1418,8 @@ theorem recvOci_restarts_timer (table : List (OciTargetKey × StoredOci))
     (hgt : inc.seqNum > prev.info.seqNum) :
     assocLookup (recvOci table key inc now false) key =
       some { info := inc, expiresAt := now + inc.validityPeriod } := by
-  simp [recvOci, hprev, hgt, assocLookup_set_self]
+  have hc : ociChanged (some prev) inc = true := by simp [ociChanged, Nat.ne_of_lt hgt]
+  simp [recvOci, hprev, hgt, hc, assocLookup_set_self]
 
 /-- `recvOci` accepts a lower OCSN on rollover or restart reset. -/
 @[req "REQ-29244-6.2.4.3.2.1-011"]

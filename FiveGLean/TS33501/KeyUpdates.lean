@@ -166,10 +166,22 @@ structure NewNasKeys where
   counts : NasCountPairs
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.3-018" "REQ-33501-6.7.2-013"]
+@[req "REQ-33501-6.9.3-018"]
 def targetNewNasKeys (kamf : Octets) (a : ChosenAlgs) : NewNasKeys :=
   let k := amfNasKeys kamf (UInt8.ofNat a.integrity.val) (UInt8.ofNat a.ciphering.val)
   { kNasInt := k.1, kNasEnc := k.2, counts := {} }
+
+/-- Horizontal K_AMF derivation at the AMF, at a mobility registration update or a multiple
+registration in the same PLMN: K_AMF' with the uplink NAS COUNT of the Registration Request,
+new NAS keys with both NAS COUNTs at zero, and a NAS Security Mode Command that carries
+K_AMF_change_flag. -/
+@[req "REQ-33501-6.7.2-004" "REQ-33501-6.7.2-013"]
+def amfHorizontalKamfSmc (kamf : Octets) (regCount : UInt32) (l : AlgorithmLists)
+    (nullAllowed : Bool) (caps : UeSecurityCapabilities) (ksi : Ksi) (n26 : Bool)
+    (eps : ChosenAlgs) : Option (NewNasKeys × NasSmcCommand) :=
+  let k := kamfPrime kamf (.idle regCount)
+  (amfSmcCommand l nullAllowed caps ksi n26 eps true).map fun c =>
+    ({ targetNewNasKeys k c.algs with counts := {} }, { c with kamfChangeFlag := true })
 
 /-- The target AMF sends the NAS Security Mode Command with its MAC under the new
 K_NASint. -/
