@@ -242,17 +242,23 @@ theorem observe_once (known : Macs) (src : Nat) : (observe (observe known src).1
   · simp_all
   · simp
 
-/-- Relocation: a UPF supporting it sets ETHAR and takes over the addresses sent
-in the Ethernet context information. -/
+/-- Relocation: a UPF supporting it takes over the addresses sent in the Ethernet context
+information. It may also announce them to the Ethernet switches of the DN, so that they update
+their forwarding tables (`assist`). The result is the known addresses and the announced ones. -/
 @[req "REQ-29244-5.13.6-004"]
-def relocate (ethar : Bool) (known context : Macs) : Macs :=
-  if ethar then known ++ context.filter (!known.contains ·) else known
+def relocate (ethar assist : Bool) (known context : Macs) : Macs × Macs :=
+  if ethar then (known ++ context.filter (!known.contains ·), if assist then context else [])
+  else (known, [])
 
 /-! ## VLAN handling (5.13.7) -/
 
-/-- At most 16 allowed VLAN tags are provisioned. -/
+/-- The list of allowed VLAN tags of a PDU session, of at most 16 tags: the one of the DN-AAA,
+otherwise the one of the UDM, otherwise the local configuration (the precedence of TS 23.501
+clause 5.6.10.2). -/
 @[req "REQ-29244-5.13.7-001"]
-def allowedListValid (allowed : List Nat) : Bool := decide (allowed.length ≤ 16)
+def allowedVlanTags (dnAaa udm localConfig : Option (List Nat)) : Option (List Nat) :=
+  ((dnAaa.orElse fun _ => udm).orElse fun _ => localConfig).filter
+    fun l => decide (l.length ≤ 16)
 
 /-- With an allowed list, only frames whose outer tag is listed pass. -/
 @[req "REQ-29244-5.13.7-002"]

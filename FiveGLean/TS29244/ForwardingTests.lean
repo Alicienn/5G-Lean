@@ -205,7 +205,9 @@ private def s1 : ForwardingSession :=
 private def s2 : ForwardingSession :=
   { s1 with seid := 2, qers := [{ qerOpen with qerId := 9 }] }
 
-#guard pdrProvisioningValid s1 == true
+#guard pdrProvisioningValid false s1 == true
+#guard linkedTrafficEndpoint { pdiOpt := true } true [(.uplink, 1), (.downlink, 2)] .uplink ==
+  some 2
 #guard correlatedQersConsistent [s1, s2] 500 == true
 #guard combinedSupportsBoth .combinedSxaSxb true true == true
 #guard isCombinedSession s1 == true

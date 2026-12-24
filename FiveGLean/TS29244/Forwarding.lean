@@ -257,11 +257,11 @@ def MatchPdi.isAllWildcard (pdi : MatchPdi) : Bool :=
   pdi.ipMulticastAddr.isNone &&
   pdi.mbsSessionId.isNone
 
-/-- True when the PDI contains at least one session-identifying IE (Traffic Endpoint ID,
-UE IP address, Local F-TEID, or Framed-Route). -/
+/-- True when the PDI contains at least one session-identifying IE: a Traffic Endpoint ID, if
+the PDI optimisation feature is supported, or a UE IP address, Local F-TEID or Framed-Route. -/
 @[req "REQ-29244-5.2.1-017"]
-def MatchPdi.identifiesSession (pdi : MatchPdi) : Bool :=
-  pdi.trafficEndpointId.isSome ||
+def MatchPdi.identifiesSession (pdiOpt : Bool) (pdi : MatchPdi) : Bool :=
+  (pdiOpt && pdi.trafficEndpointId.isSome) ||
   pdi.innerUeIp.isSome ||
   pdi.outerLocalFTeid.isSome ||
   pdi.framedRoute.isSome
@@ -549,8 +549,16 @@ theorem applyUlHeaderEnrichment_noop_on_dl (caps : UpForwardingFeatures) (f : Fa
 def canAttachHeaderHandling (caps : UpForwardingFeatures) (f : Far) : Bool :=
   f.headerHandlingRules.isEmpty || caps.ushph
 
-/-- Feature guard for setting a Linked Traffic Endpoint ID in forwarding parameters. -/
+/-- With PDI optimisation the CP function may include the Linked Traffic Endpoint ID: the
+Traffic Endpoint allocated for this session, if there is one, to receive the traffic of the
+reverse direction. `allocated` gives the direction and ID of each Traffic Endpoint of the
+session, `dir` the direction of the traffic of the FAR. -/
 @[req "REQ-29244-5.2.3.1-024"]
+def linkedTrafficEndpoint (caps : UpForwardingFeatures) (requested : Bool)
+    (allocated : List (Direction × Nat)) (dir : Direction) : Option Nat :=
+  if caps.pdiOpt && requested then (allocated.find? fun e => e.1 != dir).map (·.2) else none
+
+/-- Feature guard for setting a Linked Traffic Endpoint ID in forwarding parameters. -/
 def canSetLinkedTeid (caps : UpForwardingFeatures) (fp : ForwardingParams) : Bool :=
   fp.linkedTrafficEndpointId.isNone || caps.pdiOpt
 
@@ -1607,8 +1615,8 @@ def interSessionNonOverlap (s1 s2 : ForwardingSession) : Bool :=
     !MatchPdi.overlaps p1.pdi p2.pdi || canOverlapInterSession p1 p2))
 
 /-- Combined PDR provisioning validity check for a single PFCP session. -/
-def pdrProvisioningValid (s : ForwardingSession) : Bool :=
-  s.pdrs.all (fun p => p.isCatchAll || p.pdi.identifiesSession) &&
+def pdrProvisioningValid (pdiOpt : Bool) (s : ForwardingSession) : Bool :=
+  s.pdrs.all (fun p => p.isCatchAll || p.pdi.identifiesSession pdiOpt) &&
   noDuplicatePdrMatchFields s.pdrs &&
   rulesScopedToSession s &&
   pdrHasUniqueFar s &&
