@@ -2179,3 +2179,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-005	FiveGLean.TS33501.mem_i
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-006	FiveGLean.TS33501.mem_iesOfType	643653534c0d15f0	8177f854ea6d571a	0b10fbf91617520f	ie ∈ iesOfType m t ↔ (ie, t) ∈ m.ies
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-005	FiveGLean.TS33501.segCovers_wildcard	7ad0132fec2a867c	1d3ddcd0c199669e	e005a64b5b82308f	segCovers ("*" :: ps) (s :: ss)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-001	FiveGLean.TS33501.modificationAllowed	24f0e26556e9ab2a	69e1ec8d79e702f9	85e90ac04c1346cb	p.allowedPaths.any
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.3.1-002	FiveGLean.TS33501.modificationAllowed	0da384e0534d4359	69e1ec8d79e702f9	85e90ac04c1346cb	deletion of message elements is not modelled
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.1-001	FiveGLean.TS33501.protectionOfIe	43ba0a1e8909605a	178e296368f39e42	72cefea14cf1b137	s.modification.any
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.3.4-007	FiveGLean.TS33501.SeppPolicies	0063a4ada6b96019	11d880cc5426dff5	c0df118d6aac3729	a record of stored policies, nothing keeps or reads this one in the SEPP
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.3.5-002	FiveGLean.TS33501.SeppPolicies	c76f7e5d60494924	11d880cc5426dff5	c0df118d6aac3729	lead-in of a list
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.3.5-007	FiveGLean.TS33501.SeppPolicies	f73baec41d09be72	11d880cc5426dff5	c0df118d6aac3729	lead-in of a list
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.2-002	FiveGLean.TS33501.effectivePolicy	50dd78115ac9b1b8	54d6e26ef9b678c4	274cf946ba199923	(s.perPartner.lookup partner).getD s.generic
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.5-003	FiveGLean.TS33501.effectivePolicy	47aed063e4fd3f10	54d6e26ef9b678c4	274cf946ba199923	(s.perPartner.lookup partner).getD s.generic
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.5-004	FiveGLean.TS33501.effectivePolicy	78fb1d92e9a8acec	54d6e26ef9b678c4	274cf946ba199923	(s.perPartner.lookup partner).getD s.generic
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.3.5-001	FiveGLean.TS33501.configurePartnerPolicy	0b7551b3ee366111	9ab95678bbd4dc2c	531192d33f24b4c7	only the encryption policy, not the modification policy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-008	FiveGLean.TS33501.mappingFor	8fdf02473a712a2d	08f1aa9053c95434	3ddf72bb9b5f67ef	s.mappings.find?
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.5-005	FiveGLean.TS33501.mappingFor	865b143baeec8601	08f1aa9053c95434	3ddf72bb9b5f67ef	s.mappings.find?
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-006	FiveGLean.TS33501.policyFor	405518a1c9133f0b	0b09c0e7c3537394	2ec782b66d690433	findModification s.modifications (some partner) provider
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.5-006	FiveGLean.TS33501.policyFor	39ba84ed80255ff8	0b09c0e7c3537394	2ec782b66d690433	findModification s.modifications none provider
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-002	FiveGLean.TS33501.mayEstablishN32	fa9571e6efc4d4e2	48fc3538f6e21a16	ccd3c1c390f6fbcb	(policyFor s partner p).isSome
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-008	FiveGLean.TS33501.incomingModification	4c554a0a5765a5e3	edf60f96fd24f4af	8e12b38739298307	s.incomingModifications.find?
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.5-009	FiveGLean.TS33501.incomingModification	7213e7daf269ed9b	edf60f96fd24f4af	8e12b38739298307	s.incomingModifications.find?
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.5-008	FiveGLean.TS33501.incomingEncryption	0d6cd47edd079085	8f297b89551247ac	53e2561d9edd961b	s.incomingEncryption.lookup partner
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.6-001	FiveGLean.TS33501.onReceivedPolicies	a00cbf550796ba0b	55a3fc4da010d9e7	b3902a992df1b1c7	incomingEncryption s partner == some encryption
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.6-002	FiveGLean.TS33501.onReceivedPolicies	dc8d220ae02aa253	55a3fc4da010d9e7	b3902a992df1b1c7	if operatorSendsError then .sendError else .warn
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.3.6-003	FiveGLean.TS33501.onReceivedPolicies	da659db2a3819f4f	55a3fc4da010d9e7	b3902a992df1b1c7	a label, no error message to the peer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.6-004	FiveGLean.TS33501.onReceivedPolicies	d54c837bf9718949	55a3fc4da010d9e7	b3902a992df1b1c7	else .warn
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-014	FiveGLean.TS33501.PolicyOffer	78a67a5199cdef1e	95cb7eef4598196f	e6c4a6ee55d0bd2c	| profile (id : Nat)
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.2.1-001	FiveGLean.TS33501.ExchangeRequest	e29789aa5f5675df	b6f4824c87e134f4	aa4faef380b507bd	lead-in of a list
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-002	FiveGLean.TS33501.buildRequest	7e1a92c46ba0bcda	245539bb1bcbe663	315a46da53bd05eb	c.cipherSuites
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-003	FiveGLean.TS33501.buildRequest	eea14bfe323d86e9	245539bb1bcbe663	315a46da53bd05eb	c.cipherSuites

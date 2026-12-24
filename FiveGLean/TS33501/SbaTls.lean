@@ -582,7 +582,7 @@ theorem segCovers_wildcard (s : String) (ps ss : List String) :
 
 /-- An RI may modify only the listed paths, never one that holds encrypted
 data. -/
-@[req "REQ-33501-13.2.3.4-001" "REQ-33501-5.9.3.1-002"]
+@[req "REQ-33501-13.2.3.4-001"]
 def modificationAllowed (p : ModificationPolicy) (encrypted : List String) (path : String) : Bool :=
   p.allowedPaths.any (pathCovers · path) && !encrypted.contains path
 
@@ -594,6 +594,31 @@ theorem encrypted_never_modifiable (p : ModificationPolicy) (e : List String) (x
 structure ProtectionSuite where
   encryption : EncryptionPolicy
   modification : List ModificationPolicy
+
+/-- A change an RI makes to a message element: addition, deletion or
+modification. -/
+inductive RiEdit where
+  | add (path value : String)
+  | delete (path : String)
+  | modify (path value : String)
+  deriving DecidableEq, Repr
+
+def RiEdit.path : RiEdit → String
+  | .add p _ => p
+  | .delete p => p
+  | .modify p _ => p
+
+/-- An RI edit is applied to the elements of a message only where the
+modification policy allows it, never on an element that is encrypted. -/
+@[req "REQ-33501-5.9.3.1-002"]
+def applyRiEdit (p : ModificationPolicy) (encrypted : List String)
+    (message : List (String × String)) (e : RiEdit) : List (String × String) :=
+  if modificationAllowed p encrypted e.path then
+    match e with
+    | .add k v => if message.any (·.1 == k) then message else message ++ [(k, v)]
+    | .delete k => message.filter (·.1 != k)
+    | .modify k v => message.map fun x => if x.1 == k then (k, v) else x
+  else message
 
 /-- Together they say which IEs are confidentiality protected and which an RI may
 modify. -/
@@ -611,7 +636,6 @@ theorem never_both (s : ProtectionSuite) (m : PlacementMapping) (ie : String)
 encryption policies, the placement mappings and the modification policies (per RI
 provider, `none` for any partner, or per provider and partner); for incoming
 messages the partner specific policies of both kinds. -/
-@[req "REQ-33501-13.2.3.4-007" "REQ-33501-13.2.3.5-002" "REQ-33501-13.2.3.5-007"]
 structure SeppPolicies where
   generic : EncryptionPolicy
   perPartner : List (String × EncryptionPolicy) := []
@@ -625,8 +649,7 @@ structure SeppPolicies where
 def effectivePolicy (s : SeppPolicies) (partner : String) : EncryptionPolicy :=
   (s.perPartner.lookup partner).getD s.generic
 
-/-- The operator sets the policy of a partner by hand. -/
-@[req "REQ-33501-13.2.3.5-001"]
+/-- The operator sets the encryption policy of a partner by hand. -/
 def configurePartnerPolicy (s : SeppPolicies) (partner : String) (p : EncryptionPolicy) :
     SeppPolicies :=
   { s with perPartner := (partner, p) :: s.perPartner }
@@ -634,6 +657,16 @@ def configurePartnerPolicy (s : SeppPolicies) (partner : String) (p : Encryption
 theorem configure_effective (s : SeppPolicies) (partner : String) (p : EncryptionPolicy) :
     effectivePolicy (configurePartnerPolicy s partner p) partner = p := by
   simp [effectivePolicy, configurePartnerPolicy]
+
+/-- The interface through which the operator configures the protection policies
+of a partner by hand: its encryption policy, its modification policy, or both. -/
+@[req "REQ-33501-13.2.3.5-001"]
+def configurePolicies (s : SeppPolicies) (partner : String)
+    (encryption : Option EncryptionPolicy) (modification : Option ModificationPolicy) :
+    SeppPolicies :=
+  { s with
+    perPartner := (encryption.map fun p => (partner, p)).toList ++ s.perPartner
+    modifications := (modification.map fun m => (some partner, m)).toList ++ s.modifications }
 
 /-- The placement mapping of an API, held by the SEPP. -/
 @[req "REQ-33501-13.2.3.3-008" "REQ-33501-13.2.3.5-005"]
@@ -646,7 +679,7 @@ private def findModification (l : List (Option String × ModificationPolicy))
 
 /-- The modification policy of an RI provider for a partner: the one specific to
 both, else the one of the provider. -/
-@[req "REQ-33501-13.2.3.4-006" "REQ-33501-13.2.3.5-006"]
+@[req "REQ-33501-13.2.3.4-006" "REQ-33501-13.2.3.5-006" "REQ-33501-13.2.3.4-007"]
 def policyFor (s : SeppPolicies) (partner provider : String) : Option ModificationPolicy :=
   (findModification s.modifications (some partner) provider).or
     (findModification s.modifications none provider)
@@ -677,8 +710,7 @@ inductive MismatchAction where
 /-- Policies received over N32-c are compared with those configured by hand for
 the partner and RI provider; a mismatch in either leads to an error message or a
 local warning, as the operator chooses. -/
-@[req "REQ-33501-13.2.3.6-001" "REQ-33501-13.2.3.6-002" "REQ-33501-13.2.3.6-003"
-  "REQ-33501-13.2.3.6-004"]
+@[req "REQ-33501-13.2.3.6-001" "REQ-33501-13.2.3.6-002" "REQ-33501-13.2.3.6-004"]
 def onReceivedPolicies (s : SeppPolicies) (partner : String) (encryption : EncryptionPolicy)
     (modification : ModificationPolicy) (operatorSendsError : Bool) : MismatchAction :=
   if incomingEncryption s partner == some encryption &&
@@ -691,6 +723,13 @@ structure RiSecurityInfo where
   provider : String
   keys : List String
   deriving DecidableEq, Repr
+
+/-- The error message of a policy mismatch: the `REQUESTED_PARAM_MISMATCH`
+response of TS 29.573 to the peer SEPP. -/
+@[req "REQ-33501-13.2.3.6-003"]
+def mismatchErrorMessage : MismatchAction → Option (Nat × String)
+  | .sendError => some (409, "REQUESTED_PARAM_MISMATCH")
+  | _ => none
 
 /-- Complete policies, or only a security profile. -/
 @[req "REQ-33501-13.2.2.2-014"]
@@ -708,7 +747,6 @@ structure SeppConfig where
 
 /-- The Security Parameter Exchange request: what may be exchanged is the cipher
 suites, the N32-f context ID, the policies and the RI security information. -/
-@[req "REQ-33501-13.2.2.1-001"]
 structure ExchangeRequest where
   cipherSuites : List Nat
   contextId : Nat
