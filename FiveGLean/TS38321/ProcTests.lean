@@ -706,9 +706,10 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard ueInitiatedReportIndicationAllowed false false
 
 -- Broadcast assignments: reading is a choice.
-#guard onBroadcastAssignment .bcch true true 1 2 == [.dedicatedBroadcastHarq 1 2]
-#guard onBroadcastAssignment .bcch false true 1 2 == []
-#guard onBroadcastAssignment .mtch true true 1 2 == [.presenceAndHarqInfo 1]
+#guard onBroadcastAssignment .bcch true (some .siRnti) 1 2 == [.dedicatedBroadcastHarq 1 2]
+#guard onBroadcastAssignment .bcch false (some .siRnti) 1 2 == []
+#guard onBroadcastAssignment .bcch true (some .mcchRnti) 1 2 == []
+#guard onBroadcastAssignment .mtch true (some .gRntiBroadcastMtch) 1 2 == [.presenceAndHarqInfo 1]
 -- SL-SCH disassembly: unicast reserved LCID drops the rest; broadcast drops one subPDU.
 #guard slDisassembleKeep true [.ok, .reserved, .ok] == [true, false, false]
 #guard slDisassembleKeep false [.ok, .reserved, .ok] == [true, false, true]
