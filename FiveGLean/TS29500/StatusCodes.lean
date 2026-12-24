@@ -427,22 +427,25 @@ def decideServerRejection (ev : ServerRequestEval) : ServerDecision :=
 inductive UnknownIeAction where
   /-- Discard unknown IEs and process the rest of the message. -/
   | discardAndProcess
+  /-- Keep the unknown IEs and process the rest of the message. -/
+  | keepAndProcess
   /-- Reject or stop processing because the schema forbids additional IEs or constrains types. -/
   | rejectSchemaViolation
   deriving DecidableEq, Repr
 
 /-- Determine how an NF server handles unknown JSON IEs in a request (clause 5.2.7.2). -/
 @[req "REQ-29500-5.2.7.2-005"]
-def handleServerUnknownIes (schemaProhibitsUnknown : Bool) : UnknownIeAction :=
+def handleServerUnknownIes (schemaProhibitsUnknown discards : Bool) : UnknownIeAction :=
   if schemaProhibitsUnknown then .rejectSchemaViolation
-  else .discardAndProcess
+  else if discards then .discardAndProcess
+  else .keepAndProcess
 
 /-- Forward-compatibility check: a sender may safely add a new optional IE (including
 one with a new type) when the receiver follows clause 5.2.7.2 and does not reject
 unknown IEs in its schema. -/
 @[req "REQ-29500-5.2.7.3-009" "REQ-29500-5.2.7.3-010"]
 def canSendNewOptionalIe (isOptional schemaProhibitsUnknown : Bool) : Bool :=
-  isOptional && handleServerUnknownIes schemaProhibitsUnknown == .discardAndProcess
+  isOptional && handleServerUnknownIes schemaProhibitsUnknown true == .discardAndProcess
 
 /-- Result of evaluating a PATCH request containing known and unknown attributes,
 and optionally multiple patch document media types (clause 5.2.7.2). -/

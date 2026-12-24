@@ -155,8 +155,9 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard decideServerRejection { schemaNonCompliant := true } == .reject 400 (some "INVALID_MSG_FORMAT")
 #guard decideServerRejection { postEquivalentResourceExists := true } == .reject 303 none (needsLocation := true)
 
-#guard handleServerUnknownIes false == .discardAndProcess
-#guard handleServerUnknownIes true == .rejectSchemaViolation
+#guard handleServerUnknownIes false true == .discardAndProcess
+#guard handleServerUnknownIes false false == .keepAndProcess
+#guard handleServerUnknownIes true true == .rejectSchemaViolation
 
 #guard evalServerPatch ["a"] ["x"] false [.mergePatchJson, .jsonPatchJson] [.mergePatchJson] true ==
   { applied := ["a"]

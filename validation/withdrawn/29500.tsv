@@ -1,0 +1,232 @@
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.2.2-008	FiveGLean.TS29500.checkRequestWarnings	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-018	FiveGLean.TS29500.ReqHeaders.pctEncode	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.pctDecode	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.isValidPctEncoded	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctDecode	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode_percent	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isValidPctEncoded	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctDecode	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctEncode	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.1-001	FiveGLean.TS29500.ReqHeaders.checkCustomHeaderCaps	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.10-002	FiveGLean.TS29500.ReqHeaders.checkLciEntry	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.10-004	FiveGLean.TS29500.ReqHeaders.checkLciScopeAndSnssai	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.11-006	FiveGLean.TS29500.ReqHeaders.Jwt.print	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.12-004	FiveGLean.TS29500.ReqHeaders.checkNrfUriHeader	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.20-001	FiveGLean.TS29500.ReqHeaders.checkNrfUriCallbackHeader	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.21-002	FiveGLean.TS29500.ReqHeaders.checkNfPeerInfo	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.21-003	FiveGLean.TS29500.ReqHeaders.checkNfPeerInfo	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.5-002	FiveGLean.TS29500.ReqHeaders.checkRoutingBinding	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.6-019	FiveGLean.TS29500.ReqHeaders.reselectionEntities	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.3.2.9-006	FiveGLean.TS29500.ReqHeaders.checkOciScopeAndSnssai	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.7.1-001	FiveGLean.TS29500.isStatusMandatoryForMethod	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.7.1-007	FiveGLean.TS29500.checkServerResponse	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.7.1-008	FiveGLean.TS29500.checkServerResponse	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.7.2-011	FiveGLean.TS29500.fallbackStatus	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.7.4-006	FiveGLean.TS29500.checkScpSeppResponse	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-5.2.7.4-008	FiveGLean.TS29500.fallbackStatus	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.1-009	FiveGLean.TS29500.pseudoHeaders	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.1-010	FiveGLean.TS29500.pseudoHeaders_valid	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.2-005	FiveGLean.TS29500.intraPlmn_fqdn_plmnId_optional	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.3.1-004	FiveGLean.TS29500.interPlmnAuthority_host	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.3.1-008	FiveGLean.TS29500.seppForwards_nf_header	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.3.1-012	FiveGLean.TS29500.seppRewriteHost_by_policy	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.3.2-001	FiveGLean.TS29500.seppRewriteHost_foreign	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.1.4.3.4-005	FiveGLean.TS29500.seppForward_passThrough	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.1-008	FiveGLean.TS29500.configureScp_default_prefix	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.1-013	FiveGLean.TS29500.hopConnections_length	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.10.2-001	FiveGLean.TS29500.insertForwardDepth	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.10.3-001	FiveGLean.TS29500.insertVia_adds	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.11.2.1-016	FiveGLean.TS29500.accessTokenScope_restricted	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.11.2.1-019	FiveGLean.TS29500.tokenForRequest_stored	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.11.2.2-006	FiveGLean.TS29500.denialAfterNrfReject	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.11.2.2-008	FiveGLean.TS29500.denialAfterNrfReject	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.11.2.2A-007	FiveGLean.TS29500.tokenForRequest_stored	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.11.2.3-001	FiveGLean.TS29500.consumerToken_refused	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.2-006	FiveGLean.TS29500.sourceScpToSepp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.3-001	FiveGLean.TS29500.cseppHop	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.3-002	FiveGLean.TS29500.cseppHop_without_target	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.3-003	FiveGLean.TS29500.cseppHop_without_target	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.3-006	FiveGLean.TS29500.cseppToPsepp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.3-007	FiveGLean.TS29500.cseppToPsepp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.3-008	FiveGLean.TS29500.cseppToPsepp_keeps_scp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.4-004	FiveGLean.TS29500.psppRoute	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.4-005	FiveGLean.TS29500.psppRoute_no_target_request	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.4-006	FiveGLean.TS29500.psppRoute_no_target_request	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.4-007	FiveGLean.TS29500.psppRoute_to_scp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.4-008	FiveGLean.TS29500.psppRoute_may_use_scp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.4.1-002	FiveGLean.TS29500.scpRelayHeaders_forwards	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.4.1-003	FiveGLean.TS29500.scpRelayHeaders_forwards	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.1-002	FiveGLean.TS29500.tls_needs_explicit_routing	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-002	FiveGLean.TS29500.addressHop_scheme	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-003	FiveGLean.TS29500.addressHop_authority	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-006	FiveGLean.TS29500.splitCallback_known	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-007	FiveGLean.TS29500.notificationToScp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-009	FiveGLean.TS29500.clientToScp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-013	FiveGLean.TS29500.addressHop_authority	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-015	FiveGLean.TS29500.scpToScp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-021	FiveGLean.TS29500.scpToServer_wirePath	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-022	FiveGLean.TS29500.scpToServer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-023	FiveGLean.TS29500.resolvePseudoPath	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.4-030	FiveGLean.TS29500.example_prefixed_callback_request	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.5-001	FiveGLean.TS29500.clientToScp	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.6-002	FiveGLean.TS29500.attachCacheKey_same_target	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2.6-004	FiveGLean.TS29500.forwardToServer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2A.3-002	FiveGLean.TS29500.interceptedRequest	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.2A.3-004	FiveGLean.TS29500.interceptedFor_path	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.2-004	FiveGLean.TS29500.nrfIndication_optional	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.2-010	FiveGLean.TS29500.notificationFactorsOk	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.2-012	FiveGLean.TS29500.scpRelayHeaders_forwards	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.2-018	FiveGLean.TS29500.preferredVersionOk_iff	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.3-004	FiveGLean.TS29500.delegatedNotificationHeaders_content	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.3-005	FiveGLean.TS29500.delegatedNotificationHeaders_content	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.3-006	FiveGLean.TS29500.delegatedNotificationHeaders_content	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.3-007	FiveGLean.TS29500.delegatedNotificationHeaders_content	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.3-008	FiveGLean.TS29500.delegatedNotificationHeaders_extra	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.3.5-001	FiveGLean.TS29500.addAlternateChf_names	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.1-007	FiveGLean.TS29500.nrfIndication_optional	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.1-008	FiveGLean.TS29500.consumerFactorsOk	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.1-014	FiveGLean.TS29500.nrfToUse	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.2-004	FiveGLean.TS29500.indirectNotification	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.2-005	FiveGLean.TS29500.indirectNotification_content	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.2-006	FiveGLean.TS29500.indirectNotification_content	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.2-008	FiveGLean.TS29500.indirectNotification_type	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.2-009	FiveGLean.TS29500.indirectNotification_type	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.2-010	FiveGLean.TS29500.indirectNotification_reselection	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.5.2-013	FiveGLean.TS29500.reselectionHeaders_choice	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.6-002	FiveGLean.TS29500.requiredFeatureHeaders_creation	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.6-004	FiveGLean.TS29500.discoveryFailure	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.1-002	FiveGLean.TS29500.client_tells_hop_from_server	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.1-004	FiveGLean.TS29500.scpOnError_noRetry	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.2-002	FiveGLean.TS29500.serverValue	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.2-003	FiveGLean.TS29500.serverValue	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.2-006	FiveGLean.TS29500.cseppRejectEncBlockIndex	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.2-007	FiveGLean.TS29500.cseppRejectEncBlockIndex	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.2-011	FiveGLean.TS29500.scpError_nrf_client_error	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.2-012	FiveGLean.TS29500.scpError_no_producer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.3-002	FiveGLean.TS29500.viaValue	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.3-003	FiveGLean.TS29500.viaValue	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.3-004	FiveGLean.TS29500.viaValue	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.8.3-006	FiveGLean.TS29500.relayError	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.9.1-003	FiveGLean.TS29500.redirectResponse_targetNfId	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.9.1-011	FiveGLean.TS29500.redirectToProxy	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.1-005	FiveGLean.TS29500.carriersOfRequest	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.1-010	FiveGLean.TS29500.bindingHeadersAllowed	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.1-014	FiveGLean.TS29500.bindingHeadersAllowed	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.1-015	FiveGLean.TS29500.bindingHeadersAllowed	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.1-039	FiveGLean.TS29500.groupBindingOk	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.2-003	FiveGLean.TS29500.hasBindingEntity	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.3-003	FiveGLean.TS29500.hasBindingEntity	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.4-005	FiveGLean.TS29500.hasBindingEntity	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.4-007	FiveGLean.TS29500.appliesToNotifications	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.4-008	FiveGLean.TS29500.subscriptionBinding	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.4-009	FiveGLean.TS29500.subscriptionBinding	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.4-017	FiveGLean.TS29500.producerMayUpdateInNotification	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.12.4-019	FiveGLean.TS29500.producerMayUpdateInNotification	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.14.3-008	FiveGLean.TS29500.evaluatePurpose	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.14.3-009	FiveGLean.TS29500.evaluatePurpose_not_allowed	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.1-003	FiveGLean.TS29500.balance_share	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.1-004	FiveGLean.TS29500.piggybackLci_spec	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.1-005	FiveGLean.TS29500.balance_share	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.1-006	FiveGLean.TS29500.relayLci_spec	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.1-008	FiveGLean.TS29500.balance_share	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.1-010	FiveGLean.TS29500.insertSeppHeader_outer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.2-003	FiveGLean.TS29500.piggyback_spec	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.4.1-001	FiveGLean.TS29500.maxOwnLciPerMessage	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.4.1-011	FiveGLean.TS29500.ReqHeaders.LciEntry.parse	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.3.3.5.1-002	FiveGLean.TS29500.discover_registered	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.2.1-006	FiveGLean.TS29500.onOverloadStatus_abates	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.2.1-010	FiveGLean.TS29500.relayedOverload	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.2.1-011	FiveGLean.TS29500.relayedOverload	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.2.2-001	FiveGLean.TS29500.mem_overloadStatuses_503	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.2.3-001	FiveGLean.TS29500.mem_overloadStatuses_429	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.1-003	FiveGLean.TS29500.shed_towards_overloaded	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.1-004	FiveGLean.TS29500.piggybackOci_spec	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.1-005	FiveGLean.TS29500.relayOci_spec	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.1-007	FiveGLean.TS29500.shed_service_requests	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.1-008	FiveGLean.TS29500.shed_notification_requests	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.1-010	FiveGLean.TS29500.insertSeppHeader_outer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.2-003	FiveGLean.TS29500.piggyback_spec	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.3-001	FiveGLean.TS29500.timelyConveyance	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.3-003	FiveGLean.TS29500.conveyOnChange_iff	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.3-004	FiveGLean.TS29500.conveyPeriodically_iff	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.4.1-010	FiveGLean.TS29500.example_overlapping_service_set	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.4.1-013	FiveGLean.TS29500.targetReduction	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.4.1-014	FiveGLean.TS29500.example_overlapping_slice	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.4.1-017	FiveGLean.TS29500.ReqHeaders.OciEntry.parse	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.4.4-002	FiveGLean.TS29500.storeOci_newer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.4.5.2.2-006	FiveGLean.TS29500.smfSelectionReduction	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.5.1-001	FiveGLean.TS29500.enforcement_reduces_scope	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.5.1-003	FiveGLean.TS29500.disposeShed_reject_or_redirect	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.4.3.5.1-006	FiveGLean.TS29500.shed_requests_only	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.2-001	FiveGLean.TS29500.amfSubscriptionOk_identifies	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.2-002	FiveGLean.TS29500.amfSubscriptionOk_service	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.2-007	FiveGLean.TS29500.peerChanged	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.2-008	FiveGLean.TS29500.ChangeSignal.namesNewPeer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.2-013	FiveGLean.TS29500.memberAnswer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.2-015	FiveGLean.TS29500.updatesFromNewAmf_spec	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.3-004	FiveGLean.TS29500.peerChanged	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.3-005	FiveGLean.TS29500.ChangeSignal.namesNewPeer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.2.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.3.2-003	FiveGLean.TS29500.discoverSet	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.3.2-010	FiveGLean.TS29500.moveNotificationUri	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.3.2-014	FiveGLean.TS29500.memberAnswer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.3.3-004	FiveGLean.TS29500.ChangeSignal.namesNewPeer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.3.3-007	FiveGLean.TS29500.request_uses_new_producer	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.5.3.3-008	FiveGLean.TS29500.mayNotifyBinding	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.6.2-013	FiveGLean.TS29500.featuresAt	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.6.2-022	FiveGLean.TS29500.handleUnsupportedQueryParams	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.6.4-005	FiveGLean.TS29500.getFeatures	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.7.5.3-001	FiveGLean.TS29500.onBehalfHeaders_intermediary	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.7.5.3-002	FiveGLean.TS29500.onBehalfHeaders_intermediary	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.8.2-004	FiveGLean.TS29500.responseHeader	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-28f8ad19-7251fd.f.c	REQ-29500-6.8.6-002	FiveGLean.TS29500.proxyShedsFirst	2026-12-24	read through a condensed viewer that hid context lines of the sentences
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-012	FiveGLean.TS29500.uriComponentReservedBytes_group3	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-013	FiveGLean.TS29500.uriComponentReservedBytes_group3	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-014	FiveGLean.TS29500.uriComponentReservedBytes_group4	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-015	FiveGLean.TS29500.uriComponentReservedBytes_group4	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-016	FiveGLean.TS29500.uriComponentReservedBytes_group4	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-017	FiveGLean.TS29500.uriComponentReservedBytes_group4	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-018	FiveGLean.TS29500.isUriComponentEncoded_unreserved_listed	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-019	FiveGLean.TS29500.uriComponentReservedBytes_group5	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-020	FiveGLean.TS29500.uriComponentReservedBytes_group5	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-021	FiveGLean.TS29500.uriComponentReservedBytes_group5	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.2-022	FiveGLean.TS29500.uriComponentReservedBytes_group5	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.3-002	FiveGLean.TS29500.isFormUrlEncoded_reserved_listed	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.10.3-010	FiveGLean.TS29500.isFormUrlEncoded_unreserved_listed	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.2.2-005	FiveGLean.TS29500.userAgentObligation	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.3.2.10-001	FiveGLean.TS29500.ReqHeaders.LciEntry.parse	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.3.2.6-018	FiveGLean.TS29500.ReqHeaders.checkBindingNoRedundancy	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.3.2.6-020	FiveGLean.TS29500.ReqHeaders.checkBindingNoRedundancy	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.3.2.6-021	FiveGLean.TS29500.ReqHeaders.checkCustomNoRedundancy	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.3.2.6-024	FiveGLean.TS29500.consumerCallbackPrefixesUnique	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.3.2.9-001	FiveGLean.TS29500.ReqHeaders.OciEntry.parse	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-5.2.7.1-005	FiveGLean.TS29500.errorBodyToHandle	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.1.4.2-001	FiveGLean.TS29500.intraPlmnAuthority_host	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.1.4.2-002	FiveGLean.TS29500.intraPlmnAuthority_host	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.1.4.2-003	FiveGLean.TS29500.intraPlmnAuthority_host	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.1.4.2-004	FiveGLean.TS29500.intraPlmnAuthority_host	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.1-003	FiveGLean.TS29500.configureScp_isSome	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.1-004	FiveGLean.TS29500.configureScp_isSome	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.1-007	FiveGLean.TS29500.configureScp_isSome	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.11.2.1-002	FiveGLean.TS29500.tokenForRequest_reuses	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.11.2.2-009	FiveGLean.TS29500.denialAfterNrfReject	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.12.3.3-005	FiveGLean.TS29500.cseppPrinsProtect_forwards_scpApiRoot	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.2A.3-001	FiveGLean.TS29500.interceptedRequest	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.3.2-002	FiveGLean.TS29500.discoveryHeaders_convey	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.5.1-005	FiveGLean.TS29500.setOnlyHeaders_content	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.10.5.1-006	FiveGLean.TS29500.setOnlyHeaders_content	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.14.3-001	FiveGLean.TS29500.evaluateSignalling	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.14.3-002	FiveGLean.TS29500.evaluateSignalling	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.14.3-003	FiveGLean.TS29500.evaluateSignalling	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.14.3-004	FiveGLean.TS29500.evaluateSignalling	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.2.2-002	FiveGLean.TS29500.mayInvokeVersion	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.2.3-003	FiveGLean.TS29500.onNotifyResponse	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.4.2.2-004	FiveGLean.TS29500.abatement_on_failures	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.5.2.2-010	FiveGLean.TS29500.notificationUriAfterChange	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.5.2.2-012	FiveGLean.TS29500.notification_uses_new_consumer	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.5.3.1-004	FiveGLean.TS29500.canFormServiceSet_iff	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.5.3.2-005	FiveGLean.TS29500.noticesPeerChange	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.5.3.2-009	FiveGLean.TS29500.notificationUriAfterChange	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.5.3.2-011	FiveGLean.TS29500.notification_uses_new_consumer	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+withdrawn	29500-ef4aad20-681fd3.f.c	REQ-29500-6.5.3.3-003	FiveGLean.TS29500.noticesPeerChange	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
