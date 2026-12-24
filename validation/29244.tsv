@@ -4453,3 +4453,10 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-054	FiveGLean.TS29244.Urr.
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-056	FiveGLean.TS29244.Urr.terminateSessionReports	dfc59162e0c8c721	9971cee0265fc734	87617b10f946de8f	puru := hasPendingUnacked
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.1-003	FiveGLean.TS29244.Urr.terminateSessionReports_more	96265fca286651cd	86633bd3744dfbbb	19e821fdadfff5b7	(terminateSessionReports features urrs n a b c).1.cause = .moreUsageReportToSend
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.215-002	FiveGLean.TS29244.Urr.terminateSessionReports_puru	6a43ada552d4ac66	e8f4591fb619d521	50d564a744a0589b	(terminateSessionReports features urrs n a b c).1.puru = c
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-037	FiveGLean.TS29244.Urr.splitReports_announces	31642ada1efd9f2b	dc3e6e1a070253fe	61c5ae3924a54db7	some (if useAuri then { auri := true }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-038	FiveGLean.TS29244.Urr.splitReports_announces	f363891ba4e04a82	dc3e6e1a070253fe	61c5ae3924a54db7	if useAuri then { auri := true }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-039	FiveGLean.TS29244.Urr.splitReports_announces	9dc140a411e488f9	dc3e6e1a070253fe	61c5ae3924a54db7	totalAdditionalReports := some (reports.length - cap)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.5.1-014	FiveGLean.TS29244.Urr.splitReports_announces	cddc86178e267c19	dc3e6e1a070253fe	61c5ae3924a54db7	else { totalAdditionalReports := some (reports.length - cap) }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.5.1-013	FiveGLean.TS29244.Urr.splitReports_info_iff	40530e863f3452ea	a7a7d797fa46a494	a0dd729efba79323	decide (cap < reports.length)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.7.1-008	FiveGLean.TS29244.Urr.splitReports_info_iff	ae1a5f5f6ba2c585	a7a7d797fa46a494	a0dd729efba79323	(splitReportsForResponse reports cap useAuri del).2.1.isSome =
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.7.1-006	FiveGLean.TS29244.Urr.termination_reports	ca9b7fb99ae9c1f5	12f80902d07b3420	95f784962426a983	(terminateSessionReports features urrs cap ardr useAuri puru).1.inlineReports.length =
