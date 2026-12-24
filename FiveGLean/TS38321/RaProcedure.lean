@@ -773,7 +773,7 @@ reached, else wait for the random backoff (if `useBackoff`) then select
 resources again, or select at once. On an SCell whose uplink carrier has no `pusch-Config`,
 the next transmission is delayed until a PDCCH order, unless the contention-free criteria
 are met (clause 5.1.4). -/
-@[req "REQ-38321-5.1.5-047" "REQ-38321-5.1.5-048" "REQ-38321-5.1.5-051"]
+@[req "REQ-38321-5.1.5-044" "REQ-38321-5.1.5-047" "REQ-38321-5.1.5-048" "REQ-38321-5.1.5-051"]
 def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   let fallback := s.v.raType == .twoStep &&
     (match s.v.msgATransMaxApplied with
@@ -786,6 +786,28 @@ def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep
     let d := backoffTicks (randomBackoff s.v.backoff s.facts.backoffDraw)
     ({ s with phase := .backoff }, [.start .backoffWait d], [])
   else startSelection cfg s
+
+/-- A 2-step RA attempt that does not fall back to 4-step waits for a random
+backoff between 0 and `PREAMBLE_BACKOFF`, unless the contention-free criteria
+are met (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-052"]
+theorem afterFailureCore_twoStep_backoff (cfg : RaConfig) (s : RaState)
+    (ht : s.v.raType = .twoStep)
+    (hf : ∀ m, s.v.msgATransMaxApplied = some m → s.v.preambleTransmissionCounter ≠ m + 1)
+    (hc : s.facts.cfraCriteriaMet = false)
+    (hu : (s.onSpCell || !s.init.uplinkWithoutPusch) = true) :
+    (afterFailureCore cfg s true).2.1 =
+      [.start .backoffWait (backoffTicks (randomBackoff s.v.backoff s.facts.backoffDraw))] := by
+  have h1 : (match s.v.msgATransMaxApplied with
+      | some m => decide (s.v.preambleTransmissionCounter = m + 1)
+      | none => false) = false := by
+    cases hm : s.v.msgATransMaxApplied with
+    | none => rfl
+    | some m => simpa using hf m hm
+  have h2 : (!s.onSpCell && s.init.uplinkWithoutPusch) = false := by
+    revert hu
+    cases s.onSpCell <;> cases s.init.uplinkWithoutPusch <;> simp
+  simp [afterFailureCore, ht, h1, hc, h2]
 
 @[req "REQ-38321-5.1.5-046" "REQ-38321-5.1.5-054"]
 def afterFailure (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=

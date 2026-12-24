@@ -210,14 +210,12 @@ def backoffTableMs : Nat → Option Nat
 /-- PREAMBLE_BACKOFF in units of 0.01 ms for a Backoff Indicator `bi`:
 Table 7.2-1 value multiplied by SCALING_FACTOR_BI (in percent). A reserved
 index gives `none`. -/
-@[req "REQ-38321-5.1.4-013" "REQ-38321-5.1.4-048"]
 def backoffFromBi (bi scalingPercent : Nat) : Option Nat :=
   (backoffTableMs bi).map (· * scalingPercent)
 
 /-- A random backoff time "according to a uniform distribution between 0 and
 PREAMBLE_BACKOFF" (clauses 5.1.4, 5.1.4a, 5.1.5): for a draw `u` uniform on a range that is a
 multiple of `backoff + 1`, `u % (backoff + 1)` is uniform on `[0, backoff]`. -/
-@[req "REQ-38321-5.1.5-044" "REQ-38321-5.1.5-052"]
 def randomBackoff (backoff u : Nat) : Nat := u % (backoff + 1)
 
 /-- The random backoff time is always bounded by `PREAMBLE_BACKOFF`. -/
@@ -620,29 +618,36 @@ structure RaInitFacts where
 /-! ## Initialization (clause 5.1.1) -/
 
 /-- Select the explicitly signalled carrier and its PCMAX (5.1.1). -/
-@[req "REQ-38321-5.1.1-015" "REQ-38321-5.1.1-016"]
 def selectSignalledCarrier (c : RaCarrier) (f : RaInitFacts) : RaCarrier × Int :=
   (c, match c with | .nul => f.pcmaxNul | .sul => f.pcmaxSul)
 
 /-- Select the SUL carrier and its PCMAX (5.1.1). -/
-@[req "REQ-38321-5.1.1-017" "REQ-38321-5.1.1-018"]
 def selectSulCarrier (f : RaInitFacts) : RaCarrier × Int :=
   (.sul, f.pcmaxSul)
 
 /-- Select the NUL carrier and its PCMAX (5.1.1). -/
-@[req "REQ-38321-5.1.1-019" "REQ-38321-5.1.1-020"]
 def selectNulCarrier (f : RaInitFacts) : RaCarrier × Int :=
   (.nul, f.pcmaxNul)
 
 /-- Carrier selection and PCMAX (clause 5.1.1): the signalled carrier if any,
 else SUL when supplementary uplink is configured and the pathloss reference
 RSRP is below `rsrp-ThresholdSSB-SUL`, else NUL. -/
+@[req "REQ-38321-5.1.1-015" "REQ-38321-5.1.1-016" "REQ-38321-5.1.1-017" "REQ-38321-5.1.1-018"]
 def selectCarrier (f : RaInitFacts) : RaCarrier × Int :=
   match f.signalledCarrier with
   | some c => selectSignalledCarrier c f
   | none =>
     if f.sulConfigured && f.rsrpBelowSulThreshold then selectSulCarrier f
     else selectNulCarrier f
+
+/-- With no signalled carrier, and unless supplementary uplink is configured and
+the pathloss reference RSRP is below `rsrp-ThresholdSSB-SUL`, the NUL carrier
+and its PCMAX are selected (clause 5.1.1). -/
+@[req "REQ-38321-5.1.1-019" "REQ-38321-5.1.1-020"]
+theorem selectCarrier_nul (f : RaInitFacts) (hs : f.signalledCarrier = none)
+    (hc : (f.sulConfigured && f.rsrpBelowSulThreshold) = false) :
+    selectCarrier f = (.nul, f.pcmaxNul) := by
+  simp [selectCarrier, hs, hc, selectNulCarrier]
 
 /-- RO_TYPE at initiation (clause 5.1.1). The second PRACH occasions are used
 for contention-free resources flagged `sbfd` (or a PDCCH order with the RACH
@@ -692,7 +697,6 @@ def applyRaPrio (v : RaVars) (p : RaPrio) : RaVars :=
     scalingFactorBi := p.scalingFactorBI.getD 100 }
 
 /-- Baseline 2-step RA type parameters (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-022" "REQ-38321-5.1.1-023" "REQ-38321-5.1.1-024"]
 def initTwoStepBase (cfg : RaConfig) (v : RaVars) : RaVars :=
   { v with
     powerRampingStep := cfg.msgAPowerRampingStep
@@ -701,39 +705,32 @@ def initTwoStepBase (cfg : RaConfig) (v : RaVars) : RaVars :=
 
 /-- Apply `msgA-TransMax` from `cfra-TwoStep` (for dedicated initiation) or from
 `RACH-ConfigCommonTwoStepRA` (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-025" "REQ-38321-5.1.1-026"]
 def initTwoStepMsgATransMax (cfg : RaConfig) (dedInit : Bool) : Option Nat :=
   match cfg.cfraTwoStep with
   | some own => if dedInit then own else cfg.msgATransMax
   | none => cfg.msgATransMax
 
 /-- 2-step prioritization from `beamFailureRecoveryConfig` (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-027" "REQ-38321-5.1.1-028"]
 def prio2Bfr (v : RaVars) (bfrInit : Bool) (p : Option RaPrio) : Option RaVars :=
   if bfrInit then p.map (applyRaPrio v) else none
 
 /-- 2-step prioritization from `rach-ConfigDedicated` (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-029" "REQ-38321-5.1.1-030"]
 def prio2Dedicated (v : RaVars) (dedInit : Bool) (p : Option RaPrio) : Option RaVars :=
   if dedInit then p.map (applyRaPrio v) else none
 
 /-- 2-step prioritization when slicing and Access Identity apply and slicing is enabled. -/
-@[req "REQ-38321-5.1.1-031" "REQ-38321-5.1.1-032"]
 def prio2BothSlicing (v : RaVars) (enableSlicing : Bool) (sl : RaPrio) : Option RaVars :=
   if enableSlicing then some (applyRaPrio v sl) else none
 
 /-- 2-step prioritization when slicing and Access Identity apply and slicing is disabled. -/
-@[req "REQ-38321-5.1.1-033" "REQ-38321-5.1.1-034"]
 def prio2BothAi (v : RaVars) (enableSlicing : Bool) (ai : RaPrio) : Option RaVars :=
   if !enableSlicing then some (applyRaPrio v ai) else none
 
 /-- 2-step prioritization when only slicing applies (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-035" "REQ-38321-5.1.1-036"]
 def prio2SlicingOnly (v : RaVars) (sl : Option RaPrio) : Option RaVars :=
   sl.map (applyRaPrio v)
 
 /-- 2-step prioritization when only Access Identity applies (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-037" "REQ-38321-5.1.1-038"]
 def prio2AiOnly (v : RaVars) (ai : Option RaPrio) : Option RaVars :=
   ai.map (applyRaPrio v)
 
@@ -754,14 +751,12 @@ def applyPrio2 (src : RaPrioSources) (v : RaVars) (bfrInitiated dedicatedInitiat
       | none, none => applyRaPrio v {}
 
 /-- Store the resolved 2-step power ramping step in `MSGA_PREAMBLE_POWER_RAMPING_STEP`. -/
-@[req "REQ-38321-5.1.1-039"]
 def finalizeTwoStepVars (cfg : RaConfig) (v : RaVars) (dedInit : Bool) : RaVars :=
   { v with
     msgATransMaxApplied := initTwoStepMsgATransMax cfg dedInit
     msgAPowerRampingStep := v.powerRampingStep }
 
 /-- Baseline 4-step RA type parameters (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-040" "REQ-38321-5.1.1-041" "REQ-38321-5.1.1-042"]
 def initFourStepBase (cfg : RaConfig) (v : RaVars) : RaVars :=
   { v with
     powerRampingStep := cfg.powerRampingStep
@@ -772,7 +767,6 @@ def initFourStepBase (cfg : RaConfig) (v : RaVars) : RaVars :=
 /-- Apply `powerRampingStep`, `preambleReceivedTargetPower` and `preambleTransMax` of
 `beamFailureRecoveryConfig` for SpCell beam failure recovery when it is configured for the active
 UL BWP (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-044"]
 def initFourStepBfr (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (bfrCfgOnBwp : Bool) : RaVars :=
   match trig, bfrCfgOnBwp, cfg.bfrParams with
   | .spCellBfr, true, some (st, p, tm) =>
@@ -780,32 +774,26 @@ def initFourStepBfr (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (bfrCfgOnBw
   | _, _, _ => v
 
 /-- 4-step prioritization from `beamFailureRecoveryConfig` (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-045" "REQ-38321-5.1.1-046"]
 def prio4Bfr (v : RaVars) (bfrInit : Bool) (p : Option RaPrio) : Option RaVars :=
   if bfrInit then p.map (applyRaPrio v) else none
 
 /-- 4-step prioritization from `rach-ConfigDedicated` (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-047" "REQ-38321-5.1.1-048"]
 def prio4Dedicated (v : RaVars) (dedInit : Bool) (p : Option RaPrio) : Option RaVars :=
   if dedInit then p.map (applyRaPrio v) else none
 
 /-- 4-step prioritization when slicing and Access Identity apply and slicing is enabled. -/
-@[req "REQ-38321-5.1.1-049" "REQ-38321-5.1.1-050"]
 def prio4BothSlicing (v : RaVars) (enableSlicing : Bool) (sl : RaPrio) : Option RaVars :=
   if enableSlicing then some (applyRaPrio v sl) else none
 
 /-- 4-step prioritization when slicing and Access Identity apply and slicing is disabled. -/
-@[req "REQ-38321-5.1.1-051" "REQ-38321-5.1.1-052"]
 def prio4BothAi (v : RaVars) (enableSlicing : Bool) (ai : RaPrio) : Option RaVars :=
   if !enableSlicing then some (applyRaPrio v ai) else none
 
 /-- 4-step prioritization when only slicing applies (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-053" "REQ-38321-5.1.1-054"]
 def prio4SlicingOnly (v : RaVars) (sl : Option RaPrio) : Option RaVars :=
   sl.map (applyRaPrio v)
 
 /-- 4-step prioritization when only Access Identity applies (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-055" "REQ-38321-5.1.1-056"]
 def prio4AiOnly (v : RaVars) (ai : Option RaPrio) : Option RaVars :=
   ai.map (applyRaPrio v)
 
@@ -826,20 +814,22 @@ def applyPrio4 (src : RaPrioSources) (v : RaVars) (bfrInitiated dedicatedInitiat
       | none, none => applyRaPrio v {}
 
 /-- `POWER_OFFSET_2STEP_RA` computed when switching from 2-step to 4-step RA (clause 5.1.1a). -/
-@[req "REQ-38321-5.1.1-057"]
 def powerOffset2StepOnSwitch (rampCounter : Nat) (msgAStep fourStep : Int) : Int :=
   ((rampCounter : Int) - 1) * (msgAStep - fourStep)
 
 /-- Variables specific to the Random Access type (clause 5.1.1a), at
 initiation (`switched = false`) or after the type was switched from 2-step to
-4-step. `bfrInit`: initiated for (SpCell) beam failure recovery with
-`beamFailureRecoveryConfig` configured on the active UL BWP; `dedInit`:
+4-step. `bfrCfgOnBwp`: `beamFailureRecoveryConfig` is configured on the active
+UL BWP (its prioritization applies for SpCell beam failure recovery in 2-step
+RA and for any beam failure recovery in 4-step RA); `dedInit`:
 initiated for reconfiguration with sync or SCG activation. -/
+@[req "REQ-38321-5.1.1-040" "REQ-38321-5.1.1-041" "REQ-38321-5.1.1-042" "REQ-38321-5.1.1-057"]
 def initTypeVars (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (switched : Bool)
     (bfrCfgOnBwp : Bool) (dedInit : Bool) : RaVars :=
   match v.raType with
   | .twoStep =>
-    let v1 := applyPrio2 cfg.prio2 (initTwoStepBase cfg v) (trig.isBfr && bfrCfgOnBwp) dedInit
+    let v1 := applyPrio2 cfg.prio2 (initTwoStepBase cfg v)
+      (trig == .spCellBfr && bfrCfgOnBwp) dedInit
     finalizeTwoStepVars cfg v1 dedInit
   | .fourStep =>
     let base := initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfgOnBwp
@@ -848,6 +838,271 @@ def initTypeVars (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (switched : Bo
       { base with powerOffset2Step :=
           powerOffset2StepOnSwitch v.powerRampingCounter v.msgAPowerRampingStep base.powerRampingStep }
     else base
+
+private theorem prio2Bfr_none (v : RaVars) (b : Bool) (p : Option RaPrio)
+    (h : (b && p.isSome) = false) : prio2Bfr v b p = none := by
+  cases b <;> cases p <;> simp_all [prio2Bfr]
+
+private theorem prio2Dedicated_none (v : RaVars) (b : Bool) (p : Option RaPrio)
+    (h : (b && p.isSome) = false) : prio2Dedicated v b p = none := by
+  cases b <;> cases p <;> simp_all [prio2Dedicated]
+
+private theorem prio4Bfr_none (v : RaVars) (b : Bool) (p : Option RaPrio)
+    (h : (b && p.isSome) = false) : prio4Bfr v b p = none := by
+  cases b <;> cases p <;> simp_all [prio4Bfr]
+
+private theorem prio4Dedicated_none (v : RaVars) (b : Bool) (p : Option RaPrio)
+    (h : (b && p.isSome) = false) : prio4Dedicated v b p = none := by
+  cases b <;> cases p <;> simp_all [prio4Dedicated]
+
+/-- 2-step RA applies `preambleTransMax` of `RACH-ConfigGenericTwoStepRA`; before any
+prioritization the ramping step is `msgA-PreamblePowerRampingStep` and
+`SCALING_FACTOR_BI` is 1 (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-022" "REQ-38321-5.1.1-023" "REQ-38321-5.1.1-024"]
+theorem initTypeVars_twoStep_base (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (ht : v.raType = .twoStep) :
+    (initTypeVars cfg v trig sw bfrCfg ded).transMax = cfg.preambleTransMaxTwoStep ∧
+      (cfg.prio2 = {} →
+        (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep = cfg.msgAPowerRampingStep ∧
+          (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = 100) := by
+  constructor
+  · simp only [initTypeVars, ht, finalizeTwoStepVars, applyPrio2, prio2Bfr, prio2Dedicated,
+      prio2BothSlicing, prio2BothAi, prio2SlicingOnly, prio2AiOnly]
+    cases cfg.prio2.bfr <;> cases cfg.prio2.dedicated <;> cases cfg.prio2.slicing <;>
+      cases cfg.prio2.accessIdentity <;> cases cfg.prio2.enableSlicing <;>
+      cases (trig == .spCellBfr && bfrCfg) <;> cases ded <;> rfl
+  · intro hp
+    simp [initTypeVars, ht, hp, finalizeTwoStepVars, applyPrio2, prio2Bfr, prio2Dedicated,
+      applyRaPrio, initTwoStepBase]
+
+/-- The `msgA-TransMax` applied by 2-step RA: the one of `cfra-TwoStep` for
+reconfiguration with sync or SCG activation with `cfra-TwoStep` configured,
+else the one of `RACH-ConfigCommonTwoStepRA` (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-025" "REQ-38321-5.1.1-026"]
+theorem initTypeVars_twoStep_msgATransMax (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (ht : v.raType = .twoStep) :
+    (∀ own, ded = true → cfg.cfraTwoStep = some own →
+        (initTypeVars cfg v trig sw bfrCfg ded).msgATransMaxApplied = own) ∧
+      (ded = false ∨ cfg.cfraTwoStep = none →
+        (initTypeVars cfg v trig sw bfrCfg ded).msgATransMaxApplied = cfg.msgATransMax) := by
+  have h : (initTypeVars cfg v trig sw bfrCfg ded).msgATransMaxApplied =
+      initTwoStepMsgATransMax cfg ded := by
+    simp only [initTypeVars, ht, finalizeTwoStepVars]
+  refine ⟨fun own hd hc => ?_, fun hn => ?_⟩
+  · subst hd
+    rw [h]
+    simp [initTwoStepMsgATransMax, hc]
+  · rw [h]
+    unfold initTwoStepMsgATransMax
+    rcases hn with hd | hc
+    · cases cfg.cfraTwoStep <;> simp [hd]
+    · simp [hc]
+
+/-- 2-step RA keeps the resolved ramping step in
+`MSGA_PREAMBLE_POWER_RAMPING_STEP` (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-039"]
+theorem initTypeVars_twoStep_msgAStep (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (ht : v.raType = .twoStep) :
+    (initTypeVars cfg v trig sw bfrCfg ded).msgAPowerRampingStep =
+      (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep := by
+  simp only [initTypeVars, ht, finalizeTwoStepVars]
+
+/-- 4-step RA for SpCell beam failure recovery with `beamFailureRecoveryConfig`
+applies its `preambleTransMax` and target power, and its ramping step when no
+prioritization applies (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-044"]
+theorem initTypeVars_fourStep_bfr (cfg : RaConfig) (v : RaVars) (sw ded : Bool) (st p : Int)
+    (tm : Nat) (ht : v.raType = .fourStep) (hb : cfg.bfrParams = some (st, p, tm)) :
+    (initTypeVars cfg v .spCellBfr sw true ded).transMax = tm ∧
+      (initTypeVars cfg v .spCellBfr sw true ded).bfrTargetPower = some p ∧
+      (cfg.prio4 = {} → (initTypeVars cfg v .spCellBfr sw true ded).powerRampingStep = st) := by
+  refine ⟨?_, ?_, fun hp => ?_⟩
+  all_goals
+    simp only [initTypeVars, ht, initFourStepBfr, hb, applyPrio4, prio4Bfr, prio4Dedicated,
+      prio4BothSlicing, prio4BothAi, prio4SlicingOnly, prio4AiOnly]
+  · cases cfg.prio4.bfr <;> cases cfg.prio4.dedicated <;> cases cfg.prio4.slicing <;>
+      cases cfg.prio4.accessIdentity <;> cases cfg.prio4.enableSlicing <;> cases ded <;>
+      cases sw <;> rfl
+  · cases cfg.prio4.bfr <;> cases cfg.prio4.dedicated <;> cases cfg.prio4.slicing <;>
+      cases cfg.prio4.accessIdentity <;> cases cfg.prio4.enableSlicing <;> cases ded <;>
+      cases sw <;> rfl
+  · cases sw <;> simp [hp, applyRaPrio]
+
+/-- 2-step RA for SpCell beam failure recovery with `beamFailureRecoveryConfig` takes the ramping
+step and backoff scaling of its prioritization, when configured (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-027" "REQ-38321-5.1.1-028"]
+theorem initTypeVars_twoStep_bfrPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .twoStep) (hb : (trig == .spCellBfr && bfrCfg) = true) (hp : cfg.prio2.bfr = some q) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD cfg.msgAPowerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, finalizeTwoStepVars, applyPrio2, prio2Bfr, hb, hp, ite_true, Option.map_some]
+  exact ⟨rfl, rfl⟩
+
+/-- Else 2-step RA for reconfiguration with sync or SCG activation takes the
+prioritization of `rach-ConfigDedicated`, when configured (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-029" "REQ-38321-5.1.1-030"]
+theorem initTypeVars_twoStep_dedicatedPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false) (hded : ded = true)
+    (hp : cfg.prio2.dedicated = some q) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD cfg.msgAPowerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, finalizeTwoStepVars, applyPrio2, prio2Bfr_none _ _ _ hb, prio2Dedicated, hded, hp, ite_true,
+    Option.map_some]
+  exact ⟨rfl, rfl⟩
+
+/-- Else, with both slicing and Access Identity prioritization and
+`enableRA-PrioritizationForSlicing` true, 2-step RA takes the slicing one (clause
+5.1.1a). -/
+@[req "REQ-38321-5.1.1-031" "REQ-38321-5.1.1-032"]
+theorem initTypeVars_twoStep_bothSlicing (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (sl ai : RaPrio)
+    (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
+    (hd : (ded && cfg.prio2.dedicated.isSome) = false) (hs : cfg.prio2.slicing = some sl)
+    (ha : cfg.prio2.accessIdentity = some ai) (he : cfg.prio2.enableSlicing = true) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        sl.step.getD cfg.msgAPowerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = sl.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, finalizeTwoStepVars, applyPrio2, prio2Bfr_none _ _ _ hb, prio2Dedicated_none _ _ _ hd, hs, ha, he,
+    prio2BothSlicing, prio2BothAi, Bool.not_true, Bool.false_eq_true, ite_true,
+    ite_false, Option.orElse_some, Option.getD_some]
+  exact ⟨rfl, rfl⟩
+
+/-- Else, with both slicing and Access Identity prioritization and
+`enableRA-PrioritizationForSlicing` false, 2-step RA takes the Access Identity one (clause
+5.1.1a). -/
+@[req "REQ-38321-5.1.1-033" "REQ-38321-5.1.1-034"]
+theorem initTypeVars_twoStep_bothAi (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (sl ai : RaPrio)
+    (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
+    (hd : (ded && cfg.prio2.dedicated.isSome) = false) (hs : cfg.prio2.slicing = some sl)
+    (ha : cfg.prio2.accessIdentity = some ai) (he : cfg.prio2.enableSlicing = false) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        ai.step.getD cfg.msgAPowerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = ai.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, finalizeTwoStepVars, applyPrio2, prio2Bfr_none _ _ _ hb, prio2Dedicated_none _ _ _ hd, hs, ha, he,
+    prio2BothSlicing, prio2BothAi, Bool.not_false, Bool.false_eq_true, ite_true,
+    ite_false, Option.orElse_none, Option.getD_some]
+  exact ⟨rfl, rfl⟩
+
+/-- Else, with only slicing prioritization, 2-step RA takes it (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-035" "REQ-38321-5.1.1-036"]
+theorem initTypeVars_twoStep_slicingPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
+    (hd : (ded && cfg.prio2.dedicated.isSome) = false) (hs : cfg.prio2.slicing = some q)
+    (hn : cfg.prio2.accessIdentity = none) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD cfg.msgAPowerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, finalizeTwoStepVars, applyPrio2, prio2Bfr_none _ _ _ hb, prio2Dedicated_none _ _ _ hd, hs, hn,
+    prio2SlicingOnly, Option.map_some, Option.getD_some]
+  exact ⟨rfl, rfl⟩
+
+/-- Else, with only Access Identity prioritization, 2-step RA takes it (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-037" "REQ-38321-5.1.1-038"]
+theorem initTypeVars_twoStep_accessIdentityPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .twoStep) (hb : ((trig == .spCellBfr && bfrCfg) && cfg.prio2.bfr.isSome) = false)
+    (hd : (ded && cfg.prio2.dedicated.isSome) = false) (hs : cfg.prio2.accessIdentity = some q)
+    (hn : cfg.prio2.slicing = none) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD cfg.msgAPowerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, finalizeTwoStepVars, applyPrio2, prio2Bfr_none _ _ _ hb, prio2Dedicated_none _ _ _ hd, hs, hn,
+    prio2AiOnly, Option.map_some, Option.getD_some]
+  exact ⟨rfl, rfl⟩
+
+/-- 4-step RA for beam failure recovery with `beamFailureRecoveryConfig` takes the ramping
+step and backoff scaling of its prioritization, when configured (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-045" "REQ-38321-5.1.1-046"]
+theorem initTypeVars_fourStep_bfrPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .fourStep) (hb : (trig.isBfr && bfrCfg) = true) (hp : cfg.prio4.bfr = some q) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, applyPrio4, prio4Bfr, hb, hp, ite_true, Option.map_some]
+  cases sw <;> exact ⟨rfl, rfl⟩
+
+/-- Else 4-step RA for reconfiguration with sync or SCG activation takes the
+prioritization of `rach-ConfigDedicated`, when configured (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-047" "REQ-38321-5.1.1-048"]
+theorem initTypeVars_fourStep_dedicatedPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false) (hded : ded = true)
+    (hp : cfg.prio4.dedicated = some q) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, applyPrio4, prio4Bfr_none _ _ _ hb, prio4Dedicated, hded, hp, ite_true,
+    Option.map_some]
+  cases sw <;> exact ⟨rfl, rfl⟩
+
+/-- Else, with both slicing and Access Identity prioritization and
+`enableRA-PrioritizationForSlicing` true, 4-step RA takes the slicing one (clause
+5.1.1a). -/
+@[req "REQ-38321-5.1.1-049" "REQ-38321-5.1.1-050"]
+theorem initTypeVars_fourStep_bothSlicing (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (sl ai : RaPrio)
+    (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
+    (hd : (ded && cfg.prio4.dedicated.isSome) = false) (hs : cfg.prio4.slicing = some sl)
+    (ha : cfg.prio4.accessIdentity = some ai) (he : cfg.prio4.enableSlicing = true) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        sl.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = sl.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, applyPrio4, prio4Bfr_none _ _ _ hb, prio4Dedicated_none _ _ _ hd, hs, ha, he,
+    prio4BothSlicing, prio4BothAi, Bool.not_true, Bool.false_eq_true, ite_true,
+    ite_false, Option.orElse_some, Option.getD_some]
+  cases sw <;> exact ⟨rfl, rfl⟩
+
+/-- Else, with both slicing and Access Identity prioritization and
+`enableRA-PrioritizationForSlicing` false, 4-step RA takes the Access Identity one (clause
+5.1.1a). -/
+@[req "REQ-38321-5.1.1-051" "REQ-38321-5.1.1-052"]
+theorem initTypeVars_fourStep_bothAi (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (sl ai : RaPrio)
+    (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
+    (hd : (ded && cfg.prio4.dedicated.isSome) = false) (hs : cfg.prio4.slicing = some sl)
+    (ha : cfg.prio4.accessIdentity = some ai) (he : cfg.prio4.enableSlicing = false) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        ai.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = ai.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, applyPrio4, prio4Bfr_none _ _ _ hb, prio4Dedicated_none _ _ _ hd, hs, ha, he,
+    prio4BothSlicing, prio4BothAi, Bool.not_false, Bool.false_eq_true, ite_true,
+    ite_false, Option.orElse_none, Option.getD_some]
+  cases sw <;> exact ⟨rfl, rfl⟩
+
+/-- Else, with only slicing prioritization, 4-step RA takes it (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-053" "REQ-38321-5.1.1-054"]
+theorem initTypeVars_fourStep_slicingPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
+    (hd : (ded && cfg.prio4.dedicated.isSome) = false) (hs : cfg.prio4.slicing = some q)
+    (hn : cfg.prio4.accessIdentity = none) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, applyPrio4, prio4Bfr_none _ _ _ hb, prio4Dedicated_none _ _ _ hd, hs, hn,
+    prio4SlicingOnly, Option.map_some, Option.getD_some]
+  cases sw <;> exact ⟨rfl, rfl⟩
+
+/-- Else, with only Access Identity prioritization, 4-step RA takes it (clause 5.1.1a). -/
+@[req "REQ-38321-5.1.1-055" "REQ-38321-5.1.1-056"]
+theorem initTypeVars_fourStep_accessIdentityPrio (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (sw bfrCfg ded : Bool) (q : RaPrio)
+    (ht : v.raType = .fourStep) (hb : ((trig.isBfr && bfrCfg) && cfg.prio4.bfr.isSome) = false)
+    (hd : (ded && cfg.prio4.dedicated.isSome) = false) (hs : cfg.prio4.accessIdentity = some q)
+    (hn : cfg.prio4.slicing = none) :
+    (initTypeVars cfg v trig sw bfrCfg ded).powerRampingStep =
+        q.step.getD (initFourStepBfr cfg (initFourStepBase cfg v) trig bfrCfg).powerRampingStep ∧
+      (initTypeVars cfg v trig sw bfrCfg ded).scalingFactorBi = q.scalingFactorBI.getD 100 := by
+  simp only [initTypeVars, ht, applyPrio4, prio4Bfr_none _ _ _ hb, prio4Dedicated_none _ _ _ hd, hs, hn,
+    prio4AiOnly, Option.map_some, Option.getD_some]
+  cases sw <;> exact ⟨rfl, rfl⟩
 
 /-- Initialize preamble transmission counter, power ramping counter and backoff (5.1.1). -/
 @[req "REQ-38321-5.1.1-010" "REQ-38321-5.1.1-012"]
@@ -1073,7 +1328,6 @@ structure RaSelection where
   deriving Repr, DecidableEq, Inhabited
 
 /-- Group selection after switching from 2-step to 4-step RA (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-023" "REQ-38321-5.1.2-024" "REQ-38321-5.1.2-025"]
 def group4AfterSwitch (cfg : RaConfig) (f : RaSelFacts) : RaGroup :=
   match f.groupSelectedBefore with
   | some g => g
@@ -1090,7 +1344,6 @@ def targetPower4 (cfg : RaConfig) (v : RaVars) : Int :=
   | _, _, _ => v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
 
 /-- Group selection for the first Msg3 transmission (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-026" "REQ-38321-5.1.2-027" "REQ-38321-5.1.2-028"]
 def group4FirstMsg3 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   let target : Int := targetPower4 cfg v
   if cfg.groupB4Configured then
@@ -1112,14 +1365,41 @@ Msg3 size exceeds `ra-Msg3SizeGroupA` with enough power headroom or the
 procedure is for the CCCH and the CCCH SDU plus subheader exceeds
 `ra-Msg3SizeGroupA`; group A otherwise; for a Msg3 retransmission the group of
 the first Msg3. -/
-@[req "REQ-38321-5.1.2-029"]
+@[req "REQ-38321-5.1.2-023" "REQ-38321-5.1.2-024" "REQ-38321-5.1.2-025" "REQ-38321-5.1.2-029"]
 def group4 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   if f.switchedFrom2Step then group4AfterSwitch cfg f
   else if f.msg3BufferEmpty then group4FirstMsg3 cfg v f
   else group4RetxMsg3 f
 
+/-- For the first Msg3, group B is selected when it is configured and the Msg3
+size and pathloss, or the CCCH SDU size, call for it (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-026"]
+theorem group4_firstMsg3_b (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
+    (hsw : f.switchedFrom2Step = false) (he : f.msg3BufferEmpty = true)
+    (hg : cfg.groupB4Configured = true)
+    (hc : (f.potentialSize > cfg.raMsg3SizeGroupA ∧
+        f.pathloss < v.pcmax - targetPower4 cfg v - cfg.msg3DeltaPreamble -
+          cfg.messagePowerOffsetGroupB4) ∨
+      (f.ccchInitiated = true ∧ f.ccchSduSizePlusSubheader > cfg.raMsg3SizeGroupA)) :
+    group4 cfg v f = .b := by
+  rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [group4, group4FirstMsg3, hsw, he, hg, h1, h2]
+
+/-- For the first Msg3, group A is selected when group B is not configured or
+none of its criteria is met (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-027" "REQ-38321-5.1.2-028"]
+theorem group4_firstMsg3_a (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
+    (hsw : f.switchedFrom2Step = false) (he : f.msg3BufferEmpty = true)
+    (hc : cfg.groupB4Configured = false ∨
+      (¬(f.potentialSize > cfg.raMsg3SizeGroupA ∧
+          f.pathloss < v.pcmax - targetPower4 cfg v - cfg.msg3DeltaPreamble -
+            cfg.messagePowerOffsetGroupB4) ∧
+        ¬(f.ccchInitiated = true ∧ f.ccchSduSizePlusSubheader > cfg.raMsg3SizeGroupA))) :
+    group4 cfg v f = .a := by
+  rcases hc with hg | ⟨h1, h2⟩
+  · simp [group4, group4FirstMsg3, hsw, he, hg]
+  · simp [group4, group4FirstMsg3, hsw, he, h1, h2]
+
 /-- Group selection for 2-step RA without contention-free 2-step resources (5.1.2a). -/
-@[req "REQ-38321-5.1.2-044" "REQ-38321-5.1.2-045" "REQ-38321-5.1.2-046"]
 def group2NoCfra (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   if cfg.groupB2Configured then
     if (decide (f.potentialSize > cfg.raMsgASizeGroupA) &&
@@ -1130,7 +1410,6 @@ def group2NoCfra (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   else .a
 
 /-- Group selection for 2-step RA with contention-free 2-step resources (5.1.2a). -/
-@[req "REQ-38321-5.1.2-047" "REQ-38321-5.1.2-048"]
 def group2WithCfra (cfg : RaConfig) (f : RaSelFacts) : RaGroup :=
   if cfg.groupB2Configured && f.dedicatedMsgAIsGroupB then .b else .a
 
@@ -1141,11 +1420,26 @@ def group2Earlier (f : RaSelFacts) : Option RaGroup := f.groupSelectedBefore
 selected earlier in the procedure is kept; with contention-free 2-step
 resources the dedicated MSGA TBS decides; otherwise as for 4-step with the
 MSGA parameters. -/
-@[req "REQ-38321-5.1.2-049"]
+@[req "REQ-38321-5.1.2-044" "REQ-38321-5.1.2-045" "REQ-38321-5.1.2-046" "REQ-38321-5.1.2-049"]
 def group2 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
   match group2Earlier f with
   | some g => g
   | none => if !f.cfra2Configured then group2NoCfra cfg v f else group2WithCfra cfg f
+
+/-- With contention-free 2-step resources and no group selected yet, group B is
+selected if it is configured and the dedicated MSGA TBS matches it, else group A
+(clause 5.1.2a). -/
+@[req "REQ-38321-5.1.2-047" "REQ-38321-5.1.2-048"]
+theorem group2_cfra (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
+    (he : f.groupSelectedBefore = none) (hc : f.cfra2Configured = true) :
+    ((cfg.groupB2Configured = true ∧ f.dedicatedMsgAIsGroupB = true) → group2 cfg v f = .b) ∧
+      (¬(cfg.groupB2Configured = true ∧ f.dedicatedMsgAIsGroupB = true) →
+        group2 cfg v f = .a) := by
+  have h : group2 cfg v f = group2WithCfra cfg f := by
+    simp [group2, group2Earlier, he, hc]
+  rw [h]
+  unfold group2WithCfra
+  cases cfg.groupB2Configured <;> cases f.dedicatedMsgAIsGroupB <;> simp
 
 /-- The preamble that corresponds to the selected SSB among those determined by
 `ra-PreambleStartIndex` (SI request) or `sib1-RA-PreambleStartIndex` (SIB1
