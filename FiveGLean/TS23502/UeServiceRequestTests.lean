@@ -50,7 +50,8 @@ def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
 #guard ueDeleteRestrictionRequest { tUe with cm := .idle, multiUsim := true } .threeGpp true true ==
   some ⟨false, true, none⟩
 #guard n2SingleRequest 1 [1, 2] == none
-#guard smfSmResponse none (some 1) == some (none, some 1)
+#guard smfSmResponse none (some 1) == some ⟨none, some 1⟩
+#guard smfSmResponse none none == none
 #guard smfRanFeature false true true == .congestionMonitoring
 #guard informMoException true true .moExceptionData [4] == [(4, true)]
 #guard informMoException true false .moExceptionData [4] == []
