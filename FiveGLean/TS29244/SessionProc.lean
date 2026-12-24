@@ -615,7 +615,7 @@ inductive AssocSetupOutcome where
   deriving DecidableEq, Repr
 
 /-- Check mandatory vs optional support for association setup initiation direction. -/
-@[req "REQ-29244-6.2.6.1-002" "REQ-29244-6.2.6.1-003" "REQ-29244-6.2.6.1-004" "REQ-29244-5.8.1-004"]
+@[req "REQ-29244-6.2.6.1-002" "REQ-29244-6.2.6.1-003" "REQ-29244-6.2.6.1-004"]
 def supportsAssocSetupInitiator (cpInitiated : Bool) (feats : SessFeatures) : Bool :=
   if cpInitiated then true else feats.upInitiatedAssoc
 
@@ -825,6 +825,16 @@ def handleCpAssocSetupResp (s : SessionProcState) (upIp : EntityAddr)
       associations := assocSet s.associations resp.nodeId rec'
       drainingPeers := s.drainingPeers.filter (· != resp.nodeId) }
   else s
+
+/-- The PFCP Association Setup procedure initiated by the CP function: the CP function sends
+the request, the UP function handles it and the CP function takes the response. Neither side makes
+it depend on a feature flag. -/
+@[req "REQ-29244-5.8.1-004"]
+def cpInitiatedAssocSetup (cp up : SessionProcState) : SessionProcState × SessionProcState :=
+  let (req, cp') := buildCpAssocSetupReq cp
+  match handleUpAssocSetupReq up cp.localIp req with
+  | (up', .setupResponse resp) => (handleCpAssocSetupResp cp' up.localIp resp, up')
+  | (up', .versionNotSupported _) => (cp', up')
 
 /-- CP function handling of a UP-initiated PFCP Association Setup Request. -/
 @[req "REQ-29244-6.2.6.3.2-001" "REQ-29244-6.2.6.3.2-002" "REQ-29244-6.2.6.3.2-004"

@@ -570,14 +570,14 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
         else match primary with
           | some d => ((t.ulTnlMod.find? (·.2 == d)).map (·.1)).getD old.ulTnl
           | none => old.ulTnl
-      -- user plane failure (8.2.3.2-039): the failed tunnel is identified by its
-      -- DL NG-U UP TNL information; its QoS flows are released with it
-      let gone : List Tnl := if up == some .release || up == some .newTunnel then failDl.toList else []
-      let goneFlows := if up == some .release then
-        (bearers.filter fun b => gone.contains b.tnl).flatMap (·.flows) else []
+      -- user plane failure: the failed tunnel is identified by its DL NG-U UP TNL
+      -- information. A new tunnel replaces it here. For a release or a move of its QoS
+      -- flows, the procedure started after the response does it (`startUpFailureProcs`)
+      let gone : List Tnl := if up == some .newTunnel then failDl.toList else []
+      let goneRed : List Tnl :=
+        if up == some .release || up == some .newTunnel then failDl.toList else []
       let bearers := bearers.filter fun b => !gone.contains b.tnl
-      let redBearers := redBearers.filter fun b => !gone.contains b.tnl
-      let flows' := flows'.filter fun c => !goneFlows.contains c.qfi
+      let redBearers := redBearers.filter fun b => !goneRed.contains b.tnl
       -- Security Indication: only the maximum integrity protected data rates are updated
       let upd := t.security.isSome && cfg.canIntegrity
       let ses : Sess := { old with
@@ -598,8 +598,13 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
 /-- Remove released QoS flows from a session; bearers left without flows
 disappear (clause 8.2.4.2: the NG-U UP TNL information is available again). -/
 def Sess.dropFlows (s : Sess) (qs : List Qfi) : Sess :=
+  let bearers := restrictBearers s.bearers fun q => !qs.contains q
+  let redBearers := restrictBearers s.redBearers fun q => !qs.contains q
   { s with flows := s.flows.filter (fun c => !qs.contains c.qfi),
-           bearers := restrictBearers s.bearers fun q => !qs.contains q }
+           bearers := bearers,
+           ulOf := s.ulOf.filter fun p => bearers.any (·.tnl == p.1),
+           redBearers := redBearers,
+           redUlOf := s.redUlOf.filter fun p => redBearers.any (·.tnl == p.1) }
 
 /-- Clause 8.2.5.2: the NG-RAN node de-associates the DRB of the QoS flows whose
 modification failed. The QoS flows stay in the UE context, without DRB and

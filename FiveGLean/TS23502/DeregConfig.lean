@@ -493,7 +493,7 @@ inductive ConfigFollowUp where
 /-- Select the follow-up path for a UE Configuration Update. A registration required by network
 policy although connectivity is not affected skips only step 3c, so step 4 still releases the
 UE. Without a registration requirement (step 3b) there is nothing to do. -/
-@[req "REQ-23502-4.2.4.2-026" "REQ-23502-4.2.4.2-030"]
+@[req "REQ-23502-4.2.4.2-026"]
 def selectConfigFollowUp (regRequested onlyWithoutIdleParams affectsSliceConnectivity : Bool) :
     ConfigFollowUp :=
   if !regRequested then .none
@@ -1100,7 +1100,6 @@ def amfHandlePduSessionEstReq (s : AmfState) (sessionId : Nat) (isEmergency : Bo
 
 /-- Transfer a transparent UE Policy container over a registered and reachable access
 (preferring `preferredAccess`), or report transfer failure / page if idle (clause 4.2.4.3). -/
-@[req "REQ-23502-4.2.4.3-001"]
 def amfHandlePolicyTransfer (s : AmfState) (supi : Nat) (container : List Nat)
     (preferredAccess : Access) : AmfState × List ProtocolMsg :=
   let chosen? :=
@@ -1120,7 +1119,7 @@ def amfHandlePolicyTransfer (s : AmfState) (supi : Nat) (container : List Nat)
       (s, [.pagingRequest supi])
 
 /-- Computable AMF step function covering clauses 4.2.2.3, 4.2.4.2, 4.2.4.3, and 4.2.6. -/
-@[req "REQ-23502-4.2.4.2-001" "REQ-23502-4.2.4.1-001" "REQ-23502-4.2.4.2-032"]
+@[req "REQ-23502-4.2.4.2-001" "REQ-23502-4.2.4.2-032"]
 def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
   | .recvUeDeregRequest deregType target secondaryRatReq =>
     amfHandleUeDeregRequest s deregType target secondaryRatReq

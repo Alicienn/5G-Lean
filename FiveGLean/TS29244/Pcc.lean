@@ -1886,20 +1886,12 @@ inductive PacketRateUseCase where
   deriving DecidableEq, Repr
 
 /-- Validate where each packet rate enforcement use case applies (clause 5.4.15.1). -/
-@[req "REQ-29244-5.4.15.1-003"]
 def packetRateUseCaseAllowed (uc : PacketRateUseCase) (isN4Interface : Bool)
     (epcInterworking : Bool) : Bool :=
   match uc with
   | .apnRateControl => !isN4Interface || epcInterworking
   | .smallDataRateControl => isN4Interface
   | .servingPlmnRateControl => true
-
-/-- Serving PLMN rate control is enforced in the UP function only for downlink traffic. -/
-@[req "REQ-29244-5.4.15.1-005"]
-def servingPlmnDirAllowed (dir : FlowDir) : Bool :=
-  match dir with
-  | .dl => true
-  | .ul => false
 
 /-- Check whether packet rate enforcement can be instructed in the given PFCP context. -/
 def isValidPacketRateInterface (isSxbOrN4 : Bool) : Bool := isSxbOrN4
@@ -1930,6 +1922,8 @@ structure PacketRateState where
   dlWindowStart : Nat := 0
   /-- Current active Packet Rate Status phase (remaining allowed packets until expiry). -/
   statusPhase : Option PacketRateStatus := none
+  /-- Packet Rate Status of the QER that `statusPhase` was last loaded from. -/
+  provisionedStatus : Option PacketRateStatus := none
   deriving DecidableEq, Repr
 
 /-- The time period of the packet rate of a direction. -/
@@ -1951,6 +1945,11 @@ def PacketRateState.startWindow (st : PacketRateState) (q : Qer) (dir : FlowDir)
     | .dl =>
       if 0 < w ∧ st.dlWindowStart + w ≤ now then { st with dlCount := 0, dlWindowStart := now }
       else st
+
+/-- Take over the Packet Rate Status the CP function provided in the QER, once per value. -/
+def PacketRateState.loadStatus (st : PacketRateState) (q : Qer) : PacketRateState :=
+  if q.packetRateStatus == st.provisionedStatus then st
+  else { st with statusPhase := q.packetRateStatus, provisionedStatus := q.packetRateStatus }
 
 /-- Enforcement of one packet within the current time period. -/
 @[req "REQ-29244-8.2.139-010" "REQ-29244-8.2.139-009" "REQ-29244-8.2.139-011"]
@@ -2032,25 +2031,28 @@ afterwards are the Packet Rate IE limits enforced. -/
   "REQ-29244-7.5.2.5-013"]
 def enforcePacketRateStep (q : Qer) (st : PacketRateState) (dir : FlowDir) (now : Nat)
     (pkt : PccPacket) : PacketRateState × ForwardVerdict :=
-  enforceInWindow q (st.startWindow q dir now) dir now pkt
+  enforceInWindow q ((st.loadStatus q).startWindow q dir now) dir now pkt
 
 /-- Once the Packet Rate IE counter of the current time period reaches `effectiveMaxPackets`
 (and no status phase is active), further packets are discarded. -/
 theorem packet_rate_exhausted_discards (q : Qer) (st : PacketRateState) (dir : FlowDir)
     (now maxPkts : Nat) (pkt : PccPacket)
     (hnoStatus : st.statusPhase = none)
+    (hloaded : q.packetRateStatus = st.provisionedStatus)
     (hmax : q.packetRate.bind (fun pr => effectiveMaxPackets pr dir) = some maxPkts)
     (hfull : (match dir with | .ul => st.ulCount | .dl => st.dlCount) ≥ maxPkts)
     (hwindow : st.startWindow q dir now = st) :
     (enforcePacketRateStep q st dir now pkt).2 = .discard := by
-  rw [enforcePacketRateStep, hwindow]
+  have hload : st.loadStatus q = st := by simp [PacketRateState.loadStatus, hloaded]
+  rw [enforcePacketRateStep, hload, hwindow]
   cases dir <;> unfold enforceInWindow <;> simp only [hnoStatus, hmax] <;>
     split <;> dsimp only at hfull ⊢ <;> omega
 
 /-- Provision packet rate enforcement QER and associate it to target PDRs. -/
 def provisionPacketRateControl (existingPdrs : List PccPdr) (qerId : RuleId)
     (rate : PacketRateIe) (status : Option PacketRateStatus) (rcsr : Bool)
-    (correlationId : Option Nat := none) : List PccPdr × Qer :=
+    (correlationId : Option Nat := none) (skip : PccPdr → Bool := fun _ => false) :
+    List PccPdr × Qer :=
   let qer : Qer :=
     { qerId := qerId
       correlationId := correlationId
@@ -2059,40 +2061,68 @@ def provisionPacketRateControl (existingPdrs : List PccPdr) (qerId : RuleId)
       packetRateStatus := status
       controlIndications := { rcsr := rcsr } }
   let pdrs := existingPdrs.map (fun p =>
-    if p.isS5S8Tunnel then p
+    if skip p then p
     else { p with qerIds := insertUniqueId p.qerIds qerId })
   (pdrs, qer)
+
+/-- Packets left of the base rate and of the additional rate after `count` packets. -/
+def remainingOfRate (base add : Option PacketRateLimit) (count : Nat) :
+    Option Nat × Option Nat :=
+  (base.map (fun l => l.maxPackets - count),
+    add.map (fun l => l.maxPackets - (count - (base.map (·.maxPackets)).getD 0)))
+
+/-- The Packet Rate Status at time `now`: the status still being enforced while it is valid,
+otherwise what is left of the current time periods. -/
+def currentPacketRateStatus (q : Qer) (st : PacketRateState) (now : Nat) : PacketRateStatus :=
+  let loaded := st.loadStatus q
+  match loaded.statusPhase.filter (fun ps => decide (now < ps.validityTime)) with
+  | some ps => ps
+  | none =>
+    match q.packetRate with
+    | none => {}
+    | some pr =>
+      let ulSt := loaded.startWindow q .ul now
+      let dlSt := loaded.startWindow q .dl now
+      let ul := remainingOfRate pr.maxUl pr.additionalMaxUl ulSt.ulCount
+      let dl := remainingOfRate pr.maxDl pr.additionalMaxDl dlSt.dlCount
+      let endUl := (packetRateWindow pr .ul).map (ulSt.ulWindowStart + ·)
+      let endDl := (packetRateWindow pr .dl).map (dlSt.dlWindowStart + ·)
+      { remainingUl := ul.1
+        remainingDl := dl.1
+        remainingAdditionalUl := ul.2
+        remainingAdditionalDl := dl.2
+        validityTime := (endUl.orElse fun _ => endDl).getD 0 }
 
 /-- Build the Packet Rate Status report for a QER upon PFCP session release.
 Reported iff RCSR is set in QER Control Indications. -/
 @[req "REQ-29244-5.4.15.2-012" "REQ-29244-5.4.15.2-013" "REQ-29244-5.4.15.2-007"]
-def sessionReleasePacketRateReport (q : Qer) (st : PacketRateState) :
+def sessionReleasePacketRateReport (q : Qer) (st : PacketRateState) (now : Nat) :
     Option (RuleId × PacketRateStatus) :=
   if q.controlIndications.rcsr then
-    some (q.qerId, st.statusPhase.getD (q.packetRateStatus.getD {}))
+    some (q.qerId, currentPacketRateStatus q st now)
   else
     none
 
 /-- When RCSR is true, session release emits a Packet Rate Status report. -/
-theorem rcsr_reports_on_release (q : Qer) (st : PacketRateState)
+theorem rcsr_reports_on_release (q : Qer) (st : PacketRateState) (now : Nat)
     (h : q.controlIndications.rcsr = true) :
-    (sessionReleasePacketRateReport q st).isSome = true := by
+    (sessionReleasePacketRateReport q st now).isSome = true := by
   simp [sessionReleasePacketRateReport, h]
 
 /-- When RCSR is false, session release emits no Packet Rate Status report. -/
-theorem no_rcsr_no_report_on_release (q : Qer) (st : PacketRateState)
+theorem no_rcsr_no_report_on_release (q : Qer) (st : PacketRateState) (now : Nat)
     (h : q.controlIndications.rcsr = false) :
-    sessionReleasePacketRateReport q st = none := by
+    sessionReleasePacketRateReport q st now = none := by
   simp [sessionReleasePacketRateReport, h]
 
 /-- Collect session-release Packet Rate Status reports for every QER with RCSR set. -/
 @[req "REQ-29244-5.4.15.3-013"]
-def releaseAllRequestedRateStatuses (entries : List (Qer × PacketRateState)) :
+def releaseAllRequestedRateStatuses (entries : List (Qer × PacketRateState)) (now : Nat) :
     List (RuleId × PacketRateStatus) :=
-  entries.filterMap (fun (q, st) => sessionReleasePacketRateReport q st)
+  entries.filterMap (fun (q, st) => sessionReleasePacketRateReport q st now)
 
 /-- Build Serving PLMN rate control QER (DL rate only, RCSR = false). -/
-@[req "REQ-29244-5.4.15.3-002" "REQ-29244-5.4.15.3-003"]
+@[req "REQ-29244-5.4.15.3-002" "REQ-29244-5.4.15.3-003" "REQ-29244-5.4.15.1-005"]
 def makeServingPlmnRateQer (qerId : RuleId) (maxDl : PacketRateLimit) : Qer :=
   { qerId := qerId
     scope := .session
@@ -2104,18 +2134,21 @@ DL/UL PDRs of the PDU session). -/
 @[req "REQ-29244-5.4.15.3-004" "REQ-29244-5.4.15.3-005" "REQ-29244-5.4.15.3-014"]
 def attachSmallDataRateQer (pdrs : List PccPdr) (qerId : RuleId) (rate : PacketRateIe)
     (status : Option PacketRateStatus := none) : List PccPdr × Qer :=
-  provisionPacketRateControl pdrs qerId rate status true none
+  provisionPacketRateControl pdrs qerId rate status true none (·.isS5S8Tunnel)
 
-/-- APN rate control and Small Data Rate Control are provisioned as two different QERs, each
-associated with the PDRs, in EPC as in 5GC. -/
+/-- APN rate control and Small Data Rate Control are provisioned as two different QERs. In EPC
+the PDRs are associated with the APN rate control QER, in 5GC with the Small Data Rate Control
+QER (S5/S8 tunnel PDRs excluded). -/
 @[req "REQ-29244-5.4.15.3-015"]
-def attachApnAndSmallDataQers (pdrs : List PccPdr) (apnQerId sdrcQerId : RuleId)
-    (apnRate sdrcRate : PacketRateIe) : Option (List PccPdr × Qer × Qer) :=
+def attachApnAndSmallDataQers (pdrs : List PccPdr) (ueInEpc : Bool)
+    (apnQerId sdrcQerId : RuleId) (apnRate sdrcRate : PacketRateIe) :
+    Option (List PccPdr × Qer × Qer) :=
   if apnQerId == sdrcQerId then none
   else
-    let (pdrs1, apn) := provisionPacketRateControl pdrs apnQerId apnRate none true
-    let (pdrs2, sdrc) := provisionPacketRateControl pdrs1 sdrcQerId sdrcRate none true
-    some (pdrs2, apn, sdrc)
+    let apn := provisionPacketRateControl pdrs apnQerId apnRate none true
+    let sdrc := provisionPacketRateControl pdrs sdrcQerId sdrcRate none true none
+      (·.isS5S8Tunnel)
+    some (if ueInEpc then apn.1 else sdrc.1, apn.2, sdrc.2)
 
 /-- S5/S8 tunnel PDRs are never associated with the Small Data Rate Control QER. -/
 theorem s5s8_pdr_not_attached_to_sdrc (pdrs : List PccPdr) (qerId : RuleId)
@@ -2127,11 +2160,31 @@ theorem s5s8_pdr_not_attached_to_sdrc (pdrs : List PccPdr) (qerId : RuleId)
   rw [List.mem_map]
   exact ⟨p, hmem, by simp [hs5]⟩
 
-/-- Build and attach an APN rate control QER (RCSR = true, linked via QER Correlation ID). -/
-@[req "REQ-29244-5.4.15.3-006" "REQ-29244-5.4.15.3-007"]
-def attachApnRateQer (pdrs : List PccPdr) (qerId : RuleId) (correlationId : Nat)
-    (rate : PacketRateIe) (status : Option PacketRateStatus := none) : List PccPdr × Qer :=
-  provisionPacketRateControl pdrs qerId rate status true (some correlationId)
+/-- A PDN connection of the UE, with the APN it goes to and the PDRs of its PFCP session. -/
+structure PdnConnection where
+  /-- Access Point Name of the connection. -/
+  apn : String
+  /-- PDRs of the PFCP session of the connection. -/
+  pdrs : List PccPdr
+  deriving DecidableEq, Repr
+
+/-- Build the APN rate control QER (RCSR = true, with its QER Correlation ID) and associate it
+with all the PDRs of all the PDN connections of the UE to the APN. Refused where APN rate control
+is not enforced across the interface (N4 without EPC interworking). -/
+@[req "REQ-29244-5.4.15.3-006" "REQ-29244-5.4.15.3-007" "REQ-29244-5.4.15.1-003"]
+def attachApnRateQer (isN4Interface epcInterworking : Bool) (conns : List PdnConnection)
+    (apn : String) (qerId : RuleId) (correlationId : Nat) (rate : PacketRateIe)
+    (status : Option PacketRateStatus := none) : Option (List PdnConnection × Qer) :=
+  if packetRateUseCaseAllowed .apnRateControl isN4Interface epcInterworking then
+    some
+      (conns.map (fun c =>
+        if c.apn == apn then
+          { c with
+            pdrs := (provisionPacketRateControl c.pdrs qerId rate status true
+              (some correlationId)).1 }
+        else c),
+      (provisionPacketRateControl [] qerId rate status true (some correlationId)).2)
+  else none
 
 /-- Option for combining Serving PLMN rate control with Small Data or APN rate control. -/
 inductive CombinedRateControlMode where
@@ -2141,23 +2194,26 @@ inductive CombinedRateControlMode where
   | separateQers
   deriving DecidableEq, Repr
 
-/-- Provision combined Serving PLMN and Small Data/APN rate control (clause 5.4.15.3). -/
+/-- Provision Serving PLMN rate control together with Small Data Rate Control (5GS) or APN rate
+control (EPS): one QER for the latter on the DL/UL PDRs, or a second QER for Serving PLMN rate
+control with the DL PDRs associated with both. -/
 @[req "REQ-29244-5.4.15.3-009" "REQ-29244-5.4.15.3-010" "REQ-29244-5.4.15.3-008"]
-def provisionCombinedRateControl (pdrs : List PccPdr) (mode : CombinedRateControlMode)
-    (mainQerId plmnQerId : RuleId) (mainRate : PacketRateIe)
+def provisionCombinedRateControl (pdrs : List PccPdr) (inEps : Bool) (correlationId : Nat)
+    (mode : CombinedRateControlMode) (mainQerId plmnQerId : RuleId) (mainRate : PacketRateIe)
     (plmnMaxDl : PacketRateLimit) : List PccPdr × List Qer :=
+  let main :=
+    if inEps then
+      provisionPacketRateControl pdrs mainQerId mainRate none true (some correlationId)
+    else attachSmallDataRateQer pdrs mainQerId mainRate
   match mode with
-  | .singleQer =>
-    let (pdrs', mainQer) := attachSmallDataRateQer pdrs mainQerId mainRate
-    (pdrs', [mainQer])
+  | .singleQer => (main.1, [main.2])
   | .separateQers =>
-    let (pdrs1, mainQer) := attachSmallDataRateQer pdrs mainQerId mainRate
     let plmnQer := makeServingPlmnRateQer plmnQerId plmnMaxDl
-    let pdrs2 := pdrs1.map (fun p =>
-      if p.sourceIf == .core then
+    let pdrs2 := main.1.map (fun p =>
+      if flowDirection (some p.sourceIf) none == some .dl && p.qerIds.contains mainQerId then
         { p with qerIds := insertUniqueId p.qerIds plmnQerId }
       else p)
-    (pdrs2, [mainQer, plmnQer])
+    (pdrs2, [main.2, plmnQer])
 
 /-- Mobility direction between 5GS and EPS for rate-control handover. -/
 inductive MobilityDirection where
@@ -2238,11 +2294,13 @@ def attachSnpnQerOrUrr (pdr : PccPdr) (qosFlowEstablished : Bool) (qerId urrId :
 
 /-- Build FAR with optional DSCP Transport Level Marking for SNPN UPF (clause 5.4.16.2). -/
 @[req "REQ-29244-5.4.16.2-006"]
-def buildSnpnRemarkingFar (farId : RuleId) (m : NwuDscpMapping) : Far :=
-  { farId := farId
-    applyActionTag := "forward"
-    destInterface := some .access
-    transportLevelMarking := m.targetDscp }
+def buildSnpnRemarkingFar (pdr : PccPdr) (farId : RuleId) (m : NwuDscpMapping) :
+    PccPdr × Far :=
+  ({ pdr with farId := some farId },
+    { farId := farId
+      applyActionTag := "forward"
+      destInterface := some .access
+      transportLevelMarking := m.targetDscp })
 
 /-- Perform DSCP re-marking in SNPN UPF for detected traffic towards NG-RAN (clause 5.4.16.2). -/
 @[req "REQ-29244-5.4.16.2-007"]
@@ -2263,8 +2321,9 @@ def attachPlmnQerOrUrr (pdr : PccPdr) (qosFlowEstablished : Bool) (qerId urrId :
 
 /-- Build FAR with optional DSCP Transport Level Marking for PLMN UPF (clause 5.4.16.3). -/
 @[req "REQ-29244-5.4.16.3-006"]
-def buildPlmnRemarkingFar (farId : RuleId) (m : NwuDscpMapping) : Far :=
-  buildSnpnRemarkingFar farId m
+def buildPlmnRemarkingFar (pdr : PccPdr) (farId : RuleId) (m : NwuDscpMapping) :
+    PccPdr × Far :=
+  buildSnpnRemarkingFar pdr farId m
 
 /-- Perform DSCP re-marking in PLMN UPF for detected traffic towards NG-RAN (clause 5.4.16.3). -/
 @[req "REQ-29244-5.4.16.3-007"]
@@ -2278,7 +2337,7 @@ def rgUeQosDiff (pdrId qerId urrId farId : RuleId) (m : NwuDscpMapping)
     (qosFlowEstablished : Bool) : PccPdr × Option Qer × Option UrrConfig × Far :=
   let pdr0 := buildSnpnAccessPdr pdrId m
   let (pdr1, qerOpt, urrOpt) := attachSnpnQerOrUrr pdr0 qosFlowEstablished qerId urrId
-  let far := buildSnpnRemarkingFar farId m
-  ({ pdr1 with farId := some farId }, qerOpt, urrOpt, far)
+  let (pdr2, far) := buildSnpnRemarkingFar pdr1 farId m
+  (pdr2, qerOpt, urrOpt, far)
 
 end FiveGLean.TS29244.Pcc

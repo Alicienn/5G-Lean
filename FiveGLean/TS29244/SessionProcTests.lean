@@ -53,6 +53,7 @@ private def cpAfterSetup :=
   | .versionNotSupported _ => baseCp
 
 #guard cpCanInitiateSession cpAfterSetup "upf1.example" == true
+#guard cpCanInitiateSession (cpInitiatedAssocSetup baseCp baseUp).1 "upf1.example" == true
 #guard match upAfterSetupPair.2 with
   | .setupResponse r =>
     r.cause == .requestAccepted &&

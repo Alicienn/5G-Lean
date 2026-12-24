@@ -56,6 +56,7 @@ def tMod : Nat → Option ModTransfer
   | 3 => some { release := [2] }
   | 4 => some { add := [{ qfi := 5, gbr := false }], upFail := some { ul := 150, dl := 10 } }
   | 5 => some { add := [{ qfi := 6, gbr := true, gbrInfo := false }] }
+  | 6 => some { upFail := some { ul := 150, dl := 1001 } }
   | _ => none
 
 def testCodec : Codec where
@@ -273,12 +274,20 @@ def r35 := runI (is := base ++ [amfMod [itm 1 1], .deliverBA,
   modDone 1 fun _ => .fail (rn crnRadioResourcesNotAvailable), .deliverAB])
 #guard (r35.1.a.sessions.find? (·.id == 1)).map (fun s => s.flows.map (·.qfi)) == some [1]
 
--- user plane failure: reported with the matching IE; Notify is triggered
+-- user plane failure: reported with the matching IE; Notify follows the response
 def r36 := runI (is := base ++ [amfMod [itm 1 4], .deliverBA,
   modDone 1 fun _ => .ok { accepted := [5], drb := [(5, 3)], upAct := .release }, .deliverAB])
 #guard (gOuts r36).any (fun | .triggerNotify 1 => true | _ => false)
 #guard (aOuts r36).filterMap (fun | .toSmf .pduSessionResourceModify i t true => some (i, t) | _ => none)
   == [(1, testCodec.encModRes ⟨[], [5], [], [.upFailureReportReleased], []⟩)]
+
+-- 8.2.3.2-039: after the response, Notify releases the failed tunnel and its QoS flows
+def r38 := runI (is := base ++ [amfMod [itm 1 6], .deliverBA, modDone 1 fun _ => .ok {},
+  .deliverAB, .deliverAB])
+#guard (aOuts r38).filterMap (fun | .toSmf .pduSessionResourceNotify i t _ => some (i, t) | _ => none)
+  == [(1, testCodec.encNotify ⟨[(1, .transport 0)], [], []⟩)]
+#guard (r38.1.a.sessions.find? (·.id == 1)).map (fun s => (s.flows.map (·.qfi), s.bearers))
+  == some ([], [])
 
 -- handover during modify
 def r37 := runI (is := base ++ [amfMod [itm 1 1], .deliverBA, NetInput.envA (GnbEnv.handover .ngIntraSystem), .deliverAB])
@@ -369,9 +378,17 @@ def settled (t : ModTransfer) (o : ModOk) (g : GnbCfg := cfg) : Option (ModRes �
   | .failure _ => none
 
 def upT : ModTransfer := { upFail := some { ul := 150, dl := 10 } }
--- 8.2.3.2-039: only the failed tunnel and its QoS flows are released
+-- 8.2.3.2-039: the release is left to the Notify procedure started after the response
 #guard (settled upT {}).map (fun (_, s, u) => (s.bearers, s.flows.map (·.qfi), u))
-  == some ([⟨20, [2]⟩], [2], some .release)
+  == some ([⟨10, [1]⟩, ⟨20, [2]⟩], [1, 2], some .release)
+def upState : GnbState := { ids := ⟨1, 2⟩, sessions := [sess0] }
+def upEntries : List (PEntry ModTransfer) := [⟨1, none, none, .inr (upT, [])⟩]
+-- only the failed tunnel and its QoS flows are released
+#guard (startUpFailureProcs cfg upState upEntries [.triggerNotify 1]).1.sessions.map
+  (fun s => (s.bearers, s.flows.map (·.qfi), s.ulOf)) == [([⟨20, [2]⟩], [2], [(20, 200)])]
+-- 8.2.3.2-040: the flows of the failed tunnel move to the other existing tunnel
+#guard (startUpFailureProcs cfg upState upEntries [.triggerModInd 1]).1.inds
+  == [[⟨1, [⟨20, [2, 1]⟩], [⟨10, [1]⟩, ⟨20, [2]⟩]⟩]]
 -- 8.2.3.2-038, -040: one of the actions is always performed; `move` needs another tunnel
 #guard (settled upT { upAct := .move }).map (·.2.2) == some (some .move)
 #guard (match settleModify cfg { sess0 with bearers := [⟨10, [1, 2]⟩] } none upT [] (.ok { upAct := .move }) with
