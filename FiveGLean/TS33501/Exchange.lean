@@ -238,13 +238,38 @@ structure MeSubkeys where
   kn3iwf : Octets
   deriving DecidableEq, Repr
 
-/-- The ME derives every later key from its K_AMF. -/
-@[req "REQ-33501-6.2.2.2-017"]
+/-- The ME derives the NAS keys and the access network keys from its K_AMF. -/
 def meSubkeys (kamfUe : Octets) (integrity ciphering : UInt8) (ulCount : UInt32) : MeSubkeys :=
   { knasInt := algKey kamfUe .nasInt integrity 128
     knasEnc := algKey kamfUe .nasEnc ciphering 128
     kgnb := kgnb kamfUe ulCount .threeGpp
     kn3iwf := kgnb kamfUe ulCount .nonThreeGpp }
+
+/-- A key that is derived from K_AMF, with what its derivation takes besides K_AMF. -/
+inductive KamfChild where
+  | knasInt (algorithm : UInt8)
+  | knasEnc (algorithm : UInt8)
+  | kgnb (ulCount : UInt32)
+  /-- K_N3IWF; K_TNGF, K_TWIF and K_WAGF are derived in the same way. -/
+  | kn3iwf (ulCount : UInt32)
+  | nextHop (sync : Octets)
+  | kamfPrime (mobility : Mobility)
+  | kasmeIdle (ulCount : Octets)
+  | kasmeHandover (dlCount : Octets)
+  | kasmeSrvcc (dlCount : Octets)
+
+/-- The ME generates every key that is derived from its K_AMF. -/
+@[req "REQ-33501-6.2.2.2-017"]
+def meDeriveFromKamf (kamfUe : Octets) : KamfChild → Octets
+  | .knasInt algorithm => algKey kamfUe .nasInt algorithm 128
+  | .knasEnc algorithm => algKey kamfUe .nasEnc algorithm 128
+  | .kgnb count => kgnb kamfUe count .threeGpp
+  | .kn3iwf count => kgnb kamfUe count .nonThreeGpp
+  | .nextHop sync => nextHop kamfUe sync
+  | .kamfPrime mobility => kamfPrime kamfUe mobility
+  | .kasmeIdle count => kasmeIdle kamfUe count
+  | .kasmeHandover count => kasmeHo kamfUe count
+  | .kasmeSrvcc count => kasmeSrvcc kamfUe count
 
 /-- The ME and the AMF agree on the keys when both use the same K_AMF. -/
 theorem me_amf_subkeys_agree (kamf : Octets) (i c : UInt8) (n : UInt32) :
@@ -287,16 +312,36 @@ theorem knasEnc_from_kamf (kamf : Octets) (integrity ciphering : UInt8) (ulCount
 def storageOfAll (usim5g : Bool) : List (KeyName × Storage) :=
   [.kausf, .kseaf, .kamf].map (·, keyStorage usim5g)
 
+/-- K_AUSF goes to the USIM when the USIM supports 5G parameters storage, else to the
+non-volatile memory of the ME. -/
+@[req "REQ-33501-6.2.2.2-007" "REQ-33501-6.2.2.2-008"]
+theorem kausf_storage (usim5g : Bool) :
+    (KeyName.kausf, if usim5g then Storage.usim else .nonVolatileMe) ∈ storageOfAll usim5g := by
+  cases usim5g <;> simp [storageOfAll, keyStorage]
+
+/-- With 5G parameters storage, K_SEAF is stored in the USIM. -/
+@[req "REQ-33501-6.2.2.2-012"]
+theorem kseaf_in_usim : (KeyName.kseaf, Storage.usim) ∈ storageOfAll true := by
+  simp [storageOfAll, keyStorage]
+
+/-- With 5G parameters storage, K_AMF is stored in the USIM. -/
+@[req "REQ-33501-6.2.2.2-015"]
+theorem kamf_in_usim : (KeyName.kamf, Storage.usim) ∈ storageOfAll true := by
+  simp [storageOfAll, keyStorage]
+
 /-- The deletion of a stored K_AUSF at power up that the UE may do for a USIM
 without the 5G parameters extended storage: the ngKSI becomes `111`. -/
 structure UeStored where
   kausf : Option Octets
+  /-- The 5G security context that goes with K_AUSF. -/
+  context : Option Octets
   ksi : Option Ksi
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-6.2.2.2-022"]
 def mayDeleteAtPowerUp (usim5g extended : Bool) (delete : Bool) (s : UeStored) : UeStored :=
-  if usim5g && !extended && delete && s.kausf.isSome then { kausf := none, ksi := none } else s
+  if usim5g && !extended && delete && s.kausf.isSome then { kausf := none, context := none, ksi := none }
+  else s
 
 theorem deletion_gives_111 (s : UeStored) (k : Octets) (h : s.kausf = some k) :
     encodeNgKsi (mayDeleteAtPowerUp true false true s).ksi = (false, 7) := by

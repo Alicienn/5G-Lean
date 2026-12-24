@@ -120,6 +120,14 @@ structure TargetCell where
 def kngStar (key : Octets) (t : TargetCell) : Octets :=
   if t.eutra then kngranStarEutra key t.pci t.arfcnDl else kngranStarNr key t.pci t.arfcnDl
 
+/-- The NG-RAN (a gNB, or an ng-eNB that uses K_gNB as K_eNB) derives all further access
+stratum keys: the RRC and user plane keys from the K_gNB it holds, and K_NG-RAN* for a
+target cell from an NH it holds, else from that K_gNB. -/
+@[req "REQ-33501-6.2.2.1-022"]
+def ngRanFurtherAsKeys (kgnbKey : Octets) (nh : Option Octets) (target : TargetCell)
+    (ciphering integrity : UInt8) : AsKeys × Octets :=
+  (gnbAsKeys kgnbKey ciphering integrity, kngStar (nh.getD kgnbKey) target)
+
 /-- The source gNB uses an unused {NH, NCC} pair when it has one (vertical
 derivation), else the current K_gNB (horizontal). The result is what the target
 uses directly as K_gNB, with the NCC it was derived at. -/
