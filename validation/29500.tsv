@@ -2230,3 +2230,17 @@ link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-006	FiveGLean.TS29500.checkS
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-013	FiveGLean.TS29500.checkScpForwardedRequest	b0d33d3d4413f524	91489d4bb1784d7d	b96335faa31089c7	if forwarded.hasHeader "via" then [] else [.missingVia]
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-016	FiveGLean.TS29500.checkResponseContent	6888f5f2ed00befb	86ac11d597a7c2fe	3f81358c09c5d4d7	if isDecimalNat cl then [] else [.invalidContentLength cl]
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-017	FiveGLean.TS29500.checkResponseContent	ce934a46afb0dccb	86ac11d597a7c2fe	3f81358c09c5d4d7	[.missingContentType]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-026	FiveGLean.TS29500.checkResponseVia	aacc74418e0d1a80	66f48d223d02d0b3	a7217fd9b63b4797	ctx.relayedByHttpProxy ||
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-027	FiveGLean.TS29500.checkResponseVia	f3a204ca3eb39a13	66f48d223d02d0b3	a7217fd9b63b4797	(ctx.relayedByScpOrSepp && isError)) && !resp.hasHeader "via"
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-028	FiveGLean.TS29500.checkResponseVia	aa269c0f4134d6e0	66f48d223d02d0b3	a7217fd9b63b4797	(ctx.relayedByScpOrSepp && isError)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-031	FiveGLean.TS29500.checkResponseWwwAuth	b007f7302ff6abe7	acaac1fff0520d8c	9316f002c2dc6fa3	resp.status == 401 && !resp.hasHeader "www-authenticate"
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.checkResponse	0f1f320b5aa1b0e7	3f6b06a9bc3bb09e	e713624b93f76f4b	if resp.version.isHttp2 then [] else [.notHttp2 resp.version]
+link	29500-c0951ad4-2dadd3.f.c	wrong	REQ-29500-5.2.2.2-029	FiveGLean.TS29500.checkResponseWarnings	5429dc8f460cb9b7	347b10bc9c885e5c	a34fa27337b0260f	a Via header may hold entries of other proxies; the whole value is checked instead of the entries of the SCP or SEPP
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-032	FiveGLean.TS29500.checkResponseWarnings	744296110f569bc9	347b10bc9c885e5c	a34fa27337b0260f	if isError then [.missingServerOnError] else []
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-033	FiveGLean.TS29500.checkResponseWarnings	88dc0868c6a8a6fa	347b10bc9c885e5c	a34fa27337b0260f	if isError then [.missingServerOnError] else []
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-034	FiveGLean.TS29500.checkResponseWarnings	636e5430b74993de	347b10bc9c885e5c	a34fa27337b0260f	if hasValidServerFormat srv ctx.allowedNfTypes then []
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.parseCacheDirective_roundtrip	7d470e1819bfc614	ffc9245efb5a696b	51ff32f6c3c7c9af	parseCacheDirective d.toString = some d
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-005	FiveGLean.TS29500.ScpConfig.valid	3f353cc0d5c01a75	446b305274fbc529	7571b066e8e5185b	| .https, .ipLiteral _ => false
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-006	FiveGLean.TS29500.ScpConfig.valid	dcb627b0fe9b5ed3	446b305274fbc529	7571b066e8e5185b	| _, _ => true
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-011	FiveGLean.TS29500.scpHopOk	724f5f743d0703e8	43c6e4931762b1f6	00be7fe82e45c1cb	tls || protectedOtherwise || colocated
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-012	FiveGLean.TS29500.scpHopOk	494879d8ec3a06d4	43c6e4931762b1f6	00be7fe82e45c1cb	tls || protectedOtherwise || colocated

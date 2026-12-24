@@ -255,4 +255,8 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard (checkServerStatusHeaders .get { status := 405 }) == [.missingAllowOn405]
 #guard (checkServerProblemDetails { status := 400 }) == [.missingProblemDetailsContentType 400]
 
+-- A response through an HTTP proxy and an SCP: only the SCP entry is checked.
+#guard checkResponseWarnings { relayedByScpOrSepp := true }
+  { status := 200, headers := [{ name := "via", value := "1.1 proxy, 2.0 SCP-scp1.example" }] } == []
+
 end FiveGLean.TS29500.Tests
