@@ -63,13 +63,17 @@ structure Rule where
   deriving Repr, Inhabited
 
 /-- What a firing rule asks the environment to do: the rule, and the values of the IE at the
-places where it was found. -/
+places where it was found, each with the identities of the list items that contain it (the PDU
+session, DRB or QoS flow that the sentence speaks of). -/
 structure Directive where
   key : String
   who : Who
   handling : Handling
-  vals : List Val
+  found : List (List Val × Val)
   deriving Repr, Inhabited, BEq
+
+/-- The values of the IE, without the items that contain them. -/
+def Directive.vals (d : Directive) : List Val := d.found.map (·.2)
 
 /-- The values of the IE of a rule in a message. -/
 def Rule.values (cd : Codec) (r : Rule) (m : NgMsg) : List Val :=
@@ -84,7 +88,7 @@ def applyRules (cd : Codec) (supports : String → Bool) (w : Who) (rules : List
     (m : NgMsg) : List Directive :=
   rules.filterMap fun r =>
     if decide (r.who = w) && r.applies m && (!r.ifSupported || supports r.key) then
-      match r.values cd m with
+      match r.paths.flatMap (m.foundAt cd) with
       | [] => none
       | vs => some ⟨r.key, r.who, r.handling, vs⟩
     else none
@@ -103,7 +107,7 @@ theorem applyRules_mem {cd supports w rules m d} (h : d ∈ applyRules cd suppor
       simp at hd
       subst hd
       refine ⟨rfl, hc.1.1, hc.1.2, ?_⟩
-      simpa using hvs
+      simpa [Directive.vals] using hvs
   · simp at hd
 
 end FiveGLean.TS38413.Mobility

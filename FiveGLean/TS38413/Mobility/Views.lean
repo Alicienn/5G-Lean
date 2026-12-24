@@ -181,6 +181,45 @@ def _root_.FiveGLean.TS38413.NgMsg.at (cd : Codec) (m : NgMsg) (p : IePath) : Li
 /-- The IE at the path is present. -/
 def _root_.FiveGLean.TS38413.NgMsg.hasAt (cd : Codec) (m : NgMsg) (p : IePath) : Bool := !(m.at cd p).isEmpty
 
+/-! ## Values with the items that contain them -/
+
+/-- The identity of an item of a SEQUENCE OF: its first component (PDU Session ID, DRB ID,
+QoS Flow Identifier, ...). -/
+def itemId : Val → List Val
+  | .seq (some k :: _) _ => [k]
+  | _ => []
+
+/-- Follow one step from a value found inside the items `p.1`. -/
+def Step.followIn (cd : Codec) (s : Step) (p : List Val × Val) : List (List Val × Val) :=
+  (s.follow cd p.2).map fun v => (if s == .item then p.1 ++ itemId v else p.1, v)
+
+/-- The values reached by a path, each with the identities of the list items crossed. -/
+def followAllIn (cd : Codec) : List Step → List (List Val × Val) → List (List Val × Val)
+  | [], vs => vs
+  | s :: rest, vs => followAllIn cd rest (vs.flatMap (s.followIn cd))
+
+/-- The values at an IE path of a message, each with the identities of the list items that
+contain it, outermost first. -/
+def _root_.FiveGLean.TS38413.NgMsg.foundAt (cd : Codec) (m : NgMsg) (p : IePath) :
+    List (List Val × Val) :=
+  match m.find? p.top with
+  | some v => followAllIn cd p.steps [([], v)]
+  | none => []
+
+theorem followAllIn_values (cd : Codec) (ss : List Step) (vs : List (List Val × Val)) :
+    (followAllIn cd ss vs).map (·.2) = followAll cd ss (vs.map (·.2)) := by
+  induction ss generalizing vs with
+  | nil => rfl
+  | cons s rest ih =>
+    simp only [followAllIn, followAll, ih, List.map_flatMap, List.flatMap_map]
+    simp [Step.followIn, Function.comp_def]
+
+/-- `foundAt` finds the values of `at`, in the same order. -/
+theorem _root_.FiveGLean.TS38413.NgMsg.foundAt_values (cd : Codec) (m : NgMsg) (p : IePath) :
+    (m.foundAt cd p).map (·.2) = m.at cd p := by
+  unfold NgMsg.foundAt NgMsg.at
+  split <;> simp [followAllIn_values]
+
 /-! ## Builders -/
 
 /-- A top-level IE. -/
