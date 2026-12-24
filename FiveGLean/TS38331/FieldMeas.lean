@@ -110,10 +110,25 @@ resource) starts reporting when `reportOnLeave` is set. -/
 def reportsOnLeave (reportOnLeave : Bool) (triggered : List Nat) (leaving : Nat) : Bool :=
   reportOnLeave && triggered.contains leaving
 
-/-- The same for the location and altitude events D1, D2, H1 and H2. -/
+/-- The location and altitude events whose configuration has its own
+`reportOnLeave`. -/
+inductive LocationEvent where
+  | d1
+  | d2
+  | h1
+  | h2
+  deriving Repr, DecidableEq
+
+/-- Leaving a location or altitude event starts reporting when `reportOnLeave` is
+set in `eventD1`, `eventD2`, `eventH1` or `eventH2`, whichever is configured;
+`reportOnLeave` gives the value of that field per event. -/
 @[req "REQ-38331-6.3.2-391"]
-def reportsOnLeaveOfEvent (reportOnLeave leavingConditionMet : Bool) : Bool :=
-  reportOnLeave && leavingConditionMet
+def reportsOnLeaveOfEvent (reportOnLeave : LocationEvent → Bool) (configured : LocationEvent)
+    (leavingConditionMet : Bool) : Bool :=
+  reportOnLeave configured && leavingConditionMet
+
+#guard reportsOnLeaveOfEvent (· == .d1) .d1 true
+#guard !reportsOnLeaveOfEvent (· == .d1) .h2 true
 
 /-- `MeasReportQuantity`. -/
 structure Quantities where
@@ -193,10 +208,11 @@ def periodicalDelayReport (delay : Option DelayMeasurement) (quantity : Quantiti
 def sftdOccasions (drxSftdNeighMeas : Bool) (drxOffPeriods other : List Nat) : List Nat :=
   if drxSftdNeighMeas then drxOffPeriods else other
 
-/-- With `reportRSRP` set, `ssb-ConfigMobility` is in the measurement object of
-the NR PSCell or neighbour cells. -/
+/-- Whether the network follows the recommendation to include
+`ssb-ConfigMobility` in the measurement object of the NR PSCell or neighbour
+cells when `reportRSRP` is true. A configuration that does not is still valid. -/
 @[req "REQ-38331-6.3.2-400"]
-def sftdRsrpValid (reportRsrp ssbConfigMobilityIncluded : Bool) : Bool :=
+def sftdRsrpAsRecommended (reportRsrp ssbConfigMobilityIncluded : Bool) : Bool :=
   !reportRsrp || ssbConfigMobilityIncluded
 
 /-- Cell individual offsets of the reporting configuration replace those of the

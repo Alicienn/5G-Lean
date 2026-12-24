@@ -8193,3 +8193,14 @@ link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-385	FiveGLean.TS38331.FieldM
 link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-386	FiveGLean.TS38331.FieldMeas.periodicalReportQuantity	e32974d8f581a41c	cfcafe4d2d7cba65	f0ff64d40c49c3ef	utra.getD reportQuantity
 link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-387	FiveGLean.TS38331.FieldMeas.cellOffset	5d7f02a9b645b744	9f9a1c89ab07bcd4	da5a283f48b0ae93	fromReport.getD fromObject
 link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-388	FiveGLean.TS38331.FieldMeas.addedNeighbours	7d31f27e1b2360fa	b9d8acfbd76b78d9	1fbd1071253c9b1b	servingFrequencies.filterMap fun f => (bestNeighbour f).map (f, ·)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-389	FiveGLean.TS38331.FieldMeas.shouldReport	6bf85fe018c581ad	1799e0a24de4f310	83623b0089db7b53	previousBest.take compared != best.take compared
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-390	FiveGLean.TS38331.FieldMeas.reportsOnLeave	81984b486785f02e	efe978835cc972e4	8596295ee7441b2f	reportOnLeave && triggered.contains leaving
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-394	FiveGLean.TS38331.FieldMeas.reportsOnLeave	08daf62a6d77f972	efe978835cc972e4	8596295ee7441b2f	reportOnLeave && triggered.contains leaving
+link	38331-dadf9007-974431.k.f.c	hollow	REQ-38331-6.3.2-391	FiveGLean.TS38331.FieldMeas.reportsOnLeaveOfEvent	4534826f36e5950f	cbb8af58ad06cbc7	2f2deaeea74025a3	nothing restricts the rule to eventD1, eventD2, eventH1 and eventH2, the events exist only in the docstring
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-392	FiveGLean.TS38331.FieldMeas.indexResults	fcb3ced309c36226	7c0661510bc3ffe6	a6f47ceac7784dc7	rsrp := if q.rsrp then some m.rsrp else none
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-396	FiveGLean.TS38331.FieldMeas.indexResults	fcb3ced309c36226	7c0661510bc3ffe6	a6f47ceac7784dc7	rsrp := if q.rsrp then some m.rsrp else none
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-393	FiveGLean.TS38331.FieldMeas.t312For	b38f2794e55f1b15	2a660faeb265baf1	dc1532090b698b8f	if useT312 then t312OfObject else none
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-395	FiveGLean.TS38331.FieldMeas.addedNeighbours	7d31f27e1b2360fa	b9d8acfbd76b78d9	1fbd1071253c9b1b	servingFrequencies.filterMap fun f => (bestNeighbour f).map (f, ·)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-399	FiveGLean.TS38331.FieldMeas.sftdOccasions	381674ccd94582b7	96a2f650a18200e3	56d95843f279bc37	if drxSftdNeighMeas then drxOffPeriods else other
+link	38331-dadf9007-974431.k.f.c	wrong	REQ-38331-6.3.2-400	FiveGLean.TS38331.FieldMeas.sftdRsrpValid	2ac8583117304c14	091d2198b7508233	9c726bfcf53a98af	"should ensure" is a recommendation, the predicate is a validity check that rejects a configuration which does not follow it
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-401	FiveGLean.TS38331.FieldMeas.cellOffset	c33450cd41f7ade7	9f9a1c89ab07bcd4	da5a283f48b0ae93	fromReport.getD fromObject
