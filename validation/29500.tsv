@@ -2554,3 +2554,17 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.2.2-011	FiveGLean.TS29500.forwa
 link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.13.3.1-001	FiveGLean.TS29500.requestPeerInfo	b6023d7b5b4a127c	3ad6563cda85381e	2173aadca463832f	only the client side is stated, not the server using the header
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.3.2-001	FiveGLean.TS29500.requestPeerInfo	c88bff564f897e00	3ad6563cda85381e	2173aadca463832f	source := some self, destination := destinationId.orElse
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.3.2-002	FiveGLean.TS29500.responsePeerInfo	467e64ae5bc24132	eaf380b51461f36e	88b71971ff7d605b	source := some server, destination := request.bind (·.source)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.3.2-004	FiveGLean.TS29500.responsePeerInfo	5f3898992d2d5573	eaf380b51461f36e	88b71971ff7d605b	source := some server
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.3.2-005	FiveGLean.TS29500.responsePeerInfo	e2fd0eeb41c0ec2d	eaf380b51461f36e	88b71971ff7d605b	source := some server
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.13.3.2-006	FiveGLean.TS29500.forwardPeerInfo	7c8c59b2178f97e8	2ee16b9e504d95ec	d9143cec511bf1c7	what a SEPP updates is not distinguished from what an SCP updates, and the condition that it relays towards an SCP is left out
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.3.2-008	FiveGLean.TS29500.proxyErrorPeerInfo	93f714243cb2e86b	5d82351cd82b819b	eec8a749795c2207	source := some proxy, destination := request.source
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.2-001	FiveGLean.TS29500.purposeHeader	7fd92363569fee15	bbb7b14f0434991b	c955521b4bb12553	if targetOtherPlmn then purpose else none
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-005	FiveGLean.TS29500.evaluatePurpose	3a50683a0ff06b18	874b3179b02c882e	3936ab6be635508f	some p => (policy.allowed source target).contains p
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-006	FiveGLean.TS29500.evaluatePurpose	31d762d309627c60	874b3179b02c882e	3936ab6be635508f	some p => (policy.allowed source target).contains p
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-008	FiveGLean.TS29500.evaluatePurpose	5a82d6fd1da1c581	874b3179b02c882e	3936ab6be635508f	(policy.allowed source target).contains p
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-010	FiveGLean.TS29500.evaluatePurpose	0ba0275cad1c797b	874b3179b02c882e	3936ab6be635508f	(fun p => p == .roaming || p == .interPlmnMobility)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-001	FiveGLean.TS29500.evaluateSignalling	4871781b10f065df	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-002	FiveGLean.TS29500.evaluateSignalling	3df98e38c3ffc8d1	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-003	FiveGLean.TS29500.evaluateSignalling	3ba30fa2d8b2be91	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-004	FiveGLean.TS29500.evaluateSignalling	7ab33ceddd1b7fe2	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-009	FiveGLean.TS29500.evaluatePurpose_not_allowed	a3ad564bdd8117a1	ae52dee96a085887	ae297292dd52e397	.reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
