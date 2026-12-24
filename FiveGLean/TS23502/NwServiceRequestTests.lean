@@ -25,7 +25,7 @@ private def req3 : N1N2Request := { pduAccess := .threeGpp }
 #guard ueOnPaging ⟨.idle, .idle⟩ false true false .nonThreeGpp == .serviceRequest .threeGpp true
 #guard amfNasNotification
   { ctx with rm := ⟨.registered, .registered⟩, cm := ⟨.idle, .connected⟩,
-             preferNotifyViaOther := true } req3 == some (.nonThreeGpp, .threeGpp, true)
+             preferNotifyViaOther := true } req3 == some ⟨.nonThreeGpp, .threeGpp, true⟩
 #guard amfBlocksPaging (some 1) (· == 1)
 #guard !amfBlocksPaging (some 2) (· == 1)
 #guard !amfBlocksPaging none (fun _ => true)

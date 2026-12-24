@@ -8,3 +8,8 @@ withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.4-001	FiveGLean.TS33501.ngEnbI
 withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.2-010	FiveGLean.TS33501.checkPlmnIds	2026-12-24	re-pass of own ok: the sentence has no effect in the linked declaration (uncalled predicate, delegation, or one side only)
 withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.2-035	FiveGLean.TS33501.acceptHubError	2026-12-24	re-pass of own ok: the sentence has no effect in the linked declaration (uncalled predicate, delegation, or one side only)
 withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.4.1-002	FiveGLean.TS33501.stmAuthorizes	2026-12-24	re-pass of own ok: the sentence has no effect in the linked declaration (uncalled predicate, delegation, or one side only)
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.0-001	FiveGLean.TS33501.securitySpecFor	2026-12-24	a label table that nothing calls; no procedure of either specification depends on it
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.0-002	FiveGLean.TS33501.securitySpecFor	2026-12-24	a label table that nothing calls; no procedure of either specification depends on it
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.0-003	FiveGLean.TS33501.securitySpecFor	2026-12-24	a label table that nothing calls; no procedure of either specification depends on it
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.0-004	FiveGLean.TS33501.securitySpecFor	2026-12-24	a label table that nothing calls; no procedure of either specification depends on it
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.2-002	FiveGLean.TS33501.ueRegistrationIdentity	2026-12-24	no Registration Request is built; the identity is only returned by a function named for it

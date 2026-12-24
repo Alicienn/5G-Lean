@@ -109,47 +109,62 @@ inductive AlwaysOn where
   | notAllowed
   deriving DecidableEq, Repr
 
-/-- The EAS rediscovery indication: without indicated impact, or with the impacted ranges the UE
-supports. -/
+/-- The EAS rediscovery indication: without indicated impact, or with impacted EAS IPv4 address
+ranges, IPv6 address ranges and FQDNs. The values are opaque. -/
 structure EasInd where
   noImpact : Bool := false
+  v4 : List Bytes := []
+  v6 : List Bytes := []
+  fqdn : List Bytes := []
+  deriving DecidableEq, Repr
+
+/-- The kinds of impacted ranges the UE supports. -/
+structure EasSupport where
   v4 : Bool := false
   v6 : Bool := false
   fqdn : Bool := false
   deriving DecidableEq, Repr
+
+/-- The indication with only the kinds of ranges that are supported. -/
+def EasInd.restrict (i : EasInd) (s : EasSupport) : EasInd :=
+  { noImpact := i.noImpact, v4 := if s.v4 then i.v4 else [], v6 := if s.v6 then i.v6 else [],
+    fqdn := if s.fqdn then i.fqdn else [] }
 
 /-- The EAS rediscovery indication: the impacted ranges the SMF wants and the UE supports, or,
 when the SMF wants no impacted range or the UE supports none of them, the indication without
 indicated impact. -/
 @[req "REQ-24501-6.3.2.2-066" "REQ-24501-6.3.2.2-067" "REQ-24501-6.3.2.2-068"
   "REQ-24501-6.3.2.2-069" "REQ-24501-6.3.2.2-070" "REQ-24501-6.3.2.2-071"]
-def easIndication (needed ueSupports : Bool) (wanted ue : EasInd) : Option EasInd :=
+def easIndication (needed ueSupports : Bool) (wanted : EasInd) (ue : EasSupport) :
+    Option EasInd :=
   if needed && ueSupports then
-    let v4 := wanted.v4 && ue.v4
-    let v6 := wanted.v6 && ue.v6
-    let fqdn := wanted.fqdn && ue.fqdn
-    if wanted.noImpact || !(v4 || v6 || fqdn) then some { noImpact := true }
-    else some { v4 := v4, v6 := v6, fqdn := fqdn }
+    let r := wanted.restrict ue
+    if r.noImpact || (r.v4.isEmpty && r.v6.isEmpty && r.fqdn.isEmpty) then
+      some { noImpact := true }
+    else some r
   else none
 
 /-- Items of the Extended protocol configuration options IE of the command. -/
 structure Epco where
   edcAllowed : Bool := false
   edcRequired : Bool := false
-  ecs : Bool := false
-  dns : Bool := false
+  /-- The ECS configuration information. -/
+  ecs : Option Bytes := none
+  /-- The DNS server addresses. -/
+  dns : List Bytes := []
   eas : Option EasInd := none
   pcscf : Bool := false
-  addressLifetime : Bool := false
+  /-- The PDU session address lifetime. -/
+  addressLifetime : Option Nat := none
   deriving DecidableEq, Repr
 
 /-- The Service-level-AA container IE of the command. -/
 structure Slaa where
   /-- The service-level-AA response: the SLAR and C2AR fields (clause 9.11.2.14). -/
   response : FiveGLean.TS24501.IE.Common2.ServiceLevelAAResponse
-  payload : Bool := false
-  payloadType : Bool := false
-  deviceId : Bool := false
+  payload : Option Bytes := none
+  payloadType : Option Bytes := none
+  deviceId : Option Bytes := none
   deriving DecidableEq, Repr
 
 /-- The contents of the PDU SESSION MODIFICATION COMMAND. -/
@@ -165,7 +180,8 @@ structure Command where
   ebiInFlows : Bool := false
   rqTimer : Option Nat := none
   alwaysOn : Option AlwaysOn := none
-  portContainer : Bool := false
+  /-- The contents of the Port management information container IE. -/
+  portContainer : Option Bytes := none
   atsss : Bool := false
   mbs : List MbsInfo := []
   slaa : Option Slaa := none
@@ -195,7 +211,8 @@ structure CmdFacts where
   sessCaps : SessCaps := {}
   ueCaps : Option UeCaps := none
   rqTimerValue : Option Nat := none
-  portNeeded : Bool := false
+  /-- The port management information container to be delivered, if any. -/
+  portInfo : Option Bytes := none
   ueTpmic : Bool := false
   -- the PDN connection and the change from S1 mode to N1 mode
   establishedInS1 : Bool := false
@@ -220,7 +237,8 @@ structure CmdFacts where
   snssaiReplace : Bool := false
   replacedAvailable : Bool := false
   reestablishOnAlternative : Bool := false
-  addressLifetime : Bool := false
+  /-- The PDU session address lifetime the SMF chooses to include. -/
+  addressLifetime : Option Nat := none
   -- other items
   c2Auth : Bool := false
   /-- The service-level-AA procedure of an established PDU session for UAS services is triggered
@@ -228,9 +246,9 @@ structure CmdFacts where
   uuaaReauth : Bool := false
   /-- The UAS-NF provided the successful UUAA-SM result. -/
   uuaaSmSuccess : Bool := false
-  slaaPayload : Bool := false
-  slaaPayloadType : Bool := false
-  slaaDeviceId : Bool := false
+  slaaPayload : Option Bytes := none
+  slaaPayloadType : Option Bytes := none
+  slaaDeviceId : Option Bytes := none
   cpCiot : Bool := false
   ipHcInRequest : Bool := false
   ethHcInRequest : Bool := false
@@ -239,12 +257,14 @@ structure CmdFacts where
   ecsNeeded : Bool := false
   ueEcs : Bool := false
   ecsChoice : Bool := false
+  ecsInfo : Bytes := []
   dnsNeeded : Bool := false
+  dnsAddresses : List Bytes := []
   ueDnsRequest : Bool := false
   easNeeded : Bool := false
   ueEas : Bool := false
   easWanted : EasInd := {}
-  easUe : EasInd := {}
+  easUe : EasSupport := {}
   pcscfRestoration : Bool := false
   uePcscfRequest : Bool := false
   n3qaiDecision : Bool := false
@@ -320,11 +340,11 @@ def slaaContainer (f : CmdFacts) : Option Slaa :=
 def epcoOf (f : CmdFacts) (cause : Option Nat) : Epco where
   edcAllowed := f.firstUeModAfterS1 && f.ueEdc && f.edcAllowed && !f.edcRequired
   edcRequired := f.firstUeModAfterS1 && f.ueEdc && f.edcRequired
-  ecs := f.ecsNeeded && f.ueEcs && f.ecsChoice
-  dns := f.dnsNeeded && f.ueDnsRequest
+  ecs := if f.ecsNeeded && f.ueEcs && f.ecsChoice then some f.ecsInfo else none
+  dns := if f.dnsNeeded && f.ueDnsRequest then f.dnsAddresses else []
   eas := easIndication f.easNeeded f.ueEas f.easWanted f.easUe
   pcscf := f.pcscfRestoration && f.uePcscfRequest
-  addressLifetime := cause == some Cause.reactivationRequested && f.addressLifetime
+  addressLifetime := if cause == some Cause.reactivationRequested then f.addressLifetime else none
 
 /-- Create the PDU SESSION MODIFICATION COMMAND (clause 6.3.2.2). -/
 @[req "REQ-24501-6.3.2.2-001" "REQ-24501-6.3.2.2-023" "REQ-24501-6.3.2.2-024"
@@ -347,7 +367,7 @@ def buildCommand (f : CmdFacts) : Command :=
     ebiInFlows := f.epsAssocChanged
     rqTimer := if caps.rqos then f.rqTimerValue else none
     alwaysOn := alwaysOnInd f
-    portContainer := f.portNeeded && f.ueTpmic
+    portContainer := if f.ueTpmic then f.portInfo else none
     atsss := f.atsssUpdate
     mbs := f.mbs
     slaa := slaaContainer f

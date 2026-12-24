@@ -167,8 +167,17 @@ theorem me_reports_failure_cause (usim : Usim) (rand autn snn : Octets) :
   · simp [ueAuthenticate, h, UeAnswer.nas]
   · simp [ueAuthenticate, h, hs, UeAnswer.nas]
 
-/-- The keys the ME derives after a successful USIM run. -/
+/-- After a successful USIM run on an AUTN with the separation bit set, the ME computes K_AUSF
+from CK and IK (Annex A.2) and K_SEAF from K_AUSF (Annex A.6). -/
 @[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019" "REQ-33501-6.2.2.2-004" "REQ-33501-6.2.2.2-011"]
+theorem ue_computes_keys (usim : Usim) (rand autn snn res ck ik : Octets)
+    (hu : usim rand autn = .ok res ck ik) (hb : separationBit autn = true) :
+    ueAuthenticate usim rand autn snn =
+      .response (resStar ck ik snn rand res) (kausf ck ik snn (sqnXorAk autn))
+        (kseaf (kausf ck ik snn (sqnXorAk autn)) snn) := by
+  simp [ueAuthenticate, hu, hb]
+
+/-- Whenever the ME answers, the keys are those of a successful USIM run. -/
 theorem ue_keys (usim : Usim) (rand autn snn r kA kS : Octets)
     (h : ueAuthenticate usim rand autn snn = .response r kA kS) :
     ∃ res ck ik, usim rand autn = .ok res ck ik ∧ r = resStar ck ik snn rand res ∧
@@ -297,8 +306,7 @@ theorem kseaf_only_on_success (b : Bool) (p : AusfPending) (res k : Octets) (s :
     exact ⟨by simpa using e, h.1.symm⟩
   · simp at h
 
-/-- A SUCI request that succeeds always carries the SUPI back. -/
-@[req "REQ-33501-6.1.3.2.0-033"]
+/-- A pending authentication marked as started with a SUCI carries the SUPI back. -/
 theorem supi_returned_for_suci (b : Bool) (p : AusfPending) (res k : Octets) (s : Option Octets)
     (hs : p.fromSuci = true) (h : ausfConfirm b p res = .success k s) : s = some p.supi := by
   unfold ausfConfirm at h
@@ -335,7 +343,7 @@ structure AmfContext where
 ngKSI. When the UE used a SUCI, nothing is handed over before the AUSF
 answer with the SUPI. `knownSupi` is the SUPI the SEAF already holds (5G-GUTI
 case). -/
-@[req "REQ-33501-6.1.3.2.0-035" "REQ-33501-6.1.3.2.0-036"]
+@[req "REQ-33501-6.1.3.2.0-034" "REQ-33501-6.1.3.2.0-035" "REQ-33501-6.1.3.2.0-036"]
 def seafHandOver (ngKsi : Nat) (abba : Octets) (knownSupi : Option Octets) :
     Confirmation → Option AmfContext
   | .failure => none

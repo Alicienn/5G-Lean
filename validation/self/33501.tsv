@@ -39,4 +39,10 @@ self	33501-91ff6a19-f07990	REQ-33501-8.5.2-013	FiveGLean.TS33501.UeContexts.back
 self	33501-91ff6a19-f07990	REQ-33501-8.5.2-014	FiveGLean.TS33501.UeContexts.backIn5gs_promotes
 self	33501-91ff6a19-f07990	REQ-33501-A.16-003	FiveGLean.TS33501.deriveKsn_input
 self	33501-91ff6a19-f07990	REQ-33501-A.16-004	FiveGLean.TS33501.deriveKsn_input
+self	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.2-004	FiveGLean.TS33501.seafRequest
+self	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.2-008	FiveGLean.TS33501.seafRequest
+self	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.2-009	FiveGLean.TS33501.seafRequest
+self	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.3.1-019	FiveGLean.TS33501.ausfEapVerify
+self	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.3.1-023	FiveGLean.TS33501.eap_success_reaches_ue
+self	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.3.1-028	FiveGLean.TS33501.received_key_is_anchor
 self	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.1.2-003	FiveGLean.TS33501.ueAuthenticatesServingNetwork
