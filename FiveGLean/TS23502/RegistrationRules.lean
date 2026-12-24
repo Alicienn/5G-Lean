@@ -167,10 +167,19 @@ def amfMbsrOutcome (mbsrIndication subscriptionAllows plmnAllowsRegistration : B
     if plmnAllowsRegistration then (some false, false) else (none, true)
   else (if mbsrIndication then some true else none, false)
 
-/-- The indication in the RRC Inactive Assistance Information that the UE supports the
-Paging Cause Indication for Voice Service. -/
-def amfRrcInactivePagingCauseInd (ueSupports networkSupports : Bool) : Bool :=
-  ueSupports && networkSupports
+/-- The RRC Inactive Assistance Information as the AMF sends it to NG-RAN. -/
+structure AmfRrcInactiveAssistance where
+  info : TS23501.RrcInactiveAssistance
+  ueSupportsPagingCauseForVoice : Bool
+  deriving DecidableEq, Repr
+
+/-- If the Multi-USIM UE and the network support the Paging Cause Indication for Voice Service,
+the AMF includes in the RRC Inactive Assistance Information sent to NG-RAN that the UE supports
+it, so that NG-RAN can apply it to RAN based paging. -/
+@[req "REQ-23502-4.2.2.2.2-159"]
+def amfRrcInactiveAssistance (info : TS23501.RrcInactiveAssistance)
+    (multiUsim ueSupports networkSupports : Bool) : AmfRrcInactiveAssistance :=
+  ⟨info, multiUsim && ueSupports && networkSupports⟩
 
 /-! ## The UE on receiving the Registration Accept -/
 
