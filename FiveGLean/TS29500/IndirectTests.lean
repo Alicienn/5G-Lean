@@ -31,6 +31,9 @@ private def amf : ProducerProfile :=
 #guard resourceRetryScope true { status := 500, cause := some "INSUFFICIENT_RESOURCES" }
   = some .otherPath
 #guard resourceRetryScope false { status := 404 } = none
+#guard scpOnRedirect "https://a.b/x/v1/ues?q=1" "https://c.d/x/v1/ues" true
+#guard !scpOnRedirect "https://a.b/x/v1/ues" "https://c.d/x/v2/ues" true
+#guard seppRedirect true false { scheme := .https, host := "s" } "l" = none
 #guard onChallenge .fromConsumer false = .forwardToConsumer
 
 end FiveGLean.TS29500
