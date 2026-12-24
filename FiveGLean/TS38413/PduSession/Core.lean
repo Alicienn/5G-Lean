@@ -226,7 +226,7 @@ structure SetupOk where
   failed : List (Qfi × Cause) := []
   drb : List (Qfi × Nat) := []
   /-- Victims (in order) pre-empted for each flow. -/
-  preempt : List (Qfi × List Arp) := []
+  preempt : List (Qfi × List Victim) := []
   /-- Optional response IEs the node wishes to report. -/
   ies : List RespIe := []
   deriving Repr, Inhabited, BEq
@@ -236,15 +236,20 @@ inductive SetupAns where
   | fail (c : Cause)
   deriving Repr, Inhabited, BEq
 
+/-- A flow may use the redundant transmission unless its stored Redundant QoS Flow Indicator
+is "false" (clauses 8.2.1.2 and 8.2.3.2). -/
+def redAllowed (stored : List ReqIe) : Bool := !stored.contains .redundantQosFlowIndicatorFalse
+
 /-- The verdict on one requested flow. -/
 def flowVerdict (cfg : GnbCfg) (assigned : List Qfi) (failed : List (Qfi × Cause))
-    (drb : Qfi → Option Nat) (preempt : List (Qfi × List Arp)) (f : QosFlow) : Option Cause :=
+    (drb : Qfi → Option Nat) (preempt : List (Qfi × List Victim)) (f : QosFlow) : Option Cause :=
   match failed.lookup f.qfi with
   | some c => some c
   | none =>
     if !assigned.contains f.qfi then some cfg.causes.noResources
     else if !f.mbs && (drb f.qfi).isNone then some cfg.causes.noResources
-    else if !preemptionOk f.arp ((preempt.lookup f.qfi).getD []) then some cfg.causes.noResources
+    else if !preemptionOk f.arp (((preempt.lookup f.qfi).getD []).map Victim.arp) then
+      some cfg.causes.noResources
     else none
 
 /-- The bearers kept from the environment's proposal: at most `max` bearers
@@ -320,7 +325,7 @@ def setupRespIes (cfg : GnbCfg) (t : SetupTransfer) (wanted : List RespIe) : Lis
 
 /-- What settling a Setup answer produced for one PDU session. -/
 inductive SetupSettled where
-  | success (res : SetupRes) (sess : Sess) (victims : List Arp)
+  | success (res : SetupRes) (sess : Sess) (victims : List Victim)
   | failure (c : Cause)
   deriving Repr, Inhabited, BEq
 
@@ -352,7 +357,8 @@ def settleSetup (cfg : GnbCfg) (id : PsId) (snssai : Option Val) (t : SetupTrans
     let redOn := t.redUl.isSome && cfg.supports .redundantUlTnl
     let redMax := (if redOn then 1 else 0) +
       (if cfg.supports .addRedundantUlTnl then t.addRedUl.length else 0)
-    let rbs := restrictBearers (keepBearers redMax reqd o.redBearers) okq.contains
+    let redq := (okFlows.filter fun f => redAllowed (keptIes cfg f.ies)).map (·.qfi)
+    let rbs := restrictBearers (keepBearers redMax reqd o.redBearers) redq.contains
     let sec := t.security
     let res : SetupRes := ⟨bs', preFailed ++ bad, setupRespIes cfg t o.ies, rbs⟩
     let ses : Sess := {
@@ -373,7 +379,10 @@ def settleSetup (cfg : GnbCfg) (id : PsId) (snssai : Option Val) (t : SetupTrans
       | .sessionFailure =>
         .failure (((preFailed ++ bad).head?.map (·.2)).getD cfg.causes.noResources)
       | .responseTransfer => .success res ses victims
-    else if redOn && rbs.isEmpty then .failure cfg.causes.noResources
+    else if okFlows.all (fun f => (o.drb.lookup f.qfi).isNone) then
+      -- at least one DRB is established (8.2.1.2-004)
+      .failure cfg.causes.noResources
+    else if redOn && rbs.isEmpty && !redq.isEmpty then .failure cfg.causes.noResources
     else .success res ses victims
 
 /-! ## PDU Session Resource Modify (clause 8.2.3) -/
@@ -392,7 +401,7 @@ structure ModOk where
   accepted : List Qfi := []
   failed : List (Qfi × Cause) := []
   drb : List (Qfi × Nat) := []
-  preempt : List (Qfi × List Arp) := []
+  preempt : List (Qfi × List Victim) := []
   ies : List RespIe := []
   /-- The alternative the node takes on a *User Plane Failure Indication* IE
   (clause 8.2.3.2: "perform one of the below actions"). An alternative that is not
@@ -470,7 +479,7 @@ def upActOf (cfg : GnbCfg) (t : ModTransfer) (hasNew hasOther : Bool) (o : ModOk
       | .release => .release)
 
 inductive ModSettled where
-  | success (res : ModRes) (sess : Sess) (victims : List Arp) (up : Option UpAct)
+  | success (res : ModRes) (sess : Sess) (victims : List Victim) (up : Option UpAct)
   | failure (c : Cause)
   deriving Repr, Inhabited, BEq
 
@@ -523,7 +532,7 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
       | none =>
         if !o.accepted.contains f.qfi then some cfg.causes.noResources
         else if !f.mbs && (drbOf f.qfi).isNone then some cfg.causes.noResources
-        else if !preemptionOk f.arp ((o.preempt.lookup f.qfi).getD []) then
+        else if !preemptionOk f.arp (((o.preempt.lookup f.qfi).getD []).map Victim.arp) then
           some cfg.causes.noResources
         -- 8.2.3.2-024: the DL NG-U UP TNL Information is included for a flow that
         -- carries an UL NG-U UP TNL Information
@@ -537,7 +546,9 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
     -- redundant transport bearers (8.2.3.2-034, -036)
     let redMax := (if t.redUl.isSome && cfg.supports .redundantUlTnl then 1 else 0) +
       (if cfg.supports .addRedundantUlTnl then t.addRedUl.length else 0)
-    let rbs := restrictBearers (keepBearers redMax (t.add.map (·.qfi)) o.redBearers) okq.contains
+    let noRed := (okFlows.filter fun f => !redAllowed (keptIes cfg f.ies)).map (·.qfi)
+    let rbs := restrictBearers (keepBearers redMax (t.add.map (·.qfi)) o.redBearers)
+      fun q => okq.contains q && !noRed.contains q
     let nothingElse := t.release.isEmpty && !t.aggMbr && t.security.isNone && t.ies.isEmpty &&
       t.upFail.isNone && t.ulTnlMod.isEmpty && t.redUlTnlMod.isEmpty
     if okFlows.isEmpty && (!t.add.isEmpty || !preFailed.isEmpty) && nothingElse &&
@@ -548,7 +559,8 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
         okFlows.map fun f => f.ctx cfg (drbOf f.qfi)
       let rel := restrictBearers old.bearers fun q => !t.release.contains q
       let bearers := mergeBearers rel bs'
-      let redBearers := mergeBearers (restrictBearers old.redBearers fun q => !t.release.contains q) rbs
+      let redBearers := mergeBearers
+        (restrictBearers old.redBearers fun q => !t.release.contains q && !noRed.contains q) rbs
       let hasB := !bs'.isEmpty
       let failDl := t.upFail.map (·.dl)
       let hasOther := old.bearers.any fun b => some b.tnl != failDl
@@ -622,7 +634,7 @@ def cleanNotify (s : Sess) (n : NotifyTr) : NotifyTr :=
   let nl := n.notify.filter fun f => s.flows.any fun c => c.qfi == f.qfi && c.gbr
   { released := n.released.filter fun p => s.flows.any (·.qfi == p.1),
     notify := nl.map fun f =>
-      if f.fulfilled then { f with altIndex := false, tscFeedback := false } else f,
+      if f.fulfilled then { f with altIndex := none, tscFeedback := none } else f,
     feedback := n.feedback }
 
 def NotifyTr.isEmpty (n : NotifyTr) : Bool :=
