@@ -306,8 +306,7 @@ theorem kseaf_only_on_success (b : Bool) (p : AusfPending) (res k : Octets) (s :
     exact ⟨by simpa using e, h.1.symm⟩
   · simp at h
 
-/-- A SUCI request that succeeds always carries the SUPI back. -/
-@[req "REQ-33501-6.1.3.2.0-033"]
+/-- A pending authentication marked as started with a SUCI carries the SUPI back. -/
 theorem supi_returned_for_suci (b : Bool) (p : AusfPending) (res k : Octets) (s : Option Octets)
     (hs : p.fromSuci = true) (h : ausfConfirm b p res = .success k s) : s = some p.supi := by
   unfold ausfConfirm at h
@@ -344,7 +343,7 @@ structure AmfContext where
 ngKSI. When the UE used a SUCI, nothing is handed over before the AUSF
 answer with the SUPI. `knownSupi` is the SUPI the SEAF already holds (5G-GUTI
 case). -/
-@[req "REQ-33501-6.1.3.2.0-035" "REQ-33501-6.1.3.2.0-036"]
+@[req "REQ-33501-6.1.3.2.0-034" "REQ-33501-6.1.3.2.0-035" "REQ-33501-6.1.3.2.0-036"]
 def seafHandOver (ngKsi : Nat) (abba : Octets) (knownSupi : Option Octets) :
     Confirmation → Option AmfContext
   | .failure => none

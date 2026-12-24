@@ -4,8 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS33501.Aka
 
 /-!
-# TS 33.501 clauses 6.0 and 6.1.2: core network selection, initiation of
-authentication and selection of the method
+# TS 33.501 clause 6.1.2: initiation of authentication and selection of the method
 
 The SEAF asks the AUSF, the AUSF checks that the serving network may use the
 serving network name, the UDM de-conceals a SUCI (SIDF) and picks the method.
@@ -13,25 +12,6 @@ Operator policy (authorization, de-concealment, method choice) is a parameter.
 -/
 
 namespace FiveGLean.TS33501
-
-/-- The core network the UE selects. -/
-inductive CoreNetwork where
-  | epc
-  | fiveGc
-  deriving DecidableEq, Repr
-
-/-- The security specification that governs the procedures. -/
-inductive SecuritySpec where
-  | ts33401
-  | ts33501
-  deriving DecidableEq, Repr
-
-/-- The UE and an ng-eNB connected to both cores use TS 33.401 towards EPC and
-this document towards 5GC. -/
-@[req "REQ-33501-6.0-001" "REQ-33501-6.0-002" "REQ-33501-6.0-003" "REQ-33501-6.0-004"]
-def securitySpecFor : CoreNetwork → SecuritySpec
-  | .epc => .ts33401
-  | .fiveGc => .ts33501
 
 /-- The authentication methods both the UE and the serving network support. -/
 inductive AuthMethod where
@@ -56,13 +36,23 @@ structure SeafTrigger where
 def seafMayInitiate (t : SeafTrigger) : Option Bool :=
   if t.signallingConnectionEstablishment then some t.policyWantsAuthentication else none
 
-/-- The identity the UE puts in the Registration Request. -/
+/-- The mobile identity of the Registration Request. -/
+inductive RegistrationIdentity where
+  | guti (value : Octets)
+  | suci (value : Octets)
+  deriving DecidableEq, Repr
+
+/-- The Registration Request of the UE, reduced to the identity it carries. -/
+structure RegistrationRequest where
+  identity : RegistrationIdentity
+  deriving DecidableEq, Repr
+
+/-- The UE puts its valid 5G-GUTI in the Registration Request, and else a SUCI. -/
 @[req "REQ-33501-6.1.2-002"]
-def ueRegistrationIdentity (validGuti : Option Octets) (suci : Octets) :
-    Sum Octets Octets :=
-  match validGuti with
-  | some g => .inl g
-  | none => .inr suci
+def ueRegistrationRequest (validGuti : Option Octets) (suci : Octets) : RegistrationRequest :=
+  { identity := match validGuti with
+      | some g => .guti g
+      | none => .suci suci }
 
 /-- The Nausf_UEAuthentication_Authenticate Request, with the optional Disaster
 Roaming service indication. -/
