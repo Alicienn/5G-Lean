@@ -237,11 +237,54 @@ inductive EapNode where
   | dnAaa
   deriving DecidableEq, Repr
 
-/-- Step 12: the UPF forwards the DN-specific identity to the DN-AAA server, inside an EAP
-Response/Identity message. -/
-@[req "REQ-33501-11.1.2-010"]
-def upfForwardsIdentity (identity : List UInt8) : EapNode × EapIdentityMsg :=
-  (.dnAaa, .response identity)
+/-- Step 12 of the authentication and step 8 of the re-authentication: the UPF forwards the
+DN-specific identity to the DN-AAA server, inside an EAP Response/Identity message. The result
+is the sender, the receiver and the message. -/
+@[req "REQ-33501-11.1.2-010" "REQ-33501-11.1.3-006"]
+def upfForwardsIdentity (identity : List UInt8) : EapNode × EapNode × EapIdentityMsg :=
+  (.upf, .dnAaa, .response identity)
+
+/-- Step 8: when secondary authentication is required and not skipped, the SMF triggers EAP:
+with the identity that the UE already sent it goes to the DN-AAA server over the UPF, and
+otherwise the SMF asks the UE for it. -/
+@[req "REQ-33501-11.1.2-005"]
+def smfTriggersEap (required skipped : Bool) (identity : Option (List UInt8)) :
+    Option (EapNode × EapIdentityMsg) :=
+  if required && !skipped then
+    some (match identity with
+      | some i => (.upf, .response i)
+      | none => (.ue, .request))
+  else none
+
+#guard smfTriggersEap true false none = some (.ue, .request)
+#guard smfTriggersEap true true none = none
+
+/-- The result of the EAP exchange. -/
+inductive EapResult where
+  | success
+  | failure
+  deriving DecidableEq, Repr
+
+/-- Step 14: the DN-AAA server sends EAP Success to the H-SMF after a successful
+authentication. -/
+@[req "REQ-33501-11.1.2-013"]
+def dnAaaCompletes (successful : Bool) : Option (SmfRole × EapResult) :=
+  if successful then some (.hSmf, .success) else none
+
+/-- The NAS SM PDU Session Establishment Accept, as far as EAP is concerned. -/
+structure EstablishmentAccept where
+  eap : Option EapResult
+  deriving DecidableEq, Repr
+
+/-- Step 18: the message towards the AMF carries, within the PDU Session Establishment Accept,
+the EAP Success for the UE. -/
+@[req "REQ-33501-11.1.2-017"]
+def acceptAfterAuthorization (authorized : Bool) : Option EstablishmentAccept :=
+  if authorized then some ⟨some .success⟩ else none
+
+/-- Re-authentication: the result of a successful one is sent on to the UE. -/
+@[req "REQ-33501-11.1.3-008"]
+def smfSendsReauthResult (r : EapResult) : EapNode × EapResult := (.ue, r)
 
 /-- A revocation by the DN-AAA server, which may come in any state of the session. The SMF
 forgets the authorization; it may release the PDU session as the server asks (`releases`). -/
@@ -258,7 +301,6 @@ def onDnRevocation (releases : Bool) (known : AuthorizedList) (id dn : String) (
 #guard !isNai "a b@example.com" && !isNai ".user@example.com" && !isNai "user@com"
 
 /-- EAP-Success makes the session proceed and records the pair. -/
-@[req "REQ-33501-11.1.2-013" "REQ-33501-11.1.2-017" "REQ-33501-11.1.3-008"]
 theorem sa_success (id dn : String) (k : AuthorizedList) :
     saStep ⟨.exchanging id dn, k⟩ .success = (⟨.established id dn, (id, dn) :: k⟩, [.acceptSession true]) :=
   rfl
@@ -269,7 +311,7 @@ theorem sa_failure (id dn : String) (k : AuthorizedList) :
 
 /-- A session that requires authentication and carries no identity is not accepted:
 the SMF asks for the identity first. -/
-@[req "REQ-33501-11.1.2-005" "REQ-33501-11.1.2-006"]
+@[req "REQ-33501-11.1.2-006"]
 theorem sa_asks_identity (dn : String) (k : AuthorizedList) :
     saStep ⟨.idle, k⟩ (.request true dn none) = (⟨.awaitIdentity dn, k⟩, [.sendEapRequestIdentity]) :=
   rfl
@@ -342,7 +384,6 @@ theorem sa_reauth_asks_identity (by_ : ReauthInitiator) (id dn : String) (k : Au
   rfl
 
 /-- The identity of the response goes to the DN-AAA server over the UPF. -/
-@[req "REQ-33501-11.1.3-006"]
 theorem sa_identity_forwarded (id dn : String) (k : AuthorizedList) :
     saStep ⟨.awaitIdentity dn, k⟩ (.identity id) = (⟨.exchanging id dn, k⟩, [.forwardToAaa id]) :=
   rfl

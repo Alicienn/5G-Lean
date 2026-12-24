@@ -2268,3 +2268,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-001	FiveGLean.TS33501.saS
 link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-003	FiveGLean.TS33501.saStep	aef5cc40ee1c64d4	09242f71fa422cc8	04c8c7e4dbc30d37	an earlier authorization always skips, the sentence says the SMF may check
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-010	FiveGLean.TS33501.saStep	6a25f1e6ff0eb23e	09242f71fa422cc8	04c8c7e4dbc30d37	no UPF and no EAP Response/Identity message
 link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.4-001	FiveGLean.TS33501.saStep	092fe138529b59b5	09242f71fa422cc8	04c8c7e4dbc30d37	the release is forced and only in one state, the sentence says at any time and may release
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-013	FiveGLean.TS33501.sa_success	47804f88f22bb5f2	18b678ecaa4b709d	35891fdb32f1f3d7	the DN-AAA server sends nothing; only the SMF's handling of a success input
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-017	FiveGLean.TS33501.sa_success	87e6f03cce18072c	18b678ecaa4b709d	35891fdb32f1f3d7	no PDU Session Establishment Accept carrying EAP Success
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.3-008	FiveGLean.TS33501.sa_success	c16fba54ea36607d	18b678ecaa4b709d	35891fdb32f1f3d7	only a boolean on an accept output, no EAP-Success sent to the UE
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-005	FiveGLean.TS33501.sa_asks_identity	7a3e5f0696d5d621	a1d8fec2b6f79746	5d8186ff6729ae73	only the case without identity; the trigger is not stated for the other case
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.2-006	FiveGLean.TS33501.sa_asks_identity	252a6dfd51ab90c6	a1d8fec2b6f79746	5d8186ff6729ae73	[.sendEapRequestIdentity]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.1-006	FiveGLean.TS33501.sa_accept_justified	2fa05e87dbc6b97e	b353a440b447d2c8	d546bcf0a1c8400f	i = .success ∧ s.st = .exchanging id dn
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.3-002	FiveGLean.TS33501.sa_reauth_asks_identity	7cf648e708831054	aa72350442153a87	5cb707b3600717eb	(by_ : ReauthInitiator)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.3-004	FiveGLean.TS33501.sa_reauth_asks_identity	2ab9be97c3b612e7	aa72350442153a87	5cb707b3600717eb	[.sendEapRequestIdentity]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.3-006	FiveGLean.TS33501.sa_identity_forwarded	29de75fa664e6aa5	d9d90d58f3ad768a	032887ecbd7f1c0f	no UPF and no EAP Response/Identity message
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.1-001	FiveGLean.TS33501.eap_in_sm_nas	564889d5f3e90450	fe55769bd2b51439	64ee8bd69bb55d5b	[.toDn .eap answer]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.1-007	FiveGLean.TS33501.eap_in_sm_nas	9ef829345340db84	fe55769bd2b51439	64ee8bd69bb55d5b	[.sendCommand .eap st.psi commandPti eap none false]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.1.1-001	FiveGLean.TS33501.ueVerifies_rejects_modified_caps	bbd1ef8362f2eacd	e741ba690e4bafa1	6631e214a308b79b	covers the replayed UE capabilities only, not a change of the network's choice
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.11.2-005	FiveGLean.TS33501.ueVerifies_rejects_modified_caps	ac8897e3830e86a2	e741ba690e4bafa1	6631e214a308b79b	ueVerifiesCommand stored m n c = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.3-001	FiveGLean.TS33501.sorXmac	d42a9b80b4cdc84b	83c2788d48ed10fc	1e0c0a990269ed6f	some (Crypto.Kdf.sorMacIUe kausf counter)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.3-002	FiveGLean.TS33501.sorXmac	77951c328edec5b3	83c2788d48ed10fc	1e0c0a990269ed6f	some (Crypto.Kdf.sorMacIUe kausf counter)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.4-001	FiveGLean.TS33501.upuXmac	afaea9108d7ccbca	48143cc9432b8a7c	79fab8b074176817	ackIndication.map fun _ => Crypto.Kdf.upuMacIUe kausf counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.4-002	FiveGLean.TS33501.upuXmac	91391a66a499cc07	48143cc9432b8a7c	79fab8b074176817	ackIndication.map fun _ => Crypto.Kdf.upuMacIUe kausf counter
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-14.3.2-001	FiveGLean.TS33501.access_token_claims	27336dbf2b03b6d3	1b77a60aeb9c2cf8	a20a923b098af123	the conclusion leaves out the additional scope claim
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.3.2-002	FiveGLean.TS33501.access_token_plmn_ids	319620c8536d3e24	b368cfe076ad7a14	6527625e94586c83	t.consumerPlmn = some consumer ∧ t.producerPlmn = some producer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.2-001	FiveGLean.TS33501.management_outside_uses_tls	f1435677cea80e57	3712575a775dfa6f	53c38bd1dd3ba6b7	c.mechanism = some .tls ∧ c.mutualAuth = true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-15.2-003	FiveGLean.TS33501.management_outside_uses_tls	43deba64b2467cf9	3712575a775dfa6f	53c38bd1dd3ba6b7	authentication only, no policy check on the certificate identity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.3-001	FiveGLean.TS33501.management_outside_uses_tls	c7aa8640cd67df60	3712575a775dfa6f	53c38bd1dd3ba6b7	Mechanism.tls.gives = .full
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-15.3-003	FiveGLean.TS33501.management_outside_uses_tls	43deba64b2467cf9	3712575a775dfa6f	53c38bd1dd3ba6b7	authentication only, no policy check on the certificate identity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.4-001	FiveGLean.TS33501.managementAllows	0b7c8a868a6c90d7	0255b1d91ce6e1c0	5ddd83c57789930f	| .oauth => tokenOk
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.2-001	FiveGLean.TS33501.stm_management_tls	26c55fdaa2c1e93b	105e4e988e734331	f5f9ef9fd34f2acb	conditional on TLS already being used; nothing requires it
