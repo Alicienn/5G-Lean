@@ -1350,7 +1350,8 @@ def checkSetupReqN6Protocols (ctx : SenderContext) (req : AssocSetupRequest) : C
     | none => .ok
 
 /-- Encode the Operator Configurable UPF Capabilities, one IE 359 per capability. -/
-@[req "REQ-29244-7.4.4.1.1-027"]
+@[req "REQ-29244-7.4.4.1.1-027" "REQ-29244-7.4.4.2-028"
+  "REQ-29244-7.4.4.3-031" "REQ-29244-7.4.4.4-009"]
 def encodeOpConfigCaps (capabilities : List OperatorUpfCapability) : List IE :=
   capabilities.map fun c => mkIe ieTypeOpConfigUpfCapability (strBytes c)
 
@@ -1507,7 +1508,7 @@ def checkSetupRespN6Protocols (ctx : SenderContext) (resp : AssocSetupResponse) 
     | none => .ok
 
 /-- Check optional Operator Configurable UPF Capabilities in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-027" "REQ-29244-7.4.4.2-028"]
+@[req "REQ-29244-7.4.4.2-027"]
 def checkSetupRespOpConfigCaps (ctx : SenderContext) (resp : AssocSetupResponse) : CheckResult :=
   if resp.opConfigCaps.isEmpty then .ok
   else if ctx.role != .up || !ctx.supportsOpConfigCaps then
@@ -1666,7 +1667,7 @@ def checkUpdateReqN6Protocols (ctx : SenderContext) (req : AssocUpdateRequest) :
     | none => .ok
 
 /-- Check conditional Operator Configurable UPF Capabilities in Association Update Request. -/
-@[req "REQ-29244-7.4.4.3-030" "REQ-29244-7.4.4.3-031"]
+@[req "REQ-29244-7.4.4.3-030"]
 def checkUpdateReqOpConfigCaps (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   let cond := ctx.role == .up && ctx.opConfigCapsChanged
   presenceToCheck ieTypeOpConfigUpfCapability .conditional ctx.hasSufficientInfo cond
@@ -1740,7 +1741,7 @@ def checkUpdateRespN6Protocols (resp : AssocUpdateResponse) : CheckResult :=
   | some ps => if ps.isEmpty then .err (.invalidValue ieTypeN6DelayMeasProtocols) else .ok
 
 /-- Check conditional Operator Configurable UPF Capabilities in Association Update Response. -/
-@[req "REQ-29244-7.4.4.4-008" "REQ-29244-7.4.4.4-009"]
+@[req "REQ-29244-7.4.4.4-008"]
 def checkUpdateRespOpConfigCaps (ctx : SenderContext) (resp : AssocUpdateResponse) : CheckResult :=
   let cond := ctx.role == .up && ctx.opConfigCapsChanged
   presenceToCheck ieTypeOpConfigUpfCapability .conditional ctx.hasSufficientInfo cond
