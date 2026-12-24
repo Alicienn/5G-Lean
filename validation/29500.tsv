@@ -2216,3 +2216,17 @@ link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-001	FiveGLean.TS29500.checkH
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.checkHeaderCaps	7d470e1819bfc614	826b808cd9b582e8	93c1056fa55cf847	mandatoryCacheDirectives.filter (fun d => !caps.supportedCacheDirectives.contains d)
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-007	FiveGLean.TS29500.checkRequestUserAgent	27536d42ab571086	7017ea4db9300624	68dbf48671c4fdb7	hasValidUserAgentPattern ua ctx.allowedNfTypes (mustBeScp := true)
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-013	FiveGLean.TS29500.checkRequestVia	b0d33d3d4413f524	d60e2896b1f9470d	b40fbdc0f45a5ed7	if req.hasHeader "via" then [] else [.missingVia]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-007	FiveGLean.TS29500.checkRequestUserAgent	27536d42ab571086	7017ea4db9300624	46620b598eab2bb7	if hasValidUserAgentPattern ua ctx.allowedNfTypes (mustBeScp := true) then []
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-015	FiveGLean.TS29500.checkRequestAuth	e81391d169eb0128	73b20cbe75385318	f2eb2a5933948dc3	if ctx.oauthClientCredentials && !req.hasHeader "authorization" then
+link	29500-c0951ad4-2dadd3.f.c	wrong	REQ-29500-5.2.2.2-016	FiveGLean.TS29500.checkRequestContent	6888f5f2ed00befb	b638f96d884f4e90	c0b74330fac09973	the sentence is about Content-Length of responses; this checks requests
+link	29500-c0951ad4-2dadd3.f.c	wrong	REQ-29500-5.2.2.2-017	FiveGLean.TS29500.checkRequestContent	ce934a46afb0dccb	b638f96d884f4e90	c0b74330fac09973	the sentence is about Content-Type of responses; this checks requests
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-010	FiveGLean.TS29500.checkRequestConditional	38eed3d89a7b26aa	3a4f20673dd9d992	4ea0f214de524637	!reqHeaderAllowedForMethod h req.method
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-011	FiveGLean.TS29500.checkRequestConditional	40df10ab701ad79c	3a4f20673dd9d992	4ea0f214de524637	!reqHeaderAllowedForMethod h req.method
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-012	FiveGLean.TS29500.checkRequestConditional	1ae0cf7ded41fac8	3a4f20673dd9d992	4ea0f214de524637	!reqHeaderAllowedForMethod h req.method
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.checkRequest	0f1f320b5aa1b0e7	40be8d38ce3d974b	2f290f320d5ddff3	if req.version.isHttp2 then [] else [.notHttp2 req.version]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-005	FiveGLean.TS29500.userAgentObligation	49f3fb7a550f30bb	d81ad3d37aa05ca3	4365e072cc8b9e5b	| .indirectSelectionAtScp | .scpToNrf => .shall
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-008	FiveGLean.TS29500.checkRequestWarnings	df47db77ebe2372d	4b69d2984c76b7f5	bb5ed0666396c2d7	hasValidUserAgentPattern ua ctx.allowedNfTypes (ctx.role == .scpToNrf)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-006	FiveGLean.TS29500.checkScpForwardedRequest	f2134353098cda16	91489d4bb1784d7d	b96335faa31089c7	incoming.headerValue "user-agent" == forwarded.headerValue "user-agent"
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-013	FiveGLean.TS29500.checkScpForwardedRequest	b0d33d3d4413f524	91489d4bb1784d7d	b96335faa31089c7	if forwarded.hasHeader "via" then [] else [.missingVia]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-016	FiveGLean.TS29500.checkResponseContent	6888f5f2ed00befb	86ac11d597a7c2fe	3f81358c09c5d4d7	if isDecimalNat cl then [] else [.invalidContentLength cl]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-017	FiveGLean.TS29500.checkResponseContent	ce934a46afb0dccb	86ac11d597a7c2fe	3f81358c09c5d4d7	[.missingContentType]

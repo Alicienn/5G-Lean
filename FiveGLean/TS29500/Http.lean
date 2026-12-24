@@ -535,7 +535,6 @@ def checkRequestAuth (ctx : RequestContext) (req : HttpRequest) : List HeaderVio
   else []
 
 /-- Check `Content-Type` presence and `Content-Length` decimal syntax on a request. -/
-@[req "REQ-29500-5.2.2.2-016" "REQ-29500-5.2.2.2-017"]
 def checkRequestContent (ctx : RequestContext) (req : HttpRequest) : List HeaderViolation :=
   let vContentType :=
     if (ctx.hasBody || req.bodyMediaType.isSome) && !req.hasHeader "content-type" then
