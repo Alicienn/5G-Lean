@@ -456,8 +456,8 @@ def ntnUeTime (ntnCell : Bool) (indicated delayToReferencePoint : Nat) : Option 
 
 inductive SiField where
   | referenceTime
-  | rachResources
-  | repetitionResources
+  | siRequestResources
+  | siRequestResourcesRepetition
   | broadcastStatus
   | other
   deriving Repr, DecidableEq
