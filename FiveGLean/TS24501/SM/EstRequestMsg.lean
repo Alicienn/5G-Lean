@@ -224,4 +224,216 @@ theorem buildRequest_maxPf {e : Env} {i : Intent} {p : Params} {r : Request}
   rw [(buildRequest_ies h).2.2.2.1]
   simp [maxPf, ht, hm]
 
+/-! ## Further contents of the 5GSM capability -/
+
+/-- The EPT-S1 bit of the request is set when the UE supports "Ethernet" PDN type in S1 mode and
+requests the "Ethernet" PDU session type. -/
+@[req "REQ-24501-6.4.1.2-039"]
+theorem buildRequest_eptS1 {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hs : p.eptS1 = true)
+    (ht : r.sessionType.getD p.chosenType = .ethernet) :
+    r.capability.map (·.eptS1) = some true := by
+  rw [(buildRequest_ies h).1] at ht
+  rw [(buildRequest_ies h).2.2.1]
+  simp [capability, hs, ht]
+
+/-- A request for a new MA PDU session, or for a PDU session that the network may upgrade, carries
+in the 5GSM capability the ATSSS-ST bits and the ATSSS-LL, MPTCP, MPQUIC-UDP, MPQUIC-IP and MPQUIC-E
+bits of the functionalities that the UE supports. -/
+@[req "REQ-24501-6.4.1.2-061" "REQ-24501-6.4.1.2-062" "REQ-24501-6.4.1.2-063"]
+theorem buildRequest_atsss {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hk : i.kind = .maNew ∨ i.kind = .maUpgrade) :
+    ∃ c c4 c5 n, r.capability = some c ∧ c.ext = some (c4, some (c5, n)) ∧
+      c.atsssSt = p.atsssSt ∧ c4.atsssLl = p.atsssLl ∧ c4.mptcp = p.mptcp ∧
+      c4.mpquicUdp = p.mpquicUdp ∧ c4.mpquicIp = p.mpquicIp ∧ c5.mpquicE = p.mpquicE := by
+  rw [(buildRequest_ies h).2.2.1]
+  refine ⟨_, _, _, _, rfl, rfl, ?_⟩
+  rcases hk with hk | hk <;> simp [capability, maCaps, Kind.isMa, hk]
+
+/-- The TPMIC, SDNAEPC and APMQF bits of the request are the ones of the capabilities of the UE:
+transfer of port management information containers, secondary DN authentication and authorization
+over EPC, and access performance measurements per QoS flow (`apmqf`: the performance measurement
+function of the UE can perform them). -/
+@[req "REQ-24501-6.4.1.2-064" "REQ-24501-6.4.1.2-083" "REQ-24501-6.4.1.2-084"]
+theorem buildRequest_capabilityBits {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) :
+    ∃ c c4 o, r.capability = some c ∧ c.ext = some (c4, o) ∧ c.tpmic = p.tpmic ∧
+      c4.sdnaepc = p.sdnaepc ∧ c4.apmqf = p.apmqf := by
+  rw [(buildRequest_ies h).2.2.1]
+  exact ⟨_, _, _, rfl, rfl, rfl, rfl, rfl⟩
+
+/-! ## UL NAS TRANSPORT parameters and EPCO -/
+
+/-- The parameters that go with the request, and its EPCO, are the computed ones. -/
+theorem buildRequest_params {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) :
+    info e i p = some r.info ∧
+      r.epco = epco i p ((sessionType i p).getD p.chosenType) := by
+  unfold buildRequest at h
+  split at h
+  · split at h
+    · rename_i _ _ _ hinf
+      simp only [Option.some.injEq] at h
+      subst h
+      exact ⟨hinf, rfl⟩
+    · simp at h
+  · simp at h
+
+/-- The parameters of a built request, field by field. -/
+theorem buildRequest_info {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) :
+    ∃ n, (if i.kind.isExisting then p.storedId else allocId e) = some n ∧
+      r.info.psi = some ⟨n.toUInt8⟩ ∧
+      r.info.snssai = (if i.emergency || p.onboarding then none
+        else if i.kind.isExisting then p.storedSnssai else p.chosenSnssai) ∧
+      r.info.requestType = some (requestType i) ∧
+      r.info.maInfo = (if i.kind == .maUpgrade then some .networkUpgradeAllowed else none) := by
+  have hi := (buildRequest_params h).1
+  unfold info at hi
+  cases hn : (if i.kind.isExisting then p.storedId else allocId e) with
+  | none => simp [hn] at hi
+  | some n =>
+    simp only [hn, Option.map_some, Option.some.injEq] at hi
+    refine ⟨n, rfl, ?_⟩
+    rw [← hi]
+    exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- For an existing PDU session or PDN connection (handover, transfer, user-plane resources over
+the other access of an MA PDU session) the PDU session ID of the message and of the UL NAS
+TRANSPORT message is the stored one. -/
+@[req "REQ-24501-6.4.1.2-044" "REQ-24501-6.4.1.2-059"]
+theorem buildRequest_storedId {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hk : i.kind.isExisting = true) :
+    ∃ n, p.storedId = some n ∧ r.info.psi = some ⟨n.toUInt8⟩ := by
+  obtain ⟨n, hn, hp, _⟩ := buildRequest_info h
+  rw [hk] at hn
+  exact ⟨n, hn, hp⟩
+
+/-- For an existing non-emergency PDU session the S-NSSAI of the UL NAS TRANSPORT message is the
+stored one (no S-NSSAI is sent when registered for onboarding services). -/
+@[req "REQ-24501-6.4.1.2-045" "REQ-24501-6.4.1.2-060"]
+theorem buildRequest_storedSnssai {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hk : i.kind.isExisting = true)
+    (he : i.emergency = false) (ho : p.onboarding = false) :
+    r.info.snssai = p.storedSnssai := by
+  obtain ⟨_, _, _, hs, _⟩ := buildRequest_info h
+  simp [hs, hk, he, ho]
+
+/-- A PDU session that the network may upgrade to an MA PDU session: "MA PDU session network
+upgrade is allowed" and the request type "initial request". -/
+@[req "REQ-24501-6.4.1.2-050"]
+theorem buildRequest_maUpgrade {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hk : i.kind = .maUpgrade) :
+    r.info.maInfo = some .networkUpgradeAllowed ∧ r.info.requestType = some .initialRequest := by
+  obtain ⟨_, _, _, _, ht, hm⟩ := buildRequest_info h
+  obtain ⟨kind, em, _⟩ := i
+  subst hk
+  cases em <;> simp_all [requestType]
+
+/-- A new MA PDU session, and user-plane resources of an MA PDU session, are requested with the
+request type "MA PDU request". -/
+@[req "REQ-24501-6.4.1.2-053" "REQ-24501-6.4.1.2-058"]
+theorem buildRequest_maRequest {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r)
+    (hk : i.kind = .maNew ∨ i.kind = .maOtherAccess ∨ i.kind = .maEpsTransfer) :
+    r.info.requestType = some .maPduRequest := by
+  obtain ⟨_, _, _, _, ht, _⟩ := buildRequest_info h
+  obtain ⟨kind, em, _⟩ := i
+  rcases hk with hk | hk | hk <;> subst hk <;> cases em <;> simp_all [requestType]
+
+/-- A new MA PDU session of a UE that supports a PDN connection as user-plane resource: the EPCO
+carries the ATSSS request parameter. -/
+@[req "REQ-24501-6.4.1.2-075"]
+theorem buildRequest_atsssRequest {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hk : i.kind = .maNew) (hs : p.supportsPdnAsMaUp = true) :
+    .atsssRequest ∈ r.epco := by
+  rw [(buildRequest_params h).2]
+  simp [epco, hk, hs]
+
+/-- A UE supporting 3GPP PS data off reports its status in the EPCO, except when it transfers a
+PDU session from non-3GPP to 3GPP access and when it establishes user-plane resources over the
+other access of an MA PDU session. -/
+@[req "REQ-24501-6.4.1.2-077"]
+theorem buildRequest_psDataOff {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hs : p.psDataOffSupported = true)
+    (hm : i.kind ≠ .maOtherAccess) (ht : ¬(i.kind = .handover ∧ i.access = .threeGpp)) :
+    .psDataOffStatus p.psDataOffActivated ∈ r.epco := by
+  rw [(buildRequest_params h).2]
+  obtain ⟨kind, _, access⟩ := i
+  cases kind <;> cases access <;> simp_all [epco]
+
+/-- A UE supporting Reliable Data Service, or DNS over (D)TLS, includes the indicator in the EPCO
+(with the DNS server security protocol support if it chooses to give it). -/
+@[req "REQ-24501-6.4.1.2-078" "REQ-24501-6.4.1.2-079"]
+theorem buildRequest_rdsDnsTls {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) :
+    (p.rds = true → .rdsRequest ∈ r.epco) ∧
+      (p.dnsTls = true → .dnsSecurityInfoIndicator p.dnsTlsProtocols ∈ r.epco) := by
+  rw [(buildRequest_params h).2]
+  constructor <;> intro hs <;> simp [epco, hs]
+
+/-! ## Further refusals -/
+
+/-- No request for another emergency PDU session; the transfer of the existing one is not refused
+for this reason. -/
+@[req "REQ-24501-6.4.1.2-041"]
+theorem buildRequest_secondEmergency {e : Env} {i : Intent} {p : Params}
+    (he : i.emergency = true) (h : e.hasEmergencyPdu = true) :
+    (i.kind.isExisting = false → buildRequest e i p = none) ∧
+      (i.kind.isExisting = true → .secondEmergency ∉ refusals e i) := by
+  constructor
+  · intro hk
+    exact buildRequest_refused (r := .secondEmergency)
+      (by rw [mem_refusals]; simp [conds, he, h, hk])
+  · intro hk
+    rw [mem_refusals]; simp [conds, hk]
+
+/-- No handover of a non-emergency PDU session to an access whose allowed NSSAI does not include
+its S-NSSAI (for 3GPP access, an S-NSSAI of the partially allowed NSSAI is a separate case). -/
+@[req "REQ-24501-6.4.1.2-046" "REQ-24501-6.4.1.2-047"]
+theorem buildRequest_snssaiNotAllowed {e : Env} {i : Intent} {p : Params}
+    (hk : i.kind = .handover) (he : i.emergency = false)
+    (ha : e.snssaiAllowed i.access = false)
+    (hpa : i.access = .threeGpp → e.snssaiPartial3gpp = false) : buildRequest e i p = none := by
+  refine buildRequest_refused (r := .snssaiNotAllowedForTarget) ?_
+  rw [mem_refusals]
+  obtain ⟨kind, em, access⟩ := i
+  cases access <;> simp_all [conds]
+
+/-- In a network that does not support ATSSS the UE requests no new MA PDU session, no upgrade of
+a PDU session to one and no user-plane resources of one. -/
+@[req "REQ-24501-6.4.1.2-051" "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-076"]
+theorem buildRequest_noAtsss {e : Env} {i : Intent} {p : Params}
+    (hk : i.kind.isMa = true) (h : e.atsssSupported = false) : buildRequest e i p = none :=
+  buildRequest_refused (ma_refused hk h)
+
+/-- A new MA PDU session of a UE registered over both accesses in the same PLMN: the S-NSSAI of the
+UL NAS TRANSPORT message is in the allowed NSSAIs of both accesses. -/
+@[req "REQ-24501-6.4.1.2-055"]
+theorem buildRequest_maSnssai {e : Env} {i : Intent} {p : Params} {r : Request}
+    (bothAccesses : Bool) (allowed3gpp allowedNon3gpp : List SNssai)
+    (hm : e.maSnssaiNotInBoth = (bothAccesses &&
+      p.chosenSnssai.any fun s => !(allowed3gpp.contains s && allowedNon3gpp.contains s)))
+    (h : buildRequest e i p = some r) (hk : i.kind = .maNew) (hb : bothAccesses = true)
+    {s : SNssai} (hs : r.info.snssai = some s) :
+    s ∈ allowed3gpp ∧ s ∈ allowedNon3gpp := by
+  have hc : p.chosenSnssai = some s := by
+    obtain ⟨_, _, _, hsn, _⟩ := buildRequest_info h
+    rw [hsn, hk] at hs
+    simp only [Kind.isExisting, Bool.false_eq_true, ↓reduceIte] at hs
+    split at hs
+    · simp at hs
+    · exact hs
+  have hn : e.maSnssaiNotInBoth = false := by
+    cases hv : e.maSnssaiNotInBoth with
+    | false => rfl
+    | true =>
+      have : buildRequest e i p = none :=
+        buildRequest_refused (r := .maSnssaiNotInBoth)
+          (by rw [mem_refusals]; simp [conds, hk, hv])
+      rw [this] at h
+      simp at h
+  rw [hn, hb, hc] at hm
+  simpa using hm
+
 end FiveGLean.TS24501.SM.Est

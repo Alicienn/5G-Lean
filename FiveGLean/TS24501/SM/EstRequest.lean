@@ -167,7 +167,6 @@ def Request.pduId (r : Request) : Option Nat := r.info.psi.map (·.value.toNat)
 /-! ## The request type -/
 
 /-- The request type of the UL NAS TRANSPORT message (clause 6.4.1.2, bullet e). -/
-@[req "REQ-24501-6.4.1.2-053" "REQ-24501-6.4.1.2-058"]
 def requestType (i : Intent) : RequestType :=
   match i.kind, i.emergency with
   | .new, false | .maUpgrade, _ => .initialRequest
@@ -264,8 +263,7 @@ theorem chooseDnn_none (c : DnnCtx) (h : c.matchingNonDefault = none) (h1 : c.co
 
 /-- The S-NSSAI and DNN of the UL NAS TRANSPORT message: none for an emergency PDU session or when
 registered for onboarding services; the stored ones for an existing PDU session. -/
-@[req "REQ-24501-6.4.1.2-106" "REQ-24501-6.4.1.2-044" "REQ-24501-6.4.1.2-045"
-  "REQ-24501-6.4.1.2-059" "REQ-24501-6.4.1.2-060" "REQ-24501-6.4.1.2-050"]
+@[req "REQ-24501-6.4.1.2-106"]
 def info (e : Env) (i : Intent) (p : Params) : Option PduSessionInfo :=
   let idOpt : Option Nat := if i.kind.isExisting then p.storedId else allocId e
   idOpt.map fun n =>
@@ -293,9 +291,7 @@ def isIpOrEth : PduSessionType → Bool
 def maCaps (i : Intent) : Bool := i.kind.isMa
 
 /-- The 5GSM capability IE of the request. -/
-@[req "REQ-24501-6.4.1.2-039"
-  "REQ-24501-6.4.1.2-061" "REQ-24501-6.4.1.2-062" "REQ-24501-6.4.1.2-063" "REQ-24501-6.4.1.2-064"
-  "REQ-24501-6.4.1.2-083" "REQ-24501-6.4.1.2-084" "REQ-24501-6.4.1.2-085"]
+@[req "REQ-24501-6.4.1.2-085"]
 def capability (i : Intent) (p : Params) (ty : PduSessionType) : Capability5GSM :=
   let ma := maCaps i
   { tpmic := p.tpmic
@@ -317,8 +313,7 @@ def maxPf (p : Params) (ty : PduSessionType) : Option MaxPacketFilters :=
 
 /-- The Extended protocol configuration options of the request: each supported feature adds its
 indicator (clause 6.4.1.2). -/
-@[req "REQ-24501-6.4.1.2-075" "REQ-24501-6.4.1.2-077" "REQ-24501-6.4.1.2-078" "REQ-24501-6.4.1.2-079"
-  "REQ-24501-6.4.1.2-086" "REQ-24501-6.4.1.2-087" "REQ-24501-6.4.1.2-088" "REQ-24501-6.4.1.2-090"
+@[req "REQ-24501-6.4.1.2-086" "REQ-24501-6.4.1.2-087" "REQ-24501-6.4.1.2-088" "REQ-24501-6.4.1.2-090"
   "REQ-24501-6.4.1.2-091" "REQ-24501-6.4.1.2-092" "REQ-24501-6.4.1.2-093" "REQ-24501-6.4.1.2-097"
   "REQ-24501-6.4.1.2-100" "REQ-24501-6.4.1.2-101" "REQ-24501-6.4.1.2-102"]
 def epco (i : Intent) (p : Params) (ty : PduSessionType) : List EpcoItem :=
