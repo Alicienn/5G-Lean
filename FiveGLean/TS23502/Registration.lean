@@ -473,7 +473,6 @@ def ueUnavailabilityInfo (satelliteDiscontinuous unavailabilityEvent : Bool)
   if satelliteDiscontinuous || unavailabilityEvent then some info else none
 
 /-- The PEI a UE puts in an Emergency Registration Request, when it holds one. -/
-@[req "REQ-23502-4.2.2.2.2-062"]
 def ueEmergencyPei (regType : RegType) (pei : Option Nat) : Option Nat :=
   if regType == .emergency then pei else none
 
@@ -1521,15 +1520,16 @@ def amfSelectUnavailabilityResponse (cfg : RegAmfConfig) (s : RegAmfState)
     | none => s.unavailability
   (support, stored)
 
-/-- The unavailability period the AMF determined itself for NR satellite discontinuous
-coverage and provides at an initial registration, when both ends support the feature. -/
+/-- The unavailability period the AMF may provide at an initial registration for NR satellite
+discontinuous coverage, when both ends support the feature. `determined` is what the AMF
+chooses to provide. -/
 @[req "REQ-23502-4.2.2.2.2-140"]
 def amfSatelliteUnavailability (cfg : RegAmfConfig) (req : RegRequest)
-    (discontinuousCoverage : Bool) (determined : RegUnavailabilityInfo) :
+    (discontinuousCoverage : Bool) (determined : Option RegUnavailabilityInfo) :
     Option RegUnavailabilityInfo :=
   if req.ueMmCap.unavailabilityPeriod && cfg.unavailabilityPeriodSupported &&
       discontinuousCoverage && req.regType == .initial
-  then some determined else none
+  then determined else none
 
 /-- Determine Periodic Registration Update timer based on Unavailability Period Duration
 when indicated by the UE. -/

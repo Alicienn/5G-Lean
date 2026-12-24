@@ -648,6 +648,14 @@ def buildCpAssocSetupReq (s : SessionProcState) (retentionInfo : Option SessionR
      retentionInfo := retentionInfo
      smfSetId := if s.features.mpas then s.smfSetId else none }, s')
 
+/-- Under MPAS each SMF's own Association Setup Request gives its Node ID and its SMF Set ID. -/
+@[req "REQ-29244-5.22.3-001"]
+theorem buildCpAssocSetupReq_mpas_ids (s : SessionProcState) (ri : Option SessionRetentionInfo)
+    (h : s.features.mpas = true) :
+    (buildCpAssocSetupReq s ri).1.nodeId = s.nodeId ∧
+      (buildCpAssocSetupReq s ri).1.smfSetId = s.smfSetId := by
+  simp [buildCpAssocSetupReq, h]
+
 /-- CP-initiated Association Setup Request optionally carries Session Retention Information. -/
 theorem buildCpAssocSetupReq_retention (s : SessionProcState)
     (ri : Option SessionRetentionInfo) :
@@ -926,6 +934,11 @@ structure AssocUpdateRespMsg where
 def mutualEpfar (s : SessionProcState) (a : SessionAssocRecord) : Bool :=
   s.features.epfar && a.peerFeatures.epfar
 
+/-- An SMF of an SMF set that uses MPAS releases with EPFAR only the last association between the
+UP function and any SMF of the set. -/
+@[req "REQ-29244-5.18.1-012"]
+def epfarAllowed (mpas lastAssociation : Bool) : Bool := !mpas || lastAssociation
+
 /-- Check whether both peers have advertised PSUCC support for the association. -/
 def mutualPsucc (s : SessionProcState) (a : SessionAssocRecord) : Bool :=
   s.features.psucc && a.peerFeatures.psucc
@@ -935,15 +948,18 @@ def mutualBundling (s : SessionProcState) (a : SessionAssocRecord) : Bool :=
   s.features.bundling && a.peerFeatures.bundling
 
 /-- Build a CP-initiated PFCP Association Update Request, optionally setting the
-EPFAR release preparation start flag. -/
-@[req "REQ-29244-6.2.7.2.1-001" "REQ-29244-6.2.7.1-001" "REQ-29244-7.4.4.3-001"]
-def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId)
+EPFAR release preparation start flag. `otherSetAssoc` says that another SMF of the SMF set still
+has an association with that UP function. -/
+@[req "REQ-29244-6.2.7.2.1-001" "REQ-29244-6.2.7.1-001" "REQ-29244-7.4.4.3-001"
+  "REQ-29244-5.18.1-002"]
+def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId) (otherSetAssoc : Bool)
     (newFeatures : Option SessFeatures := none) (releasePrepStart : Bool := false) :
     Option (AssocUpdateReqMsg × SessionProcState) :=
   match assocLookup s.associations upPeer with
   | none => none
   | some a =>
-    let epfarFlag := releasePrepStart && mutualEpfar s a
+    let epfarFlag := releasePrepStart && mutualEpfar s a &&
+      epfarAllowed (s.features.mpas && a.peerFeatures.mpas) (!otherSetAssoc)
     let (seq, s') := s.allocSeq
     let hdr : Header := { messageType := msgTypeAssocUpdateReq, seid := none, sequence := seq }
     some ({ header := hdr
@@ -954,7 +970,7 @@ def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId)
 /-- Build a UP-initiated PFCP Association Update Request (for feature changes,
 graceful release request, EPFAR release preparation start, or URSS). The URSS flag is
 only set once no usage report is pending for any PFCP session of that peer. -/
-@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002"]
+@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002" "REQ-29244-5.18.1-002"]
 def buildUpAssocUpdateReq (s : SessionProcState) (cpPeer : NodeId)
     (requestRelease : Bool := false)
     (gracefulReleasePeriod : Option Nat := none)
@@ -2275,7 +2291,7 @@ theorem assocUpdate_either_side (sUp sCp : SessionProcState) (cpPeer upPeer : No
     (hb : assocLookup sCp.associations upPeer = some b) (f : SessFeatures) :
     (buildUpAssocUpdateReq sUp cpPeer (newFeatures := some f)).map (·.1.features) =
         some (some f) ∧
-      (buildCpAssocUpdateReq sCp upPeer (newFeatures := some f)).map (·.1.features) =
+      (buildCpAssocUpdateReq sCp upPeer false (newFeatures := some f)).map (·.1.features) =
         some (some f) := by
   simp [buildUpAssocUpdateReq, buildCpAssocUpdateReq, ha, hb]
 
@@ -2331,7 +2347,19 @@ theorem up_assoc_release_mpas_preserves_sessions (s : SessionProcState)
     simp only [Function.comp]
     split <;> rfl
 
+/-- Under MPAS the UP function moves every session of the released SMF to the remaining
+association of the SMF set. -/
+@[req "REQ-29244-5.22.3-011"]
+theorem up_assoc_release_mpas_moves_sessions (s : SessionProcState)
+    (req : AssocReleaseReqMsg) (next : NodeId)
+    (hmpas : smfSetSuccessor s req.nodeId = some next)
+    (p : Seid × SessionContext) (hp : p ∈ s.sessions) (hpeer : p.2.peer = req.nodeId) :
+    (p.1, { p.2 with peer := next }) ∈ (handleUpAssocReleaseReq s req).1.sessions := by
+  simp only [handleUpAssocReleaseReq, hmpas]
+  exact List.mem_map.mpr ⟨p, hp, by simp [hpeer]⟩
+
 /-- Otherwise UP Association Release deletes all the sessions of the released peer. -/
+@[req "REQ-29244-5.22.3-012"]
 theorem up_assoc_release_deletes_sessions (s : SessionProcState)
     (req : AssocReleaseReqMsg)
     (hnompas : smfSetSuccessor s req.nodeId = none) :
@@ -2352,7 +2380,7 @@ theorem cp_assoc_release_resp_mpas (s : SessionProcState) (resp : AssocReleaseRe
 
 /-- The SMF and the UPF keep the sessions served over an association released under MPAS while
 another association of the SMF set remains. -/
-@[req "REQ-29244-6.2.8.1-004"]
+@[req "REQ-29244-6.2.8.1-004" "REQ-29244-5.22.3-010"]
 theorem mpas_release_keeps_sessions (sCp sUp : SessionProcState) (resp : AssocReleaseRespMsg)
     (req : AssocReleaseReqMsg) (other : Bool) (next : NodeId)
     (hsuc : resp.cause = .requestAccepted)
@@ -2633,9 +2661,10 @@ theorem supportsAssocSetupInitiator_cp_always (f : SessFeatures) :
 @[req "REQ-29244-6.2.7.2.1-001"]
 theorem buildCpAssocUpdateReq_epfar_gate (s : SessionProcState) (peer : NodeId)
     (a : SessionAssocRecord) (h : assocLookup s.associations peer = some a)
-    (f : Option SessFeatures) (prep : Bool) :
-    ∃ req s', buildCpAssocUpdateReq s peer f prep = some (req, s') ∧
-      req.releasePrepStart = (prep && mutualEpfar s a) := by
+    (f : Option SessFeatures) (prep other : Bool) :
+    ∃ req s', buildCpAssocUpdateReq s peer other f prep = some (req, s') ∧
+      req.releasePrepStart = (prep && mutualEpfar s a &&
+        epfarAllowed (s.features.mpas && a.peerFeatures.mpas) (!other)) := by
   simp [buildCpAssocUpdateReq, h]
 
 /-- UP Association Update rejects an unknown CP peer and leaves state unchanged. -/

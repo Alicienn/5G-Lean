@@ -297,8 +297,6 @@ def maxFilters (f : CmdFacts) (ty : FiveGLean.TS24501.IE.Sm.PduSessionType) (ie 
 first (network-requested) modification upon the change to N1 mode, "required" if the session needs
 to be always-on, "not allowed" if it must not be and the UE asked for it, absent if it must not be
 and the UE did not ask; a QoS flow for URLLC forces "required" unless it was already provided. -/
-@[req "REQ-24501-6.3.2.2-027" "REQ-24501-6.3.2.2-029" "REQ-24501-6.3.2.2-030"
-  "REQ-24501-6.3.2.2-033"]
 def alwaysOnInd (f : CmdFacts) : Option AlwaysOn :=
   if f.urllcFlow && !f.alwaysOnRequiredBefore then some .required
   else if f.firstUeModAfterS1 then
@@ -312,7 +310,7 @@ def integrityRatesForLifetime (f : CmdFacts) : Bool := f.firstUeModAfterS1
 
 /-- The 5GSM cause and the Alternative S-NSSAI IE (SSC mode 3 reactivation, and retention of the
 PDU session with replaced S-NSSAI). -/
-@[req "REQ-24501-6.3.2.2-050" "REQ-24501-6.3.2.2-073" "REQ-24501-8.3.9.18-001"]
+@[req "REQ-24501-8.3.9.18-001"]
 def reactivation (f : CmdFacts) : Option Nat × Option AltSnssai :=
   let alt := if f.snssaiReplace then some (if f.replacedAvailable then AltSnssai.replaced
                 else AltSnssai.alternative) else none
@@ -335,8 +333,7 @@ def slaaContainer (f : CmdFacts) : Option Slaa :=
   else none
 
 /-- The Extended protocol configuration options of the command. -/
-@[req "REQ-24501-6.3.2.2-031" "REQ-24501-6.3.2.2-032" "REQ-24501-6.3.2.2-059"
-  "REQ-24501-6.3.2.2-065"]
+@[req "REQ-24501-6.3.2.2-059" "REQ-24501-6.3.2.2-065"]
 def epcoOf (f : CmdFacts) (cause : Option Nat) : Epco where
   edcAllowed := f.firstUeModAfterS1 && f.ueEdc && f.edcAllowed && !f.edcRequired
   edcRequired := f.firstUeModAfterS1 && f.ueEdc && f.edcRequired

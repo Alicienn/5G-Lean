@@ -203,6 +203,20 @@ theorem ue_response_needs_separation_bit (usim : Usim) (rand autn snn r kA kS : 
 @[req "REQ-33501-6.1.3.2.0-022" "REQ-33501-6.1.3.2.0-023" "REQ-33501-6.1.3.2.2-002" "REQ-33501-6.1.3.2.2-003"]
 def seafCheck (av : SeAv) (resStar : Octets) : Bool := hresStar av.rand resStar == av.hxresStar
 
+/-- The serving network that a UE authenticates to. -/
+structure ServingNetwork where
+  snId : String
+
+/-- A 5G AKA challenge between a UE and the serving network it authenticates to: the AUSF
+sends the authentication data to the SEAF of that network, and the SEAF and the UE each build
+the serving network name from that network's SN Id. -/
+@[req "REQ-33501-6.1.1.4.2-003" "REQ-33501-6.1.1.4.3-003"]
+def challengeWith (network : ServingNetwork) (usim : Usim) (rand autn res ck ik supi : Octets) :
+    SeAv × UeAnswer :=
+  let atSeaf := utf8 (seafServingNetworkName network.snId)
+  let se := (ausfChallenge (udmHeAv rand autn res ck ik atSeaf) atSeaf supi true).1
+  (se, ueAuthenticate usim se.rand se.autn (utf8 (ueServingNetworkName network.snId)))
+
 /-- The Nausf_UEAuthentication_Authenticate Request that confirms a 5G AKA
 authentication. -/
 structure NausfConfirmRequest where
@@ -452,7 +466,6 @@ structure UeKausf where
   pending : Option Octets := none
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.1.3.2.0-038" "REQ-33501-6.2.2.2-009"]
 def UeKausf.onSecurityModeCommand (valid : Bool) (s : UeKausf) : UeKausf :=
   match valid, s.pending with
   | true, some k => { latest := some k, pending := none }
@@ -469,7 +482,6 @@ def amfStartsSmc (c : Option AmfContext) : Bool := c.isSome
 
 /-- The AMF starts NAS security mode control exactly after a successful authentication with a
 known SUPI. -/
-@[req "REQ-33501-6.1.3.2.0-037"]
 theorem smc_iff_authenticated (ksi : Nat) (abba : Octets) (known : Option Octets)
     (c : Confirmation) :
     amfStartsSmc (seafHandOver ksi abba known c) = true ↔

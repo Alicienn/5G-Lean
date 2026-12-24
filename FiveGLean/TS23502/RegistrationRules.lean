@@ -143,6 +143,12 @@ def amfDeterminePlmnAtLocation (nrSatelliteAccess verifies : Bool) (ueLocation :
 def amfContinuesAfterUdm (regType : RegType) (udmSucceeded : Bool) : Bool :=
   udmSucceeded || regType == .emergency
 
+/-- Whether the AMF runs the Identity Request for the PEI: not when the old AMF gave it, nor
+when the UE chose to include it in its request, as it may in an Emergency Registration. -/
+@[req "REQ-23502-4.2.2.2.2-062"]
+def amfRetrievesPei (req : RegRequest) (oldAmfPei : Option Nat) : Bool :=
+  req.pei.isNone && oldAmfPei.isNone
+
 /-- When the AMF decides to steer the UE to EPS, it does so by rejecting the request. -/
 @[req "REQ-23502-4.2.2.2.2-128"]
 theorem amfRejectReason_steersToEps (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
