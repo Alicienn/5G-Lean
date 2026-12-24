@@ -43,7 +43,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.11 | 6/6 | `reconfEffect` |
 | 5.12 | 65/65 | `resetActions`, `slResetActions` |
 | 5.14 | 9/9 | `gapBehavior` |
-| 5.15.1 | 65/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleRaBwps`, `uiReportIndicationAllowed` |
+| 5.15.1 | 59/66 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleUlBwp`, `redCapIdleDlBwp`, `lbtHandle`, `type1ReinitOnBwp`, `uiReportIndicationAllowed` |
 | 5.16 | 1/1 | `sulSwitchGrantIgnored` |
 | 5.17 | 28/28 | `bfrHandle`, `bfrHandleIfConfigured`, `onBfi`, `bfrCeDecisionOneSet`, `bfrCeDecisionTwoSets` |
 
@@ -57,7 +57,7 @@ Not modelled (unlinked requirements):
 - 5.3.1: the SPS activation timing (clause 5.8, UL/DL configured assignments are in another worker's scope), the BCCH, MCCH and MTCH reading may-rules.
 - 5.12: the second half of the Sidelink-specific reset (PC5-RRC connection).
 - 5.13: the sidelink LCID rules (SL-SCH).
-- 5.15.1 (rest): the RedCap BWP selection for RRC_IDLE/INACTIVE (5.15.1-060 to 065), the CSI-report related rules; 5.15.2 (sidelink BWP) entirely.
+- 5.15.1 (rest): REQ-38321-5.15.1-003, 040, 048, 049, 055, 060 and 066; 5.15.2 (sidelink BWP) entirely.
 - 5.17 (rest): the per-SCell and per-set parametrization of the scheduling requests is the caller's. The trigger guard (BFR triggered and not cancelled, candidate beam evaluation completed, SpCell single-set case) is `bfrCeTriggered` and `bfrCeActions`.
 - Optional behaviour: stopping `ra-ResponseWindow` after a successful RAR is a "may" in the specification; the model always stops it (no effect on the outcome).
 - 5.8 (transmission without dynamic scheduling), 5.18 and later clauses: out of this sheet.

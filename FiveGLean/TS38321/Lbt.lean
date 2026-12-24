@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.RestCommon
 import FiveGLean.TS38321.UlCommon
+import FiveGLean.TS38321.Bwp
 
 /-!
 # TS 38.321 clause 5.21: LBT operation (consistent LBT failure recovery)
@@ -68,6 +69,9 @@ structure LbtState where
 inductive LbtInput where
   /-- LBT failure indication from the lower layers. -/
   | lbtFailure
+  /-- The UL BWP `bwp` of the cell becomes the active one, under the conditions `c` of
+  clause 5.15.1. -/
+  | bwpActivated (bwp : Nat) (c : BwpCond)
   /-- `lbt-FailureDetectionTimer` or `lbt-FailureInstanceMaxCount` reconfigured by upper layers. -/
   | timerOrCountReconfigured
   /-- `lbt-FailureRecoveryConfig` reconfigured by upper layers for this Serving Cell. -/
@@ -148,6 +152,10 @@ theorem lbtOnFailure_state (cfg : LbtConfig) (s : LbtState) (h : cfg.maxCount �
 def lbtHandle (cfg : LbtConfig) (_ : TCtx LbtTimer) (s : LbtState) :
     TEvent LbtInput LbtTimer → LbtState × List (TimerCmd LbtTimer) × List LbtOutput
   | .input .lbtFailure => lbtOnFailure cfg s
+  | .input (.bwpActivated bwp c) =>
+    if c.isActive then
+      ({ s with counter := 0, activeBwp := bwp }, [.stop .lbtFailureDetectionTimer], [])
+    else ({ s with activeBwp := bwp }, [], [])
   | .input .timerOrCountReconfigured => ({ s with counter := 0 }, [], [])
   | .input .recoveryConfigReconfigured => (s.cancelAll, [], [])
   | .input .raSuccess => if cfg.spCell then (s.cancelAll, [], []) else (s, [], [])
@@ -191,6 +199,11 @@ theorem lbtHandle_bounded (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)
   | input i =>
     cases i with
     | lbtFailure => exact lbtOnFailure_bounded cfg s h
+    | bwpActivated bwp c =>
+      unfold lbtHandle
+      by_cases hc : c.isActive = true
+      · simp only [hc, ite_true, LbtState.Bounded]; intro h2; omega
+      · simp only [hc]; exact h
     | timerOrCountReconfigured => simp [lbtHandle, LbtState.Bounded]; omega
     | recoveryConfigReconfigured => simp only [lbtHandle]; exact s.cancelAll_bounded cfg h hpos
     | raSuccess =>
@@ -230,6 +243,25 @@ theorem lbtHandle_failure_triggers (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : 
       s.activeBwp ∈ (lbtHandle cfg ctx s (.input .lbtFailure)).1.triggered := by
   refine ⟨?_, (lbtOnFailure_state cfg s h).2⟩
   simp [lbtHandle, lbtOnFailure, h]
+
+/-- A BWP is activated, its Serving Cell has not the dormant BWP as active DL BWP and is not
+the PSCell of a deactivated SCG, with `lbt-FailureRecoveryConfig` configured (the entity
+exists): `lbt-FailureDetectionTimer` is stopped, `LBT_COUNTER` is set to 0 and the LBT failure
+indications that follow are counted. -/
+@[req "REQ-38321-5.15.1-013" "REQ-38321-5.15.1-014" "REQ-38321-5.15.1-015"]
+theorem lbtHandle_bwpActivated (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState) (bwp : Nat)
+    (c : BwpCond) (h : c.isActive = true) :
+    let r := lbtHandle cfg ctx s (.input (.bwpActivated bwp c))
+    r.2.1 = [.stop .lbtFailureDetectionTimer] ∧ r.1.counter = 0 ∧
+      (lbtHandle cfg ctx r.1 (.input .lbtFailure)).1.counter = 1 := by
+  have hn : (lbtOnFailure cfg { s with counter := 0, activeBwp := bwp }).1.counter = 1 := by
+    unfold lbtOnFailure
+    by_cases hm : cfg.maxCount ≤ 1
+    · simp only [Nat.zero_add, hm, ite_true]
+      exact (lbtRecover_fields cfg _).1
+    · simp [hm]
+  simp only [lbtHandle, h, ite_true]
+  exact ⟨trivial, trivial, hn⟩
 
 /-- Below the maximum an indication only counts and restarts the timer. -/
 theorem lbtHandle_failure_below (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)

@@ -140,7 +140,6 @@ channel `j` (`chs` is the state before the arrival, `j` included with no
 data): `j` belongs to an LCG and either has a higher priority than every
 channel (of an LCG) that has data, or no channel of an LCG has data (AMB-9704
 on "any logical channel"). -/
-@[req "REQ-38321-5.4.5-003" "REQ-38321-5.4.5-004" "REQ-38321-5.4.5-005"]
 def regularTrigger (chs : List BsrLch) (j : BsrLch) : Bool :=
   j.lcg.isSome &&
     (chs.all fun c => !c.buffered || decide (j.priority < c.priority))
@@ -205,7 +204,6 @@ def BsrSizes.default : BsrSizes
 
 /-- Format of a regular or periodic BSR (5.4.5), for an entity without
 `logicalChannelGroupIAB-Ext`. -/
-@[req "REQ-38321-5.4.5-010" "REQ-38321-5.4.5-011" "REQ-38321-5.4.5-012" "REQ-38321-5.4.5-013"]
 def chooseRegular (lcgs : List LcgData) : BsrFormat :=
   if lcgs.any (fun l => l.additionalTable && inRefinedRange l.bytes) then .refinedLong
   else if 1 < lcgs.length then .long
@@ -215,13 +213,11 @@ def chooseRegular (lcgs : List LcgData) : BsrFormat :=
 
 /-- Format of a regular or periodic BSR for an entity with
 `logicalChannelGroupIAB-Ext`; `maxLcgId` is the highest configured LCG id. -/
-@[req "REQ-38321-5.4.5-015" "REQ-38321-5.4.5-016" "REQ-38321-5.4.5-017"]
 def chooseRegularIab (lcgs : List LcgData) (maxLcgId : Nat) : BsrFormat :=
   if 1 < lcgs.length then (if maxLcgId ≤ 7 then .long else .extendedLong) else .extendedShort
 
 /-- Format of a padding BSR (non-IAB entity); `none` if the padding does not
 fit any BSR. -/
-@[req "REQ-38321-5.4.5-021" "REQ-38321-5.4.5-022" "REQ-38321-5.4.5-023"]
 def choosePadding (sz : BsrSizes) (padBits : Nat) (lcgs : List LcgData) : Option BsrFormat :=
   let n := lcgs.length
   if sz .short 0 ≤ padBits ∧ padBits < sz .long n then
@@ -234,7 +230,6 @@ def choosePadding (sz : BsrSizes) (padBits : Nat) (lcgs : List LcgData) : Option
   else none
 
 /-- Format of a padding BSR (entity with `logicalChannelGroupIAB-Ext`). -/
-@[req "REQ-38321-5.4.5-027" "REQ-38321-5.4.5-028"]
 def choosePaddingIab (sz : BsrSizes) (padBits : Nat) (lcgs : List LcgData) : Option BsrFormat :=
   let n := lcgs.length
   if sz .extendedShort 0 ≤ padBits ∧ padBits < sz .extendedLong n then
@@ -294,6 +289,8 @@ structure BsrState where
   /-- Number of padding bits of the MAC PDU that triggered the Padding BSR. -/
   padBits : Nat := 0
   sdt : Bool := false
+  /-- The cell group of the entity is activated (not a deactivated SCG). -/
+  cgActivated : Bool := true
   deriving Repr
 
 /-- Inputs of the procedure. -/
@@ -302,6 +299,9 @@ inductive BsrInput where
   | setData (id n : Nat)
   /-- An SDT procedure starts or ends (5.27). -/
   | setSdt (b : Bool)
+  /-- The cell group is activated or deactivated; no BSR is triggered while it is
+  deactivated. -/
+  | setCellGroup (activated : Bool)
   /-- Evaluate the pending BSRs against the UL-SCH resources: resources
   available for a new transmission, whether they accommodate the BSR MAC CE
   plus subheader after LCP, whether a configured grant is configured, whether
@@ -342,7 +342,6 @@ def lcgPrio (chs : List BsrLch) (g : Nat) : Nat :=
 BSR reports the LCG of the highest priority logical channel with data; a Long Truncated
 BSR reports the LCGs with data in decreasing order of the highest priority logical
 channel (with or without data) of each LCG, equal priorities in increasing LCG id. -/
-@[req "REQ-38321-5.4.5-019" "REQ-38321-5.4.5-020" "REQ-38321-5.4.5-025" "REQ-38321-5.4.5-026"]
 def paddingReport (sz : BsrSizes) (iab : Bool) (padBits : Nat) (chs : List BsrLch) :
     Option (BsrFormat × List Nat) :=
   let l := lcgData chs
@@ -353,18 +352,21 @@ def paddingReport (sz : BsrSizes) (iab : Bool) (padBits : Nat) (chs : List BsrLc
         (truncatedOrder (l.map fun g => (g.id, lcgPrio chs g.id))).map (·.1)
       | _ => l.map (·.id))
 
-/-- Which BSR the pending triggers ask for: regular and periodic BSRs have
-precedence over the padding BSR. -/
-def bsrFormat (cfg : BsrConfig) (s : BsrState) (padBits : Nat) : Option BsrFormat :=
+/-- What the pending triggers ask to report: the format and the LCGs. Regular and periodic
+BSRs have precedence over the padding BSR; they report all the LCGs with data. -/
+def bsrReport (cfg : BsrConfig) (s : BsrState) (padBits : Nat) :
+    Option (BsrFormat × List Nat) :=
   let l := lcgData s.chs
   if s.regular || s.periodic then
-    some (if cfg.iabExt then chooseRegularIab l cfg.maxLcgId else chooseRegular l)
-  else if s.padding then
-    (if cfg.iabExt then choosePaddingIab cfg.sizes padBits l else choosePadding cfg.sizes padBits l)
+    some (if cfg.iabExt then chooseRegularIab l cfg.maxLcgId else chooseRegular l, l.map (·.id))
+  else if s.padding then paddingReport cfg.sizes cfg.iabExt padBits s.chs
   else none
 
+/-- The format of the BSR that the pending triggers ask for. -/
+def bsrFormat (cfg : BsrConfig) (s : BsrState) (padBits : Nat) : Option BsrFormat :=
+  (bsrReport cfg s padBits).map (·.1)
+
 /-- Start the `logicalChannelSR-DelayTimer` for a regular BSR, or stop it. -/
-@[req "REQ-38321-5.4.5-007" "REQ-38321-5.4.5-008"]
 def srDelayCmds (cfg : BsrConfig) (sdt : Bool) (c : BsrLch) : List (TimerCmd BsrTimer) :=
   if c.logicalChannelSrDelayTimerApplied then
     (if sdt then (match cfg.sdtSrDelayTicks with | some v => [.start .srDelay v] | none => [])
@@ -385,7 +387,6 @@ def bsrGen (cfg : BsrConfig) (s : BsrState) (available accommodates : Bool) : Op
 
 /-- Timers to start after generating a BSR: `periodicBSR-Timer` unless every
 generated BSR is truncated, and `retxBSR-Timer`. -/
-@[req "REQ-38321-5.4.5-031" "REQ-38321-5.4.5-032"]
 def bsrGenCmds (cfg : BsrConfig) : Option BsrFormat → List (TimerCmd BsrTimer)
   | some f =>
     (match cfg.periodicTicks with
@@ -441,12 +442,13 @@ def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     | none => (s, [], [])
     | some c =>
       let s' := { s with chs := s.chs.map fun x => if x.id = id then { x with data := n } else x }
-      if c.data = 0 && 0 < n && regularTrigger s.chs c then
+      if s.cgActivated && c.data = 0 && 0 < n && regularTrigger s.chs c then
         ({ s' with regular := true, trigger := some id }, srDelayCmds cfg s.sdt c, [])
       else (s', [], [])
   | .input (.setSdt b) => ({ s with sdt := b }, [], [])
+  | .input (.setCellGroup activated) => ({ s with cgActivated := activated }, [], [])
   | .input (.padding padBits) =>
-    if cfg.sizes .short 0 ≤ padBits then ({ s with padding := true, padBits := padBits }, [], [])
+    if s.cgActivated && decide (cfg.sizes .short 0 ≤ padBits) then ({ s with padding := true, padBits := padBits }, [], [])
     else (s, [], [])
   | .input (.evaluate available accommodates cgConfigured mappingOk) =>
     let gen := bsrGen cfg s available accommodates
@@ -460,12 +462,13 @@ def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     let (s', out) := cancelIfDataFits s true false cancel
     (s', [], out)
   | .expiry .retx =>
-    if s.chs.any (·.buffered) then
+    if s.cgActivated && s.chs.any (·.buffered) then
       let top := (s.chs.filter (·.buffered)).mergeSort (fun a b => decide (a.priority ≤ b.priority))
       ({ s with regular := true, trigger := top.head?.map (·.id) },
         (match top.head? with | some c => srDelayCmds cfg s.sdt c | none => []), [])
     else (s, [], [])
-  | .expiry .periodic => ({ s with periodic := true }, [], [])
+  | .expiry .periodic =>
+    if s.cgActivated then ({ s with periodic := true }, [], []) else (s, [], [])
   | .expiry .srDelay => (s, [], [])
 
 /-- The BSR procedure as a timed machine. -/
@@ -491,7 +494,7 @@ theorem evaluate_regular_over_padding (cfg : BsrConfig) (s : BsrState) (p : Nat)
     (h : s.regular = true ∨ s.periodic = true) :
     bsrFormat cfg s p = some (if cfg.iabExt then chooseRegularIab (lcgData s.chs) cfg.maxLcgId
       else chooseRegular (lcgData s.chs)) := by
-  unfold bsrFormat
+  unfold bsrFormat bsrReport
   rcases h with h | h <;> simp [h]
 
 /-- After the transmission of a MAC PDU with a non-truncated BSR covering the last
@@ -507,16 +510,201 @@ theorem newDataGrant_restarts_retx (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : 
     (bsrHandle cfg ctx s (.input .newDataGrant)).2.1 = [.start .retx cfg.retxTicks] := rfl
 
 /-- Expiry of `periodicBSR-Timer` triggers a periodic BSR. -/
-theorem periodic_expiry_triggers (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
-    (bsrHandle cfg ctx s (.expiry .periodic)).1.periodic = true := rfl
+theorem periodic_expiry_triggers (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
+    (h : s.cgActivated = true) :
+    (bsrHandle cfg ctx s (.expiry .periodic)).1.periodic = true := by
+  simp [bsrHandle, h]
 
-/-- A data arrival for a channel that satisfies the trigger condition sets the
-regular BSR trigger. -/
-@[req "REQ-38321-5.4.5-003" "REQ-38321-5.4.5-004"]
+/-! ## The sentences of clause 5.4.5 about triggers, formats and timers
+
+Each theorem has the conditions of the sentences as hypotheses. -/
+
+/-- In an activated cell group, UL data becomes available for a channel `c` of an LCG, and
+either `c` has a higher priority than every channel holding data or no channel of an LCG
+holds data: a Regular BSR is triggered. -/
+@[req "REQ-38321-5.4.5-003" "REQ-38321-5.4.5-004" "REQ-38321-5.4.5-005"]
 theorem setData_triggers_regular (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
-    (c : BsrLch) (n : Nat) (hf : s.chs.find? (·.id = c.id) = some c) (h0 : c.data = 0)
-    (hn : 0 < n) (ht : regularTrigger s.chs c = true) :
-    (bsrHandle cfg ctx s (.input (.setData c.id n))).1.regular = true := by
-  simp [bsrHandle, hf, h0, hn, ht]
+    (c : BsrLch) (n : Nat) (hg : s.cgActivated = true)
+    (hf : s.chs.find? (·.id = c.id) = some c) (h0 : c.data = 0) (hn : 0 < n)
+    (hl : c.lcg.isSome = true)
+    (hp : (∀ x ∈ s.chs, x.buffered = true → c.priority < x.priority) ∨
+      (∀ x ∈ s.chs, x.buffered = false)) :
+    (bsrHandle cfg ctx s (.input (.setData c.id n))).1.regular = true ∧
+      (bsrHandle cfg ctx s (.input (.setData c.id n))).1.trigger = some c.id := by
+  have ht : regularTrigger s.chs c = true := by
+    rcases hp with hp | hp
+    · exact regular_when_higher_priority s.chs c hl hp
+    · exact regular_when_nothing_buffered s.chs c hl hp
+  simp [bsrHandle, hg, hf, h0, hn, ht]
+
+/-- A Regular BSR triggered for a channel with `logicalChannelSR-DelayTimerApplied` (re)starts
+the `logicalChannelSR-DelayTimer`, with the SDT value while an SDT procedure is ongoing; on
+both ways of triggering it, data arrival and expiry of `retxBSR-Timer`. -/
+@[req "REQ-38321-5.4.5-007" "REQ-38321-5.4.5-008"]
+theorem regular_starts_srDelay (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
+    (c : BsrLch) (hg : s.cgActivated = true)
+    (ha : c.logicalChannelSrDelayTimerApplied = true) :
+    (∀ n, s.chs.find? (·.id = c.id) = some c → c.data = 0 → 0 < n →
+        regularTrigger s.chs c = true →
+        (bsrHandle cfg ctx s (.input (.setData c.id n))).2.1 =
+          ((if s.sdt then cfg.sdtSrDelayTicks else cfg.srDelayTicks).map
+            (TimerCmd.start .srDelay)).toList) ∧
+      (s.chs.any (·.buffered) = true →
+        ((s.chs.filter (·.buffered)).mergeSort
+          (fun a b => decide (a.priority ≤ b.priority))).head? = some c →
+        (bsrHandle cfg ctx s (.expiry .retx)).2.1 =
+          ((if s.sdt then cfg.sdtSrDelayTicks else cfg.srDelayTicks).map
+            (TimerCmd.start .srDelay)).toList) := by
+  refine ⟨fun n hf h0 hn ht => ?_, fun hb hh => ?_⟩
+  · cases h : s.sdt <;> cases h1 : cfg.sdtSrDelayTicks <;> cases h2 : cfg.srDelayTicks <;>
+      simp [bsrHandle, hg, hf, h0, hn, ht, srDelayCmds, ha, h, h1, h2]
+  · cases h : s.sdt <;> cases h1 : cfg.sdtSrDelayTicks <;> cases h2 : cfg.srDelayTicks <;>
+      simp [bsrHandle, hg, hb, hh, srDelayCmds, ha, h, h1, h2]
+
+/-- Regular or periodic BSR, no `logicalChannelGroupIAB-Ext`: Refined Long BSR when an LCG
+with `additionalBS-TableAllowed` is in the range of the refined table, else Long BSR for more
+than one LCG with data, or for a single one of the additional table above its largest value,
+else Short BSR; in each case for all the LCGs with data. -/
+@[req "REQ-38321-5.4.5-010" "REQ-38321-5.4.5-011" "REQ-38321-5.4.5-012" "REQ-38321-5.4.5-013"]
+theorem bsrReport_regular (cfg : BsrConfig) (s : BsrState) (p : Nat)
+    (h : s.regular = true ∨ s.periodic = true) (hi : cfg.iabExt = false) :
+    let l := lcgData s.chs
+    let refined := l.any (fun g => g.additionalTable && inRefinedRange g.bytes)
+    (refined = true → bsrReport cfg s p = some (.refinedLong, l.map (·.id))) ∧
+      (refined = false → 1 < l.length → bsrReport cfg s p = some (.long, l.map (·.id))) ∧
+      (refined = false → ∀ g, l = [g] → g.additionalTable = true → 750000 < g.bytes →
+        bsrReport cfg s p = some (.long, l.map (·.id))) ∧
+      (refined = false → l.length ≤ 1 →
+        (∀ g ∈ l, g.additionalTable = false ∨ g.bytes ≤ 750000) →
+        bsrReport cfg s p = some (.short, l.map (·.id))) := by
+  have hr : bsrReport cfg s p = some (chooseRegular (lcgData s.chs), (lcgData s.chs).map (·.id)) := by
+    unfold bsrReport
+    rcases h with h | h <;> simp [h, hi]
+  simp only [hr, Option.some.injEq, Prod.mk.injEq, and_true]
+  refine ⟨fun h1 => ?_, fun h1 h2 => ?_, fun h1 g hg ha hb => ?_, fun h1 h2 h3 => ?_⟩
+  · simp [chooseRegular, h1]
+  · simp [chooseRegular, h1, h2]
+  · rw [hg] at h1 ⊢
+    simp [chooseRegular, h1, ha, hb]
+  · match hl : lcgData s.chs with
+    | [] => simp [chooseRegular]
+    | [g] =>
+      rw [hl] at h1 h3
+      have hg := h3 g (by simp)
+      have : (g.additionalTable && decide (750000 < g.bytes)) = false := by
+        rcases hg with hg | hg
+        · simp [hg]
+        · simp [Nat.not_lt.mpr hg]
+      simp [chooseRegular, h1, this]
+    | _ :: _ :: _ => simp [hl] at h2
+
+/-- Regular or periodic BSR with `logicalChannelGroupIAB-Ext`: for more than one LCG with
+data, Long BSR if the highest configured LCG id is 7 or lower and Extended Long BSR
+otherwise, else Extended Short BSR; for all the LCGs with data. -/
+@[req "REQ-38321-5.4.5-015" "REQ-38321-5.4.5-016" "REQ-38321-5.4.5-017"]
+theorem bsrReport_regular_iab (cfg : BsrConfig) (s : BsrState) (p : Nat)
+    (h : s.regular = true ∨ s.periodic = true) (hi : cfg.iabExt = true) :
+    let l := lcgData s.chs
+    (1 < l.length → cfg.maxLcgId ≤ 7 → bsrReport cfg s p = some (.long, l.map (·.id))) ∧
+      (1 < l.length → 7 < cfg.maxLcgId →
+        bsrReport cfg s p = some (.extendedLong, l.map (·.id))) ∧
+      (l.length ≤ 1 → bsrReport cfg s p = some (.extendedShort, l.map (·.id))) := by
+  have hr : bsrReport cfg s p =
+      some (chooseRegularIab (lcgData s.chs) cfg.maxLcgId, (lcgData s.chs).map (·.id)) := by
+    unfold bsrReport
+    rcases h with h | h <;> simp [h, hi]
+  simp only [hr, Option.some.injEq, Prod.mk.injEq, and_true]
+  refine ⟨fun h1 h2 => ?_, fun h1 h2 => ?_, fun h1 => ?_⟩
+  · simp [chooseRegularIab, h1, h2]
+  · simp [chooseRegularIab, h1, Nat.not_le.mpr h2]
+  · simp [chooseRegularIab, Nat.not_lt.mpr h1]
+
+/-- Padding BSR, no `logicalChannelGroupIAB-Ext`, padding at least a Short BSR but less than a
+Long BSR: Short Truncated BSR of the LCG of the highest priority channel with data when the
+padding is exactly a Short BSR and more than one LCG has data, Long Truncated BSR of the
+LCGs in decreasing priority order when it is larger, Short BSR for at most one LCG. -/
+@[req "REQ-38321-5.4.5-019" "REQ-38321-5.4.5-020" "REQ-38321-5.4.5-021"]
+theorem bsrReport_padding_small (cfg : BsrConfig) (s : BsrState) (p : Nat)
+    (hr : s.regular = false) (hq : s.periodic = false) (hp : s.padding = true)
+    (hi : cfg.iabExt = false) (h1 : cfg.sizes .short 0 ≤ p)
+    (h2 : p < cfg.sizes .long (lcgData s.chs).length) :
+    let l := lcgData s.chs
+    (1 < l.length → p = cfg.sizes .short 0 →
+        bsrReport cfg s p = some (.shortTruncated, (shortTruncatedLcg s.chs).toList)) ∧
+      (1 < l.length → p ≠ cfg.sizes .short 0 →
+        bsrReport cfg s p = some (.longTruncated,
+          (truncatedOrder (l.map fun g => (g.id, lcgPrio s.chs g.id))).map (·.1))) ∧
+      (l.length ≤ 1 → bsrReport cfg s p = some (.short, l.map (·.id))) := by
+  refine ⟨fun h3 h4 => ?_, fun h3 h4 => ?_, fun h3 => ?_⟩
+  · subst h4
+    simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePadding, h2, h3]
+  · simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePadding, h1, h2, h3, h4]
+  · simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePadding, h1, h2, Nat.not_lt.mpr h3]
+
+/-- Padding BSR, no `logicalChannelGroupIAB-Ext`, padding outside the range of
+`bsrReport_padding_small`: Refined Long BSR when an LCG with `additionalBS-TableAllowed` is in
+the range of the refined table and the padding holds it, else Long BSR when the padding holds
+it; for all the LCGs with data. -/
+@[req "REQ-38321-5.4.5-022" "REQ-38321-5.4.5-023"]
+theorem bsrReport_padding_large (cfg : BsrConfig) (s : BsrState) (p : Nat)
+    (hr : s.regular = false) (hq : s.periodic = false) (hp : s.padding = true)
+    (hi : cfg.iabExt = false)
+    (hs : ¬ (cfg.sizes .short 0 ≤ p ∧ p < cfg.sizes .long (lcgData s.chs).length)) :
+    let l := lcgData s.chs
+    let refined := l.any (fun g => g.additionalTable && inRefinedRange g.bytes)
+    (refined = true → cfg.sizes .refinedLong l.length ≤ p →
+        bsrReport cfg s p = some (.refinedLong, l.map (·.id))) ∧
+      (¬ (refined = true ∧ cfg.sizes .refinedLong l.length ≤ p) →
+        cfg.sizes .long l.length ≤ p → bsrReport cfg s p = some (.long, l.map (·.id))) := by
+  refine ⟨fun h1 h2 => ?_, fun h1 h2 => ?_⟩
+  · simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePadding, hs, h1, h2]
+  · have : ((lcgData s.chs).any (fun g => g.additionalTable && inRefinedRange g.bytes) &&
+        decide (cfg.sizes .refinedLong (lcgData s.chs).length ≤ p)) = false := by
+      rw [Bool.and_eq_false_iff, decide_eq_false_iff_not]
+      rcases Bool.eq_false_or_eq_true
+        ((lcgData s.chs).any (fun g => g.additionalTable && inRefinedRange g.bytes)) with h | h
+      · exact Or.inr fun h' => h1 ⟨h, h'⟩
+      · exact Or.inl h
+    simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePadding, hs, this, h2]
+
+/-- Padding BSR with `logicalChannelGroupIAB-Ext`: below an Extended Long BSR, Extended Short
+Truncated or Extended Long Truncated BSR for more than one LCG with data, according to the
+room for the latter, and Extended Short BSR otherwise; else Extended Long BSR. -/
+@[req "REQ-38321-5.4.5-025" "REQ-38321-5.4.5-026" "REQ-38321-5.4.5-027" "REQ-38321-5.4.5-028"]
+theorem bsrReport_padding_iab (cfg : BsrConfig) (s : BsrState) (p : Nat)
+    (hr : s.regular = false) (hq : s.periodic = false) (hp : s.padding = true)
+    (hi : cfg.iabExt = true) :
+    let l := lcgData s.chs
+    let small := cfg.sizes .extendedShort 0 ≤ p ∧ p < cfg.sizes .extendedLong l.length
+    (small → 1 < l.length → p < cfg.sizes .extendedLongTruncated 0 →
+        bsrReport cfg s p = some (.extendedShortTruncated, (shortTruncatedLcg s.chs).toList)) ∧
+      (small → 1 < l.length → cfg.sizes .extendedLongTruncated 0 ≤ p →
+        bsrReport cfg s p = some (.extendedLongTruncated,
+          (truncatedOrder (l.map fun g => (g.id, lcgPrio s.chs g.id))).map (·.1))) ∧
+      (small → l.length ≤ 1 → bsrReport cfg s p = some (.extendedShort, l.map (·.id))) ∧
+      (¬ small → cfg.sizes .extendedLong l.length ≤ p →
+        bsrReport cfg s p = some (.extendedLong, l.map (·.id))) := by
+  refine ⟨fun h1 h2 h3 => ?_, fun h1 h2 h3 => ?_, fun h1 h2 => ?_, fun h1 h2 => ?_⟩
+  · simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePaddingIab, h1.1, h1.2, h2, h3]
+  · simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePaddingIab, h1.1, h1.2, h2,
+      Nat.not_lt.mpr h3]
+  · simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePaddingIab, h1.1, h1.2,
+      Nat.not_lt.mpr h2]
+  · simp [bsrReport, hr, hq, hp, hi, paddingReport, choosePaddingIab, h1, h2]
+
+/-- At least one BSR is triggered and the UL-SCH resources accommodate it: the generation
+starts `retxBSR-Timer`, and `periodicBSR-Timer` unless the generated BSR is truncated. -/
+@[req "REQ-38321-5.4.5-031" "REQ-38321-5.4.5-032"]
+theorem evaluate_starts_timers (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
+    (cg mapping : Bool) (f : BsrFormat) (h : anyTriggered s = true)
+    (hf : bsrFormat cfg s s.padBits = some f) :
+    let cmds := (bsrHandle cfg ctx s (.input (.evaluate true true cg mapping))).2.1
+    TimerCmd.start .retx cfg.retxTicks ∈ cmds ∧
+      (∀ v, cfg.periodicTicks = some v →
+        (TimerCmd.start .periodic v ∈ cmds ↔ f.isTruncated = false)) := by
+  have hg : bsrGen cfg s true true = some f := by simp [bsrGen, h, hf]
+  refine ⟨?_, fun v hv => ?_⟩
+  · simp [bsrHandle, hg, bsrGenCmds]
+  · cases ht : f.isTruncated <;> simp [bsrHandle, hg, bsrGenCmds, hv, ht]
 
 end FiveGLean.TS38321

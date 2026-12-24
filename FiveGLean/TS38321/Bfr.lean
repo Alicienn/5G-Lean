@@ -134,7 +134,6 @@ abbrev BfrStep := BfrState × List (TimerCmd BfrTimer) × List BfrOutput
 
 /-- For a Serving Cell configured with two BFD-RS sets: (re)start the
 `beamFailureDetectionTimer` and increment `BFI_COUNTER` of the set (clause 5.17). -/
-@[req "REQ-38321-5.17-004" "REQ-38321-5.17-005"]
 def onBfiTwoSetsCount (cfg : BfrConfig) (s : BfrState) (i : Fin 2) :
     BfrState × List (TimerCmd BfrTimer) × Nat :=
   let u := s.get i
@@ -147,7 +146,6 @@ def onBfiTwoSetsCount (cfg : BfrConfig) (s : BfrState) (i : Fin 2) :
 /-- For a Serving Cell configured with two BFD-RS sets: trigger a BFR for set `i` when its
 counter reached the maximum, and initiate Random Access on the SpCell when both sets are
 triggered (clause 5.17). -/
-@[req "REQ-38321-5.17-006" "REQ-38321-5.17-007"]
 def onBfiTwoSetsTrigger (cfg : BfrConfig) (s' : BfrState) (i : Fin 2) (reached : Bool) :
     List BfrOutput :=
   let both := (s'.u0.triggered && s'.u1.triggered) && cfg.kind == .spCell
@@ -156,7 +154,6 @@ def onBfiTwoSetsTrigger (cfg : BfrConfig) (s' : BfrState) (i : Fin 2) (reached :
 
 /-- For a Serving Cell with one BFD-RS set: (re)start the `beamFailureDetectionTimer` and
 increment `BFI_COUNTER` by 1 (clause 5.17). -/
-@[req "REQ-38321-5.17-015" "REQ-38321-5.17-016"]
 def onBfiOneSetCount (cfg : BfrConfig) (s : BfrState) :
     BfrState × List (TimerCmd BfrTimer) × Nat :=
   let u := s.get 0
@@ -168,7 +165,6 @@ def onBfiOneSetCount (cfg : BfrConfig) (s : BfrState) :
 trigger a BFR on an SCell, indicate beam failure to upper layers on a PSCell with deactivated
 SCG (if not yet indicated), or initiate Random Access on the SpCell (and cease forwarding for
 an NCR-MT) (clause 5.17). -/
-@[req "REQ-38321-5.17-017" "REQ-38321-5.17-018"]
 def onBfiOneSetAction (cfg : BfrConfig) (s' : BfrState) (tmr : List (TimerCmd BfrTimer)) :
     BfrStep :=
   let u' := s'.get 0
@@ -194,7 +190,6 @@ def onBfi (cfg : BfrConfig) (s : BfrState) (i : Fin 2) : BfrStep :=
 /-- On successful Random Access initiated for beam failure recovery of the SpCell: reset
 `BFI_COUNTER` of each BFD-RS set to 0, stop `beamFailureRecoveryTimer`, resume NCR-Fwd
 forwarding when applicable, and consider BFR successfully completed (clause 5.17). -/
-@[req "REQ-38321-5.17-008" "REQ-38321-5.17-009"]
 def bfrOnRaSuccess (cfg : BfrConfig) (s : BfrState) : BfrStep :=
   ({ s with u0 := { counter := 0, triggered := false },
             u1 := if cfg.twoSets then { counter := 0, triggered := false } else s.u1 },
@@ -222,7 +217,6 @@ the (Enhanced) BFR MAC CE: reset `BFI_COUNTER` of the BFD-RS set to 0, consider 
 successfully completed for that set, and cancel all triggered BFRs of that set (clause 5.17).
 With one BFD-RS set this rule is for an SCell only: an SpCell recovery ends with the Random
 Access procedure. -/
-@[req "REQ-38321-5.17-011" "REQ-38321-5.17-012"]
 def bfrOnCeGrantNewTx (cfg : BfrConfig) (s : BfrState) (i : Fin 2) : BfrStep :=
   if !cfg.twoSets && cfg.kind != .scell then (s, [], [])
   else
@@ -231,13 +225,11 @@ def bfrOnCeGrantNewTx (cfg : BfrConfig) (s : BfrState) (i : Fin 2) : BfrStep :=
 
 /-- On SCell deactivation (clause 5.9): reset `BFI_COUNTER` of each BFD-RS set to 0, consider
 BFR successfully completed, and cancel all triggered BFRs of all sets (clause 5.17). -/
-@[req "REQ-38321-5.17-013" "REQ-38321-5.17-014"]
 def bfrOnScellDeactivated (s : BfrState) : BfrStep :=
   ({ s with u0 := {}, u1 := {} }, [], [.recoverySuccessful none, .cancelBfr none])
 
 /-- If `beamFailureRecoveryConfig` is reconfigured during an ongoing Random Access procedure
 for SpCell BFR, stop the ongoing procedure and initiate a new one (clause 5.17). -/
-@[req "REQ-38321-5.17-002"]
 def bfrOnConfigReconfigured (s : BfrState) (ongoing : Bool) : BfrStep :=
   if ongoing then (s, [], [.stopRandomAccess, .initiateRandomAccess false]) else (s, [], [])
 
@@ -315,6 +307,7 @@ theorem bfi_twoSets_both_initiates_ra (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s
 
 /-- Reconfiguring `beamFailureRecoveryConfig` during an ongoing SpCell BFR Random Access
 stops it and initiates a new one. -/
+@[req "REQ-38321-5.17-002"]
 theorem bfrConfigReconfigured_restarts_ra (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState) :
     (bfrHandle cfg ctx s (.input (.bfrConfigReconfigured true))).2.2 =
       [.stopRandomAccess, .initiateRandomAccess false] := rfl
@@ -324,6 +317,104 @@ theorem timer_expiry_resets (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrStat
     ((bfrHandle cfg ctx s (.expiry (.beamFailureDetectionTimer i))).1.get i).counter = 0 := by
   simp only [bfrHandle, bfrOnCounterReset, BfrState.get, BfrState.set]
   by_cases h : i = 0 <;> simp [h]
+
+/-! ## The sentences of clause 5.17 about the events of the entity
+
+Each theorem has the conditions of the sentences as hypotheses, on the configuration and on
+the event, and states their effect on the handler. -/
+
+/-- Two BFD-RS sets, beam failure instance indication for set `i`: the
+`beamFailureDetectionTimer` of the set is (re)started and its `BFI_COUNTER` is incremented. -/
+@[req "REQ-38321-5.17-004" "REQ-38321-5.17-005"]
+theorem bfi_twoSets_counts (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState) (i : Fin 2)
+    (h : cfg.twoSets = true) :
+    (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).2.1 =
+        [.start (.beamFailureDetectionTimer i) cfg.beamFailureDetectionTimer] ∧
+      ((bfrHandle cfg ctx s (.input (.beamFailureInstance i))).1.get i).counter =
+        (s.get i).counter + 1 := by
+  by_cases hi : i = 0 <;>
+    simp [bfrHandle, onBfi, onBfiTwoSetsCount, h, hi, BfrState.get, BfrState.set]
+
+/-- Two BFD-RS sets, the counter of set `i` reaches `beamFailureInstanceMaxCount`: a BFR is
+triggered for the set; when a BFR is then triggered for both sets of the SpCell, Random
+Access is initiated on it. -/
+@[req "REQ-38321-5.17-006" "REQ-38321-5.17-007"]
+theorem bfi_twoSets_reaches_max (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState)
+    (i : Fin 2) (h : cfg.twoSets = true)
+    (hm : cfg.beamFailureInstanceMaxCount ≤ (s.get i).counter + 1) :
+    BfrOutput.triggerBfr i ∈ (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).2.2 ∧
+      (cfg.kind = .spCell →
+        (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).1.u0.triggered = true →
+        (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).1.u1.triggered = true →
+        BfrOutput.initiateRandomAccess true ∈
+          (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).2.2) := by
+  by_cases hi : i = 0 <;> simp only [BfrState.get, hi, ite_true, ite_false] at hm <;>
+    simp [bfrHandle, onBfi, onBfiTwoSetsCount, onBfiTwoSetsTrigger, h, hi, hm, BfrState.get,
+      BfrState.set] <;> intros <;> simp_all
+
+/-- One BFD-RS set, beam failure instance indication: the `beamFailureDetectionTimer` is
+(re)started and `BFI_COUNTER` is incremented by 1. -/
+@[req "REQ-38321-5.17-015" "REQ-38321-5.17-016"]
+theorem bfi_oneSet_counts (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState) (i : Fin 2)
+    (h : cfg.twoSets = false) :
+    (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).2.1 =
+        [.start (.beamFailureDetectionTimer 0) cfg.beamFailureDetectionTimer] ∧
+      (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).1.u0.counter = s.u0.counter + 1 := by
+  cases hk : cfg.kind <;> cases hp : s.pscellIndicated <;>
+    by_cases hm : cfg.beamFailureInstanceMaxCount ≤ s.u0.counter + 1 <;>
+    simp [bfrHandle, onBfi, onBfiOneSetCount, onBfiOneSetAction, h, hk, hp, hm, BfrState.get,
+      BfrState.set]
+
+/-- One BFD-RS set, `BFI_COUNTER >= beamFailureInstanceMaxCount`: on an SCell a BFR is
+triggered; on a PSCell with deactivated SCG beam failure is indicated to upper layers if it
+was not yet since the SCG was deactivated or BFD-RS last reconfigured. -/
+@[req "REQ-38321-5.17-017" "REQ-38321-5.17-018"]
+theorem bfi_oneSet_reaches_max (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState)
+    (i : Fin 2) (h : cfg.twoSets = false)
+    (hm : cfg.beamFailureInstanceMaxCount ≤ s.u0.counter + 1) :
+    (cfg.kind = .scell →
+        BfrOutput.triggerBfr 0 ∈ (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).2.2) ∧
+      (cfg.kind = .pscellWithDeactivatedScg → s.pscellIndicated = false →
+        BfrOutput.indicatePscellBeamFailure ∈
+          (bfrHandle cfg ctx s (.input (.beamFailureInstance i))).2.2) := by
+  refine ⟨fun hk => ?_, fun hk hp => ?_⟩
+  · simp [bfrHandle, onBfi, onBfiOneSetCount, onBfiOneSetAction, h, hk, hm, BfrState.get,
+      BfrState.set]
+  · simp [bfrHandle, onBfi, onBfiOneSetCount, onBfiOneSetAction, h, hk, hp, hm, BfrState.get,
+      BfrState.set]
+
+/-- SpCell with two BFD-RS sets, the Random Access procedure for the recovery of both sets
+succeeds: both counters are set to 0 and the recovery is successfully completed. -/
+@[req "REQ-38321-5.17-008" "REQ-38321-5.17-009"]
+theorem raSuccess_completes_both_sets (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState)
+    (h : cfg.twoSets = true) (_hk : cfg.kind = .spCell) :
+    (bfrHandle cfg ctx s (.input .raSuccess)).1.u0.counter = 0 ∧
+      (bfrHandle cfg ctx s (.input .raSuccess)).1.u1.counter = 0 ∧
+      BfrOutput.recoverySuccessful none ∈ (bfrHandle cfg ctx s (.input .raSuccess)).2.2 := by
+  simp [bfrHandle, bfrOnRaSuccess, h]
+
+/-- Two BFD-RS sets, uplink grant for a new transmission on the HARQ process of the Enhanced
+BFR MAC CE with the information of set `i`: its counter is set to 0, the recovery is
+successfully completed for the set and its triggered BFRs are cancelled. -/
+@[req "REQ-38321-5.17-011" "REQ-38321-5.17-012"]
+theorem ceGrant_completes_set (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState)
+    (i : Fin 2) (h : cfg.twoSets = true) :
+    ((bfrHandle cfg ctx s (.input (.ceGrantNewTx i))).1.get i).counter = 0 ∧
+      ((bfrHandle cfg ctx s (.input (.ceGrantNewTx i))).1.get i).triggered = false ∧
+      BfrOutput.recoverySuccessful (some i) ∈ (bfrHandle cfg ctx s (.input (.ceGrantNewTx i))).2.2 ∧
+      BfrOutput.cancelBfr (some i) ∈ (bfrHandle cfg ctx s (.input (.ceGrantNewTx i))).2.2 := by
+  by_cases hi : i = 0 <;> simp [bfrHandle, bfrOnCeGrantNewTx, h, hi, BfrState.get, BfrState.set]
+
+/-- A deactivated SCell (with two BFD-RS sets): the counters of both sets are set to 0, the
+recovery is successfully completed and all triggered BFRs are cancelled. -/
+@[req "REQ-38321-5.17-013" "REQ-38321-5.17-014"]
+theorem scellDeactivated_completes_all (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState)
+    (_h : cfg.twoSets = true) (_hk : cfg.kind = .scell) :
+    (bfrHandle cfg ctx s (.input .scellDeactivated)).1.u0 = {} ∧
+      (bfrHandle cfg ctx s (.input .scellDeactivated)).1.u1 = {} ∧
+      BfrOutput.recoverySuccessful none ∈ (bfrHandle cfg ctx s (.input .scellDeactivated)).2.2 ∧
+      BfrOutput.cancelBfr none ∈ (bfrHandle cfg ctx s (.input .scellDeactivated)).2.2 := by
+  simp [bfrHandle, bfrOnScellDeactivated]
 
 /-! ## MAC CE or SR for the recovery (clause 5.17) -/
 
@@ -370,7 +461,6 @@ def bfrSrBfdSets (cells : List BfrTriggerCell) : List (Nat × Fin 2) :=
 /-- MAC CE or SR decision when no Serving Cell has two BFD-RS sets: BFR MAC CE if full fits,
 Truncated BFR MAC CE if truncated fits, else trigger the SR for SCell beam failure recovery
 for each SCell with a triggered and evaluated BFR (clause 5.17). -/
-@[req "REQ-38321-5.17-020" "REQ-38321-5.17-021" "REQ-38321-5.17-022"]
 def bfrCeDecisionOneSet (ulNew fitsFull fitsTruncated : Bool) (cells : List BfrTriggerCell) :
     List BfrCeAction :=
   if ulNew && fitsFull then [.bfrCe]
@@ -380,7 +470,6 @@ def bfrCeDecisionOneSet (ulNew fitsFull fitsTruncated : Bool) (cells : List BfrT
 /-- MAC CE or SR decision when at least one Serving Cell has two BFD-RS sets: Enhanced BFR MAC
 CE if full fits, Truncated Enhanced BFR MAC CE if truncated fits, else trigger the SR for each
 BFD-RS set and for each SCell with a triggered and evaluated BFR (clause 5.17). -/
-@[req "REQ-38321-5.17-023" "REQ-38321-5.17-024" "REQ-38321-5.17-025" "REQ-38321-5.17-026"]
 def bfrCeDecisionTwoSets (ulNew fitsFull fitsTruncated : Bool) (cells : List BfrTriggerCell) :
     List BfrCeAction :=
   if ulNew && fitsFull then [.enhancedBfrCe]
@@ -455,6 +544,43 @@ theorem bfrCeActions_scell (cells : List BfrTriggerCell) (c : BfrTriggerCell)
     exact ⟨c, hc, by simp [he, hk, h0]⟩
   simp only [bfrCeActions, this, ite_true, bfrCeDecision, bfrCeDecisionOneSet, Bool.not_false]
   split <;> (try split) <;> simp
+
+/-- No Serving Cell has two BFD-RS sets and a BFR is triggered for an SCell with completed
+candidate beam evaluation: BFR MAC CE if it fits in UL-SCH resources for a new transmission,
+else Truncated BFR MAC CE if that fits, else the SR for SCell beam failure recovery for each
+such SCell. -/
+@[req "REQ-38321-5.17-020" "REQ-38321-5.17-021" "REQ-38321-5.17-022"]
+theorem bfrCeActions_oneSet (cells : List BfrTriggerCell) (ulNew fitsFull fitsTruncated : Bool)
+    (h1 : cells.any (·.twoSets) = false)
+    (h2 : ∃ c ∈ cells, c.kind = .scell ∧ c.triggered0 = true ∧ c.evalCompleted = true) :
+    let r := bfrCeActions (cells.any (·.twoSets)) cells ulNew fitsFull fitsTruncated
+    (ulNew = true → fitsFull = true → r = [.bfrCe]) ∧
+      (ulNew = true → fitsFull = false → fitsTruncated = true → r = [.truncatedBfrCe]) ∧
+      (ulNew = false ∨ (fitsFull = false ∧ fitsTruncated = false) →
+        r = [.triggerSrScell (bfrSrScells cells)]) := by
+  obtain ⟨c, hc, hk, h0, he⟩ := h2
+  have ht : bfrCeTriggered false cells = true := by
+    simp only [bfrCeTriggered, List.any_eq_true]
+    exact ⟨c, hc, by simp [he, hk, h0]⟩
+  cases ulNew <;> cases fitsFull <;> cases fitsTruncated <;>
+    simp [bfrCeActions, h1, ht, bfrCeDecision, bfrCeDecisionOneSet]
+
+/-- Some Serving Cell has two BFD-RS sets and a triggering condition holds: Enhanced BFR MAC
+CE if it fits, else Truncated Enhanced BFR MAC CE if that fits, else the SR for each BFD-RS
+set and for each SCell with a triggered and evaluated BFR. -/
+@[req "REQ-38321-5.17-023" "REQ-38321-5.17-024" "REQ-38321-5.17-025" "REQ-38321-5.17-026"]
+theorem bfrCeActions_twoSets (cells : List BfrTriggerCell) (ulNew fitsFull fitsTruncated : Bool)
+    (h1 : cells.any (·.twoSets) = true)
+    (h2 : bfrCeTriggered (cells.any (·.twoSets)) cells = true) :
+    let r := bfrCeActions (cells.any (·.twoSets)) cells ulNew fitsFull fitsTruncated
+    (ulNew = true → fitsFull = true → r = [.enhancedBfrCe]) ∧
+      (ulNew = true → fitsFull = false → fitsTruncated = true →
+        r = [.truncatedEnhancedBfrCe]) ∧
+      (ulNew = false ∨ (fitsFull = false ∧ fitsTruncated = false) →
+        r = [.triggerSrBfdSets (bfrSrBfdSets cells), .triggerSrScell (bfrSrScells cells)]) := by
+  rw [h1] at h2
+  cases ulNew <;> cases fitsFull <;> cases fitsTruncated <;>
+    simp [bfrCeActions, h1, h2, bfrCeDecision, bfrCeDecisionTwoSets]
 
 /-- An unevaluated candidate beam list never triggers the CE. -/
 theorem bfrCeTriggered_needs_evaluation (two : Bool) (c : BfrTriggerCell)

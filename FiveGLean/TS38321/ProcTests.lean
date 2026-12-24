@@ -699,9 +699,11 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard slDisassembleKeep false [.ok, .reserved, .ok] == [true, false, true]
 #guard slDisassembleKeep false [.notConfigured, .ok] == [false, true]
 -- BWP: RedCap idle random access, dormant CSI logging, configuration.
-#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false false == some (1, 1)
-#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false true == some (1, 0)
-#guard redCapIdleRaBwps 0 0 none none true false == none
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false false false false == some (1, 1)
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false true true true == some (1, 0)
+-- An SI request with explicit resources on a normal uplink carrier stays on the RedCap BWP.
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false true true false == some (1, 1)
+#guard redCapIdleRaBwps 0 0 none none true false false false == none
 #guard (bwpBehavior .active true true true true true).csiLogging
 #guard !(bwpBehavior .dormant true true true true true).csiLogging
 #guard !uiReportIndicationAllowed true [true, true]
