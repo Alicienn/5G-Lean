@@ -452,7 +452,6 @@ structure UeKausf where
   pending : Option Octets := none
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.1.3.2.0-038" "REQ-33501-6.2.2.2-009"]
 def UeKausf.onSecurityModeCommand (valid : Bool) (s : UeKausf) : UeKausf :=
   match valid, s.pending with
   | true, some k => { latest := some k, pending := none }
@@ -469,7 +468,6 @@ def amfStartsSmc (c : Option AmfContext) : Bool := c.isSome
 
 /-- The AMF starts NAS security mode control exactly after a successful authentication with a
 known SUPI. -/
-@[req "REQ-33501-6.1.3.2.0-037"]
 theorem smc_iff_authenticated (ksi : Nat) (abba : Octets) (known : Option Octets)
     (c : Confirmation) :
     amfStartsSmc (seafHandOver ksi abba known c) = true ↔

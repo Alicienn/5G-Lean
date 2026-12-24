@@ -74,8 +74,12 @@ inductive Entity where
   deriving DecidableEq, Repr
 
 /-- Long-term key length: 128 or 256 bits. -/
-@[req "REQ-33501-6.2.2.1-002"]
 def validLongTermKey (k : Octets) : Bool := k.length == 16 || k.length == 32
+
+/-- The ARPF takes a subscriber key only if it is 128 or 256 bits long. -/
+@[req "REQ-33501-6.2.2.1-002"]
+def arpfProvisionKey (k : Octets) : Option Octets :=
+  if validLongTermKey k then some k else none
 
 /-- The keys that cross from one entity to another. -/
 structure Transfer where
@@ -102,12 +106,15 @@ theorem long_term_key_stays (t : Transfer) (h : t.key = .k) : transferAllowed t 
   obtain ⟨s, d, key⟩ := t; subst h
   cases s <;> cases d <;> rfl
 
-/-- The SEAF never gives K_SEAF to another entity. -/
+/-- A transfer of a key by the SEAF: it refuses what the key hierarchy does not allow. -/
+def seafTransfer (target : Entity) (key : KeyName) : Option Transfer :=
+  let t : Transfer := { source := .seaf, target, key }
+  if transferAllowed t then some t else none
+
+/-- The SEAF never gives K_SEAF to another entity: asked to, it sends nothing. -/
 @[req "REQ-33501-6.2.2.1-011"]
-theorem kseaf_stays_in_seaf (t : Transfer) (hs : t.source = .seaf) (hk : t.key = .kseaf) :
-    transferAllowed t = false := by
-  obtain ⟨s, d, key⟩ := t; subst hs; subst hk
-  cases d <;> rfl
+theorem seaf_never_sends_kseaf (target : Entity) : seafTransfer target .kseaf = none := by
+  cases target <;> rfl
 
 /-- The SEAF derives K_AMF immediately after authentication and then deletes
 K_SEAF. -/
@@ -122,12 +129,15 @@ def seafDeriveKamf (kseaf supi abba : Octets) : SeafKeys :=
 
 theorem kseaf_deleted (a b c : Octets) : (seafDeriveKamf a b c).kseaf = none := rfl
 
-/-- The AUSF keeps at most the latest K_AUSF of a successful authentication. -/
+/-- The AUSF may keep K_AUSF between two authentications (`keeps` is its choice); when it
+does, it holds the latest one of a successful authentication. -/
 @[req "REQ-33501-6.2.2.1-007" "REQ-33501-6.2.2.1-008"]
-def ausfStoreKausf (success : Bool) (new : Octets) (stored : Option Octets) : Option Octets :=
-  if success then some new else stored
+def ausfStoreKausf (keeps success : Bool) (new : Octets) (stored : Option Octets) :
+    Option Octets :=
+  if !keeps then none else if success then some new else stored
 
-theorem ausfStore_failure (n : Octets) (s : Option Octets) : ausfStoreKausf false n s = s := rfl
+theorem ausfStore_failure (n : Octets) (s : Option Octets) :
+    ausfStoreKausf true false n s = s := rfl
 
 /-- What tells the AUSF how a run ended: with 5G AKA the RES* and the XRES* it compares, with
 EAP-AKA' whether it sent an EAP-Success to the SEAF. -/
@@ -141,10 +151,10 @@ def AusfRun.succeeded : AusfRun → Bool
   | .eapAkaPrime sent => sent
 
 /-- The AUSF replaces its K_AUSF with the new one when RES* equals XRES* with 5G AKA, or when
-it sends EAP-Success with EAP-AKA'. -/
+it sends EAP-Success with EAP-AKA', if it stores K_AUSF at all. -/
 @[req "REQ-33501-6.2.2.1-009"]
 def ausfKausfAfterRun (run : AusfRun) (new : Octets) (stored : Option Octets) : Option Octets :=
-  ausfStoreKausf run.succeeded new stored
+  ausfStoreKausf true run.succeeded new stored
 
 /-- What the UE does with the keys of a successful primary authentication: with
 5G AKA it waits for the NAS Security Mode Command, with a key generating EAP
