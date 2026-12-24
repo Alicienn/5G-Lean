@@ -498,7 +498,7 @@ session keeps the configuration it had (the caller keeps the old context). -/
   "REQ-38413-8.2.3.2-023" "REQ-38413-8.2.3.2-024" "REQ-38413-8.2.3.2-029"
   "REQ-38413-8.2.3.2-030" "REQ-38413-8.2.3.2-033" "REQ-38413-8.2.3.2-037"
   "REQ-38413-8.2.3.2-038" "REQ-38413-8.2.3.2-047" "REQ-38413-8.2.3.2-048"
-  "REQ-38413-8.2.3.2-059" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"
+  "REQ-38413-8.2.3.2-059"
   "REQ-38413-8.2.3.2-034" "REQ-38413-8.2.3.2-036" "REQ-38413-8.2.3.2-041"]
 def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTransfer)
     (preFailed : List (Qfi × Cause)) (a : ModAns) : ModSettled :=
