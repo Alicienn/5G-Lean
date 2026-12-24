@@ -634,7 +634,7 @@ def onCltmCandidateTacOneTag (cfg : TaConfig) (s : TaState) (c : Fin 8) (cmd : N
 
 /-- Contention Resolution not successful after a contention-based preamble whose Timing Advance
 Command started a `timeAlignmentTimer`: that timer is stopped. -/
-@[req "REQ-38321-5.2-011" "REQ-38321-5.2-017" "REQ-38321-5.2-018"]
+@[req "REQ-38321-5.2-011" "REQ-38321-5.2-018"]
 def onCrFailed (cfg : TaConfig) (s : TaState) : TaStep :=
   match s.pendingCbTag with
   | some g =>
@@ -645,7 +645,6 @@ def onCrFailed (cfg : TaConfig) (s : TaState) : TaStep :=
 /-- Contention Resolution successful for an SI request, after the HARQ feedback for the MAC PDU
 with the UE Contention Resolution Identity MAC CE was transmitted: on a Serving Cell without two
 TAGs the `timeAlignmentTimer` started by the Timing Advance Command is stopped. -/
-@[req "REQ-38321-5.2-017"]
 def onCrSiHarqSent (cfg : TaConfig) (s : TaState) : TaStep :=
   match s.pendingCbTag with
   | some g =>
@@ -726,6 +725,18 @@ theorem taHandle_cr_succeeded (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState
     cases hv : s.validityAreaConfigured <;>
     simp [taHandle, onCrSucceededOneTag, hp, h1, hc, hs, hv]
 
+/-- On a single-TAG Serving Cell the timer started by a Timing Advance Command after a
+contention-based preamble is stopped both when Contention Resolution is not successful and when
+it is successful for an SI request, after the HARQ feedback was transmitted. -/
+@[req "REQ-38321-5.2-017"]
+theorem taHandle_cr_stops_timer (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : s.pendingCbTag = some g) (h1 : cfg.otherTag g = none) :
+    TimerCmd.stop (TaTimer.timeAlignmentTimer g) ∈
+        (taHandle cfg ctx s (.input .contentionResolutionFailed)).2.1 ∧
+      TimerCmd.stop (TaTimer.timeAlignmentTimer g) ∈
+        (taHandle cfg ctx s (.input .contentionResolutionSiHarqSent)).2.1 := by
+  simp [taHandle, onCrFailed, onCrSiHarqSent, hp, h1]
+
 /-- A CLTM switch to a candidate cell without two TAGs whose `ltm-TimeAlignmentTimer` is running:
 the stored value is applied for the PTAG and its timer started with the remaining time. -/
 @[req "REQ-38321-5.2-044" "REQ-38321-5.2-045"]
@@ -788,9 +799,10 @@ Access Preamble and MSGA is performed when `cg-SDT-TimeAlignmentTimer` and the
 positioning SRS timers (`inactivePosSRS-TimeAlignmentTimer` or
 `inactivePosSRS-ValidityAreaTAT`) are not running. -/
 @[req "REQ-38321-5.2-078"]
-def ulAllowedCgSdt (cgSdtOngoing cgSdtTatRunning posSrsTatRunning raPreambleOrMsgA : Bool) :
-    Bool :=
+def ulAllowedCgSdt (cgSdtOngoing cgSdtTatRunning posSrsTatRunning posSrsValidityTatRunning
+    raPreambleOrMsgA : Bool) : Bool :=
   raPreambleOrMsgA || !cgSdtOngoing || cgSdtTatRunning || posSrsTatRunning
+    || posSrsValidityTatRunning
 
 /-- Uplink transmission (other than the Random Access Preamble and MSGA) using TCI
 state(s) associated with a TAG is allowed only when its `timeAlignmentTimer` runs. -/

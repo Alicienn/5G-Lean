@@ -225,14 +225,12 @@ structure CRntiGrantCtx where
 /-- Timer actions for a C-RNTI, Temporary C-RNTI or RAR grant (clause 5.4.1): start/restart
 `configuredGrantTimer` and stop `cg-RetransmissionTimer` on a C-RNTI grant for a configured-grant
 process; stop `cg-SDT-RetransmissionTimer` and `cg-RRC-RetransmissionTimer`. -/
-@[req "REQ-38321-5.4.1-004" "REQ-38321-5.4.1-005" "REQ-38321-5.4.1-006" "REQ-38321-5.4.1-007"]
 def cRntiCgTimerActions (x : CRntiGrantCtx) : List GrantAction :=
   (if x.forCRnti && x.procCg then [.startCgTimer, .stopCgRetxTimer] else [])
   ++ [.stopSdtRetxTimer, .stopRrcRetxTimer]
 
 /-- Completion actions for a C-RNTI grant after the first PUSCH transmission (clause 5.4.1):
 complete an ongoing RACH-less handover or LTM cell switch. -/
-@[req "REQ-38321-5.4.1-008" "REQ-38321-5.4.1-009"]
 def cRntiCompletionActions (x : CRntiGrantCtx) : List GrantAction :=
   if x.forCRnti && x.afterFirstPusch && x.newTxOnFirstPuschProcess then
     (if x.ongoingRachlessHo then [.rachlessHoCompleted]
@@ -240,12 +238,53 @@ def cRntiCompletionActions (x : CRntiGrantCtx) : List GrantAction :=
   else []
 
 /-- Actions for a grant for the C-RNTI, Temporary C-RNTI or in an RAR (5.4.1). -/
-@[req "REQ-38321-5.4.1-003"]
 def cRntiGrantActions (x : CRntiGrantCtx) : List GrantAction :=
   (if x.forCRnti && x.prevCsOrConfigured then [.considerNdiToggled] else [])
   ++ cRntiCgTimerActions x
   ++ cRntiCompletionActions x
   ++ [.deliverToHarq]
+
+/-- Reception of a grant for the C-RNTI, Temporary C-RNTI or in an RAR: it is processed only for
+a Serving Cell that belongs to a TAG with a running `timeAlignmentTimer` or
+`cg-SDT-TimeAlignmentTimer` (5.4.1). -/
+def cRntiGrantReception (tatRunning cgSdtTatRunning : Bool) (x : CRntiGrantCtx) :
+    List GrantAction :=
+  if tatRunning || cgSdtTatRunning then cRntiGrantActions x else []
+
+/-- On a time aligned Serving Cell a C-RNTI grant for a configured-grant process starts
+`configuredGrantTimer` and stops `cg-RetransmissionTimer`, and every such grant stops
+`cg-SDT-RetransmissionTimer` and `cg-RRC-RetransmissionTimer`. -/
+@[req "REQ-38321-5.4.1-004" "REQ-38321-5.4.1-005" "REQ-38321-5.4.1-006" "REQ-38321-5.4.1-007"]
+theorem cRntiGrantReception_timers (tatRunning cgSdtTatRunning : Bool) (x : CRntiGrantCtx)
+    (ht : tatRunning = true ∨ cgSdtTatRunning = true) :
+    let out := cRntiGrantReception tatRunning cgSdtTatRunning x
+    (x.forCRnti = true → x.procCg = true →
+        GrantAction.startCgTimer ∈ out ∧ GrantAction.stopCgRetxTimer ∈ out) ∧
+      GrantAction.stopSdtRetxTimer ∈ out ∧ GrantAction.stopRrcRetxTimer ∈ out := by
+  have h : (tatRunning || cgSdtTatRunning) = true := by simpa using ht
+  refine ⟨fun hc hp => ?_, ?_, ?_⟩
+  · simp [cRntiGrantReception, h, cRntiGrantActions, cRntiCgTimerActions, hc, hp]
+  · simp [cRntiGrantReception, h, cRntiGrantActions, cRntiCgTimerActions]
+  · simp [cRntiGrantReception, h, cRntiGrantActions, cRntiCgTimerActions]
+
+/-- On a time aligned Serving Cell, the NDI is considered toggled after a CS-RNTI or configured
+grant; a C-RNTI grant for a new transmission on the process of the first PUSCH transmission
+completes an ongoing RACH-less handover, else an ongoing RACH-less LTM cell switch. -/
+@[req "REQ-38321-5.4.1-003" "REQ-38321-5.4.1-008" "REQ-38321-5.4.1-009"]
+theorem cRntiGrantReception_completion (tatRunning cgSdtTatRunning : Bool) (x : CRntiGrantCtx)
+    (ht : tatRunning = true ∨ cgSdtTatRunning = true) (hc : x.forCRnti = true) :
+    let out := cRntiGrantReception tatRunning cgSdtTatRunning x
+    (x.prevCsOrConfigured = true → GrantAction.considerNdiToggled ∈ out) ∧
+      (x.afterFirstPusch = true → x.newTxOnFirstPuschProcess = true →
+        x.ongoingRachlessHo = true → GrantAction.rachlessHoCompleted ∈ out) ∧
+      (x.afterFirstPusch = true → x.newTxOnFirstPuschProcess = true →
+        x.ongoingRachlessHo = false → x.ongoingRachlessLtm = true →
+        GrantAction.ltmCellSwitchCompleted ∈ out) := by
+  have h : (tatRunning || cgSdtTatRunning) = true := by simpa using ht
+  refine ⟨fun hp => ?_, fun ha hn hr => ?_, fun ha hn hr hl => ?_⟩
+  · simp [cRntiGrantReception, h, cRntiGrantActions, hc, hp]
+  · simp [cRntiGrantReception, h, cRntiGrantActions, cRntiCompletionActions, hc, ha, hn, hr]
+  · simp [cRntiGrantReception, h, cRntiGrantActions, cRntiCompletionActions, hc, ha, hn, hr, hl]
 
 /-- Actions for a grant addressed to the CS-RNTI (5.4.1): NDI 1 is a dynamic
 grant (not a toggle), NDI 0 an activation or deactivation of a Type 2
@@ -689,7 +728,6 @@ the C-RNTI and a configured-grant process `configuredGrantTimer` restarts and
 restarts and the three retransmission timers stop. CS-RNTI with NDI 0 is a
 configured grant activation: `configuredGrantTimer` and `cg-RetransmissionTimer`
 stop. -/
-@[req "REQ-38321-5.4.1-005" "REQ-38321-5.4.1-006" "REQ-38321-5.4.1-007"]
 def grantRxCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :=
   let h := g.harq
   let startCg : List (TimerCmd HarqTimer) :=
