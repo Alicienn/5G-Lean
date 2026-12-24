@@ -840,7 +840,7 @@ def storeRejectedNssaiActions (cfg : Config) (l : List RejectedSnssai) : List Ue
 
 /-- Expiry of the timer T3526 associated with an S-NSSAI rejected for the maximum
 number of UEs reached: the S-NSSAI is removed from that rejected NSSAI. -/
-@[req "REQ-24501-5.5.1.2.5-145" "REQ-24501-5.5.2.3.2-050" "REQ-24501-5.5.2.3.2-138"
+@[req "REQ-24501-5.5.2.3.2-050" "REQ-24501-5.5.2.3.2-138"
   "REQ-24501-5.5.1.3.5-172"]
 def onT3526Expiry (snssai : Bytes) : List UeAction := [.removeMaxUesRejected snssai]
 

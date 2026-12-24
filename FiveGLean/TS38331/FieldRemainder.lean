@@ -92,9 +92,12 @@ def mediumBitmapMayBeTransmitted (sharedSpectrumChannelAccess : Bool)
 #guard longBitmapMayBeTransmitted true [false, true] 2 [4, 5] = some [5]
 #guard mediumBitmapMayBeTransmitted false [false, true] 2 [4, 5] = none
 
-/-- The later periodicity field replaces the earlier one. -/
+/-- The `dl-UL-TransmissionPeriodicity` that applies: once the `-v1530` field is
+signalled, the field without suffix is ignored. -/
 @[req "REQ-38331-6.3.2-514"]
-def periodicity (base : Nat) (v1530 : Option Nat) : Nat := v1530.getD base
+def dlUlTransmissionPeriodicity (dlUlTransmissionPeriodicityNoSuffix : Nat)
+    (dlUlTransmissionPeriodicityV1530 : Option Nat) : Nat :=
+  dlUlTransmissionPeriodicityV1530.getD dlUlTransmissionPeriodicityNoSuffix
 
 /-! ## Default Tx DC location (6.3.2) -/
 

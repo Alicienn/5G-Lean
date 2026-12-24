@@ -393,9 +393,20 @@ def Compliant (sameVersion extensionIndicatedForType : Bool) (p : Pdu) : Prop :=
     (sameVersion = true → ∀ b ∈ p.spare, b = false)
 
 /-- Padding with zeros up to a whole number of octets. -/
-@[req "REQ-38331-8.5-001" "REQ-38331-8.5-002"]
+@[req "REQ-38331-8.5-002"]
 def pad (bits : List Bool) (blockBits : Nat) : List Bool :=
   bits ++ List.replicate ((blockBits - bits.length) / 8 * 8) false
+
+/-- The RRC layer pads a PCCH or BCCH message that does not fill its transport
+block. It adds no padding on the other logical channels. -/
+@[req "REQ-38331-8.5-001"]
+def padRrcMessage (channel : LogicalChannel) (bits : List Bool) (blockBits : Nat) : List Bool :=
+  match channel with
+  | .pcch | .bcch => pad bits blockBits
+  | .ccch | .ccch1 | .dcch | .mcch | .multicastMcch | .sbcch | .scch => bits
+
+#guard padRrcMessage .pcch [true] 9 = true :: List.replicate 8 false
+#guard padRrcMessage .dcch [true] 9 = [true]
 
 theorem padding_multiple_of_8 (b : List Bool) (n : Nat) :
     ((pad b n).length - b.length) % 8 = 0 := by

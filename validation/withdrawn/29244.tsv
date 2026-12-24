@@ -818,3 +818,7 @@ unchecked	29244-2348ead8-617fbc	2026-12-24	counter-check read before the full di
 unchecked	29244-2348ead8-617fbc.c	2026-12-24	counter-check read before the full display was enforced
 unchecked	29244-36c8739b-fac322	2026-12-24	counter-check read before the full display was enforced
 unchecked	29244-d0900126-ae6799	2026-12-24	counter-check read before the full display was enforced
+withdrawn	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.6.2.2-001	FiveGLean.TS29244.upStoredAssociation	2026-12-24	second pass: a lookup of the handler result states nothing about storing
+withdrawn	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.3.3.2.1-009	FiveGLean.TS29244.recvLci_accepts_reset	2026-12-24	second pass: the reset is a free flag that no receiver step computes on roll-over
+withdrawn	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.4.3.2.1-011	FiveGLean.TS29244.recvOci_accepts_reset	2026-12-24	second pass: the reset is a free flag that no receiver step computes on roll-over
+withdrawn	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.4.4.1-001	FiveGLean.TS29244.throttleBatch	2026-12-24	second pass: the reduction metric was a free input
