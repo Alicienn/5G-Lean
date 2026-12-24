@@ -240,9 +240,16 @@ def L1Applicability.deriveApplicable (a : L1Applicability) (lookupServing : Nat 
 
 /-- Also measured: the current beam of the SpCell for eventLTM3 or eventLTM5, or for eventLTM4
 with `reportCurrentBeam`. -/
-@[req "REQ-38321-5.35.3.1-007" "REQ-38321-5.35.3.1-008"]
 def L1Applicability.measuresCurrentBeam (a : L1Applicability) : Option Nat :=
   if a.eventLtm3 || a.eventLtm5 || (a.eventLtm4 && a.reportCurrentBeam) then some a.servingRs else none
+
+/-- The L1 measurement result derived, with the layer 1 filtered value, for the current
+beam of the SpCell when it is also measured: the RS of the indicated TCI state or the SSB
+QCLed with it. -/
+@[req "REQ-38321-5.35.3.1-007" "REQ-38321-5.35.3.1-008"]
+def L1Applicability.deriveCurrentBeam (a : L1Applicability)
+    (lookupServing : Nat → Option L1Sample) : Option (Nat × Int) :=
+  a.measuresCurrentBeam.bind fun r => (lookupServing r).map fun s => (r, s.used)
 
 /-- A candidate cell outside `ltm-CandidateReportConfigList` has no applicable RS. -/
 theorem applicable_candidate_listed (a : L1Applicability) (l : List Nat) (hl : a.candidateList = some l)
@@ -346,7 +353,6 @@ def addNew (l : List Nat) (r : Nat) : List Nat := if r ∈ l then l else l ++ [r
 /-- Update the beam lists for one RS whose entering condition held for TTT: if it is in
 `BEAM_LEAVING_LIST`, remove it there and add it to `BEAM_REPORTED_LIST`; otherwise add it to
 `BEAM_ENTERING_LIST`. -/
-@[req "REQ-38321-5.35.3.1-010" "REQ-38321-5.35.3.1-011" "REQ-38321-5.35.3.1-012"]
 def l1ApplyEntryRs (a : L1ReportState) (r : Nat) : L1ReportState :=
   if r ∈ a.leaving then
     { a with leaving := a.leaving.erase r, reported := addNew a.reported r }
@@ -355,7 +361,6 @@ def l1ApplyEntryRs (a : L1ReportState) (r : Nat) : L1ReportState :=
 /-- Update the beam lists for RSs whose leaving condition held for TTT: remove `inEnt` from
 `BEAM_ENTERING_LIST`, remove `inRep` from `BEAM_REPORTED_LIST`, and add `inRep` to
 `BEAM_LEAVING_LIST`. -/
-@[req "REQ-38321-5.35.3.1-014" "REQ-38321-5.35.3.1-015" "REQ-38321-5.35.3.1-016"]
 def l1ApplyLeaveRs (s : L1ReportState) (inEnt inRep : List Nat) : L1ReportState :=
   { s with entering := s.entering.filter (· ∉ inEnt),
            reported := s.reported.filter (· ∉ inRep),
@@ -587,6 +592,169 @@ theorem l1Evaluate_entry_triggers (cfg : L1ReportConfig) (s : L1ReportState) (en
   by_cases hq : L1Trig.entry ∈ s1.pending
   · simp [hq]; exact hm
   · simp [hq]; exact hm
+
+theorem l1Evaluate_fold_lists (entryRs : List Nat) (a : L1ReportState) :
+    (∀ x ∈ a.entering, x ∈ (entryRs.foldl l1ApplyEntryRs a).entering) ∧
+    (∀ x ∈ a.reported, x ∈ (entryRs.foldl l1ApplyEntryRs a).reported) ∧
+    (∀ x ∈ (entryRs.foldl l1ApplyEntryRs a).leaving, x ∈ a.leaving) := by
+  induction entryRs generalizing a with
+  | nil => exact ⟨fun _ h => h, fun _ h => h, fun _ h => h⟩
+  | cons y ys ih =>
+    have step : (∀ x ∈ a.entering, x ∈ (l1ApplyEntryRs a y).entering) ∧
+        (∀ x ∈ a.reported, x ∈ (l1ApplyEntryRs a y).reported) ∧
+        (∀ x ∈ (l1ApplyEntryRs a y).leaving, x ∈ a.leaving) := by
+      unfold l1ApplyEntryRs addNew
+      split
+      · refine ⟨fun x hx => hx, fun x hx => ?_, fun x hx => List.mem_of_mem_erase hx⟩
+        dsimp only
+        split <;> simp [hx]
+      · refine ⟨fun x hx => ?_, fun x hx => hx, fun x hx => hx⟩
+        dsimp only
+        split <;> simp [hx]
+    obtain ⟨h1, h2, h3⟩ := ih (l1ApplyEntryRs a y)
+    exact ⟨fun x hx => h1 x (step.1 x hx), fun x hx => h2 x (step.2.1 x hx),
+      fun x hx => step.2.2 x (h3 x hx)⟩
+
+theorem mem_addNew_self (l : List Nat) (r : Nat) : r ∈ addNew l r := by
+  unfold addNew; split <;> simp [*]
+
+theorem mem_foldl_addNew (l m : List Nat) (r : Nat) (h : r ∈ m ∨ r ∈ l) :
+    r ∈ l.foldl addNew m := by
+  induction l generalizing m with
+  | nil => simpa using h
+  | cons y ys ih =>
+    refine ih (addNew m y) ?_
+    rcases h with h | h
+    · exact .inl (by unfold addNew; split <;> simp [h])
+    · rcases List.mem_cons.mp h with rfl | h
+      · exact .inl (mem_addNew_self _ _)
+      · exact .inr h
+
+theorem l1Evaluate_newEntry_lists (cfg : L1ReportConfig) (s : L1ReportState)
+    (entryRs leaveRs : List Nat) (hnew : ∃ n ∈ entryRs, n ∉ s.entering ∧ n ∉ s.reported) :
+    (l1Evaluate cfg s entryRs leaveRs).entering
+        = (entryRs.foldl l1ApplyEntryRs { s with mrEntry := true }).entering ∧
+      (l1Evaluate cfg s entryRs leaveRs).leaving
+        = (entryRs.foldl l1ApplyEntryRs { s with mrEntry := true }).leaving ∧
+      (l1Evaluate cfg s entryRs leaveRs).reported
+        = (entryRs.foldl l1ApplyEntryRs { s with mrEntry := true }).reported := by
+  obtain ⟨n, hn, h1, h2⟩ := hnew
+  have hne : (entryRs.filter fun r => r ∉ s.entering && r ∉ s.reported).isEmpty = false := by
+    rw [List.isEmpty_eq_false_iff_exists_mem]
+    exact ⟨n, by simp [List.mem_filter, hn, h1, h2]⟩
+  unfold l1Evaluate
+  simp only [hne, Bool.not_false, ite_true]
+  unfold L1ReportState.addTrig
+  split <;> exact ⟨rfl, rfl, rfl⟩
+
+theorem l1Evaluate_fold_entering (l : List Nat) (r : Nat) (hr : r ∈ l) (a : L1ReportState)
+    (ha : r ∉ a.leaving) : r ∈ (l.foldl l1ApplyEntryRs a).entering := by
+  induction l generalizing a with
+  | nil => cases hr
+  | cons y ys ih =>
+    rw [List.foldl_cons]
+    by_cases hy : r = y
+    · subst hy
+      refine (l1Evaluate_fold_lists ys _).1 r ?_
+      simp [l1ApplyEntryRs, ha, mem_addNew_self]
+    · rcases List.mem_cons.mp hr with h | h
+      · exact absurd h hy
+      exact ih h _ fun hc => ha ((l1Evaluate_fold_lists [y] a).2.2 r hc)
+
+/-- When an applicable RS not yet entering or reported fulfils the entry condition, every RS
+fulfilling it that is not in `BEAM_LEAVING_LIST` is in `BEAM_ENTERING_LIST` afterwards. -/
+@[req "REQ-38321-5.35.3.1-010"]
+theorem l1Evaluate_entry_entering (cfg : L1ReportConfig) (s : L1ReportState)
+    (entryRs leaveRs : List Nat) (hnew : ∃ n ∈ entryRs, n ∉ s.entering ∧ n ∉ s.reported)
+    (r : Nat) (hr : r ∈ entryRs) (hl : r ∉ s.leaving) :
+    r ∈ (l1Evaluate cfg s entryRs leaveRs).entering := by
+  rw [(l1Evaluate_newEntry_lists cfg s entryRs leaveRs hnew).1]
+  exact l1Evaluate_fold_entering entryRs r hr _ hl
+
+/-- In the same case, an RS fulfilling the entry condition that is in `BEAM_LEAVING_LIST` is
+removed from it and included in `BEAM_REPORTED_LIST`. -/
+@[req "REQ-38321-5.35.3.1-011" "REQ-38321-5.35.3.1-012"]
+theorem l1Evaluate_entry_leaving (cfg : L1ReportConfig) (s : L1ReportState)
+    (entryRs leaveRs : List Nat) (hnew : ∃ n ∈ entryRs, n ∉ s.entering ∧ n ∉ s.reported)
+    (hnd : s.leaving.Nodup) (r : Nat) (hr : r ∈ entryRs) (hl : r ∈ s.leaving) :
+    r ∉ (l1Evaluate cfg s entryRs leaveRs).leaving ∧
+      r ∈ (l1Evaluate cfg s entryRs leaveRs).reported := by
+  obtain ⟨_, h2, h3⟩ := l1Evaluate_newEntry_lists cfg s entryRs leaveRs hnew
+  rw [h2, h3]
+  have key : ∀ (l : List Nat), r ∈ l → ∀ a : L1ReportState, a.leaving.Nodup → r ∈ a.leaving →
+      r ∉ (l.foldl l1ApplyEntryRs a).leaving ∧ r ∈ (l.foldl l1ApplyEntryRs a).reported := by
+    intro l hm
+    induction l with
+    | nil => cases hm
+    | cons y ys ih =>
+      intro a hn ha
+      rw [List.foldl_cons]
+      by_cases hy : r = y
+      · subst hy
+        have h1 : r ∉ (l1ApplyEntryRs a r).leaving := by
+          simp [l1ApplyEntryRs, ha, hn.mem_erase_iff]
+        have h2 : r ∈ (l1ApplyEntryRs a r).reported := by
+          simp [l1ApplyEntryRs, ha, mem_addNew_self]
+        exact ⟨fun hc => h1 ((l1Evaluate_fold_lists ys _).2.2 r hc),
+          (l1Evaluate_fold_lists ys _).2.1 r h2⟩
+      · rcases List.mem_cons.mp hm with h | h
+        · exact absurd h hy
+        refine ih h _ ?_ ?_
+        · unfold l1ApplyEntryRs
+          split
+          · exact hn.erase _
+          · exact hn
+        · unfold l1ApplyEntryRs
+          split
+          · exact (List.mem_erase_of_ne hy).mpr ha
+          · exact ha
+  exact key entryRs hr _ hnd hl
+
+theorem l1Evaluate_leave_lists (cfg : L1ReportConfig) (s : L1ReportState)
+    (entryRs leaveRs : List Nat) (hold : ∀ n ∈ entryRs, n ∈ s.entering ∨ n ∈ s.reported)
+    (r : Nat) (hr : r ∈ leaveRs) (hl : r ∈ s.entering ∨ r ∈ s.reported) :
+    let a := l1ApplyLeaveRs s (leaveRs.filter (· ∈ s.entering)) (leaveRs.filter (· ∈ s.reported))
+    (l1Evaluate cfg s entryRs leaveRs).entering = a.entering ∧
+      (l1Evaluate cfg s entryRs leaveRs).leaving = a.leaving ∧
+      (l1Evaluate cfg s entryRs leaveRs).reported = a.reported := by
+  have he : (entryRs.filter fun r => r ∉ s.entering && r ∉ s.reported).isEmpty = true := by
+    rw [List.isEmpty_iff, List.filter_eq_nil_iff]
+    intro n hn
+    rcases hold n hn with h | h <;> simp [h]
+  have hne : (leaveRs.filter (· ∈ s.entering) ++ leaveRs.filter (· ∈ s.reported)).isEmpty
+      = false := by
+    rw [List.isEmpty_eq_false_iff_exists_mem]
+    refine ⟨r, ?_⟩
+    rcases hl with h | h <;> simp [List.mem_append, List.mem_filter, hr, h]
+  unfold l1Evaluate
+  simp only [he, hne, Bool.not_true, Bool.not_false, Bool.false_eq_true, ite_false, ite_true]
+  unfold l1ApplyLeaveTrigger L1ReportState.addTrig
+  split
+  · split <;> exact ⟨rfl, rfl, rfl⟩
+  · exact ⟨rfl, rfl, rfl⟩
+
+/-- Without a new entering RS, an RS of `BEAM_ENTERING_LIST` fulfilling the leaving
+condition is removed from it. -/
+@[req "REQ-38321-5.35.3.1-014"]
+theorem l1Evaluate_leave_entering (cfg : L1ReportConfig) (s : L1ReportState)
+    (entryRs leaveRs : List Nat) (hold : ∀ n ∈ entryRs, n ∈ s.entering ∨ n ∈ s.reported)
+    (r : Nat) (hr : r ∈ leaveRs) (he : r ∈ s.entering) :
+    r ∉ (l1Evaluate cfg s entryRs leaveRs).entering := by
+  rw [(l1Evaluate_leave_lists cfg s entryRs leaveRs hold r hr (.inl he)).1]
+  simp [l1ApplyLeaveRs, List.mem_filter, hr, he]
+
+/-- Without a new entering RS, an RS of `BEAM_REPORTED_LIST` fulfilling the leaving
+condition is removed from it and included in `BEAM_LEAVING_LIST`. -/
+@[req "REQ-38321-5.35.3.1-015" "REQ-38321-5.35.3.1-016"]
+theorem l1Evaluate_leave_reported (cfg : L1ReportConfig) (s : L1ReportState)
+    (entryRs leaveRs : List Nat) (hold : ∀ n ∈ entryRs, n ∈ s.entering ∨ n ∈ s.reported)
+    (r : Nat) (hr : r ∈ leaveRs) (hrep : r ∈ s.reported) :
+    r ∉ (l1Evaluate cfg s entryRs leaveRs).reported ∧
+      r ∈ (l1Evaluate cfg s entryRs leaveRs).leaving := by
+  obtain ⟨_, h2, h3⟩ := l1Evaluate_leave_lists cfg s entryRs leaveRs hold r hr (.inr hrep)
+  rw [h2, h3]
+  refine ⟨by simp [l1ApplyLeaveRs, List.mem_filter, hr, hrep], ?_⟩
+  exact mem_foldl_addNew _ _ _ (.inr (by simp [List.mem_filter, hr, hrep]))
 
 /-- A leaving beam triggers a report only when `reportOnLeave` is true. -/
 theorem l1ApplyLeaveTrigger_iff (cfg : L1ReportConfig) (s : L1ReportState)

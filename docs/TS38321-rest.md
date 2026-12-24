@@ -349,16 +349,16 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.35.3.1-004 | shall | Consider a state or condition to hold (General). | `L1Applicability.applicable` |
 | REQ-38321-5.35.3.1-005 | shall | Consider a state or condition to hold (General). | `L1Applicability.applicable` |
 | REQ-38321-5.35.3.1-006 | shall | Derive L1 measurement results (General). | `L1Applicability.measuresCurrentBeam` |
-| REQ-38321-5.35.3.1-007 | shall | Derive L1 measurement results (General). | `L1Applicability.measuresCurrentBeam` |
-| REQ-38321-5.35.3.1-008 | shall | Derive L1 measurement results (General). | `L1Applicability.measuresCurrentBeam` |
+| REQ-38321-5.35.3.1-007 | shall | Derive L1 measurement results (General). | `L1Applicability.deriveCurrentBeam` |
+| REQ-38321-5.35.3.1-008 | shall | Derive L1 measurement results (General). | `L1Applicability.deriveCurrentBeam` |
 | REQ-38321-5.35.3.1-009 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-010 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-011 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-012 | shall | Update a list variable (General). | `l1Evaluate` |
+| REQ-38321-5.35.3.1-010 | shall | Update a list variable (General). | `l1Evaluate_entry_entering` |
+| REQ-38321-5.35.3.1-011 | shall | Update a list variable (General). | `l1Evaluate_entry_leaving` |
+| REQ-38321-5.35.3.1-012 | shall | Update a list variable (General). | `l1Evaluate_entry_leaving` |
 | REQ-38321-5.35.3.1-013 | shall | Consider a state or condition to hold (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-014 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-015 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-016 | shall | Update a list variable (General). | `l1Evaluate` |
+| REQ-38321-5.35.3.1-014 | shall | Update a list variable (General). | `l1Evaluate_leave_entering` |
+| REQ-38321-5.35.3.1-015 | shall | Update a list variable (General). | `l1Evaluate_leave_reported` |
+| REQ-38321-5.35.3.1-016 | shall | Update a list variable (General). | `l1Evaluate_leave_reported` |
 | REQ-38321-5.35.3.1-017 | shall | Consider a state or condition to hold (General). | `l1Evaluate` |
 | REQ-38321-5.35.3.1-018 | shall | Consider a state or condition to hold (General). | `l1OnTimerExpiry` |
 | REQ-38321-5.35.3.2-001 | shall | Introduces the actions of the MAC entity (Event LTM2 (Beam of serving cell becomes worse than threshold)). | `ltm2Enter` |
