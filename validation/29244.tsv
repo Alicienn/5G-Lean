@@ -4103,3 +4103,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-008	FiveGLean.TS29244.Ie.use
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-022	FiveGLean.TS29244.Ie.userId	01285df3c74f074a	ea0c8cb481cadaad	41a9c168eec079c3	(sized 1).ifBit 0 4
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-002	FiveGLean.TS29244.Ie.userId_imsi	fb7e9d29e8c9bafd	9d6ad7dbee1091e1	5f8faf78e5059c93	v.isSome = bitAt vs 0 1
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-003	FiveGLean.TS29244.Ie.userId_imei	48ef7e33b4a74ce0	b12f634430bf849d	f33966dcc262a087	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-004	FiveGLean.TS29244.Ie.userId_msisdn	77b70136694df4de	60444c7cd4c2c325	dd5413f80192856b	v.isSome = bitAt vs 0 3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-005	FiveGLean.TS29244.Ie.userId_nai	287f17087184c474	8f8fbf713534c2bc	5467c32b400dd537	v.isSome = bitAt vs 0 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-006	FiveGLean.TS29244.Ie.userId_supi	78dbca2a1d7519e5	9393caa3d1e15a50	3cfef90ff0238b8f	v.isSome = bitAt vs 0 5
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-007	FiveGLean.TS29244.Ie.userId_gpsi	748912239cdb37eb	1a8edd36c0c19a35	32eeaedc4451f047	v.isSome = bitAt vs 0 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-009	FiveGLean.TS29244.Ie.userId_several_flags	aab2fc32f602a962	8dabc98fcd43cac8	9d46d545fa3b67d7	some (.num 3), some (.bytes [1]),
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-011	FiveGLean.TS29244.Ie.userIdFieldOf	a7db194c0fe3faff	085f07f6d6cb1739	f1fc5050e407aaaf	.imsi => .imsi | .nai => .nai
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-013	FiveGLean.TS29244.Ie.userIdFieldOf	740c14738a081f88	085f07f6d6cb1739	f1fc5050e407aaaf	.msisdn => .msisdn
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-015	FiveGLean.TS29244.Ie.userIdFieldOf	4b70fc8ec803fa96	085f07f6d6cb1739	f1fc5050e407aaaf	.imei => .imei
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-010	FiveGLean.TS29244.Ie.userIdFieldOf_supi_pei	8d68570a1e3d4bcc	aff3c657dbc5e349	9f0302f733e5cf0f	(userIdFieldOf i = .supi ↔ i = .gci ∨ i = .gli)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-012	FiveGLean.TS29244.Ie.userIdFieldOf_supi_pei	d3a58939489bf798	aff3c657dbc5e349	9f0302f733e5cf0f	(userIdFieldOf i = .gpsi ↔ i = .externalId)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-014	FiveGLean.TS29244.Ie.userIdFieldOf_supi_pei	a8a19414c8f2f49b	aff3c657dbc5e349	9f0302f733e5cf0f	(userIdFieldOf i = .pei ↔ i = .mac ∨ i = .eui)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.102-001	FiveGLean.TS29244.Ie.ethernetPduSessionInformation	38a9c5fe45d66b5f	f77466f27f48232b	ec9330cc30dff56b	bitmap 142 1 (Flag.isSet ⟨0, 1⟩)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.103-001	FiveGLean.TS29244.Ie.macAddressesDetected	1d83ed916e1c7a8c	e392221794fd0b99	b382264af3b11e4b	type := 144, layout := [counted 1 6, sized 1, sized 1]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.103-002	FiveGLean.TS29244.Ie.macAddressesDetected	55b6749b35642ffa	e392221794fd0b99	b382264af3b11e4b	counted 1 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.103-003	FiveGLean.TS29244.Ie.macAddressesDetected	8d8f82ae3581cf31	e392221794fd0b99	b382264af3b11e4b	counted 1 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.103-004	FiveGLean.TS29244.Ie.macAddressesDetected	fb052025d6bf27a7	e392221794fd0b99	b382264af3b11e4b	counted 1 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.104-001	FiveGLean.TS29244.Ie.macAddressesRemoved	6ed1f1e2728c38fb	3784837434685a6e	55da3c6529a4c7ef	type := 145, layout := [counted 1 6, sized 1, sized 1]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.104-002	FiveGLean.TS29244.Ie.macAddressesRemoved	55b6749b35642ffa	3784837434685a6e	55da3c6529a4c7ef	counted 1 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.104-003	FiveGLean.TS29244.Ie.macAddressesRemoved	8d8f82ae3581cf31	3784837434685a6e	55da3c6529a4c7ef	counted 1 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.104-004	FiveGLean.TS29244.Ie.macAddressesRemoved	fb052025d6bf27a7	3784837434685a6e	55da3c6529a4c7ef	counted 1 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.105-001	FiveGLean.TS29244.Ie.ethernetInactivityTimer	19969f0beb6d4c86	f8f349e2f362770d	7c4d2bebf35c550f	uintIe 146 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.105-002	FiveGLean.TS29244.Ie.ethernetInactivityTimer	fae78436e01098ca	f8f349e2f362770d	7c4d2bebf35c550f	uintIe 146 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.106-001	FiveGLean.TS29244.Ie.subsequentEventQuota	584c65aea3a5d0a0	38d978ba2dd95ae8	639c07b8914f5107	uintIe 150 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.106-002	FiveGLean.TS29244.Ie.subsequentEventQuota	d9edb70c532cb286	38d978ba2dd95ae8	639c07b8914f5107	uintIe 150 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.107-001	FiveGLean.TS29244.Ie.subsequentEventThreshold	b2b2782083c1f030	bef6cc9f9d986a05	b3cb999d6df2bcd3	uintIe 151 4
