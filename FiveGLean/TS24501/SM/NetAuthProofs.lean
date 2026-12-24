@@ -139,6 +139,19 @@ theorem stopBackoff_subset (c : Ctx) (t : Table) : ∀ e ∈ stopBackoff c t, e 
   simp only [stopBackoff, stopFor, List.mem_filter] at he
   exact he.1.1.1
 
+/-- After a service-level command, no running back-off timer of the session remains. -/
+theorem stopRunningBackoff_clears (c : Ctx) (t : Table) (e : BoEntry)
+    (he : e ∈ stopRunningBackoff c t) (hr : e.status = .running) :
+    e.hits c .t3396 = false ∧ e.hits c .t3584 = false ∧ e.hits c .t3585 = false := by
+  simp only [stopRunningBackoff, List.mem_filter, hr, Bool.not_eq_true', beq_self_eq_true,
+    Bool.true_and, Bool.or_eq_false_iff] at he
+  exact ⟨he.2.1.1, he.2.1.2, he.2.2⟩
+
+/-- A service-level command leaves the deactivated timers in place. -/
+theorem stopRunningBackoff_keeps_deactivated (c : Ctx) (t : Table) (e : BoEntry) (he : e ∈ t)
+    (hd : e.status = .deactivated) : e ∈ stopRunningBackoff c t := by
+  simp [stopRunningBackoff, he, hd]
+
 theorem ueRx_inactive (cfg : UeConfig) (st : UeSt) (c : NetCmd) (p : Payload)
     (ty : Option Nat) (h : st.sess = .pduSessionInactive) (hc : c ≠ .slaCommand) :
     ueRx cfg st c p ty = (st, [], [.sendStatus st.psi noPti ModRel.Cause.invalidPsi]) := by
@@ -157,7 +170,8 @@ theorem ueRx_command (cfg : UeConfig) (st : UeSt) (p : Payload) (ty : Option Nat
       ({ st with table := stopBackoff st.ctx st.table, awaiting := some (.eap, none) }, [],
        [.passToUpper .eap p none]) ∧
     ueRx cfg st .slaCommand p ty =
-      ({ st with table := stopBackoff st.ctx st.table, awaiting := some (.serviceLevel, ty) },
+      ({ st with table := stopRunningBackoff st.ctx st.table
+                 awaiting := some (.serviceLevel, ty) },
        [], [.passToUpper .serviceLevel p ty]) := by
   simp [ueRx, h]
 
