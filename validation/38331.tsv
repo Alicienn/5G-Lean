@@ -6573,3 +6573,28 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.3-011	FiveGLean.TS38331.MeasPe
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.3-012	FiveGLean.TS38331.MeasPerf.beamValues	f198d71d3cbcdbac	9522d4f83ae2b4e8	ac7f60e6f3d14637	filterEach num den previous (measured.filter fun m => configured.contains m.1)
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.4-003	FiveGLean.TS38331.MeasPerf.relayValues	025a1d92d9e0b5cc	51f488ccf94edab4	be7b8fb4cc37e487	filterEach num den previous dmrs
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.4-004	FiveGLean.TS38331.MeasPerf.relayValues	f6183d336705c877	51f488ccf94edab4	be7b8fb4cc37e487	filterEach num den previous dmrs
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.2-002	FiveGLean.TS38331.MeasEvents.a1Enter	80b893976a8d4e03	bb7a11a970448d24	c2a590c16b84bec7	decide (ms - hys > thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.2-003	FiveGLean.TS38331.MeasEvents.a1Leave	594cad709adfcfec	717d081cf2fb1b23	37ca044198e6ec9b	decide (ms + hys < thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.3-002	FiveGLean.TS38331.MeasEvents.a2Enter	8c11d4afe959d8a0	47f56ccd38215fb0	f2489150cfc43223	decide (ms + hys < thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.3-003	FiveGLean.TS38331.MeasEvents.a2Leave	e3b23a64ada72737	61462321a3648edb	04c4cb4173ecd60f	decide (ms - hys > thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.4-002	FiveGLean.TS38331.MeasEvents.a3Enter	a722c012f8961a5b	893120ebb0ce3b03	39482f55e2aff607	decide (mn + ofn + ocn - hys > mp + ofp + ocp + off)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.4-003	FiveGLean.TS38331.MeasEvents.a3Leave	4c78331543969bd0	6dce54a1c6911ede	f4f65a73b96719cb	decide (mn + ofn + ocn + hys < mp + ofp + ocp + off)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.5-002	FiveGLean.TS38331.MeasEvents.a4Enter	da670a07cb0ff86b	aa3723ae204523e2	0ec639392f7f9db7	decide (mn + ofn + ocn - hys > thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.5-003	FiveGLean.TS38331.MeasEvents.a4Leave	872c0f41bf4dd5bf	af1752a8455fc170	893d26e5961a915b	decide (mn + ofn + ocn + hys < thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.7-002	FiveGLean.TS38331.MeasEvents.a6Enter	085c8733912b9c9c	923955030bb838d1	b24e1d240e50a9c7	decide (mn + ocn - hys > ms + ocs + off)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.7-003	FiveGLean.TS38331.MeasEvents.a6Leave	c47dad25a1199867	519c71527b580271	bef3ca2600f69a0f	decide (mn + ocn + hys < ms + ocs + off)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.8-002	FiveGLean.TS38331.MeasEvents.b1Enter	b507d58feb0aa8e3	42dc6a3772b527b7	b87ee05d9568a7d3	decide (mn + ofn + ocn - hys > thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.8-003	FiveGLean.TS38331.MeasEvents.b1Leave	22117702fa24c145	311dd6a7f09c4c5e	8e94a25c5b70630f	decide (mn + ofn + ocn + hys < thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.6-002	FiveGLean.TS38331.MeasEvents.a5Enter	346e4ead5fb6463e	43418b4ea5f62c6c	127eb56006e814b7	decide (mp + hys < th1) && decide (mn + ofn + ocn - hys > th2)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.6-003	FiveGLean.TS38331.MeasEvents.a5Leave	278ad7a4e01d1991	451b01ea9efbd3ba	baeb14509cf5542f	decide (mp - hys > th1) || decide (mn + ofn + ocn + hys < th2)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.9-002	FiveGLean.TS38331.MeasEvents.b2Enter	2cd450bbcf747b30	7527c5b6f62b58c4	211482dce3ba62cb	decide (mp + hys < th1) && decide (mn + ofn + ocn - hys > th2)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.9-003	FiveGLean.TS38331.MeasEvents.b2Leave	844b34df69b28d99	9bfa0b58084358f0	8a5a6ab7a24eafd7	decide (mp - hys > th1) || decide (mn + ofn + ocn + hys < th2)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.4-004	FiveGLean.TS38331.MeasEvents.a3EnterServing	560edeb576b805fc	dc1c2cd94ceb1853	725fc5892a7679a3	(serving.find? (·.spCell)).any fun p => a3Enter mn ofn ocn p.m p.offsetFrequency p.offsetCell hys off
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.6-004	FiveGLean.TS38331.MeasEvents.a5EnterServing	2d75bd86d7952d2d	11a8264987a7f0ab	4f1fd37863800f4b	(serving.find? (·.spCell)).any fun p => a5Enter p.m mn ofn ocn hys th1 th2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.10-002	FiveGLean.TS38331.MeasEvents2.i1Enter	4bf8e698471b44aa	04bd3da2ba09fe39	9ff2332ffc98a587	above mi hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.10-003	FiveGLean.TS38331.MeasEvents2.i1Leave	612915e681ed49f4	260e7817c62f1ce9	f254c25b29de98d3	below mi hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.11-002	FiveGLean.TS38331.MeasEvents2.c1Enter	6e8e19ff54326593	7ab8af0bf70db044	d76a511f44fb5a47	above cbr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.11-003	FiveGLean.TS38331.MeasEvents2.c1Leave	1c49bb927ef647c4	30d41be4a9ac6256	96542aac823f572f	below cbr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.12-002	FiveGLean.TS38331.MeasEvents2.c2Enter	ca425c5b3502e93b	842d981dbf9a37a7	2578b866430c8e0f	below cbr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.12-003	FiveGLean.TS38331.MeasEvents2.c2Leave	be112e00f79e3939	e1f4e5b9c565262b	08390b7eae090a83	above cbr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.15-002	FiveGLean.TS38331.MeasEvents2.d1Enter	fcd5f1a63b92d7ef	bc493f90308bfc78	703641868874dd37	above ml1 hys thresh1 && below ml2 hys thresh2
