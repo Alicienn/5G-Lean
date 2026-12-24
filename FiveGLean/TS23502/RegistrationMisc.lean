@@ -119,13 +119,19 @@ structure RerouteViaRanRequest where
 /-- An initial AMF outside the target AMF Set that cannot get candidate AMFs from the NRF
 reroutes through the (R)AN, with the Allowed NSSAI, optionally the Partially Allowed NSSAI
 and the AMF Set, unless a security association with the UE has been established. -/
-@[req "REQ-23502-4.2.2.2.3-011"]
 def rerouteViaRanRequest (c : RerouteContext) (allowed partly : List Nat) (amfSet : Nat) :
     Option RerouteViaRanRequest :=
   if !c.initialAmfInTargetSet && !c.candidateAmfAvailable &&
       !c.securityAssociationEstablished then
     some ⟨allowed, partly, amfSet⟩
   else none
+
+/-- That initial AMF forwards the NAS message to the target AMF via the (R)AN, together with the
+information that lets the (R)AN select it. -/
+@[req "REQ-23502-4.2.2.2.3-011"]
+def forwardNasViaRan (c : RerouteContext) (nasMessage : List UInt8) (allowed partly : List Nat)
+    (amfSet : Nat) : Option (List UInt8 × RerouteViaRanRequest) :=
+  (rerouteViaRanRequest c allowed partly amfSet).map (nasMessage, ·)
 
 /-- A Nudr_DM_Query of the UDM. -/
 structure SliceSubscriptionQuery where
