@@ -2610,3 +2610,31 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHea
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal	1b36b3b5e8ec3a7d	068af3595e0757c0	92988a62a71decd3	else if 'a' ≤ c && c ≤ 'f' then some
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.isHexDig	1b36b3b5e8ec3a7d	48c6d9779190dd0a	2d6342a5e838d4c7	(hexVal c).isSome
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal_case_insensitive	1b36b3b5e8ec3a7d	9f9145c065d6eb46	5ce35d08e6152393	hexVal p.1 = hexVal p.2
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncodeChar	2af0c0a01bfb93ae	c18b4116fd550681	8af8f71551c37573	else ['%', hexDigitUpper (c.toNat / 16), hexDigitUpper (c.toNat % 16)]
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctEncodeChar	f11e0ad4eb3459ec	c18b4116fd550681	8af8f71551c37573	if isUnescapedTchar c then [c]
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncodeChars	2af0c0a01bfb93ae	035cf2fadb9205b5	463949a95bb62e47	cs.flatMap pctEncodeChar
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctEncodeChars	f11e0ad4eb3459ec	035cf2fadb9205b5	463949a95bb62e47	cs.flatMap pctEncodeChar
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-018	FiveGLean.TS29500.ReqHeaders.pctEncode	86ab7366717e6bf6	25fe494e450eb056	801a77c7c68cbecb	pctEncodeChars (utf8Chars s)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode	2af0c0a01bfb93ae	25fe494e450eb056	801a77c7c68cbecb	pctEncodeChars (utf8Chars s)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctEncode	f11e0ad4eb3459ec	25fe494e450eb056	801a77c7c68cbecb	pctEncodeChars (utf8Chars s)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.pctDecodeChars	1b36b3b5e8ec3a7d	dd97b77216d48c7e	b801c0c2f7961bcb	match hexVal h1, hexVal h2
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctDecodeChars	2af0c0a01bfb93ae	dd97b77216d48c7e	b801c0c2f7961bcb	if isUnescapedTchar decoded then none
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctDecodeChars	f11e0ad4eb3459ec	dd97b77216d48c7e	b801c0c2f7961bcb	if isUnescapedTchar decoded then none
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.pctDecode	1b36b3b5e8ec3a7d	79e310fc2327f1fd	9a3ad3db98bca44b	(pctDecodeChars s.toList).bind
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctDecode	2af0c0a01bfb93ae	79e310fc2327f1fd	9a3ad3db98bca44b	(pctDecodeChars s.toList).bind
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.pctDecode	f11e0ad4eb3459ec	79e310fc2327f1fd	9a3ad3db98bca44b	(pctDecodeChars s.toList).bind
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.isValidPctEncoded	2af0c0a01bfb93ae	0c46ef48afd809b3	65742fe0ed2325eb	(pctDecode s).isSome
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isValidPctEncoded	f11e0ad4eb3459ec	0c46ef48afd809b3	65742fe0ed2325eb	(pctDecode s).isSome
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-020	FiveGLean.TS29500.ReqHeaders.pctEncode_percent	2af0c0a01bfb93ae	3fc511aba6198314	569b92c0db77761b	pctEncode "%" = "%25"
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-023	FiveGLean.TS29500.ReqHeaders.followsSbiRuleNaming	dba2a9e990c88c58	ab59fb6ec8604bc6	2f412a17927d8487	isValidAbnfRuleName name && strHasPrefix low "sbi-" && strEndsWith low "-header"
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-024	FiveGLean.TS29500.ReqHeaders.isValidSbiHeaderName	8cfc579d1bdbbac1	aa5671c95ab0c41c	da694833b6fa4bab	strHasPrefix (toLowerAscii name) "3gpp-sbi-"
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-025	FiveGLean.TS29500.ReqHeaders.isTrimmedHeaderValue	eb517913800a8f48	3869622fc98d00ce	84fb15c440245617	!isOwsChar c && !isOwsChar (cs.getLastD c)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-024	FiveGLean.TS29500.ReqHeaders.isValidHttp2CustomHeader	8cfc579d1bdbbac1	306f9c605233cfd6	c09f733b2b246787	isValidSbiHeaderName h.name
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-025	FiveGLean.TS29500.ReqHeaders.isValidHttp2CustomHeader	eb517913800a8f48	306f9c605233cfd6	c09f733b2b246787	isTrimmedHeaderValue h.value
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-026	FiveGLean.TS29500.ReqHeaders.isValidHttp2CustomHeader	97267d7e1efc3d7f	306f9c605233cfd6	c09f733b2b246787	!h.name.toList.contains ':'
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.2.3-001	FiveGLean.TS29500.ReqHeaders.checkCallbackApiVersion	9eaac7f2b30ab3a7	aebaf6392098d60b	ea56a0b6c7bf8d6b	if majorVersion > 1 then cb.apiversion.isSome else true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.2.5-003	FiveGLean.TS29500.ReqHeaders.checkRoutingBindingNfAndSet	d824bb73146027ff	fef019e36a243827	60199d15fb27149b	if rb.bl == .nfSet && !hasSet then
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.2.5-001	FiveGLean.TS29500.ReqHeaders.checkRoutingBindingService	3242520dee884630	8b71fe2cad570dcb	bce4cd31089deb9b	if !hasInst && !hasServSet then
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.2.5-005	FiveGLean.TS29500.ReqHeaders.checkRoutingBindingService	061b5f25fa55d057	8b71fe2cad570dcb	bce4cd31089deb9b	if !hasServInst then
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.2.5-006	FiveGLean.TS29500.ReqHeaders.checkRoutingBindingService	814086e821b46100	8b71fe2cad570dcb	bce4cd31089deb9b	if rb.bl == .nfServiceSet && !hasServSet then
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.2.5-007	FiveGLean.TS29500.ReqHeaders.checkRoutingBindingService	67c306b6564b263d	8b71fe2cad570dcb	bce4cd31089deb9b	if serviceInstInSet && !hasServSet then
