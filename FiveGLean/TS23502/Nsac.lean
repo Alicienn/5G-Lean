@@ -237,8 +237,11 @@ def updateMaxUes (trigger : Bool) (mapped : Snssai) (maximum : Nat) :
 /-- The same for the maximum number of LBO PDU Sessions. -/
 @[req "REQ-23502-4.2.11.5.2.2-003"]
 def updateMaxLbo (trigger : Bool) (mapped : Snssai) (maximumSessions : Nat) :
-    Option (String × String × Snssai × Nat) :=
-  updateMaxUes trigger mapped maximumSessions
+    Option (String × String × Snssai × String × Nat) :=
+  if trigger then
+    some ("Nnsacf_NSAC_LocalNumberUpdate Request", "VPLMN Primary NSACF", mapped,
+      "maximum number of LBO PDU Sessions", maximumSessions)
+  else none
 
 /-- Split a maximum over `n` NSACFs; the remainder goes to the first ones. -/
 def shares (total : Nat) : Nat → List Nat
@@ -284,10 +287,11 @@ def updateLocalMaxima (policy : LocalPolicy) (nodes : List LocalNsacf) : List Lo
   nodes.map fun n => { n with maximum := policy n }
 
 /-- The Primary NSACF invokes a Local Number Update Request to each NSACF, carrying its new
-local maximum. -/
+local maximum: (receiver, message, maximum). -/
 @[req "REQ-23502-4.2.11.6-003" "REQ-23502-4.2.11.6-004"]
-def localNumberUpdates (policy : LocalPolicy) (nodes : List LocalNsacf) : List (String × Nat) :=
-  nodes.map fun n => ("Nnsacf_NSAC_LocalNumberUpdate Request", policy n)
+def localNumberUpdates (policy : LocalPolicy) (nodes : List LocalNsacf) :
+    List (LocalNsacf × String × Nat) :=
+  nodes.map fun n => (n, "Nnsacf_NSAC_LocalNumberUpdate Request", policy n)
 
 /-- A local number update never changes the current counts. -/
 theorem updateLocalMaxima_counts (p : LocalPolicy) (ns : List LocalNsacf) :

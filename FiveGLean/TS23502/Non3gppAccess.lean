@@ -754,10 +754,11 @@ def mappingUpdate (updated : ChildSa) (additionalQos : Option Nat) : Information
   .update updated.qfis additionalQos
 
 /-- The N3IWF may delete an existing Child SA, for example one without QoS Flow,
-with an INFORMATIONAL request with a Delete payload. -/
+with an INFORMATIONAL request with a Delete payload: the Child SA deleted and the
+request. -/
 @[req "REQ-23502-4.12.6-014"]
-def deleteChildSa (delete : Bool) (s : ChildSa) : Option InformationalRequest :=
-  if delete then some (.delete s.session) else none
+def deleteChildSa (delete : Bool) (s : ChildSa) : Option (ChildSa × InformationalRequest) :=
+  if delete then some (s, .delete s.session) else none
 
 /-- The UE may reserve or update access resources from the QoS information. -/
 @[req "REQ-23502-4.12.6-008" "REQ-23502-4.12.6-013"]
