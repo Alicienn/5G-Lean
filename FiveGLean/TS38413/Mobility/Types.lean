@@ -380,8 +380,8 @@ inductive AmfEnv where
 /-- Outputs of the AMF to the core network and to the other association. -/
 inductive AmfOut where
   | directive (d : Directive)
-  /-- Transfer the transfer IEs transparently to the SMFs of these PDU sessions. -/
-  | transferToSmf (ids : List Nat)
+  /-- Transfer the transfer IE of each of these PDU sessions transparently to its SMF. -/
+  | transferToSmf (items : List (Nat × List UInt8))
   /-- HANDOVER REQUIRED received: relocation toward the target requested (the message). -/
   | relocationRequired (m : NgMsg)
   /-- The handover preparation is cancelled. -/

@@ -117,13 +117,14 @@ def aRequired (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   else
     match s.src with
     | .idle =>
-        let ids := (m.pduList idPDUSessionResourceListHORqd).map (·.1)
+        let items := m.pduList idPDUSessionResourceListHORqd
+        let ids := items.map (·.1)
         -- 8.4.1.2-004: only for a mobile IAB-MT, and if supported
         let noPdu := ids.contains noPduSessionId && cfg.ueIsMobileIabMt && cfg.supports "hqIabNoPdu"
         ({ s with src := .required ids },
           .inr (.relocationRequired m) ::
           (if noPdu then [.inr .noPduSession]
-           else [.inr (.transferToSmf ids)]) ++
+           else [.inr (.transferToSmf items)]) ++
           (if noPdu then amfDirs cfg handoverRequiredRules m
            else coreDirs cfg handoverRequiredRules m))
     | _ => aign s .procedureOngoing
@@ -191,13 +192,13 @@ def aAck (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   | .requested amf _ noPdu, some a, some r =>
       if a != amf then aign s .idMismatch
       else
-        let ids := ((m.pduList idPDUSessionResourceAdmittedList) ++
-          (m.pduList idPDUSessionResourceFailedToSetupListHOAck)).map (·.1)
+        let items := m.pduList idPDUSessionResourceAdmittedList ++
+          m.pduList idPDUSessionResourceFailedToSetupListHOAck
         ({ s with tgt := .acked amf r },
           .inr (.targetPrepared m) ::
           (if noPdu then
             .inr (.ignored .noPduSessionList) :: amfDirs cfg handoverRequestAckRules m
-          else .inr (.transferToSmf ids) :: coreDirs cfg handoverRequestAckRules m))
+          else .inr (.transferToSmf items) :: coreDirs cfg handoverRequestAckRules m))
   | _, _, _ => aign s .noContext
 
 /-- HANDOVER FAILURE received. -/
@@ -254,7 +255,8 @@ REQUEST FAILURE (the AMF generates the Path Switch Request Unsuccessful Transfer
 def aPathSwitch (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
   match s.ps, m.ranUeId with
   | .idle, some ran =>
-      let ids := (m.pduList idPDUSessionResourceToBeSwitchedDLList).map (·.1)
+      let items := m.pduList idPDUSessionResourceToBeSwitchedDLList
+      let ids := items.map (·.1)
       -- 8.4.4.2-009: only for an IAB-MT or a mobile IAB-MT, and if supported
       let noPdu := ids.contains noPduSessionId && cfg.ueIsIabMt && cfg.supports "psIabNoPdu"
       if !noPdu && hasDuplicates ids then
@@ -264,7 +266,7 @@ def aPathSwitch (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
       else
         ({ s with ps := .switching ran noPdu },
           [.inr (.pathSwitchRequested m)] ++
-          (if noPdu then [.inr .noPduSession] else [.inr (.transferToSmf ids)]) ++
+          (if noPdu then [.inr .noPduSession] else [.inr (.transferToSmf items)]) ++
           [.inr .deactivateMtCommunication] ++
           (if noPdu then amfDirs cfg pathSwitchRequestRules m else coreDirs cfg pathSwitchRequestRules m))
   | _, _ => aign s .procedureOngoing
