@@ -3483,7 +3483,7 @@ def checkCustomNoRedundancy (ctx : CustomHeaderContext) (req : HttpRequest) :
 
 /-- Check `3gpp-Sbi-Originating-Network-Id` insertion and `srcinfo` flag for cross-PLMN/SNPN
 requests (Table 5.2.3.2.1-1). -/
-@[req "REQ-29500-5.2.3.2.1-021" "REQ-29500-5.2.3.2.1-023" "REQ-29500-5.2.3.2.1-025"]
+@[req "REQ-29500-5.2.3.2.1-021"]
 def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest) :
     List CustomHeaderViolation :=
   let needInsert :=
@@ -3501,6 +3501,28 @@ def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest
           [.missingSrcInfoOnConfigDerivedOrigin]
         else []
     | none => []
+
+/-- `3gpp-Sbi-Originating-Network-Id` insertion by a relaying node: an SCP sending towards a
+SEPP, or a SEPP sending towards another PLMN or SNPN, adds the value it has determined, and only
+when the request does not carry the header already. -/
+@[req "REQ-29500-5.2.3.2.1-022" "REQ-29500-5.2.3.2.1-023"]
+def relayOriginatingNetworkId (role : SbiEntityRole) (towardsSepp towardsOtherNetwork : Bool)
+    (determined : Option OriginatingNetworkId) (headers : List HttpHeader) : List HttpHeader :=
+  match determined with
+  | some o =>
+    if ((role == .scp && towardsSepp) || (role == .sepp && towardsOtherNetwork)) &&
+        (lookupHeader headers "3gpp-sbi-originating-network-id").isNone then
+      headers ++ [{ name := "3gpp-Sbi-Originating-Network-Id", value := o.print }]
+    else headers
+  | none => headers
+
+/-- A SEPP that cannot uniquely determine the source PLMN or SNPN either rejects the message
+(`none`) or sends a configured value that `srcinfo` marks as derived by configuration. -/
+@[req "REQ-29500-5.2.3.2.1-025"]
+def seppUndeterminedOrigin (reject : Bool) (configured : OriginatingNetworkId)
+    (seppFqdn : String) : Option OriginatingNetworkId :=
+  if reject then none
+  else some { configured with srcInfo := some { srcType := .sepp, srcFqdn := seppFqdn } }
 
 /-- Whether an optional routing/target apiRoot header from Table 5.2.3.2.1-1 is permitted
 in the given request direction. -/
@@ -3537,7 +3559,7 @@ def checkCustomRequest (ctx : CustomHeaderContext) (req : HttpRequest) : List Cu
   checkCustomNoRedundancy ctx req ++
   checkCustomOriginatingNetwork ctx req
 
-@[req "REQ-29500-5.2.3.2.1-005" "REQ-29500-5.2.3.2.1-022"]
+@[req "REQ-29500-5.2.3.2.1-005"]
 def checkCustomRequestWarnings (ctx : CustomHeaderContext) (req : HttpRequest) :
     List CustomHeaderViolation :=
   let wCb :=
