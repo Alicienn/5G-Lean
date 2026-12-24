@@ -111,11 +111,11 @@ example :
   let s1 := measureUsage s0 { dir := .downlink, octetsBeforeQos := 250, octetsAfterQos := 250 }
   let (decExempt, _, _) := handleZeroQuota fullFeatures s1 (some "emergency") none
   let (decBuf, optRep, s2) := handleZeroQuota fullFeatures s1 (some "video") none
-  let (decResume, s3) := handleNonZeroQuotaResume s2 1500
+  let (decResume, released, s3) := handleNonZeroQuotaResume s2 1500
   decExempt == .normalFar &&
   decBuf == .quotaActionFar 99 (some .buffer) &&
   optRep.isSome && s2.bufferingTraffic &&
-  decResume == .normalFar && !s3.bufferingTraffic && !s3.quotaExhausted
+  decResume == .normalFar && released && !s3.bufferingTraffic && !s3.quotaExhausted
 
 -- 6. Monitoring Time split & MBQE before/after QoS split
 #guard
