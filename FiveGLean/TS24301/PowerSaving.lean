@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS24301.PeriodicTimers
 
 /-!
 # TS 24.301 clauses 5.3.11 to 5.3.14 and 5.3.21: power saving features
@@ -14,35 +14,58 @@ namespace FiveGLean.TS24301.Saving
 
 open FiveGLean.Spec
 
-/-- The procedure during which a feature would be requested, with its emergency and RLOS
-context. -/
-inductive Context where
-  | ordinary
-  | emergencyAttach
-  | attachForEmergencyPdn
-  | tauForEmergencyPdn
-  | tauWithEmergencyPdn
-  | tauEmergencyAttached
-  | rlosAttach
+/-- The two procedures during which the features are requested. -/
+inductive ProcKind where
+  | attach
+  | tau
+  deriving DecidableEq, Repr
+
+/-- The procedure during which a feature would be requested, with the circumstances that the
+exclusions depend on. -/
+structure Request where
+  procedure : ProcKind
+  /-- Attach type "EPS emergency attach": attach for emergency bearer services. -/
+  emergencyAttachType : Bool := false
+  initiatesEmergencyPdn : Bool := false
+  hasEmergencyPdn : Bool := false
+  attachedForEmergency : Bool := false
+  rlos : Bool := false
   deriving DecidableEq, Repr
 
 /-! ## PSM -/
 
-/-- PSM is not requested during the listed procedures. -/
-@[req "REQ-24301-5.3.11-001", req "REQ-24301-5.3.11-002", req "REQ-24301-5.3.11-003",
-  req "REQ-24301-5.3.11-004"]
-def psmBasicForbidden : Context → Bool
-  | .emergencyAttach | .attachForEmergencyPdn | .tauForEmergencyPdn => true
-  | _ => false
+/-- PSM is not requested in an attach for emergency bearer services, or in an attach of another
+type that initiates an emergency PDN connection. -/
+@[req "REQ-24301-5.3.11-002", req "REQ-24301-5.3.11-003"]
+def psmForbiddenInAttach (r : Request) : Bool :=
+  r.procedure == .attach && (r.emergencyAttachType || r.initiatesEmergencyPdn)
+
+/-- PSM is not requested in an update that initiates an emergency PDN connection, or while one is
+established. -/
+@[req "REQ-24301-5.3.11-004", req "REQ-24301-5.3.11-005"]
+def psmForbiddenInTau (r : Request) : Bool :=
+  r.procedure == .tau && (r.initiatesEmergencyPdn || r.hasEmergencyPdn)
 
 /-- The full list of procedures without PSM request. -/
-@[req "REQ-24301-5.3.11-005", req "REQ-24301-5.3.11-006"]
-def mayRequestPsm (c : Context) : Bool :=
-  !(psmBasicForbidden c || c = .tauWithEmergencyPdn || c = .rlosAttach)
+@[req "REQ-24301-5.3.11-001", req "REQ-24301-5.3.11-006"]
+def mayRequestPsm (r : Request) : Bool :=
+  !(psmForbiddenInAttach r || psmForbiddenInTau r || (r.procedure == .attach && r.rlos))
+
+/-- The T3324 value IE of the last attach or tracking area updating procedure. -/
+inductive T3324 where
+  | deactivated
+  | seconds (n : Nat)
+  deriving DecidableEq, Repr
+
+/-- PSM is used only after a T3324 value other than "deactivated" was received. -/
+@[req "REQ-24301-5.3.11-007"]
+def mayUsePsm : Option T3324 → Bool
+  | some (.seconds _) => true
+  | _ => false
 
 /-- The facts that govern activation. -/
 structure PsmUe where
-  granted : Option Nat
+  t3324 : Option T3324
   emergencyAttached : Bool
   emergencyPdn : Bool
   idle : Bool
@@ -50,21 +73,36 @@ structure PsmUe where
   rlos : Bool
   deriving DecidableEq, Repr
 
-/-- Conditions a, b, c and e. -/
+/-- PSM is not activated with emergency bearer services or with RLOS. -/
+@[req "REQ-24301-5.3.11-017", req "REQ-24301-5.3.11-018"]
+def activationForbidden (u : PsmUe) : Bool := u.emergencyAttached || u.emergencyPdn || u.rlos
+
+/-- At the expiry of T3324, or with a value of zero, the UE may activate PSM in EMM-IDLE mode
+and NORMAL-SERVICE. -/
+@[req "REQ-24301-5.3.11-008", req "REQ-24301-5.3.11-012"]
+def mayActivate (u : PsmUe) (t3324Expired : Bool) : Bool :=
+  mayUsePsm u.t3324 && (t3324Expired || u.t3324 == some (.seconds 0)) &&
+    !activationForbidden u && u.idle && u.normalService
+
+/-- Activation needs every one of the conditions of the list. -/
 @[req "REQ-24301-5.3.11-009", req "REQ-24301-5.3.11-010", req "REQ-24301-5.3.11-011",
   req "REQ-24301-5.3.11-013"]
-def baseConditions (u : PsmUe) : Bool :=
-  !u.emergencyAttached && !u.emergencyPdn && u.idle && !u.rlos
+theorem activation_conditions (u : PsmUe) (expired : Bool) (h : mayActivate u expired = true) :
+    u.emergencyAttached = false ∧ u.emergencyPdn = false ∧ u.idle = true ∧ u.rlos = false := by
+  simp only [mayActivate, activationForbidden, Bool.and_eq_true, Bool.not_eq_true',
+    Bool.or_eq_false_iff] at h
+  exact ⟨h.1.1.2.1.1, h.1.1.2.1.2, h.1.2, h.1.1.2.2⟩
 
-/-- Activation: a T3324 value was granted and it expired or is zero, in NORMAL-SERVICE. -/
-@[req "REQ-24301-5.3.11-007", req "REQ-24301-5.3.11-008", req "REQ-24301-5.3.11-012"]
-def mayActivate (u : PsmUe) (t3324Expired : Bool) : Bool :=
-  u.granted.any (fun v => t3324Expired || v = 0) && baseConditions u && u.normalService
+/-- Conditions a, b, c and e hold, but T3324 expired outside NORMAL-SERVICE: the UE may
+activate PSM when it returns there. -/
+@[req "REQ-24301-5.3.11-014"]
+def mayActivateOnReturn (u : PsmUe) (expiredOutsideNormalService returns : Bool) : Bool :=
+  mayUsePsm u.t3324 && expiredOutsideNormalService && returns && !activationForbidden u && u.idle
 
-/-- Activation later: on return to NORMAL-SERVICE, or on an extended wait time after the expiry. -/
-@[req "REQ-24301-5.3.11-014", req "REQ-24301-5.3.11-015"]
-def mayActivateLater (u : PsmUe) (expired returned extendedWait : Bool) : Bool :=
-  expired && u.granted.isSome && ((returned && baseConditions u) || extendedWait)
+/-- After the expiry, an "Extended wait time" from the lower layers also allows activation. -/
+@[req "REQ-24301-5.3.11-015"]
+def mayActivateOnExtendedWait (u : PsmUe) (expired extendedWaitTime : Bool) : Bool :=
+  mayUsePsm u.t3324 && expired && extendedWaitTime && !activationForbidden u
 
 /-- Attempt counters of the UE. -/
 structure Counters where
@@ -73,97 +111,194 @@ structure Counters where
   service : Nat
   deriving DecidableEq, Repr
 
-/-- Activation resets the counters; emergency or RLOS blocks it. -/
-@[req "REQ-24301-5.3.11-016", req "REQ-24301-5.3.11-017", req "REQ-24301-5.3.11-018"]
-def activate (u : PsmUe) (_c : Counters) : Option Counters :=
-  if u.emergencyAttached || u.emergencyPdn || u.rlos then none else some ⟨0, 0, 0⟩
+/-- Activation of PSM resets the three attempt counters. -/
+@[req "REQ-24301-5.3.11-016"]
+def onActivation (c : Counters) : Counters := { c with attach := 0, tau := 0, service := 0 }
 
-/-- PSM can be left at any time, after which procedures may start. -/
-@[req "REQ-24301-5.3.11-019", req "REQ-24301-5.3.11-020"]
-def deactivate (_psm : Bool) : Bool × Bool := (false, true)
+/-- PSM and the AS layer of a UE. -/
+structure PsmState where
+  psm : Bool
+  asActive : Bool
+  deriving DecidableEq, Repr
+
+/-- At any time the UE may stay or leave PSM and activate the AS layer. -/
+@[req "REQ-24301-5.3.11-019"]
+def deactivationChoices (s : PsmState) : List PsmState :=
+  if s.psm then [s, ⟨false, true⟩] else [s]
+
+/-- EMM procedures can be initiated once PSM is deactivated. -/
+def mayInitiateEmm (s : PsmState) : Bool := !s.psm && s.asActive
+
+/-- After deactivating PSM the UE may initiate EMM procedures. -/
+@[req "REQ-24301-5.3.11-020"]
+theorem emm_after_deactivation (s : PsmState) (hs : s.psm = true) :
+    ∀ t ∈ deactivationChoices s, t.psm = false → mayInitiateEmm t = true := by
+  intro t ht hp
+  simp [deactivationChoices, hs] at ht
+  rcases ht with rfl | rfl
+  · simp [hs] at hp
+  · rfl
 
 /-! ## Extended DRX -/
 
-/-- eDRX is requested by including the parameters, not during the listed procedures. -/
-@[req "REQ-24301-5.3.12-001", req "REQ-24301-5.3.12-002", req "REQ-24301-5.3.12-003"]
-def mayRequestEdrxAttach (c : Context) : Bool := c != .emergencyAttach && c != .rlosAttach
+/-- eDRX is not requested in an emergency attach, in an update of a UE attached for emergency
+bearer services, or in an attach for RLOS. -/
+@[req "REQ-24301-5.3.12-002", req "REQ-24301-5.3.12-003", req "REQ-24301-5.3.12-004",
+  req "REQ-24301-5.3.12-005"]
+def mayRequestEdrx (r : Request) : Bool :=
+  !((r.procedure == .attach && (r.emergencyAttachType || r.rlos)) ||
+    (r.procedure == .tau && r.attachedForEmergency))
 
-/-- The full exclusion list. -/
-@[req "REQ-24301-5.3.12-004", req "REQ-24301-5.3.12-005", req "REQ-24301-5.3.12-006"]
-def mayRequestEdrx (c : Context) : Bool :=
-  mayRequestEdrxAttach c && c != .tauEmergencyAttached
+/-- The request is made by including the extended DRX parameters IE. -/
+@[req "REQ-24301-5.3.12-001"]
+def mayIncludeExtendedDrxParameters (r : Request) : Bool := mayRequestEdrx r
 
-/-- The DRX state of one side. -/
+/-- An update of a UE with an emergency PDN connection may still negotiate eDRX. -/
+@[req "REQ-24301-5.3.12-006"]
+theorem edrx_with_emergency_pdn (r : Request) (ht : r.procedure = .tau)
+    (_hp : r.hasEmergencyPdn = true) (ha : r.attachedForEmergency = false) :
+    mayIncludeExtendedDrxParameters r = true := by
+  simp [mayIncludeExtendedDrxParameters, mayRequestEdrx, ht, ha]
+
+/-- The eDRX state of one side. -/
 structure Drx where
-  granted : Bool
+  /-- The extended DRX parameters IE was in the last attach or tracking area updating. -/
+  provided : Bool
   emergencyPdn : Bool
-  suspended : Bool
+  /-- Set by a local release of the emergency PDN connection. -/
+  held : Bool
   deriving DecidableEq, Repr
 
-/-- eDRX is used only when granted and with no emergency PDN connection. -/
-@[req "REQ-24301-5.3.12-007", req "REQ-24301-5.3.12-010"]
-def usesEdrx (s : Drx) : Bool := s.granted && !s.emergencyPdn && !s.suspended
+/-- eDRX is used only when provided and with no emergency PDN connection. -/
+@[req "REQ-24301-5.3.12-007"]
+def usesEdrx (s : Drx) : Bool := s.provided && !s.emergencyPdn && !s.held
 
-/-- Completing the disconnect of the emergency PDN connection resumes eDRX at both ends; a local
-release suspends it until fresh parameters or a service request. -/
+/-- What changes the eDRX state. -/
+inductive DrxEvent where
+  | emergencyPdnDisconnected
+  | emergencyBearerDeactivated
+  | emergencyPdnLocallyReleased
+  | tauWithBearerSynchronisation (edrxParameters : Bool)
+  | serviceRequestCompleted
+  deriving DecidableEq, Repr
+
+/-- After a local release eDRX is held until new parameters arrive in an update with bearer
+synchronisation or a service request succeeds. -/
+@[req "REQ-24301-5.3.12-010"]
+def onDrxEvent (s : Drx) : DrxEvent → Drx
+  | .emergencyPdnDisconnected | .emergencyBearerDeactivated => { s with emergencyPdn := false }
+  | .emergencyPdnLocallyReleased => { s with emergencyPdn := false, held := true }
+  | .tauWithBearerSynchronisation r => { s with provided := r, held := false }
+  | .serviceRequestCompleted => { s with held := false }
+
+/-- After the emergency PDN connection is disconnected or its bearer deactivated, the UE and the
+network resume eDRX when it had been provided. -/
 @[req "REQ-24301-5.3.12-008", req "REQ-24301-5.3.12-009"]
-def emergencyEnded (s : Drx) (locally : Bool) : Drx :=
-  { s with emergencyPdn := false, suspended := locally }
+theorem edrx_resumes (s : Drx) (hp : s.provided = true) (hh : s.held = false) :
+    usesEdrx (onDrxEvent s .emergencyPdnDisconnected) = true ∧
+      usesEdrx (onDrxEvent s .emergencyBearerDeactivated) = true := by
+  simp [onDrxEvent, usesEdrx, hp, hh]
 
 /-- Without eDRX the stored UE specific DRX parameter is used by both sides. -/
 @[req "REQ-24301-5.3.12-011", req "REQ-24301-5.3.12-012"]
 def drxCycle (s : Drx) (stored : Option Nat) (edrx common : Nat) : Nat :=
   if usesEdrx s then edrx else stored.getD common
 
-/-- With a new GUTI the old one keeps the stored parameter until it is invalid. -/
+/-- The two identities a network may page with after assigning a new GUTI. -/
+inductive Guti where
+  | old
+  | new
+  deriving DecidableEq, Repr
+
+/-- The cycle per GUTI when the last update gave eDRX parameters and a new GUTI: the stored one
+with the old GUTI while it is valid, eDRX with the new one. -/
 @[req "REQ-24301-5.3.12-013"]
-def cycleFor (newGuti : Bool) (stored : Option Nat) (edrx common : Nat) : Nat :=
-  if newGuti then edrx else stored.getD common
+def cycleWithGuti (edrxAndNewGuti oldGutiStillValid : Bool) (g : Guti) (stored : Option Nat)
+    (edrx common : Nat) : Option Nat :=
+  if !edrxAndNewGuti then none
+  else match g with
+    | .new => some edrx
+    | .old => if oldGutiStillValid then some (stored.getD common) else none
 
 /-! ## PSM together with eDRX, and dedicated core networks -/
 
-/-- The eDRX cycle should fit several paging occasions into the active time. -/
+/-- With both accepted, the eDRX cycle should fit several paging occasions into the active
+time. -/
 @[req "REQ-24301-5.3.13-001"]
-def edrxFitsActive (activeSeconds cycleSeconds : Nat) : Bool := 2 * cycleSeconds ≤ activeSeconds
+def acceptableEdrxCycle (psmAccepted edrxAccepted : Bool) (activeSeconds cycleSeconds : Nat) :
+    Bool :=
+  !(psmAccepted && edrxAccepted) || 2 * cycleSeconds ≤ activeSeconds
 
-/-- The network may reject for a dedicated core network, then with the general congestion
-control, which carries a back-off timer. -/
-@[req "REQ-24301-5.3.14-001", req "REQ-24301-5.3.14-002"]
-def dcnReject (dedicated : Bool) (backoff : Nat) : Option Nat :=
-  if dedicated then some backoff else none
+/-- The network may reject a request due to dedicated core network. -/
+@[req "REQ-24301-5.3.14-001"]
+def mayRejectForDcn (dedicatedCoreNetwork : Bool) (r : Periodic.MmRequest) : Bool :=
+  dedicatedCoreNetwork && !Periodic.shouldNotReject r
+
+/-- Such a reject follows the general congestion control: the exempt requests are spared and the
+back-off values are spread. -/
+@[req "REQ-24301-5.3.14-002"]
+def dcnRejectBackoff (r : Periodic.MmRequest) (base spread ueIndex : Nat) : Option Nat :=
+  if mayRejectForDcn true r then some (Periodic.spreadValue base spread ueIndex) else none
 
 /-! ## WUS assistance -/
 
-/-- The paging probability is not included during the listed procedures. -/
-@[req "REQ-24301-5.3.21-002", req "REQ-24301-5.3.21-003", req "REQ-24301-5.3.21-004",
-  req "REQ-24301-5.3.21-005"]
-def wusBasicForbidden : Context → Bool
-  | .emergencyAttach | .attachForEmergencyPdn | .tauForEmergencyPdn => true
-  | _ => false
+/-- The paging probability is not included in an attach for, or initiating, emergency bearer
+services. -/
+@[req "REQ-24301-5.3.21-003", req "REQ-24301-5.3.21-004"]
+def wusForbiddenInAttach (r : Request) : Bool :=
+  r.procedure == .attach && (r.emergencyAttachType || r.initiatesEmergencyPdn)
 
-/-- A supporting UE may include it otherwise. -/
-@[req "REQ-24301-5.3.21-001", req "REQ-24301-5.3.21-006", req "REQ-24301-5.3.21-007"]
-def mayIncludeWus (supports : Bool) (c : Context) : Bool :=
-  supports && !wusBasicForbidden c && c != .tauWithEmergencyPdn && c != .tauEmergencyAttached
+/-- Nor in an update that initiates an emergency PDN connection or while one is established. -/
+@[req "REQ-24301-5.3.21-005", req "REQ-24301-5.3.21-006"]
+def wusForbiddenInTau (r : Request) : Bool :=
+  r.procedure == .tau && (r.initiatesEmergencyPdn || r.hasEmergencyPdn)
 
-/-- WUS information stored by both sides after a procedure. -/
+/-- A supporting UE may include it in the Requested WUS assistance information IE otherwise. -/
+@[req "REQ-24301-5.3.21-001", req "REQ-24301-5.3.21-002"]
+def mayIncludeWus (supports : Bool) (r : Request) : Bool :=
+  supports && !(wusForbiddenInAttach r || wusForbiddenInTau r)
+
+/-- Negotiation of the paging probability while not attached for emergency bearer services. -/
+@[req "REQ-24301-5.3.21-007"]
+def mayNegotiateWus (_procedure : ProcKind) (attachedForEmergency : Bool) : Bool :=
+  !attachedForEmergency
+
+/-- The WUS assistance state of one side. -/
 structure Wus where
-  ue : Option Nat
-  mme : Option Nat
+  /-- A Negotiated WUS assistance information IE was in the last attach or update. -/
+  negotiated : Bool
+  suspended : Bool := false
+  locallyReleased : Bool := false
   deriving DecidableEq, Repr
 
-/-- Negotiation outcome: the network stores what it accepted and drops it otherwise, the UE
-deletes its information when none was received. -/
-def negotiated (accepted : Option Nat) : Wus := ⟨accepted, accepted⟩
+/-- The assistance information is used only when negotiated. -/
+@[req "REQ-24301-5.3.21-009"]
+def usesWus (w : Wus) : Bool := w.negotiated && !w.suspended
 
-/-- Use only after a received IE; an emergency PDN connection suspends it. -/
-@[req "REQ-24301-5.3.21-009", req "REQ-24301-5.3.21-012"]
-def usesWus (w : Wus) (emergencySuspended : Bool) : Bool := w.ue.isSome && !emergencySuspended
+/-- What changes the WUS state. -/
+inductive WusEvent where
+  | emergencyPdnEstablished
+  | emergencyPdnDisconnected
+  | emergencyBearerDeactivated
+  | emergencyPdnLocallyReleased
+  | tauWithBearerSynchronisation (wusInformation : Bool)
+  | serviceRequestCompleted
+  deriving DecidableEq, Repr
 
-/-- The suspension ends with the successful disconnect, or after a local release with a
-synchronizing update or a service request. -/
-@[req "REQ-24301-5.3.21-013", req "REQ-24301-5.3.21-014"]
-def resumesWus (disconnected localRelease syncedUpdate serviceRequest : Bool) : Bool :=
-  disconnected || (localRelease && (syncedUpdate || serviceRequest))
+/-- An emergency PDN connection established after the negotiation suspends the use until it ends;
+after a local release it ends with WUS information in a synchronising update or a successful
+service request. -/
+@[req "REQ-24301-5.3.21-012", req "REQ-24301-5.3.21-013", req "REQ-24301-5.3.21-014"]
+def onWusEvent (w : Wus) : WusEvent → Wus
+  | .emergencyPdnEstablished => { w with suspended := w.negotiated }
+  | .emergencyPdnDisconnected | .emergencyBearerDeactivated =>
+    { w with suspended := false, locallyReleased := false }
+  | .emergencyPdnLocallyReleased => { w with locallyReleased := true }
+  | .tauWithBearerSynchronisation info =>
+    if w.locallyReleased && info then
+      { negotiated := true, suspended := false, locallyReleased := false }
+    else w
+  | .serviceRequestCompleted =>
+    if w.locallyReleased then { w with suspended := false, locallyReleased := false } else w
 
 end FiveGLean.TS24301.Saving

@@ -16,16 +16,20 @@ private def map : Context := ⟨.mapped, some 2, true, false⟩
 #guard (takeAtHandover ⟨some map, none, some nat⟩ map).partialNative = some nat
 #guard (onDeregistered ⟨some map, some nat, some nat⟩).current = some nat
 #guard (onDeregistered ⟨some map, some nat, some nat⟩).partialNative = none
-#guard storedValid true .attachInitiated = false
-#guard storedValid false (.transition .other .deregistered)
+#guard (onStorageEvent {} ⟨some nat, true⟩ .attachInitiated).valid = false
+#guard (onStorageEvent ⟨some nat, none, none⟩ ⟨none, false⟩ (.transition .other .deregistered))
+  = ⟨some nat, true⟩
 #guard (ueEmergencyHandover true ⟨0, 0, 4, 0, .mapped⟩).key = .local
+#guard mmeEmergencyHandover false false 1 = none
 #guard initialProtection .native (.controlPlaneServiceRequest true) = .partiallyCiphered
-#guard initialProtection .native .tauWithoutContextFromOtherRat = .none
-#guard reestablishment true true = some .securityModeControl
+#guard tauWithoutContext false true = some .none
+#guard (reestablishmentChoices true).contains .securityModeControl
+#guard !ueReestablished .serviceRequest .radioBearersSetUp
 #guard (srvccSucceeded ⟨none, ⟨some nat, none, none⟩⟩ (mmeSrvcc ⟨1, 2, 3⟩)).store.nonCurrent
   = some nat
-#guard (srvccFailed ⟨some map, none, none⟩ 2 true).current = none
-#guard (srvccFailed ⟨some map, none, none⟩ 2 false).current = some map
+#guard (srvccFailed true ⟨⟨some map, none, none⟩, some (mmeSrvcc ⟨1, 2, 2⟩)⟩).store.current = none
+#guard (srvccFailed false ⟨⟨some map, none, none⟩, some (mmeSrvcc ⟨1, 2, 2⟩)⟩).store.current
+  = some map
 
 end FiveGLean.TS24301.SecCtx
 
