@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38213.PrachOccasions
+import FiveGLean.TS38213.PucchRepetition
 import FiveGLean.TS38331.ListRules
 
 /-!
@@ -77,12 +79,30 @@ def msg3Repetition (repetitionSetsConfigured : Bool) (mcs repetitions : Option (
     some (mcs.getD [0, 1, 2, 3, 4, 5, 6, 7], repetitions.getD [1, 2, 3, 4])
   else none
 
-/-- A UE indicated to use SBFD random access for CFRA derives the second PRACH
-occasions from `sbfd-RACH-Config`. -/
+/-- The values of `sbfd-RACH-Config`. -/
+inductive SbfdRachConfig where
+  | single
+  | dual
+  deriving Repr, DecidableEq
+
+/-- The second PRACH occasions that a UE indicated to use SBFD random access
+operation for CFRA derives from `sbfd-RACH-Config` of the same BWP: the
+candidates that are second occasions with that configuration type (TS 38.213
+clause 8). `ulOrFlex`, `onlySbfd` and `sbfdDl` describe the symbols of a
+candidate. `none` when the field is absent or the UE is not so indicated. -/
 @[req "REQ-38331-6.3.2-023"]
-def secondPrachOccasions {α : Type} (indicatedSbfdCfra : Bool) (sbfdRachConfig : Option α) :
-    Option α :=
-  if indicatedSbfdCfra then sbfdRachConfig else none
+def secondPrachOccasions {α : Type} (indicatedSbfdCfra : Bool) (config : Option SbfdRachConfig)
+    (ulOrFlex onlySbfd sbfdDl : α → Bool) (candidates : List α) : Option (List α) :=
+  if indicatedSbfdCfra then
+    config.map fun c => candidates.filter fun o =>
+      TS38213.Prach.occasionKind (ulOrFlex o) (onlySbfd o) (sbfdDl o) (c == .single)
+        (c == .dual) == some .second
+  else none
+
+#guard secondPrachOccasions true (some .single) (fun o => o == 0) (fun o => o == 1)
+  (fun _ => true) [0, 1] = some [1]
+#guard secondPrachOccasions true (some .dual) (fun _ => true) (fun _ => false)
+  (fun _ => false) [0] = some [0]
 
 /-- The number of paging occasions mapping to one PEI is a multiple of Ns when
 larger. -/
@@ -172,8 +192,20 @@ inductive NtnField where
   deriving Repr, DecidableEq
 
 /-- Changes to these fields are neither notified nor change the value tag. -/
-@[req "REQ-38331-6.3.2-227" "REQ-38331-6.3.2-228" "REQ-38331-6.3.2-231"]
+@[req "REQ-38331-6.3.2-227" "REQ-38331-6.3.2-228"]
 def countsForSiChange (f : NtnField) : Bool := f == .other
+
+/-- The time that `ta-CommonIoT` gives, in units of 1e-8 μs: the field counts
+steps of 32.55208e-3 μs, and is 0 when absent. -/
+def taCommonIotDelay (field : Option Nat) : Nat := field.getD 0 * 3255208
+
+/-- Changes of `ta-Common` or `ta-CommonIoT` are not changes of system
+information; `ta-CommonIoT` is a time in steps of 32.55208e-3 μs. -/
+@[req "REQ-38331-6.3.2-231"]
+theorem ta_common_not_si_change :
+    countsForSiChange .taCommon = false ∧ countsForSiChange .taCommonIot = false ∧
+      taCommonIotDelay (some 1) = 3255208 :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- Whether an update of the NTN assistance information is consistent:
 `ntn-UlSyncValidityDuration` changes only together with `epochTime`, `ta-Info`
@@ -300,9 +332,19 @@ def format3Prbs (nrofPrbs : Nat) (formatV1610Configured : Bool) : Option Nat :=
 
 /-- The two spatial settings of a repeated resource alternate cyclically or in
 two halves. -/
-@[req "REQ-38331-6.3.2-291"]
 def spatialIndex (cyclical : Bool) (repetition : Nat) : Nat :=
   if cyclical then repetition % 2 else repetition / 2 % 2
+
+/-- The spatial setting, or set of power control parameters (0 = first, 1 =
+second), of repetition `repetition` of a PUCCH transmission with `repetitions`
+repetitions on a resource that has two, with the mapping pattern that the field
+selects (TS 38.213 clause 9.2.6). -/
+@[req "REQ-38331-6.3.2-291"]
+def pucchSpatialIndex (cyclical : Bool) (repetitions repetition : Nat) : Nat :=
+  TS38213.spatialSetting repetitions cyclical repetition
+
+#guard pucchSpatialIndex false 2 1 = 1
+#guard pucchSpatialIndex false 4 1 = 0
 
 /-- The SRS resource set, as a position in the pattern, of PUSCH transmission
 occasion `occasion` out of `occasions`: with two occasions they use one set
@@ -365,7 +407,7 @@ def srsField {α : Type} (base : α) (extended : Option α) : α := extended.get
 inductive SrsMapping where
   | base
   | r16
-  /-- Release 17, using only symbol counts multiple of 4. -/
+  /-- Release 17, with a number of symbols multiple of the repetition factor. -/
   | r17
   deriving Repr, DecidableEq
 

@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38213.CellSearch
+import FiveGLean.TS38213.Type0PdcchExt
 import FiveGLean.TS38331.ListRules
 
 /-!
@@ -111,17 +113,30 @@ theorem empty_list_provides_nothing (cell : Nat) : neighbourProvides (some []) c
 /-! ## `MIB` -/
 
 inductive Sib1Pointer where
-  /-- CORESET#0 and search space of SIB1. -/
-  | coreset0 (v : Nat)
-  /-- Where to look for another SS/PBCH block, or the range without one. -/
-  | searchElsewhere (v : Nat)
+  /-- The table indices of CORESET#0 and of the search space of SIB1. -/
+  | coreset0 (controlResourceSetZero searchSpaceZero : Nat)
+  /-- Where another SS/PBCH block with SIB1 is, or the range without one; `none`
+  when the value gives neither. -/
+  | searchElsewhere (info : Option TS38213.Type0Pdcch.SecondSsb)
   deriving Repr, DecidableEq
 
-/-- When `ssb-SubcarrierOffset` says that there is no SIB1, `pdcch-ConfigSIB1`
-points elsewhere. -/
+/-- How the UE reads `pdcch-ConfigSIB1`, from `k_SSB` as given by
+`ssb-SubcarrierOffset` (TS 38.213 clause 13): the SIB1 resources of this cell, or,
+when the offset says that SIB1 is absent, the GSCN of an SS/PBCH block with SIB1
+relative to the GSCN `gscnRef` of this block, or the GSCN range without one. -/
 @[req "REQ-38331-6.2.2-017" "REQ-38331-6.2.2-020"]
-def sib1Pointer (sib1Absent : Bool) (pdcchConfigSib1 : Nat) : Sib1Pointer :=
-  if sib1Absent then .searchElsewhere pdcchConfigSib1 else .coreset0 pdcchConfigSib1
+def sib1Pointer (fr1 fr22 : Bool) (kSsb pdcchConfigSib1 : Nat) (gscnRef : Int) : Sib1Pointer :=
+  if TS38213.CellSearch.coreset0Present fr1 kSsb then
+    .coreset0 (pdcchConfigSib1 / 16) (pdcchConfigSib1 % 16)
+  else
+    .searchElsewhere (TS38213.Type0Pdcch.secondSsb fr1 fr22 kSsb gscnRef
+      (if fr1 then TS38213.Type0Pdcch.gscnOffsetFr1 kSsb pdcchConfigSib1
+        else TS38213.Type0Pdcch.gscnOffsetFr2 kSsb pdcchConfigSib1)
+      (pdcchConfigSib1 / 16 : Nat) (pdcchConfigSib1 % 16 : Nat))
+
+#guard sib1Pointer true false 0 0x21 100 = .coreset0 2 1
+#guard sib1Pointer true false 24 3 100 = .searchElsewhere (some (.nearest 104))
+#guard sib1Pointer true false 31 0x21 100 = .searchElsewhere (some (.noneInRange 98 101))
 
 /-- The offset may get one more most significant bit from the PBCH. -/
 @[req "REQ-38331-6.2.2-018"]
@@ -260,12 +275,11 @@ theorem last_used_cell_needs_security (p n : Bool) (o c : Nat) : lastUsedCell p 
   simp [lastUsedCell]
 
 /-- Whether an `RRCRelease` with `suspendConfig` that answers a resume request
-may carry `redirectedCarrierInfo`: based on the UE capability, when the NAS
-layer triggered the request. `none` when the release does not answer a resume
-request, a case that this rule does not limit. -/
+triggered by the NAS layer may carry `redirectedCarrierInfo`: based on the UE
+capability. `none` for any other release, a case that this rule does not limit. -/
 @[req "REQ-38331-6.2.2-033"]
 def mayRedirectAndSuspend (capable answersResume fromNas : Bool) : Option Bool :=
-  if answersResume then some (capable && fromNas) else none
+  if answersResume && fromNas then some capable else none
 
 /-- The UE may adjust the timing advance and the stored RSRP by itself after a
 cell reselection within the validity area, when the field enables it. -/
@@ -396,7 +410,8 @@ def syncList {α : Type} (interestedFreqList : List Nat) (syncTypes : List α) :
     some (interestedFreqList.zip syncTypes)
   else none
 
-/-- Frequencies interested in gaps are among those of interest. -/
+/-- The frequencies a sidelink field lists, for reception or for transmission,
+are among those of the matching list of interested frequencies. -/
 @[req "REQ-38331-6.2.2-061" "REQ-38331-6.2.2-065"]
 def subsetOfInterest (gapFrequencies interested : List Nat) : Bool :=
   gapFrequencies.all interested.contains

@@ -833,7 +833,7 @@ def aun3Select (bySupi : Aun3Supi → Bool → SnpnMethod) (byRealm : String →
 
 /-- On the Get request the UDM first has the SIDF map the SUCI to the SUPI, then selects the
 method from that SUPI and the AUN3 device indicator. -/
-@[req "REQ-33501-Z.2-001"]
+@[req "REQ-33501-Z.2-001" "REQ-33501-7.2.1-132"]
 def udmAun3Select (sidf : String → Option Aun3Supi) (bySupi : Aun3Supi → Bool → SnpnMethod)
     (byRealm : String → Bool → SnpnMethod) (suci : String) (aun3Indicator : Bool) :
     Option (Aun3Supi × SnpnMethod) :=
@@ -847,7 +847,7 @@ inductive Aun3Response where
 /-- With EAP-AKA' the AV is generated with the access network identity as KDF
 input and returned with the SUPI; else the SUPI and the selected method; the MSK
 indicator follows the AUN3 subscription data. -/
-@[req "REQ-33501-Z.2-003" "REQ-33501-Z.2-004" "REQ-33501-Z.2-005"]
+@[req "REQ-33501-Z.2-003" "REQ-33501-Z.2-004" "REQ-33501-Z.2-005" "REQ-33501-7.2.1-134"]
 def udmAun3Get (method : SnpnMethod) (arpf : Aun3Supi → NswoArpfAv) (accessNetworkId : String)
     (lacksKeyHierarchy : Bool) (supi : Aun3Supi) : Option Aun3Response :=
   if method = .eapAkaPrime then
@@ -855,5 +855,16 @@ def udmAun3Get (method : SnpnMethod) (arpf : Aun3Supi → NswoArpfAv) (accessNet
     (udmAvPrime v.rand v.autn v.xres v.ck v.ik (FiveGLean.Crypto.Kdf.utf8 accessNetworkId)).map
       fun av => .akaPrime supi av lacksKeyHierarchy
   else some (.otherMethod supi method lacksKeyHierarchy)
+
+/-- For a device with the 5G key hierarchy and EAP-AKA', the response carries the vector
+RAND, AUTN, XRES, CK', IK' built from that of the ARPF, and the SUPI. -/
+@[req "REQ-33501-7.2.1-150"]
+theorem udm_hierarchy_response (arpf : Aun3Supi → NswoArpfAv) (accessNetworkId : String)
+    (supi : Aun3Supi) :
+    udmAun3Get .eapAkaPrime arpf accessNetworkId false supi =
+      (udmAvPrime (arpf supi).rand (arpf supi).autn (arpf supi).xres (arpf supi).ck
+        (arpf supi).ik (FiveGLean.Crypto.Kdf.utf8 accessNetworkId)).map
+          fun av => .akaPrime supi av false := by
+  simp [udmAun3Get]
 
 end FiveGLean.TS33501

@@ -146,12 +146,7 @@ def satelliteForbiddenIes (roaming regional : Bool) : Bool × Bool := (roaming, 
 /-- The REGISTRATION REJECT of the AMF. The causes are tried in the order
 #22, #31, #62, #72, #76, #78, #79, #80, #81, #82, #15, other; the specification
 gives no priority between them. `none` when no reject is needed. -/
-@[req "REQ-24501-5.5.1.2.5-001" "REQ-24501-5.5.1.2.5-002" "REQ-24501-5.5.1.2.5-003"
-  "REQ-24501-5.5.1.2.5-004" "REQ-24501-5.5.1.2.5-006" "REQ-24501-5.5.1.2.5-007"
-  "REQ-24501-5.5.1.2.5-008" "REQ-24501-5.5.1.2.5-011" "REQ-24501-5.5.1.2.5-012"
-  "REQ-24501-5.5.1.2.5-013" "REQ-24501-5.5.1.2.5-015" "REQ-24501-5.5.1.2.5-017"
-  "REQ-24501-5.5.1.2.5-018" "REQ-24501-5.5.1.2.5-019" "REQ-24501-5.5.1.2.5-020"
-  "REQ-24501-5.5.1.2.5-021" "REQ-24501-5.5.1.2.5-022"]
+@[req "REQ-24501-5.5.1.2.5-001" "REQ-24501-5.5.1.2.5-003" "REQ-24501-5.5.1.2.5-006"]
 def plan (i : NetInput) : Option NetPlan :=
   let sat : Bool × Bool := satelliteForbiddenIes i.allTaisForbiddenRoaming i.allTaisForbiddenRegional
   let mu : Bool := i.ueSupportsExtendedRejectedNssai && i.maxUesReached
@@ -661,14 +656,6 @@ def cause11 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
 /-- Store the current TAI in a forbidden TAI list, for the current SNPN and the
 selected entry in SNPN access operation mode, and memorize it if the message is
 not integrity protected. -/
-@[req "REQ-24501-5.5.1.2.5-072" "REQ-24501-5.5.1.2.5-074" "REQ-24501-5.5.1.2.5-075"
-  "REQ-24501-5.5.1.2.5-081" "REQ-24501-5.5.1.2.5-083" "REQ-24501-5.5.1.2.5-084"
-  "REQ-24501-5.5.1.2.5-092" "REQ-24501-5.5.1.2.5-094" "REQ-24501-5.5.1.2.5-095"
-  "REQ-24501-5.5.1.3.5-094" "REQ-24501-5.5.1.3.5-096" "REQ-24501-5.5.1.3.5-097"
-  "REQ-24501-5.5.1.3.5-104" "REQ-24501-5.5.1.3.5-106" "REQ-24501-5.5.1.3.5-107"
-  "REQ-24501-5.5.1.3.5-115" "REQ-24501-5.5.1.3.5-117" "REQ-24501-5.5.1.3.5-118"
-  "REQ-24501-5.5.2.3.2-088" "REQ-24501-5.5.2.3.2-089" "REQ-24501-5.5.2.3.2-096"
-  "REQ-24501-5.5.2.3.2-097" "REQ-24501-5.5.2.3.2-105" "REQ-24501-5.5.2.3.2-106"]
 def storeTai (cfg : Config) (f : RejectFacts) (u : UeMm) (l : ForbiddenList) : List UeAction :=
   if snpnMode u then
     [.storeForbidden l f.currentTai { accesses := [cfg.access], subscriberEntry := true, memorizeNonIntegrity := memo f }]
@@ -681,8 +668,8 @@ same PLMN over both accesses), reset the counter, store the current TAI in the
 list of "5GS forbidden tracking areas for regional provision of service" (not
 when the IE with forbidden TAIs is included, in which case those are stored
 from the IE), and enter 5GMM-DEREGISTERED.LIMITED-SERVICE. -/
-@[req "REQ-24501-5.5.1.2.5-068" "REQ-24501-5.5.1.2.5-069" "REQ-24501-5.5.1.2.5-070"
-  "REQ-24501-5.5.1.2.5-071" "REQ-24501-5.5.1.2.5-073" "REQ-24501-5.5.1.2.5-076"]
+@[req "REQ-24501-5.5.1.2.5-068" "REQ-24501-5.5.1.2.5-069"
+  "REQ-24501-5.5.1.2.5-070" "REQ-24501-5.5.1.2.5-076"]
 def cause12 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   let upd := fun d => if f.samePlmnBothAccesses then delTai (set5U3 d) else delGutiKsi (delTai (set5U3 d))
   let u1 := resetAttempts (onAccess cfg u upd (.deregistered .limitedService) false)
@@ -694,9 +681,9 @@ of "5GS forbidden tracking areas for roaming", also deleting the list of
 equivalent PLMNs or SNPNs; then LIMITED-SERVICE or, optionally, PLMN-SEARCH,
 and a PLMN or SNPN selection (3GPP access; in S1 mode with dual registration the
 PLMN is chosen as in clause 4.8.3) or network selection (non-3GPP access). -/
-@[req "REQ-24501-5.5.1.2.5-077" "REQ-24501-5.5.1.2.5-078" "REQ-24501-5.5.1.2.5-079"
-  "REQ-24501-5.5.1.2.5-080" "REQ-24501-5.5.1.2.5-082" "REQ-24501-5.5.1.2.5-085"
-  "REQ-24501-5.5.1.2.5-086" "REQ-24501-5.5.1.2.5-087"]
+@[req "REQ-24501-5.5.1.2.5-077" "REQ-24501-5.5.1.2.5-078"
+  "REQ-24501-5.5.1.2.5-079" "REQ-24501-5.5.1.2.5-086"
+  "REQ-24501-5.5.1.2.5-087"]
 def cause13 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   let upd := fun d => if f.samePlmnBothAccesses then delTai (set5U3 d) else delGutiKsi (delTai (set5U3 d))
   let s : UeState := if cfg.plmnSearchOnCause13 then .deregistered .plmnSearch else .deregistered .limitedService
@@ -705,7 +692,8 @@ def cause13 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   let st := if snpnMode u || f.forbiddenRoaming.isNone then storeTai cfg f u .tai5gsRoaming else []
   let sel : List UeAction :=
     if cfg.access == .threeGpp then
-      (if f.dualRegistrationS1 then [.plmnChosenPer4_8_3] else [.plmnSelection])
+      (if f.dualRegistrationS1 then [.plmnChosenPer4_8_3]
+       else if snpnMode u then [.snpnSelection] else [.plmnSelection])
     else [.networkSelectionNon3gpp]
   (u2, .handled, st ++ sel ++ emmFor cfg (.attachRejectedSameCause 13))
 
@@ -718,10 +706,11 @@ checked "Satellite NG-RAN not allowed in PLMN" if configured, otherwise the IE
 is ignored; the access technology restriction is stored for an integrity checked
 message; then the UE searches for a suitable cell in another tracking area.
 Abnormal over non-3GPP access. -/
-@[req "REQ-24501-5.5.1.2.5-088" "REQ-24501-5.5.1.2.5-089" "REQ-24501-5.5.1.2.5-090"
-  "REQ-24501-5.5.1.2.5-091" "REQ-24501-5.5.1.2.5-093" "REQ-24501-5.5.1.2.5-097"
-  "REQ-24501-5.5.1.2.5-098" "REQ-24501-5.5.1.2.5-099" "REQ-24501-5.5.1.2.5-100"
-  "REQ-24501-5.5.1.2.5-101" "REQ-24501-5.5.1.2.5-102" "REQ-24501-5.5.1.2.5-103"]
+@[req "REQ-24501-5.5.1.2.5-088" "REQ-24501-5.5.1.2.5-089"
+  "REQ-24501-5.5.1.2.5-090" "REQ-24501-5.5.1.2.5-097"
+  "REQ-24501-5.5.1.2.5-098" "REQ-24501-5.5.1.2.5-099"
+  "REQ-24501-5.5.1.2.5-100" "REQ-24501-5.5.1.2.5-101"
+  "REQ-24501-5.5.1.2.5-102" "REQ-24501-5.5.1.2.5-103"]
 def cause15 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if cfg.access == .nonThreeGpp then abnormal u
   else
@@ -858,13 +847,6 @@ these conditions. The two parameters give the variants of the other procedures: 
 network-initiated de-registration (clause 5.5.2.3.2) keeps the forbidden TAI IE
 condition and the memorizing in the case without allowed or configured NSSAI.
 Otherwise optionally select a PLMN or SNPN and disable N1 mode. The "may" choices are `Config` fields. -/
-@[req "REQ-24501-5.5.1.2.5-146" "REQ-24501-5.5.1.2.5-147" "REQ-24501-5.5.1.2.5-148"
-  "REQ-24501-5.5.1.2.5-149" "REQ-24501-5.5.1.2.5-150" "REQ-24501-5.5.1.2.5-151"
-  "REQ-24501-5.5.1.2.5-152" "REQ-24501-5.5.1.2.5-153" "REQ-24501-5.5.1.2.5-154"
-  "REQ-24501-5.5.1.2.5-155" "REQ-24501-5.5.1.2.5-156" "REQ-24501-5.5.1.2.5-157"
-  "REQ-24501-5.5.1.2.5-158" "REQ-24501-5.5.1.3.5-177" "REQ-24501-5.5.1.3.5-180"
-  "REQ-24501-5.5.1.3.5-181" "REQ-24501-5.5.1.3.5-186" "REQ-24501-5.5.1.3.5-190"
-  "REQ-24501-5.5.1.3.5-191" "REQ-24501-5.5.1.3.5-192"]
 def nssaiDecision (cfg : Config) (f : RejectFacts) (u : UeMm)
     (defaultNeedsNoIe : Bool := false) (defaultMemorize : Bool := false) : UeMm × List UeAction :=
   let n := f.nssai

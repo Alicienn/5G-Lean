@@ -237,10 +237,10 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.21.2-003 | shall | Start or restart a timer (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-004 | shall | Increment a counter (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-005 | shall | Trigger a query, report or failure (LBT failure detection and recovery procedure). | `lbtHandle` |
-| REQ-38321-5.21.2-006 | shall | Normative statement (LBT failure detection and recovery procedure). | `lbtHandle` |
-| REQ-38321-5.21.2-007 | shall | Stop a timer or procedure (LBT failure detection and recovery procedure). | `lbtHandle` |
-| REQ-38321-5.21.2-008 | shall | Switch the active UL BWP (LBT failure detection and recovery procedure). | `lbtHandle` |
-| REQ-38321-5.21.2-009 | shall | Initiate Random Access (LBT failure detection and recovery procedure). | `lbtHandle` |
+| REQ-38321-5.21.2-006 | shall | Normative statement (LBT failure detection and recovery procedure). | `lbtOnFailure_indicates` |
+| REQ-38321-5.21.2-007 | shall | Stop a timer or procedure (LBT failure detection and recovery procedure). | `lbtOnFailure_switches` |
+| REQ-38321-5.21.2-008 | shall | Switch the active UL BWP (LBT failure detection and recovery procedure). | `lbtOnFailure_switches` |
+| REQ-38321-5.21.2-009 | shall | Initiate Random Access (LBT failure detection and recovery procedure). | `lbtOnFailure_switches` |
 | REQ-38321-5.21.2-010 | shall | Set a variable or counter (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-011 | shall | Introduces the actions of the MAC entity (LBT failure detection and recovery procedure). | `lbtCeDecision` |
 | REQ-38321-5.21.2-012 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (LBT failure detection and recovery procedure). | `lbtCeDecision` |
@@ -305,13 +305,13 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.29-022 | shall | Restriction: do not transmit or monitor (Activation/Deactivation of SCG). | `scgPermitted` |
 | REQ-38321-5.29-023 | shall | Restriction: do not transmit or monitor (Activation/Deactivation of SCG). | `scgPermitted` |
 | REQ-38321-5.30-001 | shall | Introduces the actions of the MAC entity (Handling of FR2 UL gap). | `fr2GapPermits` |
-| REQ-38321-5.30-002 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-003 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-004 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-005 | shall | Initiate Random Access (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-006 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-007 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-008 | shall | Initiate Random Access (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
+| REQ-38321-5.30-002 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-003 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-004 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-005 | shall | Initiate Random Access (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-006 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_csi_iff` |
+| REQ-38321-5.30-007 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_l1Rsrp_iff` |
+| REQ-38321-5.30-008 | shall | Initiate Random Access (Handling of FR2 UL gap). | `fr2GapPermits_pucch` |
 | REQ-38321-5.33-001 | shall | Introduces the actions of the MAC entity (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
 | REQ-38321-5.33-002 | shall | Select a resource (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
 | REQ-38321-5.33-003 | shall | Perform a transmission or procedure (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
@@ -337,9 +337,9 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.35.1-008 | may | Normative statement (Introduction). | `L1Applicability.candidateRs` (the resource configuration designated by `ltm-ResourcesForChannelMeasurement`), `applicable_measurable` |
 | REQ-38321-5.35.1-009 | shall | Trigger a query, report or failure (Introduction). | `l1Evaluate` |
 | REQ-38321-5.35.1-010 | shall | Introduces the actions of the MAC entity (Introduction). | `l1Remove` |
-| REQ-38321-5.35.1-011 | shall | Update a list variable (Introduction). | `l1Remove` |
-| REQ-38321-5.35.1-012 | shall | Stop a timer or procedure (Introduction). | `l1Remove` |
-| REQ-38321-5.35.1-013 | shall | Cancel a triggered item (Introduction). | `l1Remove` |
+| REQ-38321-5.35.1-011 | shall | Update a list variable (Introduction). | `l1Handle` |
+| REQ-38321-5.35.1-012 | shall | Stop a timer or procedure (Introduction). | `l1Handle` |
+| REQ-38321-5.35.1-013 | shall | Cancel a triggered item (Introduction). | `l1Handle` |
 | REQ-38321-5.35.2-001 | shall | Introduces the actions of the MAC entity (Performing measurement). | `L1Sample.used` (every event condition of 5.35.3.x reads the filtered result), `l1EvaluateLtm2_filtered` |
 | REQ-38321-5.35.2-002 | shall | Use L1-filtered measurements (Performing measurement). | `L1Sample.used` (every event condition of 5.35.3.x reads the filtered result), `l1EvaluateLtm2_filtered` |
 | REQ-38321-5.35.2-003 | shall | Normative statement (Performing measurement). | `currentBeam` |
@@ -349,18 +349,18 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.35.3.1-004 | shall | Consider a state or condition to hold (General). | `L1Applicability.applicable` |
 | REQ-38321-5.35.3.1-005 | shall | Consider a state or condition to hold (General). | `L1Applicability.applicable` |
 | REQ-38321-5.35.3.1-006 | shall | Derive L1 measurement results (General). | `L1Applicability.measuresCurrentBeam` |
-| REQ-38321-5.35.3.1-007 | shall | Derive L1 measurement results (General). | `L1Applicability.measuresCurrentBeam` |
-| REQ-38321-5.35.3.1-008 | shall | Derive L1 measurement results (General). | `L1Applicability.measuresCurrentBeam` |
+| REQ-38321-5.35.3.1-007 | shall | Derive L1 measurement results (General). | `L1Applicability.deriveCurrentBeam` |
+| REQ-38321-5.35.3.1-008 | shall | Derive L1 measurement results (General). | `L1Applicability.deriveCurrentBeam` |
 | REQ-38321-5.35.3.1-009 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-010 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-011 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-012 | shall | Update a list variable (General). | `l1Evaluate` |
+| REQ-38321-5.35.3.1-010 | shall | Update a list variable (General). | `l1Evaluate_entry_entering` |
+| REQ-38321-5.35.3.1-011 | shall | Update a list variable (General). | `l1Evaluate_entry_leaving` |
+| REQ-38321-5.35.3.1-012 | shall | Update a list variable (General). | `l1Evaluate_entry_leaving` |
 | REQ-38321-5.35.3.1-013 | shall | Consider a state or condition to hold (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-014 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-015 | shall | Update a list variable (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-016 | shall | Update a list variable (General). | `l1Evaluate` |
+| REQ-38321-5.35.3.1-014 | shall | Update a list variable (General). | `l1Evaluate_leave_entering` |
+| REQ-38321-5.35.3.1-015 | shall | Update a list variable (General). | `l1Evaluate_leave_reported` |
+| REQ-38321-5.35.3.1-016 | shall | Update a list variable (General). | `l1Evaluate_leave_reported` |
 | REQ-38321-5.35.3.1-017 | shall | Consider a state or condition to hold (General). | `l1Evaluate` |
-| REQ-38321-5.35.3.1-018 | shall | Consider a state or condition to hold (General). | `l1OnTimerExpiry` |
+| REQ-38321-5.35.3.1-018 | shall | Consider a state or condition to hold (General). | `l1Handle` |
 | REQ-38321-5.35.3.2-001 | shall | Introduces the actions of the MAC entity (Event LTM2 (Beam of serving cell becomes worse than threshold)). | `ltm2Enter` |
 | REQ-38321-5.35.3.2-002 | shall | Consider a state or condition to hold (Event LTM2 (Beam of serving cell becomes worse than threshold)). | `ltm2Enter` |
 | REQ-38321-5.35.3.2-003 | shall | Consider a state or condition to hold (Event LTM2 (Beam of serving cell becomes worse than threshold)). | `ltm2Leave` |
@@ -375,16 +375,16 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.35.3.5-003 | shall | Consider a state or condition to hold (Event LTM5 (Beam of serving cell becomes worse than threshold1 and Beam of candidate cell becomes better than threshold2)). | `ltm5Leave` |
 | REQ-38321-5.35.4-001 | shall | Introduces the actions of the MAC entity (Measurement report). | `l1Serve` |
 | REQ-38321-5.35.4-002 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-003 | shall | Set a variable or counter (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-004 | shall | Increment a counter (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-005 | shall | Stop a timer or procedure (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-006 | shall | Start a timer or procedure (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-007 | shall | Update a list variable (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-008 | shall | Clear a list variable or configuration (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-009 | shall | Clear a list variable or configuration (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-010 | shall | Update a list variable (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-011 | shall | Stop a timer or procedure (Measurement report). | `l1Serve` |
-| REQ-38321-5.35.4-012 | shall | Cancel a triggered item (Measurement report). | `l1Serve` |
+| REQ-38321-5.35.4-003 | shall | Set a variable or counter (Measurement report). | `l1Serve_full_counter` |
+| REQ-38321-5.35.4-004 | shall | Increment a counter (Measurement report). | `l1Serve_full_counter` |
+| REQ-38321-5.35.4-005 | shall | Stop a timer or procedure (Measurement report). | `l1Serve_full_counter` |
+| REQ-38321-5.35.4-006 | shall | Start a timer or procedure (Measurement report). | `l1Serve_timer_iff` |
+| REQ-38321-5.35.4-007 | shall | Update a list variable (Measurement report). | `l1Serve_full_reports_entering` |
+| REQ-38321-5.35.4-008 | shall | Clear a list variable or configuration (Measurement report). | `l1Serve_full_clears` |
+| REQ-38321-5.35.4-009 | shall | Clear a list variable or configuration (Measurement report). | `l1Serve_full_clears` |
+| REQ-38321-5.35.4-010 | shall | Update a list variable (Measurement report). | `l1Serve_full_empty` |
+| REQ-38321-5.35.4-011 | shall | Stop a timer or procedure (Measurement report). | `l1Serve_full_empty` |
+| REQ-38321-5.35.4-012 | shall | Cancel a triggered item (Measurement report). | `l1Serve_full_clears` |
 | REQ-38321-5.35.4-013 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (Measurement report). | `l1Serve` |
 | REQ-38321-5.35.4-014 | shall | Trigger a Scheduling Request (Measurement report). | `l1Serve` |
 | REQ-38321-5.35.4-015 | shall | Stop a timer or procedure (Measurement report). | `l1Serve` |
@@ -398,17 +398,17 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.36.3-001 | shall | Introduces the actions of the MAC entity (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-002 | shall | Indicate to upper layers (Conditional LTM execution). | `targetConfigId` |
 | REQ-38321-5.36.3-003 | shall | Acquire the Target Configuration ID (Conditional LTM execution). | `cltmTargetConfig` (an L3 event acquires the identifier only after the MAC reset of the switch) |
-| REQ-38321-5.36.3-004 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-005 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-006 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-007 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-008 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-009 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-010 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-011 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-012 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-013 | shall | Initiate Random Access (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-014 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
+| REQ-38321-5.36.3-004 | shall | Select a resource (Conditional LTM execution). | `cltmDecide_l1_stored_oneTag` |
+| REQ-38321-5.36.3-005 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide_l1_stored_oneTag` |
+| REQ-38321-5.36.3-006 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_stored_oneTag` |
+| REQ-38321-5.36.3-007 | shall | Select a resource (Conditional LTM execution). | `cltmDecide_l1_stored_twoTags` |
+| REQ-38321-5.36.3-008 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide_l1_stored_twoTags` |
+| REQ-38321-5.36.3-009 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_stored_twoTags` |
+| REQ-38321-5.36.3-010 | shall | Select a resource (Conditional LTM execution). | `cltmDecide_l1_measured` |
+| REQ-38321-5.36.3-011 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide_l1_measured` |
+| REQ-38321-5.36.3-012 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_measured` |
+| REQ-38321-5.36.3-013 | shall | Initiate Random Access (Conditional LTM execution). | `cltmDecide_l1_ra` |
+| REQ-38321-5.36.3-014 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_ra` |
 
 ## States and transitions
 

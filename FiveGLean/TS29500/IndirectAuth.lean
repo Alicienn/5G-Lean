@@ -41,12 +41,24 @@ def scpNeedsScope (token : Option CachedToken) (operationScope : Option String)
   | none => true
   | some t => !(operationScope.all t.scopes.contains) || (t.instanceSpecific.isSome && mayReselect)
 
-/-- Clause 6.10.11.2.1: what the consumer then sends: factors, access scope, and optionally
-other scopes and its CCA. -/
-@[req "REQ-29500-6.10.11.2.1-005" "REQ-29500-6.10.11.2.1-008" "REQ-29500-6.10.11.2.1-009"]
-def scopeRequest (needed : List String) (other : List String) (cca : Option String) :
-    AuthRequest :=
-  { accessScope := needed, otherScopes := other, cca := cca }
+/-- Clause 6.10.11.2.1: what the consumer then sends: when its token does not suffice, the
+access scope of the request, with possibly other scopes that the request itself does not
+require; its CCA may be added. -/
+@[req "REQ-29500-6.10.11.2.1-005" "REQ-29500-6.10.11.2.1-008"]
+def scopeRequest (token : Option CachedToken) (operationScope : Option String) (mayReselect : Bool)
+    (needed other : List String) (cca : Option String) : AuthRequest :=
+  if scpNeedsScope token operationScope mayReselect then
+    { token, accessScope := needed, otherScopes := other.filter (!needed.contains ·), cca }
+  else { token, cca }
+
+/-- Clauses 6.10.11.2.1, 6.7.5: the headers carrying the authorization part of the request. -/
+@[req "REQ-29500-6.10.11.2.1-009"]
+def authRequestHeaders (r : AuthRequest) : List (String × String) :=
+  (if r.accessScope.isEmpty then []
+    else [("3gpp-Sbi-Access-Scope", (ReqHeaders.AccessScope.mk r.accessScope).print)]) ++
+  (if r.otherScopes.isEmpty then []
+    else [("3gpp-Sbi-Other-Access-Scopes", (ReqHeaders.AccessScope.mk r.otherScopes).print)]) ++
+  (r.cca.map (("3gpp-Sbi-Client-Credentials", ·))).toList
 
 /-- Clause 6.10.11.2.1: a consumer with several PLMN (or SNPN) identities names the one it
 acts for, towards another PLMN always, and consistently within its PLMN. -/
@@ -63,13 +75,55 @@ def scopesToRequest (accessScope other producerExpects : List String) (addOther 
   (if producerExpects.isEmpty then accessScope
     else accessScope.filter producerExpects.contains) ++ (if addOther then other else [])
 
-/-- Clause 6.10.11.2.1: whether the SCP reuses a token: it does without access scope, or with
-a cached match, and when the missing scopes are not required by the producer. -/
-@[req "REQ-29500-6.10.11.2.1-013" "REQ-29500-6.10.11.2.1-014"]
+/-- Clause 6.10.11.2.1: whether the scopes of a token suffice for the SCP: always without access
+scope, else when it grants one of them and every one that the producer requires. -/
+@[req "REQ-29500-6.10.11.2.1-014"]
 def reuseToken (t : CachedToken) (accessScope producerRequires : List String) : Bool :=
   accessScope.isEmpty ||
   (accessScope.any t.scopes.contains &&
     (accessScope.filter producerRequires.contains).all t.scopes.contains)
+
+/-- A token the SCP was granted, with the restrictions it carries. -/
+structure GrantedToken where
+  token : CachedToken
+  snssais : List String := []
+  nsis : List String := []
+  plmn : Option String := none
+  expiry : Nat
+  deriving DecidableEq, Repr
+
+/-- The producer targeted by a service request and the time of the request. -/
+structure TokenTarget where
+  nfType : String
+  instanceId : Option String := none
+  nfSet : Option String := none
+  snssai : Option String := none
+  nsi : Option String := none
+  plmn : Option String := none
+  now : Nat
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.11.2.1: a granted token matches a request: audience, then NF set, S-NSSAI, NSI
+and PLMN when the token restricts them, and it has not expired. -/
+def GrantedToken.matchesRequest (g : GrantedToken) (r : TokenTarget) : Bool :=
+  (match g.token.instanceSpecific with
+    | some i => r.instanceId == some i
+    | none => g.token.targetNfType == r.nfType) &&
+  g.token.nfSet.all (some · == r.nfSet) &&
+  (g.snssais.isEmpty || r.snssai.any g.snssais.contains) &&
+  (g.nsis.isEmpty || r.nsi.any g.nsis.contains) &&
+  g.plmn.all (some · == r.plmn) && decide (r.now < g.expiry)
+
+/-- Clause 6.10.11.2.1: the available token the SCP reuses: the one the consumer included, if its
+scopes suffice, else a granted one that matches the request. -/
+@[req "REQ-29500-6.10.11.2.1-013"]
+def scpReusedToken (included : Option CachedToken) (accessScope producerRequires : List String)
+    (target : TokenTarget) (cache : List GrantedToken) : Option CachedToken :=
+  let cached := (cache.find? fun g =>
+    g.matchesRequest target && reuseToken g.token accessScope producerRequires).map (·.token)
+  match included with
+  | some t => if reuseToken t accessScope producerRequires then some t else cached
+  | none => cached
 
 /-- Clause 6.10.11.2.1: the NRF grants the allowed subset and reports it. -/
 @[req "REQ-29500-6.10.11.2.1-015"]
