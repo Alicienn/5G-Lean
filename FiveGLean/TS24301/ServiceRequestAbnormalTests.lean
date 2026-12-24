@@ -27,6 +27,9 @@ open FiveGLean.TS24301.ServiceRequestReject
 #guard wbS1Barred true
   { barring := { originating := true, byAccessClass := true },
     request := { moSmsOverNasOrS102 := true } } == .noRule
+#guard wbS1Barred true
+  { barring := { originating := true }, request := { supportsAcdc := true },
+    barredAcdcCategory := true, higherCategoryRequested := true } == .noRule
 #guard nbS1Barred true false { barring := { originating := true } } == .shallNotStart
 #guard nbS1Barred true true { barring := { originating := true } } == .shallStart
 

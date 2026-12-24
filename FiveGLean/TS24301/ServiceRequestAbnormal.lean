@@ -200,13 +200,18 @@ structure BarredCase where
   onexCsfb : Bool := false
   barring : Barring := {}
   request : BarredRequest := {}
-  acdcStart : Bool := false
+  barredAcdcCategory : Bool := false
+  higherCategoryRequested : Bool := false
+  uncategorizedBarred : Bool := false
+  categoryRequested : Bool := false
   deriving DecidableEq, Repr
 
-/-- One of the rules before "Otherwise" applies. `acdcStart` is `startsDespiteAcdc`. -/
+/-- One of the rules before "Otherwise" applies. -/
 def BarredCase.specific (k : BarredCase) : Bool :=
   (k.csfb && k.barring.moCsfb) || onexBarredSelectsCdma k.onexCsfb k.barring.originating ||
-    (startsDespiteAcb k.barring k.request).isSome || k.acdcStart
+    (startsDespiteAcb k.barring k.request).isSome ||
+    startsDespiteAcdc k.barredAcdcCategory k.higherCategoryRequested k.uncategorizedBarred
+      k.categoryRequested k.request.supportsAcdc
 
 /-- Otherwise, WB-S1 mode barred for "originating calls": the procedure is not started. -/
 @[req "REQ-24301-5.6.1.6-013"]
