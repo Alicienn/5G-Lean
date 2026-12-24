@@ -67,6 +67,8 @@ write next; a data type alone does not cover them.
 - Clause 7: most removed IDs are table rows whose condition is free text ("present if ..."). A
   row is linked only when the row is unconditional or its condition is computed. Several
   request and response flags (DROBU, SNDEM, QAURR, RESTI, EPRI, PARPS) have no modelled effect.
+- 7.2.2.4.2 and 7.2.3.2: no modelled rejection chooses the response SEID after a protocol error,
+  and no sender procedure builds a message from the presence requirements of its IEs.
 - Clause 8: field semantics, sender and receiver rules of individual flags (for example CHV4 and
   CHV6 requests, TLMIP, the SMF change reason) and encodings defined by another specification.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
@@ -296,8 +298,8 @@ write next; a data type alone does not cover them.
 | 7.2.2.2 | 2 | 001-002 |
 | 7.2.2.3 | 2 | 001-002 |
 | 7.2.2.4.1 | 8 | 001-002 008-009 012 014 016-017 |
-| 7.2.2.4.2 | 5 | 001-002 004-006 |
-| 7.2.3.2 | 11 | 001 006 010 013-014 016-017 019 021-023 |
+| 7.2.2.4.2 | 6 | 001-002 004-007 |
+| 7.2.3.2 | 13 | 001-002 005-006 010 013-014 016-017 019 021-023 |
 | 7.2.3.3 | 3 | 003-005 |
 | 7.4.2.1 | 2 | 001-002 |
 | 7.4.2.2 | 1 | 001 |

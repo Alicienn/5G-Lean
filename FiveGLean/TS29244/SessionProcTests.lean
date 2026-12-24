@@ -171,6 +171,7 @@ private def modUnknown : SessionModReqMsg :=
     upFseid := { entityIp := "10.2.0.1", seid := 999 }
     ops := [.remove .far 2] }
 #guard (handleUpSessionModReq upWithSess modUnknown).2.cause == .sessionContextNotFound
+#guard (handleUpSessionModReq upWithSess modUnknown).2.header.seid == some 0
 
 private def modRemoveFar : SessionModReqMsg :=
   { header := { messageType := msgTypeSessionModReq, seid := some upSeid, sequence := 8 }
@@ -193,6 +194,7 @@ private def delUnknown : SessionDelReqMsg :=
   { header := { messageType := msgTypeSessionDelReq, seid := some 999, sequence := 9 }
     upFseid := { entityIp := "10.2.0.1", seid := 999 } }
 #guard (handleUpSessionDelReq upWithReport delUnknown).2.cause == .sessionContextNotFound
+#guard (handleUpSessionDelReq upWithReport delUnknown).2.header.seid == some 0
 
 private def delValid : SessionDelReqMsg :=
   { header := { messageType := msgTypeSessionDelReq, seid := some upSeid, sequence := 10 }
