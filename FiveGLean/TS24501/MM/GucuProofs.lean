@@ -481,6 +481,7 @@ theorem maxUes_added_nonzero (c : Cmd) (x : Bytes) (hx : x ∈ UeStore.maxUesAdd
 
 /-- The T3526 expiry removes the S-NSSAI from the rejected NSSAI for the maximum number of
 UEs reached. -/
+@[req "REQ-24501-5.5.2.3.2-050"]
 theorem t3526_expiry_removes (s : UeStore) (x : Bytes) : x ∉ (onT3526Expiry s x).rejectedMaxUes := by
   simp [onT3526Expiry]
 

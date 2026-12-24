@@ -311,4 +311,14 @@ theorem decide_reject_overrides (i : NetCtx) (h1 : i.s1ToN1IntegrityFailure = tr
     (h3 : i.rejectOverridesContext = true) : decide i = some (.reject { cause := 9 } false) := by
   simp [Reject.decide, h1, h2, h3]
 
+/-- A REGISTRATION REJECT of a mobility or periodic registration update with #76,
+#78, #81 or #82 without integrity protection is discarded: nothing else changes. -/
+@[req "REQ-24501-5.5.1.3.5-008"]
+theorem handle_discards_unprotected (cfg : Config) (u : UeMm) (c : Nat) (f : Facts)
+    (hi : f.base.integrityChecked = false) (hc : c = 76 ∨ c = 78 ∨ c = 81 ∨ c = 82) :
+    handle cfg u c f = (u, .discarded, [.base .discardMessage]) := by
+  have hd : FiveGLean.TS24501.MM.Reg.Reject.discards f.base c = true := by
+    rcases hc with h | h | h | h <;> simp [FiveGLean.TS24501.MM.Reg.Reject.discards, hi, h]
+  simp [handle, hd]
+
 end FiveGLean.TS24501.MM.Upd.Reject

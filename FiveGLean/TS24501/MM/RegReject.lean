@@ -126,7 +126,6 @@ structure NetPlan where
 
 /-- The IE for the rejected NSSAI: the Extended rejected NSSAI IE if the UE
 supports it, otherwise the Rejected NSSAI IE. -/
-@[req "REQ-24501-5.5.2.3.1-006"]
 def nssaiIe (extended : Bool) : NssaiIe :=
   if extended then .extendedRejectedNssai else .rejectedNssai
 
@@ -545,7 +544,6 @@ def semanticCause (c : Nat) : Bool := c == 95 || c == 96 || c == 97 || c == 99 |
 
 /-- A reject with #76, #78, #81 or #82 without integrity protection is
 discarded. -/
-@[req "REQ-24501-5.5.1.3.5-008"]
 def discards (f : RejectFacts) (c : Nat) : Bool :=
   !f.integrityChecked && (c == 76 || c == 78 || c == 81 || c == 82)
 
@@ -840,7 +838,7 @@ def storeRejectedNssaiActions (cfg : Config) (l : List RejectedSnssai) : List Ue
 
 /-- Expiry of the timer T3526 associated with an S-NSSAI rejected for the maximum
 number of UEs reached: the S-NSSAI is removed from that rejected NSSAI. -/
-@[req "REQ-24501-5.5.2.3.2-050" "REQ-24501-5.5.2.3.2-138"
+@[req "REQ-24501-5.5.2.3.2-138"
   "REQ-24501-5.5.1.3.5-172"]
 def onT3526Expiry (snssai : Bytes) : List UeAction := [.removeMaxUesRejected snssai]
 
