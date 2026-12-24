@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Snpn
+import FiveGLean.TS33501.HomeControl
 
 /-!
 # TS 33.501 annexes M, N, O and S: integrated access and backhaul, redundant
@@ -464,8 +465,7 @@ structure NswoUeKeys where
 /-- The USIM checks AUTN and returns RES, CK and IK; the ME derives CK' and IK'
 with the access network identity of the EAP signalling, may derive the MSK and
 generates no K_AUSF. A failure of the USIM is reported as in clause 6.1.3.3. -/
-@[req "REQ-33501-S.3.2-014" "REQ-33501-S.3.2-015" "REQ-33501-S.3.2-016"
-  "REQ-33501-S.3.2-017"]
+@[req "REQ-33501-S.3.2-015" "REQ-33501-S.3.2-016" "REQ-33501-S.3.2-017"]
 def ueNswoChallenge (usim : Usim) (mskOf : Octets → Octets → Octets) (accessNetworkId : String)
     (rand autn : Octets) : Except FailureCause (NswoUeKeys × NswoMessage) :=
   match usim rand autn with
@@ -474,6 +474,21 @@ def ueNswoChallenge (usim : Usim) (mskOf : Octets → Octets → Octets) (access
   | .ok res ck ik =>
     let k := ckIkPrime ck ik (utf8 accessNetworkId) (sqnXorAk autn)
     .ok (⟨k.1, k.2, mskOf k.1 k.2, none⟩, .eapResponse res)
+
+/-- What the EAP-Request/AKA'-Challenge signals to the UE: RAND, AUTN and the access
+network identity (AT_KDF_INPUT). -/
+structure NswoChallengeSignal where
+  rand : Octets
+  autn : Octets
+  accessNetworkId : String
+  deriving DecidableEq, Repr
+
+/-- At receipt of the challenge, the ME takes the access network identity from the EAP
+signalling and the USIM checks the received AUTN. -/
+@[req "REQ-33501-S.3.2-014"]
+def ueOnNswoChallenge (usim : Usim) (mskOf : Octets → Octets → Octets)
+    (s : NswoChallengeSignal) : Except FailureCause (NswoUeKeys × NswoMessage) :=
+  ueNswoChallenge usim mskOf s.accessNetworkId s.rand s.autn
 
 /-- The UE sends the EAP-Response/AKA'-Challenge to the WLAN access network and
 holds no K_AUSF. -/
@@ -507,7 +522,7 @@ def ausfNswoVerify (mskOf : Octets → Octets → Octets) (includeSupi : Bool) (
     some ⟨.eapSuccess (mskOf s.ck' s.ik'), if includeSupi then some s.supi else none, none, false⟩
   else none
 
-@[req "REQ-33501-S.3.2-026" "REQ-33501-S.3.2-027"]
+@[req "REQ-33501-S.3.2-026"]
 theorem nswo_success_properties (mskOf : Octets → Octets → Octets) (b : Bool)
     (s : AusfNswoState) (res : Octets) (o : NswoSuccess)
     (h : ausfNswoVerify mskOf b s res = some o) :
@@ -517,6 +532,20 @@ theorem nswo_success_properties (mskOf : Octets → Octets → Octets) (b : Bool
   · cases h
     cases b <;> simp
   · simp at h
+
+/-- The authentication confirmation the AUSF sends to the UDM for the linking of clause
+6.1.4: none after an NSWO authentication. -/
+def resultConfirmationAfter (nswo : Bool) (c : ResultConfirmation) : Option ResultConfirmation :=
+  if nswo then none else some c
+
+/-- After an NSWO authentication the AUSF sends no confirmation, so what the UDM holds for
+the checks of later procedures is unchanged. -/
+@[req "REQ-33501-S.3.2-027"]
+theorem nswo_no_home_control_linking (clearOld : Bool) (ausf : Nat) (c : ResultConfirmation)
+    (s : UdmAuthStatus) :
+    resultConfirmationAfter true c = none ∧
+      (resultConfirmationAfter true c).elim s (fun x => (udmConfirm clearOld ausf x s).status) = s :=
+  ⟨rfl, rfl⟩
 
 /-- An honest run: UE and AUSF end with the same MSK. -/
 theorem nswo_same_msk (usim : Usim) (mskOf : Octets → Octets → Octets) (packet : AvPrime → Octets)

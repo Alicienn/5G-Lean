@@ -24,18 +24,55 @@ inductive LocalExposure where
   | direct
   deriving DecidableEq, Repr
 
-/-- Through a local NEF the security of clause 12 is used; annex T mandates
-nothing for the direct case. -/
-@[req "REQ-33501-T.2-001" "REQ-33501-T.2-002" "REQ-33501-T.2-003"]
+/-- The functions the network information passes through. -/
+inductive ExposureNode where
+  | lpsaUpf
+  | localNef
+  | localAf
+  deriving DecidableEq, Repr
+
+/-- Case 1: the L-PSA UPF exposes to the local AF through a local NEF. Case 2: directly. -/
+@[req "REQ-33501-T.2-001" "REQ-33501-T.2-002"]
+def localExposurePath : LocalExposure → List ExposureNode
+  | .viaLocalNef => [.lpsaUpf, .localNef, .localAf]
+  | .direct => [.lpsaUpf, .localAf]
+
+/-- What the request of a local AF must pass: through a local NEF, the security of clause
+12, that is mutual authentication with certificates and authorization by token; annex T
+mandates nothing for the direct case. -/
+@[req "REQ-33501-T.2-003"]
+def localExposureAccepted (nefAllowed afAllowed : List String) (nef af : PeerCheck)
+    (tokenValid : Bool) : LocalExposure → Bool
+  | .viaLocalNef => nefServes (nefAfAuthentication nefAllowed afAllowed nef af) tokenValid
+  | .direct => true
+
+/-- The mechanisms on the interface to the local AF. -/
 def localExposureProtection : LocalExposure → List Mechanism
   | .viaLocalNef => mandatory .nefAf
   | .direct => []
 
 /-- DNS over TLS between the UE and the EASDF, or the V-EASDF when roaming: the
 connection is authenticated and encrypted. -/
-@[req "REQ-33501-T.3-001" "REQ-33501-T.3-002" "REQ-33501-T.4-001" "REQ-33501-T.4-002"]
+@[req "REQ-33501-T.3-001" "REQ-33501-T.4-001"]
 theorem eas_discovery_over_tls :
     mandatory .ueEasdf = [.tls] ∧ Mechanism.tls.gives = .full := ⟨rfl, rfl⟩
+
+/-- Whether the UE uses a DNS connection to the EASDF (or V-EASDF): it is DNS over TLS,
+which encrypts, and the certificate of the server is valid and names the EASDF the UE has
+the security information of. -/
+def easDnsUsable (m : Mechanism) (server : PeerCheck) (easdf : String) : Bool :=
+  (mandatory .ueEasdf).contains m && server.chainValid && server.certificateIdentity == easdf
+
+/-- A DNS connection the UE uses is authenticated and encrypted. -/
+@[req "REQ-33501-T.3-002" "REQ-33501-T.4-002"]
+theorem eas_dns_authenticated_and_encrypted (m : Mechanism) (server : PeerCheck)
+    (easdf : String) (h : easDnsUsable m server easdf = true) :
+    server.chainValid = true ∧ server.certificateIdentity = easdf ∧
+      m.gives.confidentiality = true := by
+  simp only [easDnsUsable, mandatory, Bool.and_eq_true, List.contains_eq_mem, List.mem_singleton,
+    decide_eq_true_eq, beq_iff_eq] at h
+  obtain ⟨⟨rfl, hc⟩, hi⟩ := h
+  exact ⟨hc, hi, rfl⟩
 
 /-- Properties of a protocol proposed for N6 delay measurement. -/
 structure MeasurementProtocol where
@@ -47,8 +84,8 @@ structure MeasurementProtocol where
   blockedByOperator : Bool
   deriving DecidableEq, Repr
 
-/-- Whether a protocol may be used, `sensitive` when sensitive information is
-exchanged. -/
+/-- Whether a protocol follows the recommendations of annex T (all of them are "should"),
+`sensitive` when sensitive information is exchanged. -/
 @[req "REQ-33501-T.5-004"]
 def measurementUsable (p : MeasurementProtocol) (sensitive : Bool) : Bool :=
   p.authentication && p.integrity && p.antiReplay && (!sensitive || p.confidentiality) &&
