@@ -448,9 +448,8 @@ value of the latency bound) if it is not running. -/
 def slRptStartCmds (latency : Nat) (running : Bool) : List (TimerCmd SlRptTimer) :=
   if running then [] else [.start .report latency]
 
-/-- Resources that accommodate the MAC CE: it is generated, the timer is stopped and the trigger
-is cancelled. -/
-@[req "REQ-38321-5.22.1.10.1-004" "REQ-38321-5.22.1.10.1-005" "REQ-38321-5.22.1.10.1-006"]
+/-- The effects of generating the report MAC CE: the timer is stopped and the trigger is
+cancelled (`slRptHandle` tests the conditions). -/
 def slRptGenerate : SlRptState × List (TimerCmd SlRptTimer) × List SlRptOutput :=
   ({ triggered := false }, [.stop .report], [.generateCe])
 
@@ -460,8 +459,10 @@ def slRptGenerate : SlRptState × List (TimerCmd SlRptTimer) × List SlRptOutput
 def slRptSr (srInMode1 mode1 : Bool) : List SlRptOutput :=
   if srInMode1 && mode1 then [.triggerSr] else []
 
-/-- Handler of a latency-bound report: when the timer expires the report is cancelled; otherwise
-see `slRptStartCmds`, `slRptGenerate` and `slRptSr`. -/
+/-- Handler of a latency-bound report: when the timer expires the report is cancelled. Otherwise,
+for a triggered report, if the SL-SCH resources accommodate the MAC CE, it is generated, the timer
+is stopped and the trigger cancelled (`slRptGenerate`); see also `slRptStartCmds` and `slRptSr`. -/
+@[req "REQ-38321-5.22.1.10.1-004" "REQ-38321-5.22.1.10.1-005" "REQ-38321-5.22.1.10.1-006"]
 def slRptHandle (latency : Nat) (srInMode1 : Bool) (mode1 : Bool) (ctx : TCtx SlRptTimer)
     (s : SlRptState) :
     TEvent SlRptInput SlRptTimer → SlRptState × List (TimerCmd SlRptTimer) × List SlRptOutput
