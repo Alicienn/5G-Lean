@@ -78,7 +78,6 @@ def removeIds (v : VarMeas) (remove : List Nat) : VarMeas :=
 
 /-- Dropped identities leave no report entry, so their periodical timer and
 information are gone. -/
-@[req "REQ-38331-5.8.10.2.3-005" "REQ-38331-5.8.10.2.4-005" "REQ-38331-5.8.10.2.6-005"]
 theorem dropped_leave_no_entry (v : VarMeas) (p : MeasId → Bool) :
     ∀ e ∈ (dropIds v p).entries, ∀ m ∈ v.ids, p m = true → m.id ≠ e.measId := by
   intro e he m hm hp h
@@ -87,7 +86,7 @@ theorem dropped_leave_no_entry (v : VarMeas) (p : MeasId → Bool) :
   exact k m hm hp h
 
 /-- Replace or add the entry; its report entry starts over. -/
-@[req "REQ-38331-5.8.10.2.3-002" "REQ-38331-5.8.10.2.3-003" "REQ-38331-5.8.10.2.3-004"]
+@[req "REQ-38331-5.8.10.2.3-004"]
 def addId (v : VarMeas) (m : MeasId) : VarMeas :=
   let v' := dropIds v fun x => x.id == m.id
   if v.objects.contains m.object && v.reports.contains m.report then
@@ -230,7 +229,6 @@ inductive RsType where
 
 /-- The results derived for a measurement identity: the trigger quantity and
 each report quantity, on the reference signal of the measurement object. -/
-@[req "REQ-38331-5.8.10.3.1-003" "REQ-38331-5.8.10.3.1-004"]
 def quantitiesToDerive (rs : RsType) (trigger : Nat) (reportQuantities : List Nat) :
     List (Nat × RsType) :=
   (if reportQuantities.contains trigger then reportQuantities
@@ -244,7 +242,6 @@ theorem trigger_is_derived (rs : RsType) (t : Nat) (l : List Nat) :
   next => exact List.mem_map.mpr ⟨t, List.mem_cons_self, rfl⟩
 
 /-- The quantity is filtered in layer 3 after it is measured. -/
-@[req "REQ-38331-5.8.10.3.2-004"]
 def filtered (l3 : Int → Int → Int) (previous : Option Int) (measured : Int) : Int :=
   match previous with
   | some p => l3 p measured
@@ -276,22 +273,17 @@ theorem s_events_exclusive (ms hys thresh : Int) (h : 0 ≤ hys) :
 
 /-- The first fulfilment creates the entry; a further frequency joins it. Both
 restart the count of reports and initiate the reporting procedure. -/
-@[req "REQ-38331-5.8.10.4.1-002" "REQ-38331-5.8.10.4.1-003" "REQ-38331-5.8.10.4.1-004"
-  "REQ-38331-5.8.10.4.1-005"]
 def enter (e : Option ReportEntry) (measId frequency : Nat) : ReportEntry × Bool :=
   match e with
   | none => ({ measId, numberSent := 0, frequencies := [frequency] }, true)
   | some e => ({ e with numberSent := 0, frequencies := frequency :: e.frequencies }, true)
 
-@[req "REQ-38331-5.8.10.4.1-006" "REQ-38331-5.8.10.4.1-007" "REQ-38331-5.8.10.4.1-008"]
 theorem enter_initiates_fresh (e : Option ReportEntry) (i f : Nat) :
     (enter e i f).1.numberSent = 0 ∧ f ∈ (enter e i f).1.frequencies ∧ (enter e i f).2 = true := by
   cases e <;> simp [enter]
 
 /-- Leaving removes the frequency; a report follows with `sl-ReportOnLeave`,
 and the entry goes when no frequency is left. -/
-@[req "REQ-38331-5.8.10.4.1-009" "REQ-38331-5.8.10.4.1-010" "REQ-38331-5.8.10.4.1-011"
-  "REQ-38331-5.8.10.4.1-012"]
 def leave (e : ReportEntry) (frequency : Nat) (reportOnLeave : Bool) :
     Option ReportEntry × Bool :=
   let rest := e.frequencies.filter (· != frequency)
@@ -310,7 +302,6 @@ theorem leave_removes_frequency (e e' : ReportEntry) (f : Nat) (r : Bool)
 
 /-- A periodical report starts an entry and initiates the reporting
 procedure. -/
-@[req "REQ-38331-5.8.10.4.1-013" "REQ-38331-5.8.10.4.1-014" "REQ-38331-5.8.10.4.1-015"]
 def periodic (measId : Nat) (frequency : Nat) : ReportEntry × Bool :=
   ({ measId, numberSent := 0, frequencies := [frequency] }, true)
 
@@ -339,15 +330,19 @@ structure After where
   keepId : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.10.5.1-005" "REQ-38331-5.8.10.5.1-006" "REQ-38331-5.8.10.5.1-007"
-  "REQ-38331-5.8.10.5.1-008"]
+@[req "REQ-38331-5.8.10.5.1-005" "REQ-38331-5.8.10.5.1-006" "REQ-38331-5.8.10.5.1-008"]
 def afterReport (e : ReportEntry) (amount : Nat) (isPeriodic : Bool) : After :=
   let e := { e with numberSent := e.numberSent + 1, timerRunning := false }
   if e.numberSent < amount then ⟨some { e with timerRunning := true }, true⟩
   else if isPeriodic then ⟨none, false⟩ else ⟨some e, true⟩
 
+/-- Expiry of the periodical timer reports again for the existing entry: the
+number of reports sent carries over. -/
+@[req "REQ-38331-5.8.10.4.1-015"]
+def onPeriodicExpiry (e : ReportEntry) (amount : Nat) (isPeriodic : Bool) : After :=
+  afterReport e amount isPeriodic
+
 /-- The last periodical report removes the entry and the identity. -/
-@[req "REQ-38331-5.8.10.5.1-009"]
 theorem last_periodical_drops_identity (e : ReportEntry) (amount : Nat)
     (h : amount ≤ e.numberSent + 1) :
     (afterReport e amount true).entry = none ∧ (afterReport e amount true).keepId = false := by

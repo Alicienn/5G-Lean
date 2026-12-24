@@ -25,7 +25,6 @@ structure FailureOutcome where
 
 /-- A U2U Remote UE told by the relay of a PC5 radio link failure on the other
 hop loses the end-to-end connections to that peer over that relay. -/
-@[req "REQ-38331-5.8.9.10.4-009" "REQ-38331-5.8.9.10.4-010" "REQ-38331-5.8.9.10.4-011"]
 def relayedFailure (pc5RlfIndicated : Bool) (relay peer : Nat) (connections : List Connection) :
     Option FailureOutcome :=
   if pc5RlfIndicated then

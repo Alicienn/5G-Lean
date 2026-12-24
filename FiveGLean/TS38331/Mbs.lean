@@ -411,7 +411,7 @@ structure Indication where
 /-- The fields for the serving cells: with a valid `SIB21` and a frequency of
 interest, the list (by SSB frequency for a serving one), the priority, and with
 `SIB20` the services. -/
-@[req "REQ-38331-5.9.4.5-002", req "REQ-38331-5.9.4.5-003", req "REQ-38331-5.9.4.5-004"]
+@[req "REQ-38331-5.9.4.5-002", req "REQ-38331-5.9.4.5-003"]
 def servingFields (x : Situation) : Indication :=
   if x.validSib21 && !x.frequencies.isEmpty then
     { frequencies := some (x.frequencies.map fun f => (x.servingSsb.lookup f).getD f),
@@ -446,7 +446,6 @@ def mustAcquireSib21 (x : Situation) : Bool := x.sib21 && !x.validSib21
 after a PCell without them, when there is a frequency of interest; later when
 the frequencies, the non-serving information or the priority change; and with
 `SIB20` when the services change or `SIB20` was missing since. -/
-@[req "REQ-38331-5.9.4.2-004", req "REQ-38331-5.9.4.2-005", req "REQ-38331-5.9.4.2-006"]
 def mustSend (s : Sent) (x : Situation) : Bool :=
   (x.sib21 || x.nonServingMii) &&
     match s.last with
@@ -459,6 +458,11 @@ def mustSend (s : Sent) (x : Situation) : Bool :=
         n.frequencies != l.frequencies || n.priority != l.priority
           || n.nonServing != l.nonServing || n.cfr != l.cfr
           || (x.sib20 && (s.noSib20Since || n.services != l.services))
+
+/-- What is transmitted: the contents of 5.9.4.5, when an indication is due. -/
+@[req "REQ-38331-5.9.4.2-004", req "REQ-38331-5.9.4.2-005", req "REQ-38331-5.9.4.2-006"]
+def indicate (s : Sent) (x : Situation) : Option Indication :=
+  if mustSend s x then some (contents x) else none
 
 def onSend (x : Situation) : Sent := { last := some (contents x) }
 
