@@ -309,14 +309,22 @@ def receivedWithNotComprehended {α : Type} (channel : LogicalChannel)
 #guard (receivedWithNotComprehended .bcch (some 1) false [] []).isNone
 #guard (receivedWithNotComprehended (α := Nat) .bcch none true [] []).isNone
 
-/-- A list is treated as if the entry missing a mandatory field was absent. -/
-@[req "REQ-38331-10.4-002"]
-theorem entry_in_error_removed (entry : Field) (before after : List Field)
+theorem cleanEntries_skip (entry : Field) (before after : List Field)
     (h : missesMandatory entry = true) :
     cleanEntries (before ++ entry :: after) = cleanEntries (before ++ after) := by
   induction before with
   | nil => simp [cleanEntries, h]
   | cons f fs ih => simp [cleanEntries, ih]
+
+/-- Where the nested handling applies, a received list is treated as if the entry
+missing a mandatory field was absent. -/
+@[req "REQ-38331-10.4-002"]
+theorem entry_in_error_removed (channel : LogicalChannel)
+    (hc : nestedHandlingApplies channel = true) (entry : Field) (before after : List Field)
+    (h : missesMandatory entry = true) :
+    received channel (.list (before ++ entry :: after)) =
+      received channel (.list (before ++ after)) := by
+  simp [received, hc, clean, cleanEntries_skip entry before after h]
 
 /-- A missing mandatory member makes its parent not comprehended. -/
 theorem mandatory_error_propagates (rest : List (Presence × Field)) :
