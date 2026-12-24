@@ -584,7 +584,6 @@ def serviceRequestActivation (from3gpp wasIdle : Bool) (all : List PduSessionInf
   if from3gpp && wasIdle then sessionsToActivate all requested else requested
 
 /-- Every URLLC session is activated. -/
-@[req "REQ-23502-4.2.3.3-069"]
 theorem urllc_activated (all : List PduSessionInfo) (requested : List Nat)
     (s : PduSessionInfo) (hs : s ∈ all) (hu : s.urllc = true) :
     s.id ∈ sessionsToActivate all requested := by
@@ -642,8 +641,7 @@ structure NgapPaging where
 
 /-- The NG-RAN nodes to page: those of the recommended information if available, otherwise
 the nodes that served the UE last, otherwise all registered nodes. -/
-@[req "REQ-23502-4.2.3.3-045" "REQ-23502-4.2.3.3-046"
-  "REQ-23502-4.2.3.3-049"]
+@[req "REQ-23502-4.2.3.3-045" "REQ-23502-4.2.3.3-046"]
 def pagingNodes (p : PagingInputs) : List Nat :=
   match p.recommended with
   | some l => l.map (·.1)
@@ -661,14 +659,35 @@ recommended cells its N2 Paging message carries. -/
 def recommendedPaging (p : PagingInputs) : List (Nat × List Nat) :=
   (pagingNodes p).map fun n => (n, cellsFor p n)
 
+/-- The recommended information available in the AMF determines the nodes to page, and the AMF may
+convey the recommended cells of a node to it. -/
+@[req "REQ-23502-4.2.3.3-049"]
+def pagingWithRecommendedCells (conveys : Bool) (p : PagingInputs) : List (Nat × List Nat) :=
+  (pagingNodes p).map fun n => (n, if conveys then cellsFor p n else [])
+
 /-- The N2 Paging messages, one per selected node. -/
-@[req "REQ-23502-4.2.3.3-050" "REQ-23502-4.2.3.3-051"
+@[req "REQ-23502-4.2.3.3-051"
   "REQ-23502-4.2.3.3-053" "REQ-23502-4.2.3.3-054"]
 def buildPaging (p : PagingInputs) : List NgapPaging :=
   (pagingNodes p).map fun n =>
     ⟨n, cellsFor p n, some p.attemptCount,
       if p.ecRestricted then none else p.ceAssistance,
       p.peips, p.lpwusps, p.wus, p.cag, p.drx, p.voice, p.priority⟩
+
+/-- The AMF may include the paging attempt count in the N2 Paging messages. -/
+@[req "REQ-23502-4.2.3.3-050"]
+def pagingWithAttemptCount (includes : Bool) (p : PagingInputs) : List NgapPaging :=
+  if includes then buildPaging p
+  else (buildPaging p).map fun m => { m with attemptCount := none }
+
+/-- Assigned PEIPS or LP-WUSPS Assistance Information is provided in every Paging message. -/
+@[req "REQ-23502-4.2.3.3-038"]
+theorem assistance_provided (p : PagingInputs) :
+    ∀ m ∈ buildPaging p, m.peips = p.peips ∧ m.lpwusps = p.lpwusps := by
+  intro m hm
+  simp only [buildPaging, List.mem_map] at hm
+  obtain ⟨n, _, rfl⟩ := hm
+  exact ⟨rfl, rfl⟩
 
 /-- The paging attempt count is the same for all selected nodes. -/
 @[req "REQ-23502-4.2.3.3-051"]
@@ -689,7 +708,6 @@ theorem ce_assistance_included (p : PagingInputs) (h : p.ecRestricted = false) :
   simp [h]
 
 /-- Assigned PEIPS Assistance Information is provided in every message. -/
-@[req "REQ-23502-4.2.3.3-038"]
 theorem peips_provided (p : PagingInputs) :
     ∀ m ∈ buildPaging p, m.peips = p.peips := by
   intro m hm
@@ -698,7 +716,6 @@ theorem peips_provided (p : PagingInputs) :
   rfl
 
 /-- With recommended-cell information the paged nodes are exactly the recommended nodes. -/
-@[req "REQ-23502-4.2.3.3-049"]
 theorem paged_nodes_from_recommended (p : PagingInputs) (l : List (Nat × List Nat))
     (h : p.recommended = some l) :
     ∀ m ∈ buildPaging p, ∃ e ∈ l, e.1 = m.node := by
@@ -735,26 +752,34 @@ def strategyFor (table : List (PagingKey × PagingStrategy)) (k : PagingKey)
   ((table.find? fun e => decide (e.1 = k)).map (·.2)).getD dflt
 
 /-- A configured combination selects its configured strategy. -/
-@[req "REQ-23502-4.2.3.3-033"]
 theorem strategyFor_head (k : PagingKey) (s d : PagingStrategy)
     (rest : List (PagingKey × PagingStrategy)) : strategyFor ((k, s) :: rest) k d = s := by
   simp [strategyFor]
 
 /-- Whether the Paging message is sent to the (R)AN nodes under the AMF load. -/
-@[req "REQ-23502-4.2.3.3-040" "REQ-23502-4.2.3.3-042"]
+@[req "REQ-23502-4.2.3.3-042"]
 def pagingSendAllowed (s : PagingStrategy) (highLoad : Bool) : Bool :=
   !(s.skipOnHighLoad && highLoad)
 
 /-- Tracking areas of an attempt: sub-area first, then all registered TAs. -/
-@[req "REQ-23502-4.2.3.3-040" "REQ-23502-4.2.3.3-043"]
+@[req "REQ-23502-4.2.3.3-043"]
 def pagingAreas (s : PagingStrategy) (lastKnown : Nat) (registered : List Nat)
     (attempt : Nat) : List Nat :=
   if s.subAreaFirst && attempt == 0 then [lastKnown] else registered
 
 /-- Retransmission after no UE response: interval to wait, while attempts remain. -/
-@[req "REQ-23502-4.2.3.3-040" "REQ-23502-4.2.3.3-041" "REQ-23502-4.2.3.3-061"]
+@[req "REQ-23502-4.2.3.3-041" "REQ-23502-4.2.3.3-061"]
 def nextPagingAttempt (s : PagingStrategy) (attempts : Nat) : Option Nat :=
   if attempts ≤ s.maxRetransmissions then some s.retransmitInterval else none
+
+/-- A paging strategy combines whether to send under load, the tracking areas of the attempt and
+the retransmission. `none` means that the Paging message is not sent. -/
+@[req "REQ-23502-4.2.3.3-040"]
+def applyPagingStrategy (s : PagingStrategy) (highLoad : Bool) (lastKnown : Nat)
+    (registered : List Nat) (attempt : Nat) : Option (List Nat × Option Nat) :=
+  if pagingSendAllowed s highLoad then
+    some (pagingAreas s lastKnown registered attempt, nextPagingAttempt s attempt)
+  else none
 
 /-! ## UE side -/
 
@@ -804,8 +829,22 @@ def ueAllowedOnPaging (cm : DualCmState) (sessions : List (Nat × Nat))
       availableInCell p.2).map (·.1))
   else none
 
+/-- The List Of Allowed PDU Sessions of the Service Request a UE, CM-IDLE over non-3GPP access and
+CM-CONNECTED over 3GPP access, initiates on a NAS Notification over 3GPP access naming non-3GPP
+access: the non-3GPP sessions (PDU Session ID and S-NSSAI) that the UE policies allow and whose
+S-NSSAI is allowed or partially allowed and available in the serving cell, possibly none. -/
+@[req "REQ-23502-4.2.3.3-064"]
+def ueAllowedOnNotification (cm : DualCmState) (sessions : List (Nat × Nat))
+    (policyAllows : Nat → Bool) (allowedNssai partlyAllowedNssai : List Nat)
+    (availableInCell : Nat → Bool) : Option (List Nat) :=
+  if cm.nonThreeGpp == .idle && cm.threeGpp != .idle then
+    some ((sessions.filter fun p => policyAllows p.1 &&
+      (allowedNssai.contains p.2 || partlyAllowedNssai.contains p.2) &&
+      availableInCell p.2).map (·.1))
+  else none
+
 /-- UE reaction to a NAS Notification received over one access naming the other access. -/
-@[req "REQ-23502-4.2.3.3-064" "REQ-23502-4.2.3.3-066"]
+@[req "REQ-23502-4.2.3.3-066"]
 def ueOnNasNotification (cm : DualCmState) (threeGppAvailable : Bool) :
     Access → Access → NwUeReaction
   | .threeGpp, .nonThreeGpp =>
@@ -824,14 +863,12 @@ def ueOnIndication (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppA
   | .nasNotification via a => ueOnNasNotification cm threeGppAvailable via a
 
 /-- A CM-IDLE UE paged on 3GPP access starts the UE Triggered Service Request. -/
-@[req "REQ-23502-4.2.3.3-062"]
 theorem ue_idle_paged_requests_service (cm : DualCmState) (b n t : Bool)
     (h : cm.threeGpp = .idle) :
     ueOnIndication cm false b n t (.paging .threeGpp) = .serviceRequest .threeGpp false := by
   simp [ueOnIndication, ueOnPaging, h]
 
 /-- A UE idle on both accesses paged for non-3GPP access sends the allowed list over 3GPP. -/
-@[req "REQ-23502-4.2.3.3-063"]
 theorem ue_both_idle_allowed_list (cm : DualCmState) (c n t : Bool)
     (h3 : cm.threeGpp = .idle) (hn : cm.nonThreeGpp = .idle) :
     ueOnIndication cm c false n t (.paging .nonThreeGpp) = .serviceRequest .threeGpp true := by

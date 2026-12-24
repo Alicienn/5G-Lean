@@ -180,13 +180,23 @@ inductive ModEdcDecision where
   deriving DecidableEq, Repr
 
 /-- Per-flow mutually exclusive NG-RAN request for L4S / congestion monitoring (step 3b). -/
-@[req "REQ-23502-4.3.3.2-059" "REQ-23502-4.3.3.2-060" "REQ-23502-4.3.3.2-061"
-  "REQ-23502-4.3.3.2-062"]
 inductive ModRanFlowFeature where
   | ecnL4sAtNgRan
   | congestionInfoMonitoring
   | ecnL4sAtUpfInfo
   deriving DecidableEq, Repr
+
+/-- For each QoS Flow the SMF requests at most one feature of the NG-RAN: the ECN marking for L4S
+indicator when marking is done in the RAN, else congestion information monitoring when wanted,
+else the information for ECN marking at the UPF when the PSA UPF marks. -/
+@[req "REQ-23502-4.3.3.2-059" "REQ-23502-4.3.3.2-060" "REQ-23502-4.3.3.2-061"
+  "REQ-23502-4.3.3.2-062"]
+def modRanFlowRequest (l4sInRan monitorsCongestion l4sByPsaUpf : Bool) :
+    Option ModRanFlowFeature :=
+  if l4sInRan then some .ecnL4sAtNgRan
+  else if monitorsCongestion then some .congestionInfoMonitoring
+  else if l4sByPsaUpf then some .ecnL4sAtUpfInfo
+  else none
 
 /-- Per-flow request sent to N3IWF or TNGF for non-3GPP access (step 3b). -/
 @[req "REQ-23502-4.3.3.2-063" "REQ-23502-4.3.3.2-064"]
@@ -339,9 +349,18 @@ def modUeBuildPco (inp : ModUeTriggerInput) : ModPco :=
     edcCap := inp.firstMoveFromEps && inp.hostsEdc }
 
 /-- Include the URSP rule enforcement report when supported and triggered by a new app match. -/
-@[req "REQ-23502-4.3.3.2-005"]
 def modUeUrspReport (inp : ModUeTriggerInput) : Bool :=
   inp.urspReportSupported && inp.newAppMatchedUrspReport
+
+/-- A UE that supports it, having associated a new application to the PDU Session by a URSP rule
+with the reporting indication, may initiate a PDU Session Modification carrying the URSP rule
+enforcement report. -/
+@[req "REQ-23502-4.3.3.2-005"]
+def modUeUrspReportRequest (initiates : Bool) (inp : ModUeTriggerInput) (pduSessionId : Nat)
+    (pco : ModPco) : Option ModUeRequest :=
+  if modUeUrspReport inp && initiates then
+    some { pduSessionId := pduSessionId, pco := pco, urspReport := true }
+  else none
 
 /-- Include Non-3GPP Device Connection Information when supported by the UE. -/
 @[req "REQ-23502-4.3.3.2-010"]
@@ -367,7 +386,7 @@ def modUeBuildRequest (ctx : ModSessionContext) (inp : ModUeTriggerInput) : Opti
 /-! ## PCF step function (step 1b and policy evaluation in step 2) -/
 
 /-- A PCC rule provisioned or updated by the PCF. -/
-@[req "REQ-23502-4.3.3.2-012" "REQ-23502-4.3.3.2-013" "REQ-23502-4.3.3.2-016"]
+@[req "REQ-23502-4.3.3.2-013" "REQ-23502-4.3.3.2-016"]
 structure ModPccRule where
   ruleId : Nat
   qfi : Nat
@@ -384,6 +403,33 @@ structure ModPccRule where
   ranUlBitrateRec : Bool := false
   tscAssistance : Bool := false
   updatedByUdr : Bool := false
+  deriving DecidableEq, Repr
+
+/-- What the PCF provisions for PDU Set handling. -/
+structure ModPduSetProvision where
+  pduSetControlInfo : Option Nat := none
+  protocolDescription : Option Nat := none
+  onPathN6Signalling : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- From the information of the AF or else the local operator policies, the PCF may provision PDU
+Set Control Information, Protocol Description and On-path N6 Signalling Information in a PCC
+rule. -/
+@[req "REQ-23502-4.3.3.2-012"]
+def modPcfProvisionPduSet (provisions : Bool) (fromAf localPolicy : Option ModPduSetProvision)
+    (rule : ModPccRule) : ModPccRule :=
+  if provisions then
+    match fromAf.or localPolicy with
+    | some i => { rule with pduSetControlInfo := i.pduSetControlInfo,
+                            protocolDescDl := i.protocolDescription,
+                            onPathN6Info := i.onPathN6Signalling }
+    | none => rule
+  else rule
+
+/-- A change of the Non-3GPP Device Identifier Information notified by the UDR. -/
+inductive ModNon3gppDeviceChange where
+  | updated (profile : ModQosProfile)
+  | deleted
   deriving DecidableEq, Repr
 
 /-- Inputs to the PCF decision step. -/
@@ -410,6 +456,19 @@ structure ModPcfDecision where
 def modUpdateNon3gppRules (rules : List ModPccRule) (devId : Nat) : List ModPccRule :=
   rules.map fun r =>
     if r.non3gppDeviceId == some devId then { r with updatedByUdr := true } else r
+
+/-- When the UDR notifies that the Non-3GPP Device Identifier Information was updated or deleted,
+the PCF updates the PCC rules associated with that identifier: with the new information, or by
+removing the association. -/
+@[req "REQ-23502-4.3.3.2-015"]
+def modPcfApplyDeviceChange (change : ModNon3gppDeviceChange) (deviceId : Nat)
+    (rules : List ModPccRule) : List ModPccRule :=
+  rules.map fun r =>
+    if r.non3gppDeviceId == some deviceId then
+      match change with
+      | .updated profile => { r with profile := profile, updatedByUdr := true }
+      | .deleted => { r with non3gppDeviceId := none, updatedByUdr := true }
+    else r
 
 /-- PCF step function producing updated PCC rules and policy indicators. -/
 @[req "REQ-23502-4.3.3.2-015" "REQ-23502-4.3.3.2-032"]
@@ -503,12 +562,20 @@ def modSmfApplyAmfInd (ctx : ModSessionContext) (ind : ModAmfIndication) : ModSe
       | none => ctx.areaRestricted }
 
 /-- Update SMF subscription to the AMF UE mobility event notification based on area restriction. -/
-@[req "REQ-23502-4.3.3.2-057"]
 def modSmfAreaSubscription (ctx : ModSessionContext) (subjectToAreaRestriction : Bool) :
     ModSessionContext :=
   { ctx with
     areaRestricted := subjectToAreaRestriction
     mobilityEventSubscribed := subjectToAreaRestriction }
+
+/-- An SMF that no longer receives the area restriction indication and had subscribed to the UE
+mobility event at the AMF may unsubscribe it. -/
+@[req "REQ-23502-4.3.3.2-057"]
+def modSmfAreaUnsubscribe (unsubscribes subjectToAreaRestriction : Bool)
+    (ctx : ModSessionContext) : ModSessionContext :=
+  if !subjectToAreaRestriction && ctx.mobilityEventSubscribed && unsubscribes then
+    { ctx with mobilityEventSubscribed := false }
+  else ctx
 
 /-- Determine whether step 2 (SMF-initiated SM Policy Association Modification) is needed.
 It may be skipped for triggers from step 1b (PCF) or step 1d (SMF). -/
@@ -1519,7 +1586,6 @@ theorem mod_pcf_updates_only_matching_non3gpp_rules (rules : List ModPccRule) (d
   simp [hOther]
 
 /-- Every PCC rule associated with the updated Non-3GPP device ID is marked updated by the PCF. -/
-@[req "REQ-23502-4.3.3.2-015"]
 theorem mod_pcf_updates_matching_non3gpp_rules (rules : List ModPccRule) (devId : Nat)
     (r : ModPccRule) (hr : r ∈ rules) (hMatch : r.non3gppDeviceId = some devId) :
     { r with updatedByUdr := true } ∈ modUpdateNon3gppRules rules devId := by
@@ -1572,7 +1638,7 @@ theorem mod_smf_n4_distinct_n3_requires_tsc (pcc : ModPccRule) (tsn : Option Boo
   simp [modSmfN4DistinctN3, hNoTsc]
 
 /-- SMF skips UL Protocol Description attachment when operator policy disables it. -/
-@[req "REQ-23502-4.3.3.2-052" "REQ-23502-4.3.3.2-068"]
+@[req "REQ-23502-4.3.3.2-068"]
 theorem mod_smf_n1_strips_ul_proto_desc (rc : ModQosRuleChange) :
     (modSmfN1AttachUlProtoDesc false rc).ulProtocolDesc = none := rfl
 
