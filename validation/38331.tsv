@@ -4475,3 +4475,21 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.15.2-019	FiveGLean.TS38331.ConnM
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.14.1-001	FiveGLean.TS38331.ConnMisc.mayCheckBarring	a3741358b7cb8b63	b299bb8981a819b6	63eea126b3460407	!pcellChanged || targetSib1Acquired
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.4.2.3-003	FiveGLean.TS38331.ConnMisc.handoverToNr	33e1aff751ded3b1	07bf8bdd15b3ab69	f78ad5f5e09e74c3	defaultMac := {}
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.4.2.3-004	FiveGLean.TS38331.ConnMisc.handoverToNr	3c9db053673c2f0f	07bf8bdd15b3ab69	f78ad5f5e09e74c3	reconfiguration := Reception.receive c m d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.7-002	FiveGLean.TS38331.resume_answered_by_setup	eeaf590a9fe48ed0	450992f8925f3b26	ab838868bf326bd7	= onRrcSetup ctx s rb
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.10-002	FiveGLean.TS38331.reject_while_resuming	488261179138a277	a64bbcb4fbbc95b9	59d2518ad5b3bfaf	= onRrcReject ctx s w
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-002	FiveGLean.TS38331.resume_stops	b70d2996305bde0d	a95e44bfbfed9354	b83fe825fc27ce4b	runsAfter V (onRrcResume ctx c rb).2.1 .t319 = false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-004	FiveGLean.TS38331.resume_stops	8896e70201856b8b	a95e44bfbfed9354	b83fe825fc27ce4b	runsAfter V (onRrcResume ctx c rb).2.1 .t380 = false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-012	FiveGLean.TS38331.resume_discards_context	3e34c7f2a859c40a	bd6b9af1540221af	0c4ea5abe2848cd3	(onRrcResume ctx c rb).1.inactive = none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-013	FiveGLean.TS38331.resume_discards_context	072c7aa30402363e	bd6b9af1540221af	0c4ea5abe2848cd3	(onRrcResume ctx c rb).1.nextHopChainingCount = c.nextHopChainingCount
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.2-084	FiveGLean.TS38331.resume_starts_timer	bc84f46ad63b8ce8	d550b4ebee95e5c9	4ad34ad8cf4a754b	| some v => .start .t319a (msOfT319a v)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.2-086	FiveGLean.TS38331.resume_starts_timer	084d82cee26e121e	d550b4ebee95e5c9	4ad34ad8cf4a754b	| none => .start .t319 (msOfT300 cfg.tc.t319)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-054	FiveGLean.TS38331.resume_connects	3882afbf0a12a600	c81411a226f4d919	14501f9f70c6ea83	(onRrcResume ctx c rb).1.rrc = .connected
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-055	FiveGLean.TS38331.resume_connects	ac3df15fcd480286	c81411a226f4d919	14501f9f70c6ea83	.upper .resumed ∈ (onRrcResume ctx c rb).2.2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-052	FiveGLean.TS38331.resume_stops_t302	2c8ce42fc4796930	f3f48ba734fe9f7f	85fd0fffcb6a2123	.stop .t302 ∈ (onRrcResume ctx c rb).2.1
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.4-053	FiveGLean.TS38331.resume_stops_t302	7821c72a532c0f2f	f3f48ba734fe9f7f	85fd0fffcb6a2123	(stopT302 ctx).2 ⊆ (onRrcResume ctx c rb).2.2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.8-002	FiveGLean.TS38331.rna_update	3eb8a115da3a9f4a	eb58f15aee356928	46f07ca344c5fb6f	onExpiry cfg ctx s .t380 = initiateResume cfg ctx s 8 resumeCauseRnaUpdate
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.2-016	FiveGLean.TS38331.initiateResume	d0399101d9966c84	66372a88631750bc	909ecac208cb1007	| .rnaUpdate => ({ s with pendingRnaUpdate := true }, [], [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.2-089	FiveGLean.TS38331.initiateResume	48a2d82db4a849dc	66372a88631750bc	909ecac208cb1007	pendingRnaUpdate := false },
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.8-005	FiveGLean.TS38331.inactive_acceptableCellOnly	da746fd3bfa20798	b6d48fac3430c4a1	e53cf8d2261d6787	(.lower .acceptableCellOnly) = goIdle ctx .other none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.12-002	FiveGLean.TS38331.inactive_interRat	77c57d6b5535ddbb	443fc085bf2819c1	976f24df6f017e6f	(.lower .interRatCell) = goIdle ctx .other none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.13.9-002	FiveGLean.TS38331.onRrcRelease	e12fc97ce585520e	f381fb3d291d30f6	fea0fb6cd0100a13	| none => goIdle ctx .other waitTime
