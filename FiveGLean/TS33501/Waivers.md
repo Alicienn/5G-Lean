@@ -243,4 +243,5 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.1.5.2-003 | The callback URI is a field of the registration record, but no AMF registration step or implicit subscription is modelled. |
 | 6.10.4-001 | Deriving all keys at once or on demand is an implementation choice with no observable difference; the model derives them at once. |
 | 6.8.1.1.0-001 | A registration state per access type is only declared as a record; no transition of it is modelled here. |
+| 18.2.2-001 | The TLS 1.3 profile of TS 33.210 clause 6.2.2 (handshake and cipher suites) is not modelled for this connection. |
 | 7.1-005 | The condition that the USIM supports the non-3GPP access service is not modelled; only the precedence of its list (7.1-006) is. |
