@@ -313,6 +313,10 @@ inductive SrRaStopTrigger where
 /-- Conditions evaluated when deciding whether an ongoing Random Access
 procedure started by a pending SR without valid PUCCH resources may stop. -/
 structure SrRaStopFacts where
+  /-- A Random Access procedure is ongoing. -/
+  raOngoing : Bool := false
+  /-- The pending SR that initiated it has no valid PUCCH resource configured. -/
+  srWithoutValidPucch : Bool := false
   /-- MAC PDU transmitted using a UL grant other than RAR or MSGA payload grant. -/
   nonRarNonMsgaUlGrant : Bool := false
   /-- Ongoing RA was initiated prior to the (UL or SL) MAC PDU assembly. -/
@@ -362,13 +366,13 @@ structure SrRaStopFacts where
 /-- Stopping condition for RA started by a pending SR for BSR (5.4.4). -/
 @[req "REQ-38321-5.4.4-027" "REQ-38321-5.4.4-028" "REQ-38321-5.4.4-029"]
 def mayStopRaForBsr (f : SrRaStopFacts) : Bool :=
-  f.raInitiatedPriorToAssembly
+  f.raOngoing && f.srWithoutValidPucch && f.raInitiatedPriorToAssembly
     && ((f.nonRarNonMsgaUlGrant && f.hasBsrCeCoveringLast) || f.ulGrantsFitAllData)
 
 /-- Stopping condition for RA started by a pending SR for SL-BSR (5.4.4). -/
 @[req "REQ-38321-5.4.4-030" "REQ-38321-5.4.4-031" "REQ-38321-5.4.4-032"]
 def mayStopRaForSlBsr (f : SrRaStopFacts) : Bool :=
-  f.raInitiatedPriorToAssembly
+  f.raOngoing && f.srWithoutValidPucch && f.raInitiatedPriorToAssembly
     && ((f.nonRarNonMsgaUlGrant && f.hasSlBsrCeCoveringLast) || f.slGrantsFitAllData)
 
 /-- A Random Access procedure started by a pending SR for SL-CSI reporting or for the SL-DRX
@@ -376,6 +380,7 @@ command indication may be stopped when the SL grant can accommodate the MAC CE o
 indication; this rule is for these two triggers only. -/
 @[req "REQ-38321-5.4.4-033" "REQ-38321-5.4.4-034" "REQ-38321-5.4.4-035" "REQ-38321-5.4.4-036"]
 def mayStopRaForSlReport (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :=
+  f.raOngoing && f.srWithoutValidPucch &&
   match trig with
   | .slCsi => f.slGrantFitsCsiCe
   | .slDrxCommand => f.slGrantFitsDrxCommand
@@ -384,7 +389,9 @@ def mayStopRaForSlReport (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :=
 /-- Stopping condition for RA started by a pending SR for BFR of an SCell (5.4.4). -/
 @[req "REQ-38321-5.4.4-037" "REQ-38321-5.4.4-038" "REQ-38321-5.4.4-039"]
 def mayStopRaForBfrScell (f : SrRaStopFacts) : Bool :=
-  (f.nonRarNonMsgaUlGrant && f.hasBfrCeForScell) || (f.scellDeactivated && f.allScellBfrsCancelled)
+  f.raOngoing && f.srWithoutValidPucch
+    && ((f.nonRarNonMsgaUlGrant && f.hasBfrCeForScell)
+      || (f.scellDeactivated && f.allScellBfrsCancelled))
 
 /-- Stopping condition for RA started by a pending SR for BFR of a BFD-RS set (5.4.4). -/
 @[req "REQ-38321-5.4.4-040" "REQ-38321-5.4.4-041"]

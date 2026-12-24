@@ -122,8 +122,11 @@ def occ : TInput SrInput := .input (.occasion {})
 #guard (sr.run sr.init [.input .trigger, .input (.check false true false)]).2 == []
 #guard (sr.run sr.init [.input .trigger, .input (.check false false true)]).2 == []
 #guard !mayStopRaForBsr { ulGrantsFitAllData := true }
-#guard mayStopRaForBsr { ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true }
-#guard mayStopRandomAccessFor .slCsi { slGrantFitsCsiCe := true }
+def raStop : SrRaStopFacts := { raOngoing := true, srWithoutValidPucch := true }
+#guard mayStopRaForBsr { raStop with ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true }
+#guard !mayStopRaForBsr
+  { raStop with ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true, raOngoing := false }
+#guard mayStopRandomAccessFor .slCsi { raStop with slGrantFitsCsiCe := true }
 #guard mayStopRandomAccessFor .posGapRequest { posGapCeCancelled := true }
 -- Cancellation stops the procedure.
 #guard (sr.run sr.init [.input .trigger, .input .cancel, occ]).2 == []
