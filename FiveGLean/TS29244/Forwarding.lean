@@ -119,7 +119,8 @@ structure PacketHeader where
   outerLocalFTeid : Nat := 0
   /-- Outer source/destination IP address. -/
   outerIp : IpVal := 0
-  /-- Inner UE IP address. -/
+  /-- Inner IP address on the UE side: the source of an uplink packet, the destination of a
+  downlink one. -/
   innerUeIp : IpVal := 0
   /-- Inner SDF filter identifier/tag. -/
   innerSdfTag : Nat := 0
@@ -311,6 +312,14 @@ def MatchPdi.overlaps (a b : MatchPdi) : Bool :=
   fieldMatchesOverlap a.ipMulticastAddr b.ipMulticastAddr &&
   optNatOverlap a.mbsSessionId b.mbsSessionId
 
+/-- Framed-Route matching: a provisioned route (an address or a prefix) is compared with the
+source address of an uplink packet and with the destination address of a downlink one. -/
+@[req "REQ-29244-5.16-004" "REQ-29244-5.16-005"]
+def matchFramedRoute (route : Option FieldMatch) (pkt : UserPacket) : Bool :=
+  matchField route (match pkt.dir with
+    | .uplink => pkt.hdr.innerUeIp
+    | .downlink => pkt.hdr.innerDstIp)
+
 /-- Check whether a packet matches all outer and inner match fields of a PDI. -/
 @[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034"
   "REQ-29244-7.5.2.2-054"]
@@ -324,7 +333,7 @@ def MatchPdi.matchesPacket (pdi : MatchPdi) (pkt : UserPacket) : Bool :=
   matchField pdi.outerIp pkt.hdr.outerIp &&
   matchField pdi.innerUeIp pkt.hdr.innerUeIp &&
   matchField pdi.innerSdfTag pkt.hdr.innerSdfTag &&
-  matchField pdi.framedRoute pkt.hdr.innerDstIp &&
+  matchFramedRoute pdi.framedRoute pkt &&
   matchField pdi.ipMulticastAddr pkt.hdr.innerDstIp &&
   (match pdi.mbsSessionId, pkt.hdr.mbsSessionId with
    | none, _ => true

@@ -975,6 +975,7 @@ def ueIpUsageFull (u : UeIpUsageInfo) : Bool :=
   | none => false
 
 /-- Check mandatory Validity Timer field (IE 269). -/
+@[req "REQ-29244-5.21.3.2-005"]
 def checkUeIpUsageValidityTimer (u : UeIpUsageInfo) : CheckResult :=
   presenceToCheck ieTypeValidityTimer .mandatory true true u.validityTimer.isSome
 
@@ -1227,7 +1228,7 @@ theorem assocSetupRespFlags_meaning (ctx : SenderContext) (r : Bool) (f : PfcpAs
   · contradiction
 
 /-- Build `PFCPAUReq-Flags`: include the IE iff `PARPS` is set (requires mutual EPFAR). -/
-@[req "REQ-29244-7.4.4.3-006" "REQ-29244-5.18.1-002"]
+@[req "REQ-29244-7.4.4.3-006"]
 def buildAssocUpdateReqFlags (ctx : SenderContext) (startReleasePrep : Bool) :
     Option PfcpAuReqFlags :=
   if startReleasePrep && ctx.bothSupportEpfar then some { parps := true } else none

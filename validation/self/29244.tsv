@@ -219,6 +219,12 @@ self	29244-6491cc0d-b302d5.f.c	REQ-29244-8.2.5-051	FiveGLean.TS29244.Ie.rtpOnly_
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-B.2.3-008	FiveGLean.TS29244.AnnexB.selectPgw
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-B.2.3-010	FiveGLean.TS29244.AnnexB.selectPgw
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-B.2.3-012	FiveGLean.TS29244.AnnexB.selectPgw
+self	29244-6491cc0d-c2ca96.a.k.f.c	REQ-29244-5.19-003	FiveGLean.TS29244.ServiceFunctions.activate
+self	29244-6491cc0d-c2ca96.a.k.f.c	REQ-29244-5.20.1-028	FiveGLean.TS29244.Atsss.marsFor
+self	29244-6491cc0d-c2ca96.a.k.f.c	REQ-29244-5.20.2A.3-004	FiveGLean.TS29244.Atsss.mpquicEntry
+self	29244-6491cc0d-c2ca96.a.k.f.c	REQ-29244-5.21.1-007	FiveGLean.TS29244.UeIpAddress.validSet
+self	29244-6491cc0d-c2ca96.a.k.f.c	REQ-29244-5.22.2-014	FiveGLean.TS29244.SmfSet.answer
+self	29244-6491cc0d-c2ca96.a.k.f.c	REQ-29244-5.22.3-021	FiveGLean.TS29244.SmfSet.answer
 self	29244-d0900126-ae6799	REQ-29244-7.4.4.1.1-004	FiveGLean.TS29244.buildUpAssocSetupReq_features_pools_nf
 self	29244-d0900126-ae6799	REQ-29244-8.2.126-002	FiveGLean.TS29244.Ie.weightValue
 self	29244-d0900126-ae6799	REQ-29244-8.2.153-003	FiveGLean.TS29244.Ie.accessAvailabilityValue

@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS29244.Ie.Part1
 
 /-!
 # TS 29.244 clause 5.22: PFCP sessions controlled by an SMF set
@@ -54,7 +55,6 @@ def ssetAssociation (setFqdn : Nat) (alternatives : List Entity) : Association :
 
 /-- MPAS uses one association per SMF, which gives its own Node ID and the SMF
 Set ID, also when the UPF initiates the setup. -/
-@[req "REQ-29244-5.22.3-001"]
 def mpasAssociation (nodeId setId : Nat) (alternatives : List Entity) : Association :=
   ⟨nodeId, setId, .mpas, alternatives⟩
 
@@ -83,10 +83,11 @@ def fSeidUnique (sessions : List Session) : Bool :=
 @[req "REQ-29244-5.22.3-017" "REQ-29244-5.22.3-019"]
 def mayRequest (requesterSet : Nat) (s : Session) : Bool := requesterSet == s.smfSet
 
-/-- Session level alternative addresses replace those of the association. -/
+/-- Session level alternative addresses replace those of the association, if the UP function
+supports them. -/
 @[req "REQ-29244-5.22.2-005" "REQ-29244-5.22.3-007"]
-def alternatives (a : Association) (s : Session) : List Entity :=
-  if s.alternatives.isEmpty then a.alternatives else s.alternatives
+def alternatives (upSupports : Bool) (a : Association) (s : Session) : List Entity :=
+  if upSupports && !s.alternatives.isEmpty then s.alternatives else a.alternatives
 
 /-- Preferred entities first, then the others. -/
 @[req "REQ-29244-5.22.2-004" "REQ-29244-5.22.2-011" "REQ-29244-5.22.3-006"
@@ -127,7 +128,6 @@ def discover (alts : List Entity) (dns : List Entity) : Option Entity :=
 
 /-- The UPF sends to another entity when the current one does not answer or sent a
 GTP-U Error Indication. -/
-@[req "REQ-29244-5.22.2-010"]
 def mustMove (unresponsive errorIndication : Bool) : Bool := unresponsive || errorIndication
 
 /-- A session related request from the UPF. -/
@@ -144,21 +144,31 @@ def requestToNewEntity (s : Session) : UpfRequest := ⟨0, some (s.cpAddress, s.
 
 theorem requestToNewEntity_seid (s : Session) : (requestToNewEntity s).seid = 0 := rfl
 
+/-- When the CP F-SEID address does not answer, or the SMF sent a GTP-U Error Indication, the
+UPF sends the request to another PFCP entity. -/
+@[req "REQ-29244-5.22.2-010"]
+def moveRequest (s : Session) (alts dns : List Entity) (unresponsive errorIndication : Bool) :
+    Option (Entity × UpfRequest) :=
+  if mustMove unresponsive errorIndication then
+    (discover (alts.filter (·.address != s.cpAddress))
+      (dns.filter (·.address != s.cpAddress))).map (·, requestToNewEntity s)
+  else none
+
 /-- The SMF's answer to such a request. -/
 inductive Answer where
   | takeOver (s : Session)
-  | redirect (newAddress : Nat)
+  | redirect (cause : Nat) (newAddress : Nat)
   | forwarded (s : Session)
   deriving Repr
 
-/-- The SMF takes over, redirects with "Redirection Requested" or forwards the
-request to another entity. -/
+/-- The SMF takes over, or rejects the request with the cause "Redirection Requested" and the
+address of the entity to contact. -/
 @[req "REQ-29244-5.22.2-014" "REQ-29244-5.22.2-015" "REQ-29244-5.22.3-021"
   "REQ-29244-5.22.3-022"]
 def answer (me : Entity) (s : Session) (r : UpfRequest) (overloaded : Bool)
     (other : Nat) : Option Answer :=
   if r.seid != 0 || r.cpFSeid != some (s.cpAddress, s.cpSeid) then none
-  else if overloaded then some (.redirect other)
+  else if overloaded then some (.redirect (Ie.causeFor .redirection) other)
   else some (.takeOver { s with owner := me.smf, cpAddress := me.address })
 
 /-- A forwarded request is answered by the new entity, which gives its CP
@@ -170,12 +180,6 @@ def forward (s : Session) (new : Entity) (seid : Option Nat) : Answer :=
 Node ID. -/
 def updateFSeid (s : Session) (address : Nat) (seid : Option Nat) (nodeId : Nat) : Session :=
   { s with cpAddress := address, cpSeid := seid.getD s.cpSeid, owner := nodeId }
-
-/-- The UPF triggers SMF restoration when heartbeats to the CP F-SEID address
-fail. -/
-@[req "REQ-29244-5.22.2-019" "REQ-29244-5.22.3-028"]
-def restorationNeeded (heartbeatFailed : Nat → Bool) (s : Session) : Bool :=
-  heartbeatFailed s.cpAddress
 
 /-- Report types of the move report. -/
 inductive Report where
@@ -218,13 +222,24 @@ structure Upf where
 def find (u : Upf) (nodeId : Nat) : Option Association :=
   u.associations.find? (·.nodeId == nodeId)
 
+/-- A procedure the UPF triggers. -/
+inductive UpfEvent where
+  /-- SMF restoration procedures (TS 23.527 clause 4.4). -/
+  | smfRestoration (s : Session)
+  deriving Repr
+
+/-- On a heartbeat failure towards `address`, the UPF triggers SMF restoration for every session
+with that CP F-SEID address that the SMFs of a set can control. -/
+@[req "REQ-29244-5.22.2-019" "REQ-29244-5.22.3-028"]
+def onHeartbeatFailure (u : Upf) (address : Nat) : List UpfEvent :=
+  (u.sessions.filter fun s =>
+    s.cpAddress == address && u.associations.any (·.smfSet == s.smfSet)).map .smfRestoration
+
 /-- An SMF added to the set establishes its association. -/
 def addSmf (u : Upf) (a : Association) : Upf := { u with associations := a :: u.associations }
 
 /-- Release or failure of an association: sessions stay while another association
 of the set remains, and move to it; otherwise they are deleted. -/
-@[req "REQ-29244-5.22.3-010" "REQ-29244-5.22.3-011" "REQ-29244-5.22.3-012"
-  "REQ-29244-5.22.3-036"]
 def release (u : Upf) (nodeId setId : Nat) : Upf :=
   let rest := u.associations.filter (·.nodeId != nodeId)
   match rest.find? (·.smfSet == setId) with
