@@ -62,7 +62,7 @@ def preemptiveBsrPendingAfter (pending pduIncludesCe : Bool) : Bool := pending &
 
 /-- Timing advance report (5.4.8): the SR is triggered only if
 `timingAdvanceSR` is enabled. -/
-@[req "REQ-38321-5.4.8-003" "REQ-38321-5.4.8-004"]
+@[req "REQ-38321-5.4.8-003" "REQ-38321-5.4.8-004" "REQ-38331-6.3.2-513"]
 def tarAction (pending available accommodates timingAdvanceSrEnabled : Bool) : ReportAction :=
   if !pending then .nothing
   else if available && accommodates then .generateCe

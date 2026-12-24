@@ -5,6 +5,8 @@ import FiveGLean.Core.Spec
 import FiveGLean.TS37213.Fr22
 import FiveGLean.TS37213.Uplink
 import FiveGLean.TS38133.CellReselectionNtn
+import FiveGLean.TS38214.Tci
+import FiveGLean.TS38321.RaResources
 
 /-!
 # TS 38.331 clause 6.3.2: serving cell configuration fields
@@ -315,8 +317,11 @@ def fr22Access (channelAccessMode2 : Bool) : Option AccessProcedure :=
 /-- Whether the UE may transmit, as far as channel access goes: with
 `channelAccessMode2`, only when the FR2-2 procedure of TS 37.213 clause 4.4 of
 the access type `kind` allows it (Type 1: back-off from `nInit` over the sensing
-slots `os`; Type 2: the last sensing slot is idle; Type 3: no sensing). -/
-@[req "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-473"]
+slots `os`; Type 2: the last sensing slot is idle; Type 3: no sensing). Without the
+field no channel access procedure is applied. The field may come from the dedicated
+configuration, from `ServingCellConfigCommon` or from `ServingCellConfigCommonSIB` in SIB1. -/
+@[req "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-473" "REQ-38331-6.3.2-486"
+  "REQ-38331-6.3.2-487"]
 def fr22MayTransmit (channelAccessMode2 : Bool) (kind : TS37213.Fr22.Kind) (nInit : Nat)
     (os : List TS37213.Obs) (lastSlotIdle : Bool) : Bool :=
   !channelAccessMode2 ||
@@ -327,24 +332,36 @@ def fr22MayTransmit (channelAccessMode2 : Bool) (kind : TS37213.Fr22.Kind) (nIni
 
 #guard !fr22MayTransmit true .t1 1 [] true
 #guard fr22MayTransmit true .t3 1 [] false
+#guard fr22MayTransmit false .t2 0 [] false
 #guard !fr22MayTransmit true .t2 0 [] false
 
-/-- The same for `channelAccessMode2` of `ServingCellConfigCommonSIB`, received
-in SIB1: present, the FR2-2 procedure; absent, none. -/
-@[req "REQ-38331-6.3.2-486" "REQ-38331-6.3.2-487"]
-def fr22AccessSib1 (channelAccessMode2 : Bool) : Option AccessProcedure :=
-  fr22Access channelAccessMode2
-
-/-- With two CORESET pools, the Release 16 default TCI state per pool is followed
-when the field is present. -/
+/-- The QCL assumption of a PDSCH with a short scheduling offset, according to
+`enableDefaultTCI-StatePerCoresetPoolIndex`: the Release 16 default TCI state per
+`coresetPoolIndex` of TS 38.214 applies when the field is present and
+`PDCCH-Config` contains two values of the index. -/
 @[req "REQ-38331-6.3.2-437"]
-def rel16DefaultTciPerPool (present twoCoresetPools : Bool) : Bool := present && twoCoresetPools
+def defaultQclPerPoolField (present twoCoresetPools : Bool)
+    (context : TS38214.PdschQclContext) : TS38214.PdschQcl :=
+  TS38214.shortOffsetQcl { context with perPoolDefault := present && twoCoresetPools }
 
-/-- With a TCI codepoint mapped to two states, the Release 16 two default states
-for PDSCH are followed when the field is present. -/
+theorem defaultQclPerPoolField_applies (context : TS38214.PdschQclContext)
+    (beam : context.ccsDefaultBeam = false) (unified : context.unified = false) :
+    defaultQclPerPoolField true true context = .lowestCoresetSamePool := by
+  simp [defaultQclPerPoolField, TS38214.shortOffsetQcl, beam, unified]
+
+/-- The same according to `enableTwoDefaultTCI-States`: the two default TCI
+states of TS 38.214 apply when the field is present and a TCI codepoint is mapped
+to two states. -/
 @[req "REQ-38331-6.3.2-438"]
-def rel16TwoDefaultTci (present codepointWithTwoStates : Bool) : Bool :=
-  present && codepointWithTwoStates
+def defaultQclTwoStatesField (present : Bool)
+    (context : TS38214.PdschQclContext) : TS38214.PdschQcl :=
+  TS38214.shortOffsetQcl { context with enableTwoDefault := present }
+
+theorem defaultQclTwoStatesField_applies (context : TS38214.PdschQclContext)
+    (beam : context.ccsDefaultBeam = false) (unified : context.unified = false)
+    (perPool : context.perPoolDefault = false) (mapped : context.twoStateCodepoint = true) :
+    defaultQclTwoStatesField true context = .twoStateCodepoint := by
+  simp [defaultQclTwoStatesField, TS38214.shortOffsetQcl, beam, unified, perPool, mapped]
 
 @[req "REQ-38331-6.3.2-450"]
 def pathlossReferenceCell (linkedToSpCell : Bool) (spCell thisSCell : Nat) : Nat :=
@@ -515,21 +532,15 @@ def commonAgreesWithBroadcast (common mib : List (String × Nat))
     (sib1 : Option (List (String × Nat))) : Bool :=
   common.all fun p => (mib ++ sib1.getD []).all fun q => q.1 != p.1 || q.2 == p.2
 
-/-- The preamble sets left after the feature priorities: each set is the list of
-features it is configured with, and the features of the procedure are taken in
-order of priority, a lower value being higher; each one keeps the sets that have
-it, if any of those left has it (TS 38.321 clause 5.1.1d). -/
+/-- The preamble set that the UE uses when a feature maps to several: the
+selection of TS 38.321 clause 5.1.1d among the available sets, taking the
+applicable features from the highest priority, a lower value being higher. -/
 @[req "REQ-38331-6.3.2-476" "REQ-38331-6.2.2-053"]
-def preferredPreambles (priority : Nat → Nat) (applicable : List Nat)
-    (sets : List (List Nat)) : List (List Nat) :=
-  (applicable.mergeSort fun a b => decide (priority a ≤ priority b)).foldl
-    (fun kept f =>
-      let having := kept.filter (·.contains f)
-      if having.isEmpty then kept else having)
-    sets
-
-#guard preferredPreambles (· % 10) [2, 1] [[2], [1], [1, 2]] = [[1, 2]]
-#guard preferredPreambles (fun f => if f = 2 then 0 else 1) [1, 2] [[1], [2]] = [[2]]
+def preambleSetByPriority (priority : TS38321.RaFeature → Nat)
+    (applicable : List TS38321.RaFeature) (available : List TS38321.RaSet) :
+    Option TS38321.RaSet :=
+  TS38321.selectByPriority
+    (applicable.mergeSort fun a b => decide (priority a ≤ priority b)) available
 
 /-- Whether msg1 or msgA may be sent in FR2-2: without sensing only where TS
 37.213 clause 4.4.5 exempts it, which `ra-ChannelAccess` rules out; else after

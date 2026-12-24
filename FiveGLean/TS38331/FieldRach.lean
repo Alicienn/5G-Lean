@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38321.RandomAccess
 
 /-!
 # TS 38.331 clause 6.3.2: random access configuration fields
@@ -219,8 +220,28 @@ def cfraGeneric (dedicated common : RachGeneric) : RachGeneric :=
 def ignoredWithRepetition {α : Type} (cfraRepetition : Bool) (value : Option α) : Option α :=
   if cfraRepetition then none else value
 
-@[req "REQ-38331-6.3.2-331" "REQ-38331-6.3.2-332"]
-def secondOccasions (configured sbfdAware : Bool) : Bool := configured && sbfdAware
+/-- The PRACH occasion type of a procedure: the MAC selection (TS 38.321
+clause 5.1.1), told whether `ra-OccasionType` applies, which it does only for
+an SBFD aware UE. -/
+@[req "REQ-38331-6.3.2-331" "REQ-38331-6.3.2-004"]
+def cfraRoType (trig : TS38321.RaTrigger) (facts : TS38321.RaInitFacts)
+    (occasionType sbfdAware : Bool) : TS38321.RoType :=
+  TS38321.initialRoType trig { facts with occasionTypeSbfd := occasionType && sbfdAware }
+
+/-- Without `ra-OccasionType`, contention-free access at reconfiguration with
+sync uses the first PRACH occasions. -/
+@[req "REQ-38331-6.3.2-332"]
+theorem cfraRoType_absent (facts : TS38321.RaInitFacts) (sbfdAware : Bool)
+    (h : facts.reconfCfra4 = true) (hl : facts.ltmCeCfra = false) :
+    cfraRoType .reconfWithSync facts false sbfdAware = .first := by
+  simp [cfraRoType, TS38321.initialRoType, h, hl]
+
+/-- The same for contention-free access at beam failure recovery. -/
+@[req "REQ-38331-6.3.2-005"]
+theorem cfraRoType_absent_bfr (facts : TS38321.RaInitFacts) (sbfdAware : Bool)
+    (h : facts.bfrCfra4 = true) (hl : facts.ltmCeCfra = false) :
+    cfraRoType .spCellBfr facts false sbfdAware = .first := by
+  simp [cfraRoType, TS38321.initialRoType, h, hl]
 
 /-- Without the preamble count but with occasions configured, all 64
 preambles serve random access. -/

@@ -1,7 +1,11 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38323.Tx
+import FiveGLean.TS38323.HeaderComp
+import FiveGLean.TS38323.Udc
+import FiveGLean.TS38213.PucchRepetition
+import FiveGLean.TS38321.PhrPhy
 
 /-!
 # TS 38.331 clause 6.3.2: radio bearer, RLC, MAC timer and power fields
@@ -64,16 +68,29 @@ def srbKeyValid (srb : SrbId) (secondaryKey : Bool) : Bool := (srb == .srb3) == 
 def srbIdentity (base : Nat) (extensions : List (Option Nat)) : Nat :=
   (extensions.filterMap id).getLastD base
 
-inductive PdcpCommand where
-  | reestablish
-  | recover
-  | discard
-  deriving Repr, DecidableEq
+/-- `reestablishPDCP`: both sides of the PDCP entity are re-established
+(TS 38.323 clause 5.1.2). -/
+@[req "REQ-38331-6.3.2-363" "REQ-38331-6.3.2-370"]
+def reestablishPdcpEntity (indicated : Bool) (p : TS38323.TxParams)
+    (sec : TS38323.SecurityConfig) (tx : TS38323.TxState) (rx : TS38323.RxState) :
+    TS38323.TxState × TS38323.RxState :=
+  if indicated then
+    ((TS38323.txReestablish p tx sec).1, (TS38323.onReestablish p.cfg p.init p.hc rx sec).1)
+  else (tx, rx)
 
-@[req "REQ-38331-6.3.2-363" "REQ-38331-6.3.2-364" "REQ-38331-6.3.2-369" "REQ-38331-6.3.2-370"]
-def pdcpCommands (reestablish recover discard : Bool) : List PdcpCommand :=
-  (if reestablish then [.reestablish] else []) ++ (if recover then [.recover] else [])
-    ++ (if discard then [.discard] else [])
+/-- `recoverPDCP`: PDCP data recovery towards the RLC entities `rlcs`
+(TS 38.323 clause 5.5). -/
+@[req "REQ-38331-6.3.2-364"]
+def recoverPdcpEntity (indicated : Bool) (p : TS38323.TxParams) (tx : TS38323.TxState)
+    (rlcs : List TS38323.LowerPath) : TS38323.TxState × List TS38323.TxOutput :=
+  if indicated then TS38323.onDataRecovery p tx rlcs else (tx, [])
+
+/-- `discardOnPDCP`: the PDCP entity receives a discard request
+(TS 38.323 clause 5.3). -/
+@[req "REQ-38331-6.3.2-369"]
+def discardOnPdcpEntity (indicated : Bool) (p : TS38323.TxParams) (tx : TS38323.TxState) :
+    TS38323.TxState × List TS38323.TxOutput :=
+  if indicated then TS38323.txStep p tx .discardRequest else (tx, [])
 
 /-! ## PDCP configuration -/
 
@@ -82,15 +99,12 @@ inductive Rohc where
   | uplinkOnly
   deriving Repr, DecidableEq
 
-structure HeaderCompression where
-  uplink : Bool
-  downlink : Bool
-  deriving Repr, DecidableEq
-
+/-- `headerCompression`: the ROHC channels of the PDCP entity, with the
+configured profiles, for `rohc` or `uplinkOnlyROHC` (TS 38.323 clause 5.7.3). -/
 @[req "REQ-38331-6.3.2-255" "REQ-38331-6.3.2-256"]
-def compression : Rohc → HeaderCompression
-  | .bothDirections => ⟨true, true⟩
-  | .uplinkOnly => ⟨true, false⟩
+def compression (field : Rohc) (maxCid : Nat) (profiles : List Nat) :
+    List TS38323.RohcChannel :=
+  TS38323.rohcChannels { maxCid, profiles, uplinkOnly := field == .uplinkOnly }
 
 /-- The sum of the context identifiers of all bearers stays within the UE
 capability. -/
@@ -112,14 +126,17 @@ inductive Dictionary where
   | operator
   deriving Repr, DecidableEq
 
-/-- Uplink data compression: the buffer is prefilled with the chosen
-dictionary; without one it is not prefilled. -/
+/-- Uplink data compression: the compression buffer at configuration, prefilled
+with the standard SIP and SDP dictionary or the operator-defined one, as
+`dictionary` says (TS 38.323 clause 5.14). -/
 @[req "REQ-38331-6.3.2-262"]
-def prefill (dictionary : Option Dictionary) (sip operator : List Nat) : List Nat :=
-  match dictionary with
-  | some .sipSdp => sip
-  | some .operator => operator
-  | none => []
+def udcBuffer (bufferSize : Nat) (dictionary : Option Dictionary)
+    (sip operator : FiveGLean.Core.Bytes) : FiveGLean.Core.Bytes :=
+  TS38323.udcInitBuffer
+    { bufferSize,
+      dictionary := dictionary.map fun
+        | .sipSdp => sip
+        | .operator => operator }
 
 /-- `uplinkDataCompression`: a new configuration, the continuation of the
 running protocol, or a release. -/
@@ -178,13 +195,16 @@ theorem delivered_to_served {α : Type} (served : Served) (sdu : α) (pdcp : Ser
 theorem others_untouched {α : Type} (served b : Served) (h : b ≠ served) (sdu : α)
     (pdcp : Served → List α) : deliverDl served sdu pdcp b = pdcp b := by simp [deliverDl, h]
 
-/-- An uplink PDCP PDU of bearer `source` goes to the uplink RLC entity of an
-RLC bearer serving `served` if that is the served bearer, unless a restriction
-of `moreThanOneRLC` or of `LogicalChannelConfig` forbids it. -/
+/-- An uplink PDCP PDU of bearer `source` goes to the RLC entity `leg` of an
+RLC bearer serving `served` if that is the served bearer, the PDCP routing
+(`moreThanOneRLC`, TS 38.323 clause 5.2.1) picks that entity and
+`LogicalChannelConfig` does not forbid it. -/
 @[req "REQ-38331-6.3.2-407"]
-def submitsUplink (served source : Served)
-    (forbiddenByPdcp forbiddenByLogicalChannel : Bool) : Bool :=
-  (source == served) && !forbiddenByPdcp && !forbiddenByLogicalChannel
+def submitsUplink (served source : Served) (p : TS38323.TxParams) (path : TS38323.PathState)
+    (leg : TS38323.LowerPath) (secondary : Bool) (volume : Nat)
+    (forbiddenByLogicalChannel : Bool) : Bool :=
+  (source == served) && (TS38323.route p.cfg.routing path true false secondary volume).contains leg
+    && !forbiddenByLogicalChannel
 
 /-- The sequence number length of a DRB changes only with reconfiguration with
 sync. -/
@@ -212,16 +232,16 @@ def secondaryPriorityValid (secondary priority : Nat) : Bool := decide (secondar
 def logicalChannelGroup (base : Nat) (iab : Option Nat) : Nat := iab.getD base
 
 structure SchedulingRequest where
-  periodicity : Nat
+  periodicity : TS38213.SrPeriod
   offset : Nat
   resource : Nat
   deriving Repr, DecidableEq
 
-/-- The request is sent on the configured PUCCH resource at the slots matching
-periodicity and offset. -/
+/-- The request is sent on the configured PUCCH resource in the slots that hold
+an SR occasion of that periodicity and offset (TS 38.213 clause 9.2.4). -/
 @[req "REQ-38331-6.3.2-415" "REQ-38331-6.3.2-417"]
-def srOccasion (r : SchedulingRequest) (slot : Nat) : Option Nat :=
-  if slot % r.periodicity == r.offset then some r.resource else none
+def srOccasion (r : SchedulingRequest) (startingSymbol slot : Nat) : Option Nat :=
+  if r.periodicity.occasionInSlot r.offset startingSymbol slot then some r.resource else none
 
 /-- A scheduling request periodicity, in symbols or in slots. The 7 symbol value
 means 6 symbols with extended cyclic prefix at 60 kHz. -/
@@ -312,17 +332,13 @@ theorem long_start_is_short_start (long short t : Nat) (h : cyclesValid long sho
 
 /-! ## Power headroom and maximum power -/
 
-/-- The `PHR-Config` fields that shape the report. -/
-structure PhrConfig where
-  mpeReportingFr2 : Bool
-  multiplePhr : Bool
-  type2OtherCell : Bool
-  twoPhrMode : Bool
-  deriving Repr, DecidableEq
-
-/-- The MPE P-MPR goes into the PHR MAC CE of an FR2 cell when configured. -/
+/-- With `mpe-Reporting-FR2` the generated PHR, Single or Multiple Entry, asks
+the physical layer for the MPE P-MPR of a reported FR2 cell (TS 38.321 clause
+5.4.6). -/
 @[req "REQ-38331-6.3.2-279"]
-def reportsMpe (c : PhrConfig) (fr2 : Bool) : Bool := c.mpeReportingFr2 && fr2
+def reportsMpe (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
+    (cells : List TS38321.PhrServingCell) : Bool :=
+  (TS38321.phrGenerationQueries c true true pcell cells).any (·.contains .mpe)
 
 inductive PhrCe where
   | singleEntry
@@ -330,17 +346,27 @@ inductive PhrCe where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-6.3.2-280"]
-def phrCe (c : PhrConfig) : PhrCe := if c.multiplePhr then .multipleEntry else .singleEntry
+def phrCe (c : TS38321.PhrConfig) : PhrCe :=
+  if c.multiplePhr then .multipleEntry else .singleEntry
 
-/-- The cells for which a type 2 power headroom is reported: the SpCell of the
-other MAC entity, when configured. -/
+/-- With `phr-Type2OtherCell` the generated Multiple Entry PHR asks for the type
+2 headroom of the SpCell of the other (E-UTRA) MAC entity. -/
 @[req "REQ-38331-6.3.2-281"]
-def type2Cells (c : PhrConfig) (otherSpCell : Nat) : List Nat :=
-  if c.type2OtherCell then [otherSpCell] else []
+theorem type2OtherCell_reported (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
+    (cells : List TS38321.PhrServingCell) (h : c.type2OtherCell = true)
+    (hm : c.multiplePhr = true) (he : c.otherMacEutra = true) :
+    ∃ l ∈ TS38321.phrGenerationQueries c true true pcell cells, .type2Other ∈ l := by
+  refine ⟨TS38321.phrOtherCellQueries c, ?_, ?_⟩
+  · simp [TS38321.phrGenerationQueries, hm]
+  · simp [TS38321.phrOtherCellQueries, h, hm, he]
 
-/-- With two PHR mode one headroom per SRS resource set is reported. -/
-@[req "REQ-38331-6.3.2-282"]
-def phrSrsSets (c : PhrConfig) : List Nat := if c.twoPhrMode then [0, 1] else [0]
+/-- Whether the generated PHR asks for two Type 1 headrooms, one for each SRS
+resource set, for some reported cell (TS 38.321 clause 5.4.6). -/
+@[req "REQ-38331-6.3.2-282" "REQ-38331-11.2.2-004" "REQ-38331-11.2.2-009"]
+def reportsTwoPhrs (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
+    (cells : List TS38321.PhrServingCell) : Bool :=
+  (TS38321.phrGenerationQueries c true true pcell cells).any fun l =>
+    l.contains .type1Two || l.contains .type1TwoOrType3
 
 inductive FrequencyRange where
   | fr1
@@ -381,16 +407,6 @@ theorem maximum_within_ue (r : FrequencyRange) (u : Int) (c : PowerLimits) :
 def harqCodebook (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
 
 /-! ## Bandwidth parts and beam failure recovery -/
-
-/-- The SS blocks whose RSRP allows a candidate beam to be used or reported for
-beam failure recovery. -/
-@[req "REQ-38331-6.3.2-003" "REQ-38331-6.3.2-008"]
-def candidateBeams (threshold : Int) (beams : List (Nat × Int)) : List Nat :=
-  (beams.filter fun b => decide (b.2 > threshold)).map (·.1)
-
-@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005"]
-def bfrOccasions (sbfdSecond sbfdAware : Bool) (first second : List Nat) : List Nat :=
-  if sbfdSecond && sbfdAware then second else first
 
 /-- The dedicated CSI-RS resources of beam failure recovery: CSI-RS identity and
 its `ra-OccasionList`. The occasions used for contention free random access are

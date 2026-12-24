@@ -4,6 +4,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.TS38213.PrachOccasions
 import FiveGLean.TS38213.PucchRepetition
+import FiveGLean.TS38213.PucchUci
+import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38331.ListRules
 
 /-!
@@ -54,15 +56,27 @@ def reducedBandwidth (twelve : Bool) : Nat × Nat := if twelve then (15, 12) els
 
 /-! ## Downlink dedicated and common -/
 
-/-- At most eight failure detection resources for cell and beam link
-failure. -/
-@[req "REQ-38331-6.3.2-016"]
-def failureDetectionValid (resources : Nat) : Bool := decide (resources ≤ 8)
+/-- The MCS table and index of a DL SPS occasion: `mcs-Table` of `SPS-Config`
+(`none` if absent) goes into the selection of TS 38.214 clause 5.1.3.1, for a
+PDSCH without PDCCH activated by a DCI of format `activatedBy`. -/
+@[req "REQ-38331-6.3.2-496" "REQ-38331-6.3.2-497"]
+def spsMcsSelect (pdsch : TS38214.PdschMcsCfg) (spsMcsTable : Option TS38214.McsSel)
+    (activatedBy : TS38214.PdschDci) (imcs : Nat) : TS38214.PdschMcsTable × Nat :=
+  TS38214.pdschMcsSelect { pdsch with spsMcsTable := spsMcsTable }
+    { source := .sps activatedBy, imcs := imcs }
 
-@[req "REQ-38331-6.3.2-496" "REQ-38331-6.3.2-497" "REQ-38331-6.3.2-498"]
-def spsSettings (table : Nat) (lowSe : Bool) (lowSeTable harq : Nat) (extended : Option Nat) :
-    Nat × Nat :=
-  (if lowSe then lowSeTable else table, extended.getD harq)
+/-- With the field present, the low spectral efficiency 64QAM table is used,
+whatever `PDSCH-Config` says. -/
+theorem spsMcsSelect_lowSe (pdsch : TS38214.PdschMcsCfg) (activatedBy : TS38214.PdschDci)
+    (imcs : Nat) :
+    spsMcsSelect pdsch (some .qam64LowSE) activatedBy imcs = (.qam64LowSE, imcs) := by
+  simp [spsMcsSelect, TS38214.pdschMcsSelect, TS38214.pdschRules, TS38214.PdschSource.fmt?,
+    TS38214.PdschSource.rnti?]
+
+/-- The number of HARQ processes of a DL SPS configuration: the extended field
+replaces the one without suffix. -/
+@[req "REQ-38331-6.3.2-498"]
+def spsHarqProcesses (harq : Nat) (extended : Option Nat) : Nat := extended.getD harq
 
 /-- `enableRA-PrioritizationForSlicing` chooses which of the two random access
 prioritisations applies. -/
@@ -168,7 +182,7 @@ def aerialAwareBandFor (aerialUe : Bool) (listed : List Nat) (aerial : Option (L
 /-- The maximum power on a serving cell: in FR2 that of the RF requirements,
 `p-Max` being ignored; in FR1 also limited by `p-Max` and by `p-NR-FR1` and
 `p-UE-FR1`. -/
-@[req "REQ-38331-6.3.2-147" "REQ-38331-6.3.2-148" "REQ-38331-6.3.2-152"]
+@[req "REQ-38331-6.3.2-147"]
 def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (fr1Limits : List Int) : Int :=
   if fr2 then rfLimit else fr1Limits.foldl min ((pMax.map (min rfLimit)).getD rfLimit)
 
@@ -368,10 +382,25 @@ def interlaceValid (scs15kHz : Bool) (interlace0 interlace1 : Nat) : Bool :=
   !scs15kHz || [1, 9, 5].any fun x => interlace1 == (interlace0 + x) % 10
 
 /-- The first PUCCH resource set (`pucch-ResourceSetId` 0) holds 1 to 32
-resources and every other set 1 to 8, each set up to a payload. -/
-@[req "REQ-38331-6.3.2-296" "REQ-38331-6.3.2-297"]
-def resourceSetValid (setId resources payload maxPayload : Nat) : Bool :=
-  decide (1 ≤ resources ∧ resources ≤ (if setId = 0 then 32 else 8) ∧ payload ≤ maxPayload)
+resources and every other set 1 to 8. -/
+@[req "REQ-38331-6.3.2-297"]
+def resourceSetValid (setId resources : Nat) : Bool :=
+  decide (1 ≤ resources ∧ resources ≤ (if setId = 0 then 32 else 8))
+
+/-- The PUCCH resource set that carries `o` UCI bits, by the selection of
+TS 38.213 clause 9.2.1 with `maxPayloadSize` as the largest size of each set.
+`sets i` is `none` if set `i` is not configured, else its optional
+`maxPayloadSize`. -/
+@[req "REQ-38331-6.3.2-296"]
+def pucchResourceSet (sets : Nat → Option (Option Nat)) (o : Nat) : Option Nat :=
+  TS38213.PucchUci.selectSet sets o
+
+/-- The UE never transmits more bits with a set than its `maxPayloadSize`. -/
+theorem pucchResourceSet_maxPayload (sets : Nat → Option (Option Nat)) (o m i : Nat)
+    (hi : i = 1 ∨ i = 2) (hm : sets i = some (some m))
+    (h : pucchResourceSet sets o = some i) : o ≤ m := by
+  have hb := (TS38213.PucchUci.selectSet_spec sets o i h).2.2
+  rcases hi with rfl | rfl <;> simpa [TS38213.PucchUci.setBound, hm] using hb
 
 /-! ## PUSCH -/
 
@@ -388,9 +417,23 @@ structure DmRs where
 @[req "REQ-38331-6.3.2-303" "REQ-38331-6.3.2-304"]
 def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
 
+/-- The MCS table of a PUSCH: `mcs-Table` (without transform precoding) and
+`mcs-TableTransformPrecoder` (with it) of `PUSCH-Config`, `none` if absent, go
+into the selection of TS 38.214 clause 6.1.4.1. -/
 @[req "REQ-38331-6.3.2-306" "REQ-38331-6.3.2-307"]
-def puschMcsTable (transformPrecoding : Bool) (table : Nat) (precoded : Option Nat) : Nat :=
-  if transformPrecoding then precoded.getD 64 else table
+def puschMcsTable (cfg : TS38214.PuschMcsCfg)
+    (mcsTable mcsTableTransformPrecoder : Option TS38214.McsSel) (transformPrecoding : Bool)
+    (src : TS38214.PuschSource) : TS38214.PuschMcsRule :=
+  TS38214.puschMcsSelect
+    { cfg with mcsTable := mcsTable, mcsTableTp := mcsTableTransformPrecoder }
+    transformPrecoding src
+
+/-- With both fields absent and nothing else configured, a PUSCH scheduled with
+C-RNTI uses a 64QAM table. -/
+theorem puschMcsTable_absent (transformPrecoding : Bool) :
+    puschMcsTable {} none none transformPrecoding (.pdcch .f0_1 .cRnti true) =
+      .field (if transformPrecoding then .tp1 else .table1) := by
+  cases transformPrecoding <;> decide
 
 /-- Bits of the priority indicator and beta offset indicator fields of DCI: an
 absent priority indicator and semi static beta offsets take none, dynamic ones

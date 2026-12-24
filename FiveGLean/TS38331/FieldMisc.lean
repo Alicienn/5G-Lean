@@ -287,10 +287,16 @@ deactivated or a UE Rx-Tx measurement is requested. -/
 def mayBePreCompensated (dlInformationTransfer uePdcDeactivated rxTxRequested : Bool) : Bool :=
   dlInformationTransfer && (uePdcDeactivated || rxTxRequested)
 
-/-- In an NTN cell the indicated time holds at the reference point: the UE
-takes the propagation delay into account. -/
+/-- In an NTN cell the indicated time holds at the uplink time synchronization
+reference point, so the UE adds the propagation delay between itself and that
+point to determine the time at the UE. `none` outside an NTN cell, where this
+rule says nothing. -/
 @[req "REQ-38331-6.3.2-380"]
-def ntnUeTime (indicated delayToReferencePoint : Nat) : Nat := indicated + delayToReferencePoint
+def ntnUeTime (ntnCell : Bool) (indicated delayToReferencePoint : Nat) : Option Nat :=
+  if ntnCell then some (indicated + delayToReferencePoint) else none
+
+#guard ntnUeTime true 100 7 == some 107
+#guard ntnUeTime false 100 7 == none
 
 /-! ## Changes that are not notified -/
 

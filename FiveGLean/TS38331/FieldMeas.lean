@@ -3,6 +3,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS38211.CsiRsTable
+import FiveGLean.TS38314.Basic
+import FiveGLean.TS38314.Loss
 
 /-!
 # TS 38.331 clause 6.3.2: measurement related fields
@@ -157,12 +159,28 @@ structure PeriodicalContent where
 
 /-- A delay configuration makes the UE perform that measurement and ignore
 `reportQuantityCell` and `maxReportCells`. -/
-@[req "REQ-38331-6.3.2-397" "REQ-38331-6.3.2-398"]
 def periodicalContent (delay : Option DelayMeasurement) (quantity : Quantities)
     (maxCells : Nat) : PeriodicalContent :=
   match delay with
   | some d => ⟨some d, none, none⟩
   | none => ⟨none, some quantity, some maxCells⟩
+
+/-- A periodical report with its delay results: with a delay configuration the UE performs,
+for each DRB (identity and measured intervals of its SDUs), the actual UL PDCP packet average
+delay (TS 38.314 clause 4.3.1.1) or excess delay (clause 4.3.1.2, above `delayThreshold`)
+measurement, and `reportQuantityCell` and `maxReportCells` are ignored. -/
+@[req "REQ-38331-6.3.2-397" "REQ-38331-6.3.2-398"]
+def periodicalDelayReport (delay : Option DelayMeasurement) (quantity : Quantities)
+    (maxCells delayThreshold : Nat) (drbs : List (Nat × List TS38314.Interval)) :
+    PeriodicalContent × List (Nat × Option Nat) :=
+  (periodicalContent delay quantity maxCells,
+    match delay with
+    | some .averageDelay => drbs.map fun d => (d.1, TS38314.ulPdcpAvgDelay d.2)
+    | some .excessDelay => drbs.map fun d => (d.1, TS38314.ulPdcpExcessReport delayThreshold d.2)
+    | none => [])
+
+#guard (periodicalDelayReport (some .averageDelay) ⟨true, false, false⟩ 8 0 [(1, [⟨0, 25⟩])]).2
+  = [(1, some 25)]
 
 /-- With `drx-SFTD-NeighMeas` the SFTD measurement uses the DRX off periods. -/
 @[req "REQ-38331-6.3.2-399"]
@@ -290,7 +308,11 @@ def bitmapValid (row : Nat) (bitmap : List Bool) : Bool :=
 @[req "REQ-38331-6.3.2-116"]
 def usedSlotConfig {α : Type} (slotConfig : α) (r17 : Option α) : α := r17.getD slotConfig
 
-/-! ## High speed operation -/
+/-! ## High speed operation
+
+The functions below only name the enhanced requirements that the fields switch on. The
+requirements themselves (TS 38.133 and TS 38.101-4) are not modelled, so the sentences that
+have the UE apply them are not linked. -/
 
 /-- The high speed fields of `HighSpeedConfig`, as present or absent. -/
 structure HighSpeedFields where
@@ -333,22 +355,17 @@ inductive Enhancement where
 
 private def when_ (c : Bool) (e : Enhancement) : List Enhancement := if c then [e] else []
 
-@[req "REQ-38331-6.3.2-153" "REQ-38331-6.3.2-154"]
 def demodulationEnhancements (f : HighSpeedFields) (c : HighSpeedCapability) :
     List Enhancement :=
   when_ (f.demodCaScell && c.demodulationEnhancementCa) .hstSfnDemodulationSCell
     ++ when_ (f.demodFlag && c.demodulationEnhancement) .hstSfnDemodulation
 
-@[req "REQ-38331-6.3.2-156" "REQ-38331-6.3.2-157" "REQ-38331-6.3.2-158"
-  "REQ-38331-6.3.2-159"]
 def rrmEnhancements (f : HighSpeedFields) (c : HighSpeedCapability) : List Enhancement :=
   when_ (f.measCaScell && c.measurementEnhancementCa) .rrmSCellFrequency
     ++ when_ (f.measFlag && c.measurementEnhancement) .rrmIntraNrAndEutra
     ++ when_ (f.measFlag && c.intraNrMeasurementEnhancement) .rrmIntraNr
     ++ when_ (f.measFlag && c.interRatMeasurementEnhancement) .rrmInterRatEutra
 
-@[req "REQ-38331-6.3.2-160" "REQ-38331-6.3.2-161" "REQ-38331-6.3.2-162"
-  "REQ-38331-6.3.2-163"]
 def fr2Enhancements (f : HighSpeedFields) (c : HighSpeedCapability) (connected : Bool) :
     List Enhancement :=
   if connected then
@@ -359,7 +376,6 @@ def fr2Enhancements (f : HighSpeedFields) (c : HighSpeedCapability) (connected :
     when_ (f.measFlagFr2SpCell && c.powerClass6) .fr2IntraFrequencySpCell
       ++ when_ (f.measFlagFr2SpCell && c.interFrequencyIdleFr2) .fr2InterFrequencyIdle
 
-@[req "REQ-38331-6.3.2-164"]
 def interFrequencyEnhancements (f : HighSpeedFields) (c : HighSpeedCapability)
     (connected : Bool) : List Enhancement :=
   when_ (connected && f.measInterFreq && c.measurementEnhancementInterFreq)

@@ -3,7 +3,11 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS37213.Energy
+import FiveGLean.TS38214.Sidelink.Sensing
 import FiveGLean.TS38331.FieldPhy
+import FiveGLean.TS38331.SidelinkSync
+import FiveGLean.TS38214.McsSelect
+import FiveGLean.TS38214.RateMatch
 
 /-!
 # TS 38.331 clauses 6.3.5 and 6.3.6: sidelink and MBS field descriptions
@@ -36,11 +40,11 @@ def superseding {α : Type} (r16 : α) (later : Option α) : α := later.getD r1
 
 theorem later_wins {α : Type} (a b : α) : superseding a (some b) = b := rfl
 
-/-- Whether the UE transmits synchronisation information: as
-`networkControlledSyncTx` says, else by its own rule. -/
+/-- Synchronisation transmission (5.8.5.2) with `networkControlledSyncTx` as
+the field has it. -/
 @[req "REQ-38331-6.3.5-004"]
-def transmitsSync (networkControlledSyncTx : Option Bool) (ownRule : Bool) : Bool :=
-  networkControlledSyncTx.getD ownRule
+def transmitsSync (networkControlledSyncTx : Option Bool) (c : SlSync.TxConditions) : Bool :=
+  SlSync.transmitsSsb { c with networkControlled := networkControlledSyncTx }
 
 /-- A configured grant index is not reused for a PRS resource pool grant. -/
 @[req "REQ-38331-6.3.5-005"]
@@ -74,15 +78,6 @@ def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : B
   !established || old.isSome == new.isSome
 
 /-! ## Sensing thresholds and resource pools (6.3.5) -/
-
-/-- A list of 64 thresholds, one for each pair of priorities, the decoded one
-and the one to be sent. `index` is the order of the list, which TS 38.214
-fixes. -/
-@[req "REQ-38331-6.3.5-012" "REQ-38331-6.3.5-024" "REQ-38331-6.3.5-025"
-  "REQ-38331-6.3.5-027"]
-def threshold (index : Fin 8 → Fin 8 → Fin 64) (list : Fin 64 → Int)
-    (decoded toSend : Fin 8) : Int :=
-  list (index decoded toSend)
 
 /-- Sub-channel counts allowed on PSSCH. -/
 @[req "REQ-38331-6.3.5-014"]
@@ -142,8 +137,29 @@ def preferred (option2 prioritize : Bool) (reserved : Nat) (sharesTo : Nat → B
 #guard preferred true true 5 (fun _ => true) [7, 3] = [3, 7]
 #guard preferred true false 5 (fun _ => true) [7, 3] = [7, 3]
 
-@[req "REQ-38331-6.3.5-026"]
-def dynamicCoexistence {α : Type} (field : Option α) : Bool := field.isSome
+/-- Whether dynamic co-channel coexistence with LTE sidelink excludes the candidate resource
+`c`. With `sl-NRPSSCH-EUTRA-ThresRSRP-List` (`pssch`) the UE runs steps 5LTE1, 5LTE2, 5LTE3 and
+6LTE of TS 38.214 clause 8.1.4; without it, it does not perform them and none of them excludes
+anything. The thresholds of that list and of `sl-NRPSFCH-EUTRA-ThresRSRP-List` (`psfch`) are
+selected by the priority in the decoded E-UTRA SCI and the priority to be transmitted. -/
+@[req "REQ-38331-6.3.5-024" "REQ-38331-6.3.5-025" "REQ-38331-6.3.5-026"]
+def lteCoexistenceExcludes (pssch psfch : Option (List Int)) (poolOverlapsLte : Bool)
+    (ownGrant : Option (Nat × (TS38214.Sidelink.Candidate → Bool))) (alsoLower hasPsfch : Bool)
+    (offset : Int) (prioTx : Nat) (res : List TS38214.Sidelink.LteReservation)
+    (c : TS38214.Sidelink.Candidate) : Bool :=
+  match pssch with
+  | none => false
+  | some list =>
+    let th := fun pi pj => TS38214.Sidelink.lteThresholds list psfch pi pj
+    TS38214.Sidelink.excluded5Lte1 poolOverlapsLte res c
+      || TS38214.Sidelink.excluded5Lte2 ownGrant prioTx alsoLower c
+      || TS38214.Sidelink.excluded5Lte3 hasPsfch (fun pi pj => (th pi pj).2) prioTx res c
+      || TS38214.Sidelink.excluded6Lte (fun pi pj => (th pi pj).1) offset prioTx res c
+
+#guard lteCoexistenceExcludes (some []) none true none false false 0 1
+  [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
+#guard !lteCoexistenceExcludes none none true none false false 0 1
+  [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
 
 /-- At most one SDAP configuration of a destination is its default. -/
 @[req "REQ-38331-6.3.5-030"]
@@ -200,13 +216,20 @@ def monitorsMtch (drxActive : Option (Nat → Bool)) (inSearchSpace : Nat → Bo
 theorem no_drx_every_occasion (s : Nat → Bool) (n : Nat) : monitorsMtch none s n = s n := by
   simp [monitorsMtch]
 
-/-- PDSCH resources rate matched around: LTE CRS and the patterns. -/
-@[req "REQ-38331-6.3.6-012" "REQ-38331-6.3.6-013"]
-def rateMatched (lteCrs patterns : List Nat) (re : Nat) : Bool :=
-  lteCrs.contains re || patterns.contains re
+/-- The LTE CRS pattern of `PDSCH-ConfigBroadcast` (`lte-CRS-ToMatchAround`) is
+not available for the PDSCH, whatever the `coresetPoolIndex`
+(TS 38.214 clause 5.1.4.2). -/
+@[req "REQ-38331-6.3.6-012"]
+theorem broadcast_crs_blocked (pattern pool : Nat) :
+    pattern ∈ TS38214.rmLteCrsBlocked { legacy := [pattern] } pool := by
+  simp [TS38214.rmLteCrsBlocked]
 
-/-- The MCS table of broadcast PDSCH, 64QAM unless configured. -/
+/-- The MCS table of a broadcast PDSCH: `mcs-Table` of
+`PDSCH-ConfigBroadcast`, `none` if absent, goes into the selection of
+TS 38.214 clause 5.1.3.1. -/
 @[req "REQ-38331-6.3.6-014"]
-def mcsTable (configured : Option String) : String := configured.getD "qam64"
+def broadcastMcsTable (cfg : TS38214.PdschMcsCfg) (mcsTable : Option TS38214.McsSel)
+    (ctx : TS38214.PdschCtx) : TS38214.PdschMcsTable × Nat :=
+  TS38214.pdschMcsSelect { cfg with mcsTableBroadcast := mcsTable } ctx
 
 end FiveGLean.TS38331.FieldSlMbs
