@@ -595,7 +595,6 @@ def onCgSdtTimerInstruction (cfg : TaConfig) (s : TaState) (start : Bool)
 /-! ## Maintenance of UL synchronization (clause 5.2a) -/
 
 /-- Clause 5.2a: indication of uplink synchronization from upper layers. -/
-@[req "REQ-38321-5.2-083" "REQ-38321-5.2-084" "REQ-38321-5.2-085"]
 def onUlSyncIndication (cfg : TaConfig) (s : TaState) (afterSatelliteSwitchLoss : Bool) :
     TaStep :=
   let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
@@ -604,7 +603,6 @@ def onUlSyncIndication (cfg : TaConfig) (s : TaState) (afterSatelliteSwitchLoss 
      [.allowUplink])
 
 /-- Clause 5.2a: indication of uplink synchronization loss from upper layers. -/
-@[req "REQ-38321-5.2-086" "REQ-38321-5.2-087" "REQ-38321-5.2-088"]
 def onUlSyncLoss (s : TaState) (satelliteSwitch : Bool) : TaStep :=
   ({ s with ulSyncAllowed := false }, [],
    (if satelliteSwitch then [] else [.flushAllHarq]) ++ [.disallowUplink])
@@ -612,14 +610,12 @@ def onUlSyncLoss (s : TaState) (satelliteSwitch : Bool) : TaStep :=
 /-! ## Maintenance of UL synchronization for CLTM candidate cell (clause 5.2b) -/
 
 /-- Clause 5.2b: LTM Candidate Timing Advance Command MAC CE for a candidate cell with two TAGs. -/
-@[req "REQ-38321-5.2-090" "REQ-38321-5.2-091"]
 def onCltmCandidateTacTwoTags (cfg : TaConfig) (s : TaState) (c : Fin 8) (tag2 : Bool)
     (cmd : Nat) : TaStep :=
   ({ s with cltmStored := fun c' t' => if c' = c && t' = tag2 then some cmd else s.cltmStored c' t' },
    [.start (.ltmTimeAlignmentTimer c tag2) cfg.ltmTatValue], [])
 
 /-- Clause 5.2b: LTM Candidate Timing Advance Command MAC CE for a candidate cell with one TAG. -/
-@[req "REQ-38321-5.2-092" "REQ-38321-5.2-093"]
 def onCltmCandidateTacOneTag (cfg : TaConfig) (s : TaState) (c : Fin 8) (cmd : Nat) : TaStep :=
   ({ s with cltmStored := fun c' t' => if c' = c && t' = false then some cmd else s.cltmStored c' t' },
    [.start (.ltmTimeAlignmentTimer c false) cfg.ltmTatValue], [])
@@ -1016,6 +1012,52 @@ theorem taHandle_cgSdtTat_expiry_pdcch (cfg : TaConfig) (ctx : TCtx TaTimer) (s 
     TaOutput.cgSdtTerminated ∉
       (taHandle cfg ctx s (.expiry .cgSdtTimeAlignmentTimer)).2.2 := by
   simp [taHandle, onOtherExpiry, onCgSdtExpiry, cgSdtExpiryMaintainNta, h]
+
+/-- Indication of uplink synchronization from upper layers: uplink transmission is allowed; after
+a loss due to satellite switch with re-synchronization, the PTAG `NTA` is first set to zero and a
+zero Differential Koffset is indicated to lower layers. -/
+@[req "REQ-38321-5.2-083" "REQ-38321-5.2-084" "REQ-38321-5.2-085"]
+theorem taHandle_ulSyncIndication (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState)
+    (afterSatelliteSwitchLoss : Bool) :
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    taHandle cfg ctx s (.input (.ulSyncIndication afterSatelliteSwitchLoss)) =
+      ({ s with ulSyncAllowed := true }, [],
+        (if afterSatelliteSwitchLoss then [.setNta ptag 0, .zeroDifferentialKoffset] else []) ++
+          [.allowUplink]) := by
+  simp [taHandle, onUlSyncIndication]
+
+/-- Indication of uplink synchronization loss from upper layers: uplink transmission is not
+allowed; HARQ buffers are flushed unless the loss is due to satellite switch with
+re-synchronization. -/
+@[req "REQ-38321-5.2-086" "REQ-38321-5.2-087" "REQ-38321-5.2-088"]
+theorem taHandle_ulSyncLoss (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState)
+    (satelliteSwitch : Bool) :
+    taHandle cfg ctx s (.input (.ulSyncLoss satelliteSwitch)) =
+      ({ s with ulSyncAllowed := false }, [],
+        (if satelliteSwitch then [] else [.flushAllHarq]) ++ [.disallowUplink]) := by
+  simp [taHandle, onUlSyncLoss]
+
+/-- LTM Candidate Timing Advance Command MAC CE for a candidate cell with two TAGs: the value is
+stored for the indicated cell and TAG and the timer of that TAG is started or restarted. -/
+@[req "REQ-38321-5.2-090" "REQ-38321-5.2-091"]
+theorem taHandle_ltmCandidateTac_twoTags (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState)
+    (c : Fin 8) (tag2 : Bool) (cmd : Nat) :
+    taHandle cfg ctx s (.input (.ltmCandidateTac c true tag2 cmd)) =
+      ({ s with cltmStored := fun c' t' =>
+          if c' = c && t' = tag2 then some cmd else s.cltmStored c' t' },
+        [.start (.ltmTimeAlignmentTimer c tag2) cfg.ltmTatValue], []) := by
+  simp [taHandle, onCltmCandidateTacTwoTags]
+
+/-- LTM Candidate Timing Advance Command MAC CE for a candidate cell without two TAGs: the value
+is stored for the indicated cell and its `ltm-TimeAlignmentTimer` is started or restarted. -/
+@[req "REQ-38321-5.2-092" "REQ-38321-5.2-093"]
+theorem taHandle_ltmCandidateTac_oneTag (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState)
+    (c : Fin 8) (tag2 : Bool) (cmd : Nat) :
+    taHandle cfg ctx s (.input (.ltmCandidateTac c false tag2 cmd)) =
+      ({ s with cltmStored := fun c' t' =>
+          if c' = c && t' = false then some cmd else s.cltmStored c' t' },
+        [.start (.ltmTimeAlignmentTimer c false) cfg.ltmTatValue], []) := by
+  simp [taHandle, onCltmCandidateTacOneTag]
 
 /-- A Timing Advance Command MAC CE for a TAG with maintained NTA applies the
 command and starts the `timeAlignmentTimer` of the TAG when neither CG-SDT nor

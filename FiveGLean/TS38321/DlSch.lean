@@ -486,6 +486,15 @@ inductive BroadcastChannel where
   | mtch
   deriving Repr, DecidableEq, Inhabited
 
+/-- The RNTI a broadcast downlink assignment was received for on the PDCCH. -/
+inductive BroadcastRnti where
+  | siRnti
+  | mcchRnti
+  | multicastMcchRnti
+  /-- The G-RNTI configured for broadcast MTCH. -/
+  | gRntiBroadcastMtch
+  deriving Repr, DecidableEq, Inhabited
+
 /-- Actions of the MAC entity on a broadcast downlink assignment. -/
 inductive BroadcastAction where
   /-- Indicate a downlink assignment and redundancy version for the dedicated
@@ -502,15 +511,19 @@ inductive BroadcastAction where
 /-- Reading of a broadcast channel (clause 5.3.1). The MAC entity "may", when it
 needs to read the channel, indicate the assignment received for this PDCCH occasion:
 `needsRead` is the choice (from the scheduling information of RRC); without it
-nothing is indicated even if an assignment was received. -/
+nothing is indicated even if an assignment was received. `assignment` is the RNTI
+of the assignment received for this PDCCH occasion, if any: it must be the one of
+the channel. -/
 @[req "REQ-38321-5.3.1-015" "REQ-38321-5.3.1-017" "REQ-38321-5.3.1-019"]
-def onBroadcastAssignment (ch : BroadcastChannel) (needsRead assignmentReceived : Bool)
-    (harqId rv : Nat) : List BroadcastAction :=
-  if needsRead && assignmentReceived then
-    match ch with
-    | .bcch => [.dedicatedBroadcastHarq harqId rv]
-    | .mcch => [.selectedHarq harqId rv]
-    | .mtch => [.presenceAndHarqInfo harqId]
+def onBroadcastAssignment (ch : BroadcastChannel) (needsRead : Bool)
+    (assignment : Option BroadcastRnti) (harqId rv : Nat) : List BroadcastAction :=
+  if needsRead then
+    match ch, assignment with
+    | .bcch, some .siRnti => [.dedicatedBroadcastHarq harqId rv]
+    | .mcch, some .mcchRnti => [.selectedHarq harqId rv]
+    | .mcch, some .multicastMcchRnti => [.selectedHarq harqId rv]
+    | .mtch, some .gRntiBroadcastMtch => [.presenceAndHarqInfo harqId]
+    | _, _ => []
   else []
 
 /-! ## Handling of unknown, unforeseen and erroneous data (clauses 5.3.3, 5.13) -/
