@@ -721,9 +721,28 @@ def amfNeedsAuthentication (contextFound macOk : Bool) : Bool := !contextFound |
 
 /-- The Security Mode Complete carries the full initial message if requested or
 if the UE sent it unprotected. -/
-@[req "REQ-33501-6.4.6-016"]
 def smcCompleteContainer (requested sentUnprotected : Bool) (full : Octets) : Option Octets :=
   if requested || sentUnprotected then some full else none
+
+/-- The NAS Security Mode Complete message of the UE: the PEI when it was requested and the NAS
+container. -/
+structure SmcComplete where
+  pei : Option Octets
+  nasContainer : Option Octets
+  deriving DecidableEq, Repr
+
+/-- Step 4: the UE answers a verified Security Mode Command with the Complete message, and puts
+the complete initial NAS message in its NAS container when the command asks for it or when the
+initial message went unprotected. A command that fails the verification gets no Complete
+message. -/
+@[req "REQ-33501-6.4.6-016"]
+def ueSecurityModeComplete (verified : Bool) (command : NasSmcCommand) (pei : Octets)
+    (sentUnprotected : Bool) (initialMessage : Octets) : Option SmcComplete :=
+  match ueSmcAnswer verified command pei with
+  | .complete sentPei =>
+    some ⟨sentPei,
+      smcCompleteContainer command.requestInitialMessage sentUnprotected initialMessage⟩
+  | .reject => none
 
 /-- The AMF answers the message in the container, when there is one. -/
 @[req "REQ-33501-6.4.6-017"]

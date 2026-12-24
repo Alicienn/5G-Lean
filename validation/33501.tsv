@@ -2835,3 +2835,28 @@ link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.4.6-010	FiveGLean.TS33501.
 link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.4.6-011	FiveGLean.TS33501.amfSkipsAuthentication	b52fb84abd7bf80d	1bdd5190b232b777	0dc6be0c567fcc5b	a boolean saying the AMF skips: the permission to omit step 2b is not stated as a choice and no new K_AMF is taken
 link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.4.6-012	FiveGLean.TS33501.amfStep3	c49ffcbf633ea298	fc748f85e62015bf	6ed7ffd01e7de0c7	a bare tag: no Security Mode Command message is built
 link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.4.6-013	FiveGLean.TS33501.amfRequestsInitialMessage	317301acbfc4707f	1b6a100256ebab1a	167a150658a5bc4b	a boolean answer: the flag is put into no Security Mode Command
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.4.6-014	FiveGLean.TS33501.ueSmcAnswer	62681b151f014fc8	a026e76b576504ad	41b0f9ecd3ce3613	.complete (if c.peiRequested then some pei else none)
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.4.6-015	FiveGLean.TS33501.smc_complete_protected	7bc4c6a1fcae00e0	b6e29fc1379ab62c	79a787ccad1257d7	s'.sht = .integrityCipheredNew
+link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.4.6-016	FiveGLean.TS33501.smcCompleteContainer	0a486f208375de39	d60cac13f7ed104b	ab920e7a20ad4fcb	a container is computed but no Security Mode Complete message carries it
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.4.6-017	FiveGLean.TS33501.amfRespondsTo	6c1bfcb0112935c8	cc7f11da98932747	66779aabe929cfaf	container.getD received
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.4.6-018	FiveGLean.TS33501.amfStep5	384661b2a5e77c7d	602379fe16d6f7d5	112fa78c670e3bd7	{ answersTo := initialMessage,
+link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.4.6-019	FiveGLean.TS33501.amfStep5	c9e8a8a8958f5178	602379fe16d6f7d5	112fa78c670e3bd7	two flags set to true: the response is neither ciphered nor given a message authentication code
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.4.7-001	FiveGLean.TS33501.sms_transport_protected	cc761828884d60b7	0cdff4df92f0ad7f	afdc539ae94544c3	s.sht = .integrityCiphered ∧ s.sht.ciphered = true
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.5.1-002	FiveGLean.TS33501.integrity_and_replay_protection	66e4de7d9dbafc40	d908f3eabd249a03	0eb786797059b50f	acceptPdu alg seen m = some s → acceptPdu alg s m = none
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.5.1-003	FiveGLean.TS33501.acceptPdu	87e1154cfa6a23a1	0028cb24c6cd1a4b	3904a7f18ae0d4b7	else if alg != 0 && seen.contains m.count then none
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.5.1-005	FiveGLean.TS33501.acceptPdu	c484a83150cba251	0028cb24c6cd1a4b	3904a7f18ae0d4b7	if !m.macOk then none
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.5.1-004	FiveGLean.TS33501.pdcp_checks_integrity	ebadc3bcb905757e	fb9f23b4313d3711	95251b12d457652f	sec.macI dir count (header ++ sdu)
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.5.3-001	FiveGLean.TS33501.capabilityProcedure	c26cf3bf9b2352e3	378357898d5363a0	e0c3d372a96f9553	else [.asSecurityMode, .capabilityTransfer]
+link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.5.3-002	FiveGLean.TS33501.capabilityUse	c2ec77d438a35261	59caed6dedd35265	b0df8c2e7ab65f4b	two booleans: nothing is left unstored or unsent
+link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.5.3-003	FiveGLean.TS33501.mustRerunTransfer	dc6fa7e41275cdaf	a064b88290a6cc29	f65e3afcf0486723	a boolean answer: no capability transfer is run again
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-001	FiveGLean.TS33501.smfSetupRequest	fad1c2d197b5dae7	ef9a6dea806566ae	671ff077bf5a8f9b	{ id := sessionId, policy }
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-002	FiveGLean.TS33501.drbs_follow_policy	ce335f0cd146942c	519dd3ce3ce70c86	d056a5f9dc3ee10f	(p.integrity = .required → d.2.integrity = true)
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-003	FiveGLean.TS33501.drbs_follow_policy	dc5cd4ca4e7eda85	519dd3ce3ce70c86	d056a5f9dc3ee10f	d ∈ activateDrbs a drbs
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-004	FiveGLean.TS33501.gnbUpActivation	f4f3e4e6c203d1ce	1efede668a6e86da	92080c818292aa83	(admitSession p c preferI preferC).map fun a => ⟨activateDrbs a drbs⟩
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-005	FiveGLean.TS33501.activate	b04399ae0855295f	e517c90af3cf3a93	832ea39b78479a47	| .notNeeded => some false
+link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.6.1-007	FiveGLean.TS33501.activate	a952789bbb716328	e517c90af3cf3a93	832ea39b78479a47	one protection's activation: nothing says that the PDU session establishment proceeds
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-006	FiveGLean.TS33501.establishUp	4309fc53024cfb51	f355d67976cb7f9b	2b5d1e53342dd9ef	| none => .error .upProtectionNotPossible
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-007	FiveGLean.TS33501.not_needed_proceeds	a952789bbb716328	8f8ab3833c584e4a	9a19f669af83190f	establishUp ⟨.notNeeded, .notNeeded⟩ c i j = .ok ⟨false, false⟩
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-008	FiveGLean.TS33501.sourceUpHandoverRequest	c289d6e82b19d27b	b09e3d724bb9c670	9b3541af86e757ef	sessions.map fun s => { id := s.id, policy := s.policy }
+link	33501-a893381b-3b9b09.a.k.f.c	ok	REQ-33501-6.6.1-009	FiveGLean.TS33501.targetAdmits	497d3637af279d74	f5e3d376c3ffed73	a22d48f87824d50f	rejected := (l.filter fun s => (admitSession s.policy c preferI preferC).isNone).map
+link	33501-a893381b-3b9b09.a.k.f.c	hollow	REQ-33501-6.6.1-010	FiveGLean.TS33501.handover_command_follows_policy	cfc55736a5cb89ac	ef19ed0d23d6afe5	904bd0abcdc8e623	the activation is indicated per PDU session: no DRB appears in the command
