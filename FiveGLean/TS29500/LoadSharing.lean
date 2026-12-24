@@ -268,6 +268,22 @@ theorem shed_notification_requests (metric : Nat) (sc : String → Bool)
   simp only [coveredByOci, throttledBy, Bool.and_eq_true] at h
   exact h.2
 
+/-- Clause 6.4.1: an OCI received from a consumer reduces only the notification and callback
+requests to targets within its scope. Service requests, towards services the same NF produces, are
+not reduced, however wide the scope is (NF instance or NF set). -/
+@[req "REQ-29500-6.4.1-003"]
+theorem shed_consumer_oci_only (metric : Nat) (sc : String → Bool) (l : List OutgoingMessage) :
+    (∀ m ∈ shed metric .consumer sc l, m.isNotification = true ∧ sc m.target = true) ∧
+    ∀ m : OutgoingMessage, m.isNotification = false → m ∉ shed metric .consumer sc l := by
+  have h : ∀ m ∈ shed metric .consumer sc l, m.isNotification = true ∧ sc m.target = true := by
+    intro m hm
+    have hc := shed_covered metric .consumer sc l m hm
+    simp only [coveredByOci, throttledBy, Bool.and_eq_true] at hc
+    exact ⟨hc.2, hc.1.2⟩
+  refine ⟨h, fun m hn hm => ?_⟩
+  rw [(h m hm).1] at hn
+  exact Bool.noConfusion hn
+
 /-- Only requests are shed: service requests and notification requests alike. -/
 @[req "REQ-29500-6.4.3.5.1-006"]
 theorem shed_requests_only (metric : Nat) (s : SbiNode) (sc : String → Bool)

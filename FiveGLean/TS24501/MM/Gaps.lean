@@ -205,7 +205,8 @@ last three need the substate ATTEMPTING-REGISTRATION or
 ATTEMPTING-REGISTRATION-UPDATE (`attempting`). -/
 @[req "REQ-24501-5.5.1.1-006" "REQ-24501-5.5.1.1-007" "REQ-24501-5.5.1.1-008"
   "REQ-24501-5.5.1.1-009" "REQ-24501-5.5.1.1-010" "REQ-24501-5.5.1.1-012" "REQ-24501-5.5.1.1-013"
-  "REQ-24501-5.5.1.1-014"]
+  "REQ-24501-5.5.1.1-014"
+  "REQ-24501-5.5.1.1-023"]
 def resetsRegAttempts (attempting : Bool) (a : Access) : CounterEvent → Bool
   | .powerOn => true
   | .usimInserted => true
@@ -217,8 +218,9 @@ def resetsRegAttempts (attempting : Bool) (a : Access) : CounterEvent → Bool
   | _ => false
 
 /-- Does the event reset the lower layer failure counter? -/
-@[req "REQ-24501-5.5.1.1-017" "REQ-24501-5.5.1.1-018" "REQ-24501-5.5.1.1-019"
-  "REQ-24501-5.5.1.1-020" "REQ-24501-5.5.1.1-021" "REQ-24501-5.5.1.1-022" "REQ-24501-5.5.1.1-023"
+@[req "REQ-24501-5.5.1.1-017" "REQ-24501-5.5.1.1-018"
+  "REQ-24501-5.5.1.1-019" "REQ-24501-5.5.1.1-020"
+  "REQ-24501-5.5.1.1-021" "REQ-24501-5.5.1.1-022"
   "REQ-24501-5.5.1.1-024"]
 def resetsLowerLayer (a : Access) : CounterEvent → Bool
   | .powerOn => true

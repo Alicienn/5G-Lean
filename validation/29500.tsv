@@ -2442,3 +2442,73 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.3-001	FiveGLean.TS29500.lc
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.4-001	FiveGLean.TS29500.lciScopeAllowed	239fadf4a9bb6ae3	3d097d5a66197a91	f931786e77740833	| .sepp, .seppFqdn _ => true
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.1-002	FiveGLean.TS29500.effectiveLoad	c268539fbc89981d	2aae77755ca3a62e	782b8b6f2dd61b2f	match lookupScope store c.instanceScope with
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.2-002	FiveGLean.TS29500.dnnLoadAllowed	7fa22e019ac58eb2	ee554e1270acef1b	4459af1303f0a907	(supported && nfType == "SMF" && !r.snssais.isEmpty && !r.dnns.isEmpty &&
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.2-004	FiveGLean.TS29500.dnnLoadAllowed	4dec9ee061f0856c	ee554e1270acef1b	4459af1303f0a907	!r.snssais.isEmpty && !r.dnns.isEmpty &&
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.2-005	FiveGLean.TS29500.dnnLoadAllowed	43271bb050db1f00	ee554e1270acef1b	4459af1303f0a907	!r.snssais.isEmpty
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.2-003	FiveGLean.TS29500.dnnLoadWithinLimits	2cb9e9c4465aba7b	4a8c5a3f02617075	acd8a40697d582cb	headers.all LoadRecord.valid
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.2-007	FiveGLean.TS29500.dnnLoadWithinLimits	ff3f9064d42cbe4f	4a8c5a3f02617075	acd8a40697d582cb	decide ((headers.flatMap (·.dnns)).eraseDups.length ≤ 10)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.2-008	FiveGLean.TS29500.dnnLoadWithinLimits	7a1647e882267b65	4a8c5a3f02617075	acd8a40697d582cb	decide (headers.length ≤ 10)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.5-001	FiveGLean.TS29500.dnnLoadHasCapacity	36739785f2f78d4e	29e4c10c17f657bb	6bd9dd8d502915ab	r.dnns.isEmpty || (r.relativeCapacity.any (· ≤ 100))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.5.2-001	FiveGLean.TS29500.subscribeNrfLoad	6ea77d829fec1c31	ad0b4b9c68fcf9c9	4fc72a50489f8933	def subscribeNrfLoad (f : FeatureSupport) (wanted : Bool) : Bool := wanted && !f.lcH
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.1-003	FiveGLean.TS29500.balance_share	8d69a447a568a65d	94b504fbec038e15	c06905e9d82ebcd3	cands.flatMap (fun c => List.replicate (effectiveWeight c) c.id)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.1-005	FiveGLean.TS29500.balance_share	a49a141b19980e3e	94b504fbec038e15	c06905e9d82ebcd3	cands.flatMap (fun c => List.replicate (effectiveWeight c) c.id)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.1-008	FiveGLean.TS29500.balance_share	abde31ca265df7c1	94b504fbec038e15	c06905e9d82ebcd3	cands.flatMap (fun c => List.replicate (effectiveWeight c) c.id)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.1-006	FiveGLean.TS29500.relayLci_spec	dc6de01e08782e25	d96954e1ad1dabe3	552e34fb103fd96f	(∀ t, ∀ e ∈ (relayLci r hops t).1, isHopScope e.scope = false)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.1-004	FiveGLean.TS29500.piggybackLci_spec	463a4a573d20b710	809c24351772b98e	5a41aa49e9994c93	h ++ [{ timestamp := ts, loadMetric := m, scope := ownScope s f }]
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-004	FiveGLean.TS29500.piggybackOci_spec	9a1b73b042576e02	9cacaf2ecdf844d4	2b71c90771d48a5b	piggybackOci h false s f own = h
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.1-010	FiveGLean.TS29500.insertSeppHeader_outer	3f627b96943b7709	4b13ef05cfedb64b	ac09901910371b2f	(n, v) ∈ (insertSeppHeader m n v).outer ∧ (insertSeppHeader m n v).content = m.content
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-010	FiveGLean.TS29500.insertSeppHeader_outer	bee08f5c6126cfb2	4b13ef05cfedb64b	ac09901910371b2f	(n, v) ∈ (insertSeppHeader m n v).outer ∧ (insertSeppHeader m n v).content = m.content
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.2-003	FiveGLean.TS29500.piggyback_spec	d6b505e84d0a7ab2	478abefd9f251674	1db124f4ccc51047	{ m with headers := m.headers ++ h } ∈ piggyback l r h
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.2-003	FiveGLean.TS29500.piggyback_spec	54a973d966edd2e6	478abefd9f251674	1db124f4ccc51047	{ m with headers := m.headers ++ h } ∈ piggyback l r h
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-003	FiveGLean.TS29500.shed_towards_overloaded	5fe0eb44230214f7	0d7c8ca61c41ea23	4cae43d0e5161c33	(shed metric s sc l).length = lossCount metric (l.filter (coveredByOci s sc)).length
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-007	FiveGLean.TS29500.shed_service_requests	aa5261e0e636e5fa	62858079f5f33358	947cf3f24d4635af	∀ m ∈ shed metric .producer sc l, m.isRequest = true ∧ m.isNotification = false
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-008	FiveGLean.TS29500.shed_notification_requests	958f5c5b75dbf92a	c1fab36f0e51ada4	1f5bd1b17fb2c6ab	∀ m ∈ shed metric .consumer sc l, m.isNotification = true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.5.1-006	FiveGLean.TS29500.shed_requests_only	9ed446c0a823e016	0b51865cf95d8854	3fa67694964debd7	(∀ m ∈ shed metric s sc l, m.isRequest = true)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.5.1-001	FiveGLean.TS29500.enforcement_reduces_scope	1d88e9eb8c097ea0	1d865538b5084738	c7b0f7d5125e666f	∀ a, disposeShed alts sc rep = .redirect a → sc a = false
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.5.1-003	FiveGLean.TS29500.disposeShed_reject_or_redirect	9050b78d99a14160	f12f8316947ec777	35ebd225c69767a3	∃ a, disposeShed l sc rep = .redirect a ∧ a ∈ l ∧ sc a = false ∧ rep a = false
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-005	FiveGLean.TS29500.relayOci_spec	2ac7f8d925afa009	f7b4bc7e7d187d85	2867dddfdf621fef	lossCount (hopReduction hop r) (l.filter (coveredByOci .scp (· == hop))).length
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.3-003	FiveGLean.TS29500.conveyOnChange_iff	5dc498fe7e04cd8f	b6d36c325cbd6895	15965fe239c30bb7	conveyOnChange last v = false ↔ last = some v
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.3-004	FiveGLean.TS29500.conveyPeriodically_iff	94199cc8fe595be8	db25b77cd4642ede	ca8ee69e14155133	conveyPeriodically p last now = true ↔ last + p ≤ now
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-006	FiveGLean.TS29500.onOverloadStatus_abates	2a68966baf3330d1	5354fb6a1eb1a36d	9ef17a825a205137	∀ a, onOverloadStatus st l o = .redirect a → a ∈ l ∧ o a = false
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.2-001	FiveGLean.TS29500.mem_overloadStatuses_503	1349c1e93501975d	311f5af2d06a9bfe	b5354c01050a5833	503 ∈ overloadStatuses o n s e ↔ o = true ∧ n = true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.3-001	FiveGLean.TS29500.mem_overloadStatuses_429	83cb9de07bbf2f65	07338b8f64dbd610	b20a04574dd87247	429 ∈ overloadStatuses o n s e ↔ s = true ∧ e = true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.2-004	FiveGLean.TS29500.abatement_on_failures	7222a9ddcd1e9d25	30f3cb6fac56937b	4b8f11f915b1df83	(0 < stillRejected offered capacity p →
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-013	FiveGLean.TS29500.targetReduction	3c92c08a2c5d6cd1	9dbe94f5432d1678	fb62db277e2aa817	effectiveReduction now store (finestScopes t ++ nfSetScopes nfSet t.slice)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-010	FiveGLean.TS29500.example_overlapping_service_set	c260bcce36ee2f6c	20ddde4cb9c6d37f	1be5d1d24d171797	effectiveReduction 0 store (finestScopes ⟨"s2", some "set2", "smf", none⟩) = 20
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-014	FiveGLean.TS29500.example_overlapping_slice	6e3783603b0e1aad	3a4a27431e08490d	44552029ac5c976f	effectiveReduction 0 store (finestScopes ⟨"s1", none, "smf", some ("1", "internet")⟩) = 20
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.5.1-002	FiveGLean.TS29500.discover_registered	2dd759161b9a3cc3	ee09886df1f186fd	2c6db5d224470283	discoverFeatures (registerFeatures nrf f) f.nfId = some (f.lcH, f.olcH)
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.1-003	FiveGLean.TS29500.reducedByConsumerOci	f09b3499fb6051b1	9b15e3dc9b293197	1cc7faf470758e43	both conditions are passed in as Bools; no message kind, no scope matching, nothing about the services produced by the same NF
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.2.1-002	FiveGLean.TS29500.isOverloadStatus	e353ed697b438241	378a29b5fa497dbb	f216bc59f2110b8f	the condition on requests received during or close to reaching an overload is not expressed
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-003	FiveGLean.TS29500.isOverloadStatus	967f7d91917423fc	378a29b5fa497dbb	f216bc59f2110b8f	status == 503
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-004	FiveGLean.TS29500.isOverloadStatus	435f07119dd63b49	378a29b5fa497dbb	f216bc59f2110b8f	status == 429
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-005	FiveGLean.TS29500.isOverloadStatus	19eeac6795a59a89	378a29b5fa497dbb	f216bc59f2110b8f	status == 307
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.1-004	FiveGLean.TS29500.abated	79135266a658c98b	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-008	FiveGLean.TS29500.abated	b6cf49a9112d893d	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-009	FiveGLean.TS29500.abated	21ecf13f9c400272	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-007	FiveGLean.TS29500.abateOne	9f83240d2d1838b9	2fe09e43acbc3a34	d9d6997153b77087	if alternativeAvailable then .redirect else .reject
+link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.4.2.1-010	FiveGLean.TS29500.relayedOverload	7024539786d58a66	5147a6b3a5daad21	dd5bf060f73e858f	a V-SMF or I-SMF relays the status whatever the requester and the blocking producer, although the exception only covers the AMF to H-SMF or SMF path
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.2.1-011	FiveGLean.TS29500.relayedOverload	9f9dd96ef4620bc0	5147a6b3a5daad21	dd5bf060f73e858f	the condition between AMF and H-SMF or SMF is left out
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.2-002	FiveGLean.TS29500.reject503	b4f2e926e244dfd7	9741b727752df8c9	13880b32573cbfef	problemDetail := detail
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.2-003	FiveGLean.TS29500.reject503	f86c031f15edcc36	9741b727752df8c9	13880b32573cbfef	{ status := 503, retryAfter, problemDetail := detail }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.3-002	FiveGLean.TS29500.reject429	b36a125a011cb451	58754c56dafa8621	a7235618a87cac87	some { status := 429, retryAfter }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-001	FiveGLean.TS29500.redirect307	b95a01b7722ee5dc	0b3984d3e6538bf0	522f08ec175f6e5b	some { status := 307, location := some uri }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-002	FiveGLean.TS29500.redirect307	75eb3e03fe1e834c	0b3984d3e6538bf0	522f08ec175f6e5b	| _ => none
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-003	FiveGLean.TS29500.redirect307	bade16ad54988954	0b3984d3e6538bf0	522f08ec175f6e5b	location := some uri
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-004	FiveGLean.TS29500.redirect307	11c914a5d8cbe3d6	0b3984d3e6538bf0	522f08ec175f6e5b	if load < ownLoad then some { status := 307, location := some uri }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-005	FiveGLean.TS29500.redirectLoop	babb5f76b4393f8b	27b5439471346fb4	94906e5f13bf005b	visited.contains next
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-002	FiveGLean.TS29500.shouldSendOci	ef17a340ef126995	e0b2e743b47da2ae	2ab251ecd4bd3ba3	supported && decide (threshold ≤ level)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.2-001	FiveGLean.TS29500.attachOci	bed2a5a7b7b6dce3	4f593ed3e36b6584	efd6270a670883a3	generated.map (fun e => ("3gpp-Sbi-Oci", e.print))
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.2-002	FiveGLean.TS29500.attachOci	6d5acf223054be3a	4f593ed3e36b6584	efd6270a670883a3	the condition on the detection of overload is not expressed, the entries are attached unconditionally
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.2-004	FiveGLean.TS29500.attachOci	675a350d752039c9	4f593ed3e36b6584	efd6270a670883a3	generated.map (fun e => ("3gpp-Sbi-Oci", e.print))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-006	FiveGLean.TS29500.forwardOci	40c219f9a6b3371e	22cdbdf0a599343d	a47e874eb19a1f07	received.filter (fun e => !isHopScope e.scope)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.3-005	FiveGLean.TS29500.OciConveyance.send	ecae165b4e12e953	60726a972406385e	ff1e8acbd237aeab	c.refreshValidity && decide (validity ≤ sinceLast + 1)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.3-006	FiveGLean.TS29500.OciConveyance.send	0d6268e1d70b2c7b	60726a972406385e	ff1e8acbd237aeab	(c.onChange && changed) || c.periodic.any
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.4.3-001	FiveGLean.TS29500.OverloadRecord.valid	cab568aae7bfedb8	9c5ce752ffc8a33a	bb2a12f013f7fe2f	only the range is stated, not that the metric is the percentage of traffic to reduce
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.3-002	FiveGLean.TS29500.worthAdvertisingOci	1facee89163e2e17	3fd708f8ef162e28	a5e5bc8e51fb2bef	worthAdvertising 6 old new
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.3-003	FiveGLean.TS29500.worthAdvertisingOci	06db4b689f239f64	3fd708f8ef162e28	a5e5bc8e51fb2bef	worthAdvertising 6 old new
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.4-001	FiveGLean.TS29500.OverloadRecord.active	b05a1b8b6290a209	ee35c916aa2015e1	4e017ea474dab037	decide (now < r.receivedAt + r.validity)
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.4.4-004	FiveGLean.TS29500.OverloadRecord.active	43665e4eae77f9a5	ee35c916aa2015e1	4e017ea474dab037	that the enforcement is stopped is not expressed, only that the record is no longer active
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.2-001	FiveGLean.TS29500.storeOci	602160d6b741f7a1	397a9305e2fce582	48d03fbc367bbc2f	if old.time < r.time then
+link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.4.3.4.2-002	FiveGLean.TS29500.storeOci	4a135fd023252eb2	397a9305e2fce582	48d03fbc367bbc2f	the older OCIs of the same scope for particular S-NSSAI and DNN are kept, although the newer OCI for the scope must overwrite them
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.2-004	FiveGLean.TS29500.storeOci	2d577b865ab7ed9c	397a9305e2fce582	48d03fbc367bbc2f	else store
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.4-003	FiveGLean.TS29500.storeOci	ec42f2352bbd87ba	397a9305e2fce582	48d03fbc367bbc2f	receivedAt := now
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.4-002	FiveGLean.TS29500.storeOci_newer	8764fa7ac7f9e48d	a8f1fec430366bde	360f06bbe9427e9b	t < now + r.validity

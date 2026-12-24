@@ -420,7 +420,6 @@ def onT3550 (cfg : Config) (s : AmfUpd) : AmfUpd × List (TimerCmd AmfTimer) × 
 
 /-- The generic UE configuration update procedure after an ACCEPT that assigns a new
 PEIPS assistance information, LP-WUSPS assistance information or LP-WUS status. -/
-@[req "REQ-24501-5.5.1.3.8-023" "REQ-24501-5.5.1.3.8-024" "REQ-24501-5.5.1.3.8-025"]
 def configUpdateOf (n : AcceptAssist) : Option ConfigUpdate :=
   let isNew {α : Type} : IeVal α → Bool | .value _ => true | _ => false
   if isNew n.peips || isNew n.lpWusps || isNew n.lpWus then some ⟨isNew n.peips, isNew n.lpWusps, isNew n.lpWus⟩ else none
