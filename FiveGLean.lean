@@ -1567,6 +1567,7 @@ import FiveGLean.TS24501.SM.GenBackoff
 import FiveGLean.TS24501.SM.GenMisc
 import FiveGLean.TS24501.SM.EstCore
 import FiveGLean.TS24501.SM.EstRequest
+import FiveGLean.TS24501.SM.EstRequestMsg
 import FiveGLean.TS24501.SM.EstQos
 import FiveGLean.TS24501.SM.EstAccept
 import FiveGLean.TS24501.SM.EstSmf

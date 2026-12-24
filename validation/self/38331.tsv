@@ -24,8 +24,12 @@ self	38331-94c3f87c-3c4815.a.k.f.c	REQ-38331-6.3.2-447	FiveGLean.TS38331.Field.l
 self	38331-94c3f87c-3c4815.a.k.f.c	REQ-38331-6.3.2-448	FiveGLean.TS38331.Field.lteCrsPatternListsFullyOverlapping
 self	38331-94c3f87c-3c4815.a.k.f.c	REQ-38331-6.3.2-468	FiveGLean.TS38331.Field.tdraEntry
 self	38331-94c3f87c-3c4815.a.k.f.c	REQ-38331-6.3.2-469	FiveGLean.TS38331.Field.tdraEntry
+self	38331-94c3f87c-546cb8.a.k.f.c	REQ-38331-6.3.1-008	FiveGLean.TS38331.FieldSib.interFreqCarrierFreqLists
+self	38331-94c3f87c-546cb8.a.k.f.c	REQ-38331-6.3.1-014	FiveGLean.TS38331.FieldSib.carrierFreqListsEutra
 self	38331-94c3f87c-546cb8.a.k.f.c	REQ-38331-6.3.2-194	FiveGLean.TS38331.FieldMeas.idleInactiveBeamResults
 self	38331-94c3f87c-546cb8.a.k.f.c	REQ-38331-6.3.2-196	FiveGLean.TS38331.FieldMeas.assumedEutraNeighbourCellPorts
+self	38331-94c3f87c-c2e43a.a.k.f.c	REQ-38331-6.3.5-003	FiveGLean.TS38331.FieldSlMbs.cbrPriorityMcsRange64Qam
+self	38331-94c3f87c-c2e43a.a.k.f.c	REQ-38331-6.3.5-013	FiveGLean.TS38331.FieldSlMbs.mcsRangesByCbrThreshold
 self	38331-94c3f87c-cb9c31.a.k.f.c	REQ-38331-6.3.2-257	FiveGLean.TS38331.FieldRb.maxCidsWithinRohcContextSessions
 self	38331-94c3f87c-cb9c31.a.k.f.c	REQ-38331-6.3.2-258	FiveGLean.TS38331.FieldRb.outOfOrderDeliverySamePresence
 self	38331-94c3f87c-cb9c31.a.k.f.c	REQ-38331-6.3.2-261	FiveGLean.TS38331.FieldRb.maxCidsEhcUlWithinEhcContexts
