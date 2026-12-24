@@ -5750,3 +5750,4 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-010	FiveGLean.TS38331.MeasC
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-011	FiveGLean.TS38331.MeasCfg.rssiConsidered	493d68993ee34b0b	73646260627df3cc	17d1318bbd110037	% (periodicity * symbolsPerSubframe) < duration
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-034	FiveGLean.TS38331.MeasCfg.measConfigOf	582afc740a8efba9	12342f6f8030a715	3d650d8ffa623df3	| .srb1 => .mcg
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-035	FiveGLean.TS38331.MeasCfg.measConfigOf	6f3a37c4ae5fba7e	12342f6f8030a715	3d650d8ffa623df3	| .embeddedInSrb1 => .scg
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-028	FiveGLean.TS38331.MeasScope.Config.Valid	62568ed8cdadddf6	340928c52ce4b881	a5f921e062b9030f	o.rat = .nr → o.quantityConfig = 1 ∨ o.quantityConfig = 2
