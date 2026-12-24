@@ -3544,6 +3544,20 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
+### AMB-3833103: TS 38.331 same number of coresetPoolIndex values in a TCI list
+
+- **TS / clause**: TS 38.331, clause 6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-38331-6.3.2-043 says the network should not configure serving cells "with a BWP
+  with different number of coresetPoolIndexes in the same list". It does not say whether two
+  bandwidth parts of one cell are compared, or only bandwidth parts of different cells.
+- **Interpretation chosen**: all the bandwidth parts of all the cells of the list have the same
+  number of values (`FieldCg.samePoolCount`), so that a bandwidth part switch cannot make the
+  cells of a list differ.
+- **Alternatives**: compare only bandwidth parts of different cells.
+- **CR reference**: none
+
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
 - **TS / clause**: TS 38.321, clause 5.27.1

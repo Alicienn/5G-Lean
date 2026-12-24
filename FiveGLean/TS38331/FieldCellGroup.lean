@@ -32,31 +32,34 @@ theorem disjoint_spec (a b : List Nat) (h : disjoint a b = true) : ∀ c ∈ a, 
   intro c hc
   simpa using List.all_eq_true.mp h c hc
 
-/-- A serving cell with the number of distinct `coresetPoolIndex` values of its
-bandwidth parts. -/
+/-- A serving cell with, for each of its bandwidth parts, the `coresetPoolIndex`
+values of the CORESETs of that bandwidth part. -/
 structure Cell where
   index : Nat
-  poolIndexValues : Nat
+  bwpPoolValues : List (List Nat)
   deriving Repr, DecidableEq
 
-/-- No cell with two pool index values in the listed cells. -/
+/-- No listed cell has a bandwidth part with two different `coresetPoolIndex`
+values. -/
 @[req "REQ-38331-6.3.2-039" "REQ-38331-6.3.2-041"]
 def singlePool (cells : List Cell) (list : List Nat) : Bool :=
-  cells.all fun c => !list.contains c.index || c.poolIndexValues < 2
+  cells.all fun c =>
+    !list.contains c.index || c.bwpPoolValues.all fun values => values.eraseDups.length < 2
 
-/-- The cells of one list have the same number of pool index values. -/
+-- One value in each bandwidth part is allowed, even when the two values differ.
+#guard singlePool [⟨1, [[0], [1]]⟩] [1]
+#guard !singlePool [⟨1, [[0], [0, 1]]⟩] [1]
+
+/-- The bandwidth parts of the cells of one list have the same number of
+`coresetPoolIndex` values. -/
 @[req "REQ-38331-6.3.2-043"]
 def samePoolCount (cells : List Cell) (list : List Nat) : Bool :=
-  let listed := cells.filter fun c => list.contains c.index
-  listed.all fun c => listed.all fun d => c.poolIndexValues == d.poolIndexValues
+  let counts := (cells.filter fun c => list.contains c.index).flatMap fun c =>
+    c.bwpPoolValues.map (·.eraseDups.length)
+  counts.all fun n => counts.all (n == ·)
 
-theorem single_pool_is_same_count (cells : List Cell) (list : List Nat)
-    (h : samePoolCount cells list = true) (c d : Cell) (hc : c ∈ cells) (hd : d ∈ cells)
-    (hcl : list.contains c.index = true) (hdl : list.contains d.index = true) :
-    c.poolIndexValues = d.poolIndexValues := by
-  have hc' : c ∈ cells.filter fun c => list.contains c.index := List.mem_filter.mpr ⟨hc, hcl⟩
-  have hd' : d ∈ cells.filter fun c => list.contains c.index := List.mem_filter.mpr ⟨hd, hdl⟩
-  simpa using List.all_eq_true.mp (List.all_eq_true.mp h c hc') d hd'
+#guard samePoolCount [⟨1, [[0], [1]]⟩, ⟨2, [[1]]⟩] [1, 2]
+#guard !samePoolCount [⟨1, [[0]]⟩, ⟨2, [[0, 1]]⟩] [1, 2]
 
 /-- The state list matches `servCellIndexList` in size. -/
 @[req "REQ-38331-6.3.2-051"]
