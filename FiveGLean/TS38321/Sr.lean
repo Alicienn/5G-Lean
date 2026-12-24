@@ -396,37 +396,40 @@ def mayStopRaForBfrScell (f : SrRaStopFacts) : Bool :=
 /-- Stopping condition for RA started by a pending SR for BFR of a BFD-RS set (5.4.4). -/
 @[req "REQ-38321-5.4.4-040" "REQ-38321-5.4.4-041"]
 def mayStopRaForBfrBfdSet (f : SrRaStopFacts) : Bool :=
-  f.nonRarNonMsgaUlGrant && f.hasEnhancedBfrCeForSet
+  f.raOngoing && f.srWithoutValidPucch && f.nonRarNonMsgaUlGrant && f.hasEnhancedBfrCeForSet
 
 /-- Stopping condition for RA started by a pending SR for consistent LBT failure recovery (5.4.4). -/
 @[req "REQ-38321-5.4.4-042" "REQ-38321-5.4.4-043" "REQ-38321-5.4.4-044"]
 def mayStopRaForLbtFailure (f : SrRaStopFacts) : Bool :=
-  (f.nonRarNonMsgaUlGrant && f.hasLbtCeForAllScells) || f.allLbtScellsDeactivated
+  f.raOngoing && f.srWithoutValidPucch
+    && ((f.nonRarNonMsgaUlGrant && f.hasLbtCeForAllScells) || f.allLbtScellsDeactivated)
 
 /-- Stopping condition for RA started by a pending SR for sidelink consistent LBT failure (5.4.4). -/
 @[req "REQ-38321-5.4.4-045" "REQ-38321-5.4.4-046" "REQ-38321-5.4.4-047"]
 def mayStopRaForSlLbtFailure (f : SrRaStopFacts) : Bool :=
-  (f.nonRarNonMsgaUlGrant && f.hasSlLbtCe) || f.allSlLbtCancelled
+  f.raOngoing && f.srWithoutValidPucch
+    && ((f.nonRarNonMsgaUlGrant && f.hasSlLbtCe) || f.allSlLbtCancelled)
 
 /-- Stopping condition for RA started by a pending SR for Timing Advance report (5.4.4). -/
 @[req "REQ-38321-5.4.4-050" "REQ-38321-5.4.4-051"]
 def mayStopRaForTaReport (f : SrRaStopFacts) : Bool :=
-  f.nonRarNonMsgaUlGrant && f.hasTaReportCe
+  f.raOngoing && f.srWithoutValidPucch && f.nonRarNonMsgaUlGrant && f.hasTaReportCe
 
 /-- Stopping condition for RA started by a pending SR for DSR (5.4.4). -/
 @[req "REQ-38321-5.4.4-052" "REQ-38321-5.4.4-053" "REQ-38321-5.4.4-054"]
 def mayStopRaForDsr (f : SrRaStopFacts) : Bool :=
-  (f.nonRarNonMsgaUlGrant && f.hasDsrCeOrAllSdus) || f.allDsrSdusDiscarded
+  f.raOngoing && f.srWithoutValidPucch
+    && ((f.nonRarNonMsgaUlGrant && f.hasDsrCeOrAllSdus) || f.allDsrSdusDiscarded)
 
 /-- Stopping condition for RA started by a pending SR for SL-PRS Resource Request (5.4.4). -/
 @[req "REQ-38321-5.4.4-055" "REQ-38321-5.4.4-056"]
 def mayStopRaForSlPrsReq (f : SrRaStopFacts) : Bool :=
-  f.nonRarNonMsgaUlGrant && f.hasSlPrsRequestCe
+  f.raOngoing && f.srWithoutValidPucch && f.nonRarNonMsgaUlGrant && f.hasSlPrsRequestCe
 
 /-- Stopping condition for RA started by a pending SR for event-triggered L1 report (5.4.4). -/
 @[req "REQ-38321-5.4.4-057" "REQ-38321-5.4.4-058"]
 def mayStopRaForL1Report (f : SrRaStopFacts) : Bool :=
-  f.nonRarNonMsgaUlGrant && f.hasL1ReportCe
+  f.raOngoing && f.srWithoutValidPucch && f.nonRarNonMsgaUlGrant && f.hasL1ReportCe
 
 /-- The optional stopping rules for a Random Access procedure started by a pending SR, by the
 trigger of the SR. For the positioning measurement gap activation/deactivation request the
@@ -441,7 +444,7 @@ def mayStopRandomAccessFor (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :
   | .bfrBfdSet => mayStopRaForBfrBfdSet f
   | .lbtFailure => mayStopRaForLbtFailure f
   | .slLbtFailure => mayStopRaForSlLbtFailure f
-  | .posGapRequest => f.posGapCeCancelled
+  | .posGapRequest => f.raOngoing && f.srWithoutValidPucch && f.posGapCeCancelled
   | .timingAdvanceReport => mayStopRaForTaReport f
   | .dsr => mayStopRaForDsr f
   | .slPrsRequest => mayStopRaForSlPrsReq f

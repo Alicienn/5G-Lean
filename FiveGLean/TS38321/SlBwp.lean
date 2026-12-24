@@ -337,7 +337,6 @@ def slCgConfigureType1 (s : SlCgState) (prs : Bool) : SlCgState × List SlCgOutp
 
 /-- Handle UL resource allocation by generating the confirmation MAC CE and cancelling
 the trigger when confirmation is pending. -/
-@[req "REQ-38321-5.8.3-009" "REQ-38321-5.8.3-010"]
 def slCgHandleUlResources (s : SlCgState) : SlCgState × List SlCgOutput :=
   if s.confirmationPending then ({ s with confirmationPending := false }, [.generateConfirmation])
   else (s, [])
@@ -372,6 +371,7 @@ theorem slCg_release_clears (s : SlCgState) :
     slCgStep s .release = ({}, [.grantCleared]) := rfl
 
 /-- The confirmation is generated when UL resources are allocated, and the trigger is cancelled. -/
+@[req "REQ-38321-5.8.3-009" "REQ-38321-5.8.3-010"]
 theorem slCg_confirmation_cancelled (s : SlCgState) (h : s.confirmationPending = true) :
     slCgStep s .ulResources = ({ s with confirmationPending := false }, [.generateConfirmation]) := by
   simp [slCgStep, slCgHandleUlResources, h]

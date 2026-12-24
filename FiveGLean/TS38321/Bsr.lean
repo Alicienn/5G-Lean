@@ -314,7 +314,7 @@ inductive BsrInput where
   /-- A MAC PDU with a BSR MAC CE of this format is transmitted; `covers`: it contains
   the buffer status up to and including the last event that triggered a BSR before
   the assembly of the PDU; `since`: the triggers raised after that assembly. -/
-  | pduWithBsr (format : BsrFormat := .short) (covers : Bool := true) (since : BsrState := {})
+  | pduWithBsrTransmitted (format : BsrFormat := .short) (covers : Bool := true) (since : BsrState := {})
   /-- The grant can accommodate all pending data but not the BSR CE; the MAC
   entity may cancel all triggered BSRs (`true`) or keep them (`false`). -/
   | grantFitsAllData (cancel : Bool)
@@ -322,7 +322,8 @@ inductive BsrInput where
 
 /-- Outputs: the BSR to generate, the SR trigger, the SR cancellation. -/
 inductive BsrOutput where
-  | generate (f : BsrFormat)
+  /-- Instruct the Multiplexing and Assembly procedure to generate the BSR MAC CE. -/
+  | instructMultiplexingAssembly (f : BsrFormat)
   | triggerSr
   | cancelSr
   deriving Repr, DecidableEq
@@ -379,7 +380,6 @@ def anyTriggered (s : BsrState) : Bool := s.regular || s.periodic || s.padding
 A Padding BSR (no regular or periodic trigger) is carried in the padding bits
 themselves, so it needs no room from the logical channel prioritization; its
 format is chosen from the number of padding bits of the PDU. -/
-@[req "REQ-38321-5.4.5-030"]
 def bsrGen (cfg : BsrConfig) (s : BsrState) (available accommodates : Bool) : Option BsrFormat :=
   let padOnly := s.padding && !s.regular && !s.periodic
   if anyTriggered s && available && (accommodates || padOnly) then bsrFormat cfg s s.padBits
@@ -400,7 +400,6 @@ for a new transmission, or a configured grant exists and the triggering
 channel has `logicalChannelSR-Mask` false, or the resources do not meet the
 mapping restrictions of the triggering channel (and `logicalChannelSR-DelayTimer`
 is not running). -/
-@[req "REQ-38321-5.4.5-033"]
 def srNeeded (s : BsrState) (delayRunning available cgConfigured mappingOk : Bool) : Bool :=
   let maskFalse := match s.trigger.bind (fun id => s.chs.find? (·.id = id)) with
     | some c => !c.logicalChannelSrMask
@@ -425,7 +424,6 @@ transmitted and includes a Long, Refined Long, Extended Long, Short or Extended 
 BSR MAC CE (not a truncated one) with the buffer status up to the last triggering
 event before the assembly. The triggers raised after the assembly (`since`) stay
 pending. -/
-@[req "REQ-38321-5.4.5-038"]
 def cancelOnTransmission (s : BsrState) (format : BsrFormat) (covers : Bool)
     (since : BsrState) : BsrState × List BsrOutput :=
   if !format.isTruncated && covers then
@@ -433,8 +431,10 @@ def cancelOnTransmission (s : BsrState) (format : BsrFormat) (covers : Bool)
               padBits := since.padBits, trigger := since.trigger }, [.cancelSr])
   else (s, [])
 
-/-- The handler of the BSR procedure. -/
-@[req "REQ-38321-5.4.5-036"]
+/-- The handler of the BSR procedure: evaluating the pending BSRs instructs the generation of
+the BSR MAC CE and triggers the Scheduling Request; a transmitted MAC PDU with a BSR MAC CE
+cancels the BSRs triggered before its assembly. -/
+@[req "REQ-38321-5.4.5-030" "REQ-38321-5.4.5-033" "REQ-38321-5.4.5-036" "REQ-38321-5.4.5-038"]
 def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     TEvent BsrInput BsrTimer → BsrState × List (TimerCmd BsrTimer) × List BsrOutput
   | .input (.setData id n) =>
@@ -453,9 +453,9 @@ def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
   | .input (.evaluate available accommodates cgConfigured mappingOk) =>
     let gen := bsrGen cfg s available accommodates
     let sr := srNeeded s (ctx.timers.isRunning .srDelay) available cgConfigured mappingOk
-    (s, bsrGenCmds cfg gen, gen.toList.map BsrOutput.generate ++ (if sr then [.triggerSr] else []))
+    (s, bsrGenCmds cfg gen, gen.toList.map BsrOutput.instructMultiplexingAssembly ++ (if sr then [.triggerSr] else []))
   | .input .newDataGrant => (s, [.start .retx cfg.retxTicks], [])
-  | .input (.pduWithBsr f covers since) =>
+  | .input (.pduWithBsrTransmitted f covers since) =>
     let (s', out) := cancelOnTransmission s f covers since
     (s', [], out)
   | .input (.grantFitsAllData cancel) =>
@@ -483,7 +483,7 @@ most one BSR MAC CE even when several events triggered one). -/
 theorem evaluate_at_most_one_bsr (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
     (a b c d : Bool) :
     ((bsrHandle cfg ctx s (.input (.evaluate a b c d))).2.2.filter
-      fun o => match o with | .generate _ => true | _ => false).length ≤ 1 := by
+      fun o => match o with | .instructMultiplexingAssembly _ => true | _ => false).length ≤ 1 := by
   simp only [bsrHandle]
   cases bsrGen cfg s a b <;> split <;> simp
 
@@ -502,7 +502,7 @@ triggering event, with nothing triggered since the assembly, no BSR is triggered
 any more. -/
 theorem pduWithBsr_cancels (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
     (f : BsrFormat) (h : f.isTruncated = false) :
-    anyTriggered (bsrHandle cfg ctx s (.input (.pduWithBsr f true))).1 = false := by
+    anyTriggered (bsrHandle cfg ctx s (.input (.pduWithBsrTransmitted f true))).1 = false := by
   simp [bsrHandle, cancelOnTransmission, h, anyTriggered]
 
 /-- A grant for new data restarts `retxBSR-Timer`. -/
