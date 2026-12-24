@@ -192,7 +192,6 @@ structure OverloadRecord where
   deriving DecidableEq, Repr
 
 /-- Clause 6.4.3.4.3: the metric lies in 0..100. -/
-@[req "REQ-29500-6.4.3.4.3-001"]
 def OverloadRecord.valid (r : OverloadRecord) : Bool := decide (r.metric ≤ 100)
 
 /-- Clause 6.4.3.4.3: variations of up to 5 units should not be advertised. -/
@@ -203,13 +202,13 @@ def OverloadRecord.sameKey (a b : OverloadRecord) : Bool :=
   a.scope == b.scope && a.snssais == b.snssais && a.dnns == b.dnns
 
 /-- Clause 6.4.3.4.4: the condition holds from reception until the validity period ends. -/
-@[req "REQ-29500-6.4.3.4.4-001" "REQ-29500-6.4.3.4.4-004"]
+@[req "REQ-29500-6.4.3.4.4-001"]
 def OverloadRecord.active (now : Nat) (r : OverloadRecord) : Bool :=
   decide (now < r.receivedAt + r.validity)
 
 /-- Clause 6.4.3.4.2: a newer OCI for a scope overwrites the stored one and restarts the
 validity timer; an OCI that is not newer is discarded. -/
-@[req "REQ-29500-6.4.3.4.2-001" "REQ-29500-6.4.3.4.2-002" "REQ-29500-6.4.3.4.2-004" "REQ-29500-6.4.3.4.4-003"]
+@[req "REQ-29500-6.4.3.4.2-001" "REQ-29500-6.4.3.4.2-004" "REQ-29500-6.4.3.4.4-003"]
 def storeOci (now : Nat) (store : List OverloadRecord) (r : OverloadRecord) :
     List OverloadRecord :=
   let r' := { r with receivedAt := now }
@@ -249,12 +248,14 @@ def nextTimestamp (old now : Nat) (modified extend : Bool) : Nat :=
 
 theorem nextTimestamp_unchanged (o n : Nat) : nextTimestamp o n false false = o := rfl
 
-/-- Clause 6.4.3.4.2: an SMF message with the full set of OCIs replaces the stored ones. -/
-@[req "REQ-29500-6.4.3.4.2-003"]
-def replaceOciForScope (store : List OverloadRecord) (scope : ControlScope)
+/-- Clause 6.4.3.4.2: the OCIs received at `now` for a scope, if more recent than the stored ones,
+replace all of them, those for particular S-NSSAI/DNN included; their validity timers start at
+`now`. -/
+@[req "REQ-29500-6.4.3.4.2-002" "REQ-29500-6.4.3.4.2-003"]
+def replaceOciForScope (now : Nat) (store : List OverloadRecord) (scope : ControlScope)
     (msg : List OverloadRecord) : List OverloadRecord :=
   if msg.any (fun r => store.all (fun o => o.scope != scope || decide (o.time < r.time))) then
-    msg ++ store.filter (fun o => o.scope != scope)
+    msg.map (fun r => { r with receivedAt := now }) ++ store.filter (fun o => o.scope != scope)
   else store
 
 /-- Clause 6.4.3.4.1: what each node may put in a message. A producer may send one or more
@@ -295,6 +296,24 @@ target from finest to coarsest. -/
 def effectiveReduction (now : Nat) (store : List OverloadRecord)
     (finest : List (ControlScope × Option (String × String))) : Nat :=
   (finest.findSome? (fun p => lookupOci now store p.1 p.2)).getD 0
+
+/-- Clause 6.4.3.4.4: once the period of validity of every stored OCI has expired, no reduction is
+enforced any more. -/
+@[req "REQ-29500-6.4.3.4.4-004"]
+theorem effectiveReduction_expired (now : Nat) (store : List OverloadRecord)
+    (finest : List (ControlScope × Option (String × String)))
+    (h : ∀ r ∈ store, r.receivedAt + r.validity ≤ now) :
+    effectiveReduction now store finest = 0 := by
+  have hl : ∀ s d, lookupOci now store s d = none := by
+    intro s d
+    unfold lookupOci
+    rw [List.find?_eq_none.mpr]
+    · rfl
+    · intro r hr
+      simp [OverloadRecord.expired r now (h r hr)]
+  unfold effectiveReduction
+  rw [List.findSome?_eq_none_iff.mpr (fun p _ => hl p.1 p.2)]
+  rfl
 
 @[req "REQ-29500-6.4.3.4.1-011" "REQ-29500-6.4.3.4.1-012"]
 def smfOciMessageOk (applicable sent : List OverloadRecord) : Bool :=
@@ -349,6 +368,14 @@ theorem lossCount_le (m n : Nat) : lossCount m n ≤ n := by
   unfold lossCount
   have : n * min m 100 ≤ n * 100 := Nat.mul_le_mul_left _ (Nat.min_le_right _ _)
   omega
+
+/-- Clause 6.4.3.4.3: a metric in the range 0 to 100 is the percentage of the traffic that the
+receiver is requested to reduce. -/
+@[req "REQ-29500-6.4.3.4.3-001"]
+theorem overload_metric_percentage (r : OverloadRecord) (n : Nat) (h : r.valid = true) :
+    r.metric ≤ 100 ∧ lossCount r.metric n = n * r.metric / 100 := by
+  have hm : r.metric ≤ 100 := by simpa [OverloadRecord.valid] using h
+  exact ⟨hm, by rw [lossCount, Nat.min_eq_left hm]⟩
 
 theorem lossCount_zero (n : Nat) : lossCount 0 n = 0 := by simp [lossCount]
 
