@@ -6805,3 +6805,116 @@ link	24501-f69021b5-4840d3.f.c	ok	REQ-24501-6.3.2.2-074	FiveGLean.TS24501.SM.Net
 link	24501-f69021b5-4840d3.f.c	ok	REQ-24501-6.3.2.2-075	FiveGLean.TS24501.SM.NetMod.buildCommand	03fc4df830afa0d6	e6daec20ec48e210	a11b21e5fb6a13ab	protocolDescription := f.singleAccessIp && f.protocolDescriptionChoice
 link	24501-f69021b5-4840d3.f.c	ok	REQ-24501-6.3.2.2-076	FiveGLean.TS24501.SM.NetMod.buildCommand	32cae0bd49120110	e6daec20ec48e210	a11b21e5fb6a13ab	srtpFilter := f.ueSrtp && f.srtpChoice && f.rulesChanged
 link	24501-f69021b5-4840d3.f.c	ok	REQ-24501-6.3.2.2-077	FiveGLean.TS24501.SM.NetMod.buildCommand	f1b380843b2453d4	e6daec20ec48e210	a11b21e5fb6a13ab	ecnL4s := f.wirelineL4s && f.singleAccessIp && f.ecnChoice
+check	24501-7b32ff5b-28e514	aud-f69021b5	2026-12-23	3285e7ecde86043c
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1A.5-001	FiveGLean.TS24501.SM.NetAuth.ueRx
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.2-011	FiveGLean.TS24501.SM.NetAuth.ueStartReport
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.4-001	FiveGLean.TS24501.SM.NetAuth.ueRepExpiry
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1.2.4-001	FiveGLean.TS24501.SM.NetAuth.ueRx
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.4-003	FiveGLean.TS24501.SM.NetAuth.ueRepRelCommand
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1.3.2-002	FiveGLean.TS24501.SM.NetAuth.ueRx
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.4-004	FiveGLean.TS24501.SM.NetAuth.ueRepN1Release
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.2-001	FiveGLean.TS24501.SM.NetAuth.ueStartReport
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.2-012	FiveGLean.TS24501.SM.NetAuth.ueStartReport
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1.2.2-001	FiveGLean.TS24501.SM.NetAuth.ueComplete
+skip	24501-7b32ff5b-28e514	REQ-24501-6.5.2-006	FiveGLean.TS24501.SM.NetAuth.ueStatus
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-006	FiveGLean.TS24501.SM.NetAuth.idKind	ce0d34ffd7505df8	bcdd8417e8ddfda9	52ab0c9a77bd6faf	if i.emergencyRsc && i.byPei then .pei
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-005	FiveGLean.TS24501.SM.NetAuth.idKind	4b5f60bd18753dd9	bcdd8417e8ddfda9	52ab0c9a77bd6faf	| .controlPlane => .cpPruk
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.1-003	FiveGLean.TS24501.SM.NetAuth.smfStart	afac95e8f7f6fac7	11828297bfcc5b2b	9a4671031c9a9483	[.sendCommand k st.psi commandPti payload ty' false]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.1-002	FiveGLean.TS24501.SM.NetAuth.smfStart	756592c7fe263ba7	11828297bfcc5b2b	9a4671031c9a9483	.sendCommand k st.psi commandPti
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.1-004	FiveGLean.TS24501.SM.NetAuth.smfStart	c43967ea6dc7e3f5	11828297bfcc5b2b	9a4671031c9a9483	[.start k.timer (cfg.timers k.timer)]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.2-002	FiveGLean.TS24501.SM.NetAuth.smfStart	00ccd84951816556	11828297bfcc5b2b	9a4671031c9a9483	.sendCommand k st.psi commandPti
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.2-003	FiveGLean.TS24501.SM.NetAuth.smfStart	e131b1da80227e22	11828297bfcc5b2b	9a4671031c9a9483	commandPti payload ty' false
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.1-001	FiveGLean.TS24501.SM.NetAuth.smfStart	c0774a0872aeaebc	11828297bfcc5b2b	9a4671031c9a9483	[.sendCommand k st.psi commandPti payload ty' false]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.3-003	FiveGLean.TS24501.SM.NetAuth.smfRxReport	6454867680a7b678	d207d419d4f3cd75	a9b22355b6644b33	(.receivedRequest pti)) eapFromDn
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.3-002	FiveGLean.TS24501.SM.NetAuth.smfRxReport	76cd96d1c73b523f	d207d419d4f3cd75	a9b22355b6644b33	Gen.ptiToSend .response 0 (.receivedRequest pti)
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.5-002	FiveGLean.TS24501.SM.NetAuth.smfRxReport	4c2d46bdd7fc9872	d207d419d4f3cd75	a9b22355b6644b33	(st, [], [.sendStatus st.psi noPti ModRel.Cause.invalidPsi])
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.3-001	FiveGLean.TS24501.SM.NetAuth.smfRxReport	7e3fa6243a2f080b	d207d419d4f3cd75	a9b22355b6644b33	[.reportResponse st.psi
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-010	FiveGLean.TS24501.SM.NetAuth.buildReport	935d515c4118babf	bc10193ea75e1a97	9e5e88fd9e1d165b	psi := psi, connected := connected.map remoteCtx
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-002	FiveGLean.TS24501.SM.NetAuth.buildReport	c229902d6733994b	bc10193ea75e1a97	9e5e88fd9e1d165b	disconnected := disconnected.map remoteCtx
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-001	FiveGLean.TS24501.SM.NetAuth.buildReport	082e846c30651132	bc10193ea75e1a97	9e5e88fd9e1d165b	connected := connected.map remoteCtx
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.3.1-003	FiveGLean.TS24501.SM.NetAuth.smfResult	f632130540bbb0ec	7029c3d8d243c0cf	19fba715cd65dfa3	[.sendAuthResult st.psi commandPti payload]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.3.1-002	FiveGLean.TS24501.SM.NetAuth.smfResult	dd272962c0dacd99	7029c3d8d243c0cf	19fba715cd65dfa3	.sendAuthResult st.psi commandPti
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.3.1-004	FiveGLean.TS24501.SM.NetAuth.smfResult	854821546aaa6346	7029c3d8d243c0cf	19fba715cd65dfa3	if d == .authResult then [.sendAuthResult st.psi commandPti payload]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-007	FiveGLean.TS24501.SM.NetAuth.remoteCtx	52933645adcebdf8	f84a8b5382346c97	ed53eb44e4704da3	hplmn := if idKind i == .upPruk && i.up64 then i.hplmn else none
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-009	FiveGLean.TS24501.SM.NetAuth.remoteCtx	c39a1e43c45cde1f	f84a8b5382346c97	ed53eb44e4704da3	tcpRange := if i.ipv4Allocated then i.tcp else none
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.3-002	FiveGLean.TS24501.SM.NetAuth.smfExpiry	0af9655a7b2963ba	7c50e512e8485956	58ea82d34ed7ef4b	else if p.retx < maxRetransmissions then
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.3-001	FiveGLean.TS24501.SM.NetAuth.smfExpiry	6c1bae8e0b4341b8	7c50e512e8485956	58ea82d34ed7ef4b	[.sendCommand p.kind st.psi commandPti p.payload p.payloadType true])
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.4-002	FiveGLean.TS24501.SM.NetAuth.smfExpiry	b944b0a89ae4e1a8	7c50e512e8485956	58ea82d34ed7ef4b	then [.sendEstReject Cause.authFailed] else []
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.3-003	FiveGLean.TS24501.SM.NetAuth.smfRxComplete	aef4607f95224bbf	11007b52804a1d45	054e0e7d174ea333	then ({ st with proc := none }, [.stop k.timer], [.toDn k payload])
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.2-004	FiveGLean.TS24501.SM.NetAuth.smfRxComplete	c19ff2435596890d	11007b52804a1d45	054e0e7d174ea333	[.stop k.timer], [.toDn k payload]
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.3-004	FiveGLean.TS24501.SM.NetAuth.ueRxResponse
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1.2.2-003	FiveGLean.TS24501.SM.NetAuth.ueComplete
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1A.3-001	FiveGLean.TS24501.SM.NetAuth.ueComplete
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1.3.2-001	FiveGLean.TS24501.SM.NetAuth.ueRx
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1A.3-002	FiveGLean.TS24501.SM.NetAuth.ueComplete
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.4-002	FiveGLean.TS24501.SM.NetAuth.ueRepExpiry
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1.2.4-002	FiveGLean.TS24501.SM.NetAuth.ueRx
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.4-005	FiveGLean.TS24501.SM.NetAuth.ueRepN1Release
+skip	24501-7b32ff5b-28e514	REQ-24501-6.6.2.4-006	FiveGLean.TS24501.SM.NetAuth.ueRepN1Release
+skip	24501-7b32ff5b-28e514	REQ-24501-6.3.1.2.2-002	FiveGLean.TS24501.SM.NetAuth.ueComplete
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.5-001	FiveGLean.TS24501.SM.NetAuth.smfRxReport	759cafe69478fa74	d207d419d4f3cd75	a9b22355b6644b33	else if st.sess == .pduSessionInactivePending then (st, [], [.abortReport, .proceedRelease])
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.4-001	FiveGLean.TS24501.SM.NetAuth.smfExpiry	569a59578440fd08	7c50e512e8485956	58ea82d34ed7ef4b	[.sendCommand p.kind st.psi commandPti p.payload p.payloadType true])
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-008	FiveGLean.TS24501.SM.NetAuth.remoteCtx	b90de709df5aec50	f84a8b5382346c97	ed53eb44e4704da3	udpRange := if i.ipv4Allocated then i.udp else none
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.1-003	FiveGLean.TS24501.SM.NetAuth.credSource	580a87f7a148454e	8061da61273ac882	e56c4c0cf04ad0af	if onboardingSnpn && networkInitiated then .defaultUe else .perDnn
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.5.3-004	FiveGLean.TS24501.SM.NetAuth.smfStatus	cb0ed5cdce547205	746e182ada22d0d5	53b0b47de050910f	(rel.toList.map SmfOut.localRelease)
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.2-001	FiveGLean.TS24501.SM.NetAuth.smfStart	056520f5ec40d789	11828297bfcc5b2b	9a4671031c9a9483	[.sendCommand k st.psi commandPti payload ty' false]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.2-004	FiveGLean.TS24501.SM.NetAuth.smfStart	b4de7bb4c8aabd18	11828297bfcc5b2b	9a4671031c9a9483	| .serviceLevel => ty
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1A.2-005	FiveGLean.TS24501.SM.NetAuth.smfStart	a5963b6088d3a477	11828297bfcc5b2b	9a4671031c9a9483	[.start k.timer (cfg.timers k.timer)]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.6.2.2-004	FiveGLean.TS24501.SM.NetAuth.idKind	d4fbdc6c7c5cf942	bcdd8417e8ddfda9	52ab0c9a77bd6faf	| .userPlane => .upPruk
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.2.3-003	FiveGLean.TS24501.SM.NetAuth.smfRelRequest	1373c5ae8c78add3	580621c54a546cb1	65544ab1ebe02847	[.abortAa p.kind, .proceedRelease]
+probe	24501-7b32ff5b-28e514	ok	REQ-24501-6.3.1.3.1-001	FiveGLean.TS24501.SM.NetAuth.smfResult	851bb2eb5094014c	7029c3d8d243c0cf	19fba715cd65dfa3	[.sendAuthResult st.psi commandPti payload]
+check	24501-7b32ff5b-e76dd4	aud-f69021b5	2026-12-24	50049e6744826501
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-010	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-056	FiveGLean.TS24501.SM.NetMod.reestablish
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-013	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-034	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-058	FiveGLean.TS24501.SM.NetMod.reestablish
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-033	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-018	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-017	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-008	FiveGLean.TS24501.SM.NetMod.reactions
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-057	FiveGLean.TS24501.SM.NetMod.reestablish
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-027	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-036	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-028	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-025	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-023	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-054	FiveGLean.TS24501.SM.NetMod.reestablish
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-014	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-015	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-055	FiveGLean.TS24501.SM.NetMod.reestablish
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-059	FiveGLean.TS24501.SM.NetMod.reestablish
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-026	FiveGLean.TS24501.SM.NetMod.ruleReaction
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-103	FiveGLean.TS24501.SM.NetMod.applyProtoDesc	41442db1f5044b6e	44cd1010c54da638	461964c9a0f8bb8f	| none => rest
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-104	FiveGLean.TS24501.SM.NetMod.applyProtoDesc	22e42ecdb4d8634c	44cd1010c54da638	461964c9a0f8bb8f	| some d => rest ++ [(e.1, d)]) stored
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-106	FiveGLean.TS24501.SM.NetMod.applyEcn	e22b1cd04d3af137	7253e90d301d93d7	637156754e38ec8f	if entries.isEmpty then [] else
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-107	FiveGLean.TS24501.SM.NetMod.applyEcn	42ea6ba0c2791017	7253e90d301d93d7	637156754e38ec8f	existingRules.filter fun q => entries.contains q
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-075	FiveGLean.TS24501.SM.NetMod.alwaysOnAfter	4910373d47316bb4	2fe15fb204e01cff	f1005252406c0133	else (s, s.requiredReceived)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-074	FiveGLean.TS24501.SM.NetMod.alwaysOnAfter	d064d2a1a035cafe	2fe15fb204e01cff	f1005252406c0133	| none => if iscFromS1 then (s, false)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-076	FiveGLean.TS24501.SM.NetMod.alwaysOnAfter	e3bc8fabb92b59c0	2fe15fb204e01cff	f1005252406c0133	else (s, s.requiredReceived)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-072	FiveGLean.TS24501.SM.NetMod.alwaysOnAfter	c421d7544ebfcc24	2fe15fb204e01cff	f1005252406c0133	| some .required => ({ requiredReceived := true }, true)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-062	FiveGLean.TS24501.SM.NetMod.storeRates	822cea7eb89246d6	5929980260f90bf4	7130569c0e84bc87	smallDataRate := if ciot then r.smallDataRate <|> s.smallDataRate else s.smallDataRate
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.4-002	FiveGLean.TS24501.SM.NetMod.stopsT3581	3c6d7449372bb774	c269a85bef3efdd4	12f9361c5c50ec83	pti != 0 && own == some pti
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-046	FiveGLean.TS24501.SM.NetMod.stopsT3581	3c6d7449372bb774	c269a85bef3efdd4	12f9361c5c50ec83	pti != 0 && own == some pti
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-052	FiveGLean.TS24501.SM.NetMod.reestablishAccesses	0812b601bba8655c	8a7cb3c925380003	f9c5a5c82700ec5b	else [o.assocAccess]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-049	FiveGLean.TS24501.SM.NetMod.reestablishAccesses	cd3471004edab188	8a7cb3c925380003	f9c5a5c82700ec5b	else [o.rxAccess, otherAccess o.rxAccess]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-050	FiveGLean.TS24501.SM.NetMod.reestablishAccesses	f9fe0c3cda48c38c	8a7cb3c925380003	f9c5a5c82700ec5b	[o.rxAccess, otherAccess o.rxAccess]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-051	FiveGLean.TS24501.SM.NetMod.reestablishAccesses	d9bbe2fd55498c21	8a7cb3c925380003	f9c5a5c82700ec5b	else [o.upAccess]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.4-022	FiveGLean.TS24501.SM.NetMod.flowReaction	085de4e6105a09c4	a7b86de09d0bf478	97fa891d4518c20f	| .a15 | .a16 => some (.deleteFlow d.qfi.val 83)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.4-029	FiveGLean.TS24501.SM.NetMod.flowReaction	a4a94a4335eacab8	a7b86de09d0bf478	97fa891d4518c20f	if defQfi == some d.qfi.val then some (.release 84)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.4-030	FiveGLean.TS24501.SM.NetMod.flowReaction	6a2e4cab5f8c8e69	a7b86de09d0bf478	97fa891d4518c20f	else if otherValid then some (.deleteFlowAndRules d.qfi.val 84)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.4-031	FiveGLean.TS24501.SM.NetMod.flowReaction	c510a8e8d0a539d5	a7b86de09d0bf478	97fa891d4518c20f	some (.deleteFlowAndRules d.qfi.val 84)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-097	FiveGLean.TS24501.SM.NetMod.upperOut	4649a879e2d33d46	1b210638a0cd82ae	205f8ebfd29e9e2f	.easRediscovery { noImpact := i.noImpact, v4 := i.v4 && easSupport.v4,
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-077	FiveGLean.TS24501.SM.NetMod.upperOut	02aaa9f9ca6dfc39	1b210638a0cd82ae	205f8ebfd29e9e2f	if c.portContainer then [.portManagement]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-099	FiveGLean.TS24501.SM.NetMod.upperOut	be8245ab1f9be51b	1b210638a0cd82ae	205f8ebfd29e9e2f	if u.edc && c.epco.edcAllowed then [.edcAllowed]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-095	FiveGLean.TS24501.SM.NetMod.upperOut	5372ca24e1ec5de3	1b210638a0cd82ae	205f8ebfd29e9e2f	if u.ecs && c.epco.ecs then [.ecsConfiguration]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-096	FiveGLean.TS24501.SM.NetMod.upperOut	901bc724e94a84bc	1b210638a0cd82ae	205f8ebfd29e9e2f	if u.dns && c.epco.dns then [.dnsServers]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-102	FiveGLean.TS24501.SM.NetMod.applyAlt	f6cb532a443c6896	77aa8d38d57d4aef	c221c10ecee1cf9b	{ s with alternative := some a.value }
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.4-032	FiveGLean.TS24501.SM.NetMod.ruleReaction
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-065	FiveGLean.TS24501.SM.NetMod.reestablish
+skip	24501-7b32ff5b-e76dd4	REQ-24501-6.3.2.3-053	FiveGLean.TS24501.SM.NetMod.reestablish
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-064	FiveGLean.TS24501.SM.NetMod.storeRates	a01ffdc0deb7856e	5929980260f90bf4	7130569c0e84bc87	if ciot then r.smallDataRateException <|> s.smallDataRateException
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-073	FiveGLean.TS24501.SM.NetMod.alwaysOnAfter	33a9abb768a334cb	2fe15fb204e01cff	f1005252406c0133	| some .notAllowed => ({ requiredReceived := false }, false)
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-100	FiveGLean.TS24501.SM.NetMod.upperOut	3c57db9dc18d95f9	1b210638a0cd82ae	205f8ebfd29e9e2f	if u.edc && c.epco.edcRequired then [.edcRequired]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-098	FiveGLean.TS24501.SM.NetMod.upperOut	83be4f5666ede577	1b210638a0cd82ae	205f8ebfd29e9e2f	if byUe && c.slaa.isSome then [.serviceLevelAa]
+probe	24501-7b32ff5b-e76dd4	ok	REQ-24501-6.3.2.3-048	FiveGLean.TS24501.SM.NetMod.reestablishAccesses	d9b204bc15cd356a	8a7cb3c925380003	f9c5a5c82700ec5b	if o.samePlmn then [o.rxAccess]
