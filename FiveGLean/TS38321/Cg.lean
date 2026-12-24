@@ -54,13 +54,11 @@ def mbsSpsSlot (p : FrameParams) (sfnStart slotStart : Nat) (periodicity : Rat) 
 /-- Symbol index (counted from SFN 0) of the first configured uplink grant of
 the N-th periodicity of a configured grant Type 1 without
 `cg-SDT-PeriodicityExt` (5.8.2). `S` is the start symbol of the allocation. -/
-@[req "REQ-38321-5.8.2-012"]
 def type1Symbol (p : FrameParams) (timeReferenceSfn timeDomainOffset S periodicity N : Nat) : Nat :=
   (timeReferenceSfn * p.slotsPerFrame * p.symbolsPerSlot + timeDomainOffset * p.symbolsPerSlot
     + S + N * periodicity) % (1024 * p.slotsPerFrame * p.symbolsPerSlot)
 
 /-- Type 1 with `cg-SDT-PeriodicityExt`: the cycle includes the hyper frame. -/
-@[req "REQ-38321-5.8.2-013"]
 def type1SymbolSdt (p : FrameParams) (sfnPerHsfn timeReferenceHsfn timeReferenceSfn
     timeDomainOffset S periodicityExt N : Nat) : Nat :=
   ((timeReferenceHsfn * sfnPerHsfn + timeReferenceSfn) * p.slotsPerFrame * p.symbolsPerSlot
@@ -386,6 +384,22 @@ def type1Init (p : FrameParams) (c : Type1Cfg) : Nat × Nat :=
       c.S e 0, e)
   | none => (type1Symbol p c.timeReferenceSfn c.timeDomainOffset c.S c.periodicity 0,
       c.periodicity)
+
+/-- The symbol of the configured uplink grant, or of the first one of a multi-PUSCH configured
+grant, in the `N`th periodicity of a configured grant Type 1: with the hyper frame and
+`cg-SDT-PeriodicityExt` when it is configured, with `periodicity` otherwise. -/
+@[req "REQ-38321-5.8.2-012" "REQ-38321-5.8.2-013"]
+def type1OccasionSymbol (p : FrameParams) (c : Type1Cfg) (N : Nat) : Nat :=
+  match c.sdtPeriodicityExt with
+  | some e =>
+    type1SymbolSdt p c.sfnPerHsfn c.timeReferenceHsfn c.timeReferenceSfn c.timeDomainOffset
+      c.S e N
+  | none => type1Symbol p c.timeReferenceSfn c.timeDomainOffset c.S c.periodicity N
+
+/-- A (re-)initialised Type 1 grant starts in the symbol of its periodicity 0. -/
+theorem type1Init_start (p : FrameParams) (c : Type1Cfg) :
+    (type1Init p c).1 = type1OccasionSymbol p c 0 := by
+  unfold type1Init type1OccasionSymbol; cases c.sdtPeriodicityExt <;> rfl
 
 /-- The recurrence of a re-initialised Type 1 grant is the extended periodicity
 when it is configured, `periodicity` otherwise. -/
