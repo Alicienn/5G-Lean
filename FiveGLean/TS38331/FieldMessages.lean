@@ -7,6 +7,8 @@ import FiveGLean.TS38213.Type0PdcchExt
 import FiveGLean.TS38331.ListRules
 import FiveGLean.TS38331.Completion
 import FiveGLean.TS38331.ResumeContent
+import FiveGLean.TS38331.ConnectionDetail
+import FiveGLean.TS38331.IdleMeas
 
 /-!
 # TS 38.331 clause 6.2.2: field descriptions of the RRC messages
@@ -344,35 +346,34 @@ theorem hsfn_alone_no_change (a b : Nat) (rest : List Nat) :
   simp [siChanged]
 
 
-inductive IdleMeasurement where
-  | eutraIdle
-  | nrIdle
-  | reselection
-  deriving Repr, DecidableEq
-
-
-/-- The UE reports that the measurements are available when it establishes or
-resumes a connection in such a cell. -/
+/-- The availability of NR reselection measurements that the UE announces when
+it establishes a connection (5.3.3.4) and when it resumes one (5.3.13.4). -/
 @[req "REQ-38331-6.2.2-058"]
-def reportsAvailability (indicated configured connecting available : Bool) : Bool :=
-  indicated && configured && connecting && available
+def reselectionAvailability (setup : ConnDetail.CompleteCtx)
+    (resume : ResumeContent.Reselection) : Bool × Bool :=
+  ((ConnDetail.measAvailability setup).2, ResumeContent.reselectionAvailable resume)
 
-inductive IdleDuty where
-  | perform
-  | reportAvailability
-  deriving Repr, DecidableEq
+/-- A UE configured for E-UTRA idle/inactive measurements: the carriers it
+measures while camping on a cell whose SIB1 asks for them (5.7.8), and what it
+announces when it establishes or resumes a connection there. -/
+@[req "REQ-38331-6.2.2-055"]
+def eutraIdleDuties (setup : ConnDetail.CompleteCtx) (resume : ResumeContent.IdleReport)
+    (idleOrInactive t331Running sdtOngoing : Bool) (neDcWith : Nat → Bool)
+    (configured : List IdleMeas.EutraCarrier) :
+    List IdleMeas.EutraCarrier × Bool × List ResumeContent.IdleItem :=
+  (if IdleMeas.measuring idleOrInactive t331Running sdtOngoing then
+      IdleMeas.eutraMeasurements setup.sib1IdleEutra neDcWith configured else [],
+    (ConnDetail.measAvailability setup).1, ResumeContent.idleAnnouncement resume)
 
-/-- What a cell that indicates E-UTRA or NR idle/inactive measurements asks of a
-UE configured for them: perform them while camping there, and report their
-availability when establishing or resuming a connection there. -/
-@[req "REQ-38331-6.2.2-055" "REQ-38331-6.2.2-056"]
-def idleDuties (kind : IdleMeasurement)
-    (indicated configured camping connecting available : Bool) : List IdleDuty :=
-  if kind != .reselection && indicated && configured then
-    (if camping then [.perform] else [])
-      ++ (if reportsAvailability indicated configured connecting available then
-        [.reportAvailability] else [])
-  else []
+/-- The same for NR idle/inactive measurements. -/
+@[req "REQ-38331-6.2.2-056"]
+def nrIdleDuties {α : Type} (setup : ConnDetail.CompleteCtx) (resume : ResumeContent.IdleReport)
+    (idleOrInactive t331Running sdtOngoing : Bool) (caOrDcWith : Nat → Nat → Bool)
+    (configured : List (IdleMeas.NrCarrier α)) :
+    List (Nat × Nat) × Bool × List ResumeContent.IdleItem :=
+  (if IdleMeas.measuring idleOrInactive t331Running sdtOngoing then
+      IdleMeas.nrMeasurements setup.sib1IdleNr caOrDcWith configured else [],
+    (ConnDetail.measAvailability setup).1, ResumeContent.idleAnnouncement resume)
 
 @[req "REQ-38331-6.2.2-059"]
 def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.or legacy
