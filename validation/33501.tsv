@@ -1298,3 +1298,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-005	FiveGLean.TS33501.identity_b
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.1-002	FiveGLean.TS33501.mayAccess5g	4e9e5c2df19d2c00	965bbb1281cf8a5c	4c797c163a38454b	!afterSrvcc || reauthenticatedSince
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-001	FiveGLean.TS33501.amfSrvcc	459be6618621b8ca	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-002	FiveGLean.TS33501.amfSrvcc	008d718052c7e6e6	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-J.1.1-003	FiveGLean.TS33501.srvcc_sends_derived_key	41491fb4dc215238	c46ee2f547bd8be1	1698da6d9b6e560f	the theorem only repeats the field assignment; it does not state that nothing else of K_AMF leaves the AMF
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-J.1.2-004	FiveGLean.TS33501.ue_receives_count_bits	b3dcdf10db4c47f0	95ae48feae3c0383	f540285b0fc51b0f	the downlink COUNT is a free parameter, not tied to the COUNT used to derive K_ASME_SRVCC
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-005	FiveGLean.TS33501.ue_receives_count_bits	97cab3f1eb50f9f7	95ae48feae3c0383	f540285b0fc51b0f	(gnbSrvccHoCommand (amfSrvccHoCommand downlink)).countLsb = downlink % 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-006	FiveGLean.TS33501.ueSrvcc	5b4d3b28db2130d0	f0cbcbd35bf6445e	b4856006eb26e3cb	kasmeSrvcc kamfKey (natBE 4 (ueSrvccEstimate stored lsb))
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-J.1.2-008	FiveGLean.TS33501.ueSrvcc	a7e57dc60a880134	f0cbcbd35bf6445e	b4856006eb26e3cb	the function returns eKSI with K_ASME_SRVCC; CK_SRVCC and IK_SRVCC never appear
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-L.3-002	FiveGLean.TS33501.tscUpPolicy	bfb4b699fbf08487	44cd45114bec5912	7795094267bf75eb	a constant policy; nothing sets it for a TSC enabled UE
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-L.3-001	FiveGLean.TS33501.tsc_data_protected	49d43b8445f06cf2	3d5d3e1d066ea25d	32b86138a596058f	only the activation flags; no key or protection mechanism of clause 6.6 appears
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-001	FiveGLean.TS33501.iabIkeAuth	c97e639fc5649fbc	91137eb254726fd8	01f1e3a9877b1873	| .configured id key => ⟨.keyId id, key⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-002	FiveGLean.TS33501.iabIkeAuth	14aa625fbfcade53	91137eb254726fd8	01f1e3a9877b1873	| .configured id key => ⟨.keyId id, key⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-004	FiveGLean.TS33501.iabIkeAuth	0796a3d9b17a2f1c	91137eb254726fd8	01f1e3a9877b1873	| .dynamic kgnb => ⟨.ipAddress duIp, kiab kgnb cuIp duIp⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-007	FiveGLean.TS33501.iabIkeAuth	0d664186cb4a786c	91137eb254726fd8	01f1e3a9877b1873	⟨.ipAddress duIp, kiab kgnb cuIp duIp⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-005	FiveGLean.TS33501.donorPsk	fd4ef3a7746beb59	9d9d5b70b70d7531	efd215f0f2bf4e0f	(contexts.lookup duIp).map fun kgnb
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-006	FiveGLean.TS33501.donorPsk	4b94032a80112e51	9d9d5b70b70d7531	efd215f0f2bf4e0f	kiab kgnb cuIp duIp
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-M.3.3.2-008	FiveGLean.TS33501.nodeSplitKeys	1f886e25d88ba915	93e252006c81bf30	90b183caa2e9810f	only the IAB-node side; the CU-CP side of the sentence is missing
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-M.3.3.2-009	FiveGLean.TS33501.split_cu_keys_agree	2fd093fe371be07d	af0118342618e73b	a8bdfd54c10fdb93	states that both ends hold the key, not that it is used to set up F1 with the CU-CP
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-M.3.3.2-010	FiveGLean.TS33501.split_cu_keys_agree	d79769408cdc7e65	af0118342618e73b	a8bdfd54c10fdb93	states the E1 transfer, not that the key is used to set up F1 with the CU-UP
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.5-002	FiveGLean.TS33501.migratedPsks	509e477c0cef8065	4af26deb85f4a7d7	e693e9c9905e37d7	| some k => (newIp, k) :: psks
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-001	FiveGLean.TS33501.redundant_sessions_same_policy	e0b42c55d07886d9	580184a430672707	cb9c17b07008e537	no PDU session and nothing sent to the MN
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-002	FiveGLean.TS33501.redundant_sessions_same_policy	c0c1020c422cc9be	580184a430672707	cb9c17b07008e537	repeats the definition (p, p); no case where the two sessions could differ
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-003	FiveGLean.TS33501.redundant_sessions_same_policy	dd7fa4b208936563	580184a430672707	cb9c17b07008e537	repeats the definition (p, p); no case where the sessions could differ
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-004	FiveGLean.TS33501.SnInfo	c1b46df3999466b0	2a306101b1018608	62640c4815189a4b	a structure with a flag; nothing says the MN holds or can look up the capability
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-005	FiveGLean.TS33501.selectRedundantSn	b0044adc1bb70143	48e46d366bf991b9	11797e3881028123	p.integrity != .required || s.supportsUpIntegrity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-009	FiveGLean.TS33501.mnEstablishFirst	966934b4d18ee57f	187f61be894ef8a2	5cf839e068aaf5a3	admitSession p c preferI preferC
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-010	FiveGLean.TS33501.mnEstablishFirst	037a9c6289b48ca5	187f61be894ef8a2	5cf839e068aaf5a3	fun a => ⟨p, a⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-007	FiveGLean.TS33501.mnToSn	20366dd48386ffcf	a3133b6fde182001	fd5b9f5443cc53d7	else .policy mn.policy

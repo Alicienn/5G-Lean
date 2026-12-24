@@ -65,7 +65,6 @@ structure IabSplitKeys where
   deriving DecidableEq, Repr
 
 /-- The IAB-node DU computes both keys. -/
-@[req "REQ-33501-M.3.3.2-008"]
 def nodeSplitKeys (kgnb cuCpIp cuUpIp duIp : Octets) : IabSplitKeys :=
   ⟨kiabCuCp kgnb cuCpIp duIp, kiabCuUp kgnb cuUpIp duIp⟩
 
@@ -79,9 +78,37 @@ and provides K_IAB-CU-UP to the CU-UP over E1. -/
 def donorCuCpKeys (kgnb cuCpIp cuUpIp duIp : Octets) : Octets × E1KiabTransfer :=
   (kiabCuCp kgnb cuCpIp duIp, ⟨kiabCuUp kgnb cuUpIp duIp⟩)
 
-/-- F1 between the node DU and the CU-CP, and between the node DU and the CU-UP,
-is each set up with the key both ends hold. -/
+/-- The IAB-node DU and the CU-CP generate the two keys of annex A.23. -/
+@[req "REQ-33501-M.3.3.2-008"]
+theorem split_cu_keys_generated (kgnb cuCpIp cuUpIp duIp : Octets) :
+    nodeSplitKeys kgnb cuCpIp cuUpIp duIp =
+        ⟨kiabCuCp kgnb cuCpIp duIp, kiabCuUp kgnb cuUpIp duIp⟩ ∧
+      donorCuCpKeys kgnb cuCpIp cuUpIp duIp =
+        (kiabCuCp kgnb cuCpIp duIp, ⟨kiabCuUp kgnb cuUpIp duIp⟩) := ⟨rfl, rfl⟩
+
+/-- The two ends of the donor CU towards which the node DU sets up F1. -/
+inductive IabCuPlane where
+  | cuCp
+  | cuUp
+  deriving DecidableEq, Repr
+
+/-- IKE_AUTH of the node DU with a separated donor CU: the pre-shared key is the one of
+the plane it connects to. -/
+def iabSplitIkeAuth (keys : IabSplitKeys) (peer : IabCuPlane) (duIp : Octets) : IabIkeAuth :=
+  ⟨.ipAddress duIp, match peer with
+    | .cuCp => keys.cuCp
+    | .cuUp => keys.cuUp⟩
+
+/-- F1 with the CU-CP is set up with K_IAB-CU-CP on both sides, and F1 with the CU-UP
+with the K_IAB-CU-UP that the CU-CP provided over E1. -/
 @[req "REQ-33501-M.3.3.2-009" "REQ-33501-M.3.3.2-010"]
+theorem split_cu_f1_psks (kgnb cuCpIp cuUpIp duIp : Octets) :
+    (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuCp duIp).psk =
+        (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).1 ∧
+      (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuUp duIp).psk =
+        (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2.kiabCuUp := ⟨rfl, rfl⟩
+
+/-- Both ends hold the same keys. -/
 theorem split_cu_keys_agree (kgnb cuCpIp cuUpIp duIp : Octets) :
     (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).1 = (nodeSplitKeys kgnb cuCpIp cuUpIp duIp).cuCp ∧
       (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2.kiabCuUp =
@@ -103,21 +130,41 @@ theorem migrated_psk_kept (psks : List (Octets × Octets)) (a b k : Octets)
 
 /-! ## Redundant user plane transmission with dual connectivity (annex N) -/
 
-/-- The UP security policies the SMF gives the MN for the two redundant PDU
-sessions: the same setting for both. -/
-def redundantPolicies (p : UpPolicy) : UpPolicy × UpPolicy := (p, p)
+/-- What the SMF gives the MN at establishment, one entry per redundant PDU session
+(session identity and UP security policy): every session gets the policy of the first
+one, whatever policy its own subscription data holds. -/
+def smfRedundantPolicies : List (Nat × UpPolicy) → List (Nat × UpPolicy)
+  | [] => []
+  | (s, p) :: rest => (s, p) :: rest.map fun x => (x.1, p)
 
+/-- The MN receives a policy for each redundant session, and all of them have the same
+setting for ciphering and for integrity protection. -/
 @[req "REQ-33501-N.2.2.2-001" "REQ-33501-N.2.2.2-002" "REQ-33501-N.2.2.2-003"]
-theorem redundant_sessions_same_policy (p : UpPolicy) :
-    (redundantPolicies p).1.confidentiality = (redundantPolicies p).2.confidentiality ∧
-      (redundantPolicies p).1.integrity = (redundantPolicies p).2.integrity := ⟨rfl, rfl⟩
+theorem redundant_sessions_same_policy (l : List (Nat × UpPolicy)) :
+    (smfRedundantPolicies l).map Prod.fst = l.map Prod.fst ∧
+      ∀ x ∈ smfRedundantPolicies l, ∀ y ∈ smfRedundantPolicies l, x.2 = y.2 := by
+  cases l with
+  | nil => simp [smfRedundantPolicies]
+  | cons h t =>
+    obtain ⟨s, p⟩ := h
+    have all : ∀ x ∈ smfRedundantPolicies ((s, p) :: t), x.2 = p := by
+      intro x hx
+      simp only [smfRedundantPolicies, List.mem_cons, List.mem_map] at hx
+      rcases hx with rfl | ⟨y, _, rfl⟩ <;> rfl
+    exact ⟨by simp [smfRedundantPolicies, Function.comp_def], fun x hx y hy =>
+      (all x hx).trans (all y hy).symm⟩
 
 /-- What the MN knows about an available SN. -/
-@[req "REQ-33501-N.2.2.2-004"]
 structure SnInfo where
   name : String
   supportsUpIntegrity : Bool
   deriving DecidableEq, Repr
+
+/-- The MN looks up in what it is preconfigured with, or has access to, whether an
+available SN supports UP integrity protection. -/
+@[req "REQ-33501-N.2.2.2-004"]
+def mnSnIntegritySupport (known : List SnInfo) (sn : String) : Option Bool :=
+  (known.find? fun s => s.name == sn).map (·.supportsUpIntegrity)
 
 /-- The MN takes the received policy into account when it selects the SN. -/
 @[req "REQ-33501-N.2.2.2-005"]
