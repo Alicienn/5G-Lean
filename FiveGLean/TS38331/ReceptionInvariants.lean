@@ -135,7 +135,7 @@ def configuredEntries (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.Va
   let s2 := ie.objectAddMod.foldl (MeasCfg.addModObject c.delayKept) s1
   let s3 := MeasCfg.removeReports s2 ie.reportRemove
   let s4 := ie.reportAddMod.foldl MeasCfg.addModReport s3
-  let s5 := MeasCfg.applyIncludedQuantity s4 ie.quantity
+  let s5 := (MeasCfg.quantityConfigProcedure s4 [] ie.quantity).1
   MeasCfg.removeMeasIds s5 ie.measIdRemove
 
 /-- What clause 5.5.2.3 requires of the network: each added identity names an
@@ -180,9 +180,9 @@ theorem measLists_wf (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) (h : s.Wf)
     (MeasCfg.wf_removeObjects s ie.objectRemove h)
   have h4 := foldl_wf MeasCfg.addModReport (fun s a hs => MeasCfg.wf_addModReport s a hs)
     ie.reportAddMod _ (MeasCfg.wf_removeReports _ ie.reportRemove h2)
-  have h5 : (MeasCfg.applyIncludedQuantity (ie.reportAddMod.foldl MeasCfg.addModReport
+  have h5 : (MeasCfg.quantityConfigProcedure (ie.reportAddMod.foldl MeasCfg.addModReport
       (MeasCfg.removeReports (ie.objectAddMod.foldl (MeasCfg.addModObject c.delayKept)
-        (MeasCfg.removeObjects s ie.objectRemove)) ie.reportRemove)) ie.quantity).Wf := by
+        (MeasCfg.removeObjects s ie.objectRemove)) ie.reportRemove)) [] ie.quantity).1.Wf := by
     cases ie.quantity with
     | none => exact h4
     | some q =>

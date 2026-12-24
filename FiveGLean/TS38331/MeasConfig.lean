@@ -537,10 +537,6 @@ def applyQuantityConfig (s : VarMeas) (q : QuantityParams) : VarMeas :=
       { nr := q.nr <|> s.quantityConfig.nr, eutra := q.eutra <|> s.quantityConfig.eutra,
         utraFdd := q.utraFdd <|> s.quantityConfig.utraFdd } }
 
-/-- The `quantityConfig` of a `measConfig`, when it is included. -/
-def applyIncludedQuantity (s : VarMeas) : Option QuantityParams → VarMeas
-  | some q => applyQuantityConfig s q
-  | none => s
 
 /-- The event triggered CSI logged measurement configurations of serving cells
 whose `servingCellMO` uses the received `quantityConfig` start their
@@ -562,6 +558,15 @@ theorem quantity_config_clears (s : VarMeas) (q : QuantityParams) (h : s.Wf) :
     intro t ht
     obtain ⟨m, hm, e⟩ := h.timer t ht
     simp [show t.1 ∈ s.measIds.map (·.id) from e ▸ List.mem_map_of_mem hm]
+
+/-- The `quantityConfig` of a `measConfig`: when it is included, the whole
+procedure of clause 5.5.2.8 runs, on the variable and on the CSI logged
+measurement configurations of the serving cells, which are NR cells. -/
+@[req "REQ-38331-5.5.2.1-006"]
+def quantityConfigProcedure (s : VarMeas) (logged : MeasLog.CsiConfigs) :
+    Option QuantityParams → VarMeas × MeasLog.CsiConfigs
+  | some q => (applyQuantityConfig s q, resetLoggedTimeToTrigger logged fun _ => q.nr.isSome)
+  | none => (s, logged)
 
 /-! ## Order of application (5.5.2.1) -/
 

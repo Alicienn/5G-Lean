@@ -622,7 +622,7 @@ def measListsBeforeIds (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.V
   let s2 := ie.objectAddMod.foldl (MeasCfg.addModObject c.delayKept) s1
   let s3 := MeasCfg.removeReports s2 ie.reportRemove
   let s4 := ie.reportAddMod.foldl MeasCfg.addModReport s3
-  MeasCfg.applyIncludedQuantity s4 ie.quantity
+  (MeasCfg.quantityConfigProcedure s4 [] ie.quantity).1
 
 /-- The lists of a `measConfig` applied to a `VarMeasConfig`. -/
 def measLists (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
@@ -648,8 +648,7 @@ def measSettings (ie : MeasIe) (s : MeasSettings) : MeasSettings :=
     speedState := ie.speedState <|> s.speedState }
 
 /-- `measConfig` of the MCG. -/
-@[req "REQ-38331-5.5.2.1-005" "REQ-38331-5.5.2.1-006" "REQ-38331-5.5.2.1-007"
-  "REQ-38331-5.5.2.1-008"]
+@[req "REQ-38331-5.5.2.1-005" "REQ-38331-5.5.2.1-007" "REQ-38331-5.5.2.1-008"]
 def measConfig (c : Ctx) (ie : MeasIe) : Stage := fun d =>
   ({ d with meas := measLists c ie d.meas, measSettings := measSettings ie d.measSettings },
     (measIndications c ie d.meas).map .measurement)
