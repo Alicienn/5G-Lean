@@ -500,10 +500,12 @@ def ntnUeTime (ntnCell : Bool) (indicated delayToReferencePoint : Nat) : Option 
 /-! ## Changes that are not notified -/
 
 inductive SiField where
-  | referenceTime
+  | referenceTimeInfoInSib9
   | siRequestResources
-  | siRequestResourcesRepetition
-  | broadcastStatus
+  | siRequestResourcesRepetitionNum2
+  | siRequestResourcesRepetitionNum4
+  | siRequestResourcesRepetitionNum8
+  | siBroadcastStatus
   | other
   deriving Repr, DecidableEq
 
@@ -512,14 +514,15 @@ notification. -/
 @[req "REQ-38331-6.3.2-490" "REQ-38331-6.3.2-491" "REQ-38331-6.3.2-492"]
 def notified (f : SiField) : Bool := f == .other
 
-/-- A change of `referenceTimeInfo` does not modify `valueTag`. -/
-def modifiesValueTag (f : SiField) : Bool := f != .referenceTime
+/-- A change of `referenceTimeInfo` in SIB9 does not modify `valueTag`. -/
+def modifiesValueTag (f : SiField) : Bool := f != .referenceTimeInfoInSib9
 
-/-- A change of `referenceTimeInfo` leads neither to a change notification nor
-to a new `valueTag`. -/
+/-- A change of `referenceTimeInfo` received in SIB9 leads neither to a change
+notification nor to a new `valueTag`. -/
 @[req "REQ-38331-6.3.2-381"]
 theorem reference_time_excluded :
-    notified .referenceTime = false ∧ modifiesValueTag .referenceTime = false := by decide
+    notified .referenceTimeInfoInSib9 = false ∧
+      modifiesValueTag .referenceTimeInfoInSib9 = false := by decide
 
 /-! ## Activation and release -/
 

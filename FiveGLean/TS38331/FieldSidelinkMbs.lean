@@ -39,21 +39,29 @@ def superseding {α : Type} (r16 : α) (later : Option α) : α := later.getD r1
 
 theorem later_wins {α : Type} (a b : α) : superseding a (some b) = b := rfl
 
-/-- The minimum and maximum MCS of the 64QAM table that the UE takes from
-`SL-CBR-PriorityTxConfigList`. -/
-@[req "REQ-38331-6.3.5-003"]
-def cbrPriorityMcsRange64Qam (cbrPriorityTxConfigListR16 : Nat × Nat)
-    (cbrPriorityTxConfigListV1650 : Option (Nat × Nat)) : Nat × Nat :=
-  superseding cbrPriorityTxConfigListR16 cbrPriorityTxConfigListV1650
+/-- The minimum and maximum MCS value of an MCS table. -/
+structure McsRange where
+  minimumMcs : Nat
+  maximumMcs : Nat
+  deriving Repr, DecidableEq
 
-/-- The minimum and maximum MCS of the associated MCS table that the UE takes
-from `sl-ParametersAboveThres` and from `sl-ParametersBelowThres`. -/
+/-- The MCS range of the 64QAM table that the UE takes from
+`SL-CBR-PriorityTxConfigList`: the `-r16` one is ignored when `-v1650` has
+one. -/
+@[req "REQ-38331-6.3.5-003"]
+def cbrPriorityMcsRange64Qam (mcsRange64QamCbrPriorityTxConfigListR16 : McsRange)
+    (mcsRange64QamCbrPriorityTxConfigListV1650 : Option McsRange) : McsRange :=
+  superseding mcsRange64QamCbrPriorityTxConfigListR16 mcsRange64QamCbrPriorityTxConfigListV1650
+
+/-- The MCS ranges of the associated MCS table that the UE takes from
+`sl-ParametersAboveThres` and from `sl-ParametersBelowThres`. -/
 @[req "REQ-38331-6.3.5-013"]
-def mcsRangesByCbrThreshold (parametersAboveThresR16 parametersBelowThresR16 : Nat × Nat)
-    (parametersAboveThresV1650 parametersBelowThresV1650 : Option (Nat × Nat)) :
-    (Nat × Nat) × (Nat × Nat) :=
-  (superseding parametersAboveThresR16 parametersAboveThresV1650,
-    superseding parametersBelowThresR16 parametersBelowThresV1650)
+def mcsRangesByCbrThreshold
+    (mcsRangeParametersAboveThresR16 mcsRangeParametersBelowThresR16 : McsRange)
+    (mcsRangeParametersAboveThresV1650 mcsRangeParametersBelowThresV1650 : Option McsRange) :
+    McsRange × McsRange :=
+  (superseding mcsRangeParametersAboveThresR16 mcsRangeParametersAboveThresV1650,
+    superseding mcsRangeParametersBelowThresR16 mcsRangeParametersBelowThresV1650)
 
 /-- The `sl-RLC-BearerConfigIndex` that the UE takes. -/
 @[req "REQ-38331-6.3.5-028"]

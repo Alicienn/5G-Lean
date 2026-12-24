@@ -404,11 +404,12 @@ theorem indicated_keeps_together (s : List (Nat × Nat)) (gs : List (List Nat)) 
 
 /-! ## Application layer measurements (6.3.4) -/
 
-/-- An application layer session that starts in the configured area, or in any
-cell without one, starts the measurement. -/
+/-- `qoe-AreaScope`: an application layer session that starts in the configured
+area, or in any cell without one, starts the application layer measurement. -/
 @[req "REQ-38331-6.3.4-001"]
-def startsInArea (sessionStarts : Bool) (area : Option (List Nat)) (cell : Nat) : Bool :=
-  sessionStarts && area.all (·.contains cell)
+def appLayerMeasurementStarts (appLayerSessionStarts : Bool) (qoeAreaScope : Option (List Nat))
+    (cell : Nat) : Bool :=
+  appLayerSessionStarts && qoeAreaScope.all (·.contains cell)
 
 structure RanVisible where
   playoutDelayForMediaStartup : Bool := false
@@ -416,14 +417,18 @@ structure RanVisible where
 
 structure AppMeas where
   ranVisible : Option RanVisible := none
-  segmentation : Bool := false
   sessionStatus : Option Bool := none
   deriving Repr, DecidableEq
 
-/-- A field needing segmented reports is only configured with that
-capability. -/
-@[req "REQ-38331-6.3.4-003" "REQ-38331-6.3.4-004"]
-def segmentationValid (ueSegments : Bool) (c : AppMeas) : Bool := !c.segmentation || ueSegments
+@[req "REQ-38331-6.3.4-003"]
+def rrcSegAllowedSrb4Valid (rrcSegAllowedSRB4 ueSupportsMeasurementReportAppLayerSegmentation : Bool) :
+    Bool :=
+  !rrcSegAllowedSRB4 || ueSupportsMeasurementReportAppLayerSegmentation
+
+@[req "REQ-38331-6.3.4-004"]
+def rrcSegAllowedSrb5Valid (rrcSegAllowedSRB5 ueSupportsMeasurementReportAppLayerSegmentation : Bool) :
+    Bool :=
+  !rrcSegAllowedSRB5 || ueSupportsMeasurementReportAppLayerSegmentation
 
 structure AppReport where
   ranVisible : Bool
@@ -446,28 +451,69 @@ theorem no_status_when_false (c : AppMeas) (e : Bool) (h : c.sessionStatus = som
 
 /-! ## Area, neighbour and other configuration (6.3.4) -/
 
+/-- `eutra-PresenceAntennaPort1`: the number of cell-specific antenna ports the
+UE may assume at least, for each neighbouring cell. -/
 @[req "REQ-38331-6.3.4-010"]
-def assumedCrsPorts (atLeastTwo : Bool) : Nat := if atLeastTwo then 2 else 1
+def minCrsPortsPerNeighbourCell (presenceAntennaPort1 : Bool) (neighbouringCells : List Nat) :
+    List (Nat × Nat) :=
+  neighbouringCells.map fun cell => (cell, if presenceAntennaPort1 then 2 else 1)
 
+structure SmtcAndGapAssistance where
+  closestReferenceLocations : List Nat
+  deriving Repr, DecidableEq
+
+/-- `closestLocsToReport`: in RRC_CONNECTED the UE indicates that many reference
+locations, closest first, for assisted SMTC and measurement gap configuration. -/
 @[req "REQ-38331-6.3.4-011"]
-def closestLocations (n : Nat) (byDistance : List Nat) : List Nat := byDistance.take n
+def smtcAndGapAssistance (rrcConnected : Bool) (closestLocsToReport : Nat)
+    (referenceLocations : List Nat) (distanceTo : Nat → Nat) : Option SmtcAndGapAssistance :=
+  let byDistance := referenceLocations.mergeSort fun a b => distanceTo a ≤ distanceTo b
+  if rrcConnected then some ⟨byDistance.take closestLocsToReport⟩ else none
 
-/-- UL traffic information is reported for the listed flows of the listed
+structure PduSessionUlTraffic where
+  pduSessionId : Nat
+  qfiToReportUlTrafficInfoList : List Nat
+  deriving Repr, DecidableEq
+
+structure UlTrafficInfo where
+  pduSessionId : Nat
+  qfi : Nat
+  deriving Repr, DecidableEq
+
+/-- UL traffic information is reported for the listed QFIs of the listed PDU
 sessions. -/
 @[req "REQ-38331-6.3.4-012" "REQ-38331-6.3.4-013"]
-def trafficReported (sessions : List (Nat × List Nat)) (session qfi : Nat) : Bool :=
-  sessions.any fun s => s.1 == session && s.2.contains qfi
+def ulTrafficInfoReported (pduSessionsToReportUlTrafficInfoList : List PduSessionUlTraffic) :
+    List UlTrafficInfo :=
+  pduSessionsToReportUlTrafficInfoList.flatMap fun session =>
+    session.qfiToReportUlTrafficInfoList.map fun qfi =>
+      { pduSessionId := session.pduSessionId, qfi := qfi }
 
+/-- `sourceDAPS-FailureReporting`: the SHR for a DAPS handover. -/
 @[req "REQ-38331-6.3.4-014"]
-def shrForDaps (configured handoverOk sourceRlf : Bool) : Bool :=
-  configured && handoverOk && sourceRlf
+def shrForSourceDapsFailure (sourceDapsFailureReporting dapsHandoverCompletedSuccessfully
+    rlfInSourcePCellWhileExecutingDapsHandover : Bool) : Bool :=
+  sourceDapsFailureReporting && dapsHandoverCompletedSuccessfully &&
+    rlfInSourcePCellWhileExecutingDapsHandover
 
-/-- Durations of the visited cell list saturate at 4095 s. -/
-@[req "REQ-38331-6.3.4-015" "REQ-38331-6.3.4-016"]
-def cappedDuration (seconds : Nat) : Nat := min seconds 4095
+/-- `scgActiveDuration` of the visited cell list saturates at 4095 s. -/
+@[req "REQ-38331-6.3.4-015"]
+def scgActiveDuration (durationOfScgActivationSeconds : Nat) : Nat :=
+  min durationOfScgActivationSeconds 4095
 
-theorem duration_fits (s : Nat) : cappedDuration s < 4096 := by
-  unfold cappedDuration
+/-- `timeSpent` of the visited cell list saturates at 4095 s. -/
+@[req "REQ-38331-6.3.4-016"]
+def timeSpent (durationOfStaySeconds : Nat) : Nat := min durationOfStaySeconds 4095
+
+theorem scgActiveDuration_fits (s : Nat) : scgActiveDuration s < 4096 := by
+  unfold scgActiveDuration
   omega
+
+theorem timeSpent_fits (s : Nat) : timeSpent s < 4096 := by
+  unfold timeSpent
+  omega
+
+#guard minCrsPortsPerNeighbourCell true [7] = [(7, 2)]
+#guard smtcAndGapAssistance true 2 [30, 10, 20] id = some { closestReferenceLocations := [10, 20] }
 
 end FiveGLean.TS38331.FieldCaps
