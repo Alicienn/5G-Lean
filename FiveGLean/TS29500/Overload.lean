@@ -258,12 +258,16 @@ def replaceOciForScope (now : Nat) (store : List OverloadRecord) (scope : Contro
     msg.map (fun r => { r with receivedAt := now }) ++ store.filter (fun o => o.scope != scope)
   else store
 
-/-- Clause 6.4.3.4.1: what each node may put in a message. A producer may send one or more
-OCIs in any response or notification; a consumer, SCP or SEPP one. -/
+/-- Clause 6.4.3.4.1: how many OCI headers of its own a node may put in a message of each kind,
+whatever the status code (`none`: no limit, `some 0`: none). A producer may include one or more in
+a service response or a notification request; a consumer one in a notification response or a
+service request; an SCP or SEPP one in any of the four. -/
 @[req "REQ-29500-6.4.3.4.1-001" "REQ-29500-6.4.3.4.1-015" "REQ-29500-6.4.3.4.1-016"]
-def maxOwnOciPerMessage : SbiNode → Option Nat
-  | .producer => none
-  | _ => some 1
+def maxOwnOciPerMessage : SbiNode → LciCarrier → Option Nat
+  | .producer, .serviceResponse | .producer, .notificationRequest => none
+  | .consumer, .notificationResponse | .consumer, .serviceRequest => some 1
+  | .scp, _ | .sepp, _ => some 1
+  | .producer, _ | .consumer, _ => some 0
 
 /-- Clause 6.4.3.4.1: producer scopes (instance, service instance, set, per S-NSSAI/DNN),
 possibly differing between messages. -/
@@ -271,7 +275,7 @@ possibly differing between messages. -/
 def producerOciScope (s : ControlScope) : Bool := producerReportScopes s
 
 /-- Clause 6.4.3.4.1: scopes are independent; a new one leaves the others in force. -/
-@[req "REQ-29500-6.4.3.4.1-007" "REQ-29500-6.4.3.4.1-008"]
+@[req "REQ-29500-6.4.3.4.1-007"]
 theorem storeOci_keeps_other (now : Nat) (s : List OverloadRecord) (r x : OverloadRecord)
     (hx : x ∈ s) (h : x.sameKey r = false) : x ∈ storeOci now s r := by
   unfold storeOci
@@ -281,6 +285,19 @@ theorem storeOci_keeps_other (now : Nat) (s : List OverloadRecord) (r x : Overlo
     · exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hx, by simp [h]⟩)
     · exact hx
   · exact List.mem_cons_of_mem _ hx
+
+/-- Clause 6.4.3.4.1: an OCI with a scope not stored yet, such as an NF instance of a set already
+reported, is stored from now on, and the OCIs of the other scopes stay as they were, so they hold
+until their own validity periods expire. -/
+@[req "REQ-29500-6.4.3.4.1-008"]
+theorem storeOci_latter (now : Nat) (s : List OverloadRecord) (r : OverloadRecord)
+    (h : ∀ y ∈ s, y.sameKey r = false) :
+    storeOci now s r = { r with receivedAt := now } :: s := by
+  have hf : s.find? (·.sameKey r) = none := by
+    rw [List.find?_eq_none]
+    intro y hy
+    simp [h y hy]
+  simp [storeOci, hf]
 
 /-- Valid stored metric for a scope and S-NSSAI/DNN combination (`none`: the whole scope). -/
 def lookupOci (now : Nat) (store : List OverloadRecord) (s : ControlScope)
@@ -361,7 +378,6 @@ def extendedRegistrationTimer (now : Nat) (r : OverloadRecord) (extend : Bool)
 /-! ## Clause 6.4.3.5: enforcement and the Loss algorithm -/
 
 /-- Clause 6.4.3.5.2: number of requests to remove from `n` for a reduction metric. -/
-@[req "REQ-29500-6.4.3.5.2-002"]
 def lossCount (metric n : Nat) : Nat := n * min metric 100 / 100
 
 theorem lossCount_le (m n : Nat) : lossCount m n ≤ n := by
@@ -397,10 +413,11 @@ theorem throttle_length (m : Nat) (r : List PendingRequest) :
   rw [throttle, abated_length, Nat.min_eq_left (lossCount_le _ _)]
 
 /-- Clause 6.4.3.5.1: a redirected request may carry `3gpp-Sbi-Request-Info` marking the
-overload, which the alternative NF may use to accept or refuse it. -/
+overload, which the alternative NF may use (`usesHeader`) to accept it only while that will not
+overload it further (`ownLoad < limit`). -/
 @[req "REQ-29500-6.4.3.5.1-005"]
-def acceptRedirected (markedOverload : Bool) (ownLoad limit : Nat) : Bool :=
-  !markedOverload || decide (ownLoad < limit)
+def acceptRedirected (usesHeader markedOverload : Bool) (ownLoad limit : Nat) : Bool :=
+  !(usesHeader && markedOverload) || decide (ownLoad < limit)
 
 /-- Clause 6.4.3.6.1: the NRF returns the registered OLC-H support. -/
 @[req "REQ-29500-6.4.3.6.1-002"]

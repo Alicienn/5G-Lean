@@ -326,7 +326,6 @@ def requestAccess (cfg : Config) : Access :=
 /-- The S1 mode bit and the S1 UE network capability IE are set for case zl and for
 "mobility registration updating" when the UE is not registered for disaster
 roaming, if the UE supports S1 mode and has not disabled E-UTRA. -/
-@[req "REQ-24501-5.5.1.3.2-004" "REQ-24501-5.5.1.3.2-007"]
 def s1Active (cfg : Config) (ts : List Trigger) : Bool :=
   cfg.base.sup.s1mode && !cfg.base.eutraDisabled
     && ((regType ts == .mobility && !cfg.sit.registeredDisaster) || ts.contains .zl)
@@ -371,7 +370,8 @@ case b". -/
   "REQ-24501-5.5.1.3.2-218" "REQ-24501-5.5.1.3.2-219" "REQ-24501-5.5.1.3.2-221"
   "REQ-24501-5.5.1.3.2-222" "REQ-24501-5.5.1.3.2-223" "REQ-24501-5.5.1.3.2-224"
   "REQ-24501-5.5.1.3.2-225" "REQ-24501-5.5.1.3.2-226" "REQ-24501-5.5.1.3.2-227"
-  "REQ-24501-5.5.1.3.2-228"]
+  "REQ-24501-5.5.1.3.2-228"
+  "REQ-24501-5.5.1.3.2-004" "REQ-24501-5.5.1.3.2-007"]
 def capabilityUpd (cfg : Config) (ts : List Trigger) : Capability :=
   let b := cfg.base
   let s1 := s1Active cfg ts
@@ -421,7 +421,6 @@ def unavailabilityWithoutStart (cfg : Config) (ts : List Trigger) : Bool :=
 /-- The UE requests the release of the NAS signalling connection: the MUSIM UE
 requests the network to release it, or the UE in 5GMM-IDLE mode requests the release
 to remove the paging restriction. -/
-@[req "REQ-24501-5.5.1.3.2-155"]
 def releaseRequested (cfg : Config) : Bool :=
   cfg.sit.networkSupportsRelease && (cfg.sit.musimRelease || (cfg.sit.idle && cfg.sit.releaseToRemoveRestriction))
 
@@ -452,8 +451,9 @@ structure UpdateTypeIe where
 NG-RAN-RCU "UE radio capability update needed") and for other reasons; the SMS
 requested bit follows the need for SMS over NAS in case l (also when no longer
 required: bit not set) and is otherwise the value of the last request. -/
-@[req "REQ-24501-5.5.1.3.2-030" "REQ-24501-5.5.1.3.2-031" "REQ-24501-5.5.1.3.2-032"
-  "REQ-24501-5.5.1.3.2-127" "REQ-24501-5.5.1.3.2-130" "REQ-24501-8.2.6.20-003"]
+@[req "REQ-24501-5.5.1.3.2-030" "REQ-24501-5.5.1.3.2-031"
+  "REQ-24501-5.5.1.3.2-032" "REQ-24501-5.5.1.3.2-127"
+  "REQ-24501-8.2.6.20-003"]
 def updateTypeIe (cfg : Config) : Option UpdateTypeIe :=
   let ts := cfg.sit.triggers
   let rcu := ts.contains .n
@@ -467,7 +467,6 @@ def updateTypeIe (cfg : Config) : Option UpdateTypeIe :=
 /-- The Uplink data status IE is excluded: case b alone, the release of the NAS
 signalling connection (MUSIM or paging restriction removal), a pending emergency
 services fallback, and the unavailability information without start. -/
-@[req "REQ-24501-5.5.1.3.2-067" "REQ-24501-5.5.1.3.2-156" "REQ-24501-5.5.1.3.2-171"]
 def uplinkExcluded (cfg : Config) (ts : List Trigger) : Bool :=
   onlyB ts || cfg.sit.musimRelease || releaseRequested cfg
     || cfg.sit.esFallbackRequest || unavailabilityWithoutStart cfg ts
@@ -491,7 +490,9 @@ and f those whose user-plane resources were active; for case zp the sessions to
 switch. Not for control plane only sessions, other accesses, sessions that are not
 usable here, in a non-allowed area (except for emergency services or high priority
 access), nor in the excluded situations. -/
-@[req "REQ-24501-5.5.1.3.2-211"]
+@[req "REQ-24501-5.5.1.3.2-211"
+  "REQ-24501-5.5.1.3.2-067" "REQ-24501-5.5.1.3.2-156"
+  "REQ-24501-5.5.1.3.2-171"]
 def uplinkDataStatus (cfg : Config) : Option (List Nat) :=
   let ts := cfg.sit.triggers
   if uplinkExcluded cfg ts then none else
@@ -558,7 +559,6 @@ def nbN1NssaiCases : List Trigger := [.a, .c, .e, .i, .s, .t, .w, .x]
 /-- The S-NSSAIs applicable in the current PLMN or SNPN of each active PDU session and,
 at an inter-system change from S1 mode to N1 mode in single-registration mode, of each
 PDN connection to transfer. -/
-@[req "REQ-24501-5.5.1.3.2-092" "REQ-24501-5.5.1.3.2-093"]
 def transferSnssais (s : Situation) : List Bytes :=
   (s.pduSessions.filter (·.active)).filterMap (·.snssai)
     ++ (if s.singleRegistration && s.s1ToN1 then s.pdnConnections.filterMap (·.snssai) else [])
@@ -586,7 +586,8 @@ is included. -/
   "REQ-24501-5.5.1.3.2-105"
   "REQ-24501-5.5.1.3.2-108" "REQ-24501-5.5.1.3.2-109" "REQ-24501-5.5.1.3.2-110"
   "REQ-24501-5.5.1.3.2-111" "REQ-24501-5.5.1.3.2-112"
- ]
+ 
+  "REQ-24501-5.5.1.3.2-092" "REQ-24501-5.5.1.3.2-093"]
 def requestedNssaiUpd (cfg : Config) (ts : List Trigger) : Option (List Snssai) × Option Bool :=
   let n := cfg.base.nssai
   let sit := cfg.sit
@@ -616,8 +617,8 @@ derived from the IMSI, and, without S-NSSAI applicable in the current PLMN or SN
 HPLMN S-NSSAIs of each PDN connection (inter-system change to a visited PLMN) or active
 PDU session (N1 mode to N1 mode in a visited PLMN). The sum with the requested NSSAI is
 at most eight. -/
-@[req "REQ-24501-5.5.1.3.2-082" "REQ-24501-5.5.1.3.2-083" "REQ-24501-5.5.1.3.2-084"
-  "REQ-24501-5.5.1.3.2-095" "REQ-24501-5.5.1.3.2-096" "REQ-24501-8.2.6.28-001"]
+@[req "REQ-24501-5.5.1.3.2-084" "REQ-24501-5.5.1.3.2-095"
+  "REQ-24501-5.5.1.3.2-096" "REQ-24501-8.2.6.28-001"]
 def requestedMappedNssaiUpd (cfg : Config) (ts : List Trigger) : Option (List Bytes) :=
   let sit := cfg.sit
   let n := cfg.base.nssai
@@ -650,8 +651,9 @@ non-cleartext IEs, and, without a valid 5G NAS security context, not included (t
 entire message is then in the SECURITY MODE COMPLETE message); after an
 inter-system change in 5GMM-CONNECTED mode with non-cleartext IEs it is ciphered
 with the mapped context. -/
-@[req "REQ-24501-5.5.1.3.2-157" "REQ-24501-5.5.1.3.2-162" "REQ-24501-5.5.1.3.2-164"
-  "REQ-24501-5.5.1.3.2-165" "REQ-24501-5.5.1.3.2-166" "REQ-24501-5.5.1.3.2-167"]
+@[req "REQ-24501-5.5.1.3.2-157" "REQ-24501-5.5.1.3.2-162"
+  "REQ-24501-5.5.1.3.2-164" "REQ-24501-5.5.1.3.2-165"
+  "REQ-24501-5.5.1.3.2-167"]
 def nasContainer (cfg : Config) (u : UeMm) : NasContainer :=
   let ctx := (u.acc cfg.base.access).store.current.isSome
   if !cfg.base.needsNonCleartextIes then .absent
@@ -661,7 +663,6 @@ def nasContainer (cfg : Config) (u : UeMm) : NasContainer :=
 /-- The NAS message container IE of the SECURITY MODE COMPLETE message: the entire
 REGISTRATION REQUEST (`request` is its encoding) when no valid 5G NAS security
 context exists. -/
-@[req "REQ-24501-5.5.1.3.2-158"]
 def smCompleteContainer (cfg : Config) (u : UeMm) (request : Bytes) : Option Bytes :=
   Reg.Request.smCompleteContainer cfg.base u request
 
@@ -748,7 +749,7 @@ def cipherKeyRequestedUpd (cfg : Config) (ts : List Trigger) : Option Bool :=
 single-registration mode, the network-assigned one, or the manufacturer-assigned
 one if none is network-assigned; for case n the applicable one for the new
 configuration. Only if RACS is supported and not in NB-N1 mode. -/
-@[req "REQ-24501-5.5.1.3.2-128" "REQ-24501-5.5.1.3.2-139" "REQ-24501-5.5.1.3.2-140"]
+@[req "REQ-24501-5.5.1.3.2-139" "REQ-24501-5.5.1.3.2-140"]
 def radioCapabilityId (cfg : Config) (ts : List Trigger) (cap : Capability) : Option Bytes :=
   if !cap.racs then none
   else if ts.contains .n then cfg.sit.newRadioCapabilityId
@@ -775,7 +776,8 @@ def unavailabilityIe (cfg : Config) (ts : List Trigger) : Option UnavailabilityI
   "REQ-24501-5.5.1.3.2-155" "REQ-24501-5.5.1.3.2-175" "REQ-24501-5.5.1.3.2-176"
   "REQ-24501-5.5.1.3.2-177" "REQ-24501-5.5.1.3.2-208" "REQ-24501-5.5.1.3.2-212"
   "REQ-24501-8.2.6.16-001" "REQ-24501-8.2.6.23-001" "REQ-24501-8.2.6.34-001"
-  "REQ-24501-8.2.6.41-001"]
+  "REQ-24501-8.2.6.41-001"
+  "REQ-24501-5.5.1.3.2-155"]
 def requestOf (cfg : Config) (u : UeMm) : UpdateRequest :=
   let ts := cfg.sit.triggers
   let sel := selectIdentityUpd cfg u

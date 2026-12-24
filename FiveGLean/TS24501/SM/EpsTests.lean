@@ -169,6 +169,12 @@ private def cause (r : Result) : Option Nat := r.cause.map (·.value.toNat)
 -- flow description of another bearer in the activation: #84
 #guard (flowEbiCheck ctxDef ⟨.create, 9, some 6, false, false⟩).cause = some causeSynQos
 #guard (flowEbiCheck ctxDef ⟨.create, 9, none, false, false⟩).cause = none
+-- a flow description with the bearer's identity, or none, is stored for the bearer
+#guard (validate .first ctxDef ⟨[], []⟩ [.flow ⟨.create, 9, none, false, false⟩]).store.flows =
+  [⟨9, 5⟩]
+-- with another bearer's identity nothing is stored and the message is answered with #84
+#guard cause (validate .first ctxDef ⟨[], []⟩ [.flow ⟨.create, 9, some 6, false, false⟩]) = some 84
+#guard (validate .first ctxDef ⟨[], []⟩ [.flow ⟨.create, 9, some 6, false, false⟩]).store.flows = []
 -- activation: a non-create operation on the default rule: #83; on a non-default rule: deleted
 #guard cause (validate .first ctxDef st [.rule (rin .modifyKeep 2 true 255 [])]) = some 83
 #guard (verdict ctxDef st (.rule (rin .modifyKeep 1 false 10 []))).act = .deleteRule

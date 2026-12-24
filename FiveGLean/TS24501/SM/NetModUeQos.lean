@@ -10,8 +10,9 @@ The UE processes the QoS rules sequentially and checks the QoS rules and QoS flo
 for semantic errors in QoS operations (a1 to a18), syntactical errors in QoS operations (b1 to
 b8), semantic errors in packet filters (c1) and syntactical errors in packet filters (d1, d2).
 The reaction (`Reac`) is a rejection of the command (PDU SESSION MODIFICATION COMMAND REJECT), a
-release of the PDU session (PDU SESSION RELEASE REQUEST), or, after the PDU SESSION MODIFICATION
-COMPLETE, a PDU SESSION MODIFICATION REQUEST that deletes the erroneous item; an inconsistency
+release of the PDU session (PDU SESSION RELEASE REQUEST, at once or after the PDU SESSION
+MODIFICATION COMPLETE), or, after that COMPLETE, a PDU SESSION MODIFICATION REQUEST that deletes
+the erroneous item; an inconsistency
 that is resolved without diagnosing an error gives no reaction.
 
 The properties that depend on the coding of the IEs are parameters of `QCtx` (as for clause
@@ -60,6 +61,8 @@ inductive Reac where
   | clearDefaultFilters (cause : Nat)
   /-- ... deleting the QoS flow description and its QoS rules. -/
   | deleteFlowAndRules (qfi : Nat) (cause : Nat)
+  /-- After the COMPLETE: PDU SESSION RELEASE REQUEST with the cause. -/
+  | releaseAfterCompletion (cause : Nat)
   deriving DecidableEq, Repr
 
 def Reac.isTerminal : Reac → Bool
@@ -68,7 +71,12 @@ def Reac.isTerminal : Reac → Bool
 
 def Reac.cause : Reac → Nat
   | .reject c | .release c | .deleteRule _ c | .deleteFlow _ c | .clearDefaultFilters c
-  | .deleteFlowAndRules _ c => c
+  | .deleteFlowAndRules _ c | .releaseAfterCompletion c => c
+
+/-- The cause of a release of the PDU session that follows the completion of the modification. -/
+def Reac.releaseCause? : Reac → Option Nat
+  | .releaseAfterCompletion c => some c
+  | _ => none
 
 namespace Q
 
@@ -184,7 +192,8 @@ def ruleReaction (cur : List QosRule) (otherValid : Bool) (r : QosRule) : QErr �
   | .b6 => some (.clearDefaultFilters 84)
   | .b7 =>
     if !otherValid then some (.reject 84)
-    else if r.dqr then some (.release 84) else some (.deleteRule r.qri.toNat 84)
+    else if r.dqr then some (.releaseAfterCompletion 84)
+    else some (.deleteRule r.qri.toNat 84)
   | .b1 | .b2 | .b5 | .b8 => some (.reject 84)
   | .c1 => some (.reject 44)
   | .d1 => if Q.hasDup (Q.pfIds r) then some (.reject 45) else none
@@ -233,7 +242,8 @@ def reactions (c : QCtx) (rules : List QosRule) (flows : List QosFlowDescription
   ruleReacs ++ flowReacs
 
 /-- The overall result: the first terminal reaction decides (rejection or release); otherwise the
-command is accepted and the deletions are requested after the COMPLETE. -/
+command is accepted, and the deletions or a deferred release are requested after the
+COMPLETE. -/
 inductive Verdict where
   | reject (cause : Nat)
   | release (cause : Nat)
@@ -253,6 +263,7 @@ def qosVerdict (c : QCtx) (rules : List QosRule) (flows : List QosFlowDescriptio
 QoS rules (and optionally mapped EPS bearer contexts): its 5GSM cause is always included and is one
 of the causes the clause allows (the UE's choice, the first is taken). -/
 def deletionRequestCause (rs : List Reac) (epsCauses : List Nat) : Option Nat :=
-  combinedCause (((rs.filter fun r => !r.isTerminal).map Reac.cause) ++ epsCauses)
+  combinedCause (((rs.filter fun r => !r.isTerminal && r.releaseCause?.isNone).map Reac.cause)
+    ++ epsCauses)
 
 end FiveGLean.TS24501.SM.NetMod

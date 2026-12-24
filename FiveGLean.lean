@@ -1446,6 +1446,7 @@ import FiveGLean.TS24501.MM.RegNssaiClauses
 import FiveGLean.TS24501.MM.RejectTaiClauses
 import FiveGLean.TS24501.MM.AcceptNssaiClauses
 import FiveGLean.TS24501.MM.AcceptClauses
+import FiveGLean.TS24501.MM.SnpnClauses
 import FiveGLean.TS24501.MM.RejectContent
 import FiveGLean.TS24501.MM.RegRequest
 import FiveGLean.TS24501.MM.RegAmf
@@ -1461,6 +1462,7 @@ import FiveGLean.TS24501.MM.RegRejectTests
 import FiveGLean.TS24501.MM.UpdCore
 import FiveGLean.TS24501.MM.UpdProofs
 import FiveGLean.TS24501.MM.UpdRequest
+import FiveGLean.TS24501.MM.UpdRequestClauses
 import FiveGLean.TS24501.MM.UpdAmf
 import FiveGLean.TS24501.MM.UpdRequestProofs
 import FiveGLean.TS24501.MM.UpdRequestTests

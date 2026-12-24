@@ -2661,7 +2661,6 @@ theorem pduEst_trigger_ue_installed_app (trigger : PduEstDeviceTrigger)
   · cases h
 
 /-- Clause 4.3.2.2.1: UE integrity protection max data rate is independent of access type. -/
-@[req "REQ-23502-4.3.2.2.1-002"]
 theorem pduEst_ue_integrity_rate_access_indep (ue : PduEstUeContext) (a1 a2 : Access) :
     pduEstUeIntegrityRate ue a1 = pduEstUeIntegrityRate ue a2 := rfl
 

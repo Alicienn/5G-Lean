@@ -524,12 +524,6 @@ subscriber data is stored unconditionally; for #36 only with credentials holder
 or equivalent SNPN support): the list for localized services or onboarding services if that
 applies, the list with the GINs for the selected entry if the UE supports
 credentials from a credentials holder, and the localized list if enabled. -/
-@[req "REQ-24501-5.5.1.2.5-131" "REQ-24501-5.5.1.2.5-132" "REQ-24501-5.5.1.2.5-177"
-  "REQ-24501-5.5.1.2.5-178" "REQ-24501-5.5.1.2.5-185" "REQ-24501-5.5.1.2.5-186"
-  "REQ-24501-5.5.1.3.5-158" "REQ-24501-5.5.1.3.5-159" "REQ-24501-5.5.1.3.5-211"
-  "REQ-24501-5.5.1.3.5-212" "REQ-24501-5.5.1.3.5-219" "REQ-24501-5.5.1.3.5-220"
-  "REQ-24501-5.5.2.3.2-125" "REQ-24501-5.5.2.3.2-126" "REQ-24501-5.5.2.3.2-156"
-  "REQ-24501-5.5.2.3.2-157" "REQ-24501-5.5.2.3.2-162" "REQ-24501-5.5.2.3.2-163"]
 def snpnForbid (cfg : Config) (f : RejectFacts) (u : UeMm) (perm : Bool) (accs : List Access) (entryAlways : Bool := false) : List UeAction :=
   let base := if perm then ForbiddenList.snpnPermanent else .snpnTemporary
   let loc := if perm then ForbiddenList.snpnPermanentLocalized else .snpnTemporaryLocalized

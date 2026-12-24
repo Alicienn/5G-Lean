@@ -166,9 +166,10 @@ inductive Out where
   | barUntilDeregistered
   deriving DecidableEq, Repr
 
-/-- The UE's reaction to a failure of an emergency PDU session establishment. -/
+/-- The UE's reaction to a failure of an emergency PDU session establishment. Informing the upper
+layers and de-registering are both "may": `nothing` is the choice of neither. -/
 inductive EmergencyReaction where
-  | inform | deregister
+  | inform | deregister | nothing
   deriving DecidableEq, Repr
 
 /-- The choices and parameters of the UE. -/
@@ -187,6 +188,7 @@ def emergencyOut (c : Cfg) : List Out :=
   match c.emergency with
   | .inform => [.informUpperLayers]
   | .deregister => [.deregisterAndRegisterEmergency]
+  | .nothing => []
 
 /-- End the procedure: stop T3580, clear the pending state. -/
 def finish (s : St) : St := { s with pending := none }
