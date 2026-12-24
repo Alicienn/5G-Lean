@@ -1046,7 +1046,7 @@ def ssc3MultiEarlyAfCheck (s : Ssc3MultiState) (resp : SscAfResponse) : Ssc3Mult
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
 
 /-- On a negative notification response from the AF, the SMF may stop the procedure. -/
-@[req "REQ-23502-4.3.5.2-002"]
+@[req "REQ-23502-4.3.5.2-002" "REQ-23502-4.3.5.2-005"]
 def ssc3MultiSmfMayStop (s : Ssc3MultiState) (resp : SscAfResponse) (stops : Bool) :
     Ssc3MultiState :=
   if sscAfStops resp && stops then { s with phase := .stoppedByAf } else s
@@ -1059,19 +1059,28 @@ def ssc3MultiUeMayEstablish (s : Ssc3MultiState) (ueDecides : Bool) : Bool :=
 
 /-- Step 4: SMF instruction to PSA2 to buffer uplink data when AF Coordination Information
 includes an uplink buffering indication. -/
-@[req "REQ-23502-4.3.5.2-004"]
 def ssc3MultiPsa2Buffer (s : Ssc3MultiState) (ulBufferingRequested : Bool) : Ssc3MultiState :=
   if ulBufferingRequested then { s with psa2Buffering := true } else s
 
+/-- If the AF Coordination Information carries a notification correlation id associated with
+"uplink buffering", the SMF may also indicate PSA2 to buffer the uplink data of that id. -/
+@[req "REQ-23502-4.3.5.2-004"]
+def ssc3MultiSmfMayBuffer (bufferingCorrelationId : Option Nat) (indicates : Bool) : Option Nat :=
+  if indicates then bufferingCorrelationId else none
+
 /-- Step 4: check late AF notification response; negative allows stopping the procedure. -/
-@[req "REQ-23502-4.3.5.2-005"]
 def ssc3MultiLateAfCheck (s : Ssc3MultiState) (resp : SscAfResponse) : Ssc3MultiState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
 
 /-- Step 4: SMF instruction to PSA2 to stop buffering and start forwarding uplink data. -/
-@[req "REQ-23502-4.3.5.2-006"]
 def ssc3MultiPsa2Flush (s : Ssc3MultiState) : Ssc3MultiState :=
   { s with psa2Buffering := false }
+
+/-- The SMF may also indicate PSA2 to stop buffering and start forwarding uplink data; the result
+says whether PSA2 still buffers. -/
+@[req "REQ-23502-4.3.5.2-006" "REQ-23502-4.3.5.6-005" "REQ-23502-4.3.5.6-007"]
+def sscSmfMayStopBuffering (indicates buffering : Bool) : Bool :=
+  if indicates then false else buffering
 
 /-- Step 5: after the new PDU Session is established, the UE routes all new traffic over
 the new session's IP address/prefix and optionally moves existing flows. -/
@@ -1167,7 +1176,6 @@ structure SscBpCandidate where
   deriving DecidableEq, Repr
 
 /-- Select the Branching Point UPF minimizing the combined distance to UPF1 and UPF2. -/
-@[req "REQ-23502-4.3.5.3-002"]
 def ssc3MhSelectBp (candidates : List SscBpCandidate) : Option SscBpCandidate :=
   candidates.foldl
     (fun best c =>
@@ -1176,6 +1184,14 @@ def ssc3MhSelectBp (candidates : List SscBpCandidate) : Option SscBpCandidate :=
       | some b =>
         if c.distToUpf1 + c.distToUpf2 < b.distToUpf1 + b.distToUpf2 then some c else some b)
     none
+
+/-- The selection of the Branching Point UPF may consider the locations of UPF1 and UPF2; `other`
+is a selection that does not. -/
+@[req "REQ-23502-4.3.5.3-002"]
+def ssc3MhSelectBpMayConsider (considers : Bool)
+    (other : List SscBpCandidate → Option SscBpCandidate) (candidates : List SscBpCandidate) :
+    Option SscBpCandidate :=
+  if considers then ssc3MhSelectBp candidates else other candidates
 
 /-- Phases of IPv6 multi-homed SSC mode 3 anchor change. -/
 inductive Ssc3MhPhase where
@@ -1211,9 +1227,20 @@ structure Ssc3MhState where
   deriving DecidableEq, Repr
 
 /-- Step 2: check early AF notification response; negative allows stopping the procedure. -/
-@[req "REQ-23502-4.3.5.3-001"]
 def ssc3MhEarlyAfCheck (s : Ssc3MhState) (resp : SscAfResponse) : Ssc3MhState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
+
+/-- On a negative response of the AF to the early notification, the SMF may stop the
+procedure. -/
+@[req "REQ-23502-4.3.5.3-001" "REQ-23502-4.3.5.4-001" "REQ-23502-4.3.5.6-002"]
+def sscSmfMayStopOnEarlyAf (resp : SscAfResponse) (stops : Bool) : Bool :=
+  sscAfStops resp && stops
+
+/-- On a negative response of the AF to the late notification, the SMF may stop the procedure. -/
+@[req "REQ-23502-4.3.5.3-004" "REQ-23502-4.3.5.4-004" "REQ-23502-4.3.5.6-004"
+  "REQ-23502-4.3.5.6-006"]
+def sscSmfMayStopOnLateAf (resp : SscAfResponse) (stops : Bool) : Bool :=
+  sscAfStops resp && stops
 
 /-- Steps 5-6: SMF may instruct local PSA2 to buffer uplink data. -/
 @[req "REQ-23502-4.3.5.3-003"]
@@ -1221,7 +1248,6 @@ def ssc3MhPsa2Buffer (s : Ssc3MhState) (buffer : Bool) : Ssc3MhState :=
   if buffer then { s with psa2Buffering := true } else s
 
 /-- Steps 10-11: check late AF notification response; negative allows stopping. -/
-@[req "REQ-23502-4.3.5.3-004"]
 def ssc3MhLateAfCheck (s : Ssc3MhState) (resp : SscAfResponse) : Ssc3MhState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
 
@@ -1354,7 +1380,6 @@ structure SscAddPsaState where
   deriving DecidableEq, Repr
 
 /-- Step 2: check early AF notification response before configuring PSA2. -/
-@[req "REQ-23502-4.3.5.4-001"]
 def sscAddPsaEarlyAf (s : SscAddPsaState) (resp : SscAfResponse) : SscAddPsaState :=
   if sscAfStops resp then { s with stopped := true } else s
 
@@ -1374,7 +1399,6 @@ def sscAddPsaInstallFilters (s : SscAddPsaState) (bpId : RelUpfId)
       filters := [⟨1, s.psa1, some ulClTrafficPsa1⟩, ⟨2, s.psa2, some ulClTrafficPsa2⟩] }
 
 /-- Step 3: late AF notification response before configuring the UL CL. -/
-@[req "REQ-23502-4.3.5.4-004"]
 def sscAddPsaLateAfUlCl (s : SscAddPsaState) (resp : SscAfResponse) : SscAddPsaState :=
   if s.mode == .ulCl && sscAfStops resp then { s with stopped := true } else s
 
@@ -1458,7 +1482,6 @@ structure SscChangeAddPsaState where
 def sscChangeAddPsaDecide (benefit afRequest : Bool) : Bool := benefit || afRequest
 
 /-- Step 2: check early AF notification response before configuring PSA2. -/
-@[req "REQ-23502-4.3.5.6-002"]
 def sscChangeAddPsaEarlyAf (s : SscChangeAddPsaState) (resp : SscAfResponse) :
     SscChangeAddPsaState :=
   if sscAfStops resp then { s with stopped := true } else s
@@ -1469,24 +1492,20 @@ def sscChangeAddPsaPsa2Buffer (s : SscChangeAddPsaState) (buf : Bool) : SscChang
   { s with psa2 := { s.psa2 with bufferingUl := buf } }
 
 /-- Step 3a: check late AF notification response in the UL CL case. -/
-@[req "REQ-23502-4.3.5.6-004"]
 def sscChangeAddPsaLateAfUlCl (s : SscChangeAddPsaState) (resp : SscAfResponse) :
     SscChangeAddPsaState :=
   if s.mode == .ulCl && sscAfStops resp then { s with stopped := true } else s
 
 /-- Step 3c: stop buffering and start forwarding uplink data at PSA2 (UL CL). -/
-@[req "REQ-23502-4.3.5.6-005"]
 def sscChangeAddPsaFlushUlCl (s : SscChangeAddPsaState) : SscChangeAddPsaState :=
   { s with psa2 := { s.psa2 with bufferingUl := false } }
 
 /-- Step 4: check late AF notification response in the IPv6 multi-homing case. -/
-@[req "REQ-23502-4.3.5.6-006"]
 def sscChangeAddPsaLateAfMh (s : SscChangeAddPsaState) (resp : SscAfResponse) :
     SscChangeAddPsaState :=
   if s.mode == .ipv6MultiHoming && sscAfStops resp then { s with stopped := true } else s
 
 /-- Step 4: stop buffering and start forwarding uplink data at PSA2 (IPv6 multi-homing). -/
-@[req "REQ-23502-4.3.5.6-007"]
 def sscChangeAddPsaFlushMh (s : SscChangeAddPsaState) : SscChangeAddPsaState :=
   { s with psa2 := { s.psa2 with bufferingUl := false } }
 
