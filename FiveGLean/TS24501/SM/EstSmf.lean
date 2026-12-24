@@ -129,7 +129,6 @@ structure Policy where
   deriving Inhabited
 
 /-- The selected PDU session type and the 5GSM cause of the ACCEPT (clause 6.4.1.3). -/
-@[req "REQ-24501-6.4.1.3-028" "REQ-24501-6.4.1.3-029"]
 def selectType (req : Option PduSessionType) (pol : Policy) : PduSessionType × Option Cause5GSM :=
   match req with
   | some .ipv4v6 =>
@@ -152,8 +151,6 @@ theorem clampSsc_no_mode3 (ty : PduSessionType) (m : SscMode)
 /-- The selected SSC mode (clause 6.4.1.3): "SSC mode 1" for an emergency PDU session; the requested
 mode if the SMF accepts it, otherwise the default mode; for "Ethernet" and "Unstructured" only
 "SSC mode 1" or "SSC mode 2". -/
-@[req "REQ-24501-6.4.1.3-018" "REQ-24501-6.4.1.3-019" "REQ-24501-6.4.1.3-020"
-  "REQ-24501-6.4.1.3-021" "REQ-24501-6.4.1.3-022"]
 def selectSsc (emergency : Bool) (ty : PduSessionType) (req : Option SscMode) (pol : Policy) : SscMode :=
   if emergency then .mode1
   else
@@ -162,7 +159,6 @@ def selectSsc (emergency : Bool) (ty : PduSessionType) (req : Option SscMode) (p
       | none => pol.defaultSsc)
 
 /-- The PDU address IE of the selected type. -/
-@[req "REQ-24501-6.4.1.3-030" "REQ-24501-6.4.1.3-031" "REQ-24501-6.4.1.3-032" "REQ-24501-6.4.1.3-033"]
 def address (ty : PduSessionType) (pol : Policy) (wagf : Bool) : Option PduAddress :=
   let ll := if wagf then pol.smfLinkLocal else none
   match ty with
@@ -323,6 +319,101 @@ theorem selectSsc_no_mode3 (e : Bool) (ty : PduSessionType) (r : Option SscMode)
   cases e
   · exact clampSsc_no_mode3 ty _ ht
   · simp
+
+/-- The selected type, the cause, the SSC mode and the PDU address of the ACCEPT sent. -/
+theorem smfAccept_selected {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a) :
+    a.pduType = (selectType v.sessionType pol).1 ∧ a.cause = (selectType v.sessionType pol).2 ∧
+    a.ssc = selectSsc (v.requestType == .initialEmergencyRequest ||
+      v.requestType == .existingEmergencyPduSession) a.pduType v.sscMode pol ∧
+    a.pduAddress = address a.pduType pol wagf := by
+  unfold smfAccept at h
+  simp only at h
+  split at h
+  · simp only [Option.some.injEq] at h
+    subst h
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  · simp at h
+
+/-- The ACCEPT of a non-emergency PDU session carries the received SSC mode when the SMF accepts
+it, and the default SSC mode of the subscription or of the SMF configuration when the request has
+none, as far as the PDU session type allows that mode. -/
+@[req "REQ-24501-6.4.1.3-018" "REQ-24501-6.4.1.3-019"]
+theorem smfAccept_sscRequested {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a)
+    (h1 : v.requestType ≠ .initialEmergencyRequest)
+    (h2 : v.requestType ≠ .existingEmergencyPduSession) :
+    (∀ m, v.sscMode = some m → pol.acceptsSsc m = true → clampSsc a.pduType m = m → a.ssc = m) ∧
+    (v.sscMode = none → clampSsc a.pduType pol.defaultSsc = pol.defaultSsc →
+      a.ssc = pol.defaultSsc) := by
+  obtain ⟨_, _, hs, _⟩ := smfAccept_selected h
+  have he : (v.requestType == .initialEmergencyRequest ||
+      v.requestType == .existingEmergencyPduSession) = false := by simp [h1, h2]
+  rw [he] at hs
+  refine ⟨fun m hm ha hc => ?_, fun hm hc => ?_⟩
+  · rw [hs]; simp [selectSsc, hm, ha, hc]
+  · rw [hs]; simp [selectSsc, hm, hc]
+
+/-- The selected SSC mode of the ACCEPT: "SSC mode 1" for an emergency PDU session, "SSC mode 1"
+or "SSC mode 2" for "Ethernet" and "Unstructured", any of the three modes for the IP types of a
+non-emergency PDU session. -/
+@[req "REQ-24501-6.4.1.3-020" "REQ-24501-6.4.1.3-021" "REQ-24501-6.4.1.3-022"]
+theorem smfAccept_sscValues {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a) :
+    (v.requestType = .initialEmergencyRequest ∨ v.requestType = .existingEmergencyPduSession →
+      a.ssc = .mode1) ∧
+    (a.pduType = .ethernet ∨ a.pduType = .unstructured → a.ssc = .mode1 ∨ a.ssc = .mode2) ∧
+    (v.requestType ≠ .initialEmergencyRequest → v.requestType ≠ .existingEmergencyPduSession →
+      a.pduType = .ipv4 ∨ a.pduType = .ipv6 ∨ a.pduType = .ipv4v6 →
+      (a.ssc = .mode1 ∨ a.ssc = .mode2 ∨ a.ssc = .mode3) ∧
+      (∀ m, v.sscMode = some m → pol.acceptsSsc m = true → a.ssc = m)) := by
+  have hr := smfAccept_sscRequested h
+  obtain ⟨_, _, hs, _⟩ := smfAccept_selected h
+  refine ⟨fun he => ?_, fun ht => ?_, fun h1 h2 ht => ⟨?_, fun m hm ha => ?_⟩⟩
+  · rw [hs]
+    have : (v.requestType == .initialEmergencyRequest ||
+        v.requestType == .existingEmergencyPduSession) = true := by
+      rcases he with he | he <;> simp [he]
+    rw [this]; simp [selectSsc]
+  · have hn := selectSsc_no_mode3 (v.requestType == .initialEmergencyRequest ||
+      v.requestType == .existingEmergencyPduSession) a.pduType v.sscMode pol ht
+    rw [← hs] at hn
+    cases hm : a.ssc
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+    · exact absurd hm hn
+  · cases a.ssc <;> simp
+  · refine (hr h1 h2).1 m hm ha ?_
+    rcases ht with ht | ht | ht <;> rw [ht] <;> cases m <;> rfl
+
+/-- A request for "IPv4v6" is answered with "IPv4", "IPv6" or "IPv4v6"; when the DNN is limited to
+one IP version, the ACCEPT carries the 5GSM cause #50 or #51. -/
+@[req "REQ-24501-6.4.1.3-028" "REQ-24501-6.4.1.3-029"]
+theorem smfAccept_type {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a) (hr : v.sessionType = some .ipv4v6) :
+    (a.pduType = .ipv4 ∨ a.pduType = .ipv6 ∨ a.pduType = .ipv4v6) ∧
+    (pol.limit = some .ipv4 → a.pduType = .ipv4 ∧ a.cause = some ⟨50⟩) ∧
+    (pol.limit = some .ipv6 → a.pduType = .ipv6 ∧ a.cause = some ⟨51⟩) := by
+  obtain ⟨ht, hc, _, _⟩ := smfAccept_selected h
+  rw [hr] at ht hc
+  refine ⟨ht ▸ selectType_v4v6 pol, fun hl => ?_, fun hl => ?_⟩
+  · rw [ht, hc, selectType_limit4 pol hl]; exact ⟨rfl, rfl⟩
+  · rw [ht, hc, selectType_limit6 pol hl]; exact ⟨rfl, rfl⟩
+
+/-- The PDU address IE of the ACCEPT has the addresses of the selected type; for a PDU session of
+the W-AGF acting on behalf of the FN-RG with IPv6, it also has the SMF's IPv6 link local
+address. -/
+@[req "REQ-24501-6.4.1.3-030" "REQ-24501-6.4.1.3-031" "REQ-24501-6.4.1.3-032"
+  "REQ-24501-6.4.1.3-033"]
+theorem smfAccept_address {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a) :
+    (a.pduType = .ipv4 → a.pduAddress = some ⟨.ipv4 pol.ipv4, none⟩) ∧
+    (a.pduType = .ipv6 → a.pduAddress =
+      some ⟨.ipv6 pol.interfaceId, if wagf then pol.smfLinkLocal else none⟩) ∧
+    (a.pduType = .ipv4v6 → a.pduAddress =
+      some ⟨.ipv4v6 pol.interfaceId pol.ipv4, if wagf then pol.smfLinkLocal else none⟩) := by
+  obtain ⟨_, _, _, ha⟩ := smfAccept_selected h
+  refine ⟨fun ht => ?_, fun ht => ?_, fun ht => ?_⟩ <;> rw [ha, ht] <;> rfl
 
 /-- The PDU address IE has the shape of the selected type. -/
 theorem address_ipv4 (pol : Policy) (w : Bool) : address .ipv4 pol w = some ⟨.ipv4 pol.ipv4, none⟩ := rfl
