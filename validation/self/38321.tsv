@@ -7,6 +7,8 @@ self	38321-065e06df-0afa00.f.c	REQ-38321-5.3.1-012	FiveGLean.TS38321.onConfigure
 self	38321-065e06df-0afa00.f.c	REQ-38321-5.3.1-013	FiveGLean.TS38321.onConfiguredAssignment
 self	38321-065e06df-0afa00.f.c	REQ-38321-5.4.4-037	FiveGLean.TS38321.mayStopRaForBfrScell
 self	38321-065e06df-0afa00.f.c	REQ-38321-5.4.4-038	FiveGLean.TS38321.mayStopRaForBfrScell
+self	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.9-035	FiveGLean.TS38321.scellHandle
+self	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.9-036	FiveGLean.TS38321.harqFeedbackSuppressedByInterruption
 self	38321-a8da6e26-2e946a.a.k.f.c	REQ-38321-5.4.4-041	FiveGLean.TS38321.mayStopRaForBfrBfdSet
 self	38321-a8da6e26-2e946a.a.k.f.c	REQ-38321-5.4.4-043	FiveGLean.TS38321.mayStopRaForLbtFailure
 self	38321-a8da6e26-2e946a.a.k.f.c	REQ-38321-5.4.4-044	FiveGLean.TS38321.mayStopRaForLbtFailure

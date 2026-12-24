@@ -107,7 +107,7 @@ def TciStatesActivationDeactivationPdsch.coresetPool (coresetPoolIndexConfigured
 
 /-- `S_i` of the SP CSI reporting on PUCCH Activation/Deactivation CE (`0 ≤ i ≤ 3`): 1 activates
 the Semi-Persistent CSI report configuration `i`, 0 deactivates it. -/
-@[req "REQ-38321-6.1.3.16-002" "REQ-38321-6.1.3.16-003" "REQ-38321-5.18.6-001"]
+@[req "REQ-38321-6.1.3.16-002" "REQ-38321-6.1.3.16-003"]
 def SpCsiReportingPucchActivationDeactivation.activated
     (x : SpCsiReportingPucchActivationDeactivation) (i : Nat) : Bool :=
   i ≤ 3 && bitAt x.s i
@@ -146,7 +146,7 @@ def PucchSpatialRelationActivationDeactivation.activatedIf (configured : Nat →
   unlessIgnored (configured (i + 1)) (x.activated i)
 
 /-- `S_i` of the Enhanced SP CSI reporting on PUCCH Activation/Deactivation CE. -/
-@[req "REQ-38321-6.1.3.80-002" "REQ-38321-6.1.3.80-003" "REQ-38321-5.18.6-001"]
+@[req "REQ-38321-6.1.3.80-002" "REQ-38321-6.1.3.80-003"]
 def EnhancedSpCsiReportingPucchActivationDeactivation.activated
     (x : EnhancedSpCsiReportingPucchActivationDeactivation) (i : Nat) : Bool :=
   i ≤ 3 && bitAt x.s i
@@ -249,7 +249,7 @@ abbrev CellBwp := Nat × Nat
 
 /-- Enhanced SP/AP SRS Spatial Relation Indication: A/D is ignored when the indicated SRS
 resource set is an AP SRS resource set. -/
-@[req "REQ-38321-6.1.3.26-001" "REQ-38321-5.18.7-002"]
+@[req "REQ-38321-6.1.3.26-001"]
 def EnhancedSpApSrsSpatialRelationIndication.activationIf (isAp : Bool)
     (x : EnhancedSpApSrsSpatialRelationIndication) : Option Bool :=
   unlessIgnored (!isAp) (x.activate == 1)
@@ -285,7 +285,7 @@ def ServingCellSetSrsSpatialRelationIndication.resourceCellBwp?
   if x.cFlag = 1 then some (it.resourceServingCellId, it.resourceBwpId) else none
 
 /-- SP/AP SRS TCI State Indication: A/D is ignored for an AP SRS resource set. -/
-@[req "REQ-38321-6.1.3.59-001" "REQ-38321-5.18.7-003"]
+@[req "REQ-38321-6.1.3.59-001"]
 def SpApSrsTciStateIndication.activationIf (isAp : Bool) (x : SpApSrsTciStateIndication) :
     Option Bool :=
   unlessIgnored (!isAp) (x.activate == 1)

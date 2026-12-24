@@ -43,8 +43,8 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.11 | 6/6 | `reconfEffect` |
 | 5.12 | 65/65 | `resetActions`, `slResetActions` |
 | 5.14 | 9/9 | `gapBehavior` |
-| 5.15.1 | 59/66 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleUlBwp`, `redCapIdleDlBwp`, `lbtHandle`, `type1ReinitOnBwp`, `uiReportIndicationAllowed` |
-| 5.16 | 1/1 | `sulSwitchGrantIgnored` |
+| 5.15.1 | 59/66 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleUlBwp`, `redCapIdleDlBwp`, `lbtHandle`, `type1ReinitOnBwp`, `uiReportIndications` |
+| 5.16 | 1/1 | `sulSwitchGrantHandling` |
 | 5.17 | 28/28 | `bfrHandle`, `bfrHandleIfConfigured`, `onBfi`, `bfrCeDecisionOneSet`, `bfrCeDecisionTwoSets` |
 
 The RA-RNTI and MSGB-RNTI formulas are not requirements (no normative keyword): they are `raRnti` and `msgbRnti`, linked to the requirement that says to compute them. Tables 7.2-1 and 7.3-1/7.3-2 carry no requirements; they are `backoffTableMs`, `deltaPreambleLong`, `deltaPreambleShort`.

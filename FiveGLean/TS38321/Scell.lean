@@ -62,10 +62,14 @@ inductive ScellInput where
   | macCe (activate : Bool) (enhanced : Bool) (trs : Bool)
   /-- The SCG associated with the SCell is deactivated. -/
   | scgDeactivated
-  /-- PDCCH on the SCell or scheduling it indicates a UL grant or DL
-  assignment; or a MAC PDU in a configured UL grant (no LBT failure) or in a
-  configured DL assignment. -/
-  | activity
+  /-- PDCCH on the SCell, or on the Serving Cell scheduling it, indicates an uplink grant or a
+  downlink assignment for the SCell. -/
+  | pdcchIndicatesGrantOrAssignment
+  /-- A MAC PDU is transmitted in a configured uplink grant; `lbtFailureIndication`: an LBT
+  failure indication is received from lower layers. -/
+  | macPduTransmittedInConfiguredGrant (lbtFailureIndication : Bool)
+  /-- A MAC PDU is received in a configured downlink assignment. -/
+  | macPduReceivedInConfiguredAssignment
   /-- Measurement reporting for fast unknown SCell activation is configured. -/
   | fastActivationReporting (b : Bool)
   /-- The active DL BWP of the SCell is (`true`) or is not the dormant BWP,
@@ -132,7 +136,8 @@ def scellPucchOperation (cfg : ScellConfig) : List ScellOutput :=
 
 /-- CSI is logged for an SCell only when it is activated and CSI logging is configured. -/
 @[req "REQ-38321-5.9-027"]
-def scellCsiLogging (activated configured : Bool) : Bool := activated && configured
+def scellCsiLogging (activated csiLoggingConfigured : Bool) : Bool :=
+  activated && csiLoggingConfigured
 
 /-- Whether the PDCCH is monitored for scheduling multiple cells of a set of
 `MC-DCI-SetOfCells`: not when a deactivated SCell is a scheduled cell of the set
@@ -173,6 +178,13 @@ def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe :
    (if viaMacCe && wasDeactivated && s.fastReporting then [.indicateActivationToUpperLayers]
     else []))
 
+/-- Restart of `sCellDeactivationTimer`, for an activated SCell that has one. -/
+def restartDeactivationTimer (cfg : ScellConfig) (s : ScellState) :
+    List (TimerCmd ScellTimer) :=
+  match s.activated, cfg.deactivationTimer with
+  | true, some v => [.start .sCellDeactivationTimer v]
+  | _, _ => []
+
 /-- The handler. -/
 @[req "REQ-38321-5.9-024" "REQ-38321-5.9-035"]
 def scellHandle (cfg : ScellConfig) (_ctx : TCtx ScellTimer) (s : ScellState) :
@@ -181,12 +193,10 @@ def scellHandle (cfg : ScellConfig) (_ctx : TCtx ScellTimer) (s : ScellState) :
   | .input (.macCe true _ trs) => activate cfg s (!s.activated) trs true
   | .input (.macCe false _ _) => if s.activated then deactivate s else (s, [], [])
   | .input .scgDeactivated => if s.activated then deactivate s else (s, [], [])
-  | .input .activity =>
-    if s.activated then
-      (s, (match cfg.deactivationTimer with
-           | some v => [.start .sCellDeactivationTimer v]
-           | none => []), [])
-    else (s, [], [])
+  | .input .pdcchIndicatesGrantOrAssignment => (s, restartDeactivationTimer cfg s, [])
+  | .input (.macPduTransmittedInConfiguredGrant lbtFailureIndication) =>
+    (s, if lbtFailureIndication then [] else restartDeactivationTimer cfg s, [])
+  | .input .macPduReceivedInConfiguredAssignment => (s, restartDeactivationTimer cfg s, [])
   | .input (.fastActivationReporting b) => ({ s with fastReporting := b }, [], [])
   | .input (.activeDlBwpDormant b) => ({ s with dlDormant := b }, [], [])
   | .expiry .sCellDeactivationTimer =>
@@ -218,12 +228,12 @@ theorem scellBehavior_deactivated (b : BwpBehavior) :
 Activation/Deactivation MAC CE is not impacted by the interruptions of the PCell, PSCell
 and PUCCH SCell due to SCell activation/deactivation (TS 38.133). Whether a feedback
 that is not protected by this sentence is impacted is decided by TS 38.133, not by this
-clause: `impactedBy38133` is that decision (an input). Returns whether the feedback is
+clause: `harqFeedbackImpactedByScellInterruption` is that decision (an input). Returns whether the feedback is
 impacted. -/
 @[req "REQ-38321-5.9-036"]
-def harqFeedbackSuppressedByInterruption (containsScellActDeactCe impactedBy38133 : Bool) :
-    Bool :=
-  !containsScellActDeactCe && impactedBy38133
+def harqFeedbackSuppressedByInterruption
+    (macPduContainsScellActDeactCe harqFeedbackImpactedByScellInterruption : Bool) : Bool :=
+  !macPduContainsScellActDeactCe && harqFeedbackImpactedByScellInterruption
 
 theorem scellCe_feedback_not_suppressed (i : Bool) :
     harqFeedbackSuppressedByInterruption true i = false := by
@@ -347,9 +357,10 @@ theorem macCe_activates (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellSt
     (scellHandle cfg ctx s (.input (.macCe true e t))).1.activated = true := by
   simp [scellHandle, activate]
 
-/-- Activity on a deactivated SCell does not start the timer. -/
+/-- A grant or assignment indicated for a deactivated SCell does not start the timer. -/
 theorem activity_inactive (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
-    (h : s.activated = false) : (scellHandle cfg ctx s (.input .activity)).2.1 = [] := by
-  simp [scellHandle, h]
+    (h : s.activated = false) :
+    (scellHandle cfg ctx s (.input .pdcchIndicatesGrantOrAssignment)).2.1 = [] := by
+  simp [scellHandle, restartDeactivationTimer, h]
 
 end FiveGLean.TS38321

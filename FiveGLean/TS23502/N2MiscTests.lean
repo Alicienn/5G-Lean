@@ -53,12 +53,19 @@ open FiveGLean.TS23502
 #guard !(sessionMayUseN3 ⟨true, true⟩ ⟨3, true⟩)
 
 -- NB-IoT caps the number of active user-plane sessions at two.
+#guard ueSessionsToActivate .nbIot 1 [5, 6, 7] == [5]
+#guard ueSessionsToActivate .other 1 [5, 6, 7] == [5, 6, 7]
 #guard validActivationCount .nbIot 2
 #guard !(validActivationCount .nbIot 3)
 #guard amfMayActivate .nbIot 2
 
 -- Re-binding toward N3IWF and explicit re-bind mechanisms install the new TNLA.
-#guard rebindTowardAnNode [(1, 4)] ⟨1, 7⟩ .n3iwf == [(1, 7)]
+#guard amfRebindTowardAnNode [⟨1, .ngRan, 4⟩, ⟨1, .n3iwf, 4⟩] 1 .n3iwf (some 7) ==
+  [⟨1, .ngRan, 4⟩, ⟨1, .n3iwf, 7⟩]
+#guard amfRebindTowardAnNode [⟨1, .n3iwf, 4⟩] 1 .n3iwf none == [⟨1, .n3iwf, 4⟩]
+#guard amfTriangularRedirection true false 9 == some (.redirectOnResponse 9)
+#guard amfTriangularRedirection false true 9 == some (.sendOnNewTnla 9)
+#guard amfTriangularRedirection false false 9 == none
 #guard (rebindWithMechanism [(1, 4)] ⟨1, 9⟩ .triangularRedirection).2 == .redirectOnResponse 9
 #guard (rebindWithMechanism [(1, 4)] ⟨1, 9⟩ .amfInitiatedMessage).2 == .sendOnNewTnla 9
 #guard (rebindWithMechanism [(1, 4)] ⟨1, 9⟩ .bindingReleaseUpdate).2 == .releaseAndRebind 9

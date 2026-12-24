@@ -36,8 +36,8 @@ open FiveGLean.TS23501
 #guard udmSubscribable .smsDelivery
 #guard directReachabilityNotification true .smsDelivery == false
 #guard directReachabilityNotification true .ueReachableForDl == true
-#guard authorizeReachabilityRequest false true == .rejected
-#guard authorizeReachabilityRequest false false == .discarded
+#guard authorizeReachabilityRequest false false == .rejected
+#guard authorizeReachabilityRequest false true == .discarded
 #guard amfReachabilityActivity
   { event := .ueReachableForDl, reportOnceWhenReachable := true } .reachable ==
     ({ event := .ueReachableForDl, reportOnceWhenReachable := false }, .udm)
