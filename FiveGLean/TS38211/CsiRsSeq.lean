@@ -10,7 +10,8 @@ import FiveGLean.TS38211.Sequences
 Transcribed from the converted text, which carries these equations: `c_init`, the sequence
 `r(m)` (as integer pairs `(1 - 2c(2m), 1 - 2c(2m+1))` with a common factor `1/√2`), the index
 `m' = ⌊nα⌋ + k' + ⌊k̄ρ/N_sc^RB⌋`, `k = n N_sc^RB + k̄ + k'`, `l = l̄ + l'`, `α`, and the
-port numbering of aggregated resources. Tables 7.4.1.5.3-1 to -5 are not encoded here.
+port numbering of aggregated resources. Tables 7.4.1.5.3-1 to -5 are encoded in `CsiRsTable`
+and `CsiRsWeights`.
 -/
 
 namespace FiveGLean.TS38211.CsiRsSeq
@@ -36,12 +37,14 @@ theorem seqPoint_unit (c : List Nat) (m : Nat) :
     rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [Modulation.sgn, h]
   exact ⟨h _, h _⟩
 
-/-- `α = ρ` for one port, `2ρ` otherwise. -/
-def alpha (rho n : Nat) : Nat := if n = 1 then rho else 2 * rho
+/-- `2α`, where `α = ρ` for one port and `2ρ` otherwise. The density `ρ` is given in halves
+(`rho2 = 2ρ`: 1, 2 or 6), because `ρ = 0.5` is a value of the specification. -/
+def alpha2 (rho2 ports : Nat) : Nat := if ports = 1 then rho2 else 2 * rho2
 
-/-- `m' = ⌊n α⌋ + k' + ⌊k̄ ρ / N_sc^RB⌋`, with `ρ` an exact natural density
-(`ρ = 1/2` is not covered here: use `rho2 = 2ρ` in the caller; the density 0.5 case needs the table). -/
-def mPrime (nAlpha kp kBar rho : Nat) : Nat := nAlpha + kp + kBar * rho / 12
+/-- `m' = ⌊n α⌋ + k' + ⌊k̄ ρ / N_sc^RB⌋` for the resource block `n`, computed from `2α` and
+`2ρ`. -/
+def mPrime (n kp kBar rho2 ports : Nat) : Nat :=
+  n * alpha2 rho2 ports / 2 + kp + kBar * rho2 / 24
 
 /-- `k = n N_sc^RB + k̄ + k'`. -/
 def subcarrier (n kBar kp : Nat) : Nat := n * 12 + kBar + kp
@@ -62,5 +65,11 @@ theorem method1_inj_8_4 :
 theorem method1_range_8_4 :
     ((List.range 4).flatMap fun q => (List.range 8).map fun pt => portMethod1 8 4 q pt).all
       (· < 32) = true := by decide
+
+/-- Density 0.5 with one port: two resource blocks share one sequence index step. -/
+example : (List.range 4).map (fun n => mPrime n 0 0 1 1) = [0, 0, 1, 1] := by decide
+
+/-- Density 3 with one port, as for a tracking reference signal. -/
+example : mPrime 2 1 4 6 1 = 8 := by decide
 
 end FiveGLean.TS38211.CsiRsSeq
