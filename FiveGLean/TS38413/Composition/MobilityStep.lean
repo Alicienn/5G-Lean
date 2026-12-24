@@ -309,7 +309,7 @@ theorem aPathSwitch_facts (cfg : Cfg) (s : AmfState) (m : NgMsg) (hq : qPsReq m 
       have hmm : msgsOf (([Sum.inr (AmfOut.pathSwitchRequested m)] ++
           (if (((List.map (fun x ↦ x.fst) (m.pduList idPDUSessionResourceToBeSwitchedDLList)).contains noPduSessionId &&
                   cfg.ueIsIabMt && cfg.supports "psIabNoPdu") = true) then [Sum.inr AmfOut.noPduSession]
-           else [Sum.inr (AmfOut.transferToSmf (List.map (fun x ↦ x.fst) (m.pduList idPDUSessionResourceToBeSwitchedDLList)))])) ++
+           else [Sum.inr (AmfOut.transferToSmf (m.pduList idPDUSessionResourceToBeSwitchedDLList))])) ++
           [Sum.inr AmfOut.deactivateMtCommunication] ++
           (if (((List.map (fun x ↦ x.fst) (m.pduList idPDUSessionResourceToBeSwitchedDLList)).contains noPduSessionId &&
                   cfg.ueIsIabMt && cfg.supports "psIabNoPdu") = true) then amfDirs cfg pathSwitchRequestRules m

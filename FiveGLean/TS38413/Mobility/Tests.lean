@@ -181,7 +181,9 @@ def nominal : List Inp :=
   [mkHandoverRequired amfId ranId 0 (.radioNetwork causeNgIntraSystemHandoverTriggered) .null none
     [(1, [10]), (2, [11])] [1, 2, 3]]
 -- the AMF transfers the transfer IEs to the SMFs
-#guard anyA (run [G (.startHandover hoStart), .deliverAB]).2 fun | .transferToSmf [1, 2] => true | _ => false
+-- 8.4.1.2-003: the Handover Required Transfer IE of each session goes to its SMF
+#guard anyA (run [G (.startHandover hoStart), .deliverAB]).2 fun
+  | .transferToSmf l => l == [(1, [10]), (2, [11])] | _ => false
 
 -- A second HANDOVER REQUIRED while one is ongoing is not started.
 #guard anyG (run [G (.startHandover hoStart), G (.startHandover hoStart)]).2
@@ -287,7 +289,8 @@ def psNominal : List Inp := [G (.startPathSwitch psStart), .deliverAB, A (.pathS
 #guard anyG (run psNominal).2 fun | .releaseSessions [2] => true | _ => false
 -- the AMF deactivates MT communication handling and transfers to the SMFs
 #guard anyA (run [G (.startPathSwitch psStart), .deliverAB]).2 fun | .deactivateMtCommunication => true | _ => false
-#guard anyA (run [G (.startPathSwitch psStart), .deliverAB]).2 fun | .transferToSmf [1, 2] => true | _ => false
+#guard anyA (run [G (.startPathSwitch psStart), .deliverAB]).2 fun
+  | .transferToSmf l => l == [(1, [1]), (2, [2])] | _ => false
 -- the first message of the new connection carries only the new RAN UE NGAP ID
 #guard ((run [G (.startPathSwitch psStart)]).1.ab.head?.map fun m => (m.ranUeId, m.amfUeId)) == some (some 21, none)
 -- the Source AMF GUAMI is included when available and supported
@@ -371,7 +374,8 @@ def tgtNominal : List Inp :=
 -- the acknowledge reports each requested session exactly once: 1 admitted, 2 and 3 failed
 #guard (trun tgtNominal).1.sentAB ==
   [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, [21]), (3, [99])] [4] []]
-#guard anyA (trun tgtNominal).2 fun | .transferToSmf [1, 2, 3] => true | _ => false
+#guard anyA (trun tgtNominal).2 fun
+  | .transferToSmf l => l.map (·.1) == [1, 2, 3] | _ => false
 
 -- an admitted session whose transfer IE lacks the required content is reported as failed,
 -- with an unsuccessful transfer IE (cause "no resources")
@@ -605,7 +609,8 @@ def cfgNoIab : Cfg := { cfg with ueIsIabMt := false, ueIsMobileIabMt := false }
 def srcSysC (c : Cfg) := Machine.connect .reliable
   ((gnb c amfId ranId .canonical).comap gnbInput) (amf c amfId ranId 70)
 #guard !anyA ((srcSysC cfgNoIab).run (srcSysC cfgNoIab).init hoReqdIab).2 fun | .noPduSession => true | _ => false
-#guard anyA ((srcSysC cfgNoIab).run (srcSysC cfgNoIab).init hoReqdIab).2 fun | .transferToSmf [0] => true | _ => false
+#guard anyA ((srcSysC cfgNoIab).run (srcSysC cfgNoIab).init hoReqdIab).2 fun
+  | .transferToSmf l => l.map (·.1) == [0] | _ => false
 def cfgIabOnly : Cfg := { cfg with ueIsIabMt := true, ueIsMobileIabMt := false }
 #guard !anyA ((srcSysC cfgIabOnly).run (srcSysC cfgIabOnly).init hoReqdIab).2 fun | .noPduSession => true | _ => false
 #guard anyA ((srcSysC cfgIabOnly).run (srcSysC cfgIabOnly).init
