@@ -144,21 +144,23 @@ bearer services, reports exception data (allowed and with T3346 not started for 
 or attaches without low priority after a low priority rejection. -/
 
 @[req "REQ-24301-5.5.1.2.6-043" "REQ-24301-5.5.1.2.6-044"]
-def mayStartWhileT3346Basic (ac1115 emergency : Bool) : Bool := ac1115 || emergency
+def mayStartWhileT3346Basic (t3346Running ac1115 emergency : Bool) : Bool :=
+  !t3346Running || ac1115 || emergency
 
 @[req "REQ-24301-5.5.1.2.6-045" "REQ-24301-5.5.1.2.6-046" "REQ-24301-5.5.1.2.6-047" "REQ-24301-5.5.1.2.6-048"]
-def mayStartWhileT3346Other (nbS1ExceptionData allowedExceptionData t3346NotForExceptionData
-    attachWithoutLowPriority t3346FromLowPriorityRequest : Bool) : Bool :=
+def mayStartWhileT3346Other (t3346Running nbS1ExceptionData allowedExceptionData
+    t3346NotForExceptionData attachWithoutLowPriority t3346FromLowPriorityRequest : Bool) : Bool :=
+  !t3346Running ||
   (nbS1ExceptionData && allowedExceptionData && t3346NotForExceptionData) ||
     (attachWithoutLowPriority && t3346FromLowPriorityRequest)
 
 /-- While T3346 runs the attach is not started unless one of the exceptions applies. -/
 @[req "REQ-24301-5.5.1.2.6-042"]
-def mayStartWhileT3346 (ac1115 emergency nbS1ExceptionData allowedExceptionData
+def mayStartWhileT3346 (t3346Running ac1115 emergency nbS1ExceptionData allowedExceptionData
     t3346NotForExceptionData attachWithoutLowPriority t3346FromLowPriorityRequest : Bool) : Bool :=
-  mayStartWhileT3346Basic ac1115 emergency ||
-    mayStartWhileT3346Other nbS1ExceptionData allowedExceptionData t3346NotForExceptionData
-      attachWithoutLowPriority t3346FromLowPriorityRequest
+  mayStartWhileT3346Basic t3346Running ac1115 emergency ||
+    mayStartWhileT3346Other t3346Running nbS1ExceptionData allowedExceptionData
+      t3346NotForExceptionData attachWithoutLowPriority t3346FromLowPriorityRequest
 
 /-- With EMM-REGISTERED without PDN connection and a dummy message, an accept combined with a PDN
 connectivity reject is answered with ATTACH COMPLETE and a dummy message. -/
@@ -169,8 +171,8 @@ def completeWithDummy (emmRegWithoutPdn dummyIncluded pdnReject : Bool) : Bool :
 /-- While T3447 is running the attach is not started unless AC11 to 15,
 emergency bearer services, or an attach without PDN connection request. -/
 @[req "REQ-24301-5.5.1.2.6-051" "REQ-24301-5.5.1.2.6-052" "REQ-24301-5.5.1.2.6-053" "REQ-24301-5.5.1.2.6-054"]
-def mayStartWhileRestricted (ac1115 emergency withoutPdnRequest : Bool) : Bool :=
-  ac1115 || emergency || withoutPdnRequest
+def mayStartWhileRestricted (t3447Running ac1115 emergency withoutPdnRequest : Bool) : Bool :=
+  !t3447Running || ac1115 || emergency || withoutPdnRequest
 
 /-- The attach counter is incremented for the listed cases unless it is already 5 or the request
 is for emergency services. `extendedWaitApplied` holds in cases l and la when the extended wait

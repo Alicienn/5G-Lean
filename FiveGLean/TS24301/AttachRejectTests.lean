@@ -140,8 +140,10 @@ open AttachAbnormal
 #guard onCompleteTransmissionFailure false == .restartAttach
 #guard extendedWaitUsed false true false 9 3 == ⟨some 9, 0⟩
 #guard extendedWaitUsed false true true 9 3 == ⟨none, 3⟩
-#guard mayStartWhileT3346Basic false true
-#guard mayStartWhileT3346Other true true true false false
+#guard mayStartWhileT3346Basic true false true
+#guard !mayStartWhileT3346Basic true false false
+#guard mayStartWhileT3346Other true true true true false false
+#guard !mayStartWhileRestricted true false false false
 #guard attachCounterIncrement 5 false false == 5
 #guard attachCounterIncrement 2 false false == 3 && attachCounterIncrement 2 false true == 2
 #guard attachCounterIncrement 2 true false == 2
