@@ -315,8 +315,11 @@ def fr22Access (channelAccessMode2 : Bool) : Option AccessProcedure :=
 /-- Whether the UE may transmit, as far as channel access goes: with
 `channelAccessMode2`, only when the FR2-2 procedure of TS 37.213 clause 4.4 of
 the access type `kind` allows it (Type 1: back-off from `nInit` over the sensing
-slots `os`; Type 2: the last sensing slot is idle; Type 3: no sensing). -/
-@[req "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-473"]
+slots `os`; Type 2: the last sensing slot is idle; Type 3: no sensing). Without the
+field no channel access procedure is applied. The field may come from the dedicated
+configuration, from `ServingCellConfigCommon` or from `ServingCellConfigCommonSIB` in SIB1. -/
+@[req "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-473" "REQ-38331-6.3.2-486"
+  "REQ-38331-6.3.2-487"]
 def fr22MayTransmit (channelAccessMode2 : Bool) (kind : TS37213.Fr22.Kind) (nInit : Nat)
     (os : List TS37213.Obs) (lastSlotIdle : Bool) : Bool :=
   !channelAccessMode2 ||
@@ -327,13 +330,8 @@ def fr22MayTransmit (channelAccessMode2 : Bool) (kind : TS37213.Fr22.Kind) (nIni
 
 #guard !fr22MayTransmit true .t1 1 [] true
 #guard fr22MayTransmit true .t3 1 [] false
+#guard fr22MayTransmit false .t2 0 [] false
 #guard !fr22MayTransmit true .t2 0 [] false
-
-/-- The same for `channelAccessMode2` of `ServingCellConfigCommonSIB`, received
-in SIB1: present, the FR2-2 procedure; absent, none. -/
-@[req "REQ-38331-6.3.2-486" "REQ-38331-6.3.2-487"]
-def fr22AccessSib1 (channelAccessMode2 : Bool) : Option AccessProcedure :=
-  fr22Access channelAccessMode2
 
 /-- With two CORESET pools, the Release 16 default TCI state per pool is followed
 when the field is present. -/

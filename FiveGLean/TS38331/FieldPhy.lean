@@ -168,7 +168,7 @@ def aerialAwareBandFor (aerialUe : Bool) (listed : List Nat) (aerial : Option (L
 /-- The maximum power on a serving cell: in FR2 that of the RF requirements,
 `p-Max` being ignored; in FR1 also limited by `p-Max` and by `p-NR-FR1` and
 `p-UE-FR1`. -/
-@[req "REQ-38331-6.3.2-147" "REQ-38331-6.3.2-148" "REQ-38331-6.3.2-152"]
+@[req "REQ-38331-6.3.2-147"]
 def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (fr1Limits : List Int) : Int :=
   if fr2 then rfLimit else fr1Limits.foldl min ((pMax.map (min rfLimit)).getD rfLimit)
 

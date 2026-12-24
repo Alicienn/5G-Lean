@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.FieldMessages
 import FiveGLean.TS38331.FieldPhy
+import FiveGLean.TS38101FR2.Pcmax
 
 /-!
 # TS 38.331 clause 6.3.1: field descriptions of the system information blocks
@@ -29,10 +30,17 @@ theorem relax_needs_both_criteria (l e : Bool) (h : mayRelaxHighPriority false l
   simpa [mayRelaxHighPriority] using h
 
 /-- The `p-Max` of an FR2 carrier is ignored in this release. -/
-@[req "REQ-38331-6.3.1-002" "REQ-38331-6.3.1-012" "REQ-38331-6.3.1-031"]
 def appliedPMax (fr2 : Bool) (pMax : Option Int) : Option Int := if fr2 then none else pMax
 
 theorem fr2_power_is_rf_only (p : Option Int) : appliedPMax true p = none := rfl
+
+/-- Whether a transmit power is allowed on an FR2-1 or FR2-2 carrier: `p-Max` plays no part
+and the configured power is that of TS 38.101-2 clause 6.2.4. `none` for a carrier that is not
+in FR2, which this rule does not limit. FR2-NTN (TS 38.101-5) is not modelled. -/
+@[req "REQ-38331-6.3.1-031"]
+def fr2PowerAllowed (fr2 : Bool) (_pMax : Option Int) (rf : TS38101FR2.PcmaxInput)
+    (pumax ptmax : Int) : Option Bool :=
+  if fr2 then some (TS38101FR2.withinPcmax rf pumax ptmax) else none
 
 /-- A UE with fewer SMTCs than listed picks which to use. -/
 @[req "REQ-38331-6.3.1-003" "REQ-38331-6.3.1-013"]
@@ -73,8 +81,9 @@ inductive SibHighSpeed where
   | eutraInterRat
   deriving Repr, DecidableEq
 
-/-- The high speed requirements that the fields of SIB4 and SIB5 switch on. -/
-@[req "REQ-38331-6.3.1-007" "REQ-38331-6.3.1-016"]
+/-- The high speed requirements that the fields of SIB4 and SIB5 switch on. The requirements
+themselves (TS 38.133) are not modelled, so the sentences that have the UE apply them are not
+linked. -/
 def sibHighSpeed (interFreqField supportsInterFreq idleOrInactive eutraCarrierField : Bool) :
     List SibHighSpeed :=
   (if interFreqField && supportsInterFreq && idleOrInactive then [.nrInterFrequency] else [])

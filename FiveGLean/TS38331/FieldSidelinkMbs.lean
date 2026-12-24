@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS37213.Energy
+import FiveGLean.TS38214.Sidelink.Sensing
 import FiveGLean.TS38331.FieldPhy
 
 /-!
@@ -142,8 +143,24 @@ def preferred (option2 prioritize : Bool) (reserved : Nat) (sharesTo : Nat → B
 #guard preferred true true 5 (fun _ => true) [7, 3] = [3, 7]
 #guard preferred true false 5 (fun _ => true) [7, 3] = [7, 3]
 
+/-- Whether dynamic co-channel coexistence with LTE sidelink excludes the candidate resource
+`c`: with the field, the UE runs steps 5LTE1, 5LTE2, 5LTE3 and 6LTE of TS 38.214 clause 8.1.4;
+without it, it does not perform them and none of them excludes anything. -/
 @[req "REQ-38331-6.3.5-026"]
-def dynamicCoexistence {α : Type} (field : Option α) : Bool := field.isSome
+def lteCoexistenceExcludes {α : Type} (field : Option α) (poolOverlapsLte : Bool)
+    (ownGrant : Option (Nat × (TS38214.Sidelink.Candidate → Bool))) (alsoLower hasPsfch : Bool)
+    (thPsfch : Nat → Nat → Option Int) (th : Nat → Nat → Int) (offset : Int) (prioTx : Nat)
+    (res : List TS38214.Sidelink.LteReservation) (c : TS38214.Sidelink.Candidate) : Bool :=
+  field.isSome &&
+    (TS38214.Sidelink.excluded5Lte1 poolOverlapsLte res c
+      || TS38214.Sidelink.excluded5Lte2 ownGrant prioTx alsoLower c
+      || TS38214.Sidelink.excluded5Lte3 hasPsfch thPsfch prioTx res c
+      || TS38214.Sidelink.excluded6Lte th offset prioTx res c)
+
+#guard lteCoexistenceExcludes (some ()) true none false false (fun _ _ => none) (fun _ _ => 0) 0 1
+  [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
+#guard !lteCoexistenceExcludes (none : Option Unit) true none false false (fun _ _ => none)
+  (fun _ _ => 0) 0 1 [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
 
 /-- At most one SDAP configuration of a destination is its default. -/
 @[req "REQ-38331-6.3.5-030"]
