@@ -241,7 +241,7 @@ def handle (c : Cfg) (_ctx : TCtx UeTimer) (s : St) : TEvent In UeTimer →
       if p.psi != psi then (s, [], [])
       else if p.maSecondAccess && first then
         (finish s, [.stop .t3580], [.proceedNetworkRelease, .abortProcedure, .releasePti p.pti])
-      else if p.reqType == .existingPduSession || p.reqType == .existingEmergency then
+      else if p.handover && (p.reqType == .existingPduSession || p.reqType == .existingEmergency) then
         (finish s, [.stop .t3580], [.abortProcedure, .proceedNetworkRelease])
       else (s, [], [.ignoreNetworkRelease])
     | none => (s, [], [])
@@ -250,7 +250,7 @@ def handle (c : Cfg) (_ctx : TCtx UeTimer) (s : St) : TEvent In UeTimer →
     | some p =>
       if p.psi != psi then (s, [], [])
       else if p.maSecondAccess then (s, [], [.proceedNetworkModification])
-      else if p.reqType == .existingPduSession || p.reqType == .existingEmergency then
+      else if p.handover && (p.reqType == .existingPduSession || p.reqType == .existingEmergency) then
         (s, [], [.abortNetworkModification])
       else (s, [], [])
     | none => (s, [], [])

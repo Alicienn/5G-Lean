@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.SM.EstCore
+import FiveGLean.TS24501.SM.GenIp
 import FiveGLean.TS24501.MM.TransportCore
 
 /-!
@@ -68,7 +69,10 @@ structure Params where
   /-- The PDU session type chosen from URSP or local configuration (non-emergency). -/
   chosenType : PduSessionType := .ipv4v6
   /-- The IP version capability (clause 6.2.4.2), used for an emergency PDU session. -/
-  ipCapability : PduSessionType := .ipv4v6
+  ipCapability : Gen.IpCapability := .both
+  /-- The UE configuration or received policy for the IP version of an emergency PDU session, used
+  by a UE capable of both versions. -/
+  emergencyIpPolicy : PduSessionType := .ipv4v6
   sscRequest : Option SscMode := none
   dnContainer : Option SmPduDnRequestContainer := none
   integrity : IntegrityProtectionMaxDataRate := ⟨.kbps64, .kbps64⟩
@@ -128,6 +132,8 @@ structure Params where
   mbsOutsideArea : MbsRequest → Bool := fun _ => false
   pairId : Option PduSessionPairId := none
   rsn : Option Rsn := none
+  /-- The UE supports URSP rule enforcement reporting and the matching URSP rule requires the
+  report. -/
   urspReport : Bool := false
 
 /-- The PDU SESSION ESTABLISHMENT REQUEST with the UL NAS TRANSPORT parameters. -/
@@ -188,7 +194,8 @@ capability; non-emergency: chosen from URSP or local configuration). -/
 @[req "REQ-24501-6.4.1.2-009" "REQ-24501-8.3.1.2-001"]
 def sessionType (i : Intent) (p : Params) : Option PduSessionType :=
   if i.kind.isExisting then none
-  else if i.emergency then some p.ipCapability else some p.chosenType
+  else if i.emergency then some (Gen.requestType p.ipCapability p.emergencyIpPolicy)
+  else some p.chosenType
 
 /-- The SSC mode IE (clause 6.4.1.2): "SSC mode 1" for an emergency PDU session and for the
 transfer of a PDN connection; otherwise the requested SSC mode, if allowed by the PDU session type
@@ -340,25 +347,35 @@ def epco (i : Intent) (p : Params) (ty : PduSessionType) : List EpcoItem :=
 
 /-! ## Requested MBS container -/
 
+/-- The cases in which the UE includes the Requested MBS container IE: a new PDU session, the
+transfer of a PDN connection, the handover from non-3GPP to 3GPP access and the user-plane
+resources over 3GPP access of an MA PDU session (`access` is the target access). -/
+def mbsJoinCase (i : Intent) : Bool :=
+  match i.kind with
+  | .new | .maNew | .maUpgrade | .epsTransfer | .maEpsTransfer | .untrustedTransfer => true
+  | .handover | .maOtherAccess => i.access == .threeGpp
+
 /-- The Requested MBS container: the sessions to join, without the local-service sessions whose
 MBS service area does not contain the UE (the UE should not request them), `none` when no session
 remains. The operation of every entry is "Join multicast MBS session" and the type of the
 multicast MBS session ID is TMGI or source specific IP multicast address (the constructors of
 `MbsSessionId`). -/
 @[req "REQ-24501-6.4.1.2-018" "REQ-24501-6.4.1.2-019" "REQ-24501-6.4.1.2-023"]
-def mbsContainer (p : Params) : Option RequestedMbsContainer :=
-  match p.mbs with
-  | none => none
-  | some c =>
+def mbsContainer (i : Intent) (p : Params) : Option RequestedMbsContainer :=
+  match mbsJoinCase i, p.mbs with
+  | false, _ | _, none => none
+  | true, some c =>
     let l := (c.sessions.filter fun s => !p.mbsOutsideArea s).map fun s => { s with op := .join }
     if l.isEmpty then none else some ⟨l⟩
 
-theorem mbsContainer_join (p : Params) (c : RequestedMbsContainer) (h : mbsContainer p = some c) :
+theorem mbsContainer_join (i : Intent) (p : Params) (c : RequestedMbsContainer)
+    (h : mbsContainer i p = some c) :
     ∀ s ∈ c.sessions, s.op = .join := by
   unfold mbsContainer at h
   split at h
   · simp at h
-  · dsimp only at h
+  · simp at h
+  · simp only at h
     split at h
     · simp at h
     · simp only [Option.some.injEq] at h
@@ -368,12 +385,14 @@ theorem mbsContainer_join (p : Params) (c : RequestedMbsContainer) (h : mbsConta
       obtain ⟨x, _, rfl⟩ := hs
       rfl
 
-theorem mbsContainer_not_outside (p : Params) (c : RequestedMbsContainer) (h : mbsContainer p = some c) :
+theorem mbsContainer_not_outside (i : Intent) (p : Params) (c : RequestedMbsContainer)
+    (h : mbsContainer i p = some c) :
     ∀ s ∈ c.sessions, ∃ s', p.mbsOutsideArea s' = false ∧ s = { s' with op := .join } := by
   unfold mbsContainer at h
   split at h
   · simp at h
-  · dsimp only at h
+  · simp at h
+  · simp only at h
     split at h
     · simp at h
     · simp only [Option.some.injEq] at h
@@ -421,8 +440,7 @@ def buildRequest (e : Env) (i : Intent) (p : Params) : Option Request :=
           portMgmt := if p.tpmic then p.portMgmt else none
           suggestedIid := if ty == .ipv6 || ty == .ipv4v6 then p.suggestedIid else none
           slaa := p.slaa
-          mbs := if i.kind == .new || i.kind == .handover || i.kind == .epsTransfer
-            || i.kind == .untrustedTransfer || i.kind == .maOtherAccess then mbsContainer p else none
+          mbs := mbsContainer i p
           pairId := p.pairId
           rsn := p.rsn
           urspReport := p.urspReport

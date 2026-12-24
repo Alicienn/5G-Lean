@@ -192,7 +192,16 @@ theorem verdict_cause_in_set (c : Ctx) (s : Store) (it : Item) (x : Cause5GSM)
     x = causeSemPf ∨ x = causeSynPf ∨ x = causeSemQos ∨ x = causeSynQos := by
   unfold verdict at h
   split at h
-  · simp at h
-  · exact handle_cause_in_set _ _ _ _ _ h
+  · rename_i y hy
+    have : y = causeSynQos := by
+      cases it with
+      | rule r => simp [ebiCause] at hy
+      | flow f =>
+        simp only [ebiCause, flowEbiCheck] at hy
+        split at hy <;> (try split at hy) <;> simp_all
+    simp_all
+  · split at h
+    · simp at h
+    · exact handle_cause_in_set _ _ _ _ _ h
 
 end FiveGLean.TS24501.SM.Eps

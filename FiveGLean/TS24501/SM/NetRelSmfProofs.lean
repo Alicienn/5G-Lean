@@ -94,7 +94,7 @@ theorem slice_reestablish_command (pol : Policy) (f : RelFacts) (a : Nat)
 service-level-AA response with the failure value of the SLAR field. -/
 @[req "REQ-24501-6.3.3.2-021"]
 theorem uuaa_failed_command (pol : Policy) (f : RelFacts) (h : f.uuaaFailed = true) :
-    ModRel.Cause.authFailed ∈ mandated f ∧ (buildCmd pol f).slaa = some .slarFailed :=
+    ModRel.Cause.authFailed ∈ mandated f ∧ (buildCmd pol f).slaa.any (·.slarFailed) = true :=
   ⟨mandated_uas f (Or.inl h), by simp [buildCmd, slaaIE, h]⟩
 
 /-- The NB-N1/WB-N1 decision: #39 or another cause, as the SMF chooses. -/

@@ -21,6 +21,11 @@ def c6 : ReqCtx := { reqType := some .ipv6, supported := [.ipv4] }
 #guard (mandated ({ reqType := some .unstructured, supported := [.ipv4] } : ReqCtx)).map
   Cause5GSM.num = [28]
 #guard (mandated ({ reqType := some .unstructured, isMa := true, supported := [.unstructured], smfSupportsUnstructuredMa := false } : ReqCtx)).map Cause5GSM.num = [28, 33].take 1
+-- A multi-access request needs the type in the subscription too, not only in the SMF.
+def maUnstructured : ReqCtx :=
+  { reqType := some .unstructured, isMa := true, supported := [.ipv4],
+    smfSupportsUnstructuredMa := true }
+#guard (mandated maUnstructured).map Cause5GSM.num = [28]
 #guard (mandated ({ isMa := true, maAllowed := false } : ReqCtx)).map Cause5GSM.num = [33]
 #guard (mandated ({ ssc := some .mode3, sscAllowed := [.mode1] } : ReqCtx)).map Cause5GSM.num = [68]
 #guard (mandated ({ c2 := true, hasCaaId := true, hasAaPayload := false } : ReqCtx)).map
@@ -56,6 +61,9 @@ def c6 : ReqCtx := { reqType := some .ipv6, supported := [.ipv4] }
 -- Clause 6.4.1.7.
 #guard abnormal { requestType := .initialEmergency, existingEmergency := true } = .releaseAndProceed
 #guard abnormal { requestType := .initialRequest, sameIdExists := true } = .releaseAndProceed
+#guard abnormal { sameIdExists := true, aaNonCompliant := true } = .releaseAndReject (cause 29)
+#guard abnormal { sameIdExists := true, isMa := true, steeringSupported := false } =
+  .releaseAndReject (cause 95)
 #guard abnormal { requestType := .existingPduSession, knowsSession := false } = .reject (cause 54)
 #guard abnormal { requestType := .existingEmergency, knowsSession := false } = .reject (cause 54)
 #guard abnormal { aaNonCompliant := true } = .reject (cause 29)
@@ -107,6 +115,10 @@ def run (c : Cfg) (is : List (TInput In)) := (M c).run (M c).init is
   .input (.modificationCommand 5)]).2.contains .abortNetworkModification
 #guard (run cfg [.input (.start { p0 with maSecondAccess := true }),
   .input (.modificationCommand 5)]).2.contains .proceedNetworkModification
+-- An "existing PDU session" request that is no handover (transfer from EPS) ignores the release
+-- command and goes on.
+#guard (run cfg [.input (.start { p0 with reqType := .existingPduSession, fromEps := true }),
+  .input (.releaseCommand 5 true)]).2.contains .ignoreNetworkRelease
 #guard (run cfg [.input (.acceptOtherAccess true false)]).2 =
   [.localReleaseMa false, .registrationUpdate false]
 #guard (run cfg [.input (.start { p0 with handover := true, handoverToNon3gpp3gpp := true }),
@@ -143,6 +155,22 @@ def s67 : Store := e0.onReject 1 ⟨67⟩ rj dir0 (some (.ticks 30))
 def s69 : Store := e0.onReject 1 ⟨69⟩ rj dir0 (some (.ticks 30))
 #guard s69.blocked { net := plmn1, dnn := some 77, snssai := some 20 }
 #guard !s69.blocked { net := plmn1, dnn := some 77, snssai := some 21 }
+-- CATBO: a REJECT over one access does not stop the T3585 of the other access.
+def rjNon3gpp : RejInfo := { rj with access3gpp := false, catbo := true }
+def s69two : Store :=
+  (e0.onReject 1 ⟨69⟩ rjNon3gpp dir0 (some (.ticks 30))).onReject 1 ⟨69⟩ { rj with catbo := true }
+    dir0 (some (.ticks 30))
+#guard s69two.blocked { net := plmn1, snssai := some 20, access3gpp := false }
+#guard s69two.blocked { net := plmn1, snssai := some 20 }
+-- Without CATBO the other access is stopped, but only in the networks of the new timer.
+#guard (s69two.onReject 1 ⟨69⟩ rj dir0 (some .zero)) = []
+#guard ((e0.onReject 1 ⟨69⟩ rjNon3gpp dir0 (some (.ticks 30))).onReject 1 ⟨69⟩
+  { rj with net := .plmn 2 } dir0 (some .zero)).blocked
+    { net := plmn1, snssai := some 20, access3gpp := false }
+-- A network command over 3GPP access keeps the T3585 of non-3GPP access only.
+#guard (s69two.networkCommand (some 10) (some 20)).blocked
+  { net := plmn1, snssai := some 20, access3gpp := false }
+#guard !(s69two.networkCommand (some 10) (some 20)).blocked { net := plmn1, snssai := some 20 }
 -- Emergency requests without S-NSSAI are exempt from T3585 without S-NSSAI.
 def s69n : Store := e0.onReject 1 ⟨69⟩ { rj with snssai := none } dir0 (some (.ticks 30))
 #guard s69n.blocked { net := plmn1, snssai := none }
@@ -215,9 +243,18 @@ def b50 : Option Bar := Bar.ofReject ⟨50⟩ plmn1 [plmn1, .plmn 2] (some true)
 #guard b50.all (fun b => !b.lifted (.register (.plmn 2)))
 #guard b50.all (fun b => b.lifted (.register (.plmn 3)))
 #guard b50.all (fun b => b.lifted .switchOff)
-def b68 : Option Bar := Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20)
-#guard b68.all (fun b => b.lifted (.sscChanged (some 10) (some 20)))
-#guard b68.all (fun b => !b.lifted (.sscChanged (some 11) (some 20)))
+def b68 : Option Bar :=
+  Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20) (some .mode3) [.mode1]
+#guard b68.isSome
+#guard b68.all (fun b => b.lifted (.sscChanged (some 10) (some 20) (some .mode1)))
+#guard b68.all (fun b => b.lifted (.sscChanged (some 10) (some 20) none))
+#guard b68.all (fun b => !b.lifted (.sscChanged (some 10) (some 20) (some .mode2)))
+#guard b68.all (fun b => !b.lifted (.sscChanged (some 11) (some 20) (some .mode1)))
+-- The rejected mode and the modes outside the Allowed SSC mode IE are barred, the others not.
+#guard b68.all (·.blocks { net := plmn1, dnn := some 10, snssai := some 20, ssc := some .mode3 })
+#guard b68.all (·.blocks { net := plmn1, dnn := some 10, snssai := some 20, ssc := some .mode2 })
+#guard b68.all (fun b => !b.blocks { net := plmn1, dnn := some 10, snssai := some 20, ssc := some .mode1 })
+#guard b68.all (fun b => !b.blocks { net := plmn1, dnn := some 10, snssai := some 20 })
 #guard ladnBlocked true false
 #guard !ladnBlocked true true
 

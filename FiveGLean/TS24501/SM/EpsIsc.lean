@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.SM.EpsMap
+import FiveGLean.TS24501.SM.EpsQos
 
 /-!
 # TS 24.501 clauses 6.1.4.1, 6.1.4.2, 6.1.4A and 6.1.5: inter-system change bookkeeping
@@ -311,12 +312,12 @@ mode is supported by the network (for the UE) and by the UE (for the SMF). -/
 def ethernetPdnSupportImplied (d : S1Default) : Bool := d.pdnType == .ethernet
 
 /-- QoS flows and QoS rules received in S1 mode are created at the change to N1 mode unless the
-session is an MA PDU session over non-3GPP access with a PDN connection as user-plane resource
-and the flow or rule already exists over non-3GPP access. -/
+session is an MA PDU session which is established over non-3GPP access and has a PDN connection
+as a user-plane resource, and the flow or rule already exists over non-3GPP access. -/
 @[req "REQ-24501-6.1.4.1-126" "REQ-24501-6.1.4.1-127" "REQ-24501-6.1.4.1-128"
   "REQ-24501-6.1.4.1-132"]
-def createFlowOrRule (maNon3gppWithPdn existsOverNon3gpp : Bool) : Bool :=
-  !(maNon3gppWithPdn && existsOverNon3gpp)
+def createFlowOrRule (s : Session) (hasPdnResource existsOverNon3gpp : Bool) : Bool :=
+  !(s.ma && s.onNon3gpp && hasPdnResource && existsOverNon3gpp)
 
 /-- Control plane only indication, PDU session pair ID and RSN are carried to the PDU session
 when the PDN connection supports interworking to 5GS. -/
@@ -370,9 +371,11 @@ def deleteEbisAfterHandover (_ : FlowMap) : FlowMap := []
 pairs) are locally released by the UE and the SMF. -/
 def flowsToRelease (fs : List (Nat × Bool)) : List Nat := (fs.filter fun f => !f.2).map (·.1)
 
-/-- In idle mode a flow description not associated with any QoS rule is released. -/
+/-- In idle mode a flow description not associated with any QoS rule is locally released: the
+QoS flow descriptions that remain are those whose QFI is used by a QoS rule. -/
 @[req "REQ-24501-6.1.4.2-021"]
-def flowDescReleasedIdle (hasRule : Bool) : Bool := !hasRule
+def releaseUnassociatedFlows (s : Store) : Store :=
+  { s with flows := s.flows.filter fun f => s.rules.any (·.qfi == f.qfi) }
 
 /-- The session-AMBR of an MA PDU session whose PDN connection is a user-plane resource is set
 from the network's value (or the stored association) unless the MA PDU session is established
