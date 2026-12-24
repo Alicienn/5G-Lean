@@ -5726,3 +5726,27 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.7-004	FiveGLean.TS38331.MeasCf
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.7-005	FiveGLean.TS38331.MeasCfg.addModReport	e481a15c2ebf24dc	7ec70f3f613bd25d	9bb3ab4620e5d05b	reports := upsert (·.id) r s.reports
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.8-002	FiveGLean.TS38331.MeasCfg.applyQuantityConfig	08e462b6f2d3baeb	c4ce9c78b6eec765	34ae9f5e3d749723	nr := q.nr <|> s.quantityConfig.nr
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.8-003	FiveGLean.TS38331.MeasCfg.applyQuantityConfig	81fa28abd0684d1b	c4ce9c78b6eec765	34ae9f5e3d749723	{ s.forget (s.measIds.map (·.id)) with
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.8-004	FiveGLean.TS38331.MeasCfg.applyQuantityConfig	0fcfcd54bd7455c0	c4ce9c78b6eec765	34ae9f5e3d749723	{ s.forget (s.measIds.map (·.id)) with
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.12-002	FiveGLean.TS38331.MeasCfg.applySetup	a21807a336878187	44fb0c2cf8bbfa0a	2d9aaa2e3d42f4d3	| some (.setup v) => some v
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-002	FiveGLean.TS38331.MeasCfg.gapSharingFr1	e8da09b7de3da3d4	023f718c471b686a	7bd9a85a92257b9b	{ g with fr1 := applySetup g.fr1 x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-003	FiveGLean.TS38331.MeasCfg.gapSharingFr1	0cb27e8058effd46	023f718c471b686a	7bd9a85a92257b9b	{ g with fr1 := applySetup g.fr1 x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-004	FiveGLean.TS38331.MeasCfg.gapSharingFr1	e8da09b7de3da3d4	023f718c471b686a	7bd9a85a92257b9b	{ g with fr1 := applySetup g.fr1 x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-005	FiveGLean.TS38331.MeasCfg.gapSharingFr2	fe09af4f5977dc57	4bde8730acf06fd3	ed849dfa36d9ed37	{ g with fr2 := applySetup g.fr2 x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-006	FiveGLean.TS38331.MeasCfg.gapSharingFr2	3666411115bf7b5c	4bde8730acf06fd3	ed849dfa36d9ed37	{ g with fr2 := applySetup g.fr2 x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-007	FiveGLean.TS38331.MeasCfg.gapSharingFr2	f8384890d538fafa	4bde8730acf06fd3	ed849dfa36d9ed37	{ g with fr2 := applySetup g.fr2 x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-008	FiveGLean.TS38331.MeasCfg.gapSharingUe	6fd4753462264f40	1b8d6acd6da9b6f6	faf0ced3dc51b50f	{ g with ue := applySetup g.ue x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-009	FiveGLean.TS38331.MeasCfg.gapSharingUe	3b8882c424a93e16	1b8d6acd6da9b6f6	faf0ced3dc51b50f	{ g with ue := applySetup g.ue x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.11-010	FiveGLean.TS38331.MeasCfg.gapSharingUe	ccd4261b4d8577a1	1b8d6acd6da9b6f6	faf0ced3dc51b50f	{ g with ue := applySetup g.ue x }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-001	FiveGLean.TS38331.MeasCfg.smtcStart	dd756fd825a4f5e2	afbcd7014e843a17	17f934ecdb353e1b	else subframe == offset || subframe == offset + 5
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-002	FiveGLean.TS38331.MeasCfg.smtc2Setup	bcf31d61b48db93c	f1f08a9760fe1c50	b384d06442802fd7	(additionalSmtc elements pci).map fun p => { smtc1 with periodicity := p }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-003	FiveGLean.TS38331.MeasCfg.smtc2Setup	2e27f2aff06dbeb6	f1f08a9760fe1c50	b384d06442802fd7	(additionalSmtc elements pci).map fun p => { smtc1 with periodicity := p }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-004	FiveGLean.TS38331.MeasCfg.smtc3Setup	a690b5dc3cbc8dd8	e52403420052b7dd	683ef72230f7c283	additionalSmtc elements pci
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-005	FiveGLean.TS38331.MeasCfg.smtc4Setup	c7c17a676ccff7af	8dff7f4af8525d11	ab6a1ce6fc82da1b	(additionalSmtc elements pci).map fun o => { smtc1 with offset := o }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-006	FiveGLean.TS38331.MeasCfg.smtc5Setup	76e8d6df197422e9	7b12046f04063fc3	07258a4782f746ab	{ smtc1 with periodicity := e.1, offset := e.2 }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-007	FiveGLean.TS38331.MeasCfg.odSsbSmtc	b1c525043e55a998	66da760090a4213e	863c474f7853a14b	| some k => if servingActivated then smtc6.getD k smtc1 else smtc1
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-008	FiveGLean.TS38331.MeasCfg.adaptSmtc	4d4453dec6d5f812	1bc32ec234d998df	06a441767fe61573	| some k => smtc7.getD k base
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-009	FiveGLean.TS38331.MeasCfg.ssbConsidered	c4cc36e40c5f4a16	4b3bfa3a9426f950	d76480aa7a2b59ef	inSmtcOccasion || purpose == .sftd || purpose == .odSsb
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-010	FiveGLean.TS38331.MeasCfg.rssiConsidered	f4ca424351645c2f	73646260627df3cc	17d1318bbd110037	% (periodicity * symbolsPerSubframe) < duration
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-011	FiveGLean.TS38331.MeasCfg.rssiConsidered	493d68993ee34b0b	73646260627df3cc	17d1318bbd110037	% (periodicity * symbolsPerSubframe) < duration
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-034	FiveGLean.TS38331.MeasCfg.measConfigOf	582afc740a8efba9	12342f6f8030a715	3d650d8ffa623df3	| .srb1 => .mcg
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-035	FiveGLean.TS38331.MeasCfg.measConfigOf	6f3a37c4ae5fba7e	12342f6f8030a715	3d650d8ffa623df3	| .embeddedInSrb1 => .scg
