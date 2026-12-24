@@ -1598,3 +1598,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.2-017	FiveGLean.TS33501.smcNeeded	
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.2-019	FiveGLean.TS33501.accept_without_smc	e7f9e72303c34a8a	9cac96d397404731	d7ccc611ed00e3d7	neither the choice to skip nor the context named by the 5G-GUTI and ngKSI of the request
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.2-023	FiveGLean.TS33501.accept_without_smc	e841360c28844a3c	9cac96d397404731	d7ccc611ed00e3d7	acceptContext none native = native
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.2-022	FiveGLean.TS33501.accept_after_smc	c5c7b81d6ed21eea	de5138e88d4d5ab6	7a3bf3edfa2d7f2f	acceptContext (some activated) native = activated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.2-024	FiveGLean.TS33501.ueKgnbFrom	dfefeae88e6b63ef	e04a981ac2a93f66	d4b74e9cc0310b9b	the reception of the AS SMC is not a condition
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-005	FiveGLean.TS33501.forwarded_key	2516d0354dde0923	f7e88a5243944515	31a555b74465008f	Crypto.KdfEps.keNB (amfForwardEps kamf k c a).kasme 0xFFFFFFFF
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-002	FiveGLean.TS33501.amfPrepareHandoverToEps	fb2c5c11e858619b	e741b42b08a832b5	5894fbd1f54367c3	if accessAllowed && capabilitiesOk then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-003	FiveGLean.TS33501.amfPrepareHandoverToEps	cab2e9af37b3380e	e741b42b08a832b5	5894fbd1f54367c3	{ c with downlink := c.downlink + 1 }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-004	FiveGLean.TS33501.amfPrepareHandoverToEps	8ee8dda197db796d	e741b42b08a832b5	5894fbd1f54367c3	amfForwardEps kamf ksi c stored
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-006	FiveGLean.TS33501.amfPrepareHandoverToEps	79536dab484e04c6	e741b42b08a832b5	5894fbd1f54367c3	{ amfForwardEps kamf ksi c stored with epsCapabilities := some epsCapabilities }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-008	FiveGLean.TS33501.mmeNasKeys	ceedd30b2ab2cb93	e8261ccf97835055	ff9661bad0edde37	epsNasKeys f.kasme f.epsAlgs
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.3.2-009	FiveGLean.TS33501.amfHandoverCommandToEps	000338d85a77c54f	466d8ec6030a5487	ee54bbe2dacc538f	no Forward Relocation Response of the target MME
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-010	FiveGLean.TS33501.amfHandoverCommandToEps	43b4cd7e23b22391	466d8ec6030a5487	ee54bbe2dacc538f	{ targetContainer, countLsb := downlinkUsed % 256 }
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.3.2-011	FiveGLean.TS33501.ue_receives_container_and_count	2b4a5eab855deda5	d30def2317032af3	3f3c6afe8ff36e73	states the command of the AMF, not the one the source gNB sends to the UE
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-014	FiveGLean.TS33501.ueHandoverToEps	9461aa88f5371d73	3128d7dad74a85ce	8106c65e20f5da13	amfForwardEps kamf ksi ⟨c.uplink, e⟩ algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-015	FiveGLean.TS33501.ueHandoverToEps	65c88eb0a5697d11	3128d7dad74a85ce	8106c65e20f5da13	(amfForwardEps kamf ksi ⟨c.uplink, e⟩ algs, ⟨c.uplink, e⟩)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-017	FiveGLean.TS33501.ueHandoverToEps	d0fb9565028fc90e	3128d7dad74a85ce	8106c65e20f5da13	amfForwardEps kamf ksi ⟨c.uplink, e⟩ algs
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.3.2-016	FiveGLean.TS33501.ue_nas_keys_as_mme	910b084ada2f5e42	907eb9a49a4b752a	e4a4a921e6e528ab	a property under a hypothesis; no derivation by the UE is defined
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-018	FiveGLean.TS33501.ueEpsAsKeys	bc9c73a9f004150d	c03bae6ddf0d2112	ac33725f024ce26f	let k := Crypto.KdfEps.keNBStar f.nh pci earfcn
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-019	FiveGLean.TS33501.ueEpsAsKeys	b778daf8fbb7ef65	c03bae6ddf0d2112	ac33725f024ce26f	kRrcInt := Crypto.KdfEps.epsAlgKey k .rrcInt (UInt8.ofNat asAlgs.2) 128
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.3.2-020	FiveGLean.TS33501.ueHandoverCompleteToEps	59bdbddb0457d829	a771716a955b5906	eeae375eb647610f	only the AS keys of the message; the NAS use of the new context is missing
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.3.2-021	FiveGLean.TS33501.ueHandoverCompleteToEps	c8bc35b925d9610b	a771716a955b5906	eeae375eb647610f	({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.4.2-004	FiveGLean.TS33501.amfSelectNas	b1e778df0e228dd5	125612ac30bd9884	1a7b635a456b8907	one algorithm from one list; encryption and integrity are not both selected
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-8.4.2-005	FiveGLean.TS33501.amfSelectNas	3906f8b73ce6a4a7	125612ac30bd9884	1a7b635a456b8907	the default set of algorithms is a free parameter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.4.2-002	FiveGLean.TS33501.targetAmfFromEps	338d7050991a480c	c71fa4c7ad12006a	aa3990a859175f4b	(mapTo5gs kasme eksi (.handover mme.nh) nas).key
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.4.2-003	FiveGLean.TS33501.targetAmfFromEps	25005a340df9f1cb	c71fa4c7ad12006a	aa3990a859175f4b	(mapTo5gs kasme eksi (.handover mme.nh) nas).key
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.4.2-006	FiveGLean.TS33501.targetAmfFromEps	3113081da0b4716b	c71fa4c7ad12006a	aa3990a859175f4b	kNasInt := algKey k .nasInt (UInt8.ofNat nas.2) 128
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.4.2-007	FiveGLean.TS33501.targetAmfFromEps	e0790628e76823af	c71fa4c7ad12006a	aa3990a859175f4b	nh := nextHop k temp, epsAlgs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-8.4.2-008	FiveGLean.TS33501.target_amf_temp_key	355c925962d1b8e5	4b96907f304a2172	03aaf5799046d587	(gnbPairFromEps st).2 = 0 ∧ (gnbPairFromEps st).1 = kgnb st.kamf 0xFFFFFFFF .threeGpp
