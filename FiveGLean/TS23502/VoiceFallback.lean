@@ -82,15 +82,21 @@ inductive MeasurementTarget where
   | targetNgRan
   deriving DecidableEq, Repr
 
-/-- NG-RAN may request measurement reports with E-UTRAN as target. -/
-@[req "REQ-23502-4.13.6.1-001" "REQ-23502-4.13.6.3-003"]
-def solicitEutran (initiate : Bool) : Option MeasurementTarget :=
-  if initiate then some .eutran else none
+/-- A solicitation of measurement reports from one UE. -/
+structure MeasurementSolicitation where
+  ue : Nat
+  target : MeasurementTarget
+  deriving DecidableEq, Repr
 
-/-- The source NG-RAN may request measurement reports with the target NG-RAN. -/
+/-- NG-RAN may solicit measurement reports from the UE with E-UTRAN as target. -/
+@[req "REQ-23502-4.13.6.1-001" "REQ-23502-4.13.6.3-003"]
+def solicitEutran (initiate : Bool) (ue : Nat) : Option MeasurementSolicitation :=
+  if initiate then some ⟨ue, .eutran⟩ else none
+
+/-- The source NG-RAN may solicit measurement reports from the UE with the target NG-RAN. -/
 @[req "REQ-23502-4.13.6.2-001"]
-def solicitTargetNgRan (initiate : Bool) : Option MeasurementTarget :=
-  if initiate then some .targetNgRan else none
+def solicitTargetNgRan (initiate : Bool) (ue : Nat) : Option MeasurementSolicitation :=
+  if initiate then some ⟨ue, .targetNgRan⟩ else none
 
 /-- Moving an IMS voice session from non-3GPP to 5GS starts with a registration
 over 3GPP access when the UE has none. -/
