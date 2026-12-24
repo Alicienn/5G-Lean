@@ -1159,13 +1159,22 @@ def pduEstUdmRemoveFromUdr (udrData : List PduEstUdmReg) (supi : PduEstSupi) (dn
   udrData.filter (fun e => !(e.supi == supi && e.dnn == dnn && e.pduId == pduId))
 
 /-- UDM handles `Nudm_SDM_Unsubscribe` and optionally `Nudr_DM_Unsubscribe` on failure (step 21). -/
-@[req "REQ-23502-4.3.2.2.1-126"]
 def pduEstUdmUnsubscribe (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
     (hplmnSNssai : PduEstSNssai) : PduEstUdmState :=
   let key := (supi, dnn, hplmnSNssai)
   { udm with
     sdmSubscriptions := udm.sdmSubscriptions.filter (fun k => k != key)
     udrSubscriptions := udm.udrSubscriptions.filter (fun k => k != key) }
+
+/-- The UDM may unsubscribe at the UDR from the modification notifications for the session
+management subscription data of the SUPI, DNN and S-NSSAI of the HPLMN. -/
+@[req "REQ-23502-4.3.2.2.1-126"]
+def pduEstUdmMayUnsubscribeUdr (unsubscribes : Bool) (udm : PduEstUdmState) (supi : PduEstSupi)
+    (dnn : PduEstDnn) (hplmnSNssai : PduEstSNssai) : PduEstUdmState :=
+  if unsubscribes then
+    { udm with
+      udrSubscriptions := udm.udrSubscriptions.filter (fun k => k != (supi, dnn, hplmnSNssai)) }
+  else udm
 
 /-! ## Steps 7, 9, 20: PCF SM Policy Association -/
 
@@ -1211,16 +1220,23 @@ def pduEstPcfNotifyUePcf (urspReport : Option PduEstUrspReport) : Bool :=
   urspReport.isSome
 
 /-- Provide Slice Usage Policy for non-roaming PDU sessions when slice usage control applies. -/
-@[req "REQ-23502-4.3.2.2.1-053"]
 def pduEstPcfSliceUsagePolicy (roamMode : PduEstRoamMode) (sliceUsageControl onDemand : Bool)
     (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
   if roamMode == .nonRoaming && sliceUsageControl then
     some { onDemand := onDemand, inactivityTimer := inactivityTimer }
   else none
 
+/-- For a non-roaming UE and an S-NSSAI under usage control, the PCF may provide the Slice Usage
+Policy during the SM Policy Association Establishment. -/
+@[req "REQ-23502-4.3.2.2.1-053"]
+def pduEstPcfMayProvideUsagePolicy (provides : Bool) (roamMode : PduEstRoamMode)
+    (sliceUsageControl onDemand : Bool) (inactivityTimer : Option Nat) :
+    Option PduEstSliceUsagePolicy :=
+  if provides then pduEstPcfSliceUsagePolicy roamMode sliceUsageControl onDemand inactivityTimer
+  else none
+
 /-- PCF SM Policy Association Establishment (step 7b). -/
-@[req "REQ-23502-4.3.2.2.1-045" "REQ-23502-4.3.2.2.1-050" "REQ-23502-4.3.2.2.1-052"
-  "REQ-23502-4.3.2.2.1-053"]
+@[req "REQ-23502-4.3.2.2.1-050"]
 def pduEstPcfEstablish (req : PduEstPcfReq) (roamMode : PduEstRoamMode)
     (tsnDnn : Bool) (sliceUsageControl : Bool) (onDemand : Bool)
     (inactivityTimer : Option Nat) (defaultRules : List PduEstPccRule) : PduEstPcfResp :=
@@ -1230,13 +1246,34 @@ def pduEstPcfEstablish (req : PduEstPcfReq) (roamMode : PduEstRoamMode)
     urspNotifiedToUePcf := pduEstPcfNotifyUePcf req.urspReport
     policyUpdated := true }
 
+/-- The SMF may perform the SM Policy Association Establishment with the PCF and so get the default
+PCC rules of the PDU Session. -/
+@[req "REQ-23502-4.3.2.2.1-045"]
+def pduEstSmfMayEstablishPolicy (performs : Bool) (pcfAnswer : PduEstPcfReq → PduEstPcfResp)
+    (req : PduEstPcfReq) : Option (List PduEstPccRule) :=
+  if performs then some (pcfAnswer req).pccRules else none
+
+/-- If the PCF detects, from its local configuration, that the DNN and S-NSSAI call for Time
+Sensitive or Deterministic Networking, it may provide the trigger for 5GS Bridge/Router
+information. -/
+@[req "REQ-23502-4.3.2.2.1-052"]
+def pduEstPcfMayProvideBridgeTrigger (localConfig : PduEstDnn → PduEstSNssai → Bool)
+    (dnn : PduEstDnn) (snssai : PduEstSNssai) (provides : Bool) : Bool :=
+  localConfig dnn snssai && provides
+
 /-- Include the URSP rule enforcement report in SM Policy Association Modification only when
 the PCF subscribed to the corresponding Policy Control Request Trigger and the report was
 received from the UE. -/
-@[req "REQ-23502-4.3.2.2.1-059"]
 def pduEstPcfModifyUrspReport (pcrtSubscribed : Bool) (urspReport : Option PduEstUrspReport) :
     Option PduEstUrspReport :=
   if pcrtSubscribed then urspReport else none
+
+/-- If the PCF subscribed to the trigger and the SMF received the URSP rule enforcement report from
+the UE, the SMF may include the report. -/
+@[req "REQ-23502-4.3.2.2.1-059"]
+def pduEstSmfMayIncludeUrspReport (includes pcrtSubscribed : Bool)
+    (urspReport : Option PduEstUrspReport) : Option PduEstUrspReport :=
+  if includes then pduEstPcfModifyUrspReport pcrtSubscribed urspReport else none
 
 /-- Mark policy decision awareness of URSP rule enforcement. -/
 def pduEstPcfUrspAwareDecision (prevNotified : Bool) (urspReport : Option PduEstUrspReport) :
@@ -1782,11 +1819,17 @@ structure PduEstSmfConfig where
   deriving DecidableEq, Repr
 
 /-- SMF decision on whether to accept a request based on DNN Selection Mode. -/
-@[req "REQ-23502-4.3.2.2.1-029"]
 def pduEstSmfAcceptsDnnMode (mode : PduEstDnnSelectionMode) (allowUnverified : Bool) : Bool :=
   match mode with
   | .verified => true
   | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => allowUnverified
+
+/-- The SMF may use the DNN Selection Mode when it decides whether to accept or reject the request
+of the UE. -/
+@[req "REQ-23502-4.3.2.2.1-029"]
+def pduEstSmfDecision (usesMode : Bool) (byMode : PduEstDnnSelectionMode → Bool)
+    (withoutMode : Bool) (mode : PduEstDnnSelectionMode) : Bool :=
+  if usesMode then byMode mode else withoutMode
 
 /-- SMF decision on whether to consult UDM subscription data or local configuration using DNN
 Selection Mode (REQ-23502-4.3.2.2.1-038). -/
