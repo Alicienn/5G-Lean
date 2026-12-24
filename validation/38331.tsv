@@ -5585,3 +5585,12 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-049	FiveGLean.TS38331.Sub
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-054	FiveGLean.TS38331.ScgActivation.activate	1ab63b5408dbe371	9b0daeb65ba2311a	3a17f138220be5eb	if configuredAfter then resume s else (s, [])
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-065	FiveGLean.TS38331.ScgActivation.flushSrb3	35a0cbdce918b095	9fc09dd4da93d231	0a20ac43472a1693	then [.discardSrb3Sdus, .reestablishSrb3Rlc] else []
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-066	FiveGLean.TS38331.ScgActivation.flushSrb3	98e8d0ae86c78aad	9fc09dd4da93d231	0a20ac43472a1693	then [.discardSrb3Sdus, .reestablishSrb3Rlc] else []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-075	FiveGLean.TS38331.AppLayerMeas.releaseOne	ad6103cdfe0e6caf	735ceca5c52f2e7a	ca2029029f771acb	.forwardRelease id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-076	FiveGLean.TS38331.AppLayerMeas.releaseOne	735c806243981c24	735ceca5c52f2e7a	ca2029029f771acb	.discardReports id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-077	FiveGLean.TS38331.AppLayerMeas.releaseOne	b751cab424534ad4	735ceca5c52f2e7a	ca2029029f771acb	.releaseVariables id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-078	FiveGLean.TS38331.AppLayerMeas.releaseOne	5ae271283a778996	735ceca5c52f2e7a	ca2029029f771acb	.notConfigured id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-083	FiveGLean.TS38331.AppLayerMeas.releaseRanVisible	e1b5905435b27959	c72ba0cd8d160004	28659bf7907916c7	.forwardRanVisibleRelease e.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-084	FiveGLean.TS38331.AppLayerMeas.releaseRanVisible	a801f8e3686586f4	c72ba0cd8d160004	28659bf7907916c7	.discardRanVisible e.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-092	FiveGLean.TS38331.AppLayerMeas.setupIdle	be7b150309dc63ff	3c253f8adc2a5c0f	a045940c346aba2f	idle := some (id, c)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-093	FiveGLean.TS38331.AppLayerMeas.setupIdle	bbc8b7784f71c9f8	3c253f8adc2a5c0f	a045940c346aba2f	plmns := rplmn :: (c.areaPlmns.getD []).filter
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-094	FiveGLean.TS38331.AppLayerMeas.setupIdle	fe3c7a8fd4471412	3c253f8adc2a5c0f	a045940c346aba2f	plmns := rplmn :: (c.areaPlmns.getD []).filter
