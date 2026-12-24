@@ -4117,3 +4117,28 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-004	FiveGLean.TS23502.afImpa
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.1-009	FiveGLean.TS23502.afSubmitRequest	bda24908f24673a3	134582b4c1000788	f2783bd4a4911c17	| _ => (.viaNef, r :: udr)
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.1-010	FiveGLean.TS23502.afAnyUeSubscribers	76b0cf6fb8ef6d95	af530e8e31084ced	dbce0c4e666513d7	| some _ => [.pcf, .smfViaNef]
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.1-011	FiveGLean.TS23502.afProceduresFor	4f8cc98fce5ab49a	9ebe91d000af2a4c	5e7e1416309fb9b7	| .anyUe => [.pcfProcessing, .hrSboProcessing]
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.1-012	FiveGLean.TS23502.afAddTargetDnais	88421b9b2021ba24	2fb5150645be50aa	e33c8c3397248d17	{ r with dnais := dnais, routingProfiles := first :: others }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-001	FiveGLean.TS23502.afInstanceChangeOperations	d70668c3d8d4fc2f	939cc4ea9c460285	f49da82cd8d6bb53	| .target => [.create, .update]
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-002	FiveGLean.TS23502.afInstanceChangeOperations	50953c40d4905f6f	939cc4ea9c460285	f49da82cd8d6bb53	| .target => [.create, .update]
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-002	FiveGLean.TS23502.afUpdateSubscription	fd8b90ae45aee7e5	0d1bfb2f7a2cd2cd	475e4bf1be6997cb	newTarget.getD resource.notificationTarget
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-004	FiveGLean.TS23502.afUpdateSubscription	c7c8f7ebf90e05dd	0d1bfb2f7a2cd2cd	475e4bf1be6997cb	newTarget.getD resource.notificationTarget
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-003	FiveGLean.TS23502.afPcfDnaiList	e34461df885419d8	f433bf8a589359df	a4517302e49bac4b	requested.filter fun d => es.any fun e => e.dnai == d && decide (minScore ≤ e.score)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-003	FiveGLean.TS23502.afPcfDnaiList	2e89fa32a2d2a5c0	f433bf8a589359df	a4517302e49bac4b	requested.filter fun d => es.any fun e => e.dnai == d && decide (minScore ≤ e.score)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-007	FiveGLean.TS23502.afSmfTargetDnai	1ddccab0f6b998f1	8d33b9e136151552	1ac0f7a3d0f78137	((analytics.getD []).filter fun e => candidates.contains e.dnai).foldl
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-006	FiveGLean.TS23502.afSmfTargetDnai	1ddccab0f6b998f1	8d33b9e136151552	1ac0f7a3d0f78137	((analytics.getD []).filter fun e => candidates.contains e.dnai).foldl
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-008	FiveGLean.TS23502.afSmfEasAssistance	daebb2c59abf44ef	43223902aa2f4e62	609e1fbc90dcc9c7	some { easDeploymentInfo := retrieveEasDeployment ()
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-009	FiveGLean.TS23502.afSmfEasAssistance	94be30beaed16b8c	43223902aa2f4e62	609e1fbc90dcc9c7	easDeploymentInfo := retrieveEasDeployment ()
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-010	FiveGLean.TS23502.afSmfEasAssistance	7134fba432f3131b	43223902aa2f4e62	609e1fbc90dcc9c7	dnsRule := { forward := forwardDns, report := reportDns } }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-011	FiveGLean.TS23502.afSmfSteeringRule	f54881c731efd15e	4ef358fc4f87e6a9	d82f64bd99931793	if p.sfcIds.isEmpty then none else some (.n6LanSteering p.sfcIds parameters)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-012	FiveGLean.TS23502.afSmfSteeringRule	468e1a0bafe613d2	4ef358fc4f87e6a9	d82f64bd99931793	some (.n6LanSteering p.sfcIds parameters)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-007	FiveGLean.TS23502.afSmfSteeringRule	f54881c731efd15e	4ef358fc4f87e6a9	d82f64bd99931793	if p.sfcIds.isEmpty then none else some (.n6LanSteering p.sfcIds parameters)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-008	FiveGLean.TS23502.afSmfSteeringRule	468e1a0bafe613d2	4ef358fc4f87e6a9	d82f64bd99931793	some (.n6LanSteering p.sfcIds parameters)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-013	FiveGLean.TS23502.afSmfHeaderRule	db3f72467ea628fc	a6c3de2cca140a0c	0ec8f3a401261cd3	p.headerControl.map AfN4Rule.headerHandling
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-009	FiveGLean.TS23502.afSmfHeaderRule	db3f72467ea628fc	a6c3de2cca140a0c	0ec8f3a401261cd3	p.headerControl.map AfN4Rule.headerHandling
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.2-014	FiveGLean.TS23502.afSmfNotifyTargetDnai	1c45cff5aa3b3b78	a6d8158d2645b78d	b56ed50556dfaeb7	some { targetDnai := some targetDnai, forNextSession := forNextSession }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.4-001	FiveGLean.TS23502.afIndividualRequestSteps	648879f5203bc661	17dd5481894ca884	6e960f1d22f9e52f	| .directPcf => [2, 3, 4, 5]
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.3-001	FiveGLean.TS23502.afNotificationReceiver	77493f153cc9d7ad	07be39763e8c3eeb	cd42da168a411eb7	if requested then some (if s.viaNef then .nef else .af) else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.3-002	FiveGLean.TS23502.afEarlyNotification	ee443d1c06f5bd82	da22516073ff8f5d	4212c0d2fb1d45c7	(afNotificationReceiver (some s) .early).map fun receiver =>
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.3-003	FiveGLean.TS23502.afEarlyNotification	e7e28519404c3e5a	da22516073ff8f5d	4212c0d2fb1d45c7	| .targetDnai d => afTargetAfId s d targetAf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.3-006	FiveGLean.TS23502.afEarlyNotification	bc5a86ad45147539	da22516073ff8f5d	4212c0d2fb1d45c7	(afNotificationReceiver (some s) .early).map fun receiver =>
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.3-007	FiveGLean.TS23502.afEarlyNotification	66e0831ceaeecf5a	da22516073ff8f5d	4212c0d2fb1d45c7	| .targetDnai d => afTargetAfId s d targetAf
