@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Http
+import FiveGLean.TS26512.Caching
 
 /-!
 # TS 29.500: Custom HTTP headers (clauses 5.2.3.1, 5.2.3.2)
@@ -1973,7 +1974,7 @@ def checkDiscoveryHeaderStyles (headers : List DiscoveryHeader)
       some ("expected application/json style for: " ++ d.paramName)
     else none)
 
-@[req "REQ-29500-5.2.3.2.7-004" "REQ-29500-5.2.3.2.7-007"]
+/-- Check discovery headers against parameter lists and serialization styles given by the caller. -/
 def checkDiscoveryHeaders (headers : List DiscoveryHeader)
     (mandatoryParams : List String := [])
     (jsonParams : List String := [])
@@ -2277,9 +2278,18 @@ def OciEntry.parse (s : String) : Option OciEntry :=
 
 /-- The OCI `Extend-Registration-Timer` indication a receiver takes: an NF of the IMS network
 takes it; another NF may ignore it (`ignores` is its choice). -/
-@[req "REQ-29500-5.2.3.2.9-003" "REQ-29500-5.2.3.2.9-004"]
+@[req "REQ-29500-5.2.3.2.9-004"]
 def effectiveOciExtendRegTimer (e : OciEntry) (isImsNf ignores : Bool) : Option Bool :=
   if !isImsNf && ignores then none else e.extendRegTimer
+
+/-- The registration timer given to a UE trying to get access to the IMS network by an NF that
+received the OCI: a `true` `Extend-Registration-Timer` indication extends the normal timer to the
+locally configured longer one. -/
+@[req "REQ-29500-5.2.3.2.9-003"]
+def registrationTimerUnderOci (e : OciEntry) (isImsNf ignores : Bool) (normal longer : Nat) :
+    Nat :=
+  if effectiveOciExtendRegTimer e isImsNf ignores == some true then max normal longer
+  else normal
 
 /-- Check OCI `NF-Service-Instance` scope identifier and `S-NSSAI` object formatting. -/
 @[req "REQ-29500-5.2.3.2.9-006"]
@@ -2521,8 +2531,7 @@ def Jwt.wellFormed (j : Jwt) : Bool :=
   !j.payload.isEmpty && strAll j.payload isB64UrlChar &&
   !j.signature.isEmpty && strAll j.signature isB64UrlChar
 
-/-- The JWS Compact Serialization of a signed assertion. -/
-@[req "REQ-29500-5.2.3.2.11-006"]
+/-- The three parts of a JWT joined with dots. -/
 def Jwt.print (j : Jwt) : String := j.header ++ "." ++ j.payload ++ "." ++ j.signature
 
 def Jwt.parse (s : String) : Option Jwt :=
@@ -2623,7 +2632,7 @@ def checkClientCredentialsClaims (cca : ClientCredentialsAssertion)
     | none => []
   eSub ++ eAud ++ eTime ++ eExp
 
-@[req "REQ-29500-5.2.3.2.11-002"]
+/-- Check the signature flag, the JOSE header and the claims of an assertion. -/
 def checkClientCredentialsAssertion (cca : ClientCredentialsAssertion)
     (nowEpoch : Option Int := none) : List String :=
   let eSig := if cca.jwsSigned then [] else ["CCA must be JWS-signed"]
@@ -2633,13 +2642,63 @@ def checkClientCredentialsAssertion (cca : ClientCredentialsAssertion)
 def ClientCredentialsAssertion.age (cca : ClientCredentialsAssertion) (nowEpoch : Int) : Int :=
   nowEpoch - cca.iat
 
-@[req "REQ-29500-5.2.3.2.22-001"]
+/-- Check an assertion that has to identify the source NF instance. -/
 def checkSourceNfClientCredentials (cca : ClientCredentialsAssertion)
     (expectedSourceNfInstId : String) (nowEpoch : Option Int := none) : List String :=
   let base := checkClientCredentialsAssertion cca nowEpoch
   let eSrc := if cca.sub == expectedSourceNfInstId then []
     else ["sub must match sourceNfInstanceId"]
   base ++ eSrc
+
+/-- A JSON string literal (RFC 8259): quotation mark, reverse solidus and control characters are
+escaped. -/
+def jsonStringText (s : String) : String :=
+  "\"" ++ String.ofList (s.toList.flatMap fun c =>
+    if c == '"' then ['\\', '"']
+    else if c == '\\' then ['\\', '\\']
+    else if c.toNat < 32 then
+      ['\\', 'u', '0', '0', hexDigitUpper (c.toNat / 16), hexDigitUpper (c.toNat % 16)]
+    else [c]) ++ "\""
+
+/-- The claims of Table 5.2.3.2.11-1 encoded as a JSON object. -/
+@[req "REQ-29500-5.2.3.2.11-002"]
+def ClientCredentialsAssertion.claimsJson (cca : ClientCredentialsAssertion) : String :=
+  "{\"sub\":" ++ jsonStringText cca.sub ++ ",\"iat\":" ++ toString cca.iat ++
+  ",\"exp\":" ++ toString cca.exp ++
+  ",\"aud\":[" ++ ",".intercalate (cca.aud.map jsonStringText) ++ "]}"
+
+/-- The JOSE header of the assertion, with the signature algorithm `alg`. -/
+def ClientCredentialsAssertion.joseHeaderJson (cca : ClientCredentialsAssertion) (alg : String) :
+    String :=
+  let certificate := match cca.joseHeader with
+    | .x5u url => "\"x5u\":" ++ jsonStringText url
+    | .x5c certs => "\"x5c\":[" ++ ",".intercalate (certs.map jsonStringText) ++ "]"
+  "{\"alg\":" ++ jsonStringText alg ++ "," ++ certificate ++ "}"
+
+/-- BASE64URL without padding of the UTF-8 octets of a text (RFC 7515 clause 2). -/
+def base64urlOfText (s : String) : String :=
+  String.ofList (FiveGLean.TS26512.base64urlChars s.toUTF8.toList)
+
+/-- The JWT of an assertion whose signature octets `signature` were computed by the signer. -/
+def ClientCredentialsAssertion.toJwt (cca : ClientCredentialsAssertion) (alg : String)
+    (signature : List UInt8) : Jwt :=
+  { header := base64urlOfText (cca.joseHeaderJson alg)
+    payload := base64urlOfText cca.claimsJson
+    signature := String.ofList (FiveGLean.TS26512.base64urlChars signature) }
+
+/-- The signed assertion converted to the JWS Compact Serialization (RFC 7515 clause 7.1):
+`BASE64URL(header) . BASE64URL(payload) . BASE64URL(signature)`. -/
+@[req "REQ-29500-5.2.3.2.11-006"]
+def ClientCredentialsAssertion.compactSerialization (cca : ClientCredentialsAssertion)
+    (alg : String) (signature : List UInt8) : String :=
+  (cca.toJwt alg signature).print
+
+/-- The assertion that identifies a source NF: a JWT as for a client, the `sub` claim being the
+NF instance ID of the source NF. -/
+@[req "REQ-29500-5.2.3.2.22-001"]
+def sourceNfAssertion (cca : ClientCredentialsAssertion) (sourceNfInstanceId alg : String)
+    (signature : List UInt8) : String :=
+  { cca with sub := sourceNfInstanceId }.compactSerialization alg signature
 
 /-! ## Clauses 5.2.3.2.12 and 5.2.3.2.20: `3gpp-Sbi-Nrf-Uri` and `3gpp-Sbi-Nrf-Uri-Callback` -/
 
@@ -3359,10 +3418,12 @@ def checkNfPeerInfoDest (pi : NfPeerInfo) : List String :=
   let ePrefix := pi.entries.filterMap (fun (pt, v) =>
     match pt with
     | .srcscp | .dstscp =>
-      if strHasPrefix v "SCP-" && v.length > 4 then none
+      if strHasPrefix v "SCP-" &&
+          FiveGLean.TS29571.isValidFqdn (String.ofList (v.toList.drop 4)) then none
       else some ("expected SCP-<FQDN> format for " ++ pt.print)
     | .srcsepp | .dstsepp =>
-      if strHasPrefix v "SEPP-" && v.length > 5 then none
+      if strHasPrefix v "SEPP-" &&
+          FiveGLean.TS29571.isValidFqdn (String.ofList (v.toList.drop 5)) then none
       else some ("expected SEPP-<FQDN> format for " ++ pt.print)
     | _ => none)
   eDstServ ++ ePrefix
@@ -3370,16 +3431,21 @@ def checkNfPeerInfoDest (pi : NfPeerInfo) : List String :=
 /-- Check `dstfqdn` and `srcfqdn` message-direction constraints. -/
 @[req "REQ-29500-5.2.3.2.21-007" "REQ-29500-5.2.3.2.21-008"]
 def checkNfPeerInfoFqdn (pi : NfPeerInfo) (isRequest destInstKnown reqHadDstFqdn : Bool)
-    (originatedByNf : Bool := true) : List String :=
+    (originatedByNf : Bool := true) (includedByClient : Bool := true) : List String :=
+  let eFormat := pi.entries.filterMap (fun (pt, v) =>
+    match pt with
+    | .dstfqdn | .srcfqdn =>
+      if FiveGLean.TS29571.isValidFqdn v then none else some ("expected an FQDN for " ++ pt.print)
+    | _ => none)
   let eDstFqdn :=
-    if pi.has .dstfqdn && (!isRequest || destInstKnown) then
+    if pi.has .dstfqdn && (!isRequest || destInstKnown || !includedByClient) then
       ["dstfqdn only allowed in requests when destination NF instance ID is unknown"]
     else []
   let eSrcFqdn :=
     if pi.has .srcfqdn && (isRequest || !reqHadDstFqdn || !originatedByNf) then
       ["srcfqdn only allowed in NF responses answering a request with dstfqdn"]
     else []
-  eDstFqdn ++ eSrcFqdn
+  eFormat ++ eDstFqdn ++ eSrcFqdn
 
 /-- Validate semantic rules of `3gpp-Sbi-NF-Peer-Info` (clause 5.2.3.2.21). -/
 @[req "REQ-29500-5.2.3.2.21-002" "REQ-29500-5.2.3.2.21-003"]
@@ -3503,26 +3569,32 @@ def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest
     | none => []
 
 /-- `3gpp-Sbi-Originating-Network-Id` insertion by a relaying node: an SCP sending towards a
-SEPP, or a SEPP sending towards another PLMN or SNPN, adds the value it has determined, and only
-when the request does not carry the header already. -/
+SEPP, a sending SEPP (request towards another PLMN or SNPN) or a receiving SEPP (request that
+arrived from another PLMN or SNPN) adds the value it has determined, and only when the request
+does not carry the header already. -/
 @[req "REQ-29500-5.2.3.2.1-022" "REQ-29500-5.2.3.2.1-023"]
-def relayOriginatingNetworkId (role : SbiEntityRole) (towardsSepp towardsOtherNetwork : Bool)
+def relayOriginatingNetworkId (role : SbiEntityRole)
+    (towardsSepp towardsOtherNetwork fromOtherNetwork : Bool)
     (determined : Option OriginatingNetworkId) (headers : List HttpHeader) : List HttpHeader :=
   match determined with
   | some o =>
-    if ((role == .scp && towardsSepp) || (role == .sepp && towardsOtherNetwork)) &&
+    if ((role == .scp && towardsSepp) || (role == .sepp && (towardsOtherNetwork || fromOtherNetwork))) &&
         (lookupHeader headers "3gpp-sbi-originating-network-id").isNone then
       headers ++ [{ name := "3gpp-Sbi-Originating-Network-Id", value := o.print }]
     else headers
   | none => headers
 
-/-- A SEPP that cannot uniquely determine the source PLMN or SNPN either rejects the message
-(`none`) or sends a configured value that `srcinfo` marks as derived by configuration. -/
+/-- The source network a SEPP sends: the one it has determined. A SEPP that cannot uniquely
+determine it either rejects the message (`none`) or sends a configured value that `srcinfo` marks
+as derived by configuration. -/
 @[req "REQ-29500-5.2.3.2.1-025"]
-def seppUndeterminedOrigin (reject : Bool) (configured : OriginatingNetworkId)
-    (seppFqdn : String) : Option OriginatingNetworkId :=
-  if reject then none
-  else some { configured with srcInfo := some { srcType := .sepp, srcFqdn := seppFqdn } }
+def seppOriginatingNetwork (uniquelyDetermined : Option OriginatingNetworkId) (reject : Bool)
+    (configured : OriginatingNetworkId) (seppFqdn : String) : Option OriginatingNetworkId :=
+  match uniquelyDetermined with
+  | some o => some o
+  | none =>
+    if reject then none
+    else some { configured with srcInfo := some { srcType := .sepp, srcFqdn := seppFqdn } }
 
 /-- Whether an optional routing/target apiRoot header from Table 5.2.3.2.1-1 is permitted
 in the given request direction. -/

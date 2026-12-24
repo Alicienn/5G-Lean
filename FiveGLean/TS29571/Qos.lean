@@ -660,10 +660,11 @@ def RtpHeaderExtInfo.modify (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Rt
     pduSetSizeActive := m.pduSetSizeActive.getD i.pduSetSizeActive
     pduSetPduCountActive := m.pduSetPduCountActive.getD i.pduSetPduCountActive }
 
-/-- The resulting information after a modification obeys the identifier rules. -/
+/-- A modification that carries `rtpHeaderExtType` also carries `rtpHeaderExtId`, and the
+resulting information obeys the identifier rules. -/
 @[req "REQ-29571-5.5.4.14A-002"]
 def RtpHeaderExtInfoRm.validFor (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
-  (i.modify m).idValid
+  (m.rtpHeaderExtType.join.isNone || m.rtpHeaderExtId.join.isSome) && (i.modify m).idValid
 
 /-- `longFormat` may be present when the modified extension type is one of the three types:
 adding it to a valid modification keeps the modification valid. -/
@@ -722,10 +723,8 @@ structure ProtocolDescription where
   mriTransferInfo : Option MriTransferInfo := none
   deriving DecidableEq, Repr
 
-/-- Additional header extensions require the first one. -/
-@[req "REQ-29571-5.5.4.13-004"]
+/-- Each additional header extension is valid. -/
 def ProtocolDescription.additionalValid (p : ProtocolDescription) : Bool :=
-  (p.addRtpHeaderExtInfo.isEmpty || p.rtpHeaderExtInfo.isSome) &&
   p.addRtpHeaderExtInfo.all RtpHeaderExtInfo.valid
 
 /-- A usable RTP header extension requires `rtpHeaderExtInfo`, unless the flow is MOQT. The
@@ -739,6 +738,17 @@ def ProtocolDescription.headerExtOk (usableExtension : Bool) (p : ProtocolDescri
 def ProtocolDescription.valid (p : ProtocolDescription) : Bool :=
   p.additionalValid && p.rtpHeaderExtInfo.all RtpHeaderExtInfo.valid &&
   p.rtpPayloadInfoList.all RtpPayloadInfo.valid
+
+/-- `addRtpHeaderExtInfo` may be present when `rtpHeaderExtInfo` is: adding valid additional
+extensions keeps a valid description valid. -/
+@[req "REQ-29571-5.5.4.13-004"]
+theorem ProtocolDescription.addRtpHeaderExtInfo_permitted (p : ProtocolDescription)
+    (extensions : List RtpHeaderExtInfo) (_hFirst : p.rtpHeaderExtInfo.isSome = true)
+    (hx : extensions.all RtpHeaderExtInfo.valid = true) (h : p.valid = true) :
+    ({ p with addRtpHeaderExtInfo := extensions }).valid = true := by
+  simp only [ProtocolDescription.valid, ProtocolDescription.additionalValid,
+    Bool.and_eq_true] at h ⊢
+  exact ⟨⟨hx, h.1.2⟩, h.2⟩
 
 /-- NOTE 1: which RTP packets the UPF parses for PDU Set information. -/
 def ProtocolDescription.parsesPayloadType (p : ProtocolDescription) (pt : Nat) : Bool :=
@@ -766,9 +776,18 @@ def ProtocolDescription.modify (p : ProtocolDescription) (m : ProtocolDescriptio
     rtpPayloadInfoList := (m.rtpPayloadInfoList.map (·.getD [])).getD p.rtpPayloadInfoList
     mriTransferInfo := m.mriTransferInfo.getD p.mriTransferInfo }
 
-/-- The modified description keeps additional extensions only with a first one. -/
-@[req "REQ-29571-5.5.4.13A-003"]
+/-- The additional extensions of the modified description are valid. -/
 def ProtocolDescriptionRm.validFor (p : ProtocolDescription) (m : ProtocolDescriptionRm) : Bool :=
   (p.modify m).additionalValid
+
+/-- A modification may carry `addRtpHeaderExtInfo` when the modified description has
+`rtpHeaderExtInfo`: adding valid additional extensions keeps the modification valid. -/
+@[req "REQ-29571-5.5.4.13A-003"]
+theorem ProtocolDescriptionRm.addRtpHeaderExtInfo_permitted (p : ProtocolDescription)
+    (m : ProtocolDescriptionRm) (extensions : List RtpHeaderExtInfo)
+    (_hFirst : (p.modify m).rtpHeaderExtInfo.isSome = true)
+    (hx : extensions.all RtpHeaderExtInfo.valid = true) :
+    ProtocolDescriptionRm.validFor p { m with addRtpHeaderExtInfo := some extensions } = true :=
+  hx
 
 end FiveGLean.TS29571

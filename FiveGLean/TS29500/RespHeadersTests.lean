@@ -25,6 +25,10 @@ def exTimestamp : SenderTimestamp :=
 #guard exTimestamp.print == "Sun, 04 Aug 2019 08:49:37.845 GMT"
 #guard SenderTimestamp.parse exTimestamp.print == some exTimestamp
 #guard SenderTimestamp.parse "Sun, 04 Aug 2019 25:00:00.000 GMT" == none
+#guard SenderTimestamp.parse "Mon, 04 Aug 2019 08:00:00.000 GMT" == none
+#guard SenderTimestamp.parse "Sun, 31 Feb 2019 08:00:00.000 GMT" == none
+#guard (SenderTimestamp.parse "Thu, 29 Feb 2024 08:00:00.000 GMT").isSome
+#guard (SenderTimestamp.parse "Sat, 01 Jan 2000 00:00:00.000 GMT").isSome
 #guard measureSignalingDelayMs 1000 1125 == some 125
 #guard measureSignalingDelayMs 2000 1000 == none
 #guard isTimestampApproxAccurate 1000 1050 100 == true
@@ -83,8 +87,12 @@ def exConsumer : ConsumerInfoEntry :=
 
 #guard exConsumer.isValid == true
 #guard parseConsumerInfo (printConsumerInfo [exConsumer]) == some [exConsumer]
-#guard consumerCallbackPrefixesUnique [("amf.example", "/a"), ("amf.example", "/b")] == true
-#guard consumerCallbackPrefixesUnique [("amf.example", "/a"), ("amf.example", "/a")] == false
+#guard consumerCallbackPrefixesUnique
+  [⟨"amf-1", "amf.example", "/a"⟩, ⟨"amf-2", "amf.example", "/b"⟩] == true
+#guard consumerCallbackPrefixesUnique
+  [⟨"amf-1", "amf.example", "/a"⟩, ⟨"amf-2", "AMF.example", "/a"⟩] == false
+#guard consumerCallbackPrefixesUnique
+  [⟨"amf-1", "amf.example", "/a"⟩, ⟨"amf-1", "amf.example", "/a"⟩] == true
 
 /-! ## 5.2.3.3.8 `3gpp-Sbi-Response-Info` -/
 
@@ -96,8 +104,14 @@ def exRespInfo : ResponseInfo :=
 
 #guard parseResponseInfo (printResponseInfo exRespInfo) == some exRespInfo
 #guard checkResponseInfo exRespInfo == []
-#guard checkResponseInfo [.nfInst "54804518-4191-46b3-955c-ac631f953ed8"] ==
-  [.attemptedIdWithoutRetransmitted]
+#guard checkResponseInfo [.nfInst "54804518-4191-46b3-955c-ac631f953ed8"] == []
+#guard checkResponseInfo [.nfInst "amf-1"] == [.invalidNfInstId "amf-1"]
+#guard addAttemptedTargets 504 [.requestRetransmitted true] [.nfSet "set1"] ==
+  [.requestRetransmitted true, .nfSet "set1"]
+#guard addAttemptedTargets 504 [.requestRetransmitted false] [.nfSet "set1"] ==
+  [.requestRetransmitted false]
+#guard contextTransferredParam 307 true == none
+#guard contextTransferredParam 500 false == some (.contextTransferred false)
 #guard responseInfoAllowsRetry exRespInfo == false
 #guard responseInfoContextTransferred [.contextTransferred true] == true
 
@@ -133,6 +147,10 @@ def candC : NfCandidate :=
 #guard scpApplySelectionInfo exSelInfo candA.nfInst [candA, candB, candC] == [candC]
 #guard scpApplySelectionInfo
   [{ criteria := [(.notSelectNfInst, candA.nfInst)] }] candC.nfInst [candA, candC] == [candC]
+#guard scpSelectionCandidates true exSelInfo (some "a") "r" (fun _ => candA.nfInst) none none
+  [candA, candB, candC] == [candC]
+#guard scpSelectionCandidates false exSelInfo (some "a") "r" (fun _ => candA.nfInst)
+  (some fun c => c.nfSet == "set1") none [candA, candB, candC] == [candA, candB]
 
 /-! ## 5.2.3.3.11 `3gpp-Sbi-Interplmn-Purpose` -/
 
@@ -141,8 +159,11 @@ def exPurpose : InterplmnPurposeHeader :=
 
 #guard exPurpose.print == "ROAMING: usecaseA"
 #guard InterplmnPurposeHeader.parse exPurpose.print == some exPurpose
-#guard seppEvaluateInterplmnPurpose (fun p => p == .roaming) (some exPurpose) == true
-#guard seppEvaluateInterplmnPurpose (fun p => p == .smsInterconnect) (some exPurpose) == false
+#guard seppEvaluateInterplmnPurpose (fun h => h.purpose == .roaming) (some exPurpose) == true
+#guard seppEvaluateInterplmnPurpose (fun h => h.purpose == .smsInterconnect) (some exPurpose) ==
+  false
+#guard seppEvaluateInterplmnPurpose (fun h => h.additionalInfo == "other") (some exPurpose) ==
+  false
 
 /-! ## 5.2.3.3.12 `3gpp-Sbi-Request-Info` -/
 
