@@ -350,6 +350,21 @@ def L1ReportState.addTrig (s : L1ReportState) (t : L1Trig) : L1ReportState :=
 /-- Add to a list without duplicates. -/
 def addNew (l : List Nat) (r : Nat) : List Nat := if r ∈ l then l else l ++ [r]
 
+theorem mem_addNew_self (l : List Nat) (r : Nat) : r ∈ addNew l r := by
+  unfold addNew; split <;> simp [*]
+
+theorem mem_foldl_addNew (l m : List Nat) (r : Nat) (h : r ∈ m ∨ r ∈ l) :
+    r ∈ l.foldl addNew m := by
+  induction l generalizing m with
+  | nil => simpa using h
+  | cons y ys ih =>
+    refine ih (addNew m y) ?_
+    rcases h with h | h
+    · exact .inl (by unfold addNew; split <;> simp [h])
+    · rcases List.mem_cons.mp h with rfl | h
+      · exact .inl (mem_addNew_self _ _)
+      · exact .inr h
+
 /-- Update the beam lists for one RS whose entering condition held for TTT: if it is in
 `BEAM_LEAVING_LIST`, remove it there and add it to `BEAM_REPORTED_LIST`; otherwise add it to
 `BEAM_ENTERING_LIST`. -/
@@ -367,14 +382,14 @@ def l1ApplyLeaveRs (s : L1ReportState) (inEnt inRep : List Nat) : L1ReportState 
            leaving := inRep.foldl addNew s.leaving }
 
 /-- Trigger a leaving report only when `reportOnLeave` is configured. -/
-@[req "REQ-38321-5.35.1-009" "REQ-38321-5.35.3.1-017"]
+@[req "REQ-38321-5.35.1-009"]
 def l1ApplyLeaveTrigger (cfg : L1ReportConfig) (s : L1ReportState) : L1ReportState :=
   if cfg.reportOnLeave then s.addTrig .leave else s
 
 /-- Clause 5.35.3.1: evaluation of the entry and leaving conditions. A report is triggered by an
 RS that is neither entering nor reported; every RS whose entering condition holds then updates the
 beam lists, including those already reported. -/
-@[req "REQ-38321-5.35.3.1-009" "REQ-38321-5.35.3.1-013"]
+@[req "REQ-38321-5.35.3.1-009" "REQ-38321-5.35.3.1-013" "REQ-38321-5.35.3.1-017"]
 def l1Evaluate (cfg : L1ReportConfig) (s : L1ReportState) (entryRs leaveRs : List Nat) : L1ReportState :=
   let newEntry := entryRs.filter fun r => r ∉ s.entering && r ∉ s.reported
   if !newEntry.isEmpty then
@@ -425,20 +440,17 @@ theorem l1EvaluateLtm2_filtered (cfg : L1ReportConfig) (p : LtmEventParams) (s :
       key (ltm2Leave p) (fun a b e => by unfold ltm2Leave L1Sample.used; rw [e])]
 
 /-- A report is also triggered on expiry of the periodical reporting timer. -/
-@[req "REQ-38321-5.35.3.1-018"]
 def l1OnTimerExpiry (s : L1ReportState) : L1ReportState := s.addTrig .periodic
 
 /-- Reconfiguration or removal (clause 5.35.1): remove the entry from the `MR_LIST`, stop the
 periodical reporting timer, reset the associated information (TTT and the variables) and cancel
 the triggered reports. -/
-@[req "REQ-38321-5.35.1-011" "REQ-38321-5.35.1-012" "REQ-38321-5.35.1-013"]
 def l1Remove (_ : L1ReportState) :
     L1ReportState × List (TimerCmd L1Timer) × List L1Output :=
   ({}, [.stop .periodicReportingTimer], [.resetTtt])
 
 /-- Update `MR_SENT_COUNTER` and the periodical reporting timer commands when generating a full
 event triggered L1 measurement report (clause 5.35.4). -/
-@[req "REQ-38321-5.35.4-003" "REQ-38321-5.35.4-004" "REQ-38321-5.35.4-005" "REQ-38321-5.35.4-006"]
 def l1PeriodicCmds (cfg : L1ReportConfig) (s : L1ReportState) :
     Nat × List (TimerCmd L1Timer) :=
   match cfg.reportAmount with
@@ -452,14 +464,12 @@ def l1PeriodicCmds (cfg : L1ReportConfig) (s : L1ReportState) :
 /-- State update after generating a full report: move `BEAM_ENTERING_LIST` into
 `BEAM_REPORTED_LIST`, clear `BEAM_ENTERING_LIST` and `BEAM_LEAVING_LIST`, and cancel pending
 triggers. -/
-@[req "REQ-38321-5.35.4-007" "REQ-38321-5.35.4-008" "REQ-38321-5.35.4-009" "REQ-38321-5.35.4-012"]
 def l1FullReportState (s : L1ReportState) (mrSent : Nat) : L1ReportState :=
   let reported := s.entering.foldl addNew s.reported
   { s with mrSent := mrSent, entering := [], leaving := [], reported := reported, pending := [] }
 
 /-- When `BEAM_REPORTED_LIST` is empty after a full report, remove the `MR_LIST` entry and stop
 the periodical reporting timer. -/
-@[req "REQ-38321-5.35.4-010" "REQ-38321-5.35.4-011"]
 def l1EmptyReportedCleanup (s1 : L1ReportState) (cmds : List (TimerCmd L1Timer)) :
     L1ReportState × List (TimerCmd L1Timer) :=
   if s1.reported.isEmpty then
@@ -479,6 +489,11 @@ def l1Serve (cfg : L1ReportConfig) (s : L1ReportState) (newTx fitsFull fitsTrunc
   else if newTx && fitsTruncated then (s, [], [.generateTruncatedReport])
   else (s, [.stop .periodicReportingTimer], [.triggerSr])
 
+/-- The handler: evaluation of the event conditions, UL resources, removal or
+modification of the configuration (the entry, timer and triggered reports are cleared),
+and expiry of the periodical reporting timer (a report is triggered). -/
+@[req "REQ-38321-5.35.1-011" "REQ-38321-5.35.1-012" "REQ-38321-5.35.1-013"
+  "REQ-38321-5.35.3.1-018"]
 def l1Handle (cfg : L1ReportConfig) (_ : TCtx L1Timer) (s : L1ReportState) :
     TEvent L1Input L1Timer → L1ReportState × List (TimerCmd L1Timer) × List L1Output
   | .input (.evaluate e l) => (l1Evaluate cfg s e l, [], [])
@@ -497,6 +512,7 @@ theorem l1Serve_no_pending (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pe
 
 /-- A generated report (full) clears the entering and leaving lists and cancels the triggered
 report; the beams reported are moved to `BEAM_REPORTED_LIST`. -/
+@[req "REQ-38321-5.35.4-008" "REQ-38321-5.35.4-009" "REQ-38321-5.35.4-012"]
 theorem l1Serve_full_clears (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ [])
     (c : Bool) :
     let r := (l1Serve cfg s true true c).1
@@ -539,9 +555,73 @@ theorem l1Serve_sr (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending �
     | cons _ _ => rfl
   simp [l1Serve, hp']
 
+/-- With a triggered report and resources for the full MAC CE, the MAC CE is generated
+and `MR_SENT_COUNTER` and the timer commands are those of `l1PeriodicCmds`. -/
+theorem l1Serve_full_eq (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ [])
+    (c : Bool) :
+    l1Serve cfg s true true c =
+      ((l1EmptyReportedCleanup (l1FullReportState s (l1PeriodicCmds cfg s).1)
+          (l1PeriodicCmds cfg s).2).1,
+       (l1EmptyReportedCleanup (l1FullReportState s (l1PeriodicCmds cfg s).1)
+          (l1PeriodicCmds cfg s).2).2,
+       [.generateReport]) := by
+  have hp' : s.pending.isEmpty = false := by
+    cases h : s.pending with
+    | nil => exact absurd h hp
+    | cons _ _ => rfl
+  simp [l1Serve, hp']
+
+/-- With `reportAmount` configured, the full report sets `MR_SENT_COUNTER` to 0 if a report
+was triggered by an entry condition, then increments it, and stops the periodical
+reporting timer. -/
+@[req "REQ-38321-5.35.4-003" "REQ-38321-5.35.4-004" "REQ-38321-5.35.4-005"]
+theorem l1Serve_full_counter (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ [])
+    (amount : Nat) (ha : cfg.reportAmount = some amount) (c : Bool) :
+    (l1Serve cfg s true true c).1.mrSent
+        = (if s.pending.any (· == .entry) then 0 else s.mrSent) + 1 ∧
+      TimerCmd.stop L1Timer.periodicReportingTimer ∈ (l1Serve cfg s true true c).2.1 := by
+  rw [l1Serve_full_eq cfg s hp]
+  have hm : ∀ (s1 : L1ReportState) (cmds : List (TimerCmd L1Timer)),
+      (l1EmptyReportedCleanup s1 cmds).1.mrSent = s1.mrSent ∧
+        ∀ x ∈ cmds, x ∈ (l1EmptyReportedCleanup s1 cmds).2 := by
+    intro s1 cmds
+    unfold l1EmptyReportedCleanup
+    split <;> exact ⟨rfl, fun x hx => by simp [hx]⟩
+  refine ⟨?_, (hm _ _).2 _ ?_⟩
+  · rw [(hm _ _).1]
+    simp [l1FullReportState, l1PeriodicCmds, ha]
+  · simp [l1PeriodicCmds, ha]
+
+/-- The full report includes the RSs of `BEAM_ENTERING_LIST` in `BEAM_REPORTED_LIST`. -/
+@[req "REQ-38321-5.35.4-007"]
+theorem l1Serve_full_reports_entering (cfg : L1ReportConfig) (s : L1ReportState)
+    (hp : s.pending ≠ []) (c : Bool) (r : Nat) (hr : r ∈ s.entering) :
+    r ∈ (l1Serve cfg s true true c).1.reported := by
+  rw [l1Serve_full_eq cfg s hp]
+  have h : (l1FullReportState s (l1PeriodicCmds cfg s).1).reported
+      = s.entering.foldl addNew s.reported := rfl
+  have hm := mem_foldl_addNew s.entering s.reported r (.inr hr)
+  simp only [l1EmptyReportedCleanup]
+  split <;> simpa [h] using hm
+
+/-- When `BEAM_REPORTED_LIST` is empty after the full report, the `MR_LIST` entry is removed
+and the periodical reporting timer is stopped. -/
+@[req "REQ-38321-5.35.4-010" "REQ-38321-5.35.4-011"]
+theorem l1Serve_full_empty (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ [])
+    (c : Bool) (he : (l1Serve cfg s true true c).1.reported = []) :
+    (l1Serve cfg s true true c).1.mrEntry = false ∧
+      TimerCmd.stop L1Timer.periodicReportingTimer ∈ (l1Serve cfg s true true c).2.1 := by
+  rw [l1Serve_full_eq cfg s hp] at he ⊢
+  unfold l1EmptyReportedCleanup at he ⊢
+  by_cases h : (l1FullReportState s (l1PeriodicCmds cfg s).1).reported.isEmpty = true
+  · simp [h]
+  · simp only [h] at he
+    exact absurd (by simpa using he) (by simpa using h)
+
 /-- A full report with `reportAmount` configured restarts the periodical timer exactly while
 fewer than `reportAmount` reports were sent (counter restarted at 0 when an entry condition
 triggered). -/
+@[req "REQ-38321-5.35.4-006"]
 theorem l1Serve_timer_iff (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ [])
     (amount : Nat) (ha : cfg.reportAmount = some amount) (c : Bool) :
     TimerCmd.start L1Timer.periodicReportingTimer cfg.reportInterval ∈ (l1Serve cfg s true true c).2.1 ↔
@@ -614,21 +694,6 @@ theorem l1Evaluate_fold_lists (entryRs : List Nat) (a : L1ReportState) :
     obtain ⟨h1, h2, h3⟩ := ih (l1ApplyEntryRs a y)
     exact ⟨fun x hx => h1 x (step.1 x hx), fun x hx => h2 x (step.2.1 x hx),
       fun x hx => step.2.2 x (h3 x hx)⟩
-
-theorem mem_addNew_self (l : List Nat) (r : Nat) : r ∈ addNew l r := by
-  unfold addNew; split <;> simp [*]
-
-theorem mem_foldl_addNew (l m : List Nat) (r : Nat) (h : r ∈ m ∨ r ∈ l) :
-    r ∈ l.foldl addNew m := by
-  induction l generalizing m with
-  | nil => simpa using h
-  | cons y ys ih =>
-    refine ih (addNew m y) ?_
-    rcases h with h | h
-    · exact .inl (by unfold addNew; split <;> simp [h])
-    · rcases List.mem_cons.mp h with rfl | h
-      · exact .inl (mem_addNew_self _ _)
-      · exact .inr h
 
 theorem l1Evaluate_newEntry_lists (cfg : L1ReportConfig) (s : L1ReportState)
     (entryRs leaveRs : List Nat) (hnew : ∃ n ∈ entryRs, n ∉ s.entering ∧ n ∉ s.reported) :

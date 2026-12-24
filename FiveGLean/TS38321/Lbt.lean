@@ -105,7 +105,6 @@ def LbtState.cancelAll (s : LbtState) : LbtState :=
 every UL BWP configured with PRACH occasions has failed, indicate it to upper layers; otherwise
 stop the Random Access procedure, switch the active UL BWP to a UL BWP with PRACH occasions and no
 failure, and initiate Random Access. -/
-@[req "REQ-38321-5.21.2-006" "REQ-38321-5.21.2-007" "REQ-38321-5.21.2-008" "REQ-38321-5.21.2-009"]
 def lbtRecover (cfg : LbtConfig) (s1 : LbtState) : LbtState × List LbtOutput :=
   if cfg.spCell then
     if cfg.prachBwps.all (· ∈ s1.triggered) then (s1, [.indicateUpper])
@@ -145,6 +144,46 @@ theorem lbtOnFailure_state (cfg : LbtConfig) (s : LbtState) (h : cfg.maxCount �
   refine ⟨hf.1, ?_⟩
   rw [hf.2]
   by_cases hm : s.activeBwp ∈ s.triggered <;> simp [hm]
+
+/-- On the SpCell, when the failure indication brings `LBT_COUNTER` to the maximum and
+consistent LBT failure is then triggered in every UL BWP with PRACH occasions, it is
+indicated to upper layers. -/
+@[req "REQ-38321-5.21.2-006"]
+theorem lbtOnFailure_indicates (cfg : LbtConfig) (s : LbtState)
+    (h : cfg.maxCount ≤ s.counter + 1) (hsp : cfg.spCell = true)
+    (hall : ∀ b ∈ cfg.prachBwps, b ∈ (lbtOnFailure cfg s).1.triggered) :
+    LbtOutput.indicateUpper ∈ (lbtOnFailure cfg s).2.2 := by
+  simp only [lbtOnFailure, h, ite_true, (lbtRecover_fields cfg _).2] at hall ⊢
+  have ha := List.all_eq_true.mpr fun b hb => decide_eq_true (hall b hb)
+  simp only [lbtRecover, hsp, ite_true, ha]
+  simp
+
+/-- In the same case with a UL BWP with PRACH occasions left without consistent LBT failure:
+the Random Access procedure is stopped, the active UL BWP is switched to such a BWP and
+Random Access is initiated. -/
+@[req "REQ-38321-5.21.2-007" "REQ-38321-5.21.2-008" "REQ-38321-5.21.2-009"]
+theorem lbtOnFailure_switches (cfg : LbtConfig) (s : LbtState)
+    (h : cfg.maxCount ≤ s.counter + 1) (hsp : cfg.spCell = true)
+    (b : Nat) (hb : b ∈ cfg.prachBwps) (hn : b ∉ (lbtOnFailure cfg s).1.triggered) :
+    ∃ b' ∈ cfg.prachBwps, b' ∉ (lbtOnFailure cfg s).1.triggered ∧
+      (lbtOnFailure cfg s).1.activeBwp = b' ∧
+      LbtOutput.stopRandomAccess ∈ (lbtOnFailure cfg s).2.2 ∧
+      LbtOutput.switchUlBwp b' ∈ (lbtOnFailure cfg s).2.2 ∧
+      LbtOutput.initiateRandomAccess ∈ (lbtOnFailure cfg s).2.2 := by
+  simp only [lbtOnFailure, h, ite_true, (lbtRecover_fields cfg _).2] at hn ⊢
+  generalize htr : (if s.activeBwp ∈ s.triggered then s.triggered
+    else s.triggered ++ [s.activeBwp]) = tr at hn ⊢
+  have ha : cfg.prachBwps.all (· ∈ tr) = false := by
+    rw [List.all_eq_false]
+    exact ⟨b, hb, by simpa using hn⟩
+  cases hf : cfg.prachBwps.find? (fun b => b ∉ tr) with
+  | none =>
+    rw [List.find?_eq_none] at hf
+    exact absurd (hf b hb) (by simpa using hn)
+  | some b' =>
+    refine ⟨b', List.mem_of_find?_eq_some hf, by simpa using List.find?_some hf, ?_⟩
+    simp only [lbtRecover, hsp, ite_true, ha, Bool.false_eq_true, ite_false, hf]
+    simp
 
 /-- The handler. -/
 @[req "REQ-38321-5.21.2-010" "REQ-38321-5.21.2-015" "REQ-38321-5.21.2-016"
