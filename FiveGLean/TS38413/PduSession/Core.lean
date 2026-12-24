@@ -458,7 +458,6 @@ def modRespIes (cfg : GnbCfg) (t : ModTransfer) (up : Option UpAct) (o : ModOk) 
 *User Plane Failure Indication* IE is included and supported, the node performs
 one of the three alternatives; `newTunnel` needs a new DL NG-U UP TNL
 Information (`hasNew`) and `move` another existing tunnel (`hasOther`). -/
-@[req "REQ-38413-8.2.3.2-038"]
 def upActOf (cfg : GnbCfg) (t : ModTransfer) (hasNew hasOther : Bool) (o : ModOk) :
     Option UpAct :=
   match t.upFail with

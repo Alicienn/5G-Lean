@@ -255,7 +255,7 @@ replaced, and the UE contexts are re-initialised unless both nodes agree to reta
 @[req "REQ-38413-8.7.1.2-001" "REQ-38413-8.7.1.2-002" "REQ-38413-8.7.1.2-003"
   "REQ-38413-8.7.1.2-005" "REQ-38413-8.7.1.2-012" "REQ-38413-8.7.1.2-014"
   "REQ-38413-8.7.1.2-018" "REQ-38413-8.7.1.2-020" "REQ-38413-8.7.1.3-001"
-  "REQ-38413-8.7.1.4-001" "REQ-38413-8.7.1.4-002"]
+  "REQ-38413-8.7.1.4-001"]
 def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   let reject (c : Cause) (w : Option Nat) : R :=
     (st, [send (setupFailureMsg c w), eff (.setupRejected c)])
