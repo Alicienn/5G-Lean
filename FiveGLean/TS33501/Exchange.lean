@@ -414,4 +414,15 @@ theorem supi_included_for_received_suci (b : Bool) (he : HeAv)
     s = some supi :=
   supi_returned_for_suci b _ res k s rfl h
 
+/-- For an authentication request that carried a SUCI, the AUSF gives the SUPI only in the
+answer to a confirmation whose RES* is the expected one. -/
+@[req "REQ-33501-5.8.2-008"]
+theorem supi_for_suci_only_after_confirmation (b : Bool) (he : HeAv)
+    (snn supi concealed res k x : Octets)
+    (h : ausfConfirm b (ausfChallengeFor he snn supi (.suci concealed)).2 res =
+      .success k (some x)) :
+    res = he.xresStar ∧ x = supi := by
+  have := supi_released_only_on_success b _ res k x h
+  exact ⟨this.1, this.2.2⟩
+
 end FiveGLean.TS33501

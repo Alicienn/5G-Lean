@@ -170,11 +170,14 @@ theorem chooseAlgs_supported {l : AlgorithmLists} {c : UeSecurityCapabilities}
   subst h
   exact ⟨(selectAlg_mem he).2, (selectAlg_mem hi).2⟩
 
-/-- The chosen pair has the highest priority among the algorithms allowed by the
-operator and announced by the UE, for ciphering and for integrity. -/
+/-- The serving network chooses among the algorithms both allowed by the operator list and
+announced in the UE security capabilities, the one of highest priority, for ciphering and for
+integrity. -/
 @[req "REQ-33501-5.11.2-002"]
 theorem chooseAlgs_optimal {l : AlgorithmLists} {c : UeSecurityCapabilities}
     {r : ChosenAlgs} (h : chooseAlgs l c = some r) :
+    (r.ciphering ∈ l.ciphering ∧ r.ciphering ∈ c.ciphering) ∧
+    (r.integrity ∈ l.integrity ∧ r.integrity ∈ c.integrity) ∧
     (∀ b ∈ l.ciphering, b ∈ c.ciphering →
       ∃ before after, l.ciphering = before ++ r.ciphering :: after ∧ (b = r.ciphering ∨ b ∈ after)) ∧
     (∀ b ∈ l.integrity, b ∈ c.integrity →
@@ -183,7 +186,8 @@ theorem chooseAlgs_optimal {l : AlgorithmLists} {c : UeSecurityCapabilities}
   cases he : selectAlg l.ciphering c.ciphering <;> simp [he] at h
   cases hi : selectAlg l.integrity c.integrity <;> simp [hi] at h
   subst h
-  exact ⟨fun b hb hs => selectAlg_optimal he hb hs, fun b hb hs => selectAlg_optimal hi hb hs⟩
+  exact ⟨selectAlg_mem he, selectAlg_mem hi, fun b hb hs => selectAlg_optimal he hb hs,
+    fun b hb hs => selectAlg_optimal hi hb hs⟩
 
 /-- The chosen algorithms are among the allowed ones. -/
 theorem chooseAlgs_allowed {l : AlgorithmLists} {c : UeSecurityCapabilities}

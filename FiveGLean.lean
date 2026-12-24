@@ -1718,6 +1718,7 @@ import FiveGLean.TS33501.HomeControl
 import FiveGLean.TS33501.KeyHierarchy
 import FiveGLean.TS33501.Contexts
 import FiveGLean.TS33501.Exchange
+import FiveGLean.TS33501.RadioProtection
 import FiveGLean.TS33501.Tests
 import FiveGLean.TS33501.AlgSelection
 import FiveGLean.TS33501.NasActivation

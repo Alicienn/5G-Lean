@@ -566,8 +566,7 @@ def rrcReplayProtection (alg : AlgId) : Bool := alg != 0
 
 /-- A bearer with integrity on discards a message with a bad MAC-I and, with a
 non-null algorithm, accepts a COUNT only once. -/
-@[req "REQ-33501-5.2.3-001" "REQ-33501-5.3.3-001" "REQ-33501-5.3.3-003"
-  "REQ-33501-6.5.1-002"]
+@[req "REQ-33501-6.5.1-002"]
 theorem integrity_and_replay_protection (alg : AlgId) (h : alg ≠ 0) (seen : List Nat)
     (m : PdcpRx) :
     (m.macOk = false → acceptPdu alg seen m = none) ∧
