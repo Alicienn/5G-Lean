@@ -7557,3 +7557,67 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-011	FiveGLean.TS38331.Reest.
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-012	FiveGLean.TS38331.Reest.answer_releases_gaps	bb439d2f3de73657	7585086192fe39c9	64a18d0ec76e22b7	(onAnswer c d).1.measSettings.gaps = none
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-013	FiveGLean.TS38331.Reest.answer_releases_gaps	b351ae6f4e1e033f	7585086192fe39c9	64a18d0ec76e22b7	(onAnswer c d).1.musimGap = none
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.7.5-014	FiveGLean.TS38331.Reest.answer_releases_gaps	0f2c7227d06f86a2	7585086192fe39c9	64a18d0ec76e22b7	(onAnswer c d).1.ulGapFr2 = none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.2-002	FiveGLean.TS38331.FailInfo.scgRadioActions	ecd7adccde623829	3f06ceca962bda37	57dd845a118eaa83	(if beamFailureWhileDeactivated then [] else [.suspendScg, .resetScgMac])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.2-003	FiveGLean.TS38331.FailInfo.scgRadioActions	f328a11fde6753bd	3f06ceca962bda37	57dd845a118eaa83	(if beamFailureWhileDeactivated then [] else [.suspendScg, .resetScgMac])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.2-004	FiveGLean.TS38331.FailInfo.scgRadioActions	317489c09da41bc3	3f06ceca962bda37	57dd845a118eaa83	++ [.stopT304]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.2-005	FiveGLean.TS38331.FailInfo.scgEvaluationStops	6d47160fcbb4601b	70888fd4525ab53d	cd6acd00c743828f	(if cpcConfigured then [.stopCpcEvaluation] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.2-006	FiveGLean.TS38331.FailInfo.scgEvaluationStops	1db5c3124aeb7550	70888fd4525ab53d	cd6acd00c743828f	(if choWithPSCellConfigured then [.stopChoScgEvaluation] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-002	FiveGLean.TS38331.FailInfo.nr_timer_and_bfr_values	728786b32450f540	102b76b18fb8a98b	cfdff61a5933678f	encode true .t310Expiry = (.t310Expiry, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-003	FiveGLean.TS38331.FailInfo.nr_timer_and_bfr_values	df1506332c992b31	102b76b18fb8a98b	cfdff61a5933678f	encode true .t312Expiry = (.other, some .t312Expiry)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-004	FiveGLean.TS38331.FailInfo.nr_timer_and_bfr_values	d70119c9ec35db5e	102b76b18fb8a98b	cfdff61a5933678f	encode true .syncReconfigFailure = (.synchReconfigFailureScg, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-005	FiveGLean.TS38331.FailInfo.nr_timer_and_bfr_values	e8b814385232ee1c	102b76b18fb8a98b	cfdff61a5933678f	encode true .beamFailureRecovery = (.randomAccessProblem, some .beamFailureRecoveryFailure)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-006	FiveGLean.TS38331.FailInfo.nr_base_values	07cd96074d22f82a	3f5304699ff63d25	8d18221bb107bd5b	encode true .randomAccess = (.randomAccessProblem, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-007	FiveGLean.TS38331.FailInfo.nr_base_values	6a4a2bf9292efbdc	3f5304699ff63d25	8d18221bb107bd5b	encode true .rlcMaxRetx = (.rlcMaxNumRetx, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-008	FiveGLean.TS38331.FailInfo.nr_base_values	49633d3f04229b7b	3f5304699ff63d25	8d18221bb107bd5b	encode true .srb3Integrity = (.srb3IntegrityFailure, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-009	FiveGLean.TS38331.FailInfo.nr_base_values	1f3edacc681fd1f2	3f5304699ff63d25	8d18221bb107bd5b	encode true .reconfigFailure = (.scgReconfigFailure, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-010	FiveGLean.TS38331.FailInfo.nr_extension_values	e698c3f21eacba8a	eaa6834461a0bca4	76b6170098225b97	encode true .lbtFailure = (.other, some .scgLbtFailure)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-011	FiveGLean.TS38331.FailInfo.nr_extension_values	a8704366172dce3c	eaa6834461a0bca4	76b6170098225b97	encode true .bhRlf = (.other, some .bhRlf)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.3-012	FiveGLean.TS38331.FailInfo.nr_extension_values	8a8801b66ba260c4	eaa6834461a0bca4	76b6170098225b97	encode true .beamFailureDeactivated = (.other, some .beamFailure)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-002	FiveGLean.TS38331.FailInfo.sa_timer_and_bfr_values	728786b32450f540	917c9913cd863008	1ed912e9c9d19ba3	encode false .t310Expiry = (.t310Expiry, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-003	FiveGLean.TS38331.FailInfo.sa_timer_and_bfr_values	5785dc18d5146ae8	917c9913cd863008	1ed912e9c9d19ba3	encode false .t312Expiry = (.other, some .t312Expiry)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-004	FiveGLean.TS38331.FailInfo.sa_timer_and_bfr_values	d70119c9ec35db5e	917c9913cd863008	1ed912e9c9d19ba3	encode false .syncReconfigFailure = (.synchReconfigFailureScg, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-005	FiveGLean.TS38331.FailInfo.sa_timer_and_bfr_values	fc24e341f5b0e422	917c9913cd863008	1ed912e9c9d19ba3	encode false .beamFailureRecovery = (.other, some .beamFailureRecoveryFailure)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-006	FiveGLean.TS38331.FailInfo.sa_base_values	07cd96074d22f82a	0f386bf32766f88b	9dd680d81fc653af	encode false .randomAccess = (.randomAccessProblem, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-007	FiveGLean.TS38331.FailInfo.sa_base_values	6a4a2bf9292efbdc	0f386bf32766f88b	9dd680d81fc653af	encode false .rlcMaxRetx = (.rlcMaxNumRetx, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-008	FiveGLean.TS38331.FailInfo.sa_base_values	49633d3f04229b7b	0f386bf32766f88b	9dd680d81fc653af	encode false .srb3Integrity = (.srb3IntegrityFailure, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-009	FiveGLean.TS38331.FailInfo.sa_base_values	1f3edacc681fd1f2	0f386bf32766f88b	9dd680d81fc653af	encode false .reconfigFailure = (.scgReconfigFailure, none)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-010	FiveGLean.TS38331.FailInfo.sa_extension_values	9318f6651255998a	ca5d37487a428de5	d9159526f24d2fa3	encode false .lbtFailure = (.other, some .scgLbtFailure)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-011	FiveGLean.TS38331.FailInfo.sa_extension_values	5207290ee2fbd5d9	ca5d37487a428de5	d9159526f24d2fa3	encode false .bhRlf = (.other, some .bhRlf)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-012	FiveGLean.TS38331.FailInfo.sa_extension_values	83220e2d847e1d8e	ca5d37487a428de5	d9159526f24d2fa3	encode false .beamFailureDeactivated = (.other, some .beamFailure)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.4-008	FiveGLean.TS38331.FailInfo.sortingQuantity	60729093e8e57386	7d65f1dacd26daa3	2c730a57ec32c46f	if rsrp then .rsrp else if rsrq then .rsrq else .sinr
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-020	FiveGLean.TS38331.FailInfo.sortingQuantity	60729093e8e57386	7d65f1dacd26daa3	2c730a57ec32c46f	if rsrp then .rsrp else if rsrq then .rsrq else .sinr
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-059	FiveGLean.TS38331.FailInfo.sortingQuantity	60729093e8e57386	7d65f1dacd26daa3	2c730a57ec32c46f	if rsrp then .rsrp else if rsrq then .rsrq else .sinr
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.4-009	FiveGLean.TS38331.FailInfo.includeAvailable	3322ffad39e2f433	129fb38f00cd4366	ce6b8a50ddc0ff23	fields.filterMap fun f => f.2.map fun v => (f.1, v)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-025	FiveGLean.TS38331.FailInfo.includeAvailable	3322ffad39e2f433	129fb38f00cd4366	ce6b8a50ddc0ff23	fields.filterMap fun f => f.2.map fun v => (f.1, v)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-060	FiveGLean.TS38331.FailInfo.includeAvailable	3322ffad39e2f433	129fb38f00cd4366	ce6b8a50ddc0ff23	fields.filterMap fun f => f.2.map fun v => (f.1, v)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-035	FiveGLean.TS38331.FailInfo.mcgStops	ee4214f15a113e2c	d3288de21b5eab3b	9551cb6c4b451baf	(if t310Running then [.stopT310] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-036	FiveGLean.TS38331.FailInfo.mcgStops	b4f2013a6904b4a8	d3288de21b5eab3b	9551cb6c4b451baf	(if t312Running then [.stopT312] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-037	FiveGLean.TS38331.FailInfo.mcgStops	1bce79c9ab13813d	d3288de21b5eab3b	9551cb6c4b451baf	++ [.suspendMcg]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-038	FiveGLean.TS38331.FailInfo.mcgEvaluationStops	be6ca13e61b2b980	7d3e2b98ed978888	91c6421520a64eab	.resetMcgMac ::
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-039	FiveGLean.TS38331.FailInfo.mcgEvaluationStops	e8454aca16a31569	7d3e2b98ed978888	91c6421520a64eab	(if cho then [.stopChoEvaluation] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-040	FiveGLean.TS38331.FailInfo.mcgEvaluationStops	694a61995947210a	7d3e2b98ed978888	91c6421520a64eab	(if cpc then [.stopCpcEvaluation] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-041	FiveGLean.TS38331.FailInfo.mcgEvaluationStops	ef2c97b342c2f602	7d3e2b98ed978888	91c6421520a64eab	(if ltmL3 then [.stopLtmL3Evaluation] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-042	FiveGLean.TS38331.FailInfo.mcgInitiation	afb2b93b9a05bb0d	8aeb3a33232f7db4	3d7d2b57870b3487	(if r.ltmL1 then [.stopLtmL1Evaluation] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-049	FiveGLean.TS38331.FailInfo.lowerType	860439ea6514acf8	59c7ed5e43a5bdc9	034f91df803823d7	| .lbt => .lbtFailure
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-050	FiveGLean.TS38331.FailInfo.lowerType	4590556b6e868b40	59c7ed5e43a5bdc9	034f91df803823d7	| .bh => .bhRlf
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-045	FiveGLean.TS38331.FailInfo.mcgType	728786b32450f540	1b7ceee325d661a3	ef89eec239eed3a3	| .t310 => .t310Expiry
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-046	FiveGLean.TS38331.FailInfo.mcgType	74877dde2ff76056	1b7ceee325d661a3	ef89eec239eed3a3	| .t312 => .t312Expiry
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-047	FiveGLean.TS38331.FailInfo.mcgType	0f6c06875c625527	1b7ceee325d661a3	ef89eec239eed3a3	| .randomAccess true => .beamFailureRecoveryFailure
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-048	FiveGLean.TS38331.FailInfo.mcgType	07cd96074d22f82a	1b7ceee325d661a3	ef89eec239eed3a3	| .randomAccess false => .randomAccessProblem
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-066	FiveGLean.TS38331.FailInfo.submitMcgReport	f2d8175aef70266f	99cf9eedb256159c	2acf5f6ca370a6ab	t316Running := true
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-067	FiveGLean.TS38331.FailInfo.submitMcgReport	96b387d56052f8a8	99cf9eedb256159c	2acf5f6ca370a6ab	if c.splitSrb1 then .splitSrb1 else .srb3InUlInformationTransferMrdc
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-068	FiveGLean.TS38331.FailInfo.submitMcgReport	1c5df8668e22178b	99cf9eedb256159c	2acf5f6ca370a6ab	if c.splitSrb1 then .splitSrb1 else .srb3InUlInformationTransferMrdc
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-070	FiveGLean.TS38331.FailInfo.onT316Expiry	8d3506680bd6f04a	cd74741386eda8e3	9338fdbab01ccfa3	some (global.elim (.physical pci carrier) .global)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-071	FiveGLean.TS38331.FailInfo.onT316Expiry	674bec22537f986b	cd74741386eda8e3	9338fdbab01ccfa3	some .t316Expiry
+link	38331-cf0bd2e9-c0540a.f.c	hollow	REQ-38331-5.7.3.5-072	FiveGLean.TS38331.FailInfo.onT316Expiry	9744e6238309a89f	cd74741386eda8e3	9338fdbab01ccfa3	only a flag: the re-establishment of 5.3.7 modelled in Reest.initiate is not performed
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-074	FiveGLean.TS38331.FailInfo.indirectInitiation	259519caea1d7075	83fd717a1daff89f	682a3269b67bf9ef	(if sidelinkPath then [.resetRelaySidelinkMac, .stopT421] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-075	FiveGLean.TS38331.FailInfo.indirectInitiation	de34c5b2fd29bc7c	83fd717a1daff89f	682a3269b67bf9ef	(if sidelinkPath then [.resetRelaySidelinkMac, .stopT421] else [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-076	FiveGLean.TS38331.FailInfo.indirectInitiation	1486d93069057963	83fd717a1daff89f	682a3269b67bf9ef	.suspendIndirectPath
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-081	FiveGLean.TS38331.FailInfo.slLinkFailureType	c1ebf55cc594455e	50e1cb361aaa2522	9aef25ef48c6750f	| .radioLinkFailure => .slFailure
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-082	FiveGLean.TS38331.FailInfo.slLinkFailureType	a94a7cae307ee8b0	50e1cb361aaa2522	9aef25ef48c6750f	| .pc5Release => .slPc5Release
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-083	FiveGLean.TS38331.FailInfo.slLinkFailureType	9f2fb8646ade6cd9	50e1cb361aaa2522	9aef25ef48c6750f	| .relayChangedCell => .indirectPathAddChangeFailure
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-079	FiveGLean.TS38331.FailInfo.slFailureType	d6cd93be804d1a28	57d26d13cbf41d79	2b238b3bc1df166f	| .t421Expiry => some .t421Expiry
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-080	FiveGLean.TS38331.FailInfo.slFailureType	cc4f4f6df7a4c2f4	57d26d13cbf41d79	2b238b3bc1df166f	if i = .cellReselection then none else some (.notified i)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-085	FiveGLean.TS38331.FailInfo.n3cFailureType	87bebdbe859ad975	3721ddddb4043310	8dd896228d91405b	| .connectionFailure => .n3cFailure
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-086	FiveGLean.TS38331.FailInfo.n3cFailureType	58e7d5a6f06b7124	3721ddddb4043310	8dd896228d91405b	| .relayUuRlf => .relayUeUuRlf
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.7.3.5-087	FiveGLean.TS38331.FailInfo.n3cFailureType	94847c3563f8cc6b	3721ddddb4043310	8dd896228d91405b	| .addChangeFailure => .indirectPathAddChangeFailure
