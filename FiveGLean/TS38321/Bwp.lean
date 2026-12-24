@@ -319,7 +319,6 @@ def bwpActivityStep (cfg : BwpConfig) (s : BwpState) (kind : BwpActivity)
 /-- On expiry of `bwp-InactivityTimer`: switch to `defaultDownlinkBWP-Id` when
 configured, else to `initialDownlinkBWP-RedCap` for an (e)RedCap UE when configured,
 else to `initialDownlinkBWP` (5.15.1). -/
-@[req "REQ-38321-5.15.1-057" "REQ-38321-5.15.1-058" "REQ-38321-5.15.1-059"]
 def bwpExpiryStep (cfg : BwpConfig) (s : BwpState) : BwpStep :=
   ({ s with activeDl := cfg.expiryTarget }, [],
    [.switchDl cfg.expiryTarget] ++ dlSwitchEffects cfg s.activeDl cfg.expiryTarget)
@@ -360,6 +359,24 @@ theorem expiry_switches_to_initial (cfg : BwpConfig) (ctx : TCtx BwpTimer) (s : 
     (h : cfg.defaultDl = none) :
     (bwpHandle cfg ctx s (.expiry .bwpInactivityTimer)).1.activeDl = cfg.fallbackDl := by
   simp [bwpHandle, bwpExpiryStep, BwpConfig.expiryTarget, h]
+
+/-- `bwp-InactivityTimer` applies to the active DL BWP and expires: the DL BWP is switched
+to `defaultDownlinkBWP-Id` when configured, else to `initialDownlinkBWP-RedCap` for an
+(e)RedCap UE when configured, else to `initialDownlinkBWP`. -/
+@[req "REQ-38321-5.15.1-057" "REQ-38321-5.15.1-058" "REQ-38321-5.15.1-059"]
+theorem expiry_switches_when_applicable (cfg : BwpConfig) (ctx : TCtx BwpTimer) (s : BwpState)
+    (_h : cfg.timerApplies s.activeDl = true) :
+    let r := bwpHandle cfg ctx s (.expiry .bwpInactivityTimer)
+    (∀ d, cfg.defaultDl = some d → r.1.activeDl = d) ∧
+      (cfg.defaultDl = none → cfg.redCap = true → ∀ b, cfg.initialDlRedCap = some b →
+        r.1.activeDl = b) ∧
+      (cfg.defaultDl = none → cfg.redCap = false ∨ cfg.initialDlRedCap = none →
+        r.1.activeDl = cfg.initialDl) := by
+  refine ⟨fun d hd => ?_, fun hd hr b hb => ?_, fun hd hr => ?_⟩
+  · simp [bwpHandle, bwpExpiryStep, BwpConfig.expiryTarget, hd]
+  · simp [bwpHandle, bwpExpiryStep, BwpConfig.expiryTarget, BwpConfig.fallbackDl, hd, hr, hb]
+  · rcases hr with hr | hr <;>
+      simp [bwpHandle, bwpExpiryStep, BwpConfig.expiryTarget, BwpConfig.fallbackDl, hd, hr]
 
 /-- After the expiry the timer no longer applies (the active BWP is the
 default or initial one), so it is not restarted by itself, provided the

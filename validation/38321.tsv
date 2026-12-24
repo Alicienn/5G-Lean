@@ -4081,3 +4081,28 @@ link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-052	FiveGLean.TS38321.bwpPdcc
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-053	FiveGLean.TS38321.bwpPdcchSwitchStep	2238fee7516c1867	49c6b5dbab6cc080	2d6c910dab66ac87	.stopRandomAccess :: out ++ [.initiateRandomAccess])
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-054	FiveGLean.TS38321.bwpRrcSwitchStep	f7dfe01cda744ab3	baea3d44aba4189e	d41dda996a56be0f	(if s.raOngoing then [BwpOutput.stopRandomAccess] else []) ++
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-056	FiveGLean.TS38321.bwpActivityStep	ca9839cea57fc440	d8b7098bf6ad12e3	1d4fd3c5fd5ce783	if kind != .configuredUlTx true && cfg.timerApplies s.activeDl
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.15.1-057	FiveGLean.TS38321.bwpExpiryStep	fc00e5aa490ca763	450a02b5f8d88a81	64f7c581bf424ad7	the function does not test the conditions under which the timer applies to the active BWP (moved to a theorem on the handler)
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.15.1-058	FiveGLean.TS38321.bwpExpiryStep	0f947544edce5562	450a02b5f8d88a81	64f7c581bf424ad7	the function does not test the conditions under which the timer applies to the active BWP (moved to a theorem on the handler)
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.15.1-059	FiveGLean.TS38321.bwpExpiryStep	fdba10efdf31f0e2	450a02b5f8d88a81	64f7c581bf424ad7	the function does not test the conditions under which the timer applies to the active BWP (moved to a theorem on the handler)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-004	FiveGLean.TS38321.bwpUlSch	8ee573da446d2e44	28daebd62bc26f2f	c6ed4c1c8501929b	def bwpUlSch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-023	FiveGLean.TS38321.bwpUlSch	e0b23321bd93bc12	28daebd62bc26f2f	c6ed4c1c8501929b	def bwpUlSch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-029	FiveGLean.TS38321.bwpUlSch	e0b23321bd93bc12	28daebd62bc26f2f	c6ed4c1c8501929b	def bwpUlSch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-005	FiveGLean.TS38321.bwpRach	96b50960710fd1f0	ad0c54a2411cf80f	22df3abf2c50112f	c.isActive && prachConfigured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-024	FiveGLean.TS38321.bwpRach	b4081bbf73b74128	ad0c54a2411cf80f	22df3abf2c50112f	c.isActive && prachConfigured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-030	FiveGLean.TS38321.bwpRach	b4081bbf73b74128	ad0c54a2411cf80f	22df3abf2c50112f	c.isActive && prachConfigured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-007	FiveGLean.TS38321.bwpPucch	cf8d1260c6bac01c	1b301ee224abe9dd	5f9abbfe8b526c33	c.isActive && pucchConfigured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-025	FiveGLean.TS38321.bwpPucch	576cafe341f0b00f	1b301ee224abe9dd	5f9abbfe8b526c33	c.isActive && pucchConfigured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-032	FiveGLean.TS38321.bwpPucch	576cafe341f0b00f	1b301ee224abe9dd	5f9abbfe8b526c33	c.isActive && pucchConfigured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-006	FiveGLean.TS38321.bwpPdcch	e7462a26893a6a21	7c359c62f3ff7e7b	15471a964dd3f56f	def bwpPdcch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-017	FiveGLean.TS38321.bwpPdcch	4903e0fb18868e0f	7c359c62f3ff7e7b	15471a964dd3f56f	def bwpPdcch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-018	FiveGLean.TS38321.bwpPdcch	777e0317e6f21dd7	7c359c62f3ff7e7b	15471a964dd3f56f	def bwpPdcch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-031	FiveGLean.TS38321.bwpPdcch	4903e0fb18868e0f	7c359c62f3ff7e7b	15471a964dd3f56f	def bwpPdcch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-011	FiveGLean.TS38321.bwpDlSch	dbdc3e0e34d1b7f6	c3b8b00b36fc81a9	9ca04729cd13339b	def bwpDlSch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-019	FiveGLean.TS38321.bwpDlSch	2aba51a1c06baecb	c3b8b00b36fc81a9	9ca04729cd13339b	def bwpDlSch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-036	FiveGLean.TS38321.bwpDlSch	2aba51a1c06baecb	c3b8b00b36fc81a9	9ca04729cd13339b	def bwpDlSch (c : BwpCond) : Bool := c.isActive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-008	FiveGLean.TS38321.bwpCsiReport	a3f96f29b795016f	11288aca0355a85f	ff038b545c287e5b	c.isActive || (c.isDormant && !aperiodicOrModeAUeInitiated)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-033	FiveGLean.TS38321.bwpCsiReport	84d52058c39eb22f	11288aca0355a85f	ff038b545c287e5b	c.isActive || (c.isDormant && !aperiodicOrModeAUeInitiated)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-020	FiveGLean.TS38321.bwpCsiReporting	cb6685d742d5da95	1c628a0ba6c893dc	85071513437545c7	(c.isActive, bwpCsiReport c aperiodicOrModeAUeInitiated)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-009	FiveGLean.TS38321.bwpCsiLogging	f5c52c65598c3d03	37901d7ffbafce40	494956e6ea4da7f3	c.isActive && configured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-021	FiveGLean.TS38321.bwpCsiLogging	06b0e62259bc40ff	37901d7ffbafce40	494956e6ea4da7f3	c.isActive && configured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.15.1-034	FiveGLean.TS38321.bwpCsiLogging	06b0e62259bc40ff	37901d7ffbafce40	494956e6ea4da7f3	c.isActive && configured
