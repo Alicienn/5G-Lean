@@ -160,15 +160,20 @@ inductive WrapAction where
   | newAuthentication
   deriving DecidableEq, Repr
 
-/-- The MME checks both counts against a threshold close to 2^24. With EIA0 the count may wrap
-and the context goes on; otherwise a non-current native context with low counts is used, or a new
+/-- The MME checks both counts against a threshold close to 2^24. With EIA0 the context goes on;
+otherwise a non-current native context with low counts is used, or a new
 AKA procedure is run. -/
-@[req "REQ-24301-4.4.3.5-001", req "REQ-24301-4.4.3.5-002", req "REQ-24301-4.4.3.5-005",
-  req "REQ-24301-4.4.3.5-006"]
+@[req "REQ-24301-4.4.3.5-001", req "REQ-24301-4.4.3.5-002"]
 def onCloseToWrap (threshold : Nat) (c : Counters) (eia0 nonCurrentLow : Bool) : WrapAction :=
   if eia0 || decide (c.uplink < threshold ∧ c.downlink < threshold) then .continueContext
   else if nonCurrentLow then .useNonCurrent
   else .newAuthentication
+
+/-- The next count of the current security context, for the UE and the MME alike. With EIA0 it
+may wrap around and the context stays in use; otherwise a wrapped context has no next count. -/
+@[req "REQ-24301-4.4.3.5-005", req "REQ-24301-4.4.3.5-006"]
+def nextInContext (eia0 : Bool) (c : Count) : Option Count :=
+  if !eia0 && increment c == ⟨0, 0⟩ then none else some (increment c)
 
 /-- Actions that an entity is allowed to take about authentication and release. -/
 structure WrapPermissions where
@@ -181,11 +186,26 @@ structure WrapPermissions where
 @[req "REQ-24301-4.4.3.5-007", req "REQ-24301-4.4.3.5-008", req "REQ-24301-4.4.3.5-009"]
 def permissions (eia0 : Bool) : WrapPermissions := ⟨!eia0, !eia0, !eia0⟩
 
-/-- A node that must send while no new KASME exists releases the connection; the UE also deletes
-the current eKSI before its next uplink message. -/
+/-- The two ends of the NAS signalling connection. -/
+inductive Node where
+  | ue
+  | mme
+  deriving DecidableEq, Repr
+
+/-- What a node does when it needs to send a NAS message. -/
+structure Exhaustion where
+  releaseSignalling : Bool
+  eksi : Option (Fin 7)
+  deriving DecidableEq, Repr
+
+/-- A node that must send when the count would wrap and no new KASME has been established releases
+the NAS signalling connection; the UE also deletes the eKSI before its next uplink message. -/
 @[req "REQ-24301-4.4.3.5-003", req "REQ-24301-4.4.3.5-004"]
-def onExhausted (isUe : Bool) (eksi : Option (Fin 7)) : Bool × Option (Fin 7) :=
-  (true, if isUe then none else eksi)
+def onSendNearWrap (node : Node) (wouldWrap newKasme : Bool) (eksi : Option (Fin 7)) :
+    Exhaustion :=
+  if wouldWrap && !newKasme then
+    { releaseSignalling := true, eksi := if node = .ue then none else eksi }
+  else { releaseSignalling := false, eksi := eksi }
 
 /-! ## 4.4.4 Integrity protection of NAS signalling messages -/
 

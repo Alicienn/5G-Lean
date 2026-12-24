@@ -3753,3 +3753,28 @@ link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.3-001	FiveGLean.TS24301.Na
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.3-002	FiveGLean.TS24301.NasProt.algorithmCounts	cd445a001324237f	337d7cb476d4239a	639683f28a001073	the sequence number of the message and overflow estimate are not forming the algorithm input, only an unnamed pair
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.4-001	FiveGLean.TS24301.NasProt.algorithmCounts	0c631b07edb91e07	337d7cb476d4239a	639683f28a001073	unnamed pair, no ciphering algorithm input
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.4-002	FiveGLean.TS24301.NasProt.algorithmCounts	ee7a2da6249e85cc	337d7cb476d4239a	639683f28a001073	unnamed pair, no deciphering algorithm input
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.3.3-003	FiveGLean.TS24301.NasProt.integrityScope	fc968fb9a20b5a8f	bac7643bbd40efc3	80cf13bf98a234af	message.drop 5
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.3.3-004	FiveGLean.TS24301.NasProt.integrityScope	0a1b3175a2c795c3	bac7643bbd40efc3	80cf13bf98a234af	message.drop 5
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.3.5-001	FiveGLean.TS24301.NasProt.onCloseToWrap	167c784a6aeed5f4	0a0e051c07c581fe	d1b8916b5d8d0c0f	decide (c.uplink < threshold ∧ c.downlink < threshold)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.3.5-002	FiveGLean.TS24301.NasProt.onCloseToWrap	96af74e45a52a335	0a0e051c07c581fe	d1b8916b5d8d0c0f	else .newAuthentication
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.5-005	FiveGLean.TS24301.NasProt.onCloseToWrap	f0c3e0a56446cb46	0a0e051c07c581fe	d1b8916b5d8d0c0f	only the MME function is stated, not that the UE and the MME both allow the count to wrap
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.5-006	FiveGLean.TS24301.NasProt.onCloseToWrap	8da640ceb565b0ca	0a0e051c07c581fe	d1b8916b5d8d0c0f	only the MME function is stated, not that the UE keeps the current context too
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.3.5-007	FiveGLean.TS24301.NasProt.permissions	55659c0e9807eb58	fe8b405f6ec8d9c9	b41c7a965f052087	⟨!eia0, !eia0, !eia0⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.3.5-008	FiveGLean.TS24301.NasProt.permissions	43deb05a15830e3d	fe8b405f6ec8d9c9	b41c7a965f052087	⟨!eia0, !eia0, !eia0⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.3.5-009	FiveGLean.TS24301.NasProt.permissions	a00e36e8b58e399e	fe8b405f6ec8d9c9	b41c7a965f052087	⟨!eia0, !eia0, !eia0⟩
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.5-003	FiveGLean.TS24301.NasProt.onExhausted	7666e34013564570	3b2aa17c080e7553	43cfaf76aa88b76f	constant true: the missing new KASME and the message to send are not inputs
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.3.5-004	FiveGLean.TS24301.NasProt.onExhausted	85b1d7d478555b08	3b2aa17c080e7553	43cfaf76aa88b76f	unnamed pair, the deletion before the next uplink message does not depend on the missing KASME
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.1-002	FiveGLean.TS24301.NasProt.regardedAsProtected	6a1c32af3d0b9cf6	3f07ff4cc252692b	1a324ee3f8357c2f	header && (eia0 || macOk)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-002	FiveGLean.TS24301.NasProt.ueAuthExempt	0a4645bddf630d3b	29e4de804be190e2	b10924b5ed94528f	| .identityRequest imsi => imsi
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-003	FiveGLean.TS24301.NasProt.ueAuthExempt	04353205f3c031c5	29e4de804be190e2	b10924b5ed94528f	| .authenticationRequest => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-004	FiveGLean.TS24301.NasProt.ueAuthExempt	eb2816ed0452506a	29e4de804be190e2	b10924b5ed94528f	| .authenticationReject => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-005	FiveGLean.TS24301.NasProt.ueRejectExempt	90023d8b5e2f4d6a	071c3ea2fcf5452b	9e2567bd541466b7	| .attachReject c => c != 25 && c != 78
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-006	FiveGLean.TS24301.NasProt.ueRejectExempt	4e69f5277147c2cf	071c3ea2fcf5452b	9e2567bd541466b7	| .detachAccept switchOff => !switchOff
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-007	FiveGLean.TS24301.NasProt.ueRejectExempt	4f20e63fe8105e57	071c3ea2fcf5452b	9e2567bd541466b7	| .tauReject c => c != 25 && c != 78
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-008	FiveGLean.TS24301.NasProt.ueRejectExempt	db56277f45c51f73	071c3ea2fcf5452b	9e2567bd541466b7	| .serviceReject c => c != 25 && c != 78
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-001	FiveGLean.TS24301.NasProt.ueProcesses	b73196c009f584e6	1f511a0e6e3ff3b3	668b5456daf94fef	integrityOk || ueAuthExempt m || ueRejectExempt m
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-009	FiveGLean.TS24301.NasProt.ueProcesses	32fc816c080f6e67	1f511a0e6e3ff3b3	668b5456daf94fef	if secure then integrityOk
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-010	FiveGLean.TS24301.NasProt.ueDiscards	7627a02b4d576ed5	1f7d6733a33a499d	bbfc9ff635beb54b	secure && (!isProtected || !integrityOk)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.2-011	FiveGLean.TS24301.NasProt.ueDiscards	f20846b663008e1f	1f7d6733a33a499d	bbfc9ff635beb54b	secure && (!isProtected || !integrityOk)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-003	FiveGLean.TS24301.NasProt.mmeAuthExempt	ce18f4169d011dd2	f2c2c84cad6f23d5	ae71730f6d2eae1b	| .identityResponse imsi => imsi
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-004	FiveGLean.TS24301.NasProt.mmeAuthExempt	519c2457ce88df09	f2c2c84cad6f23d5	ae71730f6d2eae1b	| .authenticationResponse | .authenticationFailure
