@@ -240,16 +240,28 @@ def channelQclWithoutIndicated {α : Type}
     some { resourcesForChannel := qclInfo, resourcesForChannel2 := qclInfo2 }
   else none
 
-/-- For an aperiodic CSI-RS without `qcl-info`, and without
-`applyIndicatedTCI-State` or `applyIndicatedTCI-State2` configured, the UE uses
-the QCL information of the indicated TCI state. -/
+/-- For an aperiodic CSI-RS, a set of resources without its `qcl-info` field and
+without its `applyIndicatedTCI-State` flag takes the QCL information of the
+indicated TCI state. `qcl-info` goes with `applyIndicatedTCI-State` for
+`ResourcesForChannel`, `qcl-info2` with `applyIndicatedTCI-State2` for
+`ResourcesForChannel2`. `none` for a set that this rule does not concern. -/
 @[req "REQ-38331-6.3.2-089"]
 def aperiodicQclFromIndicated {α : Type}
-    (aperiodicCsiRs applyIndicatedTciState applyIndicatedTciState2 : Bool) (qclInfo : Option α)
-    (indicatedTciStateQcl : α) : Option α :=
-  if aperiodicCsiRs && qclInfo.isNone && !applyIndicatedTciState && !applyIndicatedTciState2 then
-    some indicatedTciStateQcl
-  else none
+    (aperiodicCsiRs applyIndicatedTciState applyIndicatedTciState2 : Bool)
+    (qclInfo qclInfo2 : Option α) (indicatedTciStateQcl : α) : ChannelQcl (Option α) :=
+  { resourcesForChannel :=
+      if aperiodicCsiRs && qclInfo.isNone && !applyIndicatedTciState then
+        some indicatedTciStateQcl
+      else none,
+    resourcesForChannel2 :=
+      if aperiodicCsiRs && qclInfo2.isNone && !applyIndicatedTciState2 then
+        some indicatedTciStateQcl
+      else none }
+
+#guard aperiodicQclFromIndicated true true false (none : Option Nat) none 7
+  = { resourcesForChannel := none, resourcesForChannel2 := some 7 }
+#guard aperiodicQclFromIndicated true false false (some 3) none 7
+  = { resourcesForChannel := none, resourcesForChannel2 := some 7 }
 
 /-- The CSI-IM resource set has as many resources as the NZP-CSI-RS set. -/
 @[req "REQ-38331-6.3.2-088"]
