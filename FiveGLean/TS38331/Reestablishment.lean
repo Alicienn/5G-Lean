@@ -534,7 +534,7 @@ theorem daps_source_released (d : Config) (h : d.mcg.bearers.any (·.daps) = tru
     .reception .resetSourceMac ∈ (releaseDapsSource d).2 ∧
       .reception .releaseSourceMacConfig ∈ (releaseDapsSource d).2 ∧
       .reception .releaseSourcePhysical ∈ (releaseDapsSource d).2 ∧
-      .reception .discardSourceKeys ∈ (releaseDapsSource d).2 := by
+      .reception (.discardSourceKeys Reception.sourceKeys) ∈ (releaseDapsSource d).2 := by
   simp [releaseDapsSource, h, lift, Reception.Stage.then, Reception.dapsReleaseBearers,
     Reception.dapsReleaseSource]
 

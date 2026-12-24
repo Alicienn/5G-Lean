@@ -64,11 +64,19 @@ structure Logged where
   wlan : Bool := false
   deriving Repr, DecidableEq
 
+/-- What a cell group asks about uplink Tx DC, with what the UE has to answer. -/
 structure DcRequest where
+  /-- `reportUplinkTxDirectCurrent`, `...TwoCarrier` and `...MoreCarrier`. -/
   single : Bool := false
   twoCarrier : Bool := false
   moreCarrier : Bool := false
-  sul : Bool := false
+  /-- The serving cells with uplink, and those configured with a SUL carrier. -/
+  ulCells : List Nat := []
+  sulCells : List Nat := []
+  /-- The Tx DC locations of the configured intra-band uplink carrier
+  aggregation. -/
+  twoCarrierLocations : List Nat := []
+  moreCarrierLocations : List Nat := []
   deriving Repr, DecidableEq
 
 structure FlightPath where
@@ -89,6 +97,9 @@ structure CellApplicability where
   cell : Nat
   reports : List (Nat × Bool) := []
   sets : List (Nat × Bool) := []
+  /-- The inapplicable reports and sets that the UE prefers to release. -/
+  releaseReports : List Nat := []
+  releaseSets : List Nat := []
   deriving Repr, DecidableEq
 
 structure Ctx where
@@ -127,6 +138,9 @@ structure Ctx where
   /-- The E-UTRA report of a UE capable of cross-RAT RLF reporting. -/
   rlfEutra : Option Stored := none
   successHoConfigured : Bool := false
+  /-- The message is applied due to an MCG LTM cell switch upon cell selection
+  while T311 was running. -/
+  ltmAfterSelection : Bool := false
   t316Running : Bool := false
   successHo : Option Stored := none
   successPsCellConfigured : Bool := false
@@ -149,9 +163,20 @@ structure Ctx where
   eutraBandFilter : Option (List Nat) := none
   noGapCell : Nat → Bool := fun _ => false
   noGapBand : Nat → Bool := fun _ => false
+  /-- Whether a measurement without gap causes an interruption. -/
+  interruptsCell : Nat → Bool := fun _ => false
+  interruptsBand : Nat → Bool := fun _ => false
+  /-- The gap and NCSG requirement per serving cell, NR band and E-UTRA band. -/
+  ncsgCell : Nat → Nat := fun _ => 0
+  ncsgBand : Nat → Nat := fun _ => 0
+  ncsgEutraBand : Nat → Nat := fun _ => 0
   flightPath : FlightPath := {}
   appIdleUnsent : Bool := false
-  closestLocations : Option (List Nat) := none
+  /-- `closestLocsToReport`, when this message configures the report. -/
+  closestLocsToReport : Option Nat := none
+  /-- The reference locations, closest first, when location information is
+  available. -/
+  referenceLocations : Option (List Nat) := none
   applicability : List CellApplicability := []
   taReport : Bool := false
   firstAfterReestablishment : Bool := false
@@ -169,10 +194,10 @@ def scgSync (m : Message) : Bool :=
 /-! ## The content of the message -/
 
 inductive Item where
-  | txDc (scg : Bool)
-  | txDcSul (scg : Bool)
-  | txDcTwo (scg : Bool)
-  | txDcMore (scg : Bool)
+  | txDc (scg : Bool) (cells : List Nat)
+  | txDcSul (scg : Bool) (cells : List Nat)
+  | txDcTwo (scg : Bool) (locations : List Nat)
+  | txDcMore (scg : Bool) (locations : List Nat)
   | eutraScgResponse
   | nrScgResponse
   | selectedCondReconfig (id : Nat)
@@ -191,26 +216,30 @@ inductive Item where
   needed. -/
   | intraFreqGap (cells : List (Nat × Bool))
   | interFreqGap (bands : List (Nat × Bool))
-  | intraFreqInterruption (entries : List Bool)
-  | interFreqInterruption (entries : List Bool)
-  | intraFreqNcsg (cells : List Nat)
-  | interFreqNcsg (bands : List Nat)
-  | eutraNcsg (bands : List Nat)
+  /-- An entry per gap entry, in the same order: `some` is an
+  `interruptionIndication`, with whether interruption is needed. -/
+  | intraFreqInterruption (entries : List (Option Bool))
+  | interFreqInterruption (entries : List (Option Bool))
+  | intraFreqNcsg (cells : List (Nat × Nat))
+  | interFreqNcsg (bands : List (Nat × Nat))
+  | eutraNcsg (bands : List (Nat × Nat))
   | flightPathAvailable
   | appReportAvailable
   | appliedLtmCandidate (id : Nat)
   | closestLocations (refs : List Nat)
   | applicabilityCell (cell : Nat)
-  | reportApplicability (cell report : Nat) (applicable : Bool)
-  | setApplicability (cell set : Nat) (applicable : Bool)
+  | reportApplicability (cell report : Nat) (applicable releasePreferred : Bool)
+  | setApplicability (cell set : Nat) (applicable releasePreferred : Bool)
   deriving Repr, DecidableEq
 
 def opt (c : Bool) (i : Item) : List Item := if c then [i] else []
 
 /-- The uplink DC locations that a cell group asks for. -/
 def dcLocations (scg : Bool) (r : DcRequest) : List Item :=
-  opt r.single (.txDc scg) ++ opt (r.single && r.sul) (.txDcSul scg)
-    ++ opt r.twoCarrier (.txDcTwo scg) ++ opt r.moreCarrier (.txDcMore scg)
+  opt r.single (.txDc scg r.ulCells)
+    ++ opt (r.single && !r.sulCells.isEmpty) (.txDcSul scg r.sulCells)
+    ++ opt r.twoCarrier (.txDcTwo scg r.twoCarrierLocations)
+    ++ opt r.moreCarrier (.txDcMore scg r.moreCarrierLocations)
 
 /-- DC locations are reported per cell group that the message includes. -/
 @[req "REQ-38331-5.3.5.3-076" "REQ-38331-5.3.5.3-077" "REQ-38331-5.3.5.3-078"
@@ -246,36 +275,43 @@ def selectedPsCell (c : Ctx) (m : Message) : List Item :=
     if c.appliedCond.isSome then (c.psCellForCho.map .selectedPsCell).toList else []
   | _ => []
 
+/-- A reconfiguration with sync of the MCG announces the logged measurements of
+this network, with their Bluetooth and WLAN results. -/
 @[req "REQ-38331-5.3.5.3-089" "REQ-38331-5.3.5.3-090" "REQ-38331-5.3.5.3-091"]
-def loggedAvailability (c : Ctx) : List Item :=
+def loggedAvailability (c : Ctx) (m : Message) : List Item :=
   match c.logged with
   | some l =>
-    if l.net.here c.net then
+    if mcgSync m && l.net.here c.net then
       .logMeas :: opt l.bluetooth .logMeasBluetooth ++ opt l.wlan .logMeasWlan
     else []
   | none => []
 
-/-- `sigLogMeasConfigAvailable`: true while T330 runs, false afterwards if
+/-- With a reconfiguration with sync of the MCG and `sigLoggedMeasType`,
+`sigLogMeasConfigAvailable` is true while T330 runs and false afterwards if
 something was logged. -/
 @[req "REQ-38331-5.3.5.3-092" "REQ-38331-5.3.5.3-093"]
-def sigLogAvailability (c : Ctx) : List Item :=
-  if c.sigLoggedType then
+def sigLogAvailability (c : Ctx) (m : Message) : List Item :=
+  if mcgSync m && c.sigLoggedType then
     if c.t330Running then [.sigLogConfig true] else opt c.loggedAny (.sigLogConfig false)
   else []
 
 def announce (c : Ctx) (r : Option Stored) (i : Item) : List Item :=
   opt (r.any (·.here c.net)) i
 
+/-- With a reconfiguration with sync of the MCG the stored connection failure
+and radio link failure reports of this network are announced. -/
 @[req "REQ-38331-5.3.5.3-094" "REQ-38331-5.3.5.3-095"]
-def failureAvailability (c : Ctx) : List Item :=
-  announce c c.connEstFail .connEstFailInfo
-  ++ opt (c.rlf.any (·.here c.net) || c.rlfEutra.any (·.here c.net)) .rlfInfo
+def failureAvailability (c : Ctx) (m : Message) : List Item :=
+  if mcgSync m then
+    announce c c.connEstFail .connEstFailInfo
+    ++ opt (c.rlf.any (·.here c.net) || c.rlfEutra.any (·.here c.net)) .rlfInfo
+  else []
 
 /-- The availability indications of a reconfiguration with sync of the MCG. -/
 @[req "REQ-38331-5.3.5.3-098" "REQ-38331-5.3.5.3-100" "REQ-38331-5.3.5.3-101"]
 def syncAvailability (c : Ctx) (m : Message) (d : Config) : List Item :=
   if mcgSync m then
-    loggedAvailability c ++ sigLogAvailability c ++ failureAvailability c
+    loggedAvailability c m ++ sigLogAvailability c m ++ failureAvailability c m
     ++ announce c c.successHo .successHoInfo
     ++ announce c c.successPsCell .successPsCellInfo
     ++ opt (c.retainCsiLog && !d.csiLog.isEmpty) .csiLogMeas
@@ -284,58 +320,81 @@ def syncAvailability (c : Ctx) (m : Message) (d : Config) : List Item :=
 def filtered (filter : Option (List Nat)) (supported : List Nat) : List Nat :=
   filter.elim supported fun f => supported.filter f.contains
 
-/-- `NeedForGapsInfoNR`, when gap reporting is configured and asked for or
-changed; the interruption lists mirror the gap lists when interruption
-reporting is enabled. -/
+/-- `NeedForGapsInfoNR`, for a message on SRB1 outside the MR-DC containers,
+when gap reporting is configured and asked for or changed; the interruption
+lists mirror the gap lists when interruption reporting is enabled. -/
 @[req "REQ-38331-5.3.5.3-103" "REQ-38331-5.3.5.3-104" "REQ-38331-5.3.5.3-105"
   "REQ-38331-5.3.5.3-107"]
 def gapInfo (c : Ctx) (m : Message) (d : Config) : List Item :=
-  if d.reporting.needForGaps && (m.needForGaps.isSome || c.gapInfoChanged ||
-      c.interruptionSetInMessage || (c.interruptionEnabled && c.interruptionChanged)) then
+  if c.path = .srb1 ∧ (d.reporting.needForGaps && (m.needForGaps.isSome || c.gapInfoChanged ||
+      c.interruptionSetInMessage || (c.interruptionEnabled && c.interruptionChanged))) = true then
     let cells := c.servingCells.map fun x => (x, c.noGapCell x)
     let bands := (filtered c.bandFilter c.supportedBands).map fun b => (b, c.noGapBand b)
     [.intraFreqGap cells, .interFreqGap bands]
     ++ (if c.interruptionEnabled then
-        [.intraFreqInterruption (cells.map (·.2)), .interFreqInterruption (bands.map (·.2))]
+        [.intraFreqInterruption (cells.map fun x =>
+            if x.2 then some (c.interruptsCell x.1) else none),
+          .interFreqInterruption (bands.map fun x =>
+            if x.2 then some (c.interruptsBand x.1) else none)]
       else [])
   else []
 
-/-- An interruption indication is set exactly where the gap entry says that no
-gap is needed: the interruption list is the list of those flags. -/
+/-- An interruption indication is included exactly where the gap entry says that
+no gap is needed, entry by entry in the same order. -/
 @[req "REQ-38331-5.3.5.3-106" "REQ-38331-5.3.5.3-108"]
-theorem interruption_mirrors_gaps (c : Ctx) (m : Message) (d : Config)
-    (cells : List (Nat × Bool)) (flags : List Bool) (e : c.interruptionEnabled = true)
-    (h : .intraFreqGap cells ∈ gapInfo c m d)
-    (i : .intraFreqInterruption flags ∈ gapInfo c m d) : flags = cells.map (·.2) := by
-  unfold gapInfo at h i
-  split at h
-  · rename_i k
-    rw [ite_eq_left k] at i
-    simp [e] at h i
-    subst h
-    simpa using i
-  · simp at h
+theorem interruption_mirrors_gaps (c : Ctx) (m : Message) (d : Config) :
+    (∀ cells flags, .intraFreqGap cells ∈ gapInfo c m d →
+      .intraFreqInterruption flags ∈ gapInfo c m d →
+      flags.map (·.isSome) = cells.map (·.2)) ∧
+    (∀ bands flags, .interFreqGap bands ∈ gapInfo c m d →
+      .interFreqInterruption flags ∈ gapInfo c m d →
+      flags.map (·.isSome) = bands.map (·.2)) := by
+  constructor
+  all_goals
+    intro x flags h i
+    unfold gapInfo at h i
+    split at h
+    · rename_i k
+      rw [ite_eq_left k] at i
+      cases e : c.interruptionEnabled
+      · simp [e] at i
+      · simp [e] at h i
+        subst h i
+        rw [List.map_map, List.map_map]
+        refine List.map_congr_left fun a _ => ?_
+        simp only [Function.comp]
+        split <;> simp_all
+    · simp at h
 
+/-- The NCSG information for NR and E-UTRA bands, for a message on SRB1 outside
+the MR-DC containers, when configured and asked for or changed. -/
 @[req "REQ-38331-5.3.5.3-109" "REQ-38331-5.3.5.3-110"]
 def ncsgInfo (c : Ctx) (m : Message) (d : Config) : List Item :=
-  (if d.reporting.needForNcsgNr && (m.needForNcsg.isSome || c.ncsgInfoChanged) then
-    [.intraFreqNcsg c.servingCells, .interFreqNcsg (filtered c.ncsgBandFilter c.supportedBands)]
-  else [])
-  ++ (if d.reporting.needForNcsgEutra &&
-      (m.needForNcsgEutra.isSome || c.eutraNcsgInfoChanged) then
-    [.eutraNcsg (filtered c.eutraBandFilter c.supportedEutraBands)]
-  else [])
+  if c.path = .srb1 then
+    (if d.reporting.needForNcsgNr && (m.needForNcsg.isSome || c.ncsgInfoChanged) then
+      [.intraFreqNcsg (c.servingCells.map fun x => (x, c.ncsgCell x)),
+        .interFreqNcsg ((filtered c.ncsgBandFilter c.supportedBands).map
+          fun b => (b, c.ncsgBand b))]
+    else [])
+    ++ (if d.reporting.needForNcsgEutra &&
+        (m.needForNcsgEutra.isSome || c.eutraNcsgInfoChanged) then
+      [.eutraNcsg ((filtered c.eutraBandFilter c.supportedEutraBands).map
+        fun b => (b, c.ncsgEutraBand b))]
+    else [])
+  else []
 
+/-- After an MCG LTM cell switch capable UE's message on SRB1, the successful
+handover report is announced once per serving cell. -/
 @[req "REQ-38331-5.3.5.3-111"]
 def ltmSuccessHo (c : Ctx) : List Item :=
-  if c.ltmHoReportSupported && !c.successHoAlreadySent then
+  if c.path = .srb1 ∧ c.ltmHoReportSupported = true ∧ c.successHoAlreadySent = false then
     announce c c.successHo .successHoInfo
   else []
 
 /-- The information reported only for a message received on SRB1 outside the
 MR-DC containers. -/
 def srb1Information (c : Ctx) (m : Message) (d : Config) : List Item :=
-  if c.path = .srb1 then gapInfo c m d ++ ncsgInfo c m d ++ ltmSuccessHo c else []
+  gapInfo c m d ++ ncsgInfo c m d ++ ltmSuccessHo c
 
 /-- Flight path information that the network does not have yet. -/
 def flightPathNews (f : FlightPath) : Bool :=
@@ -356,18 +415,22 @@ def ltmAndLocation (c : Ctx) : List Item :=
       .appliedLtmCandidate id ::
         (if c.path = .srb1 then (c.newSkCounter.map .selectedSkCounter).toList else [])
     | none => [])
-  ++ (c.closestLocations.map .closestLocations).toList
+  ++ (match c.closestLocsToReport, c.referenceLocations with
+    | some n, some l => [.closestLocations (l.take n)]
+    | _, _ => [])
 
 /-- One entry per serving cell concerned, with the status of each report and
 set. -/
 @[req "REQ-38331-5.3.5.3-117" "REQ-38331-5.3.5.3-118" "REQ-38331-5.3.5.3-119"]
 def applicabilityEntries (a : CellApplicability) : List Item :=
-  .applicabilityCell a.cell :: a.reports.map (fun r => .reportApplicability a.cell r.1 r.2)
-    ++ a.sets.map (fun s => .setApplicability a.cell s.1 s.2)
+  .applicabilityCell a.cell :: a.reports.map (fun r =>
+      .reportApplicability a.cell r.1 r.2 (!r.2 && a.releaseReports.contains r.1))
+    ++ a.sets.map (fun s => .setApplicability a.cell s.1 s.2 (!s.2 && a.releaseSets.contains s.1))
 
 @[req "REQ-38331-5.3.5.3-120" "REQ-38331-5.3.5.3-121"]
 theorem sets_reported (a : CellApplicability) (s : Nat × Bool) (h : s ∈ a.sets) :
-    .setApplicability a.cell s.1 s.2 ∈ applicabilityEntries a :=
+    .setApplicability a.cell s.1 s.2 (!s.2 && a.releaseSets.contains s.1)
+      ∈ applicabilityEntries a :=
   List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_map.mpr ⟨s, h, rfl⟩))
 
 /-- The content of `RRCReconfigurationComplete`. -/
@@ -405,6 +468,7 @@ inductive Step where
   | releaseSuccessPsCellConfig
   | determineSuccessHo
   | releaseSuccessHoConfig
+  | releaseThresholdPercentageT304
   | releaseEutraConditional
   | taReportInitiation
   | resumeSuspended
@@ -419,31 +483,37 @@ def deactivation (sync : Bool) : List Step :=
   .deactivateScg :: when_ sync [.releaseSuccessPsCellConfig] ++ [.procedureEnds]
 
 /-- The SCG without `scg-State` in (NG)EN-DC. -/
-@[req "REQ-38331-5.3.5.3-125" "REQ-38331-5.3.5.3-126" "REQ-38331-5.3.5.3-127"
-  "REQ-38331-5.3.5.3-129"]
+@[req "REQ-38331-5.3.5.3-125" "REQ-38331-5.3.5.3-126" "REQ-38331-5.3.5.3-127"]
 def activationEnDc (c : Ctx) (m : Message) : List Step :=
-  .activateScg ::
-    if scgSync m then [.randomAccess true]
-    else if c.scgWasDeactivated && c.scgNeedsRa then [.randomAccess false]
-    else [.procedureEnds]
+  match c.path, c.scgState with
+  | .eutra _ _, false =>
+    .activateScg ::
+      if scgSync m then [.randomAccess true]
+      else if c.scgWasDeactivated && c.scgNeedsRa then [.randomAccess false]
+      else [.procedureEnds]
+  | _, _ => []
 
 /-- The SCG without `scg-State` for an `nr-SCG` received on SRB1 (NR-DC). -/
 @[req "REQ-38331-5.3.5.3-136" "REQ-38331-5.3.5.3-137" "REQ-38331-5.3.5.3-138"
   "REQ-38331-5.3.5.3-139"]
 def activationNrDc (c : Ctx) (m : Message) : List Step :=
-  .activateScg ::
-    if scgSync m then
-      when_ (!(c.appliedLtm.isSome && c.ltmSkipsRa)) [.randomAccess true]
-      ++ when_ c.successPsCellConfigured [.determineSuccessPsCell]
-    else if c.scgWasDeactivated && c.scgNeedsRa then [.randomAccess true]
-    else [.procedureEnds]
+  if c.path = .nrScg ∧ c.scgState = false then
+    .activateScg ::
+      if scgSync m then
+        when_ (!(c.appliedLtm.isSome && c.ltmSkipsRa)) [.randomAccess true]
+        ++ when_ c.successPsCellConfigured [.determineSuccessPsCell]
+      else if c.scgWasDeactivated && c.scgNeedsRa then [.randomAccess true]
+      else [.procedureEnds]
+  else []
 
 /-- A reconfiguration with sync of the SCG over SRB3. -/
 @[req "REQ-38331-5.3.5.3-143" "REQ-38331-5.3.5.3-144" "REQ-38331-5.3.5.3-145"]
 def scgOverSrb3 (c : Ctx) (m : Message) : List Step :=
-  if scgSync m then
-    .randomAccess true :: when_ c.successPsCellConfigured [.determineSuccessPsCell]
-  else [.procedureEnds]
+  if c.path = .srb3Transfer true ∧ c.scgState = false then
+    if scgSync m then
+      .randomAccess true :: when_ c.successPsCellConfigured [.determineSuccessPsCell]
+    else [.procedureEnds]
+  else []
 
 /-- Submission of the completion and the state of the SCG, by the path on which
 the message arrived. -/
@@ -477,32 +547,56 @@ def submission (c : Ctx) (m : Message) : List Step :=
     ++ [.submit .srb1]
     ++ when_ c.firstAfterReestablishment [.resumeSuspended]
 
-@[req "REQ-38331-5.3.5.3-128" "REQ-38331-5.3.5.3-132" "REQ-38331-5.3.5.3-133"]
-theorem deactivation_without_random_access (c : Ctx) (m : Message) (h : c.scgState = true)
-    (p : c.path = .eutraSrb3Transfer) :
-    submission c m =
-      [.submit .eutraReconfigurationComplete, .deactivateScg, .procedureEnds] := by
-  simp [submission, p, h]
+/-- With `scg-State` in (NG)EN-DC the SCG is deactivated and the procedure
+ends, for a message received from E-UTRA or over SRB3 within
+`DLInformationTransferMRDC`. -/
+@[req "REQ-38331-5.3.5.3-128" "REQ-38331-5.3.5.3-129" "REQ-38331-5.3.5.3-132"
+  "REQ-38331-5.3.5.3-133"]
+theorem deactivation_without_random_access (c : Ctx) (m : Message) (h : c.scgState = true) :
+    (∀ inResume cpc, c.path = .eutra inResume cpc →
+      (submission c m).tail = [.deactivateScg, .procedureEnds]) ∧
+    (c.path = .eutraSrb3Transfer →
+      (submission c m).tail = [.deactivateScg, .procedureEnds]) := by
+  refine ⟨fun r k p => ?_, fun p => ?_⟩ <;> simp [submission, p, h]
 
+/-- Over SRB3 in (NG)EN-DC: within `DLInformationTransferMRDC` the completion
+goes in the E-UTRA message and, after a sync of the SCG without `scg-State`,
+random access follows; otherwise it goes on SRB3. -/
 @[req "REQ-38331-5.3.5.3-130" "REQ-38331-5.3.5.3-131" "REQ-38331-5.3.5.3-134"]
 theorem en_dc_srb3 (c : Ctx) (m : Message) :
+    (c.path = .eutraSrb3Transfer →
+      (submission c m).head? = some (.submit .eutraReconfigurationComplete)) ∧
     (c.path = .eutraSrb3Transfer → c.scgState = false → scgSync m = true →
-      submission c m = [.submit .eutraReconfigurationComplete, .randomAccess false]) ∧
+      (submission c m).tail = [.randomAccess false]) ∧
     (c.path = .enDcSrb3 → submission c m = [.submit .srb3]) := by
-  refine ⟨fun p s y => ?_, fun p => ?_⟩
+  refine ⟨fun p => ?_, fun p s y => ?_, fun p => ?_⟩
+  · simp [submission, p]
   · simp [submission, p, s, y]
   · simp [submission, p]
 
+/-- An `nr-SCG` received on SRB1: a conditional or LTM execution configured in
+it submits on SRB1 within `ULInformationTransferMRDC`; with `scg-State` the SCG
+is deactivated, the source PSCell configuration of the success report goes
+after a sync, and the procedure ends. -/
 @[req "REQ-38331-5.3.5.3-135" "REQ-38331-5.3.5.3-140" "REQ-38331-5.3.5.3-141"
   "REQ-38331-5.3.5.3-142"]
 theorem nr_scg_execution (c : Ctx) (m : Message) (p : c.path = .nrScg) :
-    (c.appliedCond.isSome = true → c.condInNrScg = true →
-      .submit .srb1Embedded ∈ submission c m) ∧
-    (c.scgState = true → scgSync m = true →
-      .releaseSuccessPsCellConfig ∈ submission c m ∧ .procedureEnds ∈ submission c m) := by
-  refine ⟨fun a b => ?_, fun s y => ?_⟩
-  · simp [submission, p, a, b, when_]
-  · simp [submission, p, s, y, when_, deactivation]
+    ((c.appliedCond.isSome = true ∧ c.condInNrScg = true) ∨
+        (c.appliedLtm.isSome = true ∧ c.ltmInNrScg = true) →
+      (submission c m).head? = some (.submit .srb1Embedded)) ∧
+    (c.scgState = true → .deactivateScg ∈ submission c m ∧
+      (submission c m).getLast? = some .procedureEnds ∧
+      (scgSync m = true → .releaseSuccessPsCellConfig ∈ submission c m)) := by
+  refine ⟨fun h => ?_, fun s => ?_⟩
+  · rcases h with ⟨a, b⟩ | ⟨a, b⟩ <;> simp [submission, p, a, b, when_]
+  · have e : submission c m =
+        when_ ((c.appliedCond.isSome && c.condInNrScg) || (c.appliedLtm.isSome && c.ltmInNrScg))
+          [.submit .srb1Embedded] ++ deactivation (scgSync m) := by
+      simp [submission, p, s]
+    rw [e]
+    refine ⟨by simp [deactivation], ?_, fun y => by simp [deactivation, y, when_]⟩
+    rw [List.getLast?_append]
+    cases scgSync m <;> rfl
 
 @[req "REQ-38331-5.3.5.3-146" "REQ-38331-5.3.5.3-147" "REQ-38331-5.3.5.3-148"
   "REQ-38331-5.3.5.3-149"]
@@ -552,14 +646,18 @@ theorem first_after_reestablishment (c : Ctx) (m : Message) (p : c.path = .srb1)
 
 /-! ## The successful handover report (before the completion) -/
 
-/-- The report is determined after random access, unless T316 was running, when
-the configuration is released instead; a cell selection execution while T311
-ran determines none. -/
+/-- With `successHO-Config` from the source PCell: the report is determined
+unless the message comes from a conditional or LTM execution upon cell selection
+while T311 ran, and also whenever it was not received while T316 ran; received
+while T316 ran, the configurations are released. -/
 @[req "REQ-38331-5.3.5.3-096" "REQ-38331-5.3.5.3-097" "REQ-38331-5.3.5.3-099"]
 def successHandover (c : Ctx) (m : Message) : List Step :=
   if mcgSync m then
-    when_ (c.successHoConfigured && !m.condExecAfterSelection)
-      [if c.t316Running then .releaseSuccessHoConfig else .determineSuccessHo]
+    when_ (c.successHoConfigured &&
+      ((!m.condExecAfterSelection && !c.ltmAfterSelection) || !c.t316Running))
+      [.determineSuccessHo]
+    ++ when_ (c.successHoConfigured && c.t316Running)
+      [.releaseSuccessHoConfig, .releaseThresholdPercentageT304]
     ++ [.releaseSuccessPsCellConfig]
   else []
 
@@ -578,14 +676,16 @@ def updateConditions (mcg : Bool) (applied : Nat) (v : Conditional.Var) : Condit
   | some e => { v with entries := v.entries.map (takeConditions mcg e.execConds) }
   | none => v
 
-/-- A subsequent conditional reconfiguration replaces the execution conditions
-of the entries it names. -/
+/-- After a sync, a subsequent conditional reconfiguration being applied
+replaces the execution conditions of the entries it names. -/
 @[req "REQ-38331-5.3.5.3-178" "REQ-38331-5.3.5.3-179"]
-def storeSubsequentConditions (c : Ctx) : Stage := fun d =>
-  match c.appliedCond with
-  | some (true, i) => ({ d with cond := updateConditions true i d.cond }, [])
-  | some (false, i) => ({ d with scgCond := updateConditions false i d.scgCond }, [])
-  | none => (d, [])
+def storeSubsequentConditions (c : Ctx) (m : Message) : Stage := fun d =>
+  if mcgSync m || scgSync m then
+    match c.appliedCond with
+    | some (true, i) => ({ d with cond := updateConditions true i d.cond }, [])
+    | some (false, i) => ({ d with scgCond := updateConditions false i d.scgCond }, [])
+    | none => (d, [])
+  else (d, [])
 
 theorem takeConditions_id (mcg : Bool) (cs : List (Nat × List Nat)) (k : Conditional.Entry) :
     (takeConditions mcg cs k).id = k.id := by
@@ -631,7 +731,6 @@ def objectOrphan (used : List Nat) (v : MeasCfg.VarMeas) (o : Nat) : Bool :=
 
 /-- Removal of what only served the conditional triggers: the identities, their
 report configurations and their objects. -/
-@[req "REQ-38331-5.3.5.3-182" "REQ-38331-5.3.5.3-183" "REQ-38331-5.3.5.3-184"]
 def pruneMeas (used : List Nat) (v : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   { v.dropWhere (fun m => isCondReport v m.report && !used.contains m.id) with
     reports := v.reports.filter fun r => !(r.type == .condTrigger && !reportUsed used v r.id)
@@ -654,7 +753,8 @@ theorem used_and_ordinary_ids_kept (u : List Nat) (v : MeasCfg.VarMeas) (m : Mea
 /-- After a sync of the MCG, or of the SCG with CPA, CPC or subsequent CPAC
 configured, only the subsequent entries stay, and what served the others
 goes. -/
-@[req "REQ-38331-5.3.5.3-180" "REQ-38331-5.3.5.3-181"]
+@[req "REQ-38331-5.3.5.3-180" "REQ-38331-5.3.5.3-182" "REQ-38331-5.3.5.3-183"
+  "REQ-38331-5.3.5.3-184"]
 def cleanConditional (ltm : List Nat) (c : Ctx) (m : Message) : Stage := fun d =>
   if mcgSync m || (scgSync m && c.cpaConfigured) then
     let used := usedMeasIds ltm d
@@ -664,6 +764,12 @@ def cleanConditional (ltm : List Nat) (c : Ctx) (m : Message) : Stage := fun d =
         meas := pruneMeas used d.meas
         scgMeas := pruneMeas used d.scgMeas }, [])
   else (d, [])
+
+/-- After the same syncs, the E-UTRA `VarConditionalReconfiguration` of
+TS 36.331 is emptied too. -/
+@[req "REQ-38331-5.3.5.3-181"]
+def eutraCleanup (c : Ctx) (m : Message) : List Step :=
+  when_ (mcgSync m || (scgSync m && c.cpaConfigured)) [.releaseEutraConditional]
 
 /-- Without `retainLoggedMeasurements` the CSI log is discarded. -/
 @[req "REQ-38331-5.3.5.3-102"]
@@ -678,6 +784,10 @@ structure Recent where
   execution. -/
   assistanceMcg : Bool := false
   assistanceScg : Bool := false
+  /-- The configured values of the prohibit timer and of the leave without
+  response or wait timer of the concerned information, if they exist. -/
+  prohibitValue : Option Nat := none
+  leaveOrWaitValue : Option Nat := none
   sib12 : Bool := false
   sidelinkSentLastSecond : Bool := false
   sidelinkCapable : Bool := false
@@ -685,35 +795,41 @@ structure Recent where
   reportPending : Bool := false
   reportSegmented : Bool := false
   segmentationAllowed : Bool := false
+  /-- `reportingSRB`, if configured. -/
+  reportingSrb : Option Nat := none
   srb4InTarget : Bool := false
-  sessionStatusChanged : Bool := false
-  transmissionOfStartStop : Bool := false
+  /-- The application layer measurement configurations: identity,
+  `transmissionOfSessionStartStop` and whether the session status changed since
+  the conditional reconfiguration was configured. -/
+  sessions : List (Nat × Bool × Bool) := []
   targetMbs : Bool := false
   mbsSentLastSecond : Bool := false
   mbsSentSinceReception : Bool := false
   deriving Repr, DecidableEq
 
 inductive Resend where
-  /-- `UEAssistanceInformation` for a cell group, restarting its prohibit,
-  leave and wait timers. -/
+  /-- `UEAssistanceInformation` for a cell group. -/
   | assistance (scg : Bool)
-  | prohibitTimer (scg : Bool)
-  | leaveOrWaitTimer (scg : Bool)
+  | prohibitTimer (scg : Bool) (value : Nat)
+  | leaveOrWaitTimer (scg : Bool) (value : Nat)
   | sidelinkInformation
-  | appSegments
+  | appSegments (srb : Nat)
   | discardAppSegments
-  | appReport
-  | appSessionStatus
+  | appReport (srb : Nat)
+  | appSessionStatus (id : Nat)
   | mbsInterest
   deriving Repr, DecidableEq
 
-def assistanceFor (scg sync recent : Bool) : List Resend :=
-  if sync && recent then [.assistance scg, .prohibitTimer scg, .leaveOrWaitTimer scg] else []
+def assistanceFor (scg sync recent : Bool) (prohibit leaveOrWait : Option Nat) : List Resend :=
+  if sync && recent then
+    .assistance scg :: (prohibit.map (.prohibitTimer scg)).toList
+      ++ (leaveOrWait.map (.leaveOrWaitTimer scg)).toList
+  else []
 
 @[req "REQ-38331-5.3.5.3-185" "REQ-38331-5.3.5.3-186" "REQ-38331-5.3.5.3-187"]
 def resendAssistance (m : Message) (r : Recent) : List Resend :=
-  assistanceFor false (mcgSync m) r.assistanceMcg
-  ++ assistanceFor true (scgSync m) r.assistanceScg
+  assistanceFor false (mcgSync m) r.assistanceMcg r.prohibitValue r.leaveOrWaitValue
+  ++ assistanceFor true (scgSync m) r.assistanceScg r.prohibitValue r.leaveOrWaitValue
 
 @[req "REQ-38331-5.3.5.3-188"]
 def resendSidelink (c : Ctx) (m : Message) (r : Recent) : List Resend :=
@@ -722,20 +838,23 @@ def resendSidelink (c : Ctx) (m : Message) (r : Recent) : List Resend :=
         r.sidelinkSentSinceConfigured)) then [.sidelinkInformation]
   else []
 
-/-- An unacknowledged application layer report is submitted again; segments are
-discarded if segmentation is no longer allowed. -/
+/-- An unacknowledged application layer report is submitted again on the
+reporting SRB, SRB4 if none is configured; segments are discarded if
+segmentation is no longer allowed. -/
 @[req "REQ-38331-5.3.5.3-189" "REQ-38331-5.3.5.3-190" "REQ-38331-5.3.5.3-191"]
 def resendReport (m : Message) (r : Recent) : List Resend :=
   if (mcgSync m || scgSync m) && r.reportPending then
+    let srb := r.reportingSrb.getD 4
     [if r.reportSegmented then
-      (if r.segmentationAllowed then .appSegments else .discardAppSegments)
-    else .appReport]
+      (if r.segmentationAllowed then .appSegments srb else .discardAppSegments)
+    else .appReport srb]
   else []
 
 @[req "REQ-38331-5.3.5.3-192" "REQ-38331-5.3.5.3-193"]
 def resendSessionAndMbs (c : Ctx) (m : Message) (r : Recent) : List Resend :=
-  (if mcgSync m && r.srb4InTarget && c.appliedCond.isSome && r.transmissionOfStartStop &&
-      r.sessionStatusChanged then [.appSessionStatus] else [])
+  (if mcgSync m && r.srb4InTarget && c.appliedCond.isSome then
+    (r.sessions.filter fun x => x.2.1 && x.2.2).map fun x => .appSessionStatus x.1
+  else [])
   ++ (if mcgSync m && r.targetMbs &&
       (r.mbsSentLastSecond || (c.appliedCond.isSome && r.mbsSentSinceReception)) then
       [.mbsInterest]
@@ -770,74 +889,91 @@ def run (e : Env) (m : Message) (d : Config) : Config × List Out :=
   let outs := (content e.ctx m d).map .item
     ++ (successHandover e.ctx m).map .step
     ++ (submission e.ctx m).map .step
+    ++ (eutraCleanup e.ctx m).map .step
     ++ (resends e.ctx m e.recent).map .resend
   let x := (Stage.then (discardCsiLog e.ctx m) <|
-    Stage.then (storeSubsequentConditions e.ctx) (cleanConditional e.ltmMeasIds e.ctx m)) d
+    Stage.then (storeSubsequentConditions e.ctx m) (cleanConditional e.ltmMeasIds e.ctx m)) d
   let y : Config := if e.ctx.path = .srb1 ∧ e.ctx.firstAfterReestablishment = true then
       { x.1 with suspended := {} } else x.1
   (y, outs)
 
 /-! ## After success -/
 
-/-- The path switch timer T421 stops when the completion is acknowledged on
-the indirect path, or on the sidelink completion without duplication. -/
+/-- With `sl-IndirectPathAddChange`, T421 stops when the completion is
+acknowledged on the indirect path, or without split SRB1 duplication on the
+sidelink completion of the target relay. -/
 @[req "REQ-38331-5.3.5.3-159" "REQ-38331-5.3.5.3-160"]
-def stopsT421 (splitWithDuplication ackOnIndirect sidelinkComplete : Bool) : Bool :=
-  if splitWithDuplication then ackOnIndirect else sidelinkComplete
+def stopsT421 (indirectAddChange splitWithDuplication ackOnIndirect sidelinkComplete : Bool) :
+    Bool :=
+  indirectAddChange && if splitWithDuplication then ackOnIndirect else sidelinkComplete
 
 structure Success where
+  /-- The successful reconfiguration with sync is of the SCG. -/
+  scg : Bool := false
   rachLessOrLtm : Bool := false
   pathSwitch : Bool := false
   keepIndirect : Bool := false
   rachLessGrant : Bool := false
+  /-- The SFN of the target SpCell has been acquired. -/
+  sfnAcquired : Bool := false
   deriving Repr, DecidableEq
 
 inductive Done where
+  | stopT304 (scg : Bool)
   | stopTimer (name : String)
   | release (what : String)
   | resetSourceMac
   | apply (what : String)
   deriving Repr, DecidableEq
 
-/-- T304 stops, and after a RACH-less handover or LTM switch the dedicated
-resources go. -/
+/-- T304 of the cell group stops, and after a RACH-less handover or LTM switch
+the dedicated resources go. -/
 @[req "REQ-38331-5.3.5.3-161" "REQ-38331-5.3.5.3-162" "REQ-38331-5.3.5.3-163"
   "REQ-38331-5.3.5.3-164"]
 def timersAndPreambles (s : Success) : List Done :=
-  .stopTimer "T304" ::
+  .stopT304 s.scg ::
     if s.rachLessOrLtm then
       [.release "dedicated preambles", .release "msgA PUSCH resources",
         .release "LTM scheduling request"]
     else []
 
-/-- A path switch releases the source side: everything, or only the direct
-path when the indirect one is kept. -/
+/-- A path switch releases the source side: all radio resources, or only those
+of the direct path when the indirect one is maintained. -/
 @[req "REQ-38331-5.3.5.3-165" "REQ-38331-5.3.5.3-166" "REQ-38331-5.3.5.3-168"]
 def pathSwitchRelease (s : Success) : List Done :=
   if s.pathSwitch then
-    if s.keepIndirect then [.release "direct path radio resources", .resetSourceMac]
-    else [.stopTimer "T420", .release "all source radio resources", .resetSourceMac]
+    if s.keepIndirect then
+      [.release "direct path radio resources, RLC entities and MAC configuration",
+        .resetSourceMac]
+    else
+      [.stopTimer "T420",
+        .release "all source radio resources, RLC entities and MAC configuration",
+        .resetSourceMac]
   else []
 
 @[req "REQ-38331-5.3.5.3-170" "REQ-38331-5.3.5.3-171" "REQ-38331-5.3.5.3-172"]
 def sourceAndTiming (s : Success) : List Done :=
   (if s.rachLessGrant then [.release "RACH-less uplink grant"] else [])
-    ++ [.stopTimer "T310", .apply "CSI, SR and SRS parts not needing the target SFN"]
+    ++ [.stopTimer "T310 of the source SpCell",
+      .apply "CSI, SR and SRS parts not needing the target SFN"]
 
+/-- The rest waits for the SFN of the target SpCell. -/
 @[req "REQ-38331-5.3.5.3-173"]
-def sfnDependent : List Done := [.apply "parts needing the target SFN"]
+def sfnDependent (s : Success) : List Done :=
+  if s.sfnAcquired then
+    [.apply "measurement and radio resource configuration needing the target SFN"]
+  else []
 
 /-- What follows a successful random access or LTM switch, in order. -/
 def successActions (s : Success) : List Done :=
-  timersAndPreambles s ++ pathSwitchRelease s ++ sourceAndTiming s ++ sfnDependent
+  timersAndPreambles s ++ pathSwitchRelease s ++ sourceAndTiming s ++ sfnDependent s
 
-/-- T304 is stopped first and the parts needing the target SFN come last. -/
+/-- T304 is stopped first and nothing needing the target SFN is applied before
+it is acquired. -/
 theorem success_order (s : Success) :
-    (successActions s).head? = some (.stopTimer "T304") ∧
-      (successActions s).getLast? = some (.apply "parts needing the target SFN") := by
-  refine ⟨rfl, ?_⟩
-  simp only [successActions, sfnDependent]
-  exact List.getLast?_concat
+    (successActions s).head? = some (.stopT304 s.scg) ∧
+      (s.sfnAcquired = false → sfnDependent s = []) := by
+  refine ⟨rfl, fun h => by simp [sfnDependent, h]⟩
 
 /-- With or without the indirect path kept, the source MAC is reset. -/
 @[req "REQ-38331-5.3.5.3-167" "REQ-38331-5.3.5.3-169"]
@@ -847,20 +983,25 @@ theorem source_mac_reset_on_path_switch (s : Success) (h : s.pathSwitch = true) 
   cases k : s.keepIndirect <;> simp [h]
 
 structure Mcg where
+  /-- The reconfiguration with sync is of the MCG. -/
+  sync : Bool := false
   t390 : Bool := false
   t350 : Bool := false
   dedicatedSib1 : Bool := false
   searchSpaceSib1 : Bool := false
   deriving Repr, DecidableEq
 
-/-- After an MCG reconfiguration with sync, barring timers and T350 stop, and
-SIB1 of the target is acquired when it was not given and can be read. -/
+/-- After an MCG reconfiguration with sync, T390 stops for all access
+categories and the barring actions follow, T350 stops, and SIB1 of the target
+is acquired when it was not given and can be read. -/
 @[req "REQ-38331-5.3.5.3-174" "REQ-38331-5.3.5.3-175" "REQ-38331-5.3.5.3-176"
   "REQ-38331-5.3.5.3-177"]
 def mcgSyncDone (m : Mcg) : List Done :=
-  (if m.t390 then [.stopTimer "T390", .apply "5.3.14.4"] else [])
+  if m.sync then
+    (if m.t390 then [.stopTimer "T390 for all access categories", .apply "5.3.14.4"] else [])
     ++ (if m.t350 then [.stopTimer "T350"] else [])
     ++ (if !m.dedicatedSib1 && m.searchSpaceSib1 then [.apply "acquire SIB1"] else [])
+  else []
 
 /-! ## The configuration stays consistent -/
 
@@ -908,12 +1049,14 @@ theorem run_wellFormed (e : Env) (m : Message) (d : Config) (h : WellFormed d) :
     split
     · exact { hx with }
     · exact hx
-  have conds : Preserves (storeSubsequentConditions e.ctx) := by
+  have conds : Preserves (storeSubsequentConditions e.ctx m) := by
     intro x hx
     unfold storeSubsequentConditions
     split
-    · exact { hx with cond := updateConditions_unique _ _ _ hx.cond }
-    · exact { hx with scgCond := updateConditions_unique _ _ _ hx.scgCond }
+    · split
+      · exact { hx with cond := updateConditions_unique _ _ _ hx.cond }
+      · exact { hx with scgCond := updateConditions_unique _ _ _ hx.scgCond }
+      · exact hx
     · exact hx
   have clean : Preserves (cleanConditional e.ltmMeasIds e.ctx m) := by
     intro x hx
