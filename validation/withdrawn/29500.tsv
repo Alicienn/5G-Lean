@@ -707,3 +707,7 @@ withdrawn	29500-5440fc1d-abc97b.f.c	REQ-29500-6.9.2.1-007	FiveGLean.TS29500.rece
 withdrawn	29500-5440fc1d-abc97b.f.c	REQ-29500-6.9.2.2-004	FiveGLean.TS29500.responseEncoding	2026-12-24	read through a homemade listing viewer (repeated context lines replaced by references, uses lines dropped, long listings possibly cut), not the full display of validation.py
 withdrawn	29500-5440fc1d-abc97b.f.c	REQ-29500-B-001	FiveGLean.TS29500.callbackValue	2026-12-24	read through a homemade listing viewer (repeated context lines replaced by references, uses lines dropped, long listings possibly cut), not the full display of validation.py
 withdrawn	29500-5440fc1d-abc97b.f.c	REQ-29500-B-002	FiveGLean.TS29500.callbackValueEq	2026-12-24	read through a homemade listing viewer (repeated context lines replaced by references, uses lines dropped, long listings possibly cut), not the full display of validation.py
+unchecked	29500-b66a68e9-03586b	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences
+unchecked	29500-d1c83466-7d0d89.c	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences
+unchecked	29500-d1c83466-d149c4	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences
+unchecked	29500-ef4aad20-681fd3.f.c	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences
