@@ -2580,3 +2580,65 @@ link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-002	FiveGLean.TS33501.ueRegi
 link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.2-003	FiveGLean.TS33501.seaf_sends_when_it_wishes	06723d6d8ca8f569	1db57584531d1108	d94f7b56c619150f	"whenever the SEAF wishes to initiate an authentication": the theorem covers only the case where a signalling connection is also being established, and seafInitiate sends nothing otherwise
 link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-004	FiveGLean.TS33501.seafRequest	6d504f9ca938d9d6	dc3d67772d624edd	2b178bf2bcb07247	subscriber := match gutiSupi with
 link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.2-005	FiveGLean.TS33501.SubscriberId	fc6d00860b5380b8	913ea53d03dcf738	22c13182b249e490	a link on the identifier type: nothing says the request message contains the SUCI
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.2-007	FiveGLean.TS33501.seafRequest	70b4cae4658e2b91	dc3d67772d624edd	2b178bf2bcb07247	the SUPI condition "has a valid 5G-GUTI and re-authenticates the UE" is one free Option argument; nothing in the code is a re-authentication or a stored 5G-GUTI context
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-008	FiveGLean.TS33501.seafRequest	01cb74875fe9f8c2	dc3d67772d624edd	2b178bf2bcb07247	servingNetworkName := seafServingNetworkName snId
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-009	FiveGLean.TS33501.seafRequest	81cd6f9f4c158c6c	dc3d67772d624edd	2b178bf2bcb07247	servingNetworkName := seafServingNetworkName snId
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.2-010	FiveGLean.TS33501.AuthRequest	08e292f4ae289e67	ea8578ee39700664	51a71c3b20c496a4	the link is on a structure; no function states that the request may furthermore contain the indication
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.2-011	FiveGLean.TS33501.AuthRequest	d6459722b0a5c31e	ea8578ee39700664	51a71c3b20c496a4	a structure field; nothing states when the SEAF adds the Disaster Roaming indication
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-012	FiveGLean.TS33501.ausfAuthorizes	c8cc25787a189e10	cfeaf0fd44f7f625	1ef08f148d8fac6f	| some o => p.entitledByHeader o r.servingNetworkName
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-013	FiveGLean.TS33501.ausfAuthorizes	14f8f33a16ade369	cfeaf0fd44f7f625	1ef08f148d8fac6f	| none => p.entitledByName r.servingNetworkName
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-015	FiveGLean.TS33501.ausfAdmit	a4a04caeee193acb	c95714c83d50b0ef	8a9e2ce0b7466937	if !ausfAuthorizes p r then .servingNetworkNotAuthorized
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.2-016	FiveGLean.TS33501.ausfAdmit	5720e2703d023f24	c95714c83d50b0ef	8a9e2ce0b7466937	no Nudm_UEAuthentication_Get Request is built; the reply proceed carries only the serving network name
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-017	FiveGLean.TS33501.udmSelect	4957e2aa78f907ce	1e1d37f8cd230b2e	92c435c0e10cbc2f	| .suci s => c.deconceal s
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-018	FiveGLean.TS33501.udmSelect	823e065a43eb4f1c	1e1d37f8cd230b2e	92c435c0e10cbc2f	supi.map fun s => (s, c.method s)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-019	FiveGLean.TS33501.udmSelect	d4fcd6c5b77af35f	1e1d37f8cd230b2e	92c435c0e10cbc2f	supi.map fun s => (s, c.method s)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.2-020	FiveGLean.TS33501.udmSelect	7c5005d0d3203e63	1e1d37f8cd230b2e	92c435c0e10cbc2f	if r.disasterRoaming && !c.disasterRoamingAllowed then none
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-001	FiveGLean.TS33501.arpfAvPrime	d2d06273c3068b86	88fbddb8bb8932b2	b90264a49410ac2f	let v := arpfAv k opc rand sqn (setSeparationBit amf)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-002	FiveGLean.TS33501.udmAvPrime	9ee902953ce2e6be	262eadec9c546139	62ff5c10352075b7	some { rand, autn, xres := res, ck' := c, ik' := i }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-003	FiveGLean.TS33501.udmResponseEap	f153e642a8916984	47ff030e96e18bed	4ff8d6ba00bfd3ef	{ av, method := .eapAkaPrime, akma := akmaSubscription }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-004	FiveGLean.TS33501.udmResponseEap	682009a33904d325	47ff030e96e18bed	4ff8d6ba00bfd3ef	akma := akmaSubscription }
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.3.1-005	FiveGLean.TS33501.ausfEapStart	2107a3960f9a2ba6	e5301adad59cda63	5ce3149d5485124b	the challenge is whatever the free argument returns; that the EAP-Request/AKA'-Challenge carries the RAND and AUTN of AV' is not stated
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-006	FiveGLean.TS33501.seafForward	12c70b403bbaf7d1	c232f8d6c9255bb5	690f1de5b0616e2f	{ ngKsi := s.ngKsi, abba := s.abba, eap }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-008	FiveGLean.TS33501.seafForward	878b6860b39929a1	c232f8d6c9255bb5	690f1de5b0616e2f	ngKsi := s.ngKsi, abba := s.abba
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-009	FiveGLean.TS33501.seafForward	416e200e939572fe	c232f8d6c9255bb5	690f1de5b0616e2f	ngKsi := s.ngKsi, abba := s.abba
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-007	FiveGLean.TS33501.uePeer	d0a114d22325de4b	bd92a68aca6600ed	fcb3b13a5120199b	match usim rand autn with
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-5.5.3-001	FiveGLean.TS33501.suci_starts_authentication	6593b16759c86e9a	e22a9417e668a73b	467490b83931c14b	(seafRequest none suci snId).subscriber = .suci suci
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-5.6-002	FiveGLean.TS33501.suci_starts_authentication	b2fd831ff57ccaa0	e22a9417e668a73b	467490b83931c14b	(seafRequest none suci snId).subscriber = .suci suci
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-010	FiveGLean.TS33501.seafEapSession	e4298dca11c7df0b	8ed95f582f13aa83	4533f086ac59562f	abba := abbaInitial
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-027	FiveGLean.TS33501.seafEapSession	e4298dca11c7df0b	8ed95f582f13aa83	4533f086ac59562f	abba := abbaInitial
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-011	FiveGLean.TS33501.seafForward	39b83164a63d931c	c232f8d6c9255bb5	690f1de5b0616e2f	{ ngKsi := s.ngKsi, abba := s.abba, eap }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-012	FiveGLean.TS33501.usimRun	a8b91ecffd31f1bb	833490e600720b4a	ae1ced98aad923a3	if st.sqnMs < n ∧ n ≤ st.sqnMs + delta then
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-013	FiveGLean.TS33501.usim_accepts_arpfAv	a566a3ec1c119a0c	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-014	FiveGLean.TS33501.meAccept	ac7f6d8d27243d91	1ffc103066748436	c720f7518b1d9c37	(r.res, r.ck, r.ik)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-015	FiveGLean.TS33501.uePeer	0833624e8fcf2529	bd92a68aca6600ed	fcb3b13a5120199b	let (c, i) := ckIkPrime ck ik snn (sqnXorAk autn)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-016	FiveGLean.TS33501.usim_rejection_fails	bd06c973a36eda46	609b28804004c022	3850928b590a6cd3	uePeer k usim rand autn snn = .error .macFailure
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-018	FiveGLean.TS33501.seafForwardUplink	21c8208f04f9fb52	624319c28af3402c	105a100cd79aff5b	{ eap := m.eap }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-019	FiveGLean.TS33501.ausfEapVerify	d32df1e7c910f95b	6f2a88fd7a51b7f7	32c0e0a1925dbbcb	if res == av.xres then
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.3.1-024	FiveGLean.TS33501.ausfEapVerify	b101961758541654	6f2a88fd7a51b7f7	32c0e0a1925dbbcb	that the AUSF received a SUCI when the authentication was initiated is a free Bool, not read from the received identity
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-020	FiveGLean.TS33501.ausfReport	d5ecbc18c94a511d	899c50dab053bd39	c3333c03e551721b	{ supi, success, timestamp := now, method := m, servingNetworkName := snn }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-022	FiveGLean.TS33501.seaf_notifications_transparent	6f8585b44aadd67f	f06c675cdb9b3b8e	bf880facfbe31b93	(seafForwardUplink ⟨response⟩).eap = response
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-023	FiveGLean.TS33501.eap_success_reaches_ue	67942c6634c6f8a7	8e505a93138a85b6	c38fc456f7ec8083	seafOnNausfResponse s (ausfEapRespond k av snn supi b p av.xres)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-025	FiveGLean.TS33501.seaf_success_to_ue	778d6fd9046fcc39	cfcc513fef1f333d	fa39cb9cf4bdd5eb	seafOnNausfResponse s (.eapSuccess p k supi)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-026	FiveGLean.TS33501.seaf_success_to_ue	eaa25c192cb446b4	cfcc513fef1f333d	fa39cb9cf4bdd5eb	some { ngKsi := s.ngKsi, abba := s.abba, eap := p }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-028	FiveGLean.TS33501.received_key_is_anchor	ad44ceb88d3a2f82	f76caea54768ce10	68717de952b6bb53	kamf := ueKamf key supi s.abba
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-029	FiveGLean.TS33501.seafEapHandOver	1ab2a6a1750378bc	e746b0237a0c0c67	ef7b6a1048067cd3	| .success k su => seafHandOver s.ngKsi s.abba knownSupi (.success k su)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.1-030	FiveGLean.TS33501.ueKamf	d6b1174071b879b9	c60e05074ea248e0	987788ff9535d837	def ueKamf (kseafUe supi abba : Octets) : Octets := kamf kseafUe supi abba
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-002	FiveGLean.TS33501.udmHeAv	e0d52bd7d973f1d1	4cc71afa577fb293	e308db77be9317c3	xresStar := resStar ck ik snn rand res,
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-003	FiveGLean.TS33501.udmHeAv	2a4deafcb50adcb0	4cc71afa577fb293	e308db77be9317c3	{ rand, autn,
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-004	FiveGLean.TS33501.udmResponseAka	7c241e2a719c400f	572c6ff5332fd1c7	b8514519473137a3	{ av := he, method := .fiveGAka, akma := akmaSubscription }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-005	FiveGLean.TS33501.udmResponseAka	682009a33904d325	572c6ff5332fd1c7	b8514519473137a3	akma := akmaSubscription }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-006	FiveGLean.TS33501.ausfChallenge	ca79ed6ab1272188	d546804944183829	f040202c6b2857d7	xresStar := he.xresStar, kausf := he.kausf, kseaf := av.kseaf, fromSuci, received,
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-008	FiveGLean.TS33501.ausfChallenge	24e7e73658ad73e9	d546804944183829	f040202c6b2857d7	(av.se,
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-007	FiveGLean.TS33501.ausfAv	f71df89ab1b0f8c3	143c66fd5bedbe95	b5144c473ace9c43	kseaf := kseaf he.kausf snn }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-009	FiveGLean.TS33501.seafAkaRequest	8f3e66c225968a0a	f093ae25189481e5	019c090da7420c13	{ rand := av.rand, autn := av.autn, ngKsi, abba := seafAbba }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-010	FiveGLean.TS33501.seafAkaRequest	8864e8cbdf9297e7	f093ae25189481e5	019c090da7420c13	{ rand := av.rand, autn := av.autn, ngKsi, abba := seafAbba }
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-011	FiveGLean.TS33501.seafAkaRequest	f8fcb9e1dd5cb090	f093ae25189481e5	019c090da7420c13	abba := seafAbba
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-012	FiveGLean.TS33501.seafAkaRequest	e4298dca11c7df0b	f093ae25189481e5	019c090da7420c13	abba := seafAbba
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-013	FiveGLean.TS33501.ueAuthenticate	f4c905714bbe27b1	9d7f99e39350937e	94fb53be801cc413	match usim rand autn with
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-017	FiveGLean.TS33501.ueAuthenticate	92db5325b55958ac	9d7f99e39350937e	94fb53be801cc413	.response (resStar ck ik snn rand res) kAusf (kseaf kAusf snn)
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-020	FiveGLean.TS33501.ueAuthenticate	ddefad69018c7d8a	9d7f99e39350937e	94fb53be801cc413	if separationBit autn then
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-014	FiveGLean.TS33501.usimRun	9e32df1d5ef3485f	833490e600720b4a	ae1ced98aad923a3	if st.sqnMs < n ∧ n ≤ st.sqnMs + delta then
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-015	FiveGLean.TS33501.usim_accepts_arpfAv	a566a3ec1c119a0c	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik
+link	33501-a893381b-23ee98.k.f.c	ok	REQ-33501-6.1.3.2.0-016	FiveGLean.TS33501.meAccept	ac7f6d8d27243d91	1ffc103066748436	c720f7518b1d9c37	(r.res, r.ck, r.ik)
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.3.2.0-018	FiveGLean.TS33501.ue_keys	9d1d0c95183d3987	20b718b20360a68d	3a6ed4854349c8d3	the theorem only constrains the keys if the ME answered; it does not state that the ME computes K_AUSF after a successful USIM run
+link	33501-a893381b-23ee98.k.f.c	hollow	REQ-33501-6.1.3.2.0-019	FiveGLean.TS33501.ue_keys	091842184f184e6c	20b718b20360a68d	3a6ed4854349c8d3	the theorem only constrains the keys if the ME answered; it does not state that the ME computes K_SEAF after a successful USIM run

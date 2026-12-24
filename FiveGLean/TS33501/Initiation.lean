@@ -66,7 +66,6 @@ def ueRegistrationIdentity (validGuti : Option Octets) (suci : Octets) :
 
 /-- The Nausf_UEAuthentication_Authenticate Request, with the optional Disaster
 Roaming service indication. -/
-@[req "REQ-33501-6.1.2-010" "REQ-33501-6.1.2-011"]
 structure AuthRequest where
   subscriber : SubscriberId
   servingNetworkName : String
@@ -75,20 +74,41 @@ structure AuthRequest where
   originatingNetwork : Option String := none
   deriving DecidableEq, Repr
 
-/-- The SEAF builds the request with the SUPI when it holds a valid 5G-GUTI for a
-re-authentication, else with the SUCI the UE sent. -/
-@[req "REQ-33501-6.1.2-004" "REQ-33501-6.1.2-007" "REQ-33501-6.1.2-008" "REQ-33501-6.1.2-009"]
-def seafRequest (gutiSupi : Option Octets) (suci : Octets) (snId : String)
+/-- What the SEAF holds for a UE under its valid 5G-GUTI. `kseaf` is there once the UE has
+been authenticated, so that authenticating it again is a re-authentication. -/
+structure SeafUeContext where
+  supi : Octets
+  kseaf : Option Octets
+  deriving DecidableEq, Repr
+
+/-- The SEAF builds the request with the serving network name, with the SUPI when it
+re-authenticates a UE that has a valid 5G-GUTI and else with the SUCI the UE sent; it may
+add the Disaster Roaming service indication. `gutiContext` is what the SEAF finds under the
+5G-GUTI of the UE, `none` without a valid one. -/
+@[req "REQ-33501-6.1.2-008" "REQ-33501-6.1.2-009" "REQ-33501-6.1.2-010" "REQ-33501-6.1.2-011"]
+def seafRequest (gutiContext : Option SeafUeContext) (suci : Octets) (snId : String)
     (disaster : Bool := false) : AuthRequest :=
-  { subscriber := match gutiSupi with
-      | some s => .supi s
-      | none => .suci suci,
+  { subscriber := match gutiContext with
+      | some ⟨supi, some _⟩ => .supi supi
+      | _ => .suci suci,
     servingNetworkName := seafServingNetworkName snId,
     disasterRoaming := disaster }
 
-@[req "REQ-33501-6.1.2-006"]
-theorem seafRequest_reauth_has_supi (s suci : Octets) (n : String) :
-    (seafRequest (some s) suci n).subscriber = .supi s := rfl
+@[req "REQ-33501-6.1.2-006" "REQ-33501-6.1.2-007"]
+theorem seafRequest_reauth_has_supi (s kseaf suci : Octets) (n : String) :
+    (seafRequest (some ⟨s, some kseaf⟩) suci n).subscriber = .supi s := rfl
+
+/-- The request identifies the subscriber by the SUCI the UE sent or by the SUPI of the
+context found under its 5G-GUTI. -/
+@[req "REQ-33501-6.1.2-004"]
+theorem request_contains_suci_or_supi (c : Option SeafUeContext) (suci : Octets)
+    (snId : String) (d : Bool) :
+    (seafRequest c suci snId d).subscriber = .suci suci ∨
+      ∃ x, c = some x ∧ (seafRequest c suci snId d).subscriber = .supi x.supi := by
+  match c with
+  | none => exact Or.inl rfl
+  | some ⟨_, none⟩ => exact Or.inl rfl
+  | some ⟨_, some _⟩ => exact Or.inr ⟨_, rfl, rfl⟩
 
 /-- Whenever the SEAF wishes to initiate an authentication, it sends the request to the
 AUSF. -/
@@ -127,11 +147,28 @@ inductive AusfReply where
 
 /-- The AUSF stores the name temporarily, or refuses it; a Disaster Roaming request goes on to
 the UDM only if the local configuration allows it. -/
-@[req "REQ-33501-6.1.2-015" "REQ-33501-6.1.2-016"]
+@[req "REQ-33501-6.1.2-015"]
 def ausfAdmit (p : AusfPolicy) (r : AuthRequest) : AusfReply :=
   if !ausfAuthorizes p r then .servingNetworkNotAuthorized
   else if r.disasterRoaming && !p.disasterRoamingAllowed then .disasterRoamingRefused
   else .proceed r.servingNetworkName
+
+/-- The Nudm_UEAuthentication_Get Request: SUCI or SUPI, the serving network name and, if the
+SEAF sent it, the Disaster Roaming service indication. -/
+structure UdmGetRequest where
+  subscriber : SubscriberId
+  servingNetworkName : String
+  disasterRoaming : Bool
+  deriving DecidableEq, Repr
+
+/-- The AUSF sends the request to the UDM only when it admits the request of the SEAF: a
+Disaster Roaming request goes on only if the local configuration, checked by `ausfAdmit`,
+allows it. -/
+@[req "REQ-33501-6.1.2-016"]
+def ausfUdmRequest (p : AusfPolicy) (r : AuthRequest) : Option UdmGetRequest :=
+  match ausfAdmit p r with
+  | .proceed name => some ⟨r.subscriber, name, r.disasterRoaming⟩
+  | _ => none
 
 theorem unauthorized_never_proceeds (p : AusfPolicy) (r : AuthRequest)
     (h : ausfAuthorizes p r = false) : ausfAdmit p r = .servingNetworkNotAuthorized := by
