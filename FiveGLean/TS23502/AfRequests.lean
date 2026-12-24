@@ -471,11 +471,21 @@ Internal Group Identifier. -/
 def mapTargets (supi internal : Nat → Option Nat) (gpsi group : Option Nat) :
     Option Nat × Option Nat := (gpsi.bind supi, group.bind internal)
 
-/-- When authorisation is needed, the NEF sends the provisioning request to the UDM
-for service specific authorisation. -/
+/-- The operation of an AF service parameter request. -/
+inductive ServiceParameterOperation
+  | create
+  | update
+  | delete
+  deriving DecidableEq, Repr
+
+/-- For a Create or Update the NEF may need the UDM to authorise the provisioning,
+and then sends Nudm_ServiceSpecificAuthorisation_Create. -/
 @[req "REQ-23502-4.15.6.7.2-008"]
-def authorisationRequest (needed : Bool) (request : Nat) : Option (Peer × Nat) :=
-  if needed then some (.udm, request) else none
+def authorisationRequest (needed : Bool) (op : ServiceParameterOperation) (request : Nat) :
+    Option (Peer × String × Nat) :=
+  if needed && op != .delete then
+    some (.udm, "Nudm_ServiceSpecificAuthorisation_Create", request)
+  else none
 
 /-- After a failure because the UE was unreachable, the PCF may decide to retry
 once the UE is reachable. -/
@@ -483,13 +493,16 @@ once the UE is reachable. -/
 def retriesDelivery (failedUnreachable pcfDecides reachableAgain : Bool) : Bool :=
   failedUnreachable && pcfDecides && reachableAgain
 
-/-- The PCF may report an interim outcome: UE temporarily unreachable, or URSP rules
-not yet delivered. -/
+/-- The PCF may report an interim outcome to the NEF with
+Npcf_EventExposure_Notify: UE temporarily unreachable, or URSP rules not yet
+delivered. -/
 @[req "REQ-23502-4.15.6.7.2-010" "REQ-23502-4.15.6.7.2-011"]
-def interimReport (reports unreachable cannotYetDeliver : Bool) : Option Outcome :=
+def interimReport (reports unreachable cannotYetDeliver : Bool) :
+    Option (Peer × String × Outcome) :=
+  let notify o := some (Peer.nef, "Npcf_EventExposure_Notify", o)
   if !reports then none
-  else if unreachable then some .temporarilyUnreachable
-  else if cannotYetDeliver then some .ursprNotYetDelivered
+  else if unreachable then notify .temporarilyUnreachable
+  else if cannotYetDeliver then notify .ursprNotYetDelivered
   else none
 
 /-- A PCF with its repository. -/
@@ -524,17 +537,20 @@ def viaNef (ue : Nat) (timer : Option Nat) (services : Option (Nat × Nat))
     (toSnssai : Nat → Nat) (events : List Nat) : AmRequest :=
   ⟨ue, timer, services.map fun s => (toSnssai s.1, toSnssai s.2), events⟩
 
-/-- For requests to be stored, the AF contacts the NEF, which stores them in the
-UDR. -/
-@[req "REQ-23502-4.15.6.9.1-002"]
-def storeAmRequest (contacted : Peer) (r : AmRequest) (udr : List AmRequest) : List AmRequest :=
-  if contacted == .nef then r :: udr else udr
-
 /-- The direct procedure serves one UE with a request that does not depend on the
 application traffic. -/
 @[req "REQ-23502-4.15.6.9.2-001"]
 def usesAmAuthorisation (singleUe dependsOnTraffic : Bool) : Bool :=
   singleUe && !dependsOnTraffic
+
+/-- A request that the direct procedure does not serve (a group, any UE, inbound
+roamers, or one tied to application traffic) reaches the NEF, which stores it in
+the UDR. -/
+@[req "REQ-23502-4.15.6.9.1-002"]
+def storeAmRequest (singleUe dependsOnTraffic : Bool) (contacted : Peer) (r : AmRequest)
+    (udr : List AmRequest) : List AmRequest :=
+  if !usesAmAuthorisation singleUe dependsOnTraffic && contacted == .nef then r :: udr
+  else udr
 
 /-- A binding already in the BSF is reported at once to whoever subscribed, the AF
 or the NEF. -/
@@ -590,12 +606,15 @@ def nefForward (r : AmAuthorisation) (toSnssai : Nat → Nat) : AmAuthorisation 
   { r with target := .pcf,
            replacement := r.replacement.map fun s => (toSnssai s.1, toSnssai s.2) }
 
-/-- The PCF decides and may then start an AM Policy Association Modification. -/
+/-- The PCF takes a policy decision and may then initiate the AM Policy Association
+Modification procedure with it. -/
 @[req "REQ-23502-4.15.6.9.2-013" "REQ-23502-4.15.6.9.3-005"]
 def amPolicyOutcome (decide : AmRequest → Nat) (initiates : Nat → Bool) (r : AmRequest) :
-    Nat × Option Nat :=
+    Nat × Option (String × Nat) :=
   let decision := decide r
-  (decision, if initiates decision then some decision else none)
+  (decision,
+    if initiates decision then some ("AM Policy Association Modification", decision)
+    else none)
 
 /-- The UE part of an AM influence data key. -/
 inductive InfluenceUe

@@ -59,7 +59,8 @@ open FiveGLean.TS23502
 #guard AfRequests.validAlternatives [.reference 1, .reference 2]
 #guard !AfRequests.validAlternatives [.reference 1, .individual ⟨none, none, none, none, none, none, none⟩]
 #guard AfRequests.pcfSubscription .nef [] true == [.resourceAllocationStatus]
-#guard AfRequests.interimReport true true false == some .temporarilyUnreachable
+#guard AfRequests.interimReport true true false ==
+  some (.nef, "Npcf_EventExposure_Notify", .temporarilyUnreachable)
 #guard AfRequests.completeParameters [(1, 2)] [(1, 3), (4, 5)] == [(1, 2), (4, 5)]
 #guard (AfRequests.amRequestToPcf (.supi 1) none none .delete [7]).unsubscribes == [7]
 #guard AfRequests.serviceParameterPlmns (.ue 1) [] == none
