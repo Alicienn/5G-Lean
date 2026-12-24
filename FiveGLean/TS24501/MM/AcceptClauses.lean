@@ -420,4 +420,15 @@ theorem update_reject_tau_plmn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) 
   simp [Upd.Reject.cause11, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
     Reg.Reject.cause11, Reg.Reject.emmFor, h1, h2, h3]
 
+/-- Cause #73 (serving network not authorized) over 3GPP access in
+single-registration mode: EU3, the EPS identities deleted, the tracking area
+updating attempt counter reset and EMM-DEREGISTERED. -/
+@[req "REQ-24501-5.5.1.3.5-207" "REQ-24501-5.5.1.3.5-208"]
+theorem update_reject_tau_cause73 (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
+    (h1 : cfg.base.singleRegistration = true) (h2 : cfg.base.access = .threeGpp)
+    (h3 : (f.base.cellSnpn && Reg.Reject.snpnMode u) = false) :
+    Upd.Reject.Action.emm (.eps true true false) ∈ (Upd.Reject.cause73 cfg f u).2.2 := by
+  simp [Upd.Reject.cause73, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
+    Reg.Reject.cause73, Reg.Reject.emmFor, h1, h2, h3]
+
 end FiveGLean.TS24501.MM.AcceptClauses

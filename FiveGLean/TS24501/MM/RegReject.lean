@@ -846,7 +846,8 @@ def storeRejectedNssaiActions (cfg : Config) (l : List RejectedSnssai) : List Ue
 
 /-- Expiry of the timer T3526 associated with an S-NSSAI rejected for the maximum
 number of UEs reached: the S-NSSAI is removed from that rejected NSSAI. -/
-@[req "REQ-24501-5.5.1.2.5-145" "REQ-24501-5.5.2.3.2-050" "REQ-24501-5.5.2.3.2-138"]
+@[req "REQ-24501-5.5.1.2.5-145" "REQ-24501-5.5.2.3.2-050" "REQ-24501-5.5.2.3.2-138"
+  "REQ-24501-5.5.1.3.5-172"]
 def onT3526Expiry (snssai : Bytes) : List UeAction := [.removeMaxUesRejected snssai]
 
 /-- What the UE does after a #62 reject depending on its NSSAI situation: stay in
@@ -939,7 +940,9 @@ the PLMN in the forbidden PLMN list, enter PLMN-SEARCH (3GPP) or LIMITED-SERVICE
 counters to the maximum for an integrity checked message; in single-registration
 mode handle EU3. -/
 @[req "REQ-24501-5.5.1.2.5-169" "REQ-24501-5.5.1.2.5-170" "REQ-24501-5.5.1.2.5-171"
-  "REQ-24501-5.5.1.2.5-172" "REQ-24501-5.5.1.2.5-173" "REQ-24501-5.5.1.2.5-174"]
+  "REQ-24501-5.5.1.2.5-172" "REQ-24501-5.5.1.2.5-173" "REQ-24501-5.5.1.2.5-174"
+  "REQ-24501-5.5.1.3.5-203" "REQ-24501-5.5.1.3.5-204"
+  "REQ-24501-5.5.1.3.5-205" "REQ-24501-5.5.1.3.5-206"]
 def cause73 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if f.cellSnpn && snpnMode u then abnormal u
   else
@@ -967,7 +970,9 @@ in SNPN access operation mode, otherwise abnormal. 5U3, delete identities and
 the list of equivalent SNPNs, reset the counter, store the SNPN in the
 temporarily forbidden lists, select an SNPN, and set the SNPN-specific attempt
 counters for both accesses to the maximum for an integrity checked message. -/
-@[req "REQ-24501-5.5.1.2.5-175" "REQ-24501-5.5.1.2.5-181" "REQ-24501-5.5.1.2.5-182"]
+@[req "REQ-24501-5.5.1.2.5-175" "REQ-24501-5.5.1.2.5-181" "REQ-24501-5.5.1.2.5-182"
+  "REQ-24501-5.5.1.3.5-209" "REQ-24501-5.5.1.3.5-215"
+  "REQ-24501-5.5.1.3.5-216"]
 def cause74 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if !(f.cellSnpn && snpnMode u) then abnormal u
   else
@@ -980,7 +985,9 @@ def cause74 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
 /-- Cause #75 (Permanently not authorized for this SNPN): as #74 with the
 permanently forbidden lists, only from an SNPN cell with a globally-unique SNPN
 identity in SNPN access operation mode, otherwise abnormal. -/
-@[req "REQ-24501-5.5.1.2.5-183" "REQ-24501-5.5.1.2.5-189"]
+@[req "REQ-24501-5.5.1.2.5-183" "REQ-24501-5.5.1.2.5-189"
+  "REQ-24501-5.5.1.3.5-217" "REQ-24501-5.5.1.3.5-223"
+  "REQ-24501-5.5.1.3.5-224"]
 def cause75 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if !(f.cellSnpn && snpnMode u && f.snpnGloballyUnique) then abnormal u
   else
@@ -1112,7 +1119,9 @@ indicate support for slice-based N3IWF selection. Otherwise abort, 5U2, enter
 ATTEMPTING-REGISTRATION or PLMN-SEARCH, reset the counter, optionally use the
 N3IWF identifier (otherwise ignore it), and delete the identities if a new N3IWF
 is selected for a new initial registration (`afterNewN3iwfDeleteIds`). -/
-@[req "REQ-24501-5.5.1.2.5-229" "REQ-24501-5.5.1.2.5-230" "REQ-24501-5.5.1.2.5-231"]
+@[req "REQ-24501-5.5.1.2.5-229" "REQ-24501-5.5.1.2.5-230" "REQ-24501-5.5.1.2.5-231"
+  "REQ-24501-5.5.1.3.5-263" "REQ-24501-5.5.1.3.5-264"
+  "REQ-24501-5.5.1.3.5-265"]
 def cause81 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if cfg.access == .threeGpp || !f.usesN3iwf || !cfg.supportsSliceBasedN3iwf then abnormal u
   else
@@ -1125,7 +1134,9 @@ def cause81 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
 
 /-- Cause #82 (Selected TNGF is not compatible with the allowed NSSAI): as #81
 with the TNGF and the TNAN information IE. -/
-@[req "REQ-24501-5.5.1.2.5-233" "REQ-24501-5.5.1.2.5-234" "REQ-24501-5.5.1.2.5-235"]
+@[req "REQ-24501-5.5.1.2.5-233" "REQ-24501-5.5.1.2.5-234" "REQ-24501-5.5.1.2.5-235"
+  "REQ-24501-5.5.1.3.5-267" "REQ-24501-5.5.1.3.5-268"
+  "REQ-24501-5.5.1.3.5-269"]
 def cause82 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if cfg.access == .threeGpp || !f.usesTngf || !cfg.supportsSliceBasedTngf then abnormal u
   else
