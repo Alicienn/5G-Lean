@@ -90,13 +90,22 @@ def releaseRanVisible (e : Entry) : List Action :=
   if e.ranVisible = some false then [.forwardRanVisibleRelease e.id, .discardRanVisible e.id]
   else []
 
-/-- Pausing submits the remaining segments of a partly sent report, suspends
-submission and keeps the containers. -/
+/-- With `pauseReporting` true: the remaining segments of a partly sent report
+are submitted, submission is suspended and the unconfirmed containers are
+stored. -/
 @[req "REQ-38331-5.3.5.13.8-085" "REQ-38331-5.3.5.13.8-086" "REQ-38331-5.3.5.13.8-087"]
-def pause (partlySubmitted : Bool) (c : Config) : Config × List Action :=
-  ({ c with paused := true },
-    (if partlySubmitted then [.submitRemainingSegments c.id] else []) ++
-      [.suspendSubmission c.id])
+def pause (e : Entry) (partlySubmitted : Bool) (unconfirmed : List Report) (c : Config) :
+    Config × List Action :=
+  if e.pause = some true then
+    ({ c with paused := true, stored := c.stored ++ unconfirmed },
+      (if partlySubmitted then [.submitRemainingSegments c.id] else []) ++
+        [.suspendSubmission c.id])
+  else (c, [])
+
+/-- A container received while the reporting is paused is stored too. -/
+@[req "REQ-38331-5.3.5.13.8-087"]
+def receive (r : Report) (c : Config) : Config :=
+  if c.paused then { c with stored := c.stored ++ [r] } else c
 
 /-- The position of a report in discard order: lower priority first (a
 configuration without priority counts as lowest), older first among equals. -/
@@ -113,11 +122,11 @@ def victim : List Report → Option Report
     | some v => if discardsBefore v r then some v else some r
     | none => some r
 
-/-- Discard one report when the reserved memory is full: the lowest priority
-one, and the oldest among equal priorities. -/
+/-- Discard one report when the memory reserved while the reporting is paused is
+full: the lowest priority one, and the oldest among equal priorities. -/
 @[req "REQ-38331-5.3.5.13.8-088" "REQ-38331-5.3.5.13.8-089"]
-def discardWhenFull (capacity : Nat) (l : List Report) : List Report :=
-  if l.length ≤ capacity then l
+def discardWhenFull (paused : Bool) (capacity : Nat) (l : List Report) : List Report :=
+  if !paused || l.length ≤ capacity then l
   else match victim l with
     | some v => l.erase v
     | none => l
@@ -165,18 +174,20 @@ theorem victim_minimal (l : List Report) (v : Report) (h : victim l = some v) :
       subst this
       simp
 
-/-- Resuming submits the stored containers in order and resumes submission. -/
+/-- With `pauseReporting` false after a suspension: the stored containers are
+submitted in order and submission resumes. -/
 @[req "REQ-38331-5.3.5.13.8-090" "REQ-38331-5.3.5.13.8-091"]
-def resume (c : Config) : Config × List Action :=
-  if c.paused then
+def resume (e : Entry) (c : Config) : Config × List Action :=
+  if e.pause = some false && c.paused then
     ({ c with paused := false, stored := [] },
       c.stored.map (fun r => .submit c.id r.order) ++ [.resumeSubmission c.id])
   else (c, [])
 
 /-- After resuming, nothing stays stored or paused. -/
-theorem resume_flushes (c : Config) (h : c.paused = true) :
-    (resume c).1.paused = false ∧ (resume c).1.stored = [] := by
-  simp [resume, h]
+theorem resume_flushes (e : Entry) (c : Config) (he : e.pause = some false)
+    (h : c.paused = true) :
+    (resume e c).1.paused = false ∧ (resume e c).1.stored = [] := by
+  simp [resume, he, h]
 
 /-- What `appLayerIdleInactiveConfig` asks to keep for one configuration. -/
 structure IdleSetup where
@@ -208,12 +219,14 @@ theorem rplmn_listed (p i : Nat) (c : IdleSetup) : p ∈ (setupIdle p i c).plmns
 
 /-- `appLayerIdleInactiveConfig` set to release is released. -/
 @[req "REQ-38331-5.3.5.13.8-095"]
-def releaseIdle (c : Config) (v : IdleVariables) : Config × IdleVariables :=
-  ({ c with idleInactive := false }, { v with idle := none, plmns := [] })
+def releaseIdle (e : Entry) (c : Config) (v : IdleVariables) : Config × IdleVariables :=
+  if e.idleInactive = some false then
+    ({ c with idleInactive := false }, { v with idle := none, plmns := [] })
+  else (c, v)
 
 /-! ## Examples -/
 
-#guard discardWhenFull 2 [⟨1, some 3⟩, ⟨2, some 1⟩, ⟨3, some 1⟩] = [⟨1, some 3⟩, ⟨3, some 1⟩]
-#guard discardWhenFull 1 [⟨5, none⟩, ⟨6, none⟩] = [⟨6, none⟩]
+#guard discardWhenFull true 2 [⟨1, some 3⟩, ⟨2, some 1⟩, ⟨3, some 1⟩] = [⟨1, some 3⟩, ⟨3, some 1⟩]
+#guard discardWhenFull true 1 [⟨5, none⟩, ⟨6, none⟩] = [⟨6, none⟩]
 
 end FiveGLean.TS38331.AppLayerMeas

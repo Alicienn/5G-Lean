@@ -5582,3 +5582,6 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-015	FiveGLean.TS38331.Sub
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-016	FiveGLean.TS38331.SubsequentCpac.strip	5ff8a87e829a00dc	4e8ead1a1e6047c3	ab78bd001b5efcc7	{ id := b.id, securityConfig := b.securityConfig
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-048	FiveGLean.TS38331.SubsequentCpac.baseConfiguration	3bcd92b65bb3099b	8d97747564466396	dd79df07a775a55b	if complete then [] else [.useReferenceConfiguration st]
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-049	FiveGLean.TS38331.SubsequentCpac.baseConfiguration	5bcec4d9f86f1f8a	8d97747564466396	dd79df07a775a55b	if complete then [] else [.useReferenceConfiguration st]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-054	FiveGLean.TS38331.ScgActivation.activate	1ab63b5408dbe371	9b0daeb65ba2311a	3a17f138220be5eb	if configuredAfter then resume s else (s, [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-065	FiveGLean.TS38331.ScgActivation.flushSrb3	35a0cbdce918b095	9fc09dd4da93d231	0a20ac43472a1693	then [.discardSrb3Sdus, .reestablishSrb3Rlc] else []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-066	FiveGLean.TS38331.ScgActivation.flushSrb3	98e8d0ae86c78aad	9fc09dd4da93d231	0a20ac43472a1693	then [.discardSrb3Sdus, .reestablishSrb3Rlc] else []
