@@ -294,4 +294,37 @@ theorem plan_atc_integrity (i : NetInput) (hc : i.generalCongestion = false) (hn
     ∃ p, plan i = some p ∧ p.cause = 15 ∧ p.integrityProtected = true := by
   simp [plan, hc, hn, hr, hs, ha, hg, hl, hu, hd, h1, h2, hat]
 
+/-- A #62 reject to a UE that set the ER-NSSAI bit carries the rejected S-NSSAIs,
+all those of the requested NSSAI, in the Extended rejected NSSAI IE. -/
+@[req "REQ-24501-5.5.1.2.5-009"]
+theorem plan_rejected_nssai_extended (i : NetInput) (h : i.noNetworkSlices = true)
+    (hc : i.generalCongestion = false) (hn : i.nbN1OperatorBarring = false) (hr : i.ciotRedirect = false)
+    (hs : i.ueSupportsExtendedRejectedNssai = true) :
+    ∃ p, plan i = some p ∧ p.cause = 62 ∧ p.allRequestedRejected = true ∧
+      p.rejectedNssaiIe = some .extendedRejectedNssai := by
+  simp [plan, nssaiIe, h, hc, hn, hr, hs]
+
+/-- Otherwise they go in the Rejected NSSAI IE. -/
+@[req "REQ-24501-5.5.1.2.5-010"]
+theorem plan_rejected_nssai_plain (i : NetInput) (h : i.noNetworkSlices = true)
+    (hc : i.generalCongestion = false) (hn : i.nbN1OperatorBarring = false) (hr : i.ciotRedirect = false)
+    (hs : i.ueSupportsExtendedRejectedNssai = false) :
+    ∃ p, plan i = some p ∧ p.cause = 62 ∧ p.allRequestedRejected = true ∧
+      p.rejectedNssaiIe = some .rejectedNssai := by
+  simp [plan, nssaiIe, h, hc, hn, hr, hs]
+
+/-- No reject to a UE without extended CAG information list support uses the
+Extended CAG information list IE. -/
+@[req "REQ-24501-5.5.1.2.5-016"]
+theorem plan_no_extended_cag_list (i : NetInput) (p : NetPlan) (hp : plan i = some p)
+    (h : i.ueSupportsExtendedCag = false) : p.cagIe ≠ some .extendedCagInformationList := by
+  have hc : ∀ inc prefer, cagIeFor inc false prefer ≠ some .extendedCagInformationList := by
+    intro inc prefer
+    cases inc <;> simp [cagIeFor]
+  have key : (plan i).all (fun q => decide (q.cagIe ≠ some .extendedCagInformationList)) = true := by
+    simp only [plan, h, apply_ite (Option.all _), Option.all_some]
+    cases i.otherCause <;> simp [hc]
+  rw [hp] at key
+  simpa using key
+
 end FiveGLean.TS24501.MM.Reg.Reject

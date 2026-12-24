@@ -167,7 +167,6 @@ def Request.pduId (r : Request) : Option Nat := r.info.psi.map (·.value.toNat)
 /-! ## The request type -/
 
 /-- The request type of the UL NAS TRANSPORT message (clause 6.4.1.2, bullet e). -/
-@[req "REQ-24501-6.4.1.2-053" "REQ-24501-6.4.1.2-058"]
 def requestType (i : Intent) : RequestType :=
   match i.kind, i.emergency with
   | .new, false | .maUpgrade, _ => .initialRequest
@@ -191,7 +190,7 @@ theorem requestType_upgrade (i : Intent) (h : i.kind = .maUpgrade) : requestType
 
 /-- The PDU session type IE: present for every new PDU session (emergency: the IP version
 capability; non-emergency: chosen from URSP or local configuration). -/
-@[req "REQ-24501-6.4.1.2-009" "REQ-24501-8.3.1.2-001"]
+@[req "REQ-24501-8.3.1.2-001"]
 def sessionType (i : Intent) (p : Params) : Option PduSessionType :=
   if i.kind.isExisting then none
   else if i.emergency then some (Gen.requestType p.ipCapability p.emergencyIpPolicy)
@@ -200,8 +199,6 @@ def sessionType (i : Intent) (p : Params) : Option PduSessionType :=
 /-- The SSC mode IE (clause 6.4.1.2): "SSC mode 1" for an emergency PDU session and for the
 transfer of a PDN connection; otherwise the requested SSC mode, if allowed by the PDU session type
 (IP types: 1 to 3; Ethernet and Unstructured: 1 or 2), otherwise omitted. -/
-@[req "REQ-24501-6.4.1.2-011" "REQ-24501-6.4.1.2-012" "REQ-24501-6.4.1.2-013"
-  "REQ-24501-6.4.1.2-014" "REQ-24501-6.4.1.2-015"]
 def sscMode (i : Intent) (p : Params) : Option SscMode :=
   if i.emergency then some .mode1
   else if i.kind == .epsTransfer || i.kind == .untrustedTransfer || i.kind == .maEpsTransfer then
@@ -250,8 +247,7 @@ structure DnnCtx where
   appDnn : Option Dnn := none
   defaultUrspDnn : Option Dnn := none
 
-@[req "REQ-24501-6.4.1.2-110" "REQ-24501-6.4.1.2-111" "REQ-24501-6.4.1.2-112" "REQ-24501-6.4.1.2-113"
-  "REQ-24501-6.4.1.2-114" "REQ-24501-6.4.1.2-115"]
+/-- The DNN to provide with a request for a new PDU session. -/
 def chooseDnn (c : DnnCtx) : Option Dnn :=
   match c.matchingNonDefault with
   | some d => d
@@ -266,8 +262,6 @@ theorem chooseDnn_none (c : DnnCtx) (h : c.matchingNonDefault = none) (h1 : c.co
 
 /-- The S-NSSAI and DNN of the UL NAS TRANSPORT message: none for an emergency PDU session or when
 registered for onboarding services; the stored ones for an existing PDU session. -/
-@[req "REQ-24501-6.4.1.2-106" "REQ-24501-6.4.1.2-044" "REQ-24501-6.4.1.2-045"
-  "REQ-24501-6.4.1.2-059" "REQ-24501-6.4.1.2-060" "REQ-24501-6.4.1.2-050"]
 def info (e : Env) (i : Intent) (p : Params) : Option PduSessionInfo :=
   let idOpt : Option Nat := if i.kind.isExisting then p.storedId else allocId e
   idOpt.map fun n =>
@@ -295,11 +289,6 @@ def isIpOrEth : PduSessionType → Bool
 def maCaps (i : Intent) : Bool := i.kind.isMa
 
 /-- The 5GSM capability IE of the request. -/
-@[req "REQ-24501-6.4.1.2-024" "REQ-24501-6.4.1.2-032" "REQ-24501-6.4.1.2-036" "REQ-24501-6.4.1.2-039"
-  "REQ-24501-6.4.1.2-061" "REQ-24501-6.4.1.2-062" "REQ-24501-6.4.1.2-063" "REQ-24501-6.4.1.2-064"
-  "REQ-24501-6.4.1.2-083" "REQ-24501-6.4.1.2-084" "REQ-24501-6.4.1.2-085" "REQ-24501-6.4.1.2-025"
-  "REQ-24501-6.4.1.2-026" "REQ-24501-6.4.1.2-027" "REQ-24501-6.4.1.2-033" "REQ-24501-6.4.1.2-034"
-  "REQ-24501-6.4.1.2-037" "REQ-24501-6.4.1.2-038"]
 def capability (i : Intent) (p : Params) (ty : PduSessionType) : Capability5GSM :=
   let ma := maCaps i
   { tpmic := p.tpmic
@@ -313,8 +302,7 @@ def capability (i : Intent) (p : Params) (ty : PduSessionType) : Capability5GSM 
 
 /-- The Maximum number of supported packet filters IE: included iff the UE can support more than
 16 packet filters for an IP or Ethernet PDU session. -/
-@[req "REQ-24501-6.4.1.2-028" "REQ-24501-6.4.1.2-029" "REQ-24501-6.4.1.2-030"
-  "REQ-24501-6.4.1.2-031" "REQ-24501-8.3.1.4-001"]
+@[req "REQ-24501-8.3.1.4-001"]
 def maxPf (p : Params) (ty : PduSessionType) : Option MaxPacketFilters :=
   if isIpOrEth ty && 16 < p.maxPacketFilters then some ⟨min p.maxPacketFilters 1024⟩ else none
 
@@ -322,10 +310,6 @@ def maxPf (p : Params) (ty : PduSessionType) : Option MaxPacketFilters :=
 
 /-- The Extended protocol configuration options of the request: each supported feature adds its
 indicator (clause 6.4.1.2). -/
-@[req "REQ-24501-6.4.1.2-075" "REQ-24501-6.4.1.2-077" "REQ-24501-6.4.1.2-078" "REQ-24501-6.4.1.2-079"
-  "REQ-24501-6.4.1.2-086" "REQ-24501-6.4.1.2-087" "REQ-24501-6.4.1.2-088" "REQ-24501-6.4.1.2-090"
-  "REQ-24501-6.4.1.2-091" "REQ-24501-6.4.1.2-092" "REQ-24501-6.4.1.2-093" "REQ-24501-6.4.1.2-097"
-  "REQ-24501-6.4.1.2-100" "REQ-24501-6.4.1.2-101" "REQ-24501-6.4.1.2-102"]
 def epco (i : Intent) (p : Params) (ty : PduSessionType) : List EpcoItem :=
   (if p.psDataOffSupported && i.kind != .maOtherAccess && !(i.kind == .handover && i.access == .threeGpp)
     then [.psDataOffStatus p.psDataOffActivated] else []) ++
@@ -360,7 +344,6 @@ MBS service area does not contain the UE (the UE should not request them), `none
 remains. The operation of every entry is "Join multicast MBS session" and the type of the
 multicast MBS session ID is TMGI or source specific IP multicast address (the constructors of
 `MbsSessionId`). -/
-@[req "REQ-24501-6.4.1.2-018" "REQ-24501-6.4.1.2-019" "REQ-24501-6.4.1.2-023"]
 def mbsContainer (i : Intent) (p : Params) : Option RequestedMbsContainer :=
   match mbsJoinCase i, p.mbs with
   | false, _ | _, none => none
@@ -403,7 +386,6 @@ theorem mbsContainer_not_outside (i : Intent) (p : Params) (c : RequestedMbsCont
       exact ⟨x, by simpa using hx, rfl⟩
 
 /-- The SMF uses the default DNN when the request has none (clause 6.4.1.2). -/
-@[req "REQ-24501-6.4.1.2-117"]
 def effectiveDnn (requested default_ : Option Dnn) : Option Dnn := requested <|> default_
 
 theorem effectiveDnn_none (d : Option Dnn) : effectiveDnn none d = d := by simp [effectiveDnn]

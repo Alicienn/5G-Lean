@@ -126,7 +126,7 @@ structure NetPlan where
 
 /-- The IE for the rejected NSSAI: the Extended rejected NSSAI IE if the UE
 supports it, otherwise the Rejected NSSAI IE. -/
-@[req "REQ-24501-5.5.1.2.5-009" "REQ-24501-5.5.1.2.5-010" "REQ-24501-5.5.2.3.1-006"]
+@[req "REQ-24501-5.5.2.3.1-006"]
 def nssaiIe (extended : Bool) : NssaiIe :=
   if extended then .extendedRejectedNssai else .rejectedNssai
 
@@ -134,7 +134,6 @@ def nssaiIe (extended : Bool) : NssaiIe :=
 information list IE if the UE does not support it; "should include" is the
 parameter `inc`, and the use of the Extended CAG information list IE by a UE that
 supports it is the parameter `prefer` (NOTE 4 allows either IE). -/
-@[req "REQ-24501-5.5.1.2.5-016"]
 def cagIeFor (inc extendedSupported : Bool) (prefer : Bool := true) : Option CagIe :=
   if inc then some (if extendedSupported && prefer then .extendedCagInformationList else .cagInformationList)
   else none
@@ -546,7 +545,7 @@ def semanticCause (c : Nat) : Bool := c == 95 || c == 96 || c == 97 || c == 99 |
 
 /-- A reject with #76, #78, #81 or #82 without integrity protection is
 discarded. -/
-@[req "REQ-24501-5.5.1.2.5-005" "REQ-24501-5.5.1.3.5-008"]
+@[req "REQ-24501-5.5.1.3.5-008"]
 def discards (f : RejectFacts) (c : Nat) : Bool :=
   !f.integrityChecked && (c == 76 || c == 78 || c == 81 || c == 82)
 
