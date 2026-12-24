@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Stateless
+import FiveGLean.TS29500.RespHeaders
 
 /-!
 # TS 29.500: binding procedures (clause 6.12)
@@ -418,11 +419,37 @@ def lookupLevel (endpointReachable : Bool) (b : BindingIndication) : Option Look
     some .nfService
   else some .nfProfile
 
+/-- Whether `path` is `prefix` or lies below it, segment wise. -/
+def underPrefix (pre path : String) : Bool :=
+  pre == path || (pre ++ "/").toList.isPrefixOf path.toList ||
+  (pre.toList.getLast? == some '/' && pre.toList.isPrefixOf path.toList)
+
+/-- The path of an absolute callback URI, without query and fragment. -/
+def callbackPath (uri : String) : String :=
+  let rest := match uri.splitOn "://" with
+    | [_, r] => r.toList.dropWhile fun c => c != '/' && c != '?' && c != '#'
+    | _ => uri.toList
+  String.ofList (rest.takeWhile fun c => c != '?' && c != '#')
+
+/-- Clause 6.5.3.3: a new producer may send its updated binding in notifications unless the
+consumer restricted it with `3gpp-Sbi-Binding-Indication-Notify-Restricted`. The header without
+parameter restricts every notification; `callback-root` (scheme, authority and prefix) is
+compared with the callback URI and `callback-uri-prefix` with its path, and every parameter
+present has to match. -/
+@[req "REQ-29500-6.5.3.3-008"]
+def mayNotifyBinding (received : Option BindingNotifyRestricted) (callback : String) : Bool :=
+  match received with
+  | none => true
+  | some h =>
+    !(h.callbackRoot.all (fun r => underPrefix r.print callback) &&
+      h.callbackUriPrefix.all (fun p => underPrefix p (callbackPath callback)))
+
 /-- Clause 6.12.4: updates of the binding in subscription modification or notification
 response, and by the producer in responses; in notification requests only when not
 restricted. -/
 @[req "REQ-29500-6.12.4-017" "REQ-29500-6.12.4-019"]
-def producerMayUpdateInNotification (restricted : Option (List String)) (uri : String) : Bool :=
+def producerMayUpdateInNotification (restricted : Option BindingNotifyRestricted)
+    (uri : String) : Bool :=
   mayNotifyBinding restricted uri
 
 /-- Clause 6.12.4: a response binding for a request creating resource and subscription

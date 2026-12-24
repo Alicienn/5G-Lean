@@ -216,14 +216,13 @@ inductive ReselectBasis where
   | discoveryHeaders
   deriving DecidableEq, Repr
 
-/-- Clause 6.10.5.2: reselection is possible only when the target cannot be reached. The
-producer may then use the binding information of the default notification; the SCP uses the
+/-- Clause 6.10.5.2: what a reselection is based on. The producer may use the binding information of the default notification; the SCP uses the
 routing binding if available, else the discovery and request info headers. -/
-@[req "REQ-29500-6.10.5.2-011" "REQ-29500-6.10.5.2-012"]
-def reselectionMayUse (unreachable byScp hasRoutingBinding : Bool) : ReselectBasis → Bool
-  | .bindingInformation => unreachable && !byScp
-  | .routingBinding => unreachable && byScp && hasRoutingBinding
-  | .discoveryHeaders => unreachable && byScp && !hasRoutingBinding
+@[req "REQ-29500-6.10.5.2-012"]
+def reselectionMayUse (byScp hasRoutingBinding : Bool) : ReselectBasis → Bool
+  | .bindingInformation => !byScp
+  | .routingBinding => byScp && hasRoutingBinding
+  | .discoveryHeaders => byScp && !hasRoutingBinding
 
 /-- Clause 6.10.5.2: the SCP locates the default subscription of the alternative consumer
 with the notification type and class headers. -/
@@ -366,7 +365,7 @@ inductive ConsumerSelection where
 /-- Clause 6.10.5.1: who selects and what the request to the SCP carries: the target header
 for a selected instance, with the identity of its set if the consumer selected one; else the
 set with type and service (first). -/
-@[req "REQ-29500-6.10.5.1-001" "REQ-29500-6.10.5.1-002" "REQ-29500-6.10.5.1-003" "REQ-29500-6.10.5.1-004"]
+@[req "REQ-29500-6.10.5.1-001" "REQ-29500-6.10.5.1-002" "REQ-29500-6.10.5.1-003"]
 def withoutDelegationRequest (s : ConsumerSelection) (nfType service : String) :
     Option ApiRoot × DiscoveryFactors :=
   match s with
@@ -413,7 +412,6 @@ def selectWithFeatures (r : DelegatedRequest) (profiles : List ProducerProfile) 
   else selectProducer r profiles
 
 /-- The service operation and major version in `3gpp-Sbi-Callback`, omitted when 1. -/
-@[req "REQ-29500-6.10.7-001"]
 def callbackHeader (operation : String) (major : Nat) : String :=
   if major ≤ 1 then operation else operation ++ "; apiversion=" ++ toString major
 
