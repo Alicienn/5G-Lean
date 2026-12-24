@@ -18,8 +18,6 @@ open FiveGLean.Spec
 /-! ## Clause 4.3.6.1: the AF request -/
 
 /-- AF traffic influence information used by the policy and user-plane functions. -/
-@[req "REQ-23502-4.3.6.1-002" "REQ-23502-4.3.6.1-003"
-  "REQ-23502-4.3.6.1-004"]
 structure AfInfluenceRequest where
   /-- AF transaction identifier. -/
   transaction : Nat
@@ -60,6 +58,49 @@ structure AfInfluenceRequest where
   /-- HPLMN identity added to an any-UE subscription key. -/
   hplmnId : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- What an AF request changes in the user plane. -/
+structure AfInfluenceEffect where
+  upfCandidates : List Nat
+  localRoutingDnais : List Nat
+  steeringSfcIds : List Nat
+  headerHandling : Option Nat
+  deriving DecidableEq, Repr
+
+/-- An AF request may influence the (re)selection of the UPF, allow routing to a local access
+identified by a DNAI, steer traffic to service function chains and ask for payload header
+handling. -/
+@[req "REQ-23502-4.3.6.1-002"]
+def afInfluenceUserPlane (influences : Bool) (r : AfInfluenceRequest)
+    (servesDnai : Nat → Nat → Bool) (candidates : List Nat) : AfInfluenceEffect :=
+  if influences then
+    { upfCandidates :=
+        if r.dnais.isEmpty then candidates
+        else candidates.filter fun u => r.dnais.any (servesDnai u)
+      localRoutingDnais := r.dnais
+      steeringSfcIds := r.sfcIds
+      headerHandling := r.headerControl }
+  else ⟨candidates, [], [], none⟩
+
+/-- An AF request with its subscriptions to SMF events and to UPF events. -/
+structure AfSubscribedRequest where
+  request : AfInfluenceRequest
+  smfEvents : List Nat
+  upfEvents : List Nat
+  deriving DecidableEq, Repr
+
+/-- The AF may also provide in its request subscriptions to SMF events or UPF events. -/
+@[req "REQ-23502-4.3.6.1-003"]
+def afSubscribeInRequest (r : AfInfluenceRequest) (smfEvents upfEvents : List Nat) :
+    AfSubscribedRequest :=
+  ⟨r, smfEvents, upfEvents⟩
+
+/-- For a delay sensitive application the AF may request N6 delay measurement with the
+Indication of considering N6 delay. -/
+@[req "REQ-23502-4.3.6.1-004"]
+def afRequestN6Delay (delaySensitive requests : Bool) (r : AfInfluenceRequest) :
+    AfInfluenceRequest :=
+  { r with considerN6Delay := delaySensitive && requests }
 
 /-- User-plane actions derived from AF traffic influence. -/
 structure AfUpPolicy where
@@ -109,7 +150,6 @@ structure AfPolicyActions where
   deriving DecidableEq, Repr
 
 /-- Derive the SMF's optional actions from an updated policy and AF request. -/
-@[req "REQ-23502-4.3.6.2-005" "REQ-23502-4.3.6.2-006"]
 def afApplyUpdatedPolicy (p : AfUpPolicy) : AfPolicyActions :=
   { applyPolicy := true
     reconfigureUserPlane := !p.dnais.isEmpty || !p.sfcIds.isEmpty || p.headerControl.isSome
@@ -119,6 +159,22 @@ def afApplyUpdatedPolicy (p : AfUpPolicy) : AfPolicyActions :=
     installN6LanSteering := !p.sfcIds.isEmpty
     installHeaderControl := p.headerControl.isSome
     notifyAmfTargetDnai := !p.dnais.isEmpty }
+
+/-- On updated policy information about the PDU Session from the PCF the SMF may take the actions
+that the information calls for. -/
+@[req "REQ-23502-4.3.6.2-005"]
+def smfActOnUpdatedPolicy {Action : Type} (received : Option AfUpPolicy) (takesAction : Bool)
+    (actionsFor : AfUpPolicy → List Action) : List Action :=
+  match received, takesAction with
+  | some p, true => actionsFor p
+  | _, _ => []
+
+/-- For AF influence on traffic routing the SMF may reconfigure the User Plane of the PDU
+Session. -/
+@[req "REQ-23502-4.3.6.2-006"]
+def smfReconfigureForAfInfluence {UserPlane : Type} (afTrafficRouting reconfigures : Bool)
+    (reconfigure : UserPlane → UserPlane) (userPlane : UserPlane) : UserPlane :=
+  if afTrafficRouting && reconfigures then reconfigure userPlane else userPlane
 
 /-- An AF request influences the SMF routeing decisions: when it names a target DNAI, the SMF
 reconfigures the user plane of the PDU Session and can tell the AMF about that DNAI. -/
