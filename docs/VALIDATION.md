@@ -51,6 +51,8 @@ verdicts that `migrate` bound to newer fingerprints. Sentences are never stored 
 | `check` | batch, counter-checker, date, digest of the batch at the time of the draw |
 | `probe` | same fields as `link`: one verdict of the counter-checker |
 | `skip` | batch, requirement id, declaration: a sampled link that had already lapsed |
+| `shown` | batch, counter-checker: its probes carried the check codes of the display |
+| `unchecked` | batch or draw taken back, date, reason (in `validation/withdrawn/`) |
 | `behaviour` | reviewer, date, digest of the links of the TS, file of the repository reporting the review |
 | `scenario` | scenario id, theorem or `test:<name>`, reviewer, date |
 | `waiver` | reviewer, date, reason why no scenario applies |
@@ -113,8 +115,9 @@ Limits:
        python3 -I tools/fetch_specs.py --ts 24.501
        python3 -I tools/convert_specs.py --ts 24.501
 
-2. **Read.** `next` prints up to 25 links: each sentence with the lines that introduce it, then the
-   whole declaration and where the library declarations it uses are.
+2. **Read.** `next` prints up to 25 links, clause by clause: the lines of the clause that govern
+   the sentences, then each declaration with its sentences, its code, where the library declarations
+   it uses are, and one **check code** per link.
 
        python3 -I tools/validation.py next --ts 24.501 --auditor aud-1a2b3c4d --n 15
 
@@ -134,7 +137,8 @@ Limits:
 
        python3 -I tools/validation.py record --ts 24.501 --answers answers.txt
 
-   Recording takes only links that were just shown, one line each: there is no bulk verdict.
+   with lines `<no> <check> <verdict> <text>`. Recording takes only links that were just shown, one
+   line each, with the check code printed for the link: there is no bulk verdict.
 
 4. **Fix.** For every verdict that is not `ok`, fix the declaration or remove the link, in the same
    pull request. Then rebuild (`lake build && lake exe audit build/links.json`) and run `next` again:
@@ -194,7 +198,19 @@ not `validated`, until `migrate --ts N` restarts the counter-check.
 a procedure, the earlier branches of an `else`, conditions joined by "or"/"and", the sentences that
 open it; for lists written `a)`, `1)`, `-` (their indentation is lost in conversion), the whole list
 back to its opening sentence. `[...]` marks skipped lines. Batches read this way have an id ending in
-`.f.c`. Older ones saw at most 12 lines. A link whose `ok` verdicts were all given that way, on a
+`.f.c`.
+
+A line is printed once for all the links of a clause shown together: lines are numbered, `*` marks
+those that hold a sentence, and each link names the lines it is read under. One output stays under
+27,000 characters, because tools that run commands for an agent cut longer ones: `next` and `sample`
+then show fewer links than `--n`. **Read this output itself, not a condensed view of it**: home-made
+views have hidden governing lines and thousands of verdicts had to be given again.
+
+Each link ends with a check code computed from everything printed for it (the governing lines, the
+sentence, the declaration, the fingerprints) and a value drawn at each display, so only the codes of
+the last display of a link are accepted. `record` refuses a verdict without the right code, and
+batches recorded this way have an id ending in `.k.f.c`. **The code does not prove that anything was
+read**: it only prevents judging without going through the full display. Older ones saw at most 12 lines. A link whose `ok` verdicts were all given that way, on a
 requirement with a condition beyond them, stays `audited` and is **not validated** until it is read
 again (`validation.py next --unseen`). `unseen [--ts N] [--list]` lists these links.
 `validation/chain/<ts>.tsv` names the requirements concerned (`unseen --write --ts N`, needs the
@@ -227,7 +243,8 @@ verdict. The report and the dashboard count these links apart.
 You must not be the auditor of the batch.
 
 1. Prepare as above, with your own `new-auditor` id. `status --ts 24.501 --list` names the batches.
-2. `sample --ts 24.501 --batch <id> --auditor <you>` shows the next links of the sample. The sample
+2. `sample --ts 24.501 --batch <id> --auditor <you>` shows the next links of the sample, with check
+   codes like `next`. The sample
    is 120 links (all of them in a smaller batch) drawn with a seed derived from the batch, so
    nobody chooses it. You do not see the first verdicts.
 3. `record --ts 24.501 --answers FILE`, with one line for **every** item shown. Run `sample` again
@@ -236,6 +253,14 @@ You must not be the auditor of the batch.
    batch. Fix or unlink the defect you found.
 
 A batch is sealed when its counter-check starts.
+
+A counter-check that was not done properly is taken back, never deleted:
+
+    python3 -I tools/validation.py withdraw --ts 38.331 --counter-check --checker aud-… --reason "…"
+
+(`--batch B` selects one batch.) The whole draw of each batch concerned stops counting: its links are
+`audited`, not `validated`, until a new counter-check, which starts from the beginning. A defect that
+the draw had found still voids the batch.
 
 ## Closing a specification
 

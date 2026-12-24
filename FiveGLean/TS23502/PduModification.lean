@@ -769,15 +769,31 @@ def modSmfBindSegregation (honorSegregation : Bool) (newQfi existingQfi : Nat) :
   if honorSegregation then .dedicatedFlow newQfi else .bindExistingFlow existingQfi
 
 /-- SMF decision on redundant transmission using NWDAF experience analytics (step 2a). -/
-@[req "REQ-23502-4.3.3.2-042"]
 def modSmfDecideRedundantTx (analytics : Option Bool) (currentlyActive : Bool)
     (policyAllows : Bool) : Bool :=
   policyAllows && analytics.getD currentlyActive
 
+/-- When the SMF decides to perform or to stop redundant transmission, it may make use of the
+Redundant Transmission Experience analytics of the NWDAF. -/
+@[req "REQ-23502-4.3.3.2-042"]
+def modSmfRedundantTxDecision (uses : Bool) (analytics : Option Bool) (decideWith : Bool → Bool)
+    (decideWithout : Bool) : Bool :=
+  match analytics with
+  | some a => if uses then decideWith a else decideWithout
+  | none => decideWithout
+
 /-- SMF adjustment of dynamic CN PDB using Requested Non-3GPP Delay Budget (step 3a). -/
-@[req "REQ-23502-4.3.3.2-049"]
 def modSmfAdjustCnPdb (basePdb : Nat) (reqNon3gppDelayBudget : Option Nat) : Nat :=
   basePdb + reqNon3gppDelayBudget.getD 0
+
+/-- If the SMF received from the PEGC a Requested Non-3GPP Delay Budget for a QoS flow, it may
+adjust the dynamic CN PDB signalled to the NG-RAN. -/
+@[req "REQ-23502-4.3.3.2-049"]
+def modSmfMayAdjustCnPdb (adjusts : Bool) (basePdb : Nat) (reqNon3gppDelayBudget : Option Nat)
+    (adjusted : Nat → Nat → Nat) : Nat :=
+  match reqNon3gppDelayBudget with
+  | some budget => if adjusts then adjusted basePdb budget else basePdb
+  | none => basePdb
 
 /-- SMF decision on network slice replacement for a PDU session (step 3a). -/
 @[req "REQ-23502-4.3.3.2-053"]
@@ -973,11 +989,17 @@ structure ModN2SmInfo where
   deriving DecidableEq, Repr
 
 /-- Per-flow redundant transmission indicator sent to (R)AN (false for deleted flows). -/
-@[req "REQ-23502-4.3.3.2-067"]
 def modSmfN2RedundantTx (op : FlowOp) (redundantTx : Bool) : Bool :=
   match op with
   | .delete => false
   | _ => redundantTx
+
+/-- The SMF may indicate, for each QoS flow, whether redundant transmission shall be performed, by
+a redundant transmission indicator; a flow for which it indicates nothing carries none. -/
+@[req "REQ-23502-4.3.3.2-067"]
+def modSmfRedundantTxIndicators (qfis : List Nat) (indicates : Nat → Option Bool) :
+    List (Nat × Bool) :=
+  qfis.filterMap fun q => (indicates q).map (q, ·)
 
 /-- The SMF may indicate for a QoS flow, with a redundant transmission indicator, whether
 redundant transmission shall be performed. The result is the flow and the indicator. -/
