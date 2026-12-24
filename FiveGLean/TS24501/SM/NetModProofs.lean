@@ -61,7 +61,8 @@ theorem alwaysOnInd_urllc (f : CmdFacts) (h1 : f.urllcFlow = true) (h2 : f.alway
 
 /-- Without the UE-requested modification upon the change from S1 mode, the indication is only
 sent for URLLC. -/
-theorem alwaysOnInd_none (f : CmdFacts) (h : f.s1n1 = false) (hu : f.urllcFlow = false) :
+theorem alwaysOnInd_none (f : CmdFacts) (h : f.firstUeModAfterS1 = false)
+    (hu : f.urllcFlow = false) :
     alwaysOnInd f = none := by
   simp [alwaysOnInd, h, hu]
 
@@ -70,7 +71,10 @@ theorem filtersWithinMax_iff (u m : Nat) : filtersWithinMax u m = true ↔ u ≤
   simp [filtersWithinMax]
 
 /-- The maximum is 16 when the UE did not give one, in the S1 mode to N1 mode situation. -/
-theorem maxFilters_default (known : Option Nat) : maxFilters true false none known = 16 := rfl
+theorem maxFilters_default (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (ty : FiveGLean.TS24501.IE.Sm.PduSessionType) (known : Option Nat) :
+    maxFilters f ty none known = 16 := by
+  simp [maxFilters, h]
 
 /-- An EAS rediscovery indication only contains ranges the UE supports. -/
 theorem easIndication_supported (n u : Bool) (w e : EasInd) (i : EasInd)
