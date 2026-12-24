@@ -470,7 +470,6 @@ def relTsnCnTlDelete (t : RelTsnState) : RelTsnState × List RelTnStreamId :=
   else (t, [])
 
 /-- Step 2b UPF/CN-TL confirmation of TN stream configuration deletion. -/
-@[req "REQ-23502-4.3.4.2-023"]
 def relTsnCnTlConfirm (t : RelTsnState) (deleted : List RelTnStreamId) : RelTsnState :=
   if !deleted.isEmpty && t.cnTlStreams.isEmpty then { t with cnTlConfirmed := true } else t
 
@@ -483,9 +482,20 @@ def relTsnAnTlDelete (t : RelTsnState) : RelTsnState × List RelTnStreamId :=
   else (t, [])
 
 /-- Step 6 NG-RAN/AN-TL confirmation of TN stream configuration deletion. -/
-@[req "REQ-23502-4.3.4.2-037"]
 def relTsnAnTlConfirm (t : RelTsnState) (deleted : List RelTnStreamId) : RelTsnState :=
   if !deleted.isEmpty && t.anTlStreams.isEmpty then { t with anTlConfirmed := true } else t
+
+/-- Confirmation of the deletion of TN stream configurations, sent to the SMF/CUC. -/
+structure RelTnConfirmation where
+  deletedStreams : List RelTnStreamId
+  deriving DecidableEq, Repr
+
+/-- A UPF/CN-TL or an NG-RAN/AN-TL that performed the deletion of TN streams on request of the
+SMF/CUC confirms the deletion of the TN stream configurations to it. -/
+@[req "REQ-23502-4.3.4.2-023" "REQ-23502-4.3.4.2-037"]
+def relTsnDeletionConfirmation (performed : Bool) (requested : List RelTnStreamId) :
+    Option RelTnConfirmation :=
+  if performed then some ⟨requested⟩ else none
 
 /-- Release all UPFs of a session (releasing usage-reporting UPFs before forwarding UPFs,
 per Note 5 of clause 4.3.4.2). -/
@@ -623,12 +633,29 @@ structure RelRanReleaseOut where
 
 /-- NG-RAN delivery of the NAS PDU Session Release Command in an RRC message (step 5)
 and optional Secondary RAT usage data report (step 6). -/
-@[req "REQ-23502-4.3.4.2-035" "REQ-23502-4.3.4.2-036"]
 def relRanReleaseStep (n2Included secondaryRatConfigured : Bool) (ratUsage : Nat) :
     RelRanReleaseOut :=
   { rrcReleasesNgRanResources := n2Included
     nasDelivered := true
     secondaryRatReport := if n2Included && secondaryRatConfigured then some ratUsage else none }
+
+/-- RRC message of the NG-RAN that carries the NAS message to the UE. -/
+structure RelRrcMessage where
+  nasMessage : RelN1Command
+  releasesSessionResources : Bool
+  deriving DecidableEq, Repr
+
+/-- With an NG-RAN, the NAS message is sent to the UE in an RRC message, which may take place with
+the UE releasing the NG-RAN resources of the PDU Session. -/
+@[req "REQ-23502-4.3.4.2-035"]
+def relRanSendNas (nas : RelN1Command) (releasesResources : Bool) : RelRrcMessage :=
+  ⟨nas, releasesResources⟩
+
+/-- If the PLMN configured secondary RAT usage reporting, the NG-RAN node may provide the RAN Usage
+Data Report. -/
+@[req "REQ-23502-4.3.4.2-036"]
+def relRanMayReportUsage (configured provides : Bool) (usage : Nat) : Option Nat :=
+  if configured && provides then some usage else none
 
 /-- Ordering relation between the N2 release ack (steps 6-7) and the UE release ack
 (steps 8-10): either order is permitted by the specification. -/
@@ -828,12 +855,19 @@ def relHrBuildUpdateResp (pco uli tz secRat : Option Nat) : RelHrVsmfUpdateResp 
 
 /-- Step 16 cleanup for UE- or HPLMN-initiated home-routed roaming release: H-SMF removes
 all contexts and requests V-SMF and AMF to remove theirs. -/
-@[req "REQ-23502-4.3.4.3-003"]
 def relHrStep16Cleanup (s : RelHrState) : RelHrState :=
   { s with
     hSmfContextPresent := false
     vSmfContextPresent := false
     amfContextPresent := false }
+
+/-- For a release initiated by the UE or by the HPLMN, the H-SMF removes all contexts of the PDU
+Session (and has the V-SMF and the AMF remove theirs). -/
+@[req "REQ-23502-4.3.4.3-003"]
+def relHrRemoveContexts (trigger : RelHrTrigger) (s : RelHrState) : RelHrState :=
+  match trigger with
+  | .ueInitiated | .hplmnPcfInitiated | .hplmnSmfInitiated _ => relHrStep16Cleanup s
+  | .servingNetworkInitiated | .ranInitiated | .amfUpdateRelease => s
 
 /-- Execute the full home-routed roaming PDU Session Release procedure. -/
 def relExecuteHomeRouted (s : RelHrState) (trigger : RelHrTrigger) : RelHrState :=
@@ -900,9 +934,14 @@ structure Ssc2State where
   deriving DecidableEq, Repr
 
 /-- SMF decision whether the serving UPF needs to be changed for SSC mode 2. -/
-@[req "REQ-23502-4.3.5.1-001"]
 def ssc2ShouldChange (s : Ssc2State) (benefit : Bool) : Bool :=
   s.sscMode == .m2 && s.phase == .activeOnOldPsa && benefit
+
+/-- The SMF determines that the serving UPF needs to be changed when one of the events that
+occurred is one for which such a change may be of benefit. -/
+@[req "REQ-23502-4.3.5.1-001"]
+def ssc2SmfDeterminesChange (events : List Nat) (mayBenefit : Nat → Bool) : Bool :=
+  events.any mayBenefit
 
 /-- Transition step of the SSC mode 2 anchor change procedure: the old PDU Session is
 released before the UE establishes a new PDU Session to the same DN. -/
@@ -1003,9 +1042,14 @@ def ssc3MultiMayReallocSmf (noDnaiChangeAllowed wantRealloc : Bool) : Bool :=
   !noDnaiChangeAllowed && wantRealloc
 
 /-- Step 2: check early AF notification response; negative allows stopping the procedure. -/
-@[req "REQ-23502-4.3.5.2-002"]
 def ssc3MultiEarlyAfCheck (s : Ssc3MultiState) (resp : SscAfResponse) : Ssc3MultiState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
+
+/-- On a negative notification response from the AF, the SMF may stop the procedure. -/
+@[req "REQ-23502-4.3.5.2-002"]
+def ssc3MultiSmfMayStop (s : Ssc3MultiState) (resp : SscAfResponse) (stops : Bool) :
+    Ssc3MultiState :=
+  if sscAfStops resp && stops then { s with phase := .stoppedByAf } else s
 
 /-- Step 4: UE decision whether to initiate PDU Session Establishment on receiving the
 PDU Session Modification Command. -/
