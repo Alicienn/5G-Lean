@@ -42,7 +42,6 @@ structure TxConditions where
 /-- On a network frequency the network switches the transmission or, when it
 says nothing, the threshold decides. Outside, the preconfigured threshold or a
 GNSS reference does. -/
-@[req "REQ-38331-5.8.5.2-001" "REQ-38331-5.8.5.2-002" "REQ-38331-5.8.5.2-003"]
 def transmitsSsb (c : TxConditions) : Bool :=
   c.sidelinkAllowed && c.syncCarrier &&
     if c.networkFrequency then
@@ -97,19 +96,15 @@ private def allocation (second : Bool) : Allocation := if second then .second el
 
 /-- With a network frequency, GNSS and a cell each have their entry of
 `sl-SyncConfigList`. -/
-@[req "REQ-38331-5.8.5.3-002" "REQ-38331-5.8.5.3-003" "REQ-38331-5.8.5.3-004"
-  "REQ-38331-5.8.5.3-005"]
 def selectCovered (c : SyncConfig) : Reference → Option Selection
   | .gnss => some ⟨0, .first⟩
   | .cell => some ⟨c.cellSlssid, .first⟩
   | _ => none
 
 /-- The cell entry gives the slots of its allocation. -/
-@[req "REQ-38331-5.8.5.3-006"]
 theorem cell_reference_uses_first (c : SyncConfig) :
     (selectCovered c .cell).map (·.slot) = some .first := rfl
 
-@[req "REQ-38331-5.8.5.3-007" "REQ-38331-5.8.5.3-008" "REQ-38331-5.8.5.3-009"]
 def selectGnss (c : SyncConfig) : Selection :=
   ⟨0, if c.thirdConfigured then .third else .first⟩
 
@@ -130,7 +125,6 @@ def selectFromUe (slssid : Nat) (inCoverage : Bool) (slot : Allocation) : Select
   else ⟨slssid + 336, otherAllocation slot⟩
 
 /-- The SLSS is never sent with the timing of the SLSS of the SyncRef UE. -/
-@[req "REQ-38331-5.8.5.3-012" "REQ-38331-5.8.5.3-016"]
 theorem timing_differs_from_reference (slssid : Nat) (inCoverage : Bool) (slot : Allocation) :
     (selectFromUe slssid inCoverage slot).slot ≠ slot := by
   unfold selectFromUe
@@ -142,16 +136,13 @@ theorem timing_differs_from_reference (slssid : Nat) (inCoverage : Bool) (slot :
 
 /-- Without a SyncRef UE: an out-of-coverage identity other than 336 and 337,
 and either allocation. -/
-@[req "REQ-38331-5.8.5.3-018"]
 def selectAlone (c : SyncConfig) : Selection := ⟨338 + c.draw % 334, allocation c.chooseSecond⟩
 
-@[req "REQ-38331-5.8.5.3-017"]
 theorem alone_identity_range (c : SyncConfig) :
     338 ≤ (selectAlone c).slssid ∧ (selectAlone c).slssid < 672 := by
   simp only [selectAlone]
   omega
 
-@[req "REQ-38331-5.8.5.3-010"]
 def select (c : SyncConfig) (r : Reference) : Selection :=
   match r with
   | .ue s cov slot => selectFromUe s cov slot

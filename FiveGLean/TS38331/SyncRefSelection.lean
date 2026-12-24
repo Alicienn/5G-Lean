@@ -43,7 +43,6 @@ def wantsGnss (f : Freq) (gnssReliable : Bool) : Bool :=
       (f.preconfigured && f.priority == some .gnss))
 
 /-- One frequency without a `sl-SyncFreqList`. -/
-@[req "REQ-38331-5.8.6.2-003" "REQ-38331-5.8.6.2-004" "REQ-38331-5.8.6.2-005"]
 def single (f : Freq) (gnssReliable : Bool) : Choice :=
   if f.networkConfigured && f.priority == some .gnbEnb then .cell f.id
   else if wantsGnss f gnssReliable then .gnss f.id else .search [f.id]
@@ -90,8 +89,7 @@ def gnssIndirect (slssid : Nat) (inCoverage onAllocation3 : Bool) : Bool :=
 
 /-- Group under gNB or eNB priority. A source that a list does not name ranks
 7, after every listed one. -/
-@[req "REQ-38331-5.8.6.2-011" "REQ-38331-5.8.6.2-012" "REQ-38331-5.8.6.2-013"
-  "REQ-38331-5.8.6.2-014"]
+@[req "REQ-38331-5.8.6.2-011" "REQ-38331-5.8.6.2-012" "REQ-38331-5.8.6.2-014"]
 def networkGroup : Source → Nat
   | .ue s cov alloc =>
     if inCoverageSet s then (if cov then 1 else 2)
@@ -102,7 +100,7 @@ def networkGroup : Source → Nat
 
 /-- Under gNB or eNB priority, UEs timed indirectly by GNSS come after those
 timed by it, and all other UEs last. -/
-@[req "REQ-38331-5.8.6.2-015" "REQ-38331-5.8.6.2-016" "REQ-38331-5.8.6.2-017"]
+@[req "REQ-38331-5.8.6.2-015" "REQ-38331-5.8.6.2-016"]
 theorem network_lower_groups (alloc : Bool) :
     networkGroup (.ue 0 false false) = 5 ∧ networkGroup (.ue 337 false alloc) = 5 ∧
       ∀ s cov, inCoverageSet s = false → s ≠ 0 → s ≠ 337 →
@@ -122,7 +120,7 @@ def gnssGroup : Source → Nat
   | .cell => 3
 
 /-- Under GNSS priority, in-coverage reference UEs come after the cells. -/
-@[req "REQ-38331-5.8.6.2-022" "REQ-38331-5.8.6.2-023" "REQ-38331-5.8.6.2-024"]
+@[req "REQ-38331-5.8.6.2-022" "REQ-38331-5.8.6.2-023"]
 theorem gnss_lower_groups (alloc : Bool) :
     (∀ s, inCoverageSet s = true →
       gnssGroup (.ue s true alloc) = 4 ∧ gnssGroup (.ue s false alloc) = 5) ∧

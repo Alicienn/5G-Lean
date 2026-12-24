@@ -141,14 +141,14 @@ theorem assigned_not_used (used : List Nat) (l : List (Nat × Bool)) :
       · exact ih _ p hp n hn (List.mem_cons_of_mem _ hu)
 
 /-- A new per-hop DRB also gets a new logical channel identity. -/
-@[req "REQ-38331-5.8.9.1.2-003" "REQ-38331-5.8.9.1.2-004" "REQ-38331-5.8.9.1.2-005"]
+@[req "REQ-38331-5.8.9.1.2-003"]
 def drbFields (used : List Nat) (drbs : List DrbChange) : List Field :=
   (assignIdentities used (drbs.map fun d => (d.index, d.isNew && !d.endToEnd))).map
     fun p => .drbAddMod p.1 p.2
 
 /-- Additional RLC bearers: releases, then additions and modifications, each
 new one with a new logical channel identity. -/
-@[req "REQ-38331-5.8.9.1.2-006" "REQ-38331-5.8.9.1.2-007" "REQ-38331-5.8.9.1.2-008"]
+@[req "REQ-38331-5.8.9.1.2-006" "REQ-38331-5.8.9.1.2-007"]
 def rlcBearerFields (used release : List Nat) (addMod : List (Nat × Bool)) : List Field :=
   release.map .rlcBearerRelease ++
     (assignIdentities used addMod).map fun p => .rlcBearerAddMod p.1 p.2
@@ -157,8 +157,7 @@ def rlcBearerFields (used release : List Nat) (addMod : List (Nat × Bool)) : Li
 def carrierFields (release add : List Nat) : List Field :=
   release.map .carrierRelease ++ add.map .carrierAdd
 
-@[req "REQ-38331-5.8.9.1.2-014" "REQ-38331-5.8.9.1.2-016" "REQ-38331-5.8.9.1.2-017"
-  "REQ-38331-5.8.9.1.2-018"]
+@[req "REQ-38331-5.8.9.1.2-014" "REQ-38331-5.8.9.1.2-016" "REQ-38331-5.8.9.1.2-017"]
 def controlFields (reset : Bool) : List Field :=
   [.iucLatencyBound, .csiRsConfig, .csiLatencyBound] ++ if reset then [.resetConfig] else []
 
@@ -172,19 +171,18 @@ structure Initiator (κ : Type) where
 def Initiator.t400Running {κ : Type} (s : Initiator κ) : Bool := s.pending.isSome
 
 /-- Send a reconfiguration: submit it and start T400. -/
-@[req "REQ-38331-5.8.9.1.2-015" "REQ-38331-5.8.9.1.2-019"]
 def send {κ : Type} (s : Initiator κ) (new : κ) : Initiator κ := { s with pending := some new }
 
 /-! ## Answers (5.8.9.1.8, 5.8.9.1.9) -/
 
 /-- On failure, T400 stops and the old configuration stays; a connected UE then
 reports sidelink UE information. -/
-@[req "REQ-38331-5.8.9.1.8-002" "REQ-38331-5.8.9.1.8-003" "REQ-38331-5.8.9.1.8-004"]
+@[req "REQ-38331-5.8.9.1.8-003"]
 def onFailure {κ : Type} (s : Initiator κ) (connected : Bool) : Initiator κ × Bool :=
   ({ s with pending := none }, connected)
 
 /-- On completion, T400 stops and the sent configuration applies. -/
-@[req "REQ-38331-5.8.9.1.9-002" "REQ-38331-5.8.9.1.9-003"]
+@[req "REQ-38331-5.8.9.1.9-003"]
 def onComplete {κ : Type} (s : Initiator κ) : Initiator κ :=
   { current := s.pending.getD s.current, pending := none }
 
@@ -227,7 +225,6 @@ def order : List Part :=
     .relayChannelRelease, .relayChannelAdd, .relayChannelModify, .drxConfig, .iucLatencyBound,
     .localIdPair, .sfnDfnSetup, .sfnDfnRelease]
 
-@[req "REQ-38331-5.8.9.1.3-002" "REQ-38331-5.8.9.1.3-003" "REQ-38331-5.8.9.1.3-005"]
 def steps (included : Part → Bool) : List Part := order.filter included
 
 /-- The reset comes before anything else is configured. -/
@@ -252,23 +249,19 @@ inductive DrbDecision where
   | keep
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.1.3-008" "REQ-38331-5.8.9.1.3-009"]
 def decideDrb (releaseConditions modificationConditions : Bool) : DrbDecision :=
   if releaseConditions then .release else if modificationConditions then .modify else .keep
 
 /-- The procedure run for the listed entries of bearers, carriers and relay
 channels. -/
-@[req "REQ-38331-5.8.9.1.3-010" "REQ-38331-5.8.9.1.3-011" "REQ-38331-5.8.9.1.3-012"]
 def entryProcedure (configured : List Nat) (id : Nat) (isRelease : Bool) : Option Part :=
   if isRelease then (if configured.contains id then some .rlcBearerRelease else none)
   else some (if configured.contains id then .rlcBearerModify else .rlcBearerAdd)
 
-@[req "REQ-38331-5.8.9.1.3-013" "REQ-38331-5.8.9.1.3-014"]
 def carrierEntry (configured : List Nat) (id : Nat) (isRelease : Bool) : Option Part :=
   if isRelease then (if configured.contains id then some .carrierRelease else none)
   else if configured.contains id then none else some .carrierAdd
 
-@[req "REQ-38331-5.8.9.1.3-018" "REQ-38331-5.8.9.1.3-019" "REQ-38331-5.8.9.1.3-020"]
 def relayChannelEntry (configured : List Nat) (id : Nat) (isRelease : Bool) : Option Part :=
   if isRelease then (if configured.contains id then some .relayChannelRelease else none)
   else some (if configured.contains id then .relayChannelModify else .relayChannelAdd)
@@ -303,8 +296,7 @@ structure ReceivedSettings where
 
 /-- Apply each setting that is present; a DRX configuration only when the UE
 accepts it. -/
-@[req "REQ-38331-5.8.9.1.3-015" "REQ-38331-5.8.9.1.3-016" "REQ-38331-5.8.9.1.3-017"
-  "REQ-38331-5.8.9.1.3-022"]
+@[req "REQ-38331-5.8.9.1.3-016" "REQ-38331-5.8.9.1.3-017" "REQ-38331-5.8.9.1.3-022"]
 def applySettings (c : LinkSettings) (r : ReceivedSettings) (drxAccepted : Bool) : LinkSettings :=
   { meas := r.meas <|> c.meas,
     csiRs := r.csiRs <|> c.csiRs,
@@ -359,8 +351,6 @@ def receive {κ : Type} (current new : κ) (canComply : Bool) (drxRejected : Boo
   if canComply then (new, .complete drxRejected) else (current, .failure)
 
 /-- A rejected sidelink DRX configuration is reported and not applied. -/
-@[req "REQ-38331-5.8.9.1.3-029" "REQ-38331-5.8.9.1.3-030" "REQ-38331-5.8.9.1.3-031"
-  "REQ-38331-5.8.9.1.3-032"]
 def completeContents (drxRejected : Bool) : Reply × Bool := (.complete drxRejected, !drxRejected)
 
 /-- One full exchange. -/
