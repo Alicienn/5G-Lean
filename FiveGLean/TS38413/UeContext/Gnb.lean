@@ -399,7 +399,6 @@ def recvCei (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   | _, _ => (s, [], [.inr (.protocolError (.protocol .semanticError))])
 
 /-- The UE radio capability is received from the lower layer: send it to the AMF. -/
-@[req "REQ-38413-8.3.1.2-068" "REQ-38413-8.3.1.2-069" "REQ-38413-8.3.6.2-017"]
 def ueRadioCapStep (s : GnbState) (cap : Val) (forPaging : Option Val) : GRes :=
   match s.amfId, s.ranId with
   | some a, some r =>
