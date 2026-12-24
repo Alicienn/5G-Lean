@@ -217,7 +217,7 @@ def recvIcs (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   | _, _ => (s, [], [.inr (.protocolError (.protocol .semanticError))])
 
 /-- The result of the setup of the UE context and PDU session resources. -/
-@[req "REQ-38413-8.3.1.2-007" "REQ-38413-8.3.1.2-008" "REQ-38413-8.3.1.3-001"
+@[req "REQ-38413-8.3.1.2-008" "REQ-38413-8.3.1.3-001"
   "REQ-38413-8.3.1.3-002"]
 def icsResultStep (cfg : GnbCfg) (s : GnbState) (r : IcsResult) : GRes :=
   match s.ics, s.amfId, s.ranId with
