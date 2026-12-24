@@ -278,8 +278,10 @@ structure SrRaStopFacts where
   slGrantFitsDrxCommand : Bool := false
   /-- Transmitted PDU contains a BFR MAC CE with recovery info for the SCell. -/
   hasBfrCeForScell : Bool := false
-  /-- The SCell is deactivated and all triggered BFRs for SCells are cancelled. -/
-  scellDeactAllBfrsCancelled : Bool := false
+  /-- The SCell is deactivated (clause 5.9). -/
+  scellDeactivated : Bool := false
+  /-- All triggered BFRs for SCells are cancelled. -/
+  allScellBfrsCancelled : Bool := false
   /-- Transmitted PDU contains a (Truncated) Enhanced BFR MAC CE for the BFD-RS set. -/
   hasEnhancedBfrCeForSet : Bool := false
   /-- Transmitted PDU includes an LBT failure MAC CE covering all failed SCells. -/
@@ -329,7 +331,7 @@ def mayStopRaForSlReport (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :=
 /-- Stopping condition for RA started by a pending SR for BFR of an SCell (5.4.4). -/
 @[req "REQ-38321-5.4.4-037" "REQ-38321-5.4.4-038" "REQ-38321-5.4.4-039"]
 def mayStopRaForBfrScell (f : SrRaStopFacts) : Bool :=
-  (f.nonRarNonMsgaUlGrant && f.hasBfrCeForScell) || f.scellDeactAllBfrsCancelled
+  (f.nonRarNonMsgaUlGrant && f.hasBfrCeForScell) || (f.scellDeactivated && f.allScellBfrsCancelled)
 
 /-- Stopping condition for RA started by a pending SR for BFR of a BFD-RS set (5.4.4). -/
 @[req "REQ-38321-5.4.4-040" "REQ-38321-5.4.4-041"]
