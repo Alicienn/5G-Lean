@@ -70,11 +70,11 @@ for SS/PBCH block index `k - 1`: the UE assumes that the candidate blocks of
 that block index (candidate index modulo `N_SSB^QCL`, TS 38.213 clause 4.1) may
 be sent when the bit is 1, and that they are not sent when it is 0. -/
 @[req "REQ-38331-6.3.2-511" "REQ-38331-6.3.2-512"]
-def candidateMaySend (bits : List Bool) (nQcl candidate : Nat) : Bool :=
+def sharedSpectrumMaySend (bits : List Bool) (nQcl candidate : Nat) : Bool :=
   bits[candidate % nQcl]?.getD false
 
-#guard candidateMaySend [false, true] 2 5
-#guard !candidateMaySend [false, true] 2 4
+#guard sharedSpectrumMaySend [false, true] 2 5
+#guard !sharedSpectrumMaySend [false, true] 2 4
 
 /-- The later periodicity field replaces the earlier one. -/
 @[req "REQ-38331-6.3.2-514"]
@@ -117,12 +117,16 @@ def dcLocations (activeUplinks : Nat) (defaultFromActive : Bool) (locations : Li
     List Nat :=
   if activeUplinks = 1 && defaultFromActive then locations.take 1 else locations
 
-/-- For each CC group there is one entry per entry of `CC-CombinationList`, in
-the same order. -/
-@[req "REQ-38331-6.3.2-519"]
 def perGroupEntries {α β : Type} (combinations : List α) (entries : List β) :
     Option (List (α × Option β)) :=
   ListRules.paired combinations (some entries)
+
+/-- For each CC group there is one entry per entry of `CC-CombinationList`, in
+the same order. -/
+@[req "REQ-38331-6.3.2-519"]
+def ccGroupEntries {α β : Type} (ccCombinationList : List α) (ccGroups : List (List β)) :
+    Option (List (List (α × Option β))) :=
+  ccGroups.mapM (perGroupEntries ccCombinationList)
 
 /-- `bwp-Id` is not reported for a serving cell reported as deactivated. -/
 @[req "REQ-38331-6.3.2-520"]
@@ -151,7 +155,8 @@ def adaptiveRaMonitoringValid (connected pagingSearchSpace : Bool) (monitored : 
 /-- Bits 6 to 8 of the short message are not used in this release: the UE
 ignores them. Bits are numbered from 1. -/
 @[req "REQ-38331-6.5-003"]
-def usedBits (received : List Nat) : List Nat := received.filter fun b => decide (b ≤ 5)
+def usedShortMessageBits (received : List Nat) : List Nat :=
+  received.filter fun b => decide (b ≤ 5)
 
 /-! ## Sidelink RRC fields (6.6.2) -/
 
@@ -175,9 +180,16 @@ def requestedSibs (values : List RequestedSib) : List Nat :=
 @[req "REQ-38331-6.6.2-002"]
 def logicalChannel (r16 : Nat) (v1800 : Option Nat) : Nat := v1800.getD r16
 
-@[req "REQ-38331-6.6.2-003"]
 def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : Bool :=
   !established || old.isSome == new.isSome
+
+/-- `sl-OutOfOrderDelivery` of `RRCReconfigurationSidelink` keeps its presence
+once the sidelink radio bearer is established. -/
+@[req "REQ-38331-6.6.2-003"]
+def outOfOrderDeliveryPresenceValid {α : Type} (sidelinkRadioBearerEstablished : Bool)
+    (oldSlOutOfOrderDelivery newSlOutOfOrderDelivery : Option α) : Bool :=
+  presenceUnchanged sidelinkRadioBearerEstablished oldSlOutOfOrderDelivery
+    newSlOutOfOrderDelivery
 
 /-- `sl-ResetConfig` asks for full configuration: the sidelink reset
 configuration procedure (5.8.9.1.10) clears what the UE holds for the
