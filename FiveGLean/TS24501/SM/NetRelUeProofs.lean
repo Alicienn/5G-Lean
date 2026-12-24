@@ -30,7 +30,6 @@ theorem effectOf_single (i : UeInfo) (c : Cmd) (h : i.ma = false) : effectOf i c
 theorem effectOf_noAccess (i : UeInfo) (c : Cmd) (h : c.accessType = none) : effectOf i c = .whole := by
   unfold effectOf; split <;> simp [h]
 
-@[req "REQ-24501-6.3.3.2-013"]
 theorem effectOf_ladn (i : UeInfo) (c : Cmd) (h : c.cause = ModRel.Cause.outOfLadnArea) :
     effectOf i c = .whole := by
   simp [effectOf, h, ModRel.Cause.outOfLadnArea]
@@ -57,6 +56,123 @@ theorem effectOf_otherAccess (i : UeInfo) (c : Cmd) (a b : Access) (hm : i.ma = 
   have hn' : (c.cause == ModRel.Cause.outOfLadnArea) = false := by simpa using hn
   have : a ≠ b := fun h => hne h.symm
   simp [effectOf, hn', hm, hc, hu, this]
+
+/-! ## What the UE does on the command -/
+
+/-- When the command releases something, the UE is in the branch that applies the effect of the
+command: it also leaves the multicast MBS sessions and starts the slice timers of that effect. -/
+theorem rxCmd_acted (cfg : Config) (st : UeSt) (c : Cmd)
+    (h : Out.releaseSession ∈ (rxCmd cfg st c).2.2 ∨ ∃ a, Out.releaseAccess a ∈ (rxCmd cfg st c).2.2) :
+    ∀ p, p ∈ (if mbsLeft st.info (effectOf st.info c) then [Out.leaveMbs] else []) ∨
+        p ∈ (sliceTimers st.info (effectOf st.info c)).map Out.startSliceTimer →
+      p ∈ (rxCmd cfg st c).2.2 := by
+  intro p hp
+  unfold rxCmd at h ⊢
+  by_cases h1 : (c.psi != st.info.psi) = true
+  · rw [ite_eq_left h1] at h; simp at h
+  by_cases h2 : (st.sess == .pduSessionInactive) = true
+  · rw [ite_eq_right h1, ite_eq_left h2] at h; simp at h
+  by_cases h3 : (c.pti != noPti && st.retained.contains c.pti) = true
+  · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3] at h; simp at h
+  rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]
+  simp only [List.mem_append]
+  rcases hp with hp | hp
+  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hp)))))
+  · exact Or.inl (Or.inl (Or.inr hp))
+
+/-- The UE releases the PDU session only when the effect of the command is the whole session. -/
+theorem effectOf_of_releaseSession (cfg : Config) (st : UeSt) (c : Cmd)
+    (h : Out.releaseSession ∈ (rxCmd cfg st c).2.2) : effectOf st.info c = .whole := by
+  unfold rxCmd at h
+  by_cases h1 : (c.psi != st.info.psi) = true
+  · rw [ite_eq_left h1] at h; simp at h
+  by_cases h2 : (st.sess == .pduSessionInactive) = true
+  · rw [ite_eq_right h1, ite_eq_left h2] at h; simp at h
+  by_cases h3 : (c.pti != noPti && st.retained.contains c.pti) = true
+  · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3] at h; simp at h
+  rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3] at h
+  cases he : effectOf st.info c with
+  | whole => rfl
+  | oneAccess a => simp [he] at h
+  | alreadyReleased a => simp [he] at h
+
+/-- The UE releases the user-plane resources of an access only when the effect of the command is
+about that access. -/
+theorem effectOf_of_releaseAccess (cfg : Config) (st : UeSt) (c : Cmd) (acc : Access)
+    (h : Out.releaseAccess acc ∈ (rxCmd cfg st c).2.2) :
+    effectOf st.info c = .oneAccess acc ∨ effectOf st.info c = .alreadyReleased acc := by
+  unfold rxCmd at h
+  by_cases h1 : (c.psi != st.info.psi) = true
+  · rw [ite_eq_left h1] at h; simp at h
+  by_cases h2 : (st.sess == .pduSessionInactive) = true
+  · rw [ite_eq_right h1, ite_eq_left h2] at h; simp at h
+  by_cases h3 : (c.pti != noPti && st.retained.contains c.pti) = true
+  · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3] at h; simp at h
+  rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3] at h
+  cases he : effectOf st.info c with
+  | whole => simp [he] at h
+  | oneAccess a => simp [he] at h; exact Or.inl (by rw [h])
+  | alreadyReleased a => simp [he] at h; exact Or.inr (by rw [h])
+
+/-- A command with cause #46 releases the PDU session. -/
+@[req "REQ-24501-6.3.3.2-013"]
+theorem rxCmd_ladn (cfg : Config) (st : UeSt) (c : Cmd) (h1 : c.psi = st.info.psi)
+    (h2 : st.sess ≠ .pduSessionInactive) (h3 : c.pti ∉ st.retained)
+    (h : c.cause = ModRel.Cause.outOfLadnArea) :
+    (rxCmd cfg st c).1.sess = .pduSessionInactive ∧ Out.releaseSession ∈ (rxCmd cfg st c).2.2 := by
+  have h2' : (st.sess == .pduSessionInactive) = false := by simpa using h2
+  simp [rxCmd, h1, h2', h3, effectOf_ladn _ _ h]
+
+/-- The multicast MBS sessions of a PDU session that the UE releases are left locally. -/
+@[req "REQ-24501-6.3.3.3-010"]
+theorem rxCmd_released_leaves_mbs (cfg : Config) (st : UeSt) (c : Cmd) (hm : st.info.hasMbs = true)
+    (h : Out.releaseSession ∈ (rxCmd cfg st c).2.2) : Out.leaveMbs ∈ (rxCmd cfg st c).2.2 :=
+  have he := effectOf_of_releaseSession cfg st c h
+  rxCmd_acted cfg st c (Or.inl h) _ (Or.inl (by simp [he, mbsLeft, hm]))
+
+/-- Release of the user-plane resources of 3GPP access of an MA PDU session that has resources on
+both accesses: the multicast MBS sessions are left locally. -/
+@[req "REQ-24501-6.3.3.3-004"]
+theorem rxCmd_3gpp_leaves_mbs (cfg : Config) (st : UeSt) (c : Cmd) (h1 : c.psi = st.info.psi)
+    (h2 : st.sess ≠ .pduSessionInactive) (h3 : c.pti ∉ st.retained)
+    (hn : c.cause ≠ ModRel.Cause.outOfLadnArea) (hm : st.info.ma = true)
+    (ha : c.accessType = some .threeGpp) (h4 : .threeGpp ∈ st.info.up)
+    (h5 : .nonThreeGpp ∈ st.info.up) (hb : st.info.hasMbs = true) :
+    Out.leaveMbs ∈ (rxCmd cfg st c).2.2 := by
+  have h2' : (st.sess == .pduSessionInactive) = false := by simpa using h2
+  have he := effectOf_both st.info c .threeGpp .nonThreeGpp hm ha hn h4 h5 (by decide)
+  simp [rxCmd, h1, h2', h3, he, mbsLeft, hb]
+
+/-- A single access PDU session of an on-demand S-NSSAI is released and no other PDU session is
+associated with it: the slice deregistration inactivity timer starts over its access. -/
+@[req "REQ-24501-6.3.3.3-007"]
+theorem rxCmd_slice_timer_single (cfg : Config) (st : UeSt) (c : Cmd) (hm : st.info.ma = false)
+    (ho : st.info.onDemandOthers = some [])
+    (h : Out.releaseSession ∈ (rxCmd cfg st c).2.2) :
+    Out.startSliceTimer st.info.access ∈ (rxCmd cfg st c).2.2 :=
+  rxCmd_acted cfg st c (Or.inl h) _
+    (Or.inr (by simp [effectOf_single _ _ hm, sliceTimers, ho, hm]))
+
+/-- An MA PDU session of an on-demand S-NSSAI is released and no other PDU session is associated
+with it: the timer starts over each registered access. -/
+@[req "REQ-24501-6.3.3.3-008"]
+theorem rxCmd_slice_timer_ma (cfg : Config) (st : UeSt) (c : Cmd) (hm : st.info.ma = true)
+    (ho : st.info.onDemandOthers = some []) (acc : Access) (hacc : acc ∈ st.info.registered)
+    (h : Out.releaseSession ∈ (rxCmd cfg st c).2.2) :
+    Out.startSliceTimer acc ∈ (rxCmd cfg st c).2.2 :=
+  have he := effectOf_of_releaseSession cfg st c h
+  rxCmd_acted cfg st c (Or.inl h) _ (Or.inr (by simp [he, sliceTimers, ho, hm, hacc]))
+
+/-- The user-plane resources of an MA PDU session of an on-demand S-NSSAI are released over an
+access and no other PDU session is associated with it: the timer starts over that access. -/
+@[req "REQ-24501-6.3.3.3-009"]
+theorem rxCmd_slice_timer_access (cfg : Config) (st : UeSt) (c : Cmd)
+    (ho : st.info.onDemandOthers = some []) (acc : Access)
+    (h : Out.releaseAccess acc ∈ (rxCmd cfg st c).2.2) :
+    Out.startSliceTimer acc ∈ (rxCmd cfg st c).2.2 :=
+  have he := effectOf_of_releaseAccess cfg st c acc h
+  rxCmd_acted cfg st c (Or.inr ⟨acc, h⟩) _
+    (Or.inr (by rcases he with he | he <;> simp [he, sliceTimers, ho]))
 
 /-! ## The handler -/
 
