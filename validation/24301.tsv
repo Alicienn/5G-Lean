@@ -4216,3 +4216,76 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-015	FiveGLean.TS24301.Satelli
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-016	FiveGLean.TS24301.Satellite.reselects	6e7b25073dc210a4	9412a5e196283fec	3cced60b3008a7d7	received || (campedWithSeveral && listsUpdated)
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-017	FiveGLean.TS24301.Satellite.reselects	3b67460b57ab18c4	9412a5e196283fec	3cced60b3008a7d7	(campedWithSeveral && listsUpdated)
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-014	FiveGLean.TS24301.Satellite.currentTai	c8cf8176d0358d0a	1c5a37503a1136a8	43553ab557efa707	selected.getD previous
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-001	FiveGLean.TS24301.SecCtx.deleteKsi	7b5aa02a5f976300	17f4814d116b82f2	19bee5c6f8542b0f	{ c with ksi := none, keysValid := false }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-002	FiveGLean.TS24301.SecCtx.onAuthentication	6c2e36fa419e882f	ea6054531f661aa1	16061d0770b89793	{ s with nonCurrent := none, partialNative := some new }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-003	FiveGLean.TS24301.SecCtx.takePartialIntoUse	ba28540012eac8f4	e3a1a678a9c321e0	3ac8f810e17b235b	| some p => { s with current := some p, partialNative := none }
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.1-004	FiveGLean.TS24301.SecCtx.takeNullContext	eaaa0793f2ddb24d	ebe764f64da713a7	f9adf14285a9e7c3	the emergency attach or updating that creates the null context is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.1-005	FiveGLean.TS24301.SecCtx.onEmergencyDetach	d8b10747509bfa91	a01a59936a2dfec8	b2de3cd2daee1617	that the deleted context is the null algorithm context of emergency services is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-006	FiveGLean.TS24301.SecCtx.takeAtHandover	1caf1837bc3828f1	c4b78a07811658c3	b9ba6d9a178b4d17	{ current := some new, nonCurrent := some c, partialNative := none }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-007	FiveGLean.TS24301.SecCtx.takeAtHandover	e3ecaaff61518da9	c4b78a07811658c3	b9ba6d9a178b4d17	{ current := some new, nonCurrent := some c, partialNative := none }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-008	FiveGLean.TS24301.SecCtx.takeAtHandover	c845e871ce2517a1	c4b78a07811658c3	b9ba6d9a178b4d17	| none => { s with current := some new }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-009	FiveGLean.TS24301.SecCtx.deriveMappedAtHandover	69b257c221cf42be	28e7716fe7dd09bd	230c28406fe7bb53	takeAtHandover s ⟨.mapped, some ksi, true, false⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-010	FiveGLean.TS24301.SecCtx.takeNonCurrentIntoUse	c7db478803e6c98d	4e4f7113b29862be	dfaebf10b05bc617	| some n => { s with current := some n, nonCurrent := none }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-011	FiveGLean.TS24301.SecCtx.onDeregistered	4a40e9b2dfcf7edf	6f446a857905fa89	630576a063db6447	| .mapped => { current := s.nonCurrent, nonCurrent := none, partialNative := none }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-012	FiveGLean.TS24301.SecCtx.onDeregistered	4f884004213ebcbb	6f446a857905fa89	630576a063db6447	| .mapped => { current := s.nonCurrent, nonCurrent := none, partialNative := none }
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.1-013	FiveGLean.TS24301.SecCtx.storedValid	2fa55808e945e908	18965ff3a1e1a4a1	d2cd10e40f0a486b	| .attachInitiated => false
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.1-014	FiveGLean.TS24301.SecCtx.storedValid	c6ecd0011a1a34bc	18965ff3a1e1a4a1	d2cd10e40f0a486b	only a validity flag, storing the current native context is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-001	FiveGLean.TS24301.SecCtx.mmeHandover	b02535857b0468f1	8fc128faa7820bcb	2c3cc02830bba09b	⟨.derived nonce, ⟨.derived nonce⟩, ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-002	FiveGLean.TS24301.SecCtx.mmeHandover	1268c8b7e6e2903f	8fc128faa7820bcb	2c3cc02830bba09b	(⟨eea, eia, nonce, ksi, .mapped⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-003	FiveGLean.TS24301.SecCtx.mmeHandover	7793e79ada203b0f	8fc128faa7820bcb	2c3cc02830bba09b	⟨.derived nonce, ⟨.derived nonce⟩, ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-004	FiveGLean.TS24301.SecCtx.ueHandover	fc7963e6b1846769	9ca5d2dbed941f5f	d20d4c29e9225b23	⟨.derived c.nonce, ⟨.derived c.nonce⟩, c.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-005	FiveGLean.TS24301.SecCtx.ueHandover	69a59c7d20167e64	9ca5d2dbed941f5f	d20d4c29e9225b23	⟨.derived c.nonce, ⟨.derived c.nonce⟩, c.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.2-006	FiveGLean.TS24301.SecCtx.mmeEmergencyHandover	f0393aa85ce342ad	1ad582101f361bf4	f40f4c3076087123	the emergency PDN connection and the absence of a UMTS context are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.2-007	FiveGLean.TS24301.SecCtx.mmeEmergencyHandover	fc8e0d7cd99cf7cd	1ad582101f361bf4	f40f4c3076087123	the emergency PDN connection and the absence of a UMTS context are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.2-008	FiveGLean.TS24301.SecCtx.mmeEmergencyHandover	f592064e98f037e6	1ad582101f361bf4	f40f4c3076087123	the emergency PDN connection and the absence of a UMTS context are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-009	FiveGLean.TS24301.SecCtx.ueEmergencyHandover	eb08b07b9597cd43	377878d728b66294	dcc6bf12eaf48e6b	if emergencyPdn && c.eea = 0 && c.eia = 0 then ⟨.local, ⟨.local⟩, c.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-010	FiveGLean.TS24301.SecCtx.ueEmergencyHandover	fd05edd1f228ff30	377878d728b66294	dcc6bf12eaf48e6b	⟨.local, ⟨.local⟩, c.ksi⟩ else ueHandover c
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.2-011	FiveGLean.TS24301.SecCtx.afterInterSystemChange	ba3df14c020b7815	9c65372ecd854a96	1aedfb12c5e787ef	if completed then new else old
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-001	FiveGLean.TS24301.SecCtx.tauAfterHandover	90edeacb094706af	50a19a3569013d4e	943fb03d693240af	the message and the preceding handover are only in the name
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-002	FiveGLean.TS24301.SecCtx.tauAfterHandover	90edeacb094706af	50a19a3569013d4e	943fb03d693240af	the message and the preceding handover are only in the name
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-007	FiveGLean.TS24301.SecCtx.attachFromN1	4274422ddb837bc4	401cff035e75cd78	72610a742a092d5b	neither the protection with the 5G context nor the derivation of the mapped context is stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-008	FiveGLean.TS24301.SecCtx.attachFromN1	5f32045ad15fc4c7	401cff035e75cd78	72610a742a092d5b	some ⟨up, down, eksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-009	FiveGLean.TS24301.SecCtx.attachFromN1	3ab8dadbbc35f085	401cff035e75cd78	72610a742a092d5b	some ⟨up, down, eksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-006	FiveGLean.TS24301.SecCtx.mmeStoredCounts	cdfb163a5c228769	6d867dc5ff7e4f36	b3733c1e47ee406b	no context is stored, only the two counts of the message are returned
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-010	FiveGLean.TS24301.SecCtx.mmeStoredCounts	cdfb163a5c228769	6d867dc5ff7e4f36	b3733c1e47ee406b	no context is stored, only the two counts of the message are returned
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-011	FiveGLean.TS24301.SecCtx.attachOtherwise	615852cc80ceec39	9268997bc0899daf	99b42251667f1e9b	| some k => ⟨.integrityOnly .native, some k⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-012	FiveGLean.TS24301.SecCtx.attachOtherwise	c8cedebe834b7ff3	9268997bc0899daf	99b42251667f1e9b	| some k => ⟨.integrityOnly .native, some k⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-014	FiveGLean.TS24301.SecCtx.attachOtherwise	447272c3113e82d9	9268997bc0899daf	99b42251667f1e9b	| none => ⟨.none, none⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-013	FiveGLean.TS24301.SecCtx.mmeVerifies	94e5d91017962266	1d1be023f2097e76	b57bcb2907d2f797	known.contains eksi && macOk
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-018	FiveGLean.TS24301.SecCtx.mmeVerifies	592c181f81676b47	1d1be023f2097e76	b57bcb2907d2f797	known.contains eksi && macOk
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-015	FiveGLean.TS24301.SecCtx.secureAfter	5c4b5137e96f32ca	9dca27c4511a6b62	00df778cf029828f	| .s1ToS1 => secure
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-016	FiveGLean.TS24301.SecCtx.initialProtection	63463e37a0ad77eb	705732e9251d0b68	bc4426c164d4c023	| _ => .integrityOnly kind
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-025	FiveGLean.TS24301.SecCtx.initialProtection	ddc372da3e311090	705732e9251d0b68	bc4426c164d4c023	the conditions are only the name of a constructor
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-029	FiveGLean.TS24301.SecCtx.initialProtection	e3b85846dc6d1a7c	705732e9251d0b68	bc4426c164d4c023	| .controlPlaneServiceRequest false => .integrityOnly kind
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-030	FiveGLean.TS24301.SecCtx.initialProtection	e964fd818fd2036b	705732e9251d0b68	bc4426c164d4c023	| .controlPlaneServiceRequest true => .partiallyCiphered
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-032	FiveGLean.TS24301.SecCtx.emmTransportProtection	efa43ce3e3e53886	91db6c0f46a74257	6b41703cea0bb2af	initialProtection kind (.emmTransport hasData)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-033	FiveGLean.TS24301.SecCtx.emmTransportProtection	d92471d680a3a95f	91db6c0f46a74257	6b41703cea0bb2af	initialProtection kind (.emmTransport hasData)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.3-017	FiveGLean.TS24301.SecCtx.initialEksi	93482668fdf282f7	394b773402d9def6	8b20d7600cedeaab	s.current.bind (·.ksi)
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-026	FiveGLean.TS24301.SecCtx.mappingParameters	58c764b5c0a54f7e	41fa0abf14a4f25a	a0f861c5bf6d3a47	the updating after the change from A/Gb or Iu mode is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-019	FiveGLean.TS24301.SecCtx.reestablishment	7f248c2c977770c2	e37e2bda7e8b0f17	ac4aa2094a898623	the permission to reply or start mode control is a deterministic result
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-020	FiveGLean.TS24301.SecCtx.reestablishment	d314c3efeae8e9a0	e37e2bda7e8b0f17	ac4aa2094a898623	the protection of the reply is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-022	FiveGLean.TS24301.SecCtx.reestablishment	501c4c17a95c973d	e37e2bda7e8b0f17	ac4aa2094a898623	the permitted choice between reply and mode control is a deterministic result
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-023	FiveGLean.TS24301.SecCtx.reestablishment	4833c379a8806b12	e37e2bda7e8b0f17	ac4aa2094a898623	one flag decides, the two uses of mode control are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-021	FiveGLean.TS24301.SecCtx.laterMessages	85ae92f41a37f441	82de52554ebb4db7	8948c70e0dfb1d8f	from when the rule applies is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-024	FiveGLean.TS24301.SecCtx.laterMessages	c110dd2bfd056498	82de52554ebb4db7	8948c70e0dfb1d8f	from when the rule applies is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-027	FiveGLean.TS24301.SecCtx.mapByModeControl	0f091f40e660b816	a6a17617500bb3a8	8d9968e9601fe61b	unnamed tuple, the case of no current context is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-028	FiveGLean.TS24301.SecCtx.mapByModeControl	1d288857dd98cc31	a6a17617500bb3a8	8d9968e9601fe61b	unnamed tuple, no secure exchange is stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-031	FiveGLean.TS24301.SecCtx.ueReestablished	7df0d4316758deb8	0a0960be09355268	4581b978101cc78f	that the UE sent a control plane service request is not an input
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.3-034	FiveGLean.TS24301.SecCtx.ueReestablished	13d9165f62af3578	0a0960be09355268	4581b978101cc78f	that the UE sent an EMM TRANSPORT message is not an input
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.4-001	FiveGLean.TS24301.SecCtx.contextInUse	4609a23d1397b96c	fe03ddd56bde9a0a	5f8736ea2e43bbcb	if modeControlStarted then new else old
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.4-002	FiveGLean.TS24301.SecCtx.newContextExchange	bfeffefe27017706	c7477eaf3db01312	0d0be91bfe7f0843	⟨.integrityOnly kind, .integrityCiphered⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.4-003	FiveGLean.TS24301.SecCtx.newContextExchange	1a3ce7d3887847c8	c7477eaf3db01312	0d0be91bfe7f0843	⟨.integrityOnly kind, .integrityCiphered⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.4-004	FiveGLean.TS24301.SecCtx.modifiedContextExchange	a1e37fa269be3a7b	86d7069e13237c18	7890fe956512d40f	:= newContextExchange kind
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.4-005	FiveGLean.TS24301.SecCtx.modifiedContextExchange	17fb0b5511d0942e	86d7069e13237c18	7890fe956512d40f	:= newContextExchange kind
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.5-003	FiveGLean.TS24301.SecCtx.mmeSrvcc	e2c0b2cc8f148519	c59ca39b0ff324e1	04bcc981a641a78f	⟨.concatenated k.ck k.ik, ⟨.concatenated k.ck k.ik⟩, k.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.5-004	FiveGLean.TS24301.SecCtx.mmeSrvcc	7c9c038140ec978c	c59ca39b0ff324e1	04bcc981a641a78f	⟨.concatenated k.ck k.ik, ⟨.concatenated k.ck k.ik⟩, k.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.5-005	FiveGLean.TS24301.SecCtx.mmeSrvcc	76416eed3f549000	c59ca39b0ff324e1	04bcc981a641a78f	⟨.concatenated k.ck k.ik, ⟨.concatenated k.ck k.ik⟩, k.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.5-007	FiveGLean.TS24301.SecCtx.mmeSrvcc	7793e79ada203b0f	c59ca39b0ff324e1	04bcc981a641a78f	⟨.concatenated k.ck k.ik, ⟨.concatenated k.ck k.ik⟩, k.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.5-006	FiveGLean.TS24301.SecCtx.srvccContainer	70cf777208334562	21417433a8c12fed	9d52242e8a26e423	⟨eea, eia, nonceMme, k.ksi, .mapped⟩
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.5-001	FiveGLean.TS24301.SecCtx.meSrvcc	a6f35afe89b6a78b	a9b2eedc8c8dae6f	4526eace7d7d0583	the CS UMTS context is not an input
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.5-008	FiveGLean.TS24301.SecCtx.meSrvcc	1911bba8b040d04d	a9b2eedc8c8dae6f	4526eace7d7d0583	the CS integrity and ciphering keys are not inputs
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.5-009	FiveGLean.TS24301.SecCtx.meSrvcc	74dc45614281148e	a9b2eedc8c8dae6f	4526eace7d7d0583	⟨.concatenated k.1 k.2, ⟨.concatenated k.1 k.2⟩, c.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.2.5-010	FiveGLean.TS24301.SecCtx.meSrvcc	0d8ad182c9ae01c2	a9b2eedc8c8dae6f	4526eace7d7d0583	⟨.concatenated k.1 k.2, ⟨.concatenated k.1 k.2⟩, c.ksi⟩
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.5-011	FiveGLean.TS24301.SecCtx.meSrvccAssociates	252dffc4c97b6010	dffda35a2f5da9a8	12e107741f455f1b	a check of equalities, no association is made
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.5-012	FiveGLean.TS24301.SecCtx.meSrvccAssociates	dcb78f1df4029407	dffda35a2f5da9a8	12e107741f455f1b	a check of equalities, nothing is set
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.2.5-013	FiveGLean.TS24301.SecCtx.meSrvccAssociates	6e2ce8c4d8cc2a49	dffda35a2f5da9a8	12e107741f455f1b	a check of equalities, nothing is derived
