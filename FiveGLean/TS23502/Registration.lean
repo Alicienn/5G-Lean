@@ -1708,6 +1708,7 @@ def regAmfStep (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
 
 /-- Send RRC Inactive Assistance Information to NG-RAN with Multi-USIM paging
 cause indication for voice service when both UE and network support it. -/
+@[req "REQ-23502-4.2.2.2.2-159"]
 def ranSetRrcInactiveAssistance (ran : RegRanState) (info : RrcInactiveAssistance)
     (uePagingCauseForVoice netPagingCauseForVoice : Bool) : RegRanState := {
   ran with
