@@ -181,6 +181,9 @@ self	29244-6491cc0d-b302d5.f.c	REQ-29244-8.2.226-008	FiveGLean.TS29244.Ie.mpquic
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-8.2.5-049	FiveGLean.TS29244.Ie.rtpOnly_optional_components
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-8.2.5-050	FiveGLean.TS29244.Ie.rtpOnly_optional_components
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-8.2.5-051	FiveGLean.TS29244.Ie.rtpOnly_optional_components
+self	29244-6491cc0d-b302d5.f.c	REQ-29244-B.2.3-008	FiveGLean.TS29244.AnnexB.selectPgw
+self	29244-6491cc0d-b302d5.f.c	REQ-29244-B.2.3-010	FiveGLean.TS29244.AnnexB.selectPgw
+self	29244-6491cc0d-b302d5.f.c	REQ-29244-B.2.3-012	FiveGLean.TS29244.AnnexB.selectPgw
 self	29244-d0900126-ae6799	REQ-29244-7.4.4.1.1-004	FiveGLean.TS29244.buildUpAssocSetupReq_features_pools_nf
 self	29244-d0900126-ae6799	REQ-29244-8.2.126-002	FiveGLean.TS29244.Ie.weightValue
 self	29244-d0900126-ae6799	REQ-29244-8.2.153-003	FiveGLean.TS29244.Ie.accessAvailabilityValue

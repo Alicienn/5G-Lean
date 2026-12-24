@@ -4483,3 +4483,47 @@ probe	29244-2348ead8-617fbc	ok	REQ-29244-8.1.1-001	FiveGLean.TS29244.IeGeneral.v
 probe	29244-2348ead8-617fbc	ok	REQ-29244-5.33.7-002	FiveGLean.TS29244.EdgeComputing.n6Route	b4bf4a344d619146	bec3b9f49fe4667f	f319865e22295537	if f.un6tu then some t else none
 probe	29244-2348ead8-617fbc	hollow	REQ-29244-7.2.2.2-003	FiveGLean.TS29244.Header.matchesIgnoringSeqForVns	c818cd1ea3b9dff4	a49d2d1a7c471dcc	10fe6eac85403a07	the model can tell a Version Not Supported Response from the message type in the header, but the code takes it as a Boolean input that no caller computes
 probe	29244-2348ead8-617fbc	ok	REQ-29244-5.2.2.5-004	FiveGLean.TS29244.Urr.setupEndMarkerPsaUpf	375f630c24f2953e	2e8ae00f41866f16	dbe4bb9b2787261b	forwardedFar := { farId := far4, applyAction := .forw }
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-B.2.2-004	FiveGLean.TS29244.AnnexB.eligibleSgw	6703a021ba88b538	aac2074470c46204	fa5cff68a1c285eb	"when dedicating SGW-U to specific Dedicated Core Networks" is not computed: an SGW-U that is not dedicated is rejected for every UE that has a mapped usage type
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.1-002	FiveGLean.TS29244.AnnexB.perConnection	fc6ef0f62abd20e9	61f8e85c971cc1ff	7f69a36fad623637	conns.map (selectSgw · ups)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-002	FiveGLean.TS29244.AnnexB.eligiblePgw	06ae9ec02618b3e1	8a87e7ecebd6c495	64736c3932e24b5b	u.apns.contains r.apn
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.1.1-002	FiveGLean.TS29244.AnnexB.singleSgwc	e6be728bb751e0b0	af9b9d3260712842	221ceedb263520c7	decide (assignments.map (·.1)).Nodup
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.1.1-005	FiveGLean.TS29244.AnnexB.reportedLoad	676c946a08c96eb6	3c14c9a29c1c2a70	bd6d7ffc1b5d652f	upLoads.foldl max cpLoad
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-B.1.1-007	FiveGLean.TS29244.AnnexB.declaredTypes	3fa70a5eeef5eb9e	e412eebffc26088e	76cff1bd16c71f87	"In this case" is not computed: the types are provisioned whether or not the CP function or all its UP functions are dedicated, and a UP function that is not dedicated empties the list
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.1-010	FiveGLean.TS29244.AnnexD.overN16a	f3478d25a945ba37	62c21adce838ddef	d11290b2cdc40b83	| .sessionEstablishment | .sessionModification | .sessionDeletion | .sessionReport => true
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.1-011	FiveGLean.TS29244.AnnexD.overN16a	ab3d8c4545d0dc23	62c21adce838ddef	d11290b2cdc40b83	| _ => false
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.1-006	FiveGLean.TS29244.AnnexD.install	5a8e1c59ba352b5e	891cacaeb4bde1ae	5bd05514084fcfb7	if sameUpf then [fromSmf ++ ismfRules]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.1-007	FiveGLean.TS29244.AnnexD.install	111a6e8ec5f9fbed	891cacaeb4bde1ae	5bd05514084fcfb7	let fromSmf := smfRules.filter (·.offload)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-002	FiveGLean.TS29244.AnnexD.inRange	4ac6dd60fb3bb287	25e600acde568159	9b251fd944104aab	if ismf then decide (r.id ≤ 255) && decide (65536 ≤ r.precedence)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-003	FiveGLean.TS29244.AnnexD.inRange	1f900118975b2b51	25e600acde568159	9b251fd944104aab	else decide (256 ≤ r.id) && decide (r.precedence ≤ 65535)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-009	FiveGLean.TS29244.AnnexD.smfUlPdr	79083317a5a8e16a	8b26286bd178c932	4a860e4975718f23	(⟨endpoint, none, none⟩,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-010	FiveGLean.TS29244.AnnexD.smfUlPdr	337eed0e9f973b0f	8b26286bd178c932	4a860e4975718f23	source := .access
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-011	FiveGLean.TS29244.AnnexD.smfUlPdr	4171d29c10be4293	8b26286bd178c932	4a860e4975718f23	trafficEndpoint := endpoint
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-012	FiveGLean.TS29244.AnnexD.smfUlPdr	485ae44ef4c6ab8b	8b26286bd178c932	4a860e4975718f23	filters := filters
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-016	FiveGLean.TS29244.AnnexD.smfDlFar	e8521bbbb3280e08	d7930376087c15cb	dbe512dc4d31b907	(⟨endpoint, none, none⟩, ⟨id, .access, forward, none, none⟩)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-017	FiveGLean.TS29244.AnnexD.smfDlFar	3aff08e3c3bf8431	d7930376087c15cb	dbe512dc4d31b907	⟨id, .access, forward, none, none⟩
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-021	FiveGLean.TS29244.AnnexD.onlyOffload	b8adc04d9a9018d2	92ae37f28afcd2ef	312f9e1d67b0f96b	rules.filter (·.offload)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.1-024	FiveGLean.TS29244.AnnexD.translateUl	6f533b257cc0267b	aad181eb3adbea85	a0dd4d9492ac4b0f	outerHeaderRemoval := true
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.2-002	FiveGLean.TS29244.AnnexD.removal	1ded6280f6544a63	550ae001600a7d4a	bab2eba59f17400f	[(.ulcl, reports .ulcl), (.psa2, reports .psa2)]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.2-009	FiveGLean.TS29244.AnnexB.selectSgw	f034df0db7e13464	ec223047df6b199f	b6e26744c9e81797	pickBest r (ups.filter (eligibleSgw r))
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.1-002	FiveGLean.TS29244.AnnexB.perConnection	fc6ef0f62abd20e9	61f8e85c971cc1ff	2ed7ee26d6d668af	conns.map (selectSgw · ups)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-002	FiveGLean.TS29244.AnnexB.eligiblePgw	06ae9ec02618b3e1	8a87e7ecebd6c495	0ce96e483de9b16f	u.apns.contains r.apn
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-003	FiveGLean.TS29244.AnnexB.eligiblePgw	e172ebfb804b2107	8a87e7ecebd6c495	0ce96e483de9b16f	eligibleSgw r u
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-004	FiveGLean.TS29244.AnnexB.eligiblePgw	e303ac6247eb251b	8a87e7ecebd6c495	0ce96e483de9b16f	eligibleSgw r u
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-006	FiveGLean.TS29244.AnnexB.bestPgw	119e820c67e14bf1	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-007	FiveGLean.TS29244.AnnexB.bestPgw	3984c063b50c7e32	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-009	FiveGLean.TS29244.AnnexB.bestPgw	47c7526585c62660	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.3-013	FiveGLean.TS29244.AnnexB.bestPgw	dddc95f0fda99b95	e2d7cc080a5b0fdc	bd7227345232c197	pickBest r (pgwCandidates r ups)
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-B.2.3-008	FiveGLean.TS29244.AnnexB.selectPgw	be9d8f1871c50314	07b4055cfd219562	2720c8458708d537	"for the same UE and APN" is not computed: the existing PGW-U is handed in by the caller
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-B.2.3-010	FiveGLean.TS29244.AnnexB.selectPgw	8265684c38475b33	07b4055cfd219562	2720c8458708d537	"to the UE for the requested APN" is not computed: the existing PGW-U is handed in by the caller
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.4-001	FiveGLean.TS29244.AnnexB.selectCombined	5c01c2c97679a1bc	0695c4d4929bddcc	d7822c2159dfab6f	(couples r ups).foldl
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-B.2.4-004	FiveGLean.TS29244.AnnexB.selectCombined	43c4cf95ec87a61a	0695c4d4929bddcc	d7822c2159dfab6f	(couples r ups).foldl
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.6-004	FiveGLean.TS29244.AnnexD.releaseSteps	c0593cd99915c4f7	465aad671d66835d	c5ea0c8f2e4be00f	(r.pendingReports.take early, r.pendingReports.drop early)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.6-005	FiveGLean.TS29244.AnnexD.onReleaseRequest	ec6077d7037de650	0586a7f7eb772299	23130ab5847a5b53	{ r with sessions := [], released := true }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.7-005	FiveGLean.TS29244.AnnexD.forwardingPdr	337eed0e9f973b0f	3875cf13d638c2dc	3dcf65cc68bf4c43	source := .access
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.7-006	FiveGLean.TS29244.AnnexD.forwardingPdr	4171d29c10be4293	3875cf13d638c2dc	3dcf65cc68bf4c43	trafficEndpoint := endpoint
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.7-007	FiveGLean.TS29244.AnnexD.forwardingPdr	4b47e1432ba1a004	3875cf13d638c2dc	3dcf65cc68bf4c43	filters := filters
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.7-010	FiveGLean.TS29244.AnnexD.forwardingRules	8a81cb3adb9f91ef	56f75161c30ffb9e	faa0fc0bdb311cd7	forwardingPdr endpoint 1 (precedenceNew - 1) filters
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.7-011	FiveGLean.TS29244.AnnexD.forwardingRules	3dba21ece12ce56f	56f75161c30ffb9e	faa0fc0bdb311cd7	⟨1, .core, true, none, none⟩
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.8-009	FiveGLean.TS29244.AnnexD.returnedUlTeid	baa7b1d55dd5c74e	2ee6379f5f0502d2	09b15e93e948be13	newN9.orElse fun _ => oldN3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-D.2.8-010	FiveGLean.TS29244.AnnexD.returnedUlTeid	74f823aafa59e88f	2ee6379f5f0502d2	09b15e93e948be13	newN9.orElse fun _ => oldN3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.4.4.1.1-032	FiveGLean.TS29244.AssocMsg.checkUeIpPoolIdentities	92e1f50c672b200e	71520b28b5c39eae	85c6abfd3950deaf	info.poolIdentities.any (·.isEmpty)
