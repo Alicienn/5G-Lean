@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS24301.SecurityContext
 
 /-!
 # TS 24.301 clauses 4.4.3 to 4.4.5: NAS COUNT, integrity protection and ciphering
@@ -38,8 +39,14 @@ structure Counters where
   downlink : Nat
   deriving DecidableEq, Repr
 
-/-- A new context starts with two separate counters at zero. -/
+/-- Each EPS security context comes with its own two NAS COUNT counters, one for uplink and one
+for downlink messages. -/
 @[req "REQ-24301-4.4.3.1-001"]
+structure CountedContext where
+  context : SecCtx.Context
+  counters : Counters
+
+/-- Both counters at zero. -/
 def Counters.fresh : Counters := ⟨0, 0⟩
 
 /-- Count used for the next message: the stored value, as read by the UE for uplink and by the
@@ -48,7 +55,6 @@ MME for downlink. -/
 def nextCount (c : Counters) (uplink : Bool) : Nat := if uplink then c.uplink else c.downlink
 
 /-- Sequence number carried in the message. -/
-@[req "REQ-24301-4.4.3.1-006"]
 def sentSqn (count : Nat) : Nat := count % 256
 
 /-- The sender counts each outbound protected message or EMM TRANSPORT message, except an initial
@@ -77,17 +83,26 @@ def estimateShort (expected sn : Nat) : Nat := estimate 5 expected sn
 @[req "REQ-24301-4.4.3.1-011"]
 def afterNasToken (c : Counters) : Counters := { c with uplink := c.uplink + 1 }
 
-/-- The MME takes over the uplink count with which the NAS token was checked. -/
+/-- On a NAS token received via the SGSN the MME checks it (TS 33.401) and takes over the uplink
+count of the successful check; `successful` is that count, `none` when the check fails. -/
 @[req "REQ-24301-4.4.3.1-012"]
-def mmeOnNasToken (c : Counters) (checked : Nat) : Counters := { c with uplink := checked }
+def mmeOnNasToken (c : Counters) (successful : Option Nat) : Counters :=
+  match successful with
+  | some used => { c with uplink := used }
+  | none => c
 
-/-- At handover from UTRAN or GERAN both sides set both counters of the mapped context to
-zero. -/
+/-- How a mapped EPS security context is taken into use. -/
+inductive MappedBy where
+  | handoverFromUtranGeran
+  | changeFromN1 (fiveG : Counters)
+
+/-- Counters of a mapped context, set alike by the MME and the UE: zero at a handover from UTRAN
+or GERAN, the 5G counters when coming from N1 mode. -/
 @[req "REQ-24301-4.4.3.1-013", req "REQ-24301-4.4.3.1-014"]
-def mappedAtHandover : Counters := Counters.fresh
-
-/-- A mapped context coming from 5G takes over both 5G counters, at the MME and at the UE. -/
-def mappedFromFiveG (fiveG : Counters) : Counters := fiveG
+def mappedCounters (how : MappedBy) : Counters :=
+  match how with
+  | .handoverFromUtranGeran => ⟨0, 0⟩
+  | .changeFromN1 fiveG => fiveG
 
 /-- The MME counts each NAS security transparent container it creates. -/
 @[req "REQ-24301-4.4.3.1-017"]
@@ -95,22 +110,42 @@ def afterContainer (c : Counters) : Counters := { c with downlink := c.downlink 
 
 /-! ## 4.4.3.2 to 4.4.3.4 Replay protection, integrity and ciphering -/
 
-/-- State of the receiver: counts below `expected` have been accepted or skipped. -/
+/-- State of the receiver: the locally stored NAS COUNT, that of the last accepted message. -/
 structure Receiver where
-  expected : Nat
+  stored : Option Nat
   deriving DecidableEq, Repr
 
-/-- Accept a message only if its integrity verifies; its count is then never accepted again. -/
+/-- Accept a message only if its integrity verifies and its count is above the stored one; the
+receiver then stores that count, which is never accepted again. -/
 @[req "REQ-24301-4.4.3.2-001", req "REQ-24301-4.4.3.2-002", req "REQ-24301-4.4.3.3-005"]
 def accept (r : Receiver) (count : Nat) (integrityOk : Bool) : Option Receiver :=
-  if integrityOk && decide (r.expected ≤ count) then some ⟨count + 1⟩ else none
+  if integrityOk && r.stored.all (· < count) then some ⟨some count⟩ else none
 
-/-- The count input to the algorithms: the stored one at the sender, the estimate at the
-receiver, for integrity and for ciphering. -/
-@[req "REQ-24301-4.4.3.3-001", req "REQ-24301-4.4.3.3-002", req "REQ-24301-4.4.3.4-001",
-  req "REQ-24301-4.4.3.4-002"]
-def algorithmCounts (stored expected bits received : Nat) : Nat × Nat :=
-  (stored, estimate bits expected received)
+/-- The NAS COUNT given to the integrity protection and to the ciphering algorithm. -/
+structure CountInputs where
+  integrity : BitVec 32
+  ciphering : BitVec 32
+  deriving DecidableEq, Repr
+
+/-- The sender feeds both algorithms with its locally stored NAS COUNT. -/
+@[req "REQ-24301-4.4.3.3-001", req "REQ-24301-4.4.3.4-001"]
+def senderInputs (stored : Count) : CountInputs := ⟨stored.input, stored.input⟩
+
+/-- The sequence number bits found in a received message. -/
+inductive ReceivedSqn where
+  | full (sqn : BitVec 8)
+  | short (bits : BitVec 5)
+
+/-- The NAS COUNT formed by the receiver from the received sequence number and its estimate of
+the other bits. -/
+def receivedCount (expected : Nat) : ReceivedSqn → Nat
+  | .full sqn => estimate 8 expected sqn.toNat
+  | .short bits => estimate 5 expected bits.toNat
+
+/-- The receiver feeds integrity verification and deciphering with that count. -/
+@[req "REQ-24301-4.4.3.3-002", req "REQ-24301-4.4.3.4-002"]
+def receiverInputs (expected : Nat) (sqn : ReceivedSqn) : CountInputs :=
+  ⟨BitVec.ofNat 32 (receivedCount expected sqn), BitVec.ofNat 32 (receivedCount expected sqn)⟩
 
 /-- Octets covered by integrity protection: from octet 6 (index 5) to the end. -/
 @[req "REQ-24301-4.4.3.3-003", req "REQ-24301-4.4.3.3-004"]
