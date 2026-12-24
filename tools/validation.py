@@ -12,9 +12,13 @@ Auditor:
   record --ts 24.501 --answers FILE      record one verdict per shown link, with the marks of what was shown
   record-script --ts 38.212 --script tools/x.py --auditor aud-...
                                          record what an exhaustive comparison script confirms
-Counter-checker:
-  sample --ts 24.501 --batch B --auditor aud-9f8e7d
+Second reader (a link is validated by two readers):
+  next --second --ts 24.501 --auditor aud-9f8e7d
+                                         show links another reader found ok, not the verdict
   record --ts 24.501 --answers FILE
+Comparison scripts only:
+  sample --ts 24.501 --batch B --auditor aud-9f8e7d
+                                         counter-check a sample of a script batch
 Specification level:
   behaviour | scenario | waiver
 Everyone:
@@ -184,6 +188,7 @@ class Batch:
         self.sealed = None  # number of rows counter-checked, when rows were carried over since
         self.draw = 0  # number of counter-check draws taken back: the next one is `<batch>/<draw>`
         self.coded = False  # its verdicts carried the check codes of the full display
+        self.second = []   # (checker, draw, key, hashes): counter-check `ok`s given with check codes
 
     def digest(self, size=None):
         return digest("\t".join((*k, *h, v)) for k, h, v in self.rows[:size])
@@ -332,6 +337,16 @@ def parse(tsn, rows, reqs):
         if not name.endswith(CONTEXT_MARK):
             batch.misread |= {k for k, _, _ in batch.rows if not checked or k[0] in wrong}
         batch.misread |= {(f[2], f[3]) for _, f in rows if f[0] == "self" and f[1] == name}
+    # A counter-check `ok` is a reading when it was recorded with the check codes: the `shown`
+    # row of its draw says so, and such probes follow it.
+    shown = {}
+    for n, f in rows:
+        if f[0] == "shown":
+            shown.setdefault(f[1], (n, f[2]))
+    for n, f in rows:
+        name = f[1].partition("/")[0] if f[0] == "probe" else None
+        if name in batches and f[2] == "ok" and f[1] not in gone and f[1] in shown and n > shown[f[1]][0]:
+            batches[name].second.append((shown[f[1]][1], f[1], (f[3], f[4]), (f[5], f[6], f[7])))
     # Probes last: they are compared with the sealed content of their batch.
     for n, f in rows:
         name = f[1].partition("/")[0] if f[0] == "probe" else None
@@ -374,11 +389,34 @@ def unread(batches, links, reqs):
     return partial - full
 
 
-def link_states(batches, links, reqs, mine):
-    """{key: rejected | validated | audited | recheck | stale | coded} for the current links of a TS."""
+def readings(batches, links, reqs, tsn=None, readers=None):
+    """{key: {(auditor, branch)}} of the readings that count towards validation: an `ok` on the
+    current fingerprints, shown with every governing line, not withdrawn and not on own code.
+    `readers` gives the branch that recorded a batch or a draw."""
+    readers, out = readers or {}, {}
+    for name, batch in batches.items():
+        found = [(batch.auditor, name, k, h) for k, h, v in batch.rows
+                 if v == "ok" and not batch.script and k not in batch.misread and k not in batch.partial]
+        for auditor, tag, key, hashes in found + batch.second:
+            if key in links and current(links, reqs, key) == hashes:
+                out.setdefault(key, set()).add((auditor, readers.get((tsn, tag))))
+    return out
+
+
+def two_readers(found):
+    """True when two different auditors, on two different branches, are among `found`."""
+    return any(a != b and (x is None or y is None or x != y) for a, x in found for b, y in found)
+
+
+def link_states(batches, links, reqs, mine, tsn=None, readers=None):
+    """{key: rejected | validated | audited | recheck | stale | coded} for the current links of a TS.
+
+    A link is validated by two readings (`readings`). Passed counter-checks of samples, the rule
+    before, still validate: they can no longer be drawn except for comparison scripts."""
     ok, rejected, seen, misread = {}, set(), set(), set()
+    reads = readings(batches, links, reqs, tsn, readers)
     for batch in batches.values():
-        passed, void = batch.passed(links, reqs), batch.void()
+        passed = batch.passed(links, reqs)
         for key, hashes, verdict in batch.rows + [(k, h, v) for _, k, h, v in batch.probes]:
             if key not in links:
                 continue
@@ -389,11 +427,13 @@ def link_states(batches, links, reqs, mine):
                 rejected.add(key)
             elif key in batch.misread:
                 misread.add(key)
-            elif not void:
+            else:
                 ok[key] = "validated" if passed or ok.get(key) == "validated" else "audited"
     for key in unread(batches, links, reqs):
         if ok.get(key) == "validated":
             ok[key] = "audited"
+    for key, found in reads.items():
+        ok[key] = "validated" if two_readers(found) or ok.get(key) == "validated" else "audited"
     return {k: "rejected" if k in rejected else ok.get(k)
             or ("recheck" if k in misread else "stale" if k in seen else "coded") for k in mine}
 
@@ -425,7 +465,7 @@ def scenario_ok(row, tsn, e2e, plan):
     return tsn in e2e.get(realized, [])
 
 
-def evaluate(links, e2e, reqs, registry, plan):
+def evaluate(links, e2e, reqs, registry, plan, readers=None):
     """Per TS counts and states, and the coherence errors of the registry."""
     by_ts = {}
     for key in links:
@@ -435,7 +475,8 @@ def evaluate(links, e2e, reqs, registry, plan):
         batches, extra, errs = parse(tsn, registry.get(tsn, []), reqs)
         errors += errs
         mine = sorted(by_ts.get(tsn, []))
-        states = link_states(batches, links, reqs, mine)
+        states = link_states(batches, links, reqs, mine, tsn, readers)
+        reads = readings(batches, links, reqs, tsn, readers)
         for key in mine:
             if states[key] == "rejected":
                 errors.append(f"{key[0]} -> {key[1]}: rejected by a review and still linked "
@@ -462,6 +503,9 @@ def evaluate(links, e2e, reqs, registry, plan):
         out[tsn] = {
             "state": state, "links": len(mine),
             "links_audited": counts["audited"] + counts["validated"], "links_validated": counts["validated"],
+            "links_validated_by_sample": sum(states[k] == "validated" and not two_readers(reads.get(k, ()))
+                                             for k in mine),
+            "links_read_once": sum(states[k] == "audited" and k in reads for k in mine),
             "links_stale": counts["stale"], "links_rejected": counts["rejected"],
             "links_recheck": counts["recheck"],
             "links_unread": sum(states[k] == "audited" for k in unread(batches, links, reqs) if k in states),
@@ -492,7 +536,8 @@ def load_all():
 
 # ---------------------------------------------------------------- report
 
-SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rejected", "links_scripted",
+SUMMED = ("links", "links_audited", "links_validated", "links_validated_by_sample", "links_read_once",
+          "links_stale", "links_rejected", "links_scripted",
           "links_recheck", "links_unread",
           "requirements_linked", "requirements_audited", "requirements_validated")
 
@@ -500,7 +545,7 @@ SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rej
 def report(_args):
     links, e2e, reqs, registry, errors = load_all()
     live(registry)
-    per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
+    per, more = evaluate(links, e2e, reqs, registry, e2e_plan(), history()[0].readers)
     errors += more
     total = {k: sum(v[k] for v in per.values()) for k in SUMMED}
     total["requirements"] = len(reqs)
@@ -509,7 +554,10 @@ def report(_args):
     (c.BUILD / "validation.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     line = (f"validation: {total['requirements_linked']} requirements linked, "
             f"{total['requirements_audited']} audited, {total['requirements_validated']} validated "
-            f"(of {total['requirements']}); {total['links_scripted']} link(s) compared by script, not read; "
+            f"(of {total['requirements']}); {total['links_validated']} link(s) validated, of which "
+            f"{total['links_validated_by_sample']} by a counter-checked sample and not by two readings; "
+            f"{total['links_read_once']} read once, waiting for a second reader; "
+            f"{total['links_scripted']} link(s) compared by script, not read; "
             f"{total['links_stale']} verdict(s) lapsed, {total['links_recheck']} to read again (wrong context, own code or withdrawn), "
             f"{total['links_unread']} audited link(s) read without a governing condition (not validated until "
             "read again), "
@@ -526,7 +574,7 @@ def report(_args):
 def status(args):
     links, e2e, reqs, registry, errors = load_all()
     live(registry)
-    per, more = evaluate(links, e2e, reqs, registry, e2e_plan())
+    per, more = evaluate(links, e2e, reqs, registry, e2e_plan(), history()[0].readers)
     wanted = c.nodot(args.ts) if args.ts else None
     print(f"{'TS':9} {'state':10} {'links':>7} {'audited':>8} {'validated':>10} {'lapsed':>7}")
     for tsn, v in per.items():
@@ -536,13 +584,14 @@ def status(args):
     if wanted and args.list:
         batches, _, _ = parse(wanted, registry.get(wanted, []), reqs)
         mine = sorted(k for k in links if ts_of(k[0]) == wanted)
-        states = link_states(batches, links, reqs, mine)
+        states = link_states(batches, links, reqs, mine, wanted, history()[0].readers)
         for name, b in sorted(batches.items()):
-            state = "void" if b.void() else "passed" if b.passed(links, reqs) else "to counter-check"
-            how = f" with {b.script}" if b.script else ""
-            sample = min(b.sample_size(), len(b.order()))
-            print(f"batch {name} by {b.auditor}{how}: {b.size()} links, {len(b.order())} ok, "
-                  f"{len(b.probes)}/{sample} probed, {state}")
+            line = f"batch {name} by {b.auditor}: {b.size()} links, {len(b.order())} ok"
+            if b.script:
+                state = "void" if b.void() else "passed" if b.passed(links, reqs) else "to counter-check"
+                sample = min(b.sample_size(), len(b.order()))
+                line += f", compared by {b.script}, {len(b.probes)}/{sample} probed, {state}"
+            print(line)
         for key in mine:
             if states[key] != "validated":
                 print(f"{states[key]:9} {key[0]} {key[1]}")
@@ -1020,6 +1069,20 @@ def choose_batch(batches, auditor, todo, clause_of):
     return name, free
 
 
+def second_reading(batches, links, reqs, states, tsn, auditor, branch, readers):
+    """The links another reader found ok, not yet validated, that this one has not read."""
+    reads = readings(batches, links, reqs, tsn, readers)
+
+    def me(who, where):
+        return who == auditor or (branch is not None and where == branch)
+    mine = {k for k, found in reads.items() if any(me(*x) for x in found)}
+    others = {k for k, found in reads.items() if not all(me(*x) for x in found)}
+    others |= {k for name, b in batches.items() if not b.script and not me(b.auditor, readers.get((tsn, name)))
+               for k, h, v in b.rows
+               if v == "ok" and k in links and k not in b.misread and current(links, reqs, k) == h}
+    return {k for k in others - mine if states[k] == "audited"}
+
+
 def next_packet(args):
     links, _, reqs, registry, _ = load_all()
     live(registry)
@@ -1028,10 +1091,17 @@ def next_packet(args):
         sys.exit("--auditor must be an id printed by `new-auditor`")
     batches, _, errors = parse(tsn, registry.get(tsn, []), reqs)
     mine = [k for k in links if ts_of(k[0]) == tsn]
-    states = link_states(batches, links, reqs, mine)
-    again = unread(batches, links, reqs) if args.unseen else set()
-    wanted = (lambda k: k in again and states[k] == "audited") if args.unseen else \
-        (lambda k: states[k] in ("coded", "stale", "recheck"))
+    readers = history()[0].readers
+    states = link_states(batches, links, reqs, mine, tsn, readers)
+    if args.second:
+        again = second_reading(batches, links, reqs, states, tsn, args.auditor,
+                               authorship.current_branch(), readers)
+        wanted = again.__contains__
+    elif args.unseen:
+        again = unread(batches, links, reqs)
+        wanted = lambda k: k in again and states[k] == "audited"
+    else:
+        wanted = lambda k: states[k] in ("coded", "stale", "recheck")
     todo = sorted((k for k in mine if wanted(k) and k[0] in reqs),
                   key=lambda k: (clause_order(reqs[k[0]]["clause"]), reqs[k[0]]["n"],
                                  links[k]["file"], links[k]["line"], k))
@@ -1055,7 +1125,8 @@ def next_packet(args):
     count, text, items = fitting(spec, found, links, reqs, None if args.pages else BUDGET)
     display(tsn, text, args.pages)
     save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
-    print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch} "
+    what = "links waiting for a second reading" if args.second else "unreviewed links"
+    print(f"\n{len(items)} of {len(todo)} {what} of TS {args.ts} shown, batch {batch} "
           f"({BATCH - free} of {BATCH} links recorded in it)")
     if count < len(found):
         print(f"({len(found) - count} more held back so that the output is not cut: record these, then run again)")
@@ -1070,6 +1141,9 @@ def sample(args):
     batch = batches.get(args.batch)
     if batch is None:
         sys.exit(f"no batch {args.batch} for TS {args.ts} (see `status --ts {args.ts} --list`)")
+    if not batch.script:
+        sys.exit("a sample no longer validates what was read: read the links a second time with "
+                 f"`next --second --ts {args.ts}`")
     if not AUDITOR.fullmatch(args.auditor) or args.auditor == batch.auditor:
         sys.exit("--auditor must be a new-auditor id other than the one of the batch")
     if batch.void():
@@ -1188,6 +1262,9 @@ def record(args):
         elif batch.checks:
             sys.exit("this batch is being counter-checked: run `next` again for a new batch")
     else:
+        if batch is not None and not batch.script:
+            sys.exit("a sample no longer validates what was read: read the links a second time with "
+                     f"`next --second --ts {args.ts}`")
         if batch is None or batch.digest() != packet["digest"] or batch.draw != packet["draw"]:
             sys.exit("the batch changed since the sample was drawn: run `sample` again")
         tag = batch.tag(packet["batch"])
@@ -1208,13 +1285,11 @@ def record(args):
     refused = [r for r in rows if r[2] != "ok"]
     print(f"{len(rows)} verdict(s) recorded in validation/{tsn}.tsv, {len(packet['items'])} item(s) left")
     if refused and packet["kind"] == "probe":
-        print(f"DEFECT: batch {packet['batch']} is void, all its links are due for a new review")
-        others = sorted(n for n, b in batches.items() if b.auditor == batch.auditor and n != packet["batch"])
-        if others:
-            print("look for the same kind of defect in the other batches of this reviewer "
-                  f"(status --ts {dotted(tsn)} --list): {', '.join(others)}")
+        print(f"DEFECT: batch {packet['batch']} is void, the script that judged it is wrong")
     for r in refused:
         print(f"fix or unlink: {r[3]} -> {r[4]} ({r[2]}: {r[8]})")
+    if refused:
+        print("look for the same kind of defect in the neighbouring links, whoever read them")
 
 
 # ---------------------------------------------------------------- comparison scripts
@@ -1781,7 +1856,8 @@ def main():
     cmd("fetch", fetch, ("--commit", {}))
     cmd("new-auditor", lambda _: print("aud-" + secrets.token_hex(4)))
     cmd("next", next_packet, ts, auditor, size, pages, ("--decl", {"help": "only declarations containing this"}),
-        ("--unseen", {"action": "store_true", "help": "audited links read without a governing condition"}))
+        ("--unseen", {"action": "store_true", "help": "audited links read without a governing condition"}),
+        ("--second", {"action": "store_true", "help": "links another reader found ok, to read a second time"}))
     cmd("sample", sample, ts, auditor, size, pages, ("--batch", {"required": True}))
     cmd("record", record, ts, ("--answers", {"required": True}))
     cmd("record-script", record_script, ts, auditor, ("--script", {"required": True}))

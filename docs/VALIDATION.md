@@ -8,20 +8,22 @@ link is never left in place. Sampling is not a way to tolerate errors. It only d
 that was done badly.
 
 1. **Every link is read**, not a sample, against the whole sentence, by a reviewer who did not
-   write the code.
+   write the code and did not place the link.
 2. **No known wrong or hollow link.** A doubtful link is fixed or removed in the same pull request.
-3. **Counter-check.** A second reviewer reads 75 random links of each audited batch, which holds at
-   most 100. One defect and the whole batch is audited again, and the same kind of defect is looked for
-   in the other batches of the first reviewer.
+3. **Two readings.** A link is validated when two reviewers have each judged it `ok` with the full
+   display, on the same fingerprints. A defect takes back its link only, and the same kind of defect
+   is looked for in the neighbouring links.
 4. **Behaviour too.** The procedures are compared with the full text, the theorems are read, and
    everything written from memory ([FROM_MEMORY.md](FROM_MEMORY.md)) is checked again.
 5. **Exercised end to end.** A specification that describes observable behaviour is covered by
    end-to-end scenarios ([E2E_PLAN.md](E2E_PLAN.md)), or has a written waiver.
 
-No zero can be proved for the errors nobody found yet. What this process guarantees is that every
-validated link was read twice or belongs to a batch whose sample had no defect, and that a known
-defect cannot stay or come back. Some links are compared by a committed script instead of being read
-(below); they are counted apart.
+No zero can be proved for the errors nobody found yet: **a few percent of hollow links can remain
+among the validated ones**. One measurement, after one full and one partial reading, found 6 hollow
+and no wrong link among 157. What this process guarantees is that every validated link was read by
+two reviewers, or was validated before by a counter-checked sample (below), and that a known defect
+cannot stay or come back. Some links are compared by a committed script instead of being read; they
+are counted apart.
 
 Audits made before this registry existed (samples, [LINK_ALIGNMENT.md](LINK_ALIGNMENT.md)) validate
 nothing: every link starts as `coded`.
@@ -32,7 +34,7 @@ nothing: every link starts as `coded`.
 |---|---|---|
 | `coded` | no verdict, or the verdict lapsed | some link is not audited |
 | `audited` | a reviewer judged it `ok` and nothing changed since | every link is audited |
-| `validated` | audited, in a batch that passed its counter-check | every link is validated, the behaviour review is current, and a scenario or a waiver is recorded |
+| `validated` | two reviewers judged it `ok` with the full display, and nothing changed since | every link is validated, the behaviour review is current, and a scenario or a waiver is recorded |
 
 The dashboard shows **requirements linked** and **requirements validated** (every link of the
 requirement is validated). A validated specification can still have requirements that are not
@@ -50,7 +52,7 @@ verdicts that `migrate` bound to newer fingerprints. Sentences are never stored 
 | `link` | batch, verdict, requirement id, declaration, sentence hash, `own`, `deps`, evidence or note |
 | `script` | batch, comparison script that judged it |
 | `check` | batch, counter-checker, date, digest of the batch at the time of the draw |
-| `probe` | same fields as `link`: one verdict of the counter-checker |
+| `probe` | same fields as `link`: one verdict of a counter-checker |
 | `skip` | batch, requirement id, declaration: a sampled link that had already lapsed |
 | `shown` | batch, counter-checker: its probes carried the check codes of the display |
 | `unchecked` | batch or draw taken back, date, reason (in `validation/withdrawn/`) |
@@ -58,10 +60,9 @@ verdicts that `migrate` bound to newer fingerprints. Sentences are never stored 
 | `scenario` | scenario id, theorem or `test:<name>`, reviewer, date |
 | `waiver` | reviewer, date, reason why no scenario applies |
 
-Auditor ids are random (`aud-1a2b3c4d`) and carry no name. A **batch** is the unit that is
-counter-checked: at most 100 links that one auditor records for one TS, from neighbouring clauses,
-with its own sample and its own result. `next` opens a new batch when the current one is full, or half
-full and too small for the next clause.
+Auditor ids are random (`aud-1a2b3c4d`) and carry no name. A **batch** gathers at most 100 links that
+one auditor records for one TS, from neighbouring clauses. `next` opens a new batch when the current
+one is full, or half full and too small for the next clause.
 
 ### What makes a verdict lapse
 
@@ -151,6 +152,29 @@ Limits:
 
 5. **Repeat** until `next` has nothing left, then open a pull request with the registry file.
 
+## Second reading
+
+The second reader follows the same procedure with `--second`:
+
+    python3 -I tools/validation.py next --second --ts 24.501 --auditor aud-9f8e7d6c --pages
+
+`next` shows the links that another reader found `ok`, that are not validated and that you have not
+read. It does not show the first verdict: judge as if you were the first. Two readers are two
+auditor ids **and** two branches (a thread is its branch), so reading twice under two ids counts once.
+
+A reading counts when all of this holds:
+
+* the verdict is `ok` and the fingerprints are the current ones;
+* it was shown with every governing line (see below): a verdict of the older display on a sentence
+  with a hidden condition does not count;
+* it is not withdrawn, not on the reviewer's own code, and not on a repeated sentence shown with the
+  wrong context;
+* for a verdict of a counter-check, it was recorded with check codes, and its draw is not withdrawn.
+
+The `ok` rows of a batch that failed its counter-check are readings like the others. The tool cannot
+see what a reader did with the display: a verdict given from a filtered or condensed view must be
+withdrawn by its author.
+
 ## No verdict on own code
 
 A thread is its git branch. A verdict does not count when the branch that recorded it created the
@@ -190,12 +214,18 @@ and `sample` showed the lines before its **first** occurrence. A verdict read th
 
 Batches read with the right context have an id ending in `.c`. The verdicts stay in the registry.
 
-## Counter-checks and branches
+## Counter-checked samples
 
-A batch that failed its counter-check counts for nothing, including rows carried over or added on
-another branch before the two were merged: the tool accepts them, keep every row, and the links are
-read again. When rows were only carried over after a passing counter-check, its links stay `audited`,
-not `validated`, until `migrate --ts N` restarts the counter-check.
+Until 2026-12-24 a link was validated when its batch passed a counter-check: 75 random links of a
+batch of at most 100, 120 of a larger or older one, read without a defect. Links validated that way
+stay validated and are counted apart (`links_validated_by_sample`). Samples can no longer be drawn,
+except for the comparison scripts below. A draw that was not done properly is taken back, never
+deleted:
+
+    python3 -I tools/validation.py withdraw --ts 38.331 --counter-check --checker aud-… --reason "…"
+
+(`--batch B` selects one batch.) The whole draw of each batch concerned stops counting, for the
+sample and as readings. A defect that it found still rejects the link.
 
 ## What a reader is shown
 
@@ -242,52 +272,12 @@ registry says so.
 
       python3 -I tools/validation.py record-script --ts 38.212 --script tools/<name>.py --auditor aud-…
 
-The batch is counter-checked **by reading**, like any other: a defect found there voids it, and shows
-that the script is wrong. CI runs the script again and fails when it no longer confirms a current
-verdict. The report and the dashboard count these links apart.
-
-## Counter-checker procedure
-
-You must not be the auditor of the batch.
-
-1. Prepare as above, with your own `new-auditor` id. `status --ts 24.501 --list` names the batches.
-2. `sample --ts 24.501 --batch <id> --auditor <you>` shows the next links of the sample, with marks
-   like `next`. The sample is 75 links (all of them in a batch of 75 or
-   fewer) of a `.k.f.c` batch of at most 100, and 120 of an older or larger batch. It is drawn with a
-   seed derived from the batch, so nobody chooses it. You do not see the first verdicts.
-3. `record --ts 24.501 --answers FILE`, with one line for **every** item shown. Run `sample` again
-   until the sample is complete.
-4. A single verdict that is not `ok` voids the batch: its links are due for a new audit, in a new
-   batch. Fix or unlink the defect you found, then look for the same kind of defect in the other
-   batches of that reviewer (`record` names them), passed or not.
-
-A batch is sealed when its counter-check starts.
-
-### Size of the sample
-
-The sample must not be weaker than the 120 links that were read in a batch of any size, which in
-practice meant up to 1,600. Chance that a batch passes although a share of its links is wrong:
-
-| Wrong links | 120 of 1,600 | 75 of 100 |
-|---|---|---|
-| 1 % | 29 % | 25 % |
-| 2 % | 8 % | 6 % |
-| 3 % | 2.2 % | 1.4 % |
-| 5 % | 0.2 % | 0.1 % |
-
-A lone wrong link escaped 92 % of the time in a batch of 1,600 and escapes 25 % of the time now. The
-smallest sample of 100 that is not weaker at any rate is 72; 75 leaves a margin. The price is that
-three quarters of the links are read twice instead of about one in thirteen. A defect costs the
-second reading of 100 links, not of the whole batch. One thing gets weaker: a new batch of 76 to 100
-links is no longer read in full, as a batch of that size was before. Older batches keep their rule.
-
-A counter-check that was not done properly is taken back, never deleted:
-
-    python3 -I tools/validation.py withdraw --ts 38.331 --counter-check --checker aud-… --reason "…"
-
-(`--batch B` selects one batch.) The whole draw of each batch concerned stops counting: its links are
-`audited`, not `validated`, until a new counter-check, which starts from the beginning. A defect that
-the draw had found still voids the batch.
+A script batch is validated by a counter-check **by reading** a sample of it: a second auditor runs
+`sample --ts N --batch B --auditor …` and `record`, with one line for every item shown, until 120 links
+(all of them in a smaller batch) drawn with a seed derived from the batch are read. A single verdict
+that is not `ok` voids the batch and shows that the script is wrong; a batch is sealed when its sample
+starts. CI runs the script again and fails when it no longer confirms a current verdict. The report and
+the dashboard count these links apart.
 
 ## Closing a specification
 
