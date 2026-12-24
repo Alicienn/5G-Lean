@@ -721,11 +721,18 @@ def ulItemPriorityOrder : List UlItem :=
 theorem ulItemPriorityOrder_strict :
     ulItemPriorityOrder.Pairwise (fun a b => a.rank < b.rank) := by decide
 
+/-- What the order of 5.4.3.1.3 says about an uplink item against NR sidelink transmission. -/
+inductive NrSidelinkPriority where
+  | prioritizedOverNrSidelink
+  | notPrioritizedByOrder
+  deriving Repr, DecidableEq
+
 /-- A MAC CE listed above the data of ordinary logical channels is
 prioritized over NR sidelink transmission. -/
 @[req "REQ-38321-5.4.3.1.3-042"]
-def UlItem.beatsSidelink (i : UlItem) : Bool :=
-  decide (i.rank < UlItem.dataAnyLogicalChannelExceptUlCcch.rank)
+def UlItem.versusNrSidelink (i : UlItem) : NrSidelinkPriority :=
+  if i.rank < UlItem.dataAnyLogicalChannelExceptUlCcch.rank then .prioritizedOverNrSidelink
+  else .notPrioritizedByOrder
 
 /-- Control elements for BSR (not padding), PHR and every CE of the top of the
 list precede ordinary data; padding BSRs come after it. -/

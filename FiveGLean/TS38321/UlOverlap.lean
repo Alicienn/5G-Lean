@@ -766,7 +766,7 @@ theorem preemptive_any_config (m : SrMapping) (i : Nat) (hi : i < m.configs.leng
 pending SR: the SR procedure of the entity initiates Random Access. -/
 theorem unmapped_source_random_access (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState)
     (hp : s.pending = true) :
-    (srHandle cfg ctx s (.input (.check false false false))).2.2 = [.initiateRandomAccess] := by
+    (srHandle cfg ctx s (.input (.check false false false))).2.2 = [.initiateRandomAccessOnSpCell] := by
   simp [srHandle, srNoValidPucchStep, hp]
 
 end FiveGLean.TS38321

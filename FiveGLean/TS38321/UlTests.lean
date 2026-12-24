@@ -101,7 +101,7 @@ def lcpMAdj := LcpMachine [chA, chAdj]
 -- MAC CE order.
 #guard (UlItem.cRntiCeOrUlCcchData.rank < UlItem.bsrCeNotPadding.rank)
 #guard (UlItem.paddingBsrCe.rank > UlItem.dataAnyLogicalChannelExceptUlCcch.rank)
-#guard (UlItem.phrCe.beatsSidelink == true)
+#guard (UlItem.phrCe.versusNrSidelink == .prioritizedOverNrSidelink)
 
 /-! ## Scheduling request -/
 
@@ -115,10 +115,10 @@ def occ : TInput SrInput := .input (.occasion {})
 -- After 3 ticks the next occasion signals again (SR_COUNTER = 2), then fallback.
 #guard (sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ, .tick, .tick, .tick, occ]).2
   == [.signalSr, .signalSr, .releasePucch, .releaseSrs, .clearGrantsAndAssignments,
-      .clearSpCsiResources, .initiateRandomAccess, .cancelAllSrs]
+      .clearSpCsiResources, .initiateRandomAccessOnSpCell, .cancelAllSrs]
 #guard ((sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ]).1.st.counter == 2)
 -- No valid PUCCH resource: Random Access right away.
-#guard (sr.run sr.init [.input .trigger, .input (.check false false false)]).2 == [.initiateRandomAccess]
+#guard (sr.run sr.init [.input .trigger, .input (.check false false false)]).2 == [.initiateRandomAccessOnSpCell]
 #guard (sr.run sr.init [.input .trigger, .input (.check false true false)]).2 == []
 #guard (sr.run sr.init [.input .trigger, .input (.check false false true)]).2 == []
 #guard !mayStopRaForBsr { ulGrantsFitAllData := true }
