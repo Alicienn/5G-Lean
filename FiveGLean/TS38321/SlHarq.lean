@@ -599,13 +599,19 @@ def slRxFind (procs : List SlRxProc) (k : SlNdiKey) : Option Nat :=
 
 def slRxFree (procs : List SlRxProc) : Option Nat := procs.findIdx? fun p => !p.occupied
 
+/-- The Sidelink process whose soft buffer is flushed on an SCI: with a toggled (or first) NDI,
+the process already associated with the identification of the SCI; none otherwise
+(clause 5.22.2.2.1). -/
+@[req "REQ-38321-5.22.2.2.1-003"]
+def slRxFlushed (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool) : Option Nat :=
+  if slNdiToggled e k ndi then slRxFind e.procs k else none
+
 /-- Handling of an SCI by the receiving HARQ entity: with a toggled NDI the process associated
 with the identification (if any) is considered unoccupied (soft buffer flushed), then the TB
 is allocated to an unoccupied process and associated with the identification: a new
 transmission; with an NDI not toggled the TB goes to the associated process as a
 retransmission. -/
-@[req "REQ-38321-5.22.2.2.1-002" "REQ-38321-5.22.2.2.1-003" "REQ-38321-5.22.2.2.1-004"
-  "REQ-38321-5.22.2.2.1-005"]
+@[req "REQ-38321-5.22.2.2.1-002" "REQ-38321-5.22.2.2.1-004" "REQ-38321-5.22.2.2.1-005"]
 def slRxSci (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool) : SlRxEntity × SlRxDecision :=
   let lastNdi := (k, ndi) :: e.lastNdi.filter (fun x => x.1 != k)
   if slNdiToggled e k ndi then
