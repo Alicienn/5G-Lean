@@ -59,9 +59,36 @@ field is set to value 7. -/
 def originalEmissionValid (original : Nat) (extended : Option Nat) : Bool :=
   extended.isNone || original == 7
 
-/-- A field with a release suffix replaces the field without suffix. -/
-@[req "REQ-38331-6.3.2-082" "REQ-38331-6.3.2-375" "REQ-38331-6.3.2-300" "REQ-38331-6.3.2-226"]
-def extendedValue {α : Type} (base : α) (extended : Option α) : α := extended.getD base
+/-- `controlResourceSetId` of a `ControlResourceSet` is ignored when
+`controlResourceSetId-v1610` is present. -/
+@[req "REQ-38331-6.3.2-082"]
+def usedControlResourceSetIdV1610 (controlResourceSetId : Nat)
+    (controlResourceSetIdV1610 : Option Nat) : Nat :=
+  controlResourceSetIdV1610.getD controlResourceSetId
+
+/-- `controlResourceSetId` of a `RateMatchPattern` is ignored when
+`controlResourceSetId-r16` is present. -/
+@[req "REQ-38331-6.3.2-375"]
+def usedControlResourceSetIdR16 (controlResourceSetId : Nat)
+    (controlResourceSetIdR16 : Option Nat) : Nat :=
+  controlResourceSetIdR16.getD controlResourceSetId
+
+/-- `pucch-PathLossReferenceRS-Id` is ignored when
+`pucch-PathLossReferenceRS-Id-v1610` is configured. -/
+@[req "REQ-38331-6.3.2-300"]
+def usedPucchPathlossReferenceRsId (pucchPathlossReferenceRsId : Nat)
+    (pucchPathlossReferenceRsIdV1610 : Option Nat) : Nat :=
+  pucchPathlossReferenceRsIdV1610.getD pucchPathlossReferenceRsId
+
+/-- `dl-PRS-ResourceSymbolOffset-r17` is ignored when
+`dl-PRS-ResourceSymbolOffset-v1800` is present. -/
+@[req "REQ-38331-6.3.2-226"]
+def usedDlPrsResourceSymbolOffset (dlPrsResourceSymbolOffsetR17 : Nat)
+    (dlPrsResourceSymbolOffsetV1800 : Option Nat) : Nat :=
+  dlPrsResourceSymbolOffsetV1800.getD dlPrsResourceSymbolOffsetR17
+
+#guard usedControlResourceSetIdV1610 3 (some 14) = 14
+#guard usedPucchPathlossReferenceRsId 2 none = 2
 
 @[req "REQ-38331-6.3.2-301" "REQ-38331-6.3.2-302"]
 def spatialRelationId (base : Nat) (v1610 : Option Nat) : Nat := v1610.getD base
@@ -73,9 +100,29 @@ def ignoredForLtm {α : Type} (inLtmCandidate : Bool) (value : Option α) : Opti
   if inLtmCandidate then none else value
 
 /-- A field that another configured field makes the UE ignore. -/
-@[req "REQ-38331-6.3.2-086" "REQ-38331-6.3.2-117" "REQ-38331-6.3.2-106"]
 def ignoredWhenPresent {α β : Type} (other : Option β) (value : Option α) : Option α :=
   if other.isSome then none else value
+
+/-- For aperiodic reporting, `associatedReportConfigInfoList` is ignored when
+`ltm-AssociatedReportConfigInfo` is configured. -/
+@[req "REQ-38331-6.3.2-086"]
+def usedAssociatedReportConfigInfoList {α β : Type} (ltmAssociatedReportConfigInfo : Option β)
+    (associatedReportConfigInfoList : Option α) : Option α :=
+  ignoredWhenPresent ltmAssociatedReportConfigInfo associatedReportConfigInfoList
+
+/-- For semi-persistent reporting on PUSCH, `associatedReportConfigInfo` is
+ignored when `ltm-AssociatedReportConfigInfo` is configured. -/
+@[req "REQ-38331-6.3.2-117"]
+def usedAssociatedReportConfigInfo {α β : Type} (ltmAssociatedReportConfigInfo : Option β)
+    (associatedReportConfigInfo : Option α) : Option α :=
+  ignoredWhenPresent ltmAssociatedReportConfigInfo associatedReportConfigInfo
+
+/-- `csi-RS-ResourceSetList` is ignored when `cli-MeasResourceSetList` is
+configured. -/
+@[req "REQ-38331-6.3.2-106"]
+def usedCsiRsResourceSetList {α β : Type} (cliMeasResourceSetList : Option β)
+    (csiRsResourceSetList : Option α) : Option α :=
+  ignoredWhenPresent cliMeasResourceSetList csiRsResourceSetList
 
 /-- The fields that `resourcesForChannelCLI` makes the UE ignore. -/
 structure CliOverridden where
@@ -112,11 +159,20 @@ structure CsiRequest where
   reportedInActiveTime : Bool
   deriving Repr, DecidableEq
 
-/-- The trigger and the PUSCH of the report are on the same serving cell; a cell
-of the other frequency range is reported only during its Active Time. -/
-@[req "REQ-38331-6.3.2-083" "REQ-38331-6.3.2-084"]
-def csiRequestValid (r : CsiRequest) : Bool :=
-  r.triggerCell == r.puschCell && (r.sameFrequencyRange || r.reportedInActiveTime)
+/-- The serving cell with the aperiodic CSI trigger is the one of the PUSCH
+scheduled for the report. The reported cell may be in either frequency range. -/
+@[req "REQ-38331-6.3.2-083"]
+def csiRequestValid (r : CsiRequest) : Bool := r.triggerCell == r.puschCell
+
+theorem reported_cell_in_any_range (r : CsiRequest) (sameRange : Bool) :
+    csiRequestValid { r with sameFrequencyRange := sameRange } = csiRequestValid r := rfl
+
+/-- Whether the network follows the recommendation not to trigger a CSI request
+for a serving cell of the other frequency range while that cell is outside its
+Active Time. A request that does not is still valid. -/
+@[req "REQ-38331-6.3.2-084"]
+def csiRequestAsRecommended (r : CsiRequest) : Bool :=
+  r.sameFrequencyRange || r.reportedInActiveTime
 
 /-- With `delayOffsetCompensation` and the Type II CJT codebook the UE
 compensates from the latest linked report of quantity `cjtc-Dd`. -/
