@@ -1317,3 +1317,8 @@ withdrawn	38321-a8da6e26-9d73eb.k.f.c	REQ-38321-5.1.1-093	FiveGLean.TS38321.adap
 withdrawn	38321-a8da6e26-9d73eb.k.f.c	REQ-38321-5.1.1-095	FiveGLean.TS38321.RaSet.availableDeviceFeatures	2026-12-24	re-read with the pilot method: every meaningful word answered by the code, names do not count
 withdrawn	38321-a8da6e26-9d73eb.k.f.c	REQ-38321-5.1.1-096	FiveGLean.TS38321.RaSet.availableDeviceFeatures	2026-12-24	re-read with the pilot method: every meaningful word answered by the code, names do not count
 withdrawn	38321-a8da6e26-9d73eb.k.f.c	REQ-38321-5.1.1-097	FiveGLean.TS38321.RaSet.availableDeviceFeatures	2026-12-24	re-read with the pilot method: every meaningful word answered by the code, names do not count
+withdrawn	38321-065e06df-0afa00.f.c	REQ-38321-4.2.2-001	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals
+withdrawn	38321-065e06df-0afa00.f.c	REQ-38321-4.2.2-002	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals
+withdrawn	38321-a8da6e26-a5a468.k.f.c	REQ-38321-4.2.2-001	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals
+withdrawn	38321-b5e451fe-b6d32f	REQ-38321-4.2.2-001	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals
+withdrawn	38321-b5e451fe-b6d32f	REQ-38321-4.2.2-002	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals

@@ -237,7 +237,6 @@ def receivedTargetPower (target delta : Int) (rampCounter : Nat) (step offset2 o
   target + delta + ((rampCounter : Int) - 1) * step + offset2 + offsetRo
 
 /-- MSGA preamble target power (clause 5.1.3a), without the two offsets. -/
-@[req "REQ-38321-5.1.3-020"]
 def msgAReceivedTargetPower (target delta : Int) (rampCounter : Nat) (step : Int) : Int :=
   target + delta + ((rampCounter : Int) - 1) * step
 
@@ -1105,12 +1104,10 @@ theorem initTypeVars_fourStep_accessIdentityPrio (cfg : RaConfig) (v : RaVars) (
   cases sw <;> exact ⟨rfl, rfl⟩
 
 /-- Initialize preamble transmission counter, power ramping counter and backoff (5.1.1). -/
-@[req "REQ-38321-5.1.1-010" "REQ-38321-5.1.1-012"]
 def initRaCounters (v : RaVars) : RaVars :=
   { v with preambleTransmissionCounter := 1, powerRampingCounter := 1, backoff := 0 }
 
 /-- Initialize `POWER_OFFSET_2STEP_RA` and `POWER_OFFSET_RO_TYPE` to 0 dB (5.1.1). -/
-@[req "REQ-38321-5.1.1-013" "REQ-38321-5.1.1-014"]
 def initRaOffsets (v : RaVars) : RaVars :=
   { v with powerOffset2Step := 0, powerOffsetRoType := 0 }
 
@@ -1118,10 +1115,11 @@ def initRaOffsets (v : RaVars) : RaVars :=
 candidate cell that indicates a re-transmission to the cell of the last preamble transmission,
 which keeps the previous counter (clause 5.1.1). -/
 @[req "REQ-38321-5.1.1-011"]
-def initRampingCounter (trig : RaTrigger) (sameLtmCell : Bool) (previous : Nat) : Nat :=
+def initRampingCounter (trig : RaTrigger) (sameLtmCell : Bool) (v : RaVars) : RaVars :=
   match trig with
-  | .ltmCandidatePdcchOrder true _ => if sameLtmCell then previous else 1
-  | _ => 1
+  | .ltmCandidatePdcchOrder true _ =>
+    if sameLtmCell then v else { v with powerRampingCounter := 1 }
+  | _ => { v with powerRampingCounter := 1 }
 
 /-- Variables set when the procedure is initiated (clause 5.1.1): transmission
 counter 1, ramping counter 1, backoff 0, offsets 0, carrier and PCMAX, RO_TYPE,
@@ -1136,7 +1134,6 @@ def initVars (cfg : RaConfig) (trig : RaTrigger) (f : RaInitFacts) : RaVars :=
 
 /-- A Random Access procedure on an SCell or an LTM candidate cell is initiated only by a PDCCH
 order with a `ra-PreambleIndex` different from `0b000000` (clause 5.1). -/
-@[req "REQ-38321-5.1.1-001"]
 def scellInitiationAllowed (trig : RaTrigger) : Bool :=
   match trig with
   | .pdcchOrder i => i != 0
@@ -1183,6 +1180,23 @@ private theorem applyPrio4_counters (src : RaPrioSources) (v : RaVars) (b d : Bo
       · cases src.accessIdentity <;> simp [applyRaPrio]
       · simp [applyRaPrio]
 
+private theorem applyPrio2_offsets (src : RaPrioSources) (v : RaVars) (b d : Bool) :
+    (applyPrio2 src v b d).powerOffset2Step = v.powerOffset2Step ∧
+    (applyPrio2 src v b d).powerOffsetRoType = v.powerOffsetRoType := by
+  unfold applyPrio2 prio2Bfr prio2Dedicated prio2BothSlicing prio2BothAi prio2SlicingOnly prio2AiOnly
+  cases src.bfr <;> cases src.dedicated <;> cases src.slicing <;> cases src.accessIdentity <;>
+    cases src.enableSlicing <;> cases b <;> cases d <;> simp [applyRaPrio]
+
+private theorem applyPrio4_offsets (src : RaPrioSources) (v : RaVars) (b d : Bool) :
+    (applyPrio4 src v b d).powerOffset2Step = v.powerOffset2Step ∧
+    (applyPrio4 src v b d).powerOffsetRoType = v.powerOffsetRoType := by
+  unfold applyPrio4 prio4Bfr prio4Dedicated prio4BothSlicing prio4BothAi prio4SlicingOnly prio4AiOnly
+  cases src.bfr <;> cases src.dedicated <;> cases src.slicing <;> cases src.accessIdentity <;>
+    cases src.enableSlicing <;> cases b <;> cases d <;> simp [applyRaPrio]
+
+/-- At initiation, `PREAMBLE_TRANSMISSION_COUNTER` is 1 and `PREAMBLE_BACKOFF` is 0 ms
+(clause 5.1.1). -/
+@[req "REQ-38321-5.1.1-010" "REQ-38321-5.1.1-012"]
 theorem initVars_counters (cfg : RaConfig) (trig : RaTrigger) (f : RaInitFacts) :
     (initVars cfg trig f).preambleTransmissionCounter = 1 ∧
     (initVars cfg trig f).powerRampingCounter = 1 ∧ (initVars cfg trig f).backoff = 0 := by
@@ -1199,6 +1213,24 @@ theorem initVars_counters (cfg : RaConfig) (trig : RaTrigger) (f : RaInitFacts) 
     split at hc <;> exact hc
   · simp only [h, finalizeTwoStepVars]
     exact applyPrio2_counters _ _ _ _
+
+/-- At initiation, `POWER_OFFSET_2STEP_RA` and `POWER_OFFSET_RO_TYPE` are 0 dB (clause 5.1.1). -/
+@[req "REQ-38321-5.1.1-013" "REQ-38321-5.1.1-014"]
+theorem initVars_offsets (cfg : RaConfig) (trig : RaTrigger) (f : RaInitFacts) :
+    (initVars cfg trig f).powerOffset2Step = 0 ∧ (initVars cfg trig f).powerOffsetRoType = 0 := by
+  unfold initVars initTypeVars initRaOffsets initRaCounters
+  cases h : initialRaType trig (initialRoType trig f) f
+  · simp only [h, Bool.false_eq_true, ↓reduceIte]
+    have hc := applyPrio4_offsets cfg.prio4
+      (initFourStepBfr cfg (initFourStepBase cfg
+        { carrier := (selectCarrier f).1, pcmax := (selectCarrier f).2,
+          roType := initialRoType trig f, raType := .fourStep }) trig cfg.bfrParams.isSome)
+      (trig.isBfr && cfg.bfrParams.isSome)
+      (raDedicatedInit trig f.ltmRecovery)
+    simp only [initFourStepBfr, initFourStepBase] at hc ⊢
+    split at hc <;> exact hc
+  · simp only [h, finalizeTwoStepVars]
+    exact applyPrio2_offsets _ _ _ _
 
 /-! ## Resource selection (clauses 5.1.2 and 5.1.2a) -/
 
@@ -1717,15 +1749,34 @@ def select2Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
   { kind := .contentionBased (group2 cfg v f), preamble := drawCbPreamble (group2 cfg v f) f,
     ssb := some (f.ssbAbove.getD f.anySsb) }
 
+/-- Contention-free 2-step selection, unless the procedure recovers with an LTM candidate
+configuration: an SSB with SS-RSRP above `msgA-RSRP-ThresholdSSB` amongst the associated SSBs
+(each given with its measured SS-RSRP), the implementation choosing with `draw`; none when no
+associated SSB is above the threshold. -/
+@[req "REQ-38321-5.1.2-040"]
+def msgASelectDedicatedSsb (ltmRecovery : Bool) (msgARsrpThresholdSsb : Int)
+    (associated : List (Nat × Int)) (draw : Nat) : Option Nat :=
+  let above := associated.filter fun p => decide (msgARsrpThresholdSsb < p.2)
+  if ltmRecovery then none else (above[draw % above.length]?).map (·.1)
+
 /-- Random Access Resource selection for 2-step RA type (clause 5.1.2a):
 contention-free 2-step resources of `rach-ConfigDedicated` when the procedure is not a recovery
 with an LTM candidate configuration and an SSB above `msgA-RSRP-ThresholdSSB` is associated with
 them, else a contention-based preamble of the selected group. -/
-@[req "REQ-38321-5.1.2-040" "REQ-38321-5.1.2-041"]
+@[req "REQ-38321-5.1.2-041"]
 def select2 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
   match if f.ltmExcludesDedicated then none else f.dedicatedSsb with
   | some s => select2DedSsb s f
   | none => select2Cb cfg v f
+
+/-- `select2` takes the SSB that `msgASelectDedicatedSsb` selects. -/
+theorem select2_dedicatedSsb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) (ltmRecovery : Bool)
+    (thr : Int) (associated : List (Nat × Int)) (draw s : Nat) (hl : f.ltmExcludesDedicated = false)
+    (h : msgASelectDedicatedSsb ltmRecovery thr associated draw = some s) :
+    select2 cfg v { f with dedicatedSsb := msgASelectDedicatedSsb ltmRecovery thr associated draw } =
+      select2DedSsb s
+        { f with dedicatedSsb := msgASelectDedicatedSsb ltmRecovery thr associated draw } := by
+  simp [select2, hl, h]
 
 /-- Without applicable contention-free 2-step resources, the SSB above the threshold (else
 any SSB) is taken and the preamble is drawn from the pool of the selected group

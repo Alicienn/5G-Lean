@@ -16,6 +16,13 @@ self	38321-a8da6e26-62bd43.f.c	REQ-38321-5.3.1-008	FiveGLean.TS38321.onDlAssignm
 self	38321-a8da6e26-962b06.f.c	REQ-38321-5.22.1.6-003	FiveGLean.TS38321.slBsrRegularTrigger
 self	38321-a8da6e26-962b06.f.c	REQ-38321-5.22.1.6-004	FiveGLean.TS38321.slBsrRegularTrigger
 self	38321-a8da6e26-962b06.f.c	REQ-38321-5.4.4-008	FiveGLean.TS38321.srCancelBsrStep
+self	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.1-008	FiveGLean.TS38321.initiateRa
+self	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.1-009	FiveGLean.TS38321.initiateRa
+self	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.1-043	FiveGLean.TS38321.initiateRa
+self	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.3-008	FiveGLean.TS38321.transmit4Step
+self	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.3-009	FiveGLean.TS38321.transmit4Step
+self	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.3-010	FiveGLean.TS38321.transmit4Step
+self	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.3-026	FiveGLean.TS38321.transmit2Step
 self	38321-b5e451fe-b6d32f	REQ-38321-5.1.3-002	FiveGLean.TS38321.powerRampingInc4
 self	38321-b5e451fe-b6d32f	REQ-38321-5.1.3-003	FiveGLean.TS38321.powerRampingInc4
 self	38321-b5e451fe-b6d32f	REQ-38321-5.1.3-018	FiveGLean.TS38321.transmit2StepPower
