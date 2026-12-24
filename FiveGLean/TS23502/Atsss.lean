@@ -286,10 +286,18 @@ def n9TunnelAllocation (byHsmf : Bool) (teid : Nat) : String × Nat :=
 def acceptSwitchingSupport (vsmfSupports : Bool) : Option Bool :=
   if vsmfSupports then some true else none
 
-/-- A later accept message may carry updated ATSSS rules. -/
+/-- A PDU Session Establishment Accept of a MA session, with the ATSSS rules that it may
+carry. -/
+structure MaAccept where
+  maSessionId : Nat
+  updatedRules : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The later accept message that the UE receives for the MA session may contain updated
+ATSSS rules: (receiver, message). -/
 @[req "REQ-23502-4.22.2.2.2-012" "REQ-23502-4.22.7-002"]
-def acceptUpdatedRules (send : Bool) (updated : List Nat) : Option (List Nat) :=
-  if send then some updated else none
+def laterAccept (maSessionId : Nat) (updated : Option (List Nat)) : String × MaAccept :=
+  ("UE", { maSessionId, updatedRules := updated })
 
 /-- Legs of a MA session, each on EPC or 5GC. -/
 structure Legs where
