@@ -3601,3 +3601,4 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.3.1-003	FiveGLean.TS24301.Codec.Me
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.3.1-001	FiveGLean.TS24301.Codec.decodePdu	08635b259c90c229	b9a06e4ae4f4a814	2d7294138fe2c9ef	if lo first = 7 ∧ 12 ≤ (hi first).val then
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.3.1-002	FiveGLean.TS24301.Codec.decodePdu	1f14c41eea9840cd	b9a06e4ae4f4a814	2d7294138fe2c9ef	| .ok m => .ok (.plain m)
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-9.7-001	FiveGLean.TS24301.Codec.decodePlain_refuses	8168ffd88af63f2b	7425cb7b75ab29dd	1dafad911c4c77eb	covers the secured message and SERVICE REQUEST but not EMM TRANSPORT
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.4.4.6-006	FiveGLean.TS24301.Identity.onAttachDuring	2d7b9dded3370ed2	5ab2f8c69c5160cd	2f74788949a485af	!attachPending || differs
