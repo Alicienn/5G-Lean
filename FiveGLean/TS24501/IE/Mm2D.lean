@@ -559,6 +559,8 @@ structure UeSecurityCapability where
 
 namespace UeSecurityCapability
 
+/-- Octets 5 and 6 are emitted together or not at all. -/
+@[req "REQ-24501-9.11.3.54-001"]
 def encode (c : UeSecurityCapability) : Bytes :=
   [c.ea, c.ia] ++ (match c.eps with | none => [] | some (a, b) => [a, b]) ++ c.spare
 
@@ -582,7 +584,7 @@ def decode (b : Bytes) : Option UeSecurityCapability :=
 
 /-- Octets 7 to 10 can only be placed after octets 5 and 6 (octet 5 implies octet 6, and
 octets 7 and 9 imply 8 and 10), so the length of `spare` is 0, 2 or 4. -/
-@[req "REQ-24501-9.11.3.54-001" "REQ-24501-9.11.3.54-005" "REQ-24501-9.11.3.54-006"]
+@[req "REQ-24501-9.11.3.54-005" "REQ-24501-9.11.3.54-006"]
 def Wf (c : UeSecurityCapability) : Prop :=
   (c.spare.length = 0 ∨ c.spare.length = 2 ∨ c.spare.length = 4) ∧ (c.spare ≠ [] → c.eps.isSome)
 
