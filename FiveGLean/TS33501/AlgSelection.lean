@@ -394,9 +394,26 @@ structure RetrieveContextResponse where
 def retrieveContextResponse (caps : UeSecurityCapabilities) (used : ChosenAlgs) :
     RetrieveContextResponse := { caps, used }
 
-@[req "REQ-33501-6.7.3.4-002"]
 def targetResume (c : NodeConfig) (r : RetrieveContextResponse) : ResumeDecision :=
   if nodeChooseAs c r.caps = some r.used then .resume r.used else .rrcSetupFallback
+
+/-- The first message of the target to a UE that asks to resume, with the signalling radio
+bearer that carries it. -/
+inductive ResumeFirstMessage where
+  | rrcResumeOnSrb1 (algs : ChosenAlgs)
+  | rrcSetupOnSrb0
+  deriving DecidableEq, Repr
+
+/-- The target checks that it supports the received algorithms (`supported`) and then checks
+them against its locally configured lists. It resumes with them on SRB1 only when both checks
+pass; when it lacks support or prefers other algorithms it sends RRCSetup on SRB0, and the UE
+proceeds as from RRC_IDLE. -/
+@[req "REQ-33501-6.7.3.4-002" "REQ-33501-6.7.3.4-004"]
+def targetAnswersResume (supported : AlgorithmLists) (c : NodeConfig)
+    (r : RetrieveContextResponse) : ResumeFirstMessage :=
+  if r.used.ciphering ∈ supported.ciphering ∧ r.used.integrity ∈ supported.integrity then
+    if nodeChooseAs c r.caps = some r.used then .rrcResumeOnSrb1 r.used else .rrcSetupOnSrb0
+  else .rrcSetupOnSrb0
 
 theorem resume_uses_old_algs (c : NodeConfig) (r : RetrieveContextResponse) (a : ChosenAlgs)
     (h : targetResume c r = .resume a) : a = r.used ∧ a.ciphering ∈ r.caps.ciphering := by
@@ -436,7 +453,6 @@ def resumeReply (c : NodeConfig) (r : RetrieveContextResponse) (kgnb : List UInt
 
 /-- With the same algorithms the target derives the RRC keys with them to protect
 RRCResume. -/
-@[req "REQ-33501-6.7.3.4-003"]
 theorem resume_protects_with_derived_keys (c : NodeConfig) (r : RetrieveContextResponse)
     (kgnb : List UInt8) (h : nodeChooseAs c r.caps = some r.used) :
     resumeReply c r kgnb =
@@ -444,8 +460,7 @@ theorem resume_protects_with_derived_keys (c : NodeConfig) (r : RetrieveContextR
         (FiveGLean.Crypto.Kdf.algKey kgnb .rrcEnc (UInt8.ofNat r.used.ciphering.val) 128) := by
   simp [resumeReply, targetResume, h]
 
-/-- Algorithms the target does not support or would not choose lead to RRCSetup. -/
-@[req "REQ-33501-6.7.3.4-004"]
+/-- Algorithms the target would not choose lead to RRCSetup. -/
 theorem resume_falls_back (c : NodeConfig) (r : RetrieveContextResponse)
     (kgnb : List UInt8) (h : nodeChooseAs c r.caps ≠ some r.used) :
     resumeReply c r kgnb = .rrcSetup := by
