@@ -7249,3 +7249,44 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.6-011	FiveGLean.TS38331.FieldSlM
 link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.6-012	FiveGLean.TS38331.FieldSlMbs.rateMatched	2679728f397a4271	7b5dbe096d4c39b5	7c005fd99f55735b	a membership test over given resource elements, with no CRS pattern; LTE CRS rate matching is modelled in TS38214.rmLteCrsBlocked and not called
 link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.6-013	FiveGLean.TS38331.FieldSlMbs.rateMatched	ad762c2a3f605fba	7b5dbe096d4c39b5	7c005fd99f55735b	a membership test over given resource elements; the rate match patterns are modelled in TS38214.rmPatternsUnavailable and not called
 link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.6-014	FiveGLean.TS38331.FieldSlMbs.mcsTable	5253d3644ed328d1	21718b7e302cb70f	a0f1228b405d9123	a getD over a free name; the PDSCH MCS table rule, with the broadcast table, is modelled in TS38214.pdschMcsSelect and not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-4.2.1-002	FiveGLean.TS38331.Framework.drxInState	c983a7e320a17ff7	3caa476970d8e6a6	080bae733b68be8f	| .idle => [.ueSpecific, .ptmBroadcast]
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-4.2.1-001	FiveGLean.TS38331.Framework.ueSpecificDrxFrom	714ef1e5d9fc1c40	3af5cc03805228eb	f6729f6f3e5a3f87	| .idle => [.upper]
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-4.2.2-002	FiveGLean.TS38331.Framework.srb2ConfigurationValid	eda52acc1dcb6a84	c14e75ff47b776ea	b6c9b2895995a407	decide (srbPriority 1 < srbPriority 2) && (!srb2Configured || securityActivated)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.2-002	FiveGLean.TS38331.Framework.effective	4dbb9a03660f59c4	e1476eb75eecc91b	473132919dbde0af	| .systemInformation, .m => .r
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.2-008	FiveGLean.TS38331.Framework.conditionAbsent	b23aeedd1e0c32c9	13e1badc49f2111d	08809cc868914f87	| some .r => none
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.2-009	FiveGLean.TS38331.Framework.conditionAbsent	c341959c76fa4db4	13e1badc49f2111d	08809cc868914f87	| some .r => none
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.2-010	FiveGLean.TS38331.Framework.conditionAbsent	cbb2aa38664035c9	13e1badc49f2111d	08809cc868914f87	| _ => held
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.2-011	FiveGLean.TS38331.Framework.conditionAbsent	32aa3730191bd5bb	13e1badc49f2111d	08809cc868914f87	| _ => held
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.2-003	FiveGLean.TS38331.Framework.absentUnderCondition	263ebad39b699e0d	c720035ba3e1142f	b8e86a47cf5cb7d7	conditionAbsent ((parts.find? (·.1)).bind (·.2)) held
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.2-005	FiveGLean.TS38331.Framework.otherwiseAbsentValid	bcde2acb265a0d0a	6722c6c1b6699c97	5cf1b580aa7e6a5b	!(otherwiseApplies && fieldPresent)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.1.3-002	FiveGLean.TS38331.Framework.need_m_in_new_entry_is_need_r	b6a7449cc490eade	bf478b6241aabe0a	036a0c17c3c4221b	onAbsent .dedicated .m none specified = onAbsent .dedicated .r none specified
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-4.2.2-001	FiveGLean.TS38331.Framework.srbCarriage	280f0c2882737cdc	a65e2e474e96c83b	29957821961acb0f	(srbFor content srb2Established,
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-001	FiveGLean.TS38331.Framework.routeOf	085c7e53fe467132	cd7e65903e3de3a6	fc9aecfb435c0deb	| .bcchBch => ⟨.network, .bcch, some .bch⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-002	FiveGLean.TS38331.Framework.routeOf	e35c7f5bcd97ad8e	cd7e65903e3de3a6	fc9aecfb435c0deb	| .bcchDlSch => ⟨.network, .bcch, some .dlSch⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-003	FiveGLean.TS38331.Framework.routeOf	4136a8b81c7e714f	cd7e65903e3de3a6	fc9aecfb435c0deb	| .dlCcch => ⟨.network, .ccch, none⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-004	FiveGLean.TS38331.Framework.routeOf	25ff43a880c7fd35	cd7e65903e3de3a6	fc9aecfb435c0deb	| .dlDcch => ⟨.network, .dcch, none⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-005	FiveGLean.TS38331.Framework.point_to_multipoint_from_network	8cf83f829e180d18	f35e6bba7fa356f9	6f2dd19c413de8b7	routeOf .mcch = ⟨.network, .mcch, none⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-006	FiveGLean.TS38331.Framework.point_to_multipoint_from_network	dbf0d1d612326ab0	f35e6bba7fa356f9	6f2dd19c413de8b7	routeOf .multicastMcch = ⟨.network, .multicastMcch, none⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-007	FiveGLean.TS38331.Framework.point_to_multipoint_from_network	a9e31e711df9a8da	f35e6bba7fa356f9	6f2dd19c413de8b7	routeOf .pcch = ⟨.network, .pcch, none⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-010	FiveGLean.TS38331.Framework.ul_dcch_from_ue	83c8b2e7647d9b9b	ecbc70ab061624f1	3d7763f970434c83	routeOf .ulDcch = ⟨.ue, .dcch, none⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.6.1-001	FiveGLean.TS38331.Framework.sidelink_from_ue	aadcfa21d7144fd6	023d603e08c7a825	aafcb7e66c39f5af	routeOf .sbcchSlBch = ⟨.ue, .sbcch, some .slBch⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.6.1-002	FiveGLean.TS38331.Framework.sidelink_from_ue	371fdb292f13a2ac	023d603e08c7a825	aafcb7e66c39f5af	routeOf .scch = ⟨.ue, .scch, none⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-008	FiveGLean.TS38331.Framework.uplink_ccch_classes	05f51c48bdbb427b	c35d1d99173128b8	435d8d87943a67d7	routeOf .ulCcch = ⟨.ue, .ccch, none⟩ ∧ ccchBits .ulCcch = some 48
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.1-009	FiveGLean.TS38331.Framework.uplink_ccch_classes	d88f19b6f584a249	c35d1d99173128b8	435d8d87943a67d7	routeOf .ulCcch1 = ⟨.ue, .ccch1, none⟩ ∧ ccchBits .ulCcch1 = some 64
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.2-001	FiveGLean.TS38331.Framework.lowerLayerOf	479f37407d388b57	8c18673e1b1d5859	cb3eb3b4051c3707	| .pcch | .bcch | .ccch | .ccch1 => some .rlc
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.2-002	FiveGLean.TS38331.Framework.toSdu	51c2a00c3c06ab34	bece5f013b432706	f21f769f38ce4deb	ASN1.bitsToOctets pdu
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.2-003	FiveGLean.TS38331.Framework.toSdu	33d939705abb4b94	bece5f013b432706	f21f769f38ce4deb	ASN1.bitsToOctets pdu
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.2-004	FiveGLean.TS38331.Framework.fromSdu	d9f4823be4535959	a5be54ae2e5a8f84	17a41a1b7d355ec7	ASN1.octetsToBits sdu
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.2-005	FiveGLean.TS38331.Framework.fromSdu	2fa1d7345b9af5fa	a5be54ae2e5a8f84	17a41a1b7d355ec7	ASN1.octetsToBits sdu
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.1-002	FiveGLean.TS38331.Framework.receiveWithContainer	cd27d3b2432570fa	e50b1a47656a7d92	ba7f90429bca4b0f	outer.map fun (fields, octets) => (fields, contained octets)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.4-001	FiveGLean.TS38331.Framework.Compliant	bc23e235f8d4c099	d69c653dbb9a5715	9bad24320d7df7b7	(sameVersion = true → extensionIndicatedForType = false → p.extension = [])
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.4-002	FiveGLean.TS38331.Framework.Compliant	474408e4ef06abfd	d69c653dbb9a5715	9bad24320d7df7b7	(sameVersion = true → extensionIndicatedForType = false → p.extension = [])
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.4-003	FiveGLean.TS38331.Framework.Compliant	54264aa018478954	d69c653dbb9a5715	9bad24320d7df7b7	(sameVersion = true → ∀ b ∈ p.spare, b = false)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.5-001	FiveGLean.TS38331.Framework.pad	ba6528bc44062753	bb9c0c672a95c125	4f69e5607308511b	bits ++ List.replicate ((blockBits - bits.length) / 8 * 8) false
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-8.5-002	FiveGLean.TS38331.Framework.pad	c6ee7641a1fc3dc1	bb9c0c672a95c125	4f69e5607308511b	bits ++ List.replicate ((blockBits - bits.length) / 8 * 8) false
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-7.1.1-001	FiveGLean.TS38331.Framework.mayApplyRestriction	f8511b2995ea7e64	5ba83863db2e1779	c528b000b6681093	t348Expired && decide ((sent.filterMap id).getLast? = some restriction)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-7.1.1-002	FiveGLean.TS38331.Framework.mayApplyNoScg	3dc15fccf62711fa	119e0fcc917a67a1	a6dbd3e2a5460aaf	t348Expired && cellsToRelease.contains pscellIndex
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-7.1.2-001	FiveGLean.TS38331.Framework.startTimer	866194c78f04afeb	f44539a6122071dc	4403068b90026bd7	if value = 0 then .expired else .running (now + value)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-9-001	FiveGLean.TS38331.Framework.defaultSetting	fb6b7acc714c32a9	61215e1c115f6fd1	69ebb870af92371b	| none => .releaseOrFalse
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-12-001	FiveGLean.TS38331.Framework.readyBy	208d56adb5f35a70	f638176c2d1af670	351cd27a69297a83	receptionEnd + embedded.getD outer
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-12-002	FiveGLean.TS38331.Framework.readyBy	e1364c2d0c3fb8a2	f638176c2d1af670	351cd27a69297a83	receptionEnd + embedded.getD outer
