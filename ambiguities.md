@@ -7806,6 +7806,17 @@ does not say whether only the three together are excluded or any two of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
+### AMB-2950003: TS 29.500 GUAMI or backup AMF in a subscription
+
+- **TS / clause**: TS 29.500, clause 6.5.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The AMF "shall provide its GUAMI [...] to enable the latter to discover AMFs within the AMF set, or information about a backup AMF". It can be read as "GUAMI or backup AMF information" or as "GUAMI, which allows the discovery of either".
+- **Interpretation chosen**: The subscription carries the GUAMI or the backup AMF information.
+- **Alternatives**: The GUAMI is always mandatory.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29500.amfSubscriptionOk`
+
 ### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
 
 - **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
