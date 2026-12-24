@@ -119,8 +119,8 @@ Limits:
        python3 -I tools/convert_specs.py --ts 24.501
 
 2. **Read.** `next` prints up to 25 links, clause by clause: the lines of the clause that govern
-   the sentences, then each declaration with its sentences, its code, where the library declarations
-   it uses are, and one **check code** per link.
+   the sentences, then each declaration with its sentences, its code and where the library
+   declarations it uses are. Every block carries a two-letter **mark** `‹k7›`.
 
        python3 -I tools/validation.py next --ts 24.501 --auditor aud-1a2b3c4d --n 15
 
@@ -140,8 +140,10 @@ Limits:
 
        python3 -I tools/validation.py record --ts 24.501 --answers answers.txt
 
-   with lines `<no> <check> <verdict> <text>`. Recording takes only links that were just shown, one
-   line each, with the check code printed for the link: there is no bulk verdict.
+   with a line `seen <marks of the clause lines and of END OF SCREEN>` and lines
+   `<no> <marks> <verdict> <text>`, where `<marks>` are those of the REQUIREMENT line of the item, of
+   its declaration and of its `uses:` line, written together. Recording takes only links that were
+   just shown, one line each: there is no bulk verdict.
 
 4. **Fix.** For every verdict that is not `ok`, fix the declaration or remove the link, in the same
    pull request. Then rebuild (`lake build && lake exe audit build/links.json`) and run `next` again:
@@ -209,15 +211,18 @@ those that hold a sentence, and each link names the lines it is read under. One 
 then show fewer links than `--n`. **Read this output itself, not a condensed view of it**: home-made
 views have hidden governing lines and thousands of verdicts had to be given again.
 
-Each link ends with a check code computed from everything printed for it (the governing lines, the
-sentence, the declaration, the fingerprints) and a value drawn at each display, so only the codes of
-the last display of a link are accepted. `record` refuses a verdict without the right code, and
-batches recorded this way have an id ending in `.k.f.c`. **The code does not prove that anything was
-read**: it only prevents judging without going through the full display. Older ones saw at most 12 lines. A link whose `ok` verdicts were all given that way, on a
-requirement with a condition beyond them, stays `audited` and is **not validated** until it is read
-again (`validation.py next --unseen`). `unseen [--ts N] [--list]` lists these links.
-`validation/chain/<ts>.tsv` names the requirements concerned (`unseen --write --ts N`, needs the
-converted text); without it no older verdict of the TS can validate. Table headings are not followed.
+**Do not filter this output.** With `--pages`, `next` and `sample` write it to files of at most
+20,000 characters under `build/validation/` and print only their names: read every one with a file
+reading tool. Nothing is held back then.
+
+**Marks.** Each block of the display carries a mark computed from all of it and from a value drawn at
+each display: every run of at most 10 clause lines (at the end of one of them), each sentence, each
+declaration and each `uses:` line (again on one line of the block), and the end of the screen.
+`record` refuses a verdict unless it gets every mark of what the link was shown with: its own, and on
+the `seen` line those of the clause lines and of the end. Only the marks of the last display of a link
+are accepted. Batches recorded this way have an id ending in `.a.k.f.c`; older `.k.f.c` batches were
+recorded with one check code per link and stay valid unless withdrawn. **The marks do not prove that
+anything was read**: a filter can still keep the marked lines. They only make a cut display fail.
 
 ## Comparison scripts
 
@@ -246,8 +251,8 @@ verdict. The report and the dashboard count these links apart.
 You must not be the auditor of the batch.
 
 1. Prepare as above, with your own `new-auditor` id. `status --ts 24.501 --list` names the batches.
-2. `sample --ts 24.501 --batch <id> --auditor <you>` shows the next links of the sample, with check
-   codes like `next`. The sample is 75 links (all of them in a batch of 75 or
+2. `sample --ts 24.501 --batch <id> --auditor <you>` shows the next links of the sample, with marks
+   like `next`. The sample is 75 links (all of them in a batch of 75 or
    fewer) of a `.k.f.c` batch of at most 100, and 120 of an older or larger batch. It is drawn with a
    seed derived from the batch, so nobody chooses it. You do not see the first verdicts.
 3. `record --ts 24.501 --answers FILE`, with one line for **every** item shown. Run `sample` again
@@ -311,6 +316,10 @@ After its links are audited or validated:
        python3 -I tools/validation.py waiver --ts 38.104 --auditor aud-… --reason "…"
 
 ## What CI checks
+
+The Lean job runs `tools/check_req_links.py`: a declaration holds at most 4 requirement ids, all its
+attributes together. Declarations already over the limit are warned about; a change that adds one, or
+gives one more ids than before, fails.
 
 `python3 -I tools/validation.py report` runs in the Coverage job. It fails when the registry is
 incoherent: malformed row, a batch counter-checked by its own auditor or
