@@ -401,11 +401,15 @@ def onCltmOneTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (rem : Nat) : Ta
   (s, [.start (.timeAlignmentTimer ptag) rem],
    [.applyStoredTimingAdvance ptag ((s.cltmStored c false).getD 0)])
 
-/-- CLTM switch triggered for a two-TAG candidate cell with the selected TAG's timer running. -/
+/-- CLTM switch triggered for a two-TAG candidate cell with the selected TAG's timer running:
+the stored value of that TAG is applied for the corresponding PTAG (`ptag` for the first TAG, the
+other PTAG for the second one) and its `timeAlignmentTimer` starts with the remaining time. -/
 @[req "REQ-38321-5.2-046" "REQ-38321-5.2-047"]
-def onCltmTwoTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (tag2 : Bool) (rem : Nat) : TaStep :=
-  (s, [.start (.timeAlignmentTimer ptag) rem],
-   [.applyStoredTimingAdvance ptag ((s.cltmStored c tag2).getD 0)])
+def onCltmTwoTagStored (cfg : TaConfig) (s : TaState) (ptag : TagId) (c : Fin 8) (tag2 : Bool)
+    (rem : Nat) : TaStep :=
+  let g := if tag2 then (cfg.otherTag ptag).getD ptag else ptag
+  (s, [.start (.timeAlignmentTimer g) rem],
+   [.applyStoredTimingAdvance g ((s.cltmStored c tag2).getD 0)])
 
 /-- CLTM switch fallback when no stored TA timer runs but the UE measured the Timing Advance. -/
 @[req "REQ-38321-5.2-048" "REQ-38321-5.2-049"]
@@ -613,7 +617,7 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
     let t := TaTimer.ltmTimeAlignmentTimer c second
     match ctx.timers.remaining t with
     | some rem =>
-      if twoTags then onCltmTwoTagStored s ptag c second rem
+      if twoTags then onCltmTwoTagStored cfg s ptag c second rem
       else onCltmOneTagStored s ptag c rem
     | none =>
       if measured then onCltmMeasuredFallback cfg s ptag

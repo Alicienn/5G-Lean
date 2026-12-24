@@ -19,7 +19,7 @@ inductive Path where
 
 /-- A consumer may subscribe to the UPF directly, or through the SMF which then
 subscribes at the UPF: the hops of the subscription. -/
-@[req "REQ-23502-4.15.4.5.1-002"]
+@[req "REQ-23502-4.15.4.5.1-002" "REQ-23502-5.2.26.2.1-019"]
 def subscriptionRoute (path : Path) (consumer upf smf : Nat) : List (Nat × Nat) :=
   match path with
   | .direct => [(consumer, upf)]

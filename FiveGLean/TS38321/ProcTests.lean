@@ -674,6 +674,10 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard (taRun [.input (.cltmSwitchTriggered 3 false false true)]).2.contains (.applyMeasuredTimingAdvance 0)
 #guard !(taRun [.input (.ltmCandidateTac 3 false false 9), .input (.cltmConfigReleased 3)]).1.timers.isRunning
   (.ltmTimeAlignmentTimer 3 false)
+#guard (onCltmTwoTagStored { otherTag := fun _ => some 1 } {} 0 3 true 5).2.2 ==
+  [.applyStoredTimingAdvance 1 0]
+#guard (onCltmTwoTagStored { otherTag := fun _ => some 1 } {} 0 3 false 5).2.2 ==
+  [.applyStoredTimingAdvance 0 0]
 -- Uplink restrictions.
 #guard !ulAllowedAnyCell [false] false false false true
 #guard ulAllowedAnyCell [false] false false true true

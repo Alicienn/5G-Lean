@@ -16,10 +16,14 @@ open FiveGLean.Spec
 
 /-- The elements of `RRCResumeComplete`. -/
 inductive Item where
-  | uplinkTxDirectCurrentList
-  | uplinkDirectCurrentSul
-  | uplinkTxDirectCurrentTwoCarrierList
-  | uplinkTxDirectCurrentMoreCarrierList
+  /-- One entry for each of these MCG serving cells. -/
+  | uplinkTxDirectCurrentList (cells : List Nat)
+  /-- `uplinkDirectCurrentBWP-SUL` for each of these cells. -/
+  | uplinkDirectCurrentSul (cells : List Nat)
+  /-- The uplink Tx DC locations of the configured uplink carrier
+  aggregation. -/
+  | uplinkTxDirectCurrentTwoCarrierList (locations : List Nat)
+  | uplinkTxDirectCurrentMoreCarrierList (locations : List Nat)
   | eutraScgResponse
   | nrScgResponse
   | logMeasAvailable
@@ -43,19 +47,25 @@ inductive PlmnList where
   | plmnIdentityInfoList
   deriving Repr, DecidableEq
 
-/-- The list that `selectedPLMN-Identity` refers to: the NPN one when upper
-layers selected an SNPN or a PNI-NPN. -/
+/-- The list that `selectedPLMN-Identity` refers to: the NPN one when the UE is
+allowed or instructed to access the PLMN through a cell that broadcasts a CAG
+ID. -/
 @[req "REQ-38331-5.3.13.4-059" "REQ-38331-5.3.13.4-060"]
-def plmnList (npnSelected : Bool) : PlmnList :=
-  if npnSelected then .npnIdentityInfoList else .plmnIdentityInfoList
+def plmnList (accessThroughCagCell : Bool) : PlmnList :=
+  if accessThroughCagCell then .npnIdentityInfoList else .plmnIdentityInfoList
 
 structure DcRequest where
   /-- `reportUplinkTxDirectCurrent` is in the `masterCellGroup`. -/
   direct : Bool := false
-  /-- A serving cell is configured with a SUL carrier. -/
-  sul : Bool := false
   twoCarrier : Bool := false
   moreCarrier : Bool := false
+  /-- The MCG serving cells that have an uplink. -/
+  uplinkCells : List Nat := []
+  /-- The MCG serving cells configured with a SUL carrier. -/
+  sulCells : List Nat := []
+  /-- The uplink Tx DC locations of the configured uplink carrier
+  aggregation. -/
+  caLocations : List Nat := []
   deriving Repr, DecidableEq
 
 /-- The uplink direct current locations the master cell group asks for. -/
@@ -63,10 +73,11 @@ structure DcRequest where
   "REQ-38331-5.3.13.4-064"]
 def dcLists (r : DcRequest) : List Item :=
   (if r.direct then
-      .uplinkTxDirectCurrentList :: (if r.sul then [.uplinkDirectCurrentSul] else [])
+      .uplinkTxDirectCurrentList r.uplinkCells ::
+        (if r.sulCells.isEmpty then [] else [.uplinkDirectCurrentSul r.sulCells])
     else [])
-    ++ (if r.twoCarrier then [.uplinkTxDirectCurrentTwoCarrierList] else [])
-    ++ (if r.moreCarrier then [.uplinkTxDirectCurrentMoreCarrierList] else [])
+    ++ (if r.twoCarrier then [.uplinkTxDirectCurrentTwoCarrierList r.caLocations] else [])
+    ++ (if r.moreCarrier then [.uplinkTxDirectCurrentMoreCarrierList r.caLocations] else [])
 
 /-! ## Idle measurement results -/
 
@@ -82,6 +93,9 @@ structure IdleReport where
   validity : Option Nat := none
   sib1Nr : Bool := false
   sib1Eutra : Bool := false
+  /-- Some of the NR, E-UTRA results are still valid. -/
+  nrValid : Bool := false
+  eutraValid : Bool := false
   deriving Repr, DecidableEq
 
 inductive IdleItem where
@@ -92,19 +106,27 @@ inductive IdleItem where
 
 def validityStatus (r : IdleReport) : Option Nat := if r.validationAsked then r.validity else none
 
+/-- Validation was asked and a validity duration is stored: only valid results
+are sent. -/
+def validating (r : IdleReport) : Bool := r.validationAsked && r.validity.isSome
+
 /-- Requested results are sent, with their validity status when validation was
 asked and a validity duration is stored. -/
 @[req "REQ-38331-5.3.13.4-065" "REQ-38331-5.3.13.4-066" "REQ-38331-5.3.13.4-069"
   "REQ-38331-5.3.13.4-070"]
 def requestedIdleResults (r : IdleReport) : List IdleItem :=
-  (if r.eutra then [.measResultIdleEutra (validityStatus r)] else []) ++
-    (if r.nr then [.measResultIdleNr (validityStatus r)] else [])
+  (if r.eutra && (!validating r || r.eutraValid) then
+      [.measResultIdleEutra (validityStatus r)] else []) ++
+    (if r.nr && (!validating r || r.nrValid) then
+      [.measResultIdleNr (validityStatus r)] else [])
 
 /-- Results that are held but not asked for are only announced, when SIB1 asks
 for that kind. -/
 @[req "REQ-38331-5.3.13.4-073"]
 def idleAnnouncement (r : IdleReport) : List IdleItem :=
-  if r.sib1Nr && r.nr || r.sib1Eutra && r.eutra then [.idleMeasAvailable] else []
+  if !r.requested && (r.sib1Nr && r.nr || r.sib1Eutra && r.eutra) then
+    [.idleMeasAvailable]
+  else []
 
 def idleItems (r : IdleReport) : List IdleItem :=
   if r.requested then requestedIdleResults r else idleAnnouncement r
@@ -119,7 +141,7 @@ discarded with their validity duration. -/
 @[req "REQ-38331-5.3.13.4-067" "REQ-38331-5.3.13.4-068" "REQ-38331-5.3.13.4-071"
   "REQ-38331-5.3.13.4-072"]
 def onDelivery (r : IdleReport) (confirmed : Bool) (s : IdleStore) : IdleStore :=
-  if confirmed && r.requested && !(requestedIdleResults r).isEmpty then
+  if confirmed && r.requested && (r.nr || r.eutra) then
     { report := none, validity := none }
   else s
 
@@ -297,20 +319,24 @@ structure NcsgRequest where
   filterEutra : Option (List Nat) := none
   deriving Repr, DecidableEq
 
+/-- Each entry pairs a serving cell or band with its gap and NCSG
+requirement. -/
 structure NcsgInfo where
-  servingCells : List Nat
-  nrBands : List Nat
-  eutraBands : List Nat
+  servingCells : List (Nat × Nat)
+  nrBands : List (Nat × Nat)
+  eutraBands : List (Nat × Nat)
   deriving Repr, DecidableEq
 
 /-- The NCSG entries: serving cells and NR bands when configured for NR,
 E-UTRA bands when configured for E-UTRA, restricted by the filters. -/
 @[req "REQ-38331-5.3.13.4-098" "REQ-38331-5.3.13.4-099" "REQ-38331-5.3.13.4-100"]
-def needForNcsg (q : NcsgRequest) (servingCells supportedNr supportedEutra : List Nat) :
-    NcsgInfo :=
-  { servingCells := if q.nr then servingCells else []
-    nrBands := if q.nr then requestedBands q.filterNr supportedNr else []
-    eutraBands := if q.eutra then requestedBands q.filterEutra supportedEutra else [] }
+def needForNcsg (q : NcsgRequest) (servingCells supportedNr supportedEutra : List Nat)
+    (cellNeed nrNeed eutraNeed : Nat → Nat) : NcsgInfo :=
+  let entries (need : Nat → Nat) (l : List Nat) := l.map fun i => (i, need i)
+  { servingCells := if q.nr then entries cellNeed servingCells else []
+    nrBands := if q.nr then entries nrNeed (requestedBands q.filterNr supportedNr) else []
+    eutraBands :=
+      if q.eutra then entries eutraNeed (requestedBands q.filterEutra supportedEutra) else [] }
 
 theorem requested_bands_are_supported (f : Option (List Nat)) (s : List Nat) :
     ∀ b ∈ requestedBands f s, b ∈ s := by
@@ -359,8 +385,11 @@ def submit (items : List Item) : List Step := [.submit items, .procedureEnds]
 
 /-! ## Examples -/
 
-#guard requestedIdleResults ⟨true, false, true, true, some 3, false, false⟩ =
+#guard requestedIdleResults
+  { nr := true, requested := true, validationAsked := true, validity := some 3, nrValid := true } =
   [.measResultIdleNr (some 3)]
+#guard requestedIdleResults
+  { nr := true, requested := true, validationAsked := true, validity := some 3 } = []
 #guard reselectionResults { requested := true, carriers := some [1], measured := [1, 2] } =
   ([1], none)
 #guard needForInterruption true [⟨1, true⟩, ⟨2, false⟩] (fun _ => true) = [some true, none]

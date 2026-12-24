@@ -17,8 +17,8 @@ open FiveGLean.Spec FiveGLean.TS38331.ConnEstFailReport
 inductive Cause where
   | t319Expiry
   | integrityCheckFailure
-  /-- RLC, random access, configured grant timer or T319a while SDT is
-  ongoing. -/
+  /-- RLC, random access, configured grant timer, integrity check or T319a
+  while SDT is ongoing. -/
   | sdtFailure
   deriving Repr, DecidableEq
 
@@ -28,8 +28,13 @@ structure Outcome where
   releaseCause : String
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.13.5-010" "REQ-38331-5.3.13.5-011"]
 def report (s : Store) (f : Failure) : Store := onFailure s f
+
+/-- The report of the failed resume holds the random access information of the
+failure. -/
+@[req "REQ-38331-5.3.13.5-010"]
+theorem per_ra_of_resume (s : Store) (f : Failure) :
+    (report s f).current.map (·.perRa) = some f.perRa := rfl
 
 @[req "REQ-38331-5.3.13.5-012" "REQ-38331-5.3.13.5-013" "REQ-38331-5.3.13.5-014"
   "REQ-38331-5.3.13.5-015"]
@@ -44,8 +49,15 @@ PLMN or SNPN and the failed cell with the measurements. -/
   "REQ-38331-5.3.13.5-008"]
 theorem report_rebuilt (s : Store) (f : Failure) :
     (report s f).current = some (fresh s f) ∧ (fresh s f).network = f.network ∧
-      (fresh s f).cell = f.cell :=
-  ⟨rfl, rfl, rfl⟩
+      (fresh s f).cell = f.cell ∧ (fresh s f).results = f.results ∧
+      (fresh s f).fails = counter s f :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- A `RRCResume` whose configuration the UE cannot comply with sends it to
+RRC_IDLE with the cause 'RRC Resume failure'. -/
+@[req "REQ-38331-5.3.13.11-002"]
+def onUnableToComply (unableToComply : Bool) : Option String :=
+  if unableToComply then some "RRC Resume failure" else none
 
 theorem only_t319_records (c : Cause) (h : c ≠ .t319Expiry) (sdt : Bool) (s : Store)
     (f : Failure) : (onFailureOfResume c sdt s f).store = s := by

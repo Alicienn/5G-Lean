@@ -7756,6 +7756,34 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23.
 
+### AMB-2957103: TS 29.571 certificate fingerprints of an IMS data channel endpoint
+
+- **TS / clause**: TS 29.571, clause 5.11.4.7 (REQ-29571-5.11.4.7-002, REQ-29571-5.11.4.7-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: table 5.11.4.7-1 says that both `fingerprint` and `fingerprints` shall be present for a DTLS connection, and that `fingerprint` is deprecated and replaced by `fingerprints`. It does not say whether a sender still fills in the deprecated attribute, or what a receiver does when only one of them is there.
+- **Interpretation chosen**: each presence sentence is modelled on its own attribute; a receiver accepts an endpoint that carries a fingerprint in either attribute, so that senders of an earlier release stay usable.
+- **Alternatives**: require both attributes on reception; require `fingerprints` only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.MdcEndpoint.fingerprintPresent`, `FiveGLean.TS29571.MdcEndpoint.fingerprintsPresent`, `FiveGLean.TS29571.MdcEndpoint.valid`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23.
+
+### AMB-2957104: TS 29.571 reduced MBS service area over the N33 interface
+
+Table 5.9.4.6-1 says that `redMbsServArea` shall be present when the requested area is not entirely
+served by one MB-SMF, and says the same of `extRedMbsServArea`, while the two attributes are
+mutually exclusive (NOTE 3, and the `not: required` constraint of the OpenAPI schema).
+`MbsSession.reducedAreaValid` reads the two sentences by interface: `extRedMbsServArea` over N33,
+the only interface where it may appear, and `redMbsServArea` elsewhere.
+
+### AMB-2957105: TS 29.571 combination of MDT reporting triggers
+
+The description of `reportingTriggerList` in `MdtConfiguration` says that the IE shall not have "the
+combination of periodical, event based and event based periodic reporting at the same time". It
+does not say whether only the three together are excluded or any two of them.
+`MdtConfiguration.triggersExclusive` takes the stricter reading and accepts at most one of the three.
+
 ### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
 
 - **TS / clause**: TS 29.500, clause 6.10.12.3.4
