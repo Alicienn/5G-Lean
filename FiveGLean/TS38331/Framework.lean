@@ -77,7 +77,6 @@ def srbPriority (srb : Nat) : Nat := if srb = 2 then 3 else 1
 
 /-- SRB2 has a lower priority than SRB1 and is configured only once AS security
 is activated. -/
-@[req "REQ-38331-4.2.2-002"]
 def srb2ConfigurationValid (srb2Configured securityActivated : Bool) : Bool :=
   decide (srbPriority 1 < srbPriority 2) && (!srb2Configured || securityActivated)
 
