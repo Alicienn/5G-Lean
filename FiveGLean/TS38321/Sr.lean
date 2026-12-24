@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38321.Bsr
 import FiveGLean.TS38321.UlCommon
 
 /-!
@@ -200,15 +201,22 @@ def srOccasion (cfg : SrConfig) (prohibitRunning : Bool) (s : SrState) (o : SrOc
   else if s.counter < cfg.transMax then srSignalStep cfg s o
   else srFallbackStep cfg s o.rachLessHoConfigured o.rachLessLtmOngoing
 
+/-- The MAC PDU transmitted carries a Long, Refined Long or Short BSR MAC CE (`pduBsr` is the
+format of its BSR MAC CE, `none` without one). The Extended Long and Extended Short formats
+are read as Long and Short (AMB-9726); Truncated formats do not count. -/
+def srBsrPduFormat (pduBsr : Option BsrFormat) : Bool := pduBsr.any (!·.isTruncated)
+
 /-- The pending SR triggered by the BSR procedure is cancelled, and `sr-ProhibitTimer` stopped,
 when the UL grants can accommodate all pending data, or when a MAC PDU with a Long, Refined Long or
 Short BSR MAC CE covering the last event that triggered a BSR before the assembly is transmitted.
 `bsrTriggeredSinceAssembly`: a BSR was triggered after that assembly, so an SR stays pending for
 it, while the `sr-ProhibitTimer` of the SR triggered before the assembly is stopped. -/
 @[req "REQ-38321-5.4.4-007" "REQ-38321-5.4.4-008"]
-def srCancelBsrStep (s : SrState) (pduBsrCoversLastTrigger bsrTriggeredSinceAssembly
-    grantsFitAllData : Bool) : SrState × List (TimerCmd SrTimer) × List SrOutput :=
-  if s.pendingSrs.contains (some .bsr) && (grantsFitAllData || pduBsrCoversLastTrigger) then
+def srCancelBsrStep (s : SrState) (pduBsr : Option BsrFormat)
+    (coversLastTrigger bsrTriggeredSinceAssembly grantsFitAllData : Bool) :
+    SrState × List (TimerCmd SrTimer) × List SrOutput :=
+  if s.pendingSrs.contains (some .bsr)
+      && (grantsFitAllData || (srBsrPduFormat pduBsr && coversLastTrigger)) then
     if !grantsFitAllData && bsrTriggeredSinceAssembly then (s, [.stop .prohibit], [])
     else ({ s with pendingSrs := s.pendingSrs.filter (· != some .bsr) }, [.stop .prohibit], [])
   else (s, [], [])

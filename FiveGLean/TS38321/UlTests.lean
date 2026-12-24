@@ -652,6 +652,8 @@ def srT : SrCtx :=
              slPrioritizationThres := some 3, ulPrioritizationThres := some 4,
              pduHighestLchPriority := 5 }
 #guard (evalSrOverlap srT [ovG 1 1]).prioritized
+-- The rules for an SR triggered as in 5.4.5 do not apply to an SR triggered by something else.
+#guard !(evalSrOverlap { srX with bsrTriggered := false } [ovG 1 5]).prioritized
 #guard !(evalSrOverlap { srT with prioritizedCeInPdu := true } [ovG 1 1]).prioritized
 
 -- Sidelink coexistence: the NR alternative of the fourth condition holds with V2X grants too.
@@ -720,10 +722,14 @@ def gAct : UlGrantIn := { addr := .csRnti, harq := 1, ndi := false }
 -- The BSR SR is cancelled by a covering PDU (not when a BSR was triggered since the assembly) or
 -- by a grant that fits all data, and only then is the prohibit timer stopped.
 def srBsrPend : SrState := { pendingSrs := [some .bsr] }
-#guard (srCancelBsrStep srBsrPend true false false).1.pendingSrs == []
-#guard (srCancelBsrStep srBsrPend true false false).2.1 == [.stop .prohibit]
-#guard (srCancelBsrStep srBsrPend true true false).1.pendingSrs == [some .bsr]
-#guard (srCancelBsrStep srBsrPend true true false).2.1 == [.stop .prohibit]
+#guard (srCancelBsrStep srBsrPend (some .short) true false false).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend (some .shortTruncated) true false false).1.pendingSrs
+  == [some .bsr]
+#guard (srCancelBsrStep srBsrPend (some .refinedLong) false false false).1.pendingSrs
+  == [some .bsr]
+#guard (srCancelBsrStep srBsrPend (some .short) true false false).2.1 == [.stop .prohibit]
+#guard (srCancelBsrStep srBsrPend (some .short) true true false).1.pendingSrs == [some .bsr]
+#guard (srCancelBsrStep srBsrPend (some .short) true true false).2.1 == [.stop .prohibit]
 -- Per-subject cancellation: only the SR triggered for that SCell goes, and a Pre-emptive BSR SR
 -- only if it was triggered before the assembly.
 #guard (srCancelItems [⟨.bfrScell, 1, true⟩, ⟨.bfrScell, 2, true⟩] .bfrPduTransmitted 1).1
@@ -732,7 +738,7 @@ def srBsrPend : SrState := { pendingSrs := [some .bsr] }
 #guard (srCancelItems [⟨.preemptiveBsr, 0, true⟩] .preemptiveBsrPduTransmitted 0).2
   == [.stop .prohibit]
 #guard (srCancelItems [⟨.bsr, 0, true⟩] .grantsFitAllData 0).1.length == 1
-#guard (srCancelBsrStep srBsrPend false false true).1.pendingSrs == []
-#guard (srCancelBsrStep srBsrPend false false false).2.1 == []
+#guard (srCancelBsrStep srBsrPend none false false true).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend none false false false).2.1 == []
 
 end FiveGLean.TS38321.Tests

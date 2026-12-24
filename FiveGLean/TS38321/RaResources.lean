@@ -1021,12 +1021,10 @@ def msgBWindowPlan (cRntiCeIncluded : Bool) : WindowPlan :=
 
 /-- When `ra-ContentionResolutionTimer` starts: in the first symbol after the
 end of Msg3 (after all repetitions with PUSCH repetition Type A), plus the
-UE-gNB round trip time on a non-terrestrial network. The PDCCH is monitored while
-it runs, regardless of a measurement gap. -/
+UE-gNB round trip time on a non-terrestrial network. -/
 structure CrTimerPlan where
   afterAllRepetitions : Bool
   plusRtt : Bool
-  monitorRegardlessOfGap : Bool := true
   deriving Repr, DecidableEq, Inhabited
 
 /-- Start timing of `ra-ContentionResolutionTimer` covering all four combinations of PUSCH
@@ -1035,18 +1033,12 @@ repetition Type A and non-terrestrial network RTT delay (clause 5.1.5). -/
 def crTimerStartPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
   { afterAllRepetitions := puschRepTypeA, plusRtt := ntn }
 
-/-- Plan of `ra-ContentionResolutionTimer`: start timing plus PDCCH monitoring regardless of
-measurement gaps (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-006"]
-def crTimerPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
-  { crTimerStartPlan puschRepTypeA ntn with monitorRegardlessOfGap := true }
-
 /-- The number of ms by which the timer start is delayed after the end of the
 Msg3 transmission: the round trip time on a non-terrestrial network. -/
 def CrTimerPlan.delayMs (p : CrTimerPlan) (rtt : Nat) : Nat := if p.plusRtt then rtt else 0
 
 /-- On a non-terrestrial network, `ra-ContentionResolutionTimer` is delayed by `rtt`. -/
-theorem crTimerPlan_ntn_delay (rep : Bool) (rtt : Nat) :
-    (crTimerPlan rep true).delayMs rtt = rtt := rfl
+theorem crTimerStartPlan_ntn_delay (rep : Bool) (rtt : Nat) :
+    (crTimerStartPlan rep true).delayMs rtt = rtt := rfl
 
 end FiveGLean.TS38321
