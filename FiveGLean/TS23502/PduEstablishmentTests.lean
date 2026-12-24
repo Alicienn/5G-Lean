@@ -22,7 +22,7 @@ private def tUe : PduEstUeContext :=
     mappingOfAllowed := [⟨tSlice, tHplmnSlice⟩]
     ladnDnns := ["ladn1"]
     inLadnArea := []
-    locationValidSlices := [tSlice]
+    sliceLocationValidity := [(tSlice, true)]
     ciotHcNegotiated := true
     integrityMaxDataRate := 100
     supportsPmContainer := true
@@ -273,5 +273,42 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
     | some info => info.redundancy == {} && info.qosProfiles.all (!·.redundantTransmission)
     | none => false
   | _ => false
+
+-- A slice marked not valid at the location is not triggered, one without information is.
+#guard !pduEstUeCanTrigger { tUe with sliceLocationValidity := [(tSlice, false)] }
+  none (some tSlice)
+#guard pduEstUeCanTrigger { tUe with sliceLocationValidity := [] } none (some tSlice)
+
+private def tPcfReq : PduEstPcfReq := { pcfId := "pcf", snssai := tSlice, dnn := tDnn }
+
+-- No PS Data Off status from the UE: none is forwarded.
+#guard ({} : PduEstPcoUe).psDataOff == none
+
+-- The UDM need not query the UDR nor subscribe there.
+#guard (pduEstUdmGetSmData {} "imsi" tDnn tSlice "20801" true false false).udrQueried == []
+#guard (pduEstUdmGetSmData {} "imsi" tDnn tSlice "20801" true true false).udrSubscriptions == []
+
+-- ON-SNPN information is added to the request only in an ON-SNPN.
+#guard (pduEstPcfReqOnSnpn true tPcfReq (some "msisdn") ["pvs"] true).onboardingIndication
+#guard pduEstPcfReqOnSnpn false tPcfReq (some "msisdn") ["pvs"] true == tPcfReq
+
+-- The PCF may notify or not.
+#guard pduEstPcfUrspNotify { tPcfReq with urspReport := some {} } false == none
+
+-- The AMF may provide the Disaster Roaming service indication or not.
+#guard (pduEstAmfMayProvideDisasterRoaming { tAmf with disasterRoaming := true } true tN11).disasterRoaming
+#guard !(pduEstAmfMayProvideDisasterRoaming { tAmf with disasterRoaming := true } false tN11).disasterRoaming
+
+-- The SMF may modify the SM Policy Association or not, and only reports the triggers that were set.
+#guard pduEstSmfPolicyModification true [.ueIpAllocated] [.ueIpAllocated, .urspConnectionCapabilities]
+  == some { metTriggers := [.ueIpAllocated] }
+#guard pduEstSmfPolicyModification false [.ueIpAllocated] [.ueIpAllocated] == none
+
+-- L4S marking and the Event Exposure information are added to the N4 request only when they apply.
+#guard (pduEstSmfN4L4sRequest true [1] { pduId := 1 }).l4sEcnMarkingQfis == [1]
+#guard pduEstSmfN4L4sRequest false [1] { pduId := 1 } == { pduId := 1 }
+#guard (pduEstSmfN4EventExposureRequest { upfId := "upf", supportsEventExposure := true } tDnn tSlice
+  { pduId := 1 }).snssai == some tSlice
+#guard pduEstSmfN4EventExposureRequest { upfId := "upf" } tDnn tSlice { pduId := 1 } == { pduId := 1 }
 
 end FiveGLean.TS23502

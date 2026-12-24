@@ -257,7 +257,8 @@ structure PduEstPortMgmtContainer where
 /-- Protocol Configuration Options (PCO) populated by the UE. -/
 structure PduEstPcoUe where
   pcscfRequested : Bool := false
-  psDataOff : Bool := false
+  /-- 3GPP PS Data Off status, `none` when the UE sends none. -/
+  psDataOff : Option Bool := none
   rdsSupported : Bool := false
   ecsAddressViaNas : Bool := false
   edcSupported : Bool := false
@@ -294,7 +295,9 @@ structure PduEstUeContext where
   altMappings : List PduEstAltMapping := []
   ladnDnns : List PduEstDnn := []
   inLadnArea : List PduEstDnn := []
-  locationValidSlices : List PduEstSNssai := []
+  /-- S-NSSAI location availability information: for each S-NSSAI that has some, whether it is
+  valid at the UE's location. -/
+  sliceLocationValidity : List (PduEstSNssai × Bool) := []
   ciotHcNegotiated : Bool := false
   integrityMaxDataRate : Nat := 0
   supportsPmContainer : Bool := false
@@ -329,7 +332,8 @@ structure PduEstUeIntent where
   redundancy : PduEstRedundancyParams := {}
   urspReportRequested : Bool := false
   urspReport : Option PduEstUrspReport := none
-  psDataOff : Bool := false
+  /-- 3GPP PS Data Off status, `none` when the UE sends none. -/
+  psDataOff : Option Bool := none
   rdsSupported : Bool := false
   numberOfPacketFilters : Nat := 0
   deriving DecidableEq, Repr
@@ -385,7 +389,7 @@ def pduEstUeCanTrigger (ue : PduEstUeContext) (dnn : Option PduEstDnn)
     | some d => !(ue.ladnDnns.contains d) || ue.inLadnArea.contains d
     | none => true
   let locOk := match snssai with
-    | some s => ue.locationValidSlices.isEmpty || ue.locationValidSlices.contains s
+    | some s => ((ue.sliceLocationValidity.find? (·.1 == s)).map (·.2)).getD true
     | none => true
   ladnOk && locOk
 
@@ -970,8 +974,15 @@ def pduEstAmfGeoSatId (amf : PduEstAmfContext) : Option Nat :=
 def pduEstAmfDisasterRoaming (amf : PduEstAmfContext) : Bool :=
   amf.disasterRoaming
 
+/-- The AMF may provide (`provides`) the Disaster Roaming service indication to the SMF in its
+request, for a UE in Disaster Roaming service. -/
+@[req "REQ-23502-4.3.2.2.1-035"]
+def pduEstAmfMayProvideDisasterRoaming (amf : PduEstAmfContext) (provides : Bool)
+    (n11 : PduEstN11Request) : PduEstN11Request :=
+  { n11 with disasterRoaming := provides && amf.disasterRoaming }
+
 /-- AMF step function covering steps 2 and 3 of clause 4.3.2.2.1. -/
-@[req "REQ-23502-4.3.2.2.1-028" "REQ-23502-4.3.2.2.1-035"]
+@[req "REQ-23502-4.3.2.2.1-028"]
 def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
     PduEstAmfDecision :=
   let req := encap.nasRequest
@@ -1098,16 +1109,19 @@ structure PduEstUdmState where
   uecmRegistrations : List PduEstUdmReg := []
   deriving DecidableEq, Repr
 
-/-- UDM handles `Nudm_SDM_Get` / `Nudm_SDM_Subscribe` by optionally querying and subscribing
-to UDR (step 4). -/
+/-- UDM handles `Nudm_SDM_Get` / `Nudm_SDM_Subscribe` (step 4). It may get the data from the UDR
+with `Nudr_DM_Query` (`queryUdr`) and may subscribe there for its changes (`subscribeUdr`);
+`subscribe` is the SMF's own subscription at the UDM. -/
 @[req "REQ-23502-4.3.2.2.1-036"]
 def pduEstUdmGetSmData (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
-    (hplmnSNssai : PduEstSNssai) (servingPlmn : PduEstPlmnId) (subscribe : Bool) :
-    PduEstUdmState :=
+    (hplmnSNssai : PduEstSNssai) (servingPlmn : PduEstPlmnId)
+    (subscribe queryUdr subscribeUdr : Bool) : PduEstUdmState :=
   let key := (supi, dnn, hplmnSNssai)
   { udm with
-    udrQueried := (supi, dnn, hplmnSNssai, servingPlmn) :: udm.udrQueried
-    udrSubscriptions := if subscribe then key :: udm.udrSubscriptions else udm.udrSubscriptions
+    udrQueried :=
+      if queryUdr then (supi, dnn, hplmnSNssai, servingPlmn) :: udm.udrQueried else udm.udrQueried
+    udrSubscriptions :=
+      if subscribeUdr then key :: udm.udrSubscriptions else udm.udrSubscriptions
     sdmSubscriptions := if subscribe then key :: udm.sdmSubscriptions else udm.sdmSubscriptions }
 
 /-- UDM optionally provides Slice Usage Policy for a non-roaming subscriber whose S-NSSAI is
@@ -1203,12 +1217,14 @@ structure PduEstPcfReq where
   urspReport : Option PduEstUrspReport := none
   deriving DecidableEq, Repr
 
-/-- Include GPSI, PVS addresses and Onboarding Indication when available in the ON-SNPN case. -/
+/-- In an ON-SNPN the SMF includes in the request to the PCF the GPSI, the PVS addresses and the
+Onboarding Indication that are available to it. -/
 @[req "REQ-23502-4.3.2.2.1-048"]
-def pduEstPcfReqOnSnpn (isOnSnpn : Bool) (gpsi : Option PduEstGpsi)
-    (pvsAddresses : List String) (onboarding : Bool) :
-    Option PduEstGpsi × List String × Bool :=
-  if isOnSnpn then (gpsi, pvsAddresses, onboarding) else (none, [], false)
+def pduEstPcfReqOnSnpn (isOnSnpn : Bool) (req : PduEstPcfReq) (gpsi : Option PduEstGpsi)
+    (pvsAddresses : List String) (onboarding : Bool) : PduEstPcfReq :=
+  if isOnSnpn then
+    { req with gpsi := gpsi, pvsAddresses := pvsAddresses, onboardingIndication := onboarding }
+  else req
 
 /-- Default PCC rule returned by PCF. -/
 structure PduEstPccRule where
@@ -1347,11 +1363,19 @@ def pduEstPcfProvidePolicy (held : PduEstSmPolicy) (sessionPolicy : Option PduEs
     pccRules := pccRules.getD held.pccRules,
     triggers := triggers.getD held.triggers }
 
-/-- The information that the SMF provides in an SMF initiated SM Policy Association
-Modification: the met conditions for which the PCF set a Policy Control Request Trigger. -/
+/-- `Npcf_SMPolicyControl_Update` request from the SMF to the PCF, the SMF initiated SM Policy
+Association Modification of clause 4.16.5.1. -/
+structure PduEstSmPolicyUpdateReq where
+  metTriggers : List PduEstPcrt
+  deriving DecidableEq, Repr
+
+/-- The SMF may perform (`performs`) an SMF initiated SM Policy Association Modification to tell the
+PCF which of the Policy Control Request Trigger conditions that the PCF set have been met. -/
 @[req "REQ-23502-4.3.2.2.1-058"]
-def pduEstSmfModificationReport (subscribed met : List PduEstPcrt) : List PduEstPcrt :=
-  met.filter (fun t => subscribed.contains t)
+def pduEstSmfPolicyModification (performs : Bool) (set met : List PduEstPcrt) :
+    Option PduEstSmPolicyUpdateReq :=
+  let report := met.filter (fun t => set.contains t)
+  if performs && !report.isEmpty then some { metTriggers := report } else none
 
 /-- `Npcf_PolicyAuthorization_Notify` from the PCF for the PDU Session to the PCF for the UE. -/
 structure PduEstUrspNotify where
@@ -1360,12 +1384,15 @@ structure PduEstUrspNotify where
   snssai : PduEstSNssai
   deriving DecidableEq, Repr
 
-/-- The PCF for the session notifies the PCF for the UE of the URSP rule enforcement together
-with the parameters of the PDU Session that the application is associated with. -/
+/-- The PCF for the session may notify (`notifies`) the PCF for the UE of the URSP rule
+enforcement together with the parameters of the PDU Session that the application is associated
+with. -/
 @[req "REQ-23502-4.3.2.2.1-051"]
-def pduEstPcfUrspNotify (req : PduEstPcfReq) : Option PduEstUrspNotify :=
-  req.urspReport.map fun r =>
-    { connectionCapabilities := r.connectionCapabilities, dnn := req.dnn, snssai := req.snssai }
+def pduEstPcfUrspNotify (req : PduEstPcfReq) (notifies : Bool) : Option PduEstUrspNotify :=
+  if notifies then
+    req.urspReport.map fun r =>
+      { connectionCapabilities := r.connectionCapabilities, dnn := req.dnn, snssai := req.snssai }
+  else none
 
 /-! ## Step 10 & 16: UPF state and N4 Session Establishment/Modification -/
 
@@ -1396,16 +1423,24 @@ def pduEstBhSmfN4Info (pduId : PduEstPduId) (networkInstance : Option String)
     (dnn : PduEstDnn) (snssai : PduEstSNssai) : PduEstN4Req :=
   { pduId := pduId, networkInstance := networkInstance, dnn := some dnn, snssai := some snssai }
 
-/-- Include QoS-flow level ECN marking for L4S indicators in N4 when enabled by the SMF. -/
-@[req "REQ-23502-4.3.2.2.1-064"]
+/-- The QoS Flows for which the SMF sets the ECN marking for L4S indicator. -/
 def pduEstSmfN4L4s (enableL4s : Bool) (rules : List PduEstPccRule) : List PduEstQfi :=
   if enableL4s then rules.map (·.qfi) else []
 
-/-- Include DNN and S-NSSAI in N4 when the selected PSA UPF supports `Nupf_EventExposure`. -/
+/-- When the SMF decides to enable ECN marking for L4S by the PSA UPF for the QoS Flows `flows`,
+its N4 request to the PSA UPF carries the QoS Flow level ECN marking for L4S indicator for them. -/
+@[req "REQ-23502-4.3.2.2.1-064"]
+def pduEstSmfN4L4sRequest (enableL4s : Bool) (flows : List PduEstQfi) (req : PduEstN4Req) :
+    PduEstN4Req :=
+  if enableL4s then { req with l4sEcnMarkingQfis := flows } else req
+
+/-- If the selected PSA UPF supports the `Nupf_EventExposure` service, the SMF includes the DNN and
+the S-NSSAI in the N4 Session Establishment Request to it. -/
 @[req "REQ-23502-4.3.2.2.1-065"]
-def pduEstSmfN4EventExposure (supportsEventExposure : Bool) (dnn : PduEstDnn)
-    (snssai : PduEstSNssai) : Option PduEstDnn × Option PduEstSNssai :=
-  if supportsEventExposure then (some dnn, some snssai) else (none, none)
+def pduEstSmfN4EventExposureRequest (psaUpf : PduEstUpfProfile) (dnn : PduEstDnn)
+    (snssai : PduEstSNssai) (req : PduEstN4Req) : PduEstN4Req :=
+  if psaUpf.supportsEventExposure then { req with dnn := some dnn, snssai := some snssai }
+  else req
 
 /-- The N4 Session Establishment Request of the SMF: the Serving PLMN Rate Control parameters
 when the Serving PLMN enforces it, the QoS Flows marked for L4S, and the network instance, DNN
@@ -1957,7 +1992,7 @@ def pduEstSmfPcfReq (pcfId : PduEstNfId) (n11 : PduEstN11Request) : PduEstPcfReq
     snssai := n11.slices.serving
     altSNssai := n11.slices.alternative
     dnn := n11.selectedDnn
-    dataOffStatus := some n11.ueReq.pco.psDataOff
+    dataOffStatus := n11.ueReq.pco.psDataOff
     srtpMuxFilterSupport := n11.ueReq.srtpMuxFilterSupport
     gpsi := n11.gpsi
     urspReport := n11.ueReq.urspReport }

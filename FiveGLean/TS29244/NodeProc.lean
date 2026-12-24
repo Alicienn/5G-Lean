@@ -437,7 +437,7 @@ def nextOciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
 
 /-- Update the UP function's full node-level OCI state. Increments the Overload
 Control Sequence Number if and only if the OCI content changed. -/
-@[req "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.4.2.1-001" "REQ-29244-6.2.4.3.2.1-003"]
+@[req "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.3.2.1-003"]
 def publishOci (current : Option OverloadControlInfo) (validityPeriod reductionMetric : Nat)
     (explicitNodeIdScope : Option NodeId := none) (newExt : List ExtParam := [])
     (genTime : Option Nat := none) : OverloadControlInfo :=
@@ -574,13 +574,15 @@ def deriveMessagePriority (isEmergencyOrEmps : Bool) (arps : List Nat)
     (defaultPriority : Nat) : Nat :=
   if isEmergencyOrEmps then 0 else min 15 (highestArpPriority arps defaultPriority)
 
-/-- Set header priority on an outgoing message according to operator policy. -/
+/-- The message priority that is set or used in PFCP signalling: none unless operator policy
+enables message priority. -/
 @[req "REQ-29244-6.2.4.5.2-002"]
+def signalledPriority (cfg : NodeConfig) (priority : Option Nat) : Option Nat :=
+  if cfg.useMessagePriority then priority else none
+
+/-- Set header priority on an outgoing message according to operator policy. -/
 def applyOutgoingPriority (cfg : NodeConfig) (derivedPriority : Nat) (h : Header) : Header :=
-  if cfg.useMessagePriority then
-    { h with priority := some (min 15 derivedPriority) }
-  else
-    { h with priority := none }
+  { h with priority := signalledPriority cfg (some (min 15 derivedPriority)) }
 
 /-- Mirror the Request's header priority onto the matching Response message. -/
 @[req "REQ-29244-6.2.4.5.2-006"]
@@ -588,13 +590,13 @@ def responsePriority (reqHeader : Header) (respHeader : Header) : Header :=
   { respHeader with priority := reqHeader.priority }
 
 /-- Determine the effective priority of an incoming PFCP message using the
-PFCP header priority field (clause 7.2.2.3).
+PFCP header priority field (clause 7.2.2.3), when operator policy uses message priority.
 Requests without header priority get `cfg.defaultPriority`; Responses without
 header priority inherit `originalReqPriority`. -/
 @[req "REQ-29244-6.2.4.5.2-007" "REQ-29244-6.2.4.5.2-008"]
 def effectivePriority (cfg : NodeConfig) (isRequest : Bool) (h : Header)
     (originalReqPriority : Option Nat := none) : Nat :=
-  match h.priority with
+  match signalledPriority cfg h.priority with
   | some p => p
   | none =>
     if isRequest then cfg.defaultPriority
@@ -829,11 +831,11 @@ structure PfdMgmtResponse where
   acceptedAppIds : List AppId := []
   deriving DecidableEq, Repr
 
-/-- Check that a UP function sets the `PFDM` feature flag whenever it supports
-the PFD Management procedure. -/
+/-- A UP function sets the `PFDM` feature flag when it supports the PFD Management
+procedure. -/
 @[req "REQ-29244-6.2.5.1-002"]
-def validUpFeaturesForPfdm (supportsPfdm : Bool) (feats : UpFeatures) : Bool :=
-  !supportsPfdm || feats.pfdm
+def setPfdmFeature (supportsPfdm : Bool) (feats : UpFeatures) : UpFeatures :=
+  { feats with pfdm := supportsPfdm }
 
 /-- Whether the PFD table holds at least one PFD for an application. -/
 def hasPfds (table : List (AppId × List PfdEntry)) (aid : AppId) : Bool :=
@@ -888,7 +890,7 @@ def handlePfdRequest (table : List (AppId × List PfdEntry))
       let stops := detectAppStops reportedActiveApps table table'
       (table', { cause := .requestAccepted, acceptedAppIds := entries.map (·.appId) }, stops)
     | firstBad :: _ =>
-      if upSupportsPapfd && cpSupportsPapfd then
+      if upSupportsPapfd && cpSupportsPapfd && !valid.isEmpty then
         let table' := applyAppPfds table valid
         let stops := detectAppStops reportedActiveApps table table'
         (table',
@@ -903,7 +905,7 @@ def handlePfdRequest (table : List (AppId × List PfdEntry))
           [])
 
 /-- CP function tracking of requested vs confirmed provisioned PFDs. -/
-@[req "REQ-29244-6.2.5.2-002" "REQ-29244-6.2.5.2-003"]
+@[req "REQ-29244-6.2.5.2-002"]
 def handlePfdResponse (provisioned : List (AppId × List PfdEntry))
     (req : PfdMgmtRequest) (resp : PfdMgmtResponse) : List (AppId × List PfdEntry) :=
   match resp.cause with
@@ -915,6 +917,32 @@ def handlePfdResponse (provisioned : List (AppId × List PfdEntry))
     let accepted := req.appPfds.filter (fun a => resp.acceptedAppIds.contains a.appId)
     applyAppPfds provisioned accepted
   | .errorInvalid _ => provisioned
+
+/-- What a CP function records about the PFDs it provisions. -/
+structure CpPfdState where
+  /-- PFDs known to be installed, per Application Identifier. -/
+  provisioned : List (AppId × List PfdEntry) := []
+  /-- Applications whose PFDs a UP function could not install. -/
+  failed : List AppId := []
+  /-- Applications reported in the error log. -/
+  errorLog : List AppId := []
+  deriving DecidableEq, Repr
+
+/-- CP function handling of a PFD Management Response, keeping and logging the applications
+that a partial acceptance reports as failed. -/
+def handlePfdResponseAtCp (s : CpPfdState) (req : PfdMgmtRequest) (resp : PfdMgmtResponse) :
+    CpPfdState :=
+  let failedNow :=
+    if resp.cause = .requestPartiallyAccepted then resp.failedAppIds else []
+  { provisioned := handlePfdResponse s.provisioned req resp
+    failed := s.failed ++ failedNow
+    errorLog := s.errorLog ++ failedNow }
+
+/-- The applications whose PFDs the CP function provisions to a UP function: the ones that
+failed elsewhere are left out for a UP function without the PAPFD feature. -/
+def pfdsForUpFunction (failed : List AppId) (upPapfd : Bool) (apps : List AppPfds) :
+    List AppPfds :=
+  apps.filter fun a => upPapfd || !failed.contains a.appId
 
 /-! ## Association table, heartbeat, and node state machines -/
 
@@ -1109,7 +1137,8 @@ def provideLci (s : PfcpNodeState) (support : PeerSupport) (policy : InclusionPo
 
 /-- The same for the overload control information. The inclusion policy of the sender may be
 periodic or a combination of approaches. -/
-@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.3-005" "REQ-29244-6.2.4.3.3-006"]
+@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.3-005" "REQ-29244-6.2.4.3.3-006"
+  "REQ-29244-6.2.4.4.2.1-001"]
 def provideOci (s : PfcpNodeState) (support : PeerSupport) (policy : InclusionPolicy)
     (provided : List (NodeId × SeqNum)) (peer : NodeId) (tick msgType : Nat)
     (msg : PiggybackInfo) : PiggybackInfo × List (NodeId × SeqNum) :=
@@ -1121,23 +1150,32 @@ def provideOci (s : PfcpNodeState) (support : PeerSupport) (policy : InclusionPo
         assocSet provided peer oci.seqNum)
     else (msg, provided)
 
+/-- A sequence number lower than the stored one by more than half of its 32-bit range
+(clause 8.2.33) has rolled over. -/
+def seqRolledOver (stored incoming : SeqNum) : Bool := decide (stored - incoming > 2 ^ 31)
+
 /-- Process piggybacked Load Control Information received in any extended PFCP message. -/
 @[req "REQ-29244-6.2.3.3.3-008"]
-def handlePiggybackLci (s : PfcpNodeState) (peer : NodeId) (pb : PiggybackInfo)
-    (allowReset : Bool := false) : PfcpNodeState :=
+def handlePiggybackLci (s : PfcpNodeState) (peer : NodeId) (pb : PiggybackInfo) :
+    PfcpNodeState :=
   match pb.lci with
   | none => s
-  | some lci => { s with lciTable := recvLci s.lciTable peer lci allowReset }
+  | some lci =>
+    let reset := (assocLookup s.lciTable peer).any fun prev =>
+      seqRolledOver prev.seqNum lci.seqNum
+    { s with lciTable := recvLci s.lciTable peer lci reset }
 
 /-- Process piggybacked Overload Control Information received in any extended PFCP message. -/
 @[req "REQ-29244-6.2.4.3.3-008"]
 def handlePiggybackOci (s : PfcpNodeState) (sessionUpEntityIp : EntityAddr)
-    (pb : PiggybackInfo) (now : Nat) (allowReset : Bool := false) : PfcpNodeState :=
+    (pb : PiggybackInfo) (now : Nat) : PfcpNodeState :=
   match pb.oci with
   | none => s
   | some oci =>
     let key := ociTargetKey sessionUpEntityIp oci.explicitNodeIdScope
-    { s with ociTable := recvOci s.ociTable key oci now allowReset }
+    let reset := (assocLookup s.ociTable key).any fun prev =>
+      seqRolledOver prev.info.seqNum oci.seqNum
+    { s with ociTable := recvOci s.ociTable key oci now reset }
 
 /-- Look up provisioned PFDs for `appId` regardless of which CP function
 established a given PFCP session (global UP-wide scope). -/
@@ -1323,7 +1361,6 @@ theorem recvLci_ignores_stale (table : List (NodeId × LoadControlInfo)) (peer :
   simp [recvLci, hprev, hnot]
 
 /-- `recvLci` accepts a lower LCSN when rollover or restart reset is signalled. -/
-@[req "REQ-29244-6.2.3.3.2.1-009"]
 theorem recvLci_accepts_reset (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
     (inc : LoadControlInfo) :
     assocLookup (recvLci table peer inc true) peer = some inc := by
@@ -1422,7 +1459,6 @@ theorem recvOci_restarts_timer (table : List (OciTargetKey × StoredOci))
   simp [recvOci, hprev, hgt, hc, assocLookup_set_self]
 
 /-- `recvOci` accepts a lower OCSN on rollover or restart reset. -/
-@[req "REQ-29244-6.2.4.3.2.1-011"]
 theorem recvOci_accepts_reset (table : List (OciTargetKey × StoredOci))
     (key : OciTargetKey) (inc : OverloadControlInfo) (now : Nat) :
     assocLookup (recvOci table key inc now true) key =
@@ -1457,14 +1493,14 @@ theorem lossDropCount_ten_percent : lossDropCount 100 10 = 10 := by
 theorem effectivePriority_request_default (cfg : NodeConfig) (h : Header)
     (hp : h.priority = none) :
     effectivePriority cfg true h = cfg.defaultPriority := by
-  simp [effectivePriority, hp]
+  simp [effectivePriority, signalledPriority, hp]
 
 /-- Incoming Response without header priority inherits the Request's priority. -/
 @[req "REQ-29244-6.2.4.5.2-008"]
 theorem effectivePriority_response_inherits (cfg : NodeConfig) (h : Header)
     (reqPrio : Nat) (hp : h.priority = none) :
     effectivePriority cfg false h (some reqPrio) = reqPrio := by
-  simp [effectivePriority, hp]
+  simp [effectivePriority, signalledPriority, hp]
 
 /-- PFDs are shared across all CP functions because lookup ignores `cpNodeId`. -/
 @[req "REQ-29244-6.2.5.1-004"]
@@ -1494,24 +1530,26 @@ theorem handlePfdRequest_no_papfd_atomic (table : List (AppId × List PfdEntry))
     have hb : (partitionAppPfds val (x :: xs)).2 = bad :: restBad := by simpa [he] using hbad
     simp [hb, hnopapfd]
 
-/-- With mutual PAPFD support, a partially failing PFD Management Request
-returns `requestPartiallyAccepted` with the valid App IDs accepted and invalid
-App IDs reported as failed. -/
+/-- With mutual PAPFD support, a partially failing PFD Management Request stores the valid
+entries and returns `requestPartiallyAccepted` with the invalid App IDs reported as failed. -/
 @[req "REQ-29244-6.2.5.3-004"]
 theorem handlePfdRequest_papfd_partial (table : List (AppId × List PfdEntry))
     (active : List AppId) (val : AppPfds → Bool)
-    (req : PfdMgmtRequest) (bad : AppPfds) (restBad : List AppPfds)
+    (req : PfdMgmtRequest) (good bad : AppPfds) (restGood restBad : List AppPfds)
     (hne : req.appPfds ≠ [])
+    (hgood : (partitionAppPfds val req.appPfds).1 = good :: restGood)
     (hbad : (partitionAppPfds val req.appPfds).2 = bad :: restBad) :
-    let (_, resp, _) := handlePfdRequest table active true true val req
-    resp.cause = .requestPartiallyAccepted ∧
+    let (table', resp, _) := handlePfdRequest table active true true val req
+    table' = applyAppPfds table (good :: restGood) ∧
+      resp.cause = .requestPartiallyAccepted ∧
       resp.failedAppIds = (bad :: restBad).map (·.appId) := by
   unfold handlePfdRequest
   cases he : req.appPfds with
   | nil => exact absurd he hne
   | cons x xs =>
+    have hg : (partitionAppPfds val (x :: xs)).1 = good :: restGood := by simpa [he] using hgood
     have hb : (partitionAppPfds val (x :: xs)).2 = bad :: restBad := by simpa [he] using hbad
-    simp [hb]
+    simp [hg, hb]
 
 /-- Load control and overload control activation flags are independent. -/
 theorem nodeConfig_lc_oc_independent (lc oc : Bool) :
@@ -1553,5 +1591,83 @@ theorem handlePfdResponse_error_keeps_table (prov : List (AppId × List PfdEntry
     (hc : resp.cause = .errorInvalid bad) :
     handlePfdResponse prov req resp = prov := by
   simp [handlePfdResponse, hc]
+
+/-- On a partial acceptance the CP function records only the accepted PFDs as installed,
+stores and logs the failed applications, and does not provision them to a UP function
+without the PAPFD feature. -/
+@[req "REQ-29244-6.2.5.2-003" "REQ-29244-5.42-004"]
+theorem handlePfdResponseAtCp_partial (s : CpPfdState) (req : PfdMgmtRequest)
+    (resp : PfdMgmtResponse) (hc : resp.cause = .requestPartiallyAccepted) :
+    let s' := handlePfdResponseAtCp s req resp
+    s'.provisioned = applyAppPfds s.provisioned
+        (req.appPfds.filter fun a => resp.acceptedAppIds.contains a.appId) ∧
+      s'.failed = s.failed ++ resp.failedAppIds ∧
+      s'.errorLog = s.errorLog ++ resp.failedAppIds ∧
+      ∀ apps a, a ∈ pfdsForUpFunction s'.failed false apps → a.appId ∉ resp.failedAppIds := by
+  refine ⟨by simp [handlePfdResponseAtCp, handlePfdResponse, hc],
+    by simp [handlePfdResponseAtCp, hc], by simp [handlePfdResponseAtCp, hc], ?_⟩
+  intro apps a ha hf
+  simp only [pfdsForUpFunction, List.mem_filter, Bool.false_or] at ha
+  simp [handlePfdResponseAtCp, hc, hf] at ha
+
+/-- A table filtered of every entry of key `k` no longer holds `k`. -/
+theorem assocLookup_filter_dropped {K V : Type} [BEq K] [LawfulBEq K]
+    (m : List (K × V)) (p : K × V → Bool) (k : K) (h : ∀ v, p (k, v) = false) :
+    assocLookup (m.filter p) k = none := by
+  induction m with
+  | nil => rfl
+  | cons hd tl ih =>
+    obtain ⟨k', v'⟩ := hd
+    by_cases hk : k = k'
+    · subst hk; simp [h v', ih]
+    · rw [List.filter_cons]; split <;> simp [assocLookup, hk, ih]
+
+/-- A lower LCSN is received and taken after a roll-over of the peer's counter, and after a
+restart of the peer has made the receiver forget what it stored. -/
+@[req "REQ-29244-6.2.3.3.2.1-009"]
+theorem handlePiggybackLci_accepts_reset (s : PfcpNodeState) (peer : NodeId)
+    (prev inc : LoadControlInfo) (entities : List EntityAddr) :
+    (assocLookup s.lciTable peer = some prev → prev.seqNum - inc.seqNum > 2 ^ 31 →
+      assocLookup (handlePiggybackLci s peer { lci := some inc }).lciTable peer = some inc) ∧
+    assocLookup (handlePiggybackLci (s.forgetControlInfo peer entities) peer
+      { lci := some inc }).lciTable peer = some inc := by
+  constructor
+  · intro hprev hroll
+    have hr : seqRolledOver prev.seqNum inc.seqNum = true := decide_eq_true hroll
+    simp [handlePiggybackLci, recvLci, hprev, hr, assocLookup_set_self]
+  · have hnone : assocLookup (s.forgetControlInfo peer entities).lciTable peer = none :=
+      assocLookup_filter_dropped _ _ _ (fun _ => by simp)
+    simp [handlePiggybackLci, recvLci, hnone, assocLookup_set_self]
+
+/-- A lower OCSN is received and taken after a roll-over of the peer's counter, and after a
+restart of the peer has made the receiver forget what it stored. -/
+@[req "REQ-29244-6.2.4.3.2.1-011"]
+theorem handlePiggybackOci_accepts_reset (s : PfcpNodeState) (ip : EntityAddr)
+    (prev : StoredOci) (inc : OverloadControlInfo) (now : Nat) (peer : NodeId)
+    (entities : List EntityAddr) (key : OciTargetKey)
+    (hkey : key = ociTargetKey ip inc.explicitNodeIdScope) :
+    (assocLookup s.ociTable key = some prev → prev.info.seqNum - inc.seqNum > 2 ^ 31 →
+      assocLookup (handlePiggybackOci s ip { oci := some inc } now).ociTable key =
+        some { info := inc, expiresAt := now + inc.validityPeriod }) ∧
+    (key = .byNode peer ∨ (∃ e ∈ entities, key = .byEntity e) →
+      assocLookup (handlePiggybackOci (s.forgetControlInfo peer entities) ip
+        { oci := some inc } now).ociTable key =
+        some { info := inc, expiresAt := now + inc.validityPeriod }) := by
+  subst hkey
+  constructor
+  · intro hprev hroll
+    have hr : seqRolledOver prev.info.seqNum inc.seqNum = true := decide_eq_true hroll
+    simp [handlePiggybackOci, recvOci, hprev, hr, assocLookup_set_self]
+  · intro hdrop
+    have hnone : assocLookup (s.forgetControlInfo peer entities).ociTable
+        (ociTargetKey ip inc.explicitNodeIdScope) = none := by
+      apply assocLookup_filter_dropped
+      intro _
+      rcases hdrop with h | ⟨e, he, h⟩
+      · simp [h]
+      · simp only [h, Bool.and_eq_false_imp, Bool.not_eq_false', List.any_eq_true]
+        intro _
+        exact ⟨e, he, by simp⟩
+    simp [handlePiggybackOci, recvOci, hnone, assocLookup_set_self]
 
 end FiveGLean.TS29244
