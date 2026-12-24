@@ -280,8 +280,8 @@ structure ReducedMimoFr22 where
 
 /-- The FR2-2 MIMO layer preference of an overheating report for the SCG. -/
 @[req "REQ-38331-5.7.4.3-063" "REQ-38331-5.7.4.3-064" "REQ-38331-5.7.4.3-065"]
-def fr22Layers (preferred : Option (Nat × Nat)) : Option ReducedMimoFr22 :=
-  preferred.map fun p => ⟨p.1, p.2⟩
+def fr22Layers (initiated : Bool) (preferred : Option (Nat × Nat)) : Option ReducedMimoFr22 :=
+  if initiated then preferred.map fun p => ⟨p.1, p.2⟩ else none
 
 /-! ## Sidelink remainder (5.8.9) -/
 
