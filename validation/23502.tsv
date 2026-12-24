@@ -5478,3 +5478,28 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-024	FiveGLean.TS23502.smfMay
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-025	FiveGLean.TS23502.smfMayChoose	9316a19ab54e095d	61a9f2d5f18037d9	0a9f9a5d5d7c7bd7	| .temporarilyRejected => true
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-062	FiveGLean.TS23502.ueOnPaging	e425e1c461d7715a	eecd43a93c1d572d	8101381b92567c33	(if ciotSuspended then .connectionResume else .serviceRequest .threeGpp false)
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-065	FiveGLean.TS23502.ueOnPaging	57a3c35d5ddd0350	eecd43a93c1d572d	8101381b92567c33	.stopBackoffThenServiceRequest .nonThreeGpp
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-001	FiveGLean.TS23502.PduEstProcedureKind	7fd995718b58aaf5	8d7e77d0ed4f5ce5	063c53b7ad1ac631	| ueInitiated
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-002	FiveGLean.TS23502.PduEstProcedureKind	6f008722fb844da7	8d7e77d0ed4f5ce5	063c53b7ad1ac631	| ueInitiated
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-003	FiveGLean.TS23502.PduEstProcedureKind	30e820bf1a596b4b	8d7e77d0ed4f5ce5	063c53b7ad1ac631	| handoverBetween3gppAndNon3gpp
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-004	FiveGLean.TS23502.PduEstProcedureKind	c31041dc6528138a	8d7e77d0ed4f5ce5	063c53b7ad1ac631	| handoverFromEpsTo5gs
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-005	FiveGLean.TS23502.PduEstProcedureKind.isNetworkTriggered	48496879e22099b8	ca3f599aeff83fb2	5974faf997dd4e73	| .networkTriggered => true
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-007	FiveGLean.TS23502.PduEstDeviceTrigger	15e63b84601cb6f4	6c7d47aa26b8f277	7fd1208e7230fb87	targetAppId : String
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-008	FiveGLean.TS23502.pduEstTriggerUe	e5bb7858f0b2ea35	62ef8ea2696013b8	2b942e6488d523ef	if installedApps.contains trigger.targetAppId then
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.1-009	FiveGLean.TS23502.PduEstAccessMode	9478ffdb560df13b	04402b816952c6ac	f6e547cd578f8075	the multi access case also allows no 3GPP or no non-3GPP access
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.1-010	FiveGLean.TS23502.pduEstAccessModeAllowed	7fb0f204ecc341c9	bb18f67992f37f47	ae0dfff4e2fc6c07	| .multiAccess _ _ => atsssCapable
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-004	FiveGLean.TS23502.PduEstHeaderCompCfg	f79e18d7aea47bff	f31192461295b8d6	7123bc9c91bc2717	contextParams : Option (List Nat) := none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-019	FiveGLean.TS23502.PduEstPortMgmtContainer	25c122078cea583b	478a9f18789d995a	e8b4f76fff921b27	deploymentCaps : List Nat := []
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.2.1-015	FiveGLean.TS23502.PduEstPcoUe	41434720c54fb71c	0e79e8ab40b623db	997732d468f29e4a	a link on a record: the UE's choice to indicate is not stated
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.2.1-018	FiveGLean.TS23502.PduEstPcoUe	92c4fe5c7fa8e177	0e79e8ab40b623db	997732d468f29e4a	a link on a record: the UE's choice to indicate is not stated
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.2.1-017	FiveGLean.TS23502.PduEstRedundancyParams	ac6b28a267334f1a	e4f433156c416fea	420c75e3b3cbdcf9	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.2.1-005	FiveGLean.TS23502.PduEstN2Encap	7d08f35a57e4626e	12cbb31a06afe809	760c4e2f3c2513c0	a link on a record: nothing states that the AN fills these in
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-010	FiveGLean.TS23502.pduEstUeCanTrigger	bce2a366d476d813	a76685b645e28213	8e14fd535066ad83	!(ue.ladnDnns.contains d) || ue.inLadnArea.contains d
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-011	FiveGLean.TS23502.pduEstUeCanTrigger	fe16bb919213b80e	a76685b645e28213	8e14fd535066ad83	ue.locationValidSlices.contains s
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-001	FiveGLean.TS23502.pduEstUeReqType	d719e75c4cf67960	7ce5a62cf3e87713	d4ca4b23c871b65b	if intent.emergencyRequired && !ue.emergencySessionActive then .emergencyRequest
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-002	FiveGLean.TS23502.pduEstUeIntegrityRate	8832a4affb0893fc	69d928141c244378	af9f44314560774b	ue.integrityMaxDataRate
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-003	FiveGLean.TS23502.pduEstUeHeaderComp	9ba08a5f1fe459e1	c9d10d72b466ed6b	f5072b81ac129487	if ue.ciotHcNegotiated && pduType != .unstructured then hcCfg
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-009	FiveGLean.TS23502.pduEstUeOldPduId	449412140dfde6e8	b67d58266367ecdf	a856bdb580e332c7	if intent.forSscMode3 then intent.oldPduSessionId else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-012	FiveGLean.TS23502.pduEstUeBuildPco	a02555a5e0a698f7	e1bd9876d1394401	123a462445546917	pcscfRequested := intent.forIms && intent.pcscfDiscoveryCfg
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.2.2.1-015	FiveGLean.TS23502.pduEstUeBuildPco	41434720c54fb71c	e1bd9876d1394401	123a462445546917	the UE may indicate the support: the code always indicates it
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-016	FiveGLean.TS23502.pduEstUeBuildPco	8713f1c3aeb4549d	e1bd9876d1394401	123a462445546917	edcSupported := ue.hostsEdc
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.2.2.1-018	FiveGLean.TS23502.pduEstUeBuildPco	92c4fe5c7fa8e177	e1bd9876d1394401	123a462445546917	the UE may indicate the support: the code always indicates it

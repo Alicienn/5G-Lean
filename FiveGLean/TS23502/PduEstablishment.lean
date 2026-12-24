@@ -220,11 +220,17 @@ def pduEstTriggerUe (trigger : PduEstDeviceTrigger) (installedApps : List String
     none
 
 /-- Access association mode of a PDU session: single access or Multi-Access (MA PDU). -/
-@[req "REQ-23502-4.3.2.1-009"]
 inductive PduEstAccessMode where
   | singleAccess (access : Access)
   | multiAccess (threeGpp : Bool) (nonThreeGpp : Bool)
   deriving DecidableEq, Repr
+
+/-- A PDU Session is associated either with a single access type, or with one 3GPP access and one
+non-3GPP access at the same time. -/
+@[req "REQ-23502-4.3.2.1-009"]
+def pduEstAccessAssociationValid : PduEstAccessMode → Bool
+  | .singleAccess _ => true
+  | .multiAccess threeGpp nonThreeGpp => threeGpp && nonThreeGpp
 
 /-- A Multi-Access PDU session can only be requested by an ATSSS-capable UE. -/
 @[req "REQ-23502-4.3.2.1-010"]
@@ -249,7 +255,6 @@ structure PduEstPortMgmtContainer where
   deriving DecidableEq, Repr
 
 /-- Protocol Configuration Options (PCO) populated by the UE. -/
-@[req "REQ-23502-4.3.2.2.1-015" "REQ-23502-4.3.2.2.1-018"]
 structure PduEstPcoUe where
   pcscfRequested : Bool := false
   psDataOff : Bool := false
@@ -260,11 +265,17 @@ structure PduEstPcoUe where
   deriving DecidableEq, Repr
 
 /-- Redundancy sequence number (RSN) and PDU Session Pair ID for redundant sessions. -/
-@[req "REQ-23502-4.3.2.2.1-017"]
 structure PduEstRedundancyParams where
   pairId : Option Nat := none
   rsn : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- The UE may include a PDU Session Pair ID, an RSN, or both in the establishment request. -/
+@[req "REQ-23502-4.3.2.2.1-017"]
+def pduEstUeRedundancyChoice (pairId rsn : Option Nat) (includesPairId includesRsn : Bool) :
+    PduEstRedundancyParams :=
+  { pairId := if includesPairId then pairId else none
+    rsn := if includesRsn then rsn else none }
 
 /-- URSP rule enforcement report supplied by the UE. -/
 structure PduEstUrspReport where
@@ -349,12 +360,20 @@ structure PduEstUeRequest where
   deriving DecidableEq, Repr
 
 /-- AN encapsulation of the NAS request in an N2 message toward the AMF. -/
-@[req "REQ-23502-4.3.2.2.1-005"]
 structure PduEstN2Encap where
   nasRequest : PduEstUeRequest
   userLocationInfo : Option Nat
   accessType : Option Access
   deriving DecidableEq, Repr
+
+/-- The AN encapsulates the NAS message of the UE in an N2 message to the AMF, which should include
+the User Location Information and the Access Type Information. -/
+@[req "REQ-23502-4.3.2.2.1-005"]
+def pduEstAnEncapsulate (nasRequest : PduEstUeRequest) (userLocationInfo : Nat)
+    (accessType : Access) : PduEstN2Encap :=
+  { nasRequest := nasRequest
+    userLocationInfo := some userLocationInfo
+    accessType := some accessType }
 
 /-- Check whether the UE is permitted to trigger establishment for the requested DNN and
 S-NSSAI: blocks LADN outside its area of availability and S-NSSAIs invalid by location
@@ -423,8 +442,7 @@ def pduEstUeOldPduId (intent : PduEstUeIntent) : Option PduEstPduId :=
 
 /-- Build the UE Protocol Configuration Options (PCO) including P-CSCF discovery, ECS address
 via NAS support, EDC support, and EAS re-discovery support indicators. -/
-@[req "REQ-23502-4.3.2.2.1-012" "REQ-23502-4.3.2.2.1-015" "REQ-23502-4.3.2.2.1-016"
-  "REQ-23502-4.3.2.2.1-018"]
+@[req "REQ-23502-4.3.2.2.1-012" "REQ-23502-4.3.2.2.1-016"]
 def pduEstUeBuildPco (ue : PduEstUeContext) (intent : PduEstUeIntent) : PduEstPcoUe :=
   { pcscfRequested := intent.forIms && intent.pcscfDiscoveryCfg
     psDataOff := intent.psDataOff
@@ -432,6 +450,15 @@ def pduEstUeBuildPco (ue : PduEstUeContext) (intent : PduEstUeIntent) : PduEstPc
     ecsAddressViaNas := ue.hostsEec
     edcSupported := ue.hostsEdc
     easRediscoverySupported := ue.supportsEasRediscovery }
+
+/-- A UE that hosts an EEC may indicate in the PCO that it can receive ECS addresses via NAS, and a
+UE that supports EAS re-discovery may indicate that support. -/
+@[req "REQ-23502-4.3.2.2.1-015" "REQ-23502-4.3.2.2.1-018"]
+def pduEstUeOptionalPco (ue : PduEstUeContext) (indicatesEcs indicatesEas : Bool)
+    (pco : PduEstPcoUe) : PduEstPcoUe :=
+  { pco with
+    ecsAddressViaNas := ue.hostsEec && indicatesEcs
+    easRediscoverySupported := ue.supportsEasRediscovery && indicatesEas }
 
 /-- Include the DS-TT Ethernet port MAC address when the UE supports Port Management
 Information Container transfer and the PDU Session Type is Ethernet. -/
