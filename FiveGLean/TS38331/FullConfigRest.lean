@@ -7,9 +7,8 @@ import FiveGLean.TS38331.FullConfig
 /-!
 # TS 38.331 clause 5.3.5.11: the rest of the full configuration
 
-The timers and constants used after it, the release of application layer
-measurements, the lower layer and SRB defaults and the release of the user
-plane.
+The timers and constants used after it, the lower layer and SRB defaults and
+the release of the user plane.
 -/
 
 namespace FiveGLean.TS38331.FullConfigRest
@@ -41,24 +40,32 @@ inductive Source where
   | sib1
   deriving Repr, DecidableEq
 
-/-- With a reconfiguration with sync the common configuration goes too. -/
+/-- The common configuration that goes with a reconfiguration with sync. -/
+inductive Common where
+  | release
+  deriving Repr, DecidableEq
+
+/-- With a reconfiguration with sync the current common radio configurations are
+released too. -/
 @[req "REQ-38331-5.3.5.11-008"]
-def releasesCommon (c : Ctx) : Bool := c.syncReconfiguration
+def releaseCommon (c : Ctx) : List Common :=
+  if c.syncReconfiguration then [.release] else []
 
 /-- With a reconfiguration with sync the specified defaults are used, for T311
 alone on a path switch. -/
 @[req "REQ-38331-5.3.5.11-009" "REQ-38331-5.3.5.11-010"]
-def specifiedTimers (c : Ctx) : List Timer :=
-  if c.pathSwitch then [.t311] else [.t310, .t311, .n310, .n311]
+def specifiedTimers (c : Ctx) : List (Timer × Source) :=
+  if !c.syncReconfiguration then []
+  else (if c.pathSwitch then [.t311] else [.t310, .t311, .n310, .n311]).map (·, .specified)
 
-/-- Otherwise the values of SIB1 are used, for T311 alone by a remote UE. -/
+/-- After re-establishment or during resume the values of SIB1 are used, for
+T311 alone by a remote UE. -/
 @[req "REQ-38331-5.3.5.11-011" "REQ-38331-5.3.5.11-012"]
-def sib1Timers (c : Ctx) : List Timer :=
-  if c.remoteUe then [.t311] else [.t301, .t310, .t311, .n310, .n311]
+def sib1Timers (c : Ctx) : List (Timer × Source) :=
+  if c.syncReconfiguration then []
+  else (if c.remoteUe then [.t311] else [.t301, .t310, .t311, .n310, .n311]).map (·, .sib1)
 
-def timers (c : Ctx) : List (Timer × Source) :=
-  if c.syncReconfiguration then (specifiedTimers c).map (·, .specified)
-  else (sib1Timers c).map (·, .sib1)
+def timers (c : Ctx) : List (Timer × Source) := specifiedTimers c ++ sib1Timers c
 
 /-- T311 gets a value from exactly one source, whatever the case. -/
 theorem t311_from_one_source (c : Ctx) :
@@ -66,33 +73,6 @@ theorem t311_from_one_source (c : Ctx) :
   obtain ⟨sync, path, remote, tgt⟩ := c
   cases sync <;> cases path <;> cases remote <;>
     simp [timers, specifiedTimers, sib1Timers]
-
-/-! ## Application layer measurements -/
-
-structure AppLayer where
-  /-- The `measConfigAppLayerId`s configured. -/
-  configs : List Nat := []
-  idleConfig : Option Nat := none
-  plmnListConfig : Option Nat := none
-  /-- Reports received from upper layers and not yet sent. -/
-  reports : List Nat := []
-  mayReport : Bool := true
-  deriving Repr, DecidableEq
-
-/-- Without any `measConfigAppLayerId` in the message, every application layer
-measurement configuration is released, upper layers are told, pending reports
-are discarded and the UE is no longer configured to report. The second
-component lists the configurations upper layers are told about. -/
-@[req "REQ-38331-5.3.5.11-013" "REQ-38331-5.3.5.11-014" "REQ-38331-5.3.5.11-015"
-  "REQ-38331-5.3.5.11-016"]
-def releaseAppLayer (idIncluded : Bool) (a : AppLayer) : AppLayer × List Nat :=
-  if idIncluded then (a, [])
-  else ({ configs := [], idleConfig := none, plmnListConfig := none, reports := [],
-          mayReport := false }, a.configs)
-
-theorem releaseAppLayer_empty (a : AppLayer) :
-    (releaseAppLayer false a).1.configs = [] ∧ (releaseAppLayer false a).1.reports = [] ∧
-      (releaseAppLayer false a).1.mayReport = false := ⟨rfl, rfl, rfl⟩
 
 /-! ## Lower layer and SRB defaults -/
 
@@ -105,36 +85,38 @@ inductive Step where
   | defaultSrbConfig (srb : Nat)
   deriving Repr, DecidableEq
 
-/-- A remote UE applies the default SL-RLC1 for SRB1. -/
+/-- A remote UE at the target side, after re-establishment or during resume
+applies the default SL-RLC1 and associates it with SRB1. -/
 @[req "REQ-38331-5.3.5.11-017"]
-def remoteDefaults : List Step := [.defaultSlRlc1]
+def remoteDefaults (c : Ctx) : List Step :=
+  if c.remoteAtTargetOrResume then [.defaultSlRlc1] else []
 
-/-- Another UE applies the specified L1 parameter values, except those SIB1
+/-- Any other UE applies the specified L1 parameter values, except those SIB1
 provides, and the default MAC cell group. -/
 @[req "REQ-38331-5.3.5.11-018" "REQ-38331-5.3.5.11-019"]
-def radioDefaults (l1 sib1Provided : List Nat) : List Step :=
-  (l1.filter (· ∉ sib1Provided)).map .defaultL1 ++ [.defaultMacCellGroup]
+def radioDefaults (c : Ctx) (l1 sib1Provided : List Nat) : List Step :=
+  if c.remoteAtTargetOrResume then []
+  else (l1.filter (· ∉ sib1Provided)).map .defaultL1 ++ [.defaultMacCellGroup]
 
-/-- Each SRB of `srb-ToAddModList` starts from a known state. -/
+/-- Any other UE: each SRB of `srb-ToAddModList` starts from a known state. -/
 @[req "REQ-38331-5.3.5.11-020" "REQ-38331-5.3.5.11-021"]
-def srbDefaults (srbs : List Nat) : List Step :=
-  srbs.flatMap fun s => [.establishSrbRlc s, .defaultSrbConfig s]
+def srbDefaults (c : Ctx) (srbs : List Nat) : List Step :=
+  if c.remoteAtTargetOrResume then []
+  else srbs.flatMap fun s => [.establishSrbRlc s, .defaultSrbConfig s]
 
-/-- The defaults: the SRB ones belong to the branch of a UE that is not a
-remote UE. -/
 def lowerDefaults (c : Ctx) (l1 sib1Provided srbs : List Nat) : List Step :=
-  if c.remoteAtTargetOrResume then remoteDefaults
-  else radioDefaults l1 sib1Provided ++ srbDefaults srbs
+  remoteDefaults c ++ radioDefaults c l1 sib1Provided ++ srbDefaults c srbs
 
 theorem every_srb_established (c : Ctx) (l1 sib1 srbs : List Nat) (s : Nat)
     (hr : c.remoteAtTargetOrResume = false) (h : s ∈ srbs) :
     .establishSrbRlc s ∈ lowerDefaults c l1 sib1 srbs := by
-  simp only [lowerDefaults, hr, Bool.false_eq_true, ite_false, List.mem_append]
+  simp only [lowerDefaults, srbDefaults, hr, Bool.false_eq_true, ite_false, List.mem_append]
   exact Or.inr (List.mem_flatMap.2 ⟨s, h, by simp⟩)
 
-theorem sib1_parameters_not_overwritten (l1 sib1 : List Nat) (p : Nat) (h : p ∈ sib1) :
-    .defaultL1 p ∉ radioDefaults l1 sib1 := by
-  simp [radioDefaults, h]
+theorem sib1_parameters_not_overwritten (c : Ctx) (l1 sib1 : List Nat) (p : Nat) (h : p ∈ sib1) :
+    .defaultL1 p ∉ radioDefaults c l1 sib1 := by
+  unfold radioDefaults
+  split <;> simp [h]
 
 /-! ## User plane -/
 

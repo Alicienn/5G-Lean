@@ -247,7 +247,6 @@ theorem unprotected_after_activation (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- T304 expiry: the UE reverts to the radio bearers of the source cell and
 re-establishes with cause `handoverFailure`. -/
-@[req "REQ-38331-5.3.5.8.3-020" "REQ-38331-5.3.5.8.3-022"]
 theorem t304_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (b : Bearers)
     (hc : s.rrc = .connected) (hp : s.proc = .none) (hs : s.security = true)
     (hb : s.sourceBearers = some b) (h2 : b.srb2 = true) (hd : b.drbs ≠ []) :

@@ -15,16 +15,6 @@ namespace FiveGLean.TS38331.OtherConfigRest
 
 open FiveGLean.Spec FiveGLean.TS38331.OtherConfig
 
-/-- A setup (`true`) or release (`false`) field; absent leaves the function. -/
-def switched (f : Feature) (field : Option Bool) (s : State) : State :=
-  (field.map fun b => set f b s).getD s
-
-theorem absent_keeps (f : Feature) (s : State) : switched f none s = s := rfl
-
-theorem release_stops (f : Feature) (s : State) :
-    ∀ t ∈ f.timers, t ∉ (switched f (some false) s).running :=
-  (set_release f s).2
-
 /-- A field whose absence releases the function. -/
 def clearedByAbsence (f : Feature) (present : Bool) (s : State) : State := set f present s
 
@@ -102,12 +92,6 @@ structure PSCellConfig where
   alreadyForScg : Bool := false
   deriving Repr, DecidableEq
 
-inductive Configurer where
-  | cellGroup
-  | sourcePSCell
-  | targetPSCell
-  deriving Repr, DecidableEq
-
 /-- The cells a received `otherConfig` makes configurers of the report. -/
 @[req "REQ-38331-5.3.5.9-035" "REQ-38331-5.3.5.9-036" "REQ-38331-5.3.5.9-037"]
 def newConfigurers (c : PSCellConfig) : List Configurer :=
@@ -135,7 +119,94 @@ theorem release_removes_cell_group (before : List Configurer) (c : PSCellConfig)
     (h : c.successConfig = some false) : .cellGroup ∉ configurersAfter before c := by
   simp [configurersAfter, newConfigurers, h]
 
+/-! ## The received `otherConfig` -/
+
+/-- The fields of a received `otherConfig`. A `none` or `false` field is
+absent; `some true` is `setup` and `some false` is `release`. The pairs carry a
+second flag for the extension field of the same function. -/
+structure Ie where
+  delayBudget : Option Bool := none
+  overheating : Option Bool := none
+  idc : Option Bool := none
+  drx : Option Bool := none
+  /-- Cell DTX/DRX is configured. -/
+  cellDtxDrx : Bool := false
+  maxBw : Option (Bool × Bool) := none
+  maxCc : Option Bool := none
+  maxMimo : Option (Bool × Bool) := none
+  minSchedulingOffset : Option (Bool × Bool) := none
+  releasePreference : Option Bool := none
+  lpwusOffset : Option Bool := none
+  obtainCommonLocation : Bool := false
+  btNameList : Option Bool := none
+  wlanNameList : Option Bool := none
+  sensorNameList : Option Bool := none
+  slAssistance : Bool := false
+  assistedSsbMtcMg : Option Bool := none
+  referenceTime : Bool := false
+  successHoSetup : Bool := false
+  psCell : PSCellConfig := {}
+  ulGapFr2 : Bool := false
+  musimGapAssistance : Option Bool := none
+  musimLeave : Option Bool := none
+  musimGapPriority : Bool := false
+  musimCapability : Option Bool := none
+  rlmRelaxation : Option Bool := none
+  bfdRelaxation : Option Bool := none
+  scgDeactivation : Option Bool := none
+  propDelayDiff : Option Bool := none
+  rrmRelaxation : Option Bool := none
+  multiRx : Option Bool := none
+  flightPath : Bool := false
+  ulTraffic : Option Bool := none
+  n3cRelayInfo : Bool := false
+  gapCancellation : Option Bool := none
+  dataCollection : Option Bool := none
+  loggedDataCollection : Option Bool := none
+  fastBeamSweeping : Option Bool := none
+  onDemandSib : Option Bool := none
+  applicability : Option Bool := none
+  deriving Repr, DecidableEq
+
+/-- The effect of the successful PSCell change configuration on the state. -/
+def successPsCell (c : PSCellConfig) (s : State) : State :=
+  let after := configurersAfter s.psConfigurers c
+  { set .successPsCell (!after.isEmpty) s with psConfigurers := after }
+
+/-- Process a received `otherConfig` field by field. -/
+def apply (ie : Ie) (s : State) : State :=
+  let s := delayBudget ie.delayBudget s
+  let s := overheatingOrIdc ie.overheating ie.idc s
+  let s := drxPreference ie.drx ie.cellDtxDrx s
+  let s := maxBandwidth ie.maxBw s
+  let s := maxCc ie.maxCc s
+  let s := mimoLayers ie.maxMimo s
+  let s := schedulingOffset ie.minSchedulingOffset s
+  let s := releaseAndLpwus ie.releasePreference ie.lpwusOffset s
+  let s := if ie.obtainCommonLocation then set .obtainCommonLocation true s else s
+  let s := switched .btNameList ie.btNameList s
+  let s := switched .wlanNameList ie.wlanNameList s
+  let s := switched .sensorNameList ie.sensorNameList s
+  let s := presenceSets ie.slAssistance ie.flightPath ie.n3cRelayInfo s
+  let s := referenceTimeAndSuccessHo ie.referenceTime ie.successHoSetup s
+  let s := successPsCell ie.psCell s
+  let s := ulGapAndGapPriority ie.ulGapFr2 ie.musimGapPriority s
+  let s := assistedSmtcAndPropagation ie.assistedSsbMtcMg ie.propDelayDiff s
+  let s := musimGapAndLeave ie.musimGapAssistance ie.musimLeave s
+  let s := musimCapabilityAndScg ie.musimCapability ie.scgDeactivation s
+  let s := linkRelaxation ie.rlmRelaxation ie.bfdRelaxation s
+  let s := rrmRelaxationAndMultiRx ie.rrmRelaxation ie.multiRx s
+  let s := ulTrafficAndBeamSweeping ie.ulTraffic ie.fastBeamSweeping s
+  let s := gapCancellation ie.gapCancellation s
+  let s := dataCollection ie.dataCollection ie.loggedDataCollection s
+  let s := switched .onDemandSibRequest ie.onDemandSib s
+  switched .applicabilityReport ie.applicability s
+
 /-! ## Examples -/
+
+-- A received configuration without the field ends the reference time preference.
+#guard (apply {} { configured := [.referenceTimePreference] }).configured = []
+#guard (apply { delayBudget := some true } {}).configured = [.delayBudget]
 
 #guard (musimCapabilityAndScg (some false) none
   { configured := [.musimCapability], running := [.t348, .t346n] }).running = []
