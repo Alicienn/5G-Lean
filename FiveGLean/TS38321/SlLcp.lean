@@ -121,9 +121,6 @@ theorem slRefill_le_bucket (c : SlLch) (sbj : Int) (t b : Nat)
 /-! ## Selection of the destination and of the logical channels (5.22.1.4.1.2) -/
 
 /-- Every condition of a logical channel for the grant except `SBj > 0`. -/
-@[req "REQ-38321-5.22.1.4.1.2-002" "REQ-38321-5.22.1.4.1.2-004" "REQ-38321-5.22.1.4.1.2-005"
-  "REQ-38321-5.22.1.4.1.2-006" "REQ-38321-5.22.1.4.1.2-008" "REQ-38321-5.22.1.4.1.2-010"
-  "REQ-38321-5.22.1.4.1.2-011" "REQ-38321-5.22.1.4.1.2-012"]
 def slChanOk (g : SlGrantCtx) (c : SlLchState) : Bool :=
   decide (0 < c.avail) &&
   (match g.pool with
@@ -146,9 +143,71 @@ def slAnyPositive (g : SlGrantCtx) (chs : List SlLchState) : Bool :=
 /-- Channels eligible for the destination selection: the other conditions, and
 `SBj > 0` in case any logical channel has `SBj > 0` (AMB-9801: the quantifier
 ranges over the channels of all destinations that satisfy the other conditions). -/
-@[req "REQ-38321-5.22.1.4.1.2-003" "REQ-38321-5.22.1.4.1.2-007" "REQ-38321-5.22.1.4.1.2-009"]
 def slEligible (anyPos : Bool) (g : SlGrantCtx) (chs : List SlLchState) : List SlLchState :=
   (chs.filter (slChanOk g)).filter fun c => !anyPos || decide (0 < c.sbj)
+
+/-! ### The branch without COT sharing
+
+The destination and channel rules of 5.22.1.4.1.2 written for `slChanOk` and `slEligible` are
+those of the branch where no COT sharing information has been received from the lower layers and
+the grant is not on a Dedicated SL-PRS resource pool. -/
+
+/-- `slChanOk` under the outer conditions of the branch; `none` when the branch does not apply. -/
+def slChanOkNoCot (cotReceived dedicatedPrsGrant : Bool) (g : SlGrantCtx) (c : SlLchState) :
+    Option Bool :=
+  if !cotReceived && !dedicatedPrsGrant then some (slChanOk g c) else none
+
+/-- `slEligible` under the outer conditions of the branch. -/
+def slEligibleNoCot (cotReceived dedicatedPrsGrant anyPos : Bool) (g : SlGrantCtx)
+    (chs : List SlLchState) : Option (List SlLchState) :=
+  if !cotReceived && !dedicatedPrsGrant then some (slEligible anyPos g chs) else none
+
+/-- Grant in a discovery pool: a channel that satisfies the conditions has discovery data
+available and respects the configured grant restrictions. -/
+@[req "REQ-38321-5.22.1.4.1.2-002" "REQ-38321-5.22.1.4.1.2-004" "REQ-38321-5.22.1.4.1.2-005"]
+theorem slChanOkNoCot_discovery (g : SlGrantCtx) (c : SlLchState) (hp : g.pool = .discovery)
+    (h : slChanOkNoCot false false g c = some true) :
+    0 < c.avail ∧ c.cfg.service = .discovery ∧
+      (g.isCgType1 = true → c.cfg.cg1Allowed ≠ some false) ∧
+      inclOpt c.cfg.allowedCg g.cgIndex = true := by
+  simp only [slChanOkNoCot, Bool.not_false, Bool.and_self, ite_true, Option.some.injEq] at h
+  simp only [slChanOk, hp, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨ha, ⟨hs, hc⟩, hl⟩ := h
+  refine ⟨ha, hs, fun ht hf => ?_, hl⟩
+  simp [hf, ht] at hc
+
+/-- Grant in an A2X pool: the channel has data of a service that the pool allows. -/
+@[req "REQ-38321-5.22.1.4.1.2-006"]
+theorem slChanOkNoCot_a2x (g : SlGrantCtx) (c : SlLchState) (allowed : List SlService)
+    (hp : g.pool = .a2x allowed) (h : slChanOkNoCot false false g c = some true) :
+    0 < c.avail ∧ c.cfg.service ∈ allowed := by
+  simp only [slChanOkNoCot, Bool.not_false, Bool.and_self, ite_true, Option.some.injEq] at h
+  simpa only [slChanOk, hp, Bool.and_eq_true, decide_eq_true_eq] using h
+
+/-- Grant in any other pool: the channel has communication data, respects the configured grant
+restrictions and has HARQ feedback disabled when PSFCH is not configured for the grant. -/
+@[req "REQ-38321-5.22.1.4.1.2-008" "REQ-38321-5.22.1.4.1.2-010" "REQ-38321-5.22.1.4.1.2-011" "REQ-38321-5.22.1.4.1.2-012"]
+theorem slChanOkNoCot_normal (g : SlGrantCtx) (c : SlLchState) (hp : g.pool = .normal)
+    (h : slChanOkNoCot false false g c = some true) :
+    0 < c.avail ∧ c.cfg.service = .comm ∧
+      (g.isCgType1 = true → c.cfg.cg1Allowed ≠ some false) ∧
+      inclOpt c.cfg.allowedCg g.cgIndex = true ∧
+      (g.psfchConfigured = false → c.cfg.harqFeedback = false) := by
+  simp only [slChanOkNoCot, Bool.not_false, Bool.and_self, ite_true, Option.some.injEq] at h
+  simp only [slChanOk, hp, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨ha, ⟨⟨⟨⟨hs, hc⟩, hl⟩, hf⟩, _⟩, _⟩ := h
+  refine ⟨ha, hs, fun ht hn => ?_, hl, fun hn => ?_⟩
+  · simp [hn, ht] at hc
+  · simpa [hn] using hf
+
+/-- In case some logical channel has `SBj > 0`, only channels with `SBj > 0` are eligible. -/
+@[req "REQ-38321-5.22.1.4.1.2-003" "REQ-38321-5.22.1.4.1.2-007" "REQ-38321-5.22.1.4.1.2-009"]
+theorem slEligibleNoCot_positive (g : SlGrantCtx) (chs l : List SlLchState) (c : SlLchState)
+    (h : slEligibleNoCot false false true g chs = some l) (hc : c ∈ l) : 0 < c.sbj := by
+  simp only [slEligibleNoCot, Bool.not_false, Bool.and_self, ite_true, Option.some.injEq] at h
+  subst h
+  simp only [slEligible, List.mem_filter, Bool.not_true, Bool.false_or, decide_eq_true_eq] at hc
+  exact hc.2
 
 /-- A destination (Source/Destination Layer-2 ID pair and cast type) with its
 channels, its pending MAC CE and pending SL-PRS priorities. -/
