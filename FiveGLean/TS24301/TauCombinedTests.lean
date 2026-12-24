@@ -79,17 +79,21 @@ open FiveGLean.TS24301.Attach
 #guard !(combinedRejectEffect 9 {} { csfb := true, pagingOnly := true, cellFound := false }).extra.abortToMm
 #guard (combinedRejectEffect 9 {} {}).extra.autoAttach
 #guard !(combinedRejectEffect 9 {} { emergencyPdn := true }).extra.autoAttach
-#guard (combinedRejectEffect 10 {} { onex := true, enhanced1x := true }).extra.newAttachEnhanced1x
+#guard (combinedRejectEffect 10 {} { onex := true, dualRxTx := true, enhanced1x := true }).extra.newAttachEnhanced1x
+#guard !(combinedRejectEffect 10 {} { onex := true, enhanced1x := true }).extra.newAttachEnhanced1x
+#guard !(combinedRejectEffect 9 {} { csfb := true }).base.startsAttach
+#guard (combinedRejectEffect 9 {} {}).base.startsAttach
 #guard (combinedRejectEffect 10 {} {}).extra.newAttach
 #guard (combinedRejectEffect 13 {} {}).extra.indicateImsiAttach
 #guard (combinedRejectEffect 15 {} {}).extra.indicateImsiAttach
 #guard (combinedRejectEffect 40 {} {}).base.deactivatesBearers
 #guard (combinedRejectEffect 42 {} {}).base.setsTauCounter5
 #guard (combinedRejectEffect 99 {} {}) == {}
-#guard (crC22State {} true 10 false).isSome
-#guard (crC22State {} true 0 false).isNone
-#guard (crC22Timer {} true 7 9 true).1 == 7
-#guard (crC22Timer {} false 7 9 false).1 == 9
-#guard (crC22Timer {} true 7 9 true).2.extra.notifyCongestion
+#guard (crC22State 22 { t3346 := some 10 }).isSome
+#guard (crC22State 22 { t3346 := some 0 }).isNone && (crC22State 9 { t3346 := some 10 }).isNone
+#guard (crC22Timer 22 {} true 7 9 true).map (·.1) == some 7
+#guard (crC22Timer 22 {} false 7 9 false).map (·.1) == some 9
+#guard (crC22Timer 22 {} true 7 9 true).any (·.2.extra.notifyCongestion)
+#guard (crC22Timer 9 {} true 7 9 true).isNone
 
 end FiveGLean.TS24301.Tau
