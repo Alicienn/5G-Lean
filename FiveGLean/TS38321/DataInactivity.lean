@@ -25,7 +25,7 @@ inductive DiChannel where
   | dtch
   | dcch
   | ccch
-  | mtch
+  | multicastMtch
   | other
   deriving Repr, DecidableEq
 
@@ -51,12 +51,12 @@ inductive DiInput where
 
 inductive DiOutput where
   /-- Indicate the expiry of the `dataInactivityTimer` to upper layers. -/
-  | expiry
+  | indicateExpiryToUpperLayers
   deriving Repr, DecidableEq
 
 /-- A received MAC SDU of this channel counts (DTCH, DCCH, CCCH, multicast MTCH). -/
 def DiChannel.countsRx : DiChannel → Bool
-  | .dtch | .dcch | .ccch | .mtch => true
+  | .dtch | .dcch | .ccch | .multicastMtch => true
   | .other => false
 
 /-- A transmitted MAC SDU of this channel counts (DTCH, DCCH). -/
@@ -76,7 +76,7 @@ def diHandle (cfg : DiConfig) (_ : TCtx DiTimer) (s : Unit) :
     match cfg.dataInactivityTimer with
     | some v => if ch.countsTx then (s, [.start .dataInactivityTimer v], []) else (s, [], [])
     | none => (s, [], [])
-  | .expiry .dataInactivityTimer => (s, [], [.expiry])
+  | .expiry .dataInactivityTimer => (s, [], [.indicateExpiryToUpperLayers])
 
 def diMachine (cfg : DiConfig) : TimedMachine Unit DiInput DiOutput DiTimer where
   init := ()
@@ -106,6 +106,6 @@ theorem diHandle_unconfigured (cfg : DiConfig) (ctx : TCtx DiTimer) (e : DiInput
   cases e <;> simp [diHandle, h]
 
 theorem diHandle_expiry_indicates (cfg : DiConfig) (ctx : TCtx DiTimer) :
-    (diHandle cfg ctx () (.expiry .dataInactivityTimer)).2.2 = [.expiry] := rfl
+    (diHandle cfg ctx () (.expiry .dataInactivityTimer)).2.2 = [.indicateExpiryToUpperLayers] := rfl
 
 end FiveGLean.TS38321

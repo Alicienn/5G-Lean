@@ -197,7 +197,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.35-011 | shall | Pass the CE information to lower layers ((Enhanced) LTM Cell Switch Command). | `onLtmCellSwitch` |
 | REQ-38321-5.18.36-001 | may | The network may use a control element or procedure (Candidate Cell TCI States Activation/Deactivation). | `LtmActivation.applyTci` |
 | REQ-38321-5.18.36-002 | shall | Activate (Candidate Cell TCI States Activation/Deactivation). | `LtmActivation.onTciReconfigured` |
-| REQ-38321-5.18.36-003 | shall | Activate (Candidate Cell TCI States Activation/Deactivation). | `LtmActivation.onSyncNotLtm` |
+| REQ-38321-5.18.36-003 | shall | Activate (Candidate Cell TCI States Activation/Deactivation). | `LtmActivation.onReconfigurationWithSync` |
 | REQ-38321-5.18.36-004 | shall | Introduces the actions of the MAC entity (Candidate Cell TCI States Activation/Deactivation). | `onCe` |
 | REQ-38321-5.18.36-005 | shall | Pass the CE information to lower layers (Candidate Cell TCI States Activation/Deactivation). | `onCe` |
 | REQ-38321-5.18.37-001 | may | The network may use a control element or procedure (Activation/Deactivation of Aggregated Semi-Persistent Positioning SRS). | `net_5_18_37_001` |
@@ -205,7 +205,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.37-003 | shall | Pass the CE information to lower layers (Activation/Deactivation of Aggregated Semi-Persistent Positioning SRS). | `onCe` |
 | REQ-38321-5.18.38-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `net_5_18_38_001` |
 | REQ-38321-5.18.38-002 | shall | Activate (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `LtmActivation.onSpCsiReconfigured` |
-| REQ-38321-5.18.38-003 | shall | Activate (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `LtmActivation.onSyncNotLtm` |
+| REQ-38321-5.18.38-003 | shall | Activate (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `LtmActivation.onReconfigurationWithSync` |
 | REQ-38321-5.18.38-004 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `onCe` |
 | REQ-38321-5.18.38-005 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `onCe` |
 | REQ-38321-5.18.39-001 | may | The network may use a control element or procedure (Update of Pathloss Offset). | `net_5_18_39_001` |
@@ -231,7 +231,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.19-002 | shall | Introduces the actions of the MAC entity (Data inactivity monitoring). | `diHandle` |
 | REQ-38321-5.19-003 | shall | Start or restart a timer (Data inactivity monitoring). | `diHandle` |
 | REQ-38321-5.19-004 | shall | Normative statement (Data inactivity monitoring). | `diHandle` |
-| REQ-38321-5.21.1-001 | may | Perform a transmission or procedure (General). | `lbtFailureIndication` |
+| REQ-38321-5.21.1-001 | may | Perform a transmission or procedure (General). | `lbtTransmissionByLowerLayers` |
 | REQ-38321-5.21.2-001 | may | Normative statement (LBT failure detection and recovery procedure). | `lbtHandleOpt` |
 | REQ-38321-5.21.2-002 | shall | Introduces the actions of the MAC entity (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-003 | shall | Start or restart a timer (LBT failure detection and recovery procedure). | `lbtHandle` |
@@ -432,7 +432,7 @@ MAC CEs of clause 6.1.3 handled (decoded types of `Ce`, `CeLtm`): SP CSI-RS/CSI-
 ## Theorems
 
 - `onCe_ne_nil_iff`, `onCe_nil_of_not_518`: a received control element has an effect exactly when clause 5.18 handles it on reception.
-- `onLtmCellSwitch_rachLess_iff`, `onLtmCellSwitch_skip_ra`, `onLtmCellSwitch_triggers`; `LtmActivation.applyTci_omitted`, `onTciReconfigured_get`, `onSyncNotLtm_get`.
+- `onLtmCellSwitch_rachLess_iff`, `onLtmCellSwitch_skip_ra`, `ltm_cellSwitchCommand_ce_triggers`; `LtmActivation.applyTci_omitted`, `onTciReconfigured_get`, `onReconfigurationWithSync_notLtm_get`.
 - `cltmSelect_mem`, `cltmFulfilled_sound`, `cltmDecide_no_cg`, `cltmDecide_rachLess_cg`, `cltmDecide_l1_rachBased_initiates`.
 - `QueryState.trigger_idempotent`, `onUlResources_generated_le`, `onUlResources_partition`, `onUlResources_all`; `rbrServe_generated_ok`, `rbrHandle_generate_ok`, `rbrHandle_request_idempotent`, `ulrcHandle_generate_ok`, `ulrcHandle_cancel`.
 - `lbt_bound` (for every sequence of inputs and ticks, with a positive `lbt-FailureInstanceMaxCount` and no triggered failure, `LBT_COUNTER` is below it), `lbtHandle_failure_triggers`, `lbtHandle_failure_below`, `lbtHandle_expiry_resets`, `lbtCeDecision_none_iff`.

@@ -53,7 +53,8 @@ open FiveGLean.Core FiveGLean.TS38321
 #guard CeKind.onDemandSsbActivationDeactivationFourOctets.clause518 == some "5.18.42"
 -- PSI-based SDU discard: bits D0 and D2 set, DRBs 0, 1 and 2 configured
 #guard psiEffects { psiDrbConfigured := fun i => i < 3 } { d := 0b101 } ==
-  [.discard 0 true, .discard 1 false, .discard 2 true]
+  [.indicateDiscardToUpperLayers 0 true, .indicateDiscardToUpperLayers 1 false,
+   .indicateDiscardToUpperLayers 2 true]
 #guard psiEffects {} { d := 0xFF } == []
 
 /-! ## 5.18.35, 5.18.36, 5.18.38: LTM -/
@@ -61,27 +62,27 @@ open FiveGLean.Core FiveGLean.TS38321
 def ltmCmd : LtmCmd := { targetConfigId := 2, timingAdvance := 100, tciStateId := 9, srConfigId := some 1 }
 
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := false, scg := false } ltmCmd ==
-  [.indicateTriggered 2 none, .processTa 100, .rachLessOngoing, .srConfig 1, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .processTa 100, .rachLessOngoing, .srConfig 1, .lowerTci 9 none]
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := false, scg := true } ltmCmd ==
-  [.indicateTriggered 2 none, .processTa 100, .rachLessOngoing, .skipRandomAccess, .srConfig 1, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .processTa 100, .rachLessOngoing, .indicateSkipRandomAccessToUpperLayers, .srConfig 1, .lowerTci 9 none]
 #guard onLtmCellSwitch { macReset := false, ueBasedTaMeasured := false, scg := false } ltmCmd ==
-  [.indicateTriggered 2 none]
+  [.indicateTriggeredToUpperLayers 2 none]
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := true, scg := false }
     { ltmCmd with timingAdvance := 0xFFF, srConfigId := none } ==
-  [.indicateTriggered 2 none, .processMeasuredTa, .rachLessOngoing, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .processMeasuredTa, .rachLessOngoing, .lowerTci 9 none]
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := false, scg := false }
     { ltmCmd with timingAdvance := 0xFFF, srConfigId := none } ==
-  [.indicateTriggered 2 none, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .lowerTci 9 none]
 #guard (onLtmCellSwitch { macReset := false, ueBasedTaMeasured := false, scg := false }
     (EnhancedLtmCellSwitch.cmd { targetConfigId := 1, timingAdvance := 5, tciStateId := 3, ro := 0,
-                                 nccValue := 4, su := 0, repetition := 0 })).head? == some (.indicateTriggered 1 (some 4))
+                                 nccValue := 4, su := 0, repetition := 0 })).head? == some (.indicateTriggeredToUpperLayers 1 (some 4))
 
 def candTci : CandidateCellTciStatesActivationDeactivation :=
   { candidateCellId := 2, p := 0, items := [{ du := 1, tciStateId := 5 }, { du := 0, tciStateId := 70 }] }
 
 #guard (({} : LtmActivation).applyTci candTci |>.tci.get 2) == [128 + 5, 6]
 #guard ((({} : LtmActivation).applyTci candTci |>.onTciReconfigured 2).tci.get 2) == []
-#guard ((({} : LtmActivation).applyTci candTci |>.onSyncNotLtm).tci.get 2) == []
+#guard ((({} : LtmActivation).applyTci candTci |>.onReconfigurationWithSync false []).tci.get 2) == []
 #guard ((({} : LtmActivation).applyTci candTci).applyTci { candTci with items := [] }).tci.get 2 == []
 #guard (({} : LtmActivation).applySpCsi 3 { activate := 1, csiResourceConfigId1 := 7 }).spCsi.get 3 == [7]
 #guard ((({} : LtmActivation).applySpCsi 3 { activate := 1, csiResourceConfigId1 := 7 }).applySpCsi 3
@@ -90,6 +91,12 @@ def candTci : CandidateCellTciStatesActivationDeactivation :=
      { activate := 1, csiResourceConfigId1 := 8 }).onSyncLtm [(4, 8)] |>.spCsi.get 3) == []
 #guard (((({} : LtmActivation).applySpCsi 3 { activate := 1, csiResourceConfigId1 := 7 }).applySpCsi 4
      { activate := 1, csiResourceConfigId1 := 8 }).onSyncLtm [(4, 8)] |>.spCsi.get 4) == [8]
+-- IM = 1 in the second octet: the CSI-IM resource configuration ID2 is activated too.
+#guard (({} : LtmActivation).applySpCsi 3
+    { activate := 1, csiResourceConfigId1 := 7, items := [{ octet := 128 + 9 }] }).spCsi.get 3 == [7, 9]
+-- IM = 0: the second octet carries a TCI state ID, not a resource configuration.
+#guard (({} : LtmActivation).applySpCsi 3
+    { activate := 1, csiResourceConfigId1 := 7, items := [{ octet := 9 }] }).spCsi.get 3 == [7]
 
 /-! ## 5.36: conditional LTM -/
 
@@ -134,31 +141,31 @@ def rbrM := (rbrMachine rbrCfg).toMachine .canonical
 def rbrRun (is : List (TInput RbrInput)) := rbrM.run rbrM.init is
 def rq : RbrQuery := { lcid := 4, uplink := true, rate := 30 }
 
-#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1)]).2 == [.generate rq]
+#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1)]).2 == [.instructMultiplexingAssembly rq]
 #guard (rbrRun [.input (.request rq), .input (.ulNewTx 0)]).2 == []
 -- the prohibit timer blocks the next query until it expires
-#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1), .input (.request rq), .input (.ulNewTx 1)]).2 == [.generate rq]
+#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1), .input (.request rq), .input (.ulNewTx 1)]).2 == [.instructMultiplexingAssembly rq]
 #guard (rbrRun ([.input (.request rq), .input (.ulNewTx 1), .input (.request rq)] ++ TimedMachine.ticks 50 ++
-    [.input (.ulNewTx 1)])).2 == [.generate rq, .generate rq]
+    [.input (.ulNewTx 1)])).2 == [.instructMultiplexingAssembly rq, .instructMultiplexingAssembly rq]
 -- a second request while one is pending changes nothing
 #guard (rbrRun [.input (.request rq), .input (.request rq)]).1.st.pending == [rq]
 -- no prohibit timer configured: never sent (AMB-9907)
 #guard (((rbrMachine {}).toMachine .canonical).run ((rbrMachine {}).toMachine .canonical).init
    [.input (.request rq), .input (.ulNewTx 1)] |>.2) == []
-#guard (rbrRun [.input (.received rq)]).2 == [.indicate rq]
+#guard (rbrRun [.input (.received rq)]).2 == [.indicateToUpperLayers rq]
 #guard rbrTimer 4 true == 9
 
 def ulrcM := (ulrcMachine { prohibit := fun _ => 20 }).toMachine .canonical
 def ulrcRun (is : List (TInput UlrcInput)) := ulrcM.run ulrcM.init is
 
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.request { flow := 2, rate := 800 }),
-    .input (.ulSchResources [1])]).2 == [.generate [{ flow := 1, rate := 500 }]]
+    .input (.ulSchResources [1])]).2 == [.instructMultiplexingAssembly [{ flow := 1, rate := 500 }]]
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.request { flow := 2, rate := 800 }),
     .input (.ulSchResources [1])]).1.st.pending == [{ flow := 2, rate := 800 }]
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.ulSchResources [])]).2 == []
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.ulSchResources [1]),
     .input (.request { flow := 1, rate := 600 }), .input (.ulSchResources [1])]).2 ==
-  [.generate [{ flow := 1, rate := 500 }]]
+  [.instructMultiplexingAssembly [{ flow := 1, rate := 500 }]]
 #guard (ulrcRun [.input (.received [{ flow := 0, rate := 9 }])]).2 == [.indicateRates [{ flow := 0, rate := 9 }]]
 
 /-! ## 5.19: data inactivity -/
@@ -166,12 +173,12 @@ def ulrcRun (is : List (TInput UlrcInput)) := ulrcM.run ulrcM.init is
 def diM (v : Option Nat) := (diMachine { dataInactivityTimer := v }).toMachine .canonical
 def diRun (v : Option Nat) (is : List (TInput DiInput)) := (diM v).run (diM v).init is
 
-#guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 10)).2 == [.expiry]
+#guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 10)).2 == [.indicateExpiryToUpperLayers]
 #guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 9)).2 == []
 #guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 9 ++ [.input (.transmitted .dcch)] ++
     TimedMachine.ticks 9)).2 == []
 #guard (diRun (some 10) ([.input (.transmitted .ccch)] ++ TimedMachine.ticks 20)).2 == []
-#guard (diRun (some 10) ([.input (.received .ccch)] ++ TimedMachine.ticks 10)).2 == [.expiry]
+#guard (diRun (some 10) ([.input (.received .ccch)] ++ TimedMachine.ticks 10)).2 == [.indicateExpiryToUpperLayers]
 #guard (diRun none ([.input (.received .dtch)] ++ TimedMachine.ticks 50)).2 == []
 
 /-! ## 5.18.20, 5.18.21, 5.24, 5.25, 5.26: positioning -/

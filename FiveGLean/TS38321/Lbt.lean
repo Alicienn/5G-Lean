@@ -123,8 +123,8 @@ theorem lbtRecover_fields (cfg : LbtConfig) (s1 : LbtState) :
     · split <;> exact ⟨rfl, rfl⟩
   · exact ⟨rfl, rfl⟩
 
-/-- Reaction to an LBT failure indication. -/
-@[req "REQ-38321-5.21.2-003" "REQ-38321-5.21.2-004" "REQ-38321-5.21.2-005"]
+/-- Reaction to an LBT failure indication (the requirements are linked to
+`lbtServingCellOnIndication`, which adds the conditions of the Serving Cell). -/
 def lbtOnFailure (cfg : LbtConfig) (s : LbtState) :
     LbtState × List (TimerCmd LbtTimer) × List LbtOutput :=
   let tmr : List (TimerCmd LbtTimer) := [.start .lbtFailureDetectionTimer cfg.detectionTimer]
