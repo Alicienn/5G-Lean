@@ -177,7 +177,6 @@ registered PLMN and its equivalent PLMNs; in an SNPN, the registered SNPN or the
 SNPNs when supported. T3584 and T3585: all networks if the
 ABO bit says so, else the registered one. Others: the equivalent networks if the re-attempt
 indicator says so (the PLMN and SNPN variants of clause 6.2.12). -/
-@[req "REQ-24501-6.2.12-007" "REQ-24501-6.2.12-008"]
 def BoStart.scope (b : BoStart) : NetScope :=
   match BoKind.ofCause b.cause with
   | .t3396 =>
@@ -360,6 +359,23 @@ theorem expBackoff_mono (base a : Nat) : expBackoff base a ≤ expBackoff base (
   unfold expBackoff
   have : 2 ^ a ≤ 2 ^ (a + 1) := Nat.pow_le_pow_right (by decide) (by omega)
   exact Nat.mul_le_mul_left base this
+
+/-- When the re-attempt indicator says that the command to back off also applies to the
+equivalent networks, the timer of clause 6.2.12 covers exactly the PLMN or SNPN in which the
+reject was received and those of the equivalent list at that time. -/
+@[req "REQ-24501-6.2.12-007" "REQ-24501-6.2.12-008"]
+theorem entry_covers_equivalents (b : BoStart) (e : BoEntry) (r : ReattemptIndicator)
+    (he : b.entry = some e) (hk : BoKind.ofCause b.cause = .other) (hr : b.reattempt = some r)
+    (h : r.eplmnc = true) (n : NetId) :
+    e.coversNet n = true ↔ n ∈ b.reg.net :: b.reg.equivalents := by
+  simp only [BoStart.entry] at he
+  split at he
+  · simp at he
+  · split at he
+    · simp at he
+    · simp only [Option.some.injEq] at he
+      subst he
+      simp [BoEntry.coversNet, BoStart.scope, hk, hr, h]
 
 /-- A high priority UE is never blocked. -/
 theorem blocked_highPriority (t : BoTable) (r : BoRequest) (h : r.highPriority = true) :
