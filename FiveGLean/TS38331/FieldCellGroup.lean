@@ -117,7 +117,6 @@ inductive Monitoring where
 deactivated SCG, and `beamFailure` is not configured in the radio link monitoring
 of the downlink BWP on which it detects beam failure (`none`: not a valid
 configuration). -/
-@[req "REQ-38331-6.3.2-045"]
 def deactivatedScgMonitoring (bfdAndRlm beamFailureConfigured : Bool) :
     Option (List Monitoring) :=
   if bfdAndRlm then (if beamFailureConfigured then none else some [.rlm, .bfd]) else some []

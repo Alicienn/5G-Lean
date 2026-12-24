@@ -202,3 +202,13 @@ each other's declarations). They are now on the right ones.
 | 6.3.2-467, 6.3.2-470 | the number of entries in a row is a recommendation; `JointTable.Valid` is part of `ServingCellDedicated.Valid`, which turns it into a rejection |
 | 12-002 | the sentence is about a message included in `DLInformationTransferMRDC`; no message type appears in the model of the processing delay |
 | 11.2.3-006 | the candidate cell lists of `CG-Config` and `CG-ConfigInfo` are not modelled; a negated flag does not state the sentence |
+
+## Removed by the full re-read of a second failed counter-check batch
+
+| Sentences | Why |
+|---|---|
+| 6.3.1-003, 6.3.1-013 | the sentences let the UE use location information in `refLocMapList` to select the SMTCs or cells; `SmtcChoice` only bounds the number chosen and keeps them in the listed ones |
+| 6.3.2-045 | the sentence applies when the SCG is deactivated; `deactivatedScgMonitoring` takes no SCG state |
+| 6.3.2-517 | the components used for the centre are those indicated by `FrequencyComponent` in the `CC-Group`; `centre` takes two carriers as given |
+| 6.5-002 | the sentence requires monitoring at least once per modification period; `adaptiveRaMonitoringValid` takes a list of occasions with no period |
+
