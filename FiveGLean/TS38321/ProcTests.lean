@@ -396,7 +396,7 @@ def scRun (is : List (TInput ScellInput)) := scM.run scM.init is
 #guard !(scRun ([.input (.macCe true false false)] ++ TimedMachine.ticks 80)).1.st.activated
 #guard (scRun ([.input (.macCe true false false)] ++ TimedMachine.ticks 80)).2.contains .flushHarq
 -- Activity restarts the timer.
-#guard (scRun ([.input (.macCe true false false)] ++ TimedMachine.ticks 50 ++ [.input .activity] ++
+#guard (scRun ([.input (.macCe true false false)] ++ TimedMachine.ticks 50 ++ [.input .pdcchIndicatesGrantOrAssignment] ++
   TimedMachine.ticks 50)).1.st.activated
 #guard !(scRun [.input (.macCe true false false), .input (.macCe false false false)]).1.st.activated
 #guard !(scRun [.input (.macCe true false false), .input .scgDeactivated]).1.st.activated
