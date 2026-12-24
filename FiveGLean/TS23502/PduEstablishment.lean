@@ -1180,12 +1180,17 @@ def pduEstUdmMayStoreInUdr (stores : Bool) (udrData : List PduEstUdmReg)
     (entry : PduEstUdmReg) : List PduEstUdmReg :=
   if stores then pduEstUdmStoreInUdr udrData entry else udrData
 
-/-- After a deregistration the UDM removes the PDU Session from the UE context in SMF data of
-the UDR (`Nudr_DM_Update`). -/
-@[req "REQ-23502-4.3.2.2.2-022"]
+/-- The UE context in SMF data of the UDR without the PDU Session that was deregistered. -/
 def pduEstUdmRemoveFromUdr (udrData : List PduEstUdmReg) (supi : PduEstSupi) (dnn : PduEstDnn)
     (pduId : PduEstPduId) : List PduEstUdmReg :=
   udrData.filter (fun e => !(e.supi == supi && e.dnn == dnn && e.pduId == pduId))
+
+/-- After a deregistration the UDM may update (`updates`) the corresponding UE context in SMF data
+of the UDR by `Nudr_DM_Update`. -/
+@[req "REQ-23502-4.3.2.2.2-022"]
+def pduEstUdmMayRemoveFromUdr (updates : Bool) (udrData : List PduEstUdmReg)
+    (supi : PduEstSupi) (dnn : PduEstDnn) (pduId : PduEstPduId) : List PduEstUdmReg :=
+  if updates then pduEstUdmRemoveFromUdr udrData supi dnn pduId else udrData
 
 /-- UDM handles `Nudm_SDM_Unsubscribe` and optionally `Nudr_DM_Unsubscribe` on failure (step 21). -/
 def pduEstUdmUnsubscribe (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
@@ -2329,22 +2334,35 @@ structure PduEstHrAmfToVsmf where
   fallbackFromLbo : Bool := false
   deriving DecidableEq, Repr
 
-/-- The AMF selects an H-SMF from the discovery result of the NRF and keeps the others as
-alternative H-SMFs. -/
+/-- The H-SMF that the AMF selected from the discovery result of the NRF, and the alternative H-SMFs
+that the NRF also returned. -/
+structure PduEstHrHSmfChoice where
+  selected : PduEstNfId
+  alternativeHSmfs : List PduEstNfId
+  deriving DecidableEq, Repr
+
+/-- Besides the H-SMF that it selects, the AMF may also receive alternative H-SMFs from the NRF. -/
 @[req "REQ-23502-4.3.2.2.2-002"]
-def pduEstHrHSmfSelection (nrfHSmfs : List PduEstNfId) :
-    Option (PduEstNfId × List PduEstNfId) :=
+def pduEstHrHSmfSelection (nrfHSmfs : List PduEstNfId) : Option PduEstHrHSmfChoice :=
   match nrfHSmfs with
   | [] => none
-  | h :: alternatives => some (h, alternatives)
+  | h :: alternatives => some { selected := h, alternativeHSmfs := alternatives }
+
+/-- How the AMF goes on after the V-SMF refused local breakout. -/
+structure PduEstHrLboFallback where
+  roamMode : PduEstRoamMode
+  vSmf : PduEstNfId
+  deriving DecidableEq, Repr
 
 /-- Local breakout: when the V-SMF answers that it cannot process part of the N1 SM
-information, the AMF continues with home routed roaming and may select another V-SMF. -/
+information, the AMF continues with home routed roaming and may select (`selectsOther`) a V-SMF
+different from the one selected earlier. -/
 @[req "REQ-23502-4.3.2.2.2-003"]
-def pduEstHrAmfAfterLboRefusal (cannotProcessN1 : Bool) (earlier : PduEstNfId)
-    (vplmnSmfs : List PduEstNfId) : Option (PduEstRoamMode × PduEstNfId) :=
+def pduEstHrAmfAfterLboRefusal (cannotProcessN1 selectsOther : Bool) (earlier : PduEstNfId)
+    (vplmnSmfs : List PduEstNfId) : Option PduEstHrLboFallback :=
   if cannotProcessN1 then
-    some (.homeRouted, (vplmnSmfs.find? (fun s => s != earlier)).getD earlier)
+    let other := (vplmnSmfs.find? (fun s => s != earlier)).getD earlier
+    some { roamMode := .homeRouted, vSmf := if selectsOther then other else earlier }
   else none
 
 /-- H-PCF identity that the V-SMF passes to the H-SMF in step 6. -/
@@ -2450,14 +2468,31 @@ structure PduEstVupfRule where
   deriving DecidableEq, Repr
 
 /-- N4 rule of the V-SMF that forwards uplink traffic to the H-UPF. -/
-@[req "REQ-23502-4.3.2.2.2-018"]
 def pduEstHrVupfUlRule (pduId : PduEstPduId) (hUpfTunnel : PduEstTunnelInfo) : PduEstVupfRule :=
   { pduId := pduId, uplinkToHUpf := some hUpfTunnel }
 
 /-- N4 rule of the V-SMF that forwards downlink traffic to the AN. -/
-@[req "REQ-23502-4.3.2.2.2-020"]
 def pduEstHrVupfDlRule (pduId : PduEstPduId) (anTunnel : PduEstTunnelInfo) : PduEstVupfRule :=
   { pduId := pduId, downlinkToAn := some anTunnel }
+
+/-- N4 rules that the V-SMF provides to the V-UPF in an N4 Session Modification. -/
+structure PduEstVsmfN4Rules where
+  rules : List PduEstVupfRule
+  deriving DecidableEq, Repr
+
+/-- The V-SMF may provide (`provides`) N4 rules to the V-UPF for this PDU Session, including rules
+to forward uplink traffic to the H-UPF. -/
+@[req "REQ-23502-4.3.2.2.2-018"]
+def pduEstHrVsmfProvideUlRules (provides : Bool) (pduId : PduEstPduId)
+    (hUpfTunnel : PduEstTunnelInfo) : Option PduEstVsmfN4Rules :=
+  if provides then some { rules := [pduEstHrVupfUlRule pduId hUpfTunnel] } else none
+
+/-- The V-SMF may provide (`provides`) N4 rules to the V-UPF for this PDU Session, including rules
+to forward downlink traffic to the AN. -/
+@[req "REQ-23502-4.3.2.2.2-020"]
+def pduEstHrVsmfProvideDlRules (provides : Bool) (pduId : PduEstPduId)
+    (anTunnel : PduEstTunnelInfo) : Option PduEstVsmfN4Rules :=
+  if provides then some { rules := [pduEstHrVupfDlRule pduId anTunnel] } else none
 
 /-- V-SMF response after applying VPLMN SLA, always-on policy, and V-UPF forwarding rules
 (clause 4.3.2.2.2 steps 13a-19b). -/
