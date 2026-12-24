@@ -67,12 +67,17 @@ open AttachCombined AttachReject
 #guard (combinedAttachLaiLists [1] [2] 1 [5] 7 8).2 == [5, 7]
 #guard (combinedUeOnAccept true true).map (·.emmRegistered) == some true
 #guard combinedUeOnAccept false true == none
-#guard ca2State.outcome.deletesTmsiLaiCksn
-#guard ca2State.stopsT3410 && !ca2State.outcome.stopsT3430
-#guard (ca1617Timers { mode := .mode2 } 5).startsT3402
-#guard (ca1617Timers {} 2).startsT3411
-#guard ca22State.outcome.failedForNonEps
-#guard (combinedAbnormalTimers .mode2 5 0).startsT3402 == false
+#guard (ca2State 2).outcome.deletesTmsiLaiCksn
+#guard ca2State 16 == noAttachEpsOnly
+#guard (ca2State 2).stopsT3410 && !(ca2State 2).outcome.stopsT3430
+#guard ca2UsimInvalidity 18 == none
+#guard (ca1617Timers 16 { mode := .mode2 } 5).startsT3402
+#guard (ca1617Timers 17 {} 2).startsT3411
+#guard ca1617Timers 18 {} 2 == {}
+#guard !(ca18CombinedBarred 2 true false false)
+#guard (ca22State 22).outcome.failedForNonEps
+#guard (combinedAbnormalTimers none .mode2 5 0).startsT3402 == false
+#guard combinedAbnormalTimers (some 18) .mode2 5 9 == {}
 #guard (combinedAbnormalStatus 5).keepsLaiTmsiCksnEplmn == false
 #guard (mmeAnswerCombinedAttach false false 19).map (·.emmCause) == some 19
 #guard mmeAnswerCombinedAttach true false 19 == none

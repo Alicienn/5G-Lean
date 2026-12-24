@@ -146,59 +146,76 @@ structure AttachEpsOnly where
 /-- The tracking area updating outcome with T3410 stopped instead of T3430. -/
 def attachEpsOnly (o : EpsOnlyOutcome) : AttachEpsOnly := { outcome := { o with stopsT3430 := false } }
 
+/-- An outcome that changes nothing. -/
+def noAttachEpsOnly : AttachEpsOnly := { stopsT3410 := false, outcome := {} }
+
 /-- Cause #2: T3410 stops, the counter is reset, U3, identities deleted, NORMAL-SERVICE. -/
 @[req "REQ-24301-5.5.1.3.4.3-003" "REQ-24301-5.5.1.3.4.3-004" "REQ-24301-5.5.1.3.4.3-005"]
-def ca2State : AttachEpsOnly := attachEpsOnly eoCause2State
+def ca2State (cause : Nat) : AttachEpsOnly :=
+  if cause == 2 then attachEpsOnly (eoCause2State cause) else noAttachEpsOnly
 
-/-- Cause #2: the non-GPRS counter is set to its maximum. -/
+/-- Cause #2: a maintained non-GPRS counter is set to its maximum. -/
 @[req "REQ-24301-5.5.1.3.4.3-007"]
-def ca2Usim : EpsOnlyOutcome := cause2Usim
+def ca2Usim (cause : Nat) (maintainsNonGprsCounter : Bool) : EpsOnlyOutcome :=
+  if cause == 2 then cause2Usim cause maintainsNonGprsCounter else {}
 
 /-- Cause #2: the USIM is invalid for non-EPS services until switch off, USIM removal or T3245
 expiry. -/
 @[req "REQ-24301-5.5.1.3.4.3-006"]
-def ca2UsimInvalidity : UsimInvalidity := { eps := false, nonEps := true }
+def ca2UsimInvalidity (cause : Nat) : Option UsimInvalidity :=
+  if cause == 2 then some { eps := false, nonEps := true } else none
 
 /-- Cause #2: a pending CS fallback emergency call leads to GERAN or UTRAN; a mode 1 UE without IMS
 voice disables E-UTRA. -/
 @[req "REQ-24301-5.5.1.3.4.3-008" "REQ-24301-5.5.1.3.4.3-009" "REQ-24301-5.5.3.3.4.3-008"]
-def ca2Fallback (c : CombinedCtx) : EpsOnlyOutcome :=
-  { selectGeranUtran := c.emergencyCsfbPending, attemptEmergencyCall := c.emergencyCsfbPending,
-    disableEutra := c.mode == .mode1ImsVoiceNotAvailable }
+def ca2Fallback (cause : Nat) (c : CombinedCtx) : EpsOnlyOutcome :=
+  if cause == 2 then
+    { selectGeranUtran := c.emergencyCsfbPending, attemptEmergencyCall := c.emergencyCsfbPending,
+      disableEutra := c.mode == .mode1ImsVoiceNotAvailable }
+  else {}
 
 /-- Causes #16 and #17: T3410 stops, MM idle, counter incremented unless 5. -/
 @[req "REQ-24301-5.5.1.3.4.3-010" "REQ-24301-5.5.1.3.4.3-011"]
-def ca1617Counter (counter : Nat) : AttachEpsOnly × Nat :=
-  (attachEpsOnly (cause1617Counter counter).1, (cause1617Counter counter).2)
+def ca1617Counter (cause counter : Nat) : AttachEpsOnly × Nat :=
+  if cause == 16 || cause == 17 then
+    (attachEpsOnly (cause1617Counter cause counter).1, (cause1617Counter cause counter).2)
+  else (noAttachEpsOnly, counter)
 
 /-- Counter below 5: T3411; counter 5: T3402 (modes 2 and 1 with IMS voice) or GERAN/UTRAN. -/
 @[req "REQ-24301-5.5.1.3.4.3-012" "REQ-24301-5.5.1.3.4.3-013" "REQ-24301-5.5.1.3.4.3-014"]
-def ca1617Timers (c : CombinedCtx) (counter : Nat) : EpsOnlyOutcome :=
-  if counter < 5 then cause1617Below5
-  else match c.mode with
-       | .mode2 | .mode1ImsVoiceAvailable =>
-           { startsT3402 := true, eu := some .eu1, state := some .attemptingToUpdateMm }
-       | .mode1ImsVoiceNotAvailable => { selectGeranUtran := true, disableEutra := true }
+def ca1617Timers (cause : Nat) (c : CombinedCtx) (counter : Nat) : EpsOnlyOutcome :=
+  if cause != 16 && cause != 17 then {}
+  else if counter < 5 then cause1617Below5 cause counter
+  else if counter == 5 then
+    match c.mode with
+    | .mode2 | .mode1ImsVoiceAvailable =>
+        { startsT3402 := true, eu := some .eu1, state := some .attemptingToUpdateMm }
+    | .mode1ImsVoiceNotAvailable => { selectGeranUtran := true, disableEutra := true }
+  else {}
 
 /-- Cause #18: T3410 stops, counter reset, EU1, NORMAL-SERVICE, MM idle with U2. -/
 @[req "REQ-24301-5.5.1.3.4.3-015" "REQ-24301-5.5.1.3.4.3-016"]
-def ca18State : AttachEpsOnly := attachEpsOnly eoCause18State
+def ca18State (cause : Nat) : AttachEpsOnly :=
+  if cause == 18 then attachEpsOnly (eoCause18State cause) else noAttachEpsOnly
 
 @[req "REQ-24301-5.5.1.3.4.3-017" "REQ-24301-5.5.1.3.4.3-018"]
-def ca18Rest (c : CombinedCtx) : EpsOnlyOutcome :=
-  { selectGeranUtran := c.mode == .mode1ImsVoiceNotAvailable,
-    disableEutra := c.mode == .mode1ImsVoiceNotAvailable,
-    notifyCsUnavailable := c.mode != .mode1ImsVoiceNotAvailable, noFurtherCombined := true }
+def ca18Rest (cause : Nat) (c : CombinedCtx) : EpsOnlyOutcome :=
+  if cause == 18 then
+    { selectGeranUtran := c.mode == .mode1ImsVoiceNotAvailable,
+      disableEutra := c.mode == .mode1ImsVoiceNotAvailable,
+      notifyCsUnavailable := c.mode != .mode1ImsVoiceNotAvailable, noFurtherCombined := true }
+  else {}
 
 /-- Cause #18: no combined attach or update with this PLMN until switch off or USIM removal. -/
 @[req "REQ-24301-5.5.1.3.4.3-019"]
-def ca18CombinedBarred (samePlmn switchedOff uiccRemoved : Bool) : Bool :=
-  samePlmn && !switchedOff && !uiccRemoved
+def ca18CombinedBarred (cause : Nat) (samePlmn switchedOff uiccRemoved : Bool) : Bool :=
+  cause == 18 && samePlmn && !switchedOff && !uiccRemoved
 
 /-- Cause #22: T3410 stops, counter 5, T3402, EU1, ATTEMPTING-TO-UPDATE-MM, MM idle; failed for
 non-EPS. -/
 @[req "REQ-24301-5.5.1.3.4.3-020" "REQ-24301-5.5.1.3.4.3-021" "REQ-24301-5.5.1.3.4.3-022" "REQ-24301-5.5.1.3.4.3-023"]
-def ca22State : AttachEpsOnly := attachEpsOnly eoCause22State
+def ca22State (cause : Nat) : AttachEpsOnly :=
+  if cause == 22 then attachEpsOnly (eoCause22State cause) else noAttachEpsOnly
 
 /-- How a successful combined attach is taken. -/
 inductive CombinedResult where
@@ -215,22 +232,28 @@ def combinedResultAfterAccept (requestedSmsOnly : Bool) (indicated : CombinedRes
 counter incremented unless 5. -/
 @[req "REQ-24301-5.5.1.3.6-003" "REQ-24301-5.5.1.3.6-004" "REQ-24301-5.5.1.3.6-005"]
 def combinedAbnormalEpsOnly (emmCause : Option Nat) (counter : Nat) : Option (AttachEpsOnly × Nat) :=
-  if emmCause.all (fun c => !([2, 16, 17, 18, 22] : List Nat).contains c) then
-    some (attachEpsOnly (abnormalEpsOnly counter).1, (abnormalEpsOnly counter).2)
+  if untreatedCause emmCause then
+    some (attachEpsOnly (abnormalEpsOnly emmCause counter).1,
+      (abnormalEpsOnly emmCause counter).2)
   else none
 
 @[req "REQ-24301-5.5.1.3.6-006" "REQ-24301-5.5.1.3.6-007"]
-def combinedAbnormalTimers (mode : CsPsMode) (counter t3402Value : Nat) : EpsOnlyOutcome :=
-  if counter < 5 then abnormalBelow5
-  else match mode with
-       | .mode2 | .mode1ImsVoiceAvailable =>
-           { startsT3402 := t3402Value != 0, eu := some .eu1, state := some .attemptingToUpdateMm }
-       | .mode1ImsVoiceNotAvailable => { selectGeranUtran := true }
+def combinedAbnormalTimers (emmCause : Option Nat) (mode : CsPsMode) (counter t3402Value : Nat) :
+    EpsOnlyOutcome :=
+  if !untreatedCause emmCause then {}
+  else if counter < 5 then abnormalBelow5 emmCause counter
+  else if counter == 5 then
+    match mode with
+    | .mode2 | .mode1ImsVoiceAvailable =>
+        { startsT3402 := t3402Value != 0, eu := some .eu1, state := some .attemptingToUpdateMm }
+    | .mode1ImsVoiceNotAvailable => { selectGeranUtran := true }
+  else {}
 
 /-- At counter 5 with a zero T3402 value, a UE that would run T3402 acts as at its expiry. -/
 @[req "REQ-24301-5.5.1.3.6-008" "REQ-24301-5.5.3.3.6-008"]
-def combinedActsAsT3402Expired (mode : CsPsMode) (counter t3402Value : Nat) : Bool :=
-  counter == 5 && mode != .mode1ImsVoiceNotAvailable && t3402Value == 0
+def combinedActsAsT3402Expired (emmCause : Option Nat) (mode : CsPsMode)
+    (counter t3402Value : Nat) : Bool :=
+  untreatedCause emmCause && counter == 5 && mode != .mode1ImsVoiceNotAvailable && t3402Value == 0
 
 /-- A radio access technology the UE tries to select. -/
 inductive OtherRat where
@@ -241,8 +264,11 @@ inductive OtherRat where
 
 /-- A mode 1 UE without IMS voice attempts to select GERAN, UTRAN or NG-RAN. -/
 @[req "REQ-24301-5.5.1.3.6-009"]
-def combinedAbnormalTargets (mode : CsPsMode) : List OtherRat :=
-  if mode == .mode1ImsVoiceNotAvailable then [.geran, .utran, .ngRan] else []
+def combinedAbnormalTargets (emmCause : Option Nat) (mode : CsPsMode) (counter : Nat) :
+    List OtherRat :=
+  if untreatedCause emmCause && counter == 5 && mode == .mode1ImsVoiceNotAvailable then
+    [.geran, .utran, .ngRan]
+  else []
 
 /-- In the case of 5.5.1.2.6 with a modification, the UE attempts to select GERAN, UTRAN or
 NG-RAN. -/
