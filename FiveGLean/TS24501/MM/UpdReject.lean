@@ -322,8 +322,6 @@ def cause11 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   if r.2.1 == .handled then (r.1, r.2.1, r.2.2 ++ disasterStore cfg f) else r
 
 /-- Cause #12 (Tracking area not allowed): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-090" "REQ-24501-5.5.1.3.5-091" "REQ-24501-5.5.1.3.5-092"
-  "REQ-24501-5.5.1.3.5-093" "REQ-24501-5.5.1.3.5-095" "REQ-24501-5.5.1.3.5-098"]
 def cause12 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause12 cfg.base f.base u)
 
@@ -335,8 +333,8 @@ is chosen as in clause 4.8.3 and nothing else is stored; otherwise the current T
 stored in the list of "5GS forbidden tracking areas for roaming" (when the forbidden
 TAI IE is absent, or in an SNPN) and, outside an SNPN, removed from the TAI list, and a PLMN or SNPN
 (3GPP) or network (non-3GPP) selection follows. -/
-@[req "REQ-24501-5.5.1.3.5-099" "REQ-24501-5.5.1.3.5-100" "REQ-24501-5.5.1.3.5-101"
-  "REQ-24501-5.5.1.3.5-102" "REQ-24501-5.5.1.3.5-103" "REQ-24501-5.5.1.3.5-105"
+@[req "REQ-24501-5.5.1.3.5-099" "REQ-24501-5.5.1.3.5-100"
+  "REQ-24501-5.5.1.3.5-101" "REQ-24501-5.5.1.3.5-102"
   "REQ-24501-5.5.1.3.5-108" "REQ-24501-5.5.1.3.5-109"]
 def cause13 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
@@ -362,11 +360,11 @@ the conditions of clause 5.5.1.2.5; the satellite NG-RAN capability is disabled 
 checked, if configured) and the access technology restriction stored (integrity
 checked). For an emergency services fallback the UE selects an E-UTRA cell, otherwise it
 searches for a suitable cell in another tracking area. Abnormal over non-3GPP access. -/
-@[req "REQ-24501-5.5.1.3.5-111" "REQ-24501-5.5.1.3.5-112" "REQ-24501-5.5.1.3.5-113"
-  "REQ-24501-5.5.1.3.5-114" "REQ-24501-5.5.1.3.5-116" "REQ-24501-5.5.1.3.5-120"
-  "REQ-24501-5.5.1.3.5-121" "REQ-24501-5.5.1.3.5-122" "REQ-24501-5.5.1.3.5-123"
-  "REQ-24501-5.5.1.3.5-124" "REQ-24501-5.5.1.3.5-126" "REQ-24501-5.5.1.3.5-127"
-  "REQ-24501-5.5.1.3.5-128"]
+@[req "REQ-24501-5.5.1.3.5-111" "REQ-24501-5.5.1.3.5-112"
+  "REQ-24501-5.5.1.3.5-113" "REQ-24501-5.5.1.3.5-120"
+  "REQ-24501-5.5.1.3.5-121" "REQ-24501-5.5.1.3.5-122"
+  "REQ-24501-5.5.1.3.5-123" "REQ-24501-5.5.1.3.5-126"
+  "REQ-24501-5.5.1.3.5-127" "REQ-24501-5.5.1.3.5-128"]
 def cause15 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base

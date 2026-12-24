@@ -103,7 +103,7 @@ def initialBj : Int := 0
 /-- Increment `Bj` by `PBR x T` and cap it at the bucket size. With an
 infinite PBR the bucket is unbounded and `Bj` is not used (the channel is
 served completely in the first round). -/
-@[req "REQ-38321-5.4.3.1.1-003" "REQ-38321-5.4.3.1.1-004"]
+@[req "REQ-38321-5.4.3.1.1-004"]
 def refill (c : LcpChannel) (bj : Int) (elapsed : Nat) : Int :=
   match c.pbr with
   | .infinity => bj
@@ -134,7 +134,6 @@ def inclOpt {α : Type} [DecidableEq α] (allowed : Option (List α)) (x : Optio
 
 /-- Radio restrictions on the grant: `allowedSCS-List` includes the grant SCS and
 `maxPUSCH-Duration` is at least the grant PUSCH duration (clause 5.4.3.1.2). -/
-@[req "REQ-38321-5.4.3.1.2-002" "REQ-38321-5.4.3.1.2-003"]
 def LcpChannel.allowedRadio (c : LcpChannel) (g : LcpGrant) : Bool :=
   inclOpt c.allowedScsList (some g.scs)
   && (match c.maxPuschDuration with | some d => decide (g.puschDuration ≤ d) | none => true)
@@ -142,7 +141,6 @@ def LcpChannel.allowedRadio (c : LcpChannel) (g : LcpGrant) : Bool :=
 /-- Configured Grant Type 1 and serving cell restrictions: `configuredGrantType1Allowed` must
 be true for a CG Type 1 grant, and `allowedServingCells` must include the grant cell unless CA
 duplication is deactivated for this DRB in this MAC entity (clause 5.4.3.1.2). -/
-@[req "REQ-38321-5.4.3.1.2-004" "REQ-38321-5.4.3.1.2-005" "REQ-38321-5.4.3.1.2-006"]
 def LcpChannel.allowedCellAndCgType1 (c : LcpChannel) (g : LcpGrant) : Bool :=
   (match c.configuredGrantType1Allowed with
       | some b => !g.isCgType1 || b
@@ -151,7 +149,6 @@ def LcpChannel.allowedCellAndCgType1 (c : LcpChannel) (g : LcpGrant) : Bool :=
 
 /-- Grant metadata restrictions: `allowedCG-List`, `allowedPHY-PriorityIndex` and
 `allowedHARQ-mode` (clause 5.4.3.1.2). -/
-@[req "REQ-38321-5.4.3.1.2-007" "REQ-38321-5.4.3.1.2-008" "REQ-38321-5.4.3.1.2-009"]
 def LcpChannel.allowedGrantMeta (c : LcpChannel) (g : LcpGrant) : Bool :=
   inclOpt c.allowedCgList g.cgIndex
   && inclOpt c.allowedPhyPriorityIndex g.phyPriorityIndex
@@ -179,13 +176,11 @@ theorem LcpChannel.allowedCellAndCgType1_caDup_deactivated (c : LcpChannel) (g :
 MAC entity does not select the channels of non-DAPS DRBs for the grant of a
 Random Access Response or of the MSGA payload. Other channels, SRB channels
 included, are not restricted by this rule. -/
-@[req "REQ-38321-5.4.3.1.3-001"]
 def dapsTargetSelectable (isNonDapsDrb beforeDapsRaCompletion rarOrMsgaGrant : Bool) : Bool :=
   !(isNonDapsDrb && beforeDapsRaCompletion && rarOrMsgaGrant)
 
 /-- DAPS handover (5.4.3.1.3): during the handover the source MAC entity selects
 only the channels of DAPS DRBs. -/
-@[req "REQ-38321-5.4.3.1.3-002"]
 def dapsSourceSelectable (dapsHandoverOngoing isDapsDrb : Bool) : Bool :=
   !dapsHandoverOngoing || isDapsDrb
 
@@ -286,6 +281,48 @@ data or grant is exhausted. -/
 def lcp (hdr rem : Nat) (g : LcpGrant) (l : List Slot) : Nat × List Slot :=
   let r1 := pass hdr .first rem (sortSlots (l.map (select g)))
   pass hdr .second r1.1 (sortSlots r1.2)
+
+/-- A channel that violates `allowedSCS-List` or `maxPUSCH-Duration` is not selected: it has
+nothing to be served. -/
+@[req "REQ-38321-5.4.3.1.2-002" "REQ-38321-5.4.3.1.2-003"]
+theorem select_radio_excluded (g : LcpGrant) (s : Slot) (h : s.cfg.allowedRadio g = false) :
+    (select g s).avail = 0 := by
+  simp [select, LcpChannel.allowedOn, h]
+
+/-- A channel that violates `configuredGrantType1Allowed` or `allowedServingCells` (CA
+duplication taken into account) is not selected. -/
+@[req "REQ-38321-5.4.3.1.2-004" "REQ-38321-5.4.3.1.2-005" "REQ-38321-5.4.3.1.2-006"]
+theorem select_cell_excluded (g : LcpGrant) (s : Slot)
+    (h : s.cfg.allowedCellAndCgType1 g = false) : (select g s).avail = 0 := by
+  simp [select, LcpChannel.allowedOn, h]
+
+/-- A channel that violates `allowedCG-List`, `allowedPHY-PriorityIndex` or `allowedHARQ-mode`
+is not selected. -/
+@[req "REQ-38321-5.4.3.1.2-007" "REQ-38321-5.4.3.1.2-008" "REQ-38321-5.4.3.1.2-009"]
+theorem select_meta_excluded (g : LcpGrant) (s : Slot) (h : s.cfg.allowedGrantMeta g = false) :
+    (select g s).avail = 0 := by
+  simp [select, LcpChannel.allowedOn, h]
+
+/-- Selection by the target MAC entity during a DAPS handover: a channel excluded by
+`dapsTargetSelectable` has nothing to be served, the others follow `select`. -/
+@[req "REQ-38321-5.4.3.1.3-001"]
+def selectDapsTarget (isNonDapsDrb beforeDapsRaCompletion rarOrMsgaGrant : Bool) (g : LcpGrant)
+    (s : Slot) : Slot :=
+  if dapsTargetSelectable isNonDapsDrb beforeDapsRaCompletion rarOrMsgaGrant then select g s
+  else { s with avail := 0 }
+
+/-- Selection by the source MAC entity: during a DAPS handover only the channels of DAPS DRBs
+are selected. -/
+@[req "REQ-38321-5.4.3.1.3-002"]
+def selectDapsSource (dapsHandoverOngoing isDapsDrb : Bool) (g : LcpGrant) (s : Slot) : Slot :=
+  if dapsSourceSelectable dapsHandoverOngoing isDapsDrb then select g s
+  else { s with avail := 0 }
+
+/-- One instance of the LCP procedure: `Bj` of every channel is first incremented for the
+`elapsed` time since its last increment (the previous instance), then resources are allocated. -/
+@[req "REQ-38321-5.4.3.1.1-003"]
+def lcpInstance (hdr rem elapsed : Nat) (g : LcpGrant) (l : List Slot) : Nat × List Slot :=
+  lcp hdr rem g (l.map (fun s => { s with bj := refill s.cfg s.bj elapsed }))
 
 /-- Bytes charged to the grant by a slot: payload plus one subheader. -/
 def Slot.cost (hdr : Nat) (s : Slot) : Nat := if s.served = 0 then 0 else s.served + hdr

@@ -227,3 +227,12 @@ self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.16-001	FiveGLean.TS24301.Messages
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.17-001	FiveGLean.TS24301.Messages.attachTimers
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.21-001	FiveGLean.TS24301.Messages.attachTimers
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-8.2.4.29-001	FiveGLean.TS24301.Messages.attachPagingExtras
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.1-007	FiveGLean.TS24301.ServiceRequest.musimMayRequestRelease
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.1-011	FiveGLean.TS24301.ServiceRequest.csfbCompletion
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.1-014	FiveGLean.TS24301.ServiceRequest.onexOutcome
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.1-016	FiveGLean.TS24301.ServiceRequest.onexOutcome
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.2-051	FiveGLean.TS24301.ServiceRequest.cpUeCompletionByRadioBearer
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.2-056	FiveGLean.TS24301.ServiceRequest.cpRrcRelease
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.3-023	FiveGLean.TS24301.ServiceRequest.transportUeCompletionEvent
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.3-024	FiveGLean.TS24301.ServiceRequest.transportUeCompletionEvent
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.3-026	FiveGLean.TS24301.ServiceRequest.transportUeCompletionEvent

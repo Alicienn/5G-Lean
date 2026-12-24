@@ -5676,6 +5676,31 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.17.3.4.2-003	FiveGLean.TS38331
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.17.3.3-002	FiveGLean.TS38331.IndirectPath.relaySide	188e37d6600dbd56	f7d2b0fd79bf1719	88430b59df2e6b33	releaseMappings (some rel) m
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.17.3.3-003	FiveGLean.TS38331.IndirectPath.relaySide	f48b82501e2d5431	f7d2b0fd79bf1719	88430b59df2e6b33	add.foldl (fun st a => let x := addModMapping st.1 a.1 a.2;
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.17.3.3-004	FiveGLean.TS38331.IndirectPath.relaySide	2f3b5aac1245b4ef	f7d2b0fd79bf1719	88430b59df2e6b33	(r.1, r.2 ++ [.releaseRelaySide])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.1-005	FiveGLean.TS38331.Ltm.storeIds	cc9ba7d21a63330c	611680a792b6e4f9	ffb8b3c98e3e8dc3	noResetId := noReset <|> s.noResetId
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.1-006	FiveGLean.TS38331.Ltm.storeIds	cb607860117da2bb	611680a792b6e4f9	ffb8b3c98e3e8dc3	noResetId := noReset <|> s.noResetId
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.1-007	FiveGLean.TS38331.Ltm.storeIds	85ce8b94345ab82c	611680a792b6e4f9	ffb8b3c98e3e8dc3	taId := ta <|> s.taId
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.1-008	FiveGLean.TS38331.Ltm.storeIds	07d695e3f37a5681	611680a792b6e4f9	ffb8b3c98e3e8dc3	taId := ta <|> s.taId
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.1-009	FiveGLean.TS38331.Ltm.storeSecurityId	91ce55fc99160137	35a62263bf873307	9fdd66ed01e0be1b	noSecurityChangeId := id <|> s.noSecurityChangeId
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.1-010	FiveGLean.TS38331.Ltm.storeSecurityId	cf0efa0074adab14	35a62263bf873307	9fdd66ed01e0be1b	noSecurityChangeId := id <|> s.noSecurityChangeId
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.2-002	FiveGLean.TS38331.Ltm.releaseCandidates	5e23be86aede91d2	a3adbcbbb3fe2a57	104820012006f123	s.candidates.filter (fun c => c.id ∉ ids)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.3-004	FiveGLean.TS38331.Ltm.informTa	b2dc84ea240c420e	08ea87eebceda051	5e449a9d47a48cd3	| some t => servingTa = some t
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.3-005	FiveGLean.TS38331.Ltm.informTa	662f2235bf566993	08ea87eebceda051	5e449a9d47a48cd3	| some t => servingTa = some t
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.3-006	FiveGLean.TS38331.Ltm.informTa	98cb57fb2fc58cc2	08ea87eebceda051	5e449a9d47a48cd3	| none => false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.9-002	FiveGLean.TS38331.Ltm.addSkLists	3ca2d7980d06e388	124797ebd395abd7	7cfa2b08e74b40ab	s.skLists.filter (fun e => e.1 ∉ l.map (·.1)) ++ l
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.9-003	FiveGLean.TS38331.Ltm.addSkLists	7f63daa9ab529a1a	124797ebd395abd7	7cfa2b08e74b40ab	s.skLists.filter (fun e => e.1 ∉ l.map (·.1)) ++ l
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.10-002	FiveGLean.TS38331.Ltm.releaseSkLists	3c02fd0bf4900441	ccc29a5c7b61265a	724ac79441f0300f	s.skLists.filter (fun e => e.1 ∉ ids)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.7-002	FiveGLean.TS38331.Ltm.releaseConfigVariables	bfc8eb1b8c338248	fe889232fdcf9aea	9e86d9c8489b9617	noResetId := none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.7-003	FiveGLean.TS38331.Ltm.releaseConfigVariables	39fef99468f87d02	fe889232fdcf9aea	9e86d9c8489b9617	taId := none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.7-004	FiveGLean.TS38331.Ltm.releaseConfigVariables	8b6ed0575c7baf46	fe889232fdcf9aea	9e86d9c8489b9617	noSecurityChangeId := none, skLists := []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-030	FiveGLean.TS38331.LtmSwitch.timerDefaults	8774f1909555986d	debdfec2f4fed1af	fac6446ebb985823	{ t310 := 1000, n310 := 1, n311 := 1, t311 := if g = .mcg then some 30000 else none }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-029	FiveGLean.TS38331.LtmSwitch.defaults	dad394b27f46137c	c836225c49ecffa0	1ab81c508ced6f2f	layerOne := ConnMisc.layerOneValues sib1Values l1Defaults
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-031	FiveGLean.TS38331.LtmSwitch.defaults	933bb93d964cf943	c836225c49ecffa0	1ab81c508ced6f2f	mac := {} }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-048	FiveGLean.TS38331.LtmSwitch.storeNoResetId	0b06ebdddad6739f	5180c6a04b26dcd4	ccc712a87a51188f	candidate.or stored
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-049	FiveGLean.TS38331.LtmSwitch.updateTaId	52f215a88b212145	3294c23c51d1e2df	3daa587a1c4dcf5b	else (some v, candidates.map fun (c, id) => (c, id == some v))
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-050	FiveGLean.TS38331.LtmSwitch.updateTaId	8d25559c37c3f0e4	3294c23c51d1e2df	3daa587a1c4dcf5b	else (some v, candidates.map fun (c, id) => (c, id == some v))
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-051	FiveGLean.TS38331.LtmSwitch.updateTaId	ff51cebcd29d4d9a	3294c23c51d1e2df	3daa587a1c4dcf5b	else (some v, candidates.map fun (c, id) => (c, id == some v))
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-053	FiveGLean.TS38331.LtmSwitch.applyCandidate	5111b4d87f671603	2a42fa305ea746c3	52aa2ba8594b048f	(messages (if byLowerLayers then indicated else selected)).map fun m => Reception.receive c m d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.18.6-054	FiveGLean.TS38331.LtmSwitch.applyCandidate	4ca0bb2db9285db3	2a42fa305ea746c3	52aa2ba8594b048f	(messages (if byLowerLayers then indicated else selected)).map fun m => Reception.receive c m d
 batch	38331-2f0a269a-04fb4b.f.c	aud-2f0a269a	2026-12-24
 link	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-11.2.3-004	FiveGLean.TS38331.InterNode.listedFieldContent	284adb37e3379ae0	ffb0ee94803f2f32	535b953dd725186f	if current = previous ∧ sendUnchanged = false then none else some (stated.getD current)
 link	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.1.2-013	FiveGLean.TS38331.Framework.onAbsentParent	b5c29a7826a7429a	40e86854f33d9a29	30c3e5226b32c617	onAbsent .dedicated (parent.getD child) held specified
