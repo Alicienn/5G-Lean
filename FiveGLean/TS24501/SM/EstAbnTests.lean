@@ -243,9 +243,18 @@ def b50 : Option Bar := Bar.ofReject ⟨50⟩ plmn1 [plmn1, .plmn 2] (some true)
 #guard b50.all (fun b => !b.lifted (.register (.plmn 2)))
 #guard b50.all (fun b => b.lifted (.register (.plmn 3)))
 #guard b50.all (fun b => b.lifted .switchOff)
-def b68 : Option Bar := Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20)
-#guard b68.all (fun b => b.lifted (.sscChanged (some 10) (some 20)))
-#guard b68.all (fun b => !b.lifted (.sscChanged (some 11) (some 20)))
+def b68 : Option Bar :=
+  Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20) (some .mode3) [.mode1]
+#guard b68.isSome
+#guard b68.all (fun b => b.lifted (.sscChanged (some 10) (some 20) (some .mode1)))
+#guard b68.all (fun b => b.lifted (.sscChanged (some 10) (some 20) none))
+#guard b68.all (fun b => !b.lifted (.sscChanged (some 10) (some 20) (some .mode2)))
+#guard b68.all (fun b => !b.lifted (.sscChanged (some 11) (some 20) (some .mode1)))
+-- The rejected mode and the modes outside the Allowed SSC mode IE are barred, the others not.
+#guard b68.all (·.blocks { net := plmn1, dnn := some 10, snssai := some 20, ssc := some .mode3 })
+#guard b68.all (·.blocks { net := plmn1, dnn := some 10, snssai := some 20, ssc := some .mode2 })
+#guard b68.all (fun b => !b.blocks { net := plmn1, dnn := some 10, snssai := some 20, ssc := some .mode1 })
+#guard b68.all (fun b => !b.blocks { net := plmn1, dnn := some 10, snssai := some 20 })
 #guard ladnBlocked true false
 #guard !ladnBlocked true true
 

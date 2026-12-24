@@ -106,8 +106,12 @@ private def dflt : S1Default :=
 #guard dflt.interworking
 #guard !{ dflt with flowDescs := 0 }.interworking
 #guard (pdnsWithoutInterworking [dflt, { dflt with psi := none }]).length = 1
-#guard createFlowOrRule true true = false
-#guard createFlowOrRule true false = true
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := true } true true = false
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := true } true false = true
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := false } true true = true
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := true } false true = true
+#guard (releaseUnassociatedFlows ⟨[⟨1, 9, 10, false, some 5, [1], false⟩], [⟨9, 5⟩, ⟨7, 5⟩]⟩).flows
+  = [⟨9, 5⟩]
 
 /-! ## Flow map -/
 

@@ -126,7 +126,8 @@ def altSnssaiIE (f : RelFacts) : Option AltSnssai :=
 /-- The Service-level-AA container IE. -/
 @[req "REQ-24501-6.3.3.2-022" "REQ-24501-6.3.3.2-025"]
 def slaaIE (f : RelFacts) : Option Slaa :=
-  if f.uuaaFailed then some .slarFailed else if f.c2Revoked then some .c2arFailed else none
+  if f.uuaaFailed || f.c2Revoked then some { slarFailed := f.uuaaFailed, c2arFailed := f.c2Revoked }
+  else none
 
 /-- PDU SESSION RELEASE COMMAND of the SMF (clauses 6.3.3.2): the PTI is that of the UE's
 request when triggered by the UE-requested release procedure (and then no Access type IE),

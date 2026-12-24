@@ -273,11 +273,23 @@ provided. -/
 def sdrcProvisionOk (ueCiot : Bool) (params exceptionParams : Bool) : Bool :=
   !(params || exceptionParams) || (ueCiot && (!exceptionParams || params))
 
-/-- The remaining small data rate control status may be provided as initial parameters at the next
-establishment if the UE supports CIoT 5GS optimizations and the stored status is still valid. -/
+/-- The small data rate control status that the network may store for a released PDU session: what
+remains of the limit for uplink user data and for exception data, until `validUntil`. -/
+structure SdrcStatus where
+  remaining : SdrcRate
+  exception : Option SdrcRate := none
+  validUntil : Nat
+  deriving DecidableEq, Repr
+
+/-- The initial parameters (and those for exception data) that the network may provide at a
+subsequent establishment: the remaining status, if the UE supports CIoT 5GS optimizations and the
+stored status is still valid; `none`: it has nothing to provide. -/
 @[req "REQ-24501-6.2.13-005"]
-def mayProvideInitial (ueCiot : Bool) (stored : Option Nat) (now : Nat) : Bool :=
-  ueCiot && match stored with | some validUntil => now < validUntil | none => false
+def mayProvideInitial (ueCiot : Bool) (stored : Option SdrcStatus) (now : Nat) :
+    Option (SdrcRate × Option SdrcRate) :=
+  match ueCiot, stored with
+  | true, some s => if now < s.validUntil then some (s.remaining, s.exception) else none
+  | _, _ => none
 
 /-- Inter-system change N1 mode to S1 mode: the UE stores the current status of the sessions to be
 transferred; S1 to N1: it uses the stored status, if any, while its validity has not expired. -/
@@ -413,7 +425,9 @@ def mayProvidePduSetDescription (networkSupports policy : Bool) (m : PduSetMsg) 
 #guard maySendUserData (some ⟨2, 10⟩) 1 && !maySendUserData (some ⟨2, 10⟩) 2 && maySendUserData none 99
 #guard sdrcProvisionOk true true true && !sdrcProvisionOk true false true && !sdrcProvisionOk false true false
 #guard sdrcProvisionOk false false false
-#guard mayProvideInitial true (some 50) 49 && !mayProvideInitial true (some 50) 50
+#guard mayProvideInitial true (some ⟨⟨3, 10⟩, some ⟨1, 10⟩, 50⟩) 49 = some (⟨3, 10⟩, some ⟨1, 10⟩)
+#guard mayProvideInitial true (some ⟨⟨3, 10⟩, none, 50⟩) 50 = none
+#guard mayProvideInitial false (some ⟨⟨3, 10⟩, none, 50⟩) 49 = none
 #guard storedStatus (some (4, 50)) 10 = some 4 && storedStatus (some (4, 50)) 60 = none
 #guard (onFirstControlPlaneData true {}).started && !(onFirstControlPlaneData false {}).started
 #guard (onRegistered ⟨some 1, some 5, true⟩ 2) = {} && (onRegistered ⟨some 1, some 5, true⟩ 1).rate = some 5
