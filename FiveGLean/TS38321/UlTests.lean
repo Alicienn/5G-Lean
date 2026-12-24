@@ -195,8 +195,9 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
 #guard (preemptiveBsrAction true false true == .triggerSr)
 #guard (tarAction true false false false == .nothing)
 #guard (tarAction true false false true == .triggerSr)
-#guard (tarTrigger false false (some 10) true 25 10 == true)
-#guard (tarTrigger false false (some 10) true 15 10 == false)
+#guard (tarTrigger false false (some 10) true 25 (some 10) == true)
+#guard (tarTrigger false false (some 10) true 15 (some 10) == false)
+#guard (tarTrigger false false (some 10) false 25 none == false)
 #guard (dsrTrigger true (some 5) 10 false == true)
 #guard (dsrAction true true true true false false == .multipleEntry)
 #guard (dsrAction true true false false true false == .singleEntry)
@@ -406,6 +407,13 @@ def rcOtherProc : CRntiGrantCtx :=
 #guard retxIgnored {}
   { addr := .configured, harq := 1, partOfBundle := true, overlapsPdcchGrant := true }
   { } == true
+-- A bundle grant that may not be used for initial transmission, with no MAC PDU
+-- obtained for the bundle, is neither a new transmission nor retransmitted.
+def gBundleNoPdu : UlGrantIn :=
+  { addr := .configured, harq := 1, partOfBundle := true, bundleNoPdu := true }
+#guard (isNewTx gBundleNoPdu { bufferEmpty := false } == false)
+#guard retxIgnored {} gBundleNoPdu { } == true
+#guard isNewTx { gBundleNoPdu with bundleMayBeInitial := true } { bufferEmpty := false }
 
 -- F2: timer actions at grant reception.
 def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcRetransmissionTimer := some 6 }
@@ -637,11 +645,15 @@ def srX : SrCtx := { lchBasedPrioritization := true, lchPriority := 3 }
 #guard (evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := true, ulPrioritizationThres := some 4 } []).prioritized
 #guard (evalSrOverlap { srX with slSchOverlap := true, ableSimultaneousSlSch := true, slSchPrioritized := true } []).prioritized
 -- thresholds
+#guard !(evalSrOverlap { srX with overlapsGap := true } [ovG 1 5]).prioritized
+#guard (evalSrOverlap { srX with prohibitTimerRunning := true } [ovG 1 5]).deprioGrants == []
 def srT : SrCtx :=
   { srX with slTriggered := true, slSrPriority := 2, overlapsUlSchPdu := true,
              slPrioritizationThres := some 3, ulPrioritizationThres := some 4,
              pduHighestLchPriority := 5 }
 #guard (evalSrOverlap srT [ovG 1 1]).prioritized
+-- The rules for an SR triggered as in 5.4.5 do not apply to an SR triggered by something else.
+#guard !(evalSrOverlap { srX with bsrTriggered := false } [ovG 1 5]).prioritized
 #guard !(evalSrOverlap { srT with prioritizedCeInPdu := true } [ovG 1 1]).prioritized
 
 -- Sidelink coexistence: the NR alternative of the fourth condition holds with V2X grants too.
@@ -710,10 +722,14 @@ def gAct : UlGrantIn := { addr := .csRnti, harq := 1, ndi := false }
 -- The BSR SR is cancelled by a covering PDU (not when a BSR was triggered since the assembly) or
 -- by a grant that fits all data, and only then is the prohibit timer stopped.
 def srBsrPend : SrState := { pendingSrs := [some .bsr] }
-#guard (srCancelBsrStep srBsrPend true false false).1.pendingSrs == []
-#guard (srCancelBsrStep srBsrPend true false false).2.1 == [.stop .prohibit]
-#guard (srCancelBsrStep srBsrPend true true false).1.pendingSrs == [some .bsr]
-#guard (srCancelBsrStep srBsrPend true true false).2.1 == [.stop .prohibit]
+#guard (srCancelBsrStep srBsrPend (some .short) true false false).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend (some .shortTruncated) true false false).1.pendingSrs
+  == [some .bsr]
+#guard (srCancelBsrStep srBsrPend (some .refinedLong) false false false).1.pendingSrs
+  == [some .bsr]
+#guard (srCancelBsrStep srBsrPend (some .short) true false false).2.1 == [.stop .prohibit]
+#guard (srCancelBsrStep srBsrPend (some .short) true true false).1.pendingSrs == [some .bsr]
+#guard (srCancelBsrStep srBsrPend (some .short) true true false).2.1 == [.stop .prohibit]
 -- Per-subject cancellation: only the SR triggered for that SCell goes, and a Pre-emptive BSR SR
 -- only if it was triggered before the assembly.
 #guard (srCancelItems [⟨.bfrScell, 1, true⟩, ⟨.bfrScell, 2, true⟩] .bfrPduTransmitted 1).1
@@ -722,7 +738,7 @@ def srBsrPend : SrState := { pendingSrs := [some .bsr] }
 #guard (srCancelItems [⟨.preemptiveBsr, 0, true⟩] .preemptiveBsrPduTransmitted 0).2
   == [.stop .prohibit]
 #guard (srCancelItems [⟨.bsr, 0, true⟩] .grantsFitAllData 0).1.length == 1
-#guard (srCancelBsrStep srBsrPend false false true).1.pendingSrs == []
-#guard (srCancelBsrStep srBsrPend false false false).2.1 == []
+#guard (srCancelBsrStep srBsrPend none false false true).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend none false false false).2.1 == []
 
 end FiveGLean.TS38321.Tests

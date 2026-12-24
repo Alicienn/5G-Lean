@@ -370,12 +370,18 @@ def msdReport (filter : Option (Option Nat)) (highestSupported : Nat)
     let powerClass := msdPowerClass requested highestSupported
     if supportsLowerMsd powerClass then some powerClass else none
 
-/-- A combination is reported for NR-DC with a requested cell grouping when the
-UE supports the listed bands in the MCG and the others in the SCG. `supports`
-takes the MCG bands and the SCG bands. -/
+/-- A band combination is reported for NR-DC with a requested cell grouping when
+it has a band of the requested `mcg` list and a band of the requested `scg`
+list, and the UE supports the former in the MCG and the latter in the SCG.
+`supports` takes the MCG bands and the SCG bands. -/
 @[req "REQ-38331-6.3.3-042" "REQ-38331-6.3.3-043"]
-def reportableForNrDc (supports : List Nat → List Nat → Bool) (mcg bands : List Nat) : Bool :=
-  supports (bands.filter mcg.contains) (bands.filter fun b => !mcg.contains b)
+def reportableForNrDc (supports : List Nat → List Nat → Bool) (mcg scg bands : List Nat) : Bool :=
+  let inMcg := bands.filter mcg.contains
+  let inScg := bands.filter scg.contains
+  !inMcg.isEmpty && !inScg.isEmpty && supports inMcg inScg
+
+#guard reportableForNrDc (fun m s => m == [1, 7] && s == [78]) [1, 7, 41, 66] [78, 261] [1, 7, 78]
+#guard !reportableForNrDc (fun _ _ => true) [1, 7, 41, 66] [78, 261] [1, 7]
 
 /-- A cell grouping splits a pair of bands if only one of the two is in the
 MCG. -/

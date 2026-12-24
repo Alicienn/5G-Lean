@@ -80,13 +80,6 @@ def sfRejectParams (p : SfParams) : Bool := p.items > 0
 @[req "REQ-24301-5.5.3.2.5-016"]
 def causeAllowedForUe (cause : Nat) (ueSupportsSf : Bool) : Bool := cause != 83 || ueSupportsSf
 
-/-- Access technology utilization control in the reject: integrity protected, cause #15, type
-"current PLMN", and the current cell technology restricted. -/
-@[req "REQ-24301-5.5.3.2.5-020"]
-def atucRejectCorrect (integrityProtected : Bool) (cause : Nat) (typeCurrentPlmn restrictsCurrentRat : Bool) :
-    Bool :=
-  integrityProtected && cause == 15 && typeCurrentPlmn && restrictsCurrentRat
-
 /-- Disaster conditions no longer applying: #11 with a disaster return wait range, or #13. -/
 def disasterEndCause (plmnForbiddenForUe : Bool) : Nat := if plmnForbiddenForUe then 11 else 13
 

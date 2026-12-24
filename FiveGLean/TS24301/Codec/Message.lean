@@ -236,9 +236,16 @@ theorem decodePdu_encode (uplink : Bool) (p : Pdu) (h : p.WellFormed) (hd : p.Se
     have c : lo first = 7 ∧ 12 ≤ (hi first).val := ⟨h1, h2⟩
     simp only [Pdu.encode, decodePdu, c, and_self, ↓reduceIte]
 
+/-- The sequence number of the NAS COUNT travels in the security protected message: the receiver
+reads the one that the sender wrote. -/
+@[req "REQ-24301-4.4.3.1-006"]
+theorem sqn_exchanged (uplink : Bool) (p : Protected) (h : (Pdu.secured p).WellFormed) :
+    decodePdu uplink (Pdu.secured p).encode = .ok (.secured p) ∧
+      (Pdu.secured p).encode = ofNibbles p.headerType 7 :: p.mac ++ p.sqn :: p.nas :=
+  ⟨decodePdu_encode uplink (.secured p) h trivial, rfl⟩
+
 /-- The NAS message inside a protected one is a plain message: a security protected message and
 a SERVICE REQUEST are refused there. -/
-@[req "REQ-24301-9.7-001"]
 theorem decodePlain_refuses (uplink : Bool) (p : Pdu) (h : p.WellFormed)
     (hp : ∀ m, p ≠ .plain m) : (decodePlain uplink p.encode).isOk = false := by
   have refuse : ∀ (first : UInt8) (rest : Bytes), lo first = 7 → first ≠ 0x07 →

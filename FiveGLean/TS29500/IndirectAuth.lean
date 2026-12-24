@@ -139,9 +139,9 @@ theorem afterGrant_ignores_other (req g : List String) (b : Bool) (x : String)
 
 /-- Clauses 6.10.11.2.2A, 6.10.11.2.1: the denial details and the consumer storing a
 returned token for later requests. -/
-@[req "REQ-29500-6.10.11.2.2A-002" "REQ-29500-6.10.11.2.2A-003" "REQ-29500-6.10.11.2.2A-004" "REQ-29500-6.10.11.2.2A-005"]
-def deniedWithDetails (scpFqdn request nrf : String) : AccessTokenDenied :=
-  accessTokenDenied scpFqdn none (some request) (some nrf)
+@[req "REQ-29500-6.10.11.2.2A-003" "REQ-29500-6.10.11.2.2A-004" "REQ-29500-6.10.11.2.2A-005"]
+def deniedWithDetails (scpFqdn : String) (request nrf : Option String) : AccessTokenDenied :=
+  accessTokenDenied scpFqdn none request nrf
 
 def storeToken (cache : List CachedToken) (returned : Option CachedToken) : List CachedToken :=
   returned.toList ++ cache
@@ -310,15 +310,16 @@ theorem psppRoute_no_target_request (reach : ApiRoot → Bool) (l : ApiRoot) (p 
     ∃ q, psppRoute reach l p r = .viaScp q ∧ q.root = l ∧ q.targetApiRoot = none :=
   ⟨_, psppRoute_no_target reach l p r h1 h2, rfl, h2⟩
 
-/-- Clause 6.10.12.3.4: with a target apiRoot and discovery or routing binding information the
-request goes to an SCP of the target domain, keeping the target apiRoot. -/
+/-- Clause 6.10.12.3.4: with a target apiRoot, when there is discovery or routing binding
+information, or when the pSEPP chooses to use an SCP without it, the request goes to an SCP of
+the target domain, keeping the target apiRoot. -/
 @[req "REQ-29500-6.10.12.3.4-007" "REQ-29500-6.10.12.3.4-009"]
 theorem psppRoute_to_scp (reach : ApiRoot → Bool) (l t : ApiRoot) (p : Bool) (r : CrossRequest)
     (h1 : r.scpApiRoot = none) (h2 : r.targetApiRoot = some t)
-    (h3 : r.hasDiscovery = true ∨ r.hasRoutingBinding = true) :
+    (h3 : r.hasDiscovery = true ∨ r.hasRoutingBinding = true ∨ p = true) :
     ∃ q, psppRoute reach l p r = .viaScp q ∧ q.root = l ∧ q.targetApiRoot = some t := by
   refine ⟨{ r with root := l }, ?_, rfl, h2⟩
-  rcases h3 with h3 | h3 <;> simp [psppRoute, h1, h2, h3]
+  rcases h3 with h3 | h3 | h3 <;> simp [psppRoute, h1, h2, h3]
 
 /-- Clause 6.10.12.3.4: with only a target apiRoot, using an SCP is permitted, not required. -/
 @[req "REQ-29500-6.10.12.3.4-008"]

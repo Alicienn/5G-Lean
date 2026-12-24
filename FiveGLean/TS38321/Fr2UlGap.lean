@@ -50,8 +50,6 @@ def fr2GapRestricts (singleCcOrIntraBand interBandCa txSupportUlGapFr2 : Bool) :
   singleCcOrIntraBand || (interBandCa && !txSupportUlGapFr2)
 
 /-- The transmissions the MAC entity performs during the gap (`true`). -/
-@[req "REQ-38321-5.30-002" "REQ-38321-5.30-003" "REQ-38321-5.30-004" "REQ-38321-5.30-005"
-  "REQ-38321-5.30-006" "REQ-38321-5.30-007" "REQ-38321-5.30-008"]
 def Fr2UlTx.allowedInGap : Fr2UlTx → Bool
   | .prach | .msg3OrMsgAPayload | .ulSchConfiguredGrant | .modeBUeInitiatedCsiReport
   | .pucchSrUeInitiatedLrr => true
@@ -81,6 +79,42 @@ theorem fr2GapPermits_unrestricted (inGap single inter support : Bool) (tx : Fr2
 theorem fr2GapPermits_allowed (tx : Fr2UlTx) (h : tx.allowedInGap = true)
     (g single inter support : Bool) : fr2GapPermits g single inter support tx = true := by
   unfold fr2GapPermits; split <;> simp [h]
+
+/-- During the gap, on a restricted Serving Cell, the PRACH preamble, Msg3 or the
+MSGA payload, configured grant UL-SCH and the mode-B UE-initiated CSI report are
+transmitted. -/
+@[req "REQ-38321-5.30-002" "REQ-38321-5.30-003" "REQ-38321-5.30-004" "REQ-38321-5.30-005"]
+theorem fr2GapPermits_access_cg_modeB (single inter support : Bool)
+    (hr : fr2GapRestricts single inter support = true) :
+    ∀ tx ∈ [Fr2UlTx.prach, .msg3OrMsgAPayload, .ulSchConfiguredGrant, .modeBUeInitiatedCsiReport],
+      fr2GapPermits true single inter support tx = true := by
+  simp [fr2GapPermits, hr, Fr2UlTx.allowedInGap]
+
+/-- During the gap, on a restricted Serving Cell, a CSI report during SCell
+activation is transmitted exactly when its CQI index is not zero and at least
+10 ms separate the colliding gap from the activation command. -/
+@[req "REQ-38321-5.30-006"]
+theorem fr2GapPermits_csi_iff (single inter support : Bool)
+    (hr : fr2GapRestricts single inter support = true) (cqi ms : Nat) :
+    fr2GapPermits true single inter support (.csiReportDuringActivation cqi ms) = true ↔
+      cqi ≠ 0 ∧ 10 ≤ ms := by
+  simp [fr2GapPermits, hr, Fr2UlTx.allowedInGap]
+
+/-- The same for an L1 RSRP report: not the lowest value, and at least 10 ms. -/
+@[req "REQ-38321-5.30-007"]
+theorem fr2GapPermits_l1Rsrp_iff (single inter support : Bool)
+    (hr : fr2GapRestricts single inter support = true) (lowest : Bool) (ms : Nat) :
+    fr2GapPermits true single inter support (.l1RsrpReportDuringActivation lowest ms) = true ↔
+      lowest = false ∧ 10 ≤ ms := by
+  simp [fr2GapPermits, hr, Fr2UlTx.allowedInGap]
+
+/-- During the gap, on a restricted Serving Cell, PUCCH for SR, UE Initiated Report
+Indication or link recovery request is transmitted. -/
+@[req "REQ-38321-5.30-008"]
+theorem fr2GapPermits_pucch (single inter support : Bool)
+    (hr : fr2GapRestricts single inter support = true) :
+    fr2GapPermits true single inter support .pucchSrUeInitiatedLrr = true := by
+  simp [fr2GapPermits, hr, Fr2UlTx.allowedInGap]
 
 theorem fr2GapPermits_dynamicUlSch :
     fr2GapPermits true true false false .ulSchDynamic = false := rfl

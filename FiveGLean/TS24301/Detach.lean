@@ -437,18 +437,26 @@ PLMN). -/
 def causeForNotAllowedLocation (r : NetRequest) : Option Nat :=
   if r.satelliteOrLspNotAllowedLocation then some 78 else r.cause
 
-/-- Access technology utilization control: cause #15 with the IE marking the access technology
-of the cell as restricted. -/
-@[req "REQ-24301-5.5.2.3.1-006"]
-def atucRequest (r : NetRequest) : Option (Nat × Bool) :=
-  if r.ueSupportsAtuc && r.notAttachedForDisasterRoaming && r.mmeNeedsAtucUpdate
-  then some (15, true) else none
+/-- The Access technology utilization control IE: an access technology and whether it is
+restricted. -/
+structure AtucIe where
+  accessTechnology : Nat
+  restricted : Bool
+  deriving DecidableEq, Repr
 
-/-- With the request above, the access technology of the E-UTRAN cell on which the DETACH
-REQUEST is sent is indicated as restricted (cell access technology, restricted). -/
-@[req "REQ-24301-5.5.2.3.1-007"]
-def atucRestrictedIndication (r : NetRequest) (cellAccessTechnology : Nat) : Option (Nat × Bool) :=
-  (atucRequest r).map fun _ => (cellAccessTechnology, true)
+/-- A DETACH REQUEST of access technology utilization control. -/
+structure AtucDetach where
+  emmCause : Nat
+  atuc : AtucIe
+  deriving DecidableEq, Repr
+
+/-- Access technology utilization control: cause #15 and the IE that marks as restricted the
+access technology of the E-UTRAN cell on which the request is sent. -/
+@[req "REQ-24301-5.5.2.3.1-006" "REQ-24301-5.5.2.3.1-007"]
+def atucRequest (r : NetRequest) (cellAccessTechnology : Nat) : Option AtucDetach :=
+  if r.ueSupportsAtuc && r.notAttachedForDisasterRoaming && r.mmeNeedsAtucUpdate then
+    some { emmCause := 15, atuc := { accessTechnology := cellAccessTechnology, restricted := true } }
+  else none
 
 /-- The MME may include the S&F satellite operation parameters. -/
 @[req "REQ-24301-5.5.2.3.1-012"]

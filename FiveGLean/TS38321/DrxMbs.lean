@@ -153,7 +153,6 @@ def mcUniAllowed (c : MbsDrxConfig) (src : McSrc) : Bool :=
 /-- Timer commands when multicast DRX is not configured and unicast DRX is
 configured: stop `drx-RetransmissionTimerDL` and, when allowed with ack-nack
 and HARQ feedback enabled, start `HARQ-RTT-TimerDL-NTN` or `drx-HARQ-RTT-TimerDL`. -/
-@[req "REQ-38321-5.7-022" "REQ-38321-5.7-023" "REQ-38321-5.7-024" "REQ-38321-5.7-025"]
 def mcDlUnicastDrxCmds (c : MbsDrxConfig) (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   let useNtn := x.ntn && c.ntnMulticastCap
@@ -163,14 +162,12 @@ def mcDlUnicastDrxCmds (c : MbsDrxConfig) (src : McSrc) (x : McTxCtx) (h : DrxHa
 
 /-- PTM round-trip timer commands for a configured multicast DL assignment with
 HARQ feedback enabled (5.7b). -/
-@[req "REQ-38321-5.7-027" "REQ-38321-5.7-028" "REQ-38321-5.7-029"]
 def mcDlCfgFbPtmCmds (c : MbsDrxConfig) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   startRttPtm c h (x.ntn && c.ntnMulticastCap) x.rtt
 
 /-- Unicast round-trip timer commands for a configured multicast DL assignment
 with HARQ feedback enabled, ack-nack mode and CS-RNTI configured (5.7b). -/
-@[req "REQ-38321-5.7-030" "REQ-38321-5.7-031" "REQ-38321-5.7-032"]
 def mcDlCfgFbUniCmds (c : MbsDrxConfig) (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   if x.ackNack && mcUniAllowed c src then
@@ -179,26 +176,22 @@ def mcDlCfgFbUniCmds (c : MbsDrxConfig) (src : McSrc) (x : McTxCtx) (h : DrxHarq
 
 /-- PTM round-trip timer commands for a configured multicast DL assignment
 without HARQ feedback when `drx-HARQ-RTT-TimerDL-PTM` is configured (5.7b). -/
-@[req "REQ-38321-5.7-033" "REQ-38321-5.7-034" "REQ-38321-5.7-035"]
 def mcDlCfgNoFbPtmCmds (c : MbsDrxConfig) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   if c.rttPtmTicks.isSome then startRttPtm c h (x.ntn && c.ntnMulticastCap) x.rtt else []
 
 /-- Stop PTM and unicast retransmission timers on a configured multicast DL assignment (5.7b). -/
-@[req "REQ-38321-5.7-036" "REQ-38321-5.7-037"]
 def mcDlCfgStopRetxCmds (h : DrxHarqId) : List (TimerCmd MbsTimer) :=
   [.stop (.retxPtm h), .stop (.retxUni h)]
 
 /-- PTM round-trip timer commands for a PDCCH multicast DL transmission with
 HARQ feedback enabled (5.7b). -/
-@[req "REQ-38321-5.7-044" "REQ-38321-5.7-045" "REQ-38321-5.7-046"]
 def mcDlPdcchFbPtmCmds (c : MbsDrxConfig) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   startRttPtm c h (x.ntn && c.ntnMulticastCap) x.rtt
 
 /-- Unicast round-trip timer commands for a PDCCH multicast DL transmission
 with HARQ feedback enabled and ack-nack mode (5.7b). -/
-@[req "REQ-38321-5.7-047" "REQ-38321-5.7-048" "REQ-38321-5.7-049"]
 def mcDlPdcchFbUniCmds (c : MbsDrxConfig) (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   if x.ackNack && mcUniAllowed c src then
@@ -207,7 +200,6 @@ def mcDlPdcchFbUniCmds (c : MbsDrxConfig) (src : McSrc) (x : McTxCtx) (h : DrxHa
 
 /-- PTM round-trip timer commands for a PDCCH multicast DL transmission in
 RRC_INACTIVE without HARQ feedback when `ptm-RetransmissionInactive` applies (5.7b). -/
-@[req "REQ-38321-5.7-050" "REQ-38321-5.7-051" "REQ-38321-5.7-052"]
 def mcDlPdcchInactiveNoFbCmds (c : MbsDrxConfig) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   if x.ntn && c.ptmRetxInactiveCap then startRttPtm c h true x.rtt
@@ -216,13 +208,11 @@ def mcDlPdcchInactiveNoFbCmds (c : MbsDrxConfig) (x : McTxCtx) (h : DrxHarqId) :
 
 /-- PTM round-trip timer commands for a PDCCH multicast DL transmission without
 HARQ feedback when `drx-HARQ-RTT-TimerDL-PTM` is configured (5.7b). -/
-@[req "REQ-38321-5.7-053" "REQ-38321-5.7-054" "REQ-38321-5.7-055"]
 def mcDlPdcchNoFbPtmCmds (c : MbsDrxConfig) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   if c.rttPtmTicks.isSome then startRttPtm c h (x.ntn && c.ntnMulticastCap) x.rtt else []
 
 /-- Stop PTM and unicast retransmission timers on a PDCCH multicast DL transmission (5.7b). -/
-@[req "REQ-38321-5.7-056" "REQ-38321-5.7-057"]
 def mcDlPdcchStopRetxCmds (h : DrxHarqId) : List (TimerCmd MbsTimer) :=
   [.stop (.retxPtm h), .stop (.retxUni h)]
 
@@ -330,7 +320,6 @@ def mbsNewTxCmds (c : MbsDrxConfig) (ts : Timers MbsTimer) : List (TimerCmd MbsT
 /-- A DRX Command MAC CE for the G-RNTI or G-CS-RNTI stops
 `drx-onDurationTimerPTM` (also while it waits for its slot offset) and
 `drx-InactivityTimerPTM`. -/
-@[req "REQ-38321-5.7-040" "REQ-38321-5.7-041"]
 def mbsDrxCommandCmds : List (TimerCmd MbsTimer) :=
   [.stop .onDurationPtm, .stop .slotOffsetPtm, .stop .inactivityPtm]
 
@@ -377,6 +366,7 @@ def MbsDrxMachine (c : MbsDrxConfig) : TimedMachine MbsState MbsInput MbsOutput 
 
 /-- A DRX Command MAC CE stops `drx-onDurationTimerPTM` (also while it waits for
 its slot offset) and `drx-InactivityTimerPTM`. -/
+@[req "REQ-38321-5.7-040" "REQ-38321-5.7-041"]
 theorem mbs_drxCommand_stops (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
     (mbsHandle c ctx s (.input .drxCommand)).2.1
       = [.stop .onDurationPtm, .stop .slotOffsetPtm, .stop .inactivityPtm] :=
@@ -422,6 +412,7 @@ theorem mbs_monitor_in_active_time (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s :
 
 /-- With multicast DRX configured, a DL multicast transmission stops the PTM and
 the unicast retransmission timers of the process. -/
+@[req "REQ-38321-5.7-036" "REQ-38321-5.7-037"]
 theorem mcDl_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
     (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     TimerCmd.stop (MbsTimer.retxPtm h) ∈ mcDlCmds c src x h ∧
@@ -429,6 +420,7 @@ theorem mcDl_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
   cases src <;> simp [mcDlCmds, hm, mcDlCfgStopRetxCmds, mcDlPdcchStopRetxCmds]
 
 /-- With multicast DRX not configured, the unicast retransmission timer stops. -/
+@[req "REQ-38321-5.7-022"]
 theorem mcDl_unicast_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastUnicastDrx)
     (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     TimerCmd.stop (MbsTimer.retxUni h) ∈ mcDlCmds c src x h := by
@@ -436,6 +428,7 @@ theorem mcDl_unicast_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastUnic
 
 /-- With HARQ feedback enabled on an NTN and UE support, the PTM round-trip timer
 is the NTN variant set to `drx-HARQ-RTT-TimerDL-PTM` plus the RTT. -/
+@[req "REQ-38321-5.7-027" "REQ-38321-5.7-028"]
 theorem mcDl_ntn_value (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured) (v : Nat)
     (hv : c.rttPtmTicks = some v) (hc : c.ntnMulticastCap = true) (src : McSrc) (x : McTxCtx)
     (h : DrxHarqId) (hf : x.feedbackEnabled = true) (hn : x.ntn = true) :
@@ -443,13 +436,225 @@ theorem mcDl_ntn_value (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured) (
   cases src <;>
     simp [mcDlCmds, hm, mcDlCfgFbPtmCmds, mcDlPdcchFbPtmCmds, startRttPtm, hv, hc, hf, hn]
 
-/-- Without NTN, the PTM round-trip timer starts with `drx-HARQ-RTT-TimerDL-PTM`. -/
+/-- Without NTN or without the UE support, the PTM round-trip timer starts with
+`drx-HARQ-RTT-TimerDL-PTM`. -/
+@[req "REQ-38321-5.7-029"]
 theorem mcDl_terrestrial_value (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured) (v : Nat)
     (hv : c.rttPtmTicks = some v) (src : McSrc) (x : McTxCtx)
-    (h : DrxHarqId) (hf : x.feedbackEnabled = true) (hn : x.ntn = false) :
+    (h : DrxHarqId) (hf : x.feedbackEnabled = true)
+    (hn : (x.ntn && c.ntnMulticastCap) = false) :
     TimerCmd.start (MbsTimer.rttPtm h) v ∈ mcDlCmds c src x h := by
   cases src <;>
     simp [mcDlCmds, hm, mcDlCfgFbPtmCmds, mcDlPdcchFbPtmCmds, startRttPtm, hv, hf, hn]
+
+/-- With multicast DRX not configured, ack-nack mode and HARQ feedback enabled, on
+an NTN with UE support the unicast round-trip timer is the NTN variant set to
+`drx-HARQ-RTT-TimerDL` plus the RTT. -/
+@[req "REQ-38321-5.7-023" "REQ-38321-5.7-024"]
+theorem mcDl_unicast_rtt_ntn (c : MbsDrxConfig) (hm : c.mode = .multicastUnicastDrx)
+    (src : McSrc) (x : McTxCtx) (h : DrxHarqId) (ha : mcUniAllowed c src = true)
+    (hk : x.ackNack = true) (hf : x.feedbackEnabled = true) (hn : x.ntn = true)
+    (hc : c.ntnMulticastCap = true) :
+    TimerCmd.start (MbsTimer.rttUniNtn h) (c.rttUniTicks + x.rtt) ∈ mcDlCmds c src x h := by
+  simp [mcDlCmds, hm, mcDlUnicastDrxCmds, startRttUni, ha, hk, hf, hn, hc]
+
+/-- Same without NTN or UE support: `drx-HARQ-RTT-TimerDL` starts. -/
+@[req "REQ-38321-5.7-025"]
+theorem mcDl_unicast_rtt_plain (c : MbsDrxConfig) (hm : c.mode = .multicastUnicastDrx)
+    (src : McSrc) (x : McTxCtx) (h : DrxHarqId) (ha : mcUniAllowed c src = true)
+    (hk : x.ackNack = true) (hf : x.feedbackEnabled = true)
+    (hn : (x.ntn && c.ntnMulticastCap) = false) :
+    TimerCmd.start (MbsTimer.rttUni h) c.rttUniTicks ∈ mcDlCmds c src x h := by
+  simp [mcDlCmds, hm, mcDlUnicastDrxCmds, startRttUni, ha, hk, hf, hn]
+
+/-- Configured multicast assignment with HARQ feedback enabled, ack-nack mode and
+CS-RNTI configured, on an NTN with UE support: the NTN unicast round-trip timer. -/
+@[req "REQ-38321-5.7-030" "REQ-38321-5.7-031"]
+theorem mcDl_cfg_uni_ntn (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
+    (x : McTxCtx) (h : DrxHarqId) (hcs : c.csRntiConfigured = true)
+    (hk : x.ackNack = true) (hf : x.feedbackEnabled = true) (hn : x.ntn = true)
+    (hc : c.ntnMulticastCap = true) :
+    TimerCmd.start (MbsTimer.rttUniNtn h) (c.rttUniTicks + x.rtt)
+      ∈ mcDlCmds c .configured x h := by
+  simp [mcDlCmds, hm, mcDlCfgFbUniCmds, mcUniAllowed, startRttUni, hcs, hk, hf, hn, hc]
+
+/-- Same without NTN or UE support: `drx-HARQ-RTT-TimerDL` starts. -/
+@[req "REQ-38321-5.7-032"]
+theorem mcDl_cfg_uni_plain (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
+    (x : McTxCtx) (h : DrxHarqId) (hcs : c.csRntiConfigured = true)
+    (hk : x.ackNack = true) (hf : x.feedbackEnabled = true)
+    (hn : (x.ntn && c.ntnMulticastCap) = false) :
+    TimerCmd.start (MbsTimer.rttUni h) c.rttUniTicks ∈ mcDlCmds c .configured x h := by
+  simp [mcDlCmds, hm, mcDlCfgFbUniCmds, mcUniAllowed, startRttUni, hcs, hk, hf, hn]
+
+/-- Configured multicast assignment without HARQ feedback, with
+`drx-HARQ-RTT-TimerDL-PTM` configured, on an NTN with UE support. -/
+@[req "REQ-38321-5.7-033" "REQ-38321-5.7-034"]
+theorem mcDl_cfg_nofb_ntn (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (x : McTxCtx) (h : DrxHarqId)
+    (hf : x.feedbackEnabled = false) (hn : x.ntn = true) (hc : c.ntnMulticastCap = true) :
+    TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt) ∈ mcDlCmds c .configured x h := by
+  simp [mcDlCmds, hm, mcDlCfgNoFbPtmCmds, startRttPtm, hv, hf, hn, hc]
+
+/-- Same without NTN or UE support: `drx-HARQ-RTT-TimerDL-PTM` starts. -/
+@[req "REQ-38321-5.7-035"]
+theorem mcDl_cfg_nofb_plain (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (x : McTxCtx) (h : DrxHarqId)
+    (hf : x.feedbackEnabled = false) (hn : (x.ntn && c.ntnMulticastCap) = false) :
+    TimerCmd.start (MbsTimer.rttPtm h) v ∈ mcDlCmds c .configured x h := by
+  simp [mcDlCmds, hm, mcDlCfgNoFbPtmCmds, startRttPtm, hv, hf, hn]
+
+/-- With multicast DRX configured, a PDCCH multicast transmission received in
+Active Time produces the commands of `mcDlCmds`. -/
+theorem mbsHandle_pdcch_active (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (ha : mbsActiveTime c ctx.timers = true) (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
+    (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 = mcDlCmds c src x h := by
+  simp [mbsHandle, ha]
+
+/-- PDCCH multicast transmission in Active Time with HARQ feedback enabled, on an
+NTN with UE support: the NTN PTM round-trip timer. -/
+@[req "REQ-38321-5.7-044" "REQ-38321-5.7-045"]
+theorem mcDl_pdcch_fb_ptm_ntn (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (src : McSrc) (x : McTxCtx) (h : DrxHarqId)
+    (hf : x.feedbackEnabled = true) (hn : x.ntn = true) (hc : c.ntnMulticastCap = true) :
+    TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt)
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  exact mcDl_ntn_value c hm v hv hc src x h hf hn
+
+/-- Same without NTN or UE support. -/
+@[req "REQ-38321-5.7-046"]
+theorem mcDl_pdcch_fb_ptm_plain (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (src : McSrc) (x : McTxCtx) (h : DrxHarqId)
+    (hf : x.feedbackEnabled = true) (hn : (x.ntn && c.ntnMulticastCap) = false) :
+    TimerCmd.start (MbsTimer.rttPtm h) v
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  exact mcDl_terrestrial_value c hm v hv src x h hf hn
+
+/-- PDCCH multicast transmission in Active Time, HARQ feedback enabled, ack-nack
+mode, G-RNTI or G-CS-RNTI with CS-RNTI, on an NTN with UE support: the NTN unicast
+round-trip timer. -/
+@[req "REQ-38321-5.7-047" "REQ-38321-5.7-048"]
+theorem mcDl_pdcch_fb_uni_ntn (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (src : McSrc) (hsrc : src ≠ .configured) (hu : mcUniAllowed c src = true)
+    (x : McTxCtx) (h : DrxHarqId) (hk : x.ackNack = true) (hf : x.feedbackEnabled = true)
+    (hn : x.ntn = true) (hc : c.ntnMulticastCap = true) :
+    TimerCmd.start (MbsTimer.rttUniNtn h) (c.rttUniTicks + x.rtt)
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  have h1 : mcDlPdcchFbUniCmds c src x h = [.start (.rttUniNtn h) (c.rttUniTicks + x.rtt)] := by
+    unfold mcDlPdcchFbUniCmds startRttUni
+    rw [hk, hu, hn, hc]; rfl
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  cases src
+  · simp [mcDlCmds, hm, hf, h1]
+  · simp [mcDlCmds, hm, hf, h1]
+  · exact absurd rfl hsrc
+
+/-- Same without NTN or UE support. -/
+@[req "REQ-38321-5.7-049"]
+theorem mcDl_pdcch_fb_uni_plain (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (src : McSrc) (hsrc : src ≠ .configured) (hu : mcUniAllowed c src = true)
+    (x : McTxCtx) (h : DrxHarqId) (hk : x.ackNack = true) (hf : x.feedbackEnabled = true)
+    (hn : (x.ntn && c.ntnMulticastCap) = false) :
+    TimerCmd.start (MbsTimer.rttUni h) c.rttUniTicks
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  have h1 : mcDlPdcchFbUniCmds c src x h = [.start (.rttUni h) c.rttUniTicks] := by
+    unfold mcDlPdcchFbUniCmds startRttUni
+    rw [hk, hu, hn]; rfl
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  cases src
+  · simp [mcDlCmds, hm, hf, h1]
+  · simp [mcDlCmds, hm, hf, h1]
+  · exact absurd rfl hsrc
+
+/-- PDCCH multicast transmission in Active Time in RRC_INACTIVE without HARQ
+feedback, on an NTN, with `drx-HARQ-RTT-TimerDL-PTM` configured and
+`ptm-RetransmissionInactive` supported. -/
+@[req "REQ-38321-5.7-050" "REQ-38321-5.7-051"]
+theorem mcDl_pdcch_inactive_ntn (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (src : McSrc) (hsrc : src ≠ .configured)
+    (x : McTxCtx) (h : DrxHarqId) (hf : x.feedbackEnabled = false) (hr : x.rrcInactive = true)
+    (hn : x.ntn = true) (hc : c.ptmRetxInactiveCap = true) :
+    TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt)
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  have h1 : mcDlPdcchInactiveNoFbCmds c x h = [.start (.rttPtmNtn h) (v + x.rtt)] := by
+    simp [mcDlPdcchInactiveNoFbCmds, startRttPtm, hv, hn, hc]
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  cases src
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · exact absurd rfl hsrc
+
+/-- Same without NTN: `drx-HARQ-RTT-TimerDL-PTM` starts. -/
+@[req "REQ-38321-5.7-052"]
+theorem mcDl_pdcch_inactive_plain (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (src : McSrc) (hsrc : src ≠ .configured)
+    (x : McTxCtx) (h : DrxHarqId) (hf : x.feedbackEnabled = false) (hr : x.rrcInactive = true)
+    (hn : x.ntn = false) (hc : c.ptmRetxInactiveCap = true) :
+    TimerCmd.start (MbsTimer.rttPtm h) v
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  have h1 : mcDlPdcchInactiveNoFbCmds c x h = [.start (.rttPtm h) v] := by
+    simp [mcDlPdcchInactiveNoFbCmds, startRttPtm, hv, hn, hc]
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  cases src
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · exact absurd rfl hsrc
+
+/-- PDCCH multicast transmission in Active Time without HARQ feedback, outside
+RRC_INACTIVE, with `drx-HARQ-RTT-TimerDL-PTM` configured, on an NTN with UE
+support. -/
+@[req "REQ-38321-5.7-053" "REQ-38321-5.7-054"]
+theorem mcDl_pdcch_nofb_ntn (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (src : McSrc) (hsrc : src ≠ .configured)
+    (x : McTxCtx) (h : DrxHarqId) (hf : x.feedbackEnabled = false) (hr : x.rrcInactive = false)
+    (hn : x.ntn = true) (hc : c.ntnMulticastCap = true) :
+    TimerCmd.start (MbsTimer.rttPtmNtn h) (v + x.rtt)
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  have h1 : mcDlPdcchNoFbPtmCmds c x h = [.start (.rttPtmNtn h) (v + x.rtt)] := by
+    simp [mcDlPdcchNoFbPtmCmds, startRttPtm, hv, hn, hc]
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  cases src
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · exact absurd rfl hsrc
+
+/-- Same without NTN or UE support. -/
+@[req "REQ-38321-5.7-055"]
+theorem mcDl_pdcch_nofb_plain (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (v : Nat) (hv : c.rttPtmTicks = some v) (src : McSrc) (hsrc : src ≠ .configured)
+    (x : McTxCtx) (h : DrxHarqId) (hf : x.feedbackEnabled = false) (hr : x.rrcInactive = false)
+    (hn : (x.ntn && c.ntnMulticastCap) = false) :
+    TimerCmd.start (MbsTimer.rttPtm h) v
+      ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  have h1 : mcDlPdcchNoFbPtmCmds c x h = [.start (.rttPtm h) v] := by
+    unfold mcDlPdcchNoFbPtmCmds startRttPtm
+    rw [hv, hn]; rfl
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  cases src
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · simp [mcDlCmds, hm, hf, hv, hr, h1]
+  · exact absurd rfl hsrc
+
+/-- A PDCCH multicast transmission received in Active Time stops the PTM and the
+unicast retransmission timers of the process. -/
+@[req "REQ-38321-5.7-056" "REQ-38321-5.7-057"]
+theorem mcDl_pdcch_stops_retx (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode = .multicastConfigured) (ha : mbsActiveTime c ctx.timers = true)
+    (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
+    TimerCmd.stop (MbsTimer.retxPtm h) ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 ∧
+    TimerCmd.stop (MbsTimer.retxUni h) ∈ (mbsHandle c ctx s (.input (.mcDl h src x))).2.1 := by
+  rw [mbsHandle_pdcch_active c ctx s ha]
+  exact mcDl_stops_retx c hm src x h
 
 /-- Expiry of a PTM round-trip timer starts the PTM retransmission timer when the
 data was not successfully decoded. -/

@@ -117,15 +117,7 @@ MME it proceeds when it retrieves the context, rejects with #9 when it needs to 
 and otherwise may identify the UE. A MINT UE whose disaster condition ended gets #11
 (forbidden PLMN) or #13. Every other rejection is that of an initial registration
 (`RegReject.plan`), with the same priority between the causes (none is given). -/
-@[req "REQ-24501-5.5.1.3.5-001" "REQ-24501-5.5.1.3.5-002" "REQ-24501-5.5.1.3.5-003"
-  "REQ-24501-5.5.1.3.5-004" "REQ-24501-5.5.1.3.5-005" "REQ-24501-5.5.1.3.5-006"
-  "REQ-24501-5.5.1.3.5-007" "REQ-24501-5.5.1.3.5-009" "REQ-24501-5.5.1.3.5-010"
-  "REQ-24501-5.5.1.3.5-011" "REQ-24501-5.5.1.3.5-012" "REQ-24501-5.5.1.3.5-013"
-  "REQ-24501-5.5.1.3.5-014" "REQ-24501-5.5.1.3.5-015" "REQ-24501-5.5.1.3.5-016"
-  "REQ-24501-5.5.1.3.5-017" "REQ-24501-5.5.1.3.5-018" "REQ-24501-5.5.1.3.5-019"
-  "REQ-24501-5.5.1.3.5-020" "REQ-24501-5.5.1.3.5-021" "REQ-24501-5.5.1.3.5-022"
-  "REQ-24501-5.5.1.3.5-023" "REQ-24501-5.5.1.3.5-024" "REQ-24501-5.5.1.3.5-038"
-  "REQ-24501-5.5.1.3.5-039"]
+@[req "REQ-24501-5.5.1.3.5-001" "REQ-24501-5.5.1.3.5-005" "REQ-24501-5.5.1.3.5-007"]
 def decide (i : NetCtx) : Option NetDecision :=
   if i.s1ToN1IntegrityFailure then
     if i.needsReject && i.rejectOverridesContext then some (.reject { cause := 9 } false)
@@ -217,6 +209,7 @@ abbrev Res := UeMm × RejectOutcome × List Action
 def liftEmm : EmmAction → Emm
   | .attachRejectedSameCause c => .tauRejected c
   | .eu3Deregistered => .eps true true false
+  | .eu3StatusDeregistered => .eps true false false
   | .eu2Deregistered => .eps false false true
 
 /-- The actions of `RegReject` as update actions (the EMM actions as for a rejected
@@ -284,13 +277,9 @@ def adjust (f : Facts) (u : UeMm) : UeMm × Facts :=
 /-- Causes #3 (Illegal UE), #6 (Illegal ME) and #7 (5GS services not allowed): as in
 clause 5.5.1.2.5; the EMM parameters are handled as for a rejected tracking area
 updating. -/
-@[req "REQ-24501-5.5.1.3.5-041" "REQ-24501-5.5.1.3.5-042" "REQ-24501-5.5.1.3.5-043"
-  "REQ-24501-5.5.1.3.5-044" "REQ-24501-5.5.1.3.5-045" "REQ-24501-5.5.1.3.5-046"
-  "REQ-24501-5.5.1.3.5-048" "REQ-24501-5.5.1.3.5-049" "REQ-24501-5.5.1.3.5-050"
-  "REQ-24501-5.5.1.3.5-051" "REQ-24501-5.5.1.3.5-053" "REQ-24501-5.5.1.3.5-054"
-  "REQ-24501-5.5.1.3.5-055" "REQ-24501-5.5.1.3.5-056" "REQ-24501-5.5.1.3.5-057"
-  "REQ-24501-5.5.1.3.5-058" "REQ-24501-5.5.1.3.5-059" "REQ-24501-5.5.1.3.5-060"
-  "REQ-24501-5.5.1.3.5-061" "REQ-24501-5.5.1.3.5-062" "REQ-24501-5.5.1.3.5-064"
+@[req "REQ-24501-5.5.1.3.5-041" "REQ-24501-5.5.1.3.5-046"
+  "REQ-24501-5.5.1.3.5-048" "REQ-24501-5.5.1.3.5-049" "REQ-24501-5.5.1.3.5-050" "REQ-24501-5.5.1.3.5-053" "REQ-24501-5.5.1.3.5-054"
+  "REQ-24501-5.5.1.3.5-055" "REQ-24501-5.5.1.3.5-056" "REQ-24501-5.5.1.3.5-057" "REQ-24501-5.5.1.3.5-062" "REQ-24501-5.5.1.3.5-064"
   "REQ-24501-5.5.1.3.5-065" "REQ-24501-5.5.1.3.5-066" "REQ-24501-5.5.1.3.5-067"
   "REQ-24501-5.5.1.3.5-068" "REQ-24501-5.5.1.3.5-069"]
 def cause367 (cfg : Config) (f : Facts) (u : UeMm) (illegal : Bool) (emmCause : Nat) : Res :=

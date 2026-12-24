@@ -159,7 +159,7 @@ def sendAttachAccept (s : MmeState) (ebi : Nat) : MmeRes :=
     stopEsm ++ stopEmm ++ [.start .t3450 (cfg .t3450)], [reply (.attachAccept ebi)])
 
 /-- TRACKING AREA UPDATE ACCEPT with a new GUTI: T3450 runs until COMPLETE. -/
-@[req "REQ-24301-5.5.3.2.4-001" "REQ-24301-5.5.3.2.4-003"]
+@[req "REQ-24301-5.5.3.2.4-001"]
 def sendTauAccept (s : MmeState) : MmeRes :=
   ({ s with emm := .tauWait, retx := 0 },
     stopEmm ++ [.start .t3450 (cfg .t3450)], [reply .tauAccept])
@@ -197,7 +197,7 @@ def onAttachRequest (s : MmeState) (info : Nat) : MmeRes :=
 
 /-- TRACKING AREA UPDATE REQUEST received before ATTACH COMPLETE: T3450 stops and the update is
 rejected with cause #10 "implicitly detached". -/
-@[req "REQ-24301-5.5.1.2.7-013" "REQ-24301-5.5.1.2.7-014"]
+@[req "REQ-24301-5.5.1.2.7-013"]
 def tauWhileAttachWaiting (s : MmeState) : MmeRes := deregister s [reply (.tauReject 10)]
 
 /-- Security mode control collides with the update: it is aborted and the UE's procedure goes
@@ -235,13 +235,13 @@ def onTauRequest (s : MmeState) (info : Nat) : MmeRes :=
   | .detaching => tauWhileDetaching s info
 
 /-- DETACH REQUEST at switch off: everything is aborted and no answer is sent. -/
-@[req "REQ-24301-5.5.2.3.5-005" "REQ-24301-5.5.3.2.7-017" "REQ-24301-5.5.1.2.7-015"]
+@[req "REQ-24301-5.5.2.3.5-005" "REQ-24301-5.5.3.2.7-017"]
 def onSwitchOff (s : MmeState) : MmeRes := deregister s
 
 /-- DETACH REQUEST without switch off: DETACH ACCEPT and EMM-DEREGISTERED. During a tracking area
 update the detach waits for its completion; during the network's own detach the ACCEPT is sent
 and the network detach goes on. -/
-@[req "REQ-24301-5.5.2.2.2-001" "REQ-24301-5.5.3.2.7-018" "REQ-24301-5.5.2.3.5-006"]
+@[req "REQ-24301-5.5.2.2.2-001" "REQ-24301-5.5.2.3.5-006"]
 def onDetachNoSwitchOff (s : MmeState) : MmeRes :=
   match s.emm with
   | .tauDeciding | .tauWait => ({ s with pendingDetach := true }, [], [])
@@ -266,7 +266,6 @@ def onAuthResponse (s : MmeState) : MmeRes :=
   else noChange s
 
 /-- AUTHENTICATION FAILURE: the MME obtains a new challenge and sends it. -/
-@[req "REQ-24301-5.4.2.7-025" "REQ-24301-5.4.2.7-026"]
 def onAuthFailure (s : MmeState) : MmeRes :=
   if s.emm = .authenticating then
     (s, [.start .t3460 (cfg .t3460)], [reply (.authRequest .valid)])
@@ -274,7 +273,6 @@ def onAuthFailure (s : MmeState) : MmeRes :=
 
 /-- SECURITY MODE COMPLETE: an attach of an already registered UE that proved genuine deletes its
 old contexts, then the decision is pending. -/
-@[req "REQ-24301-5.5.1.2.7-012"]
 def onSecurityModeComplete (s : MmeState) : MmeRes :=
   if s.emm = .securing then
     if s.known then
@@ -291,6 +289,28 @@ def onTauComplete (s : MmeState) : MmeRes :=
   if s.emm = .tauWait then
     if s.pendingDetach then deregister s [reply .detachAccept] else backToRegistered s
   else noChange s
+
+/-- A DETACH REQUEST before ATTACH COMPLETE aborts the attach and the detach goes on, with and
+without switch off. -/
+@[req "REQ-24301-5.5.1.2.7-015"]
+theorem detach_abortsAttach (s : MmeState) (h : s.emm = .attachWait) :
+    (onSwitchOff s).1.emm = .deregistered ∧ (onDetachNoSwitchOff s).1.emm = .deregistered ∧
+      (onDetachNoSwitchOff s).2.2 = [reply .detachAccept] := by
+  simp [onSwitchOff, onDetachNoSwitchOff, deregister, h]
+
+/-- A detach without switch off during a tracking area update is progressed once the update has
+completed. -/
+@[req "REQ-24301-5.5.3.2.7-018"]
+theorem detach_afterUpdate (s : MmeState) :
+    (s.emm = .tauWait →
+      (onDetachNoSwitchOff s).2.2 = [] ∧
+        (onTauComplete (onDetachNoSwitchOff s).1).1.emm = .deregistered ∧
+        (onTauComplete (onDetachNoSwitchOff s).1).2.2 = [reply .detachAccept]) ∧
+      (s.emm = .tauDeciding →
+        (onDetachNoSwitchOff s).2.2 = [] ∧
+          (onTauComplete (sendTauAccept cfg (onDetachNoSwitchOff s).1).1).1.emm =
+            .deregistered) := by
+  constructor <;> intro h <;> simp [onDetachNoSwitchOff, onTauComplete, sendTauAccept, deregister, h]
 
 @[req "REQ-24301-5.5.2.3.3-001" "REQ-24301-5.5.2.3.3-002"]
 def onDetachAccept (s : MmeState) : MmeRes :=
@@ -344,7 +364,7 @@ def onUl (s : MmeState) : Ul → MmeRes
 /-! ## Decisions and lower layer events -/
 
 /-- A lower layer failure before the answer of the UE. -/
-@[req "REQ-24301-5.5.1.2.7-001" "REQ-24301-5.5.3.2.7-001" "REQ-24301-5.4.2.7-001"
+@[req "REQ-24301-5.5.1.2.7-001" "REQ-24301-5.4.2.7-001"
   "REQ-24301-5.4.3.7-001"]
 def onLowerLayerFailure (s : MmeState) : MmeRes :=
   match s.emm with
@@ -393,11 +413,23 @@ def onCmd (s : MmeState) : MmeCmd → MmeRes
     else noChange s
   | .lowerLayerFailure => onLowerLayerFailure s
 
+/-- ATTACH REQUEST of a registered UE: the old contexts are deleted once the UE has proved genuine,
+and are left unchanged when its authentication fails. -/
+@[req "REQ-24301-5.5.1.2.7-012"]
+theorem attachWhileRegistered_context (s : MmeState) (h : s.known = true) :
+    (s.emm = .securing →
+      (onSecurityModeComplete s).1.bearers = [] ∧ (onSecurityModeComplete s).1.esm = none) ∧
+      (s.emm = .authenticating →
+        (onCmd cfg s .rejectAuth).1.bearers = s.bearers ∧
+          (onCmd cfg s .rejectAuth).1.esm = s.esm) := by
+  constructor <;> intro h' <;>
+    simp [onSecurityModeComplete, onCmd, abortAttach, backToRegistered, h, h']
+
 /-! ## Timer expiries: four retransmissions, abort on the fifth expiry -/
 
 /-- T3460: the AUTHENTICATION REQUEST or SECURITY MODE COMMAND is retransmitted; on the fifth
 expiry the procedure is aborted. -/
-@[req "REQ-24301-5.4.2.7-002" "REQ-24301-5.4.2.7-003" "REQ-24301-5.4.3.7-002"
+@[req "REQ-24301-5.4.2.7-002" "REQ-24301-5.4.3.7-002"
   "REQ-24301-5.4.3.7-003"]
 def onT3460 (s : MmeState) : MmeRes :=
   if s.emm = .authenticating || s.emm = .securing then

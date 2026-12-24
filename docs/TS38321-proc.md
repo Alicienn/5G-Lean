@@ -31,7 +31,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.1.2 | 59/59 | `select4`, `select2`, `group4`, `group2`, `nextOccasion`, `siPreamble`, `msgAGrant` |
 | 5.1.3 | 39/39 | `startSelection`, `raRnti`, `msgbRnti`, `receivedTargetPower`, `msgAReceivedTargetPower`, `ctrIncrement`, `fallbackTo4Step`, `onLbtFailure` |
 | 5.1.4 | 58/58 | `onRar`, `onMsgB`, `onMsgBCRnti`, `rarBackoff`, `backoffFromBi`, `rampingApplied`, `indicatedTargetPower4`, `indicatedTargetPower2` |
-| 5.1.5 | 54/54 | `crDecide`, `onCrPdcch`, `onCrExpiry`, `onFailure`, `afterFailure`, `switchSets`, `roSwitch`, `repSwitch`, `crTimerPlan`, `randomBackoff` |
+| 5.1.5 | 54/54 | `crDecide`, `onCrPdcch`, `onCrExpiry`, `onFailure`, `afterFailure`, `switchSets`, `roSwitch`, `repSwitch`, `crTimerStartPlan`, `randomBackoff` |
 | 5.1.6 | 7/7 | `complete` |
 | 5.2 | 93/93 | `onTacMacCe`, `onAbsoluteTac`, `onTacInRar`, `onTatExpiry`, `onOtherExpiry`, `taHandle`, `ulAllowed`, `ulAllowedAnyCell`, `ulAllowedByTci` (LTM and CLTM candidate cells in `taHandle`) |
 | 5.3.1 | 19/19 | `onDlAssignment`, `onConfiguredAssignment`, `configuredHarqId`, `onBroadcastAssignment` |
@@ -43,7 +43,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.11 | 6/6 | `reconfEffect` |
 | 5.12 | 65/65 | `resetActions`, `slResetActions` |
 | 5.14 | 9/9 | `gapBehavior` |
-| 5.15.1 | 65/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleRaBwps`, `uiReportIndicationAllowed` |
+| 5.15.1 | 59/66 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleUlBwp`, `redCapIdleDlBwp`, `lbtHandle`, `type1ReinitOnBwp`, `uiReportIndicationAllowed` |
 | 5.16 | 1/1 | `sulSwitchGrantIgnored` |
 | 5.17 | 28/28 | `bfrHandle`, `bfrHandleIfConfigured`, `onBfi`, `bfrCeDecisionOneSet`, `bfrCeDecisionTwoSets` |
 
@@ -57,7 +57,7 @@ Not modelled (unlinked requirements):
 - 5.3.1: the SPS activation timing (clause 5.8, UL/DL configured assignments are in another worker's scope), the BCCH, MCCH and MTCH reading may-rules.
 - 5.12: the second half of the Sidelink-specific reset (PC5-RRC connection).
 - 5.13: the sidelink LCID rules (SL-SCH).
-- 5.15.1 (rest): the RedCap BWP selection for RRC_IDLE/INACTIVE (5.15.1-060 to 065), the CSI-report related rules; 5.15.2 (sidelink BWP) entirely.
+- 5.15.1 (rest): REQ-38321-5.15.1-003, 040, 048, 049, 055, 060 and 066; 5.15.2 (sidelink BWP) entirely.
 - 5.17 (rest): the per-SCell and per-set parametrization of the scheduling requests is the caller's. The trigger guard (BFR triggered and not cancelled, candidate beam evaluation completed, SpCell single-set case) is `bfrCeTriggered` and `bfrCeActions`.
 - Optional behaviour: stopping `ra-ResponseWindow` after a successful RAR is a "may" in the specification; the model always stops it (no effect on the outcome).
 - 5.8 (transmission without dynamic scheduling), 5.18 and later clauses: out of this sheet.
@@ -91,4 +91,4 @@ MAC CEs received or relayed: Timing Advance Command, Absolute Timing Advance Com
 - Ambiguities: AMB-9601 (ongoing procedure vs new trigger), AMB-9602 (backoff units, reserved BI), AMB-9603 (behaviour after the problem indication), AMB-9604 (timers started by a TA command), AMB-9605 (slicing vs Access Identity prioritization), AMB-9606 (physical-layer facts as inputs).
 - Composition of the entities (Random Access with time alignment, BWP, SCell deactivation aborting Random Access) is by their input and output types: for example `RaOutput.processTimingAdvance` is the input `TaInput.tacInRar`. A single combined MAC entity machine is left to the integration step.
 - Second pass (all 212 previously unlinked requirements are linked): Msg1/Msg3 repetition, resource-set selection and switching are decisions over supplied facts (`RepFacts`, `SetSelFacts`), wired into `initiateRa` and `afterFailure`. Additional ambiguities: AMB-9611 to AMB-9615.
-- Pass 2 fixes (V3 review `review/reports/pass2-mac-proc.json`, triage in `review/reports/pass2-mac-proc.triage.md`): `startSelection` determines the PRACH occasion with `chooseOccasion` (`nextOccasion`, `nextOccasionSet`, `adaptOccasionsApplicable`) from `OccFacts` and waits in `RaPhase.awaitOccasion` when none is available; the MSGA payload grant is output as `RaOutput.deliverMsgAGrant`; the response windows and the contention resolution timer are started from `raResponseWindowPlan`, `msgBWindowPlan` and `crTimerPlan`, which are also output (`monitorRaResponse`, `monitorMsgB`, `monitorContentionResolution`); `onTatExpiry` clears configured grants through `csiCg1ToClear`; clause 5.3.3 is `disassembleDlPdu` and `disassembleMsgbPdu` (reusing `decodePdu` and `decodeMsgb`); the sidelink reset is per PC5-RRC connection; the beam failure recovery configuration is per BFD-RS set. Additional ambiguity: AMB-9621.
+- Pass 2 fixes (V3 review `review/reports/pass2-mac-proc.json`, triage in `review/reports/pass2-mac-proc.triage.md`): `startSelection` determines the PRACH occasion with `chooseOccasion` (`nextOccasion`, `nextOccasionSet`, `adaptOccasionsApplicable`) from `OccFacts` and waits in `RaPhase.awaitOccasion` when none is available; the MSGA payload grant is output as `RaOutput.deliverMsgAGrant`; the response windows and the contention resolution timer are started from `raResponseWindowPlan`, `msgBWindowPlan` and `crTimerStartPlan`, which are also output (`monitorRaResponse`, `monitorMsgB`, `monitorContentionResolution`); `onTatExpiry` clears configured grants through `csiCg1ToClear`; clause 5.3.3 is `disassembleDlPdu` and `disassembleMsgbPdu` (reusing `decodePdu` and `decodeMsgb`); the sidelink reset is per PC5-RRC connection; the beam failure recovery configuration is per BFD-RS set. Additional ambiguity: AMB-9621.

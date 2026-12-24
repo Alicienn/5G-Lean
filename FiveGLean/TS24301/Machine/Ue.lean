@@ -175,7 +175,7 @@ def backToRegistered (s : UeState) (out : List UeOut := []) : UeRes :=
 
 /-- Attach abnormal case: T3410 stops, the attempt counter is incremented (up to 5), then T3411
 runs, or T3402 when the counter reaches 5. -/
-@[req "REQ-24301-5.5.1.2.6-055" "REQ-24301-5.5.1.2.6-056" "REQ-24301-5.5.1.2.6-058"]
+@[req "REQ-24301-5.5.1.2.6-055" "REQ-24301-5.5.1.2.6-056"]
 def attachFailed (s : UeState) : UeRes :=
   let n := min 5 (s.attachCount + 1)
   let t : Retry := if n < 5 then .t3411 else .t3402
@@ -217,7 +217,7 @@ def onValidChallenge (s : UeState) : UeRes :=
 
 /-- The network failed the authentication check: the UE releases the connection locally and
 restarts the retransmission timers it had stopped. -/
-@[req "REQ-24301-5.4.2.7-031" "REQ-24301-5.4.2.7-032"]
+@[req "REQ-24301-5.4.2.7-032"]
 def networkFailed (s : UeState) : UeRes :=
   ({ s with auth := none, authFails := 0 },
     [.stop .t3418, .stop .t3420] ++ restartGuard cfg s, [])
@@ -241,11 +241,14 @@ def onAttachCmd (s : UeState) : UeRes :=
 
 /-- Detach requested by the upper layers. At switch off the UE detaches locally after the request;
 otherwise a procedure in progress is aborted and the detach starts. -/
-@[req "REQ-24301-5.5.1.2.6-023" "REQ-24301-5.5.3.2.6-063"]
+@[req "REQ-24301-5.5.1.2.6-023"]
 def onDetachCmd (s : UeState) (switchOff : Bool) : UeRes :=
   match s.emm with
   | .deregistered => if switchOff then deregister s else noChange s
   | .detaching => if switchOff then deregister s [send (.detachRequest true)] else noChange s
+  | .updating =>
+    if switchOff then deregister s [send (.detachRequest true)]
+    else ({ s with detachAfterTau := true }, [], [])
   | _ => if switchOff then deregister s [send (.detachRequest true)] else startDetach cfg s
 
 def onDataPending (s : UeState) : UeRes :=
@@ -267,7 +270,7 @@ def onNewTrackingArea (s : UeState) : UeRes :=
   | .deregistered => noChange s
 
 /-- Lower layer failure or release of the NAS signalling connection before the answer. -/
-@[req "REQ-24301-5.5.1.2.6-010" "REQ-24301-5.5.2.2.4-006" "REQ-24301-5.4.2.7-043"]
+@[req "REQ-24301-5.5.1.2.6-010" "REQ-24301-5.5.2.2.4-006"]
 def onLowerLayerFailure (s : UeState) : UeRes :=
   match s.emm with
   | .attaching => attachFailed cfg s
@@ -317,13 +320,21 @@ def onAttachReject (s : UeState) (cause : Nat) : UeRes :=
   else noChange s
 
 /-- TRACKING AREA UPDATE ACCEPT: COMPLETE is sent, then a pending detach is started. -/
-@[req "REQ-24301-5.5.3.2.6-065"]
 def onTauAccept (s : UeState) : UeRes :=
   if s.emm = .updating then
     let s' := { s with tauCount := 0 }
     if s.detachAfterTau then startDetach cfg s' [send .tauComplete]
     else backToRegistered s' [send .tauComplete]
   else noChange s
+
+/-- A detach that is neither for switch off nor for USIM removal, asked while the tracking area
+update runs, is initiated once the update has been accepted. -/
+@[req "REQ-24301-5.5.3.2.6-065"]
+theorem detach_afterTau (s : UeState) (h : s.emm = .updating) :
+    (onDetachCmd cfg s false).2.2 = [] ∧
+      (onTauAccept cfg (onDetachCmd cfg s false).1).2.2 =
+        [send .tauComplete, send (.detachRequest false)] := by
+  simp [onDetachCmd, onTauAccept, startDetach, h]
 
 /-- TRACKING AREA UPDATE REJECT: causes #9 and #10 lead to a new attach. -/
 @[req "REQ-24301-5.5.3.2.5-051" "REQ-24301-5.5.3.2.5-056"]
@@ -335,7 +346,6 @@ def onTauReject (s : UeState) (cause : Nat) : UeRes :=
     else tauFailed cfg (if protocolCause cause then { s with tauCount := 4 } else s)
   else noChange s
 
-@[req "REQ-24301-5.6.1.4.1-004"]
 def onServiceAccept (s : UeState) : UeRes :=
   if s.emm = .serviceRequest then backToRegistered s else noChange s
 
@@ -353,7 +363,7 @@ def onDetachAccept (s : UeState) : UeRes :=
 
 /-- Network detach during an attach: "IMSI detach" style requests are ignored; otherwise the
 attach is aborted, and re-initiated when re-attach is required. -/
-@[req "REQ-24301-5.5.1.2.6-025" "REQ-24301-5.5.1.2.6-026" "REQ-24301-5.5.1.2.6-027"]
+@[req "REQ-24301-5.5.1.2.6-025" "REQ-24301-5.5.1.2.6-027"]
 def detachWhileAttaching (s : UeState) (kind : NetDetach) : UeRes :=
   if kind.keepsEps then noChange s
   else if kind = .reattachRequired then startAttach cfg s [send .detachAccept]
@@ -369,15 +379,15 @@ def detachWhileUpdating (s : UeState) (kind : NetDetach) : UeRes :=
 
 /-- Network detach when registered: "IMSI detach" keeps the EPS bearers; re-attach required
 leads to a new attach. -/
-@[req "REQ-24301-5.5.2.3.2-005" "REQ-24301-5.5.2.3.2-006" "REQ-24301-5.5.2.3.2-009"
-  "REQ-24301-5.5.2.3.2-016"]
+@[req "REQ-24301-5.5.2.3.2-005" "REQ-24301-5.5.2.3.2-009" "REQ-24301-5.5.2.3.2-016"]
 def detachWhileRegistered (s : UeState) (kind : NetDetach) : UeRes :=
   if kind.keepsEps then (s, [], [send .detachAccept])
-  else if kind = .reattachRequired then startAttach cfg s [send .detachAccept]
+  else if kind = .reattachRequired then
+    startAttach cfg (deregister s).1 [send .detachAccept]
   else deregister s [send .detachAccept]
 
 /-- Network detach while the UE's own detach (not for switch off) is running. -/
-@[req "REQ-24301-5.5.2.2.4-018" "REQ-24301-5.5.2.2.4-019"]
+@[req "REQ-24301-5.5.2.2.4-019"]
 def detachWhileDetaching (s : UeState) (kind : NetDetach) : UeRes :=
   if kind.keepsEps then (s, [], [send .detachAccept])
   else deregister s [send .detachAccept]
@@ -442,7 +452,7 @@ def onDl (s : UeState) : Dl → UeRes
 /-! ## Timer expiries -/
 
 /-- T3410 expiry: the attach is aborted (abnormal case c). -/
-@[req "REQ-24301-5.5.1.2.6-012" "REQ-24301-5.5.1.2.6-013"]
+@[req "REQ-24301-5.5.1.2.6-012"]
 def onT3410 (s : UeState) : UeRes :=
   if s.emm = .attaching then attachFailed cfg s else noChange s
 

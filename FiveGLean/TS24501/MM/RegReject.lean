@@ -146,12 +146,7 @@ def satelliteForbiddenIes (roaming regional : Bool) : Bool × Bool := (roaming, 
 /-- The REGISTRATION REJECT of the AMF. The causes are tried in the order
 #22, #31, #62, #72, #76, #78, #79, #80, #81, #82, #15, other; the specification
 gives no priority between them. `none` when no reject is needed. -/
-@[req "REQ-24501-5.5.1.2.5-001" "REQ-24501-5.5.1.2.5-002" "REQ-24501-5.5.1.2.5-003"
-  "REQ-24501-5.5.1.2.5-004" "REQ-24501-5.5.1.2.5-006" "REQ-24501-5.5.1.2.5-007"
-  "REQ-24501-5.5.1.2.5-008" "REQ-24501-5.5.1.2.5-011" "REQ-24501-5.5.1.2.5-012"
-  "REQ-24501-5.5.1.2.5-013" "REQ-24501-5.5.1.2.5-015" "REQ-24501-5.5.1.2.5-017"
-  "REQ-24501-5.5.1.2.5-018" "REQ-24501-5.5.1.2.5-019" "REQ-24501-5.5.1.2.5-020"
-  "REQ-24501-5.5.1.2.5-021" "REQ-24501-5.5.1.2.5-022"]
+@[req "REQ-24501-5.5.1.2.5-001" "REQ-24501-5.5.1.2.5-003" "REQ-24501-5.5.1.2.5-006"]
 def plan (i : NetInput) : Option NetPlan :=
   let sat : Bool × Bool := satelliteForbiddenIes i.allTaisForbiddenRoaming i.allTaisForbiddenRegional
   let mu : Bool := i.ueSupportsExtendedRejectedNssai && i.maxUesReached
@@ -395,6 +390,9 @@ inductive EmmAction where
   /-- EPS update status EU3, delete 4G-GUTI, last visited registered TAI, TAI
   list and eKSI, reset the attach attempt counter, EMM-DEREGISTERED. -/
   | eu3Deregistered
+  /-- EPS update status EU3, attach attempt counter reset, state EMM-DEREGISTERED; the
+  4G-GUTI, last visited registered TAI, TAI list and eKSI are kept (#76). -/
+  | eu3StatusDeregistered
   deriving DecidableEq, Repr
 
 /-- Outputs of the reject handling to the lower layers, the PLMN and SNPN
@@ -589,13 +587,9 @@ data (SNPN) invalid, enters 5GMM-DEREGISTERED.NO-SUPI (not for onboarding), and
 for an integrity checked message sets the "considered invalid" counters to the
 UE's maximum value. `illegal` is true for #3 and #6, which also delete the list
 of equivalent PLMNs or SNPNs and treat non-EPS services. -/
-@[req "REQ-24501-5.5.1.2.5-032" "REQ-24501-5.5.1.2.5-033" "REQ-24501-5.5.1.2.5-034"
-  "REQ-24501-5.5.1.2.5-035" "REQ-24501-5.5.1.2.5-036" "REQ-24501-5.5.1.2.5-037"
-  "REQ-24501-5.5.1.2.5-039" "REQ-24501-5.5.1.2.5-040" "REQ-24501-5.5.1.2.5-041"
-  "REQ-24501-5.5.1.2.5-042" "REQ-24501-5.5.1.2.5-043" "REQ-24501-5.5.1.2.5-044"
-  "REQ-24501-5.5.1.2.5-045" "REQ-24501-5.5.1.2.5-046" "REQ-24501-5.5.1.2.5-047"
-  "REQ-24501-5.5.1.2.5-048" "REQ-24501-5.5.1.2.5-049" "REQ-24501-5.5.1.2.5-050"
-  "REQ-24501-5.5.1.2.5-051" "REQ-24501-5.5.1.2.5-052" "REQ-24501-5.5.1.2.5-054"
+@[req "REQ-24501-5.5.1.2.5-032" "REQ-24501-5.5.1.2.5-037"
+  "REQ-24501-5.5.1.2.5-039" "REQ-24501-5.5.1.2.5-040" "REQ-24501-5.5.1.2.5-041" "REQ-24501-5.5.1.2.5-043" "REQ-24501-5.5.1.2.5-044"
+  "REQ-24501-5.5.1.2.5-045" "REQ-24501-5.5.1.2.5-046" "REQ-24501-5.5.1.2.5-047" "REQ-24501-5.5.1.2.5-052" "REQ-24501-5.5.1.2.5-054"
   "REQ-24501-5.5.1.2.5-055" "REQ-24501-5.5.1.2.5-056" "REQ-24501-5.5.1.2.5-057"
   "REQ-24501-5.5.1.2.5-058" "REQ-24501-5.5.1.2.5-059"]
 def cause367 (cfg : Config) (f : RejectFacts) (u : UeMm) (illegal : Bool) (emmCause : Nat := if illegal then 3 else 7) : Res :=
@@ -859,13 +853,6 @@ these conditions. The two parameters give the variants of the other procedures: 
 network-initiated de-registration (clause 5.5.2.3.2) keeps the forbidden TAI IE
 condition and the memorizing in the case without allowed or configured NSSAI.
 Otherwise optionally select a PLMN or SNPN and disable N1 mode. The "may" choices are `Config` fields. -/
-@[req "REQ-24501-5.5.1.2.5-146" "REQ-24501-5.5.1.2.5-147" "REQ-24501-5.5.1.2.5-148"
-  "REQ-24501-5.5.1.2.5-149" "REQ-24501-5.5.1.2.5-150" "REQ-24501-5.5.1.2.5-151"
-  "REQ-24501-5.5.1.2.5-152" "REQ-24501-5.5.1.2.5-153" "REQ-24501-5.5.1.2.5-154"
-  "REQ-24501-5.5.1.2.5-155" "REQ-24501-5.5.1.2.5-156" "REQ-24501-5.5.1.2.5-157"
-  "REQ-24501-5.5.1.2.5-158" "REQ-24501-5.5.1.3.5-177" "REQ-24501-5.5.1.3.5-180"
-  "REQ-24501-5.5.1.3.5-181" "REQ-24501-5.5.1.3.5-186" "REQ-24501-5.5.1.3.5-190"
-  "REQ-24501-5.5.1.3.5-191" "REQ-24501-5.5.1.3.5-192"]
 def nssaiDecision (cfg : Config) (f : RejectFacts) (u : UeMm)
     (defaultNeedsNoIe : Bool := false) (defaultMemorize : Bool := false) : UeMm × List UeAction :=
   let n := f.nssai
@@ -1044,7 +1031,7 @@ def cause76 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if cfg.access == .nonThreeGpp || (f.cellSnpn && snpnMode u) then abnormal u
   else
     let t := cagUpdate cfg f
-    (resetAttempts (onAccess cfg u set5U3 t.1 false), .handled, t.2 ++ emmFor cfg .eu3Deregistered)
+    (resetAttempts (onAccess cfg u set5U3 t.1 false), .handled, t.2 ++ emmFor cfg .eu3StatusDeregistered)
 
 /-! ## Cause #77 and #78 -/
 

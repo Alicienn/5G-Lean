@@ -194,7 +194,7 @@ theorem scpToSepp_preserves_target (t s c : ApiRoot) :
     (scpToSepp s (nfToSepp t s (some c))).requestApiRoot = s := ⟨rfl, rfl⟩
 
 /-- Clause 6.1.4.3.3: a telescopic request URI wins over the header. -/
-@[req "REQ-29500-6.1.4.3.3-005"]
+@[req "REQ-29500-6.1.4.3.3-005" "REQ-29500-6.1.4.3.1-009"]
 def seppTarget (r : Routed) : Option ApiRoot := r.telescopicTarget.orElse (fun _ => r.targetHeader)
 
 /-! ## Clause 6.1.4.3.4: between SEPPs -/

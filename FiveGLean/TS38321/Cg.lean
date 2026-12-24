@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.UlCommon
+import FiveGLean.TS38321.Bwp
 import FiveGLean.Core.LTS
 
 /-!
@@ -53,13 +54,11 @@ def mbsSpsSlot (p : FrameParams) (sfnStart slotStart : Nat) (periodicity : Rat) 
 /-- Symbol index (counted from SFN 0) of the first configured uplink grant of
 the N-th periodicity of a configured grant Type 1 without
 `cg-SDT-PeriodicityExt` (5.8.2). `S` is the start symbol of the allocation. -/
-@[req "REQ-38321-5.8.2-012"]
 def type1Symbol (p : FrameParams) (timeReferenceSfn timeDomainOffset S periodicity N : Nat) : Nat :=
   (timeReferenceSfn * p.slotsPerFrame * p.symbolsPerSlot + timeDomainOffset * p.symbolsPerSlot
     + S + N * periodicity) % (1024 * p.slotsPerFrame * p.symbolsPerSlot)
 
 /-- Type 1 with `cg-SDT-PeriodicityExt`: the cycle includes the hyper frame. -/
-@[req "REQ-38321-5.8.2-013"]
 def type1SymbolSdt (p : FrameParams) (sfnPerHsfn timeReferenceHsfn timeReferenceSfn
     timeDomainOffset S periodicityExt N : Nat) : Nat :=
   ((timeReferenceHsfn * sfnPerHsfn + timeReferenceSfn) * p.slotsPerFrame * p.symbolsPerSlot
@@ -168,8 +167,6 @@ def firstAbove (thr : Nat) (cands : List SsbCand) : Option Nat :=
   (cands.find? fun c => thr < c.rsrp).map (·.idx)
 
 /-- SSB selected for a Type 1 grant for CG-SDT (`none`: the grant is not valid). -/
-@[req "REQ-38321-5.8.2-015" "REQ-38321-5.8.2-016" "REQ-38321-5.8.2-017" "REQ-38321-5.8.2-018"
-  "REQ-38321-5.8.2-019" "REQ-38321-5.8.2-020" "REQ-38321-5.8.2-021" "REQ-38321-5.8.2-022"]
 def sdtSelect (thr : Nat) (cands : List SsbCand) : SdtPhase → Option Nat
   | .initial => firstAbove thr cands
   | .retx sel => if cands.any (·.idx = sel) then some sel else none
@@ -186,8 +183,6 @@ def sdtFallbackRa (thr : Nat) (cands : List SsbCand) (pdcchCRntiAfterInitial dat
 
 /-- SSB selected for the first PUSCH transmission of RACH-less handover (`prev`
 is the SSB used for it, once performed). -/
-@[req "REQ-38321-5.8.2-033" "REQ-38321-5.8.2-034" "REQ-38321-5.8.2-035" "REQ-38321-5.8.2-036"
-  "REQ-38321-5.8.2-037" "REQ-38321-5.8.2-038"]
 def rachlessHoSelect (thr : Nat) (cands : List SsbCand) : Option Nat → Option Nat
   | some sel => if cands.any (·.idx = sel) then some sel else none
   | none => firstAbove thr cands
@@ -200,18 +195,101 @@ def rachlessHoFallbackRa (thr : Nat) (cands : List SsbCand) : Bool := (firstAbov
 /-- RACH-less LTM cell switch, grant with the SSB of the TCI state of the (Enhanced) LTM Cell
 Switch Command: that SSB is selected, its index is indicated to the lower layer and the grant is
 valid (`some` index). -/
-@[req "REQ-38321-5.8.2-026" "REQ-38321-5.8.2-027" "REQ-38321-5.8.2-028"]
 def ltmTciValid (grantSsb tciSsb : Nat) : Option Nat :=
   if grantSsb = tciSsb then some tciSsb else none
 
 /-- Validity of a Type 1 grant during RACH-less LTM cell switch: its SSB is the one of the TCI
 state of the command (`ltmTciValid`), or the selected SSB (or the SSB of the selected CSI-RS),
 whose index is then indicated to the lower layer; otherwise it is not valid (`none`). -/
-@[req "REQ-38321-5.8.2-029" "REQ-38321-5.8.2-030" "REQ-38321-5.8.2-031"]
 def ltmValid (grantSsb tciSsb selectedSsb : Nat) : Option Nat :=
   match ltmTciValid grantSsb tciSsb with
   | some i => some i
   | none => if grantSsb = selectedSsb then some selectedSsb else none
+
+/-! ## SSB of a configured grant occasion during CG-SDT and mobility -/
+
+/-- The SSB of an occasion of a Type 1 grant for CG-SDT: only while CG-SDT is triggered and not
+terminated (`sdtOngoing`), for an occasion valid according to TS 38.214 (`occasionValid`);
+`none` otherwise, or when the grant is not valid. -/
+def sdtGrantSsb (sdtOngoing occasionValid : Bool) (thr : Nat) (cands : List SsbCand)
+    (phase : SdtPhase) : Option Nat :=
+  if sdtOngoing && occasionValid then sdtSelect thr cands phase else none
+
+/-- Retransmission of the initial CG-SDT transmission: the SSB of the initial transmission is
+selected, indicated to the lower layer and the grant is valid when the grant is associated
+with it. -/
+@[req "REQ-38321-5.8.2-015" "REQ-38321-5.8.2-016" "REQ-38321-5.8.2-017"]
+theorem sdtGrantSsb_retx (thr : Nat) (cands : List SsbCand) (sel : Nat)
+    (h : cands.any (·.idx = sel) = true) :
+    sdtGrantSsb true true thr cands (.retx sel) = some sel := by
+  simp only [sdtGrantSsb, sdtSelect, h, Bool.and_self, ite_true]
+
+/-- Initial transmission for CG-SDT: an SSB of the grant above the threshold is selected. -/
+@[req "REQ-38321-5.8.2-018"]
+theorem sdtGrantSsb_initial (thr : Nat) (cands : List SsbCand) :
+    sdtGrantSsb true true thr cands .initial = firstAbove thr cands := by
+  simp [sdtGrantSsb, sdtSelect]
+
+/-- Subsequent new transmission: the previous SSB when it is above the threshold (and
+associated with the grant), another SSB above the threshold when it is not. -/
+@[req "REQ-38321-5.8.2-019" "REQ-38321-5.8.2-020"]
+theorem sdtGrantSsb_subsequent (thr : Nat) (cands : List SsbCand) (prev prevRsrp : Nat) :
+    sdtGrantSsb true true thr cands (.subsequent prev prevRsrp) =
+      if thr < prevRsrp then (if cands.any (·.idx = prev) then some prev else none)
+      else firstAbove thr cands := by
+  simp only [sdtGrantSsb, sdtSelect, Bool.and_self, ite_true]
+
+/-- Outside an ongoing CG-SDT procedure or on an invalid occasion no SSB is indicated and the
+grant is not considered valid; otherwise the SSB selected above is indicated and the grant is
+valid. -/
+@[req "REQ-38321-5.8.2-021" "REQ-38321-5.8.2-022"]
+theorem sdtGrantSsb_some (ongoing valid : Bool) (thr : Nat) (cands : List SsbCand)
+    (phase : SdtPhase) (i : Nat) :
+    sdtGrantSsb ongoing valid thr cands phase = some i ↔
+      ongoing = true ∧ valid = true ∧ sdtSelect thr cands phase = some i := by
+  unfold sdtGrantSsb; cases ongoing <;> cases valid <;> simp
+
+/-- The SSB of an occasion of a Type 1 grant for RACH-less handover: only while the handover is
+not successfully completed (`completed`), for an occasion valid according to TS 38.214. -/
+def rachlessHoGrantSsb (completed occasionValid : Bool) (thr : Nat) (cands : List SsbCand)
+    (firstTx : Option Nat) : Option Nat :=
+  if !completed && occasionValid then rachlessHoSelect thr cands firstTx else none
+
+/-- Retransmission of the first PUSCH transmission: its SSB is selected, indicated and the
+grant is valid when the grant is associated with it. -/
+@[req "REQ-38321-5.8.2-033" "REQ-38321-5.8.2-034" "REQ-38321-5.8.2-035"]
+theorem rachlessHoGrantSsb_retx (thr : Nat) (cands : List SsbCand) (sel : Nat)
+    (h : cands.any (·.idx = sel) = true) :
+    rachlessHoGrantSsb false true thr cands (some sel) = some sel := by
+  simp only [rachlessHoGrantSsb, rachlessHoSelect, h, Bool.not_false, Bool.and_self, ite_true]
+
+/-- Before the first PUSCH transmission: an SSB of the grant above the threshold is selected,
+indicated to the lower layer and the grant is valid. -/
+@[req "REQ-38321-5.8.2-036" "REQ-38321-5.8.2-037" "REQ-38321-5.8.2-038"]
+theorem rachlessHoGrantSsb_first (thr : Nat) (cands : List SsbCand) :
+    rachlessHoGrantSsb false true thr cands none = firstAbove thr cands := by
+  simp [rachlessHoGrantSsb, rachlessHoSelect]
+
+/-- The SSB of an occasion of a Type 1 grant for RACH-less LTM cell switch: only while the
+switch is ongoing, for an occasion valid according to TS 38.214. -/
+def ltmGrantSsb (switchOngoing occasionValid : Bool) (grantSsb tciSsb selectedSsb : Nat) :
+    Option Nat :=
+  if switchOngoing && occasionValid then ltmValid grantSsb tciSsb selectedSsb else none
+
+/-- The grant has the SSB of the TCI state of the cell switch command: that SSB is selected,
+indicated to the lower layer and the grant is valid. -/
+@[req "REQ-38321-5.8.2-026" "REQ-38321-5.8.2-027" "REQ-38321-5.8.2-028"]
+theorem ltmGrantSsb_tci (tciSsb selectedSsb : Nat) :
+    ltmGrantSsb true true tciSsb tciSsb selectedSsb = some tciSsb := by
+  simp [ltmGrantSsb, ltmValid, ltmTciValid]
+
+/-- Otherwise a grant with the selected SSB (or that of the selected CSI-RS) is valid and its
+index indicated; any other grant is not valid. -/
+@[req "REQ-38321-5.8.2-029" "REQ-38321-5.8.2-030" "REQ-38321-5.8.2-031"]
+theorem ltmGrantSsb_other (grantSsb tciSsb selectedSsb : Nat) (h : grantSsb ≠ tciSsb) :
+    ltmGrantSsb true true grantSsb tciSsb selectedSsb =
+      if grantSsb = selectedSsb then some selectedSsb else none := by
+  simp [ltmGrantSsb, ltmValid, ltmTciValid, h]
 
 /-! ## Life cycle of a configured uplink grant -/
 
@@ -386,11 +464,35 @@ def type1Init (p : FrameParams) (c : Type1Cfg) : Nat × Nat :=
   | none => (type1Symbol p c.timeReferenceSfn c.timeDomainOffset c.S c.periodicity 0,
       c.periodicity)
 
+/-- The symbol of the configured uplink grant, or of the first one of a multi-PUSCH configured
+grant, in the `N`th periodicity of a configured grant Type 1: with the hyper frame and
+`cg-SDT-PeriodicityExt` when it is configured, with `periodicity` otherwise. -/
+@[req "REQ-38321-5.8.2-012" "REQ-38321-5.8.2-013"]
+def type1OccasionSymbol (p : FrameParams) (c : Type1Cfg) (N : Nat) : Nat :=
+  match c.sdtPeriodicityExt with
+  | some e =>
+    type1SymbolSdt p c.sfnPerHsfn c.timeReferenceHsfn c.timeReferenceSfn c.timeDomainOffset
+      c.S e N
+  | none => type1Symbol p c.timeReferenceSfn c.timeDomainOffset c.S c.periodicity N
+
+/-- A (re-)initialised Type 1 grant starts in the symbol of its periodicity 0. -/
+theorem type1Init_start (p : FrameParams) (c : Type1Cfg) :
+    (type1Init p c).1 = type1OccasionSymbol p c 0 := by
+  unfold type1Init type1OccasionSymbol; cases c.sdtPeriodicityExt <;> rfl
+
 /-- The recurrence of a re-initialised Type 1 grant is the extended periodicity
 when it is configured, `periodicity` otherwise. -/
 theorem type1Init_period (p : FrameParams) (c : Type1Cfg) :
     (type1Init p c).2 = c.sdtPeriodicityExt.getD c.periodicity := by
   unfold type1Init; cases c.sdtPeriodicityExt <;> rfl
+
+/-- A BWP is activated, under the conditions `c` of clause 5.15.1: on an active BWP a
+suspended configured grant Type 1 with a stored configuration (`stored`, `none` when there is
+none) is (re-)initialised from it, with the first symbol and recurrence of clause 5.8.2. -/
+@[req "REQ-38321-5.15.1-012"]
+def type1ReinitOnBwp (p : FrameParams) (c : BwpCond) (stored : Option Type1Cfg) :
+    Option (Nat × Nat) :=
+  if c.isActive then stored.map (type1Init p) else none
 
 /-- The additional PUSCH allocations of a configured grant, as determined by
 clause 6.1.2.3 of TS 38.214 from `cg-nrofPUSCH-InSlot` / `cg-nrofSlots`: the

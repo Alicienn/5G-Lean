@@ -549,6 +549,8 @@ theorem inv_onCmd {s : UeState} (h : Inv s) (c : UeCmd) : Inv (onCmd cfg s c).1 
       | exact inv_deregister h _
       | exact h
       | exact inv_startDetach cfg h _
+      | exact ⟨h.wf, h.bearers_registered, h.registered_of_emm, h.emm_of_registered,
+          h.attachCount_le, h.tauCount_le, h.detachCount_le, h.authFails_le, h.retry_idle⟩
   | dataPending =>
     simp only [onCmd, onDataPending]
     split

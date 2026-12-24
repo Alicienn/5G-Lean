@@ -3544,6 +3544,20 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
+### AMB-3833103: TS 38.331 same number of coresetPoolIndex values in a TCI list
+
+- **TS / clause**: TS 38.331, clause 6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-38331-6.3.2-043 says the network should not configure serving cells "with a BWP
+  with different number of coresetPoolIndexes in the same list". It does not say whether two
+  bandwidth parts of one cell are compared, or only bandwidth parts of different cells.
+- **Interpretation chosen**: all the bandwidth parts of all the cells of the list have the same
+  number of values (`FieldCg.samePoolCount`), so that a bandwidth part switch cannot make the
+  cells of a list differ.
+- **Alternatives**: compare only bandwidth parts of different cells.
+- **CR reference**: none
+
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
 - **TS / clause**: TS 38.321, clause 5.27.1
@@ -7792,6 +7806,17 @@ does not say whether only the three together are excluded or any two of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
+### AMB-2950003: TS 29.500 GUAMI or backup AMF in a subscription
+
+- **TS / clause**: TS 29.500, clause 6.5.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The AMF "shall provide its GUAMI [...] to enable the latter to discover AMFs within the AMF set, or information about a backup AMF". It can be read as "GUAMI or backup AMF information" or as "GUAMI, which allows the discovery of either".
+- **Interpretation chosen**: The subscription carries the GUAMI or the backup AMF information.
+- **Alternatives**: The GUAMI is always mandatory.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29500.amfSubscriptionOk`
+
 ### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
 
 - **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
@@ -9634,3 +9659,33 @@ does not say whether only the three together are excluded or any two of them.
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf.Assist.apply`
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
+
+### AMB-2430101: case numbers of the ESM cause #66 refrain option
+
+- **TS / clause**: TS 24.301, clause 6.5.1.4.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-24301-6.5.1.4.3-074 applies the implementation option to "cases 1, 3.i, 3.ii,
+  4.iv, 4.v.a and 4.v.b". The list it refers to has no cases 4.iv, 4.v.a or 4.v.b: case 4 is
+  divided into i and ii.a to ii.e.
+- **Interpretation chosen**: cases 1, 3.i and 3.ii (stand-alone, without Back-off timer value IE
+  or with a nonzero or deactivated value), and for a request with the ATTACH REQUEST the protected
+  cases of 4.ii.
+- **Alternatives**: all cases of 4, or none of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24301.Pdn.mayRefrainAfter66`
+- **Status**: open
+- **Decided by**: author, 2026-12-24.
+
+### AMB-38331-CFG-1: when the successful handover report is determined
+
+- **TS / clause**: TS 38.331, clause 5.3.5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: unclear condition
+- **Issue**: The report is determined "if the applied RRCReconfiguration is not due to a conditional reconfiguration execution upon cell selection while T311 was running, and ... not due to an MCG LTM cell switch execution upon cell selection while T311 was running; or if the applied RRCReconfiguration is not received when T316 was running". Read literally, the second alternative also determines the report for an execution upon cell selection that was not received while T316 ran, which makes the first alternative nearly redundant.
+- **Interpretation chosen**: The literal reading: (neither execution upon cell selection) or (T316 was not running). With T316 running, the `successHO-Config` of the source PCell and `thresholdPercentageT304` are released.
+- **Alternatives**: A conjunction: determine only if neither execution upon cell selection and T316 was not running.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.Completion.successHandover`
+- **Status**: open
+- **Decided by**: author, 2026-12-24.

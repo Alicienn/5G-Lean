@@ -76,6 +76,7 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 | `E2E-IMS-VOICE` IMS registration and a voice call | 3 | planned | |
 | `E2E-EMERGENCY` emergency registration and emergency session | 2 | planned | |
 | `E2E-LTE-HANDOVER` X2 and S1 handover, EN-DC | 3 | proof only | `FiveGLean.E2E.Lte.X2.x2_completes`, `FiveGLean.E2E.Lte.S1.s1_completes`, `FiveGLean.E2E.Lte.EnDc.endc_loss_sound` |
+| `E2E-PBCH` broadcast channel: MIB bits to the SS/PBCH block and back | 2 | proof, and two independent implementations (srsRAN run by hand) | `FiveGLean.E2E.Pbch.receive_transmit` |
 
 ## Scenario sheets
 
@@ -177,6 +178,22 @@ A.14 and A.15 with fixed vectors (`FiveGLean/Crypto/Kdf.lean`), which an indepen
 computation reproduces, the 5G-GUTI and
 GUTI mapping of TS 23.003 2.10.2 (`FiveGLean/TS23003/Guti.lean`) and the procedure functions of
 `FiveGLean/TS33501/Interworking.lean`. The standard gives no test data for them.
+
+### `E2E-PBCH`
+
+* **Procedure:** TS 38.212 7.1 (payload, scrambling, CRC, polar code, rate matching); TS 38.211
+  7.3.3 (scrambling, QPSK) and 7.4.3 (SS/PBCH block).
+* **Bricks:** `TS38212.bchEncode`, `TS38211.Pbch` (mapping), `E2E.Pbch.transmit` and `receive`.
+* **Proved:** for every cell, block index, transport block, SFN and half frame bit, a noiseless
+  receiver reads the block back and gets the MIB bits and the timing bits that were sent.
+* **Compared:** 9 whole blocks (PSS, SSS, PBCH, DM-RS) with the same length and checksum as those
+  built by py3gpp 0.6.0 (`E2E/PbchVectors.lean`, checked at every build), and 60 blocks of the model
+  decoded by the srsRAN 4G receiver, which finds the block index from the reference signals,
+  estimates an unknown flat channel and checks the CRC (`tools/interop/pbch_srsran_rx.c`, run on
+  2026-12-24: 60 of 60; a corrupted copy of the blocks fails).
+* **Does not show:** the OFDM signal itself (the block is a grid, not samples), noise and fading,
+  the choice of the block position in a carrier, `L̄max` 10 and 20 (neither implementation was
+  used for them), the meaning of the MIB fields (TS 38.331).
 
 ## Next steps, in order
 

@@ -57,7 +57,7 @@ def mandatory : Interface → List Mechanism
 
 /-- IPsec ESP with IKEv2 is mandatory on F1-U, F1-C and E1, and DTLS as well on F1-C and
 E1. -/
-@[req "REQ-33501-9.8.2-004" "REQ-33501-9.8.3-001"]
+@[req "REQ-33501-9.8.2-004"]
 theorem f1_e1_mechanisms :
     .ipsecEspIkev2 ∈ mandatory .f1U ∧ .ipsecEspIkev2 ∈ mandatory .f1C ∧ .dtls ∈ mandatory .f1C ∧
       .ipsecEspIkev2 ∈ mandatory .e1 := by
@@ -80,20 +80,23 @@ structure InterfaceSupport where
   ikeCertificates : Bool
   deriving DecidableEq, Repr
 
-/-- The F1 interface (F1-U and F1-C) is conforming when IPsec ESP and IKEv2 with
-certificate-based authentication are supported; the mechanism gives confidentiality,
-integrity and replay protection. -/
-@[req "REQ-33501-9.8.2-001" "REQ-33501-9.8.2-002"]
-def f1IpsecSupported (s : InterfaceSupport) : Bool :=
-  s.mechanisms.contains .ipsecEspIkev2 && s.ikeCertificates &&
-    decide (Mechanism.ipsecEspIkev2.gives = .full)
+/-- On F1, E1, the internal non-SBA interfaces and the interfaces between PLMNs other than
+N32, IPsec ESP and IKEv2 with certificate-based authentication are supported; the mechanism
+gives confidentiality, integrity and replay protection. -/
+@[req "REQ-33501-9.8.2-001" "REQ-33501-9.8.2-002" "REQ-33501-9.8.3-001" "REQ-33501-9.9-003"]
+def ipsecCertificatesSupported (i : Interface) (s : InterfaceSupport) : Bool :=
+  if i == .f1U || i == .f1C || i == .e1 || i == .internal5gc || i == .interPlmnNotN32 then
+    s.mechanisms.contains .ipsecEspIkev2 && s.ikeCertificates &&
+      decide (Mechanism.ipsecEspIkev2.gives = .full)
+  else true
 
-#guard f1IpsecSupported ⟨[.ipsecEspIkev2], true⟩
-#guard !f1IpsecSupported ⟨[.ipsecEspIkev2], false⟩
-#guard !f1IpsecSupported ⟨[.dtls], true⟩
+#guard ipsecCertificatesSupported .f1U ⟨[.ipsecEspIkev2], true⟩
+#guard !ipsecCertificatesSupported .e1 ⟨[.ipsecEspIkev2], false⟩
+#guard !ipsecCertificatesSupported .internal5gc ⟨[.dtls], true⟩
 
 /-- Where another protection, for example physical security, is in place, the NDS/IP
 mechanism may be left unused on the interfaces of clauses 9.5 and 9.9. -/
+@[req "REQ-33501-9.5-001" "REQ-33501-9.9-004"]
 def useMechanism (i : Interface) (otherwiseProtected : Bool) : List Mechanism :=
   if otherwiseProtected && (i == .diameterGtp || i == .internal5gc || i == .interPlmnNotN32)
   then [] else mandatory i
@@ -106,19 +109,18 @@ theorem transport_protected (i : Interface) :
   refine ⟨by cases i <;> decide, fun m _ => by cases m <;> rfl⟩
 
 /-- Unless security is provided otherwise, the mandatory mechanism is used. -/
-@[req "REQ-33501-9.5-001" "REQ-33501-9.9-004"]
 theorem used_unless_otherwise_protected (i : Interface) : useMechanism i false = mandatory i := by
   cases i <;> decide
 
 /-- The internal and the inter-PLMN interfaces other than N32 support IPsec ESP with IKEv2
 certificate-based authentication, which protects them. -/
-@[req "REQ-33501-9.9-002" "REQ-33501-9.9-003"]
+@[req "REQ-33501-9.9-002"]
 theorem interconnect_uses_ipsec :
     mandatory .internal5gc = [.ipsecEspIkev2] ∧ mandatory .interPlmnNotN32 = [.ipsecEspIkev2] ∧
       Mechanism.ipsecEspIkev2.gives = .full :=
   ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002" "REQ-33501-L.4-001"]
+@[req "REQ-33501-12.3-001" "REQ-33501-5.9.2.3-002"]
 theorem nef_af_uses_tls : mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full :=
   ⟨rfl, rfl⟩
 
@@ -187,18 +189,46 @@ theorem distinct_classes_distinct_sa (a b : Nat) (l : List Nat) (ha : a ∈ l)
 /-! ## NEF exposure (clause 12) -/
 
 /-- NEF and an external AF authenticate each other with certificates over TLS. -/
-@[req "REQ-33501-12.2-001" "REQ-33501-12.2-003" "REQ-33501-5.9.2.3-003"]
+@[req "REQ-33501-12.2-003" "REQ-33501-5.9.2.3-003"]
 def nefAfAuthentication (nefAllowed afAllowed : List String) (nef af : PeerCheck) : Bool :=
   mutualAuthentication nefAllowed afAllowed nef af
 
 /-- AF requests are authorized with OAuth; with CAPIF the core function picks the
 CAPIF-2e method. -/
-@[req "REQ-33501-12.4-001" "REQ-33501-5.9.2.3-006"]
+@[req "REQ-33501-12.4-001"]
 def nefServes (authenticated tokenValid : Bool) : Bool := authenticated && tokenValid
+
+/-- Between the NEF and an AF outside the operator domain, TLS is used after mutual
+authentication with client and server certificates; `none` when that authentication fails. -/
+@[req "REQ-33501-12.2-001"]
+def nefExternalAfChannel (nefAllowed afAllowed : List String) (nef af : PeerCheck) :
+    Option (List Mechanism) :=
+  if nefAfAuthentication nefAllowed afAllowed nef af then some (mandatory .nefAf) else none
+
+/-- The NEF determines whether the AF may interact with a network function. -/
+@[req "REQ-33501-5.9.2.3-006"]
+def nefAfMayReach (grantedFunctions : List String) (networkFunction : String) : Bool :=
+  grantedFunctions.contains networkFunction
+
+/-- Exposure of time synchronisation to an AF uses the security of clause 12: the mutual
+authentication and TLS of the NEF - AF interface, and the authorization of the request. -/
+@[req "REQ-33501-L.4-001"]
+def timeSyncExposureChannel (nefAllowed afAllowed : List String) (nef af : PeerCheck)
+    (authenticated tokenValid : Bool) : Option (List Mechanism) :=
+  if nefServes authenticated tokenValid then
+    nefExternalAfChannel nefAllowed afAllowed nef af
+  else none
+
+/-- When the NEF supports CAPIF, the CAPIF core function chooses the security method of the
+NEF - AF interface. -/
+@[req "REQ-33501-12.5-001"]
+def capifSecurityMethodFor (nefSupportsCapif : Bool) (core : FiveGLean.TS29222.Ccf)
+    (cfg : FiveGLean.TS29222.Cfg) (info : FiveGLean.TS29222.SecurityInformation) :
+    Option FiveGLean.TS29222.SecurityMethod :=
+  if nefSupportsCapif then (core.selectFor cfg info).selSecurityMethod else none
 
 /-- A NEF that exposes through CAPIF gets the method from the CAPIF core function: one that
 the AF prefers and the interface supports. -/
-@[req "REQ-33501-12.5-001"]
 theorem capif_core_chooses (core : FiveGLean.TS29222.Ccf) (cfg : FiveGLean.TS29222.Cfg)
     (info : FiveGLean.TS29222.SecurityInformation) (m : FiveGLean.TS29222.SecurityMethod)
     (h : (core.selectFor cfg info).selSecurityMethod = some m) :

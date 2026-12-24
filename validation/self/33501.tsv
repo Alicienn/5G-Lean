@@ -8,6 +8,9 @@ self	33501-18c29732-835c86.f.c	REQ-33501-6.9.2.3.4-006	FiveGLean.TS33501.ueOnNas
 self	33501-18c29732-835c86.f.c	REQ-33501-6.9.2.3.4-007	FiveGLean.TS33501.ueOnNasc_new_kamf
 self	33501-18c29732-835c86.f.c	REQ-33501-6.9.3-020	FiveGLean.TS33501.ueOnSmcWithChange
 self	33501-18c29732-835c86.f.c	REQ-33501-6.9.3-021	FiveGLean.TS33501.ueOnSmcWithChange
+self	33501-18c29732-835c86.f.c	REQ-33501-7.2.1-001	FiveGLean.TS33501.verified_current_context_reused
+self	33501-18c29732-835c86.f.c	REQ-33501-7.2.1-016	FiveGLean.TS33501.verified_current_context_reused
+self	33501-18c29732-835c86.f.c	REQ-33501-7.2.1-072	FiveGLean.TS33501.n5cw_always_authenticated
 self	33501-18c29732-835c86.f.c	REQ-33501-Z.2-003	FiveGLean.TS33501.udmAun3Get
 self	33501-18c29732-835c86.f.c	REQ-33501-Z.2-005	FiveGLean.TS33501.udmAun3Get
 self	33501-18c29732-8bc6b1.c	REQ-33501-6.6.1-016	FiveGLean.TS33501.targetOnPolicyAck

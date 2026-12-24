@@ -242,12 +242,14 @@ from the old I-SMF or SMF. -/
 @[req "REQ-23502-4.23.5.4-006"]
 def ranTunnel (received : Option Nat) (fresh : Nat) : Nat := received.getD fresh
 
-/-- The I-SMF indicates a possible UP path change to the SMF, which responds:
-(request, response). -/
+/-- The I-SMF indicates a possible UP path change to the SMF, which responds: for the request and
+the response, (sender, receiver, message). -/
 @[req "REQ-23502-4.23.6.3-001"]
-def upPathChangeIndication (pathMayChange : Bool) : Option (String × String) :=
+def upPathChangeIndication (pathMayChange : Bool) :
+    Option ((String × String × String) × (String × String × String)) :=
   if pathMayChange then
-    some ("Nsmf_PDUSession_Update Request", "Nsmf_PDUSession_Update Response")
+    some (("I-SMF", "SMF", "Nsmf_PDUSession_Update Request"),
+      ("SMF", "I-SMF", "Nsmf_PDUSession_Update Response"))
   else none
 
 /-- With early notification requested, the SMF may wait for instructions of the AF. -/
@@ -319,15 +321,20 @@ theorem updateInterest_supported (s : DnaiState) (p : List Nat) (d : Nat)
   simp only [updateInterest, List.mem_filter] at h
   simpa using h.2
 
-/-- The SMF may at any time send N4 information to the I-SMF. -/
+/-- The SMF may at any time send N4 information to the I-SMF: ((sender, receiver, message), N4
+information). -/
 @[req "REQ-23502-4.23.9.0-003"]
-def sendN4ToIsmf (send : Bool) (n4 : List Nat) : Option (String × List Nat) :=
-  if send then some ("Nsmf_PDUSession_Update Request", n4) else none
+def sendN4ToIsmf (send : Bool) (n4 : List Nat) : Option ((String × String × String) × List Nat) :=
+  if send then some (("SMF", "I-SMF", "Nsmf_PDUSession_Update Request"), n4) else none
 
-/-- The I-SMF may at any time forward to the SMF the N4 events of a local UPF. -/
+/-- The I-SMF may at any time forward to the SMF the N4 events of a local UPF:
+((sender, receiver, message), events). -/
 @[req "REQ-23502-4.23.9.0-004"]
-def forwardN4Events (send : Bool) (events : List Nat) : Option (String × List Nat) :=
-  if send && !events.isEmpty then some ("Nsmf_PDUSession_Update Request", events) else none
+def forwardN4Events (send : Bool) (events : List Nat) :
+    Option ((String × String × String) × List Nat) :=
+  if send && !events.isEmpty then
+    some (("I-SMF", "SMF", "Nsmf_PDUSession_Update Request"), events)
+  else none
 
 /-- A local anchor controlled by an I-SMF, with the DNAI it serves and/or, with
 multi-homing, its IPv6 prefix. -/
@@ -374,15 +381,22 @@ def selectUlCl (selected : Option Nat) (o : Offload) : Offload :=
   | some upf => { o with iUpf := upf, branching := some upf }
   | none => o
 
-/-- The SMF may also send a notification to the AF. -/
+/-- The SMF may also send a notification to the AF about the DNAIs of the PSAs added or removed:
+((sender, receiver, service operation), DNAIs). -/
 @[req "REQ-23502-4.23.9.1-004" "REQ-23502-4.23.9.2-003"]
-def notifyAf (send : Bool) : Option String :=
-  if send then some "AF notification" else none
+def notifyAf (send : Bool) (changed : List LocalPsa) :
+    Option ((String × String × String) × List Nat) :=
+  if send then some (("SMF", "AF", "Nsmf_EventExposure_Notify"), changed.filterMap (·.dnai))
+  else none
 
-/-- The SMF may also send an "early" notification to the AF. -/
+/-- The SMF may also send an "early" notification to the AF, before the change of the local PSAs:
+((sender, receiver, service operation), (notification type, DNAIs)). -/
 @[req "REQ-23502-4.23.9.3-004"]
-def earlyNotifyAf (send : Bool) : Option String :=
-  if send then some "early AF notification" else none
+def earlyNotifyAf (send : Bool) (changed : List LocalPsa) :
+    Option ((String × String × String) × (String × List Nat)) :=
+  if send then
+    some (("SMF", "AF", "Nsmf_EventExposure_Notify"), ("EARLY", changed.filterMap (·.dnai)))
+  else none
 
 /-- The DNAIs of the new anchors may select the PCC rules applied at the UPFs of the
 I-SMF. -/
@@ -405,11 +419,12 @@ def psa1TunnelUpdate (old new : Nat) (provide : Bool) : Option Nat :=
 def fillTunnel (ruleTunnel : Option Nat) (ranTunnelAtISmf : Nat) : Nat :=
   ruleTunnel.getD ranTunnelAtISmf
 
-/-- The response of the I-SMF may include the N4 information received from the local
-UPFs. -/
+/-- The response of the I-SMF to the SMF may include the N4 information received from the local
+UPFs: ((sender, receiver, message), N4 information). -/
 @[req "REQ-23502-4.23.9.1-009" "REQ-23502-4.23.9.2-005" "REQ-23502-4.23.9.3-005"]
-def ismfUpdateResponse (include_ : Bool) (fromLocalUpfs : List Nat) : String × List Nat :=
-  ("Nsmf_PDUSession_Update Response", if include_ then fromLocalUpfs else [])
+def ismfUpdateResponse (include_ : Bool) (fromLocalUpfs : List Nat) :
+    (String × String × String) × List Nat :=
+  (("I-SMF", "SMF", "Nsmf_PDUSession_Update Response"), if include_ then fromLocalUpfs else [])
 
 /-- On removal of the local anchor the I-SMF may select a new I-UPF that replaces the UPF
 acting as UL CL or Branching Point. -/
@@ -425,10 +440,12 @@ multi-homing, the IPv6 prefix. -/
 def removalReport (o : Offload) (gone : List Nat) : List (Option Nat × Option Nat) :=
   (o.psas.filter fun p => gone.contains p.psa).map fun p => (p.dnai, p.prefix_)
 
-/-- The I-SMF tells the SMF that a change of traffic offload may occur. -/
+/-- The I-SMF tells the SMF that a change of traffic offload may occur:
+((sender, receiver, message), indication). -/
 @[req "REQ-23502-4.23.9.3-001"]
-def offloadChangeNotice (mayChange : Bool) : Option (String × String) :=
-  if mayChange then some ("Nsmf_PDUSession_Update Request", "change of traffic offload")
+def offloadChangeNotice (mayChange : Bool) : Option ((String × String × String) × String) :=
+  if mayChange then
+    some (("I-SMF", "SMF", "Nsmf_PDUSession_Update Request"), "change of traffic offload")
   else none
 
 /-- Several local PSAs may be changed. -/
@@ -437,11 +454,13 @@ def changePsas (o : Offload) (gone : List Nat) (new : List LocalPsa) : Offload :
   { o with psas := (o.psas.filter fun p => !gone.contains p.psa) ++ new }
 
 /-- The SMF may issue a SM Policy Association Modification for the IP addresses allocated
-or released: (allocated, released). -/
+or released: ((sender, receiver, procedure), (allocated, released)). -/
 @[req "REQ-23502-4.23.9.3-003"]
 def policyAssociationModification (issue : Bool) (allocated released : List Nat) :
-    Option (List Nat × List Nat) :=
-  if issue && !(allocated.isEmpty && released.isEmpty) then some (allocated, released) else none
+    Option ((String × String × String) × (List Nat × List Nat)) :=
+  if issue && !(allocated.isEmpty && released.isEmpty) then
+    some (("SMF", "PCF", "SM Policy Association Modification"), (allocated, released))
+  else none
 
 /-- The simultaneous change may be triggered after an N2 or Xn handover. -/
 @[req "REQ-23502-4.23.9.4-001" "REQ-23502-4.23.9.5-001"]

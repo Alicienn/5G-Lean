@@ -30,18 +30,21 @@ inductive Param where
   | disasterReturnWait
   deriving DecidableEq, Repr
 
-/-- The parameters kept on the USIM when the corresponding file is present. -/
+/-- GUTI, last visited registered TAI and EPS update status are kept on the USIM when the
+corresponding file is present. -/
 @[req "REQ-24301-C-001",
   req "REQ-24301-C-002",
   req "REQ-24301-C-003",
   req "REQ-24301-C-004"]
-def usimIdentityParams : List Param := [.guti, .lastVisitedTai, .updateStatus]
+def usimIdentityParams (hasFile : Param → Bool) : List Param :=
+  [.guti, .lastVisitedTai, .updateStatus].filter hasFile
 
+/-- The CSG lists and the EPS security context, when the corresponding file is present. -/
 @[req "REQ-24301-C-005",
   req "REQ-24301-C-006",
   req "REQ-24301-C-007"]
-def usimAccessParams : List Param :=
-  [.allowedCsgList, .operatorCsgList, .securityContext]
+def usimAccessParams (hasFile : Param → Bool) : List Param :=
+  [.allowedCsgList, .operatorCsgList, .securityContext].filter hasFile
 
 /-- The parameters kept in non-volatile memory of the ME with the IMSI. -/
 @[req "REQ-24301-C-009",
@@ -115,10 +118,15 @@ def addCapabilityId (list : List CapabilityId) (e : CapabilityId) : List Capabil
   let rest := list.filter fun x => !(x.plmn == e.plmn && x.configuration == e.configuration)
   (rest ++ [e]).drop ((rest ++ [e]).length - capabilityCapacity)
 
-/-- A different version for the serving PLMN allows deleting the stored identifiers. -/
+/-- A stored identity of the serving PLMN with another version than the received one may be
+deleted. -/
 @[req "REQ-24301-C-026"]
+def mayDeleteOnVersion (stored : CapabilityId) (plmn version : Nat) : Bool :=
+  stored.plmn == plmn && stored.version != version
+
+/-- A UE that uses the permission to delete. -/
 def versionChange (list : List CapabilityId) (plmn version : Nat) : List CapabilityId :=
-  list.filter fun x => !(x.plmn == plmn && x.version != version)
+  list.filter fun x => !mayDeleteOnVersion x plmn version
 
 /-- Situations in which the parameters are not stored on the USIM or in non-volatile memory. -/
 inductive Session where

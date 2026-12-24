@@ -369,7 +369,6 @@ import FiveGLean.TS38331.CapabilityBands
 import FiveGLean.TS38331.SidelinkReportContent
 import FiveGLean.TS38331.InterNodeInclusion
 import FiveGLean.TS38331.MeasTimers
-import FiveGLean.TS38331.CannotComply
 import FiveGLean.TS38331.ConnEstFailReport
 import FiveGLean.TS38331.McgRlfActions
 import FiveGLean.TS38331.AppLayerReportContent
@@ -382,11 +381,7 @@ import FiveGLean.TS38331.MeasPerformance
 import FiveGLean.TS38331.ScgFailureContent
 import FiveGLean.TS38331.Pc5RelayContent
 import FiveGLean.TS38331.ResumeFailure
-import FiveGLean.TS38331.RlcBearerSetup
 import FiveGLean.TS38331.CondReconfigRest
-import FiveGLean.TS38331.SpCellActivation
-import FiveGLean.TS38331.KeyUpdateRest
-import FiveGLean.TS38331.SyncFailure
 import FiveGLean.TS38331.SidelinkDrxStore
 import FiveGLean.TS38331.SidelinkReportTriggers
 import FiveGLean.TS38331.Conventions
@@ -1445,6 +1440,12 @@ import FiveGLean.TS24501.MM.EapProofs
 import FiveGLean.TS24501.MM.EapTests
 import FiveGLean.TS24501.MM.RegCore
 import FiveGLean.TS24501.MM.RegProofs
+import FiveGLean.TS24501.MM.Invalidity
+import FiveGLean.TS24501.MM.RegCapabilityIe
+import FiveGLean.TS24501.MM.AbnormalClauses
+import FiveGLean.TS24501.MM.RegClauses
+import FiveGLean.TS24501.MM.RegNssaiClauses
+import FiveGLean.TS24501.MM.RejectContent
 import FiveGLean.TS24501.MM.RegRequest
 import FiveGLean.TS24501.MM.RegAmf
 import FiveGLean.TS24501.MM.RegRequestProofs
@@ -1473,6 +1474,7 @@ import FiveGLean.TS24501.MM.DeregUeProofs
 import FiveGLean.TS24501.MM.DeregUeTests
 import FiveGLean.TS24501.MM.DeregNet
 import FiveGLean.TS24501.MM.DeregNetProofs
+import FiveGLean.TS24501.MM.DeregClauses
 import FiveGLean.TS24501.MM.DeregNetTests
 import FiveGLean.TS24501.MM.SvcCore
 import FiveGLean.TS24501.MM.SvcRequest
@@ -1646,6 +1648,7 @@ import FiveGLean.TS38211.Sequences
 import FiveGLean.TS38211.Ofdm
 import FiveGLean.TS38211.Channels
 import FiveGLean.TS38211.Sync
+import FiveGLean.TS38211.Pbch
 import FiveGLean.TS38215.Meas
 import FiveGLean.TS38215.ApplTables
 import FiveGLean.TS38215.RefPoints
@@ -2016,6 +2019,8 @@ import FiveGLean.TS31102.Applications
 import FiveGLean.TS31102.Annexes
 import FiveGLean.TS31102.Tests
 import FiveGLean.E2E.Timed
+import FiveGLean.E2E.Pbch
+import FiveGLean.E2E.PbchVectors
 import FiveGLean.Interop.Aka
 import FiveGLean.Interop.Check
 import FiveGLean.Interop.Crypto

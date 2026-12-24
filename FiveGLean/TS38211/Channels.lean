@@ -110,6 +110,7 @@ def pbchCinit (cellId : Nat) : Nat := cellId
 /-- PBCH scrambling uses the bits of the Gold sequence starting at `v · M`, where
 `v` is the 2 (for `L̄max = 4`) or 3 (for `L̄max > 4`, which includes the values 10 and 20
 of shared spectrum) least significant bits of the candidate SS/PBCH block index. -/
+@[req "REQ-38211-7.3.3.1-006" "REQ-38211-7.3.3.1-007"]
 def pbchV (lMax iSsb : Nat) : Option Nat :=
   if lMax = 4 then some (iSsb % 4) else if 4 < lMax then some (iSsb % 8) else none
 

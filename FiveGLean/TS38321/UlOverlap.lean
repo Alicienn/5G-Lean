@@ -155,6 +155,10 @@ transmission occasion on a valid PUCCH resource, what it overlaps with, and the
 sidelink conditions of 5.22.1. -/
 structure SrCtx where
   lchBasedPrioritization : Bool := false
+  /-- `sr-ProhibitTimer` is running at the time of the occasion. -/
+  prohibitTimerRunning : Bool := false
+  /-- The PUCCH resource overlaps with a measurement gap. -/
+  overlapsGap : Bool := false
   /-- Priority value of the logical channel that triggered the SR (5.4.5). -/
   lchPriority : Nat := 0
   /-- The PUCCH resource overlaps with the PUSCH of a RAR grant, a Temporary C-RNTI
@@ -176,6 +180,9 @@ structure SrCtx where
   slPrsPrioritized : Bool := false
   slPrioritizationThres : Option Nat := none
   ulPrioritizationThres : Option Nat := none
+  /-- The SR was triggered as specified in 5.4.5, by a BSR (and not, for instance,
+  by beam failure recovery or a Timing Advance report). -/
+  bsrTriggered : Bool := true
   /-- The SR was triggered as specified in 5.22.1.5 (sidelink) rather than 5.4.5,
   with this priority. -/
   slTriggered : Bool := false
@@ -207,13 +214,15 @@ comparisons are on priority values as written in the clause. -/
 @[req "REQ-38321-5.4.4-013"]
 def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
   let blocking := grants.filter fun g => !g.simultaneousWithSr
+  -- the occasion counts only without `sr-ProhibitTimer` running and measurement gap
+  !x.prohibitTimerRunning && !x.overlapsGap && (
   -- no overlap with a resource that blocks the SR
   (blocking.isEmpty && !x.slSchOverlap && !x.slPrsOverlap)
   || (x.slSchOverlap && x.ableSimultaneousSlSch)
   -- lch-basedPrioritization: RAR / Temporary C-RNTI / MSGA payload are not overlapped,
   -- another UL-SCH resource is, the PHY can signal the SR, and the logical channel
   -- that triggered the SR beats every not already de-prioritized blocking grant
-  || (!x.slTriggered && x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty
+  || (x.bsrTriggered && !x.slTriggered && x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty
       && x.phyCanSignal
       && (blocking.filter fun g => !g.deprioritized).all fun g =>
            prioHigher (some x.lchPriority) g.priority)
@@ -223,7 +232,7 @@ def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
           | some st, some ut => decide (x.slSrPriority < st) && decide (ut ≤ x.pduHighestLchPriority)
           | _, _ => false))
   -- SL-SCH resource overlapping, SR triggered per 5.4.5
-  || (!x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
+  || (x.bsrTriggered && !x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
       && (!x.slSchPrioritized
           || (match x.ulPrioritizationThres with
               | some ut => decide (x.lchPriority < ut) | none => false)))
@@ -231,12 +240,12 @@ def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
   || (x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
       && decide (x.slSrPriority < x.slSchPduPriority))
   -- SL-PRS resource overlapping
-  || (!x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
+  || (x.bsrTriggered && !x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
       && (!x.slPrsPrioritized
           || (match x.ulPrioritizationThres with
               | some ut => decide (x.lchPriority < ut) | none => false)))
   || (x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
-      && decide (x.slSrPriority < x.slPrsPduPriority))
+      && decide (x.slSrPriority < x.slPrsPduPriority)))
 
 /-- The evaluation of an SR transmission: when it is a prioritized SR transmission
 (`srPrioritized`) the other overlapping grants are de-prioritized except those
@@ -250,9 +259,10 @@ def evalSrOverlap (x : SrCtx) (grants : List OvGrant) : OvResult :=
 /-- A lone SR with no overlapping resource at all is prioritized and
 de-prioritizes nothing. -/
 theorem sr_no_overlap_prioritized (x : SrCtx) (h1 : x.slSchOverlap = false)
-    (h2 : x.slPrsOverlap = false) :
+    (h2 : x.slPrsOverlap = false) (h3 : x.prohibitTimerRunning = false)
+    (h4 : x.overlapsGap = false) :
     evalSrOverlap x [] = { prioritized := true } := by
-  simp [evalSrOverlap, srPrioritized, h1, h2, winOutcome]
+  simp [evalSrOverlap, srPrioritized, h1, h2, h3, h4, winOutcome]
 
 /-- With `lch-basedPrioritization`, an SR whose logical channel has a lower priority
 than an overlapping, not de-prioritized grant that cannot go simultaneously is

@@ -35,8 +35,7 @@ def wellRepeated (repeatable : List Nat) (ies : List Nat) : Bool :=
 def interpretHeader (h : Nat) : Nat := if 13 ≤ h ∧ h ≤ 15 then 12 else h
 
 /-- Whether a header value is a plain message. -/
-@[req "REQ-24301-9.3.1-002",
-  req "REQ-24301-9.3.1-003"]
+@[req "REQ-24301-9.3.1-002"]
 def isPlainHeader (h : Nat) : Bool := h == 0
 
 /-- The EPS bearer identity the MME may select when one side lacks 15 bearers. -/

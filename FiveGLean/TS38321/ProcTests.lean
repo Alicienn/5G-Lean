@@ -62,6 +62,9 @@ def cfgRa : RaConfig := { preambleTransMax := 2, powerRampingStep := 2, raRespon
 #guard initialRoType (.pdcchOrder 3) { rachOccasionIndicator := true } == .second
 #guard initialRoType .other { sbfdConfigured := true, sbfdRoType := some true } == .second
 #guard initialRoType .other {} == .first
+-- A deactivated SCell: nothing is monitored for it, even by a monitoring scheduling cell.
+#guard !scellMonitorsPdcchForScell { activated := false } true
+#guard scellMonitorsPdcchForScell { activated := true } true
 #guard scellInitiationAllowed (.pdcchOrder 0) == false
 #guard scellInitiationAllowed (.pdcchOrder 7) == true
 #guard scellInitiationAllowed (.ltmCandidatePdcchOrder false 7) == true
@@ -305,15 +308,27 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
 #guard (harqReceive p2 { tb true true with source := .tempCRnti }).proc.prevNdi == some false
 -- Assignment handling.
 #guard onDlAssignment { source := .cRnti, ndi := false, harqId := 3, prevSource := some .csRnti }
-  == [.stopCgSdtRetransmissionTimer, .stopCgRrcRetransmissionTimer, .stopConfiguredGrantTimer,
-      .deliver 3 .forcedToggled]
+  == [.deliver 3 .forcedToggled]
+#guard onDlAssignment { source := .cRnti, ndi := false, harqId := 3, ccchInitialOnProcess := true }
+  == [.stopCgSdtRetransmissionTimer 3, .stopConfiguredGrantTimer 3, .deliver 3 .asReceived]
+#guard onDlAssignment
+    { source := .cRnti, ndi := false, harqId := 2, rachLessFirstPuschOnProcess := true }
+  == [.stopCgRrcRetransmissionTimer 2, .deliver 2 .asReceived]
 #guard onDlAssignment { source := .csRnti, ndi := true, harqId := 1 } == [.deliver 1 .forcedNotToggled]
 #guard onDlAssignment { source := .csRnti, ndi := false, harqId := 1, spsDeactivation := true }
   == [.clearConfiguredAssignment, .ackSpsDeactivation]
 #guard onDlAssignment { source := .csRnti, ndi := false, harqId := 1, spsActivation := true }
   == [.storeConfiguredAssignment]
-#guard onConfiguredAssignment false 4 == [.receiveTransportBlock, .deliver 4 .forcedToggled]
-#guard onConfiguredAssignment true 4 == []
+#guard onConfiguredAssignment true true false 100 20 10 4 8
+  == [.receiveTransportBlock, .deliver 9 .forcedToggled]
+#guard onConfiguredAssignment true true true 100 20 10 4 8 == []
+#guard onConfiguredAssignment true false false 100 20 10 4 8 == []
+#guard onConfiguredAssignment false true false 100 20 10 4 8 == []
+-- A first-in-schedule flag only counts for the matching process type.
+#guard (harqReceive (harqReceive {} (tb false true)).proc
+  { tb false true with isBroadcastProcess := true, firstInSiSchedule := true }).newTx
+#guard !(harqReceive (harqReceive {} (tb false true)).proc
+  { tb false true with firstInSiSchedule := true }).newTx
 -- HARQ entity and flush.
 #guard ((DlHarqEntity.create 4).receive 2 (tb false true)).2.isSome
 #guard ((DlHarqEntity.create 4).receive 9 (tb false true)).2.isNone
@@ -647,9 +662,9 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard (roSwitch (some 2) 2 .first false setFirst [setFirst, setSecond] false).isNone
 #guard (roSwitch (some 2) 3 .first true setFirst [setFirst, setSecond] false).isNone
 -- NTN: the contention resolution timer starts after the round trip time.
-#guard (crTimerPlan false true).delayMs 20 == 20
-#guard (crTimerPlan false false).delayMs 20 == 0
-#guard (crTimerPlan true false).afterAllRepetitions
+#guard (crTimerStartPlan false true).delayMs 20 == 20
+#guard (crTimerStartPlan false false).delayMs 20 == 0
+#guard (crTimerStartPlan true false).afterAllRepetitions
 -- A PDCCH order for an LTM candidate cell completes the procedure after the preamble.
 #guard isDone (runRa cfgRa [ev (.initiate (.ltmCandidatePdcchOrder false 5) false {} facts1)]) true
 -- DAPS handover and LTM cell switch completion are indicated to the upper layers.
@@ -696,9 +711,11 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard slDisassembleKeep false [.ok, .reserved, .ok] == [true, false, true]
 #guard slDisassembleKeep false [.notConfigured, .ok] == [false, true]
 -- BWP: RedCap idle random access, dormant CSI logging, configuration.
-#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false false == some (1, 1)
-#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false true == some (1, 0)
-#guard redCapIdleRaBwps 0 0 none none true false == none
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false false false false == some (1, 1)
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false true true true == some (1, 0)
+-- An SI request with explicit resources on a normal uplink carrier stays on the RedCap BWP.
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false true true false == some (1, 1)
+#guard redCapIdleRaBwps 0 0 none none true false false false == none
 #guard (bwpBehavior .active true true true true true).csiLogging
 #guard !(bwpBehavior .dormant true true true true true).csiLogging
 #guard !uiReportIndicationAllowed true [true, true]
@@ -793,7 +810,7 @@ def cfgSib : RaConfig := { cfgRa with raResponseWindowSib1 := 20 }
   (.monitorRaResponse (raResponseWindowPlan false false false true))
 #guard hasOut (runRa cfgRa [ev (.initiate .other true {} facts1), ev .preambleTransmitted,
     ev (.rar { rapidMatches := true }), ev .msg3Transmitted])
-  (.monitorContentionResolution (crTimerPlan false false))
+  (.monitorContentionResolution (crTimerStartPlan false false))
 #guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2), ev .preambleTransmitted])
   (.monitorMsgB (msgBWindowPlan false))
 

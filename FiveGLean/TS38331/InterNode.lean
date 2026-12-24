@@ -103,15 +103,30 @@ description states otherwise. -/
 def snChangeContentValid (current sent : List FieldValue) (statedOtherwise : List String) : Bool :=
   current.all fun f => sent.contains f || statedOtherwise.contains f.name
 
-/-- The fields the sender includes: every changed listed field, with its full
-configuration unless something else is stated for it (which does not remove the
-field), and every other field with its value, even unchanged, unless something
-else is stated for it. -/
-@[req "REQ-38331-11.2.3-004" "REQ-38331-11.2.3-005"]
+/-- The fields the sender includes: every changed listed field (what each one
+then carries is `listedFieldContent`), and every other field with its value, even
+unchanged, unless something else is stated for it. -/
+@[req "REQ-38331-11.2.3-005"]
 def interNodeContent (listed changed all : List FieldValue) (statedOtherwise : List String) :
     List FieldValue :=
   listed.filter changed.contains
     ++ all.filter fun f => !listed.contains f && !statedOtherwise.contains f.name
+
+/-- What the MN or SN puts in a listed field of `CG-Config` or `CG-ConfigInfo`.
+`previous` and `current` are the whole configuration covered by the field, as the
+previous inter-node message gave it and as it is now. A changed configuration is
+always signalled, as the whole current configuration unless the field description
+states otherwise (`stated`: what the field then carries instead). An unchanged one
+may be left out (`sendUnchanged` is the sender's choice). -/
+@[req "REQ-38331-11.2.3-004"]
+def listedFieldContent {α : Type} [DecidableEq α] (previous current : α) (stated : Option α)
+    (sendUnchanged : Bool) : Option α :=
+  if current = previous ∧ sendUnchanged = false then none else some (stated.getD current)
+
+-- A change is signalled as the whole configuration, not as the changed entry.
+#guard listedFieldContent [1, 2] [1, 3] none false = some [1, 3]
+#guard listedFieldContent [1, 2] [1, 3] (some [3]) false = some [3]
+#guard listedFieldContent [1, 2] [1, 2] none false = none
 
 /-! ## Change requests and early implementation (annexes C, D) -/
 

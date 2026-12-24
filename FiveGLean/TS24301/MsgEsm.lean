@@ -236,9 +236,7 @@ def responseEpcoForData (o : Options) : Bool := o.duringAttach && o.wishesProtec
   req "REQ-24301-8.3.14.4-007"]
 def responseEpcoForLocalIp (o : Options) : Bool := localIpRequested o && !usesPco o
 
-@[req "REQ-24301-8.3.14.3-009",
-  req "REQ-24301-8.3.14.3-010",
-  req "REQ-24301-8.3.14.4-008"]
+@[req "REQ-24301-8.3.14.3-009"]
 def responseElements (o : Options) : List OptionsElement :=
   ieIf (responsePcoForData o || responsePcoForLocalIp o) .pco ++
   ieIf (responseEpcoForData o || responseEpcoForLocalIp o) .extendedPco
@@ -266,18 +264,25 @@ def requestEpcoForData (o : Options) : Bool := o.wishesProtectedData && !usesPco
   req "REQ-24301-8.3.20.8-007"]
 def requestEpcoForLocalIp (o : Options) : Bool := localIpRequested o && !usesPco o
 
-@[req "REQ-24301-8.3.20.4-009",
-  req "REQ-24301-8.3.20.4-010",
-  req "REQ-24301-8.3.20.8-008"]
+@[req "REQ-24301-8.3.20.4-009"]
 def requestElements (o : Options) : List OptionsElement :=
   ieIf (requestPcoForData o || requestPcoForLocalIp o) .pco ++
   ieIf (requestEpcoForData o || requestEpcoForLocalIp o) .extendedPco
 
 /-- The two elements exclude each other. -/
+@[req "REQ-24301-8.3.14.3-010" "REQ-24301-8.3.14.4-008"]
 theorem response_elements_exclusive (o : Options) :
     ¬ (.pco ∈ responseElements o ∧ .extendedPco ∈ responseElements o) := by
   simp [responseElements, ieIf, responsePcoForData, responsePcoForLocalIp, responseEpcoForData,
     responseEpcoForLocalIp]
+  cases usesPco o <;> simp
+
+/-- The two elements of a request exclude each other. -/
+@[req "REQ-24301-8.3.20.4-010" "REQ-24301-8.3.20.8-008"]
+theorem request_elements_exclusive (o : Options) :
+    ¬ (.pco ∈ requestElements o ∧ .extendedPco ∈ requestElements o) := by
+  simp [requestElements, ieIf, requestPcoForData, requestPcoForLocalIp, requestEpcoForData,
+    requestEpcoForLocalIp]
   cases usesPco o <;> simp
 
 /-! ## PDN CONNECTIVITY REQUEST and device properties (8.3.20, 8.3.8, 8.3.10) -/

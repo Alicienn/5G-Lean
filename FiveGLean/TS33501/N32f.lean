@@ -262,7 +262,6 @@ structure N32fParameters where
 /-- The sending SEPP picks one RI provider of the exchanged list. -/
 def authorizedIpx (p : N32fParameters) : Option String := p.ipxList.head?
 
-@[req "REQ-33501-13.2.4.3.1.2-008"]
 theorem authorizedIpx_listed (p : N32fParameters) (r : String) (h : authorizedIpx p = some r) :
     r ∈ p.ipxList := List.mem_of_head? h
 
@@ -271,11 +270,28 @@ theorem authorizedIpx_listed (p : N32fParameters) (r : String) (h : authorizedIp
 def requestMetadata (messageId : UInt64) (p : N32fParameters) : Metadata :=
   ⟨messageId, authorizedIpx p, p.contextId⟩
 
+/-- When RI providers were exchanged over N32-c, the sending SEPP selects one of them and
+puts its identifier into the `authorizedIPX ID` field. -/
+@[req "REQ-33501-13.2.4.3.1.2-008"]
+theorem request_names_listed_ipx (messageId : UInt64) (p : N32fParameters) (h : p.ipxList ≠ []) :
+    ∃ r ∈ p.ipxList, (requestMetadata messageId p).authorizedIpxId = some r := by
+  cases hl : p.ipxList with
+  | nil => exact absurd hl h
+  | cons a t => exact ⟨a, List.mem_cons_self, by simp [requestMetadata, authorizedIpx, hl]⟩
+
 /-- The context ID is the one exchanged over N32-c for the context that protects
 the message. -/
-@[req "REQ-33501-13.2.4.3.1.2-009" "REQ-33501-13.2.4.3.1.2-010" "REQ-33501-13.2.2.4.1-005"]
+@[req "REQ-33501-13.2.4.3.1.2-009" "REQ-33501-13.2.2.4.1-005"]
 theorem requestMetadata_context (i : UInt64) (p : N32fParameters) :
     (requestMetadata i p).contextId = p.contextId := rfl
+
+/-- The context ID that a SEPP puts in the metadata is the one the other SEPP chose and sent
+during the parameter exchange over N32-c. -/
+@[req "REQ-33501-13.2.4.3.1.2-010"]
+theorem metadata_context_from_n32c (i r : SeppConfig) (a b : N32cState) (messageId : UInt64)
+    (ipx : List String) (h : negotiateN32c i r = some (a, b)) :
+    (requestMetadata messageId ⟨a.peerContextId, ipx⟩).contextId = r.contextId :=
+  (n32c_contexts i r a b h).2.2.1
 
 def responseMetadata (req : Metadata) (p : N32fParameters) : Metadata :=
   ⟨req.messageId, authorizedIpx p, p.contextId⟩
@@ -321,16 +337,26 @@ private theorem le_foldr_max (used : List Nat) : ∀ x ∈ used, x ≤ used.fold
     · exact Nat.le_max_left _ _
     · exact Nat.le_trans (ih x hx) (Nat.le_max_right _ _)
 
-@[req "REQ-33501-13.2.4.4.1-001"]
 theorem newContextId_fresh (used : List Nat) : newContextId used ∉ used := by
   intro h
   have := le_foldr_max used _ h
   unfold newContextId at this
   omega
 
+/-- The N32-f context ID for an HTTP session: a new one when the exported master secret is
+reused to set up a further session, or a new one on stream ID exhaustion, so that no key and IV
+pair is used twice. -/
+@[req "REQ-33501-13.2.4.4.1-001"]
+def contextIdForSession (furtherSession streamIdsExhausted : Bool) (used : List Nat)
+    (current : Nat) : Nat :=
+  if furtherSession || streamIdsExhausted then newContextId used else current
+
+#guard contextIdForSession false false [1, 2] 2 == 2
+#guard contextIdForSession false true [1, 2] 2 == 3
+
 /-- The master key comes from the TLS exporter with the registered label, an
 empty context and length 64. -/
-@[req "REQ-33501-13.2.4.4.1-002" "REQ-33501-13.2.4.4.1-003" "REQ-33501-5.9.3.2-007"]
+@[req "REQ-33501-13.2.4.4.1-002" "REQ-33501-13.2.4.4.1-003"]
 def n32MasterKey (exporter : String → List UInt8 → Nat → List UInt8) : List UInt8 :=
   exporter "EXPORTER_3GPP_N32_MASTER" [] 64
 
@@ -410,7 +436,6 @@ structure Aead where
 
 /-- The members of the Flattened JWE JSON Serialization of a message with one
 recipient. -/
-@[req "REQ-33501-13.2.4.4.0-003"]
 structure JweObject where
   alg : String
   enc : String
@@ -419,6 +444,16 @@ structure JweObject where
   ciphertext : List String
   tag : List UInt8
   deriving DecidableEq, Repr
+
+/-- The Flattened JWE JSON Serialization: one JSON object with the members `protected` (the
+`alg` and `enc` header), `iv`, `aad`, `ciphertext` and `tag`, each base64url encoded. -/
+@[req "REQ-33501-13.2.4.4.0-003"]
+def flattenedJwe (base64url : List UInt8 → String) (header : String → String → List UInt8)
+    (aadBytes : IntegrityProtected → List UInt8) (cipherBytes : List String → List UInt8)
+    (j : JweObject) : List (String × String) :=
+  [("protected", base64url (header j.alg j.enc)), ("iv", base64url j.iv),
+    ("aad", base64url (aadBytes j.aad)), ("ciphertext", base64url (cipherBytes j.ciphertext)),
+    ("tag", base64url j.tag)]
 
 /-- JWE with the session key used directly as content encryption key (`alg` is
 `dir`), the encrypted block as plaintext and the other block as AAD. -/
@@ -441,7 +476,7 @@ structure Modification where
   copies : List (String × String) := []
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.2.4.5.1-001" "REQ-33501-13.2.4.5.1-002" "REQ-33501-13.2.4.5.1-004"]
+@[req "REQ-33501-13.2.4.5.1-001" "REQ-33501-13.2.4.5.1-004"]
 def modification (identity : String) (tag : List UInt8) (ops : List (String × String)) :
     Modification :=
   { operations := if ops.isEmpty then none else some ops, identity, tag }
@@ -471,10 +506,17 @@ structure Jws where
 
 /-- The RI signs its `modifiedDataToIntegrityProtect` object with its private
 key, producing a flattened JWS object. -/
-@[req "REQ-33501-13.2.4.6-001" "REQ-33501-13.2.4.6-002" "REQ-33501-13.2.4.6-003"
-  "REQ-33501-13.2.4.6-004"]
+@[req "REQ-33501-13.2.4.6-001" "REQ-33501-13.2.4.6-002" "REQ-33501-13.2.4.6-003"]
 def signModification (jws : Jws) (privateKey : String) (m : Modification) : Signed :=
   { body := m, signature := jws.sign privateKey m }
+
+/-- The Flattened JWS JSON Serialization: one JSON object with the members `protected` (the
+`alg` header), `payload` and `signature`, each base64url encoded. -/
+@[req "REQ-33501-13.2.4.6-004"]
+def flattenedJws (base64url : List UInt8 → String) (header : String → List UInt8)
+    (payload : Modification → List UInt8) (j : Signed) : List (String × String) :=
+  [("protected", base64url (header j.alg)), ("payload", base64url (payload j.body)),
+    ("signature", base64url j.signature)]
 
 /-- One JSON patch applied to the cleartext block: copies first, then values. -/
 def applyModification (c : List (String × (String ⊕ Nat))) (m : Modification) :
@@ -504,10 +546,17 @@ structure RiAgent where
   /-- The changes this RI wants, given the message as modified so far. -/
   changes : List (String × (String ⊕ Nat)) → List (String × String)
 
+/-- The `operations` an RI calculates: the changes it wants to the cleartext part that it
+recovers from the JWE object, restricted to those its modification policy allows, never on
+encrypted values. -/
+@[req "REQ-33501-13.2.4.1-008"]
+def riOperations (r : RiAgent) (policy : ModificationPolicy) (encrypted : List String)
+    (m : N32fMessage) : List (String × String) :=
+  (r.changes (currentClear m)).filter fun op => modificationAllowed policy encrypted op.1
+
 /-- An RI takes the cleartext part, computes its patch, binds it to the JWE tag,
 signs it, appends it and sends the message to the next hop. -/
-@[req "REQ-33501-13.2.4.1-008" "REQ-33501-13.2.4.1-009" "REQ-33501-13.2.4.1-010"
-  "REQ-33501-13.2.4.1-011"]
+@[req "REQ-33501-13.2.4.1-009" "REQ-33501-13.2.4.1-010" "REQ-33501-13.2.4.1-011"]
 def riProcess (jws : Jws) (r : RiAgent) (m : N32fMessage) : N32fMessage :=
   { m with
     nextHop := r.nextHop
@@ -765,8 +814,7 @@ def encryptedPaths (c : List (String × (String ⊕ Nat))) : List String :=
 
 /-- No encrypted IE was moved or copied elsewhere: every reference to the
 encrypted block sits where the sending SEPP put it. -/
-@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-009" "REQ-33501-13.2.3.4-010"
-  "REQ-33501-5.9.3.2-017"]
+@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-010" "REQ-33501-5.9.3.2-017"]
 def encRefsInPlace (sent patched : List (String × (String ⊕ Nat))) : Bool :=
   patched.all fun x => match x.2 with
     | .inr i => sent.contains (x.1, .inr i)
@@ -774,7 +822,7 @@ def encRefsInPlace (sent patched : List (String × (String ⊕ Nat))) : Bool :=
 
 /-- PLMN IDs of the message that differ from the N32-f context or from the trust
 anchor of the VPN. They are what the SEPP logs. -/
-@[req "REQ-33501-13.2.4.7-009" "REQ-33501-13.2.4.7-010" "REQ-33501-13.2.4.7-011"]
+@[req "REQ-33501-13.2.4.7-009" "REQ-33501-13.2.4.7-010"]
 def plmnMismatches (inMessage : List String) (context : String)
     (anchor : Option (List String)) : List String :=
   inMessage.filter fun i => i != context || !(anchor.map (·.contains i)).getD true
@@ -813,8 +861,7 @@ def ReceivingSepp.envFor (s : ReceivingSepp) (m : N32fMessage) : ReceiveEnv :=
 /-- The receiving SEPP takes the JWE components, decrypts, verifies the patches,
 applies them in order, puts the values back and forwards the request to the home
 network function. -/
-@[req "REQ-33501-13.2.4.8-019" "REQ-33501-13.2.4.8-020" "REQ-33501-13.2.4.8-026"
-  "REQ-33501-13.2.4.8-027"]
+@[req "REQ-33501-13.2.4.8-026"]
 def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
   ((s.contexts.lookup m.jwe.aad.metadata.contextId).bind fun key =>
     s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag).bind fun plain =>
@@ -825,10 +872,71 @@ def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
       some ⟨request, plmnMismatches (s.plmnIds request) s.contextPlmn s.anchorPlmns⟩
     else none
 
+/-- A forwarded message is logged with every PLMN ID of it that does not match the N32-f
+context or the trust anchor of the VPN. -/
+@[req "REQ-33501-13.2.4.7-011"]
+theorem mismatches_logged (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
+    (h : pSeppReceive s m = some o) :
+    o.log = plmnMismatches (s.plmnIds o.request) s.contextPlmn s.anchorPlmns := by
+  unfold pSeppReceive at h
+  obtain ⟨plain, _, h⟩ := Option.bind_eq_some_iff.mp h
+  split at h
+  · simp only [Option.some.injEq] at h
+    subst h
+    rfl
+  · cases h
+
+/-- The serialized values of the members of a flattened JWE object. -/
+structure JweValues where
+  protectedHeader : List UInt8
+  iv : List UInt8
+  aad : List UInt8
+  ciphertext : List UInt8
+  tag : List UInt8
+  deriving DecidableEq, Repr
+
+/-- The receiving SEPP takes each member of the JWE object by name and decodes it. A missing
+or undecodable member gives nothing. -/
+@[req "REQ-33501-13.2.4.8-020"]
+def extractJwe (decode : String → Option (List UInt8)) (o : List (String × String)) :
+    Option JweValues := do
+  let value name := (o.lookup name).bind decode
+  some ⟨← value "protected", ← value "iv", ← value "aad", ← value "ciphertext", ← value "tag"⟩
+
+/-- Extraction gives back the values the sender serialized. -/
+theorem extract_flattened (base64url : List UInt8 → String) (decode : String → Option (List UInt8))
+    (h : ∀ b, decode (base64url b) = some b) (header : String → String → List UInt8)
+    (aadBytes : IntegrityProtected → List UInt8) (cipherBytes : List String → List UInt8)
+    (j : JweObject) :
+    extractJwe decode (flattenedJwe base64url header aadBytes cipherBytes j) =
+      some ⟨header j.alg j.enc, j.iv, aadBytes j.aad, cipherBytes j.ciphertext, j.tag⟩ := by
+  simp [extractJwe, flattenedJwe, List.lookup, h]
+
+/-- The request goes to the network function named by its authority. -/
+@[req "REQ-33501-13.2.4.8-027"]
+def pSeppForward (s : ReceivingSepp) (m : N32fMessage) :
+    Option (String × List (String × String)) :=
+  (pSeppReceive s m).bind fun o =>
+    (o.request.lookup ":authority").map fun nf => (nf, o.request)
+
+/-- What a SEPP keeps for one N32-f context: the key, and the RI security information and
+modification policies exchanged for it. -/
+structure ReceiverContext where
+  id : Nat
+  key : List UInt8
+  env : ReceiveEnv
+
+/-- The context ID of the message selects the context, whose key and parameters are then used
+to decrypt and validate it. An unknown context ID rejects the message. -/
+@[req "REQ-33501-13.2.2.4.1-006"]
+def pSeppReceiveInContext (s : ReceivingSepp) (contexts : List ReceiverContext) (m : N32fMessage) :
+    Option ToNf :=
+  (contexts.find? (·.id == m.jwe.aad.metadata.contextId)).bind fun c =>
+    pSeppReceive { s with contexts := [(c.id, c.key)], env := c.env } m
+
 /-- Nothing is accepted unless the JWE tag verifies: the plaintext is only
 returned by a successful AEAD check. -/
-@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002" "REQ-33501-13.2.4.8-021"
-  "REQ-33501-5.9.3.1-005"]
+@[req "REQ-33501-13.2.4.7-001" "REQ-33501-13.2.4.7-002" "REQ-33501-13.2.4.8-021"]
 theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
     (h : ∀ key, s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none) :
     pSeppReceive s m = none := by
@@ -839,7 +947,6 @@ theorem pSeppReceive_needs_jwe (s : ReceivingSepp) (m : N32fMessage)
 
 /-- The context ID of the metadata selects the key with which the message is
 decrypted and checked. -/
-@[req "REQ-33501-13.2.2.4.1-006"]
 theorem pSeppReceive_context (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     (h : pSeppReceive s m = some o) :
     ∃ key, s.contexts.lookup m.jwe.aad.metadata.contextId = some key ∧
@@ -871,7 +978,7 @@ theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
 
 /-- An error of a Roaming Hub is accepted only with a signature of the adjacent
 Roaming Hub. -/
-@[req "REQ-33501-13.2.4.7-012" "REQ-33501-5.9.3.2-023" "REQ-33501-5.9.3.2-035"]
+@[req "REQ-33501-13.2.4.7-012" "REQ-33501-5.9.3.2-035"]
 def acceptHubError (adjacent : Intermediary) (verify : String → Signed → Bool)
     (e : HubError) : Bool :=
   !e.mods.isEmpty &&
@@ -902,8 +1009,7 @@ def SendingSepp.blocks (s : SendingSepp) (m : HttpMessage) : Reformatted :=
 
 /-- The sending SEPP restores the original FQDN, reformats the request and
 applies JWE before anything leaves on N32-f. -/
-@[req "REQ-33501-13.2.4.1-001" "REQ-33501-13.2.4.1-002" "REQ-33501-13.2.4.1-003"
-  "REQ-33501-13.2.4.1-004"]
+@[req "REQ-33501-13.2.4.1-002" "REQ-33501-13.2.4.1-003" "REQ-33501-13.2.4.1-004"]
 def seppSend (s : SendingSepp) (ids : SeppSender) (iv : List UInt8) (m : HttpMessage) :
     Option (N32fMessage × SeppSender) :=
   (newMessageId ids).map fun x =>
@@ -912,10 +1018,23 @@ def seppSend (s : SendingSepp) (ids : SeppSender) (iv : List UInt8) (m : HttpMes
        nextHop := md.authorizedIpxId.getD s.peer
        jwe := jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m) }, x.2)
 
+/-- Every attribute of a request is integrity protected: each has an entry in the block that
+the JWE takes as additional authenticated data, which the authentication tag covers. -/
+@[req "REQ-33501-5.9.3.3-001"]
+theorem all_attributes_authenticated (s : SendingSepp) (md : Metadata) (iv : List UInt8)
+    (m : HttpMessage) :
+    let j := jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m)
+    j.aad.clear.map (·.1) = (restoreFqdn s.delimiter s.domain m).attributes.map (·.path) ∧
+      (j.ciphertext, j.tag) = s.aead.encrypt s.sessionKey iv j.aad (s.blocks m).ciphered := by
+  refine ⟨?_, rfl⟩
+  show (reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)).clear.map
+      (·.1) = _
+  rw [reformat_one_entry_per_attribute]
+  simp [closeSensitive]
+
 /-- The protected blocks and the metadata (context ID, message ID, next hop) are
 one JWE object. -/
-@[req "REQ-33501-13.2.4.8-001" "REQ-33501-13.2.4.8-002" "REQ-33501-13.2.4.8-007"
-  "REQ-33501-13.2.4.8-008"]
+@[req "REQ-33501-13.2.4.8-002" "REQ-33501-13.2.4.8-007" "REQ-33501-13.2.4.8-008"]
 theorem seppSend_protects (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
     (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
     ∃ i, w.jwe = jweSeal s.aead s.sessionKey s.enc iv (requestMetadata i s.params) (s.blocks m) := by
@@ -925,14 +1044,28 @@ theorem seppSend_protects (s : SendingSepp) (ids ids' : SeppSender) (iv : List U
 
 /-- The JWE object is the body of a new HTTP/2 POST request, sent towards the
 first RI (the peer SEPP when there is none). -/
-@[req "REQ-33501-13.2.4.1-005" "REQ-33501-13.2.4.4.0-006" "REQ-33501-13.2.4.8-009"
-  "REQ-33501-13.2.4.8-010"]
+@[req "REQ-33501-13.2.4.1-005" "REQ-33501-13.2.4.8-010"]
 theorem seppSend_post (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
     (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
     w.method = "POST" ∧ w.mods = [] ∧ w.nextHop = (authorizedIpx s.params).getD s.peer := by
   simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨x, _, rfl, _⟩ := h
   exact ⟨rfl, rfl, rfl⟩
+
+/-- The SEPP to SEPP HTTP/2 message on N32-f: its payload body is the JWE object. -/
+structure N32fHttpRequest where
+  method : String
+  target : String
+  body : List (String × String)
+  deriving DecidableEq, Repr
+
+/-- The JWE object, serialized, becomes the payload body of the HTTP message sent to the
+next hop. -/
+@[req "REQ-33501-13.2.4.4.0-006" "REQ-33501-13.2.4.8-009"]
+def n32fHttpRequest (base64url : List UInt8 → String) (header : String → String → List UInt8)
+    (aadBytes : IntegrityProtected → List UInt8) (cipherBytes : List String → List UInt8)
+    (w : N32fMessage) : N32fHttpRequest :=
+  ⟨w.method, w.nextHop, flattenedJwe base64url header aadBytes cipherBytes w.jwe⟩
 
 /-- The sending SEPP generates the message ID, not used before, and puts it in
 the request. -/
@@ -976,12 +1109,27 @@ theorem send_receive (s : SendingSepp) (r : ReceivingSepp) (ids ids' : SeppSende
     SendingSepp.blocks, hr]
 
 /-- The session keys of a context come from the exported N32-f master key. -/
-@[req "REQ-33501-13.2.2.2-019"]
 def n32fSessionKey (exporter : String → List UInt8 → Nat → List UInt8)
     (hkdfExpand : List UInt8 → List UInt8 → Nat → List UInt8) (contextId : List UInt8)
     (clientIsN32cInitiator request : Bool) (len : Nat) : List UInt8 :=
   n32Kdf hkdfExpand (n32MasterKey exporter) contextId
     (n32fLabel clientIsN32cInitiator request false) len
+
+/-- To secure the messages of an N32-f connection the SEPP sets up, from the exported master
+key, the two pairs of session keys and the two pairs of IV salts: one entry per label, with
+keys of `keyLength` octets and salts of 8 octets. -/
+@[req "REQ-33501-5.9.3.2-007" "REQ-33501-13.2.2.2-019"]
+def n32fKeyMaterial (exporter : String → List UInt8 → Nat → List UInt8)
+    (hkdfExpand : List UInt8 → List UInt8 → Nat → List UInt8) (contextId : List UInt8)
+    (keyLength : Nat) : List (String × List UInt8) :=
+  [true, false].flatMap fun client =>
+    [true, false].flatMap fun request =>
+      [false, true].map fun salt =>
+        (n32fLabel client request salt,
+          n32Kdf hkdfExpand (n32MasterKey exporter) contextId (n32fLabel client request salt)
+            (if salt then 8 else keyLength))
+
+#guard (n32fKeyMaterial (fun _ _ _ => []) (fun _ _ _ => []) [] 32).length == 8
 
 /-- The error message for failed N32-f messages carries the message IDs read
 from their metadata. -/

@@ -1086,7 +1086,7 @@ def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
   -- the initial transmission of Msg3, or a HARQ retransmission: (re)start the timer
   | .input .msg3Transmitted =>
     if s.phase == .awaitMsg3Tx || s.phase == .awaitContentionResolution then
-      let plan := crTimerPlan s.facts.msg3PuschRepTypeA s.facts.ntn
+      let plan := crTimerStartPlan s.facts.msg3PuschRepTypeA s.facts.ntn
       ({ s with phase := .awaitContentionResolution },
        [.start .raContentionResolutionTimer
          (cfg.raContentionResolutionTimer + plan.delayMs s.facts.ueGnbRtt)],
