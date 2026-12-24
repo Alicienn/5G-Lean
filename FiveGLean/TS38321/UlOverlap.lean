@@ -427,13 +427,24 @@ theorem cRnti_loses_to_higher_cg (gp : Option Nat) (gs : List OvGrant) (srs : Li
 
 /-- Candidate HARQ process for a configured grant with `cg-RetransmissionTimer`:
 its priority is the highest priority among the logical channels in (or that can
-go into) its MAC PDU; a channel with `priorityAdjustmentThreshold` counts with
-the highest priority that can be applied or has been applied for it in the LCP
-procedure (`grantPrio`); a process with no data has the lowest priority. The
-result feeds `cgProcessBetter`. -/
-def harqCandidate (chs : List (LcpChannel × PduPrio)) (isRetx : Bool) :
-    Option Nat × Bool :=
-  (grantPriority chs, isRetx)
+go into) its MAC PDU according to the mapping restrictions of the grant; a channel
+with `priorityAdjustmentThreshold` counts with the highest priority that can be
+applied or has been applied for it in the LCP procedure (`grantPrio`); a process
+with no data has the lowest priority. The result feeds `cgProcessBetter`. -/
+def harqCandidate (g : LcpGrant) (chs : List (LcpChannel × PduPrio)) (isRetx : Bool) :
+    HarqCandidate :=
+  { priority := grantPriority (chs.filter fun x => x.1.allowedOn g), isRetx }
+
+/-- With `intraCG-Prioritization` the HARQ process of higher priority is preferred, the priority
+being that of the logical channels multiplexed or multiplexable under the mapping
+restrictions. -/
+@[req "REQ-38321-5.4.1-021"]
+theorem cgProcessBetter_higherPriority (g : LcpGrant) (chs chs' : List (LcpChannel × PduPrio))
+    (r r' : Bool)
+    (h : grantPriorityBetter (grantPriority (chs.filter fun x => x.1.allowedOn g))
+      (grantPriority (chs'.filter fun x => x.1.allowedOn g)) = true) :
+    cgProcessBetter true (harqCandidate g chs r) (harqCandidate g chs' r') = true := by
+  simp [harqCandidate, cgProcessBetter, h]
 
 /-- For a channel with `priorityAdjustmentThreshold` and a PDU not built yet,
 the priority counted is at least as high as the normal one. -/
@@ -456,9 +467,10 @@ theorem grantPrio_not_buffered (c : LcpChannel) : c.grantPrio (.notBuilt false) 
 
 /-- With `intraCG-Prioritization`, a process with data beats a process with
 none. -/
-theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : PduPrio) (r r' : Bool) :
-    cgProcessBetter true (harqCandidate [(c, a)] r) (harqCandidate [] r') = true := by
-  simp [harqCandidate, cgProcessBetter, grantPriority, grantPriorityBetter]
+theorem harqCandidate_data_beats_empty (g : LcpGrant) (c : LcpChannel) (a : PduPrio)
+    (r r' : Bool) (h : c.allowedOn g = true) :
+    cgProcessBetter true (harqCandidate g [(c, a)] r) (harqCandidate g [] r') = true := by
+  simp [harqCandidate, cgProcessBetter, grantPriority, grantPriorityBetter, h]
 
 /-! ## Msg3 subPDUs and the generation of a transmission (5.4.2) -/
 

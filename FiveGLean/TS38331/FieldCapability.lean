@@ -56,23 +56,23 @@ def switchingListReleases (twoTxBoth threeTxTwoBands : Bool) : List Nat :=
 
 /-- All unordered pairs of the uplink bands. -/
 @[req "REQ-38331-6.3.3-009"]
-def bandPairs {α : Type} : List α → List (α × α)
+def uplinkBandPairs {α : Type} : (uplinkBands : List α) → List (α × α)
   | [] => []
-  | b :: bs => bs.map (b, ·) ++ bandPairs bs
+  | b :: bs => bs.map (b, ·) ++ uplinkBandPairs bs
 
 /-- Any two bands, in their order in the combination, form a listed pair. -/
 theorem every_pair_listed {α : Type} (l : List α) (a b : α) (h : [a, b].Sublist l) :
-    (a, b) ∈ bandPairs l := by
+    (a, b) ∈ uplinkBandPairs l := by
   induction l with
   | nil => cases h
   | cons x xs ih =>
-    rw [bandPairs, List.mem_append]
+    rw [uplinkBandPairs, List.mem_append]
     cases h with
     | cons _ h' => exact Or.inr (ih h')
     | cons_cons _ h' =>
       exact Or.inl (List.mem_map.mpr ⟨b, List.singleton_sublist.mp h', rfl⟩)
 
-#guard bandPairs [1, 2, 3, 4] = [(1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)]
+#guard uplinkBandPairs [1, 2, 3, 4] = [(1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)]
 
 inductive Switching where
   | oneTxOneTx
@@ -80,14 +80,22 @@ inductive Switching where
   | twoTxTwoTx
   deriving Repr, DecidableEq
 
-/-- Which switching periods (1T, 2T) are reported for a band pair. -/
-@[req "REQ-38331-6.3.3-011"]
-def switchingPeriods : Switching → Bool × Bool
-  | .oneTxOneTx => (true, false)
-  | .oneTxTwoTx => (true, false)
-  | .twoTxTwoTx => (true, true)
+/-- The switching periods that `ULTxSwitchingBandPair-r18` includes. -/
+structure UlTxSwitchingBandPairPeriods where
+  switchingPeriodFor1T : Bool
+  switchingPeriodFor2T : Bool
+  deriving Repr, DecidableEq
 
-theorem one_tx_period_always (s : Switching) : (switchingPeriods s).1 = true := by
+/-- Which switching periods are included for a band pair, by the largest
+switching case that it supports. -/
+@[req "REQ-38331-6.3.3-011"]
+def ulTxSwitchingBandPairPeriods : Switching → UlTxSwitchingBandPairPeriods
+  | .oneTxOneTx => { switchingPeriodFor1T := true, switchingPeriodFor2T := false }
+  | .oneTxTwoTx => { switchingPeriodFor1T := true, switchingPeriodFor2T := false }
+  | .twoTxTwoTx => { switchingPeriodFor1T := true, switchingPeriodFor2T := true }
+
+theorem one_tx_period_always (s : Switching) :
+    (ulTxSwitchingBandPairPeriods s).switchingPeriodFor1T = true := by
   cases s <;> rfl
 
 /-- The switching cases a band pair supports, given the largest of them. -/
@@ -101,7 +109,7 @@ def supportedSwitching : Switching → List Switching
 @[req "REQ-38331-6.3.3-012"]
 theorem one_tx_two_tx_pair :
     Switching.oneTxOneTx ∈ supportedSwitching .oneTxTwoTx ∧
-      (switchingPeriods .oneTxTwoTx).1 = true := by decide
+      (ulTxSwitchingBandPairPeriods .oneTxTwoTx).switchingPeriodFor1T = true := by decide
 
 /-- A pair with 2Tx-2Tx switching also has 1Tx-2Tx and 1Tx-1Tx switching and
 reports both periods. -/
@@ -109,7 +117,8 @@ reports both periods. -/
 theorem two_tx_two_tx_pair :
     Switching.oneTxTwoTx ∈ supportedSwitching .twoTxTwoTx ∧
       Switching.oneTxOneTx ∈ supportedSwitching .twoTxTwoTx ∧
-      switchingPeriods .twoTxTwoTx = (true, true) := by decide
+      (ulTxSwitchingBandPairPeriods .twoTxTwoTx).switchingPeriodFor2T = true ∧
+      (ulTxSwitchingBandPairPeriods .twoTxTwoTx).switchingPeriodFor1T = true := by decide
 
 /-- The bands that the entries listed for the `k`-th band (from 0) of `bandList`
 are about, in order: that band and each band after it. -/
@@ -183,12 +192,35 @@ def orderedAsBands {α : Type} (bandList : List BandParameters) (intraBand : Nat
 
 /-- A codebook type is given per band, and per band combination unless there
 is a single carrier. -/
-@[req "REQ-38331-6.3.3-021" "REQ-38331-6.3.3-022" "REQ-38331-6.3.3-023"]
 def CodebookReported (supported singleCc perBand perCombination : Bool) : Prop :=
   supported = true → perBand = true ∧ (singleCc = false → perCombination = true)
 
 instance (a b c d : Bool) : Decidable (CodebookReported a b c d) := by
   unfold CodebookReported; infer_instance
+
+/-- For a supported codebook type, `supportedCSI-RS-ResourceListAlt` is in
+`codebookParametersPerBand` and, unless there is a single carrier, in
+`codebookParametersPerBC`. -/
+@[req "REQ-38331-6.3.3-021"]
+def supportedCsiRsResourceListAltReported (codebookTypeSupported singleCc
+    inCodebookParametersPerBand inCodebookParametersPerBC : Bool) : Bool :=
+  decide (CodebookReported codebookTypeSupported singleCc inCodebookParametersPerBand
+    inCodebookParametersPerBC)
+
+/-- The same for `supportedCSI-RS-ResourceExtList-r19` and
+`supportedCSI-RS-ResourceListPerCC-r19`. -/
+@[req "REQ-38331-6.3.3-022"]
+def supportedCsiRsResourceExtListReported (codebookTypeSupported singleCc
+    inCodebookParametersPerBand inCodebookParametersPerBC : Bool) : Bool :=
+  decide (CodebookReported codebookTypeSupported singleCc inCodebookParametersPerBand
+    inCodebookParametersPerBC)
+
+/-- The same for `supportedCSI-RS-ResourceHybridList-r19`. -/
+@[req "REQ-38331-6.3.3-023"]
+def supportedCsiRsResourceHybridListReported (codebookTypeSupported singleCc
+    inCodebookParametersPerBand inCodebookParametersPerBC : Bool) : Bool :=
+  decide (CodebookReported codebookTypeSupported singleCc inCodebookParametersPerBand
+    inCodebookParametersPerBC)
 
 /-- The UE supports the choice of one feature set per band when all are at the
 same position of their `FeatureSetsPerBand`. -/
@@ -201,7 +233,6 @@ def supportsCombination {α : Type} [BEq α] (perBand : List (List α)) (positio
 #guard !supportsCombination [[1, 2], [3, 4]] 2 [1, 4]
 
 /-- Drop the entries that another entry covers. -/
-@[req "REQ-38331-6.3.3-025"]
 def prune {α : Type} (covers : α → α → Bool) : List α → List α
   | [] => []
   | x :: xs =>
@@ -262,16 +293,22 @@ theorem per_cc_order_irrelevant {ids ids' : List Nat} (h : ids.Perm ids') (c : L
 /-- The per band value is further limited when both frequency ranges are
 configured. -/
 @[req "REQ-38331-6.3.3-030"]
-def mimoLimit (bothRanges : Bool) (perBand perRange : Nat) : Nat :=
-  if bothRanges then min perBand perRange else perBand
+def csiCapabilityLimit (servingCellsOnFr1AndFr2 : Bool)
+    (perBandCsiValue fr1Fr2AddUeNrCapabilitiesCsiValue : Nat) : Nat :=
+  if servingCellsOnFr1AndFr2 then min perBandCsiValue fr1Fr2AddUeNrCapabilitiesCsiValue
+  else perBandCsiValue
 
-theorem mimo_limit_le (b : Bool) (p r : Nat) : mimoLimit b p r ≤ p := by
-  unfold mimoLimit
+theorem csi_capability_limit_le (b : Bool) (p r : Nat) : csiCapabilityLimit b p r ≤ p := by
+  unfold csiCapabilityLimit
   split <;> omega
 
-/-- Fields of the FR differentiation are only set inside it. -/
+/-- The CSI fields of `Phy-ParametersFRX-Diff` are set only in the instance
+inside `fr1-fr2-Add-UE-NR-Capabilities`. -/
 @[req "REQ-38331-6.3.3-031"]
-def frxDiffOnlyInside (insideFr1Fr2Add fieldSet : Bool) : Bool := insideFr1Fr2Add || !fieldSet
+def csiFieldsOnlyInFr1Fr2Add (inFr1Fr2AddUeNrCapabilities setsCsiRsImReceptionForFeedback
+    setsCsiRsProcFrameworkForSrs setsCsiReportFramework : Bool) : Bool :=
+  inFr1Fr2AddUeNrCapabilities
+    || !(setsCsiRsImReceptionForFeedback || setsCsiRsProcFrameworkForSrs || setsCsiReportFramework)
 
 /-- `sl-ParametersEUTRA1`, `sl-ParametersEUTRA2` and `sl-ParametersEUTRA3`, in
 that order: the fields of `SL-Parameters-v1430`, `-v1530` and `-v1540`

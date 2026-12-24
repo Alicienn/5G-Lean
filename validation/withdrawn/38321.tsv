@@ -1322,3 +1322,7 @@ withdrawn	38321-065e06df-0afa00.f.c	REQ-38321-4.2.2-002	FiveGLean.TS38321.cellCh
 withdrawn	38321-a8da6e26-a5a468.k.f.c	REQ-38321-4.2.2-001	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals
 withdrawn	38321-b5e451fe-b6d32f	REQ-38321-4.2.2-001	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals
 withdrawn	38321-b5e451fe-b6d32f	REQ-38321-4.2.2-002	FiveGLean.TS38321.cellChannels	2026-12-24	per MAC entity is not in the declaration; link moved to macTotals
+withdrawn	38321-065e06df-0afa00.f.c	REQ-38321-5.1.2-040	FiveGLean.TS38321.select2	2026-12-24	the condition that an associated SSB is above msgA-RSRP-ThresholdSSB is pre-chosen in the dedicatedSsb input
+withdrawn	38321-065e06df-0afa00.f.c	REQ-38321-5.1.2-041	FiveGLean.TS38321.select2	2026-12-24	the condition that an associated SSB is above msgA-RSRP-ThresholdSSB is pre-chosen in the dedicatedSsb input
+withdrawn	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.2-041	FiveGLean.TS38321.select2	2026-12-24	the condition that an associated SSB is above msgA-RSRP-ThresholdSSB is pre-chosen in the dedicatedSsb input
+withdrawn	38321-b5e451fe-db2bdf.c	REQ-38321-5.1.2-040	FiveGLean.TS38321.select2	2026-12-24	the condition that an associated SSB is above msgA-RSRP-ThresholdSSB is pre-chosen in the dedicatedSsb input
