@@ -491,9 +491,9 @@ def bfrCeDecision (anyCellTwoSets ulNew fitsFull fitsTruncated : Bool)
 includes a MAC CE for BFR with the beam failure information of that SCell
 (clause 5.17). The state is the one of that Serving Cell. -/
 @[req "REQ-38321-5.17-027"]
-def cancelOnBfrCeTransmitted (kind : BfrCellKind) (s : BfrState) (ceHasCellInfo : Bool) :
-    BfrState :=
-  if kind == .scell && ceHasCellInfo then
+def cancelOnBfrCeTransmitted (kind : BfrCellKind) (s : BfrState)
+    (pduTransmittedWithBfrCeOfThisCell : Bool) : BfrState :=
+  if kind == .scell && pduTransmittedWithBfrCeOfThisCell then
     { s with u0 := { s.u0 with triggered := false }, u1 := { s.u1 with triggered := false } }
   else s
 
@@ -501,9 +501,11 @@ def cancelOnBfrCeTransmitted (kind : BfrCellKind) (s : BfrState) (ceHasCellInfo 
 includes an Enhanced BFR MAC CE or Truncated Enhanced BFR MAC CE with the beam failure
 recovery information of that set (clause 5.17). -/
 @[req "REQ-38321-5.17-028"]
-def cancelOnEnhancedBfrCeTransmitted (s : BfrState) (i : Fin 2) (ceHasSetInfo : Bool) :
-    BfrState :=
-  if ceHasSetInfo then s.set i { s.get i with triggered := false } else s
+def cancelOnEnhancedBfrCeTransmitted (s : BfrState) (i : Fin 2)
+    (pduTransmittedWithEnhancedOrTruncatedBfrCeOfSet : Bool) : BfrState :=
+  if pduTransmittedWithEnhancedOrTruncatedBfrCeOfSet then
+    s.set i { s.get i with triggered := false }
+  else s
 
 theorem cancelOnEnhancedBfrCe_not_triggered (s : BfrState) (i : Fin 2) :
     ((cancelOnEnhancedBfrCeTransmitted s i true).get i).triggered = false := by
