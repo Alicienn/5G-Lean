@@ -77,7 +77,6 @@ def scgActivateRaAction (bfiAtMax ptagTatRunning : Bool) : List ScgAction :=
 
 /-- SCG activation setup actions: activate the SCG (TS 38.133 timing) and (re-)initialize any
 suspended configured uplink grants of Type 1 of the PSCell (clause 5.8.2.2). -/
-@[req "REQ-38321-5.29-004" "REQ-38321-5.29-005"]
 def scgActivateSetupActions : List ScgAction :=
   [.activateScg, .reinitCgType1]
 
@@ -106,7 +105,7 @@ def scgDeactivateResetActions : List ScgAction :=
   [.suspendCgType1, .resetMac, .flushHarq]
 
 /-- The reaction to the indication of the upper layers (clause 5.29). -/
-@[req "REQ-38321-5.29-001"]
+@[req "REQ-38321-5.29-001" "REQ-38321-5.29-004" "REQ-38321-5.29-005"]
 def scgStep (_ : ScgState) : ScgInput → ScgState × List ScgAction
   | .activated bfi tat =>
     ({ active := true },
