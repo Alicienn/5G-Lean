@@ -327,6 +327,14 @@ def u2 := run ([inp (.startMod fS1b false),
   inp (.rxModReject 1 { cause := 26, value := some (.secs 10) })] ++
   (u1.1.st.table.map fun e => inp (.boEvent (.expired e))))
 #guard u2.2.contains .reinitMod && u2.1.st.mod.isSome && u2.1.timers.isRunning .t3581
+-- T3584 and T3585 re-initiate only when they are associated with no S-NSSAI.
+def slicedEntry (kind : BoKind) (snssai : Option Nat) : BoEntry :=
+  { kind := kind, key := { snssai := snssai, dnn := some 1 }, scope := .registered, net := 1
+    status := .running }
+#guard reinitAfterExpiry true (slicedEntry .t3584 none)
+#guard !reinitAfterExpiry true (slicedEntry .t3584 (some 1))
+#guard !reinitAfterExpiry true (slicedEntry .t3585 (some 1))
+#guard !reinitAfterExpiry true (slicedEntry .generic none)
 -- A deferred modification (item e) while blocked).
 def u3 := run [inp (.startMod (facts .generic) false),
   inp (.rxModReject 1 { cause := 26, value := some (.secs 10) }),

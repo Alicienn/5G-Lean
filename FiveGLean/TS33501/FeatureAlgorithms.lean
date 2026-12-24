@@ -18,11 +18,9 @@ Algorithm identities follow Annex D: 0 is the null algorithm, 1 and 2 are the
 namespace FiveGLean.TS33501
 
 /-- NEA0, 128-NEA1, 128-NEA2 (clauses 5.2.2, 5.3.2, 5.5.1). -/
-@[req "REQ-33501-5.3.2-004" "REQ-33501-5.3.2-005" "REQ-33501-5.5.1-002" "REQ-33501-5.5.1-003"]
 def mandatoryCiphering : List AlgId := [0, 1, 2]
 
 /-- NIA0, 128-NIA1, 128-NIA2 (clauses 5.2.3, 5.3.3, 5.5.2). -/
-@[req "REQ-33501-5.3.3-004" "REQ-33501-5.3.3-005" "REQ-33501-5.5.2-002" "REQ-33501-5.5.2-003"]
 def mandatoryIntegrity : List AlgId := [0, 1, 2]
 
 /-- 128-NEA3 and 128-NIA3 are optional ("may"). -/
@@ -32,6 +30,30 @@ def optionalAlg : AlgId := 3
 @[req "REQ-33501-5.2.2-004" "REQ-33501-5.2.3-005" "REQ-33501-5.2.3-010"]
 def supportsMandatory (c : UeSecurityCapabilities) : Bool :=
   mandatoryCiphering.all c.ciphering.contains && mandatoryIntegrity.all c.integrity.contains
+
+/-- A conforming gNB implements NEA0, 128-NEA1 and 128-NEA2. -/
+@[req "REQ-33501-5.3.2-004" "REQ-33501-5.3.2-005"]
+def gnbImplementsCiphering (implemented : List AlgId) : Bool :=
+  mandatoryCiphering.all implemented.contains
+
+/-- A conforming gNB supports NIA0, 128-NIA1 and 128-NIA2. -/
+@[req "REQ-33501-5.3.3-004" "REQ-33501-5.3.3-005"]
+def gnbSupportsIntegrity (implemented : List AlgId) : Bool :=
+  mandatoryIntegrity.all implemented.contains
+
+/-- A conforming AMF supports NEA0, 128-NEA1 and 128-NEA2. -/
+@[req "REQ-33501-5.5.1-002" "REQ-33501-5.5.1-003"]
+def amfSupportsCiphering (implemented : List AlgId) : Bool :=
+  mandatoryCiphering.all implemented.contains
+
+/-- A conforming AMF supports NIA0, 128-NIA1 and 128-NIA2. -/
+@[req "REQ-33501-5.5.2-002" "REQ-33501-5.5.2-003"]
+def amfSupportsIntegrity (implemented : List AlgId) : Bool :=
+  mandatoryIntegrity.all implemented.contains
+
+#guard gnbImplementsCiphering [0, 1, 2]
+#guard !gnbImplementsCiphering [0, 2]
+#guard !amfSupportsIntegrity [1, 2]
 
 /-- Operator lists are subsets of what every conforming entity implements. -/
 def listsWithinMandatory (l : AlgorithmLists) : Bool :=

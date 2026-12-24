@@ -40,8 +40,10 @@ def pol : Policy := Policy.first
 -- LADN, UAS.
 #guard (buildCmd pol { f0 with ladnOut := true }).cause == 46
 #guard (buildCmd pol { f0 with uuaaFailed := true }).cause == 29
-#guard (buildCmd pol { f0 with uuaaFailed := true }).slaa == some .slarFailed
-#guard (buildCmd pol { f0 with c2Revoked := true }).slaa == some .c2arFailed
+#guard (buildCmd pol { f0 with uuaaFailed := true }).slaa == some { slarFailed := true }
+#guard (buildCmd pol { f0 with c2Revoked := true }).slaa == some { c2arFailed := true }
+#guard (buildCmd pol { f0 with uuaaFailed := true, c2Revoked := true }).slaa
+  == some { slarFailed := true, c2arFailed := true }
 -- NB-N1 move: the choice of the SMF.
 #guard (buildCmd pol { f0 with nbMove := some .reactivate }).cause == 39
 #guard (buildCmd pol { f0 with nbMove := some (.other 38) }).cause == 38
@@ -184,7 +186,7 @@ def u11 := rxCmd ucfg (st0) { cmd0 with cause := 39, altSnssai := some ⟨some 9
 def u12 := rxCmd { ucfg with reactivate := false } (st0) { cmd0 with cause := 39 }
 #guard u12.2.2.all fun | .reestablish _ => false | _ => true
 -- Service-level-AA response of #29.
-def u13 := rxCmd ucfg (st0) { cmd0 with cause := 29, slaa := some .slarFailed }
+def u13 := rxCmd ucfg (st0) { cmd0 with cause := 29, slaa := some { slarFailed := true } }
 #guard u13.2.2.contains .forwardSlaa
 -- Slice deregistration inactivity timer of an on-demand S-NSSAI.
 -- Only non-3GPP user-plane resources: a release over 3GPP access still leaves the MBS sessions.
