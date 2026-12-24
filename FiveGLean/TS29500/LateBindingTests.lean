@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Timeout
 import FiveGLean.TS29500.Binding
+import FiveGLean.TS29500.Indirect
 import FiveGLean.TS29500.Extensibility
 import FiveGLean.TS29500.PeerInfo
 
@@ -44,5 +45,8 @@ namespace FiveGLean.TS29500
 #guard keepMatching none [({ name := "q", feature := some 1 }, (· == 2))] [1, 2, 3] = [2]
 #guard keepMatching (some [1]) [({ name := "q", feature := some 1 }, (· == 2))] [1, 2, 3] =
   [1, 2, 3]
+
+#guard targetHeaderFor (.subsequent .https { authority := "a.example", path := "/x" }) =
+  some { scheme := .https, host := "a.example" }
 
 end FiveGLean.TS29500

@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Routing
+import FiveGLean.TS29500.Stateless
 
 /-!
 # TS 29.500: indirect communication, routing through SCPs (clauses 6.10.1 to 6.10.2A)
@@ -223,23 +224,34 @@ theorem example_prefixed_callback :
     let scp : ApiRoot := ⟨.https, "scp.com", none, some "/1/2/3"⟩
     let tgt : ApiRoot := ⟨.https, "example.com", none, some "/prefix123"⟩
     let r := clientToScp scp (some tgt) "/a/b/c/notification" none
-    (scpToServer none none r).map (fun q => q.wirePath) = some "/prefix123/a/b/c/notification" := by
-  decide
+    r.root = scp ∧ r.targetApiRoot = some tgt ∧
+    (scpToServer none none r).map (fun q => (q.root.host, q.wirePath, q.targetApiRoot)) =
+      some ("example.com", "/prefix123/a/b/c/notification", none) := by decide
 
 /-- The requests a consumer sends to an SCP, by situation. -/
 inductive ClientSituation where
-  | create (selected : Option ApiRoot)
-  | subsequent (fromLocation : ApiRoot)
-  | notification (callbackRoot : ApiRoot)
+  /-- Creation of a resource, with the instance the consumer selected, if it did. -/
+  | create (scheme : SbiScheme) (selected : Option SetMember)
+  /-- Request on a created resource, with the URI of the earlier `Location` header. -/
+  | subsequent (scheme : SbiScheme) (location : SbiUri)
+  /-- Notification or callback; the prefix of the URI is the Callback URI prefix, if any. -/
+  | notification (scheme : SbiScheme) (callback : SbiUri)
   deriving DecidableEq, Repr
 
-/-- Clause 6.10.2.5: the header value in each situation: the selected instance at creation,
-the `Location` apiRoot afterwards, the callback apiRoot (with prefix) for notifications. -/
+/-- The apiRoot of a URI: scheme, authority and, when present, the prefix. -/
+def apiRootOfUri (scheme : SbiScheme) (u : SbiUri) : ApiRoot :=
+  { scheme, host := u.authority, port := u.port,
+    pathPrefix := if u.pathPrefix.isEmpty then none else some u.pathPrefix }
+
+/-- Clause 6.10.2.5: the header value in each situation: the apiRoot of the selected instance
+at creation, of the `Location` URI afterwards, of the callback URI (with its prefix) for
+notifications. -/
 @[req "REQ-29500-6.10.2.5-002" "REQ-29500-6.10.2.5-003" "REQ-29500-6.10.2.5-004"]
 def targetHeaderFor : ClientSituation → Option ApiRoot
-  | .create s => s
-  | .subsequent l => some l
-  | .notification c => some c
+  | .create scheme selected =>
+      selected.map fun m => { scheme, host := m.authority, port := m.port, pathPrefix := m.pathPrefix }
+  | .subsequent scheme location => some (apiRootOfUri scheme location)
+  | .notification scheme callback => some (apiRootOfUri scheme callback)
 
 /-- SCP decision on the target header towards a next hop SCP. -/
 structure ScpSelection where

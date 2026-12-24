@@ -2272,3 +2272,17 @@ link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-026	FiveGLean.TS29500.e
 link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-027	FiveGLean.TS29500.example_notification	c1f2f69448cde9a8	02e04bef9b888dfb	fcebac66802c9a47	the absence of the Target-apiRoot header towards the consumer is not stated
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-028	FiveGLean.TS29500.example_default_notification	a14e657b75235777	1f6ca77b6d40ab90	9ccfaae13fb0788f	r.wirePath = "/1/2/3/scp-default-sub-notify-uri"
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-029	FiveGLean.TS29500.example_default_notification	e63b64de7a7c0604	1f6ca77b6d40ab90	9ccfaae13fb0788f	some ("example.com", "/a/b/c/notification")
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-021	FiveGLean.TS29500.scpToServer_wirePath	2705425607ffca5d	4609d85fd8115a18	e3bbabc5d38e4d17	q.wirePath = t.pathPrefix.getD "" ++ r.path
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-028	FiveGLean.TS29500.example_default_notification	a14e657b75235777	1f6ca77b6d40ab90	76e45d470ad5bb8f	r.wirePath = "/1/2/3/scp-default-sub-notify-uri"
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-029	FiveGLean.TS29500.example_default_notification	e63b64de7a7c0604	1f6ca77b6d40ab90	76e45d470ad5bb8f	some ("example.com", "/a/b/c/notification")
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-031	FiveGLean.TS29500.example_prefixed_callback	dcfab3c19c339b7a	d773cf948bb63662	451dc9b9de4f9baf	the host of the consumer and the absence of the Target-apiRoot header are not stated
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.5-002	FiveGLean.TS29500.targetHeaderFor	5197c391b340abca	e623b42c0fd258d6	2738c9c2b57efecb	the function returns the apiRoot it is given; the apiRoot of the selected instance is not derived
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.5-003	FiveGLean.TS29500.targetHeaderFor	412d52ae7ec6f771	e623b42c0fd258d6	2738c9c2b57efecb	the function returns the apiRoot it is given; it is not derived from the Location URI
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.5-004	FiveGLean.TS29500.targetHeaderFor	d3a663e28c9b5556	e623b42c0fd258d6	2738c9c2b57efecb	the function returns the apiRoot it is given; it is not derived from the callback URI and its prefix
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-005	FiveGLean.TS29500.forwardedTarget	3f060cb97403ad73	089882d8be0d10b0	8d2589c100c50bd7	match s.received with
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-006	FiveGLean.TS29500.forwardedTarget	44dbd9d575cbdd42	089882d8be0d10b0	8d2589c100c50bd7	if s.delegatedToNextScp then none else s.selected
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-007	FiveGLean.TS29500.forwardedTarget	04afa54851ffba86	089882d8be0d10b0	8d2589c100c50bd7	if s.reselect then s.selected.orElse (fun _ => some r)
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-008	FiveGLean.TS29500.forwardedTarget	2d29bf8545b3805e	089882d8be0d10b0	8d2589c100c50bd7	else some r
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-009	FiveGLean.TS29500.forwardToServer	78df215bb96d46e7	cbb062d2a3eadede	f421e9b6c229f1cb	scpToServer
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.6-004	FiveGLean.TS29500.forwardToServer	9161bf2dfeb5be42	cbb062d2a3eadede	f421e9b6c229f1cb	scpToServer
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.6-003	FiveGLean.TS29500.cacheKeyOf	83225ff7340a7f55	aa3465132c3a2f1c	135e4be65c6a2123	hash target
