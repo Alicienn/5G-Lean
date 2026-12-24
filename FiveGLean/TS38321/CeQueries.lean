@@ -56,7 +56,7 @@ def QueryState.trigger (s : QueryState) (k : QueryKind) (cell : Nat) : QueryStat
   if (k, cell) ∈ s.pending then s else { pending := s.pending ++ [(k, cell)] }
 
 /-- Trigger a Desired Guard Symbol query for a Serving Cell if none is pending (clause 5.18.19). -/
-@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-005"]
+@[req "REQ-38321-5.18.19-005"]
 def QueryState.triggerDesiredGuardSymbols (s : QueryState) (cell : Nat) : QueryState :=
   s.trigger .desiredGuardSymbols cell
 
@@ -109,7 +109,7 @@ def QueryState.serveOne (s : QueryState) (k : QueryKind) (cell : Nat) (accommoda
   else (s, [])
 
 /-- Serve a pending Desired Guard Symbol query on UL resources (clause 5.18.19). -/
-@[req "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
+@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
 def QueryState.serveDesiredGuardSymbols (s : QueryState) (cell : Nat) (accommodates : Bool) :
     QueryState × List CeKind :=
   s.serveOne .desiredGuardSymbols cell accommodates
