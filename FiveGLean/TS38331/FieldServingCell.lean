@@ -2,6 +2,9 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS37213.Fr22
+import FiveGLean.TS37213.Uplink
+import FiveGLean.TS38133.CellReselectionNtn
 
 /-!
 # TS 38.331 clause 6.3.2: serving cell configuration fields
@@ -305,9 +308,26 @@ inductive AccessProcedure where
   deriving Repr, DecidableEq
 
 /-- `channelAccessMode2` present: the FR2-2 procedure; absent: none. -/
-@[req "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-473" "REQ-38331-6.3.2-474"]
+@[req "REQ-38331-6.3.2-474"]
 def fr22Access (channelAccessMode2 : Bool) : Option AccessProcedure :=
   if channelAccessMode2 then some .fr22 else none
+
+/-- Whether the UE may transmit, as far as channel access goes: with
+`channelAccessMode2`, only when the FR2-2 procedure of TS 37.213 clause 4.4 of
+the access type `kind` allows it (Type 1: back-off from `nInit` over the sensing
+slots `os`; Type 2: the last sensing slot is idle; Type 3: no sensing). -/
+@[req "REQ-38331-6.3.2-433" "REQ-38331-6.3.2-473"]
+def fr22MayTransmit (channelAccessMode2 : Bool) (kind : TS37213.Fr22.Kind) (nInit : Nat)
+    (os : List TS37213.Obs) (lastSlotIdle : Bool) : Bool :=
+  !channelAccessMode2 ||
+    match kind with
+    | .t1 => TS37213.Fr22.run nInit os == .granted
+    | .t2 => TS37213.Fr22.type2Ready lastSlotIdle
+    | .t3 => !TS37213.Fr22.type3Senses
+
+#guard !fr22MayTransmit true .t1 1 [] true
+#guard fr22MayTransmit true .t3 1 [] false
+#guard !fr22MayTransmit true .t2 0 [] false
 
 /-- The same for `channelAccessMode2` of `ServingCellConfigCommonSIB`, received
 in SIB1: present, the FR2-2 procedure; absent, none. -/
@@ -403,7 +423,7 @@ SCG being activated: its states are activated. Present for the PSCell of an SCG
 indicated as deactivated: they are kept for a later activation. Absent for the
 PSCell of an SCG being deactivated: the previously activated states are kept.
 `none` in the other cases, which change nothing by these rules. -/
-@[req "REQ-38331-6.3.2-458" "REQ-38331-6.3.2-459" "REQ-38331-6.3.2-461"]
+@[req "REQ-38331-6.3.2-458"]
 def tciUse (role : CellRole) (scgActivating scgDeactivated : Bool)
     (received : Option (List Nat)) (previous : List Nat) : Option TciUse :=
   match received with
@@ -415,6 +435,29 @@ def tciUse (role : CellRole) (scgActivating scgDeactivated : Bool)
 
 #guard tciUse .spCell false false (some [1]) [2] = none
 #guard tciUse .spCell false true none [2] = some (.pending [2])
+
+/-- The TCI states to be activated upon a later SCG activation: those of
+`tci-ActivatedConfig` when the activating message has it, else those kept since
+the SCG was deactivated (`kept`, from `tciUse`). -/
+def atActivation (received : Option (List Nat)) (kept : Option TciUse) : Option (List Nat) :=
+  match received, kept with
+  | some states, _ => some states
+  | none, some (.pending states) => some states
+  | none, _ => none
+
+/-- The states received while the SCG is indicated as deactivated are those
+activated upon a later activation without `tci-ActivatedConfig`. -/
+@[req "REQ-38331-6.3.2-459"]
+theorem later_activation_uses_received (states previous : List Nat) :
+    atActivation none (tciUse .spCell false true (some states) previous) = some states :=
+  rfl
+
+/-- Without the field while the SCG is deactivated, the previously activated
+states are those activated upon a later activation without the field. -/
+@[req "REQ-38331-6.3.2-461"]
+theorem later_activation_uses_previous (previous : List Nat) :
+    atActivation none (tciUse .spCell false true none previous) = some previous :=
+  rfl
 
 /-- The reference signals that the PSCell of a deactivated SCG takes from TCI
 states, for radio link monitoring or for beam failure detection: with
@@ -435,12 +478,33 @@ inductive AccessMode where
   | dynamic
   deriving Repr, DecidableEq
 
-/-- The procedure that `channelAccessMode` asks for. -/
+/-- What the UE must do before an uplink transmission. -/
+inductive UlSensing where
+  /-- Semi-static channel occupancy (TS 37.213 clause 4.3). -/
+  | semiStatic (sensing : TS37213.Sensing)
+  /-- Dynamic channel occupancy (TS 37.213 clauses 4.1 and 4.2). -/
+  | dynamic (accessType : TS37213.UlType)
+  deriving Repr, DecidableEq
+
+/-- The channel access of an uplink transmission, by `channelAccessMode`.
+`semiStatic`: the sensing of TS 37.213 clause 4.3, when the UE starts its own
+occupancy (`initiating`) or transmits after a gap of `gapUs` in an occupancy of
+`initiator`. `dynamic`: the uplink access type of clause 4.2.1 for this kind of
+transmission and the type indicated, if any. -/
 @[req "REQ-38331-6.3.2-471" "REQ-38331-6.3.2-472" "REQ-38331-6.3.2-484"
   "REQ-38331-6.3.2-485"]
-def procedureOfMode : AccessMode → AccessProcedure
+def ulChannelAccess (mode : AccessMode) (initiating : Bool) (initiator : TS37213.Initiator)
+    (gapUs : Nat) (kind : TS37213.UlKind) (indicated : Option TS37213.UlType) : UlSensing :=
+  match mode with
   | .semiStatic => .semiStatic
-  | .dynamic => .dynamic
+      (if initiating then .immediately
+        else match initiator with
+          | .gNB => TS37213.gnbCotSensing true gapUs
+          | .ue => TS37213.ueCotSensing false gapUs)
+  | .dynamic => .dynamic (TS37213.ulAccessType kind indicated)
+
+#guard ulChannelAccess .semiStatic false .gNB 30 .pucch none = .semiStatic .within25
+#guard ulChannelAccess .dynamic false .gNB 30 .pucch (some .type2a) = .dynamic .type2a
 
 /-- A common parameter of the dedicated configuration has the value that the
 MIB, and SIB1 if the cell provides it, configure. A parameter that they do not
@@ -467,11 +531,18 @@ def preferredPreambles (priority : Nat → Nat) (applicable : List Nat)
 #guard preferredPreambles (· % 10) [2, 1] [[2], [1], [1, 2]] = [[1, 2]]
 #guard preferredPreambles (fun f => if f = 2 then 0 else 1) [1, 2] [[1], [2]] = [[2]]
 
-/-- With `ra-ChannelAccess`, msg1 or msgA is sent only after the channel access
-procedure succeeded. -/
+/-- Whether msg1 or msgA may be sent in FR2-2: without sensing only where TS
+37.213 clause 4.4.5 exempts it, which `ra-ChannelAccess` rules out; else after
+the Type 1 channel access procedure (back-off from `nInit` over the sensing
+slots `os`) succeeded. -/
 @[req "REQ-38331-6.3.2-478" "REQ-38331-6.3.2-489"]
-def preambleMayBeSent (raChannelAccess channelAccessSucceeded : Bool) : Bool :=
-  !raChannelAccess || channelAccessSucceeded
+def preambleMayBeSent (raChannelAccess regulationExempts : Bool) (nInit : Nat)
+    (os : List TS37213.Obs) : Bool :=
+  TS37213.Fr22.exempt regulationExempts (.msg1Ue raChannelAccess) ||
+    TS37213.Fr22.run nInit os == .granted
+
+#guard preambleMayBeSent false true 3 []
+#guard !preambleMayBeSent true true 3 []
 
 /-- With shared spectrum, the candidate SS/PBCH blocks of the discovery burst
 transmission window that may be sent: candidate `i` stands for SS/PBCH block
@@ -497,11 +568,22 @@ theorem absent_common_releases (s : Stored) :
       (onCommonSul false s).supplementaryUplinkCommon = false :=
   ⟨rfl, rfl⟩
 
-/-- NTN NGSO cell reselection requirements apply to a capable UE in idle or
-inactive state when the cell signals them. -/
+/-- The enhanced cell reselection requirements for NTN NGSO that a UE applies
+when the field is present, the UE supports them and it is in `RRC_IDLE` or
+`RRC_INACTIVE`: the intra-frequency and inter-frequency periods of TS 38.133
+clauses 4.2C.2.3 and 4.2C.2.4. `none` when this rule does not apply. -/
 @[req "REQ-38331-6.3.2-488"]
-def enhancedNtnReselection (present capable idleOrInactive : Bool) : Bool :=
-  present && capable && idleOrInactive
+def enhancedNtnReselection (present capable idleOrInactive : Bool)
+    (d : TS38133.CellReselection.Drx) (smtcMs : Nat) :
+    Option (TS38133.CellReselection.Periods × TS38133.CellReselection.Periods) :=
+  if TS38133.CellReselectionNtn.usesEnhanced capable present && idleOrInactive then
+    some (TS38133.CellReselectionNtn.intraEnhPeriods d smtcMs,
+      TS38133.CellReselectionNtn.interEnhPeriods d smtcMs)
+  else none
+
+#guard enhancedNtnReselection false true true .ms640 20 = none
+#guard enhancedNtnReselection true true true .ms640 20
+  = some (⟨5120, 640, 1920⟩, ⟨6400, 640, 1920⟩)
 
 /-! ## Examples -/
 
