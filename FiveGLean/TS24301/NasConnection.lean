@@ -659,18 +659,22 @@ structure Side where
   secureExchange : Bool := true
   deriving DecidableEq, Repr
 
-/-- Suspension keeps the connection and the secure exchange, in the UE and in the network. -/
-def suspend (s : Side) : Side := { s with mode := .idleSuspended }
+/-- With user plane CIoT EPS optimization, suspension keeps the connection and the secure
+exchange, in the UE and in the network. -/
+def suspend (userPlaneCiot : Bool) (s : Side) : Side :=
+  if userPlaneCiot then { s with mode := .idleSuspended } else s
 
 /-- Resumption from the suspended state. -/
 def resume (s : Side) : Side :=
   if s.mode = .idleSuspended then { s with mode := .connected } else s
 
 @[req "REQ-24301-5.3.1.3-001", req "REQ-24301-5.3.1.3-011"]
-theorem suspend_keeps (s : Side) :
-    (suspend s).mode = .idleSuspended ∧
-      (suspend s).connectionEstablished = s.connectionEstablished ∧
-      (suspend s).secureExchange = s.secureExchange := ⟨rfl, rfl, rfl⟩
+theorem suspend_keeps (userPlaneCiot : Bool) (s : Side) (h : userPlaneCiot = true) :
+    (suspend userPlaneCiot s).mode = .idleSuspended ∧
+      (suspend userPlaneCiot s).connectionEstablished = s.connectionEstablished ∧
+      (suspend userPlaneCiot s).secureExchange = s.secureExchange := by
+  subst h
+  exact ⟨rfl, rfl, rfl⟩
 
 @[req "REQ-24301-5.3.1.3-005", req "REQ-24301-5.3.1.3-012"]
 theorem resume_connects (s : Side) (h : s.mode = .idleSuspended) :
@@ -698,12 +702,14 @@ def triggerWhileSuspended (p : Procedure) (tauWithRadioCapabilityUpdate : Bool) 
   if tauWithRadioCapabilityUpdate then .leaveSuspendAndUpdate
   else .requestResume (RrcCause.select p)
 
-/-- The pending message at resumption, with the information it carries. -/
+/-- The pending message at resumption, with the information elements it carries. -/
 structure Pending where
   message : InitialMessage
-  /-- It carries an element that the network needs: an ESM or NAS container, bearer context
-  status, UE request type or data container. -/
-  carriesData : Bool := false
+  esmMessageContainer : Bool := false
+  nasMessageContainer : Bool := false
+  bearerContextStatus : Bool := false
+  ueRequestType : Bool := false
+  dataContainer : Bool := false
   /-- For an extended service request: service type "packet services via S1". -/
   packetViaS1 : Bool := false
 
@@ -711,21 +717,39 @@ structure Pending where
 def isRedundant (p : Pending) : Bool :=
   match p.message with
   | .serviceRequest => true
-  | .controlPlaneServiceRequest | .emmTransport => !p.carriesData
-  | .extendedServiceRequest => p.packetViaS1 && !p.carriesData
+  | .controlPlaneServiceRequest =>
+    !p.esmMessageContainer && !p.nasMessageContainer && !p.bearerContextStatus && !p.ueRequestType
+  | .extendedServiceRequest => p.packetViaS1 && !p.bearerContextStatus && !p.ueRequestType
+  | .emmTransport => !p.dataContainer
   | _ => false
 
-/-- The redundant message is dropped; any other one is ciphered and sent on entering
-EMM-CONNECTED mode. -/
-@[req "REQ-24301-5.3.1.3-006", req "REQ-24301-5.3.1.3-007"]
-def sentOnResume (p : Pending) : Option InitialMessage :=
-  if isRedundant p then none else some p.message
+/-- A NAS message handed to the lower layers. -/
+structure Transmission where
+  message : InitialMessage
+  ciphered : Bool
+  deriving DecidableEq, Repr
 
-/-- Fallback at resumption: idle without suspend indication, the pending message goes as if a
-connection establishment had been requested. -/
+/-- What is sent on entering EMM-CONNECTED mode after a resumption: nothing for a redundant
+message, any other one ciphered. -/
+@[req "REQ-24301-5.3.1.3-006", req "REQ-24301-5.3.1.3-007"]
+def sentOnResume (p : Pending) : Option Transmission :=
+  if isRedundant p then none else some { message := p.message, ciphered := true }
+
+/-- What the UE does on a fallback indication. -/
+structure Fallback where
+  mode : Mode
+  send : Option InitialMessage := none
+  /-- The UE proceeds as if RRC connection establishment had been requested. -/
+  asEstablishmentRequested : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Fallback at RRC connection resume while idle with suspend indication: idle without that
+indication, the pending message goes as for a connection establishment. -/
 @[req "REQ-24301-5.3.1.3-008"]
-def onFallback (pending : Option InitialMessage) : Mode × Option InitialMessage :=
-  (.idle, pending)
+def onFallback (mode : Mode) (pending : Option InitialMessage) : Fallback :=
+  if mode = .idleSuspended then
+    { mode := .idle, send := pending, asEstablishmentRequested := true }
+  else { mode := mode }
 
 /-- Failed resumption: stay suspended or not as the lower layers say, and restart the ongoing
 procedure if needed. -/

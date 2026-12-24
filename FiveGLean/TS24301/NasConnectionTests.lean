@@ -36,6 +36,10 @@ namespace FiveGLean.TS24301.Conn
 #guard (onExpiry .g).localRelease = false
 #guard (onExpiry .k).localRelease = false
 #guard sentOnResume { message := .serviceRequest } = none
-#guard sentOnResume { message := .emmTransport, carriesData := true } = some .emmTransport
+#guard sentOnResume { message := .emmTransport, dataContainer := true }
+  = some { message := .emmTransport, ciphered := true }
+#guard sentOnResume { message := .extendedServiceRequest, packetViaS1 := true,
+                      nasMessageContainer := true } = none
+#guard (onFallback .connected (some .tauRequest)).send = none
 
 end FiveGLean.TS24301.Conn
