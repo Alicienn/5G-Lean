@@ -413,7 +413,6 @@ structure CellChannels where
 /-- One DL-SCH, one UL-SCH and one RACH on the SpCell; one DL-SCH, zero or one UL-SCH and zero or
 one RACH on a SCell (`ul`, `rach` tell whether it has them); zero or one RACH and no DL-SCH or
 UL-SCH of its own for an LTM candidate cell. -/
-@[req "REQ-38321-4.2.2-001" "REQ-38321-4.2.2-002"]
 def cellChannels (role : CellRole) (ul rach : Bool) : CellChannels :=
   match role with
   | .spCell => { dlSch := 1, ulSch := 1, rach := 1 }
@@ -422,6 +421,7 @@ def cellChannels (role : CellRole) (ul rach : Bool) : CellChannels :=
 
 /-- Transport channels of a MAC entity: the SpCell and the configured SCells (each with its `ul` and
 `rach` flags) and LTM candidate cells (with their `rach` flags). -/
+@[req "REQ-38321-4.2.2-001"]
 def macTotals (scells : List (Bool × Bool)) (ltm : List Bool) : CellChannels :=
   let cs := cellChannels .spCell true true ::
     (scells.map fun (u, r) => cellChannels .sCell u r) ++ ltm.map fun r => cellChannels .ltmCandidate false r
@@ -464,6 +464,7 @@ theorem macTotals_dl (scells : List (Bool × Bool)) (ltm : List Bool) :
 
 /-- An LTM candidate cell adds at most one RACH and no other transport channel to the MAC entity of
 the Serving Cell. -/
+@[req "REQ-38321-4.2.2-002"]
 theorem macTotals_ltm_ul (scells : List (Bool × Bool)) (r : Bool) (ltm : List Bool) :
     (macTotals scells (r :: ltm)).dlSch = (macTotals scells ltm).dlSch ∧
     (macTotals scells (r :: ltm)).ulSch = (macTotals scells ltm).ulSch ∧

@@ -594,14 +594,23 @@ structure ThresholdQuotaPair where
   quotaTrigger : Bool := false
   deriving DecidableEq, Repr
 
+/-- The CP function provisions, for each measurement method, a threshold, a quota, both or
+neither. -/
+@[req "REQ-29244-5.2.2.2.1-019"]
+def cpProvisionLimits (rule : UrrRule)
+    (volumeThreshold volumeQuota timeThreshold timeQuota eventThreshold eventQuota : Option Nat) :
+    UrrRule :=
+  { rule with
+    volume := { rule.volume with threshold := volumeThreshold, quota := volumeQuota }
+    time := { rule.time with threshold := timeThreshold, quota := timeQuota }
+    event := { rule.event with threshold := eventThreshold, quota := eventQuota } }
+
 /-- Evaluate a threshold/quota pair against a measurement value and whether
 the threshold was already reported. Encodes all combinations:
 * threshold only;
 * quota only (reports if no threshold is provisioned);
 * both provisioned, only threshold trigger set (report only at threshold, stop silently at quota);
 * both provisioned, both triggers set (report at threshold and again at quota). -/
-@[req "REQ-29244-5.2.2.2.1-021" "REQ-29244-5.2.2.2.1-022" "REQ-29244-5.2.2.2.1-023"
-  "REQ-29244-5.2.2.2.1-019"]
 def evalPairThresholdQuota (p : ThresholdQuotaPair) (measured : Nat)
     (thresholdAlreadyReported : Bool) : PairEvalResult :=
   let thHit := match p.threshold with
@@ -648,36 +657,35 @@ def evalPairThresholdQuota (p : ThresholdQuotaPair) (measured : Nat)
       quotaFired := false }
 
 /-- Check whether the volume threshold has been reached (using post-QoS traffic). -/
-@[req "REQ-29244-5.2.2.3.1-024" "REQ-29244-5.2.2.2.1-004" "REQ-29244-7.5.2.4-008"
-  "REQ-29244-7.5.4.4-010"]
+@[req "REQ-29244-5.2.2.3.1-024" "REQ-29244-7.5.2.4-008" "REQ-29244-7.5.4.4-010"]
 def volumeThresholdReached (st : UrrState) : Bool :=
   match st.activeVolumeThreshold with
   | some th => st.rule.triggers.volth && st.counts.volumeAfterQos.total >= th
   | none => false
 
 /-- Check whether the dropped DL traffic threshold has been reached. -/
-@[req "REQ-29244-5.2.2.2.1-006" "REQ-29244-7.5.2.4-022" "REQ-29244-7.5.4.4-024"]
+@[req "REQ-29244-7.5.2.4-022" "REQ-29244-7.5.4.4-024"]
 def droppedDlThresholdReached (st : UrrState) : Bool :=
   match st.rule.volume.droppedDlThreshold with
   | some th => st.rule.triggers.droth && st.counts.droppedDl >= th
   | none => false
 
 /-- Check whether the time threshold has been reached. -/
-@[req "REQ-29244-5.2.2.2.1-008" "REQ-29244-7.5.2.4-016" "REQ-29244-7.5.4.4-014"]
+@[req "REQ-29244-7.5.2.4-016" "REQ-29244-7.5.4.4-014"]
 def timeThresholdReached (st : UrrState) : Bool :=
   match st.activeTimeThreshold with
   | some th => st.rule.triggers.timth && st.counts.duration >= th
   | none => false
 
 /-- Check whether the event threshold has been reached. -/
-@[req "REQ-29244-5.2.2.2.1-025" "REQ-29244-7.5.2.4-012" "REQ-29244-7.5.4.4-018"]
+@[req "REQ-29244-7.5.2.4-012" "REQ-29244-7.5.4.4-018"]
 def eventThresholdReached (st : UrrState) : Bool :=
   match st.activeEventThreshold with
   | some th => st.rule.triggers.eveth && st.counts.events >= th
   | none => false
 
 /-- Evaluate the volume quota action when volume reaches the provisioned quota. -/
-@[req "REQ-29244-5.2.2.2.1-005" "REQ-29244-7.5.2.4-010" "REQ-29244-7.5.4.4-012"]
+@[req "REQ-29244-7.5.2.4-010" "REQ-29244-7.5.4.4-012"]
 def volumeQuotaAction (st : UrrState) : PairEvalResult :=
   evalPairThresholdQuota
     { threshold := st.activeVolumeThreshold
@@ -688,7 +696,7 @@ def volumeQuotaAction (st : UrrState) : PairEvalResult :=
     st.thresholdReported
 
 /-- Evaluate the time quota action when duration reaches the provisioned quota. -/
-@[req "REQ-29244-5.2.2.2.1-009" "REQ-29244-7.5.2.4-018" "REQ-29244-7.5.4.4-016"]
+@[req "REQ-29244-7.5.2.4-018" "REQ-29244-7.5.4.4-016"]
 def timeQuotaAction (st : UrrState) : PairEvalResult :=
   evalPairThresholdQuota
     { threshold := st.activeTimeThreshold
@@ -699,7 +707,7 @@ def timeQuotaAction (st : UrrState) : PairEvalResult :=
     st.thresholdReported
 
 /-- Evaluate the event quota action when event count reaches the provisioned quota. -/
-@[req "REQ-29244-5.2.2.2.1-026" "REQ-29244-7.5.2.4-014" "REQ-29244-7.5.4.4-020"]
+@[req "REQ-29244-7.5.2.4-014" "REQ-29244-7.5.4.4-020"]
 def eventQuotaAction (st : UrrState) : PairEvalResult :=
   evalPairThresholdQuota
     { threshold := st.activeEventThreshold
@@ -710,8 +718,7 @@ def eventQuotaAction (st : UrrState) : PairEvalResult :=
     st.thresholdReported
 
 /-- Determine whether a packet is exempted from quota exhaustion action (`QUASF`). -/
-@[req "REQ-29244-5.2.2.2.1-038" "REQ-29244-7.5.2.4-064" "REQ-29244-7.5.2.4-067"
-  "REQ-29244-7.5.4.4-073"]
+@[req "REQ-29244-7.5.2.4-064" "REQ-29244-7.5.2.4-067" "REQ-29244-7.5.4.4-073"]
 def isExemptedFromQuotaAction (features : UrrFeatures) (rule : UrrRule)
     (appId : Option String) (sdfFilter : Option String) : Bool :=
   if !features.quasf then false
@@ -735,8 +742,6 @@ inductive PacketDecision where
   deriving DecidableEq, Repr
 
 /-- Select the forwarding decision when quota is exhausted or zero. -/
-@[req "REQ-29244-5.2.2.2.1-036" "REQ-29244-5.2.2.3.1-013" "REQ-29244-5.2.2.3.1-014"
-  "REQ-29244-5.2.2.2.1-037"]
 def packetActionAtZeroQuota (features : UrrFeatures) (rule : UrrRule)
     (appId : Option String) (sdfFilter : Option String) : PacketDecision :=
   if isExemptedFromQuotaAction features rule appId sdfFilter then
@@ -748,14 +753,35 @@ def packetActionAtZeroQuota (features : UrrFeatures) (rule : UrrRule)
   else
     .stopForwarding
 
-/-- The action on a packet arriving at a URR: once its quota is exhausted, by consumption or
-by expiry of the Quota Validity Time, forwarding stops unless an exemption or a quota action
-applies. -/
-@[req "REQ-29244-7.5.2.4-056" "REQ-29244-7.5.4.4-059"]
+/-- Whether the measurements have reached one of the remaining quotas of the URR. -/
+def quotaReached (st : UrrState) : Bool :=
+  (volumeQuotaAction st).stopForwarding || (timeQuotaAction st).stopForwarding ||
+    (eventQuotaAction st).stopForwarding
+
+/-- The action on a packet arriving at a URR: once a quota is exhausted, by consumption or by
+expiry of the Quota Validity Time, forwarding stops unless an exemption applies; the substitute
+FAR of the FAR ID for Quota Action is applied when the CP function provisioned it and the UP
+function supports the Quota Action feature. -/
+@[req "REQ-29244-5.2.2.2.1-036" "REQ-29244-7.5.2.4-056" "REQ-29244-7.5.4.4-059"]
 def userPlaneAction (features : UrrFeatures) (st : UrrState)
     (appId sdfFilter : Option String) : PacketDecision :=
-  if st.quotaExhausted then packetActionAtZeroQuota features st.rule appId sdfFilter
+  if st.quotaExhausted || quotaReached st then
+    packetActionAtZeroQuota features st.rule appId sdfFilter
   else .normalFar
+
+/-- With the `QUASF` feature, traffic that matches an exempted Application ID or SDF Filter
+follows the FAR of the PDR, even once the quota is exhausted. -/
+@[req "REQ-29244-5.2.2.2.1-038"]
+theorem exempted_traffic_keeps_far (features : UrrFeatures) (st : UrrState)
+    (appId sdfFilter : Option String) (hq : features.quasf = true)
+    (hex : (∃ a, appId = some a ∧ a ∈ st.rule.quotaExemptions.appIds) ∨
+      (∃ f, sdfFilter = some f ∧ f ∈ st.rule.quotaExemptions.sdfFilters)) :
+    userPlaneAction features st appId sdfFilter = .normalFar := by
+  have h : isExemptedFromQuotaAction features st.rule appId sdfFilter = true := by
+    rcases hex with ⟨a, ha, hm⟩ | ⟨f, hf, hm⟩
+    · simp [isExemptedFromQuotaAction, hq, ha, hm]
+    · simp [isExemptedFromQuotaAction, hq, hf, hm]
+  simp [userPlaneAction, packetActionAtZeroQuota, h]
 
 /-- An observed packet event for usage measurement. -/
 structure PacketObservation where
@@ -818,41 +844,57 @@ def nonRedundantQuotaOk (nonRedundantExpected grantedQuota : Nat) : Bool :=
 /-! ## 4. Time measurement: IDT, CTP, DTP, Envelope Closure, timers -/
 
 /-- Check whether time measurement is continuous (IDT is `none` or `0`). -/
-@[req "REQ-29244-5.2.2.2.1-013"]
 def isContinuousTimeMeasurement (t : TimeConfig) : Bool :=
   match t.inactivityDetectionTime with
   | none => true
   | some 0 => true
   | some _ => false
 
-/-- Advance time measurement across a tick with or without traffic under IDT.
-Suspends time metering once idle time reaches a non-zero IDT; resumes on traffic. -/
+/-- Advance time measurement across a tick with or without traffic under IDT. The idle time
+grows for every measurement method. A non-zero IDT suspends time metering once reached, traffic
+resumes it, and without one the time is measured continuously. -/
 @[req "REQ-29244-5.2.2.2.1-011" "REQ-29244-5.2.2.2.1-012" "REQ-29244-7.5.2.4-038"
   "REQ-29244-7.5.4.4-041"]
 def updateTimeActivity (st : UrrState) (elapsed : Nat) (trafficSeen : Bool) : UrrState :=
-  if st.inactive || !st.rule.method.durat then st
+  if st.inactive then st
+  else if !st.rule.method.durat then
+    { st with idleTime := if trafficSeen then 0 else st.idleTime + elapsed }
   else if trafficSeen then
     { st with
       timeMeteringStarted := true
       timeSuspended := false
       idleTime := 0
       counts := { st.counts with duration := st.counts.duration + elapsed } }
-  else if !st.timeMeteringStarted || st.timeSuspended then
+  else if !st.timeMeteringStarted then
     { st with idleTime := st.idleTime + elapsed }
   else
     let newIdle := st.idleTime + elapsed
-    match st.rule.time.inactivityDetectionTime with
-    | some idt =>
-      if idt > 0 && newIdle >= idt then
-        { st with idleTime := newIdle, timeSuspended := true }
-      else
-        { st with
-          idleTime := newIdle
-          counts := { st.counts with duration := st.counts.duration + elapsed } }
-    | none =>
+    let continuous : UrrState :=
       { st with
         idleTime := newIdle
+        timeSuspended := false
         counts := { st.counts with duration := st.counts.duration + elapsed } }
+    match st.rule.time.inactivityDetectionTime with
+    | some idt =>
+      if idt > 0 then
+        if st.timeSuspended || newIdle >= idt then
+          { st with idleTime := newIdle, timeSuspended := true }
+        else continuous
+      else continuous
+    | none => continuous
+
+/-- With an Inactivity Detection Time of zero or without one, the time measurement is
+continuous: a tick without traffic is measured, even after an earlier suspension, until a
+non-zero value is received or the measurement stops. -/
+@[req "REQ-29244-5.2.2.2.1-013"]
+theorem time_continuous_without_idt (st : UrrState) (elapsed : Nat)
+    (ha : st.inactive = false) (hd : st.rule.method.durat = true)
+    (hs : st.timeMeteringStarted = true)
+    (hidt : st.rule.time.inactivityDetectionTime = none ∨
+      st.rule.time.inactivityDetectionTime = some 0) :
+    (updateTimeActivity st elapsed false).counts.duration = st.counts.duration + elapsed ∧
+      (updateTimeActivity st elapsed false).timeSuspended = false := by
+  rcases hidt with h | h <;> simp [updateTimeActivity, ha, hd, hs, h]
 
 /-- Advance one Base Time Interval (BTI) for EPC CTP (Continuous Time Period).
 Includes the last empty BTI when suspending, and resumes on subsequent traffic. -/
@@ -904,7 +946,6 @@ def checkQuotaHoldingTime (st : UrrState) : Bool :=
   | none => false
 
 /-- Check Quota Validity Time expiry; once expired, stops forwarding on incoming packets. -/
-@[req "REQ-29244-5.2.2.2.1-055"]
 def checkQuotaValidityExpiry (features : UrrFeatures) (st : UrrState) (elapsed : Nat) :
     UrrState × Bool :=
   if !features.vtime then (st, false)
@@ -917,7 +958,7 @@ def checkQuotaValidityExpiry (features : UrrFeatures) (st : UrrState) (elapsed :
             validityElapsed := totalElapsed
             quotaValidityExpired := true
             quotaExhausted := true },
-          st.rule.triggers.quvti)
+          st.rule.triggers.quvti && !st.quotaValidityExpired)
       else
         ({ st with validityElapsed := totalElapsed }, false)
     | none =>
@@ -932,7 +973,7 @@ def validityExpiredAction (features : UrrFeatures) (st : UrrState) (elapsed : Na
   userPlaneAction features (checkQuotaValidityExpiry features st elapsed).1 appId sdfFilter
 
 /-- Check Measurement Period expiry for periodic usage reports. -/
-@[req "REQ-29244-5.2.2.2.1-034" "REQ-29244-7.5.2.4-006" "REQ-29244-7.5.4.4-008"]
+@[req "REQ-29244-7.5.2.4-006" "REQ-29244-7.5.4.4-008"]
 def checkMeasurementPeriod (st : UrrState) (elapsed : Nat) : UrrState × Bool :=
   let newElapsed := st.elapsedPeriod + elapsed
   match st.rule.common.measurementPeriod with
@@ -945,8 +986,7 @@ def checkMeasurementPeriod (st : UrrState) (elapsed : Nat) : UrrState × Bool :=
     ({ st with elapsedPeriod := newElapsed }, false)
 
 /-- Check User Plane Inactivity Timer expiry across all associated PDRs. -/
-@[req "REQ-29244-5.2.2.2.1-035" "REQ-29244-7.5.2.4-070" "REQ-29244-7.5.4.4-077"
- ]
+@[req "REQ-29244-7.5.2.4-070" "REQ-29244-7.5.4.4-077"]
 def checkUpInactivityTimer (st : UrrState) : Bool :=
   match st.rule.common.userPlaneInactivityTimer with
   | some upit => st.rule.triggers.upint && st.idleTime >= upit
@@ -968,14 +1008,12 @@ def buildVolumeMeasurement (features : UrrFeatures) (rule : UrrRule) (vc : Volum
     downlinkPackets := if includePkts then some vc.downlinkPackets else none }
 
 /-- Reset ongoing measurement counts after generating a usage report. -/
-@[req "REQ-29244-5.2.2.3.1-006"]
 def resetCounts (st : UrrState) : UrrState :=
   { st with counts := {} }
 
 /-- Adjust a single threshold after generating a report: re-apply the provisioned
 threshold if the report was triggered by a threshold trigger; otherwise subtract
 the reported usage. -/
-@[req "REQ-29244-5.2.2.3.1-007"]
 def adjustThresholdAfterReport (isThresholdTrigger : Bool)
     (provisioned active : Option Nat) (reported : Nat) : Option Nat :=
   if isThresholdTrigger then
@@ -984,7 +1022,6 @@ def adjustThresholdAfterReport (isThresholdTrigger : Bool)
     active.map (fun t => t - reported)
 
 /-- Adjust a single quota after generating a report by subtracting the reported usage. -/
-@[req "REQ-29244-5.2.2.3.1-008"]
 def adjustQuotaAfterReport (active : Option Nat) (reported : Nat) : Option Nat :=
   active.map (fun q => q - reported)
 
@@ -1001,8 +1038,7 @@ def clearQuotaOnTimerTrigger (st : UrrState) (trig : UsageReportTrigger) : UrrSt
     st
 
 /-- Check whether `NORP` allows generating another trigger-based usage report. -/
-@[req "REQ-29244-5.2.2.2.1-045" "REQ-29244-5.2.2.3.1-045" "REQ-29244-7.5.2.4-062"
-  "REQ-29244-7.5.4.4-067"]
+@[req "REQ-29244-5.2.2.3.1-045" "REQ-29244-7.5.2.4-062" "REQ-29244-7.5.4.4-067"]
 def canGenerateTriggeredReport (features : UrrFeatures) (st : UrrState) : Bool :=
   if !features.norp then true
   else
@@ -1166,12 +1202,12 @@ def applyNewThresholdQuota (st : UrrState) (newVolTh newVolQu : Option Nat)
     activeEventQuota := newEvtQu.orElse (fun _ => st.activeEventQuota)
     thresholdReported := false
     quotaExhausted :=
-      (newVolQu == some 0) || (newTimeQu == some 0) || (newEvtQu == some 0) }
+      if newVolQu.isNone && newTimeQu.isNone && newEvtQu.isNone then st.quotaExhausted
+      else (newVolQu == some 0) || (newTimeQu == some 0) || (newEvtQu == some 0) }
 
 /-- Handle receiving a zero quota value: mark quota exhausted, determine packet
 action (respecting exemptions and `FAR ID for Quota Action`), and report ongoing
 usage since the last report if non-zero. -/
-@[req "REQ-29244-5.2.2.3.1-015"]
 def handleZeroQuota (features : UrrFeatures) (st : UrrState)
     (appId : Option String := none) (sdfFilter : Option String := none) :
     PacketDecision × Option UrrUsageReport × UrrState :=
@@ -1190,13 +1226,17 @@ def handleZeroQuota (features : UrrFeatures) (st : UrrState)
   else
     (decision, none, st0)
 
-/-- Handle receiving a subsequent non-zero quota: release buffered traffic back to
-the normal FAR associated with the PDR. -/
+/-- Handle receiving a subsequent non-zero quota: the FAR associated with the PDR applies
+again. The second component says that traffic buffered by the FAR ID for Quota Action, at a
+quota of zero or once exhausted, is to be handled by that FAR. -/
 @[req "REQ-29244-5.2.2.3.1-016"]
 def handleNonZeroQuotaResume (st : UrrState) (newQuota : Nat) :
-    PacketDecision × UrrState :=
+    PacketDecision × Bool × UrrState :=
   if newQuota > 0 then
     (.normalFar,
+      st.bufferingTraffic ||
+        ((st.quotaExhausted || quotaReached st) &&
+          st.rule.farIdForQuotaAction.isSome && st.rule.quotaFarAction == some .buffer),
       { st with
         activeVolumeQuota := if st.rule.method.volum then some newQuota else st.activeVolumeQuota
         activeTimeQuota := if st.rule.method.durat then some newQuota else st.activeTimeQuota
@@ -1205,7 +1245,7 @@ def handleNonZeroQuotaResume (st : UrrState) (newQuota : Nat) :
         quotaValidityExpired := false
         bufferingTraffic := false })
   else
-    (.stopForwarding, { st with quotaExhausted := true })
+    (.stopForwarding, false, { st with quotaExhausted := true })
 
 /-- Reset usage thresholds at Monitoring Time to the Subsequent Threshold IE if
 provisioned, or otherwise to the remaining threshold after subtracting accumulated usage. -/
@@ -1231,9 +1271,26 @@ def resetThresholdsAtMonitoringTime (st : UrrState) : UrrState :=
     activeTimeQuota := st.rule.time.subsequentQuota.orElse (fun _ => st.activeTimeQuota)
     activeEventQuota := st.rule.event.subsequentQuota.orElse (fun _ => st.activeEventQuota) }
 
+/-- With a Monitoring Time and zero or more additional ones, the usage up to each of them is
+kept in a separate count and the thresholds are applied again at each. `traffic` gives each
+packet with its time, `monitoringTime :: additional` the times in order. The result is the
+counts before the monitoring times and the URR that measures after the last one. -/
+@[req "REQ-29244-5.2.2.2.1-056"]
+def measureAcrossMonitoringTimes (st : UrrState) (monitoringTime : Nat) (additional : List Nat)
+    (traffic : List (Nat × PacketObservation)) : List UrrCounters × UrrState :=
+  let measure := fun (s : UrrState) (packets : List (Nat × PacketObservation)) =>
+    packets.foldl (fun s p => measureUsage s p.2) s
+  let r := (monitoringTime :: additional).foldl
+    (fun (acc : List UrrCounters × UrrState × List (Nat × PacketObservation)) t =>
+      let s := measure acc.2.1 (acc.2.2.filter (·.1 < t))
+      (acc.1 ++ [s.counts], { resetThresholdsAtMonitoringTime s with counts := {} },
+        acc.2.2.filter (fun p => t ≤ p.1)))
+    ([], st, traffic)
+  (r.1, measure r.2.1 r.2.2)
+
 /-- Build separate usage reports for usage before and after a Monitoring Time for
 the same URR ID. -/
-@[req "REQ-29244-5.2.2.2.1-033" "REQ-29244-5.2.2.3.1-017" "REQ-29244-5.2.2.2.1-056"]
+@[req "REQ-29244-5.2.2.2.1-033" "REQ-29244-5.2.2.3.1-017"]
 def buildMonitoringTimeReports (features : UrrFeatures) (st : UrrState)
     (beforeCounts afterCounts : UrrCounters) : List UrrUsageReport × UrrState :=
   let trig : UsageReportTrigger := { monit := true }
@@ -1272,7 +1329,7 @@ def allowedWhileInactive (trig : UsageReportTrigger) (isQueryOrRemoval : Bool) :
 
 /-- Activate or deactivate a URR via the `Inactive Measurement` (`INAM`) flag.
 Deactivation preserves ongoing measurement counts and generates no report. -/
-@[req "REQ-29244-5.2.2.2.1-039" "REQ-29244-5.2.2.3.1-029"]
+@[req "REQ-29244-5.2.2.2.1-039"]
 def setInactiveMeasurement (st : UrrState) (inactive : Bool) :
     Option UrrUsageReport × UrrState :=
   if inactive then
@@ -1296,11 +1353,22 @@ structure NspocFlags where
   rumuc : Bool := false
   deriving DecidableEq, Repr
 
-/-- Determine whether the UP function (SGW-U or I/V-UPF) should send a Start Pause
-of Charging indication upstream when Dropped DL Traffic Threshold is reached. -/
+/-- A Start Pause of Charging indication sent to an upstream GTP-U entity. -/
+structure StartPauseOfCharging where
+  upstreamPeer : Nat
+  deriving DecidableEq, Repr
+
+/-- The UP function of a URR with the Send Start Pause of Charging flag sends the indication
+to its upstream GTP-U entities once the Dropped DL Traffic Threshold is reached. -/
 @[req "REQ-29244-5.2.2.2.1-041"]
-def shouldSendStartPauseCharging (features : UrrFeatures) (st : UrrState) : Bool :=
-  features.nspoc && st.rule.info.sspoc && droppedDlThresholdReached st
+def startPauseOfCharging (features : UrrFeatures) (st : UrrState) (upstreamPeers : List Nat) :
+    List StartPauseOfCharging :=
+  match st.rule.volume.droppedDlThreshold with
+  | some th =>
+    if features.nspoc && st.rule.info.sspoc && st.counts.droppedDl >= th then
+      upstreamPeers.map StartPauseOfCharging.mk
+    else []
+  | none => []
 
 /-- Stop usage measurement for a URR with `ASPOC = 1` upon receiving Start Pause
 of Charging indication from a peer downstream GTP-U entity. -/
@@ -1489,7 +1557,14 @@ def querySingleUrr (features : UrrFeatures) (st : UrrState)
   if !st.counts.isZero then
     let reported := st.counts
     let (rep, st1) := generateReport features st { immer := true } none queryUrrRef
-    let st2 := postQueryThresholdUpdate st1 reported updateVolTh updateTimeTh
+    -- `generateReport` already adjusted volume and time: adjust them once, from before
+    let st2 := postQueryThresholdUpdate
+      { st1 with
+        activeVolumeThreshold := st.activeVolumeThreshold
+        activeTimeThreshold := st.activeTimeThreshold
+        activeVolumeQuota := st.activeVolumeQuota
+        activeTimeQuota := st.activeTimeQuota
+        activeEventQuota := st.activeEventQuota } reported updateVolTh updateTimeTh
     (some rep, st2)
   else
     (none, st)
@@ -1651,7 +1726,6 @@ def generateReportsWithLinks (features : UrrFeatures) (urrs : List UrrState)
     ([], [])
 
 /-- Query one or more URRs and collect their non-null reports plus any linked reports. -/
-@[req "REQ-29244-5.2.2.3.1-033"]
 def queryUrrs (features : UrrFeatures) (urrs : List UrrState) (targetIds : List RuleId)
     (queryUrrRef : Option Nat := none) : List UrrUsageReport × List UrrState :=
   let linkedIds :=
@@ -1679,18 +1753,12 @@ def queryUrrs (features : UrrFeatures) (urrs : List UrrState) (targetIds : List 
 def validCreditPoolMethod (m : MeasurementMethod) : Bool :=
   (m.volum || m.durat) && !m.event
 
-/-- Check whether a Credit Pool URR uses valid threshold/quota triggers. -/
-@[req "REQ-29244-5.2.2.2.2-004"]
-def validCreditPoolTriggers (t : ReportingTriggers) : Bool :=
-  t.volth || t.timth || t.volqu || t.timqu
-
 /-- Calculate the Credit Pool threshold or quota using the RFC 4006 weighted sum
 `S = sum (Q_i * M_i)`. -/
 def calcPoolLimit (entries : List AggregatedUrrEntry) : Nat :=
   entries.foldl (fun acc e => acc + e.quota * e.multiplier) 0
 
 /-- Create an EPC Credit Pool URR and link each member URR to it via `linkedUrrIds`. -/
-@[req "REQ-29244-5.2.2.2.2-001" "REQ-29244-5.2.2.2.2-006" "REQ-29244-5.2.2.2.2-003"]
 def createCreditPoolUrr (poolUrrId : RuleId) (method : MeasurementMethod)
     (triggers : ReportingTriggers) (entries : List AggregatedUrrEntry)
     (members : List UrrRule) : UrrRule × List UrrRule :=
@@ -1702,12 +1770,12 @@ def createCreditPoolUrr (poolUrrId : RuleId) (method : MeasurementMethod)
       volume :=
         if method.volum then
           { threshold := if triggers.volth then some totalLimit else none
-            quota := if triggers.volqu then some totalLimit else none }
+            quota := if triggers.volqu || !triggers.volth then some totalLimit else none }
         else {}
       time :=
         if method.durat then
           { threshold := if triggers.timth then some totalLimit else none
-            quota := if triggers.timqu then some totalLimit else none }
+            quota := if triggers.timqu || !triggers.timth then some totalLimit else none }
         else {}
       aggregatedUrrs := entries }
   let memberIds := entries.map (·.urrId)
@@ -1991,6 +2059,125 @@ theorem report_usage_eq_measured_since_last (features : UrrFeatures) (st : UrrSt
     rep.eventMeasurement = some st.counts.events ∧
     st'.counts = {} := by
   simp [generateReport, hVol, hDur, hEvt, hNoSupp, applyPostReportUpdate_counts]
+
+/-- Generating a report resets the counts of the URR; unless its trigger forbids
+measurements, the report carries the usage counted since the previous one. -/
+@[req "REQ-29244-5.2.2.3.1-006"]
+theorem report_counts_since_last (features : UrrFeatures) (st : UrrState)
+    (trig : UsageReportTrigger) :
+    (generateReport features st trig).2.counts = {} ∧
+      (trig.isMeasurementSuppressed = false →
+        (generateReport features st trig).1.volumeMeasurement =
+          (if st.rule.method.volum then
+            some (buildVolumeMeasurement features st.rule st.counts.volumeAfterQos)
+          else none) ∧
+        (generateReport features st trig).1.durationMeasurement =
+          (if st.rule.method.durat then some st.counts.duration else none) ∧
+        (generateReport features st trig).1.eventMeasurement =
+          (if st.rule.method.event then some st.counts.events else none)) := by
+  refine ⟨?_, fun h => ?_⟩
+  · simp [generateReport, applyPostReportUpdate_counts]
+  · simp [generateReport, h]
+
+/-- Upon a report, the thresholds are applied again in full when it was triggered by `VOLTH`,
+`TIMTH` or `EVETH`; otherwise the reported usage is subtracted from them. -/
+@[req "REQ-29244-5.2.2.3.1-007"]
+theorem report_readjusts_thresholds (features : UrrFeatures) (st : UrrState)
+    (trig : UsageReportTrigger) :
+    (generateReport features st trig).2.activeVolumeThreshold =
+        (if trig.isThresholdTrigger then st.rule.volume.threshold
+        else st.activeVolumeThreshold.map (fun t => t - st.counts.volumeAfterQos.total)) ∧
+      (generateReport features st trig).2.activeTimeThreshold =
+        (if trig.isThresholdTrigger then st.rule.time.threshold
+        else st.activeTimeThreshold.map (fun t => t - st.counts.duration)) ∧
+      (generateReport features st trig).2.activeEventThreshold =
+        (if trig.isThresholdTrigger then st.rule.event.threshold
+        else st.activeEventThreshold.map (fun t => t - st.counts.events)) := by
+  simp only [generateReport, applyPostReportUpdate, applyNorpAfterReport,
+    clearQuotaOnTimerTrigger, resetCounts, adjustThresholdAfterReport]
+  repeat' split
+  all_goals simp_all
+
+/-- Upon a report not caused by `QUHTI` or `QUVTI`, the reported usage is subtracted from the
+quotas. A quota that becomes zero makes the quota handling apply to the next packets, and is
+reported when its reporting trigger is set. -/
+@[req "REQ-29244-5.2.2.3.1-008"]
+theorem report_adjusts_quotas (features : UrrFeatures) (st st' : UrrState)
+    (trig : UsageReportTrigger) (hh : trig.quhti = false) (hv : trig.quvti = false)
+    (hst : st' = (generateReport features st trig).2) :
+    st'.activeVolumeQuota =
+        st.activeVolumeQuota.map (fun q => q - st.counts.volumeAfterQos.total) ∧
+      st'.activeTimeQuota = st.activeTimeQuota.map (fun q => q - st.counts.duration) ∧
+      st'.activeEventQuota = st.activeEventQuota.map (fun q => q - st.counts.events) ∧
+      ((st'.activeVolumeQuota = some 0 ∨ st'.activeTimeQuota = some 0 ∨
+          st'.activeEventQuota = some 0) → ∀ appId sdfFilter,
+        userPlaneAction features st' appId sdfFilter =
+          packetActionAtZeroQuota features st'.rule appId sdfFilter) ∧
+      (st'.rule.triggers.volqu = true → st'.activeVolumeQuota = some 0 →
+        (detectReportingTriggers st').volqu = true) ∧
+      (st'.rule.triggers.timqu = true → st'.activeTimeQuota = some 0 →
+        (detectReportingTriggers st').timqu = true) ∧
+      (st'.rule.triggers.evequ = true → st'.activeEventQuota = some 0 →
+        (detectReportingTriggers st').evequ = true) := by
+  have hv' : st'.activeVolumeQuota =
+      st.activeVolumeQuota.map (fun q => q - st.counts.volumeAfterQos.total) := by
+    subst hst
+    simp only [generateReport, applyPostReportUpdate, applyNorpAfterReport,
+      clearQuotaOnTimerTrigger, resetCounts, adjustQuotaAfterReport, hh, hv]
+    repeat' split
+    all_goals simp_all
+  have ht' : st'.activeTimeQuota =
+      st.activeTimeQuota.map (fun q => q - st.counts.duration) := by
+    subst hst
+    simp only [generateReport, applyPostReportUpdate, applyNorpAfterReport,
+      clearQuotaOnTimerTrigger, resetCounts, adjustQuotaAfterReport, hh, hv]
+    repeat' split
+    all_goals simp_all
+  have he' : st'.activeEventQuota =
+      st.activeEventQuota.map (fun q => q - st.counts.events) := by
+    subst hst
+    simp only [generateReport, applyPostReportUpdate, applyNorpAfterReport,
+      clearQuotaOnTimerTrigger, resetCounts, adjustQuotaAfterReport, hh, hv]
+    repeat' split
+    all_goals simp_all
+  have hex : (st'.activeVolumeQuota = some 0 ∨ st'.activeTimeQuota = some 0 ∨
+      st'.activeEventQuota = some 0) → st'.quotaExhausted = true := by
+    subst hst
+    simp only [generateReport, applyPostReportUpdate, applyNorpAfterReport,
+      clearQuotaOnTimerTrigger, resetCounts, hh, hv]
+    repeat' split
+    all_goals simp_all
+    all_goals intro h; rcases h with h | h | h <;> simp [h]
+  have hc : st'.counts = {} := by
+    subst hst
+    simp [generateReport, applyPostReportUpdate_counts]
+  have fires : ∀ (th : Option Nat) (tt : Bool) (b : Bool),
+      (evalPairThresholdQuota ⟨th, some 0, tt, true⟩ 0 b).quotaFired = true := by
+    intro th tt b
+    cases th <;> cases tt <;> simp [evalPairThresholdQuota]
+  refine ⟨hv', ht', he', fun h appId sdfFilter => ?_, fun htr hz => ?_, fun htr hz => ?_,
+    fun htr hz => ?_⟩
+  · simp [userPlaneAction, hex h]
+  · have h0 : st'.counts.volumeAfterQos.total = 0 := by rw [hc]
+    simp only [detectReportingTriggers, volumeQuotaAction, htr, hz, h0]
+    exact fires _ _ _
+  · have h0 : st'.counts.duration = 0 := by rw [hc]
+    simp only [detectReportingTriggers, timeQuotaAction, htr, hz, h0]
+    exact fires _ _ _
+  · have h0 : st'.counts.events = 0 := by rw [hc]
+    simp only [detectReportingTriggers, eventQuotaAction, htr, hz, h0]
+    exact fires _ _ _
+
+/-- While a URR is deactivated by the Inactive Measurement flag, packets and time change none of
+its measurements; the counts are kept and measurement resumes from them on reactivation. -/
+@[req "REQ-29244-5.2.2.3.1-029"]
+theorem deactivation_keeps_counts (st off : UrrState) (obs : PacketObservation)
+    (elapsed : Nat) (trafficSeen : Bool) (h : off = (setInactiveMeasurement st true).2) :
+    measureUsage off obs = off ∧ updateTimeActivity off elapsed trafficSeen = off ∧
+      off.counts = st.counts ∧ (setInactiveMeasurement off false).2.counts = st.counts ∧
+      (setInactiveMeasurement off false).2.inactive = false := by
+  subst h
+  simp [setInactiveMeasurement, measureUsage, updateTimeActivity]
 
 /-- `UR-SEQN` is 0 for a newly initialized URR, and every report carries the current
 value and increments it. -/
