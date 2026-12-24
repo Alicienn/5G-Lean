@@ -123,6 +123,9 @@ def sorMsg3 : RegistrationAccept :=
 #guard (ueHandle { cfg0 with snpnAccessMode := true } ue0 sorMsg3).2.contains (.sorReplaceSnpnSiLs [7])
 #guard !((ueHandle cfg0 ue0 sorMsg3).2.contains (.sorReplaceSnpnSi [6]))
 #guard !((ueHandle cfg0 ue0 sorMsg3).2.contains (.sorReplaceSnpnSiLs [7]))
+def sorMsg4 : RegistrationAccept :=
+  { msg2 with sorTransparentContainer := some { listType := .plmnIdAndAct, listProvided := false, snpnSiLs := some [7] } }
+#guard (ueHandle { cfg0 with snpnAccessMode := true } ue0 sorMsg4).2.contains (.sorReplaceSnpnSiLs [7])
 
 -- T3526 expiry removes the S-NSSAI from the rejected NSSAI for the maximum number of UEs
 #guard t3526Expiry [7] = [.removeRejectedMaxUes [7]]

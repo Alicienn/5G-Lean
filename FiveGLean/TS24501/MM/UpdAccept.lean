@@ -238,7 +238,7 @@ def cagActions := @Reg.Accept.cagActions
 
 /-- The rule of `Reg.Accept.sorActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
 @[req "REQ-24501-5.5.1.3.4-437" "REQ-24501-5.5.1.3.4-438" "REQ-24501-5.5.1.3.4-444"
-  "REQ-24501-5.5.1.3.4-445" "REQ-24501-5.5.1.3.4-446" "REQ-24501-5.5.1.3.4-447"
+  "REQ-24501-5.5.1.3.4-445" "REQ-24501-5.5.1.3.4-447"
   "REQ-24501-5.5.1.3.4-448" "REQ-24501-5.5.1.3.4-449" "REQ-24501-5.5.1.3.4-450"
   "REQ-24501-5.5.1.3.4-451"]
 def sorActions := @Reg.Accept.sorActions

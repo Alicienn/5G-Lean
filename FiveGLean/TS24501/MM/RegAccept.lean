@@ -2043,12 +2043,12 @@ def cagActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
 /-- The SOR transparent container: with a successful integrity check and SOR
 counter check the counter is stored and the behaviour of TS 23.122 annex C
 followed (list replacement, secured packet to the UICC, SOR-CMCI); when no list of
-preferred PLMNs is provided, in SNPN access operation mode with SOR-SNPN-SI
-present, SOR-SNPN-SI and (if present) SOR-SNPN-SI-LS are replaced; the content is
+preferred PLMNs is provided, in SNPN access operation mode, SOR-SNPN-SI and
+SOR-SNPN-SI-LS are replaced, each if present; the content is
 discarded if the integrity check fails (a failed SOR counter check also discards it,
 TS 33.501). -/
 @[req "REQ-24501-5.5.1.2.4-305" "REQ-24501-5.5.1.2.4-306" "REQ-24501-5.5.1.2.4-312"
-  "REQ-24501-5.5.1.2.4-313" "REQ-24501-5.5.1.2.4-314" "REQ-24501-5.5.1.2.4-315"
+  "REQ-24501-5.5.1.2.4-314" "REQ-24501-5.5.1.2.4-315"
   "REQ-24501-5.5.1.2.4-316" "REQ-24501-5.5.1.2.4-317" "REQ-24501-5.5.1.2.4-318"
   "REQ-24501-5.5.1.2.4-319"]
 def sorActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
@@ -2064,10 +2064,10 @@ def sorActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
        | .plmnIdAndAct => if s.listProvided then [.sorReplaceOperatorControlledPlmnSelector s.payload] else []
        | .securedPacket => [.sorSecuredPacketToUicc s.payload]) ++
       (match s.snpnSi with
-       | some i =>
-         if noList && cfg.snpnAccessMode then
-           .sorReplaceSnpnSi i :: (match s.snpnSiLs with | some l => [.sorReplaceSnpnSiLs l] | none => [])
-         else []
+       | some i => if noList && cfg.snpnAccessMode then [.sorReplaceSnpnSi i] else []
+       | none => []) ++
+      (match s.snpnSiLs with
+       | some l => if noList && cfg.snpnAccessMode then [.sorReplaceSnpnSiLs l] else []
        | none => []) ++
       (if s.storeCmciInMe && s.cmci.isSome then [.sorStoreCmci s.cmci] else []) ++
       [.sorProceedAnnexC]
