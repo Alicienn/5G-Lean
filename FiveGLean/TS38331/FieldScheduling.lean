@@ -120,13 +120,19 @@ def cgMcsTable (cfg : TS38214.PuschMcsCfg)
     { cfg with cgMcsTable := mcsTable, cgMcsTableTp := mcsTableTransformPrecoder }
     transformPrecoding .configuredGrant
 
-/-- `nrofHARQ-Processes` is ignored in a configured grant used for UE initiated
-CSI reporting in mode B. -/
+/-- The number of HARQ processes that the UE takes from `ConfiguredGrantConfig`:
+`nrofHARQ-Processes`, or its `-v1700` extension, is ignored in a configured grant
+used for UE initiated CSI reporting in mode B. -/
 @[req "REQ-38331-6.3.2-073"]
-def usedUnlessCsiModeB {α : Type} (modeB : Bool) (value : Option α) : Option α :=
-  if modeB then none else value
+def configuredHarqProcesses (csiReportingModeB : Bool) (c : ConfiguredGrant) (e : Extensions) :
+    Option Nat :=
+  if csiReportingModeB then none else some (override c.harqProcesses e.harqProcesses)
 
-theorem mode_b_ignores {α : Type} (v : Option α) : usedUnlessCsiModeB true v = none := rfl
+theorem mode_b_ignores (c : ConfiguredGrant) (e : Extensions) :
+    configuredHarqProcesses true c e = none := rfl
+
+#guard configuredHarqProcesses false
+  ⟨1, 0, 0, 4, 10, 1, 1, 0, 0⟩ { harqProcesses := some 8 } = some 8
 
 /-! ## PDSCH configuration -/
 

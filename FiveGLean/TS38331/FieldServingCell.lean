@@ -257,13 +257,23 @@ def sfnValid (c : ServingCellDedicated) : Bool :=
   | some a, some b => a == b
   | _, _ => true
 
-/-- A dormant bandwidth part differs from the default one and comes with a
-condition for leaving it. -/
+/-- What holds for a configured `dormantBWP-Id`. -/
+structure DormantCheck where
+  /-- The mandatory part: it differs from `defaultDownlinkBWP-Id`. -/
+  allowed : Bool
+  /-- The recommendation: at least one of `withinActiveTimeConfig` and
+  `outsideActiveTimeConfig` is configured with it. A configuration without
+  either is still accepted. -/
+  asRecommended : Bool
+  deriving Repr, DecidableEq
+
+/-- The check of a `dormantBWP-Id`; without the field there is nothing to
+check. -/
 @[req "REQ-38331-6.3.2-464"]
-def dormantValid (c : ServingCellDedicated) : Bool :=
+def dormantCheck (c : ServingCellDedicated) : DormantCheck :=
   match c.dormantBwp with
-  | some b => b != c.defaultDownlinkBwp && (c.withinActiveTime || c.outsideActiveTime)
-  | none => true
+  | some b => ⟨b != c.defaultDownlinkBwp, c.withinActiveTime || c.outsideActiveTime⟩
+  | none => ⟨true, true⟩
 
 def crsValid (c : ServingCellDedicated) : Bool :=
   nonOverlapping c.lteCrs1 && nonOverlapping c.lteCrs3 && nonOverlapping c.lteCrs4
@@ -271,7 +281,7 @@ def crsValid (c : ServingCellDedicated) : Bool :=
 
 /-- Everything the network must respect. -/
 def ServingCellDedicated.Valid (common : CommonInfo) (c : ServingCellDedicated) : Bool :=
-  crossCarrierValid c && uplinkValid common c && sfnValid c && dormantValid c && crsValid c
+  crossCarrierValid c && uplinkValid common c && sfnValid c && (dormantCheck c).allowed && crsValid c
     && c.jointTables.all JointTable.Valid
 
 /-- A valid configuration never adds and releases cross carrier scheduling at
@@ -618,6 +628,7 @@ def enhancedNtnReselection (present capable idleOrInactive : Bool)
 #guard !nonOverlapping [⟨0, 10⟩, ⟨5, 20⟩]
 #guard (ServingCellDedicated.Valid ⟨true, false⟩ { role := .spCell, uplinkConfig := true })
 #guard !(ServingCellDedicated.Valid ⟨true, false⟩ { role := .spCell, supplementaryUplink := true })
+#guard dormantCheck { role := .sCell, dormantBwp := some 2 } = ⟨true, false⟩
 #guard candidateBlocks [false, true] 4 10 = [1, 5, 9]
 
 end FiveGLean.TS38331.Field
