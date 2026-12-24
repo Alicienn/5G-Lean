@@ -161,18 +161,16 @@ def bandEntries {α : Type} (frequencyBandList : List Nat) (v1760 : Option (List
     Option (List (Nat × Option α)) :=
   ListRules.paired frequencyBandList v1760
 
-structure UlCarrierNs where
-  /-- NS_55 or NS_57 is applicable for this carrier. -/
-  applicable : Bool
-  ns : Nat
-  deriving Repr, DecidableEq
-
-/-- Band n77: when NS_55 or NS_57 applies for some uplink carrier, such a carrier
-is configured with NS_55, NS_57 or NS_01 and the others with NS_01. -/
+/-- What the network may configure as `additionalSpectrumEmission` on an uplink
+carrier of band n77 when NS_55 or NS_57 applies for at least one uplink carrier:
+NS_55, NS_57 or NS_01 on a carrier for which they apply, NS_01 on the others.
+`none` when they apply for no carrier. -/
 @[req "REQ-38331-6.3.2-146"]
-def nsValid (carriers : List UlCarrierNs) : Bool :=
-  !carriers.any (·.applicable)
-    || carriers.all fun c => if c.applicable then [55, 57, 1].contains c.ns else c.ns == 1
+def n77NsChoices (ns55Or57ApplicableForSomeCarrier applicableForThisCarrier : Bool) :
+    Option (List Nat) :=
+  if ns55Or57ApplicableForSomeCarrier then
+    some (if applicableForThisCarrier then [55, 57, 1] else [1])
+  else none
 
 /-- The first listed band that the UE supports. -/
 @[req "REQ-38331-6.3.2-149"]
@@ -190,15 +188,17 @@ def aerialAwareBandFor (aerialUe : Bool) (listed : List Nat) (aerial : Option (L
 #guard aerialAwareBandFor true [1, 2] (some [3]) [1, 3] = some 3
 
 /-- The maximum power on a serving cell: in FR2 that of the RF requirements,
-`p-Max` being ignored; in FR1 also limited by `p-Max` and by `p-NR-FR1` and
-`p-UE-FR1`. -/
+`p-Max` being ignored; in FR1 limited by `p-Max` and, additionally, by
+`p-NR-FR1` of the cell group and by `p-UE-FR1`. -/
 @[req "REQ-38331-6.3.2-147"]
-def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (fr1Limits : List Int) : Int :=
-  if fr2 then rfLimit else fr1Limits.foldl min ((pMax.map (min rfLimit)).getD rfLimit)
+def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (pNrFr1 pUeFr1 : Option Int) :
+    Int :=
+  if fr2 then rfLimit
+  else (pNrFr1.toList ++ pUeFr1.toList).foldl min ((pMax.map (min rfLimit)).getD rfLimit)
 
 /-- In FR2 `p-Max` has no effect. -/
-theorem fr2_ignores_pmax (p q : Option Int) (l : Int) (o : List Int) :
-    maximumPower true p l o = maximumPower true q l o := rfl
+theorem fr2_ignores_pmax (p q cg ue : Option Int) (l : Int) :
+    maximumPower true p l cg ue = maximumPower true q l cg ue := rfl
 
 /-! ## NTN -/
 
@@ -496,6 +496,6 @@ def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : B
 #guard decodeRiv (encodeRiv 5 260) = (5, 260)
 #guard searchSpaceIdValid 1
 #guard lpEpreDifferenceValid false false 0 3
-#guard maximumPower false (some 20) 23 [21] = 20
+#guard maximumPower false (some 20) 23 (some 21) none = 20
 
 end FiveGLean.TS38331.FieldPhy
