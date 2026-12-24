@@ -371,7 +371,7 @@ def relSmfTriggerDecide (nonRoaming emergencyInactivityReport sliceUsageControlR
 
 /-- Slice- or AAA-triggered AMF `UpdateSMContext` release reasons (step 1f). -/
 @[req "REQ-23502-4.3.4.2-011" "REQ-23502-4.3.4.2-012"
-  "REQ-23502-4.3.4.2-013" "REQ-23502-4.3.4.2-017"]
+  "REQ-23502-4.3.4.2-013"]
 def relAmfSliceOrAuthReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .sliceInstanceUnavailable => needsN1
   | .nsReauthFailure => needsN1
@@ -380,7 +380,7 @@ def relAmfSliceOrAuthReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → B
   | _ => false
 
 /-- CIoT, MBSR, or MWAB-UE BH AMF `UpdateSMContext` release reasons (step 1f). -/
-@[req "REQ-23502-4.3.4.2-014" "REQ-23502-4.3.4.2-016"]
+@[req "REQ-23502-4.3.4.2-014"]
 def relAmfOptimizationOrAccessReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .cpOnlyNotApplicable => needsN1
   | .mbsrUnauthorized => needsN1
@@ -394,7 +394,6 @@ def relAmfMbsrReleaseAllowed (wasAuthorized isAuthorized : Bool) : Bool :=
   wasAuthorized && !isAuthorized
 
 /-- LADN service-area AMF `UpdateSMContext` release reasons (step 1f). -/
-@[req "REQ-23502-4.3.4.2-018" "REQ-23502-4.3.4.2-019"]
 def relAmfLadnReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .noLadnServiceArea => needsN1
   | .ladnServiceAreaRemoved => needsN1
@@ -402,11 +401,28 @@ def relAmfLadnReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
 
 /-- Whether an AMF `UpdateSMContext` release indication (step 1f) is allowed when N1
 signalling is needed before releasing the SM context. -/
-@[req "REQ-23502-4.3.4.2-010"]
 def relAmfUpdateReleaseAllowed (needsN1 : Bool) (reason : RelAmfReleaseReason) : Bool :=
   relAmfSliceOrAuthReleaseAllowed needsN1 reason ||
   relAmfOptimizationOrAccessReleaseAllowed needsN1 reason ||
   relAmfLadnReleaseAllowed needsN1 reason
+
+/-- The cases in which the AMF may invoke `UpdateSMContext` with a release indication. The first
+four are examples of the case where N1 signalling is needed; the others are cases of their own,
+among them the MWAB-UE BH release and the congested or unavailable slice instance. -/
+@[req "REQ-23502-4.3.4.2-010" "REQ-23502-4.3.4.2-016" "REQ-23502-4.3.4.2-017"]
+def relAmfReleaseIndicationCase (needsN1 : Bool) : RelAmfReleaseReason → Bool
+  | .sliceInstanceUnavailable | .nsReauthFailure | .sliceAuthRevocation
+  | .cpOnlyNotApplicable => needsN1
+  | .mbsrUnauthorized | .mwabBhInvalid | .sliceCongestedOrUnavailable | .noLadnServiceArea
+  | .ladnServiceAreaRemoved => true
+
+/-- The AMF may invoke the release when there was no LADN service area for the DNN and S-NSSAI of
+the PDU Session and it now configures one, or when the session is subject to LADN per DNN and
+S-NSSAI and the service area is removed. -/
+@[req "REQ-23502-4.3.4.2-018" "REQ-23502-4.3.4.2-019"]
+def relAmfLadnAreaChangeRelease (hadArea configuresArea subjectToLadn areaRemoved : Bool) :
+    Bool :=
+  (!hadArea && configuresArea) || (subjectToLadn && areaRemoved)
 
 /-- Every AMF `UpdateSMContext` release reason requires N1 signalling to be needed. -/
 theorem relAmfUpdateReleaseAllowed_iff (needsN1 : Bool) (reason : RelAmfReleaseReason) :
@@ -454,7 +470,6 @@ def relTsnCnTlDelete (t : RelTsnState) : RelTsnState × List RelTnStreamId :=
   else (t, [])
 
 /-- Step 2b UPF/CN-TL confirmation of TN stream configuration deletion. -/
-@[req "REQ-23502-4.3.4.2-023"]
 def relTsnCnTlConfirm (t : RelTsnState) (deleted : List RelTnStreamId) : RelTsnState :=
   if !deleted.isEmpty && t.cnTlStreams.isEmpty then { t with cnTlConfirmed := true } else t
 
@@ -467,9 +482,20 @@ def relTsnAnTlDelete (t : RelTsnState) : RelTsnState × List RelTnStreamId :=
   else (t, [])
 
 /-- Step 6 NG-RAN/AN-TL confirmation of TN stream configuration deletion. -/
-@[req "REQ-23502-4.3.4.2-037"]
 def relTsnAnTlConfirm (t : RelTsnState) (deleted : List RelTnStreamId) : RelTsnState :=
   if !deleted.isEmpty && t.anTlStreams.isEmpty then { t with anTlConfirmed := true } else t
+
+/-- Confirmation of the deletion of TN stream configurations, sent to the SMF/CUC. -/
+structure RelTnConfirmation where
+  deletedStreams : List RelTnStreamId
+  deriving DecidableEq, Repr
+
+/-- A UPF/CN-TL or an NG-RAN/AN-TL that performed the deletion of TN streams on request of the
+SMF/CUC confirms the deletion of the TN stream configurations to it. -/
+@[req "REQ-23502-4.3.4.2-023" "REQ-23502-4.3.4.2-037"]
+def relTsnDeletionConfirmation (performed : Bool) (requested : List RelTnStreamId) :
+    Option RelTnConfirmation :=
+  if performed then some ⟨requested⟩ else none
 
 /-- Release all UPFs of a session (releasing usage-reporting UPFs before forwarding UPFs,
 per Note 5 of clause 4.3.4.2). -/
@@ -607,12 +633,29 @@ structure RelRanReleaseOut where
 
 /-- NG-RAN delivery of the NAS PDU Session Release Command in an RRC message (step 5)
 and optional Secondary RAT usage data report (step 6). -/
-@[req "REQ-23502-4.3.4.2-035" "REQ-23502-4.3.4.2-036"]
 def relRanReleaseStep (n2Included secondaryRatConfigured : Bool) (ratUsage : Nat) :
     RelRanReleaseOut :=
   { rrcReleasesNgRanResources := n2Included
     nasDelivered := true
     secondaryRatReport := if n2Included && secondaryRatConfigured then some ratUsage else none }
+
+/-- RRC message of the NG-RAN that carries the NAS message to the UE. -/
+structure RelRrcMessage where
+  nasMessage : RelN1Command
+  releasesSessionResources : Bool
+  deriving DecidableEq, Repr
+
+/-- With an NG-RAN, the NAS message is sent to the UE in an RRC message, which may take place with
+the UE releasing the NG-RAN resources of the PDU Session. -/
+@[req "REQ-23502-4.3.4.2-035"]
+def relRanSendNas (nas : RelN1Command) (releasesResources : Bool) : RelRrcMessage :=
+  ⟨nas, releasesResources⟩
+
+/-- If the PLMN configured secondary RAT usage reporting, the NG-RAN node may provide the RAN Usage
+Data Report. -/
+@[req "REQ-23502-4.3.4.2-036"]
+def relRanMayReportUsage (configured provides : Bool) (usage : Nat) : Option Nat :=
+  if configured && provides then some usage else none
 
 /-- Ordering relation between the N2 release ack (steps 6-7) and the UE release ack
 (steps 8-10): either order is permitted by the specification. -/
@@ -812,12 +855,19 @@ def relHrBuildUpdateResp (pco uli tz secRat : Option Nat) : RelHrVsmfUpdateResp 
 
 /-- Step 16 cleanup for UE- or HPLMN-initiated home-routed roaming release: H-SMF removes
 all contexts and requests V-SMF and AMF to remove theirs. -/
-@[req "REQ-23502-4.3.4.3-003"]
 def relHrStep16Cleanup (s : RelHrState) : RelHrState :=
   { s with
     hSmfContextPresent := false
     vSmfContextPresent := false
     amfContextPresent := false }
+
+/-- For a release initiated by the UE or by the HPLMN, the H-SMF removes all contexts of the PDU
+Session (and has the V-SMF and the AMF remove theirs). -/
+@[req "REQ-23502-4.3.4.3-003"]
+def relHrRemoveContexts (trigger : RelHrTrigger) (s : RelHrState) : RelHrState :=
+  match trigger with
+  | .ueInitiated | .hplmnPcfInitiated | .hplmnSmfInitiated _ => relHrStep16Cleanup s
+  | .servingNetworkInitiated | .ranInitiated | .amfUpdateRelease => s
 
 /-- Execute the full home-routed roaming PDU Session Release procedure. -/
 def relExecuteHomeRouted (s : RelHrState) (trigger : RelHrTrigger) : RelHrState :=
@@ -884,9 +934,14 @@ structure Ssc2State where
   deriving DecidableEq, Repr
 
 /-- SMF decision whether the serving UPF needs to be changed for SSC mode 2. -/
-@[req "REQ-23502-4.3.5.1-001"]
 def ssc2ShouldChange (s : Ssc2State) (benefit : Bool) : Bool :=
   s.sscMode == .m2 && s.phase == .activeOnOldPsa && benefit
+
+/-- The SMF determines that the serving UPF needs to be changed when one of the events that
+occurred is one for which such a change may be of benefit. -/
+@[req "REQ-23502-4.3.5.1-001"]
+def ssc2SmfDeterminesChange (events : List Nat) (mayBenefit : Nat → Bool) : Bool :=
+  events.any mayBenefit
 
 /-- Transition step of the SSC mode 2 anchor change procedure: the old PDU Session is
 released before the UE establishes a new PDU Session to the same DN. -/
@@ -987,9 +1042,14 @@ def ssc3MultiMayReallocSmf (noDnaiChangeAllowed wantRealloc : Bool) : Bool :=
   !noDnaiChangeAllowed && wantRealloc
 
 /-- Step 2: check early AF notification response; negative allows stopping the procedure. -/
-@[req "REQ-23502-4.3.5.2-002"]
 def ssc3MultiEarlyAfCheck (s : Ssc3MultiState) (resp : SscAfResponse) : Ssc3MultiState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
+
+/-- On a negative notification response from the AF, the SMF may stop the procedure. -/
+@[req "REQ-23502-4.3.5.2-002" "REQ-23502-4.3.5.2-005"]
+def ssc3MultiSmfMayStop (s : Ssc3MultiState) (resp : SscAfResponse) (stops : Bool) :
+    Ssc3MultiState :=
+  if sscAfStops resp && stops then { s with phase := .stoppedByAf } else s
 
 /-- Step 4: UE decision whether to initiate PDU Session Establishment on receiving the
 PDU Session Modification Command. -/
@@ -999,19 +1059,28 @@ def ssc3MultiUeMayEstablish (s : Ssc3MultiState) (ueDecides : Bool) : Bool :=
 
 /-- Step 4: SMF instruction to PSA2 to buffer uplink data when AF Coordination Information
 includes an uplink buffering indication. -/
-@[req "REQ-23502-4.3.5.2-004"]
 def ssc3MultiPsa2Buffer (s : Ssc3MultiState) (ulBufferingRequested : Bool) : Ssc3MultiState :=
   if ulBufferingRequested then { s with psa2Buffering := true } else s
 
+/-- If the AF Coordination Information carries a notification correlation id associated with
+"uplink buffering", the SMF may also indicate PSA2 to buffer the uplink data of that id. -/
+@[req "REQ-23502-4.3.5.2-004"]
+def ssc3MultiSmfMayBuffer (bufferingCorrelationId : Option Nat) (indicates : Bool) : Option Nat :=
+  if indicates then bufferingCorrelationId else none
+
 /-- Step 4: check late AF notification response; negative allows stopping the procedure. -/
-@[req "REQ-23502-4.3.5.2-005"]
 def ssc3MultiLateAfCheck (s : Ssc3MultiState) (resp : SscAfResponse) : Ssc3MultiState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
 
 /-- Step 4: SMF instruction to PSA2 to stop buffering and start forwarding uplink data. -/
-@[req "REQ-23502-4.3.5.2-006"]
 def ssc3MultiPsa2Flush (s : Ssc3MultiState) : Ssc3MultiState :=
   { s with psa2Buffering := false }
+
+/-- The SMF may also indicate PSA2 to stop buffering and start forwarding uplink data; the result
+says whether PSA2 still buffers. -/
+@[req "REQ-23502-4.3.5.2-006" "REQ-23502-4.3.5.6-005" "REQ-23502-4.3.5.6-007"]
+def sscSmfMayStopBuffering (indicates buffering : Bool) : Bool :=
+  if indicates then false else buffering
 
 /-- Step 5: after the new PDU Session is established, the UE routes all new traffic over
 the new session's IP address/prefix and optionally moves existing flows. -/
@@ -1107,7 +1176,6 @@ structure SscBpCandidate where
   deriving DecidableEq, Repr
 
 /-- Select the Branching Point UPF minimizing the combined distance to UPF1 and UPF2. -/
-@[req "REQ-23502-4.3.5.3-002"]
 def ssc3MhSelectBp (candidates : List SscBpCandidate) : Option SscBpCandidate :=
   candidates.foldl
     (fun best c =>
@@ -1116,6 +1184,14 @@ def ssc3MhSelectBp (candidates : List SscBpCandidate) : Option SscBpCandidate :=
       | some b =>
         if c.distToUpf1 + c.distToUpf2 < b.distToUpf1 + b.distToUpf2 then some c else some b)
     none
+
+/-- The selection of the Branching Point UPF may consider the locations of UPF1 and UPF2; `other`
+is a selection that does not. -/
+@[req "REQ-23502-4.3.5.3-002"]
+def ssc3MhSelectBpMayConsider (considers : Bool)
+    (other : List SscBpCandidate → Option SscBpCandidate) (candidates : List SscBpCandidate) :
+    Option SscBpCandidate :=
+  if considers then ssc3MhSelectBp candidates else other candidates
 
 /-- Phases of IPv6 multi-homed SSC mode 3 anchor change. -/
 inductive Ssc3MhPhase where
@@ -1151,9 +1227,20 @@ structure Ssc3MhState where
   deriving DecidableEq, Repr
 
 /-- Step 2: check early AF notification response; negative allows stopping the procedure. -/
-@[req "REQ-23502-4.3.5.3-001"]
 def ssc3MhEarlyAfCheck (s : Ssc3MhState) (resp : SscAfResponse) : Ssc3MhState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
+
+/-- On a negative response of the AF to the early notification, the SMF may stop the
+procedure. -/
+@[req "REQ-23502-4.3.5.3-001" "REQ-23502-4.3.5.4-001" "REQ-23502-4.3.5.6-002"]
+def sscSmfMayStopOnEarlyAf (resp : SscAfResponse) (stops : Bool) : Bool :=
+  sscAfStops resp && stops
+
+/-- On a negative response of the AF to the late notification, the SMF may stop the procedure. -/
+@[req "REQ-23502-4.3.5.3-004" "REQ-23502-4.3.5.4-004" "REQ-23502-4.3.5.6-004"
+  "REQ-23502-4.3.5.6-006"]
+def sscSmfMayStopOnLateAf (resp : SscAfResponse) (stops : Bool) : Bool :=
+  sscAfStops resp && stops
 
 /-- Steps 5-6: SMF may instruct local PSA2 to buffer uplink data. -/
 @[req "REQ-23502-4.3.5.3-003"]
@@ -1161,7 +1248,6 @@ def ssc3MhPsa2Buffer (s : Ssc3MhState) (buffer : Bool) : Ssc3MhState :=
   if buffer then { s with psa2Buffering := true } else s
 
 /-- Steps 10-11: check late AF notification response; negative allows stopping. -/
-@[req "REQ-23502-4.3.5.3-004"]
 def ssc3MhLateAfCheck (s : Ssc3MhState) (resp : SscAfResponse) : Ssc3MhState :=
   if sscAfStops resp then { s with phase := .stoppedByAf } else s
 
@@ -1294,7 +1380,6 @@ structure SscAddPsaState where
   deriving DecidableEq, Repr
 
 /-- Step 2: check early AF notification response before configuring PSA2. -/
-@[req "REQ-23502-4.3.5.4-001"]
 def sscAddPsaEarlyAf (s : SscAddPsaState) (resp : SscAfResponse) : SscAddPsaState :=
   if sscAfStops resp then { s with stopped := true } else s
 
@@ -1314,7 +1399,6 @@ def sscAddPsaInstallFilters (s : SscAddPsaState) (bpId : RelUpfId)
       filters := [⟨1, s.psa1, some ulClTrafficPsa1⟩, ⟨2, s.psa2, some ulClTrafficPsa2⟩] }
 
 /-- Step 3: late AF notification response before configuring the UL CL. -/
-@[req "REQ-23502-4.3.5.4-004"]
 def sscAddPsaLateAfUlCl (s : SscAddPsaState) (resp : SscAfResponse) : SscAddPsaState :=
   if s.mode == .ulCl && sscAfStops resp then { s with stopped := true } else s
 
@@ -1398,7 +1482,6 @@ structure SscChangeAddPsaState where
 def sscChangeAddPsaDecide (benefit afRequest : Bool) : Bool := benefit || afRequest
 
 /-- Step 2: check early AF notification response before configuring PSA2. -/
-@[req "REQ-23502-4.3.5.6-002"]
 def sscChangeAddPsaEarlyAf (s : SscChangeAddPsaState) (resp : SscAfResponse) :
     SscChangeAddPsaState :=
   if sscAfStops resp then { s with stopped := true } else s
@@ -1409,24 +1492,20 @@ def sscChangeAddPsaPsa2Buffer (s : SscChangeAddPsaState) (buf : Bool) : SscChang
   { s with psa2 := { s.psa2 with bufferingUl := buf } }
 
 /-- Step 3a: check late AF notification response in the UL CL case. -/
-@[req "REQ-23502-4.3.5.6-004"]
 def sscChangeAddPsaLateAfUlCl (s : SscChangeAddPsaState) (resp : SscAfResponse) :
     SscChangeAddPsaState :=
   if s.mode == .ulCl && sscAfStops resp then { s with stopped := true } else s
 
 /-- Step 3c: stop buffering and start forwarding uplink data at PSA2 (UL CL). -/
-@[req "REQ-23502-4.3.5.6-005"]
 def sscChangeAddPsaFlushUlCl (s : SscChangeAddPsaState) : SscChangeAddPsaState :=
   { s with psa2 := { s.psa2 with bufferingUl := false } }
 
 /-- Step 4: check late AF notification response in the IPv6 multi-homing case. -/
-@[req "REQ-23502-4.3.5.6-006"]
 def sscChangeAddPsaLateAfMh (s : SscChangeAddPsaState) (resp : SscAfResponse) :
     SscChangeAddPsaState :=
   if s.mode == .ipv6MultiHoming && sscAfStops resp then { s with stopped := true } else s
 
 /-- Step 4: stop buffering and start forwarding uplink data at PSA2 (IPv6 multi-homing). -/
-@[req "REQ-23502-4.3.5.6-007"]
 def sscChangeAddPsaFlushMh (s : SscChangeAddPsaState) : SscChangeAddPsaState :=
   { s with psa2 := { s.psa2 with bufferingUl := false } }
 
