@@ -74,17 +74,26 @@ inductive RebindMechanism where
 def rebind (bindings : List Binding) (request : RebindRequest) : List Binding :=
   bindUE bindings request.ue request.newTnla
 
-/-- Modify the NGAP UE-TNLA binding toward a specific 5G-AN node kind
-(including non-3GPP nodes such as N3IWF). -/
+/-- A UE's NGAP UE-TNLA binding toward one 5G-AN node. -/
+structure AnNodeBinding where
+  ue : UeId
+  node : FiveGAnNodeKind
+  tnla : TnlaId
+  deriving DecidableEq, Repr
+
+/-- The AMF may modify the UE's binding toward another 5G-AN node, such as an N3IWF, to the
+association `modifyTo`; `none`: it decides not to. Bindings toward other nodes stay. -/
 @[req "REQ-23502-4.2.7.2.1-002"]
-def rebindTowardAnNode (bindings : List Binding) (request : RebindRequest)
-    (_nodeKind : FiveGAnNodeKind) : List Binding :=
-  bindUE bindings request.ue request.newTnla
+def amfRebindTowardAnNode (bindings : List AnNodeBinding) (ue : UeId) (node : FiveGAnNodeKind)
+    (modifyTo : Option TnlaId) : List AnNodeBinding :=
+  match modifyTo with
+  | none => bindings
+  | some t =>
+    bindings.map fun b => if b.ue == ue && b.node == node then { b with tnla := t } else b
 
 /-- Execute a re-bind using the selected clause 4.2.7.2.4 mechanism, returning
 both the updated binding table and the corresponding signalling action. -/
-@[req "REQ-23502-4.2.7.2.4-002" "REQ-23502-4.2.7.2.4-003"
-  "REQ-23502-4.2.7.2.4-004"]
+@[req "REQ-23502-4.2.7.2.4-004"]
 def rebindWithMechanism (bindings : List Binding) (request : RebindRequest)
     (mech : RebindMechanism) : List Binding × RebindAction :=
   let action :=
@@ -94,18 +103,26 @@ def rebindWithMechanism (bindings : List Binding) (request : RebindRequest)
     | .bindingReleaseUpdate => .releaseAndRebind request.newTnla
   (bindUE bindings request.ue request.newTnla, action)
 
+/-- Triangular redirection, a UE-specific NGAP message on the new TNL association: used when the
+AMF answers a message initiated by the 5G-AN node, or has a UE-specific message of its own to send
+to that node. `none`: neither, so no message carries the new association. -/
+@[req "REQ-23502-4.2.7.2.4-002" "REQ-23502-4.2.7.2.4-003"]
+def amfTriangularRedirection (answersAnNodeMessage ownMessageToSend : Bool) (newTnla : TnlaId) :
+    Option RebindAction :=
+  if answersAnNodeMessage then some (.redirectOnResponse newTnla)
+  else if ownMessageToSend then some (.sendOnNewTnla newTnla)
+  else none
+
 /-- Rebinding leaves exactly one entry for the selected UE. -/
 theorem bindUE_unique (bs : List Binding) (u : UeId) (t : TnlaId) :
     (bindUE bs u t).filter (fun b => b.1 == u) = [(u, t)] := by
   simp [bindUE]
 
-/-- Rebinding toward another 5G-AN node (e.g. N3IWF) preserves uniqueness for
-the UE and never drops unrelated UEs. -/
-theorem rebindTowardAnNode_unique (bs : List Binding) (req : RebindRequest)
-    (kind : FiveGAnNodeKind) :
-    (rebindTowardAnNode bs req kind).filter (fun b => b.1 == req.ue) =
-      [(req.ue, req.newTnla)] := by
-  simp [rebindTowardAnNode, bindUE]
+/-- Modifying the binding toward one 5G-AN node neither adds nor drops a binding. -/
+theorem amfRebindTowardAnNode_length (bs : List AnNodeBinding) (ue : UeId)
+    (node : FiveGAnNodeKind) (modifyTo : Option TnlaId) :
+    (amfRebindTowardAnNode bs ue node modifyTo).length = bs.length := by
+  cases modifyTo <;> simp [amfRebindTowardAnNode]
 
 /-- Every clause 4.2.7.2.4 re-bind mechanism installs the requested TNLA for
 the UE while emitting the matching signalling action. -/
@@ -326,8 +343,23 @@ inductive SmfN3Outcome where
 def sessionMayUseN3 (negotiation : N3Negotiation) (p : SessionPolicy) : Bool :=
   negotiation.n3Supported && negotiation.cpCiotSupported && !p.controlPlaneOnly
 
-/-- The UE may select a bounded list of sessions; NB-IoT permits at most two. -/
+/-- The List Of PDU Sessions To Be Activated that the UE constructs from the sessions it wants to
+activate: camping on NB-IoT, it keeps only those that leave at most 2 PDU Sessions with active user
+plane resources, counting the `alreadyActive` ones. -/
 @[req "REQ-23502-4.2.10.1-004"]
+def ueSessionsToActivate (rat : RatType) (alreadyActive : Nat) (wanted : List Nat) : List Nat :=
+  match rat with
+  | .other => wanted
+  | .nbIot => wanted.take (2 - alreadyActive)
+
+/-- On NB-IoT the constructed list never takes the UE above two active sessions. -/
+theorem ueSessionsToActivate_nbIot_bound (alreadyActive : Nat) (wanted : List Nat)
+    (h : alreadyActive ≤ 2) :
+    alreadyActive + (ueSessionsToActivate .nbIot alreadyActive wanted).length ≤ 2 := by
+  simp only [ueSessionsToActivate, List.length_take]
+  omega
+
+/-- NB-IoT permits at most two sessions with active user plane resources. -/
 def validActivationCount (rat : RatType) (activeCount : Nat) : Bool :=
   match rat with
   | .other => true
