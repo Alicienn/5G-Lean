@@ -2,6 +2,9 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Emergency
+import FiveGLean.TS23003.Nai
+import FiveGLean.TS24501.IE.SmE
+import FiveGLean.TS29571.Subscription
 import FiveGLean.TS24501.SM.NetAuthMachine
 
 /-!
@@ -35,41 +38,86 @@ def eapAuthenticator : Deployment → SmfRole
 
 /-- EAP travels in SM NAS messages; in home routed roaming the V-SMF proxies
 between the AMF and the H-SMF. -/
-@[req "REQ-33501-11.1.2-001" "REQ-33501-11.1.3-001" "REQ-33501-11.1.1-005"]
+@[req "REQ-33501-11.1.2-001" "REQ-33501-11.1.3-001"]
 def eapPath : Deployment → List String
   | .homeRouted => ["UE", "AMF", "V-SMF", "H-SMF", "UPF", "DN-AAA"]
   | _ => ["UE", "AMF", "SMF", "UPF", "DN-AAA"]
+
+/-- The SMFs that an EAP message crosses from the UE side to the EAP authenticator. In home
+routed roaming the V-SMF transports it to the H-SMF, which is the authenticator. -/
+@[req "REQ-33501-11.1.1-005"]
+def eapSmfHops (d : Deployment) : List SmfRole :=
+  if d = .homeRouted then [.vSmf, eapAuthenticator d] else [eapAuthenticator d]
+
+#guard eapSmfHops .homeRouted = [.vSmf, .hSmf]
 
 /-- Previously successful (DN-specific identity, DN) pairs, kept by the SMF or
 UDM. -/
 abbrev AuthorizedList := List (String × String)
 
-/-- The DN-AAA decides; the SMF may skip the exchange when the UE was already
-authorized by the same DN. -/
-@[req "REQ-33501-11.1.2-003" "REQ-33501-11.1.2-004"]
+/-- An SMF that checks the list of earlier authorizations and skips the exchange when the pair
+is in it, both of which it may do. -/
 def needsSecondaryAuth (required : Bool) (known : AuthorizedList) (id dn : String) : Bool :=
   required && !known.contains (id, dn)
 
-/-- The DN-specific identity is an NAI, asked for by EAP Request/Identity or sent
-early in the establishment request. -/
-@[req "REQ-33501-11.1.2-002" "REQ-33501-11.1.2-007" "REQ-33501-11.1.2-009"]
-def dnIdentity (inRequest answered : Option String) : Option String := inRequest.or answered
+/-- Step 7: when secondary authentication is required, the SMF may check (`checks`) whether the
+UE was authenticated before by the same DN or DN-AAA server (`dn` is the DNN or the server
+identifier), and may skip (`skips`) steps 8 to 15 if so. -/
+@[req "REQ-33501-11.1.2-003" "REQ-33501-11.1.2-004"]
+def skipsEapExchange (required checks skips : Bool) (known : AuthorizedList) (id dn : String) :
+    Bool :=
+  required && checks && known.contains (id, dn) && skips
 
-/-- A Network Access Identifier (RFC 7542): a username, a realm introduced by `@`, or
-both; the realm has at least two non-empty labels. -/
+#guard skipsEapExchange true true true [("u", "d")] "u" "d"
+#guard !skipsEapExchange true true false [("u", "d")] "u" "d"
+#guard !skipsEapExchange true true true [] "u" "d"
+
+/-- A PDU Session Establishment Request, as far as the external DN is concerned: the SM PDU DN
+Request Container IE may be there, with information for authorization by the DN. -/
+@[req "REQ-33501-11.1.2-002"]
+structure DnEstablishmentRequest where
+  dnContainer : Option TS24501.IE.Sm.SmPduDnRequestContainer
+  deriving DecidableEq, Repr
+
+/-- Step 4: the UE may already send its DN-specific identity in the establishment request. -/
+@[req "REQ-33501-11.1.2-009"]
+def ueEstablishmentRequest (sendsIdentity : Bool) (identity : List UInt8) :
+    DnEstablishmentRequest :=
+  ⟨if sendsIdentity then some ⟨identity⟩ else none⟩
+
+/-- The EAP identity messages of the exchange. -/
+inductive EapIdentityMsg where
+  | request
+  | response (identity : List UInt8)
+  deriving DecidableEq, Repr
+
+/-- A NAS message carrying an EAP message. -/
+structure NasEap where
+  eap : EapIdentityMsg
+  deriving DecidableEq, Repr
+
+/-- Step 10: the UE may answer an EAP Request/Identity with an EAP Response/Identity inside a
+NAS message. -/
+@[req "REQ-33501-11.1.2-007"]
+def ueAnswersIdentity (answers : Bool) (identity : List UInt8) : EapIdentityMsg → Option NasEap
+  | .request => if answers then some ⟨.response identity⟩ else none
+  | .response _ => none
+
+/-- A Network Access Identifier (RFC 7542 clause 2.2): a username, a realm introduced by `@`,
+or both. The username is a dot-separated list of non-empty strings of `utf8-atext`; the realm
+has at least two labels. -/
 @[req "REQ-33501-11.1.2-008"]
 def isNai (id : String) : Bool :=
   let realmOk (r : String) : Bool :=
     let labels := r.splitOn "."
-    decide (2 ≤ labels.length) && labels.all (!·.isEmpty)
+    decide (2 ≤ labels.length) && labels.all fun l => TS23003.Nai.isNaiLabel l.toList
   match id.splitOn "@" with
-  | [user] => !user.isEmpty
-  | [_, realm] => realmOk realm
+  | [user] => TS29571.isValidNaiUsername user
+  | [user, realm] => (user.isEmpty || TS29571.isValidNaiUsername user) && realmOk realm
   | _ => false
 
 /-- On EAP-Success the SMF saves the pair and accepts the session, forwarding
 EAP-Success to the UE; otherwise nothing is recorded. -/
-@[req "REQ-33501-11.1.2-014"]
 def onDnResult (success : Bool) (known : AuthorizedList) (id dn : String) :
     Bool × AuthorizedList :=
   if success then (true, (id, dn) :: known) else (false, known)
@@ -77,6 +125,13 @@ def onDnResult (success : Bool) (known : AuthorizedList) (id dn : String) :
 theorem success_is_remembered (k : AuthorizedList) (i d : String) :
     needsSecondaryAuth true (onDnResult true k i d).2 i d = false := by
   simp [needsSecondaryAuth, onDnResult]
+
+/-- Step 15: after a successful authorization the SMF may save (`saves`) the DN-specific identity
+with the DNN, or the DN-AAA server identifier, in its list. -/
+@[req "REQ-33501-11.1.2-014"]
+def smfSavesAuthorization (success saves : Bool) (known : AuthorizedList) (id dn : String) :
+    AuthorizedList :=
+  if success && saves then (id, dn) :: known else known
 
 /-- Re-authentication may be started by the SMF or the DN-AAA. -/
 inductive ReauthInitiator where
@@ -142,7 +197,6 @@ inductive SaOut where
 subscription does not require it or the pair was authorized before (step 7); it
 accepts a session needing authentication only on EAP-Success; a failure rejects
 and records nothing; a revocation releases the session and forgets the pair. -/
-@[req "REQ-33501-11.1.2-001" "REQ-33501-11.1.2-003" "REQ-33501-11.1.2-010" "REQ-33501-11.1.4-001"]
 def saStep (s : Sa) : SaInput → Sa × List SaOut
   | .request required dn identity =>
     match s.st with
@@ -175,6 +229,33 @@ def saStep (s : Sa) : SaInput → Sa × List SaOut
     match s.st with
     | .established _ dn => ({ s with st := .awaitIdentity dn }, [.sendEapRequestIdentity])
     | _ => (s, [])
+
+/-- The nodes that the DN-specific identity reaches. -/
+inductive EapNode where
+  | ue
+  | upf
+  | dnAaa
+  deriving DecidableEq, Repr
+
+/-- Step 12: the UPF forwards the DN-specific identity to the DN-AAA server, inside an EAP
+Response/Identity message. -/
+@[req "REQ-33501-11.1.2-010"]
+def upfForwardsIdentity (identity : List UInt8) : EapNode × EapIdentityMsg :=
+  (.dnAaa, .response identity)
+
+/-- A revocation by the DN-AAA server, which may come in any state of the session. The SMF
+forgets the authorization; it may release the PDU session as the server asks (`releases`). -/
+@[req "REQ-33501-11.1.4-001"]
+def onDnRevocation (releases : Bool) (known : AuthorizedList) (id dn : String) (st : SaState) :
+    Sa × List SaOut :=
+  (⟨if releases then .idle else st, known.filter (· != (id, dn))⟩,
+    if releases then [.releaseSession] else [])
+
+#guard (onDnRevocation true [("u", "d")] "u" "d" (.exchanging "u" "d")).2 = [.releaseSession]
+#guard (onDnRevocation false [("u", "d")] "u" "d" (.established "u" "d")).2 = []
+
+#guard isNai "user@example.com" && isNai "user" && isNai "@example.com"
+#guard !isNai "a b@example.com" && !isNai ".user@example.com" && !isNai "user@com"
 
 /-- EAP-Success makes the session proceed and records the pair. -/
 @[req "REQ-33501-11.1.2-013" "REQ-33501-11.1.2-017" "REQ-33501-11.1.3-008"]

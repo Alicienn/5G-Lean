@@ -972,7 +972,6 @@ structure N32fContext where
   deriving DecidableEq, Repr
 
 /-- The context ID carried over N32-f names the context to use. -/
-@[req "REQ-33501-13.2.2.4.1-001"]
 def findContext (table : List (Nat × N32fContext)) (id : Nat) : Option N32fContext :=
   table.lookup id
 

@@ -2243,3 +2243,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-006	FiveGLean.TS33501.Pol
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-008	FiveGLean.TS33501.PolicyRecords	e5a4fa99e74a75bd	05832914f702b22e	ce2a647d60d95731	counters : List Nat
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-007	FiveGLean.TS33501.RiEntry	eab20487a9bf1f5c	8bdc50a6a6070c84	d5e90b3f3169c6ab	providerId : String
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.4.3-010	FiveGLean.TS33501.RiEntry	3a1380856cc70e2d	8bdc50a6a6070c84	d5e90b3f3169c6ab	one entry, not the list held in the context
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-011	FiveGLean.TS33501.RiEntry	eab20487a9bf1f5c	8bdc50a6a6070c84	d5e90b3f3169c6ab	providerId : String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-012	FiveGLean.TS33501.RiEntry	af44f29fc8d1accb	8bdc50a6a6070c84	d5e90b3f3169c6ab	publicKeys : List String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.4-001	FiveGLean.TS33501.ContextInfo	577992a339bddc17	612bc9b2bbb636f8	4fda775d8a48def7	validity : Nat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.4-002	FiveGLean.TS33501.ContextInfo	165f0f3c80038d1e	612bc9b2bbb636f8	4fda775d8a48def7	validity : Nat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.4-003	FiveGLean.TS33501.ContextInfo	c895c8382f371872	612bc9b2bbb636f8	4fda775d8a48def7	usage : String := "PRINS"
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.4.1-001	FiveGLean.TS33501.findContext	4d60bb5926428b45	eecb34d1ff11d4da	7222fe65d75fc043	only a table lookup; nothing creates the context ID during N32-c or puts it over N32-f
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.1-002	FiveGLean.TS33501.proprietaryOutputOk	4548e68108b3f9ad	90b02c95f3f103e9	793a5dcaf44539a3	outputSize ≤ 3000 + inputSize
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-C.1-003	FiveGLean.TS33501.boundedSchemeOutput	5e7dc960e7fe3472	ae2310cb0d44e2f7	284d618943a679a3	the network must reject an oversized SUCI, the sentence says may
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.2-001	FiveGLean.TS33501.nullScheme	837454b262405a48	3dfddd1970421571	0de1dcc012a137d3	:= input
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.1-002	FiveGLean.TS33501.msinOctets	9fbc737b8274e60b	ec0a987de0f8a49a	e8f826aa89c9396b	UInt8.ofNat (b.val * 16 + a.val)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.1-003	FiveGLean.TS33501.msinOctets	67a4d33cea756489	ec0a987de0f8a49a	e8f826aa89c9396b	[UInt8.ofNat (0xF0 + d.val)]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.1-005	FiveGLean.TS33501.eapPath	123158ba3920e57c	279c109d5039c3dc	7cb7769b0833070f	does not state that the H-SMF is the EAP authenticator
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.2-001	FiveGLean.TS33501.eapPath	bec64f8156b8c019	279c109d5039c3dc	7cb7769b0833070f	["UE", "AMF", "V-SMF", "H-SMF", "UPF", "DN-AAA"]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.3-001	FiveGLean.TS33501.eapPath	bec64f8156b8c019	279c109d5039c3dc	7cb7769b0833070f	["UE", "AMF", "V-SMF", "H-SMF", "UPF", "DN-AAA"]
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-003	FiveGLean.TS33501.needsSecondaryAuth	aef5cc40ee1c64d4	9ce682b721618393	6767329b4ac0850f	the check of an earlier authentication is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-004	FiveGLean.TS33501.needsSecondaryAuth	d45567575b03d910	9ce682b721618393	6767329b4ac0850f	the skip is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-002	FiveGLean.TS33501.dnIdentity	18a9bdf528a96e80	c95c6664c078693e	57c64c3cc21367a3	takes the first of two optional strings; no request and no container
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-007	FiveGLean.TS33501.dnIdentity	62dd69a1375a985a	c95c6664c078693e	57c64c3cc21367a3	no EAP Response/Identity and no NAS message
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-009	FiveGLean.TS33501.dnIdentity	441afeb80d21a413	c95c6664c078693e	57c64c3cc21367a3	takes the first of two optional strings
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-008	FiveGLean.TS33501.isNai	8f59940513a160b5	bc22d7bdc31b4779	8f74bd48956a015b	accepts strings with spaces or empty dot labels, which are not NAIs
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-014	FiveGLean.TS33501.onDnResult	0d0c6dc752515eca	85e887d676f90302	e62139b8e1acf56b	saving the pair is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-001	FiveGLean.TS33501.saStep	bec64f8156b8c019	09242f71fa422cc8	04c8c7e4dbc30d37	no V-SMF in the machine
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-003	FiveGLean.TS33501.saStep	aef5cc40ee1c64d4	09242f71fa422cc8	04c8c7e4dbc30d37	an earlier authorization always skips, the sentence says the SMF may check
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-010	FiveGLean.TS33501.saStep	6a25f1e6ff0eb23e	09242f71fa422cc8	04c8c7e4dbc30d37	no UPF and no EAP Response/Identity message
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.4-001	FiveGLean.TS33501.saStep	092fe138529b59b5	09242f71fa422cc8	04c8c7e4dbc30d37	the release is forced and only in one state, the sentence says at any time and may release
