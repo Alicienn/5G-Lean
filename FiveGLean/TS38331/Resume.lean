@@ -26,7 +26,8 @@ def delayAndOverheating : Reest.Releases :=
   [(.delayBudget, [.t342]), (.overheating, [.t345])]
 
 def idcDrxAndBandwidth : Reest.Releases :=
-  [(.idc, []), (.drxPreference, [.t346a]), (.maxBandwidth, [.t346b]), (.maxBandwidthFr22, [])]
+  [(.idc, []), (.drxPreference, [.t346a]), (.cellDtxDrxPreference, []),
+    (.maxBandwidth, [.t346b]), (.maxBandwidthFr22, [])]
 
 def carriersAndLayers : Reest.Releases :=
   [(.maxBandwidth, [.t346b]), (.maxCc, [.t346c]), (.maxMimo, [.t346d]), (.maxMimoFr22, [])]

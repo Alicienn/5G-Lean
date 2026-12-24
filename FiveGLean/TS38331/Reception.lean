@@ -11,7 +11,7 @@ import FiveGLean.TS38331.IndirectPath
 import FiveGLean.TS38331.KeyUpdate
 import FiveGLean.TS38331.Ltm
 import FiveGLean.TS38331.MeasConfig
-import FiveGLean.TS38331.OtherConfig
+import FiveGLean.TS38331.OtherConfigRest
 import FiveGLean.TS38331.RadioBearer
 import FiveGLean.TS38331.ReconfigContent
 import FiveGLean.TS38331.RelayConfig
@@ -234,7 +234,7 @@ structure Content where
   systemInfo : Bool := false
   posSystemInfo : Bool := false
   allRequestedSibsAcquired : Bool := false
-  otherConfig : List (OtherConfig.Feature × Bool) := []
+  otherConfig : Option OtherConfigRest.Ie := none
   bapConfig : Option (SetupRelease Bap.BapConfig) := none
   iabIp : Option IabIe := none
   conditional : Option ConditionalIe := none
@@ -473,8 +473,9 @@ def fullConfiguration (c : Ctx) (m : Message) : Stage := fun d =>
   let app := releaseAllAppLayer m.appLayerMeasConfig.isSome d.app
   ({ bearers := { mrbs.1 with sdap := [], mbsSdap := [] }, t348 := d.t348,
      app := app.1,
-     other := { configured :=
-       d.other.configured.filter (fun f => f = .successHo || f = .successPsCell) },
+     other := { d.other with
+       running := []
+       configured := d.other.configured.filter (fun f => f = .successHo || f = .successPsCell) },
      rlfReport := d.rlfReport, csiLog := d.csiLog,
      mcg := { hasMac := d.mcg.hasMac }, remoteUeConfig := d.remoteUeConfig },
     (FullConfigRest.releaseCommon fc).map (fun _ => .releaseCommonConfiguration) ++
@@ -691,10 +692,10 @@ theorem t350_stops_when_all_acquired (m : Message) (d : Config)
     (systemInformation m d).1.reporting.t350Running = false := by
   simp [systemInformation, ha, hp]
 
-/-- `otherConfig`: each function that the message sets up or releases. -/
-def otherFeatures (l : List (OtherConfig.Feature × Bool)) (s : OtherConfig.State) :
+/-- A received `otherConfig`; without the field nothing changes. -/
+def otherFeatures (ie : Option OtherConfigRest.Ie) (s : OtherConfig.State) :
     OtherConfig.State :=
-  l.foldl (fun s f => OtherConfig.set f.1 f.2 s) s
+  (ie.map fun ie => OtherConfigRest.apply ie s).getD s
 
 /-- `otherConfig` (5.3.5.9). -/
 @[req "REQ-38331-5.3.5.3-031"]
