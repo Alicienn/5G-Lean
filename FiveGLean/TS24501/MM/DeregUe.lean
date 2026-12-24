@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS24501.MM.DeregNet
 import FiveGLean.TS24501.MM.RegCore
 
 /-!
@@ -247,17 +248,17 @@ inductive In where
   /-- Upper layers request an emergency PDU session. -/
   | emergencyPduRequested
   | dlAccept
-  /-- A DEREGISTRATION REQUEST from the network (case d): "re-registration
-  required" and its access type. -/
-  | dlDeregistrationRequest (reReg : Bool) (scope : Scope)
+  /-- A DEREGISTRATION REQUEST from the network (case d), with what its handling
+  depends on (clause 5.5.2.3.2). -/
+  | dlDeregistrationRequest (msg : Net.DFacts)
   /-- A 5GMM common procedure message (case e). -/
   | commonMessage (k : CommonKind)
-  deriving DecidableEq, Repr
 
 inductive Out where
   | request (m : ReqMsg)
-  /-- DEREGISTRATION ACCEPT sent by the UE (collision, clause 5.5.2.3.2). -/
-  | accept
+  /-- What the UE does on a DEREGISTRATION REQUEST of the network received
+  during its own procedure (collision, clause 5.5.2.3.2). -/
+  | network (a : Net.DeregAction)
   /-- Try for this many seconds to send the DEREGISTRATION REQUEST. -/
   | switchOffWindow (seconds : Nat)
   | mayPowerOff
@@ -325,6 +326,8 @@ structure Config where
   n1ModeOnly : Bool := true
   /-- Is the de-registration still needed when it would be restarted? -/
   stillNeeded : UeMm → Req → Bool := fun _ _ => true
+  /-- The configuration used to handle a DEREGISTRATION REQUEST of the network. -/
+  network : Net.DConfig := {}
 
 /-! ## Building the request -/
 
@@ -424,6 +427,18 @@ def finishAs (st : UeState) (u : UeMm) (s : St) (r : Req) (extra : List Out) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   ((setScope u r.scope st, idle s), [.stop .t3521], extra)
 
+/-- The state an access takes when the procedure completes: an access that a
+colliding DEREGISTRATION REQUEST of the network has already taken to
+5GMM-DEREGISTERED keeps its substate. -/
+def keepSubstate (current final : UeState) : UeState :=
+  match current, final with
+  | .deregistered sub, .deregistered _ => .deregistered sub
+  | _, _ => final
+
+/-- The accesses of an access type enter the final state (`keepSubstate`). -/
+def enterFinal (u : UeMm) (sc : Scope) (st : UeState) : UeMm :=
+  sc.accesses.foldl (fun v a => v.modAcc a fun d => { d with state := keepSubstate d.state st }) u
+
 /-- Local de-registration ending in the final state of the request. -/
 def finish (cfg : Config) (u : UeMm) (s : St) (r : Req) (extra : List Out) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
@@ -460,8 +475,8 @@ def onAccept (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd
   | some r =>
     if r.switchOff then ((u, s), [], [])
     else
-      let x := finish cfg { u with suci := none } s r (releases cfg.sessions r ++ threeGppExtras cfg r)
-      (x.1, .stop .t3519 :: x.2.1, x.2.2)
+      let u1 := enterFinal { u with suci := none } r.scope (finalState cfg r)
+      ((u1, idle s), [.stop .t3519, .stop .t3521], releases cfg.sessions r ++ threeGppExtras cfg r)
   | none => ((u, s), [], [])
 
 /-- The UE has been switched off, or the request has been sent: the procedure
@@ -622,23 +637,41 @@ def onEmergency (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (Timer
 def onlyNetwork (own net : Scope) : List Access :=
   net.accesses.filter fun a => !own.covers a
 
-/-- Case d: collision with a DEREGISTRATION REQUEST of the network. With "switch
-off" it is ignored. Otherwise the UE treats it as in clause 5.5.2.3.2 (sends the
-DEREGISTRATION ACCEPT, releases the sessions, enters 5GMM-DEREGISTERED): when
-the request was "re-registration required" and the access types differ, the UE
-initiates an initial registration for the accesses indicated by the network
+/-- The access type of the request of the network. -/
+def scopeOfTarget : Net.Target → Scope
+  | .threeGpp => .threeGpp
+  | .nonThreeGpp => .nonThreeGpp
+  | .both => .both
+
+/-- The modification of case d: the initial registration of clause 5.5.2.3.2 is
+replaced by the one for the accesses that only the network indicated (added by
+`onNetworkRequest`), and the sessions are re-established over those accesses
 only. -/
-@[req "REQ-24501-5.5.2.2.6-016" "REQ-24501-5.5.2.2.6-018"]
-def onNetworkRequest (cfg : Config) (u : UeMm) (s : St) (reReg : Bool) (net : Scope) :
+def keptInCollision (own : Scope) : Net.DeregAction → Bool
+  | .afterReleaseInitialRegistration _ => false
+  | .reestablishPdu a => !own.covers a
+  | .reestablishMa a => !own.covers a
+  | _ => true
+
+/-- Case d: collision with a DEREGISTRATION REQUEST of the network. With "switch
+off" it is ignored. Otherwise the UE treats it as in clause 5.5.2.3.2
+(`Net.ueHandle`: DEREGISTRATION ACCEPT, release of the sessions, 5GMM cause,
+rejected NSSAI), except for the initial registration when "re-registration
+required": it is initiated for the accesses that the network indicated and the UE
+did not. The UE's own procedure goes on until the DEREGISTRATION ACCEPT of the
+network (clause 5.5.2.3.5 c). -/
+@[req "REQ-24501-5.5.2.2.6-016" "REQ-24501-5.5.2.2.6-017" "REQ-24501-5.5.2.2.6-018"]
+def onNetworkRequest (cfg : Config) (u : UeMm) (s : St) (msg : Net.DFacts) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
   | some r =>
     if r.switchOff then ((u, s), [], [])
     else
-      let u1 := setScope u net (.deregistered cfg.deregSub)
-      let u2 := setScope u1 r.scope (finalState cfg r)
-      let regs : List Out := if reReg then (onlyNetwork r.scope net).map .initialRegistration else []
-      ((u2, idle s), [.stop .t3521], .accept :: releasesScope cfg.sessions net ++ regs)
+      let h := Net.ueHandle cfg.network msg u
+      let regs : List Out :=
+        if msg.reReg then (onlyNetwork r.scope (scopeOfTarget msg.target)).map .initialRegistration else []
+      ((h.1, { s with beforeTg := (h.1.acc .threeGpp).state, beforeNtg := (h.1.acc .nonThreeGpp).state }),
+        [], (h.2.filter (keptInCollision r.scope)).map .network ++ regs)
   | none => ((u, s), [], [])
 
 /-- Case e: collision with a 5GMM common procedure. With "switch off" every
@@ -669,7 +702,7 @@ def ueHandle (cfg : Config) (tc : TCtx UeTimer) (s : UeMm × St) :
   | .input .registrationCompleted => onRegistered cfg s.1 s.2 (tc.timers.isRunning .t3519)
   | .input .emergencyPduRequested => onEmergency cfg s.1 s.2
   | .input .dlAccept => onAccept cfg s.1 s.2
-  | .input (.dlDeregistrationRequest reReg sc) => onNetworkRequest cfg s.1 s.2 reReg sc
+  | .input (.dlDeregistrationRequest msg) => onNetworkRequest cfg s.1 s.2 msg
   | .input (.commonMessage k) => (s, [], onCommon s.2 k)
   | .expiry .t3521 => onT3521 cfg s.1 s.2
   | .expiry _ => (s, [], [])

@@ -155,7 +155,7 @@ def applyCeModeB (cfg : GnbCfg) (m : NgMsg) (st : Store) : Store × List Eff :=
   "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-016" "REQ-38413-8.3.1.2-018"
   "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021" "REQ-38413-8.3.1.2-030"
   "REQ-38413-8.3.1.2-031" "REQ-38413-8.3.1.2-050" "REQ-38413-8.3.1.2-060"
-  "REQ-38413-8.3.1.2-061" "REQ-38413-8.3.1.2-063" "REQ-38413-8.3.1.2-064"
+  "REQ-38413-8.3.1.2-061" "REQ-38413-8.3.1.2-063"
   "REQ-38413-8.3.1.2-066" "REQ-38413-8.3.1.2-068" "REQ-38413-8.3.1.2-069"
   "REQ-38413-8.3.1.4-005" "REQ-38413-8.3.1.4-006"]
 def icsAccept (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat) : GnbState × List GnbOut :=
@@ -217,7 +217,7 @@ def recvIcs (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   | _, _ => (s, [], [.inr (.protocolError (.protocol .semanticError))])
 
 /-- The result of the setup of the UE context and PDU session resources. -/
-@[req "REQ-38413-8.3.1.2-007" "REQ-38413-8.3.1.2-008" "REQ-38413-8.3.1.3-001"
+@[req "REQ-38413-8.3.1.2-008" "REQ-38413-8.3.1.3-001"
   "REQ-38413-8.3.1.3-002"]
 def icsResultStep (cfg : GnbCfg) (s : GnbState) (r : IcsResult) : GRes :=
   match s.ics, s.amfId, s.ranId with

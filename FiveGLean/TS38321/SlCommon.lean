@@ -128,12 +128,18 @@ SL-PRS transmission and the decoded subheader matches (unicast: DST and SRC
 fields match the UE's IDs; groupcast and broadcast: DST matches a destination
 Layer-2 ID). -/
 @[req "REQ-38321-5.22.2.2.2-004" "REQ-38321-5.22.2.2.2-005"]
-def slPrsSharedRx (own : SlOwnIds) (sci : SlSciRx) (sh : SlschSubheader) : Bool :=
+def slPrsSharedRx (sciIndicatesSlPrs : Bool) (own : SlOwnIds) (sci : SlSciRx)
+    (sh : SlschSubheader) : Bool :=
+  sciIndicatesSlPrs &&
   match sci.cast with
   | .unicast =>
     slAnyId own.src slDstMsb slL1Dst sh.dst sci.dstId
       && slAnyId own.dst slSrcMsb slL1Src sh.src sci.srcId
   | _ => slAnyId own.dst slDstMsb slL1Dst sh.dst sci.dstId
+
+/-- Without an SL-PRS transmission indicated by the SCI, no SL-PRS is received. -/
+theorem slPrsSharedRx_not_indicated (own : SlOwnIds) (sci : SlSciRx) (sh : SlschSubheader) :
+    slPrsSharedRx false own sci sh = false := rfl
 
 /-- A decoded SL-SCH TB is disassembled and demultiplexed as defined in clause 6.1.6: the SL-SCH
 subheader and the subPDUs of `PduSl.lean`. -/

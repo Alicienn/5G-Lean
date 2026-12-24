@@ -104,8 +104,10 @@ def destH : SlDest := { id := 9, chans := [⟨lC, 100, 50⟩, ⟨lA, 100, 50⟩]
 #guard slMustCarryData 12 true == true
 #guard slMustCarryData 11 true == false
 #guard SlItem.scchData.rank < SlItem.csiReportCe.rank
-#guard slPrsDecision 2 100 80 3 [⟨lA, 50, 0⟩] == (true, 100)
-#guard slPrsDecision 2 40 80 3 [⟨lA, 50, 0⟩] == (false, 80)
+#guard slPrsDecision 2 100 80 true (some 3) [⟨lA, 50, 0⟩] == some (true, 100)
+#guard slPrsDecision 2 100 80 false (some 3) [⟨lA, 50, 0⟩] == none
+#guard slPrsDecision 2 100 80 true none [⟨lA, 50, 0⟩] == none
+#guard slPrsDecision 2 40 80 true (some 3) [⟨lA, 50, 0⟩] == some (false, 80)
 
 /-! ## Counter, keep probability and reselection check -/
 
@@ -264,8 +266,11 @@ def tRes := slTxGrant tEnt tG tCh
 #guard slMayTransmit { noUlConflict := false, cannotSimultaneous := true, ulThres := some 3, ulHighestPriority := 5,
                        slThres := some 4, slPriority := 2, ulMsg3OrPrioritized := true } == false
 
-#guard slPucchAck { taStopped := true } == .none
-#guard slPucchAck { ignoredNotActive := true } == .positive
+#guard slPucchAck { cellTagStopped := true } == .none
+#guard slPucchAck { twoTags := true, cellTagStopped := true } == .fromPsfch
+#guard slPucchAck { twoTags := true, tciTagStopped := true } == .none
+#guard slPucchAck { initialTxNotActive := true, grantIgnored := true } == .positive
+#guard slPucchAck { initialTxNotActive := true } == .fromPsfch
 #guard slPucchAck { pduObtained := false } == .positive
 #guard slPucchAck { lastNotPrioritized := true } == .negative
 #guard slPucchAck { feedbackDisabled := true, nextRetxRequired := false } == .positive
@@ -284,7 +289,8 @@ def dtx1 := (slDtxOccasion 2 dtx0 1 true).1
 #guard (slDtxOccasion 2 [(1, 1)] 1 true).2 == [.rlf]
 #guard (slDtxOccasion 2 [(1, 0)] 1 true).2 == []
 
-#guard slPrsTxInfo .bits12 0x123456 0xABCDEF .unicast 3 9 == { dstId := 0xABCDEF, srcId := 0x456, cast := .unicast, priority := 3, resourceId := 9 }
+#guard slPrsTxInfo true .bits12 0x123456 0xABCDEF .unicast 3 9 == some { dstId := 0xABCDEF, srcId := 0x456, cast := .unicast, priority := 3, resourceId := 9 }
+#guard slPrsTxInfo false .bits12 0x123456 0xABCDEF .unicast 3 9 == none
 #guard (slPrsTx true false true (some 2)).2 == some 1
 #guard (slPrsTx true false false (some 2)).2 == some 2        -- not the last transmission
 #guard (slPrsTx true false true (some 2)).1 == [.transmitSci, .generateTransmission]
@@ -331,9 +337,10 @@ def rrDec : SlRxEntity := { procs := [rDec.proc, {}], lastNdi := [(k1, true)] }
 /-! ## SL-BSR, SL-CSI and one-shot reports -/
 
 def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayTicks := 4 }).toMachine .canonical
-#guard slBsrRegularTrigger 2 [3, 5] == true
-#guard slBsrRegularTrigger 4 [3, 5] == false
-#guard slBsrRegularTrigger 4 [] == true
+#guard slBsrRegularTrigger false 2 [3, 5] == false
+#guard slBsrRegularTrigger true 2 [3, 5] == true
+#guard slBsrRegularTrigger true 4 [3, 5] == false
+#guard slBsrRegularTrigger true 4 [] == true
 -- Regular SL-BSR without UL resources triggers an SR; with resources it is generated and the timers start.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false)]).2
@@ -362,8 +369,9 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slBsrFormat false false true false 60 80 50 == .truncated
 #guard slBsrFormat false true true true 40 80 50 == .truncatedPrioritized
 #guard slBsrFormat false true false true 40 80 50 == .truncated
-#guard slPrioritizeLcgs (some 3) (some 4) 2 (some 5) == true
-#guard slPrioritizeLcgs (some 3) (some 4) 2 none == false
+#guard slPrioritizeLcgs .regular (some 3) (some 4) 2 (some 5) == true
+#guard slPrioritizeLcgs .padding (some 3) (some 4) 2 (some 5) == false
+#guard slPrioritizeLcgs .periodic (some 3) (some 4) 2 none == false
 #guard slTruncatedLcgs [1, 2, 3] 7 == [1, 2]
 #guard slTruncatedLcgs [1, 2, 3] 3 == []
 #guard slBsrFormat true false false false 90 80 50 == .allLcgs
@@ -476,13 +484,23 @@ def drxO := (SlDrxMachine { onDurationTicks := 4, inactivityTicks := 6, retxTick
 #guard slActiveTime Timers.empty { csiPending := true } == true
 #guard slActiveTime Timers.empty { announcedPeriodic := true } == true
 #guard slActiveTime Timers.empty {} == false
-#guard slRttStart .unicastOccasionsNotSent == .afterLastOccasion
-#guard slRttStart .groupNegOnlyPositive == .afterPsfchResource
-#guard slRttStart .disabledRetxScheduled == .afterPssch
-#guard slRttNoPsfch == (0, .afterPssch)
-#guard slRttValue true 10 20 == 10
-#guard slRttValue false 10 20 == 20
-#guard slRttFromSci 15 10 == 5
+-- HARQ feedback enabled, unicast, occasions configured, not sent: after the last occasion.
+#guard slRttStart true true .unicast false true false false false == some .afterLastOccasion
+-- Groupcast negative-only, positive acknowledgement: after the PSFCH resource.
+#guard slRttStart true true .groupcast true false true false false == some .afterPsfchResource
+-- Feedback disabled with retransmissions scheduled, or no PSFCH: after the PSSCH.
+#guard slRttStart true false .unicast false false false false true == some .afterPssch
+#guard slRttStart false true .unicast false false false true false == some .afterPssch
+#guard slRttStart true true .broadcast false false false true false == none
+def rttT : SlRttTimers := { unicast1 := 1, groupcast1 := 2, unicast2 := 3, groupcast2 := 4 }
+#guard slRttDuration rttT .unicast (some 15) 10 true true == some 5
+#guard slRttDuration rttT .unicast none 10 true true == some 1
+#guard slRttDuration rttT .groupcast none 10 true true == some 2
+#guard slRttDuration rttT .unicast none 10 true false == some 3
+#guard slRttDuration rttT .groupcast none 10 true false == some 4
+#guard slRttDuration rttT .groupcast none 10 false true == some 0
+#guard slSelectInactivityTimer .groupcast [10, 30] none false == some 30
+#guard slSelectInactivityTimer .broadcast [10, 30] none false == none
 #guard uuSlRttStart true false == .afterPucchResource
 #guard uuSlRttStart false false == .afterPdcchOccasion
 #guard uuSlOnRttExpiry false false true == true

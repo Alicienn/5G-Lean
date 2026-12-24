@@ -106,8 +106,8 @@ theorem amfMappedEps_ul (kdf : Bytes → NasCount → Bytes) (c : SecCtx) :
 theorem amfMappedEps_dl (kdf : Bytes → NasCount → Bytes) (c : SecCtx) :
     (amfMappedEps kdf c).2.2 = c.tx.next := rfl
 
-theorem nullAllowed_needs_emergency (a b c : Bool) :
-    nullAllowed a b c (.initialRegistration false) = false := by
+theorem nullAllowed_needs_emergency (a b c d : Bool) :
+    nullAllowed a b c d (.initialRegistration false) = false := by
   simp [nullAllowed]
 
 theorem setEpsAlgs_keeps (s i : Bool) (c : SecCtx) : setEpsAlgs s i c none none = c := by
