@@ -2444,7 +2444,6 @@ def checkLciScopeAndSnssai (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true
     else []
   eNfInst ++ eSnssai
 
-@[req "REQ-29500-5.2.3.2.10-002"]
 def checkLciEntry (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eMetric := if e.loadMetric ≤ 100 then [] else ["Load-Metric must be 0..100"]
   let eScope := if e.scope.validForLci then [] else ["invalid Load Control Scope"]
@@ -2695,7 +2694,6 @@ def parseNrfUriHeader (s : String) : Option (List NrfUriParam) :=
   | some [] => none
   | other => other
 
-@[req "REQ-29500-5.2.3.2.12-004"]
 def checkNrfUriHeader (params : List NrfUriParam) : List String :=
   let hasOauth2Uri := params.any (fun p => match p with | .nnrfOauth2 _ => true | _ => false)
   let needsOauth2 := params.any (fun p =>
@@ -2708,6 +2706,16 @@ def checkNrfUriHeader (params : List NrfUriParam) : List String :=
   let eOauth2 := if needsOauth2 && !hasOauth2Uri then
     ["oauth2-requested-services requires nnrf-oauth2 URI"] else []
   eUris ++ eOauth2
+
+/-- The URI used to request an access token for the NRF services: the `nnrf-oauth2` one. It has
+to be present when OAuth2 authorization is required for accessing those services. -/
+@[req "REQ-29500-5.2.3.2.12-004"]
+def nrfTokenRequestUri (oauth2Required : Bool) (params : List NrfUriParam) :
+    Except String (Option String) :=
+  match params.findSome? (fun p => match p with | .nnrfOauth2 u => some u | _ => none) with
+  | some u => .ok (some u)
+  | none =>
+    if oauth2Required then .error "OAuth2 is required but nnrf-oauth2 is absent" else .ok none
 
 theorem NrfUriParam.parse_print_disc (u : String) (hu : isSimpleUri u = true) :
     NrfUriParam.parse (NrfUriParam.print (.nnrfDisc u)) = some (.nnrfDisc u) := by
