@@ -145,7 +145,8 @@ inductive SrInput where
 inductive SrOutput where
   | signalSr
   | deprioritizedSr
-  | initiateRandomAccess
+  /-- Initiate a Random Access procedure on the SpCell. -/
+  | initiateRandomAccessOnSpCell
   /-- Cancel all pending SRs, those of the other SR configurations included. -/
   | cancelAllSrs
   | releasePucch
@@ -182,7 +183,7 @@ def srFallbackStep (cfg : SrConfig) (s : SrState)
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if !rachLessHoConfigured && !rachLessLtmOngoing then
     ({ s with pendingSrs := [] }, [],
-      srFallbackReleases s.counter cfg.transMax ++ [.initiateRandomAccess, .cancelAllSrs])
+      srFallbackReleases s.counter cfg.transMax ++ [.initiateRandomAccessOnSpCell, .cancelAllSrs])
   else (s, [], srFallbackReleases s.counter cfg.transMax)
 
 /-- Output produced when an SR transmission occasion is de-prioritized. -/
@@ -239,7 +240,7 @@ theorem srOccasion_random_access (cfg : SrConfig) (s : SrState) (o : SrOccasion)
     (hp : s.pending = true) (hg : o.overlapsGap = false) (hr : o.prioritized = true)
     (hc : ¬ s.counter < cfg.transMax) (h1 : o.rachLessHoConfigured = false)
     (h2 : o.rachLessLtmOngoing = false) :
-    SrOutput.initiateRandomAccess ∈ (srOccasion cfg false s o).2.2 ∧
+    SrOutput.initiateRandomAccessOnSpCell ∈ (srOccasion cfg false s o).2.2 ∧
       SrOutput.cancelAllSrs ∈ (srOccasion cfg false s o).2.2 ∧
       (srOccasion cfg false s o).1.pending = false := by
   have hne : s.pendingSrs ≠ [] := by simpa [SrState.pending] using hp
@@ -312,6 +313,10 @@ inductive SrRaStopTrigger where
 /-- Conditions evaluated when deciding whether an ongoing Random Access
 procedure started by a pending SR without valid PUCCH resources may stop. -/
 structure SrRaStopFacts where
+  /-- A Random Access procedure is ongoing. -/
+  raOngoing : Bool := false
+  /-- The pending SR that initiated it has no valid PUCCH resource configured. -/
+  srWithoutValidPucch : Bool := false
   /-- MAC PDU transmitted using a UL grant other than RAR or MSGA payload grant. -/
   nonRarNonMsgaUlGrant : Bool := false
   /-- Ongoing RA was initiated prior to the (UL or SL) MAC PDU assembly. -/
@@ -361,13 +366,13 @@ structure SrRaStopFacts where
 /-- Stopping condition for RA started by a pending SR for BSR (5.4.4). -/
 @[req "REQ-38321-5.4.4-027" "REQ-38321-5.4.4-028" "REQ-38321-5.4.4-029"]
 def mayStopRaForBsr (f : SrRaStopFacts) : Bool :=
-  f.raInitiatedPriorToAssembly
+  f.raOngoing && f.srWithoutValidPucch && f.raInitiatedPriorToAssembly
     && ((f.nonRarNonMsgaUlGrant && f.hasBsrCeCoveringLast) || f.ulGrantsFitAllData)
 
 /-- Stopping condition for RA started by a pending SR for SL-BSR (5.4.4). -/
 @[req "REQ-38321-5.4.4-030" "REQ-38321-5.4.4-031" "REQ-38321-5.4.4-032"]
 def mayStopRaForSlBsr (f : SrRaStopFacts) : Bool :=
-  f.raInitiatedPriorToAssembly
+  f.raOngoing && f.srWithoutValidPucch && f.raInitiatedPriorToAssembly
     && ((f.nonRarNonMsgaUlGrant && f.hasSlBsrCeCoveringLast) || f.slGrantsFitAllData)
 
 /-- A Random Access procedure started by a pending SR for SL-CSI reporting or for the SL-DRX
@@ -375,6 +380,7 @@ command indication may be stopped when the SL grant can accommodate the MAC CE o
 indication; this rule is for these two triggers only. -/
 @[req "REQ-38321-5.4.4-033" "REQ-38321-5.4.4-034" "REQ-38321-5.4.4-035" "REQ-38321-5.4.4-036"]
 def mayStopRaForSlReport (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :=
+  f.raOngoing && f.srWithoutValidPucch &&
   match trig with
   | .slCsi => f.slGrantFitsCsiCe
   | .slDrxCommand => f.slGrantFitsDrxCommand
@@ -383,7 +389,9 @@ def mayStopRaForSlReport (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :=
 /-- Stopping condition for RA started by a pending SR for BFR of an SCell (5.4.4). -/
 @[req "REQ-38321-5.4.4-037" "REQ-38321-5.4.4-038" "REQ-38321-5.4.4-039"]
 def mayStopRaForBfrScell (f : SrRaStopFacts) : Bool :=
-  (f.nonRarNonMsgaUlGrant && f.hasBfrCeForScell) || (f.scellDeactivated && f.allScellBfrsCancelled)
+  f.raOngoing && f.srWithoutValidPucch
+    && ((f.nonRarNonMsgaUlGrant && f.hasBfrCeForScell)
+      || (f.scellDeactivated && f.allScellBfrsCancelled))
 
 /-- Stopping condition for RA started by a pending SR for BFR of a BFD-RS set (5.4.4). -/
 @[req "REQ-38321-5.4.4-040" "REQ-38321-5.4.4-041"]
@@ -440,8 +448,8 @@ def mayStopRandomAccessFor (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :
   | .l1Report => mayStopRaForL1Report f
 
 /-- Triggering an SR when no other SR is pending resets `SR_COUNTER` to 0 and
-marks the SR pending until cancelled. -/
-@[req "REQ-38321-5.4.4-005" "REQ-38321-5.4.4-006"]
+marks the SR pending. -/
+@[req "REQ-38321-5.4.4-005"]
 def srTriggerStep (s : SrState) (t : Option SrTrigger) : SrState :=
   if !s.pending then { counter := 0, pendingSrs := [t] }
   else if t ∈ s.pendingSrs then s
@@ -454,7 +462,7 @@ SpCell and cancel the pending SR. -/
 def srNoValidPucchStep (s : SrState) (valid rachLessHoConfigured rachLessLtmOngoing : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if s.pending && !valid && !rachLessLtmOngoing && !rachLessHoConfigured then
-    ({ s with pendingSrs := [] }, [], [.initiateRandomAccess])
+    ({ s with pendingSrs := [] }, [], [.initiateRandomAccessOnSpCell])
   else (s, [], [])
 
 /-- The event cancels this pending SR (never one whose trigger is not known). -/
@@ -512,6 +520,72 @@ def SrMachine (cfg : SrConfig) : TimedMachine SrState SrInput SrOutput SrTimer w
 theorem srHandle_check_eq (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState)
     (valid ho ltm : Bool) :
     srHandle cfg ctx s (.input (.check valid ho ltm)) = srNoValidPucchStep s valid ho ltm := rfl
+
+/-- A triggered SR is pending, and a pending SR stops being pending only when it is cancelled:
+by a cancellation input, by a cancellation event of its trigger, or together with the initiation
+of a Random Access procedure. -/
+@[req "REQ-38321-5.4.4-006"]
+theorem sr_pending_until_cancelled (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState)
+    (t : SrTrigger) :
+    some t ∈ (srHandle cfg ctx s (.input (.triggerBy t))).1.pendingSrs ∧
+      ∀ (x : Option SrTrigger) (e : TEvent SrInput SrTimer), x ∈ s.pendingSrs →
+        x ∉ (srHandle cfg ctx s e).1.pendingSrs →
+          e = .input .cancel ∨ (∃ c, e = .input (.cancelEvent c) ∧ srCancels c x = true) ∨
+            SrOutput.initiateRandomAccessOnSpCell ∈ (srHandle cfg ctx s e).2.2 := by
+  refine ⟨?_, fun x e hx hn => ?_⟩
+  · simp only [srHandle, srTriggerStep]
+    split
+    · simp
+    · split
+      · assumption
+      · simp
+  · have hp : s.pending = true := by
+      cases h : s.pendingSrs <;> simp_all [SrState.pending]
+    have keep : ∀ t' : Option SrTrigger, x ∈ (srTriggerStep s t').pendingSrs := by
+      intro t'
+      unfold srTriggerStep
+      rw [hp]
+      simp only [Bool.not_true, Bool.false_eq_true, ite_false]
+      split
+      · exact hx
+      · exact List.mem_append_left _ hx
+    cases e with
+    | expiry t' => exact absurd hx hn
+    | input i =>
+      cases i with
+      | trigger => exact absurd (keep none) hn
+      | triggerBy t' => exact absurd (keep (some t')) hn
+      | cancel => exact Or.inl rfl
+      | cancelEvent c =>
+        refine Or.inr (Or.inl ⟨c, rfl, ?_⟩)
+        simp only [srHandle, srCancelEventStep] at hn
+        split at hn
+        · simp only [List.mem_filter, hx, true_and, Bool.not_eq_true, Bool.not_eq_false'] at hn
+          exact hn
+        · exact absurd hx hn
+      | check valid ho ltm =>
+        refine Or.inr (Or.inr ?_)
+        simp only [srHandle, srNoValidPucchStep] at hn ⊢
+        split at hn
+        · next h => simp [h]
+        · exact absurd hx hn
+      | occasion o =>
+        refine Or.inr (Or.inr ?_)
+        simp only [srHandle, srOccasion] at hn ⊢
+        split at hn
+        · exact absurd hx hn
+        · split at hn
+          · exact absurd hx hn
+          · split at hn
+            · unfold srSignalStep at hn
+              split at hn
+              · exact absurd hx hn
+              · split at hn <;> exact absurd hx hn
+            · next h1 h2 h3 =>
+              unfold srFallbackStep at hn
+              split at hn
+              · next h4 => simp [h1, h2, h3, srFallbackStep, h4]
+              · exact absurd hx hn
 
 /-- Executable SR machine for a given order of simultaneous expiries. -/
 def SrMachine.exec (cfg : SrConfig) (ord : ExpiryOrder SrTimer := .canonical) :=

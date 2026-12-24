@@ -88,10 +88,11 @@ def lcpMI := LcpMachine [chInf, { chA with priority := 4 }]
 def chAdj : LcpChannel :=
   { id := 5, priority := 9, additionalPriority := some 0, priorityAdjustmentThreshold := some 20,
     pbr := .finite 10, bsd := 10 }
-#guard (isPriorityAdjustable chAdj 99 10 == true)
-#guard (isPriorityAdjustable chAdj 99 30 == false)
-#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } 10 99 == true)
-#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } 30 10 == false)
+#guard (isPriorityAdjustable chAdj true 99 10 == true)
+#guard (isPriorityAdjustable chAdj true 99 30 == false)
+#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } true 10 99 == true)
+#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } true 30 10 == false)
+#guard (isPriorityAdjustable chAdj false 99 10 == false)
 def lcpMAdj := LcpMachine [chA, chAdj]
 #guard (lcpMAdj.run lcpMAdj.init
     (List.replicate 5 .tick ++ [.grant 54 2 g0 [(1, 1000, 0), (5, 1000, 50)]])).2
@@ -100,7 +101,7 @@ def lcpMAdj := LcpMachine [chA, chAdj]
 -- MAC CE order.
 #guard (UlItem.cRntiCeOrUlCcchData.rank < UlItem.bsrCeNotPadding.rank)
 #guard (UlItem.paddingBsrCe.rank > UlItem.dataAnyLogicalChannelExceptUlCcch.rank)
-#guard (UlItem.phrCe.beatsSidelink == true)
+#guard (UlItem.phrCe.versusNrSidelink == .prioritizedOverNrSidelink)
 
 /-! ## Scheduling request -/
 
@@ -114,15 +115,18 @@ def occ : TInput SrInput := .input (.occasion {})
 -- After 3 ticks the next occasion signals again (SR_COUNTER = 2), then fallback.
 #guard (sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ, .tick, .tick, .tick, occ]).2
   == [.signalSr, .signalSr, .releasePucch, .releaseSrs, .clearGrantsAndAssignments,
-      .clearSpCsiResources, .initiateRandomAccess, .cancelAllSrs]
+      .clearSpCsiResources, .initiateRandomAccessOnSpCell, .cancelAllSrs]
 #guard ((sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ]).1.st.counter == 2)
 -- No valid PUCCH resource: Random Access right away.
-#guard (sr.run sr.init [.input .trigger, .input (.check false false false)]).2 == [.initiateRandomAccess]
+#guard (sr.run sr.init [.input .trigger, .input (.check false false false)]).2 == [.initiateRandomAccessOnSpCell]
 #guard (sr.run sr.init [.input .trigger, .input (.check false true false)]).2 == []
 #guard (sr.run sr.init [.input .trigger, .input (.check false false true)]).2 == []
 #guard !mayStopRaForBsr { ulGrantsFitAllData := true }
-#guard mayStopRaForBsr { ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true }
-#guard mayStopRandomAccessFor .slCsi { slGrantFitsCsiCe := true }
+def raStop : SrRaStopFacts := { raOngoing := true, srWithoutValidPucch := true }
+#guard mayStopRaForBsr { raStop with ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true }
+#guard !mayStopRaForBsr
+  { raStop with ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true, raOngoing := false }
+#guard mayStopRandomAccessFor .slCsi { raStop with slGrantFitsCsiCe := true }
 #guard mayStopRandomAccessFor .posGapRequest { posGapCeCancelled := true }
 -- Cancellation stops the procedure.
 #guard (sr.run sr.init [.input .trigger, .input .cancel, occ]).2 == []
@@ -461,10 +465,10 @@ def gRar : UlGrantIn := { addr := .rar, harq := 0, msg3Pdu := true, msgaPdu := t
 #guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true } false == some .msg3Buffer)
 -- A fallbackRAR (not a MAC RAR) gets the Msg3 PDU as is, whatever the size and completion.
 #guard (pduSource hcfg { gRar with msgaPdu := false, fallbackRar := true, grantSizeMismatch := true, raCompleted := true } false == some .msg3Buffer)
-#guard !(includeMsg3SubPdus { gRar with fallbackRar := true, grantSizeMismatch := true, raCompleted := true })
-#guard (includeMsg3SubPdus { gRar with grantSizeMismatch := true, raCompleted := true })
+#guard (includeMsg3SubPdus { gRar with fallbackRar := true, grantSizeMismatch := true, raCompleted := true }) == none
+#guard (includeMsg3SubPdus { gRar with grantSizeMismatch := true, raCompleted := true }).isSome
 -- The indication does not depend on the Multiplexing and Assembly entity having a PDU.
-#guard (includeMsg3SubPdus { gRar with muxPdu := false, grantSizeMismatch := true, raCompleted := true })
+#guard (includeMsg3SubPdus { gRar with muxPdu := false, grantSizeMismatch := true, raCompleted := true }).isSome
 -- A C-RNTI grant takes the Msg3 buffer only after a beam failure recovery Random Access.
 #guard (pduSource hcfg { gC false with msg3Pdu := true } false == some .muxAssembly)
 #guard (pduSource hcfg { gC false with msg3Pdu := true, bfrRaCompleted := true } false == some .msg3Buffer)
