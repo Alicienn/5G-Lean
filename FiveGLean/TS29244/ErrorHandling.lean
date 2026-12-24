@@ -163,9 +163,13 @@ theorem receive_rejection (p : Parsed) (hh : p.headerComplete = true)
     (he : p.expected = true) (hr : p.rejectionCause = true) (hq : p.isRequest = false) :
     receive p = .process := by simp [receive, hh, hv, hl, hk, he, hr, hq]
 
-/-- Receiving a Mandatory IE missing response notifies the upper layer. -/
+/-- Receiving a response: one that passes the checks and carries the cause "Mandatory IE
+missing" is also told to the upper layer. -/
 @[req "REQ-29244-7.6.6-003"]
-def notifyUpperLayer (cause : ErrorCause) : Bool := cause == .mandatoryIeMissing
+def receiveResponse (p : Parsed) (cause : Option ErrorCause) : Action :=
+  if receive p = .process ∧ p.isRequest = false ∧ cause = some .mandatoryIeMissing then
+    .stopRetransmitAndNotify
+  else receive p
 
 /-- Value classes of an IE value. -/
 inductive ValueClass where
@@ -302,10 +306,13 @@ theorem response_incorrect_logged (p : Parsed) (t : Nat)
 
 /-! ## Presence of information elements (clause 7.2.3) -/
 
-/-- Contents of an error response: a rejection at message level carries only the
-Cause plus Node ID, Offending IE, load, overload and Failed Rule ID. -/
+/-- Contents of a response: when the cause rejects the request (64 and above), only the Cause,
+the Node ID and the Offending IE, and in session related messages also Load Control, Overload
+Control and Failed Rule ID. -/
 @[req "REQ-29244-7.2.3.2-020"]
-def rejectionIeAllowed (ieType : Nat) : Bool := [19, 60, 40, 51, 54, 114].contains ieType
+def responseIeAllowed (cause : Nat) (sessionRelated : Bool) (ieType : Nat) : Bool :=
+  decide (cause < 64) || [19, 60, 40].contains ieType ||
+    (sessionRelated && [51, 54, 114].contains ieType)
 
 /-- A grouped IE whose own Cause reports failure may omit its other IEs. -/
 def groupedOthersOptional (groupAccepted : Bool) : Bool := !groupAccepted
@@ -319,10 +326,6 @@ def conditionalEnforced (conditionMet critical : Bool) : Bool := conditionMet &&
 
 /-- Grouped IE types of the same content but different purposes are distinct. -/
 def groupedPurposesDistinct (types : List Nat) : Bool := decide types.Nodup
-
-/-- The SEID identifies one session endpoint in the receiving entity. -/
-@[req "REQ-29244-7.2.2.4.1-020"]
-def seidIdentifies (sessions : List Nat) (seid : Nat) : Bool := sessions.count seid == 1
 
 /-- Octets are sent in network order, most significant first. -/
 def networkOrder (hi lo : UInt8) : List UInt8 := [hi, lo]

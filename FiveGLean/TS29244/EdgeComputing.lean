@@ -277,15 +277,18 @@ def reaches (t : Option Nat) (v : Option Nat) : Bool :=
   | some a, some b => decide (a ≤ b)
   | _, _ => false
 
-/-- Immediate and periodic reports are sent as soon as measured or each period;
-event triggered ones when a threshold is reached. -/
+/-- A measurement reaches one of the thresholds of an event triggered control. -/
+def exceeds (mn mx av : Option Nat) (d : Delay) : Bool :=
+  reaches mn d.minimum || reaches mx d.maximum || reaches av (some d.average)
+
+/-- Immediate reports are sent as soon as measured, periodic ones when the measurement period
+has passed since the last report, event triggered ones when a threshold is reached. -/
 @[req "REQ-29244-5.33.8.3-004" "REQ-29244-5.33.8.3-005" "REQ-29244-5.33.8.3-006"]
-def due (c : Control) (periodElapsed : Bool) (d : Delay) : Bool :=
+def due (c : Control) (sinceLast : Nat) (d : Delay) : Bool :=
   c.immediate ||
     match c.mode with
-    | some (.periodic _) => periodElapsed
-    | some (.eventTriggered mn mx av _) =>
-      reaches mn d.minimum || reaches mx d.maximum || reaches av (some d.average)
+    | some (.periodic period) => decide (period ≤ sinceLast)
+    | some (.eventTriggered mn mx av _) => exceeds mn mx av d
     | none => false
 
 /-- Held back during the waiting time: the most recent result is sent when it
@@ -295,21 +298,33 @@ structure Wait where
   pending : Option Delay := none
   deriving DecidableEq, Repr
 
-/-- A measurement reaching a threshold: sent now, or kept as the latest. -/
+/-- A measurement of an event triggered control that reaches a threshold is sent, unless the
+minimum wait time is running: it is then kept as the latest one. Reporting goes on after each
+waiting time. -/
 @[req "REQ-29244-5.33.8.3-009"]
-def onReached (now wait : Nat) (w : Wait) (d : Delay) : Wait × Option Delay :=
-  if w.until_ ≤ now then (⟨now + wait, none⟩, some d) else ({ w with pending := some d }, none)
+def onMeasurement (c : Control) (now : Nat) (w : Wait) (d : Delay) : Wait × Option Delay :=
+  match c.mode with
+  | some (.eventTriggered mn mx av minWait) =>
+    if !exceeds mn mx av d then (w, none)
+    else if w.until_ ≤ now then (⟨now + minWait, none⟩, some d)
+    else ({ w with pending := some d }, none)
+  | _ => (w, none)
 
 /-- At the end of the wait the latest pending measurement is sent. -/
-@[req "REQ-29244-5.33.8.3-008"]
 def onWaitEnd (now wait : Nat) (w : Wait) : Wait × Option Delay :=
   match w.pending with
   | some d => if w.until_ ≤ now then (⟨now + wait, none⟩, some d) else (w, none)
   | none => (w, none)
 
-theorem onReached_holds (now wt : Nat) (w : Wait) (d : Delay) (h : now < w.until_) :
-    onReached now wt w d = ({ w with pending := some d }, none) := by
-  simp [onReached, Nat.not_le.2 h]
+/-- A measurement that reaches a threshold during the minimum wait time is sent as soon as the
+waiting time is over. -/
+@[req "REQ-29244-5.33.8.3-008"]
+theorem sent_after_wait (c : Control) (now minWait : Nat) (w : Wait) (d : Delay)
+    (mn mx av : Option Nat) (hm : c.mode = some (.eventTriggered mn mx av minWait))
+    (he : exceeds mn mx av d = true) (hw : now < w.until_) :
+    onWaitEnd w.until_ minWait (onMeasurement c now w d).1 =
+      (⟨w.until_ + minWait, none⟩, some d) := by
+  simp [onMeasurement, onWaitEnd, hm, he, Nat.not_le.2 hw]
 
 /-- After a failure the UPF retries with a growing period until told to stop;
 success reports again. -/

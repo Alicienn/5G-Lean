@@ -1312,6 +1312,14 @@ theorem run_inv (events : List N4Event) (p : N4Pair) (h : N4Inv p) :
   | nil => exact h
   | cons e es ih => exact ih _ (step_inv p e h)
 
+/-- Whatever procedures run, a SEID identifies one session endpoint, in the CP function and in
+the UP function. -/
+@[req "REQ-29244-7.2.2.4.1-020"]
+theorem seid_identifies_endpoint (p : N4Pair) (h : N4Inv p) (events : List N4Event) :
+    ((events.foldl N4Pair.step p).cp.sessions.map Prod.fst).Nodup ∧
+      ((events.foldl N4Pair.step p).up.sessions.map Prod.fst).Nodup :=
+  ⟨(run_inv events p h).cp_nodup, (run_inv events p h).up_nodup⟩
+
 /-- Two functions with no association and no session satisfy the invariant. -/
 theorem initial_inv (cp up : SessionProcState) (hcpa : cp.associations = [])
     (hupa : up.associations = []) (hcps : cp.sessions = []) (hups : up.sessions = [])

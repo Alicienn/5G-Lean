@@ -30,7 +30,6 @@ structure TagFilter where
   deriving DecidableEq, Repr
 
 /-- Only the specified tag fields are compared. -/
-@[req "REQ-29244-5.13.1-021" "REQ-29244-5.13.1-022"]
 def TagFilter.matches (f : TagFilter) (t : VlanTag) : Bool :=
   f.vid.all (· == t.vid) && f.pcp.all (· == t.pcp) && f.dei.all (· == t.dei)
 
@@ -62,6 +61,23 @@ structure Filter where
 def Filter.matches (f : Filter) (p : Frame) : Bool :=
   f.src.all (· == p.src) && f.dst.all (· == p.dst) && f.etherType.all (· == p.etherType) &&
     f.cTag.all (fun t => p.cTag.any t.matches) && f.sTag.all (fun t => p.sTag.any t.matches)
+
+/-- A filter with C-TAG and S-TAG conditions only: a frame matches it if it has each of these
+tags, with the values of the specified fields, whatever the other fields. -/
+@[req "REQ-29244-5.13.1-021"]
+theorem Filter.tags_matches (c s : Option TagFilter) (p : Frame) :
+    ({ cTag := c, sTag := s } : Filter).matches p = true ↔
+      c.all (fun f => p.cTag.any f.matches) = true ∧
+        s.all (fun f => p.sTag.any f.matches) = true := by
+  simp [Filter.matches]
+
+/-- A frame with a C-TAG of the specified PCP value matches a filter whose C-TAG specifies only
+the PCP field, whatever its VID and DEI. -/
+@[req "REQ-29244-5.13.1-022"]
+theorem Filter.pcp_matches (pcp vid dei src dst etherType : Nat) (sTag : Option VlanTag) :
+    ({ cTag := some { pcp := some pcp } } : Filter).matches
+      { src, dst, etherType, cTag := some ⟨vid, pcp, dei⟩, sTag } = true := by
+  simp [Filter.matches, TagFilter.matches]
 
 /-- The unconstrained filter matches every frame. -/
 theorem Filter.any_matches (p : Frame) : ({} : Filter).matches p = true := rfl
@@ -117,9 +133,16 @@ def redirectedToSmf (arpPdr ndPdr : Bool) (p : Frame) (nextHeader icmpType : Nat
   (arpPdr && p.etherType == etherTypeArp) || (ndPdr && isNeighbourSolicitation p nextHeader icmpType)
 
 /-- Provisioning for local answering: the same PDRs with the ARP or INS bit. -/
-@[req "REQ-29244-5.13.3-004"]
 def answeredByUpf (arpBit insBit : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=
   (arpBit && p.etherType == etherTypeArp) || (insBit && isNeighbourSolicitation p nextHeader icmpType)
+
+/-- In that case the UPF answers from its local cache, which maps IP addresses to the MAC
+addresses of the UE and of the devices behind it (TS 23.501 clause 5.6.10.2). The answer is the
+MAC address of the requested IP address, for requests received in either direction. -/
+@[req "REQ-29244-5.13.3-004"]
+def upfReply (arpBit insBit : Bool) (cache : List (Nat × Nat)) (p : Frame)
+    (nextHeader icmpType target : Nat) : Option Nat :=
+  if answeredByUpf arpBit insBit p nextHeader icmpType then cache.lookup target else none
 
 /-! ## Filter direction (5.13.3A, 5.13.4) -/
 
@@ -134,18 +157,47 @@ theorem Filter.applied_involutive (f : Filter) : (f.applied true).applied true =
 abbrev Store := List (Nat × Filter)
 
 /-- The first provisioning carries the BIDE flag, the definition and a new identifier. -/
-@[req "REQ-29244-5.13.4-001"]
 def Store.define (s : Store) (bide : Bool) (id : Nat) (f : Filter) : Option Store :=
   if bide && !(s.map (·.1)).contains id then some ((id, f) :: s) else none
 
 /-- A later PDR of the other direction names the filter only. -/
-@[req "REQ-29244-5.13.4-003"]
 def Store.lookup (s : Store) (id : Nat) : Option Filter := (s.find? (·.1 == id)).map (·.2)
 
-/-- A modification reaches all PDRs using the filter. -/
-@[req "REQ-29244-5.13.4-005"]
+/-- A modification replaces the definition of the filter. -/
 def Store.modify (s : Store) (id : Nat) (f : Filter) : Store :=
   s.map fun x => if x.1 == id then (id, f) else x
+
+/-- The filter that a PDR naming an Ethernet Filter ID applies, according to its direction. -/
+def Store.filterOfPdr (s : Store) (id : Nat) (access : Bool) : Option Filter :=
+  (s.lookup id).map (Filter.applied access)
+
+/-- A filter provisioned once with BIDE serves the PDRs of both directions: a PDR names the
+identifier only, and applies the filter swapped for uplink and as provisioned for downlink. -/
+@[req "REQ-29244-5.13.4-001" "REQ-29244-5.13.4-003"]
+theorem Store.bidirectional (s s' : Store) (id : Nat) (f : Filter)
+    (h : s.define true id f = some s') :
+    s'.filterOfPdr id false = some f ∧ s'.filterOfPdr id true = some (f.applied true) := by
+  unfold Store.define at h
+  split at h
+  · cases h
+    simp [Store.filterOfPdr, Store.lookup, Filter.applied]
+  · cases h
+
+/-- A modification of a filter reaches every PDR that names its identifier. -/
+@[req "REQ-29244-5.13.4-005"]
+theorem Store.modify_reaches (s : Store) (id : Nat) (f g : Filter) (access : Bool)
+    (h : s.lookup id = some g) :
+    (s.modify id f).filterOfPdr id access = some (f.applied access) := by
+  have : (s.modify id f).lookup id = some f := by
+    induction s with
+    | nil => simp [Store.lookup] at h
+    | cons x xs ih =>
+      by_cases hx : x.1 = id
+      · simp [Store.lookup, Store.modify, hx]
+      · have h' : Store.lookup xs id = some g := by
+          simpa [Store.lookup, List.find?_cons, hx] using h
+        simpa [Store.lookup, Store.modify, List.find?_cons, hx] using ih h'
+  simp [Store.filterOfPdr, this]
 
 /-- Deleting one PDR keeps the filter for the others. -/
 @[req "REQ-29244-5.13.4-006"]
