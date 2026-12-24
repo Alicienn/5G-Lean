@@ -398,17 +398,17 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.36.3-001 | shall | Introduces the actions of the MAC entity (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-002 | shall | Indicate to upper layers (Conditional LTM execution). | `targetConfigId` |
 | REQ-38321-5.36.3-003 | shall | Acquire the Target Configuration ID (Conditional LTM execution). | `cltmTargetConfig` (an L3 event acquires the identifier only after the MAC reset of the switch) |
-| REQ-38321-5.36.3-004 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-005 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-006 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-007 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-008 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-009 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-010 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-011 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-012 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-013 | shall | Initiate Random Access (Conditional LTM execution). | `cltmDecide` |
-| REQ-38321-5.36.3-014 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |
+| REQ-38321-5.36.3-004 | shall | Select a resource (Conditional LTM execution). | `cltmDecide_l1_stored_oneTag` |
+| REQ-38321-5.36.3-005 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide_l1_stored_oneTag` |
+| REQ-38321-5.36.3-006 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_stored_oneTag` |
+| REQ-38321-5.36.3-007 | shall | Select a resource (Conditional LTM execution). | `cltmDecide_l1_stored_twoTags` |
+| REQ-38321-5.36.3-008 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide_l1_stored_twoTags` |
+| REQ-38321-5.36.3-009 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_stored_twoTags` |
+| REQ-38321-5.36.3-010 | shall | Select a resource (Conditional LTM execution). | `cltmDecide_l1_measured` |
+| REQ-38321-5.36.3-011 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide_l1_measured` |
+| REQ-38321-5.36.3-012 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_measured` |
+| REQ-38321-5.36.3-013 | shall | Initiate Random Access (Conditional LTM execution). | `cltmDecide_l1_ra` |
+| REQ-38321-5.36.3-014 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide_l1_ra` |
 
 ## States and transitions
 
