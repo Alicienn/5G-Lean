@@ -360,7 +360,7 @@ def deactivate (g : CellGroup.Group) : CellGroup.Group :=
 configuration procedure runs instead; otherwise the SCells and the SCG are
 released unless the message restores them, and the SCells are deactivated. -/
 def restore (c : Reception.Ctx) (m : Message) : Stage :=
-  if m.content.fullConfig then Reception.fullConfiguration
+  if m.content.fullConfig then Reception.fullConfiguration c m.content
   else
     Stage.then
       (fun d => if m.restoreMcgSCells then (d, [])
@@ -425,7 +425,8 @@ theorem app_configured (c : Reception.Ctx) (m : Reception.Message) (d : Config) 
     (h : m.appLayerMeasConfig = some allowed) :
     .appLayer (.perform "5.3.5.13d") ∈ (configureApp c m d).2 ∧
       (allowed = false → (configureApp c m d).1.app =
-        ReconfigContent.releaseNotAllowed (ReconfigContent.releaseOutsidePlmn c.rplmn d.app)) := by
+        ReconfigContent.releaseNotAllowed false
+          (ReconfigContent.releaseOutsidePlmn c.rplmn d.app)) := by
   refine ⟨?_, fun k => ?_⟩
   · simp [configureApp, h, Reception.when_, Reception.appLayer, ReconfigContent.appLayerFollowUp]
   · simp [configureApp, h, Reception.when_, Reception.appLayer, k]
@@ -433,7 +434,8 @@ theorem app_configured (c : Reception.Ctx) (m : Reception.Message) (d : Config) 
 /-- The remaining parts of the message, ending with the remote UE and sidelink
 configurations. -/
 @[req "REQ-38331-5.3.13.4-042" "REQ-38331-5.3.13.4-043"]
-def configureSidelink (m : Reception.Message) : Stage := Reception.sidelinkAndRelay m
+def configureSidelink (c : Reception.Ctx) (m : Reception.Message) : Stage :=
+  Reception.sidelinkAndRelay c m
 
 /-- The configuration of the message. -/
 def configure (c : Reception.Ctx) (m : Reception.Message) : Stage :=
@@ -443,7 +445,7 @@ def configure (c : Reception.Ctx) (m : Reception.Message) : Stage :=
   (configureEutraGapReporting m).then <|
   (releaseForeignApp c).then <|
   (configureApp c m).then <|
-  configureSidelink m
+  configureSidelink c m
 
 /-- The configuration after an accepted `RRCResume`: the bearers are resumed
 and then the measurement configuration of the message is applied. -/
@@ -510,7 +512,7 @@ theorem restore_scg (c : Reception.Ctx) (m : Message) (d : Config)
 /-- A full configuration replaces the restoration. -/
 @[req "REQ-38331-5.3.13.4-007"]
 theorem full_config (c : Reception.Ctx) (m : Message) (h : m.content.fullConfig = true) :
-    restore c m = Reception.fullConfiguration := by
+    restore c m = Reception.fullConfiguration c m.content := by
   simp [restore, h]
 
 /-! ## The stored `suspendConfig` -/
@@ -662,7 +664,7 @@ private theorem preserves_restore (c : Reception.Ctx) (m : Message) :
     Preserves (restore c m) := by
   unfold restore
   split
-  · exact Reception.preserves_fullConfiguration
+  · exact Reception.preserves_fullConfiguration c m.content
   refine .seq (fun d h => ?_) (.seq (fun d h => ?_) (fun d h => ?_))
   · split
     · exact h
@@ -683,9 +685,10 @@ theorem receive_wellFormed (c : Reception.Ctx) (m : Message)
           (.opt fun _ _ => Reception.preserves_radioBearers c _ _))
     have second : Preserves (configureSecondBearers c m.content) :=
       .seq (fun _ h => h) (.opt fun _ _ => Reception.preserves_radioBearers c _ _)
-    have side : Preserves (configureSidelink m.content) :=
+    have side : Preserves (configureSidelink c m.content) :=
       .seq (.opt fun _ _ _ h => { h with })
-        (.seq (.opt fun _ _ _ h => { h with }) (.opt fun _ _ _ h => { h with }))
+        (.seq (.opt fun _ _ _ h => { h with })
+          (.seq (.opt fun _ _ _ h => { h with }) (.opt fun _ _ _ h => { h with })))
     unfold configure
     refine .seq cells (.seq second (.seq (fun _ h => { h with }) (.seq (fun _ h => { h with })
       (.seq (fun _ h => { h with }) (.seq ?_ side)))))
