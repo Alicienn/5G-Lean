@@ -1839,7 +1839,6 @@ theorem mod_smf_reports_ps_data_off (pduId : Nat) (pco : ModPco) (status ursp : 
 
 /-- For CE mode B restriction changes, the extended NAS-SM timer indication is `true` iff
 CE mode B is now unrestricted. -/
-@[req "REQ-23502-4.3.3.2-026"]
 theorem mod_amf_ext_nas_sm_iff_unrestricted (pduId : Nat) (ce : ModCeModeBChange)
     (geoCfg : Bool) (geoId : Option Nat) (ind : ModAmfIndication) (ext : Bool)
     (hInd : modAmfCeModeB pduId ce geoCfg geoId = some ind)
@@ -1862,7 +1861,6 @@ theorem mod_smf_uses_ext_nas_sm_timer (ctx : ModSessionContext) (ind : ModAmfInd
   simp [modSmfApplyAmfInd, h]
 
 /-- Step 2 (PCF update) is skipped when the procedure is triggered by step 1b or 1d. -/
-@[req "REQ-23502-4.3.3.2-030"]
 theorem mod_skip_pcf_on_1b_1d (dyn : Bool) (t : ModSmfTrigger) :
     modSmfNeedsPcfUpdate dyn .pcfInitiated = false ∧
     modSmfNeedsPcfUpdate dyn (.smfInitiated t) = false := by
@@ -1902,7 +1900,6 @@ theorem mod_reject_unavailable_non3gpp_dev (ctx : ModSessionContext) (req : ModU
   simp [modSmfHandleUeRequest, hDev, hUnavail]
 
 /-- User Location Information includes the PSCell ID iff Dual Connectivity is active. -/
-@[req "REQ-23502-4.3.3.2-081"]
 theorem mod_uli_dc_pscell (cell : Nat) (dc : Bool) (pscell : Nat) :
     (modRanBuildUli cell dc pscell).servingCellId = cell ∧
     (modRanBuildUli cell dc pscell).psCellId.isSome = dc := by
@@ -1958,7 +1955,6 @@ theorem mod_hr_hsmf_sends_target_access (vreq : ModVsmfToHsmfReq) (acc : AccessT
 
 /-- Home-routed: V-SMF can accept a subset of requested QoS flows and reject the rest in the
 same response (partitioning all requested flows). -/
-@[req "REQ-23502-4.3.3.3-006"]
 theorem mod_hr_vsmf_partial_accept (vsmfAllows : ModQosFlowChange → Bool)
     (requested : List ModQosFlowChange) (c : ModQosFlowChange) (hc : c ∈ requested) :
     c ∈ (modVsmfFilterFlows vsmfAllows requested).accepted ∨
@@ -1992,8 +1988,7 @@ theorem mod_pcf_updates_matching_non3gpp_rules (rules : List ModPccRule) (devId 
 
 /-- Check that a flow's NG-RAN feature request contains at most one of ECN L4S at NG-RAN,
 congestion information monitoring, or ECN L4S info for UPF (always true by construction). -/
-@[req "REQ-23502-4.3.3.2-059" "REQ-23502-4.3.3.2-060" "REQ-23502-4.3.3.2-061"
-  "REQ-23502-4.3.3.2-062"]
+@[req "REQ-23502-4.3.3.2-059"]
 theorem mod_ran_flow_feature_at_most_one (f : ModN2FlowRequest) :
     let count :=
       (if f.ngRanFeature == some .ecnL4sAtNgRan then 1 else 0) +
@@ -2013,7 +2008,6 @@ theorem mod_ran_reports_release_always (pduSessionId qfi : Nat) (uli : ModUserLo
 
 /-- Notice: SMF uses `modSmfStep12N4` to update Ethernet packet filter sets only for Ethernet
 PDU sessions. -/
-@[req "REQ-23502-4.3.3.2-089"]
 theorem mod_step12_ethernet_only (ctx : ModSessionContext) (qfi : Nat)
     (hNonEth : ctx.pduType ≠ .ethernet) :
     modSmfStep12N4 ctx false true qfi = none := by
@@ -2028,19 +2022,16 @@ theorem mod_n2_delete_omits_profile (pduId ambr : Nat) (qfi : Nat) (p : Option M
       (fun f => (f.qfi, f.profile))) = [(qfi, none)] := rfl
 
 /-- Distinct N3 tunnel allocation is suppressed unless the PCC rule carries TSC Assistance. -/
-@[req "REQ-23502-4.3.3.2-034"]
 theorem mod_smf_n4_distinct_n3_requires_tsc (pcc : ModPccRule) (tsn : Option Bool)
     (hNoTsc : pcc.tscAssistance = false) :
     modSmfN4DistinctN3 pcc tsn = none := by
   simp [modSmfN4DistinctN3, hNoTsc]
 
 /-- SMF skips UL Protocol Description attachment when operator policy disables it. -/
-@[req "REQ-23502-4.3.3.2-068"]
 theorem mod_smf_n1_strips_ul_proto_desc (rc : ModQosRuleChange) :
     (modSmfN1AttachUlProtoDesc false rc).ulProtocolDesc = none := rfl
 
 /-- SMF-initiated ECS, DNS, and EAS triggers are classified as UE configuration triggers. -/
-@[req "REQ-23502-4.3.3.2-022" "REQ-23502-4.3.3.2-023" "REQ-23502-4.3.3.2-024"]
 theorem mod_smf_ue_config_triggers (ecs dns : Nat) :
     modSmfIsUeConfigTrigger (.ecsAddressUpdate ecs) = true ∧
     modSmfIsUeConfigTrigger (.dnsAddressUpdate dns) = true ∧
