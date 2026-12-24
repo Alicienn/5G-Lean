@@ -70,6 +70,7 @@ import FiveGLean.TS23502.OtherServices
 import FiveGLean.TS23502.Annexes
 import FiveGLean.TS23502.ServiceParameters
 import FiveGLean.TS23502.ProcedureChoices
+import FiveGLean.TS23502.ServiceRequestRules
 
 /-!
 # TS 23.502: procedures for the 5G system
