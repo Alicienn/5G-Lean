@@ -63,6 +63,13 @@ structure Arp where
   preemptable : Bool
   deriving DecidableEq, Repr, Inhabited, BEq
 
+/-- A QoS flow chosen for pre-emption, of this UE or of another one. `ref` names it in the
+NG-RAN node and `arp` is its Allocation and Retention Priority. -/
+structure Victim where
+  ref : Nat
+  arp : Arp
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 /-- The optional IEs of the Setup and Modify Request Transfer IEs (and of the
 items around them) whose presence makes the NG-RAN node do something.
 `addUlTnl`, `redundantUlTnl`, `addRedundantUlTnl`, `userPlaneFailureIndication`
@@ -238,10 +245,12 @@ structure RelRes where
 structure NotifyFlow where
   qfi : Qfi
   fulfilled : Bool
-  /-- Current QoS Parameters Set Index IE (only for a flow not fulfilled). -/
-  altIndex : Bool := false
-  /-- TSC Traffic Characteristics Feedback IE (only for a flow not fulfilled). -/
-  tscFeedback : Bool := false
+  /-- Current QoS Parameters Set Index IE: the alternative QoS parameters set currently
+  fulfilled (only for a flow not fulfilled). -/
+  altIndex : Option Nat := none
+  /-- TSC Traffic Characteristics Feedback IE, the RAN feedback (only for a flow not
+  fulfilled). -/
+  tscFeedback : Option Octets := none
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Content of the *PDU Session Resource Notify Transfer* IE. -/

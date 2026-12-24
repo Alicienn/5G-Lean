@@ -179,61 +179,84 @@ def psiEffects (cfg : CeRxConfig) (x : PsiBasedSduDiscardActivationDeactivation)
 
 /-- Clause 5.18.2: SP CSI-RS/CSI-IM Resource Set Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.2-003"]
-def onSpCsiRsCsiImActivationDeactivation (x : SpCsiRsCsiImActivationDeactivation) : List CeEffect :=
-  [.lower (.spCsiRsCsiImActivationDeactivation x)]
+def onSpCsiRsCsiImActivationDeactivation
+    (received : SpCsiRsCsiImActivationDeactivation) : List CeEffect :=
+  [.lower (.spCsiRsCsiImActivationDeactivation received)]
 
 /-- Clause 5.18.3: Aperiodic CSI trigger State Subselection MAC CE. -/
 @[req "REQ-38321-5.18.3-003"]
-def onAperiodicCsiTriggerStateSubselection (x : AperiodicCsiTriggerStateSubselection) : List CeEffect :=
-  [.lower (.aperiodicCsiTriggerStateSubselection x)]
+def onAperiodicCsiTriggerStateSubselection
+    (received : AperiodicCsiTriggerStateSubselection) : List CeEffect :=
+  [.lower (.aperiodicCsiTriggerStateSubselection received)]
 
 /-- Clause 5.18.4: (Enhanced) TCI States Activation/Deactivation for UE-specific PDSCH MAC CE. -/
 @[req "REQ-38321-5.18.4-004" "REQ-38321-5.18.4-005"]
-def onTciStatesPdsch : Ce → List CeEffect
-  | ce@(.tciStatesActivationDeactivationPdsch _) => [.lower ce]
-  | ce@(.enhancedTciStatesActivationDeactivationPdsch _) => [.lower ce]
+def onTciStatesPdsch (received : Ce) : List CeEffect :=
+  match received with
+  | .tciStatesActivationDeactivationPdsch _ => [.lower received]
+  | .enhancedTciStatesActivationDeactivationPdsch _ => [.lower received]
   | _ => []
 
 /-- Clause 5.18.5: (Enhanced / cross-RRH) TCI State Indication for UE-specific PDCCH MAC CE. -/
 @[req "REQ-38321-5.18.5-004" "REQ-38321-5.18.5-005" "REQ-38321-5.18.5-006"]
-def onTciStatePdcch : Ce → List CeEffect
-  | ce@(.tciStateIndicationPdcch _) => [.lower ce]
-  | ce@(.enhancedTciStatesIndicationPdcch _) => [.lower ce]
-  | ce@(.crossRrhTciStateIndicationPdcch _) => [.lower ce]
+def onTciStatePdcch (received : Ce) : List CeEffect :=
+  match received with
+  | .tciStateIndicationPdcch _ => [.lower received]
+  | .enhancedTciStatesIndicationPdcch _ => [.lower received]
+  | .crossRrhTciStateIndicationPdcch _ => [.lower received]
   | _ => []
 
 /-- Clause 5.18.6: (Enhanced) SP CSI reporting on PUCCH Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.6-006"]
-def onSpCsiReportingPucch : Ce → List CeEffect
-  | ce@(.spCsiReportingPucchActivationDeactivation _) => [.lower ce]
-  | ce@(.enhancedSpCsiReportingPucchActivationDeactivation _) => [.lower ce]
+def onSpCsiReportingPucch (received : Ce) : List CeEffect :=
+  match received with
+  | .spCsiReportingPucchActivationDeactivation _ => [.lower received]
+  | .enhancedSpCsiReportingPucchActivationDeactivation _ => [.lower received]
   | _ => []
 
 /-- Clause 5.18.7: SP SRS activation/deactivation and spatial relation / TCI indications. -/
 @[req "REQ-38321-5.18.7-006" "REQ-38321-5.18.7-007" "REQ-38321-5.18.7-008"]
-def onSpSrsActivation : Ce → List CeEffect
-  | ce@(.spSrsActivationDeactivation _) => [.lower ce]
-  | ce@(.enhancedSpApSrsSpatialRelationIndication _) => [.lower ce]
-  | ce@(.spApSrsTciStateIndication _) => [.lower ce]
+def onSpSrsActivation (received : Ce) : List CeEffect :=
+  match received with
+  | .spSrsActivationDeactivation _ => [.lower received]
+  | .enhancedSpApSrsSpatialRelationIndication _ => [.lower received]
+  | .spApSrsTciStateIndication _ => [.lower received]
   | _ => []
 
 /-- Clause 5.18.8: PUCCH spatial relation Activation/Deactivation MAC CEs. -/
 @[req "REQ-38321-5.18.8-005" "REQ-38321-5.18.8-006" "REQ-38321-5.18.8-007"]
-def onPucchSpatialRelation : Ce → List CeEffect
-  | ce@(.pucchSpatialRelationActivationDeactivation _) => [.lower ce]
-  | ce@(.enhancedPucchSpatialRelationActivationDeactivation _) => [.lower ce]
-  | ce@(.pucchSpatialRelationActivationDeactivationMultiTrp _) => [.lower ce]
+def onPucchSpatialRelation (received : Ce) : List CeEffect :=
+  match received with
+  | .pucchSpatialRelationActivationDeactivation _ => [.lower received]
+  | .enhancedPucchSpatialRelationActivationDeactivation _ => [.lower received]
+  | .pucchSpatialRelationActivationDeactivationMultiTrp _ => [.lower received]
   | _ => []
 
 /-- Clause 5.18.9: SP ZP CSI-RS Resource Set Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.9-003"]
-def onSpZpCsiRsActivation (x : SpZpCsiRsActivationDeactivation) : List CeEffect :=
-  [.lower (.spZpCsiRsActivationDeactivation x)]
+def onSpZpCsiRsActivation (received : SpZpCsiRsActivationDeactivation) : List CeEffect :=
+  [.lower (.spZpCsiRsActivationDeactivation received)]
 
 /-- Clause 5.18.10: Recommended bit rate MAC CE. -/
-@[req "REQ-38321-5.18.10-003" "REQ-38321-5.18.10-001"]
-def onRecommendedBitRate (x : RecommendedBitRate) : List CeEffect :=
-  [.recommendedBitRate x.lcid (x.ulDl == 1) x.bitRate]
+@[req "REQ-38321-5.18.10-001"]
+def onRecommendedBitRate (received : RecommendedBitRate) : List CeEffect :=
+  [.recommendedBitRate received.lcid (received.ulDl == 1) received.bitRate]
+
+/-- The recommended bit rate as indicated to upper layers. -/
+structure UpperLayerBitRateIndication where
+  logicalChannel : Nat
+  /-- The direction: `true` for uplink, `false` for downlink. -/
+  uplink : Bool
+  /-- Index of table 6.1.3.20-1. -/
+  bitRate : Nat
+  deriving Repr, DecidableEq
+
+/-- Upon reception of a Recommended bit rate MAC CE, upper layers are given the recommended
+bit rate for the indicated logical channel and direction (clause 5.18.10). -/
+@[req "REQ-38321-5.18.10-003"]
+def bitRateIndicationToUpperLayers (received : RecommendedBitRate) :
+    UpperLayerBitRateIndication :=
+  { logicalChannel := received.lcid, uplink := received.ulDl == 1, bitRate := received.bitRate }
 
 /-- Clause 5.18.14: SRS Pathloss Reference RS Update MAC CE. -/
 @[req "REQ-38321-5.18.14-003"]

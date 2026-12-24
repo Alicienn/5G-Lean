@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.NasProtection
 import FiveGLean.TS38323.Security
+import FiveGLean.TS24501.IE.Mm2D
 
 /-!
 # TS 33.501 clauses 6.5 and 6.6: RRC and user plane security
@@ -177,7 +178,7 @@ structure HandoverResult where
   deriving DecidableEq, Repr
 
 /-- At Xn and N2 handover the target admits each session by its policy. -/
-@[req "REQ-33501-6.6.1-009" "REQ-33501-6.6.1-020" "REQ-33501-6.6.1-021"]
+@[req "REQ-33501-6.6.1-009" "REQ-33501-6.6.1-020"]
 def targetAdmits (c : UpCapability) (preferI preferC : Bool) (l : List SessionPolicy) :
     HandoverResult :=
   { accepted := l.filterMap fun s => (admitSession s.policy c preferI preferC).map (s.id, ·),
@@ -220,8 +221,8 @@ theorem handover_command_follows_policy (c : UpCapability) (i j : Bool)
 
 /-- The HANDOVER COMMAND the source sends to the UE, with the indication the target made, from
 the received policy, for each DRB of each accepted session. `drbsOf` gives the DRBs of a
-session. -/
-@[req "REQ-33501-6.6.1-010"]
+session. At N2 handover the target decides the same way. -/
+@[req "REQ-33501-6.6.1-010" "REQ-33501-6.6.1-021"]
 def drbHandoverCommand (c : UpCapability) (preferI preferC : Bool) (drbsOf : Nat → List Nat)
     (l : List SessionPolicy) : UpActivationReconfiguration :=
   ⟨(upHandoverCommand (targetAdmits c preferI preferC l)).sessions.flatMap fun s =>
@@ -263,10 +264,22 @@ structure SmfVerdict where
   logMismatch : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.6.1-013" "REQ-33501-6.6.1-014" "REQ-33501-6.6.1-015"]
+@[req "REQ-33501-6.6.1-013" "REQ-33501-6.6.1-014"]
 def smfVerifyPolicy (stored reported : UpPolicy) : SmfVerdict :=
   if reported = stored then { correction := none, logMismatch := false }
   else { correction := some stored, logMismatch := true }
+
+/-- A mismatch between the policy the SMF stores and the one the target reports. -/
+structure PolicyMismatch where
+  stored : UpPolicy
+  reported : UpPolicy
+  deriving DecidableEq, Repr
+
+/-- The SMF's log of those events: a mismatch adds an entry. -/
+@[req "REQ-33501-6.6.1-015"]
+def smfLogMismatch (log : List PolicyMismatch) (stored reported : UpPolicy) :
+    List PolicyMismatch :=
+  if reported = stored then log else log ++ [⟨stored, reported⟩]
 
 /-- The target replaces its UP security policy by the one the SMF sent in the Path Switch
 Acknowledge. -/
@@ -293,7 +306,6 @@ def targetReconfigureUp (c : UpCapability) (preferI preferC : Bool) (current : U
 
 /-- The UP keys of the intra-cell handover: derived, by the UE and by the node, from the
 fresh K_NG-RAN* of that handover. -/
-@[req "REQ-33501-6.6.1-018"]
 def intraCellUpKeys (kgnb pci arfcn : List UInt8) (a : UpActivation) (algs : ChosenAlgs) :
     UpKeys :=
   upKeys (FiveGLean.Crypto.Kdf.kngranStarNr kgnb pci arfcn) a algs
@@ -333,10 +345,22 @@ def ueEpsIntegrityBits (supported : List AlgId) (eutraTo5gc : Bool) : List AlgId
   if eutraTo5gc then 7 :: supported else supported
 
 /-- A UE that supports E-UTRA connected to 5GC sets the EIA7 bit. -/
-@[req "REQ-33501-6.6.4.3-001" "REQ-33501-5.2.1-002"]
+@[req "REQ-33501-5.2.1-002"]
 theorem eutra_ue_indicates_eia7 (supported : List AlgId) :
     (7 : AlgId) ∈ ueEpsIntegrityBits supported true :=
   List.mem_cons_self
+
+/-- The 5G UE Security Capability IE (TS 24.501 clause 9.11.3.54) a UE sends: a UE that
+supports E-UTRA connected to 5GC includes the EPS algorithm octets with the EIA7 bit set, the
+lowest bit of the EPS integrity octet. -/
+@[req "REQ-33501-6.6.4.3-001"]
+def indicateEia7 (eutraTo5gc : Bool) (c : FiveGLean.TS24501.IE.Mm2.UeSecurityCapability) :
+    FiveGLean.TS24501.IE.Mm2.UeSecurityCapability :=
+  if eutraTo5gc then
+    { c with eps := some ((c.eps.getD (0, 0)).1, (c.eps.getD (0, 0)).2 ||| 0x01) }
+  else c
+
+#guard (indicateEia7 true ⟨0xE0, 0xE0, some (0xE0, 0xE0), []⟩).eps == some (0xE0, 0xE1)
 
 /-! ## Activation by RRC (clause 6.6.2) -/
 
@@ -350,8 +374,6 @@ structure DrbSecurity where
 
 /-- Adding DRBs with RRC Connection Reconfiguration: keys are generated when
 missing and needed, at the node and at the UE. -/
-@[req "REQ-33501-6.6.2-005" "REQ-33501-6.6.2-006" "REQ-33501-6.6.2-008"
-  "REQ-33501-6.6.2-009"]
 def configureDrb (a : UpActivation) (hasKupInt hasKupEnc : Bool) : DrbSecurity :=
   { hasKupInt := hasKupInt || a.integrity, hasKupEnc := hasKupEnc || a.confidentiality,
     integrity := a.integrity, ciphering := a.confidentiality }
@@ -370,10 +392,17 @@ theorem ue_activates_as_indicated (a : UpActivation) (hasKupInt hasKupEnc : Bool
 
 /-- DRB addition with its UP security activation, possible only once RRC security is
 activated. -/
-@[req "REQ-33501-6.6.2-001"]
 def addDrb (rrcSecurityActivated : Bool) (a : UpActivation) (hasKupInt hasKupEnc : Bool) :
     Option DrbSecurity :=
   if rrcSecurityActivated then some (configureDrb a hasKupInt hasKupEnc) else none
+
+/-- DRB addition by RRC Connection Reconfiguration: the DRB is added with the UP protection
+that the message indicates for it. Without RRC security, or without an indication for the DRB,
+it is not added. -/
+@[req "REQ-33501-6.6.2-001"]
+def addDrbByReconfiguration (rrcSecurityActivated : Bool) (msg : UpActivationReconfiguration)
+    (drb : Nat) (hasKupInt hasKupEnc : Bool) : Option DrbSecurity :=
+  (msg.indications.lookup drb).bind fun a => addDrb rrcSecurityActivated a hasKupInt hasKupEnc
 
 @[req "REQ-33501-6.6.2-003"]
 theorem no_drb_before_rrc_security (a : UpActivation) (i e : Bool) :
@@ -396,6 +425,20 @@ def drbSecurityConfig (a : UpActivation) (cipher : FiveGLean.TS38323.CipherAlg)
     FiveGLean.TS38323.SecurityConfig :=
   { cipher := if a.confidentiality then some cipher else none, cipherKey := kUpEnc,
     integrity := if a.integrity then some integrity else none, integrityKey := kUpInt, bearer }
+
+/-- On an RRC Connection Reconfiguration that activates UP protection for a DRB, an end, UE or
+gNB/ng-eNB, generates from K_gNB the UP keys that the activated protections need and that it does
+not hold. It returns the keys it then holds and the PDCP security that starts for the DRB. -/
+@[req "REQ-33501-6.6.2-005" "REQ-33501-6.6.2-006" "REQ-33501-6.6.2-008"
+  "REQ-33501-6.6.2-009"]
+def startUpSecurity (kgnb : List UInt8) (algs : ChosenAlgs) (a : UpActivation) (held : UpKeys)
+    (cipher : FiveGLean.TS38323.CipherAlg) (integrity : FiveGLean.TS38323.IntegAlg)
+    (bearer : Nat) : UpKeys × FiveGLean.TS38323.SecurityConfig :=
+  let new := upKeys kgnb a algs
+  let keys : UpKeys :=
+    { kUpInt := held.kUpInt.or new.kUpInt, kUpEnc := held.kUpEnc.or new.kUpEnc }
+  (keys,
+    drbSecurityConfig a cipher integrity (keys.kUpEnc.getD []) (keys.kUpInt.getD []) bearer)
 
 /-- On a DRB whose UP ciphering is not activated, the sender, UE or gNB/ng-eNB, puts the
 SDU in the PDCP PDU as it is. -/
@@ -452,6 +495,18 @@ def AsEnd.protect (node : AsEnd) (cfg : FiveGLean.TS38323.PdcpConfig)
     (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8) :
     FiveGLean.TS38323.Protected :=
   FiveGLean.TS38323.protect cfg sec node.sends count sduType knrp sdu
+
+/-- After the intra-cell handover, UE and target node alike protect a DRB with UP keys derived
+from the fresh K_NG-RAN* of that handover. -/
+@[req "REQ-33501-6.6.1-018"]
+def intraCellUpProtect (node : AsEnd) (kgnb pci arfcn : List UInt8) (a : UpActivation)
+    (algs : ChosenAlgs) (cipher : FiveGLean.TS38323.CipherAlg)
+    (integrity : FiveGLean.TS38323.IntegAlg) (cfg : FiveGLean.TS38323.PdcpConfig)
+    (bearer count sduType knrp : Nat) (sdu : List UInt8) : FiveGLean.TS38323.Protected :=
+  let keys := intraCellUpKeys kgnb pci arfcn a algs
+  node.protect cfg
+    (drbSecurityConfig a cipher integrity (keys.kUpEnc.getD []) (keys.kUpInt.getD []) bearer)
+    count sduType knrp sdu
 
 /-- The data of a PDU an end sends is the enciphering of its PDCP plaintext. -/
 def AsEnd.sendsCiphered (node : AsEnd) (cfg : FiveGLean.TS38323.PdcpConfig)
