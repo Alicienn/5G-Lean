@@ -80,6 +80,7 @@ self	24501-6b6ac118-addc37.f.c	REQ-24501-6.4.2.2-030	FiveGLean.TS24501.SM.ModRel
 self	24501-6b6ac118-addc37.f.c	REQ-24501-6.4.2.2-044	FiveGLean.TS24501.SM.ModRel.buildContent
 self	24501-6b6ac118-addc37.f.c	REQ-24501-6.4.2.2-058	FiveGLean.TS24501.SM.ModRel.buildContent
 self	24501-6b6ac118-addc37.f.c	REQ-24501-6.4.2.2-059	FiveGLean.TS24501.SM.ModRel.buildContent
+self	24501-6b6ac118-d5389a.a.k.f.c	REQ-24501-6.3.1A.5-001	FiveGLean.TS24501.SM.NetAuth.ueRx
 self	24501-7b32ff5b-254113	REQ-24501-6.4.2.1-001	FiveGLean.TS24501.SM.ModRel.initDecision_psDataOff
 self	24501-7b32ff5b-254113	REQ-24501-6.4.2.2-010	FiveGLean.TS24501.SM.ModRel.buildQos_wf
 self	24501-7b32ff5b-254113	REQ-24501-6.4.2.2-020	FiveGLean.TS24501.SM.ModRel.rqosBit_revoke
