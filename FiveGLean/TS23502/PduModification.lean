@@ -964,8 +964,6 @@ structure ModN2FlowRequest where
   deriving DecidableEq, Repr
 
 /-- N2 SM information carried by AMF to (R)AN (steps 3a/3b/4). -/
-@[req "REQ-23502-4.3.3.2-045" "REQ-23502-4.3.3.2-046" "REQ-23502-4.3.3.2-047"
-  "REQ-23502-4.3.3.2-066"]
 structure ModN2SmInfo where
   pduSessionId : Nat
   flows : List ModN2FlowRequest
@@ -975,16 +973,37 @@ structure ModN2SmInfo where
   deriving DecidableEq, Repr
 
 /-- Per-flow redundant transmission indicator sent to (R)AN (false for deleted flows). -/
-@[req "REQ-23502-4.3.3.2-048" "REQ-23502-4.3.3.2-067"]
+@[req "REQ-23502-4.3.3.2-067"]
 def modSmfN2RedundantTx (op : FlowOp) (redundantTx : Bool) : Bool :=
   match op with
   | .delete => false
   | _ => redundantTx
 
+/-- The SMF may indicate for a QoS flow, with a redundant transmission indicator, whether
+redundant transmission shall be performed. The result is the flow and the indicator. -/
+@[req "REQ-23502-4.3.3.2-048"]
+def modSmfIndicateRedundantTx (indicates perform : Bool) (qfi : Nat) : Option (Nat × Bool) :=
+  if indicates then some (qfi, perform) else none
+
 /-- Per-flow distinct N3 tunnel instruction sent to NG-RAN for TSC Assistance Containers. -/
-@[req "REQ-23502-4.3.3.2-065"]
 def modSmfN2DistinctN3Tunnel (chg : ModQosFlowChange) : Option Bool :=
   chg.distinctN3Tunnel
+
+/-- A distinct N3 tunnel end point instruction of the SMF to the NG-RAN. -/
+structure ModRanDistinctN3Instruction where
+  qfi : Nat
+  assign : Bool
+  deriving DecidableEq, Repr
+
+/-- After a PCF initiated modification that added a rule with a TSC Assistance Container, and
+with TSN interworking supported, the SMF may instruct the NG-RAN to assign or remove a distinct
+N3 tunnel end point address for the flow. -/
+@[req "REQ-23502-4.3.3.2-065"]
+def modSmfInstructRanDistinctN3 (trigger : ModTriggerKind) (tsnInterworking : Bool)
+    (assignOrRemove : Option Bool) (pcc : ModPccRule) : Option ModRanDistinctN3Instruction :=
+  if trigger == .pcfInitiated && pcc.tscAssistance && tsnInterworking then
+    assignOrRemove.map fun assign => ⟨pcc.qfi, assign⟩
+  else none
 
 /-- Build N2 SM info from flow changes: profiles included for create/modify, omitted for delete. -/
 @[req "REQ-23502-4.3.3.2-046" "REQ-23502-4.3.3.2-047" "REQ-23502-4.3.3.2-066"]
@@ -1010,7 +1029,6 @@ def modSmfBuildN2Info (pduSessionId : Nat) (ambr : Nat) (chgs : List ModQosFlowC
           ngRanFeature := ngRanFeat c.qfi, non3gppFeature := non3gppFeat c.qfi } }
 
 /-- N1 SM container carrying the PDU Session Modification Command to the UE (steps 3a/3b). -/
-@[req "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-051" "REQ-23502-4.3.3.2-056"]
 structure ModN1SmCommand where
   pduSessionId : Nat
   ruleChanges : List ModQosRuleChange
@@ -1052,7 +1070,6 @@ def modSmfN1Non3gppQosAssist (info : List (Nat × Nat)) : List (Nat × Nat) :=
 
 /-- Build the N1 SM PDU Session Modification Command, attaching UL Protocol Descriptions
 according to operator policy and Always-on Granted when requested by the UE. -/
-@[req "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-051"]
 def modSmfBuildN1Command (ctx : ModSessionContext) (ruleChanges : List ModQosRuleChange)
     (ueRequestedAlwaysOn alwaysOnPolicyOk homeRouted vsmfOk : Bool)
     (provideUlProtoDesc : Bool) (ueEdcCap : Bool) (edcDecision : ModEdcDecision)
@@ -1065,9 +1082,42 @@ def modSmfBuildN1Command (ctx : ModSessionContext) (ruleChanges : List ModQosRul
     non3gppQosAssist := modSmfN1Non3gppQosAssist non3gppQosAssist
     portMgmtInfo := portMgmtInfo }
 
+/-- What the PDU Session Modification Command says about one QoS rule. -/
+structure ModRuleNotification where
+  ruleOperation : RuleOp
+  rule : ModQosRule
+  ulProtocolDescription : Option Nat
+  flowParameters : Option (RuleOp × ModQosProfile)
+  deriving DecidableEq, Repr
+
+/-- The command may include the QoS rule, its UL Protocol Description if available, the QoS Flow
+level parameters if needed for the flow of the rule, and the operations on the rule and on the
+parameters, to tell the UE that the rule was added, removed or modified. -/
+@[req "REQ-23502-4.3.3.2-051"]
+def modSmfNotifyRuleChange (includes parametersNeeded : Bool) (parametersOperation : RuleOp)
+    (change : ModQosRuleChange) : Option ModRuleNotification :=
+  if includes then
+    some
+      { ruleOperation := change.op
+        rule := change.rule
+        ulProtocolDescription := change.ulProtocolDesc
+        flowParameters :=
+          if parametersNeeded then change.flowParams.map (parametersOperation, ·) else none }
+  else none
+
+/-- Based on the S-NSSAI and DNN for PIN, the SMF may provide in the N1 SM container the
+Non-3GPP QoS Assistance Information of each QoS flow. -/
+@[req "REQ-23502-4.3.3.2-056"]
+def modSmfProvideNon3gppAssist (sNssaiAndDnnForPin provides : Bool) (qfis : List Nat)
+    (assistanceOf : Nat → Option Nat) (command : ModN1SmCommand) : ModN1SmCommand :=
+  { command with
+    non3gppQosAssist :=
+      if sNssaiAndDnnForPin && provides then
+        qfis.filterMap fun qfi => (assistanceOf qfi).map (qfi, ·)
+      else [] }
+
 /-- Transparent PDU Session Modification Command sent without N2 SM info after QoS Notification
 Control (step 3a). -/
-@[req "REQ-23502-4.3.3.2-054"]
 def modSmfTransparentCommand (ctx : ModSessionContext) (ruleChanges : List ModQosRuleChange) :
     Option ModN2SmInfo × ModN1SmCommand :=
   (none,
@@ -1075,17 +1125,46 @@ def modSmfTransparentCommand (ctx : ModSessionContext) (ruleChanges : List ModQo
      ruleChanges := ruleChanges
      sessionAmbr := ctx.sessionAmbr })
 
+/-- A command the SMF sends transparently through the NG-RAN about the 5QI, GFBR and MFBR that
+the NG-RAN currently fulfils. -/
+structure ModFulfilledQosCommand where
+  pduSessionId : Nat
+  qfi : Nat
+  fiveQi : Nat
+  gfbr : Option Nat
+  mfbr : Option Nat
+  deriving DecidableEq, Repr
+
+/-- After a QoS Notification Control, the SMF may need to send the UE, transparently through the
+NG-RAN, a PDU Session Modification Command with the changed QoS parameters. -/
+@[req "REQ-23502-4.3.3.2-054"]
+def modSmfInformUeOfFulfilledQos (notificationReceived needed : Bool)
+    (signalled fulfilled : ModQosProfile) (pduSessionId qfi : Nat) :
+    Option ModFulfilledQosCommand :=
+  let changed := signalled.fiveQi != fulfilled.fiveQi || signalled.gfbr != fulfilled.gfbr ||
+    signalled.mfbr != fulfilled.mfbr
+  if notificationReceived && needed && changed then
+    some ⟨pduSessionId, qfi, fulfilled.fiveQi, fulfilled.gfbr, fulfilled.mfbr⟩
+  else none
+
 /-- SMF-to-AMF status notification carrying CN-assisted RAN parameters tuning (step 3c). -/
-@[req "REQ-23502-4.3.3.2-069"]
 structure ModNsmfStatusNotify where
   pduSessionId : Nat
   cnAssistedRanParams : Option Nat := none
   deriving DecidableEq, Repr
 
 /-- SMF builds step-3c CN-assisted RAN parameter tuning notification for UDM updates. -/
-@[req "REQ-23502-4.3.3.2-069"]
 def modSmfNotifyCnTuning (pduSessionId : Nat) (tuning : Option Nat) : ModNsmfStatusNotify :=
   { pduSessionId := pduSessionId, cnAssistedRanParams := tuning }
+
+/-- In an SMF requested modification due to SMF-Associated parameters updated by the UDM, the SMF
+may provide the AMF with the CN assisted RAN parameters tuning that it derived. -/
+@[req "REQ-23502-4.3.3.2-069"]
+def modSmfProvideCnTuning (trigger : ModSmfTrigger) (provides : Bool) (derived : Option Nat)
+    (pduSessionId : Nat) : Option ModNsmfStatusNotify :=
+  if trigger == .udmSubscriptionUpdate && provides && derived.isSome then
+    some (modSmfNotifyCnTuning pduSessionId derived)
+  else none
 
 /-- Outcome of the SMF handling a UE-initiated request in step 3a. -/
 inductive ModSmfUeOutcome where
@@ -1112,7 +1191,6 @@ def modSmfHandleUeRequest (ctx : ModSessionContext) (req : ModUeRequest)
 /-! ## AMF forwarding and (R)AN processing (steps 4, 5, 6) -/
 
 /-- N2 message sent by AMF to (R)AN in step 4. -/
-@[req "REQ-23502-4.3.3.2-045" "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-070"]
 structure ModAmfToRanMsg where
   pduSessionId : Nat
   n2Info : Option ModN2SmInfo

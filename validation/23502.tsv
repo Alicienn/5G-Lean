@@ -5222,3 +5222,28 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-039	FiveGLean.TS23502.modSmf
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-033	FiveGLean.TS23502.modSmfBuildN4Rule	36faf326627d5fe2	6b007ceac7554f12	92c9c08cb62e80d3	let (protoDesc, n6Info) := modSmfN4ProtocolAndN6Info pcc
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-033	FiveGLean.TS23502.modSmfBuildN4Update	36faf326627d5fe2	857eba80f0d13410	e3b89f71340c8e9b	{ pduSessionId := pduSessionId, rules := rules }
 link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.3.2-043	FiveGLean.TS23502.modUpfStep	7679236de3830d73	9c3a051f2c61ac36	67aefb3941676b8f	the response may include the parameters: the code always includes them when available
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-045	FiveGLean.TS23502.ModN2SmInfo	75c4b31376f5570b	c7e4d88bc908315d	6400b6d627f3471b	a link on a record: no rule that the AMF provides it to the (R)AN
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-046	FiveGLean.TS23502.ModN2SmInfo	402c313edc5662f5	c7e4d88bc908315d	6400b6d627f3471b	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-047	FiveGLean.TS23502.ModN2SmInfo	880c1b01158e8ee3	c7e4d88bc908315d	6400b6d627f3471b	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-066	FiveGLean.TS23502.ModN2SmInfo	d05164e0e936a1d0	c7e4d88bc908315d	6400b6d627f3471b	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-048	FiveGLean.TS23502.modSmfN2RedundantTx	d63b759e97cc5398	9e8589c1fc1191eb	e26afdf17f501b9b	the SMF's choice to indicate is not modelled: the flag is passed through
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-065	FiveGLean.TS23502.modSmfN2DistinctN3Tunnel	73f3662296fe4b79	4b8423f36e09184c	1f602d21d4d016af	a pass-through of a field: the PCF trigger, the TSC container and the TSN interworking conditions are absent
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-046	FiveGLean.TS23502.modSmfBuildN2Info	402c313edc5662f5	f60a3e9d5f77a77f	30e660eb3e7214c3	{ qfi := c.qfi, op := op, profile := c.profile,
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-047	FiveGLean.TS23502.modSmfBuildN2Info	880c1b01158e8ee3	f60a3e9d5f77a77f	30e660eb3e7214c3	{ qfi := c.qfi, op := .delete, profile := none,
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-066	FiveGLean.TS23502.modSmfBuildN2Info	d05164e0e936a1d0	f60a3e9d5f77a77f	30e660eb3e7214c3	dlPduSetMarkingSupport := dlPduSetSupport
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-050	FiveGLean.TS23502.ModN1SmCommand	20025e3fa734da3b	904cb361c2fe1b08	fcae3e3a9b87ec20	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-051	FiveGLean.TS23502.ModN1SmCommand	578e5e8c0f3fd22d	904cb361c2fe1b08	fcae3e3a9b87ec20	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-056	FiveGLean.TS23502.ModN1SmCommand	5afaf248b2a69d45	904cb361c2fe1b08	fcae3e3a9b87ec20	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-044	FiveGLean.TS23502.modSmfN1AlwaysOnGranted	b8cced77d768c727	ae97207c2407bc61	3dc24f164b5d2637	some (alwaysOnDecision {
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-052	FiveGLean.TS23502.modSmfN1AttachUlProtoDesc	c03b349858a3d807	5e6b29cde39a8996	1cd89d722c7c1c43	if provideUlProtoDesc then rc else { rc with ulProtocolDesc := none }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-068	FiveGLean.TS23502.modSmfN1AttachUlProtoDesc	fa6d34e99d62b3d1	5e6b29cde39a8996	1cd89d722c7c1c43	if provideUlProtoDesc then rc else { rc with ulProtocolDesc := none }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-055	FiveGLean.TS23502.modSmfN1EdcDecision	b131cbdf2e031e18	9c5aaa1a1c33fbcd	63fd3049548cbf87	if ueEdcCap then edcDecision else .none
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-050	FiveGLean.TS23502.modSmfBuildN1Command	20025e3fa734da3b	e2c136cec12df589	bb33f4d2f7d771c7	the command is built but nothing sends it in an N1 SM container to the AMF for the UE
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-051	FiveGLean.TS23502.modSmfBuildN1Command	578e5e8c0f3fd22d	e2c136cec12df589	bb33f4d2f7d771c7	the QoS Flow level parameters operation is absent
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-054	FiveGLean.TS23502.modSmfTransparentCommand	81908db87a434ddc	d5edc1cd1c27e698	bedf5fcc3849866b	neither the QoS Notification Control nor the changed 5QI, GFBR or MFBR appear
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-069	FiveGLean.TS23502.ModNsmfStatusNotify	e08256800bf6702b	5a14695c94786dc7	78b07fff06ce4f8b	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-069	FiveGLean.TS23502.modSmfNotifyCnTuning	e08256800bf6702b	a820876d994a8e5c	b0fefa36e0d4d89b	the UDM update condition is absent: any tuning is notified
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.3.2-058	FiveGLean.TS23502.modSmfHandleUeRequest	457c0bbbdef0e619	b51e9594483d8482	b0442bc5bfc61c37	if req.non3gppDevConnInfo.isSome && !pcf.non3gppDeviceAvailable then
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-045	FiveGLean.TS23502.ModAmfToRanMsg	75c4b31376f5570b	0bbe5f94cdb5e902	bd2ee2fe8ec461f3	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-050	FiveGLean.TS23502.ModAmfToRanMsg	20025e3fa734da3b	0bbe5f94cdb5e902	bd2ee2fe8ec461f3	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.3.2-070	FiveGLean.TS23502.ModAmfToRanMsg	5b4666370b6c4853	0bbe5f94cdb5e902	bd2ee2fe8ec461f3	a link on a record: no rule
