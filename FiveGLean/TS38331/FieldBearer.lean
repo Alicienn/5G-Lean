@@ -60,9 +60,11 @@ inductive SrbId where
   | srb3
   deriving Repr, DecidableEq
 
-/-- In MR-DC SRB1 and SRB2 use the master key and SRB3 the secondary one. -/
+/-- In MR-DC SRB1 and SRB2 use the master key and SRB3 the secondary one.
+Outside MR-DC this rule constrains nothing. -/
 @[req "REQ-38331-6.3.2-366"]
-def srbKeyValid (srb : SrbId) (secondaryKey : Bool) : Bool := (srb == .srb3) == secondaryKey
+def srbKeyValid (mrDc : Bool) (srb : SrbId) (secondaryKey : Bool) : Bool :=
+  !mrDc || ((srb == .srb3) == secondaryKey)
 
 @[req "REQ-38331-6.3.2-371"]
 def srbIdentity (base : Nat) (extensions : List (Option Nat)) : Nat :=
@@ -206,12 +208,13 @@ def submitsUplink (served source : Served) (p : TS38323.TxParams) (path : TS3832
   (source == served) && (TS38323.route p.cfg.routing path true false secondary volume).contains leg
     && !forbiddenByLogicalChannel
 
-/-- The sequence number length of a DRB changes only with reconfiguration with
-sync. -/
+/-- The sequence number length of the RLC entity of a DRB or a multicast MRB
+changes only with reconfiguration with sync. -/
 @[req "REQ-38331-6.3.2-409"]
-def snLengthValid (before after : Nat) (withSync : Bool) : Bool := before == after || withSync
+def snLengthValid (drbOrMulticastMrb : Bool) (before after : Nat) (withSync : Bool) : Bool :=
+  !drbOrMulticastMrb || before == after || withSync
 
-theorem sn_change_needs_sync (a b : Nat) (s : Bool) (h : snLengthValid a b s = true)
+theorem sn_change_needs_sync (a b : Nat) (s : Bool) (h : snLengthValid true a b s = true)
     (hne : a ≠ b) : s = true := by simpa [snLengthValid, hne] using h
 
 /-- The extended reassembly and status prohibit timers replace the others. -/
@@ -225,8 +228,11 @@ def rxDiscardValid (rxDiscard reassembly : Nat) (reassemblyExt : Option Nat) : B
 
 /-! ## Logical channels and scheduling requests -/
 
+/-- A configured `additionalPriority` is smaller than `priority` of the same
+logical channel; without the field there is nothing to check. -/
 @[req "REQ-38331-6.3.2-166"]
-def secondaryPriorityValid (secondary priority : Nat) : Bool := decide (secondary < priority)
+def secondaryPriorityValid (additional : Option Nat) (priority : Nat) : Bool :=
+  additional.all fun a => decide (a < priority)
 
 @[req "REQ-38331-6.3.2-168"]
 def logicalChannelGroup (base : Nat) (iab : Option Nat) : Nat := iab.getD base
@@ -298,9 +304,10 @@ others. -/
 def harqRtt (base : Nat) (highScs : Option Nat) (scsIs480Or960 : Bool) : Nat :=
   if scsIs480Or960 then highScs.getD base else base
 
-/-- The long cycle is a multiple of the short one. -/
+/-- With a configured `drx-ShortCycle` the long cycle is a multiple of it;
+without it any long cycle is valid. -/
 @[req "REQ-38331-6.3.2-135"]
-def cyclesValid (long short : Nat) : Bool := long % short == 0
+def cyclesValid (long : Nat) (short : Option Nat) : Bool := short.all fun s => long % s == 0
 
 /-- A cycle length in milliseconds as a fraction, the form of the non-integer
 cycles (1001/240 ms, 25/6 ms and so on). -/
@@ -309,12 +316,14 @@ structure Millis where
   den : Nat
   deriving Repr, DecidableEq
 
-/-- The non-integer long cycle is a multiple of the non-integer short one. -/
+/-- With a configured `drx-NonIntegerShortCycle` the non-integer long cycle is a
+multiple of it; without it any long cycle is valid. -/
 @[req "REQ-38331-6.3.2-136"]
-def nonIntegerCyclesValid (long short : Millis) : Bool :=
-  long.num * short.den % (short.num * long.den) == 0
+def nonIntegerCyclesValid (long : Millis) (short : Option Millis) : Bool :=
+  short.all fun s => long.num * s.den % (s.num * long.den) == 0
 
-theorem nonInteger_multiple (long short : Millis) (h : nonIntegerCyclesValid long short = true) :
+theorem nonInteger_multiple (long short : Millis)
+    (h : nonIntegerCyclesValid long (some short) = true) :
     ∃ n, long.num * short.den = n * (short.num * long.den) := by
   have hd : short.num * long.den ∣ long.num * short.den :=
     Nat.dvd_of_mod_eq_zero (by simpa [nonIntegerCyclesValid] using h)
@@ -325,7 +334,7 @@ def longCycleStart (base : Nat) (nonInteger : Option Nat) : Nat := nonInteger.ge
 
 /-- With a valid configuration every start of a long cycle is one of a short
 cycle. -/
-theorem long_start_is_short_start (long short t : Nat) (h : cyclesValid long short = true)
+theorem long_start_is_short_start (long short t : Nat) (h : cyclesValid long (some short) = true)
     (ht : t % long = 0) : t % short = 0 := by
   have hd : short ∣ long := Nat.dvd_of_mod_eq_zero (by simpa [cyclesValid] using h)
   exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans hd (Nat.dvd_of_mod_eq_zero ht))
@@ -490,10 +499,18 @@ def mayMuteOutsideSbfd (enabled sbfdConfigured : Bool) : Bool := !sbfdConfigured
 
 /-! ## Examples -/
 
-#guard srbKeyValid .srb3 true
-#guard !srbKeyValid .srb1 true
+#guard srbKeyValid true .srb3 true
+#guard !srbKeyValid true .srb1 true
+#guard srbKeyValid false .srb1 true
 #guard maximumPower .fr1 23 { pMax := some 26, pUeFr1 := some 20, pUeFr2 := some 10 } = 20
-#guard cyclesValid 160 20
-#guard nonIntegerCyclesValid ⟨1001, 60⟩ ⟨1001, 240⟩
+#guard cyclesValid 160 (some 20)
+#guard !cyclesValid 160 (some 64)
+#guard cyclesValid 160 none
+#guard nonIntegerCyclesValid ⟨1001, 60⟩ (some ⟨1001, 240⟩)
+#guard nonIntegerCyclesValid ⟨1001, 60⟩ none
+#guard !secondaryPriorityValid (some 5) 3
+#guard secondaryPriorityValid none 3
+#guard !snLengthValid true 12 18 false
+#guard snLengthValid false 12 18 false
 
 end FiveGLean.TS38331.FieldRb
