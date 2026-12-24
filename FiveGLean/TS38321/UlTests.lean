@@ -200,9 +200,9 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
 #guard (preemptiveBsrAction true false true false == .triggerSr)
 #guard (tarAction true false false false == .nothing)
 #guard (tarAction true false false true == .triggerSr)
-#guard (tarTrigger false false (some 10) true 25 (some 10) == true)
-#guard (tarTrigger false false (some 10) true 15 (some 10) == false)
-#guard (tarTrigger false false (some 10) false 25 none == false)
+#guard (tarTrigger false false (some 10) true 25 (some 10) == some .triggerTimingAdvanceReport)
+#guard (tarTrigger false false (some 10) true 15 (some 10) == none)
+#guard (tarTrigger false false (some 10) false 25 none == none)
 #guard (dsrTrigger 3 true (some 5) 10 false == some (.triggerDsr 3))
 #guard (dsrAction true true true true false false == .generateMultipleEntryCe)
 #guard (dsrAction true true false false true false == .generateSingleEntryCe)
@@ -294,7 +294,7 @@ def ssbs : List SsbCand := [{ idx := 1, rsrp := 10 }, { idx := 2, rsrp := 50 }, 
 #guard (sdtSelect 40 ssbs .initial == some 2)
 #guard (sdtSelect 40 ssbs (.retx 1) == some 1) && (sdtSelect 40 ssbs (.retx 9) == none)
 #guard (sdtSelect 40 ssbs (.subsequent 3 60) == some 3) && (sdtSelect 40 ssbs (.subsequent 1 10) == some 2)
-#guard (sdtFallbackRa 99 ssbs true true == true) && (sdtFallbackRa 40 ssbs true true == false)
+#guard (sdtFallbackRa 99 ssbs true true == some .initiateRandomAccess) && (sdtFallbackRa 40 ssbs true true == none)
 #guard (ltmValid 4 4 7 == some 4) && (ltmValid 7 4 7 == some 7) && (ltmValid 5 4 7 == none)
 
 def cg := CgMachine
@@ -618,16 +618,16 @@ def phrMm := (PhrMachine phrM).toMachine .canonical
 def mbsC : MbsDrxConfig :=
   { mode := .multicastConfigured, onDurationTicks := 4, slotOffset := 3, longCycle := 20, startOffset := 0 }
 def mbsM := (MbsDrxMachine mbsC).toMachine .canonical
-#guard ((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .slotOffsetPtm)
-#guard !((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
-#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick]).1.timers)
-#guard (mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick, .tick]).1.timers)
-#guard ((mbsM.run mbsM.init (.input (.subframe 0 0) :: List.replicate 3 .tick)).1.timers.remaining .onDurationPtm == some 4)
+#guard ((mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0)]).1.timers.isRunning .slotOffsetPtm)
+#guard !((mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0)]).1.timers.isRunning .onDurationPtm)
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0), .tick, .tick]).1.timers)
+#guard (mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0), .tick, .tick, .tick]).1.timers)
+#guard ((mbsM.run mbsM.init (.input (.beginningOfSubframe 0 0) :: List.replicate 3 .tick)).1.timers.remaining .onDurationPtm == some 4)
 -- A DRX Command during the wait cancels the start.
-#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .input .drxCommand, .tick, .tick, .tick]).1.timers)
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0), .tick, .input .drxCommand, .tick, .tick, .tick]).1.timers)
 -- No offset: immediate.
 def mbsM0 := (MbsDrxMachine { mbsC with slotOffset := 0 }).toMachine .canonical
-#guard ((mbsM0.run mbsM0.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
+#guard ((mbsM0.run mbsM0.init [.input (.beginningOfSubframe 0 0)]).1.timers.isRunning .onDurationPtm)
 
 -- SR overlap: the SR is prioritized only when its conditions hold.
 def ovG (id prio : Nat) : OvGrant := { id := id, harq := 0, addr := .cRnti, priority := some prio }

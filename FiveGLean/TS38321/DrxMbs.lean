@@ -246,7 +246,7 @@ structure MbsState where
 /-- Inputs of the context. -/
 inductive MbsInput where
   /-- Beginning of a subframe. -/
-  | subframe (sfn sub : Nat)
+  | beginningOfSubframe (sfn sub : Nat)
   /-- A PDCCH occasion for the G-RNTI or G-CS-RNTI. -/
   | occasion
   /-- A PDCCH occasion for the unicast RNTIs. -/
@@ -299,7 +299,6 @@ def mbsUnicastDlCmds (c : MbsDrxConfig) (h : DrxHarqId) : List (TimerCmd MbsTime
 
 /-- At the beginning of subframe `sub` of frame `sfn`, when the cycle formula
 holds, `drx-onDurationTimerPTM` starts after `drx-SlotOffsetPTM`. -/
-@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
 def mbsCycleStart (c : MbsDrxConfig) (sfn sub : Nat) :
     List (TimerCmd MbsTimer) × List MbsOutput :=
   if longStart c.longCycle c.startOffset sfn sub && c.mode != .multicastUnicastDrx then
@@ -328,7 +327,7 @@ def mbsRttExpiryCmds (c : MbsDrxConfig) (s : MbsState) (h : DrxHarqId) :
 /-- The handler of one MBS DRX context. -/
 def mbsHandle (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
     TEvent MbsInput MbsTimer → MbsState × List (TimerCmd MbsTimer) × List MbsOutput
-  | .input (.subframe sfn sub) => (s, mbsCycleStart c sfn sub)
+  | .input (.beginningOfSubframe sfn sub) => (s, mbsCycleStart c sfn sub)
   | .input .occasion =>
     if mbsShouldMonitorOccasion c ctx.timers then (s, [], [.monitorPdcch])
     else (s, [], [])
@@ -374,7 +373,7 @@ on-duration timer. -/
 theorem mbs_cycle_start_waits_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
     (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset ≠ 0) :
-    mbsHandle c ctx s (.input (.subframe sfn sub)) =
+    mbsHandle c ctx s (.input (.beginningOfSubframe sfn sub)) =
       (s, [.start .slotOffsetPtm c.slotOffset], [.onDurationScheduled c.slotOffset]) := by
   simp [mbsHandle, mbsCycleStart, h, hm, ho]
 
@@ -382,9 +381,21 @@ theorem mbs_cycle_start_waits_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s
 theorem mbs_cycle_start_no_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
     (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset = 0) :
-    mbsHandle c ctx s (.input (.subframe sfn sub)) =
+    mbsHandle c ctx s (.input (.beginningOfSubframe sfn sub)) =
       (s, [.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled 0]) := by
   simp [mbsHandle, mbsCycleStart, h, hm, ho]
+
+/-- When the cycle formula holds, `drx-onDurationTimerPTM` starts after `drx-SlotOffsetPTM`
+counted from the beginning of the subframe. -/
+@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
+theorem mbs_onDurationPtm_starts_after_slot_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer)
+    (s : MbsState) (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
+    (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset ≠ 0) :
+    (mbsHandle c ctx s (.input (.beginningOfSubframe sfn sub))).2.1
+      = [.start .slotOffsetPtm c.slotOffset] ∧
+    (mbsHandle c ctx s (.expiry .slotOffsetPtm)).2.1
+      = [.start .onDurationPtm c.onDurationTicks] :=
+  ⟨by simp [mbsHandle, mbsCycleStart, h, hm, ho], rfl⟩
 
 /-- After `drx-SlotOffsetPTM`, `drx-onDurationTimerPTM` starts. -/
 theorem mbs_onDuration_after_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :

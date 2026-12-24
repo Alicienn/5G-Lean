@@ -55,11 +55,18 @@ def preemptiveBsrAction (pending available accommodates iabExt : Bool) : ReportA
   else if available && accommodates then .generatePreemptiveBsrCe (preemptiveBsrKind iabExt)
   else .triggerSr
 
+/-- The triggering of one of the reports of clauses 5.4.7 and 5.4.8. -/
+inductive ReportTriggering where
+  | triggerPreemptiveBsr
+  | triggerTimingAdvanceReport
+  deriving Repr, DecidableEq
+
 /-- Triggers of a pre-emptive BSR (5.4.7): an UL grant provided to a child
 node or UE, or a BSR received from one. -/
 @[req "REQ-38321-5.4.7-001" "REQ-38321-5.4.7-002" "REQ-38321-5.4.7-003"]
-def preemptiveBsrTrigger (configured grantToChild bsrFromChild : Bool) : Bool :=
-  configured && (grantToChild || bsrFromChild)
+def preemptiveBsrTrigger (configured grantToChild bsrFromChild : Bool) :
+    Option ReportTriggering :=
+  if configured && (grantToChild || bsrFromChild) then some .triggerPreemptiveBsr else none
 
 /-- A pending pre-emptive BSR is cancelled when a MAC PDU with the CE is
 transmitted; the MAC PDU holds at most one such CE. -/
@@ -81,12 +88,13 @@ serving cell yet; a variation of at least `offsetThresholdTA` since the last
 reported value (`lastReported` is `none` when no value was ever reported). -/
 @[req "REQ-38321-5.4.8-001"]
 def tarTrigger (upperLayers justConfigured : Bool) (offsetThreshold : Option Nat)
-    (everReported : Bool) (current : Int) (lastReported : Option Int) : Bool :=
-  upperLayers
-  || (justConfigured && offsetThreshold.isSome && !everReported)
-  || (match offsetThreshold, lastReported with
-      | some t, some l => decide (t ≤ (current - l).natAbs)
-      | _, _ => false)
+    (everReported : Bool) (current : Int) (lastReported : Option Int) : Option ReportTriggering :=
+  if upperLayers
+      || (justConfigured && offsetThreshold.isSome && !everReported)
+      || (match offsetThreshold, lastReported with
+          | some t, some l => decide (t ≤ (current - l).natAbs)
+          | _, _ => false)
+  then some .triggerTimingAdvanceReport else none
 
 /-- A pending TAR is cancelled when a MAC PDU with the CE is transmitted
 (one CE per PDU, built from the latest TA estimate). -/
