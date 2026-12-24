@@ -397,21 +397,36 @@ inductive TciUse where
   | pending (states : List Nat)
   deriving Repr, DecidableEq
 
-/-- What the states of the message, or else the earlier ones, become. -/
+/-- What `tci-ActivatedConfig` of an SCell or of the PSCell (`spCell`; the field
+is absent for the PCell) asks for. Present for an SCell, or for the PSCell of an
+SCG being activated: its states are activated. Present for the PSCell of an SCG
+indicated as deactivated: they are kept for a later activation. Absent for the
+PSCell of an SCG being deactivated: the previously activated states are kept.
+`none` in the other cases, which change nothing by these rules. -/
 @[req "REQ-38331-6.3.2-458" "REQ-38331-6.3.2-459" "REQ-38331-6.3.2-461"]
-def tciUse (scgActivating : Bool) (role : CellRole) (received : Option (List Nat))
-    (previous : List Nat) : TciUse :=
-  let states := received.getD previous
-  if role = .sCell ∨ scgActivating then .activated states else .pending states
+def tciUse (role : CellRole) (scgActivating scgDeactivated : Bool)
+    (received : Option (List Nat)) (previous : List Nat) : Option TciUse :=
+  match received with
+  | some states =>
+    if role = .sCell ∨ scgActivating then some (.activated states)
+    else if scgDeactivated then some (.pending states) else none
+  | none =>
+    if role = .spCell ∧ scgDeactivated then some (.pending previous) else none
 
-/-- The states also serve as reference signals for radio link monitoring and
-beam failure detection when none are configured. -/
+#guard tciUse .spCell false false (some [1]) [2] = none
+#guard tciUse .spCell false true none [2] = some (.pending [2])
+
+/-- The reference signals that the PSCell of a deactivated SCG takes from TCI
+states, for radio link monitoring or for beam failure detection: with
+`bfd-and-RLM` and no reference signal configured for that purpose, the states
+for PDCCH of `tci-ActivatedConfig`, or the previously activated ones when the
+field is absent. `none` when this rule does not apply. -/
 @[req "REQ-38331-6.3.2-460" "REQ-38331-6.3.2-462"]
-def monitoringRs (bfdAndRlm : Bool) (configured : List Nat) (use : TciUse) : List Nat :=
-  if bfdAndRlm && configured.isEmpty then
-    match use with
-    | .activated s | .pending s => s
-  else configured
+def monitoringRs (scgDeactivated bfdAndRlm : Bool) (configured : List Nat)
+    (providedPdcch : Option (List Nat)) (previousPdcch : List Nat) : Option (List Nat) :=
+  if scgDeactivated && bfdAndRlm && configured.isEmpty then
+    some (providedPdcch.getD previousPdcch)
+  else none
 
 /-! ## Common configuration -/
 

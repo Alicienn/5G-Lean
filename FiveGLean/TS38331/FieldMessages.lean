@@ -259,11 +259,13 @@ def lastUsedCell (peiCapable noLastCellUpdate securityActivated : Bool) (old cur
 theorem last_used_cell_needs_security (p n : Bool) (o c : Nat) : lastUsedCell p n false o c = o := by
   simp [lastUsedCell]
 
-/-- A redirection with suspension may answer a resume request from the upper
-layers. -/
+/-- Whether an `RRCRelease` with `suspendConfig` that answers a resume request
+may carry `redirectedCarrierInfo`: based on the UE capability, when the NAS
+layer triggered the request. `none` when the release does not answer a resume
+request, a case that this rule does not limit. -/
 @[req "REQ-38331-6.2.2-033"]
-def mayRedirectAndSuspend (capable answersResume fromNas : Bool) : Bool :=
-  capable && answersResume && fromNas
+def mayRedirectAndSuspend (capable answersResume fromNas : Bool) : Option Bool :=
+  if answersResume then some (capable && fromNas) else none
 
 /-- The UE may adjust the timing advance and the stored RSRP by itself after a
 cell reselection within the validity area, when the field enables it. -/

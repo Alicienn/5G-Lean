@@ -462,8 +462,15 @@ def pucchChangeAllowed (r : PucchReconfiguration) : PucchChange → Bool
     r.bwpSetup || (r.withSync && (r.isSpCell || r.isPucchSCell))
       || (r.isPucchSCell && r.scellReleaseAndAdd)
 
+/-- Whether a UE with UL resource muting may apply it in a symbol that is not an
+SBFD symbol: with SBFD symbols configured, only when
+`ul-Muting-NonSBFD-Symbol` enables it; without them the field does not apply,
+and flexible and UL symbols can be muted. -/
 @[req "REQ-38331-6.3.2-033"]
-def mayMuteOutsideSbfd (configured sbfdConfigured : Bool) : Bool := configured && sbfdConfigured
+def mayMuteOutsideSbfd (enabled sbfdConfigured : Bool) : Bool := !sbfdConfigured || enabled
+
+#guard mayMuteOutsideSbfd false false
+#guard !mayMuteOutsideSbfd false true
 
 /-! ## Examples -/
 
