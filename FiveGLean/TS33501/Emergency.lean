@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Interfaces
+import FiveGLean.TS38323.Security
 
 /-!
 # TS 33.501 clause 10: security of IMS emergency sessions
@@ -61,13 +62,20 @@ theorem reauth_failure_not_allowed (n : Bool) :
     amfOnEmergencyReauthFailure false n = .initialRegistrationError :=
   rfl
 
-@[req "REQ-33501-10.2.1.3-004" "REQ-33501-10.2.1.3-006" "REQ-33501-10.2.1.3-011"
-  "REQ-33501-10.2.1.3-012"]
+@[req "REQ-33501-10.2.1.3-004" "REQ-33501-10.2.1.3-006" "REQ-33501-10.2.1.3-011"]
 theorem reauth_failure_allowed_keeps_session (n : Bool) :
     amfOnEmergencyReauthFailure true n ≠ .initialRegistrationError ∧
       amfOnEmergencyReauthFailure true false = .continueCurrentContext ∧
       amfOnEmergencyReauthFailure true true = .nullAlgorithmsSmc := by
   cases n <;> decide
+
+/-- When unauthenticated emergency sessions are allowed and the AMF has received both the EC
+Indication and the failure message of the UE, it continues with the current context to
+establish the emergency bearer. -/
+@[req "REQ-33501-10.2.1.3-012"]
+def amfOnEcAndFailure (policyAllows ecIndication ueFailureMessage : Bool) :
+    Option EmergencyReauthAction :=
+  if policyAllows && ecIndication && ueFailureMessage then some .continueCurrentContext else none
 
 /-- Without a subscriber identity or vectors, or after a failed verification, the
 NULL algorithms are selected whatever the UE announced. -/
@@ -86,12 +94,24 @@ protected like normal ones. -/
 def deregisteredEmergency (authenticated : Bool) : EmergencyProtection :=
   if authenticated then .normal else .rejected
 
-/-- With a current context the UE protects NAS, RRC and UP traffic with it, the
-AMF may accept the PDU session and may re-authenticate; a later integrity or
-ciphering failure is treated as usual. -/
-@[req "REQ-33501-10.2.1.3-001" "REQ-33501-10.2.1.3-002"]
-def registeredEmergency (requestValidated : Bool) : Option EmergencyProtection :=
-  if requestValidated then some .normal else none
+/-- The traffic of a UE that sets up an IMS emergency session. -/
+inductive EmergencyTraffic where
+  | nas
+  | rrc
+  | up
+  deriving DecidableEq, Repr
+
+/-- A registered UE already has a 5G security context when it asks for the emergency session,
+and protects NAS, RRC and UP traffic with that context. -/
+@[req "REQ-33501-10.2.1.3-001"]
+def ueEmergencyProtection {Ctx : Type} (current : Ctx) : List (EmergencyTraffic × Ctx) :=
+  [(.nas, current), (.rrc, current), (.up, current)]
+
+/-- A PDU session request for emergency services that the AMF has validated with the current
+context may be accepted (`accepts` is the AMF's choice) and the PDU session set up. -/
+@[req "REQ-33501-10.2.1.3-002"]
+def amfSetsUpEmergencySession (validatedWithCurrentContext accepts : Bool) : Bool :=
+  validatedWithCurrentContext && accepts
 
 /-- The UE keeps the current context after authentication, whether it succeeds or
 fails (reporting the failure in the latter case). -/
@@ -100,7 +120,7 @@ structure UeEmergencyAuth where
   sendsFailure : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-10.2.1.3-007" "REQ-33501-10.2.1.3-008" "REQ-33501-10.2.1.3-009"]
+@[req "REQ-33501-10.2.1.3-008" "REQ-33501-10.2.1.3-009"]
 def ueOnEmergencyAuth (verified : Bool) : UeEmergencyAuth := ⟨true, !verified⟩
 
 /-- The UE accepts NULL algorithms only for an emergency session it intends or
@@ -122,10 +142,23 @@ def afterNullSmc : AfterNullSmc := ⟨false, false, false⟩
 @[req "REQ-33501-10.2.2.1-005"]
 def keepNasOnWrap (nia0 newKamf : Bool) : Bool := nia0 || newKamf
 
+/-- Whether the AMF considers the UE of an emergency service authenticated. -/
+inductive EmergencyUeStatus where
+  | authenticated
+  | unauthenticated
+  deriving DecidableEq, Repr
+
+/-- At an IRAT handover to 5G with an active IMS emergency service, the AMF considers a UE
+without a valid 5G subscription unauthenticated. -/
+@[req "REQ-33501-10.2.2.1-006"]
+def amfStatusAfterIratHandover (validSubscription emergencyActive : Bool)
+    (otherwise : EmergencyUeStatus) : EmergencyUeStatus :=
+  if !validSubscription && emergencyActive then .unauthenticated else otherwise
+
 /-- Handover: a UE without a valid 5G subscription is unauthenticated; NIA0 is
 used when the target policy allows it, and the session stays unauthenticated
 towards another RAT. -/
-@[req "REQ-33501-10.2.2.1-006" "REQ-33501-10.2.2.1-007"]
+@[req "REQ-33501-10.2.2.1-007"]
 def emergencyAfterHandover (validSubscription policyAllows : Bool) : EmergencyProtection :=
   if validSubscription then .normal
   else if policyAllows then .nullAlgorithms else .rejected
@@ -145,7 +178,18 @@ inductive RedirectStep where
 def redirectToEutran (asContextActive : Bool) : List RedirectStep :=
   if asContextActive then [.redirect true] else [.initialContextSetup, .redirect true]
 
-@[req "REQ-33501-10.2.1.1-002" "REQ-33501-10.2.1.1-003"]
+/-- The redirect command for an emergency call is an RRC message from the gNB, sent only
+integrity protected and ciphered with the AS security context of the UE. -/
+@[req "REQ-33501-10.2.1.1-002"]
+def emergencyRedirectPdu (cfg : FiveGLean.TS38323.PdcpConfig)
+    (asContext : Option FiveGLean.TS38323.SecurityConfig) (count : Nat) (command : List UInt8) :
+    Option FiveGLean.TS38323.Protected :=
+  asContext.bind fun sec =>
+    if sec.active && cfg.kind.cipheringApplicable && cfg.macIPresent && cfg.integrityOn then
+      some (FiveGLean.TS38323.protect cfg sec .downlink count 0 0 command)
+    else none
+
+@[req "REQ-33501-10.2.1.1-003"]
 theorem redirect_protected (a : Bool) :
     .redirect false ∉ redirectToEutran a ∧
       (redirectToEutran false).head? = some .initialContextSetup := by
@@ -215,7 +259,6 @@ def amfRegistrationDecision (pol : EmergencyPolicy) (kind : RegistrationKind) (h
 
 /-- NULL algorithms are chosen only for an emergency registration, under a policy that
 allows unauthenticated sessions, when the UE is not authenticated. -/
-@[req "REQ-33501-5.1.2-008"]
 theorem null_decision_conditions (pol : EmergencyPolicy) (kind : RegistrationKind)
     (hasSupi : Bool) (auth : AuthState)
     (h : amfRegistrationDecision pol kind hasSupi auth = .nullAlgorithms) :
@@ -223,6 +266,19 @@ theorem null_decision_conditions (pol : EmergencyPolicy) (kind : RegistrationKin
       auth ≠ .currentContextOnly := by
   cases pol <;> cases kind <;> cases hasSupi <;> cases auth <;>
     simp [amfRegistrationDecision, EmergencyPolicy.allowsUnauthenticated] at h ⊢
+
+/-- The policy a serving network applies: where the region forbids unauthenticated emergency
+services, a policy that would allow them is not supported. -/
+@[req "REQ-33501-5.1.2-008"]
+def policyInRegion (regionForbidsUnauthenticated : Bool) (configured : EmergencyPolicy) :
+    EmergencyPolicy :=
+  if regionForbidsUnauthenticated && configured.allowsUnauthenticated then .authenticatedOnly
+  else configured
+
+theorem forbidding_region_never_null (pol : EmergencyPolicy) (kind : RegistrationKind)
+    (hasSupi : Bool) (auth : AuthState) :
+    amfRegistrationDecision (policyInRegion true pol) kind hasSupi auth ≠ .nullAlgorithms := by
+  cases pol <;> cases kind <;> cases hasSupi <;> cases auth <;> decide
 
 /-- No downgrade of non-emergency registrations: they are never served with NULL algorithms,
 whatever the policy and the authentication outcome. -/
