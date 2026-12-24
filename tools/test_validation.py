@@ -176,6 +176,39 @@ def check_codes():
         check("at least one link, however long", many[0] == 1 and len(many[2]) == 1)
 
 
+def batch_size_rules():
+    """A new batch takes at most 100 links of neighbouring clauses and 75 of them are read again."""
+    for n, coded, need in ((60, True, 60), (100, True, 75), (100, False, 100), (130, True, 120)):
+        links, reqs = fixture(n)
+        name = "B1.k.f.c" if coded else "B1.f.c"
+        base = registry(links, reqs, batch=name) + [["chained", "2026-12-23"]]
+        check(f"a sample of {need} passes {n} links",
+              run(links, reqs, counter_check(base, links, reqs, take=need, batch=name))[0]["links_validated"] == n)
+        check(f"one probe less does not pass {n} links",
+              run(links, reqs, counter_check(base, links, reqs, take=need - 1, batch=name))[0]["links_validated"] == 0)
+
+    def open_batch(name, clauses):
+        batch = v.Batch(AUD)
+        batch.rows = [((f"R{c}-{i}", "d"), ("h",) * 3, "ok") for i, c in enumerate(clauses)]
+        return {name + v.SHOWN_MARK: batch}
+
+    def clause_of(key):
+        return key[0][1:].split("-")[0]
+
+    def chosen(batches, clause, pending):
+        todo = [(f"R{clause}-x{i}", "d") for i in range(pending)]
+        name, free = v.choose_batch(batches, AUD, todo, clause_of)
+        return name and name[:2], free
+
+    check("no batch yet", chosen({}, "1", 5) == (None, 100))
+    check("the open batch takes the next clause", chosen(open_batch("B1", ["1"] * 30), "2", 90) == ("B1", 70))
+    check("not a clause that does not fit when half full", chosen(open_batch("B1", ["1"] * 60), "2", 50) == (None, 100))
+    check("but the rest of its own clause", chosen(open_batch("B1", ["2"] * 60), "2", 50) == ("B1", 40))
+    check("a full batch takes nothing", chosen(open_batch("B1", ["2"] * 100), "2", 5) == (None, 100))
+    check("nor the batch of another reviewer",
+          v.choose_batch(open_batch("B1", ["1"]), CHK, [("R1-x", "d")], clause_of) == (None, 100))
+
+
 def deletion_rules():
     """Removing an ok row is seen; moving it to another file or rewording it is not."""
     row = "link\tB1.f.c\tok\tREQ-24501-1.1-001\tN.f\ta\tb\tc\tevidence"
@@ -368,6 +401,7 @@ def main():
     check("ts with a part", v.ts_of("REQ-38101-1-5.2-003") == "38101-1")
     withdrawn_draws()
     check_codes()
+    batch_size_rules()
     print("test_validation: all passed")
 
 

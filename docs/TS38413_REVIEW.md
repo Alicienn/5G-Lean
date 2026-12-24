@@ -22,6 +22,24 @@ procedures with linked sentences were not reread as whole texts against the stat
 theorems were not reviewed apart from those that carry links, and clauses 9 and 10 were not reread
 against the codecs.
 
+## How batch 38413-8f890115-ae2efe.f.c was read
+
+The verdicts of this batch (fourth reading) were given before the tool asked for a check code of
+the full display. The output of `validation.py next` went through a local filter that hid two
+things:
+
+* the docstrings, that is comment blocks opened with `/--` at the start of a line;
+* the proofs of theorems, that is what follows the first line of a theorem ending in `:=` or
+  `:= by`.
+
+The filter did not remove or cut any line of the specification, any theorem statement, definition
+body or attribute. A check run afterwards over the 321 declarations of the batch with an `ok`
+verdict found nothing hidden other than comments and proof text. The counter-check of this batch
+has to use the full display of the tool; one defect voids the batch.
+
+The batches 38413-8168ec5a-cabfe3.f.c, 38413-8168ec5a-72d368.c and 38413-ceec2fbe-527d52.c still
+need their counter-check.
+
 ## How complete is the specification
 
 Validated links say that what is linked is right, not that everything is linked or modelled. At the
