@@ -1207,8 +1207,6 @@ def modAmfForwardToRan (ctx : ModSessionContext) (n2 : Option ModN2SmInfo)
     (some { pduSessionId := ctx.pduSessionId, n2Info := n2, n1Command := n1 }, none)
 
 /-- N2 PDU Session Ack returned by (R)AN to AMF in step 6. -/
-@[req "REQ-23502-4.3.3.2-074" "REQ-23502-4.3.3.2-078"
-  "REQ-23502-4.3.3.2-080"]
 structure ModN2Ack where
   pduSessionId : Nat
   wholeN2Failed : Bool := false
@@ -1225,7 +1223,6 @@ structure ModN2Ack where
   deriving DecidableEq, Repr
 
 /-- Build the N2 Ack for an N1-only transparent transfer (no N2 SM info received). -/
-@[req "REQ-23502-4.3.3.2-072"]
 def modRanN1OnlyAck (pduSessionId : Nat) (uli : ModUserLocationInfo)
     (secRatConfigured : Bool) (secRatUsage : Nat)
     (pduSetSupport hasCnTuning : Bool) : ModN2Ack :=
@@ -1267,12 +1264,10 @@ def modRanRedundantTunnel (pduSessionId : Nat) (redundantTxAlreadyActive : Bool)
 
 /-- Determine whether AS reconfiguration occurs from AN-specific signalling or CN-assisted
 RAN parameters tuning. -/
-@[req "REQ-23502-4.3.3.2-071" "REQ-23502-4.3.3.2-073"]
 def modRanAsReconfigured (hasN2Info hasCnTuning : Bool) : Bool :=
   hasN2Info || hasCnTuning
 
 /-- (R)AN step function processing step 4 and generating the RRC action and step-6 N2 Ack. -/
-@[req "REQ-23502-4.3.3.2-074"]
 def modRanProcessN2 (msg : ModAmfToRanMsg) (redundantTxAlreadyActive : Bool)
     (wholeN2Failed : Bool) (rejectFn : Nat → Option ModQfiRejectReason)
     (dcActive : Bool) (servingCellId psCellId : Nat)
@@ -1311,6 +1306,93 @@ def modRanProcessN2 (msg : ModAmfToRanMsg) (redundantTxAlreadyActive : Bool)
         uli := uli
         n1Transported := true
         asReconfigured := modRanAsReconfigured true hasCnTuning }
+
+/-- An established QoS flow status reported by the (R)AN, for congestion information monitoring or
+ECN marking for L4S. -/
+structure ModQosFlowStatus where
+  qfi : Nat
+  active : Bool
+  deriving DecidableEq, Repr
+
+/-- The content of the N2 PDU Session Ack that the (R)AN sends to the AMF. -/
+structure ModRanSessionAck where
+  pduSessionId : Nat
+  acceptedQfis : List Nat
+  rejectedQfis : List (Nat × ModQfiRejectReason)
+  anTunnelInfo : Option Nat
+  secondaryRatUsage : Option Nat
+  tlContainers : List Nat
+  batOffset : Option Nat
+  periodicity : Option Nat
+  qosFlowStatus : List ModQosFlowStatus
+  pduSetHandlingSupport : Option Bool
+  uli : ModUserLocationInfo
+  deriving DecidableEq, Repr
+
+/-- The items of the acknowledgement that come from the (R)AN itself. -/
+structure ModRanAckItems where
+  anTunnelInfo : Option Nat := none
+  secondaryRatUsage : Option Nat := none
+  tlContainers : List Nat := []
+  batOffset : Option Nat := none
+  periodicity : Option Nat := none
+  qosFlowStatus : List ModQosFlowStatus := []
+  pduSetHandlingSupport : Option Bool := none
+  deriving DecidableEq, Repr
+
+/-- The (R)AN may acknowledge the N2 PDU Session Request with an N2 PDU Session Ack listing the
+accepted and rejected flows and carrying its own items and the user location. -/
+@[req "REQ-23502-4.3.3.2-074"]
+def modRanAcknowledge (acknowledges : Bool) (msg : ModAmfToRanMsg)
+    (rejectFn : Nat → Option ModQfiRejectReason) (items : ModRanAckItems)
+    (uli : ModUserLocationInfo) : Option ModRanSessionAck :=
+  match msg.n2Info, acknowledges with
+  | some n2, true =>
+    let (accepted, rejected) := modRanPartitionFlows n2.flows rejectFn
+    some ⟨msg.pduSessionId, accepted, rejected, items.anTunnelInfo, items.secondaryRatUsage,
+      items.tlContainers, items.batOffset, items.periodicity, items.qosFlowStatus,
+      items.pduSetHandlingSupport, uli⟩
+  | _, _ => none
+
+/-- Asked for QoS Monitoring, the (R)AN may indicate that it rejects to perform it. -/
+@[req "REQ-23502-4.3.3.2-078"]
+def modRanRejectQosMonitoring (requested rejects : Bool) (ack : ModN2Ack) : ModN2Ack :=
+  { ack with qosMonitoringRejected := requested && rejects }
+
+/-- With secondary RAT usage reporting configured by the PLMN, the NG-RAN node may provide the RAN
+usage data report. -/
+@[req "REQ-23502-4.3.3.2-080"]
+def modRanProvideUsageReport (configured provides : Bool) (report : Nat) (ack : ModN2Ack) :
+    ModN2Ack :=
+  { ack with secondaryRatUsage := if configured && provides then some report else none }
+
+/-- What the (R)AN sends to the UE after step 4. -/
+structure ModRanToUeMsg where
+  n1Command : ModN1SmCommand
+  anReconfiguration : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The (R)AN passes the N1 SM container to the UE with the AN specific reconfiguration that the
+N2 SM information asks for. When only the N1 SM container was received, only it is sent. -/
+@[req "REQ-23502-4.3.3.2-072"]
+def modRanSendToUe (msg : ModAmfToRanMsg) (reconfiguration : ModN2SmInfo → Nat) : ModRanToUeMsg :=
+  { n1Command := msg.n1Command, anReconfiguration := msg.n2Info.map reconfiguration }
+
+/-- The (R)AN may issue AN specific signalling with the UE related to the information received
+from the SMF. -/
+@[req "REQ-23502-4.3.3.2-071"]
+def modRanIssueAnSignalling (issues : Bool) (n2 : Option ModN2SmInfo)
+    (signallingFor : ModN2SmInfo → Nat) : Option Nat :=
+  if issues then n2.map signallingFor else none
+
+/-- The (R)AN may consider the updated CN assisted RAN parameters tuning to reconfigure the AS
+parameters. -/
+@[req "REQ-23502-4.3.3.2-073"]
+def modRanReconfigureFromTuning (considers : Bool) (tuning : Option Nat)
+    (reconfigure : Nat → Nat → Nat) (asParameters : Nat) : Nat :=
+  match considers, tuning with
+  | true, some t => reconfigure t asParameters
+  | _, _ => asParameters
 
 /-! ## SMF handling of N2 Ack and post-RAN N4 updates (steps 7, 8, 12, 13) -/
 
@@ -1375,7 +1457,7 @@ def modSmfStep8N4 (pduSessionId : Nat) (alreadyUpdatedIn2a : Bool)
     }
 
 /-- SMF step 12: optional N4 session modification, including Ethernet Packet Filter Set updates. -/
-@[req "REQ-23502-4.3.3.2-088" "REQ-23502-4.3.3.2-089"]
+@[req "REQ-23502-4.3.3.2-088"]
 def modSmfStep12N4 (ctx : ModSessionContext) (updateNeeded : Bool)
     (ethernetFilterUpdate : Bool) (qfi : Nat) : Option ModN4Request :=
   if !updateNeeded && !(ctx.pduType == .ethernet && ethernetFilterUpdate) then none
@@ -1386,6 +1468,23 @@ def modSmfStep12N4 (ctx : ModSessionContext) (updateNeeded : Bool)
       else []
     some { pduSessionId := ctx.pduSessionId, rules := ethRules }
 
+/-- A change of the Ethernet Packet Filter Sets and forwarding rules of a PDU session. -/
+structure ModEthernetFilterNotification where
+  pduSessionId : Nat
+  add : Bool
+  packetFilterSets : List Nat
+  forwardingRules : List Nat
+  deriving DecidableEq, Repr
+
+/-- For an Ethernet PDU Session, the SMF may notify the UPF to add (`add`) or remove Ethernet
+Packet Filter Sets and forwarding rules. -/
+@[req "REQ-23502-4.3.3.2-089"]
+def modSmfNotifyEthernetFilters (ctx : ModSessionContext) (notifies add : Bool)
+    (packetFilterSets forwardingRules : List Nat) : Option ModEthernetFilterNotification :=
+  if ctx.pduType == .ethernet && notifies then
+    some ⟨ctx.pduSessionId, add, packetFilterSets, forwardingRules⟩
+  else none
+
 /-- SMF step 13: notifies PCF of policy enforcement status and triggers user-plane
 reconfiguration when step 1b was initiated by AF influence on traffic routing. -/
 structure ModStep13Outcome where
@@ -1395,12 +1494,19 @@ structure ModStep13Outcome where
   deriving DecidableEq, Repr
 
 /-- SMF step 13 transition after step 12. -/
-@[req "REQ-23502-4.3.3.2-090"]
 def modSmfStep13 (interactedWithPcf : Bool) (enforced : Bool)
     (afTrafficRoutingTrigger : Bool) : ModStep13Outcome :=
   { notifyPcf := interactedWithPcf
     policyEnforced := enforced
     reconfigureUpForAf := afTrafficRoutingTrigger }
+
+/-- When step 1b was triggered to perform AF influence on traffic routing, the SMF may reconfigure
+the User Plane of the PDU Session. -/
+@[req "REQ-23502-4.3.3.2-090"]
+def modSmfReconfigureUpForAf (trigger : ModPcfTrigger) (reconfigures : Bool)
+    (reconfigure : List ModN4Rule → List ModN4Rule) (userPlane : List ModN4Rule) :
+    List ModN4Rule :=
+  if trigger == .afTrafficRouting && reconfigures then reconfigure userPlane else userPlane
 
 /-- UE step 9: acknowledges PDU Session Modification Command and updates local QoS rules. -/
 structure ModUeAck where
@@ -1648,7 +1754,6 @@ theorem mod_hr_rejected_flows_keep_previous (ctx : ModSessionContext)
 
 /-- Every QoS rule change passed to `modSmfBuildN1Command` appears in the N1 SM command sent
 to the UE (preserving rule identity and operation). -/
-@[req "REQ-23502-4.3.3.2-051"]
 theorem mod_ue_informed_of_every_rule_change (ctx : ModSessionContext)
     (ruleChanges : List ModQosRuleChange)
     (ueAo aoOk hr vsmfOk ulDesc ueEdc : Bool) (edcDec : ModEdcDecision)
