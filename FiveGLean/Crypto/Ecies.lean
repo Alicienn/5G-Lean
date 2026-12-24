@@ -264,6 +264,7 @@ def sealParts (z eph pt : List UInt8) : List UInt8 × List UInt8 :=
   (ct, macTag (macKey z eph) ct)
 
 /-- The scheme output: ephemeral public key, ciphertext, MAC tag. -/
+@[req "REQ-33501-C.3.2-003"]
 def sealWith (z eph pt : List UInt8) : List UInt8 :=
   eph ++ (sealParts z eph pt).1 ++ (sealParts z eph pt).2
 

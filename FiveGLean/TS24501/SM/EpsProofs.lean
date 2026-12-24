@@ -204,4 +204,60 @@ theorem verdict_cause_in_set (c : Ctx) (s : Store) (it : Item) (x : Cause5GSM)
     · simp at h
     · exact handle_cause_in_set _ _ _ _ _ h
 
+/-! ## EPS bearer identity of a flow description -/
+
+/-- A new flow description with the bearer's EPS bearer identity, or none, and no other error is
+stored for that bearer, and so are the QoS rules associated with it. -/
+@[req "REQ-24501-6.1.4.1-049" "REQ-24501-6.1.4.1-096"]
+theorem validate_flow_ebi_match (p : Pick) (c : Ctx) (s : Store) (f : FlowIn)
+    (hop : f.op = .create) (hebi : f.ebi = none ∨ f.ebi = some c.ebi)
+    (hsem : flowSemCases c s f = []) (hsyn : flowSynCases c s f = []) :
+    ⟨f.qfi, c.ebi⟩ ∈ (validate p c s [.flow f]).store.flows ∧
+      ∀ r ∈ s.rules, r.qfi = f.qfi →
+        { r with flowEbi := some c.ebi } ∈ (validate p c s [.flow f]).store.rules := by
+  have hcause : ebiCause c (.flow f) = none := by
+    rcases hebi with h | h <;> simp [ebiCause, flowEbiCheck, h]
+  have hv : verdict c s (.flow f) = ⟨.proceed, none⟩ := by
+    simp [verdict, hcause, cases, hsem, hsyn]
+  have hstore : (validate p c s [.flow f]).store =
+      s.apply c (.flow f) ⟨.proceed, none⟩ := by
+    simp [validate, hv]
+  refine ⟨by simp [hstore, Store.apply, hop], fun r hr hq => ?_⟩
+  simp only [hstore, Store.apply, hop]
+  exact List.mem_map.2 ⟨r, hr, by simp [hq]⟩
+
+/-- A flow description with another bearer's EPS bearer identity is deleted locally with its QoS
+rules, and the cause of the ACCEPT message is #84 (when the message has no other error). -/
+@[req "REQ-24501-6.1.4.1-050" "REQ-24501-6.1.4.1-097"]
+theorem validate_flow_ebi_other (p : Pick) (c : Ctx) (s : Store) (f : FlowIn) (e : Nat)
+    (hebi : f.ebi = some e) (hne : e ≠ c.ebi) :
+    (∀ x ∈ (validate p c s [.flow f]).store.flows, x.qfi ≠ f.qfi) ∧
+      (∀ r ∈ (validate p c s [.flow f]).store.rules, r.qfi ≠ f.qfi) ∧
+      (bearerDefaultRuleError c (validate p c s [.flow f]).store = false →
+        (validate p c s [.flow f]).cause = some causeSynQos) := by
+  have hcause : ebiCause c (.flow f) = some causeSynQos := by
+    simp [ebiCause, flowEbiCheck, hebi, hne]
+  have hv : verdict c s (.flow f) = ⟨.deleteRuleCause, some causeSynQos⟩ := by
+    simp [verdict, hcause]
+  have hc : causesOf c s (.flow f) = [causeSynQos] := by simp [causesOf, hcause]
+  have hstore : (validate p c s [.flow f]).store =
+      s.apply c (.flow f) ⟨.deleteRuleCause, some causeSynQos⟩ := by
+    simp [validate, hv]
+  refine ⟨fun x hx => ?_, fun r hr => ?_, fun hd => ?_⟩
+  · simp [hstore, Store.apply] at hx
+    exact hx.2
+  · simp [hstore, Store.apply] at hr
+    exact hr.2
+  · have hsel : p.sel [causeSynQos] = some causeSynQos := by
+      cases h : p.sel [causeSynQos] with
+      | none => simp [p.none_iff] at h
+      | some y => simpa using p.mem _ _ h
+    have hn : noDefaultRuleInMessage c [.flow f] = false := by simp [noDefaultRuleInMessage]
+    have : (validate p c s [.flow f]).cause =
+        p.sel ([causeSynQos] ++ if bearerDefaultRuleError c (validate p c s [.flow f]).store ||
+          noDefaultRuleInMessage c [.flow f] then [causeSemQos] else []) := by
+      simp [validate, hv, hc]
+    rw [this, hd, hn]
+    simpa using hsel
+
 end FiveGLean.TS24501.SM.Eps

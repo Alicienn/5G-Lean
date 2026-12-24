@@ -302,10 +302,10 @@ def handle (c : Ctx) (s : Store) (it : Item) (k : Case) : Verdict :=
   | .actDefault, .pfSyn, _, _ | .actDedicated, .pfSyn, _, _ => ⟨.deleteRuleCause, some causeSynPf⟩
   | _, _, _, _ => err
 
-/-- A flow description whose EPS bearer identity is another bearer's is deleted locally with its
-rules and reported with #84. Otherwise it is stored for the bearer. -/
-@[req "REQ-24501-6.1.4.1-048" "REQ-24501-6.1.4.1-049" "REQ-24501-6.1.4.1-050"
-  "REQ-24501-6.1.4.1-095" "REQ-24501-6.1.4.1-096" "REQ-24501-6.1.4.1-097"]
+/-- The check of the EPS bearer identity of a flow description: another bearer's identity gives
+the deletion verdict with #84. `validate_flow_ebi_match` and `validate_flow_ebi_other` state what
+the check of a message then does. -/
+@[req "REQ-24501-6.1.4.1-048" "REQ-24501-6.1.4.1-095"]
 def flowEbiCheck (c : Ctx) (f : FlowIn) : Verdict :=
   match f.ebi with
   | none => ⟨.proceed, none⟩

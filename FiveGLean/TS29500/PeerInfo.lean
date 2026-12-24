@@ -25,29 +25,48 @@ structure UeId where
 def correlationOk (allowed : String → Bool) (ids : List UeId) : Bool :=
   !ids.isEmpty && decide (ids.map (·.ctype)).Nodup && ids.all (fun i => allowed i.ctype)
 
-/-- Clauses 6.13.2.1, 6.13.2.2: when policy enables it, the client includes the SUPI if it
-has it, else the most appropriate known identity. -/
+/-- Clauses 6.13.2.1, 6.13.2.2: when supported and enabled by policy, the client may include a
+UE identity (`includes` is its choice); it takes the SUPI if it has it, else the most appropriate
+known identity (the first of `known`). -/
 @[req "REQ-29500-6.13.2.1-001" "REQ-29500-6.13.2.2-001" "REQ-29500-6.13.2.2-002" "REQ-29500-6.13.2.2-003"]
-def correlationFor (enabled : Bool) (supi : Option UeId) (known : List UeId) : List UeId :=
-  if enabled then (supi.orElse fun _ => known.head?).toList else []
+def correlationFor (enabled includes : Bool) (supi : Option UeId) (known : List UeId) : List UeId :=
+  if enabled && includes then (supi.orElse fun _ => known.head?).toList else []
 
-/-- Clause 6.13.2.2: the server's response echoes the received identity; it may add one on
-success, and should not invent one in errors. -/
+/-- Clause 6.13.2.2: a server that supports the header may return the received identity (`echo`
+is its choice), may add its own on success when none was received, and adds none in an error
+response to a request without the header. -/
 @[req "REQ-29500-6.13.2.2-004" "REQ-29500-6.13.2.2-006" "REQ-29500-6.13.2.2-007"]
-def responseCorrelation (success : Bool) (received own : List UeId) : List UeId :=
-  if !received.isEmpty then received else if success then own else []
+def responseCorrelation (supports echo success : Bool) (received own : List UeId) : List UeId :=
+  if !supports then []
+  else if !received.isEmpty then (if echo then received else [])
+  else if success then own else []
 
-theorem responseCorrelation_error (own : List UeId) :
-    responseCorrelation false [] own = [] := rfl
+theorem responseCorrelation_error (supports echo : Bool) (own : List UeId) :
+    responseCorrelation supports echo false [] own = [] := by
+  cases supports <;> rfl
 
 /-- Clause 6.13.2.2: stored at subscription and repeated in callbacks. -/
 def callbackCorrelation (stored : List UeId) : List UeId := stored
 
-/-- Clause 6.13.2.2: SCPs forward it unmodified, also to the NRF and to a reselected NF; a
-SEPP may remove it per policy. -/
-@[req "REQ-29500-6.13.2.2-008" "REQ-29500-6.13.2.2-009" "REQ-29500-6.13.2.2-010" "REQ-29500-6.13.2.2-011"]
+/-- Clause 6.13.2.2: SCPs forward it unmodified; a SEPP may remove it per policy. -/
+@[req "REQ-29500-6.13.2.2-008" "REQ-29500-6.13.2.2-011"]
 def forwardCorrelation (isSepp remove : Bool) (ids : List UeId) : List UeId :=
   if isSepp && remove then [] else ids
+
+/-- A request an SCP sends while handling a service request in indirect communication. -/
+inductive ScpOutgoing where
+  | nrfDiscovery
+  | serviceRequest (reselected : Bool)
+  deriving DecidableEq, Repr
+
+/-- Clause 6.13.2.2: the requests the SCP sends for a service request received with the identity
+`received`: the NF Discovery request to the NRF if it discovers, and the request to the producer,
+reselected or not, each with the identity unmodified. -/
+@[req "REQ-29500-6.13.2.2-009" "REQ-29500-6.13.2.2-010"]
+def scpCorrelationRequests (discovers reselects : Bool) (received : List UeId) :
+    List (ScpOutgoing × List UeId) :=
+  (if discovers then [(.nrfDiscovery, received)] else []) ++
+    [(.serviceRequest reselects, received)]
 
 /-! ## Clause 6.13.3: NF peer information -/
 
@@ -61,7 +80,7 @@ structure PeerInfo where
 
 /-- Clauses 6.13.3.1, 6.13.3.2: the client names itself and, if known, the destination (by
 instance id, or FQDN when unknown). -/
-@[req "REQ-29500-6.13.3.1-001" "REQ-29500-6.13.3.2-001"]
+@[req "REQ-29500-6.13.3.2-001"]
 def requestPeerInfo (self : String) (destinationId destinationFqdn : Option String) : PeerInfo :=
   { source := some self, destination := destinationId.orElse fun _ => destinationFqdn }
 
@@ -71,17 +90,31 @@ identity (also when the request had a stale one or no header). -/
 def responsePeerInfo (server : String) (request : Option PeerInfo) : PeerInfo :=
   { source := some server, destination := request.bind (·.source) }
 
+/-- Clause 6.13.3.1: the client names itself and the destination, by instance id or else by FQDN,
+and the server names both in its response, so requests and responses between the pair are
+identified. -/
+@[req "REQ-29500-6.13.3.1-001"]
+theorem peerInfo_identifies_pair (client server : String) (fqdn : Option String) :
+    requestPeerInfo client (some server) fqdn =
+      { source := some client, destination := some server } ∧
+    (requestPeerInfo client none fqdn).destination = fqdn ∧
+    responsePeerInfo server (some (requestPeerInfo client (some server) fqdn)) =
+      { source := some server, destination := some client } :=
+  ⟨rfl, rfl, rfl⟩
+
 theorem responsePeerInfo_swaps (s c : String) (d : Option String) :
     responsePeerInfo s (some (requestPeerInfo c d none)) =
       { source := some s, destination := some c } := rfl
 
-/-- Clause 6.13.3.2: an SCP updates the destination after (re)selection and its SCP
-components; a SEPP updates `dstscp` when relaying to an SCP, and may remove the header
-between PLMNs. -/
+/-- Clause 6.13.3.2: forwarding the header. An SCP may update the destination if it (re)selects
+the receiver (`selected`) and sets `srcscp` and `dstscp` from the source and destination SCP of the
+forwarded message; a SEPP only updates `dstscp`, when it relays towards an SCP (`dstScp` is then
+that SCP). -/
 @[req "REQ-29500-6.13.3.2-006"]
-def forwardPeerInfo (selected : Option String) (srcScp dstScp : Option String) (p : PeerInfo) :
-    PeerInfo :=
-  { p with destination := selected.orElse (fun _ => p.destination), srcScp, dstScp }
+def forwardPeerInfo (isSepp : Bool) (selected : Option String) (srcScp dstScp : Option String)
+    (p : PeerInfo) : PeerInfo :=
+  if isSepp then { p with dstScp := dstScp.orElse (fun _ => p.dstScp) }
+  else { p with destination := selected.orElse (fun _ => p.destination), srcScp, dstScp }
 
 /-- Clause 6.13.3.2: an error generated by an SCP or SEPP names it as source and the
 requester as destination. -/

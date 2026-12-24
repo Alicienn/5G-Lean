@@ -79,6 +79,8 @@ structure AcceptMsg where
   n3qai : Bool := false
   protocolDescription : Bool := false
   ecnL4s : Bool := false
+  /-- The contents of the Service-level-AA container IE. -/
+  serviceLevelAa : Option Bytes := none
   deriving DecidableEq
 
 /-- The TFT errors of a mapped EPS bearer context (clause 6.4.1.3 b). The TFT is coded as in
@@ -126,6 +128,10 @@ structure AccCfg where
   epsParamsInvalid : MappedEpsBearerContext → Bool := fun _ => false
   /-- The PDU session is for emergency services. -/
   emergency : Bool := false
+  /-- The MA PDU session has a PDN connection established as a user-plane resource. -/
+  pdnLeg : Bool := false
+  /-- The PDU session is for C2 communication. -/
+  c2 : Bool := false
 
 /-- What the UE stores for the PDU session. -/
 structure Stored where
@@ -177,6 +183,8 @@ inductive Ind where
   | lockoutIpv6Only
   | mayRequestOtherIpVersion (other : PduSessionType)
   | localDeleteEbis
+  /-- The service-level-AA contents forwarded to the upper layers. -/
+  | serviceLevelAaContainer (v : Bytes)
   deriving DecidableEq, Repr
 
 /-- The requested PDU session type was "IPv4v6" and the network selected a single stack: the UE may
@@ -262,7 +270,6 @@ def epsActions (cfg : AccCfg) (otherEbis : List Nat) (ms : List MappedEpsBearerC
 /-- The mapped EPS bearer contexts stored after the ACCEPT, the contexts of `new` being processed
 in order: a context processed successfully replaces the stored one with the same EPS bearer
 identity; a context for which an error is diagnosed (`failed`) does not delete it. -/
-@[req "REQ-24501-6.4.1.3-097"]
 def storeMapped (failed : List Nat) (old new : List MappedEpsBearerContext) :
     List MappedEpsBearerContext :=
   new.foldl (fun ms c =>
@@ -396,7 +403,8 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
     (old : Stored) (m : AcceptMsg) (otherEbis : List Nat := []) : Result :=
   -- the stored information that is deleted before the new one is processed
   let isHandover := i.kind == .handover
-  let isMaSecond := i.kind == .maOtherAccess
+  -- an MA PDU session with a PDN connection as a user-plane resource keeps what is stored
+  let isMaSecond := i.kind == .maOtherAccess && !cfg.pdnLeg
   let base : Stored :=
     if isHandover then
       { old with rules := [], ambr := none, flows := [], epcoStored := []
@@ -452,6 +460,9 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
     (match m.nfs with | some n => if n.naps then [.napsSupported] else [] | none => []) ++
     (m.epco.flatMap (epcoInds cfg)) ++
     (match m.slaa with | some v => [.slaaContainer v] | none => []) ++
+    (match m.serviceLevelAa with
+      | some v => if cfg.c2 then [.serviceLevelAaContainer v] else []
+      | none => []) ++
     (if isHandover && i.access == .nonThreeGpp then [.mbsLeaveLocally] else []) ++
     mbs.2 ++
     (match lock with | .ipv4Only => [.lockoutIpv4Only] | .ipv6Only => [.lockoutIpv6Only] | .none => []) ++
@@ -526,9 +537,9 @@ theorem handle_handover_rules (cfg : AccCfg) (i : Intent) (req : Request) (rq : 
 
 /-- The second access of an MA PDU session deletes the stored QoS rules too. -/
 theorem handle_maOther_rules (cfg : AccCfg) (i : Intent) (req : Request) (rq : PduSessionType)
-    (old : Stored) (m : AcceptMsg) (oe : List Nat) (h : i.kind = .maOtherAccess) :
-    (handle cfg i req rq old m oe).stored.rules = m.qosRules := by
-  unfold handle; simp [h]
+    (old : Stored) (m : AcceptMsg) (oe : List Nat) (h : i.kind = .maOtherAccess)
+    (hp : cfg.pdnLeg = false) : (handle cfg i req rq old m oe).stored.rules = m.qosRules := by
+  unfold handle; simp [h, hp]
 
 /-- A new PDU session stores the rules received in addition to the stored ones (none initially). -/
 theorem handle_new_rules (cfg : AccCfg) (req : Request) (rq : PduSessionType) (m : AcceptMsg) (oe : List Nat)
@@ -583,5 +594,19 @@ theorem combine_single_cause (c : Nat) (acts : List Action) (c' : Nat)
   · simp only [hh, and_self, ↓reduceIte, Option.some.injEq] at h
     exact ⟨h.symm, hh.2⟩
   · simp [hh] at h
+
+/-- A create request for an EPS bearer identity that no other PDU session uses is no error for
+this PDU session, and once processed it replaces the context stored under that identity. -/
+@[req "REQ-24501-6.4.1.3-097"]
+theorem same_session_ebi_replaced (cfg : AccCfg) (otherEbis : List Nat)
+    (old : List MappedEpsBearerContext) (c : MappedEpsBearerContext) (hop : c.op = .create)
+    (hother : otherEbis.contains c.ebi.val = false) (hparams : cfg.epsParamsInvalid c = false)
+    (htft : cfg.tftErr c = none) :
+    epsActions cfg otherEbis [c] = [] ∧
+      storeMapped [] old [c] = old.filter (·.ebi != c.ebi) ++ [c] := by
+  constructor
+  · simp at hother
+    simp [epsActions, hop, hother, hparams, htft]
+  · simp [storeMapped]
 
 end FiveGLean.TS24501.SM.Est

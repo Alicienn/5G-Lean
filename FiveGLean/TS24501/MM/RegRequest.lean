@@ -640,7 +640,8 @@ def entireRequestInSmComplete (cfg : Config) (u : UeMm) : Bool :=
 /-- The content of the NAS message container IE of the SECURITY MODE COMPLETE
 message: the entire REGISTRATION REQUEST (`request` is its encoding, cleartext and
 non-cleartext IEs) when no valid 5G NAS security context exists. -/
-@[req "REQ-24501-5.5.1.2.2-092"]
+@[req "REQ-24501-5.5.1.2.2-092"
+  "REQ-24501-5.5.1.3.2-158"]
 def smCompleteContainer (cfg : Config) (u : UeMm) (request : Bytes) : Option Bytes :=
   if entireRequestInSmComplete cfg u then some request else none
 

@@ -380,12 +380,18 @@ def relAmfSliceOrAuthReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → B
   | _ => false
 
 /-- CIoT, MBSR, or MWAB-UE BH AMF `UpdateSMContext` release reasons (step 1f). -/
-@[req "REQ-23502-4.3.4.2-014" "REQ-23502-4.3.4.2-015" "REQ-23502-4.3.4.2-016"]
+@[req "REQ-23502-4.3.4.2-014" "REQ-23502-4.3.4.2-016"]
 def relAmfOptimizationOrAccessReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .cpOnlyNotApplicable => needsN1
   | .mbsrUnauthorized => needsN1
   | .mwabBhInvalid => needsN1
   | _ => false
+
+/-- The AMF may invoke the release when the MBSR authorization state changes from "authorized" to
+"not authorized". -/
+@[req "REQ-23502-4.3.4.2-015"]
+def relAmfMbsrReleaseAllowed (wasAuthorized isAuthorized : Bool) : Bool :=
+  wasAuthorized && !isAuthorized
 
 /-- LADN service-area AMF `UpdateSMContext` release reasons (step 1f). -/
 @[req "REQ-23502-4.3.4.2-018" "REQ-23502-4.3.4.2-019"]
@@ -644,13 +650,25 @@ inductive RelSliceUsageAction where
   deriving DecidableEq, Repr
 
 /-- AMF slice usage control decision upon PDU Session Release (step 11). -/
-@[req "REQ-23502-4.3.4.2-040"]
 def relAmfSliceUsageControl (s : RelSessionState) (cause : RelCause) (removeSlice : Bool) :
     RelSliceUsageAction :=
   if s.nonRoaming && s.sliceUsageControl && cause == .sliceInactivity &&
      s.otherSessionsOnSnssai == 0 then
     if removeSlice then .removeFromAllowedNssai else .startDeregTimer
   else .none
+
+/-- For a non-roaming subscriber, when the slice of the released session is under usage control,
+the SMF indicated slice inactivity and no other session uses the S-NSSAI over that Access Type,
+the AMF may remove the S-NSSAI from the Allowed NSSAI or start its deregistration inactivity
+timer for that Access Type. The result is the action it chose and the Access Type. -/
+@[req "REQ-23502-4.3.4.2-040"]
+def relAmfChooseSliceUsageAction (nonRoaming sliceUsageControl : Bool) (cause : RelCause)
+    (otherSessionsSameAccess : Nat) (access : AccessType) (choice : RelSliceUsageAction) :
+    Option (RelSliceUsageAction × AccessType) :=
+  if nonRoaming && sliceUsageControl && cause == .sliceInactivity &&
+     otherSessionsSameAccess == 0 && choice != .none then
+    some (choice, access)
+  else none
 
 /-- Apply the slice usage control action to the session state. -/
 def relApplySliceUsage (s : RelSessionState) (cause : RelCause) (removeSlice : Bool) :
@@ -1301,9 +1319,14 @@ def sscAddPsaLateAfUlCl (s : SscAddPsaState) (resp : SscAfResponse) : SscAddPsaS
   if s.mode == .ulCl && sscAfStops resp then { s with stopped := true } else s
 
 /-- Step 7: late AF notification response before sending the new IP prefix to the UE. -/
-@[req "REQ-23502-4.3.5.4-005"]
 def sscAddPsaLateAfPrefix (s : SscAddPsaState) (resp : SscAfResponse) : SscAddPsaState :=
   if s.mode == .ipv6MultiHoming && sscAfStops resp then { s with stopped := true } else s
+
+/-- On a negative notification response from the AF the SMF may stop the procedure. -/
+@[req "REQ-23502-4.3.5.4-005"]
+def sscAddPsaMayStop (s : SscAddPsaState) (resp : SscAfResponse) (stops : Bool) :
+    SscAddPsaState :=
+  if sscAfStops resp && stops then { s with stopped := true } else s
 
 /-- Step 8: in IPv6 multi-homing, SMF may reconfigure the UE for the original prefix at
 PSA1 via Router Advertisement. -/
@@ -1510,12 +1533,18 @@ def sscSimReconfigPsa1 (s : SscSimChangeState) (reconfig : Bool) : SscSimChangeS
 
 /-- Step 9: upon positive late AF notification, SMF may instruct PSA3 to stop buffering
 and start forwarding uplink data. -/
-@[req "REQ-23502-4.3.5.7-009"]
 def sscSimPsa3FlushOnPositive (s : SscSimChangeState) (resp : SscAfResponse) :
     SscSimChangeState :=
   if resp == .positive then
     { s with targetPsa3 := s.targetPsa3.map (fun u => { u with bufferingUl := false }) }
   else s
+
+/-- On a positive response to the late notification the SMF may also indicate PSA3 to stop
+buffering and to forward the uplink data. -/
+@[req "REQ-23502-4.3.5.7-009"]
+def sscSimPsa3FlushIndication (s : SscSimChangeState) (resp : SscAfResponse) (indicates : Bool) :
+    SscSimChangeState :=
+  if indicates then sscSimPsa3FlushOnPositive s resp else s
 
 /-! ## Clause 4.3.5.8: Ethernet PDU Session Anchor Relocation -/
 

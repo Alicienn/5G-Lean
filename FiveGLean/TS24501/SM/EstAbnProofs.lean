@@ -78,8 +78,9 @@ theorem abnormal_reject_cause (a : AbnCtx) (cs : Cause5GSM) (h : abnormal a = .r
 
 /-- An initial emergency request with an existing emergency session releases it locally. -/
 theorem abnormal_emergency (a : AbnCtx) (h1 : a.requestType = .initialEmergency)
-    (h2 : a.existingEmergency = true) : abnormal a = .releaseAndProceed := by
-  simp [abnormal, h1, h2]
+    (h2 : a.existingEmergency = true) (h3 : a.acceptNotForwarded = false) :
+    abnormal a = .releaseAndProceed := by
+  simp [abnormal, h1, h2, h3]
 
 /-- A request for an unknown "existing" session is rejected with #54, unless an earlier case
 (emergency release) applies. -/
@@ -352,20 +353,105 @@ theorem bar_switchOff (bars : List Bar) : Bar.step bars .switchOff = [] := by
 theorem bar_usimRemoved (bars : List Bar) : Bar.step bars .usimRemoved = [] := by
   simp [Bar.step, Bar.lifted]
 
+theorem sameNetwork_self (n : Net) : n.sameNetwork n = true := by
+  cases n <;> simp [Net.sameNetwork]
+
 /-- Registering to the same network never lifts a bar. -/
 theorem bar_same_net (b : Bar) : b.lifted (.register b.net) = false := by
-  simp [Bar.lifted]
+  simp [Bar.lifted, sameNetwork_self]
 
 /-- A bar whose reject came without allowance for equivalent networks is not lifted by a network
 of the equivalent list (for the type bar). -/
 theorem bar_equivalent_kept (b : Bar) (n : Net) (hn : n ∈ b.eqAtReject) (h : b.eplmnAllowed = false) :
     b.lifted (.register n) = false := by
-  simp [Bar.lifted, hn, h]
+  have : b.eqAtReject.any n.sameNetwork = true :=
+    List.any_eq_true.2 ⟨n, hn, sameNetwork_self n⟩
+  simp [Bar.lifted, this, h]
 
 /-- The causes without a bar create none. -/
 theorem ofReject_none (cs : Cause5GSM) (net : Net) (eq : List Net) (e : Option Bool)
     (dnn snssai : Option Nat) (h1 : cs.num ∉ typeOnlyCauses) (h2 : cs.num ≠ 68) :
     Bar.ofReject cs net eq e dnn snssai = none := by
   simp [Bar.ofReject, h1, h2]
+
+/-! ## Effect of a reject on the timers -/
+
+/-- #69 with a running value: T3585 is started for the S-NSSAI of the request with the value of
+the Back-off timer value IE (or given by the 5GMM sublayer), except for an emergency request without
+an S-NSSAI. -/
+@[req "REQ-24501-6.4.1.4.2-066"]
+theorem onReject_69_starts (st : Store) (ts : Nat) (r : RejInfo) (d : Directive) (n : Nat)
+    (hd : d.ignoreBackoff = false) (he : (r.emergency && r.snssai.isNone) = false) :
+    ∃ x ∈ st.onReject ts ⟨69⟩ r d (some (.ticks n)),
+      x.kind = .t3585 ∧ x.snssai = r.snssai ∧ x.status = .running n := by
+  refine ⟨{ entryFor ⟨69⟩ r with status := .running n }, ?_, rfl, rfl, rfl⟩
+  have hk : (entryFor ⟨69⟩ r).kind = .t3585 := rfl
+  have hs : (entryFor ⟨69⟩ r).snssai = r.snssai := rfl
+  simp [Store.onReject, hd, hk, hs, he, Store.applyOver, Store.apply, Store.start]
+
+/-- #69 with the value zero: no T3585 timer for the S-NSSAI of the request is left for the
+registered network, except (with the CATBO bit) a timer for the other access type only. -/
+@[req "REQ-24501-6.4.1.4.2-074"]
+theorem onReject_69_zero_stops (st : Store) (ts : Nat) (r : RejInfo) (d : Directive)
+    (hd : d.ignoreBackoff = false) (he : (r.emergency && r.snssai.isNone) = false)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) (x : Entry)
+    (hx : x ∈ st.onReject ts ⟨69⟩ r d (some .zero)) (hk : x.kind = .t3585)
+    (hdnn : x.dnn = none) (hs : x.snssai = r.snssai) (ha : x.appliesTo r.net = true) :
+    r.catbo = true ∧ x.access = if r.access3gpp then .onlyNon3gpp else .only3gpp := by
+  have hek : (entryFor ⟨69⟩ r).kind = .t3585 := rfl
+  have hes : (entryFor ⟨69⟩ r).snssai = r.snssai := rfl
+  have hed : (entryFor ⟨69⟩ r).dnn = none := rfl
+  have hnet : ∀ l, (entryFor ⟨69⟩ r).nets = some l → r.net ∈ l := by
+    intro l hl
+    have hnets : (entryFor ⟨69⟩ r).nets = if !r.abo then some [r.net] else if r.snpnMode then
+        some (if r.equivalents.isEmpty then [r.net] else r.equivalents) else none := rfl
+    rw [hnets] at hl
+    split at hl
+    · simp only [Option.some.injEq] at hl
+      simp [← hl]
+    · split at hl
+      · simp only [Option.some.injEq] at hl
+        subst hl
+        rcases hn with h | h
+        · simp [h]
+        · have : r.equivalents.isEmpty = false := by
+            cases hq : r.equivalents <;> simp_all
+          simpa [this] using h
+      · simp at hl
+  simp [Store.onReject, hd, hek, hes, he, Store.applyOver, Store.apply] at hx
+  rcases hx with ⟨_, ⟨hc, -⟩, hacc⟩ | hx
+  · exact ⟨hc, hacc⟩
+  · exfalso
+    simp only [Store.stopKey, List.mem_filterMap] at hx
+    obtain ⟨y, -, hy⟩ := hx
+    split at hy
+    next hsame =>
+      obtain ⟨ly, l, hyn, hen, hdis⟩ := minus_disjoint _ _ _ hy
+      have hin : r.net ∈ ly := by simpa [Entry.appliesTo, hyn] using ha
+      exact hdis _ hin (hnet l hen)
+    next hsame =>
+      simp only [Option.some.injEq] at hy
+      subst hy
+      simp [Entry.sameKey, hk, hdnn, hs, hek, hes, hed] at hsame
+
+/-- A re-attempt not allowed in the equivalent networks: for a cause with the general timer, the
+timer of the combination is started, or deactivated, for every network of the equivalent list. -/
+@[req "REQ-24501-6.4.1.4.3-067"]
+theorem onReject_equivalents (st : Store) (ts : Nat) (cs : Cause5GSM) (r : RejInfo) (d : Directive)
+    (hd : d.ignoreBackoff = false) (hc : kindOf cs = .general) (hp : r.eplmnc = true)
+    (hq : r.equivalents ≠ []) :
+    (∀ n, ∃ x ∈ st.onReject ts cs r d (some (.ticks n)), x.nets = some r.equivalents ∧
+      x.dnn = r.dnn ∧ x.snssai = r.snssai ∧ x.status = .running n) ∧
+    ∃ x ∈ st.onReject ts cs r d (some .deactivated), x.nets = some r.equivalents ∧
+      x.dnn = r.dnn ∧ x.snssai = r.snssai ∧ x.status = .deactivated := by
+  have hq' : r.equivalents.isEmpty = false := by cases h : r.equivalents <;> simp_all
+  have hk : (entryFor cs r).kind = .general := by simp [entryFor, hc]
+  have hnets : (entryFor cs r).nets = some r.equivalents := by simp [entryFor, hc, hp, hq']
+  have hdnn : (entryFor cs r).dnn = r.dnn := by simp [entryFor, hc]
+  have hs : (entryFor cs r).snssai = r.snssai := by simp [entryFor, hc]
+  refine ⟨fun n => ⟨{ entryFor cs r with status := .running n }, ?_, hnets, hdnn, hs, rfl⟩,
+    ⟨{ entryFor cs r with status := .deactivated }, ?_, hnets, hdnn, hs, rfl⟩⟩
+  · simp [Store.onReject, hd, hk, Store.applyOver, Store.apply, Store.start]
+  · simp [Store.onReject, hd, hk, Store.applyOver, Store.apply, Store.deactivate]
 
 end FiveGLean.TS24501.SM.EstAbn
