@@ -158,6 +158,9 @@ inductive Act where
   | restartPeriodical (ms : Nat)
   | stopT321
   | stopT322
+  /-- `cellsMetLeavingCond` as the report initiated by the same evaluation
+  sees it; the cells are removed from the stored entry after it. -/
+  | leavingCells (cells : List Nat)
   deriving Repr, DecidableEq
 
 structure Outcome where
@@ -371,10 +374,10 @@ def cellLeave (c : Id) (e : Option Entry) : Option Outcome :=
         if c.info.reportOnLeave &&
             (c.info.numberOfTriggeringCells.isNone || c.facts.reportedBefore) then [.report]
         else []
-      -- `cellsMetLeavingCond` holds the cells until the report has been built.
-      let kept : Entry := { old with triggered := rest c old, left := met }
-      some ⟨if kept.triggered.isEmpty then none else some { kept with left := [] },
-        report ++ (if kept.triggered.isEmpty then [.stopPeriodical] else [])⟩
+      let kept : Entry := { old with triggered := rest c old, left := [] }
+      some ⟨if kept.triggered.isEmpty then none else some kept,
+        report ++ (if report.isEmpty || met.isEmpty then [] else [.leavingCells met]) ++
+          (if kept.triggered.isEmpty then [.stopPeriodical] else [])⟩
     else none
   | none => none
 
