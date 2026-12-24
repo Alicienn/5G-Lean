@@ -612,7 +612,7 @@ structure GapPdcchState where
 /-- Clause 5.14: `(pdcch, dlSch)` allowed during a gap (only during `ra-ResponseWindow`,
 `ra-ContentionResolutionTimer`, `msgB-ResponseWindow`, RACH-less LTM cell switch or RACH-less
 handover). -/
-@[req "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008"]
+@[req "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008" "REQ-38321-5.1.5-006"]
 def gapDownlinkBehavior (gapActive : Bool) (s : GapPdcchState) : Bool × Bool :=
   let monitor := s.raResponseWindow || s.raContentionResolutionTimer || s.msgBResponseWindow ||
     s.rachLessLtmSwitch || s.rachLessHandover

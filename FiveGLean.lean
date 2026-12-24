@@ -1440,6 +1440,9 @@ import FiveGLean.TS24501.MM.EapProofs
 import FiveGLean.TS24501.MM.EapTests
 import FiveGLean.TS24501.MM.RegCore
 import FiveGLean.TS24501.MM.RegProofs
+import FiveGLean.TS24501.MM.Invalidity
+import FiveGLean.TS24501.MM.RegCapabilityIe
+import FiveGLean.TS24501.MM.RegClauses
 import FiveGLean.TS24501.MM.RegRequest
 import FiveGLean.TS24501.MM.RegAmf
 import FiveGLean.TS24501.MM.RegRequestProofs

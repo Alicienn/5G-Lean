@@ -180,6 +180,9 @@ structure SrCtx where
   slPrsPrioritized : Bool := false
   slPrioritizationThres : Option Nat := none
   ulPrioritizationThres : Option Nat := none
+  /-- The SR was triggered as specified in 5.4.5, by a BSR (and not, for instance,
+  by beam failure recovery or a Timing Advance report). -/
+  bsrTriggered : Bool := true
   /-- The SR was triggered as specified in 5.22.1.5 (sidelink) rather than 5.4.5,
   with this priority. -/
   slTriggered : Bool := false
@@ -219,7 +222,7 @@ def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
   -- lch-basedPrioritization: RAR / Temporary C-RNTI / MSGA payload are not overlapped,
   -- another UL-SCH resource is, the PHY can signal the SR, and the logical channel
   -- that triggered the SR beats every not already de-prioritized blocking grant
-  || (!x.slTriggered && x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty
+  || (x.bsrTriggered && !x.slTriggered && x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty
       && x.phyCanSignal
       && (blocking.filter fun g => !g.deprioritized).all fun g =>
            prioHigher (some x.lchPriority) g.priority)
@@ -229,7 +232,7 @@ def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
           | some st, some ut => decide (x.slSrPriority < st) && decide (ut ≤ x.pduHighestLchPriority)
           | _, _ => false))
   -- SL-SCH resource overlapping, SR triggered per 5.4.5
-  || (!x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
+  || (x.bsrTriggered && !x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
       && (!x.slSchPrioritized
           || (match x.ulPrioritizationThres with
               | some ut => decide (x.lchPriority < ut) | none => false)))
@@ -237,7 +240,7 @@ def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
   || (x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
       && decide (x.slSrPriority < x.slSchPduPriority))
   -- SL-PRS resource overlapping
-  || (!x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
+  || (x.bsrTriggered && !x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
       && (!x.slPrsPrioritized
           || (match x.ulPrioritizationThres with
               | some ut => decide (x.lchPriority < ut) | none => false)))

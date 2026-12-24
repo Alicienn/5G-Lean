@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.SecondaryAuth
+import FiveGLean.TS33501.NasProtection
 
 /-!
 # TS 33.501 clauses 7, 7A and 7B: security of non-3GPP access
@@ -15,7 +16,7 @@ In the converted text the requirements of all these procedures are numbered unde
 
 namespace FiveGLean.TS33501
 
-open FiveGLean.Crypto.Kdf
+open FiveGLean.Crypto.Kdf FiveGLean.TS24501.Security
 
 /-! ## Trust decision (clause 7.1) -/
 
@@ -24,11 +25,25 @@ security feature group is sufficient, and may also decide on other grounds. -/
 def accessTrusted (groupsSufficient : List Bool) (otherReasons : Bool) : Bool :=
   groupsSufficient.all id && !otherReasons
 
-@[req "REQ-33501-7.1-001" "REQ-33501-7.1-002"]
 theorem insufficient_group_untrusted (g : List Bool) (o : Bool) (h : false ∈ g) :
     accessTrusted g o = false := by
   have : g.all id = false := by simpa using h
   simp [accessTrusted, this]
+
+/-- The decision of the home operator: it may keep trusting an access whose security feature
+groups are not all sufficient, and may refuse trust for other reasons. -/
+def operatorTrusts (groupsSufficient : List Bool) (toleratesInsufficient otherReasons : Bool) :
+    Bool :=
+  (groupsSufficient.all id || toleratesInsufficient) && !otherReasons
+
+/-- With an insufficient group the operator may identify the access as untrusted, and it is
+not forced to; reasons unrelated to the groups may also decide. -/
+@[req "REQ-33501-7.1-001" "REQ-33501-7.1-002"]
+theorem insufficient_may_be_untrusted (g : List Bool) (h : false ∈ g) :
+    operatorTrusts g false false = false ∧ operatorTrusts g true false = true ∧
+      operatorTrusts g true true = false := by
+  have : g.all id = false := by simpa using h
+  simp [operatorTrusts, this]
 
 @[req "REQ-33501-7.2.1-044" "REQ-33501-7.2.1-045"]
 theorem sufficient_groups_may_be_trusted (g : List Bool) (h : ∀ b ∈ g, b = true) :
@@ -39,8 +54,24 @@ theorem sufficient_groups_may_be_trusted (g : List Bool) (h : ∀ b ∈ g, b = t
 /-- One trust relationship per access network, for all data networks. -/
 def trustForDn (trust : Bool) (_dn : String) : Bool := trust
 
-@[req "REQ-33501-7.1-004"]
 theorem trust_same_for_all_dns (t : Bool) (a b : String) : trustForDn t a = trustForDn t b := rfl
+
+/-- One rule of a trust policy: the access network, the data network, and whether the access
+is trusted for it. -/
+structure TrustRule where
+  access : String
+  dn : String
+  trusted : Bool
+  deriving DecidableEq, Repr
+
+/-- A policy is admissible only if no access network is trusted for one data network and
+untrusted for another. -/
+@[req "REQ-33501-7.1-004"]
+def trustPolicyConsistent (rules : List TrustRule) : Bool :=
+  rules.all fun a => rules.all fun b => a.access != b.access || a.trusted == b.trusted
+
+#guard trustPolicyConsistent [⟨"a", "internet", true⟩, ⟨"a", "ims", true⟩, ⟨"b", "ims", false⟩]
+#guard !trustPolicyConsistent [⟨"a", "internet", true⟩, ⟨"a", "ims", false⟩]
 
 /-- The USIM list of trusted access networks takes precedence over the list
 pre-configured in the ME. -/
@@ -126,12 +157,25 @@ inductive An3Auth where
 def amfVerifies (r : RegRequest) (macOk : Bool) : Bool :=
   r.protected_ && (match r.identity with | .guti _ => true | _ => false) && macOk
 
-@[req "REQ-33501-7.2.1-015" "REQ-33501-7.2.1-092"]
 theorem amf_verifies_protected_guti (r : RegRequest) (m : Bool) (h : amfVerifies r m = true) :
     r.protected_ = true ∧ (∃ g, r.identity = .guti g) ∧ m = true := by
   unfold amfVerifies at h
   cases hid : r.identity <;> simp [hid] at h
   exact ⟨h.1, ⟨_, rfl⟩, h.2⟩
+
+/-- On a registration with a 5G-GUTI that is integrity protected, the AMF verifies the
+message with the security context it keeps for that 5G-GUTI. `none`: no such message or no
+context, so nothing is verified. -/
+@[req "REQ-33501-7.2.1-015" "REQ-33501-7.2.1-092"]
+def amfVerifyWithContext (A : Algorithms) (contexts : Nat → Option SecCtx) (bearer : Fin 32)
+    (guaranteed : Bool) (choice : Estimate) (identity : UeId) (message : Pdu) : Option Bool :=
+  match identity, message with
+  | .guti g, .sealed s =>
+    (contexts g).map fun ctx =>
+      match check A ctx bearer .uplink guaranteed choice s with
+      | .ok .. => true
+      | .fail => false
+  | _, _ => none
 
 def amfOnAn3Registration (verified newerOn3gpp decides : Bool) : An3Auth :=
   if !verified || decides then .authenticate
