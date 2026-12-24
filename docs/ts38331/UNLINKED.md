@@ -184,3 +184,21 @@ each other's declarations). They are now on the right ones.
 |---|---|
 | 5.3.13.8-001, 5.3.13.8-004, 5.3.13.12-001 | lead-ins |
 | 5.3.13.3-017 | tells the UE to perform cell reselection; the model takes the reselection as an input |
+
+## Removed by a counter-check of clause 6.6.1
+
+| Sentences | Why |
+|---|---|
+| 6.6.1-002 | the `SCCH-Message` class goes from a UE to a UE, for unicast; a `Route` holds the sender and the logical channel only, so neither the receiving UE nor the restriction to unicast is stated |
+
+## Removed by the full re-read of a failed counter-check batch
+
+| Sentences | Why |
+|---|---|
+| 4.2.1-002 | the sentence places the DRX for PTM broadcast at lower layers; `drxInState` gives the kinds of DRX per state, not the layer that configures them |
+| 4.2.2-002 | the sentence permits SRB2 after AS security activation; `srb2ConfigurationValid` turns the permission into a prohibition |
+| 6.1.3-002 | the sentence recommends that `Need M` is not used in entries of these lists; only the fallback to `Need R` is stated |
+| 6.3.2-465, 6.3.2-466 | the number of entries in a row is a recommendation; `rateMatchIndication` and `srsRequestIndication` ignore a row of another length |
+| 6.3.2-467, 6.3.2-470 | the number of entries in a row is a recommendation; `JointTable.Valid` is part of `ServingCellDedicated.Valid`, which turns it into a rejection |
+| 12-002 | the sentence is about a message included in `DLInformationTransferMRDC`; no message type appears in the model of the processing delay |
+| 11.2.3-006 | the candidate cell lists of `CG-Config` and `CG-ConfigInfo` are not modelled; a negated flag does not state the sentence |
