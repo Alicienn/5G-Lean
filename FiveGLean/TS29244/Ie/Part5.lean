@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29244.Ie.Basic
+import FiveGLean.TS29244.SmfSet
 
 /-!
 # TS 29.244 information elements, clauses 8.2.106 to 8.2.135
@@ -258,12 +259,22 @@ theorem alternativeSmfIpAddress_ipv4 {vs : Env} {v : Option Val} (h : alternativ
   rw [IeDef.present _ h 1 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-/-- With PPE set, the address is the preferred one when the UPF reselects a PFCP entity. -/
+/-- The entity an Alternative SMF IP Address IE offers to the UPF for reselection:
+`address` stands for the address the IE carries, and PPE marks it as preferred. -/
+def reselectionEntity (smf address : Nat) (vs : Env) : SmfSet.Entity :=
+  { smf, address, preferred := bitAt vs 0 3 }
+
+/-- When the UPF reselects a PFCP entity among those offered, and some address was
+sent with PPE set, the entity it picks is one sent with PPE set. -/
 @[req "REQ-29244-8.2.129-005"]
-def preferredSmfAddress (vs : Env) : Option (List UInt8) :=
-  if bitAt vs 0 3 then
-    if bitAt vs 0 1 then some (bytesAt vs 2) else some (bytesAt vs 1)
-  else none
+theorem reselection_prefers_ppe (ies : List (Nat × Nat × Env)) (e : SmfSet.Entity)
+    (h : ∃ x ∈ ies, bitAt x.2.2 0 3 = true)
+    (hs : SmfSet.selectAlternative (ies.map fun x => reselectionEntity x.1 x.2.1 x.2.2)
+      = some e) :
+    e.preferred = true := by
+  obtain ⟨x, hx, hp⟩ := h
+  exact SmfSet.selectAlternative_preferred _ e
+    ⟨reselectionEntity x.1 x.2.1 x.2.2, List.mem_map.2 ⟨x, hx, rfl⟩, hp, rfl⟩ hs
 
 /-! ## 8.2.135 CP PFCP Entity IP Address -/
 
