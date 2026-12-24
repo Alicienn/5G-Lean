@@ -20,8 +20,8 @@ private def store : List OverloadRecord :=
 #guard smfSelectionReduction 10 store smf "s2" "ims" = 20
 #guard smfSelectionReduction 60 store smf "s1" "ims" = 0
 #guard lossCount 20 100 = 20
-#guard storeLoadMessage
-  [{ scope := .nfInstance "i", snssais := ["1"], time := 1, metric := 10 }]
+#guard replaceForScope
+  [{ scope := .nfInstance "i", snssais := ["1"], time := 1, metric := 10 }] (.nfInstance "i")
   [{ scope := .nfInstance "i", time := 2, metric := 20 }] =
   [{ scope := .nfInstance "i", time := 2, metric := 20 }]
 #guard !worthAdvertisingOci 20 25

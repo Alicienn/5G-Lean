@@ -122,14 +122,6 @@ def storeLoad (store : List LoadRecord) (r : LoadRecord) : List LoadRecord :=
   | some old => if old.time < r.time then r :: store.filter (fun x => !x.sameKey r) else store
   | none => r :: store
 
-/-- Clause 6.3.3.4.2: the LCI of a received message replaces all the stored information of
-its scope, the S-NSSAI and DNN specific entries included, when it is more recent. -/
-@[req "REQ-29500-6.3.3.4.2-002"]
-def storeLoadMessage (store message : List LoadRecord) : List LoadRecord :=
-  let accepted := message.filter fun r =>
-    store.all fun x => x.scope != r.scope || decide (x.time < r.time)
-  accepted ++ store.filter fun x => !accepted.any (·.scope == x.scope)
-
 theorem storeLoad_stale (s : List LoadRecord) (r old : LoadRecord)
     (h : s.find? (·.sameKey r) = some old) (ht : r.time ≤ old.time) : storeLoad s r = s := by
   unfold storeLoad
@@ -137,7 +129,7 @@ theorem storeLoad_stale (s : List LoadRecord) (r old : LoadRecord)
   simp only [show ¬ old.time < r.time by omega, ↓reduceIte]
 
 /-- Clause 6.3.3.4.1: LCIs of different scopes are handled independently. -/
-@[req "REQ-29500-6.3.3.4.1-007" "REQ-29500-6.3.3.4.1-008"]
+@[req "REQ-29500-6.3.3.4.1-007"]
 theorem storeLoad_keeps_other (s : List LoadRecord) (r x : LoadRecord) (hx : x ∈ s)
     (h : x.sameKey r = false) : x ∈ storeLoad s r := by
   unfold storeLoad
@@ -147,9 +139,23 @@ theorem storeLoad_keeps_other (s : List LoadRecord) (r x : LoadRecord) (hx : x �
     · exact hx
   · exact List.mem_cons_of_mem _ hx
 
+/-- Clause 6.3.3.4.1: information for a new scope, e.g. an instance of a known set, is stored
+and what was stored for the other scopes stays valid. -/
+@[req "REQ-29500-6.3.3.4.1-008"]
+theorem storeLoad_new_scope (s : List LoadRecord) (r x : LoadRecord) (hx : x ∈ s)
+    (hnew : ∀ o ∈ s, o.sameKey r = false) :
+    r ∈ storeLoad s r ∧ x ∈ storeLoad s r := by
+  have h : s.find? (·.sameKey r) = none := by
+    rw [List.find?_eq_none]
+    intro o ho
+    simp [hnew o ho]
+  unfold storeLoad
+  rw [h]
+  exact ⟨List.mem_cons_self .., List.mem_cons_of_mem _ hx⟩
+
 /-- Clause 6.3.3.4.2: a message carrying the full SMF set of LCIs (same timestamp) replaces
 everything previously stored for that SMF. -/
-@[req "REQ-29500-6.3.3.4.2-003"]
+@[req "REQ-29500-6.3.3.4.2-002" "REQ-29500-6.3.3.4.2-003"]
 def replaceForScope (store : List LoadRecord) (scope : ControlScope) (msg : List LoadRecord) :
     List LoadRecord :=
   if msg.any (fun r => store.all (fun o => o.scope != scope || decide (o.time < r.time))) then
@@ -170,9 +176,24 @@ def producerReportScopes : ControlScope → Bool
   | .nfInstance _ _ | .nfSet _ _ | .nfServiceInstance _ _ | .nfServiceSet _ => true
   | _ => false
 
+/-- The kinds of message on a service based interface. -/
+inductive LciCarrier where
+  | serviceRequest
+  | serviceResponse
+  | notificationRequest
+  | notificationResponse
+  deriving DecidableEq, Repr
+
+/-- Clause 6.3.3.4.1: a producer may put one or more LCI headers in a service response or in
+a notification or callback request towards the consumer. -/
+@[req "REQ-29500-6.3.3.4.1-001"]
+def producerLciCarrier : LciCarrier → Bool
+  | .serviceResponse | .notificationRequest => true
+  | .serviceRequest | .notificationResponse => false
+
 /-- Messages that may carry LCI from each node: an SCP or SEPP adds at most one, in any
 direction. -/
-@[req "REQ-29500-6.3.3.4.1-010" "REQ-29500-6.3.3.4.1-001"]
+@[req "REQ-29500-6.3.3.4.1-010"]
 def maxOwnLciPerMessage : SbiNode → Option Nat
   | .producer => none
   | .scp | .sepp => some 1
