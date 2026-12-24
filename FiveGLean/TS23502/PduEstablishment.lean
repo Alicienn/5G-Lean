@@ -1428,11 +1428,18 @@ otherwise the Serving PLMN S-NSSAI (VPLMN S-NSSAI in LBO, HPLMN S-NSSAI otherwis
 def pduEstN2ServingSNssai (slices : PduEstSliceSelection) : PduEstSNssai :=
   slices.alternative.getD slices.serving
 
+/-- The SMF determines the User Plane Security Enforcement information: the subscribed User Plane
+Security Policy of the UDM, and the local configuration for the DNN and S-NSSAI only when there is
+none. -/
+@[req "REQ-23502-4.3.2.2.1-077"]
+def pduEstSmfDetermineUpPolicy (subscribed : Option PduEstUpPolicy)
+    (localForDnnSlice : PduEstUpPolicy) : PduEstUpPolicy :=
+  subscribed.getD localForDnnSlice
+
 /-- The N2 SM information that the SMF sends for the AMF to forward to the (R)AN: among it the
 CN Tunnel Info (the core network address of the N3 tunnel), the User Plane Security Enforcement
 information that the SMF determines, and the TL-Container. -/
-@[req "REQ-23502-4.3.2.2.1-069" "REQ-23502-4.3.2.2.1-070" "REQ-23502-4.3.2.2.1-077"
-  "REQ-23502-4.3.2.2.1-085"]
+@[req "REQ-23502-4.3.2.2.1-069" "REQ-23502-4.3.2.2.1-070" "REQ-23502-4.3.2.2.1-085"]
 def pduEstSmfN2SmInfo (pduId : PduEstPduId) (cnTunnel : PduEstTunnelInfo)
     (qosProfiles : List PduEstQosProfile) (slices : PduEstSliceSelection) (dnn : PduEstDnn)
     (upPolicy : PduEstUpPolicy) (redundancy : PduEstRedundancyParams)
@@ -1632,11 +1639,20 @@ def pduEstRanHandleN2 (n2 : Option PduEstN2SmInfo) (_cnAssistedTuning : Option S
       upSetupFailed := !resourcesOk
       upEnforcementNotFulfilled := upEnforcementNotFulfilled }
 
-/-- When the SMF derived CN assisted RAN parameters tuning is stored for the activated PDU
-Session, the AMF derives the updated tuning that it provides to the (R)AN. -/
+/-- CN assisted RAN parameters tuning that the AMF sends to the (R)AN. -/
+structure PduEstRanTuning where
+  ranNode : String
+  tuning : String
+  deriving DecidableEq, Repr
+
+/-- The AMF may derive an updated tuning from the SMF derived tunings that are stored for the
+activated PDU Sessions, and provides it to the (R)AN. Nothing is sent when none is stored. -/
 @[req "REQ-23502-4.3.2.2.1-107"]
-def pduEstAmfUpdatedTuning (stored : Option String) (derive : String → String) : Option String :=
-  stored.map derive
+def pduEstAmfProvideTuning (ranNode : String) (stored : List (PduEstPduId × String))
+    (activated : List PduEstPduId) (derive : List String → String) : Option PduEstRanTuning :=
+  let relevant := (stored.filter (fun p => activated.contains p.1)).map (·.2)
+  if relevant.isEmpty then none
+  else some { ranNode := ranNode, tuning := derive relevant }
 
 /-! ## SMF context, validation, selection and cleanup (clause 4.3.2.2.1) -/
 
@@ -1733,11 +1749,26 @@ def pduEstSmfNasSmTimer (extendedIndication : Bool) (normal extended : Nat) : Na
 
 /-- Decide whether to reject a session requesting redundancy when not allowed by subscription
 or local policy. -/
-@[req "REQ-23502-4.3.2.2.1-040"]
 def pduEstSmfRedundancyRejected (redundancy : PduEstRedundancyParams)
     (subAllowed possible acceptWithoutRedundancy : Bool) : Bool :=
   (redundancy.pairId.isSome || redundancy.rsn.isSome) && !(subAllowed && possible) &&
     !acceptWithoutRedundancy
+
+/-- Outcome of the SMF redundancy check: rejection, or acceptance with the given redundancy
+handling (none when both parameters are absent). -/
+inductive PduEstRedundancyDecision where
+  | reject
+  | accept (handling : PduEstRedundancyParams)
+  deriving DecidableEq, Repr
+
+/-- When redundant handling is not allowed or not possible, the SMF either rejects the PDU Session
+or accepts it without redundancy handling, as its local policy says. -/
+@[req "REQ-23502-4.3.2.2.1-040"]
+def pduEstSmfRedundancyDecision (requested : PduEstRedundancyParams)
+    (subAllowed possible acceptWithoutRedundancy : Bool) : PduEstRedundancyDecision :=
+  if subAllowed && possible then .accept requested
+  else if acceptWithoutRedundancy then .accept {}
+  else .reject
 
 /-- Decide whether to reject a session whose UP Security Policy requires Integrity Protection
 when the UE's maximum integrity protection data rate is below the configured minimum. -/
