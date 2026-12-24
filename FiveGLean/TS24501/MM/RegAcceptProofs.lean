@@ -681,4 +681,71 @@ theorem amfAfterSend_no_uuaa_over_non3gpp (c : AmfConfig) (f : ReqFacts) (a : Am
     split at hp <;> try split at hp
   all_goals simp_all
 
+/-- With no NSSRG restriction, an S-NSSAI of the base of the allowed NSSAI that is
+not replaced outside its area of service makes the Allowed NSSAI IE present, and
+is in it. -/
+theorem allowed_ie_of_base (c : AmfConfig) (f : ReqFacts) (x : Bytes)
+    (hs : c.slice.nssrgSelect = id) (hc : ∀ l, c.slice.nssrgCommon l = true)
+    (hr : x ∉ c.slice.replacedOutsideAos)
+    (hx : x ∈ (if (allowedFromRequested c.slice f).isEmpty then
+        (if f.kind = .snpnOnboarding then []
+         else (nonNssaa c.slice c.slice.defaultSnssais).filter (· ∉ c.slice.nsac))
+      else allowedFromRequested c.slice f ++
+        (if c.slice.addSubscribed then
+          c.slice.subscribedAllowed.filter (· ∉ allowedFromRequested c.slice f)
+         else []))) :
+    ∃ l, (nssaiIes c f).allowed = some l ∧ x ∈ l := by
+  have hm : x ∈ allowedList c.slice f := by
+    unfold allowedList
+    simp only [hs, hc, ite_true, id_eq]
+    refine List.mem_append_left _ (List.mem_filter.2 ⟨List.mem_filter.2 ⟨hx, ?_⟩, ?_⟩)
+    · simpa using hx
+    · simpa using hr
+  have ha : (nssaiIes c f).allowed = someIfNonempty (allowedList c.slice f) := rfl
+  refine ⟨allowedList c.slice f, ?_, hm⟩
+  rw [ha]
+  unfold someIfNonempty
+  cases h : allowedList c.slice f with
+  | nil => simp [h] at hm
+  | cons _ _ => rfl
+
+/-- The Allowed NSSAI IE is included when an S-NSSAI of the requested NSSAI is not
+subject to NSSAA and is allowed by the AMF. -/
+@[req "REQ-24501-8.2.7.5-003"]
+theorem allowed_ie_requested (c : AmfConfig) (f : ReqFacts) (x : Bytes)
+    (hs : c.slice.nssrgSelect = id) (hc : ∀ l, c.slice.nssrgCommon l = true)
+    (hr : x ∉ c.slice.replacedOutsideAos) (hq : f.requestedNssai.isSome = true)
+    (ha : x ∈ c.slice.allowedOfRequested) (hn : x ∉ c.slice.nssaaSubject)
+    (hm : x ∉ c.slice.maxUesReached.map (·.1)) :
+    ∃ l, (nssaiIes c f).allowed = some l ∧ x ∈ l := by
+  have hx : x ∈ allowedFromRequested c.slice f := by
+    unfold allowedFromRequested nonNssaa
+    simp only [hq, ite_true]
+    refine List.mem_filter.2 ⟨List.mem_filter.2 ⟨ha, ?_⟩, ?_⟩
+    · simp [hn]
+    · simpa using hm
+  refine allowed_ie_of_base c f x hs hc hr ?_
+  have he : (allowedFromRequested c.slice f).isEmpty = false := by
+    cases h : allowedFromRequested c.slice f with
+    | nil => simp [h] at hx
+    | cons _ _ => rfl
+  simp only [he]
+  exact List.mem_append_left _ hx
+
+/-- The Allowed NSSAI IE is included when no requested S-NSSAI is allowed, the
+registration is not for onboarding and a default S-NSSAI is not subject to NSSAA
+(nor to network slice admission control, clause 5.5.1.2.4). -/
+@[req "REQ-24501-8.2.7.5-006"]
+theorem allowed_ie_default (c : AmfConfig) (f : ReqFacts) (x : Bytes)
+    (hs : c.slice.nssrgSelect = id) (hc : ∀ l, c.slice.nssrgCommon l = true)
+    (hr : x ∉ c.slice.replacedOutsideAos) (hq : allowedFromRequested c.slice f = [])
+    (hk : f.kind ≠ .snpnOnboarding) (hd : x ∈ c.slice.defaultSnssais)
+    (hn : x ∉ c.slice.nssaaSubject) (ha : x ∉ c.slice.nsac) :
+    ∃ l, (nssaiIes c f).allowed = some l ∧ x ∈ l := by
+  refine allowed_ie_of_base c f x hs hc hr ?_
+  simp only [hq, List.isEmpty_nil, ite_true, hk, ite_false]
+  refine List.mem_filter.2 ⟨?_, by simpa using ha⟩
+  unfold nonNssaa
+  exact List.mem_filter.2 ⟨hd, by simp [hn]⟩
+
 end FiveGLean.TS24501.MM.Reg.Accept
