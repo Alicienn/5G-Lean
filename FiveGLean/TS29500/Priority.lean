@@ -191,16 +191,19 @@ def optionsResponse (supported : List Encoding) : Nat × Option (List Encoding) 
   (200, if supported.isEmpty then none else some supported)
 
 /-- Clause 6.9.2.1: an unsupported request encoding yields 415 with `Accept-Encoding`; a
-successful response may advertise the supported ones. -/
+successful response may advertise the supported ones (`advertise` is the producer's choice), if
+there are any. -/
 @[req "REQ-29500-6.9.2.1-007" "REQ-29500-6.9.2.1-008"]
-def receiveEncoded (supported : List Encoding) (used : Option Encoding) :
+def receiveEncoded (advertise : Bool) (supported : List Encoding) (used : Option Encoding) :
     Nat × Option (List Encoding) :=
+  let success : Nat × Option (List Encoding) :=
+    (200, if advertise && !supported.isEmpty then some supported else none)
   match used with
-  | some e => if supported.contains e then (200, some supported) else (415, some supported)
-  | none => (200, some supported)
+  | some e => if supported.contains e then success else (415, some supported)
+  | none => success
 
-theorem receiveEncoded_415 (s : List Encoding) (e : Encoding) (h : e ∉ s) :
-    (receiveEncoded s (some e)).1 = 415 := by simp [receiveEncoded, h]
+theorem receiveEncoded_415 (a : Bool) (s : List Encoding) (e : Encoding) (h : e ∉ s) :
+    (receiveEncoded a s (some e)).1 = 415 := by simp [receiveEncoded, h]
 
 /-- Clause 6.9.2.1: for notifications, the encodings come from
 `3gpp-Sbi-Notif-Accepted-Encoding` of the subscription request. -/

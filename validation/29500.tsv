@@ -2596,3 +2596,17 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-008	FiveGLean.TS29500.recommen
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-010	FiveGLean.TS29500.recommendedPriority	5408fca781f72a05	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.optionalOrDelayTolerant then 28
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-002	FiveGLean.TS29500.priorityForUe	04fa1d414d0adfdd	ebdd687238cc2f46	6f891625bb1cf50f	priorityService := rrcPriorityCause || prioritySubscription
 link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.8.4-009	FiveGLean.TS29500.priorityForUe	a5239e33a5b5480b	ebdd687238cc2f46	6f891625bb1cf50f	nothing states that a request whose failure deregisters users is above those of a non-registered user
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-003	FiveGLean.TS29500.consistentAcrossInterfaces	492d50bdcefa1450	e061d7d8e4b831aa	b2e4dfbb57a7f973	assignments.all (fun a => assignments.all (fun b => a.2 == b.2))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.9.1-001	FiveGLean.TS29500.learnedEncodings	129a2c3449dcc2a5	458c2d2cf8111c55	9e72754598f86f5b	(options.orElse fun _ => response).getD []
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.9.2.1-002	FiveGLean.TS29500.requestEncoding	21e618bee3d9c95a	5614e86ef36d2be2	94b9501b2810c7ef	threshold < size ∧ supported.contains "gzip"
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.9.2.1-006	FiveGLean.TS29500.optionsResponse	34f1fa28580c86f3	1e4809aee980e245	6550d38b1060d54b	(200, if supported.isEmpty then none else some supported)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.9.2.1-007	FiveGLean.TS29500.receiveEncoded	09366645e37ad1fd	a4d47068e68e76ed	f8b13f64720faacb	else (415, some supported)
+link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.9.2.1-008	FiveGLean.TS29500.receiveEncoded	f7add8bcd895b242	a4d47068e68e76ed	f8b13f64720faacb	the successful response always carries Accept-Encoding, although it is only a permission and only when encodings are supported
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.9.2.2-004	FiveGLean.TS29500.responseEncoding	fa3aa755479b461b	1f7c77c0a500e441	99c885c922c0a11b	(accept.getD []).find? supported.contains
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isForbiddenTokenChar	5e82153d96a7000e	8cc40db68aa7352c	57d9485e236fd3a3	forbiddenTokenChars.contains c
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isTchar	5e82153d96a7000e	a84b7115ecfc46d5	3e4772e5d3e46b8f	!isForbiddenTokenChar c
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-001	FiveGLean.TS29500.ReqHeaders.isToken	5e82153d96a7000e	f29d84e80652e9ab	720371771844d833	!s.isEmpty && strAll s isTchar
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-021	FiveGLean.TS29500.ReqHeaders.isUnescapedTchar	f11e0ad4eb3459ec	923fbb540b6afff7	0ddfe3a371833b5b	isTchar c && c != '%'
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal	1b36b3b5e8ec3a7d	068af3595e0757c0	92988a62a71decd3	else if 'a' ≤ c && c ≤ 'f' then some
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.isHexDig	1b36b3b5e8ec3a7d	48c6d9779190dd0a	2d6342a5e838d4c7	(hexVal c).isSome
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-5.2.3.1-019	FiveGLean.TS29500.ReqHeaders.hexVal_case_insensitive	1b36b3b5e8ec3a7d	9f9145c065d6eb46	5ce35d08e6152393	hexVal p.1 = hexVal p.2
