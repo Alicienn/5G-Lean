@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS29244.Functions
+import FiveGLean.TS29244.Ie.Part3
 
 /-!
 # TS 29.244 clauses 5.14 to 5.19
@@ -20,9 +22,14 @@ inductive Delegation where
   | prefixLength (n : Nat)
   deriving DecidableEq, Repr
 
-/-- The delegation value: the requested length, or zero when the UP function decides. -/
+/-- The field with which the CP function requests IPv6 prefix delegation: the IPv6 Prefix Length
+field, which gives the length, may be used with a UP function that supports IP6PL, and the IPv6
+Prefix Delegation Bits field, which counts the bits beyond the default /64 (clause 8.2.62),
+otherwise. Either is zero when the UP function determines the length. -/
 @[req "REQ-29244-5.14-004" "REQ-29244-5.14-005" "REQ-29244-5.14-006"]
-def delegationValue (cpChooses : Option Nat) : Nat := cpChooses.getD 0
+def delegationField (ip6pl useLength : Bool) (desired : Option Nat) : Delegation :=
+  if ip6pl && useLength then .prefixLength (desired.getD 0)
+  else .bits ((desired.map (64 - ·)).getD 0)
 
 /-- Additional prefixes are provisioned in the PDI or the Traffic Endpoint. -/
 def addPrefix (prefixes : List (List UInt8)) (p : List UInt8) : List (List UInt8) :=
@@ -44,32 +51,9 @@ def updateTrace (upTrace : Bool) (current : Trace) (info : Option (List UInt8)) 
 
 theorem updateTrace_deactivate (current : Trace) : updateTrace true current (some []) = none := rfl
 
-/-! ## Framed routing (5.16) -/
-
-/-- An address prefix. -/
-structure Route where
-  addr : Nat
-  bits : Nat
-  length : Nat
-  deriving DecidableEq, Repr
-
-/-- Whether an address is inside a route. -/
-def Route.covers (r : Route) (a : Nat) : Bool :=
-  a / 2 ^ (r.length - r.bits) == r.addr / 2 ^ (r.length - r.bits)
-
-/-- Framed routes match the source on uplink and the destination on downlink,
-when the UPF advertised FRRT. -/
-@[req "REQ-29244-5.16-004" "REQ-29244-5.16-005"]
-def framedMatch (frrt uplink : Bool) (routes : List Route) (src dst : Nat) : Bool :=
-  frrt && routes.any (·.covers (if uplink then src else dst))
-
-/-- The UP function applies framed route matching. -/
-theorem framedMatch_unsupported (uplink : Bool) (routes : List Route) (s d : Nat) :
-    framedMatch false uplink routes s d = false := rfl
-
 /-! ## Uplink classifier and branching point (5.17.2) -/
 
-/-- Uplink PDRs and their anchors. -/
+/-- PDR IDs and the PDU Session Anchor each one serves. -/
 abbrev Branching := List (Nat × Nat)
 
 /-- Insertion needs two or more anchors, each with an uplink rule; the downlink
@@ -77,50 +61,85 @@ rules lead to the UE tunnel. -/
 def branchingValid (ulRules dlRules : Branching) : Bool :=
   decide (2 ≤ ulRules.length) && decide (2 ≤ dlRules.length)
 
-/-- Removal drops the rules of the removed anchor. -/
+/-- Removal of an anchor: a PFCP Session Modification removing the uplink and the downlink PDRs
+set up for the traffic of that anchor. -/
 @[req "REQ-29244-5.17.2-004"]
-def removeAnchor (rules : Branching) (anchor : Nat) : Branching := rules.filter (·.2 != anchor)
+def removeAnchor (ulRules dlRules : Branching) (anchor : Nat) : Functions.SessionModDelta :=
+  { removePdrIds := ((ulRules ++ dlRules).filter (·.2 == anchor)).map (·.1) }
 
-theorem removeAnchor_clean (rules : Branching) (a : Nat) : ∀ r ∈ removeAnchor rules a, r.2 ≠ a := by
-  intro r hr
-  simp [removeAnchor, List.mem_filter] at hr
-  exact hr.2
+theorem removeAnchor_complete (ulRules dlRules : Branching) (a : Nat) :
+    ∀ r ∈ ulRules ++ dlRules, r.2 = a → r.1 ∈ (removeAnchor ulRules dlRules a).removePdrIds := by
+  intro r hr h
+  exact List.mem_map.mpr ⟨r, List.mem_filter.mpr ⟨hr, by simp [h]⟩, rfl⟩
 
 /-! ## Data forwarding between 5GS and EPS (5.17.3) -/
 
-/-- A forwarding rule: the QFIs matched or inserted and the target tunnel. -/
-structure ForwardingRule where
-  bearer : Nat
-  qfis : List Nat
-  removeSessionContainer : Bool
-  insertQfi : Option Nat
-  tunnel : Nat
+/-- The GTP-U Extension Header Deletion octet that removes the PDU Session Container
+(Table 8.2.64-2). -/
+def deletePduSessionContainer : UInt8 := 1
+
+/-- The QER created for one PDR, with the value of its QFI IE. -/
+structure ForwardingQer where
+  qerId : Nat
+  qfiIe : Ie.Env
   deriving DecidableEq, Repr
 
-/-- 5GS to EPS: one rule per E-RAB with its QFIs, removing the PDU Session
-Container, towards the SGW tunnel of that E-RAB. -/
+/-- What the SMF provisions to forward the data of one E-RAB during a handover: a PDR with its
+QFIs and Outer Header Removal, the QER created with it and the FAR it is associated to. -/
+structure ForwardingRule where
+  erab : Nat
+  qfis : List Nat := []
+  outerHeaderRemoval : Option Ie.Env := none
+  qer : Option ForwardingQer := none
+  far : Functions.FarSpec
+  deriving DecidableEq, Repr
+
+/-- 5GS to EPS: one PDR per E-RAB that supports data forwarding for at least one of its QoS
+flows, with the QFIs mapped to it, removing the PDU Session Container, and a FAR towards the
+forwarding tunnel of the SGW for that E-RAB. -/
 @[req "REQ-29244-5.17.3-003" "REQ-29244-5.17.3-004" "REQ-29244-5.17.3-005"]
-def toEps (bearers : List (Nat × List Nat)) (sgwTunnel : Nat → Nat) : List ForwardingRule :=
-  bearers.map fun b => ⟨b.1, b.2, true, none, sgwTunnel b.1⟩
+def toEps (forwards : Nat → Bool) (removal : Functions.OuterHeaderDesc)
+    (bearers : List (Nat × List Nat))
+    (sgwTunnel : Nat → Functions.OuterHeaderDesc × Functions.FTeid) : List ForwardingRule :=
+  (bearers.filter fun b => b.2.any forwards).map fun b =>
+    { erab := b.1, qfis := b.2,
+      outerHeaderRemoval :=
+        some (Ie.outerHeaderRemovalValue removal.code (some deletePduSessionContainer)),
+      far := { farId := b.1, dstInterface := .access,
+               outerHeaderCreation := some (sgwTunnel b.1) } }
 
 /-- Each rule of the 5GS to EPS direction forwards to the tunnel of its E-RAB. -/
-theorem toEps_tunnel (bearers : List (Nat × List Nat)) (t : Nat → Nat) :
-    ∀ r ∈ toEps bearers t, r.tunnel = t r.bearer := by
+theorem toEps_tunnel (forwards : Nat → Bool) (removal : Functions.OuterHeaderDesc)
+    (bearers : List (Nat × List Nat)) (t : Nat → Functions.OuterHeaderDesc × Functions.FTeid) :
+    ∀ r ∈ toEps forwards removal bearers t, r.far.outerHeaderCreation = some (t r.erab) := by
   intro r hr
   obtain ⟨b, _, rfl⟩ := List.mem_map.mp hr
   rfl
 
-/-- EPS to 5GS: one rule per E-RAB inserting one of its QFIs, all towards the
-tunnel of the PDU session. -/
+/-- EPS to 5GS: one PDR per E-RAB that supports data forwarding for at least one QoS flow, each
+with a new QER whose QFI IE names one of those flows, all associated to the FAR of the
+forwarding tunnel of the PDU session. -/
 @[req "REQ-29244-5.17.3-007" "REQ-29244-5.17.3-008" "REQ-29244-5.17.3-010"]
-def toFiveGs (bearers : List (Nat × List Nat)) (ngRanTunnel : Nat) : List ForwardingRule :=
-  bearers.map fun b => ⟨b.1, [], false, b.2.head?, ngRanTunnel⟩
+def toFiveGs (forwards : Nat → Bool) (bearers : List (Nat × List Nat)) (farId : Nat)
+    (ngRanTunnel : Functions.OuterHeaderDesc × Functions.FTeid) : List ForwardingRule :=
+  (bearers.filter fun b => b.2.any forwards).map fun b =>
+    { erab := b.1,
+      qer := (b.2.filter forwards).head?.map fun q => ⟨b.1, [some (.num q)]⟩,
+      far := { farId := farId, dstInterface := .access,
+               outerHeaderCreation := some ngRanTunnel } }
 
-theorem toFiveGs_tunnel (bearers : List (Nat × List Nat)) (t : Nat) :
-    ∀ r ∈ toFiveGs bearers t, r.tunnel = t := by
+/-- Every PDR of the EPS to 5GS direction comes with a QER. -/
+theorem toFiveGs_qer (forwards : Nat → Bool) (bearers : List (Nat × List Nat)) (farId : Nat)
+    (t : Functions.OuterHeaderDesc × Functions.FTeid) :
+    ∀ r ∈ toFiveGs forwards bearers farId t, r.qer.isSome = true := by
   intro r hr
-  obtain ⟨b, _, rfl⟩ := List.mem_map.mp hr
-  rfl
+  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hr
+  obtain ⟨q, hq, hf⟩ := List.any_eq_true.mp (List.mem_filter.mp hb).2
+  cases h : b.2.filter forwards with
+  | nil =>
+    have : q ∈ b.2.filter forwards := List.mem_filter.mpr ⟨hq, hf⟩
+    simp [h] at this
+  | cons x xs => simp
 
 /-! ## Enhanced PFCP association release (5.18) -/
 
@@ -157,10 +176,6 @@ theorem released_after_reports (s : ReleasePhase) (e : ReleaseEvent)
 are answered successfully. -/
 @[req "REQ-29244-5.18.1-003"]
 def mayEstablish (s : ReleasePhase) : Bool := s == .associated
-
-/-- MPAS associations of an SMF set use EPFAR only for the last association. -/
-@[req "REQ-29244-5.18.1-012"]
-def epfarAllowed (mpas lastAssociation : Bool) : Bool := !mpas || lastAssociation
 
 /-- A Session Report Request used to delete a session. -/
 structure DeletionReport where
@@ -232,8 +247,9 @@ abbrev Active := List Nat
 /-- Activation requires ADPDP on both sides and a configured PDR; a group name
 activates its members. -/
 @[req "REQ-29244-5.19-002" "REQ-29244-5.19-003"]
-def activate (adpdp : Bool) (configured : List Predefined) (active : Active) (ref : Nat) : Active :=
-  if !adpdp then active
+def activate (cpAdpdp upAdpdp : Bool) (configured : List Predefined) (active : Active)
+    (ref : Nat) : Active :=
+  if !(cpAdpdp && upAdpdp) then active
   else active ++ ((configured.filter fun p => p.name == ref || p.group == some ref).map (·.name)).filter
     (!active.contains ·)
 
@@ -257,17 +273,17 @@ as one PDR, the Activate Predefined Rules reference naming the group `g`. -/
 @[req "REQ-29244-5.19-015"]
 theorem group_same_procedure (configured : List Predefined) (active : Active) (g : Nat)
     (a : Activation) (p : Predefined) (hp : p ∈ configured) (hg : p.group = some g) :
-    p.name ∈ activate true configured active g ∧
-      enforced p a ∈ update configured (activate true configured active g) g a ∧
-      p.name ∉ deactivate configured (activate true configured active g) g := by
-  have h1 : p.name ∈ activate true configured active g := by
+    p.name ∈ activate true true configured active g ∧
+      enforced p a ∈ update configured (activate true true configured active g) g a ∧
+      p.name ∉ deactivate configured (activate true true configured active g) g := by
+  have h1 : p.name ∈ activate true true configured active g := by
     have hmem : p.name ∈ (configured.filter fun q => q.name == g || q.group == some g).map
         (·.name) :=
       List.mem_map.2 ⟨p, List.mem_filter.2 ⟨hp, by simp [hg]⟩, rfl⟩
     by_cases h : p.name ∈ active
-    · simp only [activate, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.mem_append]
+    · simp only [activate, Bool.and_self, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.mem_append]
       exact Or.inl h
-    · simp only [activate, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.mem_append,
+    · simp only [activate, Bool.and_self, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.mem_append,
         List.mem_filter]
       exact Or.inr ⟨hmem, by simpa using h⟩
   refine ⟨h1, List.mem_map.2 ⟨p, List.mem_filter.2 ⟨hp, by simp [h1, hg]⟩, rfl⟩, ?_⟩
@@ -279,8 +295,8 @@ theorem group_same_procedure (configured : List Predefined) (active : Active) (g
     simp [this] at h
 
 /-- Only configured PDRs become active. -/
-theorem activate_configured (adpdp : Bool) (c : List Predefined) (active : Active) (ref x : Nat)
-    (h : x ∈ activate adpdp c active ref) : x ∈ active ∨ ∃ p ∈ c, p.name = x := by
+theorem activate_configured (cp up : Bool) (c : List Predefined) (active : Active) (ref x : Nat)
+    (h : x ∈ activate cp up c active ref) : x ∈ active ∨ ∃ p ∈ c, p.name = x := by
   unfold activate at h
   split at h
   · exact Or.inl h

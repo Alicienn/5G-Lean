@@ -144,12 +144,12 @@ structure Mar where
   deriving DecidableEq, Repr
 
 /-- The MAR of each DL PDR refers to one FAR towards the 5GC access and one towards the EPS
-bearer its QoS flow is mapped to. MARs share the 5GC FAR, and share the EPC FAR when their QoS
-flows are mapped to the same bearer. -/
+bearer its QoS flow is mapped to. MARs may share the 5GC FAR, and share the EPC FAR when their
+QoS flows are mapped to the same bearer. -/
 @[req "REQ-29244-5.20.1-029" "REQ-29244-5.20.1-028"]
-def marsFor (pdrs : List Nat) (far5gc : Nat) (bearerOf farOfBearer : Nat → Nat) :
+def marsFor (pdrs : List Nat) (far5gcOf bearerOf farOfBearer : Nat → Nat) :
     List (Nat × Mar) :=
-  pdrs.map fun p => (p, ⟨some far5gc, some (farOfBearer (bearerOf p))⟩)
+  pdrs.map fun p => (p, ⟨some (far5gcOf p), some (farOfBearer (bearerOf p))⟩)
 
 /-- Control information the SMF sends at establishment or modification. -/
 structure Control where
@@ -313,9 +313,10 @@ structure MpquicEntry where
 paired with the non routable one; the remote endpoint comes from the HTTP Connect
 request for MPQUIC-UDP. -/
 @[req "REQ-29244-5.20.2A.3-006" "REQ-29244-5.20.2A.3-003" "REQ-29244-5.20.2A.3-004"]
-def mpquicEntry (links : List (Access × Endpoint)) (proxy ue : Endpoint)
+def mpquicEntry (threeGpp non3Gpp proxy ue : Endpoint)
     (n6 : Option Endpoint) (connect : Option Endpoint) (s : Steering) (qfi : Nat) : MpquicEntry :=
-  { linkAddresses := links, proxy := proxy, source := n6.getD ue
+  { linkAddresses := [(.threeGpp, threeGpp), (.non3Gpp, non3Gpp)], proxy := proxy,
+    source := n6.getD ue
     remote := if s == .mpquicUdp then connect else none, qfi := qfi }
 
 /-- The stored entry is used to forward in both directions. -/
