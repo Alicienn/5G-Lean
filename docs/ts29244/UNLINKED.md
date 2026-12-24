@@ -22,6 +22,8 @@ write next; a data type alone does not cover them.
   report, redundant transmission counting, end marker reporting.
 - 5.2.3 to 5.2.6: several FARs with different Apply Action values, buffering notification control,
   suggested packet count, reflective QoS, combined SGW-U/PGW-U sessions.
+- 5.2.5.3: uplink QoS flow binding verification, which needs the QFI in the PDI of a PDR so that
+  detection discards the packets of another QoS flow.
 - 5.2.7 to 5.2.9: MAR support, SRR provisioning and modification, partial success.
 - 5.3: the forwarding scenarios between the CP and UP functions (PDR, FAR and tunnel provisioning
   for each scenario).
@@ -112,7 +114,7 @@ write next; a data type alone does not cover them.
 | 5.2.4.2 | 2 | 001 003 |
 | 5.2.4.3 | 2 | 001 003 |
 | 5.2.5.2 | 2 | 001 003 |
-| 5.2.5.3 | 2 | 002 004 |
+| 5.2.5.3 | 3 | 002-004 |
 | 5.2.6 | 3 | 001 003-004 |
 | 5.2.7.1 | 16 | 001 004-007 010 014-018 020 022-024 027 |
 | 5.2.8.1 | 1 | 001 |

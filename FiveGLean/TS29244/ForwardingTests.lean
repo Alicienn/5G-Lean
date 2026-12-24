@@ -145,8 +145,9 @@ private def sampleBar : Bar :=
 
 #guard (endExtendedBuffering sampleBar).dlBufferingDuration.isNone
 #guard (endExtendedBuffering sampleBar).dlBufferingSuggestedPacketCount.isNone
-#guard shouldNotifyDuringExtendedBuffering fullCaps sampleBar [] 5 == true
-#guard shouldNotifyDuringExtendedBuffering fullCaps sampleBar [5] 5 == false
+#guard shouldNotifyDuringExtendedBuffering fullCaps sampleBar false [] 3 5 == true
+#guard shouldNotifyDuringExtendedBuffering fullCaps sampleBar false [(3, 5)] 3 5 == false
+#guard shouldNotifyDuringExtendedBuffering fullCaps sampleBar true [] 3 5 == false
 
 private def buf1 := enqueueBufferedPacket {} (some sampleBar) 3 sampleDlPkt
 private def buf2 := enqueueBufferedPacket buf1.1 (some sampleBar) 3 { sampleDlPkt with packetId := 203 }
@@ -160,11 +161,12 @@ private def released := releaseBufferOnNewInstruction buf2.1 .forwardAll
 #guard released.toForward.length == 2
 #guard released.toForward.all (·.alreadyProcessed)
 
-private def cpExt := (cpKeepExtendedBufferingLocal fullCaps 120).getD {}
+private def cpExt := (cpKeepExtendedBufferingLocal fullCaps (some 120) true true).getD {}
 #guard cpExt.keepNocp == true
-#guard (cpHandleExtBufferExpiry 77 1 cpExt 100).2.isNone
-#guard (cpHandleExtBufferExpiry 77 1 cpExt 120).2.isSome
-#guard (cpHandleExtBufferExpiry 77 1 cpExt 120).1.sentDrobu == true
+#guard (cpHandleExtBufferExpiry 77 1 true cpExt 100).2.isNone
+#guard (cpHandleExtBufferExpiry 77 1 true cpExt 120).2.isSome
+#guard (cpHandleExtBufferExpiry 77 1 false cpExt 120).2.isNone
+#guard (cpHandleExtBufferExpiry 77 1 true cpExt 120).1.sentDrobu == true
 
 -- 5. QER: gating, rate limit, DL flow mark, SCI, Reflective QoS, correlation IDs
 private def qerOpen : Qer :=
