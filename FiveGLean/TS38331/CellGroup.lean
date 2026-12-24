@@ -461,13 +461,13 @@ def rlfDedicated (c : Ctx) : List Action := [.useDedicatedValues c.dapsConfigure
 /-- Without a DAPS bearer a dedicated configuration also stops T310 and T312
 and resets the counters N310 and N311. -/
 @[req "REQ-38331-5.3.5.5.6-006" "REQ-38331-5.3.5.5.6-007" "REQ-38331-5.3.5.5.6-008"]
-def rlfRestart (c : Ctx) : List Action :=
-  if c.dapsConfigured then [] else [.stopT310, .stopT312, .resetN310N311]
+def rlfRestart (c : Ctx) (s : RlfSetting) : List Action :=
+  if s = .release || c.dapsConfigured then [] else [.stopT310, .stopT312, .resetN310N311]
 
 /-- RLF timers and constants (5.3.5.5.6). -/
 def rlfSetting (c : Ctx) : RlfSetting → List Action
   | .release => rlfRelease c
-  | .setup => rlfDedicated c ++ rlfRestart c
+  | .setup => rlfDedicated c ++ rlfRestart c .setup
 
 /-- The timers are only stopped and the counters only reset by a dedicated
 setup without DAPS. -/
