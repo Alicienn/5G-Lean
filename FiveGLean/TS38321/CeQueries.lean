@@ -56,7 +56,7 @@ def QueryState.trigger (s : QueryState) (k : QueryKind) (cell : Nat) : QueryStat
   if (k, cell) ∈ s.pending then s else { pending := s.pending ++ [(k, cell)] }
 
 /-- Trigger a Desired Guard Symbol query for a Serving Cell if none is pending (clause 5.18.19). -/
-@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-005"]
+@[req "REQ-38321-5.18.19-005"]
 def QueryState.triggerDesiredGuardSymbols (s : QueryState) (cell : Nat) : QueryState :=
   s.trigger .desiredGuardSymbols cell
 
@@ -109,7 +109,7 @@ def QueryState.serveOne (s : QueryState) (k : QueryKind) (cell : Nat) (accommoda
   else (s, [])
 
 /-- Serve a pending Desired Guard Symbol query on UL resources (clause 5.18.19). -/
-@[req "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
+@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
 def QueryState.serveDesiredGuardSymbols (s : QueryState) (cell : Nat) (accommodates : Bool) :
     QueryState × List CeKind :=
   s.serveOne .desiredGuardSymbols cell accommodates
@@ -299,7 +299,7 @@ def rbrOnReceived (q : RbrQuery) : List RbrOutput := [.indicate q]
 
 /-- Trigger a Recommended bit rate query on upper-layer request if none is pending for the same
 logical channel and direction (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-006"]
+@[req "REQ-38321-5.18.10-006"]
 def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
   if s.pending.any (fun p => p.lcid == q.lcid && p.uplink == q.uplink) then s
   else { pending := s.pending ++ [q] }
@@ -307,7 +307,8 @@ def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
 /-- Serve pending Recommended bit rate queries on UL resources allocated for a new transmission:
 generate the MAC CE, start `bitRateQueryProhibitTimer`, and cancel each generated query
 (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009" "REQ-38321-5.18.10-010"]
+@[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009"
+  "REQ-38321-5.18.10-010"]
 def rbrOnUlNewTx (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat) :
     RbrState × List (TimerCmd (Fin 128)) × List RbrOutput :=
   let r := rbrServe cfg (fun l u => ctx.timers.isRunning (rbrTimer l u)) room s.pending

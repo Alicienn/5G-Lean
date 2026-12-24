@@ -284,6 +284,9 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
 #guard mpePiBit true true false == some 1
 #guard mpePkBit true true true == some 0
 #guard backoffPkBit true == 1
+#guard pkBit true true true true == 0
+#guard pkBit true false true true == 1
+#guard pkBit false true true false == 0
 #guard decide (SingleEntryPhr.PCorrect true true false false ⟨1, 33, 2, 20⟩)
 
 /-! ## Buffer Size and Bit Rate tables (F7, F10) -/

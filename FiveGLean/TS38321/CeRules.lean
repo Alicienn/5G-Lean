@@ -337,14 +337,29 @@ def mpePBit (mpeReportingConfigured fr2 pmprBelowPmpr00 : Bool) : Option Nat :=
 
 /-- The P bit otherwise: 1 if the PCMAX,f,c field would have had a different value had no power
 backoff due to power management been applied, 0 if no power backoff is applied. -/
-@[req "REQ-38321-6.1.3.8-002" "REQ-38321-6.1.3.9-003" "REQ-38321-6.1.3.48-002"
-  "REQ-38321-6.1.3.49-002" "REQ-38321-6.1.3.50-002" "REQ-38321-6.1.3.51-003"
-  "REQ-38321-6.1.3.78-002" "REQ-38321-6.1.3.79-003"]
 def backoffPBit (backoffChangesPcmax : Bool) : Nat := if backoffChangesPcmax then 1 else 0
 
 /-- The complete rule for the P bit. -/
 def pBit (mpeReportingConfigured fr2 pmprBelowPmpr00 backoffChangesPcmax : Bool) : Nat :=
   (mpePBit mpeReportingConfigured fr2 pmprBelowPmpr00).getD (backoffPBit backoffChangesPcmax)
+
+/-- `mpe-Reporting-FR2` is not configured or the Serving Cell operates on FR1: the P bit of the
+Single, Multiple Entry and Enhanced PHR MAC CEs is 1 exactly when `PCMAX,f,c` would have had a
+different value without the power backoff due to power management. -/
+@[req "REQ-38321-6.1.3.8-002" "REQ-38321-6.1.3.9-003" "REQ-38321-6.1.3.48-002"
+  "REQ-38321-6.1.3.49-002"]
+theorem pBit_no_mpe (configured fr2 below changes : Bool)
+    (h : configured = false ∨ fr2 = false) :
+    pBit configured fr2 below changes = if changes then 1 else 0 := by
+  cases h <;> simp [pBit, mpePBit, backoffPBit, *]
+
+/-- The same rule for the P bit of the PHR MAC CEs for multiple TRP and with assumed PUSCH. -/
+@[req "REQ-38321-6.1.3.50-002" "REQ-38321-6.1.3.51-003" "REQ-38321-6.1.3.78-002"
+  "REQ-38321-6.1.3.79-003"]
+theorem pBit_no_mpe_trp_assumedPusch (configured fr2 below changes : Bool)
+    (h : configured = false ∨ fr2 = false) :
+    pBit configured fr2 below changes = if changes then 1 else 0 :=
+  pBit_no_mpe configured fr2 below changes h
 
 /-- The Pi bit of the Enhanced Single/Multiple Entry PHR: the MPE rule with
 `mpe-Reporting-FR2-r17`; there is no other rule. -/
@@ -359,8 +374,15 @@ def mpePkBit (mpeReportingConfigured fr2 pmprBelowPmpr00 : Bool) : Option Nat :=
 
 /-- The Pk bit otherwise: 1 if `PCMAX,f,c,k` would have had a different value without power
 backoff due to power management. -/
-@[req "REQ-38321-6.1.3.81-002" "REQ-38321-6.1.3.82-003"]
 def backoffPkBit (backoffChangesPcmax : Bool) : Nat := if backoffChangesPcmax then 1 else 0
+
+/-- The complete rule for the Pk bit of the STx2P PHR MAC CEs: the MPE rule when
+`mpe-Reporting-FR2` is configured and the Serving Cell operates on FR2, otherwise whether
+`PCMAX,f,c,k` would have had a different value without the power backoff due to power
+management. -/
+@[req "REQ-38321-6.1.3.81-002" "REQ-38321-6.1.3.82-003"]
+def pkBit (mpeReportingConfigured fr2 pmprBelowPmpr00 backoffChangesPcmax : Bool) : Nat :=
+  (mpePkBit mpeReportingConfigured fr2 pmprBelowPmpr00).getD (backoffPkBit backoffChangesPcmax)
 
 /-- The P field of a Single Entry PHR is set as the specification says. -/
 def SingleEntryPhr.PCorrect (mpeReportingConfigured fr2 pmprBelowPmpr00 backoffChangesPcmax : Bool)
