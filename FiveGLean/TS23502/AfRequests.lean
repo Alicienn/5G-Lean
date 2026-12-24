@@ -366,14 +366,24 @@ structure QosUpdate where
   qos : Option Qos
   alternatives : Option (List Qos)
 
-/-- The update changes the reserved resources of the established session it names. -/
+/-- An established session: what was requested and the flow description the
+resources are reserved for. -/
+structure ReservedSession where
+  request : SessionRequest
+  flowDescription : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The update changes the reserved resources of the established session it names:
+its flow description, QoS and alternatives, each only when the message carries it. -/
 @[req "REQ-23502-4.15.6.6-021"]
-def applyQosUpdate (sessions : List (Nat × SessionRequest)) (u : QosUpdate) :
-    List (Nat × SessionRequest) :=
+def applyQosUpdate (sessions : List (Nat × ReservedSession)) (u : QosUpdate) :
+    List (Nat × ReservedSession) :=
   sessions.map fun s =>
-    if s.1 == u.transactionRef && s.2.af == u.af then
-      (s.1, { s.2 with qos := u.qos.getD s.2.qos,
-                       alternatives := u.alternatives.getD s.2.alternatives })
+    if s.1 == u.transactionRef && s.2.request.af == u.af then
+      (s.1, { request := { s.2.request with
+                qos := u.qos.getD s.2.request.qos,
+                alternatives := u.alternatives.getD s.2.request.alternatives },
+              flowDescription := u.flowDescription <|> s.2.flowDescription })
     else s
 
 /-- An update goes to the same NF type as the creation; adding parameters that need
@@ -405,15 +415,15 @@ structure ServedUe where
   deriving DecidableEq, Repr
 
 /-- The parameters go to the UEs, group or inbound roamers named; with none named,
-to any UE of the PLMN using the service. -/
+to any UE of the PLMN of the NEF using the service. -/
 @[req "REQ-23502-4.15.6.7.1-002" "REQ-23502-4.15.6.7.1-003"]
-def deliveredTo (named : Option Recipients) (service : Nat) (ues : List ServedUe) :
-    List ServedUe :=
+def deliveredTo (nefPlmn : Nat) (named : Option Recipients) (service : Nat)
+    (ues : List ServedUe) : List ServedUe :=
   match named with
   | some (.ues l) => ues.filter fun u => l.contains u.gpsi
   | some (.group g) => ues.filter fun u => u.groups.contains g
   | some (.inbound ps) => ues.filter fun u => ps.contains u.homePlmn
-  | none => ues.filter fun u => u.services.contains service
+  | none => ues.filter fun u => u.homePlmn == nefPlmn && u.services.contains service
 
 /-- Outcome reported by the PCF. -/
 inductive Outcome where
@@ -423,8 +433,23 @@ inductive Outcome where
   | retry
   deriving DecidableEq, Repr
 
+/-- Content of Nnef_ServiceParameter_Create, with its optional subscription to the
+report of the outcome of UE Policy delivery, given as a notification address. -/
+structure ServiceParameterCreate where
+  af : Nat
+  serviceParameters : List UInt8
+  outcomeSubscription : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The create request an AF sends; the subscription is included when the AF wants
+the outcome reported. -/
+@[req "REQ-23502-4.15.6.7.2-001"]
+def serviceParameterCreate (af : Nat) (serviceParameters : List UInt8)
+    (notificationAddress : Option Nat) : ServiceParameterCreate :=
+  { af, serviceParameters, outcomeSubscription := notificationAddress }
+
 /-- The outcome of a UE policy delivery is notified to the AFs that subscribed. -/
-@[req "REQ-23502-4.15.6.7.1-004" "REQ-23502-4.15.6.7.2-001" "REQ-23502-4.15.6.10-028"]
+@[req "REQ-23502-4.15.6.7.1-004" "REQ-23502-4.15.6.10-028"]
 def outcomeNotifications (subscribed : List Nat) (o : Outcome) : List (Nat × Outcome) :=
   subscribed.map fun af => (af, o)
 
