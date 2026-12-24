@@ -814,3 +814,7 @@ withdrawn	29244-6491cc0d-b302d5.f.c	REQ-29244-D.2.1-020	FiveGLean.TS29244.AnnexD
 withdrawn	29244-6491cc0d-b302d5.f.c	REQ-29244-D.2.1-028	FiveGLean.TS29244.AnnexD.install	2026-12-24	recorded before full-view reading was enforced; some were read in a shortened view and cannot be told apart
 withdrawn	29244-6491cc0d-b302d5.f.c	REQ-29244-D.2.7-012	FiveGLean.TS29244.AnnexD.forwardingInfo	2026-12-24	recorded before full-view reading was enforced; some were read in a shortened view and cannot be told apart
 withdrawn	29244-6491cc0d-b302d5.f.c	REQ-29244-D.2.7-014	FiveGLean.TS29244.AnnexD.forwardingInfo	2026-12-24	recorded before full-view reading was enforced; some were read in a shortened view and cannot be told apart
+unchecked	29244-2348ead8-617fbc	2026-12-24	counter-check read before the full display was enforced
+unchecked	29244-2348ead8-617fbc.c	2026-12-24	counter-check read before the full display was enforced
+unchecked	29244-36c8739b-fac322	2026-12-24	counter-check read before the full display was enforced
+unchecked	29244-d0900126-ae6799	2026-12-24	counter-check read before the full display was enforced
