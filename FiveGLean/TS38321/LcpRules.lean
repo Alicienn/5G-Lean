@@ -613,6 +613,8 @@ transmission with a grant and, per channel id, the sizes of the RLC SDUs buffere
 the bytes of priority adjustable PDCP SDUs. -/
 inductive LcpSduInput where
   | tick
+  /-- A logical channel is established. -/
+  | establish (c : LcpChannel)
   | grant (bytes hdr : Nat) (g : LcpGrant) (data : List (Nat × List Nat × Nat))
 
 /-- Executable LCP entity that segments at RLC SDU granularity: on every grant `Bj`
@@ -623,6 +625,7 @@ def LcpSduMachine (chs : List LcpChannel) : Machine LcpState LcpSduInput LcpOutp
   init := { chs := chs.map fun c => { cfg := c, bj := initialBj } }
   step s
     | .tick => ({ s with now := s.now + 1 }, [])
+    | .establish c => ({ s with chs := s.chs ++ [{ cfg := c, bj := initialBj }] }, [])
     | .grant bytes hdr g data =>
       let elapsed := s.now - s.lastRefill
       let slots := s.chs.map fun c =>
@@ -638,6 +641,15 @@ theorem lcpSduMachine_stable (chs : List LcpChannel) :
   intro s i hs
   cases i with
   | tick => exact hs
+  | establish n =>
+    intro c hc b hb
+    simp only [LcpSduMachine, List.mem_append, List.mem_singleton] at hc
+    rcases hc with hc | rfl
+    · exact hs c hc b hb
+    · unfold bucketSize at hb
+      unfold initialBj
+      split at hb <;> simp at hb
+      subst hb; exact Int.natCast_nonneg _
   | grant bytes hdr g data =>
     intro c hc b hb
     simp only [LcpSduMachine] at hc

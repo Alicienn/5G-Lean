@@ -185,13 +185,17 @@ def dapsSourceSelectable (dapsHandoverOngoing isDapsDrb : Bool) : Bool :=
   !dapsHandoverOngoing || isDapsDrb
 
 /-- A PDCP SDU is priority adjustable when `priorityAdjustmentThreshold` is
-configured and, at the first symbol of the transmission, its remaining time is
-below it: the PDU Set remaining time when the PDCP entity is configured with
-`pdu-SetDiscard`, the remaining time of `discardTimer` otherwise. -/
+configured, the SDU is available for the new transmission and, at the first symbol
+of that transmission, its remaining time is below the threshold: the PDU Set
+remaining time when the PDCP entity is configured with `pdu-SetDiscard`, the
+remaining time of `discardTimer` otherwise. -/
 @[req "REQ-38321-5.4.3.1.3-004"]
-def isPriorityAdjustable (c : LcpChannel) (pduSetRemaining discardRemaining : Nat) : Bool :=
+def isPriorityAdjustable (c : LcpChannel) (sduAvailableForNewTransmission : Bool)
+    (pduSetRemainingAtFirstSymbol discardTimerRemainingAtFirstSymbol : Nat) : Bool :=
   match c.priorityAdjustmentThreshold with
-  | some t => decide ((if c.pduSetDiscard then pduSetRemaining else discardRemaining) < t)
+  | some t => sduAvailableForNewTransmission && decide
+      ((if c.pduSetDiscard then pduSetRemainingAtFirstSymbol
+        else discardTimerRemainingAtFirstSymbol) < t)
   | none => false
 
 /-! ## Allocation (5.4.3.1.3) -/
@@ -786,6 +790,8 @@ structure LcpState where
 /-- Inputs: one tick of the clock, or a new transmission with a grant. -/
 inductive LcpInput where
   | tick
+  /-- A logical channel is established. -/
+  | establish (c : LcpChannel)
   /-- Grant (bytes for SDUs and subheaders, subheader size, transmission
   info) and, per channel id, the available data and priority adjustable data. -/
   | grant (bytes hdr : Nat) (g : LcpGrant) (data : List (Nat × Nat × Nat))
@@ -804,6 +810,7 @@ def LcpMachine (chs : List LcpChannel) : Machine LcpState LcpInput LcpOutput whe
   init := { chs := chs.map fun c => { cfg := c, bj := initialBj } }
   step s
     | .tick => ({ s with now := s.now + 1 }, [])
+    | .establish c => ({ s with chs := s.chs ++ [{ cfg := c, bj := initialBj }] }, [])
     | .grant bytes hdr g data =>
       let elapsed := s.now - s.lastRefill
       let slots := s.chs.map fun c =>
@@ -823,6 +830,15 @@ theorem lcpMachine_stable (chs : List LcpChannel) : (LcpMachine chs).Stable LcpS
   intro s i hs
   cases i with
   | tick => exact hs
+  | establish n =>
+    intro c hc b hb
+    simp only [LcpMachine, List.mem_append, List.mem_singleton] at hc
+    rcases hc with hc | rfl
+    · exact hs c hc b hb
+    · unfold bucketSize at hb
+      unfold initialBj
+      split at hb <;> simp at hb
+      subst hb; exact Int.natCast_nonneg _
   | grant bytes hdr g data =>
     intro c hc b hb
     simp only [LcpMachine] at hc

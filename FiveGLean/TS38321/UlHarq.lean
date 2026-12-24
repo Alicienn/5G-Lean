@@ -767,7 +767,6 @@ def grantRxCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :
 
 /-- Deliver a new transmission to the HARQ process: store the MAC PDU (`bufferEmpty := false`),
 store the grant, and trigger a new transmission (clauses 5.4.2.1 and 5.4.2.2). -/
-@[req "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005"]
 def harqNewTxStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState) (src : PduSource)
     (rx : List (TimerCmd HarqTimer)) :
     UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput :=
@@ -785,7 +784,6 @@ def harqFlushStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState)
 
 /-- Deliver a retransmission grant to the HARQ process: store the grant and trigger a
 retransmission (clauses 5.4.2.1 and 5.4.2.2). -/
-@[req "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009"]
 def harqRetxStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState)
     (rx : List (TimerCmd HarqTimer)) :
     UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput :=
@@ -805,18 +803,15 @@ def harqUpdatePending (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (p : ProcS
 
 /-- Outputs on expiry of `configuredGrantTimer`: indicate SDT failure if the process carried an
 initial CG-SDT transmission and no C-RNTI PDCCH was received after it (clause 5.4.2.2). -/
-@[req "REQ-38321-5.4.2.2-019"]
 def harqCgExpiryOutputs (st : UlHarqSt) (h : Fin 32) : List UlHarqOutput :=
   if (st.harq.stored h).map (·.2) == some .sdtInitial && !st.sdtPdcch then [.sdtFailure] else []
 
 /-- Downlink feedback for a HARQ process: `cg-RetransmissionTimer` stops, and on an
 acknowledgement `configuredGrantTimer` stops too. -/
-@[req "REQ-38321-5.4.2.2-013" "REQ-38321-5.4.2.2-014"]
 def harqFeedbackCmds (h : Fin 32) (ack : Bool) : List (TimerCmd HarqTimer) :=
   [.stop (.cgRetransmission h)] ++ (if ack then [.stop (.configuredGrant h)] else [])
 
 /-- Expiry of `configuredGrantTimer` of a HARQ process stops its retransmission timers. -/
-@[req "REQ-38321-5.4.2.2-016" "REQ-38321-5.4.2.2-017" "REQ-38321-5.4.2.2-018"]
 def harqCgExpiryCmds (h : Fin 32) : List (TimerCmd HarqTimer) :=
   [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h), .stop (.cgRrcRetransmission h)]
 
@@ -910,7 +905,8 @@ theorem harqHandle_newTx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st
 
 /-- When a retransmission request is not ignored, the HARQ process stores the grant and emits
 `.retx` to generate a retransmission. -/
-@[req "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021"]
+@[req "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021" "REQ-38321-5.4.2.2-008"
+  "REQ-38321-5.4.2.2-009"]
 theorem harqHandle_retx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (g : UlGrantIn) (a : Bool)
     (hcs : ¬(g.addr = .csRnti ∧ g.ndi = false))
@@ -919,6 +915,19 @@ theorem harqHandle_retx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st 
     let res := harqHandle c ctx st (.input (.grant g a))
     res.1.harq.stored g.harq = some (g.addr, g.kind) ∧ res.2.2 = [.retx g.harq] := by
   simp [harqHandle, hcs, hn, hi, harqRetxStep, UlHarqState.setProc, UlHarqState.setStored]
+
+/-- When the HARQ entity requests a new transmission, the HARQ process stores the MAC PDU in
+its HARQ buffer and stores the uplink grant. -/
+@[req "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005"]
+theorem harqHandle_newTx_stores (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
+    (g : UlGrantIn) (a : Bool) (src : PduSource)
+    (hn : isNewTx g (st.harq.procs g.harq) = true)
+    (hs : pduSource c g a = some src) (hd : newTxDelivered g = true) :
+    let res := harqHandle c ctx st (.input (.grant g a))
+    (res.1.harq.procs g.harq).bufferEmpty = false ∧
+      res.1.harq.stored g.harq = some (g.addr, g.kind) := by
+  have h := harqHandle_newTx_generates c ctx st g a src hn hs hd
+  exact ⟨h.1, h.2.1⟩
 
 /-- A new transmission for which no MAC PDU is obtained flushes the HARQ buffer. -/
 @[req "REQ-38321-5.4.2.1-018"]
@@ -976,19 +985,38 @@ theorem ignored_retx_not_delivered (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st
     harqHandle c ctx st (.input (.grant g a)) = (st, grantRxCmds c g, [.ignored]) := by
   simp [harqHandle, hcs, hn, hi]
 
+/-- Any downlink feedback information for a HARQ process stops its `cg-RetransmissionTimer`. -/
+@[req "REQ-38321-5.4.2.2-013"]
+theorem feedback_stops_cgRetxTimer (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
+    (h : Fin 32) (ack : Bool) :
+    TimerCmd.stop (HarqTimer.cgRetransmission h) ∈
+      (harqHandle c ctx st (.input (.feedback h ack))).2.1 := by
+  simp [harqHandle, harqFeedbackCmds]
+
 /-- An acknowledgement stops `configuredGrantTimer` and the feedback stops
 `cg-RetransmissionTimer`. -/
+@[req "REQ-38321-5.4.2.2-014"]
 theorem cg_timer_stopped_by_ack (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (h : Fin 32) :
     (harqHandle c ctx st (.input (.feedback h true))).2.1 =
       [.stop (.cgRetransmission h), .stop (.configuredGrant h)] := rfl
 
 /-- Expiry of `configuredGrantTimer` stops the other three timers of the process. -/
+@[req "REQ-38321-5.4.2.2-016" "REQ-38321-5.4.2.2-017" "REQ-38321-5.4.2.2-018"]
 theorem cgTimer_expiry_stops_retx_timers (c : UlHarqConfig) (ctx : TCtx HarqTimer)
     (st : UlHarqSt) (h : Fin 32) :
     (harqHandle c ctx st (.expiry (.configuredGrant h))).2.1 =
       [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h),
        .stop (.cgRrcRetransmission h)] := rfl
+
+/-- On expiry of `configuredGrantTimer` of a process that carried an initial CG-SDT
+transmission, without a C-RNTI PDCCH received after it, SDT failure is indicated. -/
+@[req "REQ-38321-5.4.2.2-019"]
+theorem cgTimer_expiry_indicates_sdtFailure (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (a : GrantAddr)
+    (hs : st.harq.stored h = some (a, .sdtInitial)) (hp : st.sdtPdcch = false) :
+    (harqHandle c ctx st (.expiry (.configuredGrant h))).2.2 = [.sdtFailure] := by
+  simp [harqHandle, harqCgExpiryOutputs, hs, hp]
 
 /-- A process is marked pending only when an LBT failure was indicated. -/
 theorem pending_only_with_lbt_failure (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)

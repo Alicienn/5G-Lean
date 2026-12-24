@@ -587,7 +587,15 @@ structure GenTxCtx where
   MSGA buffer. -/
   collides : Bool := false
   sl : SlCoexist := {}
+  /-- The uplink grant stored by the HARQ process. -/
+  storedUplinkGrant : GrantAddr × GrantKind := (.cRnti, .normal)
   deriving Repr
+
+/-- Instruction to the physical layer to generate a transmission according to the
+stored uplink grant. -/
+structure PhyGenerateTransmission where
+  storedUplinkGrant : GrantAddr × GrantKind
+  deriving Repr, DecidableEq
 
 /-- The HARQ process instructs the physical layer to generate a transmission
 according to the stored uplink grant (5.4.2.2): the PDU comes from the Msg3 or
@@ -595,14 +603,16 @@ MSGA buffer, or there is no measurement gap and a retransmission does not collid
 with such a PDU; and, in each case, the UL transmission is not in conflict with
 sidelink transmissions. -/
 @[req "REQ-38321-5.4.2.2-011"]
-def generateTx (x : GenTxCtx) : Bool :=
-  (x.fromMsg3Buffer || x.fromMsgaBuffer || (x.noMeasurementGap && (!x.isRetx || !x.collides)))
-    && ulOverSidelink x.sl
+def generateTx (x : GenTxCtx) : Option PhyGenerateTransmission :=
+  if (x.fromMsg3Buffer || x.fromMsgaBuffer || (x.noMeasurementGap && (!x.isRetx || !x.collides)))
+      && ulOverSidelink x.sl then
+    some { storedUplinkGrant := x.storedUplinkGrant }
+  else none
 
 /-- A measurement gap blocks the transmission of a PDU that does not come from
 the Msg3 or MSGA buffer. -/
 theorem generateTx_gap_blocks (x : GenTxCtx) (h1 : x.fromMsg3Buffer = false)
-    (h2 : x.fromMsgaBuffer = false) (h3 : x.noMeasurementGap = false) : generateTx x = false := by
+    (h2 : x.fromMsgaBuffer = false) (h3 : x.noMeasurementGap = false) : generateTx x = none := by
   simp [generateTx, h1, h2, h3]
 
 /-! ## Retransmission on another configured grant configuration (5.4.2.2) -/

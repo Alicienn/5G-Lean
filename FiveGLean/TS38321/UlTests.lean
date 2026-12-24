@@ -88,10 +88,11 @@ def lcpMI := LcpMachine [chInf, { chA with priority := 4 }]
 def chAdj : LcpChannel :=
   { id := 5, priority := 9, additionalPriority := some 0, priorityAdjustmentThreshold := some 20,
     pbr := .finite 10, bsd := 10 }
-#guard (isPriorityAdjustable chAdj 99 10 == true)
-#guard (isPriorityAdjustable chAdj 99 30 == false)
-#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } 10 99 == true)
-#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } 30 10 == false)
+#guard (isPriorityAdjustable chAdj true 99 10 == true)
+#guard (isPriorityAdjustable chAdj true 99 30 == false)
+#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } true 10 99 == true)
+#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } true 30 10 == false)
+#guard (isPriorityAdjustable chAdj false 99 10 == false)
 def lcpMAdj := LcpMachine [chA, chAdj]
 #guard (lcpMAdj.run lcpMAdj.init
     (List.replicate 5 .tick ++ [.grant 54 2 g0 [(1, 1000, 0), (5, 1000, 50)]])).2
