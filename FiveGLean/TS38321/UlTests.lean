@@ -461,10 +461,10 @@ def gRar : UlGrantIn := { addr := .rar, harq := 0, msg3Pdu := true, msgaPdu := t
 #guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true } false == some .msg3Buffer)
 -- A fallbackRAR (not a MAC RAR) gets the Msg3 PDU as is, whatever the size and completion.
 #guard (pduSource hcfg { gRar with msgaPdu := false, fallbackRar := true, grantSizeMismatch := true, raCompleted := true } false == some .msg3Buffer)
-#guard !(includeMsg3SubPdus { gRar with fallbackRar := true, grantSizeMismatch := true, raCompleted := true })
-#guard (includeMsg3SubPdus { gRar with grantSizeMismatch := true, raCompleted := true })
+#guard (includeMsg3SubPdus { gRar with fallbackRar := true, grantSizeMismatch := true, raCompleted := true }) == none
+#guard (includeMsg3SubPdus { gRar with grantSizeMismatch := true, raCompleted := true }).isSome
 -- The indication does not depend on the Multiplexing and Assembly entity having a PDU.
-#guard (includeMsg3SubPdus { gRar with muxPdu := false, grantSizeMismatch := true, raCompleted := true })
+#guard (includeMsg3SubPdus { gRar with muxPdu := false, grantSizeMismatch := true, raCompleted := true }).isSome
 -- A C-RNTI grant takes the Msg3 buffer only after a beam failure recovery Random Access.
 #guard (pduSource hcfg { gC false with msg3Pdu := true } false == some .muxAssembly)
 #guard (pduSource hcfg { gC false with msg3Pdu := true, bfrRaCompleted := true } false == some .msg3Buffer)

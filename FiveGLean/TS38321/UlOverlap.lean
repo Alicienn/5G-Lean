@@ -22,7 +22,7 @@ pass took as inputs, plus several small decisions of the same clauses:
 the priority of a HARQ process of a configured grant (`harqCandidate`), the
 Msg3 subPDU inclusion (`includeMsg3SubPdus`), the guard "generate a
 transmission" (`generateTx`), the permission to retransmit on another
-configured grant configuration (`retxOnOtherCg`), the meaning of the
+configured grant configuration (`cgRetransmissionAllowed`), the meaning of the
 retransmission timers (`autonomousRetxAllowed`), and the mapping of logical
 channels and other triggers to SR configurations (`SrMapping`).
 
@@ -474,6 +474,13 @@ theorem harqCandidate_data_beats_empty (g : LcpGrant) (c : LcpChannel) (a : PduP
 
 /-! ## Msg3 subPDUs and the generation of a transmission (5.4.2) -/
 
+/-- Indications of the HARQ entity to the Multiplexing and assembly entity. -/
+inductive MultiplexingIndication where
+  /-- Include the MAC subPDU(s) carrying MAC SDU from the obtained MAC PDU in the subsequent
+  uplink transmission. -/
+  | includeSduSubPdusOfObtainedPdu
+  deriving Repr, DecidableEq
+
 /-- The HARQ entity indicates to Multiplexing and Assembly to include the MAC
 subPDU(s) carrying MAC SDUs from the obtained Msg3 PDU in the subsequent uplink
 transmission: the grant is in a MAC RAR (not a fallbackRAR, whose PDU is just
@@ -481,9 +488,10 @@ obtained from the Msg3 buffer) or on the PDCCH of a beam failure recovery Random
 Access, the grant size does not match the Msg3 PDU and the Random Access procedure
 was successfully completed upon receiving the grant. -/
 @[req "REQ-38321-5.4.2.1-006"]
-def includeMsg3SubPdus (g : UlGrantIn) : Bool :=
-  g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar) || (g.addr == .cRnti && g.bfrRaCompleted))
-    && g.grantSizeMismatch && g.raCompleted
+def includeMsg3SubPdus (g : UlGrantIn) : Option MultiplexingIndication :=
+  if g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar) || (g.addr == .cRnti && g.bfrRaCompleted))
+      && g.grantSizeMismatch && g.raCompleted
+  then some .includeSduSubPdusOfObtainedPdu else none
 
 /-- `pduSource` returns the Msg3-then-Multiplexing source exactly when the
 Msg3 subPDUs are included and the Multiplexing and Assembly entity can produce
@@ -491,7 +499,8 @@ a PDU (for a grant that does not take the MSGA branch). -/
 theorem includeMsg3SubPdus_of_source (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
       = false) :
-    pduSource c g au = some .msg3ThenMux → includeMsg3SubPdus g = true ∧ g.muxPdu = true := by
+    pduSource c g au = some .msg3ThenMux →
+      includeMsg3SubPdus g = some .includeSduSubPdusOfObtainedPdu ∧ g.muxPdu = true := by
   unfold pduSource includeMsg3SubPdus
   rw [hm]
   simp only [Bool.false_eq_true, ite_false]
@@ -512,10 +521,14 @@ theorem includeMsg3SubPdus_of_source (c : UlHarqConfig) (g : UlGrantIn) (au : Bo
 theorem source_of_includeMsg3SubPdus (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
       = false) (hmux : g.muxPdu = true) :
-    includeMsg3SubPdus g = true → pduSource c g au = some .msg3ThenMux := by
+    includeMsg3SubPdus g = some .includeSduSubPdusOfObtainedPdu →
+      pduSource c g au = some .msg3ThenMux := by
   unfold pduSource includeMsg3SubPdus
   rw [hm]
-  intro h
+  intro hi
+  split at hi
+  case isFalse => simp at hi
+  rename_i h
   simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   rcases h2 with h2 | h2
@@ -527,7 +540,7 @@ theorem source_of_includeMsg3SubPdus (c : UlHarqConfig) (g : UlGrantIn) (au : Bo
 /-- A fallbackRAR grant never includes the Msg3 subPDUs: its PDU is obtained
 from the Msg3 buffer as is. -/
 theorem fallbackRar_no_msg3SubPdus (g : UlGrantIn) (h : g.addr = .rar) (hf : g.fallbackRar = true) :
-    includeMsg3SubPdus g = false := by
+    includeMsg3SubPdus g = none := by
   simp [includeMsg3SubPdus, h, hf]
 
 /-- Context of the coexistence with sidelink transmission when a UL
@@ -594,27 +607,36 @@ theorem generateTx_gap_blocks (x : GenTxCtx) (h1 : x.fromMsg3Buffer = false)
 
 /-! ## Retransmission on another configured grant configuration (5.4.2.2) -/
 
-/-- With `cg-RetransmissionTimer` configured, a retransmission of the same HARQ
-process may be performed on any configured grant configuration of the same TBS.
-The UE choice is `choice`; the permission needs the timer and equal TBS. -/
+/-- A configured grant resource used for a transmission: the configured grant configuration,
+the HARQ process and the transport block size. -/
+structure CgTxResource where
+  configuration : Nat
+  harqProcessId : Nat
+  tbs : Nat
+  deriving Repr, DecidableEq
+
+/-- With `cg-RetransmissionTimer` configured, a retransmission with the same HARQ process may be
+performed on any configured grant configuration of the same TBS: whether the resource
+`retransmission` is allowed after `previous`. -/
 @[req "REQ-38321-5.4.2.2-001"]
-def retxOnOtherCg (cgRetxTimerConfigured sameTbs choice : Bool) : Bool :=
-  cgRetxTimerConfigured && sameTbs && choice
+def cgRetransmissionAllowed (cgRetransmissionTimerConfigured : Bool)
+    (previous retransmission : CgTxResource) : Bool :=
+  cgRetransmissionTimerConfigured && retransmission.harqProcessId == previous.harqProcessId &&
+    retransmission.tbs == previous.tbs
 
 /-- Same for the retransmission of the initial CG-SDT transmission when
 `cg-SDT-RetransmissionTimer` is configured. -/
 @[req "REQ-38321-5.4.2.2-002"]
-def sdtRetxOnOtherCg (sdtRetxTimerConfigured initialCgSdt sameTbs choice : Bool) : Bool :=
-  sdtRetxTimerConfigured && initialCgSdt && sameTbs && choice
+def cgSdtRetransmissionAllowed (cgSdtRetransmissionTimerConfigured previousIsInitialCgSdt : Bool)
+    (previous retransmission : CgTxResource) : Bool :=
+  cgSdtRetransmissionTimerConfigured && previousIsInitialCgSdt &&
+    retransmission.harqProcessId == previous.harqProcessId && retransmission.tbs == previous.tbs
 
-/-- The permission is a choice: with the timer and equal TBS both outcomes are
-possible; without them it never applies. -/
-theorem retxOnOtherCg_choice :
-    (retxOnOtherCg true true true = true ∧ retxOnOtherCg true true false = false) ∧
-    (∀ s c, retxOnOtherCg false s c = false) ∧ (∀ t c, retxOnOtherCg t false c = false) ∧
-    (sdtRetxOnOtherCg true true true true = true ∧ sdtRetxOnOtherCg true true true false = false) ∧
-    (∀ i s c, sdtRetxOnOtherCg false i s c = false) := by
-  simp [retxOnOtherCg, sdtRetxOnOtherCg]
+/-- The configured grant configuration of the retransmission is free. -/
+theorem cgRetransmissionAllowed_any_configuration (r : CgTxResource) (n : Nat) :
+    cgRetransmissionAllowed true r { r with configuration := n } = true ∧
+      cgSdtRetransmissionAllowed true true r { r with configuration := n } = true := by
+  simp [cgRetransmissionAllowed, cgSdtRetransmissionAllowed]
 
 /-! ## Meaning of the retransmission timers (5.8.2) -/
 

@@ -565,7 +565,6 @@ instance : Enum HarqTimer where
 NDI of grants for the Temporary C-RNTI is ignored, a C-RNTI grant after a
 CS-RNTI or configured grant counts as toggled whatever its NDI, and a CS-RNTI
 grant with NDI 1 counts as not toggled (5.4.1). -/
-@[req "REQ-38321-5.4.2.1-028"]
 def ndiToggled (g : UlGrantIn) (prevNdi : Bool) : Bool :=
   g.addr != .tempCRnti && g.addr != .csRnti && (g.ndi != prevNdi || (g.addr == .cRnti && g.prevWasCsOrConfigured))
 
@@ -699,7 +698,6 @@ structure UlHarqSt where
 
 /-- Command to start/restart `configuredGrantTimer` when a transmission is performed without an
 LBT failure indication (clause 5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-012" "REQ-38321-5.4.2.1-016" "REQ-38321-5.4.2.1-022" "REQ-38321-5.4.2.1-023"]
 def txCgTimerCmd (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr)
     (lbt isRetx wasPending : Bool) : List (TimerCmd HarqTimer) :=
   let startCg : Bool :=
@@ -711,7 +709,6 @@ def txCgTimerCmd (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr)
 
 /-- Command to start/restart `cg-RetransmissionTimer` when a configured-grant transmission is
 performed without an LBT failure indication (clause 5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-013" "REQ-38321-5.4.2.1-024"]
 def txCgRetxTimerCmd (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (lbt : Bool) :
     List (TimerCmd HarqTimer) :=
   if !lbt && a == .configured then
@@ -720,7 +717,6 @@ def txCgRetxTimerCmd (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (lbt : Bool
 
 /-- Commands to start/restart `cg-SDT-RetransmissionTimer` and `cg-RRC-RetransmissionTimer` when
 their configured-grant transmissions are performed (clause 5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-014" "REQ-38321-5.4.2.1-015" "REQ-38321-5.4.2.1-025" "REQ-38321-5.4.2.1-026"]
 def txSdtRrcTimerCmds (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (k : GrantKind) :
     List (TimerCmd HarqTimer) :=
   (if a == .configured && k == .sdtInitial then
@@ -800,12 +796,11 @@ def harqRetxStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState)
 /-- Update the pending flag of a HARQ process when a transmission is performed: mark pending on
 a new transmission with LBT failure, clear pending on a retransmission without LBT failure
 (clause 5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-017" "REQ-38321-5.4.2.1-027"]
 def harqUpdatePending (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (p : ProcState)
     (lbt : Bool) : ProcState :=
-  if c.cgRetransmissionTimer.isSome && (a == .configured || c.cgProcess h) then
-    (if p.isRetx then (if p.pending && !lbt then { p with pending := false } else p)
-     else { p with pending := lbt })
+  if p.isRetx then (if p.pending && !lbt then { p with pending := false } else p)
+  else if c.cgRetransmissionTimer.isSome && (a == .configured || c.cgProcess h) then
+    { p with pending := lbt }
   else p
 
 /-- Outputs on expiry of `configuredGrantTimer`: indicate SDT failure if the process carried an
@@ -1010,11 +1005,116 @@ theorem pending_only_with_lbt_failure (c : UlHarqConfig) (ctx : TCtx HarqTimer) 
       simp at hq
       split at hq
       · split at hq
-        · split at hq
-          · simp at hq
-          · simp_all
+        · simp at hq
+        · simp_all
+      · split at hq
         · simpa using hq
-      · simp_all
+        · simp_all
     · simp [hh] at hq; simp_all
+
+/-! ## Timers and the pending flag when a transmission is performed (5.4.2.1) -/
+
+/-- A new transmission is performed without an LBT failure indication, for a configured grant or
+a C-RNTI grant on a configured-grant process: `configuredGrantTimer`, if configured, starts. -/
+@[req "REQ-38321-5.4.2.1-012" "REQ-38321-5.4.2.1-016"]
+theorem transmitted_newTx_starts_cgTimer (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (a : GrantAddr) (k : GrantKind) (v : Nat)
+    (hs : st.harq.stored h = some (a, k)) (hr : (st.harq.procs h).isRetx = false)
+    (hv : c.configuredGrantTimer = some v)
+    (ha : a = .configured ∨ (a = .cRnti ∧ c.cgProcess h = true)) :
+    TimerCmd.start (.configuredGrant h) v ∈
+      (harqHandle c ctx st (.input (.transmitted h false))).2.1 := by
+  rcases ha with ha | ⟨ha, hc⟩ <;>
+    simp [harqHandle, txTimerCmds, txCgTimerCmd, *]
+
+/-- A retransmission is performed without an LBT failure indication, for a CS-RNTI grant, a
+C-RNTI grant on a configured-grant process or a configured grant of a pending process:
+`configuredGrantTimer`, if configured, starts. -/
+@[req "REQ-38321-5.4.2.1-022" "REQ-38321-5.4.2.1-023"]
+theorem transmitted_retx_starts_cgTimer (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (a : GrantAddr) (k : GrantKind) (v : Nat)
+    (hs : st.harq.stored h = some (a, k)) (hr : (st.harq.procs h).isRetx = true)
+    (hv : c.configuredGrantTimer = some v)
+    (ha : a = .csRnti ∨ (a = .cRnti ∧ c.cgProcess h = true) ∨
+      (a = .configured ∧ (st.harq.procs h).pending = true)) :
+    TimerCmd.start (.configuredGrant h) v ∈
+      (harqHandle c ctx st (.input (.transmitted h false))).2.1 := by
+  rcases ha with ha | ⟨ha, hc⟩ | ⟨ha, hp⟩ <;>
+    simp [harqHandle, txTimerCmds, txCgTimerCmd, *]
+
+/-- A configured grant transmission is performed without an LBT failure indication:
+`cg-RetransmissionTimer`, if configured, starts. -/
+@[req "REQ-38321-5.4.2.1-013" "REQ-38321-5.4.2.1-024"]
+theorem transmitted_starts_cgRetxTimer (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (k : GrantKind) (v : Nat)
+    (hs : st.harq.stored h = some (.configured, k)) (hv : c.cgRetransmissionTimer = some v) :
+    TimerCmd.start (.cgRetransmission h) v ∈
+      (harqHandle c ctx st (.input (.transmitted h false))).2.1 := by
+  simp [harqHandle, hs, txTimerCmds, txCgRetxTimerCmd, hv]
+
+/-- The initial CG-SDT transmission with CCCH message, or its retransmission, is performed:
+`cg-SDT-RetransmissionTimer`, if configured, starts. -/
+@[req "REQ-38321-5.4.2.1-014" "REQ-38321-5.4.2.1-025"]
+theorem transmitted_starts_cgSdtRetxTimer (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (lbt : Bool) (v : Nat)
+    (hs : st.harq.stored h = some (.configured, .sdtInitial))
+    (hv : c.cgSdtRetransmissionTimer = some v) :
+    TimerCmd.start (.cgSdtRetransmission h) v ∈
+      (harqHandle c ctx st (.input (.transmitted h lbt))).2.1 := by
+  simp [harqHandle, hs, txTimerCmds, txSdtRrcTimerCmds, hv]
+
+/-- The first PUSCH transmission of RACH-less handover or LTM cell switch, or its
+retransmission, is performed: `cg-RRC-RetransmissionTimer`, if configured, starts. -/
+@[req "REQ-38321-5.4.2.1-015" "REQ-38321-5.4.2.1-026"]
+theorem transmitted_starts_cgRrcRetxTimer (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (lbt : Bool) (v : Nat)
+    (hs : st.harq.stored h = some (.configured, .rachless))
+    (hv : c.cgRrcRetransmissionTimer = some v) :
+    TimerCmd.start (.cgRrcRetransmission h) v ∈
+      (harqHandle c ctx st (.input (.transmitted h lbt))).2.1 := by
+  simp [harqHandle, hs, txTimerCmds, txSdtRrcTimerCmds, hv]
+
+/-- A new transmission of a configured-grant process with `cg-RetransmissionTimer` configured is
+performed with an LBT failure indication: the process is pending. -/
+@[req "REQ-38321-5.4.2.1-017"]
+theorem transmitted_lbtFailure_pending (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (a : GrantAddr) (k : GrantKind)
+    (hs : st.harq.stored h = some (a, k)) (hr : (st.harq.procs h).isRetx = false)
+    (hc : c.cgRetransmissionTimer.isSome = true)
+    (ha : a = .configured ∨ c.cgProcess h = true) :
+    ((harqHandle c ctx st (.input (.transmitted h true))).1.harq.procs h).pending = true := by
+  rcases ha with ha | ha <;>
+    simp [harqHandle, hs, harqUpdatePending, UlHarqState.setProc, hr, hc, ha]
+
+/-- A retransmission of a pending process is performed without an LBT failure indication: the
+process is not pending. -/
+@[req "REQ-38321-5.4.2.1-027"]
+theorem transmitted_retx_not_pending (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (a : GrantAddr) (k : GrantKind)
+    (hs : st.harq.stored h = some (a, k)) (hr : (st.harq.procs h).isRetx = true)
+    (hp : (st.harq.procs h).pending = true) :
+    ((harqHandle c ctx st (.input (.transmitted h false))).1.harq.procs h).pending = false := by
+  simp [harqHandle, hs, harqUpdatePending, UlHarqState.setProc, hr, hp]
+
+/-- A grant for the Temporary C-RNTI leaves the NDI of the previous transmission unchanged, so
+that its NDI is ignored in later toggling decisions. -/
+@[req "REQ-38321-5.4.2.1-028"]
+theorem grant_tempCRnti_keeps_prevNdi (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
+    (g : UlGrantIn) (au : Bool) (ht : g.addr = .tempCRnti) :
+    ((harqHandle c ctx st (.input (.grant g au))).1.harq.procs g.harq).prevNdi =
+      (st.harq.procs g.harq).prevNdi := by
+  unfold harqHandle
+  simp only [ht]
+  split
+  · simp_all
+  · split
+    · split
+      · split
+        · simp [harqNewTxStep, UlHarqState.setProc, UlHarqState.setStored, ht]
+        · rfl
+      · simp [harqFlushStep, UlHarqState.setProc]
+    · split
+      · rfl
+      · simp [harqRetxStep, UlHarqState.setProc, UlHarqState.setStored]
 
 end FiveGLean.TS38321
