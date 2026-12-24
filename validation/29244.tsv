@@ -4203,3 +4203,28 @@ link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.141-005	FiveGLean.TS29244.Ie
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.142-001	FiveGLean.TS29244.Ie.nwTtPortNumber	69e2ec7da2c42d5d	f17c0e0c50118554	91f9c4fea0539073	uintIe 197 4
 link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.142-003	FiveGLean.TS29244.Ie.nwTtPortNumberTsn	feb8c9aa1e9090a3	b29f0dee0669499c	7bb0d2feae7f5c93	the code never reads the BII flag of the Create Bridge/Router Info IE: only a caller choosing this function applies the condition
 link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.142-004	FiveGLean.TS29244.Ie.nwTtPortNumberTsn	a8ffa4cc38377df3	b29f0dee0669499c	7bb0d2feae7f5c93	the code never reads the BII flag: it only builds a value below 2^16 and states neither the TSN condition nor octets 5 and 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.143-001	FiveGLean.TS29244.Ie.userPlaneNodeId	e6943c1ff4de0372	f3899ac69d237e85	e22030ef3bd1dd53	type := 198, layout := [flags 0x01, (uint 8).ifBit 0 1]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.143-003	FiveGLean.TS29244.Ie.userPlaneNodeId	3cc2491381b5277e	f3899ac69d237e85	e22030ef3bd1dd53	(uint 8).ifBit 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.143-002	FiveGLean.TS29244.Ie.userPlaneNodeId_value	4469aea3ed48093e	663314abf1c08a77	4eaab4617cd30b8f	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.144-001	FiveGLean.TS29244.Ie.portManagementInformationContainer	1a08d22bd51a6869	2edcee119dd9f507	1be2fc7fe654a433	octetStringIe 202
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.144-002	FiveGLean.TS29244.Ie.portManagementInformationContainer	917b73238bae642c	2edcee119dd9f507	1be2fc7fe654a433	octetStringIe 202
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.145-001	FiveGLean.TS29244.Ie.requestedClockDriftInformation	ff7eff8d6433cf62	52a16fd6b780de6d	6b01743e7db64d33	bitmap 204 1 anyBit
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.145-006	FiveGLean.TS29244.Ie.requestedClockDriftInformation	8c71d14043974b07	52a16fd6b780de6d	6b01743e7db64d33	anyBit
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.145-007	FiveGLean.TS29244.Ie.requestedClockDrift_several_bits	ebfffd18a6f65088	ad562963d73de58f	ed627645a50431cb	requestedClockDriftInformation.wf [some (.bytes [0x03])] = true
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.146-001	FiveGLean.TS29244.Ie.timeDomainNumber	90c946350b8eae60	b01c576621bcdce7	5cdd2f31453a778f	uintIe 206 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.146-003	FiveGLean.TS29244.Ie.timeDomainNumber	caefe6416152c534	b01c576621bcdce7	5cdd2f31453a778f	uintIe 206 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.147-001	FiveGLean.TS29244.Ie.timeOffsetThreshold	a7c63d91b022d21b	28b3bef49f838485	e6965e56738f41c7	uintIe 207 8
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.149-001	FiveGLean.TS29244.Ie.timeOffsetMeasurement	dee74a52cf8d6086	0776e99a3a2d8e29	c7484262adc39baf	uintIe 209 8
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.148-001	FiveGLean.TS29244.Ie.cumulativeRateRatioThreshold	546c5f1ea5e30886	d93806da8febc373	7f6455ab6dce9c5b	uintIe 208 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.150-001	FiveGLean.TS29244.Ie.cumulativeRateRatioMeasurement	ea1f8db0be869a48	b6245193fc939342	0c59cb319e8f3bd7	uintIe 210 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.151-001	FiveGLean.TS29244.Ie.srrId	5cb46a747e78ee3d	9426da783ab0a010	f4b34729075d965b	uintIe 215 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.151-002	FiveGLean.TS29244.Ie.srrId	d7fbaf0418e113d2	9426da783ab0a010	f4b34729075d965b	uintIe 215 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.152-001	FiveGLean.TS29244.Ie.requestedAccessAvailabilityInformation	43e9a28a956f230c	32060101526929e5	e37ebadf361a6f0f	bitmap 217 1 anyBit
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.152-005	FiveGLean.TS29244.Ie.requestedAccessAvailabilityInformation	8c71d14043974b07	32060101526929e5	e37ebadf361a6f0f	anyBit
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.152-006	FiveGLean.TS29244.Ie.requestedAccessAvailability_several_bits	ebfffd18a6f65088	e42826de3d942d78	ff30ef73c8ca4137	the theorem only accepts the value 0x01, a single bit, so it does not show that several bits may be set
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.153-002	FiveGLean.TS29244.Ie.accessAvailabilityInformation	88274eec72451c5d	4ae1d322b17e8943	e19f4354e2683b1b	type := 219, layout := [flags 0x0F]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.154-002	FiveGLean.TS29244.Ie.mptcpControlInformation	e50ce96e634403c2	59d08b6d89c9bfe2	d06864d240b2f64b	bitmap 222 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.155-002	FiveGLean.TS29244.Ie.atsssLlControlInformation	86d84e6697c7af28	fe56ba0eb6f2c8bc	7a0e58c0c661ac8f	bitmap 223 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.156-002	FiveGLean.TS29244.Ie.pmfControlInformation	2c21140df5cbeddb	12e64af5091f06d7	8e72642b7357055b	layout := [flags 0x07, (counted 1 1).ifBit 0 3]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.156-007	FiveGLean.TS29244.Ie.pmfControlInformation	32dec0e5652d99af	12e64af5091f06d7	8e72642b7357055b	(counted 1 1).ifBit 0 3
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.156-004	FiveGLean.TS29244.Ie.pmfDrttiOk	be92d02fec782d03	5e4da3af3d654e74	e5a2499c5ce3d60f	takes the whole condition as one Boolean, while the sentence defines it from the MPTCP and ATSSS-LL support of the UE
