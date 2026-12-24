@@ -26,7 +26,6 @@ open FiveGLean.Core FiveGLean.TS24501.Security FiveGLean.TS24501.MM
 
 /-- If the de-registration is due to USIM removal and T3519 is not running, the
 UE may perform a local de-registration (`localAllowed` is the UE's choice). -/
-@[req "REQ-24501-5.5.1.2.7-023"]
 def mayDeregisterLocally (usimRemoval t3519Running localAllowed : Bool) : Bool :=
   usimRemoval && !t3519Running && localAllowed
 
@@ -41,7 +40,6 @@ inductive Collision where
   deriving DecidableEq, Repr
 
 /-- The UE receives a DEREGISTRATION REQUEST in 5GMM-REGISTERED-INITIATED. -/
-@[req "REQ-24501-5.5.1.2.7-024"]
 def collision (accessMatches : Bool) : Collision :=
   if accessMatches then .abortDeregistrationProgressRegistration else .bothProgress
 
@@ -62,7 +60,6 @@ and after a transmission failure of the REGISTRATION COMPLETE with a change of t
 TAI (case i): if the current TAI is in the TAI list the message is (re)sent,
 otherwise the initial registration is aborted and a mobility registration update
 initiated. -/
-@[req "REQ-24501-5.5.1.2.7-026" "REQ-24501-5.5.1.2.7-028"]
 def afterTaiChange (taiInList : Bool) : TaiChangeDecision :=
   if taiInList then .sendComplete else .mobilityRegistrationUpdate
 

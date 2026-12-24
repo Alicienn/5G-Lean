@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS24501.MM.RegAccept
 import FiveGLean.TS24501.MM.UpdRequest
 
 /-!
@@ -182,5 +183,21 @@ theorem requestedNssaiUpd_timeValid (cfg : Upd.Request.Config) (ts : List Upd.Re
     have := (List.mem_filter.mp hs).2
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
     exact this.2
+
+/-! ## The service gap timer T3447 -/
+
+/-- The stored T3447 value and whether T3447 runs, after a REGISTRATION ACCEPT of a UE
+that indicated support for service gap control (`serviceGap`). A received value replaces
+the stored one, which is used the next time the timer is started, so a running timer is
+not touched. Without the IE the stored value is erased and a running timer is stopped. -/
+@[req "REQ-24501-5.5.1.2.4-331" "REQ-24501-5.5.1.2.4-332" "REQ-24501-5.5.1.3.4-468"
+  "REQ-24501-5.5.1.3.4-469"]
+def t3447OnAccept {α : Type} (serviceGap : Bool) (received stored : Option α)
+    (running : Bool) : Option α × Bool :=
+  if serviceGap then
+    match received with
+    | some v => (some v, running)
+    | none => (none, false)
+  else (stored, running)
 
 end FiveGLean.TS24501.MM.Reg.Clauses

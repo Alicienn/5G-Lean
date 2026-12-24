@@ -2063,12 +2063,10 @@ T3448, truncated 5G-S-TMSI configuration, UE radio capability ID, UUAA, LP-WUS
 status, the disaster roaming IEs, forbidden TAIs, RAN timing synchronization,
 discontinuous coverage, unavailability, MBSR authorization and access technology
 utilization control. -/
-@[req "REQ-24501-5.5.1.2.4-129" "REQ-24501-5.5.1.2.4-330" "REQ-24501-5.5.1.2.4-331"
-  "REQ-24501-5.5.1.2.4-332" "REQ-24501-5.5.1.2.4-334" "REQ-24501-5.5.1.2.4-335"
+@[req "REQ-24501-5.5.1.2.4-129" "REQ-24501-5.5.1.2.4-330" "REQ-24501-5.5.1.2.4-334" "REQ-24501-5.5.1.2.4-335"
   "REQ-24501-5.5.1.2.4-336" "REQ-24501-5.5.1.2.4-338" "REQ-24501-5.5.1.2.4-339"
   "REQ-24501-5.5.1.2.4-341" "REQ-24501-5.5.1.2.4-343" "REQ-24501-5.5.1.2.4-344"
-  "REQ-24501-5.5.1.2.4-345" "REQ-24501-5.5.1.2.4-357" "REQ-24501-5.5.1.2.4-358"
-  "REQ-24501-5.5.1.2.4-359" "REQ-24501-5.5.1.2.4-362" "REQ-24501-5.5.1.2.4-363"
+  "REQ-24501-5.5.1.2.4-345" "REQ-24501-5.5.1.2.4-357" "REQ-24501-5.5.1.2.4-358" "REQ-24501-5.5.1.2.4-362" "REQ-24501-5.5.1.2.4-363"
   "REQ-24501-5.5.1.2.4-365" "REQ-24501-5.5.1.2.4-366" "REQ-24501-5.5.1.2.4-368"
   "REQ-24501-5.5.1.2.4-369" "REQ-24501-5.5.1.2.4-372" "REQ-24501-5.5.1.2.4-373"]
 def miscActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
