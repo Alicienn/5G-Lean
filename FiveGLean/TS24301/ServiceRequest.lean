@@ -24,10 +24,10 @@ inductive SrCase where
   | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q
   deriving DecidableEq, Repr
 
-/-- Paging with S-TMSI and CN domain "PS" received in EMM-IDLE mode triggers case a. -/
-@[req "REQ-24301-5.6.1.1-001" "REQ-24301-5.6.1.1-002"]
-def invokesOnPsPaging (idle : Bool) (cnDomainPs : Bool) : Option SrCase :=
-  if idle && cnDomainPs then some .a else none
+/-- A UE in EMM-IDLE mode paged with its S-TMSI and CN domain "PS" invokes the procedure (case a). -/
+@[req "REQ-24301-5.6.1.1-002"]
+def invokesOnPsPaging (idle sTmsi cnDomainPs : Bool) : Option SrCase :=
+  if idle && sTmsi && cnDomainPs then some .a else none
 
 /-- The UE may initiate the procedure only in EU1 UPDATED with the current TAI in the TAI list and
 no EMM specific procedure ongoing. -/
@@ -35,11 +35,12 @@ no EMM specific procedure ongoing. -/
 def mayInitiate (eu1Updated taiInList emmProcedureOngoing : Bool) : Bool :=
   eu1Updated && taiInList && !emmProcedureOngoing
 
-/-- A MUSIM UE does not request the release of the NAS signalling connection with an emergency
-attach or PDN connection, nor for an implementation specific time after emergency bearer services. -/
+/-- A MUSIM UE does not request the release of the NAS signalling connection when attached for
+emergency bearer services, with an emergency PDN connection, or for an implementation specific
+time after emergency bearer services. -/
 @[req "REQ-24301-5.6.1.1-006" "REQ-24301-5.6.1.1-007"]
-def musimMayRequestRelease (emergencyAttachOrPdn withinCallbackTime : Bool) : Bool :=
-  !emergencyAttachOrPdn && !withinCallbackTime
+def musimMayRequestRelease (attachedForEmergency emergencyPdn withinCallbackTime : Bool) : Bool :=
+  !attachedForEmergency && !emergencyPdn && !withinCallbackTime
 
 /-- Events that reset the service request attempt counter. -/
 inductive CounterResetEvent where
@@ -49,23 +50,36 @@ inductive CounterResetEvent where
   | movedToDeregistered
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.6.1.1-008" "REQ-24301-5.6.1.1-009" "REQ-24301-5.6.1.1-010" "REQ-24301-5.6.1.1-011"]
+/-- A completed tracking area update resets the attempt counter. -/
+@[req "REQ-24301-5.6.1.1-010"]
 def counterAfter (counter : Nat) (e : Option CounterResetEvent) : Nat :=
   match e with
   | some .tauCompleted | some .serviceRequestCompleted => 0
   | _ => counter
 
+/-- A successfully completed service request for packet services resets the attempt counter. -/
+@[req "REQ-24301-5.6.1.1-011"]
+def counterAfterServiceRequest (counter : Nat) (forPacketServices successful : Bool) : Nat :=
+  if forPacketServices && successful then 0 else counter
+
+/-- A rejected request and the move to EMM-DEREGISTERED reset the counter. -/
 @[req "REQ-24301-5.6.1.1-012" "REQ-24301-5.6.1.1-013"]
 def counterResetByRejectOrDereg (counter : Nat) (e : CounterResetEvent) : Nat :=
   match e with
   | .serviceRequestRejected | .movedToDeregistered => 0
   | _ => counter
 
-/-- A pending service request for another reason may be aborted for an emergency CS fallback or
-emergency PDN connection request. -/
-@[req "REQ-24301-5.6.1.1-014"]
-def mayAbortPendingForEmergency (pendingForOtherReason newEmergencyRequest : Bool) : Bool :=
-  pendingForOtherReason && newEmergencyRequest
+/-- What a service request is initiated for. -/
+inductive SrReason where
+  | csfbEmergencyCall
+  | onexEmergencyCall
+  | emergencyPdnConnection
+  | other
+  deriving DecidableEq, Repr
+
+def SrReason.isEmergency : SrReason → Bool
+  | .other => false
+  | _ => true
 
 /-- Kind of UE for the initiation clause. -/
 inductive SrUeKind where
@@ -74,15 +88,7 @@ inductive SrUeKind where
   | cpCiotOverheadReduction
   deriving DecidableEq, Repr
 
-/-- The clause to follow (1: 5.6.1.2.1, 2: 5.6.1.2.2, 3: 5.6.1.2.3) per kind of UE. -/
-@[req "REQ-24301-5.6.1.2.0A-001" "REQ-24301-5.6.1.2.0A-002" "REQ-24301-5.6.1.2.0A-003"]
-def initiationClauses (k : SrUeKind) : List Nat :=
-  match k with
-  | .withoutCp => [1]
-  | .cpCiot => [2]
-  | .cpCiotOverheadReduction => [2, 3]
-
-/-- Message sent by a UE without control plane CIoT optimization. -/
+/-- Message that starts the procedure. -/
 inductive SrMessage where
   | serviceRequest
   | extendedServiceRequestPacket
@@ -99,113 +105,300 @@ inductive SrTimer where
   | none
   deriving DecidableEq, Repr
 
-/-- Packet services with NAS signalling low priority use EXTENDED SERVICE REQUEST when the network
-supports it, else SERVICE REQUEST. -/
+/-- The pending procedure is aborted: its running timer stops and a new request starts. -/
+structure Restart where
+  stoppedTimer : SrTimer
+  newRequest : SrReason
+  deriving DecidableEq, Repr
+
+/-- As an implementation option the UE may abort a pending request that is not for an emergency, to
+request one for an emergency call or emergency PDN connection. -/
+@[req "REQ-24301-5.6.1.1-014"]
+def abortPendingFor (pending new : SrReason) (running : SrTimer) (implementationAborts : Bool) :
+    Option Restart :=
+  if implementationAborts && !pending.isEmergency && new.isEmergency then some ⟨running, new⟩
+  else none
+
+/-- The clause to follow (1: 5.6.1.2.1, 2: 5.6.1.2.2, 3: 5.6.1.2.3) per kind of UE. -/
+@[req "REQ-24301-5.6.1.2.0A-001" "REQ-24301-5.6.1.2.0A-002" "REQ-24301-5.6.1.2.0A-003"]
+def initiationClauses (k : SrUeKind) : List Nat :=
+  match k with
+  | .withoutCp => [1]
+  | .cpCiot => [2]
+  | .cpCiotOverheadReduction => [2, 3]
+
+/-- Cases a, b, c, h, k, l and o. -/
+def SrCase.sendsServiceRequest (sc : SrCase) : Bool :=
+  [SrCase.a, .b, .c, .h, .k, .l, .o].contains sc
+
+/-- For these cases a UE of NAS signalling low priority sends EXTENDED SERVICE REQUEST when the
+network supports it for packet services, and SERVICE REQUEST when it does not. -/
 @[req "REQ-24301-5.6.1.2.1-001" "REQ-24301-5.6.1.2.1-002"]
-def packetRequestMessage (lowPriority networkSupportsExtended : Bool) : SrMessage :=
-  if lowPriority && networkSupportsExtended then .extendedServiceRequestPacket else .serviceRequest
+def packetRequestMessage (sc : SrCase) (lowPriority networkSupportsExtended : Bool) :
+    Option SrMessage :=
+  if sc.sendsServiceRequest then
+    some (if lowPriority && networkSupportsExtended then .extendedServiceRequestPacket
+      else .serviceRequest)
+  else none
 
-/-- After the request for cases a, b, c, h, k, l, o T3417 starts and the UE enters
-EMM-SERVICE-REQUEST-INITIATED; case d sends EXTENDED SERVICE REQUEST with T3417ext. -/
-@[req "REQ-24301-5.6.1.2.1-003" "REQ-24301-5.6.1.2.1-004"]
-def timerAfterRequest (sc : SrCase) : SrTimer :=
-  match sc with
-  | .a | .b | .c | .h | .k | .l | .o => .t3417
-  | .d => .t3417ext
-  | _ => .none
+/-- EMM state after sending or ending a request. -/
+inductive SrState where
+  | serviceRequestInitiated
+  | registeredNormalService
+  | registeredNoCellAvailable
+  deriving DecidableEq, Repr
 
-/-- Case e: in EMM-IDLE mode EXTENDED SERVICE REQUEST with T3417ext-mt; in EMM-CONNECTED mode
-accept or reject the paging through the CSFB response IE. -/
+/-- CSFB response IE. -/
 inductive CsfbResponse where
   | accepted
   | rejected
   deriving DecidableEq, Repr
 
+/-- Timer started and state entered after sending. -/
+structure AfterSend where
+  timer : SrTimer
+  state : SrState
+  deriving DecidableEq, Repr
+
+/-- After SERVICE REQUEST or the EXTENDED SERVICE REQUEST for packet services the UE starts T3417
+and enters EMM-SERVICE-REQUEST-INITIATED. -/
+@[req "REQ-24301-5.6.1.2.1-003"]
+def afterPacketRequest (sc : SrCase) (sent : SrMessage) : Option AfterSend :=
+  if sc.sendsServiceRequest &&
+      (sent = .serviceRequest || sent = .extendedServiceRequestPacket) then
+    some ⟨.t3417, .serviceRequestInitiated⟩
+  else none
+
+/-- A message sent with the timer started and the state entered. -/
+structure Sending where
+  message : SrMessage
+  timer : SrTimer
+  state : SrState
+  csfbResponse : Option CsfbResponse := none
+  deriving DecidableEq, Repr
+
+/-- Case d. -/
+@[req "REQ-24301-5.6.1.2.1-004"]
+def caseDRequest (sc : SrCase) : Option Sending :=
+  if sc = .d then some ⟨.extendedServiceRequest, .t3417ext, .serviceRequestInitiated, none⟩
+  else none
+
+/-- Case e: in EMM-IDLE mode T3417ext-mt is started; in EMM-CONNECTED mode the CSFB response tells
+whether the UE accepts the paging. -/
 @[req "REQ-24301-5.6.1.2.1-005" "REQ-24301-5.6.1.2.1-006" "REQ-24301-5.6.1.2.1-007"]
-def caseEAction (idle acceptsPaging : Bool) : SrTimer × Option CsfbResponse :=
-  if idle then (.t3417extMt, none)
-  else if acceptsPaging then (.t3417extMt, some .accepted) else (.none, some .rejected)
+def caseERequest (sc : SrCase) (idle acceptsPaging : Bool) : Option Sending :=
+  if sc ≠ .e then none
+  else if idle then
+    some ⟨.extendedServiceRequest, .t3417extMt, .serviceRequestInitiated, none⟩
+  else if acceptsPaging then
+    some ⟨.extendedServiceRequest, .t3417extMt, .serviceRequestInitiated, some .accepted⟩
+  else some ⟨.extendedServiceRequest, .none, .registeredNormalService, some .rejected⟩
 
-/-- Cases f, g, i and j send EXTENDED SERVICE REQUEST and start T3417. -/
+/-- Cases f, g, i and j. -/
 @[req "REQ-24301-5.6.1.2.1-009"]
-def timerForOnexCases (sc : SrCase) : SrTimer :=
-  match sc with
-  | .f | .g | .i | .j => .t3417
-  | _ => .none
+def onexRequest (sc : SrCase) : Option Sending :=
+  if sc = .f || sc = .g || sc = .i || sc = .j then
+    some ⟨.extendedServiceRequest, .t3417, .serviceRequestInitiated, none⟩
+  else none
 
-/-- Case o may carry "NAS signalling connection release" in the UE request type IE, starts T3417
-and never includes the Paging restriction IE. -/
-@[req "REQ-24301-5.6.1.2.1-010" "REQ-24301-5.6.1.2.1-011" "REQ-24301-5.6.1.2.1-012"]
-def caseOExtended (releaseRequested : Bool) : Bool × SrTimer × Bool :=
-  (releaseRequested, .t3417, false)
+/-- Service type of an EXTENDED SERVICE REQUEST. -/
+inductive ServiceType where
+  | packetServicesViaS1
+  | mtCsfbOr1xCsfb
+  deriving DecidableEq, Repr
 
-/-- Cases p and q: PS paging is rejected with service type "packet services via S1", CS paging with
-"mobile terminating CS fallback or 1xCS fallback" and CSFB response "CS fallback rejected"; the
+/-- Request type of the UE request type IE. -/
+inductive UeRequestType where
+  | releaseNasConnection
+  | rejectPaging
+  deriving DecidableEq, Repr
+
+/-- Contents of an EXTENDED SERVICE REQUEST of a MUSIM UE. -/
+structure ExtendedRequest where
+  serviceType : ServiceType
+  requestType : Option UeRequestType
+  pagingRestriction : Option Nat
+  csfbResponse : Option CsfbResponse
+  deriving DecidableEq, Repr
+
+/-- Case o: the UE may send a request that removes the paging restriction and asks for the release of
+the NAS signalling connection; it carries no Paging restriction IE. -/
+@[req "REQ-24301-5.6.1.2.1-010" "REQ-24301-5.6.1.2.1-012"]
+def caseORequest (sc : SrCase) (ueChoosesToSend : Bool) : Option ExtendedRequest :=
+  if sc = .o && ueChoosesToSend then
+    some ⟨.packetServicesViaS1, some .releaseNasConnection, none, none⟩
+  else none
+
+/-- In case o the UE starts T3417 and enters EMM-SERVICE-REQUEST-INITIATED. -/
+@[req "REQ-24301-5.6.1.2.1-011"]
+def caseOAfterSend (sc : SrCase) (sent : Bool) : Option AfterSend :=
+  if sc = .o && sent then some ⟨.t3417, .serviceRequestInitiated⟩ else none
+
+structure PqSending where
+  request : ExtendedRequest
+  timer : SrTimer
+  state : SrState
+  deriving DecidableEq, Repr
+
+/-- Cases p and q: release of the connection or rejection of PS or CS paging; T3417 starts and the
 paging restriction preference is optional. -/
 @[req "REQ-24301-5.6.1.2.1-013" "REQ-24301-5.6.1.2.1-014" "REQ-24301-5.6.1.2.1-015" "REQ-24301-5.6.1.2.1-016"]
-def casePqExtended (rejectsPsPaging : Bool) (preference : Option Nat) :
-    String × Option CsfbResponse × Option Nat :=
-  (if rejectsPsPaging then "packet services via S1" else "mobile terminating CS fallback or 1xCS fallback",
-   if rejectsPsPaging then none else some .rejected, preference)
+def casePqSending (sc : SrCase) (rejectsCsPaging : Bool) (preference : Option Nat) :
+    Option PqSending :=
+  let send (r : ExtendedRequest) : Option PqSending :=
+    some ⟨r, .t3417, .serviceRequestInitiated⟩
+  match sc with
+  | .p => send ⟨.packetServicesViaS1, some .releaseNasConnection, preference, none⟩
+  | .q =>
+    if rejectsCsPaging then
+      send ⟨.mtCsfbOr1xCsfb, some .rejectPaging, preference, some .rejected⟩
+    else send ⟨.packetServicesViaS1, some .rejectPaging, preference, none⟩
+  | _ => none
 
-/-- A UE using control plane CIoT optimization sends CONTROL PLANE SERVICE REQUEST, starts T3417
-and enters EMM-SERVICE-REQUEST-INITIATED; case a indicates "mobile terminating request". -/
+/-! ### Control plane CIoT EPS optimization (5.6.1.2.2 and 5.6.1.2.3) -/
+
+/-- A UE using control plane CIoT EPS optimization sends CONTROL PLANE SERVICE REQUEST, starts T3417
+and enters EMM-SERVICE-REQUEST-INITIATED. -/
+@[req "REQ-24301-5.6.1.2.2-001"]
+def cpSending (kind : SrUeKind) : Option Sending :=
+  if kind = .withoutCp then none
+  else some ⟨.controlPlaneServiceRequest, .t3417, .serviceRequestInitiated, none⟩
+
+/-- Control plane service type. -/
 inductive CpServiceType where
   | mobileTerminating
   | mobileOriginating
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.6.1.2.2-001" "REQ-24301-5.6.1.2.2-002"]
-def cpRequestForCaseA : SrMessage × SrTimer × CpServiceType :=
-  (.controlPlaneServiceRequest, .t3417, .mobileTerminating)
+/-- Case a indicates "mobile terminating request". -/
+@[req "REQ-24301-5.6.1.2.2-002"]
+def cpCaseAType (sc : SrCase) : Option CpServiceType :=
+  if sc = .a then some .mobileTerminating else none
 
-/-- Case b with data on control plane radio bearers: mobile originating request carrying the ESM
-DATA TRANSPORT in the ESM message container; with CP-EDT it goes into the NAS request. -/
+/-- Contents of a CONTROL PLANE SERVICE REQUEST. -/
+structure CpRequest where
+  serviceType : CpServiceType
+  activeFlag : Bool := false
+  /-- An ESM DATA TRANSPORT message in the ESM message container. -/
+  esmContainer : Option Nat := none
+  /-- The NAS message container, used for SMS. -/
+  nasContainer : Option Nat := none
+  requestType : Option UeRequestType := none
+  pagingRestriction : Option Nat := none
+  /-- The message is handed to the lower layer in the NAS request (CP-EDT). -/
+  inNasRequest : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Case b with data on the control plane: the request carries ESM DATA TRANSPORT and, with CP-EDT,
+goes in the NAS request. -/
 @[req "REQ-24301-5.6.1.2.2-005" "REQ-24301-5.6.1.2.2-006" "REQ-24301-5.6.1.2.2-007"]
-def cpCaseBControlPlane (supportsCpEdt : Bool) : CpServiceType × Bool × Bool :=
-  (.mobileOriginating, true, supportsCpEdt)
+def cpCaseBControlPlane (sc : SrCase) (dataViaControlPlane supportsCpEdt : Bool)
+    (esmDataTransport : Nat) : Option CpRequest :=
+  if sc = .b && dataViaControlPlane then
+    some { serviceType := .mobileOriginating, esmContainer := some esmDataTransport,
+           inNasRequest := supportsCpEdt }
+  else none
 
-/-- Case b with data on user plane radio bearers: "mobile originating request", "active" flag 1,
-no ESM or NAS message container. -/
+/-- Cases b and m with data on the user plane: the "active" flag is 1 and there is no container. -/
 @[req "REQ-24301-5.6.1.2.2-008" "REQ-24301-5.6.1.2.2-009"]
-def cpCaseBUserPlane : CpServiceType × Bool × Bool := (.mobileOriginating, true, false)
+def cpCaseBmUserPlane (sc : SrCase) (dataViaUserPlane : Bool) : Option CpRequest :=
+  if (sc = .b || sc = .m) && dataViaUserPlane then
+    some { serviceType := .mobileOriginating, activeFlag := true }
+  else none
 
-/-- Case c: mobile originating request; SMS goes in the NAS message container without an ESM
-container, other signalling has no container. -/
+/-- Case c: SMS goes in the NAS message container without an ESM container; other signalling has no
+container. -/
 @[req "REQ-24301-5.6.1.2.2-010" "REQ-24301-5.6.1.2.2-011" "REQ-24301-5.6.1.2.2-012"]
-def cpCaseC (sendingSms : Bool) : CpServiceType × Bool × Bool := (.mobileOriginating, sendingSms, false)
+def cpCaseC (sc : SrCase) (sms : Option Nat) : Option CpRequest :=
+  if sc = .c then some { serviceType := .mobileOriginating, nasContainer := sms } else none
 
-/-- Cases p and q: no containers, paging restriction preference optional. -/
+/-- Cases p and q: request type and service type, optional paging restriction preference, no
+containers. -/
 @[req "REQ-24301-5.6.1.2.2-013" "REQ-24301-5.6.1.2.2-014"]
-def cpCasePq (preference : Option Nat) : Option Nat × Bool := (preference, false)
+def cpCasePq (sc : SrCase) (preference : Option Nat) : Option CpRequest :=
+  match sc with
+  | .p => some { serviceType := .mobileOriginating, requestType := some .releaseNasConnection,
+                 pagingRestriction := preference }
+  | .q => some { serviceType := .mobileTerminating, requestType := some .rejectPaging,
+                 pagingRestriction := preference }
+  | _ => none
 
-/-- Case o: mobile originating request, no Paging restriction IE, optional release request and no
-containers when releasing. -/
+/-- Case o: no Paging restriction IE, an optional release request, and no container when releasing. -/
 @[req "REQ-24301-5.6.1.2.2-015" "REQ-24301-5.6.1.2.2-016" "REQ-24301-5.6.1.2.2-017" "REQ-24301-5.6.1.2.2-018"]
-def cpCaseO (releaseRequested : Bool) : CpServiceType × Bool × Bool × Bool :=
-  (.mobileOriginating, false, releaseRequested, !releaseRequested)
+def cpCaseORequest (sc : SrCase) (releaseRequested : Bool) (esm nas : Option Nat) :
+    Option CpRequest :=
+  if sc = .o then
+    some { serviceType := .mobileOriginating,
+           esmContainer := if releaseRequested then none else esm,
+           nasContainer := if releaseRequested then none else nas,
+           requestType := if releaseRequested then some .releaseNasConnection else none }
+  else none
 
-/-- Overhead reduction: EMM TRANSPORT starts T3417 and enters EMM-SERVICE-REQUEST-INITIATED. -/
-@[req "REQ-24301-5.6.1.2.3-001" "REQ-24301-5.6.1.2.3-002"]
-def emmTransportRequest : SrMessage × SrTimer := (.emmTransport, .t3417)
+/-- With overhead reduction the UE sends EMM TRANSPORT, starts T3417 and enters
+EMM-SERVICE-REQUEST-INITIATED. -/
+@[req "REQ-24301-5.6.1.2.3-001"]
+def transportSending (kind : SrUeKind) : Option Sending :=
+  if kind = .cpCiotOverheadReduction then
+    some ⟨.emmTransport, .t3417, .serviceRequestInitiated, none⟩
+  else none
+
+inductive TransportPurpose where
+  | pagingResponse
+  | userData
+  | sms
+  | lcs
+  | other
+  deriving DecidableEq, Repr
+
+/-- The UE may use EMM TRANSPORT to respond to paging and to send user data, SMS or LCS messages. -/
+@[req "REQ-24301-5.6.1.2.3-002"]
+def mayUseEmmTransport (kind : SrUeKind) (purpose : TransportPurpose) : Bool :=
+  kind = .cpCiotOverheadReduction && purpose ≠ .other
 
 /-- Case a may carry the Data container IE. -/
 @[req "REQ-24301-5.6.1.2.3-003"]
 def emmTransportMayCarryData (sc : SrCase) : Bool := sc == .a
 
-/-- Data container content: user data on the control plane (type "Control plane user data"), SMS
-(type "SMS") or LCS (type "Location services message container"); CP-EDT uses the NAS request. -/
+/-- Data type field of the Data container IE. -/
 inductive DataType where
   | controlPlaneUserData
   | sms
   | locationServices
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.6.1.2.3-004" "REQ-24301-5.6.1.2.3-005"]
-def dataContainerForUserData (supportsCpEdt : Bool) : DataType × Bool := (.controlPlaneUserData, supportsCpEdt)
+/-- Data container IE of an EMM TRANSPORT message. -/
+structure DataContainer where
+  dataType : DataType
+  payload : Nat
+  bearerIdentity : Option Nat := none
+  ddx : Option Nat := none
+  additionalInfo : Option Nat := none
+  deriving DecidableEq, Repr
 
+/-- Case b: pending user data with its bearer identity and DDX. -/
+@[req "REQ-24301-5.6.1.2.3-004"]
+def caseBContainer (sc : SrCase) (userData bearerIdentity : Nat) (ddx : Option Nat) :
+    Option DataContainer :=
+  if sc = .b then
+    some ⟨.controlPlaneUserData, userData, some bearerIdentity, ddx, none⟩
+  else none
+
+/-- Case b with CP-EDT: the message goes in the NAS request to the lower layer. -/
+@[req "REQ-24301-5.6.1.2.3-005"]
+def transportInNasRequest (sc : SrCase) (supportsCpEdt : Bool) : Bool := sc = .b && supportsCpEdt
+
+inductive CaseCContent where
+  | sms (message : Nat)
+  | lcs (message : Nat) (additionalInfo ddx : Option Nat)
+  deriving DecidableEq, Repr
+
+/-- Case c: the SMS or LCS message is the payload of the Data container. -/
 @[req "REQ-24301-5.6.1.2.3-006" "REQ-24301-5.6.1.2.3-007"]
-def dataContainerType (sendsSms : Bool) : DataType := if sendsSms then .sms else .locationServices
+def caseCContainer (sc : SrCase) (content : CaseCContent) : Option DataContainer :=
+  if sc ≠ .c then none
+  else match content with
+    | .sms message => some ⟨.sms, message, none, none, none⟩
+    | .lcs message info ddx => some ⟨.locationServices, message, none, ddx, info⟩
 
 /-- The MME may initiate EMM common procedures on receipt of any of the request messages. -/
 def mayInitiateCommonProcedures (requestReceived : Bool) : Bool := requestReceived
@@ -222,11 +415,26 @@ structure UeAfterService where
 
 def completed : UeAfterService := { counter := 0, t3417Running := false, registered := true }
 
-/-- With EMM-REGISTERED without PDN connection on both sides and no active bearer contexts, the MME
-accepts cases a, b, c, o with a SERVICE ACCEPT, which the UE treats as completion. -/
-@[req "REQ-24301-5.6.1.4.1-001" "REQ-24301-5.6.1.4.1-002"]
-def acceptWithoutBearers (emmRegWithoutPdn noActiveBearers : Bool) (sc : SrCase) : Bool :=
-  emmRegWithoutPdn && noActiveBearers && (sc == .a || sc == .b || sc == .c || sc == .o)
+def SrMessage.isPacketRequest (m : SrMessage) : Bool :=
+  m = .serviceRequest || m = .extendedServiceRequestPacket
+
+/-- Cases a, b, c and o. -/
+def SrCase.abco (sc : SrCase) : Bool := sc = .a || sc = .b || sc = .c || sc = .o
+
+/-- With EMM-REGISTERED without PDN connection and no active bearer contexts the MME answers cases a,
+b, c and o with SERVICE ACCEPT. -/
+@[req "REQ-24301-5.6.1.4.1-001"]
+def mmeSendsAcceptWithoutBearers (supportedByBoth noActiveBearers : Bool) (sc : SrCase)
+    (received : SrMessage) (commonProceduresDone : Bool) : Bool :=
+  supportedByBoth && noActiveBearers && sc.abco && received.isPacketRequest &&
+    commonProceduresDone
+
+/-- The UE treats that SERVICE ACCEPT as successful completion. -/
+@[req "REQ-24301-5.6.1.4.1-002"]
+def ueCompletionOnAccept (supportedByBoth noActiveBearers : Bool) (sc : SrCase)
+    (acceptReceived : Bool) : Option UeAfterService :=
+  if supportedByBoth && noActiveBearers && sc.abco && acceptReceived then some completed
+  else none
 
 /-- Otherwise, for cases a, b, c, h, k, l and o the indication that the user plane radio bearer is set
 up completes the procedure: counter reset, T3417 stopped, EMM-REGISTERED. -/
@@ -234,16 +442,25 @@ up completes the procedure: counter reset, T3417 stopped, EMM-REGISTERED. -/
 def completionByRadioBearer (sc : SrCase) (bearerSetUp : Bool) : Option UeAfterService :=
   if bearerSetUp && [SrCase.a, .b, .c, .h, .k, .l, .o].contains sc then some completed else none
 
-/-- The network deactivates locally the bearer contexts that the UE marks inactive in the EPS bearer
-context status. -/
-@[req "REQ-24301-5.6.1.4.1-005"]
+/-- Contexts active in the network that the UE indicates as inactive. -/
 def mmeLocalDeactivation (activeInNetwork activeInUe : List Nat) : List Nat :=
   activeInNetwork.filter (fun b => !activeInUe.contains b)
 
-/-- An inactive default bearer leads to local deactivation of the whole PDN connection, unless it is
-the last PDN connection and EMM-REGISTERED without PDN connection is not supported by both. -/
+/-- With an EPS bearer context status IE in the request the network deactivates locally the contexts
+that the UE indicates as inactive. -/
+@[req "REQ-24301-5.6.1.4.1-005"]
+def mmeDeactivationFromStatus (activeInNetwork : List Nat) (status : Option (List Nat)) :
+    List Nat :=
+  match status with
+  | some activeInUe => mmeLocalDeactivation activeInNetwork activeInUe
+  | none => []
+
+/-- A default bearer marked inactive makes the MME deactivate locally all contexts of the PDN
+connection, also the last one when EMM-REGISTERED without PDN connection is supported. -/
 @[req "REQ-24301-5.6.1.4.1-006" "REQ-24301-5.6.1.4.1-007"]
-def deactivatesPdnConnection (lastPdn emmRegWithoutPdn : Bool) : Bool := !lastPdn || emmRegWithoutPdn
+def mmeReleasesPdnConnection (defaultMarkedInactive lastPdn emmRegWithoutPdnSupported : Bool) :
+    Bool :=
+  defaultMarkedInactive && (!lastPdn || emmRegWithoutPdnSupported)
 
 /-- An MA PDU session without non-3GPP user plane resources is released locally when its default
 bearer is deactivated. -/
@@ -251,19 +468,35 @@ bearer is deactivated. -/
 def releasesMaPduSession (defaultDeactivated noNon3gppResources : Bool) : Bool :=
   defaultDeactivated && noNon3gppResources
 
-/-- In a CSG cell with expired subscription and an emergency PDN connection, the request is accepted
-and only the non-emergency bearers are deactivated. -/
-@[req "REQ-24301-5.6.1.4.1-009" "REQ-24301-5.6.1.4.1-010"]
-def csgExpiredDeactivation (bearers : List (Nat × Bool)) : List Nat :=
-  (bearers.filter (fun b => !b.2)).map (·.1)
+structure CsgOutcome where
+  accepted : Bool
+  deactivated : List Nat
+  deriving DecidableEq, Repr
 
-/-- Case d, and case e with "CS fallback accepted": the inter-system change completes the
-procedure, the MM sublayer is told, T3417ext or T3417ext-mt stops and EMM-REGISTERED.NO-CELL-AVAILABLE
-is entered. -/
+/-- With an expired CSG subscription and an emergency PDN connection the request is accepted and only
+the non-emergency bearers (second component false) are deactivated. -/
+@[req "REQ-24301-5.6.1.4.1-009" "REQ-24301-5.6.1.4.1-010"]
+def csgExpiredHandling (sentInCsgCell subscriptionExpiredOrRemoved emergencyPdn : Bool)
+    (received : SrMessage) (bearers : List (Nat × Bool)) : Option CsgOutcome :=
+  if sentInCsgCell && subscriptionExpiredOrRemoved && emergencyPdn && received.isPacketRequest then
+    some ⟨true, (bearers.filter (fun b => !b.2)).map (·.1)⟩
+  else none
+
+structure CsfbCompleted where
+  stoppedTimer : SrTimer
+  state : SrState
+  mmToldSuccess : Bool
+  deriving DecidableEq, Repr
+
+/-- Case d, and case e with "CS fallback accepted": the inter-system change completes the procedure,
+the MM sublayer is told, the timer stops and EMM-REGISTERED.NO-CELL-AVAILABLE is entered. -/
 @[req "REQ-24301-5.6.1.4.1-011" "REQ-24301-5.6.1.4.1-012" "REQ-24301-5.6.1.4.1-013"]
-def csfbCompletion (sc : SrCase) (accepted interSystemChangeDone : Bool) : Option UeAfterService :=
-  if interSystemChangeDone && (sc == .d || (sc == .e && accepted))
-  then some { completed with noCellAvailable := true, registered := false } else none
+def csfbCompletion (sc : SrCase) (accepted interSystemChangeDone : Bool) : Option CsfbCompleted :=
+  if interSystemChangeDone && sc = .d then
+    some ⟨.t3417ext, .registeredNoCellAvailable, true⟩
+  else if interSystemChangeDone && sc = .e && accepted then
+    some ⟨.t3417extMt, .registeredNoCellAvailable, true⟩
+  else none
 
 /-- Events from cdma2000 1x during 1xCS fallback. -/
 inductive OnexEvent where
@@ -273,52 +506,103 @@ inductive OnexEvent where
   deriving DecidableEq, Repr
 
 /-- How the service request ends. -/
-structure OnexResult where
+structure OnexEnd where
   successful : Bool
   t3417Running : Bool
-  noCellAvailable : Bool
+  state : SrState
+  selects1x : Bool
   deriving DecidableEq, Repr
 
-/-- 1xCS fallback: a redirection or change to cdma2000 1x completes the procedure in
-EMM-REGISTERED.NO-CELL-AVAILABLE, a dual Rx/Tx redirection completes it in NORMAL-SERVICE and a
-rejection by cdma2000 1x aborts it in NORMAL-SERVICE; T3417 stops in every case. -/
+/-- Cases f and g: redirection or change to cdma2000 1x, dual Rx/Tx redirection and rejection. -/
 @[req "REQ-24301-5.6.1.4.1-014" "REQ-24301-5.6.1.4.1-015" "REQ-24301-5.6.1.4.1-016"]
-def onexOutcome : OnexEvent → OnexResult
-  | .redirectionOrChange => ⟨true, false, true⟩
-  | .dualRxTxRedirection => ⟨true, false, false⟩
-  | .rejection => ⟨false, false, false⟩
+def onexOutcome (sc : SrCase) (event : OnexEvent) : Option OnexEnd :=
+  if sc = .f || sc = .g then
+    match event with
+    | .redirectionOrChange => some ⟨true, false, .registeredNoCellAvailable, false⟩
+    | .dualRxTxRedirection => some ⟨true, false, .registeredNormalService, true⟩
+    | .rejection => some ⟨false, false, .registeredNormalService, false⟩
+  else none
 
-/-- Cases i and j: a release of the signalling connection completes the procedure with
-EMM-REGISTERED.NO-CELL-AVAILABLE. -/
+/-- Cases i and j: a release of the signalling connection completes the procedure. -/
 @[req "REQ-24301-5.6.1.4.1-017"]
-def casesIJRelease (sc : SrCase) (released : Bool) : Bool := released && (sc == .i || sc == .j)
+def casesIJRelease (sc : SrCase) (released : Bool) : Option OnexEnd :=
+  if released && (sc = .i || sc = .j) then
+    some ⟨true, false, .registeredNoCellAvailable, false⟩
+  else none
 
 /-- MUSIM release or paging rejection requests complete with SERVICE ACCEPT. -/
 @[req "REQ-24301-5.6.1.4.1-018"]
 def musimCompletion (sc : SrCase) (releaseOrReject accepted : Bool) : Option UeAfterService :=
   if accepted && releaseOrReject && (sc == .o || sc == .p || sc == .q) then some completed else none
 
-/-- The UE locally deactivates the bearer contexts without a user plane radio bearer after a
-successful completion (also for CS fallback once radio bearers are established), except for the
-MUSIM release or rejection requests. -/
-@[req "REQ-24301-5.6.1.4.1-019" "REQ-24301-5.6.1.4.1-020"]
-def ueLocalDeactivationAfterService (bearers : List (Nat × Bool)) (musimReleaseOrReject : Bool) :
-    List Nat :=
-  if musimReleaseOrReject then [] else (bearers.filter (fun b => !b.2)).map (·.1)
+/-- After a successful packet services request the UE deactivates locally the contexts without user
+plane radio bearer (second component false), except for MUSIM release or rejection requests. -/
+@[req "REQ-24301-5.6.1.4.1-019"]
+def ueDeactivationAfterPacketService (bearers : List (Nat × Bool)) (sent : SrMessage)
+    (successful musimReleaseOrReject : Bool) : List Nat :=
+  if sent.isPacketRequest && successful && !musimReleaseOrReject then
+    (bearers.filter (fun b => !b.2)).map (·.1)
+  else []
 
-/-- LIPA PDN connections are deactivated locally; with no active bearer contexts left the request is
-rejected, as with only SIPTO at the local network PDN connections. -/
-@[req "REQ-24301-5.6.1.4.1-021" "REQ-24301-5.6.1.4.1-022" "REQ-24301-5.6.1.4.1-023"]
-def lipaHandling (activeAfterLipa : Nat) (onlySiptoLocalRemain : Bool) : Bool :=
-  activeAfterLipa == 0 || onlySiptoLocalRemain
+/-- For CS fallback or 1xCS fallback with radio bearer establishment the same happens on the lower
+layer indication. -/
+@[req "REQ-24301-5.6.1.4.1-020"]
+def ueDeactivationAfterCsfbEstablishment (bearers : List (Nat × Bool))
+    (forCsfb bearerEstablishmentIndicated : Bool) : List Nat :=
+  if forCsfb && bearerEstablishmentIndicated then (bearers.filter (fun b => !b.2)).map (·.1)
+  else []
 
-/-- Otherwise, after the S1 bearers are set up, the default bearer of each SIPTO at the local
-network PDN connection is deactivated with ESM cause #39. -/
+/-- The address or identifier given by the lower layer differs, or none is given. -/
+def addressMismatch (provided : Option Nat) (stored : Nat) : Bool :=
+  match provided with
+  | some a => a != stored
+  | none => true
+
+structure LipaOutcome where
+  deactivated : List Nat
+  accepted : Bool
+  deriving DecidableEq, Repr
+
+/-- A UE with a LIPA PDN connection outside its L-GW: the LIPA contexts are deactivated locally and
+the request is not accepted when no active context remains. -/
+@[req "REQ-24301-5.6.1.4.1-021" "REQ-24301-5.6.1.4.1-022"]
+def lipaHandling (providedGw : Option Nat) (lipaPgw : Nat) (lipaBearers otherBearers : List Nat) :
+    Option LipaOutcome :=
+  if !lipaBearers.isEmpty && addressMismatch providedGw lipaPgw then
+    some ⟨lipaBearers, !otherBearers.isEmpty⟩
+  else none
+
+/-- A SIPTO at the local network PDN connection with what the lower layer provides. -/
+inductive SiptoConnection where
+  | standalone (storedLhnId : Nat) (providedLhnId : Option Nat)
+  | collocated (pgw : Nat) (providedLgw : Option Nat)
+  deriving DecidableEq, Repr
+
+def SiptoConnection.leftLocalNetwork : SiptoConnection → Bool
+  | .standalone stored provided => addressMismatch provided stored
+  | .collocated pgw provided => addressMismatch provided pgw
+
+/-- When all remaining PDN connections are SIPTO at the local network the request is not accepted. -/
+@[req "REQ-24301-5.6.1.4.1-023"]
+def siptoRejects (c : SiptoConnection) (allRemainingSipto : Bool) : Bool :=
+  c.leftLocalNetwork && allRemainingSipto
+
+structure EsmDeactivation where
+  bearer : Nat
+  cause : Nat
+  deriving DecidableEq, Repr
+
+/-- Otherwise, after the S1 bearers are set up, the default bearer of each such connection is
+deactivated with ESM cause #39. -/
 @[req "REQ-24301-5.6.1.4.1-024"]
-def siptoDeactivationCause : Nat := 39
+def siptoReactivations (c : SiptoConnection) (otherRemains setsUpBearers s1SetUpDone : Bool)
+    (siptoDefaultBearers : List Nat) : List EsmDeactivation :=
+  if c.leftLocalNetwork && otherRemains && setsUpBearers && s1SetUpDone then
+    siptoDefaultBearers.map (⟨·, 39⟩)
+  else []
 
-/-- Paging restriction: the MME deletes any stored restriction when the SERVICE REQUEST or the
-EXTENDED SERVICE REQUEST of a MUSIM UE carries none. -/
+/-- The MME deletes any stored paging restriction when the SERVICE REQUEST or the EXTENDED SERVICE
+REQUEST of a MUSIM UE carries none. -/
 @[req "REQ-24301-5.6.1.4.1-025" "REQ-24301-5.6.1.4.1-026"]
 def storedPagingRestrictionAfter (_stored received : Option Nat) (serviceRequestOnly : Bool) : Option Nat :=
   if serviceRequestOnly then none else received
@@ -330,16 +614,12 @@ inductive PagingDecision where
   | rejected
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.6.1.4.1-027" "REQ-24301-5.6.1.4.1-028" "REQ-24301-5.6.1.4.1-029"]
+@[req "REQ-24301-5.6.1.4.1-027" "REQ-24301-5.6.1.4.1-029"]
 def pagingRestrictionDecision (requested : Option Nat) (acceptable : Bool) :
     Option PagingDecision × Option Nat :=
   match requested with
   | none => (none, none)
   | some r => if acceptable then (some .accepted, some r) else (some .rejected, none)
-
-/-- With a release request the MME deletes the stored restriction and releases the NAS signalling
-connection after the procedure. -/
-def mmeOnReleaseRequest (releaseRequested : Bool) : Bool × Bool := (releaseRequested, releaseRequested)
 
 /-- Radio bearers that E-UTRAN fails to establish lead to local deactivation of the bearer contexts. -/
 def failedRadioBearerDeactivation (failedBearers : List Nat) : List Nat := failedBearers
@@ -349,39 +629,135 @@ def networkCompletes (notUsingCpCiot : Bool) : Bool := notUsingCpCiot
 
 /-! ### Completion for a UE using control plane CIoT optimization (5.6.1.4.2) -/
 
-@[req "REQ-24301-5.6.1.4.2-005" "REQ-24301-5.6.1.4.2-006" "REQ-24301-5.6.1.4.2-007" "REQ-24301-5.6.1.4.2-008"]
-def mmeCpOptionalActionsA (releaseIndicationFromEsm additionalPending : Bool) : Bool :=
-  releaseIndicationFromEsm && !additionalPending
+/-- Why the MME may have to answer case a with SERVICE ACCEPT. -/
+structure CpAcceptNeeds where
+  syncForCpOnlyContext : Bool := false
+  syncForOtherContext : Bool := false
+  downlinkUserPlanePending : Bool := false
+  activeFlag : Bool := false
+  backoffStored : Bool := false
+  decidesToDeactivate : Bool := false
+  forbiddenTais : Bool := false
+  sfParameters : Bool := false
+  deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.6.1.4.2-009" "REQ-24301-5.6.1.4.2-010" "REQ-24301-5.6.1.4.2-011"]
-def mmeCpOptionalActionsB (userDataPending signallingPending noOtherAction : Bool) : Bool :=
-  userDataPending || signallingPending || noOtherAction
+def CpAcceptNeeds.syncRequired (n : CpAcceptNeeds) : Bool :=
+  n.syncForCpOnlyContext ||
+    (n.syncForOtherContext && !n.downlinkUserPlanePending && !n.activeFlag)
 
-/-- The MME sets up user plane radio bearers for the active bearer contexts of SGi PDN connections
-without control plane only indication, else it sends SERVICE ACCEPT. -/
+/-- Case a. -/
+@[req "REQ-24301-5.6.1.4.2-005"]
+def mmeCaseAMustAccept (sc : SrCase) (type : CpServiceType) (commonProceduresDone : Bool)
+    (n : CpAcceptNeeds) : Bool :=
+  sc = .a && type = .mobileTerminating && commonProceduresDone &&
+    (n.syncRequired || (n.backoffStored && n.decidesToDeactivate) || n.forbiddenTais ||
+      n.sfParameters)
+
+def cpCaseBReceived (sc : SrCase) (type : CpServiceType) (commonProceduresDone : Bool) : Bool :=
+  sc = .b && type = .mobileOriginating && commonProceduresDone
+
+inductive MmeOption where
+  | releaseConnection
+  | setUpUserPlane
+  | sendEsmData
+  | sendNasSignalling
+  deriving DecidableEq, Repr
+
+structure MmeCaseBState where
+  esmReleaseIndication : Bool := false
+  downlinkUserDataPending : Bool := false
+  downlinkSignallingPending : Bool := false
+  userPlaneDataPending : Bool := false
+  activeFlag : Bool := false
+  controlPlaneDataPending : Bool := false
+  securityModeControlInitiated : Bool := false
+  acceptSentForSync : Bool := false
+  otherActionInitiated : Bool := false
+  deriving DecidableEq, Repr
+
+/-- What the MME may do in case b. -/
+@[req "REQ-24301-5.6.1.4.2-007" "REQ-24301-5.6.1.4.2-008" "REQ-24301-5.6.1.4.2-009" "REQ-24301-5.6.1.4.2-010"]
+def mmeCaseBMay (sc : SrCase) (type : CpServiceType) (commonProceduresDone : Bool)
+    (st : MmeCaseBState) (action : MmeOption) : Bool :=
+  cpCaseBReceived sc type commonProceduresDone &&
+    match action with
+    | .releaseConnection =>
+      st.esmReleaseIndication && !st.downlinkUserDataPending && !st.downlinkSignallingPending
+    | .setUpUserPlane => st.userPlaneDataPending || st.activeFlag
+    | .sendEsmData => st.controlPlaneDataPending
+    | .sendNasSignalling => st.downlinkSignallingPending
+
+/-- The MME may complete with SERVICE ACCEPT when it did none of the other things. -/
+@[req "REQ-24301-5.6.1.4.2-011"]
+def mmeCaseBMaySendAccept (sc : SrCase) (type : CpServiceType) (commonProceduresDone : Bool)
+    (st : MmeCaseBState) : Bool :=
+  cpCaseBReceived sc type commonProceduresDone && !st.securityModeControlInitiated &&
+    !st.acceptSentForSync && !st.otherActionInitiated
+
+structure BearerContext where
+  identity : Nat
+  active : Bool
+  sgiPdn : Bool
+  controlPlaneOnly : Bool
+  deriving DecidableEq, Repr
+
+inductive CaseMAnswer where
+  | setUp (bearers : List Nat)
+  | serviceAccept
+  deriving DecidableEq, Repr
+
+/-- Case m: the user plane is set up for the active SGi contexts without control plane only
+indication, or else SERVICE ACCEPT completes. -/
 @[req "REQ-24301-5.6.1.4.2-012" "REQ-24301-5.6.1.4.2-013"]
-def setsUpUserPlane (accepts : Bool) (bearers : List (Nat × Bool)) : List Nat :=
-  if accepts then (bearers.filter (fun b => !b.2)).map (·.1) else []
+def mmeCaseM (sc : SrCase) (type : CpServiceType) (activeFlag accepts : Bool)
+    (bearers : List BearerContext) : Option CaseMAnswer :=
+  if sc = .m && type = .mobileOriginating && activeFlag then
+    some (if accepts then
+      .setUp ((bearers.filter (fun b => b.active && b.sgiPdn && !b.controlPlaneOnly)).map
+        (·.identity))
+    else .serviceAccept)
+  else none
 
 /-- Without a Paging restriction IE the stored restriction is deleted; otherwise accepted or
 rejected with the decision in EPS additional request result. -/
-@[req "REQ-24301-5.6.1.4.2-020" "REQ-24301-5.6.1.4.2-021" "REQ-24301-5.6.1.4.2-022" "REQ-24301-5.6.1.4.2-023"]
+@[req "REQ-24301-5.6.1.4.2-020" "REQ-24301-5.6.1.4.2-021" "REQ-24301-5.6.1.4.2-023"]
 def cpPagingRestriction (requested : Option Nat) (acceptable : Bool) : Option PagingDecision × Option Nat :=
   pagingRestrictionDecision requested acceptable
 
-@[req "REQ-24301-5.6.1.4.2-024" "REQ-24301-5.6.1.4.2-025"]
-def cpMmeOnRelease (releaseRequested : Bool) : Bool × Bool := mmeOnReleaseRequest releaseRequested
+/-- Cases p and q: a rejected restriction also deletes the stored one. -/
+@[req "REQ-24301-5.6.1.4.2-024"]
+def storedRestrictionAfterRejection (sc : SrCase) (requestType : Option UeRequestType)
+    (requested : Option Nat) (acceptable : Bool) (stored : Option Nat) : Option Nat :=
+  if (sc = .p || sc = .q) && requestType.isSome && requested.isSome && !acceptable then none
+  else stored
 
-/-- In NB-S1 mode the MME checks the UE's multiple DRB support before setting up additional user
-plane radio bearers (cases a, b, c, m). -/
+/-- Cases p and q: the NAS signalling connection is released after completion. -/
+@[req "REQ-24301-5.6.1.4.2-025"]
+def releasesConnectionAfter (sc : SrCase) (requestType : Option UeRequestType)
+    (requested : Option Nat) (procedureCompleted : Bool) : Bool :=
+  (sc = .p || sc = .q) && requestType.isSome && requested.isSome && procedureCompleted
+
+/-- In NB-S1 mode the MME checks the multiple DRB support of the UE before setting up additional user
+plane radio bearers. -/
 @[req "REQ-24301-5.6.1.4.2-026"]
-def checksMultipleDrb (nbS1 : Bool) (sc : SrCase) : Bool :=
-  nbS1 && (sc == .a || sc == .b || sc == .c || sc == .m)
+def mmeChecksDrbSupport (nbS1 : Bool) (sc : SrCase) (needsSetUp ueMultipleDrb : Bool) :
+    Option Bool :=
+  if nbS1 && (sc = .a || sc = .b || sc = .c || sc = .m) && needsSetUp then some ueMultipleDrb
+  else none
 
-/-- EPS bearer context status handling in a CONTROL PLANE SERVICE REQUEST. -/
-@[req "REQ-24301-5.6.1.4.2-027" "REQ-24301-5.6.1.4.2-028" "REQ-24301-5.6.1.4.2-029"]
-def cpBearerStatusDeactivation (activeInNetwork activeInUe : List Nat) : List Nat :=
-  mmeLocalDeactivation activeInNetwork activeInUe
+/-- Cases a, b and c. -/
+def SrCase.abc (sc : SrCase) : Bool := sc = .a || sc = .b || sc = .c
+
+/-- EPS bearer context status in a CONTROL PLANE SERVICE REQUEST of cases a, b and c. -/
+@[req "REQ-24301-5.6.1.4.2-027"]
+def cpDeactivationFromStatus (sc : SrCase) (activeInNetwork : List Nat)
+    (status : Option (List Nat)) : List Nat :=
+  if sc.abc then mmeDeactivationFromStatus activeInNetwork status else []
+
+/-- A default bearer marked inactive in that IE. -/
+@[req "REQ-24301-5.6.1.4.2-028" "REQ-24301-5.6.1.4.2-029"]
+def cpReleasesPdnConnection (markedInactiveInCpRequest lastPdn emmRegWithoutPdn : Bool) : Bool :=
+  mmeReleasesPdnConnection markedInactiveInCpRequest lastPdn emmRegWithoutPdn
 
 /-- The SERVICE ACCEPT includes the MME's EPS bearer context status when the request had one,
 except when no EPS bearer context exists; the MME may also include it to synchronise. -/
@@ -389,11 +765,22 @@ except when no EPS bearer context exists; the MME may also include it to synchro
 def acceptIncludesBearerStatus (requestHadStatus noContextExists needsSync : Bool) : Bool :=
   (requestHadStatus && !noContextExists) || needsSync
 
-/-- T3448 is included when control plane congestion control is active and deleted when it is
-deactivated. -/
-@[req "REQ-24301-5.6.1.4.2-032" "REQ-24301-5.6.1.4.2-033"]
-def acceptT3448 (congestionControlActive : Bool) (backoff : Option Nat) : Option Nat :=
-  if congestionControlActive then backoff else none
+/-- T3448 goes in the SERVICE ACCEPT when the request had ESM DATA TRANSPORT and announced no further
+data, the UE supports the back-off timer and the MME activates congestion control. -/
+@[req "REQ-24301-5.6.1.4.2-032"]
+def cpIncludesT3448 (withEsmDataTransport noFurtherData ueSupportsBackoff decidesToActivate :
+    Bool) : Bool :=
+  withEsmDataTransport && noFurtherData && ueSupportsBackoff && decidesToActivate
+
+structure CcDeactivated where
+  storedBackoff : Option Nat
+  includesT3448 : Bool
+  deriving DecidableEq, Repr
+
+/-- Deactivating congestion control deletes the stored back-off time and leaves T3448 out. -/
+@[req "REQ-24301-5.6.1.4.2-033"]
+def onDeactivateCongestionControl (sendsAccept decidesToDeactivate : Bool) : Option CcDeactivated :=
+  if sendsAccept && decidesToDeactivate then some ⟨none, false⟩ else none
 
 /-- S&F satellite operation parameters may be included for a UE supporting S&F with the MME in S&F
 mode. Their content is `SfParams`. -/
@@ -401,70 +788,159 @@ mode. Their content is `SfParams`. -/
 def cpMayIncludeSf (ueSf mmeSfMode mmeIncludes : Bool) (p : SfParams) : Option SfParams :=
   mayIncludeSfParams ueSf mmeSfMode mmeIncludes p
 
-/-- The MME considers the procedure completed on sending SERVICE ACCEPT when a bearer status
-synchronisation is needed; otherwise when the message was integrity checked and the containers
-were forwarded. -/
-@[req "REQ-24301-5.6.1.4.2-040" "REQ-24301-5.6.1.4.2-041" "REQ-24301-5.6.1.4.2-042"]
-def mmeCpCompletes (statusOrSync sentAccept integrityOk : Bool) : Bool :=
-  if statusOrSync then sentAccept else integrityOk
+/-- With a bearer context status in the request or a needed synchronisation the MME is done when it
+sends SERVICE ACCEPT. -/
+@[req "REQ-24301-5.6.1.4.2-040"]
+def mmeCpCompletedOnAccept (sc : SrCase) (statusIncluded needsSync sendsAccept : Bool) : Bool :=
+  (sc = .a || sc = .b || sc = .c || sc = .m) && (statusIncluded || needsSync) && sendsAccept
 
-/-- On completion the MME forwards the ESM and NAS message containers. -/
+structure IdleCompletion where
+  acceptSentOrReleaseDecided : Bool
+  integrityOk : Bool
+  containersDeciphered : Bool
+  bearerSetupRequired : Bool
+  downlinkPending : Bool
+  deriving DecidableEq, Repr
+
+def IdleCompletion.holds (i : IdleCompletion) : Bool :=
+  i.acceptSentOrReleaseDecided && i.integrityOk && i.containersDeciphered &&
+    !i.bearerSetupRequired && !i.downlinkPending
+
+/-- Without them, sending SERVICE ACCEPT or deciding the release completes when the request passed
+integrity and deciphering, no bearer is needed and nothing is pending. -/
+@[req "REQ-24301-5.6.1.4.2-042"]
+def mmeCpCompletedIdle (statusIncluded needsSync : Bool) (i : IdleCompletion) : Bool :=
+  !statusIncluded && !needsSync && i.holds
+
+inductive Forwarded where
+  | toEsmLayer (contents : Nat)
+  | nasContainer (contents : Nat)
+  deriving DecidableEq, Repr
+
+/-- On completion the MME forwards the ESM and NAS message container contents. -/
 @[req "REQ-24301-5.6.1.4.2-043" "REQ-24301-5.6.1.4.2-044" "REQ-24301-5.6.1.4.2-045"]
-def mmeForwardsContainers (completed : Bool) (esm nas : Option Nat) : Option Nat × Option Nat :=
-  if completed then (esm, nas) else (none, none)
+def mmeForwardsContainers (completed : Bool) (esm nas : Option Nat) : List Forwarded :=
+  if completed then esm.toList.map .toEsmLayer ++ nas.toList.map .nasContainer else []
 
-/-- Cases a, b, c: the UE treats a SECURITY MODE COMMAND, a protected EMM message other than
-SERVICE REJECT or an EMM common procedure, a protected ESM message or the user plane radio bearer
-indication as successful completion. -/
+/-- What the UE receives while it waits. -/
+inductive UeEvent where
+  | securityModeCommand
+  | protectedEmm (serviceReject commonProcedure : Bool)
+  | protectedEsm
+  | userPlaneSetUp
+  deriving DecidableEq, Repr
+
+def UeEvent.completes : UeEvent → Bool
+  | .protectedEmm serviceReject commonProcedure => !serviceReject && !commonProcedure
+  | _ => true
+
+/-- Cases a, b and c: these receipts are successful completion. -/
 @[req "REQ-24301-5.6.1.4.2-046" "REQ-24301-5.6.1.4.2-047" "REQ-24301-5.6.1.4.2-048" "REQ-24301-5.6.1.4.2-049"]
-def cpUeCompletionEvent (securityModeCommand protectedEmm protectedEsm : Bool) : Bool :=
-  securityModeCommand || protectedEmm || protectedEsm
+def cpUeCompletionEvent (sc : SrCase) (e : UeEvent) : Bool := sc.abc && e.completes
 
+/-- The bearer set up indication completes: counter reset, T3417 stopped, EMM-REGISTERED. -/
 @[req "REQ-24301-5.6.1.4.2-050" "REQ-24301-5.6.1.4.2-051"]
-def cpUeCompletionByRadioBearer (bearerSetUp : Bool) : Option UeAfterService :=
-  if bearerSetUp then some completed else none
+def cpUeCompletionByRadioBearer (sc : SrCase) (bearerSetUp : Bool) : Option UeAfterService :=
+  if sc.abc && bearerSetUp then some completed else none
 
-/-- With the "active" flag the UE deactivates locally the bearer contexts without user plane
-radio bearer. -/
+/-- With the "active" flag the UE deactivates locally the contexts without user plane radio bearer,
+except for MUSIM release or rejection requests. -/
 @[req "REQ-24301-5.6.1.4.2-052"]
-def cpLocalDeactivation (activeFlag : Bool) (bearers : List (Nat × Bool)) : List Nat :=
-  if activeFlag then (bearers.filter (fun b => !b.2)).map (·.1) else []
+def cpLocalDeactivation (radioBearerRequested successful musimReleaseOrReject : Bool)
+    (bearers : List (Nat × Bool)) : List Nat :=
+  if radioBearerRequested && successful && !musimReleaseOrReject then
+    (bearers.filter (fun b => !b.2)).map (·.1)
+  else []
 
-/-- Case m: the radio bearer indication completes; a SERVICE ACCEPT completes without user plane
-bearers; the counter is reset, T3417 stopped, EMM-REGISTERED. -/
+/-- Case m: the bearer indication or a SERVICE ACCEPT completes. -/
 @[req "REQ-24301-5.6.1.4.2-053" "REQ-24301-5.6.1.4.2-054" "REQ-24301-5.6.1.4.2-055"]
-def cpCaseMCompletion (bearerSetUp acceptReceived : Bool) : Option UeAfterService :=
-  if bearerSetUp || acceptReceived then some completed else none
+def cpCaseMCompletion (sc : SrCase) (bearerSetUp acceptReceived : Bool) : Option UeAfterService :=
+  if sc = .m && (bearerSetUp || acceptReceived) then some completed else none
 
-/-- Case b: an RRC connection release also completes; for a, c and m it is an abnormal case. -/
+/-- Effect of the lower layer indication that the RRC connection is released. -/
+inductive RrcReleaseEffect where
+  | completes (after : UeAfterService)
+  | abnormalCaseItemB
+  deriving DecidableEq, Repr
+
+/-- Case b completes; cases a, c and m follow 5.6.1.6 item b. -/
 @[req "REQ-24301-5.6.1.4.2-056" "REQ-24301-5.6.1.4.2-057" "REQ-24301-5.6.1.4.2-058"]
-def cpRrcRelease (sc : SrCase) : Option Bool :=
-  if sc == .b then some true else if sc == .a || sc == .c || sc == .m then some false else none
+def cpRrcRelease (sc : SrCase) : Option RrcReleaseEffect :=
+  if sc = .b then some (.completes completed)
+  else if sc = .a || sc = .c || sc = .m then some .abnormalCaseItemB
+  else none
 
-/-- MUSIM release or paging rejection (p, q) and case o complete with SERVICE ACCEPT. -/
-@[req "REQ-24301-5.6.1.4.2-059" "REQ-24301-5.6.1.4.2-060" "REQ-24301-5.6.1.4.2-061"]
+structure PqCompleted where
+  after : UeAfterService
+  deactivated : List Nat
+  deriving DecidableEq, Repr
+
+/-- Cases p and q: SERVICE ACCEPT completes and no bearer context is deactivated. -/
+@[req "REQ-24301-5.6.1.4.2-059"]
+def cpPqCompletion (sc : SrCase) (requestType : Option UeRequestType) (acceptReceived : Bool) :
+    Option PqCompleted :=
+  if (sc = .p || sc = .q) && requestType.isSome && acceptReceived then some ⟨completed, []⟩
+  else none
+
+/-- Case o completes with SERVICE ACCEPT. -/
+@[req "REQ-24301-5.6.1.4.2-060" "REQ-24301-5.6.1.4.2-061"]
 def cpMusimCompletion (sc : SrCase) (accepted : Bool) : Option UeAfterService :=
   if accepted && (sc == .o || sc == .p || sc == .q) then some completed else none
 
-/-- T3449: started on SECURITY MODE COMMAND or radio bearer indication, stopped on a protected ESM
-or EMM message; a SERVICE ACCEPT outside the procedure with T3449 stopped is a protocol error. -/
+/-- T3449 bookkeeping. -/
 structure T3449State where
   running : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.6.1.4.2-062" "REQ-24301-5.6.1.4.2-063"]
+/-- Start on SECURITY MODE COMMAND or bearer indication, stop on a protected message. -/
 def t3449Update (running securityModeOrBearer protectedMessage : Bool) : Bool :=
   if protectedMessage then false else if securityModeOrBearer then true else running
 
-@[req "REQ-24301-5.6.1.4.2-064" "REQ-24301-5.6.1.4.2-065"]
-def serviceAcceptAction (inInitiated t3449Running : Bool) : Bool × Bool :=
-  (inInitiated || t3449Running, !(inInitiated || t3449Running))
+/-- Cases a, b and c: T3449 starts on SECURITY MODE COMMAND or the bearer indication and stops on a
+protected ESM message or EMM message outside common procedures. -/
+@[req "REQ-24301-5.6.1.4.2-062" "REQ-24301-5.6.1.4.2-063"]
+def cpT3449 (sc : SrCase) (running : Bool) (e : UeEvent) : Bool :=
+  if sc.abc then
+    match e with
+    | .securityModeCommand | .userPlaneSetUp => true
+    | .protectedEsm => false
+    | .protectedEmm _ commonProcedure => commonProcedure && running
+  else running
 
-/-- A SERVICE ACCEPT with an EPS bearer context status makes the UE deactivate locally the bearer
-contexts that the MME marks inactive, with the default bearer rules. -/
-@[req "REQ-24301-5.6.1.4.2-066" "REQ-24301-5.6.1.4.2-067" "REQ-24301-5.6.1.4.2-068"]
+structure AcceptHandling where
+  treated : Bool
+  t3449Running : Bool
+  returnsEmmStatus : Bool
+  deriving DecidableEq, Repr
+
+def acceptHandling (inInitiated t3449Running : Bool) : AcceptHandling :=
+  if !inInitiated && !t3449Running then ⟨false, false, true⟩ else ⟨true, false, false⟩
+
+/-- A SERVICE ACCEPT while T3449 runs or in EMM-SERVICE-REQUEST-INITIATED is treated and stops T3449;
+otherwise it is a protocol error answered with EMM STATUS. -/
+@[req "REQ-24301-5.6.1.4.2-064" "REQ-24301-5.6.1.4.2-065"]
+def cpOnServiceAccept (inInitiated t3449Running : Bool) : AcceptHandling :=
+  acceptHandling inInitiated t3449Running
+
+/-- Contexts active in the UE that the MME indicates as inactive. -/
 def ueDeactivationFromAccept (activeInUe activeInMme : List Nat) : List Nat :=
   activeInUe.filter (fun b => !activeInMme.contains b)
+
+/-- A treated SERVICE ACCEPT with an EPS bearer context status. -/
+@[req "REQ-24301-5.6.1.4.2-066"]
+def cpUeDeactivationFromAccept (sc : SrCase) (treated : Bool) (activeInUe : List Nat)
+    (status : Option (List Nat)) : List Nat :=
+  match status with
+  | some activeInMme =>
+    if sc.abc && treated then ueDeactivationFromAccept activeInUe activeInMme else []
+  | none => []
+
+/-- A default bearer marked inactive in the SERVICE ACCEPT makes the UE deactivate the whole PDN
+connection. -/
+@[req "REQ-24301-5.6.1.4.2-067" "REQ-24301-5.6.1.4.2-068"]
+def ueReleasesPdnConnection (defaultMarkedInactive lastPdn emmRegWithoutPdnSupported : Bool) :
+    Bool :=
+  defaultMarkedInactive && (!lastPdn || emmRegWithoutPdnSupported)
 
 /-- T3448 after a SERVICE ACCEPT: the timer value it runs with, and whether the transport of user
 data via the control plane counts as successful. -/
@@ -481,7 +957,16 @@ def ueT3448FromAccept (running received : Option Nat) (deactivated cpCiot : Bool
     transportSuccessful :=
       received.any fun v => !(cpCiot && (v == 0 || deactivated)) }
 
-@[req "REQ-24301-5.6.1.4.2-073" "REQ-24301-5.6.1.4.2-074"]
+/-- A CP CIoT UE proceeds as if a zero or deactivated T3448 value were absent. -/
+@[req "REQ-24301-5.6.1.4.2-073"]
+def ueT3448Effective (usingCpCiot : Bool) (received : Option Nat) (deactivated : Bool) :
+    Option Nat :=
+  match received with
+  | some v => if usingCpCiot && (v == 0 || deactivated) then none else some v
+  | none => none
+
+/-- An idle mode request answered without a T3448 value stops a running T3448. -/
+@[req "REQ-24301-5.6.1.4.2-074"]
 def t3448StopsWhenAbsent (idleControlPlaneRequest absent running : Bool) : Bool :=
   idleControlPlaneRequest && absent && running
 
@@ -500,52 +985,149 @@ def cpSfWaitTime (s : SfUeTimers) (wait : Option Nat) : SfUeTimers := ueSfWaitTi
 
 /-! ### Completion for a UE with overhead reduction (5.6.1.4.3) -/
 
+inductive TransportOption where
+  | sendNasSignalling
+  | releaseConnection
+  | sendServiceAccept
+  deriving DecidableEq, Repr
+
+structure TransportState where
+  downlinkSignallingPending : Bool := false
+  dataContainerHasUserData : Bool := false
+  noFurtherData : Bool := false
+  additionalDownlinkPending : Bool := false
+  securityModeControlInitiated : Bool := false
+  acceptSentForSync : Bool := false
+  otherActionInitiated : Bool := false
+  deriving DecidableEq, Repr
+
+/-- What the MME may do after EMM TRANSPORT. -/
 @[req "REQ-24301-5.6.1.4.3-005" "REQ-24301-5.6.1.4.3-006" "REQ-24301-5.6.1.4.3-007"]
-def mmeTransportActions (signallingPending releaseByDdx noOtherAction : Bool) : Bool :=
-  signallingPending || releaseByDdx || noOtherAction
+def transportMmeMay (sc : SrCase) (received : SrMessage) (commonProceduresDone : Bool)
+    (st : TransportState) (action : TransportOption) : Bool :=
+  sc.abc && received = .emmTransport && commonProceduresDone &&
+    match action with
+    | .sendNasSignalling => st.downlinkSignallingPending
+    | .releaseConnection =>
+      st.dataContainerHasUserData && st.noFurtherData && !st.additionalDownlinkPending
+    | .sendServiceAccept =>
+      !st.securityModeControlInitiated && !st.acceptSentForSync && !st.otherActionInitiated
 
-@[req "REQ-24301-5.6.1.4.3-008" "REQ-24301-5.6.1.4.3-009" "REQ-24301-5.6.1.4.3-010"]
-def transportPagingAndDrb (_storedRestriction : Option Nat) (nbS1 needsBearerSetup needsSync : Bool) :
-    Option Nat × Bool × Bool :=
-  (none, nbS1 && needsBearerSetup, needsSync)
+/-- The MME deletes a stored paging restriction. -/
+@[req "REQ-24301-5.6.1.4.3-008"]
+def transportStoredRestriction (received : SrMessage) (stored : Option Nat) : Option Nat :=
+  if received = .emmTransport then none else stored
 
-@[req "REQ-24301-5.6.1.4.3-011" "REQ-24301-5.6.1.4.3-012"]
-def transportT3448 (congestionControlActive : Bool) (backoff : Option Nat) : Option Nat :=
-  acceptT3448 congestionControlActive backoff
+/-- In NB-S1 mode the MME checks the multiple DRB support before setting up user plane radio bearers. -/
+@[req "REQ-24301-5.6.1.4.3-009"]
+def transportChecksDrbSupport (nbS1 needsSetUp ueMultipleDrb : Bool) : Option Bool :=
+  if nbS1 && needsSetUp then some ueMultipleDrb else none
+
+/-- A needed synchronisation puts the EPS bearer context status in SERVICE ACCEPT. -/
+@[req "REQ-24301-5.6.1.4.3-010"]
+def transportAcceptStatus (needsSync : Bool) (activeInMme : List Nat) : Option (List Nat) :=
+  if needsSync then some activeInMme else none
+
+/-- T3448 goes in the SERVICE ACCEPT under these four conditions. -/
+@[req "REQ-24301-5.6.1.4.3-011"]
+def transportIncludesT3448 (uponEmmTransport noFurtherData ueSupportsBackoff
+    decidesToActivate : Bool) : Bool :=
+  uponEmmTransport && noFurtherData && ueSupportsBackoff && decidesToActivate
+
+/-- Deactivating congestion control with a SERVICE ACCEPT. -/
+@[req "REQ-24301-5.6.1.4.3-012"]
+def transportDeactivateCongestionControl (sendsAccept decidesToDeactivate : Bool) :
+    Option CcDeactivated :=
+  onDeactivateCongestionControl sendsAccept decidesToDeactivate
 
 @[req "REQ-24301-5.6.1.4.3-013" "REQ-24301-5.6.1.4.3-014" "REQ-24301-5.6.1.4.3-015" "REQ-24301-5.6.1.4.3-016"]
 def transportMayIncludeSf (ueSf mmeSfMode mmeIncludes : Bool) (p : SfParams) : Option SfParams :=
   mayIncludeSfParams ueSf mmeSfMode mmeIncludes p
 
-@[req "REQ-24301-5.6.1.4.3-019" "REQ-24301-5.6.1.4.3-020" "REQ-24301-5.6.1.4.3-021" "REQ-24301-5.6.1.4.3-022"]
+@[req "REQ-24301-5.6.1.4.3-019"]
 def mmeTransportCompletes (needsSync sentAccept integrityAndDeciphered : Bool) : Bool :=
   if needsSync then sentAccept else integrityAndDeciphered
 
-/-- The UE treats the same events as successful completion; for case b an RRC release also, for
-a and c it is an abnormal case. -/
-@[req "REQ-24301-5.6.1.4.3-023" "REQ-24301-5.6.1.4.3-024" "REQ-24301-5.6.1.4.3-025" "REQ-24301-5.6.1.4.3-026"]
-def transportUeCompletionEvent (securityModeCommand protectedEmm protectedEsm bearerSetUp : Bool) : Bool :=
-  securityModeCommand || protectedEmm || protectedEsm || bearerSetUp
+/-- Without a synchronisation, sending SERVICE ACCEPT or deciding the release completes under the
+same conditions as for CONTROL PLANE SERVICE REQUEST. -/
+@[req "REQ-24301-5.6.1.4.3-021"]
+def mmeTransportCompletedIdle (needsSync : Bool) (i : IdleCompletion) : Bool :=
+  !needsSync && i.holds
 
-@[req "REQ-24301-5.6.1.4.3-027" "REQ-24301-5.6.1.4.3-028" "REQ-24301-5.6.1.4.3-029" "REQ-24301-5.6.1.4.3-030"]
+inductive Destination where
+  | esmLayer
+  | smsEntity
+  | locationServices
+  deriving DecidableEq, Repr
+
+/-- On completion the contents of the Data container go to the ESM layer, the SMS entity or the
+location services application. -/
+@[req "REQ-24301-5.6.1.4.3-022"]
+def mmeTransportForwards (completed : Bool) (c : DataContainer) : Option (Destination × Nat) :=
+  if completed then
+    some (match c.dataType with
+      | .controlPlaneUserData => (.esmLayer, c.payload)
+      | .sms => (.smsEntity, c.payload)
+      | .locationServices => (.locationServices, c.payload))
+  else none
+
+/-- These receipts are successful completion. -/
+@[req "REQ-24301-5.6.1.4.3-023" "REQ-24301-5.6.1.4.3-024" "REQ-24301-5.6.1.4.3-025" "REQ-24301-5.6.1.4.3-026"]
+def transportUeCompletionEvent (e : UeEvent) : Bool := e.completes
+
+/-- The bearer set up indication is one of them. -/
+@[req "REQ-24301-5.6.1.4.3-027"]
+def transportCompletesOnBearerSetUp (e : UeEvent) : Bool := e = .userPlaneSetUp && e.completes
+
+/-- Case b: an RRC release also completes. -/
+@[req "REQ-24301-5.6.1.4.3-028"]
 def transportUeCompletion (sc : SrCase) (rrcReleased : Bool) : Option UeAfterService :=
   if rrcReleased && sc == .b then some completed else none
 
-@[req "REQ-24301-5.6.1.4.3-031" "REQ-24301-5.6.1.4.3-032" "REQ-24301-5.6.1.4.3-033" "REQ-24301-5.6.1.4.3-034"]
+/-- Cases a and c: an RRC release follows 5.6.1.6 item b. -/
+@[req "REQ-24301-5.6.1.4.3-029"]
+def transportRrcReleaseAbnormal (sc : SrCase) : Option RrcReleaseEffect :=
+  if sc = .a || sc = .c then some .abnormalCaseItemB else none
+
+/-- Cases a, b and c after success: counter reset, T3417 stopped, EMM-REGISTERED. -/
+@[req "REQ-24301-5.6.1.4.3-030"]
+def transportAfterSuccess (sc : SrCase) (successful : Bool) : Option UeAfterService :=
+  if sc.abc && successful then some completed else none
+
+@[req "REQ-24301-5.6.1.4.3-031" "REQ-24301-5.6.1.4.3-032"]
 def transportT3449 (running securityModeOrBearer protectedMessage : Bool) : Bool :=
   t3449Update running securityModeOrBearer protectedMessage
 
-@[req "REQ-24301-5.6.1.4.3-035" "REQ-24301-5.6.1.4.3-036" "REQ-24301-5.6.1.4.3-037"]
-def transportUeDeactivation (activeInUe activeInMme : List Nat) : List Nat :=
-  ueDeactivationFromAccept activeInUe activeInMme
+/-- A SERVICE ACCEPT is treated and stops T3449, or is a protocol error. -/
+@[req "REQ-24301-5.6.1.4.3-033" "REQ-24301-5.6.1.4.3-034"]
+def transportOnServiceAccept (inInitiated t3449Running : Bool) : AcceptHandling :=
+  acceptHandling inInitiated t3449Running
 
-@[req "REQ-24301-5.6.1.4.3-042" "REQ-24301-5.6.1.4.3-043"]
-def transportT3448Abnormal (received : Option Nat) (deactivated : Bool) (idleTransportRequest running : Bool) :
-    Option Nat × Bool :=
-  (match received with
-   | some v => if v == 0 || deactivated then none else some v
-   | none => none,
-   idleTransportRequest && received.isNone && running)
+/-- A treated SERVICE ACCEPT with an EPS bearer context status. -/
+@[req "REQ-24301-5.6.1.4.3-035"]
+def transportDeactivationFromAccept (treated : Bool) (activeInUe : List Nat)
+    (status : Option (List Nat)) : List Nat :=
+  match status with
+  | some activeInMme =>
+    if treated then ueDeactivationFromAccept activeInUe activeInMme else []
+  | none => []
+
+/-- A default bearer marked inactive in that IE. -/
+@[req "REQ-24301-5.6.1.4.3-036" "REQ-24301-5.6.1.4.3-037"]
+def transportReleasesPdnConnection (defaultMarkedInactive lastPdn emmRegWithoutPdn : Bool) :
+    Bool :=
+  ueReleasesPdnConnection defaultMarkedInactive lastPdn emmRegWithoutPdn
+
+/-- A zero or deactivated T3448 value is treated as absent. -/
+@[req "REQ-24301-5.6.1.4.3-042"]
+def transportT3448Effective (received : Option Nat) (deactivated : Bool) : Option Nat :=
+  ueT3448Effective true received deactivated
+
+/-- An idle mode EMM TRANSPORT answered without a T3448 value stops a running T3448. -/
+@[req "REQ-24301-5.6.1.4.3-043"]
+def transportT3448StopsWhenAbsent (idleTransportRequest : Bool) (effective : Option Nat)
+    (running : Bool) : Bool :=
+  idleTransportRequest && effective.isNone && running
 
 @[req "REQ-24301-5.6.1.4.3-044" "REQ-24301-5.6.1.4.3-045" "REQ-24301-5.6.1.4.3-046" "REQ-24301-5.6.1.4.3-047"]
 def transportForbiddenTaiReport (fromSatellite : Bool) (tais : List Nat)
