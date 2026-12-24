@@ -6241,3 +6241,5 @@ link	23502-56b5962a-a2a0e5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-089	FiveGLean.TS23502.
 link	23502-56b5962a-a2a0e5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-090	FiveGLean.TS23502.pduEstN1AlwaysOnGranted	0b18bca9c3ad1693	6a64ca3d0ba654db	cc8ccff003d0229b	else if smfForces then some true
 link	23502-56b5962a-a2a0e5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-091	FiveGLean.TS23502.pduEstN1HeaderComp	8dc2347cb578c00d	43c55f5077172100	5c8abb1ec361ac13	let hcOut := if cpCiot && supported then hcCfg else none
 link	23502-56b5962a-a2a0e5.a.k.f.c	hollow	REQ-23502-4.3.2.2.1-092	FiveGLean.TS23502.pduEstSmfHcContext	44970c4edb3478df	3fccba9a774e086b	dade80d36e1e0487	Only the establishment is stated: "may acknowledge the Header Compression context parameters" is dropped.
+link	23502-56b5962a-a2a0e5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-095	FiveGLean.TS23502.pduEstSmfN1AcceptSdrc	ab5fd351557e3135	ce2c16228d95e359	292e16c79e00a483	smallDataRateControlStatus := if configured.isSome then statusFromAmf else none
+link	23502-56b5962a-a2a0e5.a.k.f.c	ok	REQ-23502-4.3.2.2.1-096	FiveGLean.TS23502.pduEstSmfN1Accept	edfa3de7f2b0a1d4	a21cf2a7bc851609	60767eab83658283	servingPlmnRateControl := servingPlmnRateControl
