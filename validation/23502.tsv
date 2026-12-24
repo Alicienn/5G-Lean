@@ -3399,3 +3399,5 @@ link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-004	FiveGLean.TS23502.Annexe
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-005	FiveGLean.TS23502.Annexes.N6Signalling	7b0acf8afcfefdee	72d50cf63ef56df4	6fccd43346dc02ee	only a type
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-006	FiveGLean.TS23502.Annexes.N6Signalling	920b726ea91e5702	72d50cf63ef56df4	6fccd43346dc02ee	only a type
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-007	FiveGLean.TS23502.Annexes.forwardedMode	adfbb7ad94e65466	9194aecedf7af02f	d3ddf78b4d86c2ab	the security negotiation is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.1-003	FiveGLean.TS23502.ISmf.addPsas	b0a51e9a165965f1	504549aebadcb902	f8b4dfbd49ef1487	an anchor with neither a DNAI nor an IPv6 prefix is accepted
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.9.3-002	FiveGLean.TS23502.ISmf.changePsas	1d4a6ac9aad3bb88	bc4869ca8228998f	c01b1bbd3f94d723	(o.psas.filter fun p => !gone.contains p.psa) ++ new
