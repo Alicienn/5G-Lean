@@ -256,7 +256,7 @@ theorem point_to_multipoint_from_network :
 @[req "REQ-38331-6.2.1-010"]
 theorem ul_dcch_from_ue : routeOf .ulDcch = ⟨.ue, .dcch, none⟩ := rfl
 
-@[req "REQ-38331-6.6.1-001" "REQ-38331-6.6.1-002"]
+@[req "REQ-38331-6.6.1-001"]
 theorem sidelink_from_ue :
     routeOf .sbcchSlBch = ⟨.ue, .sbcch, some .slBch⟩ ∧ routeOf .scch = ⟨.ue, .scch, none⟩ :=
   ⟨rfl, rfl⟩

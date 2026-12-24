@@ -184,3 +184,9 @@ each other's declarations). They are now on the right ones.
 |---|---|
 | 5.3.13.8-001, 5.3.13.8-004, 5.3.13.12-001 | lead-ins |
 | 5.3.13.3-017 | tells the UE to perform cell reselection; the model takes the reselection as an input |
+
+## Removed by a counter-check of clause 6.6.1
+
+| Sentences | Why |
+|---|---|
+| 6.6.1-002 | the `SCCH-Message` class goes from a UE to a UE, for unicast; a `Route` holds the sender and the logical channel only, so neither the receiving UE nor the restriction to unicast is stated |

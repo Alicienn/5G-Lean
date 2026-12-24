@@ -7825,3 +7825,35 @@ link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-470	FiveGLean.TS38331.Field.
 link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-077	FiveGLean.TS38331.FieldSched.Type1.Valid	aef707c6f758144a	e7fdb46da54e24ec	3bfb77d05fce9307	g.allocation != .dynamicSwitch
 batch	38331-dadf9007-addb2b.k.f.c	aud-dadf9007	2026-12-24
 link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-080	FiveGLean.TS38331.FieldSched.Type1.Valid	b9b096c061dc76cd	e7fdb46da54e24ec	3bfb77d05fce9307	g.uci == .semiStatic
+check	38331-dadf9007-461015.k.f.c	aud-288bc1d6	2026-12-24	27f48e2afd1fb9e9
+shown	38331-dadf9007-461015.k.f.c	aud-288bc1d6
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-004	FiveGLean.TS38331.ErrHandling.received	15653ca5147c1eaf	e70f69370f7485c7	52a79c954f4289af	if nestedHandlingApplies channel then some (clean message) else none
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-467	FiveGLean.TS38331.Field.JointTable.entry_per_cell	689f0846232b6f40	64eba01895e7c2ed	15b99400a19e46ab	row.length = t.cells.length ∧ t.meaning row t.cells[i] bwp applicable = (row[i]?).bind (applicable t.cells[i] bwp)
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-020	FiveGLean.TS38331.InterNodeInclusion.from_eutran	85f232eb1359ea12	624185fd332fb39b	a5cd17ba22af3e43	handover .eutran capabilityId .eutra = .optional
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-006	FiveGLean.TS38331.InterNode.emptyEntryList	b2b94e281379705e	2053a02928b28ab0	e983b8df606c150f	if available.isEmpty then some [none] else none
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.1-003	FiveGLean.TS38331.ErrHandling.comprehends	71d0533dc7c6b4eb	1a18627914bc2115	b210cd1b273dd237	s.known.contains v || (s.spare.contains v && s.spareWithBehaviour.contains v)
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.1-005	FiveGLean.TS38331.ErrHandling.comprehendsField	c2da578af8e97189	b66a8c649ac4dba5	b7aca164c0e0221b	!spareOrReserved || behaviourGiven
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-D-001	FiveGLean.TS38331.InterNode.comprehends	0c550eb98e02c283	f8ef2fa5589d41eb	7b845bf3002806b7	decide (p.release ≤ u.release)
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.5-002	FiveGLean.TS38331.ErrHandling.withoutNotComprehended	54e5db32b568aab9	a8cee781f2951926	8359e5e34da8495b	fields.filter comprehended
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.2.1-006	FiveGLean.TS38331.Framework.point_to_multipoint_from_network	dbf0d1d612326ab0	f35e6bba7fa356f9	6f2dd19c413de8b7	routeOf .multicastMcch = ⟨.network, .multicastMcch, none⟩
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.2.1-004	FiveGLean.TS38331.Framework.routeOf	25ff43a880c7fd35	cd7e65903e3de3a6	fc9aecfb435c0deb	| .dlDcch => ⟨.network, .dcch, none⟩
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-016	FiveGLean.TS38331.InterNodeInclusion.handover	85f232eb1359ea12	e5a1ac8659006225	d6f5ddb302d0016f	| .eutra => .optional
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-015	FiveGLean.TS38331.InterNodeInclusion.handover	ba0589e525f20e5b	e5a1ac8659006225	d6f5ddb302d0016f	| .nr => if capabilityId then .optional else .included
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-003	FiveGLean.TS38331.InterNode.informedSelection	bfb08af7bc507ec4	e09e0dceb16df778	f0386c936e525b1b	if old = new then none else some new
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-027	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .eutraNr, .mrdc => needed
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.2.1-002	FiveGLean.TS38331.Framework.routeOf	e35c7f5bcd97ad8e	cd7e65903e3de3a6	fc9aecfb435c0deb	| .bcchDlSch => ⟨.network, .bcch, some .dlSch⟩
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.2.1-010	FiveGLean.TS38331.Framework.ul_dcch_from_ue	83c8b2e7647d9b9b	ecbc70ab061624f1	3d7763f970434c83	theorem ul_dcch_from_ue : routeOf .ulDcch = ⟨.ue, .dcch, none⟩
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.3-003	FiveGLean.TS38331.InterNode.snChangeContentValid	1daca11bc368bb06	da3e52bf5e478cef	7c6437dbb00fb05b	current.all fun f => sent.contains f || statedOtherwise.contains f.name
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-7.1.1-002	FiveGLean.TS38331.Framework.mayApplyNoScg	3dc15fccf62711fa	119e0fcc917a67a1	a6dbd3e2a5460aaf	t348Expired && cellsToRelease.contains pscellIndex
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-4.2.1-001	FiveGLean.TS38331.Framework.ueSpecificDrxFrom	714ef1e5d9fc1c40	3af5cc03805228eb	f6729f6f3e5a3f87	| .idle => [.upper]
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.1.2-010	FiveGLean.TS38331.Framework.conditionAbsent	cbb2aa38664035c9	13e1badc49f2111d	08809cc868914f87	| some .r => none | _ => held
+probe	38331-dadf9007-461015.k.f.c	hollow	REQ-38331-6.6.1-002	FiveGLean.TS38331.Framework.sidelink_from_ue	371fdb292f13a2ac	023d603e08c7a825	aafcb7e66c39f5af	The sentence defines SCCH-Message as PC5-RRC messages from the UE to the UE for unicast of NR sidelink communication; Route holds only the sender and the logical channel, so neither the receiving UE n
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-8.2-001	FiveGLean.TS38331.Framework.lowerLayerOf	479f37407d388b57	8c18673e1b1d5859	cb3eb3b4051c3707	| .dcch => some .pdcp | .pcch | .bcch | .ccch | .ccch1 => some .rlc
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-8.2-002	FiveGLean.TS38331.Framework.toSdu	51c2a00c3c06ab34	bece5f013b432706	f21f769f38ce4deb	ASN1.bitsToOctets pdu
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-010	FiveGLean.TS38331.InterNode.mayIgnore	0c0c25710bfc7592	b34f66f623f4324d	cee87c6d8b06efaf	| .numberOfRxERedCap => p.oneRxERedCapPerBand || p.twoRxERedCapPerBand
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-021	FiveGLean.TS38331.InterNodeInclusion.from_eutran	85f232eb1359ea12	624185fd332fb39b	a5cd17ba22af3e43	handover .eutran capabilityId .mrdc = .optional
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.2-028	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .nrEutra, .eutra => needed
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-D-005	FiveGLean.TS38331.InterNode.assumedFeatureRelease	2bac39bb85c10771	2510a53d281a79a0	86e121548fb548c3	if modified then indicated else early
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.2.1-005	FiveGLean.TS38331.Framework.point_to_multipoint_from_network	8cf83f829e180d18	f35e6bba7fa356f9	6f2dd19c413de8b7	routeOf .mcch = ⟨.network, .mcch, none⟩
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.2.1-001	FiveGLean.TS38331.Framework.routeOf	085c7e53fe467132	cd7e65903e3de3a6	fc9aecfb435c0deb	| .bcchBch => ⟨.network, .bcch, some .bch⟩
+probe	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-007	FiveGLean.TS38331.ErrHandling.withExtension	0b6545e33fb67864	6e2c24b866ea0ff3	1b1f2ffa5a850823	.seq (base ++ extension)
