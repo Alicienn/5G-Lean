@@ -5968,3 +5968,9 @@ link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-059	FiveGLean.TS38321.msg3Re
 link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-060	FiveGLean.TS38321.msg3RepApplicable	4e624b210a59f983	1a47b4f3f760ea96	ea00d1ad0816c25b	|| f.msg3Only
 link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-061	FiveGLean.TS38321.msg1RepDecision	9481dec20332b3de	c9c3c2b96b045241	7abbdc3aca8f2bef	f.ltmCeCfra && f.ltmCeRepNum != 0
 link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-062	FiveGLean.TS38321.msg1RepDecision	3c739d2e58150fe2	c9c3c2b96b045241	7abbdc3aca8f2bef	f.cfraProvided && f.dedicatedRepNum.isSome
+link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-091	FiveGLean.TS38321.adaptOccasionsApplicable	f640d9ba9dcf29cf	ebb11c29d6285d15	82e90beee421920f	if excluded then false
+link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-092	FiveGLean.TS38321.adaptOccasionsApplicable	574db0a51a707483	ebb11c29d6285d15	82e90beee421920f	else if msg1RepApplicable then !setWithMsg1Rep
+link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-093	FiveGLean.TS38321.adaptOccasionsApplicable	227b8297b1103177	ebb11c29d6285d15	82e90beee421920f	else true
+link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-095	FiveGLean.TS38321.RaSet.availableDeviceFeatures	67ca9764e1469535	984cb58c9050cfbd	35af84adf9f1d137	(!s.eRedCap || c.eRedCap)
+link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-096	FiveGLean.TS38321.RaSet.availableDeviceFeatures	4be21ef121156ef4	984cb58c9050cfbd	35af84adf9f1d137	(!s.redCap || c.redCap)
+link	38321-a8da6e26-9d73eb.k.f.c	ok	REQ-38321-5.1.1-097	FiveGLean.TS38321.RaSet.availableDeviceFeatures	9c1d32e6662c2914	984cb58c9050cfbd	35af84adf9f1d137	(!s.smallData || c.sdt)
