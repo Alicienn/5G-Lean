@@ -127,7 +127,7 @@ def raStop : SrRaStopFacts := { raOngoing := true, srWithoutValidPucch := true }
 #guard !mayStopRaForBsr
   { raStop with ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true, raOngoing := false }
 #guard mayStopRandomAccessFor .slCsi { raStop with slGrantFitsCsiCe := true }
-#guard mayStopRandomAccessFor .posGapRequest { posGapCeCancelled := true }
+#guard mayStopRandomAccessFor .posGapRequest { raStop with posGapCeCancelled := true }
 -- Cancellation stops the procedure.
 #guard (sr.run sr.init [.input .trigger, .input .cancel, occ]).2 == []
 
@@ -175,22 +175,22 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
   == [.triggerSr]
 -- With resources that accommodate the CE: a Short BSR, no SR.
 #guard (bsr.run bsr.init [.input (.setData 1 100), .input (.evaluate true true false true)]).2
-  == [.generate .short]
+  == [.instructMultiplexingAssembly .short]
 -- Higher-priority data while lower-priority data is buffered: another regular BSR;
 -- lower-priority data arriving afterwards does not trigger one.
-#guard ((bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr,
+#guard ((bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsrTransmitted,
     .input (.setData 2 5)]).1.st.regular == true)
-#guard ((bsr.run bsr.init [.input (.setData 2 100), .input .pduWithBsr,
+#guard ((bsr.run bsr.init [.input (.setData 2 100), .input .pduWithBsrTransmitted,
     .input (.setData 1 5)]).1.st.regular == false)
 -- Data on a channel outside any LCG never triggers a BSR.
 #guard ((bsr.run bsr.init [.input (.setData 3 100)]).1.st.regular == false)
 -- A BSR in a MAC PDU cancels the triggers and the SR.
-#guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr]).2 == [.cancelSr]
+#guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsrTransmitted]).2 == [.cancelSr]
 -- A BSR triggered after the assembly of that PDU stays triggered.
 #guard ((bsr.run bsr.init [.input (.setData 1 100),
-    .input (.pduWithBsr .short true { regular := true })]).1.st.regular == true)
+    .input (.pduWithBsrTransmitted .short true { regular := true })]).1.st.regular == true)
 -- retxBSR-Timer expiry with data buffered triggers a regular BSR (20 ticks).
-#guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsr, .input (.newDataGrant)]
+#guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsrTransmitted, .input (.newDataGrant)]
     ++ List.replicate 20 .tick)).1.st.regular == true)
 
 /-! ## Pre-emptive BSR, TAR, DSR -/
@@ -543,19 +543,19 @@ def hRun2 := harq.run harq.init [.input (.grant hNew false), .input (.transmitte
 
 -- F11: a Padding BSR is generated from the padding bits of the MAC PDU.
 def padRun (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input (.setData 2 100),
-  .input .pduWithBsr, .input (.padding p), .input (.evaluate true false false true)]
-#guard (padRun 24).2 == [.cancelSr, .generate .longTruncated]
-#guard (padRun 16).2 == [.cancelSr, .generate .shortTruncated]
-#guard (padRun 48).2 == [.cancelSr, .generate .long]
+  .input .pduWithBsrTransmitted, .input (.padding p), .input (.evaluate true false false true)]
+#guard (padRun 24).2 == [.cancelSr, .instructMultiplexingAssembly .longTruncated]
+#guard (padRun 16).2 == [.cancelSr, .instructMultiplexingAssembly .shortTruncated]
+#guard (padRun 48).2 == [.cancelSr, .instructMultiplexingAssembly .long]
 #guard (padRun 8).2 == [.cancelSr]
-def padRun1 (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr,
+def padRun1 (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsrTransmitted,
   .input (.padding p), .input (.evaluate true false false true)]
-#guard (padRun1 16).2 == [.cancelSr, .generate .short]
+#guard (padRun1 16).2 == [.cancelSr, .instructMultiplexingAssembly .short]
 -- Periodic BSR timer is not restarted for a truncated BSR but retxBSR-Timer is.
 #guard ((padRun 24).1.timers.remaining .retx == some 20) && ((padRun 24).1.timers.remaining .periodic == none)
 -- A regular BSR has precedence over the padding BSR.
 #guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.padding 100),
-  .input (.evaluate true true false true)]).2 == [.generate .short])
+  .input (.evaluate true true false true)]).2 == [.instructMultiplexingAssembly .short])
 
 -- F12: a Regular BSR triggered by retxBSR-Timer expiry handles logicalChannelSR-DelayTimer.
 def bsrChsD : List BsrLch :=
@@ -563,11 +563,11 @@ def bsrChsD : List BsrLch :=
    { id := 2, priority := 2, lcg := some 2 }]
 def bsrCfgD : BsrConfig := { retxTicks := 2, srDelayTicks := some 7 }
 def bsrD := (BsrMachine bsrCfgD bsrChsD).toMachine .canonical
-#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsr, .input .newDataGrant,
+#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsrTransmitted, .input .newDataGrant,
   .tick, .tick]).1.timers.remaining .srDelay == some 7)
 -- ... with a channel without the delay timer applied, the running timer is stopped.
-#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsr, .input (.setData 2 100),
-  .input .pduWithBsr, .input .newDataGrant, .input (.setData 1 0),
+#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsrTransmitted, .input (.setData 2 100),
+  .input .pduWithBsrTransmitted, .input .newDataGrant, .input (.setData 1 0),
   .tick, .tick]).1.timers.remaining .srDelay == none)
 
 -- F13: cancelling all triggered BSRs when the grant fits all data but not the BSR CE is a choice.

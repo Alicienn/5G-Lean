@@ -182,7 +182,6 @@ def phrPathlossTriggers (c : PhrConfig) (prohibitRunning : Bool) (rs : List PhrP
 
 /-- The first UL resource for a new transmission since the last MAC reset starts
 `phr-PeriodicTimer`. -/
-@[req "REQ-38321-5.4.6-004"]
 def phrFirstResourceCmds (c : PhrConfig) (seenFirstResource : Bool) : List (TimerCmd PhrTimer) :=
   if seenFirstResource then []
   else match c.periodicTicks with | some v => [.start .periodic v] | none => []
@@ -278,6 +277,7 @@ theorem generate_restarts_prohibit (c : PhrConfig) (ctx : TCtx PhrTimer) (s : Ph
 
 /-- The first uplink resource for a new transmission since the MAC reset starts
 `phr-PeriodicTimer`. -/
+@[req "REQ-38321-5.4.6-004"]
 theorem first_resource_starts_periodic (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
     (acc mp mt : Bool) (v : Nat) (hv : c.periodicTicks = some v)
     (h : s.seenFirstResource = false) :
