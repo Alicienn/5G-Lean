@@ -2986,7 +2986,9 @@ def checkOriginatingNetworkId (o : OriginatingNetworkId)
   | none, true => ["config-derived Originating-Network-Id requires srcinfo"]
   | some si, true =>
     let eFqdn := match entityFqdn with
-      | some f => if si.srcFqdn == f then [] else ["srcfqdn must match inserting SCP/SEPP FQDN"]
+      | some f =>
+        if toLowerAscii si.srcFqdn == toLowerAscii f then []
+        else ["srcfqdn must match inserting SCP/SEPP FQDN"]
       | none => []
     let eValid := if isValidSrcFqdn si.srcFqdn then [] else ["invalid srcfqdn syntax"]
     eFqdn ++ eValid
@@ -3367,15 +3369,15 @@ def checkNfPeerInfoDest (pi : NfPeerInfo) : List String :=
 
 /-- Check `dstfqdn` and `srcfqdn` message-direction constraints. -/
 @[req "REQ-29500-5.2.3.2.21-007" "REQ-29500-5.2.3.2.21-008"]
-def checkNfPeerInfoFqdn (pi : NfPeerInfo) (isRequest destInstKnown reqHadDstFqdn : Bool) :
-    List String :=
+def checkNfPeerInfoFqdn (pi : NfPeerInfo) (isRequest destInstKnown reqHadDstFqdn : Bool)
+    (originatedByNf : Bool := true) : List String :=
   let eDstFqdn :=
     if pi.has .dstfqdn && (!isRequest || destInstKnown) then
       ["dstfqdn only allowed in requests when destination NF instance ID is unknown"]
     else []
   let eSrcFqdn :=
-    if pi.has .srcfqdn && (isRequest || !reqHadDstFqdn) then
-      ["srcfqdn only allowed in responses answering a request with dstfqdn"]
+    if pi.has .srcfqdn && (isRequest || !reqHadDstFqdn || !originatedByNf) then
+      ["srcfqdn only allowed in NF responses answering a request with dstfqdn"]
     else []
   eDstFqdn ++ eSrcFqdn
 
@@ -3386,10 +3388,11 @@ def checkNfPeerInfo (pi : NfPeerInfo)
     (senderIsScp : Bool := false)
     (senderIsSepp : Bool := false)
     (destInstKnown : Bool := true)
-    (reqHadDstFqdn : Bool := false) : List String :=
+    (reqHadDstFqdn : Bool := false)
+    (originatedByNf : Bool := true) : List String :=
   checkNfPeerInfoSource pi senderIsScp senderIsSepp ++
   checkNfPeerInfoDest pi ++
-  checkNfPeerInfoFqdn pi isRequest destInstKnown reqHadDstFqdn
+  checkNfPeerInfoFqdn pi isRequest destInstKnown reqHadDstFqdn originatedByNf
 
 /-! ## Table 5.2.3.2.1-1: Usage checkers over `HttpRequest` and `HttpResponse` -/
 
