@@ -359,17 +359,18 @@ def announceTarget (changed : Bool) (target : ApiRoot) (r : RelayedResponse) : R
 
 /-- What the consumer selected. -/
 inductive ConsumerSelection where
-  | instance (apiRoot : ApiRoot)
+  | instance (apiRoot : ApiRoot) (setId : Option String)
   | nfSet (setId : String)
   deriving DecidableEq, Repr
 
 /-- Clause 6.10.5.1: who selects and what the request to the SCP carries: the target header
-for a selected instance, else the set with type, service (first) and S-NSSAI. -/
+for a selected instance, with the identity of its set if the consumer selected one; else the
+set with type and service (first). -/
 @[req "REQ-29500-6.10.5.1-001" "REQ-29500-6.10.5.1-002" "REQ-29500-6.10.5.1-003" "REQ-29500-6.10.5.1-004"]
 def withoutDelegationRequest (s : ConsumerSelection) (nfType service : String) :
     Option ApiRoot × DiscoveryFactors :=
   match s with
-  | .instance r => (some r, {})
+  | .instance r set => (some r, { targetNfSet := set })
   | .nfSet i => (none, { targetNfType := some nfType, serviceNames := [service],
                          targetNfSet := some i })
 

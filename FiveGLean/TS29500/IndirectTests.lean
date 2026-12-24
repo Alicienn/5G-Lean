@@ -28,6 +28,9 @@ private def amf : ProducerProfile :=
 #guard resolveLocation false "https://a.b/x/v1/ues" "42" = "42"
 #guard reselectionMayUse true false false .bindingInformation
 #guard !reselectionMayUse false false false .bindingInformation
+#guard resourceRetryScope true { status := 500, cause := some "INSUFFICIENT_RESOURCES" }
+  = some .otherPath
+#guard resourceRetryScope false { status := 404 } = none
 #guard onChallenge .fromConsumer false = .forwardToConsumer
 
 end FiveGLean.TS29500
