@@ -103,11 +103,22 @@ theorem nasIntegrityInput_count (k : Octets) (a : Access) (d : Bool) (c : NasCou
     (nasIntegrityInput k a d c).count.toNat = c.toNat ∧ c.toNat < 2 ^ 24 :=
   ⟨c.toCount32_toNat, c.toNat_lt⟩
 
-/-- Ciphering takes the same inputs with K_NASenc, plus the key stream length. -/
+/-- Ciphering takes the inputs of NAS integrity protection with K_NASenc, derived from K_AMF
+for the ciphering algorithm, as KEY, and also the length of the key stream: that of the message
+to cipher, in octets. -/
 @[req "REQ-33501-6.4.4.1-001"]
-def nasCipherInput (kNasEnc : Octets) (a : Access) (downlink : Bool) (c : NasCount)
-    (length : Nat) : NasAlgInput × Nat :=
-  ({ nasIntegrityInput kNasEnc a downlink c with }, length)
+def nasCipherInput (A : Algorithms) (algs : Algs) (kamf : Octets) (a : Access) (dir : Direction)
+    (c : NasCount) (message : Octets) : NasAlgInput × Nat :=
+  ({ nasMacInput A algs kamf a dir c with key := A.kNasEnc kamf algs.ciphering }, message.length)
+
+/-- NAS ciphering applies the algorithm with that key, COUNT and BEARER. -/
+theorem applyCipher_uses_nasCipherInput (A : Algorithms) (algs : Algs) (kamf : Octets)
+    (a : Access) (dir : Direction) (c : NasCount) (message : Octets) (h : algs.ciphering ≠ 0) :
+    applyCipher A algs kamf c (nasConnectionId a) dir message =
+      A.cipher algs.ciphering (nasCipherInput A algs kamf a dir c message).1.key
+        (nasCipherInput A algs kamf a dir c message).1.count
+        (nasCipherInput A algs kamf a dir c message).1.bearer dir message := by
+  simp [applyCipher, nasCipherInput, nasMacInput, h]
 
 /-- Two inputs with the same key, connection and direction but different counts
 are different, so no keystream is reused. -/
@@ -637,7 +648,7 @@ structure InitialPdu where
 /-- With no NAS security context only the cleartext IEs are sent; with one, the whole
 message goes ciphered in a container next to them, and everything is integrity protected.
 `cipher` is the NAS ciphering with the current context, `encode` the NAS encoding. -/
-@[req "REQ-33501-6.4.6-001" "REQ-33501-6.4.6-002" "REQ-33501-6.4.6-004" "REQ-33501-6.4.6-006"]
+@[req "REQ-33501-6.4.6-001" "REQ-33501-6.4.6-004" "REQ-33501-6.4.6-006"]
 def initialNasPdu (ctx : Option (Octets → Octets)) (encode : InitialMessage → Octets)
     (m : InitialMessage) : InitialPdu :=
   let clear := m.ies.filter (·.1.isCleartext)
@@ -646,12 +657,33 @@ def initialNasPdu (ctx : Option (Octets → Octets)) (encode : InitialMessage �
   | some cipher =>
     { cleartext := clear, container := some (cipher (encode m)), integrityProtected := true }
 
-/-- With a NAS security context the message sent is also integrity protected. -/
+/-- With a NAS security context the UE sends the whole message, cleartext IEs and ciphered
+container, under the NAS-MAC of that context. `encodePdu` is the NAS encoding of what is
+sent. -/
+@[req "REQ-33501-6.4.6-002"]
+def sendInitialNasWithContext (A : Algorithms) (context : SecCtx) (bearer : Fin 32)
+    (cipher : Octets → Octets) (encode : InitialMessage → Octets) (encodePdu : InitialPdu → Octets)
+    (m : InitialMessage) : ProtectResult :=
+  protect A context bearer .uplink .integrity (encodePdu (initialNasPdu (some cipher) encode m))
+
+/-- The message sent carries the message authentication code of all of it. -/
 @[req "REQ-33501-6.4.6-007"]
-theorem context_message_protected (cipher : Octets → Octets)
-    (encode : InitialMessage → Octets) (m : InitialMessage) :
-    (initialNasPdu (some cipher) encode m).integrityProtected = true :=
-  rfl
+theorem initial_message_carries_mac (A : Algorithms) (context context' : SecCtx) (bearer : Fin 32)
+    (cipher : Octets → Octets) (encode : InitialMessage → Octets) (encodePdu : InitialPdu → Octets)
+    (m : InitialMessage) (s : Sealed)
+    (h : sendInitialNasWithContext A context bearer cipher encode encodePdu m = .ok s context') :
+    ∃ algs count, context.algs = some algs ∧
+      s.body = encodePdu (initialNasPdu (some cipher) encode m) ∧
+      s.mac = computeMac A algs context.kamf count bearer .uplink count.sqn s.body := by
+  unfold sendInitialNasWithContext protect at h
+  split at h
+  · cases h
+  · rename_i algs ha
+    split at h
+    · cases h
+    · rename_i count tx' _
+      cases h
+      exact ⟨algs, count, ha, rfl, rfl⟩
 
 /-- Without a context nothing but the cleartext IEs leaves the UE. -/
 @[req "REQ-33501-6.4.6-005"]
@@ -662,20 +694,29 @@ theorem no_context_only_cleartext (encode : InitialMessage → Octets) (m : Init
   simp only [initialNasPdu, List.mem_filter] at h
   exact h.2
 
-/-- A context that uses NEA0 is discarded when the UE picks a PLMN outside the
-registered/equivalent ones from idle. -/
+/-- The context the UE holds after selecting PLMN `selected`: a context that uses NEA0 is
+discarded when the UE, in 5GMM-IDLE, selects a PLMN outside the registered and equivalent
+ones. -/
+def contextAfterPlmnSelection (idle : Bool) (registered : List Octets) (selected : Octets)
+    (context : Option SecCtx) : Option SecCtx :=
+  context.filter fun c =>
+    !(idle && !registered.contains selected && c.algs.any (·.ciphering == 0))
+
+/-- After the selection the UE keeps that context and builds its initial NAS message as this
+clause says, with what it still holds. -/
 @[req "REQ-33501-6.4.6-003"]
-def keepContextAtPlmnChange (idle newPlmnOutsideEquivalent : Bool) (ciphering : AlgId) : Bool :=
-  !(idle && newPlmnOutsideEquivalent && ciphering == 0)
+def initialNasAfterPlmnSelection (cipher : SecCtx → Octets → Octets) (idle : Bool)
+    (registered : List Octets) (selected : Octets) (context : Option SecCtx)
+    (encode : InitialMessage → Octets) (m : InitialMessage) : Option SecCtx × InitialPdu :=
+  let kept := contextAfterPlmnSelection idle registered selected context
+  (kept, initialNasPdu (kept.map cipher) encode m)
 
 /-- Whether the AMF requests the full initial message again in the Security Mode
 Command. -/
-@[req "REQ-33501-6.4.6-013"]
 def amfRequestsInitialMessage (wasProtected macOk deciphered : Bool) : Bool :=
   wasProtected && (!macOk || !deciphered)
 
-/-- The AMF authenticates the UE when it finds no context or the check fails. -/
-@[req "REQ-33501-6.4.6-009"]
+/-- The AMF has to authenticate the UE when it finds no context or the check fails. -/
 def amfNeedsAuthentication (contextFound macOk : Bool) : Bool := !contextFound || !macOk
 
 /-- The Security Mode Complete carries the full initial message if requested or
