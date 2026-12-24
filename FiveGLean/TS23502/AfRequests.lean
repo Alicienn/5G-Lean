@@ -803,13 +803,16 @@ structure GuidancePlmns where
   inboundPlmns : List Nat
   deriving DecidableEq, Repr
 
-/-- Guidance for roaming UEs of the PLMN names the VPLMNs where it applies, and
-guidance for inbound roamers names their PLMNs; without them it is refused. -/
+/-- Guidance for UEs of the PLMN roaming abroad names the VPLMNs where it applies,
+and guidance for inbound roamers names their PLMNs; without them it is refused. -/
 @[req "REQ-23502-4.15.6.10-023" "REQ-23502-4.15.6.10-024" "REQ-23502-4.15.6.10-027"]
-def serviceParameterPlmns (t : GuidanceTarget) (vplmns : List Nat) : Option GuidancePlmns :=
+def serviceParameterPlmns (t : GuidanceTarget) (roaming : Bool) (vplmns : List Nat) :
+    Option GuidancePlmns :=
   match t with
   | .inbound ps => if ps.isEmpty then none else some ⟨[], ps⟩
-  | _ => if vplmns.isEmpty then none else some ⟨vplmns, []⟩
+  | _ =>
+    if !roaming then some ⟨[], []⟩
+    else if vplmns.isEmpty then none else some ⟨vplmns, []⟩
 
 /-- Multi-member AF session. -/
 structure MultiMember where
