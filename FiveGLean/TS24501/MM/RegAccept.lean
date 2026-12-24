@@ -1053,7 +1053,7 @@ def requestedSubjectToNssaa (s : SliceCfg) (f : ReqFacts) : List Bytes :=
 /-- The S-NSSAIs of the requested NSSAI that the AMF allows (not those subject to
 NSSAA without a successful procedure, not those for which the maximum number of UEs
 is reached). -/
-@[req "REQ-24501-5.5.1.2.4-156" "REQ-24501-5.5.1.2.4-230"]
+@[req "REQ-24501-5.5.1.2.4-156" "REQ-24501-5.5.1.2.4-230" "REQ-24501-5.5.1.3.4-182"]
 def allowedFromRequested (s : SliceCfg) (f : ReqFacts) : List Bytes :=
   let maxUe := s.maxUesReached.map (·.1)
   if f.requestedNssai.isSome then (nonNssaa s s.allowedOfRequested).filter (· ∉ maxUe) else []
@@ -1080,7 +1080,9 @@ with the alternative S-NSSAIs not otherwise in the allowed or partially allowed
 NSSAI, unless adding them would leave no common NSSRG value. -/
 @[req "REQ-24501-5.5.1.2.4-147" "REQ-24501-5.5.1.2.4-169" "REQ-24501-5.5.1.2.4-172"
   "REQ-24501-5.5.1.2.4-173" "REQ-24501-5.5.1.2.4-226" "REQ-24501-5.5.1.2.4-234"
-  "REQ-24501-8.2.7.5-003" "REQ-24501-8.2.7.5-006"]
+  "REQ-24501-8.2.7.5-003" "REQ-24501-8.2.7.5-006" "REQ-24501-5.5.1.3.4-172"
+  "REQ-24501-5.5.1.3.4-194" "REQ-24501-5.5.1.3.4-198" "REQ-24501-5.5.1.3.4-199"
+  "REQ-24501-5.5.1.3.4-245" "REQ-24501-5.5.1.3.4-249" "REQ-24501-5.5.1.3.4-253"]
 def allowedList (s : SliceCfg) (f : ReqFacts) : List Bytes :=
   let fromReq := allowedFromRequested s f
   let base :=
@@ -1103,7 +1105,8 @@ to NSSAA whose procedure will be performed, the default S-NSSAIs subject to NSSA
 when the default S-NSSAIs are used, and those provided earlier (and of the other
 access) that are still pending. Only for a UE supporting NSSAA. -/
 @[req "REQ-24501-5.5.1.2.4-160" "REQ-24501-5.5.1.2.4-164" "REQ-24501-5.5.1.2.4-168"
-  "REQ-24501-5.5.1.2.4-174"]
+  "REQ-24501-5.5.1.2.4-174" "REQ-24501-5.5.1.3.4-186" "REQ-24501-5.5.1.3.4-190"
+  "REQ-24501-5.5.1.3.4-193" "REQ-24501-5.5.1.3.4-201" "REQ-24501-5.5.1.3.4-257"]
 def pendingList (s : SliceCfg) (f : ReqFacts) : List Bytes :=
   if f.caps.nssaa then
     ((requestedSubjectToNssaa s f).filter (· ∉ s.nssaaSucceeded) ++ pendingDefaults s f ++
@@ -1127,7 +1130,10 @@ available in the current registration area". -/
   "REQ-24501-5.5.1.2.4-154" "REQ-24501-5.5.1.2.4-158" "REQ-24501-5.5.1.2.4-165"
   "REQ-24501-5.5.1.2.4-171" "REQ-24501-5.5.1.2.4-175" "REQ-24501-5.5.1.2.4-176"
   "REQ-24501-5.5.1.2.4-190" "REQ-24501-5.5.1.2.4-228" "REQ-24501-5.5.1.2.4-231"
-  "REQ-24501-5.5.1.2.4-232"]
+  "REQ-24501-5.5.1.2.4-232" "REQ-24501-5.5.1.3.4-174" "REQ-24501-5.5.1.3.4-176"
+  "REQ-24501-5.5.1.3.4-179" "REQ-24501-5.5.1.3.4-180" "REQ-24501-5.5.1.3.4-202"
+  "REQ-24501-5.5.1.3.4-203" "REQ-24501-5.5.1.3.4-218" "REQ-24501-5.5.1.3.4-247"
+  "REQ-24501-5.5.1.3.4-250" "REQ-24501-5.5.1.3.4-251"]
 def rejectedList (s : SliceCfg) (f : ReqFacts) : List RejectedSnssai :=
   if f.kind = .snpnOnboarding then [] else
   let ext := f.caps.erNssai
@@ -1151,7 +1157,8 @@ def rejectedList (s : SliceCfg) (f : ReqFacts) : List RejectedSnssai :=
 NSSAI (not for onboarding), an invalid requested NSSAI, or the requested NSSAI
 created from the default configured NSSAI. -/
 @[req "REQ-24501-5.5.1.2.4-183" "REQ-24501-5.5.1.2.4-184" "REQ-24501-5.5.1.2.4-185"
-  "REQ-24501-5.5.1.2.4-186"]
+  "REQ-24501-5.5.1.2.4-186" "REQ-24501-5.5.1.3.4-210" "REQ-24501-5.5.1.3.4-211"
+  "REQ-24501-5.5.1.3.4-212" "REQ-24501-5.5.1.3.4-213"]
 def configuredTrigger (s : SliceCfg) (f : ReqFacts) : Bool :=
   (f.requestedNssai.isNone && f.kind != .snpnOnboarding) || s.requestedInvalid || f.defaultConfiguredIndication
 
@@ -1161,7 +1168,8 @@ when the subscription has NSSRG information. The IE is also sent, without the
 S-NSSAIs that will not become available again, when a requested S-NSSAI is not
 available now according to the time validity information and the UE supports time
 validity information, and with the alternative S-NSSAIs that it lacks. -/
-@[req "REQ-24501-5.5.1.2.4-181" "REQ-24501-5.5.1.2.4-182" "REQ-24501-5.5.1.2.4-189"]
+@[req "REQ-24501-5.5.1.2.4-181" "REQ-24501-5.5.1.2.4-182" "REQ-24501-5.5.1.2.4-189"
+  "REQ-24501-5.5.1.3.4-208" "REQ-24501-5.5.1.3.4-217"]
 def configuredIe (s : SliceCfg) (f : ReqFacts) : Option (List Bytes) :=
   let l0 := if s.hasNssrg && !f.caps.nssrg then s.configuredWithoutNssrg else s.configured
   let l1 := l0.filter (· ∉ s.neverAvailable)
@@ -1175,7 +1183,8 @@ def configuredIe (s : SliceCfg) (f : ReqFacts) : Option (List Bytes) :=
 replaced S-NSSAIs that are available again are excluded, and the IE is empty if
 all are available. The alternative S-NSSAIs themselves are added to the allowed
 NSSAI (`allowedList`) and the configured NSSAI (`configuredIe`). -/
-@[req "REQ-24501-5.5.1.2.4-203" "REQ-24501-5.5.1.2.4-204"]
+@[req "REQ-24501-5.5.1.2.4-203" "REQ-24501-5.5.1.2.4-204" "REQ-24501-5.5.1.3.4-283"
+  "REQ-24501-5.5.1.3.4-284"]
 def alternativeIe (s : SliceCfg) (f : ReqFacts) : Option (List (Bytes × Bytes)) :=
   if f.caps.sliceReplacement && !s.alternative.isEmpty then
     some (s.alternative.filter fun p => p.1 ∉ s.replacedAvailable)

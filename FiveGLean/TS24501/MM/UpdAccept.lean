@@ -139,34 +139,21 @@ def registrationResultIe := @Reg.Accept.registrationResultIe
 def mayStartOnboardingTimer := @Reg.Accept.mayStartOnboardingTimer
 
 /-- The rule of `Reg.Accept.allowedList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-172" "REQ-24501-5.5.1.3.4-182" "REQ-24501-5.5.1.3.4-194"
-  "REQ-24501-5.5.1.3.4-198" "REQ-24501-5.5.1.3.4-199" "REQ-24501-5.5.1.3.4-245"
-  "REQ-24501-5.5.1.3.4-249" "REQ-24501-5.5.1.3.4-253"]
 def allowedList := @Reg.Accept.allowedList
 
 /-- The rule of `Reg.Accept.pendingList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-186" "REQ-24501-5.5.1.3.4-190" "REQ-24501-5.5.1.3.4-193"
-  "REQ-24501-5.5.1.3.4-201" "REQ-24501-5.5.1.3.4-257"]
 def pendingList := @Reg.Accept.pendingList
 
 /-- The rule of `Reg.Accept.rejectedList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-174" "REQ-24501-5.5.1.3.4-176" "REQ-24501-5.5.1.3.4-179"
-  "REQ-24501-5.5.1.3.4-180" "REQ-24501-5.5.1.3.4-202" "REQ-24501-5.5.1.3.4-203"
-  "REQ-24501-5.5.1.3.4-218" "REQ-24501-5.5.1.3.4-247" "REQ-24501-5.5.1.3.4-250"
-  "REQ-24501-5.5.1.3.4-251"]
 def rejectedList := @Reg.Accept.rejectedList
 
 /-- The rule of `Reg.Accept.configuredTrigger` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-210" "REQ-24501-5.5.1.3.4-211" "REQ-24501-5.5.1.3.4-212"
-  "REQ-24501-5.5.1.3.4-213"]
 def configuredTrigger := @Reg.Accept.configuredTrigger
 
 /-- The rule of `Reg.Accept.configuredIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-208" "REQ-24501-5.5.1.3.4-217"]
 def configuredIe := @Reg.Accept.configuredIe
 
 /-- The rule of `Reg.Accept.alternativeIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-283" "REQ-24501-5.5.1.3.4-284"]
 def alternativeIe := @Reg.Accept.alternativeIe
 
 /-- The rule of `Reg.Accept.nssaiIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
