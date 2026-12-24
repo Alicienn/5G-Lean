@@ -22,7 +22,17 @@ namespace FiveGLean.TS24301.Conn
 #guard caseA 14 false = .shall
 #guard caseB { startedIdle := true } = .shall
 #guard caseB { startedIdle := true, activeFlag := true } = .no
-#guard caseD 40 false true = .no
+#guard caseD .tauReject 40 false true = .no
+#guard caseD .serviceReject 9 false false = .no
+#guard caseD .tauReject 9 false false = .shall
+#guard caseE .serviceReject 9 .extendedServiceRequest false = .no
+#guard caseH .serviceAccept true true false = .no
+#guard caseH .attachAccept true true false = .shall
+#guard caseM .detachRequest .reattachRequired false = .no
+#guard (onRelease { sgcSupported := true, serviceGap := some 3, forMoUplinkData := true }).startT3447
+  = some 3
+#guard (onBearersSetUp .b .ordinarySignalling).mustSendOnExisting = false
+#guard (onDownlink .a .dataTransport false false).mayRestartT3440 = false
 #guard (onExpiry .g).localRelease = false
 #guard (onExpiry .k).localRelease = false
 #guard sentOnResume { message := .serviceRequest } = none
