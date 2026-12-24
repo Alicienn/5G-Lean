@@ -700,8 +700,7 @@ def evalIpMulticastJoin (a : ApplyAction) (pkt : UserPacket) : Option Bool :=
 
 /-- Apply a FAR to a user-plane packet, producing forwarded/duplicated/buffered
 outputs, drop status, multicast decision, and CP notification triggers. -/
-@[req "REQ-29244-5.2.1-004" "REQ-29244-5.2.1-006" "REQ-29244-5.2.3.1-003"
-  "REQ-29244-5.2.3.1-007"]
+@[req "REQ-29244-5.2.1-004" "REQ-29244-5.2.1-006" "REQ-29244-5.2.3.1-003"]
 def applyFarAction (caps : UpForwardingFeatures) (rat : RatKind) (f : Far)
     (pkt : UserPacket) (seenRedundantIds : List Nat := [])
     (bufferExceeded : Bool := false) (notifiedFar : Bool := false)
@@ -1068,7 +1067,7 @@ structure BufferReleaseResult where
 
 /-- Stop applying buffering on a new CP instruction and flush all buffered packets
 by either dropping or forwarding them with `alreadyProcessed = true`. -/
-@[req "REQ-29244-5.2.4.2-008" "REQ-29244-5.2.4.2-009"]
+@[req "REQ-29244-5.2.4.2-008"]
 def releaseBufferOnNewInstruction (st : BufferState) (action : BufferReleaseAction) :
     BufferReleaseResult :=
   let processed := st.entries.map (fun e => { e.packet with alreadyProcessed := true })
@@ -1118,6 +1117,20 @@ theorem releaseBuffer_empties_and_marks_processed (st : BufferState)
     ((releaseBufferOnNewInstruction st action).toForward ++
      (releaseBufferOnNewInstruction st action).dropped).all (·.alreadyProcessed) = true := by
   cases action <;> simp [releaseBufferOnNewInstruction, List.all_map]
+
+/-- Once the FAR of a buffered packet no longer asks for buffering, the packet is dropped, or
+forwarded by applying that FAR as in the forwarding model, without the QoS enforcement and
+usage measurement already done before it was buffered. `none` is a dropped packet. -/
+@[req "REQ-29244-5.2.4.2-009"]
+def releaseBuffered (caps : UpForwardingFeatures) (rat : RatKind) (fars : List Far)
+    (st : BufferState) : List (Option FarActionOutput) :=
+  st.entries.map fun e =>
+    match fars.find? (fun f => f.farId == e.farId) with
+    | some f =>
+      if f.applyAction.forw && !f.applyAction.drop then
+        some (applyFarAction caps rat f { e.packet with alreadyProcessed := true })
+      else none
+    | none => none
 
 /-- CP-side state for optional extended DL buffering (clause 5.2.4.3). -/
 structure CpExtendedBufferingState where
@@ -1341,7 +1354,6 @@ def enableUlQosFlowBindingCheck (p : Pdr) (timeoutTicks : Nat) : Pdr :=
 
 /-- Disable uplink QoS flow binding verification once the operator-configurable
 time has elapsed. -/
-@[req "REQ-29244-5.2.5.3-005"]
 def expireUlQosFlowBindingCheck (p : Pdr) (elapsedTicks : Nat) : Pdr :=
   match p.ulQosBindingTimer with
   | some t =>
@@ -1444,7 +1456,6 @@ def atMostOneBarPerSession (s : ForwardingSession) : Bool :=
   s.bars.length ≤ 1
 
 /-- Check combined Sxa/Sxb interface capability support. -/
-@[req "REQ-29244-5.2.6-002"]
 def combinedSupportsBoth (iface : PfcpInterface) (hasSxa hasSxb : Bool) : Bool :=
   match iface with
   | .combinedSxaSxb => hasSxa && hasSxb
@@ -1465,7 +1476,6 @@ def combinedSessionProvisioning (s : ForwardingSession) : Bool :=
 
 /-- Check that Sxa and Sxb parameters may be provisioned concurrently in a single
 combined message or session. -/
-@[req "REQ-29244-5.2.6-005"]
 def combinedConcurrentParams (iface : PfcpInterface) (sxaParams sxbParams : Bool) : Bool :=
   !(sxaParams && sxbParams) || iface == .combinedSxaSxb
 
@@ -1932,7 +1942,7 @@ QER enforcement, optional MPTCP translation (before FAR), and FAR + BAR executio
 `bufferDurationExpired` says that the DL Buffering Duration is over. The first discarded
 downlink packet of each PDR is notified with `DDPN`, whether it was to be buffered but the
 buffering duration or packet count is exceeded, or to be dropped. -/
-@[req "REQ-29244-5.2.1-045" "REQ-29244-5.2.3.1-009"]
+@[req "REQ-29244-5.2.1-045" "REQ-29244-5.2.3.1-009" "REQ-29244-5.2.3.1-007"]
 def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
     (pkt : UserPacket) (currentRateKbps : Nat := 0) (currentPktRate : Nat := 0)
     (bufferDurationExpired : Bool := false) : PacketHandlingResult :=

@@ -1763,13 +1763,14 @@ def msgASelectDedicatedSsb (ltmRecovery : Bool) (msgARsrpThresholdSsb : Int)
 contention-free 2-step resources of `rach-ConfigDedicated` when the procedure is not a recovery
 with an LTM candidate configuration and an SSB above `msgA-RSRP-ThresholdSSB` is associated with
 them, else a contention-based preamble of the selected group. -/
-@[req "REQ-38321-5.1.2-041"]
 def select2 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
   match if f.ltmExcludesDedicated then none else f.dedicatedSsb with
   | some s => select2DedSsb s f
   | none => select2Cb cfg v f
 
-/-- `select2` takes the SSB that `msgASelectDedicatedSsb` selects. -/
+/-- When `msgASelectDedicatedSsb` selects an SSB above the threshold, `select2` uses the
+contention-free resource of that SSB, hence its `ra-PreambleIndex`. -/
+@[req "REQ-38321-5.1.2-041"]
 theorem select2_dedicatedSsb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) (ltmRecovery : Bool)
     (thr : Int) (associated : List (Nat × Int)) (draw s : Nat) (hl : f.ltmExcludesDedicated = false)
     (h : msgASelectDedicatedSsb ltmRecovery thr associated draw = some s) :

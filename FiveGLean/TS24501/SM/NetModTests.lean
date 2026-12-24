@@ -33,9 +33,15 @@ open FiveGLean.TS24501.SM.NetMod
 -- Always-on: URLLC, and S1 mode to N1 mode.
 #guard (buildCommand { urllcFlow := true }).alwaysOn == some .required
 #guard (buildCommand { urllcFlow := true, alwaysOnRequiredBefore := true }).alwaysOn == none
-#guard (buildCommand { s1n1 := true, alwaysOnRequestedByUe := true }).alwaysOn == some .notAllowed
-#guard (buildCommand { s1n1 := true }).alwaysOn == none
-#guard (buildCommand { s1n1 := true, alwaysOnWanted := true }).alwaysOn == some .required
+private def afterS1 : CmdFacts :=
+  { trigger := .ueRequested 1, establishedInS1 := true, changedS1ToN1 := true }
+
+#guard (buildCommand { afterS1 with alwaysOnRequestedByUe := true }).alwaysOn == some .notAllowed
+#guard (buildCommand afterS1).alwaysOn == none
+#guard (buildCommand { afterS1 with alwaysOnWanted := true }).alwaysOn == some .required
+#guard (buildCommand { afterS1 with alwaysOnWanted := true, trigger := .network }).alwaysOn == none
+#guard (buildCommand { afterS1 with alwaysOnWanted := true, ueModDoneSinceChange := true }).alwaysOn
+  == none
 -- RQ timer only with reflective QoS.
 #guard (buildCommand { sessCaps := ⟨true, false⟩, rqTimerValue := some 30 }).rqTimer == some 30
 #guard (buildCommand { rqTimerValue := some 30 }).rqTimer == none
@@ -46,10 +52,11 @@ open FiveGLean.TS24501.SM.NetMod
 -- QoS flow descriptions for a new GBR flow.
 #guard (buildCommand { newFlow := some { gbr := true } }).qosFlows
 #guard !(buildCommand { newFlow := some {} }).qosFlows
+#guard (buildCommand { newFlow := some { qfi := 5, fiveQi := 9 } }).describedNewFlow == some 5
 -- Maximum number of packet filters in the S1 mode to N1 mode situation.
-#guard maxFilters true true (some 9) none == 9
-#guard maxFilters true false (some 9) none == 16
-#guard maxFilters false true none (some 12) == 12
+#guard maxFilters afterS1 .ipv4 (some 9) none == 9
+#guard maxFilters afterS1 .unstructured (some 9) none == 16
+#guard maxFilters {} .ipv4 none (some 12) == 12
 -- Traffic segregation.
 #guard bindSegregated (some 5) 1 [10, 11] == [(10, 5), (11, 5)]
 #guard segregate [⟨1, [1, 2]⟩, ⟨2, [3]⟩] 9 [2, 3] == [⟨1, [1]⟩, ⟨2, []⟩, ⟨9, [2, 3]⟩]
@@ -64,10 +71,13 @@ open FiveGLean.TS24501.SM.NetMod
 #guard easIndication true true { v4 := true, v6 := true } { v4 := true } ==
   some { v4 := true }
 -- Service-level-AA.
-#guard (buildCommand { c2Auth := true }).slaa.map (·.c2ar) == some true
-#guard (buildCommand { uuaaReauth := true }).slaa.map (·.slar) == some true
-#guard (buildCommand { c2Auth := true, uuaaReauth := true }).slaa.map (fun a => (a.c2ar, a.slar))
-  == some (true, true)
+#guard (buildCommand { c2Auth := true }).slaa.map (·.response.c2ar) == some .successful
+#guard (buildCommand { uuaaReauth := true, uuaaSmSuccess := true }).slaa.map (·.response.slar)
+  == some .successful
+#guard (buildCommand { uuaaReauth := true }).slaa == none
+#guard (buildCommand { c2Auth := true, uuaaReauth := true, uuaaSmSuccess := true }).slaa.map
+  (fun a => (a.response.c2ar, a.response.slar))
+  == some (.successful, .successful)
 
 /-! ## The SMF machine -/
 
@@ -154,6 +164,8 @@ def k1 : SessKey := { snssai := some 1, dnn := some 2 }
 
 #guard (applyMbs {} { tmgi := 1, decision := .joinAccepted, startTime := true }).2 ==
   [.tmgiToLower 1, .startTimeToUpper 1]
+#guard !(applyMbs {} { tmgi := 1, decision := .joinAccepted, startTime := true } false).2.contains
+  (.startTimeToUpper 1)
 #guard (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some (.secs 9) }).2 == [.startT3587 1 9]
 #guard !(mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some (.secs 9) }).1 1 true)
 #guard !(mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some .deactivated }).1 1 true)
