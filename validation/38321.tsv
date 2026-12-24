@@ -5763,3 +5763,25 @@ link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.15.1-035	FiveGLean.TS38321.bwpSrs	
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.15.1-039	FiveGLean.TS38321.uiReportIndicationAllowed	84ac0d75f30219cc	e708a5bb64a00278	22e98c5aa449cf87	!modeB || deact.isEmpty || !(deact.all id)
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.16-001	FiveGLean.TS38321.sulSwitchGrantIgnored	507f2af3de2e7877	942ed3f0e8e06bcb	2c9d00c201e4174b	raOngoing && indicatesSulSwitch
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.1-001	FiveGLean.TS38321.bufferAfterLcp	8f18de48d2e5c397	b589883f4faf24d6	4f09c44283358c8f	(channels.map fun c => c.1 - c.2).sum
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.33-001	FiveGLean.TS38321.bufferAfterLcp	c19268bb2444143a	b589883f4faf24d6	4f09c44283358c8f	(channels.map fun c => c.1 - c.2).sum
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.51-001	FiveGLean.TS38321.phrOmit	440e92308162d4d7	c368ae7848f1d701	7e400cae30a83d8f	if !dynamicPowerSharing && doOmit then cells.filter (fun c => !c.otherMac || c.pcellOfOther) else cells
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.79-001	FiveGLean.TS38321.phrOmit	440e92308162d4d7	c368ae7848f1d701	7e400cae30a83d8f	if !dynamicPowerSharing && doOmit then cells.filter (fun c => !c.otherMac || c.pcellOfOther) else cells
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.82-001	FiveGLean.TS38321.phrOmit	b3071e6dbae6e2e8	c368ae7848f1d701	7e400cae30a83d8f	if !dynamicPowerSharing && doOmit then cells.filter (fun c => !c.otherMac || c.pcellOfOther) else cells
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.9-001	FiveGLean.TS38321.phrOmit	440e92308162d4d7	c368ae7848f1d701	7e400cae30a83d8f	if !dynamicPowerSharing && doOmit then cells.filter (fun c => !c.otherMac || c.pcellOfOther) else cells
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.23-002	FiveGLean.TS38321.bfrCiAndAcOctet	8cb2308b49d7294e	a1481c4c152bb456	a6beaa47baff9e0f	(ci, bfrAcOctet ci doInclude)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.43-002	FiveGLean.TS38321.bfrCiAndAcOctet	1689a31811be0fef	a1481c4c152bb456	a6beaa47baff9e0f	(ci, bfrAcOctet ci doInclude)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.43-003	FiveGLean.TS38321.bfrCiAndAcOctet	b58fec492e5f9a81	a1481c4c152bb456	a6beaa47baff9e0f	(ci, bfrAcOctet ci doInclude)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.36-001	FiveGLean.TS38321.spPosSrsBwpId	09253325198a9300	6e8dfa57e39dd965	7efee79df6ac33d7	((c.inactive && c.outsideInitialBwp) || c.txFrequencyHopping)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.36-002	FiveGLean.TS38321.f0Admissible	352f98a004ec2779	7b254a6e0fb73fe3	e65d57b2adf552cb	!(strict && inactive && f0 == 0)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.83-003	FiveGLean.TS38321.aggSpatialOctets	4d1b943b4547d68a	9513750b1189617c	17fcdfcae145ed37	if aggCValid l c then some (aggResourceOctetsPresent l c ty) else none
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.63-001	FiveGLean.TS38321.duAdjustmentApplies	a8261e0e5b088e5d	37bd4745d2d3823e	e2686cc3e97fab13	(DuResourceConfig.ofCode c).map fun cfg => if fdm then cfg.onFdm else cfg.onNonFdm
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.64-001	FiveGLean.TS38321.duAdjustmentApplies	a8261e0e5b088e5d	37bd4745d2d3823e	e2686cc3e97fab13	(DuResourceConfig.ofCode c).map fun cfg => if fdm then cfg.onFdm else cfg.onNonFdm
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.72-001	FiveGLean.TS38321.dsrRemainingTime	e75db53bdcead44d	6dd8548005596ee6	6221fc19a70c7087	if j == 1 && onlyControlOrRetx then 0 else measured
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.72-007	FiveGLean.TS38321.dsrOrder	5fa1082ecd577c9e	867eb6e024452974	16925513625a49c7	entries.mergeSort (fun a b => decide (a.1 ≤ b.1))
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.72-008	FiveGLean.TS38321.dsrReported	0af4c30d446d63fb	0e2b427caacb61eb	0e84da342a58efeb	!(omitEmpty && volume == 0)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.84-001	FiveGLean.TS38321.truncateL1Report	0f42d7a63472fba4	990fd1209ad47472	e3575993f9f54f33	triggered := full.triggered.take (max n 1),
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.1-001	FiveGLean.TS38321.Layout.unpack	4c3a8ac14618ba6c	8b9f3df17da933f0	6efec66a604f9183	.r _ :: fs, n => unpack fs (n % 2 ^ width fs)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.75-002	FiveGLean.TS38321.LtmCellSwitch.rachOccasions	ecf3317d98744aa6	c1dff411864148c2	addaba013cc33043	x.rachSsbIndex.map occasionsOfSsb
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.75-001	FiveGLean.TS38321.LtmCellSwitch.PreambleRecommended	51136fb64fb0c534	d2a948c141ca3289	066115c7182563cb	∀ r, x.ra = some r → r.preambleIndex ≠ 0
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.75-004	FiveGLean.TS38321.EnhancedLtmCellSwitch.rachOccasions	ecf3317d98744aa6	2ba80e260105b604	242a90b0e83e4707	x.rachSsbIndex.map occasionsOfSsb
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-6.1.3.75-003	FiveGLean.TS38321.EnhancedLtmCellSwitch.PreambleRecommended	51136fb64fb0c534	81dba906f902ad3c	f3ea52b3cf3cff33	∀ r, x.ra = some r → r.preambleIndex ≠ 0
