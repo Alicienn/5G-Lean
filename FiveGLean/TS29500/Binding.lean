@@ -128,23 +128,66 @@ def selectionTiers (b : BindingIndication) : List (BindingCandidate → Bool) :=
     fun c => has .nfserviceset && has .nfset && c.sameNfSet && c.equivalentServiceSet,
     fun c => has .nfset && c.sameNfSet ]
 
-/-- Select the first reachable candidate of the highest priority tier that has one. -/
+/-- Whether the candidate belongs to the binding entity that corresponds to the binding level. -/
+def inPreferredEntity (b : BindingIndication) (c : BindingCandidate) : Bool :=
+  match b.bl with
+  | .nfServiceInstance => b.params.contains (.nfservinst, c.id)
+  | .nfServiceSet => b.hasParam .nfserviceset && c.sameServiceSet
+  | .nfInstance => b.hasParam .nfinst && c.sameNfInstance
+  | .nfSet => b.hasParam .nfset && c.sameNfSet
+
+/-- Select a reachable candidate of the binding entity of the binding level; only when there is
+none, the first reachable candidate of the highest priority fallback tier that has one. -/
 @[req "REQ-29500-6.12.1-024" "REQ-29500-6.12.2-005" "REQ-29500-6.12.3-010"
   "REQ-29500-6.12.4-013"]
 def selectBound (b : BindingIndication) (cands : List BindingCandidate) :
     Option BindingCandidate :=
-  (selectionTiers b).findSome? (fun tier => cands.find? (fun c => c.reachable && tier c))
+  (cands.find? (fun c => c.reachable && inPreferredEntity b c)).or
+    ((selectionTiers b).findSome? (fun tier => cands.find? (fun c => c.reachable && tier c)))
 
 theorem selectBound_reachable (b : BindingIndication) (l : List BindingCandidate)
     (c : BindingCandidate) (h : selectBound b l = some c) : c ∈ l ∧ c.reachable = true := by
-  obtain ⟨tier, _, ht⟩ := List.exists_of_findSome?_eq_some h
-  have h2 := List.find?_some ht
-  simp only [Bool.and_eq_true] at h2
-  exact ⟨List.mem_of_find?_eq_some ht, h2.1⟩
+  unfold selectBound at h
+  cases h0 : l.find? (fun c => c.reachable && inPreferredEntity b c) with
+  | some s =>
+    rw [h0, Option.some_or] at h
+    cases h
+    have h2 := List.find?_some h0
+    simp only [Bool.and_eq_true] at h2
+    exact ⟨List.mem_of_find?_eq_some h0, h2.1⟩
+  | none =>
+    rw [h0, Option.none_or] at h
+    obtain ⟨tier, _, ht⟩ := List.exists_of_findSome?_eq_some h
+    have h2 := List.find?_some ht
+    simp only [Bool.and_eq_true] at h2
+    exact ⟨List.mem_of_find?_eq_some ht, h2.1⟩
 
-/-- Clause 6.12.1: a reachable instance of the signalled backup is selected first. -/
+theorem find?_preferred_none (b : BindingIndication) (l : List BindingCandidate)
+    (hp : ∀ c ∈ l, c.reachable = true → inPreferredEntity b c = false) :
+    l.find? (fun c => c.reachable && inPreferredEntity b c) = none :=
+  List.find?_eq_none.mpr (fun x hx => by
+    cases hxr : x.reachable
+    · simp
+    · simp [hp x hx hxr])
+
+/-- Clause 6.12.1: the binding entity of the binding level is selected whenever possible. -/
+@[req "REQ-29500-6.12.1-023"]
+theorem selectBound_preferred (b : BindingIndication) (l : List BindingCandidate)
+    (h : ∃ c ∈ l, c.reachable = true ∧ inPreferredEntity b c = true) :
+    ∃ s, selectBound b l = some s ∧ inPreferredEntity b s = true := by
+  obtain ⟨c, hc, hr, hi⟩ := h
+  have hf : (l.find? (fun c => c.reachable && inPreferredEntity b c)).isSome :=
+    List.find?_isSome.mpr ⟨c, hc, by simp [hr, hi]⟩
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
+  have h2 := List.find?_some hs
+  simp only [Bool.and_eq_true] at h2
+  exact ⟨s, by simp [selectBound, hs], h2.2⟩
+
+/-- Clause 6.12.1: when the preferred entity cannot be used, a reachable instance of the
+signalled backup is selected first. -/
 @[req "REQ-29500-6.12.1-025"]
 theorem selectBound_backup (b : BindingIndication) (l : List BindingCandidate)
+    (hp0 : ∀ c ∈ l, c.reachable = true → inPreferredEntity b c = false)
     (hb : b.hasParam .backupnf = true) (h : ∃ c ∈ l, c.reachable = true ∧ c.inBackup = true) :
     ∃ s, selectBound b l = some s ∧ s.inBackup = true := by
   obtain ⟨c, hc, hr, hi⟩ := h
@@ -154,12 +197,13 @@ theorem selectBound_backup (b : BindingIndication) (l : List BindingCandidate)
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
   have hp := List.find?_some hs
   simp only [Bool.and_eq_true] at hp
-  exact ⟨s, by simp [selectBound, selectionTiers, hs], hp.2.2⟩
+  exact ⟨s, by simp [selectBound, find?_preferred_none b l hp0, selectionTiers, hs], hp.2.2⟩
 
-/-- Clause 6.12.1: with no reachable backup, a reachable instance of the signalled NF service
-set is selected. -/
+/-- Clause 6.12.1: when the preferred entity cannot be used and there is no reachable backup, a
+reachable instance of the signalled NF service set is selected. -/
 @[req "REQ-29500-6.12.1-026"]
 theorem selectBound_serviceSet (b : BindingIndication) (l : List BindingCandidate)
+    (hp0 : ∀ c ∈ l, c.reachable = true → inPreferredEntity b c = false)
     (hb : b.hasParam .nfserviceset = true)
     (hno : ∀ c ∈ l, c.reachable = true → c.inBackup = false)
     (h : ∃ c ∈ l, c.reachable = true ∧ c.sameServiceSet = true) :
@@ -177,12 +221,14 @@ theorem selectBound_serviceSet (b : BindingIndication) (l : List BindingCandidat
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
   have hp := List.find?_some hs
   simp only [Bool.and_eq_true] at hp
-  exact ⟨s, by simp [selectBound, selectionTiers, h1, hs], hp.2.2⟩
+  exact ⟨s, by simp [selectBound, find?_preferred_none b l hp0, selectionTiers, h1, hs], hp.2.2⟩
 
-/-- Clause 6.12.1: when no candidate of the backup, the NF service set, the NF instance or the
-backup AMF is reachable, a reachable instance of the signalled NF set is selected. -/
+/-- Clause 6.12.1: when the preferred entity cannot be used and no candidate of the backup, the NF
+service set, the NF instance or the backup AMF is reachable, a reachable instance of the
+signalled NF set is selected. -/
 @[req "REQ-29500-6.12.1-031"]
 theorem selectBound_nfSet (b : BindingIndication) (l : List BindingCandidate)
+    (hp0 : ∀ c ∈ l, c.reachable = true → inPreferredEntity b c = false)
     (hb : b.hasParam .nfset = true)
     (hno : ∀ c ∈ l, c.reachable = true → c.inBackup = false ∧ c.sameServiceSet = false ∧
       c.sameNfInstance = false ∧ c.inBackupAmf = false)
@@ -212,16 +258,16 @@ theorem selectBound_nfSet (b : BindingIndication) (l : List BindingCandidate)
   | some s =>
     have hp := List.find?_some h6
     simp only [Bool.and_eq_true] at hp
-    exact ⟨s, by simp [selectBound, selectionTiers, h1, h2, h3, h4, h5, h6],
-      hp.2.1.2⟩
+    exact ⟨s, by simp [selectBound, find?_preferred_none b l hp0, selectionTiers,
+      h1, h2, h3, h4, h5, h6], hp.2.1.2⟩
   | none =>
     have hf : (l.find? (fun c => c.reachable && (b.hasParam .nfset && c.sameNfSet))).isSome :=
       List.find?_isSome.mpr ⟨c, hc, by simp [hr, hb, hi]⟩
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
     have hp := List.find?_some hs
     simp only [Bool.and_eq_true] at hp
-    exact ⟨s, by simp [selectBound, selectionTiers, h1, h2, h3, h4, h5, h6, hs],
-      hp.2.2⟩
+    exact ⟨s, by simp [selectBound, find?_preferred_none b l hp0, selectionTiers,
+      h1, h2, h3, h4, h5, h6, hs], hp.2.2⟩
 
 /-- Clause 6.12.1: no binding for a resource only one instance can serve, unless the receiver
 supports the no-redundancy indication. -/

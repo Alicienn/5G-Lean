@@ -14,8 +14,12 @@ namespace FiveGLean.TS29500
 #guard onRequest 2001 true false ⟨1000, 1000⟩ = .reject 504 "TIMED_OUT_REQUEST"
 #guard onRequest 2000 true false ⟨1000, 1000⟩ = .process
 #guard (forwardTiming true 1400 ⟨1000, 1000⟩).maxRspTime = 600
+-- The entity of the binding level first; the fallback order only when it cannot be used.
 #guard (selectBound { bl := .nfSet, params := [(.nfset, "s"), (.nfinst, "i")] }
-  [{ id := "a", sameNfSet := true }, { id := "b", sameNfInstance := true }]).map (·.id) = some "b"
+  [{ id := "a", sameNfSet := true }, { id := "b", sameNfInstance := true }]).map (·.id) = some "a"
+#guard (selectBound { bl := .nfSet, params := [(.nfset, "s"), (.nfinst, "i")] }
+  [{ id := "a", sameNfSet := true, reachable := false },
+   { id := "b", sameNfInstance := true }]).map (·.id) = some "b"
 #guard evaluatePurpose ⟨fun _ _ => [.roaming]⟩ ⟨"001", "01"⟩ ⟨"208", "93"⟩ none = .process
 #guard evaluatePurpose ⟨fun _ _ => [.roaming]⟩ ⟨"001", "01"⟩ ⟨"208", "93"⟩
   (some .smsInterconnect) = .reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
