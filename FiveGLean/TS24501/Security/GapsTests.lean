@@ -95,14 +95,16 @@ def cnt : SecCtx := { full with tx := ⟨⟨5, 7⟩⟩, rx := ⟨some ⟨2, 3⟩
 #guard onIntegrityFailure false false true true (.serviceRequest true) == .serviceReject9
 #guard rinmrForContainer false true && rinmrForContainer true false && !rinmrForContainer false false
 #guard releaseAfterService true (fun n : Nat => n == 1) [1, 2, 3] == [1]
-#guard nullAllowed true false false (.initialRegistration true)
+#guard nullAllowed true false false false (.initialRegistration true)
 -- F21: a normal initial registration never gets the null algorithms
-#guard !nullAllowed true false false (.initialRegistration false)
-#guard !nullAllowed false true false .serviceRequest
-#guard nullAllowed false true false .afterFailedAuth
+#guard !nullAllowed true false false false (.initialRegistration false)
+#guard !nullAllowed false true false false .serviceRequest
+#guard nullAllowed false true false false .afterFailedAuth
+#guard nullAllowed false false true false .afterFailedAuth
 -- F22: UE side has no "no valid context" condition
-#guard ueProcessesNull true .serviceRequest
-#guard !ueProcessesNull true (.initialRegistration false)
+#guard ueProcessesNull true false .serviceRequest
+#guard ueProcessesNull false true .afterFailedAuth
+#guard !ueProcessesNull true false (.initialRegistration false)
 -- F23: Selected EPS algorithms IE only with N26, S1 mode and not after a failed authentication
 def nullCmd : Smc.Command := ⟨⟨.native, 0⟩, Algs.null, [], false, false, none⟩
 #guard (nullCommandEps true true .serviceRequest nullCmd).epsAlgs == some Algs.null

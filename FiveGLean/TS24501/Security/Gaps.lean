@@ -681,12 +681,12 @@ has or is establishing an emergency PDU session when continued use of a valid
 context is not possible. -/
 @[req "REQ-24501-5.4.2.2-005" "REQ-24501-5.4.2.2-006" "REQ-24501-5.4.2.2-007"
   "REQ-24501-5.4.2.2-008" "REQ-24501-5.4.2.2-009"]
-def nullAllowed (noValidCtx hasEmergencyPdu continuedUsePossible : Bool) :
-    EmergencyCase → Bool
+def nullAllowed (noValidCtx hasEmergencyPdu establishingEmergencyPdu
+    continuedUsePossible : Bool) : EmergencyCase → Bool
   | .initialRegistration emergency => emergency && noValidCtx
   | .mobilityUpdate => hasEmergencyPdu && noValidCtx
   | .serviceRequest => hasEmergencyPdu && noValidCtx
-  | .afterFailedAuth => hasEmergencyPdu && !continuedUsePossible
+  | .afterFailedAuth => (hasEmergencyPdu || establishingEmergencyPdu) && !continuedUsePossible
 
 /-- The UE processes (and, if accepted, creates a local K_AMF for) a command with
 ngKSI "000" and the null algorithms during an initial registration for
@@ -697,11 +697,11 @@ context" condition on the UE side (`emergencyRegistration`: the registration
 type of an initial registration). -/
 @[req "REQ-24501-5.4.2.2-012" "REQ-24501-5.4.2.2-013" "REQ-24501-5.4.2.2-014"
   "REQ-24501-5.4.2.2-015" "REQ-24501-5.4.2.2-016"]
-def ueProcessesNull (hasEmergencyPdu : Bool) : EmergencyCase → Bool
+def ueProcessesNull (hasEmergencyPdu establishingEmergencyPdu : Bool) : EmergencyCase → Bool
   | .initialRegistration emergency => emergency
   | .mobilityUpdate => hasEmergencyPdu
   | .serviceRequest => hasEmergencyPdu
-  | .afterFailedAuth => hasEmergencyPdu
+  | .afterFailedAuth => hasEmergencyPdu || establishingEmergencyPdu
 
 /-- The Selected EPS NAS security algorithms IE (EIA0 and EEA0) is added to a
 command with the null algorithms when the AMF supports N26, the UE indicated
