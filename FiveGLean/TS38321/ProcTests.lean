@@ -697,7 +697,7 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard !ulAllowedAnyCell [false] false false false true
 #guard ulAllowedAnyCell [false] false false true true
 #guard !ulAllowedAnyCell [false] false false true false
-#guard !ulAllowedCgSdt true false false false
+#guard !ulAllowedCgSdt true false false false false
 #guard !ulAllowedByTci [true, false] false
 #guard !ueInitiatedReportIndicationAllowed true false
 #guard ueInitiatedReportIndicationAllowed false false
