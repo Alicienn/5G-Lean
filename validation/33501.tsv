@@ -1398,3 +1398,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-007	FiveGLean.TS33501.mbsfCr
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-W.4.1.2-004	FiveGLean.TS33501.mbstfNewMtk	523971b90c5e30e4	95b1178473421394	fe3638222a530a0f	no security policy decides the generation of a new MTK
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-005	FiveGLean.TS33501.mbstfNewMtk	5571d183f035565a	95b1178473421394	fe3638222a530a0f	.mtkMulticast (c.mtkId + 1) (protect c.msk mtk)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-006	FiveGLean.TS33501.mbstfNewMtk	9baa0c74b73aa066	95b1178473421394	fe3638222a530a0f	.mtkToMbsf c.sessionId (c.mtkId + 1) mtk
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-017	FiveGLean.TS33501.mbstfNewMtk	6514628aacf314db	95b1178473421394	fe3638222a530a0f	.mtkToMbsf c.sessionId (c.mtkId + 1) mtk
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-W.4.1.2-008	FiveGLean.TS33501.smfModificationContext	d5f6579374a23c43	6b6f93706040f415	50238892b3e28443	returns the context only; no PDU Session Modification Command or N1 SM container to the UE
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-W.4.1.2-009	FiveGLean.TS33501.ueOnMtk	0ec1bf583a606328	015715d4df79563a	a4820ce9dbcdf823	the MTK is stored; nothing uses it to process the protected traffic
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-018	FiveGLean.TS33501.ueOnMtk	370e22c1212de793	015715d4df79563a	a4820ce9dbcdf823	| none => (c, none)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-010	FiveGLean.TS33501.mskUpdateDue	f397823f6e67cbfc	9329710da6360145	12356affba82edc7	asRequest || (expiry.map fun e => decide (e ≤ now)).getD false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-011	FiveGLean.TS33501.mbsfUpdateMsk	4a7063d5f3df51c4	39584512ae197bcc	40a7e242203f1b53	.mskToMbSmf c.sessionId (c.mskId + 1) msk, .sessionUpdate c.sessionId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-012	FiveGLean.TS33501.mbsfUpdateMsk	f46054ac28aaa3a3	39584512ae197bcc	40a7e242203f1b53	.mskToMbstf c.sessionId (c.mskId + 1) msk lifetime
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-013	FiveGLean.TS33501.mbstfKeyRequest	2459e5f55fddaefe	ba2546a1cc9a8cb9	2d057264d99b9c0f	| none => some (.keyUpdateRequest session)
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-W.4.1.2-016	FiveGLean.TS33501.mbstfKeyRequest	623b39cab3058e4b	ba2546a1cc9a8cb9	2d057264d99b9c0f	this is the MSK request of the MBSTF; the sentence is about the MTK update request that the MBSF or MB-SMF sends to the MBSTF
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-014	FiveGLean.TS33501.mtkUpdateDue	2d00215964cdee94	1208ab8c48560463	3706d44598c8edaf	authorizationChanged || (expiry.map fun e => decide (e ≤ now)).getD false
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-W.4.1.2-015	FiveGLean.TS33501.mtkUpdateDue	84557a1119df7269	1208ab8c48560463	3706d44598c8edaf	a boolean; no trigger is sent to the MBSTF
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.3-001	FiveGLean.TS33501.mbssfAuthorize	a865dfec48d2ae8d	0bdcfa88244ec37c	a57d9ea232f80353	askUdm ⟨userFromAanf, services⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.3-002	FiveGLean.TS33501.mbssfAuthorize	802216dc8336f956	0bdcfa88244ec37c	a57d9ea232f80353	| some allowed => services.all (allowed userFromAanf)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.3-003	FiveGLean.TS33501.mbssfAuthorize	a568fc9ab5d15cde	0bdcfa88244ec37c	a57d9ea232f80353	| none => askUdm ⟨userFromAanf, services⟩
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-W.4.2-002	FiveGLean.TS33501.descriptionOk	f855bddfbb1a636f	84a240f97826e735	f0a2af50008c9e2f	a may sentence turned into an obligation: a description without any procedure indication is rejected
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-W.4.2-003	FiveGLean.TS33501.descriptionOk	9aeaefdd951ec62b	84a240f97826e735	f0a2af50008c9e2f	a should sentence turned into a rejecting check
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.1-001	FiveGLean.TS33501.dccfTokenRequest	de8cf5d1f986412f	9d230cbfe0d12a78	d00507e73cae6e47	producerType := "DCCF"
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-X.1-002	FiveGLean.TS33501.dccf_token_after_check	64bc26bfb3db2393	69ff1a1dd69c9751	0593f2d19d0747ef	stated only under the hypothesis that a token was granted; nothing says the NRF generates one after verifying
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.1-005	FiveGLean.TS33501.nrfAuthorizeProxy	7fe0a88cc351c5e3	e499da7d571074e3	9b6f8bd05693f913	mayActFor dccf.consumerId consumer.consumerId
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-X.1-015	FiveGLean.TS33501.analytics_needs_token	a781c67c51a2fcba	f63b21bc84c45a9e	971c4a9205c27987	a generic property of token verification; neither analytics nor the NRF token request appears
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-X.1-007	FiveGLean.TS33501.producerDelivers	ee6ad4f0d9d53146	53b4139767604a25	052dce77d260f107	the recipient is a free parameter; the DCCF does not appear
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-X.1-009	FiveGLean.TS33501.producerDelivers	a04feb25cd57ab17	53b4139767604a25	052dce77d260f107	the recipient is a free parameter; the MFAF does not appear
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.1-008	FiveGLean.TS33501.dccfMfafConfigure	ed22860386d36273	c70a946fcf6cd8ac	2fb7ce7fa31793eb	⟨accessTokenDccf⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.1-010	FiveGLean.TS33501.mfaf_protected_as_sba	23e44602a772f7ff	1487552ba704655d	10be1b87d3548cd3	mandatory .mfaf = [.tls]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.1-011	FiveGLean.TS33501.mfaf_protected_as_sba	d57b3ff4a44dedf6	1487552ba704655d	10be1b87d3548cd3	mandatory .mfaf = [.tls]

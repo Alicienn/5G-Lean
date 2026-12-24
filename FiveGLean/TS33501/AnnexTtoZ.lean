@@ -304,16 +304,27 @@ def mbstfRenewOnPolicy (policyCallsForNewMtk : Bool) (protect : Octets → Octet
 theorem mtk_id_increases (p : Octets → Octets → Octets) (c : MbsContext) (m : Octets) :
     c.mtkId < (mbstfNewMtk p c m).1.mtkId := by simp [mbstfNewMtk]
 
-/-- The SMF puts the context received from the MB-SMF in the N1 SM container of
-the PDU Session Modification Command for an authorized UE. -/
-@[req "REQ-33501-W.4.1.2-008"]
+/-- The context received from the MB-SMF, for an authorized UE. -/
 def smfModificationContext (fromMbSmf : Option MbsContext) (ueAuthorized : Bool) :
     Option MbsContext :=
   fromMbSmf.filter fun _ => ueAuthorized
 
+/-- The PDU Session Modification Command, whose N1 SM container goes to the UE. -/
+structure MbsModificationCommand where
+  securityContext : Option MbsContext
+  deriving DecidableEq, Repr
+
+/-- The SMF provides the security context it received from the MB-SMF in the N1 SM
+container of the PDU Session Modification Command, if the UE is authorized to use the
+multicast service. -/
+@[req "REQ-33501-W.4.1.2-008"]
+def smfModificationCommand (fromMbSmf : Option MbsContext) (ueAuthorized : Bool) :
+    MbsModificationCommand :=
+  ⟨smfModificationContext fromMbSmf ueAuthorized⟩
+
 /-- The UE takes a new MTK from an MTK message it can open and sends nothing
 back, whether it can open it or not. -/
-@[req "REQ-33501-W.4.1.2-009" "REQ-33501-W.4.1.2-018"]
+@[req "REQ-33501-W.4.1.2-018"]
 def ueOnMtk (opens : Octets → Octets → Option Octets) (c : MbsContext) :
     MbsMessage → MbsContext × Option MbsMessage
   | .mtkMulticast i w =>
@@ -326,6 +337,23 @@ theorem ue_never_replies (o : Octets → Octets → Option Octets) (c : MbsConte
     (m : MbsMessage) : (ueOnMtk o c m).2 = none := by
   cases m <;> simp only [ueOnMtk]
   split <;> rfl
+
+/-- The UE processes protected MBS traffic with the MTK of its security context. -/
+def ueMbsTraffic (unprotect : Octets → Octets → Option Octets) (c : MbsContext)
+    (data : Octets) : Option Octets :=
+  unprotect c.mtk data
+
+/-- The UE processes the traffic with the MTK of the received context until an MTK update
+that it can open arrives over the user plane, and with the new MTK from then on. -/
+@[req "REQ-33501-W.4.1.2-009"]
+theorem ue_mtk_until_update (opens unprotect : Octets → Octets → Option Octets)
+    (c : MbsContext) (m : MbsMessage) (data : Octets) :
+    ueMbsTraffic unprotect (ueOnMtk opens c m).1 data =
+      match m with
+      | .mtkMulticast _ w => unprotect ((opens c.msk w).getD c.mtk) data
+      | _ => unprotect c.mtk data := by
+  cases m <;> simp only [ueOnMtk, ueMbsTraffic]
+  split <;> simp [*]
 
 /-- The MB-SMF may trigger an MSK update on request of the application server or
 on local policy, for example the end of the key lifetime. -/
@@ -344,7 +372,7 @@ def mbsfUpdateMsk (c : MbsContext) (msk : Octets) (lifetime : Option Nat) :
 
 /-- An MBSTF without a valid MSK may request one; the request names the MBS
 session. -/
-@[req "REQ-33501-W.4.1.2-013" "REQ-33501-W.4.1.2-016"]
+@[req "REQ-33501-W.4.1.2-013"]
 def mbstfKeyRequest (session : Nat) (now : Nat) (msk : Option (Option Nat)) : Option MbsMessage :=
   match msk with
   | some none => none
@@ -353,9 +381,18 @@ def mbstfKeyRequest (session : Nat) (now : Nat) (msk : Option (Option Nat)) : Op
 
 /-- The MBSF or MB-SMF may trigger an MTK update on a change of the
 authorization information or on local policy. -/
-@[req "REQ-33501-W.4.1.2-014" "REQ-33501-W.4.1.2-015"]
+@[req "REQ-33501-W.4.1.2-014"]
 def mtkUpdateDue (authorizationChanged : Bool) (now : Nat) (expiry : Option Nat) : Bool :=
   authorizationChanged || (expiry.map fun e => decide (e ≤ now)).getD false
+
+/-- The MTK update the MBSF or MB-SMF may trigger to the MBSTF, on a change of the
+authorization information or on local policy: the key update request names the MBS
+session. -/
+@[req "REQ-33501-W.4.1.2-015" "REQ-33501-W.4.1.2-016"]
+def mtkUpdateRequest (session : Nat) (authorizationChanged : Bool) (now : Nat)
+    (expiry : Option Nat) : Option MbsMessage :=
+  if mtkUpdateDue authorizationChanged now expiry then some (.keyUpdateRequest session)
+  else none
 
 /-- The user identity the AAnF gives the MBSSF. -/
 inductive MbsUserId where
@@ -385,11 +422,23 @@ structure MbsProtectionDescription where
   akma : Bool
   deriving DecidableEq, Repr
 
-/-- The description indicates the supported procedures; with the user plane
-procedure also whether GBA and/or AKMA is supported. -/
-@[req "REQ-33501-W.4.2-002" "REQ-33501-W.4.2-003"]
-def descriptionOk (d : MbsProtectionDescription) : Bool :=
-  (d.controlPlane || d.userPlane) && (!d.userPlane || d.gba || d.akma)
+/-- The service protection description of the Service Announcement. It may indicate the
+procedures the network supports, control plane or user plane, or leave that out. -/
+@[req "REQ-33501-W.4.2-002"]
+def mbsProtectionDescription (indicate netControlPlane netUserPlane netGba netAkma : Bool) :
+    MbsProtectionDescription :=
+  if indicate then
+    ⟨netControlPlane, netUserPlane, netUserPlane && netGba, netUserPlane && netAkma⟩
+  else ⟨false, false, false, false⟩
+
+/-- When the description indicates the user plane procedure, it also says which of GBA and
+AKMA the network supports. -/
+@[req "REQ-33501-W.4.2-003"]
+theorem user_plane_description_names_gba_akma (i cp up gba akma : Bool)
+    (h : (mbsProtectionDescription i cp up gba akma).userPlane = true) :
+    (mbsProtectionDescription i cp up gba akma).gba = gba ∧
+      (mbsProtectionDescription i cp up gba akma).akma = akma := by
+  cases i <;> simp_all [mbsProtectionDescription]
 
 /-! ## Network automation (annex X) -/
 
@@ -398,7 +447,19 @@ def descriptionOk (d : MbsProtectionDescription) : Bool :=
 def dccfTokenRequest (consumerId consumerType service : String) : TokenRequest :=
   { consumerId, consumerType, scope := [service], producerType := "DCCF" }
 
+/-- When the certificate matches the request and the consumer is authorized, the NRF
+generates the access token for the DCCF's services, with the consumer as subject. -/
 @[req "REQ-33501-X.1-002"]
+theorem dccf_token_generated (nrf : String) (now l : Nat) (authorized : TokenRequest → Bool)
+    (cert : NfCertificate) (i t s : String)
+    (hc : matchesCertificate cert (dccfTokenRequest i t s) = true)
+    (ha : authorized (dccfTokenRequest i t s) = true) :
+    ∃ tok, nrfGrant nrf now l authorized cert (dccfTokenRequest i t s) = some tok ∧
+      tok.subject = i ∧ tok.audienceType = "DCCF" := by
+  unfold nrfGrant
+  rw [hc, ha]
+  exact ⟨_, rfl, rfl, rfl⟩
+
 theorem dccf_token_after_check (nrf : String) (now l : Nat) (authorized : TokenRequest → Bool)
     (cert : NfCertificate) (i t s : String) (tok : AccessToken)
     (h : nrfGrant nrf now l authorized cert (dccfTokenRequest i t s) = some tok) :
@@ -425,9 +486,13 @@ def nrfAuthorizeProxy (producers : List NfProfile) (policy : TokenRequest → Bo
   nrfAuthorize producers policy consumer && nrfAuthorize producers policy dccf &&
     mayActFor dccf.consumerId consumer.consumerId
 
-/-- An analytics request is executed only with a token whose protection by the
-NRF verifies. -/
+/-- The token request an NF sends to the NRF for a service of the analytics function,
+whether to request analytics or to provide analytics data to it. -/
 @[req "REQ-33501-X.1-015"]
+def analyticsTokenRequest (consumerId consumerType service : String) : TokenRequest :=
+  { consumerId, consumerType, scope := [service], producerType := "NWDAF" }
+
+/-- A request is executed only with a token whose protection by the NRF verifies. -/
 theorem analytics_needs_token (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest)
     (h : serveRequest p e r = .executed) : p.verify r.token.claims r.token.value = true := by
   unfold serveRequest at h
@@ -438,14 +503,30 @@ theorem analytics_needs_token (p : TokenProtector) (e : VerifyEnv) (r : Authoriz
     simpa [checkResult] using this
   · simp at h
 
-/-- The producer gives the data to the DCCF, or to the MFAF, when it has
-executed the request. -/
-@[req "REQ-33501-X.1-007" "REQ-33501-X.1-009"]
-def producerDelivers (answer : ServiceAnswer) (recipient : String) (data : Octets) :
-    Option (String × Octets) :=
+/-- To whom the NF service producer sends the data it was asked for. -/
+inductive DataRecipient where
+  | dccf
+  | mfaf
+  deriving DecidableEq, Repr
+
+/-- After it has executed the request, the producer gives the data to the DCCF, or to the
+MFAF when notifications go through the messaging framework. -/
+def producerDelivers (answer : ServiceAnswer) (viaMfaf : Bool) (data : Octets) :
+    Option (DataRecipient × Octets) :=
   match answer with
-  | .executed => some (recipient, data)
+  | .executed => some (if viaMfaf then .mfaf else .dccf, data)
   | .oauthError => none
+
+/-- The requested data goes to the DCCF. -/
+@[req "REQ-33501-X.1-007"]
+theorem producer_delivers_to_dccf (data : Octets) :
+    producerDelivers .executed false data = some (.dccf, data) := rfl
+
+/-- With notifications through the messaging framework, the requested data goes to the
+MFAF. -/
+@[req "REQ-33501-X.1-009"]
+theorem producer_delivers_to_mfaf (data : Octets) :
+    producerDelivers .executed true data = some (.mfaf, data) := rfl
 
 /-- The configuration message the DCCF sends to the MFAF. -/
 structure MfafConfigure where
