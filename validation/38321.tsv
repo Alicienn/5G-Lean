@@ -6181,3 +6181,7 @@ link	38321-a8da6e26-19bd78.k.f.c	hollow	REQ-38321-5.4.1-021	FiveGLean.TS38321.cg
 link	38321-a8da6e26-19bd78.k.f.c	hollow	REQ-38321-5.4.1-023	FiveGLean.TS38321.cgProcessBetter	6e4bd8420dc42813	a49644f68d59ee34	1d6480f8650fda5b	retransmission and initial transmission are unnamed pair components
 link	38321-a8da6e26-19bd78.k.f.c	hollow	REQ-38321-5.4.1-024	FiveGLean.TS38321.cgProcessBetter	d81bbda50aabbe72	a49644f68d59ee34	1d6480f8650fda5b	retransmission and initial transmission are unnamed pair components
 link	38321-a8da6e26-19bd78.k.f.c	ok	REQ-38321-5.4.1-022	FiveGLean.TS38321.LcpChannel.grantPrio	48126c3dfd6df3fc	5220b4d2b9461b56	d54f53a3a94f166f	.notBuilt buffered => if buffered then min c.priority p else c.priority
+link	38321-a8da6e26-19bd78.k.f.c	hollow	REQ-38321-5.4.1-025	FiveGLean.TS38321.cgUciNdi	e82f193f0afb5aeb	ca53fc7f41eb541c	51a6563c57ec4ecb	the NDI in the CG-UCI is only in the function name, the input and result are bare Booleans
+link	38321-a8da6e26-19bd78.k.f.c	ok	REQ-38321-5.4.1-026	FiveGLean.TS38321.LcpChannel.grantPrio	cfb25137291703f9	5220b4d2b9461b56	d54f53a3a94f166f	.notBuilt buffered => if buffered then min c.priority p else c.priority
+link	38321-a8da6e26-19bd78.k.f.c	ok	REQ-38321-5.4.1-026	FiveGLean.TS38321.grantPriority	cfb25137291703f9	fa8edede340ac74d	452d3599064f2753	(chs.map fun x => x.1.grantPrio x.2).min?
+link	38321-a8da6e26-19bd78.k.f.c	ok	REQ-38321-5.4.2.1-002	FiveGLean.TS38321.isNewTx	070bcec1c043a810	4e87b55e00045ecc	5b32637f4842784b	(g.addr == .configured && g.partOfBundle && g.bundleMayBeInitial && g.bundleNoPdu)
