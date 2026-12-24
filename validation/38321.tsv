@@ -6249,3 +6249,25 @@ link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-025	FiveGLean.TS38321.Ul
 link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-026	FiveGLean.TS38321.UlItem.rankTierStatus	25cb4a2c47aae84c	f269e6534f3a429d	e48057db47822e2f	.timingAdvanceReportCe => some 5
 link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-027	FiveGLean.TS38321.UlItem.rankTierStatus	a02d9ae6298019d0	f269e6534f3a429d	e48057db47822e2f	.delayStatusReportCe => some 6
 link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-028	FiveGLean.TS38321.UlItem.rankTierStatus	3e1a430774beb20c	f269e6534f3a429d	e48057db47822e2f	.prioritizedSlBsrCe => some 7
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-029	FiveGLean.TS38321.UlItem.rankTierBsrPhr	02fc7c2ca68f8f3c	992b1770d4d58765	15c5f6cd482f46ab	.bsrCeNotPadding => some 8
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-030	FiveGLean.TS38321.UlItem.rankTierBsrPhr	3065c771c2ce126a	992b1770d4d58765	15c5f6cd482f46ab	.phrCe => some 9
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-031	FiveGLean.TS38321.UlItem.rankTierBsrPhr	4bd8a9934dbf0b69	992b1770d4d58765	15c5f6cd482f46ab	.positioningGapRequestCe => some 10
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-032	FiveGLean.TS38321.UlItem.rankTierBsrPhr	6ac8a6d07965f8c7	992b1770d4d58765	15c5f6cd482f46ab	.desiredGuardSymbolsCe => some 11
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-033	FiveGLean.TS38321.UlItem.rankTierTimingSl	90b18a44e1ddcae0	643795bddfadd96d	b263935cc029d2c7	.case6TimingRequestCe => some 12
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-034	FiveGLean.TS38321.UlItem.rankTierTimingSl	86fa06fb2663d712	643795bddfadd96d	b263935cc029d2c7	.preemptiveBsrCe => some 13
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-035	FiveGLean.TS38321.UlItem.rankTierTimingSl	c30c0442ba4601c0	643795bddfadd96d	b263935cc029d2c7	.slBsrCeNotPrioritizedNotPadding => some 14
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-036	FiveGLean.TS38321.UlItem.rankTierTimingSl	eb0abbbf951576ef	643795bddfadd96d	b263935cc029d2c7	.slPrsResourceRequestCe => some 15
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-037	FiveGLean.TS38321.UlItem.rankTierIabData	e94e385ea088240c	a1f501429b8519e0	22279b7c56209283	.iabCe => some 16
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-038	FiveGLean.TS38321.UlItem.rankTierIabData	851642a4e478c625	a1f501429b8519e0	22279b7c56209283	.dataAnyLogicalChannelExceptUlCcch => some 17
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-039	FiveGLean.TS38321.UlItem.rankTierIabData	b186a7907d6bd06f	a1f501429b8519e0	22279b7c56209283	.bitRateQueryCe => some 18
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-040	FiveGLean.TS38321.UlItem.rankTierIabData	55d3e1499882ddd8	a1f501429b8519e0	22279b7c56209283	.paddingBsrCe => some 19
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-041	FiveGLean.TS38321.UlItem.rankTierSlPadding	a55cd2a74e760a54	cd6d778f565e1b66	3591548c5e7c728f	.slPaddingBsrCe => some 20
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.3.1.3-042	FiveGLean.TS38321.UlItem.beatsSidelink	2380ce019ed748c9	451dfdcf545b1418	846e777da6c778ab	a bare Bool: NR sidelink transmission and the prioritisation over it appear only in the function name
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.2-001	FiveGLean.TS38321.ulPduLayout	c5c820c1691f8912	87c2817003d64d67	0c25315f87ff0dc7	(spaceOrder items).mergeSort fun a b => decide (a.pduClass ≤ b.pduClass)
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.4-001	FiveGLean.TS38321.SrMapping	59abaf8b8dd888f8	cb5178ec76e4d0e2	7a419a4236dd20c6	configs : List SrConfig := []
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.4-003	FiveGLean.TS38321.SrMapping.configFor	6727501f4bc75d15	c87ce989df7b642c	6dce8158165b4187	(m.map s).bind fun i => m.configs[i]?
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.4-004	FiveGLean.TS38321.SrMapping.configForTrigger	42c8e41574e516bf	4ed0d1bb98f80856	cd7ebe0a64eac54b	| .preemptiveBsr | .timingAdvanceReport => m.configs[choice]?
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.4-005	FiveGLean.TS38321.srTriggerStep	ddc7c9bfc97177f1	f0202639dd19f5a5	8d10540bc834f66f	if !s.pending then { counter := 0, pendingSrs := [t] }
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.4-006	FiveGLean.TS38321.srTriggerStep	ab8f71a81425d6ca	f0202639dd19f5a5	8d10540bc834f66f	the SR staying pending until it is cancelled is not stated, the step only adds it
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.4-010	FiveGLean.TS38321.srCancelItems	254c3e6b19c7cb97	514c0f8a15c7f5e0	0c1e2ff4f6513f2f	pending.filter (!srItemCancelled e subject ·)
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.4-012	FiveGLean.TS38321.srNoValidPucchStep	6a5be04178179e2d	1b06f05912785494	3cc4f47fe999aacb	the SpCell on which Random Access is initiated has no counterpart in the output
