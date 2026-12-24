@@ -9043,3 +9043,17 @@ link	38331-bc66247b-30ee6d.k.f.c	ok	REQ-38331-6.6.2-003	FiveGLean.TS38331.FieldR
 link	38331-bc66247b-30ee6d.k.f.c	ok	REQ-38331-6.6.2-004	FiveGLean.TS38331.FieldRest.resetForFullConfig	6d56b8bc831be763	91927cdc3de7bd24	4ad1128673c60c8f	if reset then SmallProc.sidelinkReset endToEndU2u d else d
 link	38331-bc66247b-30ee6d.k.f.c	ok	REQ-38331-6.6.2-008	FiveGLean.TS38331.FieldRest.withinSplitBudget	ecc5a49cc0a04b4e	540a22844b3e66ca	d1030286d43ba207	(entries.lookup flow).map fun units => decide (firstHopDelayMicros ≤ units * 500)
 link	38331-bc66247b-30ee6d.k.f.c	ok	REQ-38331-6.3.2-080	FiveGLean.TS38331.FieldSched.Type1.Valid	b9b096c061dc76cd	e7fdb46da54e24ec	3bfb77d05fce9307	g.uci == .semiStatic
+batch	38331-dadf9007-2926f3.k.f.c	aud-dadf9007	2026-12-24
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-295	FiveGLean.TS38331.FieldPhy.interlaceValid	1f127c761b8e970f	90d6e65576992d1a	87a5da513e0d500f	!scs15kHz || [1, 9, 5].any fun x => interlace1 == (interlace0 + x) % 10
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-303	FiveGLean.TS38331.FieldPhy.mappingTypesConsistent	d383b999e4855af2	c339b4e8ed523a81	c6c539124912a673	a.others == b.others
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-304	FiveGLean.TS38331.FieldPhy.mappingTypesConsistent	d383b999e4855af2	c339b4e8ed523a81	c6c539124912a673	a.others == b.others
+link	38331-dadf9007-2926f3.k.f.c	hollow	REQ-38331-6.3.2-305	FiveGLean.TS38331.FieldPhy.puschSrsSetIndex	d14ccdd9aa2b3fa7	cfa3a477b04394ac	25847ca8ce190ad7	the condition of two configured SRS resource sets, both used by the PUSCH occasions, is not in the code
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-308	FiveGLean.TS38331.FieldPhy.betaOffsetBits	c292777a53a5aad1	09dba44679a76b29	baeaf96bdba6ffd7	(if priorityPresent then 1 else 0
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-309	FiveGLean.TS38331.FieldPhy.betaOffsetBits	9c326462ea160840	09dba44679a76b29	baeaf96bdba6ffd7	if dynamic then (if twoBits then 2 else 1) else 0
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-310	FiveGLean.TS38331.FieldPhy.betaOffsetBits	b8650002b0c6b278	09dba44679a76b29	baeaf96bdba6ffd7	if dynamic then (if twoBits then 2 else 1) else 0
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-418	FiveGLean.TS38331.FieldPhy.reducedBandwidth	c148b2a5a5957df8	beea366ac26807fd	9cba5225accbbc6f	if twelve then (15, 12) else (25, 20)
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-419	FiveGLean.TS38331.FieldPhy.decodeRiv	b2c9457f9b6c5591	4800a4c358a95668	1a720617367fb74b	if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-420	FiveGLean.TS38331.FieldPhy.decodeRiv	b2c9457f9b6c5591	4800a4c358a95668	1a720617367fb74b	if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-421	FiveGLean.TS38331.FieldPhy.decodeRiv	b2c9457f9b6c5591	4800a4c358a95668	1a720617367fb74b	if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-423	FiveGLean.TS38331.FieldPhy.coresetId	d561caee1dcec01e	11326548c964c8fc	814e7dfe693216c7	r16.getD base
+link	38331-dadf9007-2926f3.k.f.c	ok	REQ-38331-6.3.2-425	FiveGLean.TS38331.FieldPhy.symbolBitmap	183230879384a66b	f18d1d2eb47b0661	271e5ab8f9473c93	if extendedCp then bits.take (bits.length - 2) else bits

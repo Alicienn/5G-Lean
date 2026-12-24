@@ -385,9 +385,19 @@ def pucchSpatialIndex (twoSpatialSettingsFr2 twoPowerControlParameterSetsFr1 cyc
 occasion `occasion` out of `occasions`: with two occasions they use one set
 each whatever the mapping, with more the mapping is cyclical or sequential
 (TS 38.214 clause 6.1.2.1). -/
-@[req "REQ-38331-6.3.2-305"]
 def puschSrsSetIndex (cyclical : Bool) (occasions occasion : Nat) : Nat :=
   if occasions ≤ 2 then occasion % 2 else spatialIndex cyclical occasion
+
+/-- The SRS resource set of a PUSCH transmission occasion under the pattern that
+`mappingPattern` selects, when two SRS resource sets with usage `codebook` or
+`noncodebook` are configured for PUSCH and the occasions are associated with
+both; `none` otherwise. -/
+@[req "REQ-38331-6.3.2-305"]
+def puschMappingPatternSet (twoSrsResourceSetsForPusch occasionsUseBothSets cyclical : Bool)
+    (occasions occasion : Nat) : Option Nat :=
+  if twoSrsResourceSetsForPusch && occasionsUseBothSets then
+    some (puschSrsSetIndex cyclical occasions occasion)
+  else none
 
 #guard puschSrsSetIndex false 2 1 = 1
 #guard puschSrsSetIndex false 4 1 = 0
