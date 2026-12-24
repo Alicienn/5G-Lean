@@ -7325,3 +7325,7 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-027	FiveGLean.TS38331.InterNo
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-028	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .nrEutra, .eutra => needed
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-029	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .nrEutra, .mrdc => needed
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-030	FiveGLean.TS38331.InterNodeInclusion.nr_dc_nr_capabilities_need_id	676b535d005aca87	624474fc703928c7	e7541b82a22172ab	towardsSecondary .nrNr true .nr = .optional
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.2-034	FiveGLean.TS38331.ListRules.allowedType1	d3db24132778f0e4	2b6246ee92a63b2b	36dd62fcbb402a2f	if type1Allowed then some (type1.filter listed.contains)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-167	FiveGLean.TS38331.ListRules.allowedType1	eef67cd51f8c683d	2b6246ee92a63b2b	36dd62fcbb402a2f	else if listed.all fun g => !type1.contains g then some [] else none
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.5-009	FiveGLean.TS38331.ListRules.allowedType1	2c2dd2b348b31335	2b6246ee92a63b2b	36dd62fcbb402a2f	if type1Allowed then some (type1.filter listed.contains)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.3-006	FiveGLean.TS38331.MbsAndSi.mayOmitCandidateCells	7a9300d7b4773d80	646e47150ce27ef0	a028e0e188bf91a3	!changeOfNode
