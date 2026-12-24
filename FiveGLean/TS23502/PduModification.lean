@@ -163,7 +163,6 @@ def modApplyRuleChanges (rules : List ModQosRule) (chgs : List ModQosRuleChange)
 /-! ## Common signalling information elements -/
 
 /-- Protocol Configuration Options (PCO) subset relevant to PDU Session Modification. -/
-@[req "REQ-23502-4.3.3.2-007"]
 structure ModPco where
   psDataOffStatus : Option Bool := none
   easRediscoveryCap : Bool := false
@@ -172,12 +171,17 @@ structure ModPco where
   deriving DecidableEq, Repr
 
 /-- Decision returned by the network regarding EDC functionality for the PDU session. -/
-@[req "REQ-23502-4.3.3.2-055"]
 inductive ModEdcDecision where
   | none
   | allowed
   | required
   deriving DecidableEq, Repr
+
+/-- If the UE indicated in the PCO that it supports EDC, the SMF may indicate that its use is
+allowed, or that it is required, for the PDU Session. -/
+@[req "REQ-23502-4.3.3.2-055"]
+def modSmfEdcIndication (ueSupports indicates required : Bool) : Option ModEdcDecision :=
+  if ueSupports && indicates then some (if required then .required else .allowed) else none
 
 /-- Per-flow mutually exclusive NG-RAN request for L4S / congestion monitoring (step 3b). -/
 inductive ModRanFlowFeature where
@@ -199,25 +203,51 @@ def modRanFlowRequest (l4sInRan monitorsCongestion l4sByPsaUpf : Bool) :
   else none
 
 /-- Per-flow request sent to N3IWF or TNGF for non-3GPP access (step 3b). -/
-@[req "REQ-23502-4.3.3.2-063" "REQ-23502-4.3.3.2-064"]
 inductive ModNon3gppRanFeature where
   | ecnL4sAtNon3gpp
   deriving DecidableEq, Repr
 
+/-- For a QoS Flow the SMF may request the N3IWF or TNGF to mark ECN for L4S, when marking is
+done in non-3GPP access. -/
+@[req "REQ-23502-4.3.3.2-063" "REQ-23502-4.3.3.2-064"]
+def modSmfNon3gppRequest (requests l4sInNon3gppAccess : Bool) : Option ModNon3gppRanFeature :=
+  if requests && l4sInNon3gppAccess then some .ecnL4sAtNon3gpp else none
+
 /-- Network segregation handling decision for a UE segregation request. -/
-@[req "REQ-23502-4.3.3.2-002"]
 inductive ModSegregationDecision where
   | dedicatedFlow (qfi : Nat)
   | bindExistingFlow (qfi : Nat)
   deriving DecidableEq, Repr
 
+/-- For a segregation request of the UE the network should bind the SDFs on a dedicated QoS
+Flow, but may proceed with an existing one. -/
+@[req "REQ-23502-4.3.3.2-002"]
+def modNetworkSegregation (ueRequests usesExisting : Bool) (dedicatedQfi existingQfi : Nat) :
+    Option ModSegregationDecision :=
+  if ueRequests then
+    some (if usesExisting then .bindExistingFlow existingQfi else .dedicatedFlow dedicatedQfi)
+  else none
+
 /-- Reasons for (R)AN rejecting a QFI in N2 PDU Session Ack (step 6). -/
-@[req "REQ-23502-4.3.3.2-077" "REQ-23502-4.3.3.2-079"]
 inductive ModQfiRejectReason where
   | upSecurityEnforcement
   | sliceMbr
   | radioResources
   deriving DecidableEq, Repr
+
+/-- NG-RAN may reject a QFI whose User Plane Security Enforcement it cannot fulfil, such as when
+the UE Integrity Protection Maximum Data Rate would be exceeded. -/
+@[req "REQ-23502-4.3.3.2-077"]
+def modRanRejectForSecurity (rejects canFulfilSecurity : Bool) (qfi : Nat) :
+    Option (Nat × ModQfiRejectReason) :=
+  if !canFulfilSecurity && rejects then some (qfi, .upSecurityEnforcement) else none
+
+/-- The (R)AN may reject the addition or modification of a QoS Flow, for instance because of the
+UE-Slice-MBR. -/
+@[req "REQ-23502-4.3.3.2-079"]
+def modRanRejectFlow (rejects : Bool) (cause : ModQfiRejectReason) (qfi : Nat) :
+    Option (Nat × ModQfiRejectReason) :=
+  if rejects then some (qfi, cause) else none
 
 /-- Cause code returned when rejecting a PDU Session Modification Request. -/
 inductive ModRejectCause where
@@ -229,11 +259,25 @@ inductive ModRejectCause where
   deriving DecidableEq, Repr
 
 /-- Dual Connectivity tunnel update reported by Master RAN node (step 6). -/
-@[req "REQ-23502-4.3.3.2-075" "REQ-23502-4.3.3.2-076"]
 structure ModDcTunnelChange where
   addedNodeTunnel : Option Nat := none
   removedNodeTunnel : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- With Dual Connectivity, the Master RAN node may assign added QFIs to a node not involved in
+the PDU Session before: the AN tunnels then list that node with the flows. -/
+@[req "REQ-23502-4.3.3.2-075"]
+def modMasterAssignQfis (assigns : Bool) (node : Nat) (added : List Nat)
+    (tunnels : List (Nat × List Nat)) : List (Nat × List Nat) :=
+  if assigns && !added.isEmpty then tunnels ++ [(node, added)] else tunnels
+
+/-- When QFIs are removed, a node left with none may no longer be involved in the PDU Session,
+and its tunnel endpoint is then removed from the AN Tunnel Info. -/
+@[req "REQ-23502-4.3.3.2-076"]
+def modRemoveQfis (releasesNode : Bool) (removed : List Nat)
+    (tunnels : List (Nat × List Nat)) : List (Nat × List Nat) :=
+  let remaining := tunnels.map fun t => (t.1, t.2.filter fun q => !removed.contains q)
+  if releasesNode then remaining.filter fun t => !t.2.isEmpty else remaining
 
 /-- User Location Information included by (R)AN in step 6. -/
 structure ModUserLocationInfo where
@@ -262,7 +306,6 @@ inductive ModSliceReplaceAction where
   deriving DecidableEq, Repr
 
 /-- Triggers initiating the PDU Session Modification procedure (step 1d). -/
-@[req "REQ-23502-4.3.3.2-017" "REQ-23502-4.3.3.2-019" "REQ-23502-4.3.3.2-020"]
 inductive ModSmfTrigger where
   | localPolicy
   | ranTriggered
@@ -276,12 +319,52 @@ inductive ModSmfTrigger where
   | nwdafIdUpdate
   deriving DecidableEq, Repr
 
+/-- The SMF may decide to modify the PDU Session. -/
+@[req "REQ-23502-4.3.3.2-017"]
+def modSmfDecidesModification (decides : Bool) (pduSessionId : Nat) (reason : ModSmfTrigger) :
+    Option (Nat × ModSmfTrigger) :=
+  if decides then some (pduSessionId, reason) else none
+
+/-- The modification may also be triggered when the user plane is activated and QoS Flows marked
+deleted in the 5GC are not yet synchronised with the UE. -/
+@[req "REQ-23502-4.3.3.2-019"]
+def modSyncTrigger (triggers upActivated : Bool) (unsyncedDeletedFlows : List Nat) :
+    Option ModSmfTrigger :=
+  if upActivated && !unsyncedDeletedFlows.isEmpty && triggers then some .syncDeletedFlows
+  else none
+
+/-- Upon completion of a mobility procedure the modification may be triggered, to update the QoS
+profile in NG-RAN and the PDU Set marking in the PSA UPF. -/
+@[req "REQ-23502-4.3.3.2-020"]
+def modMobilityTrigger (triggers mobilityCompleted : Bool) : Option ModSmfTrigger :=
+  if mobilityCompleted && triggers then some .mobilityPduSetUpdate else none
+
 /-- True when the SMF-initiated trigger delivers updated ECS address, DNS server address, or
 EAS rediscovery indication to the UE. -/
-@[req "REQ-23502-4.3.3.2-022" "REQ-23502-4.3.3.2-023" "REQ-23502-4.3.3.2-024"]
 def modSmfIsUeConfigTrigger : ModSmfTrigger → Bool
   | .ecsAddressUpdate _ | .dnsAddressUpdate _ | .easRediscoveryInd => true
   | _ => false
+
+/-- The information a PDU Session Modification Command carries to configure the UE. -/
+structure ModUeConfigCommand where
+  pduSessionId : Nat
+  ecsAddress : Option Nat := none
+  dnsServerAddress : Option Nat := none
+  easRediscovery : Bool := false
+  deriving DecidableEq, Repr
+
+/-- The SMF may decide to modify the PDU Session to send the UE an updated ECS address, an updated
+DNS server address or the EAS rediscovery indication. -/
+@[req "REQ-23502-4.3.3.2-022" "REQ-23502-4.3.3.2-023" "REQ-23502-4.3.3.2-024"]
+def modSmfSendsUeConfig (decides : Bool) (pduSessionId : Nat) :
+    ModSmfTrigger → Option ModUeConfigCommand
+  | .ecsAddressUpdate a =>
+    if decides then some { pduSessionId := pduSessionId, ecsAddress := some a } else none
+  | .dnsAddressUpdate a =>
+    if decides then some { pduSessionId := pduSessionId, dnsServerAddress := some a } else none
+  | .easRediscoveryInd =>
+    if decides then some { pduSessionId := pduSessionId, easRediscovery := true } else none
+  | _ => none
 
 /-- Classify step-1 trigger source to decide whether step 2 (PCF update) may be skipped. -/
 inductive ModTriggerKind where
@@ -341,12 +424,21 @@ def modUeCanTrigger (ctx : ModSessionContext) (inLadnArea : Bool) : Bool :=
   !ctx.isLadn || inLadnArea
 
 /-- Build UE PCO including changed PS Data Off status and EPS-to-5GS move capabilities. -/
-@[req "REQ-23502-4.3.3.2-004" "REQ-23502-4.3.3.2-007" "REQ-23502-4.3.3.2-008"
+@[req "REQ-23502-4.3.3.2-004" "REQ-23502-4.3.3.2-008"
   "REQ-23502-4.3.3.3-002"]
 def modUeBuildPco (inp : ModUeTriggerInput) : ModPco :=
   { psDataOffStatus := if inp.psDataOffChanged then some inp.psDataOffEnabled else none
     easRediscoveryCap := inp.firstMoveFromEps && inp.supportsEasRediscovery
     edcCap := inp.firstMoveFromEps && inp.hostsEdc }
+
+/-- Moving from EPS to 5GS for the first time, a UE that supports EAS re-discovery may indicate
+it in the PCO. -/
+@[req "REQ-23502-4.3.3.2-007"]
+def modUeIndicatesEasRediscovery (indicates : Bool) (inp : ModUeTriggerInput) (pco : ModPco) :
+    ModPco :=
+  if inp.firstMoveFromEps && inp.supportsEasRediscovery && indicates then
+    { pco with easRediscoveryCap := true }
+  else pco
 
 /-- Include the URSP rule enforcement report when supported and triggered by a new app match. -/
 def modUeUrspReport (inp : ModUeTriggerInput) : Bool :=
@@ -386,7 +478,6 @@ def modUeBuildRequest (ctx : ModSessionContext) (inp : ModUeTriggerInput) : Opti
 /-! ## PCF step function (step 1b and policy evaluation in step 2) -/
 
 /-- A PCC rule provisioned or updated by the PCF. -/
-@[req "REQ-23502-4.3.3.2-013" "REQ-23502-4.3.3.2-016"]
 structure ModPccRule where
   ruleId : Nat
   qfi : Nat
@@ -404,6 +495,33 @@ structure ModPccRule where
   tscAssistance : Bool := false
   updatedByUdr : Bool := false
   deriving DecidableEq, Repr
+
+/-- What the PCF provisions for data bursts. -/
+structure ModDataBurstProvision where
+  dataBurstHandlingInfo : Option Nat := none
+  protocolDescription : Option Nat := none
+  onPathN6Signalling : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- From the information of the AF or else the local operator policies, the PCF may provision Data
+Burst Handling Information, the DL Protocol Description and On-path N6 Signalling Information in a
+PCC rule. -/
+@[req "REQ-23502-4.3.3.2-013"]
+def modPcfProvisionDataBurst (provisions : Bool)
+    (fromAf localPolicy : Option ModDataBurstProvision) (rule : ModPccRule) : ModPccRule :=
+  if provisions then
+    match fromAf.or localPolicy with
+    | some i => { rule with dataBurstHandlingInfo := i.dataBurstHandlingInfo,
+                            protocolDescDl := i.protocolDescription,
+                            onPathN6Info := i.onPathN6Signalling }
+    | none => rule
+  else rule
+
+/-- The PCF may provision the RAN-controlled UL Bitrate Recommendation Indication for the service
+data flow of a rule. -/
+@[req "REQ-23502-4.3.3.2-016"]
+def modPcfProvisionUlRateRecommendation (provisions : Bool) (rule : ModPccRule) : ModPccRule :=
+  if provisions then { rule with ranUlBitrateRec := true } else rule
 
 /-- What the PCF provisions for PDU Set handling. -/
 structure ModPduSetProvision where
@@ -471,7 +589,7 @@ def modPcfApplyDeviceChange (change : ModNon3gppDeviceChange) (deviceId : Nat)
     else r
 
 /-- PCF step function producing updated PCC rules and policy indicators. -/
-@[req "REQ-23502-4.3.3.2-015" "REQ-23502-4.3.3.2-032"]
+@[req "REQ-23502-4.3.3.2-032"]
 def modPcfStep (inp : ModPcfInput) : ModPcfDecision :=
   let updatedRules :=
     match inp.trigger with
