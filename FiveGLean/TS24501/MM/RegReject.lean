@@ -395,6 +395,9 @@ inductive EmmAction where
   /-- EPS update status EU3, delete 4G-GUTI, last visited registered TAI, TAI
   list and eKSI, reset the attach attempt counter, EMM-DEREGISTERED. -/
   | eu3Deregistered
+  /-- EPS update status EU3, attach attempt counter reset, state EMM-DEREGISTERED; the
+  4G-GUTI, last visited registered TAI, TAI list and eKSI are kept (#76). -/
+  | eu3StatusDeregistered
   deriving DecidableEq, Repr
 
 /-- Outputs of the reject handling to the lower layers, the PLMN and SNPN
@@ -1044,7 +1047,7 @@ def cause76 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if cfg.access == .nonThreeGpp || (f.cellSnpn && snpnMode u) then abnormal u
   else
     let t := cagUpdate cfg f
-    (resetAttempts (onAccess cfg u set5U3 t.1 false), .handled, t.2 ++ emmFor cfg .eu3Deregistered)
+    (resetAttempts (onAccess cfg u set5U3 t.1 false), .handled, t.2 ++ emmFor cfg .eu3StatusDeregistered)
 
 /-! ## Cause #77 and #78 -/
 

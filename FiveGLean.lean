@@ -1473,6 +1473,7 @@ import FiveGLean.TS24501.MM.DeregUeProofs
 import FiveGLean.TS24501.MM.DeregUeTests
 import FiveGLean.TS24501.MM.DeregNet
 import FiveGLean.TS24501.MM.DeregNetProofs
+import FiveGLean.TS24501.MM.DeregClauses
 import FiveGLean.TS24501.MM.DeregNetTests
 import FiveGLean.TS24501.MM.SvcCore
 import FiveGLean.TS24501.MM.SvcRequest
