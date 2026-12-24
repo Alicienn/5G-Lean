@@ -346,8 +346,8 @@ def onDifferentialKoffset
 
 /-- Clause 5.18.25: BFD-RS Indication MAC CE. -/
 @[req "REQ-38321-5.18.25-003"]
-def onBfdRsIndication (x : BfdRsIndication) : List CeEffect :=
-  [.lower (.bfdRsIndication x)]
+def onBfdRsIndication (received : BfdRsIndication) : List CeEffect :=
+  [.lower (.bfdRsIndication received)]
 
 /-- Clause 5.18.26: Child IAB-DU Restricted Beam Indication MAC CE. -/
 def onChildIabDuRestrictedBeam (x : ChildIabDuRestrictedBeamIndication) : List CeEffect :=
