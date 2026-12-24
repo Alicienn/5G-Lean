@@ -116,11 +116,19 @@ def LoadRecord.valid (r : LoadRecord) : Bool := decide (r.metric ≤ 100)
 
 /-- Clause 6.3.3.4.2: keep the most recent information per scope; a record that is not newer
 than the stored one for the same scope is discarded. Scopes are independent. -/
-@[req "REQ-29500-6.3.3.4.2-001" "REQ-29500-6.3.3.4.2-002" "REQ-29500-6.3.3.4.2-004"]
+@[req "REQ-29500-6.3.3.4.2-001" "REQ-29500-6.3.3.4.2-004"]
 def storeLoad (store : List LoadRecord) (r : LoadRecord) : List LoadRecord :=
   match store.find? (·.sameKey r) with
   | some old => if old.time < r.time then r :: store.filter (fun x => !x.sameKey r) else store
   | none => r :: store
+
+/-- Clause 6.3.3.4.2: the LCI of a received message replaces all the stored information of
+its scope, the S-NSSAI and DNN specific entries included, when it is more recent. -/
+@[req "REQ-29500-6.3.3.4.2-002"]
+def storeLoadMessage (store message : List LoadRecord) : List LoadRecord :=
+  let accepted := message.filter fun r =>
+    store.all fun x => x.scope != r.scope || decide (x.time < r.time)
+  accepted ++ store.filter fun x => !accepted.any (·.scope == x.scope)
 
 theorem storeLoad_stale (s : List LoadRecord) (r old : LoadRecord)
     (h : s.find? (·.sameKey r) = some old) (ht : r.time ≤ old.time) : storeLoad s r = s := by
