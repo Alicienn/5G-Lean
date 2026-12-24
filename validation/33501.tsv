@@ -2204,3 +2204,42 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-014	FiveGLean.TS33501.Polic
 link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.2.1-001	FiveGLean.TS33501.ExchangeRequest	e29789aa5f5675df	b6f4824c87e134f4	aa4faef380b507bd	lead-in of a list
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-002	FiveGLean.TS33501.buildRequest	7e1a92c46ba0bcda	245539bb1bcbe663	315a46da53bd05eb	c.cipherSuites
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-003	FiveGLean.TS33501.buildRequest	eea14bfe323d86e9	245539bb1bcbe663	315a46da53bd05eb	c.cipherSuites
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-010	FiveGLean.TS33501.buildRequest	dd3e767dd683d1e6	245539bb1bcbe663	315a46da53bd05eb	⟨c.cipherSuites, c.contextId, c.policy, c.riInfo⟩
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-13.2.2.2-005	FiveGLean.TS33501.selectSuite	151eabd7d4943632	5aef9af6815bac7e	93ac1333ef6409a3	an arbitrary local policy may select a suite not supported by both
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-006	FiveGLean.TS33501.selectSuite	ea2700f57a0852c1	5aef9af6815bac7e	93ac1333ef6409a3	r.cipherSuites.filter supported.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-006	FiveGLean.TS33501.respond	193a6df33503c47b	f940dc8a0905c0e7	1cc29ec8bdb277d7	⟨s, c.contextId, c.policy, c.riInfo⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-007	FiveGLean.TS33501.respond	66ab1685a2cbbe2e	f940dc8a0905c0e7	1cc29ec8bdb277d7	⟨s, c.contextId, c.policy, c.riInfo⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-012	FiveGLean.TS33501.respond	9b8ee19233bfb5b3	f940dc8a0905c0e7	1cc29ec8bdb277d7	⟨s, c.contextId, c.policy, c.riInfo⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-001	FiveGLean.TS33501.n32c_suite	9c27d4b03f502268	e161d6772b5861cc	b900a2c817184107	a.suite = b.suite
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-004	FiveGLean.TS33501.n32c_contexts	90989a745ef3aef6	baebdced65d6bffa	7ad0a9a3c2ee0107	b.peerContextId = i.contextId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.1-002	FiveGLean.TS33501.n32c_contexts	b4eb41d309986728	baebdced65d6bffa	7ad0a9a3c2ee0107	b.peerContextId = i.contextId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.1-003	FiveGLean.TS33501.n32c_contexts	bf88c6e74dfdd146	baebdced65d6bffa	7ad0a9a3c2ee0107	a.peerContextId = r.contextId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-008	FiveGLean.TS33501.n32c_policies	86e2083cc3ad9fc1	66d9a8788d026665	5211f747b5ef1423	a.peerPolicy = r.policy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-009	FiveGLean.TS33501.n32c_policies	a26ba3d05618e625	66d9a8788d026665	5211f747b5ef1423	a.peerPolicy = r.policy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-011	FiveGLean.TS33501.n32c_policies	8e33bd689f36e3ae	66d9a8788d026665	5211f747b5ef1423	b.peerPolicy = i.policy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-013	FiveGLean.TS33501.n32c_policies	e64f63d4ce21c582	66d9a8788d026665	5211f747b5ef1423	a.peerPolicy = r.policy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-015	FiveGLean.TS33501.n32c_ri_info	82d5d76c873aeb7a	c61691eec4f253af	216fa1db67990dc7	a.peerRiInfo = r.riInfo
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.3.4-003	FiveGLean.TS33501.n32c_ri_info	e4ac375298303183	c61691eec4f253af	216fa1db67990dc7	only that a policy which was sent arrives, not that both are exchanged
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.2-016	FiveGLean.TS33501.exporterFor	ee64e8481364c5e4	2e064e8084e9c178	5011c19120defe0f	only names the exporter, exports nothing
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-017	FiveGLean.TS33501.exporterFor	e093a81f6c0cc496	2e064e8084e9c178	5011c19120defe0f	.tls12 => some .rfc5705
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-018	FiveGLean.TS33501.exporterFor	e2847f6d3e0c5182	2e064e8084e9c178	5011c19120defe0f	.tls13 => some .rfc8446
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-020	FiveGLean.TS33501.openN32c	c8d8a69197f5a632	80991d5270dbb360	d8aa8a1d69c6096f	⟨sender, true⟩ :: sessions
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-021	FiveGLean.TS33501.openN32c	cec5b26cfaf14d1e	80991d5270dbb360	d8aa8a1d69c6096f	⟨sender, true⟩ :: sessions
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.3-001	FiveGLean.TS33501.errorMessage	24dc1cb94e9cd70d	0a00349217ee2bd7	08ccd5578c631aaf	⟨causeOf e, messageIds⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.3-002	FiveGLean.TS33501.errorMessage	3efe4a67b0c536a5	0a00349217ee2bd7	08ccd5578c631aaf	⟨causeOf e, messageIds⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.3-003	FiveGLean.TS33501.errorChannels	8cf7dcbc07676f98	c97b1edaa2c912d9	d6e9241b02724587	[.n32c]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.3-004	FiveGLean.TS33501.errorChannels	6d482606df645ec2	c97b1edaa2c912d9	d6e9241b02724587	if n32fDelivered then [.n32f] else [.n32f, .n32c]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.2-001	FiveGLean.TS33501.PeerInfo	6eb86489bccc0ac0	1f3a18853cec5c1e	b0d3f1572ab1141c	remoteSeppAddress : String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.2-002	FiveGLean.TS33501.PeerInfo	66b455322b0877c2	1f3a18853cec5c1e	b0d3f1572ab1141c	remotePlmnId : String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.2-003	FiveGLean.TS33501.PeerInfo	0cc320df09eb1ec9	1f3a18853cec5c1e	b0d3f1572ab1141c	remoteSeppId : String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.2-004	FiveGLean.TS33501.PeerInfo	486a58a5215c6408	1f3a18853cec5c1e	b0d3f1572ab1141c	remoteSeppAddress : String
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.4.3-001	FiveGLean.TS33501.SessionSecurity	7aedc64be8470af2	c55628cb0028d716	c4774fa041218508	only keys, suite and IVs of the listed parameters
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-002	FiveGLean.TS33501.SessionSecurity	0e97bf4276bf817a	c55628cb0028d716	c4774fa041218508	sessionKeys : List (List UInt8)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-003	FiveGLean.TS33501.SessionSecurity	80271e5926ad0f64	c55628cb0028d716	c4774fa041218508	cipherSuite : Nat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-009	FiveGLean.TS33501.SessionSecurity	39e3d638bcb6254c	c55628cb0028d716	c4774fa041218508	ivs : List (List UInt8)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-004	FiveGLean.TS33501.PolicyRecords	2e40cec033683f4b	05832914f702b22e	ce2a647d60d95731	encryptionPolicyIds : List Nat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-005	FiveGLean.TS33501.PolicyRecords	9fd83460c039744e	05832914f702b22e	ce2a647d60d95731	modificationPolicies : List (Nat × ModificationPolicy)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-006	FiveGLean.TS33501.PolicyRecords	5f6391ccd153091d	05832914f702b22e	ce2a647d60d95731	modificationPolicies : List (Nat × ModificationPolicy)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-008	FiveGLean.TS33501.PolicyRecords	e5a4fa99e74a75bd	05832914f702b22e	ce2a647d60d95731	counters : List Nat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-007	FiveGLean.TS33501.RiEntry	eab20487a9bf1f5c	8bdc50a6a6070c84	d5e90b3f3169c6ab	providerId : String
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.4.3-010	FiveGLean.TS33501.RiEntry	3a1380856cc70e2d	8bdc50a6a6070c84	d5e90b3f3169c6ab	one entry, not the list held in the context
