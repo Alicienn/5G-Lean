@@ -248,8 +248,8 @@ def batch_size_rules():
 def two_readings():
     """Two readers on two branches validate a link, whatever happens to their batches."""
     links, reqs = fixture()
-    first = registry(links, reqs, batch="B1.f.c") + [["chained", "2026-12-24"]]
-    second = registry(links, reqs, batch="B2.f.c", auditor=CHK)
+    first = registry(links, reqs, batch="B1.k.f.c") + [["chained", "2026-12-24"]]
+    second = registry(links, reqs, batch="B2.k.f.c", auditor=CHK)
     key = sorted(links)[0]
 
     def figures(rows, readers=None):
@@ -260,45 +260,59 @@ def two_readings():
     s, e = figures(first + second)
     check("two readings validate without a counter-check", s["links_validated"] == 3
           and s["links_validated_by_sample"] == 0 and s["links_read_once"] == 0 and not e)
-    s, e = figures(first + registry(links, reqs, batch="B2.f.c"))
+    s, e = figures(first + registry(links, reqs, batch="B2.k.f.c"))
     check("the same auditor twice is one reader", s["links_validated"] == 0)
-    same = {(TSN, "B1.f.c"): "branch-a", (TSN, "B2.f.c"): "branch-a"}
+    same = {(TSN, "B1.k.f.c"): "branch-a", (TSN, "B2.k.f.c"): "branch-a"}
     check("two ids of one branch are one reader", figures(first + second, same)[0]["links_validated"] == 0)
     check("two branches are two readers",
-          figures(first + second, dict(same, **{}) | {(TSN, "B2.f.c"): "branch-b"})[0]["links_validated"] == 3)
-    s, e = figures(first + registry(links, reqs, ["hollow", "ok", "ok"], "B2.f.c", CHK))
+          figures(first + second, dict(same, **{}) | {(TSN, "B2.k.f.c"): "branch-b"})[0]["links_validated"] == 3)
+    s, e = figures(first + registry(links, reqs, ["hollow", "ok", "ok"], "B2.k.f.c", CHK))
     check("a defect of the second reader rejects that link only",
           s["links_validated"] == 2 and s["links_rejected"] == 1 and len(e) == 1)
-    taken = ["withdrawn", "B2.f.c", *key, "2026-12-24", "condensed view"]
+    taken = ["withdrawn", "B2.k.f.c", *key, "2026-12-24", "condensed view"]
     s, e = figures(first + second + [taken])
     check("a withdrawn reading does not count", s["links_validated"] == 2 and s["links_audited"] == 3)
-    s, e = figures(first + second + [["self", "B2.f.c", *key]])
+    s, e = figures(first + second + [["self", "B2.k.f.c", *key]])
     check("nor one on own code", s["links_validated"] == 2)
     s, e = figures(first + second + [["hidden", key[0]]])
-    check("nor one without a governing condition", s["links_validated"] == 3)  # .f.c showed it all
-    short = registry(links, reqs, batch="B3.c", auditor=CHK) + [["hidden", key[0]]]
-    check("which the old display did not show", figures(first + short)[0]["links_validated"] == 2)
+    check("nor one without a governing condition", s["links_validated"] == 3)  # the full display showed it
+    old = registry(links, reqs, batch="B3.f.c", auditor=CHK)
+    s, e = figures(first + old)
+    check("a verdict without check codes is not a reading",
+          s["links_validated"] == 0 and s["links_audited"] == 3 and s["links_read_once"] == 3 and not e)
+    s, e = figures(old)
+    check("alone, it leaves the link audited and unread",
+          s["links_audited"] == 3 and s["links_read_once"] == 0 and not e)
 
     # A probe is a reading when its draw was recorded with the check codes.
-    probes = counter_check(first, links, reqs, take=2)[len(first):]
+    probes = counter_check(first, links, reqs, take=2, batch="B1.k.f.c")[len(first):]
     s, e = figures(first + probes)
     check("a probe without the check codes is not", s["links_validated"] == 0 and not e)
-    coded = [probes[0], ["shown", "B1.f.c", CHK], *probes[1:]]
+    coded = [probes[0], ["shown", "B1.k.f.c", CHK], *probes[1:]]
     s, e = figures(first + coded)
     check("with them it is", s["links_validated"] == 2 and s["links_validated_by_sample"] == 0 and not e)
-    failed = [probes[0], ["shown", "B1.f.c", CHK], [*probes[1][:2], "hollow", *probes[1][3:]], probes[2]]
+    failed = [probes[0], ["shown", "B1.k.f.c", CHK], [*probes[1][:2], "hollow", *probes[1][3:]], probes[2]]
     s, e = figures(first + failed)
     check("and counts beside a defect of the same draw", s["links_validated"] == 1 and s["links_rejected"] == 1)
-    s, e = figures(first + coded + [["unchecked", "B1.f.c", "2026-12-24", "x"]])
+    s, e = figures(first + coded + [["unchecked", "B1.k.f.c", "2026-12-24", "x"]])
     check("but not in a withdrawn draw", s["links_validated"] == 0)
 
     batches = v.parse(TSN, list(enumerate(first)), reqs)[0]
     states = v.link_states(batches, links, reqs, sorted(links))
     check("offered to another reader", v.second_reading(batches, links, reqs, states, TSN, CHK, "b", {})
-          == set(links))
+          == dict.fromkeys(links, 0))
     check("not to the same one", not v.second_reading(batches, links, reqs, states, TSN, AUD, "b", {}))
     check("nor to the same branch",
-          not v.second_reading(batches, links, reqs, states, TSN, CHK, "b", {(TSN, "B1.f.c"): "b"}))
+          not v.second_reading(batches, links, reqs, states, TSN, CHK, "b", {(TSN, "B1.k.f.c"): "b"}))
+    other = registry(links, reqs, batch="B3.f.c", auditor=CHK)[:2]  # one link, without check codes
+    batches = v.parse(TSN, list(enumerate(first[:2] + other[:1] + [
+        row("link", "B3.f.c", "ok", sorted(links)[1], links, reqs)])), reqs)[0]
+    states = v.link_states(batches, links, reqs, sorted(links))
+    check("counted readings come first, old verdicts after",
+          v.second_reading(batches, links, reqs, states, TSN, CHK, "b", {})
+          == {sorted(links)[0]: 0, sorted(links)[1]: 1})
+    check("an old verdict does not keep its author away",
+          v.second_reading(batches, links, reqs, states, TSN, AUD, "b", {}) == {sorted(links)[1]: 1})
 
 
 def deletion_rules():

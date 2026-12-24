@@ -391,12 +391,13 @@ def unread(batches, links, reqs):
 
 def readings(batches, links, reqs, tsn=None, readers=None):
     """{key: {(auditor, branch)}} of the readings that count towards validation: an `ok` on the
-    current fingerprints, shown with every governing line, not withdrawn and not on own code.
+    current fingerprints, recorded with the check codes or block marks of the full display, not
+    withdrawn and not on own code. Older verdicts do not show how much of the display was read.
     `readers` gives the branch that recorded a batch or a draw."""
     readers, out = readers or {}, {}
     for name, batch in batches.items():
         found = [(batch.auditor, name, k, h) for k, h, v in batch.rows
-                 if v == "ok" and not batch.script and k not in batch.misread and k not in batch.partial]
+                 if v == "ok" and batch.coded and not batch.script and k not in batch.misread]
         for auditor, tag, key, hashes in found + batch.second:
             if key in links and current(links, reqs, key) == hashes:
                 out.setdefault(key, set()).add((auditor, readers.get((tsn, tag))))
@@ -1070,17 +1071,16 @@ def choose_batch(batches, auditor, todo, clause_of):
 
 
 def second_reading(batches, links, reqs, states, tsn, auditor, branch, readers):
-    """The links another reader found ok, not yet validated, that this one has not read."""
+    """{key: rank} of the links this reviewer can bring to two readings: rank 0 when another
+    reader already has a counted one, 1 when its verdicts so far do not count as readings."""
     reads = readings(batches, links, reqs, tsn, readers)
 
     def me(who, where):
         return who == auditor or (branch is not None and where == branch)
-    mine = {k for k, found in reads.items() if any(me(*x) for x in found)}
-    others = {k for k, found in reads.items() if not all(me(*x) for x in found)}
-    others |= {k for name, b in batches.items() if not b.script and not me(b.auditor, readers.get((tsn, name)))
-               for k, h, v in b.rows
-               if v == "ok" and k in links and k not in b.misread and current(links, reqs, k) == h}
-    return {k for k in others - mine if states[k] == "audited"}
+    first = {k for k, found in reads.items() if not any(me(*x) for x in found)}
+    rest = {k for b in batches.values() if not b.script for k, h, v in b.rows
+            if v == "ok" and k in links and k not in b.misread and current(links, reqs, k) == h}
+    return {k: int(k not in first) for k in first | (rest - set(reads)) if states[k] == "audited"}
 
 
 def next_packet(args):
@@ -1093,17 +1093,18 @@ def next_packet(args):
     mine = [k for k in links if ts_of(k[0]) == tsn]
     readers = history()[0].readers
     states = link_states(batches, links, reqs, mine, tsn, readers)
+    rank = {}
     if args.second:
-        again = second_reading(batches, links, reqs, states, tsn, args.auditor,
-                               authorship.current_branch(), readers)
-        wanted = again.__contains__
+        rank = second_reading(batches, links, reqs, states, tsn, args.auditor,
+                              authorship.current_branch(), readers)
+        wanted = rank.__contains__
     elif args.unseen:
         again = unread(batches, links, reqs)
         wanted = lambda k: k in again and states[k] == "audited"
     else:
         wanted = lambda k: states[k] in ("coded", "stale", "recheck")
     todo = sorted((k for k in mine if wanted(k) and k[0] in reqs),
-                  key=lambda k: (clause_order(reqs[k[0]]["clause"]), reqs[k[0]]["n"],
+                  key=lambda k: (rank.get(k, 0), clause_order(reqs[k[0]]["clause"]), reqs[k[0]]["n"],
                                  links[k]["file"], links[k]["line"], k))
     if args.decl:
         todo = [k for k in todo if args.decl in k[1]]
@@ -1128,6 +1129,9 @@ def next_packet(args):
     what = "links waiting for a second reading" if args.second else "unreviewed links"
     print(f"\n{len(items)} of {len(todo)} {what} of TS {args.ts} shown, batch {batch} "
           f"({BATCH - free} of {BATCH} links recorded in it)")
+    if args.second:
+        print(f"{sum(rank[k] == 0 for k in todo)} of them already have one reading of another reviewer "
+              "and are shown first: one more validates them")
     if count < len(found):
         print(f"({len(found) - count} more held back so that the output is not cut: record these, then run again)")
     how_to_answer(tsn, probe=False)

@@ -159,17 +159,21 @@ The second reader follows the same procedure with `--second`:
     python3 -I tools/validation.py next --second --ts 24.501 --auditor aud-9f8e7d6c --pages
 
 `next` shows the links that another reader found `ok`, that are not validated and that you have not
-read. It does not show the first verdict: judge as if you were the first. Two readers are two
-auditor ids **and** two branches (a thread is its branch), so reading twice under two ids counts once.
+read. It does not show the first verdict: judge as if you were the first. Links with one reading of
+another reviewer come first; after them come the links whose only verdicts do not count as readings,
+which need two. Two readers are two auditor ids **and** two branches (a thread is its branch), so
+reading twice under two ids counts once.
 
 A reading counts when all of this holds:
 
 * the verdict is `ok` and the fingerprints are the current ones;
-* it was shown with every governing line (see below): a verdict of the older display on a sentence
-  with a hidden condition does not count;
-* it is not withdrawn, not on the reviewer's own code, and not on a repeated sentence shown with the
-  wrong context;
-* for a verdict of a counter-check, it was recorded with check codes, and its draw is not withdrawn.
+* it was recorded with the check codes or block marks of the display (batch ids ending in `.k.f.c`,
+  or a `shown` counter-check draw);
+* it is not withdrawn, not on the reviewer's own code, and its counter-check draw, if any, is not
+  withdrawn.
+
+Older verdicts stay in the registry and keep a link `audited`, but they are not readings, because
+the tool cannot tell how much of the display was read and several reviewers reported condensed views.
 
 The `ok` rows of a batch that failed its counter-check are readings like the others. The tool cannot
 see what a reader did with the display: a verdict given from a filtered or condensed view must be
