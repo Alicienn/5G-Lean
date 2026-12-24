@@ -202,10 +202,19 @@ structure Control where
 /-- Protocol parameters, reporting type, period, thresholds and wait time are
 carried in the control; periodic and event triggered are exclusive by
 construction and immediate reporting combines with either. -/
-@[req "REQ-29244-5.33.8.2-007" "REQ-29244-5.33.8.2-003" "REQ-29244-5.33.8.2-005"
-  "REQ-29244-5.33.8.2-012"]
+@[req "REQ-29244-5.33.8.2-007" "REQ-29244-5.33.8.2-012"]
 def Control.valid (c : Control) : Bool :=
   !c.endpoints.isEmpty && !c.protocols.isEmpty && (c.mode.isSome || c.immediate)
+
+/-- The N6 Delay Measurement Control Information that the SMF provisions: one or more
+measurement endpoints, with the measurement protocols they support. -/
+@[req "REQ-29244-5.33.8.2-003" "REQ-29244-5.33.8.2-005"]
+def Control.request (id endpoint : Nat) (moreEndpoints : List Nat) (networkInstance : Nat)
+    (protocol : Protocol) (moreProtocols : List Protocol) (mode : Option Mode)
+    (immediate : Bool) : Control :=
+  { id := id, endpoints := endpoint :: moreEndpoints, networkInstance := networkInstance
+    protocols := protocol :: moreProtocols, port := none, securityMode := none, key := none
+    mode := mode, immediate := immediate }
 
 /-- The min wait time is part of event triggered reporting. -/
 @[req "REQ-29244-5.33.8.2-010"]
