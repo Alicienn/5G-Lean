@@ -2401,3 +2401,58 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-002	FiveGLean.TS33501.udmDecon
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.3-001	FiveGLean.TS33501.sidf_decrypts_with_private_key	5e7d5e52b337c841	b46adbdf593ad928	1becb87a8a38dc87	udmDeconceal h true f = some input
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.3-002	FiveGLean.TS33501.guti_mandatory_sent	c26a59dfb59a05b7	7069dbca1c79b408	8889513da45355a3	amfSendsNewGuti t true true r = true
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.3-003	FiveGLean.TS33501.guti_mandatory_sent	0b36fff40d5292dc	7069dbca1c79b408	8889513da45355a3	amfSendsNewGuti t true true r = true
+check	33501-18c29732-835c86.f.c	aud-a893381b	2026-12-24	58529e6eb60a7d5f
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-030	FiveGLean.TS33501.smc_complete_relayed	3d0bcb01bd7a1bdc	573e817d588cdb73	a530e22b46b84c5b	⟨.n3iwf, .amf, .n2, .smcComplete⟩ ∈ untrustedTrace c
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-010	FiveGLean.TS33501.correlate	0480ad5001451c9d	c0b7f42efd185e13	65b554f4d71ff537	n32c.find? fun c => n32fIds.all c.plmnIds.contains
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-014	FiveGLean.TS33501.targetResumeFull	7453fd1cb0df1ea9	54ee16d500cb1345	5182b884c46e6ba3	if upSupported then targetResume c r else .rrcSetupFallback
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.4.2-001	FiveGLean.TS33501.ciphering_activated_by_smc_or_handover	0b2352ae8afc59d0	809462dcc8f96444	0b65e206404d2d53	(∃ a, e = .securityModeControl a) ∨ (∃ a, e = .handoverFromEpc a)
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-011	FiveGLean.TS33501.ri_appends_and_sends	074247544c931f1b	e0a685ecb230b663	033215a86cce0c9b	signModification jws r.privateKey (modification r.name m.jwe.tag ops)
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-012	FiveGLean.TS33501.udmCheckAck	c88873b092ff0315	67fa8977f1b57c46	651bee5db7a63c73	expected == some received
+probe	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.1.2.1-007	FiveGLean.TS33501.releaseToIdle	c0984354ba23abd4	5219a89999f7485a	4d90af0f31bb1b93	neither the UE nor the gNB/ng-eNB nor the RRC release appears; releaseToIdle clears the AS keys of an unnamed node record
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.6-014	FiveGLean.TS33501.ueSmcAnswer	62681b151f014fc8	a026e76b576504ad	41b0f9ecd3ce3613	if verified then .complete (if c.peiRequested then some pei else none) else .reject
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-8.4.2-008	FiveGLean.TS33501.target_amf_temp_key	355c925962d1b8e5	4b96907f304a2172	03aaf5799046d587	(gnbPairFromEps st).2 = 0 ∧ (gnbPairFromEps st).1 = kgnb st.kamf 0xFFFFFFFF .threeGpp
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-010	FiveGLean.TS33501.udm_aborts_without_realm	d15c9343155d723c	20f33a19a3d4dc98	865caed33bccf7cb	udmChAnswer d (.anonymous u none) = none
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.2-010	FiveGLean.TS33501.buildRequest	dd3e767dd683d1e6	245539bb1bcbe663	315a46da53bd05eb	⟨c.cipherSuites, c.contextId, c.policy, c.riInfo⟩
+probe	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.12.5-002	FiveGLean.TS33501.udmDeconceal	7b493867f0246d39	0e11284c060ca064	c516dd43e09f414b	the sentence only says where de-concealment takes place; the code never names the UDM outside the declaration name
+probe	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.3.2-003	FiveGLean.TS33501.pdcp_provides_confidentiality	d1a3f6bc07369510	a7dede97ae26f57e	f3b0effae6451e23	the theorem is about PDCP for any ciphering-capable bearer: neither the gNB nor RRC signalling is stated
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-020	FiveGLean.TS33501.ueHandover	70467bf622d75687	e7e2aa4760c5459c	d5ef8db79b294dc3	if received = current.ncc then { key := kngStar current.key t, ncc := received }
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-001	FiveGLean.TS33501.external_af_filter_mapped	16eb8f1df4df1323	523bc8e4119ef1c0	f796299db8e1ada3	f = .afService id ∧ g = .snssai n
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.1-013	FiveGLean.TS33501.meStoreOnDeregister	0f22b3875d6eb93e	ceb4bb6a599fa48d	b5282d129f9c0e47	some { ctx := c, place := keyStorage usimRm, valid := true }
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-143	FiveGLean.TS33501.response_to_ausf	46b1a446e5443f4c	81e783de76ff7743	6d61fb21ad529aaf	⟨.amf, c.selectAusf c.suci, .sba, .challengeResponse⟩
+probe	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.3-013	FiveGLean.TS33501.AusfCounter.new_kausf_resets	3465a8f7d4897369	e5389dbf3b471392	c7e771507ee5745b	theorem restates the constant onNewKausf; the event of storing a new K_AUSF is only in its name (ausfOnNewKausf carries it)
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.1.2-002	FiveGLean.TS33501.indirect_nrf_methods	892eff633ae61b71	b6304f7b235146c9	cfec55a54de6d1ab	indirectNrfAuth true false c s = true
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-008	FiveGLean.TS33501.seppSend_protects	36455a0695e575b9	bb3e57a3e20fbed5	922ef1717ac1e2c7	w.jwe = jweSeal s.aead s.sessionKey s.enc iv (requestMetadata i s.params) (s.blocks m)
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.4.6-010	FiveGLean.TS33501.amfOmissibleSteps	e38084d35fb9c128	84e5d9cbfbe02aa9	0a408ed04f91629b	[.authentication2b, .securityModeCommand3, .securityModeComplete4]
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-023	FiveGLean.TS33501.n3iwf_uses_kn3iwf_as_msk	b6b5bf0f97dac075	b4c1dff201fe4c62	ee84d1d9c74b4fa3	n3iwfOnKey (amfKn3iwfOnKamf f kamfKey n) = .ipsecEstablished (kn3iwf kamfKey n)
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-032	FiveGLean.TS33501.targetGnbHandover	6c4888ae394dab36	e2642c064176c180	a28f797393c60b83	{ key := kngStar r.pair.key t, ncc := r.pair.ncc }
+probe	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.1.1.2.2-001	FiveGLean.TS33501.registrationRequestProtected	74d1a6741db34059	48c85b3a53b74bbc	d33ee49b8050b7d7	guti, ksi := current.ksi, algs := current.algs
+check	33501-18c29732-8bc6b1.c	aud-a893381b	2026-12-24	bdafb2b463449be8
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-A.9-005	FiveGLean.Crypto.Kdf.ktwifN5cw	b3cc4b7517e9bb18	f0f35f54b37540d7	fdb2d628d162e5af	keyNonThreeGpp kamf 0
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-001	FiveGLean.TS33501.mnSnRequest_content	a18742372e7cce1b	dce7069618e45b5d	125259eca6972d33	out.1.ksn = deriveKsn out.2.kng out.1.snCounter
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-007	FiveGLean.TS33501.mnSnRequest_content	5893dc0e8e081ca5	dce7069618e45b5d	125259eca6972d33	out.1.upDecision = d
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.1.3.2.0-017	FiveGLean.TS33501.ueAuthenticate	92db5325b55958ac	9d7f99e39350937e	94fb53be801cc413	resStar ck ik snn rand res
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.2.2.2-005	FiveGLean.TS33501.ueAuthenticate	699c658a71162461	9d7f99e39350937e	94fb53be801cc413	.response (resStar ck ik snn rand res) kAusf (kseaf kAusf snn)
+probe	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.4.2.1-003	FiveGLean.TS33501.UePlmnContexts.establish	6ee39371abd37b98	20d8a642c53c4c82	78b4bd7c344bc99b	establish stores any optional context per PLMN; nothing says it comes from a successful primary authentication with the home PLMN
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.10.2.1-016	FiveGLean.TS33501.sn_protects_from_access	ab837797dbfde060	8e20360d570d5907	fd71e9c9d957de1b	snProtectionActive a r c = true
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-006	FiveGLean.TS33501.establishUp	4309fc53024cfb51	f355d67976cb7f9b	2b5d1e53342dd9ef	| none => .error .upProtectionNotPossible
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.6.1-012	FiveGLean.TS33501.targetPathSwitchPolicies	05a43da8e30919cb	b3d69c7b142f3038	988198efad85bb83	received.filter fun s => r.accepted.any (·.1 == s.id)
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-A.17-002	FiveGLean.Crypto.Kdf.sorMacIAusf	a29a91264eefd455	854af9e1251b21c4	18630914902370b7	kdf kausf [fcSorAusf]
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-A.16-001	FiveGLean.Crypto.Kdf.ksn	78ef6ca2ea87b6f0	09dfefae3096c6ba	9d6893e11c21c0d3	kdf key [fcKsn] [snCounter]
+probe	33501-18c29732-8bc6b1.c	wrong	REQ-33501-6.17.2-005	FiveGLean.TS33501.snOnUplink	475c27a70dee588b	78478949d9331e52	6791eaf93a95184b	the deferred messages are released as soon as K_SN is received, not when security is activated
+probe	33501-18c29732-8bc6b1.c	ok	REQ-33501-6.16.2.2-013	FiveGLean.TS33501.release_protected_with_irnti	4d9448992339438d	56b32392fb0f0d23	4d385565048b4033	(suspend c i).1.iRnti = some i
+probe	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.16.2.3-028	FiveGLean.TS33501.earlyData_recovered	a93c2612753e1236	50af5ebc03dc88a9	47685453a77d2123	a round trip for any holder of the key: neither the target ng-eNB nor the retrieval of the UE context appears
+probe	33501-18c29732-8bc6b1.c	hollow	REQ-33501-6.10.2.4.2-001	FiveGLean.TS33501.SnCounter.takeMany_nodup	38ba0b0d2228976a	bb66b45a1c81f697	4e4cebb1e1ffc5ef	theorem under takeMany k = some: it does not say when the MN assigns the values, nor per candidate SN
+check	33501-91ff6a19-f07990	aud-a893381b	2026-12-24	b2423bd6d967b5f0
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.2.3.2-004	FiveGLean.TS33501.decode_encode_ngKsi	2f23220727edc846	37c53b31e30ca6da	9dc09ee30778ae73	decodeNgKsi (encodeNgKsi ks) = ks
+probe	33501-91ff6a19-f07990	hollow	REQ-33501-8.2-012	FiveGLean.TS33501.native_wins	116b2034365d606c	494838144b467efe	ebddc1d13b5d1e8f	the disposal of the EPS security parameters is nowhere in the code; useNative is only a label
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.14.2.1-001	FiveGLean.TS33501.udmMayOmitSor	c778e4c23d572f9b	af467a4c0e73ff40	005ef491d3b0bc37	!ueExpects && !listChanged
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.1.2-007	FiveGLean.TS33501.seafRequest	70b4cae4658e2b91	dc3d67772d624edd	2b178bf2bcb07247	| some s => .supi s
+probe	33501-91ff6a19-f07990	ok	REQ-33501-8.6.1-003	FiveGLean.TS33501.mapToEps	1eba178a291e42eb	7e71f089dc6c558b	2765f7b8a4b2ec5b	counts := c
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.13-002	FiveGLean.TS33501.gnbOnCounterCheckResponse	406e72429332e2e1	60c708740a30048b	ac3a6c0611d20a9b	if response.isEmpty then .ends else .mayReleaseOrReport
+probe	33501-91ff6a19-f07990	ok	REQ-33501-13.3.2.1-004	FiveGLean.TS33501.validDeployment	f13a68de34fc3434	a2849d005aee05ed	d5839c6bc6ff5a0f	!tokenBased || transportProtection
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.8.1.2.2-009	FiveGLean.TS33501.initialKgnb	33853e5abfbe1751	705151417637496a	13f7d105e8eab247	kgnb kamf (kgnbCount h) .threeGpp
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.9.2.3.4-018	FiveGLean.TS33501.ueSync	bde26e79a26bf25b	d4e087acf20b7a50	3f2d86b3998cd08f	mine.advance kamf ((received.val + 8 - mine.ncc.val) % 8)
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.15.2.2-004	FiveGLean.TS33501.counterStorage	74c1da017f99f131	14aff042cdd65423	aa2eaa0b560a451b	keyStorage (basic && extended)
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.1.1.4.2-003	FiveGLean.TS33501.ueServingNetworkName	259186c7794827a7	531bbb936cb9d506	66b914ea95b5058f	serviceCode ++ ":" ++ snId
+probe	33501-91ff6a19-f07990	ok	REQ-33501-6.11-010	FiveGLean.TS33501.token	cb891471f2aa90d1	2169d151f21a41af	cd3673d176a5b107	(mac i).truncate 16

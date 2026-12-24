@@ -125,10 +125,10 @@ structure UeContexts (α : Type) where
   nonCurrent : Option α
   deriving DecidableEq, Repr
 
-/-- Back in 5GS (clauses 8.2, 8.3.2 and 8.5.2): any mapped 5G context is deleted, then a
+/-- Back in 5GS (clauses 8.2 and 8.5.2): any mapped 5G context is deleted, then a
 full native non-current one becomes the current one. A native current context that no
 non-current one replaces stays. -/
-@[req "REQ-33501-8.2-002" "REQ-33501-8.2-003" "REQ-33501-8.3.2-022" "REQ-33501-8.3.2-023"]
+@[req "REQ-33501-8.2-002" "REQ-33501-8.2-003"]
 def UeContexts.backIn5gs {α : Type} (u : UeContexts α) : UeContexts α :=
   { current := match u.nonCurrent with
       | some n => some ⟨n, false⟩
@@ -249,9 +249,21 @@ def amfOnEpsRegistration (mmeVerifies : Bool) (nativeCheck : Option Bool) (prefe
   else if !mmeVerifies then .noContext
   else if preferMapped then .mapped else .authenticate
 
-@[req "REQ-33501-8.2-012"]
 theorem native_wins (m p : Bool) : amfOnEpsRegistration m (some true) p = .useNative := by
   simp [amfOnEpsRegistration]
+
+/-- The EPS security parameters of the Context Response that the AMF still holds after it has
+decided what to do with the Registration Request. -/
+def amfEpsParametersKept {α : Type} (mmeVerifies : Bool) (nativeCheck : Option Bool)
+    (preferMapped : Bool) (received : Option α) : Option α :=
+  if amfOnEpsRegistration mmeVerifies nativeCheck preferMapped = .useNative then none
+  else received
+
+/-- When the 5G context verifies the request the AMF disposes of the EPS parameters. -/
+@[req "REQ-33501-8.2-012"]
+theorem eps_parameters_disposed_on_success {α : Type} (m p : Bool) (received : Option α) :
+    amfEpsParametersKept m (some true) p received = none := by
+  simp [amfEpsParametersKept, native_wins]
 
 /-- A mapped context uses the COUNT of the enclosed message, identifies the EPS
 context by ngKSI, stores the EPS algorithms and is activated by NAS SMC. -/
@@ -589,8 +601,12 @@ and integrity protected with its RRC keys. -/
 def ueHandoverCompleteToEps (keys : EpsAsKeys) : MessageProtection × Octets × Octets :=
   ({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
 
-/-- After the handover the UE drops the mapped 5G context and takes the native one back. -/
-def afterHandoverComplete {α : Type} (u : UeContexts α) : UeContexts α := u.backIn5gs
+/-- Once the handover to EPS has succeeded, the UE deletes any mapped 5G context and then
+makes a full native non-current one the current one. -/
+@[req "REQ-33501-8.3.2-022" "REQ-33501-8.3.2-023"]
+def afterHandoverComplete {α : Type} (handoverSucceeded : Bool) (u : UeContexts α) :
+    UeContexts α :=
+  if handoverSucceeded then u.backIn5gs else u
 
 /-! ## Handover from EPS to 5GS (clause 8.4) -/
 

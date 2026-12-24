@@ -473,10 +473,21 @@ def mayStart (o : Ongoing) : AmfAction → Bool
   | .contextTransfer => !o.nasSmc
   | .primaryAuthentication => !o.nasSmc && !o.authentication
 
+/-- How an inter-AMF or inter-system handover that does not complete ends. -/
+inductive HandoverAbort where
+  | failed
+  | cancelled
+  deriving DecidableEq, Repr
+
+/-- The source AMF learns that the handover has failed or has been cancelled. -/
+def onHandoverAbort (o : Ongoing) (_end : HandoverAbort) : Ongoing :=
+  { o with interAmfHandover := false }
+
 @[req "REQ-33501-6.9.5.1-007"]
-theorem no_downlink_during_handover (o : Ongoing) (h : o.interAmfHandover = true) :
-    mayStart o .downlinkNas = false := by
-  simp [mayStart, h]
+theorem no_downlink_during_handover (o : Ongoing) (h : o.interAmfHandover = true)
+    (e : HandoverAbort) :
+    mayStart o .downlinkNas = false ∧ mayStart (onHandoverAbort o e) .downlinkNas = true := by
+  simp [mayStart, onHandoverAbort, h]
 
 /-- The context of a UE is not transferred while a NAS SMC is running. -/
 @[req "REQ-33501-6.9.5.2-004"]

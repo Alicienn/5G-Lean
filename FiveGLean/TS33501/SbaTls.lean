@@ -690,7 +690,7 @@ def configurePolicies (s : SeppPolicies) (partner : String)
     modifications := (modification.map fun m => (some partner, m)).toList ++ s.modifications }
 
 /-- The placement mapping of an API, held by the SEPP. -/
-@[req "REQ-33501-13.2.3.3-008" "REQ-33501-13.2.3.5-005"]
+@[req "REQ-33501-13.2.3.5-005"]
 def mappingFor (s : SeppPolicies) (api : String) : Option PlacementMapping :=
   s.mappings.find? (·.api == api)
 
@@ -700,10 +700,34 @@ private def findModification (l : List (Option String × ModificationPolicy))
 
 /-- The modification policy of an RI provider for a partner: the one specific to
 both, else the one of the provider. -/
-@[req "REQ-33501-13.2.3.4-006" "REQ-33501-13.2.3.5-006" "REQ-33501-13.2.3.4-007"]
+@[req "REQ-33501-13.2.3.4-006" "REQ-33501-13.2.3.5-006"]
 def policyFor (s : SeppPolicies) (partner provider : String) : Option ModificationPolicy :=
   (findModification s.modifications (some partner) provider).or
     (findModification s.modifications none provider)
+
+/-- The nodes of an N32 exchange. -/
+inductive N32Node where
+  | nf
+  | sepp
+  | roamingIntermediary
+  deriving DecidableEq, Repr
+
+/-- The protection policies are held by the SEPP: no other node of the exchange has them. -/
+def policiesAt (s : SeppPolicies) : N32Node → Option SeppPolicies
+  | .sepp => some s
+  | _ => none
+
+@[req "REQ-33501-13.2.3.3-008"]
+theorem mapping_resides_in_sepp (s : SeppPolicies) (api : String) :
+    (policiesAt s .sepp).bind (mappingFor · api) = mappingFor s api ∧
+      ∀ node, node ≠ .sepp → (policiesAt s node).bind (mappingFor · api) = none :=
+  ⟨rfl, fun node hn => by cases node <;> first | rfl | exact absurd rfl hn⟩
+
+@[req "REQ-33501-13.2.3.4-007"]
+theorem modification_policy_resides_in_sepp (s : SeppPolicies) (partner provider : String) :
+    (policiesAt s .sepp).bind (policyFor · partner provider) = policyFor s partner provider ∧
+      ∀ node, node ≠ .sepp → (policiesAt s node).bind (policyFor · partner provider) = none :=
+  ⟨rfl, fun node hn => by cases node <;> first | rfl | exact absurd rfl hn⟩
 
 /-- An N32 connection is set up only when a modification policy was agreed with
 each of the RI providers on the way. -/

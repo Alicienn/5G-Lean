@@ -63,13 +63,46 @@ def SnCounter.takeMany (c : SnCounter) (k : Nat) : Option (List Nat × SnCounter
   else none
 
 /-- The list handed out to a candidate SN contains distinct values. -/
-@[req "REQ-33501-6.10.2.4.2-001"]
 theorem SnCounter.takeMany_nodup {c c' : SnCounter} {k : Nat} {l : List Nat}
     (h : c.takeMany k = some (l, c')) : l.Nodup := by
   unfold SnCounter.takeMany at h
   split at h <;> simp at h
   obtain ⟨rfl, _⟩ := h
   exact List.Pairwise.map _ (fun a b h => by omega) List.nodup_range
+
+/-- The MN prepares SCPAC: a sequence of `k` SN Counter values for every candidate SN, taken
+one after the other; `none` when the counter is exhausted. -/
+def SnCounter.assignScpac (c : SnCounter) (k : Nat) :
+    List Nat → Option (List (Nat × List Nat) × SnCounter)
+  | [] => some ([], c)
+  | sn :: rest =>
+    (c.takeMany k).bind fun x =>
+      (SnCounter.assignScpac x.2 k rest).map fun y => ((sn, x.1) :: y.1, y.2)
+
+/-- As long as the counter has room, every candidate SN is assigned its own sequence of `k`
+distinct values. -/
+@[req "REQ-33501-6.10.2.4.2-001"]
+theorem SnCounter.scpac_sequence_per_candidate (c : SnCounter) (k : Nat) (sns : List Nat)
+    (h : c.next + sns.length * k ≤ 2 ^ 16) :
+    ∃ a c', c.assignScpac k sns = some (a, c') ∧ a.map (·.1) = sns ∧
+      ∀ p ∈ a, p.2.length = k ∧ p.2.Nodup := by
+  induction sns generalizing c with
+  | nil => exact ⟨[], c, rfl, rfl, by simp⟩
+  | cons sn rest ih =>
+    rw [List.length_cons, Nat.succ_mul] at h
+    have hk : c.next + k ≤ 2 ^ 16 := by omega
+    have ht : c.takeMany k =
+        some ((List.range k).map (c.next + ·), { next := c.next + k }) := by
+      unfold SnCounter.takeMany
+      exact ite_eq_left hk
+    have hrest : c.next + k + rest.length * k ≤ 2 ^ 16 := by omega
+    obtain ⟨a, c', ha, hm, hp⟩ := ih { next := c.next + k } hrest
+    refine ⟨(sn, (List.range k).map (c.next + ·)) :: a, c', ?_, by simp [hm], ?_⟩
+    · simp [SnCounter.assignScpac, ht, ha]
+    · intro p hpm
+      rcases List.mem_cons.mp hpm with rfl | hpm
+      · exact ⟨by simp, SnCounter.takeMany_nodup ht⟩
+      · exact hp p hpm
 
 /-- Values from successive allocations never overlap. -/
 @[req "REQ-33501-6.10.2.4.2-002"]

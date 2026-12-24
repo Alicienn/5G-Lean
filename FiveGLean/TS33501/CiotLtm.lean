@@ -476,7 +476,11 @@ inductive AfterResume where
 def afterResume (sameNgEnb : Bool) : AfterResume :=
   if sameNgEnb then .n2ResumeRequest else .pathSwitchRequest
 
+/-- What the ng-eNB does about the path once an attempt to resume has ended. -/
 @[req "REQ-33501-6.16.2.3-025" "REQ-33501-6.16.2.4-003"]
+def afterResumeAttempt (succeeded sameNgEnb : Bool) : Option AfterResume :=
+  if succeeded then some (afterResume sameNgEnb) else none
+
 theorem path_switch_or_n2_resume :
     afterResume false = .pathSwitchRequest ∧ afterResume true = .n2ResumeRequest := ⟨rfl, rfl⟩
 
@@ -487,7 +491,6 @@ def earlyData (cipher : Octets → Octets → Octets) (newKupEnc : Octets) (ciph
 
 /-- With the same key and activation, what one side protects the other recovers, in both
 directions. -/
-@[req "REQ-33501-6.16.2.3-028" "REQ-33501-6.16.2.3-029"]
 theorem earlyData_recovered (enc dec : Octets → Octets → Octets)
     (h : ∀ k d, dec k (enc k d) = d) (kng : Octets) (ci ig : UInt8) (on : Bool) (data : Octets) :
     earlyData dec (algKey kng .upEnc ci 128) on
@@ -495,6 +498,35 @@ theorem earlyData_recovered (enc dec : Octets → Octets → Octets)
       (resumeAsKeys kng ci ig).kupEnc = some (algKey kng .upEnc ci 128) := by
   refine ⟨?_, rfl⟩
   cases on <;> simp [earlyData, h]
+
+/-- The target ng-eNB reads the uplink data of EDT or PUR once it has the context of the
+source: with the K_UPenc derived from the K_NG-RAN* in it, as the UP security activation
+(integrity, ciphering) says. -/
+@[req "REQ-33501-6.16.2.3-028"]
+def targetReadsEarlyData (dec : Octets → Octets → Octets) (retrieved : Option RetrievedContext)
+    (data : Octets) : Option Octets :=
+  retrieved.map fun r =>
+    earlyData dec (algKey r.kng .upEnc r.ciphering 128) r.upActivation.2 data
+
+/-- Downlink data sent with the RRC Release or RRC Resume: the UE, which derives K_NG-RAN*
+from its own context, and the target, which has it from the source, use the same K_UPenc and
+the same UP activation. So the UE recovers what the target protected. -/
+@[req "REQ-33501-6.16.2.3-029"]
+theorem ue_and_target_share_downlink_protection (enc dec : Octets → Octets → Octets)
+    (h : ∀ k d, dec k (enc k d) = d) (ue source : CiotAsContext) (hn : ue.nh = source.nh)
+    (hg : ue.kgnb = source.kgnb) (pci earfcn caps policy : Octets) (up : Bool × Bool)
+    (ci ig : UInt8) (r : RetrievedContext)
+    (hr : ngEnbRetrieveResponse source pci earfcn caps policy up ci ig = some r)
+    (data : Octets) :
+    ∃ k, resumeKey ue pci earfcn = some k ∧
+      earlyData dec (algKey k .upEnc ci 128) up.2
+        (earlyData enc (algKey r.kng .upEnc r.ciphering 128) r.upActivation.2 data) = data := by
+  obtain ⟨hk, _, _, _, hup, hci, _⟩ :=
+    retrieved_context source pci earfcn caps policy up ci ig r hr
+  refine ⟨r.kng, ?_, ?_⟩
+  · rw [hk]; simp [resumeKey, hn, hg]
+  · rw [hup, hci]
+    cases hu : up.2 <;> simp [earlyData, h]
 
 /-- With EDT or PUR the UE ciphers its uplink data with the K_UPenc just derived, when UP
 ciphering is activated, and sends it together with the RRC Resume Request. -/
@@ -622,12 +654,36 @@ def mnDeliverKsn (kgnb : Option Octets) (snCounter : Nat) : Option Octets :=
 theorem ksn_delivered_when_kgnb_available (k : Octets) (n : Nat) :
     mnDeliverKsn (some k) n = some (ksn k (natBE 2 n)) ∧ mnDeliverKsn none n = none := ⟨rfl, rfl⟩
 
-/-- Until K_SN arrives the SN defers the uplink messages. -/
+/-- The SN side of an inter-MN LTM: the K_SN it has, whether it has activated security, and
+the uplink messages it holds back. -/
+structure LtmSnSecurity where
+  ksn : Option Octets := none
+  active : Bool := false
+  deferred : List Octets := []
+  deriving DecidableEq, Repr
+
+/-- The MN's K_SN reaches the SN. This alone activates nothing. -/
+def snOnKsn (s : LtmSnSecurity) (k : Octets) : LtmSnSecurity := { s with ksn := some k }
+
+/-- An uplink message is processed once security is active, and held back until then: the
+new state and the messages processed now. -/
+def snOnUplink (s : LtmSnSecurity) (msg : Octets) : LtmSnSecurity × List Octets :=
+  if s.active then (s, [msg]) else ({ s with deferred := s.deferred ++ [msg] }, [])
+
+/-- On SN Reconfiguration Complete or a Random Access request the SN activates security,
+which needs K_SN, and processes the messages it held back. -/
+def snOnActivation (s : LtmSnSecurity) : LtmSnSecurity × List Octets :=
+  if s.ksn.isSome then ({ s with active := true, deferred := [] }, s.deferred) else (s, [])
+
+/-- Without K_SN an uplink message is deferred. It stays deferred when K_SN arrives, and is
+processed when security is activated. -/
 @[req "REQ-33501-6.17.2-005"]
-def snOnUplink (ksnReceived : Option Octets) (deferred : List Octets) (msg : Octets) :
-    List Octets × List Octets :=
-  match ksnReceived with
-  | some _ => ([], deferred ++ [msg])
-  | none => (deferred ++ [msg], [])
+theorem sn_defers_until_activation (s : LtmSnSecurity) (msg k : Octets) (hk : s.ksn = none)
+    (ha : s.active = false) :
+    (snOnUplink s msg).2 = [] ∧
+      (snOnActivation (snOnUplink s msg).1).2 = [] ∧
+      (snOnKsn (snOnUplink s msg).1 k).deferred = s.deferred ++ [msg] ∧
+      (snOnActivation (snOnKsn (snOnUplink s msg).1 k)).2 = s.deferred ++ [msg] := by
+  simp [snOnUplink, snOnKsn, snOnActivation, hk, ha]
 
 end FiveGLean.TS33501

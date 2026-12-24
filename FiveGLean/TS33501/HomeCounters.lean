@@ -148,9 +148,6 @@ theorem AusfCounter.use_increases (c c' c'' : AusfCounter) (a b : Nat) (h0 : c.n
 theorem AusfCounter.suspends_at_end : (AusfCounter.use ⟨some 0xFFFF⟩).map (·.2.next) = some none := by
   decide
 
-/-- With a new K_AUSF the counter is 1 and the protection service runs again. -/
-@[req "REQ-33501-6.14.2.3-013" "REQ-33501-6.14.2.3-017" "REQ-33501-6.15.2.2-013"
-  "REQ-33501-6.15.2.2-017"]
 theorem AusfCounter.new_kausf_resets : AusfCounter.onNewKausf.next = some 1 := rfl
 
 /-- The first computation uses 1 and leaves 2 for the next; each further computation moves
@@ -353,6 +350,24 @@ structure KausfCounters where
   deriving DecidableEq, Repr
 
 def ausfOnNewKausf (k : Octets) : KausfCounters := { kausf := k }
+
+/-- Storing a newly derived K_AUSF starts both counters of the AUSF at 1. -/
+@[req "REQ-33501-6.14.2.3-013" "REQ-33501-6.15.2.2-013"]
+theorem ausf_new_kausf_starts_counters (k : Octets) :
+    (ausfOnNewKausf k).kausf = k ∧ (ausfOnNewKausf k).sor.next = some 1 ∧
+      (ausfOnNewKausf k).upu.next = some 1 :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- A service suspended for lack of counter values gives nothing; with a fresh K_AUSF the
+counter is 1 again and the service runs. -/
+@[req "REQ-33501-6.14.2.3-017" "REQ-33501-6.15.2.2-017"]
+theorem ausf_resumes_on_new_kausf (old : KausfCounters) (k : Octets)
+    (hs : old.sor.next = none) (hu : old.upu.next = none) :
+    (ausfSorUse old.sor = none ∧ ausfSorUse (ausfOnNewKausf k).sor = some (1, ⟨some 2⟩)) ∧
+      (ausfUpuUse old.upu = none ∧ ausfUpuUse (ausfOnNewKausf k).upu = some (1, ⟨some 2⟩)) := by
+  refine ⟨⟨?_, rfl⟩, ⟨?_, rfl⟩⟩
+  · simp [ausfSorUse, AusfCounter.use, hs]
+  · simp [ausfUpuUse, AusfCounter.use, hu]
 
 @[req "REQ-33501-6.14.2.3-004" "REQ-33501-6.14.2.3-005" "REQ-33501-6.15.2.2-004" "REQ-33501-6.15.2.2-005"]
 def counterStorage (basic extended : Bool) : Storage := keyStorage (basic && extended)

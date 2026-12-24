@@ -307,6 +307,7 @@ def n3iwfOutcome (c : UntrustedCase) : List Step :=
 def n3iwfKeySteps (c : UntrustedCase) : List Step :=
   if c.keyDelivered then
     [⟨.amf, .n3iwf, .n2, .contextSetupRequest (some c.kn3iwfKey)⟩, ⟨.n3iwf, .ue, .eap5g, .eapSuccess⟩,
+     ⟨.ue, .n3iwf, .ikev2, .ikeAuth c.request.identity⟩,
      ⟨.n3iwf, .amf, .n2, .contextSetupResponse⟩] ++ n3iwfOutcome c
   else
     [⟨.amf, .n3iwf, .n2, .contextSetupRequest none⟩, ⟨.n3iwf, .ue, .eap5g, .eapFailure⟩]
@@ -494,7 +495,13 @@ theorem no_key_eap_failure (c : UntrustedCase) (hk : c.keyDelivered = false)
 @[req "REQ-33501-7.2.1-033"]
 theorem context_setup_answered (c : UntrustedCase) (hk : c.keyDelivered = true)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
-    ⟨.n3iwf, .amf, .n2, .contextSetupResponse⟩ ∈ untrustedTrace c := by
+    [⟨.ue, .n3iwf, .ikev2, .ikeAuth c.request.identity⟩,
+     ⟨.n3iwf, .amf, .n2, .contextSetupResponse⟩] <:+: untrustedTrace c := by
+  refine ⟨n3iwfOpening c ++
+    [⟨.ue, .n3iwf, .eap5g, .registration c.request⟩, ⟨.n3iwf, .amf, .n2, .registration c.request⟩]
+    ++ authAndSmc .ue .n3iwf .eap5g .eap5g c.auth c.method c.kseaf c.supi c.abba
+    ++ [⟨.amf, .n3iwf, .n2, .contextSetupRequest (some c.kn3iwfKey)⟩,
+      ⟨.n3iwf, .ue, .eap5g, .eapSuccess⟩], n3iwfOutcome c, ?_⟩
   simp [untrustedTrace, h, n3iwfKeySteps, hk]
 
 /-- Where the AMF got the K_AMF of the UE. -/
@@ -518,8 +525,15 @@ theorem n3iwf_uses_kn3iwf_as_msk (f : KamfFrom) (kamfKey : Octets) (n : UInt32) 
 theorem accept_forwarded_over_ipsec (c : UntrustedCase) (hk : c.keyDelivered = true)
     (hs : c.sliceAppropriate = true)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
-    ⟨.amf, .n3iwf, .n2, .registrationAccept none⟩ ∈ untrustedTrace c ∧
-      ⟨.n3iwf, .ue, .ipsec, .registrationAccept none⟩ ∈ untrustedTrace c := by
+    [⟨.n3iwf, .amf, .n2, .contextSetupResponse⟩,
+     ⟨.amf, .n3iwf, .n2, .registrationAccept none⟩,
+     ⟨.n3iwf, .ue, .ipsec, .registrationAccept none⟩] <:+: untrustedTrace c := by
+  refine ⟨n3iwfOpening c ++
+    [⟨.ue, .n3iwf, .eap5g, .registration c.request⟩, ⟨.n3iwf, .amf, .n2, .registration c.request⟩]
+    ++ authAndSmc .ue .n3iwf .eap5g .eap5g c.auth c.method c.kseaf c.supi c.abba
+    ++ [⟨.amf, .n3iwf, .n2, .contextSetupRequest (some c.kn3iwfKey)⟩,
+      ⟨.n3iwf, .ue, .eap5g, .eapSuccess⟩, ⟨.ue, .n3iwf, .ikev2, .ikeAuth c.request.identity⟩],
+    [], ?_⟩
   simp [untrustedTrace, h, n3iwfKeySteps, n3iwfOutcome, hk, hs]
 
 /-- An unsuited one leads to a protected Registration Reject instead. -/
@@ -669,10 +683,22 @@ theorem tngf_stored_key_found (t : List (UeId × Octets)) (r : RegRequest) (k : 
 
 @[req "REQ-33501-7.2.1-054" "REQ-33501-7.2.1-055"]
 theorem ue_ike_with_same_identity (c : TrustedCase) :
-    ⟨.ue, .tngf, .ikev2, .ikeInit⟩ ∈ trustedTrace c ∧
-      ⟨.ue, .tngf, .ikev2, .ikeAuth c.request.identity⟩ ∈ trustedTrace c ∧
+    [⟨.tngf, .ue, .l2, .notificationRequest c.tngfAddress⟩,
+     ⟨.ue, .tngf, .l2, .notificationResponse⟩, ⟨.tngf, .ue, .l2, .eapSuccess⟩,
+     ⟨.ue, .tngf, .ikev2, .ikeInit⟩, ⟨.ue, .tngf, .ikev2, .ikeAuth c.request.identity⟩]
+      <:+: trustedTrace c ∧
       ⟨.ue, .tnap, .l2, .registration c.request⟩ ∈ trustedTrace c := by
-  simp [trustedTrace]
+  refine ⟨⟨[⟨.ue, .tnap, .l2, .registration c.request⟩,
+    ⟨.tnap, .tngf, .aaa, .registration c.request⟩, ⟨.tngf, .amf, .n2, .registration c.request⟩]
+      ++ authAndSmc .ue .tngf .l2 .l2 c.auth c.method c.kseaf c.supi c.abba
+      ++ [⟨.amf, .tngf, .n2, .contextSetupRequest (some c.ktngf)⟩,
+          ⟨.tngf, .tnap, .aaa, .tnapKey (ktnap c.ktngf .tnap)⟩],
+    [⟨.tngf, .amf, .n2, .contextSetupResponse⟩] ++ if c.sliceAppropriate then
+      [⟨.amf, .tngf, .n2, .registrationAccept none⟩, ⟨.tngf, .ue, .ipsec, .registrationAccept none⟩]
+    else [⟨.amf, .tngf, .n2, .registrationReject true true⟩,
+      ⟨.tngf, .ue, .ipsec, .registrationReject true true⟩], ?_⟩, ?_⟩
+  · simp [trustedTrace]
+  · simp [trustedTrace]
 
 @[req "REQ-33501-7.2.1-051"]
 theorem tnap_gets_ktnap (c : TrustedCase) :
@@ -681,19 +707,20 @@ theorem tnap_gets_ktnap (c : TrustedCase) :
 
 @[req "REQ-33501-7.2.1-052" "REQ-33501-7.2.1-053"]
 theorem tngf_notifies_then_succeeds (c : TrustedCase) :
-    [⟨.tngf, .ue, .l2, .notificationRequest c.tngfAddress⟩,
+    [⟨.amf, .tngf, .n2, .contextSetupRequest (some c.ktngf)⟩,
+     ⟨.tngf, .tnap, .aaa, .tnapKey (ktnap c.ktngf .tnap)⟩,
+     ⟨.tngf, .ue, .l2, .notificationRequest c.tngfAddress⟩,
      ⟨.ue, .tngf, .l2, .notificationResponse⟩, ⟨.tngf, .ue, .l2, .eapSuccess⟩]
       <:+: trustedTrace c := by
   refine ⟨[⟨.ue, .tnap, .l2, .registration c.request⟩, ⟨.tnap, .tngf, .aaa, .registration c.request⟩,
     ⟨.tngf, .amf, .n2, .registration c.request⟩]
-      ++ authAndSmc .ue .tngf .l2 .l2 c.auth c.method c.kseaf c.supi c.abba
-      ++ [⟨.amf, .tngf, .n2, .contextSetupRequest (some c.ktngf)⟩,
-          ⟨.tngf, .tnap, .aaa, .tnapKey (ktnap c.ktngf .tnap)⟩], ?_, ?_⟩
-  case _ => exact [⟨.ue, .tngf, .ikev2, .ikeInit⟩, ⟨.ue, .tngf, .ikev2, .ikeAuth c.request.identity⟩,
-    ⟨.tngf, .amf, .n2, .contextSetupResponse⟩] ++ if c.sliceAppropriate then
-      [⟨.amf, .tngf, .n2, .registrationAccept none⟩, ⟨.tngf, .ue, .ipsec, .registrationAccept none⟩]
-    else [⟨.amf, .tngf, .n2, .registrationReject true true⟩,
-      ⟨.tngf, .ue, .ipsec, .registrationReject true true⟩]
+      ++ authAndSmc .ue .tngf .l2 .l2 c.auth c.method c.kseaf c.supi c.abba,
+    [⟨.ue, .tngf, .ikev2, .ikeInit⟩, ⟨.ue, .tngf, .ikev2, .ikeAuth c.request.identity⟩,
+      ⟨.tngf, .amf, .n2, .contextSetupResponse⟩] ++ if c.sliceAppropriate then
+        [⟨.amf, .tngf, .n2, .registrationAccept none⟩,
+          ⟨.tngf, .ue, .ipsec, .registrationAccept none⟩]
+      else [⟨.amf, .tngf, .n2, .registrationReject true true⟩,
+        ⟨.tngf, .ue, .ipsec, .registrationReject true true⟩], ?_⟩
   simp [trustedTrace]
 
 @[req "REQ-33501-7.2.1-057" "REQ-33501-7.2.1-060"]
@@ -853,8 +880,19 @@ theorem n5cw_udm_request (c : N5cwCase) :
 
 @[req "REQ-33501-7.2.1-074"]
 theorem udm_invokes_sidf_for_suci (c : N5cwCase) (s v : Nat) (h : c.nai = .suci s v) :
-    ⟨.udm, .sidf, .internal, .udmGet c.nai true⟩ ∈ n5cwTrace c := by
-  simp [n5cwTrace, h]
+    [⟨.ausf, .udm, .sba, .udmGet c.nai true⟩,
+     ⟨.udm, .sidf, .internal, .udmGet c.nai true⟩] <:+: n5cwTrace c := by
+  have hid : n5cwUdmId c = c.nai := by simp [n5cwUdmId, h]
+  refine ⟨[⟨.n5cw, .twap, .l2, .nai c.nai⟩, ⟨.twap, .twif, .aaa, .nai c.nai⟩,
+    ⟨.twif, .amf, .n2, .registration (twifRegistrationRequest c.nai)⟩,
+    ⟨.amf, .ausf, .sba, .authenticateRequest c.nai false false⟩],
+    [⟨.n5cw, .twif, .l2, .authentication⟩, ⟨.twif, .amf, .n2, .authentication⟩,
+      ⟨.seaf, .amf, .internal, .kamfTransfer (kamf c.kseaf c.supi c.abba)⟩,
+      ⟨.amf, .twif, .n2, .smc 2 true true⟩, ⟨.twif, .amf, .n2, .smcComplete⟩]
+      ++ twifKeySteps (kamf c.kseaf c.supi c.abba) c.keyDelivered, ?_⟩
+  unfold n5cwTrace
+  rw [hid, h]
+  simp
 
 /-- The UDM processes a request with a SUPI only: a SUCI is first de-concealed by the SIDF,
 and if that fails there is nothing to process. -/
@@ -978,10 +1016,35 @@ theorem rg_smc (c : RgCase) (h : c.auth = .authenticate) :
   simp [rgTrace, h, authAndSmc, securityModeSteps]
 
 @[req "REQ-33501-7.2.1-107" "REQ-33501-7.2.1-108"]
-theorem rg_context_setup_and_accept (c : RgCase) :
-    ⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩ ∈ rgTrace c ∧
-      ⟨.wagf, .rg, .wcp, .registrationAccept none⟩ ∈ rgTrace c := by
-  simp [rgTrace]
+theorem rg_context_setup_and_accept (c : RgCase) (ha : c.auth ≠ .reuse) :
+    [⟨.wagf, .amf, .n2, .smcComplete⟩,
+     ⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩] <:+: rgTrace c ∧
+      [⟨.amf, .wagf, .n2, .registrationAccept none⟩,
+        ⟨.wagf, .rg, .wcp, .registrationAccept none⟩] <:+: rgTrace c := by
+  have hsmc : ∃ pre, authAndSmc .rg .wagf .wcp .wcp c.auth c.method c.kseaf c.supi c.abba =
+      pre ++ [⟨.wagf, .amf, .n2, .smcComplete⟩] := by
+    cases h : c.auth with
+    | reuse => exact absurd h ha
+    | activateNewer =>
+      exact ⟨[⟨.amf, .wagf, .n2, .smc 2 false false⟩, ⟨.wagf, .rg, .wcp, .smc 2 false false⟩,
+        ⟨.rg, .wagf, .wcp, .smcComplete⟩], rfl⟩
+    | authenticate =>
+      exact ⟨primaryAuthSteps .rg .wagf .wcp .wcp c.method c.kseaf c.supi c.abba ++
+        [⟨.amf, .wagf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩,
+          ⟨.wagf, .rg, .wcp, .smc 2 (c.method == .eapAkaPrime) false⟩,
+          ⟨.rg, .wagf, .wcp, .smcComplete⟩], by simp [authAndSmc, securityModeSteps]⟩
+  obtain ⟨pre, hp⟩ := hsmc
+  constructor
+  · refine ⟨[⟨.rg, .wagf, .wcp, .registration c.request⟩,
+      ⟨.wagf, .amf, .n2, .registration c.request⟩] ++ pre,
+      [⟨.amf, .wagf, .n2, .registrationAccept none⟩,
+        ⟨.wagf, .rg, .wcp, .registrationAccept none⟩], ?_⟩
+    simp [rgTrace, hp]
+  · refine ⟨[⟨.rg, .wagf, .wcp, .registration c.request⟩,
+      ⟨.wagf, .amf, .n2, .registration c.request⟩] ++ pre ++
+        [⟨.wagf, .amf, .n2, .smcComplete⟩,
+          ⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩], [], ?_⟩
+    simp [rgTrace, hp]
 
 /-! ## Wireline access for an FN-RG (clause 7B.3) -/
 
