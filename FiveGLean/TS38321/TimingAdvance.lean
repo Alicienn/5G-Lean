@@ -80,7 +80,6 @@ structure CsiReportCfg where
 /-- The configured grants Type 1 to clear when the PUCCH resources of the SCells of TAG
 `g` are released: those indicated in a mode-B UE-initiated `CSI-ReportConfig` of such an
 SCell and not indicated by any other `CSI-ReportConfig` (clause 5.2). -/
-@[req "REQ-38321-5.2-061"]
 def csiCg1ToClear (cs : List CsiReportCfg) (g : TagId) : List Nat :=
   cs.filterMap fun c =>
     match c.cg1 with
@@ -228,7 +227,6 @@ def tatStart (cfg : TaConfig) (g : TagId) : TimerCmd TaTimer :=
 
 /-- Positioning SRS timer command started after a Timing Advance Command when positioning SRS
 transmission in RRC_INACTIVE is ongoing (clause 5.2). -/
-@[req "REQ-38321-5.2-003" "REQ-38321-5.2-004"]
 def tacPosSrsTimer (cfg : TaConfig) (s : TaState) : List (TimerCmd TaTimer) :=
   if s.posSrsOngoing then
     [if s.validityAreaConfigured then .start .inactivePosSrsValidityAreaTat cfg.posValidityValue
@@ -237,7 +235,6 @@ def tacPosSrsTimer (cfg : TaConfig) (s : TaState) : List (TimerCmd TaTimer) :=
 
 /-- CG-SDT or TAG `timeAlignmentTimer` command started after a Timing Advance Command
 (clause 5.2). After an Absolute Timing Advance Command `g` is the PTAG. -/
-@[req "REQ-38321-5.2-005" "REQ-38321-5.2-006" "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
 def tacCgSdtOrTatTimer (cfg : TaConfig) (s : TaState) (g : TagId) : TimerCmd TaTimer :=
   if s.cgSdtOngoing then .start .cgSdtTimeAlignmentTimer cfg.cgSdtValue else tatStart cfg g
 
@@ -260,6 +257,7 @@ def tacMacCeApply (s : TaState) (g : TagId) (cmd : Nat) : Option (TaState × TaO
 positioning SRS timer when that transmission is ongoing (validity-area timer
 if configured), and the CG-SDT timer if a CG-SDT procedure is ongoing, else the
 `timeAlignmentTimer` of the TAG. -/
+@[req "REQ-38321-5.2-003" "REQ-38321-5.2-004" "REQ-38321-5.2-005" "REQ-38321-5.2-006"]
 def onTacMacCe (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   match tacMacCeApply s g cmd with
   | some (s', out) => (s', tacTimers cfg s g, [out])
@@ -286,6 +284,7 @@ two TAGs: apply the command for the PTAG and start or restart its
 the command for the PTAG, then the positioning SRS, CG-SDT or
 `timeAlignmentTimer` rules as for the Timing Advance Command MAC CE. No
 "NTA maintained" condition applies. -/
+@[req "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
 def onAbsoluteTac (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   if (cfg.otherTag g).isSome then absTacTwoTagsStep cfg s g cmd
   else
@@ -339,14 +338,12 @@ def onTacInRar (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) (
 
 /-- Restore `NTA` to its value before the Timing Advance Command when contention resolution
 fails on a single-TAG Serving Cell during CG-SDT or positioning SRS in RRC_INACTIVE. -/
-@[req "REQ-38321-5.2-018"]
 def onCrFailedRestoreNta (cfg : TaConfig) (s : TaState) (g : TagId) : List TaOutput :=
   if !(cfg.otherTag g).isSome && (s.cgSdtOngoing || s.posSrsOngoing)
   then [.restoreNtaBeforeCommand g] else []
 
 /-- Timer updates when contention resolution succeeds on a single-TAG Serving Cell while CG-SDT
 or positioning SRS transmission in RRC_INACTIVE is ongoing. -/
-@[req "REQ-38321-5.2-019" "REQ-38321-5.2-020" "REQ-38321-5.2-021" "REQ-38321-5.2-022"]
 def onCrSucceededOneTag (cfg : TaConfig) (s : TaState) (g : TagId) : List (TimerCmd TaTimer) :=
   let cg : List (TimerCmd TaTimer) :=
     if s.cgSdtOngoing then
@@ -396,7 +393,6 @@ def onLtmCellSwitchTaFffMeasured (cfg : TaConfig) (s : TaState) (ptag : TagId) :
   (s, [tatStart cfg ptag], [.applyMeasuredTimingAdvance ptag])
 
 /-- CLTM switch triggered for a single-TAG candidate cell with a running `ltm-TimeAlignmentTimer`. -/
-@[req "REQ-38321-5.2-044" "REQ-38321-5.2-045"]
 def onCltmOneTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (rem : Nat) : TaStep :=
   (s, [.start (.timeAlignmentTimer ptag) rem],
    [.applyStoredTimingAdvance ptag ((s.cltmStored c false).getD 0)])
@@ -404,7 +400,6 @@ def onCltmOneTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (rem : Nat) : Ta
 /-- CLTM switch triggered for a two-TAG candidate cell with the selected TAG's timer running:
 the stored value of that TAG is applied for the corresponding PTAG (`ptag` for the first TAG, the
 other PTAG for the second one) and its `timeAlignmentTimer` starts with the remaining time. -/
-@[req "REQ-38321-5.2-046" "REQ-38321-5.2-047"]
 def onCltmTwoTagStored (cfg : TaConfig) (s : TaState) (ptag : TagId) (c : Fin 8) (tag2 : Bool)
     (rem : Nat) : TaStep :=
   let g := if tag2 then (cfg.otherTag ptag).getD ptag else ptag
@@ -419,25 +414,21 @@ def onCltmMeasuredFallback (cfg : TaConfig) (s : TaState) (ptag : TagId) : TaSte
 /-! ## Expiry actions (clause 5.2) -/
 
 /-- PTAG `timeAlignmentTimer` expiry while a RACH-less CLTM cell switch is ongoing. -/
-@[req "REQ-38321-5.2-050" "REQ-38321-5.2-051"]
 def tatExpiryRachLessCltm (s : TaState) : TaStep :=
   ({ s with rachLessCltmSwitch := false }, [],
    [.initiateRandomAccessOnSpCell, .considerRachBasedCltmOngoing])
 
 /-- PTAG expiry: flush all HARQ buffers and notify RRC to release PUCCH and SRS. -/
-@[req "REQ-38321-5.2-052" "REQ-38321-5.2-053" "REQ-38321-5.2-054"]
 def tatExpiryPtagFlushAndNotify : List TaOutput :=
   [.flushAllHarq, .notifyRrcReleasePucch true, .notifyRrcReleaseSrs true]
 
 /-- PTAG expiry: clear configured assignments/grants and SP-CSI PUSCH, expire all timers, and
 maintain `NTA` of all TAGs. -/
-@[req "REQ-38321-5.2-055" "REQ-38321-5.2-056" "REQ-38321-5.2-057" "REQ-38321-5.2-058"]
 def tatExpiryPtagClearAndExpire (g : TagId) : List TaOutput :=
   [.clearConfiguredAssignmentsAndGrants true, .clearSpCsiPusch true,
    .considerAllTatExpired, .maintainNta true g]
 
 /-- SCell TAG expiry (no running partner TAG): flush HARQ and notify RRC to release PUCCH/SRS. -/
-@[req "REQ-38321-5.2-059" "REQ-38321-5.2-060" "REQ-38321-5.2-062"]
 def tatExpiryStagFlushAndNotify (cfg : TaConfig) (g : TagId) : List TaOutput :=
   [.flushHarqOfScells g, .notifyRrcReleasePucch false] ++
     (csiCg1ToClear cfg.csiReports g).map TaOutput.clearCsiReportCg1 ++
@@ -445,7 +436,6 @@ def tatExpiryStagFlushAndNotify (cfg : TaConfig) (g : TagId) : List TaOutput :=
 
 /-- SCell TAG expiry (no running partner TAG): clear configured assignments/grants and SP-CSI
 PUSCH, and maintain `NTA` of this TAG. -/
-@[req "REQ-38321-5.2-063" "REQ-38321-5.2-064" "REQ-38321-5.2-065"]
 def tatExpiryStagClearAndMaintain (g : TagId) : List TaOutput :=
   [.clearConfiguredAssignmentsAndGrants false, .clearSpCsiPusch false, .maintainNta false g]
 
@@ -462,7 +452,6 @@ structure TwoTagResource where
 /-- Resources cleared when the `timeAlignmentTimer` of TAG `g` expires on a two-TAG Serving Cell
 whose other TAG's timer is still running (clause 5.2); `none` when the Serving Cell of `g` has no
 other TAG or that TAG's timer is not running. -/
-@[req "REQ-38321-5.2-066" "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069"]
 def twoTagResourcesToClear (cfg : TaConfig) (ctx : TCtx TaTimer) (g : TagId)
     (dlAssignments ulGrants spCsiPusch : List TwoTagResource) :
     Option (List Nat × List Nat × List Nat × TaOutput) :=
@@ -473,7 +462,9 @@ def twoTagResourcesToClear (cfg : TaConfig) (ctx : TCtx TaTimer) (g : TagId)
     (spCsiPusch.filter associated).map (·.id),
     .maintainNta false g)
 
-/-- Expiry of `timeAlignmentTimer` of TAG `g` (clause 5.2). -/
+/-- Expiry of `timeAlignmentTimer` of TAG `g` (clause 5.2). For a PTAG without a running partner
+during a RACH-less CLTM cell switch, Random Access is initiated on the SpCell. -/
+@[req "REQ-38321-5.2-050" "REQ-38321-5.2-051"]
 def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) : TaStep :=
   let otherRunning : Bool :=
     match cfg.otherTag g with
@@ -490,6 +481,89 @@ def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) 
     (s, [], tatExpiryStagFlushAndNotify cfg g ++ tatExpiryStagClearAndMaintain g)
   else
     (s, [], [.clearByTciAssociation g, .maintainNta false g])
+
+/-- Expiry for a PTAG with no running partner PTAG and no RACH-less CLTM switch ongoing: all
+HARQ buffers are flushed and RRC is notified to release PUCCH and SRS. -/
+@[req "REQ-38321-5.2-052" "REQ-38321-5.2-053" "REQ-38321-5.2-054"]
+theorem onTatExpiry_ptag_release (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = true)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false)
+    (hr : s.rachLessCltmSwitch = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.flushAllHarq ∈ out ∧ TaOutput.notifyRrcReleasePucch true ∈ out ∧
+      TaOutput.notifyRrcReleaseSrs true ∈ out := by
+  cases h : cfg.otherTag g with
+  | none => simp [onTatExpiry, hp, h, hr, tatExpiryPtagFlushAndNotify]
+  | some o => simp [onTatExpiry, hp, h, ho o h, hr, tatExpiryPtagFlushAndNotify]
+
+/-- In the same case the configured assignments, grants and SP-CSI PUSCH resources are cleared,
+all `timeAlignmentTimer`s are considered expired and `NTA` of all TAGs is maintained. -/
+@[req "REQ-38321-5.2-055" "REQ-38321-5.2-056" "REQ-38321-5.2-057" "REQ-38321-5.2-058"]
+theorem onTatExpiry_ptag_clear (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = true)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false)
+    (hr : s.rachLessCltmSwitch = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.clearConfiguredAssignmentsAndGrants true ∈ out ∧
+      TaOutput.clearSpCsiPusch true ∈ out ∧ TaOutput.considerAllTatExpired ∈ out ∧
+      TaOutput.maintainNta true g ∈ out := by
+  cases h : cfg.otherTag g with
+  | none =>
+    simp [onTatExpiry, hp, h, hr, tatExpiryPtagFlushAndNotify, tatExpiryPtagClearAndExpire]
+  | some o =>
+    simp [onTatExpiry, hp, h, ho o h, hr, tatExpiryPtagFlushAndNotify, tatExpiryPtagClearAndExpire]
+
+/-- Expiry for an SCell TAG with no running partner TAG: the HARQ buffers of those SCells are
+flushed, RRC is notified to release PUCCH and SRS, and the configured grants Type 1 of released
+mode-B CSI report configurations are cleared. -/
+@[req "REQ-38321-5.2-059" "REQ-38321-5.2-060" "REQ-38321-5.2-061" "REQ-38321-5.2-062"]
+theorem onTatExpiry_scell_release (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = false)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.flushHarqOfScells g ∈ out ∧ TaOutput.notifyRrcReleasePucch false ∈ out ∧
+      (∀ i ∈ csiCg1ToClear cfg.csiReports g, TaOutput.clearCsiReportCg1 i ∈ out) ∧
+      TaOutput.notifyRrcReleaseSrs false ∈ out := by
+  cases h : cfg.otherTag g with
+  | none =>
+    simp +contextual [onTatExpiry, hp, h, tatExpiryStagFlushAndNotify]
+  | some o =>
+    simp +contextual [onTatExpiry, hp, h, ho o h, tatExpiryStagFlushAndNotify]
+
+/-- In the same case the configured assignments, grants and SP-CSI PUSCH resources of those
+SCells are cleared and `NTA` of the TAG is maintained. -/
+@[req "REQ-38321-5.2-063" "REQ-38321-5.2-064" "REQ-38321-5.2-065"]
+theorem onTatExpiry_scell_clear (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = false)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.clearConfiguredAssignmentsAndGrants false ∈ out ∧
+      TaOutput.clearSpCsiPusch false ∈ out ∧ TaOutput.maintainNta false g ∈ out := by
+  cases h : cfg.otherTag g with
+  | none => simp [onTatExpiry, hp, h, tatExpiryStagClearAndMaintain]
+  | some o => simp [onTatExpiry, hp, h, ho o h, tatExpiryStagClearAndMaintain]
+
+/-- Expiry while the partner TAG's timer is running: a configured DL assignment, UL grant or
+SP-CSI PUSCH resource whose activated TCI states are all associated with the expired TAG is
+cleared, and `NTA` of that TAG is maintained. -/
+@[req "REQ-38321-5.2-066" "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069"]
+theorem onTatExpiry_twoTags_clear (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState)
+    (g o : TagId) (ho : cfg.otherTag g = some o)
+    (hr : ctx.timers.isRunning (.timeAlignmentTimer o) = true)
+    (dl ul csi : List TwoTagResource) :
+    (onTatExpiry cfg ctx s g).2.2 = [.clearByTciAssociation g, .maintainNta false g] ∧
+      ∃ cleared, twoTagResourcesToClear cfg ctx g dl ul csi = some cleared ∧
+        (∀ r ∈ dl, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.1) ∧
+        (∀ r ∈ ul, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.2.1) ∧
+        (∀ r ∈ csi, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.2.2.1) := by
+  have key : ∀ (l : List TwoTagResource), ∀ r ∈ l, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) →
+      r.id ∈ (l.filter fun x => !x.tciTags.isEmpty && x.tciTags.all (· == g)).map (·.id) := by
+    intro l r hm hne hall
+    refine List.mem_map.2 ⟨r, List.mem_filter.2 ⟨hm, ?_⟩, rfl⟩
+    simp [hne]
+    exact hall
+  refine ⟨by simp [onTatExpiry, ho, hr], _, by simp [twoTagResourcesToClear, ho, hr]; rfl,
+    key dl, key ul, key csi⟩
 
 /-- Expiry of `inactivePosSRS-TimeAlignmentTimer`. -/
 @[req "REQ-38321-5.2-070"]
@@ -560,7 +634,7 @@ def onCltmCandidateTacOneTag (cfg : TaConfig) (s : TaState) (c : Fin 8) (cmd : N
 
 /-- Contention Resolution not successful after a contention-based preamble whose Timing Advance
 Command started a `timeAlignmentTimer`: that timer is stopped. -/
-@[req "REQ-38321-5.2-011" "REQ-38321-5.2-017"]
+@[req "REQ-38321-5.2-011" "REQ-38321-5.2-018"]
 def onCrFailed (cfg : TaConfig) (s : TaState) : TaStep :=
   match s.pendingCbTag with
   | some g =>
@@ -571,7 +645,6 @@ def onCrFailed (cfg : TaConfig) (s : TaState) : TaStep :=
 /-- Contention Resolution successful for an SI request, after the HARQ feedback for the MAC PDU
 with the UE Contention Resolution Identity MAC CE was transmitted: on a Serving Cell without two
 TAGs the `timeAlignmentTimer` started by the Timing Advance Command is stopped. -/
-@[req "REQ-38321-5.2-017"]
 def onCrSiHarqSent (cfg : TaConfig) (s : TaState) : TaStep :=
   match s.pendingCbTag with
   | some g =>
@@ -634,6 +707,62 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
   | .expiry (.timeAlignmentTimer g) => onTatExpiry cfg ctx s g
   | .expiry t => onOtherExpiry cfg s t
 
+/-- Contention Resolution succeeds while a command applied after a contention-based preamble is
+pending on a single-TAG Serving Cell: during CG-SDT the `timeAlignmentTimer` is stopped and the
+CG-SDT timer started; during positioning SRS transmission in RRC_INACTIVE the validity area timer
+is started if the area is configured, else the positioning SRS time alignment timer. -/
+@[req "REQ-38321-5.2-019" "REQ-38321-5.2-020" "REQ-38321-5.2-021" "REQ-38321-5.2-022"]
+theorem taHandle_cr_succeeded (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : s.pendingCbTag = some g) (h1 : cfg.otherTag g = none) :
+    let cmds := (taHandle cfg ctx s (.input .contentionResolutionSucceeded)).2.1
+    (s.cgSdtOngoing = true → TimerCmd.stop (TaTimer.timeAlignmentTimer g) ∈ cmds ∧
+        TimerCmd.start TaTimer.cgSdtTimeAlignmentTimer cfg.cgSdtValue ∈ cmds) ∧
+      (s.posSrsOngoing = true → s.validityAreaConfigured = true →
+        TimerCmd.start TaTimer.inactivePosSrsValidityAreaTat cfg.posValidityValue ∈ cmds) ∧
+      (s.posSrsOngoing = true → s.validityAreaConfigured = false →
+        TimerCmd.start TaTimer.inactivePosSrsTimeAlignmentTimer cfg.posSrsValue ∈ cmds) := by
+  cases hc : s.cgSdtOngoing <;> cases hs : s.posSrsOngoing <;>
+    cases hv : s.validityAreaConfigured <;>
+    simp [taHandle, onCrSucceededOneTag, hp, h1, hc, hs, hv]
+
+/-- On a single-TAG Serving Cell the timer started by a Timing Advance Command after a
+contention-based preamble is stopped both when Contention Resolution is not successful and when
+it is successful for an SI request, after the HARQ feedback was transmitted. -/
+@[req "REQ-38321-5.2-017"]
+theorem taHandle_cr_stops_timer (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : s.pendingCbTag = some g) (h1 : cfg.otherTag g = none) :
+    TimerCmd.stop (TaTimer.timeAlignmentTimer g) ∈
+        (taHandle cfg ctx s (.input .contentionResolutionFailed)).2.1 ∧
+      TimerCmd.stop (TaTimer.timeAlignmentTimer g) ∈
+        (taHandle cfg ctx s (.input .contentionResolutionSiHarqSent)).2.1 := by
+  simp [taHandle, onCrFailed, onCrSiHarqSent, hp, h1]
+
+/-- A CLTM switch to a candidate cell without two TAGs whose `ltm-TimeAlignmentTimer` is running:
+the stored value is applied for the PTAG and its timer started with the remaining time. -/
+@[req "REQ-38321-5.2-044" "REQ-38321-5.2-045"]
+theorem taHandle_cltm_oneTag (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (c : Fin 8)
+    (tag2 measured : Bool) (rem : Nat)
+    (h : ctx.timers.remaining (.ltmTimeAlignmentTimer c false) = some rem) :
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    let r := taHandle cfg ctx s (.input (.cltmSwitchTriggered c false tag2 measured))
+    r.2.2 = [.applyStoredTimingAdvance ptag ((s.cltmStored c false).getD 0)] ∧
+      r.2.1 = [.start (.timeAlignmentTimer ptag) rem] := by
+  simp [taHandle, onCltmOneTagStored, h]
+
+/-- A CLTM switch to a candidate cell with two TAGs whose timer for the selected TAG is running:
+the stored value of that TAG is applied for the corresponding PTAG and its timer started with the
+remaining time. -/
+@[req "REQ-38321-5.2-046" "REQ-38321-5.2-047"]
+theorem taHandle_cltm_twoTags (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (c : Fin 8)
+    (tag2 measured : Bool) (rem : Nat)
+    (h : ctx.timers.remaining (.ltmTimeAlignmentTimer c tag2) = some rem) :
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    let g := if tag2 then (cfg.otherTag ptag).getD ptag else ptag
+    let r := taHandle cfg ctx s (.input (.cltmSwitchTriggered c true tag2 measured))
+    r.2.2 = [.applyStoredTimingAdvance g ((s.cltmStored c tag2).getD 0)] ∧
+      r.2.1 = [.start (.timeAlignmentTimer g) rem] := by
+  simp [taHandle, onCltmTwoTagStored, h]
+
 /-- The time alignment entity as a timed machine. -/
 def taMachine (cfg : TaConfig) : TimedMachine TaState TaInput TaOutput TaTimer where
   init := {}
@@ -670,9 +799,10 @@ Access Preamble and MSGA is performed when `cg-SDT-TimeAlignmentTimer` and the
 positioning SRS timers (`inactivePosSRS-TimeAlignmentTimer` or
 `inactivePosSRS-ValidityAreaTAT`) are not running. -/
 @[req "REQ-38321-5.2-078"]
-def ulAllowedCgSdt (cgSdtOngoing cgSdtTatRunning posSrsTatRunning raPreambleOrMsgA : Bool) :
-    Bool :=
+def ulAllowedCgSdt (cgSdtOngoing cgSdtTatRunning posSrsTatRunning posSrsValidityTatRunning
+    raPreambleOrMsgA : Bool) : Bool :=
   raPreambleOrMsgA || !cgSdtOngoing || cgSdtTatRunning || posSrsTatRunning
+    || posSrsValidityTatRunning
 
 /-- Uplink transmission (other than the Random Access Preamble and MSGA) using TCI
 state(s) associated with a TAG is allowed only when its `timeAlignmentTimer` runs. -/

@@ -287,7 +287,7 @@ theorem requestMetadata_context (i : UInt64) (p : N32fParameters) :
 
 /-- The context ID that a SEPP puts in the metadata is the one the other SEPP chose and sent
 during the parameter exchange over N32-c. -/
-@[req "REQ-33501-13.2.4.3.1.2-010"]
+@[req "REQ-33501-13.2.4.3.1.2-010" "REQ-33501-13.2.2.4.1-001"]
 theorem metadata_context_from_n32c (i r : SeppConfig) (a b : N32cState) (messageId : UInt64)
     (ipx : List String) (h : negotiateN32c i r = some (a, b)) :
     (requestMetadata messageId ⟨a.peerContextId, ipx⟩).contextId = r.contextId :=
@@ -468,7 +468,9 @@ def jweSeal (aead : Aead) (sessionKey : List UInt8) (enc : String) (iv : List UI
 /-! ## Modifications by Roaming Intermediaries (clauses 13.2.4.5 and 13.2.4.6) -/
 
 /-- `modifiedDataToIntegrityProtect`. `operations` holds the value changes of the
-JSON patch and `copies` its `move` and `copy` operations (from, to). -/
+JSON patch and `copies` its `move` and `copy` operations (from, to): the changes that a Roaming
+Intermediary makes to the message. -/
+@[req "REQ-33501-13.2.4.5.1-002" "REQ-33501-13.2.4.8-028"]
 structure Modification where
   operations : Option (List (String × String))
   identity : String

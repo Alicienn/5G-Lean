@@ -26,12 +26,6 @@ inductive CongestionControl where
   | oci
   deriving DecidableEq, Repr
 
-/-- Clause 6.4.1: overload signalled by a consumer reduces only the notifications and
-callback requests within the OCI scope, not other services of the same NF. -/
-@[req "REQ-29500-6.4.1-003"]
-def reducedByConsumerOci (isNotificationToSender inScope : Bool) : Bool :=
-  isNotificationToSender && inScope
-
 /-- Clause 6.4.1: enforcement rejects or redirects a fraction of requests. -/
 inductive Enforcement where
   | reject
@@ -50,8 +44,15 @@ structure PendingRequest where
 /-! ## Clause 6.4.2: overload control with status codes -/
 
 /-- Clause 6.4.2.1: the codes a producer under or near overload may use. -/
-@[req "REQ-29500-6.4.2.1-002" "REQ-29500-6.4.2.1-003" "REQ-29500-6.4.2.1-004" "REQ-29500-6.4.2.1-005"]
+@[req "REQ-29500-6.4.2.1-003" "REQ-29500-6.4.2.1-004" "REQ-29500-6.4.2.1-005"]
 def isOverloadStatus (status : Nat) : Bool := status == 503 || status == 429 || status == 307
+
+/-- Clause 6.4.2.1: the codes a producer may answer with to mitigate a potential overload, for
+requests received during (`overloaded`) or close to reaching (`closeToOverload`) an overload
+situation; outside of it none of them is used for this purpose. -/
+@[req "REQ-29500-6.4.2.1-002"]
+def mitigationStatuses (overloaded closeToOverload : Bool) : List Nat :=
+  if overloaded || closeToOverload then [503, 429, 307] else []
 
 /-- Order in which a client abates traffic: unprotected before protected, then lowest
 priority first. -/
@@ -74,13 +75,13 @@ def abateOne (alternativeAvailable : Bool) : Enforcement :=
   if alternativeAvailable then .redirect else .reject
 
 /-- Clause 6.4.2.1: a producer blocked by a 503/429 from a third NF answers its consumer
-with 502 `INBOUND_SERVER_ERROR`, except a V-SMF/I-SMF, which relays the status with
-`remoteError`. Any other status is not covered by this rule. -/
+with 502 `INBOUND_SERVER_ERROR`. The exception: a V-SMF/I-SMF between the AMF and the H-SMF/SMF
+relays the status with `remoteError`. Any other status is not covered by this rule. -/
 @[req "REQ-29500-6.4.2.1-010" "REQ-29500-6.4.2.1-011"]
-def relayedOverload (isVsmfOrIsmf : Bool) (downstream : Nat) :
+def relayedOverload (isVsmfOrIsmf consumerIsAmf blockedByHsmfOrSmf : Bool) (downstream : Nat) :
     Option (Nat × Option String × Bool) :=
   if downstream == 503 || downstream == 429 then
-    some (if isVsmfOrIsmf then (downstream, none, true)
+    some (if isVsmfOrIsmf && consumerIsAmf && blockedByHsmfOrSmf then (downstream, none, true)
       else (502, some "INBOUND_SERVER_ERROR", false))
   else none
 
@@ -136,9 +137,16 @@ def shouldSendOci (supported : Bool) (level threshold : Nat) : Bool :=
 
 /-- Clause 6.4.3.2: OCI is piggybacked in `3gpp-Sbi-Oci` headers, whether or not the peer
 supports the feature. -/
-@[req "REQ-29500-6.4.3.2-001" "REQ-29500-6.4.3.2-002" "REQ-29500-6.4.3.2-004"]
+@[req "REQ-29500-6.4.3.2-001" "REQ-29500-6.4.3.2-004"]
 def attachOci (generated : List OciEntry) (_peerSupportsOlcH : Bool) : List (String × String) :=
   generated.map (fun e => ("3gpp-Sbi-Oci", e.print))
+
+/-- Clause 6.4.3.2: the headers an NF, SCP or SEPP adds to the message sent to the peer: once it
+detects overload (`shouldSendOci`), its current OCI in `3gpp-Sbi-Oci` headers, else nothing. -/
+@[req "REQ-29500-6.4.3.2-002"]
+def overloadOciHeaders (supported : Bool) (level threshold : Nat) (current : List OciEntry) :
+    List (String × String) :=
+  if shouldSendOci supported level threshold then attachOci current false else []
 
 /-- Clause 6.4.3.1: an SCP or SEPP consumes OCI about SCPs and SEPPs and forwards OCI about
 producers and consumers. -/
@@ -184,7 +192,6 @@ structure OverloadRecord where
   deriving DecidableEq, Repr
 
 /-- Clause 6.4.3.4.3: the metric lies in 0..100. -/
-@[req "REQ-29500-6.4.3.4.3-001"]
 def OverloadRecord.valid (r : OverloadRecord) : Bool := decide (r.metric ≤ 100)
 
 /-- Clause 6.4.3.4.3: variations of up to 5 units should not be advertised. -/
@@ -195,13 +202,13 @@ def OverloadRecord.sameKey (a b : OverloadRecord) : Bool :=
   a.scope == b.scope && a.snssais == b.snssais && a.dnns == b.dnns
 
 /-- Clause 6.4.3.4.4: the condition holds from reception until the validity period ends. -/
-@[req "REQ-29500-6.4.3.4.4-001" "REQ-29500-6.4.3.4.4-004"]
+@[req "REQ-29500-6.4.3.4.4-001"]
 def OverloadRecord.active (now : Nat) (r : OverloadRecord) : Bool :=
   decide (now < r.receivedAt + r.validity)
 
 /-- Clause 6.4.3.4.2: a newer OCI for a scope overwrites the stored one and restarts the
 validity timer; an OCI that is not newer is discarded. -/
-@[req "REQ-29500-6.4.3.4.2-001" "REQ-29500-6.4.3.4.2-002" "REQ-29500-6.4.3.4.2-004" "REQ-29500-6.4.3.4.4-003"]
+@[req "REQ-29500-6.4.3.4.2-001" "REQ-29500-6.4.3.4.2-004" "REQ-29500-6.4.3.4.4-003"]
 def storeOci (now : Nat) (store : List OverloadRecord) (r : OverloadRecord) :
     List OverloadRecord :=
   let r' := { r with receivedAt := now }
@@ -241,20 +248,26 @@ def nextTimestamp (old now : Nat) (modified extend : Bool) : Nat :=
 
 theorem nextTimestamp_unchanged (o n : Nat) : nextTimestamp o n false false = o := rfl
 
-/-- Clause 6.4.3.4.2: an SMF message with the full set of OCIs replaces the stored ones. -/
-@[req "REQ-29500-6.4.3.4.2-003"]
-def replaceOciForScope (store : List OverloadRecord) (scope : ControlScope)
+/-- Clause 6.4.3.4.2: the OCIs received at `now` for a scope, if more recent than the stored ones,
+replace all of them, those for particular S-NSSAI/DNN included; their validity timers start at
+`now`. -/
+@[req "REQ-29500-6.4.3.4.2-002" "REQ-29500-6.4.3.4.2-003"]
+def replaceOciForScope (now : Nat) (store : List OverloadRecord) (scope : ControlScope)
     (msg : List OverloadRecord) : List OverloadRecord :=
   if msg.any (fun r => store.all (fun o => o.scope != scope || decide (o.time < r.time))) then
-    msg ++ store.filter (fun o => o.scope != scope)
+    msg.map (fun r => { r with receivedAt := now }) ++ store.filter (fun o => o.scope != scope)
   else store
 
-/-- Clause 6.4.3.4.1: what each node may put in a message. A producer may send one or more
-OCIs in any response or notification; a consumer, SCP or SEPP one. -/
+/-- Clause 6.4.3.4.1: how many OCI headers of its own a node may put in a message of each kind,
+whatever the status code (`none`: no limit, `some 0`: none). A producer may include one or more in
+a service response or a notification request; a consumer one in a notification response or a
+service request; an SCP or SEPP one in any of the four. -/
 @[req "REQ-29500-6.4.3.4.1-001" "REQ-29500-6.4.3.4.1-015" "REQ-29500-6.4.3.4.1-016"]
-def maxOwnOciPerMessage : SbiNode → Option Nat
-  | .producer => none
-  | _ => some 1
+def maxOwnOciPerMessage : SbiNode → LciCarrier → Option Nat
+  | .producer, .serviceResponse | .producer, .notificationRequest => none
+  | .consumer, .notificationResponse | .consumer, .serviceRequest => some 1
+  | .scp, _ | .sepp, _ => some 1
+  | .producer, _ | .consumer, _ => some 0
 
 /-- Clause 6.4.3.4.1: producer scopes (instance, service instance, set, per S-NSSAI/DNN),
 possibly differing between messages. -/
@@ -262,7 +275,7 @@ possibly differing between messages. -/
 def producerOciScope (s : ControlScope) : Bool := producerReportScopes s
 
 /-- Clause 6.4.3.4.1: scopes are independent; a new one leaves the others in force. -/
-@[req "REQ-29500-6.4.3.4.1-007" "REQ-29500-6.4.3.4.1-008"]
+@[req "REQ-29500-6.4.3.4.1-007"]
 theorem storeOci_keeps_other (now : Nat) (s : List OverloadRecord) (r x : OverloadRecord)
     (hx : x ∈ s) (h : x.sameKey r = false) : x ∈ storeOci now s r := by
   unfold storeOci
@@ -272,6 +285,19 @@ theorem storeOci_keeps_other (now : Nat) (s : List OverloadRecord) (r x : Overlo
     · exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hx, by simp [h]⟩)
     · exact hx
   · exact List.mem_cons_of_mem _ hx
+
+/-- Clause 6.4.3.4.1: an OCI with a scope not stored yet, such as an NF instance of a set already
+reported, is stored from now on, and the OCIs of the other scopes stay as they were, so they hold
+until their own validity periods expire. -/
+@[req "REQ-29500-6.4.3.4.1-008"]
+theorem storeOci_latter (now : Nat) (s : List OverloadRecord) (r : OverloadRecord)
+    (h : ∀ y ∈ s, y.sameKey r = false) :
+    storeOci now s r = { r with receivedAt := now } :: s := by
+  have hf : s.find? (·.sameKey r) = none := by
+    rw [List.find?_eq_none]
+    intro y hy
+    simp [h y hy]
+  simp [storeOci, hf]
 
 /-- Valid stored metric for a scope and S-NSSAI/DNN combination (`none`: the whole scope). -/
 def lookupOci (now : Nat) (store : List OverloadRecord) (s : ControlScope)
@@ -287,6 +313,24 @@ target from finest to coarsest. -/
 def effectiveReduction (now : Nat) (store : List OverloadRecord)
     (finest : List (ControlScope × Option (String × String))) : Nat :=
   (finest.findSome? (fun p => lookupOci now store p.1 p.2)).getD 0
+
+/-- Clause 6.4.3.4.4: once the period of validity of every stored OCI has expired, no reduction is
+enforced any more. -/
+@[req "REQ-29500-6.4.3.4.4-004"]
+theorem effectiveReduction_expired (now : Nat) (store : List OverloadRecord)
+    (finest : List (ControlScope × Option (String × String)))
+    (h : ∀ r ∈ store, r.receivedAt + r.validity ≤ now) :
+    effectiveReduction now store finest = 0 := by
+  have hl : ∀ s d, lookupOci now store s d = none := by
+    intro s d
+    unfold lookupOci
+    rw [List.find?_eq_none.mpr]
+    · rfl
+    · intro r hr
+      simp [OverloadRecord.expired r now (h r hr)]
+  unfold effectiveReduction
+  rw [List.findSome?_eq_none_iff.mpr (fun p _ => hl p.1 p.2)]
+  rfl
 
 @[req "REQ-29500-6.4.3.4.1-011" "REQ-29500-6.4.3.4.1-012"]
 def smfOciMessageOk (applicable sent : List OverloadRecord) : Bool :=
@@ -334,13 +378,20 @@ def extendedRegistrationTimer (now : Nat) (r : OverloadRecord) (extend : Bool)
 /-! ## Clause 6.4.3.5: enforcement and the Loss algorithm -/
 
 /-- Clause 6.4.3.5.2: number of requests to remove from `n` for a reduction metric. -/
-@[req "REQ-29500-6.4.3.5.2-002"]
 def lossCount (metric n : Nat) : Nat := n * min metric 100 / 100
 
 theorem lossCount_le (m n : Nat) : lossCount m n ≤ n := by
   unfold lossCount
   have : n * min m 100 ≤ n * 100 := Nat.mul_le_mul_left _ (Nat.min_le_right _ _)
   omega
+
+/-- Clause 6.4.3.4.3: a metric in the range 0 to 100 is the percentage of the traffic that the
+receiver is requested to reduce. -/
+@[req "REQ-29500-6.4.3.4.3-001"]
+theorem overload_metric_percentage (r : OverloadRecord) (n : Nat) (h : r.valid = true) :
+    r.metric ≤ 100 ∧ lossCount r.metric n = n * r.metric / 100 := by
+  have hm : r.metric ≤ 100 := by simpa [OverloadRecord.valid] using h
+  exact ⟨hm, by rw [lossCount, Nat.min_eq_left hm]⟩
 
 theorem lossCount_zero (n : Nat) : lossCount 0 n = 0 := by simp [lossCount]
 
@@ -362,10 +413,11 @@ theorem throttle_length (m : Nat) (r : List PendingRequest) :
   rw [throttle, abated_length, Nat.min_eq_left (lossCount_le _ _)]
 
 /-- Clause 6.4.3.5.1: a redirected request may carry `3gpp-Sbi-Request-Info` marking the
-overload, which the alternative NF may use to accept or refuse it. -/
+overload, which the alternative NF may use (`usesHeader`) to accept it only while that will not
+overload it further (`ownLoad < limit`). -/
 @[req "REQ-29500-6.4.3.5.1-005"]
-def acceptRedirected (markedOverload : Bool) (ownLoad limit : Nat) : Bool :=
-  !markedOverload || decide (ownLoad < limit)
+def acceptRedirected (usesHeader markedOverload : Bool) (ownLoad limit : Nat) : Bool :=
+  !(usesHeader && markedOverload) || decide (ownLoad < limit)
 
 /-- Clause 6.4.3.6.1: the NRF returns the registered OLC-H support. -/
 @[req "REQ-29500-6.4.3.6.1-002"]

@@ -171,11 +171,18 @@ structure NssfOptionalReturn where
   deriving DecidableEq, Repr
 
 /-- Package the optional NSSF information returned for selected slices. -/
-@[req "REQ-23502-4.2.2.2.3-005" "REQ-23502-4.2.2.2.3-006"
+@[req "REQ-23502-4.2.2.2.3-006"
   "REQ-23502-4.2.2.2.3-008"]
 def nssfOptionalReturn (nsi nrf rejected configured mapping : Option Nat) : NssfOptionalReturn :=
   { nsiIds := nsi.toList, nrfIds := nrf.toList, rejectedSlices := rejected.toList,
     configuredNssai := configured, configuredNssaiMapping := mapping }
+
+/-- The NSSF may return, for S-NSSAIs, the NSI ID(s) of the network slice instances that
+correspond to them. -/
+@[req "REQ-23502-4.2.2.2.3-005"]
+def nssfNsiIds (returns : Bool) (sNssais : List Nat) (instancesOf : Nat → List Nat) :
+    List (Nat × List Nat) :=
+  if returns then sNssais.map fun s => (s, instancesOf s) else []
 
 /-- The NSSF may also return the rejection cause of each S-NSSAI not included in the Allowed
 NSSAI: pairs of S-NSSAI and cause. -/

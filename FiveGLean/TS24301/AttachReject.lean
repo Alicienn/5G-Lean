@@ -9,7 +9,8 @@ import FiveGLean.TS24301.AttachAccept
 Computable model of the network side (choice of the EMM cause) and of the UE reaction per EMM
 cause: update status, deleted identities, counters, forbidden lists, EMM substate, PLMN selection,
 T3346, CSG list and the handling of unprotected rejects. Handling "as specified in TS 24.008 or
-TS 24.501" is recorded as a delegation flag. Every `@[req]` declaration cites at most four
+TS 24.501" is recorded as a delegation flag. Every UE rule of one EMM cause takes the received
+cause and does nothing for another cause or when the cause does not apply. Every `@[req]` declaration cites at most four
 requirements, all of which it encodes.
 -/
 
@@ -63,6 +64,30 @@ structure RejectCtx where
   supportsAgbIu : Bool := false
   s101 : Bool := false
   t3245Configured : Bool := false
+  /-- The reject was received without integrity protection. -/
+  notProtected : Bool := false
+  /-- The UE maintains the counter "SIM/USIM considered invalid for GPRS services". -/
+  gprsCounter : Bool := false
+  /-- The UE maintains the counter "SIM/USIM considered invalid for non-GPRS services". -/
+  nonGprsCounter : Bool := false
+  /-- The UE maintains a PLMN-specific attempt counter for the PLMN. -/
+  plmnCounter : Bool := false
+  /-- The reject was received from a CSG cell. -/
+  csgCell : Bool := false
+  /-- The UE has indicated support for CIoT optimizations and for N1 mode. -/
+  ciotAndN1Indicated : Bool := false
+  /-- The cell belongs to a 4G PLMN and access technology combination with specific satellite
+  features. -/
+  satelliteFeaturesCell : Bool := false
+  /-- The UE indicated "disaster roaming attach" in the request. -/
+  disasterAttach : Bool := false
+  /-- The UE supports S&F satellite operation. -/
+  sfSupported : Bool := false
+  /-- The reject was received from an S&F satellite E-UTRAN cell. -/
+  sfCell : Bool := false
+  /-- The T3346 value IE, if present. -/
+  t3346 : Option Nat := none
+  t3346Deactivated : Bool := false
   deriving DecidableEq, Repr
 
 def AttachRejectEffect.merge (a b : AttachRejectEffect) : AttachRejectEffect :=
@@ -240,9 +265,11 @@ def ueRejectForbiddenTais (viaSatellite : Bool) (stored received : List (Nat × 
 /-- #3, #6, #8: EU3, identities deleted, USIM invalid for EPS and non-EPS, equivalent PLMNs deleted,
 EMM-DEREGISTERED.NO-IMSI. -/
 @[req "REQ-24301-5.5.1.2.5-031" "REQ-24301-5.5.1.2.5-033"]
-def c368State (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, usimInvalidEps := true, usimInvalidNonEps := true,
-    deletesEplmn := true, state := .deregNoImsi }
+def c368State (cause : Nat) : AttachRejectEffect :=
+  if cause == 3 || cause == 6 || cause == 8 then
+    { eu := some 3, deletesIdentity := true, usimInvalidEps := true, usimInvalidNonEps := true,
+      deletesEplmn := true, state := .deregNoImsi }
+  else {}
 
 /-- The events after which a USIM considered invalid is used again. -/
 inductive UsimRevalidation where
@@ -260,11 +287,13 @@ structure UsimInvalidity where
 
 /-- #3, #6, #8: the USIM is invalid for EPS and non-EPS services. -/
 @[req "REQ-24301-5.5.1.2.5-032"]
-def c368UsimInvalidity : UsimInvalidity := { eps := true, nonEps := true }
+def c368UsimInvalidity (cause : Nat) : Option UsimInvalidity :=
+  if cause == 3 || cause == 6 || cause == 8 then some { eps := true, nonEps := true } else none
 
 /-- #7: the USIM is invalid for EPS services. -/
 @[req "REQ-24301-5.5.1.2.5-040"]
-def c7UsimInvalidity : UsimInvalidity := { eps := true, nonEps := false }
+def c7UsimInvalidity (cause : Nat) : Option UsimInvalidity :=
+  if cause == 7 then some { eps := true, nonEps := false } else none
 
 /-- The explicit 5GMM handling of a cause by a single-registration UE, which also enters
 5GMM-DEREGISTERED. -/
@@ -276,121 +305,153 @@ structure FiveGmmSet where
   resetsRegistrationCounter : Bool
   deriving DecidableEq, Repr
 
+/-- #3, #6, #8: maintained counters set to their maximum after an integrity check, legacy handling,
+and for #3 and #6 the 5GMM parameters in single-registration mode. -/
 @[req "REQ-24301-5.5.1.2.5-034" "REQ-24301-5.5.1.2.5-035" "REQ-24301-5.5.1.2.5-036" "REQ-24301-5.5.1.2.5-037"]
-def c368Counters (c : RejectCtx) : AttachRejectEffect :=
-  { counterGprsMax := c.integrityOk, counterNonGprsMax := c.integrityOk,
-    legacyHandled := c.supportsAgbIu, fiveGHandled := c.singleReg }
+def c368Counters (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 3 || cause == 6 || cause == 8 then
+    { counterGprsMax := c.integrityOk && c.gprsCounter,
+      counterNonGprsMax := c.integrityOk && c.nonGprsCounter,
+      legacyHandled := c.supportsAgbIu, fiveGHandled := c.singleReg && (cause == 3 || cause == 6) }
+  else {}
 
 /-- #8 in 5GMM: 5U3 and the 5G identities deleted. -/
 @[req "REQ-24301-5.5.1.2.5-038" "REQ-24301-5.5.3.2.5-040" "REQ-24301-5.5.3.3.5-020"]
-def c8FiveGs (singleReg : Bool) : Option FiveGmmSet :=
-  if singleReg then some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := false }
+def c8FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 8 && singleReg then
+    some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := false }
   else none
 
-/-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED. -/
+/-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED, GPRS counter maximum. -/
 @[req "REQ-24301-5.5.1.2.5-039" "REQ-24301-5.5.1.2.5-041" "REQ-24301-5.5.1.2.5-042"]
-def c7State (c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, usimInvalidEps := true, state := .dereg,
-    counterGprsMax := c.integrityOk }
+def c7State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 7 then
+    { eu := some 3, deletesIdentity := true, usimInvalidEps := true, state := .dereg,
+      counterGprsMax := c.integrityOk && c.gprsCounter }
+  else {}
 
+/-- #7: legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-043" "REQ-24301-5.5.1.2.5-044"]
-def c7Delegated (c : RejectCtx) : AttachRejectEffect := delegated c
+def c7Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 7 then delegated c else {}
 
 /-- #11 and #35: EU3, identities and equivalent PLMNs deleted, attach counter reset. -/
 @[req "REQ-24301-5.5.1.2.5-045" "REQ-24301-5.5.1.2.5-046"]
-def c1135State (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true }
+def c1135State (cause : Nat) : AttachRejectEffect :=
+  if cause == 11 || cause == 35 then
+    { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true }
+  else {}
 
 /-- #11 and #35 in S1 mode: forbidden PLMN list, T3245, PLMN-SEARCH and PLMN selection; in S101
 mode the forbidden list for attach in S101 mode and NO-CELL-AVAILABLE. -/
 @[req "REQ-24301-5.5.1.2.5-047" "REQ-24301-5.5.1.2.5-048" "REQ-24301-5.5.1.2.5-049" "REQ-24301-5.5.1.2.5-050"]
-def c1135Plmn (c : RejectCtx) : AttachRejectEffect :=
-  if c.s101 then { forbiddenPlmnS101 := true, state := .deregNoCellAvailable, startsT3245 := c.t3245Configured }
+def c1135Plmn (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause != 11 && cause != 35 then {}
+  else if c.s101 then
+    { forbiddenPlmnS101 := true, state := .deregNoCellAvailable, startsT3245 := c.t3245Configured }
   else { forbiddenPlmn := true, state := .deregPlmnSearch, startsT3245 := c.t3245Configured,
-         plmnSelection := true, counterPlmnMax := c.integrityOk }
+         plmnSelection := true, counterPlmnMax := c.integrityOk && c.plmnCounter }
 
+/-- #11 and #35: legacy handling; for #11 the 5GMM parameters in single-registration mode. -/
 @[req "REQ-24301-5.5.1.2.5-051" "REQ-24301-5.5.1.2.5-052"]
-def c1135Delegated (c : RejectCtx) : AttachRejectEffect := delegated c
+def c1135Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 11 || cause == 35 then
+    { legacyHandled := c.supportsAgbIu, fiveGHandled := c.singleReg && cause == 11 }
+  else {}
 
 /-- #35 in 5GMM: 5U3, identities deleted, registration attempt counter reset. -/
 @[req "REQ-24301-5.5.1.2.5-053" "REQ-24301-5.5.1.2.5-054" "REQ-24301-5.5.3.2.5-066" "REQ-24301-5.5.3.2.5-067"]
-def c35FiveGs (singleReg : Bool) : Option FiveGmmSet :=
-  if singleReg then some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
+def c35FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 35 && singleReg then
+    some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
   else none
 
 /-- #12: EU3, identities deleted, counter reset; S1 mode stores the TAI as forbidden for regional
 provision and enters LIMITED-SERVICE; S101 mode stores the PLMN. -/
 @[req "REQ-24301-5.5.1.2.5-055" "REQ-24301-5.5.1.2.5-056" "REQ-24301-5.5.1.2.5-057" "REQ-24301-5.5.1.2.5-058"]
-def c12State (c : RejectCtx) (integrityProtected : Bool) : AttachRejectEffect :=
-  if c.s101 then { eu := some 3, deletesIdentity := true, resetsAttachCounter := true,
-                   forbiddenPlmnS101 := true, state := .deregNoCellAvailable }
+def c12State (cause : Nat) (c : RejectCtx) (integrityProtected : Bool) : AttachRejectEffect :=
+  if cause != 12 then {}
+  else if c.s101 then
+    { eu := some 3, deletesIdentity := true, resetsAttachCounter := true,
+      forbiddenPlmnS101 := true, state := .deregNoCellAvailable }
   else { eu := some 3, deletesIdentity := true, resetsAttachCounter := true,
          storeTaiRegional := true, state := .deregLimitedService,
          memorizeNonIntegrity := !integrityProtected }
 
+/-- #12: legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-060" "REQ-24301-5.5.1.2.5-061"]
-def c12Delegated (c : RejectCtx) : AttachRejectEffect := delegated c
+def c12Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 12 then delegated c else {}
 
 /-- In S101 mode (#12, #13, #14, #15, #36): the PLMN joins the list of forbidden PLMNs for attach
 in S101 mode, NO-CELL-AVAILABLE is entered and T3245 starts when configured. -/
 @[req "REQ-24301-5.5.1.2.5-059" "REQ-24301-5.5.1.2.5-068" "REQ-24301-5.5.1.2.5-077" "REQ-24301-5.5.1.2.5-093"]
-def s101Reject (c : RejectCtx) : AttachRejectEffect :=
-  if c.s101 then
+def s101Reject (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if c.s101 && (cause == 12 || cause == 13 || cause == 14 || cause == 15 || cause == 36) then
     { forbiddenPlmnS101 := true, state := .deregNoCellAvailable, startsT3245 := c.t3245Configured }
   else {}
 
 /-- #13: EU3, identities and equivalent PLMNs deleted, counter reset; the TAI is stored as
 forbidden for roaming; LIMITED-SERVICE or optionally PLMN-SEARCH, otherwise a PLMN selection. -/
 @[req "REQ-24301-5.5.1.2.5-062" "REQ-24301-5.5.1.2.5-063" "REQ-24301-5.5.1.2.5-064" "REQ-24301-5.5.1.2.5-065"]
-def c13State (c : RejectCtx) (integrityProtected : Bool) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true,
-    storeTaiRoaming := !c.s101, memorizeNonIntegrity := !c.s101 && !integrityProtected,
-    forbiddenPlmnS101 := c.s101 }
+def c13State (cause : Nat) (c : RejectCtx) (integrityProtected : Bool) : AttachRejectEffect :=
+  if cause == 13 then
+    { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true,
+      storeTaiRoaming := !c.s101, memorizeNonIntegrity := !c.s101 && !integrityProtected,
+      forbiddenPlmnS101 := c.s101 }
+  else {}
 
+/-- #13: LIMITED-SERVICE or, optionally, PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.1.2.5-066"]
-def c13State2 (c : RejectCtx) (optionalPlmnSearch : Bool) : AttachRejectEffect :=
-  if c.s101 then { state := .deregNoCellAvailable }
+def c13State2 (cause : Nat) (c : RejectCtx) (optionalPlmnSearch : Bool) : AttachRejectEffect :=
+  if cause != 13 then {}
+  else if c.s101 then { state := .deregNoCellAvailable }
   else { state := if optionalPlmnSearch then .deregPlmnSearch else .deregLimitedService }
 
 /-- #13 in S1 mode: a PLMN selection, unless the UE is registered in N1 mode in dual-registration
 mode. -/
 @[req "REQ-24301-5.5.1.2.5-067"]
-def c13PlmnSelection (s101 registeredInN1 dualRegistration : Bool) : AttachRejectEffect :=
-  { plmnSelection := !s101 && !(registeredInN1 && dualRegistration) }
+def c13PlmnSelection (cause : Nat) (s101 registeredInN1 dualRegistration : Bool) :
+    AttachRejectEffect :=
+  if cause == 13 then { plmnSelection := !s101 && !(registeredInN1 && dualRegistration) } else {}
 
+/-- #13: legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-069" "REQ-24301-5.5.1.2.5-070"]
-def c13Delegated (c : RejectCtx) : AttachRejectEffect := delegated c
+def c13Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 13 then delegated c else {}
 
 /-- #14: EU3, identities and equivalent PLMNs deleted, counter reset; the PLMN is stored in the
 forbidden PLMNs for GPRS service (S1 mode), PLMN-SEARCH with T3245 and PLMN selection. -/
 @[req "REQ-24301-5.5.1.2.5-071" "REQ-24301-5.5.1.2.5-072" "REQ-24301-5.5.1.2.5-073" "REQ-24301-5.5.1.2.5-074"]
-def c14State (c : RejectCtx) : AttachRejectEffect :=
-  if c.s101 then { eu := some 3, deletesIdentity := true, deletesEplmn := true,
-                   resetsAttachCounter := true }
+def c14State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause != 14 then {}
+  else if c.s101 then
+    { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true }
   else { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true,
          forbiddenPlmnGprs := true, state := .deregPlmnSearch, startsT3245 := c.t3245Configured }
 
 /-- #14: a PLMN selection (S1 mode) and the A/Gb or Iu handling of TS 24.008. -/
 @[req "REQ-24301-5.5.1.2.5-075" "REQ-24301-5.5.1.2.5-078"]
-def c14Rest (c : RejectCtx) : AttachRejectEffect :=
-  { plmnSelection := !c.s101, legacyHandled := c.supportsAgbIu }
+def c14Rest (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 14 then { plmnSelection := !c.s101, legacyHandled := c.supportsAgbIu } else {}
 
 /-- #14 in S1 mode: an integrity protected reject sets a maintained PLMN-specific PS-attempt
 counter to its maximum. -/
 @[req "REQ-24301-5.5.1.2.5-076"]
-def c14SetsPsAttemptCounterMax (c : RejectCtx) (maintainsCounter : Bool) : Bool :=
-  !c.s101 && c.integrityOk && maintainsCounter
+def c14SetsPsAttemptCounterMax (cause : Nat) (c : RejectCtx) (maintainsCounter : Bool) : Bool :=
+  cause == 14 && !c.s101 && c.integrityOk && maintainsCounter
 
 /-- #14 in 5GMM: 5U3, identities deleted, registration attempt counter reset. -/
 @[req "REQ-24301-5.5.1.2.5-079" "REQ-24301-5.5.1.2.5-080" "REQ-24301-5.5.3.2.5-097" "REQ-24301-5.5.3.2.5-098"]
-def c14FiveGs (singleReg : Bool) : Option FiveGmmSet :=
-  if singleReg then some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
+def c14FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 14 && singleReg then
+    some { updateStatus := 3, deletesIdentity := true, resetsRegistrationCounter := true }
   else none
 
 /-- #15: EU3, identities deleted, attach attempt counter reset. -/
 @[req "REQ-24301-5.5.1.2.5-081" "REQ-24301-5.5.1.2.5-082"]
-def c15State (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, resetsAttachCounter := true }
+def c15State (cause : Nat) : AttachRejectEffect :=
+  if cause == 15 then { eu := some 3, deletesIdentity := true, resetsAttachCounter := true } else {}
 
 /-- What the UE does with a received access technology utilization control IE. -/
 inductive AtucHandling where
@@ -398,26 +459,29 @@ inductive AtucHandling where
   | ignore
   deriving DecidableEq, Repr
 
-/-- The IE of type "current PLMN" of an integrity checked reject is stored with the current PLMN;
-otherwise the IE is ignored. -/
+/-- #15: the IE of type "current PLMN" of an integrity checked reject is stored with the current
+PLMN; otherwise the IE is ignored. -/
 @[req "REQ-24301-5.5.1.2.5-083" "REQ-24301-5.5.1.2.5-084"]
-def c15Atuc (present typeCurrentPlmn integrityOk : Bool) : Option AtucHandling :=
-  if !present then none
+def c15Atuc (cause : Nat) (present typeCurrentPlmn integrityOk : Bool) : Option AtucHandling :=
+  if cause != 15 || !present then none
   else if typeCurrentPlmn && integrityOk then some .storeWithCurrentPlmn else some .ignore
 
 /-- #15: the current TAI is stored as forbidden for roaming unless a protected reject carries
 "Satellite E-UTRAN not allowed in PLMN" or the utilization control IE. -/
 @[req "REQ-24301-5.5.1.2.5-085"]
-def c15StoresTai (integrityProtected satelliteNotAllowed atucIncluded : Bool) : Bool :=
-  (!satelliteNotAllowed || !integrityProtected) && (!atucIncluded || !integrityProtected)
+def c15StoresTai (cause : Nat) (integrityProtected satelliteNotAllowed atucIncluded : Bool) : Bool :=
+  cause == 15 && (!satelliteNotAllowed || !integrityProtected) &&
+    (!atucIncluded || !integrityProtected)
 
 /-- #15: LIMITED-SERVICE; a stored TAI of an unprotected reject is memorized as such. -/
 @[req "REQ-24301-5.5.1.2.5-086" "REQ-24301-5.5.1.2.5-087"]
-def c15Tai (c : RejectCtx) (integrityProtected satelliteNotAllowed atucIncluded : Bool) :
+def c15Tai (cause : Nat) (c : RejectCtx) (integrityProtected satelliteNotAllowed atucIncluded : Bool) :
     AttachRejectEffect :=
-  let stores := !c.s101 && c15StoresTai integrityProtected satelliteNotAllowed atucIncluded
-  { storeTaiRoaming := stores, memorizeNonIntegrity := stores && !integrityProtected,
-    state := if c.s101 then .deregNoCellAvailable else .deregLimitedService }
+  if cause == 15 then
+    let stores := !c.s101 && c15StoresTai cause integrityProtected satelliteNotAllowed atucIncluded
+    { storeTaiRoaming := stores, memorizeNonIntegrity := stores && !integrityProtected,
+      state := if c.s101 then .deregNoCellAvailable else .deregLimitedService }
+  else {}
 
 /-- Values of the Extended EMM cause IE. -/
 inductive ExtendedEmmCause where
@@ -447,8 +511,10 @@ structure ExtendedReaction where
 mode, satellite E-UTRAN disabling when configured and protected (else the value is ignored), each
 followed by its cell search. -/
 @[req "REQ-24301-5.5.1.2.5-088" "REQ-24301-5.5.1.2.5-089" "REQ-24301-5.5.1.2.5-090" "REQ-24301-5.5.1.2.5-091"]
-def c15Extended (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled satelliteDisablingConfigured
-    integrityOk : Bool) (extended : Option ExtendedEmmCause) : ExtendedReaction :=
+def c15Extended (cause : Nat) (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
+    satelliteDisablingConfigured integrityOk : Bool) (extended : Option ExtendedEmmCause) :
+    ExtendedReaction :=
+  if cause != 15 then {} else
   match extended with
   | some .eutranNotAllowed =>
     if wbS1 && eutraDisablingSupported && eutraDisablingEnabled then
@@ -461,23 +527,33 @@ def c15Extended (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled satelli
     else { search := some .otherTrackingArea }
   | none => {}
 
+/-- #15 in S1 mode when no Extended EMM cause value applies: another tracking or location area is
+searched; legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-092" "REQ-24301-5.5.1.2.5-094" "REQ-24301-5.5.1.2.5-095"]
-def c15Search (c : RejectCtx) : AttachRejectEffect :=
-  AttachRejectEffect.merge { searchSuitableCell := !c.s101, forbiddenPlmnS101 := c.s101 } (delegated c)
+def c15Search (cause : Nat) (c : RejectCtx) (extendedValueApplies : Bool) : AttachRejectEffect :=
+  if cause == 15 then
+    AttachRejectEffect.merge
+      { searchSuitableCell := !c.s101 && !extendedValueApplies, forbiddenPlmnS101 := c.s101 }
+      (delegated c)
+  else {}
 
 /-- #22: a usable T3346 value is required, else the case is abnormal (5.5.1.2.6). -/
 @[req "REQ-24301-5.5.1.2.5-096"]
 def t3346Usable (present : Bool) (value : Nat) (deactivated : Bool) : Bool :=
   present && value != 0 && !deactivated
 
-/-- #22: abort, reset the counter, EU2, ATTEMPTING-TO-ATTACH; T3346 stopped and restarted. -/
+/-- #22 with a usable T3346 value: abort, reset the counter, EU2, ATTEMPTING-TO-ATTACH. -/
 @[req "REQ-24301-5.5.1.2.5-097"]
-def c22State (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 2, resetsAttachCounter := true, state := .deregAttemptingToAttach }
+def c22State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 22 && c.t3346.any (fun v => t3346Usable true v c.t3346Deactivated) then
+    { eu := some 2, resetsAttachCounter := true, state := .deregAttemptingToAttach }
+  else {}
 
+/-- #22: T3346 started with the received value when integrity protected, else with a random value
+of the default range. -/
 @[req "REQ-24301-5.5.1.2.5-099" "REQ-24301-5.5.1.2.5-100"]
-def t3346Start (integrityProtected : Bool) (received random : Nat) : Nat :=
-  if integrityProtected then received else random
+def t3346Start (cause : Nat) (integrityProtected : Bool) (received random : Nat) : Option Nat :=
+  if cause == 22 then some (if integrityProtected then received else random) else none
 
 /-- An action on timer T3346. -/
 inductive T3346Action where
@@ -487,70 +563,95 @@ inductive T3346Action where
 
 /-- #22: a running T3346 is stopped before it is started again. -/
 @[req "REQ-24301-5.5.1.2.5-098" "REQ-24301-5.5.3.2.5-116" "REQ-24301-5.5.3.3.5-099"]
-def c22T3346Actions (running integrityProtected : Bool) (received random : Nat) : List T3346Action :=
-  (if running then [.stop] else []) ++ [.start (t3346Start integrityProtected received random)]
+def c22T3346Actions (cause : Nat) (running integrityProtected : Bool) (received random : Nat) :
+    List T3346Action :=
+  match t3346Start cause integrityProtected received random with
+  | some v => (if running then [.stop] else []) ++ [.start v]
+  | none => []
 
+/-- #22: legacy and 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-101" "REQ-24301-5.5.1.2.5-102"]
-def c22Delegated (c : RejectCtx) : AttachRejectEffect := delegated c
+def c22Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 22 then delegated c else {}
 
-/-- #25: EU3, counter reset, LIMITED-SERVICE; the CSG leaves the Allowed CSG list and a suitable
-cell is searched. -/
+/-- #25 from a CSG cell, integrity protected: EU3, counter reset, LIMITED-SERVICE. -/
 @[req "REQ-24301-5.5.1.2.5-103" "REQ-24301-5.5.1.2.5-104"]
-def c25State (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, resetsAttachCounter := true, state := .deregLimitedService }
+def c25State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 25 && c.csgCell && !c.notProtected then
+    { eu := some 3, resetsAttachCounter := true, state := .deregLimitedService }
+  else {}
 
+/-- #25: the CSG leaves the Allowed CSG list. -/
 @[req "REQ-24301-5.5.1.2.5-105"]
-def c25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat) :=
-  allowed.filter (fun e => e != (csgId, plmn))
+def c25Csg (cause : Nat) (c : RejectCtx) (allowed : List (Nat × Nat)) (csgId plmn : Nat) :
+    List (Nat × Nat) :=
+  if cause == 25 && c.csgCell && !c.notProtected then allowed.filter (fun e => e != (csgId, plmn))
+  else allowed
 
 /-- #25: a suitable cell is searched; A/Gb or Iu handling of TS 24.008. -/
 @[req "REQ-24301-5.5.1.2.5-107" "REQ-24301-5.5.1.2.5-108"]
-def c25Delegated (c : RejectCtx) : AttachRejectEffect :=
-  AttachRejectEffect.merge { searchSuitableCell := true } (delegated c)
+def c25Delegated (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 25 && c.csgCell && !c.notProtected then
+    AttachRejectEffect.merge { searchSuitableCell := true } (delegated c)
+  else {}
 
 /-- #25 in 5GMM: 5U3 and registration attempt counter reset. -/
 @[req "REQ-24301-5.5.1.2.5-109"]
-def c25FiveGs (singleReg : Bool) : Option FiveGmmSet :=
-  if singleReg then some { updateStatus := 3, deletesIdentity := false, resetsRegistrationCounter := true }
+def c25FiveGs (cause : Nat) (csgCell singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 25 && csgCell && singleReg then
+    some { updateStatus := 3, deletesIdentity := false, resetsRegistrationCounter := true }
   else none
 
-/-- #31: EU3, identities deleted, counter reset, N1 mode enabled, E-UTRA disabled, NO-CELL-AVAILABLE. -/
+/-- #31 in a UE that indicated CIoT optimizations and N1 mode: EU3, identities deleted, counter
+reset, N1 mode enabled, E-UTRA disabled, NO-CELL-AVAILABLE, 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-110" "REQ-24301-5.5.1.2.5-111" "REQ-24301-5.5.1.2.5-112" "REQ-24301-5.5.1.2.5-113"]
-def c31State (c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, resetsAttachCounter := true, enableN1 := true,
-    disableEutra := true, state := .deregNoCellAvailable, fiveGHandled := c.singleReg }
+def c31State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 31 && c.ciotAndN1Indicated then
+    { eu := some 3, deletesIdentity := true, resetsAttachCounter := true, enableN1 := true,
+      disableEutra := true, state := .deregNoCellAvailable, fiveGHandled := c.singleReg }
+  else {}
 
 /-- #36: EU3, identities and equivalent PLMNs deleted, counter reset, forbidden PLMN list with
 T3245, PLMN-SEARCH and PLMN selection. -/
 @[req "REQ-24301-5.5.1.2.5-114" "REQ-24301-5.5.1.2.5-115" "REQ-24301-5.5.1.2.5-116" "REQ-24301-5.5.1.2.5-117"]
-def c36State (c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true,
-    forbiddenPlmn := !c.s101, forbiddenPlmnS101 := c.s101,
-    state := if c.s101 then .deregNoCellAvailable else .deregPlmnSearch,
-    startsT3245 := c.t3245Configured && !c.s101, plmnSelection := !c.s101 }
+def c36State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 36 then
+    { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true,
+      forbiddenPlmn := !c.s101, forbiddenPlmnS101 := c.s101,
+      state := if c.s101 then .deregNoCellAvailable else .deregPlmnSearch,
+      startsT3245 := c.t3245Configured && !c.s101, plmnSelection := !c.s101 }
+  else {}
 
+/-- #36: maintained PLMN counter set to its maximum (S1 mode); 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-118" "REQ-24301-5.5.1.2.5-120"]
-def c36Rest (c : RejectCtx) : AttachRejectEffect :=
-  { counterPlmnMax := c.integrityOk, forbiddenPlmnS101 := c.s101, fiveGHandled := c.singleReg }
+def c36Rest (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 36 then
+    { counterPlmnMax := !c.s101 && c.integrityOk && c.plmnCounter, fiveGHandled := c.singleReg }
+  else {}
 
 /-- #36 in S101 mode. -/
 @[req "REQ-24301-5.5.1.2.5-119"]
-def c36S101 (c : RejectCtx) : AttachRejectEffect := s101Reject c
+def c36S101 (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 36 then s101Reject cause c else {}
 
-/-- #42: EU2, identities and equivalent PLMNs deleted, counter 5, E-UTRA disabled for twice T,
-PLMN-SEARCH. -/
+/-- #42: EU2, identities and equivalent PLMNs deleted, counter 5, E-UTRA disabled, PLMN-SEARCH and
+PLMN selection. -/
 @[req "REQ-24301-5.5.1.2.5-121" "REQ-24301-5.5.1.2.5-123"]
-def c42State (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 2, deletesIdentity := true, deletesEplmn := true, setsAttachCounter5 := true,
-    disableEutra := true, state := .deregPlmnSearch, plmnSelection := true }
+def c42State (cause : Nat) : AttachRejectEffect :=
+  if cause == 42 then
+    { eu := some 2, deletesIdentity := true, deletesEplmn := true, setsAttachCounter5 := true,
+      disableEutra := true, state := .deregPlmnSearch, plmnSelection := true }
+  else {}
 
 /-- #42: the seconds during which the timer runs and E-UTRA stays disabled: twice T, or an
 implementation value when the higher priority PLMN search is disabled. -/
 @[req "REQ-24301-5.5.1.2.5-122" "REQ-24301-5.5.3.2.5-144" "REQ-24301-5.5.3.3.5-133"]
-def c42EutraDisabledFor (tValue : Option Nat) (implementationValue : Nat) : Nat :=
+def c42EutraDisabledFor (cause : Nat) (tValue : Option Nat) (implementationValue : Nat) :
+    Option Nat :=
+  if cause != 42 then none else
   match tValue with
-  | some t => 2 * t
-  | none => implementationValue
+  | some t => some (2 * t)
+  | none => some implementationValue
 
 /-- The explicit GMM handling of #42 in A/Gb or Iu mode, which also enters GMM-DEREGISTERED. -/
 structure GmmSet where
@@ -562,13 +663,14 @@ structure GmmSet where
 
 /-- #42 in A/Gb or Iu mode: GU2 and the GPRS identities deleted. -/
 @[req "REQ-24301-5.5.1.2.5-124" "REQ-24301-5.5.3.2.5-146"]
-def c42Gmm (supportsAgbIu : Bool) : Option GmmSet :=
-  if supportsAgbIu then some { updateStatus := 2, deletesIdentity := true } else none
+def c42Gmm (cause : Nat) (supportsAgbIu : Bool) : Option GmmSet :=
+  if cause == 42 && supportsAgbIu then some { updateStatus := 2, deletesIdentity := true } else none
 
 /-- #42 in 5GMM: 5U2 and the 5G identities deleted. -/
 @[req "REQ-24301-5.5.1.2.5-125" "REQ-24301-5.5.3.2.5-147" "REQ-24301-5.5.3.3.5-136"]
-def c42FiveGs (singleReg : Bool) : Option FiveGmmSet :=
-  if singleReg then some { updateStatus := 2, deletesIdentity := true, resetsRegistrationCounter := false }
+def c42FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 42 && singleReg then
+    some { updateStatus := 2, deletesIdentity := true, resetsRegistrationCounter := false }
   else none
 
 /-- #78 from a cell not deployed with the satellite features is an abnormal case. -/
@@ -576,12 +678,14 @@ def c42FiveGs (singleReg : Bool) : Option FiveGmmSet :=
 def c78IsAbnormal (cause : Nat) (cellHasSatelliteFeatures : Bool) : Bool :=
   cause == 78 && !cellHasSatelliteFeatures
 
-/-- #78: EU3, equivalent PLMNs and identities deleted, counter reset, PLMN-SEARCH and PLMN
-selection; 5GMM handling of TS 24.501. -/
+/-- #78 from a cell with satellite features, integrity protected: EU3, equivalent PLMNs and
+identities deleted, counter reset, PLMN-SEARCH and PLMN selection; 5GMM handling of TS 24.501. -/
 @[req "REQ-24301-5.5.1.2.5-127" "REQ-24301-5.5.1.2.5-128" "REQ-24301-5.5.1.2.5-130"]
-def c78State (c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true,
-    state := .deregPlmnSearch, plmnSelection := true, fiveGHandled := c.singleReg }
+def c78State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 78 && c.satelliteFeaturesCell && !c.notProtected then
+    { eu := some 3, deletesIdentity := true, deletesEplmn := true, resetsAttachCounter := true,
+      state := .deregPlmnSearch, plmnSelection := true, fiveGHandled := c.singleReg }
+  else {}
 
 /-- The lists of PLMNs not allowed at the present UE location. -/
 inductive NotAllowedList where
@@ -601,33 +705,46 @@ structure NotAllowedEntry where
 
 /-- #78: what the UE stores, by the access the reject was received on. -/
 @[req "REQ-24301-5.5.1.2.5-129"]
-def c78Stores (satelliteAccess : Bool) (plmn : Nat) (location : Option Nat) : NotAllowedEntry :=
-  if satelliteAccess then
-    { list := .plmnsNotAllowedAtLocation, plmn, eutranCombination := false, location }
-  else { list := .lspPlmnsNotAllowedAtLocation, plmn, eutranCombination := true, location }
+def c78Stores (cause : Nat) (satelliteAccess : Bool) (plmn : Nat) (location : Option Nat) :
+    Option NotAllowedEntry :=
+  if cause != 78 then none
+  else if satelliteAccess then
+    some { list := .plmnsNotAllowedAtLocation, plmn, eutranCombination := false, location }
+  else some { list := .lspPlmnsNotAllowedAtLocation, plmn, eutranCombination := true, location }
 
-/-- Disaster roaming reject: abort, EU2, PLMN-SEARCH, identities deleted, counter reset. -/
+/-- #80 after a disaster roaming attach: abort, EU2, PLMN-SEARCH, identities deleted, counter
+reset. -/
 @[req "REQ-24301-5.5.1.2.5-131" "REQ-24301-5.5.1.2.5-132" "REQ-24301-5.5.1.2.5-133"]
-def disasterState (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 2, deletesIdentity := true, resetsAttachCounter := true, state := .deregPlmnSearch }
+def disasterState (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 80 && c.disasterAttach then
+    { eu := some 2, deletesIdentity := true, resetsAttachCounter := true, state := .deregPlmnSearch }
+  else {}
 
-/-- Whether disaster roaming attach may be tried again: not on the PLMN for the determined PLMN
-with disaster condition for the chosen 12 to 24 hours, not on the PLMN at all for disaster roaming
-for the chosen 3 to 10 minutes. -/
+/-- #80: whether disaster roaming attach may be tried again: not on the PLMN for the determined
+PLMN with disaster condition for the chosen 12 to 24 hours, not on the PLMN at all for disaster
+roaming for the chosen 3 to 10 minutes. -/
 @[req "REQ-24301-5.5.1.2.5-134" "REQ-24301-5.5.1.2.5-135"]
-def disasterAttachAllowed (samePlmn sameDeterminedPlmn : Bool) (elapsedMin pairPeriodMin plmnPeriodMin : Nat) :
-    Bool :=
-  !(samePlmn && sameDeterminedPlmn && elapsedMin < max 720 (min pairPeriodMin 1440)) &&
-    !(samePlmn && elapsedMin < max 3 (min plmnPeriodMin 10))
+def disasterAttachAllowed (cause : Nat) (samePlmn sameDeterminedPlmn : Bool)
+    (elapsedMin pairPeriodMin plmnPeriodMin : Nat) : Bool :=
+  cause != 80 ||
+    (!(samePlmn && sameDeterminedPlmn && elapsedMin < max 720 (min pairPeriodMin 1440)) &&
+      !(samePlmn && elapsedMin < max 3 (min plmnPeriodMin 10)))
 
+/-- #80: PLMN selection, maintained PLMN counter maximum, 5GMM handling. -/
 @[req "REQ-24301-5.5.1.2.5-136" "REQ-24301-5.5.1.2.5-137" "REQ-24301-5.5.1.2.5-138"]
-def disasterRest (c : RejectCtx) : AttachRejectEffect :=
-  { plmnSelection := true, counterPlmnMax := c.integrityOk, fiveGHandled := c.singleReg }
+def disasterRest (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 80 && c.disasterAttach then
+    { plmnSelection := true, counterPlmnMax := c.integrityOk && c.plmnCounter,
+      fiveGHandled := c.singleReg }
+  else {}
 
-/-- #83: abort, reset the counter, EU2, ATTEMPTING-TO-ATTACH. -/
+/-- #83 from an S&F satellite cell in a UE supporting S&F: abort, reset the counter, EU2,
+ATTEMPTING-TO-ATTACH. -/
 @[req "REQ-24301-5.5.1.2.5-139"]
-def c83State (_c : RejectCtx) : AttachRejectEffect :=
-  { eu := some 2, resetsAttachCounter := true, state := .deregAttemptingToAttach }
+def c83State (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
+  if cause == 83 && c.sfSupported && c.sfCell then
+    { eu := some 2, resetsAttachCounter := true, state := .deregAttemptingToAttach }
+  else {}
 
 /-- The S&F timer actions on a reject. -/
 structure SfTimerActions where
@@ -635,14 +752,14 @@ structure SfTimerActions where
   startsT3452 : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- A non-zero S&F wait time restarts T3452: with that value for a protected reject, otherwise with
-the value for unprotected messages of clause 4.11.5.2. -/
+/-- #83: a non-zero S&F wait time restarts T3452: with that value for a protected reject, otherwise
+with the value for unprotected messages of clause 4.11.5.2. -/
 @[req "REQ-24301-5.5.1.2.5-140" "REQ-24301-5.5.1.2.5-141"]
-def sfTimersAfterReject (ueSf : Bool) (waitTime : Option Nat) (integrityProtected : Bool)
-    (unprotectedValue : Nat) : SfTimerActions :=
+def sfTimersAfterReject (cause : Nat) (ueSf : Bool) (waitTime : Option Nat)
+    (integrityProtected : Bool) (unprotectedValue : Nat) : SfTimerActions :=
   match waitTime with
   | some (w + 1) =>
-    if ueSf then
+    if cause == 83 && ueSf then
       { stopsT3451AndT3452 := true,
         startsT3452 := some (if integrityProtected then w + 1 else unprotectedValue) }
     else {}
@@ -650,29 +767,34 @@ def sfTimersAfterReject (ueSf : Bool) (waitTime : Option Nat) (integrityProtecte
 
 /-- #83 in 5GMM: 5U2 and registration attempt counter reset. -/
 @[req "REQ-24301-5.5.1.2.5-143"]
-def c83FiveGs (singleReg : Bool) : Option FiveGmmSet :=
-  if singleReg then some { updateStatus := 2, deletesIdentity := false, resetsRegistrationCounter := true }
+def c83FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 83 && singleReg then
+    some { updateStatus := 2, deletesIdentity := false, resetsRegistrationCounter := true }
   else none
 
 /-- The reject effect of a cause, composed from the pieces above. -/
 def attachRejectEffectFor (cause : Nat) (c : RejectCtx) : AttachRejectEffect :=
   let parts : List AttachRejectEffect :=
     match cause with
-    | 3 | 6 => [c368State c, c368Counters c]
-    | 8 => [c368State c, c368Counters c]
-    | 7 => [c7State c, c7Delegated c]
-    | 11 | 35 => [c1135State c, c1135Plmn c, c1135Delegated c]
-    | 12 => [c12State c false, c12Delegated c, s101Reject c]
-    | 13 => [c13State c false, c13State2 c false, c13PlmnSelection c.s101 false false, c13Delegated c,
-        s101Reject c]
-    | 14 => [c14State c, c14Rest c, delegated c, s101Reject c]
-    | 22 => [c22State c, c22Delegated c]
-    | 25 => [c25State c, c25Delegated c]
-    | 31 => [c31State c]
-    | 36 => [c36State c, c36Rest c, c36S101 c]
-    | 42 => [c42State c, delegated c]
-    | 78 => [c78State c]
-    | 83 => [c83State c, delegated c]
+    | 3 | 6 => [c368State cause, c368Counters cause c]
+    | 8 => [c368State cause, c368Counters cause c,
+        { fiveGHandled := (c8FiveGs cause c.singleReg).isSome }]
+    | 7 => [c7State cause c, c7Delegated cause c]
+    | 11 | 35 => [c1135State cause, c1135Plmn cause c, c1135Delegated cause c]
+    | 12 => [c12State cause c c.notProtected.not, c12Delegated cause c, s101Reject cause c]
+    | 13 => [c13State cause c c.notProtected.not, c13State2 cause c false,
+        c13PlmnSelection cause c.s101 false false, c13Delegated cause c, s101Reject cause c]
+    | 14 => [c14State cause c, c14Rest cause c, delegated c, s101Reject cause c]
+    | 15 => [c15State cause, c15Tai cause c c.notProtected.not false false,
+        c15Search cause c false, s101Reject cause c]
+    | 22 => [c22State cause c, c22Delegated cause c]
+    | 25 => [c25State cause c, c25Delegated cause c]
+    | 31 => [c31State cause c]
+    | 36 => [c36State cause c, c36Rest cause c, c36S101 cause c]
+    | 42 => [c42State cause, delegated c]
+    | 78 => [c78State cause c]
+    | 80 => [disasterState cause c, disasterRest cause c]
+    | 83 => [c83State cause c, delegated c]
     | _ => []
   parts.foldl AttachRejectEffect.merge {}
 

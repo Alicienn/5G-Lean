@@ -418,9 +418,6 @@ def eligible (cfg : Config) (u : UeMm) (onboarding : Bool) (g : Bytes) : Bool :=
 
 /-- The 5G-GUTI of the order same PLMN or SNPN, equivalent, any other, with the
 NID to add. -/
-@[req "REQ-24501-5.5.1.2.2-011" "REQ-24501-5.5.1.2.2-012" "REQ-24501-5.5.1.2.2-013"
-  "REQ-24501-5.5.1.2.2-014" "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016"
-  "REQ-24501-5.5.1.3.2-044"]
 def gutiChoice (cfg : Config) (u : UeMm) (onboarding : Bool) : Option (Bytes × Option Bytes) :=
   let c := (heldGutis u).filter (eligible cfg u onboarding)
   let pick (g : Bytes) : Bytes × Option Bytes := (g, if isSnpn u && !sameNet cfg u g then cfg.gutiNid g else none)
@@ -464,7 +461,11 @@ an equivalent or another PLMN or SNPN; e) the SUCI other than an onboarding
 SUCI, which is the stored one while T3519 runs; f) the PEI for emergency
 services; g) the onboarding SUCI for onboarding services in SNPN. -/
 @[req "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-017" "REQ-24501-5.5.1.2.2-018"
-  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.2.2-021" "REQ-24501-5.5.1.3.2-043"]
+  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.2.2-021" "REQ-24501-5.5.1.3.2-043"
+  "REQ-24501-5.5.1.2.2-011" "REQ-24501-5.5.1.2.2-012"
+  "REQ-24501-5.5.1.2.2-013" "REQ-24501-5.5.1.2.2-014"
+  "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016"
+  "REQ-24501-5.5.1.3.2-044"]
 def selectIdentity (cfg : Config) (u : UeMm) (k : Kind) : IdentitySel :=
   let onb := k == .snpnOnboarding
   match (if cfg.storedSuciPreempts && !onb then u.suci else none) with
@@ -520,8 +521,7 @@ def maxRequestedNssai : Nat := 8
 constraint set (other access, pending NSSAI); all of them if NSSRG information is
 not available. If a constraint S-NSSAI does not have the value, no S-NSSAI is
 kept. -/
-@[req "REQ-24501-5.5.1.2.2-051" "REQ-24501-5.5.1.2.2-053" "REQ-24501-5.5.1.2.2-054"
-  "REQ-24501-5.5.1.2.2-055"]
+@[req "REQ-24501-5.5.1.2.2-051"]
 def nssrgFilter (n : NssaiInput) (l : List Bytes) : List Bytes :=
   if n.nssrgAvailable then
     if n.nssrgConstraint.all (fun s => (n.nssrgOf s).contains n.nssrgChoice) then
@@ -640,7 +640,8 @@ def entireRequestInSmComplete (cfg : Config) (u : UeMm) : Bool :=
 /-- The content of the NAS message container IE of the SECURITY MODE COMPLETE
 message: the entire REGISTRATION REQUEST (`request` is its encoding, cleartext and
 non-cleartext IEs) when no valid 5G NAS security context exists. -/
-@[req "REQ-24501-5.5.1.2.2-092"]
+@[req "REQ-24501-5.5.1.2.2-092"
+  "REQ-24501-5.5.1.3.2-158"]
 def smCompleteContainer (cfg : Config) (u : UeMm) (request : Bytes) : Option Bytes :=
   if entireRequestInSmComplete cfg u then some request else none
 

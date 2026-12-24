@@ -2243,3 +2243,161 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-006	FiveGLean.TS33501.Pol
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-008	FiveGLean.TS33501.PolicyRecords	e5a4fa99e74a75bd	05832914f702b22e	ce2a647d60d95731	counters : List Nat
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-007	FiveGLean.TS33501.RiEntry	eab20487a9bf1f5c	8bdc50a6a6070c84	d5e90b3f3169c6ab	providerId : String
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.4.3-010	FiveGLean.TS33501.RiEntry	3a1380856cc70e2d	8bdc50a6a6070c84	d5e90b3f3169c6ab	one entry, not the list held in the context
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-011	FiveGLean.TS33501.RiEntry	eab20487a9bf1f5c	8bdc50a6a6070c84	d5e90b3f3169c6ab	providerId : String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.3-012	FiveGLean.TS33501.RiEntry	af44f29fc8d1accb	8bdc50a6a6070c84	d5e90b3f3169c6ab	publicKeys : List String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.4-001	FiveGLean.TS33501.ContextInfo	577992a339bddc17	612bc9b2bbb636f8	4fda775d8a48def7	validity : Nat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.4-002	FiveGLean.TS33501.ContextInfo	165f0f3c80038d1e	612bc9b2bbb636f8	4fda775d8a48def7	validity : Nat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.4-003	FiveGLean.TS33501.ContextInfo	c895c8382f371872	612bc9b2bbb636f8	4fda775d8a48def7	usage : String := "PRINS"
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.4.1-001	FiveGLean.TS33501.findContext	4d60bb5926428b45	eecb34d1ff11d4da	7222fe65d75fc043	only a table lookup; nothing creates the context ID during N32-c or puts it over N32-f
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.1-002	FiveGLean.TS33501.proprietaryOutputOk	4548e68108b3f9ad	90b02c95f3f103e9	793a5dcaf44539a3	outputSize ≤ 3000 + inputSize
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-C.1-003	FiveGLean.TS33501.boundedSchemeOutput	5e7dc960e7fe3472	ae2310cb0d44e2f7	284d618943a679a3	the network must reject an oversized SUCI, the sentence says may
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.2-001	FiveGLean.TS33501.nullScheme	837454b262405a48	3dfddd1970421571	0de1dcc012a137d3	:= input
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.1-002	FiveGLean.TS33501.msinOctets	9fbc737b8274e60b	ec0a987de0f8a49a	e8f826aa89c9396b	UInt8.ofNat (b.val * 16 + a.val)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.1-003	FiveGLean.TS33501.msinOctets	67a4d33cea756489	ec0a987de0f8a49a	e8f826aa89c9396b	[UInt8.ofNat (0xF0 + d.val)]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.1-005	FiveGLean.TS33501.eapPath	123158ba3920e57c	279c109d5039c3dc	7cb7769b0833070f	does not state that the H-SMF is the EAP authenticator
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.2-001	FiveGLean.TS33501.eapPath	bec64f8156b8c019	279c109d5039c3dc	7cb7769b0833070f	["UE", "AMF", "V-SMF", "H-SMF", "UPF", "DN-AAA"]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.3-001	FiveGLean.TS33501.eapPath	bec64f8156b8c019	279c109d5039c3dc	7cb7769b0833070f	["UE", "AMF", "V-SMF", "H-SMF", "UPF", "DN-AAA"]
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-003	FiveGLean.TS33501.needsSecondaryAuth	aef5cc40ee1c64d4	9ce682b721618393	6767329b4ac0850f	the check of an earlier authentication is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-004	FiveGLean.TS33501.needsSecondaryAuth	d45567575b03d910	9ce682b721618393	6767329b4ac0850f	the skip is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-002	FiveGLean.TS33501.dnIdentity	18a9bdf528a96e80	c95c6664c078693e	57c64c3cc21367a3	takes the first of two optional strings; no request and no container
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-007	FiveGLean.TS33501.dnIdentity	62dd69a1375a985a	c95c6664c078693e	57c64c3cc21367a3	no EAP Response/Identity and no NAS message
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-009	FiveGLean.TS33501.dnIdentity	441afeb80d21a413	c95c6664c078693e	57c64c3cc21367a3	takes the first of two optional strings
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-008	FiveGLean.TS33501.isNai	8f59940513a160b5	bc22d7bdc31b4779	8f74bd48956a015b	accepts strings with spaces or empty dot labels, which are not NAIs
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-014	FiveGLean.TS33501.onDnResult	0d0c6dc752515eca	85e887d676f90302	e62139b8e1acf56b	saving the pair is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-001	FiveGLean.TS33501.saStep	bec64f8156b8c019	09242f71fa422cc8	04c8c7e4dbc30d37	no V-SMF in the machine
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.2-003	FiveGLean.TS33501.saStep	aef5cc40ee1c64d4	09242f71fa422cc8	04c8c7e4dbc30d37	an earlier authorization always skips, the sentence says the SMF may check
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-010	FiveGLean.TS33501.saStep	6a25f1e6ff0eb23e	09242f71fa422cc8	04c8c7e4dbc30d37	no UPF and no EAP Response/Identity message
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-11.1.4-001	FiveGLean.TS33501.saStep	092fe138529b59b5	09242f71fa422cc8	04c8c7e4dbc30d37	the release is forced and only in one state, the sentence says at any time and may release
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-013	FiveGLean.TS33501.sa_success	47804f88f22bb5f2	18b678ecaa4b709d	35891fdb32f1f3d7	the DN-AAA server sends nothing; only the SMF's handling of a success input
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-017	FiveGLean.TS33501.sa_success	87e6f03cce18072c	18b678ecaa4b709d	35891fdb32f1f3d7	no PDU Session Establishment Accept carrying EAP Success
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.3-008	FiveGLean.TS33501.sa_success	c16fba54ea36607d	18b678ecaa4b709d	35891fdb32f1f3d7	only a boolean on an accept output, no EAP-Success sent to the UE
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.2-005	FiveGLean.TS33501.sa_asks_identity	7a3e5f0696d5d621	a1d8fec2b6f79746	5d8186ff6729ae73	only the case without identity; the trigger is not stated for the other case
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.2-006	FiveGLean.TS33501.sa_asks_identity	252a6dfd51ab90c6	a1d8fec2b6f79746	5d8186ff6729ae73	[.sendEapRequestIdentity]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.1-006	FiveGLean.TS33501.sa_accept_justified	2fa05e87dbc6b97e	b353a440b447d2c8	d546bcf0a1c8400f	i = .success ∧ s.st = .exchanging id dn
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.3-002	FiveGLean.TS33501.sa_reauth_asks_identity	7cf648e708831054	aa72350442153a87	5cb707b3600717eb	(by_ : ReauthInitiator)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.3-004	FiveGLean.TS33501.sa_reauth_asks_identity	2ab9be97c3b612e7	aa72350442153a87	5cb707b3600717eb	[.sendEapRequestIdentity]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-11.1.3-006	FiveGLean.TS33501.sa_identity_forwarded	29de75fa664e6aa5	d9d90d58f3ad768a	032887ecbd7f1c0f	no UPF and no EAP Response/Identity message
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.1-001	FiveGLean.TS33501.eap_in_sm_nas	564889d5f3e90450	fe55769bd2b51439	64ee8bd69bb55d5b	[.toDn .eap answer]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-11.1.1-007	FiveGLean.TS33501.eap_in_sm_nas	9ef829345340db84	fe55769bd2b51439	64ee8bd69bb55d5b	[.sendCommand .eap st.psi commandPti eap none false]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.1.1-001	FiveGLean.TS33501.ueVerifies_rejects_modified_caps	bbd1ef8362f2eacd	e741ba690e4bafa1	6631e214a308b79b	covers the replayed UE capabilities only, not a change of the network's choice
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.11.2-005	FiveGLean.TS33501.ueVerifies_rejects_modified_caps	ac8897e3830e86a2	e741ba690e4bafa1	6631e214a308b79b	ueVerifiesCommand stored m n c = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.3-001	FiveGLean.TS33501.sorXmac	d42a9b80b4cdc84b	83c2788d48ed10fc	1e0c0a990269ed6f	some (Crypto.Kdf.sorMacIUe kausf counter)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.3-002	FiveGLean.TS33501.sorXmac	77951c328edec5b3	83c2788d48ed10fc	1e0c0a990269ed6f	some (Crypto.Kdf.sorMacIUe kausf counter)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.4-001	FiveGLean.TS33501.upuXmac	afaea9108d7ccbca	48143cc9432b8a7c	79fab8b074176817	ackIndication.map fun _ => Crypto.Kdf.upuMacIUe kausf counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.1.4-002	FiveGLean.TS33501.upuXmac	91391a66a499cc07	48143cc9432b8a7c	79fab8b074176817	ackIndication.map fun _ => Crypto.Kdf.upuMacIUe kausf counter
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-14.3.2-001	FiveGLean.TS33501.access_token_claims	27336dbf2b03b6d3	1b77a60aeb9c2cf8	a20a923b098af123	the conclusion leaves out the additional scope claim
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-14.3.2-002	FiveGLean.TS33501.access_token_plmn_ids	319620c8536d3e24	b368cfe076ad7a14	6527625e94586c83	t.consumerPlmn = some consumer ∧ t.producerPlmn = some producer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.2-001	FiveGLean.TS33501.management_outside_uses_tls	f1435677cea80e57	3712575a775dfa6f	53c38bd1dd3ba6b7	c.mechanism = some .tls ∧ c.mutualAuth = true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-15.2-003	FiveGLean.TS33501.management_outside_uses_tls	43deba64b2467cf9	3712575a775dfa6f	53c38bd1dd3ba6b7	authentication only, no policy check on the certificate identity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.3-001	FiveGLean.TS33501.management_outside_uses_tls	c7aa8640cd67df60	3712575a775dfa6f	53c38bd1dd3ba6b7	Mechanism.tls.gives = .full
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-15.3-003	FiveGLean.TS33501.management_outside_uses_tls	43deba64b2467cf9	3712575a775dfa6f	53c38bd1dd3ba6b7	authentication only, no policy check on the certificate identity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.4-001	FiveGLean.TS33501.managementAllows	0b7c8a868a6c90d7	0255b1d91ce6e1c0	5ddd83c57789930f	| .oauth => tokenOk
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.2-001	FiveGLean.TS33501.stm_management_tls	26c55fdaa2c1e93b	105e4e988e734331	f5f9ef9fd34f2acb	conditional on TLS already being used; nothing requires it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.2-003	FiveGLean.TS33501.stm_management_tls	43deba64b2467cf9	105e4e988e734331	f5f9ef9fd34f2acb	authentication only, no policy check, and conditional on TLS already being used
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.3-001	FiveGLean.TS33501.stm_stream_secured	7ab052a589a0dee6	5af6a539b2f0905e	5a5105e1ec9ecc73	conditional on DTLS already being used; nothing requires it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.3-002	FiveGLean.TS33501.stm_stream_secured	b37df02094ead512	5af6a539b2f0905e	5a5105e1ec9ecc73	conditional on TLS already being used; nothing requires it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.3-004	FiveGLean.TS33501.stm_stream_secured	43deba64b2467cf9	5af6a539b2f0905e	5a5105e1ec9ecc73	authentication only, no policy check on the certificate identity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-001	FiveGLean.TS33501.allowedNssai	4f6e5f8b114a4250	f24a950d3c70552e	323242449934c793	if primaryDone then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-002	FiveGLean.TS33501.allowedNssai	b3e9be43e48e500b	f24a950d3c70552e	323242449934c793	if primaryDone then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-003	FiveGLean.TS33501.ongoing_not_requested	3ee0b670c630c775	6b4570c8857ca20e	8e151de29508b9c3	s ∉ ueRequestedNssai wanted ongoing
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-004	FiveGLean.TS33501.initial_registration_authenticates	8b14cf3dc22851bf	a6be3cd5d5b2780d	1feca3334e112a1b	primaryNeeded true ctx = true
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.2-005	FiveGLean.TS33501.subsequent_registration_may_skip	c9e757216c1fa45e	c79076922eaaefea	f1655e40c889b2b7	the skip is forced and needs no decision of the AMF, the sentence says may
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-006	FiveGLean.TS33501.nssaaRequired	3ea374d4e7b7b52b	81f4062002e6da66	721aa8e7a0e6235b	subscriptionRequires && !stillValidSuccess && !ongoing
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.2-007	FiveGLean.TS33501.nssaaRequired	4848f238552ca93d	81f4062002e6da66	721aa8e7a0e6235b	the omission is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.3-005	FiveGLean.TS33501.amfRunsNssaa	adcea3cde1a9b3fa	3eb9c4df9800c5cb	fc12469d029e258f	a subscription change or the AAA-S always starts NSSAA, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.3-006	FiveGLean.TS33501.registration_may_skip_known_result	31142b119c06d62a	e69c995c8872770c	c33dc4922dac55b7	no determination from the UE context of the first access
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.3-007	FiveGLean.TS33501.registration_may_skip_known_result	014ab29ceac65b65	e69c995c8872770c	c33dc4922dac55b7	amfRunsNssaa .registration st true = false ∧ amfRunsNssaa .registration st false = true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.3-003	FiveGLean.TS33501.nssaa_through_amf_and_nssaaf	0da977d281b5c61c	4ee00a5ae5ffe57a	4292819a86fea78f	a path of nodes, the AMF is not stated to be the EAP authenticator
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.3-008	FiveGLean.TS33501.eapIdRequest	a69966f533363450	02f4aa91ed94cd9b	c601ee762abcd50f	⟨snssai, true⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.4-001	FiveGLean.TS33501.reauth_request_to_proxy_or_nssaaf	6281deb70fc7e3ee	8028fa6a43cf887d	3cebc3c4f3c30a9b	(reauthRoute true)[1]? = some .aaaProxy ∧ (reauthRoute false)[1]? = some .nssaaf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.4-003	FiveGLean.TS33501.onReauthRequest	be6986031db44e7a	49c6e1dffc4ded0c	5bcb62fe89d15937	status.filter (·.1 != snssai)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.5-002	FiveGLean.TS33501.revoked_removed	e592ca66d4873880	a6edbb0c9a3b2b5d	d74eb8185406000f	no UE Configuration Update and one access only
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.5-003	FiveGLean.TS33501.default_offered	da0567e320442b65	eb662016c255aace	0dc3efcc97b55517	offering the Default NSSAI is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.5-004	FiveGLean.TS33501.deregistered_without_default	340de2e47d093723	eba178e1e75855f9	6e909753daf5ec9b	the rejected S-NSSAIs carry no rejection cause value
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-001	FiveGLean.TS33501.external_af_filter_mapped	16eb8f1df4df1323	523bc8e4119ef1c0	f796299db8e1ada3	f = .afService id
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.6.3-002	FiveGLean.TS33501.external_af_filter_mapped	bd823adcfa9afe44	523bc8e4119ef1c0	f796299db8e1ada3	no authorisation and no NRF query
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-003	FiveGLean.TS33501.external_af_filter_mapped	fc963299b1c2f01e	523bc8e4119ef1c0	f796299db8e1ada3	g = .snssai n ∧ (n, id) ∈ m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-004	FiveGLean.TS33501.external_af_notification_mapped	d935fa8cecbf2f4e	0f6c518e466a3ce1	c27c60df802adf53	g = .afService id ∧ (n, id) ∈ m
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-18.2.2-001	FiveGLean.TS33501.upfAcceptsProxy	bcc7ab25fce32d33	36c61b80080eb1fa	e20c0b2964cbe407	the TLS 1.3 profile is a boolean flag
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.2-003	FiveGLean.TS33501.upfAcceptsProxy	6709f4ec81036131	36c61b80080eb1fa	e20c0b2964cbe407	certIds.any (hostMatches · urlHost)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.3-001	FiveGLean.TS33501.upf_recovers_and_strips	4224f2890a97b0c6	47914e4cc3278e9e	215bbd1736d5d987	upfProcess dec (asTransform enc c payload (some i)) = (payload, some i)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.3-002	FiveGLean.TS33501.no_info_no_fields	73cbfefe7641dc52	0b9c6ad0e531593f	3b1806afee688c5b	asTransform enc c payload none = ⟨payload, 0, none, []⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.5-001	FiveGLean.TS33501.mriKey	3758df12cfa2c48b	1641e4530ad44687	fc651442754b1def	exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.5-002	FiveGLean.TS33501.mriKey	0bbd376462adfb00	1641e4530ad44687	fc651442754b1def	exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-18.2.5-003	FiveGLean.TS33501.mriKey_same_epoch	dd276e06e273a082	040e7375fbc8f3cb	24da08d44687224b	only says counters of one epoch share a key, not that a new one is exported
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.6-001	FiveGLean.TS33501.forwardedNonce	bd11fafbf5bef192	4a1b1a93993ded0b	1cc1ca62dc6ab80f	(vcid.setWidth 32 : BitVec 32) ++ counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.2-008	FiveGLean.TS33501.kausfForSnId	f7347519f0ea5ff7	5040ac5efa394e9a	1024789541e0b75b	utf8 (ueServingNetworkName snId)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.4-003	FiveGLean.TS33501.resStarForSnId	f7347519f0ea5ff7	df57337fb4af0c5f	2e58200e901de5ef	utf8 (seafServingNetworkName snId)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.6-006	FiveGLean.TS33501.kseafForSnId	f7347519f0ea5ff7	f2ae830033307d57	79473a27d4b6c6cb	kseaf kAusf (utf8 (seafServingNetworkName snId))
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.1.2-003	FiveGLean.TS33501.kseaf_input_binds_name	714e47a591071642	250889454ec685fa	47de17db64242dc7	an injectivity property of the input string, no authentication by the UE
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.1-002	FiveGLean.TS33501.clause61_parts	15b5241a2ec16de7	6bf7099c6564dbaf	15edb8d6458ff2cb	.general ∈ partsOf61 m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.1-003	FiveGLean.TS33501.clause61_parts	5ccc17eef156425f	6bf7099c6564dbaf	15edb8d6458ff2cb	.akaSpecific ∈ partsOf61 m ↔ m = .fiveGAka ∨ m = .eapAkaPrime
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.6-001	FiveGLean.TS33501.pni_npn_uses_public_network	f71532efeb4fe70b	eaf2fc817aabf414	e5fe8d9da742e5ef	primaryNetwork true = .publicNetwork
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.1-001	FiveGLean.TS33501.kausfFromEap_emsk_only	2ff7a2129c0b9988	d89126d754ef5cdc	d4b13c0918ff5def	kausfFromEap .emsk msk emsk = emsk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.1-002	FiveGLean.TS33501.kausfFromEap_emsk_only	13b738687b15b28d	d89126d754ef5cdc	d4b13c0918ff5def	kausfFromEap .emsk msk emsk = emsk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-022	FiveGLean.TS33501.kausfFromEap_msk_only	7f156ac919b3cb86	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.2-001	FiveGLean.TS33501.kausfFromEap_msk_only	8ffbe34361763ac7	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.2-002	FiveGLean.TS33501.kausfFromEap_msk_only	2807fc69bd5ff338	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-004	FiveGLean.TS33501.snpnSuci_anonymous_only_if	a81e77f910195948	9de7773a03994de5	29a01e0b9e29605b	snpnSuci m c suci anonymous = anonymous ↔ m = true ∧ c = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.5-002	FiveGLean.TS33501.snpnSuci_anonymous_only_if	217272b24f791e3d	9de7773a03994de5	29a01e0b9e29605b	snpnSuci m c suci anonymous = anonymous ↔ m = true ∧ c = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.2.2-002	FiveGLean.TS33501.holderIdentity_anonymous	ab5b76b280eafcb5	a4f2b2f35805dfc5	cc4eacd0d857d3af	holderIdentity false true true suci anonymous = anonymous
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.3.2-002	FiveGLean.TS33501.holderIdentity_anonymous	ab5b76b280eafcb5	a4f2b2f35805dfc5	cc4eacd0d857d3af	holderIdentity false true true suci anonymous = anonymous
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.4.2-002	FiveGLean.TS33501.holderIdentity_anonymous	b7f7c884889f0465	a4f2b2f35805dfc5	cc4eacd0d857d3af	holderIdentity false true true suci anonymous = anonymous
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.3.1-001	FiveGLean.TS33501.trustedAnonymousUser	d2c2039651809481	3fee262ec1786c03	18d6180d20779ad7	"anonymous" ++ toString random
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-011	FiveGLean.TS33501.anonymousSupi_is_nai	766ef8612e7d8720	b28ad89e24fdcbd8	21dd4e41eabc0c87	only shows that the string has an at sign; an empty realm passes
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-009	FiveGLean.TS33501.udm_resolves_suci	0d3d70831cd58e0f	8d36903e718ec684	f2029ba08546d28f	no authentication method check after the resolution
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-012	FiveGLean.TS33501.udm_resolves_suci	c1357639f3e8df27	8d36903e718ec684	f2029ba08546d28f	no indication to the AUSF
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-010	FiveGLean.TS33501.udm_aborts_without_realm	d15c9343155d723c	20f33a19a3d4dc98	865caed33bccf7cb	udmChAnswer d (.anonymous u none) = none
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-014	FiveGLean.TS33501.aaaFor_uses_realm	1e74019045db9919	65fe6046226fc863	7a5dd8f3ca362907	special case where the realm is the first entry, and the realm is not taken from the SUPI
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-021	FiveGLean.TS33501.udm_refuses_unsubscribed	c2bac0b9070daad1	dd050e28f85e7eb9	1898f70e196a3c37	no authentication state is stored
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-003	FiveGLean.TS33501.registration_starts_authentication	65e2a15dae0ea4c0	e2fb507badbb4e7f	05af6e98638797d3	no selection of the SNPN
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-005	FiveGLean.TS33501.registration_starts_authentication	b5568f147c360563	e2fb507badbb4e7f	05af6e98638797d3	⟨.amf, .ausf, .authenticate⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-007	FiveGLean.TS33501.udm_steps_unless_onboarding	5c9f8cfa54f3a211	516a7c73edc8fd81	a2720096a2f96da3	only says when the step list is empty, not that the AUSF initiates the Get
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.9.2.3-002	FiveGLean.TS33501.udm_steps_unless_onboarding	886ffb5dd056be3f	516a7c73edc8fd81	a2720096a2f96da3	chUdmSteps c = [] ↔ c.onboarding = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-013	FiveGLean.TS33501.eap_relayed_to_aaa	7214e26e79c3c918	21fd395ccc949392	2c827ca58f5a7793	⟨.ausf, .nssaaf, .aiwfAuthenticate c.udmSupi⟩ ∈ chTrace c
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-015	FiveGLean.TS33501.eap_relayed_to_aaa	afc941af77a8500d	21fd395ccc949392	2c827ca58f5a7793	no protocol conversion, and the UE response is never relayed back to the AAA server
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-017	FiveGLean.TS33501.eap_relayed_to_aaa	a83bb139f2d73eeb	21fd395ccc949392	2c827ca58f5a7793	a message from the AAA server does not make it the EAP server
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-016	FiveGLean.TS33501.msk_only_after_mutual_authentication	ad93977f7ecca7a2	6a4a3f5f324243e6	79ec34a965525f33	c.ueVerifiedAaa = true ∧ c.aaaVerifiedUe = true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-019	FiveGLean.TS33501.msk_only_after_mutual_authentication	911da0cd303084c7	6a4a3f5f324243e6	79ec34a965525f33	only that a sent MSK implies success, not that it is sent after success
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-020	FiveGLean.TS33501.chKamf_ignores_udm_supi	3caa36ed757a8779	976a3310c1921816	a995f098f753b3f3	chKamf { c with udmSupi := s } abba = chKamf c abba
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-023	FiveGLean.TS33501.success_carries_supi_and_kseaf	0948daa6711e1797	97bd6e0c388724cc	4c2f2387cbb39487	covers only the case without result confirmation
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-024	FiveGLean.TS33501.success_carries_supi_and_kseaf	4da27d39b77582ac	97bd6e0c388724cc	4c2f2387cbb39487	covers only the case without result confirmation
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-025	FiveGLean.TS33501.success_carries_supi_and_kseaf	c7c05b24e0f8914a	97bd6e0c388724cc	4c2f2387cbb39487	covers only the case without result confirmation
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.2.2.2.2-002	FiveGLean.TS33501.ch_keys_agree	6ee90a8fd8dd1a1c	f8f82ae8b0259396	feec3a71f12a5c2f	assumes the indication instead of configuring it
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-026	FiveGLean.TS33501.ch_keys_agree	7ba201c1601f7d64	f8f82ae8b0259396	feec3a71f12a5c2f	ueKausfFromMsk c.ue c.msk = some c.kausfKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.4-001	FiveGLean.TS33501.no_cag_update_without_security	58af987c5339758e	c7e17ecdc55cf544	54d9a8f12ba1c197	amfCagUpdate false l = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.4-002	FiveGLean.TS33501.cag_list_needs_integrity	e2552dac087590d0	3e70d116a478b5f3	92936cb70d2e786b	ueApplyCagUpdate old new false = old
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.9.2.1-001	FiveGLean.TS33501.onboarding_needs_authentication	32ff192fbc13aba6	d51a9e57a05aeed5	1bb92ebd4d0a930f	ok = true ∧ (onboardingRun ok).head? = some .primaryAuthentication
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.9.2.1-002	FiveGLean.TS33501.onboarding_uses_default_identity	ce43c7e5fd0eacaf	4831fc9f5789546d	b62a2cc99332715b	ueSnpnRegistrationIdentity true = ⟨.default, true⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.9.2.1-004	FiveGLean.TS33501.onboarding_uses_default_identity	d5f8b999acc71811	4831fc9f5789546d	b62a2cc99332715b	a bare flag, the Onboarding SUPI and SUCI are not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.9.2.3-001	FiveGLean.TS33501.dcs_roles	c525a8b678e1369e	33cd61c5588f44ef	dab38f155cb838c3	dcsRole m = if m = .keyGeneratingEap then [.aaa] else [.ausf, .udm]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.9.2.3-003	FiveGLean.TS33501.dcs_roles	96dc903205c01781	33cd61c5588f44ef	dab38f155cb838c3	dcsRole m = if m = .keyGeneratingEap then [.aaa] else [.ausf, .udm]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.9.2.4.1-001	FiveGLean.TS33501.secondary_with_dcs	acfa5fa191f24bf3	b30c4fc1ea038c4a	eefe527f74334307	only when the triggering is allowed, no triggering and no Default UE credentials
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.9.2.4.2-001	FiveGLean.TS33501.secondary_with_dn_aaa	0fd2981ba639cbae	ab5a00bd433e5f64	131eb68ff0622d8f	no Default UE credentials and no target server
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.10.2.1-001	FiveGLean.TS33501.ausfSteps_onboarding	2fbc5634d502d834	e5cf9c74975f50d5	f260455744a43b6f	a bare label instead of the steps the AUSF performs
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.10.3.1-003	FiveGLean.TS33501.ausfSteps_onboarding	f079bcb2845e3d38	e5cf9c74975f50d5	f260455744a43b6f	a bare label instead of the steps the AUSF performs
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.10.2.1-003	FiveGLean.TS33501.ausfSteps_anonymous	3020a1d0d7829c8c	bee9e578da90d30b	9322e9b2670e235b	a bare label instead of informing the UDM of the SUPI
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.10.3.1-005	FiveGLean.TS33501.ausfSteps_anonymous	3020a1d0d7829c8c	bee9e578da90d30b	9322e9b2670e235b	a bare label instead of informing the UDM of the SUPI
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.10.4.1-002	FiveGLean.TS33501.ausfSteps_anonymous	5f1a0f94e8e3a2df	bee9e578da90d30b	9322e9b2670e235b	a bare label instead of informing the UDM of the SUPI
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.2.1-004	FiveGLean.TS33501.smc_carries_eap_success	94a1c5d7a2ad2967	cb23f75b4aa4047d	09c8750578daff97	⟨.amf, .n3iwf, .n2, .smc 2 true false⟩ ∈
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-I.10.2.1-002	FiveGLean.TS33501.udm_method_for_anonymous	9a034a24a55d9c54	f55ee4b922a0cbd6	28415d4caa2aef83	the realm always wins over the local policy, the sentence leaves the choice to the UDM
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-I.10.3.1-004	FiveGLean.TS33501.udm_method_for_anonymous	9a034a24a55d9c54	f55ee4b922a0cbd6	28415d4caa2aef83	the realm always wins over the local policy, the sentence leaves the choice to the UDM
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-I.10.4.1-001	FiveGLean.TS33501.udm_method_for_anonymous	9a034a24a55d9c54	f55ee4b922a0cbd6	28415d4caa2aef83	the realm always wins over the local policy, the sentence leaves the choice to the UDM
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.5.1.1-003	FiveGLean.TS33501.nswo_proxy_no_suci	fc57714749895c87	be7d533c085d8767	599237c763f6a037	nswoIdentity true suci eap = eap
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-I.10.5.1.1-002	FiveGLean.TS33501.nswo_proxy_without_5gc	ffb3a3c6ba6f267b	db890570b5ae5c4f	49712ee0514c19ef	the NSWOF is left out of the statement
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.5.1.2-001	FiveGLean.TS33501.nswo_no_home_control	9cb884f8d1cacca3	6890943778d2baa9	b9359d26cc45970f	udmLinksNswoHomeControl (ausfMarksNswo supi) = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.5.1.2-002	FiveGLean.TS33501.nswo_no_home_control	78989be3089910f2	6890943778d2baa9	b9359d26cc45970f	udmLinksNswoHomeControl (ausfMarksNswo supi) = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.5.2-001	FiveGLean.TS33501.nswoMethodAllowed	650e8915f70a13a8	0a92fe7c13b42ada	8d2a51df5d81a52f	m != .fiveGAka
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-C.3.4.1-001	FiveGLean.TS33501.schemeProfile	f6e62d9b03930f72	62817f1095ccf2f0	ee0ac39ea9340feb	a table of identifiers, neither the ME nor the SIDF implements anything here
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-C.3.4.2-001	FiveGLean.TS33501.schemeProfile	f6e62d9b03930f72	62817f1095ccf2f0	ee0ac39ea9340feb	a table of identifiers, neither the ME nor the SIDF implements anything here
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-001	FiveGLean.TS33501.sidfDeconceal	ff3621b74cacd8a1	5b5b70f5de9be466	24a168127c57ded7	| some p => Ecies.deconceal p hnPriv out
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.8.2-003	FiveGLean.TS33501.sidfDeconceal	f10c7e7c2e371b7d	5b5b70f5de9be466	24a168127c57ded7	returns the de-concealed scheme input, not the SUPI
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-C.3.2-003	FiveGLean.TS33501.nonnull_output_structure	77d8ccd9a60b8ebe	aa4eb3977f03b053	e0ab09ec6d093607	states only a prefix and a length, not the concatenation
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-003	FiveGLean.TS33501.UsimSuciData	f32dd2e733198124	51e095dd7dbb3ee1	46418e1645b4b2ea	info : SuciInfo
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-004	FiveGLean.TS33501.UsimSuciData	6902cf332b269541	51e095dd7dbb3ee1	46418e1645b4b2ea	info : SuciInfo
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-005	FiveGLean.TS33501.UsimSuciData	9df39d8682d74bbb	51e095dd7dbb3ee1	46418e1645b4b2ea	info : SuciInfo
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-005	FiveGLean.TS33501.HomeSidf	e622e0e9f7f7dc5d	b5beefdd94eb8fac	325212be10174672	privateKeys : List (Fin 256 × Octets)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-002	FiveGLean.TS33501.udmDeconceal	f40ea2c24de0f838	0e11284c060ca064	c516dd43e09f414b	else (h.privateKeys.lookup f.keyId).bind fun k => sidfDeconceal f.scheme k f.schemeOutput
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.3-001	FiveGLean.TS33501.sidf_decrypts_with_private_key	5e7d5e52b337c841	b46adbdf593ad928	1becb87a8a38dc87	udmDeconceal h true f = some input
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.3-002	FiveGLean.TS33501.guti_mandatory_sent	c26a59dfb59a05b7	7069dbca1c79b408	8889513da45355a3	amfSendsNewGuti t true true r = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.3-003	FiveGLean.TS33501.guti_mandatory_sent	0b36fff40d5292dc	7069dbca1c79b408	8889513da45355a3	amfSendsNewGuti t true true r = true

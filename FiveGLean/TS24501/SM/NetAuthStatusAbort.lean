@@ -120,7 +120,6 @@ def smfAbortTargets (outs : List SmfOut) : List Target :=
 
 /-- The reaction of the SMF to a 5GSM STATUS with #43: every pending procedure is aborted and
 the PDU session is released locally. -/
-@[req "REQ-24501-6.5.3-002"]
 def smfOnStatusInvalidPsi (a : SmfStep) (md : NetMod.SmfSt × List (TimerCmd SmfTimer))
     (rl : NetRel.Smf.SmfSt × List (TimerCmd SmfTimer)) :
     SmfStep × (NetMod.SmfSt × List (TimerCmd SmfTimer)) ×
@@ -139,5 +138,32 @@ def smfOnStatus (st : SmfSt) (md : NetMod.SmfSt) (rl : NetRel.Smf.SmfSt) (cause 
   let m := ts.foldl (fun acc t => let b := abortSmfMod t st.psi acc.1; (b.1, acc.2 ++ b.2)) (md, [])
   let r := ts.foldl (fun acc t => let b := abortSmfRel t acc.1; (b.1, acc.2 ++ b.2)) (rl, [])
   if cause == ModRel.Cause.invalidPsi then smfOnStatusInvalidPsi a m r else (a, m, r)
+
+/-- #43: the pending network-requested modification and release concerned by the PTI or the PDU
+session are aborted and their timers stopped, and the PDU session is released locally. -/
+@[req "REQ-24501-6.5.3-002"]
+theorem smfOnStatus_invalidPsi (st : SmfSt) (md : NetMod.SmfSt) (rl : NetRel.Smf.SmfSt) (pti : Nat) :
+    let r := smfOnStatus st md rl ModRel.Cause.invalidPsi pti
+    (∀ c, md.cmd = some c → (targetOf pti st.psi).matches c.pti st.psi = true →
+        r.2.1.1.cmd = none ∧ r.2.1.2 = [.stop .t3591]) ∧
+      (∀ p, rl.pend = some p → (targetOf pti st.psi).matches p.cmd.pti p.cmd.psi = true →
+        r.2.2.1.pend = none ∧ r.2.2.2 = [.stop .t3592]) ∧
+      r.2.1.1.state = .pduSessionInactive ∧ r.2.2.1.state = .pduSessionInactive ∧
+      .localRelease st.psi ∈ r.1.2.2 := by
+  have haa : ∀ t, smfAbortTargets (smfAbortAa st t).2.2 = [] := by
+    intro t
+    unfold smfAbortAa smfAbortTargets
+    split
+    · split <;> simp
+    · simp
+  have hts : smfAbortTargets (smfStatus st ModRel.Cause.invalidPsi pti).2.2 = [targetOf pti st.psi] := by
+    simp only [smfAbortTargets] at haa
+    simp [smfStatus, smfAbortTargets, List.filterMap_append, haa]
+  refine ⟨fun c hc hm => ?_, fun p hp hm => ?_, ?_, ?_, ?_⟩
+  · simp [smfOnStatus, smfOnStatusInvalidPsi, hts, abortSmfMod, hc, hm, NetMod.Smf.abortProc]
+  · simp [smfOnStatus, smfOnStatusInvalidPsi, hts, abortSmfRel, hp, hm]
+  · simp [smfOnStatus, smfOnStatusInvalidPsi]
+  · simp [smfOnStatus, smfOnStatusInvalidPsi]
+  · simp [smfOnStatus, smfOnStatusInvalidPsi, smfStatus]
 
 end FiveGLean.TS24501.SM.NetAuth

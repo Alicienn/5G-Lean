@@ -191,7 +191,6 @@ theorem slLbt_trigger_iff (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtSt
   split <;> simp_all
 
 /-- When the detection timer expires the counter of the RB set is set to 0. -/
-@[req "REQ-38321-5.31.2-007"]
 theorem slLbt_detect_expiry_resets (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
     (r : SlRbSet) : (slLbtHandle c ctx s (.expiry (.detection r))).1.counter r = 0 := by
   simp [slLbtHandle, SlLbtState.set]
@@ -216,7 +215,6 @@ theorem slLbt_recovery_expiry_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) 
 /-- When all the triggered failures of an RB set are cancelled (recovery timer expiry,
 reconfiguration of the recovery, MAC CE transmitted in mode 1, another procedure), the counter of
 the RB set is set to 0. -/
-@[req "REQ-38321-5.31.2-007"]
 theorem slLbt_cancel_resets_counter (s : SlLbtState) (p : SlRbSet → Bool) (r : SlRbSet)
     (ht : s.triggered r = true) (hp : p r = true) : (s.cancel p).counter r = 0 ∧
       (s.cancel p).triggered r = false := by
@@ -237,6 +235,15 @@ theorem slLbt_pdu_resets_counter (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : 
     (ht : s.triggered r = true) :
     (slLbtHandle c ctx s (.input (.pduWithCe ind))).1.counter r = 0 := by
   simp [slLbtHandle, SlLbtState.cancel, h, hr, ht]
+
+/-- `SL_LBT_COUNTER` of an RB set is set to 0 when its detection timer expires, and when all its
+triggered failures are cancelled. -/
+@[req "REQ-38321-5.31.2-007"]
+theorem slLbt_counter_reset (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (p : SlRbSet → Bool) (r : SlRbSet) :
+    (slLbtHandle c ctx s (.expiry (.detection r))).1.counter r = 0 ∧
+      (s.triggered r = true → p r = true → (s.cancel p).counter r = 0) :=
+  ⟨slLbt_detect_expiry_resets c ctx s r, fun ht hp => (slLbt_cancel_resets_counter s p r ht hp).1⟩
 
 /-- In mode 1, the failures indicated in a transmitted SL LBT failure MAC CE are cancelled. -/
 @[req "REQ-38321-5.31.2-013"]

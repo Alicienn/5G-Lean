@@ -18,39 +18,54 @@ open FiveGLean.Spec
 
 /-! ## Target cell -/
 
-inductive Target where
-  | nr (cgi : Option Nat) (pci arfcn : Nat)
-  | eutra (cgi : Option Nat) (pci arfcn : Nat)
-  deriving Repr, DecidableEq
+/-- A cell identified globally if its identity is available, else by physical
+cell identity and carrier. -/
+def cellIdentity (cgi : Option Nat) (pci arfcn : Nat) : Nat ⊕ (Nat × Nat) :=
+  match cgi with
+  | some g => .inl g
+  | none => .inr (pci, arfcn)
 
 structure TargetInfo where
-  cell : Target
+  eutra : Bool
+  cell : Nat ⊕ (Nat × Nat)
   cellLevel : List Int
   ssbAndCsiIndexes : List (Nat × Int) := []
   l1Indexes : List (Nat × Int) := []
   timeSinceCho : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- What the UE holds about the NR target when it completes the handover. -/
 structure NrTarget where
   cellLevel : List Int
   indexes : List (Nat × Int)
-  l1Available : Bool := false
+  /-- The UE supports the report for MCG LTM cell switch. -/
+  ltmSupported : Bool := false
+  /-- It was configured with MCG `ltm-Config` in the source PCell. -/
+  ltmConfigured : Bool := false
+  /-- The available L1-RSRP results of the target. -/
   l1 : List (Nat × Int) := []
-  /-- Conditional handover: configuration and execution times. -/
+  /-- When the reconfiguration with sync came from a stored conditional one:
+  reception of that configuration and start of its execution. -/
   conditional : Option (Nat × Nat) := none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.10.6-014" "REQ-38331-5.7.10.6-015" "REQ-38331-5.7.10.6-016"
-  "REQ-38331-5.7.10.6-017"]
-def nrTargetInfo (cell : Target) (t : NrTarget) : TargetInfo :=
-  { cell, cellLevel := t.cellLevel, ssbAndCsiIndexes := t.indexes,
-    l1Indexes := if t.l1Available then t.l1 else [],
-    timeSinceCho := t.conditional.map fun (configured, executed) => executed - configured }
+/-- `timeSinceCHO-Reconfig`. -/
+@[req "REQ-38331-5.7.10.6-017"]
+def timeSinceChoReconfig (conditional : Option (Nat × Nat)) : Option Nat :=
+  conditional.map fun (received, executed) => executed - received
+
+@[req "REQ-38331-5.7.10.6-012" "REQ-38331-5.7.10.6-014" "REQ-38331-5.7.10.6-015"
+  "REQ-38331-5.7.10.6-016"]
+def nrTargetInfo (cgi : Option Nat) (pci arfcn : Nat) (t : NrTarget) : TargetInfo :=
+  { eutra := false, cell := cellIdentity cgi pci arfcn, cellLevel := t.cellLevel,
+    ssbAndCsiIndexes := t.indexes,
+    l1Indexes := if t.ltmSupported && t.ltmConfigured then t.l1 else [],
+    timeSinceCho := timeSinceChoReconfig t.conditional }
 
 /-- For mobility to E-UTRA only the identity and cell level results go. -/
 @[req "REQ-38331-5.7.10.6-018" "REQ-38331-5.7.10.6-019"]
 def eutraTargetInfo (cgi : Option Nat) (pci arfcn : Nat) (cellLevel : List Int) : TargetInfo :=
-  { cell := .eutra cgi pci arfcn, cellLevel }
+  { eutra := true, cell := cellIdentity cgi pci arfcn, cellLevel }
 
 /-! ## Causes -/
 
@@ -129,21 +144,24 @@ def orderBest (cells : List Measured) : List Measured :=
 def without (excluded : List Nat) (cells : List Measured) : List Measured :=
   cells.filter fun c => !excluded.contains c.pci
 
-/-- The SS/PBCH based neighbour list, without the source and target cells. -/
+/-- The SS/PBCH based neighbour list, without the source (if any) and target
+cells. -/
 @[req "REQ-38331-5.7.10.6-027" "REQ-38331-5.7.10.7-020"]
-def ssbNeighbours (excluded : List Nat) (ssb : List Measured) : List Measured :=
-  orderBest (without excluded ssb)
+def ssbNeighbours (source : Option Nat) (target : Nat) (ssb : List Measured) : List Measured :=
+  orderBest (without (target :: source.toList) ssb)
 
 /-- The CSI-RS based neighbour list, of the cells not yet in the SS/PBCH one. -/
 @[req "REQ-38331-5.7.10.6-028" "REQ-38331-5.7.10.7-021"]
-def csiNeighbours (excluded : List Nat) (ssbListed csi : List Measured) : List Measured :=
-  orderBest ((without excluded csi).filter fun c => !ssbListed.any (·.pci == c.pci))
+def csiNeighbours (source : Option Nat) (target : Nat) (ssbListed csi : List Measured) :
+    List Measured :=
+  orderBest ((without (target :: source.toList) csi).filter fun c =>
+    !ssbListed.any (·.pci == c.pci))
 
-theorem no_excluded_cell (excluded : List Nat) (ssb : List Measured) :
-    ∀ c ∈ ssbNeighbours excluded ssb, c.pci ∉ excluded := by
+theorem no_source_or_target_cell (source : Option Nat) (target : Nat) (ssb : List Measured) :
+    ∀ c ∈ ssbNeighbours source target ssb, c.pci ≠ target ∧ source ≠ some c.pci := by
   intro c hc
   simp [ssbNeighbours, orderBest, without, List.mem_filter] at hc
-  exact hc.2
+  exact ⟨hc.2.1, hc.2.2⟩
 
 /-- The E-UTRA neighbours, RSRP first if available, else RSRQ. -/
 @[req "REQ-38331-5.7.10.6-030"]
@@ -156,17 +174,48 @@ structure L1Cell where
   ssbRsrp : List Int
   deriving Repr, DecidableEq
 
-/-- The LTM candidates other than source and target, the one with the highest
+/-- For a UE that supports the report for MCG LTM and was configured with it,
+the measured candidates other than source and target, the one with the highest
 L1-RSRP of any block first. -/
 @[req "REQ-38331-5.7.10.6-029"]
-def l1Neighbours (source target : Nat) (cells : List L1Cell) : List L1Cell :=
-  (cells.filter fun c => c.pci != source && c.pci != target).mergeSort fun a b =>
-    atMost b.ssbRsrp.max? a.ssbRsrp.max?
+def l1Neighbours (supported ltmConfigured : Bool) (source target : Nat) (cells : List L1Cell) :
+    List L1Cell :=
+  if supported && ltmConfigured then
+    (cells.filter fun c => c.pci != source && c.pci != target).mergeSort fun a b =>
+      atMost b.ssbRsrp.max? a.ssbRsrp.max?
+  else []
 
-/-- A neighbour that was a conditional candidate is marked. -/
-@[req "REQ-38331-5.7.10.6-031" "REQ-38331-5.7.10.7-022"]
-def markCandidates (candidates : List Nat) (cells : List Measured) : List Measured :=
-  cells.map fun c => { c with choCandidate := candidates.contains c.pci }
+/-- The execution condition of a conditional candidate. -/
+inductive CondEvent where
+  | a3
+  | a4
+  | a5
+  | other
+  deriving Repr, DecidableEq
+
+structure CondCandidate where
+  pci : Nat
+  event : CondEvent
+  /-- Configured by the source PSCell rather than the source PCell. -/
+  byPsCell : Bool := false
+  deriving Repr, DecidableEq
+
+def markWhere (p : CondCandidate → Bool) (configured : List CondCandidate)
+    (cells : List Measured) : List Measured :=
+  cells.map fun c => { c with choCandidate := configured.any fun k => k.pci == c.pci && p k }
+
+/-- After a handover, a neighbour is marked if the source PCell had it as a
+candidate with a `condEventA3` or `condEventA5` condition. -/
+@[req "REQ-38331-5.7.10.6-031"]
+def markChoCandidates : List CondCandidate → List Measured → List Measured :=
+  markWhere fun k => !k.byPsCell && (k.event == .a3 || k.event == .a5)
+
+/-- After a PSCell change or addition, a neighbour is marked if it was a
+`condEventA4` candidate of the source PCell, or a candidate of the source
+PSCell. -/
+@[req "REQ-38331-5.7.10.7-022"]
+def markCpacCandidates : List CondCandidate → List Measured → List Measured :=
+  markWhere fun k => k.byPsCell || k.event == .a4
 
 /-- `rach-Less`, from a UE that supports the report for MCG LTM, for a
 RACH-less switch. -/
@@ -203,9 +252,7 @@ structure Candidate where
   deriving Repr, DecidableEq
 
 def Candidate.identity (c : Candidate) : Nat ⊕ (Nat × Nat) :=
-  match c.cgi with
-  | some g => .inl g
-  | none => .inr (c.pci, c.arfcn)
+  cellIdentity c.cgi c.pci c.arfcn
 
 /-- `pCellId` and `psCellId` of the candidate pair of an entry. -/
 @[req "REQ-38331-5.7.10.6-035" "REQ-38331-5.7.10.6-036" "REQ-38331-5.7.10.7-025"

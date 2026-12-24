@@ -37,8 +37,9 @@ namespace FiveGLean.TS24301.BearerAlloc
 #guard causeFor .noUplinkFilter = some 44
 #guard causeFor .duplicatePrecedenceDedicated = none
 #guard (addBackoff ⟨1, 26, none, none⟩ (some 5) (some 1)).reattempt = none
-#guard (onCause26 (some (.running 60)) ⟨false, false⟩ [] .pdnConnectivity none).noApn = some ⟨.started 60, false⟩
-#guard (onCause26 (some .deactivated) ⟨true, false⟩ [] .pdnConnectivity none).noApn = none
+#guard (onCause26 26 (some (.running 60)) ⟨false, false⟩ [] .pdnConnectivity none).bind (·.noApn) = some ⟨.started 60, false⟩
+#guard onCause26 27 (some (.running 60)) ⟨false, false⟩ [] .pdnConnectivity none = none
+#guard (onCause26 26 (some .deactivated) ⟨true, false⟩ [] .pdnConnectivity none).bind (·.noApn) = none
 #guard (apnBackoff (some .deactivated) [.plmnChange] .resourceAllocation).mayRequest = false
 #guard (apnBackoff (some .deactivated) [] (.resourceModification true)).mayRequest
 #guard (apnBackoff (some .deactivated) [.usimRemoved] .resourceAllocation).mayRequest

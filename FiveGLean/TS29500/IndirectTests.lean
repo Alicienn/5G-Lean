@@ -15,6 +15,9 @@ private def amf : ProducerProfile :=
 #guard match forwardDepth (some 0) 5 with | .error (502, "MAX_SCP_HOPS_REACHED") => true | _ => false
 #guard match forwardDepth (some 3) 5 with | .ok 2 => true | _ => false
 #guard forwardVia true "scp1" ["SCP-scp1"] = .reject 400 "MSG_LOOP_DETECTED"
+#guard forwardVia true "scp1.a.com" ["HTTP/2.0 SCP-SCP1.a.com"] = .reject 400 "MSG_LOOP_DETECTED"
+#guard forwardVia true "scp1" ["2.0 SCP-scp2"] =
+  .forward none ["2.0 SCP-scp2", "SCP-scp1"]
 #guard selectProducer { factors := { targetNfType := some "AMF" }, apiMajor := 2 } [amf] =
   .error 400 "INVALID_API" [1]
 #guard selectProducer { factors := { targetNfType := some "AMF" } } [amf] = .selected amf

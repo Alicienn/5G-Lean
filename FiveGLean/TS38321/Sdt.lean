@@ -59,12 +59,11 @@ structure SdtConfig where
 
 /-- The shortest `cg-SDT-MaxDurationToNextCG-Occasion` among the logical channels configured with
 it and having data for transmission (`MAX_DURATION_TO_NEXT_CG_OCCASION` for MO-SDT). -/
-@[req "REQ-38321-5.27.1-003"]
 def sdtMaxDurationMo (lcs : List SdtLc) : Option Nat :=
   (lcs.filterMap (·.maxDurationToNextCg)).min?
 
 /-- `MAX_DURATION_TO_NEXT_CG_OCCASION` for an SDT procedure. -/
-@[req "REQ-38321-5.27.1-005"]
+@[req "REQ-38321-5.27.1-003" "REQ-38321-5.27.1-005"]
 def sdtMaxDuration (cfg : SdtConfig) (k : SdtKind) (lcs : List SdtLc) : Option Nat :=
   match k with
   | .mo => sdtMaxDurationMo lcs

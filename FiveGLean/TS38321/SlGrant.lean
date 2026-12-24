@@ -474,11 +474,18 @@ def slRemoveResource (opps : List SlOpp) (removed : SlOpp) : List SlOpp := opps.
 /-- The removed resource is replaced by the resource selected for it. The replacement has to be
 chosen among the resources `available` that the physical layer indicates; if it is not, the
 removed resource is not replaced (the choice violates the precondition). -/
-@[req "REQ-38321-5.22.1.2-006"]
 def slReplace (opps : List SlOpp) (removed repl : SlOpp) (available : List SlOpp) : List SlOpp :=
   if removed ∈ opps then
     slRemoveResource opps removed ++ (if repl ∈ available then [repl] else [])
   else opps
+
+/-- A resource of the selected grant that the physical layer indicates for re-evaluation
+(`indicated`) and that no prior SCI has identified (`priorSci`) is removed and replaced by the
+selected resource; otherwise the grant is unchanged (clause 5.22.1.2). -/
+@[req "REQ-38321-5.22.1.2-006"]
+def slReevaluate (indicated priorSci : Bool) (opps : List SlOpp) (removed repl : SlOpp)
+    (available : List SlOpp) : List SlOpp :=
+  if indicated && !priorSci then slReplace opps removed repl available else opps
 
 /-- Replacing one resource by an available one keeps the number of resources of the grant. -/
 theorem slReplace_length (opps : List SlOpp) (removed repl : SlOpp) (available : List SlOpp)

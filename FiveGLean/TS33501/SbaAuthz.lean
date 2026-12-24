@@ -488,7 +488,10 @@ theorem authorization_checks_slices (producers : List NfProfile) (policy : Token
   exact ⟨p, (List.mem_filter.mp hp).1, hs⟩
 
 /-- A token is generated only for an authorized consumer whose parameters match
-its identity. -/
+its identity. The token carries the claims: the NRF (issuer), the consumer (subject), the
+producer type and instances (audience), the service names (scope), issue and expiry times, the
+additional scope, slices, NF set and PLMN IDs. -/
+@[req "REQ-33501-14.3.2-001"]
 def nrfGrant (nrfId : String) (now lifetime : Nat) (authorized : TokenRequest → Bool)
     (cert : NfCertificate) (q : TokenRequest) : Option AccessToken :=
   if matchesCertificate cert q && authorized q then
@@ -947,6 +950,7 @@ def serviceSetOk (p : Producer) (t : AccessToken) : Bool :=
 def scopeOk (service : String) (t : AccessToken) : Bool := t.scope.contains service
 
 /-- The audience matches the producer's own identity or its NF type. -/
+@[req "REQ-33501-13.4.1.1.2-048"]
 def audienceOk (p : Producer) (t : AccessToken) : Bool :=
   t.audienceIds.contains p.instanceId || (t.audienceIds.isEmpty && t.audienceType == p.nfType)
 

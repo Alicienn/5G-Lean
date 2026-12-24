@@ -67,6 +67,12 @@ inductive BarEv where
   | sscChanged (dnn snssai : Option Nat) (new : Option SscMode)
   deriving DecidableEq, Repr
 
+/-- The same PLMN or SNPN, whatever the selected entry of the "list of subscriber data". -/
+def Net.sameNetwork : Net → Net → Bool
+  | .plmn a, .plmn b => a == b
+  | .snpn a _, .snpn b _ => a == b
+  | _, _ => false
+
 /-- Is the bar lifted by the event? -/
 @[req "REQ-24501-6.4.1.4.3-081" "REQ-24501-6.4.1.4.3-082" "REQ-24501-6.4.1.4.3-083"
   "REQ-24501-6.4.1.4.3-084" "REQ-24501-6.4.1.4.3-085" "REQ-24501-6.4.1.4.3-086"
@@ -76,7 +82,8 @@ inductive BarEv where
   "REQ-24501-6.4.1.4.3-105" "REQ-24501-6.4.1.4.3-106" "REQ-24501-6.4.1.4.3-107"]
 def Bar.lifted (b : Bar) : BarEv → Bool
   | .register n =>
-    n != b.net && (!decide (n ∈ b.eqAtReject) || (b.kind == .otherType && b.eplmnAllowed))
+    !n.sameNetwork b.net &&
+      (!b.eqAtReject.any n.sameNetwork || (b.kind == .otherType && b.eplmnAllowed))
   | .switchOff | .usimRemoved => true
   | .snpnEntryUpdated id sub => b.net == Net.snpn id sub
   | .sscChanged d s new =>

@@ -75,7 +75,8 @@ theorem slGrantUse_none : slGrantUse none = none := rfl
 
 theorem slGrantUse_some (p : SlGrantPool) : slGrantUse (some p) = some (slGrantDetermines p) := rfl
 
-/-- A grant on the Dedicated SL-PRS pool carries no SL-SCH, one on the other pools carries SL-SCH. -/
+/-- A grant on the Dedicated SL-PRS pool carries no SL-SCH, one on the other pools carries SL-SCH.
+-/
 theorem slGrantDetermines_pssch (p : SlGrantPool) :
     (slGrantDetermines p).pssch = (p != .dedicatedPrs) := by
   cases p <;> rfl
@@ -256,7 +257,6 @@ def slCandidates (c : SlRselCfg) (trig : SlRselTrigger) (dedicatedPrs : Bool)
 selected among the resources indicated by the physical layer (8.1.4), within the amount of
 selected frequency resources, the remaining PDB, the remaining SL-PRS delay budget, with the
 minimum time gap and such that an SCI can indicate it. -/
-@[req "REQ-38321-5.22.1.2-004"]
 theorem slCandidates_reevaluation_data (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
     (univ : List SlOpp) (o : SlOpp) (h : o ∈ slCandidates c .reevaluation false kept removed univ) :
     o ∈ univ ∧ c.phy o = true ∧ slPdbOk c o = true ∧ slPrsBudgetOk c o = true ∧ slAmountOk c o = true
@@ -271,7 +271,6 @@ theorem slCandidates_reevaluation_data (c : SlRselCfg) (kept : List SlOpp) (remo
 
 /-- Re-evaluation on the Dedicated SL-PRS pool: resources indicated by the physical layer
 (8.2.4), within the remaining SL-PRS delay budget and indicable by an SCI (8.3.1.2). -/
-@[req "REQ-38321-5.22.1.2-005"]
 theorem slCandidates_reevaluation_prs (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
     (univ : List SlOpp) (o : SlOpp) (h : o ∈ slCandidates c .reevaluation true kept removed univ) :
     o ∈ univ ∧ c.prsPhy o = true ∧ slPrsBudgetOk c o = true ∧ slRetxOk c.prsMaxTx kept = true
@@ -284,7 +283,6 @@ theorem slCandidates_reevaluation_prs (c : SlRselCfg) (kept : List SlOpp) (remov
 /-- Pre-emption with SL DRX configured (pool that is not a Dedicated SL-PRS pool): the resource is
 later than the removed resource and in the SL DRX active time of the destination, among the
 resources the physical layer indicates, with the same constraints as for re-evaluation. -/
-@[req "REQ-38321-5.22.1.2-008"]
 theorem slCandidates_preemption_drx (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
     (univ : List SlOpp) (o : SlOpp) (hd : c.drx = true)
     (h : o ∈ slCandidates c .preemption false kept removed univ) :
@@ -301,7 +299,6 @@ theorem slCandidates_preemption_drx (c : SlRselCfg) (kept : List SlOpp) (removed
 
 /-- Pre-emption without SL DRX (pool that is not a Dedicated SL-PRS pool): the same constraints as
 for re-evaluation, no DRX constraint. -/
-@[req "REQ-38321-5.22.1.2-009"]
 theorem slCandidates_preemption_no_drx (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
     (univ : List SlOpp) (o : SlOpp) (hd : c.drx = false)
     (h : o ∈ slCandidates c .preemption false kept removed univ) :
@@ -318,7 +315,6 @@ theorem slCandidates_preemption_no_drx (c : SlRselCfg) (kept : List SlOpp) (remo
 within the selected number of SL-PRS retransmissions and the remaining SL-PRS delay budget, that
 an SCI can indicate according to clause 8.3.1.1 of TS 38.212 (the clause the sentence cites,
 `sciWindowData`; re-evaluation cites 8.3.1.2), whether or not SL DRX is configured. -/
-@[req "REQ-38321-5.22.1.2-010"]
 theorem slCandidates_preemption_prs (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
     (univ : List SlOpp) (o : SlOpp) (h : o ∈ slCandidates c .preemption true kept removed univ) :
     o ∈ univ ∧ c.prsPhy o = true ∧ slPrsBudgetOk c o = true ∧ slRetxOk c.prsMaxTx kept = true
@@ -330,7 +326,6 @@ theorem slCandidates_preemption_prs (c : SlRselCfg) (kept : List SlOpp) (removed
 
 /-- Resource conflict indication with `sl-NRPSSCH-EUTRA-ThresRSRP-List` configured and `μ = 0`: the
 resource indicated by the physical layer, excluding the conflict resources. -/
-@[req "REQ-38321-5.22.1.2-013"]
 theorem slCandidates_conflict_mu0 (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
     (univ : List SlOpp) (o : SlOpp) (h : o ∈ slCandidates c (.conflict 0 true) false kept removed univ) :
     o ∈ univ ∧ c.conflict o = false ∧ slCandData c kept o = true := by
@@ -342,7 +337,6 @@ theorem slCandidates_conflict_mu0 (c : SlRselCfg) (kept : List SlOpp) (removed :
 /-- Resource conflict indication with `sl-NRPSSCH-EUTRA-ThresRSRP-List` configured and `μ = 1`: in
 addition, the second NR slot of the LTE subframe of the selected resources or the first NR slot of
 an LTE subframe. -/
-@[req "REQ-38321-5.22.1.2-014"]
 theorem slCandidates_conflict_mu1 (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
     (univ : List SlOpp) (o : SlOpp) (h : o ∈ slCandidates c (.conflict 1 true) false kept removed univ) :
     o ∈ univ ∧ c.conflict o = false ∧ slCandData c kept o = true ∧ slLteSlotOk kept o = true := by
@@ -354,7 +348,6 @@ theorem slCandidates_conflict_mu1 (c : SlRselCfg) (kept : List SlOpp) (removed :
 
 /-- Resource conflict indication without `sl-NRPSSCH-EUTRA-ThresRSRP-List`: as for `μ = 0`, whatever
 the SCS. -/
-@[req "REQ-38321-5.22.1.2-015"]
 theorem slCandidates_conflict_no_coex (c : SlRselCfg) (mu : Nat) (kept : List SlOpp)
     (removed : SlOpp) (univ : List SlOpp) (o : SlOpp)
     (h : o ∈ slCandidates c (.conflict mu false) false kept removed univ) :
@@ -488,7 +481,6 @@ theorem slLbtReselect_mode2 (m s : Bool) (h : slLbtReselApplies m s = true) (rs 
 
 /-- Random selection: no opportunity in an RB set with a Sidelink consistent LBT failure that was
 not cancelled, in the resource pool, within the amount of frequency resources and the PDB. -/
-@[req "REQ-38321-5.22.1.2-017"]
 theorem slLbtCandidates_random (c : SlRselCfg) (kept univ : List SlOpp) (o : SlOpp)
     (h : o ∈ slLbtCandidates c true kept univ) :
     o ∈ univ ∧ c.inPool o = true ∧ c.lbtFailed o = false ∧ slAmountOk c o = true
@@ -501,7 +493,6 @@ theorem slLbtCandidates_random (c : SlRselCfg) (kept univ : List SlOpp) (o : SlO
 
 /-- Sensing based selection: from the resources indicated by the physical layer, according to the
 amount of frequency resources and the remaining PDB, with the minimum time gap. -/
-@[req "REQ-38321-5.22.1.2-018"]
 theorem slLbtCandidates_sensing (c : SlRselCfg) (kept univ : List SlOpp) (o : SlOpp)
     (h : o ∈ slLbtCandidates c false kept univ) :
     o ∈ univ ∧ c.phy o = true ∧ slAmountOk c o = true ∧ slPdbOk c o = true
@@ -517,6 +508,186 @@ procedure. -/
 theorem slLbtReselect_multi_slot (c : SlRselCfg) (d : Bool) (g : List SlOpp) (f : SlOpp)
     (u : List SlOpp) (r : Nat) : slLbtReselect true true false d c g f u r = none := by
   simp [slLbtReselect, slLbtReselApplies]
+
+/-- A resource that enters the grant at a re-selection was picked among the candidates, and the
+procedure applied. -/
+theorem slReselect_new (mode2 : Bool) (c : SlRselCfg) (trig : SlRselTrigger) (d : Bool)
+    (grant : List SlOpp) (removed : SlOpp) (univ : List SlOpp) (r : Nat) (o : SlOpp)
+    (h : o ∈ slReselect mode2 c trig d grant removed univ r) (hn : o ∉ grant) :
+    slReselApplies mode2 c trig removed = true ∧
+      o ∈ slCandidates c trig d (slRemove grant removed) removed univ := by
+  unfold slReselect at h
+  split at h
+  · exact absurd h hn
+  · rename_i ha
+    refine ⟨by simpa using ha, ?_⟩
+    have hk : o ∉ slRemove grant removed := fun hm => hn (List.mem_of_mem_filter hm)
+    simp only at h
+    split at h
+    · rename_i n hpick
+      rcases List.mem_append.mp h with hm | hm
+      · exact absurd hm hk
+      · rw [List.mem_singleton.mp hm]
+        exact slPickOpp_mem _ _ _ hpick
+    · exact absurd h hk
+
+/-- Re-evaluation on a pool that is not a Dedicated SL-PRS pool, in mode 2: what a resource that
+enters the grant satisfies. -/
+@[req "REQ-38321-5.22.1.2-004"]
+theorem slReselect_reevaluation_data (mode2 : Bool) (c : SlRselCfg) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : o ∈ slReselect mode2 c .reevaluation false grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧
+      (o ∈ univ ∧ c.phy o = true ∧ slPdbOk c o = true ∧ slPrsBudgetOk c o = true ∧ slAmountOk c o = true
+      ∧ slRetxOk c.maxTx (slRemove grant removed) = true ∧ slGapRespected c (slRemove grant removed) o = true
+      ∧ slSciIndicable c.sciWindowData (slRemove grant removed) o = true
+      ∧ slIucCoexOk c.iuc (slRemove grant removed).isEmpty (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_true] at ha
+  exact ⟨ha, slCandidates_reevaluation_data c (slRemove grant removed) removed univ o hc⟩
+
+/-- Re-evaluation on the Dedicated SL-PRS pool, in mode 2: what a resource that enters the grant
+satisfies. -/
+@[req "REQ-38321-5.22.1.2-005"]
+theorem slReselect_reevaluation_prs (mode2 : Bool) (c : SlRselCfg) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : o ∈ slReselect mode2 c .reevaluation true grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧
+      (o ∈ univ ∧ c.prsPhy o = true ∧ slPrsBudgetOk c o = true ∧ slRetxOk c.prsMaxTx (slRemove grant removed) = true
+      ∧ slSciIndicable c.sciWindowPrs (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_true] at ha
+  exact ⟨ha, slCandidates_reevaluation_prs c (slRemove grant removed) removed univ o hc⟩
+
+/-- Pre-emption with SL DRX configured, in mode 2: what a resource that enters the grant satisfies.
+-/
+@[req "REQ-38321-5.22.1.2-008"]
+theorem slReselect_preemption_drx (mode2 : Bool) (c : SlRselCfg) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp) (hd : c.drx = true)
+    (h : o ∈ slReselect mode2 c .preemption false grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧
+      (o ∈ univ ∧ removed.slot < o.slot ∧ c.active o.slot = true ∧ c.phy o = true
+      ∧ slPdbOk c o = true ∧ slPrsBudgetOk c o = true ∧ slAmountOk c o = true
+      ∧ slRetxOk c.maxTx (slRemove grant removed) = true ∧ slGapRespected c (slRemove grant removed) o = true
+      ∧ slSciIndicable c.sciWindowData (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_true] at ha
+  exact ⟨ha, slCandidates_preemption_drx c (slRemove grant removed) removed univ o hd hc⟩
+
+/-- Pre-emption without SL DRX, in mode 2: what a resource that enters the grant satisfies. -/
+@[req "REQ-38321-5.22.1.2-009"]
+theorem slReselect_preemption_no_drx (mode2 : Bool) (c : SlRselCfg) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp) (hd : c.drx = false)
+    (h : o ∈ slReselect mode2 c .preemption false grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧
+      (o ∈ univ ∧ c.phy o = true ∧ slPdbOk c o = true ∧ slPrsBudgetOk c o = true
+      ∧ slAmountOk c o = true ∧ slRetxOk c.maxTx (slRemove grant removed) = true ∧ slGapRespected c (slRemove grant removed) o = true
+      ∧ slSciIndicable c.sciWindowData (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_true] at ha
+  exact ⟨ha, slCandidates_preemption_no_drx c (slRemove grant removed) removed univ o hd hc⟩
+
+/-- Pre-emption on the Dedicated SL-PRS pool, in mode 2: what a resource that enters the grant
+satisfies. -/
+@[req "REQ-38321-5.22.1.2-010"]
+theorem slReselect_preemption_prs (mode2 : Bool) (c : SlRselCfg) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : o ∈ slReselect mode2 c .preemption true grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧
+      (o ∈ univ ∧ c.prsPhy o = true ∧ slPrsBudgetOk c o = true ∧ slRetxOk c.prsMaxTx (slRemove grant removed) = true
+      ∧ slSciIndicable c.sciWindowData (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_true] at ha
+  exact ⟨ha, slCandidates_preemption_prs c (slRemove grant removed) removed univ o hc⟩
+
+/-- Resource conflict with the RSRP list configured and `μ = 0`, in mode 2: what a resource that
+enters the grant satisfies. -/
+@[req "REQ-38321-5.22.1.2-013"]
+theorem slReselect_conflict_mu0 (mode2 : Bool) (c : SlRselCfg) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : o ∈ slReselect mode2 c (.conflict 0 true) false grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧ c.iucScheme2 = true
+      ∧ c.sensing = true ∧ c.conflict removed = true ∧
+      (o ∈ univ ∧ c.conflict o = false ∧ slCandData c (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_eq_true] at ha
+  exact ⟨ha.1, ha.2.1.1, ha.2.1.2, ha.2.2,
+    slCandidates_conflict_mu0 c (slRemove grant removed) removed univ o hc⟩
+
+/-- Resource conflict with the RSRP list configured and `μ = 1`, in mode 2: what a resource that
+enters the grant satisfies. -/
+@[req "REQ-38321-5.22.1.2-014"]
+theorem slReselect_conflict_mu1 (mode2 : Bool) (c : SlRselCfg) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : o ∈ slReselect mode2 c (.conflict 1 true) false grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧ c.iucScheme2 = true
+      ∧ c.sensing = true ∧ c.conflict removed = true ∧
+      (o ∈ univ ∧ c.conflict o = false ∧ slCandData c (slRemove grant removed) o = true ∧ slLteSlotOk (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_eq_true] at ha
+  exact ⟨ha.1, ha.2.1.1, ha.2.1.2, ha.2.2,
+    slCandidates_conflict_mu1 c (slRemove grant removed) removed univ o hc⟩
+
+/-- Resource conflict without the RSRP list, in mode 2: what a resource that enters the grant
+satisfies. -/
+@[req "REQ-38321-5.22.1.2-015"]
+theorem slReselect_conflict_no_coex (mode2 : Bool) (c : SlRselCfg) (mu : Nat) (grant : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : o ∈ slReselect mode2 c (.conflict mu false) false grant removed univ n) (hn : o ∉ grant) :
+    mode2 = true ∧ c.iucScheme2 = true
+      ∧ c.sensing = true ∧ c.conflict removed = true ∧
+      (o ∈ univ ∧ c.conflict o = false ∧ c.phy o = true ∧ slPdbOk c o = true
+      ∧ slPrsBudgetOk c o = true ∧ slAmountOk c o = true ∧ slRetxOk c.maxTx (slRemove grant removed) = true
+      ∧ slGapRespected c (slRemove grant removed) o = true ∧ slSciIndicable c.sciWindowData (slRemove grant removed) o = true) := by
+  obtain ⟨ha, hc⟩ := slReselect_new _ _ _ _ _ _ _ _ _ h hn
+  simp only [slReselApplies, Bool.and_eq_true] at ha
+  exact ⟨ha.1, ha.2.1.1, ha.2.1.2, ha.2.2,
+    slCandidates_conflict_no_coex c mu (slRemove grant removed) removed univ o hc⟩
+
+/-- A resource that enters the grant after an SL LBT failure indication was picked among the
+candidates, in mode 2, for a transmission the procedure applies to. -/
+theorem slLbtReselect_new (mode2 m sl rs : Bool) (c : SlRselCfg) (g g' : List SlOpp) (f : SlOpp)
+    (u : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : slLbtReselect mode2 m sl rs c g f u n = some g') (ho : o ∈ g') (hn : o ∉ g) :
+    (mode2 = true ∧ slLbtReselApplies m sl = true) ∧
+      o ∈ slLbtCandidates c rs (slRemove g f) u := by
+  unfold slLbtReselect at h
+  split at h
+  · rename_i ha
+    refine ⟨by simpa using ha, ?_⟩
+    have hk : o ∉ slRemove g f := fun hm => hn (List.mem_of_mem_filter hm)
+    simp only [Option.some.injEq] at h
+    subst h
+    split at ho
+    · rename_i x hpick
+      rcases List.mem_append.mp ho with hm | hm
+      · exact absurd hm hk
+      · rw [List.mem_singleton.mp hm]
+        exact slPickOpp_mem _ _ _ hpick
+    · exact absurd ho hk
+  · exact absurd h (by simp)
+
+/-- Random selection after an SL LBT failure indication, in mode 2. -/
+@[req "REQ-38321-5.22.1.2-017"]
+theorem slLbtReselect_random (mode2 m sl : Bool) (c : SlRselCfg) (g g' : List SlOpp) (f : SlOpp)
+    (u : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : slLbtReselect mode2 m sl true c g f u n = some g') (ho : o ∈ g') (hn : o ∉ g) :
+    mode2 = true ∧
+      (o ∈ u ∧ c.inPool o = true ∧ c.lbtFailed o = false ∧ slAmountOk c o = true
+      ∧ slPdbOk c o = true ∧ slGapRespected c (slRemove g f) o = true) := by
+  obtain ⟨ha, hc⟩ := slLbtReselect_new _ _ _ _ _ _ _ _ _ _ _ h ho hn
+  exact ⟨ha.1, slLbtCandidates_random c (slRemove g f) u o hc⟩
+
+/-- Sensing based selection after an SL LBT failure indication, in mode 2. -/
+@[req "REQ-38321-5.22.1.2-018"]
+theorem slLbtReselect_sensing (mode2 m sl : Bool) (c : SlRselCfg) (g g' : List SlOpp) (f : SlOpp)
+    (u : List SlOpp) (n : Nat) (o : SlOpp)
+    (h : slLbtReselect mode2 m sl false c g f u n = some g') (ho : o ∈ g') (hn : o ∉ g) :
+    mode2 = true ∧
+      (o ∈ u ∧ c.phy o = true ∧ slAmountOk c o = true ∧ slPdbOk c o = true
+      ∧ slGapRespected c (slRemove g f) o = true) := by
+  obtain ⟨ha, hc⟩ := slLbtReselect_new _ _ _ _ _ _ _ _ _ _ _ h ho hn
+  exact ⟨ha.1, slLbtCandidates_sensing c (slRemove g f) u o hc⟩
 
 /-! ## 5.22.1.3.1: a sidelink process for multiple MAC PDUs -/
 

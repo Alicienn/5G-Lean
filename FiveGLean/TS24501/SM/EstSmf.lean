@@ -87,7 +87,8 @@ structure Policy where
   /-- Interworking with EPS is supported for the PDU session. -/
   interworking : Bool := false
   mapped : Option (List MappedEpsBearerContext) := none
-  /-- The DNN and S-NSSAI of the PDU session, the mapped S-NSSAI is part of the S-NSSAI. -/
+  /-- The DNN and S-NSSAI of the PDU session if they differ from the ones received with the
+  request; the mapped S-NSSAI is part of the S-NSSAI. -/
   dnn : Option Dnn := none
   snssai : Option SNssai := none
   /-- Address allocated to the UE. -/
@@ -233,15 +234,17 @@ def smfAccept (v : ReqView) (pol : Policy) (ueEdc wagf : Bool) : Option AcceptMs
         ambr := pol.ambr
         cause := cause
         pduAddress := address ty pol wagf
+        -- the S-NSSAI and the DNN of the PDU session are those received with the request unless
+        -- the network decided otherwise
         snssai := if noSlice then none else
-          (match v.alternativeSnssai with | some a => some a | none => pol.snssai)
+          (match v.alternativeSnssai with | some a => some a | none => pol.snssai <|> v.snssai)
         alwaysOn :=
           if pol.alwaysOnNeeded then some ⟨true⟩
           else if v.alwaysOnRequested then some ⟨false⟩ else none
         mapped := if pol.interworking then pol.mapped else none
         flows := pol.flows
         epco := epcoTx v pol ueEdc
-        dnn := if noSlice then none else pol.dnn
+        dnn := if noSlice then none else pol.dnn <|> v.dnn
         nfs := if (pol.networkEptS1 && ty == .ethernet && (v.capability.map (·.eptS1)).getD false) || pol.smfNaps && v.napsFromAmf
           then some ⟨pol.networkEptS1 && ty == .ethernet && (v.capability.map (·.eptS1)).getD false,
                      pol.smfNaps && v.napsFromAmf, 0⟩

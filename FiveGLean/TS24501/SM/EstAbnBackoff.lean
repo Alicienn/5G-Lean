@@ -293,7 +293,7 @@ def kindOf (cs : Cause5GSM) : Kind :=
 
 /-- The entry template for a reject: key components per kind, the networks it applies to (all, the
 equivalent networks, or the registered network), the access type and the mode. -/
-@[req "REQ-24501-6.4.1.4.3-003" "REQ-24501-6.4.1.4.3-013" "REQ-24501-6.4.1.4.3-067"]
+@[req "REQ-24501-6.4.1.4.3-003" "REQ-24501-6.4.1.4.3-013"]
 def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
   let k := kindOf cs
   let equivalentSnpns := if r.equivalents.isEmpty then [r.net] else r.equivalents
@@ -317,7 +317,6 @@ def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
 `e` is for the access over which the REJECT is received only: the timers for that access and for
 both access types are stopped, a timer for the other access type only is kept. Without it, the
 timers of the key are stopped for every access type in the networks of `e`. -/
-@[req "REQ-24501-6.4.1.4.2-066" "REQ-24501-6.4.1.4.2-074"]
 def Store.applyOver (st : Store) (access3gpp catbo : Bool) (e : Entry) (v : Value) : Store :=
   let otherOnly : Access := if access3gpp then .onlyNon3gpp else .only3gpp
   let kept (x : Entry) := catbo && x.kind == .t3585 && x.access == otherOnly

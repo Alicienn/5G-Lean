@@ -82,25 +82,21 @@ def scgActivateSetupActions : List ScgAction :=
 
 /-- Normal SCG operation actions for SRS, CSI reporting, PDCCH monitoring and PUCCH on the
 PSCell. -/
-@[req "REQ-38321-5.29-006" "REQ-38321-5.29-007" "REQ-38321-5.29-008" "REQ-38321-5.29-009"]
 def scgActivateNormalTxActions : List ScgAction :=
   [.normalOp .srs, .normalOp .csiReport, .normalOp .pdcchMonitoring, .normalOp .pucch]
 
 /-- Normal SCG operation actions for RACH transmission on the PSCell and initializing `Bj` to
 zero for each logical channel. -/
-@[req "REQ-38321-5.29-010" "REQ-38321-5.29-011"]
 def scgActivateRachBjActions : List ScgAction :=
   [.normalOp .rach, .initBj]
 
 /-- First group of SCG deactivation actions: deactivate SCG SCells (clause 5.9), deactivate the
 SCG (TS 38.133 timing) and clear configured DL assignments and Type 2 UL grants. -/
-@[req "REQ-38321-5.29-012" "REQ-38321-5.29-013" "REQ-38321-5.29-014"]
 def scgDeactivateGroupActions : List ScgAction :=
   [.deactivateScells, .deactivateScg, .clearDlAssignmentAndUlType2]
 
 /-- Second group of SCG deactivation actions: suspend Type 1 configured UL grants, reset MAC
 (clause 5.12) and flush all HARQ buffers associated with the PSCell. -/
-@[req "REQ-38321-5.29-015" "REQ-38321-5.29-016" "REQ-38321-5.29-017"]
 def scgDeactivateResetActions : List ScgAction :=
   [.suspendCgType1, .resetMac, .flushHarq]
 
@@ -193,5 +189,43 @@ theorem scgStep_activate_normal (s : ScgState) (b t : Bool) :
     ScgAction.initBj ∈ (scgStep s (.activated b t)).2 := by
   cases b <;> cases t <;> simp [scgStep, scgActivateRaAction, scgActivateSetupActions,
     scgActivateNormalTxActions, scgActivateRachBjActions]
+
+/-- When upper layers indicate that the SCG is activated, SRS transmissions, CSI
+reporting, PDCCH monitoring and PUCCH transmissions on the PSCell resume (clause 5.29). -/
+@[req "REQ-38321-5.29-006" "REQ-38321-5.29-007" "REQ-38321-5.29-008" "REQ-38321-5.29-009"]
+theorem scgStep_activate_transmissions (s : ScgState) (b t : Bool) :
+    ScgAction.normalOp .srs ∈ (scgStep s (.activated b t)).2 ∧
+      ScgAction.normalOp .csiReport ∈ (scgStep s (.activated b t)).2 ∧
+      ScgAction.normalOp .pdcchMonitoring ∈ (scgStep s (.activated b t)).2 ∧
+      ScgAction.normalOp .pucch ∈ (scgStep s (.activated b t)).2 := by
+  cases b <;> cases t <;> simp [scgStep, scgActivateRaAction, scgActivateSetupActions,
+    scgActivateNormalTxActions, scgActivateRachBjActions]
+
+/-- The same activation resumes RACH transmissions and initializes `Bj` (clause 5.29). -/
+@[req "REQ-38321-5.29-010" "REQ-38321-5.29-011"]
+theorem scgStep_activate_rach_bj (s : ScgState) (b t : Bool) :
+    ScgAction.normalOp .rach ∈ (scgStep s (.activated b t)).2 ∧
+      ScgAction.initBj ∈ (scgStep s (.activated b t)).2 := by
+  cases b <;> cases t <;> simp [scgStep, scgActivateRaAction, scgActivateSetupActions,
+    scgActivateNormalTxActions, scgActivateRachBjActions]
+
+/-- When upper layers indicate that the SCG is deactivated, its SCells and the SCG are
+deactivated and the configured assignments and Type 2 grants of the PSCell cleared
+(clause 5.29). -/
+@[req "REQ-38321-5.29-012" "REQ-38321-5.29-013" "REQ-38321-5.29-014"]
+theorem scgStep_deactivate_group (s : ScgState) :
+    ScgAction.deactivateScells ∈ (scgStep s .deactivated).2 ∧
+      ScgAction.deactivateScg ∈ (scgStep s .deactivated).2 ∧
+      ScgAction.clearDlAssignmentAndUlType2 ∈ (scgStep s .deactivated).2 := by
+  simp [scgStep, scgDeactivateGroupActions, scgDeactivateResetActions]
+
+/-- The same deactivation suspends Type 1 grants, resets MAC and flushes the HARQ buffers of
+the PSCell (clause 5.29). -/
+@[req "REQ-38321-5.29-015" "REQ-38321-5.29-016" "REQ-38321-5.29-017"]
+theorem scgStep_deactivate_reset (s : ScgState) :
+    ScgAction.suspendCgType1 ∈ (scgStep s .deactivated).2 ∧
+      ScgAction.resetMac ∈ (scgStep s .deactivated).2 ∧
+      ScgAction.flushHarq ∈ (scgStep s .deactivated).2 := by
+  simp [scgStep, scgDeactivateGroupActions, scgDeactivateResetActions]
 
 end FiveGLean.TS38321

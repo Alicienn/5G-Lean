@@ -150,6 +150,27 @@ def telescopicFqdn (d : Char) (seppDomain foreign : String) : String :=
   String.ofList
     (foreign.toList.map (fun c => if c = '.' then d else c) ++ '.' :: seppDomain.toList)
 
+/-- The three messages in which a SEPP replaces foreign FQDNs by telescopic ones. -/
+inductive TelescopicCase where
+  | discoveryResponse
+  | subscription
+  | pduSessionCreate
+  deriving DecidableEq, Repr
+
+/-- The cSEPP rewrites every NF FQDN of a discovery response and forwards it to the NRF; the
+pSEPP rewrites the FQDN of the callback URI of a subscription and forwards it to the producer NF,
+and that of a PDU session creation and forwards it to the H-SMF. -/
+@[req "REQ-33501-13.1.1.1-006" "REQ-33501-13.1.1.1-008" "REQ-33501-13.1.1.1-010"]
+def seppForwardTelescopic (d : Char) (seppDomain : String) (case : TelescopicCase)
+    (fqdns : List String) : String × List String :=
+  (match case with
+    | .discoveryResponse => "NRF"
+    | .subscription => "producer NF"
+    | .pduSessionCreate => "H-SMF",
+   fqdns.map (telescopicFqdn d seppDomain))
+
+#guard seppForwardTelescopic '-' "sepp.a" .subscription ["x.b"] = ("producer NF", ["x-b.sepp.a"])
+
 /-- Back to the original FQDN: the delimiter becomes a period again and the
 SEPP's own suffix is removed. Any other FQDN is left as it is. -/
 @[req "REQ-33501-13.1.1.1-004"]
@@ -489,7 +510,7 @@ inductive DataType where
   deriving DecidableEq, Repr
 
 /-- A data-type encryption policy, with its identifier and release. -/
-@[req "REQ-33501-13.2.3.2-003"]
+@[req "REQ-33501-13.2.3.2-003" "REQ-33501-13.2.2.1-005"]
 structure EncryptionPolicy where
   id : Nat
   release : Nat
@@ -508,7 +529,7 @@ structure PlacementMapping where
   deriving DecidableEq, Repr
 
 /-- The IEs an RI provider may modify, as JSON paths. -/
-@[req "REQ-33501-13.2.3.4-004"]
+@[req "REQ-33501-13.2.3.4-004" "REQ-33501-13.2.2.1-003"]
 structure ModificationPolicy where
   provider : String
   allowedPaths : List String
@@ -971,8 +992,9 @@ structure N32fContext where
   info : ContextInfo
   deriving DecidableEq, Repr
 
-/-- The context ID carried over N32-f names the context to use. -/
-@[req "REQ-33501-13.2.2.4.1-001"]
+/-- The context ID carried over N32-f identifies the set of security related configuration
+parameters that applies to a protected message received from the other SEPP. -/
+@[req "REQ-33501-13.2.2.1-008"]
 def findContext (table : List (Nat × N32fContext)) (id : Nat) : Option N32fContext :=
   table.lookup id
 

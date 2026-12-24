@@ -168,9 +168,14 @@ def storeSliceResult (results : List SliceResult) (sn : Snssai)
   (results.filter fun r => r.1 != sn) ++ [(sn, result)]
 
 /-- A slice authentication request is permitted for an in-scope slice. -/
-@[req "REQ-23502-4.2.9.1-001"]
 def shouldAuthenticate (required : Bool) (triggered : Bool) : Bool :=
   required && triggered
+
+/-- The NSSAA procedure is triggered for the S-NSSAIs that require Network Slice-Specific
+Authentication and Authorization. -/
+@[req "REQ-23502-4.2.9.1-001"]
+def nssaaTriggeredFor (sNssais : List Snssai) (requiresNssaa : Snssai → Bool) : List Snssai :=
+  sNssais.filter requiresNssaa
 
 /-- The AMF may start the procedure for an S-NSSAI that requires it, on a change of
 subscription information or when triggered by the AAA-S. -/
@@ -197,12 +202,25 @@ inductive AuthFailureAction where
 
 /-- Select the failure action from whether failed slices have sessions and
 whether all allowed/requested slices failed without a default slice. -/
-@[req "REQ-23502-4.2.9.2-008" "REQ-23502-4.2.9.4-004"]
 def authFailureAction (hasAssociatedSessions allSlicesFailedNoDefault : Bool) :
     AuthFailureAction :=
   if allSlicesFailedNoDefault then .deregister
   else if hasAssociatedSessions then .releaseSessions
   else .retain
+
+/-- A PDU Session release that the AMF initiates for an S-NSSAI that is no longer authorised. -/
+structure SliceSessionRelease where
+  sessionId : Nat
+  cause : Nat
+  deriving DecidableEq, Repr
+
+/-- The AMF initiates the release, with the cause value, of every established PDU Session
+associated with the S-NSSAI whose re-authorisation failed or whose authorisation was revoked.
+`sessions` pairs each session with its S-NSSAI. -/
+@[req "REQ-23502-4.2.9.2-008" "REQ-23502-4.2.9.4-004"]
+def releaseSessionsOfSlice (sessions : List (Nat × Snssai)) (sNssai : Snssai) (cause : Nat) :
+    List SliceSessionRelease :=
+  (sessions.filter fun s => s.2 == sNssai).map fun s => ⟨s.1, cause⟩
 
 /-- When no S-NSSAI is left for the access and no Default S-NSSAI can be provided, the AMF
 executes the Network-initiated Deregistration with the list of rejected S-NSSAIs, each with

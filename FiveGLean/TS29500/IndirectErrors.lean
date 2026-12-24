@@ -249,11 +249,19 @@ theorem forwardDepth_decreases (n c m : Nat) (h : forwardDepth (some n) c = .ok 
   | zero => simp [forwardDepth] at h
   | succ k => simp [forwardDepth] at h; omega
 
+/-- The received-by part of a `Via` entry, after the received protocol if it is written. -/
+def viaReceivedBy (entry : String) : String :=
+  match entry.splitOn " " with
+  | _ :: by_ :: _ => by_
+  | _ => entry
+
 /-- Clause 6.10.10.3: proxies, SCPs and SEPPs record themselves in `Via`; an SCP finding its
 own `SCP-<fqdn>` rejects with 400 `MSG_LOOP_DETECTED`. -/
 @[req "REQ-29500-6.10.10.3-002" "REQ-29500-6.10.10.3-003"]
 def forwardVia (detect : Bool) (own : String) (via : List String) : ForwardDecision :=
-  if detect && via.contains ("SCP-" ++ own) then .reject 400 "MSG_LOOP_DETECTED"
+  let me := ("SCP-" ++ own).toLower
+  if detect && via.any (fun e => e.toLower == me || (viaReceivedBy e).toLower == me) then
+    .reject 400 "MSG_LOOP_DETECTED"
   else .forward none (via ++ ["SCP-" ++ own])
 
 /-- A message cannot pass twice through the same SCP when detection is on. -/
@@ -261,6 +269,7 @@ theorem forwardVia_twice (own : String) (v w : List String) (h : Option Nat)
     (hf : forwardVia true own v = .forward h w) :
     forwardVia true own w = .reject 400 "MSG_LOOP_DETECTED" := by
   unfold forwardVia at hf ⊢
+  simp only at hf ⊢
   split at hf
   · simp at hf
   · cases hf; simp

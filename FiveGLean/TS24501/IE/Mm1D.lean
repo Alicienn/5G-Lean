@@ -259,8 +259,7 @@ def decodeParts : Nat → Nat → Bytes → Option (List PartialTaiList)
 of partial lists. "If more than 16 TAIs are included in this information element, the UE shall
 store the first 16 TAIs and ignore the remaining octets of the information element": once 16
 TAIs are parsed, a malformed tail does not reject the IE. The partial list that contains the
-16th TAI is kept whole; `storedTais` keeps the first 16 TAIs. -/
-@[req "REQ-24501-9.11.3.9-002"]
+16th TAI is kept whole; `received` is what the UE stores. -/
 def decode (bs : Bytes) : Option TaiList := (decodeParts bs.length 0 bs).map (⟨·⟩)
 
 /-- "The UE shall store the complete list received. If more than 16 TAIs are included in this
@@ -268,6 +267,11 @@ information element, the UE shall store the first 16 TAIs and ignore the remaini
 the information element." -/
 @[req "REQ-24501-9.11.3.9-001" "REQ-24501-9.11.3.9-002"]
 def storedTais (l : TaiList) : List Tai := l.tais.take 16
+
+/-- What the UE stores from the octets of a received TAI list IE: the TAIs are parsed until the
+16th, the rest of the IE is not read, and only the first 16 TAIs are stored. -/
+@[req "REQ-24501-9.11.3.9-002"]
+def received (bs : Bytes) : Option (List Tai) := (decode bs).map storedTais
 
 /-- Well-formedness of a TAI list IE: at least one partial list, at most 16 TAIs, value part
 of 7 to 112 octets (IE length 9 to 114 octets). -/
@@ -346,6 +350,8 @@ end TaiList
 -- Octets after the 16th TAI are ignored, even malformed ones (here the reserved type of list 11).
 #guard (TaiList.decode ((TaiList.mk [.consecutive ⟨0, 0, 1, 0, 1, 15⟩ 1 16]).encode ++
   [0x60, 0xFF])).map (·.tais.length) = some 16
+#guard (TaiList.received ((TaiList.mk [.consecutive ⟨0, 0, 1, 0, 1, 15⟩ 1 15,
+  .consecutive ⟨0, 0, 1, 0, 1, 15⟩ 100 4]).encode ++ [0x60, 0xFF])).map (·.length) = some 16
 -- Before the 16th TAI, a malformed partial list still rejects the IE.
 #guard (TaiList.decode ((TaiList.mk [.consecutive ⟨0, 0, 1, 0, 1, 15⟩ 1 15]).encode ++
   [0x60, 0xFF])).isNone

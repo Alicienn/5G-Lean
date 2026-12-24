@@ -919,8 +919,7 @@ def networkFeatures (c : AmfConfig) (f : ReqFacts) : NetworkFeatureSupport :=
 registration procedure? No if the (effective) follow-on request is pending, i.e. not
 ignored because of a running T3447, or downlink signalling is pending, and (should
 not: `keepConnectionForProSe`) if the UE is authorized for V2X, A2X or 5G ProSe. -/
-@[req "REQ-24501-5.5.1.2.4-289" "REQ-24501-5.5.1.2.4-290" "REQ-24501-5.5.1.2.4-291"
-  "REQ-24501-5.5.1.2.4-292"]
+@[req "REQ-24501-5.5.1.2.4-289"]
 def releasesImmediately (c : AmfConfig) (f : ReqFacts) : Bool :=
   !(effectiveFollowOn c.t3447Running c.highPriorityAccess f || c.dlSignallingPending ||
     (c.v2xOrA2xOrProSeAuthorized && c.keepConnectionForProSe))
@@ -1387,7 +1386,8 @@ structure AmfCtx where
 pending UUAA procedure, the UAS restriction, the negotiated WUS assistance
 information, the unavailability period and start, and the negotiated DRX parameters
 (replacing the stored ones) are stored in the context. -/
-@[req "REQ-24501-5.5.1.2.4-081" "REQ-24501-5.5.1.2.4-085"]
+@[req "REQ-24501-5.5.1.2.4-081" "REQ-24501-5.5.1.2.4-085"
+  "REQ-24501-5.5.1.3.4-091" "REQ-24501-5.5.1.3.4-094"]
 def amfAfterSend (c : AmfConfig) (f : ReqFacts) (a : AmfCtx) (m : RegistrationAccept) :
     AmfCtx × List (TimerCmd AmfTimer) :=
   let a1 : AmfCtx := { a with smsAvailable := m.registrationResult.smsAllowed, uuaaPending := (m.serviceLevelAa.map (·.pending)).getD a.uuaaPending, uasNotAllowed := a.uasNotAllowed || uasNotAllowedMark c f, wusAssistance := (wusDetermined c f).orElse fun _ => a.wusAssistance, unavailabilityDuration := (m.unavailabilityConfiguration.bind (·.duration)).orElse fun _ => a.unavailabilityDuration, unavailabilityStart := (m.unavailabilityConfiguration.bind (·.start)).orElse fun _ => a.unavailabilityStart, negotiatedDrx := m.negotiatedDrx.orElse fun _ => a.negotiatedDrx, negotiatedNbN1Drx := m.negotiatedNbN1Drx.orElse fun _ => a.negotiatedNbN1Drx }
@@ -1748,7 +1748,8 @@ def newEquivalentSnpns (cfg : UeConfig) (m : RegistrationAccept) : List Bytes :=
 /-- The new TAI list: the received one, replacing the old one; "all PLMN
 registration area allocated" deletes it (all TAIs of the current PLMN are the
 registration area); unchanged if the message has neither. -/
-@[req "REQ-24501-5.5.1.2.4-006" "REQ-24501-5.5.1.3.4-024"]
+@[req "REQ-24501-5.5.1.2.4-006" "REQ-24501-5.5.1.3.4-024"
+  "REQ-24501-5.5.1.3.4-023"]
 def newTaiList (old : List Bytes) (m : RegistrationAccept) : List Bytes :=
   if (m.micoIndication.map (·.allPlmnRegistrationArea)).getD false then []
   else m.taiList.getD old
@@ -2090,9 +2091,8 @@ SOR counter checks is received over 3GPP access and the UE attempts service on a
 network; immediately when a
 SOR container was expected but is absent and the UE attempts service on another
 network. A valid container otherwise never causes a release. -/
-@[req "REQ-24501-5.5.1.2.4-299" "REQ-24501-5.5.1.2.4-300" "REQ-24501-5.5.1.2.4-301"
-  "REQ-24501-5.5.1.2.4-302" "REQ-24501-5.5.1.2.4-303" "REQ-24501-5.5.1.2.4-304"
-  "REQ-24501-5.5.1.2.4-307"]
+@[req "REQ-24501-5.5.1.2.4-300" "REQ-24501-5.5.1.2.4-301"
+  "REQ-24501-5.5.1.2.4-303" "REQ-24501-5.5.1.2.4-304"]
 def releasesAfterSor (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
   match m.sorTransparentContainer with
   | none => cfg.sorExpected && cfg.seeksOtherNet
@@ -2219,6 +2219,8 @@ def completeNeeded (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
 /-- All actions of the UE for a REGISTRATION ACCEPT, in order: the REGISTRATION
 COMPLETE first (if needed), the local release of the N1 NAS signalling connection
 last. -/
+@[req "REQ-24501-5.5.1.2.4-299" "REQ-24501-5.5.1.2.4-302"
+  "REQ-24501-5.5.1.2.4-307"]
 def ueActions (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) : List UeAction :=
   (if completeNeeded cfg m then [.sendRegistrationComplete (sorAck cfg m)] else []) ++
   counterActions cfg u.net ++ timerActions m ++ gutiActions cfg m ++ areaActions m ++ micoActions m ++

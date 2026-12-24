@@ -20,11 +20,11 @@ open FiveGLean.Spec
 abbrev SmpValue := Fin 32
 
 /-- Clause 6.8.4: the default priority of a request without the header. -/
-@[req "REQ-29500-6.8.4-007"]
 def defaultPriority : SmpValue := 24
 
-/-- Effective priority of a request. -/
-@[req "REQ-29500-6.8.2-001"]
+/-- Clauses 6.8.2, 6.8.4: the effective priority of a request is the header value, and 24 without
+the header. -/
+@[req "REQ-29500-6.8.2-001" "REQ-29500-6.8.4-007"]
 def requestPriority (header : Option SmpValue) : SmpValue := header.getD defaultPriority
 
 /-- Clauses 6.8.2, 6.8.5: a response without the header has the request's priority. -/
@@ -53,12 +53,20 @@ def serveFirst (a b : Option SmpValue) : Bool :=
   decide ((requestPriority a).val ≤ (requestPriority b).val)
 
 /-- Clauses 6.8.1, 6.8.3, 6.8.6: the deprecated stream priority is accepted and ignored. -/
-@[req "REQ-29500-6.8.1-003" "REQ-29500-6.8.1-004" "REQ-29500-6.8.3-001" "REQ-29500-6.8.6-003"]
+@[req "REQ-29500-6.8.1-003" "REQ-29500-6.8.3-001" "REQ-29500-6.8.6-003"]
 def processPriority (_streamWeight : Option Nat) (header : Option SmpValue) : SmpValue :=
   requestPriority header
 
 theorem processPriority_ignores_stream (a b : Option Nat) (h : Option SmpValue) :
     processPriority a h = processPriority b h := rfl
+
+/-- Clause 6.8.1: an HTTP/2 client, server or proxy of an SBI takes the message priority from the
+custom header; it may also support the stream priority (`supportsStream`), and only then keeps the
+stream weight received. -/
+@[req "REQ-29500-6.8.1-004"]
+def nodePriority (supportsStream : Bool) (streamWeight : Option Nat) (header : Option SmpValue) :
+    SmpValue × Option Nat :=
+  (requestPriority header, if supportsStream then streamWeight else none)
 
 /-- Clause 6.8.6: a server should not set stream priority information. -/
 def serverStreamPriority : Option Nat := none
@@ -79,8 +87,21 @@ def proxyForward (override : SmpValue → Option SmpValue) (header : Option SmpV
 theorem proxyForward_id (h : Option SmpValue) : proxyForward (fun _ => none) h = h := by
   cases h <;> rfl
 
-@[req "REQ-29500-6.8.7-004" "REQ-29500-6.8.6-002"]
+@[req "REQ-29500-6.8.6-002"]
 def proxyShedsFirst (a b : Option SmpValue) : Bool := !serveFirst a b
+
+/-- Clause 6.8.7: a proxy sheds the lower priority message first, taking for a request the header
+value (24 without it) and for a response its own header value, else that of its request. -/
+@[req "REQ-29500-6.8.7-004"]
+theorem proxyShedsFirst_messages (reqA reqB respA respB : Option SmpValue) :
+    (proxyShedsFirst reqA reqB = true ↔ (requestPriority reqB).val < (requestPriority reqA).val) ∧
+    (proxyShedsFirst (some (responsePriority reqA respA)) (some (responsePriority reqB respB)) =
+        true ↔ (responsePriority reqB respB).val < (responsePriority reqA respA).val) := by
+  have h : ∀ a b : Option SmpValue,
+      proxyShedsFirst a b = true ↔ (requestPriority b).val < (requestPriority a).val := by
+    intro a b
+    simp [proxyShedsFirst, serveFirst]
+  exact ⟨h _ _, h _ _⟩
 
 /-- Clause 6.8.8: traffic may be classed by DSCP; the priority value takes part in the
 choice of the connection used. -/
@@ -117,8 +138,21 @@ theorem recommended_order :
     (recommendedPriority {}).val < (recommendedPriority { establishesSession := true }).val := by
   decide
 
+/-- Clause 6.8.4: a request whose failure would deregister users is above every request of a user
+that is not registered, which can deregister nobody (priority services and emergency apart). -/
+@[req "REQ-29500-6.8.4-009"]
+theorem deregistering_above_unregistered (c d : PriorityContext)
+    (hc : c.priorityService = false ∧ c.emergency = false ∧ c.failureDeregisters = true)
+    (hd : d.priorityService = false ∧ d.emergency = false ∧ d.failureDeregisters = false) :
+    (recommendedPriority c).val < (recommendedPriority d).val := by
+  obtain ⟨h1, h2, h3⟩ := hc
+  obtain ⟨h4, h5, h6⟩ := hd
+  cases ho : d.optionalOrDelayTolerant <;> cases he : d.establishesSession <;>
+    simp only [recommendedPriority, h1, h2, h3, h4, h5, h6, ho, he, Bool.false_eq_true, ↓reduceIte] <;>
+    decide
+
 /-- Clause 6.8.4: a UE with a priority RRC cause or subscription gets a priority value. -/
-@[req "REQ-29500-6.8.4-002" "REQ-29500-6.8.4-009"]
+@[req "REQ-29500-6.8.4-002"]
 def priorityForUe (rrcPriorityCause prioritySubscription : Bool) (c : PriorityContext) :
     SmpValue :=
   recommendedPriority { c with priorityService := rrcPriorityCause || prioritySubscription }
@@ -157,16 +191,19 @@ def optionsResponse (supported : List Encoding) : Nat × Option (List Encoding) 
   (200, if supported.isEmpty then none else some supported)
 
 /-- Clause 6.9.2.1: an unsupported request encoding yields 415 with `Accept-Encoding`; a
-successful response may advertise the supported ones. -/
+successful response may advertise the supported ones (`advertise` is the producer's choice), if
+there are any. -/
 @[req "REQ-29500-6.9.2.1-007" "REQ-29500-6.9.2.1-008"]
-def receiveEncoded (supported : List Encoding) (used : Option Encoding) :
+def receiveEncoded (advertise : Bool) (supported : List Encoding) (used : Option Encoding) :
     Nat × Option (List Encoding) :=
+  let success : Nat × Option (List Encoding) :=
+    (200, if advertise && !supported.isEmpty then some supported else none)
   match used with
-  | some e => if supported.contains e then (200, some supported) else (415, some supported)
-  | none => (200, some supported)
+  | some e => if supported.contains e then success else (415, some supported)
+  | none => success
 
-theorem receiveEncoded_415 (s : List Encoding) (e : Encoding) (h : e ∉ s) :
-    (receiveEncoded s (some e)).1 = 415 := by simp [receiveEncoded, h]
+theorem receiveEncoded_415 (a : Bool) (s : List Encoding) (e : Encoding) (h : e ∉ s) :
+    (receiveEncoded a s (some e)).1 = 415 := by simp [receiveEncoded, h]
 
 /-- Clause 6.9.2.1: for notifications, the encodings come from
 `3gpp-Sbi-Notif-Accepted-Encoding` of the subscription request. -/

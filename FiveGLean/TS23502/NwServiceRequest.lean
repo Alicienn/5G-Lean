@@ -82,7 +82,6 @@ theorem upf_other_flow_notifies (s : UpfDlState) (flow flow' dscp dscp' : Nat) (
   simp [upfDownlink, ht, hs, hf, hf', hne]
 
 /-- The DSCP is included exactly for IP sessions with Paging Policy Differentiation. -/
-@[req "REQ-23502-4.2.3.3-008"]
 theorem upf_dscp_only_for_ip (s : UpfDlState) (flow dscp : Nat) (pdu : PduType) (ppd : Bool)
     (n : DataNotification) (h : (upfDownlink s flow dscp pdu ppd).2 = some n) :
     n.dscp.isSome = (ppd && pdu.isIp) := by
@@ -176,13 +175,25 @@ def voiceIndication (c : AmfUeContext) (r : N1N2Request) : Bool := c.voiceFeatur
 
 /-- The UE is CM-IDLE and the AMF must page, or answer that it cannot reach the UE. MICO UEs
 are never paged. -/
-@[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012" "REQ-23502-4.2.3.3-014"]
+@[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012"]
 def amfPageOrReject (c : AmfUeContext) : Decision :=
   if c.pagingBlocked then ⟨.pagingBlocked, .none, false⟩
   else if !c.reachable || c.mico then
     ⟨if c.asyncComm then .asyncInvoked
      else .ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
+
+/-- In the rejection for an unreachable UE the AMF may include the indication that the SMF need not
+trigger the transfer request again, if the SMF has not subscribed to the UE reachability event. -/
+@[req "REQ-23502-4.2.3.3-014"]
+def amfUnreachableRejection (smfSubscribedReachability includes : Bool) : N1N2Response :=
+  .ueNotReachable (!smfSubscribedReachability && includes)
+
+/-- While a Registration with AMF change is in progress, the old AMF may reject the transfer
+request with the indication that it has been temporarily rejected. -/
+@[req "REQ-23502-4.2.3.3-015"]
+def amfMayRejectDuringAmfChange (c : AmfUeContext) (rejects : Bool) : Option N1N2Response :=
+  if c.regWithAmfChange && rejects then some .temporarilyRejected else none
 
 /-- The AMF may block the paging of a UE whose context holds Paging Restriction
 Information, based on local policy and on that stored information. -/
@@ -266,7 +277,6 @@ theorem unreachable_answer (c : AmfUeContext) (hb : c.pagingBlocked = false)
 
 /-- A rejection for an unreachable UE indicates that the SMF need not re-trigger when it did
 not subscribe to the UE reachability event. -/
-@[req "REQ-23502-4.2.3.3-014"]
 theorem unreachable_need_not_retrigger (c : AmfUeContext) (hb : c.pagingBlocked = false)
     (hu : c.reachable = false ∨ c.mico = true) (ha : c.asyncComm = false) :
     (amfPageOrReject c).response = .ueNotReachable (!c.smfSubscribedReachability) := by
@@ -279,7 +289,6 @@ theorem blocked_paging_indication (c : AmfUeContext) (hb : c.pagingBlocked = tru
   simp [amfPageOrReject, hb]
 
 /-- A Registration with AMF change in progress yields a temporary rejection. -/
-@[req "REQ-23502-4.2.3.3-015"]
 theorem reg_in_progress_rejects (c : AmfUeContext) (r : N1N2Request)
     (h : c.regWithAmfChange = true) :
     (amfHandleN1N2 c r).response = .temporarilyRejected := by
@@ -355,10 +364,20 @@ def smfMayRefrainFromN1N2 (resp : N1N2Response) (extBuf : Bool) : Bool :=
 
 /-- SMF options to ask the UPF to discard DL data / suppress Data Notifications
 or to report User Plane setup failure. -/
-@[req "REQ-23502-4.2.3.3-019"]
 def smfUpfControlChoice : SmfChoice → Bool
   | .forwardDlToSmf | .reportUpSetupFailure => true
   | _ => false
+
+/-- The notification of the SMF to the UPF that the User Plane set-up failed. -/
+structure UpSetupFailureNotice where
+  n4Session : Nat
+  deriving DecidableEq, Repr
+
+/-- The SMF may notify the UPF about the User Plane set-up failure. -/
+@[req "REQ-23502-4.2.3.3-019"]
+def smfNotifyUpfSetupFailure (notifies setupFailed : Bool) (n4Session : Nat) :
+    Option UpSetupFailureNotice :=
+  if notifies && setupFailed then some ⟨n4Session⟩ else none
 
 /-- Whether the SMF may take a choice after an AMF answer; `extBuf` tells that Extended
 Buffering applies. -/
@@ -442,7 +461,7 @@ structure ExtBufferingPlan where
 
 /-- Build the plan from the Estimated Maximum Wait time, the SMF choice of time, the
 Suggested Number of Downlink Packets (if configured) and a default count. -/
-@[req "REQ-23502-4.2.3.3-026" "REQ-23502-4.2.3.3-028" "REQ-23502-4.2.3.3-029"]
+@[req "REQ-23502-4.2.3.3-029"]
 def planExtendedBuffering (maxWait chosen : Nat) (suggested : Option Nat)
     (defaultCount : Nat) (stopDn : Bool) : ExtBufferingPlan :=
   ⟨max chosen maxWait, suggested.getD defaultCount, false, stopDn⟩
@@ -454,9 +473,41 @@ theorem ext_buffering_time_ge (maxWait chosen : Nat) (s : Option Nat) (d : Nat) 
   simp only [planExtendedBuffering]; exact Nat.le_max_right _ _
 
 /-- No additional N1N2 transfer is sent under Extended Buffering. -/
-@[req "REQ-23502-4.2.3.3-027"]
 theorem ext_buffering_no_more_n1n2 (m c : Nat) (s : Option Nat) (d : Nat) (b : Bool) :
     (planExtendedBuffering m c s d b).furtherN1N2 = false := rfl
+
+/-- The DL Buffering Suggested Packet Count, which may be derived from the Suggested Number of
+Downlink Packets configuration parameter when it is available. -/
+@[req "REQ-23502-4.2.3.3-028"]
+def suggestedPacketCount (usesParameter : Bool) (suggested : Option Nat) (derived : Nat) : Nat :=
+  if usesParameter then suggested.getD derived else derived
+
+/-- The two ways of extended buffering. -/
+inductive ExtBufferingOption where
+  | storeInSmf (time : Nat)
+  | failureIndicationToUpf (time : Nat) (suggestedCount : Option Nat)
+  deriving DecidableEq, Repr
+
+/-- With an Estimated Maximum Wait time from the AMF and Extended Buffering applying, the SMF may
+store the data itself or send the UPF a failure indication with the buffering time and,
+optionally, a suggested packet count. -/
+@[req "REQ-23502-4.2.3.3-026"]
+def smfExtendedBufferingChoice (estimatedMaxWait : Option Nat) (applies bufferingInSmf : Bool)
+    (chosen : Nat) (suggestedCount : Option Nat) : Option ExtBufferingOption :=
+  match estimatedMaxWait with
+  | some wait =>
+    if applies then
+      some (if bufferingInSmf then .storeInSmf (max chosen wait)
+        else .failureIndicationToUpf (max chosen wait) suggestedCount)
+    else none
+  | none => none
+
+/-- While the SMF stores the downlink data for the Extended Buffering time, subsequent downlink
+packets make it send no further Namf_Communication_N1N2MessageTransfer. -/
+@[req "REQ-23502-4.2.3.3-027"]
+def smfTransferOnSubsequentData (storingInSmf : Bool) (transfer : N1N2Transfer) :
+    Option N1N2Transfer :=
+  if storingInSmf then none else some transfer
 
 /-! ## Notification timer, voice and priority paging -/
 
@@ -474,18 +525,35 @@ def notificationTimerExpiry (serviceRequestReceived : Bool) (choice : NotifTimer
 
 /-- Whether another page with priority is sent while waiting for the response to a page
 sent without priority. -/
-@[req "REQ-23502-4.2.3.3-036"]
 def repageWithPriority (sentWithPriority priorityArp : Bool) : Bool :=
   !sentWithPriority && priorityArp
 
 /-- The AMF shall page again when a priority ARP arrives after an unprioritised page. -/
-@[req "REQ-23502-4.2.3.3-036"]
 theorem priority_arp_repages : repageWithPriority false true = true := rfl
 
+/-- A Paging message with a Paging Priority. -/
+structure PriorityPage where
+  ue : Nat
+  pagingPriority : Nat
+  deriving DecidableEq, Repr
+
+/-- While it waits for the response to a page sent without Paging Priority, a transfer with a
+priority service ARP makes the AMF send another page with the suitable Paging Priority. -/
+@[req "REQ-23502-4.2.3.3-036"]
+def amfRepage (sentWithPriority priorityArp : Bool) (ue priority : Nat) : Option PriorityPage :=
+  if repageWithPriority sentWithPriority priorityArp then some ⟨ue, priority⟩ else none
+
 /-- Further priority paging for a subsequent message is a local policy decision. -/
-@[req "REQ-23502-4.2.3.3-037"]
 def subsequentPriorityPaging (sameOrHigher localPolicy : Bool) : Bool :=
   sameOrHigher && localPolicy
+
+/-- For a subsequent transfer of the same or a higher priority, the AMF may determine from local
+policy whether to page again with the suitable Paging Priority. -/
+@[req "REQ-23502-4.2.3.3-037"]
+def amfSubsequentPriorityPage (previousPriority newPriority : Nat)
+    (localPolicy : Nat → Nat → Bool) (ue : Nat) : Option PriorityPage :=
+  if previousPriority ≤ newPriority && localPolicy ue newPriority then some ⟨ue, newPriority⟩
+  else none
 
 /-- Follow-up AMF actions after a successful network triggered Service Request. -/
 inductive AmfFollowUp where
@@ -515,12 +583,17 @@ structure PduSessionInfo where
 
 /-- User plane activation at a Service Request from 3GPP access in CM-IDLE: the requested
 sessions and all URLLC sessions. -/
-@[req "REQ-23502-4.2.3.3-069"]
 def sessionsToActivate (all : List PduSessionInfo) (requested : List Nat) : List Nat :=
   (all.filter fun s => s.urllc || requested.contains s.id).map (·.id)
 
-/-- Every URLLC session is activated. -/
+/-- When the UE initiates the Service Request from 3GPP access in CM-IDLE, the user plane of every
+URLLC session is activated with that of the requested ones. -/
 @[req "REQ-23502-4.2.3.3-069"]
+def serviceRequestActivation (from3gpp wasIdle : Bool) (all : List PduSessionInfo)
+    (requested : List Nat) : List Nat :=
+  if from3gpp && wasIdle then sessionsToActivate all requested else requested
+
+/-- Every URLLC session is activated. -/
 theorem urllc_activated (all : List PduSessionInfo) (requested : List Nat)
     (s : PduSessionInfo) (hs : s ∈ all) (hu : s.urllc = true) :
     s.id ∈ sessionsToActivate all requested := by
@@ -578,8 +651,7 @@ structure NgapPaging where
 
 /-- The NG-RAN nodes to page: those of the recommended information if available, otherwise
 the nodes that served the UE last, otherwise all registered nodes. -/
-@[req "REQ-23502-4.2.3.3-045" "REQ-23502-4.2.3.3-046"
-  "REQ-23502-4.2.3.3-049"]
+@[req "REQ-23502-4.2.3.3-045" "REQ-23502-4.2.3.3-046"]
 def pagingNodes (p : PagingInputs) : List Nat :=
   match p.recommended with
   | some l => l.map (·.1)
@@ -597,14 +669,35 @@ recommended cells its N2 Paging message carries. -/
 def recommendedPaging (p : PagingInputs) : List (Nat × List Nat) :=
   (pagingNodes p).map fun n => (n, cellsFor p n)
 
+/-- The recommended information available in the AMF determines the nodes to page, and the AMF may
+convey the recommended cells of a node to it. -/
+@[req "REQ-23502-4.2.3.3-049"]
+def pagingWithRecommendedCells (conveys : Bool) (p : PagingInputs) : List (Nat × List Nat) :=
+  (pagingNodes p).map fun n => (n, if conveys then cellsFor p n else [])
+
 /-- The N2 Paging messages, one per selected node. -/
-@[req "REQ-23502-4.2.3.3-050" "REQ-23502-4.2.3.3-051"
+@[req "REQ-23502-4.2.3.3-051"
   "REQ-23502-4.2.3.3-053" "REQ-23502-4.2.3.3-054"]
 def buildPaging (p : PagingInputs) : List NgapPaging :=
   (pagingNodes p).map fun n =>
     ⟨n, cellsFor p n, some p.attemptCount,
       if p.ecRestricted then none else p.ceAssistance,
       p.peips, p.lpwusps, p.wus, p.cag, p.drx, p.voice, p.priority⟩
+
+/-- The AMF may include the paging attempt count in the N2 Paging messages. -/
+@[req "REQ-23502-4.2.3.3-050"]
+def pagingWithAttemptCount (includes : Bool) (p : PagingInputs) : List NgapPaging :=
+  if includes then buildPaging p
+  else (buildPaging p).map fun m => { m with attemptCount := none }
+
+/-- Assigned PEIPS or LP-WUSPS Assistance Information is provided in every Paging message. -/
+@[req "REQ-23502-4.2.3.3-038"]
+theorem assistance_provided (p : PagingInputs) :
+    ∀ m ∈ buildPaging p, m.peips = p.peips ∧ m.lpwusps = p.lpwusps := by
+  intro m hm
+  simp only [buildPaging, List.mem_map] at hm
+  obtain ⟨n, _, rfl⟩ := hm
+  exact ⟨rfl, rfl⟩
 
 /-- The paging attempt count is the same for all selected nodes. -/
 @[req "REQ-23502-4.2.3.3-051"]
@@ -625,7 +718,6 @@ theorem ce_assistance_included (p : PagingInputs) (h : p.ecRestricted = false) :
   simp [h]
 
 /-- Assigned PEIPS Assistance Information is provided in every message. -/
-@[req "REQ-23502-4.2.3.3-038"]
 theorem peips_provided (p : PagingInputs) :
     ∀ m ∈ buildPaging p, m.peips = p.peips := by
   intro m hm
@@ -634,7 +726,6 @@ theorem peips_provided (p : PagingInputs) :
   rfl
 
 /-- With recommended-cell information the paged nodes are exactly the recommended nodes. -/
-@[req "REQ-23502-4.2.3.3-049"]
 theorem paged_nodes_from_recommended (p : PagingInputs) (l : List (Nat × List Nat))
     (h : p.recommended = some l) :
     ∀ m ∈ buildPaging p, ∃ e ∈ l, e.1 = m.node := by
@@ -671,26 +762,34 @@ def strategyFor (table : List (PagingKey × PagingStrategy)) (k : PagingKey)
   ((table.find? fun e => decide (e.1 = k)).map (·.2)).getD dflt
 
 /-- A configured combination selects its configured strategy. -/
-@[req "REQ-23502-4.2.3.3-033"]
 theorem strategyFor_head (k : PagingKey) (s d : PagingStrategy)
     (rest : List (PagingKey × PagingStrategy)) : strategyFor ((k, s) :: rest) k d = s := by
   simp [strategyFor]
 
 /-- Whether the Paging message is sent to the (R)AN nodes under the AMF load. -/
-@[req "REQ-23502-4.2.3.3-040" "REQ-23502-4.2.3.3-042"]
+@[req "REQ-23502-4.2.3.3-042"]
 def pagingSendAllowed (s : PagingStrategy) (highLoad : Bool) : Bool :=
   !(s.skipOnHighLoad && highLoad)
 
 /-- Tracking areas of an attempt: sub-area first, then all registered TAs. -/
-@[req "REQ-23502-4.2.3.3-040" "REQ-23502-4.2.3.3-043"]
+@[req "REQ-23502-4.2.3.3-043"]
 def pagingAreas (s : PagingStrategy) (lastKnown : Nat) (registered : List Nat)
     (attempt : Nat) : List Nat :=
   if s.subAreaFirst && attempt == 0 then [lastKnown] else registered
 
 /-- Retransmission after no UE response: interval to wait, while attempts remain. -/
-@[req "REQ-23502-4.2.3.3-040" "REQ-23502-4.2.3.3-041" "REQ-23502-4.2.3.3-061"]
+@[req "REQ-23502-4.2.3.3-041" "REQ-23502-4.2.3.3-061"]
 def nextPagingAttempt (s : PagingStrategy) (attempts : Nat) : Option Nat :=
   if attempts ≤ s.maxRetransmissions then some s.retransmitInterval else none
+
+/-- A paging strategy combines whether to send under load, the tracking areas of the attempt and
+the retransmission. `none` means that the Paging message is not sent. -/
+@[req "REQ-23502-4.2.3.3-040"]
+def applyPagingStrategy (s : PagingStrategy) (highLoad : Bool) (lastKnown : Nat)
+    (registered : List Nat) (attempt : Nat) : Option (List Nat × Option Nat) :=
+  if pagingSendAllowed s highLoad then
+    some (pagingAreas s lastKnown registered attempt, nextPagingAttempt s attempt)
+  else none
 
 /-! ## UE side -/
 
@@ -740,8 +839,22 @@ def ueAllowedOnPaging (cm : DualCmState) (sessions : List (Nat × Nat))
       availableInCell p.2).map (·.1))
   else none
 
+/-- The List Of Allowed PDU Sessions of the Service Request a UE, CM-IDLE over non-3GPP access and
+CM-CONNECTED over 3GPP access, initiates on a NAS Notification over 3GPP access naming non-3GPP
+access: the non-3GPP sessions (PDU Session ID and S-NSSAI) that the UE policies allow and whose
+S-NSSAI is allowed or partially allowed and available in the serving cell, possibly none. -/
+@[req "REQ-23502-4.2.3.3-064"]
+def ueAllowedOnNotification (cm : DualCmState) (sessions : List (Nat × Nat))
+    (policyAllows : Nat → Bool) (allowedNssai partlyAllowedNssai : List Nat)
+    (availableInCell : Nat → Bool) : Option (List Nat) :=
+  if cm.nonThreeGpp == .idle && cm.threeGpp != .idle then
+    some ((sessions.filter fun p => policyAllows p.1 &&
+      (allowedNssai.contains p.2 || partlyAllowedNssai.contains p.2) &&
+      availableInCell p.2).map (·.1))
+  else none
+
 /-- UE reaction to a NAS Notification received over one access naming the other access. -/
-@[req "REQ-23502-4.2.3.3-064" "REQ-23502-4.2.3.3-066"]
+@[req "REQ-23502-4.2.3.3-066"]
 def ueOnNasNotification (cm : DualCmState) (threeGppAvailable : Bool) :
     Access → Access → NwUeReaction
   | .threeGpp, .nonThreeGpp =>
@@ -760,14 +873,12 @@ def ueOnIndication (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppA
   | .nasNotification via a => ueOnNasNotification cm threeGppAvailable via a
 
 /-- A CM-IDLE UE paged on 3GPP access starts the UE Triggered Service Request. -/
-@[req "REQ-23502-4.2.3.3-062"]
 theorem ue_idle_paged_requests_service (cm : DualCmState) (b n t : Bool)
     (h : cm.threeGpp = .idle) :
     ueOnIndication cm false b n t (.paging .threeGpp) = .serviceRequest .threeGpp false := by
   simp [ueOnIndication, ueOnPaging, h]
 
 /-- A UE idle on both accesses paged for non-3GPP access sends the allowed list over 3GPP. -/
-@[req "REQ-23502-4.2.3.3-063"]
 theorem ue_both_idle_allowed_list (cm : DualCmState) (c n t : Bool)
     (h3 : cm.threeGpp = .idle) (hn : cm.nonThreeGpp = .idle) :
     ueOnIndication cm c false n t (.paging .nonThreeGpp) = .serviceRequest .threeGpp true := by

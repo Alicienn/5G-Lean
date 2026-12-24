@@ -156,7 +156,6 @@ inductive SrOutput where
 
 /-- Signal a pending SR when `SR_COUNTER < sr-TransMax`, updating the counter
 and starting `sr-ProhibitTimer` unless LBT failure occurred. -/
-@[req "REQ-38321-5.4.4-017" "REQ-38321-5.4.4-018" "REQ-38321-5.4.4-019" "REQ-38321-5.4.4-020"]
 def srSignalStep (cfg : SrConfig) (s : SrState) (o : SrOccasion) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if !o.lbtFailure then
@@ -170,7 +169,6 @@ def srSignalStep (cfg : SrConfig) (s : SrState) (o : SrOccasion) :
 /-- Resource-release actions once `SR_COUNTER` is no longer below `sr-TransMax`: PUCCH and SRS
 are released and the configured downlink assignments, uplink grants and semi-persistent CSI PUSCH
 resources are cleared. -/
-@[req "REQ-38321-5.4.4-021" "REQ-38321-5.4.4-022" "REQ-38321-5.4.4-023" "REQ-38321-5.4.4-024"]
 def srFallbackReleases (counter transMax : Nat) : List SrOutput :=
   if counter < transMax then []
   else [.releasePucch, .releaseSrs, .clearGrantsAndAssignments, .clearSpCsiResources]
@@ -179,7 +177,6 @@ def srFallbackReleases (counter transMax : Nat) : List SrOutput :=
 clear configured grants/assignments and semi-persistent CSI resources, and
 if `rach-LessHO` is not configured and there is no ongoing RACH-less LTM cell switch,
 initiate Random Access on the SpCell and cancel all pending SRs. -/
-@[req "REQ-38321-5.4.4-025"]
 def srFallbackStep (cfg : SrConfig) (s : SrState)
     (rachLessHoConfigured rachLessLtmOngoing : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
@@ -200,6 +197,53 @@ def srOccasion (cfg : SrConfig) (prohibitRunning : Bool) (s : SrState) (o : SrOc
   else if !o.prioritized then (s, [], srDeprioritizedOutputs)
   else if s.counter < cfg.transMax then srSignalStep cfg s o
   else srFallbackStep cfg s o.rachLessHoConfigured o.rachLessLtmOngoing
+
+/-- At an SR transmission occasion of a pending SR, with `sr-ProhibitTimer` not running, no
+measurement gap overlap, a prioritized transmission and `SR_COUNTER < sr-TransMax`, the SR is
+signalled; `SR_COUNTER` is incremented and `sr-ProhibitTimer` started without LBT failure, and the
+counter is also incremented when `lbt-FailureRecoveryConfig` is not configured. -/
+@[req "REQ-38321-5.4.4-017" "REQ-38321-5.4.4-018" "REQ-38321-5.4.4-019" "REQ-38321-5.4.4-020"]
+theorem srOccasion_signals (cfg : SrConfig) (s : SrState) (o : SrOccasion)
+    (hp : s.pending = true) (hg : o.overlapsGap = false) (hr : o.prioritized = true)
+    (hc : s.counter < cfg.transMax) :
+    (srOccasion cfg false s o).2.2 = [.signalSr] ∧
+      (o.lbtFailure = false → (srOccasion cfg false s o).1.counter = s.counter + 1 ∧
+        (0 < cfg.prohibitTicks →
+          (srOccasion cfg false s o).2.1 = [.start .prohibit cfg.prohibitTicks])) ∧
+      (o.lbtFailure = true → o.lbtFailureRecoveryConfigured = false →
+        (srOccasion cfg false s o).1.counter = s.counter + 1) := by
+  have h : srOccasion cfg false s o = srSignalStep cfg s o := by
+    simp [srOccasion, hp, hg, hr, hc]
+  rw [h]
+  unfold srSignalStep
+  cases hl : o.lbtFailure <;> cases hf : o.lbtFailureRecoveryConfigured <;>
+    simp [Nat.pos_iff_ne_zero]
+
+/-- At such an occasion with `SR_COUNTER` at `sr-TransMax`, PUCCH and SRS are released and the
+configured assignments, grants and semi-persistent CSI PUSCH resources cleared. -/
+@[req "REQ-38321-5.4.4-021" "REQ-38321-5.4.4-022" "REQ-38321-5.4.4-023" "REQ-38321-5.4.4-024"]
+theorem srOccasion_releases (cfg : SrConfig) (s : SrState) (o : SrOccasion)
+    (hp : s.pending = true) (hg : o.overlapsGap = false) (hr : o.prioritized = true)
+    (hc : ¬ s.counter < cfg.transMax) :
+    SrOutput.releasePucch ∈ (srOccasion cfg false s o).2.2 ∧
+      SrOutput.releaseSrs ∈ (srOccasion cfg false s o).2.2 ∧
+      SrOutput.clearGrantsAndAssignments ∈ (srOccasion cfg false s o).2.2 ∧
+      SrOutput.clearSpCsiResources ∈ (srOccasion cfg false s o).2.2 := by
+  cases h1 : o.rachLessHoConfigured <;> cases h2 : o.rachLessLtmOngoing <;>
+    simp [srOccasion, srFallbackStep, srFallbackReleases, hp, hg, hr, hc, h1, h2]
+
+/-- At such an occasion, unless `rach-LessHO` is configured or a RACH-less LTM cell switch is
+ongoing, Random Access is initiated on the SpCell and all pending SRs are cancelled. -/
+@[req "REQ-38321-5.4.4-025"]
+theorem srOccasion_random_access (cfg : SrConfig) (s : SrState) (o : SrOccasion)
+    (hp : s.pending = true) (hg : o.overlapsGap = false) (hr : o.prioritized = true)
+    (hc : ¬ s.counter < cfg.transMax) (h1 : o.rachLessHoConfigured = false)
+    (h2 : o.rachLessLtmOngoing = false) :
+    SrOutput.initiateRandomAccess ∈ (srOccasion cfg false s o).2.2 ∧
+      SrOutput.cancelAllSrs ∈ (srOccasion cfg false s o).2.2 ∧
+      (srOccasion cfg false s o).1.pending = false := by
+  have hne : s.pendingSrs ≠ [] := by simpa [SrState.pending] using hp
+  simp [srOccasion, srFallbackStep, srFallbackReleases, hg, hr, hc, h1, h2, SrState.pending, hne]
 
 /-- The MAC PDU transmitted carries a Long, Refined Long or Short BSR MAC CE (`pduBsr` is the
 format of its BSR MAC CE, `none` without one). The Extended Long and Extended Short formats

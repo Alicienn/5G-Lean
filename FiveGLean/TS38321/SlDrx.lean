@@ -42,15 +42,26 @@ open FiveGLean.Core FiveGLean.Spec
 profiles of the destination in `sl-DRX-GC-BC-PerQoS-List` and, if at least one QoS profile
 cannot be mapped, the value of `sl-DefaultDRX-GC-BC`. A single value is selected as it is,
 several values: the shortest. -/
-@[req "REQ-38321-5.28.2-002" "REQ-38321-5.28.2-003"]
 def slSelectCycle (mapped : List Nat) (dflt : Option Nat) (anyUnmapped : Bool) : Option Nat :=
   (mapped ++ (if anyUnmapped then dflt.toList else [])).min?
 
 /-- Selection of the on-duration timer or of the inactivity timer: a single value as it is, several
 values: the longest. -/
-@[req "REQ-38321-5.28.2-004" "REQ-38321-5.28.2-005"]
 def slSelectTimer (mapped : List Nat) (dflt : Option Nat) (anyUnmapped : Bool) : Option Nat :=
   (mapped ++ (if anyUnmapped then dflt.toList else [])).max?
+
+/-- The `sl-DRX-GC-BC-Cycle` of a destination associated to groupcast or broadcast (a unicast pair
+takes its cycle from the PC5 configuration, not from this selection). -/
+@[req "REQ-38321-5.28.2-002" "REQ-38321-5.28.2-003"]
+def slSelectGcBcCycle (cast : SlCast) (mapped : List Nat) (dflt : Option Nat)
+    (anyUnmapped : Bool) : Option Nat :=
+  if cast = .unicast then none else slSelectCycle mapped dflt anyUnmapped
+
+/-- The `sl-DRX-GC-BC-OnDurationTimer` of a destination associated to groupcast or broadcast. -/
+@[req "REQ-38321-5.28.2-004" "REQ-38321-5.28.2-005"]
+def slSelectGcBcOnDuration (cast : SlCast) (mapped : List Nat) (dflt : Option Nat)
+    (anyUnmapped : Bool) : Option Nat :=
+  if cast = .unicast then none else slSelectTimer mapped dflt anyUnmapped
 
 /-- Selection of the `sl-DRX-GC-InactivityTimer`, which applies to a groupcast destination only. -/
 @[req "REQ-38321-5.28.2-006" "REQ-38321-5.28.2-007"]
@@ -110,34 +121,29 @@ inductive SlRttStart where
 /-- Start of the timer for unicast with HARQ feedback enabled and PSFCH configured. `occasions`:
 `sl-NumPSFCH-Occasions` is configured; `sent`: the SL HARQ feedback is transmitted successfully
 (else: not in any occasion, or not because of UL/SL prioritization or SL LBT failure). -/
-@[req "REQ-38321-5.28.2-019" "REQ-38321-5.28.2-020" "REQ-38321-5.28.2-021" "REQ-38321-5.28.2-022"]
 def slRttStartUnicast (occasions sent : Bool) : SlRttStart :=
   if occasions then (if sent then .afterPsfchTx else .afterLastOccasion)
   else (if sent then .afterPsfchTx else .afterPsfchResource)
 
 /-- Start of the timer for groupcast with positive-negative acknowledgement and PSFCH configured. -/
-@[req "REQ-38321-5.28.2-023" "REQ-38321-5.28.2-024" "REQ-38321-5.28.2-025"]
 def slRttStartGroupPosNeg (occasions sent : Bool) : SlRttStart :=
   if occasions then .afterLastOccasion
   else if sent then .afterPsfchTx else .afterPsfchResource
 
 /-- Start of the timer for groupcast with negative-only acknowledgement and PSFCH configured. A
 positive acknowledgement transmits nothing. -/
-@[req "REQ-38321-5.28.2-026" "REQ-38321-5.28.2-027" "REQ-38321-5.28.2-028"]
 def slRttStartGroupNegOnly (positiveAck sent : Bool) : SlRttStart :=
   if positiveAck then .afterPsfchResource
   else if sent then .afterPsfchTx else .afterPsfchResource
 
 /-- Start of the timer with HARQ feedback disabled by the SCI and PSFCH configured.
 `retxScheduled`: retransmission resources are scheduled in the SCI. -/
-@[req "REQ-38321-5.28.2-029" "REQ-38321-5.28.2-030" "REQ-38321-5.28.2-031"]
 def slRttStartDisabled (retxScheduled occasions : Bool) : SlRttStart :=
   if retxScheduled then .afterPssch
   else if occasions then .afterLastOccasion else .afterPsfchResource
 
 /-- The start of the `sl-drx-HARQ-RTT-Timer` for an SCI that indicates an SL transmission. `none`
 for broadcast with HARQ feedback enabled, for which clause 5.28.2 gives no rule. -/
-@[req "REQ-38321-5.28.2-018"]
 def slRttStart (psfchConfigured feedbackEnabled : Bool) (cast : SlCast)
     (negativeOnly occasions positiveAck sent retxScheduled : Bool) : Option SlRttStart :=
   if !psfchConfigured then some .afterPssch
@@ -149,6 +155,64 @@ def slRttStart (psfchConfigured feedbackEnabled : Bool) (cast : SlCast)
             else slRttStartGroupPosNeg occasions sent)
     | .broadcast => none
   else some (slRttStartDisabled retxScheduled occasions)
+
+/-- `slRttStart` under the outer condition of clause 5.28.2: nothing is started when the SL DRX is
+not in Active time (`active`). -/
+def slRttStartOnSci (active psfchConfigured feedbackEnabled : Bool) (cast : SlCast)
+    (negativeOnly occasions positiveAck sent retxScheduled : Bool) : Option SlRttStart :=
+  if active then
+    slRttStart psfchConfigured feedbackEnabled cast negativeOnly occasions positiveAck sent
+      retxScheduled
+  else none
+
+/-- In Active time, with PSFCH, HARQ feedback enabled and unicast: the start of the RTT timer
+for the four combinations of `sl-NumPSFCH-Occasions` configured and feedback transmitted
+(clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-019" "REQ-38321-5.28.2-020" "REQ-38321-5.28.2-021" "REQ-38321-5.28.2-022"]
+theorem slRttStartOnSci_unicast (neg ack retx : Bool) :
+    slRttStartOnSci true true true .unicast neg true ack true retx = some .afterPsfchTx ∧
+      slRttStartOnSci true true true .unicast neg true ack false retx = some .afterLastOccasion ∧
+      slRttStartOnSci true true true .unicast neg false ack true retx = some .afterPsfchTx ∧
+      slRttStartOnSci true true true .unicast neg false ack false retx = some .afterPsfchResource := by
+  simp [slRttStartOnSci, slRttStart, slRttStartUnicast]
+
+/-- In Active time, with PSFCH, HARQ feedback enabled, groupcast and positive-negative
+acknowledgement (clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-023" "REQ-38321-5.28.2-024" "REQ-38321-5.28.2-025"]
+theorem slRttStartOnSci_groupPosNeg (ack sent retx : Bool) :
+    slRttStartOnSci true true true .groupcast false true ack sent retx = some .afterLastOccasion ∧
+      slRttStartOnSci true true true .groupcast false false ack true retx = some .afterPsfchTx ∧
+      slRttStartOnSci true true true .groupcast false false ack false retx =
+        some .afterPsfchResource := by
+  simp [slRttStartOnSci, slRttStart, slRttStartGroupPosNeg]
+
+/-- In Active time, with PSFCH, HARQ feedback enabled, groupcast and negative-only
+acknowledgement (clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-026" "REQ-38321-5.28.2-027" "REQ-38321-5.28.2-028"]
+theorem slRttStartOnSci_groupNegOnly (occ sent retx : Bool) :
+    slRttStartOnSci true true true .groupcast true occ false true retx = some .afterPsfchTx ∧
+      slRttStartOnSci true true true .groupcast true occ false false retx =
+        some .afterPsfchResource ∧
+      slRttStartOnSci true true true .groupcast true occ true sent retx =
+        some .afterPsfchResource := by
+  simp [slRttStartOnSci, slRttStart, slRttStartGroupNegOnly]
+
+/-- In Active time, with PSFCH and HARQ feedback disabled by the SCI (clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-029" "REQ-38321-5.28.2-030" "REQ-38321-5.28.2-031"]
+theorem slRttStartOnSci_disabled (cast : SlCast) (neg occ ack sent : Bool) :
+    slRttStartOnSci true true false cast neg true ack sent false = some .afterLastOccasion ∧
+      slRttStartOnSci true true false cast neg false ack sent false = some .afterPsfchResource ∧
+      slRttStartOnSci true true false cast neg occ ack sent true = some .afterPssch := by
+  simp [slRttStartOnSci, slRttStart, slRttStartDisabled]
+
+/-- In Active time and without PSFCH, the RTT timer starts in the slot following the end of the
+PSSCH transmission, whatever the cast type and feedback (clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-018"]
+theorem slRttStartOnSci_noPsfch (feedbackEnabled : Bool) (cast : SlCast)
+    (negativeOnly occasions positiveAck sent retx : Bool) :
+    slRttStartOnSci true false feedbackEnabled cast negativeOnly occasions positiveAck sent retx =
+      some .afterPssch := by
+  simp [slRttStartOnSci, slRttStart]
 
 /-- The `sl-drx-HARQ-RTT-Timer` values configured by upper layers. -/
 structure SlRttTimers where
@@ -166,7 +230,6 @@ structure SlRttTimers where
 With a next retransmission opportunity in the SCI (`nextRetxSlot`), derived from its timing;
 otherwise 0 without PSFCH, and with PSFCH Timer1 (feedback enabled) or Timer2 (disabled) of the
 cast type. `none` for broadcast with PSFCH, for which clause 5.28.2 names no timer. -/
-@[req "REQ-38321-5.28.2-015" "REQ-38321-5.28.2-016" "REQ-38321-5.28.2-017"]
 def slRttDuration (t : SlRttTimers) (cast : SlCast) (nextRetxSlot : Option Nat) (nowSlot : Nat)
     (psfchConfigured feedbackEnabled : Bool) : Option Nat :=
   match nextRetxSlot with
@@ -178,6 +241,39 @@ def slRttDuration (t : SlRttTimers) (cast : SlCast) (nextRetxSlot : Option Nat) 
       | .groupcast => some (if feedbackEnabled then t.groupcast1 else t.groupcast2)
       | .broadcast => none
     else some 0
+
+/-- `slRttDuration` under the outer condition of clause 5.28.2: no value is set when the SL DRX
+is not in Active time (`active`). -/
+def slRttDurationOnSci (active : Bool) (t : SlRttTimers) (cast : SlCast) (nextRetxSlot : Option Nat)
+    (nowSlot : Nat) (psfchConfigured feedbackEnabled : Bool) : Option Nat :=
+  if active then slRttDuration t cast nextRetxSlot nowSlot psfchConfigured feedbackEnabled else none
+
+/-- In Active time, with a next retransmission opportunity in the SCI, the timer is derived from
+its timing (clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-015"]
+theorem slRttDurationOnSci_nextRetx (t : SlRttTimers) (cast : SlCast) (retxSlot nowSlot : Nat)
+    (psfch enabled : Bool) :
+    slRttDurationOnSci true t cast (some retxSlot) nowSlot psfch enabled =
+      some (retxSlot - nowSlot) := by
+  simp [slRttDurationOnSci, slRttDuration]
+
+/-- In Active time, without a next retransmission opportunity and with PSFCH: Timer1 with HARQ
+feedback enabled, Timer2 with it disabled, of the cast type of the SCI (clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-016"]
+theorem slRttDurationOnSci_psfch (t : SlRttTimers) (nowSlot : Nat) :
+    slRttDurationOnSci true t .unicast none nowSlot true true = some t.unicast1 ∧
+      slRttDurationOnSci true t .groupcast none nowSlot true true = some t.groupcast1 ∧
+      slRttDurationOnSci true t .unicast none nowSlot true false = some t.unicast2 ∧
+      slRttDurationOnSci true t .groupcast none nowSlot true false = some t.groupcast2 := by
+  simp [slRttDurationOnSci, slRttDuration]
+
+/-- In Active time, without a next retransmission opportunity and without PSFCH, the timer is 0
+slots (clause 5.28.2). -/
+@[req "REQ-38321-5.28.2-017"]
+theorem slRttDurationOnSci_noPsfch (t : SlRttTimers) (cast : SlCast) (nowSlot : Nat)
+    (enabled : Bool) :
+    slRttDurationOnSci true t cast none nowSlot false enabled = some 0 := by
+  simp [slRttDurationOnSci, slRttDuration]
 
 /-! ## The SL DRX machine of one destination -/
 
@@ -379,9 +475,15 @@ theorem slMonitorSci_active (ts : Timers SlDrxTimer) (f : SlActiveFlags) (o : Bo
 or will run at the receiving UE (`future`): its resources are chosen in it. A resource for a
 retransmission may be assumed in Active time if the initial transmission starts the retransmission
 timer at the receiver. -/
-@[req "REQ-38321-5.28.3-001" "REQ-38321-5.28.3-002"]
+@[req "REQ-38321-5.28.3-001"]
 def slTxActive (ts : Timers SlDrxTimer) (f : SlActiveFlags) (future : Bool) : Bool :=
   slActiveTime ts f || future
+
+/-- A resource for the initial transmission of a groupcast may be selected in the time when the
+on-duration or the inactivity timer of the destination is running (clause 5.28.3). -/
+@[req "REQ-38321-5.28.3-002"]
+def slGroupcastInitialTxAllowed (cast : SlCast) (ts : Timers SlDrxTimer) : Bool :=
+  cast == .groupcast && (ts.isRunning .onDuration || ts.isRunning .inactivity)
 
 /-- The transmitting UE of a groupcast new transmission starts or restarts `sl-DRX-GC-InactivityTimer`
 for the Destination Layer-2 ID in the first slot after the SCI transmission. -/
