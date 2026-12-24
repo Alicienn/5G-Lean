@@ -5571,3 +5571,8 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.1-004	FiveGLean.TS38331.Con
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-007	FiveGLean.TS38331.Conditional.stepEutra	f7b1f9d12f89b9af	2ac1c18ff26669da	221777188c98ad97	stepFulfilled fulfilled o
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-008	FiveGLean.TS38331.Conditional.stepEutra	a362d7bfaaa1c5fb	2ac1c18ff26669da	221777188c98ad97	stepFulfilled fulfilled o
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-009	FiveGLean.TS38331.Conditional.eutraTriggered	52e74901ed69588c	d0970f8cdf387216	463ea9f2e6839393	measIds.all (· ∈ fulfilled)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-011	FiveGLean.TS38331.CondReconfigRest.measConfig	260aad73089a7948	04b1af30ae7be593	90783144dec32aab	| .scg => .scg
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-012	FiveGLean.TS38331.CondReconfigRest.measConfig	32725623dedf136b	04b1af30ae7be593	90783144dec32aab	| .pscell => .mcg
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-013	FiveGLean.TS38331.CondReconfigRest.measConfig	f108e12f6f32252d	04b1af30ae7be593	90783144dec32aab	if viaScgSide then .scg
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-014	FiveGLean.TS38331.CondReconfigRest.measConfig	9f9f0c5741ab562c	04b1af30ae7be593	90783144dec32aab	else .mcg
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-016	FiveGLean.TS38331.CondReconfigRest.fulfilled	399662ab4b2175ce	fb865d8814335e04	2577cea0acb295eb	| .distance | .measurement => metForTimeToTrigger
