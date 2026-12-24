@@ -244,13 +244,29 @@ structure NasHistory where
 /-- The freshness parameter: the latest Security Mode Complete if there was one,
 else the message that triggered the transition (the Registration Request with
 PDU sessions to re-activate, or the Service Request). -/
-@[req "REQ-33501-6.8.1.2.2-005" "REQ-33501-6.8.1.2.2-008" "REQ-33501-6.8.1.2.2-010"]
 def kgnbCount (h : NasHistory) : UInt32 := h.securityModeComplete.getD h.triggering
 
 /-- K_gNB from K_AMF of the current context (Annex A.9), at UE and AMF. -/
-@[req "REQ-33501-6.8.1.2.2-002" "REQ-33501-6.8.1.2.2-004" "REQ-33501-6.8.1.2.2-006" "REQ-33501-6.8.1.2.2-009"]
+@[req "REQ-33501-6.8.1.2.2-006" "REQ-33501-6.8.1.2.2-009"]
 def initialKgnb (kamf : Octets) (h : NasHistory) : Octets :=
   kgnb kamf (kgnbCount h) .threeGpp
+
+/-- Without a NAS SMC, the AMF before INITIAL CONTEXT SETUP, and the UE, derive K_gNB from the
+K_AMF of the current context with the uplink NAS COUNT of the NAS message that initiated the
+transition from CM-IDLE to CM-CONNECTED. -/
+@[req "REQ-33501-6.8.1.2.2-002" "REQ-33501-6.8.1.2.2-004"]
+def kgnbWithoutNasSmc (currentKamf : Octets) (h : NasHistory) : Octets :=
+  kgnb currentKamf h.triggering .threeGpp
+
+/-- K_gNB, or K_eNB, after a transition from CM-IDLE started by a Registration Request, a
+Service Request or a Control Plane Service Request: the freshness parameter is the uplink NAS
+COUNT of that message, unless a NAS Security Mode Complete followed, then the count of the
+latest one; the key is derived from the K_AMF of the current context. -/
+@[req "REQ-33501-6.8.1.2.2-005" "REQ-33501-6.8.1.2.2-008" "REQ-33501-6.8.1.2.2-010"]
+def kgnbOfTransition (currentKamf : Octets) (h : NasHistory) : Octets :=
+  match h.securityModeComplete with
+  | some latestSmcCompleteCount => kgnb currentKamf latestSmcCompleteCount .threeGpp
+  | none => kgnb currentKamf h.triggering .threeGpp
 
 /-- The initial K_gNB of a UE that receives an AS SMC after its Registration Request: with no
 NAS Security Mode Command in between, the freshness parameter is the uplink NAS COUNT of that
@@ -343,15 +359,68 @@ structure InitialNas where
   connection : Fin 32
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.1.2.1-001" "REQ-33501-6.8.1.2.1-004" "REQ-33501-6.8.1.2.1-005"
-  "REQ-33501-6.8.1.1.2.4-001"]
 def initialNas (a : Access) (current : Option SecCtx) : InitialNas :=
   match current with
   | some c => { ksi := some c.ksi, protectedWith := some c.kamf, connection := nasConnectionId a }
   | none => { ksi := none, protectedWith := none, connection := nasConnectionId a }
 
+@[req "REQ-33501-6.8.1.2.1-005"]
 theorem no_context_signals_no_key (a : Access) :
     encodeNgKsi (initialNas a none).ksi = (false, 7) := rfl
+
+/-- An initial NAS message protected with a 5G NAS security context. -/
+structure ProtectedInitialNas where
+  ksi : Ksi
+  message : Octets
+  mac : BitVec 32
+  deriving DecidableEq, Repr
+
+/-- The initial NAS message the ME protects with its current full native 5G NAS security
+context: the MAC is computed over the message with the K_NASint of the context, the NAS
+connection identifier of this access as BEARER, direction uplink and the uplink NAS COUNT
+that the ME keeps for this access (`uplinkCount a`). -/
+@[req "REQ-33501-6.8.1.2.1-001" "REQ-33501-6.8.1.2.1-004" "REQ-33501-6.8.1.1.2.4-001"]
+def protectInitialNas (A : Algorithms) (mac : NasAlgInput → Octets → BitVec 32)
+    (current : SecCtx) (algs : Algs) (uplinkCount : Access → NasCount) (a : Access)
+    (message : Octets) : ProtectedInitialNas :=
+  { ksi := current.ksi, message,
+    mac := mac (nasMacInput A algs current.kamf a .uplink (uplinkCount a)) message }
+
+/-- A Registration Request as the UE sends it: its octets in clear and their MAC. -/
+structure SentRegistrationRequest where
+  guti : Octets
+  ksi : Ksi
+  octets : Octets
+  mac : BitVec 32
+  deriving DecidableEq, Repr
+
+/-- The UE protects the Registration Request with its current 5G security context and the
+algorithms of that context, and includes the 5G-GUTI and the ngKSI. The request is integrity
+protected only: the MAC is computed over `encoded`, which is sent as it is, not ciphered. -/
+@[req "REQ-33501-6.8.1.3-001" "REQ-33501-6.8.1.3-002" "REQ-33501-6.8.1.3-003"]
+def ueSendRegistrationRequest (A : Algorithms) (mac : NasAlgInput → Octets → BitVec 32)
+    (current : SecCtx) (guti : Octets) (a : Access) (uplinkCount : NasCount)
+    (encoded : Octets) : Option SentRegistrationRequest :=
+  current.algs.map fun algs =>
+    { guti, ksi := current.ksi, octets := encoded,
+      mac := mac (nasMacInput A algs current.kamf a .uplink uplinkCount) encoded }
+
+/-- A NAS Security Mode Complete with the NAS COUNT it is sent with. -/
+structure CountedSmcComplete where
+  uplinkCount : NasCount
+  message : Octets
+  mac : BitVec 32
+  deriving DecidableEq, Repr
+
+/-- The NAS Security Mode Complete after a primary authentication: protected with the keys of
+the fresh K_AMF, it carries the start value of the uplink NAS COUNT, the one used as freshness
+parameter of K_gNB. -/
+@[req "REQ-33501-6.8.1.1.2.3-004"]
+def ueSmcCompleteAfterAuthentication (A : Algorithms)
+    (mac : NasAlgInput → Octets → BitVec 32) (freshKamf : Octets) (algs : Algs) (a : Access)
+    (complete : Octets) : CountedSmcComplete :=
+  { uplinkCount := NasCount.zero, message := complete,
+    mac := mac (nasMacInput A algs freshKamf a .uplink NasCount.zero) complete }
 
 /-- A UE without a valid K_AMF sends the ngKSI value `111`, and the network may then initiate
 (re)authentication, which it does when its operator wishes. -/
@@ -373,8 +442,7 @@ structure ProtectedRegistrationRequest where
 
 /-- The UE protects the Registration Request with the current context and its algorithms,
 with integrity only, and puts in the 5G-GUTI and ngKSI. -/
-@[req "REQ-33501-6.8.1.1.2.2-001" "REQ-33501-6.8.1.3-001" "REQ-33501-6.8.1.3-002"
-  "REQ-33501-6.8.1.3-003"]
+@[req "REQ-33501-6.8.1.1.2.2-001"]
 def registrationRequestProtected (current : SecCtx) (guti : Octets) :
     ProtectedRegistrationRequest :=
   { guti, ksi := current.ksi, algs := current.algs,

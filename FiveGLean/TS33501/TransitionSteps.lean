@@ -226,10 +226,19 @@ def asKeysWhenProtected (_ : KamfOrigin) (kamf : Octets) (count : UInt32)
 /-- The AMF may set up radio bearer protection for pending downlink data or
 signalling when no PDU session re-activation was requested, sending K_gNB in
 INITIAL CONTEXT SETUP. -/
-@[req "REQ-33501-6.8.1.2.2-001"]
 def amfInitialContextSetup (reactivationRequested pendingData : Bool) (kgnbKey : Octets) :
     Option Octets :=
   if reactivationRequested || pendingData then some kgnbKey else none
+
+/-- The AMF sets up radio bearer protection, sending K_gNB in INITIAL CONTEXT SETUP, when the
+Registration Request asks to re-activate PDU sessions; when it does not and downlink UP data
+or downlink signalling is pending, the AMF may choose to do so (`amfChooses`). -/
+@[req "REQ-33501-6.8.1.2.2-001"]
+def amfInitiatesRadioProtection (reactivationRequested pendingUpData pendingSignalling
+    amfChooses : Bool) (kgnbKey : Octets) : Option Octets :=
+  if reactivationRequested || ((pendingUpData || pendingSignalling) && amfChooses) then
+    some kgnbKey
+  else none
 
 /-- The RRCResumeRequest carries the I-RNTI received at suspension and a 16-bit
 ResumeMAC-I computed with the stored integrity algorithm `mac`. -/
