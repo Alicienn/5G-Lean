@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS29244.Provisioning
 
 /-!
 # TS 29.244 clause 5.20: access traffic steering, switching and splitting
@@ -191,12 +191,6 @@ theorem addPmf_pqpm (c : Control) (p : Bool) (q : List Nat) :
   intro h _
   exact h
 
-/-- The PMF request may come with MPQUIC, and both functionalities may be active. -/
-@[req "REQ-29244-5.20.2.2-004" "REQ-29244-5.20.2A.2-002" "REQ-29244-5.20.2A.2-004"]
-def combine (a b : Control) : Control :=
-  { mptcp := a.mptcp || b.mptcp, mpquic := a.mpquic ++ b.mpquic, atsssLl := a.atsssLl || b.atsssLl
-    pmfi := a.pmfi || b.pmfi, pqpm := a.pqpm || b.pqpm, qfis := a.qfis ++ b.qfis }
-
 /-- A modification replaces the control information with the new values. -/
 def modifyControl (_old new : Control) : Control := new
 
@@ -286,9 +280,17 @@ structure Packet where
   deriving DecidableEq, Repr
 
 /-- The proxy rewrites the addresses of a detected uplink packet. -/
-@[req "REQ-29244-5.20.2.4-002" "REQ-29244-5.20.2.3-007"]
 def translateUplink (e : MptcpEntry) (p : Packet) : Packet :=
   { src := e.n6Address.getD (e.ueAddress.getD p.src), dst := e.remote }
+
+/-- The proxy translates a detected MPTCP packet, uplink or downlink, with the stored session
+entry. A downlink packet goes from the proxy to the multipath address of the access that
+steering chose; there is no translation when the entry has no address for that access. -/
+@[req "REQ-29244-5.20.2.4-002" "REQ-29244-5.20.2.3-007"]
+def translate (e : MptcpEntry) (proxy : Endpoint) (via : Access) (uplink : Bool) (p : Packet) :
+    Option Packet :=
+  if uplink then some (translateUplink e p)
+  else (e.linkAddresses.lookup via).map fun l => { src := proxy, dst := l }
 
 /-- Uplink detection from the PDR indication, or by address when the
 implementation chooses. -/
@@ -341,9 +343,15 @@ inductive ProxyType where
   | both
   deriving DecidableEq, Repr
 
-/-- One common address or one per proxy type. -/
+/-- The proxy types of the MPQUIC IP Address Information IEs: when both MPQUIC-IP and MPQUIC-UDP
+are used, one common IE or one per type, as the UP function chooses. -/
 @[req "REQ-29244-5.20.2A.2-005" "REQ-29244-5.20.2A.2-006" "REQ-29244-5.20.2A.2-007"]
-def proxyInfos (common : Bool) : List ProxyType := if common then [.both] else [.ip, .udp]
+def proxyInfos (used : List Steering) (common : Bool) : List ProxyType :=
+  match used.contains .mpquicIp, used.contains .mpquicUdp with
+  | true, true => if common then [.both] else [.ip, .udp]
+  | true, false => [.ip]
+  | false, true => [.udp]
+  | false, false => []
 
 /-- The link specific addresses are shared by MPQUIC-IP and MPQUIC-UDP. -/
 def linkAddressesFor (pair : Endpoint × Endpoint) (_t : ProxyType) : Endpoint × Endpoint := pair
@@ -392,7 +400,7 @@ def updateMar (m : Mar) : Access → Option Nat → Mar
   | .non3Gpp, f => { m with non3GppFar := f }
 
 /-- The FAR the UPF uses towards an access: none once removed or unavailable. -/
-@[req "REQ-29244-5.20.5-003" "REQ-29244-5.20.5-007"]
+@[req "REQ-29244-5.20.5-003"]
 def dlFar (m : Mar) (a : Availability) (x : Access) : Option Nat :=
   if a.get x then (match x with | .threeGpp => m.threeGppFar | .non3Gpp => m.non3GppFar) else none
 
@@ -406,6 +414,19 @@ theorem dlFar_unavailable (m : Mar) (a : Availability) (x : Access) :
 
 /-- The SMF tells the UPF about transient loss and recovery. -/
 def availabilityInfo (a : Availability) (x : Access) (v : Bool) : Availability := a.set x v
+
+/-- A PMF access available or unavailable report from the UE updates the same availability. -/
+def pmfAccessReport (a : Availability) (x : Access) (v : Bool) : Availability := a.set x v
+
+/-- After a transient loss the UPF sends no downlink traffic on the access, until the SMF or a
+PMF report of the UE says that it is available again. -/
+@[req "REQ-29244-5.20.5-007"]
+theorem dlFar_until_available (m : Mar) (a : Availability) (x : Access) :
+    dlFar m (availabilityInfo a x false) x = none ∧
+      dlFar m (availabilityInfo (availabilityInfo a x false) x true) x = dlFar m (a.set x true) x ∧
+      dlFar m (pmfAccessReport (availabilityInfo a x false) x true) x =
+        dlFar m (a.set x true) x := by
+  cases x <;> simp [dlFar, availabilityInfo, pmfAccessReport, Availability.set, Availability.get]
 
 /-! ## Performance measurement (5.20.6) -/
 
@@ -427,16 +448,27 @@ structure Pmf where
 def learn (s : Pmf) (qfi : Nat) (from_ : Endpoint) : Pmf :=
   { s with qfi := some qfi, ueAddress := some from_ }
 
-/-- UE assistance data replaces the split while load balancing with the
-indicator set; terminating assistance restores the provisioned split. -/
-@[req "REQ-29244-5.20.6-006" "REQ-29244-5.20.6-007"]
-def assist (loadBalancing indicator : Bool) (s : Pmf) (data : Option (Nat × Nat)) : Pmf :=
-  if loadBalancing && indicator then { s with assisted := data } else s
+/-- With the Load-Balancing steering mode and the UE Assistance Indicator of the MAR, the UPF
+may apply the split of the UE assistance data. The provisioned split is kept. -/
+@[req "REQ-29244-5.20.6-006"]
+def assist (m : Provisioning.Mar) (apply : Bool) (s : Pmf) (data : Nat × Nat) : Pmf :=
+  if m.mode == .loadBalancing && m.ueAssistance && apply then { s with assisted := some data }
+  else s
+
+/-- The UE terminates the assistance mode (PMF-UAT). -/
+def endAssistance (s : Pmf) : Pmf := { s with assisted := none }
 
 /-- The split the UPF applies. -/
 def Pmf.split (s : Pmf) : Nat × Nat := s.assisted.getD s.provisioned
 
-theorem assist_terminate (s : Pmf) : (assist true true s none).split = s.provisioned := rfl
+/-- The split provisioned by the SMF is stored while the assistance data is applied, and applies
+again when the UE terminates the assistance mode. -/
+@[req "REQ-29244-5.20.6-007"]
+theorem assist_terminate (m : Provisioning.Mar) (apply : Bool) (s : Pmf) (data : Nat × Nat) :
+    (assist m apply s data).provisioned = s.provisioned ∧
+      (endAssistance (assist m apply s data)).split = s.provisioned := by
+  unfold assist endAssistance Pmf.split
+  split <;> exact ⟨rfl, rfl⟩
 
 /-- Traffic duplication suspension and resumption requests. -/
 def duplicationRequest (redundant congested : Bool) : Option Bool :=
@@ -463,39 +495,61 @@ theorem allocate_presence (c : Control) (address port : Nat) :
   cases h : c.mptcp <;> simp +contextual [allocate, h]
 
 /-- The ATSSS control information sent for a session: present only for an MA PDU session that
-requires a steering functionality or the PMF. -/
-def provideAtsss (maPdu : Bool) (needed : List Steering) (pmf : Bool) (perFlowQfis : List Nat) :
-    Option Control :=
-  if maPdu && (!needed.isEmpty || pmf) then some (addPmf (activate needed) pmf perFlowQfis)
+requires a steering functionality or the PMF. MPQUIC functionalities are activated only when the
+UP function indicates support of them. -/
+def provideAtsss (f : Features) (maPdu : Bool) (needed : List Steering) (pmf : Bool)
+    (perFlowQfis : List Nat) : Option Control :=
+  if maPdu && (!needed.isEmpty || pmf) then
+    some { addPmf (activate needed) pmf perFlowQfis with mpquic := mpquicControl f needed }
   else none
 
 /-- For an MA PDU session, the MPTCP, ATSSS-LL and MPQUIC control information is present
-when the functionality is required. -/
+when the functionality is required, for MPQUIC if the UP function supports it. -/
 @[req "REQ-29244-7.5.2.10-002" "REQ-29244-7.5.2.10-003" "REQ-29244-7.5.2.10-005"]
-theorem provideAtsss_presence (needed : List Steering) (pmf : Bool) (qfis : List Nat) :
+theorem provideAtsss_presence (f : Features) (needed : List Steering) (pmf : Bool)
+    (qfis : List Nat) :
     (Steering.mptcp ∈ needed →
-      ∃ c, provideAtsss true needed pmf qfis = some c ∧ c.mptcp = true) ∧
+      ∃ c, provideAtsss f true needed pmf qfis = some c ∧ c.mptcp = true) ∧
     (Steering.atsssLl ∈ needed →
-      ∃ c, provideAtsss true needed pmf qfis = some c ∧ c.atsssLl = true) ∧
-    (∀ s ∈ needed, s.isMpquic = true →
-      ∃ c, provideAtsss true needed pmf qfis = some c ∧ s ∈ c.mpquic) := by
-  have h : ∀ s ∈ needed,
-      provideAtsss true needed pmf qfis = some (addPmf (activate needed) pmf qfis) := by
+      ∃ c, provideAtsss f true needed pmf qfis = some c ∧ c.atsssLl = true) ∧
+    (∀ s ∈ needed, s.isMpquic = true → s ∈ f.supported →
+      ∃ c, provideAtsss f true needed pmf qfis = some c ∧ s ∈ c.mpquic) := by
+  have h : ∀ s ∈ needed, provideAtsss f true needed pmf qfis =
+      some { addPmf (activate needed) pmf qfis with mpquic := mpquicControl f needed } := by
     intro s hs
     have : needed.isEmpty = false := by
       cases needed
       · simp at hs
       · rfl
     simp [provideAtsss, this]
-  refine ⟨fun hs => ⟨_, h _ hs, ?_⟩, fun hs => ⟨_, h _ hs, ?_⟩, fun s hs hq => ⟨_, h _ hs, ?_⟩⟩
+  refine ⟨fun hs => ⟨_, h _ hs, ?_⟩, fun hs => ⟨_, h _ hs, ?_⟩,
+    fun s hs hq hf => ⟨_, h _ hs, ?_⟩⟩
   · simp [addPmf, activate, hs]
   · simp [addPmf, activate, hs]
-  · simp [addPmf, activate, hs, hq]
+  · simp [mpquicControl, hs, hq, hf]
+
+/-- One session may activate MPTCP and the supported MPQUIC functionalities together, with or
+without the PMF. -/
+@[req "REQ-29244-5.20.2.2-004" "REQ-29244-5.20.2A.2-002" "REQ-29244-5.20.2A.2-004"]
+theorem provideAtsss_together (f : Features) (needed : List Steering) (pmf : Bool)
+    (qfis : List Nat) (s : Steering) (hm : Steering.mptcp ∈ needed) (hs : s ∈ needed)
+    (hq : s.isMpquic = true) (hf : s ∈ f.supported) :
+    ∃ c, provideAtsss f true needed pmf qfis = some c ∧ c.mptcp = true ∧ s ∈ c.mpquic ∧
+      c.pmfi = pmf := by
+  have : needed.isEmpty = false := by
+    cases needed
+    · simp at hm
+    · rfl
+  refine ⟨{ addPmf (activate needed) pmf qfis with mpquic := mpquicControl f needed }, ?_, ?_, ?_,
+    rfl⟩
+  · simp [provideAtsss, this]
+  · simp [addPmf, activate, hm]
+  · simp [mpquicControl, hs, hq, hf]
 
 /-- For an MA PDU session, the PMF control information is present when the PMF is required. -/
 @[req "REQ-29244-7.5.2.10-004"]
-theorem provideAtsss_pmf_presence (needed : List Steering) (qfis : List Nat) :
-    ∃ c, provideAtsss true needed true qfis = some c ∧ c.pmfi = true := by
+theorem provideAtsss_pmf_presence (f : Features) (needed : List Steering) (qfis : List Nat) :
+    ∃ c, provideAtsss f true needed true qfis = some c ∧ c.pmfi = true := by
   simp [provideAtsss, addPmf]
 
 end FiveGLean.TS29244.Atsss

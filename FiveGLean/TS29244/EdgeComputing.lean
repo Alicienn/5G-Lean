@@ -88,10 +88,12 @@ structure N6Tunnel where
   easdfPort : Option Nat
   deriving DecidableEq, Repr
 
-/-- Tunnelling over N6 needs UN6TU: the UL FAR carries N6 Routing Information;
-the DL PDR has the reverse endpoints (the V-UPF address is the destination). -/
+/-- The V-SMF may use tunnelling over N6 when the V-UPF indicates support of UN6TU: the UL FAR
+carries N6 Routing Information; the DL PDR has the reverse endpoints (the V-UPF address is the
+destination). -/
 @[req "REQ-29244-5.33.7-002"]
-def n6Route (f : Features) (t : N6Tunnel) : Option N6Tunnel := if f.un6tu then some t else none
+def n6Route (f : Features) (requested : Bool) (t : N6Tunnel) : Option N6Tunnel :=
+  if requested && f.un6tu then some t else none
 
 /-- Source and destination in the N6 Routing Information of the UL FAR: from the V-UPF to
 the V-EASDF. -/
@@ -109,14 +111,18 @@ def n6Downlink (t : N6Tunnel) : Endpoint × Endpoint :=
 def tunnelsDistinct (sessions : List (Nat × Nat)) : Bool :=
   decide (sessions.map fun s => (s.1, s.2)).Nodup
 
-/-- Alternatively the UE address is mapped to an N6 address assigned by the V-UPF
-with UMN6IP; several DL PDRs of a session may share it. -/
+/-- Alternatively the V-SMF may ask a V-UPF that supports UMN6IP to map the UE address to an N6
+address that the V-UPF assigns. It may ask for the same address for the several DL PDRs of one
+request or one Traffic Endpoint (`share`). The result pairs each PDR with its address. -/
 @[req "REQ-29244-5.33.7-009" "REQ-29244-5.33.7-011"]
-def assignMapped (f : Features) (next : Nat) (pdrs : List Nat) : List (Nat × Nat) :=
-  if f.umn6ip then pdrs.map (·, next) else []
+def assignMapped (f : Features) (requested share : Bool) (next : Nat) (pdrs : List Nat) :
+    List (Nat × Nat) :=
+  if requested && f.umn6ip then
+    if share then pdrs.map (·, next) else pdrs.zipIdx.map fun x => (x.1, next + x.2)
+  else []
 
-theorem assignMapped_shared (f : Features) (n : Nat) (p : List Nat) :
-    ∀ x ∈ assignMapped f n p, x.2 = n := by
+theorem assignMapped_shared (f : Features) (r : Bool) (n : Nat) (p : List Nat) :
+    ∀ x ∈ assignMapped f r true n p, x.2 = n := by
   intro x hx
   unfold assignMapped at hx
   split at hx
@@ -222,21 +228,19 @@ theorem provision_keeps_others (cs : Controls) (c x : Control) (h : x ∈ cs) (h
     x ∈ provision cs c := by
   simp [provision, h, hid]
 
-/-- A request: only the id stops that instance; a null length stops all. -/
-inductive Update where
-  | replace (c : Control)
-  | stop (id : Nat)
-  | stopAll
-  deriving DecidableEq, Repr
+/-- An N6 Delay Measurement Control Information IE received in an Association Update Request:
+`none` for a null length, otherwise its ID and, when it has other IEs, what they carry. -/
+abbrev ReceivedControl := Option (Nat × Option Control)
 
-/-- Apply an update in an Association Update Request. -/
+/-- Apply a received IE: a null length stops all the instances, the ID alone stops that
+instance, and other IEs replace all the earlier information of the instance. -/
 @[req "REQ-29244-5.33.8.2-018" "REQ-29244-5.33.8.2-020" "REQ-29244-5.33.8.2-022"]
-def applyUpdate (cs : Controls) : Update → Controls
-  | .replace c => provision cs c
-  | .stop i => cs.filter (·.id != i)
-  | .stopAll => []
+def applyUpdate (cs : Controls) : ReceivedControl → Controls
+  | none => []
+  | some (i, none) => cs.filter (·.id != i)
+  | some (i, some c) => provision cs { c with id := i }
 
-theorem stopAll_empty (cs : Controls) : applyUpdate cs .stopAll = [] := rfl
+theorem stopAll_empty (cs : Controls) : applyUpdate cs none = [] := rfl
 
 /-- The endpoints measured: those of the remaining instances. -/
 def measured (cs : Controls) : List Nat := cs.flatMap (·.endpoints)
