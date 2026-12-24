@@ -809,7 +809,7 @@ theorem home_grant (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertifica
 
 /-- The token the home NRF grants reaches the consumer through the visited NRF
 in the response. -/
-@[req "REQ-33501-13.4.1.2.2-027"]
+@[req "REQ-33501-13.4.1.2.2-026" "REQ-33501-13.4.1.2.2-027"]
 theorem interPlmn_token_forwarded (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     (cert : NfCertificate) (q : TokenRequest) (home : Nrf) (p : String) (t : AccessToken)
     (hv : matchesCertificate cert q = true) (hp : q.producerPlmn = some p)
@@ -854,8 +854,7 @@ def requestRoamingInstanceToken (nrfs : List Nrf) (now lifetime : Nat) (cert : N
 
 /-- For a specific producer the home NRF decides, and the token names that
 producer and both PLMNs. -/
-@[req "REQ-33501-13.4.1.2.2-020" "REQ-33501-13.4.1.2.2-021" "REQ-33501-13.4.1.2.2-022"
-  "REQ-33501-13.4.1.2.2-026"]
+@[req "REQ-33501-13.4.1.2.2-020" "REQ-33501-13.4.1.2.2-022"]
 theorem roaming_instance_token (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (x t r : String) (s : SignedToken)
     (h : interPlmnToken v nrfs now l cert (roamingInstanceRequest q x t r) = .token s) :
@@ -863,6 +862,18 @@ theorem roaming_instance_token (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert :
       nrfAuthorize home.producers home.policy (roamingInstanceRequest q x t r) = true := by
   obtain ⟨_, home, hm, hp, _, ha, _⟩ := interPlmn_issued_by_home v nrfs now l cert _ s h
   exact ⟨home, hm, (Option.some.inj hp).symm, ha⟩
+
+/-- A consumer whose parameters are verified and whom the home NRF authorizes for
+the producer it names gets a token. -/
+@[req "REQ-33501-13.4.1.2.2-021"]
+theorem authorized_instance_gets_token (v : Nrf) (nrfs : List Nrf) (now l : Nat)
+    (cert : NfCertificate) (q : TokenRequest) (x t r : String) (home : Nrf)
+    (hv : matchesCertificate cert (roamingInstanceRequest q x t r) = true)
+    (hl : localNrf nrfs t = some home)
+    (ha : nrfAuthorize home.producers home.policy (roamingInstanceRequest q x t r) = true) :
+    ∃ s, interPlmnToken v nrfs now l cert (roamingInstanceRequest q x t r) = .token s := by
+  rw [home_grant v nrfs now l cert _ home t hv rfl hl]
+  simp [nrfGrant, hv, ha]
 
 @[req "REQ-33501-13.4.1.2.2-023" "REQ-33501-13.4.1.2.2-024" "REQ-33501-13.4.1.2.2-025"]
 theorem roaming_instance_claims (n : String) (now l : Nat) (a : TokenRequest → Bool)
@@ -951,7 +962,7 @@ def timeOk (now : Nat) (maxAge : Option Nat) (t : AccessToken) : Bool :=
     | _, _ => true
 
 /-- A CCA in the request may be verified; its subject is the token's. -/
-@[req "REQ-33501-13.4.1.1.2-045" "REQ-33501-X.1-006"]
+@[req "REQ-33501-13.4.1.1.2-045"]
 def ccaOk (e : VerifyEnv) (t : AccessToken) : Bool :=
   if e.checkCca then
     match e.cca with
@@ -959,6 +970,15 @@ def ccaOk (e : VerifyEnv) (t : AccessToken) : Bool :=
     | some c => verifyCca e.certs (.producer e.producer.nfType false) e.now c &&
         c.claims.subject == t.subject
   else true
+
+/-- A request forwarded by an intermediate consumer carries the CCA of the source
+consumer. The producer authenticates the source with it, and its subject is the
+source NF instance ID claim of the access token when the claim is present. -/
+@[req "REQ-33501-X.1-006"]
+def sourceCcaOk (certs : CertStore) (producerType : String) (now : Nat)
+    (sourceClaim : Option String) (cca : Cca) : Bool :=
+  verifyCca certs (.producer producerType false) now cca &&
+    (sourceClaim.map (cca.claims.subject == ·)).getD true
 
 /-- The producer PLMN claim equals the PLMN ID of the API request. -/
 @[req "REQ-33501-13.4.1.2.2-030"]
@@ -1024,7 +1044,6 @@ theorem audience_ok_iff (p : Producer) (t : AccessToken) :
   cases hl : t.audienceIds <;> simp
 
 /-- A token whose signature or MAC does not verify is rejected. -/
-@[req "REQ-33501-13.4.1.1.2-037"]
 theorem bad_integrity_rejected (e : VerifyEnv) (t : AccessToken) (h : e.integrityOk t = false) :
     tokenValid e t = false :=
   invalid_if_check_fails e t .integrity h
@@ -1049,7 +1068,7 @@ inductive ServiceAnswer where
 
 /-- The producer serves an authenticated consumer whose token verifies; else it
 answers with an OAuth 2.0 error. -/
-@[req "REQ-33501-13.4.1.1.2-033" "REQ-33501-13.4.1.1.2-046" "REQ-33501-13.4.1.1.2-047"
+@[req "REQ-33501-13.4.1.1.2-046" "REQ-33501-13.4.1.1.2-047"
   "REQ-33501-X.1-004"]
 def serveRequest (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest) : ServiceAnswer :=
   if r.peerAuthenticated &&
@@ -1057,9 +1076,53 @@ def serveRequest (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest) : 
     .executed
   else .oauthError
 
-@[req "REQ-33501-13.4.1.1.2-034"]
 theorem unauthenticated_not_served (p : TokenProtector) (e : VerifyEnv) (t : SignedToken) :
     serveRequest p e ⟨t, false⟩ = .oauthError := rfl
+
+/-- A request is executed only if the signature or MAC of its token verifies with
+the NRF's public key or the shared secret. -/
+@[req "REQ-33501-13.4.1.1.2-037"]
+theorem served_token_verifies (p : TokenProtector) (e : VerifyEnv) (r : AuthorizedRequest)
+    (h : serveRequest p e r = .executed) : p.verify r.token.claims r.token.value = true := by
+  unfold serveRequest at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true] at hc
+    have := valid_implies_check _ _ hc.2 .integrity
+    simpa [checkResult] using this
+  · simp at h
+
+/-- The consumer, having authenticated the producer, sends its service request
+with the access token it got. -/
+@[req "REQ-33501-13.4.1.1.2-033"]
+def tokenServiceRequest (producerAuthenticated : Bool) (response : TokenResponse)
+    (consumerAuthenticated : Bool) : Option AuthorizedRequest :=
+  match response with
+  | .token t => if producerAuthenticated then some ⟨t, consumerAuthenticated⟩ else none
+  | .error _ => none
+
+/-- A service is executed only after the consumer authenticated the producer and
+the producer the consumer. -/
+@[req "REQ-33501-13.4.1.1.2-034"]
+theorem executed_only_mutually_authenticated (p : TokenProtector) (e : VerifyEnv)
+    (response : TokenResponse) (producerAuthenticated consumerAuthenticated : Bool)
+    (r : AuthorizedRequest)
+    (hr : tokenServiceRequest producerAuthenticated response consumerAuthenticated = some r)
+    (h : serveRequest p e r = .executed) :
+    producerAuthenticated = true ∧ consumerAuthenticated = true := by
+  unfold tokenServiceRequest at hr
+  split at hr
+  · split at hr
+    · rename_i hp
+      cases hr
+      unfold serveRequest at h
+      split at h
+      · rename_i hc
+        simp only [Bool.and_eq_true] at hc
+        exact ⟨hp, hc.1⟩
+      · simp at h
+    · simp at hr
+  · simp at hr
 
 /-- Before asking for service the consumer may select, among the discovered
 producers, those whose additional scope covers what it needs. -/
