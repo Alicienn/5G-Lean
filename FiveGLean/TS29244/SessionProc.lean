@@ -518,6 +518,11 @@ def buildMatchedResponseHeader (msgType : Nat) (seid : Option Seid)
     priority := reqHeader.priority
     followOn := false }
 
+/-- SEID that the peer gave for the session of local SEID `seid`, and 0 when the session is
+unknown or the peer's SEID is not available. -/
+def peerSeidOf (s : SessionProcState) (seid : Seid) : Seid :=
+  (((assocLookup s.sessions seid).bind (·.remoteFseid)).map (·.seid)).getD 0
+
 /-- Check that a list of session contexts has unique SEIDs per association. -/
 def seidsUniquePerAssoc (sessions : List (Seid × SessionContext)) (peer : NodeId) : Prop :=
   ((sessions.filter (fun p => p.2.peer == peer)).map Prod.fst).Nodup
@@ -662,7 +667,6 @@ theorem buildCpAssocSetupReq_retention (s : SessionProcState)
     (buildCpAssocSetupReq s ri).1.retentionInfo = ri := rfl
 
 /-- The UP Function Features IE indicates the features the UP function supports. -/
-@[req "REQ-29244-7.4.4.1.1-004"]
 def advertisedUpFeatures (s : SessionProcState) : SessFeatures := s.features
 
 /-- The optional content of a UP initiated Association Setup Request: features, UE IP
@@ -695,6 +699,7 @@ def buildUpAssocSetupReq (s : SessionProcState) (targetCp : NodeId) :
         recoveryTimestamp := s.recoveryTimestamp }, s')
 
 /-- UP-initiated Association Setup Request carries UP features, UE IP pools, and NF Instance ID. -/
+@[req "REQ-29244-7.4.4.1.1-004"]
 theorem buildUpAssocSetupReq_features_pools_nf (s : SessionProcState) (targetCp : NodeId)
     (req : AssocSetupReqMsg) (s' : SessionProcState)
     (h : buildUpAssocSetupReq s targetCp = some (req, s')) :
@@ -1274,14 +1279,13 @@ def rulesConsistent (rules : List PfcpRule) : Bool :=
     rules.all PfcpRule.shaped
 
 /-- Remove the references to `removed` rules from every rule. -/
-@[req "REQ-29244-6.3.3.2-003"]
 def removeRuleRefs (rules : List PfcpRule) (removed : List RuleKey) : List PfcpRule :=
   rules.map fun r => { r with refs := r.refs.filter (fun k => !removed.contains k) }
 
 /-- Apply one `RuleUpdateOp` to a list of rules, returning `none` if the operation
 is invalid (updating or removing a non-existing rule, or creating an already
 existing rule). An update changes only the information it carries. -/
-@[req "REQ-29244-6.3.3.3-006"]
+@[req "REQ-29244-6.3.3.2-003" "REQ-29244-6.3.3.3-006"]
 def applyRuleOp (rules : List PfcpRule) (op : RuleUpdateOp) : Option (List PfcpRule) :=
   match op with
   | .create r =>
@@ -1567,7 +1571,7 @@ structure SessionEstRespMsg where
 /-- Build a CP-initiated PFCP Session Establishment Request, respecting association
 establishment and Graceful Release Period draining. The CP function keeps the session and the
 rules it asked for until the response tells which of them the UP function has created. -/
-@[req "REQ-29244-6.3.2.1-001" "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002"]
+@[req "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002"]
 def buildCpSessionEstReq (s : SessionProcState) (upPeer : NodeId)
     (rules : List PfcpRule) (includeRecoveryTs : Bool := false) :
     Option (SessionEstReqMsg × SessionProcState) :=
@@ -1743,7 +1747,6 @@ def reportedOnModification (queryAll : Bool) (query : List RuleId)
 /-- Build a CP-initiated PFCP Session Modification Request, rejecting duplicate
 Rule ID operations and incomplete PDI updates. The rules of the CP function change only when
 the response accepts them. The model keeps one request at a time per session. -/
-@[req "REQ-29244-6.3.3.1-001"]
 def buildCpSessionModReq (s : SessionProcState) (cpSeid : Seid) (ops : List RuleUpdateOp)
     (completePdi : Bool := true) (queryUrrs : List RuleId := []) (queryAllUrrs : Bool := false) :
     Option (SessionModReqMsg × SessionProcState) :=
@@ -1753,7 +1756,8 @@ def buildCpSessionModReq (s : SessionProcState) (cpSeid : Seid) (ops : List Rule
     match assocLookup s.sessions cpSeid with
     | none => none
     | some ctx =>
-      match ctx.remoteFseid with
+      if ctx.locallyDeletedInUp then none
+      else match ctx.remoteFseid with
       | none => none
       | some upFseid =>
         let (seq, s1) := s.allocSeq
@@ -1775,7 +1779,8 @@ refused and changes nothing, unless Partial Success lets the other operations th
 def handleUpSessionModReq (s : SessionProcState) (req : SessionModReqMsg)
     (validateRule : PfcpRule → Bool := fun _ => true) :
     SessionProcState × SessionModRespMsg :=
-  let hdr := buildMatchedResponseHeader msgTypeSessionModResp (some req.upFseid.seid) req.header
+  let hdr := buildMatchedResponseHeader msgTypeSessionModResp
+    (some (peerSeidOf s req.upFseid.seid)) req.header
   match assocLookup s.sessions req.upFseid.seid with
   | none =>
     (s, { header := hdr, cause := .sessionContextNotFound, nodeId := s.nodeId })
@@ -1858,13 +1863,14 @@ structure SessionDelRespMsg where
   deriving DecidableEq, Repr
 
 /-- Build a CP-initiated PFCP Session Deletion Request. -/
-@[req "REQ-29244-6.3.4.1-001" "REQ-29244-6.3.4.2-002"]
+@[req "REQ-29244-6.3.4.2-002"]
 def buildCpSessionDelReq (s : SessionProcState) (cpSeid : Seid) :
     Option (SessionDelReqMsg × SessionProcState) :=
   match assocLookup s.sessions cpSeid with
   | none => none
   | some ctx =>
-    match ctx.remoteFseid with
+    if ctx.locallyDeletedInUp then none
+    else match ctx.remoteFseid with
     | none => none
     | some upFseid =>
       let (seq, s') := s.allocSeq
@@ -1878,7 +1884,8 @@ unknown; otherwise deletes the session and rules and returns any pending usage r
 @[req "REQ-29244-6.3.4.3-002" "REQ-29244-6.3.4.3-003"]
 def handleUpSessionDelReq (s : SessionProcState) (req : SessionDelReqMsg) :
     SessionProcState × SessionDelRespMsg :=
-  let hdr := buildMatchedResponseHeader msgTypeSessionDelResp (some req.upFseid.seid) req.header
+  let hdr := buildMatchedResponseHeader msgTypeSessionDelResp
+    (some (peerSeidOf s req.upFseid.seid)) req.header
   match assocLookup s.sessions req.upFseid.seid with
   | none =>
     (s, { header := hdr, cause := .sessionContextNotFound, nodeId := s.nodeId })
@@ -1952,10 +1959,11 @@ def buildUpSessionReportReq (s : SessionProcState) (upSeid : Seid)
               psdbu := psdbuFlag }, s')
 
 /-- CP function handling of a PFCP Session Report Request message. -/
-@[req "REQ-29244-6.3.5.3-002" "REQ-29244-6.3.5.3-003" "REQ-29244-6.3.5.3-004"]
+@[req "REQ-29244-6.3.5.3-002" "REQ-29244-6.3.5.3-003"]
 def handleCpSessionReportReq (s : SessionProcState) (req : SessionReportReqMsg) :
     SessionProcState × SessionReportRespMsg :=
-  let hdr := buildMatchedResponseHeader msgTypeSessionReportResp (some req.cpFseid.seid) req.header
+  let hdr := buildMatchedResponseHeader msgTypeSessionReportResp
+    (some (peerSeidOf s req.cpFseid.seid)) req.header
   match assocLookup s.sessions req.cpFseid.seid with
   | none =>
     (s, { header := hdr, cause := .sessionContextNotFound, nodeId := s.nodeId })
@@ -2089,7 +2097,7 @@ structure BundledMsgEntry where
   header : Header
   /-- Target peer IP address (F-SEID IP for session messages). -/
   peerIp : EntityAddr
-  /-- Opaque encoded message payload. -/
+  /-- Encoded information elements of the message. -/
   payload : List UInt8
   deriving DecidableEq, Repr
 
@@ -2114,6 +2122,15 @@ def canBundleMessages (bundlingAllowed : Bool) (msgs : List BundledMsgEntry) : B
     | first :: rest =>
       first.header.seid.isSome &&
       rest.all (fun m => m.header.seid.isSome && m.peerIp == first.peerIp)
+
+/-- Build the UDP payload that bundles `msgs` for `peer`: nothing is built unless both
+functions support bundling and the messages may share a packet. -/
+def buildBundledPacket (s : SessionProcState) (peer : NodeId) (msgs : List BundledMsgEntry) :
+    Option (List UInt8) :=
+  if canBundleMessages (bundlingEnabledForPeer s peer) msgs then
+    some (encodeBundle
+      ((setFollowOn (msgs.map fun m => ⟨m.header, m.payload⟩)).map RawMessage.encode))
+  else none
 
 /-- Process a bundled UDP/IP packet by applying the single-message handler
 sequentially to every message, preserving exact per-message semantics. -/
@@ -2335,8 +2352,9 @@ def upLocalRelease (s : SessionProcState) (cpPeer : NodeId) (sent : AssocUpdateR
 /-- `buildCpSessionModReq` rejects modification requests with duplicate Rule IDs. -/
 @[req "REQ-29244-6.3.3.2-006"]
 theorem buildCpSessionModReq_rejects_dup (s : SessionProcState) (cpSeid : Seid)
-    (ops : List RuleUpdateOp) (hdup : modOpsNoDuplicateRuleIds ops = false) :
-    buildCpSessionModReq s cpSeid ops true = none := by
+    (ops : List RuleUpdateOp) (completePdi : Bool) (queryUrrs : List RuleId)
+    (queryAllUrrs : Bool) (hdup : modOpsNoDuplicateRuleIds ops = false) :
+    buildCpSessionModReq s cpSeid ops completePdi queryUrrs queryAllUrrs = none := by
   simp [buildCpSessionModReq, hdup]
 
 /-- Under MPAS, when another association of the SMF set remains, UP Association Release keeps
@@ -2492,6 +2510,167 @@ theorem session_mod_unknown_rejected (s : SessionProcState) (req : SessionModReq
     resp.header.sequence = req.header.sequence := by
   simp [handleUpSessionModReq, hunk, buildMatchedResponseHeader]
 
+/-- A node that receives a request for a session it does not hold answers
+"Session context not found" with SEID 0 in the header. -/
+@[req "REQ-29244-7.2.2.4.2-003"]
+theorem unknown_session_responses (s : SessionProcState) :
+    (∀ (m : SessionModReqMsg) (validate : PfcpRule → Bool),
+      assocLookup s.sessions m.upFseid.seid = none →
+      (handleUpSessionModReq s m validate).2.cause = .sessionContextNotFound ∧
+      (handleUpSessionModReq s m validate).2.header.seid = some 0) ∧
+    (∀ d : SessionDelReqMsg, assocLookup s.sessions d.upFseid.seid = none →
+      (handleUpSessionDelReq s d).2.cause = .sessionContextNotFound ∧
+      (handleUpSessionDelReq s d).2.header.seid = some 0) ∧
+    (∀ r : SessionReportReqMsg, assocLookup s.sessions r.cpFseid.seid = none →
+      (handleCpSessionReportReq s r).2.cause = .sessionContextNotFound ∧
+      (handleCpSessionReportReq s r).2.header.seid = some 0) := by
+  refine ⟨fun m validate h => ?_, fun d h => ?_, fun r h => ?_⟩
+  · simp [handleUpSessionModReq, h, buildMatchedResponseHeader, peerSeidOf]
+  · simp [handleUpSessionDelReq, h, buildMatchedResponseHeader, peerSeidOf]
+  · simp [handleCpSessionReportReq, h, buildMatchedResponseHeader, peerSeidOf]
+
+/-- While the peer's SEID is not available (session establishment, unknown session, or no
+F-SEID received), the header still has the SEID field, with value 0. -/
+@[req "REQ-29244-7.2.2.4.1-021"]
+theorem unavailable_peer_seid_sent_as_zero (s : SessionProcState) :
+    (∀ (p : NodeId) (rules : List PfcpRule) (rts : Bool) (m : SessionEstReqMsg)
+      (s' : SessionProcState),
+      buildCpSessionEstReq s p rules rts = some (m, s') → m.header.seid = some 0) ∧
+    (∀ (m : SessionModReqMsg) (validate : PfcpRule → Bool),
+      (assocLookup s.sessions m.upFseid.seid).bind (·.remoteFseid) = none →
+      (handleUpSessionModReq s m validate).2.header.seid = some 0) ∧
+    (∀ d : SessionDelReqMsg,
+      (assocLookup s.sessions d.upFseid.seid).bind (·.remoteFseid) = none →
+      (handleUpSessionDelReq s d).2.header.seid = some 0) ∧
+    (∀ r : SessionReportReqMsg,
+      (assocLookup s.sessions r.cpFseid.seid).bind (·.remoteFseid) = none →
+      (handleCpSessionReportReq s r).2.header.seid = some 0) := by
+  refine ⟨fun p rules rts m s' h => ?_, fun m validate h => ?_, fun d h => ?_, fun r h => ?_⟩
+  · unfold buildCpSessionEstReq at h
+    split at h
+    · cases h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]
+  · have hz : peerSeidOf s m.upFseid.seid = 0 := by simp [peerSeidOf, h]
+    unfold handleUpSessionModReq
+    dsimp only
+    rw [hz]
+    split
+    · rfl
+    · split <;> rfl
+  · have hz : peerSeidOf s d.upFseid.seid = 0 := by simp [peerSeidOf, h]
+    unfold handleUpSessionDelReq
+    dsimp only
+    rw [hz]
+    split <;> rfl
+  · have hz : peerSeidOf s r.cpFseid.seid = 0 := by simp [peerSeidOf, h]
+    unfold handleCpSessionReportReq
+    dsimp only
+    rw [hz]
+    split <;> rfl
+
+/-- Every session related message the procedures send has the SEID field, so its S flag is 1. -/
+@[req "REQ-29244-7.2.2.4.1-006"]
+theorem session_messages_set_s_flag (s : SessionProcState) :
+    (∀ (p : NodeId) (rules : List PfcpRule) (rts : Bool) (m : SessionEstReqMsg)
+      (s' : SessionProcState),
+      buildCpSessionEstReq s p rules rts = some (m, s') → m.header.seid.isSome = true) ∧
+    (∀ (validate : PfcpRule → Bool) (m : SessionEstReqMsg),
+      (handleUpSessionEstReq s validate m).2.header.seid.isSome = true) ∧
+    (∀ (k : Seid) (ops : List RuleUpdateOp) (pdi : Bool) (q : List RuleId) (all : Bool)
+      (m : SessionModReqMsg) (s' : SessionProcState),
+      buildCpSessionModReq s k ops pdi q all = some (m, s') → m.header.seid.isSome = true) ∧
+    (∀ (m : SessionModReqMsg) (validate : PfcpRule → Bool),
+      (handleUpSessionModReq s m validate).2.header.seid.isSome = true) ∧
+    (∀ (k : Seid) (m : SessionDelReqMsg) (s' : SessionProcState),
+      buildCpSessionDelReq s k = some (m, s') → m.header.seid.isSome = true) ∧
+    (∀ d : SessionDelReqMsg, (handleUpSessionDelReq s d).2.header.seid.isSome = true) ∧
+    (∀ (k : Seid) (rep : SessionReportInfo) (psdbu : Bool) (m : SessionReportReqMsg)
+      (s' : SessionProcState),
+      buildUpSessionReportReq s k rep psdbu = some (m, s') → m.header.seid.isSome = true) ∧
+    (∀ r : SessionReportReqMsg, (handleCpSessionReportReq s r).2.header.seid.isSome = true) := by
+  refine ⟨fun p rules rts m s' h => ?_, fun validate m => ?_, fun k ops pdi q all m s' h => ?_,
+    fun m validate => ?_, fun k m s' h => ?_, fun d => ?_, fun k rep psdbu m s' h => ?_,
+    fun r => ?_⟩
+  · unfold buildCpSessionEstReq at h
+    split at h
+    · cases h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]
+      rfl
+  · unfold handleUpSessionEstReq
+    dsimp only
+    split
+    · rfl
+    · split <;> rfl
+  · unfold buildCpSessionModReq at h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  · unfold handleUpSessionModReq
+    dsimp only
+    split
+    · rfl
+    · split <;> rfl
+  · unfold buildCpSessionDelReq at h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  · unfold handleUpSessionDelReq
+    dsimp only
+    split <;> rfl
+  · unfold buildUpSessionReportReq at h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  · unfold handleCpSessionReportReq
+    dsimp only
+    split <;> rfl
+
+/-- With EPFAR supported by both functions, a Session Report Request with PSDBU makes the CP
+function consider the session deleted in the UP function: it builds no further request
+for it. -/
+@[req "REQ-29244-6.3.5.3-004"]
+theorem psdbu_report_ends_cp_requests (s : SessionProcState) (req : SessionReportReqMsg)
+    (ctx : SessionContext) (a : SessionAssocRecord)
+    (hs : assocLookup s.sessions req.cpFseid.seid = some ctx)
+    (ha : assocLookup s.associations ctx.peer = some a)
+    (he : mutualEpfar s a = true) (hp : req.psdbu = true)
+    (ops : List RuleUpdateOp) (pdi : Bool) (q : List RuleId) (all : Bool) :
+    buildCpSessionModReq (handleCpSessionReportReq s req).1 req.cpFseid.seid ops pdi q all
+        = none ∧
+      buildCpSessionDelReq (handleCpSessionReportReq s req).1 req.cpFseid.seid = none := by
+  have hl : assocLookup (handleCpSessionReportReq s req).1.sessions req.cpFseid.seid
+      = some { ctx with locallyDeletedInUp := true } := by
+    simp [handleCpSessionReportReq, hs, ha, he, hp, assocLookup_set_self]
+  constructor
+  · unfold buildCpSessionModReq
+    rw [hl]
+    simp
+  · unfold buildCpSessionDelReq
+    rw [hl]
+    simp
+
 /-- An accepted modification returns every queried usage report that is pending. -/
 @[req "REQ-29244-7.5.5.1-036"]
 theorem session_mod_returns_queried_usage (s : SessionProcState) (req : SessionModReqMsg)
@@ -2512,30 +2691,25 @@ theorem session_mod_returns_queried_usage (s : SessionProcState) (req : SessionM
   · simp only [List.mem_filter]; exact ⟨hu, hr _⟩
   · simp [PfcpSessCause.isSuccess] at hsuc
 
-/-- A refused UP Session Modification discards all the updates and keeps the existing
-session context untouched. -/
+/-- Whatever the rule checks, a rejected UP Session Modification of a known session discards
+all the updates, keeps the existing session context untouched and names the failing rule. -/
 @[req "REQ-29244-6.3.3.3-004" "REQ-29244-6.3.3.3-005" "REQ-29244-8.2.1-016"]
 theorem session_mod_rejected_keeps_context (s : SessionProcState) (req : SessionModReqMsg)
-    (ctx : SessionContext) (bad : RuleKey)
+    (validate : PfcpRule → Bool) (ctx : SessionContext)
     (hctx : assocLookup s.sessions req.upFseid.seid = some ctx)
-    (hres : admitOps (psuccWith s ctx.peer) ctx.rules req.ops [] = .refused bad) :
-    let (s', resp) := handleUpSessionModReq s req
-    s' = s ∧
-    resp.cause = .ruleError bad.2 ∧
-    resp.offendingRuleId = some bad := by
-  have hinv : (req.ops.filterMap fun op =>
-      match op with
-      | .create r => if (fun _ => true) r then none else some r.key
-      | _ => none) = [] := by
-    rw [List.filterMap_eq_nil_iff]
-    intro op _
-    cases op <;> rfl
-  unfold handleUpSessionModReq
-  dsimp only
-  rw [hctx]
-  dsimp only
-  rw [hinv, hres]
-  exact ⟨rfl, rfl, rfl⟩
+    (hacc : (handleUpSessionModReq s req validate).2.cause ≠ .requestAccepted)
+    (hpart : (handleUpSessionModReq s req validate).2.cause ≠ .requestPartiallyAccepted) :
+    (handleUpSessionModReq s req validate).1 = s ∧
+    ∃ bad : RuleKey, (handleUpSessionModReq s req validate).2.cause = .ruleError bad.2 ∧
+      (handleUpSessionModReq s req validate).2.offendingRuleId = some bad := by
+  unfold handleUpSessionModReq at hacc hpart ⊢
+  simp only [hctx] at hacc hpart ⊢
+  split at hacc
+  · exact absurd rfl hacc
+  · rename_i hr
+    simp [hr] at hpart
+  · rename_i k hk
+    exact ⟨rfl, k, rfl, rfl⟩
 
 /-- A Modification or Deletion Request for an F-SEID that the UP function does not hold is
 answered with "Session context not found". -/
@@ -2613,12 +2787,16 @@ theorem unmatched_response_discarded (s : SessionProcState) (ep : PfcpEndpoint)
 theorem bundling_requires_mutual_feature (msgs : List BundledMsgEntry) :
     canBundleMessages false msgs = false := rfl
 
-/-- A bundle containing a node related message (`seid = none`) is refused, wherever the
-message is in the bundle. -/
+/-- No packet is built from a bundle containing a node related message (`seid = none`),
+wherever the message is in the bundle. -/
 @[req "REQ-29244-6.5-007"]
-theorem no_node_msg_in_bundle (allowed : Bool) (msgs : List BundledMsgEntry)
+theorem no_node_msg_in_bundle (s : SessionProcState) (peer : NodeId)
+    (msgs : List BundledMsgEntry)
     (m : BundledMsgEntry) (hm : m ∈ msgs) (hnode : m.header.seid = none) :
-    canBundleMessages allowed msgs = false := by
+    buildBundledPacket s peer msgs = none := by
+  suffices h : ∀ allowed, canBundleMessages allowed msgs = false by
+    simp [buildBundledPacket, h]
+  intro allowed
   cases allowed
   · rfl
   cases msgs with
@@ -2632,11 +2810,15 @@ theorem no_node_msg_in_bundle (allowed : Bool) (msgs : List BundledMsgEntry)
     · simp [hnode] at h
     · simpa [hnode] using (h.2 m hr).1
 
-/-- A bundle holding messages for two different peer IP addresses is refused. -/
+/-- No packet is built from messages for two different peer IP addresses. -/
 @[req "REQ-29244-6.5-006"]
-theorem no_mixed_peer_in_bundle (allowed : Bool) (msgs : List BundledMsgEntry)
+theorem no_mixed_peer_in_bundle (s : SessionProcState) (peer : NodeId)
+    (msgs : List BundledMsgEntry)
     (m1 m2 : BundledMsgEntry) (h1 : m1 ∈ msgs) (h2 : m2 ∈ msgs)
-    (hne : m1.peerIp ≠ m2.peerIp) : canBundleMessages allowed msgs = false := by
+    (hne : m1.peerIp ≠ m2.peerIp) : buildBundledPacket s peer msgs = none := by
+  suffices h : ∀ allowed, canBundleMessages allowed msgs = false by
+    simp [buildBundledPacket, h]
+  intro allowed
   cases allowed
   · rfl
   cases msgs with
@@ -2716,7 +2898,6 @@ theorem handleCpSessionEstResp_accepted (s : SessionProcState) (seid : Seid)
   simp [handleCpSessionEstResp, hops, hctx, hc, hu, cpAcceptsCause, assocLookup_set_self]
 
 /-- A response that answers no pending request of the session changes nothing. -/
-@[req "REQ-29244-6.4-012"]
 theorem handleCpSessionEstResp_unsolicited (s : SessionProcState) (seid : Seid)
     (resp : SessionEstRespMsg)
     (hops : assocLookup s.pendingOps (seid, resp.header.sequence) = none) :

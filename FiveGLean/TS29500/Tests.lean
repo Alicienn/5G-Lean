@@ -173,16 +173,17 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard decideServerRejection { schemaNonCompliant := true } == .reject 400 (some "INVALID_MSG_FORMAT")
 #guard decideServerRejection { postEquivalentResourceExists := true } == .reject 303 none (needsLocation := true)
 
-#guard handleServerUnknownIes false true == .discardAndProcess
-#guard handleServerUnknownIes false false == .keepAndProcess
-#guard handleServerUnknownIes true true == .rejectSchemaViolation
+#guard handleServerUnknownIes false false true == .discardAndProcess
+#guard handleServerUnknownIes false false false == .keepAndProcess
+#guard handleServerUnknownIes true false true == .rejectSchemaViolation
+#guard handleServerUnknownIes false true true == .validateAgainstSchema
 
 #guard evalServerPatch ["a"] ["x"] false [.mergePatchJson, .jsonPatchJson] [.mergePatchJson] true ==
   { applied := ["a"]
     discarded := ["x"]
     retainedDocuments := [.mergePatchJson]
     ignoredDocuments := [.jsonPatchJson]
-    patchResult := some { discardedAttributes := ["x"], appliedAttributes := ["a"] } }
+    patchResult := some { report := [{ path := "/x" }] } }
 
 #guard evalServerPatch ["a"] ["x"] true [.mergePatchJson] [.mergePatchJson] false ==
   { applied := ["a", "x"]
@@ -223,8 +224,9 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard classifyClientAction { status := 409 } == .validateCorrectOrError
 #guard classifyClientAction { status := 503 } == .stopAndErrorHandle
 
-#guard handleClientUnknownIes true == .treatAsSuccess
-#guard handleClientUnknownIes false == .stopAndErrorHandle
+#guard handleClientUnknownIes true { status := 200 } == .treatAsSuccess
+#guard handleClientUnknownIes true { status := 400 } == .validateCorrectOrError
+#guard handleClientUnknownIes false { status := 200 } == .stopAndErrorHandle
 #guard checkClientResponse .get { status := 200 } false == [.clientMustStopOnSchemaError]
 
 #guard fallbackStatus none .client == 400
@@ -268,7 +270,7 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard decideServerPayloadError { contentTooLarge := true } == some (.reject 413 none)
 #guard decideServerSchemaOrDuplicate { postEquivalentResourceExists := true } ==
   some (.reject 303 none (needsLocation := true))
-#guard canSendNewOptionalIe true false && !canSendNewOptionalIe false false
+#guard canSendNewOptionalIe true false false && !canSendNewOptionalIe false false false
 #guard (checkServerStatusHeaders .get { status := 405 }) == [.missingAllowOn405]
 #guard (checkServerProblemDetails { status := 400 }) == [.missingProblemDetailsContentType 400]
 

@@ -500,7 +500,6 @@ theorem decodeHeaderWithLength_ignores_spare_octet (h : Header) (len : Nat) (res
 /-- Check header SEID usage for session-related and node-related messages.
 Node-related messages carry no SEID (S = 0); session-related messages always
 carry a SEID (S = 1), set to 0 when the peer's SEID is not available. -/
-@[req "REQ-29244-7.2.2.4.1-006" "REQ-29244-7.2.2.4.1-021"]
 def Header.validUsage (sessionRelated : Bool) (peerSeidAvailable : Bool) (h : Header) : Bool :=
   if sessionRelated then
     if peerSeidAvailable then h.seid.isSome else h.seid == some 0
@@ -511,13 +510,11 @@ theorem Header.validUsage_node_iff (avail : Bool) (h : Header) :
     h.validUsage false avail = true ↔ h.seid = none := by
   simp [Header.validUsage]
 
-@[req "REQ-29244-7.2.2.4.1-006"]
 theorem Header.validUsage_session_has_seid (avail : Bool) (h : Header)
     (hv : h.validUsage true avail = true) : h.seid.isSome = true := by
   unfold Header.validUsage at hv
   cases avail <;> cases hs : h.seid <;> simp [hs] at hv ⊢
 
-@[req "REQ-29244-7.2.2.4.1-021"]
 theorem Header.validUsage_session_unavailable_iff (h : Header) :
     h.validUsage true false = true ↔ h.seid = some 0 := by
   simp [Header.validUsage]
@@ -546,7 +543,6 @@ def validErrorResponse (kind : ErrorResponseKind) (respSeid : Nat) (cause : Resp
   | .protocolError true => true
   | .protocolError false => respSeid == 0 && cause != .sessionContextNotFound
 
-@[req "REQ-29244-7.2.2.4.2-003"]
 theorem validErrorResponse_unknownSession_seid_zero {seid : Nat} {c : ResponseCause}
     (h : validErrorResponse .unknownSession seid c = true) :
     seid = 0 ∧ c = .sessionContextNotFound := by
@@ -560,7 +556,6 @@ theorem validErrorResponse_protocolError_lookup (seid : Nat) (c : ResponseCause)
 
 /-- When rejecting a protocol-error request without looking up the peer's SEID,
 SEID = 0 is allowed provided the cause is not "Session context not found". -/
-@[req "REQ-29244-7.2.2.4.2-007"]
 theorem validErrorResponse_no_lookup_forbids_sessionNotFound {seid : Nat} {c : ResponseCause}
     (h : validErrorResponse (.protocolError false) seid c = true) :
     seid = 0 ∧ c ≠ .sessionContextNotFound := by
@@ -625,15 +620,35 @@ theorem decodeRawMessage_encode (m : RawMessage) (rest : List UInt8) (hw : m.wf)
 abbrev Bundle := List Header
 
 /-- The follow-on flag is true exactly on nonfinal elements of a nonempty bundle. -/
-@[req "REQ-29244-7.2.1A-003"]
 def Bundle.followOnValid : Bundle → Bool
   | [] => true
   | [h] => !h.followOn
   | h :: t => h.followOn && Bundle.followOnValid t
 
+/-- Set the FO flag of every message of a bundle except the last one, on which it is
+cleared. -/
+@[req "REQ-29244-7.2.1A-003"]
+def setFollowOn : List RawMessage → List RawMessage
+  | [] => []
+  | [m] => [{ m with header := { m.header with followOn := false } }]
+  | m :: rest => { m with header := { m.header with followOn := true } } :: setFollowOn rest
+
+/-- The flags set by `setFollowOn` are the ones the receiver requires. -/
+theorem followOnValid_setFollowOn (msgs : List RawMessage) :
+    Bundle.followOnValid ((setFollowOn msgs).map (·.header)) = true := by
+  induction msgs with
+  | nil => rfl
+  | cons m ms ih =>
+    cases ms with
+    | nil => rfl
+    | cons m2 ms2 =>
+      cases ms2 with
+      | nil => rfl
+      | cons _ _ => exact ih
+
 /-- Split a bundled UDP payload using each message's wire length field; FO must
 be set iff another message follows. -/
-@[req "REQ-29244-7.2.1A-001" "REQ-29244-7.2.1A-002" "REQ-29244-7.2.1A-003"]
+@[req "REQ-29244-7.2.1A-001" "REQ-29244-7.2.1A-002"]
 def splitBundle : List UInt8 → Option (List (List UInt8))
   | [] => some []
   | bs =>
@@ -816,7 +831,7 @@ inductive Presence where
   deriving DecidableEq, Repr
 
 /-- Sender-side presence check for an information element. -/
-@[req "REQ-29244-7.2.3.2-002" "REQ-29244-7.2.3.2-005" "REQ-29244-7.2.3.2-015"]
+@[req "REQ-29244-7.2.3.2-015"]
 def presenceIncluded (p : Presence) (conditionMet included : Bool) : Bool :=
   match p with
   | .mandatory => included
@@ -846,7 +861,7 @@ inductive PresenceOutcome where
 /-- Receiver-side presence check (clause 7.2.3.2). Missing mandatory IEs abort;
 missing conditional IEs abort only when the receiver has sufficient information
 to evaluate the condition; conditional-optional and optional IEs never abort. -/
-@[req "REQ-29244-7.2.3.2-003" "REQ-29244-7.2.3.2-011" "REQ-29244-7.2.3.2-012"]
+@[req "REQ-29244-7.2.3.2-011" "REQ-29244-7.2.3.2-012"]
 def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet included : Bool) :
     PresenceOutcome :=
   if included then .ok
@@ -1076,7 +1091,6 @@ theorem decodeIEs_encodeIEs (ies : List IE) (hw : ∀ ie ∈ ies, ie.wf) :
     simp [hih]
 
 /-- Encode the nested children of a grouped IE as concatenated TLV IEs. -/
-@[req "REQ-29244-7.2.3.3-001"]
 def groupedContent (children : List IE) : List UInt8 := encodeIEs children
 
 /-! ## Nested grouped information elements (clause 7.2.3.3) -/

@@ -243,10 +243,10 @@ def exConn : Http2Conn :=
 #guard decideRetry { method := .get, retriesDone := 3, maxRetries := 3 } == .doNotRetry
 #guard decideRetry { method := .get, retryInfoHeader := some .noRetries } == .doNotRetry
 
-#guard checkClientIdempotency .post false none (some "k1") [] == true
-#guard checkClientIdempotency .post false none (some "k1") ["k1"] == false
-#guard checkClientIdempotency .post true (some "k1") (some "k1") ["k1"] == true
-#guard checkClientIdempotency .post true (some "k1") (some "k2") ["k1"] == false
+#guard checkClientIdempotency true .post false none (some "k1") [] == true
+#guard checkClientIdempotency true .post false none (some "k1") ["k1"] == false
+#guard checkClientIdempotency true .post true (some "k1") (some "k1") ["k1"] == true
+#guard checkClientIdempotency true .post true (some "k1") (some "k2") ["k1"] == false
 #guard scpForwardIdempotencyKey exReqInfo true exReqInfo == true
 #guard serverLookupIdempotency [{ key := "k1", recordedAtSec := 100, responseStatus := 201 }] "k1" 150 60 ==
   some 201
@@ -286,6 +286,11 @@ example : formUrlEncodedReservedBytes.length = 15 := by decide
   [.nfServInstWithoutScope]
 #guard checkRequestInfoFlags [.retrans false, .redirect false] ==
   [.retransMustBeTrue, .redirectMustBeTrue]
+#guard requestInfoFlags true false == [.retrans true] && requestInfoFlags false false == []
+#guard checkRequestInfo (previousInstanceInfo .unreachable (some "i") none) == []
+#guard checkClientIdempotency false .post false none none [] &&
+  !checkClientIdempotency true .post false none none []
+#guard !otherAccessScopesDisjoint [] { tokens := [] }
 #guard checkRequestInfoCausesAndIds [.redirectionCause "c"] ==
   [.redirectionCauseWithout3xxRedirect]
 #guard checkConnPoolExchangeAndPing { peerHost := "nf.example", peerPort := 443, supportsReqRespExchange := false } ==

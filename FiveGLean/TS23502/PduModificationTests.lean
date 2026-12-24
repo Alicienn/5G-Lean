@@ -165,4 +165,26 @@ example (ctx : ModSessionContext) (flowChanges : List ModQosFlowChange)
 #guard modSmfAdjustCnPdb 20 (some 5) == 25
 #guard modSmfAdjustCnPdb 20 none == 20
 
+-- The PCF provisions the two rules only from AF information with different QoS parameters.
+#guard modPcfProvisionExpedited true none 1 2 1 2 == none
+#guard modPcfProvisionExpedited true (some { normal := { fiveQi := 9 }, expedited := { fiveQi := 9 } })
+  1 2 1 2 == none
+#guard (modPcfProvisionExpedited true
+  (some { normal := { fiveQi := 9 }, expedited := { fiveQi := 80 } }) 1 2 1 2).isSome
+
+-- Restricted again: the trigger is sent without the extended NAS-SM indication.
+#guard modAmfNasSmTimerTrigger ⟨true, false, true, true⟩ [5] ==
+  [{ pduSessionId := 5, includesExtendedTimerIndication := false }]
+#guard modAmfNasSmTimerTrigger ⟨true, true, false, true⟩ [5] ==
+  [{ pduSessionId := 5, includesExtendedTimerIndication := true }]
+
+-- The GEO Satellite ID is sent only when it needs to be updated.
+#guard modAmfGeoSatUpdate 1 true false true 7 == none
+#guard (modAmfGeoSatUpdate 1 true true true 7).isSome
+
+-- The SMF may update the UPF, with the rules of the new or modified flows only.
+#guard modSmfMayUpdateUpf false 1 [] == none
+#guard (modSmfMayUpdateUpf true 1 [{ qfi := 1, op := .delete }, { qfi := 2, op := .create }]).map
+  (fun r => r.rules.map (·.qfi)) == some [2]
+
 end FiveGLean.TS23502

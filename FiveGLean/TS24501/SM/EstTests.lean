@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS24501.SM.EpsTft
 import FiveGLean.TS24501.SM.EstProofs
 
 /-!
@@ -272,7 +273,7 @@ def stored0 : Stored := {}
 #guard (handle { c2 := true } newReq reqLit .ipv4 stored0
   { acc1 with serviceLevelAa := some [1] }).inds.contains (.serviceLevelAaContainer [1])
 -- combined modification request
-#guard (combine 85 [.deleteRule 1 83, .deleteEps 5 41]).2 == some 85
+#guard (combine 85 [.deleteRule 1 83, .deleteEps 5 41]).2.map (·.cause) == some 85
 #guard (combine 85 [.deleteRule 1 83]).2 == none
 #guard (combine 12 [.deleteRule 1 83, .deleteEps 5 41]).2 == none
 
@@ -308,8 +309,8 @@ def mbs2 : MbsRequest := ⟨.leave, .ssmIpv4 [10, 0, 0, 1] [232, 1, 1, 1]⟩
 #guard sessionType ⟨.new, true, .threeGpp⟩ { ipCapability := .v4Only } = some .ipv4
 #guard sessionType ⟨.new, true, .threeGpp⟩ { ipCapability := .unknown, emergencyIpPolicy := .ipv6 }
   = some .ipv4v6
-#guard t3587AfterSwitchOn 10 4 == some 6
-#guard t3587AfterSwitchOn 10 10 == none
+#guard t3587AfterSwitchOn true 10 4 == some 6
+#guard t3587AfterSwitchOn true 10 10 == none
 #guard sdrcInUse false (some [1]) (some [2]) == some [1]
 #guard sdrcInUse true (some [1]) (some [2]) == some [2]
 #guard (smfAccept view1 { hasGbrFlow := true } false false).isNone
@@ -327,5 +328,27 @@ def mbs2 : MbsRequest := ⟨.leave, .ssmIpv4 [10, 0, 0, 1] [232, 1, 1, 1]⟩
 #guard (releaseCandidates [⟨1, true⟩, ⟨2, false⟩]).map (·.id) == [2]
 #guard (releaseForExceptionData (·.head?) 1 [⟨1, false⟩]).map (·.id) == some 1
 #guard (releaseForExceptionData (·.head?) 2 [⟨1, false⟩]).isNone
+
+/-! ## TFT errors of a mapped EPS bearer context -/
+
+-- "Create new TFT" with one bidirectional filter on the protocol identifier
+#guard tftCheck {} [0x21, 0x31, 10, 2, 0x30, 17] == none
+-- "Delete existing TFT"
+#guard tftCheck {} [0x40] == some .semanticOperation
+-- empty packet filter list, and a list shorter than announced
+#guard tftCheck {} [0x20] == some .syntacticalOperation
+#guard tftCheck {} [0x22, 0x31, 10, 2, 0x30, 17] == some .syntacticalOperation
+-- only a downlink filter on a dedicated bearer
+#guard tftCheck { dedicated := true } [0x21, 0x11, 10, 2, 0x30, 17] == some .pfSemantic
+#guard tftCheck {} [0x21, 0x11, 10, 2, 0x30, 17] == none
+-- two filters with the same identifier
+#guard tftCheck {} [0x22, 0x31, 10, 2, 0x30, 17, 0x31, 11, 2, 0x30, 6] == some .pfDuplicateIds
+-- the precedence of a filter of the default bearer, or of another one
+#guard tftCheck { old := [(10, true)] } [0x21, 0x31, 10, 2, 0x30, 17] ==
+  some .pfDuplicatePrecedenceOldDefault
+#guard tftCheck { old := [(10, false)] } [0x21, 0x31, 10, 2, 0x30, 17] ==
+  some .pfDuplicatePrecedenceOldNonDefault
+-- reserved component type
+#guard tftCheck {} [0x21, 0x31, 10, 2, 0x99, 1] == some .pfOther
 
 end FiveGLean.TS24501.SM.Est.Tests

@@ -25,7 +25,6 @@ structure Chain where
   deriving DecidableEq, Repr
 
 /-- One step of Annex A.10: the next NH, NCC increased modulo 8. -/
-@[req "REQ-33501-6.9.2.3.2-008" "REQ-33501-6.9.2.3.2-009"]
 def Chain.next (kamf : Octets) (c : Chain) : Chain :=
   { key := nextHop kamf c.key, ncc := c.ncc + 1 }
 
@@ -70,7 +69,7 @@ def initialAsKeys (kamf : Octets) (ulCount : UInt32) : Octets × Octets :=
 
 /-- On the Initial Context Setup Request the gNB takes the K_gNB and sets the NCC to zero. -/
 @[req "REQ-33501-6.9.2.1.1-003"]
-def gnbOnInitialContextSetup (msg : InitialContextSetupKey) : Chain := initialChain msg.kgnb
+def gnbOnInitialContextSetup (msg : InitialContextSetupKey) : Chain := { key := msg.kgnb, ncc := 0 }
 
 /-- The UE's synchronisation: iterate Annex A.10 until the NCC matches the one in
 the Handover Command. -/
@@ -131,7 +130,7 @@ def ngRanFurtherAsKeys (kgnbKey : Octets) (nh : Option Octets) (target : TargetC
 /-- The source gNB uses an unused {NH, NCC} pair when it has one (vertical
 derivation), else the current K_gNB (horizontal). The result is what the target
 uses directly as K_gNB, with the NCC it was derived at. -/
-@[req "REQ-33501-6.9.2.3.2-001" "REQ-33501-6.9.2.3.2-002" "REQ-33501-6.9.2.3.2-003" "REQ-33501-6.9.2.3.1-004"]
+@[req "REQ-33501-6.9.2.3.2-001" "REQ-33501-6.9.2.3.2-002"]
 def sourceDerive (current : Chain) (unused : Option Chain) (t : TargetCell) : Chain :=
   let base := unused.getD current
   { key := kngStar base.key t, ncc := base.ncc }
@@ -184,7 +183,7 @@ theorem ueHandover_key_input (kamf : Octets) (current nh : Chain) (received : Fi
 
 /-- The KEY input at both ends: the source takes the fresh NH when it holds one, else its
 current key; the UE takes the NH when the NCC of the command moved on, else its current key. -/
-@[req "REQ-33501-A.11-002" "REQ-33501-A.12-002"]
+@[req "REQ-33501-A.11-002" "REQ-33501-A.12-002" "REQ-33501-6.9.2.3.1-004"]
 theorem handover_key_input (kamf : Octets) (current nh : Chain) (unused : Option Chain)
     (received : Fin 8) (t : TargetCell) :
     (sourceDerive current unused t).key = kngStar (unused.getD current).key t ∧
@@ -215,7 +214,7 @@ inductive HandoverKind where
   deriving DecidableEq, Repr
 
 /-- The gNB policy may retain K_gNB only at an intra-gNB-CU handover. -/
-@[req "REQ-33501-6.9.2.3.1-001" "REQ-33501-6.9.2.3.1-003"]
+@[req "REQ-33501-6.9.2.3.1-003"]
 def mayRetainKgnb (k : HandoverKind) (policyRetain : Bool) : Bool :=
   k == .intraGnbCu && policyRetain
 
@@ -228,6 +227,18 @@ intra-gNB-CU handover, says whether K_gNB is retained or changed. -/
 @[req "REQ-33501-6.9.2.3.1-002" "REQ-33501-6.9.2.3.1-005"]
 def gnbHoCommand (k : HandoverKind) (policyRetain : Bool) (derived : Chain) : HoCommandKeys :=
   ⟨derived.ncc, if mayRetainKgnb k policyRetain then .retain else .change⟩
+
+/-- The K_gNB policy of a gNB: it says at which intra-gNB-CU handovers, given by the source
+and the target cell, K_gNB can be retained. At all others a new K_gNB has to be derived. -/
+structure KgnbRetentionPolicy where
+  retains : (sourcePci targetPci : Octets) → Bool
+
+/-- The gNB decides by its policy whether an intra-gNB-CU handover retains K_gNB or derives a
+new one. -/
+@[req "REQ-33501-6.9.2.3.1-001"]
+def gnbDecidesKgnb (policy : KgnbRetentionPolicy) (sourcePci targetPci : Octets) :
+    KgnbInstruction :=
+  if policy.retains sourcePci targetPci then .retain else .change
 
 /-- The key the gNB uses after the handover it commanded. -/
 def gnbKeyAfter (cmd : HoCommandKeys) (current derived : Chain) : Chain :=
@@ -265,24 +276,64 @@ theorem ue_same_for_all_handovers (kamf : Octets) (current nh : Chain) (cmd : Ho
   · intro h
     simp [ueOnHoCommand, h]
 
-/-- After an intra-gNB-CU handover that changes the key to `derived`, the gNB and the UE both
-hold `derived`. -/
-def AfterIntraCuChange (kamf : Octets) (current nh derived : Chain) (t : TargetCell) : Prop :=
-  gnbKeyAfter (gnbHoCommand .intraGnbCu false derived) current derived = derived ∧
-    ueOnHoCommand .intraGnbCu kamf current nh (gnbHoCommand .intraGnbCu false derived) t = derived
-
-/-- After an intra-gNB-CU handover that changes the key, the gNB and the UE both use the
-derived K_NG-RAN* as K_gNB, with a horizontal derivation from the current K_gNB and with a
-vertical one from an unused NH. -/
+/-- After an intra-gNB-CU handover that changes the key to the derived K_NG-RAN*, the gNB and
+the UE both use it as their K_gNB, with a horizontal derivation from the current K_gNB and with
+a vertical one from an unused NH. -/
 @[req "REQ-33501-6.9.2.3.1-006"]
 theorem gnb_and_ue_use_kng_ran (kamf : Octets) (current nh : Chain) (d : Nat) (hd : d < 8)
     (t : TargetCell) (hf : (nh.advance kamf d).ncc ≠ current.ncc) :
-    AfterIntraCuChange kamf current nh (sourceDerive current none t) t ∧
-      AfterIntraCuChange kamf current nh
-        (sourceDerive current (some (nh.advance kamf d)) t) t :=
+    let horizontal := sourceDerive current none t
+    let vertical := sourceDerive current (some (nh.advance kamf d)) t
+    let change := fun derived => gnbHoCommand .intraGnbCu false derived
+    (gnbKeyAfter (change horizontal) current horizontal = horizontal ∧
+        ueOnHoCommand .intraGnbCu kamf current nh (change horizontal) t = horizontal) ∧
+      (gnbKeyAfter (change vertical) current vertical = vertical ∧
+        ueOnHoCommand .intraGnbCu kamf current nh (change vertical) t = vertical) :=
   ⟨⟨rfl, horizontal_agree kamf current nh t⟩, ⟨rfl, vertical_agree kamf current nh d hd t hf⟩⟩
 
 /-! ## Path switch (clause 6.9.2.3.2) -/
+
+/-- What the AMF keeps for the handover keys: the K_AMF of the currently active 5G NAS security
+context and the {NH, NCC} pair it computed last. `asOutOfSync` is set when the AMF has activated
+a new 5G NAS security context whose K_AMF the current AS security context is not based on, and no
+UE Context Modification has succeeded since; it holds the uplink NAS COUNT of the most recent NAS
+Security Mode Complete. -/
+structure AmfHandoverKeys where
+  activeNasKamf : Octets
+  kept : Chain
+  asOutOfSync : Option UInt32
+
+/-- The NGAP PATH SWITCH REQUEST ACKNOWLEDGE with the {NH, NCC} pair for the target gNB and the
+New Security Context Indicator. -/
+structure PathSwitchRequestAcknowledge where
+  nhNcc : Chain
+  nsci : Bool
+  deriving DecidableEq, Repr
+
+/-- On an NGAP PATH SWITCH REQUEST the AMF increases its locally kept NCC by one, computes a
+fresh NH from its stored NH (Annex A.10) with the K_AMF of the currently active 5G NAS security
+context, and sends the new pair to the target gNB in the acknowledge. When the AS is not yet
+based on that K_AMF, the pair is instead a new initial K_gNB with NCC 0, sent with the NSCI. -/
+@[req "REQ-33501-6.9.2.3.2-008" "REQ-33501-6.9.2.3.2-009" "REQ-33501-6.9.2.3.2-010"]
+def amfOnPathSwitchRequest (amf : AmfHandoverKeys) :
+    AmfHandoverKeys × PathSwitchRequestAcknowledge :=
+  match amf.asOutOfSync with
+  | some smcComplete =>
+    let fresh : Chain := { key := kgnb amf.activeNasKamf smcComplete .threeGpp, ncc := 0 }
+    ({ amf with kept := fresh, asOutOfSync := none }, { nhNcc := fresh, nsci := true })
+  | none =>
+    let fresh : Chain := { key := nextHop amf.activeNasKamf amf.kept.key, ncc := amf.kept.ncc + 1 }
+    ({ amf with kept := fresh }, { nhNcc := fresh, nsci := false })
+
+/-- With a new K_AMF that the AS is not based on yet, the acknowledge carries as its {NH, NCC}
+pair a new initial K_gNB from that K_AMF with NCC 0, and in addition the NSCI. -/
+@[req "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-014" "REQ-33501-6.9.2.3.2-015"]
+theorem acknowledge_after_new_kamf (amf : AmfHandoverKeys) (smcComplete : UInt32)
+    (h : amf.asOutOfSync = some smcComplete) :
+    (amfOnPathSwitchRequest amf).2 =
+      { nhNcc := { key := kgnb amf.activeNasKamf smcComplete .threeGpp, ncc := 0 },
+        nsci := true } := by
+  simp [amfOnPathSwitchRequest, h]
 
 /-- The AMF's answer: the next {NH, NCC}; with a new K_AMF not yet used by the AS,
 the new initial K_gNB at NCC 0 and the New Security Context Indicator. -/
@@ -291,7 +342,6 @@ structure PathSwitchKeys where
   nsci : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.2.3.2-010" "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-014"]
 def amfPathSwitchKeys (kamf : Octets) (c : Chain) (newKamf : Option (Octets × UInt32)) :
     PathSwitchKeys :=
   match newKamf with
@@ -344,7 +394,6 @@ theorem amf_sends_nh_with_ncc (kamf : Octets) (c : Chain) :
   rfl
 
 /-- With a new K_AMF the pair of the acknowledge is the new initial K_gNB with NCC 0. -/
-@[req "REQ-33501-6.9.2.3.2-015"]
 theorem nsci_pair_is_initial (kamf : Octets) (c : Chain) (k : Octets) (n : UInt32) :
     (amfPathSwitchKeys kamf c (some (k, n))).pair = initialChain (kgnb k n .threeGpp) := rfl
 

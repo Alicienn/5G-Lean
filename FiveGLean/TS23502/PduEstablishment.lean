@@ -687,13 +687,23 @@ inductive PduEstHNrfOutcome where
   deriving DecidableEq, Repr
 
 /-- hNRF resolves H-SMF candidates directly if cached, else delegates to another HPLMN NRF. -/
-@[req "REQ-23502-4.3.2.2.3.3-005" "REQ-23502-4.3.2.2.3.3-009"]
+@[req "REQ-23502-4.3.2.2.3.3-005"]
 def pduEstHNrfResolve (directProfiles : List PduEstNfId) (delegateNrf : Option PduEstNfId)
     (delegatedProfiles : List PduEstNfId) (nsiId : Option PduEstNsiId) : PduEstHNrfOutcome :=
   if !directProfiles.isEmpty then .direct directProfiles nsiId
   else match delegateNrf with
     | some other => .delegated other delegatedProfiles nsiId
     | none => .direct [] nsiId
+
+/-- Depending on the information that it has and on its configuration, the hNRF either executes the
+steps in 3(A), answering with the profiles that it holds, or those in 3(B), querying another NRF
+(`delegates`) on behalf of the AMF. -/
+@[req "REQ-23502-4.3.2.2.3.3-009"]
+def pduEstHNrfExecute (delegates : Option PduEstNfId) (heldProfiles delegatedProfiles : List PduEstNfId)
+    (nsiId : Option PduEstNsiId) : PduEstHNrfOutcome :=
+  match delegates with
+  | some other => .delegated other delegatedProfiles nsiId
+  | none => .direct heldProfiles nsiId
 
 /-- The vNRF forwards the AMF's discovery request to the hNRF and gives the AMF the hNRF's
 answer (H-SMF profiles and possibly an NSI ID). -/
@@ -702,9 +712,26 @@ def pduEstHrSmfDiscoveryViaVnrf (hNrf : PduEstNfDiscoveryReq → PduEstHNrfOutco
     (targetHNrf : PduEstNfId) (req : PduEstNfDiscoveryReq) : PduEstHNrfOutcome :=
   hNrf (pduEstHrVnrfForward targetHNrf req)
 
+/-- A PDU Session of the UE and the SMF that the AMF selected for it. -/
+structure PduEstSessionSmf where
+  pduId : PduEstPduId
+  dnn : PduEstDnn
+  snssai : PduEstSNssai
+  smf : PduEstNfId
+  deriving DecidableEq, Repr
+
+/-- A UE may establish a further PDU Session with the same DNN and S-NSSAI as an existing one, and
+for it the AMF may select the same SMF or a different one among the candidates. Only a PDU Session
+ID already in use is refused. -/
+@[req "REQ-23502-4.3.2.2.4-001"]
+def pduEstAmfAddSession (sessions : List PduEstSessionSmf) (session : PduEstSessionSmf)
+    (candidates : List PduEstNfId) : Option (List PduEstSessionSmf) :=
+  if candidates.contains session.smf && !sessions.any (·.pduId == session.pduId) then
+    some (session :: sessions)
+  else none
+
 /-- Select an SMF for a PDU session, honoring the same-SMF flag when multiple PDU sessions
 target the same DNN and S-NSSAI (clause 4.3.2.2.4). -/
-@[req "REQ-23502-4.3.2.2.4-001"]
 def pduEstSelectSmf (sameSmfRequired : Bool) (existingForSliceDnn : Option PduEstNfId)
     (candidates : List PduEstNfId) : Option PduEstNfId :=
   if sameSmfRequired then
@@ -1180,12 +1207,17 @@ def pduEstUdmMayStoreInUdr (stores : Bool) (udrData : List PduEstUdmReg)
     (entry : PduEstUdmReg) : List PduEstUdmReg :=
   if stores then pduEstUdmStoreInUdr udrData entry else udrData
 
-/-- After a deregistration the UDM removes the PDU Session from the UE context in SMF data of
-the UDR (`Nudr_DM_Update`). -/
-@[req "REQ-23502-4.3.2.2.2-022"]
+/-- The UE context in SMF data of the UDR without the PDU Session that was deregistered. -/
 def pduEstUdmRemoveFromUdr (udrData : List PduEstUdmReg) (supi : PduEstSupi) (dnn : PduEstDnn)
     (pduId : PduEstPduId) : List PduEstUdmReg :=
   udrData.filter (fun e => !(e.supi == supi && e.dnn == dnn && e.pduId == pduId))
+
+/-- After a deregistration the UDM may update (`updates`) the corresponding UE context in SMF data
+of the UDR by `Nudr_DM_Update`. -/
+@[req "REQ-23502-4.3.2.2.2-022"]
+def pduEstUdmMayRemoveFromUdr (updates : Bool) (udrData : List PduEstUdmReg)
+    (supi : PduEstSupi) (dnn : PduEstDnn) (pduId : PduEstPduId) : List PduEstUdmReg :=
+  if updates then pduEstUdmRemoveFromUdr udrData supi dnn pduId else udrData
 
 /-- UDM handles `Nudm_SDM_Unsubscribe` and optionally `Nudr_DM_Unsubscribe` on failure (step 21). -/
 def pduEstUdmUnsubscribe (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
@@ -2329,22 +2361,35 @@ structure PduEstHrAmfToVsmf where
   fallbackFromLbo : Bool := false
   deriving DecidableEq, Repr
 
-/-- The AMF selects an H-SMF from the discovery result of the NRF and keeps the others as
-alternative H-SMFs. -/
+/-- The H-SMF that the AMF selected from the discovery result of the NRF, and the alternative H-SMFs
+that the NRF also returned. -/
+structure PduEstHrHSmfChoice where
+  selected : PduEstNfId
+  alternativeHSmfs : List PduEstNfId
+  deriving DecidableEq, Repr
+
+/-- Besides the H-SMF that it selects, the AMF may also receive alternative H-SMFs from the NRF. -/
 @[req "REQ-23502-4.3.2.2.2-002"]
-def pduEstHrHSmfSelection (nrfHSmfs : List PduEstNfId) :
-    Option (PduEstNfId × List PduEstNfId) :=
+def pduEstHrHSmfSelection (nrfHSmfs : List PduEstNfId) : Option PduEstHrHSmfChoice :=
   match nrfHSmfs with
   | [] => none
-  | h :: alternatives => some (h, alternatives)
+  | h :: alternatives => some { selected := h, alternativeHSmfs := alternatives }
+
+/-- How the AMF goes on after the V-SMF refused local breakout. -/
+structure PduEstHrLboFallback where
+  roamMode : PduEstRoamMode
+  vSmf : PduEstNfId
+  deriving DecidableEq, Repr
 
 /-- Local breakout: when the V-SMF answers that it cannot process part of the N1 SM
-information, the AMF continues with home routed roaming and may select another V-SMF. -/
+information, the AMF continues with home routed roaming and may select (`selectsOther`) a V-SMF
+different from the one selected earlier. -/
 @[req "REQ-23502-4.3.2.2.2-003"]
-def pduEstHrAmfAfterLboRefusal (cannotProcessN1 : Bool) (earlier : PduEstNfId)
-    (vplmnSmfs : List PduEstNfId) : Option (PduEstRoamMode × PduEstNfId) :=
+def pduEstHrAmfAfterLboRefusal (cannotProcessN1 selectsOther : Bool) (earlier : PduEstNfId)
+    (vplmnSmfs : List PduEstNfId) : Option PduEstHrLboFallback :=
   if cannotProcessN1 then
-    some (.homeRouted, (vplmnSmfs.find? (fun s => s != earlier)).getD earlier)
+    let other := (vplmnSmfs.find? (fun s => s != earlier)).getD earlier
+    some { roamMode := .homeRouted, vSmf := if selectsOther then other else earlier }
   else none
 
 /-- H-PCF identity that the V-SMF passes to the H-SMF in step 6. -/
@@ -2450,14 +2495,31 @@ structure PduEstVupfRule where
   deriving DecidableEq, Repr
 
 /-- N4 rule of the V-SMF that forwards uplink traffic to the H-UPF. -/
-@[req "REQ-23502-4.3.2.2.2-018"]
 def pduEstHrVupfUlRule (pduId : PduEstPduId) (hUpfTunnel : PduEstTunnelInfo) : PduEstVupfRule :=
   { pduId := pduId, uplinkToHUpf := some hUpfTunnel }
 
 /-- N4 rule of the V-SMF that forwards downlink traffic to the AN. -/
-@[req "REQ-23502-4.3.2.2.2-020"]
 def pduEstHrVupfDlRule (pduId : PduEstPduId) (anTunnel : PduEstTunnelInfo) : PduEstVupfRule :=
   { pduId := pduId, downlinkToAn := some anTunnel }
+
+/-- N4 rules that the V-SMF provides to the V-UPF in an N4 Session Modification. -/
+structure PduEstVsmfN4Rules where
+  rules : List PduEstVupfRule
+  deriving DecidableEq, Repr
+
+/-- The V-SMF may provide (`provides`) N4 rules to the V-UPF for this PDU Session, including rules
+to forward uplink traffic to the H-UPF. -/
+@[req "REQ-23502-4.3.2.2.2-018"]
+def pduEstHrVsmfProvideUlRules (provides : Bool) (pduId : PduEstPduId)
+    (hUpfTunnel : PduEstTunnelInfo) : Option PduEstVsmfN4Rules :=
+  if provides then some { rules := [pduEstHrVupfUlRule pduId hUpfTunnel] } else none
+
+/-- The V-SMF may provide (`provides`) N4 rules to the V-UPF for this PDU Session, including rules
+to forward downlink traffic to the AN. -/
+@[req "REQ-23502-4.3.2.2.2-020"]
+def pduEstHrVsmfProvideDlRules (provides : Bool) (pduId : PduEstPduId)
+    (anTunnel : PduEstTunnelInfo) : Option PduEstVsmfN4Rules :=
+  if provides then some { rules := [pduEstHrVupfDlRule pduId anTunnel] } else none
 
 /-- V-SMF response after applying VPLMN SLA, always-on policy, and V-UPF forwarding rules
 (clause 4.3.2.2.2 steps 13a-19b). -/

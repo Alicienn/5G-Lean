@@ -331,7 +331,6 @@ theorem supi_returned_for_suci (b : Bool) (p : AusfPending) (res k : Octets) (s 
   · simp at h
 
 /-- With a SUCI, the SUPI is released only once the authentication is confirmed. -/
-@[req "REQ-33501-5.8.2-008"]
 theorem supi_released_only_on_success (b : Bool) (p : AusfPending) (res k x : Octets)
     (h : ausfConfirm b p res = .success k (some x)) :
     res = p.xresStar ∧ p.fromSuci = true ∧ x = p.supi := by

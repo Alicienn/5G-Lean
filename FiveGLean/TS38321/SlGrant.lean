@@ -57,11 +57,19 @@ inductive SlPdcchContent where
 
 /-- Actions of the MAC entity on a received sidelink grant. -/
 inductive SlGrantAction where
-  /-- Determine PSCCH / PSSCH duration(s) and SL-PRS occasion(s) for one or more
-  retransmissions of a single MAC PDU of the corresponding Sidelink process. -/
-  | useForRetransmissions
-  /-- Determine them for the initial transmission and the retransmission(s). -/
-  | useForInitialAndRetx
+  /-- Use the received grant to determine PSCCH / PSSCH duration(s) and SL-PRS occasion(s), if
+  available, for one or more retransmissions of a single MAC PDU of the corresponding Sidelink
+  process. -/
+  | determinePscchPsschSlPrsForRetransmissionsOfSingleMacPdu (sidelinkProcess : Nat)
+  /-- Determine them for the initial transmission and, if available, the retransmission(s). -/
+  | determinePscchPsschSlPrsForInitialAndRetxOfSingleMacPdu (sidelinkProcess : Nat)
+  /-- Use the received grant on a Dedicated SL-PRS resource pool to determine the PSCCH
+  duration(s) and the SL-PRS occasion(s) for the initial transmission and the retransmission(s)
+  of SL-PRS. -/
+  | determinePscchAndSlPrsOccasionsForInitialAndRetx
+  /-- Initialise or re-initialise the configured grant of a Dedicated SL-PRS resource pool to
+  determine the PSCCH duration(s) and the SL-PRS occasion. -/
+  | initialiseConfiguredToDeterminePscchAndSlPrsOccasions
   | storeConfigured
   | triggerConfirmation
   /-- Initialise or re-initialise the configured grant (sets of PSCCH / PSSCH
@@ -74,10 +82,17 @@ inductive SlGrantAction where
 NDI = 1 is considered a dynamic grant, so it is handled as a grant for the SL-RNTI
 (`slEffectiveRnti`). -/
 @[req "REQ-38321-5.22.1.1-005" "REQ-38321-5.22.1.1-006"]
-def slGrantOnPdcchShared : SlRnti → SlPdcchContent → List SlGrantAction
-  | .slRnti, .notToggled => [.useForRetransmissions]
-  | .slRnti, _ => [.useForInitialAndRetx]
-  | .slCsRnti, .cgRetransmission => [.useForRetransmissions]
+def slGrantOnPdcchShared (mode1OrScheme1WithPdcchForSharedSlPrsPool : Bool)
+    (correspondingSidelinkProcess : Nat) (rnti : SlRnti) (content : SlPdcchContent) :
+    List SlGrantAction :=
+  if !mode1OrScheme1WithPdcchForSharedSlPrsPool then [] else
+  match rnti, content with
+  | .slRnti, .notToggled =>
+    [.determinePscchPsschSlPrsForRetransmissionsOfSingleMacPdu correspondingSidelinkProcess]
+  | .slRnti, _ =>
+    [.determinePscchPsschSlPrsForInitialAndRetxOfSingleMacPdu correspondingSidelinkProcess]
+  | .slCsRnti, .cgRetransmission =>
+    [.determinePscchPsschSlPrsForRetransmissionsOfSingleMacPdu correspondingSidelinkProcess]
   | .slCsRnti, .cgDeactivation => [.triggerConfirmation]
   | .slCsRnti, .cgActivation => [.triggerConfirmation, .storeConfigured, .initialiseConfigured]
   | .slCsRnti, _ => []
@@ -94,17 +109,22 @@ Dedicated SL-PRS resource pool (SL-PRS-RNTI: dynamic grant; SL-PRS-CS-RNTI: conf
 grant Type 2). -/
 @[req "REQ-38321-5.22.1.1-008" "REQ-38321-5.22.1.1-009" "REQ-38321-5.22.1.1-010"
   "REQ-38321-5.22.1.1-011" "REQ-38321-5.22.1.1-012"]
-def slGrantOnPdcchDedicated : SlRnti → SlPdcchContent → List SlGrantAction
-  | .slPrsRnti, _ => [.useForInitialAndRetx]
-  | .slPrsCsRnti, .cgActivation => [.storeConfigured, .triggerConfirmation, .initialiseConfigured]
+def slGrantOnPdcchDedicated (scheme1WithPdcchForDedicatedSlPrsPool : Bool) (rnti : SlRnti)
+    (content : SlPdcchContent) : List SlGrantAction :=
+  if !scheme1WithPdcchForDedicatedSlPrsPool then [] else
+  match rnti, content with
+  | .slPrsRnti, _ => [.determinePscchAndSlPrsOccasionsForInitialAndRetx]
+  | .slPrsCsRnti, .cgActivation =>
+    [.storeConfigured, .triggerConfirmation, .initialiseConfiguredToDeterminePscchAndSlPrsOccasions]
   | .slPrsCsRnti, .cgDeactivation => [.triggerConfirmation]
   | _, _ => []
 
 /-- The activation of a configured sidelink grant stores it, triggers the
 confirmation and initialises it. -/
 theorem slActivation_actions :
-    slGrantOnPdcchDedicated .slPrsCsRnti .cgActivation =
-      [.storeConfigured, .triggerConfirmation, .initialiseConfigured] := rfl
+    slGrantOnPdcchDedicated true .slPrsCsRnti .cgActivation =
+      [.storeConfigured, .triggerConfirmation,
+       .initialiseConfiguredToDeterminePscchAndSlPrsOccasions] := rfl
 
 /-- A dynamic grant for retransmissions of a MAC PDU which has been positively
 acknowledged loses the PSCCH / PSSCH durations of those retransmissions. -/
@@ -326,27 +346,36 @@ theorem slPickRange_mem (lo hi r : Nat) (h : lo ≤ hi) :
   have := Nat.mod_lt r (show 0 < hi - lo + 1 by omega)
   omega
 
+/-- The setting of the resource reservation interval or period (ms). -/
+inductive SlReservationSetting where
+  | setResourceReservationInterval (ms : Nat)
+  | setResourceReservationPeriod (value : Nat)
+  deriving Repr, DecidableEq
+
 /-- Resource reservation interval of a MCS selection for the PSSCH duration (mode 2): 0 ms
 when the MAC entity decides not to use the selected grant for the next PSSCH
 duration of an initial transmission, the selected value otherwise; mode 1: 0 ms. -/
 @[req "REQ-38321-5.22.1.1-144" "REQ-38321-5.22.1.1-146" "REQ-38321-5.22.1.1-147"]
-def slReservationInterval (mode : SlMode) (useNext : Bool) (selected : Nat) : Nat :=
+def slReservationInterval (mode : SlMode) (useNext : Bool) (selected : Nat) :
+    SlReservationSetting :=
   match mode with
-  | .mode1 => 0
-  | .mode2 => if useNext then selected else 0
+  | .mode1 => .setResourceReservationInterval 0
+  | .mode2 => .setResourceReservationInterval (if useNext then selected else 0)
 
 /-- A MCS table allowed in the pool of the grant, and a MCS inside the configured range
 (an oracle value is clamped into it). -/
 @[req "REQ-38321-5.22.1.1-016"]
-def slSelectMcs (tables : List Nat) (rt : Nat) (lo hi rm : Nat) : Option (Nat × Nat) :=
-  (slPickList tables rt).map fun t => (t, slPickRange lo hi rm)
+def slSelectMcs (mcsTablesAllowedInPoolOfSidelinkGrant : List Nat) (rt : Nat) (lo hi rm : Nat) :
+    Option (Nat × Nat) :=
+  (slPickList mcsTablesAllowedInPoolOfSidelinkGrant rt).map fun t => (t, slPickRange lo hi rm)
 
 /-- Resource reservation period of a PSCCH duration on a Dedicated SL-PRS resource pool:
 0 without multiple SL-PRS transmissions in scheme 2 and for scheme 1, the selected
 value for multiple SL-PRS transmissions in scheme 2. -/
 @[req "REQ-38321-5.22.1.1-018" "REQ-38321-5.22.1.1-019"]
-def slPrsReservationPeriod (scheme1 multiPrsScheme2 : Bool) (selected : Nat) : Nat :=
-  if scheme1 || !multiPrsScheme2 then 0 else selected
+def slPrsReservationPeriod (scheme1 multiPrsScheme2 : Bool) (selected : Nat) :
+    SlReservationSetting :=
+  .setResourceReservationPeriod (if scheme1 || !multiPrsScheme2 then 0 else selected)
 
 /-- HARQ Process ID of a configured sidelink grant not on a Dedicated SL-PRS resource
 pool: `[floor(CURRENT_slot / PeriodicitySL)] modulo sl-NrOfHARQ-Processes +
@@ -373,20 +402,22 @@ def slCgFirstOpportunity (activated firstInPeriod : Bool) : Bool := activated &&
 pool. -/
 inductive SlCgPrsAction where
   /-- Set the SL-PRS Process ID of this and the subsequent occasions of the period. -/
-  | setPrsProcessId (pid : Nat)
+  | setPrsProcessIdOfThisAndSubsequentOccasionsInPeriod (pid : Nat)
   /-- This SL-PRS transmission occasion is used for initial transmission. -/
   | initialTransmission
   /-- Process the sidelink grant according to clause 5.22.1.3.4 with the SL-PRS transmission
   information. -/
-  | processGrant
+  | processGrantWithSlPrsTransmissionInformation
   deriving Repr, DecidableEq
 
 /-- At the first PSCCH opportunity of the `sl-PRS-PeriodCG` of an activated grant the process id
 is set and the occasion is an initial transmission; the grant is then processed. -/
 @[req "REQ-38321-5.22.1.1-020" "REQ-38321-5.22.1.1-021" "REQ-38321-5.22.1.1-022"]
-def slCgPrsOccasionActions (activated firstInPeriod : Bool) (pid : Nat) : List SlCgPrsAction :=
+def slCgPrsOccasionActions (activated firstInPeriod : Bool)
+    (pidAssociatedWithThisPscchDuration : Nat) : List SlCgPrsAction :=
   (if slCgFirstOpportunity activated firstInPeriod then
-    [.setPrsProcessId pid, .initialTransmission] else []) ++ [.processGrant]
+    [.setPrsProcessIdOfThisAndSubsequentOccasionsInPeriod pidAssociatedWithThisPscchDuration,
+     .initialTransmission] else []) ++ [.processGrantWithSlPrsTransmissionInformation]
 
 /-! ## TX resource (re-)selection check (5.22.1.2) -/
 

@@ -822,3 +822,7 @@ withdrawn	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.6.2.2-001	FiveGLean.TS2924
 withdrawn	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.3.3.2.1-009	FiveGLean.TS29244.recvLci_accepts_reset	2026-12-24	second pass: the reset is a free flag that no receiver step computes on roll-over
 withdrawn	29244-6491cc0d-e6ba7c.a.k.f.c	REQ-29244-6.2.4.3.2.1-011	FiveGLean.TS29244.recvOci_accepts_reset	2026-12-24	second pass: the reset is a free flag that no receiver step computes on roll-over
 withdrawn	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.4.4.1-001	FiveGLean.TS29244.throttleBatch	2026-12-24	second pass: the reduction metric was a free input
+withdrawn	29244-6491cc0d-906985.a.k.f.c	REQ-29244-6.2.5.3-008	FiveGLean.TS29244.handlePfdRequest_valid_accepted	2026-12-24	second pass: the theorem requires a non-empty request; the sentence also covers the successful deletion of all PFDs for an empty one
+withdrawn	29244-6491cc0d-906985.a.k.f.c	REQ-29244-6.5-006	FiveGLean.TS29244.no_mixed_peer_in_bundle	2026-12-24	second pass: property of a predicate that no sending operation calls
+withdrawn	29244-6491cc0d-906985.a.k.f.c	REQ-29244-6.5-007	FiveGLean.TS29244.no_node_msg_in_bundle	2026-12-24	second pass: property of a predicate that no sending operation calls
+withdrawn	29244-6491cc0d-86a612.a.k.f.c	REQ-29244-6.2.4.5.1-001	FiveGLean.TS29244.throttleBatch_priority_exempt_when_room	2026-12-24	second pass: the theorem only covers the case where non-priority requests suffice, nothing states that priority requests are throttled last

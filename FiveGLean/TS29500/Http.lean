@@ -479,6 +479,16 @@ inductive RequestRole where
   | scpToNrf
   deriving DecidableEq, Repr
 
+/-- The `NFType` values of TS 29.510 Table 6.1.6.3.3-1 (Rel-19). -/
+def nfTypeValues : List String :=
+  ["NRF", "UDM", "AMF", "SMF", "AUSF", "NEF", "PCF", "SMSF", "NSSF", "UDR", "LMF", "GMLC",
+   "5G_EIR", "SEPP", "UPF", "N3IWF", "AF", "UDSF", "BSF", "CHF", "NWDAF", "PCSCF", "CBCF",
+   "UCMF", "HSS", "SOR_AF", "SPAF", "MME", "SCSAS", "SCEF", "SCP", "NSSAAF", "ICSCF", "SCSCF",
+   "DRA", "IMS_AS", "AANF", "5G_DDNMF", "NSACF", "MFAF", "EASDF", "DCCF", "MB_SMF", "TSCTSF",
+   "ADRF", "GBA_BSF", "CEF", "MB_UPF", "NSWOF", "PKMF", "MNPF", "SMS_GMSC", "SMS_IWMSC",
+   "MBSF", "MBSTF", "PANF", "IP_SM_GW", "SMS_ROUTER", "DCSF", "MRF", "MRFP", "MF", "SLPKMF",
+   "RH", "EIF", "AIOTF", "ADM"]
+
 /-- Context for validating an HTTP/2 request. -/
 structure RequestContext where
   /-- Sender or relay role. -/
@@ -488,9 +498,7 @@ structure RequestContext where
   /-- Whether the request carries a representation body. -/
   hasBody : Bool := false
   /-- Allowed NF type enumerations (from TS 29.510) for `User-Agent` validation. -/
-  allowedNfTypes : List String :=
-    ["NRF", "UDM", "AMF", "SMF", "AUSF", "NEF", "PCF", "SMSF", "NSSF", "UDR",
-     "LMF", "GMLC", "5G_EIR", "SEPP", "UPF", "N3IWF", "AF", "UDSF", "BSF", "CHF"]
+  allowedNfTypes : List String := nfTypeValues
   deriving DecidableEq, Repr
 
 /-- Context for validating an HTTP/2 response. -/
@@ -504,9 +512,7 @@ structure ResponseContext where
   /-- Whether the response carries a representation body. -/
   hasBody : Bool := false
   /-- Allowed NF type enumerations (from TS 29.510) for `Server` validation. -/
-  allowedNfTypes : List String :=
-    ["NRF", "UDM", "AMF", "SMF", "AUSF", "NEF", "PCF", "SMSF", "NSSF", "UDR",
-     "LMF", "GMLC", "5G_EIR", "SEPP", "UPF", "N3IWF", "AF", "UDSF", "BSF", "CHF"]
+  allowedNfTypes : List String := nfTypeValues
   deriving DecidableEq, Repr
 
 /-! ## Violations and checkers -/
@@ -628,8 +634,10 @@ def checkScpForwardedRequest (incoming forwarded : HttpRequest) : List HeaderVio
   let vUa :=
     if incoming.headerValue "user-agent" == forwarded.headerValue "user-agent" then []
     else [.userAgentNotForwarded]
+  -- the SCP adds its own entry to the ones it received
+  let entries (r : HttpRequest) := ((lookupHeaders r.headers "via").flatMap (·.splitOn ",")).length
   let vVia :=
-    if forwarded.hasHeader "via" then [] else [.missingVia]
+    if entries incoming < entries forwarded then [] else [.missingVia]
   vUa ++ vVia
 
 /-- Whether a `Content-Type` value indicates the media type `m`: type and subtype are compared
@@ -684,9 +692,14 @@ def checkResponseWarnings (ctx : ResponseContext) (resp : HttpResponse) : List H
   let isError := resp.status >= 400 && resp.status < 600
   let wVia :=
     if ctx.relayedByScpOrSepp then
-      -- as for requests, only the entries naming an SCP or SEPP have the recommended format
-      (((lookupHeaders resp.headers "via").flatMap (·.splitOn ",")).filter claimsScpOrSepp).filterMap
-        (fun e => if hasValidViaFormat e then none else some (.invalidViaFormat e))
+      let entries := (lookupHeaders resp.headers "via").flatMap (·.splitOn ",")
+      -- on an error response the SCP or SEPP adds an entry, so one entry has to name it
+      if isError && !entries.isEmpty && !entries.any claimsScpOrSepp then
+        [.invalidViaFormat (",".intercalate entries)]
+      else
+        -- as for requests, only the entries naming an SCP or SEPP have the recommended format
+        (entries.filter claimsScpOrSepp).filterMap
+          (fun e => if hasValidViaFormat e then none else some (.invalidViaFormat e))
     else []
   let wServer :=
     if ctx.originatedBy3gppEntity then

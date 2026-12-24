@@ -39,12 +39,15 @@ inductive PosGapEffect where
 
 /-- Reception of the command. -/
 @[req "REQ-38321-5.18.20-002" "REQ-38321-5.18.20-004" "REQ-38321-5.18.20-005"]
-def PosGapState.onCommand (s : PosGapState) (x : PositioningMeasurementGapActivationDeactivationCommand) :
+def PosGapState.onCommand (s : PosGapState)
+    (received : PositioningMeasurementGapActivationDeactivationCommand) :
     PosGapState × List PosGapEffect :=
-  if x.activate == 1 then
-    (if x.positioningMgId ∈ s.activated then s else { activated := s.activated ++ [x.positioningMgId] },
-     [.activateAndFollow514 x.positioningMgId])
-  else ({ activated := s.activated.filter (· != x.positioningMgId) }, [.deactivate x.positioningMgId])
+  if received.activate == 1 then
+    (if received.positioningMgId ∈ s.activated then s
+     else { activated := s.activated ++ [received.positioningMgId] },
+     [.activateAndFollow514 received.positioningMgId])
+  else ({ activated := s.activated.filter (· != received.positioningMgId) },
+    [.deactivate received.positioningMgId])
 
 theorem PosGapState.onCommand_activate (s : PosGapState)
     (x : PositioningMeasurementGapActivationDeactivationCommand) (h : x.activate = 1) :
@@ -73,9 +76,9 @@ inductive PpwEffect where
 
 /-- Reception of the command: one effect per entry, in order. -/
 @[req "REQ-38321-5.18.21-002" "REQ-38321-5.18.21-004" "REQ-38321-5.18.21-005"]
-def PpwState.onCommand (s : PpwState) (x : PpwActivationDeactivationCommand) :
+def PpwState.onCommand (s : PpwState) (received : PpwActivationDeactivationCommand) :
     PpwState × List PpwEffect :=
-  x.items.foldl
+  received.items.foldl
     (fun (acc : PpwState × List PpwEffect) i =>
       if i.activate == 1 then
         (if (i.servingCellId, i.ppwId) ∈ acc.1.activated then acc.1

@@ -4,7 +4,7 @@ No declaration states the whole sentence of the requirements below. They were ne
 their link was rejected by the review of `validation/29500.tsv`. The note says what the closest
 declaration lacks; it is not the text of the specification.
 
-403 requirements out of 1313. Model the first three groups first.
+404 requirements out of 1313. Model the first three groups first.
 
 ## Redirection and stateless network functions (12)
 
@@ -52,7 +52,7 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.4.3.5.2-001 | `lossCount` | computes the receiver reduction, not the sender conveying the metric |
 | REQ-29500-6.4.3.6.1-001 | `discoveredOlcH` | reads a stored flag, the registration of the feature support is not expressed |
 
-## Routing and indirect communication (55)
+## Routing and indirect communication (56)
 
 | Requirement | Closest declaration | What it lacks |
 | --- | --- | --- |
@@ -88,6 +88,7 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.10.5.1-017 | `selectionInputs` | only returns the inputs, not that the SCP uses the selection information with them |
 | REQ-29500-6.10.5.2-001 | `DefaultSubscription` | only fields of a structure |
 | REQ-29500-6.10.5.2-002 | `discoveredEndpoints` | nothing about which procedures may be used |
+| REQ-29500-6.10.5.2-011 | `reselectionMayUse` | says what a reselection is based on, not that an unreachable target permits one |
 | REQ-29500-6.10.6-001 | `selectWithFeatures` | only the scope of the following requirements, not expressed |
 | REQ-29500-6.10.8.1-001 | `retryScope` | descriptive statement, not expressed |
 | REQ-29500-6.10.8.1-008 | `relayRetransmitted` | relays the error, the client decision on retransmission is not expressed |

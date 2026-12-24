@@ -148,13 +148,14 @@ theorem scpError_no_producer (f : String) :
     (scpError f .noMatchingProducer).cause = some "NF_DISCOVERY_FAILURE" := ⟨rfl, rfl⟩
 
 /-- Clause 6.10.8.2: a cSEPP rejects a request carrying `encBlockIndex` from an NF, naming
-the incorrect IE and itself. -/
+itself and the incorrect IE, the one that carries it (`ie`, mandatory or not). -/
 @[req "REQ-29500-6.10.8.2-007" "REQ-29500-6.10.8.2-006"]
-def cseppRejectEncBlockIndex (fqdn : String) (mandatoryIe : Bool) : SbiError × List String :=
+def cseppRejectEncBlockIndex (fqdn : String) (mandatoryIe : Bool) (ie : String) :
+    SbiError × List String :=
   -- the second component is the `invalidParams` attribute
   (originate "SEPP" fqdn 400
     (some (if mandatoryIe then "MANDATORY_IE_INCORRECT" else "OPTIONAL_IE_INCORRECT")),
-   ["encBlockIndex"])
+   [ie])
 
 /-! ## Clause 6.10.9.1: redirection -/
 

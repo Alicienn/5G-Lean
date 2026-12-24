@@ -69,16 +69,18 @@ structure OpenViews where
 /-- The admission decision of the NG-RAN node for a UE CONTEXT RESUME REQUEST
 (clause 8.3.12.2): which of the suspended PDU sessions of the UE context it can
 admit, the cause for the others, and for admitted sessions the QoS flows it cannot
-admit with the encoded `UE Context Resume Request Transfer` carrying the `QoS Flow
-Failed to Resume List`. The lists of the request are derived from it. -/
+admit, from which the node builds the `UE Context Resume Request Transfer` with its `QoS
+Flow Failed to Resume List`. The lists of the request are derived from it. -/
 structure ResumeAdmission where
   /-- Suspended PDU sessions that the node is able to admit. -/
   admit : List Nat := []
   /-- Cause reported for the suspended PDU sessions the node cannot admit. -/
   cause : Cause := .radioNetwork 0
   /-- Admitted PDU sessions for which some QoS flows cannot be admitted: the
-  failed QoS flow identifiers and the encoded transfer. -/
-  qosFailed : List (Nat × List Nat × List UInt8) := []
+  failed QoS flow identifiers and the cause reported for them. -/
+  qosFailed : List (Nat × List Nat × Cause) := []
+  /-- ASN.1 encoder of the `UE Context Resume Request Transfer` (an open type). -/
+  encodeTransfer : Val → List UInt8 := fun _ => []
 
 /-- Reading of REQ-38413-8.3.3.4-001 (AMB-6401): "If the UE Context Release procedure is not
 initiated towards the NG-RAN node before the expiry of the timer TNGRELOCOverall, the NG-RAN node

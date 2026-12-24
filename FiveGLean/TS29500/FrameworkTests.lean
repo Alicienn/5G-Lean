@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Extensibility
+import FiveGLean.TS29500.Binding
 import FiveGLean.TS29500.Stateless
 import FiveGLean.TS29500.Subscriptions
 
@@ -29,7 +30,7 @@ open ReqHeaders (ApiRoot)
 -- the features of resource 1 do not hold for resource 10
 #guard featuresAt [createResource "a" "/r/1" [1] [1]] "/r/10" = []
 #guard featuresAt [createResource "a" "/r/1" [1] [1]] "/r/1/sub" = [1]
-#guard !mayNotifyBinding (some ["http://c.example/cb"]) "http://c.example/cb/1"
-#guard mayNotifyBinding (some ["http://c.example/cb"]) "http://c.example/cbx"
+#guard !mayNotifyBinding (some { callbackUriPrefix := some "/cb" }) "http://c.example/cb/1"
+#guard mayNotifyBinding (some { callbackUriPrefix := some "/cb" }) "http://c.example/cbx"
 
 end FiveGLean.TS29500

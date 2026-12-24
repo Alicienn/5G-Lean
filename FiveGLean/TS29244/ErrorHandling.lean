@@ -355,6 +355,19 @@ def checkedReceive (p : Parsed) (t : Table) (i : Iface) (verifiable cond : Nat �
     missingMandatory := missingMandatoryIe t i ies
     missingConditional := missingConditionalIe t i verifiable cond ies }
 
+/-- A message that lacks a mandatory IE is not processed: the receiver aborts the procedure.
+Only a response with a rejection cause is exempt from the check (`receive`). -/
+@[req "REQ-29244-7.2.3.2-003"]
+theorem missing_mandatory_ie_aborts (p : Parsed) (t : Table) (i : Iface)
+    (verifiable cond : Nat → Bool) (ies : List Nat) (m : Nat)
+    (hm : missingMandatoryIe t i ies = some m)
+    (hr : p.isRequest = true ∨ p.rejectionCause = false) :
+    checkedReceive p t i verifiable cond ies ≠ .process := by
+  unfold checkedReceive receive fault
+  simp only [hm]
+  repeat' split
+  all_goals simp_all
+
 /-- A response with the cause "Mandatory IE missing" names the type of the missing IE. -/
 @[req "REQ-29244-7.2.3.2-004"]
 theorem mandatory_missing_names_ie (p : Parsed) (ie : Option Nat)

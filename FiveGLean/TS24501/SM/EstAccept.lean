@@ -247,9 +247,7 @@ def Lockout.blocks : Lockout → PduSessionType → Bool
 /-! ## The mapped EPS bearer contexts -/
 
 /-- The reaction to the errors of the mapped EPS bearer contexts (clause 6.4.1.3 a and b). -/
-@[req "REQ-24501-6.4.1.3-096" "REQ-24501-6.4.1.3-098" "REQ-24501-6.4.1.3-099"
-  "REQ-24501-6.4.1.3-100" "REQ-24501-6.4.1.3-101" "REQ-24501-6.4.1.3-102" "REQ-24501-6.4.1.3-104"
-  "REQ-24501-6.4.1.3-105"]
+@[req "REQ-24501-6.4.1.3-096" "REQ-24501-6.4.1.3-098"]
 def epsActions (cfg : AccCfg) (otherEbis : List Nat) (ms : List MappedEpsBearerContext) :
     List Action :=
   ms.flatMap fun c =>
@@ -299,19 +297,27 @@ def noneAssociatedWithDefault (rules : List QosRule) (flows : List QosFlowDescri
 /-- The causes that a single combined PDU SESSION MODIFICATION REQUEST may carry (NOTE 12). -/
 def combinedCauses : List Nat := [41, 42, 44, 45, 83, 84, 85]
 
-/-- A single PDU SESSION MODIFICATION REQUEST for several errors, with the one cause `c` chosen
-by the UE (clause 6.4.1.3: "the UE shall include a single 5GSM cause"). -/
+/-- One PDU SESSION MODIFICATION REQUEST that deletes several erroneous mapped EPS bearer
+contexts, QoS rules or QoS flow descriptions, with its one 5GSM cause. -/
+structure CombinedRequest where
+  deletes : List Action
+  cause : Nat
+  deriving DecidableEq
+
+/-- The UE's requests for several errors: it may send the deletions in a single PDU SESSION
+MODIFICATION REQUEST with the one cause `c` it chooses (clause 6.4.1.3); a `c` that is none of the
+causes of NOTE 12 keeps the requests separate. A release is not part of the single request. -/
 @[req "REQ-24501-6.4.1.3-106" "REQ-24501-6.4.1.3-107"]
-def combine (c : Nat) (acts : List Action) : List Action × Option Nat :=
+def combine (c : Nat) (acts : List Action) : List Action × Option CombinedRequest :=
   let mods := acts.filter fun | .release _ => false | _ => true
   if mods.length ≥ 2 ∧ c ∈ combinedCauses then
-    (acts.filter (fun | .release _ => true | _ => false) ++ mods.map (fun
+    (acts.filter (fun | .release _ => true | _ => false), some ⟨mods.map (fun
       | .deleteRule q _ => .deleteRule q c
       | .deleteFlow q _ => .deleteFlow q c
       | .clearDefaultFilters _ => .clearDefaultFilters c
       | .deleteFlowAndRules q _ => .deleteFlowAndRules q c
       | .deleteEps q _ => .deleteEps q c
-      | a => a), some c)
+      | a => a), c⟩)
   else (acts, none)
 
 /-! ## Handling the ACCEPT -/
@@ -333,7 +339,7 @@ structure Result where
   deriving DecidableEq
 
 /-- The MBS handling of the Received MBS container (clause 6.4.1.3). -/
-@[req "REQ-24501-6.4.1.3-159" "REQ-24501-6.4.1.3-160" "REQ-24501-6.4.1.3-163"]
+@[req "REQ-24501-6.4.1.3-159" "REQ-24501-6.4.1.3-163"]
 def mbsInds (c : ReceivedMbsContainer) : List Bytes × List Ind :=
   c.infos.foldl (fun (acc : List Bytes × List Ind) i =>
     match i.decision with
@@ -493,12 +499,14 @@ period expires, then the regular ones (clause 6.4.1.3). -/
 def sdrcInUse (initialExpired : Bool) (initial regular : Option Bytes) : Option Bytes :=
   if initialExpired then regular else initial <|> regular
 
-/-- T3587 across a switch off (clause 6.4.1.3): with `t1` ticks remaining at switch off and `t`
-elapsed ticks until switch on, the timer is restarted with `t1 - t` iff `t1 > t`. -/
+/-- T3587 when the UE, switched off while the timer was running, is switched on again (clause
+6.4.1.3): with the same USIM, `t1` time remaining at switch off and `t` time elapsed until switch
+on, the timer is restarted with `t1 - t` iff `t1 > t`. -/
 @[req "REQ-24501-6.4.1.3-170"]
-def t3587AfterSwitchOn (t1 t : Nat) : Option Nat := if t < t1 then some (t1 - t) else none
+def t3587AfterSwitchOn (sameUsim : Bool) (t1 t : Nat) : Option Nat :=
+  if sameUsim && decide (t < t1) then some (t1 - t) else none
 
-theorem t3587_restart (t1 t : Nat) : (t3587AfterSwitchOn t1 t).isSome = true ↔ t < t1 := by
+theorem t3587_restart (t1 t : Nat) : (t3587AfterSwitchOn true t1 t).isSome = true ↔ t < t1 := by
   unfold t3587AfterSwitchOn; split <;> simp_all
 
 /-! ## Theorems -/
@@ -587,13 +595,58 @@ theorem otherVersion_ne (rq : PduSessionType) (m : AcceptMsg) (t : PduSessionTyp
   · simp at h
 
 /-- A combined request carries a single cause. -/
-theorem combine_single_cause (c : Nat) (acts : List Action) (c' : Nat)
-    (h : (combine c acts).2 = some c') : c' = c ∧ c ∈ combinedCauses := by
+theorem combine_single_cause (c : Nat) (acts : List Action) (r : CombinedRequest)
+    (h : (combine c acts).2 = some r) : r.cause = c ∧ c ∈ combinedCauses := by
   unfold combine at h
   by_cases hh : ((acts.filter fun | .release _ => false | _ => true).length ≥ 2 ∧ c ∈ combinedCauses)
   · simp only [hh, and_self, ↓reduceIte, Option.some.injEq] at h
-    exact ⟨h.symm, hh.2⟩
+    subst h
+    exact ⟨rfl, hh.2⟩
   · simp [hh] at h
+
+/-- The TMGI of an accepted join is among those the MBS container makes the UE keep. -/
+theorem mem_mbsInds_joined {c : ReceivedMbsContainer} {x : ReceivedMbsInfo} (hx : x ∈ c.infos)
+    (hd : x.decision = .joinAccepted) : x.tmgi ∈ (mbsInds c).1 := by
+  unfold mbsInds
+  suffices ∀ (l : List ReceivedMbsInfo) (acc : List Bytes × List Ind),
+      x.tmgi ∈ acc.1 ∨ x ∈ l → x.tmgi ∈ (l.foldl (fun (acc : List Bytes × List Ind) i =>
+        match i.decision with
+        | .joinAccepted =>
+          (acc.1 ++ [i.tmgi],
+           acc.2 ++ [.mbsJoined i.tmgi] ++
+             (match i.timers with | .startTime _ => [.mbsStartTime i.tmgi] | _ => []))
+        | .joinRejected =>
+          (acc.1,
+           acc.2 ++ [.mbsRejected i.tmgi i.cause.val] ++
+             (if i.cause.val == 4 then [.mbsBarredUntilTaiChange i.tmgi] else []) ++
+             (match i.cause.val, i.timers with
+              | 3, .backoff b => [.mbsBackoff i.tmgi b]
+              | _, _ => []))
+        | _ => acc) acc).1 from this _ _ (Or.inr hx)
+  intro l
+  induction l with
+  | nil => intro acc h; simpa using h
+  | cons y ys ih =>
+    intro acc h
+    rw [List.foldl_cons]
+    apply ih
+    rcases h with h | h
+    · left
+      split <;> simp [h]
+    · rcases List.mem_cons.mp h with rfl | h
+      · left; simp [hd]
+      · exact Or.inr h
+
+/-- The UE stores the TMGI of every multicast MBS session whose join the ACCEPT accepts, and it
+is under that TMGI that it uses the session afterwards. -/
+@[req "REQ-24501-6.4.1.3-160"]
+theorem handle_mbsJoined_stored (cfg : AccCfg) (i : Intent) (req : Request)
+    (requested : PduSessionType) (old : Stored) (m : AcceptMsg) (otherEbis : List Nat)
+    {c : ReceivedMbsContainer} {x : ReceivedMbsInfo} (hm : m.mbs = some c) (hx : x ∈ c.infos)
+    (hd : x.decision = .joinAccepted) :
+    x.tmgi ∈ (handle cfg i req requested old m otherEbis).stored.multicastJoined := by
+  simp only [handle, hm]
+  exact List.mem_append_right _ (mem_mbsInds_joined hx hd)
 
 /-- A create request for an EPS bearer identity that no other PDU session uses is no error for
 this PDU session, and once processed it replaces the context stored under that identity. -/

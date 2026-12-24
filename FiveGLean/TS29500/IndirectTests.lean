@@ -29,8 +29,8 @@ private def amf : ProducerProfile :=
 #guard resolveLocation true "https://a.b/x/v1/ues" "../v2/./ues/42" = "https://a.b/x/v2/ues/42"
 #guard resolveLocation true "https://a.b/x/v1/ues" "/y/.." = "https://a.b/"
 #guard resolveLocation false "https://a.b/x/v1/ues" "42" = "42"
-#guard reselectionMayUse true false false .bindingInformation
-#guard !reselectionMayUse false false false .bindingInformation
+#guard reselectionMayUse false false .bindingInformation
+#guard !reselectionMayUse true false .bindingInformation
 #guard resourceRetryScope true { status := 500, cause := some "INSUFFICIENT_RESOURCES" }
   = some .otherPath
 #guard resourceRetryScope false { status := 404 } = none

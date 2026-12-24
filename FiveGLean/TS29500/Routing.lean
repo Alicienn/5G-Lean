@@ -57,7 +57,7 @@ def pseudoHeaders (form : RequestForm) (method scheme authority path : String) :
   match form with
   | .ordinary => ⟨method, some scheme, some authority, some path⟩
   | .connect => ⟨"CONNECT", none, some authority, none⟩
-  | .serverOptions => ⟨"OPTIONS", some scheme, some authority, some ""⟩
+  | .serverOptions => ⟨"OPTIONS", some scheme, some authority, some "*"⟩
 
 /-- Clause 6.1.4.1: the pseudo-header set required or forbidden per form. -/
 @[req "REQ-29500-6.1.4.1-006" "REQ-29500-6.1.4.1-007" "REQ-29500-6.1.4.1-008" "REQ-29500-6.1.4.1-011"]
@@ -65,7 +65,7 @@ def PseudoHeaders.valid (form : RequestForm) (p : PseudoHeaders) : Bool :=
   match form with
   | .ordinary => p.scheme.isSome && p.authority.isSome && p.path.isSome
   | .connect => p.authority.isSome && p.scheme.isNone && p.path.isNone
-  | .serverOptions => p.scheme.isSome && p.authority.isSome && p.path == some ""
+  | .serverOptions => p.scheme.isSome && p.authority.isSome && p.path == some "*"
 
 @[req "REQ-29500-6.1.4.1-010"]
 theorem pseudoHeaders_valid (f : RequestForm) (m s a p : String) :
@@ -260,7 +260,7 @@ theorem seppForward_prins_no_header (s : ApiRoot) (m : NfMode) :
 
 /-- Clause 6.1.5: a generated request names its authority with `:authority`, never `Host`. -/
 @[req "REQ-29500-6.1.5-001"]
-def noHostHeader (headers : List String) : Bool := !headers.contains "host"
+def noHostHeader (headers : List String) : Bool := !headers.any (·.toLower == "host")
 
 /-- Clause 6.1.6: a proxy that cannot answer from cache connects inbound using `:authority`,
 optionally refined by other headers or content. -/

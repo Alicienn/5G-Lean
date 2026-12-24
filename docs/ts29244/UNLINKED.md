@@ -67,10 +67,14 @@ write next; a data type alone does not cover them.
 - Clause 7: most removed IDs are table rows whose condition is free text ("present if ..."). A
   row is linked only when the row is unconditional or its condition is computed. Several
   request and response flags (DROBU, SNDEM, QAURR, RESTI, EPRI, PARPS) have no modelled effect.
+- 7.2.2.4.2 and 7.2.3.2: no modelled rejection chooses the response SEID after a protocol error,
+  and no sender procedure builds a message from the presence requirements of its IEs.
 - Clause 8: field semantics, sender and receiver rules of individual flags (for example CHV4 and
   CHV6 requests, TLMIP, the SMF change reason) and encodings defined by another specification.
 - Annex B: preference by topological closeness from canonical node names (B.2.6.3).
 - Annex D: N16 and I-SMF handling.
+- 7.4.5 and 7.4.6: no sender of a node message is restricted to its function and reference point,
+  and a Session Set Deletion Request deletes no session.
 
 ## Unlinked IDs by clause
 
@@ -296,8 +300,8 @@ write next; a data type alone does not cover them.
 | 7.2.2.2 | 2 | 001-002 |
 | 7.2.2.3 | 2 | 001-002 |
 | 7.2.2.4.1 | 8 | 001-002 008-009 012 014 016-017 |
-| 7.2.2.4.2 | 5 | 001-002 004-006 |
-| 7.2.3.2 | 11 | 001 006 010 013-014 016-017 019 021-023 |
+| 7.2.2.4.2 | 6 | 001-002 004-007 |
+| 7.2.3.2 | 13 | 001-002 005-006 010 013-014 016-017 019 021-023 |
 | 7.2.3.3 | 3 | 003-005 |
 | 7.4.2.1 | 2 | 001-002 |
 | 7.4.2.2 | 1 | 001 |
@@ -311,13 +315,14 @@ write next; a data type alone does not cover them.
 | 7.4.4.3 | 8 | 002-003 007 015 018 022 027 029 |
 | 7.4.4.3.1 | 6 | 001 004 006-008 012 |
 | 7.4.4.4 | 3 | 003-004 007 |
-| 7.4.5.1.1 | 1 | 005 |
+| 7.4.5.1.1 | 2 | 001 005 |
 | 7.4.5.1.3 | 1 | 001 |
 | 7.4.5.1.4 | 4 | 001-004 |
 | 7.4.5.1.5 | 6 | 001 003-007 |
 | 7.4.5.1.6 | 2 | 001 005 |
 | 7.4.5.1.8 | 7 | 002-005 007 009-010 |
-| 7.4.6.1 | 1 | 003 |
+| 7.4.5.2.1 | 1 | 001 |
+| 7.4.6.1 | 3 | 001-003 |
 | 7.4.6.2 | 1 | 003 |
 | 7.4.7.1 | 6 | 001 003 005 007 009 011 |
 | 7.4.7.2 | 1 | 001 |

@@ -812,7 +812,7 @@ def buildRequest (c : SeppConfig) : ExchangeRequest :=
 
 /-- The responder picks among the suites both support, by local policy (by
 default the initiator's highest priority). -/
-@[req "REQ-33501-13.2.2.2-005" "REQ-33501-5.9.3.2-006"]
+@[req "REQ-33501-13.2.2.2-005"]
 def selectSuite (supported : List Nat) (r : ExchangeRequest)
     (localPolicy : List Nat → Option Nat := List.head?) : Option Nat :=
   let common := r.cipherSuites.filter supported.contains
@@ -839,6 +839,7 @@ structure N32cState where
 
 /-- The exchange between the initiating and the responding SEPP: the state each
 ends with. -/
+@[req "REQ-33501-5.9.3.2-006"]
 def negotiateN32c (i r : SeppConfig) : Option (N32cState × N32cState) :=
   (respond r (buildRequest i)).map fun a =>
     (⟨i.contextId, a.contextId, a.suite, a.policy, a.riInfo⟩,

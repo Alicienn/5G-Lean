@@ -701,8 +701,9 @@ class Spec:
         meta = json.loads((tsdir / "index.json").read_text(encoding="utf-8"))
         self.dir, self.descriptive = tsdir, meta["ts"] in ex.DESCRIPTIVE
         self.clauses = {cl["clause"]: cl for cl in meta["clauses"]}
-        self.texts, self.positions, self.files = {}, {}, {}
+        self.texts, self.positions, self.files, self.read = {}, {}, {}, {}
         _, local = ex.process_ts(tsdir, texts=self.texts, positions=self.positions)
+        self.hashes = {r["id"]: r["sha256"] for r in local}
         self.occurrences = self.group(local)
 
     @staticmethod
@@ -723,21 +724,25 @@ class Spec:
 
     def title(self, clause):
         parts = clause.split(".")
-        return " / ".join(ex.normalise(self.clauses[p]["title"]) for p in
+        return " / ".join(ex.display(ex.protect(self.clauses[p]["title"])) for p in
                           (".".join(parts[:i]) for i in range(1, len(parts) + 1)) if p in self.clauses)
 
     def lines(self, clause):
-        """The non-empty lines of a clause, {unit index: line index}, and its units."""
+        """The non-empty lines of a clause, {unit index: line index}, and its units. The lines
+        decide what governs what; self.read holds them as they are shown."""
         if clause not in self.files:
             text = (self.dir / self.clauses[clause]["file"]).read_text(encoding="utf-8")
-            lines, index, units = [], {}, []
-            for i, unit in enumerate(ex.units(text, rows=self.descriptive, boundaries=True)):
+            lines, index, units, read = [], {}, [], []
+            args = {"rows": self.descriptive, "boundaries": True}
+            for i, (unit, shown) in enumerate(zip(ex.units(text, **args),
+                                                  ex.units(ex.protect(text), **args), strict=True)):
                 line = "" if unit is ex.BOUNDARY else ex.normalise(unit)
                 if line:
                     index[i] = len(lines)
                     lines.append(line)
                     units.append(unit)
-            self.files[clause] = lines, index, units
+                    read.append(ex.display(shown))
+            self.files[clause], self.read[clause] = (lines, index, units), read
         return self.files[clause]
 
     def window(self, clause, at):
@@ -762,7 +767,8 @@ class Spec:
 
     def context(self, clause, at):
         """(the lines of `shown`, the line itself); "[...]" stands for lines left out."""
-        lines = self.lines(clause)[0]
+        self.lines(clause)
+        lines = self.read[clause]
         before, last = [], None
         for i in sorted(self.shown(clause, at)):
             if last is not None and i != last + 1:
@@ -779,9 +785,10 @@ class Spec:
     def misleading(self, rid, clause):
         """True when the lines shown before the first occurrence of the sentence
         differ from those before this occurrence."""
-        sentence = self.texts[rid]
+        wanted = self.hashes[rid]
         first = next(i for i, unit in enumerate(self.lines(clause)[2])
-                     if sentence in ex.sentences(unit, True))
+                     if any(hashlib.sha256(s.encode("utf-8")).hexdigest() == wanted
+                            for s in ex.sentences(unit, True)))
         lines = self.lines(clause)[0]
 
         def shown(at):

@@ -32,8 +32,8 @@ open FiveGLean.Core FiveGLean.Spec
 /-- The configuration of the data inactivity monitoring: the timer is only configured by RRC for a
 UE in RRC_CONNECTED; otherwise there is no monitoring. -/
 @[req "REQ-38321-5.19-001"]
-def diConfigFor (rrcConnected : Bool) (timer : Option Nat) : DiConfig :=
-  { dataInactivityTimer := if rrcConnected then timer else none }
+def diConfigFor (rrcConnected : Bool) (rrcConfiguredTimer : Option Nat) : DiConfig :=
+  { dataInactivityTimer := if rrcConnected then rrcConfiguredTimer else none }
 
 theorem diConfigFor_not_connected (t : Option Nat) : (diConfigFor false t).dataInactivityTimer = none := rfl
 
@@ -53,18 +53,41 @@ theorem diConfigFor_connected_starts (v : Nat) (ctx : TCtx DiTimer) :
 /-- The lower layer may perform LBT before a transmission; the transmission is not performed if
 the channel is occupied, and then an LBT failure indication is sent to the MAC entity. Without LBT
 there is no failure indication. -/
-@[req "REQ-38321-5.21.1-001"]
 def lbtFailureIndication (lbtPerformed channelOccupied : Bool) : Bool := lbtPerformed && channelOccupied
 
-/-- The transmission is performed unless LBT was performed and the channel was occupied. -/
-def lbtTransmissionPerformed (lbtPerformed channelOccupied : Bool) : Bool :=
-  !lbtFailureIndication lbtPerformed channelOccupied
+/-- What the lower layers do with a transmission. -/
+inductive LowerLayerTransmission where
+  | performed
+  | notPerformed
+  deriving Repr, DecidableEq
+
+/-- The lower layer may perform an LBT procedure: the transmission is not performed by the lower
+layers when it did and the channel is identified as occupied (clause 5.21.1). -/
+@[req "REQ-38321-5.21.1-001"]
+def lbtTransmissionByLowerLayers (lowerLayerPerformsLbt channelIdentifiedAsOccupied : Bool) :
+    LowerLayerTransmission :=
+  if lbtFailureIndication lowerLayerPerformsLbt channelIdentifiedAsOccupied then .notPerformed
+  else .performed
 
 theorem lbtFailureIndication_none (b : Bool) : lbtFailureIndication false b = false := rfl
 
 theorem lbtTransmission_iff (p o : Bool) :
-    lbtTransmissionPerformed p o = false ↔ (p = true ∧ o = true) := by
-  cases p <;> cases o <;> simp [lbtTransmissionPerformed, lbtFailureIndication]
+    lbtTransmissionByLowerLayers p o = .notPerformed ↔ (p = true ∧ o = true) := by
+  cases p <;> cases o <;> simp [lbtTransmissionByLowerLayers, lbtFailureIndication]
+
+/-- For each activated Serving Cell configured with `lbt-FailureRecoveryConfig`: the reaction to
+an LBT failure indication received from the lower layers (timer, `LBT_COUNTER` and trigger of
+consistent LBT failure, clause 5.21.2). -/
+@[req "REQ-38321-5.21.2-003" "REQ-38321-5.21.2-004" "REQ-38321-5.21.2-005"]
+def lbtServingCellOnIndication (activatedServingCell : Bool)
+    (lbtFailureRecoveryConfig : Option LbtConfig) (s : LbtState)
+    (lbtFailureIndicationReceivedFromLowerLayers : Bool) :
+    LbtState × List (TimerCmd LbtTimer) × List LbtOutput :=
+  match lbtFailureRecoveryConfig with
+  | some c =>
+    if activatedServingCell && lbtFailureIndicationReceivedFromLowerLayers then lbtOnFailure c s
+    else (s, [], [])
+  | none => (s, [], [])
 
 /-- The consistent LBT failure recovery only exists when RRC configured it for the Serving Cell
 (`lbt-FailureRecoveryConfig`); without it, LBT failure indications are ignored. -/

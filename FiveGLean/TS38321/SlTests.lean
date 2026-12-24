@@ -122,8 +122,10 @@ def destH : SlDest := { id := 9, chans := [⟨lC, 100, 50⟩, ⟨lA, 100, 50⟩]
 #guard (List.range 200).all fun r => 25 ≤ slDrawCounter 20 r && slDrawCounter 20 r ≤ 75
 #guard slKeepGrant 50 80 == true
 #guard slKeepGrant 81 80 == false
-#guard slCgPrsOccasionActions true true 3 == [.setPrsProcessId 3, .initialTransmission, .processGrant]
-#guard slCgPrsOccasionActions true false 3 == [.processGrant]
+#guard slCgPrsOccasionActions true true 3 ==
+  [.setPrsProcessIdOfThisAndSubsequentOccasionsInPeriod 3, .initialTransmission,
+   .processGrantWithSlPrsTransmissionInformation]
+#guard slCgPrsOccasionActions true false 3 == [.processGrantWithSlPrsTransmissionInformation]
 #guard slEstablishSbj (fun _ => 7) 2 2 == 0
 #guard slEstablishSbj (fun _ => 7) 2 3 == 7
 #guard slDecrement (some 3) == some 2
@@ -164,21 +166,21 @@ def oppB : SlOpp := { slot := 20, subCh := 1, nSub := 2 }
 #guard slPickRange 1 5 7 == 1 + 7 % 5
 #guard slPickList [0, 1, 2] 4 == some 1
 #guard slPickList [] 4 == none
-#guard slReservationInterval .mode1 true 100 == 0
-#guard slReservationInterval .mode2 false 100 == 0
-#guard slReservationInterval .mode2 true 100 == 100
+#guard slReservationInterval .mode1 true 100 == .setResourceReservationInterval 0
+#guard slReservationInterval .mode2 false 100 == .setResourceReservationInterval 0
+#guard slReservationInterval .mode2 true 100 == .setResourceReservationInterval 100
 #guard slCgHarqId 2000 100 8 3 == 20 % 8 + 3
 #guard slCgPrsProcId 2000 100 8 == 4
 
 -- Grants received on the PDCCH.
-#guard slGrantOnPdcchShared .slRnti .notToggled == [.useForRetransmissions]
-#guard slGrantOnPdcchShared .slRnti .newTx == [.useForInitialAndRetx]
-#guard slGrantOnPdcchShared .slCsRnti .cgActivation == [.triggerConfirmation, .storeConfigured, .initialiseConfigured]
-#guard slGrantOnPdcchShared .slCsRnti .cgDeactivation == [.triggerConfirmation]
-#guard slGrantOnPdcchShared .slCsRnti .cgRetransmission == [.useForRetransmissions]
+#guard slGrantOnPdcchShared true 2 .slRnti .notToggled == [.determinePscchPsschSlPrsForRetransmissionsOfSingleMacPdu 2]
+#guard slGrantOnPdcchShared true 2 .slRnti .newTx == [.determinePscchPsschSlPrsForInitialAndRetxOfSingleMacPdu 2]
+#guard slGrantOnPdcchShared true 2 .slCsRnti .cgActivation == [.triggerConfirmation, .storeConfigured, .initialiseConfigured]
+#guard slGrantOnPdcchShared true 2 .slCsRnti .cgDeactivation == [.triggerConfirmation]
+#guard slGrantOnPdcchShared true 2 .slCsRnti .cgRetransmission == [.determinePscchPsschSlPrsForRetransmissionsOfSingleMacPdu 2]
 #guard slEffectiveRnti .slCsRnti true == .slRnti
-#guard slGrantOnPdcchDedicated .slPrsCsRnti .cgActivation == [.storeConfigured, .triggerConfirmation, .initialiseConfigured]
-#guard slGrantOnPdcchDedicated .slPrsRnti .newTx == [.useForInitialAndRetx]
+#guard slGrantOnPdcchDedicated true .slPrsCsRnti .cgActivation == [.storeConfigured, .triggerConfirmation, .initialiseConfiguredToDeterminePscchAndSlPrsOccasions]
+#guard slGrantOnPdcchDedicated true .slPrsRnti .newTx == [.determinePscchAndSlPrsOccasionsForInitialAndRetx]
 
 -- Pool and carrier selection.
 def pDisc : SlPool := { id := 1, kind := .disc }

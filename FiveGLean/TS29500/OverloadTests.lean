@@ -26,6 +26,8 @@ private def store : List OverloadRecord :=
   [{ scope := .nfInstance "i", time := 2, metric := 20 }]
 #guard !worthAdvertisingOci 20 25
 #guard worthAdvertisingOci 20 26
+#guard !worthAdvertising 20 24 && worthAdvertising 20 25
+#guard smfOciMessageOk [{ scope := .scpFqdn "s", metric := 1, validity := 1, time := 1 }] []
 #guard (throttle 50 [⟨1, false⟩, ⟨9, true⟩]).length = 1
 
 end FiveGLean.TS29500

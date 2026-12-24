@@ -400,9 +400,9 @@ def applyAppIdsPfdsList (table : List (AppId × List PfdEntry)) :
 - Clears all stored PFDs when `appIdsPfds` is empty.
 - Deletes PFDs for an Application ID when its `pfdContexts` list is empty.
 - Partitions valid vs failed entries using `checkApp`: with mutual PAPFD
-  support, applies valid entries and replies `requestPartiallyAccepted` with
-  `PfdPartialFailureInfoIE` entries; without PAPFD, leaves `table` unchanged
-  and replies with the first failure cause. -/
+  support and at least one valid entry, applies the valid entries and replies
+  `requestPartiallyAccepted` with `PfdPartialFailureInfoIE` entries; otherwise
+  leaves `table` unchanged and replies with the first failure cause. -/
 @[req "REQ-29244-7.4.3.1-003" "REQ-29244-7.4.3.2-001"
   "REQ-29244-7.4.3.2-002" "REQ-29244-7.4.3.2-004"]
 def handlePfdMgmtReq (localNodeId : NodeId) (iface : NodeMsgInterface)
@@ -432,7 +432,7 @@ def handlePfdMgmtReq (localNodeId : NodeId) (iface : NodeMsgInterface)
           (applyAppIdsPfdsList table entries,
             { cause := some .requestAccepted, nodeId := some localNodeId })
         | firstFail :: _ =>
-          if upSupportsPapfd && cpSupportsPapfd then
+          if upSupportsPapfd && cpSupportsPapfd && !valid.isEmpty then
             (applyAppIdsPfdsList table valid,
               { cause := some .requestPartiallyAccepted,
                 nodeId := some localNodeId,
@@ -460,7 +460,6 @@ def validatePfdPartialFailureInfos : List PfdPartialFailureInfoIE → CheckResul
     | .ok => validatePfdPartialFailureInfos rest
 
 /-- Validate a PFCP PFD Management Response body (Table 7.4.3.2-1). -/
-@[req "REQ-29244-7.4.3.2-002" "REQ-29244-7.4.3.2-004"]
 def validatePfdMgmtResp (resp : PfdMgmtRespBody) : CheckResult :=
   match resp.cause with
   | none => .err .mandatoryIeMissing ieTypeCause
@@ -838,13 +837,11 @@ structure NodeReportRespBody where
   deriving DecidableEq, Repr
 
 /-- Check allowed direction for PFCP Node Report Request (UP to CP over all 5 interfaces). -/
-@[req "REQ-29244-7.4.5.1.1-001"]
 def nodeReportReqDirectionAllowed (_iface : NodeMsgInterface)
     (sender receiver : NodeRole) : Bool :=
   sender == .up && receiver == .cp
 
 /-- Check allowed direction for PFCP Node Report Response (CP to UP over all 5 interfaces). -/
-@[req "REQ-29244-7.4.5.2.1-001"]
 def nodeReportRespDirectionAllowed (_iface : NodeMsgInterface)
     (sender receiver : NodeRole) : Bool :=
   sender == .cp && receiver == .up
@@ -868,7 +865,7 @@ def checkNodeReportSingleConds (t : NodeReportType) (req : NodeReportReqBody) : 
 /-- Check the conditional presence of repeatable Clock Drift, GTP-U Path QoS,
 and N6 Delay Measurement reports against `nodeReportType`. -/
 @[req "REQ-29244-7.4.5.1.1-008" "REQ-29244-7.4.5.1.1-010"
-  "REQ-29244-7.4.5.1.1-011" "REQ-29244-7.4.5.1.1-013"]
+  "REQ-29244-7.4.5.1.1-013"]
 def checkNodeReportListConds (t : NodeReportType) (req : NodeReportReqBody) : CheckResult :=
   if t.ckdr && req.clockDriftReports.isEmpty then
     .err .conditionalIeMissing ieTypeClockDriftReport
@@ -908,7 +905,7 @@ def validateNodeReportPayloads (ctx : NodeReportCtx) (req : NodeReportReqBody) :
           | .ok => validateN6DelayMeasReports ctx.n6DelayMeasCtx req.n6DelayMeasReports
 
 /-- Validate a PFCP Node Report Request body (Table 7.4.5.1.1-1). -/
-@[req "REQ-29244-7.4.5.1.1-003" "REQ-29244-7.4.5.1.1-014"]
+@[req "REQ-29244-7.4.5.1.1-003"]
 def validateNodeReportReq (ctx : NodeReportCtx) (req : NodeReportReqBody) : CheckResult :=
   match req.nodeId with
   | none => .err .mandatoryIeMissing ieTypeNodeId
@@ -928,8 +925,7 @@ def validateNodeReportReq (ctx : NodeReportCtx) (req : NodeReportReqBody) : Chec
           | .ok => validateNodeReportPayloads ctx req
 
 /-- Receiver decision for an incoming PFCP Node Report Request. -/
-@[req "REQ-29244-7.4.5.1.1-001" "REQ-29244-7.4.5.2.1-002"
-  "REQ-29244-7.4.5.2.1-003" "REQ-29244-7.4.5.2.1-004"]
+@[req "REQ-29244-7.4.5.2.1-002" "REQ-29244-7.4.5.2.1-003" "REQ-29244-7.4.5.2.1-004"]
 def handleNodeReportReq (localNodeId : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (ctx : NodeReportCtx)
     (req : NodeReportReqBody) : NodeReportRespBody :=
@@ -943,7 +939,6 @@ def handleNodeReportReq (localNodeId : NodeId) (iface : NodeMsgInterface)
       { nodeId := some localNodeId, cause := some .requestAccepted }
 
 /-- Validate a PFCP Node Report Response body (Table 7.4.5.2.1-1). -/
-@[req "REQ-29244-7.4.5.2.1-004"]
 def validateNodeReportResp (resp : NodeReportRespBody) : CheckResult :=
   match resp.nodeId with
   | none => .err .mandatoryIeMissing ieTypeNodeId
@@ -1015,7 +1010,6 @@ def sessionSetDelInterfaceAllowed : NodeMsgInterface → Bool
 
 /-- Allowed directions for PFCP Session Set Deletion Request: CP to UP or UP to CP
 over Sxa, Sxb, or N4. -/
-@[req "REQ-29244-7.4.6.1-001" "REQ-29244-7.4.6.1-002"]
 def sessionSetDelReqDirectionAllowed (iface : NodeMsgInterface)
     (sender receiver : NodeRole) : Bool :=
   sessionSetDelInterfaceAllowed iface &&
@@ -1052,7 +1046,7 @@ def validateSessionSetDelReq (conds : SessionSetDelConds)
       .ok
 
 /-- Receiver decision for an incoming PFCP Session Set Deletion Request. -/
-@[req "REQ-29244-7.4.6.1-001" "REQ-29244-7.4.6.1-002" "REQ-29244-7.4.6.2-002"]
+@[req "REQ-29244-7.4.6.2-002"]
 def handleSessionSetDelReq (localNodeId : NodeId) (iface : NodeMsgInterface)
     (sender receiver : NodeRole) (conds : SessionSetDelConds)
     (req : SessionSetDelReqBody) : SessionSetDelRespBody :=
@@ -1199,7 +1193,6 @@ theorem pfdMgmtResp_missing_cause_invalid (off : Option Nat) (nid : Option NodeI
 
 /-- A PFD Management Response indicating partial acceptance without any
 PFD Partial Failure Information IE fails validation. -/
-@[req "REQ-29244-7.4.3.2-004"]
 theorem pfdMgmtResp_partial_without_info_invalid (off : Option Nat) :
     validatePfdMgmtResp { cause := some .requestPartiallyAccepted, offendingIe := off,
                           nodeId := some "upf1", partialFailures := [] } =
@@ -1236,7 +1229,6 @@ theorem nodeReportReq_valid_accepted (localNid : NodeId) (iface : NodeMsgInterfa
 
 /-- Setting UPFR without User Plane Path Failure Report fails validation with
 Conditional IE missing. -/
-@[req "REQ-29244-7.4.5.1.1-006"]
 theorem nodeReport_upfr_missing_report_rejected (req : NodeReportReqBody)
     (hnone : req.userPlanePathFailureReport = none) :
     checkNodeReportSingleConds { upfr := true, vsr := false } req =
@@ -1245,7 +1237,6 @@ theorem nodeReport_upfr_missing_report_rejected (req : NodeReportReqBody)
 
 /-- Setting VSR without Vendor-Specific Node Report Type fails validation with
 Conditional IE missing. -/
-@[req "REQ-29244-7.4.5.1.1-004"]
 theorem nodeReport_vsr_missing_rejected (req : NodeReportReqBody)
     (hnone : req.vendorSpecificNodeReportType = none) :
     checkNodeReportSingleConds { vsr := true } req =
@@ -1254,7 +1245,6 @@ theorem nodeReport_vsr_missing_rejected (req : NodeReportReqBody)
 
 /-- Setting UPRR without User Plane Path Recovery Report fails validation with
 Conditional IE missing. -/
-@[req "REQ-29244-7.4.5.1.1-007"]
 theorem nodeReport_uprr_missing_rejected (req : NodeReportReqBody)
     (hnone : req.userPlanePathRecoveryReport = none) :
     checkNodeReportSingleConds { uprr := true } req =
@@ -1263,7 +1253,6 @@ theorem nodeReport_uprr_missing_rejected (req : NodeReportReqBody)
 
 /-- Setting PURR without Peer UP Restart Report fails validation with
 Conditional IE missing. -/
-@[req "REQ-29244-7.4.5.1.1-012"]
 theorem nodeReport_purr_missing_rejected (req : NodeReportReqBody)
     (hnone : req.peerUpRestartReport = none) :
     checkNodeReportSingleConds { purr := true } req =
@@ -1287,9 +1276,8 @@ theorem nodeReportReq_cp_to_up_rejected (localNid : NodeId) (iface : NodeMsgInte
     (ctx : NodeReportCtx) (req : NodeReportReqBody) :
     (handleNodeReportReq localNid iface .cp .up ctx req).cause = some .requestRejected := rfl
 
-/-- A PFD Management Request with partial failures under mutual PAPFD returns
-cause Request partially accepted and populates `partialFailures`. -/
-@[req "REQ-29244-7.4.3.2-004"]
+/-- A PFD Management Request whose first entry fails while a later one passes returns,
+under mutual PAPFD, cause Request partially accepted and populates `partialFailures`. -/
 theorem pfdMgmtReq_papfd_partial (localNid : NodeId) (iface : NodeMsgInterface)
     (table : List (AppId × List PfdEntry))
     (checkApp : AppIdsPfdsIE → Option CauseCode) (req : PfdMgmtReqBody)
@@ -1297,10 +1285,12 @@ theorem pfdMgmtReq_papfd_partial (localNid : NodeId) (iface : NodeMsgInterface)
     (hif : pfdMgmtInterfaceAllowed iface = true)
     (hv : validatePfdMgmtReq req = .ok)
     (he : req.appIdsPfds = firstBad :: rest)
-    (hbad : checkApp firstBad = some c) :
+    (hbad : checkApp firstBad = some c)
+    (good : AppIdsPfdsIE) (hgood : good ∈ rest) (hok : checkApp good = none) :
     let resp := (handlePfdMgmtReq localNid iface table true true checkApp req).2
     resp.cause = some .requestPartiallyAccepted ∧ resp.partialFailures ≠ [] := by
-  simp [handlePfdMgmtReq, hif, hv, he, hbad]
+  have hex : ∃ x, x ∈ rest ∧ checkApp x = none := ⟨good, hgood, hok⟩
+  simp [handlePfdMgmtReq, hif, hv, he, hbad, hex]
 
 /-- A PFD Management Request with a failure and without mutual PAPFD leaves the
 PFD table unchanged and returns the failure cause. -/
@@ -1319,7 +1309,6 @@ theorem pfdMgmtReq_no_papfd_leaves_table (localNid : NodeId) (iface : NodeMsgInt
 
 /-- Setting CKDR with an empty Clock Drift Report list fails validation with
 Conditional IE missing. -/
-@[req "REQ-29244-7.4.5.1.1-008"]
 theorem nodeReport_ckdr_empty_rejected (req : NodeReportReqBody)
     (hempty : req.clockDriftReports = []) :
     checkNodeReportListConds { ckdr := true } req =
@@ -1328,7 +1317,6 @@ theorem nodeReport_ckdr_empty_rejected (req : NodeReportReqBody)
 
 /-- Setting GPQR with an empty GTP-U Path QoS Report list fails validation with
 Conditional IE missing. -/
-@[req "REQ-29244-7.4.5.1.1-010"]
 theorem nodeReport_gpqr_empty_rejected (req : NodeReportReqBody)
     (hempty : req.gtpuPathQosReports = []) :
     checkNodeReportListConds { gpqr := true } req =
@@ -1337,7 +1325,6 @@ theorem nodeReport_gpqr_empty_rejected (req : NodeReportReqBody)
 
 /-- Setting N6DR with an empty N6 Delay Measurement Report list fails validation
 with Conditional IE missing. -/
-@[req "REQ-29244-7.4.5.1.1-013"]
 theorem nodeReport_n6dr_empty_rejected (req : NodeReportReqBody)
     (hempty : req.n6DelayMeasReports = []) :
     checkNodeReportListConds { n6dr := true } req =

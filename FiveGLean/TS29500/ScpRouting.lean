@@ -440,6 +440,20 @@ theorem nrfIndication_optional (uris : List NrfUriParam) :
   have : uris.isEmpty = false := by simpa [List.isEmpty_iff] using h
   simp [nrfIndication, this]
 
+/-- A set the consumer selected. -/
+inductive SelectedSet where
+  | nfSet (setId : String)
+  | nfServiceSet (setId : String)
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.5.1: the identity of a selected NF Set or NF Service Set, in its discovery
+header. -/
+@[req "REQ-29500-6.10.5.1-004"]
+def selectedSetHeaders : Option SelectedSet → HeaderList
+  | none => []
+  | some (.nfSet i) => [disc "target-nf-set-id" i]
+  | some (.nfServiceSet i) => [disc "target-nf-service-set-id" i]
+
 /-- A consumer that leaves the instance to the SCP names the set and gives type, service and
 S-NSSAI. -/
 def setOnlyHeaders (enc : FactorEncoding) (nfType service snssai setId : String) : HeaderList :=
@@ -589,7 +603,7 @@ def indirectNotification (knownScp scpReselects : Bool) (t : DefaultTarget) :
       else []) }
 
 /-- Callback name and notification URI (header or request URI), whoever reselects. -/
-@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006"]
+@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006" "REQ-29500-6.10.7-001"]
 theorem indirectNotification_content (known scp : Bool) (t : DefaultTarget) :
     let q := indirectNotification known scp t
     ("3gpp-Sbi-Callback", callbackHeader t.operation t.major) ∈ q.headers ∧
