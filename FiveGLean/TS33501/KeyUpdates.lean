@@ -581,6 +581,21 @@ def amfContextModification (kamf : Octets) (count : UInt32) : UeContextModificat
 /-- The gNB and the UE compute K_NG-RAN* from the fresh K_gNB and use it as their K_gNB. -/
 def useFreshKgnb (m : UeContextModification) (cell : TargetCell) : Octets := kngStar m.kgnb cell
 
+/-- The K_gNB that the gNB and the UE use after a context modification. -/
+structure FreshKgnbInUse where
+  gnbKgnb : Octets
+  ueKgnb : Octets
+  deriving DecidableEq, Repr
+
+/-- The gNB computes K_NG-RAN* for the cell from the fresh K_gNB it received, the UE from the
+fresh K_gNB it derives itself (Annex A.11 or A.12, by the kind of cell). Both then use the
+computed K_NG-RAN* as their K_gNB/K_eNB. -/
+@[req "REQ-33501-6.9.2.2-003"]
+def useFreshKngRanAsKgnb (received : UeContextModification) (kamfUe : Octets) (count : UInt32)
+    (cell : TargetCell) : FreshKgnbInUse :=
+  { gnbKgnb := kngStar received.kgnb cell
+    ueKgnb := kngStar (kgnb kamfUe count .threeGpp) cell }
+
 /-- AMF and ME compute the same fresh K_gNB from K_AMF as in Annex A.9. -/
 @[req "REQ-33501-6.9.2.2-002"]
 theorem amf_and_me_compute_fresh_kgnb (kamf : Octets) (count : UInt32)
@@ -589,7 +604,6 @@ theorem amf_and_me_compute_fresh_kgnb (kamf : Octets) (count : UInt32)
       (meSubkeys kamf integrity ciphering count).kgnb = kgnb kamf count .threeGpp :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-33501-6.9.2.2-003"]
 theorem gnb_and_ue_use_fresh_kng_ran (kamf : Octets) (count : UInt32) (cell : TargetCell) :
     useFreshKgnb (amfContextModification kamf count) cell = onTheFlyKey kamf count cell :=
   rfl

@@ -105,7 +105,7 @@ def UeAs.handover (u : UeAs) (received : Fin 8) (ksci : Bool) (t : TargetCell) :
 /-- The AMF's answer to a Path Switch Request (clause 6.9.2.3.2): the next fresh NH
 with NCC increased by one, or, when a new K_AMF is pending, the new initial K_gNB
 at NCC 0 with the NSCI. The target gNB stores the pair as its unused pair. -/
-@[req "REQ-33501-6.9.2.3.2-008" "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-013"]
+@[req "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-013"]
 def NetAs.pathSwitch (n : NetAs) (targetKey : Chain) : NetAs :=
   if n.pending then
     let p := initialChain (kgnb n.kamf n.smcCount .threeGpp)
@@ -118,7 +118,6 @@ def NetAs.pathSwitch (n : NetAs) (targetKey : Chain) : NetAs :=
 /-- Xn handover: the source gNB derives vertically when it holds an unused pair,
 horizontally otherwise; the Handover Command carries the NCC and, when the source
 gNB received the NSCI, the keySetChangeIndicator; the path switch follows. -/
-@[req "REQ-33501-6.9.2.3.2-001" "REQ-33501-6.9.2.3.2-002"]
 def NetAs.xnHandover (n : NetAs) (t : TargetCell) : NetAs × HoCmd :=
   let d := sourceDerive n.current n.unused t
   (n.pathSwitch d, { ncc := d.ncc, keySetChange := n.nsci })
