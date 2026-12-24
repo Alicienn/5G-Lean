@@ -4557,3 +4557,4 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-155	FiveGLean.TS38331.Comple
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-156	FiveGLean.TS38331.Completion.srb1_submission	538d44475907ab91	c4090d2b646cf524	491c83d041092bef	c.taReport = true → .taReportInitiation ∈ submission c m
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-157	FiveGLean.TS38331.Completion.srb1_submission	97fdb8f323462c87	c4090d2b646cf524	491c83d041092bef	.submit .srb1 ∈ submission c m
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-158	FiveGLean.TS38331.Completion.first_after_reestablishment	35432f8f62abd33a	802ebb1c558d6e1b	fbb91eb99534b5b7	(submission c m).getLast? = some .resumeSuspended
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-102	FiveGLean.TS38331.Completion.discardCsiLog	cecd83265be1aba2	17559a2d6650ff25	dc5471d143bebe4b	if mcgSync m && !c.retainCsiLog then ({ d with csiLog := [] }, [])
