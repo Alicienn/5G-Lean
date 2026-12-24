@@ -262,7 +262,6 @@ structure N32fParameters where
 /-- The sending SEPP picks one RI provider of the exchanged list. -/
 def authorizedIpx (p : N32fParameters) : Option String := p.ipxList.head?
 
-@[req "REQ-33501-13.2.4.3.1.2-008"]
 theorem authorizedIpx_listed (p : N32fParameters) (r : String) (h : authorizedIpx p = some r) :
     r ∈ p.ipxList := List.mem_of_head? h
 
@@ -270,6 +269,15 @@ theorem authorizedIpx_listed (p : N32fParameters) (r : String) (h : authorizedIp
   "REQ-33501-13.2.4.3.1.2-007"]
 def requestMetadata (messageId : UInt64) (p : N32fParameters) : Metadata :=
   ⟨messageId, authorizedIpx p, p.contextId⟩
+
+/-- When RI providers were exchanged over N32-c, the sending SEPP selects one of them and
+puts its identifier into the `authorizedIPX ID` field. -/
+@[req "REQ-33501-13.2.4.3.1.2-008"]
+theorem request_names_listed_ipx (messageId : UInt64) (p : N32fParameters) (h : p.ipxList ≠ []) :
+    ∃ r ∈ p.ipxList, (requestMetadata messageId p).authorizedIpxId = some r := by
+  cases hl : p.ipxList with
+  | nil => exact absurd hl h
+  | cons a t => exact ⟨a, List.mem_cons_self, by simp [requestMetadata, authorizedIpx, hl]⟩
 
 /-- The context ID is the one exchanged over N32-c for the context that protects
 the message. -/
@@ -911,6 +919,20 @@ def seppSend (s : SendingSepp) (ids : SeppSender) (iv : List UInt8) (m : HttpMes
     ({ method := "POST"
        nextHop := md.authorizedIpxId.getD s.peer
        jwe := jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m) }, x.2)
+
+/-- Every attribute of a request is integrity protected: each has an entry in the block that
+the JWE takes as additional authenticated data, which the authentication tag covers. -/
+@[req "REQ-33501-5.9.3.3-001"]
+theorem all_attributes_authenticated (s : SendingSepp) (md : Metadata) (iv : List UInt8)
+    (m : HttpMessage) :
+    let j := jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m)
+    j.aad.clear.map (·.1) = (restoreFqdn s.delimiter s.domain m).attributes.map (·.path) ∧
+      (j.ciphertext, j.tag) = s.aead.encrypt s.sessionKey iv j.aad (s.blocks m).ciphered := by
+  refine ⟨?_, rfl⟩
+  show (reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)).clear.map
+      (·.1) = _
+  rw [reformat_one_entry_per_attribute]
+  simp [closeSensitive]
 
 /-- The protected blocks and the metadata (context ID, message ID, next hop) are
 one JWE object. -/

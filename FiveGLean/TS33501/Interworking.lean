@@ -1020,7 +1020,6 @@ def mmeAlgorithmChange (configured ueCapabilities : List Nat) (current : Nat) : 
   | some a => if a = current then none else some a
   | none => none
 
-@[req "REQ-33501-8.5.2-011"]
 theorem mme_smc_selects_by_priority (configured caps : List Nat) (current a : Nat)
     (h : mmeAlgorithmChange configured caps current = some a) :
     selectByPriority configured caps = some a ∧ a ≠ current := by
@@ -1031,6 +1030,18 @@ theorem mme_smc_selects_by_priority (configured caps : List Nat) (current a : Na
     · cases h
       exact ⟨by assumption, by assumption⟩
   · cases h
+
+/-- The NAS security mode command with which the MME moves the UE to another algorithm. -/
+structure EpsNasSmc where
+  algorithm : Nat
+  deriving DecidableEq, Repr
+
+/-- When the algorithm in use is not the one of highest priority of the MME's list that the UE
+supports, the MME selects that one and initiates a NAS SMC with it. -/
+@[req "REQ-33501-8.5.2-011"]
+def mmeNasSmcAfterTau (configured ueCapabilities : List Nat) (current : Nat) :
+    Option EpsNasSmc :=
+  (mmeAlgorithmChange configured ueCapabilities current).map EpsNasSmc.mk
 
 @[req "REQ-33501-8.5.2-012"]
 theorem no_smc_without_change (configured caps : List Nat) (current : Nat)
