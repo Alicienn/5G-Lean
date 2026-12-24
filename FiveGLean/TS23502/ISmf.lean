@@ -419,11 +419,12 @@ def psa1TunnelUpdate (old new : Nat) (provide : Bool) : Option Nat :=
 def fillTunnel (ruleTunnel : Option Nat) (ranTunnelAtISmf : Nat) : Nat :=
   ruleTunnel.getD ranTunnelAtISmf
 
-/-- The response of the I-SMF may include the N4 information received from the local
-UPFs. -/
+/-- The response of the I-SMF to the SMF may include the N4 information received from the local
+UPFs: ((sender, receiver, message), N4 information). -/
 @[req "REQ-23502-4.23.9.1-009" "REQ-23502-4.23.9.2-005" "REQ-23502-4.23.9.3-005"]
-def ismfUpdateResponse (include_ : Bool) (fromLocalUpfs : List Nat) : String × List Nat :=
-  ("Nsmf_PDUSession_Update Response", if include_ then fromLocalUpfs else [])
+def ismfUpdateResponse (include_ : Bool) (fromLocalUpfs : List Nat) :
+    (String × String × String) × List Nat :=
+  (("I-SMF", "SMF", "Nsmf_PDUSession_Update Response"), if include_ then fromLocalUpfs else [])
 
 /-- On removal of the local anchor the I-SMF may select a new I-UPF that replaces the UPF
 acting as UL CL or Branching Point. -/
@@ -439,10 +440,12 @@ multi-homing, the IPv6 prefix. -/
 def removalReport (o : Offload) (gone : List Nat) : List (Option Nat × Option Nat) :=
   (o.psas.filter fun p => gone.contains p.psa).map fun p => (p.dnai, p.prefix_)
 
-/-- The I-SMF tells the SMF that a change of traffic offload may occur. -/
+/-- The I-SMF tells the SMF that a change of traffic offload may occur:
+((sender, receiver, message), indication). -/
 @[req "REQ-23502-4.23.9.3-001"]
-def offloadChangeNotice (mayChange : Bool) : Option (String × String) :=
-  if mayChange then some ("Nsmf_PDUSession_Update Request", "change of traffic offload")
+def offloadChangeNotice (mayChange : Bool) : Option ((String × String × String) × String) :=
+  if mayChange then
+    some (("I-SMF", "SMF", "Nsmf_PDUSession_Update Request"), "change of traffic offload")
   else none
 
 /-- Several local PSAs may be changed. -/
@@ -451,11 +454,13 @@ def changePsas (o : Offload) (gone : List Nat) (new : List LocalPsa) : Offload :
   { o with psas := (o.psas.filter fun p => !gone.contains p.psa) ++ new }
 
 /-- The SMF may issue a SM Policy Association Modification for the IP addresses allocated
-or released: (allocated, released). -/
+or released: ((sender, receiver, procedure), (allocated, released)). -/
 @[req "REQ-23502-4.23.9.3-003"]
 def policyAssociationModification (issue : Bool) (allocated released : List Nat) :
-    Option (List Nat × List Nat) :=
-  if issue && !(allocated.isEmpty && released.isEmpty) then some (allocated, released) else none
+    Option ((String × String × String) × (List Nat × List Nat)) :=
+  if issue && !(allocated.isEmpty && released.isEmpty) then
+    some (("SMF", "PCF", "SM Policy Association Modification"), (allocated, released))
+  else none
 
 /-- The simultaneous change may be triggered after an N2 or Xn handover. -/
 @[req "REQ-23502-4.23.9.4-001" "REQ-23502-4.23.9.5-001"]
