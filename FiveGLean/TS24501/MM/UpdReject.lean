@@ -217,6 +217,7 @@ abbrev Res := UeMm × RejectOutcome × List Action
 def liftEmm : EmmAction → Emm
   | .attachRejectedSameCause c => .tauRejected c
   | .eu3Deregistered => .eps true true false
+  | .eu3StatusDeregistered => .eps true false false
   | .eu2Deregistered => .eps false false true
 
 /-- The actions of `RegReject` as update actions (the EMM actions as for a rejected
