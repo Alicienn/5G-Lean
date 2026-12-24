@@ -675,7 +675,7 @@ def identifyByFeature (f : RaFeature) (cands : List RaSet) : List RaSet :=
 sets with Msg1 repetition and identical feature combination pick the highest repetition number;
 otherwise recurse on the identified sets (or on the previous candidates when none matched)
 (clause 5.1.1d). -/
-@[req "REQ-38321-5.1.1-104" "REQ-38321-5.1.1-105" "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
+@[req "REQ-38321-5.1.1-104" "REQ-38321-5.1.1-105"]
 def selectByPriorityStep (f : RaFeature) (cands : List RaSet)
     (cont : List RaSet → Option RaSet) : Option RaSet :=
   match identifyByFeature f cands with
@@ -693,7 +693,7 @@ selected, else the procedure is repeated on the identified sets with the
 remaining features; if none is identified it is repeated on the previous
 candidates. When all features are considered without a decision the first
 remaining candidate is used (the specification does not say; see AMB-9612). -/
-@[req "REQ-38321-5.1.1-103"]
+@[req "REQ-38321-5.1.1-103" "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
 def selectByPriority : List RaFeature → List RaSet → Option RaSet
   | [], cands => cands.head?
   | f :: rest, cands => selectByPriorityStep f cands (selectByPriority rest)
@@ -845,8 +845,6 @@ PRACH occasions if a set with the same feature combination (and the same or a
 higher repetition number when repeating) is available for it. The set is the
 one with the same repetition number if available, else the next higher
 (clause 5.1.4 and 5.1.5). -/
-@[req "REQ-38321-5.1.5-030" "REQ-38321-5.1.5-031" "REQ-38321-5.1.5-036"
-  "REQ-38321-5.1.5-037"]
 def roSwitch (roMax : Option Nat) (counter : Nat) (ro : RoType) (cfraOrSi : Bool)
     (cur : RaSet) (avail : List RaSet) (withRep : Bool) : Option RoSwitch :=
   match roMax with
@@ -879,7 +877,6 @@ theorem roSwitch_cfra (roMax counter ro cur avail withRep) :
 /-- Variable updates when switching `RO_TYPE` to 1st-RO: record the previous ramping step,
 re-initialize parameters from the selected set, re-initialize ramping step and `SCALING_FACTOR_BI`,
 and compute `POWER_OFFSET_RO_TYPE` under `sbfd-RACH-DualConfig` (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-032" "REQ-38321-5.1.5-033" "REQ-38321-5.1.5-034" "REQ-38321-5.1.5-035"]
 def applyRoSwitchToFirst (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
     (bfrCfgOnBwp ded : Bool) : RaVars :=
   let v1 : RaVars := { v with roType := .first, setId := some sw.newSet.id }
@@ -896,7 +893,6 @@ def applyRoSwitchToFirst (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : R
 /-- Variable updates when switching `RO_TYPE` to 2nd-RO: record the previous ramping step,
 re-initialize parameters from the selected set, re-initialize ramping step and `SCALING_FACTOR_BI`,
 and compute `POWER_OFFSET_RO_TYPE` under `sbfd-RACH-DualConfig` (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-038" "REQ-38321-5.1.5-039" "REQ-38321-5.1.5-040" "REQ-38321-5.1.5-041"]
 def applyRoSwitchToSecond (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
     (bfrCfgOnBwp ded : Bool) : RaVars :=
   let v1 : RaVars := { v with roType := .second, setId := some sw.newSet.id }
@@ -928,7 +924,6 @@ resources were provided and the counter equals `preambleTransMax-Msg1-Repetition
 higher repetition number and the same feature combination is selected (the one
 with the lowest such number) and the partition parameters are initialized from
 it (clauses 5.1.4, 5.1.5). -/
-@[req "REQ-38321-5.1.5-042"]
 def repSwitch (repMax : Option Nat) (counter : Nat) (cfraOrSi withRep : Bool) (cur : RaSet)
     (avail : List RaSet) : Option RaSet :=
   match repMax with
@@ -1050,7 +1045,6 @@ occasions not before `now` that satisfy the constraints and that the MAC entity
 accepts (`gapOk`: it may take into account measurement and MUSIM gaps), take
 the earliest one's group of consecutive occasions and select one randomly with
 equal probability (the index `draw`, reduced modulo the group size). -/
-@[req "REQ-38321-5.1.2-035" "REQ-38321-5.1.2-052"]
 def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
   let cands := occs.filter fun o => decide (now ≤ o.time) && c.permits o && gapOk o
@@ -1088,7 +1082,6 @@ def OccSet.start (s : OccSet) : Nat := (s.occs.map (·.time)).foldl min (s.occs.
 sets with the applicable repetition number whose occasions all satisfy the
 constraints and the gap rule, not before `now`; the earliest start wins, and
 among the sets starting then one is drawn at random. -/
-@[req "REQ-38321-5.1.2-034"]
 def nextOccasionSet (sets : List OccSet) (now : Nat) (repNum : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option OccSet :=
   let cands := sets.filter fun s =>
@@ -1133,8 +1126,6 @@ def OccFacts.usable (o : OccFacts) (trig : RaTrigger) (rep : Msg1Rep) (p : Prach
 /-- The restrictions on the PRACH occasion for the selected SSB or CSI-RS (clause 5.1.2): the RO
 type and the mask in force; for SI and SIB1 requests also the association period; for a CSI-RS
 with contention-free resources the occasions of `ra-OccasionList`. -/
-@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033" "REQ-38321-5.1.2-036"
-  "REQ-38321-5.1.2-037"]
 def occasionConstraint (trig : RaTrigger) (ro : RoType) (ssb csi : Option Nat) (o : OccFacts) :
     OccConstraint :=
   let si := trig == .siRequest || trig == .sib1Request
@@ -1147,6 +1138,7 @@ Random Access resources associated with Msg1 repetition, the first occasion of
 the next available set of occasions for its repetition number; otherwise the
 next available occasion. Occasions of `rach-ConfigAdapt` that are not
 applicable are not candidates. `none` when no occasion is available. -/
+@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033" "REQ-38321-5.1.2-037"]
 def chooseOccasion (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep) (setRepNum : Option Nat)
     (ssb csi : Option Nat) (o : OccFacts) : Option PrachOcc :=
   let c := occasionConstraint trig ro ssb csi o
@@ -1200,7 +1192,6 @@ theorem chooseOccasion_adapt (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
 /-- The PUSCH occasion of a contention-free MSGA: among the occasions of
 `msgA-CFRA-PUSCH` corresponding to the PRACH slot of the selected occasion, the
 one given by `msgA-PUSCH-Resource-Index` of the selected SSB. -/
-@[req "REQ-38321-5.1.2-053"]
 def cfraPuschOccasion (f : MsgAPuschFacts) (prachSlot : Nat) : Option PuschOcc :=
   f.cfraResourceIndex.bind fun idx =>
     f.cfraOccasions.find? fun o => o.prachSlot == prachSlot && o.index == idx
@@ -1208,7 +1199,6 @@ def cfraPuschOccasion (f : MsgAPuschFacts) (prachSlot : Nat) : Option PuschOcc :
 /-- The PUSCH occasion of a contention-based MSGA: the one the mapping of
 clause 8.1A of TS 38.213 gives for the selected preamble and PRACH slot; none
 when the pair is not mapped to a valid PUSCH occasion. -/
-@[req "REQ-38321-5.1.2-056"]
 def cbPuschOccasion (f : MsgAPuschFacts) (preamble prachSlot : Nat) : Option PuschOcc :=
   (f.cbMapping.find? fun e => e.1 == preamble && e.2.1 == prachSlot).map (·.2.2)
 
@@ -1236,7 +1226,7 @@ and its HARQ information from it); otherwise in the occasion mapped to the
 preamble and PRACH occasion, using the PUSCH configuration of the selected
 group; the grant is delivered only when the pair is mapped to a valid PUSCH
 occasion (clause 5.1.2a). -/
-@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057"]
+@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057" "REQ-38321-5.1.2-053" "REQ-38321-5.1.2-056"]
 def msgAGrant (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)
     (preamble prachSlot : Nat) : Option MsgAGrant :=
   if contentionBased then
@@ -1292,7 +1282,6 @@ structure WindowPlan where
 /-- `ra-ResponseWindow` plan for contention-free SpCell beam failure recovery: length from
 `BeamFailureRecoveryConfig`, anchored at the PDCCH occasion on NTN or first PDCCH after the
 preamble on TN, monitoring `recoverySearchSpaceId` for the C-RNTI (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-002" "REQ-38321-5.1.4-003" "REQ-38321-5.1.4-004"]
 def raWindowPlanBfr (ntn : Bool) : WindowPlan :=
   { config := .beamFailureRecoveryConfig,
     anchor := if ntn then .pdcchOccasion else .firstPdcchAfterPreamble,
@@ -1301,7 +1290,6 @@ def raWindowPlanBfr (ntn : Bool) : WindowPlan :=
 /-- `ra-ResponseWindow` plan for non-terrestrial networks (non-BFR-CFRA): length from
 `RACH-ConfigCommon`, anchored at the PDCCH occasion after all repetitions when repeating or at
 the PDCCH occasion otherwise (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006" "REQ-38321-5.1.4-010"]
 def raWindowPlanCommonNtn (repetitions : Bool) : WindowPlan :=
   { config := .rachConfigCommon,
     anchor := if repetitions then .pdcchAfterAllRepetitions else .pdcchOccasion,
@@ -1310,7 +1298,6 @@ def raWindowPlanCommonNtn (repetitions : Bool) : WindowPlan :=
 /-- `ra-ResponseWindow` plan for terrestrial networks (non-BFR-CFRA): handles Msg1 repetition
 end-of-repetitions anchor, `RACH-ConfigSIB1` for SIB1 requests, `RACH-ConfigCommon` otherwise,
 monitoring the RA-RNTI (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-007" "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
 def raWindowPlanCommonTn (repetitions sib1 : Bool) : WindowPlan :=
   if repetitions then
     { config := .rachConfigCommon, anchor := .firstPdcchAfterAllRepetitions, monitor := [.raRnti] }
@@ -1327,6 +1314,7 @@ request), monitoring the RA-RNTI: on a non-terrestrial network at the PDCCH
 occasion, from the end of all repetitions when repeating; on a terrestrial
 network at the first PDCCH occasion, from the end of all repetitions when
 repeating. -/
+@[req "REQ-38321-5.1.4-002" "REQ-38321-5.1.4-003" "REQ-38321-5.1.4-004"]
 def raResponseWindowPlan (bfrCfra ntn repetitions sib1 : Bool) : WindowPlan :=
   if bfrCfra then raWindowPlanBfr ntn
   else if ntn then raWindowPlanCommonNtn repetitions
@@ -1335,6 +1323,32 @@ def raResponseWindowPlan (bfrCfra ntn repetitions sib1 : Bool) : WindowPlan :=
 /-- `ra-ResponseWindow` for BFR CFRA always monitors the recovery search space for C-RNTI. -/
 theorem raResponseWindowPlan_bfr_monitor (ntn rep sib1 : Bool) :
     (raResponseWindowPlan true ntn rep sib1).monitor = [.recoverySearchSpaceCRnti] := rfl
+
+/-- Not a contention-free beam failure recovery, non-terrestrial network: the window of
+`RACH-ConfigCommon` starts at the PDCCH occasion (after all repetitions when the preamble is
+repeated) and the RA-RNTI is monitored. -/
+@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006" "REQ-38321-5.1.4-010"]
+theorem raResponseWindowPlan_ntn (sib1 : Bool) :
+    (raResponseWindowPlan false true true sib1).anchor = .pdcchAfterAllRepetitions ∧
+    (raResponseWindowPlan false true false sib1).anchor = .pdcchOccasion ∧
+    (∀ rep, (raResponseWindowPlan false true rep sib1).config = .rachConfigCommon ∧
+      (raResponseWindowPlan false true rep sib1).monitor = [.raRnti]) :=
+  ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩⟩
+
+/-- Not a contention-free beam failure recovery, terrestrial network: the window starts at the
+first PDCCH occasion, after all repetitions when the preamble is repeated, else from
+`RACH-ConfigSIB1` for a SIB1 request and from `RACH-ConfigCommon` otherwise. -/
+@[req "REQ-38321-5.1.4-007" "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
+theorem raResponseWindowPlan_tn (sib1 : Bool) :
+    (raResponseWindowPlan false false true sib1).anchor = .firstPdcchAfterAllRepetitions ∧
+    (raResponseWindowPlan false false false true).config = .rachConfigSib1 ∧
+    (raResponseWindowPlan false false false false).config = .rachConfigCommon ∧
+    (raResponseWindowPlan false false false sib1).anchor = .firstPdcchAfterPreamble ∧
+    (∀ rep, (raResponseWindowPlan false false rep sib1).monitor = [.raRnti]) := by
+  refine ⟨rfl, rfl, rfl, ?_, ?_⟩
+  · cases sib1 <;> rfl
+  · intro rep
+    cases rep <;> cases sib1 <;> rfl
 
 /-- `msgB-ResponseWindow` (clause 5.1.4a): starts at the PDCCH occasion of clause
 8.2A of TS 38.213, monitoring the MSGB-RNTI, and also the C-RNTI when a C-RNTI
