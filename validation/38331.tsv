@@ -6598,3 +6598,28 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.11-003	FiveGLean.TS38331.MeasE
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.12-002	FiveGLean.TS38331.MeasEvents2.c2Enter	ca425c5b3502e93b	842d981dbf9a37a7	2578b866430c8e0f	below cbr hys thresh
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.12-003	FiveGLean.TS38331.MeasEvents2.c2Leave	be112e00f79e3939	e1f4e5b9c565262b	08390b7eae090a83	above cbr hys thresh
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.15-002	FiveGLean.TS38331.MeasEvents2.d1Enter	fcd5f1a63b92d7ef	bc493f90308bfc78	703641868874dd37	above ml1 hys thresh1 && below ml2 hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.15-003	FiveGLean.TS38331.MeasEvents2.d1Leave	3c8aff367a6470c2	47b3d71aa512ed54	d443137fa0f8fe13	below ml1 hys thresh1 || above ml2 hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.15-005	FiveGLean.TS38331.MeasEvents2.d2Enter	f941579c15411c03	763874f203c23973	559bce88a5f46e2f	above (distance (ref1At now)) hys thresh1 && below (distance (ref2At now)) hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.15-006	FiveGLean.TS38331.MeasEvents2.d2Leave	09e6550ee8b18d15	eaf2c2d0909fb45e	08f307aa720fa55b	below (distance (ref1At now)) hys thresh1 || above (distance (ref2At now)) hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.16-002	FiveGLean.TS38331.MeasEvents2.t1Enter	f3e4eb40d861f043	94bc30815b821ac1	62964fcba3a7166f	decide (mt > thresh)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.16-003	FiveGLean.TS38331.MeasEvents2.t1Leave	b68b4c8e91128158	703121e6fcf2dc37	eed0ef86e24d9807	decide (mt > thresh + duration)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.17-002	FiveGLean.TS38331.MeasEvents2.x1Enter	43189fbd04bd5475	283ce7c95b198e56	58a0c5cbf91bde17	below mr hys thresh1 && above (mn + ofn + ocn) hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.17-003	FiveGLean.TS38331.MeasEvents2.x1Leave	a63b403a8539536c	cbaeea0ae638ab94	aeb63ef1ec914fef	above mr hys thresh1 || below (mn + ofn + ocn) hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.18-002	FiveGLean.TS38331.MeasEvents2.x2Enter	f4afa332f927eff2	6e78e16dbe186030	f542100957c05bab	below mr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.18-003	FiveGLean.TS38331.MeasEvents2.x2Leave	ad0f060de7c08338	7c39a10e523f4e44	89dc1f30baa32447	above mr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.19-002	FiveGLean.TS38331.MeasEvents2.y1Enter	9db26805f1db7953	1aa18a1f0d59fd2b	accba8dcf813e353	below mp hys thresh1 && above mr hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.19-003	FiveGLean.TS38331.MeasEvents2.y1Leave	94851dbefbe951d9	c93400492ec010aa	5dabc1de0c5e2e1b	above mp hys thresh1 || below mr hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.20-002	FiveGLean.TS38331.MeasEvents2.y2Enter	5d352fc0617cdba7	781c1197f815ffbc	1a79a4b157414447	above mr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.20-003	FiveGLean.TS38331.MeasEvents2.y2Leave	580c4322f936a5b9	ef71557a2eafe666	c43aa54064a9b5eb	below mr hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.20-005	FiveGLean.TS38331.MeasEvents2.z1Enter	e7a4721e45ec0fc2	11d9ce54e7b4e3ff	f59e7adbee7eed0f	below mr hys thresh1 && above mn hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.20-006	FiveGLean.TS38331.MeasEvents2.z1Leave	122d545d27a90a33	3cb6b520f0ce509f	132836afcffcd96f	above mr hys thresh1 || below mn hys thresh2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.21-002	FiveGLean.TS38331.MeasEvents2.h1Enter	6956f275f2c8ff03	d71d372bba107c4b	3186f0c4cf225eb7	above ms hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.21-003	FiveGLean.TS38331.MeasEvents2.h1Leave	a145a302e3376be5	8cbb2d4ae3cb4da7	220aad53b8bba61b	below ms hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.22-002	FiveGLean.TS38331.MeasEvents2.h2Enter	06409099ad90de5b	fe1081f5ff64cc14	0e4ebd9f45e2e39b	below ms hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.22-003	FiveGLean.TS38331.MeasEvents2.h2Leave	bae805e688d7db96	27c8dbef616bf6ca	a3425d8e2d808087	above ms hys thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.23-002	FiveGLean.TS38331.MeasEvents2.a3h1Enter	b2df99a384e51fc3	864053f51b010144	b55c8863af18ada3	a3EnterServing serving mn ofn ocn hys off && h1Enter ms hys2 thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.23-004	FiveGLean.TS38331.MeasEvents2.a3h1Enter	560edeb576b805fc	864053f51b010144	b55c8863af18ada3	a3EnterServing serving mn ofn ocn hys off && h1Enter ms hys2 thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.23-003	FiveGLean.TS38331.MeasEvents2.a3h1Leave	61287acfff784d33	0ac21b4fbf072eae	363e87589148efab	a3LeaveServing serving mn ofn ocn hys off || h1Leave ms hys2 thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.24-002	FiveGLean.TS38331.MeasEvents2.a3h2Enter	fb2ec7a469e04184	0b866335960ada82	a91d4ac5a838971b	a3EnterServing serving mn ofn ocn hys off && h2Enter ms hys2 thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.24-004	FiveGLean.TS38331.MeasEvents2.a3h2Enter	560edeb576b805fc	0b866335960ada82	a91d4ac5a838971b	a3EnterServing serving mn ofn ocn hys off && h2Enter ms hys2 thresh
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.4.24-003	FiveGLean.TS38331.MeasEvents2.a3h2Leave	9d102d542021fb2a	8707249ccca25c6d	ead8d02262e55a8f	a3LeaveServing serving mn ofn ocn hys off || h2Leave ms hys2 thresh
