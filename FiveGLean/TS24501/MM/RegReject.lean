@@ -587,11 +587,17 @@ data (SNPN) invalid, enters 5GMM-DEREGISTERED.NO-SUPI (not for onboarding), and
 for an integrity checked message sets the "considered invalid" counters to the
 UE's maximum value. `illegal` is true for #3 and #6, which also delete the list
 of equivalent PLMNs or SNPNs and treat non-EPS services. -/
-@[req "REQ-24501-5.5.1.2.5-032" "REQ-24501-5.5.1.2.5-037"
-  "REQ-24501-5.5.1.2.5-039" "REQ-24501-5.5.1.2.5-040" "REQ-24501-5.5.1.2.5-041" "REQ-24501-5.5.1.2.5-043" "REQ-24501-5.5.1.2.5-044"
-  "REQ-24501-5.5.1.2.5-045" "REQ-24501-5.5.1.2.5-046" "REQ-24501-5.5.1.2.5-047" "REQ-24501-5.5.1.2.5-052" "REQ-24501-5.5.1.2.5-054"
+@[req "REQ-24501-5.5.1.2.5-032" "REQ-24501-5.5.1.2.5-037" "REQ-24501-5.5.1.2.5-039"
+  "REQ-24501-5.5.1.2.5-040" "REQ-24501-5.5.1.2.5-041" "REQ-24501-5.5.1.2.5-043"
+  "REQ-24501-5.5.1.2.5-044" "REQ-24501-5.5.1.2.5-045" "REQ-24501-5.5.1.2.5-046"
+  "REQ-24501-5.5.1.2.5-047" "REQ-24501-5.5.1.2.5-052" "REQ-24501-5.5.1.2.5-054"
   "REQ-24501-5.5.1.2.5-055" "REQ-24501-5.5.1.2.5-056" "REQ-24501-5.5.1.2.5-057"
-  "REQ-24501-5.5.1.2.5-058" "REQ-24501-5.5.1.2.5-059"]
+  "REQ-24501-5.5.1.2.5-058" "REQ-24501-5.5.1.2.5-059" "REQ-24501-5.5.1.3.5-041"
+  "REQ-24501-5.5.1.3.5-046" "REQ-24501-5.5.1.3.5-048" "REQ-24501-5.5.1.3.5-049"
+  "REQ-24501-5.5.1.3.5-053" "REQ-24501-5.5.1.3.5-054" "REQ-24501-5.5.1.3.5-055"
+  "REQ-24501-5.5.1.3.5-056" "REQ-24501-5.5.1.3.5-057" "REQ-24501-5.5.1.3.5-062"
+  "REQ-24501-5.5.1.3.5-064" "REQ-24501-5.5.1.3.5-065" "REQ-24501-5.5.1.3.5-067"
+  "REQ-24501-5.5.1.3.5-068" "REQ-24501-5.5.1.3.5-069"]
 def cause367 (cfg : Config) (f : RejectFacts) (u : UeMm) (illegal : Bool) (emmCause : Nat := if illegal then 3 else 7) : Res :=
   let mx := u.counterMax
   let ic := f.integrityChecked
@@ -989,7 +995,9 @@ and 2). -/
   "REQ-24501-5.5.2.3.2-169" "REQ-24501-5.5.2.3.2-170" "REQ-24501-5.5.2.3.2-171"
   "REQ-24501-5.5.2.3.2-172" "REQ-24501-5.5.2.3.2-173" "REQ-24501-5.5.2.3.2-175"
   "REQ-24501-5.5.2.3.2-176" "REQ-24501-5.5.2.3.2-177" "REQ-24501-5.5.2.3.2-180"
-  "REQ-24501-5.5.2.3.2-181"]
+  "REQ-24501-5.5.2.3.2-181" "REQ-24501-5.5.1.3.5-227" "REQ-24501-5.5.1.3.5-228"
+  "REQ-24501-5.5.1.3.5-229" "REQ-24501-5.5.1.3.5-234" "REQ-24501-5.5.1.3.5-235"
+  "REQ-24501-5.5.1.3.5-236"]
 def cagUpdate (cfg : Config) (f : RejectFacts) : UeState × List UeAction :=
   let c := f.cag
   let limited : UeState × List UeAction := (.deregistered .limitedService, [.searchSuitableCell])

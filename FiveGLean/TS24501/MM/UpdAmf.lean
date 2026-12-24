@@ -162,11 +162,7 @@ Negotiated PEIPS assistance information IE says "LP-WUSPS assistance information
 the PEIPS assistance information is read (see the notes of the module). The
 sentence on storing "LP-WUS disabled" being deleted is read as for a new status
 "LP-WUS enabled" (see `ambiguities.md`). -/
-@[req "REQ-24501-5.5.1.3.8-004" "REQ-24501-5.5.1.3.8-005" "REQ-24501-5.5.1.3.8-006"
-  "REQ-24501-5.5.1.3.8-007" "REQ-24501-5.5.1.3.8-008" "REQ-24501-5.5.1.3.8-009"
-  "REQ-24501-5.5.1.3.8-010" "REQ-24501-5.5.1.3.8-011" "REQ-24501-5.5.1.3.8-012"
-  "REQ-24501-5.5.1.3.8-013" "REQ-24501-5.5.1.3.8-014" "REQ-24501-5.5.1.3.8-020"
-  "REQ-24501-5.5.1.3.8-021"]
+@[req "REQ-24501-5.5.1.3.8-020"]
 def Assist.apply (a : Assist) (n : AcceptAssist) : Assist :=
   { peips := a.peips.assign n.peips
     wus := a.wus.assign n.wus

@@ -277,11 +277,6 @@ def adjust (f : Facts) (u : UeMm) : UeMm × Facts :=
 /-- Causes #3 (Illegal UE), #6 (Illegal ME) and #7 (5GS services not allowed): as in
 clause 5.5.1.2.5; the EMM parameters are handled as for a rejected tracking area
 updating. -/
-@[req "REQ-24501-5.5.1.3.5-041" "REQ-24501-5.5.1.3.5-046"
-  "REQ-24501-5.5.1.3.5-048" "REQ-24501-5.5.1.3.5-049" "REQ-24501-5.5.1.3.5-050" "REQ-24501-5.5.1.3.5-053" "REQ-24501-5.5.1.3.5-054"
-  "REQ-24501-5.5.1.3.5-055" "REQ-24501-5.5.1.3.5-056" "REQ-24501-5.5.1.3.5-057" "REQ-24501-5.5.1.3.5-062" "REQ-24501-5.5.1.3.5-064"
-  "REQ-24501-5.5.1.3.5-065" "REQ-24501-5.5.1.3.5-066" "REQ-24501-5.5.1.3.5-067"
-  "REQ-24501-5.5.1.3.5-068" "REQ-24501-5.5.1.3.5-069"]
 def cause367 (cfg : Config) (f : Facts) (u : UeMm) (illegal : Bool) (emmCause : Nat) : Res :=
   wrap (Reg.Reject.cause367 cfg.base f.base u illegal emmCause)
 
@@ -542,10 +537,8 @@ over non-3GPP access or from an SNPN cell in SNPN access operation mode. Otherwi
 clause 5.5.1.2.5, entering 5GMM-REGISTERED.LIMITED-SERVICE or 5GMM-REGISTERED.PLMN-SEARCH;
 in single-registration mode EU3, reset the tracking area updating attempt counter and
 enter EMM-REGISTERED. -/
-@[req "REQ-24501-5.5.1.3.5-225" "REQ-24501-5.5.1.3.5-227" "REQ-24501-5.5.1.3.5-228"
-  "REQ-24501-5.5.1.3.5-229" "REQ-24501-5.5.1.3.5-230" "REQ-24501-5.5.1.3.5-231"
-  "REQ-24501-5.5.1.3.5-232" "REQ-24501-5.5.1.3.5-234" "REQ-24501-5.5.1.3.5-235"
-  "REQ-24501-5.5.1.3.5-236" "REQ-24501-5.5.1.3.5-239" "REQ-24501-5.5.1.3.5-240"
+@[req "REQ-24501-5.5.1.3.5-225" "REQ-24501-5.5.1.3.5-230" "REQ-24501-5.5.1.3.5-231"
+  "REQ-24501-5.5.1.3.5-232" "REQ-24501-5.5.1.3.5-239" "REQ-24501-5.5.1.3.5-240"
   "REQ-24501-5.5.1.3.5-241"]
 def cause76 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base

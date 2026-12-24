@@ -6,6 +6,7 @@ over the declaration that produces the effect.
 import FiveGLean.TS24501.MM.UpdAccept
 import FiveGLean.TS24501.MM.UpdAmf
 import FiveGLean.TS24501.MM.UpdRequest
+import FiveGLean.TS24501.MM.UpdReject
 
 namespace FiveGLean.TS24501.MM.AcceptClauses
 
@@ -13,7 +14,7 @@ open FiveGLean.Core FiveGLean.TS24501.MM
 open FiveGLean.TS24501.MM.Reg.Accept (RegistrationAccept AmfConfig ReqFacts AmfCtx)
 open FiveGLean.TS24501.MM.Upd.Accept (UpdAccept UpdConfig UpdFacts)
 open FiveGLean.TS24501.MM.Upd
-open FiveGLean.TS24501.MM.Upd.Amf (AmfUpd Pair pagingPlan)
+open FiveGLean.TS24501.MM.Upd.Amf (AmfUpd Pair pagingPlan Assist AcceptAssist IeVal)
 
 /-! ## Timer T3550 -/
 
@@ -351,5 +352,52 @@ theorem uplink_status_always_on (cfg : Request.Config) (p : Request.PduSession)
   unfold Request.uplinkDataStatus
   simp only [hex, Bool.false_eq_true, ite_false]
   exact key _ hm
+
+/-! ## The assistance information stored by the AMF on a REGISTRATION ACCEPT -/
+
+/-- A new value different from the previous one leaves both valid. -/
+@[req "REQ-24501-5.5.1.3.8-004" "REQ-24501-5.5.1.3.8-006" "REQ-24501-5.5.1.3.8-008" "REQ-24501-5.5.1.3.8-010"]
+theorem assist_keeps_both (a : Assist) (n : AcceptAssist) :
+    (∀ o v, a.peips.cur = some o → o ≠ v → n.peips = .value v → (a.apply n).peips.valid = [o, v]) ∧
+    (∀ o v, a.wus.cur = some o → o ≠ v → n.wus = .value v → (a.apply n).wus.valid = [o, v]) ∧
+    (∀ o v, a.lpWusps.cur = some o → o ≠ v → n.lpWusps = .value v →
+      (a.apply n).lpWusps.valid = [o, v]) ∧
+    (∀ o v, a.lpWus.cur = some o → o ≠ v → n.lpWus = .value v → (a.apply n).lpWus.valid = [o, v]) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+    intro o v h hne hn <;>
+    simp [Assist.apply, Pair.assign, Pair.valid, h, hn, hne]
+
+/-- An assistance information IE without a value deletes the stored values. -/
+@[req "REQ-24501-5.5.1.3.8-005" "REQ-24501-5.5.1.3.8-007" "REQ-24501-5.5.1.3.8-009"]
+theorem assist_no_value_deletes (a : Assist) (n : AcceptAssist) :
+    (n.peips = .noValue → (a.apply n).peips.valid = []) ∧
+    (n.wus = .noValue → (a.apply n).wus.valid = []) ∧
+    (n.lpWusps = .noValue → (a.apply n).lpWusps.valid = []) := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    intro h <;>
+    simp [Assist.apply, Pair.assign, Pair.valid, h]
+
+/-- An IE that is not included deletes the stored values. -/
+@[req "REQ-24501-5.5.1.3.8-012" "REQ-24501-5.5.1.3.8-013" "REQ-24501-5.5.1.3.8-014"]
+theorem assist_absent_deletes (a : Assist) (n : AcceptAssist) :
+    (n.wus = .absent → (a.apply n).wus.valid = []) ∧
+    (n.lpWusps = .absent → (a.apply n).lpWusps.valid = []) ∧
+    (n.lpWus = .absent → (a.apply n).lpWusDisabled = false) := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    intro h <;>
+    simp [Assist.apply, Pair.assign, Pair.valid, h]
+
+/-! ## Causes #3, #6 and #7 of a rejected registration update -/
+
+/-- In single-registration mode over 3GPP access, the EMM parameters are handled
+as for a rejected tracking area updating with the same cause. -/
+@[req "REQ-24501-5.5.1.3.5-050" "REQ-24501-5.5.1.3.5-066"]
+theorem update_reject_tau (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
+    (illegal : Bool) (cause : Nat)
+    (h1 : cfg.base.singleRegistration = true) (h2 : cfg.base.access = .threeGpp) :
+    Upd.Reject.Action.emm (.tauRejected cause) ∈
+      (Upd.Reject.cause367 cfg f u illegal cause).2.2 := by
+  simp [Upd.Reject.cause367, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
+    Reg.Reject.cause367, Reg.Reject.emmFor, h1, h2]
 
 end FiveGLean.TS24501.MM.AcceptClauses
