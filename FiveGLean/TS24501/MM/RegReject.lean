@@ -645,7 +645,10 @@ identities and the list of equivalent PLMNs, reset the counter, store the PLMN i
 the forbidden PLMN list, start T3245 if configured, enter PLMN-SEARCH (3GPP) or
 LIMITED-SERVICE (non-3GPP) and select a PLMN or a network. -/
 @[req "REQ-24501-5.5.1.2.5-062" "REQ-24501-5.5.1.2.5-063" "REQ-24501-5.5.1.2.5-064"
-  "REQ-24501-5.5.1.2.5-065" "REQ-24501-5.5.1.2.5-066" "REQ-24501-5.5.1.2.5-067"]
+  "REQ-24501-5.5.1.2.5-065" "REQ-24501-5.5.1.2.5-066" "REQ-24501-5.5.1.2.5-067"
+  "REQ-24501-5.5.1.3.5-082" "REQ-24501-5.5.1.3.5-083"
+  "REQ-24501-5.5.1.3.5-084" "REQ-24501-5.5.1.3.5-085"
+  "REQ-24501-5.5.1.3.5-086" "REQ-24501-5.5.1.3.5-088"]
 def cause11 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if f.cellSnpn && snpnMode u then abnormal u
   else
@@ -796,7 +799,11 @@ the counter, store the SNPN in the temporarily forbidden lists, enter
 PLMN-SEARCH and select an SNPN. -/
 @[req "REQ-24501-5.5.1.2.5-124" "REQ-24501-5.5.1.2.5-125" "REQ-24501-5.5.1.2.5-126"
   "REQ-24501-5.5.1.2.5-127" "REQ-24501-5.5.1.2.5-128" "REQ-24501-5.5.1.2.5-129"
-  "REQ-24501-5.5.1.2.5-133" "REQ-24501-5.5.1.2.5-134"]
+  "REQ-24501-5.5.1.2.5-133" "REQ-24501-5.5.1.2.5-134"
+  "REQ-24501-5.5.1.3.5-151" "REQ-24501-5.5.1.3.5-152"
+  "REQ-24501-5.5.1.3.5-153" "REQ-24501-5.5.1.3.5-154"
+  "REQ-24501-5.5.1.3.5-156" "REQ-24501-5.5.1.3.5-160"
+  "REQ-24501-5.5.1.3.5-161"]
 def cause36 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
   if cfg.access == .nonThreeGpp || !cfg.iabNode then abnormal u
   else

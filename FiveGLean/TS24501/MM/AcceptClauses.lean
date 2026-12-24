@@ -400,4 +400,24 @@ theorem update_reject_tau (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : 
   simp [Upd.Reject.cause367, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
     Reg.Reject.cause367, Reg.Reject.emmFor, h1, h2]
 
+/-- Cause #36 (IAB-node operation not authorized), not in SNPN access operation
+mode: the EMM parameters are handled as for a rejected tracking area updating. -/
+@[req "REQ-24501-5.5.1.3.5-155"]
+theorem update_reject_tau_iab (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
+    (h1 : cfg.base.singleRegistration = true) (h2 : cfg.base.access = .threeGpp)
+    (h3 : cfg.base.iabNode = true) (h4 : Reg.Reject.snpnMode u = false) :
+    Upd.Reject.Action.emm (.tauRejected 36) ∈ (Upd.Reject.cause36 cfg f u).2.2 := by
+  simp [Upd.Reject.cause36, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
+    Reg.Reject.cause36, Reg.Reject.emmFor, h1, h2, h3, h4]
+
+/-- Cause #11 (PLMN not allowed) over 3GPP access: the EMM parameters are handled
+as for a rejected tracking area updating. -/
+@[req "REQ-24501-5.5.1.3.5-087"]
+theorem update_reject_tau_plmn (cfg : Upd.Reject.Config) (f : Upd.Reject.Facts) (u : UeMm)
+    (h1 : cfg.base.singleRegistration = true) (h2 : cfg.base.access = .threeGpp)
+    (h3 : (f.base.cellSnpn && Reg.Reject.snpnMode u) = false) :
+    Upd.Reject.Action.emm (.tauRejected 11) ∈ (Upd.Reject.cause11 cfg f u).2.2 := by
+  simp [Upd.Reject.cause11, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
+    Reg.Reject.cause11, Reg.Reject.emmFor, h1, h2, h3]
+
 end FiveGLean.TS24501.MM.AcceptClauses
