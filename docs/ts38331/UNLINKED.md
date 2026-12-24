@@ -196,6 +196,9 @@ each other's declarations). They are now on the right ones.
 | Sentences | Why |
 |---|---|
 | 4.2.1-002 | the sentence places the DRX for PTM broadcast at lower layers; `drxInState` gives the kinds of DRX per state, not the layer that configures them |
+| 4.2.2-002 | the sentence permits SRB2 after AS security activation; `srb2ConfigurationValid` turns the permission into a prohibition |
 | 6.1.3-002 | the sentence recommends that `Need M` is not used in entries of these lists; only the fallback to `Need R` is stated |
+| 6.3.2-465, 6.3.2-466 | the number of entries in a row is a recommendation; `rateMatchIndication` and `srsRequestIndication` ignore a row of another length |
+| 6.3.2-467, 6.3.2-470 | the number of entries in a row is a recommendation; `JointTable.Valid` is part of `ServingCellDedicated.Valid`, which turns it into a rejection |
 | 12-002 | the sentence is about a message included in `DLInformationTransferMRDC`; no message type appears in the model of the processing delay |
 | 11.2.3-006 | the candidate cell lists of `CG-Config` and `CG-ConfigInfo` are not modelled; a negated flag does not state the sentence |
