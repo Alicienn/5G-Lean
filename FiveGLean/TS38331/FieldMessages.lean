@@ -358,21 +358,19 @@ measures while camping on a cell whose SIB1 asks for them (5.7.8), and what it
 announces when it establishes or resumes a connection there. -/
 @[req "REQ-38331-6.2.2-055"]
 def eutraIdleDuties (setup : ConnDetail.CompleteCtx) (resume : ResumeContent.IdleReport)
-    (idleOrInactive t331Running sdtOngoing : Bool) (neDcWith : Nat → Bool)
+    (st : IdleMeas.IdleState) (neDcWith : Nat → Bool)
     (configured : List IdleMeas.EutraCarrier) :
     List IdleMeas.EutraCarrier × Bool × List ResumeContent.IdleItem :=
-  (if IdleMeas.measuring idleOrInactive t331Running sdtOngoing then
-      IdleMeas.eutraMeasurements setup.sib1IdleEutra neDcWith configured else [],
+  (IdleMeas.eutraMeasurements st setup.sib1IdleEutra neDcWith configured,
     (ConnDetail.measAvailability setup).1, ResumeContent.idleAnnouncement resume)
 
 /-- The same for NR idle/inactive measurements. -/
 @[req "REQ-38331-6.2.2-056"]
 def nrIdleDuties {α : Type} (setup : ConnDetail.CompleteCtx) (resume : ResumeContent.IdleReport)
-    (idleOrInactive t331Running sdtOngoing : Bool) (caOrDcWith : Nat → Nat → Bool)
+    (st : IdleMeas.IdleState) (caOrDcWith : Nat → Nat → Bool)
     (configured : List (IdleMeas.NrCarrier α)) :
     List (Nat × Nat) × Bool × List ResumeContent.IdleItem :=
-  (if IdleMeas.measuring idleOrInactive t331Running sdtOngoing then
-      IdleMeas.nrMeasurements setup.sib1IdleNr caOrDcWith configured else [],
+  (IdleMeas.nrMeasurements st setup.sib1IdleNr caOrDcWith configured,
     (ConnDetail.measAvailability setup).1, ResumeContent.idleAnnouncement resume)
 
 @[req "REQ-38331-6.2.2-059"]
