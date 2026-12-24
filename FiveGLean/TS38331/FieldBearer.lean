@@ -4,6 +4,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS38323.Tx
 import FiveGLean.TS38323.HeaderComp
 import FiveGLean.TS38323.Udc
+import FiveGLean.TS38213.PucchRepetition
+import FiveGLean.TS38321.PhrPhy
 
 /-!
 # TS 38.331 clause 6.3.2: radio bearer, RLC, MAC timer and power fields
@@ -230,16 +232,16 @@ def secondaryPriorityValid (secondary priority : Nat) : Bool := decide (secondar
 def logicalChannelGroup (base : Nat) (iab : Option Nat) : Nat := iab.getD base
 
 structure SchedulingRequest where
-  periodicity : Nat
+  periodicity : TS38213.SrPeriod
   offset : Nat
   resource : Nat
   deriving Repr, DecidableEq
 
-/-- The request is sent on the configured PUCCH resource at the slots matching
-periodicity and offset. -/
+/-- The request is sent on the configured PUCCH resource in the slots that hold
+an SR occasion of that periodicity and offset (TS 38.213 clause 9.2.4). -/
 @[req "REQ-38331-6.3.2-415" "REQ-38331-6.3.2-417"]
-def srOccasion (r : SchedulingRequest) (slot : Nat) : Option Nat :=
-  if slot % r.periodicity == r.offset then some r.resource else none
+def srOccasion (r : SchedulingRequest) (startingSymbol slot : Nat) : Option Nat :=
+  if r.periodicity.occasionInSlot r.offset startingSymbol slot then some r.resource else none
 
 /-- A scheduling request periodicity, in symbols or in slots. The 7 symbol value
 means 6 symbols with extended cyclic prefix at 60 kHz. -/
@@ -330,17 +332,13 @@ theorem long_start_is_short_start (long short t : Nat) (h : cyclesValid long sho
 
 /-! ## Power headroom and maximum power -/
 
-/-- The `PHR-Config` fields that shape the report. -/
-structure PhrConfig where
-  mpeReportingFr2 : Bool
-  multiplePhr : Bool
-  type2OtherCell : Bool
-  twoPhrMode : Bool
-  deriving Repr, DecidableEq
-
-/-- The MPE P-MPR goes into the PHR MAC CE of an FR2 cell when configured. -/
+/-- With `mpe-Reporting-FR2` the generated PHR, Single or Multiple Entry, asks
+the physical layer for the MPE P-MPR of a reported FR2 cell (TS 38.321 clause
+5.4.6). -/
 @[req "REQ-38331-6.3.2-279"]
-def reportsMpe (c : PhrConfig) (fr2 : Bool) : Bool := c.mpeReportingFr2 && fr2
+def reportsMpe (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
+    (cells : List TS38321.PhrServingCell) : Bool :=
+  (TS38321.phrGenerationQueries c true true pcell cells).any (·.contains .mpe)
 
 inductive PhrCe where
   | singleEntry
@@ -348,17 +346,27 @@ inductive PhrCe where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-6.3.2-280"]
-def phrCe (c : PhrConfig) : PhrCe := if c.multiplePhr then .multipleEntry else .singleEntry
+def phrCe (c : TS38321.PhrConfig) : PhrCe :=
+  if c.multiplePhr then .multipleEntry else .singleEntry
 
-/-- The cells for which a type 2 power headroom is reported: the SpCell of the
-other MAC entity, when configured. -/
+/-- With `phr-Type2OtherCell` the generated Multiple Entry PHR asks for the type
+2 headroom of the SpCell of the other (E-UTRA) MAC entity. -/
 @[req "REQ-38331-6.3.2-281"]
-def type2Cells (c : PhrConfig) (otherSpCell : Nat) : List Nat :=
-  if c.type2OtherCell then [otherSpCell] else []
+theorem type2OtherCell_reported (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
+    (cells : List TS38321.PhrServingCell) (h : c.type2OtherCell = true)
+    (hm : c.multiplePhr = true) (he : c.otherMacEutra = true) :
+    ∃ l ∈ TS38321.phrGenerationQueries c true true pcell cells, .type2Other ∈ l := by
+  refine ⟨TS38321.phrOtherCellQueries c, ?_, ?_⟩
+  · simp [TS38321.phrGenerationQueries, hm]
+  · simp [TS38321.phrOtherCellQueries, h, hm, he]
 
-/-- With two PHR mode one headroom per SRS resource set is reported. -/
+/-- Whether the generated PHR asks for two Type 1 headrooms, one for each SRS
+resource set, for some reported cell (TS 38.321 clause 5.4.6). -/
 @[req "REQ-38331-6.3.2-282"]
-def phrSrsSets (c : PhrConfig) : List Nat := if c.twoPhrMode then [0, 1] else [0]
+def reportsTwoPhrs (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
+    (cells : List TS38321.PhrServingCell) : Bool :=
+  (TS38321.phrGenerationQueries c true true pcell cells).any fun l =>
+    l.contains .type1Two || l.contains .type1TwoOrType3
 
 inductive FrequencyRange where
   | fr1
