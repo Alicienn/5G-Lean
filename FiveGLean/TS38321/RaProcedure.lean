@@ -1112,7 +1112,6 @@ def onCrSuccessCcchFinish (s : RaState) (prefixOut : List RaOutput) : RaStep :=
 /-- Contention resolution succeeded via the CCCH SDU / Temporary C-RNTI path: stop timer,
 finish disassembly, ack SI request or set C-RNTI to Temporary C-RNTI, then finish
 (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-012" "REQ-38321-5.1.5-013" "REQ-38321-5.1.5-014"]
 def onCrSuccessCcch (s : RaState) : RaStep :=
   let pre := [.contentionResolutionSuccess, .finishDisassembly] ++
     (if s.trig == .siRequest then [RaOutput.ackSiRequest]
@@ -1122,8 +1121,7 @@ def onCrSuccessCcch (s : RaState) : RaStep :=
 /-- Contention resolution failed on PDCCH (identity not matching, or a PDSCH too wide): stop the
 timer, discard `TEMPORARY_C-RNTI` and the MAC PDU if one was decoded, flush the Msg3 HARQ buffer
 and count the failure (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-011" "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018" "REQ-38321-5.1.5-019"
-  "REQ-38321-5.1.5-020" "REQ-38321-5.1.5-026" "REQ-38321-5.1.5-027" "REQ-38321-5.1.5-028"]
+@[req "REQ-38321-5.1.5-026" "REQ-38321-5.1.5-027" "REQ-38321-5.1.5-028"]
 def onCrFailurePdcch (cfg : RaConfig) (s : RaState) (decoded : Bool) : RaStep :=
   let s1 := { s with v := { s.v with tempCRnti := none } }
   let r := onFailure cfg s1 false true
@@ -1143,7 +1141,7 @@ def onCrPdcch (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo) : RaStep :=
 /-- With the CCCH SDU in Msg3, a PDCCH addressed to the Temporary C-RNTI and a decoded MAC PDU
 whose Contention Resolution Identity matches: the timer is stopped, `TEMPORARY_C-RNTI`
 discarded and the procedure successfully completed. -/
-@[req "REQ-38321-5.1.5-011" "REQ-38321-5.1.5-015" "REQ-38321-5.1.5-016"]
+@[req "REQ-38321-5.1.5-015" "REQ-38321-5.1.5-016"]
 theorem onCrPdcch_ccch_success (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
     (hc : s.cRntiCeIncluded = false) (hi : s.facts.ccchInitiated = true)
     (ht : p.addressedToTempCRnti = true) (hd : p.macPduDecoded = true)
@@ -1153,6 +1151,57 @@ theorem onCrPdcch_ccch_success (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
       (onCrPdcch cfg s p).1.phase = .done true := by
   simp [onCrPdcch, crDecide, crDecideCcch, onCrSuccessCcch, onCrSuccessCcchFinish, complete,
     hc, hi, ht, hd, hce, hm]
+
+/-- With the CCCH SDU in Msg3, a PDCCH addressed to the Temporary C-RNTI and a decoded MAC PDU,
+`ra-ContentionResolutionTimer` is stopped. -/
+@[req "REQ-38321-5.1.5-011"]
+theorem onCrPdcch_ccch_decoded (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
+    (hc : s.cRntiCeIncluded = false) (hi : s.facts.ccchInitiated = true)
+    (ht : p.addressedToTempCRnti = true) (hd : p.macPduDecoded = true) :
+    TimerCmd.stop RaTimer.raContentionResolutionTimer ∈ (onCrPdcch cfg s p).2.1 := by
+  cases hce : p.hasContResIdCe <;> cases hm : p.contResIdMatches <;>
+    simp [onCrPdcch, crDecide, crDecideCcch, onCrSuccessCcch, onCrSuccessCcchFinish,
+      onCrFailurePdcch, complete, hc, hi, ht, hd, hce, hm]
+
+/-- That MAC PDU with a matching UE Contention Resolution Identity is disassembled, and either
+the SI request is acknowledged to upper layers or the C-RNTI is set to the Temporary C-RNTI. -/
+@[req "REQ-38321-5.1.5-012" "REQ-38321-5.1.5-013" "REQ-38321-5.1.5-014"]
+theorem onCrPdcch_ccch_identity (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
+    (hc : s.cRntiCeIncluded = false) (hi : s.facts.ccchInitiated = true)
+    (ht : p.addressedToTempCRnti = true) (hd : p.macPduDecoded = true)
+    (hce : p.hasContResIdCe = true) (hm : p.contResIdMatches = true) :
+    RaOutput.finishDisassembly ∈ (onCrPdcch cfg s p).2.2 ∧
+      (s.trig = .siRequest → RaOutput.ackSiRequest ∈ (onCrPdcch cfg s p).2.2) ∧
+      (s.trig ≠ .siRequest →
+        RaOutput.setCRnti (s.v.tempCRnti.getD 0) ∈ (onCrPdcch cfg s p).2.2) := by
+  refine ⟨?_, fun h => ?_, fun h => ?_⟩ <;>
+    simp [onCrPdcch, crDecide, crDecideCcch, onCrSuccessCcch, onCrSuccessCcchFinish, *]
+
+/-- A decoded MAC PDU without a matching UE Contention Resolution Identity: `TEMPORARY_C-RNTI`
+is discarded, the Contention Resolution is not successful and the MAC PDU is discarded. -/
+@[req "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018"]
+theorem onCrPdcch_ccch_mismatch (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
+    (hc : s.cRntiCeIncluded = false) (hi : s.facts.ccchInitiated = true)
+    (ht : p.addressedToTempCRnti = true) (hd : p.macPduDecoded = true)
+    (hn : ¬ (p.hasContResIdCe = true ∧ p.contResIdMatches = true)) :
+    RaOutput.discardTempCRnti ∈ (onCrPdcch cfg s p).2.2 ∧
+      RaOutput.contentionResolutionFailure ∈ (onCrPdcch cfg s p).2.2 ∧
+      RaOutput.discardDecodedPdu ∈ (onCrPdcch cfg s p).2.2 := by
+  cases hce : p.hasContResIdCe <;> cases hm : p.contResIdMatches <;>
+    simp [onCrPdcch, crDecide, crDecideCcch, onCrFailurePdcch, hc, hi, ht, hd, hce, hm] <;>
+    exact absurd ⟨hce, hm⟩ hn
+
+/-- An eRedCap UE that cannot receive the scheduled PDSCH stops the timer and discards
+`TEMPORARY_C-RNTI`. -/
+@[req "REQ-38321-5.1.5-019" "REQ-38321-5.1.5-020"]
+theorem onCrPdcch_ccch_too_wide (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo)
+    (hc : s.cRntiCeIncluded = false) (hi : s.facts.ccchInitiated = true)
+    (ht : p.addressedToTempCRnti = true) (hd : p.macPduDecoded = false)
+    (hw : p.pdschTooWide = true) :
+    TimerCmd.stop RaTimer.raContentionResolutionTimer ∈ (onCrPdcch cfg s p).2.1 ∧
+      RaOutput.discardTempCRnti ∈ (onCrPdcch cfg s p).2.2 := by
+  simp [onCrPdcch, crDecide, crDecideCcch, crDecideCcchTooWide, onCrFailurePdcch, hc, hi, ht,
+    hd, hw]
 
 /-- LBT failure indication for a 4-step RA preamble transmission: re-select resources with
 `lbt-FailureRecoveryConfig`, else count the failure (clause 5.1.3). -/
@@ -1308,7 +1357,6 @@ theorem onLbtFailure2Step_fallback_state (cfg : RaConfig) (s : RaState) (m : Nat
 
 /-- Outputs emitted when `ra-ContentionResolutionTimer` expires: discard `TEMPORARY_C-RNTI`,
 mark contention resolution unsuccessful, and flush the Msg3 HARQ buffer (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-022" "REQ-38321-5.1.5-023" "REQ-38321-5.1.5-026"]
 def crExpiryOutputs : List RaOutput :=
   [.discardTempCRnti, .contentionResolutionFailure, .flushHarqMsg3]
 
@@ -1324,6 +1372,21 @@ def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
     let r := onFailure cfg s1 false true
     (r.1, r.2.1, crExpiryOutputs ++ r.2.2)
   else (s, [], [])
+
+/-- On expiry of the timer while Contention Resolution is awaited, except on a non-terrestrial
+network after a Msg3 retransmission grant: `TEMPORARY_C-RNTI` is discarded, the Contention
+Resolution is not successful and the Msg3 HARQ buffer is flushed. -/
+@[req "REQ-38321-5.1.5-022" "REQ-38321-5.1.5-023" "REQ-38321-5.1.5-026"]
+theorem onCrExpiry_outputs (cfg : RaConfig) (s : RaState)
+    (hp : s.phase = .awaitContentionResolution)
+    (hn : ¬ (s.facts.ntn = true ∧ s.facts.msg3RetxGrantReceived = true)) :
+    RaOutput.discardTempCRnti ∈ (onCrExpiry cfg s).2.2 ∧
+      RaOutput.contentionResolutionFailure ∈ (onCrExpiry cfg s).2.2 ∧
+      RaOutput.flushHarqMsg3 ∈ (onCrExpiry cfg s).2.2 := by
+  have h : (s.facts.ntn && s.facts.msg3RetxGrantReceived) = false := by
+    rw [Bool.eq_false_iff]
+    simpa using hn
+  simp [onCrExpiry, hp, h, crExpiryOutputs]
 
 /-- New measurements and random draws. When the criteria to select contention-free
 Random Access Resources become met during the backoff time, the resource selection is
