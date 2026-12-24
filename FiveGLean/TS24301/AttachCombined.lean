@@ -323,84 +323,109 @@ def CombinedAttachReject.merge (a b : CombinedAttachReject) : CombinedAttachReje
 
 /-- #3, #6, #8: EU3, identities deleted, USIM invalid for EPS and non-EPS, EMM-DEREGISTERED.NO-IMSI. -/
 @[req "REQ-24301-5.5.1.3.5-013" "REQ-24301-5.5.1.3.5-015"]
-def cr368State (c : RejectCtx) : CombinedAttachReject := { base := c368State c }
+def cr368State (cause : Nat) : CombinedAttachReject :=
+  if cause == 3 || cause == 6 || cause == 8 then { base := c368State cause } else {}
 
 /-- #3, #6, #8: the USIM is invalid for EPS and non-EPS services. -/
 @[req "REQ-24301-5.5.1.3.5-014"]
-def cr368Usim : UsimInvalidity := c368UsimInvalidity
+def cr368Usim (cause : Nat) : Option UsimInvalidity :=
+  if cause == 3 || cause == 6 || cause == 8 then c368UsimInvalidity cause else none
 
 @[req "REQ-24301-5.5.1.3.5-016" "REQ-24301-5.5.1.3.5-017" "REQ-24301-5.5.1.3.5-018" "REQ-24301-5.5.1.3.5-019"]
-def cr368Counters (c : RejectCtx) : CombinedAttachReject := { base := c368Counters c }
+def cr368Counters (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 3 || cause == 6 || cause == 8 then { base := c368Counters cause c } else {}
 
 @[req "REQ-24301-5.5.1.3.5-020"]
-def cr8FiveGs (singleReg : Bool) : Option FiveGmmSet := c8FiveGs singleReg
+def cr8FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 8 then c8FiveGs cause singleReg else none
 
 /-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED. -/
 @[req "REQ-24301-5.5.1.3.5-021" "REQ-24301-5.5.1.3.5-023" "REQ-24301-5.5.1.3.5-024"]
-def cr7State (c : RejectCtx) : CombinedAttachReject := { base := c7State c }
+def cr7State (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 7 then { base := c7State cause c } else {}
 
 /-- #7: the USIM is invalid for EPS services. -/
 @[req "REQ-24301-5.5.1.3.5-022"]
-def cr7Usim : UsimInvalidity := c7UsimInvalidity
+def cr7Usim (cause : Nat) : Option UsimInvalidity :=
+  if cause == 7 then c7UsimInvalidity cause else none
 
 /-- #7: a UE already IMSI attached for non-EPS services stays so with U2; GERAN or UTRAN is
-selected. -/
+selected and the MM procedure proceeds. -/
 @[req "REQ-24301-5.5.1.3.5-025" "REQ-24301-5.5.1.3.5-026"]
-def cr7Fallback (imsiAttachedForNonEps : Bool) : CombinedAttachReject :=
-  { extra := { mmUpdate := if imsiAttachedForNonEps then some 2 else none, selectGeranUtran := true } }
+def cr7Fallback (cause : Nat) (imsiAttachedForNonEps : Bool) : CombinedAttachReject :=
+  if cause == 7 then
+    { extra := { mmUpdate := if imsiAttachedForNonEps then some 2 else none,
+                 selectGeranUtran := true, proceedMmCc := true } }
+  else {}
 
 /-- #7: E-UTRAN is reselected only after switch off or USIM removal. -/
 @[req "REQ-24301-5.5.1.3.5-027"]
-def cr7MayReselectEutran (switchedOff uiccRemoved : Bool) : Bool := switchedOff || uiccRemoved
+def cr7MayReselectEutran (cause : Nat) (switchedOff uiccRemoved : Bool) : Bool :=
+  cause != 7 || switchedOff || uiccRemoved
 
 @[req "REQ-24301-5.5.1.3.5-028" "REQ-24301-5.5.1.3.5-029"]
-def cr7Delegated (c : RejectCtx) : CombinedAttachReject := { base := c7Delegated c }
+def cr7Delegated (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 7 then { base := c7Delegated cause c } else {}
 
 /-- #11 and #35: EU3, identities deleted, counter reset, equivalent PLMNs deleted, PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.1.3.5-030" "REQ-24301-5.5.1.3.5-031" "REQ-24301-5.5.1.3.5-032" "REQ-24301-5.5.1.3.5-033"]
-def cr1135State (c : RejectCtx) : CombinedAttachReject :=
-  { base := AttachRejectEffect.merge (c1135State c) (c1135Plmn c) }
+def cr1135State (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 11 || cause == 35 then
+    { base := AttachRejectEffect.merge (c1135State cause) (c1135Plmn cause c) }
+  else {}
 
 @[req "REQ-24301-5.5.1.3.5-034" "REQ-24301-5.5.1.3.5-035" "REQ-24301-5.5.1.3.5-036"]
-def cr1135Rest (c : RejectCtx) : CombinedAttachReject :=
-  { base := c1135Delegated c, extra := { plmnSelection := true } }
+def cr1135Rest (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 11 || cause == 35 then
+    { base := c1135Delegated cause c, extra := { plmnSelection := true } }
+  else {}
 
 /-- #35 in 5GMM, including the reset of the registration attempt counter. -/
 @[req "REQ-24301-5.5.1.3.5-037" "REQ-24301-5.5.1.3.5-038" "REQ-24301-5.5.3.3.5-056" "REQ-24301-5.5.3.3.5-057"]
-def cr35FiveGs (singleReg : Bool) : Option FiveGmmSet := c35FiveGs singleReg
+def cr35FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 35 then c35FiveGs cause singleReg else none
 
 /-- #12: EU3, identities deleted, counter reset, LIMITED-SERVICE, the TAI is forbidden for
 regional provision. -/
 @[req "REQ-24301-5.5.1.3.5-039" "REQ-24301-5.5.1.3.5-040" "REQ-24301-5.5.1.3.5-041" "REQ-24301-5.5.1.3.5-042"]
-def cr12State (c : RejectCtx) (integrityProtected : Bool) : CombinedAttachReject :=
-  { base := c12State c integrityProtected }
+def cr12State (cause : Nat) (c : RejectCtx) (integrityProtected : Bool) : CombinedAttachReject :=
+  if cause == 12 then { base := c12State cause c integrityProtected } else {}
 
 @[req "REQ-24301-5.5.1.3.5-043" "REQ-24301-5.5.1.3.5-044"]
-def cr12Delegated (c : RejectCtx) : CombinedAttachReject := { base := c12Delegated c }
+def cr12Delegated (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 12 then { base := c12Delegated cause c } else {}
 
-/-- #13: EU3, identities and equivalent PLMNs deleted, counter reset, the TAI is forbidden for
-roaming; otherwise a PLMN selection. -/
+/-- #13: EU3, identities and equivalent PLMNs deleted, counter reset, LIMITED-SERVICE or optionally
+PLMN-SEARCH, and the TAI is forbidden for roaming. -/
 @[req "REQ-24301-5.5.1.3.5-045" "REQ-24301-5.5.1.3.5-046" "REQ-24301-5.5.1.3.5-047" "REQ-24301-5.5.1.3.5-048"]
-def cr13State (c : RejectCtx) (integrityProtected : Bool) : CombinedAttachReject :=
-  { base := c13State c integrityProtected }
+def cr13State (cause : Nat) (c : RejectCtx) (integrityProtected optionalPlmnSearch : Bool) :
+    CombinedAttachReject :=
+  if cause == 13 then
+    { base := AttachRejectEffect.merge (c13State cause c integrityProtected)
+        (c13State2 cause c optionalPlmnSearch) }
+  else {}
 
 @[req "REQ-24301-5.5.1.3.5-050" "REQ-24301-5.5.1.3.5-051"]
-def cr13Rest (c : RejectCtx) : CombinedAttachReject := { base := c13Delegated c }
+def cr13Rest (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 13 then { base := c13Delegated cause c } else {}
 
 /-- #13: a PLMN selection, unless the UE is registered in N1 mode in dual-registration mode. -/
 @[req "REQ-24301-5.5.1.3.5-049"]
-def cr13Selection (registeredInN1 dualRegistration : Bool) : CombinedAttachReject :=
-  { extra := { plmnSelection := !(registeredInN1 && dualRegistration) } }
+def cr13Selection (cause : Nat) (registeredInN1 dualRegistration : Bool) : CombinedAttachReject :=
+  if cause == 13 then
+    { extra := { plmnSelection := !(registeredInN1 && dualRegistration) } }
+  else {}
 
 /-- #14: EU3, identities deleted, counter reset, PLMN-SEARCH and forbidden PLMNs for GPRS. -/
 @[req "REQ-24301-5.5.1.3.5-052" "REQ-24301-5.5.1.3.5-053" "REQ-24301-5.5.1.3.5-054"]
-def cr14State (c : RejectCtx) : CombinedAttachReject := { base := c14State c }
+def cr14State (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 14 then { base := c14State cause c } else {}
 
 /-- #14: an integrity protected reject sets a maintained PLMN-specific PS-attempt counter to its
 maximum. -/
 @[req "REQ-24301-5.5.1.3.5-055"]
-def cr14SetsPsAttemptCounterMax (c : RejectCtx) (maintainsCounter : Bool) : Bool :=
-  c14SetsPsAttemptCounterMax c maintainsCounter
+def cr14SetsPsAttemptCounterMax (cause : Nat) (c : RejectCtx) (maintainsCounter : Bool) : Bool :=
+  cause == 14 && c14SetsPsAttemptCounterMax cause c maintainsCounter
 
 /-- What a UE may do after #14. -/
 inductive Cause14Option where
@@ -416,115 +441,143 @@ structure Cause14Fallback where
 /-- #14: a mode 1 or 2 UE already IMSI attached sets U2; a mode 1 UE supporting A/Gb or Iu mode may
 select GERAN or UTRAN (then disabling E-UTRA) or select a PLMN. -/
 @[req "REQ-24301-5.5.1.3.5-056" "REQ-24301-5.5.1.3.5-057" "REQ-24301-5.5.1.3.5-058" "REQ-24301-5.5.1.3.5-059"]
-def cr14Fallback (mode : CsPsMode) (imsiAttachedForNonEps supportsAgbIu : Bool) : Cause14Fallback :=
-  { mmUpdate := if imsiAttachedForNonEps then some 2 else none,
-    options :=
-      if mode != .mode2 && supportsAgbIu then [.geranUtranDisablingEutra, .plmnSelection] else [] }
+def cr14Fallback (cause : Nat) (mode : CsPsMode) (imsiAttachedForNonEps supportsAgbIu : Bool) :
+    Option Cause14Fallback :=
+  if cause != 14 then none else
+  some { mmUpdate := if imsiAttachedForNonEps then some 2 else none,
+         options :=
+           if mode != .mode2 && supportsAgbIu then [.geranUtranDisablingEutra, .plmnSelection]
+           else [] }
 
+/-- #14: a mode 1 UE supporting S1 mode only, or a mode 2 UE, deletes the equivalent PLMN list and
+selects a PLMN; legacy handling. -/
 @[req "REQ-24301-5.5.1.3.5-060" "REQ-24301-5.5.1.3.5-061"]
-def cr14Rest (c : RejectCtx) (mode1S1Only mode2 : Bool) : CombinedAttachReject :=
-  { base := { legacyHandled := c.supportsAgbIu },
-    extra := { deletesEplmn := mode1S1Only || mode2, plmnSelection := mode1S1Only || mode2 } }
+def cr14Rest (cause : Nat) (c : RejectCtx) (mode1S1Only mode2 : Bool) : CombinedAttachReject :=
+  if cause == 14 then
+    { base := { legacyHandled := c.supportsAgbIu },
+      extra := { deletesEplmn := mode1S1Only || mode2, plmnSelection := mode1S1Only || mode2 } }
+  else {}
 
 /-- #14 in 5GMM, including the reset of the registration attempt counter. -/
 @[req "REQ-24301-5.5.1.3.5-062" "REQ-24301-5.5.1.3.5-063" "REQ-24301-5.5.3.3.5-083" "REQ-24301-5.5.3.3.5-084"]
-def cr14FiveGs (singleReg : Bool) : Option FiveGmmSet := c14FiveGs singleReg
+def cr14FiveGs (cause : Nat) (singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 14 then c14FiveGs cause singleReg else none
 
 /-- #15: EU3, identities deleted, counter reset, LIMITED-SERVICE, and the TAI stored (and
 memorized when unprotected) as in the normal attach. -/
 @[req "REQ-24301-5.5.1.3.5-064" "REQ-24301-5.5.1.3.5-065" "REQ-24301-5.5.1.3.5-066" "REQ-24301-5.5.1.3.5-067"]
-def cr15State (c : RejectCtx) (integrityProtected satelliteNotAllowed atucIncluded : Bool) :
+def cr15State (cause : Nat) (c : RejectCtx) (integrityProtected satelliteNotAllowed atucIncluded : Bool) :
     CombinedAttachReject :=
-  { base := AttachRejectEffect.merge (c15State c)
-      (c15Tai c integrityProtected satelliteNotAllowed atucIncluded) }
+  if cause == 15 then
+    { base := AttachRejectEffect.merge (c15State cause)
+        (c15Tai cause c integrityProtected satelliteNotAllowed atucIncluded) }
+  else {}
 
 /-- #15 with the Extended EMM cause: as for the normal attach, except that E-UTRA disabling is
 followed by a search in another location area or 5GS tracking area. -/
 @[req "REQ-24301-5.5.1.3.5-069" "REQ-24301-5.5.1.3.5-070" "REQ-24301-5.5.1.3.5-071" "REQ-24301-5.5.1.3.5-072"]
-def cr15Extended (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled satelliteDisablingConfigured
-    integrityOk : Bool) (extended : Option ExtendedEmmCause) : ExtendedReaction :=
-  let r := c15Extended wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled satelliteDisablingConfigured
-    integrityOk extended
+def cr15Extended (cause : Nat) (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
+    satelliteDisablingConfigured integrityOk : Bool) (extended : Option ExtendedEmmCause) :
+    ExtendedReaction :=
+  if cause != 15 then {} else
+  let r := c15Extended cause wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
+    satelliteDisablingConfigured integrityOk extended
   if r.disablesEutra then { r with search := some .otherLocationAreaOr5gsTrackingArea } else r
 
 /-- #15: without a reaction to the Extended EMM cause, another tracking or location area is
 searched. -/
 @[req "REQ-24301-5.5.1.3.5-073"]
-def cr15Search (reaction : ExtendedReaction) : CellSearch :=
-  reaction.search.getD .otherTrackingOrLocationArea
+def cr15Search (cause : Nat) (reaction : ExtendedReaction) : Option CellSearch :=
+  if cause != 15 then none else some (reaction.search.getD .otherTrackingOrLocationArea)
 
 @[req "REQ-24301-5.5.1.3.5-074" "REQ-24301-5.5.1.3.5-075"]
-def cr15Delegated (c : RejectCtx) : CombinedAttachReject := { base := delegated c }
+def cr15Delegated (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 15 then { base := delegated c } else {}
 
 /-- #22: a usable T3346 is required; the procedure is aborted, counter reset, EU2,
-ATTEMPTING-TO-ATTACH, T3346 stopped and restarted. -/
+ATTEMPTING-TO-ATTACH. -/
 @[req "REQ-24301-5.5.1.3.5-076" "REQ-24301-5.5.1.3.5-077"]
-def cr22State (c : RejectCtx) (present : Bool) (value : Nat) (deactivated : Bool) :
-    Option CombinedAttachReject :=
-  if AttachReject.t3346Usable present value deactivated then some { base := c22State c } else none
+def cr22State (cause : Nat) (c : RejectCtx) : Option CombinedAttachReject :=
+  if cause == 22 && c.t3346.any (fun v => AttachReject.t3346Usable true v c.t3346Deactivated) then
+    some { base := c22State cause c }
+  else none
 
+/-- #22: a running T3346 is stopped before it is started again. -/
 @[req "REQ-24301-5.5.1.3.5-078"]
-def cr22T3346Actions (running integrityProtected : Bool) (received random : Nat) : List T3346Action :=
-  c22T3346Actions running integrityProtected received random
+def cr22T3346Actions (cause : Nat) (running integrityProtected : Bool) (received random : Nat) :
+    List T3346Action :=
+  if cause == 22 then c22T3346Actions cause running integrityProtected received random else []
 
+/-- #22: the value with which T3346 is started. -/
 @[req "REQ-24301-5.5.1.3.5-079" "REQ-24301-5.5.1.3.5-080"]
-def cr22Timer (integrityProtected : Bool) (received random : Nat) : Nat :=
-  AttachReject.t3346Start integrityProtected received random
+def cr22Timer (cause : Nat) (integrityProtected : Bool) (received random : Nat) : Option Nat :=
+  if cause == 22 then AttachReject.t3346Start cause integrityProtected received random else none
 
 @[req "REQ-24301-5.5.1.3.5-081" "REQ-24301-5.5.1.3.5-082"]
-def cr22Delegated (c : RejectCtx) : CombinedAttachReject := { base := c22Delegated c }
+def cr22Delegated (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 22 then { base := c22Delegated cause c } else {}
 
-/-- #25: EU3, counter reset, LIMITED-SERVICE; the CSG leaves the Allowed CSG list; cell search. -/
+/-- #25 from a CSG cell, integrity protected: EU3, counter reset, LIMITED-SERVICE. -/
 @[req "REQ-24301-5.5.1.3.5-083" "REQ-24301-5.5.1.3.5-084"]
-def cr25State (c : RejectCtx) : CombinedAttachReject := { base := c25State c }
+def cr25State (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 25 && c.csgCell && !c.notProtected then { base := c25State cause c } else {}
 
 @[req "REQ-24301-5.5.1.3.5-085"]
-def cr25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat) :=
-  c25Csg allowed csgId plmn
+def cr25Csg (cause : Nat) (c : RejectCtx) (allowed : List (Nat × Nat)) (csgId plmn : Nat) :
+    List (Nat × Nat) :=
+  if cause == 25 then c25Csg cause c allowed csgId plmn else allowed
 
 @[req "REQ-24301-5.5.1.3.5-087" "REQ-24301-5.5.1.3.5-088"]
-def cr25Delegated (c : RejectCtx) : CombinedAttachReject := { base := c25Delegated c }
+def cr25Delegated (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 25 && c.csgCell && !c.notProtected then { base := c25Delegated cause c } else {}
 
 @[req "REQ-24301-5.5.1.3.5-089"]
-def cr25FiveGs (singleReg : Bool) : Option FiveGmmSet := c25FiveGs singleReg
+def cr25FiveGs (cause : Nat) (csgCell singleReg : Bool) : Option FiveGmmSet :=
+  if cause == 25 then c25FiveGs cause csgCell singleReg else none
 
-/-- #31: EU3, identities deleted, counter reset, N1 mode enabled, E-UTRA disabled. -/
+/-- #31 in a UE that indicated CIoT optimizations and N1 mode: EU3, identities deleted, counter
+reset, N1 mode enabled, E-UTRA disabled. -/
 @[req "REQ-24301-5.5.1.3.5-090" "REQ-24301-5.5.1.3.5-091" "REQ-24301-5.5.1.3.5-092" "REQ-24301-5.5.1.3.5-093"]
-def cr31State (c : RejectCtx) : CombinedAttachReject := { base := c31State c }
+def cr31State (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 31 && c.ciotAndN1Indicated then { base := c31State cause c } else {}
 
 /-- #36: EU3, identities and equivalent PLMNs deleted, forbidden PLMN list, PLMN selection. -/
 @[req "REQ-24301-5.5.1.3.5-094" "REQ-24301-5.5.1.3.5-095" "REQ-24301-5.5.1.3.5-096"]
-def cr36State (c : RejectCtx) : CombinedAttachReject := { base := c36State c }
+def cr36State (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 36 then { base := c36State cause c } else {}
 
 @[req "REQ-24301-5.5.1.3.5-097" "REQ-24301-5.5.1.3.5-098" "REQ-24301-5.5.1.3.5-099"]
-def cr36Rest (c : RejectCtx) : CombinedAttachReject :=
-  { base := c36Rest c, extra := { plmnSelection := true } }
+def cr36Rest (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
+  if cause == 36 then { base := c36Rest cause c, extra := { plmnSelection := true } } else {}
 
-/-- #42: EU2, identities and equivalent PLMNs deleted, counter 5, E-UTRA disabled for twice T,
-PLMN-SEARCH. -/
+/-- #42: EU2, identities and equivalent PLMNs deleted, counter 5, E-UTRA disabled, PLMN-SEARCH. -/
 @[req "REQ-24301-5.5.1.3.5-100" "REQ-24301-5.5.1.3.5-102"]
-def cr42State (c : RejectCtx) : CombinedAttachReject := { base := c42State c }
+def cr42State (cause : Nat) : CombinedAttachReject :=
+  if cause == 42 then { base := c42State cause } else {}
 
 @[req "REQ-24301-5.5.1.3.5-101"]
-def cr42EutraDisabledFor (tValue : Option Nat) (implementationValue : Nat) : Nat :=
-  c42EutraDisabledFor tValue implementationValue
+def cr42EutraDisabledFor (cause : Nat) (tValue : Option Nat) (implementationValue : Nat) :
+    Option Nat :=
+  if cause == 42 then c42EutraDisabledFor cause tValue implementationValue else none
 
 /-- The combined attach reject effect of a cause, composed from the pieces above. -/
 def combinedAttachRejectFor (cause : Nat) (c : RejectCtx) : CombinedAttachReject :=
   let parts : List CombinedAttachReject :=
     match cause with
-    | 3 | 6 => [cr368State c, cr368Counters c]
-    | 8 => [cr368State c, cr368Counters c]
-    | 7 => [cr7State c, cr7Fallback true, cr7Delegated c]
-    | 11 | 35 => [cr1135State c, cr1135Rest c]
-    | 12 => [cr12State c false, cr12Delegated c]
-    | 13 => [cr13State c false, cr13Rest c, cr13Selection false false]
-    | 14 => [cr14State c]
-    | 22 => [{ base := c22State c }]
-    | 25 => [cr25State c, cr25Delegated c]
-    | 31 => [cr31State c]
-    | 36 => [cr36State c, cr36Rest c]
-    | 42 => [cr42State c, { base := delegated c }]
+    | 3 | 6 => [cr368State cause, cr368Counters cause c]
+    | 8 => [cr368State cause, cr368Counters cause c]
+    | 7 => [cr7State cause c, cr7Fallback cause true, cr7Delegated cause c]
+    | 11 | 35 => [cr1135State cause c, cr1135Rest cause c]
+    | 12 => [cr12State cause c c.notProtected.not, cr12Delegated cause c]
+    | 13 => [cr13State cause c c.notProtected.not false, cr13Rest cause c,
+        cr13Selection cause false false]
+    | 14 => [cr14State cause c]
+    | 15 => [cr15State cause c c.notProtected.not false false, cr15Delegated cause c]
+    | 22 => [(cr22State cause c).getD {}]
+    | 25 => [cr25State cause c, cr25Delegated cause c]
+    | 31 => [cr31State cause c]
+    | 36 => [cr36State cause c, cr36Rest cause c]
+    | 42 => [cr42State cause, { base := delegated c }]
     | _ => []
   parts.foldl CombinedAttachReject.merge {}
 

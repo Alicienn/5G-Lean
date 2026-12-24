@@ -135,14 +135,17 @@ theorem never_selected_after_cause73 (ids : NasIdentities) (cfg : Config) (f : R
 open FiveGLean.TS24301.AttachReject in
 /-- After an EPS attach reject with #11 or #35 in S1 mode, automatic selection
 never chooses the rejecting PLMN. -/
-theorem never_selected_after_eps_1135 (ctx : RejectCtx) (hs : ctx.s101 = false) (X : SelContext)
+theorem never_selected_after_eps_1135 (cause : Nat) (hc11 : cause = 11 ∨ cause = 35)
+    (ctx : RejectCtx) (hs : ctx.s101 = false) (X : SelContext)
     (ch : Choices) (p : PlmnId) (hh : X.sim.isHome p = false) {c : Combo}
-    (h : ({ X with lists := applyAttachReject X.sim p (c1135Plmn ctx) X.lists } :
+    (h : ({ X with lists := applyAttachReject X.sim p (c1135Plmn cause ctx) X.lists } :
       SelContext).select ch = some c) : c.plmn ≠ p := by
   intro hc
   apply (SelContext.select_allowable _ ch h).1
   rw [hc]
-  simp only [applyAttachReject, c1135Plmn, hs, Bool.false_eq_true, ite_false, ite_true]
+  have hcause : (cause != 11 && cause != 35) = false := by
+    rcases hc11 with rfl | rfl <;> rfl
+  simp only [applyAttachReject, c1135Plmn, hcause, hs, Bool.false_eq_true, ite_false, ite_true]
   exact mem_addForbidden hh
 
 end FiveGLean.TS23122
