@@ -5453,3 +5453,28 @@ link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.2.9.1-001	FiveGLean.TS23502.sh
 link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.2.9.2-008	FiveGLean.TS23502.authFailureAction	634db789b8324fd0	62d7f55c828cd3a5	19ba36484093c313	an action without the sessions concerned or the cause value
 link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.2.9.4-004	FiveGLean.TS23502.authFailureAction	439daae5275d31d9	62d7f55c828cd3a5	19ba36484093c313	an action without the sessions concerned or the cause value
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.1-001	FiveGLean.TS23502.sessionMayUseN3	bff5fe08c8b8070a	786dcb13757a9a63	b31201d3c95111cb	negotiation.n3Supported && negotiation.cpCiotSupported && !p.controlPlaneOnly
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.1-003	FiveGLean.TS23502.sessionMayUseN3	a2e2d84def2446ed	786dcb13757a9a63	b31201d3c95111cb	!p.controlPlaneOnly
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.1-006	FiveGLean.TS23502.sessionMayUseN3	d571000318e0aa96	786dcb13757a9a63	b31201d3c95111cb	!p.controlPlaneOnly
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.2-001	FiveGLean.TS23502.sessionMayUseN3	21bed39c877fc5a6	786dcb13757a9a63	b31201d3c95111cb	negotiation.n3Supported && negotiation.cpCiotSupported && !p.controlPlaneOnly
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.1-004	FiveGLean.TS23502.validActivationCount	b3ad93ece86caad1	b8e84a847f1c9674	b6e023175afc0d5b	| .nbIot => activeCount ≤ 2
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.1-007	FiveGLean.TS23502.amfMayActivate	9dd196edb95e6228	7e48139b470c7d3d	2e209b242f034d1b	validActivationCount rat activeCount
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.2-003	FiveGLean.TS23502.smfN3EstablishDecision	f0eb373e028cb164	6a602adc28edab7a	bd748aa937786f33	if activeCount ≥ 2 then .rejectN1N2Failure else .proceed
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-011	FiveGLean.TS23502.amfPageOrReject	b6044c12cf0a4709	bb959145195fbde8	997036bed21d158f	else ⟨.attemptingToReach, .page .threeGpp, false⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-012	FiveGLean.TS23502.amfPageOrReject	f0b955b8f9b92005	bb959145195fbde8	997036bed21d158f	.ueNotReachable (!c.smfSubscribedReachability)
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.2.3.3-014	FiveGLean.TS23502.amfPageOrReject	2158ad1aa8b762e0	bb959145195fbde8	997036bed21d158f	the AMF may include the indication: the code always includes it without a subscription
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-002	FiveGLean.TS23502.amfHandleN1N2	6abf36c30a521e0d	91e8a6c1313fa6ba	7643264c4df40c5b	(if idleOn c .threeGpp then amfPageOrReject c
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-003	FiveGLean.TS23502.amfHandleN1N2	df60b82d0d70ba15	91e8a6c1313fa6ba	7643264c4df40c5b	⟨.attemptingToReach, .nasNotify .nonThreeGpp, true⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-031	FiveGLean.TS23502.amfHandleN1N2	82aad0e42caf6c11	91e8a6c1313fa6ba	7643264c4df40c5b	else amfPageOrReject c
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-011	FiveGLean.TS23502.page_answers_attempting	b6044c12cf0a4709	df6de51006526643	23d22bd572d84247	(amfHandleN1N2 c r).response = .attemptingToReach
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-012	FiveGLean.TS23502.unreachable_answer	f0b955b8f9b92005	d1bb946fcfb212c6	b98c86eb6953c24b	.ueNotReachable (!c.smfSubscribedReachability)
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.2.3.3-014	FiveGLean.TS23502.unreachable_need_not_retrigger	2158ad1aa8b762e0	89c8f4bf2ed156fc	98fd7b30ca746d53	the AMF may include the indication: the theorem states that it always does without a subscription
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.2.3.3-015	FiveGLean.TS23502.reg_in_progress_rejects	91fe0b53109a06f0	d51fba4a7b5cef92	fa6b2f7a8c1f1d73	the old AMF may reject the request: the theorem states that it always rejects
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-060	FiveGLean.TS23502.voice_paged_over_threeGpp	2fd2447ae221783b	daf90ef42e0845cf	c82f45d7afef665b	(amfHandleN1N2 c r).action = .page .threeGpp
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-020	FiveGLean.TS23502.smfUnreachableUpfAction	3b2115cee4e4d0cf	a79e780d1ba4c2c2	add83ca34958dc9b	| .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-021	FiveGLean.TS23502.smfUnreachableUpfAction	1c24e7b0c816d1e8	a79e780d1ba4c2c2	add83ca34958dc9b	| .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-022	FiveGLean.TS23502.smfUnreachableUpfAction	63732f2642d06835	a79e780d1ba4c2c2	add83ca34958dc9b	| .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-023	FiveGLean.TS23502.smfUnreachableUpfAction	e5e74478642b53be	a79e780d1ba4c2c2	add83ca34958dc9b	| .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-024	FiveGLean.TS23502.smfMayRefrainFromN1N2	54d6682c7ebaa27c	db5001cada64fffe	305c5f473bbdb76f	| .ueNotReachable _ | .reachableOnlyRegulatory => !extBuf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-025	FiveGLean.TS23502.smfMayChoose	9316a19ab54e095d	61a9f2d5f18037d9	0a9f9a5d5d7c7bd7	| .temporarilyRejected => true
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-062	FiveGLean.TS23502.ueOnPaging	e425e1c461d7715a	eecd43a93c1d572d	8101381b92567c33	(if ciotSuspended then .connectionResume else .serviceRequest .threeGpp false)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.3.3-065	FiveGLean.TS23502.ueOnPaging	57a3c35d5ddd0350	eecd43a93c1d572d	8101381b92567c33	.stopBackoffThenServiceRequest .nonThreeGpp
