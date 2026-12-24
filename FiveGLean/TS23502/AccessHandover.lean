@@ -137,8 +137,7 @@ def vsmfSendsRelease (ueNotToBeNotified : Bool) : Bool := !ueNotToBeNotified
 
 /-- Home routed QoS information: the H-SMF returns all flows for the target and
 the V-SMF includes those acceptable under VPLMN policy. -/
-@[req "REQ-23502-4.9.2.3.1-002" "REQ-23502-4.9.2.3.2-002" "REQ-23502-4.9.2.4.1-002"
-  "REQ-23502-4.9.2.4.2-002"]
+@[req "REQ-23502-4.9.2.3.1-002" "REQ-23502-4.9.2.3.2-002" "REQ-23502-4.9.2.4.2-002"]
 def roamingFlows (flows : List Nat) (hsmfApplicable vplmnAccepts : Nat → Bool) : List Nat :=
   (flows.filter hsmfApplicable).filter vplmnAccepts
 
@@ -153,7 +152,7 @@ structure HsmfUpdateResponse where
 
 /-- For a session eligible to EPS interworking the update response also contains
 the EPS bearer contexts and the linked EBI. -/
-@[req "REQ-23502-4.9.2.3.1-003"]
+@[req "REQ-23502-4.9.2.3.1-003" "REQ-23502-4.9.2.4.1-002"]
 def hsmfUpdateResponse (eligible : Bool) (s : Session) (applicable : Nat → Bool)
     (linkedEbi : Nat) : HsmfUpdateResponse :=
   { qosFlows := s.qosFlows.filter applicable

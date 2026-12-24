@@ -469,11 +469,25 @@ theorem handoverRequired_all (n : Nat) (a r : List Nat) :
 /-- On an AMF change the source AMF ends the other ongoing N2 procedures and
 rejects new SMF requests with a temporary rejection cause; otherwise it pauses
 non handover N2 procedures. -/
-@[req "REQ-23502-4.9.1.3.1-008"]
 def amfOnN2Request (amfChanges inProgress : Bool) : String :=
   if !inProgress then "send"
   else if amfChanges then "rejectTemporarily"
   else "pause"
+
+/-- Why the AMF rejects an N2 request of the SMF during a handover. -/
+inductive SmfN2Rejection where
+  /-- Temporarily rejected because a handover procedure is in progress. -/
+  | temporarilyRejectedHandoverInProgress
+  deriving DecidableEq, Repr
+
+/-- An AMF that detects during the handover that the AMF needs to be changed rejects every SMF
+initiated N2 request received since the handover procedure started, with that indication. -/
+@[req "REQ-23502-4.9.1.3.1-008"]
+def amfRejectSmfN2Request (amfNeedsChange receivedSinceHandoverStart : Bool) :
+    Option SmfN2Rejection :=
+  if amfNeedsChange && receivedSinceHandoverStart then
+    some .temporarilyRejectedHandoverInProgress
+  else none
 
 /-- An N2 interface procedure of the AMF for the UE. -/
 structure N2Procedure where
@@ -570,11 +584,37 @@ structure TargetSmInfo where
 /-- The N2 SM information may state whether integrity protection is performed and
 PDU Set handling support; the target gives a forwarding address for each tunnel
 it decides to set up. -/
-@[req "REQ-23502-4.9.1.3.2-019" "REQ-23502-4.9.1.3.2-020" "REQ-23502-4.9.1.3.2-021"
+@[req "REQ-23502-4.9.1.3.2-020" "REQ-23502-4.9.1.3.2-021"
   "REQ-23502-4.9.1.3.2-023"]
 def targetSmInfo (upIntegrity : Option Bool) (pduSet : Bool) (tunnels : List Nat)
     (address : Nat → Nat) : TargetSmInfo :=
   ⟨upIntegrity, pduSet, tunnels.map fun t => (t, address t)⟩
+
+/-- Everything the N2 SM information of the target NG-RAN may additionally include. -/
+structure TargetAdditionalSmInfo where
+  upIntegrity : Option Bool
+  forwardingTunnels : List (Nat × Nat)
+  alternativeQosReferences : List (Nat × Nat)
+  qosFlowStatus : List (Nat × Bool)
+  pduSetHandlingSupport : Option Bool
+  deriving DecidableEq, Repr
+
+/-- The N2 SM information may also include the UP integrity indication, the forwarding tunnel
+information of each tunnel the target decided to set up (when a flow is subject to forwarding),
+the fulfilled Alternative QoS Profile of the accepted flows, their status and the PDU Set Based
+Handling support indication. -/
+@[req "REQ-23502-4.9.1.3.2-019"]
+def targetAdditionalSmInfo (upIntegrity : Option Bool) (someFlowForwarded : Bool)
+    (tunnels : List Nat) (address : Nat → Nat) (acceptedFlows : List Nat)
+    (fulfilledAlternative : Nat → Option Nat) (statusOf : Nat → Option Bool)
+    (pduSetHandlingSupport : Option Bool) : TargetAdditionalSmInfo :=
+  { upIntegrity := upIntegrity
+    forwardingTunnels :=
+      if someFlowForwarded then tunnels.map fun t => (t, address t) else []
+    alternativeQosReferences :=
+      acceptedFlows.filterMap fun q => (fulfilledAlternative q).map (q, ·)
+    qosFlowStatus := acceptedFlows.filterMap fun q => (statusOf q).map (q, ·)
+    pduSetHandlingSupport := pduSetHandlingSupport }
 
 /-- The UPF of indirect forwarding: the SMF may use one that differs from the T-UPF or S-UPF, and
 then selects it. -/
