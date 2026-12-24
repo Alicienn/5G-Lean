@@ -123,6 +123,36 @@ def ctrKeystream (key : List UInt8) (ctr : List UInt8) (len : Nat) : List UInt8 
     | k + 1, c => encryptBlock key c ++ go k (incCounter c)
   (go nb ctr).take len
 
+theorem encryptBlock_length (key block : List UInt8) : (encryptBlock key block).length = 16 := by
+  simp [encryptBlock, addRoundKey]
+
+private theorem ctrGo_length (key : List UInt8) (k : Nat) (c : List UInt8) :
+    (ctrKeystream.go key k c).length = 16 * k := by
+  induction k generalizing c with
+  | zero => simp [ctrKeystream.go]
+  | succ k ih => simp [ctrKeystream.go, encryptBlock_length, ih]; omega
+
+private theorem ctrGo_prefix (key : List UInt8) (m n : Nat) (h : m ≤ n) (c : List UInt8) :
+    ctrKeystream.go key m c <+: ctrKeystream.go key n c := by
+  induction m generalizing n c with
+  | zero => simp [ctrKeystream.go]
+  | succ k ih =>
+    cases n with
+    | zero => omega
+    | succ n =>
+      simp only [ctrKeystream.go]
+      exact (List.prefix_append_right_inj _).mpr (ih n (by omega) _)
+
+/-- A shorter AES-CTR keystream is a prefix of a longer one from the same counter block. -/
+theorem ctrKeystream_prefix (key ctr : List UInt8) (m n : Nat) (h : m ≤ n) :
+    ctrKeystream key ctr m = (ctrKeystream key ctr n).take m := by
+  simp only [ctrKeystream]
+  have hp := ctrGo_prefix key ((m + 15) / 16) ((n + 15) / 16) (by omega) ctr
+  have hl : m ≤ (ctrKeystream.go key ((m + 15) / 16) ctr).length := by
+    rw [ctrGo_length]; omega
+  obtain ⟨t, ht⟩ := hp
+  rw [List.take_take, Nat.min_eq_left h, ← ht, List.take_append_of_le_length hl]
+
 /-- AES-CTR encryption/decryption (the same operation). -/
 def ctr (key ctr0 msg : List UInt8) : List UInt8 :=
   xorBytes msg (ctrKeystream key ctr0 msg.length)

@@ -48,19 +48,19 @@ structure NetworkSupport where
 the network indicates support of none of the N1 NAS signalling connection release,
 the paging indication for voice services, the reject paging request and the paging
 restriction. -/
-@[req "REQ-24501-5.5.1.3.1-001" "REQ-24501-5.5.1.3.1-002" "REQ-24501-5.5.1.3.1-003"
-  "REQ-24501-5.5.1.3.1-004" "REQ-24501-5.5.1.3.1-005"]
+@[req "REQ-24501-5.5.1.3.1-002" "REQ-24501-5.5.1.3.1-003" "REQ-24501-5.5.1.3.1-004"
+  "REQ-24501-5.5.1.3.1-005"]
 def indicatedSupport (musimEmergency : Bool) (n : NetworkSupport) : NetworkSupport :=
   if musimEmergency then ⟨false, false, false, false⟩ else n
 
 /-! ## Clause 5.5.1.3.3: 5GMM common procedures -/
 
 /-- The AMF may skip the authentication procedure and go to the security mode
-control procedure: configured so, the UE has only an emergency PDU session and no 5G
-NAS security context is available. -/
+control procedure: configured so and the UE has only an emergency PDU session, even
+if no 5G NAS security context is available. -/
 @[req "REQ-24501-5.5.1.3.3-002"]
-def maySkipAuthentication (configured onlyEmergencyPduSession securityContextAvailable : Bool) : Bool :=
-  configured && onlyEmergencyPduSession && !securityContextAvailable
+def maySkipAuthentication (configured onlyEmergencyPduSession _securityContextAvailable : Bool) : Bool :=
+  configured && onlyEmergencyPduSession
 
 /-- The facts of the prohibition of the authentication procedure after a handover or
 an inter-system change in a shared network. -/
@@ -159,7 +159,9 @@ with the old different ones; an IE with no value, or an IE that is not included,
 deletes the old value (the "LP-WUS disabled" is stored if the new LP-WUS status is
 "LP-WUS disabled" and deleted otherwise). Clause 5.5.1.3.8 item 1 for the absent
 Negotiated PEIPS assistance information IE says "LP-WUSPS assistance information";
-the PEIPS assistance information is read (see the notes of the module). -/
+the PEIPS assistance information is read (see the notes of the module). The
+sentence on storing "LP-WUS disabled" being deleted is read as for a new status
+"LP-WUS enabled" (see `ambiguities.md`). -/
 @[req "REQ-24501-5.5.1.3.8-004" "REQ-24501-5.5.1.3.8-005" "REQ-24501-5.5.1.3.8-006"
   "REQ-24501-5.5.1.3.8-007" "REQ-24501-5.5.1.3.8-008" "REQ-24501-5.5.1.3.8-009"
   "REQ-24501-5.5.1.3.8-010" "REQ-24501-5.5.1.3.8-011" "REQ-24501-5.5.1.3.8-012"
@@ -174,8 +176,6 @@ def Assist.apply (a : Assist) (n : AcceptAssist) : Assist :=
 
 /-- The old values are invalid: the new 5G-GUTI is used by the UE, or the old 5G-GUTI
 can be considered invalid. -/
-@[req "REQ-24501-5.5.1.3.8-016" "REQ-24501-5.5.1.3.8-017" "REQ-24501-5.5.1.3.8-018"
-  "REQ-24501-5.5.1.3.8-019"]
 def Assist.retire (a : Assist) : Assist :=
   { a with peips := a.peips.retire, wus := a.wus.retire, lpWusps := a.lpWusps.retire, lpWus := a.lpWus.retire }
 
@@ -434,7 +434,6 @@ expected, T3550 starts and the AMF enters 5GMM-COMMON-PROCEDURE-INITIATED. The o
 5G-GUTI allocated by another AMF is not retained unless configured. The network
 indicates no support of the features of clause 5.5.1.3.1 for a MUSIM UE registered
 for emergency services. -/
-@[req "REQ-24501-5.5.1.3.8-002" "REQ-24501-5.5.1.3.8-003"]
 def onAccept (cfg : Config) (s : AmfUpd) (d : AcceptDecision) : AmfUpd × List (TimerCmd AmfTimer) × List Out :=
   match s.phase with
   | .processing reqIes _ =>

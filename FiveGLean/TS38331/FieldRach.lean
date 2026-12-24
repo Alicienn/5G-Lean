@@ -133,14 +133,16 @@ def rootLengthValid (rootSequenceLength : Nat) (dedicatedFormatLength : Option N
 @[req "REQ-38331-6.3.2-319"]
 def rootSequenceIndex (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
 
-/-- Preambles of group A are used below the transport block size threshold. -/
+/-- The two groups of contention-based preambles. -/
 inductive Group where
   | a
   | b
   deriving Repr, DecidableEq
 
+/-- Group A is used below the transport block size threshold and group B only
+above it: at the threshold itself the group is still A (TS 38.321 clause 5.1.2). -/
 @[req "REQ-38331-6.3.2-140" "REQ-38331-6.3.2-320" "REQ-38331-6.3.2-327"]
-def preambleGroup (bits threshold : Nat) : Group := if bits < threshold then .a else .b
+def preambleGroup (bits threshold : Nat) : Group := if threshold < bits then .b else .a
 
 /-- The SS blocks used for path loss and (re)transmission are those above the
 RSRP threshold. -/
@@ -266,6 +268,8 @@ def msgAAlpha (msgA msg3 : Option Nat) : Nat := (msgA.orElse fun _ => msg3).getD
 #guard !allowedWithoutFourStep true ⟨true, true⟩
 #guard allowedWithSeparateOccasions true ⟨true, true⟩
 #guard preambleGroup 100 200 = .a
+#guard preambleGroup 200 200 = .a
+#guard preambleGroup 201 200 = .b
 #guard msgAAlpha none none = 1
 
 end FiveGLean.TS38331.FieldRach

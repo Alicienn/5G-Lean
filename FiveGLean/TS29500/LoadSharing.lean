@@ -510,11 +510,20 @@ def finestScopes (t : OciTarget) : List (ControlScope × Option (String × Strin
     some (.nfInstance t.nfInstance)].filterMap id).flatMap
     (fun s => (t.slice.map (fun d => [(s, some d), (s, none)])).getD [(s, none)])
 
-/-- Clause 6.4.3.4.1: the reduction applied towards a target is that of the first valid OCI
-found going from its finest scope to its coarsest (`finestScopes`). -/
+/-- The NF Set levels of a target, coarser than its NF instance: the S-NSSAI/DNN information
+before the information on the whole set. -/
+def nfSetScopes (nfSet : Option String) (slice : Option (String × String)) :
+    List (ControlScope × Option (String × String)) :=
+  (nfSet.map fun s =>
+    (slice.map fun d => [(.nfSet s, some d), (.nfSet s, none)]).getD [(.nfSet s, none)]).getD []
+
+/-- Clause 6.4.3.4.1: the reduction applied towards a target instance and S-NSSAI/DNN is that of
+the first valid OCI found going from its finest scope to its coarsest: service instance, service
+set, NF instance, then the NF (SMF) Set `nfSet` it belongs to. -/
 @[req "REQ-29500-6.4.3.4.1-013"]
-def targetReduction (now : Nat) (store : List OverloadRecord) (t : OciTarget) : Nat :=
-  effectiveReduction now store (finestScopes t)
+def targetReduction (now : Nat) (store : List OverloadRecord) (t : OciTarget)
+    (nfSet : Option String) : Nat :=
+  effectiveReduction now store (finestScopes t ++ nfSetScopes nfSet t.slice)
 
 /-- With a valid OCI for the service instance, it is applied whatever the coarser scopes say. -/
 @[req "REQ-29500-6.4.3.4.1-009"]

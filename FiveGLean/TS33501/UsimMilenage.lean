@@ -32,6 +32,16 @@ structure MilenageUsim where
   opc : Octets
   sqnMs : Nat
 
+/-- A subscription as provisioned: the long-term key held by the ARPF and the USIM. -/
+structure Subscription where
+  arpfKey : Octets
+  usim : MilenageUsim
+
+/-- Provisioning stores the same long-term key K in the ARPF and in the USIM. -/
+@[req "REQ-33501-6.2.2.2-001"]
+def provisionSubscription (k opc : Octets) : Subscription :=
+  { arpfKey := k, usim := { k, opc, sqnMs := 0 } }
+
 /-- SQN of an AUTN: the first six octets xor the anonymity key. -/
 def autnSqn (st : MilenageUsim) (rand autn : Octets) : Octets :=
   xorBytes (autn.take 6) (f5 st.k st.opc rand)
@@ -143,7 +153,6 @@ def arpfAv (k opc rand sqn amf : Octets) : ArpfQuintet :=
 def setSeparationBit (amf : Octets) : Octets := (amf.headD 0 ||| 0x80) :: amf.drop 1
 
 /-- A vector for EAP-AKA' or 5G AKA has an AUTN whose separation bit is 1. -/
-@[req "REQ-33501-6.1.3.1-001"]
 theorem arpfAv_separation_bit (k opc rand sqn amf : Octets) (hs : sqn.length = 6)
     (h5 : (f5 k opc rand).length = 6) :
     separationBit (arpfAv k opc rand sqn (setSeparationBit amf)).autn = true := by
@@ -168,7 +177,9 @@ def arpfHeAv (k opc rand sqn amf snn : Octets) : HeAv :=
   let v := arpfAv k opc rand sqn (setSeparationBit amf)
   udmHeAv rand v.autn v.xres v.ck v.ik snn
 
-/-- EAP-AKA': the ARPF derives CK' and IK' from the CK and IK it computes from K. -/
+/-- EAP-AKA': the ARPF first generates a vector whose AMF has the separation bit set, then
+derives CK' and IK' from the CK and IK it computes from K. -/
+@[req "REQ-33501-6.1.3.1-001"]
 def arpfAvPrime (k opc rand sqn amf snn : Octets) : Option AvPrime :=
   let v := arpfAv k opc rand sqn (setSeparationBit amf)
   udmAvPrime rand v.autn v.xres v.ck v.ik snn
@@ -190,7 +201,7 @@ theorem arpf_derives_from_k (k opc rand sqn amf snn : Octets) (hs : sqn.length =
 
 /-- The USIM holds the same K as the ARPF: it accepts a fresh vector of the ARPF and
 computes from K the CK, IK and RES the network expects, which it hands to the ME. -/
-@[req "REQ-33501-6.2.2.2-001" "REQ-33501-6.2.2.2-002" "REQ-33501-6.1.3.2.0-015" "REQ-33501-6.1.3.1-013"]
+@[req "REQ-33501-6.2.2.2-002" "REQ-33501-6.1.3.2.0-015" "REQ-33501-6.1.3.1-013"]
 theorem usim_accepts_arpfAv (delta : Nat) (st : MilenageUsim) (rand sqn amf : Octets)
     (hs : sqn.length = 6) (ha : amf.length = 2) (h5 : (f5 st.k st.opc rand).length = 6)
     (h1 : (f1 st.k st.opc rand sqn amf).length = 8)

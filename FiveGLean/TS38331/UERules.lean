@@ -48,6 +48,7 @@ access barring applies. -/
 @[req "REQ-38331-5.3.11-005" "REQ-38331-5.3.11-006" "REQ-38331-5.3.11-007"]
 theorem goIdle_waitTime (ctx : TCtx T) (c : ReleaseCause) (w : Fin 16) (V : T → Bool) :
     runsAfter V (goIdle ctx c (some w)).2.1 .t302 = true ∧
+      TimerCmd.stop T.t302 ∈ (goIdle ctx c (some w)).2.1 ∧
       TimerCmd.start T.t302 (msOfWaitTime w) ∈ (goIdle ctx c (some w)).2.1 ∧
       .upper .accessBarred ∈ (goIdle ctx c (some w)).2.2 := by
   simp [goIdle, stopAllExceptT302, TimerCmd.starts, TimerCmd.timer]
@@ -91,7 +92,7 @@ theorem t300_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .establ
   simp [onExpiry, h]
 
 /-- An abortion by upper layers ends the establishment and stops T300. -/
-@[req "REQ-38331-5.3.3.8-001" "REQ-38331-5.3.3.8-002"]
+@[req "REQ-38331-5.3.3.8-002"]
 theorem abort_establishment (cfg : Config) (ctx : TCtx T) (s : UE)
     (h : s.proc = .establishing) :
     onInput cfg ctx s (.upper .abortEstablishment) =
@@ -100,7 +101,8 @@ theorem abort_establishment (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- The stored UE Inactive AS context, the AS security context and the radio
 bearers other than those of `radioBearerConfig` are released. -/
-@[req "REQ-38331-5.3.3.4-008" "REQ-38331-5.3.3.4-009" "REQ-38331-5.3.3.4-010"]
+@[req "REQ-38331-5.3.3.4-008" "REQ-38331-5.3.3.4-009" "REQ-38331-5.3.3.4-010"
+  "REQ-38331-5.3.3.4-019"]
 theorem rrcSetup_discards (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig) :
     (onRrcSetup ctx s rb).1.inactive = none ∧ (onRrcSetup ctx s rb).1.security = false ∧
       (onRrcSetup ctx s rb).1.bearers = ({ srb1 := true } : Bearers).apply rb :=
@@ -127,7 +129,7 @@ theorem rrcSetup_stops (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig) (V : T �
     simp [onRrcSetup, stopT302, h1, h2, TimerCmd.starts, TimerCmd.timer]
 
 /-- `RRCSetup` configures SRB1 and enters `RRC_CONNECTED`. -/
-@[req "REQ-38331-5.3.3.4-019" "REQ-38331-5.3.3.4-030"]
+@[req "REQ-38331-5.3.3.4-030"]
 theorem rrcSetup_connects (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig) :
     (onRrcSetup ctx s rb).1.rrc = .connected ∧ (onRrcSetup ctx s rb).1.proc = .none ∧
       (onRrcSetup ctx s rb).1.bearers.srb1 = true :=
@@ -226,7 +228,6 @@ theorem reject_ends (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (h : StInv s)
 
 /-- AS security is activated exactly when lower layers verify the integrity of
 `SecurityModeCommand`. -/
-@[req "REQ-38331-5.3.4.3-004"]
 theorem smc_security_iff (s : UE) (ok : Bool) (h : s.security = false) :
     (onSecurityModeCommand s ok).1.security = true ↔ ok = true := by
   cases ok <;> simp [onSecurityModeCommand, h]
@@ -281,7 +282,7 @@ theorem n310_starts_t310 (cfg : Config) (ctx : TCtx T) (s : UE) (hc : s.rrc = .c
 
 /-- The `N311`-th consecutive in-sync indication while T310 runs stops T310 and
 T312. -/
-@[req "REQ-38331-5.3.10.2-001" "REQ-38331-5.3.10.2-002" "REQ-38331-5.3.10.2-003"]
+@[req "REQ-38331-5.3.10.2-002" "REQ-38331-5.3.10.2-003"]
 theorem n311_stops_t310 (cfg : Config) (ctx : TCtx T) (s : UE)
     (h : ctx.timers.isRunning .t310 = true) (hn : s.inSync + 1 ≥ countOfN311 cfg.tc.n311) :
     (onInput cfg ctx s (.lower .inSync)).2.1 = [.stop .t310, .stop .t312] := by
@@ -342,16 +343,20 @@ theorem reestablishment_cell_selected (cfg : Config) (ctx : TCtx T) (s : UE)
   simp [onInput, h, TimerCmd.starts, TimerCmd.timer]
 
 /-- On T311 expiry the UE goes to `RRC_IDLE` with 'RRC connection failure'. -/
-@[req "REQ-38331-5.3.7.6-001" "REQ-38331-5.3.7.6-003"]
+@[req "REQ-38331-5.3.7.6-003"]
 theorem t311_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause)
     (h : s.proc = .reestSelecting c) :
     onExpiry cfg ctx s .t311 = goIdle ctx .rrcConnectionFailure none := by
   simp [onExpiry, h]
 
-/-- So on T301 expiry. -/
+/-- So on T301 expiry, and when the target of the re-establishment is no longer
+suitable. -/
 @[req "REQ-38331-5.3.7.7-002"]
 theorem t301_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .reestWaiting) :
-    onExpiry cfg ctx s .t301 = goIdle ctx .rrcConnectionFailure none := by
+    onExpiry cfg ctx s .t301 = goIdle ctx .rrcConnectionFailure none ∧
+      onInput cfg ctx s (.lower (.cellSelected false))
+        = goIdle ctx .rrcConnectionFailure none := by
+  refine ⟨?_, by simp [onInput, h]⟩
   simp [onExpiry, h]
 
 /-- `RRCReestablishment` stops T301 and stores `nextHopChainingCount`. -/
@@ -384,7 +389,7 @@ theorem release_without_security (ctx : TCtx T) (s : UE) (sc : Option SuspendCon
   simp [onRrcRelease, hs, hp]
 
 /-- Suspension stops T316 and T319, and T380 unless it is restarted. -/
-@[req "REQ-38331-5.3.8.3-003" "REQ-38331-5.3.8.3-005" "REQ-38331-5.3.8.3-057"]
+@[req "REQ-38331-5.3.8.3-003" "REQ-38331-5.3.8.3-057"]
 theorem suspend_stops (ctx : TCtx T) (s : UE) (sc : SuspendConfig) (w : Option (Fin 16))
     (V : T → Bool) (hs : s.security = true) :
     runsAfter V (onRrcRelease ctx s (some sc) w).2.1 .t316 = false ∧
@@ -401,7 +406,7 @@ theorem release_by_upper (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc ≠ .
   simp [onInput, h]
 
 /-- `DataInactivityTimer` expiry in `RRC_CONNECTED`. -/
-@[req "REQ-38331-5.3.8.5-001" "REQ-38331-5.3.8.5-002"]
+@[req "REQ-38331-5.3.8.5-002"]
 theorem data_inactivity (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .connected) :
     onInput cfg ctx s (.lower .dataInactivityExpiry) =
       goIdle ctx .rrcConnectionFailure none := by
@@ -429,7 +434,7 @@ theorem resume_not_complied (cfg : Config) (ctx : TCtx T) (s : UE) (c : Inactive
   simp [onInput, withProtection, onIntegrityFailure, h, hc]
 
 /-- Selecting an inter-RAT cell during re-establishment abandons it. -/
-@[req "REQ-38331-5.3.7.3-008" "REQ-38331-5.3.7.3-009"]
+@[req "REQ-38331-5.3.7.3-009"]
 theorem reestablishment_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause)
     (h : s.proc = .reestSelecting c) :
     onInput cfg ctx s (.lower .interRatCell) = goIdle ctx .rrcConnectionFailure none := by
@@ -464,14 +469,12 @@ theorem inactive_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc =
 
 /-- In `RRC_IDLE`, a matching upper layer identity is forwarded to upper
 layers. -/
-@[req "REQ-38331-5.3.2.3-001" "REQ-38331-5.3.2.3-003"]
 theorem idle_paging (cfg : Config) (ctx : TCtx T) (s : UE) (rnti : Bool) (h : s.rrc = .idle) :
     onInput cfg ctx s (.lower (.paging rnti true)) = (s, [], [.upper .paged]) := by
   simp [onInput, h]
 
 /-- In `RRC_INACTIVE`, a matching full I-RNTI resumes the connection with cause
 `mt-Access`. -/
-@[req "REQ-38331-5.3.2.3-009"]
 theorem ran_paging (cfg : Config) (ctx : TCtx T) (s : UE) (cn : Bool) (h : s.rrc = .inactive)
     (hp : s.proc = .none) :
     onInput cfg ctx s (.lower (.paging true cn)) =
@@ -480,7 +483,7 @@ theorem ran_paging (cfg : Config) (ctx : TCtx T) (s : UE) (cn : Bool) (h : s.rrc
 
 /-- In `RRC_INACTIVE`, a matching upper layer identity is forwarded to upper
 layers and the UE goes to `RRC_IDLE` with release cause 'other'. -/
-@[req "REQ-38331-5.3.2.3-011" "REQ-38331-5.3.2.3-012"]
+@[req "REQ-38331-5.3.2.3-012"]
 theorem inactive_cn_paging (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive) :
     (onInput cfg ctx s (.lower (.paging false true))).1 = ({} : UE) ∧
       (onInput cfg ctx s (.lower (.paging false true))).2.2 =

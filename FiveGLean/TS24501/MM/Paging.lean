@@ -55,11 +55,10 @@ inductive Pending where
 send a NOTIFICATION) for the pending data? `voiceOk` is false when pending voice
 user data does not count as an exception (clause 5.6.3.2: the MUSIM UE supports
 and the network has indicated the paging indication for voice services). -/
-@[req "REQ-24501-5.6.2.2.1-005" "REQ-24501-5.6.2.2.1-006" "REQ-24501-5.6.2.2.1-007"
-  "REQ-24501-5.6.2.2.1-008" "REQ-24501-5.6.2.2.1-009" "REQ-24501-5.6.2.2.1-010"
-  "REQ-24501-5.6.2.2.1-011" "REQ-24501-5.6.2.2.1-012" "REQ-24501-5.6.2.2.1-013"
-  "REQ-24501-5.6.2.2.1-014" "REQ-24501-5.6.2.2.1-015" "REQ-24501-5.6.2.2.1-016"
-  "REQ-24501-5.6.2.2.1-017"]
+@[req "REQ-24501-5.6.2.2.1-005" "REQ-24501-5.6.2.2.1-007" "REQ-24501-5.6.2.2.1-010"
+  "REQ-24501-5.6.2.2.1-011" "REQ-24501-5.6.2.2.1-013" "REQ-24501-5.6.2.2.1-015"
+  "REQ-24501-5.6.2.2.1-017" "REQ-24501-5.6.3.2-002" "REQ-24501-5.6.3.2-006" "REQ-24501-5.6.3.2-008"
+  "REQ-24501-5.6.3.2-010" "REQ-24501-5.6.3.2-012"]
 def Restriction.permitsWith (voiceOk : Bool) : Restriction → Pending → Bool
   | .allRestricted, _ => false
   | .exceptVoice, .userData voice _ => voice && voiceOk
@@ -165,6 +164,7 @@ def voiceIndication (f : PageFacts) : Bool :=
   f.pending.isVoiceData && f.voiceIndSupported
 
 /-- The paging request for facts. -/
+@[req "REQ-24501-5.6.2.2.1-003"]
 def pageReq (cfg : AmfConfig) (f : PageFacts) : PageReq :=
   { nonThreeGppAssoc := f.nonThreeGppAssoc, priority := f.priority,
     voiceIndication := voiceIndication f, cag := cagProvided cfg f.emergencyPdu }
@@ -180,7 +180,7 @@ no paging restriction (clause 5.6.2.2.1); associate the paging with non-3GPP
 access when the pending data is; never page to re-establish non-3GPP user-plane
 resources when all 3GPP PDU sessions are control plane only or the S-NSSAIs are not
 allowed. -/
-@[req "REQ-24501-5.6.2.2.1-001" "REQ-24501-5.6.2.2.1-003" "REQ-24501-5.6.2.2.1-004"]
+@[req "REQ-24501-5.6.2.2.1-001" "REQ-24501-5.6.2.2.1-004"]
 def decide (cfg : AmfConfig) (f : PageFacts) : Decision :=
   if !f.idle3gpp then .skip .notIdle
   else if f.reestablishNon3gppUp && (f.all3gppCpOnly || f.nssaiNotAllowed) then .skip .blockedNon3gppUp
@@ -203,8 +203,8 @@ structure Response where
 
 /-- Does the response stop T3513? Without integrity protection, T3513 is kept
 running unless one of the three exceptions holds. -/
-@[req "REQ-24501-5.6.2.2.1-034" "REQ-24501-5.6.2.2.1-035" "REQ-24501-5.6.2.2.1-036"
-  "REQ-24501-5.6.2.2.1-037" "REQ-24501-5.6.2.2.1-038"]
+@[req "REQ-24501-5.6.2.2.1-035" "REQ-24501-5.6.2.2.1-036" "REQ-24501-5.6.2.2.1-037"
+  "REQ-24501-5.6.2.2.1-038"]
 def Response.stopsT3513 (r : Response) : Bool :=
   r.integrityOk || r.emergencyReg || r.emergencyPdu || r.mobilityRegSecured
 
@@ -240,14 +240,15 @@ structure AmfPaging where
 
 /-- Start a paging: request paging, (re)start T3513. With priority, a paging
 without priority that waits for a response is stopped first. -/
+@[req "REQ-24501-5.6.2.2.1-002"]
 def startPaging (cfg : AmfConfig) (s : AmfPaging) (r : PageReq) :
     AmfPaging × List (TimerCmd AmfTimer) × List AmfOut :=
   (⟨some ⟨r, 0⟩⟩,
     (if s.ongoing.isSome then [.stop .t3513] else []) ++ [.start .t3513 cfg.t3513], [.page r])
 
 /-- The AMF paging handler. -/
-@[req "REQ-24501-5.6.2.2.1-002" "REQ-24501-5.6.2.2.1-034" "REQ-24501-5.6.2.2.1-035"
-  "REQ-24501-5.6.2.2.1-039" "REQ-24501-5.6.2.2.1-040" "REQ-24501-5.6.2.2.1-041"]
+@[req "REQ-24501-5.6.2.2.1-034" "REQ-24501-5.6.2.2.1-039" "REQ-24501-5.6.2.2.1-040"
+  "REQ-24501-5.6.2.2.1-041"]
 def amfHandle (cfg : AmfConfig) (_ : TCtx AmfTimer) (s : AmfPaging) :
     TEvent AmfIn AmfTimer → AmfPaging × List (TimerCmd AmfTimer) × List AmfOut
   | .input (.trigger f) =>
@@ -362,9 +363,8 @@ def isReg (s : UeState) (sub : RegSub) : Bool := s == .registered sub
 
 /-- The reaction of the UE to a paging indication for 3GPP access, once it decided
 to respond (clause 5.6.2.2.1 a and b). -/
-@[req "REQ-24501-5.6.2.2.1-021" "REQ-24501-5.6.2.2.1-022" "REQ-24501-5.6.2.2.1-024"
-  "REQ-24501-5.6.2.2.1-025" "REQ-24501-5.6.2.2.1-026" "REQ-24501-5.6.2.2.1-027"
-  "REQ-24501-5.6.2.2.1-028" "REQ-24501-5.6.2.2.1-029"]
+@[req "REQ-24501-5.6.2.2.1-022" "REQ-24501-5.6.2.2.1-024" "REQ-24501-5.6.2.2.1-025"
+  "REQ-24501-5.6.2.2.1-027" "REQ-24501-5.6.2.2.1-028" "REQ-24501-5.6.2.2.1-029"]
 def respond3gpp (f : UeFacts) : List UeAction :=
   if isReg f.state .attemptingRegistrationUpdate then [.mobilityRegistration]
   else if f.idle && f.suspend then [.resume]

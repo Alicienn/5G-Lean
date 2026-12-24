@@ -243,6 +243,12 @@ def ranAlways : List Nat := [idNBIoTDefaultPagingDRX]
 def ranCond : List Nat := [idAdditionalULI, idAIoTSupport, idSupportedTAList, idRANNodeName,
   idExtendedRANNodeName]
 
+/-- Whether the AMF identifies a network indicated by the NG-RAN node: a PLMN by its PLMN
+identity, an SNPN by its PLMN identity and NID. -/
+def identifiesNetwork (cfg : AmfCfg) : Nat × Option Nat → Bool
+  | (p, none) => cfg.plmns.contains p
+  | (p, some nid) => cfg.snpnSupport.any fun s => s.plmn == p && s.nid == some nid
+
 /-- NG SETUP REQUEST. A request is rejected when no PLMN/SNPN is identified or no RAT is
 supported, or when the AMF cannot accept it; otherwise the configuration data of the node is
 replaced, and the UE contexts are re-initialised unless both nodes agree to retain them. -/
@@ -256,8 +262,8 @@ def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   match m.find? idSupportedTAList with
   | none => (st, [eff (.procedureFailed .ngSetup)])
   | some ta =>
-    let plmns := (broadcastPlmnsOf ta).getD []
-    if !plmns.any cfg.plmns.contains then reject (.misc causeUnknownPlmnOrSnpn) none
+    if !(broadcastNetworksOf cfg.decodeOpen ta).any (identifiesNetwork cfg) then
+      reject (.misc causeUnknownPlmnOrSnpn) none
     else if !(ratsOf m).any cfg.ratSupported then reject (.misc causeMiscUnspecified) none
     else if !cfg.accept then reject cfg.failCause cfg.failWait
     else

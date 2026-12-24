@@ -114,8 +114,8 @@ def restorationAfterKeepAliveFailure (current : String) (list : List String) : O
 /-- Release of the resources when a lost dedicated SIP signalling bearer cannot be
 re-established. -/
 @[req "REQ-24229-O.2.2.1B-001"]
-def hrpdReleaseDedicated (dedicated onlySipBearers : Bool) : EpsRelease :=
-  releaseAfterLoss dedicated onlySipBearers
+def hrpdReleaseDedicated (recoveryFailed dedicated onlySipBearers : Bool) : EpsRelease :=
+  releaseAfterLoss recoveryFailed dedicated onlySipBearers
 
 /-- A network initiated bearer modification leads to a new SDP offer on the dialogs. -/
 @[req "REQ-24229-L.2A.1-002" "REQ-24229-U.2A.1-002"]

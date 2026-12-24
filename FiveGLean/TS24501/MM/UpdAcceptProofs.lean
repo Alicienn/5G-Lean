@@ -19,7 +19,8 @@ AMF side (clause 5.5.1.3.4):
   session is never ignored.
 * `emergencyRestrictedAccept_not_emergency`: the emergency PDU session is never
   released.
-* `pathSwitchRelease_nsonr`: with the old non-3GPP resources kept nothing is
+* `pathSwitchRelease_nsonr`: with the old non-3GPP resources kept, a session of the
+  Uplink data status IE is not
   released.
 * `securityDecision_fails`, `securityDecision_no_s1`: the integrity failure of the
   inter-system change.
@@ -125,8 +126,14 @@ theorem uplinkStatusIgnored_not_t3447 (c : UpdConfig) (f : UpdFacts) (h : c.base
   simp [effectiveUplinkStatus, uplinkStatusIgnored, h]
 
 theorem pathSwitchRelease_nsonr (c : UpdConfig) (f : UpdFacts) (h : f.nsonr = true)
-    (h2 : c.supportsOldNon3gppResources = true) : pathSwitchRelease c f = [] := by
-  simp [pathSwitchRelease, h, h2]
+    (h2 : c.supportsOldNon3gppResources = true) (p : Nat) (hp : p ∈ pathSwitchRelease c f) :
+    p ∉ f.uplinkDataStatus.getD [] := by
+  simp only [pathSwitchRelease, h, h2] at hp
+  split at hp
+  · simp at hp
+  · simp only [List.mem_map, List.mem_filter] at hp
+    obtain ⟨s, ⟨_, hs⟩, rfl⟩ := hp
+    simp_all
 
 theorem pathSwitchRelease_not_switching (c : UpdConfig) (f : UpdFacts) (h : f.pathSwitch = false) :
     pathSwitchRelease c f = [] := by
@@ -276,8 +283,7 @@ theorem onEmergencyPduReleased_plmn (cfg : UeUpdConfig) (u : UeMm) (h : u.net = 
 theorem newEquivalentPlmns_keeps_while_emergency (cfg : UeUpdConfig) (m : RegistrationAccept) (l : List Bytes)
     (h : m.equivalentPlmns = some l) (h1 : cfg.emergencyPdu = true) :
     newEquivalentPlmns cfg m = l ++ (if cfg.base.registeredNet ∈ l then [] else [cfg.base.registeredNet]) := by
-  simp [newEquivalentPlmns, Reg.Accept.newEquivalentPlmns, h, h1]
-  split <;> simp
+  simp [newEquivalentPlmns, h, h1]
 
 theorem cagOutcome_emergency (cfg : UeUpdConfig) (m : RegistrationAccept) (h : cfg.emergencyPdu = true)
     (h2 : Reg.Accept.cagOutcome cfg.base m = some RegSub.plmnSearch) :

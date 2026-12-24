@@ -652,12 +652,12 @@ structure DnName where
   val : List Char
   deriving DecidableEq, Repr
 
-/-- The same DN may be referred to by multiple DNAIs (and a DNAI gives access
-to one or more DNs): the association is a general relation. -/
-@[req "REQ-23003-28.14-001"]
+/-- Which DNAIs give access to which DNs: a general relation. -/
 abbrev DnaiAssociation := Assoc DnName Dnai
 
-example : ∃ m : DnaiAssociation, m.rel ⟨"internet".toList⟩ ⟨"edge-1".toList⟩ ∧
+/-- The same DN may be referred to by multiple DNAIs: some association does. -/
+@[req "REQ-23003-28.14-001"]
+theorem DnaiAssociation.dn_with_several_dnais : ∃ m : DnaiAssociation, m.rel ⟨"internet".toList⟩ ⟨"edge-1".toList⟩ ∧
     m.rel ⟨"internet".toList⟩ ⟨"edge-2".toList⟩ :=
   Assoc.not_functional _ _ _
 

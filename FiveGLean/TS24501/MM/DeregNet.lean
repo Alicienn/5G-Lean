@@ -163,20 +163,20 @@ structure Plan where
   deriving DecidableEq, Repr
 
 /-- The cause the AMF sends for a UE that does not support CAG: never #76. -/
+@[req "REQ-24501-5.5.2.3.5-013"]
 def nonCagCause (c : Nat) : Nat := if c == 76 then 7 else c
 
 /-- The DEREGISTRATION REQUEST for a trigger. `none` when the clause does not
 define a request for the combination (target "both" without registration in the
 same PLMN for both accesses; MBSAC for a UE without extended rejected NSSAI). -/
 @[req "REQ-24501-5.5.2.3.1-001" "REQ-24501-5.5.2.3.1-003" "REQ-24501-5.5.2.3.1-004"
-  "REQ-24501-5.5.2.3.1-005" "REQ-24501-5.5.2.3.1-006" "REQ-24501-5.5.2.3.1-007"
-  "REQ-24501-5.5.2.3.1-008" "REQ-24501-5.5.2.3.1-009" "REQ-24501-5.5.2.3.1-010"
-  "REQ-24501-5.5.2.3.1-011" "REQ-24501-5.5.2.3.1-012" "REQ-24501-5.5.2.3.1-013"
-  "REQ-24501-5.5.2.3.1-014" "REQ-24501-5.5.2.3.1-015" "REQ-24501-5.5.2.3.1-016"
-  "REQ-24501-5.5.2.3.1-017" "REQ-24501-5.5.2.3.1-018" "REQ-24501-5.5.2.3.1-019"
-  "REQ-24501-5.5.2.3.1-020" "REQ-24501-5.5.2.3.1-021" "REQ-24501-5.5.2.3.1-022"
-  "REQ-24501-5.5.2.3.1-023" "REQ-24501-5.5.2.3.1-024" "REQ-24501-5.5.2.3.1-025"
-  "REQ-24501-5.5.2.3.5-013"]
+  "REQ-24501-5.5.2.3.1-005" "REQ-24501-5.5.2.3.1-007" "REQ-24501-5.5.2.3.1-008"
+  "REQ-24501-5.5.2.3.1-009" "REQ-24501-5.5.2.3.1-010" "REQ-24501-5.5.2.3.1-011"
+  "REQ-24501-5.5.2.3.1-012" "REQ-24501-5.5.2.3.1-013" "REQ-24501-5.5.2.3.1-014"
+  "REQ-24501-5.5.2.3.1-015" "REQ-24501-5.5.2.3.1-016" "REQ-24501-5.5.2.3.1-017"
+  "REQ-24501-5.5.2.3.1-019" "REQ-24501-5.5.2.3.1-020" "REQ-24501-5.5.2.3.1-021"
+  "REQ-24501-5.5.2.3.1-022" "REQ-24501-5.5.2.3.1-023" "REQ-24501-5.5.2.3.1-024"
+  "REQ-24501-5.5.2.3.1-025"]
 def plan (i : NetFacts) : Option Plan :=
   if i.target == .both && !i.samePlmnBothAccesses then none else
   let mk := fun (c : Option Nat) (r : Bool) => ({ target := i.target, reReg := r, cause := c } : Request)
@@ -275,7 +275,6 @@ end AmfDereg
 /-- A DEREGISTRATION REQUEST without 5GMM cause #11, #12, #13, #15, #62, #74, #75
 or #78: a mobility or periodic REGISTRATION REQUEST during the procedure is
 ignored (otherwise the procedure is aborted). -/
-@[req "REQ-24501-5.5.2.3.5-010" "REQ-24501-5.5.2.3.5-011"]
 def ignoresMobilityRegistration (r : Request) : Bool :=
   match r.cause with
   | some c => !(c == 11 || c == 12 || c == 13 || c == 15 || c == 62 || c == 74 || c == 75 || c == 78)
@@ -354,7 +353,7 @@ sessions were deleted); for mobility or periodic registration the request is
 ignored or the procedure aborted depending on the 5GMM cause. If the request
 is not for the access the REGISTRATION REQUEST arrived over, both procedures are
 progressed. -/
-@[req "REQ-24501-5.5.2.3.5-009" "REQ-24501-5.5.2.3.5-010" "REQ-24501-5.5.2.3.5-011"]
+@[req "REQ-24501-5.5.2.3.5-010" "REQ-24501-5.5.2.3.5-011"]
 def amfRegistration (s : AmfDereg) (k : RegKind) (a : Access) :
     AmfDereg × List (TimerCmd AmfTimer) × List AmfOut :=
   match s.pending with
@@ -525,6 +524,7 @@ def oth (cfg : DConfig) (f : DFacts) (sameNet : Bool) : Bool :=
 
 /-- The selection after a cause: PLMN selection or network selection (non-3GPP) per
 access of the request. -/
+@[req "REQ-24501-5.5.2.3.2-080" "REQ-24501-5.5.2.3.2-098"]
 def selection (f : DFacts) (u : UeMm) : List UeAction :=
   f.target.accs.map fun a =>
     if a == .threeGpp then (if snpnMode u then UeAction.snpnSelection else UeAction.plmnSelection)
@@ -572,8 +572,8 @@ identities and the equivalent PLMNs, reset the counter, PLMN-SEARCH (3GPP) or
 LIMITED-SERVICE (non-3GPP), store the PLMN in the forbidden PLMN list, T3245 if
 configured, selection; a MINT UE stores the Disaster return wait range. -/
 @[req "REQ-24501-5.5.2.3.2-076" "REQ-24501-5.5.2.3.2-077" "REQ-24501-5.5.2.3.2-078"
-  "REQ-24501-5.5.2.3.2-079" "REQ-24501-5.5.2.3.2-080" "REQ-24501-5.5.2.3.2-081"
-  "REQ-24501-5.5.2.3.2-082" "REQ-24501-5.5.2.3.2-083"]
+  "REQ-24501-5.5.2.3.2-079" "REQ-24501-5.5.2.3.2-081" "REQ-24501-5.5.2.3.2-082"
+  "REQ-24501-5.5.2.3.2-083"]
 def cause11 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   if f.cellSnpn && snpnMode u then none
   else
@@ -589,8 +589,7 @@ current TAI in the list of "5GS forbidden tracking areas for regional provision
 of service" (not when the IE with forbidden TAIs is included, except in SNPN
 access operation mode). -/
 @[req "REQ-24501-5.5.2.3.2-084" "REQ-24501-5.5.2.3.2-085" "REQ-24501-5.5.2.3.2-086"
-  "REQ-24501-5.5.2.3.2-087" "REQ-24501-5.5.2.3.2-088" "REQ-24501-5.5.2.3.2-089"
-  "REQ-24501-5.5.2.3.2-090"]
+  "REQ-24501-5.5.2.3.2-087" "REQ-24501-5.5.2.3.2-090"]
 def cause12 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   let upd := fun d => if f.samePlmnBothAccesses then delTai (set5U3 d) else delGutiKsi (delTai (set5U3 d))
   let u1 := resetAttempts (onT f u upd (.deregistered .limitedService) false)
@@ -603,8 +602,7 @@ SNPNs; then PLMN-SEARCH for 3GPP access and LIMITED-SERVICE for non-3GPP access 
 MINT UE stores the Disaster return wait range if the PLMN of the AMF is an
 allowable PLMN. -/
 @[req "REQ-24501-5.5.2.3.2-091" "REQ-24501-5.5.2.3.2-092" "REQ-24501-5.5.2.3.2-093"
-  "REQ-24501-5.5.2.3.2-094" "REQ-24501-5.5.2.3.2-095" "REQ-24501-5.5.2.3.2-096"
-  "REQ-24501-5.5.2.3.2-097" "REQ-24501-5.5.2.3.2-098" "REQ-24501-5.5.2.3.2-099"
+  "REQ-24501-5.5.2.3.2-094" "REQ-24501-5.5.2.3.2-095" "REQ-24501-5.5.2.3.2-099"
   "REQ-24501-5.5.2.3.2-100"]
 def cause13 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   let upd := fun d => if f.samePlmnBothAccesses then delTai (set5U3 d) else delGutiKsi (delTai (set5U3 d))
@@ -620,9 +618,8 @@ technology utilization control IE is included), always in an SNPN; the access
 technology restriction is stored with the PLMN; then the UE searches for a
 suitable cell in another tracking area. -/
 @[req "REQ-24501-5.5.2.3.2-101" "REQ-24501-5.5.2.3.2-102" "REQ-24501-5.5.2.3.2-103"
-  "REQ-24501-5.5.2.3.2-104" "REQ-24501-5.5.2.3.2-105" "REQ-24501-5.5.2.3.2-106"
-  "REQ-24501-5.5.2.3.2-107" "REQ-24501-5.5.2.3.2-108" "REQ-24501-5.5.2.3.2-109"
-  "REQ-24501-5.5.2.3.2-110"]
+  "REQ-24501-5.5.2.3.2-104" "REQ-24501-5.5.2.3.2-107" "REQ-24501-5.5.2.3.2-108"
+  "REQ-24501-5.5.2.3.2-109" "REQ-24501-5.5.2.3.2-110"]
 def cause15 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   if cfg.access == .nonThreeGpp && f.target == .nonThreeGpp then none
   else
@@ -665,8 +662,7 @@ PLMNs, reset the counter, forbidden PLMN list, T3245, PLMN-SEARCH, PLMN selectio
 EMM. SNPN: reset the counter, temporarily forbidden lists, PLMN-SEARCH and an
 SNPN selection. -/
 @[req "REQ-24501-5.5.2.3.2-120" "REQ-24501-5.5.2.3.2-121" "REQ-24501-5.5.2.3.2-122"
-  "REQ-24501-5.5.2.3.2-123" "REQ-24501-5.5.2.3.2-124" "REQ-24501-5.5.2.3.2-125"
-  "REQ-24501-5.5.2.3.2-126" "REQ-24501-5.5.2.3.2-127"]
+  "REQ-24501-5.5.2.3.2-123" "REQ-24501-5.5.2.3.2-127"]
 def cause36 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   if cfg.access == .nonThreeGpp || !cfg.iabNode then none
   else
@@ -679,9 +675,19 @@ def cause36 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
         lift ([UeAction.storeForbidden .forbiddenPlmn u.servingNet {}] ++ (if cfg.t3245Configured then [UeAction.startT3245] else [])
           ++ [UeAction.plmnSelection]) ++ emmD cfg f 36)
 
+/-- The forbidden TAI storing of the NSSAI decision for a registered UE: the TAIs
+of the current registration area (the TAI list of the access) are stored, not
+only the current TAI. -/
+def forbidArea (area : List Bytes) : UeAction → List UeAction
+  | .storeForbidden .tai5gsRoaming t s =>
+    if area.isEmpty then [.storeForbidden .tai5gsRoaming t s]
+    else area.map fun x => .storeForbidden .tai5gsRoaming x s
+  | a => [a]
+
 /-- Cause #62 (No network slices available): 5U2, NORMAL-SERVICE or PLMN-SEARCH,
-reset the counter, then the NSSAI decision of clause 5.5.1.2.5 (`nssaiDecision`);
-the rejected NSSAI itself is stored by `nssaiActions`. -/
+reset the counter, then the NSSAI decision of clause 5.5.1.2.5 (`nssaiDecision`),
+storing the TAIs of the current registration area; the rejected NSSAI itself is
+stored by `nssaiActions`. -/
 @[req "REQ-24501-5.5.2.3.2-128" "REQ-24501-5.5.2.3.2-129" "REQ-24501-5.5.2.3.2-139"
   "REQ-24501-5.5.2.3.2-140" "REQ-24501-5.5.2.3.2-141" "REQ-24501-5.5.2.3.2-142"
   "REQ-24501-5.5.2.3.2-143" "REQ-24501-5.5.2.3.2-144" "REQ-24501-5.5.2.3.2-145"
@@ -691,8 +697,8 @@ def cause62 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   let u1 := resetAttempts (onT f u set5U2 s false)
   let n := (rf f).nssai
   let rfN : RejectFacts := { rf f with nssai := { n with allRejectedSomeRegArea := n.allRejectedSomeRegArea && !n.hasAllowedOrConfigured } }
-  let d := nssaiDecision cfg.toConfig rfN u1
-  some (d.1, lift d.2 ++ emmE cfg f .eu2Deregistered)
+  let d := nssaiDecision cfg.toConfig rfN u1 (defaultNeedsNoIe := true) (defaultMemorize := true)
+  some (d.1, lift (d.2.flatMap (forbidArea (u.acc cfg.access).taiList)) ++ emmE cfg f .eu2Deregistered)
 
 /-- Cause #72 (Non-3GPP access to 5GCN not allowed): applies when received over
 non-3GPP access while registered over non-3GPP access, or received over 3GPP
@@ -717,6 +723,8 @@ def cause72 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
 
 /-- The state and selection after #74 and #75: PLMN-SEARCH and an SNPN selection (or
 the onboarding variant), without a distinction of the access. -/
+@[req "REQ-24501-5.5.2.3.2-158" "REQ-24501-5.5.2.3.2-159" "REQ-24501-5.5.2.3.2-164"
+  "REQ-24501-5.5.2.3.2-165"]
 def snpnTailD (_cfg : DConfig) (u : UeMm) : UeState × UeAction :=
   if onboarding u then (.deregistered .plmnSearch, .snpnSelectionOrOnboarding)
   else (.deregistered .plmnSearch, .snpnSelection)
@@ -726,8 +734,7 @@ SNPN access operation mode, otherwise abnormal. 5U3, delete identities and the
 equivalent SNPNs, reset the counter, store the SNPN in the temporarily forbidden
 lists for the access, PLMN-SEARCH and SNPN selection (onboarding variants). The
 text has no handling "in addition" for the other access. -/
-@[req "REQ-24501-5.5.2.3.2-154" "REQ-24501-5.5.2.3.2-155" "REQ-24501-5.5.2.3.2-156"
-  "REQ-24501-5.5.2.3.2-157" "REQ-24501-5.5.2.3.2-158" "REQ-24501-5.5.2.3.2-159"]
+@[req "REQ-24501-5.5.2.3.2-154"]
 def cause74 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   if !(f.cellSnpn && snpnMode u) then none
   else
@@ -739,8 +746,7 @@ def cause74 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
 /-- Cause #75 (Permanently not authorized for this SNPN): as #74 with the
 permanently forbidden lists, only from an SNPN cell with a globally-unique SNPN
 identity. -/
-@[req "REQ-24501-5.5.2.3.2-160" "REQ-24501-5.5.2.3.2-161" "REQ-24501-5.5.2.3.2-162"
-  "REQ-24501-5.5.2.3.2-163" "REQ-24501-5.5.2.3.2-164" "REQ-24501-5.5.2.3.2-165"]
+@[req "REQ-24501-5.5.2.3.2-160"]
 def cause75 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   if !(f.cellSnpn && snpnMode u && f.snpnGloballyUnique) then none
   else
@@ -754,12 +760,7 @@ abnormal over non-3GPP access or from an SNPN cell in SNPN access operation mode
 Otherwise 5U3, reset the counter, update of the CAG information list
 (`cagUpdate`); for a message received via 3GPP access in single-registration
 mode, EU3. -/
-@[req "REQ-24501-5.5.2.3.2-166" "REQ-24501-5.5.2.3.2-167" "REQ-24501-5.5.2.3.2-168"
-  "REQ-24501-5.5.2.3.2-169" "REQ-24501-5.5.2.3.2-170" "REQ-24501-5.5.2.3.2-171"
-  "REQ-24501-5.5.2.3.2-172" "REQ-24501-5.5.2.3.2-173" "REQ-24501-5.5.2.3.2-174"
-  "REQ-24501-5.5.2.3.2-175" "REQ-24501-5.5.2.3.2-176" "REQ-24501-5.5.2.3.2-177"
-  "REQ-24501-5.5.2.3.2-178" "REQ-24501-5.5.2.3.2-179" "REQ-24501-5.5.2.3.2-180"
-  "REQ-24501-5.5.2.3.2-181" "REQ-24501-5.5.2.3.2-182"]
+@[req "REQ-24501-5.5.2.3.2-166" "REQ-24501-5.5.2.3.2-182"]
 def cause76 (cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
   if cfg.access == .nonThreeGpp || (f.cellSnpn && snpnMode u) then none
   else
@@ -818,7 +819,6 @@ def cause93 (_cfg : DConfig) (f : DFacts) (u : UeMm) : DRes :=
 
 /-- The causes #3, #6, #7, #11, #12, #13, #15, #22, #27, #36, #62, #72, #74 to #79
 and #93 are treated by clause 5.5.2.3.2; every other cause is an abnormal case. -/
-@[req "REQ-24501-5.5.2.3.2-056"]
 def causeHandler (cfg : DConfig) (f : DFacts) (u : UeMm) (c : Nat) : DRes :=
   match c with
   | 3 => cause367 cfg f u 3
@@ -876,14 +876,11 @@ def abnormalB (cfg : DConfig) (f : DFacts) (u : UeMm) : UeMm × List DeregAction
 
 /-- The local release of the PDU sessions and MA PDU sessions over an access, and the
 leaving of multicast MBS sessions. -/
-@[req "REQ-24501-5.5.2.3.2-001" "REQ-24501-5.5.2.3.2-002" "REQ-24501-5.5.2.3.2-003"
-  "REQ-24501-5.5.2.3.2-004" "REQ-24501-5.5.2.3.2-005" "REQ-24501-5.5.2.3.2-012"
-  "REQ-24501-5.5.2.3.2-013" "REQ-24501-5.5.2.3.2-014" "REQ-24501-5.5.2.3.2-015"
-  "REQ-24501-5.5.2.3.2-021" "REQ-24501-5.5.2.3.2-022" "REQ-24501-5.5.2.3.2-028"
-  "REQ-24501-5.5.2.3.2-029" "REQ-24501-5.5.2.3.2-030" "REQ-24501-5.5.2.3.2-031"
-  "REQ-24501-5.5.2.3.2-032" "REQ-24501-5.5.2.3.2-034" "REQ-24501-5.5.2.3.2-035"
-  "REQ-24501-5.5.2.3.2-036" "REQ-24501-5.5.2.3.2-037" "REQ-24501-5.5.2.3.2-039"
-  "REQ-24501-5.5.2.3.2-040"]
+@[req "REQ-24501-5.5.2.3.2-001" "REQ-24501-5.5.2.3.2-003" "REQ-24501-5.5.2.3.2-004"
+  "REQ-24501-5.5.2.3.2-012" "REQ-24501-5.5.2.3.2-013" "REQ-24501-5.5.2.3.2-014"
+  "REQ-24501-5.5.2.3.2-015" "REQ-24501-5.5.2.3.2-028" "REQ-24501-5.5.2.3.2-030"
+  "REQ-24501-5.5.2.3.2-031" "REQ-24501-5.5.2.3.2-034" "REQ-24501-5.5.2.3.2-035"
+  "REQ-24501-5.5.2.3.2-036" "REQ-24501-5.5.2.3.2-037"]
 def releaseFor (f : DFacts) (a : Access) : List DeregAction :=
   (if (if a == .threeGpp then f.pduOn3gpp else f.pduOnNon3gpp) then [DeregAction.localReleasePdu a] else [])
   ++ (if f.maBoth then [.maReleaseUserPlane a] else [])
@@ -893,10 +890,22 @@ def releaseFor (f : DFacts) (a : Access) : List DeregAction :=
         (if f.maPdnAndNon3gpp then [DeregAction.maReleaseUserPlane a] else [])
         ++ (if f.maNon3gppOnly then [DeregAction.maReleaseSession a] else []))
 
+/-- A request for both accesses (the UE is registered in the same PLMN over
+both): the PDU sessions and the MA PDU sessions over both accesses are released
+locally, whole, not only their user plane resources. -/
+@[req "REQ-24501-5.5.2.3.2-021" "REQ-24501-5.5.2.3.2-039"]
+def releaseBoth (f : DFacts) : List DeregAction :=
+  [Access.threeGpp, .nonThreeGpp].flatMap fun a =>
+    (if (if a == .threeGpp then f.pduOn3gpp else f.pduOnNon3gpp) then [DeregAction.localReleasePdu a] else [])
+    ++ (if f.maBoth || (if a == .threeGpp then f.ma3gppOnly else f.maNon3gppOnly || f.maPdnAndNon3gpp)
+        then [.maReleaseSession a] else [])
+
 /-- The local release over the accesses of the request, then leaving the multicast
 MBS sessions the sessions are associated with. -/
+@[req "REQ-24501-5.5.2.3.2-002" "REQ-24501-5.5.2.3.2-005" "REQ-24501-5.5.2.3.2-022"
+  "REQ-24501-5.5.2.3.2-029" "REQ-24501-5.5.2.3.2-032" "REQ-24501-5.5.2.3.2-040"]
 def release (f : DFacts) : List DeregAction :=
-  (f.target.accs.flatMap (releaseFor f)) ++ (if f.target != .nonThreeGpp && (f.pduMulticast || f.maMulticast) then [.leaveMulticast] else [])
+  (if f.target == .both then releaseBoth f else f.target.accs.flatMap (releaseFor f)) ++ (if f.target != .nonThreeGpp && (f.pduMulticast || f.maMulticast) then [.leaveMulticast] else [])
 
 /-- With "re-registration required" the UE stops the timers T3346, T3396, T3584,
 T3585 and, for 3GPP access only (the non-3GPP and both-access paragraphs list only the
@@ -915,6 +924,7 @@ def stops (cfg : DConfig) (f : DFacts) : List DeregAction :=
 plane resources on both accesses or 3GPP access only; non-3GPP access, both accesses,
 non-3GPP access only, or a PDN connection as a user-plane resource; both accesses
 requested, any MA PDU session. -/
+@[req "REQ-24501-5.5.2.3.2-011" "REQ-24501-5.5.2.3.2-020" "REQ-24501-5.5.2.3.2-027"]
 def maAgain (f : DFacts) (a : Access) : Bool :=
   if f.target == .both then f.maBoth || f.ma3gppOnly || f.maNon3gppOnly || f.maPdnAndNon3gpp
   else match a with
@@ -927,9 +937,8 @@ obtain service on a higher priority PLMN if Tsor-cm timers were running and have
 stopped, otherwise initial registration; over non-3GPP access initial
 registration. The UE "should" re-establish the PDU sessions and MA PDU sessions
 (`DConfig.reestablishSessions`). -/
-@[req "REQ-24501-5.5.2.3.2-009" "REQ-24501-5.5.2.3.2-010" "REQ-24501-5.5.2.3.2-011"
-  "REQ-24501-5.5.2.3.2-018" "REQ-24501-5.5.2.3.2-019" "REQ-24501-5.5.2.3.2-020"
-  "REQ-24501-5.5.2.3.2-025" "REQ-24501-5.5.2.3.2-026" "REQ-24501-5.5.2.3.2-027"]
+@[req "REQ-24501-5.5.2.3.2-009" "REQ-24501-5.5.2.3.2-010" "REQ-24501-5.5.2.3.2-018"
+  "REQ-24501-5.5.2.3.2-019" "REQ-24501-5.5.2.3.2-025" "REQ-24501-5.5.2.3.2-026"]
 def afterReReg (cfg : DConfig) (f : DFacts) : List DeregAction :=
   let first : List DeregAction :=
     if f.target != .nonThreeGpp && f.tsorCmStopped then [.afterReleaseHigherPriorityPlmn]
@@ -945,24 +954,15 @@ def afterReReg (cfg : DConfig) (f : DFacts) : List DeregAction :=
 /-- The storing of the rejected NSSAI of the request: by rejection cause, with the
 T3526 timers of the "maximum number of UEs reached" cause (the rules of
 clause 5.5.1.2.5, `storeRejectedNssaiActions`). -/
-@[req "REQ-24501-5.5.2.3.2-042" "REQ-24501-5.5.2.3.2-043" "REQ-24501-5.5.2.3.2-044"
-  "REQ-24501-5.5.2.3.2-045" "REQ-24501-5.5.2.3.2-046" "REQ-24501-5.5.2.3.2-047"
-  "REQ-24501-5.5.2.3.2-048" "REQ-24501-5.5.2.3.2-049" "REQ-24501-5.5.2.3.2-050"
-  "REQ-24501-5.5.2.3.2-130" "REQ-24501-5.5.2.3.2-131" "REQ-24501-5.5.2.3.2-132"
-  "REQ-24501-5.5.2.3.2-133" "REQ-24501-5.5.2.3.2-134" "REQ-24501-5.5.2.3.2-135"
-  "REQ-24501-5.5.2.3.2-136" "REQ-24501-5.5.2.3.2-137" "REQ-24501-5.5.2.3.2-138"]
 def nssaiActions (cfg : DConfig) (f : DFacts) : List DeregAction :=
   lift (storeRejectedNssaiActions cfg.toConfig f.rejectedNssai)
 
 /-- Whatever the 5GMM cause, a request received via satellite NG-RAN with
 forbidden TAI IEs: the TAIs of the serving or an equivalent PLMN are stored. -/
-@[req "REQ-24501-5.5.2.3.2-052" "REQ-24501-5.5.2.3.2-053"]
 def satTais (f : DFacts) : List DeregAction := lift (satelliteForbidden (rf f))
 
 /-- The 5GMM context after the common part: 5GMM-DEREGISTERED for the access(es) of the
 request (the substate is not specified; NORMAL-SERVICE is taken). -/
-@[req "REQ-24501-5.5.2.3.2-008" "REQ-24501-5.5.2.3.2-017" "REQ-24501-5.5.2.3.2-024"
-  "REQ-24501-5.5.2.3.2-033" "REQ-24501-5.5.2.3.2-038" "REQ-24501-5.5.2.3.2-041"]
 def enterDeregistered (f : DFacts) (u : UeMm) : UeMm :=
   onT f u (fun d => d) (.deregistered .normalService) false
 
@@ -972,8 +972,10 @@ deletes the rejected NSSAI then (after storing the one of the request); the 5G-R
 devices. With "re-registration required" the 5GMM cause IE is ignored and the
 UE re-registers after the release of the NAS signalling connection; otherwise
 the 5GMM cause decides (`causeHandler`, or the abnormal case `abnormalB`). -/
-@[req "REQ-24501-5.5.2.3.2-051" "REQ-24501-5.5.2.3.2-054" "REQ-24501-5.5.2.3.2-055"
-  "REQ-24501-5.5.2.3.4-001"]
+@[req "REQ-24501-5.5.2.3.2-008" "REQ-24501-5.5.2.3.2-017" "REQ-24501-5.5.2.3.2-024"
+  "REQ-24501-5.5.2.3.2-033" "REQ-24501-5.5.2.3.2-038" "REQ-24501-5.5.2.3.2-041"
+  "REQ-24501-5.5.2.3.2-051" "REQ-24501-5.5.2.3.2-054" "REQ-24501-5.5.2.3.2-055"
+  "REQ-24501-5.5.2.3.2-056"]
 def ueHandle (cfg : DConfig) (f : DFacts) (u : UeMm) : UeMm × List DeregAction :=
   let pre : List DeregAction :=
     release f ++ stops cfg f ++ nssaiActions cfg f ++ [.sendAccept, .deleteRejectedNssai]
@@ -988,5 +990,20 @@ def ueHandle (cfg : DConfig) (f : DFacts) (u : UeMm) : UeMm × List DeregAction 
       | some r => (r.1, pre ++ common ++ r.2)
       | none => let r := abnormalB cfg f u0; (r.1, pre ++ common ++ r.2)
     | none => let r := abnormalB cfg f u0; (r.1, pre ++ common ++ r.2)
+
+/-- What the UE reacts to during the network-initiated de-registration: the
+DEREGISTRATION REQUEST, or the indication of the lower layers that the
+DEREGISTRATION ACCEPT was not transmitted. -/
+inductive UeIn where
+  | request (f : DFacts)
+  | acceptTransmissionFailure
+
+/-- The UE side of the procedure. On a transmission failure of the DEREGISTRATION
+ACCEPT the procedure is progressed (the context is kept as the request left it)
+and the message is sent again (abnormal case a of clause 5.5.2.3.4). -/
+@[req "REQ-24501-5.5.2.3.4-001"]
+def ueStep (cfg : DConfig) (u : UeMm) : UeIn → UeMm × List DeregAction
+  | .request f => ueHandle cfg f u
+  | .acceptTransmissionFailure => (u, [.sendAccept])
 
 end FiveGLean.TS24501.MM.Dereg.Net

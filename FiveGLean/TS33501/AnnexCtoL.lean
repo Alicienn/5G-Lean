@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS33501.Services
 import FiveGLean.TS33501.AsUpSecurity
 import FiveGLean.TS33501.SchemeData
+import FiveGLean.TS33401.Interworking
 
 /-!
 # TS 33.501 annexes C, D, F, J, K and L: subscriber identity concealment,
@@ -36,22 +37,51 @@ def directionBit (downlink : Bool) : Nat := if downlink then 1 else 0
 
 /-- The EAP requests for an identity a UE can still receive. -/
 inductive EapIdentityRequest where
+  /-- EAP-Request/Identity. -/
   | identity
-  | akaIdentity
+  /-- EAP-Request/AKA-Identity with AT_PERMANENT_REQ. -/
+  | akaPermanent
+  /-- EAP-Request/AKA-Identity with AT_FULLAUTH_REQ. -/
+  | akaFullAuth
+  /-- EAP-Request/AKA-Identity with AT_ANY_ID_REQ. -/
+  | akaAny
   deriving DecidableEq, Repr
 
-/-- The response of the UE, and whether the exchange ends with it. -/
-structure EapIdentityAnswer where
-  packet : String
-  errorCode : String
-  terminates : Bool
+/-- The responses of the UE. -/
+inductive EapIdentityAnswer where
+  /-- EAP-Response/Identity. -/
+  | identity (id : List Char)
+  /-- EAP-Response/AKA-Identity with AT_IDENTITY. -/
+  | akaIdentity (atIdentity : List Char)
+  /-- EAP-Response/AKA-Client-Error. -/
+  | clientError (errorCode : String)
   deriving DecidableEq, Repr
 
-/-- The UE does not reveal its permanent identity: it answers with a client error
-and the exchange ends. -/
-@[req "REQ-33501-F.2-003" "REQ-33501-F.2-004"]
-def ueOnEapIdentityRequest (_ : EapIdentityRequest) : EapIdentityAnswer :=
-  ⟨"EAP-Response/AKA-Client-Error", "unable to process packet", true⟩
+/-- A client error ends the authentication exchange. -/
+def EapIdentityAnswer.terminates : EapIdentityAnswer → Bool
+  | .clientError _ => true
+  | _ => false
+
+/-- The 5G UE answers identity requests as in Table F.2-1. It holds no permanent identity to
+give: `suci` is the SUCI of the Registration Request and `fastReauthId` a fast
+re-authentication identity when the UE supports that. -/
+@[req "REQ-33501-F.2-002" "REQ-33501-F.2-003"]
+def ueOnEapIdentityRequest (suci : List Char) (fastReauthId : Option (List Char)) :
+    EapIdentityRequest → EapIdentityAnswer
+  | .identity => .identity suci
+  | .akaPermanent => .clientError "unable to process packet"
+  | .akaFullAuth => .akaIdentity suci
+  | .akaAny => .akaIdentity (fastReauthId.getD suci)
+
+/-- A request for the permanent identity gets a client error with the code "unable to
+process packet", and the authentication exchange terminates. -/
+@[req "REQ-33501-F.2-004"]
+theorem permanent_identity_request_terminates (suci : List Char)
+    (fastReauthId : Option (List Char)) :
+    ueOnEapIdentityRequest suci fastReauthId .akaPermanent =
+        .clientError "unable to process packet" ∧
+      (ueOnEapIdentityRequest suci fastReauthId .akaPermanent).terminates = true :=
+  ⟨rfl, rfl⟩
 
 /-- The identity of the SUPI in the key derivation: the IMSI digits, or the NAI
 of a network specific identifier, GLI or GCI. -/
@@ -97,10 +127,18 @@ structure SrvccRequest where
 def amfSrvcc (kamfKey : Octets) (downlink ngKsi : Nat) (capability : Octets) : SrvccRequest :=
   ⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
 
-/-- K_AMF does not leave the AMF: the request carries the derived key. -/
-@[req "REQ-33501-J.1.1-003"]
+/-- The request carries the derived key. -/
 theorem srvcc_sends_derived_key (k : Octets) (n i : Nat) (c : Octets) :
     (amfSrvcc k n i c).kasme = kasmeSrvcc k (natBE 4 n) := rfl
+
+/-- K_AMF does not leave the AMF: what the AMF sends towards the MSC depends on K_AMF
+only through K_ASME_SRVCC, so two values of K_AMF with the same derived key give the
+same message. -/
+@[req "REQ-33501-J.1.1-003"]
+theorem srvcc_request_reveals_only_derived_key (k1 k2 : Octets) (n i : Nat) (c : Octets)
+    (h : kasmeSrvcc k1 (natBE 4 n) = kasmeSrvcc k2 (natBE 4 n)) :
+    amfSrvcc k1 n i c = amfSrvcc k2 n i c := by
+  simp [amfSrvcc, h]
 
 /-- The 4 least significant bits of the COUNT in the handover command. -/
 structure SrvccHoCommand where
@@ -113,9 +151,31 @@ def amfSrvccHoCommand (downlink : Nat) : SrvccHoCommand := ⟨downlink % 16⟩
 /-- The HO command of the gNB to the UE takes the bits received from the AMF. -/
 def gnbSrvccHoCommand (fromAmf : SrvccHoCommand) : SrvccHoCommand := ⟨fromAmf.countLsb⟩
 
-@[req "REQ-33501-J.1.2-004" "REQ-33501-J.1.2-005"]
+@[req "REQ-33501-J.1.2-005"]
 theorem ue_receives_count_bits (downlink : Nat) :
     (gnbSrvccHoCommand (amfSrvccHoCommand downlink)).countLsb = downlink % 16 := rfl
+
+/-- What the AMF produces for one SRVCC handover: the request to the MME_SRVCC, the HO
+command to the gNB and its downlink NAS COUNT afterwards. -/
+structure SrvccAmfStep where
+  request : SrvccRequest
+  hoCommand : SrvccHoCommand
+  downlink : Nat
+  deriving DecidableEq, Repr
+
+/-- The AMF derives the key with its current downlink COUNT, increases the COUNT by one
+and puts the low bits of the COUNT it used in the HO command. -/
+def amfSrvccStep (kamfKey : Octets) (downlink ngKsi : Nat) (capability : Octets) :
+    SrvccAmfStep :=
+  ⟨amfSrvcc kamfKey downlink ngKsi capability, amfSrvccHoCommand downlink, downlink + 1⟩
+
+/-- The 4 bits in the HO command are those of the COUNT that K_ASME_SRVCC was derived
+with, not those of the increased COUNT. -/
+@[req "REQ-33501-J.1.2-004"]
+theorem srvcc_ho_command_bits_match_key (k : Octets) (d i : Nat) (c : Octets) :
+    (amfSrvccStep k d i c).request.kasme = kasmeSrvcc k (natBE 4 d) ∧
+      (amfSrvccStep k d i c).hoCommand.countLsb = d % 16 ∧
+      (amfSrvccStep k d i c).downlink = d + 1 := ⟨rfl, rfl, rfl⟩
 
 /-- The UE estimates the downlink COUNT from the 4 low bits in the handover command:
 the first value above its stored COUNT with those bits. -/
@@ -124,8 +184,8 @@ def ueSrvccEstimate (stored lsb : Nat) : Nat :=
   else stored - stored % 16 + lsb + 16
 
 /-- The UE derives K_ASME_SRVCC from K_AMF and the COUNT estimated from the 4
-bits, and identifies the keys by eKSI (= ngKSI). -/
-@[req "REQ-33501-J.1.2-006" "REQ-33501-J.1.2-008"]
+bits. -/
+@[req "REQ-33501-J.1.2-006"]
 def ueSrvcc (kamfKey : Octets) (stored lsb ngKsi : Nat) : Nat × Octets :=
   (ngKsi, kasmeSrvcc kamfKey (natBE 4 (ueSrvccEstimate stored lsb)))
 
@@ -147,6 +207,27 @@ theorem srvcc_wrong_outside_window (s : Nat) :
   unfold ueSrvccEstimate
   split <;> omega
 
+/-- The MME_SRVCC derives CK_SRVCC and IK_SRVCC from the key it received with a
+downlink NAS COUNT of zero, and identifies them by the eKSI it received. -/
+@[req "REQ-33501-J.1.2-003"]
+def mmeSrvccPsKeys (r : SrvccRequest) : Nat × Octets × Octets :=
+  (r.eksi, FiveGLean.TS33401.srvccKeys r.kasme 0)
+
+/-- The UE derives CK_SRVCC and IK_SRVCC from its K_ASME_SRVCC with a downlink NAS COUNT
+of zero, and identifies them by eKSI = ngKSI. -/
+@[req "REQ-33501-J.1.2-007"]
+def ueSrvccPsKeys (kamfKey : Octets) (stored lsb ngKsi : Nat) : Nat × Octets × Octets :=
+  let k := ueSrvcc kamfKey stored lsb ngKsi
+  (k.1, FiveGLean.TS33401.srvccKeys k.2 0)
+
+/-- The UE identifies CK_SRVCC and IK_SRVCC as the MME_SRVCC does: same identifier and
+same keys on both sides. -/
+@[req "REQ-33501-J.1.2-008"]
+theorem srvcc_ps_keys_identified (k c : Octets) (s d i : Nat) (h1 : s < d) (h2 : d ≤ s + 16) :
+    ueSrvccPsKeys k s (amfSrvccHoCommand d).countLsb i = mmeSrvccPsKeys (amfSrvcc k d i c) := by
+  simp [ueSrvccPsKeys, mmeSrvccPsKeys, ueSrvcc, amfSrvcc, amfSrvccHoCommand,
+    ueSrvccEstimate_correct s d h1 h2]
+
 /-! ## 5G LAN and time sensitive communication (annexes K and L) -/
 
 /-- One UP security policy for all PDU sessions of a LAN group. -/
@@ -154,16 +235,29 @@ theorem srvcc_wrong_outside_window (s : Nat) :
 def uniformGroupPolicy {α : Type} [BEq α] (policies : List α) : Bool :=
   policies.all fun p => policies.head? == some p
 
-/-- The UP security enforcement information towards a TSC UE. -/
-@[req "REQ-33501-L.3-002"]
+/-- Integrity and ciphering both required. -/
 def tscUpPolicy : UpPolicy := ⟨.required, .required⟩
 
+/-- The UP security enforcement information for data from the gNB to a UE: "required"
+when the UE is a 5GS TSC enabled UE, else the policy that applies otherwise. -/
+@[req "REQ-33501-L.3-002"]
+def upPolicyTowards (tscEnabledUe : Bool) (otherwise : UpPolicy) : UpPolicy :=
+  if tscEnabledUe then tscUpPolicy else otherwise
+
 /-- TSC user data, (g)PTP included, is protected by the UP security of clause
-6.6: every DRB of such a session has integrity and ciphering on. -/
+6.6: every accepted session of such a UE has both UP keys, derived from K_gNB for the
+selected algorithms. -/
 @[req "REQ-33501-L.3-001"]
-theorem tsc_data_protected (c : UpCapability) (i j : Bool) (a : UpActivation)
-    (h : admitSession tscUpPolicy c i j = some a) :
-    a.integrity = true ∧ a.confidentiality = true :=
-  required_is_on tscUpPolicy c i j a h |> fun x => ⟨x.1 rfl, x.2 rfl⟩
+theorem tsc_data_protected (kgnb : Octets) (algs : ChosenAlgs) (p : UpPolicy)
+    (c : UpCapability) (i j : Bool) (a : UpActivation)
+    (h : admitSession (upPolicyTowards true p) c i j = some a) :
+    (upKeys kgnb a algs).kUpInt = some (FiveGLean.Crypto.Kdf.algKey kgnb .upInt
+        (UInt8.ofNat algs.integrity.val) 128) ∧
+      (upKeys kgnb a algs).kUpEnc = some (FiveGLean.Crypto.Kdf.algKey kgnb .upEnc
+        (UInt8.ofNat algs.ciphering.val) 128) := by
+  have x := required_is_on _ c i j a h
+  have hi : a.integrity = true := x.1 rfl
+  have hc : a.confidentiality = true := x.2 rfl
+  simp [upKeys, hi, hc]
 
 end FiveGLean.TS33501

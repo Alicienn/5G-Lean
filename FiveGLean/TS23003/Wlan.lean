@@ -773,13 +773,25 @@ inductive ReauthId where
 /-- The Fast Re-authentication NAI. A complete NAI is used as it is; otherwise
 the username is combined with the realm of the permanent identity, decorated
 as in 14.4 when the Selected PLMN is not the HPLMN. -/
-@[req "REQ-23003-14.4A-001"]
 def fastReauthNai (id : ReauthId) (imsi : Imsi) (selected : PlmnId) : List Char :=
   match id with
   | .completeNai u r => u ++ '@' :: r
   | .usernameOnly u =>
     if selected = imsi.plmn then u ++ '@' :: homeRealm imsi
     else homeRealm imsi ++ '!' :: (u ++ '@' :: realmChars "wlan".toList false selected)
+
+/-- The NAI form of RFC 4282 clause 2.1: `username@realm`, the username a `dot-string` of `atext`
+characters and the realm a domain name of at least two labels. -/
+def IsNaiForm (nai : List Char) : Prop :=
+  ∃ username realm, nai = username ++ '@' :: realm ∧ username ≠ [] ∧
+    username.all FiveGLean.TS23003.Nai.isAtext = true ∧
+    FiveGLean.TS23003.Nai.isDotString username = true ∧ '.' ∈ realm ∧ IsDomain realm
+
+/-- The Fast Re-authentication NAI, built from the identity the 3GPP AAA server returned, takes
+the form of a NAI. -/
+@[req "REQ-23003-14.4A-001"]
+def FastReauthNaiConforms (id : ReauthId) (imsi : Imsi) (selected : PlmnId) : Prop :=
+  IsNaiForm (fastReauthNai id imsi selected)
 
 /-- A complete NAI returned by the AAA server is used as it is. -/
 @[req "REQ-23003-14.4A-003"]

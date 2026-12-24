@@ -203,28 +203,40 @@ def kgnbAfterSmc (kamf : Octets) (c : LastSmcCompleteCounts) : Octets :=
 def kn3iwfAfterSmc (kamf : Octets) (c : LastSmcCompleteCounts) : Octets :=
   kgnb kamf c.nonThreeGpp .nonThreeGpp
 
-/-- After a primary authentication the counts restart at zero; the Security Mode
-Complete then carries the start value used for K_gNB. -/
-@[req "REQ-33501-6.8.1.2.2-007"]
-def countsAfterAuthentication : NasCountPairs := countsAfter (.reset .newPartialNativeContext)
-  { threeGpp := (1, 1), nonThreeGpp := (1, 1) }
+/-- The NAS COUNTs after a primary authentication: those of a new K_AMF. -/
+def countsAfterAuthentication (before : NasCountPairs) : NasCountPairs :=
+  countsAfter (.reset .newPartialNativeContext) before
 
-theorem authentication_resets_counts : countsAfterAuthentication = {} := rfl
+/-- After a primary authentication the uplink and downlink NAS COUNTs are at their start
+value, zero, whatever they were before. -/
+@[req "REQ-33501-6.8.1.2.2-007"]
+theorem authentication_resets_counts (before : NasCountPairs) :
+    countsAfterAuthentication before = {} := rfl
 
 /-- The uplink NAS COUNT of the NAS Security Mode Complete that follows a primary
 authentication. -/
-def smcCompleteCount : UInt32 := UInt32.ofNat countsAfterAuthentication.threeGpp.1
+def smcCompleteCount (before : NasCountPairs) : UInt32 :=
+  UInt32.ofNat (countsAfterAuthentication before).threeGpp.1
 
-/-- That message carries the start value of the uplink NAS COUNT. -/
+/-- The NAS Security Mode Complete carries the start value of the uplink NAS COUNT, and that
+value is the freshness parameter of K_gNB. -/
 @[req "REQ-33501-6.8.1.1.2.3-004"]
-theorem smc_complete_carries_start_value : smcCompleteCount = 0 := rfl
+theorem smc_complete_carries_start_value (before : NasCountPairs)
+    (triggering : UInt32) :
+    smcCompleteCount before = 0 ∧
+      kgnbCount { triggering, securityModeComplete := some (smcCompleteCount before) } = 0 :=
+  ⟨rfl, rfl⟩
 
 /-- After a primary authentication K_gNB is derived with the KDF of Annex A from the fresh
-K_AMF and the start value of the uplink NAS COUNT. -/
+K_AMF and the start value of the uplink NAS COUNT, whatever the count of the message that
+triggered the transition. -/
 @[req "REQ-33501-6.8.1.1.2.3-002" "REQ-33501-6.8.1.1.2.3-003"]
-theorem kgnb_after_authentication (kamf : Octets) :
-    initialKgnb kamf { triggering := smcCompleteCount } = kgnb kamf 0 .threeGpp :=
-  rfl
+theorem kgnb_after_authentication (kamf : Octets) (before : NasCountPairs)
+    (triggering : UInt32) :
+    countsAfterAuthentication before = {} ∧
+      initialKgnb kamf { triggering, securityModeComplete := some (smcCompleteCount before) } =
+        kgnb kamf 0 .threeGpp :=
+  ⟨rfl, rfl⟩
 
 /-- The AMF may run a new authentication although a full native context exists. -/
 @[req "REQ-33501-6.8.1.1.2.3-001" "REQ-33501-6.8.1.1.2.4-002" "REQ-33501-6.8.1.2.1-002"]

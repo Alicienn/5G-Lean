@@ -105,6 +105,10 @@ inductive Action where
   /-- #28, high priority access, the network does not indicate that the UE is not exempt: the UE
   may perform the registration procedure or the service request procedure. -/
   | mayRegisterOrServe
+  /-- Single-registration mode over 3GPP access: handle the EMM parameters as specified in
+  TS 24.301 for the case when the service request procedure is rejected with the EMM cause with
+  the same value. -/
+  | emmAsServiceRejected (cause : Nat)
   deriving DecidableEq
 
 /-- The result of the cause handling. -/
@@ -115,7 +119,14 @@ def kindOf : RejectOutcome → RejectKind
   | .handled => .handled
   | .abnormal _ => .abnormal
 
-def lift (l : List Upd.Reject.Action) : List Action := l.map .upd
+/-- The actions of `Upd.Reject` as service request actions. The EMM parameters that the update
+handles "as for a rejected tracking area updating" are handled here as for a rejected service
+request (clause 5.6.1.5). -/
+def ofUpd : Upd.Reject.Action → Action
+  | .emm (.tauRejected c) => .emmAsServiceRejected c
+  | a => .upd a
+
+def lift (l : List Upd.Reject.Action) : List Action := l.map ofUpd
 
 /-- Neither attempt counter is changed by the handling of the cause (clause 5.6.1.5 resets the
 service request attempt counter on receipt of the message, which the core does, and the
@@ -240,7 +251,7 @@ def cause28 (cfg : Cfg) (f : RFacts) (st : Option ServiceType) (u : UeMm) : Res 
 /-! ## The causes handled as in clauses 5.5.1.2.5 and 5.5.1.3.5 -/
 
 /-- The result of `Upd.Reject` for the service request. -/
-def fromUpd (r : Upd.Reject.Res) : Res := (r.1, kindOf r.2.1, r.2.2.map .upd)
+def fromUpd (r : Upd.Reject.Res) : Res := (r.1, kindOf r.2.1, lift r.2.2)
 
 /-- Causes #3 (Illegal UE), #6 (Illegal ME) and #7 (5GS services not allowed): as in clause 5.5.1.2.5. -/
 @[req "REQ-24501-5.6.1.5-033" "REQ-24501-5.6.1.5-034" "REQ-24501-5.6.1.5-035"
@@ -356,8 +367,7 @@ def cause27 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
 optimizations (the text names no S1 mode condition), over non-3GPP access, or in an SNPN. Otherwise
 5U3, enter 5GMM-REGISTERED.LIMITED-SERVICE, enable E-UTRA and disable the N1 mode capability for 3GPP
 access. -/
-@[req "REQ-24501-5.6.1.5-134" "REQ-24501-5.6.1.5-135" "REQ-24501-5.6.1.5-136"
-  "REQ-24501-5.6.1.5-137"]
+@[req "REQ-24501-5.6.1.5-134" "REQ-24501-5.6.1.5-136" "REQ-24501-5.6.1.5-137"]
 def cause31 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   let c := cfg.upd.base
   if !c.indicatedCiot || c.access == .nonThreeGpp || (f.upd.base.cellSnpn && Reg.Reject.snpnMode u) then abn u
@@ -402,11 +412,9 @@ def cause75 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
 
 /-- Cause #76 (Not authorized for this CAG or authorized for CAG cells only): as in clause 5.5.1.3.5. -/
 @[req "REQ-24501-5.6.1.5-179" "REQ-24501-5.6.1.5-180" "REQ-24501-5.6.1.5-181"
-  "REQ-24501-5.6.1.5-182" "REQ-24501-5.6.1.5-183" "REQ-24501-5.6.1.5-184"
-  "REQ-24501-5.6.1.5-185" "REQ-24501-5.6.1.5-186" "REQ-24501-5.6.1.5-187"
-  "REQ-24501-5.6.1.5-188" "REQ-24501-5.6.1.5-189" "REQ-24501-5.6.1.5-190"
-  "REQ-24501-5.6.1.5-191" "REQ-24501-5.6.1.5-192" "REQ-24501-5.6.1.5-193"
-  "REQ-24501-5.6.1.5-194" "REQ-24501-5.6.1.5-195"]
+  "REQ-24501-5.6.1.5-182" "REQ-24501-5.6.1.5-183" "REQ-24501-5.6.1.5-184" "REQ-24501-5.6.1.5-185"
+  "REQ-24501-5.6.1.5-186" "REQ-24501-5.6.1.5-187" "REQ-24501-5.6.1.5-188" "REQ-24501-5.6.1.5-189"
+  "REQ-24501-5.6.1.5-190" "REQ-24501-5.6.1.5-193" "REQ-24501-5.6.1.5-194"]
 def cause76 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause76 cfg.upd f.upd u)
 
@@ -417,8 +425,7 @@ def cause77 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
 
 /-- Cause #78 (PLMN not allowed to operate at the present UE location): as in clause 5.5.1.3.5. -/
 @[req "REQ-24501-5.6.1.5-197" "REQ-24501-5.6.1.5-198" "REQ-24501-5.6.1.5-199"
-  "REQ-24501-5.6.1.5-200" "REQ-24501-5.6.1.5-201" "REQ-24501-5.6.1.5-202"
-  "REQ-24501-5.6.1.5-203" "REQ-24501-5.6.1.5-204"]
+  "REQ-24501-5.6.1.5-201" "REQ-24501-5.6.1.5-202" "REQ-24501-5.6.1.5-203" "REQ-24501-5.6.1.5-204"]
 def cause78 (cfg : Cfg) (f : RFacts) (u : UeMm) : Res :=
   fromUpd (Upd.Reject.cause78 cfg.upd f.upd u)
 
@@ -487,7 +494,7 @@ def pduStatusActions (cfg : Cfg) (s : SvcUe) (f : RFacts) : List Action :=
 /-- The UE's handling of a SERVICE REJECT with 5GMM cause `c` and IEs `ies` (clause 5.6.1.5). The
 forbidden TAI IEs of a satellite reject are stored whatever the cause (but not from a discarded
 message), and the PDU session status IE is applied when the message is integrity protected. -/
-@[req "REQ-24501-5.6.1.5-002" "REQ-24501-5.6.1.5-023" "REQ-24501-5.6.1.5-032"]
+@[req "REQ-24501-5.6.1.5-002" "REQ-24501-5.6.1.5-032"]
 def handle (cfg : Cfg) (u : UeMm) (s : SvcUe) (c : Nat) (ies : Bytes) : Res :=
   let f := withRequest cfg s (decode cfg cfg.ctx ies)
   if discards f c then (u, .discarded, [])
@@ -628,12 +635,10 @@ clause 5.6.1.4 "unless for other reasons the service request cannot be accepted"
 reasons (service gap, congestion, barring) are examined, and only without one the AMF continues.
 For case h the AMF does not check CAG restrictions (clause 5.6.1.4.1). -/
 @[req "REQ-24501-5.6.1.5-001" "REQ-24501-5.6.1.5-003" "REQ-24501-5.6.1.5-010"
-  "REQ-24501-5.6.1.5-011" "REQ-24501-5.6.1.5-012" "REQ-24501-5.6.1.5-013"
-  "REQ-24501-5.6.1.5-014" "REQ-24501-5.6.1.5-015" "REQ-24501-5.6.1.5-016"
-  "REQ-24501-5.6.1.5-017" "REQ-24501-5.6.1.5-018" "REQ-24501-5.6.1.5-019"
-  "REQ-24501-5.6.1.5-020" "REQ-24501-5.6.1.5-021" "REQ-24501-5.6.1.5-022"
-  "REQ-24501-5.6.1.5-024" "REQ-24501-5.6.1.5-025" "REQ-24501-5.6.1.5-026"
-  "REQ-24501-5.6.1.5-027" "REQ-24501-5.6.1.5-028" "REQ-24501-5.6.1.5-029"]
+  "REQ-24501-5.6.1.5-011" "REQ-24501-5.6.1.5-012" "REQ-24501-5.6.1.5-013" "REQ-24501-5.6.1.5-014"
+  "REQ-24501-5.6.1.5-015" "REQ-24501-5.6.1.5-016" "REQ-24501-5.6.1.5-017" "REQ-24501-5.6.1.5-018"
+  "REQ-24501-5.6.1.5-019" "REQ-24501-5.6.1.5-020" "REQ-24501-5.6.1.5-021" "REQ-24501-5.6.1.5-022"
+  "REQ-24501-5.6.1.5-024" "REQ-24501-5.6.1.5-025"]
 def decide (i : NetIn) : Option NetDecision :=
   let areaReject : Bool :=
     i.restrictedArea &&

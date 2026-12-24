@@ -340,15 +340,6 @@ theorem hsfn_alone_no_change (a b : Nat) (rest : List Nat) :
     siChanged ⟨a, rest⟩ ⟨b, rest⟩ = false := by
   simp [siChanged]
 
-/-- Among the preamble partitions that a feature maps to, the one of highest
-priority, the lowest value, is used. Partitions are pairs of identity and
-priority value. -/
-@[req "REQ-38331-6.2.2-053"]
-def preferredPartition (partitions : List (Nat × Nat)) : Option (Nat × Nat) :=
-  partitions.foldl (fun best c =>
-    match best with
-    | none => some c
-    | some b => if c.2 < b.2 then some c else some b) none
 
 inductive IdleMeasurement where
   | eutraIdle
@@ -387,18 +378,21 @@ def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.
 
 /-- A list extension has one entry per entry of the base list, in the same
 order: the two are read entry by entry. -/
-@[req "REQ-38331-6.2.2-062" "REQ-38331-6.2.2-063" "REQ-38331-6.2.2-064"
-  "REQ-38331-6.2.2-066"]
+@[req "REQ-38331-6.2.2-062" "REQ-38331-6.2.2-063"]
 def parallelList {α β : Type} (base : List α) (ext : Option (List β)) :
     Option (List (α × Option β)) :=
   ListRules.paired base ext
 
-/-- The second positioning list: one synchronisation type per frequency of
-`sl-PosTxInterestedFreqList2`, in the same order. -/
-@[req "REQ-38331-6.2.2-067"]
-def secondSyncList {α : Type} (interestedFreqList2 : List Nat) (syncTypes2 : Option (List α)) :
-    Option (List (Nat × Option α)) :=
-  ListRules.paired interestedFreqList2 syncTypes2
+/-- A list of synchronisation references goes with a list of interested
+frequencies: one entry per frequency, in the same order. `none` when the numbers
+differ, also when the references are left out. This is the rule of
+`sl-TypeTxSyncList` and of both positioning lists. -/
+@[req "REQ-38331-6.2.2-064" "REQ-38331-6.2.2-066" "REQ-38331-6.2.2-067"]
+def syncList {α : Type} (interestedFreqList : List Nat) (syncTypes : List α) :
+    Option (List (Nat × α)) :=
+  if syncTypes.length = interestedFreqList.length then
+    some (interestedFreqList.zip syncTypes)
+  else none
 
 /-- Frequencies interested in gaps are among those of interest. -/
 @[req "REQ-38331-6.2.2-061" "REQ-38331-6.2.2-065"]
@@ -572,7 +566,6 @@ theorem distance_rounded_down (m : Nat) : distanceStep m * 50 ≤ m := Nat.div_m
 /-! ## Examples -/
 
 #guard segmentsValid 9000 [(0, 9000), (1, 100)] = true
-#guard preferredPartition [(1, 3), (2, 0), (3, 5)] = some (2, 0)
 #guard scope { area16 := some 1, cagList := some 2 } = .areas (some 1) (some 2)
 #guard numberOfGoodSsb (some (-90)) [-100, -95] = 1
 #guard decide (Assistance.Valid { drxShort := some 8, drxLong := some 40 })

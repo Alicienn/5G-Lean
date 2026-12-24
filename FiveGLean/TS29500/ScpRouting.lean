@@ -563,46 +563,55 @@ structure DefaultTarget where
   discovery : HeaderList := []
   callbackUriPrefix : Option String := none
 
-/-- The notification request of the producer, through a known or an unknown SCP. -/
+/-- The notification request of the producer, through a known or an unknown SCP. With
+`scpReselects` the producer does not perform reselection and adds what the SCP reselects with. -/
 @[req "REQ-29500-6.10.5.2-004"]
-def indirectNotification (knownScp : Bool) (t : DefaultTarget) : NotificationRequest :=
+def indirectNotification (knownScp scpReselects : Bool) (t : DefaultTarget) :
+    NotificationRequest :=
   { requestUri := if knownScp then none else some t.notificationUri,
     headers :=
       [("3gpp-Sbi-Callback", callbackHeader t.operation t.major)] ++
       (if knownScp then [("3gpp-Sbi-Target-apiRoot", t.notificationUri)] else []) ++
-      [disc "notification-type" t.notificationType] ++
-      messageClassHeaders t.notificationType t.messageClass ++
-      match t.binding with
-      | some b => [("3gpp-Sbi-Routing-Binding", b)]
-      | none => t.discovery ++
-          (t.callbackUriPrefix.map fun p =>
-            ("3gpp-Sbi-Request-Info", "callback-uri-prefix=\"" ++ p ++ "\"")).toList }
+      (if scpReselects then
+        [disc "notification-type" t.notificationType] ++
+        messageClassHeaders t.notificationType t.messageClass ++
+        match t.binding with
+        | some b => [("3gpp-Sbi-Routing-Binding", b)]
+        | none => t.discovery ++
+            (t.callbackUriPrefix.map fun p =>
+              ("3gpp-Sbi-Request-Info", "callback-uri-prefix=\"" ++ p ++ "\"")).toList
+      else []) }
 
-/-- Callback name, notification URI (header or request URI), type and message class. -/
-@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006" "REQ-29500-6.10.5.2-008"
-  "REQ-29500-6.10.5.2-009"]
-theorem indirectNotification_content (known : Bool) (t : DefaultTarget) :
-    let q := indirectNotification known t
+/-- Callback name and notification URI (header or request URI), whoever reselects. -/
+@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006"]
+theorem indirectNotification_content (known scp : Bool) (t : DefaultTarget) :
+    let q := indirectNotification known scp t
     ("3gpp-Sbi-Callback", callbackHeader t.operation t.major) ∈ q.headers ∧
     (("3gpp-Sbi-Target-apiRoot", t.notificationUri) ∈ q.headers ∨
-      q.requestUri = some t.notificationUri) ∧
+      q.requestUri = some t.notificationUri) := by
+  refine ⟨?_, ?_⟩
+  · simp [indirectNotification]
+  · cases known <;> simp [indirectNotification]
+
+/-- When the SCP reselects: the notification type and, for N1 and N2, the message class. -/
+@[req "REQ-29500-6.10.5.2-008" "REQ-29500-6.10.5.2-009"]
+theorem indirectNotification_type (known : Bool) (t : DefaultTarget) :
+    let q := indirectNotification known true t
     ("3gpp-Sbi-Discovery-notification-type", t.notificationType) ∈ q.headers ∧
     (t.notificationType = "N1_MESSAGE" →
       ("3gpp-Sbi-Discovery-n1-msg-class", t.messageClass) ∈ q.headers) ∧
     (t.notificationType = "N2_INFORMATION" →
       ("3gpp-Sbi-Discovery-n2-info-class", t.messageClass) ∈ q.headers) := by
-  refine ⟨?_, ?_, ?_, fun h => ?_, fun h => ?_⟩
-  · simp [indirectNotification]
-  · cases known <;> simp [indirectNotification]
+  refine ⟨?_, fun h => ?_, fun h => ?_⟩
   · simp [indirectNotification, disc]
   · simp [indirectNotification, messageClassHeaders, disc, h]
   · simp [indirectNotification, messageClassHeaders, disc, h]
 
-/-- The routing binding of the consumer's profile when there is one, else the discovery
-factors and the callback prefix, so that the SCP can reselect. -/
+/-- When the SCP reselects: the routing binding of the consumer's profile when there is one,
+else the discovery factors and the callback prefix. -/
 @[req "REQ-29500-6.10.5.2-010"]
 theorem indirectNotification_reselection (known : Bool) (t : DefaultTarget) :
-    let q := indirectNotification known t
+    let q := indirectNotification known true t
     (∀ b, t.binding = some b → ("3gpp-Sbi-Routing-Binding", b) ∈ q.headers) ∧
     (t.binding = none → (∀ h ∈ t.discovery, h ∈ q.headers) ∧
       ∀ p, t.callbackUriPrefix = some p →

@@ -582,16 +582,16 @@ theorem ei_never_answers_ei (r : Receiver) (v : Verdict) :
       (applyPrecedence r true v).report = .localError :=
   RanAp.Crit.ei_never_answers_ei r v
 
-/-- Transfer syntax error (clause 10.2): when the receiver follows the "should" of the clause,
-it does not execute the PDU and initiates the Error Indication procedure with the appropriate
-cause `pol.undecodableCause` (by default "Transfer Syntax Error"). -/
+/-- Transfer syntax error (clause 10.2): a receiver that follows the "should" of the clause and
+names the cause of the clause, "Transfer Syntax Error" (the default policy), does not execute the
+PDU and initiates the Error Indication procedure with that protocol cause. -/
 @[req "REQ-38413-10.2-001"]
-theorem transfer_syntax_error_indication (r : Receiver) (pol : Policy) (hp : r.peerKnown = true)
-    (h : pol.initiateEIOnTransferSyntax = true) :
-    r.receive pol (.undecodable none) =
-      ⟨false, .errorIndication pol.undecodableCause ⟨none, none, none, []⟩⟩ := by
+theorem transfer_syntax_error_indication (r : Receiver) (falselyFirst : Bool)
+    (hp : r.peerKnown = true) :
+    r.receive { falselyConstructedFirst := falselyFirst } (.undecodable none) =
+      ⟨false, .errorIndication (.protocol .transferSyntaxError) ⟨none, none, none, []⟩⟩ := by
   simp [Receiver.receive, RanAp.Crit.Receiver.receive, RanAp.Crit.applyPrecedence,
-    RanAp.Crit.undecodableVerdict, h, hp, RanAp.Crit.Report.isSent]
+    RanAp.Crit.undecodableVerdict, hp, RanAp.Crit.Report.isSent]
 
 /-- When the type of message cannot be decoded, the Error Indication procedure is initiated,
 whatever the policy. -/

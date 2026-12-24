@@ -115,27 +115,69 @@ theorem two_tx_two_tx_pair :
 are about, in order: that band and each band after it. -/
 def entriesFrom {α : Type} (bandList : List α) (k : Nat) : List α := bandList.drop k
 
-/-- For the first band the entries are those of `bandList`. This is the rule
-for `srs-SwitchingSimultaneousList` and both switching time lists. -/
-@[req "REQ-38331-6.3.3-014" "REQ-38331-6.3.3-016" "REQ-38331-6.3.3-018"]
-theorem first_band_entries {α : Type} (bandList : List α) :
-    (entriesFrom bandList 0).length = bandList.length ∧
-      ∀ i : Nat, (entriesFrom bandList 0)[i]? = bandList[i]? :=
-  ⟨rfl, fun _ => rfl⟩
+/-- The entries listed for the `k`-th band (from 0) of `bandList`, each with the
+band it is about: one for that band and one for each band after it, in order.
+`none` when the number of entries is another one. -/
+def switchingEntries {α β : Type} (bandList : List α) (k : Nat) (entries : List β) :
+    Option (List (α × β)) :=
+  if entries.length = (entriesFrom bandList k).length then
+    some ((entriesFrom bandList k).zip entries)
+  else none
 
-/-- For the second band there is one entry less, the first of them for the
-second band. -/
-@[req "REQ-38331-6.3.3-015" "REQ-38331-6.3.3-017" "REQ-38331-6.3.3-019"]
-theorem second_band_entries {α : Type} (bandList : List α) :
-    (entriesFrom bandList 1).length = bandList.length - 1 ∧
-      ∀ i : Nat, (entriesFrom bandList 1)[i]? = bandList[1 + i]? :=
-  ⟨List.length_drop, fun _ => List.getElem?_drop⟩
+/-- A `BandParameters` entry of the `bandList` of a band combination is for an
+NR band or for an E-UTRA band. -/
+inductive BandParameters where
+  | nr (band : Nat)
+  | eutra (band : Nat)
+  deriving Repr, DecidableEq
 
-/-- The entries follow the order of the NR bands of the inter-band
-combination. -/
+/-- The NR bands of `bandList`, in its order. -/
+def nrBands (bandList : List BandParameters) : List Nat :=
+  bandList.filterMap fun
+    | .nr band => some band
+    | .eutra _ => none
+
+/-- The E-UTRA bands of `bandList`, in its order. -/
+def eutraBands (bandList : List BandParameters) : List Nat :=
+  bandList.filterMap fun
+    | .eutra band => some band
+    | .nr _ => none
+
+/-- For the first NR band there is one entry per NR band of `bandList`. This is
+the rule of `srs-SwitchingSimultaneousList` and `srs-SwitchingTimesListNR`. -/
+@[req "REQ-38331-6.3.3-014" "REQ-38331-6.3.3-016"]
+def firstNrBandEntries {β : Type} (bandList : List BandParameters) (entries : List β) :
+    Option (List (Nat × β)) :=
+  switchingEntries (nrBands bandList) 0 entries
+
+/-- For the second NR band there is one entry less, the first of them for the
+second NR band. -/
+@[req "REQ-38331-6.3.3-015" "REQ-38331-6.3.3-017"]
+def secondNrBandEntries {β : Type} (bandList : List BandParameters) (entries : List β) :
+    Option (List (Nat × β)) :=
+  switchingEntries (nrBands bandList) 1 entries
+
+/-- For the first E-UTRA band there is one entry per E-UTRA band of `bandList`
+(`srs-SwitchingTimesListEUTRA`). -/
+@[req "REQ-38331-6.3.3-018"]
+def firstEutraBandEntries {β : Type} (bandList : List BandParameters) (entries : List β) :
+    Option (List (Nat × β)) :=
+  switchingEntries (eutraBands bandList) 0 entries
+
+/-- For the second E-UTRA band there is one entry less, the first of them for
+the second E-UTRA band. -/
+@[req "REQ-38331-6.3.3-019"]
+def secondEutraBandEntries {β : Type} (bandList : List BandParameters) (entries : List β) :
+    Option (List (Nat × β)) :=
+  switchingEntries (eutraBands bandList) 1 entries
+
+/-- `supportedIntraENDC-BandCombinationList` has its entries in the order of the
+NR band entries that `bandList` of the inter-band (NG)EN-DC combination has for
+its intra-band components; `intraBand` tells those bands. -/
 @[req "REQ-38331-6.3.3-020"]
-def orderedAsBands {α : Type} (bandOrder : List Nat) (entry : Nat → α) : List α :=
-  bandOrder.map entry
+def orderedAsBands {α : Type} (bandList : List BandParameters) (intraBand : Nat → Bool)
+    (entry : Nat → α) : List α :=
+  ((nrBands bandList).filter intraBand).map entry
 
 /-! ## Feature sets and codebooks -/
 
@@ -231,12 +273,15 @@ theorem mimo_limit_le (b : Bool) (p r : Nat) : mimoLimit b p r ≤ p := by
 @[req "REQ-38331-6.3.3-031"]
 def frxDiffOnlyInside (insideFr1Fr2Add fieldSet : Bool) : Bool := insideFr1Fr2Add || !fieldSet
 
-/-- The E-UTRA sidelink parameters carried, without the support combinations
-that are left out. -/
+/-- `sl-ParametersEUTRA1`, `sl-ParametersEUTRA2` and `sl-ParametersEUTRA3`, in
+that order: the fields of `SL-Parameters-v1430`, `-v1530` and `-v1540`
+respectively, without the ones that are left out. -/
 @[req "REQ-38331-6.3.3-033"]
-def sidelinkContainer (v1430 v1530 v1540 : List String) : List String :=
-  (v1430.filter fun f => f != "v2x-eNB-Scheduled-r14" && f != "V2X-SupportedBandCombination-r14")
-    ++ (v1530.filter (· != "V2X-SupportedBandCombination-r1530")) ++ v1540
+def sidelinkContainer (v1430 v1530 v1540 : List String) :
+    List String × List String × List String :=
+  (v1430.filter fun f => f != "v2x-eNB-Scheduled-r14" && f != "V2X-SupportedBandCombination-r14",
+    v1530.filter (· != "V2X-SupportedBandCombination-r1530"),
+    v1540)
 
 /-! ## The capability request filter -/
 

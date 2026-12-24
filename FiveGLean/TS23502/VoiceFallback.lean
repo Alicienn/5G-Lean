@@ -18,9 +18,9 @@ structure EmergencyContext where
   ueSupportsFallback : Bool
   deriving DecidableEq, Repr
 
-/-- The UE follows the domain selection of TS 23.167 and, when the TA and RAT
-support Emergency Services Fallback and so does the UE, starts that procedure. -/
-@[req "REQ-23502-4.13.4.1-001" "REQ-23502-4.13.4.1-002"]
+/-- When the TA and RAT support Emergency Services Fallback and so does the UE, the
+UE starts that procedure. -/
+@[req "REQ-23502-4.13.4.1-002"]
 def initiateFallback (c : EmergencyContext) : Bool :=
   c.fallbackSupportedByTa && c.ueSupportsFallback
 
@@ -30,21 +30,44 @@ inductive Fallback where
   | eps
   deriving DecidableEq, Repr
 
-/-- When configured the network may trigger inter RAT fallback in 5GC or EPS
-fallback. -/
+/-- At a QoS flow request for emergency services the network, when configured, may
+trigger inter RAT fallback in 5GC or EPS fallback. -/
 @[req "REQ-23502-4.13.4.1-003"]
-def onEmergencyQosRequest (configured : Option Fallback) : Option Fallback := configured
+def onEmergencyQosRequest (emergencyQosRequest configured : Bool) (triggered : Option Fallback) :
+    Option Fallback :=
+  if emergencyQosRequest && configured then triggered else none
 
-/-- The AMF tells the RAN node the target core network according to where
-emergency services are supported. -/
+/-- The AMF may indicate to NG-RAN a target core network that supports emergency
+services: 5GC means inter RAT fallback, EPC inter system fallback. -/
 @[req "REQ-23502-4.13.4.2-001"]
-def targetCn (inEpc in5gc : Bool) : Option Fallback :=
-  if in5gc then some .interRat else if inEpc then some .eps else none
+def targetCn (indicated : Option Fallback) (inEpc in5gc : Bool) : Option Fallback :=
+  indicated.filter fun f =>
+    match f with
+    | .interRat => in5gc
+    | .eps => inEpc
 
-/-- Registration and TAU carry the follow-on request or active flag for pending
-user data. -/
+/-- Request sent after the redirection. -/
+inductive MobilityRequest where
+  | registration
+  | trackingAreaUpdate
+  deriving DecidableEq, Repr
+
+/-- How the request says that the UE has user data pending. -/
+inductive PendingDataIndication where
+  | followOnRequest
+  | activeFlag
+  deriving DecidableEq, Repr
+
+/-- A Registration request should carry Follow-on request and a Tracking Area
+Update the active flag when the UE has user data pending. -/
 @[req "REQ-23502-4.13.4.2-002"]
-def pendingDataFlag (dataPending : Bool) : Bool := dataPending
+def pendingDataIndication (request : MobilityRequest) (userDataPending : Bool) :
+    Option PendingDataIndication :=
+  if userDataPending then
+    match request with
+    | .registration => some .followOnRequest
+    | .trackingAreaUpdate => some .activeFlag
+  else none
 
 /-- An MME without emergency support should use what lets the emergency call
 succeed, for example CS fallback after a combined update. -/
@@ -53,11 +76,21 @@ def mmeFallback (supportsEmergency combinedUpdate : Bool) : Option String :=
   if supportsEmergency then some "PS emergency"
   else if combinedUpdate then some "CSFB" else none
 
-/-- NG-RAN may request measurements including the target radio access before a
-voice fallback. -/
-@[req "REQ-23502-4.13.6.1-001" "REQ-23502-4.13.6.2-001" "REQ-23502-4.13.6.3-003"]
-def solicitMeasurement (choose : Bool) (target : String) : Option String :=
-  if choose then some target else none
+/-- Target of a measurement report solicitation before a voice fallback. -/
+inductive MeasurementTarget where
+  | eutran
+  | targetNgRan
+  deriving DecidableEq, Repr
+
+/-- NG-RAN may request measurement reports with E-UTRAN as target. -/
+@[req "REQ-23502-4.13.6.1-001" "REQ-23502-4.13.6.3-003"]
+def solicitEutran (initiate : Bool) : Option MeasurementTarget :=
+  if initiate then some .eutran else none
+
+/-- The source NG-RAN may request measurement reports with the target NG-RAN. -/
+@[req "REQ-23502-4.13.6.2-001"]
+def solicitTargetNgRan (initiate : Bool) : Option MeasurementTarget :=
+  if initiate then some .targetNgRan else none
 
 /-- Moving an IMS voice session from non-3GPP to 5GS starts with a registration
 over 3GPP access when the UE has none. -/
@@ -72,18 +105,31 @@ structure FallbackInputs where
   radioOk : Bool
   deriving DecidableEq, Repr
 
-/-- NG-RAN may trigger EPS or inter RAT fallback from UE capability, AMF
-indication, network configuration and radio conditions. -/
+/-- NG-RAN may decide to trigger EPS or inter RAT fallback; its decision is taken
+from the UE capability, the AMF indication, the network configuration and the
+radio conditions. -/
 @[req "REQ-23502-4.13.6.3-002"]
-def fallbackDecision (i : FallbackInputs) : Option Fallback :=
-  if !(i.ueCapable && i.radioOk) then none
-  else if i.n26 || i.redirectionPossible then some .eps else some .interRat
+def fallbackDecision (decide : FallbackInputs → Option Fallback) (inputs : FallbackInputs) :
+    Option Fallback :=
+  decide inputs
 
-/-- If NG-RAN rejects the whole voice session the SMF should stop and keep it on
-non-3GPP access. -/
+/-- Side that holds the voice PDU session. -/
+inductive VoiceSide where
+  | non3gpp
+  | ngRan
+  deriving DecidableEq, Repr
+
+/-- State of the transfer of the voice session. -/
+structure VoiceTransfer where
+  ongoing : Bool
+  side : VoiceSide
+  deriving DecidableEq, Repr
+
+/-- If NG-RAN rejects the whole voice PDU session the SMF should stop the procedure
+and keep the session on the non-3GPP side. -/
 @[req "REQ-23502-4.13.6.3-004"]
-def onRejection (rejectedEntirely : Bool) : Option String :=
-  if rejectedEntirely then some "keep session on non-3GPP" else none
+def onRejection (rejectedEntirely : Bool) (transfer : VoiceTransfer) : VoiceTransfer :=
+  if rejectedEntirely then ⟨false, .non3gpp⟩ else transfer
 
 /-- Group-level N4 sessions of a 5G VN group. -/
 structure GroupSessions where
@@ -96,17 +142,23 @@ anchors sessions of the group. -/
 def createGroupSessions (n19 : Bool) (anchors : List Nat) : GroupSessions :=
   if n19 then ⟨anchors.eraseDups⟩ else ⟨[]⟩
 
-/-- When the last session of the group on a UPF is released the SMF may delete its
-group session and the N19 tunnels. -/
+/-- After the last session of the group on a UPF is released the SMF may delete the
+group session there and release the N19 tunnels between it and the other UPFs. -/
 @[req "REQ-23502-4.13.8.2.2-003"]
-def onLastRelease (g : GroupSessions) (upf remaining : Nat) (delete : Bool) : GroupSessions :=
-  if remaining == 0 && delete then ⟨g.upfs.filter (· != upf)⟩ else g
+def onLastRelease (g : GroupSessions) (tunnels : List (Nat × Nat)) (upf remaining : Nat)
+    (delete : Bool) : GroupSessions × List (Nat × Nat) :=
+  if remaining == 0 && delete then
+    (⟨g.upfs.filter (· != upf)⟩, tunnels.filter fun t => t.1 != upf && t.2 != upf)
+  else (g, tunnels)
 
-/-- The N4 rules may be updated when a UE address in the group is allocated or
-released. -/
+/-- When a UE address of the group is allocated or released the SMF may update the
+rules for that address in the group-level session. -/
 @[req "REQ-23502-4.13.8.2.2-004"]
-def updateRules (rules : List Nat) (address : Nat) (allocated : Bool) : List Nat :=
-  if allocated then address :: rules else rules.filter (· != address)
+def updateRules (update : Bool) (rules : List Nat) (address : Nat) (allocated : Bool) :
+    List Nat :=
+  if update then
+    if allocated then address :: rules else rules.filter (· != address)
+  else rules
 
 /-- A RAN initiated QoS flow mobility request. -/
 structure Mobility where
@@ -116,11 +168,23 @@ structure Mobility where
   pscell : Option Nat
   deriving DecidableEq, Repr
 
-/-- The request carries the new RAN tunnel endpoint for the moved flows and the
-serving cell, with the PSCell under dual connectivity. -/
-@[req "REQ-23502-4.14.1-001" "REQ-23502-4.14.1-002"]
+/-- The location in the request holds the serving cell, with the PSCell under dual
+connectivity. -/
+@[req "REQ-23502-4.14.1-002"]
 def request (tunnel cell : Nat) (dual : Bool) (pscell : Nat) (qfis : List Nat) : Mobility :=
   ⟨tunnel, qfis, cell, if dual then some pscell else none⟩
+
+/-- AN Tunnel Info of a QoS flow mobility request. -/
+structure AnTunnelInfo where
+  endpoint : Nat
+  qfis : List Nat
+  deriving DecidableEq, Repr
+
+/-- The AN Tunnel Info holds the new RAN endpoint for the flows whose AN Tunnel
+Info is to be modified. -/
+@[req "REQ-23502-4.14.1-001"]
+def anTunnelInfo (newEndpoint : Nat) (flows : List (Nat × Bool)) : AnTunnelInfo :=
+  ⟨newEndpoint, (flows.filter (·.2)).map (·.1)⟩
 
 /-- The SMF answers with a failure when no requested flow was switched. -/
 @[req "REQ-23502-4.14.1-003"]

@@ -67,14 +67,83 @@ theorem EiContent.toMsg_ids (c : EiContent) (a r : Nat) (m : NgMsg) (h : c.ids =
     simp [h, mkMsg, NgMsg.lift, NgMsg.find?, ie, nat?, idAMFUENGAPID, idRANUENGAPID, idCause,
       idCriticalityDiagnostics, idFiveGSTMSI]
 
-/-- An ERROR INDICATION triggered by a UE-associated message includes both UE NGAP IDs. -/
+/-- Every ERROR INDICATION among the outputs carries the AMF UE NGAP ID `a` and the RAN UE
+NGAP ID `r`. -/
+def EiKeepsIds {α : Type} (a r : Nat) (o : List (NgMsg ⊕ α)) : Prop :=
+  ∀ e ∈ o.filterMap Sum.getLeft?, e.ep = .errorIndication → e.amfUeId = some a ∧ e.ranUeId = some r
+
+theorem resetAckMsg_ep (echo : Bool) (s : ResetScope) : (resetAckMsg echo s).ep = .ngReset := by
+  cases s <;> rfl
+
+set_option maxHeartbeats 1000000 in
+/-- In reaction to a message that carries both UE NGAP IDs, every ERROR INDICATION sent by the
+NG-RAN node carries them. -/
 @[req "REQ-38413-8.7.5.2-002"]
-theorem ue_triggered_error_indication_includes_ids (m : NgMsg) (a r : Nat)
-    (cause : Option Cause) (diag : Option CritDiag) (e : NgMsg)
-    (ha : m.amfUeId = some a) (hr : m.ranUeId = some r)
-    (h : ({ ids := ueIdsOf m, cause := cause, diag := diag } : EiContent).toMsg = some e) :
-    e.amfUeId = some a ∧ e.ranUeId = some r :=
-  EiContent.toMsg_ids _ a r e (by simp [ueIdsOf, ha, hr]) h
+theorem gnb_onMsg_eiKeeps (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (a r : Nat)
+    (ha : m.amfUeId = some a) (hr : m.ranUeId = some r) :
+    EiKeepsIds a r (Gnb.onMsg cfg st m).2 := by
+  intro e he hep
+  unfold Gnb.onMsg at he
+  split at he
+  all_goals (try split at he)
+  all_goals
+    simp only [Gnb.onPaging, Gnb.onMulticastPaging, Gnb.onReroute, Gnb.onSetupResponse, Gnb.onSetupFailure, Gnb.onRanCfgAck, Gnb.onRanCfgFailure, Gnb.onAmfCfgUpdate, Gnb.onReset, Gnb.onResetAck, Gnb.onErrorIndication, Gnb.onStatusIndication, Gnb.onOverloadStart, Gnb.onOverloadStop, Gnb.onRemovalResponse, Gnb.onRemovalFailure, Gnb.onDownlinkSon, Gnb.onDlNas, Gnb.incompatible] at he
+  all_goals (repeat' split at he)
+  all_goals
+    simp [Gnb.send, Gnb.eff, Gnb.uses, Gnb.releaseConns, Gnb.eiFor, List.filterMap_map,
+      List.filterMap_append, Function.comp_def] at he
+  all_goals first
+    | exact EiContent.toMsg_ids _ a r _ (by simp_all [ueIdsOf]) he
+    | (subst he; simp [Gnb.amfUpdateFailureMsg, resetAckMsg_ep, mkMsg, NgMsg.lift] at hep; done)
+    | (simp [Option.bind_eq_some_iff] at he; done)
+
+set_option maxHeartbeats 1000000 in
+/-- In reaction to a message that carries both UE NGAP IDs, every ERROR INDICATION sent by the
+AMF carries them. -/
+@[req "REQ-38413-8.7.5.2-002"]
+theorem amf_onMsg_eiKeeps (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (a r : Nat)
+    (ha : m.amfUeId = some a) (hr : m.ranUeId = some r) :
+    EiKeepsIds a r (Amf.onMsg cfg st m).2 := by
+  intro e he hep
+  unfold Amf.onMsg at he
+  split at he
+  all_goals (try split at he)
+  all_goals
+    simp only [Amf.onInitialUe, Amf.onUplinkNas, Amf.onNasNonDelivery, Amf.onSetupRequest, Amf.onRanCfgUpdate, Amf.onCfgUpdateAck, Amf.onCfgUpdateFailure, Amf.onReset, Amf.onResetAck, Amf.onErrorIndication, Amf.onRemovalRequest, Amf.onUplinkSon, Amf.incompatible, Amf.checkIds] at he
+  all_goals (repeat' split at he)
+  all_goals
+    simp [Amf.send, Amf.eff, Amf.uses, Amf.releaseConns, Amf.eiFor, List.filterMap_map,
+      List.filterMap_append, Function.comp_def] at he
+  all_goals first
+    | exact EiContent.toMsg_ids _ a r _ (by simp_all [ueIdsOf]) he
+    | (subst he; simp [Amf.setupFailureMsg, Amf.ranUpdateFailureMsg, resetAckMsg_ep, mkMsg, NgMsg.lift] at hep; done)
+    | (obtain ⟨_, _, _, _, _, h⟩ := he; split at h <;> cases h)
+
+/-! ## Rerouted INITIAL UE MESSAGE -/
+
+/-- The RAN UE NGAP ID of an INITIAL UE MESSAGE rerouted over another NG interface instance
+identifies the logical connection there: a DOWNLINK NAS TRANSPORT of that instance that carries
+it, with the AMF UE NGAP ID of the new AMF, is delivered and establishes the connection. -/
+@[req "REQ-38413-8.6.2.2-028"]
+theorem dl_nas_after_reroute (cfg : GnbCfg) (st : GnbState) (msg m : NgMsg) (a r : Nat)
+    (pdu : Val) (hup : st.phase = .up) (hfree : st.conns.any (·.loc == some r) = false)
+    (hr : msg.ranUeId = some r) (ha : m.amfUeId = some a) (hm : m.ranUeId = some r)
+    (hp : m.find? idNASPDU = some pdu) (hv : nssaiViolation m = false) :
+    Gnb.eff (.deliverNas r pdu) ∈ (Gnb.onDlNas cfg (Gnb.onSendRerouted st msg).1 m).2 ∧
+      (⟨some r, some a⟩ : Conn) ∈ (Gnb.onDlNas cfg (Gnb.onSendRerouted st msg).1 m).1.conns := by
+  have hnone : ∀ c ∈ st.conns, c.loc ≠ some r := by
+    intro c hc h
+    have : st.conns.any (·.loc == some r) = true := List.any_eq_true.2 ⟨c, hc, by simp [h]⟩
+    simp [hfree] at this
+  have hfirst : (st.conns ++ [(⟨some r, none⟩ : Conn)]).any
+      (fun c => c.loc == some r && c.rem.isNone) = true := by simp
+  have hres : apReceive (st.conns ++ [(⟨some r, none⟩ : Conn)]) 0
+      (apErrorCause (st.conns ++ [(⟨some r, none⟩ : Conn)]) r) (.firstReturned r a) =
+      ⟨(st.conns ++ [(⟨some r, none⟩ : Conn)]).map fun c =>
+        if c.loc == some r && c.rem.isNone then ⟨c.loc, some a⟩ else c, none⟩ := by
+    simp [apReceive, apReceiveWith, hfirst]
+  simp only [Gnb.onSendRerouted, Gnb.onDlNas, hup, hr, ha, hm, hp, hv, hfree]
+  simp [hres, hfirst, Gnb.eff]
 
 /-! ## NG Setup precedes UE-associated procedures -/
 

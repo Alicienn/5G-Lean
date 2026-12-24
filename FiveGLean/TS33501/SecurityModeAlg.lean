@@ -120,8 +120,7 @@ inductive NasSmcAnswer where
 
 /-- The UE verifies the command (`verified`) and rejects it otherwise; the PEI
 goes into the Complete message only when requested. -/
-@[req "REQ-33501-6.7.2-009" "REQ-33501-6.7.2-012" "REQ-33501-6.7.2-015"
-  "REQ-33501-6.4.6-014"]
+@[req "REQ-33501-6.7.2-012" "REQ-33501-6.7.2-015" "REQ-33501-6.4.6-014"]
 def ueSmcAnswer (verified : Bool) (c : NasSmcCommand) (pei : Octets) : NasSmcAnswer :=
   if verified then .complete (if c.peiRequested then some pei else none) else .reject
 
@@ -238,7 +237,7 @@ def nullAlgs : ChosenAlgs := { ciphering := 0, integrity := 0 }
 
 /-- With configuration allowing it, an unauthenticated UE in limited service mode
 gets NIA0 and NEA0, whatever it announced. -/
-@[req "REQ-33501-6.7.3.6-002" "REQ-33501-6.7.3.6-003" "REQ-33501-6.7.3.6-004"]
+@[req "REQ-33501-6.7.3.6-002" "REQ-33501-6.7.3.6-003"]
 def amfEmergencyAlgs (allowed : Bool) (_announced : UeSecurityCapabilities) :
     Option ChosenAlgs :=
   if allowed then some nullAlgs else none
@@ -260,6 +259,14 @@ theorem emergency_smc_signals_null (caps : UeSecurityCapabilities) (ksi : Ksi) :
 unauthenticated emergency UE: only the null algorithms (EIA0, EEA0, NIA0, NEA0;
 the model has one list per kind, and 0 is the null algorithm). -/
 def emergencyCapsToRan : UeSecurityCapabilities := ⟨[0], [0]⟩
+
+/-- What the AMF does for an unauthenticated emergency UE it allows: it selects NIA0 and
+NEA0 whatever the UE announced, signals them in the NAS Security Mode Command, and gives the
+gNB or ng-eNB capabilities that only hold the null algorithms. -/
+@[req "REQ-33501-6.7.3.6-004"]
+def amfEmergencyActions (allowed : Bool) (announced : UeSecurityCapabilities) (ksi : Ksi) :
+    Option (NasSmcCommand × UeSecurityCapabilities) :=
+  (amfEmergencySmc allowed announced ksi).map fun c => (c, emergencyCapsToRan)
 
 /-- A node that selects from these capabilities can only select the null
 algorithms, so the AS integrity algorithm is null too. -/

@@ -45,11 +45,18 @@ inductive AmfStep3 where
 def amfStep3 (authenticationSuccessful : Bool) : Option AmfStep3 :=
   if authenticationSuccessful then some .securityModeCommand else none
 
-/-- The protection of the AMF's response to the initial NAS message, sent once the security
-mode procedure completed. -/
+/-- The AMF's response to the initial NAS message. -/
+structure InitialNasResponse where
+  answersTo : Octets
+  protection : MessageProtection
+  deriving DecidableEq, Repr
+
+/-- Step 5: after the security mode procedure, or directly when steps 2 to 4 were omitted,
+the AMF sends its response to the complete initial NAS message, ciphered and integrity
+protected. -/
 @[req "REQ-33501-6.4.6-018" "REQ-33501-6.4.6-019"]
-def amfStep5Protection (securityModeCompleted : Bool) : Option MessageProtection :=
-  if securityModeCompleted then some { integrity := true, ciphered := true } else none
+def amfStep5 (initialMessage : Octets) : InitialNasResponse :=
+  { answersTo := initialMessage, protection := { integrity := true, ciphered := true } }
 
 /-- What an AMF that got the context from the last visited AMF still has to do:
 with the old context it deciphers the container itself. -/
@@ -86,9 +93,8 @@ structure ReactivationKeys where
 
 /-- A Registration Request that asks to re-activate PDU sessions, with no NAS
 SMC before the AS SMC: its uplink NAS COUNT is the freshness parameter of K_gNB,
-from which the RRC and UP keys are derived; the NAS keys checking a NAS SMC use
-the algorithm identity that SMC names. -/
-@[req "REQ-33501-6.8.1.1.2.2-003" "REQ-33501-6.8.1.1.2.2-006" "REQ-33501-6.8.1.1.2.2-007"]
+from which the RRC and UP keys are derived. -/
+@[req "REQ-33501-6.8.1.1.2.2-003" "REQ-33501-6.8.1.1.2.2-006"]
 def reactivationKeys (kamf : Octets) (registrationCount : UInt32)
     (smcIntegrity rrcInt rrcEnc upInt upEnc : UInt8) : ReactivationKeys :=
   let kg := initialKgnb kamf { triggering := registrationCount }
@@ -98,6 +104,12 @@ def reactivationKeys (kamf : Octets) (registrationCount : UInt32)
     kUpInt := algKey kg .upInt upInt 128
     kUpEnc := algKey kg .upEnc upEnc 128
     kNasInt := algKey kamf .nasInt smcIntegrity 128 }
+
+/-- The K_NASint with which the UE checks the integrity of a NAS Security Mode Command: it
+is derived with the integrity algorithm identity that the command itself names. -/
+@[req "REQ-33501-6.8.1.1.2.2-007"]
+def ueSmcVerificationKey (kamf : Octets) (c : NasSmcCommand) : Octets :=
+  algKey kamf .nasInt (UInt8.ofNat c.algs.integrity.val) 128
 
 /-- An AMF for which the UE uses a non-current context makes it current, and the
 gNB then activates AS security with an AS SMC. -/
@@ -123,7 +135,7 @@ inductive KamfOrigin where
   | transferFromAmf
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.1.2.1-003" "REQ-33501-6.8.1.2.1-006"]
+@[req "REQ-33501-6.8.1.2.1-003"]
 def asKeysWhenProtected (_ : KamfOrigin) (kamf : Octets) (count : UInt32)
     (rrcInt rrcEnc upInt upEnc : UInt8) (bearersProtected : Bool) :
     Option (Octets × Octets × Octets × Octets) :=
@@ -148,12 +160,27 @@ structure ResumeRequest where
   resumeMacI : BitVec 16
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.2.1.3-001" "REQ-33501-6.8.2.1.3-002" "REQ-33501-6.8.2.1.3-003" "REQ-33501-6.8.2.1.3-008"]
+@[req "REQ-33501-6.8.2.1.3-001" "REQ-33501-6.8.2.1.3-002" "REQ-33501-6.8.2.1.3-003"]
 def ueResumeRequest (mac : ResumeMacInput → BitVec 16) (stored : AsContext)
     (varResumeMacInput : Octets) : Option ResumeRequest := do
   let k ← stored.krrcInt
   let i ← stored.iRnti
   pure { iRnti := i, resumeMacI := mac (resumeMacInput k varResumeMacInput) }
+
+/-- The inputs of VarResumeMAC-Input (VarShortInactiveMAC-Input at an ng-eNB). -/
+structure VarResumeMacInput where
+  sourcePci : Octets
+  targetCellId : Octets
+  sourceCRnti : Octets
+  deriving DecidableEq, Repr
+
+/-- The ResumeMAC-I of the UE: the MESSAGE input is VarResumeMAC-Input with the source PCI,
+the target Cell-ID and the source C-RNTI; `encode` is its encoding of TS 38.331 or
+TS 36.331. -/
+@[req "REQ-33501-6.8.2.1.3-008"]
+def ueResumeRequestFor (mac : ResumeMacInput → BitVec 16) (encode : VarResumeMacInput → Octets)
+    (stored : AsContext) (sourcePci targetCellId sourceCRnti : Octets) : Option ResumeRequest :=
+  ueResumeRequest mac stored (encode { sourcePci, targetCellId, sourceCRnti })
 
 /-- K_NG-RAN* for the target cell and the AS keys below it. -/
 structure ResumptionKeys where
@@ -171,12 +198,6 @@ def keysBelow (k : Octets) (algs : ChosenAlgs) : ResumptionKeys :=
     kRrcEnc := algKey k .rrcEnc (UInt8.ofNat algs.ciphering.val) 128
     kUpInt := algKey k .upInt (UInt8.ofNat algs.integrity.val) 128
     kUpEnc := algKey k .upEnc (UInt8.ofNat algs.ciphering.val) 128 }
-
-/-- K_NG-RAN* for the target cell, derived from K_gNB (horizontal) or NH
-(vertical), and the AS keys below it. -/
-@[req "REQ-33501-6.8.2.1.3-009" "REQ-33501-6.8.2.1.3-010"]
-def resumptionKeys (kgnbOrNh pci arfcnDl : Octets) (algs : ChosenAlgs) : ResumptionKeys :=
-  keysBelow (kngranStarNr kgnbOrNh pci arfcnDl) algs
 
 /-- A target that accepts the resumption derives the AS keys from the received K_NG-RAN*
 with the algorithms the UE used with the source cell. -/
@@ -210,18 +231,52 @@ def sourceRetrieveResponse (k : Octets) (ncc : Nat) (caps : UeSecurityCapabiliti
     RetrievedAsContext :=
   { kngranStar := k, ncc, caps, upPolicy := pol, upActivation := act, algorithms := algs }
 
-/-- The security of RRCResume and RRCResumeComplete on SRB1: integrity protected and
-ciphered with the new RRC keys. -/
-@[req "REQ-33501-6.8.2.1.3-017" "REQ-33501-6.8.2.1.3-022"]
-def resumeMessageSecurity (keys : ResumptionKeys) : MessageProtection × Octets × Octets :=
-  ({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
+/-- A message on SRB1 with the keys that protect it. -/
+structure Srb1Pdu where
+  message : Octets
+  integrityKey : Option Octets
+  cipheringKey : Option Octets
+  deriving DecidableEq, Repr
+
+/-- A message sent on SRB1 after the re-establishment: integrity protected with the new
+K_RRCint and ciphered with the new K_RRCenc. -/
+def srb1Pdu (keys : Octets × Octets) (message : Octets) : Srb1Pdu :=
+  { message, integrityKey := some keys.1, cipheringKey := some keys.2 }
+
+/-- The target answers an accepted resumption with RRCResume on SRB1, integrity protected
+and ciphered with the new RRC keys. -/
+@[req "REQ-33501-6.8.2.1.3-017"]
+def targetResumeMessage (c : NodeConfig) (r : RetrieveContextResponse) (kNgRanStar : Octets)
+    (rrcResume : Octets) : Option Srb1Pdu :=
+  (targetResumptionKeys c r kNgRanStar).map fun k => srb1Pdu (k.kRrcInt, k.kRrcEnc) rrcResume
+
+/-- After a verified RRCResume the UE sends RRCResumeComplete on SRB1, integrity protected
+and ciphered with the K_RRCint and K_RRCenc it has just taken into use. -/
+@[req "REQ-33501-6.8.2.1.3-022"]
+def ueSendsResumeComplete (reply : ResumeReply) (s : ResumeState) (complete : Octets) :
+    Option Srb1Pdu :=
+  match reply with
+  | .resumeVerified =>
+    let c := (ueOnResumeReply reply s).old
+    s.fresh.map fun _ => { message := complete, integrityKey := c.krrcInt, cipheringKey := c.krrcEnc }
+  | _ => none
 
 /-- The target runs a Path Switch, where AMF and SMF check capabilities and UP
 policy. -/
-@[req "REQ-33501-6.8.2.1.3-025" "REQ-33501-6.8.2.1.3-026"]
+@[req "REQ-33501-6.8.2.1.3-026"]
 def pathSwitchChecks (storedCaps sentCaps : UeSecurityCapabilities) (storedPolicy sentPolicy : UpPolicy) :
     PathSwitchAck × SmfVerdict :=
   (amfPathSwitch storedCaps sentCaps, smfVerifyPolicy storedPolicy sentPolicy)
+
+/-- After a successful resumption the target performs the Path Switch procedure with the
+AMF; after a fallback to RRCSetup there is none. -/
+@[req "REQ-33501-6.8.2.1.3-025"]
+def targetPathSwitchAfterResume (d : ResumeDecision)
+    (storedCaps sentCaps : UeSecurityCapabilities) (storedPolicy sentPolicy : UpPolicy) :
+    Option (PathSwitchAck × SmfVerdict) :=
+  match d with
+  | .resume _ => some (pathSwitchChecks storedCaps sentCaps storedPolicy sentPolicy)
+  | .rrcSetupFallback => none
 
 /-- A RAN notification area update to a new gNB follows the resumption rules; the
 old gNB may also keep the UE context. -/

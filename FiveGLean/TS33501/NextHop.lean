@@ -152,7 +152,7 @@ structure HoCommandKeys where
 
 /-- The target gNB uses the received K_NG-RAN* as its K_gNB, keeps the received NCC with it
 and puts that NCC into the Handover Command. -/
-@[req "REQ-33501-6.9.2.3.2-004" "REQ-33501-6.9.2.3.2-005" "REQ-33501-6.9.2.3.2-006" "REQ-33501-6.9.2.3.1-005"]
+@[req "REQ-33501-6.9.2.3.2-004" "REQ-33501-6.9.2.3.2-005" "REQ-33501-6.9.2.3.2-006"]
 def targetPrepare (r : XnHandoverRequest) : Chain × HoCommandKeys :=
   (r.pair, ⟨r.pair.ncc, .change⟩)
 
@@ -188,13 +188,6 @@ theorem vertical_agree (kamf : Octets) (current nh : Chain) (d : Nat) (hd : d < 
       sourceDerive current (some (nh.advance kamf d)) t := by
   simp [ueHandover, sourceDerive, hf, ue_catches_up kamf nh d hd]
 
-/-- After a horizontal derivation the target gNB and the UE hold the same K_gNB. -/
-@[req "REQ-33501-6.9.2.3.1-006"]
-theorem target_and_ue_use_kng_ran (kamf : Octets) (current nh : Chain) (t : TargetCell) :
-    (targetPrepare (sourceXnRequest current none t)).1 =
-      ueHandover kamf current nh current.ncc t := by
-  simp [targetPrepare, sourceXnRequest, ueHandover, sourceDerive]
-
 /-- The kinds of handover. -/
 inductive HandoverKind where
   | intraGnbCu
@@ -212,7 +205,9 @@ theorem only_intra_cu_retains (k : HandoverKind) (p : Bool) (h : mayRetainKgnb k
     k = .intraGnbCu := by
   cases k <;> simp_all [mayRetainKgnb]
 
-/-- The Handover Command of a gNB, saying whether K_gNB is retained or changed. -/
+/-- The Handover Command of a gNB carries the NCC used for the derivation and, at an
+intra-gNB-CU handover, says whether K_gNB is retained or changed. -/
+@[req "REQ-33501-6.9.2.3.1-002" "REQ-33501-6.9.2.3.1-005"]
 def gnbHoCommand (k : HandoverKind) (policyRetain : Bool) (derived : Chain) : HoCommandKeys :=
   ⟨derived.ncc, if mayRetainKgnb k policyRetain then .retain else .change⟩
 
@@ -224,7 +219,6 @@ def gnbKeyAfter (cmd : HoCommandKeys) (current derived : Chain) : Chain :=
 
 /-- What the UE does with a Handover Command: it keeps the current K_gNB only at an
 intra-gNB-CU handover that says so, and otherwise derives as for every handover. -/
-@[req "REQ-33501-6.9.2.3.1-002"]
 def ueOnHoCommand (k : HandoverKind) (kamf : Octets) (current nh : Chain) (cmd : HoCommandKeys)
     (t : TargetCell) : Chain :=
   if k == .intraGnbCu && cmd.instruction == .retain then current
@@ -238,13 +232,37 @@ theorem retained_key_continues (kamf : Octets) (current nh derived : Chain) (t :
         current :=
   ⟨rfl, rfl⟩
 
-/-- Apart from the retention at an intra-gNB-CU handover, the UE behaves the same for every
-kind of handover. -/
+/-- The UE derives in the same way for every kind of handover; the one exception is an
+intra-gNB-CU handover whose command says to retain the key, where it keeps it. -/
 @[req "REQ-33501-6.9.2.3.4-001"]
-theorem ue_same_for_all_handovers (k : HandoverKind) (h : k ≠ .intraGnbCu) (kamf : Octets)
-    (current nh : Chain) (cmd : HoCommandKeys) (t : TargetCell) :
-    ueOnHoCommand k kamf current nh cmd t = ueHandover kamf current nh cmd.ncc t := by
-  cases k <;> simp_all [ueOnHoCommand]
+theorem ue_same_for_all_handovers (kamf : Octets) (current nh : Chain) (cmd : HoCommandKeys)
+    (t : TargetCell) :
+    (∀ k, k ≠ .intraGnbCu ∨ cmd.instruction ≠ .retain →
+        ueOnHoCommand k kamf current nh cmd t = ueHandover kamf current nh cmd.ncc t) ∧
+      (cmd.instruction = .retain →
+        ueOnHoCommand .intraGnbCu kamf current nh cmd t = current) := by
+  constructor
+  · intro k h
+    cases k <;> cases hi : cmd.instruction <;> simp_all [ueOnHoCommand]
+  · intro h
+    simp [ueOnHoCommand, h]
+
+/-- After an intra-gNB-CU handover that changes the key to `derived`, the gNB and the UE both
+hold `derived`. -/
+def AfterIntraCuChange (kamf : Octets) (current nh derived : Chain) (t : TargetCell) : Prop :=
+  gnbKeyAfter (gnbHoCommand .intraGnbCu false derived) current derived = derived ∧
+    ueOnHoCommand .intraGnbCu kamf current nh (gnbHoCommand .intraGnbCu false derived) t = derived
+
+/-- After an intra-gNB-CU handover that changes the key, the gNB and the UE both use the
+derived K_NG-RAN* as K_gNB, with a horizontal derivation from the current K_gNB and with a
+vertical one from an unused NH. -/
+@[req "REQ-33501-6.9.2.3.1-006"]
+theorem gnb_and_ue_use_kng_ran (kamf : Octets) (current nh : Chain) (d : Nat) (hd : d < 8)
+    (t : TargetCell) (hf : (nh.advance kamf d).ncc ≠ current.ncc) :
+    AfterIntraCuChange kamf current nh (sourceDerive current none t) t ∧
+      AfterIntraCuChange kamf current nh
+        (sourceDerive current (some (nh.advance kamf d)) t) t :=
+  ⟨⟨rfl, horizontal_agree kamf current nh t⟩, ⟨rfl, vertical_agree kamf current nh d hd t hf⟩⟩
 
 /-! ## Path switch (clause 6.9.2.3.2) -/
 
@@ -284,11 +302,6 @@ further handovers in place of the unused ones it had. -/
 def targetStorePair (_old : GnbKeyStore) (r : PathSwitchKeys) : GnbKeyStore :=
   { unused := some r.pair, keySetChange := r.nsci }
 
-/-- After an NSCI the gNB sets keySetChangeIndicator in further handovers. -/
-@[req "REQ-33501-6.9.2.3.2-016"]
-theorem key_set_change_after_nsci (old : GnbKeyStore) (r : PathSwitchKeys) (h : r.nsci = true) :
-    (targetStorePair old r).keySetChange = true := h
-
 /-- Whether the target gNB performs an intra-cell handover at once. -/
 def intraCellNow (s : GnbKeyStore) : Bool := s.keySetChange
 
@@ -311,5 +324,13 @@ theorem nsci_pair_is_initial (kamf : Octets) (c : Chain) (k : Octets) (n : UInt3
 
 theorem nsci_resets_ncc (kamf : Octets) (c : Chain) (k : Octets) (n : UInt32) :
     (amfPathSwitchKeys kamf c (some (k, n))).pair.ncc = 0 := rfl
+
+/-- The keys the UE derives when it resumes: K_NG-RAN* for the target cell, from the
+current K_gNB (same NCC) or from the synchronized NH (new NCC), with the ARFCN of an NR or
+an E-UTRA cell, and the AS keys below it. -/
+@[req "REQ-33501-6.8.2.1.3-009" "REQ-33501-6.8.2.1.3-010"]
+def resumptionKeys (kamf : Octets) (current nh : Chain) (ncc : Fin 8) (t : TargetCell)
+    (algs : ChosenAlgs) : ResumptionKeys :=
+  keysBelow (ueHandover kamf current nh ncc t).key algs
 
 end FiveGLean.TS33501

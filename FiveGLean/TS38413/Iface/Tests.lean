@@ -505,6 +505,35 @@ def acfgB : AmfCfg :=
   let n := runNet gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
   n.a.servedGuamis == [gB] && n.a.backupAmfs == [.chars [90]] && n.a.extBackupAmfs == []
 
+-- The GUAMI Type is an extension of a served GUAMI item: it is stored and handed over for AMF
+-- selection, and an AMF Configuration Update replaces it with the new served GUAMI list.
+def guamiTypedItem (g : Guami) (t : Nat) : Val :=
+  mkSeq [some (guamiVal g), none, some (.seqOf [extItemVal idGUAMIType .ignore (.enum t)])]
+
+def typedSetupResponse : NgMsg :=
+  mkMsg .ngSetup .successful
+    [ie idAMFName .reject (.chars [65]),
+     ie idServedGUAMIList .reject (.seqOf [guamiTypedItem guami1 1, servedGuamiVal ⟨gB, none, none⟩]),
+     ie idPLMNSupportList .reject (plmnItemListVal [{ plmn := 1 }] [])]
+
+def typedTypes : Val := .seqOf [mkSeq [some (guamiVal guami1), some (.enum 1)]]
+
+#guard
+  let r := Gnb.onSetupResponse gcfg { phase := .setupPending } typedSetupResponse
+  r.1.guamiType == some typedTypes &&
+    (r.2.filterMap fun | .inr (.useIe _ id v) => some (id, v) | _ => none).contains
+      (idGUAMIType, typedTypes)
+
+#guard
+  let st := (Gnb.onSetupResponse gcfg { phase := .setupPending } typedSetupResponse).1
+  let u (items : List Val) : NgMsg :=
+    mkMsg .amfConfigurationUpdate .initiating [ie idServedGUAMIList .ignore (.seqOf items)]
+  (Gnb.onAmfCfgUpdate gcfg st (u [guamiTypedItem gB 0])).1.guamiType ==
+      some (.seqOf [mkSeq [some (guamiVal gB), some (.enum 0)]]) &&
+    (Gnb.onAmfCfgUpdate gcfg st (u [servedGuamiVal ⟨gB, none, none⟩])).1.guamiType == none &&
+    (Gnb.onAmfCfgUpdate gcfg st (mkMsg .amfConfigurationUpdate .initiating [])).1.guamiType ==
+      some typedTypes
+
 -- F3: TNL association removal by AMF endpoint and NG-RAN node endpoint, with port number rules.
 def epA : Endpoint := ⟨[true, false], none⟩
 def twoAssoc : List NetIn :=
@@ -561,6 +590,25 @@ def snp : SnpnTaSupport := ⟨100, 1, 42, [⟨1, none⟩, ⟨2, some 7⟩]⟩
   let u : RanCfgUpdate := { tacs := some [100], plmns := [1], snpn := [{ snp with nid := 43 }] }
   (runNet gcfg acfg (setupSched ++ [.envA (.ranConfigUpdate u)] ++ settle 2)).b.ran.snpnTa ==
     [{ snp with nid := 43 }]
+
+-- An SNPN is identified by its PLMN identity and NID, not by the PLMN identity alone.
+#guard
+  let req := { setupReq with plmns := [], snpn := [snp] }
+  (runNet gcfg acfg ([.envA (.startSetup req)] ++ settle 2)).a.phase == .down
+#guard
+  let ca := { acfg with plmns := [], snpnSupport := [⟨1, some 43, false⟩] }
+  let req := { setupReq with plmns := [], snpn := [snp] }
+  (runNet gcfg ca ([.envA (.startSetup req)] ++ settle 2)).a.phase == .down
+#guard
+  let ca := { acfg with plmns := [], snpnSupport := [⟨1, some 42, false⟩] }
+  let req := { setupReq with plmns := [], snpn := [snp] }
+  (runNet gcfg ca ([.envA (.startSetup req)] ++ settle 2)).a.phase == .up
+
+-- A node that only supports A-IoT ignores the AMF-only IEs of the NG SETUP RESPONSE.
+#guard
+  let n := runNet { gcfg with aiotOnly := true } acfg setupSched
+  n.a.phase == .up && n.a.amfName == none && n.a.servedGuamis == [] && n.a.plmnSupport == []
+#guard (runNet gcfg acfg setupSched).a.amfName == some acfg.name
 
 -- F5: the traffic that is rejected or reduced during an overload.
 def gOv (a : Option Nat) (red : Option Nat) (gs : List Guami := []) : GnbState :=

@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.ASN1.Bits
 import FiveGLean.Core.Spec
 
 /-!
@@ -286,14 +287,48 @@ def lowerLayerOf : LogicalChannel → Option LowerLayer
   | .pcch | .bcch | .ccch | .ccch1 => some .rlc
   | .mcch | .multicastMcch | .sbcch | .scch => none
 
-/-- The first bit of the PDU is the first bit of the SDU, and onwards. -/
+/-- A PDCP or RLC SDU is a string of octets, each read most significant bit
+first. The first bit of the PDU is the first bit of the SDU, and onwards. -/
 @[req "REQ-38331-8.2-002" "REQ-38331-8.2-003"]
-def toSdu (pdu : List Bool) : List Bool := pdu
+def toSdu (pdu : ASN1.Bits) : List UInt8 := ASN1.bitsToOctets pdu
 
+/-- The first bit of a received SDU is the first bit of the PDU, and onwards. -/
 @[req "REQ-38331-8.2-004" "REQ-38331-8.2-005"]
-def fromSdu (sdu : List Bool) : List Bool := sdu
+def fromSdu (sdu : List UInt8) : ASN1.Bits := ASN1.octetsToBits sdu
 
-theorem round_trip (p : List Bool) : fromSdu (toSdu p) = p := rfl
+private theorem octetBits_of_eight (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) :
+    ASN1.octetBits (UInt8.ofNat (ASN1.ofBits [b0, b1, b2, b3, b4, b5, b6, b7]))
+      = [b0, b1, b2, b3, b4, b5, b6, b7] := by
+  cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;>
+    cases b4 <;> cases b5 <;> cases b6 <;> cases b7 <;> rfl
+
+/-- An encoded PDU, a whole number of octets, comes back unchanged and in the
+same bit order. -/
+theorem round_trip (p : ASN1.Bits) (h : p.length % 8 = 0) : fromSdu (toSdu p) = p := by
+  unfold fromSdu toSdu
+  fun_induction ASN1.bitsToOctets p with
+  | case1 b0 b1 b2 b3 b4 b5 b6 b7 rest ih =>
+    have hrest : rest.length % 8 = 0 := by simp only [List.length_cons] at h; omega
+    have ih' := ih hrest
+    unfold ASN1.octetsToBits at ih' ⊢
+    rw [List.flatMap_cons, octetBits_of_eight, ih']
+    rfl
+  | case2 => rfl
+  | case3 bs h8 hnil =>
+    have hlen : bs.length < 8 := by
+      match bs, h8 with
+      | [], _ => simp
+      | [_], _ => simp
+      | [_, _], _ => simp
+      | [_, _, _], _ => simp
+      | [_, _, _, _], _ => simp
+      | [_, _, _, _, _], _ => simp
+      | [_, _, _, _, _, _], _ => simp
+      | [_, _, _, _, _, _, _], _ => simp
+      | b0 :: b1 :: b2 :: b3 :: b4 :: b5 :: b6 :: b7 :: rest, h8 =>
+        exact (h8 b0 b1 b2 b3 b4 b5 b6 b7 rest rfl).elim
+    have hpos : bs.length ≠ 0 := fun h0 => hnil (List.eq_nil_of_length_eq_zero h0)
+    omega
 
 /-- The reception of a message with a contained type: the outer decoding
 (`none` if it fails) gives the fields and the octets of the container, and the

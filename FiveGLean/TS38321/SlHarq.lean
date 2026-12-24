@@ -343,17 +343,19 @@ inductive SlPhyOut where
   | determinePucchAck
   deriving Repr, DecidableEq
 
-/-- Generation of a transmission: SCI and data when there is no uplink transmission, or this MAC
-entity (`simultaneous`), or both MAC entities (`bothSimultaneous`), can transmit on uplink and
-sidelink at once, or the uplink has a MAC PDU for this duration that is not from the Msg3 or MSGA
-buffer nor prioritized (clause 5.4.2.2) and the sidelink is prioritized over it
-(`slOverUlPdu`). Then PSFCH monitoring when HARQ feedback is enabled, and the PUCCH
+/-- Generation of a transmission: SCI and data when there is no uplink transmission (`noUl`),
+or this MAC entity (`simultaneous`), or both MAC entities (`bothSimultaneous`), can transmit on
+uplink and sidelink at once, or the uplink has a MAC PDU for this duration (`ulMacPdu`) that is
+neither obtained from the Msg3 or MSGA buffer (`ulFromMsg3OrMsgA`) nor prioritized as of clause
+5.4.2.2 (`ulPrioritized`), and the sidelink transmission is prioritized over the uplink one
+(`slPrioritized`). Then PSFCH monitoring when HARQ feedback is enabled, and the PUCCH
 acknowledgement when `sl-PUCCH-Config` is configured. -/
 @[req "REQ-38321-5.22.1.3.1-006" "REQ-38321-5.22.1.3.1-011" "REQ-38321-5.22.1.3.1-012" "REQ-38321-5.22.1.3.1-013"
   "REQ-38321-5.22.1.3.1-014"]
-def slGenerateTx (noUl simultaneous bothSimultaneous slOverUlPdu harqFeedback
-    pucchConfigured : Bool) : List SlPhyOut :=
-  if noUl || simultaneous || bothSimultaneous || slOverUlPdu then
+def slGenerateTx (noUl simultaneous bothSimultaneous ulMacPdu ulFromMsg3OrMsgA ulPrioritized
+    slPrioritized harqFeedback pucchConfigured : Bool) : List SlPhyOut :=
+  if noUl || simultaneous || bothSimultaneous ||
+      (ulMacPdu && !ulFromMsg3OrMsgA && !ulPrioritized && slPrioritized) then
     [.transmitSci, .generateTransmission] ++ (if harqFeedback then [.monitorPsfch] else [])
       ++ (if pucchConfigured then [.determinePucchAck] else [])
   else []
@@ -376,10 +378,18 @@ inductive SlPucchAck where
   deriving Repr, DecidableEq
 
 structure SlPucchCtx where
-  /-- `timeAlignmentTimer` of the relevant TAG is stopped or expired. -/
-  taStopped : Bool := false
-  /-- The grant for the initial transmission was ignored (not in SL DRX Active time). -/
-  ignoredNotActive : Bool := false
+  /-- The Serving Cell on which the HARQ feedback is transmitted is configured with two TAGs. -/
+  twoTags : Bool := false
+  /-- The `timeAlignmentTimer` of the TAG containing that Serving Cell is stopped or expired. -/
+  cellTagStopped : Bool := false
+  /-- The `timeAlignmentTimer` of the TAG associated with the TCI state(s) used for transmitting
+  the HARQ feedback is stopped or expired. -/
+  tciTagStopped : Bool := false
+  /-- All PSCCH / PSSCH durations for the initial transmission of the MAC PDU are not in the SL
+  DRX Active time of the destination that has data to be sent. -/
+  initialTxNotActive : Bool := false
+  /-- The sidelink grant is ignored according to clause 5.22.1.3.1. -/
+  grantIgnored : Bool := false
   /-- A MAC PDU has been obtained for the sidelink grant of the PUCCH occasion. -/
   pduObtained : Bool := true
   /-- The most recent transmission of the MAC PDU was not prioritized. -/
@@ -400,8 +410,8 @@ structure SlPucchCtx where
   "REQ-38321-5.22.1.3.2-010" "REQ-38321-5.22.1.3.2-011" "REQ-38321-5.22.1.3.2-012"
   "REQ-38321-5.22.1.3.2-013"]
 def slPucchAck (c : SlPucchCtx) : SlPucchAck :=
-  if c.taStopped then .none
-  else if c.ignoredNotActive then .positive
+  if (!c.twoTags && c.cellTagStopped) || (c.twoTags && c.tciTagStopped) then .none
+  else if c.initialTxNotActive && c.grantIgnored then .positive
   else if c.pduObtained then
     if c.lastNotPrioritized then .negative
     else if c.feedbackDisabled && !c.nextRetxRequired then .positive
@@ -475,14 +485,17 @@ structure SlPrsTxInfo where
 
 /-- For a sidelink grant of the Dedicated SL-PRS resource pool: Destination ID is the
 Destination Layer-2 ID, the Source ID is the 12 LSB or the full Source Layer-2 ID according to
-`sl-SRC-ID-LenDedicatedSL-PRS-RP`, the cast type and the priority come from the upper layers. -/
+`sl-SRC-ID-LenDedicatedSL-PRS-RP`, the cast type and the priority come from the upper layers.
+The information is set only for a grant used for initial transmission (`initialTx`). -/
 @[req "REQ-38321-5.22.1.3.4-003" "REQ-38321-5.22.1.3.4-004" "REQ-38321-5.22.1.3.4-005"
   "REQ-38321-5.22.1.3.4-006" "REQ-38321-5.22.1.3.4-007" "REQ-38321-5.22.1.3.4-008"]
-def slPrsTxInfo (len : SlPrsSrcIdLen) (srcL2 dstL2 : Nat) (cast : SlCast) (prio rid : Nat) :
-    SlPrsTxInfo :=
-  { dstId := dstL2,
-    srcId := match len with | .bits12 => slL2Lsb12 srcL2 | .bits24 => srcL2,
-    cast, priority := prio, resourceId := rid }
+def slPrsTxInfo (initialTx : Bool) (len : SlPrsSrcIdLen) (srcL2 dstL2 : Nat) (cast : SlCast)
+    (prio rid : Nat) : Option SlPrsTxInfo :=
+  if initialTx then
+    some { dstId := dstL2,
+           srcId := match len with | .bits12 => slL2Lsb12 srcL2 | .bits24 => srcL2,
+           cast, priority := prio, resourceId := rid }
+  else none
 
 /-- Conditions of 5.22.1.3.5 under which the SL-PRS transmission is prioritized over uplink
 transmission(s): the MAC entity cannot perform it simultaneously with all uplink
@@ -658,7 +671,7 @@ structure SlRxResult where
 /-- The receiving Sidelink process: the received data is decoded for a new transmission; for a
 retransmission, if the data was not yet decoded, it is combined with the soft buffer and
 decoding is attempted. On success (or if decoded before), the decoded PDU is delivered at the
-first success if the IDs match (`idsMatch`, see `slDeliver`), and the process becomes
+first success if the IDs match (`idsMatch`, see `slDeliver` and `slRxDelivers`), and the process becomes
 unoccupied; otherwise the soft buffer is replaced. -/
 @[req "REQ-38321-5.22.2.2.2-002" "REQ-38321-5.22.2.2.2-003"]
 def slRxTb (p : SlRxProc) (isNew : Bool) (decodedOk idsMatch harqEnabled negOnly inRange : Bool) :
@@ -672,6 +685,23 @@ def slRxTb (p : SlRxProc) (isNew : Bool) (decodedOk idsMatch harqEnabled negOnly
     { proc := { p with occupied := false, decoded := true }, deliver := !p.decoded && idsMatch,
       feedback := fb, combine }
   else { proc := { p with decoded := false }, deliver := false, feedback := fb, combine }
+
+/-- The decoded MAC PDU is delivered to the disassembly and demultiplexing entity when the TB
+of the Sidelink process `p` is decoded for the first time (`decodedOk` and not decoded before)
+and its DST and SRC fields match (`slDeliver`). -/
+@[req "REQ-38321-5.22.2.2.2-006" "REQ-38321-5.22.2.2.2-007"]
+def slRxDelivers (p : SlRxProc) (decodedOk : Bool) (own : SlOwnIds) (sci : SlSciRx)
+    (sh : SlschSubheader) (firstTbLcid01 lcid58 : Bool) : Bool :=
+  decodedOk && !p.decoded && slDeliver own sci sh firstTbLcid01 lcid58
+
+/-- The receiving Sidelink process, fed with the field check of `slDeliver`, delivers exactly
+when `slRxDelivers` says so. -/
+theorem slRxTb_deliver_eq (p : SlRxProc) (isNew ok : Bool) (own : SlOwnIds) (sci : SlSciRx)
+    (sh : SlschSubheader) (firstTbLcid01 lcid58 harqEnabled negOnly inRange : Bool) :
+    (slRxTb p isNew ok (slDeliver own sci sh firstTbLcid01 lcid58) harqEnabled negOnly
+      inRange).deliver = slRxDelivers p ok own sci sh firstTbLcid01 lcid58 := by
+  unfold slRxTb slRxDelivers
+  cases isNew <;> cases hd : p.decoded <;> cases ok <;> simp
 
 /-- A TB is delivered at most once: only at its first successful decoding. -/
 theorem slRxTb_deliver_once (p : SlRxProc) (isNew : Bool) (ok m h n r : Bool)

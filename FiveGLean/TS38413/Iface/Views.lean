@@ -450,6 +450,15 @@ def servedGuamiListVal (l : List ServedGuami) : Val := .seqOf (l.map servedGuami
 def servedGuamiListOf (dec : OpenDec) : Val → Option (List ServedGuami) :=
   listOf (servedGuamiOf dec)
 
+/-- The GUAMI Types of a Served GUAMI List. The *GUAMI Type* IE of the NG SETUP RESPONSE is the
+extension `id-GUAMIType` of a `ServedGUAMIItem`: the result is the list of the pairs (GUAMI,
+GUAMI Type) of the items that carry it, or `none` when no item does. -/
+def servedGuamiTypesOf (dec : OpenDec) (v : Val) : Option Val :=
+  match ((elems? v).getD []).filterMap fun it =>
+      (extValue? dec "GUAMIType" it 2 idGUAMIType).map fun t => mkSeq [comp? it 0, some t] with
+  | [] => none
+  | l => some (.seqOf l)
+
 /-- The served GUAMI items of `gs` with the (extended) backup AMF names configured for them. -/
 def withBackupNames (bs ebs : List (Guami × List Nat)) (gs : List Guami) : List ServedGuami :=
   gs.map fun g => ⟨g, (bs.find? (·.1 == g)).map (·.2), (ebs.find? (·.1 == g)).map (·.2)⟩
@@ -539,5 +548,18 @@ def snpnTaOf (dec : OpenDec) (v : Val) : List SnpnTaSupport :=
         let sl := ((comp? b 1).bind (listOf fun x => comp? x 0 >>= snssaiOf)).getD []
         pure ⟨t, p, nid, sl⟩
     | _, _ => []
+
+/-- The networks indicated in a `SupportedTAList`: the PLMN identity of each broadcast PLMN item,
+with the NID of its `NPN-Support` extension when the item is an SNPN. An item whose `NPN-Support`
+extension cannot be read identifies no network. -/
+def broadcastNetworksOf (dec : OpenDec) (v : Val) : List (Nat × Option Nat) :=
+  ((elems? v).getD []).flatMap fun it =>
+    (((comp? it 1).bind elems?).getD []).filterMap fun b => do
+      let p ← (comp? b 0).bind octetsNat?
+      if hasExt b 2 idNPNSupport then
+        let nid ← (extValue? dec "NPN-Support" b 2 idNPNSupport).bind npnNidOf
+        pure (p, some nid)
+      else
+        pure (p, none)
 
 end FiveGLean.TS38413.Iface
