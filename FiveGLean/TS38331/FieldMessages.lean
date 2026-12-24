@@ -41,13 +41,18 @@ def PosSibRequest.Valid (r : PosSibRequest) : Prop :=
 
 instance : DecidablePred PosSibRequest.Valid := fun _ => by unfold PosSibRequest.Valid; infer_instance
 
-/-- Segments come with increasing numbers, so the receiver can concatenate
-them as they arrive. Each entry is the segment number and the size of the
-encoded RRC message PDU that carries the segment; each PDU fits in one PDCP
-SDU. -/
+/-- A segment, with the size of the encoded RRC message PDU that carries it. -/
+structure MessageSegment where
+  segmentNumber : Nat
+  encodedRrcMessagePduSize : Nat
+  deriving Repr, DecidableEq
+
+/-- Segments are transmitted with increasing numbers, so the receiver can
+concatenate them as they arrive, and each PDU fits in one PDCP SDU. -/
 @[req "REQ-38331-6.2.2-004" "REQ-38331-6.2.2-005" "REQ-38331-6.2.2-091"]
-def segmentsValid (maxSdu : Nat) (segments : List (Nat × Nat)) : Bool :=
-  segments.map (·.1) == List.range segments.length && segments.all fun s => s.2 ≤ maxSdu
+def segmentsValid (pdcpSduSizeLimit : Nat) (transmitted : List MessageSegment) : Bool :=
+  transmitted.map (·.segmentNumber) == List.range transmitted.length
+    && transmitted.all fun s => s.encodedRrcMessagePduSize ≤ pdcpSduSizeLimit
 
 /-! ## `LoggedMeasurementConfiguration` -/
 
@@ -100,19 +105,37 @@ theorem release17_area_wins (a : LoggingArea) (x : Nat) (h₁ : a.snpnList = non
 
 /-! ## MBS configuration -/
 
-/-- Without its own PDSCH configuration for MTCH, that of MCCH applies. -/
-@[req "REQ-38331-6.2.2-013" "REQ-38331-6.2.2-016"]
-def mtchConfig {α : Type} (own : Option α) (mcch : α) : α := own.getD mcch
+/-- Without `pdsch-ConfigMTCH` the PDSCH of broadcast MTCH is acquired with
+`pdsch-ConfigMCCH`. -/
+@[req "REQ-38331-6.2.2-013"]
+def broadcastMtchPdschConfig {α : Type} (pdschConfigMtch : Option α) (pdschConfigMcch : α) : α :=
+  pdschConfigMtch.getD pdschConfigMcch
+
+/-- Without `pdsch-ConfigMTCH` the PDSCH of multicast MTCH is acquired with
+`pdsch-ConfigMCCH` of SIB24. -/
+@[req "REQ-38331-6.2.2-016"]
+def multicastMtchPdschConfig {α : Type} (pdschConfigMtch : Option α)
+    (pdschConfigMcchInSib24 : α) : α :=
+  pdschConfigMtch.getD pdschConfigMcchInSib24
 
 /-- Whether `cell` provides the services, as far as the neighbour list says:
 `none` when the list is absent. -/
 def neighbourProvides (list : Option (List Nat)) (cell : Nat) : Option Bool :=
   list.map (·.contains cell)
 
-/-- An empty list says that no neighbour provides them. -/
-@[req "REQ-38331-6.2.2-014" "REQ-38331-6.2.2-015"]
-theorem empty_list_provides_nothing (cell : Nat) : neighbourProvides (some []) cell = some false :=
-  rfl
+/-- The MBS broadcast services of `mbs-SessionInfoList` that the UE assumes a
+neighbour cell not to provide because `mbs-NeighbourCellList` is empty. -/
+@[req "REQ-38331-6.2.2-014"]
+def broadcastServicesAbsentFromNeighbour (mbsSessionInfoList : List Nat)
+    (mbsNeighbourCellList : Option (List Nat)) (_neighbourCell : Nat) : List Nat :=
+  if mbsNeighbourCellList == some [] then mbsSessionInfoList else []
+
+/-- The same for the multicast services of `mbs-SessionInfoListMulticast` in
+`MBSMulticastConfiguration`. -/
+@[req "REQ-38331-6.2.2-015"]
+def multicastServicesAbsentFromNeighbour (mbsSessionInfoListMulticast : List Nat)
+    (mbsNeighbourCellList : Option (List Nat)) (_neighbourCell : Nat) : List Nat :=
+  if mbsNeighbourCellList == some [] then mbsSessionInfoListMulticast else []
 
 /-! ## `MIB` -/
 
@@ -144,8 +167,8 @@ def sib1Pointer (fr1 fr22 : Bool) (kSsb pdcchConfigSib1 : Nat) (gscnRef : Int) :
 
 /-- The offset may get one more most significant bit from the PBCH. -/
 @[req "REQ-38331-6.2.2-018"]
-def ssbSubcarrierOffset (mibBits : Nat) (extensionBit : Bool) : Nat :=
-  (if extensionBit then 16 else 0) + mibBits
+def ssbSubcarrierOffset (ssbSubcarrierOffsetInMib : Nat) (pbchExtensionBit : Bool) : Nat :=
+  (if pbchExtensionBit then 16 else 0) + ssbSubcarrierOffsetInMib
 
 theorem offset_below_32 (b : Nat) (e : Bool) (h : b < 16) : ssbSubcarrierOffset b e < 32 := by
   unfold ssbSubcarrierOffset
@@ -568,7 +591,7 @@ theorem distance_rounded_down (m : Nat) : distanceStep m * 50 ≤ m := Nat.div_m
 
 /-! ## Examples -/
 
-#guard segmentsValid 9000 [(0, 9000), (1, 100)] = true
+#guard segmentsValid 9000 [⟨0, 9000⟩, ⟨1, 100⟩] = true
 #guard scope { area16 := some 1, cagList := some 2 } = .areas (some 1) (some 2)
 #guard numberOfGoodSsb (some (-90)) [-100, -95] = 1
 #guard decide (Assistance.Valid { drxShort := some 8, drxLong := some 40 })
