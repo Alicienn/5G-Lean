@@ -2318,3 +2318,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-001	FiveGLean.TS33501.externa
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.6.3-002	FiveGLean.TS33501.external_af_filter_mapped	bd823adcfa9afe44	523bc8e4119ef1c0	f796299db8e1ada3	no authorisation and no NRF query
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-003	FiveGLean.TS33501.external_af_filter_mapped	fc963299b1c2f01e	523bc8e4119ef1c0	f796299db8e1ada3	g = .snssai n ∧ (n, id) ∈ m
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-004	FiveGLean.TS33501.external_af_notification_mapped	d935fa8cecbf2f4e	0f6c518e466a3ce1	c27c60df802adf53	g = .afService id ∧ (n, id) ∈ m
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-18.2.2-001	FiveGLean.TS33501.upfAcceptsProxy	bcc7ab25fce32d33	36c61b80080eb1fa	e20c0b2964cbe407	the TLS 1.3 profile is a boolean flag
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.2-003	FiveGLean.TS33501.upfAcceptsProxy	6709f4ec81036131	36c61b80080eb1fa	e20c0b2964cbe407	certIds.any (hostMatches · urlHost)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.3-001	FiveGLean.TS33501.upf_recovers_and_strips	4224f2890a97b0c6	47914e4cc3278e9e	215bbd1736d5d987	upfProcess dec (asTransform enc c payload (some i)) = (payload, some i)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.3-002	FiveGLean.TS33501.no_info_no_fields	73cbfefe7641dc52	0b9c6ad0e531593f	3b1806afee688c5b	asTransform enc c payload none = ⟨payload, 0, none, []⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.5-001	FiveGLean.TS33501.mriKey	3758df12cfa2c48b	1641e4530ad44687	fc651442754b1def	exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.5-002	FiveGLean.TS33501.mriKey	0bbd376462adfb00	1641e4530ad44687	fc651442754b1def	exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-18.2.5-003	FiveGLean.TS33501.mriKey_same_epoch	dd276e06e273a082	040e7375fbc8f3cb	24da08d44687224b	only says counters of one epoch share a key, not that a new one is exported
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-18.2.6-001	FiveGLean.TS33501.forwardedNonce	bd11fafbf5bef192	4a1b1a93993ded0b	1cc1ca62dc6ab80f	(vcid.setWidth 32 : BitVec 32) ++ counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.2-008	FiveGLean.TS33501.kausfForSnId	f7347519f0ea5ff7	5040ac5efa394e9a	1024789541e0b75b	utf8 (ueServingNetworkName snId)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.4-003	FiveGLean.TS33501.resStarForSnId	f7347519f0ea5ff7	df57337fb4af0c5f	2e58200e901de5ef	utf8 (seafServingNetworkName snId)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.6-006	FiveGLean.TS33501.kseafForSnId	f7347519f0ea5ff7	f2ae830033307d57	79473a27d4b6c6cb	kseaf kAusf (utf8 (seafServingNetworkName snId))
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.1.2-003	FiveGLean.TS33501.kseaf_input_binds_name	714e47a591071642	250889454ec685fa	47de17db64242dc7	an injectivity property of the input string, no authentication by the UE
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.1-002	FiveGLean.TS33501.clause61_parts	15b5241a2ec16de7	6bf7099c6564dbaf	15edb8d6458ff2cb	.general ∈ partsOf61 m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.1-003	FiveGLean.TS33501.clause61_parts	5ccc17eef156425f	6bf7099c6564dbaf	15edb8d6458ff2cb	.akaSpecific ∈ partsOf61 m ↔ m = .fiveGAka ∨ m = .eapAkaPrime
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.6-001	FiveGLean.TS33501.pni_npn_uses_public_network	f71532efeb4fe70b	eaf2fc817aabf414	e5fe8d9da742e5ef	primaryNetwork true = .publicNetwork
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.1-001	FiveGLean.TS33501.kausfFromEap_emsk_only	2ff7a2129c0b9988	d89126d754ef5cdc	d4b13c0918ff5def	kausfFromEap .emsk msk emsk = emsk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.1-002	FiveGLean.TS33501.kausfFromEap_emsk_only	13b738687b15b28d	d89126d754ef5cdc	d4b13c0918ff5def	kausfFromEap .emsk msk emsk = emsk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-022	FiveGLean.TS33501.kausfFromEap_msk_only	7f156ac919b3cb86	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.2-001	FiveGLean.TS33501.kausfFromEap_msk_only	8ffbe34361763ac7	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.3.2-002	FiveGLean.TS33501.kausfFromEap_msk_only	2807fc69bd5ff338	4619ceec771c90ff	a8737e9eebf9e39b	kausfFromEap .msk msk emsk = msk.take 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.2.2.2.2-004	FiveGLean.TS33501.snpnSuci_anonymous_only_if	a81e77f910195948	9de7773a03994de5	29a01e0b9e29605b	snpnSuci m c suci anonymous = anonymous ↔ m = true ∧ c = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.5-002	FiveGLean.TS33501.snpnSuci_anonymous_only_if	217272b24f791e3d	9de7773a03994de5	29a01e0b9e29605b	snpnSuci m c suci anonymous = anonymous ↔ m = true ∧ c = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.2.2-002	FiveGLean.TS33501.holderIdentity_anonymous	ab5b76b280eafcb5	a4f2b2f35805dfc5	cc4eacd0d857d3af	holderIdentity false true true suci anonymous = anonymous
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.3.2-002	FiveGLean.TS33501.holderIdentity_anonymous	ab5b76b280eafcb5	a4f2b2f35805dfc5	cc4eacd0d857d3af	holderIdentity false true true suci anonymous = anonymous
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.4.2-002	FiveGLean.TS33501.holderIdentity_anonymous	b7f7c884889f0465	a4f2b2f35805dfc5	cc4eacd0d857d3af	holderIdentity false true true suci anonymous = anonymous

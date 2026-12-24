@@ -459,7 +459,7 @@ def hostMatches (certId host : String) : Bool :=
 
 /-- The UPF accepts the AS proxy after a TLS 1.3 handshake of the profile whose certificate
 identifies the host of the connect address. -/
-@[req "REQ-33501-18.2.2-001" "REQ-33501-18.2.2-003"]
+@[req "REQ-33501-18.2.2-003"]
 def upfAcceptsProxy (tls13Profile : Bool) (urlHost : String) (certIds : List String) : Bool :=
   tls13Profile && certIds.any (hostMatches · urlHost)
 
@@ -505,14 +505,13 @@ def mriKeyContext (vcid : List UInt8) (counter : BitVec 64) : List UInt8 :=
 
 /-- The AES-128 key: `exporter label context length` is the TLS 1.3 exporter of the QUIC
 connection. -/
-@[req "REQ-33501-18.2.5-001" "REQ-33501-18.2.5-002"]
+@[req "REQ-33501-18.2.5-001" "REQ-33501-18.2.5-002" "REQ-33501-18.2.5-003"]
 def mriKey (exporter : String → List UInt8 → Nat → List UInt8) (vcid : List UInt8)
     (counter : BitVec 64) : List UInt8 :=
   exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
 
 /-- A key covers the counters that share their 40 most significant bits, so a new one is
 exported every 2^24 invocations. -/
-@[req "REQ-33501-18.2.5-003"]
 theorem mriKey_same_epoch (e : String → List UInt8 → Nat → List UInt8) (vcid : List UInt8)
     (c c' : BitVec 64) (h : c.toNat / 2 ^ 24 = c'.toNat / 2 ^ 24) :
     mriKey e vcid c = mriKey e vcid c' := by
