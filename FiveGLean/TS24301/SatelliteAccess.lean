@@ -276,7 +276,7 @@ def mayRemoveFar (locationKnown entryHasLocation : Bool) (distance threshold : N
 def selectionAfterRemoval (limitedService removed : Bool) : Bool := limitedService && removed
 
 /-- Lists survive switch off with the IMSI, and go with the USIM. -/
-@[req "REQ-24301-4.11.2-018", req "REQ-24301-4.11.2-019"]
+@[req "REQ-24301-4.11.2-019"]
 def atEvent (l : List Entry) (usimRemoved : Bool) : List Entry := if usimRemoved then [] else l
 
 /-- What the UE keeps in non-volatile memory. -/
