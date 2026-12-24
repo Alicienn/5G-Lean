@@ -1748,3 +1748,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-017	FiveGLean.TS33501.encRef
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-009	FiveGLean.TS33501.plmnMismatches	b313442f3e6e2d3e	1df971953e089bcb	31f3c71174d4766f	inMessage.filter fun i => i != context
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-010	FiveGLean.TS33501.plmnMismatches	6060489ad8928427	1df971953e089bcb	31f3c71174d4766f	!(anchor.map (·.contains i)).getD true
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.7-011	FiveGLean.TS33501.plmnMismatches	be7b9a8a3a00e0d7	1df971953e089bcb	31f3c71174d4766f	only the list of mismatches; nothing logs it
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.4.8-019	FiveGLean.TS33501.pSeppReceive	87b87db27d104270	2399519a13bd6f8b	ccd87ff23facd793	lead-in of the steps that follow
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.8-020	FiveGLean.TS33501.pSeppReceive	72eae8967cb7efaf	2399519a13bd6f8b	ccd87ff23facd793	takes structured fields, no serialized value is extracted
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-026	FiveGLean.TS33501.pSeppReceive	77becf0d06f9b3d5	2399519a13bd6f8b	ccd87ff23facd793	let request := restore ⟨currentClear m, plain⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.8-027	FiveGLean.TS33501.pSeppReceive	f141831cbb5323b4	2399519a13bd6f8b	ccd87ff23facd793	nothing names the network function the request goes to
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-001	FiveGLean.TS33501.pSeppReceive_needs_jwe	fe9e0d6c09d8629a	1704a15ed2e6eff2	4cfe80260f0ffbab	s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-002	FiveGLean.TS33501.pSeppReceive_needs_jwe	4e9f193cc8bbcf30	1704a15ed2e6eff2	4cfe80260f0ffbab	s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-021	FiveGLean.TS33501.pSeppReceive_needs_jwe	4b9f74c737389671	1704a15ed2e6eff2	4cfe80260f0ffbab	s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag = none
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.3.1-005	FiveGLean.TS33501.pSeppReceive_needs_jwe	ef3fe56b7166e473	1704a15ed2e6eff2	4cfe80260f0ffbab	no peer network is tied to the key, only a context ID
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.2.4.1-006	FiveGLean.TS33501.pSeppReceive_context	dec1d768a6ff4760	714ae8e977ce4e67	38ca6e0f8ac3cf33	selects the key only, not the parameters of the context
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-012	FiveGLean.TS33501.pSeppReceive_verified	32cbd315c6ad5196	10202f5c31ef7579	3e05c567da6d988f	chainOkFull (s.envFor m) m.mods = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-008	FiveGLean.TS33501.pSeppReceive_verified	3ff84e8761986bf7	10202f5c31ef7579	3e05c567da6d988f	encRefsInPlace m.jwe.aad.clear (currentClear m) = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-024	FiveGLean.TS33501.pSeppReceive_verified	82bc3b2960636a6c	10202f5c31ef7579	3e05c567da6d988f	chainOkFull (s.envFor m) m.mods = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-025	FiveGLean.TS33501.pSeppReceive_verified	7852a49d09b0bdb3	10202f5c31ef7579	3e05c567da6d988f	chainOkFull (s.envFor m) m.mods = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-012	FiveGLean.TS33501.acceptHubError	bbdaa53a3994c486	d88822d8795fcaa6	9ea1cb7e081d3597	s.body.identity == adjacent.name && adjacent.keys.any (verify · s)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.3.2-023	FiveGLean.TS33501.acceptHubError	4e5321f6d59c512e	d88822d8795fcaa6	9ea1cb7e081d3597	only the Roaming Hub origin, not the PLMN SEPP origin
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-035	FiveGLean.TS33501.acceptHubError	08d3b1fa7f43c90c	d88822d8795fcaa6	9ea1cb7e081d3597	!e.mods.isEmpty &&
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.4.1-001	FiveGLean.TS33501.seppSend	d3f251af03f5fdc3	0031a021d34ee3e2	ac36e91f34495e43	lead-in of the actions that follow
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-002	FiveGLean.TS33501.seppSend	8c005e419c43b62a	0031a021d34ee3e2	ac36e91f34495e43	s.blocks m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-003	FiveGLean.TS33501.seppSend	7c81502d9ccb3a7d	0031a021d34ee3e2	ac36e91f34495e43	s.blocks m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-004	FiveGLean.TS33501.seppSend	b67cd5dff5f7322d	0031a021d34ee3e2	ac36e91f34495e43	jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m)
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.4.8-001	FiveGLean.TS33501.seppSend_protects	3dede17d38c22a94	bb3e57a3e20fbed5	922ef1717ac1e2c7	lead-in of the reformatting steps
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-002	FiveGLean.TS33501.seppSend_protects	9099b48cd497391d	bb3e57a3e20fbed5	922ef1717ac1e2c7	s.blocks m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-007	FiveGLean.TS33501.seppSend_protects	bef2be53b0c4d71c	bb3e57a3e20fbed5	922ef1717ac1e2c7	requestMetadata i s.params
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-008	FiveGLean.TS33501.seppSend_protects	36455a0695e575b9	bb3e57a3e20fbed5	922ef1717ac1e2c7	w.jwe = jweSeal s.aead s.sessionKey s.enc iv
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-005	FiveGLean.TS33501.seppSend_post	c5527e3d6cea7b6d	3ec9cf72f8f5720b	cd5c1519ba5bac4b	w.nextHop = (authorizedIpx s.params).getD s.peer
