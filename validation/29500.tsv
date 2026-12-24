@@ -2568,3 +2568,17 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-002	FiveGLean.TS29500.evaluat
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-003	FiveGLean.TS29500.evaluateSignalling	3ba30fa2d8b2be91	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-004	FiveGLean.TS29500.evaluateSignalling	7ab33ceddd1b7fe2	049d5d572a74288f	40e9206b7bcd3ec7	evaluatePurpose policy s.source s.target s.purpose
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.14.3-009	FiveGLean.TS29500.evaluatePurpose_not_allowed	a3ad564bdd8117a1	ae52dee96a085887	ae297292dd52e397	.reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-B-001	FiveGLean.TS29500.callbackValue	5c1433e62a62b1c6	3272bb8185cae446	3d80fb1133ae00d3	serviceName ++ "_" ++ operation
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-B-002	FiveGLean.TS29500.callbackValueEq	215c4b87e4593ac2	00f4d2c591b8d980	41a174cb190b2173	a.toLower == b.toLower
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.8.4-007	FiveGLean.TS29500.defaultPriority	652b0ca18b4032f0	fa5e01e525b82bcc	8976738816a8dfd3	only a constant, not that a request without the header is assigned it
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.2-001	FiveGLean.TS29500.requestPriority	68c816a239ab2ad3	230b37c90e7189ad	2caeb1507b0d4e1b	header.getD defaultPriority
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.2-003	FiveGLean.TS29500.responsePriority	8cdf7add4411bfd9	88f7ba216774601a	faafd882b6de014b	response.getD (requestPriority request)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.5-004	FiveGLean.TS29500.responsePriority	0c3239b60bb6cb33	88f7ba216774601a	faafd882b6de014b	response.getD (requestPriority request)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.2-004	FiveGLean.TS29500.responseHeader	6b1d78eb6de679da	93baf9c54436cb59	66f2f388076a2123	if wanted = requestPriority request then none else some wanted
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.6-004	FiveGLean.TS29500.responseHeader	a3835ac5d576cb03	93baf9c54436cb59	66f2f388076a2123	if wanted = requestPriority request then none else some wanted
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.1-002	FiveGLean.TS29500.serveFirst	56a6fc31153a4202	5eaf3d10ccfc9c2f	9d32938eef73a6b7	(requestPriority a).val ≤ (requestPriority b).val
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.6-001	FiveGLean.TS29500.serveFirst	9d327577d1bd033a	5eaf3d10ccfc9c2f	9d32938eef73a6b7	(requestPriority a).val ≤ (requestPriority b).val
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.1-003	FiveGLean.TS29500.processPriority	c1905b48f81c30b6	1b5db2ab8381027b	bdd1ca23b34dfa43	requestPriority header
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.8.1-004	FiveGLean.TS29500.processPriority	f1c7e0a691a456f9	1b5db2ab8381027b	bdd1ca23b34dfa43	the permission to support the stream priority is not expressed, it is always ignored
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.3-001	FiveGLean.TS29500.processPriority	239ae4304323e4ad	1b5db2ab8381027b	bdd1ca23b34dfa43	requestPriority header
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.6-003	FiveGLean.TS29500.processPriority	f73398ce735e559f	1b5db2ab8381027b	bdd1ca23b34dfa43	requestPriority header

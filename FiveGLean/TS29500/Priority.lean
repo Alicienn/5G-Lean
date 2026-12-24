@@ -20,11 +20,11 @@ open FiveGLean.Spec
 abbrev SmpValue := Fin 32
 
 /-- Clause 6.8.4: the default priority of a request without the header. -/
-@[req "REQ-29500-6.8.4-007"]
 def defaultPriority : SmpValue := 24
 
-/-- Effective priority of a request. -/
-@[req "REQ-29500-6.8.2-001"]
+/-- Clauses 6.8.2, 6.8.4: the effective priority of a request is the header value, and 24 without
+the header. -/
+@[req "REQ-29500-6.8.2-001" "REQ-29500-6.8.4-007"]
 def requestPriority (header : Option SmpValue) : SmpValue := header.getD defaultPriority
 
 /-- Clauses 6.8.2, 6.8.5: a response without the header has the request's priority. -/
@@ -53,12 +53,20 @@ def serveFirst (a b : Option SmpValue) : Bool :=
   decide ((requestPriority a).val ≤ (requestPriority b).val)
 
 /-- Clauses 6.8.1, 6.8.3, 6.8.6: the deprecated stream priority is accepted and ignored. -/
-@[req "REQ-29500-6.8.1-003" "REQ-29500-6.8.1-004" "REQ-29500-6.8.3-001" "REQ-29500-6.8.6-003"]
+@[req "REQ-29500-6.8.1-003" "REQ-29500-6.8.3-001" "REQ-29500-6.8.6-003"]
 def processPriority (_streamWeight : Option Nat) (header : Option SmpValue) : SmpValue :=
   requestPriority header
 
 theorem processPriority_ignores_stream (a b : Option Nat) (h : Option SmpValue) :
     processPriority a h = processPriority b h := rfl
+
+/-- Clause 6.8.1: an HTTP/2 client, server or proxy of an SBI takes the message priority from the
+custom header; it may also support the stream priority (`supportsStream`), and only then keeps the
+stream weight received. -/
+@[req "REQ-29500-6.8.1-004"]
+def nodePriority (supportsStream : Bool) (streamWeight : Option Nat) (header : Option SmpValue) :
+    SmpValue × Option Nat :=
+  (requestPriority header, if supportsStream then streamWeight else none)
 
 /-- Clause 6.8.6: a server should not set stream priority information. -/
 def serverStreamPriority : Option Nat := none
