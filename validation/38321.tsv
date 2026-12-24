@@ -5993,3 +5993,22 @@ link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.1-013	FiveGLean.TS38321.in
 link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.1-014	FiveGLean.TS38321.initRaOffsets	9797213e3705a51a	ec9aadea9945ea2b	ddd1ddf33d70e56b	the trigger (procedure initiated on a Serving Cell or for an LTM candidate cell) is only in the function name
 link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-059	FiveGLean.TS38321.msg3RepApplicable	2b1f5bc75dbc5d09	1a47b4f3f760ea96	ea00d1ad0816c25b	|| f.msg3Only
 link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-060	FiveGLean.TS38321.msg3RepApplicable	4e624b210a59f983	1a47b4f3f760ea96	ea00d1ad0816c25b	(f.msg3Both && (match f.rsrpThresholdMsg3 with | some t => decide (f.rsrp < t) | none => false))
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-061	FiveGLean.TS38321.msg1RepDecision	9481dec20332b3de	c9c3c2b96b045241	7abbdc3aca8f2bef	if f.ltmCeCfra && f.ltmCeRepNum != 0 then { applicable := true, numbers := [f.ltmCeRepNum] }
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-062	FiveGLean.TS38321.msg1RepDecision	3c739d2e58150fe2	c9c3c2b96b045241	7abbdc3aca8f2bef	else if f.cfraProvided && f.dedicatedRepNum.isSome then
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.1-091	FiveGLean.TS38321.adaptOccasionsApplicable	f640d9ba9dcf29cf	ebb11c29d6285d15	82e90beee421920f	the result does not say which occasions it is about: rach-ConfigAdapt is only in the function name
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.1-092	FiveGLean.TS38321.adaptOccasionsApplicable	574db0a51a707483	ebb11c29d6285d15	82e90beee421920f	the result does not say which occasions it is about: rach-ConfigAdapt is only in the function name
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.1-093	FiveGLean.TS38321.adaptOccasionsApplicable	227b8297b1103177	ebb11c29d6285d15	82e90beee421920f	the result does not say which occasions it is about: rach-ConfigAdapt is only in the function name
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-095	FiveGLean.TS38321.RaSet.availableDeviceFeatures	67ca9764e1469535	984cb58c9050cfbd	35af84adf9f1d137	(!s.eRedCap || c.eRedCap)
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-096	FiveGLean.TS38321.RaSet.availableDeviceFeatures	4be21ef121156ef4	984cb58c9050cfbd	35af84adf9f1d137	(!s.redCap || c.redCap)
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.1-097	FiveGLean.TS38321.RaSet.availableDeviceFeatures	9c1d32e6662c2914	984cb58c9050cfbd	35af84adf9f1d137	"by MO-SDT" has no counterpart: the input only says SDT
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-098	FiveGLean.TS38321.RaSet.availableSliceAndRep	9f487fba4a459476	d30c072a72fa28a5	1c4e06b5467e005b	(s.nsagList.isEmpty || s.nsagList.any (· ∈ c.nsagIds))
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-099	FiveGLean.TS38321.RaSet.availableSliceAndRep	09eef97529264b87	d30c072a72fa28a5	1c4e06b5467e005b	(!s.msg3Repetitions || c.msg3)
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-100	FiveGLean.TS38321.RaSet.availableSliceAndRep	8c665c0e9e95011e	d30c072a72fa28a5	1c4e06b5467e005b	(c.msg1.applicable &&
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-101	FiveGLean.TS38321.RaSet.features	88b1e1c57e211f60	cc1188739b29456d	12b129ef2cc23f5b	| none => []
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.1-103	FiveGLean.TS38321.selectByPriority	2279854748e966ef	87dd64cf59dde454	e023400ae5d5030f	featurePriorities and the restriction to applicable features are not in the declaration; it takes a list already ordered
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-104	FiveGLean.TS38321.selectByPriorityStep	e6d396129b216eb7	f898decdaa783b77	462ad3307a3c7c5b	| [s] => some s
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-105	FiveGLean.TS38321.selectByPriorityStep	a837b3990c0882cd	f898decdaa783b77	462ad3307a3c7c5b	| ident => if allRepSameCombination ident then highestRep ident else cont ident
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-109	FiveGLean.TS38321.siMsg1RepNum	0de0de453785a853	3d1f58f2aa7684e9	79fcca9cd2ca879b	if ok f.siRep8 8 then some 8
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-110	FiveGLean.TS38321.siMsg1RepNum	a68de1da579db0f9	3d1f58f2aa7684e9	79fcca9cd2ca879b	else if ok f.siRep4 4 then some 4
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-111	FiveGLean.TS38321.siMsg1RepNum	979a92623725ab53	3d1f58f2aa7684e9	79fcca9cd2ca879b	else if ok f.siRep2 2 then some 2
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-112	FiveGLean.TS38321.siMsg1RepNum	1604e9bc74b18ed3	3d1f58f2aa7684e9	79fcca9cd2ca879b	else none
