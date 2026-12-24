@@ -95,10 +95,11 @@ def timerOctet (b : Option Bytes) : Option UInt8 :=
 /-- The PDU sessions (1 to 15) whose bit is set in a PSI bitmap. -/
 def psis (p : PsiBitmap) : List Nat := (List.range 16).filter fun i => 1 ≤ i && p.get i
 
-/-- The TAIs of a 5GS tracking area identity list IE as octets (6 octets each). -/
+/-- The TAIs the UE stores from a 5GS tracking area identity list IE, as octets (6 octets
+each): at most the first 16. -/
 def taisOf (b : Option Bytes) : List Bytes :=
   match b with
-  | some x => ((TaiList.decode x).map fun l => l.tais.map Tai.encode).getD []
+  | some x => ((TaiList.received x).map fun l => l.map Tai.encode).getD []
   | none => []
 
 /-! ## The SERVICE ACCEPT -/

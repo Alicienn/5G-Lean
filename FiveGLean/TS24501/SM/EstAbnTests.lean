@@ -186,6 +186,21 @@ def s69two : Store :=
 def s69n : Store := e0.onReject 1 ⟨69⟩ { rj with snssai := none } dir0 (some (.ticks 30))
 #guard s69n.blocked { net := plmn1, snssai := none }
 #guard !s69n.blocked { net := plmn1, snssai := none, emergency := true }
+-- T3584 does not forbid an establishment request for emergency services.
+#guard !s67.blocked { net := plmn1, dnn := some 10, snssai := some 20, emergency := true }
+-- Without S-NSSAI, T3584 is started for an emergency request with that DNN, and it forbids the
+-- modification request.
+def s67d : Store :=
+  e0.onReject 1 ⟨67⟩ { rj with snssai := none, emergency := true } dir0 (some (.ticks 30))
+#guard s67d.blocked { net := plmn1, dnn := some 10, modification := true, emergency := true }
+#guard !s67d.blocked { net := plmn1, dnn := some 10, emergency := true }
+-- #27: the timer is for the DNN, whatever the S-NSSAI.
+def s27 : Store := e0.onReject 1 ⟨27⟩ rj dir0 (some (.ticks 30))
+#guard s27.blocked { net := plmn1, dnn := some 10, snssai := some 21 }
+#guard s27.blocked { net := plmn1, dnn := some 10 }
+#guard !s27.blocked { net := plmn1, dnn := some 11, snssai := some 20 }
+#guard !s27.blocked { net := .plmn 2, dnn := some 10, snssai := some 21 }
+#guard (s27.onReject 1 ⟨27⟩ { rj with snssai := some 21 } dir0 (some .zero)) = []
 -- A modification exception of clause 6.4.2.1 is not blocked.
 #guard !s69.blocked { net := plmn1, snssai := some 20, modification := true, exception := true }
 -- Zero value: not blocked. Deactivated: blocked until the USIM is removed.

@@ -114,6 +114,9 @@ def sCp : SvcUe := { ongoing := some cpData, sent := some (Request.requestOf cpD
 #guard Accept.acceptActions {} { sUe with startCtx := { t3448Running := true } } [] == []
 -- forbidden TAIs (one TAI, a list of one element each): 2 x 3 octets with the same PLMN
 #guard Accept.taisOf none == []
+-- two partial lists of 15 and 4 TAIs: only the first 16 TAIs are stored
+#guard (Accept.taisOf (some (FiveGLean.TS24501.IE.Mm1.TaiList.mk [.consecutive ⟨0, 0, 1, 0, 1, 15⟩ 1 15,
+  .consecutive ⟨0, 0, 1, 0, 1, 15⟩ 100 4]).encode)).length == 16
 -- registration after the accept (the UE's choice), for the cases a, b and e of a SERVICE REQUEST
 def reqA : Req := { kind := .a }
 def sUeA : SvcUe := { ongoing := some reqA, sent := some (Request.requestOf reqA) }
