@@ -809,7 +809,6 @@ theorem afterFailureCore_twoStep_backoff (cfg : RaConfig) (s : RaState)
     cases s.onSpCell <;> cases s.init.uplinkWithoutPusch <;> simp
   simp [afterFailureCore, ht, h1, hc, h2]
 
-@[req "REQ-38321-5.1.5-046" "REQ-38321-5.1.5-054"]
 def afterFailure (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   afterFailureCore (cfg.forSet (switchSets cfg s).v.setId) (switchSets cfg s) useBackoff
 
@@ -1489,6 +1488,7 @@ def onFacts (cfg : RaConfig) (s : RaState) (f : RaSelFacts) : RaStep :=
   else (s1, [], [])
 
 /-- The handler of the Random Access entity. -/
+@[req "REQ-38321-5.1.5-046" "REQ-38321-5.1.5-054"]
 def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
     TEvent RaInput RaTimer → RaStep
   | .input (.initiate trig sp init f occ) =>
