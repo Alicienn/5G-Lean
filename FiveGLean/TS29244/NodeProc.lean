@@ -661,7 +661,8 @@ Responses are never throttled. Non-priority requests are ordered from lowest
 priority to highest priority and throttled before priority (eMPS/emergency)
 requests; priority requests are exempted unless the requested reduction cannot
 be satisfied without throttling them. -/
-@[req "REQ-29244-6.2.4.2-004" "REQ-29244-6.2.4.4.1-002" "REQ-29244-6.2.4.4.1-005"]
+@[req "REQ-29244-6.2.4.2-004" "REQ-29244-6.2.4.4.1-002" "REQ-29244-6.2.4.4.1-005"
+  "REQ-29244-6.2.4.5.1-001"]
 def throttleBatch (cfg : NodeConfig) (reductionMetric : Nat)
     (msgs : List CandidateMessage) : List (CandidateMessage × ThrottleAction) :=
   let reqs := msgs.filter (·.isRequest)
@@ -692,7 +693,6 @@ def throttleTowards (cfg : NodeConfig) (table : List (OciTargetKey × StoredOci)
 
 /-- Priority (eMPS/emergency) requests are never throttled while the requested
 drop target can be satisfied by non-priority requests alone. -/
-@[req "REQ-29244-6.2.4.5.1-001"]
 theorem throttleBatch_priority_exempt_when_room (cfg : NodeConfig) (reductionMetric : Nat)
     (msgs : List CandidateMessage) (m : CandidateMessage) (act : ThrottleAction)
     (hprio : m.isPriorityTraffic = true)

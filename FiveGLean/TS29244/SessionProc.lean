@@ -667,7 +667,6 @@ theorem buildCpAssocSetupReq_retention (s : SessionProcState)
     (buildCpAssocSetupReq s ri).1.retentionInfo = ri := rfl
 
 /-- The UP Function Features IE indicates the features the UP function supports. -/
-@[req "REQ-29244-7.4.4.1.1-004"]
 def advertisedUpFeatures (s : SessionProcState) : SessFeatures := s.features
 
 /-- The optional content of a UP initiated Association Setup Request: features, UE IP
@@ -700,6 +699,7 @@ def buildUpAssocSetupReq (s : SessionProcState) (targetCp : NodeId) :
         recoveryTimestamp := s.recoveryTimestamp }, s')
 
 /-- UP-initiated Association Setup Request carries UP features, UE IP pools, and NF Instance ID. -/
+@[req "REQ-29244-7.4.4.1.1-004"]
 theorem buildUpAssocSetupReq_features_pools_nf (s : SessionProcState) (targetCp : NodeId)
     (req : AssocSetupReqMsg) (s' : SessionProcState)
     (h : buildUpAssocSetupReq s targetCp = some (req, s')) :
@@ -2097,7 +2097,7 @@ structure BundledMsgEntry where
   header : Header
   /-- Target peer IP address (F-SEID IP for session messages). -/
   peerIp : EntityAddr
-  /-- Opaque encoded message payload. -/
+  /-- Encoded information elements of the message. -/
   payload : List UInt8
   deriving DecidableEq, Repr
 
@@ -2128,7 +2128,8 @@ functions support bundling and the messages may share a packet. -/
 def buildBundledPacket (s : SessionProcState) (peer : NodeId) (msgs : List BundledMsgEntry) :
     Option (List UInt8) :=
   if canBundleMessages (bundlingEnabledForPeer s peer) msgs then
-    some (encodeBundle (msgs.map (·.payload)))
+    some (encodeBundle
+      ((setFollowOn (msgs.map fun m => ⟨m.header, m.payload⟩)).map RawMessage.encode))
   else none
 
 /-- Process a bundled UDP/IP packet by applying the single-message handler
@@ -2351,8 +2352,9 @@ def upLocalRelease (s : SessionProcState) (cpPeer : NodeId) (sent : AssocUpdateR
 /-- `buildCpSessionModReq` rejects modification requests with duplicate Rule IDs. -/
 @[req "REQ-29244-6.3.3.2-006"]
 theorem buildCpSessionModReq_rejects_dup (s : SessionProcState) (cpSeid : Seid)
-    (ops : List RuleUpdateOp) (hdup : modOpsNoDuplicateRuleIds ops = false) :
-    buildCpSessionModReq s cpSeid ops true = none := by
+    (ops : List RuleUpdateOp) (completePdi : Bool) (queryUrrs : List RuleId)
+    (queryAllUrrs : Bool) (hdup : modOpsNoDuplicateRuleIds ops = false) :
+    buildCpSessionModReq s cpSeid ops completePdi queryUrrs queryAllUrrs = none := by
   simp [buildCpSessionModReq, hdup]
 
 /-- Under MPAS, when another association of the SMF set remains, UP Association Release keeps

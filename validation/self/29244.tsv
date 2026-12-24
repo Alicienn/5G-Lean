@@ -194,6 +194,9 @@ self	29244-6491cc0d-675095.k.f.c	REQ-29244-5.2.2.3.1-016	FiveGLean.TS29244.Urr.h
 self	29244-6491cc0d-7c511c.a.k.f.c	REQ-29244-5.34.2.4-002	FiveGLean.TS29244.Mbs.deactivate
 self	29244-6491cc0d-7c511c.a.k.f.c	REQ-29244-5.34.3.2-026	FiveGLean.TS29244.Mbs.changeGroup
 self	29244-6491cc0d-7c511c.a.k.f.c	REQ-29244-5.34.3.2-028	FiveGLean.TS29244.Mbs.forwardMbs
+self	29244-6491cc0d-86a612.a.k.f.c	REQ-29244-7.4.3.1-003	FiveGLean.TS29244.NodeMsg.handlePfdMgmtReq
+self	29244-6491cc0d-86a612.a.k.f.c	REQ-29244-7.4.3.2-002	FiveGLean.TS29244.NodeMsg.handlePfdMgmtReq
+self	29244-6491cc0d-86a612.a.k.f.c	REQ-29244-7.4.3.2-004	FiveGLean.TS29244.NodeMsg.handlePfdMgmtReq
 self	29244-6491cc0d-8bd51d.a.k.f.c	REQ-29244-5.38.3-013	FiveGLean.TS29244.MediaHandling.pduSetInfo
 self	29244-6491cc0d-8bd51d.a.k.f.c	REQ-29244-5.39.3.4-009	FiveGLean.TS29244.QosMonitoring.averagingWindow
 self	29244-6491cc0d-8bd51d.a.k.f.c	REQ-29244-5.39.3.4-011	FiveGLean.TS29244.QosMonitoring.averagingWindow
