@@ -9660,6 +9660,23 @@ does not say whether only the three together are excluded or any two of them.
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
 
+### AMB-2430101: case numbers of the ESM cause #66 refrain option
+
+- **TS / clause**: TS 24.301, clause 6.5.1.4.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-24301-6.5.1.4.3-074 applies the implementation option to "cases 1, 3.i, 3.ii,
+  4.iv, 4.v.a and 4.v.b". The list it refers to has no cases 4.iv, 4.v.a or 4.v.b: case 4 is
+  divided into i and ii.a to ii.e.
+- **Interpretation chosen**: cases 1, 3.i and 3.ii (stand-alone, without Back-off timer value IE
+  or with a nonzero or deactivated value), and for a request with the ATTACH REQUEST the protected
+  cases of 4.ii.
+- **Alternatives**: all cases of 4, or none of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24301.Pdn.mayRefrainAfter66`
+- **Status**: open
+- **Decided by**: author, 2026-12-24.
+
 ### AMB-38331-CFG-1: when the successful handover report is determined
 
 - **TS / clause**: TS 38.331, clause 5.3.5.3

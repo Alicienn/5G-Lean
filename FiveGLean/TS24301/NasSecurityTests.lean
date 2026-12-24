@@ -36,10 +36,18 @@ namespace FiveGLean.TS24301.NasProt
 #guard estimate 8 510 1 = 513
 #guard estimateShort 40 9 = 41
 #guard afterSending 4 true true = 4
-#guard (accept ⟨5⟩ 4 true).isNone
-#guard accept ⟨5⟩ 7 true = some ⟨8⟩
+#guard (accept ⟨some 5⟩ 5 true).isNone
+#guard accept ⟨some 5⟩ 7 true = some ⟨some 7⟩
+#guard accept ⟨none⟩ 0 true = some ⟨some 0⟩
+#guard mmeOnNasToken ⟨3, 0⟩ none = ⟨3, 0⟩
+#guard mappedCounters .handoverFromUtranGeran = ⟨0, 0⟩
+#guard (receiverInputs 510 (.full 1)).integrity = 513
 #guard onCloseToWrap 10 ⟨12, 0⟩ false false = .newAuthentication
 #guard onCloseToWrap 10 ⟨12, 0⟩ true false = .continueContext
+#guard nextInContext true ⟨65535, 255⟩ = some ⟨0, 0⟩
+#guard nextInContext false ⟨65535, 255⟩ = none
+#guard (onSendNearWrap .mme true false (some 1)).eksi = some 1
+#guard (onSendNearWrap .ue true true (some 1)).releaseSignalling = false
 #guard ueProcesses false false (.identityRequest true)
 #guard ueProcesses true false (.identityRequest true) = false
 #guard mmeProcesses false false false .serviceRequest = false

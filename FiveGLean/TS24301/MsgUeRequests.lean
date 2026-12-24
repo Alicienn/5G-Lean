@@ -25,6 +25,7 @@ structure Ue where
   attachWithImsi : Bool := false
   newPlmn : Bool := false
   hasLastTai : Bool := false
+  /-- The UE supports A/Gb mode or Iu mode. -/
   supportsGsm : Bool := false
   combined : Bool := false
   validLai : Bool := false
@@ -142,13 +143,25 @@ def attachVoice (u : Ue) : List UeIe :=
   ieIf (voiceDomainNeeded u) .voiceDomainPreference ++ ieIf u.lowPriority .deviceProperties ++
   ieIf u.identityIsGuti .oldGutiType
 
+/-- The UE may ask for a particular T3412 value when it includes the T3324 value IE. -/
+@[req "REQ-24301-8.2.4.19-001"]
+def attachMayIncludeT3412Extended (u : Ue) : Bool := u.includesT3324
+
+/-- A UE supporting WUS assistance may request it unless it attaches for emergency bearer
+services. -/
+@[req "REQ-24301-8.2.4.26-001"]
+def attachMayIncludeWus (u : Ue) : Bool := u.supportsWus && !u.emergencyAttach
+
+/-- A MUSIM UE may request an IMSI offset when it needs to indicate one. -/
+@[req "REQ-24301-8.2.4.28-001"]
+def attachMayIncludeImsiOffset (u : Ue) : Bool := u.musim && u.needsImsiOffset
+
 @[req "REQ-24301-8.2.4.16-001",
   req "REQ-24301-8.2.4.17-001",
-  req "REQ-24301-8.2.4.19-001",
   req "REQ-24301-8.2.4.21-001"]
 def attachTimers (u : Ue) : List UeIe :=
   ieIf u.extendedPeriodicTimer .msNetworkFeatureSupport ++
-  ieIf (u.combined && u.validTmsi) .nriContainer ++ ieIf u.includesT3324 .t3412Extended ++
+  ieIf (u.combined && u.validTmsi) .nriContainer ++ ieIf (attachMayIncludeT3412Extended u) .t3412Extended ++
   ieIf (u.dualConnectivityNr || u.n1Mode) .additionalSecurityCapability
 
 @[req "REQ-24301-8.2.4.22-001",
@@ -161,12 +174,10 @@ def attachInterworking (u : Ue) : List UeIe :=
   ieIf (u.n1Mode && u.needsN1CiotBehaviour) .n1UeNetworkCapability ++
   ieIf (u.wbS1 && u.supportsRacs && u.applicableCapabilityId) .radioCapabilityIdAvailability
 
-@[req "REQ-24301-8.2.4.26-001",
-  req "REQ-24301-8.2.4.28-001",
-  req "REQ-24301-8.2.4.29-001"]
+@[req "REQ-24301-8.2.4.29-001"]
 def attachPagingExtras (u : Ue) : List UeIe :=
-  ieIf (u.supportsWus && !u.emergencyAttach) .requestedWus ++
-  ieIf (u.musim && u.needsImsiOffset) .requestedImsiOffset ++
+  ieIf (attachMayIncludeWus u) .requestedWus ++
+  ieIf (attachMayIncludeImsiOffset u) .requestedImsiOffset ++
   ieIf (u.disasterRoaming && u.needsPlmnWithDisaster) .disasterPlmn
 
 /-! ## TRACKING AREA UPDATE REQUEST (8.2.29) -/
@@ -232,24 +243,35 @@ def tauVoice (u : Ue) : List UeIe :=
   ieIf (voiceDomainNeeded u) .voiceDomainPreference ++ ieIf u.lowPriority .deviceProperties ++
   ieIf u.extendedPeriodicTimer .msNetworkFeatureSupport
 
+/-- The UE may ask for a particular T3412 value when it includes the T3324 value IE. -/
+@[req "REQ-24301-8.2.29.25-001"]
+def tauRequestMayIncludeT3412 (u : Ue) : Bool := u.includesT3324
+
+/-- In WB-S1 mode a UE supporting RACS may tell that it holds an applicable capability
+identity. -/
+@[req "REQ-24301-8.2.29.31-001"]
+def tauRequestMayIncludeCapabilityId (u : Ue) : Bool :=
+  u.wbS1 && u.supportsRacs && u.applicableCapabilityId
+
+/-- A MUSIM UE may request an IMSI offset when it needs to indicate one. -/
+@[req "REQ-24301-8.2.29.34-001"]
+def tauRequestMayIncludeImsiOffset (u : Ue) : Bool := u.musim && u.needsImsiOffset
+
 @[req "REQ-24301-8.2.29.23-001",
-  req "REQ-24301-8.2.29.25-001",
   req "REQ-24301-8.2.29.27-001",
   req "REQ-24301-8.2.29.28-001"]
 def tauTimers (u : Ue) : List UeIe :=
-  ieIf u.validTmsi .nriContainer ++ ieIf u.includesT3324 .t3412Extended ++
+  ieIf u.validTmsi .nriContainer ++ ieIf (tauRequestMayIncludeT3412 u) .t3412Extended ++
   ieIf (u.dualConnectivityNr || u.n1Mode) .additionalSecurityCapability ++
   ieIf u.providesInterworkingStatus .ueStatus
 
 @[req "REQ-24301-8.2.29.29-001",
-  req "REQ-24301-8.2.29.30-001",
-  req "REQ-24301-8.2.29.31-001",
-  req "REQ-24301-8.2.29.34-001"]
+  req "REQ-24301-8.2.29.30-001"]
 def tauInterworking (u : Ue) (t : Tau) : List UeIe :=
   ieIf (u.cipheredAssistance && u.needsCipheringKeys) .additionalInformationRequested ++
   ieIf (u.n1Mode && u.needsN1CiotBehaviour && !t.periodic) .n1UeNetworkCapability ++
-  ieIf (u.wbS1 && u.supportsRacs && u.applicableCapabilityId) .radioCapabilityIdAvailability ++
-  ieIf (u.musim && u.needsImsiOffset) .requestedImsiOffset
+  ieIf (tauRequestMayIncludeCapabilityId u) .radioCapabilityIdAvailability ++
+  ieIf (tauRequestMayIncludeImsiOffset u) .requestedImsiOffset
 
 @[req "REQ-24301-8.2.29.35-001",
   req "REQ-24301-8.2.29.36-001",
@@ -298,8 +320,12 @@ def extendedServiceRelease (u : Ue) (s : Service) : List ServiceIe :=
   ieIf (u.musim && (s.releaseRequested || s.rejectsPaging)) .requestType ++
   ieIf ((s.releaseRequested || s.rejectsPaging) && s.restrictPaging) .pagingRestriction
 
+/-- A UE in EMM-IDLE mode with SMS messages pending includes the NAS message container. -/
+@[req "REQ-24301-8.2.33.3-001"]
+def nasContainerIe (emmIdle pendingSms : Bool) : List ServiceIe :=
+  ieIf (emmIdle && pendingSms) .nasContainer
+
 @[req "REQ-24301-8.2.33.2-001",
-  req "REQ-24301-8.2.33.3-001",
   req "REQ-24301-8.2.33.4-001",
   req "REQ-24301-8.2.33.5-001"]
 def controlPlaneBasics (u : Ue) (s : Service) : List ServiceIe :=
