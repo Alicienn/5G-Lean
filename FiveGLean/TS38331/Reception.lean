@@ -616,7 +616,9 @@ def radioBearers (c : Ctx) (mk : Bool) (cfg : Rbc.Config) : Stage := fun d =>
   let r := Rbc.apply { c.rbc with masterKeyUpdate := mk } c.eutraSrbs cfg d.bearers
   ({ d with bearers := r.1 }, r.2.map .bearer)
 
-/-- The object, reporting configuration and quantity parts of a `measConfig`. -/
+/-- The object, reporting configuration and quantity parts of a `measConfig`
+(5.5.2.1), before the measurement identities. -/
+@[req "REQ-38331-5.5.2.1-002" "REQ-38331-5.5.2.1-003" "REQ-38331-5.5.2.1-004"]
 def measListsBeforeIds (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   let s1 := MeasCfg.removeObjects s ie.objectRemove
   let s2 := ie.objectAddMod.foldl (MeasCfg.addModObject c.delayKept) s1
