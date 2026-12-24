@@ -200,8 +200,9 @@ def usageInMessage (dualConnectivity configured conditionsMet : Bool) (message :
 /-- The AMF may report towards the SMF of the PDU Session the Secondary RAT Usage Data that the
 NG-RAN node sent to it: (SMF, data). -/
 @[req "REQ-23502-4.21-002"]
-def amfReportUsage (smf : Nat) (fromRan : RanMessage × Nat) : Nat × Nat :=
-  (smf, fromRan.2)
+def amfReportUsage (reports : Bool) (smf : Nat) (fromRan : RanMessage × Nat) :
+    Option (Nat × Nat) :=
+  if reports then some (smf, fromRan.2) else none
 
 /-- Nothing is reported unless the NG-RAN is configured to report. -/
 theorem no_report_unconfigured (d c : Bool) (n : Nat) : usageReport d false c n = none := by

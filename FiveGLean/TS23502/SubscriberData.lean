@@ -75,14 +75,17 @@ def serviceGapDelivery (capable registrationRequest : Bool)
     (max configured (max micoInterval edrxInterval + 1))
 
 /-- A changed Service Gap Time is provided to a UE that indicated the capability: the new value,
-with the way it reaches the UE. Nothing is provided when the value did not change or the UE does
-not have the capability. -/
+with the way it reaches the UE. Without a Registration Request, the AMF may initiate the UE
+Configuration Update (`initiates`); otherwise the value stays pending. Nothing is provided when the
+value did not change or the UE does not have the capability. -/
 @[req "REQ-23502-4.5.1-002"]
-def serviceGapProvide (oldValue newValue : Nat) (capable registrationRequest : Bool)
+def serviceGapProvide (oldValue newValue : Nat) (capable registrationRequest initiates : Bool)
     (waited configured micoInterval edrxInterval : Nat) : Option (ServiceGapDelivery × Nat) :=
   if capable && newValue != oldValue then
-    some (serviceGapDelivery capable registrationRequest waited configured micoInterval
-      edrxInterval, newValue)
+    let delivery := serviceGapDelivery capable registrationRequest waited configured micoInterval
+      edrxInterval
+    some (if delivery == .byConfigurationUpdate && !initiates then .pending else delivery,
+      newValue)
   else none
 
 /-- AMF storage of one deregistered UE and its UDM relationship. -/

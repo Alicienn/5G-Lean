@@ -55,7 +55,8 @@ private def reg : List NfProfile :=
 #guard upfSelectionSteps true true == [.nrfProvisioning, .n4NodeLevel, .selectUpf]
 #guard (applyPfd [⟨1, [1]⟩] .partialUpdate ⟨1, [1, 2]⟩) == [⟨1, [1, 2]⟩]
 #guard distributionDelay 30 (some 10) == 10
-#guard amfReportUsage 3 (.ranUsageDataReport, 9) == (3, 9)
+#guard amfReportUsage true 3 (.ranUsageDataReport, 9) == some (3, 9)
+#guard amfReportUsage false 3 (.ranUsageDataReport, 9) == none
 #guard usageReport true true true 4 == some (.ranUsageDataReport, 4)
 #guard usageReport true false true 4 == none
 #guard managePfds [⟨1, [1]⟩, ⟨2, [2]⟩] (.applications [⟨1, [9]⟩]) == [⟨2, [2]⟩, ⟨1, [9]⟩]

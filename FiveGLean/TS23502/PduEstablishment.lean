@@ -1166,12 +1166,13 @@ def pduEstUdmUnsubscribe (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEs
     sdmSubscriptions := udm.sdmSubscriptions.filter (fun k => k != key)
     udrSubscriptions := udm.udrSubscriptions.filter (fun k => k != key) }
 
-/-- The UDM may unsubscribe at the UDR from the modification notifications for the session
-management subscription data of the SUPI, DNN and S-NSSAI of the HPLMN. -/
+/-- Once the SMF has unsubscribed, the UDM may unsubscribe at the UDR from the modification
+notifications for the session management subscription data of the SUPI, DNN and S-NSSAI of the
+HPLMN. -/
 @[req "REQ-23502-4.3.2.2.1-126"]
-def pduEstUdmMayUnsubscribeUdr (unsubscribes : Bool) (udm : PduEstUdmState) (supi : PduEstSupi)
-    (dnn : PduEstDnn) (hplmnSNssai : PduEstSNssai) : PduEstUdmState :=
-  if unsubscribes then
+def pduEstUdmMayUnsubscribeUdr (smfUnsubscribed unsubscribes : Bool) (udm : PduEstUdmState)
+    (supi : PduEstSupi) (dnn : PduEstDnn) (hplmnSNssai : PduEstSNssai) : PduEstUdmState :=
+  if smfUnsubscribed && unsubscribes then
     { udm with
       udrSubscriptions := udm.udrSubscriptions.filter (fun k => k != (supi, dnn, hplmnSNssai)) }
   else udm
@@ -1742,13 +1743,15 @@ structure PduEstRanTuning where
   deriving DecidableEq, Repr
 
 /-- The AMF may derive an updated tuning from the SMF derived tunings that are stored for the
-activated PDU Sessions, and provides it to the (R)AN. Nothing is sent when none is stored. -/
+activated PDU Sessions, and provides it to the (R)AN. Nothing is sent when the AMF does not derive
+one or when none is stored. -/
 @[req "REQ-23502-4.3.2.2.1-107"]
-def pduEstAmfProvideTuning (ranNode : String) (stored : List (PduEstPduId × String))
-    (activated : List PduEstPduId) (derive : List String → String) : Option PduEstRanTuning :=
+def pduEstAmfProvideTuning (derives : Bool) (ranNode : String)
+    (stored : List (PduEstPduId × String)) (activated : List PduEstPduId)
+    (derive : List String → String) : Option PduEstRanTuning :=
   let relevant := (stored.filter (fun p => activated.contains p.1)).map (·.2)
-  if relevant.isEmpty then none
-  else some { ranNode := ranNode, tuning := derive relevant }
+  if derives && !relevant.isEmpty then some { ranNode := ranNode, tuning := derive relevant }
+  else none
 
 /-! ## SMF context, validation, selection and cleanup (clause 4.3.2.2.1) -/
 
