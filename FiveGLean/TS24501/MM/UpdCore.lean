@@ -317,8 +317,6 @@ def send (cfg : Config) (u : UeMm) (r : UpdUe) (q : Req) :
 
 /-- Abort and re-initiate immediately with the 5GS update status set to 5U2
 NOT UPDATED (cases e1, f, i, j). -/
-@[req "REQ-24501-5.5.1.3.7-029" "REQ-24501-5.5.1.3.7-031" "REQ-24501-5.5.1.3.7-035"
-  "REQ-24501-5.5.1.3.7-037"]
 def resend (cfg : Config) (u : UeMm) (r : UpdUe) (q : Req) :
     (UeMm × UpdUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let x := send cfg (setStatus cfg u .notUpdated) r q
@@ -385,7 +383,9 @@ def progressCauses : List Nat := [11, 12, 13, 15, 36, 62, 74, 75, 78]
   "REQ-24501-5.5.1.3.7-017" "REQ-24501-5.5.1.3.7-018" "REQ-24501-5.5.1.3.7-019"
   "REQ-24501-5.5.1.3.7-026" "REQ-24501-5.5.1.3.7-027" "REQ-24501-5.5.1.3.7-028"
   "REQ-24501-5.5.1.3.7-030" "REQ-24501-5.5.1.3.7-032" "REQ-24501-5.5.1.3.7-033"
-  "REQ-24501-5.5.1.3.7-034" "REQ-24501-5.5.1.3.7-036" "REQ-24501-5.5.1.3.7-056"]
+  "REQ-24501-5.5.1.3.7-034" "REQ-24501-5.5.1.3.7-036" "REQ-24501-5.5.1.3.7-056"
+  "REQ-24501-5.5.1.3.7-029" "REQ-24501-5.5.1.3.7-031"
+  "REQ-24501-5.5.1.3.7-035" "REQ-24501-5.5.1.3.7-037"]
 def ueHandle (cfg : Config) (_ : TCtx UeTimer) (s : UeMm × UpdUe) :
     TEvent (Dl ⊕ UeIn) UeTimer → (UeMm × UpdUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut)
   | .input (.inr (.update q c)) =>
