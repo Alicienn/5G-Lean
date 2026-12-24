@@ -20,15 +20,29 @@ open FiveGLean.Spec
 /-! ## Simultaneous update lists -/
 
 /-- Two lists of serving cell indexes share no cell. -/
-@[req "REQ-38331-6.3.2-038" "REQ-38331-6.3.2-040"]
 def disjoint (a b : List Nat) : Bool := a.all fun c => !b.contains c
 
 /-- All the lists of a set are pairwise disjoint: different lists contain no
 serving cell in common. -/
-@[req "REQ-38331-6.3.2-042"]
 def pairwiseDisjoint : List (List Nat) → Bool
   | [] => true
   | l :: rest => rest.all (disjoint l) && pairwiseDisjoint rest
+
+/-- `simultaneousSpatial-UpdatedList1` and `-List2` share no serving cell. -/
+@[req "REQ-38331-6.3.2-038"]
+def spatialUpdatedListsValid (spatialUpdatedList1 spatialUpdatedList2 : List Nat) : Bool :=
+  disjoint spatialUpdatedList1 spatialUpdatedList2
+
+/-- `simultaneousTCI-UpdateList1` and `-List2` share no serving cell. -/
+@[req "REQ-38331-6.3.2-040"]
+def tciUpdateListsValid (tciUpdateList1 tciUpdateList2 : List Nat) : Bool :=
+  disjoint tciUpdateList1 tciUpdateList2
+
+/-- The four `simultaneousU-TCI-UpdateList`s share no serving cell. -/
+@[req "REQ-38331-6.3.2-042"]
+def uTciUpdateListsValid (uTciUpdateList1 uTciUpdateList2 uTciUpdateList3
+    uTciUpdateList4 : List Nat) : Bool :=
+  pairwiseDisjoint [uTciUpdateList1, uTciUpdateList2, uTciUpdateList3, uTciUpdateList4]
 
 theorem disjoint_spec (a b : List Nat) (h : disjoint a b = true) : ∀ c ∈ a, c ∉ b := by
   intro c hc
@@ -63,9 +77,13 @@ def samePoolCount (cells : List Cell) (list : List Nat) : Bool :=
 #guard samePoolCount [⟨1, [[0], [1]]⟩, ⟨2, [[1]]⟩] [1, 2]
 #guard !samePoolCount [⟨1, [[0]]⟩, ⟨2, [[0, 1]]⟩] [1, 2]
 
-/-- The state list matches `servCellIndexList` in size. -/
-@[req "REQ-38331-6.3.2-051"]
 def sameSize {α β : Type} (a : List α) (b : List β) : Bool := a.length == b.length
+
+/-- `IntraBandCC-Combination` has the size of `servCellIndexList`. -/
+@[req "REQ-38331-6.3.2-051"]
+def intraBandCcCombinationValid {α β : Type} (intraBandCcCombination : List α)
+    (servCellIndexList : List β) : Bool :=
+  sameSize intraBandCcCombination servCellIndexList
 
 /-! ## Uplink transmit switching and autonomous gaps -/
 

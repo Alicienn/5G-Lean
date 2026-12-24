@@ -50,13 +50,41 @@ def SmtcChoice (supported : Nat) (listed chosen : List Nat) : Prop :=
 theorem first_smtcs_are_a_choice (n : Nat) (l : List Nat) : SmtcChoice n l (l.take n) :=
   ⟨List.length_take_le _ _, fun _ h => List.mem_of_mem_take h⟩
 
-/-- The extension lists of SIB3, SIB4 and SIB5 have one entry per entry of
-their base list, in the same order. -/
-@[req "REQ-38331-6.3.1-004" "REQ-38331-6.3.1-008" "REQ-38331-6.3.1-009"
-  "REQ-38331-6.3.1-014"]
 def extensionLists {α β : Type} (base : List α) (extensions : List (Option (List β))) :
     Option (List (List (α × Option β))) :=
   extensions.mapM (ListRules.paired base)
+
+/-- `intraFreqNeighCellList-v1610` has one entry per entry of
+`intraFreqNeighCellList`, in the same order. -/
+@[req "REQ-38331-6.3.1-004"]
+def intraFreqNeighCellLists {α β : Type} (intraFreqNeighCellList : List α)
+    (intraFreqNeighCellListV1610 : Option (List β)) :
+    Option (List (List (α × Option β))) :=
+  extensionLists intraFreqNeighCellList [intraFreqNeighCellListV1610]
+
+/-- Every extension of `interFreqCarrierFreqList` (`-v1610` to `-v1900`) has
+one entry per entry of the list, in the same order. -/
+@[req "REQ-38331-6.3.1-008"]
+def interFreqCarrierFreqLists {α β : Type} (interFreqCarrierFreqList : List α)
+    (interFreqCarrierFreqListExtensions : List (Option (List β))) :
+    Option (List (List (α × Option β))) :=
+  extensionLists interFreqCarrierFreqList interFreqCarrierFreqListExtensions
+
+/-- `interFreqNeighCellList-v1610` has one entry per entry of
+`interFreqNeighCellList`, in the same order. -/
+@[req "REQ-38331-6.3.1-009"]
+def interFreqNeighCellLists {α β : Type} (interFreqNeighCellList : List α)
+    (interFreqNeighCellListV1610 : Option (List β)) :
+    Option (List (List (α × Option β))) :=
+  extensionLists interFreqNeighCellList [interFreqNeighCellListV1610]
+
+/-- Every extension of `carrierFreqListEUTRA` (`-v1610`, `-v1700`, `-v1800`)
+has one entry per entry of the list, in the same order. -/
+@[req "REQ-38331-6.3.1-014"]
+def carrierFreqListsEutra {α β : Type} (carrierFreqListEUTRA : List α)
+    (carrierFreqListEUTRAExtensions : List (Option (List β))) :
+    Option (List (List (α × Option β))) :=
+  extensionLists carrierFreqListEUTRA carrierFreqListEUTRAExtensions
 
 /-- A two antenna XR UE only reselects among the listed NR frequencies. -/
 @[req "REQ-38331-6.3.1-005"]
@@ -124,16 +152,25 @@ theorem excluded_fields_do_not_notify (c : SiContent) (t m p : Nat) :
 
 /-! ## Segmented containers, SNPNs, repetitions -/
 
-/-- When the SIB is broadcast, its segment is small enough for the SIB message
-to stay within the 2976 bits of the largest NR SI. -/
+/-- The SIBs that carry a segment in a container. -/
+inductive SegmentedSib where
+  | sib12
+  | sib17
+  | sib17bis
+  | sib23
+  deriving Repr, DecidableEq
+
+/-- When SIB12, SIB17, SIB17bis or SIB23 is broadcast, its segment is small
+enough for the message to stay within the 2976 bits of the largest NR SI. -/
 @[req "REQ-38331-6.3.1-020" "REQ-38331-6.3.1-021" "REQ-38331-6.3.1-022"
   "REQ-38331-6.3.1-028"]
-def segmentFits (broadcast : Bool) (overhead segment : Nat) : Bool :=
-  !broadcast || decide (overhead + segment ≤ 2976)
+def segmentFits (broadcast : SegmentedSib → Bool) (sib : SegmentedSib)
+    (overhead segment : Nat) : Bool :=
+  !broadcast sib || decide (overhead + segment ≤ 2976)
 
-#guard segmentFits true 100 2876
-#guard !segmentFits true 100 2877
-#guard segmentFits false 100 2877
+#guard segmentFits (fun _ => true) .sib12 100 2876
+#guard !segmentFits (fun _ => true) .sib17 100 2877
+#guard segmentFits (fun _ => false) .sib23 100 2877
 
 /-- With no SNPN named, all group IDs of the element belong to the single
 broadcast SNPN. -/
