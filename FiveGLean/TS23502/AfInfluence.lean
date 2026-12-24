@@ -695,11 +695,11 @@ structure AfSubscriptionKey where
   hplmnId : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- For a target "any UE", the V-SMF adds the HPLMN ID to the subscription Data Key. -/
+/-- For a target "any UE", the V-SMF may add the HPLMN ID to the subscription Data Key. -/
 @[req "REQ-23502-4.3.6.5.5-001"]
-def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe : Bool) (hplmnId : Nat) :
-    AfSubscriptionKey :=
-  if targetsAnyUe then { key with hplmnId := some hplmnId } else key
+def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe vsmfAddsIt : Bool)
+    (hplmnId : Nat) : AfSubscriptionKey :=
+  if targetsAnyUe && vsmfAddsIt then { key with hplmnId := some hplmnId } else key
 
 /-- Include requested HPLMN routing context in an AF influence request. -/
 @[req "REQ-23502-4.3.6.5.5-002"]

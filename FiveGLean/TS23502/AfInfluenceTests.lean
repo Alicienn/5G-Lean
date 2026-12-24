@@ -60,7 +60,8 @@ private def afSubscription : AfEventSubscription :=
 #guard (afEarlyReply true false { accepted := true }).accepted == false
 #guard afBufferingAfterReply true { accepted := true, bufferingNoLongerNeeded := true } == false
 #guard (afFollowUpRequest .npcfPolicyAuthorization .update (some 4) (some 5)).routingData == some 4
-#guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true 3 == ⟨1, 2, some 3⟩
+#guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true true 3 == ⟨1, 2, some 3⟩
+#guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true false 3 == ⟨1, 2, none⟩
 #guard afHnefHplmnParams none (some (1, 2)) == some (1, 2)
 
 #guard (afDeactivateUp { alwaysOn := true } .inactivity true false).reportInactivity == false
