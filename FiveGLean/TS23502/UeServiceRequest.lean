@@ -581,7 +581,6 @@ theorem restriction_deleted (a : AmfCtx) (m : SrMsg) (h : m.access = .threeGpp)
   simp [updateRestriction, h, h1, h2]
 
 /-- The back-off equals the remaining Service Gap timer when rejected for the Service Gap. -/
-@[req "REQ-23502-4.2.3.2-027"]
 theorem backoff_is_remaining (ue : UeCtx) (a : AmfCtx) (m : SrMsg)
     (h : amfDecide a m = some .serviceGap) :
     (serviceRequest ue a m).backoff = some a.serviceGapRemaining := by
