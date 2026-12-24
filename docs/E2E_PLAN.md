@@ -186,8 +186,8 @@ GUTI mapping of TS 23.003 2.10.2 (`FiveGLean/TS23003/Guti.lean`) and the procedu
 * **Bricks:** `TS38212.bchEncode`, `TS38211.Pbch` (mapping), `E2E.Pbch.transmit` and `receive`.
 * **Proved:** for every cell, block index, transport block, SFN and half frame bit, a noiseless
   receiver reads the block back and gets the MIB bits and the timing bits that were sent.
-* **Compared:** 9 whole blocks (PSS, SSS, PBCH, DM-RS) equal element by element to those built by
-  py3gpp 0.6.0 (`E2E/PbchVectors.lean`, checked at every build), and 60 blocks of the model
+* **Compared:** 9 whole blocks (PSS, SSS, PBCH, DM-RS) with the same length and checksum as those
+  built by py3gpp 0.6.0 (`E2E/PbchVectors.lean`, checked at every build), and 60 blocks of the model
   decoded by the srsRAN 4G receiver, which finds the block index from the reference signals,
   estimates an unknown flat channel and checks the CRC (`tools/interop/pbch_srsran_rx.c`, run on
   2026-12-24: 60 of 60; a corrupted copy of the blocks fails).
