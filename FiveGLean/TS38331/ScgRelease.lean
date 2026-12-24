@@ -53,6 +53,9 @@ inductive Action where
   | releaseScgConfiguration
   | forwardAppLayerRelease (id : Nat)
   | releaseAppLayer (id : Nat)
+  /-- The fields of the configuration in `VarAppLayerIdleConfig` and
+  `VarAppLayerPLMN-ListConfig`, if stored. -/
+  | releaseStoredAppLayerFields (id : Nat)
   | discardAppLayerReports (id : Nat)
   | notConfiguredForReports (id : Nat)
   | discardSrb5Reports
@@ -72,20 +75,23 @@ def releaseBearers (s : State) : State × List Action :=
   ({ s with scg := r2.1 },
     (if s.scg.hasMac then [.resetScgMac] else []) ++ (r1.2 ++ r2.2).map .group)
 
-/-- The application layer measurement configurations of the SCG. -/
+/-- For each application layer measurement configuration of the SCG: inform
+upper layers, release it, discard its pending reports and stop being configured
+to send them. -/
 @[req "REQ-38331-5.3.5.4-006" "REQ-38331-5.3.5.4-007" "REQ-38331-5.3.5.4-008"
   "REQ-38331-5.3.5.4-009"]
-def appLayerActions (id : Nat) : List Action :=
-  [.forwardAppLayerRelease id, .releaseAppLayer id, .discardAppLayerReports id,
-    .notConfiguredForReports id]
+def appLayerActions (s : State) : List Action :=
+  s.appLayerMeas.flatMap (fun id =>
+    [.forwardAppLayerRelease id, .releaseAppLayer id, .releaseStoredAppLayerFields id,
+      .discardAppLayerReports id, .notConfiguredForReports id])
 
 /-- Release the SCG configuration with its reports and SCG conditional
 entries. -/
 @[req "REQ-38331-5.3.5.4-005" "REQ-38331-5.3.5.4-010" "REQ-38331-5.3.5.4-011"]
 def releaseConfiguration (s : State) : State × List Action :=
   ({ s with scgConfigured := false, appLayerMeas := [], srb5Reports := 0, scgCondEntries := [],
-            scg := { s.scg with hasMac := false } },
-    [.releaseScgConfiguration] ++ s.appLayerMeas.flatMap appLayerActions ++
+            scg := { hasMac := false } },
+    [.releaseScgConfiguration] ++ appLayerActions s ++
       [.discardSrb5Reports, .removeScgConditionals])
 
 /-- The MCG conditional entries after an NR-DC release: entries without
@@ -95,47 +101,40 @@ def nrCondCleanup (l : List CondEntry) : List CondEntry :=
   (l.filter (fun e => e.subsequentCond || e.reconfigWithSync)).map
     (fun e => if e.subsequentCond then { e with scgCondition := false } else e)
 
-/-- The NR-DC case. -/
+/-- Only when the release was triggered by NR (NR-DC): the MCG conditional
+entries and the serving security cell set identity. -/
 @[req "REQ-38331-5.3.5.4-012" "REQ-38331-5.3.5.4-013" "REQ-38331-5.3.5.4-014"]
-def nrDcCleanup (s : State) : State :=
-  { s with mcgCondEntries := nrCondCleanup s.mcgCondEntries, servingSecurityCellSetId := none }
+def nrDcCleanup (t : Trigger) (s : State) : State :=
+  match t with
+  | .nr =>
+    { s with mcgCondEntries := nrCondCleanup s.mcgCondEntries, servingSecurityCellSetId := none }
+  | .eutra => s
 
-/-- The EN-DC case: CPC removal and the timers of the SpCell. -/
+/-- Only when the release was triggered by E-UTRA (EN-DC): CPC removal and the
+running timers of the SpCell are stopped. -/
 @[req "REQ-38331-5.3.5.4-015" "REQ-38331-5.3.5.4-016" "REQ-38331-5.3.5.4-017"
   "REQ-38331-5.3.5.4-018"]
-def enDcCleanup (s : State) : List Action :=
-  .cpcRemoval :: (if s.t310 then [.stopT310] else []) ++ (if s.t312 then [.stopT312] else [])
-    ++ (if s.t304 then [.stopT304] else [])
+def enDcCleanup (t : Trigger) (s : State) : State × List Action :=
+  match t with
+  | .nr => (s, [])
+  | .eutra =>
+    ({ s with t310 := false, t312 := false, t304 := false },
+      .cpcRemoval :: (if s.t310 then [.stopT310] else []) ++
+        (if s.t312 then [.stopT312] else []) ++ (if s.t304 then [.stopT304] else []))
 
 /-- SCG release (5.3.5.4). -/
 def releaseScg (t : Trigger) (s : State) : State × List Action :=
   let r1 := releaseBearers s
   let r2 := releaseConfiguration r1.1
-  match t with
-  | .nr => (nrDcCleanup r2.1, r1.2 ++ r2.2)
-  | .eutra => (r2.1, r1.2 ++ r2.2 ++ enDcCleanup s)
+  let r3 := enDcCleanup t (nrDcCleanup t r2.1)
+  (r3.1, r1.2 ++ r2.2 ++ r3.2)
 
 /-- After an SCG release no RLC bearer, BH channel, application layer
 measurement or SCG conditional entry remains. -/
 theorem releaseScg_empties (t : Trigger) (s : State) :
     (releaseScg t s).1.scg.bearers = [] ∧ (releaseScg t s).1.scg.bhChannels = [] ∧
     (releaseScg t s).1.appLayerMeas = [] ∧ (releaseScg t s).1.scgCondEntries = [] := by
-  have hb : (releaseBearers s).1.scg.bearers = [] := by
-    simp only [releaseBearers, CellGroup.releaseBhChannels, CellGroup.releaseRlcBearers,
-      List.filter_eq_nil_iff]
-    intro b hb
-    simp only [decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Decidable.not_not]
-    exact List.mem_map.mpr ⟨b, hb, rfl⟩
-  have hc : (releaseBearers s).1.scg.bhChannels = [] := by
-    simp only [releaseBearers, CellGroup.releaseBhChannels, List.filter_eq_nil_iff]
-    intro c hc
-    simp only [decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Decidable.not_not]
-    exact hc
-  cases t <;>
-    exact ⟨by simpa [releaseScg, releaseConfiguration, nrDcCleanup] using hb,
-      by simpa [releaseScg, releaseConfiguration, nrDcCleanup] using hc,
-      by simp [releaseScg, releaseConfiguration, nrDcCleanup],
-      by simp [releaseScg, releaseConfiguration, nrDcCleanup]⟩
+  cases t <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-! ## MR-DC release (5.3.5.10) -/
 
