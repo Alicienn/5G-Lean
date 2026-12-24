@@ -683,7 +683,6 @@ structure ModCeModeBChange where
 
 /-- AMF decision for CE mode B restriction changes (step 1f).
 Includes the extended NAS-SM timer indication only when CE mode B becomes unrestricted. -/
-@[req "REQ-23502-4.3.3.2-026" "REQ-23502-4.3.3.2-027"]
 def modAmfCeModeB (pduSessionId : Nat) (ce : ModCeModeBChange)
     (geoSatConfigured : Bool) (geoSatId : Option Nat) : Option ModAmfIndication :=
   let changed := ce.supportsCeModeB && (ce.previousRestricted != ce.currentRestricted) &&
@@ -701,6 +700,37 @@ def modAmfCeModeB (pduSessionId : Nat) (ce : ModCeModeBChange)
       extendedNasSmTimer := none
       geoSatelliteId := satField
     }
+  else none
+
+/-- The PDU session modification that the AMF triggers toward the SMF of a PDU Session because the
+NAS-SM timer changes with the use of CE mode B. -/
+structure ModAmfNasSmTimerUpdate where
+  pduSessionId : Nat
+  /-- Whether the extended NAS-SM indication is included. -/
+  includesExtendedTimerIndication : Bool
+  deriving DecidableEq, Repr
+
+/-- If the UE supports CE mode B, its use changes between restricted and unrestricted, and the AMF
+determines that the NAS-SM timer is to be updated, the AMF triggers a PDU session modification to
+the SMFs of the established PDU Sessions, and includes the extended NAS-SM indication only if the
+use of CE mode B is now unrestricted. -/
+@[req "REQ-23502-4.3.3.2-026"]
+def modAmfNasSmTimerTrigger (ce : ModCeModeBChange) (establishedSessions : List Nat) :
+    List ModAmfNasSmTimerUpdate :=
+  if ce.supportsCeModeB && (ce.previousRestricted != ce.currentRestricted) &&
+      ce.nasSmTimerUpdateNeeded then
+    establishedSessions.map fun id =>
+      { pduSessionId := id, includesExtendedTimerIndication := !ce.currentRestricted }
+  else []
+
+/-- If the AMF knows from its configuration that the UE is accessing over a gNB using GEO satellite
+backhaul, and the GEO Satellite ID needs to be updated to the SMF, the AMF may, based on
+configuration (`includes`), include the latest GEO Satellite ID. -/
+@[req "REQ-23502-4.3.3.2-027"]
+def modAmfGeoSatUpdate (pduSessionId : Nat) (geoBackhaul needsUpdate includes : Bool)
+    (latestGeoSatId : Nat) : Option ModAmfIndication :=
+  if geoBackhaul && needsUpdate && includes then
+    some { pduSessionId := pduSessionId, geoSatelliteId := some latestGeoSatId }
   else none
 
 /-! ## SMF step functions: step 1h/2, N4 (steps 2a/2b), N1/N2 (steps 3a/3b/3c) -/
@@ -876,7 +906,6 @@ def modSmfInstructDistinctN3 (trigger : ModTriggerKind) (tsnInterworking : Bool)
   else none
 
 /-- Extract N6 Traffic Parameter measurement flag and DL periodicity for N4. -/
-@[req "REQ-23502-4.3.3.2-035"]
 def modSmfN4N6Meas (pcc : ModPccRule) : Bool × Option Nat :=
   (pcc.n6TrafficMeasRequested, pcc.dlPeriodicity)
 
@@ -943,12 +972,11 @@ def modSmfInstructBurstSize (instructs : Bool) (qfi : Nat) : Option ModBurstMark
   if instructs then some { qfi := qfi, dataBurstSize := true } else none
 
 /-- Forward Protocol Description and On-path N6 Signalling Information to the UPF. -/
-@[req "REQ-23502-4.3.3.2-039"]
 def modSmfN4ProtocolAndN6Info (pcc : ModPccRule) : Option Nat × Option Nat :=
   (pcc.protocolDescDl, pcc.onPathN6Info)
 
 /-- Build an N4 rule for a PCC rule in step 2a. -/
-@[req "REQ-23502-4.3.3.2-033"]
+@[req "REQ-23502-4.3.3.2-039"]
 def modSmfBuildN4Rule (pcc : ModPccRule) (op : FlowOp)
     (enablePduSetMarking stopPduSetMarking : Bool)
     (enableEndOfBurst enableTimeToNext enableDataBurstSize : Bool)
@@ -971,9 +999,16 @@ def modSmfBuildN4Rule (pcc : ModPccRule) (op : FlowOp)
     distinctN3Tunnel := modSmfN4DistinctN3 pcc tsnDistinctN3 }
 
 /-- SMF builds the step-2a N4 Session Modification Request. -/
-@[req "REQ-23502-4.3.3.2-033"]
 def modSmfBuildN4Update (pduSessionId : Nat) (rules : List ModN4Rule) : ModN4Request :=
   { pduSessionId := pduSessionId, rules := rules }
+
+/-- The SMF may update (`updates`) the UPF with N4 Rules related to new or modified QoS Flows. -/
+@[req "REQ-23502-4.3.3.2-033"]
+def modSmfMayUpdateUpf (updates : Bool) (pduSessionId : Nat) (rules : List ModN4Rule) :
+    Option ModN4Request :=
+  if updates then
+    some (modSmfBuildN4Update pduSessionId (rules.filter (fun r => r.op != .delete)))
+  else none
 
 /-- UPF step function responding to an N4 Session Modification Request (step 2b). -/
 def modUpfStep (req : ModN4Request) (allocateRedundantCnTunnel : Bool)
@@ -1049,7 +1084,8 @@ def modSmfInstructRanDistinctN3 (trigger : ModTriggerKind) (tsnInterworking : Bo
   else none
 
 /-- Build N2 SM info from flow changes: profiles included for create/modify, omitted for delete. -/
-@[req "REQ-23502-4.3.3.2-046" "REQ-23502-4.3.3.2-047" "REQ-23502-4.3.3.2-066"]
+@[req "REQ-23502-4.3.3.2-046" "REQ-23502-4.3.3.2-047" "REQ-23502-4.3.3.2-059"
+  "REQ-23502-4.3.3.2-066"]
 def modSmfBuildN2Info (pduSessionId : Nat) (ambr : Nat) (chgs : List ModQosFlowChange)
     (dlPduSetSupport : Bool) (addCnTunnel : Option Nat)
     (ngRanFeat : Nat → Option ModRanFlowFeature)
@@ -2031,7 +2067,6 @@ theorem mod_pcf_updates_matching_non3gpp_rules (rules : List ModPccRule) (devId 
 
 /-- Check that a flow's NG-RAN feature request contains at most one of ECN L4S at NG-RAN,
 congestion information monitoring, or ECN L4S info for UPF (always true by construction). -/
-@[req "REQ-23502-4.3.3.2-059"]
 theorem mod_ran_flow_feature_at_most_one (f : ModN2FlowRequest) :
     let count :=
       (if f.ngRanFeature == some .ecnL4sAtNgRan then 1 else 0) +
@@ -2044,7 +2079,6 @@ theorem mod_ran_flow_feature_at_most_one (f : ModN2FlowRequest) :
 
 /-- (R)AN always notifies the SMF when a QoS flow's AN resources are released, regardless of
 whether notification control is configured. -/
-@[req "REQ-23502-4.3.3.2-025"]
 theorem mod_ran_reports_release_always (pduSessionId qfi : Nat) (uli : ModUserLocationInfo) :
     (modRanReleaseFlow pduSessionId qfi uli).pduSessionId = pduSessionId ∧
     (modRanReleaseFlow pduSessionId qfi uli).qfi = qfi := ⟨rfl, rfl⟩
