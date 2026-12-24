@@ -80,10 +80,10 @@ structure Response where
   ueAddress : Option Nat
   deriving DecidableEq, Repr
 
-/-- Uplink traffic of the session goes to the LNS through the tunnel. -/
+/-- Uplink traffic of the session is forwarded through its L2TP tunnel towards the LNS. -/
 @[req "REQ-29244-5.31.2-017"]
-def uplinkLns (st : State) (session : Nat) : Option Nat :=
-  (st.sessions.find? (·.1 == session)).map (·.2.lns)
+def uplinkTunnel (st : State) (session : Nat) : Option TunnelKey :=
+  (st.sessions.find? (·.1 == session)).map (·.2)
 
 /-- Deleting a PFCP session releases the L2TP session, and may release a tunnel
 with no other session. -/

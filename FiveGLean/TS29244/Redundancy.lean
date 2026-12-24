@@ -45,11 +45,13 @@ def addRedundantUl (p : UlPdr) (teid address : Nat) (ni : Option Nat) : UlPdr :=
 /-- Two remote endpoints in the FAR, the second possibly later. -/
 def addRedundantDl (f : Far) (t : FTeid) : Far := { f with redundant := some t }
 
-/-- The response returns the local F-TEID for redundant transmission only if it
-was requested. -/
+/-- When the request carried the Redundant Transmission Detection Parameters, the UPF assigns
+the local F-TEID for redundant transmission, if the PDR has none yet, and returns it. -/
 @[req "REQ-29244-5.24.2.2-007"]
-def responseFTeid (requested : Bool) (p : UlPdr) : Option FTeid :=
-  if requested then p.redundant else none
+def responseFTeid (requested : Bool) (assigned : FTeid) (p : UlPdr) : UlPdr × Option FTeid :=
+  if requested then
+    ({ p with redundant := some (p.redundant.getD assigned) }, some (p.redundant.getD assigned))
+  else (p, none)
 
 /-- Removal of the redundant tunnel: null length parameters and the flags cleared. -/
 @[req "REQ-29244-5.24.2.2-011" "REQ-29244-5.24.2.2-012"]
@@ -86,14 +88,17 @@ theorem replicate_same_sequence (f : Far) (n : Nat) : ∀ x ∈ replicate f n, x
       · cases h
     · cases h
 
-/-- Elimination of duplicate uplink packets by sequence number. -/
+/-- When the FAR asks for it with the EDRT flag, duplicate uplink packets are eliminated by
+their sequence number: one copy is forwarded. Returns the sequence numbers seen and whether the
+packet is forwarded. -/
 @[req "REQ-29244-5.24.2.4-002"]
-def eliminate (seen : List Nat) (sequence : Nat) : List Nat × Bool :=
-  if seen.contains sequence then (seen, false) else (sequence :: seen, true)
+def eliminate (f : Far) (seen : List Nat) (sequence : Nat) : List Nat × Bool :=
+  if !f.eliminate then (seen, true)
+  else if seen.contains sequence then (seen, false) else (sequence :: seen, true)
 
-theorem eliminate_once (seen : List Nat) (n : Nat) :
-    (eliminate (eliminate seen n).1 n).2 = false := by
-  by_cases h : n ∈ seen <;> simp [eliminate, h]
+theorem eliminate_once (f : Far) (h : f.eliminate = true) (seen : List Nat) (n : Nat) :
+    (eliminate f (eliminate f seen n).1 n).2 = false := by
+  by_cases hm : n ∈ seen <;> simp [eliminate, h, hm]
 
 /-- Usage reporting for redundant transmission follows the traffic usage rules. -/
 def countedOnce (copies : List Nat) : List Nat := copies.eraseDups
@@ -129,10 +134,31 @@ def mayRequest (qfqm : Bool) : Bool := qfqm
 
 /-- A valid control information: a delay is requested, thresholds come with event
 triggered reporting and a period with either kind (periodic reports, or failure detection). -/
-@[req "REQ-29244-5.24.4.2-002" "REQ-29244-5.24.4.2-003" "REQ-29244-5.24.4.2-004"]
 def Control.valid (c : Control) : Bool :=
   (c.requested.downlink || c.requested.uplink || c.requested.roundTrip) &&
     (!c.eventTriggered || c.thresholds.isSome) && (!(c.periodic || c.eventTriggered) || c.measurementPeriod.isSome)
+
+/-- The QoS Monitoring per QoS flow Control Information that the SMF sends: it asks for at least
+one delay, carries the Packet Delay Thresholds with event triggered reporting, and the
+Measurement Period with periodic or event triggered reporting. -/
+@[req "REQ-29244-5.24.4.2-002" "REQ-29244-5.24.4.2-003" "REQ-29244-5.24.4.2-004"]
+def Control.request (requested : Requested) (eventTriggered periodic : Bool)
+    (thresholds : Nat × Nat × Nat) (period minimumWait : Nat) : Option Control :=
+  if requested.downlink || requested.uplink || requested.roundTrip then
+    some { requested := requested, eventTriggered := eventTriggered, periodic := periodic
+           thresholds := if eventTriggered then some thresholds else none
+           measurementPeriod := if periodic || eventTriggered then some period else none
+           minimumWait := minimumWait }
+  else none
+
+theorem Control.request_valid (r : Requested) (e p : Bool) (t : Nat × Nat × Nat) (m w : Nat)
+    (c : Control) (h : Control.request r e p t m w = some c) : c.valid = true := by
+  unfold Control.request at h
+  split at h
+  · rename_i hr
+    cases h
+    cases e <;> cases p <;> simp_all [Control.valid]
+  · cases h
 
 /-- Packet delays measured. -/
 structure Delays where
@@ -175,15 +201,26 @@ def onMeasurement (f : Flow) (now : Nat) (d : Delays) : Flow × Option Report :=
 theorem onMeasurement_waits (f : Flow) (now : Nat) (d : Delays) (h : f.waited now = false) :
     onMeasurement f now d = (f, none) := by simp [onMeasurement, h]
 
-/-- Periodic reporting at each measurement period, with the latest delays or a
-failure when no result is available. -/
+/-- Where a QoS monitoring report goes. -/
+inductive ReportTo where
+  | smf
+  | localNefOrAf
+  deriving DecidableEq, Repr
+
+/-- Reporting each time the measurement period is over, counted from the last report or from the
+start of the monitoring: the latest delays with periodic reporting, or a measurement failure when
+no result is available; to the SMF, or to the local NEF or AF with direct reporting. -/
 @[req "REQ-29244-5.24.4.3-004" "REQ-29244-5.24.4.3-010" "REQ-29244-5.39.2-012"]
-def onPeriod (f : Flow) (now : Nat) (latest : Option Delays) : Flow × Option Report :=
-  if f.control.periodic || f.control.eventTriggered then
+def onPeriod (f : Flow) (direct : Bool) (started now : Nat) (latest : Option Delays) :
+    Flow × Option (ReportTo × Report) :=
+  if (f.control.periodic || f.control.eventTriggered) &&
+      f.control.measurementPeriod.any (fun p => decide (f.lastReport.getD started + p ≤ now)) then
+    let dest := if direct then ReportTo.localNefOrAf else ReportTo.smf
     match latest with
-    | some d => if f.control.periodic then ({ f with lastReport := some now }, some (.delays d))
-                else (f, none)
-    | none => ({ f with lastReport := some now }, some .failure)
+    | some d =>
+      if f.control.periodic then ({ f with lastReport := some now }, some (dest, .delays d))
+      else (f, none)
+    | none => ({ f with lastReport := some now }, some (dest, .failure))
   else (f, none)
 
 /-- A Session Report Request may carry one report per QoS flow, with the delay
@@ -257,16 +294,25 @@ def pathReportDue (lastSent : Option Nat) (wait now : Nat) (exceeded : Bool) : B
 def transportRequest (c : Control) : Control × Bool :=
   ({ c with requested := { c.requested with gtpuPath := true } }, true)
 
-/-- Each UPF on the path adds its delay to the accumulated N3/N9 delay result of
-uplink packets with RAN delay fields. -/
+/-- Each UPF on the path, when the SMF requested it, adds its delay to the accumulated N3/N9
+delay result of uplink packets with RAN delay fields. -/
 @[req "REQ-29244-5.24.5.3-005" "REQ-29244-5.24.5.3-008"]
-def accumulate (ranFields : Bool) (received own : Nat) : Nat :=
-  if ranFields then received + own else received
+def accumulate (requested ranFields : Bool) (received own : Nat) : Nat :=
+  if requested && ranFields then received + own else received
 
-/-- Several flows may be monitored; the PSA reports as for per flow monitoring,
-inserting no time stamps downlink. -/
+/-- What the PSA puts in the PDU Session Container of a downlink packet of a monitored QoS
+flow. -/
+structure DlMonitoringFields where
+  qmp : Bool
+  qfi : Nat
+  timeStamp : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The UP function inserts no time stamp into downlink packets when the monitoring is based on
+GTP-U path monitoring. -/
 @[req "REQ-29244-5.24.5.4-002"]
-def insertsTimestamp (gtpuPath : Bool) : Bool := !gtpuPath
+def downlinkFields (gtpuPath : Bool) (qfi now : Nat) : DlMonitoringFields :=
+  { qmp := true, qfi := qfi, timeStamp := if gtpuPath then none else some now }
 
 /-- The delay: accumulated transport delay plus the RAN delay. -/
 @[req "REQ-29244-5.24.5.4-003"]

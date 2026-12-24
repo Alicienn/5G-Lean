@@ -17,11 +17,29 @@ structure Packet where
   group : Nat
   deriving DecidableEq, Repr
 
-/-- IGMP has IP protocol number 2; MLD is ICMPv6 (next header 58) types 131 and
-143. -/
+/-- How an uplink PDR detects multicast signalling: an SDF filter on the IP protocol number, or
+a pre-defined PDR matching a protocol and, for MLD, ICMPv6 types. -/
+inductive Detection where
+  | flowDescription (protocol : Nat)
+  | predefined (v6 : Bool) (protocol : Nat) (icmpTypes : List Nat)
+  deriving DecidableEq, Repr
+
+/-- Whether a packet is detected. -/
+def Detection.covers (p : Packet) : Detection → Bool
+  | .flowDescription protocol => !p.v6 && p.protocol == protocol
+  | .predefined v6 protocol types =>
+    p.v6 == v6 && p.protocol == protocol && (types.isEmpty || types.contains p.icmpType)
+
+/-- The uplink signalling PDRs that the SMF provisions: for IGMP an SDF filter on IP protocol 2,
+or a pre-defined PDR matching the same; for MLD a pre-defined PDR matching IPv6 next header 58
+with ICMPv6 type 131 or 143. -/
 @[req "REQ-29244-5.25-004" "REQ-29244-5.25-005"]
-def isSignalling (p : Packet) : Bool :=
-  (!p.v6 && p.protocol == 2) || (p.v6 && p.protocol == 58 && (p.icmpType == 131 || p.icmpType == 143))
+def signallingPdrs (igmpPredefined : Bool) : List Detection :=
+  [if igmpPredefined then .predefined false 2 [] else .flowDescription 2,
+   .predefined true 58 [131, 143]]
+
+/-- Whether a packet is multicast signalling. -/
+def isSignalling (p : Packet) : Bool := (signallingPdrs false).any (·.covers p)
 
 /-- Which multicast groups a PDR matches: any when no addressing info. -/
 @[req "REQ-29244-5.25-006" "REQ-29244-5.25-008"]
