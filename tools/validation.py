@@ -9,7 +9,7 @@ Auditor:
   fetch                                  CI artifacts (links, requirements) of this commit
   new-auditor                            print a fresh neutral auditor id
   next --ts 24.501 --auditor aud-1a2b3c  show unreviewed links (sentence and declaration)
-  record --ts 24.501 --answers FILE      record one verdict per shown link
+  record --ts 24.501 --answers FILE      record one verdict per shown link, with its check code
   record-script --ts 38.212 --script tools/x.py --auditor aud-...
                                          record what an exhaustive comparison script confirms
 Counter-checker:
@@ -24,6 +24,8 @@ Everyone:
   migrate --ts 24.501                    carry verdicts recorded without parameter names over
   withdraw --ts 24.501 --reason "..." [--batch B] [--decl D] [--req ID]
                                          take verdicts back (never delete a row)
+  withdraw --ts 24.501 --reason "..." --counter-check [--batch B] [--checker aud-...]
+                                         take counter-check draws back
   recheck [--ts 24.501]                  list the sentences whose context older versions showed wrong
   authors [--check]                      list the verdicts given by the branch that wrote the code
   unseen [--ts 24.501] [--list]          audited links read without a condition that governs the sentence
@@ -53,12 +55,17 @@ import extract_reqs as ex  # noqa: E402
 
 REGISTRY = c.ROOT / "validation"
 E2E_PLAN = c.ROOT / "docs" / "E2E_PLAN.md"
+# A new batch holds at most BATCH links. The counter-check of such a batch reads SMALL_SAMPLE of
+# them, that of a larger or older batch SAMPLE: see "Size of the sample" in docs/VALIDATION.md.
+BATCH = 100
+SMALL_SAMPLE = 75
 SAMPLE = 120
 REJECTS = ("wrong", "hollow", "noreq")
 VERDICTS = ("ok",) + REJECTS
 FIELDS = {"batch": 4, "link": 9, "check": 5, "probe": 9, "skip": 4,
           "behaviour": 5, "scenario": 5, "waiver": 4, "script": 3, "rechecked": 2, "context": 2, "self": 4,
-          "withdrawn": 6, "chained": 2, "hidden": 2}
+          "withdrawn": 6, "chained": 2, "hidden": 2, "shown": 3,
+          "unchecked": 4}
 AUDITOR = re.compile(r"aud-[0-9a-f]{6,16}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 REQ_ID = re.compile(r"REQ-\d{5}(?:-\d+)*-[A-Za-z0-9.]+-\d{3,}")
@@ -155,6 +162,10 @@ def load_registry(root=None):
 CONTEXT_MARK = ".c"
 # Ends the id of a batch read with every governing line, not only the few before.
 FULL_MARK = ".f" + CONTEXT_MARK
+# Ends the id of a batch whose verdicts carried the check codes of the full display.
+SHOWN_MARK = ".k" + FULL_MARK
+# Characters of one display: tools that run commands for an agent cut outputs above 30000.
+BUDGET = 27000
 
 
 class Batch:
@@ -169,6 +180,8 @@ class Batch:
         self.probes = []   # (checker, key, hashes, verdict)
         self.skips = []    # key
         self.sealed = None  # number of rows counter-checked, when rows were carried over since
+        self.draw = 0  # number of counter-check draws taken back: the next one is `<batch>/<draw>`
+        self.coded = False  # its verdicts carried the check codes of the full display
 
     def digest(self, size=None):
         return digest("\t".join((*k, *h, v)) for k, h, v in self.rows[:size])
@@ -182,11 +195,22 @@ class Batch:
                 return size if all((k, v) in known for k, _, v in self.rows[size:]) else None
         return None
 
+    def size(self):
+        """The number of links of the batch, as sealed by its counter-check."""
+        return len({k for k, _, _ in self.rows[:self.sealed]})
+
+    def sample_size(self):
+        return SMALL_SAMPLE if self.coded and self.size() <= BATCH else SAMPLE
+
     def order(self):
         """The pairs judged ok, in the order the counter-check must read them."""
         seed = self.digest(self.sealed)
         pairs = {k for k, _, v in self.rows[:self.sealed] if v == "ok"}
         return sorted(pairs, key=lambda k: hashlib.sha256("\t".join((seed, *k)).encode()).hexdigest())
+
+    def tag(self, name):
+        """The batch field of the rows of the current counter-check draw."""
+        return f"{name}/{self.draw}" if self.draw else name
 
     def void(self):
         return any(v != "ok" for _, _, _, v in self.probes)
@@ -200,7 +224,7 @@ class Batch:
                for k, h, v in self.rows if k in skipped and v == "ok"):
             return False  # a skipped pair is current: it must be probed
         order = self.order()
-        need = min(SAMPLE, len(order) - len(skipped))
+        need = min(self.sample_size(), len(order) - len(skipped))
         probed = {k for _, k, _, _ in self.probes}
         done = probed | skipped
         return len(probed) >= need and done == set(order[:len(done)])
@@ -225,6 +249,13 @@ def parse(tsn, rows, reqs):
             old = batches.setdefault(f[1], Batch(f[2]))
             if old.auditor != f[2]:
                 bad(n, f"batch {f[1]} is declared by two auditors")
+    # Counter-check draws taken back: their rows no longer count, except a defect they found.
+    gone = {f[1] for _, f in rows if f[0] == "unchecked"}
+    for name, batch in batches.items():
+        batch.coded = name.endswith(SHOWN_MARK)
+    for tag in gone:
+        if tag.partition("/")[0] in batches:
+            batches[tag.partition("/")[0]].draw += 1
     for n, f in rows:
         kind = f[0]
         if kind == "script":
@@ -236,7 +267,7 @@ def parse(tsn, rows, reqs):
             else:
                 batch.script = f[2]
         elif kind in ("link", "probe", "skip"):
-            batch = batches.get(f[1])
+            batch = batches.get(f[1] if kind == "link" else f[1].partition("/")[0])
             req, decl = (f[2], f[3]) if kind == "skip" else (f[3], f[4])
             if batch is None:
                 bad(n, f"batch {f[1]} has no `batch` row")
@@ -248,7 +279,8 @@ def parse(tsn, rows, reqs):
             if not REQ_ID.fullmatch(req):
                 bad(n, f"not a requirement id: {req}")
             if kind == "skip":
-                batch.skips.append((req, decl))
+                if f[1] not in gone:
+                    batch.skips.append((req, decl))
                 continue
             verdict, hashes = f[2], (f[5], f[6], f[7])
             if verdict not in VERDICTS:
@@ -258,9 +290,11 @@ def parse(tsn, rows, reqs):
                 batch.rows.append(((req, decl), hashes, verdict))
         elif kind == "check":
             who(n, f[2], f[3])
-            batch = batches.get(f[1])
+            batch = batches.get(f[1].partition("/")[0])
             if batch is None:
                 bad(n, f"batch {f[1]} has no `batch` row")
+                continue
+            if f[1] in gone:
                 continue
             if f[2] == batch.auditor:
                 bad(n, f"batch {f[1]} is counter-checked by its own auditor")
@@ -298,10 +332,11 @@ def parse(tsn, rows, reqs):
         batch.misread |= {(f[2], f[3]) for _, f in rows if f[0] == "self" and f[1] == name}
     # Probes last: they are compared with the sealed content of their batch.
     for n, f in rows:
-        if f[0] != "probe" or f[1] not in batches or f[2] not in VERDICTS:
+        name = f[1].partition("/")[0] if f[0] == "probe" else None
+        if name not in batches or f[2] not in VERDICTS or (f[1] in gone and f[2] == "ok"):
             continue
-        batch, key, hashes = batches[f[1]], (f[3], f[4]), (f[5], f[6], f[7])
-        if not batch.checks:
+        batch, key, hashes = batches[name], (f[3], f[4]), (f[5], f[6], f[7])
+        if not batch.checks and f[1] not in gone:
             bad(n, f"probe of batch {f[1]} without a `check` row")
         if (key, hashes, "ok") not in batch.rows:
             bad(n, f"probe of {key[0]} {key[1]}: the batch holds no ok verdict with these hashes")
@@ -503,7 +538,9 @@ def status(args):
         for name, b in sorted(batches.items()):
             state = "void" if b.void() else "passed" if b.passed(links, reqs) else "to counter-check"
             how = f" with {b.script}" if b.script else ""
-            print(f"batch {name} by {b.auditor}{how}: {len(b.order())} ok, {len(b.probes)} probed, {state}")
+            sample = min(b.sample_size(), len(b.order()))
+            print(f"batch {name} by {b.auditor}{how}: {b.size()} links, {len(b.order())} ok, "
+                  f"{len(b.probes)}/{sample} probed, {state}")
         for key in mine:
             if states[key] != "validated":
                 print(f"{states[key]:9} {key[0]} {key[1]}")
@@ -667,12 +704,15 @@ class Spec:
         lines = self.lines(clause)[0]
         return [lines[i] for i in sorted(governing(lines, at) - set(self.window(clause, at)))]
 
+    def shown(self, clause, at):
+        """The indices to show with line `at`: every line that governs it and the few before."""
+        return governing(self.lines(clause)[0], at) | set(self.window(clause, at))
+
     def context(self, clause, at):
-        """(every line that governs line `at` and the few before it, the line itself);
-        "[...]" stands for lines left out."""
+        """(the lines of `shown`, the line itself); "[...]" stands for lines left out."""
         lines = self.lines(clause)[0]
         before, last = [], None
-        for i in sorted(governing(lines, at) | set(self.window(clause, at))):
+        for i in sorted(self.shown(clause, at)):
             if last is not None and i != last + 1:
                 before.append("[...]")
             before.append(lines[i])
@@ -750,51 +790,114 @@ def check_sources(links, keys):
                      "run `lake build && lake exe audit build/links.json`")
 
 
-def show(tsn, keys, links, reqs):
-    """Print each declaration with the whole sentences linked to it. Returns the packet items."""
+def clause_order(clause):
+    """Sort key: 5.2 before 5.10, annexes after the numbered clauses."""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in clause.split(".")]
+
+
+def ranges(indices):
+    """{2, 3, 4, 8} -> 'L3-L5, L9' (lines are numbered from 1)."""
+    out = []
+    for i in sorted(indices):
+        if out and i == out[-1][1] + 1:
+            out[-1][1] = i
+        else:
+            out.append([i, i])
+    return ", ".join(f"L{a + 1}" if a == b else f"L{a + 1}-L{b + 1}" for a, b in out)
+
+
+def check_hash(code):
+    """What the packet keeps of a check code: the code itself is only printed."""
+    return hashlib.sha256(code.encode()).hexdigest()[:16]
+
+
+def find(tsn, keys, links, reqs):
+    """The text of the TS, [(key, clause, line index, sentence)] and the links not found."""
     check_sources(links, keys)
     spec = spec_of(tsn)
     published = spec.group(r for r in reqs.values() if c.nodot(r["ts"]) == tsn)
-    groups = {}
+    found, lost = [], []
     for key in keys:
-        groups.setdefault((links[key]["file"], links[key]["line"], key[1]), []).append(key)
-    items, lost = [], []
-    for (file, line, decl), mine in groups.items():
-        rec = links[mine[0]]
-        if not line:
-            lost += [(k, "no source position") for k in mine]
+        if not links[key]["line"]:
+            lost.append((key, "no source position"))
             continue
-        code = "\n".join((c.ROOT / file).read_text(encoding="utf-8").split("\n")[line - 1:rec["end"]])
-        shown = []
-        for key in mine:
-            req = reqs[key[0]]
-            local = spec.locate(req, published)
-            if local is None:
-                lost.append((key, "sentence not found: the local conversion differs from CI"))
-                continue
-            shown.append((key, req, local))
-        if not shown:
+        req = reqs[key[0]]
+        local = spec.locate(req, published)
+        if local is None:
+            lost.append((key, "sentence not found: the local conversion differs from CI"))
             continue
-        print("=" * 100)
-        for key, req, local in shown:
-            sentence, clause = spec.texts[local], req["clause"]
-            title = spec.title(clause)
-            before, unit = spec.context(clause, spec.place(clause, local))
-            items.append({"no": len(items) + 1, "req": key[0], "decl": key[1],
-                          "hashes": list(current(links, reqs, key)), "code": strip_comments(code)})
-            print(f"--- [{len(items)}] {key[0]}  ({req['clause']}: {title})")
-            for b in before:
-                print(f"    | {b}")
-            if unit != sentence:
-                print(f"    | {unit}")
-            print(f"    REQUIREMENT: {sentence}")
-        print(f"--- {decl}  ({file}:{line}-{rec['end']})")
-        print(code)
-        if rec.get("uses"):
-            print("uses: " + "; ".join(rec["uses"]))
+        found.append((key, req["clause"], spec.place(req["clause"], local), spec.texts[local]))
     for key, why in lost:
         print(f"not shown: {key[0]} {key[1]}: {why}", file=sys.stderr)
-    return items
+    return spec, found, lost
+
+
+def render(spec, found, links, reqs, nonce):
+    """The display of the links `found` and their packet items. A line of a clause is printed
+    once for all the links of the clause, a declaration once for all its sentences there, and
+    each link gets a check code that depends on everything printed for it."""
+    clauses = {}
+    for entry in found:
+        key, clause = entry[0], entry[1]
+        decl = (links[key]["file"], links[key]["line"], key[1])
+        clauses.setdefault(clause, {}).setdefault(decl, []).append(entry)
+    out, items = [], []
+    for clause, decls in clauses.items():
+        lines = spec.lines(clause)[0]
+        entries = [e for mine in decls.values() for e in mine]
+        near = {key: spec.shown(clause, at) for key, _, at, _ in entries}
+        marked = {e[2] for e in entries}
+        out += ["=" * 100, f"CLAUSE {clause}: {spec.title(clause)}"]
+        last = -1
+        for i in sorted(marked.union(*near.values())):
+            if i != last + 1:
+                out.append("         [...]")
+            out.append(f"  L{i + 1:<5}{'*' if i in marked else '|'} {lines[i]}")
+            last = i
+        for (file, line, decl), mine in decls.items():
+            rec = links[mine[0][0]]
+            code = "\n".join((c.ROOT / file).read_text(encoding="utf-8").split("\n")[line - 1:rec["end"]])
+            uses = "; ".join(rec.get("uses") or [])
+            out.append("-" * 100)
+            checks = []
+            for key, _, at, sentence in mine:
+                no, hashes = len(items) + 1, list(current(links, reqs, key))
+                context = [f"{i + 1} {lines[i]}" for i in sorted(near[key])]
+                seen = [nonce, *key, *hashes, clause, *context, f"{at + 1} {lines[at]}", sentence, code, uses]
+                stamp = hashlib.sha256("\0".join(seen).encode("utf-8")).hexdigest()[:6]
+                items.append({"no": no, "req": key[0], "decl": key[1], "hashes": hashes,
+                              "code": strip_comments(code), "check": check_hash(stamp)})
+                under = f", read under {ranges(near[key])}" if near[key] else ""
+                out.append(f"--- [{no}] {key[0]}: line L{at + 1}{under}")
+                out.append(f"    REQUIREMENT: {sentence}")
+                checks.append(f"check [{no}]: {stamp}")
+            out.append(f"--- {decl}  ({file}:{line}-{rec['end']})")
+            out.append(code)
+            if uses:
+                out.append("uses: " + uses)
+            out.append("    ".join(checks))
+    return "\n".join(out), items
+
+
+def fitting(spec, found, links, reqs, budget):
+    """(count, display, items) of the longest start of `found` that fits `budget` characters,
+    one link at least."""
+    nonce, count = secrets.token_hex(8), 0
+    text, items = "", []
+    for count in range(len(found), 0, -1):
+        text, items = render(spec, found[:count], links, reqs, nonce)
+        if len(text) <= budget:
+            break
+    return count, text, items
+
+
+def display(tsn, text):
+    print(text)
+    if len(text) > BUDGET:
+        path = c.BUILD / "validation" / f"{tsn}.display.txt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n", encoding="utf-8")
+        print(f"\nThis link is longer than one output: if the text above is cut, read all of {path}")
 
 
 def packet_path(tsn):
@@ -809,14 +912,41 @@ def save_packet(tsn, packet):
 def how_to_answer(tsn, probe):
     print("=" * 100)
     print(f"""Write one line per item, then run `python3 -I tools/validation.py record --ts {dotted(tsn)} --answers FILE`:
-  <no> ok      <the piece of code, copied from the declaration, that carries the content of the sentence>
-  <no> hollow  <what the sentence says that the code does not>
-  <no> wrong   <what the declaration is about instead, or how it contradicts the sentence>
-  <no> noreq   <why the sentence is not a requirement>""")
+  <no> <check> ok      <the piece of code, copied from the declaration, that carries the content of the sentence>
+  <no> <check> hollow  <what the sentence says that the code does not>
+  <no> <check> wrong   <what the declaration is about instead, or how it contradicts the sentence>
+  <no> <check> noreq   <why the sentence is not a requirement>
+<check> is the code printed under the declaration for this item. `*` marks the lines that hold a sentence.""")
     if probe:
         print("Any verdict other than ok voids the whole batch. Judge the code, not the docstring.")
     else:
         print("Anything but ok must be fixed or unlinked in the same pull request. Judge the code, not the docstring.")
+
+
+def room(batch, clause_of):
+    """(links a batch can still take, clauses it holds)."""
+    keys = {k for k, _, _ in batch.rows}
+    return BATCH - len(keys), {clause_of(k) for k in keys} - {None}
+
+
+def choose_batch(batches, auditor, todo, clause_of):
+    """(name of the open batch of this auditor that takes the next links, how many), or
+    (None, BATCH) to start one. `todo` is in clause order: a batch gathers neighbouring clauses,
+    and one that is half full does not start a clause it cannot finish."""
+    clause = clause_of(todo[0])
+    pending = sum(clause_of(k) == clause for k in todo)
+    fits = []
+    for name, batch in batches.items():
+        if batch.auditor != auditor or batch.checks or batch.script or batch.withdrawn \
+                or not name.endswith(SHOWN_MARK):
+            continue
+        free, clauses = room(batch, clause_of)
+        if free > 0 and (clause in clauses or pending <= free or free > BATCH // 2):
+            fits.append((clause in clauses, -free, name, free))
+    if not fits:
+        return None, BATCH
+    _, _, name, free = max(fits)
+    return name, free
 
 
 def next_packet(args):
@@ -832,7 +962,8 @@ def next_packet(args):
     wanted = (lambda k: k in again and states[k] == "audited") if args.unseen else \
         (lambda k: states[k] in ("coded", "stale", "recheck"))
     todo = sorted((k for k in mine if wanted(k) and k[0] in reqs),
-                  key=lambda k: (links[k]["file"], links[k]["line"], k[0]))
+                  key=lambda k: (clause_order(reqs[k[0]]["clause"]), reqs[k[0]]["n"],
+                                 links[k]["file"], links[k]["line"], k))
     if args.decl:
         todo = [k for k in todo if args.decl in k[1]]
     own = own_code(todo)
@@ -845,14 +976,18 @@ def next_packet(args):
     if not todo:
         print(f"TS {args.ts}: nothing left to review")
         return
-    size = max(1, min(args.n, 25))
-    items = show(tsn, todo[:size], links, reqs)
-    own = sorted(n for n, b in batches.items()
-                 if b.auditor == args.auditor and not b.checks and not b.script
-                 and n.endswith(FULL_MARK) and not b.withdrawn)
-    batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{FULL_MARK}"
+    batch, free = choose_batch(batches, args.auditor, todo,
+                               lambda k: reqs[k[0]]["clause"] if k[0] in reqs else None)
+    batch = batch or f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{SHOWN_MARK}"
+    size = max(1, min(args.n, 25, free))
+    spec, found, _ = find(tsn, todo[:size], links, reqs)
+    count, text, items = fitting(spec, found, links, reqs, BUDGET)
+    display(tsn, text)
     save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
-    print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch}")
+    print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch} "
+          f"({BATCH - free} of {BATCH} links recorded in it)")
+    if count < len(found):
+        print(f"({len(found) - count} more held back so that the output is not cut: record these, then run again)")
     how_to_answer(tsn, probe=False)
 
 
@@ -875,7 +1010,7 @@ def sample(args):
     order = batch.order()
     probed = {k for _, k, _, _ in batch.probes}
     skips, chosen = [], []
-    need = SAMPLE - len(probed)
+    need = batch.sample_size() - len(probed)
     size = max(1, min(args.n, 25, need))
     for key in order:
         if len(chosen) >= size:
@@ -888,12 +1023,19 @@ def sample(args):
             skips.append(key)
     if own_code(chosen):
         sys.exit("this branch wrote some of the sampled links: another thread has to counter-check")
-    items = show(tsn, chosen, links, reqs) if chosen else []
-    if len(items) != len(chosen):
-        sys.exit("a sampled link could not be shown: convert the specification as CI does")
+    items = []
+    if chosen:
+        spec, found, lost = find(tsn, chosen, links, reqs)
+        if lost:
+            sys.exit("a sampled link could not be shown: convert the specification as CI does")
+        count, text, items = fitting(spec, found, links, reqs, BUDGET)
+        display(tsn, text)
+        if count < len(chosen):  # the sample is read in order: keep its start only
+            end = order.index(chosen[count - 1])
+            skips = [k for k in skips if order.index(k) < end]
     save_packet(tsn, {"kind": "probe", "auditor": args.auditor, "batch": args.batch, "items": items,
-                      "digest": batch.digest(), "skips": skips})
-    total = min(SAMPLE, len(order) - len(batch.skips) - len(skips))
+                      "digest": batch.digest(), "draw": batch.draw, "skips": skips})
+    total = min(batch.sample_size(), len(order) - len(batch.skips) - len(skips))
     print(f"\ncounter-check of batch {args.batch}: {len(probed)} of {total} read, {len(items)} shown now")
     if items:
         how_to_answer(tsn, probe=True)
@@ -906,28 +1048,27 @@ def evidence_ok(evidence, code):
     return len(e.replace(" ", "")) >= 4 and e in code
 
 
-def record(args):
-    links, _, reqs, registry, _ = load_all()
-    live(registry)
-    tsn = c.nodot(args.ts)
-    if not packet_path(tsn).exists():
-        sys.exit("no packet: run `next` or `sample` first")
-    packet = json.loads(packet_path(tsn).read_text(encoding="utf-8"))
+def read_answers(answers, packet, links, reqs):
+    """(registry rows, numbers answered, problems) of the answers to a shown packet."""
     items = {i["no"]: i for i in packet["items"]}
     rows, problems, done = [], [], set()
-    for line in Path(args.answers).read_text(encoding="utf-8").split("\n"):
+    for line in answers.split("\n"):
         if not line.strip() or line.startswith("#"):
             continue
-        parts = line.split(None, 2)
-        if len(parts) != 3 or not parts[0].isdigit() or parts[1] not in VERDICTS:
-            problems.append(f"not `<no> <verdict> <text>`: {line[:80]}")
+        parts = line.split(None, 3)
+        if len(parts) != 4 or not parts[0].isdigit() or parts[2] not in VERDICTS:
+            problems.append(f"not `<no> <check> <verdict> <text>`: {line[:80]}")
             continue
-        no, verdict, text = int(parts[0]), parts[1], clean(parts[2])
+        no, stamp, verdict, text = int(parts[0]), parts[1], parts[2], clean(parts[3])
         item = items.get(no)
         if item is None or no in done:
             problems.append(f"item {no} was not shown, or is answered twice")
             continue
         key = (item["req"], item["decl"])
+        if check_hash(stamp) != item["check"]:
+            problems.append(f"item {no}: wrong check code: copy the one printed for this item by the last "
+                            "`next` or `sample`")
+            continue
         if key not in links or list(current(links, reqs, key)) != item["hashes"]:
             problems.append(f"item {no}: the declaration changed since it was shown")
             continue
@@ -941,8 +1082,22 @@ def record(args):
             continue
         done.add(no)
         rows.append([packet["kind"], packet["batch"], verdict, *key, *item["hashes"], text[:200]])
-    if packet["kind"] == "probe" and len(done) != len(items):
+    if packet["kind"] == "probe" and len(done) != len(packet["items"]):
         problems.append("a counter-check needs one verdict for every item shown: the sample is not chosen")
+    return rows, done, problems
+
+
+def record(args):
+    links, _, reqs, registry, _ = load_all()
+    live(registry)
+    tsn = c.nodot(args.ts)
+    if not packet_path(tsn).exists():
+        sys.exit("no packet: run `next` or `sample` first")
+    packet = json.loads(packet_path(tsn).read_text(encoding="utf-8"))
+    if any("check" not in i for i in packet["items"]):
+        sys.exit("these links were shown without check codes: run `next` or `sample` again")
+    answers = Path(args.answers).read_text(encoding="utf-8")
+    rows, done, problems = read_answers(answers, packet, links, reqs)
     if problems:
         sys.exit("nothing recorded:\n  " + "\n  ".join(problems))
     batches, _, _ = parse(tsn, registry.get(tsn, []), reqs)
@@ -954,11 +1109,16 @@ def record(args):
         elif batch.checks:
             sys.exit("this batch is being counter-checked: run `next` again for a new batch")
     else:
-        if batch is None or batch.digest() != packet["digest"]:
+        if batch is None or batch.digest() != packet["digest"] or batch.draw != packet["draw"]:
             sys.exit("the batch changed since the sample was drawn: run `sample` again")
+        tag = batch.tag(packet["batch"])
         if packet["auditor"] not in batch.checks:
-            head.append(["check", packet["batch"], packet["auditor"], today(), packet["digest"]])
-        head += [["skip", packet["batch"], *k] for k in packet["skips"]]
+            head.append(["check", tag, packet["auditor"], today(), packet["digest"]])
+        head += [["skip", tag, *k] for k in packet["skips"]]
+        rows = [[r[0], tag, *r[2:]] for r in rows]
+        note = ["shown", tag, packet["auditor"]]
+        if rows and all(f != note for _, f in registry.get(tsn, [])):
+            head.append(note)  # these probes carried the check codes of the full display
     REGISTRY.mkdir(exist_ok=True)
     with open(REGISTRY / f"{tsn}.tsv", "a", encoding="utf-8") as f:
         for row in head + rows:
@@ -970,6 +1130,10 @@ def record(args):
     print(f"{len(rows)} verdict(s) recorded in validation/{tsn}.tsv, {len(packet['items'])} item(s) left")
     if refused and packet["kind"] == "probe":
         print(f"DEFECT: batch {packet['batch']} is void, all its links are due for a new review")
+        others = sorted(n for n, b in batches.items() if b.auditor == batch.auditor and n != packet["batch"])
+        if others:
+            print("look for the same kind of defect in the other batches of this reviewer "
+                  f"(status --ts {dotted(tsn)} --list): {', '.join(others)}")
     for r in refused:
         print(f"fix or unlink: {r[3]} -> {r[4]} ({r[2]}: {r[8]})")
 
@@ -1145,7 +1309,7 @@ def migrated(lines, links, reqs, born, unchanged):
     rows = [line.split("\t") for line in lines]
     links_of = [(n, f) for n, f in enumerate(rows) if f[0] == "link" and len(f) == 9]
     have = {(f[1], f[3], f[4], f[5], f[6], f[7]) for _, f in links_of}
-    voided = {f[1] for f in rows if f[0] == "probe" and len(f) == 9 and f[2] != "ok"}
+    voided = {f[1].partition("/")[0] for f in rows if f[0] == "probe" and len(f) == 9 and f[2] != "ok"}
     taken = {(f[1], f[2], f[3]) for f in rows if f[0] == "withdrawn"}
     count, added = {"carried": 0, "current": 0, "lapsed": 0}, []
     for n, f in links_of:
@@ -1177,8 +1341,10 @@ def migrated(lines, links, reqs, born, unchanged):
     for _, f in links_of:
         content.setdefault(f[1], []).append("\t".join((f[3], f[4], f[5], f[6], f[7], f[2])))
     touched = {line.split("\t")[1] for line in added}
-    dropped = {f[1] for f in rows if f[0] == "check" and f[1] not in voided
-               and (f[1] in touched or f[4] != digest(content.get(f[1], [])))}
+    gone = {f[1] for f in rows if f[0] == "unchecked"}
+    dropped = {f[1] for f in rows if f[0] == "check" and f[1] not in gone
+               and (name := f[1].partition("/")[0]) not in voided
+               and (name in touched or f[4] != digest(content.get(name, [])))}
     return added, count, dropped
 
 
@@ -1250,22 +1416,58 @@ def self_reviews(registry, found):
     return out
 
 
+def withdrawal(key, reason):
+    """The row that takes back a verdict (batch, req, decl) or a draw ("unchecked", tag, "")."""
+    if key[0] == "unchecked":
+        return ["unchecked", key[1], today(), clean(reason)]
+    return ["withdrawn", *key, today(), clean(reason)]
+
+
+def withdrawn_key(f):
+    """What a row of validation/withdrawn/ takes back, else None."""
+    if f[0] == "withdrawn":
+        return f[1], f[2], f[3]
+    return ("unchecked", f[1], "") if f[0] == "unchecked" else None
+
+
 def add_withdrawals(tsn, keys):
-    """Append `withdrawn` rows; `keys` is {(batch, req, decl): reason}."""
+    """Append the rows that take back `keys`, {key: reason}."""
     path = REGISTRY / "withdrawn" / f"{tsn}.tsv"
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
         for key, reason in sorted(keys.items()):
-            f.write("\t".join(["withdrawn", *key, today(), clean(reason)]) + "\n")
+            f.write("\t".join(withdrawal(key, reason)) + "\n")
+
+
+def draws(rows, batch=None, checker=None):
+    """The counter-check draws of one TS that still count, by batch and/or checker."""
+    gone = {f[1] for f in rows if f[0] == "unchecked"}
+    return sorted({f[1] for f in rows if f[0] == "check" and f[1] not in gone
+                   and batch in (None, f[1].partition("/")[0]) and checker in (None, f[2])})
+
+
+def withdraw_draws(args, tsn, rows):
+    if args.decl or args.req or not (args.batch or args.checker):
+        sys.exit("--counter-check takes --batch and/or --checker: a draw is taken back whole")
+    tags = draws(rows, args.batch, args.checker)
+    if not tags:
+        sys.exit("no counter-check left to withdraw with these filters")
+    add_withdrawals(tsn, {("unchecked", tag, ""): args.reason for tag in tags})
+    print(f"{len(tags)} counter-check draw(s) withdrawn in validation/withdrawn/{tsn}.tsv: their links "
+          "are not validated until counter-checked again; a defect they found still counts")
 
 
 def withdraw(args):
-    if not (args.batch or args.decl or args.req):
+    if not args.counter_check and not (args.batch or args.decl or args.req):
         sys.exit("say what to withdraw: --batch, --decl and/or --req")
     if not clean(args.reason):
         sys.exit("a withdrawal needs a reason")
     tsn = c.nodot(args.ts)
     rows = [f for _, f in load_registry()[0].get(tsn, [])]
+    if args.counter_check:
+        return withdraw_draws(args, tsn, rows)
+    if args.checker:
+        sys.exit("--checker goes with --counter-check")
     taken = {(f[1], f[2], f[3]) for f in rows if f[0] == "withdrawn"}
     keys = {(f[1], f[3], f[4]) for f in rows if f[0] == "link" and f[2] == "ok"
             and args.batch in (None, f[1]) and args.req in (None, f[3])
@@ -1284,7 +1486,7 @@ def unlisted(registry, own, deleted):
         if set(keys) - listed:
             selfs[tsn] = sorted(set(keys) - listed)
     for (tsn, *key), where in deleted.items():
-        if not any(f[0] == "withdrawn" and (f[1], f[2], f[3]) == tuple(key) for _, f in registry.get(tsn, [])):
+        if not any(withdrawn_key(f) == tuple(key) for _, f in registry.get(tsn, [])):
             lost.setdefault(tsn, {})[tuple(key)] = f"row deleted from the registry by {where}"
     return selfs, lost
 
@@ -1297,7 +1499,7 @@ def live(registry):
     for tsn, keys in selfs.items():
         registry.setdefault(tsn, []).extend((0, ["self", *k]) for k in keys)
     for tsn, keys in lost.items():
-        registry.setdefault(tsn, []).extend((0, ["withdrawn", *k, today(), r]) for k, r in keys.items())
+        registry.setdefault(tsn, []).extend((0, withdrawal(k, r)) for k, r in keys.items())
 
 
 def authors(args):
@@ -1511,7 +1713,9 @@ def main():
     cmd("unseen", unseen, ("--ts", {}), ("--list", {"action": "store_true"}),
         ("--write", {"action": "store_true"}))
     cmd("withdraw", withdraw, ("--ts", {"required": True}), ("--reason", {"required": True}),
-        ("--batch", {}), ("--decl", {}), ("--req", {}))
+        ("--batch", {}), ("--decl", {}), ("--req", {}),
+        ("--counter-check", {"action": "store_true", "help": "take counter-check draws back"}),
+        ("--checker", {"help": "auditor id of the counter-checker"}))
     cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
     cmd("scenario", scenario, ts, auditor, ("--id", {"required": True}),
         ("--by", {"required": True, "help": "theorem of FiveGLean/E2E, or test:<name>"}))

@@ -633,7 +633,6 @@ def nasContainerIncluded (cfg : Config) (u : UeMm) : Bool :=
 without the NAS message container IE, and the entire message is included in the
 NAS message container IE of the SECURITY MODE COMPLETE message (clauses 4.4.6 and
 5.4.2.3). -/
-@[req "REQ-24501-5.5.1.2.2-092"]
 def entireRequestInSmComplete (cfg : Config) (u : UeMm) : Bool :=
   !(u.acc cfg.access).store.current.isSome
 

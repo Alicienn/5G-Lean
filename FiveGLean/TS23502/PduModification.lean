@@ -190,17 +190,17 @@ inductive ModRanFlowFeature where
   | ecnL4sAtUpfInfo
   deriving DecidableEq, Repr
 
-/-- For each QoS Flow the SMF requests at most one feature of the NG-RAN: the ECN marking for L4S
-indicator when marking is done in the RAN, else congestion information monitoring when wanted,
-else the information for ECN marking at the UPF when the PSA UPF marks. -/
+/-- For each QoS Flow the SMF may request at most one feature of the NG-RAN, the one it chooses:
+the ECN marking for L4S indicator only when marking is done in the RAN, congestion information
+monitoring, or the information for ECN marking at the UPF only when the PSA UPF marks. -/
 @[req "REQ-23502-4.3.3.2-059" "REQ-23502-4.3.3.2-060" "REQ-23502-4.3.3.2-061"
   "REQ-23502-4.3.3.2-062"]
-def modRanFlowRequest (l4sInRan monitorsCongestion l4sByPsaUpf : Bool) :
+def modRanFlowRequest (choice : Option ModRanFlowFeature) (l4sInRan l4sByPsaUpf : Bool) :
     Option ModRanFlowFeature :=
-  if l4sInRan then some .ecnL4sAtNgRan
-  else if monitorsCongestion then some .congestionInfoMonitoring
-  else if l4sByPsaUpf then some .ecnL4sAtUpfInfo
-  else none
+  choice.filter fun feature => match feature with
+    | .ecnL4sAtNgRan => l4sInRan
+    | .congestionInfoMonitoring => true
+    | .ecnL4sAtUpfInfo => l4sByPsaUpf
 
 /-- Per-flow request sent to N3IWF or TNGF for non-3GPP access (step 3b). -/
 inductive ModNon3gppRanFeature where
@@ -264,12 +264,16 @@ structure ModDcTunnelChange where
   removedNodeTunnel : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- With Dual Connectivity, the Master RAN node may assign added QFIs to a node not involved in
-the PDU Session before: the AN tunnels then list that node with the flows. -/
+/-- With Dual Connectivity, the Master RAN node may assign some of the added QFIs (`chosen`) to a
+node not involved in the PDU Session before: the AN tunnels then list that node with those
+flows. -/
 @[req "REQ-23502-4.3.3.2-075"]
-def modMasterAssignQfis (assigns : Bool) (node : Nat) (added : List Nat)
+def modMasterAssignQfis (dualConnectivity : Bool) (node : Nat) (added chosen : List Nat)
     (tunnels : List (Nat × List Nat)) : List (Nat × List Nat) :=
-  if assigns && !added.isEmpty then tunnels ++ [(node, added)] else tunnels
+  let assigned := added.filter chosen.contains
+  if dualConnectivity && !assigned.isEmpty && !(tunnels.map Prod.fst).contains node then
+    tunnels ++ [(node, assigned)]
+  else tunnels
 
 /-- When QFIs are removed, a node left with none may no longer be involved in the PDU Session,
 and its tunnel endpoint is then removed from the AN Tunnel Info. -/
@@ -769,15 +773,31 @@ def modSmfBindSegregation (honorSegregation : Bool) (newQfi existingQfi : Nat) :
   if honorSegregation then .dedicatedFlow newQfi else .bindExistingFlow existingQfi
 
 /-- SMF decision on redundant transmission using NWDAF experience analytics (step 2a). -/
-@[req "REQ-23502-4.3.3.2-042"]
 def modSmfDecideRedundantTx (analytics : Option Bool) (currentlyActive : Bool)
     (policyAllows : Bool) : Bool :=
   policyAllows && analytics.getD currentlyActive
 
+/-- When the SMF decides to perform or to stop redundant transmission, it may make use of the
+Redundant Transmission Experience analytics of the NWDAF. -/
+@[req "REQ-23502-4.3.3.2-042"]
+def modSmfRedundantTxDecision (uses : Bool) (analytics : Option Bool) (decideWith : Bool → Bool)
+    (decideWithout : Bool) : Bool :=
+  match analytics with
+  | some a => if uses then decideWith a else decideWithout
+  | none => decideWithout
+
 /-- SMF adjustment of dynamic CN PDB using Requested Non-3GPP Delay Budget (step 3a). -/
-@[req "REQ-23502-4.3.3.2-049"]
 def modSmfAdjustCnPdb (basePdb : Nat) (reqNon3gppDelayBudget : Option Nat) : Nat :=
   basePdb + reqNon3gppDelayBudget.getD 0
+
+/-- If the SMF received from the PEGC a Requested Non-3GPP Delay Budget for a QoS flow, it may
+adjust the dynamic CN PDB signalled to the NG-RAN. -/
+@[req "REQ-23502-4.3.3.2-049"]
+def modSmfMayAdjustCnPdb (adjusts : Bool) (basePdb : Nat) (reqNon3gppDelayBudget : Option Nat)
+    (adjusted : Nat → Nat → Nat) : Nat :=
+  match reqNon3gppDelayBudget with
+  | some budget => if adjusts then adjusted basePdb budget else basePdb
+  | none => basePdb
 
 /-- SMF decision on network slice replacement for a PDU session (step 3a). -/
 @[req "REQ-23502-4.3.3.2-053"]
@@ -973,11 +993,17 @@ structure ModN2SmInfo where
   deriving DecidableEq, Repr
 
 /-- Per-flow redundant transmission indicator sent to (R)AN (false for deleted flows). -/
-@[req "REQ-23502-4.3.3.2-067"]
 def modSmfN2RedundantTx (op : FlowOp) (redundantTx : Bool) : Bool :=
   match op with
   | .delete => false
   | _ => redundantTx
+
+/-- The SMF may indicate, for each QoS flow, whether redundant transmission shall be performed, by
+a redundant transmission indicator; a flow for which it indicates nothing carries none. -/
+@[req "REQ-23502-4.3.3.2-067"]
+def modSmfRedundantTxIndicators (qfis : List Nat) (indicates : Nat → Option Bool) :
+    List (Nat × Bool) :=
+  qfis.filterMap fun q => (indicates q).map (q, ·)
 
 /-- The SMF may indicate for a QoS flow, with a redundant transmission indicator, whether
 redundant transmission shall be performed. The result is the flow and the indicator. -/

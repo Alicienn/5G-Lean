@@ -431,4 +431,62 @@ theorem update_reject_tau_cause73 (cfg : Upd.Reject.Config) (f : Upd.Reject.Fact
   simp [Upd.Reject.cause73, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
     Reg.Reject.cause73, Reg.Reject.emmFor, h1, h2, h3]
 
+/-! ## The exceptions while the service gap timer T3447 runs -/
+
+/-- While T3447 runs the AMF neither ignores the Uplink data status IE nor the Follow-on
+request indicator if a PDU session indicated by the IE is an emergency PDU session, the
+UE is configured for high priority access, the request is a paging response, or the UE
+is establishing an emergency PDU session or performing emergency services fallback. -/
+@[req "REQ-24501-5.5.1.3.4-461" "REQ-24501-5.5.1.3.4-462" "REQ-24501-5.5.1.3.4-463"
+  "REQ-24501-5.5.1.3.4-464"]
+theorem t3447_exceptions (c : UpdConfig) (f : UpdFacts)
+    (h : (∃ p ∈ f.uplinkDataStatus.getD [], Upd.Accept.isEmergencyPsi c p = true) ∨
+      c.base.highPriorityAccess = true ∨ f.pagingResponse = true ∨
+      f.emergencyServicesOngoing = true) :
+    Upd.Accept.uplinkStatusIgnored c f = false ∧
+      Upd.Accept.effectiveFollowOn c f = f.base.followOnPending := by
+  have e : Upd.Accept.t3447Exempt c f = true := by
+    simp only [Upd.Accept.t3447Exempt, Bool.or_eq_true, List.any_eq_true]
+    rcases h with h | h | h | h
+    · exact Or.inl (Or.inl (Or.inl h))
+    · exact Or.inl (Or.inl (Or.inr h))
+    · exact Or.inl (Or.inr h)
+    · exact Or.inr h
+  simp [Upd.Accept.uplinkStatusIgnored, Upd.Accept.effectiveFollowOn, e]
+
+/-! ## The update accept at the UE, and MICO mode at the AMF -/
+
+/-- Upon the REGISTRATION ACCEPT of an update the UE resets the registration attempt
+counter and the service request attempt counter, enters 5GMM-REGISTERED and sets the
+5GS update status to 5U1 UPDATED. -/
+@[req "REQ-24501-5.5.1.3.4-108"]
+theorem upd_accept_updated (cfg : Upd.Accept.UeUpdConfig) (u : UeMm) (m : UpdAccept) :
+    (Upd.Accept.ueState cfg u m).registrationAttempts = 0 ∧
+      (Upd.Accept.ueState cfg u m).serviceRequestAttempts = 0 ∧
+      ((Upd.Accept.ueState cfg u m).acc cfg.base.access).state =
+        .registered (Upd.Accept.substateAfter cfg m) ∧
+      ((Upd.Accept.ueState cfg u m).acc cfg.base.access).updateStatus = .updated := by
+  simp only [Upd.Accept.ueState, Reg.Accept.ueState, Reg.Accept.finish, Reg.Accept.setLists]
+  split <;> split <;> cases ha : cfg.base.access <;>
+    simp [UeMm.modAcc, UeMm.setAcc, UeMm.acc, Reg.Accept.newAccessData]
+
+/-- A UE that does not include the MICO indication IE in its REGISTRATION REQUEST has
+MICO mode disabled by the AMF. -/
+@[req "REQ-24501-5.5.1.3.4-060"]
+theorem mico_disabled_without_indication (c : UpdConfig) (f : UpdFacts)
+    (h : f.base.micoRequested = none) : Upd.Accept.micoEnabledAfter c f = false := by
+  simp [Upd.Accept.micoEnabledAfter, Reg.Accept.micoIe, h]
+
+/-! ## Retransmission after a handover -/
+
+/-- An undelivered REGISTRATION ACCEPT or REJECT is retransmitted upon successful
+completion of an intra AMF handover with the target TA in the TAI list, and upon a
+reported handover failure when the N1 NAS signalling connection exists. -/
+@[req "REQ-24501-5.5.1.3.8-050" "REQ-24501-5.5.1.3.8-051"]
+theorem retransmit_after_handover (cfg : Upd.Amf.Config) (ctx) (s : AmfUpd)
+    (h1 : s.undelivered = true) (m) (h2 : s.lastDl = some m) :
+    (Upd.Amf.handle cfg ctx s (.input (.handoverCompleted true))).2.2 = [.dl m] ∧
+      (Upd.Amf.handle cfg ctx s (.input (.handoverFailed true))).2.2 = [.dl m] := by
+  simp [Upd.Amf.handle, Upd.Amf.onHandover, h1, h2]
+
 end FiveGLean.TS24501.MM.AcceptClauses
