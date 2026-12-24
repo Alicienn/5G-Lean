@@ -4321,3 +4321,10 @@ link	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.5-008	FiveGLean.TS38211.Frame.ulSi
 link	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.5-009	FiveGLean.TS38211.Frame.ulSignalAllowed	b82df2f4bacaa836	deae523c012228fc	59b6d36307f29a1b	| .pusch | .pucch | .srs .srsResource true => ulTxAllowed active firstCrb nCrb
 link	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.6-004	FiveGLean.TS38211.Frame.mbsRxExpected	ef188e79169a881c	1f1e8e3a21bad9b7	f66f1c8249ddb38f	!rnti.isMbs || inBwp f crb
 behaviour	aud-29e6f4b4	2026-12-23	2c4a7a3bd5d08ec2	docs/TS38211_REVIEW.md
+batch	38211-5f49fb8c-a73c7c.f.c	aud-5f49fb8c	2026-12-24
+link	38211-5f49fb8c-a73c7c.f.c	ok	REQ-38211-6.3.1.1-029	FiveGLean.TS38211.Channels.puschNRnti	0f3caf77e63b8cf1	63fb2f164d1d8e8d	45e833a644526f5b	| .msgA o carrier => TS38321.raRnti o.sId o.tId o.fId carrier.id | .transmission rnti => rnti
+link	38211-5f49fb8c-a73c7c.f.c	ok	REQ-38211-6.4.1.4.2-066	FiveGLean.TS38211.SrsSeq.hopping	0418f088cc2970e7	9c793329a938e32b	b38fe23c97d183a3	| .sequenceHopping => (0, seqV c nSymbSlot ns l0 l' msc)
+check	38211-29e6f4b4-f34be9.c	aud-5f49fb8c	2026-12-24	9f789b81a8da75f8
+probe	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.6-004	FiveGLean.TS38211.Frame.mbsRxExpected	ef188e79169a881c	1f1e8e3a21bad9b7	f66f1c8249ddb38f	!rnti.isMbs || inBwp f crb
+probe	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.5-009	FiveGLean.TS38211.Frame.ulSignalAllowed	b82df2f4bacaa836	deae523c012228fc	59b6d36307f29a1b	| .pusch | .pucch | .srs .srsResource true => ulTxAllowed active firstCrb nCrb
+probe	38211-29e6f4b4-f34be9.c	ok	REQ-38211-4.4.5-008	FiveGLean.TS38211.Frame.ulSignalAllowed	45077db8a1ef89ba	deae523c012228fc	59b6d36307f29a1b	| .pusch | .pucch | .srs .srsResource true => ulTxAllowed active firstCrb nCrb
