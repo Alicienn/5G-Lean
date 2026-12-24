@@ -282,7 +282,7 @@ and device ID are included when the UAS-NF provided them. -/
   "REQ-24501-6.3.2.2-058" "REQ-24501-8.3.9.17-001"]
 def slaaContainer (f : CmdFacts) : Option Slaa :=
   if f.c2Auth || f.uuaaReauth then
-    some { c2ar := f.c2Auth, slar := !f.c2Auth && f.uuaaReauth, payload := f.slaaPayload,
+    some { c2ar := f.c2Auth, slar := f.uuaaReauth, payload := f.slaaPayload,
            payloadType := f.slaaPayloadType, deviceId := f.slaaDeviceId }
   else none
 

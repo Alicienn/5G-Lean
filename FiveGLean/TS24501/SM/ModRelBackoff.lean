@@ -268,8 +268,7 @@ re-attempt indicator. -/
   "REQ-24501-6.4.2.4.2-087" "REQ-24501-6.4.2.4.2-099" "REQ-24501-6.4.2.4.2-100"
   "REQ-24501-6.4.2.4.2-101" "REQ-24501-6.4.2.4.2-104" "REQ-24501-6.4.2.4.2-112"
   "REQ-24501-6.4.2.4.2-113" "REQ-24501-6.4.2.4.2-120" "REQ-24501-6.4.2.4.2-124"
-  "REQ-24501-6.4.2.4.3-001" "REQ-24501-6.4.2.4.3-002" "REQ-24501-6.4.2.4.3-007"
-  "REQ-24501-6.4.2.4.3-018" "REQ-24501-6.4.2.4.3-041" "REQ-24501-6.4.2.4.3-044"
+  "REQ-24501-6.4.2.4.3-002" "REQ-24501-6.4.2.4.3-007" "REQ-24501-6.4.2.4.3-018" "REQ-24501-6.4.2.4.3-041" "REQ-24501-6.4.2.4.3-044"
   "REQ-24501-6.4.2.4.3-045" "REQ-24501-6.4.2.4.3-046" "REQ-24501-6.4.2.4.3-047"
   "REQ-24501-6.4.2.4.3-019"]
 def onReject (c : Ctx) (r : Reject) (t : Table) : Result :=
@@ -400,10 +399,15 @@ def restoreAfterPowerOff (t1 : Nat) : Option Nat → Option Nat
 
 /-- After a failed modification of a PDN connection established in S1 mode (the UE operates in
 single-registration mode in a network supporting N26), the UE re-initiates the modification
-after the expiry of the timer associated with the session. -/
+after the expiry of a congestion timer `e`: T3396 of any DNN, T3584 and T3585 only when they are
+associated with no S-NSSAI; never after a generic back-off timer. -/
 @[req "REQ-24501-6.4.2.4.2-037" "REQ-24501-6.4.2.4.2-098" "REQ-24501-6.4.2.4.2-135"]
-def reinitAfterExpiry (s1Pdn : Bool) (kind : BoKind) : Bool :=
-  s1Pdn && kind != .generic
+def reinitAfterExpiry (s1Pdn : Bool) (e : BoEntry) : Bool :=
+  s1Pdn &&
+    match e.kind with
+    | .t3396 => true
+    | .t3584 | .t3585 => e.key.snssai.isNone
+    | .generic => false
 
 /-- The PDU session of a LADN, outside the LADN service area, after a reject with cause #46:
 no modification request (except the PS data off indication) and no establishment request for

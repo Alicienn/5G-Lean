@@ -205,7 +205,7 @@ def boEvent (cfg : Config) (st : UeSt) (e : BoEvent) : Step :=
   let st1 := { st with table := applyEvent st.table e }
   match e, st1.reinit with
   | .expired en, some (f, o) =>
-    if reinitAfterExpiry true en.kind && en.key == en.kind.proj st.info.bo.key then
+    if reinitAfterExpiry true en && en.key == en.kind.proj st.info.bo.key then
       let r := startMod cfg { st1 with reinit := none }
         { f with init := { f.init with blocked := false } } o
       (r.1, r.2.1, .reinitMod :: r.2.2)

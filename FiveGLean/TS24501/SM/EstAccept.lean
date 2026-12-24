@@ -205,9 +205,8 @@ def lockoutOf (requested : PduSessionType) (m : AcceptMsg) : Lockout :=
     | _, _ => .none
   else .none
 
-/-- The UE may request another PDU session for the other IP version when it requested "IPv4v6"
-and received a single stack without the cause #50 or #51. -/
-@[req "REQ-24501-6.4.1.3-110"]
+/-- The other IP version, when the UE requested "IPv4v6" and received a single stack without the
+cause #50 or #51. -/
 def otherVersion (requested : PduSessionType) (m : AcceptMsg) : Option PduSessionType :=
   if requested == .ipv4v6 && lockoutOf requested m == .none then
     match m.pduType with
@@ -215,6 +214,21 @@ def otherVersion (requested : PduSessionType) (m : AcceptMsg) : Option PduSessio
     | .ipv6 => some .ipv4
     | _ => none
   else none
+
+/-- A further PDU session that the UE may request: the PDU session type, the DNN and the S-NSSAI
+(with the mapped S-NSSAI, if any); `none` for a DNN or an S-NSSAI that was not indicated. -/
+structure OtherSession where
+  type : PduSessionType
+  dnn : Option Dnn
+  snssai : Option SNssai
+  deriving DecidableEq, Repr
+
+/-- The UE may request another PDU session for the other IP version, to the DNN and the S-NSSAI of
+the accepted request (`sent`). -/
+@[req "REQ-24501-6.4.1.3-110"]
+def otherSession (requested : PduSessionType) (sent : FiveGLean.TS24501.MM.Transport.PduSessionInfo)
+    (m : AcceptMsg) : Option OtherSession :=
+  (otherVersion requested m).map fun t => ⟨t, sent.dnn, sent.snssai⟩
 
 /-- A request for a PDU session type is blocked by a lockout: the type must be the one allowed. -/
 def Lockout.blocks : Lockout → PduSessionType → Bool

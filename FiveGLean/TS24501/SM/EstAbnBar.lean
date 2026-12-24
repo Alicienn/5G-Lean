@@ -8,10 +8,10 @@ import FiveGLean.TS24501.SM.EstAbnMax
 
 After these causes the UE ignores the Back-off timer value IE but must not send another request
 for the same DNN and S-NSSAI, to obtain a PDU session type different from the allowed one (#50 to
-#61) or with the same SSC mode (#68), until it registers to a new network (with a condition on the
+#61) or with the same SSC mode or one that was not allowed (#68), until it registers to a new network (with a condition on the
 equivalent network list and the Re-attempt indicator for #50 to #61), is switched off, the USIM is
-removed, the SNPN subscriber entry is updated, or the SSC mode is changed (#68). Also the LADN
-bar of #46.
+removed, the SNPN subscriber entry is updated, or the SSC mode is changed to an allowed one (#68). Also
+the LADN bar of #46.
 -/
 
 namespace FiveGLean.TS24501.SM.EstAbn
@@ -22,7 +22,8 @@ open FiveGLean.Spec FiveGLean.TS24501.IE.Sm
 inductive BarKind where
   /-- #50, #51, #57, #58, #61: no request for a PDU session type different from the allowed one. -/
   | otherType
-  /-- #68: no request with the SSC mode that was rejected. -/
+  /-- #68: no request with the SSC mode that was rejected, or with one that is not in the Allowed
+  SSC mode IE. -/
   | sscMode
   deriving DecidableEq, Repr
 
@@ -37,15 +38,22 @@ structure Bar where
   eplmnAllowed : Bool := true
   dnn : Option Nat := none
   snssai : Option Nat := none
+  /-- #68: the SSC mode of the rejected request (`none`: none requested). -/
+  rejectedSsc : Option SscMode := none
+  /-- #68: the modes of the Allowed SSC mode IE. -/
+  allowedSsc : List SscMode := []
   deriving DecidableEq, Repr
 
 /-- The bar created by a reject, for the cause (`none` for the other causes); `eplmnc` is the
 EPLMNC bit of the Re-attempt indicator IE if present. The RATC bit is ignored for #50 to #61. -/
 def Bar.ofReject (cs : Cause5GSM) (net : Net) (eq : List Net) (eplmnc : Option Bool)
-    (dnn snssai : Option Nat) : Option Bar :=
+    (dnn snssai : Option Nat)
+    (rejected : Option SscMode := none) (allowed : List SscMode := []) : Option Bar :=
   if typeOnlyCauses.contains cs.num then
     some { kind := .otherType, net, eqAtReject := eq, eplmnAllowed := !(eplmnc.getD false), dnn, snssai }
-  else if cs.num == 68 then some { kind := .sscMode, net, eqAtReject := eq, dnn, snssai }
+  else if cs.num == 68 then
+    some { kind := .sscMode, net, eqAtReject := eq, dnn, snssai,
+           rejectedSsc := rejected, allowedSsc := allowed }
   else none
 
 /-- Events that may lift a bar. -/
@@ -54,7 +62,9 @@ inductive BarEv where
   | switchOff
   | usimRemoved
   | snpnEntryUpdated (id sub : Nat)
-  | sscChanged (dnn snssai : Option Nat)
+  /-- The UE changes the SSC mode used for the DNN and S-NSSAI and requests `new` (`none`: no SSC
+  mode). -/
+  | sscChanged (dnn snssai : Option Nat) (new : Option SscMode)
   deriving DecidableEq, Repr
 
 /-- Is the bar lifted by the event? -/
@@ -69,7 +79,8 @@ def Bar.lifted (b : Bar) : BarEv → Bool
     n != b.net && (!decide (n ∈ b.eqAtReject) || (b.kind == .otherType && b.eplmnAllowed))
   | .switchOff | .usimRemoved => true
   | .snpnEntryUpdated id sub => b.net == Net.snpn id sub
-  | .sscChanged d s => b.kind == .sscMode && d == b.dnn && s == b.snssai
+  | .sscChanged d s new =>
+    b.kind == .sscMode && d == b.dnn && s == b.snssai && new.all (b.allowedSsc.contains ·)
 
 /-- The bars remaining after an event. -/
 def Bar.step (bars : List Bar) (ev : BarEv) : List Bar := bars.filter (fun b => !b.lifted ev)
@@ -81,15 +92,15 @@ structure BarReq where
   snssai : Option Nat := none
   /-- The request is for a PDU session type different from the one the network allowed. -/
   differentType : Bool := false
-  /-- The request uses the SSC mode that was rejected with #68. -/
-  sameSsc : Bool := false
+  /-- The requested SSC mode (`none`: none requested). -/
+  ssc : Option SscMode := none
 
 /-- Does the bar forbid the request? -/
 def Bar.blocks (b : Bar) (r : BarReq) : Bool :=
   (r.net == b.net || decide (r.net ∈ b.eqAtReject)) && r.dnn == b.dnn && r.snssai == b.snssai &&
     (match b.kind with
      | .otherType => r.differentType
-     | .sscMode => r.sameSsc)
+     | .sscMode => r.ssc == b.rejectedSsc || r.ssc.any (!b.allowedSsc.contains ·))
 
 /-- The UE not inside the LADN service area sends no establishment or modification request for the
 LADN DNN, and does not indicate its sessions in the Uplink data status IE, until the LADN

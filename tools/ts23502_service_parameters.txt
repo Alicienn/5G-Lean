@@ -1,0 +1,317 @@
+# Parameter names of the TS 23.502 clause 5.2 service operations whose line in the
+# specification is not a plain comma separated list.
+# Format: <clause> <I|O><r|o|c>: name|name|...   A trailing ? marks a conditional name.
+# Read by tools/gen_ts23502_service_parameters.py; every name is checked against the docx by
+# tools/check_ts23502_service_parameters.py.
+5.2.2.2.2 Io: Integrity protected message from the UE that triggers the context transfer
+5.2.2.2.2 Or: UE context of the identified UE|SUPI|indication that the Registration Request has been validated
+5.2.2.2.2 Oo: Mobile Equipment Identifier?|Allowed NSSAI|Mapping Of Allowed NSSAI
+5.2.2.2.3 Oo:
+5.2.2.2.4 Oo:
+5.2.2.2.5 Oo:
+5.2.2.2.6 Oo:
+5.2.2.2.7 Ir: CN NF ID|Message type|Message Container
+5.2.2.2.7 Io: last message indication|Session ID|Paging Policy Indicator|ARP|Area of validity for the N2 SM information|5QI|N1N2TransferFailure Notification Target Address|type of N2 SM information|type of N2 NRPPa information|Extended Buffering Support|MA PDU session Accepted indication|target access type|selected alternative H-SMF ID|PDU Session Priority
+5.2.2.2.7 Oo: Redirection information|Estimated Maximum wait time
+5.2.2.2.9 Oo:
+5.2.2.2.11 Ir: 5G-GUTI|UE context of the identified UE
+5.2.2.2.11 Io: allocated EBI information|PCF ID|MS Classmark 2|STN-SR|C MSISDN|Supported Codec IE|NWDAF ID|Subscription Correlation ID|Analytics ID|Analytics specific data
+5.2.2.2.13 Oo: a list of <ARP, EBI> pair|<ARP, Cause> pair
+5.2.2.2.14 Oo:
+5.2.2.2.15 Oo:
+5.2.2.2.16 Oo:
+5.2.2.2.17 Oo: PWS Result Data
+5.2.2.2.21 Ir: UE context of the identified UE|Source to Target RAN Transparent Container|identification of target RAN|PDU Session ID|S-NSSAI of the VPLMN value|S-NSSAI of HPLMN value?|content for EPS to 5GS handover
+5.2.2.2.21 Io: allocated EBI information|MS Classmark 2|STN-SR|C MSISDN|Supported Codec IE
+5.2.2.3.2 Io: Event Filter|Subscription Correlation ID?|Expiry time|list of group member UE|operation indication|Idle Status Indication request?
+5.2.2.3.2 Oo: First corresponding event report?
+5.2.2.3.3 Oo:
+5.2.2.3.4 Oo:
+5.2.2.4.2 Oo: Redirection information|Estimated Maximum wait time
+5.2.2.4.3 Oo: Indication of supporting IMS voice over PS Session or not|Time stamp of the last radio contact with the UE|Current RAT type
+5.2.2.4.4 Oo: List of UEs in connected state
+5.2.2.5.2 Io: required Location QoS instance|Supported GAD shapes|UE Privacy Requirements|LCS Client Identification|Deferred location type|Deferred location parameters|Notification Target address|Notification Correlation ID|Scheduled Location Time|service type|LMF ID|UE unaware indication|request for user plane reporting to an LCS Client or AF|user plane address of an LCS Client or AF|user plane security information|Cumulative event report timer|maximum number of user plane event reports|application layer IDs of the UEs for Ranging/Sidelink positioning
+5.2.2.5.2 Oo: Geodetic Location|Local Location|Civic Location|Indoor/Outdoor indication|Position Methods Used|Failure Cause|achieved Location QoS Accuracy
+5.2.2.5.3 Io: GPSI|Geodetic Location|Local Location|Civic Location|Indoor/Outdoor indication|Position methods used|Notification Target address|Notification Correlation ID|address of a new AMF or MME or MSC server Identity for 5G-SRVCC|achieved Location QoS Accuracy
+5.2.2.5.3 Oo:
+5.2.2.5.4 Oo: 5GS Location Information|Local Time Zone|Failure Cause|UE local IP address?|UDP source port number?
+5.2.2.5.5 Oo:
+5.2.3.2.1 Ir: NF ID|SUPI|NF Type|Access Type?|RAT Type?|GUAMI?|PDU Session ID?|Analytics ID?|DNN?|Indication of Emergency Services?|S-NSSAI?|SMF+PGW-C FQDN for S5/S8?|Serving Node PLMN ID?|Registration type?|SMSF MAP address?|Diameter address?|Serving PLMN ID?
+5.2.3.2.1 Io: PEI?|P-CSCF Restoration notification information|NID|backup AMF?|"Homogeneous Support of IMS Voice over PS Sessions" indication?|UE SRVCC capability?|indication that access is from ePDG?|VGMLC ID?|indication of no Event Exposure subscription information available?|PCF ID selected for the PDN Connection/PDU Session?|UE MINT support indicator|UE MINT-EPS support indicator|Disaster Roaming indicator
+5.2.3.2.1 Oo:
+5.2.3.2.2 Io: NF ID in the case of SM Context Transfer?
+5.2.3.2.2 Oo:
+5.2.3.2.3 Ir: SUPI|NF type|Access Type?|PDU Session ID?|Analytics ID?
+5.2.3.2.4 Io: Access Type?|Analytics ID?|indication to retrieve PDU Session ID information
+5.2.3.2.4 Or: NF ID|SMS address of the NF|Access Type?|Analytics ID?
+5.2.3.2.4 Oo: SUPI or GPSI or both|PDU Session ID
+5.2.3.2.5 Io: "Homogeneous Support of IMS Voice over PS Sessions" indication?|UE MINT support indicator?|UE MINT-EPS support indicator?|SMF+PGW-C FQDN for S5/S8 interface?|UE memory available for SMS indication?
+5.2.3.3.2 Io: Data Sub Key|SoR Update Indicator|AF Identifier|Disaster Roaming Indicator|Serving PLMN ID
+5.2.3.3.4 Io: Data Sub Key|Immediate Report Indication|Disaster Roaming Indicator
+5.2.3.3.5 Io: DNN?|S-NSSAI?
+5.2.3.3.2 Or: requested subscription data
+5.2.3.5.2 Ir: Target of Event Reporting|UE ID|Event filter|Event Reporting Information
+5.2.3.5.2 Io: Expiry time|DNN|S-NSSAI|traffic descriptor|MTC Provider Information|list of group member UE|operation indication|Idle Status Indication request?
+5.2.3.5.2 Oo: First corresponding event report?|Number of UE?
+5.2.3.5.4 Io: Event specific parameters list|Event Removal Indication|list of group member UE|UE added/removed to/from the group
+5.2.3.6.2 Io: GPSI or SUPI|External Group ID|DNN|S-NSSAI|Expected UE Behaviour parameters|Application-Specific Expected UE Behaviour parameters|Network Configuration parameters|5G VN group related information|MTC Provider Information|Validity Time|Location Privacy Indication parameters|Ranging/Sidelink Positioning Privacy Indication parameters|Enhanced Coverage Restriction Information|ECS Address Configuration Information|Multicast MBS related information|Application-Specific UE behaviour|Static IP address assignment parameters|CAG information provisioning parameters|DNN and S-NSSAI specific Group Parameters
+5.2.3.6.2 Oo: Transaction specific parameters?
+5.2.3.6.3 Io: GPSI|External Group ID|DNN|S-NSSAI|Network Configuration parameters|Expected UE Behaviour parameters|Application-Specific Expected UE Behaviour parameters|ECS Address Configuration Information|5G VN group related information|MTC Provider Information|Multicast MBS related information|Static IP address assignment parameters|CAG information provisioning parameters|DNN and S-NSSAI specific Group Parameters
+5.2.3.6.3 Oo: Transaction specific parameters?|Internal Group ID?
+5.2.3.6.4 Io: GPSI|External Group ID|Network Configuration of Parameters|Static IP address assignment parameters
+5.2.3.6.4 Oo:
+5.2.5.2.2 Io: Access Type|Permanent Equipment Identifier|GPSI|User Location Information|UE Time Zone|Serving Network|RAT type|List of subscribed Service Area Restrictions|subscribed RFSP Index|Allowed NSSAI|Partially Allowed NSSAI|S-NSSAI rejected partially in the RA|Rejected S-NSSAI for the RA|Pending NSSAI|Target NSSAI|GUAMI|Subscribed UE-AMBR|network slice replacement supported for the UE|Internal Group|subscription notification indication|Energy saving indicator|backup AMF?|list of NWDAF instance IDs and corresponding Analytics ID
+5.2.5.2.2 Oo: access and mobility related policy information|Policy Control Request Trigger of AM Policy Association|Request for notification of SM Policy Association establishment and termination|PCF binding information
+5.2.5.2.3 Io: Access and Mobility related information|indication of AM Policy Association termination
+5.2.5.2.3 Oo:
+5.2.5.2.4 Oo:
+5.2.5.2.5 Io: Information on the Policy Control Request Trigger condition that has been met|GUAMI?|list of NWDAF instance Ids|Analytics ID|Target NSSAI
+5.2.5.2.5 Oo: Access and mobility related policy information for the UE context|Policy Control Request Trigger of AM Policy Association
+5.2.5.3.2 Io: GPSI?|Internal Group Identifier|DNN?|S-NSSAI?|Media type|Media format|bandwidth requirements|sponsored data connectivity information?|flow description information|AF Application Identifier|AF Communication Service Identifier|AF Record Identifier|Flow status|Priority indicator|emergency indicator|ASP identifier|resource allocation outcome|AF Application Event Identifier|a list of DNAI|routing profile ID|N6 traffic routing information|AF Transaction Id|early and/or late notifications about UP path management events|Temporal validity condition|Spatial validity condition|Information for EAS IP Replacement in 5GC|indication for EAS relocation|AF indication for simultaneous connectivity over source and target PSA at edge relocation|Indication of considering N6 delay|Background Data Transfer Reference ID|priority sharing indicator|pre-emption control information|Port Management Information Container and related port number|User plane node Management Information Container|TSN AF parameters|TSCTSF parameters|QoS Reference|individual QoS parameters|alternative service requirements|TSC Assistance Container|QoS Monitoring parameter|Reporting frequency|Target of reporting|indication of direct event notification?|MPS for Data Transport Service indicator|Packet Delay Variation requirements|SFC identifier|Metadata|header handling control information|Periodicity|PDU Set QoS Parameters|Protocol Description|On-path N6 signalling information|PDU Set Importance for N6-unmarked PDUs|Data burst handing information|Data Burst Size marking support indication|Time to Next Burst support indication|Expedited Transfer Indication|notification target address for PMIC/UMIC UPF event|correlation ID for PMIC/UMIC UPF event|RAN-controlled UL bitrate recommendation indication|EAS Correlation indication|Common EAS IP address|Traffic Correlation ID|FQDN|RT latency indication|Indication of ECN marking for L4S|Multi-modal Service ID|Multi-modal Service Requirements information|QoS duration|QoS inactivity interval
+5.2.5.3.2 Oo: service information that can be accepted by the PCF
+5.2.5.3.3 Io: Media type|Media format|bandwidth requirements|sponsored data connectivity information?|flow description information|AF Application Identifier|AF Communication Service Identifier|AF Record Identifier|Flow status|Priority indicator|resource allocation outcome|AF Application Event Identifier|a list of DNAI|routing profile ID|N6 traffic routing information|AF Transaction Id|early and/or late notifications about UP path management events|Temporal validity condition|Spatial validity condition|Information for EAS IP Replacement in 5GC|indication for EAS relocation|AF indication for simultaneous connectivity over source and target PSA at edge relocation|Indication of considering N6 delay|Background Data Transfer Reference ID|priority sharing indicator|pre-emption control information|Port Management Information Container and related port number|User plane node Management Information Container|TSN AF parameters|TSCTSF parameters|QoS Reference|individual QoS parameters|alternative service requirements|TSC Assistance Container|QoS Monitoring parameter|Reporting frequency|Target of reporting|indication of direct event notification?|MPS for Data Transport Service indicator|Packet Delay Variation requirements|SFC identifier|Metadata|header handling control information|Periodicity|PDU Set QoS Parameters|Protocol Description|On-path N6 signalling information|PDU Set Importance for N6-unmarked PDUs|Data burst handing information|Data Burst Size marking support indication|Time to Next Burst support indication|Expedited Transfer Indication|notification target address for PMIC/UMIC UPF event|correlation ID for PMIC/UMIC UPF event|RAN-controlled UL bitrate recommendation indication|acknowledgement of notifications about UP path management events|updated Multi-modal Service Requirements information
+5.2.5.3.3 Oo: service information that can be accepted by the PCF
+5.2.5.3.5 Ir: Event ID
+5.2.5.3.5 Io: Event information|Notification Correlation Information?|DNN?|S-NSSAI?
+5.2.5.3.6 Ir: Event ID|target of PCF event reporting|NF ID|Event Reporting Information|Notification Target Address
+5.2.5.4.2 Io: PDU Session Type|Request Type|Access Type|IPv4 address|IPv6 prefix|PEI|GPSI|User Location Information|UE Time Zone|Serving Network identifier|Charging Characteristics information|Session-AMBR|subscribed default QoS information|UE support of reflective QoS|Number of supported packet filters for signalled QoS rules for the PDU Session|UE's capability to support RTP multiplexed media identification information in IP Packet Filters|3GPP PS Data Off status|trace requirements|Internal Group Identifier|DN Authorization Profile Index|DN authorized Session AMBR|Framed Route information|MA PDU Request indication|MA PDU Network-Upgrade Allowed indication|ATSSS capabilities of the MA PDU Session|QoS constraints from the VPLMN|Satellite backhaul category|list of NWDAF instance IDs and corresponding Analytics ID|PVS IP address|PVS FQDN|Onboarding Indication|URSP rule enforcement|PCF binding information|HR-SBO support indication|Alternative S-NSSAI|URSP Delivery in EPS Support Indication|Local offloading Management indication
+5.2.5.4.2 Oo: Policy information for the PDU Session|Policy Control Request Trigger of SM Policy Association
+5.2.5.4.3 Io: Policy information for the PDU Session|Policy Control Request Trigger of SM Policy Association
+5.2.5.4.3 Oo:
+5.2.5.4.4 Oo:
+5.2.5.4.5 Io: Information on the Policy Control Request Trigger condition that has been met
+5.2.5.4.5 Oo: Policy information for the PDU Session|Policy Control Request Trigger of SM Policy Association|UE Policy Container
+5.2.5.6.2 Io: H-PCF ID/address?|Access Type|Permanent Equipment Identifier|GPSI|User Location Information|UE Time Zone|Serving Network|RAT type|LBO Information|UE policy container|OS id|indication of UE support for ANDSP|UE capability of reporting URSP rule enforcement to network|list of PSIs|UE indication of support of URSP delivery in EPS|Internal Group|Satellite backhaul category|"5GS to EPS mobility" indication|request to update the UE policies|request to be notified when updated UE policies have been provided to the UE|indication of UE support for N3IWF selection|indication of UE support for TNGF selection
+5.2.5.6.2 Oo: Policy Control Request Trigger of UE Policy Association|UE policy information?|Request for notification of SM Policy Association establishment and termination|PCF binding information
+5.2.5.6.3 Io: Policy Control Request Trigger of UE Policy Association|UE Access and PDU session related information?|indication of successful delivery of UE policies?
+5.2.5.6.5 Io: Information on the UE policy related Policy Control Request Trigger condition that has been met|request to be notified when updated UE policies have been provided to the UE|indication of UE support for N3IWF selection|indication of UE support for TNGF selection
+5.2.5.7.2 Ir: NF ID|Target of Event Reporting|Event ID|Notification Target Address|Event Reporting Information
+5.2.5.7.2 Oo: First corresponding event report?
+5.2.5.7.4 Ir: Event ID|corresponding UE IDs|Notification Correlation Information|time stamp
+5.2.5.7.4 Or:
+5.2.5.8.2 Io: GPSI|Throughput requirements|service coverage requirements|AF requested network slice replacement|policy duration|subscribed events|5G access stratum time distribution indication|Uu time synchronization error budget|clock quality detail level|clock quality acceptance criteria
+5.2.5.8.2 Oo: Identification of the created application context|inputs that can be accepted by the PCF
+5.2.5.8.3 Oo: inputs that can be accepted by the PCF
+5.2.5.8.5 Ir: Subscription Correlation ID|Event ID
+5.2.5.8.5 Io: Event information
+5.2.5.8.6 Io: target of PCF event reporting?|Subscription Correlation ID
+5.2.5.9.2 Ir: ASP identifier|Number of UEs|list of Desired time windows|QoS reference|individual QoS parameters
+5.2.6.2.2 Ir: Event ID|Target of Event Reporting|Event Reporting Information|Notification Target Address|MTC Provider Information
+5.2.6.2.2 Io: Event Filter|External Application Identifier|Subscription Correlation ID|Expiry time|list of group member UE|operation indication|DNN|S-NSSAI|Idle Status Indication request?|time window?|reporting period?
+5.2.6.2.4 Io: Event information|Event Removal Indication|list of group member UE|UE added/removed to/from the group
+5.2.6.4.2 Io: GPSI or UE addressing information|External Group ID|Expected UE Behaviour parameters|Application-Specific Expected UE Behaviour parameters|Network Configuration parameters|5G VN related information|ECS Address Configuration Information|Static IP address assignment parameters|Validity Time|Location Privacy Indication parameters|MTC Provider Information|Multicast MBS related information|DNN and S-NSSAI specific Group Parameters|DNN|S-NSSAI|PLMN IDs|CAG information provisioning parameters
+5.2.6.4.2 Oo: Transaction specific parameters?|External Identifier
+5.2.6.4.3 Io: GPSI or UE addressing information|Expected UE Behaviour parameters|Application-Specific Expected UE Behaviour parameters|External Group ID|5G VN group related information|MTC Provider Information|Multicast MBS related information|DNN and S-NSSAI specific Group Parameters|DNN|S-NSSAI|PLMN IDs|ECS Address Configuration Information|Static IP address assignment parameters|CAG information provisioning parameters
+5.2.6.4.3 Oo: Transaction specific parameters?|External Identifier
+5.2.6.4.4 Oo:
+5.2.6.7.2 Ir: AF Transaction Id|AF Identifier
+5.2.6.7.2 Io: address of one or more UE?|GPSIs?|DNN?|S-NSSAI?|External Group Identifier?|External Application Identifier|traffic filtering information|AF-Service-Identifier|a list of DNAI|N6 traffic routing information|Indication of traffic correlation|Indication of application relocation possibility|routing profile ID|indication of UE IP address preservation|early and/or late notifications about UP path management events|Notification Target Address|immediate reporting flag|Temporal validity condition|Spatial validity condition|User plane latency requirements|Information for EAS IP Replacement in 5GC|indication for EAS relocation|AF indication for simultaneous connectivity over source and target PSA at edge relocation|EAS Correlation indication|External Subscriber Category|SFC identifier|Metadata|Common EAS IP address|Traffic Correlation ID|FQDN|indication of considering N6 delay|header handling control information|HPLMN of the UE|corresponding port number?
+5.2.6.7.3 Ir: AF Transaction Id
+5.2.6.7.3 Io: AF Identifier
+5.2.6.7.4 Ir: AF Transaction Id
+5.2.6.7.4A Ir: AF Transaction Id
+5.2.6.7.4A Io: address of the UE?|GPSI?|DNN?|S-NSSAI?|External Group Identifier?|External Application Identifier|traffic filtering information|AF-Service-Identifier|a list of DNAI|N6 traffic routing information
+5.2.6.7.5 Ir: AF Transaction Id|Event ID
+5.2.6.7.6 Ir: Notification Correlation Information|cause code
+5.2.6.7.6 Io: N6 traffic routing information|Indication that buffering of uplink traffic should start|Information for EAS IP Replacement in 5GC
+5.2.6.7.6 Oo:
+5.2.6.8.2 Ir: AF Identifier|UE address|Flow description information|External Application Identifier|ASP Identifier|Sponsor Information|Sponsoring Status
+5.2.6.9.2 Ir: AF Identifier|UE address|a list of UE addresses|Flow description information|External Application Identifier|QoS Reference|individual QoS parameters
+5.2.6.9.2 Io: Time period|traffic volume|Alternative Service Requirements|QoS Monitoring parameter|Reporting frequency|Target of reporting|indication of direct event notification?|DNN?|S-NSSAI?|flow direction?|Burst Arrival Time at UE or UPF?|Periodicity?|time domain?|Survival Time?|BAT Window?|Capability for BAT adaptation?|Packet Delay Variation requirements?|Periodicity range?|RT latency indication?|PDU Set QoS Parameters?|Protocol Description?|On-path N6 signalling information?|PDU Set Importance for N6-unmarked PDUs?|Indication of ECN marking for L4S?|Data Burst Size marking support indication?|Time to Next Burst support indication?|Expedited Transfer Indication?|QoS duration?|QoS inactivity interval?|Multi-modal Service ID?|Multi-modal Service Requirements information?|RAN-controlled UL bitrate recommendation indication?|Consolidated data rate threshold?|a list of UE addresses subject to consolidated data rate monitoring?
+5.2.6.9.3 Ir: Reports of the events|Transaction Reference ID?
+5.2.6.9.3 Io: QoS Monitoring report for the QoS parameter to be measured?|BAT offset?|consolidated data rate monitoring report?
+5.2.6.9.5 Io: Flow description information|External Application Identifier|QoS Reference|individual QoS parameters|time period|traffic volume|Alternative Service Requirements|QoS Monitoring parameter|Reporting frequency|Target of reporting|indication of direct event notification?|flow direction?|Burst Arrival Time at UE or UPF?|Periodicity?|time domain?|Survival Time?|Packet Delay Variation requirements?|BAT Window?|Capability for BAT adaptation?|Periodicity range?|PDU Set QoS Parameters?|Protocol Description?|On-path N6 signalling information?|PDU Set Importance for N6-unmarked PDUs?|Data Burst Size marking support indication?|Time to Next Burst support indication?|Expedited Transfer Indication?|updated Multi-modal Service Requirements information?|RAN-controlled UL bitrate recommendation indication?|a list of UE addresses?|Consolidated data rate threshold?|a list of UE addresses subject to consolidated data rate monitoring?
+5.2.6.9.5 Or: Success or Failure|Failure Cause?|Transaction Reference ID?
+5.2.6.11.2 Io: Service Parameters|Target UE identifiers|PLMN ID of inbound roamers|subscribedEvents|notificationDestination|Non-3GPP Device Identifier Information
+5.2.6.11.3 Io: Service Parameters|Target UE identifiers|PLMN ID of inbound roamers|Non-3GPP Device Identifier Information
+5.2.6.11.4 Io: Target UE identifiers|PLMN ID of inbound roamers
+5.2.6.11.5 Io: Service Parameters|Target UE identifiers|PLMN ID of inbound roamers
+5.2.6.11.6 Ir: Transaction Reference ID|Target UE|Result
+5.2.6.11.6 Io: DNN|S-NSSAI|PLMN ID of inbound roamers|External Group Id|Event Information|authorization update information
+5.2.6.13.2 Ir: GPSI or External Group Identifier|AF Identifier|T8 Destination Address|MTC Provider Information
+5.2.6.14.4 Ir: TLTRI|External Identifier list|cause values
+5.2.6.15.2 Io: RDS support indication|Serving PLMN Rate Control parameters|Small Data Rate Control parameters|Small Data Control Status
+5.2.6.16.2 Ir: Analytics ID|Analytic Filter Information|Target of Analytic Reporting|Analytic Reporting Information|Notification Target Address
+5.2.6.16.4 Ir: Analytics ID|Notification Correlation Information|Analytic information
+5.2.6.16.4 Io: Timestamp of analytics generation|Probability assertion|Termination Request
+5.2.6.16.5 Ir: Analytics ID|Analytic Filter Information|Target of Analytic Reporting|Analytic Reporting Information
+5.2.6.16.5 Or: Analytic information
+5.2.6.16.5 Oo: Timestamp of analytics generation|Probability assertion
+5.2.6.17.2 Oo:
+5.2.6.17.3 Ir: UE Radio Capability ID|IMEI/TAC
+5.2.6.17.4 Ir: Update Type|UE Radio Capability ID|IMEI/TAC?
+5.2.6.19.2 Ir: AF Identifier|External Identifier or External Group ID|Background Data Transfer Reference ID
+5.2.6.19.3 Ir: Transaction Reference ID|Background Data Transfer Reference ID
+5.2.6.22.2 Io: Throughput requirements|service coverage requirements|AF requested slice replacement requirement|policy duration|subscribed event
+5.2.6.22.2 Oo: Identification of the created application context|inputs that can be accepted by the PCF
+5.2.6.22.3 Oo: inputs that can be accepted by the PCF
+5.2.6.22.5 Ir: Subscription Correlation ID|Event ID
+5.2.6.22.5 Io: Event information
+5.2.6.23.2 Ir: AF Transaction Id
+5.2.6.23.2 Io: List of (DNN, S-NSSAI)|Target (GPSI or External Group Identifier)|throughput requirements|service coverage requirements|AF requested network slice replacement|policy duration|List of External Application Identifiers|subscribed event
+5.2.6.23.3 Ir: AF Transaction Id
+5.2.6.23.4 Ir: AF Transaction Id
+5.2.6.23.6 Ir: AF Transaction Id|Event ID
+5.2.6.25.2 Or: Operation execution result indication
+5.2.6.25.3 Or: Operation execution result indication
+5.2.6.25.4 Or: Operation execution result indication
+5.2.6.25.6 Or: Operation execution result indication
+5.2.6.25.7 Or: Operation execution result indication
+5.2.6.26.4 Ir: AF-identifier?|S-NSSAI and DNN?|EDI?
+5.2.6.27.2 Or: Result|GPSI
+5.2.6.28.2 Or: Operation execution result indication
+5.2.6.28.3 Or: Operation execution result indication
+5.2.6.28.4 Or: Operation execution result indication
+5.2.6.28.5 Or: Operation execution result indication
+5.2.6.30.2 Ir: ASP Identifier|Number of UEs|list of Desired time windows|QoS reference|individual QoS parameters
+5.2.6.32.2 Ir: At least one Member UE filtering criterion
+5.2.6.32.2 Ic: AF Identifier?|Notification Target Address?|a list of target member UEs?
+5.2.6.32.2 Io: Application ID|Subscription Correlation ID|Expiry time|time window for selecting the candidate UEs|specific parameters depending on the Member UE filtering criteria|Periodicity|maximum number of candidate UEs
+5.2.6.32.4 Ic: list of candidate UEs?
+5.2.6.32.4 Io: Recommended time window for performing the application operation per list of candidate UEs|specific values of the parameters that NEF gathered for the Member UE filtering criteria per candidate UE|a number for each filtering criterion
+5.2.6.33.2 Ir: AF Identifier|Target UE identifier|Flow description|External Application Identifier|QoS Reference|individual QoS parameters
+5.2.6.33.2 Io: time period|traffic volume|Alternative Service Requirements|QoS parameter to be measured|Reporting frequency|Target of reporting|indication of direct event notification?|DNN?|S-NSSAI?|traffic characteristics
+5.2.6.33.3 Ir: Reports of the events
+5.2.6.33.3 Io: Packet delay for UL, DL, or round trip?
+5.2.6.33.5 Io: Flow description information|QoS reference|individual QoS parameters|time period|traffic volume|Alternative Service Requirements|QoS parameter to be measured|Reporting frequency|Target of reporting|indication of direct event notification?|traffic characteristics
+5.2.6.34.2 Ir: EAS address information
+5.2.6.34.2 Or: Subscription Correlation ID?|Expiry time?
+5.2.6.34.4 Ir: One or more pairs of DNAI and EAS address
+5.2.6.35.4 Ir: Notification Correlation ID|Data Set Identifier|Target of Event Reporting|AF traffic influence request information
+5.2.6.37.4 Ir: AF-identifier?|S-NSSAI and DNN?|ECS Address Configuration Information?|AF Transaction Id?
+5.2.6.39.2.1 Io: IMS Public Subscriber identity?|Event Filters|Expiry time|Subscription Correlation ID|AF Identifier
+5.2.6.39.2.1 Oo: current status related to the subscribed event type?
+5.2.6.39.2.3 Io: Event Removal Indication|Notification Correlation Information|Event information|affected IMS Public Subscriber identity?
+5.2.6.40.2 Io: Notification Target Address|Notification Correlation ID
+5.2.6.40.3 Io: Notification Target Address|Notification Correlation ID
+5.2.6.40.5 Ir: Event ID|Notification Correlation ID
+5.2.6.40.5 Io: Session ID?|Media resource information
+5.2.6.41.2 Io: Public User Identity|updated RCD properties
+5.2.6.41.3 Io: Public User Identity|RCD properties
+5.2.7.2.2 Ir: NF type|NF instance ID|FQDN or IP address of NF|Names of supported NF services?|PLMN ID?
+5.2.7.2.2 Io: Range of SUPIs?|range of GPSIs?|range of external group identifiers?|Data Set Identifier?|Range of IPv4 addresses?|Range of IPv6 prefixes?|IP domain list?
+5.2.7.2.2 Oo:
+5.2.7.2.3 Io: full NF profile?|NF profile elements?
+5.2.7.2.3 Oo:
+5.2.7.2.4 Oo:
+5.2.7.2.5 Io: PLMN ID of the target NF/NF service?|PLMN ID and NID?|Home Network Identifier|validity time?|conditions that trigger a notification?|NF type?|NF instance ID?|NF instance ID list?|NF service name?|NF Set?|NF Service Set?|NF group?|NF load status information?|SCP domain?|UPF provisioning information?|list of GUAMI?|AMF Set?|AMF Region?|TAIs?|list of TAIs?|S-NSSAI?|NSI ID?|Analytics ID?|TAI?|NF Set ID?|NF type of NF data sources?|Analytics aggregation capability?|analytics metadata provisioning capability?|ML model accuracy checking capability?|Analytics accuracy checking capability?|Roaming exchange capability?|ML model Filter Information?|ML Model Interoperability indicator?|LMF-based AI/ML positioning indication?|FL capability type?|Time Period of Interest?|VFL capability information?|data and analytics storage and retrieval capability?|ML model storage and retrieval capability?|Event ID?|VFL capability type?|support for relocation of data subscription?
+5.2.7.3.2 Ir: one or more target NF service Name|NF type of the target NF|NF type of the NF service consumer
+5.2.7.3.2 Io: S-NSSAI|associated NSI ID?|DNN|target NF/NF service PLMN ID|NRF to be used to select NFs/services within HPLMN|Serving PLMN ID|NF service consumer ID|preferred target NF location|TAI
+5.2.7.3.2 Or: A set of NF instance profiles|indication that "indirect communication with delegated discovery with NF selection at target domain is requested"|indication that "indirect communication without delegated discovery with NF selection at target domain is requested"|validity period for the discovery result
+5.2.7.3.2 Oo: NF load information|NF capacity information|NF priority information|Range of SUPIs?|range of GPSIs?|range of external group identifiers?|Data Set Identifier?|Range of IPv4 addresses?|range of IPv6 prefixes?
+5.2.8.2.2 Ir: SUPI|V-SMF ID or I-SMF ID|V-SMF SM Context ID or I-SMF SM Context ID|DNN|V-CN Tunnel Info or I-UPF Tunnel Info|addressing information|Serving Network
+5.2.8.2.2 Io: S-NSSAI|Alternative S-NSSAI|PCO|Requested PDU Session Type|5GSM Core Network Capability|Requested SSC mode|PDU Session ID|Number Of Packet Filters|UE location information|subscription get notified of PDU Session status change|PEI|GPSI|AN type|PCF ID|PCF Group ID|DNN Selection Mode|UE's Routing Indicator|Home Network Public Key identifier|UDM Group ID for the UE|Always-on PDU Session Requested|Control Plane CIoT 5GS Optimisation indication|information provided by V-SMF related to charging in home routed scenario|AMF ID|EPS Bearer Status|Extended NAS-SM timer indication|DNAI list supported by I-SMF|HO Preparation Indication|MA PDU request indication|MA PDU Network-Upgrade Allowed indication|indication on whether the UE is registered in both accesses|QoS constraints from the VPLMN|Satellite backhaul category|request for notification of SM Policy Association establishment and termination|PCF binding information|Disaster Roaming service indication|HR-SBO request indication|offload identifier|VPLMN EASDF/Local DNS Server/Resolver IP address|DNS security information of VPLMN EASDF/Local DNS Server/Resolver|indication of UE supports non-3GPP access path switching|NG RAN QoS Monitoring capability|EASDF IP address|DNS security information of EASDF|local offloading management allowed indication
+5.2.8.2.2 Or: Result Indication|SM Context ID?|QFI|QoS Profile|Session-AMBR|QoS Rule|QoS Flow level QoS parameters?|H-CN Tunnel Info or PSA UPF Tunnel Info|Enable pause of charging indication|Selected PDU Session Type and SSC mode
+5.2.8.2.2 Oo: PDU Session ID|S-NSSAI|Cause|PCO|UE IP address|IPv6 Prefix allocated to the PDU Session|information needed by V-SMF in the case of EPS interworking?|Reflective QoS Timer|Always-on PDU Session Granted|information provided by H-SMF related to charging in home routed scenario|DNAI of interest for this PDU Session|indication of multi-homing support|MA PDU session Accepted indication|indication on whether small data rate control applies or not|HR-SBO authorization result|VPLMN Specific Offloading Information for HR-SBO|Offload Identifier|HPLMN DNS server address|Local DNS Server/Resolver address in VPLMN|HPLMN address information|AF traffic influence information|Internal Group Identifier|local offloading management allowed indication|local offloading management information|PSA UPF IP address on N6|DNS server address|user plane latency requirement|indication of considering N6 delay|Transport level marking indication
+5.2.8.2.3 Io: UE location information|UE Time Zone|AN type|indication of PDU Session Release|Serving Network|H-SMF SM Context ID or SMF SM Context ID|QoS Rule|QoS Flow level QoS parameters?|EPS bearer context|Linked EBI|N9 Tunnel Info|5GSM Core Network Capability|information necessary for V-SMF or I-SMF to build SM message towards the UE|trigger PDU release indication|start pause of charging indication|stop pause of charging indication|DN Request Container information|indication that the UE shall not be notified|EBI allocation parameters|Secondary RAT usage data|Indication that the access type of the PDU Session can be changed|Extended NAS-SM timer indication|DNAI list supported by I-SMF|indication of multi-homing support|indication of ULCL or BP insertion|indication of ULCL or BP removal|IPv6 prefix @Local PSA|DNAI supported by Local PSA|Tunnel Info of ULCL or BP|N4 Information|Handover Complete indication|Relocation Cancel indication|MA PDU request indication|MA PDU Network-Upgrade Allowed indication|indication on whether the UE is registered in both accesses|MA PDU session Accepted indication|Access for MA PDU session release|Access Type for GBR QoS Flow|indication of access unavailability|QoS Monitoring indication|QoS Monitoring reporting frequency|QoS Monitoring policy|QoS Monitoring Result|request for notification of SM Policy Association establishment and termination|PCF binding information|Satellite backhaul category|N9 forwarding tunnel to support the EAS session continuity required|traffic filter for N9 forwarding|value of the timer to detect the end of activity on the N9 forwarding tunnel to support the EAS session continuity|EAS rediscovery indication|EAS information to be refreshed for EAS re-discovery|ECS Address Configuration Information|Alternative HPLMN S-NSSAI|HR-SBO request indication|HR-SBO authorization result|VPLMN Specific Offloading Information for HR-SBO|Offload Identifier|HPLMN address information|VPLMN EASDF/Local DNS Server/Resolver IP address|DNS security information of V-EASDF/Local DNS Server/Resolver|DNS server address provided by HPLMN|AF traffic influence information|local offloading management information|EASDF IP address|DNS security information of EASDF|local offloading management allowed indication|indication of UE supports non-3GPP access path switching|NG RAN QoS Monitoring capability|user plane latency requirement|indication of considering N6 delay|Transport level marking indication|indication of reporting the current ULI and subsequent change of ULI to H-SMF only when the gNB ID changes
+5.2.8.2.3 Oo: UE location information|AN Type|SM information from UE|list of Rejected QoS Flows|a list of <ARP, EBI> pair|Secondary RAT Usage Data|DNAI of interest for this PDU Session|N4 Information|QFI|QoS Profile|Session-AMBR|QoS Rule|QoS Flow level QoS parameters?|EPS bearer context|linked EBI|HR-SBO authorization result|VPLMN Specific Offloading Information for HR-SBO|Offload Identifier|HPLMN address information|DNS server address provided by HPLMN|Internal Group Identifier|local offloading management allowed indication|PSA UPF IP address on N6|DNS server address
+5.2.8.2.4 Oo: Small Data Rate Control Status|APN Rate Control Status
+5.2.8.2.5 Io: PEI|S-NSSAI|Alternative S-NSSAI|Slice Area Restriction indication|PDU Session ID|N1 SM container|UE location information|UE Time Zone|AN type|H-SMF identifier/address|H-SMF set ID|list of alternative H-SMF?|old PDU Session ID?|Subscription For PDU Session Status Notification|Subscription for DDN Failure Notification|NEF Correlation ID|indication that the SUPI has not been authenticated|PCF ID|PCF Group ID|Same PCF Selection Indication|DNN Selection Mode|UE PDN Connection context|GPSI|UE presence in LADN service area|indication that "the PDU Session is subject to LADN per LADN DNN and S-NSSAI"|GUAMI|backup AMF?|Trace Requirements|Control Plane CIoT 5GS Optimisation indication|Small Data Rate Control Status|APN Rate Control Status|UE's Routing Indicator|Home Network Public Key identifier|UDM Group ID for the UE|EPS Interworking indication|EPS Bearer Status|Target ID|"Invoke NEF" flag|target DNAI|SMF transfer indication|Old SMF ID|SM Context ID in old SMF|HO Preparation Indication|Indication of no NG-RAN change|MA PDU request indication|MA PDU Network-Upgrade Allowed indication|indication on whether the UE is registered in both accesses|Satellite backhaul category|Satellite ID|PVS FQDN|PVS IP address|Onboarding Indication|Disaster Roaming service indication|HR-SBO allowed indication|local offloading management allowed indication|indication of UE supports non-3GPP access path switching|NG RAN QoS Monitoring capability
+5.2.8.2.5 Oo: Cause|PDU Session ID|N2 SM information|N1 SM container|S-NSSAI|PDU Session Priority
+5.2.8.2.6 Io: N1 SM container received from the UE|N2 SM information received from the AN|Operation Type|Serving GW Address|Serving GW DL TEID for data forwarding during HO from 5GS to EPS|UE location information|AN type|UE Time Zone|H-SMF identifier/address|EPS Interworking indication|EBI to be revoked|PDU Session to be re-activated|Direct Forwarding Flag|ARP list|S-NSSAI|Data Forwarding Tunnel|UE presence in LADN service area|Target ID|Target AMF ID|GUAMI|backup AMF?|indication of access type can be changed|RAT type|release indication|release cause|forwarding tunnel information|Handover Complete indication|Relocation Cancel indication|MA PDU request indication|MA PDU Network-Upgrade Allowed indication|indication on whether the UE is registered in both accesses|Access on which signalling was received|subscription to DDN failure notification|NEF Correlation ID|MO Exception Data Counter|Access for MA PDU session release|list of NWDAF IDs|Analytics ID|Satellite backhaul category|Satellite ID|N9 forwarding tunnel to support the EAS session continuity required|Target UL CL tunnel info for N9 forwarding tunnel to support the EAS session continuity|value of the timer to detect the end of activity on the N9 forwarding tunnel to support the EAS session continuity|CN based MT handling indication|Alternative S-NSSAI|indication of UE supporting non-3GPP access path switching|indication of non-3GPP access path switching while using old AN resources|Slice Area Restriction indication|NG RAN QoS Monitoring capability|local offloading management allowed indication
+5.2.8.2.6 Oo: PDU Session ID|Cause|released EBI list|allocated EBI information|N2 SM information|N1 SM container to be transferred to the AN/UE|type of N2 SM information|MA PDU session Accepted indication|list of NWDAF IDs|Analytics ID|source UL CL tunnel info for N9 forwarding tunnel info|PDU Session Priority
+5.2.8.2.7 Oo: Cause|Small Data Rate Control Status|APN Rate Control Status
+5.2.8.2.8 Io: Cause|SMF derived CN assisted RAN parameters tuning|New SMF ID for SM Context Transfer|SMF set ID|Small Data Rate Control Status|APN Rate Control Status|DDN Failure detected in SMF|target DNAI information|list of NWDAF IDs|Analytics ID
+5.2.8.2.8 Oo:
+5.2.8.2.10 Or: SM Context Container?|Endpoint where SM Context can be retrieved?
+5.2.8.2.10 Oo: Small Data Rate Control Status
+5.2.8.2.11 Ir: SM Context of identified PDU session?|Endpoint where SM Context of identified PDU session can be retrieved?
+5.2.8.2.11 Oo: Cause
+5.2.8.2.12 Oo: Cause
+5.2.8.2.13 Oo: Cause
+5.2.8.2.14 Oo: Cause|Estimated Maximum Wait time
+5.2.8.3.2 Ir: Event ID|Notification Correlation Information|UE ID|PDU Session ID|time stamp
+5.2.8.3.2 Io: Event specific parameter list|capability of supporting EAS IP replacement in 5GC|Subscription termination indication
+5.2.8.3.2 Oo: Redirection information
+5.2.8.3.2A Ir: Notification Correlation Information|cause code
+5.2.8.3.2A Io: Event specific parameter list|Indication that buffering of uplink traffic should start|Information for EAS IP Replacement in 5GC|flow description information
+5.2.8.3.2A Oo:
+5.2.8.3.3 Ir: NF ID|Target of Event Reporting|Event ID|Notification Target Address|Event Reporting Information
+5.2.8.3.3 Oo: First corresponding event report?
+5.2.8.5.2 Ir: SMF ID|number of PDU sessions for the traffic correlation ID|traffic correlation ID
+5.2.9.2.2 Io: GPSI|Time Zone|one or more Access Type|GUAMI|backup AMF?|UE's Routing Indicator|Home Network Public Key identifier|UDM Group ID for the UE
+5.2.12.2.6 Io: Target of Event Reporting|Data Subset Identifier|Data Key|Subscription Correlation ID
+5.2.12.2.8 Ir: Notification Correlation Information|Data Set Identifier|Target of Event Reporting|Updated Data
+5.2.12.3.2 Ir: NF Type|Subscriber Identifier|Subscriber Identifier Type
+5.2.13.2.2 Ir: UE address|PCF address|DNN?|S-NSSAI?|MBS session ID?
+5.2.13.2.3 Ir: Binding Identifier for a PDU Session
+5.2.13.2.4 Ir: UE address|DNN?|S-NSSAI?|MBS session ID?|SUPI and/or GPSI?
+5.2.13.2.4 Io: SUPI?|GPSI?
+5.2.13.2.5 Ir: Binding Identifier for the PDU Session
+5.2.13.2.6 Io: GPSI|indication of registration/deregistration
+5.2.13.2.6 Oc: notification of registration/deregistration
+5.2.13.2.8 Ir: Notification Correlation Information?|level of Binding?|notification of registration/deregistration?|Binding identifier for a PDU Session?
+5.2.13.2.8 Or: indicates whether the registrations need to be maintained in BSF?
+5.2.14.2.2 Ir: Data Identifier
+5.2.14.2.3 Ir: Data Identifier|Data
+5.2.14.2.3 Io: Validity time|Notification Endpoint
+5.2.14.2.4 Io:
+5.2.14.2.5 Ir: Data Identifier|Data
+5.2.14.2.5 Io: Validity time
+5.2.14.3.2 Io: Notification Endpoint|Associated data
+5.2.14.3.3 Io: Notification Endpoint|Associated data|Time of expiry
+5.2.16.2.1 Ic: Subscribed S-NSSAI?|PLMN ID of the SUPI?|TAI?|NF type of the NF service consumer?|Requester ID?|HPLMN S-NSSAIs?|S-NSSAIs for the HPLMN associated with established PDN connection?|S-NSSAIs for the HPLMN?|S-NSSAI?|non-roaming/LBO roaming/HR roaming indication?
+5.2.16.2.1 Io: Requested NSSAI?|Mapping Of Requested NSSAI?|Default Configured NSSAI Indication?|NSSRG Information?|UE support of subscription-based restrictions to simultaneous registration of network slice feature Indication?|UDM indication to provide all subscribed S-NSSAIs for UEs not indicating support of subscription-based restrictions to simultaneous registration of network slices?|Allowed NSSAI for current Access Type?|Allowed NSSAI for the other Access Type?|corresponding Mapping of Allowed NSSAIs for current Access Type and other Access Type?|Rejected S-NSSAI for RA?|UE support of NSAG information?|HPLMN S-NSSAI that maps to the S-NSSAI from the Allowed NSSAI of the serving PLMN?
+5.2.16.2.1 Oc: Allowed NSSAI?|Configured NSSAI?|Target AMF Set?|list of candidate AMF?|Mapping Of Allowed NSSAI?|Mapping Of Configured NSSAI?|NSI ID?|NRF to be used to select NFs/services within the selected Network Slice instance?|HPLMN S-NSSAIs?|mapping of HPLMN S-NSSAIs in the hosting operator's network?|S-NSSAIs for the HPLMN associated with established PDN connection?|mapping of S-NSSAIs associated with established PDN connection in the Serving PLMN?|Subscribed S-NSSAIs for the UE?|Mapping of S-NSSAIs associated with the Subscribed S-NSSAIs for the UE in the Serving PLMN?|rejected S-NSSAI with cause of rejection?|target NSSAI?|NSAG information?
+5.2.16.3.2 Ir: Supported S-NSSAIs per TAI
+5.2.16.3.2 Io: Supported NSAGs per TAI
+5.2.16.3.2 Or: A list of TAIs and for each TAI, the S-NSSAIs and optionally NSI IDs
+5.2.16.3.2 Oc: A list of TAIs and for each TAI, the NSAGs authorized by the NSSF for the TAI
+5.2.16.3.2 Oo: a list of S-NSSAIs restricted per PLMN for the TAI
+5.2.16.3.3 Ic: a list of TAIs and the S-NSSAIs for which the status is changed per each TAI?|an alternative S-NSSAI?|corresponding mapping to the S-NSSAI to be replaced?|corresponding mapping to the S-NSSAIs of the HPLMN?|PLMN ID?|indication to stop the network slice replacement for new UEs?|indication to terminate the network slice replacement?|S-NSSAI and NSI ID for which the status is changed?|S-NSSAI and associated validity time for each S-NSSAI?
+5.2.16.3.3 Io: NSI IDs in the S-NSSAI for which the status is changed per each TAI?|congestion mitigation information?
+5.2.16.3.4 Ic: list of TAIs supported by the NF service consumer?|event to be subscribed?|S-NSSAIs?|NF type of the NF service consumer?|Requester ID?|PLMN ID?|NSI IDs?|S-NSSAIs for the HPLMN?
+5.2.16.3.4 Oc: Expiry time?
+5.2.16.3.4 Oo: A list of TAIs and for each TAI, the S-NSSAIs and optionally NSI IDs?|a list of S-NSSAIs and optionally NSI IDs restricted per PLMN for the TAI?
+5.2.17.2.2 Ir: SUPI|SubscriptionCorrelationId|Event Id|Event Filter Information
+5.2.17.2.2 Io: Notification Correlation Target|Event Filter Information|Event Reporting Information
+5.2.17.2.2 Or: Status of the requested subscribed policy counters
+5.2.17.2.2 Oo: Pending policy counter statuses and their activation times|SubscriptionCorrelationId
+5.2.17.2.4 Io: policy counter status|Pending policy counter statuses and their activation times|Subscriber removal from the CHF system
+5.2.18.2.1 Oo:
+5.2.18.2.2 Ir: UE Radio Capability ID|IMEI/TAC
+5.2.18.2.3 Ir: Update Type|UE Radio Capability ID|IMEI/TAC?
+5.2.18.3.1 Oo:
+5.2.18.3.3 Oo:
+5.2.18.3.5 Io: UCMF dictionary entries?|UE Radio Capability IDs?|IMEI/TACs?|PLMN assigned UE Radio Capability IDs?
+5.2.18.3.5 Oo:
+5.2.19.2.2 Ir: Target of Event Reporting|Event ID|Notification Target Address|Event Reporting Information
+5.2.19.2.4 Ir: Notification Correlation Information|Event ID|corresponding UE ID|time stamp
+5.2.21.2.2 Ic: Notification endpoint for EAC Notification for the S-NSSAI|NSAC admission mode|PLMN ID|UE already registered indication|AMF NSAC service area
+5.2.21.2.2 Or: Result indication
+5.2.21.2.2 Oo: Updated local maximum number of registered UEs|Updated UE admission threshold
+5.2.21.2.3 Ir: S-NSSAI|EAC flag
+5.2.21.2.4 Ir: S-NSSAI|UE ID|PDU Session ID|Access Type|update flag
+5.2.21.2.4 Io: NSAC admission mode|PLMN ID|NSAC for maximum number of UEs|NSAC for maximum number of PDUs
+5.2.21.2.4 Ic: SMF NSAC service area?
+5.2.21.2.4 Or: Result indication|Access Type
+5.2.21.2.4 Oo: Updated local maximum number of PDUs|Updated local maximum number of registered UEs|Updated UE admission threshold
+5.2.21.2.5 Ir: S-NSSAI|PLMN ID|Requested Quota attribute type
+5.2.21.2.5 Or: Result indication
+5.2.21.2.5 Oo: maximum number of allowed Registered UEs per S-NSSAI subject to NSAC|maximum number of allowed PDU sessions per S-NSSAI subject to NSAC
+5.2.21.2.6 Io:
+5.2.21.4.2 Ir: Event ID|Event Filter|Event Reporting information
+5.2.21.4.2 Io: Notification threshold|Notification periodicity
+5.2.21.4.4 Ir: Event ID|Event Filter|Event Reporting information|Notification Correlation Information
+5.2.26.2.3 Oo: First corresponding event report?
+5.2.26.2.4 Oo:
+5.2.26.3.2 Ir: IP address and port
+5.2.26.3.2 Oo: IP domain of UE private IP address|SUPI|GPSI|indication that the associated PDU session is working in HR-SBO mode|DNN and S-NSSAI
+5.2.27.2.3 Io: List of UE identities to be added to the time synchronization configuration|List of UE identities to be removed from the time synchronization configuration|PTP grandmaster enabled|grandmaster priority|Time Domain|Temporary Validity Condition|clock quality detail level|clock quality acceptance criteria
+5.2.27.2.6 Ir: AF-Service-Identifier|Notification Target Address
+5.2.27.3.2 Ir: AF Identifier|Target UE identifier|Flow description|External Application Identifier|QoS Reference|individual QoS parameters
+5.2.27.3.2 Io: sponsored data connectivity information?|Alternative Service Requirements|QoS parameter to be measured|Reporting frequency|Target of reporting|DNN?|flow direction|Burst Arrival Time at UE or UPF|Periodicity|Time domain|Survival Time|BAT Window|Capability for BAT adaptation|Periodicity Range
+5.2.27.3.3 Io: Flow description|QoS Reference|individual QoS parameters|sponsored data connectivity information?|Alternative Service Requirements|QoS parameter to be measured|Reporting frequency|Target of reporting|flow direction|Burst Arrival Time at UE or UPF|Periodicity|time domain|Survival Time|BAT Window|Capability for BAT adaptation|Periodicity range
+5.2.27.3.5 Ir: Notification Correlation ID|Reports of the events
+5.2.27.3.5 Io: QoS Monitoring report for the QoS parameter to be measured?|BAT offset?
+5.2.27.3.6 Ir: Notification Target Address|Notification Correlation ID|Event ID
+5.2.27.3.7 Ir: Subscription Correlation Id|Event ID
+5.2.27.4.6 Io: Clock quality acceptance criteria result?|impacted UE list?
+5.2.28.2.2 Ir: NF ID|Target of Event Reporting|Event ID|Notification Target Address|Event Reporting Information
+5.2.28.2.2 Io: Event Filter|time window?|reporting period?
+5.2.28.2.4 Io: Event specific parameter list
+5.2.29.2.3 Io: Subscription Correlation ID|Expiry time|Event specific target and filtering information
+5.2.29.2.3 Oo: First corresponding event report?
+5.2.2.3.2 Ir: NF ID|Target of Event Reporting|Event ID|Notification Target Address|Event Reporting Information
+5.2.8.3.3 Io: Event Filter|Subscription Correlation ID?|Expiry time|DNN|S-NSSAI|DNAI|UPFId|UPF event exposure information
+5.2.13.2.2 Or: Result indication|Binding Identifier for a PDU Session, or for a UE, or for an MBS session
