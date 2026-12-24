@@ -216,6 +216,7 @@ The list is produced by comparing the links with the extracted requirements.
 
 | Requirement | Reason |
 |---|---|
+| 13.1.0-005 | The TLS profile is that of TS 33.210 clause 6.2, only partly modelled (versions and excluded TLS 1.3 features). |
 | 13.2.4.9-001 | The JWE profile is defined in TS 33.210 and is not modelled. |
 | 13.4.1.0-003, 13.5-003 | The JWS and certificate profiles are defined in TS 33.210 and are not modelled. |
 | 13.4.1.3.2-004 | Optional discovery by the SCP; no behaviour of it is modelled. |

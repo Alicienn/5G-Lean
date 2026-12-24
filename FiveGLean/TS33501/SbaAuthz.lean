@@ -1261,30 +1261,39 @@ theorem nrf_cca_names_nrf (certs : CertStore) (now : Nat) (c : Cca)
   simpa using h.1.2
 
 /-- Delegated discovery: a token still valid is sent again; an expired or absent
-one is not, and the discovery parameters go instead. -/
+one is not, and the request may carry discovery parameters instead. -/
 @[req "REQ-33501-13.4.1.3.2-001" "REQ-33501-13.4.1.3.2-002"]
 def delegatedRequest (now : Nat) (apiRoot : String) (cached : Option SignedToken)
-    (cca : Option Cca) (params : String) : ServiceMessage :=
+    (cca : Option Cca) (params : Option String) : ServiceMessage :=
   match cached.filter fun t => now < t.claims.expiry with
   | some t => { apiRoot, token := some t, cca }
-  | none => { apiRoot, token := none, cca, discovery := some params }
+  | none => { apiRoot, token := none, cca, discovery := params }
 
 theorem expired_token_not_sent (now : Nat) (root : String) (t : SignedToken) (c p)
     (h : t.claims.expiry ≤ now) : (delegatedRequest now root (some t) c p).token = none := by
   simp [delegatedRequest, Option.filter, Nat.not_lt.mpr h]
 
-/-- With delegated discovery the CCA names both the NRF and the producer type. -/
+/-- With delegated discovery the consumer's CCA, if it sends one, names both the
+NRF and the producer type as audience. -/
 @[req "REQ-33501-13.4.1.3.2-003"]
+def delegatedCca (sign : CertRef → CcaClaims → List UInt8) (certificate : Option CertRef)
+    (consumer producerType : String) (now life : Nat) : Option Cca :=
+  certificate.map fun c => makeCca sign c consumer now life ["NRF", producerType]
+
 theorem delegated_cca_audience (pt : String) :
     "NRF" ∈ ccaAudience pt true ∧ pt ∈ ccaAudience pt true := by
   simp [ccaAudience]
 
-/-- The SCP reuses the token of the request or a cached one, and otherwise asks
-the NRF, passing the CCA on. -/
+/-- The SCP may reuse the token of the request or a cached one, and otherwise
+asks the NRF. It may pass the received CCA on to the NRF and to the producer. -/
 @[req "REQ-33501-13.4.1.3.2-005" "REQ-33501-13.4.1.3.2-006" "REQ-33501-13.4.1.3.2-007"]
 def scpServiceRequest (producerApiRoot : String) (m : ServiceMessage)
-    (cached : Option SignedToken) (fetch : Option Cca → Option SignedToken) : ServiceMessage :=
-  { scpForward producerApiRoot m with token := (m.token.or cached).or (fetch m.cca) }
+    (cached : Option SignedToken) (fetch : Option Cca → Option SignedToken)
+    (reuse ccaToNrf ccaToProducer : Bool) : ServiceMessage :=
+  { scpForward producerApiRoot m with
+    token := (if reuse then m.token.or cached else none).or
+      (fetch (if ccaToNrf then m.cca else none))
+    cca := if ccaToProducer then m.cca else none }
 
 structure ScpResponse where
   status : Nat
@@ -1309,12 +1318,12 @@ def sourceContext (subscriptions : List String) (stored : Option SignedToken) (f
     NfContext :=
   ⟨subscriptions, if forward then stored else none⟩
 
-/-- The target authorizes a subscription by its local policy or with the
-received token. -/
+/-- The target authorizes a subscription by its local policy, and may also use
+the received token for it. -/
 @[req "REQ-33501-13.4.1.4-002"]
 def targetAuthorizes (localPolicy : String → Bool) (tokenOk : SignedToken → Bool)
-    (c : NfContext) (subscription : String) : Bool :=
-  localPolicy subscription || c.token.any tokenOk
+    (c : NfContext) (subscription : String) (useToken : Bool) : Bool :=
+  localPolicy subscription || (useToken && c.token.any tokenOk)
 
 /-! ## Security capability negotiation between SEPPs (clause 13.5) -/
 
@@ -1331,7 +1340,6 @@ def mayConvey {α : Type} (agreed : Option N32Mechanism) (message : α) : Option
 
 /-- Negotiation is needed without an agreed mechanism and after an update of the
 capabilities. -/
-@[req "REQ-33501-13.5-002"]
 def needsNegotiation (agreed : Option N32Mechanism) (updated : Bool) : Bool :=
   agreed.isNone || updated
 
@@ -1353,6 +1361,13 @@ structure N32cTls where
   protection : Protection
   deriving DecidableEq, Repr
 
+/-- A SEPP that needs a mechanism starts the negotiation over N32-c with its
+request. -/
+@[req "REQ-33501-13.5-002"]
+def negotiationToPerform (agreed : Option N32Mechanism) (updated : Bool)
+    (mine : List N32Mechanism) : Option CapabilityRequest :=
+  if needsNegotiation agreed updated then some (capabilityRequest mine) else none
+
 /-- Over a mutually authenticated TLS connection with integrity, confidentiality
 and replay protection, the responder selects by local policy a mechanism both
 support, and answers with it. -/
@@ -1361,19 +1376,23 @@ def respondCapability (tls : N32cTls) (supported : List N32Mechanism) (r : Capab
     (localPolicy : List N32Mechanism → Option N32Mechanism := List.head?) :
     Option N32Mechanism :=
   if tls.mutualAuth && tls.protection == .full then
-    localPolicy (r.mechanisms.filter supported.contains)
+    let common := r.mechanisms.filter supported.contains
+    (localPolicy common).filter common.contains
   else none
 
 @[req "REQ-33501-5.9.3.1-012" "REQ-33501-5.9.3.2-005"]
 theorem selected_mechanism_common (tls : N32cTls) (s : List N32Mechanism)
-    (r : CapabilityRequest) (x : N32Mechanism) (h : respondCapability tls s r = some x) :
-    x ∈ r.mechanisms ∧ x ∈ s ∧ tls.mutualAuth = true := by
+    (r : CapabilityRequest) (x : N32Mechanism)
+    (localPolicy : List N32Mechanism → Option N32Mechanism)
+    (h : respondCapability tls s r localPolicy = some x) :
+    x ∈ r.mechanisms ∧ x ∈ s ∧ tls.mutualAuth = true ∧ tls.protection = .full := by
   unfold respondCapability at h
   split at h
   · rename_i hc
-    simp only [Bool.and_eq_true] at hc
-    have := List.mem_filter.mp (List.mem_of_head? h)
-    exact ⟨this.1, by simpa using this.2, hc.1⟩
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    have hx := (Option.filter_eq_some_iff.mp h).2
+    have := List.mem_filter.mp (List.contains_iff_mem.mp hx)
+    exact ⟨this.1, by simpa using this.2, hc.1, hc.2⟩
   · simp at h
 
 /-- The state of the two connections once a mechanism is selected. -/
