@@ -7,6 +7,10 @@ self	24501-6b6ac118-3b83ee.k.f.c	REQ-24501-6.3.2.4-008	FiveGLean.TS24501.SM.NetM
 self	24501-6b6ac118-3b83ee.k.f.c	REQ-24501-6.3.3.2-001	FiveGLean.TS24501.SM.NetRel.buildCmd
 self	24501-6b6ac118-3b83ee.k.f.c	REQ-24501-6.3.3.2-006	FiveGLean.TS24501.SM.NetRel.buildCmd
 self	24501-6b6ac118-3b83ee.k.f.c	REQ-24501-6.3.3.2-007	FiveGLean.TS24501.SM.NetRel.buildCmd
+self	24501-6b6ac118-3eae92.a.k.f.c	REQ-24501-6.3.3.3-014	FiveGLean.TS24501.SM.NetRel.Ue.reestReq
+self	24501-6b6ac118-3eae92.a.k.f.c	REQ-24501-6.3.3.3-015	FiveGLean.TS24501.SM.NetRel.Ue.reestReq
+self	24501-6b6ac118-3eae92.a.k.f.c	REQ-24501-6.3.3.3-017	FiveGLean.TS24501.SM.NetRel.Ue.reestReq
+self	24501-6b6ac118-3eae92.a.k.f.c	REQ-24501-6.3.3.3-018	FiveGLean.TS24501.SM.NetRel.Ue.reestReq
 self	24501-6b6ac118-5cad15.k.f.c	REQ-24501-6.3.2.2-001	FiveGLean.TS24501.SM.NetMod.buildCommand
 self	24501-6b6ac118-5cad15.k.f.c	REQ-24501-6.3.2.2-023	FiveGLean.TS24501.SM.NetMod.buildCommand
 self	24501-6b6ac118-5cad15.k.f.c	REQ-24501-6.3.2.2-024	FiveGLean.TS24501.SM.NetMod.buildCommand
