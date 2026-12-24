@@ -157,7 +157,6 @@ def GateControl.forDir (g : GateControl) : FlowDir → GateStatus
   | .dl => g.dl
 
 /-- Return whether a single gate permits forwarding in the given direction. -/
-@[req "REQ-29244-5.4.3-003" "REQ-29244-5.4.3-001"]
 def gateAllows (g : GateControl) (dir : FlowDir) : Bool :=
   match g.forDir dir with
   | .open => true
@@ -166,7 +165,7 @@ def gateAllows (g : GateControl) (dir : FlowDir) : Bool :=
 /-- Check gating across all QERs associated with a matched PDR.
 A packet is discarded if at least one associated QER has Gate Status CLOSED
 for the packet's flow direction. -/
-@[req "REQ-29244-5.4.3-003" "REQ-29244-5.4.3-004"]
+@[req "REQ-29244-5.4.3-001" "REQ-29244-5.4.3-003" "REQ-29244-5.4.3-004"]
 def applyGating (gates : List GateControl) (dir : FlowDir) (pkt : PccPacket) :
     ForwardVerdict :=
   if gates.any (fun g => g.forDir dir == .closed) then .discard else .forward pkt
@@ -368,12 +367,13 @@ inductive StopMarkingAction where
   deriving DecidableEq, Repr
 
 /-- Stop DL DSCP marking by removing the QER or clearing its DL Flow Level Marking IE. -/
-@[req "REQ-29244-5.4.5-002"]
 def stopDlDscpMarking (qer : Qer) : StopMarkingAction → Option Qer
   | .removeQer => none
   | .clearDlFlowMarkingIe => some { qer with dlFlowMarking := none }
 
-/-- After `stopDlDscpMarking`, DL DSCP marking no longer modifies packets. -/
+/-- After the QER or its DL Flow Level Marking IE is removed (`stopDlDscpMarking`), the UP
+function no longer marks DL packets with the DSCP. -/
+@[req "REQ-29244-5.4.5-002"]
 theorem stopDlDscpMarking_disables (qer : Qer) (act : StopMarkingAction) (pkt : PccPacket) :
     applyDlDscpMarking (stopDlDscpMarking qer act) pkt = pkt := by
   cases act <;> simp [stopDlDscpMarking, applyDlDscpMarking]
@@ -385,12 +385,13 @@ def applySciMarking (qer : Option Qer) (pkt : PccPacket) : PccPacket :=
   | some sci => { pkt with sci := some sci }
 
 /-- Stop SCI marking by removing the QER or clearing its DL Flow Level Marking IE. -/
-@[req "REQ-29244-5.4.12-001"]
 def stopSciMarking (qer : Qer) : StopMarkingAction → Option Qer
   | .removeQer => none
   | .clearDlFlowMarkingIe => some { qer with dlFlowMarking := none }
 
-/-- After `stopSciMarking`, SCI marking no longer modifies packets. -/
+/-- After the QER or its DL Flow Level Marking IE is removed (`stopSciMarking`), the UP
+function no longer performs the SCI marking. -/
+@[req "REQ-29244-5.4.12-001"]
 theorem stopSciMarking_disables (qer : Qer) (act : StopMarkingAction) (pkt : PccPacket) :
     applySciMarking (stopSciMarking qer act) pkt = pkt := by
   cases act <;> simp [stopSciMarking, applySciMarking]
@@ -690,7 +691,7 @@ structure PccRuleSpec where
 
 /-- Ensure PDRs exist for each target ID in `targets`, creating missing ones with
 precedence mapped from the corresponding PCC rule. -/
-@[req "REQ-29244-5.4.4-002" "REQ-29244-5.4.4-012"]
+@[req "REQ-29244-5.4.4-002"]
 def ensurePdrsForRules (existing : List PccPdr) (rules : List PccRuleSpec)
     (nextPdrId : RuleId) : List PccPdr :=
   let rec go (id : RuleId) (acc : List PccPdr) : List PccRuleSpec → List PccPdr
@@ -853,7 +854,6 @@ def ensureMonitoringPdrs (existing : List PccPdr) (targets : List String)
   go nextPdrId existing targets
 
 /-- Create a URR for a given Monitoring Key. -/
-@[req "REQ-29244-5.4.6-003"]
 def createUrrForMonitoringKey (urrId : RuleId) (monitoringKey : String)
     (volThreshold : Option Nat := none) (timeThreshold : Option Nat := none) : UrrConfig :=
   { urrId := urrId
@@ -861,6 +861,12 @@ def createUrrForMonitoringKey (urrId : RuleId) (monitoringKey : String)
     triggers := { volth := volThreshold.isSome, timth := timeThreshold.isSome }
     volumeThreshold := volThreshold
     timeThreshold := timeThreshold }
+
+/-- Create a URR for each Monitoring Key, with consecutive URR IDs. -/
+@[req "REQ-29244-5.4.6-003"]
+def createUrrsForMonitoringKeys (startUrrId : RuleId) (monitoringKeys : List String) :
+    List UrrConfig :=
+  monitoringKeys.eraseDups.zipIdx.map fun p => createUrrForMonitoringKey (startUrrId + p.2) p.1
 
 /-- Associate a session-level monitoring URR to all PDRs of the session except those
 matching `excludedTargets`. -/
@@ -934,28 +940,25 @@ redirection enforcement support in UP Function Features. -/
 def upRedirectCapabilityValid (handlesRedirectableTraffic upSupportsRedir : Bool) : Bool :=
   !handlesRedirectableTraffic || upSupportsRedir
 
-/-- Select the effective redirect destination. A redirect destination provided by the CP
-function prevails over a preconfigured redirect destination in the UP function. -/
-@[req "REQ-29244-5.4.7-006" "REQ-29244-5.4.7-001"]
-def effectiveRedirectTarget (cfg : RedirectConfig) : Sum RedirectInfo String :=
-  match cfg.cpDestination with
-  | some info => Sum.inl info
-  | none => Sum.inr (cfg.upPreconfiguredPolicyId.getD "")
-
-/-- A CP-provided redirect destination always prevails over a UP-preconfigured one. -/
-theorem cp_redirect_prevails_over_up (src : RedirectSource) (cpInfo : RedirectInfo)
-    (upPol : Option String) (isHttp nonHttpCore : Bool) :
-    effectiveRedirectTarget
-      { source := src
-        cpDestination := some cpInfo
-        upPreconfiguredPolicyId := upPol
-        isHttp := isHttp
-        nonHttpDestCore := nonHttpCore } = Sum.inl cpInfo := rfl
+/-- The redirect configuration from the three possible sources of a redirect destination:
+provided by the PCRF/PCF, preconfigured in the CP function, or preconfigured in the UP function
+(identified by a Forwarding Policy Identifier). -/
+@[req "REQ-29244-5.4.7-001"]
+def redirectConfigOf (fromPcf preconfiguredInCp : Option RedirectInfo)
+    (preconfiguredInUp : Option String) (isHttp : Bool := false) : RedirectConfig :=
+  { source :=
+      if fromPcf.isSome then .pcrfOrPcf
+      else if preconfiguredInCp.isSome then .cpPreconfigured
+      else .upPreconfigured
+    cpDestination := fromPcf.or preconfiguredInCp
+    upPreconfiguredPolicyId := preconfiguredInUp
+    isHttp := isHttp }
 
 /-- Build a redirect FAR according to clause 5.4.7.
 For HTTP traffic redirection, Redirection Address Type is set to `URL` and Destination
 Interface is set to `Access`. For other traffic, Destination Interface may be `Core`. -/
-@[req "REQ-29244-5.4.7-007" "REQ-29244-5.4.7-008" "REQ-29244-5.4.7-009"]
+@[req "REQ-29244-5.4.7-006" "REQ-29244-5.4.7-007" "REQ-29244-5.4.7-008"
+  "REQ-29244-5.4.7-009"]
 def buildRedirectFar (farId : RuleId) (cfg : RedirectConfig) : Far :=
   match cfg.cpDestination with
   | some info =>
@@ -973,6 +976,16 @@ def buildRedirectFar (farId : RuleId) (cfg : RedirectConfig) : Far :=
     { farId := farId
       applyActionTag := "redirect"
       forwardingPolicyId := cfg.upPreconfiguredPolicyId }
+
+/-- A redirect destination provided by the CP function prevails over the one preconfigured
+in the UP function: the FAR then carries it and no Forwarding Policy Identifier. -/
+theorem cp_redirect_prevails_over_up (farId : RuleId) (cfg : RedirectConfig)
+    (info : RedirectInfo) (h : cfg.cpDestination = some info) :
+    (buildRedirectFar farId cfg).redirectInfo.map (·.address) = some info.address ∧
+    (buildRedirectFar farId cfg).forwardingPolicyId = none := by
+  unfold buildRedirectFar
+  rw [h]
+  cases cfg.isHttp <;> simp
 
 /-- HTTP traffic redirection sets Redirection Address Type to URL and FAR Destination
 Interface to Access. -/
@@ -1162,24 +1175,33 @@ def ensurePredefinedPdrs (existing : List PccPdr) (d : PredefinedRuleDef)
 def buildPredefinedQer (qerId : RuleId) (d : PredefinedRuleDef) : Qer :=
   createSdfAppQer qerId d.targetId d.ulRate d.dlRate
 
-/-- Build a FAR for a predefined PCC/ADC rule if a new FAR is needed. -/
+/-- Build a FAR for a predefined PCC/ADC rule if a new FAR is needed for forwarding after
+bearer or QoS flow binding (`newFarNeeded`), or if the rule includes redirection or traffic
+steering control. -/
 @[req "REQ-29244-5.4.9-007"]
 def buildPredefinedFar (farId : RuleId) (d : PredefinedRuleDef) : Option Far :=
-  if !d.newFarNeeded then none
+  if !d.newFarNeeded && d.redirectCfg.isNone && d.steeringMode.isNone then none
   else
     match d.redirectCfg, d.steeringMode with
     | some rcfg, _ => some (buildRedirectFar farId rcfg)
     | none, some smode => some (makeSteeringFar farId smode)
     | none, none => some { farId := farId, applyActionTag := "forward" }
 
+/-- Create a charging URR for a Charging Key, (Charging Key, Service ID), or
+(Charging Key, Sponsor ID, ASP ID) tuple. -/
+def createChargingUrr (urrId : RuleId) (tuple : ChargingKeyTuple) : UrrConfig :=
+  { urrId := urrId, chargingKey := some tuple }
+
+/-- Create a URR for each Charging Key, (Charging Key, Service ID) or (Charging Key,
+Sponsor ID, ASP ID) combination, with consecutive URR IDs. -/
+@[req "REQ-29244-5.4.10-004"]
+def createChargingUrrs (startUrrId : RuleId) (tuples : List ChargingKeyTuple) : List UrrConfig :=
+  tuples.eraseDups.zipIdx.map fun p => createChargingUrr (startUrrId + p.2) p.1
+
 /-- Build URR(s) for each monitoring key and charging key tuple of a predefined rule. -/
 def buildPredefinedUrrs (startUrrId : RuleId) (d : PredefinedRuleDef) : List UrrConfig :=
-  let monUrrs := d.monitoringKeys.zipIdx.map fun (mk, idx) =>
-    createUrrForMonitoringKey (startUrrId + idx) mk
-  let base := startUrrId + d.monitoringKeys.length
-  let chgUrrs := d.chargingKeys.zipIdx.map fun (ck, idx) =>
-    { urrId := base + idx, chargingKey := some ck }
-  monUrrs ++ chgUrrs
+  let monUrrs := createUrrsForMonitoringKeys startUrrId d.monitoringKeys
+  monUrrs ++ createChargingUrrs (startUrrId + monUrrs.length) d.chargingKeys
 
 /-- CP enforcement bundle produced for an activated predefined PCC/ADC rule. -/
 structure PredefinedEnforcementPlan where
@@ -1264,25 +1286,43 @@ inductive PredefinedConflictPolicy where
   | rejectRuleFailure
   deriving DecidableEq, Repr
 
-/-- Result of handling a Create/Update PDR with both Activate Predefined Rules IE and
-predefined FAR/URR/QER ID(s). -/
+/-- The FAR, URR and QER IDs of a PDR. -/
+structure RuleRefs where
+  farIds : List RuleId := []
+  urrIds : List RuleId := []
+  qerIds : List RuleId := []
+  deriving DecidableEq, Repr
+
+/-- Result of handling a Create/Update PDR with predefined rule activation. -/
 inductive PredefinedConflictOutcome where
-  | accepted (overwrittenRuleIds : List RuleId)
+  | accepted (refs : RuleRefs)
   | rejected (cause : PfcpSessCause) (failedRuleId : RuleId)
   deriving DecidableEq, Repr
 
-/-- Handle overlap between Activate Predefined Rules IE and explicit predefined
-FAR/URR/QER IDs: either overwrite or reject with Rule creation/modification Failure
-and Failed Rule ID IE. -/
+/-- Handle a Create/Update PDR whose Activate Predefined Rules IE refers to the IDs
+`activated`. If it also carries predefined FAR/URR/QER IDs, the UPF either overwrites the
+activated FAR/URR/QER with the received ones, or rejects the message with the cause Rule
+creation/modification Failure and the Failed Rule ID, as implemented (`policy`). -/
 @[req "REQ-29244-5.4.9-014"]
 def handlePredefinedConflict (policy : PredefinedConflictPolicy)
-    (explicitPredefIds : List RuleId) : PredefinedConflictOutcome :=
-  match explicitPredefIds with
-  | [] => .accepted []
-  | firstId :: rest =>
-    match policy with
-    | .overwriteWithExplicitId => .accepted (firstId :: rest)
-    | .rejectRuleFailure => .rejected (.ruleError firstId) firstId
+    (activated : RuleRefs) (req : PredefinedActivationReq) : PredefinedConflictOutcome :=
+  let received : RuleRefs :=
+    { farIds := req.referencedFarIds.filter isPredefinedRuleId
+      urrIds := req.referencedUrrIds.filter isPredefinedRuleId
+      qerIds := req.referencedQerIds.filter isPredefinedRuleId }
+  if req.activateRuleNames.isEmpty then .accepted received
+  else
+    match received.farIds ++ received.urrIds ++ received.qerIds with
+    | [] => .accepted activated
+    | first :: _ =>
+      match policy with
+      | .overwriteWithExplicitId =>
+        let overwrite (old new : List RuleId) := if new.isEmpty then old else new
+        .accepted
+          { farIds := overwrite activated.farIds received.farIds
+            urrIds := overwrite activated.urrIds received.urrIds
+            qerIds := overwrite activated.qerIds received.qerIds }
+      | .rejectRuleFailure => .rejected (.ruleError first) first
 
 /-- Predefined rule usage report validity: URR ID may be predefined or dynamic. -/
 @[req "REQ-29244-5.4.9-016"]
@@ -1314,12 +1354,6 @@ def removePredefinedRuleIds (pdr : PccPdr)
 def ensureChargingPdrs (existing : List PccPdr) (targets : List String)
     (nextPdrId : RuleId) : List PccPdr :=
   ensureMonitoringPdrs existing targets nextPdrId
-
-/-- Create a charging URR for a Charging Key, (Charging Key, Service ID), or
-(Charging Key, Sponsor ID, ASP ID) tuple. -/
-@[req "REQ-29244-5.4.10-004"]
-def createChargingUrr (urrId : RuleId) (tuple : ChargingKeyTuple) : UrrConfig :=
-  { urrId := urrId, chargingKey := some tuple }
 
 /-- Associate charging URR(s) to the relevant PDRs of the PFCP session. -/
 @[req "REQ-29244-5.4.10-005"]
@@ -1695,9 +1729,14 @@ def isUnsolicitedAppPdr (p : PccPdr) : Bool :=
 /-! ## 12. Transport Level Marking (clause 5.4.13) -/
 
 /-- Set the Transport Level Marking IE (DSCP) in a FAR. -/
-@[req "REQ-29244-5.4.13-001"]
 def setFarTransportMarking (far : Far) (dscp : Nat) : Far :=
   { far with transportLevelMarking := some dscp }
+
+/-- Provide the DSCP in the Transport Level Marking IE of the FAR associated to `pdr`, the
+PDR matching the traffic to be marked; the other FARs are unchanged. -/
+@[req "REQ-29244-5.4.13-001"]
+def markTrafficOfPdr (pdr : PccPdr) (fars : List Far) (dscp : Nat) : List Far :=
+  fars.map fun f => if pdr.farId == some f.farId then setFarTransportMarking f dscp else f
 
 /-- Change the Transport Level Marking IE (DSCP) in an existing FAR. -/
 @[req "REQ-29244-5.4.13-003"]
