@@ -2582,3 +2582,17 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.1-003	FiveGLean.TS29500.processP
 link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.8.1-004	FiveGLean.TS29500.processPriority	f1c7e0a691a456f9	1b5db2ab8381027b	bdd1ca23b34dfa43	the permission to support the stream priority is not expressed, it is always ignored
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.3-001	FiveGLean.TS29500.processPriority	239ae4304323e4ad	1b5db2ab8381027b	bdd1ca23b34dfa43	requestPriority header
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.6-003	FiveGLean.TS29500.processPriority	f73398ce735e559f	1b5db2ab8381027b	bdd1ca23b34dfa43	requestPriority header
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.5-003	FiveGLean.TS29500.clientWeight	13e4cce97e31e807	03c7acf8e53fb9d2	6a1664a805dd2deb	then some (256 - 8 * p.val) else none
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.7-001	FiveGLean.TS29500.proxyForward	43990aa2f8191b81	b30302e376a947d1	612776844b6a74c3	header.map (fun p => (override p).getD p)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.7-002	FiveGLean.TS29500.proxyForward	b9cf5840f556c348	b30302e376a947d1	612776844b6a74c3	header.map (fun p => (override p).getD p)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.7-003	FiveGLean.TS29500.proxyForward	a815cd0632e7cc09	b30302e376a947d1	612776844b6a74c3	header.map (fun p => (override p).getD p)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.6-002	FiveGLean.TS29500.proxyShedsFirst	d7ad4777fb971626	af87daca4989db0e	e9c53f7cbcd371c7	!serveFirst a b
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.8.7-004	FiveGLean.TS29500.proxyShedsFirst	e8b0c64eea30c489	af87daca4989db0e	e9c53f7cbcd371c7	a response without the header is not given the priority of its request
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.8-001	FiveGLean.TS29500.selectConnection	e4813aa1937e1518	8599b4f689126e85	313d7cc7514b149b	(conns.find? (·.1 == classOf p)).map (·.2)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.8-002	FiveGLean.TS29500.selectConnection	7de368d41303cbcb	8599b4f689126e85	313d7cc7514b149b	(conns.find? (·.1 == classOf p)).map (·.2)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-005	FiveGLean.TS29500.recommendedPriority	3018b7e36eee0df3	aee0d17d864234b6	80b4eff2d7ba0ba3	if c.priorityService then 2
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-006	FiveGLean.TS29500.recommendedPriority	eae36bfa79362361	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.emergency then 4
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-008	FiveGLean.TS29500.recommendedPriority	9153a9c75b82df69	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.establishesSession then 26
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-010	FiveGLean.TS29500.recommendedPriority	5408fca781f72a05	aee0d17d864234b6	80b4eff2d7ba0ba3	else if c.optionalOrDelayTolerant then 28
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.8.4-002	FiveGLean.TS29500.priorityForUe	04fa1d414d0adfdd	ebdd687238cc2f46	6f891625bb1cf50f	priorityService := rrcPriorityCause || prioritySubscription
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.8.4-009	FiveGLean.TS29500.priorityForUe	a5239e33a5b5480b	ebdd687238cc2f46	6f891625bb1cf50f	nothing states that a request whose failure deregisters users is above those of a non-registered user
