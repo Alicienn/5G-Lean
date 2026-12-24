@@ -57,7 +57,6 @@ theorem lsb_length (n : Nat) (bs : List UInt8) : (lsb n bs).length = min n bs.le
   omega
 
 /-- The keys for NAS, RRC and user plane algorithms have 128 bits (clause 5.1.3). -/
-@[req "REQ-33501-5.1.3-001"]
 theorem algKey_has_128_bits (key : List UInt8) (t : AlgType) (a : UInt8) :
     (algKey key t a 128).length = 16 := by
   simp [algKey, lsb_length, kdf_length]
@@ -93,5 +92,16 @@ theorem algKey_inputs_differ_by_type {t t' : AlgType} (a a' : UInt8) (h : t ≠ 
     inputString [fcAlgKey] [[t.code], [a &&& 0x0F]] ≠
       inputString [fcAlgKey] [[t'.code], [a' &&& 0x0F]] :=
   fun e => h (algKey_input_determines_algorithm e).1
+
+/-- The keys that the network and the UE set up for the integrity and encryption algorithms of
+RRC, user plane and NAS have 128 bits. -/
+@[req "REQ-33501-5.1.3-001"]
+theorem as_and_nas_keys_have_128_bits (kamf kasme : Octets) (count : UInt32)
+    (smcInt rrcInt rrcEnc upInt upEnc : UInt8) (nh pci arfcn : Octets) (mme nas : Nat × Nat) :
+    let as_ := reactivationKeys kamf count smcInt rrcInt rrcEnc upInt upEnc
+    let nas_ := ueKeysFromEps kasme nh pci arfcn mme nas
+    as_.kRrcInt.length = 16 ∧ as_.kRrcEnc.length = 16 ∧ as_.kUpInt.length = 16 ∧
+      as_.kUpEnc.length = 16 ∧ nas_.kNasInt.length = 16 ∧ nas_.kNasEnc.length = 16 := by
+  simp [reactivationKeys, ueKeysFromEps, algKey, lsb_length, kdf_length]
 
 end FiveGLean.TS33501

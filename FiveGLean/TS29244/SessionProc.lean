@@ -1227,7 +1227,6 @@ def PfcpRule.resolves (rules : List PfcpRule) (r : PfcpRule) : Bool :=
   r.refs.all fun k => rules.any (fun x => x.key == k)
 
 /-- A PDR has a PDI, at most one FAR and at most one MAR, and any number of QERs and URRs. -/
-@[req "REQ-29244-5.2.1-002" "REQ-29244-5.2.1-048"]
 def PfcpRule.shaped (r : PfcpRule) : Bool :=
   r.kind != .pdr ||
     (r.pdi.isSome && decide ((r.refs.filter (·.1 == .far)).length ≤ 1) &&

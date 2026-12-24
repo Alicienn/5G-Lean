@@ -28,26 +28,330 @@ structure UpReport where
 /-! ## Usage reports started by the UP function (5.2.2.3.1, 5.2.2.5) -/
 
 /-- A reporting trigger that occurs makes the UP function generate a Usage Report for the
-URR and send it in a PFCP Session Report Request. -/
+URR and send it in a PFCP Session Report Request, with the second report of the usage before
+QoS enforcement when that was requested. A URR that has sent its Number of Reports sends
+no more. -/
 @[req "REQ-29244-5.2.2.3.1-001"]
 def reportOnTrigger (features : UrrFeatures) (st : UrrState) (periodicDue : Bool := false) :
     Option UpReport × UrrState :=
-  if detectReportingTriggers st periodicDue = {} then (none, st)
+  if !canGenerateTriggeredReport features st then (none, st)
+  else if detectReportingTriggers st periodicDue = {} then (none, st)
   else
-    let r := generateReport features st (detectReportingTriggers st periodicDue)
-    (some { usageReports := [r.1] }, r.2)
+    let r := buildQosEnforcementReports features st (detectReportingTriggers st periodicDue)
+    (some { usageReports := r.1 }, r.2)
 
 /-- A Usage Report carries the UR-SEQN that orders it: the URR moves to a larger number. -/
 theorem reportOnTrigger_orders (features : UrrFeatures) (st st' : UrrState) (due : Bool)
     (m : UpReport) (h : reportOnTrigger features st due = (some m, st')) :
-    (∀ r ∈ m.usageReports, r.urSeqn = st.nextSeqn) ∧
-      (generateReport features st (detectReportingTriggers st due)).2 = st' := by
+    (∀ r ∈ m.usageReports, st.nextSeqn ≤ r.urSeqn) ∧
+      (buildQosEnforcementReports features st (detectReportingTriggers st due)).2 = st' := by
   unfold reportOnTrigger at h
   split at h
   · simp at h
-  · simp only [Prod.mk.injEq, Option.some.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    simp [generateReport]
+  · split at h
+    · simp at h
+    · simp only [Prod.mk.injEq, Option.some.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      refine ⟨fun r hr => ?_, rfl⟩
+      unfold buildQosEnforcementReports at hr
+      split at hr
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> simp
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        subst hr
+        simp [generateReport]
+
+/-- The UP function sends a Session Report Request whose Usage Reports all have a trigger
+that satisfies `flag`. -/
+def SendsReport (features : UrrFeatures) (st : UrrState) (periodicDue : Bool)
+    (flag : UsageReportTrigger → Bool) : Prop :=
+  ∃ m st', reportOnTrigger features st periodicDue = (some m, st') ∧ m.usageReports ≠ [] ∧
+    ∀ r ∈ m.usageReports, flag r.triggers = true
+
+/-- A detected trigger, of a URR that may still report, is sent. -/
+theorem sendsReport_of_detected (features : UrrFeatures) (st : UrrState) (due : Bool)
+    (flag : UsageReportTrigger → Bool)
+    (hn : canGenerateTriggeredReport features st = true) (h0 : flag {} = false)
+    (h : flag (detectReportingTriggers st due) = true) : SendsReport features st due flag := by
+  have hne : detectReportingTriggers st due ≠ {} := by
+    intro e
+    rw [e, h0] at h
+    exact Bool.noConfusion h
+  have hrep : reportOnTrigger features st due =
+      (some { usageReports :=
+          (buildQosEnforcementReports features st (detectReportingTriggers st due)).1 },
+        (buildQosEnforcementReports features st (detectReportingTriggers st due)).2) := by
+    simp [reportOnTrigger, hn, hne]
+  refine ⟨_, _, hrep, ?_, ?_⟩
+  · simp only [buildQosEnforcementReports]
+    split <;> simp
+  · intro r hr
+    simp only [buildQosEnforcementReports] at hr
+    split at hr
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> exact h
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr
+      exact h
+
+/-! ## Thresholds and quotas (5.2.2.2.1) -/
+
+/-- The three measurements that have a threshold and a quota. -/
+inductive Measure where
+  | volume | time | event
+  deriving DecidableEq, Repr
+
+/-- The remaining threshold and quota of a measurement, with their reporting triggers. -/
+def Measure.pair (st : UrrState) : Measure → ThresholdQuotaPair
+  | .volume => ⟨st.activeVolumeThreshold, st.activeVolumeQuota,
+      st.rule.triggers.volth, st.rule.triggers.volqu⟩
+  | .time => ⟨st.activeTimeThreshold, st.activeTimeQuota,
+      st.rule.triggers.timth, st.rule.triggers.timqu⟩
+  | .event => ⟨st.activeEventThreshold, st.activeEventQuota,
+      st.rule.triggers.eveth, st.rule.triggers.evequ⟩
+
+/-- What has been measured since the last report. -/
+def Measure.used (st : UrrState) : Measure → Nat
+  | .volume => st.counts.volumeAfterQos.total
+  | .time => st.counts.duration
+  | .event => st.counts.events
+
+/-- The threshold trigger of a measurement (`VOLTH`, `TIMTH`, `EVETH`). -/
+def Measure.thresholdFlag : Measure → UsageReportTrigger → Bool
+  | .volume => (·.volth)
+  | .time => (·.timth)
+  | .event => (·.eveth)
+
+/-- The quota trigger of a measurement (`VOLQU`, `TIMQU`, `EVEQU`). -/
+def Measure.quotaFlag : Measure → UsageReportTrigger → Bool
+  | .volume => (·.volqu)
+  | .time => (·.timqu)
+  | .event => (·.evequ)
+
+theorem thresholdFlag_detect (m : Measure) (st : UrrState) (due : Bool) :
+    m.thresholdFlag (detectReportingTriggers st due) =
+      (evalPairThresholdQuota (m.pair st) (m.used st) st.thresholdReported).thresholdFired := by
+  cases m <;> rfl
+
+theorem quotaFlag_detect (m : Measure) (st : UrrState) (due : Bool) :
+    m.quotaFlag (detectReportingTriggers st due) =
+      (evalPairThresholdQuota (m.pair st) (m.used st) st.thresholdReported).quotaFired := by
+  cases m <;> rfl
+
+theorem thresholdFlag_none (m : Measure) : m.thresholdFlag {} = false := by cases m <;> rfl
+
+theorem quotaFlag_none (m : Measure) : m.quotaFlag {} = false := by cases m <;> rfl
+
+/-- A reached quota stops the normal forwarding of packets. -/
+theorem userPlaneAction_of_quota (features : UrrFeatures) (st : UrrState) (m : Measure)
+    (qu : Nat) (appId sdfFilter : Option String) (hq : (m.pair st).quota = some qu)
+    (hr : qu ≤ m.used st) :
+    userPlaneAction features st appId sdfFilter =
+      packetActionAtZeroQuota features st.rule appId sdfFilter := by
+  have stops : ∀ (p : ThresholdQuotaPair) (x : Nat) (b : Bool), p.quota = some qu → qu ≤ x →
+      (evalPairThresholdQuota p x b).stopForwarding = true := by
+    intro p x b hp hx
+    rcases p with ⟨th, q, tt, qt⟩
+    subst hp
+    cases th <;> cases tt <;> cases qt <;> simp [evalPairThresholdQuota, hx]
+  have h : quotaReached st = true := by
+    cases m
+    · simp only [quotaReached, volumeQuotaAction, Bool.or_eq_true]
+      exact Or.inl (Or.inl (stops _ _ _ hq hr))
+    · simp only [quotaReached, timeQuotaAction, Bool.or_eq_true]
+      exact Or.inl (Or.inr (stops _ _ _ hq hr))
+    · simp only [quotaReached, eventQuotaAction, Bool.or_eq_true]
+      exact Or.inr (stops _ _ _ hq hr)
+  simp [userPlaneAction, h]
+
+/-- A Volume, Time or Event Threshold whose reporting trigger is set makes the UP function
+report when the measured usage reaches it. -/
+@[req "REQ-29244-5.2.2.2.1-004" "REQ-29244-5.2.2.2.1-008" "REQ-29244-5.2.2.2.1-025"]
+theorem threshold_reached_reports (features : UrrFeatures) (st : UrrState) (m : Measure)
+    (th : Nat) (hn : canGenerateTriggeredReport features st = true)
+    (ht : (m.pair st).threshold = some th) (htr : (m.pair st).thresholdTrigger = true)
+    (hnew : st.thresholdReported = false) (hr : th ≤ m.used st) :
+    SendsReport features st false m.thresholdFlag := by
+  refine sendsReport_of_detected features st false _ hn (thresholdFlag_none m) ?_
+  rw [thresholdFlag_detect]
+  rcases hp : m.pair st with ⟨t, q, tt, qt⟩
+  rw [hp] at ht htr
+  simp only at ht htr
+  subst ht htr
+  cases q <;> cases qt <;> simp [evalPairThresholdQuota, hnew, hr]
+
+/-- A Volume, Time or Event Quota stops forwarding (unless the operator policy or an exemption
+lets limited traffic through) when reached; without a threshold the usage is also reported. -/
+@[req "REQ-29244-5.2.2.2.1-005" "REQ-29244-5.2.2.2.1-009" "REQ-29244-5.2.2.2.1-026"]
+theorem quota_reached_stops (features : UrrFeatures) (st : UrrState) (m : Measure)
+    (qu : Nat) (appId sdfFilter : Option String)
+    (hn : canGenerateTriggeredReport features st = true)
+    (hq : (m.pair st).quota = some qu) (hr : qu ≤ m.used st) :
+    userPlaneAction features st appId sdfFilter =
+        packetActionAtZeroQuota features st.rule appId sdfFilter ∧
+      ((m.pair st).threshold = none → SendsReport features st false m.quotaFlag) := by
+  refine ⟨userPlaneAction_of_quota features st m qu appId sdfFilter hq hr, fun hno => ?_⟩
+  refine sendsReport_of_detected features st false _ hn (quotaFlag_none m) ?_
+  rw [quotaFlag_detect]
+  rcases hp : m.pair st with ⟨t, q, tt, qt⟩
+  rw [hp] at hq hno
+  simp only at hq hno
+  subst hq hno
+  simp [evalPairThresholdQuota, hr]
+
+/-- With a threshold and a quota and only the threshold trigger set, the quota never causes a
+report: a report is sent only when the threshold is reached. -/
+@[req "REQ-29244-5.2.2.2.1-021"]
+theorem threshold_trigger_only_reports_at_threshold (features : UrrFeatures) (st : UrrState)
+    (m : Measure) (th qu : Nat) (due : Bool)
+    (hn : canGenerateTriggeredReport features st = true)
+    (hp : m.pair st = ⟨some th, some qu, true, false⟩) :
+    m.quotaFlag (detectReportingTriggers st due) = false ∧
+      (m.thresholdFlag (detectReportingTriggers st due) = true ↔
+        st.thresholdReported = false ∧ th ≤ m.used st) ∧
+      (st.thresholdReported = false → th ≤ m.used st →
+        SendsReport features st due m.thresholdFlag) := by
+  have hq : m.quotaFlag (detectReportingTriggers st due) = false := by
+    simp [quotaFlag_detect, hp, evalPairThresholdQuota]
+  have ht : m.thresholdFlag (detectReportingTriggers st due) = true ↔
+      st.thresholdReported = false ∧ th ≤ m.used st := by
+    simp [thresholdFlag_detect, hp, evalPairThresholdQuota]
+  exact ⟨hq, ht, fun h1 h2 =>
+    sendsReport_of_detected features st due _ hn (thresholdFlag_none m) (ht.2 ⟨h1, h2⟩)⟩
+
+/-- When the quota is then reached, forwarding stops without a new report of that measurement
+(the threshold, applied again, not being reached). -/
+@[req "REQ-29244-5.2.2.2.1-022"]
+theorem quota_after_threshold_stops_silently (features : UrrFeatures) (st : UrrState)
+    (m : Measure) (th qu : Nat) (due : Bool) (appId sdfFilter : Option String)
+    (hp : m.pair st = ⟨some th, some qu, true, false⟩)
+    (hr : qu ≤ m.used st) (hth : m.used st < th) :
+    userPlaneAction features st appId sdfFilter =
+        packetActionAtZeroQuota features st.rule appId sdfFilter ∧
+      m.thresholdFlag (detectReportingTriggers st due) = false ∧
+      m.quotaFlag (detectReportingTriggers st due) = false := by
+  refine ⟨userPlaneAction_of_quota features st m qu appId sdfFilter (by rw [hp]) hr, ?_, ?_⟩
+  · have : ¬ th ≤ m.used st := by omega
+    simp [thresholdFlag_detect, hp, evalPairThresholdQuota, this]
+  · simp [quotaFlag_detect, hp, evalPairThresholdQuota]
+
+/-- With both triggers set, a report is sent at the threshold and another one at the quota. -/
+@[req "REQ-29244-5.2.2.2.1-023"]
+theorem both_triggers_report_twice (features : UrrFeatures) (st : UrrState) (m : Measure)
+    (th qu : Nat) (hn : canGenerateTriggeredReport features st = true)
+    (hp : m.pair st = ⟨some th, some qu, true, true⟩) :
+    (st.thresholdReported = false → th ≤ m.used st →
+        SendsReport features st false m.thresholdFlag) ∧
+      (qu ≤ m.used st → SendsReport features st false m.quotaFlag) := by
+  refine ⟨fun h1 h2 => ?_, fun h => ?_⟩
+  · refine sendsReport_of_detected features st false _ hn (thresholdFlag_none m) ?_
+    simp [thresholdFlag_detect, hp, evalPairThresholdQuota, h1, h2]
+  · refine sendsReport_of_detected features st false _ hn (quotaFlag_none m) ?_
+    simp [quotaFlag_detect, hp, evalPairThresholdQuota, h]
+
+/-- The Dropped DL Traffic Threshold makes the UP function report when the dropped downlink
+traffic reaches it. -/
+@[req "REQ-29244-5.2.2.2.1-006"]
+theorem dropped_threshold_reports (features : UrrFeatures) (st : UrrState) (th : Nat)
+    (hn : canGenerateTriggeredReport features st = true)
+    (ht : st.rule.volume.droppedDlThreshold = some th) (htr : st.rule.triggers.droth = true)
+    (hr : th ≤ st.counts.droppedDl) :
+    SendsReport features st false (·.droth) := by
+  refine sendsReport_of_detected features st false _ hn rfl ?_
+  simp [detectReportingTriggers, droppedDlThresholdReached, ht, htr, hr]
+
+/-! ## Periodic, inactivity and limited reporting (5.2.2.2.1) -/
+
+/-- When the Measurement Period is over, a periodic report is sent and the next period
+starts. -/
+@[req "REQ-29244-5.2.2.2.1-034"]
+theorem measurement_period_reports (features : UrrFeatures) (st : UrrState)
+    (elapsed period : Nat) (hn : canGenerateTriggeredReport features st = true)
+    (hp : st.rule.common.measurementPeriod = some period) (hpos : 0 < period)
+    (ht : st.rule.triggers.perio = true) (hdue : period ≤ st.elapsedPeriod + elapsed) :
+    (checkMeasurementPeriod st elapsed).2 = true ∧
+      (checkMeasurementPeriod st elapsed).1.elapsedPeriod = 0 ∧
+      SendsReport features (checkMeasurementPeriod st elapsed).1
+        (checkMeasurementPeriod st elapsed).2 (·.perio) := by
+  have e : checkMeasurementPeriod st elapsed = ({ st with elapsedPeriod := 0 }, true) := by
+    simp [checkMeasurementPeriod, hp, ht, hpos, hdue]
+  rw [e]
+  refine ⟨rfl, rfl, sendsReport_of_detected features _ true _ hn rfl ?_⟩
+  simp [detectReportingTriggers, ht]
+
+/-- When no packet has been received for the User Plane Inactivity Timer, a report is sent. -/
+@[req "REQ-29244-5.2.2.2.1-035"]
+theorem inactivity_timer_reports (features : UrrFeatures) (st : UrrState)
+    (elapsed timer : Nat) (hn : canGenerateTriggeredReport features st = true)
+    (ha : st.inactive = false) (hp : st.rule.common.userPlaneInactivityTimer = some timer)
+    (ht : st.rule.triggers.upint = true) (hidle : timer ≤ st.idleTime + elapsed) :
+    SendsReport features (updateTimeActivity st elapsed false) false (·.upint) := by
+  have keep : (updateTimeActivity st elapsed false).idleTime = st.idleTime + elapsed ∧
+      (updateTimeActivity st elapsed false).rule = st.rule ∧
+      (updateTimeActivity st elapsed false).reportsSent = st.reportsSent ∧
+      (updateTimeActivity st elapsed false).activeNumberOfReports =
+        st.activeNumberOfReports := by
+    simp only [updateTimeActivity, ha]
+    repeat' split
+    all_goals simp_all
+  obtain ⟨hi, hrule, hsent, hlim⟩ := keep
+  refine sendsReport_of_detected features _ false _ ?_ rfl ?_
+  · simpa only [canGenerateTriggeredReport, hsent, hlim] using hn
+  · simp [detectReportingTriggers, checkUpInactivityTimer, hi, hrule, hp, ht, hidle]
+
+/-- With the `NORP` feature, a URR provisioned with a Number of Reports sends no report once
+that many have been sent. -/
+@[req "REQ-29244-5.2.2.2.1-045"]
+theorem number_of_reports_limits (features : UrrFeatures) (st : UrrState) (due : Bool)
+    (n : Nat) (hf : features.norp = true) (hl : st.activeNumberOfReports = some n)
+    (h : n ≤ st.reportsSent) : (reportOnTrigger features st due).1 = none := by
+  have : canGenerateTriggeredReport features st = false := by
+    simp [canGenerateTriggeredReport, hf, hl, show ¬ st.reportsSent < n by omega]
+  simp [reportOnTrigger, this]
+
+/-- With the `VTIME` feature, a report is sent once the Quota Validity Time is over. -/
+@[req "REQ-29244-5.2.2.2.1-055"]
+def reportOnQuotaValidity (features : UrrFeatures) (st : UrrState) (elapsed : Nat) :
+    Option UpReport × UrrState :=
+  let c := checkQuotaValidityExpiry features st elapsed
+  if c.2 then
+    let r := generateReport features c.1 { quvti := true }
+    (some { usageReports := [r.1] }, r.2)
+  else (none, c.1)
+
+/-! ## Credit pooling (5.2.2.2.2) -/
+
+/-- For EPC, with the Credit Pool feature and a credit pool instructed for the Gy session
+(`G-S-U-Pool-Reference`), the CP function creates the URR of the pool, whose threshold or
+quota is the weighted sum of RFC 4006, and links the sharing URRs to it. It may set the
+reporting triggers for the thresholds and quotas. -/
+@[req "REQ-29244-5.2.2.2.2-001" "REQ-29244-5.2.2.2.2-003" "REQ-29244-5.2.2.2.2-004"
+  "REQ-29244-5.2.2.2.2-006"]
+def cpHandleCreditPool (rat : Forwarding.RatKind) (features : UrrFeatures) (gyPoolReference : Option Nat)
+    (poolUrrId : RuleId) (method : MeasurementMethod)
+    (entries : List AggregatedUrrEntry) (members : List UrrRule)
+    (volumeThresholdTrigger timeThresholdTrigger volumeQuotaTrigger timeQuotaTrigger : Bool :=
+      false) : Option (UrrRule × List UrrRule) :=
+  if rat == .epc && features.creditPool && gyPoolReference.isSome then
+    some (createCreditPoolUrr poolUrrId method
+      { volth := volumeThresholdTrigger, timth := timeThresholdTrigger,
+        volqu := volumeQuotaTrigger, timqu := timeQuotaTrigger } entries members)
+  else none
+
+/-! ## Quotas received from the CP function (5.2.2.3.1) -/
+
+/-- The UP function takes new quotas of a URR. When one is zero, it handles packets as for an
+exhausted quota (exempted traffic keeps the FAR of the PDR, otherwise the FAR ID for Quota
+Action applies or forwarding stops) and reports the usage since the last report, if any. -/
+@[req "REQ-29244-5.2.2.3.1-013" "REQ-29244-5.2.2.3.1-014" "REQ-29244-5.2.2.3.1-015"]
+def receiveQuota (features : UrrFeatures) (st : UrrState)
+    (volumeQuota timeQuota eventQuota : Option Nat)
+    (appId sdfFilter : Option String) :
+    PacketDecision × Option UrrUsageReport × UrrState :=
+  let st' := applyNewThresholdQuota st none volumeQuota none timeQuota none eventQuota
+  if volumeQuota == some 0 || timeQuota == some 0 || eventQuota == some 0 then
+    handleZeroQuota features st' appId sdfFilter
+  else (userPlaneAction features st' appId sdfFilter, none, st')
 
 /-- With the Envelope Closure trigger set, the UP function reports the time and volume of the
 Measurement Method when the Inactivity Detection Time expires, when the first Base Time
@@ -125,8 +429,13 @@ def applyUrrUpdate (features : UrrFeatures) (st : UrrState) (u : UrrUpdate) : Ur
       else if inam then (setInactiveMeasurement st1 true).2
       else resumeFromInam st1 u.numberOfReports
     | none => st1
-  let st3 := updateNumberOfReports st2 u.numberOfReports
+  let st3 := updateNumberOfReports (resumeAfterNorp st2 u.numberOfReports) u.numberOfReports
   { st3 with
+    rule := { st3.rule with
+      volume := { st3.rule.volume with
+        threshold := u.volumeThreshold.or st3.rule.volume.threshold }
+      time := { st3.rule.time with
+        threshold := u.timeThreshold.or st3.rule.time.threshold } }
     activeVolumeThreshold := u.volumeThreshold.or st3.activeVolumeThreshold
     activeTimeThreshold := u.timeThreshold.or st3.activeTimeThreshold }
 
@@ -142,7 +451,7 @@ def removePdrFromAll (features : UrrFeatures) (urrs : List UrrState) (pdr : Rule
 are reported first, with their definition before any update. A removed URR, or one that loses
 its last PDR, stops measuring and its non-null measurements are reported in the response.
 The updates are applied last. -/
-@[req "REQ-29244-5.2.2.3.1-027" "REQ-29244-5.2.2.3.1-031"]
+@[req "REQ-29244-5.2.2.3.1-027" "REQ-29244-5.2.2.3.1-031" "REQ-29244-5.2.2.3.1-033"]
 def handleUsageModification (features : UrrFeatures) (urrs : List UrrState)
     (m : UsageModification) : List UrrUsageReport × List UrrState :=
   let q := queryUrrs features urrs m.queried m.queryRef

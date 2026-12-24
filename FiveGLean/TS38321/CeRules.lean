@@ -415,14 +415,6 @@ def bufferSizeChoice (additionalBsTableAllowed : Bool) (amount : Nat) : Nat × O
   | true, some i => (1, some i)
   | _, _ => (0, levelIndex ceBsTable8 amount)
 
-/-- The Buffer Size field of an LCG in the Refined Long BSR format, with its `BT_i` bit: the
-refined table 6.1.3.1-3 when the LCG is configured with `additionalBS-TableAllowed` and the amount
-is within its buffer sizes, table 6.1.3.1-2 otherwise. -/
-@[req "REQ-38321-6.1.3.1-002"]
-def RefinedLongBsr.bufferSizeField (additionalBsTableAllowed : Bool) (amount : Nat) :
-    Nat × Option Nat :=
-  bufferSizeChoice additionalBsTableAllowed amount
-
 /-- The level of a Buffer Size field given the BT bit: table 6.1.3.1-3 when BT = 1, table
 6.1.3.1-2 otherwise. -/
 def bufferSizeLevel (bt index : Nat) : Option BsLevel :=

@@ -448,7 +448,7 @@ theorem correlate_sound (n32c : List N32cCertificate) (f : List String) (c : N32
 /-- PLMN IDs in headers and JSON fields are matched against those of the trust
 anchor or of the N32-f context. Returns whether the message passes and what is
 logged; in logging mode it always passes. -/
-@[req "REQ-33501-13.1.2-012" "REQ-33501-13.1.2-013" "REQ-33501-5.9.3.2-010"]
+@[req "REQ-33501-13.1.2-012" "REQ-33501-13.1.2-013"]
 def checkPlmnIds (expected inMessage : List String) (logOnly : Bool) : Bool × List String :=
   let bad := inMessage.filter fun i => !expected.contains i
   (bad.isEmpty || logOnly, bad)

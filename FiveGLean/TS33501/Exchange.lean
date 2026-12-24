@@ -130,14 +130,20 @@ def ausfReport (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod) (sn
     ResultConfirmation :=
   { supi, success, timestamp := now, method := m, servingNetworkName := snn }
 
-/-- Whether the authentication succeeded or failed, the report reaches the UDM,
-which records it. -/
+/-- The report that the AUSF sends to the UDM upon the outcome of an authentication. -/
+def ausfOnOutcome (supi : Octets) (c : Confirmation) (now : Nat) (m : AuthMethod)
+    (snn : String) : ResultConfirmation :=
+  ausfReport supi (match c with | .success _ _ => true | .failure => false) now m snn
+
+/-- Whether the authentication succeeded or failed, the AUSF informs the UDM, which records
+the outcome. -/
 @[req "REQ-33501-5.8.2-009"]
-theorem udm_learns_every_outcome (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod)
+theorem udm_informed_of_outcome (supi : Octets) (c : Confirmation) (now : Nat) (m : AuthMethod)
     (snn : String) (clearOld : Bool) (ausf : Nat) (s : UdmAuthStatus) :
-    (udmConfirm clearOld ausf (ausfReport supi success now m snn) s).status.last =
-      some (ausfReport supi success now m snn) := by
-  cases success <;> simp [udmConfirm, ausfReport]
+    (udmConfirm clearOld ausf (ausfOnOutcome supi c now m snn) s).status.last =
+        some (ausfOnOutcome supi c now m snn) ∧
+      ((ausfOnOutcome supi c now m snn).success = true ↔ ∃ kseaf x, c = .success kseaf x) := by
+  cases c <;> simp [ausfOnOutcome, ausfReport, udmConfirm]
 
 /-- The anchor key of a successful run is the K_SEAF the SEAF received. -/
 @[req "REQ-33501-6.1.3.2.0-034"]
