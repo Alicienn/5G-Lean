@@ -188,22 +188,31 @@ def b2 := go ue0 cfg [start, inp (.barred .category 3 false), inp .barringAllevi
 
 /-! ## Collisions (cases d and e) -/
 
-def d1 := go ue0 cfg [inp (.start { switchOff := true }), inp (.dlDeregistrationRequest true .both)]
+def netReq (reReg : Bool) (target : Net.Target) (cause : Option Nat := none) : In :=
+  .dlDeregistrationRequest { reReg := reReg, target := target, cause := cause }
+def d1 := go ue0 cfg [inp (.start { switchOff := true }), inp (netReq true .both)]
 #guard d1.2 == [.request ⟨.threeGpp, true, .guti [7], false, none, false⟩, .switchOffWindow 5]
 #guard tgState d1 == .deregisteredInitiated
-/-- Same access type: no registration. -/
-def d2 := go ue0 cfg [start, inp (.dlDeregistrationRequest true .threeGpp)]
-#guard d2.2.contains .accept
+/-- Same access type: no registration; the UE's own procedure waits for its ACCEPT. -/
+def d2 := go ue0 cfg [start, inp (netReq true .threeGpp)]
+#guard d2.2.contains (.network .sendAccept)
 #guard tgState d2 == .deregistered .normalService
-#guard !d2.1.timers.isRunning .t3521
+#guard d2.1.timers.isRunning .t3521
 #guard !d2.2.contains (.initialRegistration .nonThreeGpp)
+#guard !d2.2.contains (.network (.afterReleaseInitialRegistration [.threeGpp]))
+#guard !(go ue0 cfg [start, inp (netReq true .threeGpp), inp .dlAccept]).1.timers.isRunning .t3521
 /-- Different access type: initial registration for the access only indicated by the network. -/
-def d3 := go ue0 cfg [start, inp (.dlDeregistrationRequest true .both)]
+def d3 := go ue0 cfg [start, inp (netReq true .both)]
 #guard d3.2.contains (.initialRegistration .nonThreeGpp)
 #guard !d3.2.contains (.initialRegistration .threeGpp)
 #guard ntgState d3 == .deregistered .normalService
-def d4 := go ue0 cfg [start, inp (.dlDeregistrationRequest false .both)]
+def d4 := go ue0 cfg [start, inp (netReq false .both)]
 #guard !d4.2.contains (.initialRegistration .nonThreeGpp)
+/-- The 5GMM cause of the network request is acted upon (#11: PLMN-SEARCH, kept
+when the UE's own procedure completes). -/
+def d5 := go ue0 cfg [start, inp (netReq false .threeGpp (some 11))]
+#guard tgState d5 == .deregistered .plmnSearch
+#guard tgState (go ue0 cfg [start, inp (netReq false .threeGpp (some 11)), inp .dlAccept]) == .deregistered .plmnSearch
 def e5 := go ue0 cfg [start, inp (.commonMessage .configurationUpdateCommand)]
 #guard e5.2.length == 1 && tgState e5 == .deregisteredInitiated
 #guard (go ue0 cfg [start, inp (.commonMessage .other)]).2.contains .continueCommonProcedure

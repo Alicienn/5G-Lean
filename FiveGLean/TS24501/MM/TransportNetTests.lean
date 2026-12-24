@@ -304,4 +304,19 @@ def multi (es : List PayloadEntry) : DlNasTransport :=
 #guard (env.build (.notForwarded .serviceArea ulN1 none)).map (fun m => (st {} m).tg.state)
   = some (.registered .nonAllowedService)
 
+/-! ## The steps of the re-registrations -/
+
+/-- A configuration change in the routing indicator, with a registration requested. -/
+private def upuRouting : UpuFacts :=
+  { checksPass := true, routingIndicatorData := true, meRoutingIndicatorData := true,
+    regRequested := true }
+
+#guard reRegistrationsI { upuRouting with refresh := true, registeredNon3gpp := true }
+  == [[.releaseN1Locally .nonThreeGpp, .enterIdle .nonThreeGpp false, .deregister .nonThreeGpp,
+    .deleteGuti, .initialRegistration]]
+#guard reRegistrationsI upuRouting == []
+#guard reRegistrationsIv { upuRouting with registered3gpp := true }
+  == [[.waitEmergencyServices .threeGpp, .enterIdle .threeGpp true, .deregister .threeGpp,
+    .deleteGuti, .initialRegistration]]
+
 end FiveGLean.TS24501.MM.Transport.NetTests
