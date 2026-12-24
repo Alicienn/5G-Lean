@@ -104,8 +104,10 @@ def destH : SlDest := { id := 9, chans := [⟨lC, 100, 50⟩, ⟨lA, 100, 50⟩]
 #guard slMustCarryData 12 true == true
 #guard slMustCarryData 11 true == false
 #guard SlItem.scchData.rank < SlItem.csiReportCe.rank
-#guard slPrsDecision 2 100 80 3 [⟨lA, 50, 0⟩] == (true, 100)
-#guard slPrsDecision 2 40 80 3 [⟨lA, 50, 0⟩] == (false, 80)
+#guard slPrsDecision 2 100 80 true (some 3) [⟨lA, 50, 0⟩] == some (true, 100)
+#guard slPrsDecision 2 100 80 false (some 3) [⟨lA, 50, 0⟩] == none
+#guard slPrsDecision 2 100 80 true none [⟨lA, 50, 0⟩] == none
+#guard slPrsDecision 2 40 80 true (some 3) [⟨lA, 50, 0⟩] == some (false, 80)
 
 /-! ## Counter, keep probability and reselection check -/
 
