@@ -60,6 +60,8 @@ structure Entry where
   access : Access := .both
   /-- Started or deactivated for N1 mode only (S1 mode re-attempt allowed). -/
   n1Only : Bool := false
+  /-- The key is the DNN alone, whatever the S-NSSAI (cause #27). -/
+  dnnOnly : Bool := false
   status : Status
   deriving DecidableEq, Repr
 
@@ -82,9 +84,11 @@ structure Req where
   n1 : Bool := true
   deriving Repr
 
-/-- Same key: kind, DNN and S-NSSAI. -/
+/-- Same key: kind, DNN and S-NSSAI; a general timer for the DNN alone differs from one for the
+DNN without S-NSSAI. -/
 def Entry.sameKey (a b : Entry) : Bool :=
-  a.kind == b.kind && a.dnn == b.dnn && a.snssai == b.snssai
+  a.kind == b.kind && a.dnn == b.dnn && a.snssai == b.snssai &&
+    (a.kind != .general || a.dnnOnly == b.dnnOnly)
 
 /-- Does the timer apply in the network of the request? -/
 def Entry.appliesTo (e : Entry) (n : Net) : Bool :=
@@ -101,8 +105,10 @@ def Entry.accessOk (e : Entry) (r : Req) : Bool :=
 
 /-- Does the timer (running or deactivated) forbid the request? The rules of the clauses: T3396
 on the same DNN; T3584 on the same [S-NSSAI, DNN]; T3585 on the same S-NSSAI; the general timer
-on the same DNN and S-NSSAI in an establishment request. Where the key has no DNN or no S-NSSAI,
-emergency request types are not forbidden; the exceptions of clause 6.4.2.1 are not forbidden. -/
+on the same DNN and S-NSSAI in an establishment request, or on the same DNN alone for cause #27.
+No timer forbids an establishment request for emergency services. A modification request of an
+emergency PDU session is not forbidden where the key has no DNN (T3396, T3584) or no S-NSSAI
+(T3585). The exceptions of clause 6.4.2.1 are not forbidden. -/
 @[req "REQ-24501-6.4.1.4.2-007" "REQ-24501-6.4.1.4.2-008" "REQ-24501-6.4.1.4.2-035"
   "REQ-24501-6.4.1.4.2-036" "REQ-24501-6.4.1.4.2-038" "REQ-24501-6.4.1.4.2-068"]
 def Entry.blocks (e : Entry) (r : Req) : Bool :=
@@ -110,12 +116,12 @@ def Entry.blocks (e : Entry) (r : Req) : Bool :=
   let keyOk : Bool :=
     match e.kind with
     | .t3396 => e.dnn == r.dnn && !emergencyExempt e.dnn.isNone
-    | .t3584 => e.dnn == r.dnn && e.snssai == r.snssai
-        && !emergencyExempt (e.dnn.isNone || e.snssai.isNone)
+    | .t3584 => e.dnn == r.dnn && e.snssai == r.snssai && !emergencyExempt e.dnn.isNone
     | .t3585 => e.snssai == r.snssai && !emergencyExempt e.snssai.isNone
-    | .general => e.dnn == r.dnn && e.snssai == r.snssai && !r.modification
+    | .general => e.dnn == r.dnn && (e.dnnOnly || e.snssai == r.snssai) && !r.modification
   keyOk && e.appliesTo r.net && e.accessOk r &&
-    !(r.modification && r.exception) && !(e.n1Only && !r.n1)
+    !(r.modification && r.exception) && !(e.n1Only && !r.n1) &&
+    !(r.emergency && !r.modification)
 
 /-- Is the request blocked by some timer of the store? -/
 def Store.blocked (st : Store) (r : Req) : Bool := st.any (fun e => e.blocks r)
@@ -291,8 +297,9 @@ def kindOf (cs : Cause5GSM) : Kind :=
   | 69 => .t3585
   | _ => .general
 
-/-- The entry template for a reject: key components per kind, the networks it applies to (all, the
-equivalent networks, or the registered network), the access type and the mode. -/
+/-- The entry template for a reject: key components per kind (the DNN alone for cause #27), the
+networks it applies to (all, the equivalent networks, or the registered network), the access type
+and the mode. -/
 @[req "REQ-24501-6.4.1.4.3-003" "REQ-24501-6.4.1.4.3-013"]
 def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
   let k := kindOf cs
@@ -307,7 +314,8 @@ def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
     | .general => some (if r.eplmnc && !r.equivalents.isEmpty then r.equivalents else [r.net])
   { kind := k
     dnn := if k == .t3585 then none else r.dnn
-    snssai := if k == .t3396 then none else r.snssai
+    snssai := if k == .t3396 || cs.num == 27 then none else r.snssai
+    dnnOnly := cs.num == 27
     nets := nets
     access := if k == .t3585 && r.catbo then (if r.access3gpp then .only3gpp else .onlyNon3gpp) else .both
     n1Only := k == .general && !r.ratc
@@ -325,8 +333,8 @@ def Store.applyOver (st : Store) (access3gpp catbo : Bool) (e : Entry) (v : Valu
 /-- The effect of a reject on the store: nothing when the directive says to ignore the Back-off
 timer value IE; otherwise the timer for the value of the IE (`bo`), or for the SM Retry Timer value
 or 12 minutes for the causes that use it when the IE is absent. Emergency requests without a DNN
-(T3396), without an S-NSSAI (T3585), or without either (T3584) do not touch the timers of the
-corresponding no-component key. -/
+(T3396, T3584) or without an S-NSSAI (T3585) do not touch the timers of the corresponding
+no-component key. -/
 @[req "REQ-24501-6.4.1.4.2-001" "REQ-24501-6.4.1.4.2-025" "REQ-24501-6.4.1.4.2-063"
   "REQ-24501-6.4.1.4.2-056" "REQ-24501-6.4.1.4.2-057" "REQ-24501-6.4.1.4.2-078"
   "REQ-24501-6.4.1.4.2-079" "REQ-24501-6.4.1.4.2-080" "REQ-24501-6.4.1.4.2-018"
@@ -342,7 +350,7 @@ def Store.onReject (st : Store) (tickSeconds : Nat) (cs : Cause5GSM) (r : RejInf
   let missing := match e.kind with
     | .t3396 => e.dnn.isNone
     | .t3585 => e.snssai.isNone
-    | .t3584 => e.dnn.isNone || e.snssai.isNone
+    | .t3584 => e.dnn.isNone
     | .general => false
   if r.emergency && missing then st else
   let v : Option Value :=
