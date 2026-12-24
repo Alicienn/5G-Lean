@@ -197,6 +197,14 @@ self	29244-6491cc0d-7c511c.a.k.f.c	REQ-29244-5.34.3.2-028	FiveGLean.TS29244.Mbs.
 self	29244-6491cc0d-8bd51d.a.k.f.c	REQ-29244-5.38.3-013	FiveGLean.TS29244.MediaHandling.pduSetInfo
 self	29244-6491cc0d-8bd51d.a.k.f.c	REQ-29244-5.39.3.4-009	FiveGLean.TS29244.QosMonitoring.averagingWindow
 self	29244-6491cc0d-8bd51d.a.k.f.c	REQ-29244-5.39.3.4-011	FiveGLean.TS29244.QosMonitoring.averagingWindow
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.3.3.1-004	FiveGLean.TS29244.recvLci
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.3.3.1-005	FiveGLean.TS29244.recvLci
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.3.3.1-005	FiveGLean.TS29244.recvLci_updates_on_newer
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.4.3.1-004	FiveGLean.TS29244.recvOci
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.4.3.1-004	FiveGLean.TS29244.recvOci_restarts_timer
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.4.3.2.1-007	FiveGLean.TS29244.recvOci
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.4.3.2.2-001	FiveGLean.TS29244.recvOci
+self	29244-6491cc0d-97d8e3.a.k.f.c	REQ-29244-6.2.4.3.2.2-002	FiveGLean.TS29244.recvOci_restarts_timer
 self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.2-009	FiveGLean.TS29244.Pcc.enforcePacketRateStep
 self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.2-013	FiveGLean.TS29244.Pcc.sessionReleasePacketRateReport
 self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.2-014	FiveGLean.TS29244.Pcc.enforcePacketRateStep
