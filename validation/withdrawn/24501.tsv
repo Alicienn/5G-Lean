@@ -1931,3 +1931,4 @@ withdrawn	24501-11f2b62c-f2f470.f.c	REQ-24501-5.5.4.6-004	FiveGLean.TS24501.MM.G
 withdrawn	24501-11f2b62c-f2f470.f.c	REQ-24501-5.5.4.7-001	FiveGLean.TS24501.MM.Gaps.ProseAmf.abnormal	2026-12-24	read in a condensed view; to be read again with the full display
 withdrawn	24501-11f2b62c-f2f470.f.c	REQ-24501-5.5.4.7-002	FiveGLean.TS24501.MM.Gaps.ProseAmf.abnormal	2026-12-24	read in a condensed view; to be read again with the full display
 withdrawn	24501-11f2b62c-f2f470.f.c	REQ-24501-5.5.4.7-003	FiveGLean.TS24501.MM.Gaps.ProseAmf.abnormal	2026-12-24	read in a condensed view; to be read again with the full display
+unchecked	24501-f69021b5-4840d3.f.c	2026-12-24	counter-check read from a condensed listing that cut the context of the sentences
