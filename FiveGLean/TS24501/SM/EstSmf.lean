@@ -171,8 +171,8 @@ def address (ty : PduSessionType) (pol : Policy) (wagf : Bool) : Option PduAddre
 def filterCount (rules : List QosRule) : Nat := (rules.map fun r => r.pfs.length).sum
 
 /-- The EPCO indications of the ACCEPT: each one answers a feature indicated in the request. -/
-@[req "REQ-24501-6.4.1.3-140" "REQ-24501-6.4.1.3-175" "REQ-24501-6.4.1.3-177" "REQ-24501-6.4.1.3-180"
-  "REQ-24501-6.4.1.3-184" "REQ-24501-6.4.1.3-157" "REQ-24501-6.4.1.3-171"]
+@[req "REQ-24501-6.4.1.3-175" "REQ-24501-6.4.1.3-177" "REQ-24501-6.4.1.3-180"
+  "REQ-24501-6.4.1.3-184" "REQ-24501-6.4.1.3-171"]
 def epcoTx (v : ReqView) (pol : Policy) (ueEdc : Bool) : List EpcoRx :=
   (if pol.rdsAccepted && v.epco.contains .rdsRequest then [.rdsAccepted] else []) ++
   (if ueEdc && pol.edcAllowed then [.edcUsageAllowed] else []) ++
@@ -414,6 +414,38 @@ theorem smfAccept_address {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : 
       some ⟨.ipv4v6 pol.interfaceId pol.ipv4, if wagf then pol.smfLinkLocal else none⟩) := by
   obtain ⟨_, _, _, ha⟩ := smfAccept_selected h
   refine ⟨fun ht => ?_, fun ht => ?_, fun ht => ?_⟩ <;> rw [ha, ht] <;> rfl
+
+/-- The ACCEPT carries the Reliable Data Service accepted indicator when the network accepts the
+use of the service the UE asked for, and the DNS server addresses when the SMF has them to
+provide to a UE that asked for them. -/
+@[req "REQ-24501-6.4.1.3-140" "REQ-24501-6.4.1.3-157"]
+theorem smfAccept_epco {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a) :
+    (pol.rdsAccepted = true → v.epco.contains .rdsRequest = true → .rdsAccepted ∈ a.epco) ∧
+    (∀ d, pol.dnsServers = some d →
+      v.epco.contains .dnsIpv4Request = true ∨ v.epco.contains .dnsIpv6Request = true →
+      .dnsServers d ∈ a.epco) := by
+  have ha : a.epco = epcoTx v pol ueEdc := by
+    unfold smfAccept at h
+    simp only at h
+    split at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      rfl
+    · simp at h
+  refine ⟨fun h1 h2 => ?_, fun d h1 h2 => ?_⟩
+  · rw [ha]
+    simp only [epcoTx, List.mem_append]
+    iterate 6 left
+    simp [h1, List.contains_iff_mem.mp h2]
+  · have h3 : (v.epco.contains .dnsIpv4Request || v.epco.contains .dnsIpv6Request) = true := by
+      rcases h2 with h2 | h2
+      · rw [h2, Bool.true_or]
+      · rw [h2, Bool.or_true]
+    rw [ha]
+    simp only [epcoTx, h1, h3, List.mem_append, ↓reduceIte]
+    left; left; right
+    exact List.mem_singleton.mpr rfl
 
 /-- The PDU address IE has the shape of the selected type. -/
 theorem address_ipv4 (pol : Policy) (w : Bool) : address .ipv4 pol w = some ⟨.ipv4 pol.ipv4, none⟩ := rfl
