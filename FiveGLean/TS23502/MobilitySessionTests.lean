@@ -27,12 +27,17 @@ open Atsss ISmf CIoT ContextTransfer
 #guard (resourceTransfers .threeGpp false [] []).length == 1
 #guard mayProvideAtsss false ⟨some .epc, some .fiveGc⟩ == false
 #guard smfUpgrade ⟨true, true, false, true, true, true⟩
-#guard onHrMove .changeVplmn { hSupportsVsmfChange := false } == .release
-#guard targetDnai [1, 2, 3] (· == 2) == some 2
-#guard endMarkers [7, 8] 1 == [7, 8]
+#guard onVsmfChange true { hSupportsVsmfChange := false } == .release
+#guard targetDnais [1, 2, 3] (· != 2) (some 3) == [3]
+#guard decideDnai (some 2) [1, 3] == none
+#guard (endMarkers true [7, 8] 0).map (·.tunnel) == [7, 8]
+#guard endMarkers false [7] 0 == []
 #guard segment 2 [1, 2, 3, 4, 5] == [[1, 2], [3, 4], [5]]
-#guard afterUplink .noFurtherData false == .endIndication
-#guard wakeUpCells none 3 == []
+#guard (endReply true .noFurtherData false true).map (·.endIndication) == some true
+#guard endReply false .noFurtherData false true == none
+#guard wakeUpCells true true true none 3 == []
+#guard wakeUpCells true false true (some []) 3 == []
+#guard extendedBufferingTime (some 9) true 4 == some 9
 #guard activeAt { enabled := true, activeTimes := [(1, 5)] } 6 == false
 
 end FiveGLean.TS23502.MobilitySessionTests

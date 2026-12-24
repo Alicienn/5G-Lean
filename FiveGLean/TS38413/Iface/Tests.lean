@@ -591,6 +591,25 @@ def snp : SnpnTaSupport := ⟨100, 1, 42, [⟨1, none⟩, ⟨2, some 7⟩]⟩
   (runNet gcfg acfg (setupSched ++ [.envA (.ranConfigUpdate u)] ++ settle 2)).b.ran.snpnTa ==
     [{ snp with nid := 43 }]
 
+-- An SNPN is identified by its PLMN identity and NID, not by the PLMN identity alone.
+#guard
+  let req := { setupReq with plmns := [], snpn := [snp] }
+  (runNet gcfg acfg ([.envA (.startSetup req)] ++ settle 2)).a.phase == .down
+#guard
+  let ca := { acfg with plmns := [], snpnSupport := [⟨1, some 43, false⟩] }
+  let req := { setupReq with plmns := [], snpn := [snp] }
+  (runNet gcfg ca ([.envA (.startSetup req)] ++ settle 2)).a.phase == .down
+#guard
+  let ca := { acfg with plmns := [], snpnSupport := [⟨1, some 42, false⟩] }
+  let req := { setupReq with plmns := [], snpn := [snp] }
+  (runNet gcfg ca ([.envA (.startSetup req)] ++ settle 2)).a.phase == .up
+
+-- A node that only supports A-IoT ignores the AMF-only IEs of the NG SETUP RESPONSE.
+#guard
+  let n := runNet { gcfg with aiotOnly := true } acfg setupSched
+  n.a.phase == .up && n.a.amfName == none && n.a.servedGuamis == [] && n.a.plmnSupport == []
+#guard (runNet gcfg acfg setupSched).a.amfName == some acfg.name
+
 -- F5: the traffic that is rejected or reduced during an overload.
 def gOv (a : Option Nat) (red : Option Nat) (gs : List Guami := []) : GnbState :=
   { phase := .up, overloads := [{ guamis := gs, action := a, reduction := red, nssai := none }] }

@@ -340,15 +340,6 @@ theorem hsfn_alone_no_change (a b : Nat) (rest : List Nat) :
     siChanged ⟨a, rest⟩ ⟨b, rest⟩ = false := by
   simp [siChanged]
 
-/-- Among the preamble partitions that a feature maps to, the one of highest
-priority, the lowest value, is used. Partitions are pairs of identity and
-priority value. -/
-@[req "REQ-38331-6.2.2-053"]
-def preferredPartition (partitions : List (Nat × Nat)) : Option (Nat × Nat) :=
-  partitions.foldl (fun best c =>
-    match best with
-    | none => some c
-    | some b => if c.2 < b.2 then some c else some b) none
 
 inductive IdleMeasurement where
   | eutraIdle
@@ -575,7 +566,6 @@ theorem distance_rounded_down (m : Nat) : distanceStep m * 50 ≤ m := Nat.div_m
 /-! ## Examples -/
 
 #guard segmentsValid 9000 [(0, 9000), (1, 100)] = true
-#guard preferredPartition [(1, 3), (2, 0), (3, 5)] = some (2, 0)
 #guard scope { area16 := some 1, cagList := some 2 } = .areas (some 1) (some 2)
 #guard numberOfGoodSsb (some (-90)) [-100, -95] = 1
 #guard decide (Assistance.Valid { drxShort := some 8, drxLong := some 40 })
