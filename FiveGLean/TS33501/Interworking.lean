@@ -135,7 +135,6 @@ def UeContexts.backIn5gs {α : Type} (u : UeContexts α) : UeContexts α :=
     nonCurrent := none }
 
 /-- No mapped 5G context survives the return to 5GS. -/
-@[req "REQ-33501-8.5.2-013"]
 theorem UeContexts.backIn5gs_no_mapped {α : Type} (u : UeContexts α) :
     ∀ c ∈ u.backIn5gs.current, c.mapped = false := by
   intro c hc
@@ -149,9 +148,23 @@ theorem UeContexts.backIn5gs_keeps_native {α : Type} (n : α) :
     (UeContexts.backIn5gs ⟨some ⟨n, false⟩, none⟩).current = some ⟨n, false⟩ := rfl
 
 /-- The non-current native context becomes the current one. -/
-@[req "REQ-33501-8.5.2-014"]
 theorem UeContexts.backIn5gs_promotes {α : Type} (c : Option (Ctx5 α)) (n : α) :
     (UeContexts.backIn5gs ⟨c, some n⟩).current = some ⟨n, false⟩ := rfl
+
+/-- When the tracking area update in EPS has succeeded, the UE deletes any mapped 5G security
+context and then makes a full native non-current one the current one. -/
+@[req "REQ-33501-8.5.2-013" "REQ-33501-8.5.2-014"]
+def ueContextsAfterEpsTau {α : Type} (tauSucceeded : Bool) (u : UeContexts α) : UeContexts α :=
+  if tauSucceeded then
+    { current := match u.nonCurrent with
+        | some n => some ⟨n, false⟩
+        | none => u.current.filter (!·.mapped),
+      nonCurrent := none }
+  else u
+
+theorem after_tau_no_mapped {α : Type} (u : UeContexts α) :
+    ∀ c ∈ (ueContextsAfterEpsTau true u).current, c.mapped = false :=
+  u.backIn5gs_no_mapped
 
 /-- The Registration Request: security capability, mapped 5G-GUTI, the enclosed
 EPS protected TAU or Attach, and integrity only with a current 5G context. `epsCount` is the
@@ -249,14 +262,30 @@ structure MappedSmc where
 /-- Both sides derive the mapped 5G context from K_ASME and the COUNT of the enclosed TAU
 or Attach (idle mode mobility, clause 8.6.2); the AMF puts the ngKSI and the stored EPS
 algorithms in the NAS SMC. -/
-@[req "REQ-33501-8.2-015" "REQ-33501-8.2-016" "REQ-33501-8.2-018"]
+@[req "REQ-33501-8.2-016"]
 def amfMappedSmc (kasme : Octets) (eksi : Nat) (enclosedCount : Nat) (epsAlgs nas : Nat × Nat) :
     MappedSmc :=
   ⟨mapTo5gs kasme eksi (.idle enclosedCount) nas, epsAlgs⟩
 
+/-- The mapped 5G context as the AMF stores it, with the selected EPS NAS algorithms. -/
+structure StoredMappedContext where
+  context : MappedContext
+  selectedEpsAlgs : Nat × Nat
+  deriving DecidableEq, Repr
+
+/-- On a Registration Request that encloses a TAU or Attach request, the AMF derives K'_AMF
+from K_ASME with the EPS uplink COUNT of that enclosed message, stores the selected EPS
+algorithms in the mapped context and includes them in the NAS SMC. -/
+@[req "REQ-33501-8.2-015" "REQ-33501-8.2-018"]
+def amfCreateMappedContext (kasme : Octets) (eksi : Nat) (reg : EpsRegistration)
+    (selectedEpsAlgs nas : Nat × Nat) : StoredMappedContext × MappedSmc :=
+  let smc := amfMappedSmc kasme eksi reg.epsCount selectedEpsAlgs nas
+  (⟨smc.context, selectedEpsAlgs⟩, smc)
+
 /-- The UE takes the EPS security context that the value field of the ngKSI names, when the
 type says mapped, and derives the mapped 5G context from it with the COUNT of the request
 it sent. -/
+@[req "REQ-33501-8.2-020"]
 def ueMappedFromSmc (epsContexts : List (Nat × Octets)) (smc : MappedSmc)
     (reg : EpsRegistration) : Option MappedContext :=
   if smc.context.ksi.mapped then
@@ -265,7 +294,6 @@ def ueMappedFromSmc (epsContexts : List (Nat × Octets)) (smc : MappedSmc)
   else none
 
 /-- UE and AMF derive the same mapped K'_AMF, ngKSI and COUNTs. -/
-@[req "REQ-33501-8.2-020"]
 theorem idle_mapping_agree (epsContexts : List (Nat × Octets)) (kasme : Octets) (eksi : Nat)
     (reg : EpsRegistration) (epsAlgs nas : Nat × Nat)
     (h : epsContexts.lookup eksi = some kasme) :
@@ -275,11 +303,11 @@ theorem idle_mapping_agree (epsContexts : List (Nat × Octets)) (kasme : Octets)
 
 /-- The UE verifies the NAS SMC with the NAS integrity key of the mapped context it
 activated. -/
+@[req "REQ-33501-8.2-021"]
 def ueVerifiesMappedSmc (nia : Octets → MappedSmc → Octets) (context : MappedContext)
     (smc : MappedSmc) (mac : Octets) : Bool :=
   mac == nia (algKey context.key .nasInt (UInt8.ofNat smc.context.algs.1) 128) smc
 
-@[req "REQ-33501-8.2-021"]
 theorem mapped_smc_verified (nia : Octets → MappedSmc → Octets) (context : MappedContext)
     (smc : MappedSmc) :
     ueVerifiesMappedSmc nia context smc
@@ -298,7 +326,7 @@ def acceptContext {α : Type} (activatedBySmc : Option α) (currentNative : α) 
 
 /-- Without a NAS SMC the Registration Accept is protected with the native context that
 protected the Registration Request. -/
-@[req "REQ-33501-8.2-019" "REQ-33501-8.2-023"]
+@[req "REQ-33501-8.2-023"]
 theorem accept_without_smc {α : Type} (native : α) : acceptContext none native = native :=
   rfl
 
@@ -306,6 +334,14 @@ theorem accept_without_smc {α : Type} (native : α) : acceptContext none native
 theorem accept_after_smc {α : Type} (activated native : α) :
     acceptContext (some activated) native = activated :=
   rfl
+
+/-- When no NAS SMC is needed the AMF may skip it (`skips`) and protect the Registration
+Accept with the native context that the 5G-GUTI and ngKSI of the Registration Request
+identify. -/
+@[req "REQ-33501-8.2-019"]
+def amfAcceptContextWithoutSmc {α : Type} (needed skips : Bool)
+    (contexts : List ((Nat × Nat) × α)) (reg : EpsRegistration) : Option α :=
+  if !needed && skips then reg.nativeGuti.bind (List.lookup · contexts) else none
 
 /-- The UE activates the mapped context to verify the SMC, and derives K_gNB from
 the new K_AMF on a later AS SMC. -/
