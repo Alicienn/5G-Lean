@@ -281,9 +281,17 @@ theorem request_names_listed_ipx (messageId : UInt64) (p : N32fParameters) (h : 
 
 /-- The context ID is the one exchanged over N32-c for the context that protects
 the message. -/
-@[req "REQ-33501-13.2.4.3.1.2-009" "REQ-33501-13.2.4.3.1.2-010" "REQ-33501-13.2.2.4.1-005"]
+@[req "REQ-33501-13.2.4.3.1.2-009" "REQ-33501-13.2.2.4.1-005"]
 theorem requestMetadata_context (i : UInt64) (p : N32fParameters) :
     (requestMetadata i p).contextId = p.contextId := rfl
+
+/-- The context ID that a SEPP puts in the metadata is the one the other SEPP chose and sent
+during the parameter exchange over N32-c. -/
+@[req "REQ-33501-13.2.4.3.1.2-010"]
+theorem metadata_context_from_n32c (i r : SeppConfig) (a b : N32cState) (messageId : UInt64)
+    (ipx : List String) (h : negotiateN32c i r = some (a, b)) :
+    (requestMetadata messageId ⟨a.peerContextId, ipx⟩).contextId = r.contextId :=
+  (n32c_contexts i r a b h).2.2.1
 
 def responseMetadata (req : Metadata) (p : N32fParameters) : Metadata :=
   ⟨req.messageId, authorizedIpx p, p.contextId⟩
@@ -329,16 +337,26 @@ private theorem le_foldr_max (used : List Nat) : ∀ x ∈ used, x ≤ used.fold
     · exact Nat.le_max_left _ _
     · exact Nat.le_trans (ih x hx) (Nat.le_max_right _ _)
 
-@[req "REQ-33501-13.2.4.4.1-001"]
 theorem newContextId_fresh (used : List Nat) : newContextId used ∉ used := by
   intro h
   have := le_foldr_max used _ h
   unfold newContextId at this
   omega
 
+/-- The N32-f context ID for an HTTP session: a new one when the exported master secret is
+reused to set up a further session, or a new one on stream ID exhaustion, so that no key and IV
+pair is used twice. -/
+@[req "REQ-33501-13.2.4.4.1-001"]
+def contextIdForSession (furtherSession streamIdsExhausted : Bool) (used : List Nat)
+    (current : Nat) : Nat :=
+  if furtherSession || streamIdsExhausted then newContextId used else current
+
+#guard contextIdForSession false false [1, 2] 2 == 2
+#guard contextIdForSession false true [1, 2] 2 == 3
+
 /-- The master key comes from the TLS exporter with the registered label, an
 empty context and length 64. -/
-@[req "REQ-33501-13.2.4.4.1-002" "REQ-33501-13.2.4.4.1-003" "REQ-33501-5.9.3.2-007"]
+@[req "REQ-33501-13.2.4.4.1-002" "REQ-33501-13.2.4.4.1-003"]
 def n32MasterKey (exporter : String → List UInt8 → Nat → List UInt8) : List UInt8 :=
   exporter "EXPORTER_3GPP_N32_MASTER" [] 64
 
@@ -418,7 +436,6 @@ structure Aead where
 
 /-- The members of the Flattened JWE JSON Serialization of a message with one
 recipient. -/
-@[req "REQ-33501-13.2.4.4.0-003"]
 structure JweObject where
   alg : String
   enc : String
@@ -427,6 +444,16 @@ structure JweObject where
   ciphertext : List String
   tag : List UInt8
   deriving DecidableEq, Repr
+
+/-- The Flattened JWE JSON Serialization: one JSON object with the members `protected` (the
+`alg` and `enc` header), `iv`, `aad`, `ciphertext` and `tag`, each base64url encoded. -/
+@[req "REQ-33501-13.2.4.4.0-003"]
+def flattenedJwe (base64url : List UInt8 → String) (header : String → String → List UInt8)
+    (aadBytes : IntegrityProtected → List UInt8) (cipherBytes : List String → List UInt8)
+    (j : JweObject) : List (String × String) :=
+  [("protected", base64url (header j.alg j.enc)), ("iv", base64url j.iv),
+    ("aad", base64url (aadBytes j.aad)), ("ciphertext", base64url (cipherBytes j.ciphertext)),
+    ("tag", base64url j.tag)]
 
 /-- JWE with the session key used directly as content encryption key (`alg` is
 `dir`), the encrypted block as plaintext and the other block as AAD. -/
@@ -449,7 +476,7 @@ structure Modification where
   copies : List (String × String) := []
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.2.4.5.1-001" "REQ-33501-13.2.4.5.1-002" "REQ-33501-13.2.4.5.1-004"]
+@[req "REQ-33501-13.2.4.5.1-001" "REQ-33501-13.2.4.5.1-004"]
 def modification (identity : String) (tag : List UInt8) (ops : List (String × String)) :
     Modification :=
   { operations := if ops.isEmpty then none else some ops, identity, tag }
@@ -1004,6 +1031,22 @@ def n32fSessionKey (exporter : String → List UInt8 → Nat → List UInt8)
     (clientIsN32cInitiator request : Bool) (len : Nat) : List UInt8 :=
   n32Kdf hkdfExpand (n32MasterKey exporter) contextId
     (n32fLabel clientIsN32cInitiator request false) len
+
+/-- To secure the messages of an N32-f connection the SEPP sets up, from the exported master
+key, the two pairs of session keys and the two pairs of IV salts: one entry per label, with
+keys of `keyLength` octets and salts of 8 octets. -/
+@[req "REQ-33501-5.9.3.2-007"]
+def n32fKeyMaterial (exporter : String → List UInt8 → Nat → List UInt8)
+    (hkdfExpand : List UInt8 → List UInt8 → Nat → List UInt8) (contextId : List UInt8)
+    (keyLength : Nat) : List (String × List UInt8) :=
+  [true, false].flatMap fun client =>
+    [true, false].flatMap fun request =>
+      [false, true].map fun salt =>
+        (n32fLabel client request salt,
+          n32Kdf hkdfExpand (n32MasterKey exporter) contextId (n32fLabel client request salt)
+            (if salt then 8 else keyLength))
+
+#guard (n32fKeyMaterial (fun _ _ _ => []) (fun _ _ _ => []) [] 32).length == 8
 
 /-- The error message for failed N32-f messages carries the message IDs read
 from their metadata. -/

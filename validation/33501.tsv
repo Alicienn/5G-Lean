@@ -1673,3 +1673,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.3.1.2-008	FiveGLean.TS335
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-001	FiveGLean.TS33501.requestMetadata	3810c4957d1671d2	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-005	FiveGLean.TS33501.requestMetadata	a95b1c22f336a735	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-006	FiveGLean.TS33501.requestMetadata	59ccdc7e5b1c12c2	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-007	FiveGLean.TS33501.requestMetadata	0e85048b73d3465f	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.1-005	FiveGLean.TS33501.requestMetadata_context	5b7307210f84b7e5	4a5eedaea9a91a83	17fc417619fbe38f	(requestMetadata i p).contextId = p.contextId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-009	FiveGLean.TS33501.requestMetadata_context	e94605ed290d1b72	4a5eedaea9a91a83	17fc417619fbe38f	(requestMetadata i p).contextId = p.contextId
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.3.1.2-010	FiveGLean.TS33501.requestMetadata_context	c140701c5e50547c	4a5eedaea9a91a83	17fc417619fbe38f	no parameter exchange over N32-c appears
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-004	FiveGLean.TS33501.response_keeps_message_id	a463cd08b6104ffa	c320ae6c85010d3d	5e81d13c4ed2c26f	(responseMetadata m p).messageId = m.messageId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-002	FiveGLean.TS33501.newMessageId_unique	d7c0f8936b9436bc	f350b9f6658d08f7	9dbe24b75679fdaf	i ∉ s.used ∧ i ∈ s'.used
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.4.1-001	FiveGLean.TS33501.newContextId_fresh	a1bf6c4397177354	99a0575d7dd251af	40f84bf6e8770823	a fresh identifier function; the reuse of the master secret does not trigger it
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-002	FiveGLean.TS33501.n32MasterKey	5f7e1bfc5c295e02	96ded5a265e595c5	bb60e118b8a6ca9b	exporter "EXPORTER_3GPP_N32_MASTER" [] 64
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-003	FiveGLean.TS33501.n32MasterKey	2e95961cc5da08d3	96ded5a265e595c5	bb60e118b8a6ca9b	exporter "EXPORTER_3GPP_N32_MASTER" [] 64
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.3.2-007	FiveGLean.TS33501.n32MasterKey	49c34130f6f133f2	96ded5a265e595c5	bb60e118b8a6ca9b	only the master key; the session keys and IV salts needed to secure messages are not set up
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-004	FiveGLean.TS33501.n32Kdf	2aaf5d9d4c3a11f0	c0f82d970f11be24	d656b6a7dab4d75b	hkdfExpand master (utf8 "N32" ++ contextId ++ utf8 label) len
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-005	FiveGLean.TS33501.labels_by_client	34163676a1c003b7	073d8bf9f9db7508	0ed5e20faa9f5607	n32fLabel true request salt ∈ ["parallel_request_key", "parallel_response_key",
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-006	FiveGLean.TS33501.labels_by_client	c384f4b304517622	073d8bf9f9db7508	0ed5e20faa9f5607	n32fLabel false request salt ∈ ["reverse_request_key", "reverse_response_key",
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-007	FiveGLean.TS33501.gcmNonce	51c1ed897465287b	70af823faaad2ed4	046c1c5a060c6c33	salt ++ natBE 4 seq.toNat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-008	FiveGLean.TS33501.useSeq	5974f5f75f82a901	e526a2a2db088528	cf171cab36100b23	(s, (salt, if s = 0xFFFFFFFF then none else some (s + 1)) :: c)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-009	FiveGLean.TS33501.useSeq	0491f61d5ae6c72d	e526a2a2db088528	cf171cab36100b23	(s, (salt, if s = 0xFFFFFFFF then none else some (s + 1)) :: c)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.4.0-003	FiveGLean.TS33501.JweObject	7cd97babe97f9d2a	addf3c705fbb9845	48201dbb8e0ae791	a structure of members with no JSON serialization
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-001	FiveGLean.TS33501.jweSeal	a4c654c1f29dd30a	346f1800a42342af	4427edd6627128ab	let c := aead.encrypt sessionKey iv a m.ciphered
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-002	FiveGLean.TS33501.jweSeal	cfaa0ea1f29717e2	346f1800a42342af	4427edd6627128ab	let a : IntegrityProtected := ⟨m.clear, md⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-004	FiveGLean.TS33501.jweSeal	403319e53b713a39	346f1800a42342af	4427edd6627128ab	let c := aead.encrypt sessionKey iv a m.ciphered
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-005	FiveGLean.TS33501.jweSeal	eb9f40dd35e88d6d	346f1800a42342af	4427edd6627128ab	⟨"dir", enc, iv, a, c.1, c.2⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-001	FiveGLean.TS33501.modification	8b5093c1858a553e	3d15bc95bb23cc8f	255be0ef36a6e3cb	{ operations := if ops.isEmpty then none else some ops, identity, tag }
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.5.1-002	FiveGLean.TS33501.modification	78fe5ea72ba726dc	3d15bc95bb23cc8f	255be0ef36a6e3cb	path and value pairs, not an RFC 6902 patch document
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-004	FiveGLean.TS33501.modification	72689224d0ac6d0c	3d15bc95bb23cc8f	255be0ef36a6e3cb	{ operations := if ops.isEmpty then none else some ops, identity, tag }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-003	FiveGLean.TS33501.modification_without_patch	501ae58f963f1c92	489f204b1eb13748	823b807e23aa600f	(modification identity tag []).operations = none
