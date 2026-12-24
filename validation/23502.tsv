@@ -3795,3 +3795,41 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.23.16.1-001	FiveGLean.TS23502.ISmf
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.23.16.3.1-001	FiveGLean.TS23502.ISmf.selectVsmf	c18808e2ff3d8b53	114658dd16bbd8a3	c03904a174a8328f	(candidates.find? fun c => c.1 != current.1 && c.2 != current.2).getD current
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.23.16.1-002	FiveGLean.TS23502.ISmf.targetQos	491b179992f50372	c645a77abb307c22	5278b4276440beaf	let all := flows.filter applicableOnTarget
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.23.16.3.1-002	FiveGLean.TS23502.ISmf.vplmnTargetQos	d8a850bad78c11fb	71c61aaec91727a8	d6562d29d18e3083	some ⟨all, all.filter acceptable, all.filter acceptable⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-D.1-001	FiveGLean.TS23502.Annexes.amfPresenceLocations	5503917eaf889a2d	ad344967a2ea72cf	b854badd1f212e0f	uli :: if considerAdditional then node.additionalUli.toList else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-D.1-002	FiveGLean.TS23502.Annexes.amfPresenceLocations	302e9892477ce2c9	ad344967a2ea72cf	b854badd1f212e0f	uli :: if considerAdditional then node.additionalUli.toList else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.1-001	FiveGLean.TS23502.Annexes.amfDiscoveryRequest	e747952a133aacb5	9894900f6f73b423	f36606efc951718f	if indicate then some maximum else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.2-003	FiveGLean.TS23502.Annexes.amfDiscoveryRequest	70bd2424609b9f0a	9894900f6f73b423	f36606efc951718f	if indicate then some maximum else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.3-001	FiveGLean.TS23502.Annexes.amfDiscoveryRequest	4f2b6fdd7f5a709b	9894900f6f73b423	f36606efc951718f	if indicate then some maximum else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.1-002	FiveGLean.TS23502.Annexes.amfOnSmContextResponse	2ace08cc17305d2c	9faad6d370fd6b5b	7100153178097087	if storedAreas.any (·.1 == smf) then none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.2-005	FiveGLean.TS23502.Annexes.amfOnSmContextResponse	88c530e0efa825b1	9faad6d370fd6b5b	7100153178097087	if storedAreas.any (·.1 == smf) then none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.2-001	FiveGLean.TS23502.Annexes.smfDiscoveryResponse	2f064a0852da1dd7	03771b242c078dfd	b877bab47c4f56af	registered.filter (·.supports criteria)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.2-004	FiveGLean.TS23502.Annexes.smfDiscoveryResponse	1ede006e5292bef5	03771b242c078dfd	b877bab47c4f56af	registered.filter (·.supports criteria)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-E.2-002	FiveGLean.TS23502.Annexes.scpOutcome	d79e9a2fb636ff69	a9a0c3311740509e	c751aa210d176423	| [] => .nfNotFound
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-G-001	FiveGLean.TS23502.Annexes.onPcfModification	ae330019c5d64903	920336b947c7a508	35be21180681e007	⟨rules.getD current.pccRules, sessionPolicy <|> current.sessionPolicy⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-G-002	FiveGLean.TS23502.Annexes.connectionsOverN7	7ad03b09cadeeed5	c15e870ac4edf32e	2cda535836b3216f	if rat.geranOrUtran then connections.filter (!·.ethernet) else connections
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-G-003	FiveGLean.TS23502.Annexes.modificationOnRatChange	1950943185028d04	4917f6b61d981760	52120908bb41a037	source.geranOrUtran != target.geranOrUtran && invoke && armed.any met
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.1-001	FiveGLean.TS23502.Annexes.pgwsForDnn	b42e365130dab5b9	d42230b6010698ad	d61a5ad69c96d907	candidates.filter (·.smfPgwc)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.1-002	FiveGLean.TS23502.Annexes.uePco	c10131b60ea2e8d9	7cce333f65d8c3da	d0193b3256d17087	pduSessionId.isSome && capable && indicate
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.1-003	FiveGLean.TS23502.Annexes.uePco	ce8177a31adbc7c2	7cce333f65d8c3da	d0193b3256d17087	dnIdentity⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-001	FiveGLean.TS23502.Annexes.uePco	432de63719ddd377	7cce333f65d8c3da	d0193b3256d17087	pduSessionId.isSome && capable && indicate
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-002	FiveGLean.TS23502.Annexes.uePco	95f85cd6305b8e18	7cce333f65d8c3da	d0193b3256d17087	dnIdentity⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.1-004	FiveGLean.TS23502.Annexes.rejectsPdn	e4ddd0edb73a6271	add1efad90585d5d	07f7bd7126b55b6f	reject && policyMandatory && !pco.eapSupport
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.1-005	FiveGLean.TS23502.Annexes.capabilityAtEstablishment	ca71b140c1d3d4b7	ccee59deb44a995e	6734b8138b865983	if supports && indicate then [.secondaryAuthOverEpc] else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-003	FiveGLean.TS23502.Annexes.invokeSecondaryAuthorization	710d17d21d8213b3	207222cd394b66ac	1ef48f9b047fb4c7	if invoke then FiveGLean.TS29561.step .idle .start else (.idle, [])
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-004	FiveGLean.TS23502.Annexes.dnAaaAccept	f8a85166adf7c682	42b710cd3b24dcf8	8cc3f15216ae9413	.accept (data.getD {}) (address.getD {})
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-005	FiveGLean.TS23502.Annexes.retrievePolicy	73dadeaec8ecc8ae	3a2329bfabc532ba	01b18e7ab4b257d7	if dynamicPcc && retrieve then pcf else current
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-006	FiveGLean.TS23502.Annexes.ueUplinkData	b83c4be2bcfcf44d	c77d27ed31770417	9a427afe8a09676f	if received.contains .allowed then queued else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-008	FiveGLean.TS23502.Annexes.dnAaaChange	7f3b6b0743a3ce24	c904bf8a6507eb65	38fdd04b5bef7bf3	if revoke then some (.revoke connection) else newData.map (.update connection)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-009	FiveGLean.TS23502.Annexes.onDnAaaRequest	b81f4739b56ee460	52ffd402f1f894e6	ff465fbf6d71e39b	| .release c => connections.filter (·.1 != c)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-010	FiveGLean.TS23502.Annexes.secondaryReauthentication	82ac4b01e3297283	94038b56b30684a2	36cbca0696bec443	if initiate then ((FiveGLean.TS29561.reauthenticate state).1, some initiator.firstStep)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-011	FiveGLean.TS23502.Annexes.secondaryReauthentication	542caee0c896014f	94038b56b30684a2	36cbca0696bec443	if initiate then ((FiveGLean.TS29561.reauthenticate state).1, some initiator.firstStep)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-012	FiveGLean.TS23502.Annexes.dnAaaOnUnreachable	ef0af73f51f90624	73d14dd5044348cb	dfd3774e39d5676f	if requestRelease then some (.release indication.connection) else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-013	FiveGLean.TS23502.Annexes.dnAaaReauthorization	549afda6db631acc	33a4ac395b49afb6	ab428158c94cadc3	if localPolicy && initiate then
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-H.2.1-014	FiveGLean.TS23502.Annexes.dnAaaReauthorization	0e4c326917056d28	33a4ac395b49afb6	ab428158c94cadc3	some ⟨connection, false, if involveSteps then [5, 6] else []⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-K.1-001	FiveGLean.TS23502.Annexes.smfConfigureConnectUdp	0f15b73f63ef2267	77f75b335caf76fd	e7b609951c95806b	some ⟨asProxy, "HTTP/3", "connect-udp"⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-K.1-002	FiveGLean.TS23502.Annexes.upfQuicConnections	b25f244048a03f54	d59965bf84d83dc7	7268eb783e16178f	(ue, if sameConnection then 0 else ue)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-K.1-003	FiveGLean.TS23502.Annexes.asDatagram	3b5ce8a2f26fe143	5c8b727c2c30dfc9	94d37dd2ac0c080f	⟨udpPacket, if provide then some information else none⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-K.1-004	FiveGLean.TS23502.Annexes.afRequest	c596c0aaba777803	54b72e33e88c3775	86fcdcfe249f7dc7	if provideOnPath then some ⟨true, asProxyAddress⟩ else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-K.1-005	FiveGLean.TS23502.Annexes.pcfPccRule	7b0acf8afcfefdee	0aabfb36b5608719	8f805272324a2693	⟨information, if includeDescription then some description else none⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-K.1-006	FiveGLean.TS23502.Annexes.downlinkPdr	920b726ea91e5702	11ab806203814097	cbcc18308c34261b	⟨flow, if indicateUdpOption then some "UDP-Option" else none⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-K.1-007	FiveGLean.TS23502.Annexes.upfForwardedModeOffer	adfbb7ad94e65466	b4f3ff47094b3b72	7fb07d492308dc33	if overQuic && offer then ⟨true, security⟩ else ⟨false, []⟩
