@@ -185,10 +185,10 @@ def amfPageOrReject (c : AmfUeContext) : Decision :=
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
 
 /-- The AMF may block the paging of a UE whose context holds Paging Restriction
-Information, based on local policy. -/
+Information, based on local policy and on that stored information. -/
 @[req "REQ-23502-4.2.3.3-013"]
-def amfBlocksPaging (storedRestriction : Option Nat) (localPolicyBlocks : Bool) : Bool :=
-  storedRestriction.isSome && localPolicyBlocks
+def amfBlocksPaging (storedRestriction : Option Nat) (localPolicyBlocks : Nat → Bool) : Bool :=
+  storedRestriction.any localPolicyBlocks
 
 /-- Handling of a `Namf_Communication_N1N2MessageTransfer` request by the AMF. -/
 @[req "REQ-23502-4.2.3.3-002" "REQ-23502-4.2.3.3-003" "REQ-23502-4.2.3.3-031"]

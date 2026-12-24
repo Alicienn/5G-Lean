@@ -185,13 +185,19 @@ inductive Retrieval where
 /-- A PCF that determines that policy counter status reporting has to change may
 alter the subscribed list: Initial retrieval when none is established,
 Intermediate to change the list, Final when no counter is wanted. -/
-@[req "REQ-23502-4.16.2.1.1-002" "REQ-23502-4.16.2.1.2-003" "REQ-23502-4.16.5.1-008"
-  "REQ-23502-4.16.5.2-003"]
 def alterCounterReporting (changeRequired alter established : Bool) (wanted : List Nat) :
     Option Retrieval :=
   if !(changeRequired && alter) then none
   else if wanted.isEmpty then (if established then some .final else none)
   else if established then some .intermediate else some .initial
+
+/-- A PCF that determines that policy counter status reporting has to change may alter the
+subscribed list of policy counters: the retrieval procedure to run and the new list. -/
+@[req "REQ-23502-4.16.2.1.1-002" "REQ-23502-4.16.2.1.2-003" "REQ-23502-4.16.5.1-008"
+  "REQ-23502-4.16.5.2-003"]
+def alterCounterSubscription (changeRequired alter established : Bool) (wanted : List Nat) :
+    Option (Retrieval × List Nat) :=
+  (alterCounterReporting changeRequired alter established wanted).map (·, wanted)
 
 /-- Npcf_AMPolicyControl_Update request of a relocated AMF. -/
 structure AmUpdateRequest where
@@ -349,10 +355,14 @@ def smAssociationReports (report : Bool) (event : SmAssociationEvent) (subscribe
     List (Nat × SmAssociationEvent) :=
   if report then subscribers.map (·, event) else []
 
-/-- Without roaming, the PCF may subscribe to analytics from an NWDAF. -/
+/-- Without roaming, the PCF may subscribe to analytics of an NWDAF: (NWDAF, operation,
+Analytics IDs). Nothing is sent when no analytics are wanted. -/
 @[req "REQ-23502-4.16.4-006" "REQ-23502-4.16.12.1.1-003" "REQ-23502-4.16.12.1.2-002"
   "REQ-23502-4.16.12.2-003"]
-def pcfAnalyticsSubscription (roaming subscribe : Bool) : Bool := subscribe && !roaming
+def pcfAnalyticsSubscribe (roaming : Bool) (nwdaf : Nat) (analyticsIds : List Nat) :
+    Option (Nat × String × List Nat) :=
+  if roaming || analyticsIds.isEmpty then none
+  else some (nwdaf, "Nnwdaf_AnalyticsSubscription_Subscribe", analyticsIds)
 
 /-- Npcf_SMPolicyControl_Create response. -/
 structure SmCreateResponse (Policy : Type) where
@@ -443,12 +453,18 @@ structure BridgeInfo where
 
 /-- With TSN integration the PCF informs the pre-configured TSN AF; without it,
 the PCF may inform the selected TSCTSF. -/
-@[req "REQ-23502-4.16.5.1-003"]
 def bridgeNotification (tsnApplies informTsctsf : Bool) (info : BridgeInfo) :
     Option (TsnFunction × String × BridgeInfo) :=
   if tsnApplies then some (.tsnAf, "Npcf_PolicyAuthorization_Notify", info)
   else if informTsctsf then some (.tsctsf, "Npcf_PolicyAuthorization_Notify", info)
   else none
+
+/-- New bridge or router information for a PDU Session without an AF session yet: the PCF informs
+the TSN AF when TSN integration applies, and may otherwise inform the TSCTSF. -/
+@[req "REQ-23502-4.16.5.1-003"]
+def bridgeNotificationNewSession (afSessionExists tsnApplies informTsctsf : Bool)
+    (info : BridgeInfo) : Option (TsnFunction × String × BridgeInfo) :=
+  if afSessionExists then none else bridgeNotification tsnApplies informTsctsf info
 
 /-- Addresses of the PDU Session received in the notification. `dnnSnssai` is
 present for a private IPv4 address. -/
@@ -463,7 +479,6 @@ structure ReceivedAddress where
 the PDU Session: the TSN AF uses the DS-TT MAC address; the TSCTSF uses the MAC
 address for an Ethernet session and the IP address for an IP session, with DNN
 and S-NSSAI for a private IPv4 address. -/
-@[req "REQ-23502-4.16.5.1-004" "REQ-23502-4.16.5.1-005"]
 def newAfSessionAddress (function : TsnFunction) (sessionExists : Bool) (r : ReceivedAddress) :
     Option SessionAddress :=
   if sessionExists then none
@@ -475,6 +490,13 @@ def newAfSessionAddress (function : TsnFunction) (sessionExists : Bool) (r : Rec
           match r.dnnSnssai with
           | some (dnn, snssai) => .ipv4Private ip dnn snssai
           | none => .ip ip
+
+/-- The request by which the TSN AF or the TSCTSF creates the new AF session, specific to that
+address, when no AF session exists for the PDU Session. -/
+@[req "REQ-23502-4.16.5.1-004" "REQ-23502-4.16.5.1-005"]
+def requestNewAfSession (function : TsnFunction) (sessionExists : Bool) (r : ReceivedAddress) :
+    Option (String × SessionAddress) :=
+  (newAfSessionAddress function sessionExists r).map ("Npcf_PolicyAuthorization_Create", ·)
 
 /-- The creation request may carry a port or user plane management information
 container with its port number. -/
@@ -544,8 +566,7 @@ structure Remaining where
   deriving DecidableEq, Repr
 
 /-- PCF actions on the deletion of an SM Policy Association. -/
-@[req "REQ-23502-4.16.6-006" "REQ-23502-4.16.6-008" "REQ-23502-4.16.6-009"
-  "REQ-23502-4.16.6-010"]
+@[req "REQ-23502-4.16.6-006" "REQ-23502-4.16.6-008" "REQ-23502-4.16.6-009"]
 def terminateSm (p : PcfPolicy) (r : Remaining) : List Action :=
   (if p.registersBsf then [.bsfDeregister] else []) ++ [.notifyEventSubscribers] ++
   (if p.usesNwdaf && !p.roaming then [.nwdafUnsubscribe] else []) ++
@@ -554,6 +575,13 @@ def terminateSm (p : PcfPolicy) (r : Remaining) : List Action :=
    else []) ++
   (if p.storesCounters then [.udrStoreCounters] else []) ++
   (if p.subscribesUdr && r.sessionsOnSlice == 0 then [.udrUnsubscribe] else []) ++ [.answer]
+
+/-- Based on operator policies, the PCF may store the policy counters and their statuses of the
+spending limits information in the UDR: operation and (counter, status) pairs. -/
+@[req "REQ-23502-4.16.6-010"]
+def udrStoreCounterStatuses (operatorPolicyStores : Bool) (counters : List (Nat × Nat)) :
+    Option (String × List (Nat × Nat)) :=
+  if operatorPolicyStores then some ("Nudr_DM_Update", counters) else none
 
 /-- The PCF may unsubscribe from the PDU Session policy data in the UDR, for
 example at the last PDU Session on the (DNN, S-NSSAI), only if it had

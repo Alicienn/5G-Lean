@@ -11,6 +11,8 @@ self	23502-55d4bae5-dd308e	REQ-23502-4.2.3.3-023	FiveGLean.TS23502.smfUnreachabl
 self	23502-55d4bae5-dd308e	REQ-23502-4.2.3.3-024	FiveGLean.TS23502.smfMayRefrainFromN1N2
 self	23502-55d4bae5-dd308e	REQ-23502-4.2.4.2-026	FiveGLean.TS23502.selectConfigFollowUp
 self	23502-55d4bae5-dd308e	REQ-23502-4.2.4.2-030	FiveGLean.TS23502.selectConfigFollowUp
+self	23502-56b5962a-1becdf.f.c	REQ-23502-4.2.11.6-004	FiveGLean.TS23502.Nsac.localNumberUpdates
+self	23502-56b5962a-1becdf.f.c	REQ-23502-4.22.6.2.5-001	FiveGLean.TS23502.Atsss.moveWithoutN26
 self	23502-56b5962a-1becdf.f.c	REQ-23502-5.2.7.2.5-023	FiveGLean.TS23502.NrfServices.dccfSubscriptionFilters
 self	23502-56b5962a-1becdf.f.c	REQ-23502-5.2.7.2.5-024	FiveGLean.TS23502.NrfServices.dccfSubscriptionFilters
 self	23502-56b5962a-1becdf.f.c	REQ-23502-5.2.7.2.5-025	FiveGLean.TS23502.NrfServices.dccfSubscriptionFilters

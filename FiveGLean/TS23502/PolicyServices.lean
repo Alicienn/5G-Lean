@@ -74,12 +74,13 @@ def withdrawEnergyInterest (reference : Nat) (change : Bool) : Option BdtUpdate 
     some { service := "Nnef_BDTPNegotiation_Update", reference, energyIndicator := false }
   else none
 
-/-- The H-PCF may take the information into account when it reselects the BDT
-policy. -/
+/-- The H-PCF reselects the BDT policy with `choose`, which is given the Energy indicator of the
+AF only when the H-PCF takes that information into account. -/
 @[req "REQ-23502-4.16.7.2-006"]
-def reselectionInputs {Info : Type} (consider : Bool) (info : Info) (inputs : List Info) :
-    List Info :=
-  if consider then inputs ++ [info] else inputs
+def reselectBdtPolicy (update : BdtUpdate) (consider : Bool)
+    (choose : Option Bool → List BdtPolicy → Option BdtPolicy) (policies : List BdtPolicy) :
+    Option BdtPolicy :=
+  choose (if consider then some update.energyIndicator else none) policies
 
 /-- The BDT warning procedure: with no new candidate, the previous policy is kept
 and nothing is sent to the ASP. -/
@@ -115,18 +116,18 @@ inductive PolicyDecision where
   | accessMobility
   deriving DecidableEq, Repr
 
-/-- The PCF may interact with the CHF to make session management, UE policy and
-access and mobility policy decisions based on spending limits. -/
-@[req "REQ-23502-4.16.8.1-001"]
-def spendingLimitDecisions (interact : Bool) : List PolicyDecision :=
-  if interact then [.sessionManagement, .uePolicy, .accessMobility] else []
-
 /-- An interaction between two network functions, for one kind of decision. -/
 structure Interaction where
   client : String
   server : String
   purpose : PolicyDecision
   deriving DecidableEq, Repr
+
+/-- The PCF may interact with the CHF to make a session management, UE policy or access and
+mobility policy decision based on spending limits. -/
+@[req "REQ-23502-4.16.8.1-001"]
+def spendingLimitInteraction (purpose : PolicyDecision) (interact : Bool) : Option Interaction :=
+  if interact then some { client := "PCF", server := "CHF", purpose } else none
 
 /-- The H-PCF may interact with the CHF of the HPLMN on UE policies. -/
 @[req "REQ-23502-4.16.11.1-006" "REQ-23502-4.16.12.2-001" "REQ-23502-4.16.13.1-001"]
@@ -154,10 +155,12 @@ disabled to enabled. -/
 @[req "REQ-23502-4.16.11.1-005"]
 def indicatorTurnedOn (old new registered : Bool) : Bool := !old && new && registered
 
-/-- A relocation of the AMF with a change of PCF needs a new UE Policy
-Association. -/
+/-- A relocation of the AMF with a change of PCF, in a handover or a registration procedure,
+needs a new UE Policy Association. -/
 @[req "REQ-23502-4.16.11.1-003"]
-def relocationNeedsUePolicy (oldPcf newPcf : Nat) : Bool := oldPcf != newPcf
+def relocationNeedsUePolicy (amfRelocated inHandover inRegistration : Bool)
+    (oldPcf newPcf : Nat) : Bool :=
+  amfRelocated && (inHandover || inRegistration) && oldPcf != newPcf
 
 /-- The UE Policy Container of the create request. -/
 structure UePolicyContainer where
@@ -210,8 +213,10 @@ def modificationSliceSupport (indicate : Bool) (received : SliceSelectionSupport
 /-- The AMF may ask the PCF for a notification when the UE has been provisioned
 with ANDSP/WLANSP carrying slice information. -/
 @[req "REQ-23502-4.16.11.1-010"]
-def provisioningNoticeRequest (request : Bool) : List String :=
-  if request then ["ANDSP/WLANSP with slice information provisioned"] else []
+def provisioningNoticeRequest (request : Bool) : Option (String × String × String) :=
+  if request then
+    some ("AMF", "PCF", "notify when ANDSP/WLANSP with slice information is provisioned")
+  else none
 
 /-- UE context policy control data held in the UDR. -/
 structure UeContextData where
@@ -266,11 +271,13 @@ def vpcfGuidanceRetrieval (available retrieve subscribe : Bool) (plmns : List Na
            inboundPlmns := plmns }
   else none
 
-/-- The H-PCF may provide Policy Control Request Triggers in the create
-response. -/
+/-- The Npcf_UEPolicyControl Create Response of the H-PCF to the V-PCF may carry Policy Control
+Request Triggers: ((sender, receiver, message), triggers). -/
 @[req "REQ-23502-4.16.11.1-015"]
-def createResponseTriggers (provide : Bool) (triggers : List Nat) : Option (List Nat) :=
-  if provide then some triggers else none
+def createResponseTriggers (provide : Bool) (triggers : List Nat) :
+    (String × String × String) × Option (List Nat) :=
+  (("H-PCF", "V-PCF", "Npcf_UEPolicyControl Create Response"),
+    if provide then some triggers else none)
 
 /-- The (H-)PCF may register in the BSF as the PCF serving the UE, if it did not
 do so at the AM Policy Association establishment. -/
@@ -347,11 +354,18 @@ def ueSubscriptions (p : PcfPolicy) : List Action :=
   (if p.subscribesUdr then [.udrSubscribe] else []) ++
   (if p.usesNwdaf && !p.roaming then [.nwdafSubscribe] else [])
 
-/-- The (H-)PCF may create the UE policy container with the UE policy
-information. -/
+/-- UE policy information sent by the network: ANDSP rules and URSP rules, each optional. -/
+structure NetworkPolicyContainer where
+  andsp : Option (List UInt8) := none
+  ursp : Option (List UInt8) := none
+  deriving DecidableEq, Repr
+
+/-- The (H-)PCF may create the UE policy container, which includes the UE policy information
+(ANDSP, URSP). No container is created when there is no such information. -/
 @[req "REQ-23502-4.16.12.1.1-004" "REQ-23502-4.16.12.1.2-003" "REQ-23502-4.16.12.2-005"]
-def createPolicyContainer (create : Bool) (uePolicyInfo : List UInt8) : Option (List UInt8) :=
-  if create then some uePolicyInfo else none
+def createNetworkPolicyContainer (create : Bool) (andsp ursp : Option (List UInt8)) :
+    Option NetworkPolicyContainer :=
+  if create && (andsp.isSome || ursp.isSome) then some { andsp, ursp } else none
 
 /-- In roaming, the H-PCF may send the UE policy container in the update
 notification. -/
@@ -362,11 +376,14 @@ def hpcfUpdateNotify (roaming includeContainer : Bool) (container : List UInt8) 
     some ("Npcf_UEPolicyControl_UpdateNotify", container)
   else none
 
-/-- When a Policy Control Request Trigger is met, the new AMF may also provide
-the matching information. -/
+/-- When Policy Control Request Triggers are met, the new AMF may also provide in the update
+request the information matching each of them: ((sender, receiver, message),
+(trigger, information)). -/
 @[req "REQ-23502-4.16.12.1.2-001"]
-def newAmfTriggerInfo {Info : Type} (met provide : Bool) (info : Info) : Option Info :=
-  if met && provide then some info else none
+def newAmfTriggerInfo (provide : Bool) (met : List Nat) (matching : Nat → Option Nat) :
+    (String × String × String) × List (Nat × Nat) :=
+  (("new AMF", "(V-)PCF", "Npcf_UEPolicyControl_Update"),
+    if provide then met.filterMap fun t => (matching t).map (t, ·) else [])
 
 /-- Members of a group among the associations, as (association, group) pairs. -/
 def affected (associations : List (Nat × Nat)) (group : Nat) : List Nat :=
@@ -411,8 +428,7 @@ def vpcfTriggersToAmf (provide : Bool) (old new : List Nat) : Option (String × 
   if provide && new != old then some ("AMF", new) else none
 
 /-- AMF initiated termination of the UE Policy Association. -/
-@[req "REQ-23502-4.16.13.1-003" "REQ-23502-4.16.13.1-004" "REQ-23502-4.16.13.1-005"
-  "REQ-23502-4.16.13.1-006"]
+@[req "REQ-23502-4.16.13.1-003" "REQ-23502-4.16.13.1-004"]
 def terminateUePolicy (p : PcfPolicy) (amAssociationRemains countersRemain : Bool) :
     List Action :=
   (if p.subscribesUdr then [.udrUnsubscribe] else []) ++
@@ -425,6 +441,20 @@ def terminateUePolicy (p : PcfPolicy) (amAssociationRemains countersRemain : Boo
 theorem bsf_kept_with_am (p : PcfPolicy) (c : Bool) :
     Action.bsfDeregister ∉ terminateUePolicy p true c := by
   cases p; cases c <;> simp [terminateUePolicy]
+
+/-- The H-PCF may store the policy counters and their statuses in the H-UDR:
+(receiver, operation, (counter, status)). -/
+@[req "REQ-23502-4.16.13.1-005"]
+def udrStoreCounterStatus (store : Bool) (statuses : List (Nat × Nat)) :
+    Option (String × String × List (Nat × Nat)) :=
+  if store then some ("H-UDR", "Nudr_DM_Update", statuses) else none
+
+/-- The H-PCF may unsubscribe from the policy data changes of the subscriber at the H-UDR:
+(receiver, operation, Subscription Correlation Id). -/
+@[req "REQ-23502-4.16.13.1-006"]
+def udrPolicyUnsubscribe (unsubscribe : Bool) (subscriptionCorrelationId : Nat) :
+    Option (String × String × Nat) :=
+  if unsubscribe then some ("H-UDR", "Nudr_DM_Unsubscribe", subscriptionCorrelationId) else none
 
 /-- In roaming, the V-PCF may interact with the H-PCF at the termination. -/
 @[req "REQ-23502-4.16.13.1-002"]
@@ -459,10 +489,14 @@ def applyDefaultProfile (decide : Bool) (profile : List UInt8) :
     Option (List UInt8 × List Nat) :=
   if decide then some (profile, modificationSteps) else none
 
-/-- The PCF may notify the AMF of the removal of the UE Policy Association. -/
+/-- The PCF may notify the AMF of the removal of the UE Policy Association:
+((sender, receiver, operation), removed association). -/
 @[req "REQ-23502-4.16.13.2-003"]
-def removalNotice (notify : Bool) : Option String :=
-  if notify then some "Npcf_UEPolicyControl_UpdateNotify" else none
+def removalNotice (notify : Bool) (associationId : Nat) :
+    Option ((String × String × String) × Nat) :=
+  if notify then
+    some (("PCF", "AMF", "Npcf_UEPolicyControl_UpdateNotify"), associationId)
+  else none
 
 /-- With a default profile the PCF may keep the association; steps 5, 6 and 7
 are then not executed. -/
@@ -629,11 +663,15 @@ same SUPI. -/
 def urspSubscriptions (supi : Nat) (combos : List (Nat × Nat)) : List (Nat × Nat × Nat) :=
   combos.map fun c => (supi, c.1, c.2)
 
-/-- The SMF may give the PCF of the session the binding of the PCF for the UE
-(address, instance ID) that it received from the AMF. -/
+/-- The SMF may give the PCF of the session, at SM Policy Association establishment, the
+binding of the PCF for the UE that it received from the AMF:
+((sender, receiver, operation), (address, instance ID)). -/
 @[req "REQ-23502-4.16.16.2-003"]
-def smfForwardsBinding (provide : Bool) (fromAmf : Option (Nat × Nat)) : Option (Nat × Nat) :=
-  if provide then fromAmf else none
+def smfForwardsBinding (provide : Bool) (fromAmf : Option (Nat × Nat)) :
+    Option ((String × String × String) × (Nat × Nat)) :=
+  if provide then
+    fromAmf.map (("SMF", "PCF for the PDU Session", "Npcf_SMPolicyControl_Create"), ·)
+  else none
 
 /-- The (H-)PCF for the UE checks operator policies and then may decide on the
 reported URSP rule enforcement. -/

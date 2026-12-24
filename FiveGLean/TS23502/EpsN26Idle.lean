@@ -128,12 +128,21 @@ inductive ContextSource where
 /-- Which ways of obtaining the old context the AMF may use: the context transfer
 from the old AMF of the additional 5G-GUTI, a UDSF query when both AMFs are in
 one AMF Set with a UDSF, or implementation specific sharing within the Set. -/
-@[req "REQ-23502-4.11.1.3.3-007" "REQ-23502-4.11.1.3.3-008" "REQ-23502-4.11.1.3.3-009"]
+@[req "REQ-23502-4.11.1.3.3-008" "REQ-23502-4.11.1.3.3-009"]
 def mayObtainContext (source : ContextSource) (sameAmfSet udsfDeployed : Bool) : Bool :=
   match source with
   | .ueContextTransfer => true
   | .udsfQuery => sameAmfSet && udsfDeployed
   | .sharedImplementation => sameAmfSet
+
+/-- The AMF may invoke `Namf_Communication_UEContextTransfer` on the old AMF that the
+additional 5G-GUTI identifies: (old AMF, operation, GUTI). -/
+@[req "REQ-23502-4.11.1.3.3-007"]
+def transferFromOldAmf (chooses : Bool) (additionalGuti : Option Nat) (amfOf : Nat → Nat) :
+    Option (Nat × String × Nat) :=
+  if chooses then
+    additionalGuti.map fun g => (amfOf g, "Namf_Communication_UEContextTransfer", g)
+  else none
 
 /-- Security handling after context retrieval. -/
 inductive Security where

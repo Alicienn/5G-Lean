@@ -88,13 +88,25 @@ structure DnAaaSuccess where
 /-- The DN-AAA Server may provide an SM PDU DN Response Container to indicate success, DN
 Authorization Data, a request to be notified and an IP address or IPv6 prefix; the SMF acts on
 each one that is present. -/
-@[req "REQ-23502-4.3.2.3-003" "REQ-23502-4.3.2.3-004" "REQ-23502-4.3.2.3-005"
-  "REQ-23502-4.3.2.3-006"]
+@[req "REQ-23502-4.3.2.3-003" "REQ-23502-4.3.2.3-004" "REQ-23502-4.3.2.3-006"]
 def onDnAaaSuccess (a : DnAaaSuccess) : List SmfUse :=
   (a.responseContainer.map .forwardResponseContainer).toList ++
     (a.authorizationData.map .applyAuthorizationData).toList ++
     (if a.notificationRequested then [.subscribeDnAaaNotification] else []) ++
     (a.address.map .assignAddress).toList
+
+/-- What a DN-AAA Server may ask to be notified of for a PDU Session. -/
+inductive DnAaaNotifyItem where
+  | ipAddresses
+  | n6RoutingInformation
+  | ueMacAddresses
+  deriving DecidableEq, Repr
+
+/-- The request of the DN-AAA Server to get notified, naming what it wants: the allocated IP
+addresses, and/or the N6 traffic routing information or the MAC addresses of the UE. -/
+@[req "REQ-23502-4.3.2.3-005"]
+def dnAaaNotificationRequest (wanted : List DnAaaNotifyItem) : Option (List DnAaaNotifyItem) :=
+  if wanted.isEmpty then none else some wanted
 
 /-- Any number of challenges keeps the session in the exchange. -/
 theorem authStep_challenges (k n : Nat) :
@@ -300,11 +312,12 @@ inductive LnsAddress where
   | hostname (name : String)
   deriving DecidableEq, Repr
 
-/-- The L2TP Tunnel parameters with the LNS addressing information, when they carry it. -/
+/-- L2TP Tunnel parameters carrying the LNS addressing information, an IP address or a
+hostname. -/
 @[req "REQ-23502-4.3.2.4-005"]
-def lnsParameters (address : Option LnsAddress) (other : List Nat) :
-    Option LnsAddress × List Nat :=
-  (address, other)
+def lnsTunnelParams : LnsAddress → TunnelParams
+  | .ip address => ⟨toString address⟩
+  | .hostname name => ⟨name⟩
 
 /-- The SMF sends tunnel and session information to the UPF over N4; the session
 information carries the calling number, the DNN and the PAP/CHAP data of the PCO. -/

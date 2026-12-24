@@ -103,29 +103,38 @@ wants to. -/
 @[req "REQ-23502-4.2.3.2-007"]
 def ueRejectPagingIndication (able wants : Bool) : Bool := able && wants
 
-/-- A Multi-USIM UE in CM-IDLE state that decides not to accept the paging, and is able to
-send the message, sends a Service Request with a Reject Paging Indication and optionally
-Paging Restriction Information. `none` means that no such message is sent; `some r` that
-it is sent with restriction information `r`. -/
-@[req "REQ-23502-4.2.3.2-016"]
-def multiUsimRejectPaging (ue : UeCtx) (able declines : Bool) (restr : Option Nat) :
-    Option (Option Nat) :=
-  if ue.multiUsim && ue.cm == .idle && declines && ueRejectPagingIndication able declines
-  then some restr else none
+/-- The Multi-USIM content of a Service Request. -/
+structure MultiUsimServiceRequest where
+  rejectPagingIndication : Bool
+  releaseRequestIndication : Bool
+  pagingRestriction : Option Nat
+  deriving DecidableEq, Repr
 
-/-- The Release Request indication of a Multi-USIM UE over 3GPP access. In CM-CONNECTED, a
-UE that intends to leave that state may include it, optionally with Paging Restriction
-Information; in CM-IDLE, a UE that intends to delete the Paging Restriction Information
-includes it without that information. `none` means no Release Request; `some r` a Release
-Request with restriction information `r`. -/
-@[req "REQ-23502-4.2.3.2-014" "REQ-23502-4.2.3.2-015"]
-def ueReleaseRequest (ue : UeCtx) (acc : Access) (intendsToLeave intendsToDelete : Bool)
-    (restr : Option Nat) : Option (Option Nat) :=
-  if ue.multiUsim && acc == .threeGpp then
-    if ue.cm == .connected && intendsToLeave then some restr
-    else if ue.cm == .idle && intendsToDelete then some none
-    else none
-  else none
+/-- A Multi-USIM UE in CM-IDLE state that decides not to accept the paging, and is able to send
+the message, may send a Service Request with a Reject Paging Indication and optionally Paging
+Restriction Information. `none` means that no such message is sent. -/
+@[req "REQ-23502-4.2.3.2-016"]
+def multiUsimRejectPaging (ue : UeCtx) (able declines sends : Bool) (restr : Option Nat) :
+    Option MultiUsimServiceRequest :=
+  if ue.multiUsim && ue.cm == .idle && declines && ueRejectPagingIndication able declines && sends
+  then some ⟨true, false, restr⟩ else none
+
+/-- The Release Request of a Multi-USIM UE over 3GPP access. In CM-CONNECTED, a UE that intends
+to leave that state may include the indication, optionally with Paging Restriction
+Information. -/
+@[req "REQ-23502-4.2.3.2-014"]
+def ueReleaseRequest (ue : UeCtx) (acc : Access) (intendsToLeave includes : Bool)
+    (restr : Option Nat) : Option MultiUsimServiceRequest :=
+  if ue.multiUsim && acc == .threeGpp && ue.cm == .connected && intendsToLeave && includes
+  then some ⟨false, true, restr⟩ else none
+
+/-- In CM-IDLE, a Multi-USIM UE that intends to delete the Paging Restriction Information may
+include the Release Request indication, without that information, over 3GPP access. -/
+@[req "REQ-23502-4.2.3.2-015"]
+def ueDeleteRestrictionRequest (ue : UeCtx) (acc : Access) (intendsToDelete includes : Bool) :
+    Option MultiUsimServiceRequest :=
+  if ue.multiUsim && acc == .threeGpp && ue.cm == .idle && intendsToDelete && includes
+  then some ⟨false, true, none⟩ else none
 
 /-- Whether the Service Request carries the exemption from restriction indication
 (e.g. PS Data Off status change report while in a Non-Allowed Area). -/
@@ -333,11 +342,12 @@ def notifySmfReactivate (a : AmfCtx) (m : SrMsg) (nbN1 : Bool) (activated : List
     (activated.filter fun s => s.access == .nonThreeGpp).map (·.id)
   else []
 
-/-- Over NB-IoT, what the AMF reports to each (H-)SMF: whether the RRC establishment cause
-is "MO exception data". -/
+/-- Over NB-IoT, the AMF may inform all (H-)SMFs whether the RRC establishment cause is
+"MO exception data". -/
 @[req "REQ-23502-4.2.3.2-040"]
-def informMoException (nbIot : Bool) (c : EstCause) (smfs : List Nat) : List (Nat × Bool) :=
-  if nbIot then smfs.map fun s => (s, c == .moExceptionData) else []
+def informMoException (nbIot informs : Bool) (c : EstCause) (smfs : List Nat) :
+    List (Nat × Bool) :=
+  if nbIot && informs then smfs.map fun s => (s, c == .moExceptionData) else []
 
 /-- For a Service Request due to user data, the sessions whose user plane activation was
 not successful, for which the network may take further actions. -/

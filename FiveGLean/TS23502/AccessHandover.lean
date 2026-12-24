@@ -142,11 +142,23 @@ the V-SMF includes those acceptable under VPLMN policy. -/
 def roamingFlows (flows : List Nat) (hsmfApplicable vplmnAccepts : Nat → Bool) : List Nat :=
   (flows.filter hsmfApplicable).filter vplmnAccepts
 
-/-- With EPS interworking the update response also carries the EPS bearer
+/-- `Nsmf_PDUSession_Update Response` of the H-SMF towards the V-SMF: the QoS
+information for the target access and, for EPS interworking, the EPS bearer
 contexts and the linked EBI. -/
+structure HsmfUpdateResponse where
+  qosFlows : List Nat
+  epsBearers : List Nat
+  linkedEbi : Option Nat
+  deriving DecidableEq, Repr
+
+/-- For a session eligible to EPS interworking the update response also contains
+the EPS bearer contexts and the linked EBI. -/
 @[req "REQ-23502-4.9.2.3.1-003"]
-def epsInfo (eligible : Bool) (s : Session) (linkedEbi : Nat) : Option (List Nat × Nat) :=
-  if eligible then some (s.epsBearers, linkedEbi) else none
+def hsmfUpdateResponse (eligible : Bool) (s : Session) (applicable : Nat → Bool)
+    (linkedEbi : Nat) : HsmfUpdateResponse :=
+  { qosFlows := s.qosFlows.filter applicable
+    epsBearers := if eligible then s.epsBearers else []
+    linkedEbi := if eligible then some linkedEbi else none }
 
 /-- Steps 2 and 3 are repeated for every session to move. -/
 @[req "REQ-23502-4.9.2.1-005" "REQ-23502-4.9.2.2-005" "REQ-23502-4.9.2.3.1-006"

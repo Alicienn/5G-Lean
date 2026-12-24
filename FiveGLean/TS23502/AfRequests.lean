@@ -366,14 +366,24 @@ structure QosUpdate where
   qos : Option Qos
   alternatives : Option (List Qos)
 
-/-- The update changes the reserved resources of the established session it names. -/
+/-- An established session: what was requested and the flow description the
+resources are reserved for. -/
+structure ReservedSession where
+  request : SessionRequest
+  flowDescription : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The update changes the reserved resources of the established session it names:
+its flow description, QoS and alternatives, each only when the message carries it. -/
 @[req "REQ-23502-4.15.6.6-021"]
-def applyQosUpdate (sessions : List (Nat × SessionRequest)) (u : QosUpdate) :
-    List (Nat × SessionRequest) :=
+def applyQosUpdate (sessions : List (Nat × ReservedSession)) (u : QosUpdate) :
+    List (Nat × ReservedSession) :=
   sessions.map fun s =>
-    if s.1 == u.transactionRef && s.2.af == u.af then
-      (s.1, { s.2 with qos := u.qos.getD s.2.qos,
-                       alternatives := u.alternatives.getD s.2.alternatives })
+    if s.1 == u.transactionRef && s.2.request.af == u.af then
+      (s.1, { request := { s.2.request with
+                qos := u.qos.getD s.2.request.qos,
+                alternatives := u.alternatives.getD s.2.request.alternatives },
+              flowDescription := u.flowDescription <|> s.2.flowDescription })
     else s
 
 /-- An update goes to the same NF type as the creation; adding parameters that need
@@ -405,15 +415,15 @@ structure ServedUe where
   deriving DecidableEq, Repr
 
 /-- The parameters go to the UEs, group or inbound roamers named; with none named,
-to any UE of the PLMN using the service. -/
+to any UE of the PLMN of the NEF using the service. -/
 @[req "REQ-23502-4.15.6.7.1-002" "REQ-23502-4.15.6.7.1-003"]
-def deliveredTo (named : Option Recipients) (service : Nat) (ues : List ServedUe) :
-    List ServedUe :=
+def deliveredTo (nefPlmn : Nat) (named : Option Recipients) (service : Nat)
+    (ues : List ServedUe) : List ServedUe :=
   match named with
   | some (.ues l) => ues.filter fun u => l.contains u.gpsi
   | some (.group g) => ues.filter fun u => u.groups.contains g
   | some (.inbound ps) => ues.filter fun u => ps.contains u.homePlmn
-  | none => ues.filter fun u => u.services.contains service
+  | none => ues.filter fun u => u.homePlmn == nefPlmn && u.services.contains service
 
 /-- Outcome reported by the PCF. -/
 inductive Outcome where
@@ -423,8 +433,23 @@ inductive Outcome where
   | retry
   deriving DecidableEq, Repr
 
+/-- Content of Nnef_ServiceParameter_Create, with its optional subscription to the
+report of the outcome of UE Policy delivery, given as a notification address. -/
+structure ServiceParameterCreate where
+  af : Nat
+  serviceParameters : List UInt8
+  outcomeSubscription : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The create request an AF sends; the subscription is included when the AF wants
+the outcome reported. -/
+@[req "REQ-23502-4.15.6.7.2-001"]
+def serviceParameterCreate (af : Nat) (serviceParameters : List UInt8)
+    (notificationAddress : Option Nat) : ServiceParameterCreate :=
+  { af, serviceParameters, outcomeSubscription := notificationAddress }
+
 /-- The outcome of a UE policy delivery is notified to the AFs that subscribed. -/
-@[req "REQ-23502-4.15.6.7.1-004" "REQ-23502-4.15.6.7.2-001" "REQ-23502-4.15.6.10-028"]
+@[req "REQ-23502-4.15.6.7.1-004" "REQ-23502-4.15.6.10-028"]
 def outcomeNotifications (subscribed : List Nat) (o : Outcome) : List (Nat × Outcome) :=
   subscribed.map fun af => (af, o)
 
@@ -446,11 +471,21 @@ Internal Group Identifier. -/
 def mapTargets (supi internal : Nat → Option Nat) (gpsi group : Option Nat) :
     Option Nat × Option Nat := (gpsi.bind supi, group.bind internal)
 
-/-- When authorisation is needed, the NEF sends the provisioning request to the UDM
-for service specific authorisation. -/
+/-- The operation of an AF service parameter request. -/
+inductive ServiceParameterOperation
+  | create
+  | update
+  | delete
+  deriving DecidableEq, Repr
+
+/-- For a Create or Update the NEF may need the UDM to authorise the provisioning,
+and then sends Nudm_ServiceSpecificAuthorisation_Create. -/
 @[req "REQ-23502-4.15.6.7.2-008"]
-def authorisationRequest (needed : Bool) (request : Nat) : Option (Peer × Nat) :=
-  if needed then some (.udm, request) else none
+def authorisationRequest (needed : Bool) (op : ServiceParameterOperation) (request : Nat) :
+    Option (Peer × String × Nat) :=
+  if needed && op != .delete then
+    some (.udm, "Nudm_ServiceSpecificAuthorisation_Create", request)
+  else none
 
 /-- After a failure because the UE was unreachable, the PCF may decide to retry
 once the UE is reachable. -/
@@ -458,13 +493,16 @@ once the UE is reachable. -/
 def retriesDelivery (failedUnreachable pcfDecides reachableAgain : Bool) : Bool :=
   failedUnreachable && pcfDecides && reachableAgain
 
-/-- The PCF may report an interim outcome: UE temporarily unreachable, or URSP rules
-not yet delivered. -/
+/-- The PCF may report an interim outcome to the NEF with
+Npcf_EventExposure_Notify: UE temporarily unreachable, or URSP rules not yet
+delivered. -/
 @[req "REQ-23502-4.15.6.7.2-010" "REQ-23502-4.15.6.7.2-011"]
-def interimReport (reports unreachable cannotYetDeliver : Bool) : Option Outcome :=
+def interimReport (reports unreachable cannotYetDeliver : Bool) :
+    Option (Peer × String × Outcome) :=
+  let notify o := some (Peer.nef, "Npcf_EventExposure_Notify", o)
   if !reports then none
-  else if unreachable then some .temporarilyUnreachable
-  else if cannotYetDeliver then some .ursprNotYetDelivered
+  else if unreachable then notify .temporarilyUnreachable
+  else if cannotYetDeliver then notify .ursprNotYetDelivered
   else none
 
 /-- A PCF with its repository. -/
@@ -499,17 +537,20 @@ def viaNef (ue : Nat) (timer : Option Nat) (services : Option (Nat × Nat))
     (toSnssai : Nat → Nat) (events : List Nat) : AmRequest :=
   ⟨ue, timer, services.map fun s => (toSnssai s.1, toSnssai s.2), events⟩
 
-/-- For requests to be stored, the AF contacts the NEF, which stores them in the
-UDR. -/
-@[req "REQ-23502-4.15.6.9.1-002"]
-def storeAmRequest (contacted : Peer) (r : AmRequest) (udr : List AmRequest) : List AmRequest :=
-  if contacted == .nef then r :: udr else udr
-
 /-- The direct procedure serves one UE with a request that does not depend on the
 application traffic. -/
 @[req "REQ-23502-4.15.6.9.2-001"]
 def usesAmAuthorisation (singleUe dependsOnTraffic : Bool) : Bool :=
   singleUe && !dependsOnTraffic
+
+/-- A request that the direct procedure does not serve (a group, any UE, inbound
+roamers, or one tied to application traffic) reaches the NEF, which stores it in
+the UDR. -/
+@[req "REQ-23502-4.15.6.9.1-002"]
+def storeAmRequest (singleUe dependsOnTraffic : Bool) (contacted : Peer) (r : AmRequest)
+    (udr : List AmRequest) : List AmRequest :=
+  if !usesAmAuthorisation singleUe dependsOnTraffic && contacted == .nef then r :: udr
+  else udr
 
 /-- A binding already in the BSF is reported at once to whoever subscribed, the AF
 or the NEF. -/
@@ -565,12 +606,15 @@ def nefForward (r : AmAuthorisation) (toSnssai : Nat → Nat) : AmAuthorisation 
   { r with target := .pcf,
            replacement := r.replacement.map fun s => (toSnssai s.1, toSnssai s.2) }
 
-/-- The PCF decides and may then start an AM Policy Association Modification. -/
+/-- The PCF takes a policy decision and may then initiate the AM Policy Association
+Modification procedure with it. -/
 @[req "REQ-23502-4.15.6.9.2-013" "REQ-23502-4.15.6.9.3-005"]
 def amPolicyOutcome (decide : AmRequest → Nat) (initiates : Nat → Bool) (r : AmRequest) :
-    Nat × Option Nat :=
+    Nat × Option (String × Nat) :=
   let decision := decide r
-  (decision, if initiates decision then some decision else none)
+  (decision,
+    if initiates decision then some ("AM Policy Association Modification", decision)
+    else none)
 
 /-- The UE part of an AM influence data key. -/
 inductive InfluenceUe
@@ -759,13 +803,16 @@ structure GuidancePlmns where
   inboundPlmns : List Nat
   deriving DecidableEq, Repr
 
-/-- Guidance for roaming UEs of the PLMN names the VPLMNs where it applies, and
-guidance for inbound roamers names their PLMNs; without them it is refused. -/
+/-- Guidance for UEs of the PLMN roaming abroad names the VPLMNs where it applies,
+and guidance for inbound roamers names their PLMNs; without them it is refused. -/
 @[req "REQ-23502-4.15.6.10-023" "REQ-23502-4.15.6.10-024" "REQ-23502-4.15.6.10-027"]
-def serviceParameterPlmns (t : GuidanceTarget) (vplmns : List Nat) : Option GuidancePlmns :=
+def serviceParameterPlmns (t : GuidanceTarget) (roaming : Bool) (vplmns : List Nat) :
+    Option GuidancePlmns :=
   match t with
   | .inbound ps => if ps.isEmpty then none else some ⟨[], ps⟩
-  | _ => if vplmns.isEmpty then none else some ⟨vplmns, []⟩
+  | _ =>
+    if !roaming then some ⟨[], []⟩
+    else if vplmns.isEmpty then none else some ⟨vplmns, []⟩
 
 /-- Multi-member AF session. -/
 structure MultiMember where
