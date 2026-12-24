@@ -322,11 +322,11 @@ def ui : UeIn := { state := .pduSessionActive, cmd := cmdPlain }
   [.commandReject 26 true]
 #guard (ueHandle { ui with qos := .reject 83 }).outs == [.commandReject 83 true]
 #guard (ueHandle { ui with qos := .release 83 }).outs == [.release 83]
-#guard (ueHandle { ui with qos := .accept [.deleteRule 3 84] }).outs == [.complete false, .followUpRequest 84]
+#guard (ueHandle { ui with qos := .accept [.deleteRule 3 84] }).outs == [.complete false, .followUpRequest 84 [.deleteRule 3 84] []]
 #guard (ueHandle { ui with qos := .accept [.deleteRule 3 83, .releaseAfterCompletion 84] }).outs ==
   [.complete false, .release 84]
-#guard (ueHandle { ui with epsDeletions := [(5, 85)] }).outs == [.complete false, .followUpRequest 85]
-#guard (ueHandle { ui with ebi85 := true }).outs == [.complete false, .followUpRequest 85]
+#guard (ueHandle { ui with epsDeletions := [(5, 85)] }).outs == [.complete false, .followUpRequest 85 [] [(5, 85)]]
+#guard (ueHandle { ui with ebi85 := true }).outs == [.complete false, .followUpRequest 85 [] []]
 #guard (ueHandle ui).state == .pduSessionActive
 
 end FiveGLean.TS24501.SM.NetMod.Tests

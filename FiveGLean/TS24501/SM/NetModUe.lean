@@ -55,8 +55,9 @@ inductive UeOut where
   | complete (portContainer : Bool)
   | commandReject (cause : Nat) (discardOtherIes : Bool)
   | release (cause : Nat)
-  /-- A single PDU SESSION MODIFICATION REQUEST with the cause (with the deletions). -/
-  | followUpRequest (cause : Nat)
+  /-- A single PDU SESSION MODIFICATION REQUEST with the cause, the deletions of QoS rules and
+  flow descriptions and the deletions of mapped EPS bearer contexts (EBI, cause). -/
+  | followUpRequest (cause : Nat) (deletions : List Reac) (epsDeletions : List (Nat × Nat))
   deriving DecidableEq, Repr
 
 structure UeRes where
@@ -104,7 +105,7 @@ def ueActive (i : UeIn) : UeRes :=
         | none =>
           if causes.isEmpty && i.createNoFlow == 0 then []
           else match combinedCause causes with
-            | some c => [.followUpRequest c]
+            | some c => [.followUpRequest c after i.epsDeletions]
             | none => []
       { state := .pduSessionActive, outs := uePre i ++ [.complete i.portToDeliver] ++ follow }
 
@@ -125,6 +126,15 @@ structure StoredQos where
   flows : List FiveGLean.TS24501.IE.Sm.QosFlowDescription := []
   sessionAmbr : Option Nat := none
   deriving Repr
+
+/-- The local deletion that goes with a follow-up request: the QoS flow descriptions that are
+deleted together with their QoS rules. -/
+def deleteLocally (s : StoredQos) (after : List Reac) : StoredQos :=
+  let gone := after.filterMap fun
+    | .deleteFlowAndRules q _ => some q
+    | _ => none
+  { s with flows := s.flows.filter fun d => !gone.contains d.qfi.val
+           rules := s.rules.filter fun r => !(r.qfi?.any fun q => gone.contains q) }
 
 /-- The UE replaces the stored authorized QoS rules, QoS flow descriptions and session-AMBR with
 the received values, if any (the rules and flow descriptions are the result of the operations

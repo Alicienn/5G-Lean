@@ -403,8 +403,8 @@ theorem uePre_mem (i : UeIn) : ∀ x ∈ uePre i, x = .abortOwnModification ∨ 
 
 theorem uePre_no_answer (i : UeIn) :
     (∀ p, UeOut.complete p ∉ uePre i) ∧ (∀ c d, UeOut.commandReject c d ∉ uePre i) ∧
-    (∀ c, UeOut.release c ∉ uePre i) ∧ (∀ c, UeOut.followUpRequest c ∉ uePre i) := by
-  refine ⟨fun p h => ?_, fun c d h => ?_, fun c h => ?_, fun c h => ?_⟩ <;>
+    (∀ c, UeOut.release c ∉ uePre i) ∧ (∀ c d e, UeOut.followUpRequest c d e ∉ uePre i) := by
+  refine ⟨fun p h => ?_, fun c d h => ?_, fun c h => ?_, fun c d e h => ?_⟩ <;>
     (rcases uePre_mem i _ h with h | h <;> cases h)
 
 theorem resourceReject_eq (i : UeIn) (c : Nat) (h : resourceReject i = some c) : c = 26 := by
@@ -498,7 +498,8 @@ theorem duplicateIds_followUp (i : UeIn) (ebi : Nat) (f : EpsFacts)
     (heps : i.epsDeletions = epsDeletions [(ebi, f)]) (h85 : i.ebi85 = false)
     (hres : resourceReject i = none) (hqos : i.qos = .accept []) :
     (ueActive i).outs = uePre i ++
-      [.complete i.portToDeliver, .followUpRequest Cause.syntacticalPacketFilter] := by
+      [.complete i.portToDeliver,
+       .followUpRequest Cause.syntacticalPacketFilter [] [(ebi, Cause.syntacticalPacketFilter)]] := by
   have hv : contextVerdict f = .deleteContext Cause.syntacticalPacketFilter := by
     simp [contextVerdict, tftCause, hop, htft, hdel, hempty, hfl, hne, hcode, hconf, hul, hdup]
   have he : i.epsDeletions = [(ebi, Cause.syntacticalPacketFilter)] := by
@@ -506,5 +507,77 @@ theorem duplicateIds_followUp (i : UeIn) (ebi : Nat) (f : EpsFacts)
   have hc : combinedCause [Cause.syntacticalPacketFilter] =
       some Cause.syntacticalPacketFilter := by decide
   simp [ueActive, hres, hqos, followUpCauses, he, h85, hc]
+
+/-! ## Errors in QoS flow descriptions, up to the messages sent -/
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Cases 15 and 16: after the COMPLETE, the UE sends a PDU SESSION MODIFICATION REQUEST with the
+cause #83 that deletes the QoS flow description. -/
+@[req "REQ-24501-6.3.2.4-022"]
+theorem flow_a15_a16_deletion (defQfi : Option Nat) (other : Bool) (d : QosFlowDescription)
+    (e : QErr) (he : e = .a15 ∨ e = .a16) (i : UeIn) (hres : resourceReject i = none)
+    (hqos : i.qos = verdictOf (flowReaction defQfi other d e).toList)
+    (heps : i.epsDeletions = []) (h85 : i.ebi85 = false) :
+    (ueActive i).outs = uePre i ++
+      [.complete i.portToDeliver, .followUpRequest 83 [.deleteFlow d.qfi.val 83] []] := by
+  have hq : i.qos = .accept [.deleteFlow d.qfi.val 83] := by
+    rcases he with rfl | rfl <;> exact hqos
+  have hc : combinedCause [83] = some 83 := by decide
+  simp [ueActive, hres, hq, followUpCauses, heps, h85, Reac.cause, Reac.releaseCause?, hc]
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Case 8 on the default QoS rule: the UE sends a PDU SESSION RELEASE REQUEST with the cause
+#84. -/
+@[req "REQ-24501-6.3.2.4-029"]
+theorem flow_b8_default_release (other : Bool) (d : QosFlowDescription) (i : UeIn)
+    (hres : resourceReject i = none)
+    (hqos : i.qos = verdictOf (flowReaction (some d.qfi.val) other d .b8).toList) :
+    (ueActive i).outs = uePre i ++ [.release 84] := by
+  have hq : i.qos = .release 84 := by
+    rw [hqos]
+    simp [flowReaction, verdictOf, Reac.isTerminal]
+  simp [ueActive, hres, hq]
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Case 8 on another rule, when another QoS rule or QoS flow description is valid: no rejection
+and no release, the command is processed further. -/
+@[req "REQ-24501-6.3.2.4-030"]
+theorem flow_b8_other_valid (c : QCtx) (defQfi : Option Nat) (rules : List QosRule)
+    (flows : List QosFlowDescription) (d : QosFlowDescription) (hd : defQfi ≠ some d.qfi.val)
+    (hv : (∃ o ∈ rules, ruleErrs c c.existingRules (c.existingFlows ++ flows) o = []) ∨
+      (∃ o ∈ flows, o ≠ d ∧ flowErrs c defQfi (c.existingFlows ++ flows) o = [])) :
+    verdictOf (flowReaction defQfi (otherValidItem c defQfi rules flows d) d .b8).toList =
+      .accept [.deleteFlowAndRules d.qfi.val 84] := by
+  have ho : otherValidItem c defQfi rules flows d = true := by
+    simp only [otherValidItem, Bool.or_eq_true, List.any_eq_true, List.mem_filter,
+      List.isEmpty_iff]
+    rcases hv with ⟨o, hm, he⟩ | ⟨o, hm, hne, he⟩
+    · exact Or.inr ⟨o, hm, he⟩
+    · exact Or.inl ⟨o, ⟨hm, by simpa using hne⟩, he⟩
+  simp [flowReaction, hd, ho, verdictOf, Reac.isTerminal, List.eraseDups_cons]
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Then, after the completion, the UE deletes the flow description and its QoS rules and sends a
+PDU SESSION MODIFICATION REQUEST with the cause #84 to delete them. -/
+@[req "REQ-24501-6.3.2.4-031"]
+theorem flow_b8_deletion (defQfi : Option Nat) (d : QosFlowDescription)
+    (hd : defQfi ≠ some d.qfi.val) (s : StoredQos) (i : UeIn) (hres : resourceReject i = none)
+    (hqos : i.qos = verdictOf (flowReaction defQfi true d .b8).toList)
+    (heps : i.epsDeletions = []) (h85 : i.ebi85 = false) :
+    (ueActive i).outs = uePre i ++ [.complete i.portToDeliver,
+      .followUpRequest 84 [.deleteFlowAndRules d.qfi.val 84] []] ∧
+    (∀ x ∈ (deleteLocally s [.deleteFlowAndRules d.qfi.val 84]).flows, x.qfi.val ≠ d.qfi.val) ∧
+    (∀ x ∈ (deleteLocally s [.deleteFlowAndRules d.qfi.val 84]).rules,
+      x.qfi? ≠ some d.qfi.val) := by
+  have hq : i.qos = .accept [.deleteFlowAndRules d.qfi.val 84] := by
+    rw [hqos]
+    simp [flowReaction, hd, verdictOf, Reac.isTerminal, List.eraseDups_cons]
+  have hc : combinedCause [84] = some 84 := by decide
+  refine ⟨?_, ?_, ?_⟩
+  · simp [ueActive, hres, hq, followUpCauses, heps, h85, Reac.cause, Reac.releaseCause?, hc]
+  · intro x hx h
+    simp [deleteLocally, h] at hx
+  · intro x hx h
+    simp [deleteLocally, h] at hx
 
 end FiveGLean.TS24501.SM.NetMod
