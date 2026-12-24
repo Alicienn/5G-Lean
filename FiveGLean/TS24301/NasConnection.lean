@@ -77,34 +77,66 @@ structure RoutingInput where
   /-- "interworking without N26 interface not supported" was received. -/
   n26Required : Bool := false
   has5gGuti : Bool := false
-  /-- Attach or TAU after moving from N1 to S1 mode, or attach of a UE that was registered in N1
-  mode before 5GMM-DEREGISTERED. -/
-  fromN1 : Bool := false
+  /-- The initial NAS message being sent. -/
+  message : InitialMessage := .attachRequest
+  /-- The procedure follows an inter-system change from N1 mode to S1 mode. -/
+  interSystemFromN1 : Bool := false
+  /-- The UE was registered in N1 mode before entering 5GMM-DEREGISTERED. -/
+  wasRegisteredInN1 : Bool := false
   tin : Tin := .unavailable
   validGuti : Bool := false
   validPtmsiRai : Bool := false
   loadBalancingTau : Bool := false
   currentTaInList : Bool := false
 
+/-- An initial attach or tracking area update after a change from N1 mode to S1 mode, or an
+initial attach of a UE that was registered in N1 mode before 5GMM-DEREGISTERED. -/
+def RoutingInput.comesFromN1 (i : RoutingInput) : Bool :=
+  (i.interSystemFromN1 && (i.message == .attachRequest || i.message == .tauRequest)) ||
+    (i.wasRegisteredInN1 && i.message == .attachRequest)
+
+/-- The TIN lets the UE use its GUTI. -/
+def Tin.allowsGuti (t : Tin) : Bool := t == .guti || t == .ratRelated || t == .unavailable
+
 /-- The routing identity, rules of clause 5.3.1.1 in order. -/
 @[req "REQ-24301-5.3.1.1-004", req "REQ-24301-5.3.1.1-008"]
 def routing (i : RoutingInput) : Routing :=
-  if i.n26Required && i.has5gGuti && i.fromN1 then .mappedGummeiFrom5gs
-  else if (i.tin = .guti || i.tin = .ratRelated || i.tin = .unavailable) && i.validGuti then
+  if i.n26Required && i.has5gGuti && i.comesFromN1 then .mappedGummeiFrom5gs
+  else if i.tin.allowsGuti && i.validGuti then
     if i.loadBalancingTau then .none
     else if i.currentTaInList then .sTmsi
     else .registeredGummei
   else if (i.tin = .ptmsi || i.tin = .unavailable) && i.validPtmsiRai then .mappedGummeiFromPtmsi
   else .none
 
-/-- With a valid GUTI: nothing for load balancing, the S-TMSI inside the TAI list, else the
-registered MME identifier. -/
-@[req "REQ-24301-5.3.1.1-005", req "REQ-24301-5.3.1.1-006", req "REQ-24301-5.3.1.1-007"]
-theorem routing_with_guti :
-    (∀ inList, routing (.mk false false false .guti true false true inList) = .none) ∧
-      routing (.mk false false false .guti true false false true) = .sTmsi ∧
-      routing (.mk false false false .guti true false false false) = .registeredGummei := by
-  decide
+/-- With a usable valid GUTI, outside the 5G-GUTI rule, a tracking area update for load
+balancing gets neither S-TMSI nor registered MME identifier. -/
+@[req "REQ-24301-5.3.1.1-005"]
+theorem routing_loadBalancing (i : RoutingInput)
+    (h5 : (i.n26Required && i.has5gGuti && i.comesFromN1) = false)
+    (ht : i.tin.allowsGuti = true) (hg : i.validGuti = true) (hl : i.loadBalancingTau = true) :
+    routing i = .none := by
+  unfold routing
+  simp [h5, ht, hg, hl]
+
+/-- Otherwise, with the current tracking area in the TAI list: the S-TMSI and not the registered
+MME identifier. -/
+@[req "REQ-24301-5.3.1.1-006"]
+theorem routing_inTaiList (i : RoutingInput)
+    (h5 : (i.n26Required && i.has5gGuti && i.comesFromN1) = false)
+    (ht : i.tin.allowsGuti = true) (hg : i.validGuti = true) (hl : i.loadBalancingTau = false)
+    (hc : i.currentTaInList = true) : routing i = .sTmsi := by
+  unfold routing
+  simp [h5, ht, hg, hl, hc]
+
+/-- With the current tracking area outside the TAI list: the registered MME identifier. -/
+@[req "REQ-24301-5.3.1.1-007"]
+theorem routing_outsideTaiList (i : RoutingInput)
+    (h5 : (i.n26Required && i.has5gGuti && i.comesFromN1) = false)
+    (ht : i.tin.allowsGuti = true) (hg : i.validGuti = true) (hl : i.loadBalancingTau = false)
+    (hc : i.currentTaInList = false) : routing i = .registeredGummei := by
+  unfold routing
+  simp [h5, ht, hg, hl, hc]
 
 /-- In a shared network the UE chooses one of the broadcast PLMN identities (TS 23.122 gives the
 choice; the model takes the preferred one, else the first). -/
@@ -112,10 +144,14 @@ choice; the model takes the preferred one, else the first). -/
 def selectPlmn (preferred : Nat) (broadcast : List Nat) : Option Nat :=
   if broadcast.contains preferred then some preferred else broadcast.head?
 
-/-- DCN-ID given with an ATTACH REQUEST, or a TAU outside the TAI list: the one of the selected
-PLMN, else the default one. -/
+/-- The DCN-ID goes with an ATTACH REQUEST, or a TRACKING AREA UPDATE REQUEST sent while the
+current TAI is not in the TAI list: the one of the selected PLMN, else the default one. -/
 @[req "REQ-24301-5.3.1.1-010", req "REQ-24301-5.3.1.1-011"]
-def dcnId (forPlmn dflt : Option Nat) : Option Nat := forPlmn.or dflt
+def dcnId (message : InitialMessage) (currentTaiInList : Bool) (forPlmn dflt : Option Nat) :
+    Option Nat :=
+  if message == .attachRequest || (message == .tauRequest && !currentTaiInList) then
+    forPlmn.or dflt
+  else none
 
 /-- What kind of UE or service the lower layers are told about. -/
 inductive Indication where

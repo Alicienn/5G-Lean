@@ -320,8 +320,12 @@ def extendedServiceRelease (u : Ue) (s : Service) : List ServiceIe :=
   ieIf (u.musim && (s.releaseRequested || s.rejectsPaging)) .requestType ++
   ieIf ((s.releaseRequested || s.rejectsPaging) && s.restrictPaging) .pagingRestriction
 
+/-- A UE in EMM-IDLE mode with SMS messages pending includes the NAS message container. -/
+@[req "REQ-24301-8.2.33.3-001"]
+def nasContainerIe (emmIdle pendingSms : Bool) : List ServiceIe :=
+  ieIf (emmIdle && pendingSms) .nasContainer
+
 @[req "REQ-24301-8.2.33.2-001",
-  req "REQ-24301-8.2.33.3-001",
   req "REQ-24301-8.2.33.4-001",
   req "REQ-24301-8.2.33.5-001"]
 def controlPlaneBasics (u : Ue) (s : Service) : List ServiceIe :=

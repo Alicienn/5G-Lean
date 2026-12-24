@@ -9,10 +9,13 @@ Executable tests for the NAS signalling connection.
 
 namespace FiveGLean.TS24301.Conn
 
-#guard routing { n26Required := true, has5gGuti := true, fromN1 := true } = .mappedGummeiFrom5gs
+#guard routing { n26Required := true, has5gGuti := true, interSystemFromN1 := true } = .mappedGummeiFrom5gs
+#guard routing { n26Required := true, has5gGuti := true, wasRegisteredInN1 := true,
+                  message := .tauRequest } = .none
 #guard routing { tin := .ptmsi, validPtmsiRai := true } = .mappedGummeiFromPtmsi
 #guard routing { tin := .ptmsi, validGuti := true } = .none
-#guard dcnId none (some 4) = some 4
+#guard dcnId .attachRequest false none (some 4) = some 4
+#guard dcnId .tauRequest true none (some 4) = none
 #guard indications { iabNode := true, disasterRoaming := true, emergencyPdn := true } .tau
   = [.iabNode]
 #guard caseA 14 true = .no
