@@ -39,10 +39,11 @@ inductive Action where
   | discardReports (id : Nat)
   | releaseVariables (id : Nat)
   | notConfigured (id : Nat)
-  | forwardContainer (id : Nat)
+  | forwardContainer (id serviceType : Nat)
   | configured (id : Nat)
   | forwardSessionStartStop (id : Nat)
-  | forwardRanVisible (id : Nat)
+  | forwardRanVisible (id serviceType : Nat)
+      (periodicity bufferLevelEntries playoutDelayReport : Option Nat)
   | forwardRanVisibleRelease (id : Nat)
   | discardRanVisible (id : Nat)
   | submitRemainingSegments (id : Nat)
@@ -70,6 +71,10 @@ theorem releaseOne_removed (s : State) (id : Nat) : ∀ c ∈ (releaseOne s id).
 structure Entry where
   id : Nat
   container : Bool := false
+  serviceType : Nat := 0
+  periodicity : Option Nat := none
+  bufferLevelEntries : Option Nat := none
+  playoutDelayReport : Option Nat := none
   sessionStartStop : Bool := false
   ranVisible : Option Bool := none
   pause : Option Bool := none
@@ -80,9 +85,12 @@ structure Entry where
 @[req "REQ-38331-5.3.5.13.8-079" "REQ-38331-5.3.5.13.8-080" "REQ-38331-5.3.5.13.8-081"
   "REQ-38331-5.3.5.13.8-082"]
 def forwardEntry (e : Entry) : List Action :=
-  (if e.container then [.forwardContainer e.id] else []) ++ [.configured e.id] ++
+  (if e.container then [.forwardContainer e.id e.serviceType] else []) ++ [.configured e.id] ++
   (if e.sessionStartStop then [.forwardSessionStartStop e.id] else []) ++
-  (if e.ranVisible = some true then [.forwardRanVisible e.id] else [])
+  (if e.ranVisible = some true then
+    [.forwardRanVisible e.id e.serviceType e.periodicity e.bufferLevelEntries
+      e.playoutDelayReport]
+  else [])
 
 /-- Release of the RAN visible configuration. -/
 @[req "REQ-38331-5.3.5.13.8-083" "REQ-38331-5.3.5.13.8-084"]
