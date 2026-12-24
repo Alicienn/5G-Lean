@@ -38,7 +38,9 @@ namespace FiveGLean.TS24301.ServiceRequestReject
 #guard e7CsPs {} 7 == none
 #guard (e9State 9).map (·.eu) == some (some .eu2)
 #guard e9Csfb { csfb := true, csfbCancelled := true } 9 == none
-#guard (e9Onex { onexCsfb := true, dualRxTxEnhanced := true } 9).map (·.newAttach) == some true
+#guard (e9Onex { onexCsfb := true, dualRxTx := true, supportsEnhanced1xCsfb := true } 9).map
+  (·.newAttach) == some true
+#guard (e9Onex { onexCsfb := true, dualRxTx := true } 9).map (·.newAttach) == some false
 #guard e9Onex { emergencyPdn := true } 9 == none
 #guard (e11Delegation { singleReg := true } 35).map (·.fiveG) == some .deregU3
 #guard e11DisasterWait 11 true none (some (1, 2)) == some (1, 2)
@@ -61,6 +63,7 @@ namespace FiveGLean.TS24301.ServiceRequestReject
 #guard (e31Modes {} 31 true true).map (·.enablesN1) == some true
 #guard (e39Timer 39 0).map (·.startsT3442) == some false
 #guard e39BlocksEsr true false true false && !e39BlocksEsr false false true false
+#guard e40LegacyCause { aGbOrIu := true } 40 == some 10
 #guard e42Exclusion 42 5 true == some ⟨10, true⟩
 #guard e78State 78 false == none
 #guard (e78Store 78 true true true (some 3)).map (·.list) == some .lspPlmnsNotAllowed

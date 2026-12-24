@@ -305,7 +305,8 @@ structure SrCtx where
   csfb : Bool := false
   csfbCancelled : Bool := false
   onexCsfb : Bool := false
-  dualRxTxEnhanced : Bool := false
+  dualRxTx : Bool := false
+  supportsEnhanced1xCsfb : Bool := false
   emergencyPdn : Bool := false
   csPsMode : Bool := false
   aGbOrIu : Bool := false
@@ -411,7 +412,7 @@ again. -/
 @[req "REQ-24301-5.6.1.5-059" "REQ-24301-5.6.1.5-060" "REQ-24301-5.6.1.5-061"]
 def e9Onex (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
   if cause != 9 then none
-  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTxEnhanced }
+  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTx && c.supportsEnhanced1xCsfb }
   else if !c.csfb && !c.emergencyPdn then some { newAttach := true }
   else none
 
@@ -438,7 +439,7 @@ def e10Csfb (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
 @[req "REQ-24301-5.6.1.5-070" "REQ-24301-5.6.1.5-071" "REQ-24301-5.6.1.5-072"]
 def e10Onex (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
   if cause != 10 then none
-  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTxEnhanced }
+  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTx && c.supportsEnhanced1xCsfb }
   else if !c.csfb && !c.emergencyPdn then some { newAttach := true }
   else none
 

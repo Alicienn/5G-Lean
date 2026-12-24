@@ -250,17 +250,21 @@ def e40Csfb (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
 @[req "REQ-24301-5.6.1.5-168" "REQ-24301-5.6.1.5-169" "REQ-24301-5.6.1.5-170"]
 def e40Onex (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
   if cause != 40 then none
-  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTxEnhanced }
+  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTx && c.supportsEnhanced1xCsfb }
   else if !c.csfb && !c.emergencyPdn then some { newAttach := true }
   else none
 
-/-- A/Gb or Iu handling as for #10, U2 in CS/PS mode, and 5GMM-DEREGISTERED in
-single-registration mode. -/
-@[req "REQ-24301-5.6.1.5-171" "REQ-24301-5.6.1.5-172" "REQ-24301-5.6.1.5-173"]
+/-- A UE supporting A/Gb or Iu mode handles the GMM state as for the GMM cause #10 of TS 24.008:
+the result is the cause value whose handling applies. -/
+@[req "REQ-24301-5.6.1.5-171"]
+def e40LegacyCause (c : SrCtx) (cause : Nat) : Option Nat :=
+  if cause == 40 && c.aGbOrIu then some 10 else none
+
+/-- U2 in CS/PS mode and 5GMM-DEREGISTERED in single-registration mode. -/
+@[req "REQ-24301-5.6.1.5-172" "REQ-24301-5.6.1.5-173"]
 def e40Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
   if cause == 40 then
-    some { legacyHandled := c.aGbOrIu, csPsUpdateU2 := c.csPsMode,
-           fiveG := if c.singleReg then .deregistered else .none }
+    some { csPsUpdateU2 := c.csPsMode, fiveG := if c.singleReg then .deregistered else .none }
   else none
 
 /-! ### EMM cause #42 -/
