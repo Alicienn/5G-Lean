@@ -243,24 +243,35 @@ def tauVoice (u : Ue) : List UeIe :=
   ieIf (voiceDomainNeeded u) .voiceDomainPreference ++ ieIf u.lowPriority .deviceProperties ++
   ieIf u.extendedPeriodicTimer .msNetworkFeatureSupport
 
+/-- The UE may ask for a particular T3412 value when it includes the T3324 value IE. -/
+@[req "REQ-24301-8.2.29.25-001"]
+def tauRequestMayIncludeT3412 (u : Ue) : Bool := u.includesT3324
+
+/-- In WB-S1 mode a UE supporting RACS may tell that it holds an applicable capability
+identity. -/
+@[req "REQ-24301-8.2.29.31-001"]
+def tauRequestMayIncludeCapabilityId (u : Ue) : Bool :=
+  u.wbS1 && u.supportsRacs && u.applicableCapabilityId
+
+/-- A MUSIM UE may request an IMSI offset when it needs to indicate one. -/
+@[req "REQ-24301-8.2.29.34-001"]
+def tauRequestMayIncludeImsiOffset (u : Ue) : Bool := u.musim && u.needsImsiOffset
+
 @[req "REQ-24301-8.2.29.23-001",
-  req "REQ-24301-8.2.29.25-001",
   req "REQ-24301-8.2.29.27-001",
   req "REQ-24301-8.2.29.28-001"]
 def tauTimers (u : Ue) : List UeIe :=
-  ieIf u.validTmsi .nriContainer ++ ieIf u.includesT3324 .t3412Extended ++
+  ieIf u.validTmsi .nriContainer ++ ieIf (tauRequestMayIncludeT3412 u) .t3412Extended ++
   ieIf (u.dualConnectivityNr || u.n1Mode) .additionalSecurityCapability ++
   ieIf u.providesInterworkingStatus .ueStatus
 
 @[req "REQ-24301-8.2.29.29-001",
-  req "REQ-24301-8.2.29.30-001",
-  req "REQ-24301-8.2.29.31-001",
-  req "REQ-24301-8.2.29.34-001"]
+  req "REQ-24301-8.2.29.30-001"]
 def tauInterworking (u : Ue) (t : Tau) : List UeIe :=
   ieIf (u.cipheredAssistance && u.needsCipheringKeys) .additionalInformationRequested ++
   ieIf (u.n1Mode && u.needsN1CiotBehaviour && !t.periodic) .n1UeNetworkCapability ++
-  ieIf (u.wbS1 && u.supportsRacs && u.applicableCapabilityId) .radioCapabilityIdAvailability ++
-  ieIf (u.musim && u.needsImsiOffset) .requestedImsiOffset
+  ieIf (tauRequestMayIncludeCapabilityId u) .radioCapabilityIdAvailability ++
+  ieIf (tauRequestMayIncludeImsiOffset u) .requestedImsiOffset
 
 @[req "REQ-24301-8.2.29.35-001",
   req "REQ-24301-8.2.29.36-001",
