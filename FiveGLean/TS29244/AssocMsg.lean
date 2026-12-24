@@ -187,8 +187,9 @@ abbrev Snssai := String
 /-- NF / UPF Instance Identifier (IE 253). -/
 abbrev NfInstanceId := String
 
-/-- Operator Configurable UPF Capability identifier (IE 359). -/
-abbrev OperatorUpfCapability := Nat
+/-- Operator Configurable UPF Capability (IE 359): the OpConfiguredCapability string of
+TS 29.571. -/
+abbrev OperatorUpfCapability := String
 
 /-- Supported packet inspection functionality bitmask/code (IE 360). -/
 abbrev PacketInspectionFunc := Nat
@@ -280,12 +281,12 @@ inductive N6DelayProtocol where
   | other (code : Nat)
   deriving DecidableEq, Repr
 
-/-- Numeric encoding of an N6 delay measurement protocol. -/
-def N6DelayProtocol.toNat : N6DelayProtocol → Nat
-  | .stamp => 1
+/-- Bit of the protocol in octet 5 of IE 354 (clause 8.2.246): TWAMP, OWAMP, STAMP, OTHER. -/
+def N6DelayProtocol.toBit : N6DelayProtocol → Nat
+  | .twamp => 1
   | .owamp => 2
-  | .twamp => 3
-  | .other code => code
+  | .stamp => 4
+  | .other _ => 8
 
 /-- Measurement reporting type (IE 375). -/
 inductive MeasReportingType where
@@ -554,8 +555,8 @@ inductive ClockDriftUpdate where
 def checkClockDriftMandatory (info : ClockDriftControlInfo) : CheckResult :=
   presenceToCheck ieTypeReqClockDriftInfo .mandatory true true info.requestedInfo.isSome
 
-/-- Check Time Domain Number IE (multiple allowed; excluded when Configured Time Domain is present). -/
-@[req "REQ-29244-7.4.4.1.2-004" "REQ-29244-7.4.4.1.2-005"]
+/-- Check Time Domain Number IE (excluded when Configured Time Domain is present). -/
+@[req "REQ-29244-7.4.4.1.2-005"]
 def checkClockDriftTimeDomainNumber (info : ClockDriftControlInfo) : CheckResult :=
   if !info.timeDomainNumbers.isEmpty && info.configuredTimeDomain.isSome then
     .err (.unexpectedIe ieTypeTimeDomainNumber)
@@ -609,8 +610,9 @@ def checkClockDriftControlInfo (info : ClockDriftControlInfo) : CheckResult :=
   seqCheck (checkClockDriftTimeOffset info)
     (checkClockDriftRateRatio info)
 
-/-- TLV encoding of `ClockDriftControlInfo` (IE type 203, Table 7.4.4.1.2-1). -/
-@[req "REQ-29244-7.4.4.1.2-001"]
+/-- TLV encoding of `ClockDriftControlInfo` (IE type 203, Table 7.4.4.1.2-1), with one Time
+Domain Number IE per requested time domain. -/
+@[req "REQ-29244-7.4.4.1.2-001" "REQ-29244-7.4.4.1.2-004"]
 def encodeClockDriftControlInfo (info : ClockDriftControlInfo) : IE :=
   let reqBytes := match info.requestedInfo with
     | none => []
@@ -871,8 +873,12 @@ def checkN6NetworkInstance (info : N6DelayMeasControlInfo) : CheckResult :=
   | none => .err (.missingMandatory ieTypeNetworkInstance)
   | some ni => if ni.isEmpty then .err (.invalidValue ieTypeNetworkInstance) else .ok
 
-/-- Check mandatory Measurement Protocols list (non-empty, multiple allowed). -/
+/-- Encode the Measurement Protocols of an endpoint set, one IE 354 per supported protocol. -/
 @[req "REQ-29244-7.4.4.1.4-007"]
+def encodeN6MeasProtocols (protocols : List N6DelayProtocol) : List IE :=
+  protocols.map fun p => mkIe ieTypeN6DelayMeasProtocols [UInt8.ofNat p.toBit]
+
+/-- Check mandatory Measurement Protocols list (non-empty). -/
 def checkN6MeasProtocols (info : N6DelayMeasControlInfo) : CheckResult :=
   if info.protocols.isEmpty then .err (.missingMandatory ieTypeN6DelayMeasProtocols)
   else .ok
@@ -1343,8 +1349,14 @@ def checkSetupReqN6Protocols (ctx : SenderContext) (req : AssocSetupRequest) : C
     | some ps => if ps.isEmpty then .err (.invalidValue ieTypeN6DelayMeasProtocols) else .ok
     | none => .ok
 
+/-- Encode the Operator Configurable UPF Capabilities, one IE 359 per capability. -/
+@[req "REQ-29244-7.4.4.1.1-027" "REQ-29244-7.4.4.2-028"
+  "REQ-29244-7.4.4.3-031" "REQ-29244-7.4.4.4-009"]
+def encodeOpConfigCaps (capabilities : List OperatorUpfCapability) : List IE :=
+  capabilities.map fun c => mkIe ieTypeOpConfigUpfCapability (strBytes c)
+
 /-- Check optional Operator Configurable UPF Capabilities list. -/
-@[req "REQ-29244-7.4.4.1.1-026" "REQ-29244-7.4.4.1.1-027"]
+@[req "REQ-29244-7.4.4.1.1-026"]
 def checkSetupReqOpConfigCaps (ctx : SenderContext) (req : AssocSetupRequest) : CheckResult :=
   if req.opConfigCaps.isEmpty then .ok
   else if ctx.role != .up || !ctx.supportsOpConfigCaps then
@@ -1496,7 +1508,7 @@ def checkSetupRespN6Protocols (ctx : SenderContext) (resp : AssocSetupResponse) 
     | none => .ok
 
 /-- Check optional Operator Configurable UPF Capabilities in Association Setup Response. -/
-@[req "REQ-29244-7.4.4.2-027" "REQ-29244-7.4.4.2-028"]
+@[req "REQ-29244-7.4.4.2-027"]
 def checkSetupRespOpConfigCaps (ctx : SenderContext) (resp : AssocSetupResponse) : CheckResult :=
   if resp.opConfigCaps.isEmpty then .ok
   else if ctx.role != .up || !ctx.supportsOpConfigCaps then
@@ -1655,7 +1667,7 @@ def checkUpdateReqN6Protocols (ctx : SenderContext) (req : AssocUpdateRequest) :
     | none => .ok
 
 /-- Check conditional Operator Configurable UPF Capabilities in Association Update Request. -/
-@[req "REQ-29244-7.4.4.3-030" "REQ-29244-7.4.4.3-031"]
+@[req "REQ-29244-7.4.4.3-030"]
 def checkUpdateReqOpConfigCaps (ctx : SenderContext) (req : AssocUpdateRequest) : CheckResult :=
   let cond := ctx.role == .up && ctx.opConfigCapsChanged
   presenceToCheck ieTypeOpConfigUpfCapability .conditional ctx.hasSufficientInfo cond
@@ -1729,7 +1741,7 @@ def checkUpdateRespN6Protocols (resp : AssocUpdateResponse) : CheckResult :=
   | some ps => if ps.isEmpty then .err (.invalidValue ieTypeN6DelayMeasProtocols) else .ok
 
 /-- Check conditional Operator Configurable UPF Capabilities in Association Update Response. -/
-@[req "REQ-29244-7.4.4.4-008" "REQ-29244-7.4.4.4-009"]
+@[req "REQ-29244-7.4.4.4-008"]
 def checkUpdateRespOpConfigCaps (ctx : SenderContext) (resp : AssocUpdateResponse) : CheckResult :=
   let cond := ctx.role == .up && ctx.opConfigCapsChanged
   presenceToCheck ieTypeOpConfigUpfCapability .conditional ctx.hasSufficientInfo cond

@@ -38,7 +38,6 @@ def reportOnTrigger (features : UrrFeatures) (st : UrrState) (periodicDue : Bool
     (some { usageReports := [r.1] }, r.2)
 
 /-- A Usage Report carries the UR-SEQN that orders it: the URR moves to a larger number. -/
-@[req "REQ-29244-5.2.2.3.1-002"]
 theorem reportOnTrigger_orders (features : UrrFeatures) (st st' : UrrState) (due : Bool)
     (m : UpReport) (h : reportOnTrigger features st due = (some m, st')) :
     (∀ r ∈ m.usageReports, r.urSeqn = st.nextSeqn) ∧
@@ -72,7 +71,6 @@ def reportEndMarker (features : UrrFeatures) (st : UrrState) (obs : PacketObserv
 
 /-- When the packet just handled is the first one notified for its FAR (EPC) or for its QoS
 flow and FAR (5GC), the Session Report Request carries a Downlink Data Report naming the PDR. -/
-@[req "REQ-29244-5.2.3.1-020"]
 def downlinkDataReport (result : Forwarding.PacketHandlingResult) : Option UpReport :=
   match result.farOutput with
   | some out =>
@@ -80,6 +78,14 @@ def downlinkDataReport (result : Forwarding.PacketHandlingResult) : Option UpRep
       some { downlinkDataPdrs := result.matchedPdr.toList }
     else none
   | none => none
+
+/-- A UP function instructed to buffer and notify handles a downlink packet and, when it is
+the first one notified for its FAR (EPC) or QoS flow and FAR (5GC), sends the Session Report
+Request with the Downlink Data Report naming the PDR. -/
+@[req "REQ-29244-5.2.3.1-020"]
+def notifyDownlinkData (caps : Forwarding.UpForwardingFeatures)
+    (s : Forwarding.ForwardingSession) (pkt : Forwarding.UserPacket) : Option UpReport :=
+  downlinkDataReport (Forwarding.handlePacketInSession caps s pkt)
 
 /-! ## Session Modification (5.2.2.2.1, 5.2.2.3.1) -/
 
@@ -166,13 +172,16 @@ Reports IE with a null length in an Update URR. -/
 def cpUnlimitReports (urrId : RuleId) : UsageModification :=
   { updates := [{ urrId := urrId, numberOfReports := .nullLength }] }
 
-/-- The CP function resumes an inactive URR by setting `INAM` to 0 in an Update URR, with or
-without the Number of Reports IE. -/
+/-- The CP function may resume a URR that was deactivated with `INAM` set to 1
+(`deactivatedByInam`) by setting `INAM` to 0 in an Update URR, with or without the Number of
+Reports IE. -/
 @[req "REQ-29244-5.2.2.2.1-047"]
-def cpResumeInactiveUrr (urrId : RuleId) (numberOfReports : NumberOfReportsUpdate := .unchanged) :
-    UsageModification :=
-  { updates := [{ urrId := urrId, inactiveMeasurement := some false,
-                  numberOfReports := numberOfReports }] }
+def cpResumeInactiveUrr (urrId : RuleId) (deactivatedByInam : Bool)
+    (numberOfReports : NumberOfReportsUpdate := .unchanged) : Option UsageModification :=
+  if deactivatedByInam then
+    some { updates := [{ urrId := urrId, inactiveMeasurement := some false,
+                         numberOfReports := numberOfReports }] }
+  else none
 
 /-- A URR with `ASPOC` stopped by the `SUMPC` flag is resumed by `CIAM` set to 1 and `INAM`
 set to 0 in an Update URR. -/
@@ -183,10 +192,17 @@ def cpResumeAfterPause (urrId : RuleId) (aspoc stoppedBySumpc : Bool) :
     some { updates := [{ urrId := urrId, ciam := true, inactiveMeasurement := some false }] }
   else none
 
-/-- The SMF starts the delivery of the buffered downlink data by changing the Apply Action of
-the FARs that buffer from `BUFF` to `FORW` in a Session Modification Request. -/
+/-- The FARs updated by a Session Modification Request. -/
+structure ForwardModification where
+  updateFars : List SimpleFar
+  deriving DecidableEq, Repr
+
+/-- The SMF starts the delivery of the buffered downlink data identified by the given FARs by
+sending a Session Modification Request that changes their Apply Action from `BUFF` to `FORW`. -/
 @[req "REQ-29244-5.2.2.5-007"]
-def cpForwardBuffered (fars : List SimpleFar) : List SimpleFar :=
-  (fars.filter (·.applyAction == .buff)).map fun f => { f with applyAction := .forw }
+def cpForwardBuffered (fars : List SimpleFar) (bufferedFarIds : List RuleId) :
+    ForwardModification :=
+  ⟨(fars.filter fun f => bufferedFarIds.contains f.farId && f.applyAction == .buff).map
+    fun f => { f with applyAction := .forw }⟩
 
 end FiveGLean.TS29244.UsageProc

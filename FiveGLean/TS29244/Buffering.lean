@@ -74,7 +74,7 @@ structure Report where
   deriving DecidableEq, Repr
 
 /-- The report for a packet of a service data flow, if the first of its kind. -/
-@[req "REQ-29244-5.28.1-005" "REQ-29244-5.28.1-006" "REQ-29244-5.28.1-009" "REQ-29244-5.28.1-007"]
+@[req "REQ-29244-5.28.1-005" "REQ-29244-5.28.1-009" "REQ-29244-5.28.1-007"]
 def onPacket (a : ApplyAction) (exceeded : Bool) (reported : List (Nat × Status)) (pdr : Nat) :
     Option Report :=
   let st : Option Status :=
@@ -96,6 +96,22 @@ theorem onPacket_once (a : ApplyAction) (e : Bool) (r : List (Nat × Status)) (p
       cases h
       simpa using hc
   · cases h
+
+/-- The DL Buffering Duration or the DL Buffering Suggested Packet Count of the BAR is exceeded
+by the time or the number of packets buffered so far. -/
+def bufferingExceeded (bar : Bar) (elapsed count : Nat) : Bool :=
+  bar.duration.any (fun d => decide (d < elapsed)) ||
+    bar.suggestedCount.any (fun n => decide (n < count))
+
+/-- With BUFF and DDPN set and a BAR limit exceeded, the first discarded packet of a service data
+flow is reported. -/
+@[req "REQ-29244-5.28.1-006"]
+theorem discarded_report (a : ApplyAction) (bar : Bar) (elapsed count : Nat)
+    (reported : List (Nat × Status)) (pdr : Nat) (hb : a.buff = true) (hd : a.ddpn = true)
+    (hdr : a.drop = false) (he : bufferingExceeded bar elapsed count = true)
+    (hn : (pdr, Status.discarded) ∉ reported) :
+    onPacket a (bufferingExceeded bar elapsed count) reported pdr = some ⟨pdr, .discarded⟩ := by
+  simp [onPacket, hb, hd, hdr, he, hn]
 
 /-! ## Reliable Data Service (5.29) -/
 
@@ -143,10 +159,11 @@ def applySessionFlags (f : SessionFlags) (u : Urr) : Urr :=
   else if f.rumuc then { u with measuring := true }
   else u
 
-/-- A created ASPOC URR measures unless both CIAM and INAM are set, or SUMPC is
-set in the same message. -/
+/-- A URR with ASPOC created by a Create URR IE starts measuring unless both CIAM and INAM are
+set, or SUMPC is set in the same message. -/
 @[req "REQ-29244-5.30-009"]
-def startsMeasuring (ciam inam sumpc : Bool) : Bool := !(ciam && inam) && !sumpc
+def startsMeasuring (u : Urr) (ciam inam sumpc : Bool) : Urr :=
+  if u.aspoc then { u with measuring := !(ciam && inam) && !sumpc } else u
 
 /-- An update stops or resumes with INAM only when CIAM is set. -/
 @[req "REQ-29244-5.30-010" "REQ-29244-5.30-011"]
@@ -164,11 +181,14 @@ are buffered. -/
 def bufferAtQuota (quoac farBuffers : Bool) (quota : Nat) : Bool :=
   quoac && farBuffers && quota == 0
 
-/-- With UDBC the number of packets, both directions, is bounded by the suggested
-count. -/
+/-- With UDBC the number of buffered packets, both directions, is bounded by the Suggested
+Buffering Packet Count of the BAR. New instructions from the CP function, such as a new quota,
+end the buffering. -/
 @[req "REQ-29244-5.32.2-002"]
-def bufferBounded {α : Type} (udbc : Bool) (count : Nat) (buffer : List α) (p : α) : List α :=
-  if udbc && decide (count ≤ buffer.length) then buffer else buffer ++ [p]
+def bufferBounded {α : Type} (udbc newInstructions : Bool) (bar : Bar) (buffer : List α)
+    (p : α) : List α :=
+  if newInstructions || (udbc && bar.suggestedCount.any fun n => decide (n ≤ buffer.length))
+  then buffer else buffer ++ [p]
 
 /-- Uplink buffering at EAS relocation: UPBER, BUFF set, then FORW when done. -/
 @[req "REQ-29244-5.32.3-002" "REQ-29244-5.32.3-003"]

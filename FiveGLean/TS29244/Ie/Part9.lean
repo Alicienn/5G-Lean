@@ -35,11 +35,34 @@ theorem mpquicAddressInformation_ipv6 {vs : Env} {v : Option Val} (h : mpquicAdd
   rw [IeDef.present _ h 4 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
+/-- MPQUIC-UDP or MPQUIC-IP steering is required for the session when the MPQUIC
+Control Information sent for it asks for a connect-udp or a connect-ip proxy. -/
+def mpquicUdpOrIpRequired (control : Env) : Bool :=
+  MpquicProxyType.cudp.isSet control || MpquicProxyType.cip.isSet control
+
 /-- For an IPv4v6 PDU session requiring MPQUIC-UDP or MPQUIC-IP steering both proxy
-addresses are included. -/
-@[req "REQ-29244-8.2.226-008" "REQ-29244-5.20.2A.2-013"]
-def mpquicAddressesComplete (ipv4v6 udpOrIpSteering : Bool) (vs : Env) : Bool :=
-  !(ipv4v6 && udpOrIpSteering) || (bitAt vs 0 1 && bitAt vs 0 2)
+addresses are included in the MPQUIC Address Information. -/
+@[req "REQ-29244-8.2.226-008" "REQ-29244-5.20.2A.2-010"]
+def mpquicAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
+  !(ipv4v6 && mpquicUdpOrIpRequired control) || (bitAt vs 0 1 && bitAt vs 0 2)
+
+/-- In the same case the Link-Specific Multipath IP Address carries all four
+addresses, IPv4 and IPv6 for 3GPP and non-3GPP access. -/
+@[req "REQ-29244-8.2.158-009" "REQ-29244-5.20.2A.2-011"]
+def multipathAddressesComplete (ipv4v6 : Bool) (control vs : Env) : Bool :=
+  !(ipv4v6 && mpquicUdpOrIpRequired control) || numAt vs 0 == 0x0F
+
+/-- For an Ethernet MA PDU session requiring MPQUIC-E, a UPF supporting MPQUIC-E should
+allocate both proxy addresses: whether `vs` follows that advice. -/
+@[req "REQ-29244-5.20.2A.2-013"]
+def mpquicEthernetProxyAsAdvised (ethernet upfSupportsE : Bool) (control vs : Env) : Bool :=
+  !(ethernet && upfSupportsE && MpquicProxyType.ceth.isSet control) ||
+    (bitAt vs 0 1 && bitAt vs 0 2)
+
+/-- In the same case it should allocate all four link-specific multipath addresses. -/
+@[req "REQ-29244-5.20.2A.2-014"]
+def mpquicEthernetMultipathAsAdvised (ethernet upfSupportsE : Bool) (control vs : Env) : Bool :=
+  !(ethernet && upfSupportsE && MpquicProxyType.ceth.isSet control) || numAt vs 0 == 0x0F
 
 /-! ## 8.2.227 Transport Mode: a 4 bit value -/
 

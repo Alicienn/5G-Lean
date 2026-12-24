@@ -280,12 +280,14 @@ theorem mbsSessionIdentifier_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x07).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x07), tail) :=
   Field.decode_num_ignores_spare 1 0x07 r tail (by simpa using h)
 
-/-- A sender puts the spare bits 4 to 8 of octet 5 at zero. -/
+/-- Spare bits 4 to 8 of octet 5: a sender puts them at zero and a receiver discards
+whatever they carry. -/
 @[req "REQ-29244-8.2.206-005"]
-theorem mbsSessionIdentifier_spare_sent (n : Nat) (tail : List UInt8)
-    (h : (Field.num 1 0x07).fits (.num n) = true) :
-    readNat 1 ((Field.num 1 0x07).encode (.num n) ++ tail) = some (n &&& 0x07, tail) :=
-  Field.encode_num_spare_zero 1 0x07 n tail h
+theorem mbsSessionIdentifier_spare_both (n r : Nat) (tail : List UInt8)
+    (h : (Field.num 1 0x07).fits (.num n) = true) (hr : r < 256 ^ 1) :
+    readNat 1 ((Field.num 1 0x07).encode (.num n) ++ tail) = some (n &&& 0x07, tail) ∧
+      (Field.num 1 0x07).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x07), tail) :=
+  ⟨Field.encode_num_spare_zero 1 0x07 n tail h, Field.decode_num_ignores_spare 1 0x07 r tail hr⟩
 
 /-- The NID digits fill six octets, most significant first, the last low nibble being zero. -/
 @[req "REQ-29244-8.2.206-008"]

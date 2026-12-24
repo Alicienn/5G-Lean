@@ -281,9 +281,17 @@ theorem forwarding_precedence_higher (e p : Nat) (f : List Nat) (h : 0 < p) :
 
 /-- The information of the request: an N9 tunnel, the UL PDR ids and the timer,
 sent with the usual establishment, deletions and responses. -/
-@[req "REQ-29244-D.2.7-012" "REQ-29244-D.2.7-013" "REQ-29244-D.2.7-014"]
+@[req "REQ-29244-D.2.7-012" "REQ-29244-D.2.7-014"]
 def forwardingInfo (ids : List Nat) (timer pNew : Nat) : Forwarding :=
   ⟨true, ids, timer, pNew, pNew - 1⟩
+
+/-- The request lists the Rule IDs of the uplink PDRs, among those of the Session
+Establishment Request for the new UL CL/BP, that establish its uplink N9 data forwarding. -/
+@[req "REQ-29244-D.2.7-013"]
+def forwardingInfoOf (request : List (Nat × Pdr)) (establishesForwarding : Nat → Bool)
+    (timer pNew : Nat) : Forwarding :=
+  forwardingInfo
+    ((request.filter fun r => r.2.uplink && establishesForwarding r.1).map (·.1)) timer pNew
 
 /-- Indication, rule ids and timer. -/
 theorem forwardingInfo_fields (ids : List Nat) (t p : Nat) :

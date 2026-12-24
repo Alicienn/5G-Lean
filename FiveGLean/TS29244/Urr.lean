@@ -751,7 +751,7 @@ def packetActionAtZeroQuota (features : UrrFeatures) (rule : UrrRule)
 /-- The action on a packet arriving at a URR: once its quota is exhausted, by consumption or
 by expiry of the Quota Validity Time, forwarding stops unless an exemption or a quota action
 applies. -/
-@[req "REQ-29244-5.2.2.2.1-029" "REQ-29244-7.5.2.4-056" "REQ-29244-7.5.4.4-059"]
+@[req "REQ-29244-7.5.2.4-056" "REQ-29244-7.5.4.4-059"]
 def userPlaneAction (features : UrrFeatures) (st : UrrState)
     (appId sdfFilter : Option String) : PacketDecision :=
   if st.quotaExhausted then packetActionAtZeroQuota features st.rule appId sdfFilter
@@ -922,6 +922,14 @@ def checkQuotaValidityExpiry (features : UrrFeatures) (st : UrrState) (elapsed :
         ({ st with validityElapsed := totalElapsed }, false)
     | none =>
       ({ st with validityElapsed := totalElapsed }, false)
+
+/-- The action on a packet arriving `elapsed` time units later: once the Quota validity timer
+has expired, forwarding stops or is limited, according to the operator policy of the UP
+function (exempted traffic and quota action). -/
+@[req "REQ-29244-5.2.2.2.1-029"]
+def validityExpiredAction (features : UrrFeatures) (st : UrrState) (elapsed : Nat)
+    (appId sdfFilter : Option String) : PacketDecision :=
+  userPlaneAction features (checkQuotaValidityExpiry features st elapsed).1 appId sdfFilter
 
 /-- Check Measurement Period expiry for periodic usage reports. -/
 @[req "REQ-29244-5.2.2.2.1-034" "REQ-29244-7.5.2.4-006" "REQ-29244-7.5.4.4-008"]
@@ -1508,7 +1516,7 @@ structure AdditionalReportMsg where
 PFCP Session Report Request messages, attaching `AURI` / total count and `PSDBU`. -/
 @[req "REQ-29244-5.2.2.3.1-034" "REQ-29244-5.2.2.3.1-040" "REQ-29244-5.2.2.3.1-041"]
 def splitReportsForResponse (reports : List UrrUsageReport) (responseCapacity : Nat)
-    (useAuriInResponse : Bool) (isDeletion : Bool := false) :
+    (useAuriInResponse : Bool) (isDeletion : Bool := false) (auriInExtras : Bool := true) :
     List UrrUsageReport × Option AdditionalUsageReportsInfo × List AdditionalReportMsg :=
   let inResp := reports.take responseCapacity
   let overflow := reports.drop responseCapacity
@@ -1526,9 +1534,9 @@ def splitReportsForResponse (reports : List UrrUsageReport) (responseCapacity : 
         let isLast := idx + 1 == total
         let msgInfo : AdditionalUsageReportsInfo :=
           if useAuriInResponse && idx == 0 then
-            { auri := !isLast, totalAdditionalReports := some total }
+            { auri := auriInExtras && !isLast, totalAdditionalReports := some total }
           else
-            { auri := !isLast, totalAdditionalReports := none }
+            { auri := auriInExtras && !isLast, totalAdditionalReports := none }
         { reports := [r]
           additionalInfo := msgInfo
           psdbu := isDeletion && isLast }
@@ -1986,7 +1994,7 @@ theorem report_usage_eq_measured_since_last (features : UrrFeatures) (st : UrrSt
 
 /-- `UR-SEQN` is 0 for a newly initialized URR, and every report carries the current
 value and increments it. -/
-@[req "REQ-29244-5.2.2.3.1-003"]
+@[req "REQ-29244-5.2.2.3.1-002" "REQ-29244-5.2.2.3.1-003"]
 theorem urSeqn_starts_zero_and_increments (features : UrrFeatures) (rule : UrrRule)
     (st : UrrState) (trig : UsageReportTrigger) :
     (initUrrState rule).nextSeqn = 0 ∧
@@ -2504,7 +2512,7 @@ theorem splitReports_announces (reports : List UrrUsageReport) (cap : Nat) (useA
 
 /-- The response carries the Additional Usage Reports Information exactly when reports remain
 for later messages. -/
-@[req "REQ-29244-7.5.5.1-013" "REQ-29244-7.5.7.1-008" "REQ-29244-7.5.7.1-009"]
+@[req "REQ-29244-7.5.5.1-013" "REQ-29244-7.5.7.1-008"]
 theorem splitReports_info_iff (reports : List UrrUsageReport) (cap : Nat) (useAuri del : Bool) :
     (splitReportsForResponse reports cap useAuri del).2.1.isSome =
       decide (cap < reports.length) := by
@@ -2515,15 +2523,28 @@ theorem splitReports_info_iff (reports : List UrrUsageReport) (cap : Nat) (useAu
       omega
     simp [splitReportsForResponse, he, h]
 
-/-- In the additional messages every one but the last says that more follow, and with `AURI`
-in the response the first one gives their number. -/
+/-- The Additional Usage Reports Information of the response either says that more reports
+follow (`AURI`) or gives the total number of reports sent in Session Report Requests. -/
+@[req "REQ-29244-7.5.7.1-009"]
+theorem splitReports_info_content (reports : List UrrUsageReport) (cap : Nat)
+    (useAuri del : Bool) (h : cap < reports.length) (info : AdditionalUsageReportsInfo)
+    (hi : (splitReportsForResponse reports cap useAuri del).2.1 = some info) :
+    (info.auri = true ∧ info.totalAdditionalReports = none) ∨
+      (info.auri = false ∧ info.totalAdditionalReports = some (reports.length - cap)) := by
+  rw [splitReports_announces reports cap useAuri del h] at hi
+  cases useAuri <;> simp at hi <;> subst hi <;> simp
+
+/-- In the additional messages every one but the last may say that more follow
+(`auriInExtras`), and with `AURI` in the response the first one gives their number. -/
 @[req "REQ-29244-7.5.8.1-009" "REQ-29244-7.5.8.1-011"]
-theorem splitReports_messages (reports : List UrrUsageReport) (cap : Nat) (useAuri del : Bool)
-    (h : cap < reports.length) :
-    (splitReportsForResponse reports cap useAuri del).2.2.map (·.additionalInfo.auri) =
-        (List.range (reports.length - cap)).map (fun i => !(i + 1 == reports.length - cap)) ∧
+theorem splitReports_messages (reports : List UrrUsageReport) (cap : Nat)
+    (useAuri del auriInExtras : Bool) (h : cap < reports.length) :
+    (splitReportsForResponse reports cap useAuri del auriInExtras).2.2.map
+        (·.additionalInfo.auri) =
+        (List.range (reports.length - cap)).map
+          (fun i => auriInExtras && !(i + 1 == reports.length - cap)) ∧
       (useAuri = true →
-        (splitReportsForResponse reports cap useAuri del).2.2.head?.bind
+        (splitReportsForResponse reports cap useAuri del auriInExtras).2.2.head?.bind
             (·.additionalInfo.totalAdditionalReports) = some (reports.length - cap)) := by
   have hne : (reports.drop cap).isEmpty = false := by
     rw [List.isEmpty_eq_false_iff, ne_eq, List.drop_eq_nil_iff]
@@ -2590,7 +2611,7 @@ private theorem termination_fold (features : UrrFeatures) (urrs : List UrrState)
 
 /-- The reports in the Session Deletion Response carry `TERMR`, and when they are not split
 there is one for each URR of the session. -/
-@[req "REQ-29244-8.2.41-015" "REQ-29244-7.5.7.1-006"]
+@[req "REQ-29244-7.5.7.1-006"]
 theorem termination_reports (features : UrrFeatures) (urrs : List UrrState) (cap : Nat)
     (ardr useAuri puru : Bool) :
     (∀ r ∈ (terminateSessionReports features urrs cap ardr useAuri puru).1.inlineReports,
@@ -2607,5 +2628,49 @@ theorem termination_reports (features : UrrFeatures) (urrs : List UrrState) (cap
     split at hr
     · exact List.mem_of_mem_take hr
     · exact List.mem_of_mem_take hr
+
+/-- `TERMR` marks the usage reports made because the session terminates (in the Session
+Deletion Response or Session Report Requests), or because the URR is removed or dissociated from
+its last PDR (in the Session Modification Response or a Session Report Request). -/
+@[req "REQ-29244-8.2.41-015"]
+theorem termr_reports (features : UrrFeatures) (urrs : List UrrState) (cap : Nat)
+    (ardr useAuri puru : Bool) (st st' : UrrState) (pdrId : RuleId) (rep : UrrUsageReport) :
+    (∀ r ∈ (terminateSessionReports features urrs cap ardr useAuri puru).1.inlineReports,
+        r.triggers.termr = true) ∧
+      (∀ m ∈ (terminateSessionReports features urrs cap ardr useAuri puru).2.1,
+        ∀ r ∈ m.reports, r.triggers.termr = true) ∧
+      (removeUrr features st = (some rep, st') → rep.triggers.termr = true) ∧
+      (removePdr features st pdrId = (some rep, st') → rep.triggers.termr = true) := by
+  refine ⟨(termination_reports features urrs cap ardr useAuri puru).1, ?_, ?_, ?_⟩
+  · have h := (termination_fold features urrs [] [] (by simp)).1
+    intro m hm r hr
+    cases ardr
+    · simp [terminateSessionReports] at hm
+    · simp only [terminateSessionReports, splitReportsForResponse, ↓reduceIte] at hm
+      split at hm
+      · simp at hm
+      · simp only [List.mem_map] at hm
+        obtain ⟨⟨x, i⟩, hx, rfl⟩ := hm
+        simp only [List.mem_singleton] at hr
+        subst hr
+        exact h _ (List.mem_of_mem_drop (List.fst_mem_of_mem_zipIdx hx))
+  · intro hr
+    have hg : (generateReport features st { termr := true }).1.triggers.termr = true := by
+      simp [generateReport]
+    unfold removeUrr at hr
+    generalize generateReport features st { termr := true } = g at hr hg
+    obtain ⟨a, b⟩ := g
+    dsimp only at hr hg
+    repeat' split at hr
+    all_goals simp_all
+  · intro hr
+    have hg : (generateReport features st { termr := true }).1.triggers.termr = true := by
+      simp [generateReport]
+    unfold removePdr at hr
+    generalize generateReport features st { termr := true } = g at hr hg
+    obtain ⟨a, b⟩ := g
+    dsimp only at hr hg
+    repeat' split at hr
+    all_goals simp_all
 
 end FiveGLean.TS29244.Urr

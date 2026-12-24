@@ -522,20 +522,6 @@ theorem Header.validUsage_session_unavailable_iff (h : Header) :
     h.validUsage true false = true ↔ h.seid = some 0 := by
   simp [Header.validUsage]
 
-/-- Compare two headers for receipt, ignoring the sequence number on Version
-Not Supported Response messages (clause 7.2.2.2). -/
-@[req "REQ-29244-7.2.2.2-003"]
-def Header.matchesIgnoringSeqForVns (isVersionNotSupported : Bool) (expected actual : Header) : Bool :=
-  expected.messageType == actual.messageType &&
-  expected.seid == actual.seid &&
-  expected.priority == actual.priority &&
-  expected.followOn == actual.followOn &&
-  (isVersionNotSupported || expected.sequence == actual.sequence)
-
-theorem Header.matchesIgnoringSeqForVns_any_seq (h : Header) (seq' : Nat) :
-    Header.matchesIgnoringSeqForVns true h { h with sequence := seq' } = true := by
-  simp [Header.matchesIgnoringSeqForVns]
-
 /-- Kind of error response governed by clause 7.2.2.4.2. -/
 inductive ErrorResponseKind where
   /-- Received SEID is unknown: no session context exists. -/
@@ -830,8 +816,7 @@ inductive Presence where
   deriving DecidableEq, Repr
 
 /-- Sender-side presence check for an information element. -/
-@[req "REQ-29244-7.2.3.2-002" "REQ-29244-7.2.3.2-005" "REQ-29244-7.2.3.2-009"
-  "REQ-29244-7.2.3.2-015"]
+@[req "REQ-29244-7.2.3.2-002" "REQ-29244-7.2.3.2-005" "REQ-29244-7.2.3.2-015"]
 def presenceIncluded (p : Presence) (conditionMet included : Bool) : Bool :=
   match p with
   | .mandatory => included
@@ -861,8 +846,7 @@ inductive PresenceOutcome where
 /-- Receiver-side presence check (clause 7.2.3.2). Missing mandatory IEs abort;
 missing conditional IEs abort only when the receiver has sufficient information
 to evaluate the condition; conditional-optional and optional IEs never abort. -/
-@[req "REQ-29244-7.2.3.2-003" "REQ-29244-7.2.3.2-007" "REQ-29244-7.2.3.2-011"
-  "REQ-29244-7.2.3.2-012"]
+@[req "REQ-29244-7.2.3.2-003" "REQ-29244-7.2.3.2-011" "REQ-29244-7.2.3.2-012"]
 def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet included : Bool) :
     PresenceOutcome :=
   if included then .ok
@@ -874,6 +858,19 @@ def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet 
       else .ok
     | .conditionalOptional => .ok
     | .optional => .ok
+
+/-- A sending entity that complies with the version of the specification includes a
+conditional-optional IE whose conditions are met. -/
+@[req "REQ-29244-7.2.3.2-009"]
+def conditionalOptionalIncluded (compliesWithVersion conditionMet included : Bool) : Bool :=
+  !(compliesWithVersion && conditionMet) || included
+
+/-- Only a receiver with sufficient information aborts for a missing conditional IE, and it
+does so when the IE is necessary to complete the procedure. -/
+@[req "REQ-29244-7.2.3.2-007"]
+def checkNecessaryConditional (ieType : Nat) (hasSufficientInfo necessary included : Bool) :
+    PresenceOutcome :=
+  if hasSufficientInfo && necessary && !included then .abortMissingConditional ieType else .ok
 
 theorem checkPresence_mandatory_missing (t : Nat) (s c : Bool) :
     checkPresence t .mandatory s c false = .abortMissingMandatory t := rfl
