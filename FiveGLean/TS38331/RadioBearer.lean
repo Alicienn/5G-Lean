@@ -244,13 +244,16 @@ def establishSrb (c : Ctx) (eutra : List (Fin 7)) (s : State) (m : SrbMod) : Ste
   ({ s with srbs := s.srbs ++ [m.id] },
     [.establishPdcp (.srb m.id)] ++ srbSecurity c m.id ++ assoc ++ [cfg])
 
-/-- The key change of an SRB with `reestablishPDCP`: the integrity and
+/-- The key change of an SRB, only with `reestablishPDCP`: the integrity and
 ciphering configurations of the alternative that applies apply to all later
 messages, including the completion message. -/
 @[req "REQ-38331-5.3.5.6.3-014" "REQ-38331-5.3.5.6.3-015" "REQ-38331-5.3.5.6.3-016"
   "REQ-38331-5.3.5.6.3-017"]
-def srbRekey (c : Ctx) (i : Fin 7) : List Action :=
-  [.setIntegrity (.srb i) (keyPath c) c.keyToUse, .setCiphering (.srb i) (keyPath c) c.keyToUse]
+def srbRekey (c : Ctx) (m : SrbMod) : List Action :=
+  if m.reestablishPdcp then
+    [.setIntegrity (.srb m.id) (keyPath c) c.keyToUse,
+      .setCiphering (.srb m.id) (keyPath c) c.keyToUse]
+  else []
 
 /-- Reconfiguration of an existing SRB when no DAPS bearer is configured: re-key
 and re-establish on `reestablishPDCP`, otherwise discard on `discardOnPDCP`
@@ -258,7 +261,7 @@ and re-establish on `reestablishPDCP`, otherwise discard on `discardOnPDCP`
 @[req "REQ-38331-5.3.5.6.3-018" "REQ-38331-5.3.5.6.3-019" "REQ-38331-5.3.5.6.3-020"
   "REQ-38331-5.3.5.6.3-021"]
 def reconfigureSrb (c : Ctx) (m : SrbMod) : List Action :=
-  (if m.reestablishPdcp then srbRekey c m.id ++ [.reestablishPdcp (.srb m.id)]
+  (if m.reestablishPdcp then srbRekey c m ++ [.reestablishPdcp (.srb m.id)]
    else if m.discardOnPdcp && !c.ltmKeyUpdate then [.discardSdus (.srb m.id)]
    else []) ++
   (if m.pdcpConfig then [.reconfigurePdcp (.srb m.id)] else [])
@@ -355,7 +358,8 @@ def establishDrb (c : Ctx) (prior : List Drb) (s : State) (m : DrbMod) : Step :=
     | some cfg => applySdap m.id cfg s1
     | none => (s1, [])
   (sd.1,
-    [.establishPdcp (.drb m.id)] ++ drbSecurity c m.id p.cipheringDisabled p.integrity ++ sd.2 ++
+    [.establishPdcp (.drb m.id), .configurePdcp (.drb m.id)] ++
+      drbSecurity c m.id p.cipheringDisabled p.integrity ++ sd.2 ++
       epsActions prior m c.eutraEpsBefore ++ (if m.n3c then [.associateN3c (.drb m.id)] else []))
 
 /-- The PDCP re-keying of a DAPS DRB: the target cell group entity gets the new
@@ -363,38 +367,45 @@ master key after a `masterKeyUpdate`, otherwise the security configuration of
 the source. -/
 @[req "REQ-38331-5.3.5.6.5-014" "REQ-38331-5.3.5.6.5-015" "REQ-38331-5.3.5.6.5-016"]
 def dapsSecurity (c : Ctx) (d : Drb) : List Action :=
-  if c.masterKeyUpdate then
+  if !d.daps then []
+  else if c.masterKeyUpdate then
     (if d.cipheringDisabled then [] else [.setTargetCiphering (.drb d.id)]) ++
     (if d.integrity then [.setTargetIntegrity (.drb d.id)] else [])
   else [.keepSourceSecurity (.drb d.id)]
 
-/-- Reconfiguration of a DAPS DRB; its SDAP entity is reconfigured only when
+/-- Reconfiguration of a DRB configured as DAPS bearer; its SDAP entity is reconfigured only when
 the random access to the target cell succeeds. -/
 @[req "REQ-38331-5.3.5.6.5-013" "REQ-38331-5.3.5.6.5-017"]
 def reconfigureDapsDrb (c : Ctx) (d : Drb) (m : DrbMod) : List Action :=
-  [.reconfigureTargetPdcp (.drb m.id)] ++ dapsSecurity c d ++
+  if !d.daps then []
+  else [.reconfigureTargetPdcp (.drb m.id)] ++ dapsSecurity c d ++
     (if m.sdap.isSome then [.reconfigureSdapAfterRa m.id] else [])
 
-/-- The new keys of a DRB with `reestablishPDCP`: ciphering unless disabled and
-integrity protection when configured (only for NR and EPC). -/
+/-- The new keys of a DRB, only with `reestablishPDCP`: ciphering unless
+disabled and integrity protection when configured (only for NR and EPC). -/
 @[req "REQ-38331-5.3.5.6.5-018" "REQ-38331-5.3.5.6.5-019" "REQ-38331-5.3.5.6.5-020"
   "REQ-38331-5.3.5.6.5-021"]
-def drbRekey (c : Ctx) (d : Drb) : List Action :=
-  (if d.cipheringDisabled then [] else [.setCiphering (.drb d.id) (keyPath c) c.keyToUse]) ++
-  (if d.integrity && keyPath c = .nrOrEpc then
-    [.setIntegrity (.drb d.id) (keyPath c) c.keyToUse] else [])
+def drbRekey (c : Ctx) (d : Drb) (m : DrbMod) : List Action :=
+  if m.reestablishPdcp then
+    (if d.cipheringDisabled then [] else [.setCiphering (.drb d.id) (keyPath c) c.keyToUse]) ++
+    (if d.integrity && keyPath c = .nrOrEpc then
+      [.setIntegrity (.drb d.id) (keyPath c) c.keyToUse] else [])
+  else []
 
-/-- The header compression and UDC continuation indications of `pdcp-Config`. -/
+/-- The header compression and UDC continuation indications of `pdcp-Config`,
+only with `reestablishPDCP`. -/
 @[req "REQ-38331-5.3.5.6.5-022" "REQ-38331-5.3.5.6.5-023" "REQ-38331-5.3.5.6.5-024"
   "REQ-38331-5.3.5.6.5-025"]
-def continueIndications (rb : Rb) (p : Option PdcpCfg) : List Action :=
+def continueIndications (rb : Rb) (reestablish : Bool) (p : Option PdcpCfg) : List Action :=
   match p with
   | none => []
   | some p =>
-    (if p.continueRohc then [.continueRohc rb] else []) ++
-    (if p.continueEhcDl then [.continueEhcDl rb] else []) ++
-    (if p.continueEhcUl then [.continueEhcUl rb] else []) ++
-    (if p.continueUdc then [.continueUdc rb] else [])
+    if reestablish then
+      (if p.continueRohc then [.continueRohc rb] else []) ++
+      (if p.continueEhcDl then [.continueEhcDl rb] else []) ++
+      (if p.continueEhcUl then [.continueEhcUl rb] else []) ++
+      (if p.continueUdc then [.continueUdc rb] else [])
+    else []
 
 /-- PDCP actions for a reconfigured DRB that is not a DAPS bearer:
 re-establishment (with new keys), or data recovery, then `pdcp-Config`. -/
@@ -402,7 +413,8 @@ re-establishment (with new keys), or data recovery, then `pdcp-Config`. -/
   "REQ-38331-5.3.5.6.5-030"]
 def reconfigureDrbPdcp (c : Ctx) (d : Drb) (m : DrbMod) : List Action :=
   (if m.reestablishPdcp then
-    drbRekey c d ++ continueIndications (.drb m.id) m.pdcp ++ [.reestablishPdcp (.drb m.id)]
+    drbRekey c d m ++ continueIndications (.drb m.id) m.reestablishPdcp m.pdcp ++
+      [.reestablishPdcp (.drb m.id)]
    else if m.recoverPdcp then [.recoverData (.drb m.id)] else []) ++
   (if m.pdcp.isSome then [.reconfigurePdcp (.drb m.id)] else []) ++
   (if m.n3c then [.associateN3c (.drb m.id)] else [])
@@ -433,22 +445,36 @@ def releaseMrbs (ids : List Nat) (s : State) : Step :=
   ({ s with mrbs := s.mrbs.filter (fun m => m.id ∉ ids) },
     (s.mrbs.filter (fun m => m.id ∈ ids)).map (fun m => .releasePdcp (.mrb m.id)))
 
+/-- The `mrb-Identity` of an existing multicast MRB after `mrb-IdentityNew`. -/
+@[req "REQ-38331-5.3.5.6.7-002"]
+def updateMrbIdentity (s : State) (m : MrbMod) : State :=
+  { s with mrbs := s.mrbs.map (fun b =>
+      if b.id = m.id then { b with id := m.newId.getD m.id } else b) }
+
+/-- With `reestablishPDCP`: the ROHC and downlink EHC continuation indications
+of `pdcp-Config`, then the re-establishment of the PDCP entity. -/
+@[req "REQ-38331-5.3.5.6.7-003" "REQ-38331-5.3.5.6.7-004" "REQ-38331-5.3.5.6.7-005"]
+def mrbReestablish (id : Nat) (m : MrbMod) : List Action :=
+  if m.reestablishPdcp then
+    (match m.pdcp with
+     | some p =>
+       (if p.continueRohc then [.continueRohc (.mrb id)] else []) ++
+       (if p.continueEhcDl then [.continueEhcDl (.mrb id)] else [])
+     | none => []) ++ [.reestablishPdcp (.mrb id)]
+  else []
+
+/-- Data recovery when there is no re-establishment, then the reconfiguration
+with a received `pdcp-Config`. -/
+@[req "REQ-38331-5.3.5.6.7-006" "REQ-38331-5.3.5.6.7-007"]
+def mrbRecoverAndConfigure (id : Nat) (m : MrbMod) : List Action :=
+  (if !m.reestablishPdcp && m.recoverPdcp then [.recoverData (.mrb id)] else []) ++
+  (if m.pdcp.isSome then [.reconfigurePdcp (.mrb id)] else [])
+
 /-- Reconfiguration of an existing multicast MRB, after a possible change of
 `mrb-Identity`. -/
-@[req "REQ-38331-5.3.5.6.7-002" "REQ-38331-5.3.5.6.7-003" "REQ-38331-5.3.5.6.7-004"
-  "REQ-38331-5.3.5.6.7-005"]
 def reconfigureMrb (s : State) (m : MrbMod) : Step :=
   let id := m.newId.getD m.id
-  let s' : State :=
-    { s with mrbs := s.mrbs.map (fun b => if b.id = m.id then { b with id := id } else b) }
-  let acts : List Action :=
-    (if m.reestablishPdcp then
-      (continueIndications (.mrb id) m.pdcp).filter
-        (fun a => a = .continueRohc (.mrb id) || a = .continueEhcDl (.mrb id)) ++
-        [.reestablishPdcp (.mrb id)]
-     else if m.recoverPdcp then [.recoverData (.mrb id)] else []) ++
-    (if m.pdcp.isSome then [.reconfigurePdcp (.mrb id)] else [])
-  (s', acts)
+  (updateMrbIdentity s m, mrbReestablish id m ++ mrbRecoverAndConfigure id m)
 
 /-- Multicast MRB establishment, with the SDAP entity of its MBS session. -/
 @[req "REQ-38331-5.3.5.6.7-008" "REQ-38331-5.3.5.6.7-009" "REQ-38331-5.3.5.6.7-010"
@@ -457,12 +483,11 @@ def establishMrb (s : State) (m : MrbMod) : Step :=
   let fresh := m.session ∉ s.mbsSdap
   ({ s with mrbs := s.mrbs ++ [⟨m.id, m.session⟩],
             mbsSdap := if fresh then s.mbsSdap ++ [m.session] else s.mbsSdap },
-    [.establishPdcp (.mrb m.id), .associateMbsSession (.mrb m.id) m.session] ++
+    [.establishPdcp (.mrb m.id), .configurePdcp (.mrb m.id),
+      .associateMbsSession (.mrb m.id) m.session] ++
       (if fresh then [.establishMbsSdap m.session, .mbsUserPlaneEstablished m.session] else []))
 
-/-- One entry of `mrb-ToAddModList`, in list order. -/
-@[req "REQ-38331-5.3.5.6.7-001" "REQ-38331-5.3.5.6.7-006" "REQ-38331-5.3.5.6.7-007"
-  "REQ-38331-5.3.5.6.1-007"]
+/-- One entry of `mrb-ToAddModList`. -/
 def addModMrb (s : State) (m : MrbMod) : Step :=
   if s.mrbs.any (fun b => b.id = m.id) then reconfigureMrb s m else establishMrb s m
 
@@ -471,6 +496,10 @@ def addModMrb (s : State) (m : MrbMod) : Step :=
 /-- Fold a list of configuration entries, concatenating the instructions. -/
 def foldSteps {α} (f : State → α → Step) (l : List α) (s : Step) : Step :=
   l.foldl (fun st a => let r := f st.1 a; (r.1, st.2 ++ r.2)) s
+
+/-- The entries of `mrb-ToAddModList`, each in the order of the list. -/
+@[req "REQ-38331-5.3.5.6.7-001" "REQ-38331-5.3.5.6.1-007"]
+def addModMrbs (l : List MrbMod) (s : Step) : Step := foldSteps addModMrb l s
 
 /-- Release the SDAP entities that are left without any DRB or multicast MRB,
 and indicate the release of their user plane resources. -/
@@ -495,7 +524,7 @@ def apply (c : Ctx) (eutra : List (Fin 7)) (cfg : Config) (s : State) : Step :=
   let r4 := foldSteps (addModDrb c s.drbs) cfg.drbAddMod r3
   let m := releaseMrbs cfg.mrbRelease r4.1
   let r5 : Step := (m.1, r4.2 ++ m.2)
-  let r6 := foldSteps addModMrb cfg.mrbAddMod r5
+  let r6 := addModMrbs cfg.mrbAddMod r5
   let o := releaseOrphanSdap r6.1
   (o.1, r6.2 ++ o.2)
 
@@ -521,10 +550,10 @@ neither at establishment nor on PDCP re-establishment. -/
 theorem no_ciphering_when_disabled (c : Ctx) (d : Drb) (i : Fin 32) (b : Bool)
     (h : d.cipheringDisabled = true) :
     (∀ p k, Action.setCiphering (.drb i) p k ∉ drbSecurity c i true b) ∧
-    (∀ p k, Action.setCiphering (.drb d.id) p k ∉ drbRekey c d) := by
+    (∀ (m : DrbMod) p k, Action.setCiphering (.drb d.id) p k ∉ drbRekey c d m) := by
   constructor
   · intro p k; unfold drbSecurity; cases b <;> simp
-  · intro p k; unfold drbRekey; simp [h]
+  · intro m p k; unfold drbRekey; cases m.reestablishPdcp <;> simp [h]
 
 /-- Data recovery and PDCP re-establishment are never both ordered for a DRB. -/
 theorem recover_excludes_reestablish (c : Ctx) (d : Drb) (m : DrbMod)
@@ -640,9 +669,9 @@ theorem apply_flows_unique (c : Ctx) (eutra : List (Fin 7)) (cfg : Config) (s : 
     · rfl
   have hmrb : ∀ (s : State) (m : MrbMod), (addModMrb s m).1.drbs = s.drbs := by
     intro s m
-    unfold addModMrb reconfigureMrb establishMrb
+    unfold addModMrb reconfigureMrb updateMrbIdentity establishMrb
     split <;> rfl
-  simp only [apply, releaseOrphanSdap, releaseMrbs]
+  simp only [apply, addModMrbs, releaseOrphanSdap, releaseMrbs]
   refine foldSteps_preserves (fun t => FlowsUnique t.drbs) _
     (fun t m ht => by rw [hmrb]; exact ht) _ _ ?_
   refine foldSteps_preserves (fun t => FlowsUnique t.drbs) _

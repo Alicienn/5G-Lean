@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.CiotLtm
+import FiveGLean.TS38323.Security
 import FiveGLean.Crypto.KdfEps
 
 /-!
@@ -345,8 +346,14 @@ def amfAcceptContextWithoutSmc {α : Type} (needed skips : Bool)
 
 /-- The UE activates the mapped context to verify the SMC, and derives K_gNB from
 the new K_AMF on a later AS SMC. -/
-@[req "REQ-33501-8.2-024"]
 def ueKgnbFrom (kamf : Octets) (count : UInt32) : Octets := kgnb kamf count .threeGpp
+
+/-- When the UE receives an AS SMC, it derives the initial K_gNB from the new K_AMF as the AMF
+does, with the uplink NAS COUNT of the NAS Security Mode Complete. -/
+@[req "REQ-33501-8.2-024"]
+def ueKgnbOnAsSmc (asSmcReceived : Bool) (newKamf : Octets) (smcCompleteUplinkCount : UInt32) :
+    Option Octets :=
+  if asSmcReceived then some (ueKgnbFrom newKamf smcCompleteUplinkCount) else none
 
 /-! ## Handover from 5GS to EPS (clause 8.3) -/
 
@@ -424,12 +431,34 @@ structure HoCommandToEps where
 /-- The MME returns the target-to-source container of the eNB in the Forward Relocation
 Response; the source AMF puts it with the 8 LSB of the downlink COUNT it used into the
 Handover Command to the source node. -/
-@[req "REQ-33501-8.3.2-009" "REQ-33501-8.3.2-010"]
+@[req "REQ-33501-8.3.2-010"]
 def amfHandoverCommandToEps (targetContainer : Octets) (downlinkUsed : Nat) : HoCommandToEps :=
   { targetContainer, countLsb := downlinkUsed % 256 }
 
-/-- The source gNB/ng-eNB passes both on to the UE. -/
+/-- The Forward Relocation Response of the target MME to the source AMF. -/
+structure ForwardRelocationResponse where
+  targetContainer : Octets
+  deriving DecidableEq, Repr
+
+/-- The target MME puts the target to source transparent container received from the target
+eNB into the Forward Relocation Response. -/
+@[req "REQ-33501-8.3.2-009"]
+def mmeForwardRelocationResponse (containerFromTargetEnb : Octets) : ForwardRelocationResponse :=
+  ⟨containerFromTargetEnb⟩
+
+/-- The Handover Command that the source gNB/ng-eNB sends to the UE. -/
+structure HoCommandToUe where
+  targetContainer : Octets
+  countLsb : Nat
+  deriving DecidableEq, Repr
+
+/-- The source gNB/ng-eNB puts the container and the 8 LSB of the downlink COUNT received from
+the AMF into the Handover Command to the UE. -/
 @[req "REQ-33501-8.3.2-011"]
+def gnbHandoverCommandToUe (fromAmf : HoCommandToEps) : HoCommandToUe :=
+  ⟨fromAmf.targetContainer, fromAmf.countLsb⟩
+
+/-- The source gNB/ng-eNB passes both on to the UE. -/
 theorem ue_receives_container_and_count (container : Octets) (downlink : Nat) :
     (amfHandoverCommandToEps container downlink).targetContainer = container ∧
       (amfHandoverCommandToEps container downlink).countLsb = downlink % 256 :=
@@ -491,7 +520,6 @@ def ueHandoverToEps (kamf : Octets) (ksi : Nat) (c : Counts) (stored lsb : Nat)
 
 /-- The UE derives the EPS NAS keys as the MME did, with the EPS algorithms stored in the
 ME. -/
-@[req "REQ-33501-8.3.2-016"]
 theorem ue_nas_keys_as_mme (kamf : Octets) (k : Nat) (c : Counts) (s l : Nat) (a : Nat × Nat)
     (x : ForwardedEps × Counts) (h : ueHandoverToEps kamf k c s l a = some x) :
     epsNasKeys x.1.kasme a = mmeNasKeys x.1 := by
@@ -536,9 +564,28 @@ def ueEpsAsKeys (f : ForwardedEps) (pci earfcn : Nat) (asAlgs : Nat × Nat) : Ep
     kRrcInt := Crypto.KdfEps.epsAlgKey k .rrcInt (UInt8.ofNat asAlgs.2) 128
     kUpEnc := Crypto.KdfEps.epsAlgKey k .upEnc (UInt8.ofNat asAlgs.1) 128 }
 
+/-- The UE derives the EPS NAS keys from K'_ASME as the MME does, with the EPS NAS algorithms
+stored in the ME that the AMF provisioned in an earlier NAS SMC. -/
+@[req "REQ-33501-8.3.2-016"]
+def ueEpsNasKeys (f : ForwardedEps) (storedEpsAlgs : Nat × Nat) : Octets × Octets :=
+  epsNasKeys f.kasme storedEpsAlgs
+
+/-- The keys the UE uses from the reception of the Handover Command on. -/
+structure UeEpsKeysInUse where
+  nas : Octets × Octets
+  accessStratum : EpsAsKeys
+  deriving DecidableEq, Repr
+
+/-- The UE immediately takes the mapped EPS context into use, for NAS and for AS
+communication. -/
+@[req "REQ-33501-8.3.2-020"]
+def ueTakeMappedEpsIntoUse (f : ForwardedEps) (storedEpsAlgs : Nat × Nat) (pci earfcn : Nat)
+    (asAlgs : Nat × Nat) : UeEpsKeysInUse :=
+  ⟨ueEpsNasKeys f storedEpsAlgs, ueEpsAsKeys f pci earfcn asAlgs⟩
+
 /-- The Handover Complete message is sent at once under the new mapped EPS context, ciphered
 and integrity protected with its RRC keys. -/
-@[req "REQ-33501-8.3.2-020" "REQ-33501-8.3.2-021"]
+@[req "REQ-33501-8.3.2-021"]
 def ueHandoverCompleteToEps (keys : EpsAsKeys) : MessageProtection × Octets × Octets :=
   ({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
 
@@ -551,13 +598,28 @@ def afterHandoverComplete {α : Type} (u : UeContexts α) : UeContexts α := u.b
 def selectByPriority (configured supported : List Nat) : Option Nat :=
   configured.find? (supported.contains ·)
 
-/-- The target AMF selects the 5G NAS algorithms from the received 5G capabilities, or from
-a default set when the MME sends none, and keeps the set it used. -/
+/-- The 5G ciphering and integrity algorithms a UE supports, or an AMF prefers in order. -/
+structure Algs5g where
+  ciphering : List Nat
+  integrity : List Nat
+  deriving DecidableEq, Repr
+
+/-- The set assumed when the source MME sends no 5G security capabilities: NEA0, 128-NEA1 and
+128-NEA2 for ciphering, 128-NIA1 and 128-NIA2 for integrity. -/
+def defaultAlgs5g : Algs5g := ⟨[0, 1, 2], [1, 2]⟩
+
+/-- The target AMF takes the received UE 5G security capabilities, else the default set, which
+it then stores as the UE 5G security capabilities of the mapped context, and selects the
+ciphering and the integrity algorithm of highest priority in its configured lists. -/
 @[req "REQ-33501-8.4.2-004" "REQ-33501-8.4.2-005"]
-def amfSelectNas (configured : List Nat) (received : Option (List Nat)) (default : List Nat) :
-    Option Nat × List Nat :=
-  let capabilities := received.getD default
-  (selectByPriority configured capabilities, capabilities)
+def amfSelectNas (configured : Algs5g) (received : Option Algs5g) :
+    Option Nat × Option Nat × Algs5g :=
+  let capabilities := received.getD defaultAlgs5g
+  (selectByPriority configured.ciphering capabilities.ciphering,
+    selectByPriority configured.integrity capabilities.integrity, capabilities)
+
+#guard amfSelectNas ⟨[2, 1, 0], [2, 1]⟩ none == (some 2, some 2, defaultAlgs5g)
+#guard (amfSelectNas ⟨[3], [1]⟩ (some ⟨[0], [2]⟩)).1 == none
 
 /-- The {NH, NCC} pair of the EPS context the MME sends. -/
 structure EpsNhPair where
@@ -693,12 +755,16 @@ def ueKeysFromEps (kasme : Octets) (nh pci arfcn : Octets) (mmeAlgs nas : Nat ×
     kNasEnc := algKey k .nasEnc (UInt8.ofNat nas.1) 128
     kNasInt := algKey k .nasInt (UInt8.ofNat nas.2) 128 }
 
-/-- The Handover Complete message of the UE is ciphered and integrity protected with the AS
-keys of the new 5G context. -/
+/-- The Handover Complete message of the UE is an RRC message that PDCP ciphers and integrity
+protects with the AS keys and algorithms of the current 5G security context; it is not sent
+without them. -/
 @[req "REQ-33501-8.4.2-025"]
-def ueHandoverCompleteFromEps (kRrcInt kRrcEnc : Octets) :
-    MessageProtection × Octets × Octets :=
-  ({ integrity := true, ciphered := true }, kRrcInt, kRrcEnc)
+def ueHandoverCompleteFromEps (cfg : FiveGLean.TS38323.PdcpConfig)
+    (currentAs : FiveGLean.TS38323.SecurityConfig) (count : Nat) (message : List UInt8) :
+    Option FiveGLean.TS38323.Protected :=
+  if currentAs.active && cfg.kind.cipheringApplicable && cfg.macIPresent && cfg.integrityOn then
+    some (FiveGLean.TS38323.protect cfg currentAs .uplink count 0 0 message)
+  else none
 
 theorem eps_to_5gs_kgnb_agree (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
     (epsAlgs nas : Nat × Nat) (m : Octets → Nat → NasContainer → Octets)
@@ -781,14 +847,21 @@ structure PostHandoverContextRequest where
   ueValidated : Bool
   deriving DecidableEq, Repr
 
+/-- The target AMF validates the integrity of the Registration Request with the NAS integrity
+key of the mapped security context. -/
+@[req "REQ-33501-8.4.2-028"]
+def targetAmfValidatesRegistration (mapped : TargetAmfState) (nia : Octets → Octets → Octets)
+    (message mac : Octets) : Bool :=
+  nia mapped.kNasInt message == mac
+
 /-- The target AMF asks the old AMF only after it verified the Registration Request with the
 mapped context, naming the additional GUTI and saying that the UE is validated. -/
+@[req "REQ-33501-8.4.2-029"]
 def targetContextRequest (macOk : Bool) (reg : PostHandoverRegistration) :
     Option PostHandoverContextRequest :=
   if macOk then reg.additionalGuti.map fun g => { additionalGuti := g, ueValidated := true }
   else none
 
-@[req "REQ-33501-8.4.2-028" "REQ-33501-8.4.2-029"]
 theorem context_request_after_validation (reg : PostHandoverRegistration)
     (r : PostHandoverContextRequest) (macOk : Bool)
     (h : targetContextRequest macOk reg = some r) :
@@ -810,6 +883,9 @@ theorem validated_ue_context_transferred {α : Type} (contexts : List (Nat × α
     oldAmfOnContextRequest contexts false ⟨g, true⟩ = contexts.lookup g :=
   rfl
 
+/-- What the AMF does with the native context after the handover: without one, it runs a
+primary authentication when the local operator policy asks for it. -/
+@[req "REQ-33501-8.4.2-033"]
 def amfPostHandover {α : Type} (validated : Bool) (native : Option α) (activate policyAuth : Bool) :
     PostHandover α :=
   match validated, native with
@@ -824,15 +900,30 @@ def postHandoverSteps {α : Type} : PostHandover α → Bool × Bool
   | .authenticate => (false, true)
 
 /-- Activating the native context takes a NAS SMC, and the new mapped context is deleted. -/
-@[req "REQ-33501-8.4.2-031" "REQ-33501-8.4.2-032"]
 theorem activating_native_runs_smc_and_drops_mapped {α : Type} (c : α) (p : Bool) :
     amfPostHandover true (some c) true p = .activateNative c ∧
       postHandoverSteps (amfPostHandover true (some c) true p) = (true, false) :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-33501-8.4.2-033"]
 theorem no_native_authenticates {α : Type} (a : Bool) :
     amfPostHandover (α := α) true none a true = .authenticate := rfl
+
+/-- The NAS procedure the AMF starts after the handover. -/
+inductive AmfNasProcedure (α : Type) where
+  | securityModeCommand (context : α)
+
+/-- When the AMF decides to activate the native security context, it does so with a NAS
+security mode command. -/
+@[req "REQ-33501-8.4.2-031"]
+def amfActivateNative {α : Type} (decidesToActivate : Bool) (native : α) :
+    Option (AmfNasProcedure α) :=
+  if decidesToActivate then some (.securityModeCommand native) else none
+
+/-- The new mapped 5G context the AMF keeps after the handover: deleted when the handover is
+not completed successfully. -/
+@[req "REQ-33501-8.4.2-032"]
+def amfMappedAfterHandover {α : Type} (completedSuccessfully : Bool) (newMapped : α) : Option α :=
+  if completedSuccessfully then some newMapped else none
 
 /-! ## Idle mode move to EPS (clause 8.5) -/
 
@@ -929,7 +1020,6 @@ def mmeAlgorithmChange (configured ueCapabilities : List Nat) (current : Nat) : 
   | some a => if a = current then none else some a
   | none => none
 
-@[req "REQ-33501-8.5.2-011"]
 theorem mme_smc_selects_by_priority (configured caps : List Nat) (current a : Nat)
     (h : mmeAlgorithmChange configured caps current = some a) :
     selectByPriority configured caps = some a ∧ a ≠ current := by
@@ -940,6 +1030,18 @@ theorem mme_smc_selects_by_priority (configured caps : List Nat) (current a : Na
     · cases h
       exact ⟨by assumption, by assumption⟩
   · cases h
+
+/-- The NAS security mode command with which the MME moves the UE to another algorithm. -/
+structure EpsNasSmc where
+  algorithm : Nat
+  deriving DecidableEq, Repr
+
+/-- When the algorithm in use is not the one of highest priority of the MME's list that the UE
+supports, the MME selects that one and initiates a NAS SMC with it. -/
+@[req "REQ-33501-8.5.2-011"]
+def mmeNasSmcAfterTau (configured ueCapabilities : List Nat) (current : Nat) :
+    Option EpsNasSmc :=
+  (mmeAlgorithmChange configured ueCapabilities current).map EpsNasSmc.mk
 
 @[req "REQ-33501-8.5.2-012"]
 theorem no_smc_without_change (configured caps : List Nat) (current : Nat)

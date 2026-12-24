@@ -68,10 +68,9 @@ theorem cellGroup_unique (c : CellGroup.Ctx) (ie : CellGroupIe) (g : CellGroup.G
       ∀ x, CellGroup.LcidsUnique x → CellGroup.LcidsUnique (f x).1 :=
     fun f hf x hx => same_bearers (hf x) hx
   unfold cellGroup
-  dsimp only
-  have h0 : CellGroup.LcidsUnique (match ie.sync with
-      | some m => CellGroup.reconfigWithSync c m g
-      | none => (g, [])).1 := by
+  extract_lets s0 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11
+  have h0 : CellGroup.LcidsUnique s0.1 := by
+    unfold s0
     split
     · refine same_bearers ?_ h
       unfold CellGroup.reconfigWithSync CellGroup.syncDeactivate
@@ -80,79 +79,47 @@ theorem cellGroup_unique (c : CellGroup.Ctx) (ie : CellGroupIe) (g : CellGroup.G
       · simp only
         split <;> rfl
     · exact h
-  have h2 := foldGroup_unique (CellGroup.addModRlc c)
-    (fun x a hx => CellGroup.addModRlc_unique c x a hx) ie.rlcAddMod _
-    (andThen_unique _ (CellGroup.releaseRlcBearers ie.rlcRelease)
-      (fun x hx => CellGroup.releaseRlcBearers_unique _ x hx) h0)
-  have h3 : CellGroup.LcidsUnique (match ie.mac with
-      | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-          (andThen (match ie.sync with
-            | some m => CellGroup.reconfigWithSync c m g
-            | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.macCellGroup c m)
-      | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-          (andThen (match ie.sync with
-            | some m => CellGroup.reconfigWithSync c m g
-            | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease))).1 := by
+  have h1 : CellGroup.LcidsUnique s1.1 := andThen_unique _ (CellGroup.releaseRlcBearers ie.rlcRelease)
+    (fun x hx => CellGroup.releaseRlcBearers_unique _ x hx) h0
+  have h2 : CellGroup.LcidsUnique s2.1 := foldGroup_unique (CellGroup.addModRlc c)
+    (fun x a hx => CellGroup.addModRlc_unique c x a hx) ie.rlcAddMod _ h1
+  have h3 : CellGroup.LcidsUnique s3.1 := by
+    unfold s3
     split
     · exact andThen_unique _ _ (keep _ (fun _ => rfl)) h2
     · exact h2
-  have h4 := andThen_unique _ (CellGroup.releaseSCells ie.sCellRelease) (keep _ (fun _ => rfl)) h3
-  have h5 : CellGroup.LcidsUnique (match ie.spCell with
-      | some sp => ((andThen (match ie.mac with
-          | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-              (CellGroup.macCellGroup c m)
-          | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.releaseSCells ie.sCellRelease)).1, (andThen (match ie.mac with
-          | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-              (CellGroup.macCellGroup c m)
-          | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.releaseSCells ie.sCellRelease)).2 ++ CellGroup.spCell c sp)
-      | none => andThen (match ie.mac with
-          | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-              (CellGroup.macCellGroup c m)
-          | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.releaseSCells ie.sCellRelease)).1 := by
+  have h4 : CellGroup.LcidsUnique s4.1 :=
+    andThen_unique _ (CellGroup.releaseSCells ie.sCellRelease) (keep _ (fun _ => rfl)) h3
+  have h5 : CellGroup.LcidsUnique s5.1 := by
+    unfold s5
     split <;> exact h4
-  have h6 := foldGroup_unique (CellGroup.addModSCell ie.sync.isSome)
+  have h6 : CellGroup.LcidsUnique s6.1 := foldGroup_unique
+    (CellGroup.addModSCell (ie.sync.isSome || ie.resumeOrScgActivation))
     (fun x a hx => by
       unfold CellGroup.addModSCell
       split
       · exact same_bearers rfl hx
       · exact same_bearers rfl hx) ie.sCellAddMod _ h5
-  have h7 := andThen_unique _ (CellGroup.releaseBhChannels ie.bhRelease) (keep _ (fun _ => rfl)) h6
-  have h8 := foldGroup_unique (fun x (e : Nat × Bool) => CellGroup.modifyBhChannel x e.1 e.2)
+  have h7 : CellGroup.LcidsUnique s7.1 :=
+    andThen_unique _ (CellGroup.releaseBhChannels ie.bhRelease) (keep _ (fun _ => rfl)) h6
+  have h8 : CellGroup.LcidsUnique s8.1 := foldGroup_unique
+    (fun x (e : Nat × Bool) => CellGroup.modifyBhChannel x e.1 e.2)
     (fun x a hx => by
       unfold CellGroup.modifyBhChannel
       split
       · exact hx
       · exact same_bearers rfl hx) ie.bhAddMod _ h7
-  have h9 := andThen_unique _ (CellGroup.releaseRelayChannels ie.relayRelease)
-    (keep _ (fun _ => rfl)) h8
-  have h10 := foldGroup_unique (fun x (e : Nat × Bool) => CellGroup.modifyRelayChannel x e.1 e.2)
+  have h9 : CellGroup.LcidsUnique s9.1 :=
+    andThen_unique _ (CellGroup.releaseRelayChannels ie.relayRelease) (keep _ (fun _ => rfl)) h8
+  have h10 : CellGroup.LcidsUnique s10.1 := foldGroup_unique
+    (fun x (e : Nat × Bool) => CellGroup.modifyRelayChannel x e.1 e.2)
     (fun x a hx => by
       unfold CellGroup.modifyRelayChannel
       split
       · exact hx
       · exact same_bearers rfl hx) ie.relayAddMod _ h9
+  show CellGroup.LcidsUnique s11.1
+  unfold s11
   split
   · refine andThen_unique _ _ (fun x hx => ?_) h10
     unfold CellGroup.ncrConfig
@@ -271,42 +238,6 @@ private theorem addresses_consistent (l : List Bap.Address) (ids : List Nat) (s 
     | cons a l ih => exact fun s hs => ih _ (step s a hs)
   exact this l _ (by unfold Bap.releaseAddresses; exact h)
 
-theorem preserves_fullConfiguration : Preserves fullConfiguration := by
-  intro d h
-  exact
-    { mcg := by simp [fullConfiguration, CellGroup.LcidsUnique]
-      scg := by simp [fullConfiguration, CellGroup.LcidsUnique]
-      flows := h.flows
-      meas := MeasCfg.wf_empty
-      scgMeas := MeasCfg.wf_empty
-      cond := by simp [fullConfiguration, Conditional.IdsUnique]
-      scgCond := by simp [fullConfiguration, Conditional.IdsUnique]
-      bap := by simp [fullConfiguration, Bap.Consistent] }
-
-theorem preserves_preamble (m : Message) : Preserves (preamble m) := by
-  refine .seq (fun d h => ?_) (.seq ?_ (.seq (fun d h => ?_) (fun d h => ?_)))
-  · unfold conditionalCleanup
-    split
-    · exact { h with cond := keepSubsequent_unique _ h.cond,
-                     scgCond := keepSubsequent_unique _ h.scgCond }
-    · exact h
-  · refine .ite (.seq (fun d h => ?_) (fun d h => h)) preserves_id
-    refine { h with mcg := ?_ }
-    have hm := h.mcg
-    unfold CellGroup.LcidsUnique at *
-    simp only [dapsReleaseBearers, List.map_map]
-    exact hm
-  · unfold stopT348
-    split
-    · exact { h with }
-    · exact h
-  · unfold sourceOrFullConfiguration
-    split
-    · exact h
-    · split
-      · exact preserves_fullConfiguration d h
-      · exact h
-
 theorem preserves_radioBearers (c : Ctx) (mk : Bool) (cfg : Rbc.Config) :
     Preserves (radioBearers c mk cfg) := fun _ h =>
   { h with flows := Rbc.apply_flows_unique _ _ cfg _ h.flows }
@@ -318,6 +249,54 @@ theorem preserves_masterCellGroup (c : Ctx) (ie : CellGroupIe) :
 theorem preserves_secondaryCellGroup (c : Ctx) (ie : CellGroupIe) :
     Preserves (secondaryCellGroup c ie) := fun _ h =>
   { h with scg := cellGroup_unique _ ie _ h.scg }
+
+theorem preserves_fullConfiguration (c : Ctx) (m : Message) :
+    Preserves (fullConfiguration c m) := by
+  intro d h
+  refine
+    { mcg := by simp [fullConfiguration, CellGroup.LcidsUnique]
+      scg := by simp [fullConfiguration, CellGroup.LcidsUnique]
+      flows := ?_
+      meas := MeasCfg.wf_empty
+      scgMeas := MeasCfg.wf_empty
+      cond := by simp [fullConfiguration, Conditional.IdsUnique]
+      scgCond := by simp [fullConfiguration, Conditional.IdsUnique]
+      bap := by simp [fullConfiguration, Bap.Consistent] }
+  intro x hx
+  have none : ∀ y ∈ d.bearers.drbs, y.id ∈ d.bearers.drbs.map (·.id) :=
+    fun y hy => List.mem_map_of_mem hy
+  simp only [fullConfiguration, Rbc.releaseMrbs, Rbc.releaseDrbs, List.mem_filter,
+    decide_eq_true_eq] at hx
+  exact absurd (none x hx.1) hx.2
+
+theorem preserves_preamble (c : Ctx) (m : Message) : Preserves (preamble c m) := by
+  refine .seq (fun d h => ?_) (.seq (fun d h => ?_) (.seq (fun d h => ?_)
+    (.seq (fun d h => ?_) (fun d h => ?_))))
+  · unfold conditionalCleanup
+    split
+    · exact { h with cond := keepSubsequent_unique _ h.cond,
+                     scgCond := keepSubsequent_unique _ h.scgCond }
+    · exact h
+  · unfold dapsBearersOnSourceRelease
+    split
+    · refine { h with mcg := ?_ }
+      have hm := h.mcg
+      unfold CellGroup.LcidsUnique at *
+      simp only [dapsReleaseBearers, List.map_map]
+      exact hm
+    · exact h
+  · unfold dapsSourceOnSourceRelease
+    split <;> exact h
+  · unfold stopT348
+    split
+    · exact { h with }
+    · exact h
+  · unfold sourceOrFullConfiguration
+    split
+    · exact h
+    · split
+      · exact preserves_fullConfiguration c m d h
+      · exact h
 
 theorem preserves_mrdcRelease (c : Ctx) : Preserves (mrdcRelease c) := by
   intro d h
@@ -355,30 +334,17 @@ def Message.MeasConsistent (c : Ctx) (m : Message) : Prop :=
   (∀ r scg ie, m.mrdc = some (.setupNr r scg) → scg.measConfig = some ie →
     ∀ s : MeasCfg.VarMeas, s.Wf → ie.Refers c s)
 
-theorem preserves_nrScg (c : Ctx) (ie : NrScgIe)
-    (hm : ∀ mc, ie.measConfig = some mc → ∀ s : MeasCfg.VarMeas, s.Wf → mc.Refers c s) :
-    Preserves (nrScg c ie) :=
-  .seq (.opt fun _ _ => preserves_secondaryCellGroup c _)
-    (.seq (.opt fun _ _ => preserves_radioBearers c _ _)
-      (.opt fun mc e _ h => { h with scgMeas := measLists_wf c mc _ h.scgMeas (hm mc e _ h.scgMeas) }))
-
-theorem preserves_secondary (c : Ctx) (x : MrdcIe)
-    (hm : ∀ r scg mc, x = .setupNr r scg → scg.measConfig = some mc →
-      ∀ s : MeasCfg.VarMeas, s.Wf → mc.Refers c s) : Preserves (secondary c x) := by
-  cases x with
-  | release => exact preserves_mrdcRelease c
-  | setupNr r scg =>
-    exact .seq (.ite (preserves_mrdcRelease c) preserves_id)
-      (preserves_nrScg c scg (fun mc e => hm r scg mc rfl e))
-  | setupEutra r x =>
-    exact .seq (.ite (preserves_mrdcRelease c) preserves_id) (fun _ h => h)
-
 theorem preserves_bearersAndMeasurements (c : Ctx) (m : Message)
     (hm : m.MeasConsistent c) : Preserves (bearersAndMeasurements c m) :=
   .seq (.opt fun _ _ => preserves_radioBearers c _ _)
     (.seq (.opt fun _ _ => preserves_radioBearers c _ _)
       (.opt fun mc e _ h =>
         { h with meas := measLists_wf c mc _ h.meas (hm.1 mc e _ h.meas) }))
+
+theorem preserves_ltmConfigureScg (ie : LtmIe) : Preserves (ltmConfigureScg ie) :=
+  fun _ h => { h with }
+
+theorem preserves_ltmReleaseScg : Preserves ltmReleaseScg := fun _ h => { h with }
 
 theorem preserves_ltmConfigure (ie : LtmIe) : Preserves (ltmConfigure ie) :=
   fun _ h => { h with }
@@ -397,11 +363,15 @@ theorem preserves_afterKeys (c : Ctx) (m : Message) (hm : m.MeasConsistent c) :
     | setup cfg => exact { h with bap := Bap.setup_consistent _ _ _ }
     | release => exact { h with bap := Bap.release_consistent _ _ h.bap }
   refine .seq (.opt fun ie _ d h => { h with bap := addresses_consistent _ _ _ h.bap }) ?_
-  refine .seq (.opt fun ie _ d h =>
-    { h with cond := addMods_unique _ _ (Conditional.remove_unique _ _ h.cond) }) ?_
+  refine .seq (.opt fun ie _ d h => { h with cond := ?_ }) ?_
+  · have base := addMods_unique ie.addMod _ (Conditional.remove_unique ie.remove _ h.cond)
+    unfold Conditional.IdsUnique at base ⊢
+    cases e : ie.referenceConfig <;>
+      simpa [conditional, e, Conditional.referenceConfig, Conditional.skCounterLists] using base
   refine .seq (fun d h => { h with }) ?_
   refine .seq (.seq (.opt fun _ _ d h => { h with })
-    (.seq (.opt fun _ _ d h => { h with }) (.opt fun _ _ d h => { h with }))) ?_
+    (.seq (.opt fun _ _ d h => { h with })
+      (.seq (.opt fun _ _ d h => { h with }) (.opt fun _ _ d h => { h with })))) ?_
   refine .seq (fun d h => { h with }) ?_
   refine .seq (.opt fun _ _ d h => { h with }) ?_
   refine .seq (fun d h => { h with }) ?_
@@ -414,11 +384,48 @@ theorem preserves_afterKeys (c : Ctx) (m : Message) (hm : m.MeasConsistent c) :
     | release => exact preserves_ltmRelease false
   · cases x with
     | setup ie =>
-      exact .seq (.opt fun _ _ => preserves_ltmConfigure _) (fun _ h => { h with })
-    | release => exact preserves_ltmRelease true
+      exact .seq (.opt fun _ _ => preserves_ltmConfigureScg _) (fun _ h => { h with })
+    | release => exact preserves_ltmReleaseScg
   · cases x
     · exact fun _ h => { h with }
     · exact fun _ h => { h with }
+
+theorem swapSides_wellFormed {d : Config} (h : WellFormed d) : WellFormed (swapSides d) :=
+  { mcg := h.mcg, scg := h.scg, flows := h.flows, meas := h.scgMeas, scgMeas := h.meas,
+    cond := h.scgCond, scgCond := h.cond, bap := h.bap }
+
+theorem preserves_scgSide {f : Stage} (hf : Preserves f) : Preserves (scgSide f) := by
+  intro d h
+  have inner := hf _ (swapSides_wellFormed h)
+  exact { swapSides_wellFormed inner with }
+
+theorem preserves_nrScg (c : Ctx) (msg : Content)
+    (hm : ∀ mc, msg.measConfig = some mc → ∀ s : MeasCfg.VarMeas, s.Wf → mc.Refers c s) :
+    Preserves (nrScg c msg) := by
+  refine preserves_scgSide (.seq (fun d h => ?_) (.seq (fun d h => ?_)
+    (.seq (.opt fun _ _ => preserves_masterCellGroup c _) (.seq (fun _ h => h)
+      (.seq (.opt fun _ _ => preserves_secondaryCellGroup c _)
+        (preserves_afterKeys c _ ⟨hm, fun _ _ _ e => by cases e⟩))))))
+  · unfold conditionalCleanup
+    split
+    · exact { h with cond := keepSubsequent_unique _ h.cond,
+                     scgCond := keepSubsequent_unique _ h.scgCond }
+    · exact h
+  · unfold stopT348
+    split
+    · exact { h with }
+    · exact h
+
+theorem preserves_secondary (c : Ctx) (x : MrdcIe)
+    (hm : ∀ r scg mc, x = .setupNr r scg → scg.measConfig = some mc →
+      ∀ s : MeasCfg.VarMeas, s.Wf → mc.Refers c s) : Preserves (secondary c x) := by
+  cases x with
+  | release => exact preserves_mrdcRelease c
+  | setupNr r scg =>
+    exact .seq (.ite (preserves_mrdcRelease c) preserves_id)
+      (preserves_nrScg c scg (fun mc e => hm r scg mc rfl e))
+  | setupEutra r x =>
+    exact .seq (.ite (preserves_mrdcRelease c) preserves_id) (fun _ h => h)
 
 /-- Reception of an `RRCReconfiguration` keeps the dedicated configuration
 consistent. -/
@@ -426,7 +433,7 @@ theorem receive_wellFormed (c : Ctx) (m : Message) (hm : m.MeasConsistent c) (d 
     (h : WellFormed d) : WellFormed (receive c m d).1 := by
   have before : Preserves (beforeBearers c m) := by
     unfold beforeBearers
-    refine .seq (preserves_preamble m) ?_
+    refine .seq (preserves_preamble c m) ?_
     refine .seq (.opt fun _ _ => preserves_masterCellGroup c _) ?_
     refine .seq (fun _ h => h) ?_
     refine .seq (.opt fun _ _ => preserves_secondaryCellGroup c _) ?_

@@ -7806,6 +7806,17 @@ does not say whether only the three together are excluded or any two of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
+### AMB-2950003: TS 29.500 GUAMI or backup AMF in a subscription
+
+- **TS / clause**: TS 29.500, clause 6.5.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The AMF "shall provide its GUAMI [...] to enable the latter to discover AMFs within the AMF set, or information about a backup AMF". It can be read as "GUAMI or backup AMF information" or as "GUAMI, which allows the discovery of either".
+- **Interpretation chosen**: The subscription carries the GUAMI or the backup AMF information.
+- **Alternatives**: The GUAMI is always mandatory.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29500.amfSubscriptionOk`
+
 ### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
 
 - **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
@@ -9648,3 +9659,16 @@ does not say whether only the three together are excluded or any two of them.
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf.Assist.apply`
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
+
+### AMB-38331-CFG-1: when the successful handover report is determined
+
+- **TS / clause**: TS 38.331, clause 5.3.5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: unclear condition
+- **Issue**: The report is determined "if the applied RRCReconfiguration is not due to a conditional reconfiguration execution upon cell selection while T311 was running, and ... not due to an MCG LTM cell switch execution upon cell selection while T311 was running; or if the applied RRCReconfiguration is not received when T316 was running". Read literally, the second alternative also determines the report for an execution upon cell selection that was not received while T316 ran, which makes the first alternative nearly redundant.
+- **Interpretation chosen**: The literal reading: (neither execution upon cell selection) or (T316 was not running). With T316 running, the `successHO-Config` of the source PCell and `thresholdPercentageT304` are released.
+- **Alternatives**: A conjunction: determine only if neither execution upon cell selection and T316 was not running.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.Completion.successHandover`
+- **Status**: open
+- **Decided by**: author, 2026-12-24.

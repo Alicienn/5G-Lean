@@ -258,3 +258,72 @@ probe	24007-d1c83466-8687a9	ok	REQ-24007-11.2.1.1.1-002	FiveGLean.TS24007.IEShap
 probe	24007-d1c83466-8687a9	ok	REQ-24007-11.2.3.2.1-001	FiveGLean.TS24007.acceptStandardMessage	f6945bb9d315c89a	8bfb4da20431e993	2f1d87523915bc4b	if msg.length < 2 then none else some msg
 probe	24007-d1c83466-8687a9	ok	REQ-24007-11.2.5-004	FiveGLean.TS24007.MessageDesc.wellFormed_allows_mandatory_nonImperative	a27abce0ad655d7f	263fe984e079ed79	1a9b3fd5928d178f	∃ m : MessageDesc, m.WellFormed ∧ ∃ d ∈ m.nonImperative, d.presence = .M
 probe	24007-d1c83466-8687a9	ok	REQ-24007-11.2.3.2.3.2.2-006	FiveGLean.TS24007.Sequenced.cnFirstAfterRedirection	dfd4e843d0e725cc	8b5e8f5826199fee	d110381dc7b61487	cnStep .mmCcSs ms (some nsdFromRedirection) nsd
+batch	24007-28f8ad19-5c6cda.f.c	aud-28f8ad19	2026-12-24
+link	24007-28f8ad19-5c6cda.f.c	ok	REQ-24007-11.2.4-011	FiveGLean.TS24007.MessageDesc.SingleIEIPerIE	37c7a51660b1ebfa	d4e1c38936304b65	6252247cf86842b7	(m.nonImperative.filterMap (·.shape.iei?)).Nodup
+link	24007-28f8ad19-5c6cda.f.c	ok	REQ-24007-11.2.4-009	FiveGLean.TS24007.MessageDesc.wellFormed_allows_equal_IEI	568e1bb74e06ff4f	c9b7d3132ed0d8a4	6bdc4f10827c855b	m.WellFormed ∧ ¬ m.SingleIEIPerIE
+check	24007-ef4aad20-ca1b59.f.c	aud-28f8ad19	2026-12-24	97a4a390d97bcc46
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.2.1-010	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	5dd2f2162d54edf5	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.5-003	FiveGLean.TS24007.MessageDesc.WellFormed	8a9c5d8cb0427b47	4d44b684a49607c0	599140e760d56c6f	d.presence = .M
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.3-001	FiveGLean.TS24007.MessageDesc.WellFormed	4bec7cf4036e730a	4d44b684a49607c0	599140e760d56c6f	d.shape.format ∈ [.V, .LV, .LVE]
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.3-003	FiveGLean.TS24007.TI.encode	aa48f20539e550b4	1fe310dcffa52dd8	98fa6b594ff428d3	if t.value ≤ 6 then
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.2.1-004	FiveGLean.TS24007.IE.extGroupKnown	df99fb58b9470bfd	4f338306ca897751	9560c1d42fc84d6b	return vs.take known
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.1.1-004	FiveGLean.TS24007.Sequenced.msStep	30a3a81f17083add	0b55ef70b93776ac	557be9cbb71b13eb	modulus cn
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.3-001	FiveGLean.TS24007.Sequenced.msStep	3d36aa4462643a2d	0b55ef70b93776ac	557be9cbb71b13eb	.interSystemChange => (s, [])
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.3-002	FiveGLean.TS24007.Sequenced.msStep	3279cbacba74db7b	0b55ef70b93776ac	557be9cbb71b13eb	.srncRelocation => (s, [])
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.3.2.1-003	FiveGLean.TS24007.NonStandard.analyseShortHeader	e7529687fbcae65a	bf8b49eeaecead0f	bcee69d14a86406f	if bit o 8 then some .unknownPD
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.2-002	FiveGLean.TS24007.diagnoseMessageType	76829d84c5897793	2dddbc12a91a9b3f	5f4b5d19bf5fdcc7	!checkDefaultBits p usesLowerLayerTransport mt
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.5-006	FiveGLean.TS24007.diagnosePresence	a49e22cece699bc0	5fa2820b354c3689	6feafe6b729187ef	some false, true => some (.unexpectedConditional d.name)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.5-008	FiveGLean.TS24007.diagnosePresence	555995b469cd7e3b	5fa2820b354c3689	6feafe6b729187ef	.O => none
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.3.1.1-001	FiveGLean.TS24007.NonStandard.analysePseudoLength	6dc283a2469e8209	c29182a080a6a78d	0554cc75d058b10f	if bit o 1 && bit o 2 then .abandon
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.3.1.1-003	FiveGLean.TS24007.NonStandard.analysePseudoLength	9d3bb5ab6c46c667	c29182a080a6a78d	0554cc75d058b10f	onAgchPch && maxLength < l
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.3-002	FiveGLean.TS24007.TI.decode	cf1f2b237d9c269b	d55f6bbb67c0d3f1	4bb0709a5786ff4b	!extensionAllowed
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.1.1-006	FiveGLean.TS24007.extendedFormatUsable	73eb83b90cb83545	baa5e4e4b3821d87	a4948e8b834189af	f.isExtended && (p == .gmm || p == .sm)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.5-010	FiveGLean.TS24007.diagnoseNonImperative	cace3833977b7c60	bf5c04400697b6e7	91b9fcbdb5335617	descs.filterMap
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.4.1-001	FiveGLean.TS24007.dropUnnecessary	36c9fc2c52c5ff3b	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.1-005	FiveGLean.TS24007.diagnoseMessageTypeRel98	d3422a2bad11e6e0	4f233e2a782631f0	42c681cb419fae43	!implemented mt
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.1-002	FiveGLean.TS24007.diagnoseMessageTypeRel98	c493f276cc0882a3	4f233e2a782631f0	42c681cb419fae43	bit mt 8 || !bit7ok
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.1-003	FiveGLean.TS24007.diagnoseMessageTypeRel98	0dc98bff3ed5d4be	4f233e2a782631f0	42c681cb419fae43	bit mt 7 == (p == .sm)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.3-004	FiveGLean.TS24007.TI.flag_disambiguates	a651759d8dbcf5d9	21ed6ea7b0ba0cad	fad2accb1d80d1ef	receivedKey ⟨flagFor true, v⟩
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.1-002	FiveGLean.TS24007.msProtocolOf	137c9fac851fd0ec	cd521b2e80e7271a	93943062a871e9c7	supported
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.1A-002	FiveGLean.TS24007.msProtocolOf	4544b516235be0ea	cd521b2e80e7271a	93943062a871e9c7	EPD.ofOctet? octet1
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.4-004	FiveGLean.TS24007.classify	b576f58574fae0d9	e0f4dfe60abcbb7b	91345213bbd377b7	rule.unknownKind b
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.2-005	FiveGLean.TS24007.diagnoseMessageType	d3422a2bad11e6e0	2dddbc12a91a9b3f	5f4b5d19bf5fdcc7	!implemented mt
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.2-003	FiveGLean.TS24007.diagnoseMessageType	f46de1077afeab82	2dddbc12a91a9b3f	5f4b5d19bf5fdcc7	!checkDefaultBits p usesLowerLayerTransport mt
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.3-002	FiveGLean.TS24007.TI.WellFormed	cf1f2b237d9c269b	3e6c0f8314e64f80	e30b1391f5c36d1b	t.value ≤ 6 ∨
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.4.1-002	FiveGLean.TS24007.dropUnnecessary	a5a7cebd221c1ff4	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.4-001	FiveGLean.TS24007.dropUnnecessary	19da5831ffcf4f6d	3485fba872dca6db	fda9a0a62f286dc7	(!unnecessary ·)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.2-001	FiveGLean.TS24007.Sequenced.cnAccepts	8c19fe352f01cff9	8ed71ebb50ca9af4	0035b1fa274fb96f	nsd != r
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.2-002	FiveGLean.TS24007.Sequenced.cnAccepts	53469764887d8453	8ed71ebb50ca9af4	0035b1fa274fb96f	| _, _ => nsd != r
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.2-003	FiveGLean.TS24007.Sequenced.cnAccepts	70f5e7dd77ac60a5	8ed71ebb50ca9af4	0035b1fa274fb96f	nsd == (r + 1) % 4
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.3-001	FiveGLean.TS24007.encodeImperative	4bec7cf4036e730a	a4da2b45df63e11a	c6fcfd9c3e9526cb	IE.lve.encode v
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.3-005	FiveGLean.TS24007.TI.flag_disambiguates	3080adc59865a5ee	21ed6ea7b0ba0cad	fad2accb1d80d1ef	receivedKey ⟨flagFor true, v⟩
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.4-002	FiveGLean.TS24007.classify	feceaef07b45ee6b	e0f4dfe60abcbb7b	91345213bbd377b7	known.find?
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.6-002	FiveGLean.TS24007.securityHeaderTypeField	daef17932cbab22e	507b2582bf69756c	d9a85b9bb5a07c43	if fiveGS then lo octet2 else hi octet1
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.4-004	FiveGLean.TS24007.IEIRule.unknownKind	b576f58574fae0d9	84f5630423b7615b	3c2f5fbf2b5ea79b	| .type6Container, _ => .type6
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.4-005	FiveGLean.TS24007.IEIRule.unknownKind	dfecb4eeb0456652	84f5630423b7615b	3c2f5fbf2b5ea79b	if bit b 8 then .oneOctet
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.2-003	FiveGLean.TS24007.Sequenced.cnStep	70f5e7dd77ac60a5	fe94e71898a9af97	98495a895108d60f	(reference, false)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.3-001	FiveGLean.TS24007.decodeImperative	4bec7cf4036e730a	66b693b826d56388	f28e5ed2f16a1247	IE.lve.decode
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.5-009	FiveGLean.TS24007.MessageDesc.WellFormed	7102cb328e454338	4d44b684a49607c0	599140e760d56c6f	d.presence = .M
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.5-007	FiveGLean.TS24007.MessageDesc.WellFormed	de7276b5ef2ce979	4d44b684a49607c0	599140e760d56c6f	d.presence = .M
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.3.1.1-002	FiveGLean.TS24007.NonStandard.analysePseudoLength	80f9b90862039a8a	c29182a080a6a78d	0554cc75d058b10f	onAgchPch && l ≤ 1
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.2.1-003	FiveGLean.TS24007.IE.extGroupDecode	686c16f9fb0a250d	e6bfd09bcc161e68	b56132ddea4e910f	extGroupDecode r
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.4.2-001	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	7c1d9d1b626da1cc	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.2.1-009	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	69418e91d4fb3169	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.1.1-002	FiveGLean.TS24007.Format.hasIEI	51f3e7043b8882ed	0f642842f5758a16	ebef5b181fabd423	T | TV | TLV | TLVE => true
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.4-001	FiveGLean.TS24007.parseNonImperative	0fda2b95037a280a	8b0869340d8ce38b	db43a2847b523a2f	parseIEs cls bs.length bs
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.5-005	FiveGLean.TS24007.diagnosePresence	2fb492e87e010a3c	5fa2820b354c3689	6feafe6b729187ef	some true, false => some (.missingConditional d.name)
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.1.1-004	FiveGLean.TS24007.Format.hasValue	61f55b18c0a5eb7e	0af757650faa74e6	bc58dbd474bfcc87	| T => false
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.1.1-003	FiveGLean.TS24007.Format.hasLI	ebbbfd13946199da	68b83d370ad8df5f	2e9b9eaf0be445a3	LV | TLV | LVE | TLVE => true
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.1.1-002	FiveGLean.TS24007.Sequenced.msStep	bdac36dc028f49d0	0b55ef70b93776ac	557be9cbb71b13eb	(s.vsd f + 1) % s.modulo f
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.1.1-003	FiveGLean.TS24007.Sequenced.msStep	dc51db93771a63d8	0b55ef70b93776ac	557be9cbb71b13eb	modulus cn
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.1.1-006	FiveGLean.TS24007.Sequenced.msStep	731e2ea9c1377a1a	0b55ef70b93776ac	557be9cbb71b13eb	modulus .rel99OrLater
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.1-001	FiveGLean.TS24007.Sequenced.msStep	26a3ba6840cf4f73	0b55ef70b93776ac	557be9cbb71b13eb	.srvccCompleted => (⟨true, fun _ => 0
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.1.1-001	FiveGLean.TS24007.Sequenced.msStep	deeab9c25e1d8df4	0b55ef70b93776ac	557be9cbb71b13eb	s.vsd g
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.1.1-005	FiveGLean.TS24007.Sequenced.msStep	2504e45572c68241	0b55ef70b93776ac	557be9cbb71b13eb	modulus .rel99OrLater
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.1.1.3-001	FiveGLean.TS24007.Format.allowedForNonMandatory	8983effbe5d740f9	02117e538b4953a6	76820b9218527113	f.hasIEI
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.2.3.2.2-001	FiveGLean.TS24007.Sequenced.cnStep	8c19fe352f01cff9	fe94e71898a9af97	98495a895108d60f	cnAccepts f ms reference nsd
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.1.1.3-001	FiveGLean.TS24007.MessageDesc.WellFormed	8983effbe5d740f9	4d44b684a49607c0	599140e760d56c6f	d.shape.format.hasIEI = true
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.4.2-002	FiveGLean.TS24007.IE.decodeValueVersions	d715666c30a96149	60fb9cdfacf375b1	0aea8bb18b35336f	if acceptEarlier then
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.4-012	FiveGLean.TS24007.outOfSequence	b0242cc9a34a11ec	c733673cdbdbfea9	29e6cf3575c5f35b	rank ie.firstOctet
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.5-001	FiveGLean.TS24007.epsBearerIdentity?	e24e14dfd3b53696	12b0f1c7682d03d8	05784b74af8f890f	if hi octet1 = 0 then none
+probe	24007-ef4aad20-ca1b59.f.c	ok	REQ-24007-11.2.3.1.6-001	FiveGLean.TS24007.securityHeaderTypeField	1e3d81f7a1a86c5c	507b2582bf69756c	d9a85b9bb5a07c43	else hi octet1

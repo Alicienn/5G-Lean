@@ -540,11 +540,9 @@ subscriber data (SNPN) is considered invalid; NO-SUPI (not when registered for
 onboarding services, which resets the counter, stores the SNPN in the
 permanently forbidden list for onboarding and searches an SNPN). #3 and #6 also
 delete the equivalent PLMNs or SNPNs and treat non-EPS services. -/
-@[req "REQ-24501-5.5.2.3.2-057" "REQ-24501-5.5.2.3.2-058" "REQ-24501-5.5.2.3.2-059"
-  "REQ-24501-5.5.2.3.2-060" "REQ-24501-5.5.2.3.2-061" "REQ-24501-5.5.2.3.2-062"
-  "REQ-24501-5.5.2.3.2-063" "REQ-24501-5.5.2.3.2-064" "REQ-24501-5.5.2.3.2-065"
-  "REQ-24501-5.5.2.3.2-066" "REQ-24501-5.5.2.3.2-067" "REQ-24501-5.5.2.3.2-068"
-  "REQ-24501-5.5.2.3.2-069" "REQ-24501-5.5.2.3.2-070" "REQ-24501-5.5.2.3.2-071"
+@[req "REQ-24501-5.5.2.3.2-057" "REQ-24501-5.5.2.3.2-062"
+  "REQ-24501-5.5.2.3.2-063" "REQ-24501-5.5.2.3.2-065"
+  "REQ-24501-5.5.2.3.2-066" "REQ-24501-5.5.2.3.2-067"
   "REQ-24501-5.5.2.3.2-072" "REQ-24501-5.5.2.3.2-073" "REQ-24501-5.5.2.3.2-074"
   "REQ-24501-5.5.2.3.2-075"]
 def cause367 (cfg : DConfig) (f : DFacts) (u : UeMm) (c : Nat) : DRes :=
