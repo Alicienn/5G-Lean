@@ -190,7 +190,8 @@ theorem requestedNssaiUpd_timeValid (cfg : Upd.Request.Config) (ts : List Upd.Re
 that indicated support for service gap control (`serviceGap`). A received value replaces
 the stored one, which is used the next time the timer is started, so a running timer is
 not touched. Without the IE the stored value is erased and a running timer is stopped. -/
-@[req "REQ-24501-5.5.1.2.4-331" "REQ-24501-5.5.1.2.4-332"]
+@[req "REQ-24501-5.5.1.2.4-331" "REQ-24501-5.5.1.2.4-332" "REQ-24501-5.5.1.3.4-468"
+  "REQ-24501-5.5.1.3.4-469"]
 def t3447OnAccept {α : Type} (serviceGap : Bool) (received stored : Option α)
     (running : Bool) : Option α × Bool :=
   if serviceGap then
