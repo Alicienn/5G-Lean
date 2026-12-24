@@ -2292,3 +2292,29 @@ withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-6.3.2-465	FiveGLean.TS38331.Fiel
 withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-6.3.2-466	FiveGLean.TS38331.Field.srsRequestIndication	2026-12-24	coordinator ruling on recommendations: code that rejects or ignores because of a should is not ok; read again
 withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-6.3.2-467	FiveGLean.TS38331.Field.JointTable.entry_per_cell	2026-12-24	coordinator ruling on recommendations: code that rejects or ignores because of a should is not ok; read again
 withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-6.3.2-470	FiveGLean.TS38331.Field.JointTable.entry_per_cell	2026-12-24	coordinator ruling on recommendations: code that rejects or ignores because of a should is not ok; read again
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.2-038	FiveGLean.TS38331.FieldCg.disjoint	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.2-040	FiveGLean.TS38331.FieldCg.disjoint	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.2-042	FiveGLean.TS38331.FieldCg.pairwiseDisjoint	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.2-051	FiveGLean.TS38331.FieldCg.sameSize	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.2-519	FiveGLean.TS38331.FieldRest.perGroupEntries	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.2-511	FiveGLean.TS38331.FieldRest.candidateMaySend	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.2-512	FiveGLean.TS38331.FieldRest.candidateMaySend	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.5-030	FiveGLean.TS38331.FieldSlMbs.sdapDefaultsValid	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.5-003	FiveGLean.TS38331.FieldSlMbs.superseding	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.5-013	FiveGLean.TS38331.FieldSlMbs.superseding	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.5-028	FiveGLean.TS38331.FieldSlMbs.superseding	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.5-011	FiveGLean.TS38331.FieldSlMbs.presenceUnchanged	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-30ee6d.k.f.c	REQ-38331-6.6.2-003	FiveGLean.TS38331.FieldRest.presenceUnchanged	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-004	FiveGLean.TS38331.FieldSib.extensionLists	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-008	FiveGLean.TS38331.FieldSib.extensionLists	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-009	FiveGLean.TS38331.FieldSib.extensionLists	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-014	FiveGLean.TS38331.FieldSib.extensionLists	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-020	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-021	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-022	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-76bf1e.k.f.c	REQ-38331-6.3.1-028	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-11.2.2-003	FiveGLean.TS38331.InterNode.informedSelection	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-11.2.2-006	FiveGLean.TS38331.InterNode.emptyEntryList	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-bc66247b-30ee6d.k.f.c	REQ-38331-6.5-003	FiveGLean.TS38331.FieldRest.usedBits	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-6.2.2-034	FiveGLean.TS38331.ListRules.allowedType1	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments
+withdrawn	38331-288bc1d6-cece3d.k.f.c	REQ-38331-6.3.5-009	FiveGLean.TS38331.ListRules.allowedType1	2026-12-24	coordinator ruling: the list names or the scope of the sentence were only in comments

@@ -335,7 +335,7 @@ structure AmfContext where
 ngKSI. When the UE used a SUCI, nothing is handed over before the AUSF
 answer with the SUPI. `knownSupi` is the SUPI the SEAF already holds (5G-GUTI
 case). -/
-@[req "REQ-33501-6.1.3.2.0-035" "REQ-33501-6.1.3.2.0-036" "REQ-33501-6.1.3.2.0-039"]
+@[req "REQ-33501-6.1.3.2.0-035" "REQ-33501-6.1.3.2.0-036"]
 def seafHandOver (ngKsi : Nat) (abba : Octets) (knownSupi : Option Octets) :
     Confirmation → Option AmfContext
   | .failure => none
@@ -382,7 +382,6 @@ theorem context_needs_authenticated_supi (ksi : Nat) (abba : Octets)
 
 /-- With a SUCI the SEAF holds no SUPI of its own, so a context reaches the AMF only with the
 SUPI and K_SEAF of the AUSF answer. -/
-@[req "REQ-33501-6.1.3.2.0-039"]
 theorem suci_context_needs_ausf_supi (ksi : Nat) (abba : Octets) (c : Confirmation)
     (ctx : AmfContext) (h : seafHandOver ksi abba none c = some ctx) :
     ∃ kseaf, c = .success kseaf (some ctx.supi) := by
@@ -394,6 +393,26 @@ theorem suci_context_needs_ausf_supi (ksi : Nat) (abba : Octets) (c : Confirmati
     | some supi =>
       simp only [seafHandOver, Option.or_none, Option.some.injEq] at h
       exact ⟨k, by rw [← h]⟩
+
+/-- The serving network provides a communication service to the UE only on a context of the
+UE, which names its SUPI. -/
+def provideCommunicationService {α : Type} (context : Option AmfContext) (service : α) :
+    Option α :=
+  context.map fun _ => service
+
+/-- With a SUCI, ngKSI and K_AMF reach the AMF only after the AUSF answer with K_SEAF and the
+SUPI, and a communication service is provided exactly when that answer has given the SUPI. -/
+@[req "REQ-33501-6.1.3.2.0-039"]
+theorem suci_waits_for_supi {α : Type} (ksi : Nat) (abba : Octets) (c : Confirmation)
+    (service : α) :
+    (∀ ctx, seafHandOver ksi abba none c = some ctx →
+        ∃ kseaf, c = .success kseaf (some ctx.supi)) ∧
+      (provideCommunicationService (seafHandOver ksi abba none c) service = some service ↔
+        ∃ kseaf supi, c = .success kseaf (some supi)) := by
+  refine ⟨fun ctx h => suci_context_needs_ausf_supi ksi abba c ctx h, ?_⟩
+  cases c with
+  | failure => simp [provideCommunicationService, seafHandOver]
+  | success k s => cases s <;> simp [provideCommunicationService, seafHandOver]
 
 /-- The UE derives its K_AMF from its own K_SEAF (Annex A.7). -/
 @[req "REQ-33501-6.1.3.1-030" "REQ-33501-6.2.2.2-014"]
