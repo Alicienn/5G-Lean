@@ -338,14 +338,12 @@ def onTacInRar (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) (
 
 /-- Restore `NTA` to its value before the Timing Advance Command when contention resolution
 fails on a single-TAG Serving Cell during CG-SDT or positioning SRS in RRC_INACTIVE. -/
-@[req "REQ-38321-5.2-018"]
 def onCrFailedRestoreNta (cfg : TaConfig) (s : TaState) (g : TagId) : List TaOutput :=
   if !(cfg.otherTag g).isSome && (s.cgSdtOngoing || s.posSrsOngoing)
   then [.restoreNtaBeforeCommand g] else []
 
 /-- Timer updates when contention resolution succeeds on a single-TAG Serving Cell while CG-SDT
 or positioning SRS transmission in RRC_INACTIVE is ongoing. -/
-@[req "REQ-38321-5.2-019" "REQ-38321-5.2-020" "REQ-38321-5.2-021" "REQ-38321-5.2-022"]
 def onCrSucceededOneTag (cfg : TaConfig) (s : TaState) (g : TagId) : List (TimerCmd TaTimer) :=
   let cg : List (TimerCmd TaTimer) :=
     if s.cgSdtOngoing then
@@ -395,7 +393,6 @@ def onLtmCellSwitchTaFffMeasured (cfg : TaConfig) (s : TaState) (ptag : TagId) :
   (s, [tatStart cfg ptag], [.applyMeasuredTimingAdvance ptag])
 
 /-- CLTM switch triggered for a single-TAG candidate cell with a running `ltm-TimeAlignmentTimer`. -/
-@[req "REQ-38321-5.2-044" "REQ-38321-5.2-045"]
 def onCltmOneTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (rem : Nat) : TaStep :=
   (s, [.start (.timeAlignmentTimer ptag) rem],
    [.applyStoredTimingAdvance ptag ((s.cltmStored c false).getD 0)])
@@ -403,7 +400,6 @@ def onCltmOneTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (rem : Nat) : Ta
 /-- CLTM switch triggered for a two-TAG candidate cell with the selected TAG's timer running:
 the stored value of that TAG is applied for the corresponding PTAG (`ptag` for the first TAG, the
 other PTAG for the second one) and its `timeAlignmentTimer` starts with the remaining time. -/
-@[req "REQ-38321-5.2-046" "REQ-38321-5.2-047"]
 def onCltmTwoTagStored (cfg : TaConfig) (s : TaState) (ptag : TagId) (c : Fin 8) (tag2 : Bool)
     (rem : Nat) : TaStep :=
   let g := if tag2 then (cfg.otherTag ptag).getD ptag else ptag
@@ -418,7 +414,6 @@ def onCltmMeasuredFallback (cfg : TaConfig) (s : TaState) (ptag : TagId) : TaSte
 /-! ## Expiry actions (clause 5.2) -/
 
 /-- PTAG `timeAlignmentTimer` expiry while a RACH-less CLTM cell switch is ongoing. -/
-@[req "REQ-38321-5.2-050" "REQ-38321-5.2-051"]
 def tatExpiryRachLessCltm (s : TaState) : TaStep :=
   ({ s with rachLessCltmSwitch := false }, [],
    [.initiateRandomAccessOnSpCell, .considerRachBasedCltmOngoing])
@@ -472,7 +467,9 @@ def twoTagResourcesToClear (cfg : TaConfig) (ctx : TCtx TaTimer) (g : TagId)
     (spCsiPusch.filter associated).map (·.id),
     .maintainNta false g)
 
-/-- Expiry of `timeAlignmentTimer` of TAG `g` (clause 5.2). -/
+/-- Expiry of `timeAlignmentTimer` of TAG `g` (clause 5.2). For a PTAG without a running partner
+during a RACH-less CLTM cell switch, Random Access is initiated on the SpCell. -/
+@[req "REQ-38321-5.2-050" "REQ-38321-5.2-051"]
 def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) : TaStep :=
   let otherRunning : Bool :=
     match cfg.otherTag g with
@@ -559,7 +556,7 @@ def onCltmCandidateTacOneTag (cfg : TaConfig) (s : TaState) (c : Fin 8) (cmd : N
 
 /-- Contention Resolution not successful after a contention-based preamble whose Timing Advance
 Command started a `timeAlignmentTimer`: that timer is stopped. -/
-@[req "REQ-38321-5.2-011" "REQ-38321-5.2-017"]
+@[req "REQ-38321-5.2-011" "REQ-38321-5.2-017" "REQ-38321-5.2-018"]
 def onCrFailed (cfg : TaConfig) (s : TaState) : TaStep :=
   match s.pendingCbTag with
   | some g =>
@@ -632,6 +629,50 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
      [.stop (.ltmTimeAlignmentTimer c false), .stop (.ltmTimeAlignmentTimer c true)], [])
   | .expiry (.timeAlignmentTimer g) => onTatExpiry cfg ctx s g
   | .expiry t => onOtherExpiry cfg s t
+
+/-- Contention Resolution succeeds while a command applied after a contention-based preamble is
+pending on a single-TAG Serving Cell: during CG-SDT the `timeAlignmentTimer` is stopped and the
+CG-SDT timer started; during positioning SRS transmission in RRC_INACTIVE the validity area timer
+is started if the area is configured, else the positioning SRS time alignment timer. -/
+@[req "REQ-38321-5.2-019" "REQ-38321-5.2-020" "REQ-38321-5.2-021" "REQ-38321-5.2-022"]
+theorem taHandle_cr_succeeded (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : s.pendingCbTag = some g) (h1 : cfg.otherTag g = none) :
+    let cmds := (taHandle cfg ctx s (.input .contentionResolutionSucceeded)).2.1
+    (s.cgSdtOngoing = true → TimerCmd.stop (TaTimer.timeAlignmentTimer g) ∈ cmds ∧
+        TimerCmd.start TaTimer.cgSdtTimeAlignmentTimer cfg.cgSdtValue ∈ cmds) ∧
+      (s.posSrsOngoing = true → s.validityAreaConfigured = true →
+        TimerCmd.start TaTimer.inactivePosSrsValidityAreaTat cfg.posValidityValue ∈ cmds) ∧
+      (s.posSrsOngoing = true → s.validityAreaConfigured = false →
+        TimerCmd.start TaTimer.inactivePosSrsTimeAlignmentTimer cfg.posSrsValue ∈ cmds) := by
+  cases hc : s.cgSdtOngoing <;> cases hs : s.posSrsOngoing <;>
+    cases hv : s.validityAreaConfigured <;>
+    simp [taHandle, onCrSucceededOneTag, hp, h1, hc, hs, hv]
+
+/-- A CLTM switch to a candidate cell without two TAGs whose `ltm-TimeAlignmentTimer` is running:
+the stored value is applied for the PTAG and its timer started with the remaining time. -/
+@[req "REQ-38321-5.2-044" "REQ-38321-5.2-045"]
+theorem taHandle_cltm_oneTag (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (c : Fin 8)
+    (tag2 measured : Bool) (rem : Nat)
+    (h : ctx.timers.remaining (.ltmTimeAlignmentTimer c false) = some rem) :
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    let r := taHandle cfg ctx s (.input (.cltmSwitchTriggered c false tag2 measured))
+    r.2.2 = [.applyStoredTimingAdvance ptag ((s.cltmStored c false).getD 0)] ∧
+      r.2.1 = [.start (.timeAlignmentTimer ptag) rem] := by
+  simp [taHandle, onCltmOneTagStored, h]
+
+/-- A CLTM switch to a candidate cell with two TAGs whose timer for the selected TAG is running:
+the stored value of that TAG is applied for the corresponding PTAG and its timer started with the
+remaining time. -/
+@[req "REQ-38321-5.2-046" "REQ-38321-5.2-047"]
+theorem taHandle_cltm_twoTags (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (c : Fin 8)
+    (tag2 measured : Bool) (rem : Nat)
+    (h : ctx.timers.remaining (.ltmTimeAlignmentTimer c tag2) = some rem) :
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    let g := if tag2 then (cfg.otherTag ptag).getD ptag else ptag
+    let r := taHandle cfg ctx s (.input (.cltmSwitchTriggered c true tag2 measured))
+    r.2.2 = [.applyStoredTimingAdvance g ((s.cltmStored c tag2).getD 0)] ∧
+      r.2.1 = [.start (.timeAlignmentTimer g) rem] := by
+  simp [taHandle, onCltmTwoTagStored, h]
 
 /-- The time alignment entity as a timed machine. -/
 def taMachine (cfg : TaConfig) : TimedMachine TaState TaInput TaOutput TaTimer where
