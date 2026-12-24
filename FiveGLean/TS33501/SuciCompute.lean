@@ -40,7 +40,7 @@ def schemeOutput (s : SchemeId) (hnPub ephPriv input : Octets) : Option Octets :
     | none => none
 
 /-- The SIDF: de-concealment with the home network private key. -/
-@[req "REQ-33501-5.8.2-001" "REQ-33501-5.8.2-003"]
+@[req "REQ-33501-5.8.2-001"]
 def sidfDeconceal (s : SchemeId) (hnPriv out : Octets) : Option Octets :=
   if s.val = 0 then some out
   else
@@ -59,6 +59,12 @@ theorem me_sidf_implement_profileA (hnPub hnPriv ephPriv input out : Octets) :
 theorem me_sidf_implement_profileB (hnPub hnPriv ephPriv input out : Octets) :
     schemeOutput 2 hnPub ephPriv input = Ecies.conceal .B hnPub ephPriv input ∧
       sidfDeconceal 2 hnPriv out = Ecies.deconceal .B hnPriv out := ⟨rfl, rfl⟩
+
+/-- The SUPI that the SIDF resolves from a SUCI: the subscription identifier, de-concealed with
+the protection scheme that the SUCI names, in the home network that the SUCI names. -/
+@[req "REQ-33501-5.8.2-003"]
+def sidfResolveSupi (hnPriv : Octets) (f : SuciFields) : Option (HomeNetworkId × Octets) :=
+  (sidfDeconceal f.scheme hnPriv f.schemeOutput).map fun identifier => (f.homeNetwork, identifier)
 
 /-- The SUCI of a SUPI: fields in clear, scheme output concealed. The key identifier is 0
 if and only if the null scheme is used (TS 23.003 clause 2.2B). -/
@@ -85,7 +91,6 @@ theorem sidf_null (hnPriv out : Octets) : sidfDeconceal 0 hnPriv out = some out 
 /-- Under a non-null scheme the output is an ECIES scheme output: it starts with the
 ephemeral public key (which depends on the ephemeral private key only), its length is the
 key length, the input length and 8 octets, and the null scheme is not in use. -/
-@[req "REQ-33501-C.3.2-003"]
 theorem nonnull_output_structure (s : SchemeId) (hnPub ephPriv input out : Octets)
     (hs : s.val ≠ 0) (h : schemeOutput s hnPub ephPriv input = some out) :
     ∃ p, schemeProfile s = some p ∧ Ecies.ephPublic p ephPriv = some (out.take p.pubLen) ∧

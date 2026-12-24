@@ -2390,3 +2390,14 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.5.1.2-002	FiveGLean.TS33501.nsw
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-I.10.5.2-001	FiveGLean.TS33501.nswoMethodAllowed	650e8915f70a13a8	0a92fe7c13b42ada	8d2a51df5d81a52f	m != .fiveGAka
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-C.3.4.1-001	FiveGLean.TS33501.schemeProfile	f6e62d9b03930f72	62817f1095ccf2f0	ee0ac39ea9340feb	a table of identifiers, neither the ME nor the SIDF implements anything here
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-C.3.4.2-001	FiveGLean.TS33501.schemeProfile	f6e62d9b03930f72	62817f1095ccf2f0	ee0ac39ea9340feb	a table of identifiers, neither the ME nor the SIDF implements anything here
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-001	FiveGLean.TS33501.sidfDeconceal	ff3621b74cacd8a1	5b5b70f5de9be466	24a168127c57ded7	| some p => Ecies.deconceal p hnPriv out
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.8.2-003	FiveGLean.TS33501.sidfDeconceal	f10c7e7c2e371b7d	5b5b70f5de9be466	24a168127c57ded7	returns the de-concealed scheme input, not the SUPI
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-C.3.2-003	FiveGLean.TS33501.nonnull_output_structure	77d8ccd9a60b8ebe	aa4eb3977f03b053	e0ab09ec6d093607	states only a prefix and a length, not the concatenation
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-003	FiveGLean.TS33501.UsimSuciData	f32dd2e733198124	51e095dd7dbb3ee1	46418e1645b4b2ea	info : SuciInfo
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-004	FiveGLean.TS33501.UsimSuciData	6902cf332b269541	51e095dd7dbb3ee1	46418e1645b4b2ea	info : SuciInfo
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-005	FiveGLean.TS33501.UsimSuciData	9df39d8682d74bbb	51e095dd7dbb3ee1	46418e1645b4b2ea	info : SuciInfo
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-005	FiveGLean.TS33501.HomeSidf	e622e0e9f7f7dc5d	b5beefdd94eb8fac	325212be10174672	privateKeys : List (Fin 256 × Octets)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-002	FiveGLean.TS33501.udmDeconceal	f40ea2c24de0f838	0e11284c060ca064	c516dd43e09f414b	else (h.privateKeys.lookup f.keyId).bind fun k => sidfDeconceal f.scheme k f.schemeOutput
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.3-001	FiveGLean.TS33501.sidf_decrypts_with_private_key	5e7d5e52b337c841	b46adbdf593ad928	1becb87a8a38dc87	udmDeconceal h true f = some input
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.3-002	FiveGLean.TS33501.guti_mandatory_sent	c26a59dfb59a05b7	7069dbca1c79b408	8889513da45355a3	amfSendsNewGuti t true true r = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.3-003	FiveGLean.TS33501.guti_mandatory_sent	0b36fff40d5292dc	7069dbca1c79b408	8889513da45355a3	amfSendsNewGuti t true true r = true
