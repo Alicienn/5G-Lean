@@ -1873,3 +1873,17 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-084	FiveGLean.TS33501.twif_del
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-085	FiveGLean.TS33501.rg_authenticated_by_both_methods	eda3ab529613394d	c3e9905ea18e99ab	f151425fac472acb	⟨.wagf, .rg, .wcp, .registrationAccept none⟩ ∈ rgTrace c
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-086	FiveGLean.TS33501.rg_authenticated_by_both_methods	10d6359870ea0d9b	c3e9905ea18e99ab	f151425fac472acb	⟨.amf, .ausf, .sba, .authentication⟩ ∈ rgTrace c
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-096	FiveGLean.TS33501.rg_authenticated_by_both_methods	5996331d20b7e035	c3e9905ea18e99ab	f151425fac472acb	⟨.amf, .ausf, .sba, .authentication⟩ ∈ rgTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-087	FiveGLean.TS33501.rg_messages_over_wcp	a77b463ba3cba310	a04f51205ca7dd6c	d49d30c6423a598f	s.src = .rg ∨ s.dst = .rg → s.via = .wcp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-109	FiveGLean.TS33501.rg_messages_over_wcp	29fa6613eaaeba71	a04f51205ca7dd6c	d49d30c6423a598f	s.src = .rg ∨ s.dst = .rg → s.via = .wcp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-088	FiveGLean.TS33501.rg_registration_forwarded	eff191806f95b153	eb8c1897e2630b53	a12f10f45b365483	⟨.rg, .wagf, .wcp, .registration c.request⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-091	FiveGLean.TS33501.rg_registration_forwarded	63330b0af8242a00	eb8c1897e2630b53	a12f10f45b365483	⟨.wagf, .amf, .n2, .registration c.request⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-098	FiveGLean.TS33501.rg_anchor_key	e519e057d89c6228	2ffa28fdabe9e0ae	d4619d7d5c1aa087	the final message of the AUSF only, nothing is initiated by the AUSF
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-099	FiveGLean.TS33501.rg_anchor_key	9ed7036fe9f33a66	2ffa28fdabe9e0ae	d4619d7d5c1aa087	KSEAF is an input, not derived from KAUSF
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-101	FiveGLean.TS33501.rg_anchor_key	97d10c914671584b	2ffa28fdabe9e0ae	d4619d7d5c1aa087	.anchorKey c.kseaf (c.method == .eapAkaPrime)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-102	FiveGLean.TS33501.rg_smc	c12403c6b09da6eb	749c4f6f13794f5d	dc5feda2adcd7553	⟨.amf, .wagf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-103	FiveGLean.TS33501.rg_smc	03de493dd81e42e9	749c4f6f13794f5d	dc5feda2adcd7553	⟨.amf, .wagf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-104	FiveGLean.TS33501.rg_smc	c6160809f328cb4d	749c4f6f13794f5d	dc5feda2adcd7553	⟨.wagf, .rg, .wcp, .smc 2 (c.method == .eapAkaPrime) false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-105	FiveGLean.TS33501.rg_smc	33a7d793a3c10bd8	749c4f6f13794f5d	dc5feda2adcd7553	⟨.wagf, .amf, .n2, .smcComplete⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-107	FiveGLean.TS33501.rg_context_setup_and_accept	b98b4bd0b8f37f01	6ee150067a5ccfb3	47649e5e611691c7	⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-108	FiveGLean.TS33501.rg_context_setup_and_accept	8db3601680b863e1	6ee150067a5ccfb3	47649e5e611691c7	⟨.wagf, .rg, .wcp, .registrationAccept none⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-123	FiveGLean.TS33501.fnrg_null_scheme	9c43f6d2a36c385e	ceb7051265e905c9	8921dc387ef25443	fnRgSuci s = .suci 0 s

@@ -407,7 +407,7 @@ theorem authentication_delivers_anchor_key (c : UntrustedCase) (ha : c.auth = .a
 
 /-- The final authentication message from the home network: the AUSF sends the SEAF the
 K_SEAF it derived from K_AUSF and the serving network name. -/
-@[req "REQ-33501-7.2.1-022"]
+@[req "REQ-33501-7.2.1-022" "REQ-33501-7.2.1-099"]
 def ausfFinalMessage (kausf snn : Octets) (method : AuthMethod) : Step :=
   ⟨.ausf, .seaf, .sba, .anchorKey (FiveGLean.Crypto.Kdf.kseaf kausf snn)
     (method == .eapAkaPrime)⟩
@@ -934,7 +934,7 @@ theorem rg_registration_forwarded (c : RgCase) :
       [⟨.rg, .wagf, .wcp, .registration c.request⟩, ⟨.wagf, .amf, .n2, .registration c.request⟩]
       := rfl
 
-@[req "REQ-33501-7.2.1-098" "REQ-33501-7.2.1-099" "REQ-33501-7.2.1-101"]
+@[req "REQ-33501-7.2.1-101"]
 theorem rg_anchor_key (c : RgCase) (h : c.auth = .authenticate) :
     ⟨.ausf, .seaf, .sba, .anchorKey c.kseaf (c.method == .eapAkaPrime)⟩ ∈ rgTrace c := by
   simp [rgTrace, h, authAndSmc, primaryAuthSteps]
