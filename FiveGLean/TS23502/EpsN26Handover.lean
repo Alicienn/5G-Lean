@@ -375,28 +375,79 @@ def initiatePolicyModification (dynamicPcc chooses : Bool) (session : Nat) :
     Option PolicyModificationRequest :=
   if dynamicPcc && chooses then some ⟨session⟩ else none
 
-/-- In home routed roaming the V-SMF may apply the VPLMN policy to the bit rate. -/
+/-- What the VPLMN can accept, from the SLA with the HPLMN and the QoS values it supports. -/
+structure VplmnQosPolicy where
+  /-- Highest Session-AMBR accepted. -/
+  maxSessionAmbr : Nat
+  /-- 5QI values accepted. -/
+  fiveQis : List Nat
+  deriving DecidableEq, Repr
+
+/-- In home routed roaming the V-SMF may apply the VPLMN policy to what the H-SMF requests: the
+Session-AMBR is held to the accepted value and QoS Flows with a 5QI that is not accepted are not
+taken. The result is the Session-AMBR and the (QFI, 5QI) of the accepted flows. -/
 @[req "REQ-23502-4.11.1.2.2.2-008" "REQ-23502-4.11.1.3.3-014"]
-def vsmfBitRate (homeRouted chooses : Bool) (home vplmnLimit : Nat) : Nat :=
-  if homeRouted && chooses then min home vplmnLimit else home
+def vsmfApplyPolicy (homeRouted chooses : Bool) (policy : VplmnQosPolicy) (sessionAmbr : Nat)
+    (flows : List (Nat × Nat)) : Nat × List (Nat × Nat) :=
+  if homeRouted && chooses then
+    (min sessionAmbr policy.maxSessionAmbr, flows.filter fun f => policy.fiveQis.contains f.2)
+  else (sessionAmbr, flows)
+
+/-- What the initial AMF tells about one PDU Session when it relocates the UE context. -/
+structure RelocatedSession where
+  /-- PDU Session ID. -/
+  id : Nat
+  /-- S-NSSAI of the VPLMN. -/
+  snssai : Nat
+  /-- S-NSSAI of the HPLMN, for a home routed session. -/
+  hplmnSnssai : Option Nat
+  /-- SMF+PGW-C ID. -/
+  smfId : Nat
+  /-- Default V-SMF ID, for a home routed session. -/
+  vsmfId : Option Nat
+  /-- SM Context ID. -/
+  smContextId : Nat
+  /-- Allocated EPS Bearer IDs. -/
+  ebis : List Nat
+  deriving DecidableEq, Repr
+
+/-- The content of `Namf_Communication_RelocateUEContext` that the initial AMF holds. -/
+structure RelocateContent where
+  /-- SUPI. -/
+  supi : Nat
+  /-- Target 5G-AN Node ID. -/
+  targetNodeId : Nat
+  /-- PDU Session ID and S-NSSAI of each N2 SM Information received from the SMF+PGW-C. -/
+  n2SmSessions : List (Nat × Nat)
+  /-- Source to Target Transparent Container. -/
+  sourceToTarget : Nat
+  /-- 5GS MM Context. -/
+  mmContext : Nat
+  /-- MME Tunnel Endpoint Identifier for the control plane. -/
+  mmeTeid : Nat
+  /-- MME address for the control plane. -/
+  mmeAddress : Nat
+  /-- The data of each PDU Session. -/
+  sessions : List RelocatedSession
+  /-- Allowed NSSAI received from the NSSF. -/
+  allowedNssai : List Nat
+  deriving DecidableEq, Repr
 
 /-- `Namf_Communication_RelocateUEContext` request of the initial AMF. -/
 structure RelocateUeContext where
   /-- The selected target AMF. -/
   targetAmf : Nat
-  /-- The UE. -/
-  supi : Nat
-  /-- PDU Session ID and S-NSSAI of each session. -/
-  sessions : List (Nat × Nat)
+  /-- The content of the request. -/
+  content : RelocateContent
   deriving DecidableEq, Repr
 
 /-- When the initial AMF reselects a target AMF from the S-NSSAI, it relocates the UE context to
 it. -/
 @[req "REQ-23502-4.11.1.2.2.2-009"]
-def relocateToReselected (snssai : Nat) (serves : Nat → Bool) (initial other supi : Nat)
-    (sessions : List (Nat × Nat)) : Option RelocateUeContext :=
+def relocateToReselected (snssai : Nat) (serves : Nat → Bool) (initial other : Nat)
+    (content : RelocateContent) : Option RelocateUeContext :=
   let t := reselectTarget snssai serves initial other
-  if t == initial then none else some ⟨t, supi, sessions⟩
+  if t == initial then none else some ⟨t, content⟩
 
 /-- The target AMF gives NG-RAN a PLMN list with at least the serving PLMN, and
 the last used EPS PLMN when preferred. -/
