@@ -173,7 +173,8 @@ def completionEnv (env : State → Env) (s : State) : Completion.Env :=
 def onReconfiguration (env : State → Env) (s : State) (m : Reception.Message) (r : Reaction) :
     Reception.Config × List Out :=
   if r.2.2.any (· == .ul .rrcReconfigurationComplete) then
-    let x := Reception.receive (env s).reception m s.cfg
+    let x := Reception.receive
+      { (env s).reception with restoring := s.ue.firstAfterReest } m s.cfg
     let y := Completion.run (completionEnv env s) m x.1
     (y.1, x.2.map .config ++ y.2.map .completion)
   else (s.cfg, [])
@@ -360,7 +361,8 @@ private theorem reconfiguration_wellFormed (s : State) (m : Reception.Message) (
     Reception.WellFormed (onReconfiguration env s m r).1 := by
   unfold onReconfiguration
   split
-  · exact Completion.run_wellFormed _ _ _ (Reception.receive_wellFormed _ _ hm _ h)
+  · exact Completion.run_wellFormed _ _ _ (Reception.receive_wellFormed
+      { (env s).reception with restoring := s.ue.firstAfterReest } m hm _ h)
   · exact h
 
 private theorem syncSuccess_wellFormed (s : State) (h : Reception.WellFormed s.cfg) :

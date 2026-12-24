@@ -360,7 +360,7 @@ def deactivate (g : CellGroup.Group) : CellGroup.Group :=
 configuration procedure runs instead; otherwise the SCells and the SCG are
 released unless the message restores them, and the SCells are deactivated. -/
 def restore (c : Reception.Ctx) (m : Message) : Stage :=
-  if m.content.fullConfig then Reception.fullConfiguration c m.content
+  if m.content.fullConfig then Reception.fullConfiguration { c with restoring := true } m.content
   else
     Stage.then
       (fun d => if m.restoreMcgSCells then (d, [])
@@ -513,7 +513,7 @@ theorem restore_scg (c : Reception.Ctx) (m : Message) (d : Config)
 /-- A full configuration replaces the restoration. -/
 @[req "REQ-38331-5.3.13.4-007"]
 theorem full_config (c : Reception.Ctx) (m : Message) (h : m.content.fullConfig = true) :
-    restore c m = Reception.fullConfiguration c m.content := by
+    restore c m = Reception.fullConfiguration { c with restoring := true } m.content := by
   simp [restore, h]
 
 /-! ## The stored `suspendConfig` -/
@@ -665,7 +665,7 @@ private theorem preserves_restore (c : Reception.Ctx) (m : Message) :
     Preserves (restore c m) := by
   unfold restore
   split
-  · exact Reception.preserves_fullConfiguration c m.content
+  · exact Reception.preserves_fullConfiguration _ m.content
   refine .seq (fun d h => ?_) (.seq (fun d h => ?_) (fun d h => ?_))
   · split
     · exact h

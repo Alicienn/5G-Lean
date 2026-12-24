@@ -16,42 +16,6 @@ namespace FiveGLean.TS38331.FullConfig
 
 open FiveGLean.Spec
 
-/-- What a full configuration releases or keeps. -/
-inductive Item where
-  | mcgCrnti
-  | masterSecurity
-  | bearerConfigurations
-  | loggedMeasurementConfig
-  | successHoConfig
-  | successPscellConfig
-  | dedicated
-  | common
-  deriving Repr, DecidableEq
-
-/-- The items that survive a full configuration. -/
-@[req "REQ-38331-5.3.5.11-002" "REQ-38331-5.3.5.11-003" "REQ-38331-5.3.5.11-004"]
-def kept : List Item :=
-  [.mcgCrnti, .masterSecurity, .bearerConfigurations, .loggedMeasurementConfig,
-    .successHoConfig, .successPscellConfig]
-
-/-- A full configuration keeps what was configured for logging and reporting. -/
-@[req "REQ-38331-5.3.5.11-005" "REQ-38331-5.3.5.11-006" "REQ-38331-5.3.5.11-007"]
-theorem keeps_logging_configs :
-    .loggedMeasurementConfig ∈ kept ∧ .successHoConfig ∈ kept ∧ .successPscellConfig ∈ kept := by
-  decide
-
-/-- Whether an item is released: every dedicated configuration except the kept
-ones, and the common configuration with a reconfiguration with sync. -/
-def released (withSync : Bool) : Item → Bool
-  | .common => withSync
-  | i => i ∉ kept
-
-/-- A full configuration keeps the C-RNTI, the master security and the bearer
-configurations, with or without sync. -/
-theorem kept_not_released (s : Bool) : ∀ i ∈ kept, released s i = false := by
-  intro i hi
-  cases i <;> simp [released, kept] at hi ⊢
-
 /-- The user plane release indications: every PDU session that the message does
 not add again is reported, immediately, or after the reconfiguration with sync
 succeeds. -/

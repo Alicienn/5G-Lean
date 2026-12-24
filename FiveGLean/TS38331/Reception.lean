@@ -292,6 +292,9 @@ structure Ctx where
   which SIB1 provides a value. -/
   l1Parameters : List Nat := []
   sib1Parameters : List Nat := []
+  /-- The message is the first one after a re-establishment, or an
+  `RRCResume`. -/
+  restoring : Bool := false
 
 /-! ## Outputs -/
 
@@ -421,11 +424,13 @@ def stopT348 (m : Message) : Stage := fun d =>
 
 /-- What the full configuration reads: whether the MCG `spCellConfig` has a
 `reconfigurationWithSync`, with `sl-PathSwitchConfig` or not, and whether the UE
-acts as L2 U2N Remote UE. -/
-def fullCtx (m : Message) (d : Config) : FullConfigRest.Ctx :=
+acts as L2 U2N Remote UE, at the target side of that sync, after
+re-establishment or during resume. -/
+def fullCtx (restoring : Bool) (m : Message) (d : Config) : FullConfigRest.Ctx :=
   let sync := m.masterCellGroup.bind (·.sync)
   { syncReconfiguration := sync.isSome, pathSwitch := sync.any (·.pathSwitch.isSome),
-    remoteUe := d.remoteUeConfig, remoteAtTargetOrResume := d.remoteUeConfig && sync.isSome }
+    remoteUe := d.remoteUeConfig,
+    remoteAtTargetOrResume := d.remoteUeConfig && (sync.isSome || restoring) }
 
 /-- The DRBs and multicast MRBs of each PDU session and MBS session. -/
 def pduSessions (s : Rbc.State) : List FullConfigRest.Session :=
@@ -434,29 +439,47 @@ def pduSessions (s : Rbc.State) : List FullConfigRest.Session :=
 def mbsSessions (s : Rbc.State) : List FullConfigRest.Session :=
   s.mbsSdap.map fun p => ⟨p, (s.mrbs.filter (·.session = p)).map (·.id)⟩
 
+/-- Without any `measConfigAppLayerId` in the message, every application layer
+measurement configuration is released with its variables, upper layers are told,
+pending reports are discarded and the UE is no longer configured to report. -/
+@[req "REQ-38331-5.3.5.11-013" "REQ-38331-5.3.5.11-014" "REQ-38331-5.3.5.11-015"
+  "REQ-38331-5.3.5.11-016"]
+def releaseAllAppLayer (idIncluded : Bool) (s : ReconfigContent.AppState) :
+    ReconfigContent.AppState × List Nat :=
+  if idIncluded then (s, [])
+  else ({ configs := [], pending := [], released := s.released ++ s.configs.map (·.id) },
+    s.configs.map (·.id))
+
 /-- The full configuration (5.3.5.11): the dedicated configuration goes except
-the SRB configurations and the logged and successful handover reports
-configurations; then the timers, the application layer measurements without
-`appLayerMeasConfig`, the lower layer and SRB defaults and the release of every
-PDU session's and MBS session's SDAP entity and bearers, told to upper layers
-for the sessions that the message does not add again. -/
+the SRB configurations and the success report configurations, and the UE
+variables stay; then the timers, the application layer measurements, the lower
+layer and SRB defaults and the release of every PDU session's and MBS session's
+SDAP entity and bearers, told to upper layers for the sessions that the message
+does not add again. -/
 def fullConfiguration (c : Ctx) (m : Message) : Stage := fun d =>
-  let fc := fullCtx m d
-  let drbs := Rbc.releaseDrbs (d.bearers.drbs.map (·.id)) [] d.bearers
-  let mrbs := Rbc.releaseMrbs (drbs.1.mrbs.map (·.id)) drbs.1
+  let fc := fullCtx c.restoring m d
+  let pdu := FullConfigRest.releasePduSessions (pduSessions d.bearers)
+  let mbs := FullConfigRest.releaseMulticastSessions (mbsSessions d.bearers)
+  let drbIds := (d.bearers.drbs.filter (fun x => .bearer x.id.val ∈ pdu)).map (·.id)
+  let drbs := Rbc.releaseDrbs drbIds [] d.bearers
+  let mrbs := Rbc.releaseMrbs
+    ((drbs.1.mrbs.filter (fun x => .bearer x.id ∈ mbs)).map (·.id)) drbs.1
   let addedPdu := (m.radioBearerConfig.toList ++ m.radioBearerConfig2.toList).flatMap
     fun r => r.drbAddMod.filterMap fun x => x.sdap.map (·.pduSession)
   let addedMbs := (m.radioBearerConfig.toList ++ m.radioBearerConfig2.toList).flatMap
     fun r => r.mrbAddMod.map (·.session)
   let srbs := (m.radioBearerConfig.toList ++ m.radioBearerConfig2.toList).flatMap
     fun r => r.srbAddMod.map (·.id.val)
-  let dropApp := m.appLayerMeasConfig.isNone
+  let app := releaseAllAppLayer m.appLayerMeasConfig.isSome d.app
   ({ bearers := { mrbs.1 with sdap := [], mbsSdap := [] }, t348 := d.t348,
-     app := if dropApp then {} else d.app,
+     app := app.1,
+     other := { configured :=
+       d.other.configured.filter (fun f => f = .successHo || f = .successPsCell) },
+     rlfReport := d.rlfReport, csiLog := d.csiLog,
      mcg := { hasMac := d.mcg.hasMac }, remoteUeConfig := d.remoteUeConfig },
-    (if FullConfigRest.releasesCommon fc then [.releaseCommonConfiguration] else []) ++
+    (FullConfigRest.releaseCommon fc).map (fun _ => .releaseCommonConfiguration) ++
     (FullConfigRest.timers fc).map (fun t => .timerValue t.1 t.2) ++
-    (if dropApp then d.app.configs.map (fun a => .upperReleaseAppLayer a.id) else []) ++
+    app.2.map .upperReleaseAppLayer ++
     (FullConfigRest.lowerDefaults fc c.l1Parameters c.sib1Parameters srbs).map .lowerDefault ++
     d.bearers.sdap.map (fun p => .bearer (.releaseSdap p)) ++ drbs.2.map .bearer ++
     d.bearers.mbsSdap.map (fun p => .bearer (.releaseMbsSdap p)) ++ mrbs.2.map .bearer ++
@@ -464,6 +487,41 @@ def fullConfiguration (c : Ctx) (m : Message) : Stage := fun d =>
       (fun x => .userPlaneRelease x.1 x.2) ++
     (FullConfigRest.mbsSessionIndications fc (mbsSessions d.bearers) addedMbs).map
       (fun x => .mbsUserPlaneRelease x.1 x.2))
+
+/-- A full configuration keeps the SRB configurations, and every DRB that no PDU
+session releases. -/
+@[req "REQ-38331-5.3.5.11-004"]
+theorem fullConfiguration_keeps_bearers (c : Ctx) (m : Message) (d : Config) :
+    (fullConfiguration c m d).1.bearers.srbs = d.bearers.srbs ∧
+    ∀ x ∈ d.bearers.drbs, (∀ y ∈ d.bearers.drbs, y.id = x.id → y.pduSession = none) →
+      x ∈ (fullConfiguration c m d).1.bearers.drbs := by
+  refine ⟨rfl, fun x hx h => ?_⟩
+  simp only [fullConfiguration, Rbc.releaseMrbs, Rbc.releaseDrbs, List.mem_filter,
+    decide_eq_true_eq]
+  refine ⟨hx, fun hm => ?_⟩
+  obtain ⟨y, hy, he⟩ := List.mem_map.mp hm
+  obtain ⟨hy, hb⟩ := List.mem_filter.mp hy
+  have hb := of_decide_eq_true hb
+  simp only [FullConfigRest.releasePduSessions, pduSessions, List.mem_flatMap, List.mem_map,
+    List.mem_cons] at hb
+  obtain ⟨s, ⟨p, _, rfl⟩, hb⟩ := hb
+  rcases hb with hb | ⟨n, hn, hb⟩
+  · cases hb
+  · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hn
+    obtain ⟨hz, hp⟩ := List.mem_filter.mp hz
+    have hzy : z.id = y.id := by
+      injection hb with hb
+      exact Fin.ext hb
+    have := h z hz (hzy.trans he)
+    simp [this] at hp
+
+/-- A full configuration keeps the `successHO-Config` and the
+`successPSCell-Config`. -/
+@[req "REQ-38331-5.3.5.11-006" "REQ-38331-5.3.5.11-007"]
+theorem fullConfiguration_keeps_success_configs (c : Ctx) (m : Message) (d : Config)
+    (f : OtherConfig.Feature) (hf : f = .successHo ∨ f = .successPsCell) :
+    f ∈ (fullConfiguration c m d).1.other.configured ↔ f ∈ d.other.configured := by
+  rcases hf with rfl | rfl <;> simp [fullConfiguration]
 
 /-- A handover from E-UTRA without `fullConfig` in 5GC re-uses the source SDAP
 and PDCP configurations; otherwise `fullConfig` runs the full configuration. -/
