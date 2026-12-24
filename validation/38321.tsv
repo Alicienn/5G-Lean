@@ -5829,3 +5829,27 @@ link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.24-003	FiveGLean.TS38321.onDiff
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.25-003	FiveGLean.TS38321.onBfdRsIndication	7d89f5e49e4be34c	06b5e9507eb3e7c8	1bbc10739bcdbda3	[.lower (.bfdRsIndication x)]
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.31-002	FiveGLean.TS38321.onNcrDlBackhaulBeam	25b4b86a97023d14	54e3129fda0a8bd3	9560b1c03e5e46cb	[.ncrFwdApply (.ncrDownlinkBackhaulLinkBeamIndication x)]
 link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.31-004	FiveGLean.TS38321.onNcrUlBackhaulBeam	fe12a2598f249351	1c845e6094299b21	90c1c7ca09b38787	[.ncrFwdApply (.ncrUplinkBackhaulLinkBeamIndication x)]
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.32-002	FiveGLean.TS38321.onNcrAccessLinkBeam	29ba2b68a477feb9	269052538d0906e0	0f333686de007f33	.ncrFwdApply (.ncrAccessLinkBeamIndication x)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.33-003	FiveGLean.TS38321.onEnhancedUnifiedTci	949373cb97dd8d10	33057dbdd97cfcea	ae3b0cda349ad11b	[.lower ce]
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.36-005	FiveGLean.TS38321.onCandidateCellTciStates	9a7f70104a266dfa	94d613be3f21ddc3	b851ef30712579a3	.lower (.candidateCellTciStatesActivationDeactivation x)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.37-003	FiveGLean.TS38321.onAggregatedSpPositioningSrs	d4d087f3f7a145ae	7c3f7a0a30654329	a2ec7cccb711e283	.lower (.aggregatedSpPositioningSrsActivationDeactivation x)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.38-005	FiveGLean.TS38321.onSpCsiRsCandidateCell	099caa232c294696	1cfe4e2b3ce57a8f	f711667bf7d713eb	.lower (.spCsiRsCsiImActivationDeactivationCandidateCell x)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.39-003	FiveGLean.TS38321.onPathlossOffsetUpdate	ffaa2f8c0e98fd7b	a910fe0d636745a6	2b93d7c577e9e2c7	.lower (.pathlossOffsetUpdate x)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.40-002	FiveGLean.TS38321.onUlRateControl	e89a922fce494fe5	a7ff0f4009a72a87	5c7b9b362dc33bef	.upper (.ulRateControl x)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.41-003	FiveGLean.TS38321.onSpCliMeasurementResourceSet	d0f553ebb6a2a46f	8188134b6d53b9ef	688ed80cd21e170f	.lower (.spCliMeasurementResourceSetActivationDeactivation x)
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.42-003	FiveGLean.TS38321.onOnDemandSsb	2f84e5d960bacfe2	e034ec123933bf79	a47ea6755590a1ef	[.upper ce, .lower ce]
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.42-004	FiveGLean.TS38321.onOnDemandSsb	75ac36d4ecc03a51	e034ec123933bf79	a47ea6755590a1ef	[.upper ce, .lower ce]
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.19-005	FiveGLean.TS38321.QueryState.triggerDesiredGuardSymbols	5fdaeb046156a03e	b773e4911c681bdf	554b33fb19a6a94b	s.trigger .desiredGuardSymbols cell
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.26-004	FiveGLean.TS38321.QueryState.triggerIabMtRecommendedBeam	d1f73a3485eb528f	9f390df2ac940493	56757fc692fa16ab	s.trigger .iabMtRecommendedBeam cell
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.27-004	FiveGLean.TS38321.QueryState.triggerDesiredDlTxPowerAdjustment	bbcf973e4d5262bd	b8da172ea27cdb5c	cd3adfa49e9ac6cb	s.trigger .desiredDlTxPowerAdjustment cell
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.28-002	FiveGLean.TS38321.QueryState.triggerDesiredIabMtPsdRange	eec8e70393517eec	1792628e8b1bc9aa	5f71a5b814374a5b	s.trigger .desiredIabMtPsdRange cell
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.30-002	FiveGLean.TS38321.QueryState.triggerCase6TimingRequest	09c996eb12807b22	350c23e5ec93d2f0	21195a7edb3733b7	s.trigger .case6TimingRequest cell
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.19-007	FiveGLean.TS38321.QueryState.serveDesiredGuardSymbols	50c4144adcdd1718	a571b5afdbba284f	984921e9a5419033	s.serveOne .desiredGuardSymbols cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.19-008	FiveGLean.TS38321.QueryState.serveDesiredGuardSymbols	968ad9d6a874ad6a	a571b5afdbba284f	984921e9a5419033	s.serveOne .desiredGuardSymbols cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.26-006	FiveGLean.TS38321.QueryState.serveIabMtRecommendedBeam	9f411245dc04cb77	c555243a48aa5354	548294b488f1519b	s.serveOne .iabMtRecommendedBeam cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.26-007	FiveGLean.TS38321.QueryState.serveIabMtRecommendedBeam	5bf25a61ca086294	c555243a48aa5354	548294b488f1519b	s.serveOne .iabMtRecommendedBeam cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.27-006	FiveGLean.TS38321.QueryState.serveDesiredDlTxPowerAdjustment	3bd1727a096587ab	35df382cefa5d5d6	98a4b6bd710102b7	s.serveOne .desiredDlTxPowerAdjustment cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.27-007	FiveGLean.TS38321.QueryState.serveDesiredDlTxPowerAdjustment	9c1b59545df93929	35df382cefa5d5d6	98a4b6bd710102b7	s.serveOne .desiredDlTxPowerAdjustment cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.28-004	FiveGLean.TS38321.QueryState.serveDesiredIabMtPsdRange	a70fc2559cb0af31	0e2af6297d724432	3ab4e038d8bde08f	s.serveOne .desiredIabMtPsdRange cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.28-005	FiveGLean.TS38321.QueryState.serveDesiredIabMtPsdRange	9146cd40f8aa0078	0e2af6297d724432	3ab4e038d8bde08f	s.serveOne .desiredIabMtPsdRange cell accommodates
+link	38321-a8da6e26-a666f3.f.c	ok	REQ-38321-5.18.30-004	FiveGLean.TS38321.QueryState.serveCase6TimingRequest	d4e2e65b81d0f1f4	236aa7303df96e89	8616300d3da3ac0f	s.serveOne .case6TimingRequest cell accommodates
