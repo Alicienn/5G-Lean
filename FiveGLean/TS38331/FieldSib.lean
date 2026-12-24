@@ -210,7 +210,7 @@ def configuredBandwidth (transmissionPrb : Nat) : Nat :=
 
 /-- The location and bandwidth is a resource indicator value in a grid of
 275 resource blocks. -/
-@[req "REQ-38331-6.3.1-030"]
+@[req "REQ-38331-6.3.1-030" "REQ-38331-6.3.2-011"]
 def locationAndBandwidth (riv : Nat) : Nat × Nat := FieldPhy.decodeRiv riv
 
 /-- Beams above the threshold may carry a SIB1 request. -/
