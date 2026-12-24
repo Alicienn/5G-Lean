@@ -310,7 +310,6 @@ def targetResumptionKeys (c : NodeConfig) (r : RetrieveContextResponse) (kNgRanS
   | .resume a => some (keysBelow kNgRanStar a)
   | .rrcSetupFallback => none
 
-@[req "REQ-33501-6.8.2.1.3-015"]
 theorem target_keys_with_source_algs (c : NodeConfig) (r : RetrieveContextResponse)
     (k : Octets) (h : nodeChooseAs c r.caps = some r.used) :
     targetResumptionKeys c r k = some (keysBelow k r.used) := by
@@ -328,11 +327,52 @@ structure RetrievedAsContext where
   algorithms : ChosenAlgs
   deriving Repr
 
-@[req "REQ-33501-6.8.2.1.3-011" "REQ-33501-6.8.2.1.3-012"]
-def sourceRetrieveResponse (k : Octets) (ncc : Nat) (caps : UeSecurityCapabilities)
-    (pol : List SessionPolicy) (act : List (Nat × UpActivation)) (algs : ChosenAlgs) :
-    RetrievedAsContext :=
-  { kngranStar := k, ncc, caps, upPolicy := pol, upActivation := act, algorithms := algs }
+/-- A target that supports the algorithms the UE used with the source cell, and chooses them
+itself, derives new AS keys with them from the K_NG-RAN* received from the source. -/
+@[req "REQ-33501-6.8.2.1.3-015"]
+def targetDerivesResumeKeys (supported : AlgorithmLists) (c : NodeConfig)
+    (received : RetrievedAsContext) : Option ResumptionKeys :=
+  let used := received.algorithms
+  let k := received.kngranStar
+  if used.ciphering ∈ supported.ciphering ∧ used.integrity ∈ supported.integrity ∧
+      nodeChooseAs c received.caps = some used then
+    some { kNgRanStar := k
+           kRrcInt := algKey k .rrcInt (UInt8.ofNat used.integrity.val) 128
+           kRrcEnc := algKey k .rrcEnc (UInt8.ofNat used.ciphering.val) 128
+           kUpInt := algKey k .upInt (UInt8.ofNat used.integrity.val) 128
+           kUpEnc := algKey k .upEnc (UInt8.ofNat used.ciphering.val) 128 }
+  else none
+
+/-- A PDCP entity of the target node for a resumed radio bearer. -/
+structure PdcpEntity where
+  bearer : Nat
+  uplinkCount : Nat
+  downlinkCount : Nat
+  keys : Option ResumptionKeys
+  deriving DecidableEq, Repr
+
+/-- The target node resets every PDCP COUNT, uplink and downlink of each radio bearer, to 0
+and activates the new keys in each PDCP entity. -/
+@[req "REQ-33501-6.8.2.1.3-016"]
+def targetResetsPdcp (entities : List PdcpEntity) (newKeys : ResumptionKeys) : List PdcpEntity :=
+  entities.map fun e => { e with uplinkCount := 0, downlinkCount := 0, keys := some newKeys }
+
+/-- What the target node does with the UP security activation of the last source cell. -/
+inductive ResumeUpDecision where
+  | useActivations (perSession : List (Nat × UpActivation))
+  | rrcSetup
+  deriving DecidableEq, Repr
+
+/-- When the target node can support the UP security activation of every PDU session, it uses
+the activations the UE used at the last source cell. Otherwise it answers with RRC Setup, which
+establishes a new RRC connection. -/
+@[req "REQ-33501-6.8.2.1.3-018" "REQ-33501-6.8.2.1.3-019"]
+def targetKeepsUpActivations (target : UpCapability) (used : List (Nat × UpActivation)) :
+    ResumeUpDecision :=
+  if used.all fun s => (!s.2.integrity || target.integrity) &&
+      (!s.2.confidentiality || target.confidentiality) then
+    .useActivations used
+  else .rrcSetup
 
 /-- A message on SRB1 with the keys that protect it. -/
 structure Srb1Pdu where
@@ -393,11 +433,15 @@ def targetPathSwitchAfterResume (d : ResumeDecision)
   | .resume _ => some (pathSwitchChecks storedCaps sentCaps storedPolicy sentPolicy)
   | .rrcSetupFallback => none
 
-/-- A RAN notification area update to a new gNB follows the resumption rules; the
-old gNB may also keep the UE context. -/
-@[req "REQ-33501-6.8.2.2.2-002" "REQ-33501-6.8.2.2.2-003" "REQ-33501-6.8.2.2.2-006"]
-def ranuAtTarget (c : NodeConfig) (r : RetrieveContextResponse) (sourceRelocates : Bool) :
-    Option ResumeDecision :=
-  if sourceRelocates then some (targetResume c r) else none
+/-- The target node of a RAN notification area update checks that it supports the algorithms
+the UE used with the last source cell, then whether it prefers them. Without support, or with
+another preference, it sends RRCSetup on SRB0 and the UE proceeds as from RRC_IDLE. -/
+@[req "REQ-33501-6.8.2.2.2-002" "REQ-33501-6.8.2.2.2-003"]
+def ranuAtTarget (supported : AlgorithmLists) (c : NodeConfig) (received : RetrievedAsContext) :
+    ResumeFirstMessage :=
+  let used := received.algorithms
+  if used.ciphering ∈ supported.ciphering ∧ used.integrity ∈ supported.integrity then
+    if nodeChooseAs c received.caps = some used then .rrcResumeOnSrb1 used else .rrcSetupOnSrb0
+  else .rrcSetupOnSrb0
 
 end FiveGLean.TS33501
