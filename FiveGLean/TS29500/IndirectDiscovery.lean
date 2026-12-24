@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Indirect
+import FiveGLean.TS29501.MethodsMore
 
 /-!
 # TS 29.500: delegated discovery and selection through SCPs (clauses 6.10.3 to 6.10.7)
@@ -113,13 +114,19 @@ inductive ScpOutcome where
   deriving DecidableEq, Repr
 
 /-- Clause 6.10.3.2: the major version of the request URI (equal to the preferred one when
-present) must be supported; else 400 `INVALID_API`, optionally listing the known majors. -/
+present) must be supported; else 400 `INVALID_API`, optionally listing the known majors.
+When a profile supports it but none is reachable, the error is 504
+`TARGET_NF_NOT_REACHABLE`. -/
 @[req "REQ-29500-6.10.3.2-017" "REQ-29500-6.10.3.2-019"]
 def selectProducer (r : DelegatedRequest) (profiles : List ProducerProfile) : ScpOutcome :=
   let matching := profiles.filter (matchesFactors r.factors)
-  match matching.find? (fun p => p.reachable && p.apiMajors.contains r.apiMajor) with
-  | some p => .selected p
-  | none => .error 400 "INVALID_API" (matching.flatMap (·.apiMajors)).eraseDups
+  let versioned := matching.filter (·.apiMajors.contains r.apiMajor)
+  if versioned.isEmpty then
+    .error 400 "INVALID_API" (matching.flatMap (·.apiMajors)).eraseDups
+  else
+    match versioned.find? (·.reachable) with
+    | some p => .selected p
+    | none => .error 504 "TARGET_NF_NOT_REACHABLE" []
 
 theorem selectProducer_sound (r : DelegatedRequest) (l : List ProducerProfile)
     (p : ProducerProfile) (h : selectProducer r l = .selected p) :
@@ -127,13 +134,14 @@ theorem selectProducer_sound (r : DelegatedRequest) (l : List ProducerProfile)
   unfold selectProducer at h
   simp only at h
   split at h
-  · rename_i q hq
-    cases h
-    have h1 := List.mem_of_find?_eq_some hq
-    have h2 := List.find?_some hq
-    simp only [Bool.and_eq_true, List.contains_iff_mem] at h2
-    exact ⟨(List.mem_filter.mp h1).1, (List.mem_filter.mp h1).2, h2.2⟩
   · simp at h
+  · split at h
+    · rename_i q hq
+      cases h
+      have h1 := List.mem_filter.mp (List.mem_of_find?_eq_some hq)
+      have h2 := List.mem_filter.mp h1.1
+      exact ⟨h2.1, h2.2, by simpa using h1.2⟩
+    · simp at h
 
 /-- The preferred major version header agrees with the request URI. -/
 def preferredVersionOk (r : DelegatedRequest) : Bool :=
@@ -186,35 +194,52 @@ def discoveredEndpoints (notificationType : String) (subs : List DefaultSubscrip
     List String :=
   (subs.filter (·.notificationType == notificationType)).map (·.callbackUri)
 
-/-- Clause 6.10.5.2: callback header and target URI always; the notification type and class
-and the routing binding or discovery headers when the SCP does the reselection. -/
+/-- Clause 6.10.5.2: callback header and target URI always. When the SCP does the
+reselection, also the notification type and class, and the routing binding of the consumer's
+NF profile (`binding`) if it has one, else the discovery factors to reselect a consumer and
+the callback URI prefix if any. -/
 @[req "REQ-29500-6.10.5.2-007"]
-def indirectDefaultNotificationOk (scpReselects : Bool) (n : DefaultNotification) : Bool :=
+def indirectDefaultNotificationOk (scpReselects : Bool) (binding uriPrefix : Option String)
+    (n : DefaultNotification) : Bool :=
   n.callback.isSome && n.targetUri.isSome &&
   (!scpReselects || n.factors.notificationType.isSome &&
     (n.factors.notificationType != some "N1_MESSAGE" || n.factors.n1MsgClass.isSome) &&
-    (n.factors.notificationType != some "N2_INFORMATION" || n.factors.n2InfoClass.isSome))
+    (n.factors.notificationType != some "N2_INFORMATION" || n.factors.n2InfoClass.isSome) &&
+    match binding with
+    | some b => n.routingBinding == some b
+    | none => n.factors.targetNfType.isSome && n.callbackUriPrefix == uriPrefix)
 
-/-- Which entity reselects and with what. -/
+/-- Which basis a reselection of the consumer of a default notification uses. -/
 inductive ReselectBasis where
   | bindingInformation
   | routingBinding
   | discoveryHeaders
   deriving DecidableEq, Repr
 
-/-- Clause 6.10.5.2: when the target is unreachable, the producer uses its binding
-information, an SCP the routing binding or else discovery and request info. -/
+/-- Clause 6.10.5.2: reselection is possible only when the target cannot be reached. The
+producer may then use the binding information of the default notification; the SCP uses the
+routing binding if available, else the discovery and request info headers. -/
 @[req "REQ-29500-6.10.5.2-011" "REQ-29500-6.10.5.2-012"]
-def reselectBasis (byScp hasRoutingBinding : Bool) : ReselectBasis :=
-  if !byScp then .bindingInformation
-  else if hasRoutingBinding then .routingBinding else .discoveryHeaders
+def reselectionMayUse (unreachable byScp hasRoutingBinding : Bool) : ReselectBasis → Bool
+  | .bindingInformation => unreachable && !byScp
+  | .routingBinding => unreachable && byScp && hasRoutingBinding
+  | .discoveryHeaders => unreachable && byScp && !hasRoutingBinding
 
-/-- Clause 6.10.5.2: the new endpoint is fetched from the alternative consumer's default
-subscription of the same type and class. -/
-@[req "REQ-29500-6.10.5.2-014" "REQ-29500-6.10.5.2-015"]
+/-- Clause 6.10.5.2: the SCP locates the default subscription of the alternative consumer
+with the notification type and class headers. -/
+@[req "REQ-29500-6.10.5.2-015"]
 def alternativeEndpoint (n : DefaultNotification) (failed : String)
     (subs : List DefaultSubscription) : Option DefaultSubscription :=
   selectEndpoint n (subs.filter (·.nfInstanceId != failed))
+
+/-- Clause 6.10.5.2: after reselection, the producer or the SCP takes the endpoint from the
+default subscription of this type and class registered by the alternative consumer. -/
+@[req "REQ-29500-6.10.5.2-014"]
+def fetchAlternativeEndpoint (alternative notificationType : String)
+    (messageClass : Option String) (subs : List DefaultSubscription) : Option String :=
+  (subs.find? (fun s => s.nfInstanceId == alternative &&
+    s.notificationType == notificationType &&
+    messageClass.all (fun c => s.messageClass == some c))).map (·.callbackUri)
 
 /-! ## Clauses 6.10.3.4, 6.10.3.5: identity headers in responses -/
 
@@ -256,18 +281,31 @@ theorem addProducerHeaders_keeps (d : Bool) (p : ProducerProfile) (r : RelayedRe
     (v : String) (h : r.producerId = some v) : (addProducerHeaders d p r).producerId = some v := by
   unfold addProducerHeaders; split <;> simp [h]
 
-/-- Clause 6.10.3.4: with `no-retries` and a failed single attempt, the error names the
-selected producer. -/
+/-- Clause 6.10.3.4: with `no-retries` and a single attempt answered by a 4xx or 5xx, the
+response names the producer the SCP selected, unless it already names one. -/
 @[req "REQ-29500-6.10.3.4-005"]
-def noRetryFailure (noRetries success : Bool) (p : ProducerProfile) (r : RelayedResponse) :
+def noRetryFailure (noRetries : Bool) (p : ProducerProfile) (r : RelayedResponse) :
     RelayedResponse :=
-  if noRetries && !success then { r with producerId := some (producerIdValue p) } else r
+  if noRetries ∧ 400 ≤ r.status then
+    { r with producerId := r.producerId.orElse fun _ => some (producerIdValue p) }
+  else r
 
 /-- Clause 6.10.3.5: a CHF, or the SCP that selected it, may name the alternate CHF; an
 existing header is forwarded unmodified. -/
-@[req "REQ-29500-6.10.3.5-002" "REQ-29500-6.10.3.5-003"]
+@[req "REQ-29500-6.10.3.5-003"]
 def addAlternateChf (alternate : Option String) (r : RelayedResponse) : RelayedResponse :=
   { r with alternateChfId := r.alternateChfId.orElse fun _ => alternate }
+
+/-- Clause 6.10.3.5: an SCP that selected a CHF instance may name the other instance of the
+primary and secondary pair. -/
+@[req "REQ-29500-6.10.3.5-002"]
+def scpAlternateChf (names : Bool) (primary secondary selected : String)
+    (r : RelayedResponse) : RelayedResponse :=
+  addAlternateChf
+    (if !names then none
+     else if selected = primary then some secondary
+     else if selected = secondary then some primary
+     else none) r
 
 /-! ## Clause 6.10.4: apiRoot of resource URIs -/
 
@@ -275,19 +313,38 @@ def addAlternateChf (alternate : Option String) (r : RelayedResponse) : RelayedR
 differs from the request URI's. -/
 def acceptResourceRoot (_requestRoot returned : ApiRoot) : ApiRoot := returned
 
-/-- A `Location` value: absolute, or a path relative to the request target. -/
-inductive LocationRef where
-  | absolute (root : ApiRoot) (path : String)
-  | relative (path : String)
-  deriving DecidableEq, Repr
+/-- Remove the `.` and `..` segments of a path (RFC 3986 clause 5.2.4). `acc` holds the
+segments already kept, last first. -/
+def dropDotSegments : List String → List String → List String
+  | acc, [] => acc.reverse
+  | acc, "." :: rest =>
+    if rest.isEmpty then ("" :: acc).reverse else dropDotSegments acc rest
+  | acc, ".." :: rest =>
+    let up := if acc.length ≤ 1 then acc else acc.tail
+    if rest.isEmpty then ("" :: up).reverse else dropDotSegments up rest
+  | acc, seg :: rest => dropDotSegments (seg :: acc) rest
 
-/-- Clause 6.10.4: an SCP that changed the target URI resolves a relative `Location` against
-the URI it sent to the producer (RFC 3986). -/
+/-- A URI with the dot segments of its path removed. -/
+def normalizeUriPath (uri : String) : String :=
+  match uri.splitOn "://" with
+  | [scheme, rest] =>
+    let chars := rest.toList
+    let auth := chars.takeWhile fun c => c != '/' && c != '?' && c != '#'
+    let after := chars.drop auth.length
+    let path := after.takeWhile fun c => c != '?' && c != '#'
+    let tail := after.drop path.length
+    scheme ++ "://" ++ String.ofList auth ++
+      "/".intercalate (dropDotSegments [] ((String.ofList path).splitOn "/")) ++
+      String.ofList tail
+  | _ => uri
+
+/-- Clause 6.10.4: an SCP that changed the target URI resolves the `Location` of a created
+resource against the URI it sent to the producer (RFC 3986) and returns an absolute URI. -/
 @[req "REQ-29500-6.10.4-003"]
-def resolveLocation (changed : Bool) (sentRoot : ApiRoot) (l : LocationRef) : LocationRef :=
-  match l with
-  | .relative p => if changed then .absolute sentRoot p else .relative p
-  | a => a
+def resolveLocation (changed : Bool) (sentUri location : String) : String :=
+  if changed then
+    normalizeUriPath (FiveGLean.TS29501.resolveLocation sentUri location)
+  else location
 
 /-- Clause 6.10.4: without `Location`, a changed target is told in
 `3gpp-Sbi-Target-apiRoot` on success or transferred context. -/
@@ -302,17 +359,18 @@ def announceTarget (changed : Bool) (target : ApiRoot) (r : RelayedResponse) : R
 
 /-- What the consumer selected. -/
 inductive ConsumerSelection where
-  | instance (apiRoot : ApiRoot)
+  | instance (apiRoot : ApiRoot) (setId : Option String)
   | nfSet (setId : String)
   deriving DecidableEq, Repr
 
 /-- Clause 6.10.5.1: who selects and what the request to the SCP carries: the target header
-for a selected instance, else the set with type, service (first) and S-NSSAI. -/
+for a selected instance, with the identity of its set if the consumer selected one; else the
+set with type and service (first). -/
 @[req "REQ-29500-6.10.5.1-001" "REQ-29500-6.10.5.1-002" "REQ-29500-6.10.5.1-003" "REQ-29500-6.10.5.1-004"]
 def withoutDelegationRequest (s : ConsumerSelection) (nfType service : String) :
     Option ApiRoot × DiscoveryFactors :=
   match s with
-  | .instance r => (some r, {})
+  | .instance r set => (some r, { targetNfSet := set })
   | .nfSet i => (none, { targetNfType := some nfType, serviceNames := [service],
                          targetNfSet := some i })
 
