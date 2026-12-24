@@ -622,7 +622,6 @@ def cause82 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 /-- Whatever the cause, a reject via satellite NG-RAN with forbidden TAI IEs: the UE stores
 the TAIs of the serving or an equivalent PLMN that are not stored yet (the roaming IE only
 when the Access technology utilization control IE is absent). Those of `RegReject`. -/
-@[req "REQ-24501-5.5.1.3.5-029" "REQ-24501-5.5.1.3.5-030"]
 def storeSatelliteTais (f : Facts) : List Action := lift (satelliteForbidden f.base)
 
 /-- The cause handler once the shared network adjustment is done. -/

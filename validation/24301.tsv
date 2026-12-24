@@ -5031,3 +5031,6 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.9.3.4-001	FiveGLean.TS24501.IE.Mm1
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.2-093	FiveGLean.TS24301.Tau.tauCapMusimPaging	5fbc14035c6febd6	e22260095398ffd0	c152ff7518e69123	guarded u ruleMusimPaging q
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.2-094	FiveGLean.TS24301.Tau.tauCapMusimPaging	8b445f5508055e6b	e22260095398ffd0	c152ff7518e69123	guarded u ruleMusimPaging q
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.2-095	FiveGLean.TS24301.Tau.tauCapMusimPaging	21f71ac5aeed8bcb	e22260095398ffd0	c152ff7518e69123	guarded u ruleMusimPaging q
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.5.1-003	FiveGLean.TS24301.Coverage.mmeStores	828054b294c80008	18d980540a957eda	80bcbc3bf2a1e9d3	sfMode && needsFeeder && !feederAvailable && m != .other
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.1.2.1-032	FiveGLean.TS24301.Conn.caseN	8e9eb3fb9f312e9f	ad7eaea70abe9924	28d88ca336f8d96b	if cause == 83 && storeAndForwardCell then .may else .no
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.1.2.1-056	FiveGLean.TS24301.Conn.mayUseDataTransport	1f5b14aa134031ac	4ed25d3fe1921b66	a46bf6e4b2865fd7	!(item == .h && t3440Running)

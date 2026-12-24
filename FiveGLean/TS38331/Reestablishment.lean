@@ -238,7 +238,7 @@ theorem suspendBearers_suspends (iabMt relayChannels : Bool) (d : Config) :
 
 /-- The LTM configuration release procedure for the MCG, then for the SCG. -/
 def releaseLtm : Stage :=
-  (lift (Reception.ltmRelease false)).then (lift (Reception.ltmRelease true))
+  (lift (Reception.ltmRelease false)).then (lift Reception.ltmReleaseScg)
 
 /-- Release the assistance configurations, and discard the logged CSI
 measurements. -/
@@ -380,6 +380,14 @@ private theorem always_other (c : Ctx) (x : Config) :
   rw [n3c, sl]
   exact daps _
 
+private theorem releaseRadio_mrdc (c : Ctx) (d : Config) (hs : d.scgConfigured = true)
+    (o : Reception.Out) (ho : o ∈ (Reception.mrdcRelease c.reception d).2) :
+    Out.reception o ∈ (releaseRadio c d).2 := by
+  unfold releaseRadio Stage.then
+  dsimp only
+  rw [ite_eq_left hs]
+  exact List.mem_append_right _ (List.mem_map_of_mem ho)
+
 /-- What the immediate release leaves. -/
 private theorem strip_fields (c : Ctx) (d : Config) :
     (strip c d).1.spCell = false ∧ (strip c d).1.mcg.sCells = [] ∧ (strip c d).1.csiLog = [] ∧
@@ -476,10 +484,17 @@ theorem initiate_releases_applicability (c : Ctx) (d : Config) (h : c.attempts =
     Released (initiate c d).1.other applicabilityToSweeping :=
   initiate_released c d h fun _ hp => by simp [assistance, hp]
 
+private theorem initiate_eq (c : Ctx) (d : Config) :
+    let x := if c.attempts then (d, []) else strip c d
+    (initiate c d).1 = (releaseAlways c x.1).1 ∧
+      (initiate c d).2 = x.2 ++ ((releaseAlways c x.1).2 ++ nextSelection c) := ⟨rfl, rfl⟩
+
+/-- Whatever the recovery configuration, the successful handover and PSCell
+addition or change configurations are released at initiation. -/
 @[req "REQ-38331-5.3.7.2-054" "REQ-38331-5.3.7.2-055"]
-theorem initiate_releases_success_configs (c : Ctx) (d : Config) (h : c.attempts = false) :
+theorem initiate_releases_success_configs (c : Ctx) (d : Config) :
     Released (initiate c d).1.other successConfigs := by
-  rw [initiate_other c d h]
+  rw [(initiate_eq c d).1, always_other]
   exact released_release (fun _ hp => hp) _
 
 /-- MAC reset, `spCellConfig`, SCells and the logged CSI measurements go at once
@@ -508,15 +523,52 @@ theorem initiate_suspends (c : Ctx) (d : Config) (h : c.attempts = false) :
   rw [e]
   exact suspendBearers_suspends ..
 
-/-- In MR-DC the SCG is released, and the LTM configuration of both cell groups. -/
-@[req "REQ-38331-5.3.7.2-012" "REQ-38331-5.3.7.2-013"]
-theorem initiate_releases_scg_and_ltm (c : Ctx) (d : Config) (h : c.attempts = false) :
-    (initiate c d).1.scgConfigured = false ∧ (initiate c d).1.ltm.candidates = [] ∧
-      (initiate c d).1.ltm.configured = false := by
-  obtain ⟨_, _, _, a, b, e, _⟩ := strip_fields c d
-  obtain ⟨_, _, _, u4, u5, _⟩ := untouched_always c (strip c d).1
+private theorem always_scgLtm (c : Ctx) (x : Config) :
+    (releaseAlways c x).1.scgLtm = x.scgLtm := by
+  have daps : ∀ y, (releaseDapsSource y).1.scgLtm = y.scgLtm := fun y => by
+    unfold releaseDapsSource
+    split <;> rfl
+  have sl : ∀ y, (releaseSlIndirect y).1.scgLtm = y.scgLtm := fun y => by
+    unfold releaseSlIndirect
+    split <;> rfl
+  have n3c : ∀ y, (releaseN3c y).1.scgLtm = y.scgLtm := fun y => by
+    unfold releaseN3c Stage.then
+    dsimp only
+    split <;> split <;> rfl
+  simp only [releaseAlways, Stage.then]
+  rw [n3c, sl]
+  exact daps _
+
+/-- In MR-DC the initiation performs the MR-DC release and leaves no SCG. -/
+@[req "REQ-38331-5.3.7.2-012"]
+theorem initiate_performs_mrdc_release (c : Ctx) (d : Config) (h : c.attempts = false)
+    (hs : d.scgConfigured = true) :
+    (∀ o ∈ (Reception.mrdcRelease c.reception d).2, Out.reception o ∈ (initiate c d).2) ∧
+      (initiate c d).1.scgConfigured = false := by
+  refine ⟨fun o ho => ?_, ?_⟩
+  · rw [(initiate_eq c d).2, h]
+    exact List.mem_append_left _ (List.mem_append_left _ (releaseRadio_mrdc c d hs o ho))
+  · obtain ⟨_, _, _, a, _⟩ := strip_fields c d
+    obtain ⟨_, _, _, u4, _⟩ := untouched_always c (strip c d).1
+    rw [initiate_strips c d h]
+    exact u4.trans a
+
+private theorem strip_ltm (c : Ctx) (d : Config) :
+    (strip c d).1.ltm = (Ltm.releaseConfiguration false d.ltm).1 ∧
+      (strip c d).1.scgLtm = (Ltm.releaseConfiguration true d.scgLtm).1 := by
+  cases h : d.scgConfigured <;>
+    simp [strip, Stage.then, releaseRadio, lift, Reception.mrdcRelease, releaseLtm,
+      Reception.ltmRelease, Reception.ltmReleaseScg, suspendBearers, releaseAssistance, h]
+
+/-- The initiation performs the LTM configuration release procedure for the MCG
+and for the SCG. -/
+@[req "REQ-38331-5.3.7.2-013"]
+theorem initiate_releases_ltm (c : Ctx) (d : Config) (h : c.attempts = false) :
+    (initiate c d).1.ltm = (Ltm.releaseConfiguration false d.ltm).1 ∧
+      (initiate c d).1.scgLtm = (Ltm.releaseConfiguration true d.scgLtm).1 := by
+  obtain ⟨_, _, _, _, u5, _⟩ := untouched_always c (strip c d).1
   rw [initiate_strips c d h]
-  exact ⟨u4.trans a, by rw [u5]; exact b, by rw [u5]; exact e⟩
+  exact ⟨u5.trans (strip_ltm c d).1, (always_scgLtm c _).trans (strip_ltm c d).2⟩
 
 /-- With recovery configured nothing of the radio configuration is released at
 initiation. -/
@@ -558,64 +610,204 @@ theorem daps_bearers_released (d : Config) (b : CellGroup.RlcBearer) (hb : b ∈
   exact ⟨List.mem_map_of_mem (List.mem_append_left _ (hm _ (.inl rfl))),
     List.mem_map_of_mem (List.mem_append_left _ (hm _ (.inr rfl)))⟩
 
-/-- For each SRB the source PDCP and RLC entities are released. -/
-@[req "REQ-38331-5.3.7.2-059" "REQ-38331-5.3.7.2-060"]
-theorem daps_srbs_released (d : Config) (h : d.mcg.bearers.any (·.daps) = true) (s : Fin 7)
-    (hs : s ∈ d.bearers.srbs) :
-    .reception (.releaseSourceSrbPdcp s) ∈ (releaseDapsSource d).2 ∧
-      .reception (.releaseSourceSrbRlc s) ∈ (releaseDapsSource d).2 := by
-  have hm : ∀ o, o = Reception.Out.releaseSourceSrbPdcp s ∨
-      o = Reception.Out.releaseSourceSrbRlc s →
-      o ∈ (Reception.dapsReleaseSource (Reception.dapsReleaseBearers d).1).2 := by
-    intro o ho
+private theorem daps_srbs_released (d : Config) (h : d.mcg.bearers.any (·.daps) = true)
+    (s : Fin 7) (hs : s ∈ d.bearers.srbs) (o : Reception.Out)
+    (ho : o = .releaseSourceSrbPdcp s ∨ o = .releaseSourceSrbRlc s ∨
+      o = .releaseSourceSrbLch s) : .reception o ∈ (releaseDapsSource d).2 := by
+  have hm : o ∈ (Reception.dapsReleaseSource (Reception.dapsReleaseBearers d).1).2 := by
     refine List.mem_append_left _ (List.mem_flatMap.mpr ⟨s, hs, ?_⟩)
-    rcases ho with rfl | rfl <;> simp
+    rcases ho with rfl | rfl | rfl <;> simp
   simp only [releaseDapsSource, h, ite_true, lift, Reception.Stage.then]
-  exact ⟨List.mem_map_of_mem (List.mem_append_right _ (hm _ (.inl rfl))),
-    List.mem_map_of_mem (List.mem_append_right _ (hm _ (.inr rfl)))⟩
+  exact List.mem_map_of_mem (List.mem_append_right _ hm)
 
+/-- What the releases made at every initiation do not read of the earlier stages. -/
+private theorem initiate_start (c : Ctx) (d : Config) :
+    let x := (if c.attempts then (d, []) else strip c d).1
+    x.mcg.bearers = d.mcg.bearers ∧ x.bearers = d.bearers ∧
+      x.indirectRelay = d.indirectRelay ∧ x.n3cIndirect = d.n3cIndirect ∧
+      x.n3cRelayConfig = d.n3cRelayConfig := by
+  cases c.attempts
+  · cases h : d.scgConfigured <;>
+      simp [strip, Stage.then, releaseRadio, lift, Reception.mrdcRelease, releaseLtm,
+        Reception.ltmRelease, Reception.ltmReleaseScg, suspendBearers, releaseAssistance, h]
+  · simp
+
+private theorem initiate_always_mem (c : Ctx) (d : Config) (o : Out)
+    (h : o ∈ (releaseAlways c (if c.attempts then (d, []) else strip c d).1).2) :
+    o ∈ (initiate c d).2 := by
+  rw [(initiate_eq c d).2]
+  exact List.mem_append_right _ (List.mem_append_left _ h)
+
+/-- With a DAPS bearer the initiation releases, for each SRB, the source PDCP
+entity, the source RLC entity and its logical channel. -/
+@[req "REQ-38331-5.3.7.2-059" "REQ-38331-5.3.7.2-060"]
+theorem initiate_releases_daps_srbs (c : Ctx) (d : Config)
+    (h : d.mcg.bearers.any (·.daps) = true) (s : Fin 7) (hs : s ∈ d.bearers.srbs) :
+    .reception (.releaseSourceSrbPdcp s) ∈ (initiate c d).2 ∧
+      .reception (.releaseSourceSrbRlc s) ∈ (initiate c d).2 ∧
+      .reception (.releaseSourceSrbLch s) ∈ (initiate c d).2 := by
+  have k := initiate_start c d
+  have m : ∀ o, o = .releaseSourceSrbPdcp s ∨ o = .releaseSourceSrbRlc s ∨
+      o = .releaseSourceSrbLch s → Out.reception o ∈ (initiate c d).2 := by
+    intro o ho
+    refine initiate_always_mem c d _ ?_
+    simp only [releaseAlways, Stage.then, List.nil_append]
+    refine List.mem_append_left _ (daps_srbs_released _ ?_ s ?_ o ho)
+    · simpa only [k.1] using h
+    · simpa only [k.2.1] using hs
+  exact ⟨m _ (.inl rfl), m _ (.inr (.inl rfl)), m _ (.inr (.inr rfl))⟩
+
+private theorem daps_paths (y : Config) :
+    (releaseDapsSource y).1.indirectRelay = y.indirectRelay ∧
+      (releaseDapsSource y).1.n3cIndirect = y.n3cIndirect ∧
+      (releaseDapsSource y).1.n3cRelayConfig = y.n3cRelayConfig := by
+  unfold releaseDapsSource
+  split <;> exact ⟨rfl, rfl, rfl⟩
+
+private theorem n3c_keeps (y : Config) :
+    (releaseN3c y).1.indirectRelay = y.indirectRelay ∧
+      (releaseN3c y).1.relayUeConfig = y.relayUeConfig ∧
+      (releaseN3c y).1.remoteUeConfig = y.remoteUeConfig ∧
+      (releaseN3c y).1.srapRemote = y.srapRemote ∧
+      (releaseN3c y).1.mcg.ncrForwarding = y.mcg.ncrForwarding := by
+  unfold releaseN3c Stage.then
+  dsimp only
+  split <;> split <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem sl_keeps (y : Config) :
+    (releaseSlIndirect y).1.n3cIndirect = y.n3cIndirect ∧
+      (releaseSlIndirect y).1.n3cRelayConfig = y.n3cRelayConfig ∧
+      (releaseSlIndirect y).1.relayUeConfig = y.relayUeConfig ∧
+      (releaseSlIndirect y).1.remoteUeConfig = y.remoteUeConfig ∧
+      (releaseSlIndirect y).1.srapRemote = y.srapRemote ∧
+      (releaseSlIndirect y).1.mcg.ncrForwarding = y.mcg.ncrForwarding := by
+  unfold releaseSlIndirect
+  split <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem later_relay (y : Config) :
+    ((releaseSlIndirect.then releaseN3c) y).1.relayUeConfig = y.relayUeConfig ∧
+      ((releaseSlIndirect.then releaseN3c) y).1.remoteUeConfig = y.remoteUeConfig ∧
+      ((releaseSlIndirect.then releaseN3c) y).1.srapRemote = y.srapRemote ∧
+      ((releaseSlIndirect.then releaseN3c) y).1.mcg.ncrForwarding = y.mcg.ncrForwarding := by
+  have a := n3c_keeps (releaseSlIndirect y).1
+  have b := sl_keeps y
+  exact ⟨a.2.1.trans b.2.2.1, a.2.2.1.trans b.2.2.2.1, a.2.2.2.1.trans b.2.2.2.2.1,
+    a.2.2.2.2.trans b.2.2.2.2.2⟩
+
+/-- The initiation releases the L2 U2N relay and remote UE configurations, the
+SRAP entity and `ncr-FwdConfig`. -/
 @[req "REQ-38331-5.3.7.2-063" "REQ-38331-5.3.7.2-064" "REQ-38331-5.3.7.2-065"
   "REQ-38331-5.3.7.2-066"]
-theorem relay_released (ncrMt : Bool) (d : Config) :
-    (releaseRelay ncrMt d).1.relayUeConfig = false ∧
-      (releaseRelay ncrMt d).1.remoteUeConfig = false ∧
-      (releaseRelay ncrMt d).1.srapRemote = false ∧
-      (releaseRelay ncrMt d).1.mcg.ncrForwarding = false := ⟨rfl, rfl, rfl, rfl⟩
+theorem initiate_releases_relay (c : Ctx) (d : Config) :
+    (initiate c d).1.relayUeConfig = false ∧ (initiate c d).1.remoteUeConfig = false ∧
+      (initiate c d).1.srapRemote = false ∧ (initiate c d).1.mcg.ncrForwarding = false := by
+  rw [(initiate_eq c d).1]
+  exact later_relay _
 
+/-- An NCR-MT tells the NCR-Fwd to cease forwarding at initiation. -/
 @[req "REQ-38331-5.3.7.2-067"]
-theorem ncr_mt_ceases (ncrMt : Bool) (d : Config) :
-    .ncrCeaseForwarding ∈ (releaseRelay ncrMt d).2 ↔ ncrMt = true := by
-  cases ncrMt <;> simp [releaseRelay]
+theorem initiate_ceases_ncr (c : Ctx) (d : Config) (h : c.ncrMt = true) :
+    .ncrCeaseForwarding ∈ (initiate c d).2 := by
+  refine initiate_always_mem c d _ ?_
+  simp only [releaseAlways, Stage.then, List.nil_append]
+  refine List.mem_append_right _ (List.mem_append_left _ ?_)
+  simp [releaseRelay, h]
 
+private theorem later_sl (y : Config) :
+    ((releaseSlIndirect.then releaseN3c) y).1.indirectRelay = none ∧
+      (y.indirectRelay.isSome = true →
+        .releaseSlIndirectPc5 ∈ ((releaseSlIndirect.then releaseN3c) y).2) := by
+  have a : (releaseSlIndirect y).1.indirectRelay = none ∧
+      (y.indirectRelay.isSome = true → .releaseSlIndirectPc5 ∈ (releaseSlIndirect y).2) := by
+    unfold releaseSlIndirect
+    split
+    · exact ⟨rfl, fun _ => List.mem_singleton_self _⟩
+    · rename_i h
+      exact ⟨by simpa using h, fun k => absurd k h⟩
+  exact ⟨(n3c_keeps _).1.trans a.1, fun h => List.mem_append_left _ (a.2 h)⟩
+
+private theorem later_n3c (y : Config) :
+    ((releaseSlIndirect.then releaseN3c) y).1.n3cIndirect = none ∧
+      ((releaseSlIndirect.then releaseN3c) y).1.n3cRelayConfig = false ∧
+      (y.n3cIndirect.isSome = true ∨ y.n3cRelayConfig = true →
+        .n3cNotUsed ∈ ((releaseSlIndirect.then releaseN3c) y).2) := by
+  have a : ∀ z : Config, (releaseN3c z).1.n3cIndirect = none ∧
+      (releaseN3c z).1.n3cRelayConfig = false ∧
+      (z.n3cIndirect.isSome = true ∨ z.n3cRelayConfig = true →
+        .n3cNotUsed ∈ (releaseN3c z).2) := by
+    intro z
+    unfold releaseN3c Stage.then
+    cases h : z.n3cIndirect <;> cases k : z.n3cRelayConfig <;> simp [h, k]
+  have k := a (releaseSlIndirect y).1
+  have b := sl_keeps y
+  refine ⟨k.1, k.2.1, fun h => List.mem_append_right _ (k.2.2 ?_)⟩
+  rw [b.1, b.2.1]
+  exact h
+
+private theorem later_mem (c : Ctx) (d : Config) (o : Out) :
+    let x := (if c.attempts then (d, []) else strip c d).1
+    let y := (releaseRelay c.ncrMt (releaseDapsSource
+      { x with other := release successConfigs x.other }).1).1
+    o ∈ ((releaseSlIndirect.then releaseN3c) y).2 → o ∈ (initiate c d).2 := by
+  intro x y h
+  refine initiate_always_mem c d _ ?_
+  simp only [releaseAlways, Stage.then, List.nil_append]
+  exact List.mem_append_right _ (List.mem_append_right _ h)
+
+/-- With an SL indirect path, the initiation releases its cell and relay UE
+identities and has the PC5 unicast link released. -/
 @[req "REQ-38331-5.3.7.2-068" "REQ-38331-5.3.7.2-069"]
-theorem sl_indirect_released (d : Config) :
-    (releaseSlIndirect d).1.indirectRelay = none ∧
-      (.releaseSlIndirectPc5 ∈ (releaseSlIndirect d).2 ↔ d.indirectRelay.isSome = true) := by
-  unfold releaseSlIndirect
-  cases h : d.indirectRelay <;> simp [h]
+theorem initiate_releases_sl_indirect (c : Ctx) (d : Config) :
+    (initiate c d).1.indirectRelay = none ∧
+      (d.indirectRelay.isSome = true → .releaseSlIndirectPc5 ∈ (initiate c d).2) := by
+  refine ⟨?_, fun h => later_mem c d _ ((later_sl _).2 ?_)⟩
+  · rw [(initiate_eq c d).1]
+    exact (later_sl _).1
+  · show (releaseDapsSource _).1.indirectRelay.isSome = true
+    rw [(daps_paths _).1]
+    simpa only [(initiate_start c d).2.2.1] using h
 
+/-- The initiation releases the N3C indirect path of a remote UE and the
+configuration of an N3C relay UE; the non-3GPP connection is then not used. -/
 @[req "REQ-38331-5.3.7.2-070" "REQ-38331-5.3.7.2-071" "REQ-38331-5.3.7.2-072"
   "REQ-38331-5.3.7.2-073"]
-theorem n3c_released (d : Config) :
-    (releaseN3c d).1.n3cIndirect = none ∧ (releaseN3c d).1.n3cRelayConfig = false ∧
-      (.n3cNotUsed ∈ (releaseN3c d).2 ↔
-        d.n3cIndirect.isSome = true ∨ d.n3cRelayConfig = true) := by
-  unfold releaseN3c Stage.then
-  cases h : d.n3cIndirect <;> cases k : d.n3cRelayConfig <;> simp [h, k]
+theorem initiate_releases_n3c (c : Ctx) (d : Config) :
+    (initiate c d).1.n3cIndirect = none ∧ (initiate c d).1.n3cRelayConfig = false ∧
+      (d.n3cIndirect.isSome = true ∨ d.n3cRelayConfig = true →
+        .n3cNotUsed ∈ (initiate c d).2) := by
+  refine ⟨?_, ?_, fun h => later_mem c d _ ((later_n3c _).2.2 ?_)⟩
+  · rw [(initiate_eq c d).1]
+    exact (later_n3c _).1
+  · rw [(initiate_eq c d).1]
+    exact (later_n3c _).2.1
+  · show (releaseDapsSource _).1.n3cIndirect.isSome = true ∨
+      (releaseDapsSource _).1.n3cRelayConfig = true
+    rw [(daps_paths _).2.1, (daps_paths _).2.2]
+    simpa only [(initiate_start c d).2.2.2.1, (initiate_start c d).2.2.2.2] using h
 
-/-- A remote or intermediate relay UE whose PC5 connection is released
-releases the link and selects a cell or relay; one that keeps it treats the
-relay as suitable. -/
-@[req "REQ-38331-5.3.7.2-074" "REQ-38331-5.3.7.2-075" "REQ-38331-5.3.7.2-076"]
-theorem relay_ue_next (c : Ctx) (h : (c.l2Remote && !c.mpRelay || c.intermediateRelay) = true) :
-    nextSelection c =
-      if c.pc5Released then [.triggerPc5Release, .selectCellOrRelay] else [.keepConnectedRelay] := by
-  simp [nextSelection, h]
+/-- A remote or intermediate relay UE whose PC5-RRC connection is released has
+the PC5 unicast link released and selects a cell or a relay. -/
+@[req "REQ-38331-5.3.7.2-074" "REQ-38331-5.3.7.2-075"]
+theorem initiate_relay_releases_pc5 (c : Ctx) (d : Config)
+    (h : (c.l2Remote && !c.mpRelay || c.intermediateRelay) = true) (hp : c.pc5Released = true) :
+    .triggerPc5Release ∈ (initiate c d).2 ∧ .selectCellOrRelay ∈ (initiate c d).2 := by
+  rw [(initiate_eq c d).2]
+  have e : nextSelection c = [.triggerPc5Release, .selectCellOrRelay] := by
+    simp [nextSelection, h, hp]
+  rw [e]
+  exact ⟨List.mem_append_right _ (List.mem_append_right _ (by simp)),
+    List.mem_append_right _ (List.mem_append_right _ (by simp))⟩
 
+/-- Every other UE selects a cell, or a relay as well if it is capable of being
+a remote or intermediate relay UE. -/
 @[req "REQ-38331-5.3.7.2-077" "REQ-38331-5.3.7.2-078"]
-theorem other_ue_next (c : Ctx) (h : (c.l2Remote && !c.mpRelay || c.intermediateRelay) = false) :
-    nextSelection c = if c.remoteCapable then [.selectCellOrRelay] else [.selectCell] := by
-  simp [nextSelection, h]
+theorem initiate_selects (c : Ctx) (d : Config)
+    (h : (c.l2Remote && !c.mpRelay || c.intermediateRelay) = false) :
+    (c.remoteCapable = true → .selectCellOrRelay ∈ (initiate c d).2) ∧
+      (c.remoteCapable = false → .selectCell ∈ (initiate c d).2) := by
+  rw [(initiate_eq c d).2]
+  refine ⟨fun k => ?_, fun k => ?_⟩ <;>
+    exact List.mem_append_right _ (List.mem_append_right _ (by simp [nextSelection, h, k]))
 
 /-! ## On selecting a cell (5.3.7.3) -/
 
@@ -738,10 +930,8 @@ def onSelectedCell (c : CellCtx) : Stage :=
 
 /-! ### What the selection guarantees -/
 
-/-- The system information is ensured, T390 stopped with the alleviation and the
-relay selection stopped. -/
-@[req "REQ-38331-5.3.7.3-002" "REQ-38331-5.3.7.3-004" "REQ-38331-5.3.7.3-005"
-  "REQ-38331-5.3.7.3-006"]
+/-- T390 is stopped, and so is the relay selection. -/
+@[req "REQ-38331-5.3.7.3-004" "REQ-38331-5.3.7.3-006"]
 theorem selection_steps (c : CellCtx) (d : Config) :
     .ensureSystemInformation ∈ (onSelectedCell c d).2 ∧
       (c.t390Running = true →
@@ -751,7 +941,6 @@ theorem selection_steps (c : CellCtx) (d : Config) :
   refine ⟨by simp, fun h => ?_, fun h => ?_⟩ <;> simp [h]
 
 /-- A candidate with a stored reconfiguration is applied; no request is sent. -/
-@[req "REQ-38331-5.3.7.3-007"]
 theorem conditional_applies (c : CellCtx) (d : Config) (i : Nat)
     (h : recovery c d = .conditional i) :
     .applyStoredReconfiguration i ∈ (onSelectedCell c d).2 ∧
@@ -759,7 +948,6 @@ theorem conditional_applies (c : CellCtx) (d : Config) (i : Nat)
   simp [onSelectedCell, Stage.then, h]
 
 /-- A candidate that keeps security is switched to. -/
-@[req "REQ-38331-5.3.7.3-025"]
 theorem ltm_switches (c : CellCtx) (d : Config) (cand : Nat) (h : recovery c d = .ltm cand) :
     .ltmCellSwitch cand ∈ (onSelectedCell c d).2 ∧ (onSelectedCell c d).1 = d := by
   simp [onSelectedCell, Stage.then, h]
@@ -815,14 +1003,19 @@ theorem selected_releases_radio (c : CellCtx) (d : Config) (h : c.base.attempts 
   refine ⟨?_, a, b, k⟩
   simp [onSelectedCell, Stage.then, hr, requestRecovery, h, releaseRadio]
 
-/-- In MR-DC the SCG is released. -/
+/-- In MR-DC the MR-DC release is performed and leaves no SCG. -/
 @[req "REQ-38331-5.3.7.3-031"]
 theorem selected_releases_scg (c : CellCtx) (d : Config) (h : c.base.attempts = true)
-    (hr : recovery c d = .request) : (onSelectedCell c d).1.scgConfigured = false := by
+    (hr : recovery c d = .request) (hs : d.scgConfigured = true) :
+    (∀ o ∈ (Reception.mrdcRelease c.base.reception d).2,
+        Out.reception o ∈ (onSelectedCell c d).2) ∧
+      (onSelectedCell c d).1.scgConfigured = false := by
   have e : (onSelectedCell c d).1 = (requestRecovery c d).1 := by
     simp only [onSelectedCell, Stage.then, hr]
-  rw [e]
-  exact (requestRecovery_fields c d h).2.2.2.1
+  refine ⟨fun o ho => ?_, by rw [e]; exact (requestRecovery_fields c d h).2.2.2.1⟩
+  have m := releaseRadio_mrdc c.base d hs o ho
+  simp only [onSelectedCell, Stage.then, hr, requestRecovery, h, ite_true]
+  exact List.mem_append_right _ (List.mem_append_left _ (List.mem_append_left _ m))
 
 @[req "REQ-38331-5.3.7.3-029" "REQ-38331-5.3.7.3-030" "REQ-38331-5.3.7.3-032"
   "REQ-38331-5.3.7.3-033"]
@@ -910,8 +1103,6 @@ theorem selected_suspends (c : CellCtx) (d : Config) (h : c.base.attempts = true
 
 /-- Conditional entries, both LTM configurations and the serving security cell
 set are gone whenever the request is used. -/
-@[req "REQ-38331-5.3.7.3-071" "REQ-38331-5.3.7.3-072" "REQ-38331-5.3.7.3-076"
-  "REQ-38331-5.3.7.3-077"]
 theorem cleanUp_clears (d : Config) :
     (cleanUp d).1.cond.entries = [] ∧ (cleanUp d).1.ltm.candidates = [] ∧
       (cleanUp d).1.cond.servingSecurityCellSetId = none ∧ .releaseSlRlc0 ∈ (cleanUp d).2 := by
@@ -919,13 +1110,11 @@ theorem cleanUp_clears (d : Config) :
   simp [cleanUp, Stage.then]
 
 /-- No conditional measurement identity remains. -/
-@[req "REQ-38331-5.3.7.3-075"]
 theorem cond_measIds_removed (s : MeasCfg.VarMeas) :
     ∀ m ∈ (removeCondMeas s).measIds, isCondTrigger s m = false := fun m h =>
   (MeasCfg.mem_dropWhere s (isCondTrigger s) m h).2
 
 /-- The reporting configuration of a conditional identity is removed. -/
-@[req "REQ-38331-5.3.7.3-073"]
 theorem cond_reports_removed (s : MeasCfg.VarMeas) (m : MeasCfg.MeasId) (hm : m ∈ s.measIds)
     (h : isCondTrigger s m = true) : ∀ r ∈ (removeCondMeas s).reports, r.id ≠ m.report := by
   intro r hr he
@@ -936,7 +1125,6 @@ theorem cond_reports_removed (s : MeasCfg.VarMeas) (m : MeasCfg.MeasId) (hm : m 
 
 /-- An object used by conditional identities only is removed; one that another
 identity uses stays. -/
-@[req "REQ-38331-5.3.7.3-074"]
 theorem cond_only_objects_removed (s : MeasCfg.VarMeas) (o : MeasCfg.MeasObject)
     (ho : o ∈ s.objects) :
     o ∈ (removeCondMeas s).objects ↔
@@ -949,6 +1137,72 @@ theorem cond_only_objects_removed (s : MeasCfg.VarMeas) (o : MeasCfg.MeasObject)
     · rfl
     · exact absurd he (h m ⟨hm, k⟩)
   · exact absurd hm.2 (by rw [h m hm.1 he]; simp)
+
+/-- What using the request leaves of the conditional entries, the serving
+security cell set, the LTM configurations and the measurements. -/
+private theorem selected_request (c : CellCtx) (d : Config) (hr : recovery c d = .request) :
+    (onSelectedCell c d).1.cond.entries = [] ∧
+      (onSelectedCell c d).1.cond.servingSecurityCellSetId = none ∧
+      (onSelectedCell c d).1.ltm = (Ltm.releaseConfiguration false d.ltm).1 ∧
+      (onSelectedCell c d).1.scgLtm = (Ltm.releaseConfiguration true d.scgLtm).1 ∧
+      (onSelectedCell c d).1.meas = removeCondMeas d.meas ∧
+      .releaseSlRlc0 ∈ (onSelectedCell c d).2 := by
+  have e : (onSelectedCell c d).1 = (requestRecovery c d).1 := by
+    simp only [onSelectedCell, Stage.then, hr]
+  have o : .releaseSlRlc0 ∈ (onSelectedCell c d).2 := by
+    simp [onSelectedCell, Stage.then, hr, requestRecovery, cleanUp]
+  rw [e]
+  refine ⟨?_, ?_, ?_, ?_, ?_, o⟩ <;>
+    cases h : c.base.attempts <;> cases k : d.scgConfigured <;>
+    simp [requestRecovery, Stage.then, h, k, releaseRadio, lift, Reception.mrdcRelease,
+      releaseAssistance, suspendBearers, cleanUp, releaseLtm, Reception.ltmRelease,
+      Reception.ltmReleaseScg]
+
+/-- Using the request removes the entries of `VarConditionalReconfig` and the
+serving security cell set and releases the PC5 RLC entity of SL-RLC0. -/
+@[req "REQ-38331-5.3.7.3-071" "REQ-38331-5.3.7.3-076" "REQ-38331-5.3.7.3-077"]
+theorem selected_clears (c : CellCtx) (d : Config) (hr : recovery c d = .request) :
+    (onSelectedCell c d).1.cond.entries = [] ∧
+      (onSelectedCell c d).1.cond.servingSecurityCellSetId = none ∧
+      .releaseSlRlc0 ∈ (onSelectedCell c d).2 :=
+  have k := selected_request c d hr
+  ⟨k.1, k.2.1, k.2.2.2.2.2⟩
+
+/-- Using the request performs the LTM configuration release procedure for the
+MCG and for the SCG. -/
+@[req "REQ-38331-5.3.7.3-072"]
+theorem selected_releases_ltm (c : CellCtx) (d : Config) (hr : recovery c d = .request) :
+    (onSelectedCell c d).1.ltm = (Ltm.releaseConfiguration false d.ltm).1 ∧
+      (onSelectedCell c d).1.scgLtm = (Ltm.releaseConfiguration true d.scgLtm).1 :=
+  have k := selected_request c d hr
+  ⟨k.2.2.1, k.2.2.2.1⟩
+
+/-- Using the request removes the reporting configuration of every conditional
+identity. -/
+@[req "REQ-38331-5.3.7.3-073"]
+theorem selected_removes_cond_reports (c : CellCtx) (d : Config) (hr : recovery c d = .request)
+    (m : MeasCfg.MeasId) (hm : m ∈ d.meas.measIds) (h : isCondTrigger d.meas m = true) :
+    ∀ r ∈ (onSelectedCell c d).1.meas.reports, r.id ≠ m.report := by
+  rw [(selected_request c d hr).2.2.2.2.1]
+  exact cond_reports_removed _ m hm h
+
+/-- Using the request removes the objects that only conditional identities use
+and keeps those that another identity uses. -/
+@[req "REQ-38331-5.3.7.3-074"]
+theorem selected_removes_cond_objects (c : CellCtx) (d : Config) (hr : recovery c d = .request)
+    (o : MeasCfg.MeasObject) (ho : o ∈ d.meas.objects) :
+    o ∈ (onSelectedCell c d).1.meas.objects ↔
+      (∀ m ∈ d.meas.measIds, m.obj = o.id → isCondTrigger d.meas m = false) ∨
+        ∃ m ∈ (onSelectedCell c d).1.meas.measIds, m.obj = o.id := by
+  rw [(selected_request c d hr).2.2.2.2.1]
+  exact cond_only_objects_removed _ o ho
+
+/-- Using the request removes every conditional measurement identity. -/
+@[req "REQ-38331-5.3.7.3-075"]
+theorem selected_removes_cond_measIds (c : CellCtx) (d : Config) (hr : recovery c d = .request) :
+    ∀ m ∈ (onSelectedCell c d).1.meas.measIds, isCondTrigger d.meas m = false := by
+  rw [(selected_request c d hr).2.2.2.2.1]
+  exact cond_measIds_removed _
 
 /-- Removing the conditional identities again changes nothing. -/
 theorem removeCondMeas_idem (s : MeasCfg.VarMeas) :
@@ -1023,7 +1277,6 @@ theorem request_applies_defaults (c : CellCtx) (d : Config) (hr : recovery c d =
       .timeAlignmentTimerCommon c.timeAlignmentCommon ∈ (onSelectedCell c d).2 := by
   simp [onSelectedCell, Stage.then, hr, requestRecovery, defaults]
 
-@[req "REQ-38331-5.3.7.3-083"]
 theorem request_is_sent (c : CellCtx) (d : Config) (hr : recovery c d = .request) :
     .sendRequest ∈ (onSelectedCell c d).2 := by
   simp [onSelectedCell, Stage.then, hr, requestRecovery, defaults]
@@ -1038,8 +1291,7 @@ def onSelectedRelay (newRelay t390 cellSelectionOngoing : Bool) : Stage := fun d
       [.stopT311, .startT301, .releaseSrb0Rlc] ++ (if d.srapRemote then [] else [.establishSrap]) ++
       [.applySlRlc0, .applySrb0SdapPdcp, .sendRequest])
 
-@[req "REQ-38331-5.3.7.3-011" "REQ-38331-5.3.7.3-012" "REQ-38331-5.3.7.3-014"
-  "REQ-38331-5.3.7.3-015"]
+@[req "REQ-38331-5.3.7.3-011" "REQ-38331-5.3.7.3-014"]
 theorem relay_selection_steps (n t s : Bool) (d : Config) :
     (.triggerPc5Establishment ∈ (onSelectedRelay n t s d).2 ↔ n = true) ∧
       .ensureSystemInformation ∈ (onSelectedRelay n t s d).2 ∧
@@ -1048,8 +1300,7 @@ theorem relay_selection_steps (n t s : Bool) (d : Config) :
   cases n <;> cases t <;> cases s <;> cases h : d.srapRemote <;>
     simp [onSelectedRelay, onSelection, h]
 
-@[req "REQ-38331-5.3.7.3-016" "REQ-38331-5.3.7.3-018" "REQ-38331-5.3.7.3-019"
-  "REQ-38331-5.3.7.3-020"]
+@[req "REQ-38331-5.3.7.3-016"]
 theorem relay_setup (n t : Bool) (d : Config) :
     .stopCellSelection ∈ (onSelectedRelay n t true d).2 ∧
       .releaseSrb0Rlc ∈ (onSelectedRelay n t true d).2 ∧
@@ -1057,13 +1308,23 @@ theorem relay_setup (n t : Bool) (d : Config) :
       .applySlRlc0 ∈ (onSelectedRelay n t true d).2 := by
   cases n <;> cases t <;> cases h : d.srapRemote <;> simp [onSelectedRelay, onSelection, h]
 
+/-- On selecting a relay the RLC entity of SRB0 is released, a SRAP entity
+established if there is none and the configuration of SL-RLC0 applied. -/
+@[req "REQ-38331-5.3.7.3-018" "REQ-38331-5.3.7.3-019" "REQ-38331-5.3.7.3-020"]
+theorem relay_srb0 (n t s : Bool) (d : Config) :
+    .releaseSrb0Rlc ∈ (onSelectedRelay n t s d).2 ∧
+      (.establishSrap ∈ (onSelectedRelay n t s d).2 ↔ d.srapRemote = false) ∧
+      .applySlRlc0 ∈ (onSelectedRelay n t s d).2 := by
+  cases n <;> cases t <;> cases s <;> cases h : d.srapRemote <;>
+    simp [onSelectedRelay, onSelection, h]
+
 /-- The relay recovery stops T311 and starts T301. -/
 @[req "REQ-38331-5.3.7.3-013" "REQ-38331-5.3.7.3-017"]
 theorem relay_timers (n t s : Bool) (d : Config) :
     .stopT311 ∈ (onSelectedRelay n t s d).2 ∧ .startT301 ∈ (onSelectedRelay n t s d).2 := by
   simp [onSelectedRelay]
 
-@[req "REQ-38331-5.3.7.3-021" "REQ-38331-5.3.7.3-022"]
+@[req "REQ-38331-5.3.7.3-021"]
 theorem relay_request (n t s : Bool) (d : Config) :
     .applySrb0SdapPdcp ∈ (onSelectedRelay n t s d).2 ∧
       .sendRequest ∈ (onSelectedRelay n t s d).2 := by
@@ -1158,7 +1419,13 @@ def resumeSrb1 (l2Remote taEnabled taSupported : Bool) : Stage := fun d =>
       [.suspendSrb1Security, .resumeSrb1] ++
       (if taEnabled && taSupported then [.taReport] else []) ++ [.submitRequest])
 
-@[req "REQ-38331-5.3.7.4-011" "REQ-38331-5.3.7.4-012" "REQ-38331-5.3.7.4-013"
+/-- PDCP of SRB1 is re-established on every UE. -/
+@[req "REQ-38331-5.3.7.4-011"]
+theorem srb1_pdcp_reestablished (l2Remote a b : Bool) (d : Config) :
+    .reestablishSrb1Pdcp ∈ (resumeSrb1 l2Remote a b d).2 := by
+  cases l2Remote <;> cases a <;> cases b <;> simp [resumeSrb1]
+
+@[req "REQ-38331-5.3.7.4-012" "REQ-38331-5.3.7.4-013"
   "REQ-38331-5.3.7.4-014"]
 theorem srb1_remote (a b : Bool) (d : Config) :
     let o := (resumeSrb1 true a b d).2
@@ -1180,6 +1447,28 @@ theorem srb1_resumed_and_submitted (r a b : Bool) (d : Config) :
     .suspendSrb1Security ∈ o.2 ∧ (1 : Fin 7) ∉ o.1.suspended.srbs ∧
       (.taReport ∈ o.2 ↔ a = true ∧ b = true) ∧ o.2.getLast? = some .submitRequest := by
   cases r <;> cases a <;> cases b <;> simp [resumeSrb1]
+
+/-- Recovering on the selected cell by the request initiates the transmission of
+`RRCReestablishmentRequest` in accordance with 5.3.7.4: the message is built and
+SRB1 prepared. -/
+@[req "REQ-38331-5.3.7.3-083"]
+def requestOnSelectedCell (mac : Mac) (c : CellCtx) (source trigger : PCell)
+    (encoded : List Bool) (l2Remote taEnabled taSupported : Bool) (d : Config) :
+    Option (Request × Step) :=
+  if recovery c d = .request then
+    some (request mac c.trigger source trigger encoded,
+      resumeSrb1 l2Remote taEnabled taSupported (onSelectedCell c d).1)
+  else none
+
+/-- Recovering on the selected relay initiates the transmission of the request
+in accordance with 5.3.7.4, as an L2 U2N Remote UE. -/
+@[req "REQ-38331-5.3.7.3-022"]
+def requestOnSelectedRelay (mac : Mac) (t : Trigger) (source trigger : PCell)
+    (encoded : List Bool) (newRelay t390 cellSelectionOngoing taEnabled taSupported : Bool)
+    (d : Config) : Request × Step :=
+  (request mac t source trigger encoded,
+    resumeSrb1 true taEnabled taSupported
+      (onSelectedRelay newRelay t390 cellSelectionOngoing d).1)
 
 /-! ## The answer (5.3.7.5) -/
 
