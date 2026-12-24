@@ -5963,3 +5963,28 @@ link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-005	FiveGLean.TS23502.re
 link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-006	FiveGLean.TS23502.serviceRequest	7286f923ef6c5e59	33bf5a6ca258097c	d7bb3b9b0a725d37	if m.releaseRequest || m.rejectPaging then
 link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-006	FiveGLean.TS23502.rejectPaging_no_up	7286f923ef6c5e59	c4084e2cec7a6323	d7647cc35b30e30f	(serviceRequest ue a m).ueCm = .idle ∧ (serviceRequest ue a m).activated = []
 link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-007	FiveGLean.TS23502.ueRejectPagingIndication	e26d5f6d7e7bde16	a739ceee66dbd259	89e1198db926b16f	able && wants
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-008	FiveGLean.TS23502.amfDecide	6fb19f81bad7a913	b9ff72a1fd29a063	7b12fe6774f3661b	else if steeringPermitted a = true then some .steering
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-028	FiveGLean.TS23502.amfDecide	d4f3e5e7d8cce53d	b9ff72a1fd29a063	7b12fe6774f3661b	else if a.nrSatellite = true ∧ a.verifyLocation = true ∧ a.plmnAllowedHere = false then
+link	23502-56b5962a-c42e48.a.k.f.c	hollow	REQ-23502-4.2.3.2-010	FiveGLean.TS23502.ueOnReject	97c4037489c514eb	ad66e7915fb0088c	c9ef3c56228dabf3	The sentence says the Service Reject message may carry an indication or cause asking for a Registration; the code is the UE reaction to a cause and neither builds the message nor leaves the AMF a choi
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-029	FiveGLean.TS23502.ueOnReject	606f482a4b0f539a	ad66e7915fb0088c	c9ef3c56228dabf3	| .plmnNotAllowedHere => .selectPlmn
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-012	FiveGLean.TS23502.activateSet	f0a8ad2c100af758	49089d90fd6971d2	3f8eed0db5bd8843	(ueIdle && m.access == .threeGpp && s.redundant && s.access == .threeGpp)) &&
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-013	FiveGLean.TS23502.nasContainerRequired	7da156ec30dbf5c7	6bd73fd01e852362	6b5f0a11cabc75b7	initialNas && needsNonCleartext
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-013	FiveGLean.TS23502.ueBuildMsg	7da156ec30dbf5c7	556d312d59e72a72	3bd292a396795faf	nasContainer := nasContainerRequired initialNas needsNonCleartext
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-018	FiveGLean.TS23502.ueBuildMsg	274555928c22570f	556d312d59e72a72	3bd292a396795faf	toActivate := (ueSelect ue t acc).map (·.id)
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-020	FiveGLean.TS23502.ueBuildMsg	2e9dd27ed31c3be5	556d312d59e72a72	3bd292a396795faf	allowed := (ueAllowedList ue t).map (·.id)
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-022	FiveGLean.TS23502.ueBuildMsg	4d3efbae0ff2becd	556d312d59e72a72	3bd292a396795faf	exempt := ueExemptFlag ue t
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-017	FiveGLean.TS23502.AnParams	9835511c8fbd954c	5983521aefa985fd	7f028f43aec2e93f	nid : Option Nat := none
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-018	FiveGLean.TS23502.ueSelect	274555928c22570f	c929ef3853c181e8	e8c049a778456bd7	s.access == acc
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-019	FiveGLean.TS23502.ueSelect	59d1d8b478d3732c	c929ef3853c181e8	e8c049a778456bd7	(s.alwaysOn && s.acceptedByNetwork)
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-023	FiveGLean.TS23502.ueSelect	81443af4eca08fa4	c929ef3853c181e8	e8c049a778456bd7	if t = .psDataOffReport ∧ ue.inNonAllowedArea = true then []
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-018	FiveGLean.TS23502.ueSelect_sound	274555928c22570f	294c93d76930e6e6	410db2ed701a0123	s.access = acc
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-024	FiveGLean.TS23502.ueSelect_sound	76d51eb5695ae33d	294c93d76930e6e6	410db2ed701a0123	s.eligible = true
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-025	FiveGLean.TS23502.ueSelect_sound	5c4ef1e46a51f7f3	294c93d76930e6e6	410db2ed701a0123	s.eligible = true
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-019	FiveGLean.TS23502.ueSelect_alwaysOn	59d1d8b478d3732c	cdc186d3bf8fe1a2	6410c69e38da28b7	s ∈ ueSelect ue t acc
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-020	FiveGLean.TS23502.ueAllowedList	2e9dd27ed31c3be5	4ebfddcf1f39c5e1	4e83e3d9ebaa7823	ue.sessions.filter fun s => s.access == .nonThreeGpp && s.eligible
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-021	FiveGLean.TS23502.notifySmfReactivate	df85c68249c886e1	d0684d976a28626b	e6367449551e3423	if m.access == .threeGpp && nbN1 && decide (a.activeUp + activated.length ≤ a.maxUp) then
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-022	FiveGLean.TS23502.ueExemptFlag	4d3efbae0ff2becd	cdf9c437b0af0e27	f7be885b5a2902cb	t == .psDataOffReport && ue.inNonAllowedArea
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-023	FiveGLean.TS23502.ueSelect_psDataOff	81443af4eca08fa4	264e71f20f646f97	df175f9c929d8f9b	ueSelect ue .psDataOffReport acc = []
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-024	FiveGLean.TS23502.PduSession.eligible	76d51eb5695ae33d	9583394a8baf9a9e	a705155a71f5b513	(!s.ladn || s.insideLadnArea)
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-025	FiveGLean.TS23502.PduSession.eligible	5c4ef1e46a51f7f3	9583394a8baf9a9e	a705155a71f5b513	s.snssaiValid
+link	23502-56b5962a-c42e48.a.k.f.c	ok	REQ-23502-4.2.3.2-031	FiveGLean.TS23502.buildN2Request	7e00ca4cf5117178	6e56bb8e58fb4437	4e11b0687fb31c37	recommended := i.recommended

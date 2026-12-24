@@ -312,11 +312,26 @@ inductive UeReaction where
 
 /-- UE reaction to the reject cause: PLMN selection when the PLMN is not allowed here,
 registration when the cause requests it. -/
-@[req "REQ-23502-4.2.3.2-029" "REQ-23502-4.2.3.2-010"]
+@[req "REQ-23502-4.2.3.2-029"]
 def ueOnReject : RejectCause → UeReaction
   | .plmnNotAllowedHere => .selectPlmn
   | .registrationRequired => .register
   | _ => .none
+
+/-- The content of a Service Reject message. -/
+structure ServiceRejectMsg where
+  /-- The rejection cause. -/
+  cause : RejectCause
+  /-- Whether the message asks the UE to perform a Registration. -/
+  registrationRequested : Bool
+  deriving DecidableEq, Repr
+
+/-- The Service Reject of the AMF. It may ask the UE to perform a Registration, with the cause
+code that says so or with a separate indication (`askRegistration`, the AMF's choice). -/
+@[req "REQ-23502-4.2.3.2-010"]
+def amfBuildServiceReject (cause : RejectCause) (askRegistration : Bool) : ServiceRejectMsg :=
+  { cause := cause
+    registrationRequested := askRegistration || decide (cause = .registrationRequired) }
 
 /-- Sessions whose user plane is activated: those listed as to-be-activated or allowed
 (or redundant ones when the UE was idle over 3GPP access), not refused by the SMF,
