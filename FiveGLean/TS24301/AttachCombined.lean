@@ -167,7 +167,7 @@ def ca2UsimInvalidity (cause : Nat) : Option UsimInvalidity :=
 
 /-- Cause #2: a pending CS fallback emergency call leads to GERAN or UTRAN; a mode 1 UE without IMS
 voice disables E-UTRA. -/
-@[req "REQ-24301-5.5.1.3.4.3-008" "REQ-24301-5.5.1.3.4.3-009" "REQ-24301-5.5.3.3.4.3-008"]
+@[req "REQ-24301-5.5.1.3.4.3-008" "REQ-24301-5.5.1.3.4.3-009"]
 def ca2Fallback (cause : Nat) (c : CombinedCtx) : EpsOnlyOutcome :=
   if cause == 2 then
     { selectGeranUtran := c.emergencyCsfbPending, attemptEmergencyCall := c.emergencyCsfbPending,
@@ -211,11 +211,15 @@ def ca18Rest (cause : Nat) (c : CombinedCtx) : EpsOnlyOutcome :=
 def ca18CombinedBarred (cause : Nat) (samePlmn switchedOff uiccRemoved : Bool) : Bool :=
   cause == 18 && samePlmn && !switchedOff && !uiccRemoved
 
-/-- Cause #22: T3410 stops, counter 5, T3402, EU1, ATTEMPTING-TO-UPDATE-MM, MM idle; failed for
-non-EPS. -/
-@[req "REQ-24301-5.5.1.3.4.3-020" "REQ-24301-5.5.1.3.4.3-021" "REQ-24301-5.5.1.3.4.3-022" "REQ-24301-5.5.1.3.4.3-023"]
+/-- Cause #22: T3410 stops, counter 5, T3402, EU1, ATTEMPTING-TO-UPDATE-MM, MM idle. -/
+@[req "REQ-24301-5.5.1.3.4.3-020" "REQ-24301-5.5.1.3.4.3-021" "REQ-24301-5.5.1.3.4.3-022"]
 def ca22State (cause : Nat) : AttachEpsOnly :=
   if cause == 22 then attachEpsOnly (eoCause22State cause) else noAttachEpsOnly
+
+/-- No EMM cause or an untreated one: the combined attach failed for non-EPS services. -/
+@[req "REQ-24301-5.5.1.3.4.3-023"]
+def untreatedCauseFailsAttachNonEps (emmCause : Option Nat) : Bool :=
+  (untreatedCauseFailsNonEps emmCause).failedForNonEps
 
 /-- How a successful combined attach is taken. -/
 inductive CombinedResult where

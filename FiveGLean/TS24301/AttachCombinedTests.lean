@@ -75,7 +75,9 @@ open AttachCombined AttachReject
 #guard (ca1617Timers 17 {} 2).startsT3411
 #guard ca1617Timers 18 {} 2 == {}
 #guard !(ca18CombinedBarred 2 true false false)
-#guard (ca22State 22).outcome.failedForNonEps
+#guard !(ca22State 22).outcome.failedForNonEps
+#guard untreatedCauseFailsAttachNonEps (some 99)
+#guard !untreatedCauseFailsAttachNonEps (some 22)
 #guard (combinedAbnormalTimers none .mode2 5 0).startsT3402 == false
 #guard combinedAbnormalTimers (some 18) .mode2 5 9 == {}
 #guard (combinedAbnormalStatus 5).keepsLaiTmsiCksnEplmn == false

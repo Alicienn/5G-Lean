@@ -282,10 +282,10 @@ def cause2Usim (cause : Nat) (maintainsNonGprsCounter : Bool) : EpsOnlyOutcome :
 
 /-- Cause #2: a pending CS fallback emergency call leads to GERAN or UTRAN; a mode 1 UE without
 IMS voice disables E-UTRA, after the persistent bearer's radio bearer is released if it has one. -/
-@[req "REQ-24301-5.5.3.3.4.3-009" "REQ-24301-5.5.3.3.4.3-010"]
+@[req "REQ-24301-5.5.3.3.4.3-008" "REQ-24301-5.5.3.3.4.3-009" "REQ-24301-5.5.3.3.4.3-010"]
 def cause2Fallback (cause : Nat) (c : CombinedCtx) : EpsOnlyOutcome :=
   if cause == 2 then
-    { attemptEmergencyCall := c.emergencyCsfbPending,
+    { selectGeranUtran := c.emergencyCsfbPending, attemptEmergencyCall := c.emergencyCsfbPending,
       disableEutra := c.mode == .mode1ImsVoiceNotAvailable && !c.persistentBearer,
       disableEutraAfterBearerRelease :=
         c.mode == .mode1ImsVoiceNotAvailable && c.persistentBearer }
@@ -361,13 +361,12 @@ def cause18Notify (cause : Nat) (c : CombinedCtx) : EpsOnlyOutcome :=
     { notifyCsUnavailable := c.mode != .mode1ImsVoiceNotAvailable, noFurtherCombined := true }
   else {}
 
-/-- Cause #22: T3430 stops, counter 5, T3402, EU1, ATTEMPTING-TO-UPDATE-MM, MM idle; the combined
-procedure failed for non-EPS services. -/
-@[req "REQ-24301-5.5.3.3.4.3-024" "REQ-24301-5.5.3.3.4.3-025" "REQ-24301-5.5.3.3.4.3-026" "REQ-24301-5.5.3.3.4.3-027"]
+/-- Cause #22: T3430 stops, counter 5, T3402, EU1, ATTEMPTING-TO-UPDATE-MM, MM idle. -/
+@[req "REQ-24301-5.5.3.3.4.3-024" "REQ-24301-5.5.3.3.4.3-025" "REQ-24301-5.5.3.3.4.3-026"]
 def eoCause22State (cause : Nat) : EpsOnlyOutcome :=
   if cause == 22 then
     { stopsT3430 := true, setsCounter5 := true, startsT3402 := true, eu := some .eu1,
-      state := some .attemptingToUpdateMm, mmIdle := true, failedForNonEps := true }
+      state := some .attemptingToUpdateMm, mmIdle := true }
   else {}
 
 /-- Combined success for EPS only: dispatch on the EMM cause of the accept. -/
@@ -383,6 +382,11 @@ def epsOnlyCause (cause : Nat) (c : CombinedCtx) (counter : Nat) : Option EpsOnl
 /-- No EMM cause, or one that clause 5.5.3.3.4.3 (5.5.1.3.4.3 for the attach) does not treat. -/
 def untreatedCause (emmCause : Option Nat) : Bool :=
   emmCause.all fun c => !([2, 16, 17, 18, 22] : List Nat).contains c
+
+/-- No EMM cause or an untreated one: the combined updating failed for non-EPS services. -/
+@[req "REQ-24301-5.5.3.3.4.3-027"]
+def untreatedCauseFailsNonEps (emmCause : Option Nat) : EpsOnlyOutcome :=
+  if untreatedCause emmCause then { failedForNonEps := true } else {}
 
 /-- Abnormal cases of 5.5.3.3.6: an accept for EPS and non-EPS services after an "SMS only"
 request behaves as success for EPS and "SMS only". -/

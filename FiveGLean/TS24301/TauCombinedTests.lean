@@ -68,7 +68,9 @@ open FiveGLean.TS24301.Attach
 #guard cause18Notify 16 {} == {}
 #guard (epsOnlyCause 22 {} 0).isSome
 #guard (epsOnlyCause 99 {} 0).isNone
-#guard (eoCause22State 22).setsCounter5 && (eoCause22State 22).failedForNonEps
+#guard (eoCause22State 22).setsCounter5 && !(eoCause22State 22).failedForNonEps
+#guard (untreatedCauseFailsNonEps none).failedForNonEps
+#guard untreatedCauseFailsNonEps (some 22) == {}
 #guard eoCause22State 18 == {}
 #guard abnormalEpsOnly (some 18) 2 == ({}, 2)
 #guard abnormalBelow5 none 5 == {}
