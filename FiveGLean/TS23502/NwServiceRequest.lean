@@ -175,13 +175,25 @@ def voiceIndication (c : AmfUeContext) (r : N1N2Request) : Bool := c.voiceFeatur
 
 /-- The UE is CM-IDLE and the AMF must page, or answer that it cannot reach the UE. MICO UEs
 are never paged. -/
-@[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012" "REQ-23502-4.2.3.3-014"]
+@[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012"]
 def amfPageOrReject (c : AmfUeContext) : Decision :=
   if c.pagingBlocked then ⟨.pagingBlocked, .none, false⟩
   else if !c.reachable || c.mico then
     ⟨if c.asyncComm then .asyncInvoked
      else .ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
+
+/-- In the rejection for an unreachable UE the AMF may include the indication that the SMF need not
+trigger the transfer request again, if the SMF has not subscribed to the UE reachability event. -/
+@[req "REQ-23502-4.2.3.3-014"]
+def amfUnreachableRejection (smfSubscribedReachability includes : Bool) : N1N2Response :=
+  .ueNotReachable (!smfSubscribedReachability && includes)
+
+/-- While a Registration with AMF change is in progress, the old AMF may reject the transfer
+request with the indication that it has been temporarily rejected. -/
+@[req "REQ-23502-4.2.3.3-015"]
+def amfMayRejectDuringAmfChange (c : AmfUeContext) (rejects : Bool) : Option N1N2Response :=
+  if c.regWithAmfChange && rejects then some .temporarilyRejected else none
 
 /-- The AMF may block the paging of a UE whose context holds Paging Restriction
 Information, based on local policy and on that stored information. -/
@@ -265,7 +277,6 @@ theorem unreachable_answer (c : AmfUeContext) (hb : c.pagingBlocked = false)
 
 /-- A rejection for an unreachable UE indicates that the SMF need not re-trigger when it did
 not subscribe to the UE reachability event. -/
-@[req "REQ-23502-4.2.3.3-014"]
 theorem unreachable_need_not_retrigger (c : AmfUeContext) (hb : c.pagingBlocked = false)
     (hu : c.reachable = false ∨ c.mico = true) (ha : c.asyncComm = false) :
     (amfPageOrReject c).response = .ueNotReachable (!c.smfSubscribedReachability) := by
@@ -278,7 +289,6 @@ theorem blocked_paging_indication (c : AmfUeContext) (hb : c.pagingBlocked = tru
   simp [amfPageOrReject, hb]
 
 /-- A Registration with AMF change in progress yields a temporary rejection. -/
-@[req "REQ-23502-4.2.3.3-015"]
 theorem reg_in_progress_rejects (c : AmfUeContext) (r : N1N2Request)
     (h : c.regWithAmfChange = true) :
     (amfHandleN1N2 c r).response = .temporarilyRejected := by
