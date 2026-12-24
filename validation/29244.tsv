@@ -4078,3 +4078,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.92-001	FiveGLean.TS29244.Ie.traf
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.92-003	FiveGLean.TS29244.Ie.trafficEndpointId	7a8e88d3c263f077	4ccf4c3161883de9	ead122c7733befef	uintIe 131 1
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.93-001	FiveGLean.TS29244.Ie.macAddress	e1cc4967358ec173	c0637beab22e491e	cc87e20fac07f8c3	layout := [flags 0x0F, (octets 6).ifBit 0 1, (octets 6).ifBit 0 2, (octets 6).ifBit 0 3,
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-001	FiveGLean.TS29244.Ie.cTag	56c6c7604a9f774f	f469febda79d8262	b595e8ef668dd5ef	type := 134, layout := [flags 0x07, uint 1, uint 1]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-006	FiveGLean.TS29244.Ie.cTag	8c71d14043974b07	f469febda79d8262	b595e8ef668dd5ef	valid := fun vs => numAt vs 0 != 0
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-003	FiveGLean.TS29244.Ie.cTagPcp	b1307e5c4499b92f	5bee7a2b717c37c0	71e3a49c9fa85f97	if bitAt vs 0 1 then some (numAt vs 1 % 8) else none
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-008	FiveGLean.TS29244.Ie.cTagPcp	e1845e80677b7ee6	5bee7a2b717c37c0	71e3a49c9fa85f97	some (numAt vs 1 % 8)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-004	FiveGLean.TS29244.Ie.cTagDei	f8d6cce7937a20c8	5f348df86635e159	f38dabcb39aebc5b	if bitAt vs 0 2 then some (bitAt vs 1 4) else none
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-005	FiveGLean.TS29244.Ie.cTagVid	bef8f75035ecb2c0	a80c02e4792d9fc1	033fa42ad3563c43	if bitAt vs 0 3 then some (numAt vs 1 / 16 * 256 + numAt vs 2) else none
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-009	FiveGLean.TS29244.Ie.cTagVid	817411bc3bc30cdf	a80c02e4792d9fc1	033fa42ad3563c43	numAt vs 1 / 16 * 256 + numAt vs 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.94-007	FiveGLean.TS29244.Ie.cTag_several_bits	ebfffd18a6f65088	cc07f19d216c52f5	ae9873b3b5c15137	cTagVid [some (.num 7), some (.num 0x1B), some (.num 0x2C)] = some 0x12C
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-001	FiveGLean.TS29244.Ie.sTag	1ad113bd8235cdaf	ca29995b517421e6	894399d43b73fc43	type := 135, layout := [flags 0x07, uint 1, uint 1]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-006	FiveGLean.TS29244.Ie.sTag	8c71d14043974b07	ca29995b517421e6	894399d43b73fc43	valid := fun vs => numAt vs 0 != 0
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-003	FiveGLean.TS29244.Ie.sTagPcp	b1307e5c4499b92f	fff918cc008d09ae	2e0fec0b8bb7608f	if bitAt vs 0 1 then some (numAt vs 1 % 8) else none
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-008	FiveGLean.TS29244.Ie.sTagPcp	e1845e80677b7ee6	fff918cc008d09ae	2e0fec0b8bb7608f	some (numAt vs 1 % 8)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-004	FiveGLean.TS29244.Ie.sTagDei	f8d6cce7937a20c8	10e66aaa275923aa	2db989864c696cb7	if bitAt vs 0 2 then some (bitAt vs 1 4) else none
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-005	FiveGLean.TS29244.Ie.sTagVid	609aa2b5ab0f1efb	19331beaea701bc5	cd4803666460084b	if bitAt vs 0 3 then some (numAt vs 1 / 16 * 256 + numAt vs 2) else none
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-009	FiveGLean.TS29244.Ie.sTagVid	cddbf84cffc17c1f	19331beaea701bc5	cd4803666460084b	numAt vs 1 / 16 * 256 + numAt vs 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.95-007	FiveGLean.TS29244.Ie.sTag_several_bits	ebfffd18a6f65088	7ebdfe325b368765	d7683d0239bf9b6f	sTagVid [some (.num 7), some (.num 0x1B), some (.num 0x2C)] = some 0x12C
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.96-001	FiveGLean.TS29244.Ie.ethertype	01124a05a68c1cbd	9abc0b21e2b08d4e	c277588f69eb0beb	uintIe 136 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.97-001	FiveGLean.TS29244.Ie.proxying	1e1c5a961b7ae5de	e68e03c7fbd0e489	9b4a4d1c3de1c30f	bitmap 137 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.98-001	FiveGLean.TS29244.Ie.ethernetFilterId	d4c22218999629db	a11373ac91382334	5700fd6fa3ae575b	uintIe 138 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.98-002	FiveGLean.TS29244.Ie.ethernetFilterId	5afea2759b7a12a9	a11373ac91382334	5700fd6fa3ae575b	uintIe 138 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.99-001	FiveGLean.TS29244.Ie.ethernetFilterProperties	f71b9a7fa3daeab9	70836b1f64346a5b	82a834dce8ae7693	bitmap 139 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-001	FiveGLean.TS29244.Ie.userId	3a191bd08131199b	ea0c8cb481cadaad	41a9c168eec079c3	type := 141,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-008	FiveGLean.TS29244.Ie.userId	3de32d4f4a35d32c	ea0c8cb481cadaad	41a9c168eec079c3	(sized 1).ifBit 0 7
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-022	FiveGLean.TS29244.Ie.userId	01285df3c74f074a	ea0c8cb481cadaad	41a9c168eec079c3	(sized 1).ifBit 0 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-002	FiveGLean.TS29244.Ie.userId_imsi	fb7e9d29e8c9bafd	9d6ad7dbee1091e1	5f8faf78e5059c93	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.101-003	FiveGLean.TS29244.Ie.userId_imei	48ef7e33b4a74ce0	b12f634430bf849d	f33966dcc262a087	v.isSome = bitAt vs 0 2
