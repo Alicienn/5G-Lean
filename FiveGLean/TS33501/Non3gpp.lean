@@ -677,9 +677,30 @@ theorem tngf_reject_for_unsuited_slice (c : TrustedCase) (hs : c.sliceAppropriat
 the IPsec SAs and K_TNAP for the WLAN access security are derived from K_TNGF with the usage
 type distinguishers 0x01 and 0x02 of A.22, and K_FT (root key of IEEE 802.11 FT) with 0x03
 when FT is supported. The TNGF and the UE derive the same keys. -/
-@[req "REQ-33501-7.2.1-062" "REQ-33501-7.2.1-063" "REQ-33501-7.2.1-065"]
+@[req "REQ-33501-7.2.1-065"]
 def tngfKeys (ktngf : Octets) (ft : Bool) : Octets × Octets × Option Octets :=
   (ktnap ktngf .ipsec, ktnap ktngf .tnap, if ft then some (ktnap ktngf .tnapFtRefresh) else none)
+
+/-- Where K_FT goes at the network side: kept by a TNGF that is the R0 key holder, else sent
+to it. -/
+inductive KftPlace where
+  | kept
+  | sentToR0kh
+  deriving DecidableEq, Repr
+
+/-- When the TNAP supports FT the TNGF derives K_FT from K_TNGF, and keeps it or sends it to
+the R0KH. -/
+@[req "REQ-33501-7.2.1-062"]
+def tngfFtKey (ktngf : Octets) (tnapSupportsFt tngfIsR0kh : Bool) :
+    Option (Octets × KftPlace) :=
+  if tnapSupportsFt then
+    some (ktnap ktngf .tnapFtRefresh, if tngfIsR0kh then .kept else .sentToR0kh)
+  else none
+
+/-- A UE that supports FT, on a TNAN that supports it, derives K_FT from K_TNGF. -/
+@[req "REQ-33501-7.2.1-063"]
+def ueFtKey (ktngf : Octets) (ueSupportsFt tnanSupportsFt : Bool) : Option Octets :=
+  if ueSupportsFt && tnanSupportsFt then some (ktnap ktngf .tnapFtRefresh) else none
 
 /-- The three keys of one K_TNGF use pairwise different KDF input strings (key separation). -/
 theorem usage_inputs_separated (u v : UsageType) (h : u ≠ v) :
@@ -712,6 +733,25 @@ theorem twif_request_defaults (a b : UeId) :
     (twifRegistrationRequest a).capabilities = (twifRegistrationRequest b).capabilities ∧
       (twifRegistrationRequest a).initial = true := ⟨rfl, rfl⟩
 
+/-- The N2 message the TWIF sends: the AMF it selected, the Registration Request, the user
+location and the access network type. -/
+structure TwifN2Message where
+  amf : Nat
+  request : RegRequest
+  userLocation : Nat
+  anType : Nat
+  deriving DecidableEq, Repr
+
+/-- The TWIF selects the AMF of the 5G-GUTI in the NAI when there is one, else another, and
+sends it the Registration Request with the user location and the access network type. -/
+@[req "REQ-33501-7.2.1-071"]
+def twifN2Message (amfOfGuti : Nat → Option Nat) (otherAmf : Nat) (location anType : Nat)
+    (nai : UeId) : TwifN2Message :=
+  let amf := match nai with
+    | .guti g => (amfOfGuti g).getD otherAmf
+    | _ => otherAmf
+  ⟨amf, twifRegistrationRequest nai, location, anType⟩
+
 structure N5cwCase where
   nai : UeId
   amfHasContext : Bool
@@ -736,38 +776,65 @@ def twifKeySteps (kamfKey : Octets) (delivered : Bool) : List Step :=
      ⟨.twif, .amf, .n2, .contextSetupResponse⟩]
   else []
 
+/-- The identity used towards the AUSF and the UDM: the SUCI of the NAI, else, for a device
+known by its 5G-GUTI, the SUPI the AMF holds for it. -/
+def n5cwUdmId (c : N5cwCase) : UeId :=
+  match c.nai with
+  | .guti _ => .nai (c.supi.foldl (fun n b => n * 256 + b.toNat) 0)
+  | x => x
+
 /-- Registration of an N5CW device (Figure 7A.2.4-1). -/
 def n5cwTrace (c : N5cwCase) : List Step :=
   [⟨.n5cw, .twap, .l2, .nai c.nai⟩, ⟨.twap, .twif, .aaa, .nai c.nai⟩,
    ⟨.twif, .amf, .n2, .registration (twifRegistrationRequest c.nai)⟩,
-   ⟨.amf, .ausf, .sba, .authenticateRequest c.nai false false⟩,
-   ⟨.ausf, .udm, .sba, .udmGet c.nai true⟩]
+   ⟨.amf, .ausf, .sba, .authenticateRequest (n5cwUdmId c) false false⟩,
+   ⟨.ausf, .udm, .sba, .udmGet (n5cwUdmId c) true⟩]
   ++ (match c.nai with | .suci _ _ => [⟨.udm, .sidf, .internal, .udmGet c.nai true⟩] | _ => [])
   ++ [⟨.n5cw, .twif, .l2, .authentication⟩, ⟨.twif, .amf, .n2, .authentication⟩,
       ⟨.seaf, .amf, .internal, .kamfTransfer (kamf c.kseaf c.supi c.abba)⟩,
       ⟨.amf, .twif, .n2, .smc 2 true true⟩, ⟨.twif, .amf, .n2, .smcComplete⟩]
   ++ twifKeySteps (kamf c.kseaf c.supi c.abba) c.keyDelivered
 
-@[req "REQ-33501-7.2.1-066" "REQ-33501-7.2.1-069" "REQ-33501-7.2.1-071"]
+@[req "REQ-33501-7.2.1-066" "REQ-33501-7.2.1-069"]
 theorem twif_registers_on_behalf (c : N5cwCase) :
     (n5cwTrace c).take 3 =
       [⟨.n5cw, .twap, .l2, .nai c.nai⟩, ⟨.twap, .twif, .aaa, .nai c.nai⟩,
        ⟨.twif, .amf, .n2, .registration (twifRegistrationRequest c.nai)⟩] := rfl
 
 /-- Primary authentication always runs, whatever context the AMF holds. -/
-@[req "REQ-33501-7.2.1-072" "REQ-33501-7.2.1-073"]
+@[req "REQ-33501-7.2.1-072"]
 theorem n5cw_always_authenticated (c : N5cwCase) :
-    ⟨.amf, .ausf, .sba, .authenticateRequest c.nai false false⟩ ∈ n5cwTrace c ∧
-      ⟨.ausf, .udm, .sba, .udmGet c.nai true⟩ ∈ n5cwTrace c := by
+    ⟨.amf, .ausf, .sba, .authenticateRequest (n5cwUdmId c) false false⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace]
 
-@[req "REQ-33501-7.2.1-074" "REQ-33501-7.2.1-075"]
+/-- The request of the AUSF to the UDM carries the SUCI or the SUPI, never the 5G-GUTI, and
+the N5CW indication. -/
+@[req "REQ-33501-7.2.1-073"]
+theorem n5cw_udm_request (c : N5cwCase) :
+    ⟨.ausf, .udm, .sba, .udmGet (n5cwUdmId c) true⟩ ∈ n5cwTrace c ∧
+      ∀ g, n5cwUdmId c ≠ .guti g := by
+  refine ⟨by simp [n5cwTrace], fun g h => ?_⟩
+  unfold n5cwUdmId at h
+  split at h
+  · cases h
+  · rename_i hn
+    exact hn g h
+
+@[req "REQ-33501-7.2.1-074"]
 theorem udm_invokes_sidf_for_suci (c : N5cwCase) (s v : Nat) (h : c.nai = .suci s v) :
     ⟨.udm, .sidf, .internal, .udmGet c.nai true⟩ ∈ n5cwTrace c := by
   simp [n5cwTrace, h]
 
+/-- The UDM processes a request with a SUPI only: a SUCI is first de-concealed by the SIDF,
+and if that fails there is nothing to process. -/
+@[req "REQ-33501-7.2.1-075"]
+def udmSupiToProcess (sidf : Nat → Nat → Option Nat) (identity : UeId) : Option Nat :=
+  match identity with
+  | .suci scheme value => sidf scheme value
+  | .nai supi => some supi
+  | .guti _ => none
+
 /-- The UDM picks the method by its local policy, from the realm and the N5CW indicator. -/
-@[req "REQ-33501-7.2.1-076"]
 def udmN5cwMethod (realm : String) (n5cw : Bool) (policy : String → Bool → AuthMethod) :
     AuthMethod :=
   policy realm n5cw
