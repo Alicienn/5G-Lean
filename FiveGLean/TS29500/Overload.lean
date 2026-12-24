@@ -378,7 +378,6 @@ def extendedRegistrationTimer (now : Nat) (r : OverloadRecord) (extend : Bool)
 /-! ## Clause 6.4.3.5: enforcement and the Loss algorithm -/
 
 /-- Clause 6.4.3.5.2: number of requests to remove from `n` for a reduction metric. -/
-@[req "REQ-29500-6.4.3.5.2-002"]
 def lossCount (metric n : Nat) : Nat := n * min metric 100 / 100
 
 theorem lossCount_le (m n : Nat) : lossCount m n ≤ n := by
@@ -414,10 +413,11 @@ theorem throttle_length (m : Nat) (r : List PendingRequest) :
   rw [throttle, abated_length, Nat.min_eq_left (lossCount_le _ _)]
 
 /-- Clause 6.4.3.5.1: a redirected request may carry `3gpp-Sbi-Request-Info` marking the
-overload, which the alternative NF may use to accept or refuse it. -/
+overload, which the alternative NF may use (`usesHeader`) to accept it only while that will not
+overload it further (`ownLoad < limit`). -/
 @[req "REQ-29500-6.4.3.5.1-005"]
-def acceptRedirected (markedOverload : Bool) (ownLoad limit : Nat) : Bool :=
-  !markedOverload || decide (ownLoad < limit)
+def acceptRedirected (usesHeader markedOverload : Bool) (ownLoad limit : Nat) : Bool :=
+  !(usesHeader && markedOverload) || decide (ownLoad < limit)
 
 /-- Clause 6.4.3.6.1: the NRF returns the registered OLC-H support. -/
 @[req "REQ-29500-6.4.3.6.1-002"]

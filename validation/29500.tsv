@@ -2526,3 +2526,17 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-012	FiveGLean.TS29500.smfO
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.2.1-001	FiveGLean.TS29500.ociScopeAllowed	53deaafcf1944bd0	a79d1d81fbf05594	8714aeb158d5628f	| .producer, s => producerReportScopes s
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.3-001	FiveGLean.TS29500.ociScopeAllowed	d8a0639d89680904	a79d1d81fbf05594	8714aeb158d5628f	| .consumer, .nfServiceSet _ | .consumer, .callbackUri _ => true
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.4-001	FiveGLean.TS29500.ociScopeAllowed	cd24cfeba0841c95	a79d1d81fbf05594	8714aeb158d5628f	| .scp, .scpFqdn _ => true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.5-001	FiveGLean.TS29500.ociScopeAllowed	9020c70f9577f5b8	a79d1d81fbf05594	8714aeb158d5628f	| .sepp, .seppFqdn _ => true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.2.2-002	FiveGLean.TS29500.dnnOciAllowed	af96c57b8f9a4e5b	394dd35353308d6f	873670b4a1c97087	supported && nfType == "SMF"
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.2.2-003	FiveGLean.TS29500.dnnOciAllowed	134f54570cbdfbf9	394dd35353308d6f	873670b4a1c97087	!r.snssais.isEmpty && !r.dnns.isEmpty
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.2.2-004	FiveGLean.TS29500.dnnOciWithinLimits	ac2a4df0ac927699	ba5fede7f7369328	23d60cf97f41d95b	(headers.flatMap (·.dnns)).eraseDups.length ≤ 10
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.2.2-005	FiveGLean.TS29500.dnnOciWithinLimits	a794a206f29e3dd6	ba5fede7f7369328	23d60cf97f41d95b	decide (headers.length ≤ 10)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.2.2-006	FiveGLean.TS29500.smfSelectionReduction	1f527e4da3764391	77890312a88d21f5	914542d1a9d48237	effectiveReduction now store [(smf, some (snssai, dnn)), (smf, none)]
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.6-001	FiveGLean.TS29500.extendedRegistrationTimer	446d8d393719e7e7	9e31ac4e96c199fa	43a293abb5dbd793	if extend && r.active now then timer + extension else timer
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.5.2-002	FiveGLean.TS29500.lossCount	10998d78656391bb	adf8ce8c5995e4cf	c52c6d9c7a0177ef	only the number of requests to remove is computed, not that each is redirected to an alternative or failed
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.5.1-002	FiveGLean.TS29500.throttle	bbe895b3823906ba	441390216d5371da	edff10eb0c9ee753	abated (lossCount metric reqs.length) reqs
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.5.1-007	FiveGLean.TS29500.throttle	eeb55af5fbff3c2d	441390216d5371da	edff10eb0c9ee753	abated (lossCount metric reqs.length) reqs
+link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.4.3.5.1-005	FiveGLean.TS29500.acceptRedirected	025df86462409917	9cd36737671c01e0	48541df5e6a95faf	the alternative NF is made to refuse a marked request when loaded, although using the header is only a permission
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.6.1-002	FiveGLean.TS29500.discoveredOlcH	92c238fbd82b67dc	e060ac311532a777	c04be890f9a6461b	(registered.find? (·.1 == nf)).any (·.2.olcH)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.2.1-002	FiveGLean.TS29500.correlationOk	69895a1540bec172	eafdc31299d90720	be1ef35c317887c3	!ids.isEmpty && decide (ids.map (·.ctype)).Nodup
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.13.2.1-004	FiveGLean.TS29500.correlationOk	c266d61257d6e5ad	eafdc31299d90720	be1ef35c317887c3	ids.all (fun i => allowed i.ctype)

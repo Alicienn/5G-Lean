@@ -330,6 +330,24 @@ theorem enforcement_reduces_scope (metric : Nat) (s : SbiNode) (sc rep : String 
     ∀ a, disposeShed alts sc rep = .redirect a → sc a = false :=
   ⟨shed_length metric s sc l, fun a h => (disposeShed_redirect alts sc rep a h).2.1⟩
 
+/-- Clause 6.4.3.5.2: the receiver of a metric from 0 to 100 removes that percentage of the
+requests it would have sent; each is redirected to an alternative outside the scope if there is a
+usable one, and failed otherwise. -/
+@[req "REQ-29500-6.4.3.5.2-002"]
+theorem shed_percentage (metric : Nat) (s : SbiNode) (sc rep : String → Bool)
+    (l : List OutgoingMessage) (alts : List String) (h : metric ≤ 100) :
+    (shed metric s sc l).length = (l.filter (coveredByOci s sc)).length * metric / 100 ∧
+    (disposeShed alts sc rep = .reject ∨
+      ∃ a ∈ alts, sc a = false ∧ disposeShed alts sc rep = .redirect a) := by
+  refine ⟨by rw [shed_length, lossCount, Nat.min_eq_left h], ?_⟩
+  unfold disposeShed
+  split
+  · rename_i a ha
+    have hp := List.find?_some ha
+    simp only [alternativeUsable, Bool.and_eq_true, Bool.not_eq_true'] at hp
+    exact Or.inr ⟨a, List.mem_of_find?_eq_some ha, hp.1, rfl⟩
+  · exact Or.inl rfl
+
 /-- Throttling rejects the request, or redirects it when an alternative that is not reported
 overloaded exists. -/
 @[req "REQ-29500-6.4.3.5.1-003"]
