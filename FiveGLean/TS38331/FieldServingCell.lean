@@ -116,7 +116,6 @@ def JointTable.meaning {α : Type} (t : JointTable) (row : List Nat) (cell bwp :
 
 /-- A row of a valid table has one entry per indexed cell, the `i`-th entry is
 for the `i`-th cell, and it is read on the indicated bandwidth part. -/
-@[req "REQ-38331-6.3.2-467" "REQ-38331-6.3.2-470"]
 theorem JointTable.entry_per_cell {α : Type} (t : JointTable) (h : t.Valid = true)
     (hn : t.cells.Nodup) (row : List Nat) (hr : row ∈ t.rows) (i : Nat) (hi : i < t.cells.length)
     (bwp : Nat) (applicable : Nat → Nat → Nat → Option α) :
@@ -131,7 +130,6 @@ other joint tables, this one has one entry for every cell of the scheduled cell
 list (`scheduledCellListDCI-1-3` for downlink, `scheduledCellListDCI-0-3` for
 uplink), and the entry is read on the indicated bandwidth part of the cell.
 `none` for a cell outside the list, or for a row of another length. -/
-@[req "REQ-38331-6.3.2-466"]
 def srsRequestIndication {α : Type} (scheduledCells row : List Nat) (cell bwp : Nat)
     (applicable : Nat → Nat → Nat → Option α) : Option α :=
   if row.length = scheduledCells.length then
@@ -148,7 +146,6 @@ group, applied on the indicated bandwidth part, the most significant bit for
 `rateMatchPatternGroup1` and the least significant one for
 `rateMatchPatternGroup2`. `none` for another cell, or for a row without one entry
 per such cell. -/
-@[req "REQ-38331-6.3.2-465"]
 def JointTable.rateMatchIndication (t : JointTable) (row : List Nat) (cell bwp : Nat) :
     Option (Nat × Bool × Bool) :=
   if row.length = t.cells.length then

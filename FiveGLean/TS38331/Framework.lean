@@ -31,7 +31,7 @@ inductive State where
   deriving Repr, DecidableEq
 
 /-- Which DRX may be configured in each state. -/
-@[req "REQ-38331-4.2.1-002" "REQ-38331-4.2.1-004"]
+@[req "REQ-38331-4.2.1-004"]
 def drxInState : State → List Drx
   | .idle => [.ueSpecific, .ptmBroadcast]
   | .inactive => [.ueSpecific, .ptmBroadcast, .ptmMulticast]
@@ -77,7 +77,6 @@ def srbPriority (srb : Nat) : Nat := if srb = 2 then 3 else 1
 
 /-- SRB2 has a lower priority than SRB1 and is configured only once AS security
 is activated. -/
-@[req "REQ-38331-4.2.2-002"]
 def srb2ConfigurationValid (srb2Configured securityActivated : Bool) : Bool :=
   decide (srbPriority 1 < srbPriority 2) && (!srb2Configured || securityActivated)
 
@@ -157,7 +156,6 @@ def replaceList {α β : Type} (apply : Option β → α → β) (_current : Lis
 
 /-- In a newly created entry `Need M` has nothing to keep, so it acts as
 `Need R`. -/
-@[req "REQ-38331-6.1.3-002"]
 theorem need_m_in_new_entry_is_need_r {α : Type} (specified : Option α) :
     onAbsent .dedicated .m none specified = onAbsent .dedicated .r none specified := rfl
 
@@ -256,7 +254,7 @@ theorem point_to_multipoint_from_network :
 @[req "REQ-38331-6.2.1-010"]
 theorem ul_dcch_from_ue : routeOf .ulDcch = ⟨.ue, .dcch, none⟩ := rfl
 
-@[req "REQ-38331-6.6.1-001" "REQ-38331-6.6.1-002"]
+@[req "REQ-38331-6.6.1-001"]
 theorem sidelink_from_ue :
     routeOf .sbcchSlBch = ⟨.ue, .sbcch, some .slBch⟩ ∧ routeOf .scch = ⟨.ue, .scch, none⟩ :=
   ⟨rfl, rfl⟩
@@ -415,7 +413,7 @@ def defaultSetting {α : Type} : Option α → DefaultSetting α
 
 /-- The processing delay runs from the end of reception to the readiness for
 the uplink grant, and an embedded message keeps its own requirement. -/
-@[req "REQ-38331-12-001" "REQ-38331-12-002"]
+@[req "REQ-38331-12-001"]
 def readyBy (receptionEnd : Nat) (embedded : Option Nat) (outer : Nat) : Nat :=
   receptionEnd + embedded.getD outer
 

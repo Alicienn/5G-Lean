@@ -36,14 +36,19 @@ def assumedEutraPorts (presenceAntennaPort1 : Bool) : Nat :=
 def widebandAllowed (flag : Bool) (allowedBandwidthRb : Nat) : Bool :=
   !flag || decide (50 ≤ allowedBandwidthRb)
 
-/-- Without `rmtc-SubframeOffset` the UE takes a random offset below the
-periodicity; `draw` is the uniformly random choice. -/
+/-- The RMTC subframe offset of a frequency. For an inter-frequency measurement
+without `rmtc-SubframeOffset` the UE takes a random offset below the periodicity;
+`draw` is the uniformly random choice. `none`: the field is absent for another
+measurement, which this rule does not cover. -/
 @[req "REQ-38331-6.3.2-202"]
-def rmtcOffset (configured : Option Nat) {period : Nat} (draw : Fin period) : Nat :=
-  configured.getD draw.val
+def rmtcOffset (interFrequency : Bool) (configured : Option Nat) {period : Nat}
+    (draw : Fin period) : Option Nat :=
+  configured <|> if interFrequency then some draw.val else none
 
-theorem drawn_offset_in_period {period : Nat} (draw : Fin period) :
-    rmtcOffset none draw < period := draw.isLt
+theorem drawn_offset_in_period {period : Nat} (draw : Fin period) (o : Nat)
+    (h : rmtcOffset true none draw = some o) : o < period := by
+  simp [rmtcOffset] at h
+  exact h ▸ draw.isLt
 
 /-- The cells whose timing the UE may use to derive the SSB index of all
 neighbour cells on a frequency (`deriveSSB-IndexFromCell`). -/
@@ -64,10 +69,11 @@ def measObjectTimingCells (deriveSsbIndexFromCell : Bool) (own : Nat)
     | none => detected
   else [own]
 
-/-- With `deriveSSB-IndexFromCellInter` included, `deriveSSB-IndexFromCell` is
-true. -/
+/-- Whether the network follows the recommendation to set
+`deriveSSB-IndexFromCell` to true when `deriveSSB-IndexFromCellInter` is
+included. A configuration that does not follow it is still valid. -/
 @[req "REQ-38331-6.3.2-204"]
-def interDerivationValid (interIncluded deriveSsbIndexFromCell : Bool) : Bool :=
+def interDerivationAsRecommended (interIncluded deriveSsbIndexFromCell : Bool) : Bool :=
   !interIncluded || deriveSsbIndexFromCell
 
 /-! ## Reporting configurations -/
@@ -104,10 +110,25 @@ resource) starts reporting when `reportOnLeave` is set. -/
 def reportsOnLeave (reportOnLeave : Bool) (triggered : List Nat) (leaving : Nat) : Bool :=
   reportOnLeave && triggered.contains leaving
 
-/-- The same for the location and altitude events D1, D2, H1 and H2. -/
+/-- The location and altitude events whose configuration has its own
+`reportOnLeave`. -/
+inductive LocationEvent where
+  | d1
+  | d2
+  | h1
+  | h2
+  deriving Repr, DecidableEq
+
+/-- Leaving a location or altitude event starts reporting when `reportOnLeave` is
+set in `eventD1`, `eventD2`, `eventH1` or `eventH2`, whichever is configured;
+`reportOnLeave` gives the value of that field per event. -/
 @[req "REQ-38331-6.3.2-391"]
-def reportsOnLeaveOfEvent (reportOnLeave leavingConditionMet : Bool) : Bool :=
-  reportOnLeave && leavingConditionMet
+def reportsOnLeaveOfEvent (reportOnLeave : LocationEvent → Bool) (configured : LocationEvent)
+    (leavingConditionMet : Bool) : Bool :=
+  reportOnLeave configured && leavingConditionMet
+
+#guard reportsOnLeaveOfEvent (· == .d1) .d1 true
+#guard !reportsOnLeaveOfEvent (· == .d1) .h2 true
 
 /-- `MeasReportQuantity`. -/
 structure Quantities where
@@ -187,10 +208,11 @@ def periodicalDelayReport (delay : Option DelayMeasurement) (quantity : Quantiti
 def sftdOccasions (drxSftdNeighMeas : Bool) (drxOffPeriods other : List Nat) : List Nat :=
   if drxSftdNeighMeas then drxOffPeriods else other
 
-/-- With `reportRSRP` set, `ssb-ConfigMobility` is in the measurement object of
-the NR PSCell or neighbour cells. -/
+/-- Whether the network follows the recommendation to include
+`ssb-ConfigMobility` in the measurement object of the NR PSCell or neighbour
+cells when `reportRSRP` is true. A configuration that does not is still valid. -/
 @[req "REQ-38331-6.3.2-400"]
-def sftdRsrpValid (reportRsrp ssbConfigMobilityIncluded : Bool) : Bool :=
+def sftdRsrpAsRecommended (reportRsrp ssbConfigMobilityIncluded : Bool) : Bool :=
   !reportRsrp || ssbConfigMobilityIncluded
 
 /-- Cell individual offsets of the reporting configuration replace those of the
@@ -211,12 +233,23 @@ def periodicalReportQuantity {α : Type} (reportQuantity : α) (utra : Option α
 
 /-! ## CSI reporting -/
 
-/-- Versions of a CSI report field: the newest present one counts. -/
-@[req "REQ-38331-6.3.2-098" "REQ-38331-6.3.2-099"]
-def newest {α : Type} (base : α) (extensions : List (Option α)) : α :=
-  (extensions.filterMap id).getLastD base
+/-- The CSI quantities to report: `reportQuantity` is ignored when one of
+`reportQuantity-r16`, `-r17`, `-r18` or `-r19` is present (the network
+configures at most one of them). -/
+@[req "REQ-38331-6.3.2-098"]
+def usedReportQuantity {α : Type} (reportQuantity : α)
+    (reportQuantityR16 reportQuantityR17 reportQuantityR18 reportQuantityR19 : Option α) : α :=
+  (reportQuantityR16 <|> reportQuantityR17 <|> reportQuantityR18 <|> reportQuantityR19).getD
+    reportQuantity
 
-theorem newest_without_extension {α : Type} (b : α) : newest b [none, none] = b := rfl
+#guard usedReportQuantity 1 none none none none = 1
+#guard usedReportQuantity 1 none (some 2) none none = 2
+
+/-- Periodicity and slot offset of the report: the value of `reportSlotConfig`
+is ignored when `reportSlotConfig-v1530` is present. -/
+@[req "REQ-38331-6.3.2-099"]
+def usedReportSlotConfig {α : Type} (reportSlotConfig : α) (reportSlotConfigV1530 : Option α) : α :=
+  reportSlotConfigV1530.getD reportSlotConfig
 
 inductive Granularity where
   | wideband
@@ -285,11 +318,30 @@ def timing (r : MobilityResource) : TimingSource :=
 def permittedCellTiming (r : MobilityResource) : Option TimingSource :=
   r.associatedSsb.map fun _ => .cell r.cellId
 
-/-- `refServCellIndex` is present only with a resource without `associatedSSB`,
-and the serving cell it names is in the band of the resources. -/
-@[req "REQ-38331-6.3.2-109" "REQ-38331-6.3.2-111"]
-def refServCellValid (present sameBand : Bool) (resources : List MobilityResource) : Bool :=
-  !present || (sameBand && resources.any fun r => r.associatedSsb.isNone)
+/-- `refServCellIndex` may be present only if a resource is configured without
+`associatedSSB`. -/
+@[req "REQ-38331-6.3.2-109"]
+def refServCellAllowed (present : Bool) (resources : List MobilityResource) : Bool :=
+  !present || resources.any fun r => r.associatedSsb.isNone
+
+/-- What holds for a `refServCellIndex` and the CSI-RS resources timed by it. -/
+structure RefServCellCheck where
+  /-- The mandatory part, `refServCellAllowed`. -/
+  allowed : Bool
+  /-- The recommendation: the CSI-RS resources and the serving cell that
+  `refServCellIndex` names are in the same band. A configuration that does not
+  follow it is still accepted. -/
+  asRecommended : Bool
+  deriving Repr, DecidableEq
+
+/-- The check of `refServCellIndex`; without the field there is no timing
+reference whose band could differ. -/
+@[req "REQ-38331-6.3.2-111"]
+def refServCellCheck (present sameBand : Bool) (resources : List MobilityResource) :
+    RefServCellCheck :=
+  ⟨refServCellAllowed present resources, !present || sameBand⟩
+
+#guard refServCellCheck true false [{ cellId := 1 }] = ⟨true, false⟩
 
 /-- The number of values `k_i` that a row of the CSI-RS location table of
 TS 38.211 takes: the number of bits of `frequencyDomainAllocation` to set. -/

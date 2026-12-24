@@ -14,7 +14,6 @@ namespace FiveGLean.TS38331.MbsAndSi
 open FiveGLean.Spec
 
 /-- Candidate cell lists may be left out when no node changes. -/
-@[req "REQ-38331-11.2.3-006"]
 def mayOmitCandidateCells (changeOfNode : Bool) : Bool := !changeOfNode
 
 end FiveGLean.TS38331.MbsAndSi
