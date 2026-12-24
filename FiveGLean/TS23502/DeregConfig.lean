@@ -776,11 +776,17 @@ inductive RanInput where
 /-- Determine the recommended cells / RAN nodes list included by (R)AN in
 N2 UE Context Release Complete (always included for WUS-capable NG-eNB; otherwise
 included when non-empty). -/
-@[req "REQ-23502-4.2.6-010"]
 def ranRecommendedCellsForPaging (s : RanState) : Option (List Nat) :=
   if s.isNgEnbWus then some s.recommendedCells
   else if s.recommendedCells.isEmpty then none
   else some s.recommendedCells
+
+/-- An NG-eNB that supports WUS includes the recommended cells and RAN nodes for paging; another
+(R)AN may provide the list. -/
+@[req "REQ-23502-4.2.6-010"]
+def ranPagingRecommendation (ngEnbSupportsWus provides : Bool) (cells : List Nat) :
+    Option (List Nat) :=
+  if ngEnbSupportsWus || provides then some cells else none
 
 /-- Determine whether (R)AN includes secondary RAT usage data in N2 UE Context
 Release Complete. -/
@@ -909,13 +915,23 @@ def hasConnectedTarget (cm : DualCmState) (target : AccessTarget) : Bool :=
   (resolveTargetAccesses target).any (fun a => cm.get a == .connected)
 
 /-- Determine Target NSSAI locally or via `Nnssf_NSSelection_Get` (clause 4.2.4.2). -/
-@[req "REQ-23502-4.2.4.2-017"]
 def amfDetermineTargetNssai (allowedNssai rejectedForRa : List Nat) (useNssf : Bool)
     (localTarget : List Nat) : Option (List Nat) × List ProtocolMsg :=
   if useNssf then
     (none, [.nnssfNsSelectionGet allowedNssai rejectedForRa])
   else
     (some localTarget, [])
+
+/-- If the UE needs to be redirected to dedicated frequency bands for its S-NSSAIs, the AMF may
+determine a Target NSSAI, itself or with Nnssf_NSSelection_Get carrying the Allowed NSSAI and the
+rejected S-NSSAIs for the registration area. -/
+@[req "REQ-23502-4.2.4.2-017"]
+def amfTargetNssaiForRedirection (needsRedirection determines useNssf : Bool)
+    (allowedNssai rejectedForRa localTarget : List Nat) :
+    Option (Option (List Nat) × List ProtocolMsg) :=
+  if needsRedirection && determines then
+    some (amfDetermineTargetNssai allowedNssai rejectedForRa useNssf localTarget)
+  else none
 
 /-- Determine RFSP index associated with Target NSSAI via `Npcf_AMPolicyControl_Update` or
 locally when PCF is not deployed (clause 4.2.4.2). -/
@@ -1037,10 +1053,16 @@ def amfCagValidityChange (releaseChosen receivesEmergency : Bool) (allowedCag : 
 
 /-- Include the Mobility Restriction List in the N2 message carrying UE Configuration
 Update Command when the service area restriction was updated (clause 4.2.4.2). -/
-@[req "REQ-23502-4.2.4.2-005"]
 def amfN2MobilityRestrictionList (serviceAreaUpdated : Bool) (params : UeConfigParams) :
     Option (List Nat) :=
   if serviceAreaUpdated then params.mobilityRestrictions else none
+
+/-- If the service area restriction of the UE is updated, the AMF may include the Mobility
+Restriction List in the N2 message that delivers the command. -/
+@[req "REQ-23502-4.2.4.2-005"]
+def amfMayIncludeRestrictionList (serviceAreaUpdated includes : Bool) (params : UeConfigParams) :
+    Option (List Nat) :=
+  if includes then amfN2MobilityRestrictionList serviceAreaUpdated params else none
 
 /-- Compute AN release messages emitted upon UE Configuration Update Complete:
 CAG removal releases non-emergency UEs; CAG validity condition change either updates
@@ -1340,7 +1362,7 @@ inductive PcfInput where
   deriving DecidableEq, Repr
 
 /-- Computable PCF step function for transparent UE Policy delivery. -/
-@[req "REQ-23502-4.2.4.3-003" "REQ-23502-4.2.4.3-004"]
+@[req "REQ-23502-4.2.4.3-003"]
 def pcfStep (s : PcfState) : PcfInput → PcfState × List ProtocolMsg
   | .initiatePolicyDelivery container =>
     ({ s with pendingPolicyContainer := container },
@@ -1356,6 +1378,12 @@ def pcfStep (s : PcfState) : PcfInput → PcfState × List ProtocolMsg
     else (s, [])
   | .recvPolicyResponse _ =>
     ({ s with pendingPolicyContainer := [] }, [])
+
+/-- Notified that the UE connectivity state changed to CONNECTED, the PCF may re-initiate the
+transparent UE Policy delivery through the AMF. -/
+@[req "REQ-23502-4.2.4.3-004"]
+def pcfReinitiatesDelivery (reinitiates : Bool) (s : PcfState) : List ProtocolMsg :=
+  if reinitiates then (pcfStep s .recvConnectivityStateConnected).2 else []
 
 /-- State held by the UDM for subscriber deregistration notifications. -/
 structure UdmState where
