@@ -68,10 +68,9 @@ theorem cellGroup_unique (c : CellGroup.Ctx) (ie : CellGroupIe) (g : CellGroup.G
       ∀ x, CellGroup.LcidsUnique x → CellGroup.LcidsUnique (f x).1 :=
     fun f hf x hx => same_bearers (hf x) hx
   unfold cellGroup
-  dsimp only
-  have h0 : CellGroup.LcidsUnique (match ie.sync with
-      | some m => CellGroup.reconfigWithSync c m g
-      | none => (g, [])).1 := by
+  extract_lets s0 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11
+  have h0 : CellGroup.LcidsUnique s0.1 := by
+    unfold s0
     split
     · refine same_bearers ?_ h
       unfold CellGroup.reconfigWithSync CellGroup.syncDeactivate
@@ -80,79 +79,47 @@ theorem cellGroup_unique (c : CellGroup.Ctx) (ie : CellGroupIe) (g : CellGroup.G
       · simp only
         split <;> rfl
     · exact h
-  have h2 := foldGroup_unique (CellGroup.addModRlc c)
-    (fun x a hx => CellGroup.addModRlc_unique c x a hx) ie.rlcAddMod _
-    (andThen_unique _ (CellGroup.releaseRlcBearers ie.rlcRelease)
-      (fun x hx => CellGroup.releaseRlcBearers_unique _ x hx) h0)
-  have h3 : CellGroup.LcidsUnique (match ie.mac with
-      | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-          (andThen (match ie.sync with
-            | some m => CellGroup.reconfigWithSync c m g
-            | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.macCellGroup c m)
-      | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-          (andThen (match ie.sync with
-            | some m => CellGroup.reconfigWithSync c m g
-            | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease))).1 := by
+  have h1 : CellGroup.LcidsUnique s1.1 := andThen_unique _ (CellGroup.releaseRlcBearers ie.rlcRelease)
+    (fun x hx => CellGroup.releaseRlcBearers_unique _ x hx) h0
+  have h2 : CellGroup.LcidsUnique s2.1 := foldGroup_unique (CellGroup.addModRlc c)
+    (fun x a hx => CellGroup.addModRlc_unique c x a hx) ie.rlcAddMod _ h1
+  have h3 : CellGroup.LcidsUnique s3.1 := by
+    unfold s3
     split
     · exact andThen_unique _ _ (keep _ (fun _ => rfl)) h2
     · exact h2
-  have h4 := andThen_unique _ (CellGroup.releaseSCells ie.sCellRelease) (keep _ (fun _ => rfl)) h3
-  have h5 : CellGroup.LcidsUnique (match ie.spCell with
-      | some sp => ((andThen (match ie.mac with
-          | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-              (CellGroup.macCellGroup c m)
-          | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.releaseSCells ie.sCellRelease)).1, (andThen (match ie.mac with
-          | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-              (CellGroup.macCellGroup c m)
-          | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.releaseSCells ie.sCellRelease)).2 ++ CellGroup.spCell c sp)
-      | none => andThen (match ie.mac with
-          | some m => andThen (foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-              (CellGroup.macCellGroup c m)
-          | none => foldGroup (CellGroup.addModRlc c) ie.rlcAddMod
-              (andThen (match ie.sync with
-                | some m => CellGroup.reconfigWithSync c m g
-                | none => (g, [])) (CellGroup.releaseRlcBearers ie.rlcRelease)))
-          (CellGroup.releaseSCells ie.sCellRelease)).1 := by
+  have h4 : CellGroup.LcidsUnique s4.1 :=
+    andThen_unique _ (CellGroup.releaseSCells ie.sCellRelease) (keep _ (fun _ => rfl)) h3
+  have h5 : CellGroup.LcidsUnique s5.1 := by
+    unfold s5
     split <;> exact h4
-  have h6 := foldGroup_unique (CellGroup.addModSCell ie.sync.isSome)
+  have h6 : CellGroup.LcidsUnique s6.1 := foldGroup_unique
+    (CellGroup.addModSCell (ie.sync.isSome || ie.resumeOrScgActivation))
     (fun x a hx => by
       unfold CellGroup.addModSCell
       split
       · exact same_bearers rfl hx
       · exact same_bearers rfl hx) ie.sCellAddMod _ h5
-  have h7 := andThen_unique _ (CellGroup.releaseBhChannels ie.bhRelease) (keep _ (fun _ => rfl)) h6
-  have h8 := foldGroup_unique (fun x (e : Nat × Bool) => CellGroup.modifyBhChannel x e.1 e.2)
+  have h7 : CellGroup.LcidsUnique s7.1 :=
+    andThen_unique _ (CellGroup.releaseBhChannels ie.bhRelease) (keep _ (fun _ => rfl)) h6
+  have h8 : CellGroup.LcidsUnique s8.1 := foldGroup_unique
+    (fun x (e : Nat × Bool) => CellGroup.modifyBhChannel x e.1 e.2)
     (fun x a hx => by
       unfold CellGroup.modifyBhChannel
       split
       · exact hx
       · exact same_bearers rfl hx) ie.bhAddMod _ h7
-  have h9 := andThen_unique _ (CellGroup.releaseRelayChannels ie.relayRelease)
-    (keep _ (fun _ => rfl)) h8
-  have h10 := foldGroup_unique (fun x (e : Nat × Bool) => CellGroup.modifyRelayChannel x e.1 e.2)
+  have h9 : CellGroup.LcidsUnique s9.1 :=
+    andThen_unique _ (CellGroup.releaseRelayChannels ie.relayRelease) (keep _ (fun _ => rfl)) h8
+  have h10 : CellGroup.LcidsUnique s10.1 := foldGroup_unique
+    (fun x (e : Nat × Bool) => CellGroup.modifyRelayChannel x e.1 e.2)
     (fun x a hx => by
       unfold CellGroup.modifyRelayChannel
       split
       · exact hx
       · exact same_bearers rfl hx) ie.relayAddMod _ h9
+  show CellGroup.LcidsUnique s11.1
+  unfold s11
   split
   · refine andThen_unique _ _ (fun x hx => ?_) h10
     unfold CellGroup.ncrConfig

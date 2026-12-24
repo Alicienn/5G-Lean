@@ -382,10 +382,7 @@ import FiveGLean.TS38331.MeasPerformance
 import FiveGLean.TS38331.ScgFailureContent
 import FiveGLean.TS38331.Pc5RelayContent
 import FiveGLean.TS38331.ResumeFailure
-import FiveGLean.TS38331.RlcBearerSetup
 import FiveGLean.TS38331.CondReconfigRest
-import FiveGLean.TS38331.SpCellActivation
-import FiveGLean.TS38331.KeyUpdateRest
 import FiveGLean.TS38331.SyncFailure
 import FiveGLean.TS38331.SidelinkDrxStore
 import FiveGLean.TS38331.SidelinkReportTriggers

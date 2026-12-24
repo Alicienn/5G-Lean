@@ -90,16 +90,28 @@ def masterAsKeys (signalled : Bool) : List Action :=
   let a : Algorithms := if signalled then .signalled else .current
   deriveEncryption a ++ deriveIntegrity a
 
+/-- An LTM cell switch that updates the master key: `KgNB` from the current one
+or the NH with the NCC of lower layers, which replaces the stored one, and the
+AS keys with the current algorithms. -/
+@[req "REQ-38331-5.3.5.7-013" "REQ-38331-5.3.5.7-014" "REQ-38331-5.3.5.7-015"
+  "REQ-38331-5.3.5.7-016"]
+def ltmMasterUpdate (ncc : Nat) : List Action :=
+  [.deriveKgNBFromKgNBOrNh ncc, .storeNcc ncc] ++ deriveEncryption .current ++
+    deriveIntegrity .current
+
+/-- The secondary key from `KgNB` and `sk-Counter`, and its keys with the
+algorithms of the `RadioBearerConfig` associated with it. -/
+@[req "REQ-38331-5.3.5.7-017" "REQ-38331-5.3.5.7-018" "REQ-38331-5.3.5.7-019"]
+def secondaryUpdate (sk : Nat) : List Action :=
+  .updateSecondaryKey sk ::
+    (deriveEncryption .ofRadioBearerConfig ++ deriveIntegrity .ofRadioBearerConfig)
+
 /-- The key update procedure (5.3.5.7). -/
 def keyUpdate : Trigger → List Action
   | .eutraSkCounter sk => eutraUpdate sk
   | .masterKeyUpdate nas kamf ncc alg => masterRootKey nas kamf ncc ++ masterAsKeys alg
-  | .ltmSwitch ncc =>
-    [.deriveKgNBFromKgNBOrNh ncc, .storeNcc ncc] ++ deriveEncryption .current ++
-      deriveIntegrity .current
-  | .skCounter sk =>
-    .updateSecondaryKey sk ::
-      (deriveEncryption .ofRadioBearerConfig ++ deriveIntegrity .ofRadioBearerConfig)
+  | .ltmSwitch ncc => ltmMasterUpdate ncc
+  | .skCounter sk => secondaryUpdate sk
 
 /-- Every trigger renews all four AS keys. -/
 theorem keyUpdate_all_keys (t : Trigger) (k : AsKey) :
@@ -113,10 +125,10 @@ theorem keyUpdate_all_keys (t : Trigger) (k : AsKey) :
     cases k <;> simp [keyUpdate, masterAsKeys, deriveEncryption, deriveIntegrity]
   | ltmSwitch ncc =>
     refine ⟨.current, ?_⟩
-    cases k <;> simp [keyUpdate, deriveEncryption, deriveIntegrity]
+    cases k <;> simp [keyUpdate, ltmMasterUpdate, deriveEncryption, deriveIntegrity]
   | skCounter sk =>
     refine ⟨.ofRadioBearerConfig, ?_⟩
-    cases k <;> simp [keyUpdate, deriveEncryption, deriveIntegrity]
+    cases k <;> simp [keyUpdate, secondaryUpdate, deriveEncryption, deriveIntegrity]
 
 /-- Only a master key update and an LTM master key switch change the NCC. -/
 theorem storeNcc_only_master (t : Trigger) (n : Nat) (h : Action.storeNcc n ∈ keyUpdate t) :
@@ -129,9 +141,9 @@ theorem storeNcc_only_master (t : Trigger) (n : Nat) (h : Action.storeNcc n ∈ 
       simp [keyUpdate, masterRootKey, masterAsKeys, deriveEncryption, deriveIntegrity] at h <;>
       exact Or.inl ⟨_, _, _, by rw [h]⟩
   | ltmSwitch ncc =>
-    simp [keyUpdate, deriveEncryption, deriveIntegrity] at h
+    simp [keyUpdate, ltmMasterUpdate, deriveEncryption, deriveIntegrity] at h
     exact Or.inr (by rw [h])
-  | skCounter sk => simp [keyUpdate, deriveEncryption, deriveIntegrity] at h
+  | skCounter sk => simp [keyUpdate, secondaryUpdate, deriveEncryption, deriveIntegrity] at h
 
 #guard keyUpdate (.masterKeyUpdate false true 2 false) ==
   [.deriveKgNBFromKamf, .storeNcc 2, .derive .rrcEnc .current, .derive .upEnc .current,

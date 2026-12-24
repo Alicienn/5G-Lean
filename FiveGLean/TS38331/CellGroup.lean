@@ -144,7 +144,6 @@ inductive Action where
   | reconfigureLch (lcid : Nat)
   | reconfigureTargetRlc (lcid : Nat)
   | reconfigureTargetLch (lcid : Nat)
-  | associateMbs (lcid : Nat)
   | establishRlc (lcid : Nat)
   | establishDefaultRlc (lcid : Nat)
   | configureLch (lcid : Nat)
@@ -173,14 +172,24 @@ inductive Action where
   | addSCell (index : Nat)
   | setSCellActivated (index : Nat) (activated : Bool)
   | modifySCell (index : Nat)
-  | releaseBhChannel (id : Nat)
+  /-- Remove the SCell from `cellsTriggeredList` of every measurement for which
+  SCells are not applicable. -/
+  | dropFromInapplicableTriggerLists (index : Nat)
+  | allowAutonomousDenial
+  | releaseBhRlc (id : Nat)
+  | releaseBhLch (id : Nat)
   | reestablishBhRlc (id : Nat)
-  | reconfigureBhChannel (id : Nat)
-  | establishBhChannel (id : Nat)
-  | releaseRelayChannel (id : Nat)
+  | reconfigureBhRlc (id : Nat)
+  | reconfigureBhLch (id : Nat)
+  | establishBhRlc (id : Nat)
+  | configureBhLch (id : Nat)
+  | releaseRelayRlc (id : Nat)
+  | releaseRelayLch (id : Nat)
   | reestablishRelayRlc (id : Nat)
-  | reconfigureRelayChannel (id : Nat)
-  | establishRelayChannel (id : Nat)
+  | reconfigureRelayRlc (id : Nat)
+  | reconfigureRelayLch (id : Nat)
+  | establishRelayRlc (id : Nat)
+  | configureRelayLch (id : Nat)
   | ncrForward
   | releaseNcrConfig
   | ncrCease
@@ -191,14 +200,16 @@ abbrev Step := Group × List Action
 
 /-! ## Reconfiguration with sync (5.3.5.5.2) -/
 
-/-- The timer and MCG recovery actions that open a reconfiguration with sync. -/
+/-- The timer and MCG recovery actions that open a reconfiguration with sync.
+The fast recovery report is written or cleared only when T316 is running. -/
 def syncTimers (c : Ctx) : List Action :=
   [.stopT430] ++ (if c.dapsConfigured then [] else [.stopT310]) ++
   (if c.mcg then
     (if c.t316Running then
       .stopT316 ::
-        (if c.rlfReportForFastRecovery then [.recordElapsedT316, .recordPscell] else [])
-     else [.clearRlfReport]) ++
+        (if c.rlfReportForFastRecovery then [.recordElapsedT316, .recordPscell]
+         else [.clearRlfReport])
+     else []) ++
     (if c.mcgSuspended then [.resumeMcgTransmission] else [])
    else []) ++
   [.stopT312]
@@ -342,16 +353,27 @@ def modifyRlc (c : Ctx) (b : RlcBearer) (m : RlcConfig) : List Action :=
   else
     (if m.reestablishRlc then [.reestablishRlc m.lcid] else []) ++
     [.reconfigureRlc m.lcid, .reconfigureLch m.lcid] ++
-    (if m.mbs then [.associateMbs m.lcid] else [])
+    (if m.mbs then [.associatePdcp m.lcid m.served] else [])
 
-/-- The RLC and logical channel configuration of a new logical channel; an SRB
-may use the default configuration of clause 9.2. -/
+/-- The RLC entity of a new logical channel: the default configuration for an
+SRB without `rlc-Config`, otherwise the received one. -/
+@[req "REQ-38331-5.3.5.5.4-008" "REQ-38331-5.3.5.5.4-009"]
+def establishRlcEntity (m : RlcConfig) : List Action :=
+  if m.served.isSrb && !m.rlcConfig then [.establishDefaultRlc m.lcid]
+  else [.establishRlc m.lcid]
+
+/-- The MAC logical channel of a new logical channel: the default configuration
+for an SRB without `mac-LogicalChannelConfig`, otherwise the received one. -/
+@[req "REQ-38331-5.3.5.5.4-010" "REQ-38331-5.3.5.5.4-011"]
+def establishLogicalChannel (m : RlcConfig) : List Action :=
+  if m.served.isSrb && !m.macConfig then [.configureDefaultLch m.lcid]
+  else [.configureLch m.lcid]
+
+/-- A new logical channel: RLC entity, logical channel and the association with
+the PDCP entity of the served radio bearer. -/
+@[req "REQ-38331-5.3.5.5.4-012"]
 def establishRlcBearer (m : RlcConfig) : List Action :=
-  (if m.served.isSrb && !m.rlcConfig then [.establishDefaultRlc m.lcid]
-   else [.establishRlc m.lcid]) ++
-  (if m.served.isSrb && !m.macConfig then [.configureDefaultLch m.lcid]
-   else [.configureLch m.lcid]) ++
-  [.associatePdcp m.lcid m.served]
+  establishRlcEntity m ++ establishLogicalChannel m ++ [.associatePdcp m.lcid m.served]
 
 /-- One entry of the add/mod list. -/
 @[req "REQ-38331-5.3.5.5.4-005" "REQ-38331-5.3.5.5.4-006"
@@ -439,13 +461,13 @@ def rlfDedicated (c : Ctx) : List Action := [.useDedicatedValues c.dapsConfigure
 /-- Without a DAPS bearer a dedicated configuration also stops T310 and T312
 and resets the counters N310 and N311. -/
 @[req "REQ-38331-5.3.5.5.6-006" "REQ-38331-5.3.5.5.6-007" "REQ-38331-5.3.5.5.6-008"]
-def rlfRestart (c : Ctx) : List Action :=
-  if c.dapsConfigured then [] else [.stopT310, .stopT312, .resetN310N311]
+def rlfRestart (c : Ctx) (s : RlfSetting) : List Action :=
+  if s = .release || c.dapsConfigured then [] else [.stopT310, .stopT312, .resetN310N311]
 
 /-- RLF timers and constants (5.3.5.5.6). -/
 def rlfSetting (c : Ctx) : RlfSetting → List Action
   | .release => rlfRelease c
-  | .setup => rlfDedicated c ++ rlfRestart c
+  | .setup => rlfDedicated c ++ rlfRestart c .setup
 
 /-- The timers are only stopped and the counters only reset by a dedicated
 setup without DAPS. -/
@@ -477,41 +499,68 @@ structure SpCellConfig where
 
 /-- Timers of an L2 U2N Remote UE without multi-path: only T311. -/
 @[req "REQ-38331-5.3.5.5.7-002" "REQ-38331-5.3.5.5.7-003"]
-def remoteUeTimers (sp : SpCellConfig) : List Action :=
-  match sp.rlf with
-  | some .setup => [.useDedicatedT311]
-  | some .release => [.useSib1T311]
-  | none => if sp.rlfConfigured then [] else [.useSib1T311]
+def remoteUeTimers (c : Ctx) (sp : SpCellConfig) : List Action :=
+  if !c.l2RemoteNoMp then []
+  else match sp.rlf with
+    | some .setup => [.useDedicatedT311]
+    | some .release => [.useSib1T311]
+    | none => if sp.rlfConfigured then [] else [.useSib1T311]
 
-/-- The RLF timers of the cell group, from the dedicated configuration or
-from SIB1. -/
+/-- Any other UE: the RLF timers of the cell group, from the dedicated
+configuration or from SIB1. -/
 @[req "REQ-38331-5.3.5.5.7-004" "REQ-38331-5.3.5.5.7-005" "REQ-38331-5.3.5.5.7-006"]
 def spCellTimers (c : Ctx) (sp : SpCellConfig) : List Action :=
-  match sp.rlf with
-  | some r => rlfSetting c r
-  | none => if sp.rlfConfigured then [] else [.useSib1Values c.dapsConfigured]
+  if c.l2RemoteNoMp then []
+  else match sp.rlf with
+    | some r => rlfSetting c r
+    | none => if sp.rlfConfigured then [] else [.useSib1Values c.dapsConfigured]
 
-/-- The dedicated SpCell configuration and the active bandwidth parts. -/
-@[req "REQ-38331-5.3.5.5.7-007"]
-def spCellDedicated (c : Ctx) (d : SpCellDedicated) : List Action :=
-  [.configureSpCellDedicated] ++
+/-- The first active bandwidth parts. With the SCG indicated as deactivated the
+downlink one only serves radio link monitoring, beam failure detection and
+measurements. -/
+@[req "REQ-38331-5.3.5.5.7-011" "REQ-38331-5.3.5.5.7-012" "REQ-38331-5.3.5.5.7-013"]
+def activeBwps (c : Ctx) (d : SpCellDedicated) : List Action :=
   (if d.firstActiveUplinkBwp then [.activeUplinkBwp] else []) ++
   (if d.firstActiveDownlinkBwp then
     (if !c.mcg && c.scgDeactivated then [.rlmBwpDeactivatedScg] else [.activeDownlinkBwp])
-   else []) ++
-  (if d.loggedCsi then [.logMeasurements] else []) ++
-  (if d.rlmChanged then [.stopT310, .stopT312, .resetN310N311] else [])
+   else [])
+
+/-- Logging of measurements for network-side data collection (5.5c). -/
+@[req "REQ-38331-5.3.5.5.7-014"]
+def loggedCsi (d : SpCellDedicated) : List Action :=
+  if d.loggedCsi then [.logMeasurements] else []
+
+/-- A reconfigured radio link monitoring reference signal stops T310 and T312
+and resets N310 and N311. -/
+@[req "REQ-38331-5.3.5.5.7-015" "REQ-38331-5.3.5.5.7-016" "REQ-38331-5.3.5.5.7-017"]
+def rlmReconfigured (d : SpCellDedicated) : List Action :=
+  if d.rlmChanged then [.stopT310, .stopT312, .resetN310N311] else []
+
+/-- The dedicated SpCell configuration, for a UE other than an L2 U2N Remote UE
+without multi-path. -/
+@[req "REQ-38331-5.3.5.5.7-007"]
+def spCellDedicated (c : Ctx) (sp : SpCellConfig) : List Action :=
+  if c.l2RemoteNoMp then []
+  else match sp.dedicated with
+    | some d =>
+      [.configureSpCellDedicated] ++ activeBwps c d ++ loggedCsi d ++ rlmReconfigured d
+    | none => []
 
 /-- The SpCell configuration (5.3.5.5.7). -/
 @[req "REQ-38331-5.3.5.5.7-008" "REQ-38331-5.3.5.5.7-009" "REQ-38331-5.3.5.5.7-010"]
 def spCell (c : Ctx) (sp : SpCellConfig) : List Action :=
-  (if c.l2RemoteNoMp then remoteUeTimers sp else spCellTimers c sp) ++
-  (match sp.dedicated with
-   | some d => if c.l2RemoteNoMp then [] else spCellDedicated c d
-   | none => []) ++
+  remoteUeTimers c sp ++ spCellTimers c sp ++ spCellDedicated c sp ++
   (if sp.lowMobility then [.mayEvaluateLowMobility] else []) ++
   (if sp.goodCellRlm then [.mayEvaluateGoodCellRlm] else []) ++
   (if sp.goodCellBfd then [.mayEvaluateGoodCellBfd] else [])
+
+/-- With the SCG indicated as deactivated, the first active downlink bandwidth
+part never becomes the active one. -/
+theorem no_active_downlink_bwp_when_deactivated (c : Ctx) (d : SpCellDedicated)
+    (hm : c.mcg = false) (h : c.scgDeactivated = true) :
+    Action.activeDownlinkBwp ∉ activeBwps c d := by
+  unfold activeBwps
+  cases d.firstActiveUplinkBwp <;> cases d.firstActiveDownlinkBwp <;> simp [hm, h]
 
 /-! ## SCells (5.3.5.5.8, 5.3.5.5.9) -/
 
@@ -539,7 +588,8 @@ def sCellExtras (m : SCellConfig) : List Action :=
 @[req "REQ-38331-5.3.5.5.9-002" "REQ-38331-5.3.5.5.9-003"]
 def addSCellEntry (g : Group) (m : SCellConfig) : Step :=
   ({ g with sCells := g.sCells ++ [⟨m.index, m.stateActivated⟩] },
-    [.addSCell m.index, .setSCellActivated m.index m.stateActivated] ++ sCellExtras m)
+    [.addSCell m.index, .setSCellActivated m.index m.stateActivated,
+      .dropFromInapplicableTriggerLists m.index] ++ sCellExtras m)
 
 /-- Modification of an SCell. The activation state changes only when the list
 came with a reconfiguration with sync, a resume or an SCG activation
@@ -578,19 +628,19 @@ theorem new_scell_deactivated (fromSync : Bool) (g : Group) (m : SCellConfig)
 @[req "REQ-38331-5.3.5.5.10-002" "REQ-38331-5.3.5.5.10-003"]
 def releaseBhChannels (ids : List Nat) (g : Group) : Step :=
   ({ g with bhChannels := g.bhChannels.filter (· ∉ ids) },
-    (g.bhChannels.filter (· ∈ ids)).map .releaseBhChannel)
+    (g.bhChannels.filter (· ∈ ids)).flatMap (fun i => [.releaseBhRlc i, .releaseBhLch i]))
 
 /-- Modification of a configured BH RLC channel. -/
 @[req "REQ-38331-5.3.5.5.11-002" "REQ-38331-5.3.5.5.11-003"
   "REQ-38331-5.3.5.5.11-004"]
 def reconfigureBhActions (id : Nat) (reestablish : Bool) : List Action :=
   (if reestablish then [.reestablishBhRlc id] else []) ++
-    [.reconfigureBhChannel id]
+    [.reconfigureBhRlc id, .reconfigureBhLch id]
 
 /-- Establishment of a new BH RLC channel with its logical channel. -/
 @[req "REQ-38331-5.3.5.5.11-005" "REQ-38331-5.3.5.5.11-006"]
 def establishBhChannelStep (g : Group) (id : Nat) : Step :=
-  ({ g with bhChannels := g.bhChannels ++ [id] }, [.establishBhChannel id])
+  ({ g with bhChannels := g.bhChannels ++ [id] }, [.establishBhRlc id, .configureBhLch id])
 
 /-- Addition or modification of a BH RLC channel. -/
 def modifyBhChannel (g : Group) (id : Nat) (reestablish : Bool) : Step :=
@@ -599,7 +649,7 @@ def modifyBhChannel (g : Group) (id : Nat) (reestablish : Bool) : Step :=
 
 /-- A new BH RLC channel is established, and it is then configured. -/
 theorem new_bhChannel_established (g : Group) (id : Nat) (r : Bool) (h : id ∉ g.bhChannels) :
-    (modifyBhChannel g id r).2 = [.establishBhChannel id] ∧
+    (modifyBhChannel g id r).2 = [.establishBhRlc id, .configureBhLch id] ∧
     id ∈ (modifyBhChannel g id r).1.bhChannels := by
   simp [modifyBhChannel, establishBhChannelStep, h]
 
@@ -607,19 +657,19 @@ theorem new_bhChannel_established (g : Group) (id : Nat) (r : Bool) (h : id ∉ 
 @[req "REQ-38331-5.3.5.5.12-002" "REQ-38331-5.3.5.5.12-003"]
 def releaseRelayChannels (ids : List Nat) (g : Group) : Step :=
   ({ g with relayChannels := g.relayChannels.filter (· ∉ ids) },
-    (g.relayChannels.filter (· ∈ ids)).map .releaseRelayChannel)
+    (g.relayChannels.filter (· ∈ ids)).flatMap (fun i => [.releaseRelayRlc i, .releaseRelayLch i]))
 
 /-- Modification of a configured Uu relay RLC channel. -/
 @[req "REQ-38331-5.3.5.5.13-002" "REQ-38331-5.3.5.5.13-003"
   "REQ-38331-5.3.5.5.13-004"]
 def reconfigureRelayActions (id : Nat) (reestablish : Bool) : List Action :=
   (if reestablish then [.reestablishRelayRlc id] else []) ++
-    [.reconfigureRelayChannel id]
+    [.reconfigureRelayRlc id, .reconfigureRelayLch id]
 
 /-- Establishment of a new Uu relay RLC channel with its logical channel. -/
 @[req "REQ-38331-5.3.5.5.13-005" "REQ-38331-5.3.5.5.13-006"]
 def establishRelayChannelStep (g : Group) (id : Nat) : Step :=
-  ({ g with relayChannels := g.relayChannels ++ [id] }, [.establishRelayChannel id])
+  ({ g with relayChannels := g.relayChannels ++ [id] }, [.establishRelayRlc id, .configureRelayLch id])
 
 /-- Addition or modification of a Uu relay RLC channel. -/
 def modifyRelayChannel (g : Group) (id : Nat) (reestablish : Bool) : Step :=
@@ -628,7 +678,7 @@ def modifyRelayChannel (g : Group) (id : Nat) (reestablish : Bool) : Step :=
 
 /-- A new Uu relay RLC channel is established, and it is then configured. -/
 theorem new_relayChannel_established (g : Group) (id : Nat) (r : Bool) (h : id ∉ g.relayChannels) :
-    (modifyRelayChannel g id r).2 = [.establishRelayChannel id] ∧
+    (modifyRelayChannel g id r).2 = [.establishRelayRlc id, .configureRelayLch id] ∧
     id ∈ (modifyRelayChannel g id r).1.relayChannels := by
   simp [modifyRelayChannel, establishRelayChannelStep, h]
 
