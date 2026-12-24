@@ -163,72 +163,213 @@ def indicatesNetworkRequestedBearerControl (supportsAGbOrIu : Bool) : Bool := su
 
 /-- Source of the PDU session ID associated with the PDN connection. -/
 inductive PduSessionIdSource where
-  | generated | fromExistingPduSession | fromExistingPdnConnection | none
+  | generated | fromExistingPduSession | fromExistingPdnConnection
   deriving DecidableEq, Repr
 
-/-- "initial request" or "emergency": the UE generates a PDU session ID and includes it. -/
-@[req "REQ-24301-6.5.1.2-022"]
-def pduSessionIdForNew (rt : RequestType) : PduSessionIdSource :=
-  if rt == .initialRequest || rt == .emergency then .generated else .none
+/-- What a "handover" request transfers. -/
+inductive TransferredConnection where
+  /-- An existing PDU session in 5GS. -/
+  | n1PduSession
+  /-- A user-plane resource of an already established MA PDU session. -/
+  | establishedMaPdu
+  /-- An existing PDN connection in a non-3GPP access connected to the EPC. -/
+  | nonThreeGppEpc (pduSessionId : Option Nat) (emergency : Bool) (snssaiAndPlmn : Option (Nat × Nat))
+  /-- Nothing that carries a PDU session ID. -/
+  | none
+  deriving DecidableEq, Repr
 
-/-- An HPLMN S-NSSAI may be selected after URSP evaluation and, when selected, is included. -/
+/-- What the UE does with the PDU session ID of the PDN connection being established. -/
+structure PduSessionIdHandling where
+  source : PduSessionIdSource
+  associatedWithPdnConnection : Bool
+  includedInProtocolConfigurationOptions : Bool
+  /-- S-NSSAI and PLMN ID taken over from the existing connection. -/
+  associatedSnssaiAndPlmn : Option (Nat × Nat) := Option.none
+  deriving DecidableEq, Repr
+
+/-- A UE supporting N1 mode: a new PDU session ID for "initial request" and "emergency"; for the
+two handover request types the ID of the transferred session or connection, with the S-NSSAI and
+PLMN ID of a non-emergency non-3GPP connection. -/
+@[req "REQ-24301-6.5.1.2-022" "REQ-24301-6.5.1.2-025" "REQ-24301-6.5.1.2-026"
+  "REQ-24301-6.5.1.2-027"]
+def pduSessionIdHandling (supportsN1 : Bool) (rt : RequestType) (transferred : TransferredConnection) :
+    Option PduSessionIdHandling :=
+  if !supportsN1 then Option.none
+  else if rt == .initialRequest || rt == .emergency then
+    some { source := .generated, associatedWithPdnConnection := true,
+           includedInProtocolConfigurationOptions := true }
+  else if rt == .handover || rt == .handoverEmergency then
+    match transferred with
+    | .n1PduSession | .establishedMaPdu =>
+      some { source := .fromExistingPduSession, associatedWithPdnConnection := true,
+             includedInProtocolConfigurationOptions := true }
+    | .nonThreeGppEpc (some _) emergency snssaiAndPlmn =>
+      some { source := .fromExistingPdnConnection, associatedWithPdnConnection := true,
+             includedInProtocolConfigurationOptions := true,
+             associatedSnssaiAndPlmn := if emergency then Option.none else snssaiAndPlmn }
+    | .nonThreeGppEpc Option.none _ _ | .none => Option.none
+  else Option.none
+
+/-- Selection of an HPLMN S-NSSAI for a new PDN connection. -/
+structure SnssaiSelection where
+  maySelect : Bool
+  /-- The selected S-NSSAI in the protocol configuration options of the request. -/
+  includedInRequest : Option Nat
+  deriving DecidableEq, Repr
+
+/-- Once the generated PDU session ID is included, the UE may select an HPLMN S-NSSAI after
+evaluating URSP rules, and includes the one it selects. -/
 @[req "REQ-24301-6.5.1.2-023" "REQ-24301-6.5.1.2-024"]
-def snssaiInclusion (pduSessionIdIncluded selected : Bool) : Bool × Bool :=
-  (pduSessionIdIncluded, pduSessionIdIncluded && selected)
+def snssaiSelection (handling : PduSessionIdHandling) (urspEvaluated : Bool)
+    (selected : Option Nat) : SnssaiSelection :=
+  let may := handling.source == .generated && handling.includedInProtocolConfigurationOptions &&
+    urspEvaluated
+  { maySelect := may, includedInRequest := if may then selected else Option.none }
 
-/-- Handover of a 5GS PDU session or an MA PDU session user plane resource, or of a non-3GPP
-EPC PDN connection with a PDU session ID: the PDU session ID of the existing session is used. -/
-@[req "REQ-24301-6.5.1.2-025" "REQ-24301-6.5.1.2-026"]
-def pduSessionIdForHandover (n1OrMaPdu nonThreeGppWithPduId : Bool) : PduSessionIdSource :=
-  if n1OrMaPdu then .fromExistingPduSession
-  else if nonThreeGppWithPduId then .fromExistingPdnConnection
-  else .none
+/-- The two-octet length formats of QoS rules and QoS flow descriptions. -/
+structure TwoOctetSupport where
+  qosRules : Bool
+  qosFlowDescriptions : Bool
+  deriving DecidableEq, Repr
 
-/-- A non-emergency existing PDN connection with an S-NSSAI passes the S-NSSAI and PLMN ID on. -/
-@[req "REQ-24301-6.5.1.2-027"]
-def associatesSnssai (nonEmergency hasSnssaiAndPlmn : Bool) : Bool := nonEmergency && hasSnssaiAndPlmn
-
-/-- Support indicators for QoS rules or flow descriptions of two octets. -/
+/-- The support indicator of each two-octet format that the UE can receive, for a UE supporting
+N1 mode, and also for one that provides the PDU session ID while its N1 mode capability is
+disabled. -/
 @[req "REQ-24301-6.5.1.2-030" "REQ-24301-6.5.1.2-031"]
-def includesTwoOctetQosIndicators (supportsN1 supportsReceiving pduIdWithN1Disabled : Bool) : Bool :=
-  (supportsN1 && supportsReceiving) || pduIdWithN1Disabled
+def twoOctetIndicators (supportsN1 providesPduIdWithN1Disabled : Bool) (receives : TwoOctetSupport) :
+    TwoOctetSupport :=
+  let applies := supportsN1 || providesPduIdWithN1Disabled
+  { qosRules := applies && receives.qosRules
+    qosFlowDescriptions := applies && receives.qosFlowDescriptions }
 
 /-- Adding 3GPP access: the same APN as the PDN connection over WLAN. -/
 def apnForAddedAccess (wlanApn : String) : String := wlanApn
 
-/-- Content of the service-level-AA container with the length of two octets for UAS services. -/
-structure UasContainer where
-  created : Bool := false
-  deviceId : Bool := false
-  serverAddress : Bool := false
-  uuaaPayload : Bool := false
-  c2Payload : Bool := false
-  includedInEpco : Bool := false
+/-- What the UE requests the PDN connection for, as far as UAS is concerned. -/
+inductive UasPurpose where
+  /-- A procedure for UAS services. -/
+  | uasServices
+  /-- A procedure for C2 communication after the completion of the attach procedure. -/
+  | c2AfterAttach
+  | other
   deriving DecidableEq, Repr
 
+/-- Value of the service-level-AA payload type parameter. -/
+inductive AaPayloadType where
+  | uuaa | c2Authorization
+  deriving DecidableEq, Repr
+
+/-- A service-level-AA payload parameter with its type. -/
+structure AaPayload where
+  type : AaPayloadType
+  value : List UInt8
+  deriving DecidableEq, Repr
+
+/-- The service-level-AA container with the length of two octets. -/
+structure UasContainer where
+  deviceId : String
+  serverAddress : Option String
+  payloads : List AaPayload
+  deriving DecidableEq, Repr
+
+/-- A UE supporting UAS services, for UAS services: the container holds the CAA-level UAV ID, the
+USS address when the upper layers provide it, and the payloads. -/
 @[req "REQ-24301-6.5.1.2-035" "REQ-24301-6.5.1.2-036" "REQ-24301-6.5.1.2-037"]
-def uasContainerBase (uavIdKnown ussAddressProvided : Bool) : UasContainer :=
-  { created := true, deviceId := uavIdKnown, serverAddress := ussAddressProvided }
+def uasServicesContainer (supportsUas : Bool) (purpose : UasPurpose) (caaLevelUavId : String)
+    (ussAddress : Option String) (payloads : List AaPayload) : Option UasContainer :=
+  if supportsUas && purpose == .uasServices then
+    some { deviceId := caaLevelUavId, serverAddress := ussAddress, payloads := payloads }
+  else none
 
-@[req "REQ-24301-6.5.1.2-038" "REQ-24301-6.5.1.2-039" "REQ-24301-6.5.1.2-040"]
-def uasContainerFull (uuaaProvided c2Requested : Bool) (base : UasContainer) : UasContainer :=
-  { base with uuaaPayload := uuaaProvided, c2Payload := c2Requested, includedInEpco := true }
+/-- Payloads for UAS services: the UUAA payload when the upper layer provides it and the C2
+authorization payload when C2 authorization is requested. -/
+@[req "REQ-24301-6.5.1.2-038" "REQ-24301-6.5.1.2-039"]
+def uasServicesPayloads (supportsUas : Bool) (purpose : UasPurpose) (uuaa : Option (List UInt8))
+    (c2Requested : Bool) (c2 : List UInt8) : List AaPayload :=
+  if supportsUas && purpose == .uasServices then
+    (uuaa.map fun v => ({ type := .uuaa, value := v } : AaPayload)).toList ++
+      (if c2Requested then [{ type := .c2Authorization, value := c2 }] else [])
+  else []
 
-/-- C2 authorization only: the device ID and the C2 authorization payload. -/
-@[req "REQ-24301-6.5.1.2-041" "REQ-24301-6.5.1.2-042" "REQ-24301-6.5.1.2-043" "REQ-24301-6.5.1.2-044"]
-def uasContainerC2 (uavIdKnown : Bool) : UasContainer :=
-  { created := true, deviceId := uavIdKnown, c2Payload := true, includedInEpco := true }
+/-- For C2 communication after attach: the CAA-level UAV ID and the C2 authorization payload. -/
+@[req "REQ-24301-6.5.1.2-041" "REQ-24301-6.5.1.2-042" "REQ-24301-6.5.1.2-043"]
+def c2AfterAttachContainer (supportsUas : Bool) (purpose : UasPurpose) (caaLevelUavId : String)
+    (c2 : List UInt8) : Option UasContainer :=
+  if supportsUas && purpose == .c2AfterAttach then
+    some { deviceId := caaLevelUavId, serverAddress := none
+           payloads := [{ type := .c2Authorization, value := c2 }] }
+  else none
 
-/-- The ECS configuration provisioning indicator and the SDNAEPC support indicator. -/
-@[req "REQ-24301-6.5.1.2-045" "REQ-24301-6.5.1.2-046"]
-def mayIncludeProvisioningIndicators (supportsEcs supportsSdnaepc pduIdIncluded : Bool) : Bool × Bool :=
-  (supportsEcs, supportsSdnaepc && pduIdIncluded)
+/-- ESM messages that carry protocol configuration options to the network. -/
+inductive PcoMessage where
+  | pdnConnectivityRequest | esmInformationResponse
+  deriving DecidableEq, Repr
 
-/-- URSP provisioning in EPS: the protocol configuration options follow clause 6.6.1.1, with the
-URSP provisioning in EPS support indicator. -/
+/-- Messages whose Extended protocol configuration options IE may carry the created
+container. -/
+@[req "REQ-24301-6.5.1.2-040" "REQ-24301-6.5.1.2-044"]
+def uasContainerMessages (supportsUas : Bool) : UasPurpose → List PcoMessage
+  | .uasServices =>
+    if supportsUas then [.pdnConnectivityRequest, .esmInformationResponse] else []
+  | .c2AfterAttach => if supportsUas then [.pdnConnectivityRequest] else []
+  | .other => []
+
+/-- A UE supporting ECS configuration provisioning may include the indicator in the PDN
+CONNECTIVITY REQUEST. -/
+@[req "REQ-24301-6.5.1.2-045"]
+def mayIncludeEcsIndicator (supportsEcsProvisioning : Bool) (m : PcoMessage) : Bool :=
+  supportsEcsProvisioning && m == .pdnConnectivityRequest
+
+/-- A network access identifier (RFC 7542). -/
+structure Nai where
+  text : String
+  deriving DecidableEq, Repr
+
+/-- Secondary DN authentication over EPC in the PDN CONNECTIVITY REQUEST. -/
+structure SdnaepcContent where
+  includesSupportIndicator : Bool
+  /-- The DN-specific identity that the UE may include. -/
+  permittedDnIdentity : Option Nai
+  deriving DecidableEq, Repr
+
+/-- With the PDU session ID included, the UE includes the SDNAEPC support indicator and, for a new
+non-emergency PDN connection with a DN, may include its DN-specific identity. -/
+@[req "REQ-24301-6.5.1.2-046"]
+def sdnaepcContent (supportsSecondaryAuth pduIdIncluded newNonEmergencyDnConnection : Bool)
+    (dnIdentity : Nai) : SdnaepcContent :=
+  let indicator := supportsSecondaryAuth && pduIdIncluded
+  { includesSupportIndicator := indicator
+    permittedDnIdentity :=
+      if indicator && newNonEmergencyDnConnection then some dnIdentity else none }
+
+/-- An established PDN connection, as far as URSP provisioning is concerned. -/
+structure EstablishedPdn where
+  sentUrspIndicator : Bool
+  receivedUrspIndicator : Bool
+  defaultBearerAssociatedWithUrspIndicators : Bool
+  deriving DecidableEq, Repr
+
+/-- Protocol configuration options according to clause 6.6.1.1 and the indicator. -/
+structure UrspContent where
+  /-- Messages that may carry the protocol configuration options. -/
+  messages : List PcoMessage
+  includesUrspIndicator : Bool
+  deriving DecidableEq, Repr
+
+/-- URSP provisioning in EPS: with the ATTACH REQUEST always; otherwise when the MME supports the
+extended protocol configuration options and no established PDN connection covers URSP. -/
 @[req "REQ-24301-6.5.1.2-047" "REQ-24301-6.5.1.2-048"]
-def includesUrspIndicator (supportsUrspInEps withAttach : Bool) : Bool × Bool :=
-  (supportsUrspInEps, supportsUrspInEps && !withAttach)
+def urspContent (supportsUrspInEps withAttach mmeSupportsEpco : Bool)
+    (established : List EstablishedPdn) : Option UrspContent :=
+  if !supportsUrspInEps then none
+  else if withAttach then
+    some { messages := [.pdnConnectivityRequest, .esmInformationResponse]
+           includesUrspIndicator := true }
+  else if mmeSupportsEpco && !established.any (fun p =>
+      (p.sentUrspIndicator && p.receivedUrspIndicator) ||
+        p.defaultBearerAssociatedWithUrspIndicators) then
+    some { messages := [.pdnConnectivityRequest], includesUrspIndicator := true }
+  else none
 
 /-! ## 6.5.1.3 PDN connectivity accepted -/
 

@@ -22,12 +22,29 @@ namespace FiveGLean.TS24301.Pdn
 #guard requestTypeOf .newEmergency == .emergency && requestTypeOf .newRlos == .rlos
 #guard requestTypeOf .n1TransferEmergency == .handoverEmergency
 #guard requestTypeOf .addAccessToWlanPdn == .handover && requestTypeOf .newPdnAttachOrStandalone == .initialRequest
-#guard pduSessionIdForNew .emergency == .generated && pduSessionIdForNew .handover == .none
-#guard pduSessionIdForHandover true false == .fromExistingPduSession
-#guard pduSessionIdForHandover false true == .fromExistingPdnConnection
-#guard includesTwoOctetQosIndicators true true false && !includesTwoOctetQosIndicators false true false
-#guard (uasContainerFull true true (uasContainerBase true true)).includedInEpco
-#guard (uasContainerC2 true).c2Payload && !(uasContainerC2 true).serverAddress
+#guard (pduSessionIdHandling true .emergency .none).map (·.source) == some .generated
+#guard pduSessionIdHandling false .emergency .none == none
+#guard (pduSessionIdHandling true .handover .n1PduSession).map (·.source) == some .fromExistingPduSession
+#guard (pduSessionIdHandling true .handover (.nonThreeGppEpc (some 5) false (some (1, 2)))).bind
+  (·.associatedSnssaiAndPlmn) == some (1, 2)
+#guard (pduSessionIdHandling true .handoverEmergency (.nonThreeGppEpc (some 5) true (some (1, 2)))).bind
+  (·.associatedSnssaiAndPlmn) == none
+#guard pduSessionIdHandling true .handover (.nonThreeGppEpc none false none) == none
+#guard (twoOctetIndicators true false ⟨true, false⟩) == ⟨true, false⟩
+#guard (twoOctetIndicators false false ⟨true, true⟩) == ⟨false, false⟩
+#guard (uasServicesContainer true .uasServices "u" none []).isSome
+#guard (uasServicesContainer true .other "u" none []).isNone
+#guard (uasServicesPayloads true .uasServices (some [1]) true [2]).map (·.type) ==
+  [.uuaa, .c2Authorization]
+#guard (c2AfterAttachContainer true .c2AfterAttach "u" [2]).isSome
+#guard uasContainerMessages true .c2AfterAttach == [.pdnConnectivityRequest]
+#guard mayIncludeEcsIndicator true .pdnConnectivityRequest &&
+  !mayIncludeEcsIndicator true .esmInformationResponse
+#guard (sdnaepcContent true true false ⟨"a@b"⟩).permittedDnIdentity == none
+#guard (sdnaepcContent true true true ⟨"a@b"⟩).includesSupportIndicator
+#guard (urspContent true false true []).isSome && (urspContent true false false []).isNone
+#guard (urspContent true false true [⟨true, true, false⟩]).isNone
+#guard (urspContent true true false [⟨true, true, false⟩]).isSome
 #guard apnChoice false .initialRequest == .defaultApn && apnChoice true .initialRequest == .requested
 #guard apnChoice true .emergency == .emergencyApn && apnChoice false .rlos == .rlosApn
 #guard restrictedIpVersionCause true false false == some 50 && restrictedIpVersionCause false false true == some 52
