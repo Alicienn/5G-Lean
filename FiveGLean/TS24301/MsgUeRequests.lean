@@ -143,13 +143,25 @@ def attachVoice (u : Ue) : List UeIe :=
   ieIf (voiceDomainNeeded u) .voiceDomainPreference ++ ieIf u.lowPriority .deviceProperties ++
   ieIf u.identityIsGuti .oldGutiType
 
+/-- The UE may ask for a particular T3412 value when it includes the T3324 value IE. -/
+@[req "REQ-24301-8.2.4.19-001"]
+def attachMayIncludeT3412Extended (u : Ue) : Bool := u.includesT3324
+
+/-- A UE supporting WUS assistance may request it unless it attaches for emergency bearer
+services. -/
+@[req "REQ-24301-8.2.4.26-001"]
+def attachMayIncludeWus (u : Ue) : Bool := u.supportsWus && !u.emergencyAttach
+
+/-- A MUSIM UE may request an IMSI offset when it needs to indicate one. -/
+@[req "REQ-24301-8.2.4.28-001"]
+def attachMayIncludeImsiOffset (u : Ue) : Bool := u.musim && u.needsImsiOffset
+
 @[req "REQ-24301-8.2.4.16-001",
   req "REQ-24301-8.2.4.17-001",
-  req "REQ-24301-8.2.4.19-001",
   req "REQ-24301-8.2.4.21-001"]
 def attachTimers (u : Ue) : List UeIe :=
   ieIf u.extendedPeriodicTimer .msNetworkFeatureSupport ++
-  ieIf (u.combined && u.validTmsi) .nriContainer ++ ieIf u.includesT3324 .t3412Extended ++
+  ieIf (u.combined && u.validTmsi) .nriContainer ++ ieIf (attachMayIncludeT3412Extended u) .t3412Extended ++
   ieIf (u.dualConnectivityNr || u.n1Mode) .additionalSecurityCapability
 
 @[req "REQ-24301-8.2.4.22-001",
@@ -162,12 +174,10 @@ def attachInterworking (u : Ue) : List UeIe :=
   ieIf (u.n1Mode && u.needsN1CiotBehaviour) .n1UeNetworkCapability ++
   ieIf (u.wbS1 && u.supportsRacs && u.applicableCapabilityId) .radioCapabilityIdAvailability
 
-@[req "REQ-24301-8.2.4.26-001",
-  req "REQ-24301-8.2.4.28-001",
-  req "REQ-24301-8.2.4.29-001"]
+@[req "REQ-24301-8.2.4.29-001"]
 def attachPagingExtras (u : Ue) : List UeIe :=
-  ieIf (u.supportsWus && !u.emergencyAttach) .requestedWus ++
-  ieIf (u.musim && u.needsImsiOffset) .requestedImsiOffset ++
+  ieIf (attachMayIncludeWus u) .requestedWus ++
+  ieIf (attachMayIncludeImsiOffset u) .requestedImsiOffset ++
   ieIf (u.disasterRoaming && u.needsPlmnWithDisaster) .disasterPlmn
 
 /-! ## TRACKING AREA UPDATE REQUEST (8.2.29) -/
