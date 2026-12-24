@@ -2512,3 +2512,17 @@ link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.4.3.4.2-002	FiveGLean.TS29500.s
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.2-004	FiveGLean.TS29500.storeOci	2d577b865ab7ed9c	397a9305e2fce582	48d03fbc367bbc2f	else store
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.4-003	FiveGLean.TS29500.storeOci	ec42f2352bbd87ba	397a9305e2fce582	48d03fbc367bbc2f	receivedAt := now
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.4-002	FiveGLean.TS29500.storeOci_newer	8764fa7ac7f9e48d	a8f1fec430366bde	360f06bbe9427e9b	t < now + r.validity
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.2-005	FiveGLean.TS29500.nextTimestamp	29a4b3c14bd008f4	499027a6599d1aeb	a52e2c38b6396787	if modified || extend then max now (old + 1) else old
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.2-006	FiveGLean.TS29500.nextTimestamp	ddc12d9668cad9de	499027a6599d1aeb	a52e2c38b6396787	else old
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.4.1-001	FiveGLean.TS29500.maxOwnOciPerMessage	26d7ecbce6badece	25def2eb0ba58bb7	a1131793ef507e9b	only a number per node, the service response or notification request in which the producer may include them is not expressed
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.4.1-015	FiveGLean.TS29500.maxOwnOciPerMessage	ba59edae9eb80d40	25def2eb0ba58bb7	a1131793ef507e9b	only a number per node, the notification response or service request in which the consumer may include it is not expressed
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.4.1-016	FiveGLean.TS29500.maxOwnOciPerMessage	cd9c2bb029e3d20f	25def2eb0ba58bb7	a1131793ef507e9b	only a number per node, the messages an SCP or SEPP may use are not expressed
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-002	FiveGLean.TS29500.producerOciScope	2146d7a2fd7018e4	88f353acf2a11ec0	703e4dde6081ac8f	producerReportScopes s
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-003	FiveGLean.TS29500.producerOciScope	706788dcd425f796	88f353acf2a11ec0	703e4dde6081ac8f	producerReportScopes s
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-007	FiveGLean.TS29500.storeOci_keeps_other	25cace47800d7ea2	c97e6b2ff89426a7	62248dde6585984b	x ∈ storeOci now s r
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.4.1-008	FiveGLean.TS29500.storeOci_keeps_other	4c0b1c1eb6acf78f	c97e6b2ff89426a7	62248dde6585984b	only that the former OCI stays is stated, not that the latter one is stored
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-011	FiveGLean.TS29500.smfOciMessageOk	306f40137ab6b415	2a830e45d0597f92	1a28fd957dc6111b	sent.all (fun a => sent.all (fun b => a.time == b.time))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.1-012	FiveGLean.TS29500.smfOciMessageOk	6dc94056b6aa0689	2a830e45d0597f92	1a28fd957dc6111b	sent.all (fun a => applicable.any (·.sameKey a))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.2.1-001	FiveGLean.TS29500.ociScopeAllowed	53deaafcf1944bd0	a79d1d81fbf05594	8714aeb158d5628f	| .producer, s => producerReportScopes s
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.3-001	FiveGLean.TS29500.ociScopeAllowed	d8a0639d89680904	a79d1d81fbf05594	8714aeb158d5628f	| .consumer, .nfServiceSet _ | .consumer, .callbackUri _ => true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.4.5.4-001	FiveGLean.TS29500.ociScopeAllowed	cd24cfeba0841c95	a79d1d81fbf05594	8714aeb158d5628f	| .scp, .scpFqdn _ => true
