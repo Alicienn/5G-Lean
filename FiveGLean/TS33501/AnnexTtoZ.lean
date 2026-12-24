@@ -543,7 +543,7 @@ theorem mfaf_protected_as_sba : mandatory .mfaf = [.tls] ∧ Mechanism.tls.gives
 
 /-- When the vPLMN and hPLMN are under the same regulation the NWDAF is the
 enforcement point for user consent. -/
-@[req "REQ-33501-X.7-001" "REQ-33501-X.7-002"]
+@[req "REQ-33501-X.7-002"]
 def nwdafAnalyses (sameRegulation otherEnforcement : Bool) (now : Nat) (udm : UdmConsentData)
     (subscriber purpose : String) : Bool :=
   if sameRegulation then enforceConsent now udm subscriber (some purpose) (fun _ => none)
@@ -617,14 +617,34 @@ structure RoamingNwdafp where
 
 /-- The NWDAFp verifies the token, the visited PLMN ID and that the analytics is
 exposed to that PLMN, and applies its security policy for the PLMN. -/
-@[req "REQ-33501-X.8.2.1-001" "REQ-33501-X.8.2.1-002" "REQ-33501-X.8.2.1-003"
-  "REQ-33501-X.8.2.1-004"]
+@[req "REQ-33501-X.8.2.1-001" "REQ-33501-X.8.2.1-003" "REQ-33501-X.8.2.1-004"]
 def roamingNwdafServe (p : RoamingNwdafp) (env : VerifyEnv) (visitedPlmn : String)
     (t : AnalyticsToken) (analyticsId : Nat) : Option RoamingHandling :=
   if tokenValid env t.base && t.base.consumerPlmn == some visitedPlmn &&
       p.allowed.contains (visitedPlmn, analyticsId) then
     some (p.handling visitedPlmn analyticsId)
   else none
+
+/-- The answer of the NWDAFp: with token based authorization the NWDAFc needs an access
+token of this PLMN; without it the pre-configured policies alone decide. -/
+def roamingNwdafAnswer (p : RoamingNwdafp) (env : VerifyEnv) (visitedPlmn : String)
+    (tokenBased : Bool) (token : Option AnalyticsToken) (analyticsId : Nat) :
+    Option RoamingHandling :=
+  if tokenBased then token.bind (roamingNwdafServe p env visitedPlmn · analyticsId)
+  else if p.allowed.contains (visitedPlmn, analyticsId) then
+    some (p.handling visitedPlmn analyticsId)
+  else none
+
+/-- With token based authorization the service is consumed only with an acquired token;
+without it an allowed request is served with no token. -/
+@[req "REQ-33501-X.8.2.1-002"]
+theorem roaming_token_when_token_based (p : RoamingNwdafp) (env : VerifyEnv) (v : String)
+    (i : Nat) :
+    roamingNwdafAnswer p env v true none i = none ∧
+      ((v, i) ∈ p.allowed →
+        roamingNwdafAnswer p env v false none i = some (p.handling v i)) := by
+  refine ⟨rfl, fun h => ?_⟩
+  simp [roamingNwdafAnswer, h]
 
 @[req "REQ-33501-X.8.2.2-004"]
 theorem roaming_served_by_policy (p : RoamingNwdafp) (e : VerifyEnv) (v : String)
@@ -645,12 +665,17 @@ def mlModelTokenRequest (q : TokenRequest) (other : Option MlModelConsumer) :
     AnalyticsTokenRequest :=
   ⟨q, { onBehalfOf := other }⟩
 
-/-- The Nnwdaf_MLModelProvision request then also carries the consumer's
-identity and its CCA. -/
-@[req "REQ-33501-X.10-002"]
+/-- The Nnwdaf_MLModelProvision request. -/
 structure MlProvisionRequest where
   token : AnalyticsToken
   onBehalfOf : Option (MlModelConsumer × Cca)
+
+/-- The Nnwdaf_MLModelProvision request of a consumer that asks on behalf of another one
+also carries the NF instance ID and Vendor ID of that consumer, and its CCA. -/
+@[req "REQ-33501-X.10-002"]
+def mlProvisionOnBehalf (token : AnalyticsToken) (consumer : MlModelConsumer)
+    (consumerCca : Cca) : MlProvisionRequest :=
+  ⟨token, some (consumer, consumerCca)⟩
 
 /-- The NF profiles of MTLF and LMF relevant to model retrieval. -/
 structure PositioningRegistry where
@@ -662,11 +687,29 @@ structure PositioningRegistry where
 
 /-- An LMF retrieves a model with the token mechanism of model sharing and when
 its registered Vendor ID is among the interoperability IDs of the MTLF. -/
-@[req "REQ-33501-X.11.3-001" "REQ-33501-X.11.3-002" "REQ-33501-X.11.3-003"]
+@[req "REQ-33501-X.11.3-001"]
 def lmfModelAccess (reg : PositioningRegistry) (p : TokenProtector) (e : VerifyEnv)
     (lmf : String) (r : AuthorizedRequest) : Bool :=
   serveRequest p e r == .executed &&
     (reg.lmfVendors.lookup lmf).any reg.mtlfInteropIds.contains
+
+/-- The registration of the NWDAF containing MTLF: its ML model interoperability IDs for
+LMF based AI/ML positioning, if it supports model training for it. -/
+@[req "REQ-33501-X.11.3-002"]
+def nrfRegisterMtlf (reg : PositioningRegistry) (supportsLmfPositioning : Bool)
+    (interopIds : List String) : PositioningRegistry :=
+  if supportsLmfPositioning then { reg with mtlfInteropIds := interopIds } else reg
+
+/-- The registration of an LMF at the NRF, with its Vendor ID. -/
+def nrfRegisterLmf (reg : PositioningRegistry) (lmf vendorId : String) :
+    PositioningRegistry :=
+  { reg with lmfVendors := (lmf, vendorId) :: reg.lmfVendors }
+
+/-- After its registration the NRF holds the Vendor ID of the LMF. -/
+@[req "REQ-33501-X.11.3-003"]
+theorem lmf_registered_with_vendor (reg : PositioningRegistry) (lmf vendorId : String) :
+    (nrfRegisterLmf reg lmf vendorId).lmfVendors.lookup lmf = some vendorId := by
+  simp [nrfRegisterLmf]
 
 /-- The VFL client. -/
 inductive VflClient where
@@ -677,7 +720,6 @@ inductive VflClient where
 
 /-- The parameters of the VFL server's token request, hence of the claims: the
 AF ID only for an external AF. -/
-@[req "REQ-33501-X.12.2.2-003"]
 def vflScope (c : VflClient) (analyticsId : Nat) (indicator : Option String) : AnalyticsScope :=
   { analyticsIds := [analyticsId], vflIndicator := indicator,
     afId := match c with | .externalAf a => some a | _ => none }
@@ -702,11 +744,28 @@ structure VflServiceRequest where
 /-- The VFL server sends the service request, with the analytics ID, the
 optional indicator and the token, to the NEF for an external AF and to the
 client otherwise. -/
-@[req "REQ-33501-X.12.2.1-003" "REQ-33501-X.12.2.1-004" "REQ-33501-X.12.2.2-002"]
+@[req "REQ-33501-X.12.2.1-003" "REQ-33501-X.12.2.1-004"]
 def vflServerRequest (c : VflClient) (analyticsId : Nat) (indicator : Option String)
     (token : AnalyticsToken) : VflServiceRequest :=
   ⟨match c with | .externalAf _ => .nef | .internalAf i => .client i | .nwdaf i => .client i,
     analyticsId, indicator, token⟩
+
+/-- The VFL service request an external AF acting as VFL server sends towards the NEF. -/
+structure VflAfRequest where
+  target : VflTarget
+  analyticsId : Nat
+  indicator : Option String
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-X.12.2.2-002"]
+def vflAfServiceRequest (analyticsId : Nat) (indicator : Option String) : VflAfRequest :=
+  ⟨.nef, analyticsId, indicator⟩
+
+/-- The parameters the NEF adds to its Nnrf_AccessToken_Get request when the AF is the VFL
+server: the analytics ID, the AF ID and, optionally, the interoperability indicator. -/
+@[req "REQ-33501-X.12.2.2-003"]
+def vflNefTokenScope (afId : String) (r : VflAfRequest) : AnalyticsScope :=
+  { analyticsIds := [r.analyticsId], vflIndicator := r.indicator, afId := some afId }
 
 /-- A VFL message the NEF relays. -/
 structure VflExternalMessage where
