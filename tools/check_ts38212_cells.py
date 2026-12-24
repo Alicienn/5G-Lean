@@ -111,6 +111,7 @@ def positions():
     meta = json.loads((tsdir / "index.json").read_text(encoding="utf-8"))
     texts = {}
     _, reqs = ex.process_ts(tsdir, texts=texts)
+    hashes = {r["id"]: r["sha256"] for r in reqs}
     wanted = collections.defaultdict(list)
     for r in reqs:
         wanted[r["clause"]].append(r)
@@ -127,7 +128,7 @@ def positions():
         for n, (pos, _, sentence, content) in enumerate(found, 1):
             if content:
                 rid = f"REQ-{TSN}-{cid}-{n:03d}"
-                if texts[rid] != sentence:
+                if hashes.get(rid) != hashlib.sha256(sentence.encode("utf-8")).hexdigest():
                     sys.exit(f"{rid}: the positions do not follow the numbering of extract_reqs")
                 table, cell = units[pos[0]]
                 cap = table.cap if table else None

@@ -291,10 +291,9 @@ def load_sentences(wanted, published=None):
         if c.nodot(ts) not in wanted:
             continue
         mine = {}
-        ex.process_ts(index.parent, texts=mine)
+        _, local = ex.process_ts(index.parent, texts=mine)
         texts.update(mine)
-        for s in mine.values():
-            by_hash[hashlib.sha256(s.encode("utf-8")).hexdigest()] = s
+        by_hash.update((r["sha256"], mine[r["id"]]) for r in local)
         df = {}
         for s in mine.values():
             for t in terms(s):
