@@ -991,4 +991,19 @@ def ueHandle (cfg : DConfig) (f : DFacts) (u : UeMm) : UeMm × List DeregAction 
       | none => let r := abnormalB cfg f u0; (r.1, pre ++ common ++ r.2)
     | none => let r := abnormalB cfg f u0; (r.1, pre ++ common ++ r.2)
 
+/-- What the UE reacts to during the network-initiated de-registration: the
+DEREGISTRATION REQUEST, or the indication of the lower layers that the
+DEREGISTRATION ACCEPT was not transmitted. -/
+inductive UeIn where
+  | request (f : DFacts)
+  | acceptTransmissionFailure
+
+/-- The UE side of the procedure. On a transmission failure of the DEREGISTRATION
+ACCEPT the procedure is progressed (the context is kept as the request left it)
+and the message is sent again (abnormal case a of clause 5.5.2.3.4). -/
+@[req "REQ-24501-5.5.2.3.4-001"]
+def ueStep (cfg : DConfig) (u : UeMm) : UeIn → UeMm × List DeregAction
+  | .request f => ueHandle cfg f u
+  | .acceptTransmissionFailure => (u, [.sendAccept])
+
 end FiveGLean.TS24501.MM.Dereg.Net
