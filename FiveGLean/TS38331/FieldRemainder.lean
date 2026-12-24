@@ -65,16 +65,32 @@ theorem ssb_index_iff (bits : List Bool) (i : Nat) :
     obtain ⟨hi, hb⟩ := List.getElem?_eq_some_iff.mp h
     exact ⟨(i, true), ⟨i, hi, by rw [hb]⟩, rfl⟩
 
-/-- With shared spectrum channel access, bit `k` (from 1) of the bitmap stands
-for SS/PBCH block index `k - 1`: the UE assumes that the candidate blocks of
-that block index (candidate index modulo `N_SSB^QCL`, TS 38.213 clause 4.1) may
-be sent when the bit is 1, and that they are not sent when it is 0. -/
-@[req "REQ-38331-6.3.2-511" "REQ-38331-6.3.2-512"]
-def sharedSpectrumMaySend (bits : List Bool) (nQcl candidate : Nat) : Bool :=
-  bits[candidate % nQcl]?.getD false
+/-- `longBitmap` with shared spectrum channel access in FR2-2: the candidate
+SS/PBCH blocks of the SMTC measurement duration that the UE assumes may be
+transmitted. Bit `k` (from 1) stands for SS/PBCH block index `k - 1`, the
+candidate index modulo `N_SSB^QCL` (TS 38.213 clause 4.1); the others are
+assumed not transmitted. -/
+@[req "REQ-38331-6.3.2-511"]
+def longBitmapMayBeTransmitted (sharedSpectrumChannelAccessInFr22 : Bool)
+    (longBitmap : List Bool) (nQcl : Nat)
+    (candidateIndexesInSmtcMeasurementDuration : List Nat) : Option (List Nat) :=
+  if sharedSpectrumChannelAccessInFr22 then
+    some (candidateIndexesInSmtcMeasurementDuration.filter fun candidate =>
+      longBitmap[candidate % nQcl]?.getD false)
+  else none
 
-#guard sharedSpectrumMaySend [false, true] 2 5
-#guard !sharedSpectrumMaySend [false, true] 2 4
+/-- `mediumBitmap` with shared spectrum channel access, as `longBitmap`. -/
+@[req "REQ-38331-6.3.2-512"]
+def mediumBitmapMayBeTransmitted (sharedSpectrumChannelAccess : Bool)
+    (mediumBitmap : List Bool) (nQcl : Nat)
+    (candidateIndexesInSmtcMeasurementDuration : List Nat) : Option (List Nat) :=
+  if sharedSpectrumChannelAccess then
+    some (candidateIndexesInSmtcMeasurementDuration.filter fun candidate =>
+      mediumBitmap[candidate % nQcl]?.getD false)
+  else none
+
+#guard longBitmapMayBeTransmitted true [false, true] 2 [4, 5] = some [5]
+#guard mediumBitmapMayBeTransmitted false [false, true] 2 [4, 5] = none
 
 /-- The later periodicity field replaces the earlier one. -/
 @[req "REQ-38331-6.3.2-514"]
