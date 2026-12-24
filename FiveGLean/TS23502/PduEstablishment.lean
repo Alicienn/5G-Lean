@@ -1824,20 +1824,29 @@ def pduEstSmfAcceptsDnnMode (mode : PduEstDnnSelectionMode) (allowUnverified : B
   | .verified => true
   | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => allowUnverified
 
-/-- The SMF may use the DNN Selection Mode when it decides whether to accept or reject the request
-of the UE. -/
-@[req "REQ-23502-4.3.2.2.1-029"]
+/-- The SMF, or the H-SMF in home-routed roaming, may use the DNN Selection Mode when it decides
+whether to accept or reject the request of the UE. -/
+@[req "REQ-23502-4.3.2.2.1-029" "REQ-23502-4.3.2.2.2-008"]
 def pduEstSmfDecision (usesMode : Bool) (byMode : PduEstDnnSelectionMode → Bool)
     (withoutMode : Bool) (mode : PduEstDnnSelectionMode) : Bool :=
   if usesMode then byMode mode else withoutMode
 
 /-- SMF decision on whether to consult UDM subscription data or local configuration using DNN
 Selection Mode (REQ-23502-4.3.2.2.1-038). -/
-@[req "REQ-23502-4.3.2.2.1-038"]
 def pduEstSmfNeedsSdm (cfg : PduEstSmfConfig) (mode : PduEstDnnSelectionMode) : Bool :=
   match mode with
   | .verified => true
   | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => !cfg.useLocalInsteadOfSdm
+
+/-- The SMF may use the DNN Selection Mode when it decides whether to retrieve the session
+management subscription data; for instance, when the DNN and S-NSSAI are not explicitly
+subscribed, it may use its local configuration instead. -/
+@[req "REQ-23502-4.3.2.2.1-038"]
+def pduEstSmfRetrievalDecision (usesMode : Bool) (byMode : PduEstDnnSelectionMode → Bool)
+    (mode : PduEstDnnSelectionMode) (explicitlySubscribed usesLocalConfig : Bool) : Bool :=
+  if !explicitlySubscribed && usesLocalConfig then false
+  else if usesMode then byMode mode
+  else true
 
 /-- SMF applies the extended NAS-SM timer setting based on the AMF indication. -/
 def pduEstSmfUseExtTimer (extendedNasSmTimer : Bool) : Bool :=
@@ -2107,7 +2116,7 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
 
 /-- Clean up all SMF-allocated resources and UDM subscription on failure after step 4
 (steps 18 and 21). -/
-@[req "REQ-23502-4.3.2.2.1-125" "REQ-23502-4.3.2.2.1-126"]
+@[req "REQ-23502-4.3.2.2.1-125"]
 def pduEstSmfCleanupOnFailure (ctx : PduEstSmContext) (upf : PduEstUpfState)
     (udm : PduEstUdmState) : PduEstSmContext × PduEstUpfState × PduEstUdmState :=
   let upf' := pduEstUpfRelease upf ctx.pduId
@@ -2248,7 +2257,6 @@ def pduEstHrHsmfPcoOption (ueReq : PduEstUeRequest) : Option SscMode × Option S
   (ueReq.requestedSscMode, ueReq.dnRequestContainer)
 
 /-- H-SMF decision on whether to accept a home-routed request based on DNN Selection Mode. -/
-@[req "REQ-23502-4.3.2.2.2-008"]
 def pduEstHrHsmfCheckDnnMode (mode : PduEstDnnSelectionMode) (allowUnverified : Bool) : Bool :=
   match mode with
   | .verified => true
