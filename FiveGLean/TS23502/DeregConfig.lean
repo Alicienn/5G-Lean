@@ -433,15 +433,13 @@ def requiresParameterAck (p : UeConfigParams) : Bool :=
   hasMandatoryAckParam p || p.configuredNssai.isSome || p.rejectedSnssais.isSome ||
     p.mappingOfAllowedNssai.isSome || p.mappingOfPartiallyAllowedNssai.isSome
 
-/-- Compute whether the AMF shall request acknowledgement in Configuration Update Indication.
-Mandatory ack parameters and Network Slicing Subscription Change always require ack; any other
-non-NITZ update requests ack; a NITZ-only update does not request ack. -/
+/-- Whether the AMF requests acknowledgement in the Configuration Update Indication: for every UE
+Configuration Update, except one that provides only NITZ, without any other parameter, Network
+Slicing Subscription Change or registration indication. -/
 @[req "REQ-23502-4.2.4.2-002" "REQ-23502-4.2.4.2-003" "REQ-23502-4.2.4.2-012"
   "REQ-23502-4.2.4.2-025"]
-def requiresConfigAck (p : UeConfigParams) (slicingSubChange : Bool) : Bool :=
-  if slicingSubChange || hasMandatoryAckParam p then true
-  else if hasNonNitzParams p then true
-  else false
+def requiresConfigAck (p : UeConfigParams) (slicingSubChange regRequested : Bool) : Bool :=
+  !(p.nitz.isSome && !hasNonNitzParams p && !slicingSubChange && !regRequested)
 
 /-- Determine whether the AMF may include Slice Usage Policies in the command
 (non-roaming UE that indicated Slice Usage Policy support; TS 23.501 clause 5.15.15). -/
@@ -665,7 +663,7 @@ inductive UeInput where
 
 /-- Computable UE step function. -/
 @[req "REQ-23502-4.2.4.2-011" "REQ-23502-4.2.4.2-024"
-  "REQ-23502-4.2.4.2-027" "REQ-23502-4.2.4.3-002"]
+  "REQ-23502-4.2.4.2-027"]
 def ueStep (s : UeState) : UeInput → UeState × List ProtocolMsg
   | .initiateDereg deregType target isInit hasSec needsNonClear unavail payload =>
     let incl := shouldIncludeNasContainer isInit hasSec needsNonClear
@@ -1164,12 +1162,14 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
     let filtered := filterConfigParamsForCaps isRoaming ueCaps amfCaps rawParams
     let params := buildConfiguredNssaiFields canDetermineAllowed filtered
     let regReq := affectsSlice || policyForceReg
-    let ackReq := requiresConfigAck params slicingSubChange
+    let ackReq := requiresConfigAck params slicingSubChange regReq
     let ind : ConfigUpdateIndication :=
       { ackRequested := ackReq
         registrationRequested := regReq
         networkSlicingSubscriptionChange := slicingSubChange }
-    let onlyNoIdle := params.mico.isSome || params.enhancedCoverageRestricted.isSome
+    -- Step 3a applies only if nothing but such parameters (and NITZ) is included.
+    let onlyNoIdle := (params.mico.isSome || params.enhancedCoverageRestricted.isSome) &&
+      !hasNonNitzParams { params with mico := none, enhancedCoverageRestricted := none }
     let followUp := selectConfigFollowUp regReq onlyNoIdle affectsSlice
     let n2Mob := amfN2MobilityRestrictionList serviceAreaUpdated params
     let cagChanged := match trigger with
@@ -1182,7 +1182,8 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
       (s, if access == .threeGpp then [.pagingRequest s.supi] else [])
     else
     ({ s with
-        pendingRequiredReg := regReq
+        -- A later update does not lift a registration that is still awaited.
+        pendingRequiredReg := s.pendingRequiredReg || regReq
         pendingConfigTrigger := some trigger
         pendingConfigFollowUp := followUp
         pendingGutiUpdate := params.guti
@@ -1452,7 +1453,7 @@ def runUeConfigUpdateFlow (amf : AmfState) (ue : UeState)
     amfStep amf (.initiateConfigUpdate trigger access false caps caps params
       slicingSubChange affectsSlice false true false none none)
   let ind : ConfigUpdateIndication :=
-    { ackRequested := requiresConfigAck params slicingSubChange
+    { ackRequested := requiresConfigAck params slicingSubChange affectsSlice
       registrationRequested := affectsSlice
       networkSlicingSubscriptionChange := slicingSubChange }
   let (ue', ueMsgs) :=
@@ -1599,7 +1600,8 @@ def ueAfterDeregistration (s : UeState) (procedureEnded : Bool) : Option AfterDe
   if s.pendingReRegistration && procedureEnded then some .reRegister else none
 
 /-- A required registration starts, as a Mobility Registration Update, when the UE enters
-CM-IDLE without an emergency PDU Session. -/
+CM-IDLE without an emergency PDU Session. Its Access Stratum signalling carries neither the
+5G-S-TMSI nor the GUAMI, and carries a Requested NSSAI when `allow` (TS 23.501 clause 5.15.9). -/
 @[req "REQ-23502-4.2.4.2-035"]
 theorem ue_registers_after_idle (s : UeState) (access : Access) (sg : ServiceGapContext)
     (allow : Bool) (nssai : List Nat) (hp : s.pendingRequiredReg = true)
@@ -1607,8 +1609,9 @@ theorem ue_registers_after_idle (s : UeState) (access : Access) (sg : ServiceGap
     (ueStep s (.recvRrcRelease access sg allow nssai)).2 =
       [.rrcConnectionReleaseComplete,
        .nasRegistrationRequest .mobilityRegistrationUpdate
-         (ueBuildPostReleaseRegAs allow nssai)] := by
-  simp [ueStep, ueCanStartRequiredRegistration, hp, he]
+         { includeFiveGSTmsi := false, includeGuami := false,
+           requestedNssai := if allow then some nssai else none }] := by
+  simp [ueStep, ueCanStartRequiredRegistration, ueBuildPostReleaseRegAs, hp, he]
 
 /-- AMF shall not emit Deregistration Request when an emergency PDU Session is established. -/
 @[req "REQ-23502-4.2.2.3.3-005"]
@@ -1643,13 +1646,13 @@ theorem upf_release_drops_and_clears (s : UpfState) (n4Id : Nat) :
   simp [upfStep, List.all_filter]
 
 /-- Network Slicing Subscription Change always requires UE acknowledgement. -/
-theorem slicing_change_requires_ack (p : UeConfigParams) :
-    requiresConfigAck p true = true := by
+theorem slicing_change_requires_ack (p : UeConfigParams) (regRequested : Bool) :
+    requiresConfigAck p true regRequested = true := by
   simp [requiresConfigAck]
 
 /-- A NITZ-only UE Configuration Update without slicing change does not request ack. -/
 theorem nitz_only_no_ack (tz : Nat) :
-    requiresConfigAck { nitz := some tz } false = false := by
+    requiresConfigAck { nitz := some tz } false false = false := by
   rfl
 
 /-- UE emits UE Configuration Update Complete if and only if ack was requested. -/

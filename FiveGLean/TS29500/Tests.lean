@@ -42,7 +42,10 @@ namespace FiveGLean.TS29500.Tests
 
 #guard hasValidServerFormat "SCP-scp1.5gc.example" ["AMF"] == true
 #guard hasValidServerFormat "SEPP-sepp1.5gc.example" ["AMF"] == true
-#guard hasValidServerFormat "AMF-12345678" ["AMF"] == true
+#guard hasValidServerFormat "AMF-54804518-4191-46b3-955c-ac631f953ed8" ["AMF"] == true
+#guard hasValidServerFormat "AMF-12345678" ["AMF"] == false
+#guard hasValidServerFormat "SCP-scp1" ["AMF"] == false
+#guard hasValidViaFormat "2.0 SCP-scp1" == false
 #guard hasValidServerFormat "AMF-" ["AMF"] == false
 #guard hasValidServerFormat "AMF" ["AMF"] == false
 
@@ -103,11 +106,21 @@ def relayedReq : HttpRequest :=
 #guard checkRequest {} { okPostReq with headers :=
   [{ name := "Content-Type", value := "application/json" }, { name := "Content-Length", value := "abc" }] } ==
   [.invalidContentLength "abc"]
-#guard checkRequest {} { okGetReq with method := .post } ==
-  [.conditionalHeaderWrongMethod .ifNoneMatch .post]
-#guard checkRequest {} { okPostReq with headers := okPostReq.headers ++ [{ name := "If-Match", value := "\"v1\"" }] } == []
-#guard checkRequest {} { okGetReq with headers := okGetReq.headers ++ [{ name := "If-Match", value := "\"v1\"" }] } ==
-  [.conditionalHeaderWrongMethod .ifMatch .get]
+
+-- Conditional requests built from a cached response
+def cachedResp : HttpResponse :=
+  { status := 200
+    headers := [{ name := "ETag", value := "\"v1\"" },
+      { name := "Last-Modified", value := "Tue, 15 Nov 1994 12:45:26 GMT" }] }
+
+#guard (HttpRequest.conditionalGet { method := .get, path := "/a" } cachedResp).headers ==
+  [{ name := "if-modified-since", value := "Tue, 15 Nov 1994 12:45:26 GMT" },
+    { name := "if-none-match", value := "\"v1\"" }]
+#guard (HttpRequest.conditionalGet { method := .post, path := "/a" } cachedResp).headers == []
+#guard (HttpRequest.conditionalModification { method := .patch, path := "/a" } cachedResp).headers ==
+  [{ name := "if-match", value := "\"v1\"" }]
+#guard (HttpRequest.conditionalModification { method := .get, path := "/a" } cachedResp).headers ==
+  []
 
 -- Response checks
 def ok200Resp : HttpResponse :=
@@ -117,6 +130,10 @@ def ok200Resp : HttpResponse :=
     bodyLength := 10 }
 
 #guard checkResponse { hasBody := true } ok200Resp == []
+#guard checkResponse {} { ok200Resp with bodyMediaType := some .problemJson } ==
+  [.wrongContentType "application/json"]
+#guard checkResponse {}
+  { ok200Resp with headers := [{ name := "Content-Type", value := "Application/JSON; charset=utf-8" }] } == []
 #guard checkResponse {} { status := 401 } == [.missingWwwAuthenticate]
 #guard checkResponse {} { status := 401, headers := [{ name := "WWW-Authenticate", value := "Bearer" }] } == []
 #guard checkResponse { relayedByScpOrSepp := true } ok200Resp == []
@@ -124,7 +141,7 @@ def ok200Resp : HttpResponse :=
 #guard checkResponse { relayedByScpOrSepp := true } { status := 503 } == [.missingVia]
 #guard checkResponseWarnings {} { status := 500 } == [.missingServerOnError]
 #guard checkResponseWarnings { relayedByScpOrSepp := true }
-  { status := 503, headers := [{ name := "Via", value := "HTTP/2.0 SCP-a.example" }, { name := "Server", value := "AMF-id1" }] } == []
+  { status := 503, headers := [{ name := "Via", value := "HTTP/2.0 SCP-a.example" }, { name := "Server", value := "AMF-54804518-4191-46b3-955c-ac631f953ed8" }] } == []
 
 /-! ## Status code tables and lookups (clause 5.2.7.1) -/
 

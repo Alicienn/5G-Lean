@@ -4,7 +4,7 @@ No declaration states the whole sentence of the requirements below. They were ne
 their link was rejected by the review of `validation/29500.tsv`. The note says what the closest
 declaration lacks; it is not the text of the specification.
 
-401 requirements out of 1313. Model the first three groups first.
+403 requirements out of 1313. Model the first three groups first.
 
 ## Redirection and stateless network functions (12)
 
@@ -111,7 +111,7 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-6.10.2A.2-001 | `interceptedRequest` | about the pseudo headers, not the connection management |
 | REQ-29500-6.10.2A.3-003 | `interceptedRequest_fields` | a theorem restating the definition |
 
-## Everything else (310)
+## Everything else (312)
 
 | Requirement | Closest declaration | What it lacks |
 | --- | --- | --- |
@@ -174,8 +174,10 @@ declaration lacks; it is not the text of the specification.
 | REQ-29500-5.2.3.2.6-026 | | not linked before the review |
 | REQ-29500-5.2.3.2.7-001 | `ReqHeaders.DiscoveryHeader` | only fields of a structure |
 | REQ-29500-5.2.3.2.7-002 | `ReqHeaders.DiscoveryHeader` | only fields of a structure |
+| REQ-29500-5.2.3.2.7-004 | `ReqHeaders.checkDiscoveryHeaders` | the discovery parameters of TS 29.510 are not listed |
 | REQ-29500-5.2.3.2.7-005 | `ReqHeaders.checkDiscoveryHeaders` | header values are never checked |
 | REQ-29500-5.2.3.2.7-006 | `ReqHeaders.checkDiscoveryHeaders` | header values are not validated |
+| REQ-29500-5.2.3.2.7-007 | `ReqHeaders.checkDiscoveryHeaders` | the conditions of presence of the parameters are not modelled |
 | REQ-29500-5.2.3.2.7-008 | `ReqHeaders.checkDiscoveryHeaderStyles` | checks only the style of JSON parameters, not the OpenAPI definition |
 | REQ-29500-5.2.3.2.7-009 | `ReqHeaders.checkDiscoveryHeaderStyles` | form parameters that must use the simple style are not checked |
 | REQ-29500-5.2.3.2.9-002 | `ReqHeaders.checkOciEntry` | the scope parameter list is not checked |

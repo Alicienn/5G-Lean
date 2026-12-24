@@ -671,20 +671,15 @@ def cellsFor (p : PagingInputs) (n : Nat) : List Nat :=
   | some l => (l.find? fun e => e.1 == n).map (·.2) |>.getD []
   | none => []
 
-/-- The nodes to page, determined from the recommended information, each with the
-recommended cells its N2 Paging message carries. -/
-@[req "REQ-23502-4.2.3.3-047"]
-def recommendedPaging (p : PagingInputs) : List (Nat × List Nat) :=
-  (pagingNodes p).map fun n => (n, cellsFor p n)
-
 /-- The recommended information available in the AMF determines the nodes to page, and the AMF may
 convey the recommended cells of a node to it. -/
 @[req "REQ-23502-4.2.3.3-049"]
 def pagingWithRecommendedCells (conveys : Bool) (p : PagingInputs) : List (Nat × List Nat) :=
   (pagingNodes p).map fun n => (n, if conveys then cellsFor p n else [])
 
-/-- The N2 Paging messages, one per selected node. -/
-@[req "REQ-23502-4.2.3.3-051"
+/-- The N2 Paging messages, one per node selected from the recommended information, each
+with the recommended cells of that node. -/
+@[req "REQ-23502-4.2.3.3-047" "REQ-23502-4.2.3.3-051"
   "REQ-23502-4.2.3.3-053"]
 def buildPaging (p : PagingInputs) : List NgapPaging :=
   (pagingNodes p).map fun n =>
@@ -786,9 +781,16 @@ def pagingAreas (s : PagingStrategy) (lastKnown : Nat) (registered : List Nat)
   if s.subAreaFirst && attempt == 0 then [lastKnown] else registered
 
 /-- Retransmission after no UE response: interval to wait, while attempts remain. -/
-@[req "REQ-23502-4.2.3.3-041" "REQ-23502-4.2.3.3-061"]
+@[req "REQ-23502-4.2.3.3-041"]
 def nextPagingAttempt (s : PagingStrategy) (attempts : Nat) : Option Nat :=
   if attempts ≤ s.maxRetransmissions then some s.retransmitInterval else none
+
+/-- Without a response from the UE to the Paging Request, the AMF may page again as the paging
+strategy says (`applies` is the AMF's choice to apply it). -/
+@[req "REQ-23502-4.2.3.3-061"]
+def furtherPaging (responded applies : Bool) (s : PagingStrategy) (attempts : Nat) :
+    Option Nat :=
+  if !responded && applies then nextPagingAttempt s attempts else none
 
 /-- A paging strategy combines whether to send under load, the tracking areas of the attempt and
 the retransmission. `none` means that the Paging message is not sent. -/
@@ -818,7 +820,7 @@ inductive NwUeReaction where
   deriving DecidableEq, Repr
 
 /-- UE reaction to a paging request over 3GPP access (for a 3GPP or non-3GPP session). -/
-@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-065"]
+@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-065" "REQ-23502-4.2.4.3-002"]
 def ueOnPaging (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvailable : Bool) :
     Access → NwUeReaction
   | .threeGpp =>

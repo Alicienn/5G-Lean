@@ -347,14 +347,16 @@ abbrev N3IwfId := String
 def isValidN3IwfId (s : N3IwfId) : Bool :=
   isHexDigitsNonEmpty s
 
-/-- Encodes an N3IWF identifier value as an MSB-first hexadecimal string. -/
+/-- Encodes an N3IWF identifier, a bit string of `bitLength` bits of value `val`, as an
+MSB-first hexadecimal string: leading zero digits are kept. -/
 @[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012" "REQ-29571-5.4.2-013"
   "REQ-29571-5.4.4.10-005"]
-def encodeN3IwfId (val : Nat) : N3IwfId := encodeHexMin val
+def encodeN3IwfId (bitLength val : Nat) : N3IwfId :=
+  encodeHexFixed ((bitLength + 3) / 4) val
 
 /-- Table 5.4.2-1 / 5.4.4.10-1 example: N3IWF Id `0x5BD6` encodes as `"5BD6"`. -/
 @[req "REQ-29571-5.4.2-013" "REQ-29571-5.4.4.10-006"]
-theorem encodeN3IwfId_example : encodeN3IwfId 0x5BD6 = "5BD6" := by decide
+theorem encodeN3IwfId_example : encodeN3IwfId 16 0x5BD6 = "5BD6" := by decide
 
 /-- Table 5.4.2-1: `WAgfId` — hexadecimal W-AGF identifier (`^[A-Fa-f0-9]+$`). -/
 abbrev WAgfId := String
@@ -364,13 +366,15 @@ abbrev WAgfId := String
 def isValidWAgfId (s : WAgfId) : Bool :=
   isHexDigitsNonEmpty s
 
-/-- Encodes a W-AGF identifier value as an MSB-first hexadecimal string. -/
+/-- Encodes a W-AGF identifier, a bit string of `bitLength` bits of value `val`, as an
+MSB-first hexadecimal string: leading zero digits are kept. -/
 @[req "REQ-29571-5.4.2-014" "REQ-29571-5.4.2-015" "REQ-29571-5.4.2-016"]
-def encodeWAgfId (val : Nat) : WAgfId := encodeHexMin val
+def encodeWAgfId (bitLength val : Nat) : WAgfId :=
+  encodeHexFixed ((bitLength + 3) / 4) val
 
 /-- Table 5.4.2-1 example: W-AGF Id `0x5BD6` encodes as `"5BD6"`. -/
 @[req "REQ-29571-5.4.2-016"]
-theorem encodeWAgfId_example : encodeWAgfId 0x5BD6 = "5BD6" := by decide
+theorem encodeWAgfId_example : encodeWAgfId 16 0x5BD6 = "5BD6" := by decide
 
 /-- Table 5.4.2-1: `TngfId` — hexadecimal TNGF identifier (`^[A-Fa-f0-9]+$`). -/
 abbrev TngfId := String
@@ -380,13 +384,15 @@ abbrev TngfId := String
 def isValidTngfId (s : TngfId) : Bool :=
   isHexDigitsNonEmpty s
 
-/-- Encodes a TNGF identifier value as an MSB-first hexadecimal string. -/
+/-- Encodes a TNGF identifier, a bit string of `bitLength` bits of value `val`, as an
+MSB-first hexadecimal string: leading zero digits are kept. -/
 @[req "REQ-29571-5.4.2-017" "REQ-29571-5.4.2-018" "REQ-29571-5.4.2-019"]
-def encodeTngfId (val : Nat) : TngfId := encodeHexMin val
+def encodeTngfId (bitLength val : Nat) : TngfId :=
+  encodeHexFixed ((bitLength + 3) / 4) val
 
 /-- Table 5.4.2-1 example: TNGF Id `0x5BD6` encodes as `"5BD6"`. -/
 @[req "REQ-29571-5.4.2-019"]
-theorem encodeTngfId_example : encodeTngfId 0x5BD6 = "5BD6" := by decide
+theorem encodeTngfId_example : encodeTngfId 16 0x5BD6 = "5BD6" := by decide
 
 /-- Table 5.4.2-1: `NgeNbId` — ng-eNB identifier string. -/
 abbrev NgeNbId := String
@@ -698,10 +704,10 @@ def isValidOffloadPlmnId (mcc : Mcc) (mnc : Mnc) : Bool :=
 def isValidOffloadUniqueId (uid : String) : Bool :=
   isHexDigitsLen 8 uid
 
-/-- Parses the optional version suffix (`-v[0-9]{1,2}`, value `0..99`) of an `OffloadIdentifier`. -/
+/-- Parses the version suffix `-v[0-9]{1,2}` (value `0..99`) of an `OffloadIdentifier`. -/
 @[req "REQ-29571-5.4.2-041" "REQ-29571-5.4.2-042"]
 def parseOffloadVersion? (verCs : List Char) : Option Nat :=
-  match stripPrefix? ['v'] verCs with
+  match stripPrefix? ['-', 'v'] verCs with
   | some digits =>
     if 1 ≤ digits.length && digits.length ≤ 2 && digits.all isAsciiDigit then
       match parseDigits? digits with
@@ -726,7 +732,7 @@ def parseOffloadIdentifier? (s : OffloadIdentifier) : Option OffloadIdentifierPa
     let mnc := String.ofList mncCs
     let uid := String.ofList idCs
     if isValidOffloadPlmnId mcc mnc && isValidOffloadUniqueId uid then
-      match parseOffloadVersion? verCs with
+      match parseOffloadVersion? ('-' :: verCs) with
       | some v => some { mcc, mnc, uniqueId := uid, version := some v }
       | none => none
     else none
@@ -1610,16 +1616,18 @@ theorem SubscriptionAction.ofString?_toString (e : SubscriptionAction) :
     SubscriptionAction.ofString? e.toString = some e := by
   cases e <;> rfl
 
-/-- Applies a `SubscriptionAction` when an exception occurs while notification
-is muted. -/
+/-- Applies a `SubscriptionAction` at the NF service producer: nothing changes unless an
+exception occurs there; `CLOSE` terminates the subscription when the exception occurs while the
+notification is muted. -/
 @[req "REQ-29571-5.4.3.42-001" "REQ-29571-5.4.3.42-002" "REQ-29571-5.4.3.42-003"]
 def SubscriptionAction.applyOnException {α : Type} (action : SubscriptionAction)
-    (st : SubscriptionMuteState α) : SubscriptionMuteState α :=
-  match action with
-  | .close =>
-    if st.muted then { st with active := false, muted := false, buffered := [] } else st
-  | .continueWithMuting => { st with active := true, muted := true }
-  | .continueWithoutMuting => { st with active := true, muted := false }
+    (exceptionOccurred : Bool) (st : SubscriptionMuteState α) : SubscriptionMuteState α :=
+  if !exceptionOccurred then st
+  else match action with
+    | .close =>
+      if st.muted then { st with active := false, muted := false, buffered := [] } else st
+    | .continueWithMuting => { st with active := true, muted := true }
+    | .continueWithoutMuting => { st with active := true, muted := false }
 
 /-- Clause 5.4.3.43 (Table 5.4.3.43-1): `SnssaiStatus`. -/
 inductive SnssaiStatus where
@@ -2474,9 +2482,13 @@ def BackupAmfInfo.valid (info : BackupAmfInfo) : Bool :=
   | none => true
   | some gs => !gs.isEmpty && gs.all Guami.valid
 
+/-- The GUAMIs listed for a backup AMF are GUAMIs supported by the primary AMF. -/
+@[req "REQ-29571-5.4.4.13-002"]
+def BackupAmfInfo.guamisOfPrimary (info : BackupAmfInfo) (primaryGuamis : List Guami) : Bool :=
+  info.guamiList.all (·.all primaryGuamis.contains)
+
 /-- Returns `true` if `info` can serve `target`: when `guamiList` is absent it
 serves all GUAMIs of the primary AMF. -/
-@[req "REQ-29571-5.4.4.13-002"]
 def BackupAmfInfo.servesGuami (info : BackupAmfInfo) (target : Guami) : Bool :=
   match info.guamiList with
   | none => true
@@ -2888,8 +2900,8 @@ theorem NotificationFlag.retrieval_remutes {α : Type} (st : SubscriptionMuteSta
 /-- `SubscriptionAction.close` deactivates a muted subscription and clears state. -/
 theorem SubscriptionAction.close_deactivates {α : Type} (st : SubscriptionMuteState α)
     (h : st.muted = true) :
-    (SubscriptionAction.close.applyOnException st).active = false ∧
-    (SubscriptionAction.close.applyOnException st).buffered = [] := by
+    (SubscriptionAction.close.applyOnException true st).active = false ∧
+    (SubscriptionAction.close.applyOnException true st).buffered = [] := by
   simp [SubscriptionAction.applyOnException, h]
 
 end FiveGLean.TS29571

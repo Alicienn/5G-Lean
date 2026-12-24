@@ -108,7 +108,7 @@ inductive GnbOut where
   /-- Initiate EPS fallback or RAT fallback for IMS voice. -/
   | imsFallback (ps : PsId)
   /-- Flows (with these ARPs) are pre-empted to admit a request. -/
-  | preempt (victims : List Arp)
+  | preempt (victims : List Victim)
   /-- Initiate the Handover Preparation procedure. -/
   | startHandover
   /-- A user plane failure leads to PDU Session Resource Notify / Modify Indication,

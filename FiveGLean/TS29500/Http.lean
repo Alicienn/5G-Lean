@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS29571.Generic
 
 /-!
 # TS 29.500: HTTP/2 usage and standard headers (clauses 5.2.1, 5.2.2)
@@ -199,23 +199,6 @@ structure HttpHeader where
   value : String
   deriving DecidableEq, Repr
 
-/-- Whether a request standard header is permitted conditionally for the given HTTP method
-according to Table 5.2.2.2-1. -/
-@[req "REQ-29500-5.2.2.2-010" "REQ-29500-5.2.2.2-011" "REQ-29500-5.2.2.2-012"]
-def reqHeaderAllowedForMethod (h : ReqHeaderName) (m : HttpMethod) : Bool :=
-  match h with
-  | .ifModifiedSince => m == .get
-  | .ifNoneMatch => m == .get
-  | .ifMatch => m == .post || m == .put || m == .delete || m == .patch
-  | _ => true
-
-/-- Whether a response header may be sent to pair with conditional request headers. -/
-@[req "REQ-29500-5.2.2.2-024" "REQ-29500-5.2.2.2-025"]
-def respHeaderEnablesConditional : RespHeaderName → List ReqHeaderName
-  | .lastModified => [.ifModifiedSince]
-  | .eTag => [.ifNoneMatch, .ifMatch]
-  | _ => []
-
 /-- Whether a standard request header carries content-encoding negotiation or metadata
 (`Accept-Encoding` or `Content-Encoding`, e.g. `gzip`). -/
 def isReqEncodingHeader : ReqHeaderName → Bool
@@ -327,7 +310,7 @@ def splitFirstDash (s : String) : Option (String × String) :=
 /-- Uppercase prefix check for `User-Agent` (Table 5.2.2.2-1):
 either the exact token or `<token>-<info>` where `<token>` is `"SCP"` for a request originated
 by an SCP (`mustBeScp`) and an NF type of `allowedNfTypes` otherwise (case-insensitive). -/
-@[req "REQ-29500-5.2.2.2-004" "REQ-29500-5.2.2.2-007" "REQ-29500-5.2.2.2-008"]
+@[req "REQ-29500-5.2.2.2-004" "REQ-29500-5.2.2.2-008"]
 def hasValidUserAgentPattern (value : String) (allowedNfTypes : List String)
     (mustBeScp : Bool := false) : Bool :=
   let v := value.trimAscii.toString
@@ -340,9 +323,32 @@ def hasValidUserAgentPattern (value : String) (allowedNfTypes : List String)
     if mustBeScp then prefixTok == "SCP"
     else allowedNfTypes.any (fun t => t.toUpper == prefixTok)
 
+/-- Parse an ASCII hexadecimal digit (case-insensitive) into `0..15`. -/
+def hexValOfChar (c : Char) : Option Nat :=
+  if '0' ≤ c ∧ c ≤ '9' then some (c.toNat - '0'.toNat)
+  else if 'A' ≤ c ∧ c ≤ 'F' then some (c.toNat - 'A'.toNat + 10)
+  else if 'a' ≤ c ∧ c ≤ 'f' then some (c.toNat - 'a'.toNat + 10)
+  else none
+
+/-- Whether a character is an ASCII hexadecimal digit (`0-9`, `A-F`, `a-f`). -/
+def isAsciiHexDig (c : Char) : Bool :=
+  (hexValOfChar c).isSome
+
+/-- Whether a string is a valid UUID (8-4-4-4-12 hex digits, used for NF Instance IDs
+and RFC 9562 idempotency keys). -/
+def isValidUuid (s : String) : Bool :=
+  match s.splitOn "-" with
+  | [g1, g2, g3, g4, g5] =>
+    g1.length == 8 && g1.all isAsciiHexDig &&
+    g2.length == 4 && g2.all isAsciiHexDig &&
+    g3.length == 4 && g3.all isAsciiHexDig &&
+    g4.length == 4 && g4.all isAsciiHexDig &&
+    g5.length == 12 && g5.all isAsciiHexDig
+  | _ => false
+
 /-- Check the `Via` header format recommended for SCP and SEPP (Table 5.2.2.2-2):
 `<protocol> <received-by>` where `<protocol>` is `"HTTP/2.0"` or `"2.0"` and
-`<received-by>` starts with `"SCP-"` or `"SEPP-"` followed by a non-empty FQDN. -/
+`<received-by>` is `"SCP-"` or `"SEPP-"` followed by an FQDN. -/
 @[req "REQ-29500-5.2.2.2-014" "REQ-29500-5.2.2.2-029"]
 def hasValidViaFormat (value : String) : Bool :=
   let parts := value.trimAscii.toString.splitOn " "
@@ -352,7 +358,7 @@ def hasValidViaFormat (value : String) : Bool :=
     let byOk :=
       match splitFirstDash receivedBy with
       | some (kind, fqdn) =>
-        (kind == "SCP" || kind == "SEPP") && !fqdn.isEmpty
+        (kind == "SCP" || kind == "SEPP") && FiveGLean.TS29571.isValidFqdn fqdn
       | none => false
     protoOk && byOk
   | _ => false
@@ -363,14 +369,15 @@ def claimsScpOrSepp (entry : String) : Bool :=
     p.startsWith "SCP-" || p.startsWith "SEPP-")
 
 /-- Check the `Server` header format recommended for NF, SCP, and SEPP (Table 5.2.2.2-2):
-`"SCP-<FQDN>"`, `"SEPP-<FQDN>"`, or `"<NFType>-<NF Instance ID>"`. -/
+`"SCP-<FQDN>"`, `"SEPP-<FQDN>"`, or `"<NFType>-<NF Instance ID>"`, the NF Instance ID
+being a UUID. -/
 @[req "REQ-29500-5.2.2.2-034"]
 def hasValidServerFormat (value : String) (allowedNfTypes : List String) : Bool :=
   match splitFirstDash value.trimAscii.toString with
   | some (kind, rest) =>
     let k := kind.toUpper
-    !rest.isEmpty &&
-      (k == "SCP" || k == "SEPP" || allowedNfTypes.any (fun t => t.toUpper == k))
+    if k == "SCP" || k == "SEPP" then FiveGLean.TS29571.isValidFqdn rest
+    else allowedNfTypes.any (fun t => t.toUpper == k) && isValidUuid rest
   | none => false
 
 /-! ## Simple HTTP/2 message records -/
@@ -414,6 +421,35 @@ def lookupHeader (headers : List HttpHeader) (name : String) : Option String :=
 def lookupHeaders (headers : List HttpHeader) (name : String) : List String :=
   let target := name.toLower
   (headers.filter (fun h => h.name.toLower == target)).map (·.value)
+
+/-- The request field `target` carrying the value of the field `source` of a cached response,
+if that response has one. -/
+def validatorHeader (cached : HttpResponse) (source target : String) : List HttpHeader :=
+  match lookupHeader cached.headers source with
+  | some v => [{ name := target, value := v }]
+  | none => []
+
+/-- A conditional GET for server revalidation, derived from a cached response: `Last-Modified`
+is sent back in `If-Modified-Since` and `ETag` in `If-None-Match`. A request with another method
+is left unchanged. -/
+@[req "REQ-29500-5.2.2.2-010" "REQ-29500-5.2.2.2-011" "REQ-29500-5.2.2.2-024"
+  "REQ-29500-5.2.2.2-025"]
+def HttpRequest.conditionalGet (req : HttpRequest) (cached : HttpResponse) : HttpRequest :=
+  if req.method == .get then
+    { req with headers := req.headers ++
+        validatorHeader cached "last-modified" "if-modified-since" ++
+        validatorHeader cached "etag" "if-none-match" }
+  else req
+
+/-- A conditional POST, PUT, DELETE or PATCH, derived from a cached response: `ETag` is sent
+back in `If-Match`. A request with another method is left unchanged. -/
+@[req "REQ-29500-5.2.2.2-012" "REQ-29500-5.2.2.2-025"]
+def HttpRequest.conditionalModification (req : HttpRequest) (cached : HttpResponse) :
+    HttpRequest :=
+  if req.method == .post || req.method == .put || req.method == .delete ||
+      req.method == .patch then
+    { req with headers := req.headers ++ validatorHeader cached "etag" "if-match" }
+  else req
 
 /-- Convenience lookup on a request. -/
 def HttpRequest.headerValue (req : HttpRequest) (name : String) : Option String :=
@@ -492,7 +528,7 @@ inductive HeaderViolation where
   | missingWwwAuthenticate
   | missingServerOnError
   | invalidServerFormat (value : String)
-  | conditionalHeaderWrongMethod (header : ReqHeaderName) (method : HttpMethod)
+  | wrongContentType (value : String)
   deriving DecidableEq, Repr
 
 /-- Check that an NF/SCP/SEPP supports HTTP/2, all Table 5.2.2.2-1 request headers,
@@ -546,20 +582,12 @@ def checkRequestContent (ctx : RequestContext) (req : HttpRequest) : List Header
     | none => []
   vContentType ++ vContentLength
 
-/-- Check conditional request headers against the HTTP method (Table 5.2.2.2-1). -/
-@[req "REQ-29500-5.2.2.2-010" "REQ-29500-5.2.2.2-011" "REQ-29500-5.2.2.2-012"]
-def checkRequestConditional (req : HttpRequest) : List HeaderViolation :=
-  [ReqHeaderName.ifModifiedSince, .ifNoneMatch, .ifMatch].filterMap fun h =>
-    if req.hasHeader h.toLower && !reqHeaderAllowedForMethod h req.method then
-      some (.conditionalHeaderWrongMethod h req.method)
-    else none
-
 /-- Check mandatory ("shall") rules on an HTTP/2 request (clauses 5.2.1 and 5.2.2.2). -/
 @[req "REQ-29500-5.2.1-001"]
 def checkRequest (ctx : RequestContext) (req : HttpRequest) : List HeaderViolation :=
   let vProto := if req.version.isHttp2 then [] else [.notHttp2 req.version]
   vProto ++ checkRequestUserAgent ctx req ++ checkRequestVia ctx req ++
-  checkRequestAuth ctx req ++ checkRequestContent ctx req ++ checkRequestConditional req
+  checkRequestAuth ctx req ++ checkRequestContent ctx req
 
 /-- Strength of the obligation to send a header. -/
 inductive HeaderObligation where
@@ -604,13 +632,23 @@ def checkScpForwardedRequest (incoming forwarded : HttpRequest) : List HeaderVio
     if forwarded.hasHeader "via" then [] else [.missingVia]
   vUa ++ vVia
 
-/-- Check `Content-Type` presence and `Content-Length` decimal syntax on a response. -/
+/-- Whether a `Content-Type` value indicates the media type `m`: type and subtype are compared
+without regard to case, parameters are ignored. -/
+def indicatesMediaType (value : String) (m : MediaType) : Bool :=
+  (trimWhitespace ((value.splitOn ";").headD "")).toLower == m.toString.toLower
+
+/-- Check that `Content-Type` is present and indicates the media type of the representation, and
+the decimal syntax of `Content-Length`, on a response. -/
 @[req "REQ-29500-5.2.2.2-016" "REQ-29500-5.2.2.2-017"]
 def checkResponseContent (ctx : ResponseContext) (resp : HttpResponse) : List HeaderViolation :=
   let vContentType :=
-    if (ctx.hasBody || resp.bodyMediaType.isSome) && !resp.hasHeader "content-type" then
-      [.missingContentType]
-    else []
+    match resp.headerValue "content-type" with
+    | none =>
+      if ctx.hasBody || resp.bodyMediaType.isSome then [.missingContentType] else []
+    | some v =>
+      match resp.bodyMediaType with
+      | some m => if indicatesMediaType v m then [] else [.wrongContentType v]
+      | none => []
   let vContentLength :=
     match resp.headerValue "content-length" with
     | some cl => if isDecimalNat cl then [] else [.invalidContentLength cl]
@@ -690,18 +728,6 @@ theorem mandatoryCacheDirectives_length : mandatoryCacheDirectives.length = 4 :=
 
 /-- Default `HeaderCaps` satisfies all capability requirements. -/
 theorem checkHeaderCaps_default_ok : checkHeaderCaps {} = [] := by decide
-
-/-- `If-Modified-Since` and `If-None-Match` are permitted only for GET. -/
-theorem conditional_get_headers_only_get :
-    ∀ m ∈ allHttpMethods,
-      (reqHeaderAllowedForMethod .ifModifiedSince m = true ↔ m = .get) ∧
-      (reqHeaderAllowedForMethod .ifNoneMatch m = true ↔ m = .get) := by decide
-
-/-- `If-Match` is permitted for POST, PUT, DELETE, and PATCH, and not GET or OPTIONS. -/
-theorem ifMatch_allowed_methods :
-    ∀ m ∈ allHttpMethods,
-      reqHeaderAllowedForMethod .ifMatch m = true ↔
-        m = .post ∨ m = .put ∨ m = .delete ∨ m = .patch := by decide
 
 /-- Every mandatory `Cache-Control` directive round-trips through `parseCacheDirective`. -/
 @[req "REQ-29500-5.2.2.2-022"]

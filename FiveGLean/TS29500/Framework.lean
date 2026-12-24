@@ -72,16 +72,51 @@ def HttpMethod.hasBody : HttpMethod → Bool
 
 /-- Clause 4.3.2: URIs may be advertised with PUT, POST or PATCH when operator policy allows
 and the consumer expects to be consumed in return; they travel in the body. -/
-@[req "REQ-29500-4.3.2-001" "REQ-29500-4.3.2-003"]
+@[req "REQ-29500-4.3.2-001"]
 def advertisementBody (m : HttpMethod) (policy expectsConsumption : Bool)
     (uris : List AdvertisementUri) : List AdvertisementUri :=
   if m.hasBody && policy && expectsConsumption then uris else []
 
-/-- Clause 4.3.2: the producer may store received URIs for later discovery, per policy. -/
-@[req "REQ-29500-4.3.2-002"]
+/-- A service operation request, split into the parts that could carry a value. -/
+structure OperationRequest where
+  method : HttpMethod
+  query : List (String × String) := []
+  headers : List (String × String) := []
+  /-- NF Service Advertisement URIs carried in the HTTP message body. -/
+  bodyAdvertisements : List AdvertisementUri := []
+  deriving DecidableEq, Repr
+
+/-- Clause 4.3.2: the advertisement URIs that apply to a request are put in its message body,
+never in its query or header fields. -/
+@[req "REQ-29500-4.3.2-003"]
+def OperationRequest.advertise (r : OperationRequest) (policy expectsConsumption : Bool)
+    (uris : List AdvertisementUri) : OperationRequest :=
+  { r with bodyAdvertisements :=
+      r.bodyAdvertisements ++ advertisementBody r.method policy expectsConsumption uris }
+
+theorem OperationRequest.advertise_body_only (r : OperationRequest) (p e : Bool)
+    (u : List AdvertisementUri) :
+    (r.advertise p e u).query = r.query ∧ (r.advertise p e u).headers = r.headers := ⟨rfl, rfl⟩
+
+/-- The URIs a producer keeps after a request, per operator policy. -/
 def storeAdvertisements (policy : Bool) (stored received : List AdvertisementUri) :
     List AdvertisementUri :=
   if policy then stored ++ received else stored
+
+/-- A request towards the NRF for the NF services of a consumer. -/
+structure AdvertisedDiscovery where
+  method : HttpMethod
+  uri : String
+  deriving DecidableEq, Repr
+
+/-- Clause 4.3.2: in a subsequent procedure, a producer may discover the services of the consumer
+by querying the advertisement URIs that it stored, per operator policy. -/
+@[req "REQ-29500-4.3.2-002"]
+def discoveriesFromAdvertisements (policy : Bool) (stored received : List AdvertisementUri) :
+    List AdvertisedDiscovery :=
+  if policy then
+    (storeAdvertisements policy stored received).map fun a => { method := .get, uri := a.uri }
+  else []
 
 theorem advertisementBody_no_body (p e : Bool) (u : List AdvertisementUri) :
     advertisementBody .get p e u = [] := rfl
