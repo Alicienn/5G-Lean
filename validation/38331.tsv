@@ -8204,3 +8204,37 @@ link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-395	FiveGLean.TS38331.FieldM
 link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-399	FiveGLean.TS38331.FieldMeas.sftdOccasions	381674ccd94582b7	96a2f650a18200e3	56d95843f279bc37	if drxSftdNeighMeas then drxOffPeriods else other
 link	38331-dadf9007-974431.k.f.c	wrong	REQ-38331-6.3.2-400	FiveGLean.TS38331.FieldMeas.sftdRsrpValid	2ac8583117304c14	091d2198b7508233	9c726bfcf53a98af	"should ensure" is a recommendation, the predicate is a validity check that rejects a configuration which does not follow it
 link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-401	FiveGLean.TS38331.FieldMeas.cellOffset	c33450cd41f7ade7	9f9a1c89ab07bcd4	da5a283f48b0ae93	fromReport.getD fromObject
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-001	FiveGLean.TS38331.FieldCaps.combinationExtensions	0cec99858f75c03d	70c210bdc075ff37	fde1072bdffd100f	extensions.mapM (ListRules.paired base)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-002	FiveGLean.TS38331.FieldCaps.combinationExtensions	e2933f3e099eddd4	70c210bdc075ff37	fde1072bdffd100f	extensions.mapM (ListRules.paired base)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-003	FiveGLean.TS38331.FieldCaps.combinationExtensions	9f0ef463f8ee92bc	70c210bdc075ff37	fde1072bdffd100f	extensions.mapM (ListRules.paired base)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-004	FiveGLean.TS38331.FieldCaps.combinationExtensions	eb84dfc0f3e50af7	70c210bdc075ff37	fde1072bdffd100f	extensions.mapM (ListRules.paired base)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-005	FiveGLean.TS38331.FieldCaps.switchingListReleases	f37d2173985bda70	51a01fbada148b4f	3fcff38898192937	(if twoTxBoth then [17] else [])
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-007	FiveGLean.TS38331.FieldCaps.switchingListReleases	c6db5081f829b8c6	51a01fbada148b4f	3fcff38898192937	(if threeTxTwoBands then [19] else [])
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-006	FiveGLean.TS38331.FieldCaps.pairListsR16	1de2e7fc6b4ef6b9	e6c1ce177f79ec2a	df8a6485e4ed018f	(ListRules.paired r16 v1700).bind
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-008	FiveGLean.TS38331.FieldCaps.pairListsR16	1de2e7fc6b4ef6b9	e6c1ce177f79ec2a	df8a6485e4ed018f	(ListRules.paired r16 v1900).map (a, ·)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-009	FiveGLean.TS38331.FieldCaps.bandPairs	ce7a75c36acbe244	7d6a64b856e5e811	cdb8439c673b0447	bs.map (b, ·) ++ bandPairs bs
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-010	FiveGLean.TS38331.FieldCaps.pairListR18	179d5443d5201f1a	c6a94419d84d0375	9d14697e915e888f	ListRules.paired r18 v1840
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-011	FiveGLean.TS38331.FieldCaps.switchingPeriods	2547f656f2300541	7bc439f4a1d4267b	a2d6d9e5e86a57ef	| .oneTxOneTx => (true, false)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-012	FiveGLean.TS38331.FieldCaps.one_tx_two_tx_pair	d3335d3bc49d3e3f	1f4ad141592682b7	8168cd5cd1c54107	Switching.oneTxOneTx ∈ supportedSwitching .oneTxTwoTx
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-013	FiveGLean.TS38331.FieldCaps.two_tx_two_tx_pair	54196390cf23463f	fa2ad88dc7e6dd89	73ebaec7c8068ecb	switchingPeriods .twoTxTwoTx = (true, true)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-021	FiveGLean.TS38331.FieldCaps.CodebookReported	5db62b08103d298d	48e5a551a0204549	8062ced85484c9c7	perBand = true ∧ (singleCc = false → perCombination = true)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-022	FiveGLean.TS38331.FieldCaps.CodebookReported	5db62b08103d298d	48e5a551a0204549	8062ced85484c9c7	perBand = true ∧ (singleCc = false → perCombination = true)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-023	FiveGLean.TS38331.FieldCaps.CodebookReported	5db62b08103d298d	48e5a551a0204549	8062ced85484c9c7	perBand = true ∧ (singleCc = false → perCombination = true)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-024	FiveGLean.TS38331.FieldCaps.supportsCombination	751fd2f100269b1b	75a86e870905dc68	70a1090ee14549cb	(List.range positions).any fun i => perBand.map (·[i]?) == choice.map some
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-025	FiveGLean.TS38331.FieldCaps.prune	04a8c9079ff9d64c	48412807bb74cabf	2cafdf71c9e3bfaf	if rest.any (covers · x) then rest else x :: rest.filter (fun y => !covers x y)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-026	FiveGLean.TS38331.FieldCaps.enoughPerCc	e538c0c15d73a51b	e3d718a38a8e81de	69ae46770a527a5b	additional || carriers ≤ ids
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-028	FiveGLean.TS38331.FieldCaps.enoughPerCc	af1ac5c5b85371a8	e3d718a38a8e81de	69ae46770a527a5b	additional || carriers ≤ ids
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-027	FiveGLean.TS38331.FieldCaps.carriersAllowed	13a903103bada6a5	bf1c05c597a446dc	faa5a3246f05fbcb	configured.all ids.contains
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-029	FiveGLean.TS38331.FieldCaps.carriersAllowed	f9899a267edcade1	bf1c05c597a446dc	faa5a3246f05fbcb	configured.all ids.contains
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-030	FiveGLean.TS38331.FieldCaps.mimoLimit	45de12357c72b08b	1d2fc5cc0a29454d	67bcc7af786fec87	if bothRanges then min perBand perRange else perBand
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-031	FiveGLean.TS38331.FieldCaps.frxDiffOnlyInside	008cedd234a4474b	5f8dcc0d1caa544f	671e227ab93ab42f	insideFr1Fr2Add || !fieldSet
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-032	FiveGLean.TS38331.FieldCaps.bandList	3c79fe1ef7442c9a	18dd84b8d72c29a7	97febada8f44735b	ListRules.paired supportedBandListNR v16c0
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-034	FiveGLean.TS38331.FieldCaps.reportedFr2	19646e900b8750fa	465a121d293f80d3	35e15f1e8ebd95a3	!(f.fallbackGroup5 && covered && (c.fr2Group == some 2 || c.fr2Group == some 3))
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-035	FiveGLean.TS38331.FieldCaps.dualConnectivityReport	fbda5eec7a2e3533	f606c74058b89632	93c61db79bf47b0f	if requested && supported then (true, applicableFeatureSets) else (false, [])
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-037	FiveGLean.TS38331.FieldCaps.dualConnectivityReport	67964018c5248f18	f606c74058b89632	93c61db79bf47b0f	if requested && supported then (true, applicableFeatureSets) else (false, [])
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-036	FiveGLean.TS38331.FieldCaps.listOf	e80ba66ee372de4a	b8375fd51a2aa408	afe8bebdcb17258f	if c.neDc && !c.enDc then "supportedBandCombinationListNEDC-Only"
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-038	FiveGLean.TS38331.FieldCaps.msdReport	1ccd5b6e760b914b	918c8000cb2c36ee	5bea836dbfcdce1b	let powerClass := msdPowerClass requested highestSupported
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-039	FiveGLean.TS38331.FieldCaps.msdPowerClass	9ca628bed9a03e51	6492dcdb497524dc	b53a7f969d40e61b	requested.getD highestSupported
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-040	FiveGLean.TS38331.FieldCaps.includesCombination	db7236e2e267cfdf	6756b91db459a86b	f47fdc65716ada37	(a.enDc && !f.omitEnDc)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-044	FiveGLean.TS38331.FieldCaps.indicatedGroupings	6c01f36ae4067c8e	2b76cd4e7a86f930	295c57acd16431c7	groupings.filter fun g => sameGroup.all fun p => !splits g p.1 p.2
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.3-045	FiveGLean.TS38331.FieldCaps.indicatesUlTxSwitch	9b942c3f06bbdd1c	5d69ba4c674a6134	5c1819474a52658f	asked && supported && (interBandUlCa || sul || enDc)
