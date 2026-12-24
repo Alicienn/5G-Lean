@@ -133,15 +133,20 @@ theorem no_denial_without_configuration (a b : Nat) : denialAllowed none a b = f
 
 open FiveGLean.Core FiveGLean.TS38321 in
 /-- The inactivity timer restarts on a PDCCH for a first transmission only: in the MAC model a
-new transmission starts it, a DL retransmission (`dlTx`) does not. -/
+new transmission starts it, a DL retransmission (`dlTx` and the HARQ feedback that follows)
+does not. -/
 @[req "REQ-38300-11-001"]
 theorem inactivity_restarted_by_new_tx_only (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState)
-    (h : DrxHarqId) (m : RttMode) :
+    (h : DrxHarqId) (cellDisabled procEnabled : Bool) (rtt : Nat) :
     TimerCmd.start .inactivity c.inactivityTicks ∈ (drxHandle c ctx s (.input .newTx)).2.1 ∧
-    TimerCmd.start .inactivity c.inactivityTicks ∉ (drxHandle c ctx s (.input (.dlTx h m))).2.1 := by
-  constructor
+    TimerCmd.start .inactivity c.inactivityTicks ∉ (drxHandle c ctx s (.input (.dlTx h))).2.1 ∧
+    TimerCmd.start .inactivity c.inactivityTicks ∉ (drxHandle c ctx s
+      (.input (.firstSymbolAfterDlHarqFeedback h cellDisabled procEnabled rtt))).2.1 := by
+  refine ⟨?_, ?_, ?_⟩
   · simp [drxHandle]
-  · cases m <;> simp [drxHandle, RttMode.startCmds]
+  · simp [drxHandle]
+  · cases cellDisabled <;> cases procEnabled <;>
+      simp [drxHandle, dlRttStart, RttMode.startCmds]
 
 /-- DCP / LP-WUS wake-up decision for the next on-duration: a UE that cannot monitor the
 occasion starts the on-duration timer, a detected LP-WUS starts monitoring, and otherwise the

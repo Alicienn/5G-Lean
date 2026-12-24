@@ -174,7 +174,6 @@ def RttMode.startCmds (m : RttMode) (t : DrxTimer) (base : Nat) : List (TimerCmd
 RTT) for a process with HARQ feedback enabled and no timer otherwise; else
 `drx-HARQ-RTT-TimerDL`. Called at the first symbol after the end of the transmission that
 carries the feedback (clause 5.7). -/
-@[req "REQ-38321-5.7-010" "REQ-38321-5.7-011" "REQ-38321-5.7-012"]
 def dlRttStart (cellFeedbackDisabled procFeedbackEnabled : Bool) (ueGnbRtt : Nat)
     (h : DrxHarqId) (rttDlTicks : Nat) : List (TimerCmd DrxTimer) :=
   (if cellFeedbackDisabled then
@@ -190,10 +189,12 @@ inductive DrxInput where
   activating SPS or configured grant Type 2 counts. -/
   | newTx
   /-- A DL transmission for a HARQ process (PDCCH or configured assignment):
-  the RTT timer starts (as `mode` says), the retransmission timer stops. The
-  input is given at the first symbol after the end of the transmission carrying
-  the DL HARQ feedback. -/
-  | dlTx (h : DrxHarqId) (mode : RttMode)
+  the retransmission timer stops. -/
+  | dlTx (h : DrxHarqId)
+  /-- The first symbol after the end of the transmission carrying the DL HARQ
+  feedback of a process: the RTT timer starts. -/
+  | firstSymbolAfterDlHarqFeedback (h : DrxHarqId)
+      (cellFeedbackDisabled procFeedbackEnabled : Bool) (ueGnbRtt : Nat)
   /-- Decoding result of the DL data of a HARQ process. -/
   | dlResult (h : DrxHarqId) (ok : Bool)
   /-- A UL transmission for a HARQ process (PDCCH or configured grant). -/
@@ -213,7 +214,6 @@ inductive DrxOutput where
 
 /-- Timer commands and cycle change when `drx-InactivityTimer` expires or a DRX
 Command arrives: short cycle if configured, else long. -/
-@[req "REQ-38321-5.7-004"]
 def enterCycle (c : DrxConfig) : CycleKind × List (TimerCmd DrxTimer) × List DrxOutput :=
   match c.shortCycle with
   | some sc => (.short, [.start .shortCycle (c.shortCycleTimerCycles * sc)], [.useShortCycle])
@@ -230,8 +230,9 @@ def drxHandle (c : DrxConfig) (_ : TCtx DrxTimer) (s : DrxState) :
     if start then (s, [.start .onDuration c.onDurationTicks], [.onDurationStarted])
     else (s, [], [])
   | .input .newTx => (s, [.start .inactivity c.inactivityTicks], [])
-  | .input (.dlTx h mode) =>
-    (s, mode.startCmds (.rttDl h) c.rttDlTicks ++ [.stop (.retxDl h)], [])
+  | .input (.dlTx h) => (s, [.stop (.retxDl h)], [])
+  | .input (.firstSymbolAfterDlHarqFeedback h cellDisabled procEnabled rtt) =>
+    (s, dlRttStart cellDisabled procEnabled rtt h c.rttDlTicks, [])
   | .input (.dlResult h ok) =>
     ({ s with notDecoded := if ok then s.notDecoded.filter (· ≠ h)
                             else if h ∈ s.notDecoded then s.notDecoded else h :: s.notDecoded },
@@ -313,17 +314,44 @@ theorem activeTime_of_retxUl (ts : Timers DrxTimer) (f : ActiveFlags) (i : DrxHa
 
 /-! ## Behaviour -/
 
+/-- A DL transmission stops the retransmission timer of its process. -/
+theorem dlTx_stops_retx (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h : DrxHarqId) :
+    (drxHandle c ctx s (.input (.dlTx h))).2.1 = [.stop (.retxDl h)] := rfl
+
+/-- At the first symbol after the DL HARQ feedback the RTT timer of the process starts: in a cell
+with `downlinkHARQ-FeedbackDisabled`, `HARQ-RTT-TimerDL-NTN` for a process with HARQ feedback
+enabled, else `drx-HARQ-RTT-TimerDL`. -/
+@[req "REQ-38321-5.7-010" "REQ-38321-5.7-011" "REQ-38321-5.7-012"]
+theorem dl_rtt_starts_after_harq_feedback (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState)
+    (h : DrxHarqId) (cellFeedbackDisabled procFeedbackEnabled : Bool) (ueGnbRtt : Nat) :
+    (drxHandle c ctx s (.input (.firstSymbolAfterDlHarqFeedback h cellFeedbackDisabled
+      procFeedbackEnabled ueGnbRtt))).2.1
+      = dlRttStart cellFeedbackDisabled procFeedbackEnabled ueGnbRtt h c.rttDlTicks := rfl
+
 /-- For a process with HARQ feedback disabled in a cell with
-`downlinkHARQ-FeedbackDisabled`, the DL transmission starts no RTT timer but
-still stops the retransmission timer. -/
-theorem dlTx_noTimer (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h : DrxHarqId) :
-    (drxHandle c ctx s (.input (.dlTx h .noTimer))).2.1 = [.stop (.retxDl h)] := rfl
+`downlinkHARQ-FeedbackDisabled`, no RTT timer starts. -/
+theorem dlFeedback_noTimer (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h : DrxHarqId)
+    (r : Nat) :
+    (drxHandle c ctx s (.input (.firstSymbolAfterDlHarqFeedback h true false r))).2.1 = [] := rfl
 
 /-- With feedback enabled in such a cell, the NTN timer is the drx value plus the
 UE-gNB RTT. -/
-theorem dlTx_ntn (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h : DrxHarqId) (r : Nat) :
-    (drxHandle c ctx s (.input (.dlTx h (.ntn r)))).2.1
-      = [.start (.rttDl h) (c.rttDlTicks + r), .stop (.retxDl h)] := rfl
+theorem dlFeedback_ntn (c : DrxConfig) (ctx : TCtx DrxTimer) (s : DrxState) (h : DrxHarqId)
+    (r : Nat) :
+    (drxHandle c ctx s (.input (.firstSymbolAfterDlHarqFeedback h true true r))).2.1
+      = [.start (.rttDl h) (c.rttDlTicks + r)] := rfl
+
+/-- `drx-ShortCycleTimer`: with a Short DRX cycle configured, the expiry of
+`drx-InactivityTimer` switches to the Short cycle and starts the timer for
+`drx-ShortCycleTimer` Short cycles; at its expiry the Long cycle is used again. -/
+@[req "REQ-38321-5.7-004"]
+theorem short_cycle_followed_for_shortCycleTimer (c : DrxConfig) (ctx : TCtx DrxTimer)
+    (s : DrxState) (sc : Nat) (h : c.shortCycle = some sc) :
+    (drxHandle c ctx s (.expiry .inactivity)).1.cycle = .short ∧
+    (drxHandle c ctx s (.expiry .inactivity)).2.1
+      = [.start .shortCycle (c.shortCycleTimerCycles * sc)] ∧
+    (drxHandle c ctx s (.expiry .shortCycle)).1.cycle = .long := by
+  simp [drxHandle, enterCycle, h]
 
 variable (c : DrxConfig) (ord : ExpiryOrder DrxTimer)
 

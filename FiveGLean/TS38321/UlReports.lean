@@ -145,8 +145,9 @@ def dsrCeAllowed (alreadyHasDsrCe includesAllSdus : Bool) : Bool := !alreadyHasD
 transmitted MAC PDU carries a DSR CE with their delay information, or
 includes all of them. -/
 @[req "REQ-38321-5.4.9-010"]
-def dsrPendingAfter (pending allDiscarded pduHasDsrCeCovering pduIncludesAll : Bool) : Bool :=
-  pending && !allDiscarded && !pduHasDsrCeCovering && !pduIncludesAll
+def dsrPendingAfter (pending allSdusDiscarded transmittedPduHasDsrCeCovering
+    transmittedPduIncludesAllSdus : Bool) : Bool :=
+  pending && !allSdusDiscarded && !transmittedPduHasDsrCeCovering && !transmittedPduIncludesAllSdus
 
 /-- A pending pre-emptive BSR either generates its CE or triggers an SR. -/
 theorem report_generate_or_sr (a c e : Bool) :

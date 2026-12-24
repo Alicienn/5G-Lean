@@ -255,9 +255,9 @@ inductive MbsInput where
   | unicastDl (h : DrxHarqId)
   /-- A DL multicast (or broadcast) transmission for a process. -/
   | mcDl (h : DrxHarqId) (src : McSrc) (x : McTxCtx)
-  /-- The PDCCH indicates a new DL multicast / broadcast transmission (an SPS
-  activation counts). -/
-  | mcNew
+  /-- The first symbol after the end of a PDCCH reception that indicates a new DL
+  multicast / broadcast transmission (an SPS activation counts). -/
+  | firstSymbolAfterPdcchNewMcTx
   /-- Decoding result of the DL data of a process. -/
   | dlResult (h : DrxHarqId) (ok : Bool)
   /-- A DRX Command MAC CE by a PDCCH addressed to a G-RNTI or G-CS-RNTI, or in
@@ -283,20 +283,17 @@ def mbsActiveTime (c : MbsDrxConfig) (ts : Timers MbsTimer) : Bool :=
 /-- Whether PDCCH must be monitored on an occasion for this MBS context:
 always when multicast DRX is not configured (unicast DRX applies), else in
 Active Time (clauses 5.7a and 5.7b). -/
-@[req "REQ-38321-5.7-017" "REQ-38321-5.7-021" "REQ-38321-5.7-043"]
 def mbsShouldMonitorOccasion (c : MbsDrxConfig) (ts : Timers MbsTimer) : Bool :=
   c.mode == .multicastUnicastDrx || mbsActiveTime c ts
 
 /-- The unicast PDCCH is monitored continuously: unicast DRX is not configured
 and multicast DRX is configured (clause 5.7). -/
-@[req "REQ-38321-5.7-007"]
 def mbsMonitorsUnicast (c : MbsDrxConfig) : Bool :=
   !c.unicastDrx && c.mode == .multicastConfigured
 
 /-- On a unicast DL transmission of process `h` (PDCCH or configured downlink
 assignment), without unicast DRX and with multicast DRX, the PTM
 retransmission timer of the process stops. -/
-@[req "REQ-38321-5.7-008"]
 def mbsUnicastDlCmds (c : MbsDrxConfig) (h : DrxHarqId) : List (TimerCmd MbsTimer) :=
   if mbsMonitorsUnicast c then [.stop (.retxPtm h)] else []
 
@@ -313,7 +310,6 @@ def mbsCycleStart (c : MbsDrxConfig) (sfn sub : Nat) :
 
 /-- A PDCCH indicating a new broadcast or multicast transmission in Active Time
 starts or restarts `drx-InactivityTimerPTM`. -/
-@[req "REQ-38321-5.7-018" "REQ-38321-5.7-058"]
 def mbsNewTxCmds (c : MbsDrxConfig) (ts : Timers MbsTimer) : List (TimerCmd MbsTimer) :=
   if mbsActiveTime c ts then [.start .inactivityPtm c.inactivityTicks] else []
 
@@ -325,7 +321,6 @@ def mbsDrxCommandCmds : List (TimerCmd MbsTimer) :=
 
 /-- Expiry of a PTM round-trip timer (terrestrial or NTN) of a process whose
 data was not successfully decoded starts `drx-RetransmissionTimerDL-PTM`. -/
-@[req "REQ-38321-5.7-038" "REQ-38321-5.7-039"]
 def mbsRttExpiryCmds (c : MbsDrxConfig) (s : MbsState) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   if h ∈ s.notDecoded then [.start (.retxPtm h) c.retxPtmTicks] else []
@@ -345,7 +340,7 @@ def mbsHandle (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
     if src != .configured && c.mode == .multicastConfigured && !mbsActiveTime c ctx.timers then
       (s, [], [])
     else (s, mcDlCmds c src x h, [])
-  | .input .mcNew => (s, mbsNewTxCmds c ctx.timers, [])
+  | .input .firstSymbolAfterPdcchNewMcTx => (s, mbsNewTxCmds c ctx.timers, [])
   | .input (.dlResult h ok) =>
     ({ notDecoded := if ok then s.notDecoded.filter (· ≠ h)
                      else if h ∈ s.notDecoded then s.notDecoded else h :: s.notDecoded }, [], [])
@@ -396,19 +391,59 @@ theorem mbs_onDuration_after_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s 
     (mbsHandle c ctx s (.expiry .slotOffsetPtm)).2.1 = [.start .onDurationPtm c.onDurationTicks] :=
   rfl
 
-/-- A new multicast transmission signalled while the context is in Active Time
-starts or restarts `drx-InactivityTimerPTM`. -/
+/-- A new multicast or broadcast transmission signalled by a PDCCH while the context is in Active
+Time starts or restarts `drx-InactivityTimerPTM` in the first symbol after the PDCCH reception. -/
+@[req "REQ-38321-5.7-018" "REQ-38321-5.7-058"]
 theorem mbs_mcNew_starts_inactivity (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (h : mbsActiveTime c ctx.timers = true) :
-    (mbsHandle c ctx s (.input .mcNew)).2.1 = [.start .inactivityPtm c.inactivityTicks] := by
+    (mbsHandle c ctx s (.input .firstSymbolAfterPdcchNewMcTx)).2.1 = [.start .inactivityPtm c.inactivityTicks] := by
   simp [mbsHandle, mbsNewTxCmds, h]
 
-/-- The PDCCH is monitored in Active Time (and always when multicast DRX is not
-configured). -/
+/-- The PDCCH for the G-RNTI or G-CS-RNTI is monitored in Active Time. -/
+@[req "REQ-38321-5.7-017" "REQ-38321-5.7-043"]
 theorem mbs_monitor_in_active_time (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (h : mbsActiveTime c ctx.timers = true) :
     (mbsHandle c ctx s (.input .occasion)).2.2 = [.monitorPdcch] := by
   simp [mbsHandle, mbsShouldMonitorOccasion, h]
+
+/-- With multicast DRX not configured (`cfr-ConfigMulticast` configured and unicast DRX
+configured), the PDCCH for the G-RNTI or G-CS-RNTI is monitored on every occasion. -/
+@[req "REQ-38321-5.7-021"]
+theorem mbs_monitor_without_multicast_drx (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (h : c.mode = .multicastUnicastDrx) :
+    (mbsHandle c ctx s (.input .occasion)).2.2 = [.monitorPdcch] := by
+  simp [mbsHandle, mbsShouldMonitorOccasion, h]
+
+/-- With unicast DRX not configured and multicast DRX configured, the unicast PDCCH is
+monitored on every occasion. -/
+@[req "REQ-38321-5.7-007"]
+theorem mbs_monitor_unicast_without_drx (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hu : c.unicastDrx = false) (hm : c.mode = .multicastConfigured) :
+    (mbsHandle c ctx s (.input .unicastOccasion)).2.2 = [.monitorPdcchUnicast] := by
+  simp [mbsHandle, mbsMonitorsUnicast, hu, hm]
+
+/-- In the same case, a unicast DL transmission (configured assignment or PDCCH) stops
+`drx-RetransmissionTimerDL-PTM` of the HARQ process. -/
+@[req "REQ-38321-5.7-008"]
+theorem mbs_unicastDl_stops_retxPtm (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hu : c.unicastDrx = false) (hm : c.mode = .multicastConfigured) (h : DrxHarqId) :
+    (mbsHandle c ctx s (.input (.unicastDl h))).2.1 = [.stop (.retxPtm h)] := by
+  simp [mbsHandle, mbsUnicastDlCmds, mbsMonitorsUnicast, hu, hm]
+
+/-- The expiry of `drx-HARQ-RTT-TimerDL-PTM` of a process whose data was not successfully
+decoded starts `drx-RetransmissionTimerDL-PTM`. -/
+@[req "REQ-38321-5.7-038"]
+theorem mbs_rttPtm_expiry_starts_retx (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (h : DrxHarqId) (hn : h ∈ s.notDecoded) :
+    (mbsHandle c ctx s (.expiry (.rttPtm h))).2.1 = [.start (.retxPtm h) c.retxPtmTicks] := by
+  simp [mbsHandle, mbsRttExpiryCmds, hn]
+
+/-- The same at the expiry of `HARQ-RTT-TimerDL-PTM-NTN`. -/
+@[req "REQ-38321-5.7-039"]
+theorem mbs_rttPtmNtn_expiry_starts_retx (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (h : DrxHarqId) (hn : h ∈ s.notDecoded) :
+    (mbsHandle c ctx s (.expiry (.rttPtmNtn h))).2.1 = [.start (.retxPtm h) c.retxPtmTicks] := by
+  simp [mbsHandle, mbsRttExpiryCmds, hn]
 
 /-- With multicast DRX configured, a DL multicast transmission stops the PTM and
 the unicast retransmission timers of the process. -/

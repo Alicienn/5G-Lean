@@ -353,9 +353,9 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
 #guard generateFeedback
   { mbsMulticast := true, nackOnly := true, dataDecoded := true, firstAfterInitialisation := true }
 -- PCH, BCH, unknown LCIDs.
-#guard pchReceive true true == [.attemptDecode, .deliverToUpperLayers]
-#guard pchReceive true false == [.attemptDecode] && pchReceive false true == []
-#guard bchReceive true == [.attemptDecode, .deliverToUpperLayers]
+#guard pchReceive (some 7) true == [.attemptDecodePch 7, .deliverToUpperLayers]
+#guard pchReceive (some 7) false == [.attemptDecodePch 7] && pchReceive none true == []
+#guard bchReceive true == [.receiveAndAttemptDecodeBch, .deliverToUpperLayers]
 #guard disassembleKeep [.ok, .reserved, .ok, .ok] == [true, false, false, false]
 #guard disassembleKeep [.ok, .notConfigured, .ok] == [true, false, true]
 

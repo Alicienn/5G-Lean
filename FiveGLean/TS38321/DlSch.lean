@@ -448,8 +448,11 @@ theorem DlHarqEntity.flush_next_is_new (e : DlHarqEntity) (i : Nat) (p : DlHarqP
 
 /-- What the MAC entity does with the PCH or the BCH. -/
 inductive PchBchAction where
-  /-- Attempt to decode the TB (on the PCH), or receive and attempt to decode (the BCH). -/
-  | attemptDecode
+  /-- Attempt to decode the TB on the PCH as indicated by the PDCCH information (an opaque
+  token). -/
+  | attemptDecodePch (pdcchInformation : Nat)
+  /-- Receive and attempt to decode the BCH. -/
+  | receiveAndAttemptDecodeBch
   /-- Deliver the decoded MAC PDU to upper layers. -/
   | deliverToUpperLayers
   deriving Repr, DecidableEq
@@ -458,20 +461,21 @@ inductive PchBchAction where
 attempt as indicated by the PDCCH information; a successfully decoded MAC PDU is
 delivered to upper layers (clause 5.5). -/
 @[req "REQ-38321-5.5-002" "REQ-38321-5.5-003"]
-def pchReceive (assignedOnPRnti decoded : Bool) : List PchBchAction :=
-  if assignedOnPRnti then
-    .attemptDecode :: (if decoded then [.deliverToUpperLayers] else [])
-  else []
+def pchReceive (pRntiAssignment : Option Nat) (decoded : Bool) : List PchBchAction :=
+  match pRntiAssignment with
+  | some pdcchInformation =>
+    .attemptDecodePch pdcchInformation :: (if decoded then [.deliverToUpperLayers] else [])
+  | none => []
 
 /-- BCH reception, when the MAC entity needs it: receive and attempt to decode; a
 decoded MAC PDU is delivered to upper layers (clause 5.6). -/
 @[req "REQ-38321-5.6-002" "REQ-38321-5.6-003"]
 def bchReceive (decoded : Bool) : List PchBchAction :=
-  .attemptDecode :: (if decoded then [.deliverToUpperLayers] else [])
+  .receiveAndAttemptDecodeBch :: (if decoded then [.deliverToUpperLayers] else [])
 
-theorem pchReceive_delivers_iff (a d : Bool) :
-    PchBchAction.deliverToUpperLayers ∈ pchReceive a d ↔ a = true ∧ d = true := by
-  cases a <;> cases d <;> decide
+theorem pchReceive_delivers_iff (a : Option Nat) (d : Bool) :
+    PchBchAction.deliverToUpperLayers ∈ pchReceive a d ↔ a.isSome = true ∧ d = true := by
+  cases a <;> cases d <;> simp [pchReceive]
 
 /-! ## Broadcast downlink assignments (clause 5.3.1) -/
 
