@@ -66,13 +66,19 @@ def intraFreqNeighCellLists {α β : Type} (intraFreqNeighCellList : List α)
     Option (List (List (α × Option β))) :=
   extensionLists intraFreqNeighCellList [intraFreqNeighCellListV1610]
 
-/-- Every extension of `interFreqCarrierFreqList` (`-v1610` to `-v1900`) has
-one entry per entry of the list, in the same order. -/
+/-- Each version of `interFreqCarrierFreqList` that is present has one entry
+per entry of the list, in the same order. -/
 @[req "REQ-38331-6.3.1-008"]
 def interFreqCarrierFreqLists {α β : Type} (interFreqCarrierFreqList : List α)
-    (interFreqCarrierFreqListExtensions : List (Option (List β))) :
+    (interFreqCarrierFreqListV1610 interFreqCarrierFreqListV1700 interFreqCarrierFreqListV1720
+      interFreqCarrierFreqListV1730 interFreqCarrierFreqListV1760 interFreqCarrierFreqListV1800
+      interFreqCarrierFreqListV1900 : Option (List β)) :
     Option (List (List (α × Option β))) :=
-  extensionLists interFreqCarrierFreqList interFreqCarrierFreqListExtensions
+  extensionLists interFreqCarrierFreqList
+    [interFreqCarrierFreqListV1610, interFreqCarrierFreqListV1700,
+      interFreqCarrierFreqListV1720, interFreqCarrierFreqListV1730,
+      interFreqCarrierFreqListV1760, interFreqCarrierFreqListV1800,
+      interFreqCarrierFreqListV1900]
 
 /-- `interFreqNeighCellList-v1610` has one entry per entry of
 `interFreqNeighCellList`, in the same order. -/
@@ -82,13 +88,15 @@ def interFreqNeighCellLists {α β : Type} (interFreqNeighCellList : List α)
     Option (List (List (α × Option β))) :=
   extensionLists interFreqNeighCellList [interFreqNeighCellListV1610]
 
-/-- Every extension of `carrierFreqListEUTRA` (`-v1610`, `-v1700`, `-v1800`)
-has one entry per entry of the list, in the same order. -/
+/-- Each version of `carrierFreqListEUTRA` that is present has one entry per
+entry of the list, in the same order. -/
 @[req "REQ-38331-6.3.1-014"]
 def carrierFreqListsEutra {α β : Type} (carrierFreqListEUTRA : List α)
-    (carrierFreqListEUTRAExtensions : List (Option (List β))) :
+    (carrierFreqListEUTRAV1610 carrierFreqListEUTRAV1700
+      carrierFreqListEUTRAV1800 : Option (List β)) :
     Option (List (List (α × Option β))) :=
-  extensionLists carrierFreqListEUTRA carrierFreqListEUTRAExtensions
+  extensionLists carrierFreqListEUTRA
+    [carrierFreqListEUTRAV1610, carrierFreqListEUTRAV1700, carrierFreqListEUTRAV1800]
 
 /-- A two antenna XR UE only reselects among the listed NR frequencies. -/
 @[req "REQ-38331-6.3.1-005"]
@@ -214,7 +222,7 @@ def configuredBandwidth (transmissionPrb : Nat) : Nat :=
 
 /-- The location and bandwidth is a resource indicator value in a grid of
 275 resource blocks. -/
-@[req "REQ-38331-6.3.1-030"]
+@[req "REQ-38331-6.3.1-030" "REQ-38331-6.3.2-011"]
 def locationAndBandwidth (riv : Nat) : Nat × Nat := FieldPhy.decodeRiv riv
 
 /-- Beams above the threshold may carry a SIB1 request. -/

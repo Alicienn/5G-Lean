@@ -623,7 +623,6 @@ def selectUeRadioCapIdForReq (s : RegUeState) (cap : RegUeMmCapability) : Option
 
 /-- The UE Radio Capability ID information element of the request and whether it makes the
 request carry a non-cleartext IE. -/
-@[req "REQ-23502-4.2.2.2.2-035"]
 def regRadioCapIdIe (s : RegUeState) (cap : RegUeMmCapability) : Option Nat × Bool :=
   (selectUeRadioCapIdForReq s cap, (selectUeRadioCapIdForReq s cap).isSome)
 
@@ -1405,7 +1404,6 @@ def amfTruncatedTmsiConfig (cfg : RegAmfConfig) : Option Nat :=
   if cfg.isNbIot && cfg.cpRelocationEnabled then some 1 else none
 
 /-- Include Slice Usage Policies only for non-roaming UEs that indicated support. -/
-@[req "REQ-23502-4.2.2.2.2-109"]
 def amfSelectSliceUsagePolicies (cfg : RegAmfConfig) (req : RegRequest)
     (sub : RegSubscriptionData) : List RegSliceUsagePolicy :=
   if !cfg.isRoaming && req.ueMmCap.sliceUsagePolicy
@@ -1495,12 +1493,13 @@ def amfSelectRacsAccept (cfg : RegAmfConfig) (req : RegRequest) (deleteCap : Boo
     if deleteCap then (none, true) else (assigned, false)
   else (none, false)
 
-/-- The UE Radio Capability ID the AMF gives the UE: the one the UCMF assigned, when the
-AMF needs to configure one and holds the UE radio capabilities. -/
+/-- The UE Radio Capability ID the AMF may give the UE: the one the UCMF assigned, when the
+AMF needs to configure one and holds UE radio capabilities other than NB-IoT ones. -/
 @[req "REQ-23502-4.2.2.2.2-136"]
 def amfRadioCapIdAssignment (cfg : RegAmfConfig) (req : RegRequest)
-    (needsConfigure hasRadioCaps : Bool) (ucmfId : Nat) : Option Nat :=
-  if needsConfigure && hasRadioCaps then (amfSelectRacsAccept cfg req false (some ucmfId)).1
+    (needsConfigure hasNonNbIotRadioCaps provides : Bool) (ucmfId : Nat) : Option Nat :=
+  if needsConfigure && hasNonNbIotRadioCaps && provides then
+    (amfSelectRacsAccept cfg req false (some ucmfId)).1
   else none
 
 /-- Include CAG information when the UE supports CAG. -/
@@ -1555,7 +1554,6 @@ def amfSelectDisasterRoamingInfo (disasterSupported : Bool) (plmnList : List Nat
 
 /-- Include forbidden TAIs when multiple TAIs were received from NG-RAN and some are
 forbidden. -/
-@[req "REQ-23502-4.2.2.2.2-148"]
 def amfSelectForbiddenTais (cfg : RegAmfConfig) (n2 : RegN2Params) :
     List TrackingArea :=
   let forbidden := n2.tais.filter fun t => cfg.forbiddenTais.contains t

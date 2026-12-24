@@ -70,10 +70,12 @@ theorem me_reads_provisioned_list (key : Option (Fin 256 × Octets)) (ordered : 
     (parametersToMe (provisionSuciForMe key ordered routing)).map (·.priority) = some ordered :=
   rfl
 
-/-- The scheme identifiers 0xC to 0xF are those of proprietary schemes of the home
-operator (Annex C.1), recommended when the USIM computes the SUCI. -/
+/-- Whether a protection scheme identifier follows the recommendation for a SUCI computed by
+the USIM: a proprietary identifier, 0xC to 0xF (Annex C.1). `none` when the operator has the ME
+compute the SUCI, a case the recommendation does not cover. -/
 @[req "REQ-33501-6.12.2-022"]
-def usimSchemeRecommended (s : SchemeId) : Bool := 12 ≤ s.val
+def proprietarySchemeRecommended (u : UsimPrivacyData) (s : SchemeId) : Option Bool :=
+  if u.meCalculates then none else some (12 ≤ s.val)
 
 /-- When the ME learns the USIM computes the SUCI, it deletes what it had
 cached. -/
@@ -299,9 +301,11 @@ the HPLMN (0xC to 0xF); the other identifiers are reserved. -/
 @[req "REQ-33501-6.12.2-002"]
 def specifiedScheme (s : SchemeId) : Bool := s.val ≤ 2 || 12 ≤ s.val
 
-/-- A USIM without Routing Indicator gives the default value of TS 23.003. -/
+/-- With no Routing Indicator in the USIM, the ME sets it to the default value of
+TS 23.003. -/
 @[req "REQ-33501-5.2.5-014"]
-theorem routing_indicator_default :
-    FiveGLean.TS23003.Subscriber.riOfConfig none = FiveGLean.TS23003.Subscriber.defaultRi := rfl
+theorem me_sets_default_routing_indicator (u : UsimPrivacyData) (h : u.routingIndicator = none) :
+    meRoutingIndicator u = FiveGLean.TS23003.Subscriber.defaultRi := by
+  simp [meRoutingIndicator, h, FiveGLean.TS23003.Subscriber.riOfConfig]
 
 end FiveGLean.TS33501

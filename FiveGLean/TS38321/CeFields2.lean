@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38321.Bsr
 import FiveGLean.TS38321.CeRules
 import FiveGLean.TS38321.CeNetwork
 
@@ -363,5 +364,14 @@ theorem truncatedL1_min_fields (rc : Bool) (n : Nat) (full : L1ReportContent)
 #guard dsrRemainingTime 1 true 17 == 0
 #guard dsrRemainingTime 2 true 17 == 17
 #guard dsrRemainingTime 1 false 17 == 17
+
+/-- The Buffer Size field of an LCG with its `BT_i` bit, in a BSR of format `format`. This rule is
+the one of the Refined Long BSR format: the refined table 6.1.3.1-3 when the LCG is configured
+with `additionalBS-TableAllowed` and the amount is within its buffer sizes, table 6.1.3.1-2
+otherwise. The rule says nothing about the other formats. -/
+@[req "REQ-38321-6.1.3.1-002"]
+def bsrBufferSizeField (format : BsrFormat) (additionalBsTableAllowed : Bool) (amount : Nat) :
+    Option (Nat × Option Nat) :=
+  if format = .refinedLong then some (bufferSizeChoice additionalBsTableAllowed amount) else none
 
 end FiveGLean.TS38321

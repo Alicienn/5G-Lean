@@ -329,6 +329,7 @@ each other's declarations). They are now on the right ones.
 | 6.3.2-045 | the sentence applies when the SCG is deactivated; `deactivatedScgMonitoring` takes no SCG state |
 | 6.3.2-517 | the components used for the centre are those indicated by `FrequencyComponent` in the `CC-Group`; `centre` takes two carriers as given |
 | 6.5-002 | the sentence requires monitoring at least once per modification period; `adaptiveRaMonitoringValid` takes a list of occasions with no period |
+| 11.2.2-004, 11.2.2-009 | the sentences tell the other node whether the PHR of the SCG or of the MCG is reported as two PHRs; `twoPHRModeSCG` and `twoPHRModeMCG` of the inter-node messages are not modelled |
 
 ## Removed by the third reading
 

@@ -561,25 +561,6 @@ theorem msg1Rep_only_plain_unconfigured (f : RepFacts)
 
 /-! ## `rach-ConfigAdapt` and availability of sets (clauses 5.1.1b, 5.1.1c) -/
 
-/-- Whether the PRACH occasions that a set configures by `rach-ConfigAdapt` are
-applicable to the procedure (clause 5.1.1b): not for SI request, SIB1 request,
-reconfiguration with sync, beam failure recovery, LTM cell switch, a PDCCH
-order for an LTM candidate cell, or a PDCCH order with the PRACH association
-indicator set to 1; not for a set associated with Msg1 repetition when Msg1
-repetition applies; otherwise applicable (if available at the physical layer). -/
-@[req "REQ-38321-5.1.1-091" "REQ-38321-5.1.1-092" "REQ-38321-5.1.1-093"]
-def adaptOccasionsApplicable (trig : RaTrigger) (prachAssociationIndicator : Bool)
-    (msg1RepApplicable : Bool) (setWithMsg1Rep : Bool) : Bool :=
-  let excluded :=
-    match trig with
-    | .siRequest | .sib1Request | .reconfWithSync | .dapsHandover | .spCellBfr | .bfrBothSets
-    | .sdtBfr | .ltmCellSwitch | .ltmCandidatePdcchOrder _ _ => true
-    | .pdcchOrder _ => prachAssociationIndicator
-    | _ => false
-  if excluded then false
-  else if msg1RepApplicable then !setWithMsg1Rep
-  else true
-
 /-- The features applicable to the procedure and the repetition decisions, as
 clause 5.1.1c uses them. -/
 structure RaFeatureCtx where
@@ -605,9 +586,21 @@ def RaSet.features (s : RaSet) : List RaFeature :=
 
 /-- Device-type and small-data availability checks for a set of Random Access resources:
 `eRedCap`, `redCap`, and `smallData` (RA-SDT) (clause 5.1.1c). -/
-@[req "REQ-38321-5.1.1-095" "REQ-38321-5.1.1-096" "REQ-38321-5.1.1-097"]
+@[req "REQ-38321-5.1.1-095" "REQ-38321-5.1.1-096"]
 def RaSet.availableDeviceFeatures (c : RaFeatureCtx) (s : RaSet) : Bool :=
   (!s.eRedCap || c.eRedCap) && (!s.redCap || c.redCap) && (!s.smallData || c.sdt)
+
+/-- A set configured with `smallData` is available only to a Random Access procedure triggered
+for RA-SDT by MO-SDT (clause 5.1.1c). -/
+@[req "REQ-38321-5.1.1-097"]
+def RaSet.smallDataAvailable (s : RaSet) (triggeredForRaSdtByMoSdt : Bool) : Bool :=
+  !s.smallData || triggeredForRaSdtByMoSdt
+
+/-- A set available for the device features is available for small data. -/
+theorem RaSet.availableDeviceFeatures_smallData (c : RaFeatureCtx) (s : RaSet)
+    (h : RaSet.availableDeviceFeatures c s = true) : s.smallDataAvailable c.sdt = true := by
+  simp only [RaSet.availableDeviceFeatures, Bool.and_eq_true] at h
+  exact h.2
 
 /-- Slicing and repetition availability checks for a set of Random Access resources:
 `NSAG-List`, `msg3-Repetitions`, and `msg1-Repetitions` (clause 5.1.1c). -/
@@ -693,7 +686,7 @@ selected, else the procedure is repeated on the identified sets with the
 remaining features; if none is identified it is repeated on the previous
 candidates. When all features are considered without a decision the first
 remaining candidate is used (the specification does not say; see AMB-9612). -/
-@[req "REQ-38321-5.1.1-103" "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
+@[req "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
 def selectByPriority : List RaFeature → List RaSet → Option RaSet
   | [], cands => cands.head?
   | f :: rest, cands => selectByPriorityStep f cands (selectByPriority rest)
@@ -702,6 +695,26 @@ def selectByPriority : List RaFeature → List RaSet → Option RaSet
 applicable features without a priority are not considered. -/
 def orderedFeatures (prio applicable : List RaFeature) : List RaFeature :=
   prio.filter (· ∈ applicable)
+
+/-- The available sets configured with the feature that has the highest priority assigned in
+`featurePriorities` (highest first) among all the features applicable to the procedure. -/
+@[req "REQ-38321-5.1.1-103"]
+def identifyHighestPriority (featurePriorities applicable : List RaFeature)
+    (available : List RaSet) : List RaSet :=
+  match orderedFeatures featurePriorities applicable with
+  | [] => []
+  | top :: _ => identifyByFeature top available
+
+/-- When a single set is identified, the selection by priority selects it. -/
+theorem selectByPriority_identified (featurePriorities applicable : List RaFeature)
+    (available : List RaSet) (s : RaSet)
+    (h : identifyHighestPriority featurePriorities applicable available = [s]) :
+    selectByPriority (orderedFeatures featurePriorities applicable) available = some s := by
+  unfold identifyHighestPriority at h
+  split at h
+  · cases h
+  · rename_i top rest ho
+    simp [ho, selectByPriority, selectByPriorityStep, h]
 
 /-- A single identified set is selected. -/
 theorem selectByPriority_single (f : RaFeature) (rest : List RaFeature) (cands : List RaSet)
@@ -1032,13 +1045,28 @@ structure OccConstraint where
 `ra-ssb-OccasionMaskIndex`, `ssb-SharedRO-MaskIndex` (clause 7.4),
 `msgA-SSB-SharedRO-MaskIndex`, `sib1-RA-SSB-OccasionMaskIndex` or the index
 indicated by the PDCCH or the LTM Cell Switch Command MAC CE all use Table 7.4-1. -/
-@[req "REQ-38321-5.1.1-002" "REQ-38321-5.1.1-003" "REQ-38321-5.1.1-004"]
+@[req "REQ-38321-5.1.1-002" "REQ-38321-5.1.1-004"]
 def OccConstraint.permits (c : OccConstraint) (o : PrachOcc) : Bool :=
   (c.ssb.isNone || o.ssb == c.ssb) && (c.csiRs.isNone || o.csiRs == c.csiRs) &&
   o.roType == c.roType &&
   (match c.mask with | some (_, m) => maskAllows m o.index | none => true) &&
   (match c.assocPeriod with | some p => o.assocPeriod == p | none => true) &&
   (match c.occasionList with | some l => decide (o.index ∈ l) | none => true)
+
+/-- `ssb-SharedRO-MaskIndex` (clause 7.4): the PRACH occasions of the SSB on which the preambles
+of a feature or a combination of features are allocated (the set of Random Access resources is
+configured with `FeatureCombination`) and in which the MAC entity may transmit. -/
+@[req "REQ-38321-5.1.1-003"]
+def sharedRoPermits (set : RaSet) (ssbSharedRoMaskIndex ssb : Nat) (o : PrachOcc) : Bool :=
+  set.featureCombination.isSome && o.ssb == some ssb && maskAllows ssbSharedRoMaskIndex o.index
+
+/-- An occasion that `sharedRoPermits` allows is one the restrictions of `permits` allow. -/
+theorem sharedRoPermits_permits (set : RaSet) (m ssb : Nat) (o : PrachOcc)
+    (h : sharedRoPermits set m ssb o = true) :
+    OccConstraint.permits
+      { ssb := some ssb, roType := o.roType, mask := some (.ssbSharedRoMaskIndex, m) } o = true := by
+  simp only [sharedRoPermits, Bool.and_eq_true] at h
+  simp [OccConstraint.permits, h.1.2, h.2]
 
 /-- The next available PRACH occasion (clauses 5.1.2, 5.1.2a): among the
 occasions not before `now` that satisfy the constraints and that the MAC entity
@@ -1118,10 +1146,26 @@ the occasion given in `RaSelFacts.occasion` is taken as the physical layer's
 choice. -/
 def OccFacts.supplied (o : OccFacts) : Bool := !o.occasions.isEmpty || !o.occSets.isEmpty
 
-/-- Whether an occasion may be used: an occasion configured by `rach-ConfigAdapt`
-only when `adaptOccasionsApplicable` holds for the procedure (clause 5.1.1b). -/
+/-- Whether a PRACH occasion may be used as far as `rach-ConfigAdapt` is concerned (clause
+5.1.1b): an occasion that a set configures by `rach-ConfigAdapt` (`p.adapt`) is not applicable
+for SI request, SIB1 request, reconfiguration with sync, beam failure recovery, LTM cell switch,
+a PDCCH order for an LTM candidate cell, or a PDCCH order with the PRACH association indicator
+set to 1; not applicable for a set associated with Msg1 repetition (`p.repSet`) when Msg1
+repetition applies; otherwise applicable. -/
+@[req "REQ-38321-5.1.1-091" "REQ-38321-5.1.1-092" "REQ-38321-5.1.1-093"]
+def adaptOccasionsApplicable (trig : RaTrigger) (prachAssociationIndicator : Bool)
+    (msg1RepApplicable : Bool) (p : PrachOcc) : Bool :=
+  let excluded :=
+    match trig with
+    | .siRequest | .sib1Request | .reconfWithSync | .dapsHandover | .spCellBfr | .bfrBothSets
+    | .sdtBfr | .ltmCellSwitch | .ltmCandidatePdcchOrder _ _ => true
+    | .pdcchOrder _ => prachAssociationIndicator
+    | _ => false
+  !p.adapt || (!excluded && !(msg1RepApplicable && p.repSet))
+
+/-- Whether an occasion may be used (`adaptOccasionsApplicable`). -/
 def OccFacts.usable (o : OccFacts) (trig : RaTrigger) (rep : Msg1Rep) (p : PrachOcc) : Bool :=
-  !p.adapt || adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p.repSet
+  adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p
 
 /-- The restrictions on the PRACH occasion for the selected SSB or CSI-RS (clause 5.1.2): the RO
 type and the mask in force; for SI and SIB1 requests also the association period; for a CSI-RS
@@ -1175,17 +1219,17 @@ private theorem nextOccasion_mem (occs : List PrachOcc) (now : Nat) (c : OccCons
     simp only [List.mem_filter, Bool.and_eq_true, decide_eq_true_eq] at hm
     exact hm.1.1
 
-/-- A selected occasion of `rach-ConfigAdapt` is never one the procedure excludes. -/
+/-- A selected occasion is never a `rach-ConfigAdapt` occasion that the procedure excludes. -/
 theorem chooseOccasion_adapt (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
     (ssb csi : Option Nat) (o : OccFacts) (p : PrachOcc)
-    (h : chooseOccasion trig ro rep none ssb csi o = some p) (ha : p.adapt = true) :
-    adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p.repSet = true := by
+    (h : chooseOccasion trig ro rep none ssb csi o = some p) :
+    adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p = true := by
   unfold chooseOccasion at h
   simp only at h
   have hm := nextOccasion_mem _ _ _ _ _ p h
   simp only [List.mem_filter] at hm
   unfold OccFacts.usable at hm
-  simpa [ha] using hm.2
+  exact hm.2
 
 /-! ## PUSCH occasion of the MSGA payload (clause 5.1.2a) -/
 
@@ -1266,8 +1310,10 @@ inductive WindowAnchor where
 inductive MonitorTarget where
   | recoverySearchSpaceCRnti
   | raRnti
-  | msgbRnti
-  | cRnti
+  /-- A Random Access Response identified by the MSGB-RNTI, on the PDCCH of the SpCell. -/
+  | spCellMsgbRnti
+  /-- A Random Access Response identified by the C-RNTI, on the PDCCH of the SpCell. -/
+  | spCellCRnti
   deriving Repr, DecidableEq, Inhabited
 
 /-- The plan of a response window: where it starts, which configuration gives
@@ -1353,10 +1399,9 @@ theorem raResponseWindowPlan_tn (sib1 : Bool) :
 /-- `msgB-ResponseWindow` (clause 5.1.4a): starts at the PDCCH occasion of clause
 8.2A of TS 38.213, monitoring the MSGB-RNTI, and also the C-RNTI when a C-RNTI
 MAC CE was included in the MSGA. -/
-@[req "REQ-38321-5.1.4-035" "REQ-38321-5.1.4-036" "REQ-38321-5.1.4-037"]
 def msgBWindowPlan (cRntiCeIncluded : Bool) : WindowPlan :=
   { config := .rachConfigCommon, anchor := .pdcchOccasion,
-    monitor := [.msgbRnti] ++ (if cRntiCeIncluded then [.cRnti] else []) }
+    monitor := [.spCellMsgbRnti] ++ (if cRntiCeIncluded then [.spCellCRnti] else []) }
 
 /-- When `ra-ContentionResolutionTimer` starts: in the first symbol after the
 end of Msg3 (after all repetitions with PUSCH repetition Type A), plus the
@@ -1368,7 +1413,6 @@ structure CrTimerPlan where
 
 /-- Start timing of `ra-ContentionResolutionTimer` covering all four combinations of PUSCH
 repetition Type A and non-terrestrial network RTT delay (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-002" "REQ-38321-5.1.5-003" "REQ-38321-5.1.5-004" "REQ-38321-5.1.5-005"]
 def crTimerStartPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
   { afterAllRepetitions := puschRepTypeA, plusRtt := ntn }
 

@@ -48,10 +48,12 @@ theorem buildCommand_rqTimer (f : CmdFacts) (v : Nat) (h : (buildCommand f).rqTi
   · simp [hr] at h
 
 /-- The Port management information container is only sent when the UE set the TPMIC bit. -/
-theorem buildCommand_port (f : CmdFacts) (h : (buildCommand f).portContainer = true) :
-    f.ueTpmic = true ∧ f.portNeeded = true := by
-  simp only [buildCommand, Bool.and_eq_true] at h
-  exact ⟨h.2, h.1⟩
+theorem buildCommand_port (f : CmdFacts) (h : (buildCommand f).portContainer.isSome = true) :
+    f.ueTpmic = true ∧ f.portInfo.isSome = true := by
+  simp only [buildCommand] at h
+  split at h
+  · exact ⟨‹_›, h⟩
+  · cases h
 
 /-- The Always-on PDU session indication "required" is forced for a URLLC flow. -/
 @[req "REQ-24501-6.3.2.2-033"]
@@ -61,7 +63,8 @@ theorem alwaysOnInd_urllc (f : CmdFacts) (h1 : f.urllcFlow = true) (h2 : f.alway
 
 /-- Without the UE-requested modification upon the change from S1 mode, the indication is only
 sent for URLLC. -/
-theorem alwaysOnInd_none (f : CmdFacts) (h : f.s1n1 = false) (hu : f.urllcFlow = false) :
+theorem alwaysOnInd_none (f : CmdFacts) (h : f.firstUeModAfterS1 = false)
+    (hu : f.urllcFlow = false) :
     alwaysOnInd f = none := by
   simp [alwaysOnInd, h, hu]
 
@@ -70,16 +73,46 @@ theorem filtersWithinMax_iff (u m : Nat) : filtersWithinMax u m = true ↔ u ≤
   simp [filtersWithinMax]
 
 /-- The maximum is 16 when the UE did not give one, in the S1 mode to N1 mode situation. -/
-theorem maxFilters_default (known : Option Nat) : maxFilters true false none known = 16 := rfl
+theorem maxFilters_default (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (ty : FiveGLean.TS24501.IE.Sm.PduSessionType) (known : Option Nat) :
+    maxFilters f ty none known = 16 := by
+  simp [maxFilters, h]
 
 /-- An EAS rediscovery indication only contains ranges the UE supports. -/
-theorem easIndication_supported (n u : Bool) (w e : EasInd) (i : EasInd)
-    (h : easIndication n u w e = some i) : (i.v4 = true → e.v4 = true) ∧
-      (i.v6 = true → e.v6 = true) ∧ (i.fqdn = true → e.fqdn = true) := by
+theorem easIndication_supported (n u : Bool) (w : EasInd) (e : EasSupport) (i : EasInd)
+    (h : easIndication n u w e = some i) : (i.v4 ≠ [] → e.v4 = true) ∧
+      (i.v6 ≠ [] → e.v6 = true) ∧ (i.fqdn ≠ [] → e.fqdn = true) := by
   unfold easIndication at h
   split at h
+  · simp only at h
+    split at h
+    · cases h
+      simp
+    · cases h
+      simp only [EasInd.restrict]
+      refine ⟨?_, ?_, ?_⟩ <;> intro hx <;> split at hx <;> simp_all
   · cases h
-    simp
+
+/-- The indication is either without indicated impact or names at least one impacted range. -/
+theorem easIndication_alternative (n u : Bool) (w : EasInd) (e : EasSupport) (i : EasInd)
+    (h : easIndication n u w e = some i) :
+    (i.noImpact = true ∧ i.v4 = [] ∧ i.v6 = [] ∧ i.fqdn = []) ∨
+      (i.noImpact = false ∧ (i.v4 ≠ [] ∨ i.v6 ≠ [] ∨ i.fqdn ≠ [])) := by
+  unfold easIndication at h
+  split at h
+  · simp only at h
+    split at h
+    · cases h
+      simp
+    · rename_i hn
+      cases h
+      simp only [Bool.or_eq_true, Bool.and_eq_true, List.isEmpty_iff, not_or] at hn
+      refine Or.inr ⟨by simpa using hn.1, ?_⟩
+      by_cases h4 : (w.restrict e).v4 = []
+      · by_cases h6 : (w.restrict e).v6 = []
+        · exact Or.inr (Or.inr fun hf => hn.2 ⟨⟨h4, h6⟩, hf⟩)
+        · exact Or.inr (Or.inl h6)
+      · exact Or.inl h4
   · cases h
 
 /-! ## The SMF machine -/
@@ -87,29 +120,31 @@ theorem easIndication_supported (n u : Bool) (w e : EasInd) (i : EasInd)
 /-- The initiation starts T3591 and enters the state PDU SESSION MODIFICATION PENDING. -/
 @[req "REQ-24501-6.3.2.2-052"]
 theorem start_starts_t3591 (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (c : Command)
-    (s3 : Bool) (l : Option Nat) (h : st.state = .pduSessionActive) :
-    let r := Smf.handle cfg ctx st (.input (.start c s3 l))
+    (s3 : Bool) (h : st.state = .pduSessionActive) :
+    let r := Smf.handle cfg ctx st (.input (.start c s3))
     r.1.state = .pduSessionModificationPending ∧ r.2.1 = [.start .t3591 cfg.t3591] ∧
       r.2.2 = [.send c] := by
   simp [Smf.handle, h]
 
 /-- The COMPLETE stops T3591 and the procedure ends in the state PDU SESSION ACTIVE. -/
 @[req "REQ-24501-6.3.2.3-113"]
-theorem complete_stops (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (p : Bool)
+theorem complete_stops (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (p : Option Bytes)
     (h : st.state = .pduSessionModificationPending) :
     let r := Smf.handle cfg ctx st (.input (.complete p))
     r.1.state = .pduSessionActive ∧ TimerCmd.stop .t3591 ∈ r.2.1 := by
   simp [Smf.handle, Smf.abortProc, h]
 
-/-- T3593 is started after the COMPLETE iff the command asked for a reactivation of an SSC mode 3
-PDU session, with the lifetime if one was sent. -/
+/-- After the COMPLETE of a command of an SSC mode 3 PDU session with the cause #39, T3593 is
+started with the PDU session address lifetime that the command carried, and with the default value
+when it carried none. -/
 @[req "REQ-24501-6.3.2.3-114" "REQ-24501-6.3.2.3-115"]
-theorem complete_t3593 (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (p : Bool) (c : Command)
-    (h : st.state = .pduSessionModificationPending) (hc : st.cmd = some c) (h3 : st.ssc3 = true)
+theorem complete_t3593 (cfg : SmfConfig) (ctx : TCtx SmfTimer) (st : SmfSt) (p : Option Bytes)
+    (c : Command) (h : st.state = .pduSessionActive)
     (hcause : c.cause = some Cause.reactivationRequested) :
-    TimerCmd.start .t3593 (st.lifetime.getD cfg.t3593Default) ∈
-      (Smf.handle cfg ctx st (.input (.complete p))).2.1 := by
-  simp [Smf.handle, h, hc, h3, hcause]
+    let r := Smf.handle cfg ctx st (.input (.start c true))
+    TimerCmd.start .t3593 (c.epco.addressLifetime.getD cfg.t3593Default) ∈
+      (Smf.handle cfg ctx r.1 (.input (.complete p))).2.1 := by
+  simp [Smf.handle, h, hcause]
 
 /-- The COMMAND REJECT stops T3591 and aborts the procedure. -/
 @[req "REQ-24501-6.3.2.4-040"]
@@ -238,7 +273,7 @@ theorem alwaysOn_absent (s : AlwaysOnSt) :
 
 /-- The re-establishment uses a PDU session ID different from the old one, and the old one is
 sent in the UL NAS TRANSPORT. -/
-@[req "REQ-24501-6.3.2.3-053" "REQ-24501-6.3.2.3-065"]
+@[req "REQ-24501-6.3.2.3-053"]
 theorem reestablish_fresh (used : List Nat) (o : OldSession) (alt : Option AltIe)
     (n : NewEstablishment) (h : reestablish used o alt = some n) :
     n.psi ≠ o.psi ∧ n.psi ∉ used ∧ n.oldPsi = o.psi := by
@@ -368,8 +403,8 @@ theorem uePre_mem (i : UeIn) : ∀ x ∈ uePre i, x = .abortOwnModification ∨ 
 
 theorem uePre_no_answer (i : UeIn) :
     (∀ p, UeOut.complete p ∉ uePre i) ∧ (∀ c d, UeOut.commandReject c d ∉ uePre i) ∧
-    (∀ c, UeOut.release c ∉ uePre i) ∧ (∀ c, UeOut.followUpRequest c ∉ uePre i) := by
-  refine ⟨fun p h => ?_, fun c d h => ?_, fun c h => ?_, fun c h => ?_⟩ <;>
+    (∀ c, UeOut.release c ∉ uePre i) ∧ (∀ c d e, UeOut.followUpRequest c d e ∉ uePre i) := by
+  refine ⟨fun p h => ?_, fun c d h => ?_, fun c h => ?_, fun c d e h => ?_⟩ <;>
     (rcases uePre_mem i _ h with h | h <;> cases h)
 
 theorem resourceReject_eq (i : UeIn) (c : Nat) (h : resourceReject i = some c) : c = 26 := by
@@ -449,5 +484,100 @@ theorem ueActive_reject_cause (i : UeIn)
           · simp [hc] at h
           · rw [ite_eq_right hc] at h
             split at h <;> simp at h
+
+/-- A mapped EPS bearer context whose new request holds duplicate packet filter identifiers (and
+no error of an earlier item) is deleted by a PDU SESSION MODIFICATION REQUEST with the cause #45,
+sent after the PDU SESSION MODIFICATION COMPLETE. -/
+@[req "REQ-24501-6.3.2.3-036"]
+theorem duplicateIds_followUp (i : UeIn) (ebi : Nat) (f : EpsFacts)
+    (hop : operationError f = false) (htft : f.hasTft = true)
+    (hdel : f.deleteTftOnDedicated = false) (hempty : f.deleteFiltersEmptiesTft = false)
+    (hfl : f.emptyFilterList = false) (hne : f.nonEmptyForDeleteOrNoOp = false)
+    (hcode : f.tftCodingError = false) (hconf : f.conflictingFilter = false)
+    (hul : f.dedicatedWithoutUl = false) (hdup : f.duplicateIdsInRequest = true)
+    (heps : i.epsDeletions = epsDeletions [(ebi, f)]) (h85 : i.ebi85 = false)
+    (hres : resourceReject i = none) (hqos : i.qos = .accept []) :
+    (ueActive i).outs = uePre i ++
+      [.complete i.portToDeliver,
+       .followUpRequest Cause.syntacticalPacketFilter [] [(ebi, Cause.syntacticalPacketFilter)]] := by
+  have hv : contextVerdict f = .deleteContext Cause.syntacticalPacketFilter := by
+    simp [contextVerdict, tftCause, hop, htft, hdel, hempty, hfl, hne, hcode, hconf, hul, hdup]
+  have he : i.epsDeletions = [(ebi, Cause.syntacticalPacketFilter)] := by
+    simp [heps, epsDeletions, hv]
+  have hc : combinedCause [Cause.syntacticalPacketFilter] =
+      some Cause.syntacticalPacketFilter := by decide
+  simp [ueActive, hres, hqos, followUpCauses, he, h85, hc]
+
+/-! ## Errors in QoS flow descriptions, up to the messages sent -/
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Cases 15 and 16: after the COMPLETE, the UE sends a PDU SESSION MODIFICATION REQUEST with the
+cause #83 that deletes the QoS flow description. -/
+@[req "REQ-24501-6.3.2.4-022"]
+theorem flow_a15_a16_deletion (defQfi : Option Nat) (other : Bool) (d : QosFlowDescription)
+    (e : QErr) (he : e = .a15 ∨ e = .a16) (i : UeIn) (hres : resourceReject i = none)
+    (hqos : i.qos = verdictOf (flowReaction defQfi other d e).toList)
+    (heps : i.epsDeletions = []) (h85 : i.ebi85 = false) :
+    (ueActive i).outs = uePre i ++
+      [.complete i.portToDeliver, .followUpRequest 83 [.deleteFlow d.qfi.val 83] []] := by
+  have hq : i.qos = .accept [.deleteFlow d.qfi.val 83] := by
+    rcases he with rfl | rfl <;> exact hqos
+  have hc : combinedCause [83] = some 83 := by decide
+  simp [ueActive, hres, hq, followUpCauses, heps, h85, Reac.cause, Reac.releaseCause?, hc]
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Case 8 on the default QoS rule: the UE sends a PDU SESSION RELEASE REQUEST with the cause
+#84. -/
+@[req "REQ-24501-6.3.2.4-029"]
+theorem flow_b8_default_release (other : Bool) (d : QosFlowDescription) (i : UeIn)
+    (hres : resourceReject i = none)
+    (hqos : i.qos = verdictOf (flowReaction (some d.qfi.val) other d .b8).toList) :
+    (ueActive i).outs = uePre i ++ [.release 84] := by
+  have hq : i.qos = .release 84 := by
+    rw [hqos]
+    simp [flowReaction, verdictOf, Reac.isTerminal]
+  simp [ueActive, hres, hq]
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Case 8 on another rule, when another QoS rule or QoS flow description is valid: no rejection
+and no release, the command is processed further. -/
+@[req "REQ-24501-6.3.2.4-030"]
+theorem flow_b8_other_valid (c : QCtx) (defQfi : Option Nat) (rules : List QosRule)
+    (flows : List QosFlowDescription) (d : QosFlowDescription) (hd : defQfi ≠ some d.qfi.val)
+    (hv : (∃ o ∈ rules, ruleErrs c c.existingRules (c.existingFlows ++ flows) o = []) ∨
+      (∃ o ∈ flows, o ≠ d ∧ flowErrs c defQfi (c.existingFlows ++ flows) o = [])) :
+    verdictOf (flowReaction defQfi (otherValidItem c defQfi rules flows d) d .b8).toList =
+      .accept [.deleteFlowAndRules d.qfi.val 84] := by
+  have ho : otherValidItem c defQfi rules flows d = true := by
+    simp only [otherValidItem, Bool.or_eq_true, List.any_eq_true, List.mem_filter,
+      List.isEmpty_iff]
+    rcases hv with ⟨o, hm, he⟩ | ⟨o, hm, hne, he⟩
+    · exact Or.inr ⟨o, hm, he⟩
+    · exact Or.inl ⟨o, ⟨hm, by simpa using hne⟩, he⟩
+  simp [flowReaction, hd, ho, verdictOf, Reac.isTerminal, List.eraseDups_cons]
+
+open FiveGLean.TS24501.IE.Sm in
+/-- Then, after the completion, the UE deletes the flow description and its QoS rules and sends a
+PDU SESSION MODIFICATION REQUEST with the cause #84 to delete them. -/
+@[req "REQ-24501-6.3.2.4-031"]
+theorem flow_b8_deletion (defQfi : Option Nat) (d : QosFlowDescription)
+    (hd : defQfi ≠ some d.qfi.val) (s : StoredQos) (i : UeIn) (hres : resourceReject i = none)
+    (hqos : i.qos = verdictOf (flowReaction defQfi true d .b8).toList)
+    (heps : i.epsDeletions = []) (h85 : i.ebi85 = false) :
+    (ueActive i).outs = uePre i ++ [.complete i.portToDeliver,
+      .followUpRequest 84 [.deleteFlowAndRules d.qfi.val 84] []] ∧
+    (∀ x ∈ (deleteLocally s [.deleteFlowAndRules d.qfi.val 84]).flows, x.qfi.val ≠ d.qfi.val) ∧
+    (∀ x ∈ (deleteLocally s [.deleteFlowAndRules d.qfi.val 84]).rules,
+      x.qfi? ≠ some d.qfi.val) := by
+  have hq : i.qos = .accept [.deleteFlowAndRules d.qfi.val 84] := by
+    rw [hqos]
+    simp [flowReaction, hd, verdictOf, Reac.isTerminal, List.eraseDups_cons]
+  have hc : combinedCause [84] = some 84 := by decide
+  refine ⟨?_, ?_, ?_⟩
+  · simp [ueActive, hres, hq, followUpCauses, heps, h85, Reac.cause, Reac.releaseCause?, hc]
+  · intro x hx h
+    simp [deleteLocally, h] at hx
+  · intro x hx h
+    simp [deleteLocally, h] at hx
 
 end FiveGLean.TS24501.SM.NetMod

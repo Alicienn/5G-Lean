@@ -76,11 +76,17 @@ inductive NausfResponse where
   | error
   deriving DecidableEq, Repr
 
-/-- The AUSF builds the EAP-Request/AKA'-Challenge from AV' and sends it to the SEAF in the
-response. `challenge` is the packet format of RFC 5448. -/
+/-- What the EAP-Request/AKA'-Challenge takes from AV': the RAND and the AUTN. -/
+structure AkaPrimeChallenge where
+  rand : Octets
+  autn : Octets
+  deriving DecidableEq, Repr
+
+/-- The AUSF builds the EAP-Request/AKA'-Challenge with the RAND and AUTN of AV' and sends it
+to the SEAF in the response. `encode` is the packet format of RFC 5448. -/
 @[req "REQ-33501-6.1.3.1-005"]
-def ausfEapStart (challenge : AvPrime → Octets) (av : AvPrime) : NausfResponse :=
-  .eapChallenge (challenge av)
+def ausfEapStart (encode : AkaPrimeChallenge → Octets) (av : AvPrime) : NausfResponse :=
+  .eapChallenge (encode ⟨av.rand, av.autn⟩)
 
 /-- What the SEAF sends to the UE on a response of the AUSF: the EAP packet, unchanged, in a
 NAS message with ngKSI and ABBA. -/
@@ -143,35 +149,38 @@ inductive EapOutcome where
   deriving DecidableEq, Repr
 
 /-- The AUSF compares XRES with RES; on success it derives K_SEAF from K_AUSF and
-includes the SUPI when the request had carried a SUCI. -/
+includes the SUPI when the identity received at initiation was a SUCI. -/
 @[req "REQ-33501-6.1.3.1-019" "REQ-33501-6.1.3.1-024" "REQ-33501-6.2.2.1-005" "REQ-33501-6.2.2.1-010"]
-def ausfEapVerify (k : EapKeys) (av : AvPrime) (snn supi : Octets) (fromSuci : Bool)
+def ausfEapVerify (k : EapKeys) (av : AvPrime) (snn supi : Octets) (received : SubscriberId)
     (res : Octets) : EapOutcome :=
   if res == av.xres then
-    .success (kseaf (k.kausf av.ck' av.ik') snn) (if fromSuci then some supi else none)
+    .success (kseaf (k.kausf av.ck' av.ik') snn)
+      (match received with
+        | .suci _ => some supi
+        | .supi _ => none)
   else .error
 
-theorem eap_success_iff (k : EapKeys) (av : AvPrime) (snn supi : Octets) (b : Bool)
+theorem eap_success_iff (k : EapKeys) (av : AvPrime) (snn supi : Octets) (b : SubscriberId)
     (res : Octets) : (∃ a s, ausfEapVerify k av snn supi b res = .success a s) ↔ res = av.xres := by
   unfold ausfEapVerify
   split <;> rename_i h <;> simp_all
 
 /-- The answer of the AUSF to the EAP-Response/AKA'-Challenge: an EAP Success packet with the
 keys, or an error. -/
-def ausfEapRespond (k : EapKeys) (av : AvPrime) (snn supi : Octets) (fromSuci : Bool)
+def ausfEapRespond (k : EapKeys) (av : AvPrime) (snn supi : Octets) (received : SubscriberId)
     (successPacket res : Octets) : NausfResponse :=
-  match ausfEapVerify k av snn supi fromSuci res with
+  match ausfEapVerify k av snn supi received res with
   | .success kseaf su => .eapSuccess successPacket kseaf su
   | .error => .error
 
 /-- After a verified response the AUSF sends an EAP Success inside the Authenticate Response
 and the SEAF forwards it unchanged to the UE. -/
 @[req "REQ-33501-6.1.3.1-023"]
-theorem eap_success_reaches_ue (k : EapKeys) (av : AvPrime) (snn supi : Octets) (b : Bool)
+theorem eap_success_reaches_ue (k : EapKeys) (av : AvPrime) (snn supi c : Octets)
     (p : Octets) (s : SeafEapSession) :
-    ausfEapRespond k av snn supi b p av.xres =
-        .eapSuccess p (kseaf (k.kausf av.ck' av.ik') snn) (if b then some supi else none) ∧
-      seafOnNausfResponse s (ausfEapRespond k av snn supi b p av.xres) =
+    ausfEapRespond k av snn supi (.suci c) p av.xres =
+        .eapSuccess p (kseaf (k.kausf av.ck' av.ik') snn) (some supi) ∧
+      seafOnNausfResponse s (ausfEapRespond k av snn supi (.suci c) p av.xres) =
         some { ngKsi := s.ngKsi, abba := s.abba, eap := p } := by
   simp [ausfEapRespond, ausfEapVerify, seafOnNausfResponse, seafForward]
 
@@ -185,10 +194,10 @@ def seafEapHandOver (s : SeafEapSession) (knownSupi : Option Octets) :
 /-- The key in the response that carries the EAP Success is the anchor key: it is the K_SEAF
 from which the SEAF derives K_AMF. -/
 @[req "REQ-33501-6.1.3.1-028"]
-theorem received_key_is_anchor (k : EapKeys) (av : AvPrime) (snn supi p : Octets)
+theorem received_key_is_anchor (k : EapKeys) (av : AvPrime) (snn supi c p : Octets)
     (s : SeafEapSession) :
-    ∃ key, ausfEapRespond k av snn supi true p av.xres = .eapSuccess p key (some supi) ∧
-      seafEapHandOver s none (ausfEapVerify k av snn supi true av.xres) =
+    ∃ key, ausfEapRespond k av snn supi (.suci c) p av.xres = .eapSuccess p key (some supi) ∧
+      seafEapHandOver s none (ausfEapVerify k av snn supi (.suci c) av.xres) =
         some { ngKsi := s.ngKsi, kamf := ueKamf key supi s.abba, supi } :=
   ⟨kseaf (k.kausf av.ck' av.ik') snn, by simp [ausfEapRespond, ausfEapVerify], by
     simp [ausfEapVerify, seafEapHandOver, seafHandOver, ueKamf]⟩
@@ -199,7 +208,7 @@ theorem honest_eap_run (k : EapKeys) (usim : Usim) (rand autn res ck ik snn supi
     (hb : separationBit autn = true) :
     ∃ av r kA, udmAvPrime rand autn res ck ik snn = some av ∧
       uePeer k usim rand autn snn = .ok (r, kA) ∧
-      seafEapHandOver sess none (ausfEapVerify k av snn supi true r) =
+      seafEapHandOver sess none (ausfEapVerify k av snn supi (.suci []) r) =
         some { ngKsi := sess.ngKsi, kamf := ueKamf (kseaf kA snn) supi sess.abba, supi } := by
   obtain ⟨c, i, e⟩ : ∃ c i, ckIkPrime ck ik snn (sqnXorAk autn) = (c, i) := ⟨_, _, rfl⟩
   refine ⟨{ rand, autn, xres := res, ck' := c, ik' := i }, res, k.kausf c i, ?_, ?_, ?_⟩
@@ -226,7 +235,7 @@ def runAuthentication (m : AuthMethod) (k : EapKeys) (usim : Usim)
     (udmAvPrime rand autn res ck ik snn).bind fun av =>
       match uePeer k usim rand autn snn with
       | .ok (r, kA) =>
-        (seafEapHandOver sess none (ausfEapVerify k av snn supi true r)).map
+        (seafEapHandOver sess none (ausfEapVerify k av snn supi (.suci []) r)).map
           fun c => (ueKamf (kseaf kA snn) supi sess.abba, c)
       | .error _ => none
 

@@ -35,14 +35,16 @@ def DualContexts.use {α : Type} (c : DualContexts α) : SystemKind → Option �
   | .eps => c.eps
   | .fiveGs => c.fiveGs
 
-/-- A registration after mobility from EPS is a procedure of the UE: the UDM triggers a
-primary authentication according to its local policy (clause 6.1.5). -/
-def udmChecksAfterEps (p : UdmAuthPolicy) : Bool := udmTriggersAuthentication p .ueProcedure
-
+/-- Upon a registration during mobility from EPS to 5GS, the SUPI for which the UDM triggers
+the procedure of clause 6.1.5: that of the UE when the local authentication policy of the
+operator says so, else none. The outer `none` is another registration, which this rule does not
+cover. -/
 @[req "REQ-33501-8.1-004"]
-theorem udm_check_follows_policy (p : UdmAuthPolicy) :
-    udmChecksAfterEps p = p.onUeProcedure :=
-  rfl
+def udmOnRegistration (policy : UdmAuthPolicy) (mobilityFromEps : Bool) (supi : Octets) :
+    Option (Option Octets) :=
+  if mobilityFromEps then
+    some (if udmTriggersAuthentication policy .ueProcedure then some supi else none)
+  else none
 
 /-- Without N26, the UE uses the context of the target system when it has one. -/
 @[req "REQ-33501-8.7-001" "REQ-33501-8.7-002"]

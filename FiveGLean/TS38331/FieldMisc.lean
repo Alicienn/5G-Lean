@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.FieldPhy
+import FiveGLean.TS38331.SubsequentCpac
 
 /-!
 # TS 38.331 clause 6.3.2: the remaining field descriptions
@@ -126,7 +127,9 @@ def usedDlPrsResourceSymbolOffset (dlPrsResourceSymbolOffsetR17 : Nat)
 #guard usedPucchPathlossReferenceRsId 2 none = 2
 
 @[req "REQ-38331-6.3.2-301" "REQ-38331-6.3.2-302"]
-def spatialRelationId (base : Nat) (v1610 : Option Nat) : Nat := v1610.getD base
+def spatialRelationId (pucchSpatialRelationInfoId : Nat)
+    (pucchSpatialRelationInfoIdV1610 : Option Nat) : Nat :=
+  pucchSpatialRelationInfoIdV1610.getD pucchSpatialRelationInfoId
 
 /-- `powerControlOffset` of an NZP CSI-RS resource received in an
 `LTM-Candidate` is ignored. -/
@@ -211,17 +214,42 @@ def csiRequestAsRecommended (r : CsiRequest) : Bool :=
   r.sameFrequencyRange || r.reportedInActiveTime
 
 /-- With `delayOffsetCompensation` and the Type II CJT codebook the UE
-compensates from the latest linked report of quantity `cjtc-Dd`. -/
+compensates from the latest of the linked reports of quantity `cjtc-Dd`. -/
 @[req "REQ-38331-6.3.2-085"]
-def compensationSource {α : Type} (delayOffsetCompensation typeIICjt : Bool)
-    (linkedNewestFirst : List α) (isCjtcDd : α → Bool) : Option α :=
-  if delayOffsetCompensation && typeIICjt then linkedNewestFirst.find? isCjtcDd else none
+def compensationSource {α : Type} (delayOffsetCompensation typeIICjt : Bool) (reports : List α)
+    (linked isCjtcDd : α → Bool) (reportSlot : α → Nat) : Option α :=
+  if delayOffsetCompensation && typeIICjt then
+    (reports.filter fun r => linked r && isCjtcDd r).foldl
+      (fun latest r => if latest.all (reportSlot · < reportSlot r) then some r else latest) none
+  else none
 
-/-- The QCL information of a resource set: the indicated TCI state with
-`applyIndicatedTCI-State` or without `qcl-info`, else `qcl-info`. -/
-@[req "REQ-38331-6.3.2-087" "REQ-38331-6.3.2-089"]
-def qclFor {α : Type} (applyIndicated : Bool) (qclInfo : Option α) (indicated : α) : α :=
-  if applyIndicated then indicated else qclInfo.getD indicated
+/-- The QCL information of the two sets of resources for channel measurement. -/
+structure ChannelQcl (α : Type) where
+  resourcesForChannel : α
+  resourcesForChannel2 : α
+  deriving Repr, DecidableEq
+
+/-- Without `applyIndicatedTCI-State` and `applyIndicatedTCI-State2` the UE uses
+`qcl-info` for `ResourcesForChannel` and `qcl-info2` for
+`ResourcesForChannel2`. -/
+@[req "REQ-38331-6.3.2-087"]
+def channelQclWithoutIndicated {α : Type}
+    (applyIndicatedTciState applyIndicatedTciState2 : Bool) (qclInfo qclInfo2 : α) :
+    Option (ChannelQcl α) :=
+  if !applyIndicatedTciState && !applyIndicatedTciState2 then
+    some { resourcesForChannel := qclInfo, resourcesForChannel2 := qclInfo2 }
+  else none
+
+/-- For an aperiodic CSI-RS without `qcl-info`, and without
+`applyIndicatedTCI-State` or `applyIndicatedTCI-State2` configured, the UE uses
+the QCL information of the indicated TCI state. -/
+@[req "REQ-38331-6.3.2-089"]
+def aperiodicQclFromIndicated {α : Type}
+    (aperiodicCsiRs applyIndicatedTciState applyIndicatedTciState2 : Bool) (qclInfo : Option α)
+    (indicatedTciStateQcl : α) : Option α :=
+  if aperiodicCsiRs && qclInfo.isNone && !applyIndicatedTciState && !applyIndicatedTciState2 then
+    some indicatedTciStateQcl
+  else none
 
 /-- The CSI-IM resource set has as many resources as the NZP-CSI-RS set. -/
 @[req "REQ-38331-6.3.2-088"]
@@ -230,20 +258,22 @@ def csiImMatches (csiIm nzp : List Nat) : Bool := csiIm.length == nzp.length
 @[req "REQ-38331-6.3.2-091"]
 def csiRsBandwidth (configured bwp : Nat) : Nat := min configured bwp
 
-/-- CSI measurements are logged in every `everyNth` occasion of the logged CSI
-resources, which occur every `resourcePeriod` slots from slot `offset`:
-`loggingPeriodicity` is a multiple of the resource periodicity. -/
+/-- CSI measurements are logged in every `loggingPeriodicity`-th occasion of the
+logged CSI resources, which occur every `resourcePeriodicity` slots from slot
+`offset`: `loggingPeriodicity` is a multiple of the resource periodicity. -/
 @[req "REQ-38331-6.3.2-093"]
-def loggedCsi (everyNth resourcePeriod offset slot : Nat) : Bool :=
-  slot % resourcePeriod == offset && slot / resourcePeriod % everyNth == 0
+def loggedCsi (loggingPeriodicity resourcePeriodicity offset slot : Nat) : Bool :=
+  slot % resourcePeriodicity == offset && slot / resourcePeriodicity % loggingPeriodicity == 0
 
 #guard (List.range 30).filter (loggedCsi 2 5 1) = [1, 11, 21]
 
-/-- With group based beam reporting the network configures two resource sets,
-each of CSI SSB or NZP CSI-RS resources. -/
+/-- With group based beam reporting in the `CSI-ReportConfig` that uses the
+resource configuration for channel measurement, the network configures two
+resource sets, each of CSI SSB or NZP CSI-RS resources. -/
 @[req "REQ-38331-6.3.2-107"]
-def ssbSetsValid (groupBased : Bool) (ssbSets nzpSets : Nat) : Bool :=
-  !groupBased || ssbSets + nzpSets == 2
+def ssbSetsValid (groupBasedBeamReportingV1710 resourcesForChannelMeasurement : Bool)
+    (ssbSets nzpSets : Nat) : Bool :=
+  !(groupBasedBeamReportingV1710 && resourcesForChannelMeasurement) || ssbSets + nzpSets == 2
 
 /-- The same for NZP CSI-RS resource sets, for periodic and semi-persistent
 resources. -/
@@ -334,8 +364,18 @@ def rateMatched (resourceBlocks symbols : List Bool) : List (Nat × Nat) :=
 /-- A bit that is not set matches nothing. -/
 theorem nothing_without_bits (symbols : List Bool) : rateMatched [false] symbols = [] := rfl
 
-@[req "REQ-38331-6.3.2-277" "REQ-38331-6.3.2-314"]
-def harqBits (configured : Nat) (bits : List Bool) : List Bool := bits.take configured
+/-- The bits of `downlinkHARQ-FeedbackDisabled` that the UE reads: those of the
+configured HARQ process IDs. -/
+@[req "REQ-38331-6.3.2-277"]
+def usedDownlinkHarqFeedbackDisabled (configuredHarqProcesses : Nat)
+    (downlinkHarqFeedbackDisabled : List Bool) : List Bool :=
+  downlinkHarqFeedbackDisabled.take configuredHarqProcesses
+
+/-- The bits of `uplinkHARQ-mode` that the UE reads: those of the configured
+HARQ process IDs. -/
+@[req "REQ-38331-6.3.2-314"]
+def usedUplinkHarqMode (configuredHarqProcesses : Nat) (uplinkHarqMode : List Bool) : List Bool :=
+  uplinkHarqMode.take configuredHarqProcesses
 
 /-- The PDSCH time domain allocation that the UE applies for a DL assignment:
 the entry of the configured list that the assignment indicates. -/
@@ -375,20 +415,23 @@ def repeatedPrsSetWithinPeriodicity (repetitionFactor prsResourceSetDuration per
     Bool :=
   decide (1 < repetitionFactor → prsResourceSetDuration ≤ periodicity)
 
-/-- Whether a `measPRS-Offset` leaves the UE the time it needs to start the PRS
-measurements on the other carrier before the positioning occasion, whose start
-is mapped to subframe `occasionStart` of the serving cell. Offsets and subframes
-are modulo 40, and `startTime` is in subframes. -/
+/-- Whether a `measPRS-Offset` leaves the UE the additional time it needs to
+start the PRS measurements on the other carrier before the positioning occasion
+there, whose start is mapped to subframe `otherCarrierOccasionStart` of the
+serving cell. Offsets and subframes are modulo 40, and the time is in
+subframes. -/
 @[req "REQ-38331-6.3.2-165"]
-def measPrsOffsetValid (offset startTime occasionStart : Nat) : Bool :=
-  decide (startTime ≤ (occasionStart % 40 + 40 - offset % 40) % 40)
+def measPrsOffsetValid (measPrsOffset additionalStartTime otherCarrierOccasionStart : Nat) : Bool :=
+  decide (additionalStartTime ≤
+    (otherCarrierOccasionStart % 40 + 40 - measPrsOffset % 40) % 40)
 
 #guard measPrsOffsetValid 38 4 2
 #guard !measPrsOffsetValid 2 4 2
 
 @[req "REQ-38331-6.3.2-239"]
-def odSsbPeriodValid (value : Nat) (ssbPeriodicity : Option Nat) : Bool :=
-  ssbPeriodicity.all (value ≤ ·)
+def odSsbPeriodValid (absoluteFrequencySsbConfigured : Bool)
+    (odSsbPeriodicity ssbPeriodicityServingCell : Nat) : Bool :=
+  !absoluteFrequencySsbConfigured || odSsbPeriodicity ≤ ssbPeriodicityServingCell
 
 /-! ## Gap requirement indications -/
 
@@ -406,9 +449,11 @@ def NeedReport.noGapValue : NeedReport → String
 /-- For a serving cell of a band with `bwpOperationMeasWithoutInterrupt` each
 report has its own value that says that no gap is needed. -/
 @[req "REQ-38331-6.3.2-222" "REQ-38331-6.3.2-223" "REQ-38331-6.3.2-224"]
-def servingCellIndication (report : NeedReport) (measuresWithoutInterrupt : Bool)
-    (measured : String) : String :=
-  if measuresWithoutInterrupt then report.noGapValue else measured
+def servingCellIndication (report : NeedReport)
+    (servingCell bandSupportsBwpOperationMeasWithoutInterrupt : Bool) (measured : String) :
+    String :=
+  if servingCell && bandSupportsBwpOperationMeasWithoutInterrupt then report.noGapValue
+  else measured
 
 /-! ## Identity ranges -/
 
@@ -455,10 +500,12 @@ def ntnUeTime (ntnCell : Bool) (indicated delayToReferencePoint : Nat) : Option 
 /-! ## Changes that are not notified -/
 
 inductive SiField where
-  | referenceTime
+  | referenceTimeInfoInSib9
   | siRequestResources
-  | siRequestResourcesRepetition
-  | broadcastStatus
+  | siRequestResourcesRepetitionNum2
+  | siRequestResourcesRepetitionNum4
+  | siRequestResourcesRepetitionNum8
+  | siBroadcastStatus
   | other
   deriving Repr, DecidableEq
 
@@ -467,14 +514,15 @@ notification. -/
 @[req "REQ-38331-6.3.2-490" "REQ-38331-6.3.2-491" "REQ-38331-6.3.2-492"]
 def notified (f : SiField) : Bool := f == .other
 
-/-- A change of `referenceTimeInfo` does not modify `valueTag`. -/
-def modifiesValueTag (f : SiField) : Bool := f != .referenceTime
+/-- A change of `referenceTimeInfo` in SIB9 does not modify `valueTag`. -/
+def modifiesValueTag (f : SiField) : Bool := f != .referenceTimeInfoInSib9
 
-/-- A change of `referenceTimeInfo` leads neither to a change notification nor
-to a new `valueTag`. -/
+/-- A change of `referenceTimeInfo` received in SIB9 leads neither to a change
+notification nor to a new `valueTag`. -/
 @[req "REQ-38331-6.3.2-381"]
 theorem reference_time_excluded :
-    notified .referenceTime = false ∧ modifiesValueTag .referenceTime = false := by decide
+    notified .referenceTimeInfoInSib9 = false ∧
+      modifiesValueTag .referenceTimeInfoInSib9 = false := by decide
 
 /-! ## Activation and release -/
 
@@ -498,11 +546,13 @@ def receiveSlotBased {α β : Type} (_s : RepetitionScheme α β) (v : β) : Rep
   { fdmTdm := none, slotBased := some v }
 
 /-- After a reconfiguration with `failureDetectionSetN`, the reference signals
-of a set are all activated if the set has at most `maxPerSet` of them, else all
-deactivated. -/
+of a set are all activated if the set has at most
+`maxBFD-RS-resourcesPerSetPerBWP` of them, else all deactivated. -/
 @[req "REQ-38331-6.3.2-372"]
-def activatedFailureRs (sets : List (List Nat)) (maxPerSet : Nat) : List Nat :=
-  sets.flatMap fun set => if set.length ≤ maxPerSet then set else []
+def activatedFailureRs (reconfiguredDetectionSets : List (List Nat))
+    (maxBfdRsPerSetPerBwp : Nat) : List Nat :=
+  reconfiguredDetectionSets.flatMap fun set =>
+    if set.length ≤ maxBfdRsPerSetPerBwp then set else []
 
 inductive RlmPurpose where
   | beamFailure
@@ -510,13 +560,20 @@ inductive RlmPurpose where
   | both
   deriving Repr, DecidableEq
 
-/-- Whether a reference signal is monitored for cell radio link failure and for
-beam failure. -/
+/-- The reference signal that the UE monitors for cell radio link failure and
+for beam failure. -/
+structure RsMonitoring (α : Type) where
+  cellRadioLinkFailure : Option α := none
+  beamFailure : Option α := none
+  deriving Repr, DecidableEq
+
+/-- What the UE uses a detection resource for, by its `purpose`. -/
 @[req "REQ-38331-6.3.2-373" "REQ-38331-6.3.2-374"]
-def monitoredFor : RlmPurpose → Bool × Bool
-  | .beamFailure => (false, true)
-  | .rlf => (true, false)
-  | .both => (true, true)
+def monitoredFor {α : Type} (detectionResource : α) : RlmPurpose → RsMonitoring α
+  | .beamFailure => { beamFailure := some detectionResource }
+  | .rlf => { cellRadioLinkFailure := some detectionResource }
+  | .both => { cellRadioLinkFailure := some detectionResource,
+               beamFailure := some detectionResource }
 
 /-- `maxTAC` -/
 def maxTAC : Nat := 12
@@ -524,8 +581,8 @@ def maxTAC : Nat := 12
 /-- The different tracking area codes over the `PLMN-IdentityInfo`s do not
 exceed `maxTAC`. -/
 @[req "REQ-38331-6.3.2-288"]
-def tacCountValid (tacs : List (List Nat)) : Bool :=
-  decide (tacs.flatten.eraseDups.length ≤ maxTAC)
+def tacCountValid (tacsPerPlmnIdentityInfo : List (List Nat)) : Bool :=
+  decide (tacsPerPlmnIdentityInfo.flatten.eraseDups.length ≤ maxTAC)
 
 /-- An absent additional PRB offset is zero. -/
 @[req "REQ-38331-6.3.2-298"]
@@ -542,24 +599,41 @@ def mayAssumeSimilarBeams (associated1 associated2 : Nat) : Bool := associated1 
 executed, a `securityCellSetId` other than the serving one updates the security
 key. -/
 @[req "REQ-38331-6.3.2-061"]
-def needsSecurityUpdate (containsSubsequentCondReconfig : Bool)
+def needsSecurityUpdate (executed containsSubsequentCondReconfig : Bool)
     (securityCellSetId servingSecurityCellSetId : Option Nat) : Bool :=
-  containsSubsequentCondReconfig && securityCellSetId.isSome
+  executed && containsSubsequentCondReconfig && securityCellSetId.isSome
     && servingSecurityCellSetId != securityCellSetId
 
 /-- With `attemptCondReconfig`, the first cell selection after a failure
 executes the conditional reconfiguration when it selects a candidate. -/
 @[req "REQ-38331-6.3.2-062"]
-def executesAfterFailure (attemptCondReconfig selectedIsCandidate firstSelection : Bool) :
+def executesAfterFailure
+    (attemptCondReconfig selectedCellIsTargetCandidate firstCellSelectionAfterFailure : Bool) :
     Bool :=
-  attemptCondReconfig && selectedIsCandidate && firstSelection
+  attemptCondReconfig && selectedCellIsTargetCandidate && firstCellSelectionAfterFailure
 
-/-- The `sk-Counter` selected from the list, and the values left. -/
+/-- For inter-SN subsequent CPAC, the `sk-Counter` that the procedure selects
+is one of the list configured for the security cell set, and the key is derived
+with it. -/
 @[req "REQ-38331-6.3.2-063"]
-def selectSkCounter (counters : List Nat) : Option (Nat × List Nat) :=
-  match counters with
-  | [] => none
-  | c :: rest => some (c, rest)
+theorem sk_counter_from_configured_list (set v : Nat) (s : SubsequentCpac.SkState)
+    (h : SubsequentCpac.Action.selectSkCounter v ∈ (SubsequentCpac.skStep (some set) s).2) :
+    (∃ c ∈ s.lists, c.1 = set ∧ v ∈ c.2) ∧
+      SubsequentCpac.Action.keyUpdate ∈ (SubsequentCpac.skStep (some set) s).2 := by
+  simp only [SubsequentCpac.skStep] at h ⊢
+  split at h
+  · simp at h
+  · next hne =>
+    split at h
+    · next w hw =>
+      simp only [SubsequentCpac.useSkCounter, List.mem_cons, List.not_mem_nil,
+        SubsequentCpac.Action.selectSkCounter.injEq, reduceCtorEq, or_false] at h
+      subst h
+      obtain ⟨c, hc, hv⟩ := Option.bind_eq_some_iff.mp hw
+      refine ⟨⟨c, List.mem_of_find?_eq_some hc, ?_, List.mem_of_head? hv⟩, ?_⟩
+      · simpa using List.find?_some hc
+      · simp [hne, SubsequentCpac.useSkCounter]
+    · simp at h
 
 inductive OffsetTemp where
   | finite (db : Nat)

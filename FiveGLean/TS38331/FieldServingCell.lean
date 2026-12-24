@@ -44,7 +44,6 @@ def nonOverlapping : List CrsPattern → Bool
 
 /-- The patterns of an accepted list are non-overlapping in frequency: no
 resource block lies in two of them. -/
-@[req "REQ-38331-6.3.2-440" "REQ-38331-6.3.2-444" "REQ-38331-6.3.2-446"]
 theorem no_shared_frequency (ps : List CrsPattern) (h : nonOverlapping ps = true) :
     ps.Pairwise fun a b =>
       ∀ f, ¬((a.first ≤ f ∧ f < a.last) ∧ b.first ≤ f ∧ f < b.last) := by
@@ -60,7 +59,6 @@ theorem no_shared_frequency (ps : List CrsPattern) (h : nonOverlapping ps = true
     simp [this] at hpq
 
 /-- The k-th pattern of the second list lies on the k-th of the first. -/
-@[req "REQ-38331-6.3.2-442" "REQ-38331-6.3.2-447" "REQ-38331-6.3.2-448"]
 def pairwiseCovering : List CrsPattern → List CrsPattern → Bool
   | [], _ => true
   | _ :: _, [] => false
@@ -161,9 +159,10 @@ by cell in the order of the list, by increasing BWP identity within a cell. -/
 def tdraSlots (cells : List (Nat × List Nat)) : List (Nat × Nat) :=
   cells.flatMap fun (cell, bwps) => (bwps.mergeSort (· ≤ ·)).map (cell, ·)
 
-/-- A row of a joint TDRA table has as many indices as there are bandwidth parts
-that the DCI can schedule over all listed cells. -/
-def tdraTableValid (rows : List (List Nat)) (cells : List (Nat × List Nat)) : Bool :=
+/-- Each row of a joint TDRA table has as many indices as there are bandwidth
+parts that the DCI can schedule over all listed cells. A recommendation: a row
+of another length is still read. -/
+def tdraRowsHaveRecommendedLength (rows : List (List Nat)) (cells : List (Nat × List Nat)) : Bool :=
   rows.all (·.length == (tdraSlots cells).length)
 
 /-- The index of a row for a bandwidth part of a cell. -/
@@ -188,18 +187,26 @@ def tdraTableOf (downlink r19 : Bool) : TdraTableDci :=
   | true, false => .dci11
   | true, true => .dci13
 
-/-- The TDRA of a bandwidth part of a cell that a row of the joint table gives:
-the table it is in and the index there. `none` if the row does not have one
-index per schedulable bandwidth part. -/
+/-- What a row of the joint TDRA table gives for a bandwidth part of a cell. -/
+structure TdraRowReading where
+  /-- The table the index is in and the index there; `none` if the row has no
+  index at the position of that bandwidth part. -/
+  entry : Option (TdraTableDci × Nat)
+  /-- The recommendation: the row has one index per schedulable bandwidth part.
+  A row without it is still read. -/
+  asRecommended : Bool
+  deriving Repr, DecidableEq
+
+/-- The reading of a row of the joint TDRA field table of DCI format 0_3 or 1_3
+(`downlink`) for bandwidth part `bwp` of cell `cell`. -/
 @[req "REQ-38331-6.3.2-468" "REQ-38331-6.3.2-469"]
 def tdraEntry (downlink r19 : Bool) (cells : List (Nat × List Nat)) (row : List Nat)
-    (cell bwp : Nat) : Option (TdraTableDci × Nat) :=
-  if tdraTableValid [row] cells then
-    (tdraIndexFor cells row cell bwp).map (tdraTableOf downlink r19, ·)
-  else none
+    (cell bwp : Nat) : TdraRowReading :=
+  ⟨(tdraIndexFor cells row cell bwp).map (tdraTableOf downlink r19, ·),
+    tdraRowsHaveRecommendedLength [row] cells⟩
 
-#guard tdraEntry true false [(2, [1, 0]), (1, [3])] [4, 5, 6] 2 1 = some (.dci11, 5)
-#guard tdraEntry false true [(2, [1, 0]), (1, [3])] [4, 5] 2 1 = none
+#guard tdraEntry true false [(2, [1, 0]), (1, [3])] [4, 5, 6] 2 1 = ⟨some (.dci11, 5), true⟩
+#guard tdraEntry false true [(2, [1, 0]), (1, [3])] [4, 5] 2 1 = ⟨some (.dci03, 5), false⟩
 
 /-- Every row of a valid table has one entry per indexed cell. -/
 theorem row_length (t : JointTable) (h : t.Valid = true) :
@@ -272,9 +279,20 @@ def dormantCheck (c : ServingCellDedicated) : DormantCheck :=
   | some b => ⟨b != c.defaultDownlinkBwp, c.withinActiveTime || c.outsideActiveTime⟩
   | none => ⟨true, true⟩
 
-def crsValid (c : ServingCellDedicated) : Bool :=
+/-- The patterns of `lte-CRS-PatternList1`, of `lte-CRS-PatternList3` and of
+`lte-CRS-PatternList4` do not overlap in frequency, each list on its own. -/
+@[req "REQ-38331-6.3.2-440" "REQ-38331-6.3.2-444" "REQ-38331-6.3.2-446"]
+def lteCrsPatternListsNonOverlapping (c : ServingCellDedicated) : Bool :=
   nonOverlapping c.lteCrs1 && nonOverlapping c.lteCrs3 && nonOverlapping c.lteCrs4
-    && pairwiseCovering c.lteCrs2 c.lteCrs1 && pairwiseCovering c.lteCrs4 c.lteCrs3
+
+/-- The k-th pattern of `lte-CRS-PatternList2` lies fully on the k-th of
+`lte-CRS-PatternList1`, and likewise list 4 on list 3. -/
+@[req "REQ-38331-6.3.2-442" "REQ-38331-6.3.2-447" "REQ-38331-6.3.2-448"]
+def lteCrsPatternListsFullyOverlapping (c : ServingCellDedicated) : Bool :=
+  pairwiseCovering c.lteCrs2 c.lteCrs1 && pairwiseCovering c.lteCrs4 c.lteCrs3
+
+def crsValid (c : ServingCellDedicated) : Bool :=
+  lteCrsPatternListsNonOverlapping c && lteCrsPatternListsFullyOverlapping c
 
 /-- Everything the network must respect. -/
 def ServingCellDedicated.Valid (common : CommonInfo) (c : ServingCellDedicated) : Bool :=

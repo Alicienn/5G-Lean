@@ -100,16 +100,23 @@ def meAccept (r : UsimReturn) : Octets × Octets × Octets := (r.res, r.ck, r.ik
 theorem gprsKc_ignored (r : UsimReturn) (k : Option Octets) :
     meAccept { r with gprsKc := k } = meAccept r := rfl
 
+/-- What the SEAF sends to the AUSF about a challenge: the confirmation with RES*, or the
+indication that the authentication failed. -/
+inductive SeafToAusf where
+  | confirmation (request : NausfConfirmRequest)
+  | failureIndication
+  deriving DecidableEq, Repr
+
 /-- If the RES* never arrives, the SEAF considers the authentication failed and
 tells the AUSF. -/
 structure SeafWait where
-  reportFailureToAusf : Bool
+  toAusf : SeafToAusf
   action : FailureAction
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-6.1.3.2.0-024"]
 def seafOnNoResponse (id : InitialIdentity) : SeafWait :=
-  { reportFailureToAusf := true, action := onSeafFailure id }
+  { toAusf := .failureIndication, action := onSeafFailure id }
 
 /-- What the AMF/SEAF can do after an Authentication Failure of the UE: nothing more, or
 initiate a new authentication with a new Authentication Request. -/
@@ -130,17 +137,22 @@ def ausfReport (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod) (sn
     ResultConfirmation :=
   { supi, success, timestamp := now, method := m, servingNetworkName := snn }
 
-/-- Whether the authentication succeeded or failed, the report reaches the UDM,
-which records it. -/
+/-- The report that the AUSF sends to the UDM upon the outcome of an authentication. -/
+def ausfOnOutcome (supi : Octets) (c : Confirmation) (now : Nat) (m : AuthMethod)
+    (snn : String) : ResultConfirmation :=
+  ausfReport supi (match c with | .success _ _ => true | .failure => false) now m snn
+
+/-- Whether the authentication succeeded or failed, the AUSF informs the UDM, which records
+the outcome. -/
 @[req "REQ-33501-5.8.2-009"]
-theorem udm_learns_every_outcome (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod)
+theorem udm_informed_of_outcome (supi : Octets) (c : Confirmation) (now : Nat) (m : AuthMethod)
     (snn : String) (clearOld : Bool) (ausf : Nat) (s : UdmAuthStatus) :
-    (udmConfirm clearOld ausf (ausfReport supi success now m snn) s).status.last =
-      some (ausfReport supi success now m snn) := by
-  cases success <;> simp [udmConfirm, ausfReport]
+    (udmConfirm clearOld ausf (ausfOnOutcome supi c now m snn) s).status.last =
+        some (ausfOnOutcome supi c now m snn) ∧
+      ((ausfOnOutcome supi c now m snn).success = true ↔ ∃ kseaf x, c = .success kseaf x) := by
+  cases c <;> simp [ausfOnOutcome, ausfReport, udmConfirm]
 
 /-- The anchor key of a successful run is the K_SEAF the SEAF received. -/
-@[req "REQ-33501-6.1.3.2.0-034"]
 def anchorKey : Confirmation → Option Octets
   | .success k _ => some k
   | .failure => none
@@ -319,5 +331,19 @@ def latestKausf (produced : List (Access × Octets)) : Option Octets :=
 theorem latestKausf_any_access (l : List (Access × Octets)) (a : Access) (k : Octets) :
     latestKausf (l ++ [(a, k)]) = some k := by
   simp [latestKausf]
+
+/-- The AUSF stores the challenge with the identity it received at initiation, which also
+records whether that identity was a SUCI. -/
+def ausfChallengeFor (he : HeAv) (snn supi : Octets) : SubscriberId → SeAv × AusfPending
+  | .suci c => ausfChallenge he snn supi true c
+  | .supi s => ausfChallenge he snn supi false s
+
+/-- A successful authentication that started with a SUCI returns the SUPI to the SEAF. -/
+@[req "REQ-33501-6.1.3.2.0-033"]
+theorem supi_included_for_received_suci (b : Bool) (he : HeAv)
+    (snn supi concealed res k : Octets) (s : Option Octets)
+    (h : ausfConfirm b (ausfChallengeFor he snn supi (.suci concealed)).2 res = .success k s) :
+    s = some supi :=
+  supi_returned_for_suci b _ res k s rfl h
 
 end FiveGLean.TS33501

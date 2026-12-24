@@ -39,21 +39,29 @@ def superseding {α : Type} (r16 : α) (later : Option α) : α := later.getD r1
 
 theorem later_wins {α : Type} (a b : α) : superseding a (some b) = b := rfl
 
-/-- The minimum and maximum MCS of the 64QAM table that the UE takes from
-`SL-CBR-PriorityTxConfigList`. -/
-@[req "REQ-38331-6.3.5-003"]
-def cbrPriorityMcsRange64Qam (cbrPriorityTxConfigListR16 : Nat × Nat)
-    (cbrPriorityTxConfigListV1650 : Option (Nat × Nat)) : Nat × Nat :=
-  superseding cbrPriorityTxConfigListR16 cbrPriorityTxConfigListV1650
+/-- The minimum and maximum MCS value of an MCS table. -/
+structure McsRange where
+  minimumMcs : Nat
+  maximumMcs : Nat
+  deriving Repr, DecidableEq
 
-/-- The minimum and maximum MCS of the associated MCS table that the UE takes
-from `sl-ParametersAboveThres` and from `sl-ParametersBelowThres`. -/
+/-- The MCS range of the 64QAM table that the UE takes from
+`SL-CBR-PriorityTxConfigList`: the `-r16` one is ignored when `-v1650` has
+one. -/
+@[req "REQ-38331-6.3.5-003"]
+def cbrPriorityMcsRange64Qam (mcsRange64QamCbrPriorityTxConfigListR16 : McsRange)
+    (mcsRange64QamCbrPriorityTxConfigListV1650 : Option McsRange) : McsRange :=
+  superseding mcsRange64QamCbrPriorityTxConfigListR16 mcsRange64QamCbrPriorityTxConfigListV1650
+
+/-- The MCS ranges of the associated MCS table that the UE takes from
+`sl-ParametersAboveThres` and from `sl-ParametersBelowThres`. -/
 @[req "REQ-38331-6.3.5-013"]
-def mcsRangesByCbrThreshold (parametersAboveThresR16 parametersBelowThresR16 : Nat × Nat)
-    (parametersAboveThresV1650 parametersBelowThresV1650 : Option (Nat × Nat)) :
-    (Nat × Nat) × (Nat × Nat) :=
-  (superseding parametersAboveThresR16 parametersAboveThresV1650,
-    superseding parametersBelowThresR16 parametersBelowThresV1650)
+def mcsRangesByCbrThreshold
+    (mcsRangeParametersAboveThresR16 mcsRangeParametersBelowThresR16 : McsRange)
+    (mcsRangeParametersAboveThresV1650 mcsRangeParametersBelowThresV1650 : Option McsRange) :
+    McsRange × McsRange :=
+  (superseding mcsRangeParametersAboveThresR16 mcsRangeParametersAboveThresV1650,
+    superseding mcsRangeParametersBelowThresR16 mcsRangeParametersBelowThresV1650)
 
 /-- The `sl-RLC-BearerConfigIndex` that the UE takes. -/
 @[req "REQ-38331-6.3.5-028"]
@@ -252,14 +260,16 @@ def rohcProfiles (configured : Option (List Nat)) : Direction → List Nat
   | .downlink => configured.getD []
   | .uplink => []
 
-/-- Without PTM DRX the UE monitors every slot of the MTCH search space. -/
+/-- Without PTM DRX (no `mtch-SchedulingInfo` for the G-RNTI) the UE monitors
+every slot of the MTCH search space for that G-RNTI. -/
 @[req "REQ-38331-6.3.6-008" "REQ-38331-6.3.6-011"]
-def monitorsMtch (drxActive : Option (Nat → Bool)) (inSearchSpace : Nat → Bool)
-    (slot : Nat) : Bool :=
-  inSearchSpace slot && drxActive.all (· slot)
+def monitorsMtch (mtchSchedulingInfo : Nat → Option (Nat → Bool)) (mtchSearchSpace : Nat → Bool)
+    (gRnti slot : Nat) : Bool :=
+  mtchSearchSpace slot && (mtchSchedulingInfo gRnti).all (· slot)
 
-theorem no_drx_every_occasion (s : Nat → Bool) (n : Nat) : monitorsMtch none s n = s n := by
-  simp [monitorsMtch]
+theorem no_drx_every_occasion (i : Nat → Option (Nat → Bool)) (s : Nat → Bool) (g n : Nat)
+    (h : i g = none) : monitorsMtch i s g n = s n := by
+  simp [monitorsMtch, h]
 
 /-- The LTE CRS pattern of `PDSCH-ConfigBroadcast` (`lte-CRS-ToMatchAround`) is
 not available for the PDSCH, whatever the `coresetPoolIndex`

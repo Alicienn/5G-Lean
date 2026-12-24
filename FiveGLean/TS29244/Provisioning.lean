@@ -20,15 +20,6 @@ inductive PdiParam where
   | qfi | ethernetFilter | ethernetPduSessionInfo | dnsQueryFilter
   deriving DecidableEq, Repr
 
-/-- Parameters a Traffic Endpoint may carry. -/
-@[req "REQ-29244-5.2.1A.1-009"]
-def PdiParam.inTrafficEndpoint : PdiParam → Bool
-  | .localFTeid => true
-  | .networkInstance => true
-  | .ueIp => true
-  | .ethernetPduSessionInfo => true
-  | _ => false
-
 /-- A PDI: source interface, its own parameters and referenced Traffic Endpoints. -/
 structure Pdi where
   sourceInterface : Nat
@@ -39,14 +30,13 @@ structure Pdi where
 /-- Traffic Endpoints of a session, by identifier. -/
 abbrev Endpoints := List (Nat × List PdiParam)
 
-/-- Traffic Endpoint identifiers are unique within a session and carry only
-endpoint parameters. -/
+/-- Traffic Endpoint identifiers are unique within a session. -/
 @[req "REQ-29244-5.2.1A.2-002"]
 def Endpoints.valid (e : Endpoints) : Bool :=
-  decide (e.map (·.1)).Nodup && e.all fun p => p.2.all PdiParam.inTrafficEndpoint
+  decide (e.map (·.1)).Nodup
 
 /-- Parameters a PDI matches: its own plus those of the referenced endpoints. -/
-@[req "REQ-29244-5.2.1A.1-006" "REQ-29244-5.2.1A.2-006"]
+@[req "REQ-29244-5.2.1A.1-006"]
 def Pdi.effective (e : Endpoints) (p : Pdi) : List PdiParam :=
   p.params ++ (e.filter fun x => p.endpoints.contains x.1).flatMap (·.2)
 
@@ -77,6 +67,17 @@ theorem Endpoints.update_ids (e : Endpoints) (id : Nat) (params : List PdiParam)
     split
     · next h => simp at h; simp [h]
     · rfl
+
+/-- Once a Traffic Endpoint is updated, every PDR that refers to it matches the updated
+parameters. -/
+@[req "REQ-29244-5.2.1A.2-006"]
+theorem Endpoints.update_reaches (e : Endpoints) (id : Nat) (params : List PdiParam) (p : Pdi)
+    (hid : id ∈ e.map (·.1)) (hp : id ∈ p.endpoints) (q : PdiParam) (hq : q ∈ params) :
+    q ∈ p.effective (e.update id params) := by
+  obtain ⟨x, hx, hxid⟩ := List.mem_map.mp hid
+  refine List.mem_append_right _ (List.mem_flatMap.mpr ⟨(id, params), ?_, hq⟩)
+  refine List.mem_filter.mpr ⟨?_, by simpa using hp⟩
+  exact List.mem_map.mpr ⟨x, hx, by simp [hxid]⟩
 
 /-- F-TEID allocation for an endpoint: the UP function stores it, the CP function
 records what it is told and only then reuses the endpoint identifier. -/
@@ -122,7 +123,8 @@ def provisionFlow (fromPcf : Flow) : Flow := fromPcf
 /-- A provisioned flow description is written from the network side towards
 the UE or the PDN. -/
 @[req "REQ-29244-5.2.1A.2A-003" "REQ-29244-5.2.1A.2A-004"]
-def networkFlow (network terminal : Nat × Nat) : Flow := { src := network, dst := terminal }
+def networkFlow (network ue pdn : Nat × Nat) (toUe : Bool) : Flow :=
+  { src := network, dst := if toUe then ue else pdn }
 
 /-- Filter the UP function applies: swapped for uplink (Access), as is otherwise. -/
 @[req "REQ-29244-5.2.1A.2A-005" "REQ-29244-5.2.1A.2A-006" "REQ-29244-5.2.1A.2A-007"
@@ -144,14 +146,49 @@ def SdfStore.define (s : SdfStore) (id : Nat) (f : Flow) : Option SdfStore :=
   if (s.map (·.1)).contains id then none else some ((id, f) :: s)
 
 /-- A later PDR names the filter by identifier only. -/
-@[req "REQ-29244-5.2.1A.3-003"]
 def SdfStore.lookup (s : SdfStore) (id : Nat) : Option Flow :=
   (s.find? (·.1 == id)).map (·.2)
 
 /-- A modification reaches every PDR that uses the filter identifier. -/
-@[req "REQ-29244-5.2.1A.3-004"]
 def SdfStore.modify (s : SdfStore) (id : Nat) (f : Flow) : SdfStore :=
   s.map fun x => if x.1 == id then (id, f) else x
+
+/-- A PDR that uses a bidirectional SDF Filter: its identifier and, in the first PDR only, the
+filter definition. -/
+structure SdfPdr where
+  pdr : Nat
+  source : SourceInterface
+  sdfFilterId : Nat
+  definition : Option Flow := none
+  deriving DecidableEq, Repr
+
+/-- The PDR for the opposite direction names the filter by identifier and does not provide its
+definition again. -/
+@[req "REQ-29244-5.2.1A.3-003"]
+def SdfPdr.opposite (p : SdfPdr) (newPdr : Nat) : SdfPdr :=
+  { pdr := newPdr
+    source := if p.source == .access then .core else .access
+    sdfFilterId := p.sdfFilterId }
+
+/-- The filter the UP function applies for a PDR. -/
+def SdfStore.flowOf (s : SdfStore) (p : SdfPdr) : Option Flow :=
+  (s.lookup p.sdfFilterId).map (applied p.source)
+
+/-- A modification of a bidirectional SDF Filter is applied to every PDR that uses it. -/
+@[req "REQ-29244-5.2.1A.3-004"]
+theorem SdfStore.modify_reaches (s : SdfStore) (id : Nat) (f g : Flow) (p : SdfPdr)
+    (hp : p.sdfFilterId = id) (h : s.lookup id = some g) :
+    (s.modify id f).flowOf p = some (applied p.source f) := by
+  have : (s.modify id f).lookup id = some f := by
+    induction s with
+    | nil => simp [SdfStore.lookup] at h
+    | cons x xs ih =>
+      by_cases hx : x.1 = id
+      · simp [SdfStore.lookup, SdfStore.modify, hx]
+      · have h' : SdfStore.lookup xs id = some g := by
+          simpa [SdfStore.lookup, List.find?_cons, hx] using h
+        simpa [SdfStore.lookup, SdfStore.modify, List.find?_cons, hx] using ih h'
+  simp [SdfStore.flowOf, hp, this]
 
 /-- Deleting a PDR leaves the filter for the other PDRs. -/
 @[req "REQ-29244-5.2.1A.3-005"]
@@ -207,11 +244,18 @@ structure Mar where
   ueAssistance : Bool := false
   deriving DecidableEq, Repr
 
+/-- Priority IE values of the Redundant Steering Mode. -/
+inductive RedundantRole where
+  | primary | secondary
+  deriving DecidableEq, Repr
+
 /-- What a MAR provisions for one of the two accesses. -/
 structure MarAccess where
   far : Nat
   weight : Option Nat := none
   priority : Option Nat := none
+  /-- Priority IE set to "Primary" or "Secondary". -/
+  redundantRole : Option RedundantRole := none
   urrIds : List Nat := []
   deriving DecidableEq, Repr
 
@@ -225,14 +269,15 @@ theorem updateMarAccess_urrs (a : MarAccess) (ids : List Nat) :
     (updateMarAccess a (some ids)).urrIds = ids := rfl
 
 /-- A Weight is given for load sharing only, a Priority for active-standby and priority-based
-steering only. -/
-@[req "REQ-29244-5.2.7.1-025" "REQ-29244-5.2.7.1-026"]
+steering, and a primary or secondary access for redundant steering only. -/
+@[req "REQ-29244-5.2.7.1-025" "REQ-29244-5.2.7.1-026" "REQ-29244-5.2.7.1-009"]
 def MarAccess.validFor (mode : SteeringMode) (a : MarAccess) : Bool :=
   (a.weight.isSome == (mode == .loadBalancing)) &&
-    (a.priority.isSome == (mode == .activeStandby || mode == .priorityBased))
+    (a.priority.isSome == (mode == .activeStandby || mode == .priorityBased)) &&
+    (a.redundantRole.isNone || mode == .redundant)
 
 /-- Conditions on the optional parameters of a MAR. -/
-@[req "REQ-29244-5.2.7.1-008" "REQ-29244-5.2.7.1-009"]
+@[req "REQ-29244-5.2.7.1-008"]
 def Mar.thresholdsValid (m : Mar) : Bool :=
   ((m.rttThreshold.isNone && m.plrThreshold.isNone) ||
       (m.mode == .loadBalancing && !m.autonomousBalance && !m.ueAssistance) ||
@@ -253,10 +298,21 @@ def Mar.redundantAllowed (upRedsm : Bool) (m : Mar) : Bool :=
 /-- An ATSSS capable UPF supports MAR. -/
 def supportsMar (atsss : Bool) : Bool := atsss
 
-/-- Number of MARs a downlink PDR of an MA PDU session has: one for non-GBR
-traffic, and one for GBR traffic when the Steering Mode is Redundant. -/
+/-- What the CP function provisions in one PDR, as far as its MARs matter. -/
+structure MaPdr where
+  downlink : Bool
+  gbr : Bool
+  redundantSteering : Bool
+  mars : List Nat
+  deriving DecidableEq, Repr
+
+/-- In a UP function that is PDU Session Anchor and supports ATSSS, every downlink PDR of a
+session for an MA PDU session has one and only one MAR if its traffic is non-GBR, or GBR with the
+Redundant Steering Mode. -/
 @[req "REQ-29244-5.2.7.1-002" "REQ-29244-5.2.7.1-003"]
-def requiredMars (gbr redundant : Bool) : Nat := if !gbr || redundant then 1 else 0
+def marsProvisioned (isMaPdu psaAtsss : Bool) (pdrs : List MaPdr) : Bool :=
+  !(isMaPdu && psaAtsss) ||
+    pdrs.all fun p => !(p.downlink && (!p.gbr || p.redundantSteering)) || p.mars.length == 1
 
 /-- The two accesses may be on 5GC only or on 5GC and EPC. -/
 inductive AccessCombination where
@@ -280,11 +336,11 @@ def defaultFunctionality (steeredByMptcp steeredByMpquic : Bool) (other : Functi
 /-- Downlink split in percent over 3GPP access: the provisioned weight, unless the
 UPF may adjust it autonomously. -/
 @[req "REQ-29244-5.2.7.1-021"]
-def downlinkShare (m : Mar) (weight : Nat) (upfChoice : Nat) (available3gpp availableN3gpp : Bool) :
-    Nat :=
+def downlinkShare (m : Mar) (weight : Nat) (upfChoice : Option Nat)
+    (available3gpp availableN3gpp : Bool) : Nat :=
   if !available3gpp then 0
   else if !availableN3gpp then 100
-  else if m.autonomousBalance then upfChoice else weight
+  else if m.autonomousBalance then upfChoice.getD weight else weight
 
 /-! ## Session Reporting Rules (5.2.8) -/
 
@@ -292,13 +348,23 @@ def downlinkShare (m : Mar) (weight : Nat) (upfChoice : Nat) (available3gpp avai
 stopped by a null length one. -/
 abbrev Srr := List (Nat × List UInt8)
 
-/-- Direct reporting and trace collection need their control information. -/
+/-- The optional information IEs of an SRR, each as an opaque value. -/
+structure SrrInfo where
+  directReportingInfo : Option Nat := none
+  reportingControlInfo : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- The CP function adds the Direct Reporting Information when direct reporting to a consumer
+is supported and required, and the Reporting Control Information for UE level measurements,
+which are sent to the trace collection entity. -/
 @[req "REQ-29244-5.2.8.2.1-002" "REQ-29244-5.2.8.2.1-003"]
-def srrComplete (directReporting hasDirectInfo ueLevel hasReportingControl : Bool) : Bool :=
-  (!directReporting || hasDirectInfo) && (!ueLevel || hasReportingControl)
+def provisionSrrInfo (directSupported directRequired ueLevel : Bool)
+    (directInfo controlInfo : Nat) : SrrInfo :=
+  { directReportingInfo :=
+      if directSupported && directRequired then some directInfo else none
+    reportingControlInfo := if ueLevel then some controlInfo else none }
 
 /-- A control IE of null length stops its event. -/
-@[req "REQ-29244-5.2.8.2.1-006"]
 def Srr.update (s : Srr) (event : Nat) (control : List UInt8) : Srr :=
   if control.isEmpty then s.filter (·.1 != event)
   else (event, control) :: s.filter (·.1 != event)
@@ -315,10 +381,20 @@ inductive ReportTarget where
   | cpFunction | consumer | traceCollector
   deriving DecidableEq, Repr
 
-/-- A detected event is reported; the SRR stays provisioned. -/
+/-- A detected event that the SRR monitors is reported; the SRR stays provisioned. -/
 @[req "REQ-29244-5.2.8.3.1-001" "REQ-29244-5.2.8.3.1-002"]
-def report (s : Srr) (direct toTraceCollector : Bool) : ReportTarget × Srr :=
-  (if direct then .consumer else if toTraceCollector then .traceCollector else .cpFunction, s)
+def report (s : Srr) (event : Nat) (direct toTraceCollector : Bool) :
+    Option ReportTarget × Srr :=
+  (if s.any (·.1 == event) then
+     some (if direct then .consumer else if toTraceCollector then .traceCollector
+       else .cpFunction)
+   else none, s)
+
+/-- Once instructed to stop an event, the UP function no longer reports it. -/
+@[req "REQ-29244-5.2.8.2.1-006"]
+theorem stopped_event_not_reported (s : Srr) (event : Nat) (direct toTraceCollector : Bool) :
+    (report (Srr.update s event []) event direct toTraceCollector).1 = none := by
+  simp [report, Srr.update]
 
 /-! ## Partial success (5.2.9) -/
 
@@ -329,12 +405,12 @@ inductive Outcome where
   | rejected
   deriving DecidableEq, Repr
 
-/-- With PSUCC on both sides failing rules are reported, otherwise the request
-is rejected. -/
+/-- With PSUCC on both sides the request is partially accepted when that is possible, and the
+failing rules are reported; otherwise it is rejected. -/
 @[req "REQ-29244-5.2.9-002" "REQ-29244-5.2.9-005" "REQ-29244-8.2.1-004"]
-def outcome (cpPsucc upPsucc : Bool) (failed : List Nat) : Outcome :=
+def outcome (cpPsucc upPsucc possible : Bool) (failed : List Nat) : Outcome :=
   if failed.isEmpty then .accepted
-  else if cpPsucc && upPsucc then .partiallyAccepted failed
+  else if cpPsucc && upPsucc && possible then .partiallyAccepted failed
   else .rejected
 
 /-- The rules the CP function considers activated. -/
@@ -345,8 +421,8 @@ def activated (requested : List Nat) : Outcome → List Nat
   | .rejected => []
 
 /-- A rule reported as failed is never considered activated. -/
-theorem activated_not_failed (requested failed : List Nat) (c u : Bool) (r : Nat)
-    (h : r ∈ failed) : r ∉ activated requested (outcome c u failed) := by
+theorem activated_not_failed (requested failed : List Nat) (c u possible : Bool) (r : Nat)
+    (h : r ∈ failed) : r ∉ activated requested (outcome c u possible failed) := by
   unfold outcome
   have : failed.isEmpty = false := by cases failed <;> simp_all
   simp only [this, Bool.false_eq_true, ite_false]

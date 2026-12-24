@@ -276,7 +276,6 @@ structure AmfCtx where
 
 /-- The AMF may steer the UE from 5GC, taking into account the Preferred and Supported
 Network Behaviour and the availability of EPC. -/
-@[req "REQ-23502-4.2.3.2-009"]
 def steeringPermitted (a : AmfCtx) : Bool := a.steer && a.epcAvailable && a.behaviourAllowsEpc
 
 /-- A request that the Service Gap timer does not stop: the answer to a paging or
@@ -293,7 +292,7 @@ def areaExempt (a : AmfCtx) (m : SrMsg) : Bool :=
 An unprotected message is rejected; the Service Gap, the Non-Allowed Area (TS 23.501
 clause 5.3.4.1.1) and the satellite PLMN check may reject. -/
 @[req "REQ-23502-4.2.3.2-008" "REQ-23502-4.2.3.2-028"
-  "REQ-23502-4.2.3.2-033" "REQ-23502-4.2.3.2-034"]
+  "REQ-23502-4.2.3.2-033"]
 def amfDecide (a : AmfCtx) (m : SrMsg) : Option RejectCause :=
   if m.integrityProtected = false then some .integrityFailure
   else if a.rm = .deregistered then some .registrationRequired
@@ -351,7 +350,6 @@ def informMoException (nbIot informs : Bool) (c : EstCause) (smfs : List Nat) :
 
 /-- For a Service Request due to user data, the sessions whose user plane activation was
 not successful, for which the network may take further actions. -/
-@[req "REQ-23502-4.2.3.2-011"]
 def failedActivations (m : SrMsg) (activated : List PduSession) : List PduSessionId :=
   if m.trigger = .userData then
     m.toActivate.filter fun i => !activated.any (·.id == i)
@@ -359,7 +357,6 @@ def failedActivations (m : SrMsg) (activated : List PduSession) : List PduSessio
 
 /-- Sessions the AMF may release because the UE marked them not available. The status of
 a Service Request only speaks for the sessions of the access it is sent over. -/
-@[req "REQ-23502-4.2.3.2-026"]
 def sessionsToRelease (a : AmfCtx) (m : SrMsg) : List PduSessionId :=
   match m.sessionStatus with
   | none => []
@@ -411,7 +408,7 @@ def acceptCmAmf (s : CmState) : CmState :=
 unchanged and carries the back-off when the Service Gap applies; an acceptance with a
 Release Request or Reject Paging Indication releases N1 and activates nothing; any other
 acceptance leaves both sides CM-CONNECTED and activates the sessions of `activateSet`. -/
-@[req "REQ-23502-4.2.3.2-006" "REQ-23502-4.2.3.2-027"]
+@[req "REQ-23502-4.2.3.2-006"]
 def serviceRequest (ue : UeCtx) (a : AmfCtx) (m : SrMsg) : SrResult :=
   match amfDecide a m with
   | some c =>
@@ -584,7 +581,6 @@ theorem restriction_deleted (a : AmfCtx) (m : SrMsg) (h : m.access = .threeGpp)
   simp [updateRestriction, h, h1, h2]
 
 /-- The back-off equals the remaining Service Gap timer when rejected for the Service Gap. -/
-@[req "REQ-23502-4.2.3.2-027"]
 theorem backoff_is_remaining (ue : UeCtx) (a : AmfCtx) (m : SrMsg)
     (h : amfDecide a m = some .serviceGap) :
     (serviceRequest ue a m).backoff = some a.serviceGapRemaining := by
@@ -606,13 +602,11 @@ structure UpdateSmReq where
   deriving DecidableEq, Repr
 
 /-- One "UP activate" request per session whose user plane is to be activated. -/
-@[req "REQ-23502-4.2.3.2-038"]
 def smfRequests (acts : List PduSession) : List UpdateSmReq :=
   acts.map fun s => ⟨s.id, .upActivate⟩
 
 /-- The N2 SM information may be sent when the SMF-triggered procedure is for a location in
 the area of validity; otherwise it is not sent. -/
-@[req "REQ-23502-4.2.3.2-037"]
 def n2SmForwardable (smfTriggered : Bool) (area : Option (List Nat)) (loc : Nat) : Bool :=
   !smfTriggered || (match area with
     | some tais => decide (loc ∈ tais)
@@ -665,20 +659,45 @@ def buildN2Request (i : N2Inputs) : N2Request :=
     radioCap := if !i.ranRacs || !i.hasRadioCapId then i.radioCap else none
     extendedConnectedTime := if i.micoAccepted && i.mtPending then some i.extTime else none }
 
+/-- The Nsmf_PDUSession_UpdateSMContext Response the SMF sends to the AMF. -/
+structure UpdateSmContextResponseToAmf where
+  /-- The N1 SM Container, for the UE. -/
+  n1SmContainer : Option Nat
+  /-- The N2 SM Information, for the NG-RAN. -/
+  n2SmInformation : Option Nat
+  deriving DecidableEq, Repr
+
 /-- The SMF sends its response to the AMF, with the N1 SM container and the N2 SM
 information it has, when at least one of them applies. -/
 @[req "REQ-23502-4.2.3.2-050"]
-def smfSmResponse (n1 n2 : Option Nat) : Option (Option Nat × Option Nat) :=
-  if n1.isSome || n2.isSome then some (n1, n2) else none
+def smfSmResponse (n1 n2 : Option Nat) : Option UpdateSmContextResponseToAmf :=
+  if n1.isSome || n2.isSome then some ⟨n1, n2⟩ else none
 
-/-- When MICO mode was accepted and mobile terminated traffic may be pending, the AMF keeps
-the N2 connection for at least the Extended Connected Time (`true` while `elapsed` has not
-reached it) and provides that value in the N2 message. -/
+/-- The N2 message that goes with the Service Accept message of a MICO mode UE. -/
+structure MicoN2Message where
+  /-- The Extended Connected Time value given to the RAN. -/
+  extendedConnectedTime : Nat
+  /-- The message is sent with the MM NAS Service Accept message. -/
+  withServiceAccept : Bool
+  deriving DecidableEq, Repr
+
+/-- What the AMF does with the N2 connection of a MICO mode UE. -/
+structure MicoConnectionHold where
+  /-- The AMF still maintains the N2 connection. -/
+  maintainsN2Connection : Bool
+  /-- The N2 message with the Extended Connected Time, if one is sent. -/
+  n2Message : Option MicoN2Message
+  deriving DecidableEq, Repr
+
+/-- When MICO mode was accepted and mobile terminated traffic may be pending, the AMF
+maintains the N2 connection for at least the Extended Connected Time and provides that value
+in the N2 message sent with the Service Accept message. -/
 @[req "REQ-23502-4.2.3.2-070"]
-def amfMicoN2 (i : N2Inputs) (elapsed : Nat) : Bool × Option Nat :=
+def amfMicoN2 (i : N2Inputs) (elapsed : Nat) : MicoConnectionHold :=
   if i.micoAccepted && i.mtPending then
-    (decide (elapsed < i.extTime), (buildN2Request i).extendedConnectedTime)
-  else (false, none)
+    ⟨decide (elapsed < i.extTime),
+      (buildN2Request i).extendedConnectedTime.map fun t => ⟨t, true⟩⟩
+  else ⟨false, none⟩
 
 /-- The recommended list, when provided, is included in the N2 Request. -/
 theorem n2_includes_recommended (i : N2Inputs) :
@@ -692,7 +711,6 @@ theorem n2_has_sm (i : N2Inputs) (h : i.smfTriggered = false) (hn : i.smfInfos �
 
 /-- N2 SM information is withheld, for an SMF triggered procedure, when the area of validity
 was not provided or the UE is outside it. -/
-@[req "REQ-23502-4.2.3.2-037"]
 theorem n2_withheld_outside (i : N2Inputs) (h : i.smfTriggered = true)
     (hn : ∀ tais, i.area = some tais → i.loc ∉ tais) :
     (buildN2Request i).n2Sm = [] := by
@@ -774,7 +792,7 @@ inductive OldConnAction where
 
 /-- The AMF triggers the AN release towards the old NG-RAN whenever it kept an old NAS
 signalling connection, also when the new and the old NG-RAN node are the same. -/
-@[req "REQ-23502-4.2.3.2-042" "REQ-23502-4.2.3.2-043"]
+@[req "REQ-23502-4.2.3.2-042"]
 def oldConnAction (oldRan : Option Nat) : OldConnAction :=
   match oldRan with
   | some _ => .releaseOld
@@ -850,7 +868,6 @@ def smfReleases (required : List PduSessionId) (r : RanResponse) : List PduSessi
   r.upSecRejected.filter fun i => decide (i ∈ required)
 
 /-- Sessions for which the SMF starts a PDU Session Modification to remove flows. -/
-@[req "REQ-23502-4.2.3.2-078"]
 def smfModifications (r : RanResponse) : List PduSessionId :=
   (r.rejectedFlows.filter fun p => !p.2.isEmpty).map (·.1)
 
@@ -867,7 +884,6 @@ theorem rejected_flow_removed (r : RanResponse) (i : PduSessionId) (q : Nat) (qs
   exact ⟨(i, qs), hp, q, hq, rfl⟩
 
 /-- A session with rejected flows triggers a modification. -/
-@[req "REQ-23502-4.2.3.2-078"]
 theorem modification_for_rejected (r : RanResponse) (i : PduSessionId) (q : Nat) (qs : List Nat)
     (h : (i, q :: qs) ∈ r.rejectedFlows) : i ∈ smfModifications r := by
   simp only [smfModifications, List.mem_map, List.mem_filter]

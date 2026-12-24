@@ -298,7 +298,7 @@ theorem policy_restored (stored reported : UpPolicy) :
 
 /-- The ng-eNB activates UP integrity according to the policy and whether the UE
 indicates support (EIA7). -/
-@[req "REQ-33501-6.6.1-022" "REQ-33501-5.4-001"]
+@[req "REQ-33501-6.6.1-022"]
 def ngEnbIntegrity (r : UpRequirement) (ueSupportsEia7 prefer : Bool) : Option Bool :=
   activate r ueSupportsEia7 prefer
 
@@ -310,6 +310,15 @@ def ngEnbAdmitDrbs (drbs : List (Nat × UpRequirement)) (ueSupportsEia7 prefer :
   (drbs.filterMap fun d => (ngEnbIntegrity d.2 ueSupportsEia7 prefer).map (d.1, ·),
     (drbs.filter fun d => (ngEnbIntegrity d.2 ueSupportsEia7 prefer).isNone).map
       fun d => (d.1, .upProtectionNotPossible))
+
+/-- The ng-eNB supports integrity protection with the UE: a DRB that requires it, for a UE
+that indicates its support, is admitted with integrity protection on. -/
+@[req "REQ-33501-5.4-001"]
+theorem ng_enb_protects_integrity (drbs : List (Nat × UpRequirement)) (prefer : Bool)
+    (id : Nat) (h : (id, UpRequirement.required) ∈ drbs) :
+    (id, true) ∈ (ngEnbAdmitDrbs drbs true prefer).1 := by
+  simp only [ngEnbAdmitDrbs, List.mem_filterMap]
+  exact ⟨(id, .required), h, rfl⟩
 
 /-- The EPS integrity algorithm bits a UE puts in its 5G UE Security Capability. -/
 def ueEpsIntegrityBits (supported : List AlgId) (eutraTo5gc : Bool) : List AlgId :=

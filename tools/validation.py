@@ -9,7 +9,7 @@ Auditor:
   fetch                                  CI artifacts (links, requirements) of this commit
   new-auditor                            print a fresh neutral auditor id
   next --ts 24.501 --auditor aud-1a2b3c  show unreviewed links (sentence and declaration)
-  record --ts 24.501 --answers FILE      record one verdict per shown link, with its check code
+  record --ts 24.501 --answers FILE      record one verdict per shown link, with the marks of what was shown
   record-script --ts 38.212 --script tools/x.py --auditor aud-...
                                          record what an exhaustive comparison script confirms
 Counter-checker:
@@ -164,6 +164,8 @@ CONTEXT_MARK = ".c"
 FULL_MARK = ".f" + CONTEXT_MARK
 # Ends the id of a batch whose verdicts carried the check codes of the full display.
 SHOWN_MARK = ".k" + FULL_MARK
+# Ends the id of a batch whose verdicts gave the marks of every block shown, not one code per link.
+ALL_MARK = ".a" + SHOWN_MARK
 # Characters of one display: tools that run commands for an agent cut outputs above 30000.
 BUDGET = 27000
 
@@ -806,9 +808,50 @@ def ranges(indices):
     return ", ".join(f"L{a + 1}" if a == b else f"L{a + 1}-L{b + 1}" for a, b in out)
 
 
+# Letters of the block marks: none that can be taken for another.
+MARKS = "abcdefghjkmnpqrstuvwxyz23456789"
+# Context lines that share one mark, characters of one page of a paged display.
+CHUNK = 10
+PAGE = 20000
+MARK = re.compile(r"\s*‹[a-z0-9]{2}›")
+
+
+def draw(nonce, *parts):
+    return hashlib.sha256("\0".join([nonce, *parts]).encode("utf-8")).digest()
+
+
+def mark(nonce, *block):
+    """The two letters that stand for one block of the display; they depend on all of it."""
+    h = draw(nonce, "mark", *block)
+    return MARKS[h[0] % len(MARKS)] + MARKS[h[1] % len(MARKS)]
+
+
+def marked(nonce, lines):
+    """`lines` with their mark at the end of one of them, drawn so that nobody knows which."""
+    tag = mark(nonce, *lines)
+    at = int.from_bytes(draw(nonce, "spot", *lines)[:4], "big") % len(lines)
+    return [*lines[:at], f"{lines[at]}  ‹{tag}›", *lines[at + 1:]], tag
+
+
+def chunks(indices):
+    """Runs of consecutive indices, cut into pieces of at most CHUNK."""
+    runs = []
+    for i in sorted(indices):
+        if runs and i == runs[-1][-1] + 1 and len(runs[-1]) < CHUNK:
+            runs[-1].append(i)
+        else:
+            runs.append([i])
+    return runs
+
+
 def check_hash(code):
-    """What the packet keeps of a check code: the code itself is only printed."""
+    """What the packet keeps of marks: they are only printed."""
     return hashlib.sha256(code.encode()).hexdigest()[:16]
+
+
+def code_hash(marks):
+    """The hash of the marks of one item, in whatever order they are written."""
+    return check_hash("".join(sorted(marks)))
 
 
 def find(tsn, keys, links, reqs):
@@ -834,8 +877,9 @@ def find(tsn, keys, links, reqs):
 
 def render(spec, found, links, reqs, nonce):
     """The display of the links `found` and their packet items. A line of a clause is printed
-    once for all the links of the clause, a declaration once for all its sentences there, and
-    each link gets a check code that depends on everything printed for it."""
+    once for all the links of the clause, a declaration once for all its sentences there. Every
+    block carries a mark, and `record` asks for all the marks of what a link was shown with:
+    the context lines of its clause, its sentence, its declaration, what that uses, the end."""
     clauses = {}
     for entry in found:
         key, clause = entry[0], entry[1]
@@ -846,58 +890,82 @@ def render(spec, found, links, reqs, nonce):
         lines = spec.lines(clause)[0]
         entries = [e for mine in decls.values() for e in mine]
         near = {key: spec.shown(clause, at) for key, _, at, _ in entries}
-        marked = {e[2] for e in entries}
+        stars = {e[2] for e in entries}
         out += ["=" * 100, f"CLAUSE {clause}: {spec.title(clause)}"]
-        last = -1
-        for i in sorted(marked.union(*near.values())):
-            if i != last + 1:
+        context, last = [], -1
+        for chunk in chunks(stars.union(*near.values())):
+            if chunk[0] != last + 1:
                 out.append("         [...]")
-            out.append(f"  L{i + 1:<5}{'*' if i in marked else '|'} {lines[i]}")
-            last = i
+            block, tag = marked(nonce, [f"  L{i + 1:<5}{'*' if i in stars else '|'} {lines[i]}" for i in chunk])
+            out += block
+            context.append(tag)
+            last = chunk[-1]
         for (file, line, decl), mine in decls.items():
             rec = links[mine[0][0]]
-            code = "\n".join((c.ROOT / file).read_text(encoding="utf-8").split("\n")[line - 1:rec["end"]])
+            source = (c.ROOT / file).read_text(encoding="utf-8").split("\n")[line - 1:rec["end"]]
+            code = "\n".join(source)
             uses = "; ".join(rec.get("uses") or [])
             out.append("-" * 100)
-            checks = []
+            code_block, code_tag = marked(nonce, source)
+            uses_block, uses_tag = marked(nonce, ["uses: " + uses]) if uses else ([], "")
             for key, _, at, sentence in mine:
                 no, hashes = len(items) + 1, list(current(links, reqs, key))
-                context = [f"{i + 1} {lines[i]}" for i in sorted(near[key])]
-                seen = [nonce, *key, *hashes, clause, *context, f"{at + 1} {lines[at]}", sentence, code, uses]
-                stamp = hashlib.sha256("\0".join(seen).encode("utf-8")).hexdigest()[:6]
-                items.append({"no": no, "req": key[0], "decl": key[1], "hashes": hashes,
-                              "code": strip_comments(code), "check": check_hash(stamp)})
                 under = f", read under {ranges(near[key])}" if near[key] else ""
+                tag = mark(nonce, *key, *hashes, sentence)
                 out.append(f"--- [{no}] {key[0]}: line L{at + 1}{under}")
-                out.append(f"    REQUIREMENT: {sentence}")
-                checks.append(f"check [{no}]: {stamp}")
+                out.append(f"    REQUIREMENT: {sentence}  ‹{tag}›")
+                own = [t for t in (tag, code_tag, uses_tag) if t]
+                items.append({"no": no, "req": key[0], "decl": key[1], "hashes": hashes,
+                              "code": strip_comments(code), "check": code_hash(own), "needs": context})
             out.append(f"--- {decl}  ({file}:{line}-{rec['end']})")
-            out.append(code)
-            if uses:
-                out.append("uses: " + uses)
-            out.append("    ".join(checks))
+            out += code_block + uses_block
+    end = mark(nonce, *out)
+    out.append(f"END OF SCREEN  ‹{end}›")
+    for item in items:
+        item["needs"] = [check_hash(t) for t in [*item["needs"], end]]
     return "\n".join(out), items
 
 
 def fitting(spec, found, links, reqs, budget):
     """(count, display, items) of the longest start of `found` that fits `budget` characters,
-    one link at least."""
+    one link at least; `budget` None shows all."""
     nonce, count = secrets.token_hex(8), 0
     text, items = "", []
     for count in range(len(found), 0, -1):
         text, items = render(spec, found[:count], links, reqs, nonce)
-        if len(text) <= budget:
+        if budget is None or len(text) <= budget:
             break
     return count, text, items
 
 
-def display(tsn, text):
-    print(text)
-    if len(text) > BUDGET:
-        path = c.BUILD / "validation" / f"{tsn}.display.txt"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text + "\n", encoding="utf-8")
-        print(f"\nThis link is longer than one output: if the text above is cut, read all of {path}")
+def write_pages(tsn, text):
+    """The display cut at line ends into files that a reading tool shows whole."""
+    folder = c.BUILD / "validation"
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob(f"{tsn}.page*.txt"):
+        old.unlink()
+    pages = [""]
+    for line in text.split("\n"):
+        if pages[-1] and len(pages[-1]) + len(line) >= PAGE:
+            pages.append("")
+        pages[-1] += line + "\n"
+    paths = [folder / f"{tsn}.page{i}.txt" for i in range(1, len(pages) + 1)]
+    for path, page in zip(paths, pages):
+        path.write_text(page, encoding="utf-8")
+    return paths
+
+
+def display(tsn, text, paged=False):
+    """Print the display, or with `paged` write it to files and print their names."""
+    if not paged:
+        print(text)
+        if len(text) <= BUDGET:
+            return
+        print("\nThis link is longer than one output. Do not filter it: read these files instead.")
+    else:
+        print("Read every page with your file reading tool, not through a shell command:")
+    for path in write_pages(tsn, text):
+        print(f"  {path}")
 
 
 def packet_path(tsn):
@@ -911,12 +979,15 @@ def save_packet(tsn, packet):
 
 def how_to_answer(tsn, probe):
     print("=" * 100)
-    print(f"""Write one line per item, then run `python3 -I tools/validation.py record --ts {dotted(tsn)} --answers FILE`:
-  <no> <check> ok      <the piece of code, copied from the declaration, that carries the content of the sentence>
-  <no> <check> hollow  <what the sentence says that the code does not>
-  <no> <check> wrong   <what the declaration is about instead, or how it contradicts the sentence>
-  <no> <check> noreq   <why the sentence is not a requirement>
-<check> is the code printed under the declaration for this item. `*` marks the lines that hold a sentence.""")
+    print(f"""Each block carries a mark ‹xx›. Write the answers file, then run
+`python3 -I tools/validation.py record --ts {dotted(tsn)} --answers FILE`:
+  seen <every mark of the clause lines, and the one of END OF SCREEN>
+  <no> <marks of the item> ok      <the piece of code, copied from the declaration, that carries the content of the sentence>
+  <no> <marks of the item> hollow  <what the sentence says that the code does not>
+  <no> <marks of the item> wrong   <what the declaration is about instead, or how it contradicts the sentence>
+  <no> <marks of the item> noreq   <why the sentence is not a requirement>
+<marks of the item> are those of its REQUIREMENT line, its declaration and its `uses:` line, written
+together (`k7m2p9`). `*` marks the lines that hold a sentence.""")
     if probe:
         print("Any verdict other than ok voids the whole batch. Judge the code, not the docstring.")
     else:
@@ -938,7 +1009,7 @@ def choose_batch(batches, auditor, todo, clause_of):
     fits = []
     for name, batch in batches.items():
         if batch.auditor != auditor or batch.checks or batch.script or batch.withdrawn \
-                or not name.endswith(SHOWN_MARK):
+                or not name.endswith(ALL_MARK):
             continue
         free, clauses = room(batch, clause_of)
         if free > 0 and (clause in clauses or pending <= free or free > BATCH // 2):
@@ -978,11 +1049,11 @@ def next_packet(args):
         return
     batch, free = choose_batch(batches, args.auditor, todo,
                                lambda k: reqs[k[0]]["clause"] if k[0] in reqs else None)
-    batch = batch or f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{SHOWN_MARK}"
+    batch = batch or f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{ALL_MARK}"
     size = max(1, min(args.n, 25, free))
     spec, found, _ = find(tsn, todo[:size], links, reqs)
-    count, text, items = fitting(spec, found, links, reqs, BUDGET)
-    display(tsn, text)
+    count, text, items = fitting(spec, found, links, reqs, None if args.pages else BUDGET)
+    display(tsn, text, args.pages)
     save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
     print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch} "
           f"({BATCH - free} of {BATCH} links recorded in it)")
@@ -1028,8 +1099,8 @@ def sample(args):
         spec, found, lost = find(tsn, chosen, links, reqs)
         if lost:
             sys.exit("a sampled link could not be shown: convert the specification as CI does")
-        count, text, items = fitting(spec, found, links, reqs, BUDGET)
-        display(tsn, text)
+        count, text, items = fitting(spec, found, links, reqs, None if args.pages else BUDGET)
+        display(tsn, text, args.pages)
         if count < len(chosen):  # the sample is read in order: keep its start only
             end = order.index(chosen[count - 1])
             skips = [k for k in skips if order.index(k) < end]
@@ -1052,22 +1123,30 @@ def read_answers(answers, packet, links, reqs):
     """(registry rows, numbers answered, problems) of the answers to a shown packet."""
     items = {i["no"]: i for i in packet["items"]}
     rows, problems, done = [], [], set()
-    for line in answers.split("\n"):
-        if not line.strip() or line.startswith("#"):
+    lines = [x for x in answers.split("\n") if x.strip() and not x.startswith("#")]
+    seen = {check_hash(t) for x in lines if x.split()[0] == "seen"
+            for t in re.findall(r"[a-z0-9]{2}", " ".join(x.split()[1:]))}
+    for line in lines:
+        if line.split()[0] == "seen":
             continue
         parts = line.split(None, 3)
         if len(parts) != 4 or not parts[0].isdigit() or parts[2] not in VERDICTS:
             problems.append(f"not `<no> <check> <verdict> <text>`: {line[:80]}")
             continue
-        no, stamp, verdict, text = int(parts[0]), parts[1], parts[2], clean(parts[3])
+        no, stamp, verdict, text = int(parts[0]), parts[1], parts[2], clean(MARK.sub("", parts[3]))
         item = items.get(no)
         if item is None or no in done:
             problems.append(f"item {no} was not shown, or is answered twice")
             continue
         key = (item["req"], item["decl"])
-        if check_hash(stamp) != item["check"]:
-            problems.append(f"item {no}: wrong check code: copy the one printed for this item by the last "
-                            "`next` or `sample`")
+        if code_hash(re.findall(r"[a-z0-9]{2}", stamp)) != item["check"]:
+            problems.append(f"item {no}: wrong or incomplete marks: its REQUIREMENT line, its declaration and "
+                            "its `uses:` line, as printed by the last `next` or `sample`")
+            continue
+        missing = sum(need not in seen for need in item["needs"])
+        if missing:
+            problems.append(f"item {no}: {missing} mark(s) of its clause lines or of END OF SCREEN are not "
+                            "on a `seen` line: read the whole display")
             continue
         if key not in links or list(current(links, reqs, key)) != item["hashes"]:
             problems.append(f"item {no}: the declaration changed since it was shown")
@@ -1094,8 +1173,8 @@ def record(args):
     if not packet_path(tsn).exists():
         sys.exit("no packet: run `next` or `sample` first")
     packet = json.loads(packet_path(tsn).read_text(encoding="utf-8"))
-    if any("check" not in i for i in packet["items"]):
-        sys.exit("these links were shown without check codes: run `next` or `sample` again")
+    if any("needs" not in i for i in packet["items"]):
+        sys.exit("these links were shown by an older version: run `next` or `sample` again")
     answers = Path(args.answers).read_text(encoding="utf-8")
     rows, done, problems = read_answers(answers, packet, links, reqs)
     if problems:
@@ -1698,11 +1777,12 @@ def main():
     ts = ("--ts", {"required": True})
     auditor = ("--auditor", {"required": True})
     size = ("--n", {"type": int, "default": 10, "help": "links to show (at most 25)"})
+    pages = ("--pages", {"action": "store_true", "help": "write the display to files instead of printing it"})
     cmd("fetch", fetch, ("--commit", {}))
     cmd("new-auditor", lambda _: print("aud-" + secrets.token_hex(4)))
-    cmd("next", next_packet, ts, auditor, size, ("--decl", {"help": "only declarations containing this"}),
+    cmd("next", next_packet, ts, auditor, size, pages, ("--decl", {"help": "only declarations containing this"}),
         ("--unseen", {"action": "store_true", "help": "audited links read without a governing condition"}))
-    cmd("sample", sample, ts, auditor, size, ("--batch", {"required": True}))
+    cmd("sample", sample, ts, auditor, size, pages, ("--batch", {"required": True}))
     cmd("record", record, ts, ("--answers", {"required": True}))
     cmd("record-script", record_script, ts, auditor, ("--script", {"required": True}))
     cmd("check-scripts", check_scripts, ("--list", {"action": "store_true"}))

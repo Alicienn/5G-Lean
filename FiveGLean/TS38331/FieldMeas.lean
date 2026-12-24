@@ -28,7 +28,7 @@ theorem cli_within_bwp (c b : Nat) : cliBandwidth c b ≤ b := Nat.min_le_right 
 /-- The number of cell specific antenna ports that the UE may assume at least
 in the neighbouring cells. -/
 @[req "REQ-38331-6.3.2-196"]
-def assumedEutraPorts (presenceAntennaPort1 : Bool) : Nat :=
+def assumedEutraNeighbourCellPorts (presenceAntennaPort1 : Bool) : Nat :=
   if presenceAntennaPort1 then 2 else 1
 
 /-- A wider RSRQ bandwidth may be used only from 50 resource blocks. -/
@@ -152,7 +152,7 @@ structure IndexResult where
 
 /-- Per reference signal or beam index, exactly the configured quantities are
 included. -/
-@[req "REQ-38331-6.3.2-392" "REQ-38331-6.3.2-396" "REQ-38331-6.3.2-194"]
+@[req "REQ-38331-6.3.2-392" "REQ-38331-6.3.2-396"]
 def indexResults (q : Quantities) (measured : List (Nat × Measured)) : List IndexResult :=
   measured.map fun (i, m) =>
     { index := i,
@@ -256,11 +256,19 @@ inductive Granularity where
   | subband
   deriving Repr, DecidableEq
 
-/-- The CQI or PMI values reported: one for the whole band (`none`), or one per
-reported subband. -/
-@[req "REQ-38331-6.3.2-094" "REQ-38331-6.3.2-097"]
-def reportUnits (format : Granularity) (subbands : List Nat) : List (Option Nat) :=
-  match format with
+/-- The CQI values reported, as `cqi-FormatIndicator` says: one for the whole
+band (`none`), or one per reported subband. -/
+@[req "REQ-38331-6.3.2-094"]
+def cqiReported (cqiFormatIndicator : Granularity) (subbands : List Nat) : List (Option Nat) :=
+  match cqiFormatIndicator with
+  | .wideband => [none]
+  | .subband => subbands.map some
+
+/-- The PMI values reported, as `pmi-FormatIndicator` says: one for the whole
+band (`none`), or one per reported subband. -/
+@[req "REQ-38331-6.3.2-097"]
+def pmiReported (pmiFormatIndicator : Granularity) (subbands : List Nat) : List (Option Nat) :=
+  match pmiFormatIndicator with
   | .wideband => [none]
   | .subband => subbands.map some
 
@@ -440,9 +448,14 @@ inductive Deployment where
   | bidirectional
   deriving Repr, DecidableEq
 
+/-- The deployment that the UE assumes for FR2 up to 350 km/h, from
+`highSpeedDeploymentTypeFR2` (`true` is `bidirectional`); nothing without the
+field. -/
 @[req "REQ-38331-6.3.2-155"]
-def deployment (field : Option Bool) : Option Deployment :=
-  field.map fun bidirectional => if bidirectional then .bidirectional else .unidirectional
+def deploymentAssumedFr2UpTo350kmh (highSpeedDeploymentTypeFr2 : Option Bool) :
+    Option Deployment :=
+  highSpeedDeploymentTypeFr2.map fun bidirectional =>
+    if bidirectional then .bidirectional else .unidirectional
 
 /-! ## LTM CSI reporting -/
 
@@ -518,6 +531,13 @@ theorem band_is_supported (l s : List Nat) (b : Nat) (h : bandFor l s = some b) 
 def idleBeams (includeBeamMeasurements : Bool) (q : Quantities)
     (beams : List (Nat × Measured)) : List IndexResult :=
   if includeBeamMeasurements then indexResults q beams else []
+
+/-- In the idle and inactive mode results each beam index has exactly the
+quantities that are configured for it. -/
+@[req "REQ-38331-6.3.2-194"]
+def idleInactiveBeamResults (quantitiesPerBeamIndex : Quantities)
+    (beams : List (Nat × Measured)) : List IndexResult :=
+  indexResults quantitiesPerBeamIndex beams
 
 inductive Report where
   | successHandover

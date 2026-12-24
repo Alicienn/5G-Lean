@@ -3,7 +3,7 @@
 Every `@[req]` link of this specification was read against its whole sentence
 (docs/VALIDATION.md). A link was removed when the declaration did not state the whole sentence:
 a name, a type, a constant, a function returning its argument, or a condition left out. Before
-this pass 5215 requirement IDs of TS 29.244 were linked; 2443 of them no longer are.
+this pass 5215 requirement IDs of TS 29.244 were linked; 2446 of them no longer are.
 
 They are listed by ID only (the specification text is copyrighted). To read one, convert the
 specification (tools/README.md) and look for the ID.
@@ -98,13 +98,13 @@ write next; a data type alone does not cover them.
 | 5.18.2 | 1 | 003 |
 | 5.19 | 8 | 001 004-009 013 |
 | 5.2.1 | 8 | 001 003 008 012 016 044 046-047 |
-| 5.2.1A.1 | 5 | 001-005 |
+| 5.2.1A.1 | 6 | 001-005 009 |
 | 5.2.1A.2 | 4 | 001 007-009 |
 | 5.2.1A.2A | 2 | 001-002 |
 | 5.2.1A.3 | 2 | 001 006 |
 | 5.2.1A.4 | 3 | 001-002 004 |
 | 5.2.2.1 | 2 | 001 003 |
-| 5.2.2.2.1 | 17 | 001 003 007 010 016-018 020 024 027-028 030-031 040 043-044 048 |
+| 5.2.2.2.1 | 18 | 001 003 007 010 016-018 020 024 027-028 030-031 037 040 043-044 048 |
 | 5.2.2.2.2 | 2 | 002 005 |
 | 5.2.2.3.1 | 8 | 005 010 012 030 032 047 049-050 |
 | 5.2.2.3.3 | 2 | 001 003 |
@@ -114,8 +114,8 @@ write next; a data type alone does not cover them.
 | 5.2.4.2 | 2 | 001 003 |
 | 5.2.4.3 | 2 | 001 003 |
 | 5.2.5.2 | 2 | 001 003 |
-| 5.2.5.3 | 3 | 002-004 |
-| 5.2.6 | 3 | 001 003-004 |
+| 5.2.5.3 | 4 | 002-005 |
+| 5.2.6 | 5 | 001-005 |
 | 5.2.7.1 | 16 | 001 004-007 010 014-018 020 022-024 027 |
 | 5.2.8.1 | 1 | 001 |
 | 5.2.8.2.1 | 3 | 001 004-005 |

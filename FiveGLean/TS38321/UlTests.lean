@@ -368,21 +368,21 @@ def chP : LcpChannel := { id := 2, priority := 3 }
 #guard (cgGrantDelivery { cgRetxConfigured := true, cgRetxRunning := true, prevDeliveredWasCg := true }
   == none)
 #guard (cgGrantDelivery { cgRetxConfigured := true, prevDeliveredWasCg := true, procPending := true }
-  == some false)
-#guard (cgGrantDelivery { cgRetxConfigured := true } == some true)
+  == some { ndiToggled := false })
+#guard (cgGrantDelivery { cgRetxConfigured := true } == some { ndiToggled := true })
 #guard (cgGrantDelivery { cgRetxConfigured := true, cgTimerRunning := true } == none)
-#guard (cgGrantDelivery {} == some true)
+#guard (cgGrantDelivery {} == some { ndiToggled := true })
 #guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRetxRunning := true, sdtInitialCcch := true } == none)
-#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtInitialCcch := true } == some true)
-#guard (cgGrantDelivery { rrcRetxConfigured := true, hoOngoing := true, prevWasHoFirst := true } == some false)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtInitialCcch := true } == some { ndiToggled := true })
+#guard (cgGrantDelivery { rrcRetxConfigured := true, hoOngoing := true, prevWasHoFirst := true } == some { ndiToggled := false })
 
 -- A new transmission needs one of the listed conditions, a usable PUSCH duration, and the same
 -- HARQ process rule for the RACH-less completion.
 #guard (cgGrantDelivery { sdtOngoing := true } == none)
-#guard (cgGrantDelivery { sdtOngoing := true, sdtPdcchReceived := true } == some true)
+#guard (cgGrantDelivery { sdtOngoing := true, sdtPdcchReceived := true } == some { ndiToggled := true })
 #guard (cgGrantDelivery { hoOngoing := true } == none)
 #guard (cgGrantDelivery { overlapsPdcch := true } == none)
-#guard (cgGrantDelivery { lchBased := true, overlapsPdcch := true } == some true)
+#guard (cgGrantDelivery { lchBased := true, overlapsPdcch := true } == some { ndiToggled := true })
 #guard (cgGrantDelivery { lchBased := true, overlapsTempCRnti := true } == none)
 def cgSdtBusy : CgDeliveryCtx :=
   { sdtRetxConfigured := true
@@ -390,7 +390,7 @@ def cgSdtBusy : CgDeliveryCtx :=
     prevWasSdtInitial := true
     cgTimerRunning := true }
 #guard (cgGrantDelivery cgSdtBusy == none)
-#guard (cgGrantDelivery { sdtRetxConfigured := true, prevWasSdtInitial := true } == some false)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, prevWasSdtInitial := true } == some { ndiToggled := false })
 #guard (cgSetHarqProcessId { overlapsRar := true } { periodicity := 14, nrofHarqProcesses := 4 }
   28 0 == none)
 def rcOtherProc : CRntiGrantCtx :=

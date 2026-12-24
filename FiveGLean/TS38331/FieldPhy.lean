@@ -23,11 +23,27 @@ open FiveGLean.Spec
 
 /-- A resource indicator value in a grid of 275 resource blocks
 (TS 38.214), giving start and length. -/
-@[req "REQ-38331-6.3.2-011" "REQ-38331-6.3.2-419" "REQ-38331-6.3.2-420" "REQ-38331-6.3.2-421"]
 def decodeRiv (riv : Nat) : Nat × Nat :=
   let q := riv / 275
   let r := riv % 275
   if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+
+/-- The frequency location and bandwidth (start and length) of the SBFD
+subbands. -/
+structure SbfdSubbands where
+  firstDl : Nat × Nat
+  secondDl : Nat × Nat
+  ul : Nat × Nat
+  deriving Repr, DecidableEq
+
+/-- The `locationAndBandwidth` values of the first DL, second DL and UL
+subbands are resource indicator values in a grid of 275 resource blocks. -/
+@[req "REQ-38331-6.3.2-419" "REQ-38331-6.3.2-420" "REQ-38331-6.3.2-421"]
+def sbfdSubbands (firstDlSubbandLocationAndBandwidth secondDlSubbandLocationAndBandwidth
+    ulSubbandLocationAndBandwidth : Nat) : SbfdSubbands :=
+  { firstDl := decodeRiv firstDlSubbandLocationAndBandwidth,
+    secondDl := decodeRiv secondDlSubbandLocationAndBandwidth,
+    ul := decodeRiv ulSubbandLocationAndBandwidth }
 
 /-- The encoder the decoding inverts, for allocations that fit the grid. -/
 def encodeRiv (start length : Nat) : Nat :=
@@ -48,11 +64,19 @@ theorem decode_encode_short (s l : Nat) (hl : 1 ≤ l) (hs : l - 1 ≤ 137) (h :
   have : l - 1 + 1 = l := by omega
   rw [this]
 
-/-- With a 12 or 20 resource block transmission bandwidth: the
-`carrierBandwidth` that the network configures, and the bandwidth that the UE
-uses. -/
+/-- The `carrierBandwidth` that the network configures and the transmission
+bandwidth that the UE uses, in resource blocks. -/
+structure ReducedBandwidth where
+  carrierBandwidth : Nat
+  transmissionBandwidth : Nat
+  deriving Repr, DecidableEq
+
+/-- The two bandwidths with a 12 (`twelve`) or 20 resource block transmission
+bandwidth. -/
 @[req "REQ-38331-6.3.2-418" "REQ-38331-6.3.1-029"]
-def reducedBandwidth (twelve : Bool) : Nat × Nat := if twelve then (15, 12) else (25, 20)
+def reducedBandwidth (twelve : Bool) : ReducedBandwidth :=
+  if twelve then { carrierBandwidth := 15, transmissionBandwidth := 12 }
+  else { carrierBandwidth := 25, transmissionBandwidth := 20 }
 
 /-! ## Downlink dedicated and common -/
 
@@ -99,23 +123,25 @@ inductive SbfdRachConfig where
   | dual
   deriving Repr, DecidableEq
 
-/-- The second PRACH occasions that a UE indicated to use SBFD random access
-operation for CFRA derives from `sbfd-RACH-Config` of the same BWP: the
-candidates that are second occasions with that configuration type (TS 38.213
-clause 8). `ulOrFlex`, `onlySbfd` and `sbfdDl` describe the symbols of a
-candidate. `none` when the field is absent or the UE is not so indicated. -/
+/-- The second PRACH occasions that a UE derives from the `sbfd-RACH-Config` of
+a BWP (`configBwp`) when it is indicated to use SBFD random access operation for
+CFRA in that BWP (`cfraSbfdBwp`): the candidates that are second occasions with
+that configuration type (TS 38.213 clause 8). `ulOrFlex`, `onlySbfd` and
+`sbfdDl` describe the symbols of a candidate. `none` when the field is absent or
+the UE is not so indicated in the same BWP. -/
 @[req "REQ-38331-6.3.2-023"]
-def secondPrachOccasions {α : Type} (indicatedSbfdCfra : Bool) (config : Option SbfdRachConfig)
-    (ulOrFlex onlySbfd sbfdDl : α → Bool) (candidates : List α) : Option (List α) :=
-  if indicatedSbfdCfra then
+def secondPrachOccasions {α : Type} (cfraSbfdBwp : Option Nat) (configBwp : Nat)
+    (config : Option SbfdRachConfig) (ulOrFlex onlySbfd sbfdDl : α → Bool)
+    (candidates : List α) : Option (List α) :=
+  if cfraSbfdBwp == some configBwp then
     config.map fun c => candidates.filter fun o =>
       TS38213.Prach.occasionKind (ulOrFlex o) (onlySbfd o) (sbfdDl o) (c == .single)
         (c == .dual) == some .second
   else none
 
-#guard secondPrachOccasions true (some .single) (fun o => o == 0) (fun o => o == 1)
+#guard secondPrachOccasions (some 1) 1 (some .single) (fun o => o == 0) (fun o => o == 1)
   (fun _ => true) [0, 1] = some [1]
-#guard secondPrachOccasions true (some .dual) (fun _ => true) (fun _ => false)
+#guard secondPrachOccasions (some 1) 1 (some .dual) (fun _ => true) (fun _ => false)
   (fun _ => false) [0] = some [0]
 
 /-- The number of paging occasions mapping to one PEI is a multiple of Ns when
@@ -140,8 +166,9 @@ def lpEpreDifferenceAsRecommended (lpwusMAbove1 lpssMAbove1 : Bool)
     -6 ≤ lpssEpreRatio - lpwusEpreRatio ∧ lpssEpreRatio - lpwusEpreRatio ≤ 0)
 
 @[req "REQ-38331-6.3.2-132"]
-def overlaidSequencePresent (fr1 : Bool) (overlaid m : Nat) (present : Bool) : Bool :=
-  !(fr1 && overlaid == 16 / m) || present
+def root2Valid (fr1 : Bool) (lpwusOverlaidSeqNum mValue : Nat) (root2Present : Bool) : Bool :=
+  !(fr1 && ((mValue == 1 && lpwusOverlaidSeqNum == 16) || (mValue == 2 && lpwusOverlaidSeqNum == 8)
+    || (mValue == 4 && lpwusOverlaidSeqNum == 4))) || root2Present
 
 /-! ## Frequency information -/
 
@@ -174,16 +201,17 @@ def n77NsChoices (ns55Or57ApplicableForSomeCarrier applicableForThisCarrier : Bo
 
 /-- The first listed band that the UE supports. -/
 @[req "REQ-38331-6.3.2-149"]
-def bandFor (listed supported : List Nat) : Option Nat := listed.find? supported.contains
+def bandFor (frequencyBandList supported : List Nat) : Option Nat :=
+  frequencyBandList.find? supported.contains
 
 /-- An aerial UE takes the band from `frequencyBandListAerial` when that field
 is present. -/
 @[req "REQ-38331-6.3.2-151"]
-def aerialAwareBandFor (aerialUe : Bool) (listed : List Nat) (aerial : Option (List Nat))
-    (supported : List Nat) : Option Nat :=
-  match aerialUe, aerial with
+def aerialAwareBandFor (aerialUe : Bool) (frequencyBandList : List Nat)
+    (frequencyBandListAerial : Option (List Nat)) (supported : List Nat) : Option Nat :=
+  match aerialUe, frequencyBandListAerial with
   | true, some bands => bandFor bands supported
-  | _, _ => bandFor listed supported
+  | _, _ => bandFor frequencyBandList supported
 
 #guard aerialAwareBandFor true [1, 2] (some [3]) [1, 3] = some 3
 
@@ -223,11 +251,23 @@ def countsForSiChange (f : NtnField) : Bool := f == .other
 steps of 32.55208e-3 μs, and is 0 when absent. -/
 def taCommonIotDelay (field : Option Nat) : Nat := field.getD 0 * 3255208
 
-/-- Changes of `ta-Common` or `ta-CommonIoT` are not changes of system
-information; `ta-CommonIoT` is a time in steps of 32.55208e-3 μs. -/
+/-- What a change of a field leads to in the system information. -/
+structure SiChangeEffects where
+  notification : Bool
+  valueTagModification : Bool
+  deriving Repr, DecidableEq
+
+/-- A change that does not count for system information change is neither
+notified nor changes `valueTag` in SIB1. -/
+def siChangeEffects (f : NtnField) : SiChangeEffects :=
+  { notification := countsForSiChange f, valueTagModification := countsForSiChange f }
+
+/-- Changes of `ta-Common` or `ta-CommonIoT` are neither notified nor change the
+value tag; `ta-CommonIoT` is a time in steps of 32.55208e-3 μs. -/
 @[req "REQ-38331-6.3.2-231"]
 theorem ta_common_not_si_change :
-    countsForSiChange .taCommon = false ∧ countsForSiChange .taCommonIot = false ∧
+    siChangeEffects .taCommon = { notification := false, valueTagModification := false } ∧
+      siChangeEffects .taCommonIot = { notification := false, valueTagModification := false } ∧
       taCommonIotDelay (some 1) = 3255208 :=
   ⟨rfl, rfl, rfl⟩
 
@@ -272,11 +312,13 @@ structure RedCapState where
   extendedCgSdtPeriodicity : Bool := false
   deriving Repr, DecidableEq
 
-/-- When the RedCap initial BWP lacks the CD-SSB and CORESET#0, whether the UE
-has to monitor paging in the initial BWP that includes CORESET#0. -/
+/-- Whether an (e)RedCap UE that is not connected has to monitor paging in the
+initial DL BWP that includes CORESET#0, because the RedCap initial BWP lacks the
+CD-SSB or CORESET#0. -/
 @[req "REQ-38331-6.3.2-248" "REQ-38331-6.3.2-249"]
-def monitorsPagingInInitialBwp (redCapBwpHasCdSsbAndCoreset0 : Bool) (s : RedCapState) : Bool :=
-  !redCapBwpHasCdSsbAndCoreset0 &&
+def redCapPagingMonitoredInInitialBwp (redCapOrERedCapUe redCapBwpHasCdSsbAndCoreset0 : Bool)
+    (s : RedCapState) : Bool :=
+  redCapOrERedCapUe && !redCapBwpHasCdSsbAndCoreset0 &&
     (if s.sdtOngoing then
       !s.idle && !s.t319aRunning && s.cgSdtSelected && s.extendedCgSdtPeriodicity
     else true)
@@ -301,28 +343,41 @@ def Broadcast.searchSpace : Broadcast → String
   | .sib1 => "searchSpaceSIB1"
 
 /-- The search space and the BWP where an (e)RedCap UE in RRC_IDLE or
-RRC_INACTIVE receives MCCH, MTCH, other system information and SIB1: the initial
-BWP when the RedCap one lacks the CD-SSB or CORESET#0. -/
+RRC_INACTIVE receives MCCH, MTCH, other system information and SIB1 when the
+RedCap initial BWP lacks the CD-SSB or CORESET#0: the initial BWP. -/
 @[req "REQ-38331-6.3.2-250" "REQ-38331-6.3.2-251" "REQ-38331-6.3.2-252"
   "REQ-38331-6.3.2-253"]
-def broadcastReception (idleOrInactive redCapBwpHasCdSsbAndCoreset0 : Bool) (what : Broadcast) :
-    Option (String × DlBwp) :=
-  if idleOrInactive then
-    some (what.searchSpace, if redCapBwpHasCdSsbAndCoreset0 then .redCapInitial else .initial)
+def redCapBroadcastReception (redCapOrERedCapUe idleOrInactive redCapBwpHasCdSsbAndCoreset0 : Bool)
+    (what : Broadcast) : Option (String × DlBwp) :=
+  if redCapOrERedCapUe && idleOrInactive && !redCapBwpHasCdSsbAndCoreset0 then
+    some (what.searchSpace, .initial)
   else none
 
 @[req "REQ-38331-6.3.2-423"]
-def coresetId (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
+def coresetId (controlResourceSetId : Nat) (controlResourceSetIdR16 : Option Nat) : Nat :=
+  controlResourceSetIdR16.getD controlResourceSetId
 
 /-- With extended cyclic prefix the last two bits of the symbol bitmap are
 ignored. -/
 @[req "REQ-38331-6.3.2-425"]
-def symbolBitmap (extendedCp : Bool) (bits : List Bool) : List Bool :=
-  if extendedCp then bits.take (bits.length - 2) else bits
+def symbolBitmap (bwpExtendedCp : Bool) (monitoringSymbolsWithinSlot : List Bool) : List Bool :=
+  if bwpExtendedCp then monitoringSymbolsWithinSlot.take (monitoringSymbolsWithinSlot.length - 2)
+  else monitoringSymbolsWithinSlot
 
-/-- Search space 0 is that of the MIB and is not used in `SearchSpace`. -/
+/-- What a `SearchSpaceId` identifies. -/
+inductive SearchSpaceSource where
+  | searchSpaceZeroOfPbchOrServingCellConfigCommon
+  | searchSpaceIe (id : Nat)
+  deriving Repr, DecidableEq
+
+def searchSpaceOfId (id : Nat) : SearchSpaceSource :=
+  if id = 0 then .searchSpaceZeroOfPbchOrServingCellConfigCommon else .searchSpaceIe id
+
+/-- `SearchSpaceId` 0 identifies `searchSpaceZero`, so a `SearchSpace` IE does
+not use it. -/
 @[req "REQ-38331-6.3.2-426"]
-def searchSpaceIdValid (id : Nat) : Bool := id != 0
+def searchSpaceIdValid (searchSpaceIeId : Nat) : Bool :=
+  searchSpaceOfId searchSpaceIeId != .searchSpaceZeroOfPbchOrServingCellConfigCommon
 
 /-- The monitoring pattern of a search space set. -/
 structure SearchSpaceSet where
@@ -385,9 +440,19 @@ def pucchSpatialIndex (twoSpatialSettingsFr2 twoPowerControlParameterSetsFr1 cyc
 occasion `occasion` out of `occasions`: with two occasions they use one set
 each whatever the mapping, with more the mapping is cyclical or sequential
 (TS 38.214 clause 6.1.2.1). -/
-@[req "REQ-38331-6.3.2-305"]
 def puschSrsSetIndex (cyclical : Bool) (occasions occasion : Nat) : Nat :=
   if occasions ≤ 2 then occasion % 2 else spatialIndex cyclical occasion
+
+/-- The SRS resource set of a PUSCH transmission occasion under the pattern that
+`mappingPattern` selects, when two SRS resource sets with usage `codebook` or
+`noncodebook` are configured for PUSCH and the occasions are associated with
+both; `none` otherwise. -/
+@[req "REQ-38331-6.3.2-305"]
+def puschMappingPatternSet (twoSrsResourceSetsForPusch occasionsUseBothSets cyclical : Bool)
+    (occasions occasion : Nat) : Option Nat :=
+  if twoSrsResourceSetsForPusch && occasionsUseBothSets then
+    some (puschSrsSetIndex cyclical occasions occasion)
+  else none
 
 #guard puschSrsSetIndex false 2 1 = 1
 #guard puschSrsSetIndex false 4 1 = 0
@@ -436,7 +501,8 @@ structure DmRs where
 /-- The DM-RS configurations of mapping types A and B differ at most in
 `dmrs-Type`, `dmrs-AdditionalPosition` and `maxLength`. -/
 @[req "REQ-38331-6.3.2-303" "REQ-38331-6.3.2-304"]
-def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
+def mappingTypesConsistent (mappingTypeA mappingTypeB : DmRs) : Bool :=
+  mappingTypeA.others == mappingTypeB.others
 
 /-- The MCS table of a PUSCH: `mcs-Table` (without transform precoding) and
 `mcs-TableTransformPrecoder` (with it) of `PUSCH-Config`, `none` if absent, go
@@ -456,17 +522,56 @@ theorem puschMcsTable_absent (transformPrecoding : Bool) :
       .field (if transformPrecoding then .tp1 else .table1) := by
   cases transformPrecoding <;> decide
 
-/-- Bits of the priority indicator and beta offset indicator fields of DCI: an
-absent priority indicator and semi static beta offsets take none, dynamic ones
-one or two. -/
-@[req "REQ-38331-6.3.2-308" "REQ-38331-6.3.2-309" "REQ-38331-6.3.2-310"]
-def betaOffsetBits (priorityPresent dynamic twoBits : Bool) : Nat × Nat :=
-  (if priorityPresent then 1 else 0, if dynamic then (if twoBits then 2 else 1) else 0)
+/-- Bits of "Priority indicator" in DCI formats 0_1 and 0_2. -/
+structure PriorityIndicatorBits where
+  dci01 : Nat
+  dci02 : Nat
+  deriving Repr, DecidableEq
+
+/-- An absent priority indicator field takes no bit in its DCI format. -/
+@[req "REQ-38331-6.3.2-308"]
+def priorityIndicatorBits (priorityIndicatorDci01 priorityIndicatorDci02 : Bool) :
+    PriorityIndicatorBits :=
+  { dci01 := if priorityIndicatorDci01 then 1 else 0,
+    dci02 := if priorityIndicatorDci02 then 1 else 0 }
+
+/-- The choice of `betaOffsetsDCI-0-2`. -/
+inductive BetaOffsetsDci02 where
+  | semiStatic
+  | dynamicOneBit
+  | dynamicTwoBits
+  deriving Repr, DecidableEq
+
+/-- Bits of the beta offset indicator of DCI format 0_2: none with semi static
+beta offsets, one or two with dynamic ones. -/
+@[req "REQ-38331-6.3.2-309" "REQ-38331-6.3.2-310"]
+def betaOffsetIndicatorBitsDci02 : BetaOffsetsDci02 → Nat
+  | .semiStatic => 0
+  | .dynamicOneBit => 1
+  | .dynamicTwoBits => 2
 
 /-! ## SRS -/
 
-@[req "REQ-38331-6.3.2-501" "REQ-38331-6.3.2-502" "REQ-38331-6.3.2-505"]
-def srsField {α : Type} (base : α) (extended : Option α) : α := extended.getD base
+/-- The periodicity and offset of a periodic SRS resource: the field without
+suffix is ignored when `periodicityAndOffset-p-Ext` is present. -/
+@[req "REQ-38331-6.3.2-501"]
+def usedPeriodicityAndOffsetP {PeriodicityAndOffset : Type}
+    (periodicityAndOffsetP : PeriodicityAndOffset)
+    (periodicityAndOffsetPExt : Option PeriodicityAndOffset) : PeriodicityAndOffset :=
+  periodicityAndOffsetPExt.getD periodicityAndOffsetP
+
+/-- The same for a semi-persistent SRS resource. -/
+@[req "REQ-38331-6.3.2-502"]
+def usedPeriodicityAndOffsetSp {PeriodicityAndOffset : Type}
+    (periodicityAndOffsetSp : PeriodicityAndOffset)
+    (periodicityAndOffsetSpExt : Option PeriodicityAndOffset) : PeriodicityAndOffset :=
+  periodicityAndOffsetSpExt.getD periodicityAndOffsetSp
+
+/-- `repetitionFactor-r17` is ignored when `repetitionFactor-v1730` is
+signalled. -/
+@[req "REQ-38331-6.3.2-505"]
+def usedRepetitionFactor (repetitionFactorR17 repetitionFactorV1730 : Option Nat) : Option Nat :=
+  repetitionFactorV1730.or repetitionFactorR17
 
 inductive SrsMapping where
   | base
@@ -498,8 +603,10 @@ theorem srs_r17_rules (r16 : Bool) (nrofSymbols repetitionFactor : Nat)
   · simp [srsR17Valid] at h
 
 @[req "REQ-38331-6.3.2-506" "REQ-38331-6.3.2-507"]
-def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : Bool :=
-  codepoint == configured || additional.contains codepoint
+def triggersSrs (dciCodepoint : Nat) (aperiodicSrsResourceTriggerList : List Nat)
+    (aperiodicSrsResourceTrigger : Nat) : Bool :=
+  dciCodepoint == aperiodicSrsResourceTrigger
+    || aperiodicSrsResourceTriggerList.contains dciCodepoint
 
 /-! ## Examples -/
 

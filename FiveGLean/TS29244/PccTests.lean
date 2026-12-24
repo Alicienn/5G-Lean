@@ -112,8 +112,9 @@ private def httpRedirCfg : RedirectConfig :=
 
 private def httpRedirFar : Far := buildRedirectFar 300 httpRedirCfg
 
-#guard effectiveRedirectTarget httpRedirCfg
-  == Sum.inl { addrType := .ipv4, address := "http://portal.example" }
+#guard httpRedirFar.redirectInfo.map (·.address) == some "http://portal.example"
+#guard (redirectConfigOf none (some { addrType := .ipv4, address := "cp" }) (some "up")).source
+  == .cpPreconfigured
 #guard httpRedirFar.destInterface == some .access
 #guard httpRedirFar.redirectInfo.map (·.addrType) == some .url
 
@@ -151,10 +152,20 @@ private def predefGoodReq : PredefinedActivationReq :=
 
 #guard validatePredefinedActivationReq predefGoodReq == true
 
-#guard handlePredefinedConflict .rejectRuleFailure [0x80000005]
+private def predefConflictReq : PredefinedActivationReq :=
+  { msgKind := .sessionModUpdatePdr
+    pdrId := 1
+    activateRuleNames := ["gold"]
+    referencedUrrIds := [0x80000005] }
+
+#guard handlePredefinedConflict .rejectRuleFailure { urrIds := [0x80000001] } predefConflictReq
   == .rejected (.ruleError 0x80000005) 0x80000005
-#guard handlePredefinedConflict .overwriteWithExplicitId [0x80000005]
-  == .accepted [0x80000005]
+#guard handlePredefinedConflict .overwriteWithExplicitId
+    { farIds := [0x80000002], urrIds := [0x80000001] } predefConflictReq
+  == .accepted { farIds := [0x80000002], urrIds := [0x80000005] }
+#guard handlePredefinedConflict .rejectRuleFailure {}
+    { predefConflictReq with activateRuleNames := [] }
+  == .accepted { urrIds := [0x80000005] }
 
 private def pdrWithPredef : PccPdr :=
   { pdrId := 7, precedence := 50, sourceIf := .access,
