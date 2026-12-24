@@ -10,6 +10,9 @@ self	38331-cf0bd2e9-5c9a8f.c	REQ-38331-5.2.2.4.5-006	FiveGLean.TS38331.SibRx.sib
 self	38331-cf0bd2e9-5c9a8f.c	REQ-38331-5.2.2.4.5-007	FiveGLean.TS38331.SibRx.sib4Supplementary
 self	38331-cf0bd2e9-5c9a8f.c	REQ-38331-5.2.2.4.5-008	FiveGLean.TS38331.SibRx.sib4Supplementary
 self	38331-cf0bd2e9-5c9a8f.c	REQ-38331-5.2.2.4.5-009	FiveGLean.TS38331.SibRx.sib4Supplementary
+self	38331-f9c34ea5-e22dd4.f.c	REQ-38331-6.1.2-014	FiveGLean.TS38331.Framework.onAbsentParent
+self	38331-f9c34ea5-e22dd4.f.c	REQ-38331-6.3.2-458	FiveGLean.TS38331.Field.tciUse
+self	38331-f9c34ea5-e22dd4.f.c	REQ-38331-6.3.2-459	FiveGLean.TS38331.Field.tciUse
 self	38331-fad46153-d1300c	REQ-38331-10.1-001	FiveGLean.TS38331.ErrHandling.comprehends
 self	38331-fad46153-d1300c	REQ-38331-10.1-002	FiveGLean.TS38331.ErrHandling.comprehends
 self	38331-fad46153-d1300c	REQ-38331-10.1-003	FiveGLean.TS38331.ErrHandling.comprehends

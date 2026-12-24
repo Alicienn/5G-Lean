@@ -195,8 +195,9 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
 #guard (preemptiveBsrAction true false true == .triggerSr)
 #guard (tarAction true false false false == .nothing)
 #guard (tarAction true false false true == .triggerSr)
-#guard (tarTrigger false false (some 10) true 25 10 == true)
-#guard (tarTrigger false false (some 10) true 15 10 == false)
+#guard (tarTrigger false false (some 10) true 25 (some 10) == true)
+#guard (tarTrigger false false (some 10) true 15 (some 10) == false)
+#guard (tarTrigger false false (some 10) false 25 none == false)
 #guard (dsrTrigger true (some 5) 10 false == true)
 #guard (dsrAction true true true true false false == .multipleEntry)
 #guard (dsrAction true true false false true false == .singleEntry)
@@ -406,6 +407,13 @@ def rcOtherProc : CRntiGrantCtx :=
 #guard retxIgnored {}
   { addr := .configured, harq := 1, partOfBundle := true, overlapsPdcchGrant := true }
   { } == true
+-- A bundle grant that may not be used for initial transmission, with no MAC PDU
+-- obtained for the bundle, is neither a new transmission nor retransmitted.
+def gBundleNoPdu : UlGrantIn :=
+  { addr := .configured, harq := 1, partOfBundle := true, bundleNoPdu := true }
+#guard (isNewTx gBundleNoPdu { bufferEmpty := false } == false)
+#guard retxIgnored {} gBundleNoPdu { } == true
+#guard isNewTx { gBundleNoPdu with bundleMayBeInitial := true } { bufferEmpty := false }
 
 -- F2: timer actions at grant reception.
 def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcRetransmissionTimer := some 6 }
@@ -637,6 +645,8 @@ def srX : SrCtx := { lchBasedPrioritization := true, lchPriority := 3 }
 #guard (evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := true, ulPrioritizationThres := some 4 } []).prioritized
 #guard (evalSrOverlap { srX with slSchOverlap := true, ableSimultaneousSlSch := true, slSchPrioritized := true } []).prioritized
 -- thresholds
+#guard !(evalSrOverlap { srX with overlapsGap := true } [ovG 1 5]).prioritized
+#guard (evalSrOverlap { srX with prohibitTimerRunning := true } [ovG 1 5]).deprioGrants == []
 def srT : SrCtx :=
   { srX with slTriggered := true, slSrPriority := 2, overlapsUlSchPdu := true,
              slPrioritizationThres := some 3, ulPrioritizationThres := some 4,

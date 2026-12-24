@@ -165,6 +165,9 @@ inductive NtnField where
   | taCommon
   | taCommonDrift
   | taCommonDriftVariant
+  | taCommonIot
+  | taCommonDriftIot
+  | taCommonDriftVariantIot
   | other
   deriving Repr, DecidableEq
 
@@ -189,13 +192,17 @@ theorem validity_duration_rule (epochTime taInfo ephemeris : Bool) :
 
 @[req "REQ-38331-6.3.2-232" "REQ-38331-6.3.2-233"]
 theorem ta_changes_not_notified :
-    countsForSiChange .taCommonDrift = false ∧ countsForSiChange .taCommonDriftVariant = false :=
-  ⟨rfl, rfl⟩
+    countsForSiChange .taCommonDrift = false ∧ countsForSiChange .taCommonDriftIot = false ∧
+      countsForSiChange .taCommonDriftVariant = false ∧
+      countsForSiChange .taCommonDriftVariantIot = false :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
-/-- The UE may include a TA report in a CG-SDT procedure when `ta-Report` is
-configured. -/
+/-- Whether the UE may include a TA report during the SDT procedure for CG-SDT:
+when `ta-Report` is configured. `none` outside CG-SDT, where the same field
+governs TA reporting by other rules. -/
 @[req "REQ-38331-6.3.2-234"]
-def mayIncludeTaReport (configured cgSdt : Bool) : Bool := configured && cgSdt
+def mayIncludeTaReport (configured cgSdt : Bool) : Option Bool :=
+  if cgSdt then some configured else none
 
 /-! ## PDCCH and search spaces -/
 
