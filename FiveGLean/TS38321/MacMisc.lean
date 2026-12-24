@@ -598,27 +598,23 @@ def SlResetStep.applies (st : SlResetStep) (assoc : List Nat) : Bool :=
 
 /-- Clause 5.12 (sidelink specific reset): flush SL soft buffers and mark SL processes
 unoccupied. -/
-@[req "REQ-38321-5.12-054" "REQ-38321-5.12-055"]
 def slResetProcessActions : List SlResetAction :=
   [.flushSlSoftBuffers, .considerSlProcessesUnoccupied]
 
 /-- Clause 5.12 (sidelink specific reset): cancel procedures only associated to the PC5-RRC
 connection (SR, SL-BSR, SL-PRS resource request). -/
-@[req "REQ-38321-5.12-056" "REQ-38321-5.12-057" "REQ-38321-5.12-058"]
 def slResetExclusiveCancelActions : List SlResetAction :=
   [.cancelSchedulingRequest, .cancelSlBsr, .cancelSlPrsResourceRequest]
 
 /-- Clause 5.12 (sidelink specific reset): cancel procedures associated to the PC5-RRC
 connection (SL CSI reporting, SL DRX command indication, SL IUC-Request, SL IUC-Information
 reporting). -/
-@[req "REQ-38321-5.12-059" "REQ-38321-5.12-060" "REQ-38321-5.12-061" "REQ-38321-5.12-062"]
 def slResetAssociatedCancelActions : List SlResetAction :=
   [.cancelSlCsiReporting, .cancelSlDrxCommandIndication,
    .cancelSlIucRequest, .cancelSlIucInformationReporting]
 
 /-- Clause 5.12 (sidelink specific reset): stop timers, reset `numConsecutiveDTX`, and
 initialize `SBj` to zero. -/
-@[req "REQ-38321-5.12-063" "REQ-38321-5.12-064" "REQ-38321-5.12-065"]
 def slResetTimerCounterSbjActions : List SlResetAction :=
   [.stopTimers, .resetNumConsecutiveDtx, .initSBjZero]
 
@@ -632,6 +628,60 @@ def slResetActions (conn : Nat) : List SlResetStep :=
 theorem slReset_initializes_sbj (c : Nat) :
     ({ action := .initSBjZero, conn := c } : SlResetStep) ∈ slResetActions c := by
   simp [slResetActions, slResetTimerCounterSbjActions]
+
+/-- A requested sidelink specific reset flushes the soft buffers of the sidelink processes
+associated to the connection and considers them unoccupied. -/
+@[req "REQ-38321-5.12-054" "REQ-38321-5.12-055"]
+theorem slReset_processes (c : Nat) :
+    ∀ a ∈ [SlResetAction.flushSlSoftBuffers, .considerSlProcessesUnoccupied],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, c ∈ assoc → ({ action := a, conn := c } : SlResetStep).applies assoc = true := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetProcessActions], fun assoc h => by
+      simp [SlResetStep.applies, SlResetAction.exclusive, h]⟩
+
+/-- It cancels the triggered SR, sidelink BSR and SL-PRS resource requests that are only
+associated to the connection. -/
+@[req "REQ-38321-5.12-056" "REQ-38321-5.12-057" "REQ-38321-5.12-058"]
+theorem slReset_cancels_exclusive (c : Nat) :
+    ∀ a ∈ [SlResetAction.cancelSchedulingRequest, .cancelSlBsr, .cancelSlPrsResourceRequest],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, ({ action := a, conn := c } : SlResetStep).applies assoc = true ↔
+          assoc ≠ [] ∧ ∀ x ∈ assoc, x = c := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetExclusiveCancelActions], fun assoc => by
+      cases assoc <;> simp [SlResetStep.applies, SlResetAction.exclusive]⟩
+
+/-- It cancels the sidelink CSI reporting, DRX command indication, IUC-Request and
+IUC-Information reporting procedures associated to the connection. -/
+@[req "REQ-38321-5.12-059" "REQ-38321-5.12-060" "REQ-38321-5.12-061" "REQ-38321-5.12-062"]
+theorem slReset_cancels_associated (c : Nat) :
+    ∀ a ∈ [SlResetAction.cancelSlCsiReporting, .cancelSlDrxCommandIndication,
+      .cancelSlIucRequest, .cancelSlIucInformationReporting],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, ({ action := a, conn := c } : SlResetStep).applies assoc = true ↔ c ∈ assoc := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetAssociatedCancelActions], fun assoc => by
+      simp [SlResetStep.applies, SlResetAction.exclusive]⟩
+
+/-- It stops the timers associated to the connection, resets its `numConsecutiveDTX` and sets
+`SBj` of its logical channels to zero. -/
+@[req "REQ-38321-5.12-063" "REQ-38321-5.12-064" "REQ-38321-5.12-065"]
+theorem slReset_timers_counter_sbj (c : Nat) :
+    ∀ a ∈ [SlResetAction.stopTimers, .resetNumConsecutiveDtx, .initSBjZero],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, c ∈ assoc → ({ action := a, conn := c } : SlResetStep).applies assoc = true := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetTimerCounterSbjActions], fun assoc h => by
+      simp [SlResetStep.applies, SlResetAction.exclusive, h]⟩
 
 /-- Every step of the reset concerns the given connection only. -/
 theorem slReset_scoped (c : Nat) (st : SlResetStep) (h : st ∈ slResetActions c) : st.conn = c := by
@@ -663,12 +713,10 @@ structure GapBehavior where
 
 /-- Clause 5.14: `(harqFeedbackAndSr, csi, srs)` allowed during a gap (CSI allowed only for the
 LTM / reconfiguration-with-sync MSGA payload exception). -/
-@[req "REQ-38321-5.14-002" "REQ-38321-5.14-003" "REQ-38321-5.14-004"]
 def gapUplinkControl (gapActive csiException : Bool) : Bool × Bool × Bool :=
   if gapActive then (false, csiException, false) else (true, true, true)
 
 /-- Clause 5.14: UL-SCH transmission is barred during a gap except for Msg3 or MSGA payload. -/
-@[req "REQ-38321-5.14-005"]
 def gapUlSchAllowed (gapActive msg3OrMsgA : Bool) : Bool :=
   if gapActive then msg3OrMsgA else true
 
@@ -689,14 +737,13 @@ structure GapPdcchState where
 /-- Clause 5.14: `(pdcch, dlSch)` allowed during a gap (only during `ra-ResponseWindow`,
 `ra-ContentionResolutionTimer`, `msgB-ResponseWindow`, RACH-less LTM cell switch or RACH-less
 handover). -/
-@[req "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008" "REQ-38321-5.1.5-006"]
+@[req "REQ-38321-5.1.5-006"]
 def gapDownlinkBehavior (gapActive : Bool) (s : GapPdcchState) : Bool × Bool :=
   let monitor := s.raResponseWindow || s.raContentionResolutionTimer || s.msgBResponseWindow ||
     s.rachLessLtmSwitch || s.rachLessHandover
   if gapActive then (monitor, monitor) else (true, true)
 
 /-- Clause 5.14: LP-WUS monitoring is barred during a gap. -/
-@[req "REQ-38321-5.14-009"]
 def gapLpWusAllowed (gapActive : Bool) : Bool :=
   !gapActive
 
@@ -737,6 +784,47 @@ theorem gap_inactive_all_open (a c : Bool) (b : GapPdcchState) :
       { harqFeedbackAndSr := true, csi := true, srs := true,
         ulSch := true, pdcch := true, dlSch := true, lpWus := true } := by
   simp [gapBehavior, gapUplinkControl, gapUlSchAllowed, gapDownlinkBehavior, gapLpWusAllowed]
+
+/-- Behaviour of the MAC entity on a Serving Cell with respect to a measurement gap
+configured by `measGapConfig`: it applies while the gap is activated and not cancelled by a
+lower layer indication, on the Serving Cells of its frequency range. -/
+def measGapBehavior (activated cancelledByLowerLayer cellInFrequencyRange msg3OrMsgA : Bool)
+    (ra : GapPdcchState) (csiException : Bool := false) : GapBehavior :=
+  gapBehavior (gapIsEffective activated cancelledByLowerLayer && cellInFrequencyRange) msg3OrMsgA
+    ra csiException
+
+/-- During the gap: no HARQ feedback or SR, no CSI except the reporting for LTM and
+reconfiguration with sync in the MSGA payload, and no SRS. -/
+@[req "REQ-38321-5.14-002" "REQ-38321-5.14-003" "REQ-38321-5.14-004"]
+theorem measGap_uplink (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).harqFeedbackAndSr = false ∧
+      (measGapBehavior true false true m ra csi).csi = csi ∧
+      (measGapBehavior true false true m ra csi).srs = false := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapUplinkControl]
+
+/-- During the gap the UL-SCH carries only Msg3 or the MSGA payload. -/
+@[req "REQ-38321-5.14-005"]
+theorem measGap_ulSch (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).ulSch = m := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapUlSchAllowed]
+
+/-- During the gap the PDCCH is monitored while a response window or the contention resolution
+timer runs or a RACH-less switch or handover is ongoing; otherwise neither the PDCCH is monitored
+nor the DL-SCH received. -/
+@[req "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008"]
+theorem measGap_downlink (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).pdcch
+        = (ra.raResponseWindow || ra.raContentionResolutionTimer || ra.msgBResponseWindow ||
+          ra.rachLessLtmSwitch || ra.rachLessHandover) ∧
+      (measGapBehavior true false true m ra csi).dlSch
+        = (measGapBehavior true false true m ra csi).pdcch := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapDownlinkBehavior]
+
+/-- During the gap the LP-WUS is not monitored. -/
+@[req "REQ-38321-5.14-009"]
+theorem measGap_lpWus (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).lpWus = false := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapLpWusAllowed]
 
 /-! ## Module checks -/
 
