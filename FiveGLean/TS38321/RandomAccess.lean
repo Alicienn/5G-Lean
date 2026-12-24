@@ -1445,7 +1445,6 @@ theorem group2_cfra (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
 `ra-PreambleStartIndex` (SI request) or `sib1-RA-PreambleStartIndex` (SIB1
 request): the SSBs share the range from the start index in order, each with
 `perSsb` preambles; the draw picks one of them (clause 5.1.2; see AMB-9613). -/
-@[req "REQ-38321-5.1.2-015" "REQ-38321-5.1.2-019"]
 def siPreamble (startIndex perSsb ssbRank draw : Nat) : Nat :=
   startIndex + ssbRank * perSsb + draw % (max perSsb 1)
 
@@ -1480,7 +1479,6 @@ def drawCbPreamble (g : RaGroup) (f : RaSelFacts) : Nat :=
 /-- 4-step beam failure recovery contention-free resource selection (5.1.2): the preamble of the
 selected SSB or CSI-RS, or, for a CSI-RS without `ra-PreambleIndex`, the preamble of the SSB of
 `candidateBeamRSList` quasi-colocated with it. -/
-@[req "REQ-38321-5.1.2-002" "REQ-38321-5.1.2-003" "REQ-38321-5.1.2-004"]
 def select4Bfr (rs : BeamRs) (f : RaSelFacts) : RaSelection :=
   match rs with
   | .ssb i => { kind := .bfrCfra, preamble := preambleOf f.bfrPreambles rs, ssb := some i }
@@ -1513,12 +1511,10 @@ def select4DedCsi (c : Nat) (f : RaSelFacts) : RaSelection :=
     csiRs := some c }
 
 /-- 4-step SI request resource selection (5.1.2). -/
-@[req "REQ-38321-5.1.2-013" "REQ-38321-5.1.2-014" "REQ-38321-5.1.2-016"]
 def select4SiReq (f : RaSelFacts) : RaSelection :=
   { kind := .siRequest, preamble := siPre f, ssb := some (f.ssbAbove.getD f.anySsb) }
 
 /-- 4-step SIB1 request resource selection (5.1.2). -/
-@[req "REQ-38321-5.1.2-017" "REQ-38321-5.1.2-018" "REQ-38321-5.1.2-020"]
 def select4Sib1Req (f : RaSelFacts) : RaSelection :=
   { kind := .sib1Request, preamble := siPre f, ssb := some (f.ssbAbove.getD f.anySsb) }
 
@@ -1530,6 +1526,7 @@ def select4Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
 
 /-- Random Access Resource selection for 4-step RA type (clause 5.1.2): the
 first matching case of the specification decides how the preamble is chosen. -/
+@[req "REQ-38321-5.1.2-002" "REQ-38321-5.1.2-003" "REQ-38321-5.1.2-004"]
 def select4 (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts) : RaSelection :=
   match trig, f.bfrCandidate with
   | .spCellBfr, some rs =>
@@ -1568,6 +1565,46 @@ where
           if f.sib1Resources then select4Sib1Req f
           else select4Cb cfg v f
         | _ => select4Cb cfg v f
+
+/-- For an SI request with resources provided by RRC, and no LTM or dedicated
+resources taking precedence, the SSB above the threshold (else any SSB) and its
+preamble from the configured start index are selected (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-013" "REQ-38321-5.1.2-014" "REQ-38321-5.1.2-015" "REQ-38321-5.1.2-016"]
+theorem select4_siRequest (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
+    (hl : f.ltmCfra = none)
+    (hd : f.ltmExcludesDedicated = true ∨ (f.dedicatedSsb = none ∧ f.dedicatedCsi = none))
+    (hs : f.siResources = true) :
+    (select4 cfg v .siRequest f).kind = .siRequest ∧
+      (select4 cfg v .siRequest f).ssb = some (f.ssbAbove.getD f.anySsb) ∧
+      (∀ s p k, f.siPartition = some (s, p, k) →
+        (select4 cfg v .siRequest f).preamble = siPreamble s p k f.preamble) := by
+  have h : select4 cfg v .siRequest f = select4SiReq f := by
+    rcases hd with hx | ⟨h1, h2⟩
+    · simp [select4, select4.cb4, select4.rest, hl, hx, hs]
+    · simp [select4, select4.cb4, select4.rest, hl, h1, h2, hs]
+  rw [h]
+  refine ⟨rfl, rfl, fun s p k hp => ?_⟩
+  simp [select4SiReq, siPre, hp]
+
+/-- For an SIB1 request with resources provided by RRC, and no LTM or dedicated
+resources taking precedence, the SSB above the threshold (else any SSB) and its
+preamble from the configured start index are selected (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-017" "REQ-38321-5.1.2-018" "REQ-38321-5.1.2-019" "REQ-38321-5.1.2-020"]
+theorem select4_sib1Request (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
+    (hl : f.ltmCfra = none)
+    (hd : f.ltmExcludesDedicated = true ∨ (f.dedicatedSsb = none ∧ f.dedicatedCsi = none))
+    (hs : f.sib1Resources = true) :
+    (select4 cfg v .sib1Request f).kind = .sib1Request ∧
+      (select4 cfg v .sib1Request f).ssb = some (f.ssbAbove.getD f.anySsb) ∧
+      (∀ s p k, f.siPartition = some (s, p, k) →
+        (select4 cfg v .sib1Request f).preamble = siPreamble s p k f.preamble) := by
+  have h : select4 cfg v .sib1Request f = select4Sib1Req f := by
+    rcases hd with hx | ⟨h1, h2⟩
+    · simp [select4, select4.cb4, select4.rest, hl, hx, hs]
+    · simp [select4, select4.cb4, select4.rest, hl, h1, h2, hs]
+  rw [h]
+  refine ⟨rfl, rfl, fun s p k hp => ?_⟩
+  simp [select4Sib1Req, siPre, hp]
 
 /-- 2-step dedicated SSB resource selection (5.1.2a). -/
 def select2DedSsb (s : Nat) (f : RaSelFacts) : RaSelection :=

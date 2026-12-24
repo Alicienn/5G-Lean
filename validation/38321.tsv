@@ -5087,3 +5087,28 @@ link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.2-046	FiveGLean.TS38321.grou
 link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.2-047	FiveGLean.TS38321.group2WithCfra	ba62c60f29f53ed2	beeeea30eea39046	d04f0d5430fc3a43	moved: the contention-free and earlier-group conditions of the sentence are tested by group2, not by this declaration
 link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.2-048	FiveGLean.TS38321.group2WithCfra	d4be5a4afe6e7663	beeeea30eea39046	d04f0d5430fc3a43	moved: the contention-free and earlier-group conditions of the sentence are tested by group2, not by this declaration
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.2-049	FiveGLean.TS38321.group2	3d3d2a053b585971	844781dbc9e4d06c	9de4cf06ca56bb83	match group2Earlier f with
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-043	FiveGLean.TS38321.switchSets	f963782435511856	e35dece3584801e9	554c969c38792673	let part := ((cfg.setParams.lookup n.id).map (·.partition)).getD s1.v.partition
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-047	FiveGLean.TS38321.afterFailureCore	0fe74c5eea05eb3c	f4bc0258586083b8	64209c9a853ee587	if fallback then fallbackTo4Step cfg s
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.5-046	FiveGLean.TS38321.afterFailure	db6be6faab35c921	74db31877dd8c03c	8da2ca2a19bcde5b	moved: the selection after the backoff time is performed by the backoffWait expiry in raHandle, not by this declaration
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.5-054	FiveGLean.TS38321.afterFailure	66e408e03fa4603a	74db31877dd8c03c	8da2ca2a19bcde5b	moved: the selection after the backoff time is performed by the backoffWait expiry in raHandle, not by this declaration
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-029	FiveGLean.TS38321.onFailure	b7e0b1ce593e0ba2	e8d7aa136a3eb6ce	6437d501b343d00f	if hit && (isSi || !s.onSpCell) then
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.1-008	FiveGLean.TS38321.initiateRa	4c27f78c509f3b7a	ff5c1a9cbbda16e6	849a81f5e5eff95b	[.flushMsg3Buffer, .flushMsgABuffer]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.1-009	FiveGLean.TS38321.initiateRa	c34ef45b031fbb5e	ff5c1a9cbbda16e6	849a81f5e5eff95b	[.flushMsg3Buffer, .flushMsgABuffer]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.1-043	FiveGLean.TS38321.initiateRa	b86f99c65f54eed3	ff5c1a9cbbda16e6	849a81f5e5eff95b	| some _ => [.startBeamFailureRecoveryTimer]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-026	FiveGLean.TS38321.onCrFailurePdcch	f15e56f5b234fd2d	2480e406c2fef281	27f2538daadf3a2f	.flushHarqMsg3
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-027	FiveGLean.TS38321.onCrFailurePdcch	3b9a389b11ea76a3	2480e406c2fef281	27f2538daadf3a2f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-028	FiveGLean.TS38321.onCrFailurePdcch	4c5c949757d180f7	2480e406c2fef281	27f2538daadf3a2f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.3-011	FiveGLean.TS38321.onLbtFailure4Step	d30c13cbf55e6cb2	48c9ef9b82c92c87	bca183dcb326e793	if cfg.lbtFailureRecovery then startSelection cfg s1
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.3-012	FiveGLean.TS38321.onLbtFailure4Step	3b9a389b11ea76a3	48c9ef9b82c92c87	bca183dcb326e793	else onFailure cfg s1 false false
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.3-016	FiveGLean.TS38321.onLbtFailure4Step	d30c13cbf55e6cb2	48c9ef9b82c92c87	bca183dcb326e793	else onFailure cfg s1 false false
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.3-028	FiveGLean.TS38321.onLbtFailure2Step	7bf64cae2dc71c0b	aa222035589be253	e0a060e3e4cf4d73	[.cancelMsgAPayload]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.3-029	FiveGLean.TS38321.onLbtFailure2Step	45686fa5d4ea0b00	aa222035589be253	e0a060e3e4cf4d73	if cfg.lbtFailureRecovery then startSelection cfg s1
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.3-030	FiveGLean.TS38321.onLbtFailure2Step	3b9a389b11ea76a3	aa222035589be253	e0a060e3e4cf4d73	else onFailure cfg s1 false false
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.3-039	FiveGLean.TS38321.onLbtFailure2Step	45686fa5d4ea0b00	aa222035589be253	e0a060e3e4cf4d73	else onFailure cfg s1 false false
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-024	FiveGLean.TS38321.onCrExpiry	3a17025bc116d65f	e2c43ae111168d14	c0076916c59a336f	tempCRnti := none
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-025	FiveGLean.TS38321.onCrExpiry	e602c6f2f69790a3	e2c43ae111168d14	c0076916c59a336f	!(s.facts.ntn && s.facts.msg3RetxGrantReceived)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-027	FiveGLean.TS38321.onCrExpiry	3b9a389b11ea76a3	e2c43ae111168d14	c0076916c59a336f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.1.5-028	FiveGLean.TS38321.onCrExpiry	4c5c949757d180f7	e2c43ae111168d14	c0076916c59a336f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.2-015	FiveGLean.TS38321.siPreamble	ec4ea40030d6c9dd	f9872898789f4da6	335b4058ca90bf87	moved: the SI request and provided-resources conditions of the sentence are tested by select4, not by this declaration
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.2-019	FiveGLean.TS38321.siPreamble	8c37ec97cb172d2a	f9872898789f4da6	335b4058ca90bf87	moved: the SIB1 request and provided-resources conditions of the sentence are tested by select4, not by this declaration
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.1.2-002	FiveGLean.TS38321.select4Bfr	742e0c5806317866	089710705a8d9bed	79cfae14cc13685b	moved: the SpCell beam failure recovery and resource conditions of the sentence are tested by select4, not by this declaration
