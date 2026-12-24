@@ -7315,3 +7315,13 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-017	FiveGLean.TS38331.InterNo
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-018	FiveGLean.TS38331.InterNodeInclusion.handover	431bd86fe3a3ef27	e5a1ac8659006225	d6f5ddb302d0016f	| .utra => .optionalIgnored
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-019	FiveGLean.TS38331.InterNodeInclusion.from_eutran	ba0589e525f20e5b	624185fd332fb39b	a5cd17ba22af3e43	handover .eutran capabilityId .nr = (if capabilityId then .optional else .included)
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-020	FiveGLean.TS38331.InterNodeInclusion.from_eutran	85f232eb1359ea12	624185fd332fb39b	a5cd17ba22af3e43	handover .eutran capabilityId .eutra = .optional
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-021	FiveGLean.TS38331.InterNodeInclusion.from_eutran	85f232eb1359ea12	624185fd332fb39b	a5cd17ba22af3e43	handover .eutran capabilityId .mrdc = .optional
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-022	FiveGLean.TS38331.InterNodeInclusion.from_eutran	431bd86fe3a3ef27	624185fd332fb39b	a5cd17ba22af3e43	handover .eutran capabilityId .utra = .optionalIgnored
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-023	FiveGLean.TS38331.InterNodeInclusion.fromEutra	85f232eb1359ea12	82b9daa81c1d3372	4158bb6fb522b28f	| .epc => ⟨.notIncluded, false, .optional, .notIncluded⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-024	FiveGLean.TS38331.InterNodeInclusion.fromEutra	0e9ea3c24a2a9f16	82b9daa81c1d3372	4158bb6fb522b28f	| .fivegc => ⟨.optional, true, .optional, .notIncluded⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-025	FiveGLean.TS38331.InterNodeInclusion.fromEutra	85f232eb1359ea12	82b9daa81c1d3372	4158bb6fb522b28f	| .fivegc => ⟨.optional, true, .optional, .notIncluded⟩
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-026	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	let needed : Presence := if capabilityId then .optional else .included
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-027	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .eutraNr, .mrdc => needed
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-028	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .nrEutra, .eutra => needed
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-029	FiveGLean.TS38331.InterNodeInclusion.towardsSecondary	676b535d005aca87	6a5e60d25694b277	16819665488ae54b	| .nrEutra, .mrdc => needed
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-030	FiveGLean.TS38331.InterNodeInclusion.nr_dc_nr_capabilities_need_id	676b535d005aca87	624474fc703928c7	e7541b82a22172ab	towardsSecondary .nrNr true .nr = .optional
