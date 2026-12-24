@@ -27,10 +27,38 @@ def applyChanges {α : Type} (entries : List (Nat × α)) (toAddMod : List (Nat 
 
 /-- A list and its size extension are one list: the additions and releases of
 both apply to the same entries. -/
-@[req "REQ-38331-6.3.2-245" "REQ-38331-6.3.2-293" "REQ-38331-6.3.2-493"]
 def applyBothLists {α : Type} (entries : List (Nat × α)) (toAddMod toAddModSizeExt : List (Nat × α))
     (toRelease toReleaseSizeExt : List Nat) : List (Nat × α) :=
   applyChanges entries (toAddMod ++ toAddModSizeExt) (toRelease ++ toReleaseSizeExt)
+
+/-- The CORESETs of a `PDCCH-Config` after its two add or modify lists and its
+two release lists. -/
+@[req "REQ-38331-6.3.2-245"]
+def applyControlResourceSetLists {α : Type} (controlResourceSets : List (Nat × α))
+    (controlResourceSetToAddModList controlResourceSetToAddModListSizeExt : List (Nat × α))
+    (controlResourceSetToReleaseList controlResourceSetToReleaseListSizeExt : List Nat) :
+    List (Nat × α) :=
+  applyBothLists controlResourceSets controlResourceSetToAddModList
+    controlResourceSetToAddModListSizeExt controlResourceSetToReleaseList
+    controlResourceSetToReleaseListSizeExt
+
+/-- The same for the spatial relation infos of a `PUCCH-Config`. -/
+@[req "REQ-38331-6.3.2-293"]
+def applySpatialRelationInfoLists {α : Type} (spatialRelationInfos : List (Nat × α))
+    (spatialRelationInfoToAddModList spatialRelationInfoToAddModListSizeExt : List (Nat × α))
+    (spatialRelationInfoToReleaseList spatialRelationInfoToReleaseListSizeExt : List Nat) :
+    List (Nat × α) :=
+  applyBothLists spatialRelationInfos spatialRelationInfoToAddModList
+    spatialRelationInfoToAddModListSizeExt spatialRelationInfoToReleaseList
+    spatialRelationInfoToReleaseListSizeExt
+
+/-- The same for the search space switch triggers. -/
+@[req "REQ-38331-6.3.2-493"]
+def applySwitchTriggerLists {α : Type} (switchTriggers : List (Nat × α))
+    (switchTriggerToAddModList switchTriggerToAddModListSizeExt : List (Nat × α))
+    (switchTriggerToReleaseList switchTriggerToReleaseListSizeExt : List Nat) : List (Nat × α) :=
+  applyBothLists switchTriggers switchTriggerToAddModList switchTriggerToAddModListSizeExt
+    switchTriggerToReleaseList switchTriggerToReleaseListSizeExt
 
 theorem released_by_either_list {α : Type} (e a b : List (Nat × α)) (r r' : List Nat) (i : Nat)
     (h : i ∈ r ∨ i ∈ r') (ha : i ∉ a.map (·.1)) (hb : i ∉ b.map (·.1)) :
@@ -47,9 +75,16 @@ theorem released_by_either_list {α : Type} (e a b : List (Nat × α)) (r r' : L
     · exact ha (List.mem_map_of_mem hx)
     · exact hb (List.mem_map_of_mem hx)
 
-/-- A CORESET configured with the identity of the common one replaces it. -/
+/-- The CORESET that the UE uses for a `ControlResourceSetId`: the one of
+`PDCCH-Config` if it has that identity, also when the common CORESET of
+`PDCCH-ConfigCommon` or of SIB20 has the same one, which therefore does not
+update it. -/
 @[req "REQ-38331-6.3.2-246"]
-def coresetFor {α : Type} (dedicated : Option α) (common : α) : α := dedicated.getD common
+def controlResourceSetFor {α : Type} (pdcchConfigControlResourceSets : List (Nat × α))
+    (pdcchConfigCommonOrSib20ControlResourceSets : List (Nat × α))
+    (controlResourceSetId : Nat) : Option α :=
+  (pdcchConfigControlResourceSets.lookup controlResourceSetId).or
+    (pdcchConfigCommonOrSib20ControlResourceSets.lookup controlResourceSetId)
 
 /-! ## Extended fields -/
 
@@ -59,9 +94,36 @@ field is set to value 7. -/
 def originalEmissionValid (original : Nat) (extended : Option Nat) : Bool :=
   extended.isNone || original == 7
 
-/-- A field with a release suffix replaces the field without suffix. -/
-@[req "REQ-38331-6.3.2-082" "REQ-38331-6.3.2-375" "REQ-38331-6.3.2-300" "REQ-38331-6.3.2-226"]
-def extendedValue {α : Type} (base : α) (extended : Option α) : α := extended.getD base
+/-- `controlResourceSetId` of a `ControlResourceSet` is ignored when
+`controlResourceSetId-v1610` is present. -/
+@[req "REQ-38331-6.3.2-082"]
+def usedControlResourceSetIdV1610 (controlResourceSetId : Nat)
+    (controlResourceSetIdV1610 : Option Nat) : Nat :=
+  controlResourceSetIdV1610.getD controlResourceSetId
+
+/-- `controlResourceSetId` of a `RateMatchPattern` is ignored when
+`controlResourceSetId-r16` is present. -/
+@[req "REQ-38331-6.3.2-375"]
+def usedControlResourceSetIdR16 (controlResourceSetId : Nat)
+    (controlResourceSetIdR16 : Option Nat) : Nat :=
+  controlResourceSetIdR16.getD controlResourceSetId
+
+/-- `pucch-PathLossReferenceRS-Id` is ignored when
+`pucch-PathLossReferenceRS-Id-v1610` is configured. -/
+@[req "REQ-38331-6.3.2-300"]
+def usedPucchPathlossReferenceRsId (pucchPathlossReferenceRsId : Nat)
+    (pucchPathlossReferenceRsIdV1610 : Option Nat) : Nat :=
+  pucchPathlossReferenceRsIdV1610.getD pucchPathlossReferenceRsId
+
+/-- `dl-PRS-ResourceSymbolOffset-r17` is ignored when
+`dl-PRS-ResourceSymbolOffset-v1800` is present. -/
+@[req "REQ-38331-6.3.2-226"]
+def usedDlPrsResourceSymbolOffset (dlPrsResourceSymbolOffsetR17 : Nat)
+    (dlPrsResourceSymbolOffsetV1800 : Option Nat) : Nat :=
+  dlPrsResourceSymbolOffsetV1800.getD dlPrsResourceSymbolOffsetR17
+
+#guard usedControlResourceSetIdV1610 3 (some 14) = 14
+#guard usedPucchPathlossReferenceRsId 2 none = 2
 
 @[req "REQ-38331-6.3.2-301" "REQ-38331-6.3.2-302"]
 def spatialRelationId (base : Nat) (v1610 : Option Nat) : Nat := v1610.getD base
@@ -69,13 +131,34 @@ def spatialRelationId (base : Nat) (v1610 : Option Nat) : Nat := v1610.getD base
 /-- `powerControlOffset` of an NZP CSI-RS resource received in an
 `LTM-Candidate` is ignored. -/
 @[req "REQ-38331-6.3.2-236"]
-def ignoredForLtm {α : Type} (inLtmCandidate : Bool) (value : Option α) : Option α :=
-  if inLtmCandidate then none else value
+def usedPowerControlOffset (receivedInLtmCandidate : Bool) (powerControlOffset : Option Int) :
+    Option Int :=
+  if receivedInLtmCandidate then none else powerControlOffset
 
 /-- A field that another configured field makes the UE ignore. -/
-@[req "REQ-38331-6.3.2-086" "REQ-38331-6.3.2-117" "REQ-38331-6.3.2-106"]
 def ignoredWhenPresent {α β : Type} (other : Option β) (value : Option α) : Option α :=
   if other.isSome then none else value
+
+/-- For aperiodic reporting, `associatedReportConfigInfoList` is ignored when
+`ltm-AssociatedReportConfigInfo` is configured. -/
+@[req "REQ-38331-6.3.2-086"]
+def usedAssociatedReportConfigInfoList {α β : Type} (ltmAssociatedReportConfigInfo : Option β)
+    (associatedReportConfigInfoList : Option α) : Option α :=
+  ignoredWhenPresent ltmAssociatedReportConfigInfo associatedReportConfigInfoList
+
+/-- For semi-persistent reporting on PUSCH, `associatedReportConfigInfo` is
+ignored when `ltm-AssociatedReportConfigInfo` is configured. -/
+@[req "REQ-38331-6.3.2-117"]
+def usedAssociatedReportConfigInfo {α β : Type} (ltmAssociatedReportConfigInfo : Option β)
+    (associatedReportConfigInfo : Option α) : Option α :=
+  ignoredWhenPresent ltmAssociatedReportConfigInfo associatedReportConfigInfo
+
+/-- `csi-RS-ResourceSetList` is ignored when `cli-MeasResourceSetList` is
+configured. -/
+@[req "REQ-38331-6.3.2-106"]
+def usedCsiRsResourceSetList {α β : Type} (cliMeasResourceSetList : Option β)
+    (csiRsResourceSetList : Option α) : Option α :=
+  ignoredWhenPresent cliMeasResourceSetList csiRsResourceSetList
 
 /-- The fields that `resourcesForChannelCLI` makes the UE ignore. -/
 structure CliOverridden where
@@ -112,11 +195,20 @@ structure CsiRequest where
   reportedInActiveTime : Bool
   deriving Repr, DecidableEq
 
-/-- The trigger and the PUSCH of the report are on the same serving cell; a cell
-of the other frequency range is reported only during its Active Time. -/
-@[req "REQ-38331-6.3.2-083" "REQ-38331-6.3.2-084"]
-def csiRequestValid (r : CsiRequest) : Bool :=
-  r.triggerCell == r.puschCell && (r.sameFrequencyRange || r.reportedInActiveTime)
+/-- The serving cell with the aperiodic CSI trigger is the one of the PUSCH
+scheduled for the report. The reported cell may be in either frequency range. -/
+@[req "REQ-38331-6.3.2-083"]
+def csiRequestValid (r : CsiRequest) : Bool := r.triggerCell == r.puschCell
+
+theorem reported_cell_in_any_range (r : CsiRequest) (sameRange : Bool) :
+    csiRequestValid { r with sameFrequencyRange := sameRange } = csiRequestValid r := rfl
+
+/-- Whether the network follows the recommendation not to trigger a CSI request
+for a serving cell of the other frequency range while that cell is outside its
+Active Time. A request that does not is still valid. -/
+@[req "REQ-38331-6.3.2-084"]
+def csiRequestAsRecommended (r : CsiRequest) : Bool :=
+  r.sameFrequencyRange || r.reportedInActiveTime
 
 /-- With `delayOffsetCompensation` and the Type II CJT codebook the UE
 compensates from the latest linked report of quantity `cjtc-Dd`. -/
@@ -174,26 +266,63 @@ def mayAssumeSameFilter (repetition : Option Bool) : Bool := repetition == some 
 
 /-! ## DM-RS bundling -/
 
-@[req "REQ-38331-6.3.2-118" "REQ-38331-6.3.2-120"]
-def bundlingValid (value maximum : Nat) : Bool := decide (value ≤ maximum)
+/-- The length of the PUCCH time domain window for DMRS bundling does not exceed
+the maximum DMRS bundling duration for PUCCH that the UE reports
+(TS 38.306). -/
+@[req "REQ-38331-6.3.2-118"]
+def pucchTimeDomainWindowValid (pucchTimeDomainWindowLength maxDmrsBundlingDurationPucch : Nat) :
+    Bool :=
+  decide (pucchTimeDomainWindowLength ≤ maxDmrsBundlingDurationPucch)
 
-/-- The default time domain window is the shorter of the transmission and the
-maximum duration. -/
-@[req "REQ-38331-6.3.2-119" "REQ-38331-6.3.2-121" "REQ-38331-6.3.2-122"]
-def bundlingWindow (configured : Option Nat) (transmission maximum : Nat) : Nat :=
-  configured.getD (min transmission maximum)
+/-- The same for the PUSCH time domain window and the maximum DMRS bundling
+duration for PUSCH. -/
+@[req "REQ-38331-6.3.2-120"]
+def puschTimeDomainWindowValid (puschTimeDomainWindowLength maxDmrsBundlingDurationPusch : Nat) :
+    Bool :=
+  decide (puschTimeDomainWindowLength ≤ maxDmrsBundlingDurationPusch)
 
-theorem default_window_valid (t m : Nat) : bundlingValid (bundlingWindow none t m) m = true := by
-  simp [bundlingValid, bundlingWindow, Nat.min_le_right]
+/-- The PUCCH time domain window: the configured length, else the shorter of
+the duration of all PUCCH repetitions and the maximum DMRS bundling duration for
+PUCCH, both in consecutive slots. -/
+@[req "REQ-38331-6.3.2-119"]
+def pucchTimeDomainWindow (pucchTimeDomainWindowLength : Option Nat)
+    (allPucchRepetitionsDuration maxDmrsBundlingDurationPucch : Nat) : Nat :=
+  pucchTimeDomainWindowLength.getD
+    (min allPucchRepetitionsDuration maxDmrsBundlingDurationPucch)
 
-/-- Group hopping with transform precoding follows the cell parameter; the UE
-specific field disables it for PUSCH transmissions except Msg3. -/
+/-- The same for PUSCH repetition type A or B, over all PUSCH repetitions. -/
+@[req "REQ-38331-6.3.2-121"]
+def puschRepetitionTimeDomainWindow (puschTimeDomainWindowLength : Option Nat)
+    (allPuschRepetitionsDuration maxDmrsBundlingDurationPusch : Nat) : Nat :=
+  puschTimeDomainWindowLength.getD
+    (min allPuschRepetitionsDuration maxDmrsBundlingDurationPusch)
+
+/-- The same for TB processing over multiple slots, over the whole TBoMS
+transmission including its repetitions. -/
+@[req "REQ-38331-6.3.2-122"]
+def tbomsTimeDomainWindow (puschTimeDomainWindowLength : Option Nat)
+    (tbomsDurationWithRepetitions maxDmrsBundlingDurationPusch : Nat) : Nat :=
+  puschTimeDomainWindowLength.getD
+    (min tbomsDurationWithRepetitions maxDmrsBundlingDurationPusch)
+
+theorem default_window_valid (t m : Nat) :
+    pucchTimeDomainWindowValid (pucchTimeDomainWindow none t m) m = true := by
+  simp [pucchTimeDomainWindowValid, pucchTimeDomainWindow, Nat.min_le_right]
+
+/-- Group hopping of DMRS with transform precoding: the cell parameter
+`groupHoppingEnabledTransformPrecoding` configures it, and the UE specific field
+disables it for PUSCH transmissions except Msg3. `none` without transform
+precoding, which these two parameters do not concern. -/
 @[req "REQ-38331-6.3.2-125" "REQ-38331-6.3.2-311" "REQ-38331-6.3.2-126"]
-def groupHopping (cellSpecific ueDisables msg3 : Bool) : Bool :=
-  cellSpecific && (msg3 || !ueDisables)
+def transformPrecodedGroupHopping (transformPrecoder groupHoppingEnabledTransformPrecoding
+    sequenceGroupHoppingDisabled msg3 : Bool) : Option Bool :=
+  if transformPrecoder then
+    some (groupHoppingEnabledTransformPrecoding && (msg3 || !sequenceGroupHoppingDisabled))
+  else none
 
-theorem msg3_keeps_cell_setting (c d : Bool) : groupHopping c d true = c := by
-  simp [groupHopping]
+theorem msg3_keeps_cell_setting (c d : Bool) :
+    transformPrecodedGroupHopping true c d true = some c := by
+  simp [transformPrecodedGroupHopping]
 
 /-! ## Resource blocks and rate matching -/
 
@@ -208,18 +337,43 @@ theorem nothing_without_bits (symbols : List Bool) : rateMatched [false] symbols
 @[req "REQ-38331-6.3.2-277" "REQ-38331-6.3.2-314"]
 def harqBits (configured : Nat) (bits : List Bool) : List Bool := bits.take configured
 
-/-- The time domain allocation is the one the grant or assignment selects. -/
-@[req "REQ-38331-6.3.2-278" "REQ-38331-6.3.2-315"]
-def selectedAllocation {α : Type} (list : List α) (index : Nat) : Option α := list[index]?
+/-- The PDSCH time domain allocation that the UE applies for a DL assignment:
+the entry of the configured list that the assignment indicates. -/
+@[req "REQ-38331-6.3.2-278"]
+def pdschAllocationForDlAssignment {Allocation : Type}
+    (pdschTimeDomainAllocationList : List Allocation) (indicatedByDlAssignment : Nat) :
+    Option Allocation :=
+  pdschTimeDomainAllocationList[indicatedByDlAssignment]?
+
+/-- The same for PUSCH and an UL grant. -/
+@[req "REQ-38331-6.3.2-315"]
+def puschAllocationForUlGrant {Allocation : Type}
+    (puschTimeDomainAllocationList : List Allocation) (indicatedByUlGrant : Nat) :
+    Option Allocation :=
+  puschTimeDomainAllocationList[indicatedByUlGrant]?
 
 /-! ## Forwarding, positioning and measurement gaps -/
 
-/-- All resources of a forwarding set have the same periodicity. -/
-@[req "REQ-38331-6.3.2-220" "REQ-38331-6.3.2-221"]
-def samePeriodicity (periods : List Nat) : Bool := periods.all fun p => periods.all (p == ·)
+/-- All periodic forwarding resources of one resource set have the same
+periodicity. -/
+@[req "REQ-38331-6.3.2-220"]
+def periodicFwdSetOnePeriodicity (periodicFwdResourcePeriodicities : List Nat) : Bool :=
+  periodicFwdResourcePeriodicities.all fun p =>
+    periodicFwdResourcePeriodicities.all (p == ·)
 
+/-- All semi-persistent forwarding resources of one resource set have the same
+periodicity. -/
+@[req "REQ-38331-6.3.2-221"]
+def semiPersistentFwdSetOnePeriodicity (semiPersistentFwdResourcePeriodicities : List Nat) : Bool :=
+  semiPersistentFwdResourcePeriodicities.all fun p =>
+    semiPersistentFwdResourcePeriodicities.all (p == ·)
+
+/-- A DL-PRS resource set with repeated resources does not span longer than the
+periodicity of `periodicityAndOffset`; both in slots. -/
 @[req "REQ-38331-6.3.2-225"]
-def prsSetFits (duration periodicity : Nat) : Bool := decide (duration ≤ periodicity)
+def repeatedPrsSetWithinPeriodicity (repetitionFactor prsResourceSetDuration periodicity : Nat) :
+    Bool :=
+  decide (1 < repetitionFactor → prsResourceSetDuration ≤ periodicity)
 
 /-- Whether a `measPRS-Offset` leaves the UE the time it needs to start the PRS
 measurements on the other carrier before the positioning occasion, whose start
@@ -302,8 +456,8 @@ def ntnUeTime (ntnCell : Bool) (indicated delayToReferencePoint : Nat) : Option 
 
 inductive SiField where
   | referenceTime
-  | rachResources
-  | repetitionResources
+  | siRequestResources
+  | siRequestResourcesRepetition
   | broadcastStatus
   | other
   deriving Repr, DecidableEq
@@ -441,7 +595,7 @@ def nsPmaxEntries {α β : Type} (nsPmaxList : List α) (v1760 : Option (List β
 /-! ## Examples -/
 
 #guard pcis { start := 4, range := some 3 } = [4, 5, 6]
-#guard bundlingWindow none 8 4 = 4
+#guard pucchTimeDomainWindow none 8 4 = 4
 #guard rateMatched [true, false] [false, true] = [(0, 1)]
 #guard activatedFailureRs [[1, 2], [3]] 2 = [1, 2, 3]
 #guard activatedFailureRs [[1, 2], [3]] 1 = [3]

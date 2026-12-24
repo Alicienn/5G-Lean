@@ -123,11 +123,21 @@ larger. -/
 @[req "REQ-38331-6.3.2-127"]
 def peiValid (perPei ns : Nat) : Bool := decide (perPei ≤ ns) || perPei % ns == 0
 
-/-- The EPRE ratios of LP-WUS and LP-SS, in dB. -/
-@[req "REQ-38331-6.3.2-128" "REQ-38331-6.3.2-129" "REQ-38331-6.3.2-130" "REQ-38331-6.3.2-131"]
-def epreValid (wusLarger ssLarger : Bool) (wus ss : Int) : Bool :=
-  if wusLarger == ssLarger then decide (wus - ss ≤ 3 ∧ ss - wus ≤ 3)
-  else if !wusLarger then decide (-6 ≤ ss - wus ∧ ss - wus ≤ 0) else true
+/-- With the same class of M for LP-WUS and LP-SS (both 1, or both above 1),
+their EPRE ratios differ by no more than 3 dB. -/
+@[req "REQ-38331-6.3.2-128" "REQ-38331-6.3.2-130"]
+def lpEpreDifferenceValid (lpwusMAbove1 lpssMAbove1 : Bool)
+    (lpwusEpreRatio lpssEpreRatio : Int) : Bool :=
+  decide (lpwusMAbove1 = lpssMAbove1 →
+    lpwusEpreRatio - lpssEpreRatio ≤ 3 ∧ lpssEpreRatio - lpwusEpreRatio ≤ 3)
+
+/-- With M equal to 1 for LP-WUS and above 1 for LP-SS, the LP-SS ratio minus
+the LP-WUS ratio is recommended to lie between -6 dB and 0 dB. -/
+@[req "REQ-38331-6.3.2-129" "REQ-38331-6.3.2-131"]
+def lpEpreDifferenceAsRecommended (lpwusMAbove1 lpssMAbove1 : Bool)
+    (lpwusEpreRatio lpssEpreRatio : Int) : Bool :=
+  decide (lpwusMAbove1 = false → lpssMAbove1 = true →
+    -6 ≤ lpssEpreRatio - lpwusEpreRatio ∧ lpssEpreRatio - lpwusEpreRatio ≤ 0)
 
 @[req "REQ-38331-6.3.2-132"]
 def overlaidSequencePresent (fr1 : Bool) (overlaid m : Nat) (present : Bool) : Bool :=
@@ -151,18 +161,16 @@ def bandEntries {α : Type} (frequencyBandList : List Nat) (v1760 : Option (List
     Option (List (Nat × Option α)) :=
   ListRules.paired frequencyBandList v1760
 
-structure UlCarrierNs where
-  /-- NS_55 or NS_57 is applicable for this carrier. -/
-  applicable : Bool
-  ns : Nat
-  deriving Repr, DecidableEq
-
-/-- Band n77: when NS_55 or NS_57 applies for some uplink carrier, such a carrier
-is configured with NS_55, NS_57 or NS_01 and the others with NS_01. -/
+/-- What the network may configure as `additionalSpectrumEmission` on an uplink
+carrier of band n77 when NS_55 or NS_57 applies for at least one uplink carrier:
+NS_55, NS_57 or NS_01 on a carrier for which they apply, NS_01 on the others.
+`none` when they apply for no carrier. -/
 @[req "REQ-38331-6.3.2-146"]
-def nsValid (carriers : List UlCarrierNs) : Bool :=
-  !carriers.any (·.applicable)
-    || carriers.all fun c => if c.applicable then [55, 57, 1].contains c.ns else c.ns == 1
+def n77NsChoices (ns55Or57ApplicableForSomeCarrier applicableForThisCarrier : Bool) :
+    Option (List Nat) :=
+  if ns55Or57ApplicableForSomeCarrier then
+    some (if applicableForThisCarrier then [55, 57, 1] else [1])
+  else none
 
 /-- The first listed band that the UE supports. -/
 @[req "REQ-38331-6.3.2-149"]
@@ -180,15 +188,17 @@ def aerialAwareBandFor (aerialUe : Bool) (listed : List Nat) (aerial : Option (L
 #guard aerialAwareBandFor true [1, 2] (some [3]) [1, 3] = some 3
 
 /-- The maximum power on a serving cell: in FR2 that of the RF requirements,
-`p-Max` being ignored; in FR1 also limited by `p-Max` and by `p-NR-FR1` and
-`p-UE-FR1`. -/
+`p-Max` being ignored; in FR1 limited by `p-Max` and, additionally, by
+`p-NR-FR1` of the cell group and by `p-UE-FR1`. -/
 @[req "REQ-38331-6.3.2-147"]
-def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (fr1Limits : List Int) : Int :=
-  if fr2 then rfLimit else fr1Limits.foldl min ((pMax.map (min rfLimit)).getD rfLimit)
+def maximumPower (fr2 : Bool) (pMax : Option Int) (rfLimit : Int) (pNrFr1 pUeFr1 : Option Int) :
+    Int :=
+  if fr2 then rfLimit
+  else (pNrFr1.toList ++ pUeFr1.toList).foldl min ((pMax.map (min rfLimit)).getD rfLimit)
 
 /-- In FR2 `p-Max` has no effect. -/
-theorem fr2_ignores_pmax (p q : Option Int) (l : Int) (o : List Int) :
-    maximumPower true p l o = maximumPower true q l o := rfl
+theorem fr2_ignores_pmax (p q cg ue : Option Int) (l : Int) :
+    maximumPower true p l cg ue = maximumPower true q l cg ue := rfl
 
 /-! ## NTN -/
 
@@ -336,8 +346,15 @@ theorem repetition_same_set (a b : SearchSpaceSet) (h : repetitionValid true a b
 
 /-! ## PUCCH -/
 
+/-- The `dl-DataToUL-ACK` timing that the UE uses: the list without suffix is
+ignored when its r16, r17, v1700 or r18 extension is signalled; `-1` stands for
+the inapplicable value. -/
 @[req "REQ-38331-6.3.2-290"]
-def dlDataToUlAck (base : List Nat) (extended : Option (List Nat)) : List Nat := extended.getD base
+def usedDlDataToUlAck (dlDataToUlAck : List Int)
+    (dlDataToUlAckR16 dlDataToUlAckR17 dlDataToUlAckV1700 dlDataToUlAckR18 : Option (List Int)) :
+    List Int :=
+  (dlDataToUlAckR18.or <| dlDataToUlAckV1700.or <| dlDataToUlAckR17.or dlDataToUlAckR16).getD
+    dlDataToUlAck
 
 /-- `nrofPRBs` of PUCCH format 3 is ignored with `format-v1610`. -/
 @[req "REQ-38331-6.3.2-294"]
@@ -351,14 +368,18 @@ def spatialIndex (cyclical : Bool) (repetition : Nat) : Nat :=
 
 /-- The spatial setting, or set of power control parameters (0 = first, 1 =
 second), of repetition `repetition` of a PUCCH transmission with `repetitions`
-repetitions on a resource that has two, with the mapping pattern that the field
-selects (TS 38.213 clause 9.2.6). -/
+repetitions, with the mapping pattern that the field selects (TS 38.213 clause
+9.2.6). `none` unless the resource has a first and a second spatial setting (FR2)
+or a first and a second set of power control parameters (FR1). -/
 @[req "REQ-38331-6.3.2-291"]
-def pucchSpatialIndex (cyclical : Bool) (repetitions repetition : Nat) : Nat :=
-  TS38213.spatialSetting repetitions cyclical repetition
+def pucchSpatialIndex (twoSpatialSettingsFr2 twoPowerControlParameterSetsFr1 cyclical : Bool)
+    (repetitions repetition : Nat) : Option Nat :=
+  if twoSpatialSettingsFr2 || twoPowerControlParameterSetsFr1 then
+    some (TS38213.spatialSetting repetitions cyclical repetition)
+  else none
 
-#guard pucchSpatialIndex false 2 1 = 1
-#guard pucchSpatialIndex false 4 1 = 0
+#guard pucchSpatialIndex true false false 2 1 = some 1
+#guard pucchSpatialIndex true false false 4 1 = some 0
 
 /-- The SRS resource set, as a position in the pattern, of PUSCH transmission
 occasion `occasion` out of `occasions`: with two occasions they use one set
@@ -485,7 +506,7 @@ def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : B
 #guard decodeRiv (encodeRiv 10 100) = (10, 100)
 #guard decodeRiv (encodeRiv 5 260) = (5, 260)
 #guard searchSpaceIdValid 1
-#guard epreValid false false 0 3
-#guard maximumPower false (some 20) 23 [21] = 20
+#guard lpEpreDifferenceValid false false 0 3
+#guard maximumPower false (some 20) 23 (some 21) none = 20
 
 end FiveGLean.TS38331.FieldPhy

@@ -30,11 +30,12 @@ inductive State where
   | connected
   deriving Repr, DecidableEq
 
-/-- Which DRX may be configured in each state. -/
-@[req "REQ-38331-4.2.1-004"]
-def drxInState : State → List Drx
-  | .idle => [.ueSpecific, .ptmBroadcast]
-  | .inactive => [.ueSpecific, .ptmBroadcast, .ptmMulticast]
+/-- The DRX that may be configured at lower layers in each state. -/
+@[req "REQ-38331-4.2.1-002" "REQ-38331-4.2.1-004" "REQ-38331-4.2.1-006"
+  "REQ-38331-4.2.1-007"]
+def drxAtLowerLayers : State → List Drx
+  | .idle => [.ptmBroadcast]
+  | .inactive => [.ptmBroadcast, .ptmMulticast]
   | .connected => [.ueSpecific, .ptmBroadcast, .ptmMulticast, .cellDtxDrx]
 
 inductive Layer where
@@ -50,14 +51,13 @@ def ueSpecificDrxFrom : State → List Layer
   | .inactive => [.upper, .rrc]
   | .connected => [.lower]
 
-/-- In connected state every kind of DRX may be configured. -/
-@[req "REQ-38331-4.2.1-005" "REQ-38331-4.2.1-006" "REQ-38331-4.2.1-007"]
-theorem every_drx_when_connected (d : Drx) : d ∈ drxInState .connected := by
+/-- In connected state every kind of DRX may be configured at lower layers. -/
+theorem every_drx_when_connected (d : Drx) : d ∈ drxAtLowerLayers .connected := by
   cases d <;> decide
 
-theorem cell_dtx_only_connected (s : State) (h : Drx.cellDtxDrx ∈ drxInState s) :
+theorem cell_dtx_only_connected (s : State) (h : Drx.cellDtxDrx ∈ drxAtLowerLayers s) :
     s = .connected := by
-  cases s <;> simp_all [drxInState]
+  cases s <;> simp_all [drxAtLowerLayers]
 
 inductive RrcContent where
   | rrc
@@ -153,6 +153,19 @@ is applied to no held entry. -/
 def replaceList {α β : Type} (apply : Option β → α → β) (_current : List β)
     (received : List α) : List β :=
   received.map (apply none)
+
+/-- What the need code of a field in an entry of such a list amounts to. -/
+structure ReplacedEntryNeed where
+  handledAs : Need
+  asRecommended : Bool
+  deriving Repr, DecidableEq
+
+/-- `Need M` should not be used for a field in an entry of a list that is
+replaced as a whole; a UE handles one that uses it as `Need R`. -/
+@[req "REQ-38331-6.1.3-002"]
+def needInReplacedListEntry (configured : Need) : ReplacedEntryNeed :=
+  { handledAs := if configured = .m then .r else configured
+    asRecommended := decide (configured ≠ .m) }
 
 /-- In a newly created entry `Need M` has nothing to keep, so it acts as
 `Need R`. -/
@@ -254,10 +267,33 @@ theorem point_to_multipoint_from_network :
 @[req "REQ-38331-6.2.1-010"]
 theorem ul_dcch_from_ue : routeOf .ulDcch = ⟨.ue, .dcch, none⟩ := rfl
 
-@[req "REQ-38331-6.6.1-001"]
-theorem sidelink_from_ue :
-    routeOf .sbcchSlBch = ⟨.ue, .sbcch, some .slBch⟩ ∧ routeOf .scch = ⟨.ue, .scch, none⟩ :=
-  ⟨rfl, rfl⟩
+/-- The kind of NR sidelink communication. -/
+inductive Cast where
+  | unicast
+  | groupcast
+  | broadcast
+  deriving Repr, DecidableEq
+
+inductive Pc5MessageClass where
+  | sbcchSlBch
+  | scch
+  deriving Repr, DecidableEq
+
+/-- Who sends the messages of a PC5 message class and to whom, for which kind of
+sidelink communication where the class fixes it, and on which channels. -/
+structure Pc5Route where
+  sender : Sender
+  receiver : Sender
+  cast : Option Cast := none
+  logical : LogicalChannel
+  transport : Option Transport := none
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-6.6.1-001" "REQ-38331-6.6.1-002"]
+def pc5RouteOf : Pc5MessageClass → Pc5Route
+  | .sbcchSlBch =>
+    { sender := .ue, receiver := .ue, logical := .sbcch, transport := some .slBch }
+  | .scch => { sender := .ue, receiver := .ue, cast := some .unicast, logical := .scch }
 
 /-- The size in bits of the uplink CCCH messages, sent from the UE. -/
 def ccchBits : Channel → Option Nat
@@ -416,5 +452,12 @@ the uplink grant, and an embedded message keeps its own requirement. -/
 @[req "REQ-38331-12-001"]
 def readyBy (receptionEnd : Nat) (embedded : Option Nat) (outer : Nat) : Nat :=
   receptionEnd + embedded.getD outer
+
+/-- The performance requirements of a `DLInformationTransferMRDC` are those of
+the RRC message that it includes. -/
+@[req "REQ-38331-12-002"]
+def dlInformationTransferMrdcRequirements {Message Requirements : Type}
+    (requirementsOf : Message → Requirements) (includedRrcMessage : Message) : Requirements :=
+  requirementsOf includedRrcMessage
 
 end FiveGLean.TS38331.Framework
