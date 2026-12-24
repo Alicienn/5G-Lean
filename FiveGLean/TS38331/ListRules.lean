@@ -36,13 +36,27 @@ theorem paired_in_order {α β : Type} (base : List α) (ext : List β) (l : Lis
 With `configuredGrantType1Allowed`, those of `type1` that the list of allowed
 configurations names. Without it the list may not name a type 1 configuration
 (`none`: not a valid configuration) and none is used. -/
-@[req "REQ-38331-6.3.2-167" "REQ-38331-6.2.2-034" "REQ-38331-6.3.5-009"]
+@[req "REQ-38331-6.3.2-167"]
 def allowedType1 (type1Allowed : Bool) (listed type1 : List Nat) : Option (List Nat) :=
   if type1Allowed then some (type1.filter listed.contains)
   else if listed.all fun g => !type1.contains g then some [] else none
 
 #guard allowedType1 true [1, 3] [1, 2] = some [1]
 #guard allowedType1 false [1] [1, 2] = none
+
+/-- The CG-SDT configured grant type 1 configurations that a logical channel
+may use. -/
+@[req "REQ-38331-6.2.2-034"]
+def allowedCgSdtType1 (configuredGrantType1Allowed : Bool)
+    (allowedCgList cgSdtType1Configurations : List Nat) : Option (List Nat) :=
+  allowedType1 configuredGrantType1Allowed allowedCgList cgSdtType1Configurations
+
+/-- The sidelink configured grant type 1 configurations that a sidelink logical
+channel may use. -/
+@[req "REQ-38331-6.3.5-009"]
+def allowedSidelinkType1 (slConfiguredGrantType1Allowed : Bool)
+    (slAllowedCgList sidelinkType1Configurations : List Nat) : Option (List Nat) :=
+  allowedType1 slConfiguredGrantType1Allowed slAllowedCgList sidelinkType1Configurations
 #guard paired [1, 2] (some [3]) = none
 
 end FiveGLean.TS38331.ListRules
