@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.SidelinkRelayMsg
 import FiveGLean.TS38331.MeasPerform
+import FiveGLean.TS38331.Reestablishment
 
 /-!
 # TS 38.331 clause 5.7.3: reporting SCG, MCG and indirect path failures
@@ -606,7 +607,7 @@ structure RecoveryLog where
 
 /-- T316 expiry: note the PSCell and the cause if RLF reporting for fast
 recovery is supported, then re-establish. -/
-@[req "REQ-38331-5.7.3.5-070" "REQ-38331-5.7.3.5-071" "REQ-38331-5.7.3.5-072"]
+@[req "REQ-38331-5.7.3.5-070" "REQ-38331-5.7.3.5-071"]
 def onT316Expiry (rlfReport : Bool) (global : Option Nat) (pci carrier : Nat) :
     RecoveryLog × Bool :=
   (if rlfReport then ⟨some (global.elim (.physical pci carrier) .global), some .t316Expiry⟩
@@ -614,6 +615,13 @@ def onT316Expiry (rlfReport : Bool) (global : Option Nat) (pci carrier : Nat) :
 
 theorem t316_expiry_reestablishes (r : Bool) (g : Option Nat) (p c : Nat) :
     (onT316Expiry r g p c).2 = true := rfl
+
+/-- The whole expiry of T316: the fast recovery failure is recorded and the
+connection re-establishment of 5.3.7 is initiated. -/
+@[req "REQ-38331-5.7.3.5-072"]
+def reestablishOnT316Expiry (rlfReport : Bool) (global : Option Nat) (pci carrier : Nat)
+    (c : Reest.Ctx) (d : Reception.Config) : RecoveryLog × Reest.Step :=
+  ((onT316Expiry rlfReport global pci carrier).1, Reest.initiate c d)
 
 /-! ## Indirect path failure (5.7.3c) -/
 
