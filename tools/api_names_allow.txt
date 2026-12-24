@@ -25,6 +25,8 @@
 26.512 name ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_ # base64url alphabet
 29.573 name ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_ # base64 alphabet
 29.571 name ffffff # "no SD" value written as hexadecimal digits
+29.571 name FFFE # reserved TAC of 2 octets, TS 23.003 clause 19.4.2.3
+29.571 name FFFFFE # reserved TAC of 3 octets, TS 23.003 clause 28.6
 29.571 name February # month name, the specification numbers them
 29.571 name Tuesday # day name, the specification numbers them
 29.571 name Wednesday # day name, the specification numbers them
