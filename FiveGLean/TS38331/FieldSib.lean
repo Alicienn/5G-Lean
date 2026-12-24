@@ -125,11 +125,16 @@ theorem excluded_fields_do_not_notify (c : SiContent) (t m p : Nat) :
 
 /-! ## Segmented containers, SNPNs, repetitions -/
 
-/-- A broadcast segment keeps the SIB within the 2976 bits of an SI
-message. -/
+/-- When the SIB is broadcast, its segment is small enough for the SIB message
+to stay within the 2976 bits of the largest NR SI. -/
 @[req "REQ-38331-6.3.1-020" "REQ-38331-6.3.1-021" "REQ-38331-6.3.1-022"
   "REQ-38331-6.3.1-028"]
-def segmentFits (overhead segment : Nat) : Bool := overhead + segment ≤ 2976
+def segmentFits (broadcast : Bool) (overhead segment : Nat) : Bool :=
+  !broadcast || decide (overhead + segment ≤ 2976)
+
+#guard segmentFits true 100 2876
+#guard !segmentFits true 100 2877
+#guard segmentFits false 100 2877
 
 /-- With no SNPN named, all group IDs of the element belong to the single
 broadcast SNPN. -/

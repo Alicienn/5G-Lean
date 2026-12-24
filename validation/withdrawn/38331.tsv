@@ -2276,3 +2276,14 @@ withdrawn	38331-cf0bd2e9-c0540a.f.c	REQ-38331-5.7.3.5-083	FiveGLean.TS38331.Fail
 withdrawn	38331-cf0bd2e9-c0540a.f.c	REQ-38331-5.7.3.5-085	FiveGLean.TS38331.FailInfo.n3cFailureType	2026-12-24	not read in the full display of next: judged from clause printouts, compact or collapsed views; to be read again
 withdrawn	38331-cf0bd2e9-c0540a.f.c	REQ-38331-5.7.3.5-086	FiveGLean.TS38331.FailInfo.n3cFailureType	2026-12-24	not read in the full display of next: judged from clause printouts, compact or collapsed views; to be read again
 withdrawn	38331-cf0bd2e9-c0540a.f.c	REQ-38331-5.7.3.5-087	FiveGLean.TS38331.FailInfo.n3cFailureType	2026-12-24	not read in the full display of next: judged from clause printouts, compact or collapsed views; to be read again
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.5-015	FiveGLean.TS38331.FieldSlMbs.delayBoundMicros	2026-12-24	hollow on second thought: a unit conversion states neither an upper bound nor a packet delay
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.5-029	FiveGLean.TS38331.FieldSlMbs.delayBoundMicros	2026-12-24	hollow on second thought: a unit conversion states neither an upper bound nor a packet delay
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.6.2-008	FiveGLean.TS38331.FieldRest.splitBudgetMicros	2026-12-24	hollow on second thought: a unit conversion states neither an upper bound nor a packet delay
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.2-499	FiveGLean.TS38331.FieldRest.mayInterrupt	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.2-500	FiveGLean.TS38331.FieldRest.mayInterrupt	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.2-511	FiveGLean.TS38331.FieldRest.ssbIndices	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.2-512	FiveGLean.TS38331.FieldRest.ssbIndices	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.1-020	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.1-021	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.1-022	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
+withdrawn	38331-dadf9007-addb2b.k.f.c	REQ-38331-6.3.1-028	FiveGLean.TS38331.FieldSib.segmentFits	2026-12-24	hollow on second thought: a condition of the sentence is not in the code
