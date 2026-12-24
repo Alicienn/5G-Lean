@@ -262,12 +262,9 @@ theorem preserves_fullConfiguration (c : Ctx) (m : Message) :
       cond := by simp [fullConfiguration, Conditional.IdsUnique]
       scgCond := by simp [fullConfiguration, Conditional.IdsUnique]
       bap := by simp [fullConfiguration, Bap.Consistent] }
-  intro x hx
-  have none : ∀ y ∈ d.bearers.drbs, y.id ∈ d.bearers.drbs.map (·.id) :=
-    fun y hy => List.mem_map_of_mem hy
-  simp only [fullConfiguration, Rbc.releaseMrbs, Rbc.releaseDrbs, List.mem_filter,
-    decide_eq_true_eq] at hx
-  exact absurd (none x hx.1) hx.2
+  intro d1 h1 d2 h2 q hs q1 q2
+  simp only [fullConfiguration, Rbc.releaseMrbs, Rbc.releaseDrbs, List.mem_filter] at h1 h2
+  exact h.flows d1 h1.1 d2 h2.1 q hs q1 q2
 
 theorem preserves_preamble (c : Ctx) (m : Message) : Preserves (preamble c m) := by
   refine .seq (fun d h => ?_) (.seq (fun d h => ?_) (.seq (fun d h => ?_)

@@ -89,8 +89,14 @@ def dmrsValue (ν : Nat) (β : Int) (r : List Pt) (p : Nat × Nat) : Pt :=
   scaled β (mappedValue (positions ν .dmrs) r p)
 
 /-- Clause 7.4.3.1.1: `d_PSS(0), …, d_PSS(126)` are scaled by `β_PSS` and mapped in
-increasing order of `k`. -/
+increasing order of `k`. The values are real and the factor belongs to any ring: relative to
+the SSS, TS 38.213 clause 4.1 allows 3 dB, a factor `√2`, which no integer expresses. -/
 @[req "REQ-38211-7.4.3.1.1-001"]
+def pssSample {R : Type} [Ring R] (ν n2 : Nat) (β : R) (p : Nat × Nat) : R :=
+  β * ((mappedValue (positions ν .pss)
+    ((List.range syncLength).map fun n => ⟨pss n2 n, 0⟩) p).re : R)
+
+/-- The PSS elements of the integer block `ssbGrid`, for an integer factor. -/
 def pssValue (ν n2 : Nat) (β : Int) (p : Nat × Nat) : Pt :=
   scaled β (mappedValue (positions ν .pss) ((List.range syncLength).map fun n => ⟨pss n2 n, 0⟩) p)
 
@@ -100,7 +106,8 @@ increasing order of `k`. -/
 def sssValue (ν n1 n2 : Nat) (β : Int) (p : Nat × Nat) : Pt :=
   scaled β (mappedValue (positions ν .sss) ((List.range syncLength).map fun n => ⟨sss n1 n2 n, 0⟩) p)
 
-/-- The power scaling factors of the four signals of the block. -/
+/-- The power scaling factors of the four signals of an integer block. A factor such as the
+`√2` of a 3 dB PSS does not fit here: see `pssSample`. -/
 structure Scaling where
   pss : Int := 1
   sss : Int := 1
@@ -132,6 +139,11 @@ def dmrsSymbols (lMax iSsb nHf nCell : Nat) : List Pt :=
   pbchDmrs (pbchDmrsCinit (iBar lMax iSsb nHf) nCell) 144
 
 /-! ## Properties of the mapping -/
+
+/-- With an integer factor, the element of the block is the general PSS sample. -/
+theorem pssValue_re (ν n2 : Nat) (β : Int) (p : Nat × Nat) :
+    (pssValue ν n2 β p).re = pssSample ν n2 β p := by
+  simp [pssValue, pssSample, scaled]
 
 theorem positions_nodup (ν : Nat) (kd : ReKind) : (positions ν kd).Nodup := by
   refine List.Pairwise.filter _ (List.nodup_flatMap.2 ⟨fun l _ => ?_, ?_⟩)

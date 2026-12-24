@@ -921,7 +921,6 @@ def checkResponseInfo (ri : ResponseInfo) : List RespInfoViolation :=
   vRetrans ++ vIds
 
 /-- Whether an error response containing `ri` permits retrying at alternative NF instances. -/
-@[req "REQ-29500-5.2.3.3.8-009"]
 def responseInfoAllowsRetry (ri : ResponseInfo) : Bool :=
   !ri.contains (.noRetry true)
 

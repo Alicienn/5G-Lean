@@ -33,7 +33,8 @@ abbrev Releases := List (OtherConfig.Feature × List OtherConfig.Timer)
 /-- Release the listed functions, if configured, and stop their timers, if
 running. -/
 def release (l : Releases) (s : OtherConfig.State) : OtherConfig.State :=
-  { configured := s.configured.filter (fun f => f ∉ l.map (·.1)),
+  { s with
+    configured := s.configured.filter (fun f => f ∉ l.map (·.1)),
     running := s.running.filter (fun t => t ∉ l.flatMap (·.2)) }
 
 /-- None of the functions is configured and none of their timers runs. -/
@@ -63,7 +64,7 @@ def budgetToBt : Releases :=
 /-- WLAN and sensor names, DRX and bandwidth preferences. -/
 def namesToBandwidth : Releases :=
   [(.wlanNameList, []), (.sensorNameList, []), (.drxPreference, [.t346a]),
-    (.maxBandwidth, [.t346b])]
+    (.cellDtxDrxPreference, []), (.maxBandwidth, [.t346b])]
 
 /-- Carrier, MIMO layer, scheduling offset preferences and RLM relaxation. -/
 def carriersToRlm : Releases :=

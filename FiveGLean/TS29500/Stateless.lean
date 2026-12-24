@@ -78,12 +78,22 @@ def discoveryUri (info : ConsumerResilienceInfo) (default : String) : String :=
 
 /-- Clause 6.5.2.2: the endpoint comes from the same named service of another AMF of the
 set, else from an address of the AMF's NF profile. -/
-@[req "REQ-29500-6.5.2.2-004" "REQ-29500-6.5.2.2-005"]
 def notificationMember (members : List SetMember) (service : Option String) :
     Option SetMember :=
   match service with
   | some s => members.find? (fun m => m.available && m.services.contains s)
   | none => members.find? (·.available)
+
+/-- Clause 6.5.2.2: the address and callback URI prefix a notification is sent to. With a service
+name, those of the same service at a member of the set or backup AMF; without one, an endpoint
+address registered in the NF profile of the AMF. -/
+@[req "REQ-29500-6.5.2.2-004" "REQ-29500-6.5.2.2-005"]
+def notificationEndpoint (members : List SetMember) (service : Option String)
+    (serviceEndpoint : SetMember → String → String × Option String) (profileAddress : String) :
+    Option (String × Option String) :=
+  match service with
+  | some s => (notificationMember members service).map (serviceEndpoint · s)
+  | none => some (profileAddress, none)
 
 /-- Ways of noticing that a peer changed. -/
 inductive ChangeSignal where
