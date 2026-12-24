@@ -59,10 +59,12 @@ disputed with a quote. Nothing is waived on the strength of "modelling choice".
 
 * F1, F2 (8.2.3.2-038 to -041): `ModTransfer.upFail` carries the content of the
   *User Plane Failure Indication* IE (failure type, UL and DL NG-U UP TNL
-  information). The failed tunnel is the bearer whose DL TNL it names; `release`
-  removes that bearer and its QoS flows only, `newTunnel` replaces it (the new
-  tunnel takes over its flows and uses the UL TNL of the indication), `move` is
-  the Modify Indication procedure. A supporting node always performs one of the
+  information). The failed tunnel is the bearer whose DL TNL it names; `newTunnel`
+  replaces it (the new tunnel takes over its flows and uses the UL TNL of the
+  indication). For `release` and `move` the Modify Response is followed by the
+  procedure itself (`startUpFailureProcs`): Notify releases that bearer and its
+  QoS flows only, with the cause "transport resource unavailable"; Modify
+  Indication proposes them on the first other tunnel. A supporting node always performs one of the
   three (`upActOf`, theorem `upActOf_isSome`); `ModOk.upAct` is no longer
   optional and an impossible alternative (a new tunnel without DL TNL, moving
   without another tunnel) becomes `release`.

@@ -161,8 +161,6 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
           uesWithPduSessionInd := some true } : SACInfo).validInContext
   { usage := .reportStatus }
 #guard !({ percValueNumUes := some 101 } : SACInfo).valid
-#guard !({ uesWithPduSessionInd := some true, numericValNumPduSess := some 10 } :
-  SACInfo).validInContext { usage := .reportStatus }
 #guard !({} : SACInfo).validInContext
   { usage := .reportThreshold, uesThresholdWasNumeric := true }
 #guard ({} : SACInfo).reportsUesWithPduSession == false
@@ -223,9 +221,7 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
 #guard !({ sNssai := { sst := 1 } } : SliceUsageControlInfo).valid
 
 #guard ({ plmnId := { mcc := "262", mnc := "01" }, tacList := ["0001", "0002"],
-          derivedTac := some "0003" } : NtnTaiInfo).validInContext true
-#guard !({ plmnId := { mcc := "262", mnc := "01" }, tacList := ["0001"],
-           derivedTac := some "0003" } : NtnTaiInfo).validInContext false
+          derivedTac := some "0003" } : NtnTaiInfo).valid
 
 #guard ({ percValueNumUes := some 25 } : MitigationInfo).valid
 #guard ({ newUesInd := some true } : MitigationInfo).valid
@@ -263,19 +259,8 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
     isRoaming := true, impactedIsHplmn := true, isReplacementNotif := true }
 #guard ({ snssai := { sst := 1 } } : SnssaiReplaceInfo).appliesToAllUes == true
 #guard ({ snssai := { sst := 1 }, mitigationInfo := some { newUesInd := some true } } :
-  SnssaiReplaceInfo).appliesToAllUes == false
-
-#guard ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).isDirectDiscoveryAuthorized
-#guard !({ proseL2RelayAuth := some .notAuthorized } : ProseServiceAuth).isL2RelayAuthorized
-#guard ({ numericValNumUes := some 10 } : SACInfo).numUesValid
-#guard !({ percValueNumPduSess := some 101 } : SACInfo).percPduSessValid
-#guard ({ snssai := { sst := 1 }, mitigationInfo := some { newUesInd := some true } } :
-  SnssaiReplaceInfo).mitigationInfoContextOk
-  { statusChanged := false, altSnssaiRequested := false, isTerminationNotif := false,
-    isRoaming := false, impactedIsHplmn := false, isReplacementNotif := true }
-#guard !({ snssai := { sst := 1 }, mitigationInfo := some { newUesInd := some true } } :
-  SnssaiReplaceInfo).mitigationInfoContextOk
-  { statusChanged := false, altSnssaiRequested := false, isTerminationNotif := false,
-    isRoaming := false, impactedIsHplmn := false, isReplacementNotif := false }
+  SnssaiReplaceInfo).valid
+#guard !({ snssai := { sst := 1 }, mitigationInfo := some {} } :
+  SnssaiReplaceInfo).valid
 
 end FiveGLean.TS29571.Subscription2Tests

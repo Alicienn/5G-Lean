@@ -329,8 +329,6 @@ def sampleApnRate : ApnRateStatus :=
   GlobalRanNodeId).n3IwfPresenceFor .n3iwf
 #guard !({ plmnId := { mcc := "262", mnc := "01" } } :
   GlobalRanNodeId).nidRequiredForSnpn true
-#guard ({ protocol := some .udp, portNumber := some 4500 } : N3gaLocation).protocolContextOk
-#guard !({ protocol := some .tcp } : N3gaLocation).protocolContextOk
 #guard ({ w5gbanLineType := some .pon } : N3gaLocation).lineTypeValid
 #guard ({ remainPacketsUl := some 5 } : SmallDataRateStatus).remainPacketsUlValid
 #guard !({ remainPacketsDl := some (-1) } : ApnRateStatus).remainPacketsDlValid

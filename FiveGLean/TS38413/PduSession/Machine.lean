@@ -111,7 +111,8 @@ inductive GnbOut where
   | preempt (victims : List Arp)
   /-- Initiate the Handover Preparation procedure. -/
   | startHandover
-  /-- A user plane failure leads to PDU Session Resource Notify / Modify Indication. -/
+  /-- A user plane failure leads to PDU Session Resource Notify / Modify Indication,
+  which the node starts after the Modify Response (`startUpFailureProcs`). -/
   | triggerNotify (ps : PsId)
   | triggerModInd (ps : PsId)
   /-- A message of this procedure could not be read (the error handling of clause 10 applies). -/
@@ -168,7 +169,6 @@ def finishSetup (cfg : GnbCfg) (s : GnbState) (es : List (PEntry SetupTransfer))
 
 /-- Settle one entry of a Modify Request: the session is reported in the list of successful or of
 failed sessions, and its context is updated when it succeeded. -/
-@[req "REQ-38413-8.2.3.2-039" "REQ-38413-8.2.3.2-040"]
 def modifyStep (cfg : GnbCfg) (ans : PsId → ModAns)
     (acc : List Sess × List Item × List Item × List GnbOut) (e : PEntry ModTransfer) :
     List Sess × List Item × List Item × List GnbOut :=
@@ -331,14 +331,6 @@ def onSetupDone (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId → SetupA
     let F := finishSetup cfg { s with setups := s.setups.filter (·.tag != tag) } p.entries ans
     (F.1, F.2.2.map Sum.inr ++ [Sum.inl F.2.1])
 
-def onModifyDone (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId → ModAns) :
-    GnbState × List GOut :=
-  match s.mods.find? (·.tag == tag) with
-  | none => (s, [.inr .spurious])
-  | some p =>
-    let F := finishModify cfg { s with mods := s.mods.filter (·.tag != tag) } p.entries ans
-    (F.1, F.2.2.map Sum.inr ++ [Sum.inl F.2.1])
-
 /-- A handover becomes necessary: the requests in progress are answered, every
 PDU session not yet decided failed with the handover cause, and the handover is
 triggered. -/
@@ -386,6 +378,53 @@ def onModInd (cfg : GnbCfg) (s : GnbState) (items : List (PsId × ModIndTr)) :
   ({ s with inds := s.inds ++ [its.map fun (id, t, prev) => ⟨id, t.bearers, prev⟩] },
     [Sum.inl (ModInd.toMsg ⟨s.ids, its.map fun (id, t, _) => Item.plain id (cfg.codec.encModInd t),
       cfg.uliOpt⟩)])
+
+/-- Move the QoS flows of the failed tunnel `dl` to the first other tunnel. -/
+def moveFlows (dl : Tnl) (bs : List Bearer) : List Bearer :=
+  match bs.filter (·.tnl != dl) with
+  | [] => bs
+  | b :: rest =>
+    { b with flows := b.flows ++ (bs.filter (·.tnl == dl)).flatMap (·.flows) } :: rest
+
+/-- For a PDU session of a Modify Request, the DL NG-U UP TNL information of the tunnel that
+its *User Plane Failure Indication* IE names, and the session context. -/
+def failedTunnel (s : GnbState) (es : List (PEntry ModTransfer)) (ps : PsId) :
+    Option (Tnl × Sess) := do
+  let e ← es.find? (·.id == ps)
+  let t ← match e.body with | .inr (t, _) => some t | .inl _ => none
+  let f ← t.upFail
+  let ses ← s.sessions.find? (·.id == ps)
+  pure (f.dl, ses)
+
+/-- Clause 8.2.3.2, user plane failure: after the Modify Response, start the procedures that
+`chosen` (the outputs of `finishModify`) names. PDU Session Resource Notify releases the failed
+tunnel and its QoS flows, with the Transport Layer cause "transport resource unavailable"
+(value 0); PDU Session Resource Modify Indication moves them to another tunnel. -/
+@[req "REQ-38413-8.2.3.2-039" "REQ-38413-8.2.3.2-040"]
+def startUpFailureProcs (cfg : GnbCfg) (s : GnbState) (es : List (PEntry ModTransfer))
+    (chosen : List GnbOut) : GnbState × List GOut :=
+  let released : List (PsId × NotifyTr) := chosen.filterMap fun
+    | .triggerNotify ps => (failedTunnel s es ps).bind fun (dl, ses) =>
+        let qs := (ses.bearers.filter (·.tnl == dl)).flatMap (·.flows)
+        if qs.isEmpty then none
+        else some (ps, { released := qs.map (·, Cause.transport 0) })
+    | _ => none
+  let moved : List (PsId × ModIndTr) := chosen.filterMap fun
+    | .triggerModInd ps =>
+        (failedTunnel s es ps).map fun (dl, ses) => (ps, { bearers := moveFlows dl ses.bearers })
+    | _ => none
+  let n := if released.isEmpty then (s, []) else onNotify cfg s released []
+  let m := if moved.isEmpty then (n.1, []) else onModInd cfg n.1 moved
+  (m.1, n.2 ++ m.2)
+
+def onModifyDone (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId → ModAns) :
+    GnbState × List GOut :=
+  match s.mods.find? (·.tag == tag) with
+  | none => (s, [.inr .spurious])
+  | some p =>
+    let F := finishModify cfg { s with mods := s.mods.filter (·.tag != tag) } p.entries ans
+    let G := startUpFailureProcs cfg F.1 p.entries F.2.2
+    (G.1, F.2.2.map Sum.inr ++ [Sum.inl F.2.1] ++ G.2)
 
 /-- Reception of an NGAP message of clause 8.2 (with the UE NGAP IDs of the connection). -/
 def onMsg (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GnbState × List GOut :=

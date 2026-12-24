@@ -643,7 +643,6 @@ def isValidDateRm : DateRm → Bool
   | some s => isValidDate s
 
 /-- Validates an RFC 3339 `time-numoffset` (`(+|-)HH:MM`). -/
-@[req "REQ-29571-5.2.2-007"]
 def isValidTimeNumOffsetChars (cs : List Char) : Bool :=
   match cs with
   | [sgn, h1, h2, ':', m1, m2] =>
@@ -1001,7 +1000,6 @@ abbrev SupportedFeatures := String
 /-- Validity predicate for `SupportedFeatures`: a string of hexadecimal digits
 (`0-9`, `a-f`, `A-F`), each encoding 4 feature flags. The empty string (no
 feature) matches the pattern `^[A-Fa-f0-9]*$`. -/
-@[req "REQ-29571-5.2.2-003"]
 def isValidSupportedFeatures (s : SupportedFeatures) : Bool :=
   s.toList.all isHexChar
 
@@ -1059,7 +1057,6 @@ def hasValidPercentEncoding : List Char → Bool
 
 /-- Checks that generic URI data contains no unescaped reserved characters
 (only unreserved characters or valid `%HH` escapes). -/
-@[req "REQ-29571-5.2.2-006"]
 def isValidPercentEncodedData (s : String) : Bool :=
   let rec go : List Char → Bool
     | [] => true
@@ -1160,7 +1157,6 @@ def isValidVarUeIdRm : VarUeIdRm → Bool
   | some s => isValidVarUeId s
 
 /-- Validates the optional `<daylightSavingTime>` suffix (`"+1"` or `"+2"`). -/
-@[req "REQ-29571-5.2.2-008"]
 def isValidDstSuffixChars : List Char → Bool
   | [] => true
   | ['+', '1'] => true
@@ -1171,11 +1167,46 @@ def isValidDstSuffixChars : List Char → Bool
 abbrev TimeZone := String
 
 /-- Validity predicate for `TimeZone`. -/
-@[req "REQ-29571-5.2.2-007" "REQ-29571-5.2.2-008"]
 def isValidTimeZone (s : TimeZone) : Bool :=
   let cs := s.toList
   if cs.length < 6 then false
   else isValidTimeNumOffsetChars (cs.take 6) && isValidDstSuffixChars (cs.drop 6)
+
+/-- What a `TimeZone` says: the offset from UTC in force, already adjusted for daylight saving
+time, and the number of hours of that adjustment (`0` without one). -/
+structure TimeZoneValue where
+  adjustedOffsetMinutes : Int
+  dstAdjustmentHours : Nat
+  deriving DecidableEq, Repr
+
+/-- The offset from UTC without the daylight saving adjustment. -/
+def TimeZoneValue.standardOffsetMinutes (v : TimeZoneValue) : Int :=
+  v.adjustedOffsetMinutes - 60 * v.dstAdjustmentHours
+
+/-- Reads an RFC 3339 `time-numoffset` as signed minutes. -/
+def timeNumOffsetMinutes? : List Char → Option Int
+  | [sgn, h1, h2, ':', m1, m2] =>
+    match parseDigits? [h1, h2], parseDigits? [m1, m2] with
+    | some h, some m =>
+      if h ≤ 23 && m ≤ 59 then
+        if sgn == '+' then some (Int.ofNat (60 * h + m))
+        else if sgn == '-' then some (-Int.ofNat (60 * h + m))
+        else none
+      else none
+    | _, _ => none
+  | _ => none
+
+/-- Reads a `TimeZone`: `<time-numoffset>` is the time zone adjusted for daylight saving time,
+the optional `<daylightSavingTime>` suffix is the adjustment that has been made. -/
+@[req "REQ-29571-5.2.2-007" "REQ-29571-5.2.2-008"]
+def parseTimeZone? (s : TimeZone) : Option TimeZoneValue :=
+  let cs := s.toList
+  (timeNumOffsetMinutes? (cs.take 6)).bind fun offset =>
+    match cs.drop 6 with
+    | [] => some { adjustedOffsetMinutes := offset, dstAdjustmentHours := 0 }
+    | ['+', '1'] => some { adjustedOffsetMinutes := offset, dstAdjustmentHours := 1 }
+    | ['+', '2'] => some { adjustedOffsetMinutes := offset, dstAdjustmentHours := 2 }
+    | _ => none
 
 /-- Table 5.2.2-1: `TimeZoneRm` — nullable `TimeZone`. -/
 abbrev TimeZoneRm := Option TimeZone
@@ -1589,7 +1620,6 @@ def TimeWindow.valid (tw : TimeWindow) : Bool :=
 /-! ## Clause 5.2.4: Structured Data Types -/
 
 /-- Validates an `apiVersionInUri` value (TS 29.510, e.g. `"v1"`). -/
-@[req "REQ-29571-5.2.4.1-013"]
 def isValidApiVersionInUri (s : String) : Bool :=
   match s.toList with
   | 'v' :: rest => !rest.isEmpty && rest.all isAsciiDigit
@@ -1629,19 +1659,15 @@ inductive InvalidParamKind where
 def formatJsonPointerParam (ptr : String) : String := ptr
 
 /-- Formats an HTTP header parameter name with the `"header: "` prefix. -/
-@[req "REQ-29571-5.2.4.6-002"]
 def formatHeaderParam (name : String) : String := "header: " ++ name
 
 /-- Formats a query parameter name with the `"query: "` prefix. -/
-@[req "REQ-29571-5.2.4.6-003"]
 def formatQueryParam (name : String) : String := "query: " ++ name
 
 /-- Formats a URI path variable parameter name wrapped in braces. -/
-@[req "REQ-29571-5.2.4.6-004"]
 def formatPathVarParam (name : String) : String := "{" ++ name ++ "}"
 
 /-- Formats a missing OAuth2 access token claim name with `"access-token-claim: "`. -/
-@[req "REQ-29571-5.2.4.6-005"]
 def formatAccessTokenClaimParam (name : String) : String := "access-token-claim: " ++ name
 
 /-- Checks whether `s` encodes a non-empty JSON Pointer invalid parameter name. -/
@@ -1649,21 +1675,18 @@ def isValidJsonPointerParam (s : String) : Bool :=
   !s.isEmpty && isValidJsonPointer s
 
 /-- Checks whether `s` encodes an HTTP header invalid parameter name. -/
-@[req "REQ-29571-5.2.4.6-002"]
 def isValidHeaderParam (s : String) : Bool :=
   match stripPrefix? "header: ".toList s.toList with
   | some r => !r.isEmpty
   | none => false
 
 /-- Checks whether `s` encodes a query invalid parameter name. -/
-@[req "REQ-29571-5.2.4.6-003"]
 def isValidQueryParam (s : String) : Bool :=
   match stripPrefix? "query: ".toList s.toList with
   | some r => !r.isEmpty
   | none => false
 
 /-- Checks whether `s` encodes a URI path variable invalid parameter name. -/
-@[req "REQ-29571-5.2.4.6-004"]
 def isValidPathVarParam (s : String) : Bool :=
   match s.toList with
   | '{' :: rest =>
@@ -1673,13 +1696,15 @@ def isValidPathVarParam (s : String) : Bool :=
   | _ => false
 
 /-- Checks whether `s` encodes a missing OAuth2 access token claim parameter name. -/
-@[req "REQ-29571-5.2.4.6-005"]
 def isValidAccessTokenClaimParam (s : String) : Bool :=
   match stripPrefix? "access-token-claim: ".toList s.toList with
   | some r => !r.isEmpty
   | none => false
 
-/-- Formats an `InvalidParamKind` into its wire string encoding. -/
+/-- Formats an `InvalidParamKind` into its wire string encoding: the kind of the invalid
+parameter selects the format of Table 5.2.4.6-1. -/
+@[req "REQ-29571-5.2.4.6-002" "REQ-29571-5.2.4.6-003" "REQ-29571-5.2.4.6-004"
+  "REQ-29571-5.2.4.6-005"]
 def InvalidParamKind.format : InvalidParamKind → String
   | .jsonPointer ptr => formatJsonPointerParam ptr
   | .header name => formatHeaderParam name
@@ -1803,10 +1828,16 @@ theorem ProblemDetails.titleConsistent_refl (a : ProblemDetails) :
   simp [ProblemDetails.titleConsistent]
 
 /-- Whether a producer follows the recommendation to send `cause` when application error
-information is available. A recommendation: it is not part of `validInContext`. -/
-@[req "REQ-29571-5.2.4.1-002"]
+information is available. It only looks at presence. -/
 def ProblemDetails.causeValidInContext (ctx : ProblemDetailsContext) (p : ProblemDetails) : Bool :=
   !ctx.appErrorAvailable || p.cause.isSome
+
+/-- The recommendation on `cause`: when application error information is available, `cause` is
+present and provides it. A recommendation: it is not part of `validInContext`. -/
+@[req "REQ-29571-5.2.4.1-002"]
+def ProblemDetails.causeFollowsRecommendation (appError : Option String)
+    (p : ProblemDetails) : Bool :=
+  appError.all fun e => p.cause == some e
 
 /-- Checks presence of `supportedFeatures` when rejecting an unsupported query
 parameter for a service defining at least one feature. -/
@@ -1832,49 +1863,31 @@ def ProblemDetails.accessTokenErrorValidInContext (ctx : ProblemDetailsContext)
     | some e, some exp => e == exp
     | _, _ => true)
 
-/-- Checks context and content of `accessTokenRequest`. -/
-@[req "REQ-29571-5.2.4.1-007" "REQ-29571-5.2.4.1-008"]
+/-- Content of `accessTokenRequest`: after a rejection by the NRF it is the request that the
+SCP sent. -/
+@[req "REQ-29571-5.2.4.1-008"]
 def ProblemDetails.accessTokenRequestValidInContext (ctx : ProblemDetailsContext)
     (p : ProblemDetails) : Bool :=
-  match p.accessTokenRequest with
-  | none => true
-  | some r =>
-    ctx.scpTokenRejectedByNrf &&
-    match ctx.expectedAccessTokenRequest with
-    | some exp => r == exp
-    | none => true
+  match p.accessTokenRequest, ctx.scpTokenRejectedByNrf, ctx.expectedAccessTokenRequest with
+  | some r, true, some exp => r == exp
+  | _, _, _ => true
 
-/-- Checks context and content of `nrfId` (case-insensitive FQDN equivalence). -/
-@[req "REQ-29571-5.2.4.1-009" "REQ-29571-5.2.4.1-010"]
+/-- Content of `nrfId`: after a rejection by the NRF it identifies that NRF
+(case-insensitive FQDN equivalence). -/
+@[req "REQ-29571-5.2.4.1-010"]
 def ProblemDetails.nrfIdValidInContext (ctx : ProblemDetailsContext)
     (p : ProblemDetails) : Bool :=
-  match p.nrfId with
-  | none => true
-  | some n =>
-    ctx.scpTokenRejectedByNrf &&
-    match ctx.expectedNrfId with
-    | some exp => Fqdn.equiv n exp
-    | none => true
+  match p.nrfId, ctx.scpTokenRejectedByNrf, ctx.expectedNrfId with
+  | some n, true, some exp => Fqdn.equiv n exp
+  | _, _, _ => true
 
-/-- Checks context and membership of `supportedApiVersions`. -/
-@[req "REQ-29571-5.2.4.1-011" "REQ-29571-5.2.4.1-012"]
+/-- Content of `supportedApiVersions`: MAJOR versions known to be supported. -/
+@[req "REQ-29571-5.2.4.1-012"]
 def ProblemDetails.supportedApiVersionsValidInContext (ctx : ProblemDetailsContext)
     (p : ProblemDetails) : Bool :=
   match p.supportedApiVersions with
   | none => true
-  | some vs =>
-    ctx.scpMajorVersionMismatch &&
-    !ctx.knownMajorApiVersions.isEmpty &&
-    !vs.isEmpty &&
-    vs.all (fun v => ctx.knownMajorApiVersions.contains v)
-
-/-- Checks context rule for `noProfileMatchInfo`. -/
-@[req "REQ-29571-5.2.4.1-014"]
-def ProblemDetails.noProfileMatchInfoValidInContext (ctx : ProblemDetailsContext)
-    (p : ProblemDetails) : Bool :=
-  match p.noProfileMatchInfo with
-  | none => true
-  | some _ => ctx.scpDiscoveryNoProfiles
+  | some vs => !vs.isEmpty && vs.all (fun v => ctx.knownMajorApiVersions.contains v)
 
 /-- Checks contextual presence and value rules of `ProblemDetails` (Table 5.2.4.1-1). -/
 def ProblemDetails.validInContext (ctx : ProblemDetailsContext) (p : ProblemDetails) : Bool :=
@@ -1883,8 +1896,57 @@ def ProblemDetails.validInContext (ctx : ProblemDetailsContext) (p : ProblemDeta
   p.supportedFeaturesValueValid ctx &&
   p.accessTokenRequestValidInContext ctx &&
   p.nrfIdValidInContext ctx &&
-  p.supportedApiVersionsValidInContext ctx &&
-  p.noProfileMatchInfoValidInContext ctx
+  p.supportedApiVersionsValidInContext ctx
+
+/-- `accessTokenRequest` may be present after the NRF rejected the access token request of the
+SCP: adding the request that was sent keeps a valid `ProblemDetails` valid. -/
+@[req "REQ-29571-5.2.4.1-007"]
+theorem ProblemDetails.accessTokenRequest_permitted (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) (r : AccessTokenReq) (hRejected : ctx.scpTokenRejectedByNrf = true)
+    (hSent : ctx.expectedAccessTokenRequest = some r) (h : p.validInContext ctx = true) :
+    ({ p with accessTokenRequest := some r }).validInContext ctx = true := by
+  simp only [ProblemDetails.validInContext, Bool.and_eq_true] at h ⊢
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, _⟩, h5⟩, h6⟩ := h
+  refine ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, ?_⟩, h5⟩, h6⟩
+  simp [ProblemDetails.accessTokenRequestValidInContext, hRejected, hSent]
+
+/-- `nrfId` may be present after the NRF rejected the access token request of the SCP: adding
+the FQDN of that NRF keeps a valid `ProblemDetails` valid. -/
+@[req "REQ-29571-5.2.4.1-009"]
+theorem ProblemDetails.nrfId_permitted (ctx : ProblemDetailsContext) (p : ProblemDetails)
+    (n : Fqdn) (hRejected : ctx.scpTokenRejectedByNrf = true)
+    (hNrf : ctx.expectedNrfId = some n) (hSame : Fqdn.equiv n n = true)
+    (hFqdn : isValidFqdn n = true) (h : p.validInContext ctx = true) :
+    ({ p with nrfId := some n }).validInContext ctx = true := by
+  simp only [ProblemDetails.validInContext, ProblemDetails.valid, Bool.and_eq_true] at h ⊢
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨v1, v2⟩, v3⟩, v4⟩, _⟩, v6⟩, h2⟩, h3⟩, h4⟩, _⟩, h6⟩ := h
+  refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨v1, v2⟩, v3⟩, v4⟩, hFqdn⟩, v6⟩, h2⟩, h3⟩, h4⟩, ?_⟩, h6⟩
+  simp [ProblemDetails.nrfIdValidInContext, hRejected, hNrf, hSame]
+
+/-- `supportedApiVersions` may be present when no producer matched the MAJOR version of the
+request and supported MAJOR versions are known: adding them keeps a valid `ProblemDetails`
+valid. -/
+@[req "REQ-29571-5.2.4.1-011"]
+theorem ProblemDetails.supportedApiVersions_permitted (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) (_hMismatch : ctx.scpMajorVersionMismatch = true)
+    (hKnown : ctx.knownMajorApiVersions.isEmpty = false)
+    (hFormat : ctx.knownMajorApiVersions.all isValidApiVersionInUri = true)
+    (h : p.validInContext ctx = true) :
+    ({ p with supportedApiVersions := some ctx.knownMajorApiVersions }).validInContext ctx
+      = true := by
+  simp only [ProblemDetails.validInContext, ProblemDetails.valid, Bool.and_eq_true] at h ⊢
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨v1, v2⟩, v3⟩, v4⟩, v5⟩, _⟩, h2⟩, h3⟩, h4⟩, h5⟩, _⟩ := h
+  refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨v1, v2⟩, v3⟩, v4⟩, v5⟩, ?_⟩, h2⟩, h3⟩, h4⟩, h5⟩, ?_⟩
+  · simp only [ProblemDetails.supportedApiVersionsFormatValid, hKnown, hFormat, Bool.not_false,
+      Bool.and_self]
+  · simp [ProblemDetails.supportedApiVersionsValidInContext, hKnown]
+
+/-- `noProfileMatchInfo` may be present when an SCP discovery returned no profiles. -/
+@[req "REQ-29571-5.2.4.1-014"]
+theorem ProblemDetails.noProfileMatchInfo_permitted (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) (i : NoProfileMatchInfo) (_hNone : ctx.scpDiscoveryNoProfiles = true)
+    (h : p.validInContext ctx = true) :
+    ({ p with noProfileMatchInfo := some i }).validInContext ctx = true := h
 
 /-- Clause 5.2.4.2 (Table 5.2.4.2-1): `Link`. -/
 structure Link where
@@ -1999,7 +2061,7 @@ structure ChangeItem where
 
 /-- Validates `ChangeItem.fromPtr`, requiring it and forbidding proper prefixes
 of `path` for `MOVE`. -/
-@[req "REQ-29571-5.2.3.3-004" "REQ-29571-5.2.3.3-006" "REQ-29571-5.2.4.8-001"]
+@[req "REQ-29571-5.2.3.3-006" "REQ-29571-5.2.4.8-001"]
 def ChangeItem.fromValid (item : ChangeItem) : Bool :=
   match item.op with
   | .move =>
@@ -2012,7 +2074,7 @@ def ChangeItem.fromValid (item : ChangeItem) : Bool :=
     | none => true
 
 /-- Checks that `newValue` is present for `ADD` and `REPLACE` operations. -/
-@[req "REQ-29571-5.2.3.3-001" "REQ-29571-5.2.3.3-008" "REQ-29571-5.2.4.8-003"]
+@[req "REQ-29571-5.2.4.8-003"]
 def ChangeItem.newValuePresent (item : ChangeItem) : Bool :=
   match item.op with
   | .add | .replace => item.newValue.isSome

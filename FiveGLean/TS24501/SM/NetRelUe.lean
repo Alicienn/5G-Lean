@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.SM.NetRelBackoff
+import FiveGLean.TS24501.MM.TransportUe
 import FiveGLean.TS24501.IE.SmE
 
 /-!
@@ -90,7 +91,8 @@ inductive Out where
   | releaseAccess (a : Access)
   | leaveMbs
   | retainPti (p : Pti)
-  | forwardSlaa
+  /-- Forward the service-level-AA response to the upper layers. -/
+  | forwardSlaa (response : Slaa)
   | startSliceTimer (a : Access)
   | reestablish (r : ReestReq)
   deriving DecidableEq, Repr
@@ -111,7 +113,6 @@ without Access type IE, or one with user-plane resources on only the indicated a
 released as a whole; with resources on both accesses only the indicated access is released; with
 resources on a single other access nothing is released and no error is diagnosed. Cause #46
 releases the PDU session. -/
-@[req "REQ-24501-6.3.3.6-002"]
 def effectOf (i : UeInfo) (c : Cmd) : Effect :=
   if c.cause == ModRel.Cause.outOfLadnArea || !i.ma then .whole
   else
@@ -157,8 +158,8 @@ def reestReq (i : UeInfo) (c : Cmd) : ReestReq :=
     mapped := i.mapped, alt := c.altSnssai }
 
 /-- The UE handler of a PDU SESSION RELEASE COMMAND (clauses 6.3.3.3 and 6.3.3.6). -/
-@[req "REQ-24501-6.3.3.3-011" "REQ-24501-6.3.3.3-012" "REQ-24501-6.3.3.3-155"
-  "REQ-24501-6.3.3.3-156" "REQ-24501-6.3.3.6-001" "REQ-24501-6.3.3.3-001" "REQ-24501-6.3.3.3-003"
+@[req "REQ-24501-6.3.3.3-011" "REQ-24501-6.3.3.3-012" "REQ-24501-6.3.3.3-001"
+  "REQ-24501-6.3.3.3-003"
   "REQ-24501-6.3.3.3-005" "REQ-24501-6.3.3.3-006" "REQ-24501-6.3.3.3-013"]
 def rxCmd (cfg : Config) (st : UeSt) (c : Cmd) : Step :=
   if c.psi != st.info.psi then (st, [], [])
@@ -189,12 +190,30 @@ def rxCmd (cfg : Config) (st : UeSt) (c : Cmd) : Step :=
        | .oneAccess a | .alreadyReleased a => [.releaseAccess a]) ++
       (if mbsLeft st.info e then [.leaveMbs] else []) ++
       (if retain then [.retainPti c.pti] else []) ++
-      (if c.cause == ModRel.Cause.authFailed && c.slaa.any (·.slarFailed)
-       then [.forwardSlaa] else []) ++
+      (if c.cause == ModRel.Cause.authFailed
+       then (c.slaa.filter (·.slarFailed)).toList.map .forwardSlaa else []) ++
       (sliceTimers st.info e).map .startSliceTimer ++
       [.sendComplete c.psi c.pti] ++
       (if cfg.reactivate && c.cause == ModRel.Cause.reactivationRequested
        then [.reestablish (reestReq st.info c)] else []))
+
+/-- The NAS transport of the PDU SESSION RELEASE COMPLETE `msg` (clause 5.4.5): the UL NAS
+TRANSPORT carries it as N1 SM information together with the PDU session ID of the session. -/
+@[req "REQ-24501-6.3.3.3-156"]
+def transportRelComplete (e : FiveGLean.TS24501.MM.Transport.UeBuildEnv) (st : UeSt)
+    (msg : FiveGLean.Core.Bytes) : Option FiveGLean.TS24501.MM.Transport.UlNasTransport :=
+  e.buildN1 msg { psi := some ⟨UInt8.ofNat st.info.psi⟩ }
+
+/-- A command whose PDU session ID is the one of a PDU session in state PDU SESSION INACTIVE:
+the 5GSM STATUS, encoded by `status` for the cause #43, is transported in a UL NAS TRANSPORT
+with the received PDU session ID. -/
+@[req "REQ-24501-6.3.3.6-001"]
+def inactiveStatus (e : FiveGLean.TS24501.MM.Transport.UeBuildEnv) (st : UeSt) (c : Cmd)
+    (status : Nat → FiveGLean.Core.Bytes) :
+    Option FiveGLean.TS24501.MM.Transport.UlNasTransport :=
+  if c.psi == st.info.psi && st.sess == .pduSessionInactive then
+    e.buildN1 (status ModRel.Cause.invalidPsi) { psi := some ⟨UInt8.ofNat c.psi⟩ }
+  else none
 
 /-- The inputs of the UE machine. -/
 inductive Input where

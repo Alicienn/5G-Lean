@@ -51,7 +51,6 @@ inductive ImpMatches : List IEShape → List ImpValue → Prop where
 /-- Encodes the imperative part after the header. Consecutive half-octet IEs
 share an octet: the first in bits 4 to 1, the second in bits 8 to 5; an odd one
 out has a spare half octet `0000` in bits 8 to 5 (clause 11.2.3.3). -/
-@[req "REQ-24007-11.2.3.3-001"]
 def encodeImperative : List IEShape → List ImpValue → Bytes
   | .v1 :: .v1 :: ss, .half a :: .half b :: vs => ofNibbles b a :: encodeImperative ss vs
   | .v1 :: ss, .half a :: vs => ofNibbles 0 a :: encodeImperative ss vs
@@ -61,7 +60,6 @@ def encodeImperative : List IEShape → List ImpValue → Bytes
   | _, _ => []
 
 /-- Decodes the imperative part described by `shapes`. -/
-@[req "REQ-24007-11.2.3.3-001"]
 def decodeImperative : List IEShape → Decoder (List ImpValue)
   | [] => pure []
   | .v1 :: .v1 :: ss => do

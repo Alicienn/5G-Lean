@@ -187,7 +187,7 @@ def u12 := rxCmd { ucfg with reactivate := false } (st0) { cmd0 with cause := 39
 #guard u12.2.2.all fun | .reestablish _ => false | _ => true
 -- Service-level-AA response of #29.
 def u13 := rxCmd ucfg (st0) { cmd0 with cause := 29, slaa := some { slarFailed := true } }
-#guard u13.2.2.contains .forwardSlaa
+#guard u13.2.2.contains (.forwardSlaa { slarFailed := true })
 -- Slice deregistration inactivity timer of an on-demand S-NSSAI.
 -- Only non-3GPP user-plane resources: a release over 3GPP access still leaves the MBS sessions.
 #guard mbsLeft { ui2 with up := [.nonThreeGpp] } (.alreadyReleased .threeGpp)

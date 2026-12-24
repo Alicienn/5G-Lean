@@ -850,7 +850,6 @@ structure FteidAllocResult where
   deriving DecidableEq, Repr
 
 /-- Allocate a single fresh UP-owned F-TEID for `(seid, pdrId)` from the pool. -/
-@[req "REQ-29244-5.5.1-001"]
 def allocateFreshFteid (pool : FteidPool) (seid : Seid) (pdrId : RuleId)
     (teId : Option Nat := none) (redundant : Bool := false) : FteidPool × FTeid :=
   let f : FTeid :=
@@ -886,7 +885,7 @@ def isFteidReqAllowed (req : PdrAllocReq) : Bool :=
 Establishment or Modification Request (clauses 5.5.1 and 5.5.3). Supports
 `CHOOSE`, `CHOOSE ID` sharing, redundant transmission F-TEIDs, and restoration
 re-establishment. -/
-@[req "REQ-29244-5.5.1-003"]
+@[req "REQ-29244-5.5.1-003" "REQ-29244-5.5.1-001"]
 def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
     (reqs : List PdrAllocReq) : FteidAllocResult :=
   let rec go (p : FteidPool) (chooseMap : List (Nat × FTeid))
@@ -1073,6 +1072,61 @@ def applyPdrDelta (pdr : PdrSpec) (u : PdrDeltaUpdate) : PdrSpec :=
       else u.newQerIds.getD pdr.qerIds
     { pdr with farId := farId', urrIds := urrIds', qerIds := qerIds' }
 
+/-- Content of an Update FAR IE: a parameter that is absent stays as provisioned. -/
+structure FarDeltaUpdate where
+  /-- Target FAR ID. -/
+  farId : RuleId
+  /-- Replacement destination interface. -/
+  newDstInterface : Option InterfaceSide := none
+  /-- Replacement Apply Action flags. -/
+  newApplyAction : Option ApplyAction := none
+  /-- Replacement Outer Header Creation. -/
+  newOuterHeaderCreation : Option (OuterHeaderDesc × FTeid) := none
+  deriving DecidableEq, Repr
+
+/-- Apply an Update FAR to the FAR it names. -/
+def applyFarDelta (far : FarSpec) (u : FarDeltaUpdate) : FarSpec :=
+  if far.farId != u.farId then far
+  else
+    { far with
+      dstInterface := u.newDstInterface.getD far.dstInterface
+      applyAction := u.newApplyAction.getD far.applyAction
+      outerHeaderCreation := u.newOuterHeaderCreation.orElse fun _ => far.outerHeaderCreation }
+
+/-- Content of an Update QER IE: a parameter that is absent stays as provisioned. -/
+structure QerDeltaUpdate where
+  /-- Target QER ID. -/
+  qerId : RuleId
+  /-- Replacement uplink gate status. -/
+  newGateUl : Option GateStatus := none
+  /-- Replacement downlink gate status. -/
+  newGateDl : Option GateStatus := none
+  /-- Replacement list of GTP-U extension headers to create. -/
+  newExtHeadersToCreate : Option (List GtpUExtHeader) := none
+  deriving DecidableEq, Repr
+
+/-- Apply an Update QER to the QER it names. -/
+def applyQerDelta (qer : QerSpec) (u : QerDeltaUpdate) : QerSpec :=
+  if qer.qerId != u.qerId then qer
+  else
+    { qer with
+      gateUl := u.newGateUl.getD qer.gateUl
+      gateDl := u.newGateDl.getD qer.gateDl
+      extHeadersToCreate := u.newExtHeadersToCreate.getD qer.extHeadersToCreate }
+
+/-- Content of an Update URR IE: a parameter that is absent stays as provisioned. -/
+structure UrrDeltaUpdate where
+  /-- Target URR ID. -/
+  urrId : RuleId
+  /-- Replacement User Plane Inactivity Timer. -/
+  newInactivityTimer : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- Apply an Update URR to the URR it names. -/
+def applyUrrDelta (urr : UrrSpec) (u : UrrDeltaUpdate) : UrrSpec :=
+  if urr.urrId != u.urrId then urr
+  else { urr with inactivityTimer := u.newInactivityTimer.orElse fun _ => urr.inactivityTimer }
+
 /-- Session rule store held by a UP function for one PFCP session. -/
 structure FuncSessionRules where
   /-- Provisioned PDRs. -/
@@ -1096,16 +1150,22 @@ structure SessionModDelta where
   updatePdrs : List PdrDeltaUpdate := []
   /-- PDR IDs to remove. -/
   removePdrIds : List RuleId := []
-  /-- FARs to create or replace. -/
+  /-- FARs to create (an existing FAR with the same ID is replaced). -/
   upsertFars : List FarSpec := []
+  /-- FARs to update. -/
+  updateFars : List FarDeltaUpdate := []
   /-- FAR IDs to remove. -/
   removeFarIds : List RuleId := []
-  /-- URRs to create or replace. -/
+  /-- URRs to create (an existing URR with the same ID is replaced). -/
   upsertUrrs : List UrrSpec := []
+  /-- URRs to update. -/
+  updateUrrs : List UrrDeltaUpdate := []
   /-- URR IDs to remove. -/
   removeUrrIds : List RuleId := []
-  /-- QERs to create or replace. -/
+  /-- QERs to create (an existing QER with the same ID is replaced). -/
   upsertQers : List QerSpec := []
+  /-- QERs to update. -/
+  updateQers : List QerDeltaUpdate := []
   /-- QER IDs to remove. -/
   removeQerIds : List RuleId := []
   /-- Per-rule IE delta operations (including null-length IE removal). -/
@@ -1127,11 +1187,14 @@ def applySessionModDelta (st : FuncSessionRules) (d : SessionModDelta) : FuncSes
   let pdrs2 := d.createPdrs.foldl (upsertById (·.pdrId)) pdrs1
   let pdrs3 := pdrs2.map (fun p => d.updatePdrs.foldl applyPdrDelta p)
   let fars1 := st.fars.filter (fun f => !d.removeFarIds.contains f.farId)
-  let fars2 := d.upsertFars.foldl (upsertById (·.farId)) fars1
+  let fars2 := (d.upsertFars.foldl (upsertById (·.farId)) fars1).map
+    (fun f => d.updateFars.foldl applyFarDelta f)
   let urrs1 := st.urrs.filter (fun u => !d.removeUrrIds.contains u.urrId)
-  let urrs2 := d.upsertUrrs.foldl (upsertById (·.urrId)) urrs1
+  let urrs2 := (d.upsertUrrs.foldl (upsertById (·.urrId)) urrs1).map
+    (fun u => d.updateUrrs.foldl applyUrrDelta u)
   let qers1 := st.qers.filter (fun q => !d.removeQerIds.contains q.qerId)
-  let qers2 := d.upsertQers.foldl (upsertById (·.qerId)) qers1
+  let qers2 := (d.upsertQers.foldl (upsertById (·.qerId)) qers1).map
+    (fun q => d.updateQers.foldl applyQerDelta q)
   let ruleIes1 := d.ieDeltas.foldl (fun acc (rid, ops) =>
     let cur := (assocLookup acc rid).getD {}
     assocSet acc rid (applyIeDeltaOps cur ops)) st.ruleIes
@@ -1244,36 +1307,34 @@ inductive SuspendResumeMode where
   deriving DecidableEq, Repr
 
 /-- Apply Suspend Notification to a FAR by setting `DROP = true` and `FORW = false`. -/
-@[req "REQ-29244-5.12-001" "REQ-29244-5.12-002"]
 def suspendFar (far : FarSpec) : FarSpec :=
   { far with applyAction := { far.applyAction with drop := true, forw := false } }
 
 /-- Apply Resume Notification to a FAR by setting `FORW = true` and `DROP = false`
 (unless blocked by another policy condition). -/
-@[req "REQ-29244-5.12-004" "REQ-29244-5.12-005"]
 def resumeFar (far : FarSpec) (blockedByOtherReason : Bool := false) : FarSpec :=
   if blockedByOtherReason then far
   else { far with applyAction := { far.applyAction with forw := true, drop := false } }
 
 /-- Apply Suspend Notification to a QER by setting UL and DL gates to `CLOSED`. -/
-@[req "REQ-29244-5.12-001" "REQ-29244-5.12-003"]
 def suspendQer (qer : QerSpec) : QerSpec :=
   { qer with gateUl := .closed, gateDl := .closed }
 
 /-- Apply Resume Notification to a QER by setting UL and DL gates to `OPEN`
 (unless blocked by another policy condition). -/
-@[req "REQ-29244-5.12-004" "REQ-29244-5.12-006"]
 def resumeQer (qer : QerSpec) (blockedByOtherReason : Bool := false) : QerSpec :=
   if blockedByOtherReason then qer
   else { qer with gateUl := .open, gateDl := .open }
 
 /-- Suspend all FARs or all QERs of a session's rule set. -/
+@[req "REQ-29244-5.12-001" "REQ-29244-5.12-002" "REQ-29244-5.12-003"]
 def suspendSessionRules (mode : SuspendResumeMode) (rules : FuncSessionRules) : FuncSessionRules :=
   match mode with
   | .farApplyAction => { rules with fars := rules.fars.map suspendFar }
   | .qerGateStatus => { rules with qers := rules.qers.map suspendQer }
 
 /-- Resume all FARs or all QERs of a session's rule set. -/
+@[req "REQ-29244-5.12-004" "REQ-29244-5.12-005" "REQ-29244-5.12-006"]
 def resumeSessionRules (mode : SuspendResumeMode) (rules : FuncSessionRules)
     (blockedByOtherReason : Bool := false) : FuncSessionRules :=
   match mode with
@@ -1362,8 +1423,7 @@ inductive CpErrorIndOutcome where
   deriving DecidableEq, Repr
 
 /-- CP function handler for an incoming Error Indication Report (clause 5.10). -/
-@[req "REQ-29244-5.10-003" "REQ-29244-5.10-004"
-  "REQ-29244-5.10-005" "REQ-29244-5.10-006"]
+@[req "REQ-29244-5.10-003"]
 def handleEpcErrorIndicationReport (entries : List RemoteFteidEntry)
     (policy : EpcErrorIndPolicy) (report : ErrorIndicationReport) : CpErrorIndOutcome :=
   match entries.find? (fun e =>
@@ -1616,6 +1676,19 @@ def deleteSession (st : SystemState) (seid : Seid) : SystemState :=
   { st with
     sessions := st.sessions.filter (fun s => s.upFseid.seid != seid)
     fteidPool := releaseSessionFteids st.fteidPool seid }
+
+/-- Carry out on the PFCP session the action decided for an Error Indication Report: modify it so
+that downlink packets are buffered, modify it to delete the PDR and FAR of the bearer, or delete
+it with the PDN connection. -/
+@[req "REQ-29244-5.10-004" "REQ-29244-5.10-005" "REQ-29244-5.10-006"]
+def applyEpcErrorIndAction (st : SystemState) (rules : FuncSessionRules) :
+    EpcErrorIndAction → SystemState × FuncSessionRules
+  | .bufferDownlink _ farId =>
+    (st, applySessionModDelta rules
+      { updateFars := [{ farId := farId, newApplyAction := some { buff := true } }] })
+  | .deleteBearer _ pdrId farId =>
+    (st, applySessionModDelta rules { removePdrIds := [pdrId], removeFarIds := [farId] })
+  | .deletePdnConnection seid => (deleteSession st seid, {})
 
 /-! ## Formal Properties and Proofs -/
 
