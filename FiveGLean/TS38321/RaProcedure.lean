@@ -624,20 +624,17 @@ def startSelection (cfg : RaConfig) (s : RaState) : RaStep :=
 
 /-- Variable update for falling back from 2-step to 4-step RA: set `RA_TYPE` to `4-stepRA`
 and re-initialize type-specific variables (clauses 5.1.3a, 5.1.5). -/
-@[req "REQ-38321-5.1.3-033" "REQ-38321-5.1.3-034" "REQ-38321-5.1.5-047" "REQ-38321-5.1.5-048"]
 def fallbackVars (cfg : RaConfig) (s : RaState) : RaVars :=
   initTypeVars cfg { s.v with raType := .fourStep, msgAPowerRampingStep := s.v.powerRampingStep }
     s.trig true cfg.bfrParams.isSome (raDedicatedInit s.trig s.init.ltmRecovery)
 
 /-- Buffer move and HARQ flush outputs when falling back from 2-step to 4-step RA: move MSGA
 PDU to Msg3 buffer if empty and flush the MSGA HARQ buffer (clauses 5.1.3a, 5.1.5). -/
-@[req "REQ-38321-5.1.3-035" "REQ-38321-5.1.3-036" "REQ-38321-5.1.5-049"]
 def fallbackMoveAndFlush (msg3Empty : Bool) : List RaOutput :=
   [.switchTo4Step] ++ (if msg3Empty then [.moveMsgAToMsg3Buffer] else []) ++ [.flushHarqMsgA]
 
 /-- Discard explicitly signalled 2-step RA contention-free resources when falling back to
 4-step RA (clauses 5.1.3a, 5.1.5). -/
-@[req "REQ-38321-5.1.3-037" "REQ-38321-5.1.5-050"]
 def fallbackDiscardCfra : List RaOutput :=
   [.discardCfra2Step]
 
@@ -649,7 +646,6 @@ def fallbackCleanupOutputs (msg3Empty : Bool) : List RaOutput :=
 RA_TYPE, re-initialize the type specific variables, move the MSGA PDU to the
 Msg3 buffer if empty, flush the MSGA HARQ buffer, discard 2-step contention
 free resources and select resources again. -/
-@[req "REQ-38321-5.1.3-038" "REQ-38321-5.1.5-051"]
 def fallbackTo4Step (cfg : RaConfig) (s : RaState) : RaStep :=
   let v := fallbackVars cfg s
   let s1 := { s with v := v, switched := true, msg3Empty := false, msgAEmpty := true,
@@ -710,7 +706,7 @@ reached, else wait for the random backoff (if `useBackoff`) then select
 resources again, or select at once. On an SCell whose uplink carrier has no `pusch-Config`,
 the next transmission is delayed until a PDCCH order, unless the contention-free criteria
 are met (clause 5.1.4). -/
-@[req "REQ-38321-5.1.3-033" "REQ-38321-5.1.3-034" "REQ-38321-5.1.5-047"]
+@[req "REQ-38321-5.1.5-047" "REQ-38321-5.1.5-048" "REQ-38321-5.1.5-051"]
 def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   let fallback := s.v.raType == .twoStep &&
     (match s.v.msgATransMaxApplied with
@@ -732,7 +728,7 @@ def afterFailure (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
 counter reaches `preambleTransMax + 1`, end the procedure where the
 specification says so (`endOnSi`: SI request; `endOnSib1`: also SIB1 request;
 an SCell always ends), else continue with `afterFailure`. -/
-@[req "REQ-38321-5.1.3-014" "REQ-38321-5.1.3-015" "REQ-38321-5.1.3-032" "REQ-38321-5.1.5-029"]
+@[req "REQ-38321-5.1.5-029"]
 def onFailure (cfg : RaConfig) (s : RaState) (endOnSib1 useBackoff : Bool) : RaStep :=
   let r := ctrIncrement s.v s.onSpCell
   let s1 := { s with v := r.1 }
@@ -1050,6 +1046,119 @@ theorem onLbtFailure2Step_problem (cfg : RaConfig) (s : RaState)
     exact ⟨hs, hm⟩
   simp only [onLbtFailure2Step, onFailure, hr, Bool.false_eq_true, ite_false, hp, ite_true]
   split <;> simp
+
+/-- When `msgA-TransMax` is reached by a 2-step procedure, the fall back is performed. -/
+theorem afterFailureCore_fallback (cfg : RaConfig) (s : RaState) (useBackoff : Bool) (m : Nat)
+    (h2 : s.v.raType = .twoStep) (hm : s.v.msgATransMaxApplied = some m)
+    (hc : s.v.preambleTransmissionCounter = m + 1) :
+    afterFailureCore cfg s useBackoff = fallbackTo4Step cfg s := by
+  simp [afterFailureCore, h2, hm, hc]
+
+/-- The fall back after `msgA-TransMax` flushes the MSGA HARQ buffer and discards the 2-step RA
+contention-free resources. -/
+@[req "REQ-38321-5.1.5-049" "REQ-38321-5.1.5-050"]
+theorem afterFailureCore_fallback_cleanup (cfg : RaConfig) (s : RaState) (useBackoff : Bool)
+    (m : Nat) (h2 : s.v.raType = .twoStep) (hm : s.v.msgATransMaxApplied = some m)
+    (hc : s.v.preambleTransmissionCounter = m + 1) :
+    RaOutput.flushHarqMsgA ∈ (afterFailureCore cfg s useBackoff).2.2 ∧
+      RaOutput.discardCfra2Step ∈ (afterFailureCore cfg s useBackoff).2.2 := by
+  rw [afterFailureCore_fallback cfg s useBackoff m h2 hm hc]
+  simp [fallbackTo4Step, fallbackCleanupOutputs, fallbackMoveAndFlush, fallbackDiscardCfra]
+
+/-- An LBT failure of a 4-step preamble without `lbt-FailureRecoveryConfig` whose count reaches
+`preambleTransMax + 1` ends the procedure unsuccessfully for an SI request on the SpCell and
+always on an SCell. -/
+@[req "REQ-38321-5.1.3-014" "REQ-38321-5.1.3-015"]
+theorem onLbtFailure4Step_ends (cfg : RaConfig) (s : RaState)
+    (hr : cfg.lbtFailureRecovery = false)
+    (hm : s.v.preambleTransmissionCounter = s.v.transMax)
+    (he : s.trig = .siRequest ∨ s.onSpCell = false) :
+    (onLbtFailure4Step cfg s).1.phase = .done false := by
+  rcases he with he | he <;>
+    simp [onLbtFailure4Step, onFailure, ctrIncrement, complete, hr, hm, he]
+
+/-- The same for an MSGA of an SI request. -/
+@[req "REQ-38321-5.1.3-032"]
+theorem onLbtFailure2Step_si_ends (cfg : RaConfig) (s : RaState)
+    (hr : cfg.lbtFailureRecovery = false)
+    (hm : s.v.preambleTransmissionCounter = s.v.transMax) (he : s.trig = .siRequest) :
+    (onLbtFailure2Step cfg s).1.phase = .done false := by
+  simp [onLbtFailure2Step, onFailure, ctrIncrement, complete, hr, hm, he]
+
+/-- An LBT failure of an MSGA without `lbt-FailureRecoveryConfig` whose count reaches
+`msgA-TransMax + 1`, the procedure not being completed, applies the fall back to 4-step RA to
+the procedure with the incremented counter. -/
+theorem onLbtFailure2Step_falls_back (cfg : RaConfig) (s : RaState) (m : Nat)
+    (hr : cfg.lbtFailureRecovery = false) (h2 : s.v.raType = .twoStep)
+    (hm : s.v.msgATransMaxApplied = some m) (hc : s.v.preambleTransmissionCounter = m)
+    (hn : ¬ (s.v.preambleTransmissionCounter = s.v.transMax ∧
+      (s.trig = .siRequest ∨ s.onSpCell = false))) :
+    let f := fallbackTo4Step (cfg.forSet s.v.setId)
+      { s with v := (ctrIncrement s.v s.onSpCell).1 }
+    (onLbtFailure2Step cfg s).1 = f.1 ∧ ∀ x ∈ f.2.2, x ∈ (onLbtFailure2Step cfg s).2.2 := by
+  intro f
+  have hsw : ∀ t : RaState, t.v.raType = .twoStep → switchSets cfg t = t := by
+    intro t ht
+    unfold switchSets
+    cases h : t.v.setId.bind fun i => cfg.sets.find? (·.id == i) with
+    | none => rfl
+    | some c => simp [ht]
+  have ha : afterFailure cfg { s with v := (ctrIncrement s.v s.onSpCell).1 } false = f := by
+    unfold afterFailure
+    rw [hsw _ (by simpa [ctrIncrement] using h2)]
+    exact afterFailureCore_fallback _ _ _ m (by simpa [ctrIncrement] using h2)
+      (by simpa [ctrIncrement] using hm) (by simp [ctrIncrement, hc])
+  have hh : (decide ((ctrIncrement s.v s.onSpCell).1.preambleTransmissionCounter
+        = s.v.transMax + 1) &&
+      ((s.trig == .siRequest || (false && s.trig == .sib1Request)) || !s.onSpCell)) = false := by
+    rw [Bool.eq_false_iff]
+    intro h
+    simp [ctrIncrement] at h
+    exact hn h
+  have ho : (onFailure cfg s false false).1 = f.1 ∧
+      ∀ x ∈ f.2.2, x ∈ (onFailure cfg s false false).2.2 := by
+    have h' : ¬ ((ctrIncrement s.v s.onSpCell).1.preambleTransmissionCounter = s.v.transMax + 1 ∧
+        ((s.trig == .siRequest || (false && s.trig == .sib1Request)) || !s.onSpCell) = true) := by
+      intro h
+      simp [ctrIncrement] at h
+      exact hn h
+    unfold onFailure
+    simp only [Bool.and_eq_true, decide_eq_true_eq, h', ite_false, ha]
+    exact ⟨trivial, fun x hx => List.mem_append_right _ hx⟩
+  refine ⟨by simpa [onLbtFailure2Step, hr] using ho.1, fun x hx => ?_⟩
+  simp only [onLbtFailure2Step, hr, Bool.false_eq_true, ite_false]
+  exact List.mem_append_right _ (ho.2 x hx)
+
+/-- That fall back sets `RA_TYPE` to 4-step RA (`switchTo4Step`), moves the MSGA PDU to an empty
+Msg3 buffer, flushes the MSGA HARQ buffer and discards the 2-step RA contention-free
+resources. -/
+@[req "REQ-38321-5.1.3-033" "REQ-38321-5.1.3-035" "REQ-38321-5.1.3-036"
+  "REQ-38321-5.1.3-037"]
+theorem onLbtFailure2Step_fallback_outputs (cfg : RaConfig) (s : RaState) (m : Nat)
+    (hr : cfg.lbtFailureRecovery = false) (h2 : s.v.raType = .twoStep)
+    (hm : s.v.msgATransMaxApplied = some m) (hc : s.v.preambleTransmissionCounter = m)
+    (hn : ¬ (s.v.preambleTransmissionCounter = s.v.transMax ∧
+      (s.trig = .siRequest ∨ s.onSpCell = false))) :
+    RaOutput.switchTo4Step ∈ (onLbtFailure2Step cfg s).2.2 ∧
+      (s.msg3Empty = true → RaOutput.moveMsgAToMsg3Buffer ∈ (onLbtFailure2Step cfg s).2.2) ∧
+      RaOutput.flushHarqMsgA ∈ (onLbtFailure2Step cfg s).2.2 ∧
+      RaOutput.discardCfra2Step ∈ (onLbtFailure2Step cfg s).2.2 := by
+  have h := (onLbtFailure2Step_falls_back cfg s m hr h2 hm hc hn).2
+  refine ⟨h _ ?_, fun he => h _ ?_, h _ ?_, h _ ?_⟩ <;>
+    simp [fallbackTo4Step, fallbackCleanupOutputs, fallbackMoveAndFlush, fallbackDiscardCfra, *]
+
+/-- The procedure state is then that of the fall back: variables specific to the Random Access
+type initialized again and resources selected again. -/
+@[req "REQ-38321-5.1.3-034" "REQ-38321-5.1.3-038"]
+theorem onLbtFailure2Step_fallback_state (cfg : RaConfig) (s : RaState) (m : Nat)
+    (hr : cfg.lbtFailureRecovery = false) (h2 : s.v.raType = .twoStep)
+    (hm : s.v.msgATransMaxApplied = some m) (hc : s.v.preambleTransmissionCounter = m)
+    (hn : ¬ (s.v.preambleTransmissionCounter = s.v.transMax ∧
+      (s.trig = .siRequest ∨ s.onSpCell = false))) :
+    (onLbtFailure2Step cfg s).1 =
+      (fallbackTo4Step (cfg.forSet s.v.setId)
+        { s with v := (ctrIncrement s.v s.onSpCell).1 }).1 :=
+  (onLbtFailure2Step_falls_back cfg s m hr h2 hm hc hn).1
 
 /-- Outputs emitted when `ra-ContentionResolutionTimer` expires: discard `TEMPORARY_C-RNTI`,
 mark contention resolution unsuccessful, and flush the Msg3 HARQ buffer (clause 5.1.5). -/
