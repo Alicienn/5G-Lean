@@ -36,4 +36,8 @@ namespace FiveGLean.TS29500
     (makeBinding .nfInstance [(.nfinst, "n")] none (some "s")))).map (·.params) =
   [[(.scope, "subscription-events")], [(.nfinst, "n"), (.servname, "s"), (.scope, "callback")]]
 
+#guard forwardSourceBinding true (some (makeBinding .nfInstance [] none none)) = []
+#guard (forwardSourceBinding false (some (makeBinding .nfInstance [] none none))).map (·.params) =
+  [[(.scope, "callback")]]
+
 end FiveGLean.TS29500

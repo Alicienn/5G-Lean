@@ -2162,3 +2162,15 @@ link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-019	FiveGLean.TS29500.produce
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-020	FiveGLean.TS29500.bindResourceAndSubscription	a83cea0f8ad382f1	fc10cdba83788932	6853e3e403b5d68f	updateBinding (updateBinding store resource (some b)) subscription (some b)
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-022	FiveGLean.TS29500.profileNeedsUpdate	798a5cdb91635592	0d3e41cd25be1380	b1f373ef8735cf5b	registered != current
 link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.4-029	FiveGLean.TS29500.onBehalfBindings	21044ac895951b04	828c8a9bbc4faf0f	874cdd85f4aa405b	the other binding parameters must be those of the original request; the service name is dropped (none)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-030	FiveGLean.TS29500.withNotificationReceiver	aab2248a2b86bf28	5eb92338c1780627	2aff5160827ac38f	{ b with notifReceiver := uri }
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-036	FiveGLean.TS29500.withNotificationReceiver	59b7653afd9b1032	5eb92338c1780627	2aff5160827ac38f	{ b with notifReceiver := uri }
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-033	FiveGLean.TS29500.onAmfSubscriptionMoved	28cf3168468ff252	878ac06215d6d13a	42b74533d9f0ebd7	changePeerBinding
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.4-034	FiveGLean.TS29500.forwardSourceBinding	cbc909111d9331ff	001b5edff1493730	8c7673863efbcfb7	the condition that the target is not an AMF is not tested, and the rules of case 1 for the second binding (scope callback) are not applied
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.5-001	FiveGLean.TS29500.callbackBindingOk	76bc72509b62d9f1	001e3955e41978df	0673e69aefd126cb	appliesToNotifications scope
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.5-003	FiveGLean.TS29500.callbackBindingOk	f4952703a2337ce8	001e3955e41978df	0673e69aefd126cb	appliesToNotifications scope
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-007	FiveGLean.TS29500.negotiate	3839054d28e8d25e	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-010	FiveGLean.TS29500.negotiate	1c612273707053e7	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-025	FiveGLean.TS29500.negotiate	91776badac71808e	10c93f868a2c2d41	cd7480fb45b7b08f	client.filter server.contains
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-008	FiveGLean.TS29500.createResource	a30f9f03ac9e7170	5a0f959764686a59	1e1a844c65bc632f	negotiate client server
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-012	FiveGLean.TS29500.getFeatures	0c3df6b4a82760ca	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.4-005	FiveGLean.TS29500.getFeatures	1aabdf858a9a49fa	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map (negotiate · server) else none

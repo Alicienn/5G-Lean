@@ -471,12 +471,12 @@ source AMF's binding. -/
 @[req "REQ-29500-6.12.4-033"]
 def onAmfSubscriptionMoved := changePeerBinding
 
-/-- Clause 6.12.4: towards a non AMF target (e.g. UPF) the intermediate forwards the source's
-event notification binding, with the same rules. -/
+/-- Clause 6.12.4, case 2: towards a target other than an AMF (e.g. a UPF) the intermediate NF
+forwards the source's event notification binding, if any, under the rules of case 1. -/
 @[req "REQ-29500-6.12.4-034"]
-def forwardSourceBinding (fromSource : Option BindingIndication) : List BindingIndication :=
-  (fromSource.filter (fun b => b.hasParam .nfinst || b.hasParam .nfset ||
-    b.hasParam .nfservinst || b.hasParam .nfserviceset)).toList
+def forwardSourceBinding (targetIsAmf : Bool) (fromSource : Option BindingIndication) :
+    List BindingIndication :=
+  if targetIsAmf then [] else (fromSource.map asEventNotificationBinding).toList
 
 /-- Clause 6.12.5: callback resources: scope absent or `callback`, updatable in callback
 responses; the producer behaves as for notifications. -/
