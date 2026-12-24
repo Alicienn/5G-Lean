@@ -219,6 +219,8 @@ The list is produced by comparing the links with the extracted requirements.
 | 13.1.0-005 | The TLS profile is that of TS 33.210 clause 6.2, only partly modelled (versions and excluded TLS 1.3 features). |
 | 13.1.1.0-001 | Lead-in of the list of what the SEPP supports; no behaviour of its own. |
 | 13.1.2-018 | Adds the HTTP/2 profile of RFC 9113 to the use of certificate identities; that profile is not modelled. |
+| 13.1.2-017 | TLS VPN following the profiles of TS 33.210 and TS 33.310, which are not modelled. |
+| 13.2.3.3-001 | Lead-in of the list of contents of a placement mapping. |
 | 13.2.4.9-001 | The JWE profile is defined in TS 33.210 and is not modelled. |
 | 13.4.1.0-003, 13.5-003 | The JWS and certificate profiles are defined in TS 33.210 and are not modelled. |
 | 13.4.1.3.2-004 | Optional discovery by the SCP; no behaviour of it is modelled. |

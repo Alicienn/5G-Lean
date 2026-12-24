@@ -2154,3 +2154,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-007	FiveGLean.TS33501.selectA
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-019	FiveGLean.TS33501.selectRiAnchor	c851100d88da5df3	4ef52515fde4cdf5	6d766711397c1ff3	anchorsFor (·.riIds)
 link	33501-18c29732-835c86.f.c	wrong	REQ-33501-13.1.2-020	FiveGLean.TS33501.selectRiAnchor	46027077e6a7dc42	4ef52515fde4cdf5	6d766711397c1ff3	a should is turned into a forced rejection
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.3.2-013	FiveGLean.TS33501.selectRiAnchor	463308670e24ac9e	4ef52515fde4cdf5	6d766711397c1ff3	one selection alone does not differentiate the two certificate uses
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.2-001	FiveGLean.TS33501.n32c_uses_tls	a05bc673d6a62bde	fec419ea669954b2	313366d2ba9d0cd3	a constant
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-008	FiveGLean.TS33501.n32fAllowed	42540ba091e93ad0	ec6f34763f478287	9f2cfb08f771b24b	| .none => [.tls]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-009	FiveGLean.TS33501.n32fAllowed	c7d157552e9a5c9f	ec6f34763f478287	9f2cfb08f771b24b	| .ipRoutingOnly => [.tls, .prins]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-014	FiveGLean.TS33501.n32fAllowed	331eb2844b58f56a	ec6f34763f478287	9f2cfb08f771b24b	| .modifying => [.prins]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-010	FiveGLean.TS33501.correlate	0480ad5001451c9d	c0b7f42efd185e13	65b554f4d71ff537	n32fIds.all c.plmnIds.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-011	FiveGLean.TS33501.correlate	fe266aa3fa1d8596	c0b7f42efd185e13	65b554f4d71ff537	n32fIds.all c.plmnIds.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-012	FiveGLean.TS33501.checkPlmnIds	abb03aec36bb1f9f	09bc44b261a27ee7	ab0f5de072a5761b	!expected.contains i
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-013	FiveGLean.TS33501.checkPlmnIds	baf7ec582b5ebe37	09bc44b261a27ee7	ab0f5de072a5761b	bad.isEmpty || logOnly, bad
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-010	FiveGLean.TS33501.checkPlmnIds	98b52107c36f939a	09bc44b261a27ee7	ab0f5de072a5761b	!expected.contains i
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-015	FiveGLean.TS33501.riHopOk	9083c68f6467999b	826badd43e3c5cb6	7fd1b9be6471f65b	.prins, .none => false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-016	FiveGLean.TS33501.riHopOk	ca28e5ced408bc59	826badd43e3c5cb6	7fd1b9be6471f65b	.prins, .ndsIp => true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.2-017	FiveGLean.TS33501.riHopOk	f8c52bbda39ce2be	826badd43e3c5cb6	7fd1b9be6471f65b	the profile of the TLS VPN is not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.2-003	FiveGLean.TS33501.EncryptionPolicy	4b101d1d2fe44d04	21cf1536fd271f22	1d4c8205deab0600	release : Nat
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.3.3-007	FiveGLean.TS33501.PlacementMapping	7affe7434fcef91a	b634cc41b0b03878	bedbdb658a411aac	the identifying data default to empty and are never required
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-004	FiveGLean.TS33501.ModificationPolicy	e0cc6f639d2aa3fb	a225804d33554287	5b852d61d745c1f0	allowedPaths : List String
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.2-001	FiveGLean.TS33501.mustEncrypt	d39614a51462d370	4941be053a85e59b	480e379dcfbe3d9b	p.encrypt.contains x.2
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.3.2-004	FiveGLean.TS33501.consistent_same_ciphering	a0b853f238e75b0f	3a7578da79084bdf	71e7040d61a1a413	a consequence of equality, not the requirement that the policies be equal
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.3.3-001	FiveGLean.TS33501.iesOfType	5237bfbe018a932c	90dd8aedadb3751d	932dec3414b221c7	lead-in of a list
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-002	FiveGLean.TS33501.iesOfType	ae17d78556c3b1f2	90dd8aedadb3751d	932dec3414b221c7	x.2 == t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-003	FiveGLean.TS33501.iesOfType	84f0420d1beec89c	90dd8aedadb3751d	932dec3414b221c7	x.2 == t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-004	FiveGLean.TS33501.iesOfType	4b9ca540334e9ec3	90dd8aedadb3751d	932dec3414b221c7	x.2 == t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-005	FiveGLean.TS33501.mem_iesOfType	7f2c32d71822a967	8177f854ea6d571a	0b10fbf91617520f	ie ∈ iesOfType m t ↔ (ie, t) ∈ m.ies
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.3-006	FiveGLean.TS33501.mem_iesOfType	643653534c0d15f0	8177f854ea6d571a	0b10fbf91617520f	ie ∈ iesOfType m t ↔ (ie, t) ∈ m.ies
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-005	FiveGLean.TS33501.segCovers_wildcard	7ad0132fec2a867c	1d3ddcd0c199669e	e005a64b5b82308f	segCovers ("*" :: ps) (s :: ss)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-001	FiveGLean.TS33501.modificationAllowed	24f0e26556e9ab2a	69e1ec8d79e702f9	85e90ac04c1346cb	p.allowedPaths.any

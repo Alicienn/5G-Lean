@@ -389,8 +389,11 @@ inductive N32Security where
 
 def n32cSecurity (_ : Intermediaries) : N32Security := .tls
 
-/-- N32-c uses TLS whatever sits between the SEPPs. -/
+/-- An N32-c connection is accepted only with TLS, whatever sits between the
+SEPPs. -/
 @[req "REQ-33501-13.1.2-001"]
+def n32cAccepts (i : Intermediaries) (s : N32Security) : Bool := s == n32cSecurity i
+
 theorem n32c_uses_tls (i : Intermediaries) : n32cSecurity i = .tls := rfl
 
 /-- N32-f uses TLS without intermediaries, either with routing-only ones, and
@@ -438,7 +441,7 @@ inductive RiHopProtection where
 
 /-- With PRINS the hop to an RI also has NDS/IP or a mutually authenticated TLS
 VPN. -/
-@[req "REQ-33501-13.1.2-015" "REQ-33501-13.1.2-016" "REQ-33501-13.1.2-017"]
+@[req "REQ-33501-13.1.2-015" "REQ-33501-13.1.2-016"]
 def riHopOk : N32Security → RiHopProtection → Bool
   | .prins, .ndsIp => true
   | .prins, .tlsVpn mutualAuth => mutualAuth
@@ -495,7 +498,6 @@ structure EncryptionPolicy where
 
 /-- Which IEs (JSON paths) of one API hold which data type, and which API it is:
 NF name, API version, mapping identifier and NF release. -/
-@[req "REQ-33501-13.2.3.3-007"]
 structure PlacementMapping where
   api : String
   ies : List (String × DataType)
@@ -512,17 +514,23 @@ structure ModificationPolicy where
   allowedPaths : List String
   deriving DecidableEq, Repr
 
+/-- A mapping identifies its NF API: NF name, API version, mapping identifier
+and NF release are all present. -/
+@[req "REQ-33501-13.2.3.3-007"]
+def PlacementMapping.identifiesApi (m : PlacementMapping) : Bool :=
+  !m.nfName.isEmpty && !m.apiVersion.isEmpty && m.mappingId != 0 && m.release != 0
+
 /-- The IEs to encrypt: those holding a data type the policy names. -/
 @[req "REQ-33501-13.2.3.2-001"]
 def mustEncrypt (p : EncryptionPolicy) (m : PlacementMapping) : List String :=
   (m.ies.filter fun x => p.encrypt.contains x.2).map (·.1)
 
 /-- The encryption policies of the two partner SEPPs name the same data types. -/
+@[req "REQ-33501-13.2.3.2-004"]
 def policiesConsistent (mine theirs : EncryptionPolicy) : Bool :=
   mine.encrypt.all theirs.encrypt.contains && theirs.encrypt.all mine.encrypt.contains
 
 /-- Equal policies make both SEPPs cipher the same IEs. -/
-@[req "REQ-33501-13.2.3.2-004"]
 theorem consistent_same_ciphering (mine theirs : EncryptionPolicy) (m : PlacementMapping)
     (h : policiesConsistent mine theirs = true) : mustEncrypt mine m = mustEncrypt theirs m := by
   simp only [policiesConsistent, Bool.and_eq_true, List.all_eq_true] at h
@@ -534,8 +542,7 @@ theorem consistent_same_ciphering (mine theirs : EncryptionPolicy) (m : Placemen
   exact ⟨fun hx => h.1 _ (by simpa using hx), fun hx => h.2 _ (by simpa using hx)⟩
 
 /-- The IEs of one data type. -/
-@[req "REQ-33501-13.2.3.3-001" "REQ-33501-13.2.3.3-002" "REQ-33501-13.2.3.3-003"
-  "REQ-33501-13.2.3.3-004"]
+@[req "REQ-33501-13.2.3.3-002" "REQ-33501-13.2.3.3-003" "REQ-33501-13.2.3.3-004"]
 def iesOfType (m : PlacementMapping) (t : DataType) : List String :=
   (m.ies.filter fun x => x.2 == t).map (·.1)
 
