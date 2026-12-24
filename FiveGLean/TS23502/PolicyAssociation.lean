@@ -185,13 +185,19 @@ inductive Retrieval where
 /-- A PCF that determines that policy counter status reporting has to change may
 alter the subscribed list: Initial retrieval when none is established,
 Intermediate to change the list, Final when no counter is wanted. -/
-@[req "REQ-23502-4.16.2.1.1-002" "REQ-23502-4.16.2.1.2-003" "REQ-23502-4.16.5.1-008"
-  "REQ-23502-4.16.5.2-003"]
 def alterCounterReporting (changeRequired alter established : Bool) (wanted : List Nat) :
     Option Retrieval :=
   if !(changeRequired && alter) then none
   else if wanted.isEmpty then (if established then some .final else none)
   else if established then some .intermediate else some .initial
+
+/-- A PCF that determines that policy counter status reporting has to change may alter the
+subscribed list of policy counters: the retrieval procedure to run and the new list. -/
+@[req "REQ-23502-4.16.2.1.1-002" "REQ-23502-4.16.2.1.2-003" "REQ-23502-4.16.5.1-008"
+  "REQ-23502-4.16.5.2-003"]
+def alterCounterSubscription (changeRequired alter established : Bool) (wanted : List Nat) :
+    Option (Retrieval × List Nat) :=
+  (alterCounterReporting changeRequired alter established wanted).map (·, wanted)
 
 /-- Npcf_AMPolicyControl_Update request of a relocated AMF. -/
 structure AmUpdateRequest where
@@ -349,10 +355,14 @@ def smAssociationReports (report : Bool) (event : SmAssociationEvent) (subscribe
     List (Nat × SmAssociationEvent) :=
   if report then subscribers.map (·, event) else []
 
-/-- Without roaming, the PCF may subscribe to analytics from an NWDAF. -/
+/-- Without roaming, the PCF may subscribe to analytics of an NWDAF: (NWDAF, operation,
+Analytics IDs). Nothing is sent when no analytics are wanted. -/
 @[req "REQ-23502-4.16.4-006" "REQ-23502-4.16.12.1.1-003" "REQ-23502-4.16.12.1.2-002"
   "REQ-23502-4.16.12.2-003"]
-def pcfAnalyticsSubscription (roaming subscribe : Bool) : Bool := subscribe && !roaming
+def pcfAnalyticsSubscribe (roaming : Bool) (nwdaf : Nat) (analyticsIds : List Nat) :
+    Option (Nat × String × List Nat) :=
+  if roaming || analyticsIds.isEmpty then none
+  else some (nwdaf, "Nnwdaf_AnalyticsSubscription_Subscribe", analyticsIds)
 
 /-- Npcf_SMPolicyControl_Create response. -/
 structure SmCreateResponse (Policy : Type) where
