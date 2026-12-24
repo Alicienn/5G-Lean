@@ -108,11 +108,19 @@ def compression (field : Rohc) (maxCid : Nat) (profiles : List Nat) :
     List TS38323.RohcChannel :=
   TS38323.rohcChannels { maxCid, profiles, uplinkOnly := field == .uplinkOnly }
 
-/-- The sum of the context identifiers of all bearers stays within the UE
-capability. -/
-@[req "REQ-38331-6.3.2-257" "REQ-38331-6.3.2-261"]
-def withinCapability (perBearer : List Nat) (capability : Nat) : Bool :=
-  decide (perBearer.sum ≤ capability)
+/-- The `maxCID` values (MAX_CID) of all bearers add up to at most
+`maxNumberROHC-ContextSessions` of the UE. -/
+@[req "REQ-38331-6.3.2-257"]
+def maxCidsWithinRohcContextSessions (maxCidOfBearers : List Nat)
+    (maxNumberRohcContextSessions : Nat) : Bool :=
+  decide (maxCidOfBearers.sum ≤ maxNumberRohcContextSessions)
+
+/-- The `maxCID-EHC-UL` values (MAX_CID_EHC_UL) of all bearers add up to at most
+`maxNumberEHC-Contexts` of the UE. -/
+@[req "REQ-38331-6.3.2-261"]
+def maxCidsEhcUlWithinEhcContexts (maxCidEhcUlOfBearers : List Nat)
+    (maxNumberEhcContexts : Nat) : Bool :=
+  decide (maxCidEhcUlOfBearers.sum ≤ maxNumberEhcContexts)
 
 /-- Ciphering may only be disabled for a bearer of a UE connected to 5GC. -/
 @[req "REQ-38331-6.3.2-254"]
@@ -121,7 +129,9 @@ def cipheringDisabledValid (connected5gc disabled : Bool) : Bool := !disabled ||
 /-- Once the bearer is established, the field stays present or stays
 absent. -/
 @[req "REQ-38331-6.3.2-258"]
-def samePresence (atSetup now : Bool) : Bool := atSetup == now
+def outOfOrderDeliverySamePresence (outOfOrderDeliveryAtEstablishment outOfOrderDeliveryNow : Bool) :
+    Bool :=
+  outOfOrderDeliveryAtEstablishment == outOfOrderDeliveryNow
 
 inductive Dictionary where
   | sipSdp
@@ -166,15 +176,16 @@ def applyUdc (current : Option UdcConfig) : UdcField → Option UdcConfig
 @[req "REQ-38331-6.3.2-402"]
 def logicalChannelId (base : Nat) (extended : Option Nat) : Nat := extended.getD base
 
-/-- The Release 16 extension of `rlc-Config` comes only with acknowledged
-mode. -/
+/-- `rlc-Config-v1610` comes only with `rlc-Config` set to `am`. -/
 @[req "REQ-38331-6.3.2-404"]
-def rlcExtensionValid (amMode extensionPresent : Bool) : Bool := !extensionPresent || amMode
+def rlcConfigV1610Valid (rlcConfigIsAm rlcConfigV1610Present : Bool) : Bool :=
+  !rlcConfigV1610Present || rlcConfigIsAm
 
 /-- For a PTM reception channel of a multicast MRB, an extended logical channel
 identity given at creation is given again in every modification. -/
 @[req "REQ-38331-6.3.2-408"]
-def extendedLcidValid (givenAtCreation givenNow : Bool) : Bool := !givenAtCreation || givenNow
+def extendedLcidValid (ptmReceptionOfMulticastMrb givenAtCreation givenNow : Bool) : Bool :=
+  !(ptmReceptionOfMulticastMrb && givenAtCreation) || givenNow
 
 /-- The bearer an RLC bearer serves: a radio bearer (`servedRadioBearer`) or a
 multicast MRB (`servedMBS-RadioBearer`). -/
@@ -197,16 +208,27 @@ theorem delivered_to_served {α : Type} (served : Served) (sdu : α) (pdcp : Ser
 theorem others_untouched {α : Type} (served b : Served) (h : b ≠ served) (sdu : α)
     (pdcp : Served → List α) : deliverDl served sdu pdcp b = pdcp b := by simp [deliverDl, h]
 
-/-- An uplink PDCP PDU of bearer `source` goes to the RLC entity `leg` of an
-RLC bearer serving `served` if that is the served bearer, the PDCP routing
-(`moreThanOneRLC`, TS 38.323 clause 5.2.1) picks that entity and
-`LogicalChannelConfig` does not forbid it. -/
+/-- What the PDCP entity of the served bearer gives the RLC entity of this RLC
+bearer: the PDCP data volume it advertises and the PDU it delivers. -/
+structure UplinkToRlc where
+  advertisedDataVolume : Nat
+  deliveredPdu : FiveGLean.Core.Bytes
+  deriving Repr, DecidableEq
+
+/-- The uplink PDCP entity of bearer `source`, in state `tx`, advertises its data
+volume and delivers `pdu` to the RLC entity `leg` of an RLC bearer serving
+`served` if that is the served bearer, the PDCP routing (`moreThanOneRLC`,
+TS 38.323 clause 5.2.1) picks that entity and `LogicalChannelConfig` does not
+forbid it; otherwise the RLC entity gets nothing. -/
 @[req "REQ-38331-6.3.2-407"]
-def submitsUplink (served source : Served) (p : TS38323.TxParams) (path : TS38323.PathState)
-    (leg : TS38323.LowerPath) (secondary : Bool) (volume : Nat)
-    (forbiddenByLogicalChannel : Bool) : Bool :=
-  (source == served) && (TS38323.route p.cfg.routing path true false secondary volume).contains leg
-    && !forbiddenByLogicalChannel
+def advertiseAndDeliverUplink (served source : Served) (p : TS38323.TxParams)
+    (path : TS38323.PathState) (leg : TS38323.LowerPath) (secondary : Bool) (volume : Nat)
+    (forbiddenByLogicalChannel : Bool) (tx : TS38323.TxState) (pdu : FiveGLean.Core.Bytes) :
+    Option UplinkToRlc :=
+  if (source == served) && (TS38323.route p.cfg.routing path true false secondary volume).contains leg
+      && !forbiddenByLogicalChannel then
+    some ⟨TS38323.dataVolume tx, pdu⟩
+  else none
 
 /-- The sequence number length of the RLC entity of a DRB or a multicast MRB
 changes only with reconfiguration with sync. -/
@@ -217,9 +239,20 @@ def snLengthValid (drbOrMulticastMrb : Bool) (before after : Nat) (withSync : Bo
 theorem sn_change_needs_sync (a b : Nat) (s : Bool) (h : snLengthValid true a b s = true)
     (hne : a ≠ b) : s = true := by simpa [snLengthValid, hne] using h
 
-/-- The extended reassembly and status prohibit timers replace the others. -/
-@[req "REQ-38331-6.3.2-411" "REQ-38331-6.3.2-413" "REQ-38331-6.3.2-414"]
-def timer (base : Nat) (extended : Option Nat) : Nat := extended.getD base
+/-- `t-ReassemblyExt`, when configured, replaces `t-Reassembly`. -/
+@[req "REQ-38331-6.3.2-411"]
+def reassemblyTimer (tReassembly : Nat) (tReassemblyExt : Option Nat) : Nat :=
+  tReassemblyExt.getD tReassembly
+
+/-- `t-StatusProhibit-v1610`, when present, replaces `t-StatusProhibit`. -/
+@[req "REQ-38331-6.3.2-413"]
+def statusProhibitTimer (tStatusProhibit : Nat) (tStatusProhibitV1610 : Option Nat) : Nat :=
+  tStatusProhibitV1610.getD tStatusProhibit
+
+/-- `sr-ProhibitTimer-v1700`, when configured, replaces `sr-ProhibitTimer`. -/
+@[req "REQ-38331-6.3.2-414"]
+def srProhibitTimer (srProhibitTimerBase : Nat) (srProhibitTimerV1700 : Option Nat) : Nat :=
+  srProhibitTimerV1700.getD srProhibitTimerBase
 
 /-- `t-RxDiscard` is not lower than the reassembly timer in use. -/
 @[req "REQ-38331-6.3.2-412"]
@@ -371,7 +404,7 @@ theorem type2OtherCell_reported (c : TS38321.PhrConfig) (pcell : TS38321.PhrCell
 
 /-- Whether the generated PHR asks for two Type 1 headrooms, one for each SRS
 resource set, for some reported cell (TS 38.321 clause 5.4.6). -/
-@[req "REQ-38331-6.3.2-282" "REQ-38331-11.2.2-004" "REQ-38331-11.2.2-009"]
+@[req "REQ-38331-6.3.2-282"]
 def reportsTwoPhrs (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
     (cells : List TS38321.PhrServingCell) : Bool :=
   (TS38321.phrGenerationQueries c true true pcell cells).any fun l =>
