@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38331.CapabilityBands
+import FiveGLean.TS38331.SmallProcedures
 
 /-!
 # TS 38.331 clause 5.6.1.3: UE capability information
@@ -61,34 +62,38 @@ def information (asked : List Rat) (s : Support) (u : CapabilityBands.Ue)
 theorem only_what_was_asked_for (s : Support) (u : CapabilityBands.Ue)
     (e : CapabilityBands.Enquiry) (f : Option Nat) : information [] s u e f = [] := rfl
 
-/-- The number of uplink segments the UE may use: 16 with `rrc-SegAllowed`,
-else what `rrc-MaxCapaSegAllowed` gives. -/
-@[req "REQ-38331-5.6.1.3-008" "REQ-38331-5.6.1.3-010"]
-def segmentLimit (segAllowed : Bool) (maxCapaSeg : Option Nat) : Option Nat :=
-  if segAllowed then some 16 else maxCapaSeg
-
-inductive Transfer where
-  | single
-  /-- Through the segment transfer of clause 5.7.7. -/
-  | segmented (maxSegments : Nat)
+inductive Transfer (α : Type) where
+  /-- Submitted to lower layers as one message; the procedure ends. -/
+  | single (message : List α)
+  /-- The uplink segment transfer of clause 5.7.7; `none` when the message
+  needs more segments than allowed. -/
+  | segmented (segments : Option (List (SmallProc.Segment (List α))))
   deriving Repr, DecidableEq
 
-/-- A message above the largest PDCP SDU is segmented when segmentation is
-enabled; otherwise it is submitted as one. -/
-@[req "REQ-38331-5.6.1.3-009" "REQ-38331-5.6.1.3-011" "REQ-38331-5.6.1.3-012"]
-def transfer (size maxSdu : Nat) (limit : Option Nat) : Transfer :=
-  if maxSdu < size then
-    match limit with
-    | some n => .segmented n
-    | none => .single
-  else .single
+/-- An encoded message above the largest PDCP SDU is segmented: at most 16
+segments with `rrc-SegAllowed`, else at most `rrc-MaxCapaSegAllowed`. -/
+@[req "REQ-38331-5.6.1.3-008" "REQ-38331-5.6.1.3-009" "REQ-38331-5.6.1.3-010"
+  "REQ-38331-5.6.1.3-011"]
+def transfer {α : Type} (segAllowed : Bool) (maxCapaSeg : Option Nat) (maxSdu : Nat)
+    (h : 0 < maxSdu) (message : List α) : Transfer α :=
+  if segAllowed && decide (maxSdu < message.length) then
+    .segmented (SmallProc.transferUl maxSdu h (some 16) message)
+  else if maxCapaSeg.isSome && decide (maxSdu < message.length) then
+    .segmented (SmallProc.transferUl maxSdu h maxCapaSeg message)
+  else .single message
 
-theorem fitting_message_sent_whole (s m : Nat) (l : Option Nat) (h : s ≤ m) :
-    transfer s m l = .single := by
-  unfold transfer
-  rw [ite_eq_right (by omega)]
+/-- Without segmentation enabled, or when the message fits, it is submitted as
+one. -/
+@[req "REQ-38331-5.6.1.3-012"]
+theorem otherwise_submitted {α : Type} (segAllowed : Bool) (maxCapaSeg : Option Nat) (maxSdu : Nat)
+    (h : 0 < maxSdu) (message : List α)
+    (hn : (segAllowed = false ∧ maxCapaSeg = none) ∨ message.length ≤ maxSdu) :
+    transfer segAllowed maxCapaSeg maxSdu h message = .single message := by
+  rcases hn with ⟨a, b⟩ | hn
+  · simp [transfer, a, b]
+  · simp [transfer, Nat.not_lt.mpr hn]
 
-#guard transfer 10 9 (segmentLimit true (some 4)) = .segmented 16
-#guard transfer 10 9 (segmentLimit false (some 4)) = .segmented 4
+#guard transfer true (some 4) 2 (by decide) [1, 2] = .single [1, 2]
+#guard transfer false (some 1) 1 (by decide) [1, 2] = .segmented none
 
 end FiveGLean.TS38331.Capab
