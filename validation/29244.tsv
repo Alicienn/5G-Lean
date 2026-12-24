@@ -4028,3 +4028,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.70-007	FiveGLean.TS29244.Ie.remo
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.70-002	FiveGLean.TS29244.Ie.remoteGtpuPeer_ipv6	5b4f655d096680ef	0472ca801a7cf027	8196ffe096b73a43	v.isSome = bitAt vs 0 1
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.70-003	FiveGLean.TS29244.Ie.remoteGtpuPeer_ipv4	b1b03ff5c072e496	6d00064c5aaf0d6c	716462f740b94daf	v.isSome = bitAt vs 0 2
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.70-004	FiveGLean.TS29244.Ie.remoteGtpuPeer_destinationInterface	a6d4c92a74fde200	da226ae929ff1131	e880e9f4bd2adb8f	v.isSome = bitAt vs 0 3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.70-005	FiveGLean.TS29244.Ie.remoteGtpuPeer_networkInstance	a826be806bfb5bde	7e0f278b7b6fd8af	812025f860c21923	v.isSome = bitAt vs 0 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.70-006	FiveGLean.TS29244.Ie.remoteGtpuPeer_recoveryTimeStamp	4f90f6ca53d8971f	f3e114009aab622d	874c0ca4a8ccb083	v.isSome = bitAt vs 0 5
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.71-001	FiveGLean.TS29244.Ie.urSeqn	789244304cc295f9	c18200476f8e6085	90b9858d93352c07	uintIe 104 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.71-002	FiveGLean.TS29244.Ie.urSeqn	0082162d97d6fbe3	c18200476f8e6085	90b9858d93352c07	uintIe 104 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.72-001	FiveGLean.TS29244.Ie.activatePredefinedRules	40c63999f93efb77	ac1af984e7e90eec	4669232f08992a83	octetStringIe 106
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.72-003	FiveGLean.TS29244.Ie.activatePredefinedRules	f4d104a9152a7895	ac1af984e7e90eec	4669232f08992a83	octetStringIe 106
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.73-001	FiveGLean.TS29244.Ie.deactivatePredefinedRules	c7686d1cdf8ac21b	ed926954c770392e	0d92b23b7840d0af	octetStringIe 107
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.73-003	FiveGLean.TS29244.Ie.deactivatePredefinedRules	f4d104a9152a7895	ed926954c770392e	0d92b23b7840d0af	octetStringIe 107
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.74-001	FiveGLean.TS29244.Ie.farId	a151ab7a99ff29bc	ef35f9b7540db96b	6afb9c1caf3c1093	uintIe 108 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.74-003	FiveGLean.TS29244.Ie.farId	83f453f5bd647d7b	ef35f9b7540db96b	6afb9c1caf3c1093	uintIe 108 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.75-001	FiveGLean.TS29244.Ie.qerId	7f755cbfff9e9de8	32a75cf16a8f166a	13964eb14b15bbd7	uintIe 109 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.75-003	FiveGLean.TS29244.Ie.qerId	92481ff2b0d18242	32a75cf16a8f166a	13964eb14b15bbd7	uintIe 109 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.76-002	FiveGLean.TS29244.Ie.ociFlags	ad8721c6f102153d	2b754d6e18418ae3	28a5bdb4229b5797	bitmap 110 1
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.76-004	FiveGLean.TS29244.Ie.ociAssociatedWithNodeId	30957283ccf66975	755a7b9823c028cb	6a00c64b0c7269c7	the condition "Overload Control Information included in the Session Establishment Response and the Cause IE set to a rejection value" is one Boolean supplied by the caller: neither the message type no
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.77-001	FiveGLean.TS29244.Ie.pfcpAssociationReleaseRequest	68577896f0a75be3	0bbe2ad6ec39d112	06040dd903c6db0f	bitmap 111 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.79-001	FiveGLean.TS29244.Ie.pdnType	069398193240ca96	65e09df0abdb873c	8e93fab2eaf97987	type := 113, layout := [flags 0x07]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.80-001	FiveGLean.TS29244.Ie.failedRuleId	9bd527ff55959fd0	95f720dd6c538ff5	04327c3f73acdd37	type := 114, layout := [flags 0x1F, tailOctets]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.80-006	FiveGLean.TS29244.Ie.ruleTypeSendable	f48c2b0a1171ddfe	c1c8e020f207e5eb	ffcdedecd8b6f8c3	ruleTypeSendable (v : Nat) : Bool := v ≤ 6
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.80-005	FiveGLean.TS29244.Ie.ruleIdOctets	921f7b9bd953be45	d37319d4e5a0eee3	d401fa368622658f	the code only gives the number of octets of the Rule ID value per rule type; the value itself, coded as in the rule ID IE, is not stated
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.81-001	FiveGLean.TS29244.Ie.timeQuotaMechanism	31f46d635bc0ac68	ab504c19974cec1a	f4f577b816656c33	type := 115, layout := [flags 0x03, uint 4]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.81-002	FiveGLean.TS29244.Ie.timeQuotaMechanism	39a2bb72f56d488d	ab504c19974cec1a	f4f577b816656c33	layout := [flags 0x03, uint 4]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.83-001	FiveGLean.TS29244.Ie.userPlaneInactivityTimer	5240e25f86044d5b	50d46db6b7e00c5c	30f5b396007ace9b	uintIe 117 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.83-002	FiveGLean.TS29244.Ie.userPlaneInactivityTimer	585a2a1f41efaed3	50d46db6b7e00c5c	30f5b396007ace9b	uintIe 117 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.83-003	FiveGLean.TS29244.Ie.inactivityDetectionFor	90eb2103604fe3c7	4f901765b152fba0	ec7f6355b6f09ed7	if v == 0 then none else some v
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.84-001	FiveGLean.TS29244.Ie.multiplier	af299e8352a1a2aa	1e42fb24721e9447	86b548e0afcfad8f	type := 119, layout := [uint 8, uint 4]
