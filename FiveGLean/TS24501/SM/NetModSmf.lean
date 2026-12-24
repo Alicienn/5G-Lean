@@ -62,8 +62,9 @@ structure SmfSt where
 
 inductive SmfIn where
   /-- The SMF initiates the procedure with this command. -/
-  | start (cmd : Command) (ssc3 : Bool) (lifetime : Option Nat)
-  | complete (portContainer : Bool)
+  | start (cmd : Command) (ssc3 : Bool)
+  /-- The COMPLETE, with the contents of its Port management information container IE, if any. -/
+  | complete (portContainer : Option Bytes)
   | commandReject (cause : Nat)
   | releaseRequest (sameSession : Bool)
   | modRequest (sameSession : Bool) (urspReport : Bool)
@@ -83,7 +84,8 @@ inductive SmfOut where
   | ignoredModRequest
   | proceedEstablishment
   | proceedUpReestablishment
-  | handlePortContainer
+  /-- Handle the contents as specified in TS 23.501 and TS 23.502. -/
+  | handlePortContainer (contents : Bytes)
   | markRules
   | markFlows
   | reinitiate
@@ -103,10 +105,10 @@ def abortProc (st : SmfSt) : SmfSt :=
   "REQ-24501-6.3.2.5-013"]
 def handle (cfg : SmfConfig) (_ctx : TCtx SmfTimer) (st : SmfSt) :
     TEvent SmfIn SmfTimer → SmfSt × List (TimerCmd SmfTimer) × List SmfOut
-  | .input (.start c ssc3 life) =>
+  | .input (.start c ssc3) =>
     if st.state == .pduSessionActive then
       ({ st with state := .pduSessionModificationPending, cmd := some c, ssc3 := ssc3,
-                 lifetime := life, retx := 0, rulesToSync := false, flowsToSync := false,
+                 lifetime := c.epco.addressLifetime, retx := 0, rulesToSync := false, flowsToSync := false,
                  awaitingHandover := false },
        [.start .t3591 cfg.t3591], [.send c])
     else (st, [], [])
@@ -115,7 +117,7 @@ def handle (cfg : SmfConfig) (_ctx : TCtx SmfTimer) (st : SmfSt) :
       let t3593 : List (TimerCmd SmfTimer) :=
         if st.ssc3 && (st.cmd.bind (·.cause)) == some Cause.reactivationRequested then
           [.start .t3593 (st.lifetime.getD cfg.t3593Default)] else []
-      (abortProc st, .stop .t3591 :: t3593, if port then [.handlePortContainer] else [])
+      (abortProc st, .stop .t3591 :: t3593, port.toList.map .handlePortContainer)
     else (st, [], [])
   | .input (.commandReject _) =>
     if st.state == .pduSessionModificationPending then

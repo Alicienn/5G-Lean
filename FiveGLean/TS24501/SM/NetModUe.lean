@@ -68,7 +68,7 @@ structure UeRes where
 @[req "REQ-24501-6.3.2.4-006" "REQ-24501-6.3.2.4-007"]
 def resourceReject (i : UeIn) : Option Nat :=
   if (i.cmd.cause == some Cause.reactivationRequested && i.noResourcesForReestablishment) ||
-      i.ruleLimitExceeded || i.flowLimitExceeded
+      (i.cmd.qosRules && i.ruleLimitExceeded) || (i.cmd.qosFlows && i.flowLimitExceeded)
   then some Cause.insufficientResources else none
 
 /-- The causes of the follow-up deletions. -/

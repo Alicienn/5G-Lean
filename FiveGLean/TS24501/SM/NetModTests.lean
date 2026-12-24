@@ -47,8 +47,8 @@ private def afterS1 : CmdFacts :=
 #guard (buildCommand { rqTimerValue := some 30 }).rqTimer == none
 #guard (buildCommand { trigger := .ueRequested 1, ueCaps := some ⟨true, false⟩, rqTimerValue := some 30 }).rqTimer == some 30
 -- Port management information container needs the TPMIC bit.
-#guard !(buildCommand { portNeeded := true }).portContainer
-#guard (buildCommand { portNeeded := true, ueTpmic := true }).portContainer
+#guard (buildCommand { portInfo := some [1] }).portContainer == none
+#guard (buildCommand { portInfo := some [1], ueTpmic := true }).portContainer == some [1]
 -- QoS flow descriptions for a new GBR flow.
 #guard (buildCommand { newFlow := some { gbr := true } }).qosFlows
 #guard !(buildCommand { newFlow := some {} }).qosFlows
@@ -68,8 +68,8 @@ private def afterS1 : CmdFacts :=
   == none
 #guard (removeInfo 1 true (.other 3) false).rejection == some .released
 -- EAS rediscovery with the ranges the UE supports.
-#guard easIndication true true { v4 := true, v6 := true } { v4 := true } ==
-  some { v4 := true }
+#guard easIndication true true { v4 := [[1]], v6 := [[2]] } { v4 := true } ==
+  some { v4 := [[1]] }
 -- Service-level-AA.
 #guard (buildCommand { c2Auth := true }).slaa.map (·.response.c2ar) == some .successful
 #guard (buildCommand { uuaaReauth := true, uuaaSmSuccess := true }).slaa.map (·.response.slar)
@@ -89,47 +89,48 @@ def cmd39 : Command := { pti := 0, cause := some 39 }
 def tick2 : List (TInput SmfIn) := [.tick, .tick]
 
 -- Initiation.
-#guard (run [.input (.start cmd0 false none)]).2 == [.send cmd0]
-#guard (run [.input (.start cmd0 false none)]).1.st.state == .pduSessionModificationPending
+#guard (run [.input (.start cmd0 false)]).2 == [.send cmd0]
+#guard (run [.input (.start cmd0 false)]).1.st.state == .pduSessionModificationPending
 -- Four retransmissions, abort on the fifth expiry.
-#guard (run ([.input (.start cmd0 false none)] ++ tick2 ++ tick2 ++ tick2 ++ tick2)).2 ==
+#guard (run ([.input (.start cmd0 false)] ++ tick2 ++ tick2 ++ tick2 ++ tick2)).2 ==
   [.send cmd0, .resend cmd0, .resend cmd0, .resend cmd0, .resend cmd0]
-#guard (run ([.input (.start cmd0 false none)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).2 ==
+#guard (run ([.input (.start cmd0 false)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).2 ==
   [.send cmd0, .resend cmd0, .resend cmd0, .resend cmd0, .resend cmd0, .aborted, .markRules,
    .markFlows]
-#guard (run ([.input (.start cmd0 false none)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).1.st.state
+#guard (run ([.input (.start cmd0 false)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).1.st.state
   == .pduSessionActive
-#guard (run ([.input (.start cmd0 false none)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).1.st.rulesToSync
+#guard (run ([.input (.start cmd0 false)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).1.st.rulesToSync
 -- No timer left after the abort.
-#guard !((run ([.input (.start cmd0 false none)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).1.timers.isRunning .t3591)
+#guard !((run ([.input (.start cmd0 false)] ++ tick2 ++ tick2 ++ tick2 ++ tick2 ++ tick2)).1.timers.isRunning .t3591)
 -- COMPLETE stops T3591; with cause #39 for SSC mode 3 T3593 starts (default value).
-#guard !((run [.input (.start cmd0 false none), .input (.complete false)]).1.timers.isRunning .t3591)
-#guard ((run [.input (.start cmd39 true none), .input (.complete false)]).1.timers.remaining .t3593)
+#guard !((run [.input (.start cmd0 false), .input (.complete none)]).1.timers.isRunning .t3591)
+#guard ((run [.input (.start cmd39 true), .input (.complete none)]).1.timers.remaining .t3593)
   == some 7
-#guard ((run [.input (.start cmd39 true (some 40)), .input (.complete false)]).1.timers.remaining .t3593)
+#guard ((run [.input (.start { cmd39 with epco := { addressLifetime := some 40 } } true), .input (.complete none)]).1.timers.remaining .t3593)
   == some 40
-#guard !((run [.input (.start cmd0 true none), .input (.complete false)]).1.timers.isRunning .t3593)
-#guard (run [.input (.start cmd0 false none), .input (.complete true)]).2.contains .handlePortContainer
+#guard !((run [.input (.start cmd0 true), .input (.complete none)]).1.timers.isRunning .t3593)
+#guard (run [.input (.start cmd0 false), .input (.complete (some [7]))]).2.contains
+  (.handlePortContainer [7])
 -- COMMAND REJECT.
-#guard (run [.input (.start cmd0 false none), .input (.commandReject 26)]).1.st.state ==
+#guard (run [.input (.start cmd0 false), .input (.commandReject 26)]).1.st.state ==
   .pduSessionActive
 -- Collisions.
-#guard (run [.input (.start cmd0 false none), .input (.releaseRequest true)]).2 ==
+#guard (run [.input (.start cmd0 false), .input (.releaseRequest true)]).2 ==
   [.send cmd0, .aborted, .proceedRelease]
-#guard (run [.input (.start cmd0 false none), .input (.releaseRequest false)]).1.st.state ==
+#guard (run [.input (.start cmd0 false), .input (.releaseRequest false)]).1.st.state ==
   .pduSessionModificationPending
-#guard (run [.input (.start cmd0 false none), .input (.modRequest true true)]).2 ==
+#guard (run [.input (.start cmd0 false), .input (.modRequest true true)]).2 ==
   [.send cmd0, .proceedModRequest true]
-#guard (run [.input (.start cmd0 false none), .input (.establishmentRequest true true)]).2 ==
+#guard (run [.input (.start cmd0 false), .input (.establishmentRequest true true)]).2 ==
   [.send cmd0, .aborted, .proceedEstablishment]
-#guard (run [.input (.start cmd0 false none), .input (.establishmentRequest false true)]).2 ==
+#guard (run [.input (.start cmd0 false), .input (.establishmentRequest false true)]).2 ==
   [.send cmd0]
-#guard (run [.input (.start cmd0 false none), .input .upReestablishment]).2 ==
+#guard (run [.input (.start cmd0 false), .input .upReestablishment]).2 ==
   [.send cmd0, .aborted, .proceedUpReestablishment]
 -- Not forwarded, handover: abort, then re-initiate up to two times.
-#guard (run [.input (.start cmd0 false none), .input (.notForwarded true), .input .handoverEnded]).2 ==
+#guard (run [.input (.start cmd0 false), .input (.notForwarded true), .input .handoverEnded]).2 ==
   [.send cmd0, .aborted, .reinitiate]
-#guard (run [.input (.start cmd0 false none), .input (.notForwarded false), .input .handoverEnded]).2 ==
+#guard (run [.input (.start cmd0 false), .input (.notForwarded false), .input .handoverEnded]).2 ==
   [.send cmd0, .aborted]
 
 /-! ## The UE: back-off timers -/
@@ -314,7 +315,9 @@ def ui : UeIn := { state := .pduSessionActive, cmd := cmdPlain }
 #guard (ueHandle { ui with state := .pduSessionModificationPending, ownSameSession := true }).outs ==
   [.abortOwnModification, .complete false]
 #guard (ueHandle { ui with state := .pduSessionModificationPending, ownSameSession := true, cmd := { pti := 3 } }).outs == [.complete false]
-#guard (ueHandle { ui with ruleLimitExceeded := true }).outs == [.commandReject 26 true]
+#guard (ueHandle { ui with cmd := { pti := 0, qosRules := true }, ruleLimitExceeded := true }).outs
+  == [.commandReject 26 true]
+#guard (ueHandle { ui with cmd := { pti := 0 }, ruleLimitExceeded := true }).outs != [.commandReject 26 true]
 #guard (ueHandle { ui with cmd := cmd39, noResourcesForReestablishment := true }).outs ==
   [.commandReject 26 true]
 #guard (ueHandle { ui with qos := .reject 83 }).outs == [.commandReject 83 true]
