@@ -17,26 +17,33 @@ open FiveGLean.Spec
 
 /-! ## Fields of the inter-node messages (11.2.2) -/
 
+/-- What the SN selected for the SCG. -/
+structure ScgSelection where
+  bandCombination : Nat
+  featureSet : Nat
+  deriving Repr, DecidableEq
+
 /-- What the SN sends to the MN in this field: the band combination and feature
 set it now selects for the SCG, whenever either differs from the previous
 selection, also when `allowedBC-ListMRDC` allows the new one; `none` when the
 selection is unchanged. -/
 @[req "REQ-38331-11.2.2-003"]
-def informedSelection (old new : Nat × Nat) : Option (Nat × Nat) :=
+def informedSelection (old new : ScgSelection) : Option ScgSelection :=
   if old = new then none else some new
 
-#guard informedSelection (1, 2) (1, 3) = some (1, 3)
-#guard informedSelection (1, 2) (1, 2) = none
+#guard informedSelection ⟨1, 2⟩ ⟨1, 3⟩ = some ⟨1, 3⟩
+#guard informedSelection ⟨1, 2⟩ ⟨1, 2⟩ = none
 
-theorem unchanged_selection_not_informed (s : Nat × Nat) : informedSelection s s = none := by
+theorem unchanged_selection_not_informed (s : ScgSelection) : informedSelection s s = none := by
   simp [informedSelection]
 
 /-- The `measResultPerMOList` with one entry without any optional field, which
 a sender with no measurement result may send. With results there is no such
 list. -/
 @[req "REQ-38331-11.2.2-006"]
-def emptyEntryList {α : Type} (available : List α) : Option (List (Option α)) :=
-  if available.isEmpty then some [none] else none
+def emptyMeasResultPerMoList {α : Type} (availableMeasResults : List α) :
+    Option (List (Option α)) :=
+  if availableMeasResults.isEmpty then some [none] else none
 
 /-- The per-band fields of `UERadioPagingInformation` that are included. -/
 structure PagingRxIncluded where

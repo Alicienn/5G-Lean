@@ -61,11 +61,24 @@ def scpNfAllows (transportProtection coLocated : Bool) (method : PeerAuth) : Boo
 
 /-- Co-location allows implicit authentication and does not exclude that of the transport
 layer. -/
-@[req "REQ-33501-13.3.6-004" "REQ-33501-5.9.2.4-004"]
+@[req "REQ-33501-13.3.6-004"]
 theorem co_location_allows_implicit :
     scpNfAllows true true .implicit = true ∧ scpNfAllows true true .transportLayer = true ∧
       scpNfAllows true false .implicit = false := by
   decide
+
+/-- The two requirements between an SCP and a network function, mutual authentication and
+protection of the communication, are met by the transport layer or by co-location. -/
+def scpNfRequirementsMet (coLocated mutuallyAuthenticated secured : Bool) : Bool :=
+  coLocated || (mutuallyAuthenticated && secured)
+
+/-- Co-location satisfies both requirements; without it each has to be met. -/
+@[req "REQ-33501-5.9.2.4-004"]
+theorem co_location_satisfies_both (mutuallyAuthenticated secured : Bool) :
+    scpNfRequirementsMet true mutuallyAuthenticated secured = true ∧
+      (scpNfRequirementsMet false mutuallyAuthenticated secured = true ↔
+        mutuallyAuthenticated = true ∧ secured = true) := by
+  simp [scpNfRequirementsMet]
 
 @[req "REQ-33501-13.3.1.1-003" "REQ-33501-13.3.1.1-004"]
 theorem nf_nrf_auth (c : Bool) :
@@ -323,7 +336,7 @@ inductive NfRole where
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-13.4.1.1.1-001" "REQ-33501-13.4.1.1.1-002" "REQ-33501-13.4.1.1.1-003"
-  "REQ-33501-5.9.2.2-001"]
+]
 def oauthRole : NfRole → OAuthRole
   | .nrf => .authorizationServer
   | .consumer => .client
@@ -628,7 +641,7 @@ def nrfRespond (n : Nrf) (now lifetime : Nat) (cert : NfCertificate) (q : TokenR
       | none => .error "unauthorized_client"
 
 /-- A token is issued only to an authorized consumer, and protected. -/
-@[req "REQ-33501-13.4.1.1.2-012" "REQ-33501-13.4.1.1.2-026"]
+@[req "REQ-33501-13.4.1.1.2-012" "REQ-33501-13.4.1.1.2-026" "REQ-33501-5.9.2.2-001"]
 theorem token_only_if_authorized (n : Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (s : SignedToken) (h : nrfRespond n now l cert q = .token s) :
     nrfAuthorize n.producers n.policy q = true ∧ s.claims.issuer = n.id ∧
@@ -1384,7 +1397,6 @@ def respondCapability (tls : N32cTls) (supported : List N32Mechanism) (r : Capab
     (localPolicy common).filter common.contains
   else none
 
-@[req "REQ-33501-5.9.3.1-012" "REQ-33501-5.9.3.2-005"]
 theorem selected_mechanism_common (tls : N32cTls) (s : List N32Mechanism)
     (r : CapabilityRequest) (x : N32Mechanism)
     (localPolicy : List N32Mechanism → Option N32Mechanism)
@@ -1398,6 +1410,46 @@ theorem selected_mechanism_common (tls : N32cTls) (s : List N32Mechanism)
     have := List.mem_filter.mp (List.contains_iff_mem.mp hx)
     exact ⟨this.1, by simpa using this.2, hc.1, hc.2⟩
   · simp at h
+
+/-- The N32-c TLS connection of two SEPPs: it is mutually authenticated when each of them
+accepts the certificate of the other. -/
+def n32cConnect (allowed allowedByPeer : List String) (ownCert peerCert : PeerCheck)
+    (protection : Protection) : N32cTls :=
+  ⟨mutualAuthentication allowed allowedByPeer ownCert peerCert, protection⟩
+
+/-- The SEPP answers over N32-c only a peer whose certificate it accepts and that accepts its
+own. -/
+@[req "REQ-33501-5.9.3.2-005"]
+theorem sepps_authenticate_each_other (allowed allowedByPeer : List String)
+    (ownCert peerCert : PeerCheck) (protection : Protection) (s : List N32Mechanism)
+    (r : CapabilityRequest) (x : N32Mechanism)
+    (localPolicy : List N32Mechanism → Option N32Mechanism)
+    (h : respondCapability (n32cConnect allowed allowedByPeer ownCert peerCert protection) s r
+      localPolicy = some x) :
+    acceptPeer allowed peerCert = true ∧ acceptPeer allowedByPeer ownCert = true := by
+  have auth := (selected_mechanism_common _ s r x localPolicy h).2.2.1
+  simp only [n32cConnect, mutualAuthentication, Bool.and_eq_true] at auth
+  exact ⟨auth.2, auth.1⟩
+
+/-- The negotiation of algorithms runs over the N32-c TLS connection only when that connection
+protects the offered list against a bidding down attack. -/
+def negotiateN32cOverTls (tls : N32cTls) (initiator responder : SeppConfig) :
+    Option (N32cState × N32cState) :=
+  if tls.mutualAuth && tls.protection == .full then negotiateN32c initiator responder else none
+
+/-- A negotiated cipher suite is one that both SEPPs listed, and it was negotiated only over
+a mutually authenticated connection with integrity and replay protection. -/
+@[req "REQ-33501-5.9.3.1-012"]
+theorem negotiation_resists_bidding_down (tls : N32cTls) (i r : SeppConfig) (a b : N32cState)
+    (h : negotiateN32cOverTls tls i r = some (a, b)) :
+    (a.suite = b.suite ∧ a.suite ∈ i.cipherSuites ∧ a.suite ∈ r.cipherSuites) ∧
+      tls.mutualAuth = true ∧ tls.protection = .full := by
+  unfold negotiateN32cOverTls at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    exact ⟨n32c_suite i r a b h, hc⟩
+  · cases h
 
 /-- The state of the two connections once a mechanism is selected. -/
 structure AfterNegotiation where

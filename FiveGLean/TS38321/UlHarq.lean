@@ -342,63 +342,80 @@ structure CgDeliveryCtx where
   prevWasSdtInitial : Bool := false
   prevWasHoFirst : Bool := false
   prevWasLtmFirst : Bool := false
+  /-- The configured uplink grant is configured and activated. -/
+  grantConfiguredAndActivated : Bool := true
+  /-- The configured uplink grant is available for use (clause 5.8.2). -/
+  availableForUse : Bool := true
 
-/-- The PUSCH duration of the configured grant leaves it to be handled: with
+/-- A configured uplink grant and the associated HARQ information delivered to the HARQ
+entity. -/
+structure CgHarqEntityDelivery where
+  /-- The NDI bit of the HARQ process is considered toggled. -/
+  ndiToggled : Bool
+  deriving Repr, DecidableEq
+
+/-- The HARQ Process ID set for a configured grant. -/
+structure CgHarqSelection where
+  harqProcessId : Nat
+  deriving Repr, DecidableEq
+
+/-- A configured, activated and available grant whose PUSCH duration leaves it to be handled: with
 `lch-basedPrioritization` no overlap with a RAR grant, a Temporary C-RNTI grant or a MSGA payload;
 without it no overlap with a PDCCH or RAR grant or a MSGA payload. -/
 def cgOccasionUsable (x : CgDeliveryCtx) : Bool :=
-  if x.lchBased then !(x.overlapsRar || x.overlapsTempCRnti || x.overlapsMsgA)
-  else !(x.overlapsPdcch || x.overlapsRar || x.overlapsMsgA)
+  x.grantConfiguredAndActivated && x.availableForUse &&
+    (if x.lchBased then !(x.overlapsRar || x.overlapsTempCRnti || x.overlapsMsgA)
+     else !(x.overlapsPdcch || x.overlapsRar || x.overlapsMsgA))
 
 /-- Set the HARQ Process ID of a usable configured grant to the one associated with its PUSCH
 duration. -/
 @[req "REQ-38321-5.4.1-011"]
 def cgSetHarqProcessId (x : CgDeliveryCtx) (p : CgHarqParams) (currentSymbol idOffset : Nat) :
-    Option Nat :=
-  if cgOccasionUsable x then some (cgHarqProcessId p currentSymbol idOffset) else none
+    Option CgHarqSelection :=
+  if cgOccasionUsable x then some { harqProcessId := cgHarqProcessId p currentSymbol idOffset }
+  else none
 
 /-- Configured-grant delivery when `configuredGrantTimer` is not running and no retransmission
 timer is configured (a new transmission): consider NDI toggled and deliver for the initial CG-SDT
 transmission, a CG-SDT procedure with a PDCCH received, the first PUSCH of a RACH-less LTM cell
 switch or handover, or when none of those procedures is ongoing. -/
 @[req "REQ-38321-5.4.1-012" "REQ-38321-5.4.1-013"]
-def cgNoRetxDelivery (x : CgDeliveryCtx) : Option Bool :=
+def cgNoRetxDelivery (x : CgDeliveryCtx) : Option CgHarqEntityDelivery :=
   if cgOccasionUsable x && !x.cgTimerRunning && !x.cgRetxConfigured && !x.sdtRetxConfigured
       && !x.rrcRetxConfigured
       && (x.sdtInitialCcch || (x.sdtOngoing && x.sdtPdcchReceived) || x.firstPuschLtm
         || x.firstPuschHo || (!x.sdtOngoing && !x.ltmOngoing && !x.hoOngoing))
-  then some true else none
+  then some { ndiToggled := true } else none
 
 /-- Configured-grant delivery when `cg-RetransmissionTimer` is configured and not running
 (clause 5.4.1): toggle NDI and deliver for a new transmission; deliver without toggling for a
 retransmission when the previous grant was a configured grant. -/
 @[req "REQ-38321-5.4.1-014" "REQ-38321-5.4.1-015" "REQ-38321-5.4.1-016"]
-def cgRetxTimerDelivery (x : CgDeliveryCtx) : Option Bool :=
+def cgRetxTimerDelivery (x : CgDeliveryCtx) : Option CgHarqEntityDelivery :=
   if cgOccasionUsable x && x.cgRetxConfigured && !x.cgRetxRunning then
-    if !x.cgTimerRunning && !x.procPending then some true
-    else if x.prevDeliveredWasCg then some false else none
+    if !x.cgTimerRunning && !x.procPending then some { ndiToggled := true }
+    else if x.prevDeliveredWasCg then some { ndiToggled := false } else none
   else none
 
 /-- Configured-grant delivery when `cg-SDT-RetransmissionTimer` or `cg-RRC-RetransmissionTimer`
 is configured and not running (clause 5.4.1): toggle NDI and deliver for a new transmission, or
 consider NDI not toggled and deliver for a retransmission. -/
-def cgSdtRrcDelivery (x : CgDeliveryCtx) : Option Bool :=
+def cgSdtRrcDelivery (x : CgDeliveryCtx) : Option CgHarqEntityDelivery :=
   if cgOccasionUsable x
       && ((x.sdtRetxConfigured && !x.sdtRetxRunning) || (x.rrcRetxConfigured && !x.rrcRetxRunning))
   then
     if x.firstPuschLtm || x.firstPuschHo || x.sdtInitialCcch
-        || (!x.cgTimerRunning && x.sdtPdcchReceived) then some true
+        || (!x.cgTimerRunning && x.sdtPdcchReceived) then some { ndiToggled := true }
     else if (!x.sdtPdcchReceived && x.prevWasSdtInitial) || (x.hoOngoing && x.prevWasHoFirst)
-        || (x.ltmOngoing && x.prevWasLtmFirst) then some false
+        || (x.ltmOngoing && x.prevWasLtmFirst) then some { ndiToggled := false }
     else none
   else none
 
-/-- Delivery of a configured grant to the HARQ entity: `some true` = delivered
-with NDI toggled, `some false` = delivered with NDI not toggled, `none` = not
+/-- Delivery of a configured grant to the HARQ entity, with its NDI treatment; `none` = not
 delivered. A retransmission timer branch is entered only when its timer is
 configured and not running. -/
 @[req "REQ-38321-5.4.1-017" "REQ-38321-5.4.1-018" "REQ-38321-5.4.1-019" "REQ-38321-5.4.1-020"]
-def cgGrantDelivery (x : CgDeliveryCtx) : Option Bool :=
+def cgGrantDelivery (x : CgDeliveryCtx) : Option CgHarqEntityDelivery :=
   if !x.cgTimerRunning && !x.cgRetxConfigured && !x.sdtRetxConfigured && !x.rrcRetxConfigured then
     cgNoRetxDelivery x
   else if x.cgRetxConfigured && !x.cgRetxRunning then
@@ -471,20 +488,33 @@ the PDU (`none` if there are none), each with its `grantPrio`. -/
 def grantPriority (chs : List (LcpChannel × PduPrio)) : Option Nat :=
   (chs.map fun x => x.1.grantPrio x.2).min?
 
+/-- A HARQ process that can be selected for a configured grant: its priority (`none`: no data)
+and whether it would carry a retransmission. -/
+structure HarqCandidate where
+  priority : Option Nat
+  isRetx : Bool
+  deriving Repr, DecidableEq
+
 /-- HARQ process selection among those available to a configured grant with
 `cg-RetransmissionTimer`: with `intraCG-Prioritization` the highest priority
 wins, ties go to retransmissions; a process with data beats an empty one;
-without it retransmissions come first. A candidate is
-`(priority, isRetx)`. -/
-@[req "REQ-38321-5.4.1-021" "REQ-38321-5.4.1-023" "REQ-38321-5.4.1-024"]
-def cgProcessBetter (intraCg : Bool) (a b : Option Nat × Bool) : Bool :=
+without it retransmissions come first. -/
+@[req "REQ-38321-5.4.1-023" "REQ-38321-5.4.1-024"]
+def cgProcessBetter (intraCg : Bool) (a b : HarqCandidate) : Bool :=
   if intraCg then
-    grantPriorityBetter a.1 b.1 || (a.1 == b.1 && a.2 && !b.2)
-  else a.2 && !b.2
+    grantPriorityBetter a.priority b.priority ||
+      (a.priority == b.priority && a.isRetx && !b.isRetx)
+  else a.isRetx && !b.isRetx
+
+/-- The NDI field of a CG-UCI. -/
+structure CgUci where
+  ndi : Bool
+  deriving Repr, DecidableEq
 
 /-- NDI in the CG-UCI: toggled for new transmissions, not for retransmissions. -/
 @[req "REQ-38321-5.4.1-025"]
-def cgUciNdi (prev : Bool) (isRetx : Bool) : Bool := if isRetx then prev else !prev
+def cgUciNdi (previous : CgUci) (isRetx : Bool) : CgUci :=
+  { ndi := if isRetx then previous.ndi else !previous.ndi }
 
 /-! ## The HARQ entity -/
 

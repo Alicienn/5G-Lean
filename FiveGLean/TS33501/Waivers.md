@@ -4,6 +4,7 @@ Each line says why the sentence is not encoded.
 
 | Requirement(s) | Reason |
 |---|---|
+| 6.0-001 to -004 | The UE and the ng-eNB take the security procedures of TS 33.401 towards EPC and of TS 33.501 towards 5GC: a pointer to two whole specifications, with no state of the model that selects between them. |
 | 6.1.1.1-001 | Operator permission to keep K_AUSF for later features (SoR, UPU, AKMA); storage itself is in 6.2.2.1. |
 | 6.1.1.1-003 to -005 | Physical placement of the USIM on a UICC; no protocol behaviour. |
 | 6.1.1.3-002, -003 | Properties across access technologies and core generations; the model has a single anchor key derivation, separate from K_ASME by its FC value (Annex A), with no statement about collisions. |

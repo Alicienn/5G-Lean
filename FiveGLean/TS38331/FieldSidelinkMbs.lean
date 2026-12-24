@@ -35,10 +35,39 @@ def sameEndSymbol (first second : Nat × Nat) : Bool :=
 
 /-- The later release of a value replaces the earlier one, whose MCS bounds or
 index are ignored. -/
-@[req "REQ-38331-6.3.5-003" "REQ-38331-6.3.5-013" "REQ-38331-6.3.5-028"]
 def superseding {α : Type} (r16 : α) (later : Option α) : α := later.getD r16
 
 theorem later_wins {α : Type} (a b : α) : superseding a (some b) = b := rfl
+
+/-- The minimum and maximum MCS value of an MCS table. -/
+structure McsRange where
+  minimumMcs : Nat
+  maximumMcs : Nat
+  deriving Repr, DecidableEq
+
+/-- The MCS range of the 64QAM table that the UE takes from
+`SL-CBR-PriorityTxConfigList`: the `-r16` one is ignored when `-v1650` has
+one. -/
+@[req "REQ-38331-6.3.5-003"]
+def cbrPriorityMcsRange64Qam (mcsRange64QamCbrPriorityTxConfigListR16 : McsRange)
+    (mcsRange64QamCbrPriorityTxConfigListV1650 : Option McsRange) : McsRange :=
+  superseding mcsRange64QamCbrPriorityTxConfigListR16 mcsRange64QamCbrPriorityTxConfigListV1650
+
+/-- The MCS ranges of the associated MCS table that the UE takes from
+`sl-ParametersAboveThres` and from `sl-ParametersBelowThres`. -/
+@[req "REQ-38331-6.3.5-013"]
+def mcsRangesByCbrThreshold
+    (mcsRangeParametersAboveThresR16 mcsRangeParametersBelowThresR16 : McsRange)
+    (mcsRangeParametersAboveThresV1650 mcsRangeParametersBelowThresV1650 : Option McsRange) :
+    McsRange × McsRange :=
+  (superseding mcsRangeParametersAboveThresR16 mcsRangeParametersAboveThresV1650,
+    superseding mcsRangeParametersBelowThresR16 mcsRangeParametersBelowThresV1650)
+
+/-- The `sl-RLC-BearerConfigIndex` that the UE takes. -/
+@[req "REQ-38331-6.3.5-028"]
+def rlcBearerConfigIndex (slRlcBearerConfigIndexR16 : Nat)
+    (slRlcBearerConfigIndexV1800 : Option Nat) : Nat :=
+  superseding slRlcBearerConfigIndexR16 slRlcBearerConfigIndexV1800
 
 /-- Synchronisation transmission (5.8.5.2) with `networkControlledSyncTx` as
 the field has it. -/
@@ -72,10 +101,15 @@ def PsfchValid (harqChannels : List Bool) (poolsWithPsfch : List Bool) : Prop :=
 
 instance (a b : List Bool) : Decidable (PsfchValid a b) := by unfold PsfchValid; infer_instance
 
-/-- A PDCP field keeps its presence once the bearer is established. -/
-@[req "REQ-38331-6.3.5-011"]
 def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : Bool :=
   !established || old.isSome == new.isSome
+
+/-- `sl-OutOfOrderDelivery` of `SL-PDCP-Config` keeps its presence once the
+radio bearer is established. -/
+@[req "REQ-38331-6.3.5-011"]
+def outOfOrderDeliveryPresenceValid {α : Type} (radioBearerEstablished : Bool)
+    (oldSlOutOfOrderDelivery newSlOutOfOrderDelivery : Option α) : Bool :=
+  presenceUnchanged radioBearerEstablished oldSlOutOfOrderDelivery newSlOutOfOrderDelivery
 
 /-! ## Sensing thresholds and resource pools (6.3.5) -/
 
@@ -165,9 +199,24 @@ def lteCoexistenceExcludes (pssch psfch : Option (List Int)) (poolOverlapsLte : 
 #guard !lteCoexistenceExcludes none none true none false false 0 1
   [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
 
-/-- At most one SDAP configuration of a destination is its default. -/
-@[req "REQ-38331-6.3.5-030"]
 def sdapDefaultsValid (defaults : List Bool) : Bool := defaults.count true ≤ 1
+
+/-- A configured instance of `SL-SDAP-Config`: its destination and
+`sl-DefaultRB`. -/
+structure SlSdapConfig where
+  destination : Nat
+  slDefaultRb : Bool
+  deriving Repr, DecidableEq
+
+/-- Among the `SL-SDAP-Config` instances of a destination, `sl-DefaultRB` is
+true in at most one (and, being a Boolean, false in all others). -/
+@[req "REQ-38331-6.3.5-030"]
+def slDefaultRbValid (configured : List SlSdapConfig) (destination : Nat) : Bool :=
+  sdapDefaultsValid
+    ((configured.filter fun c => c.destination == destination).map (·.slDefaultRb))
+
+#guard slDefaultRbValid [⟨1, true⟩, ⟨2, true⟩] 1
+#guard !slDefaultRbValid [⟨1, true⟩, ⟨1, true⟩] 1
 
 #guard sdapDefaultsValid [false, true, false] = true
 #guard sdapDefaultsValid [true, true] = false
@@ -211,14 +260,16 @@ def rohcProfiles (configured : Option (List Nat)) : Direction → List Nat
   | .downlink => configured.getD []
   | .uplink => []
 
-/-- Without PTM DRX the UE monitors every slot of the MTCH search space. -/
+/-- Without PTM DRX (no `mtch-SchedulingInfo` for the G-RNTI) the UE monitors
+every slot of the MTCH search space for that G-RNTI. -/
 @[req "REQ-38331-6.3.6-008" "REQ-38331-6.3.6-011"]
-def monitorsMtch (drxActive : Option (Nat → Bool)) (inSearchSpace : Nat → Bool)
-    (slot : Nat) : Bool :=
-  inSearchSpace slot && drxActive.all (· slot)
+def monitorsMtch (mtchSchedulingInfo : Nat → Option (Nat → Bool)) (mtchSearchSpace : Nat → Bool)
+    (gRnti slot : Nat) : Bool :=
+  mtchSearchSpace slot && (mtchSchedulingInfo gRnti).all (· slot)
 
-theorem no_drx_every_occasion (s : Nat → Bool) (n : Nat) : monitorsMtch none s n = s n := by
-  simp [monitorsMtch]
+theorem no_drx_every_occasion (i : Nat → Option (Nat → Bool)) (s : Nat → Bool) (g n : Nat)
+    (h : i g = none) : monitorsMtch i s g n = s n := by
+  simp [monitorsMtch, h]
 
 /-- The LTE CRS pattern of `PDSCH-ConfigBroadcast` (`lte-CRS-ToMatchAround`) is
 not available for the PDSCH, whatever the `coresetPoolIndex`

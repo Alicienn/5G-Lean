@@ -270,11 +270,25 @@ theorem null_decision_conditions (pol : EmergencyPolicy) (kind : RegistrationKin
 
 /-- The policy a serving network applies: where the region forbids unauthenticated emergency
 services, a policy that would allow them is not supported. -/
-@[req "REQ-33501-5.1.2-008"]
 def policyInRegion (regionForbidsUnauthenticated : Bool) (configured : EmergencyPolicy) :
     EmergencyPolicy :=
   if regionForbidsUnauthenticated && configured.allowsUnauthenticated then .authenticatedOnly
   else configured
+
+/-- The decision of the AMF of a serving network located in a region: the configured
+emergency policy as that region allows it. -/
+def amfDecisionInRegion (regionForbidsUnauthenticated : Bool) (configured : EmergencyPolicy)
+    (kind : RegistrationKind) (hasSupi : Bool) (auth : AuthState) :=
+  amfRegistrationDecision (policyInRegion regionForbidsUnauthenticated configured) kind hasSupi
+    auth
+
+/-- Where the region forbids unauthenticated emergency services, the AMF never serves a
+registration without authentication, whatever is configured. -/
+@[req "REQ-33501-5.1.2-008"]
+theorem forbidding_region_serves_no_unauthenticated (configured : EmergencyPolicy)
+    (kind : RegistrationKind) (hasSupi : Bool) (auth : AuthState) :
+    amfDecisionInRegion true configured kind hasSupi auth ≠ .nullAlgorithms := by
+  cases configured <;> cases kind <;> cases hasSupi <;> cases auth <;> decide
 
 theorem forbidding_region_never_null (pol : EmergencyPolicy) (kind : RegistrationKind)
     (hasSupi : Bool) (auth : AuthState) :

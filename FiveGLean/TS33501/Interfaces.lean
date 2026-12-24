@@ -207,8 +207,9 @@ def nefExternalAfChannel (nefAllowed afAllowed : List String) (nef af : PeerChec
 
 /-- The NEF determines whether the AF may interact with a network function. -/
 @[req "REQ-33501-5.9.2.3-006"]
-def nefAfMayReach (grantedFunctions : List String) (networkFunction : String) : Bool :=
-  grantedFunctions.contains networkFunction
+def nefAfMayReach (grants : String → List String) (applicationFunction networkFunction : String) :
+    Bool :=
+  (grants applicationFunction).contains networkFunction
 
 /-- Exposure of time synchronisation to an AF uses the security of clause 12: the mutual
 authentication and TLS of the NEF - AF interface, and the authorization of the request. -/
@@ -242,13 +243,21 @@ theorem nidd_uses_tls : .tls ∈ mandatory .nefAf := by decide
 
 /-- Every mechanism of F1-C, F1-U and E1 gives integrity, confidentiality and
 replay protection, and each of the three has one. -/
-@[req "REQ-33501-5.3.9-001" "REQ-33501-5.3.9-003" "REQ-33501-5.3.10-001"]
+@[req "REQ-33501-5.3.9-001" "REQ-33501-5.3.9-003"]
 theorem f1_e1_fully_protected :
     ∀ i ∈ [Interface.f1C, .f1U, .e1], mandatory i ≠ [] ∧ ∀ m ∈ mandatory i, m.gives = .full := by
   intro i hi
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
   refine ⟨?_, fun m _ => by cases m <;> rfl⟩
   rcases hi with rfl | rfl | rfl <;> decide
+
+/-- E1 is protected in every deployment: a mechanism is in use even where other protection
+exists, and it gives integrity, confidentiality and replay protection. -/
+@[req "REQ-33501-5.3.10-001"]
+theorem e1_always_protected (otherwiseProtected : Bool) :
+    useMechanism .e1 otherwiseProtected ≠ [] ∧
+      ∀ m ∈ useMechanism .e1 otherwiseProtected, m.gives = .full := by
+  refine ⟨by cases otherwiseProtected <;> decide, fun m _ => by cases m <;> rfl⟩
 
 /-- A TLS based mechanism is supported on the location services user plane. -/
 @[req "REQ-33501-Q.2-001"]

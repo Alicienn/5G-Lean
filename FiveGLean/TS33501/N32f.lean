@@ -609,8 +609,7 @@ theorem second_ri_on_patched (jws : Jws) (r : RiAgent) (m : N32fMessage) (a : Si
 def relay (jws : Jws) (route : List RiAgent) (m : N32fMessage) : N32fMessage :=
   route.foldl (fun m r => riProcess jws r m) m
 
-/-- RIs never touch the JWE object: encryption is end to end between the SEPPs. -/
-@[req "REQ-33501-13.2.4.1-013"]
+/-- RIs never touch the JWE object. -/
 theorem relay_keeps_jwe (jws : Jws) (route : List RiAgent) (m : N32fMessage) :
     (relay jws route m).jwe = m.jwe ∧ (relay jws route m).method = m.method := by
   unfold relay
@@ -876,7 +875,7 @@ def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
 
 /-- A forwarded message is logged with every PLMN ID of it that does not match the N32-f
 context or the trust anchor of the VPN. -/
-@[req "REQ-33501-13.2.4.7-011"]
+@[req "REQ-33501-13.2.4.7-011" "REQ-33501-5.9.3.2-010"]
 theorem mismatches_logged (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     (h : pSeppReceive s m = some o) :
     o.log = plmnMismatches (s.plmnIds o.request) s.contextPlmn s.anchorPlmns := by
@@ -980,11 +979,19 @@ theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
 
 /-- An error of a Roaming Hub is accepted only with a signature of the adjacent
 Roaming Hub. -/
-@[req "REQ-33501-13.2.4.7-012" "REQ-33501-5.9.3.2-035"]
+@[req "REQ-33501-13.2.4.7-012"]
 def acceptHubError (adjacent : Intermediary) (verify : String → Signed → Bool)
     (e : HubError) : Bool :=
   !e.mods.isEmpty &&
     e.mods.all fun s => s.body.identity == adjacent.name && adjacent.keys.any (verify · s)
+
+/-- How a SEPP handles an error message of a Roaming Hub: with the signature of the adjacent
+Hub, it gives up the pending request that the error answers, named by message ID and context
+ID; otherwise nothing changes. -/
+@[req "REQ-33501-5.9.3.2-035"]
+def handleHubError (adjacent : Intermediary) (verify : String → Signed → Bool)
+    (pending : List (UInt64 × Nat)) (e : HubError) : List (UInt64 × Nat) :=
+  if acceptHubError adjacent verify e then pending.filter (· != e.reformattedData) else pending
 
 /-! ## The sending SEPP (clauses 13.2.4.1 and 13.2.4.8) -/
 
@@ -1081,7 +1088,7 @@ theorem seppSend_message_id (s : SendingSepp) (ids ids' : SeppSender) (iv : List
 
 /-- What leaves the sending SEPP on N32-f is sealed with the session key of the
 two SEPPs, and no value it encrypts is also in the clear. -/
-@[req "REQ-33501-5.9.3.1-003" "REQ-33501-5.9.3.2-004"]
+@[req "REQ-33501-5.9.3.2-004"]
 theorem seppSend_confidential (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
     (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
     (∃ md, w.jwe = jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m)) ∧
@@ -1109,6 +1116,20 @@ theorem send_receive (s : SendingSepp) (r : ReceivingSepp) (ids ids' : SeppSende
   have hr := restore_reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)
   simp [pSeppReceive, ha, hk, jweSeal, requestMetadata, s.aead.decrypt_encrypt, currentClear, chainOkFull, hrefs, hp,
     SendingSepp.blocks, hr]
+
+/-- Encryption of the IEs is end to end between the two SEPPs: the sending SEPP encrypts them
+with the session key it shares with the receiving SEPP, no RI on the route changes the
+ciphertext, and with that key the receiving SEPP recovers exactly those IEs. -/
+@[req "REQ-33501-13.2.4.1-013" "REQ-33501-5.9.3.1-003"]
+theorem encryption_end_to_end (jws : Jws) (route : List RiAgent) (s : SendingSepp)
+    (r : ReceivingSepp) (ids ids' : SeppSender) (iv : List UInt8) (m : HttpMessage)
+    (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) (ha : r.aead = s.aead) :
+    let j := (relay jws route w).jwe
+    (j.ciphertext, j.tag) = s.aead.encrypt s.sessionKey iv j.aad (s.blocks m).ciphered ∧
+      r.aead.decrypt s.sessionKey j.iv j.aad j.ciphertext j.tag = some (s.blocks m).ciphered := by
+  obtain ⟨i, hw⟩ := seppSend_protects s ids ids' iv m w h
+  simp only [(relay_keeps_jwe jws route w).1, hw, ha]
+  exact ⟨rfl, s.aead.decrypt_encrypt _ _ _ _⟩
 
 /-- The session keys of a context come from the exported N32-f master key. -/
 def n32fSessionKey (exporter : String → List UInt8 → Nat → List UInt8)

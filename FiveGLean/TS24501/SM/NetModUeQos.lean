@@ -201,8 +201,6 @@ def ruleReaction (cur : List QosRule) (otherValid : Bool) (r : QosRule) : QErr �
   | _ => some (.reject 83)
 
 /-- The reaction to an error of a flow description. -/
-@[req "REQ-24501-6.3.2.4-022" "REQ-24501-6.3.2.4-029" "REQ-24501-6.3.2.4-030"
-  "REQ-24501-6.3.2.4-031"]
 def flowReaction (defQfi : Option Nat) (otherValid : Bool) (d : QosFlowDescription) :
     QErr → Option Reac
   | .a12 | .a14 => none
@@ -221,6 +219,13 @@ def stepRules (cur : List QosRule) (r : QosRule) : List QosRule :=
   | .delete => cur.filter fun o => o.qri != r.qri
   | _ => cur
 
+/-- Is there, besides the flow description `d`, a QoS rule or another QoS flow description of the
+command without error? -/
+def otherValidItem (c : QCtx) (defQfi : Option Nat) (rules : List QosRule)
+    (flows : List QosFlowDescription) (d : QosFlowDescription) : Bool :=
+  (flows.filter (· != d)).any (fun o => (flowErrs c defQfi (c.existingFlows ++ flows) o).isEmpty) ||
+    rules.any fun o => (ruleErrs c c.existingRules (c.existingFlows ++ flows) o).isEmpty
+
 /-- All the reactions to the rules of the command, then to its flow descriptions, in the order of
 processing. -/
 @[req "REQ-24501-6.3.2.4-008"]
@@ -236,7 +241,7 @@ def reactions (c : QCtx) (rules : List QosRule) (flows : List QosFlowDescription
   let resulting := rules.foldl stepRules c.existingRules
   let defQfi := (resulting.find? (·.dqr)).bind QosRule.qfi?
   let flowReacs := (flows.zipIdx.map fun (d, k) =>
-    let others := (flows.filter (· != d)).length > 0 || rules.length > 0
+    let others := otherValidItem c defQfi rules flows d
     ((flowErrs c defQfi (c.existingFlows ++ flows.take k) d).filterMap
       (flowReaction defQfi others d))).flatten
   ruleReacs ++ flowReacs

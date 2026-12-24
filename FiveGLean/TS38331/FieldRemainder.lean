@@ -65,16 +65,32 @@ theorem ssb_index_iff (bits : List Bool) (i : Nat) :
     obtain ⟨hi, hb⟩ := List.getElem?_eq_some_iff.mp h
     exact ⟨(i, true), ⟨i, hi, by rw [hb]⟩, rfl⟩
 
-/-- With shared spectrum channel access, bit `k` (from 1) of the bitmap stands
-for SS/PBCH block index `k - 1`: the UE assumes that the candidate blocks of
-that block index (candidate index modulo `N_SSB^QCL`, TS 38.213 clause 4.1) may
-be sent when the bit is 1, and that they are not sent when it is 0. -/
-@[req "REQ-38331-6.3.2-511" "REQ-38331-6.3.2-512"]
-def candidateMaySend (bits : List Bool) (nQcl candidate : Nat) : Bool :=
-  bits[candidate % nQcl]?.getD false
+/-- `longBitmap` with shared spectrum channel access in FR2-2: the candidate
+SS/PBCH blocks of the SMTC measurement duration that the UE assumes may be
+transmitted. Bit `k` (from 1) stands for SS/PBCH block index `k - 1`, the
+candidate index modulo `N_SSB^QCL` (TS 38.213 clause 4.1); the others are
+assumed not transmitted. -/
+@[req "REQ-38331-6.3.2-511"]
+def longBitmapMayBeTransmitted (sharedSpectrumChannelAccessInFr22 : Bool)
+    (longBitmap : List Bool) (nQcl : Nat)
+    (candidateIndexesInSmtcMeasurementDuration : List Nat) : Option (List Nat) :=
+  if sharedSpectrumChannelAccessInFr22 then
+    some (candidateIndexesInSmtcMeasurementDuration.filter fun candidate =>
+      longBitmap[candidate % nQcl]?.getD false)
+  else none
 
-#guard candidateMaySend [false, true] 2 5
-#guard !candidateMaySend [false, true] 2 4
+/-- `mediumBitmap` with shared spectrum channel access, as `longBitmap`. -/
+@[req "REQ-38331-6.3.2-512"]
+def mediumBitmapMayBeTransmitted (sharedSpectrumChannelAccess : Bool)
+    (mediumBitmap : List Bool) (nQcl : Nat)
+    (candidateIndexesInSmtcMeasurementDuration : List Nat) : Option (List Nat) :=
+  if sharedSpectrumChannelAccess then
+    some (candidateIndexesInSmtcMeasurementDuration.filter fun candidate =>
+      mediumBitmap[candidate % nQcl]?.getD false)
+  else none
+
+#guard longBitmapMayBeTransmitted true [false, true] 2 [4, 5] = some [5]
+#guard mediumBitmapMayBeTransmitted false [false, true] 2 [4, 5] = none
 
 /-- The later periodicity field replaces the earlier one. -/
 @[req "REQ-38331-6.3.2-514"]
@@ -117,12 +133,16 @@ def dcLocations (activeUplinks : Nat) (defaultFromActive : Bool) (locations : Li
     List Nat :=
   if activeUplinks = 1 && defaultFromActive then locations.take 1 else locations
 
-/-- For each CC group there is one entry per entry of `CC-CombinationList`, in
-the same order. -/
-@[req "REQ-38331-6.3.2-519"]
 def perGroupEntries {α β : Type} (combinations : List α) (entries : List β) :
     Option (List (α × Option β)) :=
   ListRules.paired combinations (some entries)
+
+/-- For each CC group there is one entry per entry of `CC-CombinationList`, in
+the same order. -/
+@[req "REQ-38331-6.3.2-519"]
+def ccGroupEntries {α β : Type} (ccCombinationList : List α) (ccGroups : List (List β)) :
+    Option (List (List (α × Option β))) :=
+  ccGroups.mapM (perGroupEntries ccCombinationList)
 
 /-- `bwp-Id` is not reported for a serving cell reported as deactivated. -/
 @[req "REQ-38331-6.3.2-520"]
@@ -151,7 +171,8 @@ def adaptiveRaMonitoringValid (connected pagingSearchSpace : Bool) (monitored : 
 /-- Bits 6 to 8 of the short message are not used in this release: the UE
 ignores them. Bits are numbered from 1. -/
 @[req "REQ-38331-6.5-003"]
-def usedBits (received : List Nat) : List Nat := received.filter fun b => decide (b ≤ 5)
+def usedShortMessageBits (received : List Nat) : List Nat :=
+  received.filter fun b => decide (b ≤ 5)
 
 /-! ## Sidelink RRC fields (6.6.2) -/
 
@@ -175,9 +196,16 @@ def requestedSibs (values : List RequestedSib) : List Nat :=
 @[req "REQ-38331-6.6.2-002"]
 def logicalChannel (r16 : Nat) (v1800 : Option Nat) : Nat := v1800.getD r16
 
-@[req "REQ-38331-6.6.2-003"]
 def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : Bool :=
   !established || old.isSome == new.isSome
+
+/-- `sl-OutOfOrderDelivery` of `RRCReconfigurationSidelink` keeps its presence
+once the sidelink radio bearer is established. -/
+@[req "REQ-38331-6.6.2-003"]
+def outOfOrderDeliveryPresenceValid {α : Type} (sidelinkRadioBearerEstablished : Bool)
+    (oldSlOutOfOrderDelivery newSlOutOfOrderDelivery : Option α) : Bool :=
+  presenceUnchanged sidelinkRadioBearerEstablished oldSlOutOfOrderDelivery
+    newSlOutOfOrderDelivery
 
 /-- `sl-ResetConfig` asks for full configuration: the sidelink reset
 configuration procedure (5.8.9.1.10) clears what the UE holds for the

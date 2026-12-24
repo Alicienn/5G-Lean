@@ -175,7 +175,7 @@ def voiceIndication (c : AmfUeContext) (r : N1N2Request) : Bool := c.voiceFeatur
 
 /-- The UE is CM-IDLE and the AMF must page, or answer that it cannot reach the UE. MICO UEs
 are never paged. -/
-@[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012"]
+@[req "REQ-23502-4.2.3.3-012"]
 def amfPageOrReject (c : AmfUeContext) : Decision :=
   if c.pagingBlocked then ⟨.pagingBlocked, .none, false⟩
   else if !c.reachable || c.mico then
@@ -222,13 +222,21 @@ def amfHandleN1N2 (c : AmfUeContext) (r : N1N2Request) : Decision :=
          else ⟨.attemptingToReach, .nasNotify .threeGpp, true⟩)
       else ⟨.ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
 
-/-- The NAS Notification the AMF sends, if it decides to notify: the access it is sent over,
-the access type it contains (that of the PDU session) and whether a Notification timer is
-set. -/
+/-- A NAS Notification message sent by the AMF. -/
+structure NasNotification where
+  /-- The access over which the message is sent to the UE. -/
+  sentOver : Access
+  /-- The Access Type the message contains: that of the PDU session. -/
+  containsAccessType : Access
+  /-- The AMF sets a Notification timer. -/
+  setsNotificationTimer : Bool
+  deriving DecidableEq, Repr
+
+/-- The NAS Notification the AMF sends, if it decides to notify. -/
 @[req "REQ-23502-4.2.3.3-059"]
-def amfNasNotification (c : AmfUeContext) (r : N1N2Request) : Option (Access × Access × Bool) :=
+def amfNasNotification (c : AmfUeContext) (r : N1N2Request) : Option NasNotification :=
   match (amfHandleN1N2 c r).action with
-  | .nasNotify via => some (via, r.pduAccess, (amfHandleN1N2 c r).startNotificationTimer)
+  | .nasNotify via => some ⟨via, r.pduAccess, (amfHandleN1N2 c r).startNotificationTimer⟩
   | _ => none
 
 /-- A page is only sent over an access in which the UE is CM-IDLE. -/
@@ -256,7 +264,6 @@ theorem connected_target_delivered (c : AmfUeContext) (r : N1N2Request)
   simp [hreg, ha, hc]
 
 /-- Every page is announced to the SMF with an immediate "attempting to reach" answer. -/
-@[req "REQ-23502-4.2.3.3-011"]
 theorem page_answers_attempting (c : AmfUeContext) (r : N1N2Request) (x : Access)
     (h : (amfHandleN1N2 c r).action = .page x) :
     (amfHandleN1N2 c r).response = .attemptingToReach := by
@@ -571,7 +578,6 @@ def followUpAfterService (paged : Bool) : List AmfFollowUp :=
 
 /-- The AMF may trigger the procedure before sending a UE Configuration Update when the UE
 is CM-IDLE over some access. -/
-@[req "REQ-23502-4.2.3.3-004"]
 def mayTriggerBeforeUeConfigUpdate (c : AmfUeContext) : Bool :=
   idleOn c .threeGpp || idleOn c .nonThreeGpp
 
@@ -681,7 +687,7 @@ def pagingWithRecommendedCells (conveys : Bool) (p : PagingInputs) : List (Nat �
 
 /-- The N2 Paging messages, one per selected node. -/
 @[req "REQ-23502-4.2.3.3-051"
-  "REQ-23502-4.2.3.3-053" "REQ-23502-4.2.3.3-054"]
+  "REQ-23502-4.2.3.3-053"]
 def buildPaging (p : PagingInputs) : List NgapPaging :=
   (pagingNodes p).map fun n =>
     ⟨n, cellsFor p n, some p.attemptCount,
@@ -739,7 +745,7 @@ theorem paged_nodes_from_recommended (p : PagingInputs) (l : List (Nat × List N
   exact ⟨e, he, rfl⟩
 
 /-- Cells in which an NG-eNB broadcasts the Wake Up Signal. -/
-@[req "REQ-23502-4.2.3.3-056" "REQ-23502-4.2.3.3-057"]
+@[req "REQ-23502-4.2.3.3-057"]
 def wusCells (hasRecommendedAssistance : Bool) (lastUsedCell : Nat) : List Nat :=
   if hasRecommendedAssistance then [lastUsedCell] else []
 

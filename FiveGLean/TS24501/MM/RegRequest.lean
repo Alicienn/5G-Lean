@@ -430,9 +430,7 @@ def gutiChoice (cfg : Config) (u : UeMm) (onboarding : Bool) : Option (Bytes × 
 
 /-- The Additional GUTI IE: the valid 5G-GUTI the UE holds, in the order same PLMN
 or SNPN, equivalent, any other (no further eligibility condition). -/
-@[req "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-008" "REQ-24501-5.5.1.2.2-009"
-  "REQ-24501-5.5.1.2.2-010" "REQ-24501-5.5.1.3.2-040" "REQ-24501-5.5.1.3.2-041"
-  "REQ-24501-5.5.1.3.2-042"]
+@[req "REQ-24501-5.5.1.3.2-040" "REQ-24501-5.5.1.3.2-041" "REQ-24501-5.5.1.3.2-042"]
 def additionalGutiOf (cfg : Config) (u : UeMm) : Option Bytes :=
   let c := heldGutis u
   match c.find? (sameNet cfg u) with
@@ -461,11 +459,9 @@ an equivalent or another PLMN or SNPN; e) the SUCI other than an onboarding
 SUCI, which is the stored one while T3519 runs; f) the PEI for emergency
 services; g) the onboarding SUCI for onboarding services in SNPN. -/
 @[req "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-017" "REQ-24501-5.5.1.2.2-018"
-  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.2.2-021" "REQ-24501-5.5.1.3.2-043"
-  "REQ-24501-5.5.1.2.2-011" "REQ-24501-5.5.1.2.2-012"
-  "REQ-24501-5.5.1.2.2-013" "REQ-24501-5.5.1.2.2-014"
-  "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016"
-  "REQ-24501-5.5.1.3.2-044"]
+  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.3.2-043" "REQ-24501-5.5.1.2.2-011"
+  "REQ-24501-5.5.1.2.2-012" "REQ-24501-5.5.1.2.2-013" "REQ-24501-5.5.1.2.2-014"
+  "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016" "REQ-24501-5.5.1.3.2-044"]
 def selectIdentity (cfg : Config) (u : UeMm) (k : Kind) : IdentitySel :=
   let onb := k == .snpnOnboarding
   match (if cfg.storedSuciPreempts && !onb then u.suci else none) with
@@ -604,9 +600,9 @@ access, the NB-N1 mode, the SNPN situation or other bits (see the code). -/
   "REQ-24501-5.5.1.2.2-142" "REQ-24501-5.5.1.2.2-143" "REQ-24501-5.5.1.2.2-145"
   "REQ-24501-5.5.1.2.2-146" "REQ-24501-5.5.1.2.2-147" "REQ-24501-5.5.1.2.2-148"
   "REQ-24501-5.5.1.2.2-149" "REQ-24501-5.5.1.2.2-150" "REQ-24501-5.5.1.2.2-151"
-  "REQ-24501-5.5.1.2.2-152" "REQ-24501-5.5.1.2.2-154" "REQ-24501-5.5.1.2.2-155"
-  "REQ-24501-5.5.1.2.2-156" "REQ-24501-5.5.1.2.2-157" "REQ-24501-5.5.1.2.2-158"
-  "REQ-24501-5.5.1.2.2-159" "REQ-24501-5.5.1.2.2-160" "REQ-24501-5.5.1.2.2-161"]
+  "REQ-24501-5.5.1.2.2-152" "REQ-24501-5.5.1.2.2-156" "REQ-24501-5.5.1.2.2-157"
+  "REQ-24501-5.5.1.2.2-158" "REQ-24501-5.5.1.2.2-159" "REQ-24501-5.5.1.2.2-160"
+  "REQ-24501-5.5.1.2.2-161"]
 def capabilityOf (cfg : Config) (k : Kind) : Capability :=
   let s := cfg.sup
   let mh := cfg.mh
@@ -624,8 +620,7 @@ def capabilityOf (cfg : Config) (k : Kind) : Capability :=
 
 /-- The NAS message container IE: included with a valid 5G NAS security context
 when the UE needs to send non-cleartext IEs. -/
-@[req "REQ-24501-5.5.1.2.2-091" "REQ-24501-5.5.1.2.2-093" "REQ-24501-5.5.1.2.2-094"
-  "REQ-24501-8.2.6.21-001"]
+@[req "REQ-24501-5.5.1.2.2-091" "REQ-24501-5.5.1.2.2-094" "REQ-24501-8.2.6.21-001"]
 def nasContainerIncluded (cfg : Config) (u : UeMm) : Bool :=
   (u.acc cfg.access).store.current.isSome && cfg.needsNonCleartextIes
 
@@ -666,13 +661,13 @@ def disasterIe (cfg : Config) (id : IdentitySel) (k : Kind) : Option Bytes :=
   "REQ-24501-5.5.1.2.2-027" "REQ-24501-5.5.1.2.2-028" "REQ-24501-5.5.1.2.2-029"
   "REQ-24501-5.5.1.2.2-030" "REQ-24501-5.5.1.2.2-031" "REQ-24501-5.5.1.2.2-032"
   "REQ-24501-5.5.1.2.2-033" "REQ-24501-5.5.1.2.2-059" "REQ-24501-5.5.1.2.2-076"
-  "REQ-24501-5.5.1.2.2-087" "REQ-24501-5.5.1.2.2-088" "REQ-24501-5.5.1.2.2-089"
-  "REQ-24501-5.5.1.2.2-090" "REQ-24501-5.5.1.2.2-095" "REQ-24501-5.5.1.2.2-097"
-  "REQ-24501-5.5.1.2.2-099" "REQ-24501-5.5.1.2.2-101" "REQ-24501-5.5.1.2.2-109"
-  "REQ-24501-5.5.1.2.2-110" "REQ-24501-5.5.1.2.2-115" "REQ-24501-5.5.1.2.2-116"
-  "REQ-24501-5.5.1.2.2-117" "REQ-24501-8.2.6.11-001" "REQ-24501-8.2.6.20-002"
-  "REQ-24501-8.2.6.25-001" "REQ-24501-8.2.6.26-001" "REQ-24501-8.2.6.29-001"
-  "REQ-24501-8.2.6.33-001" "REQ-24501-8.2.6.35-002" "REQ-24501-8.2.6.6-001"]
+  "REQ-24501-5.5.1.2.2-087" "REQ-24501-5.5.1.2.2-088" "REQ-24501-5.5.1.2.2-095"
+  "REQ-24501-5.5.1.2.2-097" "REQ-24501-5.5.1.2.2-099" "REQ-24501-5.5.1.2.2-101"
+  "REQ-24501-5.5.1.2.2-109" "REQ-24501-5.5.1.2.2-110" "REQ-24501-5.5.1.2.2-115"
+  "REQ-24501-5.5.1.2.2-116" "REQ-24501-5.5.1.2.2-117" "REQ-24501-8.2.6.11-001"
+  "REQ-24501-8.2.6.20-002" "REQ-24501-8.2.6.25-001" "REQ-24501-8.2.6.26-001"
+  "REQ-24501-8.2.6.29-001" "REQ-24501-8.2.6.33-001" "REQ-24501-8.2.6.35-002"
+  "REQ-24501-8.2.6.6-001"]
 def requestOf (cfg : Config) (u : UeMm) (k : Kind) : RegistrationRequest :=
   let sel := selectIdentity cfg u k
   let cap := capabilityOf cfg k

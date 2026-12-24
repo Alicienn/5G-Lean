@@ -486,6 +486,15 @@ inductive BroadcastChannel where
   | mtch
   deriving Repr, DecidableEq, Inhabited
 
+/-- The RNTI a broadcast downlink assignment was received for on the PDCCH. -/
+inductive BroadcastRnti where
+  | siRnti
+  | mcchRnti
+  | multicastMcchRnti
+  /-- The G-RNTI configured for broadcast MTCH. -/
+  | gRntiBroadcastMtch
+  deriving Repr, DecidableEq, Inhabited
+
 /-- Actions of the MAC entity on a broadcast downlink assignment. -/
 inductive BroadcastAction where
   /-- Indicate a downlink assignment and redundancy version for the dedicated
@@ -502,15 +511,19 @@ inductive BroadcastAction where
 /-- Reading of a broadcast channel (clause 5.3.1). The MAC entity "may", when it
 needs to read the channel, indicate the assignment received for this PDCCH occasion:
 `needsRead` is the choice (from the scheduling information of RRC); without it
-nothing is indicated even if an assignment was received. -/
+nothing is indicated even if an assignment was received. `assignment` is the RNTI
+of the assignment received for this PDCCH occasion, if any: it must be the one of
+the channel. -/
 @[req "REQ-38321-5.3.1-015" "REQ-38321-5.3.1-017" "REQ-38321-5.3.1-019"]
-def onBroadcastAssignment (ch : BroadcastChannel) (needsRead assignmentReceived : Bool)
-    (harqId rv : Nat) : List BroadcastAction :=
-  if needsRead && assignmentReceived then
-    match ch with
-    | .bcch => [.dedicatedBroadcastHarq harqId rv]
-    | .mcch => [.selectedHarq harqId rv]
-    | .mtch => [.presenceAndHarqInfo harqId]
+def onBroadcastAssignment (ch : BroadcastChannel) (needsRead : Bool)
+    (assignment : Option BroadcastRnti) (harqId rv : Nat) : List BroadcastAction :=
+  if needsRead then
+    match ch, assignment with
+    | .bcch, some .siRnti => [.dedicatedBroadcastHarq harqId rv]
+    | .mcch, some .mcchRnti => [.selectedHarq harqId rv]
+    | .mcch, some .multicastMcchRnti => [.selectedHarq harqId rv]
+    | .mtch, some .gRntiBroadcastMtch => [.presenceAndHarqInfo harqId]
+    | _, _ => []
   else []
 
 /-! ## Handling of unknown, unforeseen and erroneous data (clauses 5.3.3, 5.13) -/
@@ -531,7 +544,7 @@ a reserved or unsupported LCID is discarded together with all the remaining
 subPDUs; a subPDU with an LCID that is not configured or belongs to a
 suspended RB is discarded alone. Returns, for each subPDU, whether it is
 kept. -/
-@[req "REQ-38321-5.13-002" "REQ-38321-5.13-004" "REQ-38321-5.3.3-003"]
+@[req "REQ-38321-5.13-002" "REQ-38321-5.13-004"]
 def disassembleKeep : List SubPduClass → List Bool
   | [] => []
   | .ok :: r => true :: disassembleKeep r
@@ -636,7 +649,6 @@ def demuxDl (cfg : DlDemuxCfg) (ss : List SubPdu) : List Demuxed :=
 /-- The MAC entity disassembles and demultiplexes a DL-SCH MAC PDU (clause 6.1.2,
 reusing the PDU decoder of clause 6): the PDU is cut into subPDUs, those kept by the
 error rules of clause 5.13 are demultiplexed. -/
-@[req "REQ-38321-5.3.3-001"]
 def disassembleDlPdu (cfg : DlDemuxCfg) (bs : Bytes) : Except DecodeError (List Demuxed) :=
   (decodePdu .dl bs).map (demuxDl cfg)
 
@@ -649,9 +661,34 @@ structure MsgbDemux where
   deriving Repr, DecidableEq
 
 /-- The MAC entity disassembles and demultiplexes a MSGB MAC PDU (clause 6.1.5a). -/
-@[req "REQ-38321-5.3.3-001"]
 def disassembleMsgbPdu (cfg : DlDemuxCfg) (bs : Bytes) : Except DecodeError MsgbDemux :=
   (decodeMsgb bs).map fun p => { rars := p.subs, rest := demuxDl cfg p.tail }
+
+/-- The MAC entity disassembles and demultiplexes a received MAC PDU, as a DL-SCH MAC PDU
+(clause 6.1.2) or as a MSGB MAC PDU (clause 6.1.5a). -/
+@[req "REQ-38321-5.3.3-001"]
+def disassembleMacPdu (cfg : DlDemuxCfg) (isMsgb : Bool) (bs : Bytes) :
+    Except DecodeError (List Demuxed ⊕ MsgbDemux) :=
+  if isMsgb then (disassembleMsgbPdu cfg bs).map .inr else (disassembleDlPdu cfg bs).map .inl
+
+/-- In a MAC PDU received for a G-RNTI or G-CS-RNTI, or by a configured downlink assignment for
+MBS multicast, a subPDU with a logical channel that is not configured is discarded. -/
+@[req "REQ-38321-5.3.3-003"]
+theorem disassembleKeep_multicast_notConfigured (source : DlSource)
+    (_h : source = .gRntiMulticast ∨ source = .gCsRnti ∨ source = .configured)
+    (cs : List SubPduClass) (i : Nat) (hi : cs[i]? = some .notConfigured) :
+    (disassembleKeep cs)[i]? = some false := by
+  induction cs generalizing i with
+  | nil => simp at hi
+  | cons c r ih =>
+    cases i with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hi
+      subst hi
+      simp [disassembleKeep]
+    | succ j =>
+      simp only [List.getElem?_cons_succ] at hi
+      cases c <;> simp [disassembleKeep, ih j hi, hi]
 
 /-- Disassembling the encoding of a valid DL MAC PDU demultiplexes exactly its subPDUs. -/
 theorem disassembleDlPdu_encodePdu (cfg : DlDemuxCfg) (ss : List SubPdu)

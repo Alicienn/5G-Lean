@@ -52,7 +52,6 @@ abbrev InArea := Bool
 back-off timer value: a value that is neither zero nor deactivated starts T3587 for the TMGI,
 "deactivated" bars the TMGI without a timer, and zero lets the UE try again (a T3587 running for
 the TMGI is stopped in the last two cases). -/
-@[req "REQ-24501-6.3.2.3-086" "REQ-24501-6.3.2.3-087" "REQ-24501-6.3.2.3-088"]
 def mbsBackoff (s : MbsSt) (t : Nat) : Option BoVal → MbsSt × List MbsOut :=
   let others := s.backoffs.filter (·.1 != t)
   let stop : List MbsOut :=
@@ -63,17 +62,19 @@ def mbsBackoff (s : MbsSt) (t : Nat) : Option BoVal → MbsSt × List MbsOut :=
   | some .zero => ({ s with backoffs := others }, stop)
   | none => (s, [])
 
-/-- Handling of one Received MBS information. -/
+/-- Handling of one Received MBS information. `provideStartTime` is the UE's choice to hand the
+MBS start time to the upper layers. -/
 @[req "REQ-24501-6.3.2.3-079" "REQ-24501-6.3.2.3-080" "REQ-24501-6.3.2.3-082"
   "REQ-24501-6.3.2.3-089" "REQ-24501-6.3.2.3-090"]
-def applyMbs (s : MbsSt) (i : MbsInfo) : MbsSt × List MbsOut :=
+def applyMbs (s : MbsSt) (i : MbsInfo) (provideStartTime : Bool := true) :
+    MbsSt × List MbsOut :=
   let t := i.tmgi
   let area := if i.serviceArea && !s.areas.contains t then t :: s.areas else s.areas
   match i.decision with
   | .joinAccepted =>
     ({ s with joined := if s.joined.contains t then s.joined else t :: s.joined,
               lower := if s.lower.contains t then s.lower else t :: s.lower, areas := area },
-     [.tmgiToLower t] ++ (if i.startTime then [.startTimeToUpper t] else []))
+     [.tmgiToLower t] ++ (if provideStartTime && i.startTime then [.startTimeToUpper t] else []))
   | .joinRejected =>
     let s1 := { s with areas := area }
     match i.rejection with
@@ -106,6 +107,55 @@ cell is now part of the service area. A back-off value of zero leaves the UE fre
 def mayJoin (s : MbsSt) (tmgi : Nat) (inAreaNow : InArea) : Bool :=
   !(s.backoffs.any fun b => b.1 == tmgi) &&
   (!s.noRejoinOutside.contains tmgi || inAreaNow)
+
+/-- Expiry of T3587 for the TMGI. A "deactivated" mark is not a timer and stays. -/
+def t3587Expiry (s : MbsSt) (tmgi : Nat) : MbsSt :=
+  { s with backoffs := s.backoffs.filter fun b => !(b.1 == tmgi && b.2 != .deactivated) }
+
+/-- The UE is switched off, the USIM is removed, or the entry in the "list of subscriber data" for
+the current SNPN is updated: the "deactivated" marks are lifted. -/
+def liftDeactivatedT3587 (s : MbsSt) : MbsSt :=
+  { s with backoffs := s.backoffs.filter fun b => b.2 != .deactivated }
+
+/-- Rejection "not started or will not start soon" with a back-off value that is neither zero nor
+deactivated: T3587 starts with that value and the UE does not attempt to join again until it
+expires. -/
+@[req "REQ-24501-6.3.2.3-086"]
+theorem mbs_backoff_running (s : MbsSt) (i : MbsInfo) (n : Nat) (area : InArea)
+    (h : i.decision = .joinRejected) (hr : i.rejection = some .notStarted)
+    (hb : i.backoff = some (.secs n)) (ho : s.noRejoinOutside.contains i.tmgi = false) :
+    (applyMbs s i).2 = [.startT3587 i.tmgi n] ∧
+    mayJoin (applyMbs s i).1 i.tmgi area = false ∧
+    mayJoin (t3587Expiry (applyMbs s i).1 i.tmgi) i.tmgi area = true := by
+  have ho' : i.tmgi ∉ s.noRejoinOutside := by simpa using ho
+  refine ⟨?_, ?_, ?_⟩
+  · simp [applyMbs, mbsBackoff, h, hr, hb]
+  · simp [applyMbs, mbsBackoff, mayJoin, h, hr, hb]
+  · simp [applyMbs, mbsBackoff, mayJoin, t3587Expiry, h, hr, hb, ho']
+
+/-- A "deactivated" back-off value bars the TMGI, beyond any timer expiry, until the UE is switched
+off, the USIM is removed or the SNPN entry is updated. -/
+@[req "REQ-24501-6.3.2.3-087"]
+theorem mbs_backoff_deactivated (s : MbsSt) (i : MbsInfo) (area : InArea)
+    (h : i.decision = .joinRejected) (hr : i.rejection = some .notStarted)
+    (hb : i.backoff = some .deactivated) (ho : s.noRejoinOutside.contains i.tmgi = false) :
+    mayJoin (applyMbs s i).1 i.tmgi area = false ∧
+    mayJoin (t3587Expiry (applyMbs s i).1 i.tmgi) i.tmgi area = false ∧
+    mayJoin (liftDeactivatedT3587 (applyMbs s i).1) i.tmgi area = true := by
+  have ho' : i.tmgi ∉ s.noRejoinOutside := by simpa using ho
+  refine ⟨?_, ?_, ?_⟩
+  · simp [applyMbs, mbsBackoff, mayJoin, h, hr, hb]
+  · simp [applyMbs, mbsBackoff, mayJoin, t3587Expiry, h, hr, hb]
+  · simp [applyMbs, mbsBackoff, mayJoin, liftDeactivatedT3587, h, hr, hb, ho']
+
+/-- A back-off value of zero: the UE may attempt to join again with the same TMGI. -/
+@[req "REQ-24501-6.3.2.3-088"]
+theorem mbs_backoff_zero (s : MbsSt) (i : MbsInfo) (area : InArea)
+    (h : i.decision = .joinRejected) (hr : i.rejection = some .notStarted)
+    (hb : i.backoff = some .zero) (ho : s.noRejoinOutside.contains i.tmgi = false) :
+    mayJoin (applyMbs s i).1 i.tmgi area = true := by
+  have ho' : i.tmgi ∉ s.noRejoinOutside := by simpa using ho
+  simp [applyMbs, mbsBackoff, mayJoin, h, hr, hb, ho']
 
 /-- Restart of T3587 after switch off and on with the same USIM: with `t1` the remaining time at
 switch off and `t` the elapsed time, the timer is restarted with `t1 - t` if `t1 > t`, and need

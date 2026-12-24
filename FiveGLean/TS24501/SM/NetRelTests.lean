@@ -39,10 +39,10 @@ def pol : Policy := Policy.first
 #guard (buildCmd pol { f0 with accessType := some .nonThreeGpp }).accessType == some .nonThreeGpp
 -- LADN, UAS.
 #guard (buildCmd pol { f0 with ladnOut := true }).cause == 46
-#guard (buildCmd pol { f0 with uuaaFailed := true }).cause == 29
-#guard (buildCmd pol { f0 with uuaaFailed := true }).slaa == some { slarFailed := true }
-#guard (buildCmd pol { f0 with c2Revoked := true }).slaa == some { c2arFailed := true }
-#guard (buildCmd pol { f0 with uuaaFailed := true, c2Revoked := true }).slaa
+#guard (buildCmd pol { f0 with uuaaReauth := true, uuaaUnsuccessful := true }).cause == 29
+#guard (buildCmd pol { f0 with uuaaReauth := true, uuaaUnsuccessful := true }).slaa == some { slarFailed := true }
+#guard (buildCmd pol { f0 with c2Session := true, c2AuthRevoked := true }).slaa == some { c2arFailed := true }
+#guard (buildCmd pol { f0 with uuaaReauth := true, uuaaUnsuccessful := true, c2Session := true, c2AuthRevoked := true }).slaa
   == some { slarFailed := true, c2arFailed := true }
 -- NB-N1 move: the choice of the SMF.
 #guard (buildCmd pol { f0 with nbMove := some .reactivate }).cause == 39
@@ -50,7 +50,7 @@ def pol : Policy := Policy.first
 -- Back-off timer value IE.
 #guard (buildCmd pol { f0 with reason := 26, backoff := some (.secs 60) }).backoff == some (.secs 60)
 #guard (buildCmd pol { f0 with reason := 26, backoff := some (.secs 60), highPriority := true }).backoff == none
-#guard (buildCmd pol { f0 with reason := 67, backoff := some (.secs 60), emergencyReq := true }).backoff == none
+#guard (buildCmd pol { f0 with reason := 67, backoff := some (.secs 60), reqType := some .initialEmergencyRequest }).backoff == none
 #guard (buildCmd pol { f0 with reason := 69, backoff := some (.secs 60), congestionAbo := some true }).congestionAbo == some true
 #guard (buildCmd pol { f0 with reason := 29, backoff := some .deactivated, highPriority := true }).backoff == some .deactivated
 #guard (buildCmd pol { f0 with reason := 38, backoff := some (.secs 60) }).backoff == none

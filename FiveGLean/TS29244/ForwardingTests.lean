@@ -228,8 +228,8 @@ private def sCarry2 : ForwardingSession := { s1 with seid := 11, pdrs := [pdrCar
 
 -- Unmatched packet dropped
 private def upSt : UpForwardingState := { features := fullCaps, sessions := [(1, s1)] }
-#guard (handlePacket upSt sampleDlPkt).dropped == true
-#guard (handlePacket upSt sampleDlPkt).farOutput.isNone
+#guard (handlePacket upSt sampleDlPkt).map (·.dropped) == [true]
+#guard (handlePacket upSt sampleDlPkt).all (·.farOutput.isNone)
 
 -- MA-PDU MPTCP translation occurs before FAR forwarding
 private def maRes := processMaPduPacket fullCaps s1 { translatedDstIp := 0x0B020304 } sampleUlPkt
@@ -260,9 +260,11 @@ example : matchField (some { value := 0x0A010000, mask := some 0xFFFF0000 }) 0x0
   decide
 
 -- DDPN: only the first discarded downlink packet of a PDR is notified
+private def ddpnPdi : MatchPdi := { innerUeIp := some { value := 0x0A010005 } }
+
 private def ddpnSession : ForwardingSession :=
   { seid := 1, kind := .pduSession, rat := .fiveGc, interface := .sxb
-    pdrs := [{ pdrId := 1, precedence := 10, dir := .downlink, pdi := {}, farId := some 1 }]
+    pdrs := [{ pdrId := 1, precedence := 10, dir := .downlink, pdi := ddpnPdi, farId := some 1 }]
     fars := [{ farId := 1, applyAction := { drop := true, ddpn := true } }] }
 
 private def ddpnFirst : PacketHandlingResult := handlePacketInSession fullCaps ddpnSession sampleDlPkt
