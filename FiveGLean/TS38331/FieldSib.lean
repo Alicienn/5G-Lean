@@ -20,15 +20,19 @@ open FiveGLean.Spec
 
 /-! ## Cell reselection (SIB2, SIB3, SIB4, SIB5) -/
 
-/-- Without the permitting field, high priority frequencies are only relaxed
-past their search threshold when both relaxation criteria hold. -/
+/-- Whether the UE may measure a high priority frequency only every `interval`
+(in the unit of `tHigherPrioritySearch`). Without `highPriorityMeasRelax`, an
+interval beyond `Thigher_priority_search` needs both the low mobility and the
+not at cell edge criteria. -/
 @[req "REQ-38331-6.3.1-001"]
-def mayRelaxHighPriority (field lowMobility notAtCellEdge : Bool) : Bool :=
-  field || (lowMobility && notAtCellEdge)
+def mayRelaxHighPriority (highPriorityMeasRelax lowMobility notAtCellEdge : Bool)
+    (tHigherPrioritySearch interval : Nat) : Bool :=
+  highPriorityMeasRelax || (lowMobility && notAtCellEdge)
+    || decide (interval ≤ tHigherPrioritySearch)
 
-theorem relax_needs_both_criteria (l e : Bool) (h : mayRelaxHighPriority false l e = true) :
-    l = true ∧ e = true := by
-  simpa [mayRelaxHighPriority] using h
+theorem relax_needs_both_criteria (l e : Bool) (t i : Nat) (beyond : t < i)
+    (h : mayRelaxHighPriority false l e t i = true) : l = true ∧ e = true := by
+  simpa [mayRelaxHighPriority, Nat.not_le.mpr beyond] using h
 
 /-- The `p-Max` of an FR2 carrier is ignored in this release. -/
 def appliedPMax (fr2 : Bool) (pMax : Option Int) : Option Int := if fr2 then none else pMax

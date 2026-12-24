@@ -447,12 +447,6 @@ def defaultSetting {α : Type} : Option α → DefaultSetting α
   | some v => .listed v
   | none => .releaseOrFalse
 
-/-- The processing delay runs from the end of reception to the readiness for
-the uplink grant, and an embedded message keeps its own requirement. -/
-@[req "REQ-38331-12-001"]
-def readyBy (receptionEnd : Nat) (embedded : Option Nat) (outer : Nat) : Nat :=
-  receptionEnd + embedded.getD outer
-
 /-- The performance requirements of a `DLInformationTransferMRDC` are those of
 the RRC message that it includes. -/
 @[req "REQ-38331-12-002"]
