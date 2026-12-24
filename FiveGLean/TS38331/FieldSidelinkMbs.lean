@@ -5,6 +5,7 @@ import FiveGLean.Core.Spec
 import FiveGLean.TS37213.Energy
 import FiveGLean.TS38214.Sidelink.Sensing
 import FiveGLean.TS38331.FieldPhy
+import FiveGLean.TS38331.SidelinkSync
 
 /-!
 # TS 38.331 clauses 6.3.5 and 6.3.6: sidelink and MBS field descriptions
@@ -37,11 +38,11 @@ def superseding {α : Type} (r16 : α) (later : Option α) : α := later.getD r1
 
 theorem later_wins {α : Type} (a b : α) : superseding a (some b) = b := rfl
 
-/-- Whether the UE transmits synchronisation information: as
-`networkControlledSyncTx` says, else by its own rule. -/
+/-- Synchronisation transmission (5.8.5.2) with `networkControlledSyncTx` as
+the field has it. -/
 @[req "REQ-38331-6.3.5-004"]
-def transmitsSync (networkControlledSyncTx : Option Bool) (ownRule : Bool) : Bool :=
-  networkControlledSyncTx.getD ownRule
+def transmitsSync (networkControlledSyncTx : Option Bool) (c : SlSync.TxConditions) : Bool :=
+  SlSync.transmitsSsb { c with networkControlled := networkControlledSyncTx }
 
 /-- A configured grant index is not reused for a PRS resource pool grant. -/
 @[req "REQ-38331-6.3.5-005"]
@@ -76,14 +77,14 @@ def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : B
 
 /-! ## Sensing thresholds and resource pools (6.3.5) -/
 
-/-- A list of 64 thresholds, one for each pair of priorities, the decoded one
-and the one to be sent. `index` is the order of the list, which TS 38.214
-fixes. -/
-@[req "REQ-38331-6.3.5-012" "REQ-38331-6.3.5-024" "REQ-38331-6.3.5-025"
-  "REQ-38331-6.3.5-027"]
-def threshold (index : Fin 8 → Fin 8 → Fin 64) (list : Fin 64 → Int)
-    (decoded toSend : Fin 8) : Int :=
-  list (index decoded toSend)
+/-- The thresholds of the two E-UTRA lists are selected by the priority in the
+decoded E-UTRA SCI and the priority to be transmitted (TS 38.214 clause
+8.1.4). -/
+@[req "REQ-38331-6.3.5-024" "REQ-38331-6.3.5-025"]
+theorem lte_thresholds_by_priorities (pssch psfch : List Int) (decoded toSend : Nat) :
+    TS38214.Sidelink.lteThresholds pssch (some psfch) decoded toSend =
+      (TS38214.Sidelink.thresholdOf pssch decoded toSend,
+        some (TS38214.Sidelink.thresholdOf psfch decoded toSend)) := rfl
 
 /-- Sub-channel counts allowed on PSSCH. -/
 @[req "REQ-38331-6.3.5-014"]

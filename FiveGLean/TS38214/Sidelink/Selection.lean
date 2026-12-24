@@ -209,7 +209,8 @@ def sensedSci (mon : Nat → Bool) (rx : List ReceivedSci) : List ReceivedSci :=
 
 /-- `Th(p_i, p_j)`: the value of the `i`-th field of `sl-Thres-RSRP-List`, with
 `i = p_i + (p_j − 1) · 8` (counting from 1). -/
-@[req "REQ-38214-8.1.4-019" "REQ-38214-8.1.4-085"]
+@[req "REQ-38214-8.1.4-019" "REQ-38214-8.1.4-085" "REQ-38331-6.3.5-012"
+  "REQ-38331-6.3.5-027"]
 def thresholdOf (list : List Int) (pi pj : Nat) : Int := list.getD (pi + (pj - 1) * 8 - 1) 0
 
 /-! ### Exclusion by reservations (steps 5 and 6) -/
