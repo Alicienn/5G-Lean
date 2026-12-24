@@ -59,6 +59,14 @@ def EnhancedSCellActivationDeactivationFourOctets.activated
   else if 24 ≤ i ∧ i ≤ 31 then bitAt x.c31to24 (i - 24)
   else false
 
+/-- The TRS ID field of SCell `i` in the four-octet Enhanced SCell Activation/Deactivation CE:
+included when `C_i = 1`, absent when `C_i = 0`; the fields follow the `C_i` set in ascending order
+of `i`. -/
+@[req "REQ-38321-6.1.3.55-002" "REQ-38321-6.1.3.55-003"]
+def EnhancedSCellActivationDeactivationFourOctets.trsIdOf
+    (x : EnhancedSCellActivationDeactivationFourOctets) (i : Nat) : Option Nat :=
+  if x.activated i then (x.items[(List.range i).countP x.activated]?).map (·.trsId) else none
+
 /-- As `activatedIf`, for the four-octet Enhanced SCell Activation/Deactivation CE. -/
 @[req "REQ-38321-6.1.3.55-001"]
 def EnhancedSCellActivationDeactivationFourOctets.activatedIf (configured : Nat → Bool)
@@ -401,11 +409,19 @@ def ShortBsr.level (x : ShortBsr) : Option BsLevel := ceBsTable5[x.bufferSize]?
 format is used. If the LCG is configured with `additionalBS-TableAllowed` and the amount is within
 the buffer sizes of table 6.1.3.1-3, that table is used (BT = 1); otherwise table 6.1.3.1-2 is
 used (BT = 0). The first component is BT, the second the index to write. -/
-@[req "REQ-38321-6.1.3.1-002" "REQ-38321-6.1.3.72-002"]
+@[req "REQ-38321-6.1.3.72-002"]
 def bufferSizeChoice (additionalBsTableAllowed : Bool) (amount : Nat) : Nat × Option Nat :=
   match additionalBsTableAllowed, levelIndex bsTableRefined amount with
   | true, some i => (1, some i)
   | _, _ => (0, levelIndex ceBsTable8 amount)
+
+/-- The Buffer Size field of an LCG in the Refined Long BSR format, with its `BT_i` bit: the
+refined table 6.1.3.1-3 when the LCG is configured with `additionalBS-TableAllowed` and the amount
+is within its buffer sizes, table 6.1.3.1-2 otherwise. -/
+@[req "REQ-38321-6.1.3.1-002"]
+def RefinedLongBsr.bufferSizeField (additionalBsTableAllowed : Bool) (amount : Nat) :
+    Nat × Option Nat :=
+  bufferSizeChoice additionalBsTableAllowed amount
 
 /-- The level of a Buffer Size field given the BT bit: table 6.1.3.1-3 when BT = 1, table
 6.1.3.1-2 otherwise. -/
