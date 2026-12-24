@@ -1184,19 +1184,23 @@ structure NssaiIes where
 /-- A list as an IE: absent when empty. -/
 def someIfNonempty {α : Type} (l : List α) : Option (List α) := if l.isEmpty then none else some l
 
-/-- All S-NSSAI related IEs. The NSSAA indicator of the registration result is
+/-- All S-NSSAI related IEs (also the rule of clause 5.5.1.3.4). The NSSAA indicator of the registration result is
 set when a pending NSSAI is included and no allowed NSSAI is. The NSSRG
 information, time validity, location validity, NSAG information and the on-demand
 NSSAI are provided only to UEs that support them; the partially rejected and
 partially allowed NSSAIs only to UEs supporting partial network slices. -/
 @[req "REQ-24501-5.5.1.2.4-149" "REQ-24501-5.5.1.2.4-151" "REQ-24501-5.5.1.2.4-159"
-  "REQ-24501-5.5.1.2.4-161" "REQ-24501-5.5.1.2.4-163" "REQ-24501-5.5.1.2.4-166"
-  "REQ-24501-5.5.1.2.4-179" "REQ-24501-5.5.1.2.4-188" "REQ-24501-5.5.1.2.4-191"
-  "REQ-24501-5.5.1.2.4-193" "REQ-24501-5.5.1.2.4-195" "REQ-24501-5.5.1.2.4-197"
-  "REQ-24501-5.5.1.2.4-199" "REQ-24501-5.5.1.2.4-202" "REQ-24501-5.5.1.2.4-206"
-  "REQ-24501-5.5.1.2.4-208" "REQ-24501-8.2.7.40-001" "REQ-24501-8.2.7.51-001"
-  "REQ-24501-8.2.7.54.3-001" "REQ-24501-8.2.7.54.5-001" "REQ-24501-8.2.7.54.6-001"
-  "REQ-24501-8.2.7.58-001" "REQ-24501-8.2.7.6-001"]
+  "REQ-24501-5.5.1.2.4-161" "REQ-24501-5.5.1.2.4-166" "REQ-24501-5.5.1.2.4-179"
+  "REQ-24501-5.5.1.2.4-191" "REQ-24501-5.5.1.2.4-193" "REQ-24501-5.5.1.2.4-195"
+  "REQ-24501-5.5.1.2.4-197" "REQ-24501-5.5.1.2.4-199" "REQ-24501-5.5.1.2.4-208"
+  "REQ-24501-8.2.7.40-001" "REQ-24501-8.2.7.51-001" "REQ-24501-8.2.7.54.3-001"
+  "REQ-24501-8.2.7.54.5-001" "REQ-24501-8.2.7.54.6-001" "REQ-24501-8.2.7.58-001"
+  "REQ-24501-8.2.7.6-001" "REQ-24501-5.5.1.3.4-175" "REQ-24501-5.5.1.3.4-177"
+  "REQ-24501-5.5.1.3.4-184" "REQ-24501-5.5.1.3.4-185" "REQ-24501-5.5.1.3.4-187"
+  "REQ-24501-5.5.1.3.4-191" "REQ-24501-5.5.1.3.4-196" "REQ-24501-5.5.1.3.4-197"
+  "REQ-24501-5.5.1.3.4-206" "REQ-24501-5.5.1.3.4-221" "REQ-24501-5.5.1.3.4-223"
+  "REQ-24501-5.5.1.3.4-225" "REQ-24501-5.5.1.3.4-227" "REQ-24501-5.5.1.3.4-259"
+  "REQ-24501-5.5.1.3.4-279" "REQ-24501-5.5.1.3.4-288"]
 def nssaiIes (c : AmfConfig) (f : ReqFacts) : NssaiIes :=
   let s := c.slice
   let allowed := allowedList s f
@@ -1666,6 +1670,10 @@ message belong. -/
 def nssaiNetsOf (cfg : UeConfig) (m : RegistrationAccept) : List Bytes :=
   (cfg.registeredNet :: (m.equivalentPlmns.getD []).filter fun p => (m.taiList.getD []).any fun t => cfg.taiPlmn t == p).eraseDups
 
+/-- The registered network and all its equivalent PLMNs. -/
+def equivalentNetsOf (cfg : UeConfig) (m : RegistrationAccept) : List Bytes :=
+  (cfg.registeredNet :: m.equivalentPlmns.getD []).eraseDups
+
 /-- The 5GMM substate entered because of the CAG information list: 5GMM-REGISTERED
 .LIMITED-SERVICE or .PLMN-SEARCH, if the UE supports CAG and the message contains
 a CAG information list. -/
@@ -1890,16 +1898,21 @@ def rejectedActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   st .currentPlmn .currentPlmn ++ st .currentRegistrationArea .currentRegistrationArea ++
     st .nssaaFailed .nssaaFailed ++ maxUesActions cfg l
 
-/-- The network slicing information: stored with the PLMN identity of the
-registered PLMN (and each equivalent PLMN) and the registration area; deleted when
-absent where the clause says so. -/
+/-- The network slicing information (also the rule of clause 5.5.1.3.4): stored with
+the PLMN identity of the registered PLMN (and each equivalent PLMN with a TAI in the
+registration area) and the registration area; deleted when absent where the clause
+says so, the pending NSSAI for all equivalent PLMNs. -/
 @[req "REQ-24501-5.5.1.2.4-152" "REQ-24501-5.5.1.2.4-201" "REQ-24501-5.5.1.2.4-207"
-  "REQ-24501-5.5.1.2.4-209" "REQ-24501-5.5.1.2.4-213" "REQ-24501-5.5.1.2.4-214"
-  "REQ-24501-5.5.1.2.4-215" "REQ-24501-5.5.1.2.4-238" "REQ-24501-5.5.1.2.4-239"
+  "REQ-24501-5.5.1.2.4-209" "REQ-24501-5.5.1.2.4-213" "REQ-24501-5.5.1.2.4-238"
   "REQ-24501-5.5.1.2.4-240" "REQ-24501-5.5.1.2.4-241" "REQ-24501-5.5.1.2.4-242"
   "REQ-24501-5.5.1.2.4-243" "REQ-24501-5.5.1.2.4-244" "REQ-24501-5.5.1.2.4-245"
   "REQ-24501-5.5.1.2.4-246" "REQ-24501-5.5.1.2.4-247" "REQ-24501-5.5.1.2.4-248"
-  "REQ-24501-5.5.1.2.4-249"]
+  "REQ-24501-5.5.1.2.4-249" "REQ-24501-5.5.1.3.4-178" "REQ-24501-5.5.1.3.4-232"
+  "REQ-24501-5.5.1.3.4-261" "REQ-24501-5.5.1.3.4-269" "REQ-24501-5.5.1.3.4-270"
+  "REQ-24501-5.5.1.3.4-271" "REQ-24501-5.5.1.3.4-272" "REQ-24501-5.5.1.3.4-273"
+  "REQ-24501-5.5.1.3.4-274" "REQ-24501-5.5.1.3.4-275" "REQ-24501-5.5.1.3.4-276"
+  "REQ-24501-5.5.1.3.4-277" "REQ-24501-5.5.1.3.4-278" "REQ-24501-5.5.1.3.4-281"
+  "REQ-24501-5.5.1.3.4-287" "REQ-24501-5.5.1.3.4-289"]
 def nssaiActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   let nets := nssaiNetsOf cfg m
   let conf := m.configuredNssai.isSome
@@ -1920,7 +1933,8 @@ def nssaiActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   (match m.nsagInformation with | some i => [.storeNsag i] | none => []) ++
   (match m.pendingNssai with
    | some l => [.storePendingNssai nets l]
-   | none => if m.registrationResult.nssaaToBePerformed then [] else [.deletePendingNssai nets])
+   | none => if m.registrationResult.nssaaToBePerformed then []
+             else [.deletePendingNssai (equivalentNetsOf cfg m)])
 
 /-- When the message has "NSSAA to be performed" and a pending NSSAI but neither an
 allowed nor a partially allowed NSSAI: the stored allowed NSSAI is deleted and
