@@ -70,7 +70,11 @@ def testBar : DisasterBar := ⟨12, 3, by decide, by decide⟩
   && (extendedWaitAction false false false 30) == {}
 #guard (extendedWaitCpDataTimer true true 30).t3448 == some 30
   && (extendedWaitCpDataTimer true false 30).t3346 == some 30
-#guard mayStartWithT3346Exception true true true false
+#guard mayStartWithT3346Exception true true true true false
+#guard !mayStartWithT3346A true false false false
+#guard !mayStartWithFlagsUnderT3447 true false false false false
+#guard !maySetSignallingActive true false true false false false
+#guard maySetSignallingActive true false true false true false
 #guard counterIncrement .t3430TimeoutC false false false 5 == 5
   && counterIncrement .t3430TimeoutC false false false 2 == 3
   && counterIncrement .extendedWaitK false false false 2 == 2

@@ -171,24 +171,27 @@ def extendedWaitCpDataTimer (nbS1 supportsT3448 : Bool) (wait : Nat) : WaitOutco
 
 /-- With T3346 running, the procedure starts only in these situations (first group). -/
 @[req "REQ-24301-5.5.3.2.6-044" "REQ-24301-5.5.3.2.6-045" "REQ-24301-5.5.3.2.6-046"]
-def mayStartWithT3346A (connected paged ac11to15 : Bool) : Bool := connected || paged || ac11to15
+def mayStartWithT3346A (t3346Running connected paged ac11to15 : Bool) : Bool :=
+  !t3346Running || connected || paged || ac11to15
 
 /-- Emergency PDN connection or CS fallback for an emergency call. -/
 @[req "REQ-24301-5.5.3.2.6-047" "REQ-24301-5.5.3.2.6-048"]
-def mayStartWithT3346B (emergencyPdn csfbEmergency : Bool) : Bool := emergencyPdn || csfbEmergency
+def mayStartWithT3346B (t3346Running emergencyPdn csfbEmergency : Bool) : Bool :=
+  !t3346Running || emergencyPdn || csfbEmergency
 
 /-- Exceptional event data in NB-S1 mode, allowed by the configuration, with T3346 not started for
 "MO exception data". -/
 @[req "REQ-24301-5.5.3.2.6-049" "REQ-24301-5.5.3.2.6-050" "REQ-24301-5.5.3.2.6-051"]
-def mayStartWithT3346Exception (nbS1 exceptionData allowed t3346StartedByException : Bool) : Bool :=
-  nbS1 && exceptionData && allowed && !t3346StartedByException
+def mayStartWithT3346Exception
+    (t3346Running nbS1 exceptionData allowed t3346StartedByException : Bool) : Bool :=
+  !t3346Running || (nbS1 && exceptionData && allowed && !t3346StartedByException)
 
 /-- PDN connection without NAS low priority with T3402 and T3411 stopped and T3346 started with a
 low priority indication; IMSI offset request; unavailability report. -/
 @[req "REQ-24301-5.5.3.2.6-052" "REQ-24301-5.5.3.2.6-053" "REQ-24301-5.5.3.2.6-054"]
-def mayStartWithT3346C (noLowPriorityPdn t3402t3411Stopped t3346FromLowPriority imsiOffset unavailability : Bool) :
-    Bool :=
-  (noLowPriorityPdn && t3402t3411Stopped && t3346FromLowPriority) || imsiOffset || unavailability
+def mayStartWithT3346C (t3346Running noLowPriorityPdn t3402t3411Stopped t3346FromLowPriority
+    imsiOffset unavailability : Bool) : Bool :=
+  !t3346Running || (noLowPriorityPdn && t3402t3411Stopped && t3346FromLowPriority) || imsiOffset || unavailability
 
 /-- States reached after a failed or held back tracking area update. -/
 inductive TauRetryState where
@@ -212,16 +215,21 @@ def tauNotStartedState (taiInList : Bool) (tin : Tin) : Option RetryOutcome :=
     some { eu := .eu2, state := .registeredAttemptingToUpdate }
   else none
 
-/-- The "signalling active" flag is set only for AC11 to 15 UEs or for control plane CIoT EPS
-optimization (with or without overhead reduction). -/
+/-- While T3448 runs the procedure carries the "signalling active" flag only for AC11 to 15 UEs,
+for a UE only using control plane CIoT EPS optimization (with or without overhead reduction)
+that received a paging, or for allowed exception data in NB-S1 mode. -/
 @[req "REQ-24301-5.5.3.2.6-059" "REQ-24301-5.5.3.2.6-060" "REQ-24301-5.5.3.2.6-061"]
-def maySetSignallingActive (ac11to15 cpCiot cpCiotOverhead : Bool) : Bool := ac11to15 || cpCiot || cpCiotOverhead
+def maySetSignallingActive (t3448Running ac11to15 onlyCpCiot onlyCpCiotOverhead paged
+    nbS1AllowedExceptionData : Bool) : Bool :=
+  !t3448Running || ac11to15 || ((onlyCpCiot || onlyCpCiotOverhead) && paged) ||
+    nbS1AllowedExceptionData
 
 /-- With T3447 running the "signalling active" or "active" flag requires paging, AC11 to 15, an
 emergency PDN connection or an IMSI offset request. -/
 @[req "REQ-24301-5.5.3.2.6-067" "REQ-24301-5.5.3.2.6-068" "REQ-24301-5.5.3.2.6-069"]
-def mayStartWithFlagsUnderT3447 (paged ac11to15 emergencyPdn imsiOffset : Bool) : Bool :=
-  paged || ac11to15 || emergencyPdn || imsiOffset
+def mayStartWithFlagsUnderT3447 (t3447Running paged ac11to15 emergencyPdn imsiOffset : Bool) :
+    Bool :=
+  !t3447Running || paged || ac11to15 || emergencyPdn || imsiOffset
 
 /-- User data transmission stops for cases aa, b, c, d, e, k and ka, and for case f when the detach
 type is "re-attach required", or "re-attach not required" with another cause than #2. -/
