@@ -199,14 +199,6 @@ theorem sub_onSetupDone (cfg s tag ans) : Sub s (onSetupDone cfg s tag ans).1 :=
     exact sub_trans (b := { s with setups := s.setups.filter (·.tag != tag) })
       ⟨rfl, rfl, List.filter_sublist, List.Sublist.refl _⟩ (finishSetup_sub cfg _ p.entries ans)
 
-theorem sub_onModifyDone (cfg s tag ans) : Sub s (onModifyDone cfg s tag ans).1 := by
-  unfold onModifyDone
-  split
-  · exact sub_refl s
-  · rename_i p _
-    exact sub_trans (b := { s with mods := s.mods.filter (·.tag != tag) })
-      ⟨rfl, rfl, List.Sublist.refl _, List.filter_sublist⟩ (finishModify_sub cfg _ p.entries ans)
-
 theorem sub_onHandover (cfg s k) : Sub s (onHandover cfg s k).1 := by
   unfold onHandover
   dsimp only
@@ -223,6 +215,24 @@ theorem sub_onModInd (cfg s i) : Sub s (onModInd cfg s i).1 := by
   unfold onModInd
   dsimp only
   split <;> exact ⟨rfl, rfl, List.Sublist.refl _, List.Sublist.refl _⟩
+
+theorem sub_startUpFailureProcs (cfg s es o) : Sub s (startUpFailureProcs cfg s es o).1 := by
+  unfold startUpFailureProcs
+  dsimp only
+  split <;> split <;> first
+    | exact sub_refl _
+    | exact sub_onModInd _ _ _
+    | exact sub_onNotify _ _ _ _
+    | exact sub_trans (sub_onNotify _ _ _ _) (sub_onModInd _ _ _)
+
+theorem sub_onModifyDone (cfg s tag ans) : Sub s (onModifyDone cfg s tag ans).1 := by
+  unfold onModifyDone
+  split
+  · exact sub_refl s
+  · rename_i p _
+    exact sub_trans (b := { s with mods := s.mods.filter (·.tag != tag) })
+      ⟨rfl, rfl, List.Sublist.refl _, List.filter_sublist⟩
+      (sub_trans (finishModify_sub cfg _ p.entries ans) (sub_startUpFailureProcs _ _ _ _))
 
 theorem sub_doRelease (cfg s r) : Sub s (doRelease cfg s r).1 :=
   sub_of_same (by simpa [Same] using doRelease_state cfg s r)
@@ -368,17 +378,6 @@ theorem onSetupDone_ids (cfg : GnbCfg) (s : GnbState) (t a) :
     · cases hm
     · cases hm; simp [finishSetup, setupResMsg, Resp.toMsg, NgMsg.apIds]
 
-theorem onModifyDone_ids (cfg : GnbCfg) (s : GnbState) (t a) :
-    ∀ o ∈ (onModifyDone cfg s t a).2, CarriesIds s.ids o := by
-  unfold onModifyDone
-  split
-  · intro o ho m hm; simp at ho; subst ho; cases hm
-  · intro o ho m hm
-    simp only [List.mem_append, List.mem_map, List.mem_singleton] at ho
-    rcases ho with ⟨x, _, rfl⟩ | rfl
-    · cases hm
-    · cases hm; simp [finishModify, modResMsg, Resp.toMsg, NgMsg.apIds]
-
 theorem onHandover_ids (cfg : GnbCfg) (s : GnbState) (k) :
     ∀ o ∈ (onHandover cfg s k).2, CarriesIds s.ids o := by
   unfold onHandover
@@ -407,6 +406,41 @@ theorem onModInd_ids (cfg : GnbCfg) (s : GnbState) (i) :
   split
   · intro o ho m hm; simp at ho; subst ho; cases hm
   · intro o ho m hm; simp at ho; subst ho; cases hm; simp [ModInd.toMsg, NgMsg.apIds]
+
+theorem startUpFailureProcs_ids (cfg : GnbCfg) (s : GnbState) (es o) :
+    ∀ x ∈ (startUpFailureProcs cfg s es o).2, CarriesIds s.ids x := by
+  have hn : ∀ f, (onNotify cfg s f []).1.ids = s.ids := fun f => (sub_onNotify cfg s f []).1
+  unfold startUpFailureProcs
+  dsimp only
+  intro x hx
+  rw [List.mem_append] at hx
+  rcases hx with hx | hx
+  · split at hx
+    · simp at hx
+    · exact onNotify_ids cfg s _ _ x hx
+  · split at hx
+    · simp at hx
+    · split at hx
+      · exact onModInd_ids cfg s _ x hx
+      · have h := onModInd_ids cfg _ _ x hx
+        rwa [hn] at h
+
+theorem onModifyDone_ids (cfg : GnbCfg) (s : GnbState) (t a) :
+    ∀ o ∈ (onModifyDone cfg s t a).2, CarriesIds s.ids o := by
+  unfold onModifyDone
+  split
+  · intro o ho m hm; simp at ho; subst ho; cases hm
+  · rename_i p _
+    intro o ho
+    dsimp only at ho
+    rw [List.mem_append] at ho
+    rcases ho with ho | ho
+    · simp only [List.mem_append, List.mem_map, List.mem_singleton] at ho
+      rcases ho with ⟨x, _, rfl⟩ | rfl
+      · intro m hm; cases hm
+      · intro m hm; cases hm; simp [finishModify, modResMsg, Resp.toMsg, NgMsg.apIds]
+    · have h := startUpFailureProcs_ids cfg _ _ _ o ho
+      rwa [(finishModify_sub cfg _ p.entries a).1] at h
 
 theorem onModCfm_ids (cfg : GnbCfg) (s : GnbState) (c : Resp) :
     ∀ o ∈ (onModCfm cfg s c).2, CarriesIds s.ids o := by
@@ -519,6 +553,7 @@ theorem onModifyDone_consumes (cfg : GnbCfg) (s : GnbState) (tag ans) :
     have := List.find?_eq_none.1 h p hp
     simpa using this
   · rename_i q _
+    have hp := (sub_startUpFailureProcs _ _ _ _).2.2.2.subset hp
     obtain ⟨_, _, h3, _⟩ := finishModify_state cfg { s with mods := s.mods.filter (·.tag != tag) } q.entries ans
     simp only at h3
     rw [h3] at hp
@@ -542,20 +577,54 @@ theorem onSetupDone_response (cfg : GnbCfg) (s : GnbState) (tag ans) :
     simp [h2]
     exact nMsgs_resp _ _
 
+/-- The number of answers (successful or unsuccessful outcomes) among the outputs. -/
+def nAnswers (l : List GOut) : Nat :=
+  l.countP fun
+    | .inl m => m.kind != .initiating
+    | .inr _ => false
+
+theorem startUpFailureProcs_answers (cfg : GnbCfg) (s : GnbState) (es o) :
+    nAnswers (startUpFailureProcs cfg s es o).2 = 0 := by
+  have hn : ∀ s f, nAnswers (onNotify cfg s f []).2 = 0 := by
+    intro s f
+    unfold onNotify
+    dsimp only
+    split <;> simp [nAnswers, Notify.toMsg] <;> decide
+  have hm : ∀ s i, nAnswers (onModInd cfg s i).2 = 0 := by
+    intro s i
+    unfold onModInd
+    dsimp only
+    split <;> simp [nAnswers, ModInd.toMsg] <;> decide
+  unfold startUpFailureProcs
+  dsimp only
+  simp only [nAnswers, List.countP_append] at hn hm ⊢
+  split <;> split <;> simp [hn, hm]
+
 theorem onModifyDone_response (cfg : GnbCfg) (s : GnbState) (tag ans) :
-    nMsgs (onModifyDone cfg s tag ans).2 = if s.mods.any (·.tag == tag) then 1 else 0 := by
+    nAnswers (onModifyDone cfg s tag ans).2 = if s.mods.any (·.tag == tag) then 1 else 0 := by
   unfold onModifyDone
   split
   · rename_i h
     have := List.find?_eq_none.1 h
     have h2 : s.mods.any (·.tag == tag) = false := by simpa using this
-    simp [h2, nMsgs]
+    simp [h2, nAnswers]
   · rename_i q hq
     have h2 : s.mods.any (·.tag == tag) = true := by
       simp only [List.any_eq_true]
       exact ⟨q, List.mem_of_find?_eq_some hq, by simpa using List.find?_some hq⟩
+    have h0 := startUpFailureProcs_answers cfg
+      (finishModify cfg { s with mods := s.mods.filter (·.tag != tag) } q.entries ans).1 q.entries
+      (finishModify cfg { s with mods := s.mods.filter (·.tag != tag) } q.entries ans).2.2
+    have h1 : nAnswers [Sum.inl
+        (finishModify cfg { s with mods := s.mods.filter (·.tag != tag) } q.entries ans).2.1] = 1 := by
+      simp [nAnswers, finishModify, modResMsg, Resp.toMsg] <;> decide
+    have h3 : ∀ l : List GnbOut, nAnswers (l.map Sum.inr) = 0 := fun l => by
+      simp [nAnswers, List.countP_eq_zero]
+    have h4 : ∀ a b : List GOut, nAnswers (a ++ b) = nAnswers a + nAnswers b :=
+      fun _ _ => List.countP_append
+    dsimp only
+    rw [h4, h4, h3, h0, h1]
     simp [h2]
-    exact nMsgs_resp _ _
 
 /-- A handover answers every request in progress (one response each), leaves
 none in progress and triggers the handover. -/
