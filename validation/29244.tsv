@@ -4153,3 +4153,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.121-001	FiveGLean.TS29244.Ie.pdr
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.122-001	FiveGLean.TS29244.Ie.pdrActiveAt	ee83500bbbdcb4a6	6753b1774268a7c6	c4c671cea29d9fcb	deactivation.all (fun t => decide (now < t))
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.123-001	FiveGLean.TS29244.Ie.marId	1cab8f8d649f3c23	9ec3d70eae808c31	7c29e05cf0dba9ab	uintIe 170 2
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.123-003	FiveGLean.TS29244.Ie.marId	0e75c1f59c6347ff	9ec3d70eae808c31	7c29e05cf0dba9ab	uintIe 170 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.124-001	FiveGLean.TS29244.Ie.steeringFunctionality	ccd284b8e64bfdf2	522e3d047162d2ee	be416f342f2b1033	type := 171, layout := [flags 0x0F]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.125-001	FiveGLean.TS29244.Ie.steeringMode	f0742d0918eebe98	f71b54ffa38377ec	5e3f601c022de407	type := 172, layout := [flags 0x0F]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.126-001	FiveGLean.TS29244.Ie.weight	36cc58b2a12b1956	dd059d924ecbaaf9	8095fea22feecb8f	uintIe 173 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.126-003	FiveGLean.TS29244.Ie.weightValue	c1c684176a2212ea	6514be3ef86b0760	d15f5841a35b5e8f	if v ≤ 100 then v else 0
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.127-001	FiveGLean.TS29244.Ie.priority	d94f04c2aed01fde	1c493e2f842d795d	c8107a01e3535da3	type := 174, layout := [flags 0x0F]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.128-001	FiveGLean.TS29244.Ie.ueIpAddressPoolIdentity	8584ce7700641533	b4dc40b980d495e9	9fff0d22c077f197	type := 177, layout := [sized 2]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.129-001	FiveGLean.TS29244.Ie.alternativeSmfIpAddress	e11ca29fec3addc7	e98c9b8bd1afce90	a33cdd315f2c6d9b	(octets 4).ifBit 0 2, (octets 16).ifBit 0 1],
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.129-002	FiveGLean.TS29244.Ie.alternativeSmfIpAddress	633c84d10deec8a5	e98c9b8bd1afce90	a33cdd315f2c6d9b	type := 178, layout := [flags 0x07, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.129-003	FiveGLean.TS29244.Ie.alternativeSmfIpAddress_ipv6	1985ce0c275e0c83	85cec8195e708524	1aefdc4353234f0f	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.129-004	FiveGLean.TS29244.Ie.alternativeSmfIpAddress_ipv4	58917400e13bb09c	f4ce616cab2af440	8867b3a7c9475607	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.129-005	FiveGLean.TS29244.Ie.preferredSmfAddress	037e873b405d1b05	21aa5e5c224d9cd9	01c312c341d2154b	returns the address when PPE is set but reselects nothing: no UPF choice among PFCP entities prefers that address
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.135-001	FiveGLean.TS29244.Ie.cpPfcpEntityIpAddress	3478e7c92fba0bb3	e9b5995c7e4696d6	d4ea6138f1fca133	valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.135-002	FiveGLean.TS29244.Ie.cpPfcpEntityIpAddress	a2e3acb2cebe2659	e9b5995c7e4696d6	d4ea6138f1fca133	type := 185, layout := [flags 0x03, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.135-003	FiveGLean.TS29244.Ie.cpPfcpEntityIpAddress_ipv6	577f876c966a4d14	13eaf8f29bdd408d	773bb479ec2cf793	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.135-004	FiveGLean.TS29244.Ie.cpPfcpEntityIpAddress_ipv4	fe29153aa448c1c9	47aa0c30025d96a3	1c29c1b43f8af8c3	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.130-001	FiveGLean.TS29244.Ie.packetReplicationCarryOn	60fd57bd298692cf	07d7ede94c38f989	d952ad37b42b6b2f	bitmap 179 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.130-002	FiveGLean.TS29244.Ie.replicatePacket	b4fe8dee9be86214	2476f954b9c86a72	b35de7fd309c0637	!(ReplicationFlags.priueai.isSet vs && o.fromUe)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.130-004	FiveGLean.TS29244.Ie.replicatePacket	b63dde98c3ae9b99	2476f954b9c86a72	b35de7fd309c0637	!(ReplicationFlags.prin19i.isSet vs && o.fromN19)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.130-006	FiveGLean.TS29244.Ie.replicatePacket	c445deb01de40d60	2476f954b9c86a72	b35de7fd309c0637	!(ReplicationFlags.prin6i.isSet vs && o.fromN6)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.131-002	FiveGLean.TS29244.Ie.smfSetId	13ae8e2a2925d983	ce67bba2d8818a06	d5820df210bce0ab	type := 180, layout := [flags 0, tailOctets]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.131-003	FiveGLean.TS29244.Ie.smfSetFqdn	7dbd44125af8691f	f579e340118b7436	4a1f823f975f7933	labels.flatMap (encodeLv 1)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.132-001	FiveGLean.TS29244.Ie.quotaValidityTime	92bd49ec96e34aeb	c10420e5b47ec770	b2709280693b410f	uintIe 181 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.132-002	FiveGLean.TS29244.Ie.quotaValidityTime	37a3614c23255da5	c10420e5b47ec770	b2709280693b410f	uintIe 181 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.133-001	FiveGLean.TS29244.Ie.numberOfReports	44ca55e2ea16d4eb	d4a77612dca194ef	7c65e872e554f793	uintIe 182 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.137-001	FiveGLean.TS29244.Ie.ipMulticastAddress	514f4e2f827338f9	c6d58bea2f85f1a5	f3b090859337446f	type := 191,
