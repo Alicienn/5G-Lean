@@ -378,10 +378,18 @@ inductive SlPucchAck where
   deriving Repr, DecidableEq
 
 structure SlPucchCtx where
-  /-- `timeAlignmentTimer` of the relevant TAG is stopped or expired. -/
-  taStopped : Bool := false
-  /-- The grant for the initial transmission was ignored (not in SL DRX Active time). -/
-  ignoredNotActive : Bool := false
+  /-- The Serving Cell on which the HARQ feedback is transmitted is configured with two TAGs. -/
+  twoTags : Bool := false
+  /-- The `timeAlignmentTimer` of the TAG containing that Serving Cell is stopped or expired. -/
+  cellTagStopped : Bool := false
+  /-- The `timeAlignmentTimer` of the TAG associated with the TCI state(s) used for transmitting
+  the HARQ feedback is stopped or expired. -/
+  tciTagStopped : Bool := false
+  /-- All PSCCH / PSSCH durations for the initial transmission of the MAC PDU are not in the SL
+  DRX Active time of the destination that has data to be sent. -/
+  initialTxNotActive : Bool := false
+  /-- The sidelink grant is ignored according to clause 5.22.1.3.1. -/
+  grantIgnored : Bool := false
   /-- A MAC PDU has been obtained for the sidelink grant of the PUCCH occasion. -/
   pduObtained : Bool := true
   /-- The most recent transmission of the MAC PDU was not prioritized. -/
@@ -402,8 +410,8 @@ structure SlPucchCtx where
   "REQ-38321-5.22.1.3.2-010" "REQ-38321-5.22.1.3.2-011" "REQ-38321-5.22.1.3.2-012"
   "REQ-38321-5.22.1.3.2-013"]
 def slPucchAck (c : SlPucchCtx) : SlPucchAck :=
-  if c.taStopped then .none
-  else if c.ignoredNotActive then .positive
+  if (!c.twoTags && c.cellTagStopped) || (c.twoTags && c.tciTagStopped) then .none
+  else if c.initialTxNotActive && c.grantIgnored then .positive
   else if c.pduObtained then
     if c.lastNotPrioritized then .negative
     else if c.feedbackDisabled && !c.nextRetxRequired then .positive
@@ -477,14 +485,17 @@ structure SlPrsTxInfo where
 
 /-- For a sidelink grant of the Dedicated SL-PRS resource pool: Destination ID is the
 Destination Layer-2 ID, the Source ID is the 12 LSB or the full Source Layer-2 ID according to
-`sl-SRC-ID-LenDedicatedSL-PRS-RP`, the cast type and the priority come from the upper layers. -/
+`sl-SRC-ID-LenDedicatedSL-PRS-RP`, the cast type and the priority come from the upper layers.
+The information is set only for a grant used for initial transmission (`initialTx`). -/
 @[req "REQ-38321-5.22.1.3.4-003" "REQ-38321-5.22.1.3.4-004" "REQ-38321-5.22.1.3.4-005"
   "REQ-38321-5.22.1.3.4-006" "REQ-38321-5.22.1.3.4-007" "REQ-38321-5.22.1.3.4-008"]
-def slPrsTxInfo (len : SlPrsSrcIdLen) (srcL2 dstL2 : Nat) (cast : SlCast) (prio rid : Nat) :
-    SlPrsTxInfo :=
-  { dstId := dstL2,
-    srcId := match len with | .bits12 => slL2Lsb12 srcL2 | .bits24 => srcL2,
-    cast, priority := prio, resourceId := rid }
+def slPrsTxInfo (initialTx : Bool) (len : SlPrsSrcIdLen) (srcL2 dstL2 : Nat) (cast : SlCast)
+    (prio rid : Nat) : Option SlPrsTxInfo :=
+  if initialTx then
+    some { dstId := dstL2,
+           srcId := match len with | .bits12 => slL2Lsb12 srcL2 | .bits24 => srcL2,
+           cast, priority := prio, resourceId := rid }
+  else none
 
 /-- Conditions of 5.22.1.3.5 under which the SL-PRS transmission is prioritized over uplink
 transmission(s): the MAC entity cannot perform it simultaneously with all uplink
