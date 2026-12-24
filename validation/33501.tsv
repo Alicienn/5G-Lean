@@ -2029,3 +2029,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.1-007	FiveGLean.TS33501.unr
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-001	FiveGLean.TS33501.localNrf_same_plmn	ff745b4d8571ad81	8c5d447d72383ad2	fdabb4af6b21cf4b	selects the NRF, nothing sends the request
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.2-001	FiveGLean.TS33501.localNrf_same_plmn	8c53a0e2584bd7f0	8c5d447d72383ad2	fdabb4af6b21cf4b	selects the NRF, no roaming request with the PLMN IDs
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.3-001	FiveGLean.TS33501.routeTokenRequest	bfb3919307fddda6	fac34b021ff3c1ca	556550eb4c5cbc17	the NRF is given, its choice by the consumer is not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.3-002	FiveGLean.TS33501.routeTokenRequest	717a40f60b033b41	fac34b021ff3c1ca	556550eb4c5cbc17	verifiedIdentity cert (some profile) q
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.3-003	FiveGLean.TS33501.routeTokenRequest	155abe455009a2a8	fac34b021ff3c1ca	556550eb4c5cbc17	else others.find?
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-002	FiveGLean.TS33501.interPlmnToken	ba43d86958f1e045	d3f712dfd4bfb950	7faebb8de2e6f58f	verifiedIdentity cert (consumerNrf.profile q.consumerId) q
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-003	FiveGLean.TS33501.interPlmnToken	21c7b49f00221f53	d3f712dfd4bfb950	7faebb8de2e6f58f	q.producerPlmn.bind (localNrf nrfs)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-004	FiveGLean.TS33501.interPlmnToken	946f5b694ebe184a	d3f712dfd4bfb950	7faebb8de2e6f58f	nrfAuthorize home.producers home.policy) c q
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-014	FiveGLean.TS33501.interPlmnToken	e48cba5c61b1ca47	d3f712dfd4bfb950	7faebb8de2e6f58f	.error "unauthorized_client"
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1A-005	FiveGLean.TS33501.interPlmn_unverified	f47167a19ed246cd	609b76327c1880fb	f5e91eab713bd533	says nothing about where the consumer sends the request
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1A-006	FiveGLean.TS33501.interPlmn_unverified	40d39b2a7e158128	609b76327c1880fb	f5e91eab713bd533	= .error "invalid_client"
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-019	FiveGLean.TS33501.interPlmn_unverified	4cf1242dc8442f81	609b76327c1880fb	f5e91eab713bd533	= .error "invalid_client"
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1A-001	FiveGLean.TS33501.interPlmn_issued_by_home	76c9393994e81139	740ad80472cae131	a9728578159922b7	(verifiedIdentity cert (v.profile q.consumerId) q).isSome
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1A-002	FiveGLean.TS33501.interPlmn_issued_by_home	c6e244c47d8b59a7	740ad80472cae131	a9728578159922b7	s.claims.issuer = home.id
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.1-001	FiveGLean.TS33501.interPlmn_issued_by_home	b3e4062c54e4cb5a	740ad80472cae131	a9728578159922b7	(verifiedIdentity cert (v.profile q.consumerId) q).isSome
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.1-002	FiveGLean.TS33501.interPlmn_issued_by_home	7d659160755a9ae1	740ad80472cae131	a9728578159922b7	s.claims.issuer = home.id
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-013	FiveGLean.TS33501.interPlmn_refusal_relayed	d0acbadb333d778f	352cb1cae49f1318	bf637d35e5c07623	.error "unauthorized_client"
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.2-027	FiveGLean.TS33501.interPlmn_refusal_relayed	3abfd6fcc4d2e9b4	352cb1cae49f1318	bf637d35e5c07623	only the refusal, not the token response
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-005	FiveGLean.TS33501.home_grant	226b608b239f8980	0a8931d86b08e175	1c2a59394f1d6aaf	.token (protectToken home.protector t)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-006	FiveGLean.TS33501.home_grant	18efa90efaae1e1d	0a8931d86b08e175	1c2a59394f1d6aaf	protectToken home.protector t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-007	FiveGLean.TS33501.home_grant	be5061e7b6aed116	0a8931d86b08e175	1c2a59394f1d6aaf	none => .error "unauthorized_client"
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-012	FiveGLean.TS33501.home_grant	9cbfe337a995066d	0a8931d86b08e175	1c2a59394f1d6aaf	.token (protectToken home.protector t)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-008	FiveGLean.TS33501.roaming_claims	e6adbf7d009c5a05	43a1c348c4bd7e44	4f601a0d31fb729b	t.expiry = now + l
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-009	FiveGLean.TS33501.roaming_claims	6749c9acd7068ee1	43a1c348c4bd7e44	4f601a0d31fb729b	t.slices = q.slices
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-010	FiveGLean.TS33501.roaming_claims	3818f1354a82f51a	43a1c348c4bd7e44	4f601a0d31fb729b	t.nfSetId = q.nfSetId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-011	FiveGLean.TS33501.roaming_claims	abdabfd8a49e3854	43a1c348c4bd7e44	4f601a0d31fb729b	t.consumerPlmn = q.consumerPlmn
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.2-017	FiveGLean.TS33501.roamingInstanceRequest	355c2797255b4bbf	4bca780c4f984d75	45f4b0ff632de31b	builds a request, nothing sends it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.2-018	FiveGLean.TS33501.roamingInstanceRequest	accea7ecbd18f075	4bca780c4f984d75	45f4b0ff632de31b	service name and consumer ID are not put in the request

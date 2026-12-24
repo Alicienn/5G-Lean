@@ -740,9 +740,15 @@ def requestRoamingToken (nrfs : List Nrf) (now lifetime : Nat) (cert : NfCertifi
   (localNrf nrfs servingPlmn).map fun v => interPlmnToken v nrfs now lifetime cert
     (roamingTokenRequest me producerType services additional servingPlmn homePlmn o)
 
+/-- Between PLMNs the consumer sends its requests to an NRF of its own PLMN where
+it is registered as client. -/
+@[req "REQ-33501-13.4.1.1A-005"]
+def registeredNrfIn (nrfs : List Nrf) (consumerPlmn consumerId : String) : Option Nrf :=
+  nrfs.find? fun n => n.plmn == consumerPlmn && (n.profile consumerId).isSome
+
 /-- A request that fails verification at the consumer's NRF is not processed
 further. -/
-@[req "REQ-33501-13.4.1.1A-005" "REQ-33501-13.4.1.1A-006" "REQ-33501-13.4.1.2.2-019"]
+@[req "REQ-33501-13.4.1.1A-006" "REQ-33501-13.4.1.2.2-019"]
 theorem interPlmn_unverified (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertificate)
     (q : TokenRequest) (h : verifiedIdentity cert (v.profile q.consumerId) q = none) :
     interPlmnToken v nrfs now l cert q = .error "invalid_client" := by
@@ -779,7 +785,7 @@ theorem interPlmn_issued_by_home (v : Nrf) (nrfs : List Nrf) (now l : Nat)
 
 /-- A refusal of the home NRF reaches the consumer, through the visited NRF, as
 an OAuth 2.0 error. -/
-@[req "REQ-33501-13.4.1.2.2-013" "REQ-33501-13.4.1.2.2-027"]
+@[req "REQ-33501-13.4.1.2.2-013"]
 theorem interPlmn_refusal_relayed (v : Nrf) (nrfs : List Nrf) (now l : Nat)
     (cert : NfCertificate) (q : TokenRequest) (home : Nrf) (p : String)
     (hv : matchesCertificate cert q = true) (hp : q.producerPlmn = some p)
@@ -801,6 +807,17 @@ theorem home_grant (v : Nrf) (nrfs : List Nrf) (now l : Nat) (cert : NfCertifica
       | none => .error "unauthorized_client" := by
   simp [interPlmnToken, verifiedIdentity, hv, hp, hl]
 
+/-- The token the home NRF grants reaches the consumer through the visited NRF
+in the response. -/
+@[req "REQ-33501-13.4.1.2.2-027"]
+theorem interPlmn_token_forwarded (v : Nrf) (nrfs : List Nrf) (now l : Nat)
+    (cert : NfCertificate) (q : TokenRequest) (home : Nrf) (p : String) (t : AccessToken)
+    (hv : matchesCertificate cert q = true) (hp : q.producerPlmn = some p)
+    (hl : localNrf nrfs p = some home)
+    (hg : nrfGrant home.id now l (nrfAuthorize home.producers home.policy) cert q = some t) :
+    interPlmnToken v nrfs now l cert q = .token (protectToken home.protector t) := by
+  rw [home_grant v nrfs now l cert q home p hv hp hl, hg]
+
 @[req "REQ-33501-13.4.1.2.2-008" "REQ-33501-13.4.1.2.2-009" "REQ-33501-13.4.1.2.2-010"
   "REQ-33501-13.4.1.2.2-011"]
 theorem roaming_claims (n : String) (now l : Nat) (a : TokenRequest → Bool) (c : NfCertificate)
@@ -814,11 +831,26 @@ theorem roaming_claims (n : String) (now l : Nat) (a : TokenRequest → Bool) (c
 
 /-- A request for a specific producer in another PLMN names it, its PLMN and the
 requester's PLMN. -/
-@[req "REQ-33501-13.4.1.2.2-017" "REQ-33501-13.4.1.2.2-018"]
 def roamingInstanceRequest (q : TokenRequest) (producer targetPlmn requesterPlmn : String) :
     TokenRequest :=
   { q with producerIds := [producer], producerPlmn := some targetPlmn,
            consumerPlmn := some requesterPlmn }
+
+/-- The consumer's request for a specific producer: the producer's instance ID
+and PLMN ID, the service name, its own instance ID and PLMN ID. -/
+@[req "REQ-33501-13.4.1.2.2-018"]
+def consumerRoamingInstanceRequest (me : NfProfile) (producerType service producer
+    targetPlmn requesterPlmn : String) : TokenRequest :=
+  roamingInstanceRequest (tokenRequestForInstances me [producer] producerType [service])
+    producer targetPlmn requesterPlmn
+
+/-- The consumer asks the NRF of its serving PLMN for that token. -/
+@[req "REQ-33501-13.4.1.2.2-017"]
+def requestRoamingInstanceToken (nrfs : List Nrf) (now lifetime : Nat) (cert : NfCertificate)
+    (me : NfProfile) (producerType service producer targetPlmn requesterPlmn : String) :
+    Option TokenResponse :=
+  (localNrf nrfs requesterPlmn).map fun v => interPlmnToken v nrfs now lifetime cert
+    (consumerRoamingInstanceRequest me producerType service producer targetPlmn requesterPlmn)
 
 /-- For a specific producer the home NRF decides, and the token names that
 producer and both PLMNs. -/
