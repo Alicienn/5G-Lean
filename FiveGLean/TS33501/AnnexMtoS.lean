@@ -65,7 +65,6 @@ structure IabSplitKeys where
   deriving DecidableEq, Repr
 
 /-- The IAB-node DU computes both keys. -/
-@[req "REQ-33501-M.3.3.2-008"]
 def nodeSplitKeys (kgnb cuCpIp cuUpIp duIp : Octets) : IabSplitKeys :=
   ⟨kiabCuCp kgnb cuCpIp duIp, kiabCuUp kgnb cuUpIp duIp⟩
 
@@ -79,9 +78,37 @@ and provides K_IAB-CU-UP to the CU-UP over E1. -/
 def donorCuCpKeys (kgnb cuCpIp cuUpIp duIp : Octets) : Octets × E1KiabTransfer :=
   (kiabCuCp kgnb cuCpIp duIp, ⟨kiabCuUp kgnb cuUpIp duIp⟩)
 
-/-- F1 between the node DU and the CU-CP, and between the node DU and the CU-UP,
-is each set up with the key both ends hold. -/
+/-- The IAB-node DU and the CU-CP generate the two keys of annex A.23. -/
+@[req "REQ-33501-M.3.3.2-008"]
+theorem split_cu_keys_generated (kgnb cuCpIp cuUpIp duIp : Octets) :
+    nodeSplitKeys kgnb cuCpIp cuUpIp duIp =
+        ⟨kiabCuCp kgnb cuCpIp duIp, kiabCuUp kgnb cuUpIp duIp⟩ ∧
+      donorCuCpKeys kgnb cuCpIp cuUpIp duIp =
+        (kiabCuCp kgnb cuCpIp duIp, ⟨kiabCuUp kgnb cuUpIp duIp⟩) := ⟨rfl, rfl⟩
+
+/-- The two ends of the donor CU towards which the node DU sets up F1. -/
+inductive IabCuPlane where
+  | cuCp
+  | cuUp
+  deriving DecidableEq, Repr
+
+/-- IKE_AUTH of the node DU with a separated donor CU: the pre-shared key is the one of
+the plane it connects to. -/
+def iabSplitIkeAuth (keys : IabSplitKeys) (peer : IabCuPlane) (duIp : Octets) : IabIkeAuth :=
+  ⟨.ipAddress duIp, match peer with
+    | .cuCp => keys.cuCp
+    | .cuUp => keys.cuUp⟩
+
+/-- F1 with the CU-CP is set up with K_IAB-CU-CP on both sides, and F1 with the CU-UP
+with the K_IAB-CU-UP that the CU-CP provided over E1. -/
 @[req "REQ-33501-M.3.3.2-009" "REQ-33501-M.3.3.2-010"]
+theorem split_cu_f1_psks (kgnb cuCpIp cuUpIp duIp : Octets) :
+    (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuCp duIp).psk =
+        (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).1 ∧
+      (iabSplitIkeAuth (nodeSplitKeys kgnb cuCpIp cuUpIp duIp) .cuUp duIp).psk =
+        (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2.kiabCuUp := ⟨rfl, rfl⟩
+
+/-- Both ends hold the same keys. -/
 theorem split_cu_keys_agree (kgnb cuCpIp cuUpIp duIp : Octets) :
     (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).1 = (nodeSplitKeys kgnb cuCpIp cuUpIp duIp).cuCp ∧
       (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2.kiabCuUp =
@@ -103,21 +130,41 @@ theorem migrated_psk_kept (psks : List (Octets × Octets)) (a b k : Octets)
 
 /-! ## Redundant user plane transmission with dual connectivity (annex N) -/
 
-/-- The UP security policies the SMF gives the MN for the two redundant PDU
-sessions: the same setting for both. -/
-def redundantPolicies (p : UpPolicy) : UpPolicy × UpPolicy := (p, p)
+/-- What the SMF gives the MN at establishment, one entry per redundant PDU session
+(session identity and UP security policy): every session gets the policy of the first
+one, whatever policy its own subscription data holds. -/
+def smfRedundantPolicies : List (Nat × UpPolicy) → List (Nat × UpPolicy)
+  | [] => []
+  | (s, p) :: rest => (s, p) :: rest.map fun x => (x.1, p)
 
+/-- The MN receives a policy for each redundant session, and all of them have the same
+setting for ciphering and for integrity protection. -/
 @[req "REQ-33501-N.2.2.2-001" "REQ-33501-N.2.2.2-002" "REQ-33501-N.2.2.2-003"]
-theorem redundant_sessions_same_policy (p : UpPolicy) :
-    (redundantPolicies p).1.confidentiality = (redundantPolicies p).2.confidentiality ∧
-      (redundantPolicies p).1.integrity = (redundantPolicies p).2.integrity := ⟨rfl, rfl⟩
+theorem redundant_sessions_same_policy (l : List (Nat × UpPolicy)) :
+    (smfRedundantPolicies l).map Prod.fst = l.map Prod.fst ∧
+      ∀ x ∈ smfRedundantPolicies l, ∀ y ∈ smfRedundantPolicies l, x.2 = y.2 := by
+  cases l with
+  | nil => simp [smfRedundantPolicies]
+  | cons h t =>
+    obtain ⟨s, p⟩ := h
+    have all : ∀ x ∈ smfRedundantPolicies ((s, p) :: t), x.2 = p := by
+      intro x hx
+      simp only [smfRedundantPolicies, List.mem_cons, List.mem_map] at hx
+      rcases hx with rfl | ⟨y, _, rfl⟩ <;> rfl
+    exact ⟨by simp [smfRedundantPolicies, Function.comp_def], fun x hx y hy =>
+      (all x hx).trans (all y hy).symm⟩
 
 /-- What the MN knows about an available SN. -/
-@[req "REQ-33501-N.2.2.2-004"]
 structure SnInfo where
   name : String
   supportsUpIntegrity : Bool
   deriving DecidableEq, Repr
+
+/-- The MN looks up in what it is preconfigured with, or has access to, whether an
+available SN supports UP integrity protection. -/
+@[req "REQ-33501-N.2.2.2-004"]
+def mnSnIntegritySupport (known : List SnInfo) (sn : String) : Option Bool :=
+  (known.find? fun s => s.name == sn).map (·.supportsUpIntegrity)
 
 /-- The MN takes the received policy into account when it selects the SN. -/
 @[req "REQ-33501-N.2.2.2-005"]
@@ -192,10 +239,32 @@ theorem redundant_same_activation (allowed : Bool) (p : UpPolicy) (cm cs : UpCap
     cases x
     simp_all
 
-/-- The path added for redundancy on N3 or N9 is protected by the mechanisms of
-the single path (clauses 9.3 and 9.9). -/
-@[req "REQ-33501-N.2.2-001" "REQ-33501-N.2.2-002" "REQ-33501-N.2.2-003"]
-def redundantPathProtection (singlePath : Interface) : List Mechanism := mandatory singlePath
+/-- The protection of the two tunnels of a redundant transmission on one interface, the
+single path first and the added path second: each is protected as that interface is. -/
+def redundantTunnels (i : Interface) (otherwiseProtected : Bool) : List (List Mechanism) :=
+  [useMechanism i otherwiseProtected, useMechanism i otherwiseProtected]
+
+/-- Redundant traffic on N3 reuses the mechanism of clause 9.3: without other means of
+security both tunnels use IPsec, with integrity, confidentiality and replay protection. -/
+@[req "REQ-33501-N.2.2-001"]
+theorem redundant_n3_uses_clause_9_3 :
+    ∀ p ∈ redundantTunnels .n3 false,
+      p = [.ipsecEspIkev2] ∧ Mechanism.ipsecEspIkev2.gives = .full := by
+  simp [redundantTunnels, useMechanism, mandatory, Mechanism.gives]
+
+/-- The added path has the same security as the single path, on any interface. -/
+@[req "REQ-33501-N.2.2-002"]
+theorem added_path_same_security (i : Interface) (otherwiseProtected : Bool) :
+    ∃ single added, redundantTunnels i otherwiseProtected = [single, added] ∧ added = single :=
+  ⟨_, _, rfl, rfl⟩
+
+/-- Two N9 tunnels for one NG-RAN use the mechanism of clause 9.9, the one of the
+internal interfaces of the 5G core. -/
+@[req "REQ-33501-N.2.2-003"]
+theorem redundant_n9_uses_clause_9_9 :
+    ∀ p ∈ redundantTunnels .internal5gc false,
+      p = [.ipsecEspIkev2] ∧ Mechanism.ipsecEspIkev2.gives = .full := by
+  simp [redundantTunnels, useMechanism, mandatory, Mechanism.gives]
 
 /-! ## N5GC devices behind a 5G-CRG (annex O) -/
 
@@ -244,24 +313,47 @@ def mayTryNswoWlan (configured5gNswo advertisesHome advertisedHasAgreement : Boo
 
 /-! ### Authentication (clause S.3.2) -/
 
-/-- The SUPI as configured on the USIM, of type IMSI or NAI. -/
+/-- The SUPI as configured on the USIM, of type IMSI or NAI, with the network of the
+subscription: the MCC and MNC of the IMSI, and the NID of an SNPN. -/
 inductive NswoSupi where
-  | imsi (p : FiveGLean.TS23003.PlmnId)
-  | nsi (n : FiveGLean.TS23003.Nai.SupiNai)
+  | imsi (p : FiveGLean.TS23003.PlmnId) (nid : Option FiveGLean.TS23003.Nid)
+  | nsi (n : FiveGLean.TS23003.Nai.SupiNai) (home : FiveGLean.TS23003.Nai.NetId)
 
-/-- The identity of the UE: the SUCI in NAI format whatever the SUPI type; for an
-IMSI the username holds the protected MSIN and the realm the MCC and MNC. -/
+/-- The network named in the realm of the NSWO identity. -/
+def NswoSupi.net : NswoSupi → FiveGLean.TS23003.Nai.NetId
+  | .imsi p nid => ⟨FiveGLean.TS23003.Nai.Plmn3.ofPlmnId p, nid⟩
+  | .nsi _ home => home
+
+/-- The SUPI type digit of the SUCI. -/
+def NswoSupi.supiType : NswoSupi → FiveGLean.TS23003.Digit
+  | .imsi .. => 0
+  | .nsi .. => 1
+
+/-- The identity of a UE that uses NSWO: the SUCI in NAI format whatever the SUPI type,
+in the 5G NSWO realm `5gc-nswo.` of the network (TS 23.003 clause 28.7.12). -/
+@[req "REQ-33501-S.3.2-001"]
 def ueNswoIdentity (s : NswoSupi) (rid : FiveGLean.TS23003.DigitString 1 4)
     (schid : FiveGLean.TS23003.DigitString 1 2) (output : FiveGLean.TS23003.Nai.SchemeOutput) :
     List Char :=
-  match s with
-  | .imsi p => (FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi p none ⟨0, rid, schid, output⟩).toChars
-  | .nsi n => (FiveGLean.TS23003.Nai.SuciNai.ofNsi n rid schid output).toChars
+  FiveGLean.TS23003.Nai.nswoNaiChars
+    (FiveGLean.TS23003.Nai.SuciUsername.toChars ⟨s.supiType, rid, schid, output⟩) s.net
 
-@[req "REQ-33501-S.3.2-001" "REQ-33501-S.3.2-002"]
-theorem imsi_nswo_identity (p : FiveGLean.TS23003.PlmnId) (rid schid output) :
-    ueNswoIdentity (.imsi p) rid schid output =
-      (FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi p none ⟨0, rid, schid, output⟩).toChars := rfl
+/-- For an IMSI the username holds the scheme output, the protected MSIN, and the realm
+holds the MCC and MNC of the IMSI. -/
+@[req "REQ-33501-S.3.2-002"]
+theorem imsi_nswo_identity (p : FiveGLean.TS23003.PlmnId) (nid : Option FiveGLean.TS23003.Nid)
+    (rid schid output) :
+    ueNswoIdentity (.imsi p nid) rid schid output =
+      FiveGLean.TS23003.Nai.nswoNaiChars
+        (FiveGLean.TS23003.Nai.SuciUsername.toChars ⟨0, rid, schid, output⟩)
+        ⟨FiveGLean.TS23003.Nai.Plmn3.ofPlmnId p, nid⟩ := rfl
+
+/-- The non-roaming example of TS 23.003 clause 28.7.9.2: IMSI 234150999999999, Routing
+Indicator 678, null scheme. -/
+example : String.ofList (ueNswoIdentity (.imsi ⟨⟨2, 3, 4⟩, .two 1 5⟩ none)
+    (FiveGLean.TS23003.Nai.digs 1 4 "678") (FiveGLean.TS23003.Nai.digs 1 2 "0")
+    (.null (FiveGLean.TS23003.Nai.Username.ofString "0999999999"))) =
+    "type0.rid678.schid0.userid0999999999@5gc-nswo.mnc015.mcc234.3gppnetwork.org" := by decide
 
 /-- The Nausf_UEAuthentication_Authenticate Request of the NSWOF, and the
 Nudm_UEAuthentication_Get Request of the AUSF. -/
