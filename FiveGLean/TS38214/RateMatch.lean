@@ -186,6 +186,7 @@ def rmAnyBlocked (g : RmGroups) (s : RmSched) (sfn spf slot rb sym : Nat) :
 
 /-- The resource is not available for the PDSCH because of the configured `RateMatchPattern`s:
 the union of the reserved resources of all the blocked patterns. -/
+@[req "REQ-38331-6.3.6-013"]
 def rmPatternsUnavailable (ps : List RmPattern) (g : RmGroups) (s : RmSched)
     (sfn spf slot rb sym : Nat) : Bool :=
   rmAnyBlocked g s sfn spf slot rb sym ps 0

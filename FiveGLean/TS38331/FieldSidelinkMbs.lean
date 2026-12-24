@@ -6,6 +6,8 @@ import FiveGLean.TS37213.Energy
 import FiveGLean.TS38214.Sidelink.Sensing
 import FiveGLean.TS38331.FieldPhy
 import FiveGLean.TS38331.SidelinkSync
+import FiveGLean.TS38214.McsSelect
+import FiveGLean.TS38214.RateMatch
 
 /-!
 # TS 38.331 clauses 6.3.5 and 6.3.6: sidelink and MBS field descriptions
@@ -218,13 +220,20 @@ def monitorsMtch (drxActive : Option (Nat → Bool)) (inSearchSpace : Nat → Bo
 theorem no_drx_every_occasion (s : Nat → Bool) (n : Nat) : monitorsMtch none s n = s n := by
   simp [monitorsMtch]
 
-/-- PDSCH resources rate matched around: LTE CRS and the patterns. -/
-@[req "REQ-38331-6.3.6-012" "REQ-38331-6.3.6-013"]
-def rateMatched (lteCrs patterns : List Nat) (re : Nat) : Bool :=
-  lteCrs.contains re || patterns.contains re
+/-- The LTE CRS pattern of `PDSCH-ConfigBroadcast` (`lte-CRS-ToMatchAround`) is
+not available for the PDSCH, whatever the `coresetPoolIndex`
+(TS 38.214 clause 5.1.4.2). -/
+@[req "REQ-38331-6.3.6-012"]
+theorem broadcast_crs_blocked (pattern pool : Nat) :
+    pattern ∈ TS38214.rmLteCrsBlocked { legacy := [pattern] } pool := by
+  simp [TS38214.rmLteCrsBlocked]
 
-/-- The MCS table of broadcast PDSCH, 64QAM unless configured. -/
+/-- The MCS table of a broadcast PDSCH: `mcs-Table` of
+`PDSCH-ConfigBroadcast`, `none` if absent, goes into the selection of
+TS 38.214 clause 5.1.3.1. -/
 @[req "REQ-38331-6.3.6-014"]
-def mcsTable (configured : Option String) : String := configured.getD "qam64"
+def broadcastMcsTable (cfg : TS38214.PdschMcsCfg) (mcsTable : Option TS38214.McsSel)
+    (ctx : TS38214.PdschCtx) : TS38214.PdschMcsTable × Nat :=
+  TS38214.pdschMcsSelect { cfg with mcsTableBroadcast := mcsTable } ctx
 
 end FiveGLean.TS38331.FieldSlMbs
