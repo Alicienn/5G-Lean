@@ -495,7 +495,6 @@ def bwpCsiLogging (c : BwpCond) (configured : Bool) : Bool := c.isActive && conf
 def bwpSrs (c : BwpCond) (configured : Bool) : Bool := c.isActive && configured
 
 /-- Suspended configured uplink grants Type 1 are (re-)initialized on an active BWP. -/
-@[req "REQ-38321-5.15.1-012"]
 def bwpCgType1Reinit (c : BwpCond) : Bool := c.isActive
 
 /-- Consistent LBT failure actions on a BWP. -/
@@ -508,16 +507,18 @@ inductive BwpLbtAction where
 /-- On an active BWP with `lbt-FailureRecoveryConfig`: stop
 `lbt-FailureDetectionTimer`, set `LBT_COUNTER` to 0 and monitor LBT failure
 indications. -/
-@[req "REQ-38321-5.15.1-013" "REQ-38321-5.15.1-014" "REQ-38321-5.15.1-015"]
 def bwpLbtActions (c : BwpCond) (lbtRecoveryConfigured : Bool) : List BwpLbtAction :=
   if c.isActive && lbtRecoveryConfigured then
     [.stopDetectionTimer, .setCounterToZero, .monitorIndications]
   else []
 
 /-- PDCCH monitoring for scheduling multiple cells for a set in `MC-DCI-SetOfCells` that
-includes the Serving Cell (`inSet`): not on a dormant BWP. -/
+includes the Serving Cell: not on a dormant BWP when the SCell is configured as a scheduled
+cell of the set (`scheduledInSet`) with the search space for multi-cell DCI of the same
+`searchSpaceId` as the cell in which the set is configured (`sameSearchSpaceId`). -/
 @[req "REQ-38321-5.15.1-028"]
-def bwpMonitorsMultiCellDci (c : BwpCond) (inSet : Bool) : Bool := !(c.isDormant && inSet)
+def bwpMonitorsMultiCellDci (c : BwpCond) (scheduledInSet sameSearchSpaceId : Bool) : Bool :=
+  !(c.isDormant && scheduledInSet && sameSearchSpaceId)
 
 /-- The conditions of a BWP in one of its three statuses. -/
 def bwpCondOf : BwpStatus → BwpCond
@@ -540,7 +541,7 @@ def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured :
     lbtTimerStopped := lbt.contains .stopDetectionTimer,
     lbtCounterReset := lbt.contains .setCounterToZero,
     lbtMonitoring := lbt.contains .monitorIndications,
-    mcDciPdcch := bwpPdcch c && bwpMonitorsMultiCellDci c true }
+    mcDciPdcch := bwpPdcch c && bwpMonitorsMultiCellDci c true true }
 
 /-- For mode-B UE-initiated CSI reporting, a UE Initiated Report Indication on PUCCH is
 not transmitted when all the configured grants Type 1 indicated in the
@@ -555,33 +556,35 @@ theorem uiReportIndication_blocked (deact : List Bool) (h : deact ≠ [])
   simp [uiReportIndicationAllowed]
   exact ⟨h, by simpa using hall⟩
 
-/-- UL BWP of the Random Access procedure of an (e)RedCap UE in RRC_IDLE or
-RRC_INACTIVE (`redCapIdle`), not for a SIB1 request: `initialUplinkBWP-RedCap` when
+/-- UL BWP of the Random Access procedure of an (e)RedCap UE (`redCap`) in RRC_IDLE or
+RRC_INACTIVE (`idleOrInactive`), not for a SIB1 request: `initialUplinkBWP-RedCap` when
 configured for the selected carrier, else `initialUplinkBWP` (5.15.1). -/
 @[req "REQ-38321-5.15.1-061" "REQ-38321-5.15.1-062"]
-def redCapIdleUlBwp (redCapIdle sib1Request : Bool) (initialUl : BwpId)
+def redCapIdleUlBwp (redCap idleOrInactive sib1Request : Bool) (initialUl : BwpId)
     (initialUlRedCap : Option BwpId) : Option BwpId :=
-  if redCapIdle && !sib1Request then some (initialUlRedCap.getD initialUl) else none
+  if redCap && idleOrInactive && !sib1Request then some (initialUlRedCap.getD initialUl) else none
 
 /-- DL BWP on which such a UE monitors the PDCCH: with `initialDownlinkBWP-RedCap`
-configured, `initialDownlinkBWP` for an SI request with resources explicitly provided by
-RRC on a SUL carrier (`siRequestExplicitSul`), else the RedCap one; without it
-`initialDownlinkBWP` (5.15.1). -/
+configured, `initialDownlinkBWP` for an SI request (`siRequest`) whose Random Access
+Resources have been explicitly provided by RRC (`explicitSiResources`) on a SUL carrier
+(`sulCarrier`), else the RedCap one; without it `initialDownlinkBWP` (5.15.1). -/
 @[req "REQ-38321-5.15.1-063" "REQ-38321-5.15.1-064" "REQ-38321-5.15.1-065"]
-def redCapIdleDlBwp (redCapIdle sib1Request : Bool) (initialDl : BwpId)
-    (initialDlRedCap : Option BwpId) (siRequestExplicitSul : Bool) : Option BwpId :=
-  if redCapIdle && !sib1Request then
+def redCapIdleDlBwp (redCap idleOrInactive sib1Request : Bool) (initialDl : BwpId)
+    (initialDlRedCap : Option BwpId) (siRequest explicitSiResources sulCarrier : Bool) :
+    Option BwpId :=
+  if redCap && idleOrInactive && !sib1Request then
     some (match initialDlRedCap with
-      | some r => if siRequestExplicitSul then initialDl else r
+      | some r => if siRequest && explicitSiResources && sulCarrier then initialDl else r
       | none => initialDl)
   else none
 
 /-- The UL and DL BWPs of the Random Access of an (e)RedCap UE in RRC_IDLE or
 RRC_INACTIVE (clause 5.15.1). -/
 def redCapIdleRaBwps (initialUl initialDl : BwpId) (initialUlRedCap initialDlRedCap : Option BwpId)
-    (sib1Request siRequestExplicitSul : Bool) : Option (BwpId × BwpId) :=
-  match redCapIdleUlBwp true sib1Request initialUl initialUlRedCap,
-      redCapIdleDlBwp true sib1Request initialDl initialDlRedCap siRequestExplicitSul with
+    (sib1Request siRequest explicitSiResources sulCarrier : Bool) : Option (BwpId × BwpId) :=
+  match redCapIdleUlBwp true true sib1Request initialUl initialUlRedCap,
+      redCapIdleDlBwp true true sib1Request initialDl initialDlRedCap siRequest
+        explicitSiResources sulCarrier with
   | some u, some d => some (u, d)
   | _, _ => none
 
