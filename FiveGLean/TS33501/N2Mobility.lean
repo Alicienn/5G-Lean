@@ -208,15 +208,6 @@ theorem target_amf_resets_counts (m : CreateUeContext) (algs : ChosenAlgs) (kept
       t.ulCount = 0 ∧ t.dlCount = 0 + 1 := by
   simp [targetAmfContext, h]
 
-/-- The target AMF increments its downlink NAS COUNT by one for the NAS Container that it
-creates, with or without a horizontal derivation. -/
-@[req "REQ-33501-6.9.2.3.3-026"]
-theorem target_amf_counts_container (m : CreateUeContext) (algs : ChosenAlgs)
-    (kept : Nat × Nat) :
-    (targetAmfContext m algs kept (needsContainer := true)).dlCount =
-      (targetAmfContext m algs kept (needsContainer := false)).dlCount + 1 :=
-  rfl
-
 /-- Without it, a change of algorithms keeps the NAS COUNTs. -/
 @[req "REQ-33501-6.9.2.3.3-015"]
 theorem target_amf_keeps_counts (m : CreateUeContext) (algs : ChosenAlgs) (kept : Nat × Nat)
@@ -244,6 +235,18 @@ def buildNasc (m : CreateUeContext) (algs : ChosenAlgs) (algsChanged : Bool)
            mac := nascMac nia (algKey m.kamf .nasInt (UInt8.ofNat algs.integrity.val) 128)
              (encode m.keyAmfHDerivationInd m.dlCount m.ngKsi algs) }
   else none
+
+/-- Once the target AMF has created a NAS Container, its downlink NAS COUNT is one more than the
+one it starts from: 0 after a horizontal derivation, else the received one. -/
+@[req "REQ-33501-6.9.2.3.3-026"]
+theorem target_amf_counts_container (m : CreateUeContext) (algs : ChosenAlgs)
+    (kept : Nat × Nat) (algsChanged : Bool) (nia : NascMacInput → BitVec 32)
+    (encode : Bool → UInt32 → Ksi → ChosenAlgs → Octets) (nasc : Nasc)
+    (h : buildNasc m algs algsChanged nia encode = some nasc) :
+    (targetAmfContext m algs kept (buildNasc m algs algsChanged nia encode).isSome).dlCount =
+      (if m.keyAmfHDerivationInd then 0 else kept.2) + 1 := by
+  rw [h]
+  cases hi : m.keyAmfHDerivationInd <;> simp [targetAmfContext, hi]
 
 /-- With a change indication the target AMF hands the received {NH, NCC} with the
 NSCI to the gNB, then moves to NCC 1; otherwise it stores and forwards the pair
