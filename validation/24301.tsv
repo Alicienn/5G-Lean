@@ -3828,3 +3828,28 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-011	FiveGLean.TS24301.NasProt.
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-012	FiveGLean.TS24301.NasProt.cipheredPart	3d12f82ea06fbd8c	da751bdfa63f54cb	e5a1feab964b5acb	message.drop 6
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-013	FiveGLean.TS24301.NasProt.discardsUnciphered	a93c7d81f352cee6	c0fb1900d016b710	271479e8be54b2c7	started && shouldBeCiphered && !isCiphered
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-014	FiveGLean.TS24301.NasProt.mmeDiscardsInitial	e8f1cd903dfa2fb8	4a71ec42bd3e3a7a	2e0b377e3715ae37	initialCiphering m != .none && applied != initialCiphering m
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-015	FiveGLean.TS24301.NasProt.mmeDiscardsInitial	425c37a5a3126f8d	4a71ec42bd3e3a7a	2e0b377e3715ae37	initialCiphering m != .none && applied != initialCiphering m
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-016	FiveGLean.TS24301.NasProt.mmeDiscardsInitial	48bef4ad366e62d6	4a71ec42bd3e3a7a	2e0b377e3715ae37	initialCiphering m != .none && applied != initialCiphering m
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.6.2.2.1.1-011	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	eaf98a53fde449d2	6d8a5b47b064d9b2	97c16057c2bef95b	| .all, _ => false
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.6.2.2.1.1-012	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	2c5589034e19ec34	6d8a5b47b064d9b2	97c16057c2bef95b	| .exceptVoice, s => s.emm || s.esmVoicePdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.6.2.2.1.1-014	FiveGLean.TS24301.Paging.signallingPaging	e84812591b3b85ed	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptPdn => s.emm || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.6.2.2.1.1-016	FiveGLean.TS24301.Paging.signallingPaging	7b41ab454e154a69	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptVoiceAndPdn => s.emm || s.esmVoicePdn || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-6.5.1.1-001	FiveGLean.TS24301.Pdn.mmeChecksRestrictions	da494e9ef5ab049b	98f40845753b8b10	8c8c93b3df8a6723	a handover of emergency bearer services still has its restrictions checked
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.1-002	FiveGLean.TS24301.Pdn.mayRequestEmergencyPdn	e9bfdc34130c70ca	eb62f169ac876f18	c848e973b4eb5d8f	!hasEmergencyPdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.1-003	FiveGLean.TS24301.Pdn.mayRequestOtherPdn	68bd368737978d02	e9d3c175d85cc8ab	2c0f259bd3189e93	!attachedForEmergency
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.1-004	FiveGLean.TS24301.Pdn.mayRequestAdditionalPdn	5739765b72680c09	6d19af9148ae2d84	7e0eaeef9c02966f	!attachedForRlos
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.1-007	FiveGLean.TS24301.Pdn.deviceTriggeredRequest	0868c4a85a4ccfe8	61002dfc6f94e825	be6fab01fc8adb97	the use of the default APN is not in the result
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.2-001	FiveGLean.TS24301.Pdn.initiation	314862b36adb245a	a2b7298662396178	deed5ec614b143b7	unnamed pair, nothing says the request is sent
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.2-002	FiveGLean.TS24301.Pdn.initiation	68fad5c84ee7431a	a2b7298662396178	deed5ec614b143b7	unnamed pair, nothing says the APN is not included
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-6.5.1.2-003	FiveGLean.TS24301.Pdn.includesApn	324374401ca27165	0660b22d8a12f451	3edbea1a85322e0f	a handover of emergency bearer services includes the APN
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-004	FiveGLean.TS24301.Pdn.includesApn	775e2bad9297feb2	0660b22d8a12f451	3edbea1a85322e0f	else specificApn || papChap
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-005	FiveGLean.TS24301.Pdn.includesApn	a5fa1a0bf5dec77b	0660b22d8a12f451	3edbea1a85322e0f	else specificApn || papChap
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-006	FiveGLean.TS24301.Pdn.pdnTypeFor	2e0464f84e9e367c	5f97e29b6e8ed843	2a141337a5d7278f	if nonIpRequested then some .nonIp
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-007	FiveGLean.TS24301.Pdn.mayIncludeHeaderCompression	5e0d8fe57c668aba	d61fd0eae2631e7d	ae57cb0d488bbeaf	(t == .ipv4 || t == .ipv6 || t == .ipv4v6) && cpCiotSupported
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-008	FiveGLean.TS24301.Pdn.handoverPdnType	438ce45aa822c8ea	2c38e8513f6c1273	1640790ad0603793	if hasIpv4Address && hasIpv6Prefix then some .ipv4v6
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-009	FiveGLean.TS24301.Pdn.handoverPdnType	daf7729c782d05c4	2c38e8513f6c1273	1640790ad0603793	else if hasIpv4Address then some .ipv4
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-010	FiveGLean.TS24301.Pdn.handoverPdnType	14be4f380e9415f5	2c38e8513f6c1273	1640790ad0603793	else if hasIpv6Prefix then some .ipv6
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-011	FiveGLean.TS24301.Pdn.handoverPdnType	b019efc79c9b6515	2c38e8513f6c1273	1640790ad0603793	if hasIpv4Address && hasIpv6Prefix then some .ipv4v6
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-6.5.1.2-012	FiveGLean.TS24301.Pdn.requestTypeBasic	14d2552e309e5afa	dfad6600ef40c667	c781d55cdc9c855b	a connection as user plane resource of an MA PDU session still to be established is mapped to handover
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-013	FiveGLean.TS24301.Pdn.requestTypeBasic	a28265f47c80c846	dfad6600ef40c667	c781d55cdc9c855b	| .newEmergency => some .emergency
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.2-014	FiveGLean.TS24301.Pdn.requestTypeBasic	dacde18cc64a0fe8	dfad6600ef40c667	c781d55cdc9c855b	| .addAccessToWlanPdn => some .handover

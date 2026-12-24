@@ -9,8 +9,10 @@ namespace FiveGLean.TS24301.Pdn
 
 #guard !mmeChecksRestrictions .emergency && mmeChecksRestrictions .initialRequest
 #guard !mayRequestEmergencyPdn true && !mayRequestOtherPdn true && !mayRequestAdditionalPdn true
-#guard deviceTriggeredRequest true true true == some .nonIp
-#guard initiation true == (false, .pending) && initiation false == (true, .pending)
+#guard deviceTriggeredRequest true true true == some { pdnType := .nonIp, defaultApn := true }
+#guard !mmeChecksRestrictions .handoverEmergency
+#guard includesApn .handoverEmergency false true true == false
+#guard !(initiation true).startsT3482 && !(initiation true).mayIncludeApn && (initiation false).startsT3482
 #guard includesApn .initialRequest false true false == true
 #guard includesApn .emergency false true false == false
 #guard includesApn .initialRequest true true false == false

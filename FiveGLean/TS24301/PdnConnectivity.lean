@@ -36,7 +36,8 @@ inductive PtiState where
 /-- Situations in which the UE sets the request type. -/
 inductive RequestScenario where
   | newPdnAttachOrStandalone
-  | maPduUserPlane
+  | maPduToBeEstablished
+  | maPduAlreadyEstablished
   | newEmergency
   | handoverFromNon3gpp
   | addAccessToWlanPdn
@@ -48,9 +49,12 @@ inductive RequestScenario where
 
 /-! ## 6.5.1.1 Initiation -/
 
+/-- The request is for emergency bearer services, new or handed over. -/
+def forEmergency (rt : RequestType) : Bool := rt == .emergency || rt == .handoverEmergency
+
 /-- For emergency bearer services the MME does not check regional or subscription restrictions. -/
 @[req "REQ-24301-6.5.1.1-001"]
-def mmeChecksRestrictions (rt : RequestType) : Bool := rt != .emergency
+def mmeChecksRestrictions (rt : RequestType) : Bool := !forEmergency rt
 
 /-- No additional PDN connection for emergency bearer services while one exists. -/
 @[req "REQ-24301-6.5.1.1-002"]
@@ -64,24 +68,42 @@ def mayRequestOtherPdn (attachedForEmergency : Bool) : Bool := !attachedForEmerg
 @[req "REQ-24301-6.5.1.1-004"]
 def mayRequestAdditionalPdn (attachedForRlos : Bool) : Bool := !attachedForRlos
 
+/-- A PDN connection that the UE requests on its own. -/
+structure TriggeredRequest where
+  pdnType : PdnType
+  defaultApn : Bool
+  deriving DecidableEq, Repr
+
 /-- Device triggering: a non-IP PDN connection with the default APN. -/
 @[req "REQ-24301-6.5.1.1-007"]
 def deviceTriggeredRequest (supportsDeviceTriggering supportsNonIp indicationReceived : Bool) :
-    Option PdnType :=
-  if supportsDeviceTriggering && supportsNonIp && indicationReceived then some .nonIp else none
+    Option TriggeredRequest :=
+  if supportsDeviceTriggering && supportsNonIp && indicationReceived then
+    some { pdnType := .nonIp, defaultApn := true }
+  else none
 
-/-! ## 6.5.1.2 PDN CONNECTIVITY REQUEST -/
+/-- What the UE does to request connectivity to a PDN. -/
+structure Initiation where
+  sendsPdnConnectivityRequest : Bool
+  startsT3482 : Bool
+  state : PtiState
+  mayIncludeApn : Bool
+  deriving DecidableEq, Repr
 
-/-- The UE sends the request, starts T3482 and enters PROCEDURE TRANSACTION PENDING, except that
-T3482 is not started when the request goes together with the ATTACH REQUEST. -/
+/-- The UE sends the request, starts T3482 and enters PROCEDURE TRANSACTION PENDING; with the
+ATTACH REQUEST it does not start T3482 and leaves the APN out. -/
 @[req "REQ-24301-6.5.1.2-001" "REQ-24301-6.5.1.2-002"]
-def initiation (withAttach : Bool) : Bool × PtiState := (!withAttach, .pending)
+def initiation (withAttach : Bool) : Initiation :=
+  { sendsPdnConnectivityRequest := true
+    startsT3482 := !withAttach
+    state := .pending
+    mayIncludeApn := !withAttach }
 
 /-- The APN is omitted in the attach case and for emergency and RLOS; the requested APN is
 included for an additional PDN; with PAP or CHAP on the default APN the UE should include it. -/
 @[req "REQ-24301-6.5.1.2-003" "REQ-24301-6.5.1.2-004" "REQ-24301-6.5.1.2-005"]
 def includesApn (rt : RequestType) (withAttach specificApn papChap : Bool) : Bool :=
-  if withAttach || rt == .emergency || rt == .rlos then false else specificApn || papChap
+  if withAttach || forEmergency rt || rt == .rlos then false else specificApn || papChap
 
 /-- The PDN type reflects the IP stack capability, or non-IP or Ethernet. -/
 @[req "REQ-24301-6.5.1.2-006"]
@@ -111,7 +133,8 @@ def handoverPdnType (hasIpv4Address hasIpv6Prefix : Bool) : Option PdnType :=
 @[req "REQ-24301-6.5.1.2-012" "REQ-24301-6.5.1.2-013" "REQ-24301-6.5.1.2-014"]
 def requestTypeBasic : RequestScenario → Option RequestType
   | .newPdnAttachOrStandalone => some .initialRequest
-  | .maPduUserPlane => some .handover
+  | .maPduToBeEstablished => some .initialRequest
+  | .maPduAlreadyEstablished => some .handover
   | .newEmergency => some .emergency
   | .handoverFromNon3gpp => some .handover
   | .addAccessToWlanPdn => some .handover
