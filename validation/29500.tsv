@@ -2174,3 +2174,17 @@ link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-025	FiveGLean.TS29500.negotiat
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-008	FiveGLean.TS29500.createResource	a30f9f03ac9e7170	5a0f959764686a59	1e1a844c65bc632f	negotiate client server
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-012	FiveGLean.TS29500.getFeatures	0c3df6b4a82760ca	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.4-005	FiveGLean.TS29500.getFeatures	1aabdf858a9a49fa	32fe3a939f39e93f	4d338cabbee018b7	if defined then query.map (negotiate · server) else none
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-013	FiveGLean.TS29500.featuresAt	10c0c57e402850f1	056e0c8321f84a8d	4cefd41ad4872d53	(r.uri ++ "/").toList.isPrefixOf uri.toList
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-015	FiveGLean.TS29500.defaultNotificationFeatures	8e63ec71a20d6209	dcaff89dea7e6a0c	cdc2cca96baf8c83	negotiate (registered.getD []) producer
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-018	FiveGLean.TS29500.indirectFeatures	b5c375bac2e11006	38358a533336b9d6	f255fd831932c083	if apiRequiresEcho then consumerInfo.map (negotiate · producer) else none
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-020	FiveGLean.TS29500.mayUse	c41a66e28208bc1e	6b59b6a08313e052	aea8fc26e967bbd7	required.all negotiated.contains
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-026	FiveGLean.TS29500.customOperationFeatures	9eaddc7fc772134e	46ef13a5d493b80d	daa64d046762ebf3	if success then some (negotiate request server) else none
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-027	FiveGLean.TS29500.customOperationFeatures	f0792fbd0efd23d1	46ef13a5d493b80d	daa64d046762ebf3	if success then some (negotiate request server) else none
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.2-028	FiveGLean.TS29500.updateNegotiated	3f919f364a21968a	311867fd2198cd12	b5550f9dcf36caab	new.getD current
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.3-002	FiveGLean.TS29500.vendorMemberName	9fc3bcb93bdc1858	1b175fe58a755697	426cf30833647fb7	"vendorSpecific-" ++ String.ofList (List.replicate (6 - d.length) '0') ++ d
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.4-004	FiveGLean.TS29500.sendableParams	4501723dce0f193d	0588edb286c65674	aee7af9150448e73	params.filter (fun p => p.feature.all f.contains)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.6.4-007	FiveGLean.TS29500.sendableParams	46434eb888c8ad21	0588edb286c65674	aee7af9150448e73	params.filter (fun p => p.feature.all f.contains)
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.6.4-006	FiveGLean.TS29500.responseMayIgnore	cbebbca722cd0958	de30c365b8efab64	de2b7068efbcef2f	only flags that a parameter may be ignored; how the consumer acts on a response that does not match all its parameters is missing
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.1-004	FiveGLean.TS29500.NfService.selfContained	d1f54aa64a54d74a	90ace1f52d978652	2ad87b0f866787f3	s.managedWith.isEmpty
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.1-001	FiveGLean.TS29500.NetworkFunction.wellFormed	8ae4e64b1f8445aa	c28365c5c15344ea	04766ca68ad2cb0f	(!nf.controlPlane || nf.usesSbi)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.1-002	FiveGLean.TS29500.NetworkFunction.wellFormed	cb9afdfe31d223c2	c28365c5c15344ea	04766ca68ad2cb0f	!s.operations.isEmpty

@@ -151,11 +151,18 @@ def sendableParams (known : Option FeatureSet) (params : List QueryParamDef) :
 
 /-- Clause 6.6.4: a successful GET response carries `supportedFeatures` when the request had
 `supported-features`; without prior knowledge the consumer may get unfiltered results. -/
-@[req "REQ-29500-6.6.4-006"]
 def responseMayIgnore (known : Option FeatureSet) (p : QueryParamDef) : Bool :=
   match p.feature, known with
   | none, _ => false
   | some _, none => true
   | some f, some s => !s.contains f
+
+/-- Clause 6.6.4: the consumer is prepared for a successful response that does not match all the
+parameters it sent: it applies itself those the producer may have ignored. Each parameter comes
+with its matching condition. -/
+@[req "REQ-29500-6.6.4-006"]
+def keepMatching {α : Type} (known : Option FeatureSet)
+    (params : List (QueryParamDef × (α → Bool))) (results : List α) : List α :=
+  results.filter fun r => params.all fun (p, holds) => !responseMayIgnore known p || holds r
 
 end FiveGLean.TS29500
