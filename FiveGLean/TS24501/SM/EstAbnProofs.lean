@@ -435,20 +435,24 @@ theorem onReject_69_zero_stops (st : Store) (ts : Nat) (r : RejInfo) (d : Direct
       simp [Entry.sameKey, hk, hdnn, hs, hek, hes, hed] at hsame
 
 /-- A re-attempt not allowed in the equivalent networks: for a cause with the general timer, the
-timer of the combination is started, or deactivated, for every network of the equivalent list. -/
+timer of the combination (the DNN alone for cause #27) is started, or deactivated, for every
+network of the equivalent list. -/
 @[req "REQ-24501-6.4.1.4.3-067"]
 theorem onReject_equivalents (st : Store) (ts : Nat) (cs : Cause5GSM) (r : RejInfo) (d : Directive)
     (hd : d.ignoreBackoff = false) (hc : kindOf cs = .general) (hp : r.eplmnc = true)
     (hq : r.equivalents ≠ []) :
     (∀ n, ∃ x ∈ st.onReject ts cs r d (some (.ticks n)), x.nets = some r.equivalents ∧
-      x.dnn = r.dnn ∧ x.snssai = r.snssai ∧ x.status = .running n) ∧
+      x.dnn = r.dnn ∧ x.snssai = (if cs.num == 27 then none else r.snssai) ∧
+      x.status = .running n) ∧
     ∃ x ∈ st.onReject ts cs r d (some .deactivated), x.nets = some r.equivalents ∧
-      x.dnn = r.dnn ∧ x.snssai = r.snssai ∧ x.status = .deactivated := by
+      x.dnn = r.dnn ∧ x.snssai = (if cs.num == 27 then none else r.snssai) ∧
+      x.status = .deactivated := by
   have hq' : r.equivalents.isEmpty = false := by cases h : r.equivalents <;> simp_all
   have hk : (entryFor cs r).kind = .general := by simp [entryFor, hc]
   have hnets : (entryFor cs r).nets = some r.equivalents := by simp [entryFor, hc, hp, hq']
   have hdnn : (entryFor cs r).dnn = r.dnn := by simp [entryFor, hc]
-  have hs : (entryFor cs r).snssai = r.snssai := by simp [entryFor, hc]
+  have hs : (entryFor cs r).snssai = if cs.num == 27 then none else r.snssai := by
+    simp [entryFor, hc]
   refine ⟨fun n => ⟨{ entryFor cs r with status := .running n }, ?_, hnets, hdnn, hs, rfl⟩,
     ⟨{ entryFor cs r with status := .deactivated }, ?_, hnets, hdnn, hs, rfl⟩⟩
   · simp [Store.onReject, hd, hk, Store.applyOver, Store.apply, Store.start]

@@ -32,11 +32,13 @@ structure Request where
   deriving DecidableEq, Repr
 
 /-- The SGW-U filter: location, capabilities and usage type; load and capacity
-rank the result. -/
+rank the result. An SGW-U dedicated to Dedicated Core Networks (non-empty
+`usageTypes`) serves only the mapped UE usage types it is dedicated to; the usage
+type does not restrict an SGW-U that is not dedicated. -/
 @[req "REQ-29244-B.2.2-002" "REQ-29244-B.2.2-003" "REQ-29244-B.2.2-004"]
 def eligibleSgw (r : Request) (u : UpNode) : Bool :=
   u.area.contains r.location && r.capabilities.all u.capabilities.contains &&
-    r.usageType.all u.usageTypes.contains
+    (u.usageTypes.isEmpty || r.usageType.any u.usageTypes.contains)
 
 /-- The rank of a candidate (lower is better): a node not optimized for NR when one is
 wanted comes last, then a lower dynamic load, then a higher relative static capacity. -/
@@ -100,15 +102,40 @@ nodes with the capabilities of the session. -/
 @[req "REQ-29244-B.2.3-006" "REQ-29244-B.2.3-007" "REQ-29244-B.2.3-009" "REQ-29244-B.2.3-013"]
 def bestPgw (r : Request) (ups : List UpNode) : Option UpNode := pickBest r (pgwCandidates r ups)
 
-/-- Same APN and UE: keep the same PGW-U (to enforce the APN AMBR). Otherwise select among
-the candidates that can support the requested static address, if any. -/
-@[req "REQ-29244-B.2.3-008" "REQ-29244-B.2.3-010" "REQ-29244-B.2.3-011" "REQ-29244-B.2.3-012"]
-def selectPgw (existing : Option UpNode) (supportsRequestedAddress : UpNode → Bool) (r : Request)
-    (ups : List UpNode) : Option UpNode :=
-  existing.orElse fun _ => pickBest r ((pgwCandidates r ups).filter supportsRequestedAddress)
+/-- A PGW-U already assigned to a UE for the PDN connection of an APN. -/
+structure Assignment where
+  ue : Nat
+  apn : Nat
+  pgwU : UpNode
+  deriving DecidableEq, Repr
 
-theorem selectPgw_keeps (u : UpNode) (f : UpNode → Bool) (r : Request) (ups : List UpNode) :
-    selectPgw (some u) f r ups = some u := rfl
+/-- The PGW-U that serves an existing PDN connection of this UE to this APN, if any. -/
+def assignedPgw (assigned : List Assignment) (ue apn : Nat) : Option UpNode :=
+  (assigned.find? fun a => a.ue == ue && a.apn == apn).map (·.pgwU)
+
+/-- A PDN connection of the same UE and APN keeps its PGW-U (to enforce the APN AMBR).
+Otherwise select among the candidates that can support the requested static address,
+if any. -/
+@[req "REQ-29244-B.2.3-008" "REQ-29244-B.2.3-010" "REQ-29244-B.2.3-012"]
+def selectPgw (assigned : List Assignment) (ue : Nat)
+    (supportsRequestedAddress : UpNode → Bool) (r : Request) (ups : List UpNode) :
+    Option UpNode :=
+  (assignedPgw assigned ue r.apn).orElse fun _ =>
+    pickBest r ((pgwCandidates r ups).filter supportsRequestedAddress)
+
+/-- With a non-null IPv4 address or an IPv6 prefix received in the PDN Address Allocation
+IE, the PGW-C selects a PGW-U that supports it (`0` stands for the null IPv4 address). -/
+@[req "REQ-29244-B.2.3-011"]
+def selectPgwForAddress (paaIpv4 paaIpv6Prefix : Option Nat)
+    (supportsIpv4 supportsIpv6Prefix : UpNode → Nat → Bool) (r : Request) (ups : List UpNode) :
+    Option UpNode :=
+  pickBest r ((pgwCandidates r ups).filter fun u =>
+    (paaIpv4.filter (· != 0)).all (supportsIpv4 u) &&
+      paaIpv6Prefix.all (supportsIpv6Prefix u))
+
+theorem selectPgw_keeps (assigned : List Assignment) (ue : Nat) (u : UpNode) (f : UpNode → Bool)
+    (r : Request) (ups : List UpNode) (h : assignedPgw assigned ue r.apn = some u) :
+    selectPgw assigned ue f r ups = some u := by simp [selectPgw, h]
 
 /-- The chosen PGW-U supports all the capabilities of the session. -/
 theorem candidates_capable (r : Request) (ups : List UpNode) :
@@ -142,7 +169,6 @@ def topologicallyClose (a b : UpNode) : Bool := a.canonicalName == b.canonicalNa
 
 /-- When a collocated or topologically closer node is preferred and the PGW-U is already
 selected, the SGW-C tries the collocated SGW-U, then a close one. -/
-@[req "REQ-29244-B.2.6.2-002"]
 def selectSgwNear (preferred : Bool) (pgw : UpNode) (r : Request) (ups : List UpNode) :
     Option UpNode :=
   let sg := ups.filter (eligibleSgw r)
@@ -150,6 +176,15 @@ def selectSgwNear (preferred : Bool) (pgw : UpNode) (r : Request) (ups : List Up
     (sg.find? (· == pgw)).orElse fun _ =>
       (pickBest r (sg.filter (topologicallyClose pgw))).orElse fun _ => pickBest r sg
   else pickBest r sg
+
+/-- In a non-roaming or local breakout scenario where the PGW-U is already selected and a
+collocated or closer node is preferred, the SGW-C tries the SGW-U collocated with it. -/
+@[req "REQ-29244-B.2.6.2-002"]
+def selectSgwForPgw (nonRoamingOrLbo preferred : Bool) (selectedPgw : Option UpNode)
+    (r : Request) (ups : List UpNode) : Option UpNode :=
+  match selectedPgw with
+  | some pgw => selectSgwNear (nonRoamingOrLbo && preferred) pgw r ups
+  | none => pickBest r (ups.filter (eligibleSgw r))
 
 /-! ## SGW and PGW selection (B.1) -/
 
@@ -171,16 +206,23 @@ def fullMesh (ran : List Nat) (ups : List UpNode) : Bool :=
 @[req "REQ-29244-B.1.1-005"]
 def reportedLoad (cpLoad : Nat) (upLoads : List Nat) : Nat := upLoads.foldl max cpLoad
 
-/-- Dedicated core networks: a CP function is declared for usage types that it and
-all its UP functions support. -/
-@[req "REQ-29244-B.1.1-007"]
-def declaredTypes (cp : List Nat) (ups : List UpNode) : List Nat :=
-  cp.filter fun t => ups.all (·.usageTypes.contains t)
+/-- Dedicated core networks: the CP function is declared as dedicated if it is, or
+if all the UP functions it controls are; it is then provisioned with the usage
+types that both it and its UP functions support (a UP function that is not
+dedicated supports every type). Otherwise no type is declared. -/
+@[req "REQ-29244-B.1.1-006" "REQ-29244-B.1.1-007"]
+def declaredTypes (cpDedicated : Bool) (cpSupported : List Nat) (ups : List UpNode) : List Nat :=
+  if cpDedicated || (!ups.isEmpty && ups.all (!·.usageTypes.isEmpty)) then
+    cpSupported.filter fun t => ups.all fun u => u.usageTypes.isEmpty || u.usageTypes.contains t
+  else []
 
-theorem declaredTypes_supported (cp : List Nat) (ups : List UpNode) (t : Nat)
-    (h : t ∈ declaredTypes cp ups) : t ∈ cp ∧ ∀ u ∈ ups, t ∈ u.usageTypes := by
-  simp [declaredTypes] at h
-  exact h
+theorem declaredTypes_supported (cpDedicated : Bool) (cp : List Nat) (ups : List UpNode) (t : Nat)
+    (h : t ∈ declaredTypes cpDedicated cp ups) :
+    t ∈ cp ∧ ∀ u ∈ ups, u.usageTypes = [] ∨ t ∈ u.usageTypes := by
+  unfold declaredTypes at h
+  split at h
+  · simpa using h
+  · simp at h
 
 /-! ## Examples of annex C: volume thresholds -/
 

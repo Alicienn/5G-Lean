@@ -1262,7 +1262,6 @@ theorem recvLci_accepts_reset (table : List (NodeId × LoadControlInfo)) (peer :
 
 /-- After a Heartbeat Response reveals that `peer` restarted, its next Load Control
 Information is stored whatever its sequence number. -/
-@[req "REQ-29244-6.2.3.3.2.1-009"]
 theorem recvLci_after_restart (s : PfcpNodeState) (peer : NodeId) (resp : HeartbeatResponse)
     (inc : LoadControlInfo) (h : (handleHeartbeatResponse s peer resp).2 = true) :
     assocLookup (recvLci (handleHeartbeatResponse s peer resp).1.lciTable peer inc) peer =

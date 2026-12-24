@@ -32,7 +32,6 @@ private def sessionPrioHeader : Header :=
 #guard sessionHeader.validUsage true false == true
 #guard sessionPrioHeader.validUsage true false == false
 #guard sessionPrioHeader.validUsage true true == true
-#guard Header.matchesIgnoringSeqForVns true nodeHeader { nodeHeader with sequence := 999 } == true
 #guard validErrorResponse .unknownSession 0 .sessionContextNotFound == true
 #guard validErrorResponse .unknownSession 1 .sessionContextNotFound == false
 #guard validErrorResponse (.protocolError false) 0 .sessionContextNotFound == false

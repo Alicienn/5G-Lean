@@ -56,7 +56,6 @@ structure Upf where
 
 /-- The MB-UPF acts on the flags: joins the tree, provides LLSSM and C-TEID,
 returns the ingress tunnel. -/
-@[req "REQ-29244-5.34.2.1A-006"]
 def establish (f : ControlFlags) (chooseIngress : Bool) (ingress : Nat) (llssm : Nat × Nat) :
     Upf :=
   { ingress := if chooseIngress then some ingress else none
@@ -69,9 +68,27 @@ theorem establish_llssm (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
     (h : f.pllssm = true) : (establish f c i l).llssm = some l := by simp [establish, h]
 
 /-- The MB-UPF joins the multicast tree when `JMBSSM` asks for it. -/
-@[req "REQ-29244-8.2.208-004"]
 theorem establish_joins (f : ControlFlags) (c : Bool) (i : Nat) (l : Nat × Nat)
     (h : f.jmbssm = true) : (establish f c i l).joinedSsm = true := h
+
+/-- What the MB-UPF allocates to an MBS session for multicast transport: the low layer source
+specific multicast address (destination multicast address and source address) and the C-TEID. -/
+structure MbsAllocation where
+  dstIp : Nat
+  srcIp : Nat
+  cteid : Nat
+  deriving DecidableEq, Repr
+
+/-- With `PLLSSM` set the MB-UPF provides the LLSSM address and the C-TEID to the MB-SMF. -/
+@[req "REQ-29244-5.34.2.1A-006"]
+def n4mbAllocation (f : ControlFlags) (alloc : MbsAllocation) : Option MbsAllocation :=
+  if f.pllssm then some alloc else none
+
+/-- With `JMBSSM` set the MB-UPF joins the multicast tree towards the SSM address that the
+AF/AS or the MBSTF provided for the MBS session. -/
+@[req "REQ-29244-8.2.208-004"]
+def joinMulticast (f : ControlFlags) (ssmFromAfOrMbstf : Nat × Nat) : Option (Nat × Nat) :=
+  if f.jmbssm then some ssmFromAfOrMbstf else none
 
 /-- The Apply Action of the MB-UPF FAR. -/
 structure Action where
@@ -112,11 +129,27 @@ def n19mbInfoNeeded (beingAssociated associated changed : Bool) : Bool :=
   beingAssociated || (associated && changed)
 
 /-- A copy of the MBS data: to the multicast group and to each unicast tunnel. -/
-@[req "REQ-29244-5.34.2.1A-008" "REQ-29244-5.34.2.1A-011" "REQ-29244-5.34.2.1A-013"
-  "REQ-29244-5.34.2.2-011"]
+@[req "REQ-29244-5.34.2.1A-008" "REQ-29244-5.34.2.1A-011" "REQ-29244-5.34.2.1A-013"]
 def deliver (a : Action) (llssm : Option (Nat × Nat)) (tunnels : List (Nat × Nat)) :
     List (Nat × Nat) :=
   (if a.fssm then llssm.toList else []) ++ (if a.mbsu then tunnels else [])
+
+/-- A packet of MBS session data sent with multicast transport. -/
+structure MulticastPacket where
+  dstIp : Nat
+  srcIp : Nat
+  teid : Nat
+  payload : List UInt8
+  deriving DecidableEq, Repr
+
+/-- For a session using multicast transport over N3mb or N19mb with `FSSM` set, the MB-UPF
+forwards the data with the LLSSM address and the C-TEID that it allocated to the session. -/
+@[req "REQ-29244-5.34.2.2-011"]
+def forwardMulticast (multicastTransport : Bool) (a : Action) (allocated : MbsAllocation)
+    (payload : List UInt8) : Option MulticastPacket :=
+  if multicastTransport && a.fssm then
+    some ⟨allocated.dstIp, allocated.srcIp, allocated.cteid, payload⟩
+  else none
 
 /-- With "FSSM" alone the data goes to the lower layer SSM address only. -/
 @[req "REQ-29244-5.34.2.1A-015"]
@@ -192,10 +225,21 @@ theorem individualChargingUrr_valid : chargingUrrValid individualChargingUrr = t
 def chargingRequest (smfSupports upfSupports : Bool) : Option Urr :=
   if smfSupports && upfSupports then some individualChargingUrr else none
 
-/-- SMF and UPF: charging for individual delivery needs no capability of the UPF. -/
+/-- A request to measure and report the volume of the multicast MBS data of an MBS session
+sent to the UE over its PDU session with individual delivery. -/
+structure IndividualChargingRequest where
+  pduSession : Nat
+  mbsSession : Nat
+  urr : Urr
+  deriving DecidableEq, Repr
+
+/-- SMF and UPF: an SMF that supports MBS charging may request the volume (`decides`);
+charging for individual delivery needs no capability of the UPF. -/
 @[req "REQ-29244-5.34.3.4-001"]
-def individualChargingRequest (smfSupports : Bool) : Option Urr :=
-  if smfSupports then some individualChargingUrr else none
+def individualChargingRequest (smfSupports decides : Bool) (pduSession mbsSession : Nat) :
+    Option IndividualChargingRequest :=
+  if smfSupports && decides then some ⟨pduSession, mbsSession, individualChargingUrr⟩
+  else none
 
 /-- Measuring and querying the volume. -/
 def measure (volumes : List (Nat × Nat)) (query : Option (List Nat)) : List (Nat × Nat) :=

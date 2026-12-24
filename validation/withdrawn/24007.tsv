@@ -65,3 +65,4 @@ withdrawn	24007-ef4aad20-ca1b59.f.c	REQ-24007-11.4.1-001	FiveGLean.TS24007.dropU
 withdrawn	24007-ef4aad20-ca1b59.f.c	REQ-24007-11.4.1-002	FiveGLean.TS24007.dropUnnecessary	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
 withdrawn	24007-ef4aad20-ca1b59.f.c	REQ-24007-11.4.2-001	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
 withdrawn	24007-ef4aad20-ca1b59.f.c	REQ-24007-11.4.2-002	FiveGLean.TS24007.IE.decodeValueVersions	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+unchecked	24007-ef4aad20-ca1b59.f.c	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences

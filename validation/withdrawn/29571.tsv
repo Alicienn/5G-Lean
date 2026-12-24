@@ -553,3 +553,7 @@ withdrawn	29571-d1c83466-e82f09	REQ-29571-5.7.3.2-001	FiveGLean.TS29571.OdbPacke
 withdrawn	29571-d1c83466-e82f09	REQ-29571-5.9.3.1-001	FiveGLean.TS29571.MbsServiceType.ofString?	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
 withdrawn	29571-d1c83466-e82f09	REQ-29571-5.9.3.2-001	FiveGLean.TS29571.MbsSessionActivityStatus.ofString?	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
 withdrawn	29571-d1c83466-e82f09	REQ-29571-5.9.3.5-001	FiveGLean.TS29571.NrRedCapUeInfo.ofString?	2026-12-24	counter-check read through a condensed viewer that hid context lines: to audit and counter-check again
+unchecked	29571-b66a68e9-669141	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences
+unchecked	29571-d1c83466-b5f75b.c	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences
+unchecked	29571-d1c83466-e82f09	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences
+unchecked	29571-ef4aad20-884f92.f.c	2026-12-24	counter-checks read through a condensed viewer that hid context lines of the sentences

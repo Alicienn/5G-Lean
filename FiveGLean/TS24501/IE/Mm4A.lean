@@ -675,6 +675,9 @@ structure Type6Ie where
 
 namespace Type6Ie
 
+/-- "The sender of this information element shall encode each type 6 IE included
+in the contents in format TLV-E." -/
+@[req "REQ-24501-9.11.3.98-001"]
 def ser (t : Type6Ie) : Bytes := t.iei :: encLVE t.value
 
 def parse : Parser Type6Ie
@@ -701,9 +704,7 @@ def WF (c : Type6IeContainer) : Prop :=
   1 ≤ c.ies.length ∧ (∀ t ∈ c.ies, t.value.length < 65536) ∧
     (c.ies.flatMap Type6Ie.ser).length < 65536
 
-/-- "The sender of this information element shall encode each type 6 IE included
-in the contents in format TLV-E." -/
-@[req "REQ-24501-9.11.3.98-001"]
+/-- Every included type 6 IE is encoded by `Type6Ie.ser`. -/
 def encode (c : Type6IeContainer) : Bytes := c.ies.flatMap Type6Ie.ser
 
 def decode (bs : Bytes) : Option Type6IeContainer :=

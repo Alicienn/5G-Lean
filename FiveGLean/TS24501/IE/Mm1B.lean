@@ -56,7 +56,9 @@ def wf (r : RoutingIndicator) : Prop :=
 /-- "If no Routing Indicator is configured in the USIM or the ME, the UE shall code bits 1 to 4
 of octet 8 of the Routing Indicator as "0000" and the remaining digits as "1111"." -/
 @[req "REQ-24501-9.11.3.4-013"]
-def notConfigured : RoutingIndicator := ⟨0, 15, 15, 15⟩
+def ofConfigured : Option RoutingIndicator → RoutingIndicator
+  | none => ⟨0, 15, 15, 15⟩
+  | some r => r
 
 /-- A routing indicator of one to four digits. -/
 def ofDigits : List (Fin 10) → Option RoutingIndicator

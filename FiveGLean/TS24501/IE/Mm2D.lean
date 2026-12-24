@@ -322,20 +322,32 @@ end PsiBitmap
 
 /-- PDU session reactivation result (9.11.3.42), type 4, 4 to 34 octets. -/
 abbrev PduSessionReactivationResult := PsiBitmap
-@[req "REQ-24501-9.11.3.42-002" "REQ-24501-9.11.3.42-003"]
 def PduSessionReactivationResult.encode (p : PsiBitmap) : Bytes := p.encode
+
+/-- Bit 1 of octet 3 (PSI(0)) and the optional octets are spare and coded as zero. -/
+@[req "REQ-24501-9.11.3.42-002" "REQ-24501-9.11.3.42-003"]
+theorem PduSessionReactivationResult.encode_spare (p : PsiBitmap) : PduSessionReactivationResult.encode p =
+    octet (p.psi.val % 256 / 2 * 2) :: octet (p.psi.val / 256) :: List.replicate p.extra 0 := rfl
 def PduSessionReactivationResult.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 /-- PDU session status (9.11.3.44), type 4, 4 to 34 octets. -/
 abbrev PduSessionStatus := PsiBitmap
-@[req "REQ-24501-9.11.3.44-002" "REQ-24501-9.11.3.44-003"]
 def PduSessionStatus.encode (p : PsiBitmap) : Bytes := p.encode
+
+/-- Bit 1 of octet 3 (PSI(0)) and the optional octets are spare and coded as zero. -/
+@[req "REQ-24501-9.11.3.44-002" "REQ-24501-9.11.3.44-003"]
+theorem PduSessionStatus.encode_spare (p : PsiBitmap) : PduSessionStatus.encode p =
+    octet (p.psi.val % 256 / 2 * 2) :: octet (p.psi.val / 256) :: List.replicate p.extra 0 := rfl
 def PduSessionStatus.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 /-- Uplink data status (9.11.3.57), type 4, 4 to 34 octets. -/
 abbrev UplinkDataStatus := PsiBitmap
-@[req "REQ-24501-9.11.3.57-002" "REQ-24501-9.11.3.57-003"]
 def UplinkDataStatus.encode (p : PsiBitmap) : Bytes := p.encode
+
+/-- Bit 1 of octet 3 (PSI(0)) and the optional octets are spare and coded as zero. -/
+@[req "REQ-24501-9.11.3.57-002" "REQ-24501-9.11.3.57-003"]
+theorem UplinkDataStatus.encode_spare (p : PsiBitmap) : UplinkDataStatus.encode p =
+    octet (p.psi.val % 256 / 2 * 2) :: octet (p.psi.val / 256) :: List.replicate p.extra 0 := rfl
 def UplinkDataStatus.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 -- PDU sessions 1 and 5: octet 3 = 0b0010_0010, octet 4 = 0.
@@ -547,6 +559,8 @@ structure UeSecurityCapability where
 
 namespace UeSecurityCapability
 
+/-- Octets 5 and 6 are emitted together or not at all. -/
+@[req "REQ-24501-9.11.3.54-001"]
 def encode (c : UeSecurityCapability) : Bytes :=
   [c.ea, c.ia] ++ (match c.eps with | none => [] | some (a, b) => [a, b]) ++ c.spare
 
@@ -570,7 +584,7 @@ def decode (b : Bytes) : Option UeSecurityCapability :=
 
 /-- Octets 7 to 10 can only be placed after octets 5 and 6 (octet 5 implies octet 6, and
 octets 7 and 9 imply 8 and 10), so the length of `spare` is 0, 2 or 4. -/
-@[req "REQ-24501-9.11.3.54-001" "REQ-24501-9.11.3.54-005" "REQ-24501-9.11.3.54-006"]
+@[req "REQ-24501-9.11.3.54-005" "REQ-24501-9.11.3.54-006"]
 def Wf (c : UeSecurityCapability) : Prop :=
   (c.spare.length = 0 ∨ c.spare.length = 2 ∨ c.spare.length = 4) ∧ (c.spare ≠ [] → c.eps.isSome)
 

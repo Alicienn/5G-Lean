@@ -215,6 +215,15 @@ structure MarAccess where
   urrIds : List Nat := []
   deriving DecidableEq, Repr
 
+/-- Update Access Forwarding Action Information: the URR ID list, when present, is the whole
+list of the URRs to be associated to this access. -/
+def updateMarAccess (a : MarAccess) (urrIds : Option (List Nat)) : MarAccess :=
+  { a with urrIds := urrIds.getD a.urrIds }
+
+@[req "REQ-29244-7.5.4.16-022"]
+theorem updateMarAccess_urrs (a : MarAccess) (ids : List Nat) :
+    (updateMarAccess a (some ids)).urrIds = ids := rfl
+
 /-- A Weight is given for load sharing only, a Priority for active-standby and priority-based
 steering only. -/
 @[req "REQ-29244-5.2.7.1-025" "REQ-29244-5.2.7.1-026"]

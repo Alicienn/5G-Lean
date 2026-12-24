@@ -270,6 +270,10 @@ private def sAck1 := onReceiveResponse sQueued ep1 rHdr
 #guard sAck1.2 == true
 #guard (onReceiveResponse sAck1.1 ep1 rHdr).2 == false
 #guard (onReceiveResponse baseCp ep1 rHdr).2 == false
+private def vnsHdr : Header := { messageType := msgTypeVersionNotSupportedResp, sequence := 999 }
+#guard (onReceiveResponse sQueued ep1 vnsHdr).2 == true
+#guard (onReceiveResponse sQueued ep1 { rHdr with sequence := 999 }).2 == false
+#guard (onReceiveResponse (onReceiveResponse sQueued ep1 vnsHdr).1 ep1 vnsHdr).2 == false
 
 -- Clause 6.5: Bundling rules
 private def bSess1 : BundledMsgEntry := { header := { messageType := 50, seid := some 1, sequence := 1 }, peerIp := "10.2.0.1", payload := [] }

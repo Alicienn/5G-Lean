@@ -8,7 +8,6 @@ Sixty-one of the seventy-three normative sentences of TS 29.244 clause 7.2 are l
 * **REQ-29244-7.2.3.2-016**: Handling of absent or erroneous Optional IEs references clause 7.6, outside this packet.
 * **REQ-29244-7.2.3.2-017**: Requirement on how specification authors define conditions for Conditional IEs is a meta-requirement on clause 7 message definitions rather than a codec invariant.
 * **REQ-29244-7.2.3.2-019**: Applying clause 7.6 error handling to protocol errors of embedded IEs depends on clause 7.6, outside this packet.
-* **REQ-29244-7.2.3.2-020**: Including only the Cause IE at message level when rejecting a request depends on concrete response message schemas and Cause IE encoding (clauses 7.3–7.5 and 8.2), outside this framing packet.
 * **REQ-29244-7.2.3.2-021**: The Node ID and Offending IE exceptions for non-accepted responses depend on concrete response message schemas, outside this framing packet.
 * **REQ-29244-7.2.3.2-022**: Optional inclusion of Load Control Information, Overload Control Information, and Failed Rule ID IEs depends on concrete session-related message schemas, outside this framing packet.
 * **REQ-29244-7.2.3.2-023**: Omitting sibling IEs inside a Grouped IE whose Cause IE signals an error depends on concrete Grouped IE schemas and Cause IE values, outside this framing packet.

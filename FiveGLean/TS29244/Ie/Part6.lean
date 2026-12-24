@@ -202,19 +202,43 @@ def BridgeRouterInfo.rii : Flag := ⟨0, 2⟩
 @[req "REQ-29244-8.2.141-001"]
 def portNumber : IeDef := uintIe 196 4
 
-/-- For TSN and TSCTS the port is an Unsigned16 in octets 7 and 8 and octets 5 and 6 are zero. -/
+/-- The Port Number value for what a Create Bridge/Router Info IE asked: with BII a
+TSN or TSCTS port, which fits an Unsigned16, with RII a DetNet port, an Unsigned32. No
+value otherwise, or when the number does not fit. -/
+def portNumberFor (info : Env) (port : Nat) : Option Env :=
+  if BridgeRouterInfo.bii.isSet info then
+    if port < 2 ^ 16 then some [some (.num port)] else none
+  else if BridgeRouterInfo.rii.isSet info then
+    if port < 2 ^ 32 then some [some (.num port)] else none
+  else none
+
+/-- With BII, octets 5 and 6 are zero and octets 7 and 8 carry the Unsigned16. -/
 @[req "REQ-29244-8.2.141-003" "REQ-29244-8.2.141-004"]
-def portNumberTsn (port : Nat) : Env := [some (.num (port % 2 ^ 16))]
+theorem portNumberFor_tsn (info v : Env) (port : Nat)
+    (h : BridgeRouterInfo.bii.isSet info = true) (hv : portNumberFor info port = some v) :
+    encodeVals portNumber.layout v = [0, 0] ++ Bytes.beEncode 2 port := by
+  simp only [portNumberFor, h, ite_true] at hv
+  split at hv
+  · next hp =>
+    cases hv
+    have h1 : port / 65536 = 0 := Nat.div_eq_of_lt hp
+    have h2 : port / 16777216 = 0 := Nat.div_eq_of_lt (by omega)
+    simp [portNumber, uintIe, uint, encodeVals, Field.encode, Bytes.beEncode, h1, h2,
+      Bytes.octet]
+  · cases hv
 
-theorem portNumberTsn_upper_zero (port : Nat) :
-    (encodeVals portNumber.layout (portNumberTsn port)).take 2 = [0, 0] := by
-  have h : port % 65536 / 65536 = 0 := Nat.div_eq_of_lt (Nat.mod_lt _ (by decide))
-  have h' : port % 65536 / 16777216 = 0 := Nat.div_eq_of_lt (by omega)
-  simp [portNumber, uintIe, uint, portNumberTsn, encodeVals, Field.encode, Bytes.beEncode, h, h', Bytes.octet]
-
-/-- For DetNet the port number is an Unsigned32. -/
+/-- With RII, octets 5 to 8 carry the Unsigned32. -/
 @[req "REQ-29244-8.2.141-005"]
-def portNumberDetNet (port : Nat) : Env := [some (.num (port % 2 ^ 32))]
+theorem portNumberFor_detNet (info v : Env) (port : Nat)
+    (h : BridgeRouterInfo.rii.isSet info = true) (hv : portNumberFor info port = some v) :
+    encodeVals portNumber.layout v = Bytes.beEncode 4 port := by
+  have hv' : v = [some (.num port)] := by
+    unfold portNumberFor at hv
+    rw [h] at hv
+    repeat' split at hv
+    all_goals simp_all
+  subst hv'
+  simp [portNumber, uintIe, uint, encodeVals, Field.encode]
 
 /-! ## 8.2.142 NW-TT Port Number -/
 
@@ -222,19 +246,22 @@ def portNumberDetNet (port : Nat) : Env := [some (.num (port % 2 ^ 32))]
 @[req "REQ-29244-8.2.142-001"]
 def nwTtPortNumber : IeDef := uintIe 197 4
 
-/-- For TSN and TSCTS the port is an Unsigned16 in octets 7 and 8 and octets 5 and 6 are zero. -/
+/-- The NW-TT port number is coded as the Port Number. -/
+def nwTtPortNumberFor (info : Env) (port : Nat) : Option Env := portNumberFor info port
+
+/-- With BII, octets 5 and 6 are zero and octets 7 and 8 carry the Unsigned16. -/
 @[req "REQ-29244-8.2.142-003" "REQ-29244-8.2.142-004"]
-def nwTtPortNumberTsn (port : Nat) : Env := [some (.num (port % 2 ^ 16))]
+theorem nwTtPortNumberFor_tsn (info v : Env) (port : Nat)
+    (h : BridgeRouterInfo.bii.isSet info = true) (hv : nwTtPortNumberFor info port = some v) :
+    encodeVals nwTtPortNumber.layout v = [0, 0] ++ Bytes.beEncode 2 port :=
+  portNumberFor_tsn info v port h hv
 
-theorem nwTtPortNumberTsn_upper_zero (port : Nat) :
-    (encodeVals nwTtPortNumber.layout (nwTtPortNumberTsn port)).take 2 = [0, 0] := by
-  have h : port % 65536 / 65536 = 0 := Nat.div_eq_of_lt (Nat.mod_lt _ (by decide))
-  have h' : port % 65536 / 16777216 = 0 := Nat.div_eq_of_lt (by omega)
-  simp [nwTtPortNumber, uintIe, uint, nwTtPortNumberTsn, encodeVals, Field.encode, Bytes.beEncode, h, h', Bytes.octet]
-
-/-- For DetNet the port number is an Unsigned32. -/
+/-- With RII, octets 5 to 8 carry the Unsigned32. -/
 @[req "REQ-29244-8.2.142-005"]
-def nwTtPortNumberDetNet (port : Nat) : Env := [some (.num (port % 2 ^ 32))]
+theorem nwTtPortNumberFor_detNet (info v : Env) (port : Nat)
+    (h : BridgeRouterInfo.rii.isSet info = true) (hv : nwTtPortNumberFor info port = some v) :
+    encodeVals nwTtPortNumber.layout v = Bytes.beEncode 4 port :=
+  portNumberFor_detNet info v port h hv
 
 /-! ## 8.2.143 5GS User Plane Node ID -/
 
@@ -322,7 +349,7 @@ def AccessAvailabilityRequest.spare : Flag := ⟨0, 2⟩
 
 @[req "REQ-29244-8.2.152-006"]
 theorem requestedAccessAvailability_several_bits :
-    requestedAccessAvailabilityInformation.wf [some (.bytes [0x01])] = true := by decide
+    requestedAccessAvailabilityInformation.wf [some (.bytes [0x03])] = true := by decide
 
 /-! ## 8.2.153 Access Availability Information -/
 
@@ -368,9 +395,15 @@ theorem pmfControlInformation_qfiList {vs : Env} {v : Option Val} (h : pmfContro
 /-- With PMFI the PMF functionality is required and the UPF allocates its resources. -/
 def pmfRequired (vs : Env) : Bool := bitAt vs 0 1
 
+/-- A UE does not support PMF RTT measurements when it supports MPTCP with any steering
+mode and ATSSS-LL with only the Active-Standby steering mode. -/
+def ueSupportsPmfRtt (mptcpAnyMode atsssLlActiveStandbyOnly : Bool) : Bool :=
+  !(mptcpAnyMode && atsssLlActiveStandbyOnly)
+
 /-- DRTTI is set when the UE does not support PMF RTT measurements. -/
 @[req "REQ-29244-8.2.156-004"]
-def pmfDrttiOk (ueSupportsRtt : Bool) (vs : Env) : Bool := ueSupportsRtt || bitAt vs 0 2
+def pmfDrttiOk (mptcpAnyMode atsssLlActiveStandbyOnly : Bool) (vs : Env) : Bool :=
+  ueSupportsPmfRtt mptcpAnyMode atsssLlActiveStandbyOnly || bitAt vs 0 2
 
 /-! ## 8.2.157 MPTCP Address Information -/
 
@@ -432,11 +465,6 @@ theorem linkSpecificMultipathIpAddress_non3gppIpv6 {vs : Env} {v : Option Val} (
     v.isSome = bitAt vs 0 4 := by
   rw [IeDef.present _ h 4 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
-
-/-- For an IPv4v6 session with MPQUIC-UDP or MPQUIC-IP all four addresses are included (recommended for MPQUIC-E). -/
-@[req "REQ-29244-8.2.158-009" "REQ-29244-5.20.2A.2-014"]
-def multipathAddressesComplete (ipv4v6 mpquicUdpOrIp : Bool) (vs : Env) : Bool :=
-  !(ipv4v6 && mpquicUdpOrIp) || numAt vs 0 == 0x0F
 
 /-! ## 8.2.159 PMF Address Information -/
 

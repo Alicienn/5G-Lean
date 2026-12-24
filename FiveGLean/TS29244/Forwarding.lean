@@ -257,11 +257,11 @@ def MatchPdi.isAllWildcard (pdi : MatchPdi) : Bool :=
   pdi.ipMulticastAddr.isNone &&
   pdi.mbsSessionId.isNone
 
-/-- True when the PDI contains at least one session-identifying IE (Traffic Endpoint ID,
-UE IP address, Local F-TEID, or Framed-Route). -/
+/-- True when the PDI contains at least one session-identifying IE: a Traffic Endpoint ID, if
+the PDI optimisation feature is supported, or a UE IP address, Local F-TEID or Framed-Route. -/
 @[req "REQ-29244-5.2.1-017"]
-def MatchPdi.identifiesSession (pdi : MatchPdi) : Bool :=
-  pdi.trafficEndpointId.isSome ||
+def MatchPdi.identifiesSession (pdiOpt : Bool) (pdi : MatchPdi) : Bool :=
+  (pdiOpt && pdi.trafficEndpointId.isSome) ||
   pdi.innerUeIp.isSome ||
   pdi.outerLocalFTeid.isSome ||
   pdi.framedRoute.isSome
@@ -312,7 +312,8 @@ def MatchPdi.overlaps (a b : MatchPdi) : Bool :=
   optNatOverlap a.mbsSessionId b.mbsSessionId
 
 /-- Check whether a packet matches all outer and inner match fields of a PDI. -/
-@[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034"]
+@[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034"
+  "REQ-29244-7.5.2.2-054"]
 def MatchPdi.matchesPacket (pdi : MatchPdi) (pkt : UserPacket) : Bool :=
   matchField pdi.sourceInterface pkt.hdr.sourceInterface &&
   (match pdi.trafficEndpointId, pkt.hdr.trafficEndpointId with
@@ -548,8 +549,16 @@ theorem applyUlHeaderEnrichment_noop_on_dl (caps : UpForwardingFeatures) (f : Fa
 def canAttachHeaderHandling (caps : UpForwardingFeatures) (f : Far) : Bool :=
   f.headerHandlingRules.isEmpty || caps.ushph
 
-/-- Feature guard for setting a Linked Traffic Endpoint ID in forwarding parameters. -/
+/-- With PDI optimisation the CP function may include the Linked Traffic Endpoint ID: the
+Traffic Endpoint allocated for this session, if there is one, to receive the traffic of the
+reverse direction. `allocated` gives the direction and ID of each Traffic Endpoint of the
+session, `dir` the direction of the traffic of the FAR. -/
 @[req "REQ-29244-5.2.3.1-024"]
+def linkedTrafficEndpoint (caps : UpForwardingFeatures) (requested : Bool)
+    (allocated : List (Direction × Nat)) (dir : Direction) : Option Nat :=
+  if caps.pdiOpt && requested then (allocated.find? fun e => e.1 != dir).map (·.2) else none
+
+/-- Feature guard for setting a Linked Traffic Endpoint ID in forwarding parameters. -/
 def canSetLinkedTeid (caps : UpForwardingFeatures) (fp : ForwardingParams) : Bool :=
   fp.linkedTrafficEndpointId.isNone || caps.pdiOpt
 
@@ -816,7 +825,6 @@ structure Bar where
   deriving DecidableEq, Repr
 
 /-- Feature guard for provisioning `dlBufferingDuration`. -/
-@[req "REQ-29244-5.2.4.2-002"]
 def canProvisionDlBufferingDuration (caps : UpForwardingFeatures) (msg : BarMsgKind) : Bool :=
   match msg with
   | .sessionReportResp => caps.dlbd
@@ -833,7 +841,6 @@ def canProvisionDlBufferingSuggestedCountInModReq (caps : UpForwardingFeatures) 
   caps.dbdm
 
 /-- Feature guard for provisioning `suggestedBufferingPacketCount` (UDBC). -/
-@[req "REQ-29244-5.2.4.2-005"]
 def canProvisionSuggestedBufferingPacketCount (caps : UpForwardingFeatures) : Bool :=
   caps.udbc
 
@@ -843,37 +850,69 @@ def canSetEdbnPolicy (caps : UpForwardingFeatures) (b : Bar) : Bool :=
   b.edbnPolicy.isNone || (caps.edbnc && b.dlBufferingDuration.isSome)
 
 /-- Feature guard for `MT-EDT` Control Information on SGW-U. -/
-@[req "REQ-29244-5.2.4.1-007"]
 def canSetMtEdt (caps : UpForwardingFeatures) (b : Bar) : Bool :=
   b.mtEdtControl.isNone || caps.mtEdt
 
 /-- Feature guard for `MT-SDT` Control Information on UPF. -/
-@[req "REQ-29244-5.2.4.1-008"]
 def canSetMtSdt (caps : UpForwardingFeatures) (b : Bar) : Bool :=
   b.mtSdtControl.isNone || caps.mtSdt
+
+/-- Sum of the sizes, in bytes, of the downlink packets among `held`. -/
+def dlDataBytes (held : List UserPacket) : Nat :=
+  ((held.filter (·.dir == .downlink)).map (·.sizeBytes)).sum
+
+/-- Downlink Data Report of an SGW-U. With MT-EDT supported and MT-EDT Control Information in
+the BAR, the report carries the sum of the sizes of the buffered DL data packets. -/
+@[req "REQ-29244-5.2.4.1-007"]
+def mtEdtDataReport (caps : UpForwardingFeatures) (b : Bar) (cpSeid : Seid) (seq : Nat)
+    (pdrIds : List RuleId) (held : List UserPacket) : DlDataReport :=
+  buildDlDataReport cpSeid seq pdrIds none
+    (if caps.mtEdt && b.mtEdtControl.any (·.reportDlSizeSum) then some (dlDataBytes held)
+     else none)
+
+/-- Downlink Data Reports of a UPF. With MT-SDT supported and MT-SDT Control Information in the
+BAR, there is one report per QoS flow with buffered DL data, carrying the sum of the sizes of
+the DL data packets of that flow. -/
+@[req "REQ-29244-5.2.4.1-008"]
+def mtSdtDataReports (caps : UpForwardingFeatures) (b : Bar) (cpSeid : Seid) (seq : Nat)
+    (pdrIds : List RuleId) (held : List UserPacket) : List DlDataReport :=
+  if caps.mtSdt && b.mtSdtControl.any (·.reportDlSizeSumPerQfi) then
+    (((held.filter (·.dir == .downlink)).map (·.hdr.qfi)).eraseDups).map fun q =>
+      buildDlDataReport cpSeid seq pdrIds (some q)
+        (some (dlDataBytes (held.filter (·.hdr.qfi == q))))
+  else [buildDlDataReport cpSeid seq pdrIds]
 
 /-- Determine whether a notification is sent during extended DL buffering
 when `EDBN` is set to 1. -/
 @[req "REQ-29244-5.2.4.1-011" "REQ-29244-5.2.4.2-006"]
 def shouldNotifyDuringExtendedBuffering (caps : UpForwardingFeatures) (b : Bar)
-    (alreadyNotifiedQfis : List Nat) (qfi : Nat) : Bool :=
+    (durationOver : Bool) (alreadyNotified : List (RuleId × Nat)) (farId : RuleId)
+    (qfi : Nat) : Bool :=
   caps.edbnc &&
-  b.dlBufferingDuration.isSome &&
+  b.dlBufferingDuration.isSome && !durationOver &&
   (b.edbnPolicy.map (·.edbn) == some true) &&
-  !(alreadyNotifiedQfis.contains qfi)
+  !(alreadyNotified.contains (farId, qfi))
+
+/-- While the DL Buffering Duration of the BAR runs, the arrival of DL data is not notified,
+except where the Extended DL Buffering Notification Policy asks for it. -/
+def dlNotificationQuiet (caps : UpForwardingFeatures) (b : Bar) (durationOver : Bool)
+    (alreadyNotified : List (RuleId × Nat)) (farId : RuleId) (qfi : Nat) : Bool :=
+  !durationOver && b.dlBufferingDuration.isSome &&
+  !shouldNotifyDuringExtendedBuffering caps b durationOver alreadyNotified farId qfi
 
 /-- Modify the Downlink Data Notification Delay in a BAR (EPC Session Mod Request). -/
 @[req "REQ-29244-5.2.4.1-003"]
-def modifyBarDdnDelay (caps : UpForwardingFeatures) (msg : BarMsgKind)
+def modifyBarDdnDelay (caps : UpForwardingFeatures) (rat : RatKind) (msg : BarMsgKind)
     (b : Bar) (delay : Option Nat) : Option Bar :=
-  if msg == .sessionModReq && caps.ddnDelay then
+  if msg == .sessionModReq && rat == .epc && caps.ddnDelay then
     some { b with ddnDelay := delay }
   else none
 
-/-- Modify DDN delay, DL Buffering Duration (with optional EDBN policy), and/or
-DL Buffering Suggested Packet Count in Session Report Response or Modification Request. -/
+/-- Modify DDN delay (EPC only), DL Buffering Duration (with optional EDBN policy), and/or
+DL Buffering Suggested Packet Count in Session Report Response or Modification Request.
+A parameter that is not provided keeps its value. -/
 @[req "REQ-29244-5.2.4.1-004"]
-def modifyBarExtendedParams (caps : UpForwardingFeatures) (msg : BarMsgKind)
+def modifyBarExtendedParams (caps : UpForwardingFeatures) (rat : RatKind) (msg : BarMsgKind)
     (b : Bar) (ddnDelay : Option Nat) (duration : Option Nat)
     (edbn : Option EdbnPolicy) (count : Option Nat) : Option Bar :=
   let msgOk := msg == .sessionReportResp || msg == .sessionModReq
@@ -884,29 +923,59 @@ def modifyBarExtendedParams (caps : UpForwardingFeatures) (msg : BarMsgKind)
      | .sessionModReq => canProvisionDlBufferingSuggestedCountInModReq caps
      | .sessionEstReq => false)
   let edbnOk := edbn.isNone || (caps.edbnc && duration.isSome)
-  if msgOk && durOk && cntOk && edbnOk then
+  let ddnOk := ddnDelay.isNone || (rat == .epc && caps.ddnDelay)
+  if msgOk && ddnOk && durOk && cntOk && edbnOk then
     some { b with
       ddnDelay := ddnDelay.orElse (fun _ => b.ddnDelay)
-      dlBufferingDuration := duration
-      dlBufferingSuggestedPacketCount := count
-      edbnPolicy := edbn }
+      dlBufferingDuration := duration.orElse (fun _ => b.dlBufferingDuration)
+      dlBufferingSuggestedPacketCount :=
+        count.orElse (fun _ => b.dlBufferingSuggestedPacketCount)
+      edbnPolicy := if duration.isSome then edbn else b.edbnPolicy }
   else none
 
-/-- Provision or modify the UDBC Suggested Buffering Packet Count IE in a BAR. -/
+/-- A DL Buffering Duration can be provided only to a UP function that supports it in that
+message, and the UP function then buffers the DL data without further notification. -/
+@[req "REQ-29244-5.2.4.2-002"]
+theorem provided_duration_buffers_quietly (caps : UpForwardingFeatures) (rat : RatKind)
+    (msg : BarMsgKind) (b b' : Bar) (d : Nat) (notified : List (RuleId × Nat))
+    (farId : RuleId) (qfi : Nat)
+    (h : modifyBarExtendedParams caps rat msg b none (some d) none none = some b') :
+    canProvisionDlBufferingDuration caps msg = true ∧
+      dlNotificationQuiet caps b' false notified farId qfi = true := by
+  unfold modifyBarExtendedParams at h
+  simp only [Option.isNone_none, Option.isNone_some, Bool.true_or, Bool.false_or,
+    Bool.and_true] at h
+  split at h
+  · rename_i hc
+    simp only [Bool.and_eq_true] at hc
+    cases h
+    refine ⟨hc.2, ?_⟩
+    simp [dlNotificationQuiet, shouldNotifyDuringExtendedBuffering]
+  · cases h
+
+/-- Provide the UDBC Suggested Buffering Packet Count IE in a BAR being created (`creating`,
+in a Session Establishment or Modification Request) or modify it afterwards (in a Session
+Modification Request or a Session Report Response). -/
 @[req "REQ-29244-5.2.4.1-005"]
 def modifyBarSuggestedPacketCount (caps : UpForwardingFeatures) (msg : BarMsgKind)
-    (b : Bar) (count : Option Nat) : Option Bar :=
-  if caps.udbc && msg != .sessionEstReq then
+    (creating : Bool) (b : Bar) (count : Option Nat) : Option Bar :=
+  let msgOk :=
+    if creating then msg == .sessionEstReq || msg == .sessionModReq
+    else msg == .sessionModReq || msg == .sessionReportResp
+  if caps.udbc && msgOk then
     some { b with suggestedBufferingPacketCount := count }
   else none
 
 /-- End extended DL buffering: clear `dlBufferingDuration` and
 `dlBufferingSuggestedPacketCount` from the BAR without waiting for CP deletion. -/
-@[req "REQ-29244-5.2.4.2-007"]
 def endExtendedBuffering (b : Bar) : Bar :=
   { b with
     dlBufferingDuration := none
     dlBufferingSuggestedPacketCount := none }
+
+/-- Extended buffering ending for the BAR `barId` removes its parameters. -/
+def endExtendedBufferingOf (barId : Option RuleId) (b : Bar) : Bar :=
+  if barId == some b.barId then endExtendedBuffering b else b
 
 /-- Ending extended buffering removes both duration and suggested packet count. -/
 theorem endExtendedBuffering_clears_params (b : Bar) :
@@ -955,6 +1024,29 @@ def enqueueBufferedPacket (st : BufferState) (bar : Option Bar) (farId : RuleId)
       else (st, false)
     | none =>
       ({ st with entries := st.entries ++ [{ packet := pkt, farId := farId }] }, true)
+
+/-- The UDBC Suggested Buffering Packet Count can be provided only to a UP function with UDBC,
+and the UP function then holds packets of either direction up to that number while it has no
+new instruction from the CP function. -/
+@[req "REQ-29244-5.2.4.2-005"]
+theorem suggested_count_bounds_buffer (caps : UpForwardingFeatures) (msg : BarMsgKind)
+    (creating : Bool) (b b' : Bar) (n : Nat) (st : BufferState) (farId : RuleId)
+    (pkt : UserPacket)
+    (h : modifyBarSuggestedPacketCount caps msg creating b (some n) = some b')
+    (hd : b.dlBufferingSuggestedPacketCount = none) (ha : st.active = true) :
+    caps.udbc = true ∧
+      ((enqueueBufferedPacket st (some b') farId pkt).2 = true ↔ st.entries.length < n) := by
+  unfold modifyBarSuggestedPacketCount at h
+  simp only at h
+  split at h <;> split at h
+  all_goals first
+    | (cases h; done)
+    | (rename_i hc
+       simp only [Bool.and_eq_true] at hc
+       cases h
+       refine ⟨hc.1, ?_⟩
+       by_cases hl : st.entries.length < n <;>
+         simp [enqueueBufferedPacket, ha, hd, hl])
 
 /-- Instruction received from the CP function to release buffered packets. -/
 inductive BufferReleaseAction where
@@ -1018,7 +1110,7 @@ theorem enqueue_keeps_packet_in_buffer (st : BufferState) (farId : RuleId) (pkt 
   simp [enqueueBufferedPacket, hAct]
 
 /-- Releasing a buffer empties it and marks every released packet as already processed. -/
-@[req "REQ-29244-5.2.4.2-008" "REQ-29244-5.2.4.2-009"]
+@[req "REQ-29244-5.2.4.2-008"]
 theorem releaseBuffer_empties_and_marks_processed (st : BufferState)
     (action : BufferReleaseAction) :
     (releaseBufferOnNewInstruction st action).nextState.entries = [] ∧
@@ -1040,27 +1132,59 @@ structure CpExtendedBufferingState where
   sentDrobu : Bool := false
   deriving DecidableEq, Repr
 
-/-- Initialize CP-side extended buffering keeping the expiration timer local and `NOCP = 1`. -/
+/-- CP-side extended buffering option. `requested` is the time derived from the Estimated
+Maximum Wait time of the AMF or the DL Buffering Duration of the MME/SGSN, if they requested
+extended buffering. A CP function that wishes to receive further DL data reports may keep that
+time locally, without provisioning it to the UP function, with `NOCP = 1`. -/
 @[req "REQ-29244-5.2.4.3-002"]
-def cpKeepExtendedBufferingLocal (caps : UpForwardingFeatures) (expTime : Nat) :
-    Option CpExtendedBufferingState :=
-  if caps.extendedDlBuffering then
-    some { localExpirationTime := some expTime, keepNocp := true,
-           userPlaneEstablished := false, sentDrobu := false }
+def cpKeepExtendedBufferingLocal (caps : UpForwardingFeatures) (requested : Option Nat)
+    (wantsFurtherReports keepLocal : Bool) : Option CpExtendedBufferingState :=
+  if caps.extendedDlBuffering && wantsFurtherReports && keepLocal then
+    requested.map fun t =>
+      { localExpirationTime := some t, keepNocp := true,
+        userPlaneEstablished := false, sentDrobu := false }
   else none
 
+/-- PFCP Session Modification Request asking the UP function to drop the buffered packets. -/
+structure DrobuRequest where
+  header : Header
+  drobu : Bool := true
+  deriving DecidableEq, Repr
+
 /-- Handle expiry of the CP-side extended buffering timer: if the user plane
-connection is still not established, send `DROBU = 1` in Session Modification Request. -/
-@[req "REQ-29244-5.2.4.3-004"]
-def cpHandleExtBufferExpiry (cpSeid : Seid) (seq : Nat) (st : CpExtendedBufferingState)
-    (now : Nat) : CpExtendedBufferingState × Option Header :=
+connection is still not established, the CP function may send `DROBU = 1` in a Session
+Modification Request (`requestDrop`). -/
+def cpHandleExtBufferExpiry (cpSeid : Seid) (seq : Nat) (requestDrop : Bool)
+    (st : CpExtendedBufferingState) (now : Nat) :
+    CpExtendedBufferingState × Option DrobuRequest :=
   match st.localExpirationTime with
   | some t =>
-    if now ≥ t && !st.userPlaneEstablished then
+    if now ≥ t && !st.userPlaneEstablished && requestDrop then
       ({ st with sentDrobu := true, localExpirationTime := none },
-       some { messageType := msgTypeSessionModReq, seid := some cpSeid, sequence := seq })
+       some { header :=
+         { messageType := msgTypeSessionModReq, seid := some cpSeid, sequence := seq } })
     else (st, none)
   | none => (st, none)
+
+/-- On `DROBU = 1` the UP function drops the buffered packets, forgets which arrivals it has
+reported, and goes on buffering. -/
+def dropBufferedOnDrobu (st : BufferState) : BufferState :=
+  { (releaseBufferOnNewInstruction st .dropAll).nextState with active := true }
+
+/-- On expiry with no user plane connection the CP function can request `DROBU = 1`; the UP
+function then buffers further DL data again and has no arrival marked as reported, so the next
+first DL data packet is reported anew. -/
+@[req "REQ-29244-5.2.4.3-004"]
+theorem expiry_drobu_restarts_buffering (cpSeid : Seid) (seq : Nat)
+    (st : CpExtendedBufferingState) (now t : Nat) (up : BufferState) (farId : RuleId)
+    (pkt : UserPacket) (hs : st.localExpirationTime = some t) (ht : t ≤ now)
+    (hu : st.userPlaneEstablished = false) :
+    (cpHandleExtBufferExpiry cpSeid seq true st now).2.map (·.drobu) = some true ∧
+      (enqueueBufferedPacket (dropBufferedOnDrobu up) none farId pkt).2 = true ∧
+      (dropBufferedOnDrobu up).notifiedFarQfis = [] ∧
+      (dropBufferedOnDrobu up).notifiedFarIds = [] := by
+  simp [cpHandleExtBufferExpiry, hs, ht, hu, dropBufferedOnDrobu,
+    releaseBufferOnNewInstruction, enqueueBufferedPacket]
 
 /-! ## QER, QoS enforcement, correlation, and Reflective QoS (clause 5.2.5) -/
 
@@ -1117,12 +1241,22 @@ def Qer.sameContents (a b : Qer) : Bool :=
   a.sciMark == b.sciMark &&
   a.rqi == b.rqi
 
-/-- Check whether QER Correlation ID is applicable for the session RAT / mobility state. -/
+/-- What is done with a QoS Enforcement Rule Correlation ID in one session. -/
+structure CorrelationUse where
+  /-- The ID sent to the UP function, if any. -/
+  provided : Option QerCorrelationId
+  /-- True when the UP function uses it to enforce the APN-AMBR. -/
+  enforcesApnAmbr : Bool
+  deriving DecidableEq, Repr
+
+/-- The Correlation ID enforces the APN-AMBR only in EPC. For a PDU session that may move to
+EPC later, the CP function may already provide it (`provideEarly`). -/
 @[req "REQ-29244-5.2.1-015"]
-def qerCorrelationApplicable (rat : RatKind) (mayMoveToEpc : Bool) : Bool :=
-  match rat with
-  | .epc => true
-  | .fiveGc => mayMoveToEpc
+def useCorrelationId (rat : RatKind) (mayMoveToEpc provideEarly : Bool)
+    (cid : QerCorrelationId) : CorrelationUse :=
+  let provided :=
+    if rat == .epc || (mayMoveToEpc && provideEarly) then some cid else none
+  { provided := provided, enforcesApnAmbr := rat == .epc && provided.isSome }
 
 /-- Outcome of applying a QER to a packet. -/
 inductive QerOutcome where
@@ -1159,12 +1293,14 @@ def applyQerDlFlowMarking (q : Qer) (pkt : UserPacket) : UserPacket :=
     | none => pkt
   else pkt
 
-/-- Apply SCI marking for GERAN radio utilization. -/
+/-- Apply SCI marking for GERAN radio utilization, on DL traffic. -/
 @[req "REQ-29244-5.2.5.2-005"]
 def applyQerSciMarking (q : Qer) (pkt : UserPacket) : UserPacket :=
-  match q.sciMark with
-  | some s => { pkt with sciMark := some s }
-  | none => pkt
+  if pkt.dir == .downlink then
+    match q.sciMark with
+    | some s => { pkt with sciMark := some s }
+    | none => pkt
+  else pkt
 
 /-- Apply a single QER (gating, QoS rate control, flow marking, SCI, and RQI). -/
 def applyQer (q : Qer) (pkt : UserPacket) (currentRateKbps : Nat := 0)
@@ -1198,7 +1334,6 @@ theorem disableReflectiveQos_clears_rqi (q : Qer) :
     (disableReflectiveQos q).rqi = false := rfl
 
 /-- Enable uplink QoS flow binding verification on an UL PDR with a configurable timer. -/
-@[req "REQ-29244-5.2.5.3-003"]
 def enableUlQosFlowBindingCheck (p : Pdr) (timeoutTicks : Nat) : Pdr :=
   if p.dir == .uplink then
     { p with ulQosFlowBindingCheck := true, ulQosBindingTimer := some timeoutTicks }
@@ -1458,10 +1593,38 @@ def lookupFarByCp (st : MultiCpUpState) (cp : NodeId) (seid : Seid) (farId : Rul
 /-! ## Provisioning invariants (clauses 5.2.1 and 5.2.3.1) -/
 
 /-- Collect all QERs across sessions sharing a given Correlation ID (e.g. APN-AMBR). -/
-@[req "REQ-29244-5.2.1-013"]
 def apnAmbrQerGroup (sessions : List ForwardingSession) (corrId : QerCorrelationId) :
     List Qer :=
   sessions.flatMap (fun s => s.qers.filter (fun q => q.correlationId == some corrId))
+
+/-- The PFCP session of one PDN connection, as seen by the APN-AMBR provisioning. -/
+structure PdnConnectionRules where
+  /-- UE owning the PDN connection. -/
+  ue : Nat
+  /-- APN of the PDN connection. -/
+  apn : String
+  /-- PFCP session of the PDN connection. -/
+  session : ForwardingSession
+  /-- PDRs of the non-GBR bearers. -/
+  nonGbrPdrIds : List RuleId
+  /-- QER enforcing the APN-AMBR in this session. -/
+  apnAmbrQerId : RuleId
+
+/-- APN-AMBR provisioning in the PGW-U: the QER of every PDN connection of the UE to the APN
+gets the same QER Correlation ID and is associated with all the PDRs of the non-GBR bearers. -/
+@[req "REQ-29244-5.2.1-013"]
+def correlateApnAmbr (conns : List PdnConnectionRules) (ue : Nat) (apn : String)
+    (corrId : QerCorrelationId) : List PdnConnectionRules :=
+  conns.map fun c =>
+    if c.ue == ue && c.apn == apn then
+      { c with session := { c.session with
+          qers := c.session.qers.map fun q =>
+            if q.qerId == c.apnAmbrQerId then { q with correlationId := some corrId } else q
+          pdrs := c.session.pdrs.map fun p =>
+            if c.nonGbrPdrIds.contains p.pdrId && !p.qerIds.contains c.apnAmbrQerId then
+              { p with qerIds := p.qerIds ++ [c.apnAmbrQerId] }
+            else p } }
+    else c
 
 /-- Verify that all QERs sharing a Correlation ID across sessions have identical contents. -/
 @[req "REQ-29244-5.2.1-014"]
@@ -1524,8 +1687,35 @@ def canOverlapInterSession (a b : Pdr) : Bool :=
   (a.dir == .downlink && b.dir == .downlink &&
     a.pdi.mbsSessionId.isSome && a.pdi.mbsSessionId == b.pdi.mbsSessionId)
 
-/-- Catch-all wildcard PDR is placed in a separate session and must drop or forward to CP. -/
+/-- What the UP function does with the packets that no PDR of another session matches. -/
+inductive UnmatchedHandling where
+  | sendToCpFunction
+  | dropPackets
+  deriving DecidableEq, Repr
+
+/-- The separate PFCP session with a wildcard PDR (no match field in its PDI) that the CP
+function may provision for the packets unmatched by any PDR of the other sessions.
+`base` is the new session without rules; `handling = none` provisions nothing. -/
 @[req "REQ-29244-5.2.1-022" "REQ-29244-5.2.1-023"]
+def provisionUnmatched (others : List ForwardingSession) (base : ForwardingSession)
+    (dir : Direction) (pdrId farId : RuleId) (handling : Option UnmatchedHandling) :
+    Option ForwardingSession :=
+  handling.bind fun h =>
+    if others.any (·.seid == base.seid) then none
+    else
+      let far : Far :=
+        match h with
+        | .sendToCpFunction =>
+          { farId := farId, applyAction := { forw := true }
+            forwardingParams := some { destinationInterface := 3, toCpFunction := true } }
+        | .dropPackets => { farId := farId, applyAction := { drop := true } }
+      some { base with
+        pdrs := [{ pdrId := pdrId, precedence := lowestPrecedence, dir := dir, pdi := {}
+                   farId := some farId, isCatchAll := true }]
+        fars := [far]
+        isCatchAllSession := true }
+
+/-- A catch-all session holds only wildcard PDRs that drop or forward to the CP function. -/
 def catchAllSessionValid (s : ForwardingSession) : Bool :=
   if s.isCatchAllSession then
     s.pdrs.all (fun p =>
@@ -1546,8 +1736,8 @@ def interSessionNonOverlap (s1 s2 : ForwardingSession) : Bool :=
     !MatchPdi.overlaps p1.pdi p2.pdi || canOverlapInterSession p1 p2))
 
 /-- Combined PDR provisioning validity check for a single PFCP session. -/
-def pdrProvisioningValid (s : ForwardingSession) : Bool :=
-  s.pdrs.all (fun p => p.isCatchAll || p.pdi.identifiesSession) &&
+def pdrProvisioningValid (pdiOpt : Bool) (s : ForwardingSession) : Bool :=
+  s.pdrs.all (fun p => p.isCatchAll || p.pdi.identifiesSession pdiOpt) &&
   noDuplicatePdrMatchFields s.pdrs &&
   rulesScopedToSession s &&
   pdrHasUniqueFar s &&
@@ -1636,6 +1826,12 @@ structure PacketHandlingResult where
   updatedSession : Option ForwardingSession := none
   deriving DecidableEq, Repr
 
+/-- Extended buffering of DL data for the BAR `barId` ends in the UP function: it stops applying
+the DL Buffering Duration and Suggested Packet Count and deletes them from the BAR itself. -/
+@[req "REQ-29244-5.2.4.2-007"]
+def onExtendedBufferingEnd (s : ForwardingSession) (barId : RuleId) : ForwardingSession :=
+  { s with bars := s.bars.map (endExtendedBufferingOf (some barId)) }
+
 /-- Handle a user-plane packet inside an identified session by running PDR lookup,
 QER enforcement, optional MPTCP translation (before FAR), and FAR + BAR execution.
 `bufferDurationExpired` says that the DL Buffering Duration is over. The first discarded
@@ -1673,13 +1869,16 @@ def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
         let notifiedFar := s.buffer.notifiedFarIds.contains far.farId
         let notifiedQfis := s.buffer.notifiedFarQfis.filterMap (fun (fid, q) =>
           if fid == far.farId then some q else none)
+        let quiet := bar.any (fun b => dlNotificationQuiet caps b bufferDurationExpired
+          s.buffer.notifiedFarQfis far.farId farPkt.hdr.qfi)
         let (bufAfter, stored) :=
           if far.applyAction.buff && !far.applyAction.drop && !bufferDurationExpired then
             enqueueBufferedPacket s.buffer bar far.farId farPkt
           else (s.buffer, false)
         let bufExceeded := far.applyAction.buff && !far.applyAction.drop && !stored
         let out := applyFarAction caps s.rat far farPkt s.seenRedundantIds
-          bufExceeded notifiedFar notifiedQfis
+          bufExceeded (notifiedFar || quiet)
+          (if quiet then farPkt.hdr.qfi :: notifiedQfis else notifiedQfis)
           (s.buffer.notifiedDiscardedPdrs.contains pdr.pdrId)
           (s.buffer.notifiedBufferedPdrs.contains pdr.pdrId)
         let bufNocp :=
@@ -1921,7 +2120,6 @@ theorem applyMptcpTranslation_preserves_qos_and_packet_id (tr : MptcpTranslation
   split <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A packet that matches a PDI matches its local F-TEID, UE IP address and SDF filter. -/
-@[req "REQ-29244-7.5.2.7-003" "REQ-29244-7.5.2.7-008" "REQ-29244-7.5.2.2-054"]
 theorem matchesPacket_fields (pdi : MatchPdi) (pkt : UserPacket)
     (h : pdi.matchesPacket pkt = true) :
     matchField pdi.outerLocalFTeid pkt.hdr.outerLocalFTeid = true ∧
@@ -1929,5 +2127,26 @@ theorem matchesPacket_fields (pdi : MatchPdi) (pkt : UserPacket)
       matchField pdi.innerSdfTag pkt.hdr.innerSdfTag = true := by
   simp only [MatchPdi.matchesPacket, Bool.and_eq_true] at h
   exact ⟨h.1.1.1.1.1.1.2, h.1.1.1.1.2, h.1.1.1.2⟩
+
+/-! ## Match fields of a Traffic Endpoint (clause 7.5.2.7) -/
+
+/-- Match fields that a Create Traffic Endpoint IE gives to the PDRs referring to it. -/
+structure TrafficEndpointMatch where
+  /-- Local F-TEID, if present. -/
+  localFTeid : Option Nat := none
+  /-- UE IP address, if present. -/
+  ueIp : Option IpVal := none
+  /-- Whether the UE IP address is the destination, rather than the source, address. -/
+  ueIpIsDestination : Bool := false
+  deriving DecidableEq, Repr
+
+/-- An incoming packet (local TEID, source and destination addresses) matches the endpoint
+when it matches every field present, the UE IP address being compared with the source or
+the destination address. -/
+@[req "REQ-29244-7.5.2.7-003" "REQ-29244-7.5.2.7-008"]
+def TrafficEndpointMatch.matchesIncoming (te : TrafficEndpointMatch) (teid : Nat)
+    (srcIp dstIp : IpVal) : Bool :=
+  te.localFTeid.all (· == teid) &&
+  te.ueIp.all (· == if te.ueIpIsDestination then dstIp else srcIp)
 
 end FiveGLean.TS29244.Forwarding

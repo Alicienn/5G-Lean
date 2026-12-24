@@ -1,7 +1,11 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29244.Ie.Part1
 import FiveGLean.TS29244.Ie.Part2
+import FiveGLean.TS29244.Ie.Part3
+import FiveGLean.TS29244.Ie.Part5
+import FiveGLean.TS29244.Ie.Part6
 
 /-!
 # TS 29.244 information elements, clauses 8.2.73 to 8.2.105
@@ -39,12 +43,12 @@ def ociFlags : IeDef := bitmap 110 1
 
 def OciFlags.aoci : Flag := ⟨0, 1⟩
 
-/-- AOCI is set by the UP function when it includes Overload Control Information
-tied to its Node ID, and always when that information accompanies a rejection in a
-Session Establishment Response. -/
+/-- The AOCI flag of Overload Control Information the UP function includes in a
+message: set when the message is a Session Establishment Response (message type 51)
+with a rejection cause, and also when the information is tied to its Node ID. -/
 @[req "REQ-29244-8.2.76-004"]
-def ociAssociatedWithNodeId (includesOci rejectedEstablishment tiedToNodeId : Bool) : Bool :=
-  includesOci && (rejectedEstablishment || tiedToNodeId)
+def ociAssociatedWithNodeId (includesOci : Bool) (msgType cause : Nat) (tiedToNodeId : Bool) : Bool :=
+  includesOci && ((msgType == 51 && isRejectionCause cause) || tiedToNodeId)
 
 /-! ## 8.2.77 PFCP Association Release Request -/
 
@@ -94,11 +98,20 @@ theorem ruleIdType_of_unsendable (v : Nat) (h : ruleTypeSendable v = false) : ru
   simp only [ruleTypeSendable, decide_eq_false_iff_not] at h
   simp [ruleIdType, h]
 
-/-- Octets of the Rule ID value for each rule type: PDR, FAR, QER, URR, BAR, MAR, SRR. -/
-@[req "REQ-29244-8.2.80-005"]
-def ruleIdOctets (t : Nat) : Nat :=
+/-- The rule ID IE whose length and value coding the Rule ID value of a rule type
+follows: PDR, FAR, QER, URR, BAR, MAR and SRR ID. -/
+def ruleIdIe (t : Nat) : IeDef :=
   match ruleIdType t with
-  | 0 => 2 | 4 => 1 | 5 => 2 | 6 => 1 | _ => 4
+  | 0 => pdrId | 1 => farId | 2 => qerId | 3 => urrId | 4 => barId | 5 => marId | _ => srrId
+
+/-- A Failed Rule ID value: the rule type, then the Rule ID with the length and
+value it has in the ID IE of that rule type. -/
+@[req "REQ-29244-8.2.80-005"]
+def failedRuleIdValue (t ruleId : Nat) : Env :=
+  [some (.num t), some (.bytes ((ruleIdIe t).encode [some (.num ruleId)]).content)]
+
+theorem failedRuleIdValue_pdr : failedRuleIdValue 0 258 = [some (.num 0), some (.bytes [1, 2])] := by
+  decide
 
 /-! ## 8.2.81 Time Quota Mechanism -/
 

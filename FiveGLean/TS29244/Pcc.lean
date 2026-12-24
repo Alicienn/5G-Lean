@@ -1363,7 +1363,8 @@ def withTariffMonitoringTimes (u : UrrConfig) (monTime : Nat)
     additionalMonitoringTimes := additional }
 
 /-- Build Application Detection Information according to clause 5.4.11.
-When `reducedAppDetInfo` is set, only the Application ID is reported. -/
+When `reducedAppDetInfo` is set, only the Application ID is reported. The
+Application Instance Identifier comes only with deducible flow information. -/
 @[req "REQ-29244-5.4.11-009" "REQ-29244-5.4.11-011" "REQ-29244-5.4.11-012" "REQ-29244-5.4.11-013"]
 def buildAppDetectionInfo (cfg : UrrConfig) (appId : AppId) (ev : TrafficEvent)
     (isStop : Bool) (startedInstance : Option String := none) : AppDetectionInfo :=
@@ -1372,7 +1373,9 @@ def buildAppDetectionInfo (cfg : UrrConfig) (appId : AppId) (ev : TrafficEvent)
   else
     { appId := appId
       flowInfo := if isStop then none else ev.packet.bind (·.flowInfo)
-      appInstanceId := if isStop then startedInstance else ev.packet.bind (·.appInstanceId)
+      appInstanceId :=
+        if isStop then startedInstance
+        else (ev.packet.bind (·.flowInfo)).bind fun _ => ev.packet.bind (·.appInstanceId)
       ueIp := if cfg.pdiHasNoUeIp then ev.packet.bind (·.ueIp) else none
       networkInstance :=
         if cfg.pdiHasNoUeIp && cfg.overlappingUeIps then
@@ -1656,7 +1659,7 @@ def createAppReportingUrr (urrId : RuleId) (reportStart reportStop : Bool)
 
 /-- Instruct the UP function to detect and report applications by creating PDRs,
 creating a start/stop URR, and associating the URR to the PDRs. -/
-@[req "REQ-29244-5.4.11-002" "REQ-29244-5.4.11-010" "REQ-29244-5.4.11-006"]
+@[req "REQ-29244-5.4.11-002" "REQ-29244-5.4.11-010"]
 def provisionAppReporting (existingPdrs : List PccPdr) (appId : AppId)
     (pdrId urrId : RuleId) (reportStart reportStop : Bool)
     (zeroQuotaFarId : Option RuleId := none) (unsolicited : Bool := false) :
@@ -1671,6 +1674,19 @@ def provisionAppReporting (existingPdrs : List PccPdr) (appId : AppId)
       targetId := some appId
       urrIds := [urrId] }
   (existingPdrs ++ [pdr], urr)
+
+/-- A PFCP session for unsolicited application reporting. -/
+structure UnsolicitedReportingSession where
+  /-- TDF session the PFCP session is linked to, if any. -/
+  tdfSession : Option Nat
+  pdrs : List PccPdr
+
+/-- For unsolicited application reporting the CP function may establish (`establish`) a PFCP
+session that is not linked to any TDF session and whose PDRs have no UE IP address. -/
+@[req "REQ-29244-5.4.11-006"]
+def unsolicitedReportingSession (establish : Bool) (pdrs : List PccPdr) :
+    Option UnsolicitedReportingSession :=
+  if establish then some ⟨none, pdrs.map fun p => { p with ueIp := none }⟩ else none
 
 /-- A PDR configured for unsolicited application reporting omits the UE IP address in PDI. -/
 def isUnsolicitedAppPdr (p : PccPdr) : Bool :=

@@ -112,6 +112,9 @@ def typeCode : SorCriterion → UInt8
   | mmtelVoiceCall => 5 | mmtelVideoCall => 6 | smsOverNas => 7
   | sorSecurityCheckNotSuccessful => 8 | matchAll => 0xFF | spare t _ => t
 
+/-- "S-NSSAI SST" is one octet SST; "S-NSSAI SST and SD" is the SST, transmitted first, followed by
+three octets of SD. -/
+@[req "REQ-24501-9.11.3.51-003" "REQ-24501-9.11.3.51-004" "REQ-24501-9.11.3.51-005"]
 def valueOctets : SorCriterion → Bytes
   | dnn n => encLen1 n
   | sst s => [s]
@@ -125,6 +128,7 @@ def spareType (t : UInt8) : Prop := t = 0 ∨ (9 ≤ t.toNat ∧ t.toNat ≤ 254
 instance (t : UInt8) : Decidable (spareType t) := by unfold spareType; infer_instance
 
 /-- Superfluous octets after the fields of the figure are ignored by the receiver. -/
+@[req "REQ-24501-9.11.3.51-006"]
 def decode (t : UInt8) (v : Bytes) : SorCriterion :=
   if t = 1 then
     match v with
@@ -189,12 +193,10 @@ def effective (rs : List SorCmciRule) : List SorCmciRule :=
 
 /-- Tsor-cm timer, criterion type, criterion value. For "S-NSSAI SST" the value is one
 octet SST; for "S-NSSAI SST and SD" an SST followed by three octets of SD. -/
-@[req "REQ-24501-9.11.3.51-003" "REQ-24501-9.11.3.51-004" "REQ-24501-9.11.3.51-005"]
 def encodeContents (r : SorCmciRule) : Bytes :=
   r.timer :: r.criterion.typeCode :: r.criterion.valueOctets
 
 /-- Superfluous octets at the end of the rule are ignored. -/
-@[req "REQ-24501-9.11.3.51-006"]
 def decodeContents : Bytes → Option SorCmciRule
   | t :: c :: v => some ⟨t, SorCriterion.decode c v⟩
   | _ => none

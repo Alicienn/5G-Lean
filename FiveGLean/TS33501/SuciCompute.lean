@@ -266,14 +266,16 @@ def SubscriptionPart.schemeInput : SubscriptionPart → Octets
 /-- What the ME reads from the USIM: the SUPI with its type, and the SUCI calculation
 information (routing indicator, home network public key and its identifier, priority list
 of protection schemes). -/
-@[req "REQ-33501-6.12.2-025" "REQ-33501-5.2.5-003" "REQ-33501-5.2.5-004" "REQ-33501-5.2.5-005"]
 structure UsimSuciData where
   info : SuciInfo
   supiType : SupiType
   homeNetwork : HomeNetworkId
   part : SubscriptionPart
 
-/-- The ME chooses the scheme and conceals the scheme input with the provisioned key. -/
+/-- The ME takes the SUPI, its type, the routing indicator, the home network public key with
+its identifier and the priority list of schemes from what the USIM holds, chooses the scheme
+and conceals the scheme input with that key. -/
+@[req "REQ-33501-6.12.2-025" "REQ-33501-5.2.5-003" "REQ-33501-5.2.5-004" "REQ-33501-5.2.5-005"]
 def meComputeSuci (d : UsimSuciData) (supported : List SchemeId)
     (unauthEmergencyNoGuti configuredNull : Bool) (ephPriv : Octets) : Option SuciFields := do
   let s ← (UePolicy.mk unauthEmergencyNoGuti configuredNull d.info supported).scheme
@@ -322,18 +324,47 @@ theorem identity_response_is_fresh_suci (m n : Nat) (em cfg : Bool) (d : UsimSuc
 
 /-! ## The SIDF (clause 6.12.5) -/
 
-/-- The home network private keys, by key identifier, held at the UDM. -/
-@[req "REQ-33501-5.8.2-005"]
+/-- The home network private keys, by key identifier. -/
 structure HomeSidf where
   privateKeys : List (Fin 256 × Octets)
 
-/-- De-concealment at the UDM, for a requester of the home network only. -/
-@[req "REQ-33501-6.12.5-002" "REQ-33501-5.8.2-002"]
+/-- The de-concealment of the SIDF, for a requester of the home network only. -/
 def udmDeconceal (h : HomeSidf) (requesterInHomeNetwork : Bool) (f : SuciFields) :
     Option Octets :=
   if !requesterInHomeNetwork then none
   else if f.scheme.val = 0 then some f.schemeOutput
   else (h.privateKeys.lookup f.keyId).bind fun k => sidfDeconceal f.scheme k f.schemeOutput
+
+/-- The functions of the home network on the path of a SUCI. -/
+inductive HomeFunction where
+  | ausf
+  | udm
+  | udr
+  deriving DecidableEq, Repr
+
+/-- The SIDF, with the private keys and their identifiers, is a service of the UDM: no other
+function has it. -/
+def sidfAt (h : HomeSidf) : HomeFunction → Option HomeSidf
+  | .udm => some h
+  | _ => none
+
+/-- De-concealment at a function of the home network needs the SIDF there. -/
+def deconcealAt (h : HomeSidf) (node : HomeFunction) (requesterInHomeNetwork : Bool)
+    (f : SuciFields) : Option Octets :=
+  (sidfAt h node).bind fun sidf => udmDeconceal sidf requesterInHomeNetwork f
+
+@[req "REQ-33501-5.8.2-002" "REQ-33501-5.8.2-005"]
+theorem sidf_is_at_udm_only (h : HomeSidf) :
+    (sidfAt h .udm).map (fun sidf => sidf.privateKeys.map (·.1)) =
+        some (h.privateKeys.map (·.1)) ∧
+      ∀ node, node ≠ .udm → sidfAt h node = none :=
+  ⟨rfl, fun node hn => by cases node <;> first | rfl | exact absurd rfl hn⟩
+
+@[req "REQ-33501-6.12.5-002"]
+theorem deconcealment_at_udm (h : HomeSidf) (r : Bool) (f : SuciFields) :
+    deconcealAt h .udm r f = udmDeconceal h r f ∧
+      ∀ node, node ≠ .udm → deconcealAt h node r f = none :=
+  ⟨rfl, fun node hn => by cases node <;> first | rfl | exact absurd rfl hn⟩
 
 @[req "REQ-33501-6.12.5-003"]
 theorem sidf_refuses_outsiders (h : HomeSidf) (f : SuciFields) : udmDeconceal h false f = none :=

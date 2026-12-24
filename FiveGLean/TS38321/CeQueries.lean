@@ -436,7 +436,6 @@ inductive UlrcOutput where
 
 /-- The pending queries of the flows whose `ul-RateQueryProhibitTimer` is not running: the "list
 of pending bit rate queries". -/
-@[req "REQ-38321-5.18.40-006"]
 def ulrcEligible (ctx : TCtx (Fin 16)) (s : UlrcState) : List UlrcQuery :=
   s.pending.filter fun q => !ctx.timers.isRunning (ulrcTimer q.flow)
 
@@ -490,6 +489,21 @@ theorem ulrcHandle_generate_ok (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : Ulr
     intro q hq
     simp only [ulrcEligible, List.mem_filter, decide_eq_true_eq, Bool.not_eq_true'] at hq
     exact ⟨hq.1.1, hq.1.2⟩
+
+/-- When UL-SCH resources are available, the CE is drawn from the list of pending bit rate
+queries: the pending queries of the flows whose `ul-RateQueryProhibitTimer` is not running. -/
+@[req "REQ-38321-5.18.40-006"]
+theorem ulrcHandle_generate_list (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)
+    (inc : List Nat) (qs : List UlrcQuery)
+    (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
+    qs = (s.pending.filter fun q => !ctx.timers.isRunning (ulrcTimer q.flow)).filter
+      fun q => q.flow ∈ inc := by
+  simp only [ulrcHandle, ulrcOnUlSch] at h
+  split at h
+  · simp at h
+  · simp only [List.mem_singleton, UlrcOutput.generate.injEq] at h
+    subst h
+    rfl
 
 /-- The queries included in a generated CE are cancelled. -/
 theorem ulrcHandle_cancel (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)

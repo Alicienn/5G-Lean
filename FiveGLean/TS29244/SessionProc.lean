@@ -944,8 +944,7 @@ def buildCpAssocUpdateReq (s : SessionProcState) (upPeer : NodeId)
 /-- Build a UP-initiated PFCP Association Update Request (for feature changes,
 graceful release request, EPFAR release preparation start, or URSS). The URSS flag is
 only set once no usage report is pending for any PFCP session of that peer. -/
-@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002" "REQ-29244-6.2.7.3.1-003"
-  "REQ-29244-6.2.7.1-002"]
+@[req "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002"]
 def buildUpAssocUpdateReq (s : SessionProcState) (cpPeer : NodeId)
     (requestRelease : Bool := false)
     (gracefulReleasePeriod : Option Nat := none)
@@ -1104,11 +1103,20 @@ def cpSessionsForFinalUsageBeforeRelease (s : SessionProcState) (upPeer : NodeId
   else (s.sessions.filter (fun p => p.2.peer == upPeer)).map Prod.fst
 
 /-- Build a CP-initiated PFCP Association Release Request. -/
-@[req "REQ-29244-6.2.8.1-002" "REQ-29244-7.4.4.5-001" "REQ-29244-5.18.1-011"]
+@[req "REQ-29244-6.2.8.1-002" "REQ-29244-7.4.4.5-001"]
 def buildCpAssocReleaseReq (s : SessionProcState) : AssocReleaseReqMsg × SessionProcState :=
   let (seq, s') := s.allocSeq
   let hdr : Header := { messageType := msgTypeAssocReleaseReq, seid := none, sequence := seq }
   ({ header := hdr, nodeId := s.nodeId }, s')
+
+/-- The Association Release Request that the CP function sends at once when a release is pending
+for that UP function. -/
+def nextAssocReleaseReq (s : SessionProcState) (upPeer : NodeId) :
+    Option (AssocReleaseReqMsg × SessionProcState) :=
+  if s.pendingAssocReleases.contains upPeer then
+    some (buildCpAssocReleaseReq
+      { s with pendingAssocReleases := s.pendingAssocReleases.filter (· != upPeer) })
+  else none
 
 /-- UP function handling of a PFCP Association Release Request.
 Always replies with a successful cause and deletes the association. Its sessions are deleted,
@@ -1146,7 +1154,6 @@ def handleCpAssocReleaseResp (s : SessionProcState) (resp : AssocReleaseRespMsg)
 /-- Local release action on the UP function when the Graceful Release Period or
 configurable URSS timer expires without receiving a Release Request: it behaves as if the
 Release Request had been received. -/
-@[req "REQ-29244-6.2.7.3.1-005"]
 def upAssocReleaseOnTimerExpiry (s : SessionProcState) (cpPeer : NodeId)
     (timerExpired : Bool) : SessionProcState :=
   if !timerExpired then s
@@ -1294,8 +1301,6 @@ theorem applyRuleOp_remove_bar_mar (rules out : List PfcpRule) (kind : RuleKind)
 
 /-- An update reaches the rule that it identifies: every other rule is left as it was, and no
 rule appears, disappears or changes identity. -/
-@[req "REQ-29244-7.5.4.3-002" "REQ-29244-7.5.4.11-002" "REQ-29244-7.5.4.16-002"
-  "REQ-29244-7.5.4.2-002"]
 theorem applyRuleOp_update_only_identified (rules out : List PfcpRule) (kind : RuleKind)
     (id : RuleId) (pdi : Option Pdi) (refs : Option (List RuleKey)) (payload : Option (List UInt8))
     (h : applyRuleOp rules (.update kind id pdi refs payload) = some out) :
@@ -1315,7 +1320,7 @@ theorem applyRuleOp_update_only_identified (rules out : List PfcpRule) (kind : R
     · exact List.mem_map.2 ⟨x, hx, by simp [hne]⟩
 
 /-- A list of rule IDs given in an update becomes the whole list of the identified rule. -/
-@[req "REQ-29244-7.5.4.2-009" "REQ-29244-7.5.4.2-011" "REQ-29244-7.5.4.16-022"]
+@[req "REQ-29244-7.5.4.2-009" "REQ-29244-7.5.4.2-011"]
 theorem applyRuleOp_update_refs (rules out : List PfcpRule) (kind : RuleKind) (id : RuleId)
     (pdi : Option Pdi) (refs : List RuleKey) (payload : Option (List UInt8))
     (h : applyRuleOp rules (.update kind id pdi (some refs) payload) = some out) :
@@ -1353,6 +1358,22 @@ theorem rulesConsistent_unique_id (rules : List PfcpRule) (h : rulesConsistent r
     · exact absurd (List.mem_map.2 ⟨b, hb', hkey.symm⟩) hn.1
     · exact absurd (List.mem_map.2 ⟨a, ha', hkey⟩) hn.1
     · exact ih ha' hb' hn.2
+
+/-- The Rule ID of an Update PDR, FAR, MAR or BAR IE identifies one rule among all the rules of
+that type configured for the session. -/
+@[req "REQ-29244-7.5.4.3-002" "REQ-29244-7.5.4.11-002" "REQ-29244-7.5.4.16-002"
+  "REQ-29244-7.5.4.2-002"]
+theorem update_identifies_one_rule (rules out : List PfcpRule) (kind : RuleKind) (id : RuleId)
+    (pdi : Option Pdi) (refs : Option (List RuleKey)) (payload : Option (List UInt8))
+    (hc : rulesConsistent rules = true)
+    (h : applyRuleOp rules (.update kind id pdi refs payload) = some out) :
+    ∃ x ∈ rules, x.key = (kind, id) ∧ ∀ y ∈ rules, y.key = (kind, id) → y = x := by
+  obtain ⟨x, hx, hk⟩ := (applyRuleOp_update_only_identified rules out kind id pdi refs
+    payload h).1
+  refine ⟨x, hx, hk, fun y hy hyk => ?_⟩
+  have he : y.key = x.key := hyk.trans hk.symm
+  simp only [PfcpRule.key, Prod.mk.injEq] at he
+  exact rulesConsistent_unique_id rules hc y hy x hx he.1 he.2
 
 /-- A rule cannot be created with a Rule ID that a rule of the same type already uses. -/
 @[req "REQ-29244-7.5.2.6-002" "REQ-29244-7.5.2.8-002" "REQ-29244-7.5.4.4-002"
@@ -1512,8 +1533,7 @@ structure SessionEstRespMsg where
 /-- Build a CP-initiated PFCP Session Establishment Request, respecting association
 establishment and Graceful Release Period draining. The CP function keeps the session and the
 rules it asked for until the response tells which of them the UP function has created. -/
-@[req "REQ-29244-6.3.2.1-001" "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002"
-  "REQ-29244-6.2.7.3.2-007"]
+@[req "REQ-29244-6.3.2.1-001" "REQ-29244-6.3.2.2-001" "REQ-29244-6.3.2.2-002"]
 def buildCpSessionEstReq (s : SessionProcState) (upPeer : NodeId)
     (rules : List PfcpRule) (includeRecoveryTs : Bool := false) :
     Option (SessionEstReqMsg × SessionProcState) :=
@@ -1940,7 +1960,6 @@ def seqUniqueInQueue (q : List PendingRequest) (seq : SeqNum) : Bool :=
 
 /-- Whether a sequence number is unused by every outstanding request sourced from the
 local IP/UDP endpoint of `ep`, whatever the remote peer. -/
-@[req "REQ-29244-6.4-003"]
 def seqUniqueAt (queues : List (PfcpEndpoint × List PendingRequest)) (ep : PfcpEndpoint)
     (seq : SeqNum) : Bool :=
   queues.all fun p => !(p.1.localIp == ep.localIp && p.1.localPort == ep.localPort) ||
@@ -1949,7 +1968,7 @@ def seqUniqueAt (queues : List (PfcpEndpoint × List PendingRequest)) (ep : Pfcp
 /-- Enqueue an outgoing Request message for reliable delivery on `ep`, starting
 timer `T1`. Allows multiple outstanding requests provided the sequence number is
 unique for the local IP/UDP endpoint. -/
-@[req "REQ-29244-6.4-001" "REQ-29244-6.4-004" "REQ-29244-6.4-005"]
+@[req "REQ-29244-6.4-001" "REQ-29244-6.4-003" "REQ-29244-6.4-004" "REQ-29244-6.4-005"]
 def enqueueRequest (s : SessionProcState) (ep : PfcpEndpoint) (hdr : Header)
     (payload : List UInt8) (now : Nat) (t1 : Nat := 5) (n1 : Nat := 3) :
     Option SessionProcState :=
@@ -1999,26 +2018,34 @@ def onT1Expiry (s : SessionProcState) (ep : PfcpEndpoint) (seq : SeqNum) (now : 
     else s1
   (s2, retrans)
 
+/-- A response answers the request of its own sequence number. A Version Not Supported
+Response may carry any sequence number, which the receiver ignores. -/
+@[req "REQ-29244-7.2.2.2-003"]
+def answersRequest (resp : Header) (requestSeq : Nat) : Bool :=
+  resp.messageType == msgTypeVersionNotSupportedResp || resp.sequence == requestSeq
+
 /-- Receive a Response message on endpoint `ep`.
 - Duplicate responses are discarded.
 - Unmatched responses (not matching an outstanding request) are discarded.
-- Matching responses acknowledge and settle the outstanding request. -/
+- Matching responses acknowledge and settle the outstanding request. A Version Not Supported
+  Response settles every outstanding request to that endpoint, since the peer supports none. -/
 def onReceiveResponse (s : SessionProcState) (ep : PfcpEndpoint) (respHdr : Header) :
     SessionProcState × Bool :=
   let key := (ep, respHdr.sequence)
-  if s.seenResponses.contains key then (s, false)
+  let vns := respHdr.messageType == msgTypeVersionNotSupportedResp
+  if !vns && s.seenResponses.contains key then (s, false)
   else
     let q := (assocLookup s.sendQueues ep).getD []
-    if !q.any (fun r => !r.acked && !r.failed && r.header.sequence == respHdr.sequence) then
+    if !q.any (fun r => !r.acked && !r.failed && answersRequest respHdr r.header.sequence) then
       (s, false)
     else
       let q' := q.map fun r =>
-        if !r.acked && !r.failed && r.header.sequence == respHdr.sequence then
+        if !r.acked && !r.failed && answersRequest respHdr r.header.sequence then
           { r with acked := true }
         else r
       ({ s with
          sendQueues := assocSet s.sendQueues ep q'
-         seenResponses := key :: s.seenResponses }, true)
+         seenResponses := if vns then s.seenResponses else key :: s.seenResponses }, true)
 
 /-! ## Clause 6.5: PFCP Messages Bundling -/
 
@@ -2192,7 +2219,7 @@ theorem handleCpAssocUpdateReq_success_draining (s : SessionProcState) (req : As
 
 /-- Under mutual EPFAR, a UP-initiated Association Update with `urssFlag = true`
 queues an immediate association release trigger on the CP node. -/
-@[req "REQ-29244-6.2.7.3.2-009" "REQ-29244-5.18.1-010"]
+@[req "REQ-29244-5.18.1-010"]
 theorem handleCpAssocUpdateReq_urss_triggers_release (s : SessionProcState)
     (req : AssocUpdateReqMsg) (a : SessionAssocRecord)
     (hknown : assocLookup s.associations req.nodeId = some a)
@@ -2205,6 +2232,71 @@ theorem handleCpAssocUpdateReq_urss_triggers_release (s : SessionProcState)
   simp only [hknown, hurss, mutualEpfar, hcpf, hupf, Bool.and_self, ↓reduceIte]
   refine ⟨trivial, ?_⟩
   by_cases hc : req.nodeId ∈ s.pendingAssocReleases <;> simp [hc]
+
+/-- With EPFAR on both sides and `URSS` set by the UP function, the CP function answers with
+success and then has a PFCP Association Release Request to send. -/
+@[req "REQ-29244-6.2.7.3.2-009" "REQ-29244-5.18.1-011"]
+theorem urss_update_starts_release (s : SessionProcState) (req : AssocUpdateReqMsg)
+    (a : SessionAssocRecord) (hknown : assocLookup s.associations req.nodeId = some a)
+    (hurss : req.urssFlag = true) (hcpf : s.features.epfar = true)
+    (hupf : (req.features.getD a.peerFeatures).epfar = true) :
+    (handleCpAssocUpdateReq s req).2.cause = .requestAccepted ∧
+      (nextAssocReleaseReq (handleCpAssocUpdateReq s req).1 req.nodeId).isSome = true := by
+  have h := handleCpAssocUpdateReq_urss_triggers_release s req a hknown hurss hcpf hupf
+  exact ⟨h.1, by simp only [nextAssocReleaseReq, h.2, ↓reduceIte, Option.isSome_some]⟩
+
+/-- Once the UP function has requested a release with a Graceful Release Period, the CP function
+creates no new PFCP session in it. -/
+@[req "REQ-29244-6.2.7.3.2-007"]
+theorem no_session_during_graceful_release (s : SessionProcState) (req : AssocUpdateReqMsg)
+    (a : SessionAssocRecord) (hknown : assocLookup s.associations req.nodeId = some a)
+    (hg : req.gracefulReleasePeriod.isSome = true) (rules : List PfcpRule) (rts : Bool) :
+    buildCpSessionEstReq (handleCpAssocUpdateReq s req).1 req.nodeId rules rts = none := by
+  have hd : (handleCpAssocUpdateReq s req).1.drainingPeers.contains req.nodeId = true := by
+    unfold handleCpAssocUpdateReq
+    simp only [hknown, hg, Bool.or_true, ↓reduceIte]
+    by_cases hc : req.nodeId ∈ s.drainingPeers <;> simp [hc]
+  simp only [buildCpSessionEstReq, hd, Bool.or_true, ↓reduceIte]
+
+/-- The Association Update procedure may be initiated by the UP function or by the CP function,
+to update the supported features of the UP function. -/
+@[req "REQ-29244-6.2.7.1-002"]
+theorem assocUpdate_either_side (sUp sCp : SessionProcState) (cpPeer upPeer : NodeId)
+    (a b : SessionAssocRecord) (ha : assocLookup sUp.associations cpPeer = some a)
+    (hb : assocLookup sCp.associations upPeer = some b) (f : SessFeatures) :
+    (buildUpAssocUpdateReq sUp cpPeer (newFeatures := some f)).map (·.1.features) =
+        some (some f) ∧
+      (buildCpAssocUpdateReq sCp upPeer (newFeatures := some f)).map (·.1.features) =
+        some (some f) := by
+  simp [buildUpAssocUpdateReq, buildCpAssocUpdateReq, ha, hb]
+
+/-- Once the non-zero usage reports of all the sessions affected by the release have been sent,
+the UP function sends an Association Update Request with the `URSS` flag set. -/
+def sendUrssWhenReported (s : SessionProcState) (cpPeer : NodeId) :
+    Option (AssocUpdateReqMsg × SessionProcState) :=
+  if s.sessions.all (fun p => p.2.peer != cpPeer || !s.pendingEpfarReports.contains p.1) then
+    buildUpAssocUpdateReq s cpPeer (urssFlag := true)
+  else none
+
+@[req "REQ-29244-6.2.7.3.1-003"]
+theorem sendUrssWhenReported_sets_urss (s : SessionProcState) (cpPeer : NodeId)
+    (a : SessionAssocRecord) (ha : assocLookup s.associations cpPeer = some a)
+    (hm : mutualEpfar s a = true)
+    (hr : s.sessions.all (fun p =>
+      p.2.peer != cpPeer || !s.pendingEpfarReports.contains p.1) = true) :
+    (sendUrssWhenReported s cpPeer).map (·.1.urssFlag) = some true := by
+  unfold sendUrssWhenReported buildUpAssocUpdateReq
+  simp only [hr, ha, hm, Bool.and_self, ↓reduceIte, Option.map_some]
+
+/-- A UP function that requested a release, with a Graceful Release Period or `URSS` set, and
+receives no Release Request before the timer expires may release the association locally
+(`releaseLocally`), behaving as if the Release Request had been received. -/
+@[req "REQ-29244-6.2.7.3.1-005"]
+def upLocalRelease (s : SessionProcState) (cpPeer : NodeId) (sent : AssocUpdateReqMsg)
+    (timerExpired releaseLocally : Bool) : SessionProcState :=
+  if (sent.gracefulReleasePeriod.isSome || sent.urssFlag) && releaseLocally then
+    upAssocReleaseOnTimerExpiry s cpPeer timerExpired
+  else s
 
 /-- `buildCpSessionModReq` rejects modification requests with duplicate Rule IDs. -/
 @[req "REQ-29244-6.3.3.2-006"]
@@ -2243,12 +2335,24 @@ theorem up_assoc_release_deletes_sessions (s : SessionProcState)
 
 /-- CP Association Release Response deletes local sessions iff MPAS does not
 preserve them (when the cause is success). -/
-@[req "REQ-29244-6.2.8.1-004"]
 theorem cp_assoc_release_resp_mpas (s : SessionProcState) (resp : AssocReleaseRespMsg)
     (other : Bool) (hsuc : resp.cause = .requestAccepted)
     (hmpas : shouldPreserveSessionsOnRelease s resp.nodeId other = true) :
     (handleCpAssocReleaseResp s resp other).sessions = s.sessions := by
   simp [handleCpAssocReleaseResp, hsuc, PfcpSessCause.isSuccess, hmpas]
+
+/-- The SMF and the UPF keep the sessions served over an association released under MPAS while
+another association of the SMF set remains. -/
+@[req "REQ-29244-6.2.8.1-004"]
+theorem mpas_release_keeps_sessions (sCp sUp : SessionProcState) (resp : AssocReleaseRespMsg)
+    (req : AssocReleaseReqMsg) (other : Bool) (next : NodeId)
+    (hsuc : resp.cause = .requestAccepted)
+    (hcp : shouldPreserveSessionsOnRelease sCp resp.nodeId other = true)
+    (hup : smfSetSuccessor sUp req.nodeId = some next) :
+    (handleCpAssocReleaseResp sCp resp other).sessions = sCp.sessions ∧
+      (handleUpAssocReleaseReq sUp req).1.sessions.map Prod.fst = sUp.sessions.map Prod.fst :=
+  ⟨cp_assoc_release_resp_mpas sCp resp other hsuc hcp,
+    (up_assoc_release_mpas_preserves_sessions sUp req next hup).1⟩
 
 /-- UP Node Report Response echoes the request sequence number, and accepts the report of an
 associated UP function. -/
@@ -2438,11 +2542,12 @@ theorem buildMatchedResponseHeader_copies_seq (mt : Nat) (seid : Option Seid) (r
 /-- Duplicate responses are discarded without modifying state. -/
 @[req "REQ-29244-6.4-011"]
 theorem duplicate_response_discarded (s : SessionProcState) (ep : PfcpEndpoint)
-    (hdr : Header) (hseen : s.seenResponses.contains (ep, hdr.sequence) = true) :
+    (hdr : Header) (hseen : s.seenResponses.contains (ep, hdr.sequence) = true)
+    (hvns : hdr.messageType ≠ msgTypeVersionNotSupportedResp) :
     onReceiveResponse s ep hdr = (s, false) := by
   unfold onReceiveResponse
   dsimp only
-  rw [hseen]
+  rw [hseen, beq_eq_false_iff_ne.mpr hvns]
   rfl
 
 /-- Unmatched responses (no matching outstanding request) are discarded without
@@ -2451,12 +2556,12 @@ modifying state. -/
 theorem unmatched_response_discarded (s : SessionProcState) (ep : PfcpEndpoint)
     (hdr : Header) (hunseen : s.seenResponses.contains (ep, hdr.sequence) = false)
     (hnomatch : ((assocLookup s.sendQueues ep).getD []).any
-      (fun r => !r.acked && !r.failed && r.header.sequence == hdr.sequence) = false) :
+      (fun r => !r.acked && !r.failed && answersRequest hdr r.header.sequence) = false) :
     onReceiveResponse s ep hdr = (s, false) := by
   unfold onReceiveResponse
   dsimp only
   rw [hunseen, hnomatch]
-  rfl
+  simp
 
 /-- Bundling is forbidden when either peer has not enabled the bundling feature. -/
 theorem bundling_requires_mutual_feature (msgs : List BundledMsgEntry) :
@@ -2612,7 +2717,7 @@ theorem response_accepted_after_reuse (s s' : SessionProcState) (ep : PfcpEndpoi
     unfold onReceiveResponse
     dsimp only
     rw [hseen]
-    simp [assocLookup_set_self]
+    simp [assocLookup_set_self, answersRequest]
 
 /-- Accepted UP Session Report Response records delivery confirmation. -/
 theorem handleUpSessionReportResp_accepted (s : SessionProcState) (upSeid : Seid)

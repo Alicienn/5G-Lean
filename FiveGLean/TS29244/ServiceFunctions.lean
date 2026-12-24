@@ -238,13 +238,45 @@ def activate (adpdp : Bool) (configured : List Predefined) (active : Active) (re
     (!active.contains ·)
 
 /-- Deactivation removes the referenced PDR, or every PDR of the referenced group. -/
-@[req "REQ-29244-5.19-014" "REQ-29244-5.19-015"]
+@[req "REQ-29244-5.19-014"]
 def deactivate (configured : List Predefined) (active : Active) (ref : Nat) : Active :=
   active.filter fun n => n != ref && !configured.any fun p => p.name == n && p.group == some ref
 
 theorem deactivate_not_mem (configured : List Predefined) (active : Active) (ref : Nat) :
     ref ∉ deactivate configured active ref := by
   simp [deactivate, List.mem_filter]
+
+/-- Update the rules enforced for the activated PDR, or group of PDRs, that `ref` refers to. -/
+def update (configured : List Predefined) (active : Active) (ref : Nat) (a : Activation) :
+    List Predefined :=
+  (configured.filter fun p => active.contains p.name && (p.name == ref || p.group == some ref)).map
+    (enforced · a)
+
+/-- A group of predefined PDRs is activated, updated and deactivated with the same procedures
+as one PDR, the Activate Predefined Rules reference naming the group `g`. -/
+@[req "REQ-29244-5.19-015"]
+theorem group_same_procedure (configured : List Predefined) (active : Active) (g : Nat)
+    (a : Activation) (p : Predefined) (hp : p ∈ configured) (hg : p.group = some g) :
+    p.name ∈ activate true configured active g ∧
+      enforced p a ∈ update configured (activate true configured active g) g a ∧
+      p.name ∉ deactivate configured (activate true configured active g) g := by
+  have h1 : p.name ∈ activate true configured active g := by
+    have hmem : p.name ∈ (configured.filter fun q => q.name == g || q.group == some g).map
+        (·.name) :=
+      List.mem_map.2 ⟨p, List.mem_filter.2 ⟨hp, by simp [hg]⟩, rfl⟩
+    by_cases h : p.name ∈ active
+    · simp only [activate, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.mem_append]
+      exact Or.inl h
+    · simp only [activate, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.mem_append,
+        List.mem_filter]
+      exact Or.inr ⟨hmem, by simpa using h⟩
+  refine ⟨h1, List.mem_map.2 ⟨p, List.mem_filter.2 ⟨hp, by simp [h1, hg]⟩, rfl⟩, ?_⟩
+  simp only [deactivate, List.mem_filter, not_and, Bool.and_eq_true, Bool.not_eq_true']
+  intro _ _
+  exact fun h => by
+    have : configured.any (fun q => q.name == p.name && q.group == some g) = true :=
+      List.any_eq_true.2 ⟨p, hp, by simp [hg]⟩
+    simp [this] at h
 
 /-- Only configured PDRs become active. -/
 theorem activate_configured (adpdp : Bool) (c : List Predefined) (active : Active) (ref x : Nat)

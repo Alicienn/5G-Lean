@@ -143,9 +143,22 @@ structure JitterRequest where
   deriving DecidableEq, Repr
 
 /-- With N6JEDB; the known periodicity is given and missing ones are measured. -/
-@[req "REQ-29244-5.38.4.1-002" "REQ-29244-5.38.4.2-003" "REQ-29244-5.38.4.2-004"]
+@[req "REQ-29244-5.38.4.1-002" "REQ-29244-5.38.4.2-003"]
 def jitterRequest (f : Features) (known : Option Nat) (edb : Bool) : Option JitterRequest :=
   if f.n6jedb then some ⟨known, true, known.isNone, edb⟩ else none
+
+/-- What the Traffic Parameter Measurement Indication asks the UPF to measure. -/
+structure JitterIndication where
+  n6Jitter : Bool
+  dlPeriodicity : Bool
+  ulPeriodicity : Bool
+  deriving DecidableEq, Repr
+
+/-- The SMF asks for the N6 jitter, and for the DL or UL periodicity when it does not receive
+it from the PCF. -/
+@[req "REQ-29244-5.38.4.2-004"]
+def jitterMeasurementIndication (dlFromPcf ulFromPcf : Option Nat) : JitterIndication :=
+  ⟨true, dlFromPcf.isNone, ulFromPcf.isNone⟩
 
 /-- The UPF measures periodicity only when not given. -/
 def periodicity (r : JitterRequest) (measured : Nat) : Nat := r.dlPeriodicity.getD measured

@@ -129,14 +129,31 @@ structure UePlmnContexts where
   contexts : List (String × CommonNasContext) := []
   deriving Repr
 
-/-- A context is set up only by a successful primary authentication with the home network
-(`result`); it is kept per PLMN and leaves the other PLMNs untouched. -/
-@[req "REQ-33501-6.3.2.1-001" "REQ-33501-6.3.2.1-002" "REQ-33501-6.4.2.1-001" "REQ-33501-6.4.2.1-003"]
+/-- A context (`result`) is kept per PLMN and leaves the other PLMNs untouched. -/
+@[req "REQ-33501-6.3.2.1-001" "REQ-33501-6.4.2.1-001"]
 def UePlmnContexts.establish (s : UePlmnContexts) (plmn : String)
     (result : Option CommonNasContext) : UePlmnContexts :=
   match result with
   | none => s
   | some c => ⟨(plmn, c) :: s.contexts.filter (·.1 != plmn)⟩
+
+/-- One primary authentication run: the serving network it was run in, the PLMN whose home
+network authenticated the UE, whether it succeeded, and the context it yields. -/
+structure PrimaryAuthRun where
+  servingPlmn : String
+  authenticatingPlmn : String
+  succeeded : Bool
+  context : CommonNasContext
+  deriving Repr
+
+/-- The UE takes a context for a serving network only from a successful primary
+authentication with its home PLMN, one run for each context. -/
+@[req "REQ-33501-6.3.2.1-002" "REQ-33501-6.4.2.1-003"]
+def UePlmnContexts.establishByAuthentication (s : UePlmnContexts) (homePlmn : String)
+    (run : PrimaryAuthRun) : UePlmnContexts :=
+  if run.succeeded && run.authenticatingPlmn == homePlmn then
+    s.establish run.servingPlmn (some run.context)
+  else s
 
 def UePlmnContexts.get (s : UePlmnContexts) (plmn : String) : Option CommonNasContext :=
   (s.contexts.find? (·.1 == plmn)).map (·.2)

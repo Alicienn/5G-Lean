@@ -409,7 +409,6 @@ def ueOnDrbReconfiguration (mac expected : BitVec 32) : DrbReconfigurationAnswer
 
 /-- UP (and RRC) confidentiality is applied by PDCP: with ciphering configured and active,
 the data and MAC-I of the PDU are the enciphering of the PDCP plaintext. -/
-@[req "REQ-33501-6.6.3-001" "REQ-33501-5.2.2-001" "REQ-33501-5.3.2-001" "REQ-33501-5.3.2-003"]
 theorem pdcp_provides_confidentiality (cfg : FiveGLean.TS38323.PdcpConfig)
     (sec : FiveGLean.TS38323.SecurityConfig) (dir : FiveGLean.TS38323.Direction)
     (count sduType knrp : Nat) (sdu : List UInt8) (ha : cfg.kind.cipheringApplicable = true)
@@ -419,6 +418,68 @@ theorem pdcp_provides_confidentiality (cfg : FiveGLean.TS38323.PdcpConfig)
       sdu.take cfg.sdapHeaderLen ++
         (sec.encipher dir count r.plaintext).take (sdu.drop cfg.sdapHeaderLen).length := by
   simp [FiveGLean.TS38323.protect, ha, hs]
+
+/-- The two ends of the access stratum on the Uu interface. -/
+inductive AsEnd where
+  | ue
+  | gnb
+  deriving DecidableEq, Repr
+
+/-- The direction in which an end sends. -/
+def AsEnd.sends : AsEnd → FiveGLean.TS38323.Direction
+  | .ue => .uplink
+  | .gnb => .downlink
+
+/-- What an end sends on a radio bearer: the PDCP Data PDU, in its own direction. -/
+def AsEnd.protect (node : AsEnd) (cfg : FiveGLean.TS38323.PdcpConfig)
+    (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8) :
+    FiveGLean.TS38323.Protected :=
+  FiveGLean.TS38323.protect cfg sec node.sends count sduType knrp sdu
+
+/-- The data of a PDU an end sends is the enciphering of its PDCP plaintext. -/
+def AsEnd.sendsCiphered (node : AsEnd) (cfg : FiveGLean.TS38323.PdcpConfig)
+    (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8) :
+    Prop :=
+  let r := node.protect cfg sec count sduType knrp sdu
+  r.pdu.data =
+    sdu.take cfg.sdapHeaderLen ++
+      (sec.encipher node.sends count r.plaintext).take (sdu.drop cfg.sdapHeaderLen).length
+
+theorem AsEnd.ciphers (node : AsEnd) (cfg : FiveGLean.TS38323.PdcpConfig)
+    (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8)
+    (ha : cfg.kind.cipheringApplicable = true) (hs : sec.active = true) :
+    node.sendsCiphered cfg sec count sduType knrp sdu :=
+  pdcp_provides_confidentiality cfg sec node.sends count sduType knrp sdu ha hs
+
+/-- PDCP, in the UE as in the NG-RAN, protects the confidentiality of the user data on a
+data radio bearer. -/
+@[req "REQ-33501-6.6.3-001"]
+theorem pdcp_protects_user_plane (node : AsEnd) (cfg : FiveGLean.TS38323.PdcpConfig)
+    (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8)
+    (am : Bool) (hk : cfg.kind = .drb am) (hs : sec.active = true) :
+    node.sendsCiphered cfg sec count sduType knrp sdu :=
+  node.ciphers cfg sec count sduType knrp sdu (by rw [hk]; rfl) hs
+
+@[req "REQ-33501-5.2.2-001"]
+theorem ue_ciphers_user_data (cfg : FiveGLean.TS38323.PdcpConfig)
+    (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8)
+    (am : Bool) (hk : cfg.kind = .drb am) (hs : sec.active = true) :
+    AsEnd.ue.sendsCiphered cfg sec count sduType knrp sdu :=
+  pdcp_protects_user_plane .ue cfg sec count sduType knrp sdu am hk hs
+
+@[req "REQ-33501-5.3.2-001"]
+theorem gnb_ciphers_user_data (cfg : FiveGLean.TS38323.PdcpConfig)
+    (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8)
+    (am : Bool) (hk : cfg.kind = .drb am) (hs : sec.active = true) :
+    AsEnd.gnb.sendsCiphered cfg sec count sduType knrp sdu :=
+  pdcp_protects_user_plane .gnb cfg sec count sduType knrp sdu am hk hs
+
+@[req "REQ-33501-5.3.2-003"]
+theorem gnb_ciphers_rrc_signalling (cfg : FiveGLean.TS38323.PdcpConfig)
+    (sec : FiveGLean.TS38323.SecurityConfig) (count sduType knrp : Nat) (sdu : List UInt8)
+    (hk : cfg.kind = .srb) (hs : sec.active = true) :
+    AsEnd.gnb.sendsCiphered cfg sec count sduType knrp sdu :=
+  AsEnd.gnb.ciphers cfg sec count sduType knrp sdu (by rw [hk]; rfl) hs
 
 /-- UP integrity is provided by PDCP: it computes the MAC-I over the PDCP header and the
 SDU. -/

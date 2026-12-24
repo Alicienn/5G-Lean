@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS29244.Header
+import FiveGLean.TS29244.Session.Table
 
 /-!
 # TS 29.244 clause 7.6: handling of unknown, unexpected and erroneous messages
@@ -53,7 +54,6 @@ structure Parsed where
   deriving DecidableEq, Repr
 
 /-- Reaction to a fault found in a request or a response. -/
-@[req "REQ-29244-7.6.1-008"]
 def fault (p : Parsed) (cause : ErrorCause) (ie : Option Nat) : Action :=
   if p.isRequest then .errorResponse cause ie else .stopRetransmitAndNotify
 
@@ -61,9 +61,9 @@ def fault (p : Parsed) (cause : ErrorCause) (ie : Option Nat) : Action :=
 def receive (p : Parsed) : Action :=
   if !p.headerComplete then .silentlyDiscard
   else if !p.versionSupported then .versionNotSupported
-  else if !p.lengthConsistent then fault p .invalidLength none
   else if !p.knownType then .silentlyDiscard
   else if !p.expected then .silentlyDiscard
+  else if !p.lengthConsistent then fault p .invalidLength none
   else if p.rejectionCause && !p.isRequest then .process
   else match p.missingMandatory, p.missingConditional, p.invalidLengthIe, p.incorrectIe with
     | some t, _, _, _ => if p.isHeartbeat && p.isRequest then .silentlyDiscard else fault p .mandatoryIeMissing (some t)
@@ -74,6 +74,20 @@ def receive (p : Parsed) : Action :=
 
 /-- Detected protocol errors are logged and may be counted, then handled as above. -/
 def logged (errors : Nat) (a : Action) : Nat := if a = .process then errors else errors + 1
+
+/-- What a PFCP entity does besides handling an erroneous message. -/
+inductive ReplyEffect where
+  | stopRetransmissions
+  | notifyApplication
+  deriving DecidableEq, Repr
+
+/-- An erroneous reply to an outstanding message stops its retransmissions and is notified to
+the application layer, whatever else is done with it, silent discard included. -/
+@[req "REQ-29244-7.6.1-008"]
+def erroneousReplyEffects (p : Parsed) (replyToOutstanding : Bool) : List ReplyEffect :=
+  if replyToOutstanding && receive p != .process then
+    [.stopRetransmissions, .notifyApplication]
+  else []
 
 /-- An unsupported version is answered and the message discarded. -/
 @[req "REQ-29244-7.6.2-001"]
@@ -88,19 +102,18 @@ theorem receive_short (p : Parsed) (h : p.headerComplete = false) : receive p = 
 /-- An inconsistent length is answered with Invalid Length for requests, and
 stops retransmission for responses. -/
 theorem receive_length (p : Parsed) (hh : p.headerComplete = true) (hv : p.versionSupported = true)
-    (hl : p.lengthConsistent = false) :
+    (hk : p.knownType = true) (he : p.expected = true) (hl : p.lengthConsistent = false) :
     receive p = if p.isRequest then .errorResponse .invalidLength none
-      else .stopRetransmitAndNotify := by simp [receive, fault, hh, hv, hl]
+      else .stopRetransmitAndNotify := by simp [receive, fault, hh, hv, hk, he, hl]
 
 /-- Unknown and unexpected messages are discarded. -/
 @[req "REQ-29244-7.6.4-001" "REQ-29244-7.6.5-002"]
 theorem receive_unexpected (p : Parsed) (hh : p.headerComplete = true)
-    (hv : p.versionSupported = true) (hl : p.lengthConsistent = true)
-    (h : p.knownType = false ∨ p.expected = false) : receive p = .silentlyDiscard := by
-  rcases h with h | h <;> simp [receive, hh, hv, hl, h]
+    (hv : p.versionSupported = true) (h : p.knownType = false ∨ p.expected = false) :
+    receive p = .silentlyDiscard := by
+  rcases h with h | h <;> simp [receive, hh, hv, h]
 
 /-- A request without a mandatory IE is answered with its type. -/
-@[req "REQ-29244-7.6.6-001" "REQ-29244-7.6.6-004"]
 theorem receive_mandatory_missing (t : Nat) (req : Bool) :
     receive { isRequest := req, missingMandatory := some t } =
       if req then .errorResponse .mandatoryIeMissing (some t) else .stopRetransmitAndNotify := by
@@ -118,14 +131,13 @@ theorem receive_response_mandatory_missing (p : Parsed) (t : Nat)
   simp [receive, fault, logged, hh, hv, hl, hk, he, hr, hq, hm]
 
 /-- A request without a mandatory IE is diagnosed as "Mandatory IE missing". -/
-@[req "REQ-29244-7.2.3.2-024" "REQ-29244-8.2.1-009"]
+@[req "REQ-29244-8.2.1-009"]
 theorem diagnoses_mandatory_missing (t : Nat) :
     receive { isRequest := true, missingMandatory := some t } =
       .errorResponse .mandatoryIeMissing (some t) := by
   simp [receive_mandatory_missing]
 
 /-- A missing verifiable conditional IE is reported the same way. -/
-@[req "REQ-29244-7.6.6-006" "REQ-29244-7.6.6-008"]
 theorem receive_conditional_missing (t : Nat) (req : Bool) :
     receive { isRequest := req, missingConditional := some t } =
       if req then .errorResponse .conditionalIeMissing (some t) else .stopRetransmitAndNotify := by
@@ -151,9 +163,13 @@ theorem receive_rejection (p : Parsed) (hh : p.headerComplete = true)
     (he : p.expected = true) (hr : p.rejectionCause = true) (hq : p.isRequest = false) :
     receive p = .process := by simp [receive, hh, hv, hl, hk, he, hr, hq]
 
-/-- Receiving a Mandatory IE missing response notifies the upper layer. -/
+/-- Receiving a response: one that passes the checks and carries the cause "Mandatory IE
+missing" is also told to the upper layer. -/
 @[req "REQ-29244-7.6.6-003"]
-def notifyUpperLayer (cause : ErrorCause) : Bool := cause == .mandatoryIeMissing
+def receiveResponse (p : Parsed) (cause : Option ErrorCause) : Action :=
+  if receive p = .process ∧ p.isRequest = false ∧ cause = some .mandatoryIeMissing then
+    .stopRetransmitAndNotify
+  else receive p
 
 /-- Value classes of an IE value. -/
 inductive ValueClass where
@@ -207,28 +223,27 @@ theorem handledRepetitions_single {α : Type} (x : α) (xs : List α) :
 /-- A request of an inconsistent length is logged and answered with "Invalid length". -/
 @[req "REQ-29244-7.6.3-002"]
 theorem request_length_logged (p : Parsed) (hh : p.headerComplete = true)
-    (hv : p.versionSupported = true) (hl : p.lengthConsistent = false)
-    (hq : p.isRequest = true) (errors : Nat) :
+    (hv : p.versionSupported = true) (hk : p.knownType = true) (he : p.expected = true)
+    (hl : p.lengthConsistent = false) (hq : p.isRequest = true) (errors : Nat) :
     receive p = .errorResponse .invalidLength none ∧
       logged errors (receive p) = errors + 1 := by
-  simp [receive, fault, logged, hh, hv, hl, hq]
+  simp [receive, fault, logged, hh, hv, hk, he, hl, hq]
 
 /-- A response of an inconsistent length is logged, stops the retransmissions and is
 reported to the application. -/
 @[req "REQ-29244-7.6.3-003"]
 theorem response_length_logged (p : Parsed) (hh : p.headerComplete = true)
-    (hv : p.versionSupported = true) (hl : p.lengthConsistent = false)
-    (hq : p.isRequest = false) (errors : Nat) :
+    (hv : p.versionSupported = true) (hk : p.knownType = true) (he : p.expected = true)
+    (hl : p.lengthConsistent = false) (hq : p.isRequest = false) (errors : Nat) :
     receive p = .stopRetransmitAndNotify ∧ logged errors (receive p) = errors + 1 := by
-  simp [receive, fault, logged, hh, hv, hl, hq]
+  simp [receive, fault, logged, hh, hv, hk, he, hl, hq]
 
 /-- An unexpected request is silently discarded and logged. -/
 @[req "REQ-29244-7.6.5-001"]
 theorem unexpected_request_logged (p : Parsed) (hh : p.headerComplete = true)
-    (hv : p.versionSupported = true) (hl : p.lengthConsistent = true)
-    (he : p.expected = false) (errors : Nat) :
+    (hv : p.versionSupported = true) (he : p.expected = false) (errors : Nat) :
     receive p = .silentlyDiscard ∧ logged errors (receive p) = errors + 1 := by
-  simp [receive, logged, hh, hv, hl, he]
+  simp [receive, logged, hh, hv, he]
 
 /-- A request other than a Heartbeat Request that lacks a mandatory IE is logged and
 answered with the type of the IE. -/
@@ -280,7 +295,6 @@ theorem request_incorrect_logged (p : Parsed) (t : Nat)
 
 /-- A response with a semantically invalid mandatory value is reported to the upper
 layer and logged. -/
-@[req "REQ-29244-7.6.8-002"]
 theorem response_incorrect_logged (p : Parsed) (t : Nat)
     (hh : p.headerComplete = true) (hv : p.versionSupported = true)
     (hl : p.lengthConsistent = true) (hk : p.knownType = true) (he : p.expected = true)
@@ -292,10 +306,13 @@ theorem response_incorrect_logged (p : Parsed) (t : Nat)
 
 /-! ## Presence of information elements (clause 7.2.3) -/
 
-/-- Contents of an error response: a rejection at message level carries only the
-Cause plus Node ID, Offending IE, load, overload and Failed Rule ID. -/
+/-- Contents of a response: when the cause rejects the request (64 and above), only the Cause,
+the Node ID and the Offending IE, and in session related messages also Load Control, Overload
+Control and Failed Rule ID. -/
 @[req "REQ-29244-7.2.3.2-020"]
-def rejectionIeAllowed (ieType : Nat) : Bool := [19, 60, 40, 51, 54, 114].contains ieType
+def responseIeAllowed (cause : Nat) (sessionRelated : Bool) (ieType : Nat) : Bool :=
+  decide (cause < 64) || [19, 60, 40].contains ieType ||
+    (sessionRelated && [51, 54, 114].contains ieType)
 
 /-- A grouped IE whose own Cause reports failure may omit its other IEs. -/
 def groupedOthersOptional (groupAccepted : Bool) : Bool := !groupAccepted
@@ -310,11 +327,76 @@ def conditionalEnforced (conditionMet critical : Bool) : Bool := conditionMet &&
 /-- Grouped IE types of the same content but different purposes are distinct. -/
 def groupedPurposesDistinct (types : List Nat) : Bool := decide types.Nodup
 
-/-- The SEID identifies one session endpoint in the receiving entity. -/
-@[req "REQ-29244-7.2.2.4.1-020"]
-def seidIdentifies (sessions : List Nat) (seid : Nat) : Bool := sessions.count seid == 1
-
 /-- Octets are sent in network order, most significant first. -/
 def networkOrder (hi lo : UInt8) : List UInt8 := [hi, lo]
+
+/-! ## Presence checks on the received IE types -/
+
+open FiveGLean.TS29244.Session (Iface Table Row)
+
+/-- Type of the first mandatory IE of the table that the received message lacks. -/
+def missingMandatoryIe (t : Table) (i : Iface) (ies : List Nat) : Option Nat :=
+  ((t.missing i (fun _ => false) ies).find? (·.presence == .mandatory)).map (·.ieType)
+
+/-- Type of the first conditional IE that the received message lacks, among those whose
+condition the receiver can verify and finds met. -/
+def missingConditionalIe (t : Table) (i : Iface) (verifiable cond : Nat → Bool)
+    (ies : List Nat) : Option Nat :=
+  ((t.missing i (fun n => verifiable n && cond n) ies).find?
+    (·.presence == .conditional)).map (·.ieType)
+
+/-- A PFCP entity checks the mandatory IEs of the Request or Response it receives, and the
+conditional ones when it has enough information, before processing it. A response with a
+rejection cause is exempt (`receive`). -/
+@[req "REQ-29244-7.6.6-001" "REQ-29244-7.6.6-004" "REQ-29244-7.6.6-006" "REQ-29244-7.6.6-008"]
+def checkedReceive (p : Parsed) (t : Table) (i : Iface) (verifiable cond : Nat → Bool)
+    (ies : List Nat) : Action :=
+  receive { p with
+    missingMandatory := missingMandatoryIe t i ies
+    missingConditional := missingConditionalIe t i verifiable cond ies }
+
+/-- A response with the cause "Mandatory IE missing" names the type of the missing IE. -/
+@[req "REQ-29244-7.2.3.2-004"]
+theorem mandatory_missing_names_ie (p : Parsed) (ie : Option Nat)
+    (h : receive p = .errorResponse .mandatoryIeMissing ie) :
+    ∃ t, ie = some t ∧ p.missingMandatory = some t := by
+  unfold receive fault at h
+  repeat' split at h
+  all_goals simp_all
+  all_goals exact ⟨_, Eq.symm ‹some _ = ie›⟩
+
+/-- A response with the cause "Conditional IE missing" names the type of the missing IE. -/
+@[req "REQ-29244-7.2.3.2-008"]
+theorem conditional_missing_names_ie (p : Parsed) (ie : Option Nat)
+    (h : receive p = .errorResponse .conditionalIeMissing ie) :
+    ∃ t, ie = some t ∧ p.missingConditional = some t := by
+  unfold receive fault at h
+  repeat' split at h
+  all_goals simp_all
+  all_goals exact ⟨_, Eq.symm ‹some _ = ie›⟩
+
+/-- The receiver of a Request or of a Response diagnoses the error when it detects that a
+mandatory IE is not present: the Request is answered with "Mandatory IE missing", and for a
+Response the retransmissions stop and the application is notified. -/
+@[req "REQ-29244-7.2.3.2-024"]
+theorem absent_mandatory_ie_diagnosed (p : Parsed) (t : Table) (i : Iface)
+    (verifiable cond : Nat → Bool) (ies : List Nat) (m : Nat)
+    (hm : missingMandatoryIe t i ies = some m)
+    (hh : p.headerComplete = true) (hv : p.versionSupported = true)
+    (hl : p.lengthConsistent = true) (hk : p.knownType = true) (he : p.expected = true)
+    (hr : p.rejectionCause = false) (hb : p.isHeartbeat = false) :
+    checkedReceive p t i verifiable cond ies =
+      if p.isRequest then .errorResponse .mandatoryIeMissing (some m)
+      else .stopRetransmitAndNotify := by
+  simp [checkedReceive, receive, fault, hm, hh, hv, hl, hk, he, hr, hb]
+
+/-- A Response with a semantically invalid mandatory or verifiable conditional IE: the upper
+layer is told that a message with this sequence number was received and the error is logged.
+The result is the notified sequence number and the new error count. -/
+@[req "REQ-29244-7.6.8-002"]
+def incorrectResponseOutcome (p : Parsed) (sequence errors : Nat) : Option Nat × Nat :=
+  if !p.isRequest && p.incorrectIe.isSome && receive p != .process then
+    (some sequence, logged errors (receive p))
+  else (none, errors)
 
 end FiveGLean.TS29244.ErrorHandling

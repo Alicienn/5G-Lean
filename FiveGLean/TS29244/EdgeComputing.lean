@@ -88,10 +88,12 @@ structure N6Tunnel where
   easdfPort : Option Nat
   deriving DecidableEq, Repr
 
-/-- Tunnelling over N6 needs UN6TU: the UL FAR carries N6 Routing Information;
-the DL PDR has the reverse endpoints (the V-UPF address is the destination). -/
+/-- The V-SMF may use tunnelling over N6 when the V-UPF indicates support of UN6TU: the UL FAR
+carries N6 Routing Information; the DL PDR has the reverse endpoints (the V-UPF address is the
+destination). -/
 @[req "REQ-29244-5.33.7-002"]
-def n6Route (f : Features) (t : N6Tunnel) : Option N6Tunnel := if f.un6tu then some t else none
+def n6Route (f : Features) (requested : Bool) (t : N6Tunnel) : Option N6Tunnel :=
+  if requested && f.un6tu then some t else none
 
 /-- Source and destination in the N6 Routing Information of the UL FAR: from the V-UPF to
 the V-EASDF. -/
@@ -109,14 +111,18 @@ def n6Downlink (t : N6Tunnel) : Endpoint × Endpoint :=
 def tunnelsDistinct (sessions : List (Nat × Nat)) : Bool :=
   decide (sessions.map fun s => (s.1, s.2)).Nodup
 
-/-- Alternatively the UE address is mapped to an N6 address assigned by the V-UPF
-with UMN6IP; several DL PDRs of a session may share it. -/
+/-- Alternatively the V-SMF may ask a V-UPF that supports UMN6IP to map the UE address to an N6
+address that the V-UPF assigns. It may ask for the same address for the several DL PDRs of one
+request or one Traffic Endpoint (`share`). The result pairs each PDR with its address. -/
 @[req "REQ-29244-5.33.7-009" "REQ-29244-5.33.7-011"]
-def assignMapped (f : Features) (next : Nat) (pdrs : List Nat) : List (Nat × Nat) :=
-  if f.umn6ip then pdrs.map (·, next) else []
+def assignMapped (f : Features) (requested share : Bool) (next : Nat) (pdrs : List Nat) :
+    List (Nat × Nat) :=
+  if requested && f.umn6ip then
+    if share then pdrs.map (·, next) else pdrs.zipIdx.map fun x => (x.1, next + x.2)
+  else []
 
-theorem assignMapped_shared (f : Features) (n : Nat) (p : List Nat) :
-    ∀ x ∈ assignMapped f n p, x.2 = n := by
+theorem assignMapped_shared (f : Features) (r : Bool) (n : Nat) (p : List Nat) :
+    ∀ x ∈ assignMapped f r true n p, x.2 = n := by
   intro x hx
   unfold assignMapped at hx
   split at hx
@@ -124,12 +130,34 @@ theorem assignMapped_shared (f : Features) (n : Nat) (p : List Nat) :
   · cases hx
 
 /-- Uplink replaces the UE address by the mapped one, downlink reverses it. -/
-@[req "REQ-29244-5.33.7-014"]
 def mapAddress (ue mapped a : Nat) (uplink : Bool) : Nat :=
   if uplink then (if a = ue then mapped else a) else (if a = mapped then ue else a)
 
 theorem mapAddress_roundtrip (ue mapped : Nat) :
     mapAddress ue mapped (mapAddress ue mapped ue true) false = ue := by simp [mapAddress]
+
+/-- What the V-SMF instructs the V-UPF for the address mapping: CHOOSE IPV4 in the Mapped N6
+IP Address IE, the UMN6RS bit in the UL FAR, and in the DL FAR the DIPV4 bit with the UE
+private address as new destination. -/
+structure N6MappingInstructions where
+  chooseIpv4 : Bool
+  umn6rs : Bool
+  dlDestination : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The V-UPF assigns a mapped N6 address (the free address `free`) and, as instructed,
+replaces the source address of uplink packets by it and the destination address of downlink
+packets sent to it by the UE address. The result is the assigned address and the new source
+and destination addresses. -/
+@[req "REQ-29244-5.33.7-014"]
+def applyN6Mapping (i : N6MappingInstructions) (free : Nat) (uplink : Bool) (src dst : Nat) :
+    Option Nat × Nat × Nat :=
+  if !i.chooseIpv4 then (none, src, dst)
+  else if uplink then (some free, if i.umn6rs then free else src, dst)
+  else (some free, src,
+    match i.dlDestination with
+    | some ue => if dst = free then ue else dst
+    | none => dst)
 
 /-! ## N6 delay measurement (5.33.8) -/
 
@@ -200,21 +228,19 @@ theorem provision_keeps_others (cs : Controls) (c x : Control) (h : x ∈ cs) (h
     x ∈ provision cs c := by
   simp [provision, h, hid]
 
-/-- A request: only the id stops that instance; a null length stops all. -/
-inductive Update where
-  | replace (c : Control)
-  | stop (id : Nat)
-  | stopAll
-  deriving DecidableEq, Repr
+/-- An N6 Delay Measurement Control Information IE received in an Association Update Request:
+`none` for a null length, otherwise its ID and, when it has other IEs, what they carry. -/
+abbrev ReceivedControl := Option (Nat × Option Control)
 
-/-- Apply an update in an Association Update Request. -/
+/-- Apply a received IE: a null length stops all the instances, the ID alone stops that
+instance, and other IEs replace all the earlier information of the instance. -/
 @[req "REQ-29244-5.33.8.2-018" "REQ-29244-5.33.8.2-020" "REQ-29244-5.33.8.2-022"]
-def applyUpdate (cs : Controls) : Update → Controls
-  | .replace c => provision cs c
-  | .stop i => cs.filter (·.id != i)
-  | .stopAll => []
+def applyUpdate (cs : Controls) : ReceivedControl → Controls
+  | none => []
+  | some (i, none) => cs.filter (·.id != i)
+  | some (i, some c) => provision cs { c with id := i }
 
-theorem stopAll_empty (cs : Controls) : applyUpdate cs .stopAll = [] := rfl
+theorem stopAll_empty (cs : Controls) : applyUpdate cs none = [] := rfl
 
 /-- The endpoints measured: those of the remaining instances. -/
 def measured (cs : Controls) : List Nat := cs.flatMap (·.endpoints)
@@ -251,15 +277,18 @@ def reaches (t : Option Nat) (v : Option Nat) : Bool :=
   | some a, some b => decide (a ≤ b)
   | _, _ => false
 
-/-- Immediate and periodic reports are sent as soon as measured or each period;
-event triggered ones when a threshold is reached. -/
+/-- A measurement reaches one of the thresholds of an event triggered control. -/
+def exceeds (mn mx av : Option Nat) (d : Delay) : Bool :=
+  reaches mn d.minimum || reaches mx d.maximum || reaches av (some d.average)
+
+/-- Immediate reports are sent as soon as measured, periodic ones when the measurement period
+has passed since the last report, event triggered ones when a threshold is reached. -/
 @[req "REQ-29244-5.33.8.3-004" "REQ-29244-5.33.8.3-005" "REQ-29244-5.33.8.3-006"]
-def due (c : Control) (periodElapsed : Bool) (d : Delay) : Bool :=
+def due (c : Control) (sinceLast : Nat) (d : Delay) : Bool :=
   c.immediate ||
     match c.mode with
-    | some (.periodic _) => periodElapsed
-    | some (.eventTriggered mn mx av _) =>
-      reaches mn d.minimum || reaches mx d.maximum || reaches av (some d.average)
+    | some (.periodic period) => decide (period ≤ sinceLast)
+    | some (.eventTriggered mn mx av _) => exceeds mn mx av d
     | none => false
 
 /-- Held back during the waiting time: the most recent result is sent when it
@@ -269,21 +298,33 @@ structure Wait where
   pending : Option Delay := none
   deriving DecidableEq, Repr
 
-/-- A measurement reaching a threshold: sent now, or kept as the latest. -/
+/-- A measurement of an event triggered control that reaches a threshold is sent, unless the
+minimum wait time is running: it is then kept as the latest one. Reporting goes on after each
+waiting time. -/
 @[req "REQ-29244-5.33.8.3-009"]
-def onReached (now wait : Nat) (w : Wait) (d : Delay) : Wait × Option Delay :=
-  if w.until_ ≤ now then (⟨now + wait, none⟩, some d) else ({ w with pending := some d }, none)
+def onMeasurement (c : Control) (now : Nat) (w : Wait) (d : Delay) : Wait × Option Delay :=
+  match c.mode with
+  | some (.eventTriggered mn mx av minWait) =>
+    if !exceeds mn mx av d then (w, none)
+    else if w.until_ ≤ now then (⟨now + minWait, none⟩, some d)
+    else ({ w with pending := some d }, none)
+  | _ => (w, none)
 
 /-- At the end of the wait the latest pending measurement is sent. -/
-@[req "REQ-29244-5.33.8.3-008"]
 def onWaitEnd (now wait : Nat) (w : Wait) : Wait × Option Delay :=
   match w.pending with
   | some d => if w.until_ ≤ now then (⟨now + wait, none⟩, some d) else (w, none)
   | none => (w, none)
 
-theorem onReached_holds (now wt : Nat) (w : Wait) (d : Delay) (h : now < w.until_) :
-    onReached now wt w d = ({ w with pending := some d }, none) := by
-  simp [onReached, Nat.not_le.2 h]
+/-- A measurement that reaches a threshold during the minimum wait time is sent as soon as the
+waiting time is over. -/
+@[req "REQ-29244-5.33.8.3-008"]
+theorem sent_after_wait (c : Control) (now minWait : Nat) (w : Wait) (d : Delay)
+    (mn mx av : Option Nat) (hm : c.mode = some (.eventTriggered mn mx av minWait))
+    (he : exceeds mn mx av d = true) (hw : now < w.until_) :
+    onWaitEnd w.until_ minWait (onMeasurement c now w d).1 =
+      (⟨w.until_ + minWait, none⟩, some d) := by
+  simp [onMeasurement, onWaitEnd, hm, he, Nat.not_le.2 hw]
 
 /-- After a failure the UPF retries with a growing period until told to stop;
 success reports again. -/

@@ -68,8 +68,7 @@ def WF (c : NrCgi) : Prop := c.cellId < 2 ^ 36
 
 /-- Bits 1 to 4 of the last octet of the NR Cell ID are spare and coded as zero;
 MCC/MNC use the coding of `Plmn` (BCD, `1111` for an absent third MNC digit). -/
-@[req "REQ-24501-9.11.3.100-001" "REQ-24501-9.11.3.100-002" "REQ-24501-9.11.3.100-003"
-  "REQ-24501-9.11.3.100-004"]
+@[req "REQ-24501-9.11.3.100-001"]
 def encode (c : NrCgi) : Bytes := beEncode 5 (c.cellId * 16) ++ c.plmn.encode
 
 /-- The spare bits are ignored. -/
@@ -80,6 +79,17 @@ def decode (bs : Bytes) : Option NrCgi :=
 
 theorem length_encode (c : NrCgi) : c.encode.length = 8 := by
   simp [encode, Plmn.encode]
+
+/-- PLMN of an NR CGI: "BCD coding shall be used. The MNC shall consist of 2 or 3 digits"; a
+two-digit MNC leaves "1111" in bits 5 to 8 of the second PLMN octet. -/
+@[req "REQ-24501-9.11.3.100-002" "REQ-24501-9.11.3.100-003" "REQ-24501-9.11.3.100-004"]
+theorem encode_two_digit_mnc (c : NrCgi) (h : c.plmn.mnc3 = none) :
+    c.encode.drop 5 =
+      [ofNibbles (digitNibble c.plmn.mcc2) (digitNibble c.plmn.mcc1),
+       ofNibbles filler (digitNibble c.plmn.mcc3),
+       ofNibbles (digitNibble c.plmn.mnc2) (digitNibble c.plmn.mnc1)] := by
+  rw [encode, List.drop_left' (length_beEncode _ _)]
+  simp [Plmn.encode, h]
 
 theorem decode_encode (c : NrCgi) (h : c.WF) : decode c.encode = some c := by
   obtain ⟨n, p⟩ := c

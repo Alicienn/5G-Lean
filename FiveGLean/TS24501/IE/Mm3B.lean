@@ -146,10 +146,18 @@ namespace DisasterPlmnList
 sequence of 3-octet PLMN IDs (no upper bound is stated). -/
 abbrev T := List PlmnId
 
-@[req "REQ-24501-9.11.3.83-001" "REQ-24501-9.11.3.83-002" "REQ-24501-9.11.3.83-003"]
 def encode (x : T) : Bytes := x.flatMap PlmnId.encode
 
 def decode (bs : Bytes) : Option T := parseMany PlmnId.decodeP bs.length bs
+
+/-- "BCD coding shall be used. The MNC shall consist of 2 or 3 digits"; with a two-digit MNC,
+bits 5 to 8 of the second octet of the PLMN ID are coded as "1111". -/
+@[req "REQ-24501-9.11.3.83-001" "REQ-24501-9.11.3.83-002" "REQ-24501-9.11.3.83-003"]
+theorem encode_two_digit_mnc (p : PlmnId) (rest : T) (h : p.mnc3 = none) :
+    (encode (p :: rest)).take 3 =
+      [ofNibbles (digitNibble p.mcc2) (digitNibble p.mcc1), ofNibbles filler (digitNibble p.mcc3),
+       ofNibbles (digitNibble p.mnc2) (digitNibble p.mnc1)] := by
+  simp [encode, PlmnId.encode, h]
 
 theorem encode_ne_nil (p : PlmnId) : p.encode ≠ [] := by simp [PlmnId.encode]
 
@@ -478,8 +486,7 @@ figure 9.11.3.86.1, receiving entity shall ignore any superfluous octets located
 of the entry contents": octets after the last present field are dropped. Without LCI the
 CAG-IDs extend to the end of the entry, and the octets left after the last complete CAG-ID
 (fewer than four) are superfluous. -/
-@[req "REQ-24501-9.11.3.86-001" "REQ-24501-9.11.3.86-002" "REQ-24501-9.11.3.86-003"
-  "REQ-24501-9.11.3.86-006"]
+@[req "REQ-24501-9.11.3.86-006"]
 def decodeContent (bs : Bytes) : Option CagEntry :=
   match PlmnId.decodeP bs with
   | none => none
@@ -502,6 +509,16 @@ def decodeContent (bs : Bytes) : Option CagEntry :=
       ⟨p, cagOnly, false, ids, none⟩
 
 def encode (e : CagEntry) : Bytes := beEncode 2 e.content.length ++ e.content
+
+/-- PLMN of an entry: "BCD coding shall be used. The MNC shall consist of 2 or 3 digits"; a
+two-digit MNC leaves "1111" in bits 5 to 8 of the second octet. -/
+@[req "REQ-24501-9.11.3.86-001" "REQ-24501-9.11.3.86-002" "REQ-24501-9.11.3.86-003"]
+theorem content_two_digit_mnc (e : CagEntry) (h : e.plmn.mnc3 = none) :
+    e.content.take 3 =
+      [ofNibbles (digitNibble e.plmn.mcc2) (digitNibble e.plmn.mcc1),
+       ofNibbles filler (digitNibble e.plmn.mcc3),
+       ofNibbles (digitNibble e.plmn.mnc2) (digitNibble e.plmn.mnc1)] := by
+  simp [content, PlmnId.encode, h]
 
 def decode : Bytes → Option (CagEntry × Bytes) := withLen2 decodeContent
 

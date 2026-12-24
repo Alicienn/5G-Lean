@@ -691,7 +691,6 @@ def checkMissingSpecs (specs : List IeSpec) (ies : List IE)
       (conditionMet spec.ieType) (hasIeType ies spec.ieType)
 
 /-- The presence verification gives the same result whatever the order of the received IEs. -/
-@[req "REQ-29244-8.1.2-009"]
 theorem checkMissingSpecs_any_order (specs : List IeSpec) (ies ies' : List IE) (b : Bool)
     (c : Nat → Bool) (h : ∀ x, x ∈ ies ↔ x ∈ ies') :
     checkMissingSpecs specs ies b c = checkMissingSpecs specs ies' b c := by
@@ -701,6 +700,16 @@ theorem checkMissingSpecs_any_order (specs : List IeSpec) (ies ies' : List IE) (
     rw [Bool.eq_iff_iff]
     simp only [hasIeType, List.any_eq_true, h]
   rw [this]
+
+/-- A receiver handles the IEs of a message in any order: a reordered message decodes and
+gives the same presence verification result. -/
+@[req "REQ-29244-8.1.2-009"]
+theorem reordered_ies_handled (specs : List IeSpec) (ies ies' : List IE) (hp : ies'.Perm ies)
+    (hw : ∀ ie ∈ ies, ie.wf) (b : Bool) (c : Nat → Bool) :
+    decodeIEs (encodeIEs ies') = some ies' ∧
+      checkMissingSpecs specs ies' b c = checkMissingSpecs specs ies b c :=
+  ⟨decodeIEs_encodeIEs ies' fun ie h => hw ie (hp.mem_iff.1 h),
+    checkMissingSpecs_any_order specs ies' ies b c fun _ => hp.mem_iff⟩
 
 theorem hasIeType_perm {ies₁ ies₂ : List IE} (hp : ies₁.Perm ies₂) (t : Nat) :
     hasIeType ies₁ t = hasIeType ies₂ t := by

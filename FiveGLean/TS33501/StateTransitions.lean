@@ -299,13 +299,24 @@ structure UeKeys where
   radioBearers : List Nat := []
   deriving DecidableEq, Repr
 
-/-- Releasing the RRC connection deletes the AS context at gNB and UE; the NAS
-context stays at AMF and UE. -/
-@[req "REQ-33501-6.8.1.2.1-007" "REQ-33501-6.8.1.2.4-001"]
+/-- A node that releases the RRC connection drops the AS context and the radio bearers. -/
 def releaseToIdle (k : UeKeys) : UeKeys := { k with asKeys := none, radioBearers := [] }
 
-@[req "REQ-33501-6.8.1.2.4-002"]
 theorem idle_keeps_nas (k : UeKeys) : (releaseToIdle k).nasContext = k.nasContext := rfl
+
+/-- What the UE, the gNB/ng-eNB and the AMF hold for one UE. The base station holds nothing
+once the connection is released. -/
+structure UeStateAtNodes where
+  ue : UeKeys
+  baseStation : Option UeKeys
+  amfNas : Option SecCtx
+  deriving DecidableEq, Repr
+
+/-- The gNB/ng-eNB releases the RRC connection: it and the UE drop their AS keys and radio
+bearers. The UE and the AMF keep the NAS context. -/
+@[req "REQ-33501-6.8.1.2.1-007" "REQ-33501-6.8.1.2.4-001" "REQ-33501-6.8.1.2.4-002"]
+def baseStationReleasesRrc (s : UeStateAtNodes) : UeStateAtNodes :=
+  { ue := releaseToIdle s.ue, baseStation := none, amfNas := s.amfNas }
 
 /-! ## RRC_INACTIVE (clause 6.8.2) -/
 

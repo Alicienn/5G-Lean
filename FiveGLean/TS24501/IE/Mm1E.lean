@@ -184,12 +184,20 @@ theorem decode_encode (a : AllowedPduSessionStatus) (h : a.wf) : decode a.encode
   simp only [wf] at h
   simp [encode, decode, PsiBits.ofOctets_val, h]
 
-/-- "If there is no PDU session for which the user-plane resources can be re-established over
-3GPP access, all bits in PSI(1) - PSI(15) shall be coded as zero." -/
-@[req "REQ-24501-9.11.3.13-003"]
 def noPduSession : AllowedPduSessionStatus :=
   ⟨⟨false, false, false, false, false, false, false, false, false, false, false, false,
     false, false, false⟩, 0⟩
+
+/-- The IE for the PDU sessions whose user-plane resources can be re-established over 3GPP
+access, given by their PDU session identities. -/
+def ofResumable (resumable : List Nat) : AllowedPduSessionStatus :=
+  let b := fun i => resumable.contains i
+  ⟨⟨b 1, b 2, b 3, b 4, b 5, b 6, b 7, b 8, b 9, b 10, b 11, b 12, b 13, b 14, b 15⟩, 0⟩
+
+/-- "If there is no PDU session for which the user-plane resources can be re-established over
+3GPP access, all bits in PSI(1) - PSI(15) shall be coded as zero." -/
+@[req "REQ-24501-9.11.3.13-003"]
+theorem ofResumable_nil : (ofResumable []).encode = [0, 0] := by rfl
 
 end AllowedPduSessionStatus
 
@@ -197,6 +205,7 @@ end AllowedPduSessionStatus
 #guard (AllowedPduSessionStatus.encode
   ⟨{ (AllowedPduSessionStatus.noPduSession).psi with psi1 := true, psi5 := true }, 0⟩) = [0x22, 0x00]
 #guard AllowedPduSessionStatus.noPduSession.encode = [0, 0]
+#guard (AllowedPduSessionStatus.ofResumable [1, 5]).encode = [0x22, 0x00]
 #guard (AllowedPduSessionStatus.decode [0x00, 0x80, 0, 0]).map (fun a => (a.psi.psi15, a.spareOctets)) =
   some (true, 2)
 #guard AllowedPduSessionStatus.decode [1] = none

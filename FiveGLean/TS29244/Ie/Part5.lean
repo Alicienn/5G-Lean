@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29244.Ie.Basic
+import FiveGLean.TS29244.SmfSet
 
 /-!
 # TS 29.244 information elements, clauses 8.2.106 to 8.2.135
@@ -148,14 +149,17 @@ inductive SteeringFunctionalityValue where
   | atsssLl | mptcp | mpquicUdp | mpquicIp | mpquicE
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.124-1. -/
+/-- The 4-bit binary integers of Table 8.2.124-1. -/
 @[req "REQ-29244-8.2.124-002"]
-def SteeringFunctionalityValue.code : SteeringFunctionalityValue → Nat
+def SteeringFunctionalityValue.bits : SteeringFunctionalityValue → BitVec 4
   | .atsssLl => 0
   | .mptcp => 1
   | .mpquicUdp => 2
   | .mpquicIp => 3
   | .mpquicE => 4
+
+/-- The value carried on the wire. -/
+def SteeringFunctionalityValue.code (v : SteeringFunctionalityValue) : Nat := v.bits.toNat
 
 theorem SteeringFunctionalityValue.code_wf (x : SteeringFunctionalityValue) : steeringFunctionality.wf [some (.num x.code)] = true := by
   cases x <;> decide
@@ -171,14 +175,17 @@ inductive SteeringModeValue where
   | activeStandby | smallestDelay | loadBalancing | priorityBased | redundant
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.125-1. -/
+/-- The 4-bit binary integers of Table 8.2.125-1. -/
 @[req "REQ-29244-8.2.125-002"]
-def SteeringModeValue.code : SteeringModeValue → Nat
+def SteeringModeValue.bits : SteeringModeValue → BitVec 4
   | .activeStandby => 0
   | .smallestDelay => 1
   | .loadBalancing => 2
   | .priorityBased => 3
   | .redundant => 4
+
+/-- The value carried on the wire. -/
+def SteeringModeValue.code (v : SteeringModeValue) : Nat := v.bits.toNat
 
 theorem SteeringModeValue.code_wf (x : SteeringModeValue) : steeringMode.wf [some (.num x.code)] = true := by
   cases x <;> decide
@@ -204,9 +211,9 @@ inductive PriorityValue where
   | active | standby | noStandby | high | low | primary | secondary
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.127-1. -/
+/-- The 4-bit binary integers of Table 8.2.127-1. -/
 @[req "REQ-29244-8.2.127-002"]
-def PriorityValue.code : PriorityValue → Nat
+def PriorityValue.bits : PriorityValue → BitVec 4
   | .active => 0
   | .standby => 1
   | .noStandby => 2
@@ -214,6 +221,9 @@ def PriorityValue.code : PriorityValue → Nat
   | .low => 4
   | .primary => 5
   | .secondary => 6
+
+/-- The value carried on the wire. -/
+def PriorityValue.code (v : PriorityValue) : Nat := v.bits.toNat
 
 theorem PriorityValue.code_wf (x : PriorityValue) : priority.wf [some (.num x.code)] = true := by
   cases x <;> decide
@@ -249,12 +259,22 @@ theorem alternativeSmfIpAddress_ipv4 {vs : Env} {v : Option Val} (h : alternativ
   rw [IeDef.present _ h 1 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-/-- With PPE set, the address is the preferred one when the UPF reselects a PFCP entity. -/
+/-- The entity an Alternative SMF IP Address IE offers to the UPF for reselection:
+`address` stands for the address the IE carries, and PPE marks it as preferred. -/
+def reselectionEntity (smf address : Nat) (vs : Env) : SmfSet.Entity :=
+  { smf, address, preferred := bitAt vs 0 3 }
+
+/-- When the UPF reselects a PFCP entity among those offered, and some address was
+sent with PPE set, the entity it picks is one sent with PPE set. -/
 @[req "REQ-29244-8.2.129-005"]
-def preferredSmfAddress (vs : Env) : Option (List UInt8) :=
-  if bitAt vs 0 3 then
-    if bitAt vs 0 1 then some (bytesAt vs 2) else some (bytesAt vs 1)
-  else none
+theorem reselection_prefers_ppe (ies : List (Nat × Nat × Env)) (e : SmfSet.Entity)
+    (h : ∃ x ∈ ies, bitAt x.2.2 0 3 = true)
+    (hs : SmfSet.selectAlternative (ies.map fun x => reselectionEntity x.1 x.2.1 x.2.2)
+      = some e) :
+    e.preferred = true := by
+  obtain ⟨x, hx, hp⟩ := h
+  exact SmfSet.selectAlternative_preferred _ e
+    ⟨reselectionEntity x.1 x.2.1 x.2.2, List.mem_map.2 ⟨x, hx, rfl⟩, hp, rfl⟩ hs
 
 /-! ## 8.2.135 CP PFCP Entity IP Address -/
 
@@ -309,8 +329,7 @@ def replicatePacket (vs : Env) (o : PacketOrigin) : Bool :=
   !(ReplicationFlags.prin19i.isSet vs && o.fromN19) &&
   !(ReplicationFlags.prin6i.isSet vs && o.fromN6)
 
-/-- A packet that none of the set flags covers is copied, and the copy gets the FAR, QER and URR. -/
-@[req "REQ-29244-8.2.130-003" "REQ-29244-8.2.130-005" "REQ-29244-8.2.130-007"]
+/-- A packet that none of the set flags covers is copied. -/
 theorem replicatePacket_otherwise (vs : Env) (o : PacketOrigin)
     (hUe : ¬(ReplicationFlags.priueai.isSet vs = true ∧ o.fromUe = true))
     (hN19 : ¬(ReplicationFlags.prin19i.isSet vs = true ∧ o.fromN19 = true))
@@ -321,7 +340,27 @@ theorem replicatePacket_otherwise (vs : Env) (o : PacketOrigin)
     cases h2 : ReplicationFlags.prin19i.isSet vs <;>
     cases h3 : ReplicationFlags.prin6i.isSet vs <;> simp_all [replicatePacket]
 
-/-- Otherwise, a copy is made and processed. -/
+/-- The rules that process a replicated packet. -/
+structure ReplicationRules where
+  farId : Nat
+  qerIds : List Nat
+  urrIds : List Nat
+  deriving DecidableEq, Repr
+
+/-- A copy of a packet with the FAR, QER and URR applied to it. -/
+structure ReplicatedCopy where
+  payload : List UInt8
+  rules : ReplicationRules
+  deriving DecidableEq, Repr
+
+/-- Unless one of the set flags excludes it, the UPF copies the packet and applies the
+corresponding FAR, QER and URR to the copy. -/
+@[req "REQ-29244-8.2.130-003" "REQ-29244-8.2.130-005" "REQ-29244-8.2.130-007"]
+def replicatedCopy (vs : Env) (o : PacketOrigin) (payload : List UInt8)
+    (rules : ReplicationRules) : Option ReplicatedCopy :=
+  if replicatePacket vs o then some ⟨payload, rules⟩ else none
+
+/-- Without a flag, a copy is made. -/
 theorem replicatePacket_of_no_flag (o : PacketOrigin) :
     replicatePacket [some (.bytes [0])] o = true := by
   simp [replicatePacket, Flag.isSet, Flag.inBytes, bytesAt, ReplicationFlags.priueai,

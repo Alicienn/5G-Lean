@@ -112,7 +112,7 @@ private def validSetupReqUp : AssocSetupRequest :=
     upfInstanceId := some "550e8400-e29b-41d4-a716-446655440000"
     flags := buildAssocSetupReqFlags upCtx
     n6DelayProtocols := some [.stamp, .twamp]
-    opConfigCaps := [1, 2]
+    opConfigCaps := ["cap-a", "cap-b"]
     packetInspection := some 3 }
 
 -- Setup Request validation & acceptance (CP and UP senders)
