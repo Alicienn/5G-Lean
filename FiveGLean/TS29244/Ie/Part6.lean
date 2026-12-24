@@ -349,7 +349,7 @@ def AccessAvailabilityRequest.spare : Flag := ⟨0, 2⟩
 
 @[req "REQ-29244-8.2.152-006"]
 theorem requestedAccessAvailability_several_bits :
-    requestedAccessAvailabilityInformation.wf [some (.bytes [0x01])] = true := by decide
+    requestedAccessAvailabilityInformation.wf [some (.bytes [0x03])] = true := by decide
 
 /-! ## 8.2.153 Access Availability Information -/
 
@@ -395,9 +395,15 @@ theorem pmfControlInformation_qfiList {vs : Env} {v : Option Val} (h : pmfContro
 /-- With PMFI the PMF functionality is required and the UPF allocates its resources. -/
 def pmfRequired (vs : Env) : Bool := bitAt vs 0 1
 
+/-- A UE does not support PMF RTT measurements when it supports MPTCP with any steering
+mode and ATSSS-LL with only the Active-Standby steering mode. -/
+def ueSupportsPmfRtt (mptcpAnyMode atsssLlActiveStandbyOnly : Bool) : Bool :=
+  !(mptcpAnyMode && atsssLlActiveStandbyOnly)
+
 /-- DRTTI is set when the UE does not support PMF RTT measurements. -/
 @[req "REQ-29244-8.2.156-004"]
-def pmfDrttiOk (ueSupportsRtt : Bool) (vs : Env) : Bool := ueSupportsRtt || bitAt vs 0 2
+def pmfDrttiOk (mptcpAnyMode atsssLlActiveStandbyOnly : Bool) (vs : Env) : Bool :=
+  ueSupportsPmfRtt mptcpAnyMode atsssLlActiveStandbyOnly || bitAt vs 0 2
 
 /-! ## 8.2.157 MPTCP Address Information -/
 
