@@ -406,6 +406,13 @@ def rcOtherProc : CRntiGrantCtx :=
 #guard retxIgnored {}
   { addr := .configured, harq := 1, partOfBundle := true, overlapsPdcchGrant := true }
   { } == true
+-- A bundle grant that may not be used for initial transmission, with no MAC PDU
+-- obtained for the bundle, is neither a new transmission nor retransmitted.
+def gBundleNoPdu : UlGrantIn :=
+  { addr := .configured, harq := 1, partOfBundle := true, bundleNoPdu := true }
+#guard (isNewTx gBundleNoPdu { bufferEmpty := false } == false)
+#guard retxIgnored {} gBundleNoPdu { } == true
+#guard isNewTx { gBundleNoPdu with bundleMayBeInitial := true } { bufferEmpty := false }
 
 -- F2: timer actions at grant reception.
 def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcRetransmissionTimer := some 6 }
