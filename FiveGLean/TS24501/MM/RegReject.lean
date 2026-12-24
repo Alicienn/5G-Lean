@@ -656,14 +656,6 @@ def cause11 (cfg : Config) (f : RejectFacts) (u : UeMm) : Res :=
 /-- Store the current TAI in a forbidden TAI list, for the current SNPN and the
 selected entry in SNPN access operation mode, and memorize it if the message is
 not integrity protected. -/
-@[req "REQ-24501-5.5.1.2.5-072" "REQ-24501-5.5.1.2.5-074" "REQ-24501-5.5.1.2.5-075"
-  "REQ-24501-5.5.1.2.5-081" "REQ-24501-5.5.1.2.5-083" "REQ-24501-5.5.1.2.5-084"
-  "REQ-24501-5.5.1.2.5-092" "REQ-24501-5.5.1.2.5-094" "REQ-24501-5.5.1.2.5-095"
-  "REQ-24501-5.5.1.3.5-094" "REQ-24501-5.5.1.3.5-096" "REQ-24501-5.5.1.3.5-097"
-  "REQ-24501-5.5.1.3.5-104" "REQ-24501-5.5.1.3.5-106" "REQ-24501-5.5.1.3.5-107"
-  "REQ-24501-5.5.1.3.5-115" "REQ-24501-5.5.1.3.5-117" "REQ-24501-5.5.1.3.5-118"
-  "REQ-24501-5.5.2.3.2-088" "REQ-24501-5.5.2.3.2-089" "REQ-24501-5.5.2.3.2-096"
-  "REQ-24501-5.5.2.3.2-097" "REQ-24501-5.5.2.3.2-105" "REQ-24501-5.5.2.3.2-106"]
 def storeTai (cfg : Config) (f : RejectFacts) (u : UeMm) (l : ForbiddenList) : List UeAction :=
   if snpnMode u then
     [.storeForbidden l f.currentTai { accesses := [cfg.access], subscriberEntry := true, memorizeNonIntegrity := memo f }]
