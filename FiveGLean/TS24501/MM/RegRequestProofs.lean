@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.MM.RegRequest
+import FiveGLean.TS24501.Security.Gaps
 import FiveGLean.TS24501.MM.RegAmf
 import FiveGLean.TS24501.MM.AkaProofs
 
@@ -114,9 +115,43 @@ theorem mayInitiate_emergency (cfg : Config) (u : UeMm) (h : cfg.registeredEmerg
     (hh : cfg.handoverEmergencyPdu = false) : mayInitiate cfg u .emergency = false := by
   simp [mayInitiate, h, hh]
 
+/-- In case a) (mapped 5G-GUTI after a registration in S1 mode), the Additional
+GUTI IE carries the valid 5G-GUTI the UE holds, in the order of
+`additionalGutiOf`. -/
+@[req "REQ-24501-5.5.1.2.2-008" "REQ-24501-5.5.1.2.2-009" "REQ-24501-5.5.1.2.2-010"]
+theorem additionalGuti_mapped_case (cfg : Config) (u : UeMm) (k : Kind) (m : Bytes)
+    (hm : mappedGutiOf cfg = some m) (hs : cfg.storedSuciPreempts = false) :
+    (selectIdentity cfg u k).identity = .mappedGuti m ∧
+      (selectIdentity cfg u k).additionalGuti = additionalGutiOf cfg u := by
+  simp [selectIdentity, hm, hs]
+
 /-- The follow-on request indicator is always set for emergency services. -/
 theorem followOn_emergency (cfg : Config) (u : UeMm) : (requestOf cfg u .emergency).followOnRequest = true := by
   simp [requestOf]
+
+/-- With a valid 5G NAS security context and non-cleartext IEs to send, the
+REGISTRATION REQUEST includes the NAS message container IE, which carries the
+entire message ciphered (clause 4.4.6). -/
+@[req "REQ-24501-5.5.1.2.2-093"]
+theorem nasContainer_carries_whole_request (cfg : Config) (u : UeMm)
+    (cipher : Bytes → Bytes) (cleartext whole nonClear : Bytes)
+    (hc : (u.acc cfg.access).store.current.isSome = true)
+    (hn : cfg.needsNonCleartextIes = true) :
+    nasContainerIncluded cfg u = true ∧
+      (Gaps.splitInitial cipher (u.acc cfg.access).store.current.isSome .registration cleartext
+        whole nonClear none cfg.needsNonCleartextIes).container = some (cipher whole) := by
+  simp [nasContainerIncluded, Gaps.splitInitial, hc, hn]
+
+/-- A UE that supports V2X communication over PC5, or both 5G ProSe direct
+discovery and direct communication, sets the RSLPVU and RSLPPU bits when it
+supports ranging and sidelink positioning with V2X or 5G ProSe capable UEs. -/
+@[req "REQ-24501-5.5.1.2.2-154" "REQ-24501-5.5.1.2.2-155"]
+theorem rslp_peer_bits (cfg : Config) (k : Kind)
+    (_h : cfg.sup.v2xcepc5 = true ∨ cfg.sup.v2xcnpc5 = true ∨
+      (cfg.sup.proseDd = true ∧ cfg.sup.proseDc = true)) :
+    (capabilityOf cfg k).rslpvu = cfg.sup.rslpvu ∧
+      (capabilityOf cfg k).rslppu = cfg.sup.rslppu :=
+  ⟨rfl, rfl⟩
 
 end FiveGLean.TS24501.MM.Reg.Request
 
