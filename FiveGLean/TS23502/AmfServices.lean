@@ -37,10 +37,22 @@ structure CagEntry where
   validity : Option (Nat × Nat) := none
   deriving DecidableEq, Repr
 
+/-- The CAG part of the Mobility Restrictions of the UE context: possibly the Allowed CAG list and,
+optionally, the indication whether the UE is only allowed to access 5GS via CAG cells. -/
+structure CagRestrictions where
+  allowedCagList : Option (List CagEntry)
+  onlyViaCag : Option Bool
+  deriving DecidableEq, Repr
+
+/-- Builds that part of the Mobility Restrictions from what the AMF holds for the UE. -/
+@[req "REQ-23502-5.2.2.2.2-003"]
+def cagRestrictions (allowedCags : List CagEntry) (onlyViaCag : Option Bool) : CagRestrictions :=
+  { allowedCagList := if allowedCags.isEmpty then none else some allowedCags,
+    onlyViaCag := onlyViaCag }
+
 /-- Access with the Allowed CAG list and the optional indication that the UE may only use
 CAG cells: a CAG cell needs a listed CAG, another cell needs the absence of the
 indication. -/
-@[req "REQ-23502-5.2.2.2.2-003"]
 def cellAllowed (allowedCags : List CagEntry) (onlyViaCag : Option Bool) (cellCags : List Nat) :
     Bool :=
   if cellCags.isEmpty then !(onlyViaCag.getD false)
@@ -112,21 +124,34 @@ structure N1N2Request where
 def n1n2Request (nfId : Nat) (n1 n2 selectedHsmf : Option Nat) (provide : Bool) : N1N2Request :=
   ⟨nfId, n1, n2, if provide then selectedHsmf else none⟩
 
-/-- Items of the UE context sent to another AMF. -/
-inductive ContextItem where
-  | supi | drxParameters | amPolicy | radioCapabilityId | pcfId | ueNetworkCapability
-  | n1SecurityContext | eventSubscriptions | smPduSessionsWithSmf | sourceToTargetContainer
-  | n2NotifyUri | allowedNssaiFromNssf | vplmnSnssai | hplmnSnssai
-  | allocatedEbi | msClassmark2 | stnSr | cMsisdn | supportedCodecs
+/-- The items of the UE context of Table 5.2.2.2.2-1 that a request to another AMF may include.
+`smPduSessions` lists each PDU Session ID with the SMF handling it. -/
+structure UeContextItems where
+  supi : Option Nat
+  drxParameters : Option Nat
+  amPolicy : Option Nat
+  radioCapabilityId : Option Nat
+  pcfId : Option Nat
+  ueNetworkCapability : Option Nat
+  n1SecurityContext : Option Nat
+  eventSubscriptions : List Nat
+  smPduSessions : List (Nat × Nat)
   deriving DecidableEq, Repr
 
-/-- The UE context of a CreateUEContext request may include these items, those that are
-present. -/
+/-- The UE context of a CreateUEContext request, with the N2 information: the source to target RAN
+transparent container and the endpoint of the source AMF for the handover complete notification
+(N2 notify URI). -/
+structure CreateUeContextData where
+  items : UeContextItems
+  sourceToTargetContainer : Option Nat
+  n2NotifyUri : Option String
+  deriving DecidableEq, Repr
+
+/-- Builds the UE context of a CreateUEContext request from what the source AMF holds. -/
 @[req "REQ-23502-5.2.2.2.11-001"]
-def createContextItems (present : ContextItem → Bool) : List ContextItem :=
-  [.supi, .drxParameters, .amPolicy, .radioCapabilityId, .pcfId, .ueNetworkCapability,
-    .n1SecurityContext, .eventSubscriptions, .smPduSessionsWithSmf, .sourceToTargetContainer,
-    .n2NotifyUri].filter present
+def createUeContextData (held : UeContextItems) (container : Option Nat)
+    (notifyUri : Option String) : CreateUeContextData :=
+  { items := held, sourceToTargetContainer := container, n2NotifyUri := notifyUri }
 
 /-- The PWS Result Data, sent when parts of the message were not understood, were missing
 or had logical errors, may contain the Unknown Tracking Area List of the PWS response. -/
@@ -135,17 +160,47 @@ def pwsResultData (problem : Bool) (responseUnknownTas : Option (List Nat)) :
     Option (Option (List Nat)) :=
   if problem then some responseUnknownTas else none
 
-/-- The UE context of a RelocateUEContext request may include these items. -/
-@[req "REQ-23502-5.2.2.2.21-001"]
-def relocationContextItems (present : ContextItem → Bool) : List ContextItem :=
-  [.supi, .drxParameters, .amPolicy, .radioCapabilityId, .pcfId, .ueNetworkCapability,
-    .n1SecurityContext, .eventSubscriptions, .allowedNssaiFromNssf, .smPduSessionsWithSmf,
-    .vplmnSnssai, .hplmnSnssai].filter present
+/-- A PDU Session of a UE context being relocated, as the initial AMF holds it. -/
+structure RelocatedSession where
+  id : Nat
+  smf : Nat
+  vplmnSnssai : Nat
+  hplmnSnssai : Nat
+  homeRouted : Bool
+  deriving DecidableEq, Repr
 
-/-- The relocated context may also contain these optional items. -/
+/-- The UE context of a RelocateUEContext request. `sessions` holds, for each PDU Session, its ID,
+the SMF handling it, the S-NSSAI of the VPLMN and, for a home routed session, that of the HPLMN. -/
+structure RelocateUeContextData where
+  items : UeContextItems
+  allowedNssaiFromNssf : List Nat
+  sessions : List (Nat × Nat × Nat × Option Nat)
+  deriving DecidableEq, Repr
+
+/-- Builds the UE context of a RelocateUEContext request from what the initial AMF holds. -/
+@[req "REQ-23502-5.2.2.2.21-001"]
+def relocateUeContextData (held : UeContextItems) (allowedNssai : List Nat)
+    (sessions : List RelocatedSession) : RelocateUeContextData :=
+  { items := { held with smPduSessions := sessions.map fun s => (s.id, s.smf) },
+    allowedNssaiFromNssf := allowedNssai,
+    sessions := sessions.map fun s =>
+      (s.id, s.smf, s.vplmnSnssai, if s.homeRouted then some s.hplmnSnssai else none) }
+
+/-- The optional information the relocated UE context may contain. -/
+structure RelocationOptionalInformation where
+  allocatedEbi : List Nat
+  msClassmark2 : Option Nat
+  stnSr : Option Nat
+  cMsisdn : Option Nat
+  supportedCodecs : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- Builds that optional information from what the initial AMF holds. -/
 @[req "REQ-23502-5.2.2.2.21-002"]
-def relocationOptionalItems (present : ContextItem → Bool) : List ContextItem :=
-  [.allocatedEbi, .msClassmark2, .stnSr, .cMsisdn, .supportedCodecs].filter present
+def relocationOptionalInformation (ebis : List Nat) (msClassmark2 stnSr cMsisdn : Option Nat)
+    (codecs : List Nat) : RelocationOptionalInformation :=
+  { allocatedEbi := ebis, msClassmark2 := msClassmark2, stnSr := stnSr, cMsisdn := cMsisdn,
+    supportedCodecs := if codecs.isEmpty then none else some codecs }
 
 /-- Tracking areas targeted by an event subscription. -/
 inductive TaiTarget where
