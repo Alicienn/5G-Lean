@@ -90,6 +90,7 @@ class History:
 
     def __init__(self):
         self.created, self.changed, self.linked, self.names = {}, {}, {}, {}
+        self.readers = {}  # (TS, batch or counter-check draw) -> branch that recorded its verdicts
 
     def apply(self, before, after, branch):
         """`before` and `after` are lists of parsed files: every file one change touches."""
@@ -214,6 +215,8 @@ def walk(strip, main="origin/main"):
             had = set(text(old, path, None).split("\n"))
             for line in set(text(new, path, tree).split("\n")) - had:
                 f = line.split("\t")
+                if f[0] in ("batch", "shown") and len(f) >= 3:
+                    history.readers.setdefault((Path(path).stem, f[1]), branch)
                 if f[0] == "link" and len(f) == 9 and f[2] == "ok" and branch in history.authors(f[3], f[4]):
                     own.setdefault(Path(path).stem, set()).add((f[1], f[3], f[4]))
                     if tree:
