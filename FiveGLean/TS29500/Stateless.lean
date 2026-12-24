@@ -172,18 +172,21 @@ def acceptFromSet (set : List SetMember) (sender : String) : Bool :=
   set.any (·.instanceId == sender)
 
 /-- Clauses 6.5.2.2, 6.5.3.2 (last bullets): a new consumer that cannot serve the old URI
-should update its peers with a new one, and may send an updated binding indication. -/
+should update its peers with a new one, and may send an updated binding indication. The result
+pairs each peer to update with the new Notification URI. -/
 @[req "REQ-29500-6.5.3.2-012"]
-def newConsumerUpdates (supportsOldUri : Bool) (peers : List String) : List String :=
-  if supportsOldUri then [] else peers
+def newConsumerUpdates (supportsOldUri : Bool) (peers : List String) (newUri : String) :
+    List (String × String) :=
+  if supportsOldUri then [] else peers.map (·, newUri)
 
 /-- Clause 6.5.3.2: an SCP reselects an unavailable notification target using the routing
-binding and discovery headers, when provided. -/
+binding and discovery headers, when provided; the unavailable target is not reselected. -/
 @[req "REQ-29500-6.5.3.2-016"]
 def scpReselect (targetAvailable : Bool) (target : String)
     (routingBinding discovery : Option (List String)) : Option String :=
   if targetAvailable then some target
-  else (routingBinding.bind List.head?).orElse fun _ => discovery.bind List.head?
+  else (routingBinding.bind (·.find? (· != target))).orElse fun _ =>
+    discovery.bind (·.find? (· != target))
 
 /-! ## Clause 6.5.2.3 and 6.5.3.3: the (stateless) producer side -/
 
@@ -230,18 +233,6 @@ def reselectProducer := reselect
 def moveResourceUri (old : SbiUri) (new : SetMember) : SbiUri :=
   { old with authority := new.authority, port := new.port,
              pathPrefix := new.pathPrefix.getD "" }
-
-/-- Clause 6.5.3.3: a new producer may send its updated binding in notifications unless the
-consumer restricted it (`3gpp-Sbi-Binding-Indication-Notify-Restricted`). The list holds the
-callback roots or callback URI prefixes of the header; an empty list restricts every
-notification. -/
-@[req "REQ-29500-6.5.3.3-008"]
-def mayNotifyBinding (restrictedUris : Option (List String)) (callback : String) : Bool :=
-  match restrictedUris with
-  | none => true
-  | some l => !l.isEmpty && !l.any (fun p =>
-      p == callback || (p ++ "/").toList.isPrefixOf callback.toList ||
-      (p.toList.getLast? == some '/' && p.toList.isPrefixOf callback.toList))
 
 /-- Clauses 6.5.2.3, 6.5.3.3: a set member serves a resource with its own apiRoot, serves a
 URI it notified, redirects (also to a new resource URI) or fails. -/

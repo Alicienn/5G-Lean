@@ -196,7 +196,7 @@ def OverloadRecord.valid (r : OverloadRecord) : Bool := decide (r.metric ≤ 100
 
 /-- Clause 6.4.3.4.3: variations of up to 5 units should not be advertised. -/
 @[req "REQ-29500-6.4.3.4.3-002" "REQ-29500-6.4.3.4.3-003"]
-def worthAdvertisingOci (old new : Nat) : Bool := worthAdvertising 6 old new
+def worthAdvertisingOci (old new : Nat) : Bool := decide (6 ≤ metricVariation old new)
 
 def OverloadRecord.sameKey (a b : OverloadRecord) : Bool :=
   a.scope == b.scope && a.snssais == b.snssais && a.dnns == b.dnns
@@ -334,9 +334,11 @@ theorem effectiveReduction_expired (now : Nat) (store : List OverloadRecord)
 
 @[req "REQ-29500-6.4.3.4.1-011" "REQ-29500-6.4.3.4.1-012"]
 def smfOciMessageOk (applicable sent : List OverloadRecord) : Bool :=
-  applicable.all (fun a => sent.any (·.sameKey a)) &&
+  -- the rule applies to a message that signals OCI
+  sent.isEmpty ||
+  (applicable.all (fun a => sent.any (·.sameKey a)) &&
   sent.all (fun a => applicable.any (·.sameKey a)) &&
-  sent.all (fun a => sent.all (fun b => a.time == b.time))
+  sent.all (fun a => sent.all (fun b => a.time == b.time)))
 
 /-! ## Clause 6.4.3.4.5: scopes -/
 
@@ -360,7 +362,8 @@ def dnnOciAllowed (nfType : String) (supported : Bool) (r : OverloadRecord) : Bo
 
 @[req "REQ-29500-6.4.3.4.5.2.2-004" "REQ-29500-6.4.3.4.5.2.2-005"]
 def dnnOciWithinLimits (headers : List OverloadRecord) : Bool :=
-  decide (headers.length ≤ 10) && decide ((headers.flatMap (·.dnns)).eraseDups.length ≤ 10)
+  decide ((headers.filter (!·.dnns.isEmpty)).length ≤ 10) &&
+  decide ((headers.flatMap (·.dnns)).eraseDups.length ≤ 10)
 
 /-- Clause 6.4.3.4.5.2.2: selecting an SMF for a DNN applies the DNN level reduction. -/
 @[req "REQ-29500-6.4.3.4.5.2.2-006"]
@@ -413,11 +416,11 @@ theorem throttle_length (m : Nat) (r : List PendingRequest) :
   rw [throttle, abated_length, Nat.min_eq_left (lossCount_le _ _)]
 
 /-- Clause 6.4.3.5.1: a redirected request may carry `3gpp-Sbi-Request-Info` marking the
-overload, which the alternative NF may use (`usesHeader`) to accept it only while that will not
-overload it further (`ownLoad < limit`). -/
+overload, which the alternative NF may use (`usesHeader`) to refuse the request when accepting
+it would further overload the overloaded NF (`furtherOverloads`). -/
 @[req "REQ-29500-6.4.3.5.1-005"]
-def acceptRedirected (usesHeader markedOverload : Bool) (ownLoad limit : Nat) : Bool :=
-  !(usesHeader && markedOverload) || decide (ownLoad < limit)
+def acceptRedirected (usesHeader markedOverload furtherOverloads : Bool) : Bool :=
+  !(usesHeader && markedOverload) || !furtherOverloads
 
 /-- Clause 6.4.3.6.1: the NRF returns the registered OLC-H support. -/
 @[req "REQ-29500-6.4.3.6.1-002"]

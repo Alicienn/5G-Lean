@@ -84,10 +84,13 @@ theorem forwardLci_no_hop (r : List LciEntry) : ∀ e ∈ forwardLci r, isHopSco
 
 /-! ## Clause 6.3.3.3: frequency -/
 
-/-- Clause 6.3.3.3: a new value is worth advertising when the metric moved by at least
-`threshold` units (5 is suggested; 1 or 2 should not be advertised). -/
+/-- How many units a metric moved. -/
+def metricVariation (old new : Nat) : Nat := (old - new) + (new - old)
+
+/-- Clause 6.3.3.3: a new Load Metric is worth advertising when it moved by 5 units or more;
+smaller variations (1 or 2) are not advertised. -/
 @[req "REQ-29500-6.3.3.3-002" "REQ-29500-6.3.3.3-003"]
-def worthAdvertising (threshold old new : Nat) : Bool := decide (threshold ≤ (old - new) + (new - old))
+def worthAdvertising (old new : Nat) : Bool := decide (5 ≤ metricVariation old new)
 
 /-- Clause 6.3.3.3: updates reach the receivers within the acceptable delay. -/
 @[req "REQ-29500-6.3.3.3-001" "REQ-29500-6.4.3.3-001"]
@@ -248,11 +251,18 @@ def dnnLoadAllowed (nfType : String) (supported : Bool) (r : LoadRecord) : Bool 
   (supported && nfType == "SMF" && !r.snssais.isEmpty && !r.dnns.isEmpty &&
     producerReportScopes r.scope)
 
-/-- Clause 6.3.3.4.4.2.2: the metric is relative to the resources configured for the
-S-NSSAI/DNN; at most 10 DNNs, in one header or up to 10. -/
-@[req "REQ-29500-6.3.3.4.4.2.2-003" "REQ-29500-6.3.3.4.4.2.2-007" "REQ-29500-6.3.3.4.4.2.2-008"]
+/-- Clause 6.3.3.4.4.2.2: the S-NSSAI/DNN Load Metric is the current utilization as a
+percentage of the resources configured for it; 100 when none is configured. -/
+@[req "REQ-29500-6.3.3.4.4.2.2-003"]
+def dnnLoadMetric (used configured : Nat) : Nat :=
+  if configured = 0 then 100 else min 100 (used * 100 / configured)
+
+/-- Clause 6.3.3.4.4.2.2: at most 10 DNNs, in one header or in up to 10 headers that carry
+DNNs. -/
+@[req "REQ-29500-6.3.3.4.4.2.2-007" "REQ-29500-6.3.3.4.4.2.2-008"]
 def dnnLoadWithinLimits (headers : List LoadRecord) : Bool :=
-  decide (headers.length ≤ 10) && decide ((headers.flatMap (·.dnns)).eraseDups.length ≤ 10) &&
+  decide ((headers.filter (!·.dnns.isEmpty)).length ≤ 10) &&
+  decide ((headers.flatMap (·.dnns)).eraseDups.length ≤ 10) &&
   headers.all LoadRecord.valid
 
 /-- Clause 6.3.3.4.5: S-NSSAI/DNN LCI carries the relative capacity (a percentage). -/

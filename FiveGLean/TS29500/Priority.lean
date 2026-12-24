@@ -199,11 +199,15 @@ def receiveEncoded (advertise : Bool) (supported : List Encoding) (used : Option
   let success : Nat × Option (List Encoding) :=
     (200, if advertise && !supported.isEmpty then some supported else none)
   match used with
-  | some e => if supported.contains e then success else (415, some supported)
+  -- content codings are case-insensitive (RFC 9110)
+  | some e =>
+    if supported.any (·.toLower == e.toLower) then success else (415, some supported)
   | none => success
 
-theorem receiveEncoded_415 (a : Bool) (s : List Encoding) (e : Encoding) (h : e ∉ s) :
-    (receiveEncoded a s (some e)).1 = 415 := by simp [receiveEncoded, h]
+theorem receiveEncoded_415 (a : Bool) (s : List Encoding) (e : Encoding)
+    (h : ∀ x ∈ s, x.toLower ≠ e.toLower) : (receiveEncoded a s (some e)).1 = 415 := by
+  have : s.any (·.toLower == e.toLower) = false := by simpa [List.any_eq_false] using h
+  simp [receiveEncoded, this]
 
 /-- Clause 6.9.2.1: for notifications, the encodings come from
 `3gpp-Sbi-Notif-Accepted-Encoding` of the subscription request. -/

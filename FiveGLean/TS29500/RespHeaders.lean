@@ -1313,25 +1313,34 @@ inductive ReqInfoViolation where
   | redirectMustBeTrue
   | receivedCauseWithoutTempRejection
   | redirectionCauseWithout3xxRedirect
-  | nfInstWithoutReason
-  | nfServInstWithoutReason
   deriving DecidableEq, Repr
 
-/-- Check `retrans` and `redirect` boolean parameters must be `"true"` when present. -/
+/-- `retrans` and `redirect` are `"true"` for a retransmitted or redirected request, and are
+absent otherwise. -/
 @[req "REQ-29500-5.2.3.3.12-013" "REQ-29500-5.2.3.3.12-014"]
+def requestInfoFlags (retransmitted redirected : Bool) : RequestInfo :=
+  (if retransmitted then [.retrans true] else []) ++
+  (if redirected then [.redirect true] else [])
+
+/-- With a `reason`, `nfinst` and `nfservinst` may name the NF (service) instance that was not
+reachable, or that redirected or rejected the request. -/
+@[req "REQ-29500-5.2.3.3.12-016" "REQ-29500-5.2.3.3.12-018"]
+def previousInstanceInfo (reason : RequestRetryReason) (nfInst nfServInst : Option String) :
+    RequestInfo :=
+  .reason reason :: ((nfInst.map .nfInst).toList ++ (nfServInst.map .nfServInst).toList)
+
+/-- Check that the `retrans` and `redirect` boolean parameters are `"true"` when present. -/
 def checkRequestInfoFlags (ri : RequestInfo) : List ReqInfoViolation :=
   let vRetrans := if ri.contains (.retrans false) then [.retransMustBeTrue] else []
   let vRedirect := if ri.contains (.redirect false) then [.redirectMustBeTrue] else []
   vRetrans ++ vRedirect
 
-/-- Check cause and previous-instance dependencies on `reason` in `3gpp-Sbi-Request-Info`. -/
-@[req "REQ-29500-5.2.3.3.12-011" "REQ-29500-5.2.3.3.12-016"
-  "REQ-29500-5.2.3.3.12-018" "REQ-29500-5.2.3.3.12-019"]
+/-- Check cause dependencies on `reason` in `3gpp-Sbi-Request-Info`. -/
+@[req "REQ-29500-5.2.3.3.12-011" "REQ-29500-5.2.3.3.12-019"]
 def checkRequestInfoCausesAndIds (ri : RequestInfo) : List ReqInfoViolation :=
   let hasRetransTrue := ri.contains (.retrans true)
   let hasTempRej := ri.contains (.reason .temporaryRejectionCause)
   let has3xx := ri.contains (.reason .redirect3xx)
-  let hasAnyReason := ri.any fun | .reason _ => true | _ => false
   let vRecCause :=
     if ri.any (fun | .receivedRejectionCause _ => true | _ => false) &&
        !(hasRetransTrue && hasTempRej)
@@ -1339,13 +1348,7 @@ def checkRequestInfoCausesAndIds (ri : RequestInfo) : List ReqInfoViolation :=
   let vRedirCause :=
     if ri.any (fun | .redirectionCause _ => true | _ => false) && !has3xx
     then [.redirectionCauseWithout3xxRedirect] else []
-  let vNfInst :=
-    if ri.any (fun | .nfInst _ => true | _ => false) && !hasAnyReason
-    then [.nfInstWithoutReason] else []
-  let vNfServInst :=
-    if ri.any (fun | .nfServInst _ => true | _ => false) && !hasAnyReason
-    then [.nfServInstWithoutReason] else []
-  vRecCause ++ vRedirCause ++ vNfInst ++ vNfServInst
+  vRecCause ++ vRedirCause
 
 /-- Validate semantic constraints on `3gpp-Sbi-Request-Info` (clause 5.2.3.3.12). -/
 def checkRequestInfo (ri : RequestInfo) : List ReqInfoViolation :=
@@ -1399,10 +1402,11 @@ def OtherAccessScopes.parse (s : String) : Option OtherAccessScopes :=
   if toks.isEmpty || !toks.all isValidScopeToken then none
   else some { tokens := toks }
 
-/-- Check that none of the extra scopes already appear in `3gpp-Sbi-Access-Scope`. -/
+/-- Check that there is at least one extra scope and that none already appears in
+`3gpp-Sbi-Access-Scope`. -/
 @[req "REQ-29500-5.2.3.3.14-002"]
 def otherAccessScopesDisjoint (primaryScopes : List String) (other : OtherAccessScopes) : Bool :=
-  other.tokens.all (fun t => !primaryScopes.contains t)
+  !other.tokens.isEmpty && other.tokens.all (fun t => !primaryScopes.contains t)
 
 /-! ## Clause 5.2.3.3.15: `3gpp-Sbi-Binding-Indication-Notify-Restricted` -/
 
@@ -1727,22 +1731,24 @@ theorem decideRetry_limit_reached (ctx : RetryContext)
     · rfl
     · simp
 
-/-- Client idempotency-key compliance check (clause 5.2.8):
+/-- Client idempotency-key compliance check (clause 5.2.8). Duplicate detection is optional:
+only a client that supports it (`supported`) has to send a key, and a key that is sent is
+checked in all cases:
 * non-idempotent initial request shall carry a fresh key not in `usedKeys`;
 * retry of the same request shall reuse the exact same key as the initial attempt. -/
 @[req "REQ-29500-5.2.8-010" "REQ-29500-5.2.8-011"
   "REQ-29500-5.2.8-012" "REQ-29500-5.2.8-015"]
-def checkClientIdempotency (method : HttpMethod) (isRetry : Bool)
+def checkClientIdempotency (supported : Bool) (method : HttpMethod) (isRetry : Bool)
     (originalKey? currentKey? : Option String) (usedKeys : List String) : Bool :=
   if method.isIdempotent then true
   else if isRetry then
     match originalKey?, currentKey? with
     | some k1, some k2 => k1 == k2
-    | _, _ => false
+    | _, _ => !supported
   else
     match currentKey? with
     | some k => !k.isEmpty && !usedKeys.contains k
-    | none => false
+    | none => !supported
 
 /-- SCP forwarding rule for `idempotency-key`: forward unmodified regardless of target
 (re)selection (clause 5.2.8). -/

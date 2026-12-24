@@ -210,13 +210,13 @@ def sbiErrorOrRedirectCodes : List Nat :=
 /-- The `ProblemDetails` JSON error object (RFC 9457), the common type of TS 29.571. -/
 abbrev ProblemDetails := FiveGLean.TS29571.ProblemDetails
 
-/-- Simple model of a `PatchResult` JSON object reporting PATCH execution (TS 29.571). -/
-structure PatchResult where
-  /-- Unknown attributes discarded during PATCH processing. -/
-  discardedAttributes : List String := []
-  /-- Known or explicitly specified attributes applied. -/
-  appliedAttributes : List String := []
-  deriving DecidableEq, Repr
+/-- The `PatchResult` JSON object reporting PATCH execution, the common type of TS 29.571. -/
+abbrev PatchResult := FiveGLean.TS29571.PatchResult
+
+/-- The report item of a discarded modification of a top level attribute, with its JSON
+pointer (RFC 6901). -/
+def discardedReportItem (name : String) : FiveGLean.TS29571.ReportItem :=
+  { path := "/" ++ (name.replace "~" "~0").replace "/" "~1" }
 
 /-! ## Common error tables (Tables 5.2.7.2-1, 5.2.7.4-1, 5.2.7.4-2) -/
 
@@ -429,14 +429,18 @@ inductive UnknownIeAction where
   | discardAndProcess
   /-- Keep the unknown IEs and process the rest of the message. -/
   | keepAndProcess
-  /-- Reject or stop processing because the schema forbids additional IEs or constrains types. -/
+  /-- Reject or stop processing because the schema forbids additional IEs. -/
   | rejectSchemaViolation
+  /-- The schema constrains the type of additional IEs: it decides, they are not discarded. -/
+  | validateAgainstSchema
   deriving DecidableEq, Repr
 
 /-- Determine how an NF server handles unknown JSON IEs in a request (clause 5.2.7.2). -/
 @[req "REQ-29500-5.2.7.2-005"]
-def handleServerUnknownIes (schemaProhibitsUnknown discards : Bool) : UnknownIeAction :=
+def handleServerUnknownIes (schemaProhibitsUnknown schemaConstrainsTypes discards : Bool) :
+    UnknownIeAction :=
   if schemaProhibitsUnknown then .rejectSchemaViolation
+  else if schemaConstrainsTypes then .validateAgainstSchema
   else if discards then .discardAndProcess
   else .keepAndProcess
 
@@ -444,8 +448,10 @@ def handleServerUnknownIes (schemaProhibitsUnknown discards : Bool) : UnknownIeA
 one with a new type) when the receiver follows clause 5.2.7.2 and does not reject
 unknown IEs in its schema. -/
 @[req "REQ-29500-5.2.7.3-009" "REQ-29500-5.2.7.3-010"]
-def canSendNewOptionalIe (isOptional schemaProhibitsUnknown : Bool) : Bool :=
-  isOptional && handleServerUnknownIes schemaProhibitsUnknown true == .discardAndProcess
+def canSendNewOptionalIe (isOptional schemaProhibitsUnknown schemaConstrainsTypes : Bool) :
+    Bool :=
+  isOptional &&
+    handleServerUnknownIes schemaProhibitsUnknown schemaConstrainsTypes true == .discardAndProcess
 
 /-- Result of evaluating a PATCH request containing known and unknown attributes,
 and optionally multiple patch document media types (clause 5.2.7.2). -/
@@ -475,8 +481,9 @@ def evalServerPatch (knownAttrs unknownAttrs : List String)
   let discarded := if apiSpecifiesUnknown then [] else unknownAttrs
   let retained := suppliedDocs.filter (fun d => d.isPatchDocument && supportedDocs.contains d)
   let ignored := suppliedDocs.filter (fun d => d.isPatchDocument && !supportedDocs.contains d)
-  let pr := if includePatchResult then
-    some { discardedAttributes := discarded, appliedAttributes := applied }
+  -- the report lists the discarded modifications; it has at least one item
+  let pr := if includePatchResult && !discarded.isEmpty then
+    some { report := discarded.map discardedReportItem }
     else none
   { applied, discarded, retainedDocuments := retained, ignoredDocuments := ignored, patchResult := pr }
 
@@ -611,8 +618,10 @@ def classifyClientAction (resp : HttpResponse)
 
 /-- Client policy for unknown JSON IEs in a received response body (clause 5.2.7.3). -/
 @[req "REQ-29500-5.2.7.3-013" "REQ-29500-5.2.7.3-014"]
-def handleClientUnknownIes (schemaCompliant : Bool) : ClientAction :=
-  if schemaCompliant then .treatAsSuccess else .stopAndErrorHandle
+def handleClientUnknownIes (schemaCompliant : Bool) (resp : HttpResponse)
+    (mandatoryBodyExpected : Bool := false) : ClientAction :=
+  if schemaCompliant then classifyClientAction resp mandatoryBodyExpected
+  else .stopAndErrorHandle
 
 /-- Check client-side handling requirements on a received response (clause 5.2.7.3). -/
 def checkClientResponse (method : HttpMethod) (resp : HttpResponse)
