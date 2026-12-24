@@ -139,9 +139,9 @@ theorem afterGrant_ignores_other (req g : List String) (b : Bool) (x : String)
 
 /-- Clauses 6.10.11.2.2A, 6.10.11.2.1: the denial details and the consumer storing a
 returned token for later requests. -/
-@[req "REQ-29500-6.10.11.2.2A-002" "REQ-29500-6.10.11.2.2A-003" "REQ-29500-6.10.11.2.2A-004" "REQ-29500-6.10.11.2.2A-005"]
-def deniedWithDetails (scpFqdn request nrf : String) : AccessTokenDenied :=
-  accessTokenDenied scpFqdn none (some request) (some nrf)
+@[req "REQ-29500-6.10.11.2.2A-003" "REQ-29500-6.10.11.2.2A-004" "REQ-29500-6.10.11.2.2A-005"]
+def deniedWithDetails (scpFqdn : String) (request nrf : Option String) : AccessTokenDenied :=
+  accessTokenDenied scpFqdn none request nrf
 
 def storeToken (cache : List CachedToken) (returned : Option CachedToken) : List CachedToken :=
   returned.toList ++ cache
