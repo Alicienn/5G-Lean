@@ -329,16 +329,18 @@ def oauthRole : NfRole → OAuthRole
   | .consumer => .client
   | .producer => .resourceServer
 
-/-- Across PLMNs, roaming included, the consumer is the client and the producer
-the resource server. -/
+/-- The OAuth 2.0 role of an NF of PLMN `plmn` when a consumer in `cPlmn` (the
+visited PLMN when roaming) uses a service of a producer in `pPlmn` (the home
+PLMN). An NF of another PLMN has no consumer or producer role in the access. -/
 @[req "REQ-33501-13.4.1.1A-003" "REQ-33501-13.4.1.1A-004" "REQ-33501-13.4.1.2.1-003"
   "REQ-33501-13.4.1.2.1-004"]
-theorem consumer_producer_roles :
-    oauthRole .consumer = .client ∧ oauthRole .producer = .resourceServer := by decide
+def interPlmnRole (cPlmn pPlmn plmn : String) : NfRole → Option OAuthRole
+  | .consumer => if plmn == cPlmn then some .client else none
+  | .producer => if plmn == pPlmn then some .resourceServer else none
+  | .nrf => some .authorizationServer
 
 /-- The parameters of `Nnrf_AccessToken_Get`. `producerIds` is empty for a
 request for an NF type and names the producers for a request for instances. -/
-@[req "REQ-33501-13.4.1.1.2-002" "REQ-33501-13.4.1.1.2-003" "REQ-33501-13.4.1.1.2-020"]
 structure TokenRequest where
   consumerId : String
   consumerType : String
@@ -355,6 +357,40 @@ structure TokenRequest where
   consumerSnpn : Option String := none
   grantType : String := "client_credentials"
   deriving DecidableEq, Repr
+
+/-- The `Nnrf_AccessToken_Get` request a consumer sends for services of an NF
+type: its instance ID and NF type, the expected producer NF type, the service
+names and, optionally, additional scope. -/
+@[req "REQ-33501-13.4.1.1.2-002" "REQ-33501-13.4.1.1.2-003"]
+def tokenRequestForType (me : NfProfile) (producerType : String) (services : List String)
+    (additional : List (String × String) := []) : TokenRequest :=
+  { consumerId := me.instanceId, consumerType := me.nfType, scope := services,
+    producerType := producerType, additionalScope := additional }
+
+/-- The request for specific producer instances names them, the service and the
+consumer instance. -/
+@[req "REQ-33501-13.4.1.1.2-020"]
+def tokenRequestForInstances (me : NfProfile) (producerIds : List String)
+    (producerType : String) (services : List String)
+    (additional : List (String × String) := []) : TokenRequest :=
+  { tokenRequestForType me producerType services additional with producerIds := producerIds }
+
+/-- The optional parameters of a request: S-NSSAIs or NSI IDs, NF set and NF
+service set of the expected producers, S-NSSAIs and PLMN ID of the consumer. -/
+structure TokenRequestOptions where
+  producerSlices : List String := []
+  nfSetId : Option String := none
+  nfServiceSetId : Option String := none
+  consumerSlices : List String := []
+  consumerPlmn : Option String := none
+
+/-- The consumer adds any of the optional parameters to its request. -/
+@[req "REQ-33501-13.4.1.1.2-004" "REQ-33501-13.4.1.1.2-005" "REQ-33501-13.4.1.1.2-006"
+  "REQ-33501-13.4.1.1.2-021"]
+def withTokenOptions (q : TokenRequest) (o : TokenRequestOptions) : TokenRequest :=
+  { q with slices := o.producerSlices, nfSetId := o.nfSetId,
+           nfServiceSetId := o.nfServiceSetId, consumerSlices := o.consumerSlices,
+           consumerPlmn := o.consumerPlmn }
 
 structure AccessToken where
   issuer : String
@@ -383,7 +419,6 @@ structure NfCertificate where
   deriving DecidableEq, Repr
 
 /-- Instance ID, NF type and, if the request has it, PLMN ID match. -/
-@[req "REQ-33501-13.4.1.1.2-021"]
 def matchesCertificate (c : NfCertificate) (q : TokenRequest) : Bool :=
   c.instanceId == q.consumerId && c.nfType == q.consumerType &&
     (q.consumerPlmn.map c.plmns.contains).getD true
@@ -392,7 +427,7 @@ def profileIdentity (p : NfProfile) : NfCertificate := ⟨p.instanceId, p.nfType
 
 /-- The parameters are verified against the certificate, or else the NF profile
 of the consumer. If neither matches the request goes no further. -/
-@[req "REQ-33501-13.4.1.1.2-007"]
+@[req "REQ-33501-13.4.1.1.2-007" "REQ-33501-13.4.1.1.2-022"]
 def verifiedIdentity (cert : NfCertificate) (profile : Option NfProfile) (q : TokenRequest) :
     Option NfCertificate :=
   if matchesCertificate cert q then some cert
@@ -408,7 +443,6 @@ theorem verifiedIdentity_matches (cert : NfCertificate) (p : Option NfProfile)
     exact hc
   · exact (Option.filter_eq_some_iff.mp h).2
 
-@[req "REQ-33501-13.4.1.1.2-022"]
 theorem instance_mismatch_not_processed (cert : NfCertificate) (p : Option NfProfile)
     (q : TokenRequest) (ids : List String) (h : cert.instanceId ≠ q.consumerId)
     (hp : ∀ x, p = some x → x.instanceId ≠ q.consumerId) :
@@ -424,7 +458,6 @@ theorem instance_mismatch_not_processed (cert : NfCertificate) (p : Option NfPro
 
 /-- The producers a request is about: the named instances or those of the NF
 type, narrowed by the requested slices and NF set. -/
-@[req "REQ-33501-13.4.1.1.2-004" "REQ-33501-13.4.1.1.2-005"]
 def producersConsidered (producers : List NfProfile) (q : TokenRequest) : List NfProfile :=
   producers.filter fun p =>
     p.nfType == q.producerType &&
@@ -434,20 +467,19 @@ def producersConsidered (producers : List NfProfile) (q : TokenRequest) : List N
 
 /-- A producer restricted to slices is open only to a consumer serving one of
 them. -/
-@[req "REQ-33501-13.4.1.1.2-006" "REQ-33501-13.4.1.1.2-008" "REQ-33501-13.4.1.1.2-009"
-  "REQ-33501-13.4.1.1.2-024"]
+@[req "REQ-33501-13.4.1.1.2-008" "REQ-33501-13.4.1.1.2-009" "REQ-33501-13.4.1.1.2-024"]
 def sliceAllowed (p : NfProfile) (consumerSlices : List String) : Bool :=
   p.allowedSlices.isEmpty || consumerSlices.any p.allowedSlices.contains
 
 /-- The NRF's authorization decision: its policy allows the services, and some
 producer considered accepts the consumer's NF type and slices. -/
+@[req "REQ-33501-13.4.1.1.2-023"]
 def nrfAuthorize (producers : List NfProfile) (policy : TokenRequest → Bool)
     (q : TokenRequest) : Bool :=
   policy q && (producersConsidered producers q).any fun p =>
     sliceAllowed p q.consumerSlices &&
       (p.allowedNfTypes.isEmpty || p.allowedNfTypes.contains q.consumerType)
 
-@[req "REQ-33501-13.4.1.1.2-023"]
 theorem authorization_checks_slices (producers : List NfProfile) (policy : TokenRequest → Bool)
     (q : TokenRequest) (h : nrfAuthorize producers policy q = true) :
     ∃ p ∈ producers, sliceAllowed p q.consumerSlices = true := by

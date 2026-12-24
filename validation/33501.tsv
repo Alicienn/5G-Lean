@@ -1979,3 +1979,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.3.8.2-007	FiveGLean.TS33501.C
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.3.8.2-008	FiveGLean.TS33501.CertRef	bcf891ca61f495ee	59693a0219578036	4d8a6e4d622968b4	a type of the two fields, nothing puts one in the CCA
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.3.8.2-009	FiveGLean.TS33501.CertRef	eb77a4c7bbb58c13	59693a0219578036	4d8a6e4d622968b4	a type of the two fields, nothing puts one in the CCA
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.8.3-001	FiveGLean.TS33501.verifyCca	c13158d3adb27c86	deb47c3a4b0203f1	91b7f6b0f7bc5087	def verifyCca (certs : CertStore) (receiver : CcaReceiver)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.8.3-002	FiveGLean.TS33501.verifyCca	fcf37e48aa3bf8cf	deb47c3a4b0203f1	91b7f6b0f7bc5087	certs.verify c.certificate c.claims c.signature
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.8.3-003	FiveGLean.TS33501.verifyCca	a10ef664e80053fe	deb47c3a4b0203f1	91b7f6b0f7bc5087	decide (c.claims.issuedAt ≤ now)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.8.3-004	FiveGLean.TS33501.verifyCca	ca024610167b490d	deb47c3a4b0203f1	91b7f6b0f7bc5087	!receiver.checksIssuedAt
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.1-001	FiveGLean.TS33501.oauthRole	68d37365f3cea4c7	f05b49ea3e08c9a3	7e46a9a210340f1b	.nrf => .authorizationServer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.1-002	FiveGLean.TS33501.oauthRole	65a4b40c00f105f8	f05b49ea3e08c9a3	7e46a9a210340f1b	.consumer => .client
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.1-003	FiveGLean.TS33501.oauthRole	e95445df3a814f7e	f05b49ea3e08c9a3	7e46a9a210340f1b	.producer => .resourceServer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.2.2-001	FiveGLean.TS33501.oauthRole	eaf0c0ef79a73bbd	f05b49ea3e08c9a3	7e46a9a210340f1b	.nrf => .authorizationServer
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1A-003	FiveGLean.TS33501.consumer_producer_roles	ac796a4046d43ff1	e0c68b9b6366087b	33b3d93425e52647	restates the role table without any PLMN
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1A-004	FiveGLean.TS33501.consumer_producer_roles	fdec9779af0792a3	e0c68b9b6366087b	33b3d93425e52647	restates the role table without any PLMN
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.1-003	FiveGLean.TS33501.consumer_producer_roles	1a2c42d17f5347c7	e0c68b9b6366087b	33b3d93425e52647	restates the role table without visited PLMN
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.1-004	FiveGLean.TS33501.consumer_producer_roles	09ebafc81b23a03d	e0c68b9b6366087b	33b3d93425e52647	restates the role table without home PLMN
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-002	FiveGLean.TS33501.TokenRequest	0b7a77c2be6c5642	42fd0b3ea297fa08	8fb591a8b4127770	record type: nothing puts the listed parameters in a request
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-003	FiveGLean.TS33501.TokenRequest	9254298b1a1878ee	42fd0b3ea297fa08	8fb591a8b4127770	record type: nothing puts the NF types in a request
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-020	FiveGLean.TS33501.TokenRequest	b5c6e64c7742f531	42fd0b3ea297fa08	8fb591a8b4127770	record type: nothing builds the instance request
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-021	FiveGLean.TS33501.matchesCertificate	76e081bc6c76487a	9039b30d5953423b	ed511440625ac423	certificate match, not the inclusion of the PLMN ID in the request
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-007	FiveGLean.TS33501.verifiedIdentity	b1d9840f906f0aaa	156296c6a88a2599	f60ef8cc074a5243	if matchesCertificate cert q then some cert
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-022	FiveGLean.TS33501.instance_mismatch_not_processed	86f32f5a8b8cd17c	95207b010e756a88	ceac28f06269c323	only the instance ID case, not NF type or PLMN ID
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-004	FiveGLean.TS33501.producersConsidered	5e532d1f82256a47	4ff6969c3fc098df	ba96fd957c2c13eb	filtering by slices, not their inclusion by the consumer
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-005	FiveGLean.TS33501.producersConsidered	cece869905dde650	4ff6969c3fc098df	ba96fd957c2c13eb	filtering only, NF service set not included
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-006	FiveGLean.TS33501.sliceAllowed	2fe3e535861716db	9461efbc23f9ea47	24dae383c0e97deb	slice restriction, not the inclusion by the consumer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-008	FiveGLean.TS33501.sliceAllowed	d11dcc9730b8ad56	9461efbc23f9ea47	24dae383c0e97deb	consumerSlices.any p.allowedSlices.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-009	FiveGLean.TS33501.sliceAllowed	424bc23cf927b2be	9461efbc23f9ea47	24dae383c0e97deb	consumerSlices.any p.allowedSlices.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-024	FiveGLean.TS33501.sliceAllowed	636e2fc1291418bb	9461efbc23f9ea47	24dae383c0e97deb	consumerSlices.any p.allowedSlices.contains
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-023	FiveGLean.TS33501.authorization_checks_slices	dfd1b605e56fa732	fd3f392a62d63da7	abfa414bc62c140f	weaker than the decision: any producer, not the ones considered
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-013	FiveGLean.TS33501.token_claims	5ba6f8332d4c1cb5	8191ecd6e77ab82c	d0a604d95548e123	t.issuer = n
