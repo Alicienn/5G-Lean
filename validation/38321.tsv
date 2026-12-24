@@ -5699,3 +5699,9 @@ link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-001	FiveGLean.TS38321.dsrTrigg
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-002	FiveGLean.TS38321.dsrTrigger	e10fd7489537cafe	204e3d9ab6f05e71	cb6777c0d7b9b1a3	match smallestRemaining with | some r => decide (r < threshold) | none => false
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-003	FiveGLean.TS38321.dsrAction	536d5856a263a485	760af477171bef1f	3daa7ffa40989087	if !pending then .nothing
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-004	FiveGLean.TS38321.dsrAction	a0fce670233b5d3b	760af477171bef1f	3daa7ffa40989087	else if available && someLcgHasThresList && multiFits then .multipleEntry
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-005	FiveGLean.TS38321.dsrAction	e3e2c17924889048	760af477171bef1f	3daa7ffa40989087	else if available && !someLcgHasThresList && singleFits then .singleEntry
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-006	FiveGLean.TS38321.dsrAction	098b486a44a60efa	760af477171bef1f	3daa7ffa40989087	else if !srAlreadyPending then .triggerSr
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-007	FiveGLean.TS38321.dsrAction	098b486a44a60efa	760af477171bef1f	3daa7ffa40989087	else if !srAlreadyPending then .triggerSr
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-008	FiveGLean.TS38321.dsrCeAllowed	2514cd7e5bd129f9	1a46965b73bae147	007302b4cceeebb7	!alreadyHasDsrCe && !includesAllSdus
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-009	FiveGLean.TS38321.dsrCeAllowed	5ca3eee6fcdc3a33	1a46965b73bae147	007302b4cceeebb7	!includesAllSdus
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-010	FiveGLean.TS38321.dsrPendingAfter	de100383ec746199	c4d78276dcf90aaa	08df1e334f8eb7d7	pending && !allDiscarded && !pduHasDsrCeCovering && !pduIncludesAll
