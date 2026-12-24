@@ -820,7 +820,7 @@ inductive NwUeReaction where
   deriving DecidableEq, Repr
 
 /-- UE reaction to a paging request over 3GPP access (for a 3GPP or non-3GPP session). -/
-@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-065"]
+@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-065" "REQ-23502-4.2.4.3-002"]
 def ueOnPaging (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvailable : Bool) :
     Access → NwUeReaction
   | .threeGpp =>
