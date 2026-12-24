@@ -7722,3 +7722,20 @@ link	38331-cf0bd2e9-419232.f.c	hollow	REQ-38331-5.8.3.3-059	FiveGLean.TS38331.Sl
 link	38331-cf0bd2e9-419232.f.c	hollow	REQ-38331-5.8.3.3-060	FiveGLean.TS38331.SlUeInfo.u2u_remote_target	f119f92ca68f5434	96f7d6a74a6e5267	ee154a43e6b0cfb7	a theorem that restates a constructor field, without the list conditions
 link	38331-cf0bd2e9-419232.f.c	hollow	REQ-38331-5.8.3.3-061	FiveGLean.TS38331.SlUeInfo.reportedDrxConfig	82674bc29749e8c8	5924174b1e6c9bda	b202476259e0e5ef	sl-DRX-ConfigCommonGC-BC in SIB12, configured reception and the per destination list are absent
 link	38331-cf0bd2e9-419232.f.c	hollow	REQ-38331-5.8.3.3-062	FiveGLean.TS38331.SlUeInfo.drxInterestProfiles	85a36a019ab79547	726087509334adfb	7249e1d2acfccb0f	a filter on a free flag, without sl-DRX-ConfigCommonGC-BC in SIB12 or the per destination list
+batch	38331-dadf9007-461015.k.f.c	aud-dadf9007	2026-12-24
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.1-001	FiveGLean.TS38331.ErrHandling.comprehends	ddd03f2d79075719	1a18627914bc2115	b210cd1b273dd237	s.known.contains v || (s.spare.contains v && s.spareWithBehaviour.contains v)
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.1-002	FiveGLean.TS38331.ErrHandling.comprehends	5d8054851c5763ec	1a18627914bc2115	b210cd1b273dd237	s.known.contains v
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.1-003	FiveGLean.TS38331.ErrHandling.comprehends	71d0533dc7c6b4eb	1a18627914bc2115	b210cd1b273dd237	s.spare.contains v && s.spareWithBehaviour.contains v
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.1-004	FiveGLean.TS38331.ErrHandling.comprehendsField	8883ff3a41d8ce8b	b66a8c649ac4dba5	b7aca164c0e0221b	!spareOrReserved || behaviourGiven
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.1-005	FiveGLean.TS38331.ErrHandling.comprehendsField	c2da578af8e97189	b66a8c649ac4dba5	b7aca164c0e0221b	!spareOrReserved || behaviourGiven
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.2-002	FiveGLean.TS38331.ErrHandling.onInvalidSyntax	d635ffb634e08e8d	52d7adca1370f1ad	71b3fb0bc6963b33	if ignoresInvalidSyntax channel then some state else none
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.3-002	FiveGLean.TS38331.ErrHandling.notComprehendedValue	bd4053ec83f4ebfa	7c7038e631e3fcd8	624e0c18405e6def	| some d => .useDefault d
+link	38331-dadf9007-461015.k.f.c	hollow	REQ-38331-10.4-002	FiveGLean.TS38331.ErrHandling.entry_in_error_removed	58ace1dc44916fa0	6d623299e6e819c4	10afaf6cd0f8f2c7	the theorem is about cleanEntries alone: the parent lines, not received on DCCH, CCCH or SCCH, are only in the caller `received`
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-003	FiveGLean.TS38331.ErrHandling.received	ff8338b521e10a97	e70f69370f7485c7	52a79c954f4289af	if nestedHandlingApplies channel then some (clean message) else none
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-004	FiveGLean.TS38331.ErrHandling.received	15653ca5147c1eaf	e70f69370f7485c7	52a79c954f4289af	if nestedHandlingApplies channel then some (clean message) else none
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-005	FiveGLean.TS38331.ErrHandling.received	d635ffb634e08e8d	e70f69370f7485c7	52a79c954f4289af	if nestedHandlingApplies channel then some (clean message) else none
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-007	FiveGLean.TS38331.ErrHandling.withExtension	0b6545e33fb67864	6e2c24b866ea0ff3	1b1f2ffa5a850823	.seq (base ++ extension)
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-009	FiveGLean.TS38331.ErrHandling.withExtension	b3c4f3e0ed7316a0	6e2c24b866ea0ff3	1b1f2ffa5a850823	.seq (base ++ extension)
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-008	FiveGLean.TS38331.ErrHandling.extension_error_removes_entry	ed331f2750a90e18	d5e75e36b0a16c10	2e454102482f4d97	cleanEntries (withExtension base ext :: rest) = cleanEntries rest
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.4-010	FiveGLean.TS38331.ErrHandling.extension_error_reaches_block	b5304ac129565dbe	2e48e42247dab713	44b6051c34399fcb	clean (withExtension base ext) = none
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-10.5-002	FiveGLean.TS38331.ErrHandling.withoutNotComprehended	54e5db32b568aab9	a8cee781f2951926	8359e5e34da8495b	fields.filter comprehended
