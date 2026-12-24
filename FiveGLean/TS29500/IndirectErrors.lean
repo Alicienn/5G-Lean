@@ -55,20 +55,30 @@ def resourceRetryScope (atProxy : Bool) (e : SbiError) : Option RetryScope :=
 theorem retryScope_noRetry (b : Bool) (e : SbiError) (h : e.noRetry = true) :
     retryScope b e = .none := by simp [retryScope, h]
 
-/-- Clause 6.10.8.1: an SCP that retransmitted says so, optionally listing what it tried; it
-may also say that it did not. -/
+/-- Clause 6.10.8.1: an SCP that retransmitted says so, with the optional list of what it
+tried (`listed`, possibly empty); one that did not may say so (`saysNot`). -/
 @[req "REQ-29500-6.10.8.1-005" "REQ-29500-6.10.8.1-006" "REQ-29500-6.10.8.1-007"]
-def markRetransmission (attempted : List String) (e : SbiError) : SbiError :=
-  { e with retransmitted := some (!attempted.isEmpty), attempted := attempted }
+def markRetransmission (didRetransmit saysNot : Bool) (listed : List String)
+    (e : SbiError) : SbiError :=
+  if didRetransmit then { e with retransmitted := some true, attempted := listed }
+  else if saysNot then { e with retransmitted := some false }
+  else e
 
-/-- Clause 6.10.8.1: the client uses the information to decide; an SCP or SEPP forwards it
-unmodified unless it reselects, in which case it may add what it tried. -/
+/-- Clause 6.10.8.1: an error that says the request was retransmitted is forwarded unmodified
+by a SEPP, and by an SCP that does not reselect; an SCP whose reselection fails may add what
+it tried. -/
 @[req "REQ-29500-6.10.8.1-009"]
-def relayRetransmitted (reselectedFailed : List String) (e : SbiError) : SbiError :=
-  if reselectedFailed.isEmpty then e
-  else { e with attempted := e.attempted ++ reselectedFailed }
+def relayRetransmitted (isScp : Bool) (reselectedFailed : List String) (e : SbiError) :
+    SbiError :=
+  if isScp && e.retransmitted == some true && !reselectedFailed.isEmpty then
+    { e with attempted := e.attempted ++ reselectedFailed }
+  else e
 
-theorem relayRetransmitted_unmodified (e : SbiError) : relayRetransmitted [] e = e := rfl
+theorem relayRetransmitted_sepp (l : List String) (e : SbiError) :
+    relayRetransmitted false l e = e := rfl
+
+theorem relayRetransmitted_unmodified (b : Bool) (e : SbiError) :
+    relayRetransmitted b [] e = e := by simp [relayRetransmitted]
 
 /-! ## Clause 6.10.8.2, 6.10.8.3: originator of an error -/
 
@@ -80,7 +90,7 @@ def originate (nfType identity : String) (status : Nat) (cause : Option String) 
 
 /-- Clause 6.10.8.3: a relaying SCP or SEPP adds `Via` (protocol, its type and FQDN) and
 forwards status and application error unchanged. -/
-@[req "REQ-29500-6.10.8.3-001" "REQ-29500-6.10.8.3-006"]
+@[req "REQ-29500-6.10.8.3-006"]
 def relayError (nfType fqdn : String) (e : SbiError) : SbiError :=
   { e with via := e.via ++ [(nfType, fqdn)] }
 
