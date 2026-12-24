@@ -1405,7 +1405,8 @@ def amfAfterSend (c : AmfConfig) (f : ReqFacts) (a : AmfCtx) (m : RegistrationAc
 radio capability ID sent in the ACCEPT become valid; a valid LP-WUS status
 "disabled" is stored in the context, "enabled" deletes it. -/
 @[req "REQ-24501-5.5.1.2.4-131" "REQ-24501-5.5.1.2.4-132" "REQ-24501-5.5.1.2.4-133"
-  "REQ-24501-5.5.1.2.4-134"]
+  "REQ-24501-5.5.1.2.4-134" "REQ-24501-5.5.1.3.4-152" "REQ-24501-5.5.1.3.4-153"
+  "REQ-24501-5.5.1.3.4-154" "REQ-24501-5.5.1.3.4-155"]
 def amfOnComplete (a : AmfCtx) (m : RegistrationAccept) : AmfCtx × List (TimerCmd AmfTimer) :=
   ({ a with state := .registered,
             lpWusDisabled := match m.lpWusStatus with | some d => d | none => a.lpWusDisabled,
@@ -1752,7 +1753,7 @@ def newEquivalentSnpns (cfg : UeConfig) (m : RegistrationAccept) : List Bytes :=
 /-- The new TAI list: the received one, replacing the old one; "all PLMN
 registration area allocated" deletes it (all TAIs of the current PLMN are the
 registration area); unchanged if the message has neither. -/
-@[req "REQ-24501-5.5.1.2.4-006"]
+@[req "REQ-24501-5.5.1.2.4-006" "REQ-24501-5.5.1.3.4-024"]
 def newTaiList (old : List Bytes) (m : RegistrationAccept) : List Bytes :=
   if (m.micoIndication.map (·.allPlmnRegistrationArea)).getD false then []
   else m.taiList.getD old
@@ -1765,7 +1766,8 @@ def newAccessData (cfg : UeConfig) (m : RegistrationAccept) (d : AccessData) : A
 /-- The other access when the result indicates a single access: if the UE is in
 5GMM-REGISTERED over the other access on the same PLMN or SNPN, it enters
 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION there with 5U2 NOT UPDATED. -/
-@[req "REQ-24501-5.5.1.2.4-142" "REQ-24501-5.5.1.2.4-144"]
+@[req "REQ-24501-5.5.1.2.4-142" "REQ-24501-5.5.1.2.4-144" "REQ-24501-5.5.1.3.4-166"
+  "REQ-24501-5.5.1.3.4-168"]
 def otherAccessUpdate (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) : UeMm :=
   let dereg (d : AccessData) : AccessData :=
     if isRegisteredState d.state && cfg.otherAccessSameNet then
@@ -1781,7 +1783,8 @@ def otherAccessUpdate (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) : UeM
 the "USIM invalid for 5GS over non-3GPP" counter for non-3GPP access, and, for an
 SNPN, the "entry for the current SNPN considered invalid" counter of the access. -/
 @[req "REQ-24501-5.5.1.2.4-102" "REQ-24501-5.5.1.2.4-103" "REQ-24501-5.5.1.2.4-106"
-  "REQ-24501-5.5.1.2.4-107"]
+  "REQ-24501-5.5.1.2.4-107" "REQ-24501-5.5.1.3.4-111" "REQ-24501-5.5.1.3.4-112"
+  "REQ-24501-5.5.1.3.4-115" "REQ-24501-5.5.1.3.4-116"]
 def resetCounters (cfg : UeConfig) (net : NetKind) (c : Counters) : Counters :=
   let c1 : Counters :=
     match cfg.access with
@@ -1817,7 +1820,8 @@ def ueState (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) : UeMm :=
 attempt counter of the PLMN for the access, or (disaster roaming) of the PLMN with
 disaster condition; the SNPN-specific attempt counter for an SNPN. -/
 @[req "REQ-24501-5.5.1.2.4-100" "REQ-24501-5.5.1.2.4-101" "REQ-24501-5.5.1.2.4-104"
-  "REQ-24501-5.5.1.2.4-105"]
+  "REQ-24501-5.5.1.2.4-105" "REQ-24501-5.5.1.3.4-109" "REQ-24501-5.5.1.3.4-110"
+  "REQ-24501-5.5.1.3.4-113" "REQ-24501-5.5.1.3.4-114"]
 def counterActions (cfg : UeConfig) (net : NetKind) : List UeAction :=
   match net with
   | .plmn =>
@@ -1827,7 +1831,8 @@ def counterActions (cfg : UeConfig) (net : NetKind) : List UeAction :=
 
 /-- The timers set from the IEs: T3512, T3324 and the non-3GPP de-registration
 timer. -/
-@[req "REQ-24501-5.5.1.2.4-108" "REQ-24501-5.5.1.2.4-109" "REQ-24501-5.5.1.2.4-110"]
+@[req "REQ-24501-5.5.1.2.4-108" "REQ-24501-5.5.1.2.4-109" "REQ-24501-5.5.1.2.4-110"
+  "REQ-24501-5.5.1.3.4-117" "REQ-24501-5.5.1.3.4-119" "REQ-24501-5.5.1.3.4-121"]
 def timerActions (m : RegistrationAccept) : List UeAction :=
   (match m.t3512 with | some v => [.useTimerValue .t3512 v] | none => []) ++
   (match m.t3324 with | some v => [.useActiveTimer v] | none => []) ++
@@ -1836,7 +1841,7 @@ def timerActions (m : RegistrationAccept) : List UeAction :=
 /-- A received 5G-GUTI: stop T3519, and provide the 5G-GUTI to the lower layer of
 3GPP access if the message was received over non-3GPP access and the UE is
 registered in both accesses in the same PLMN. -/
-@[req "REQ-24501-5.5.1.2.4-112"]
+@[req "REQ-24501-5.5.1.2.4-112" "REQ-24501-5.5.1.3.4-125"]
 def gutiActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   match m.guti with
   | none => []
@@ -1845,7 +1850,8 @@ def gutiActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
       (if cfg.access = .nonThreeGpp && cfg.bothAccessesRegisteredSamePlmn then [.provideGutiToLowerLayer3gpp g] else [])
 
 /-- Service area restrictions, LADN information and extended LADN information. -/
-@[req "REQ-24501-5.5.1.2.4-009" "REQ-24501-5.5.1.2.4-048" "REQ-24501-5.5.1.2.4-049"]
+@[req "REQ-24501-5.5.1.2.4-009" "REQ-24501-5.5.1.2.4-048" "REQ-24501-5.5.1.2.4-049"
+  "REQ-24501-5.5.1.3.4-052" "REQ-24501-5.5.1.3.4-331" "REQ-24501-5.5.1.3.4-333"]
 def areaActions (m : RegistrationAccept) : List UeAction :=
   (match m.serviceAreaList with | some ie => [.applyServiceAreaRestrictions ie] | none => []) ++
   (match m.ladnInformation with | some l => [.storeLadnInformation l] | none => []) ++
@@ -1858,7 +1864,7 @@ def micoActions (m : RegistrationAccept) : List UeAction :=
 /-- The registered PLMN is removed from the forbidden PLMN list(s) (not for an
 emergency registration, not for disaster roaming unless accepted as a
 registration for normal service). -/
-@[req "REQ-24501-5.5.1.2.4-027" "REQ-24501-5.5.1.2.4-354"]
+@[req "REQ-24501-5.5.1.2.4-027" "REQ-24501-5.5.1.2.4-354" "REQ-24501-5.5.1.3.4-489"]
 def forbiddenActions (cfg : UeConfig) (net : NetKind) (m : RegistrationAccept) : List UeAction :=
   let normal := (cfg.kind != .emergency && cfg.kind != .disasterRoaming) ||
     m.registrationResult.disaster = some .acceptedAsNormalRegistration
@@ -1903,7 +1909,8 @@ unless the back-off value is zero the S-NSSAI is stored in the rejected NSSAI fo
 the maximum number of UEs; T3526 for the S-NSSAI is stopped and started with the
 received value (neither zero nor deactivated) or an implementation specific value
 if none is received. -/
-@[req "REQ-24501-5.5.1.2.4-221" "REQ-24501-5.5.1.2.4-222" "REQ-24501-5.5.1.2.4-223"]
+@[req "REQ-24501-5.5.1.2.4-221" "REQ-24501-5.5.1.2.4-222" "REQ-24501-5.5.1.2.4-223"
+  "REQ-24501-5.5.1.3.4-240" "REQ-24501-5.5.1.3.4-241" "REQ-24501-5.5.1.3.4-242"]
 def maxUesActions (cfg : UeConfig) (l : List RejectedSnssai) : List UeAction :=
   let one (r : RejectedSnssai) : List UeAction :=
     match r.backoff with
@@ -1915,7 +1922,7 @@ def maxUesActions (cfg : UeConfig) (l : List RejectedSnssai) : List UeAction :=
 
 /-- Upon expiry of the timer T3526 associated with an S-NSSAI, the UE removes the
 S-NSSAI from the rejected NSSAI for the maximum number of UEs reached. -/
-@[req "REQ-24501-5.5.1.2.4-224"]
+@[req "REQ-24501-5.5.1.2.4-224" "REQ-24501-5.5.1.3.4-243"]
 def t3526Expiry (snssai : Bytes) : List UeAction := [.removeRejectedMaxUes snssai]
 
 /-- The rejected NSSAI of the message (in either IE) stored by kind. -/
@@ -1981,7 +1988,10 @@ accesses); in non-3GPP access when received over non-3GPP access (or over 3GPP
 access when registered over both). -/
 @[req "REQ-24501-5.5.1.2.4-273" "REQ-24501-5.5.1.2.4-274" "REQ-24501-5.5.1.2.4-275"
   "REQ-24501-5.5.1.2.4-276" "REQ-24501-5.5.1.2.4-277" "REQ-24501-5.5.1.2.4-278"
-  "REQ-24501-5.5.1.2.4-279" "REQ-24501-5.5.1.2.4-280"]
+  "REQ-24501-5.5.1.2.4-279" "REQ-24501-5.5.1.2.4-280" "REQ-24501-5.5.1.3.4-370"
+  "REQ-24501-5.5.1.3.4-371" "REQ-24501-5.5.1.3.4-373" "REQ-24501-5.5.1.3.4-374"
+  "REQ-24501-5.5.1.3.4-376" "REQ-24501-5.5.1.3.4-377" "REQ-24501-5.5.1.3.4-379"
+  "REQ-24501-5.5.1.3.4-380"]
 def accessIdActions (cfg : UeConfig) (n : NetworkFeatureSupport) : List UeAction :=
   let all := cfg.access = .threeGpp || cfg.bothAccessesRegisteredSamePlmn
   let non3 := cfg.access = .nonThreeGpp || cfg.bothAccessesRegisteredSamePlmn
@@ -1996,7 +2006,8 @@ def accessIdActions (cfg : UeConfig) (n : NetworkFeatureSupport) : List UeAction
 has the capability (IMS voice over PS session, emergency services support and
 fallback, location services, ATSSS, non-3GPP access path switching). -/
 @[req "REQ-24501-5.5.1.2.4-262" "REQ-24501-5.5.1.2.4-263" "REQ-24501-5.5.1.2.4-264"
-  "REQ-24501-5.5.1.2.4-266"]
+  "REQ-24501-5.5.1.2.4-266" "REQ-24501-5.5.1.3.4-353" "REQ-24501-5.5.1.3.4-356"
+  "REQ-24501-5.5.1.3.4-357" "REQ-24501-5.5.1.3.4-360"]
 def upperLayerFeatures (cfg : UeConfig) (n : NetworkFeatureSupport) : NetworkFeatureSupport :=
   { n with imsVoPs := cfg.imsVoicePsCapable && n.imsVoPs, emc := if cfg.imsVoicePsCapable then n.emc else 0, emf := if cfg.imsVoicePsCapable then n.emf else .notSupported, lcs := cfg.lcsCapable && n.lcs, atsss := cfg.atsssCapable && n.atsss, naps := cfg.napsCapable && n.naps }
 
@@ -2006,7 +2017,9 @@ supports it; the UE may choose dual-registration mode otherwise), the stored IWK
 N26 indicator, the indications to the upper layers and lower layers, local release
 of the MA PDU session, access identities. -/
 @[req "REQ-24501-5.5.1.2.4-258" "REQ-24501-5.5.1.2.4-259" "REQ-24501-5.5.1.2.4-260"
-  "REQ-24501-5.5.1.2.4-265" "REQ-24501-5.5.1.2.4-267"]
+  "REQ-24501-5.5.1.2.4-265" "REQ-24501-5.5.1.2.4-267" "REQ-24501-5.5.1.3.4-349"
+  "REQ-24501-5.5.1.3.4-350" "REQ-24501-5.5.1.3.4-351" "REQ-24501-5.5.1.3.4-358"
+  "REQ-24501-5.5.1.3.4-361"]
 def featureActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   match m.networkFeatureSupport with
   | none => []
@@ -2024,7 +2037,8 @@ def featureActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
 /-- The CAG information list: replaced (HPLMN or EHPLMN) or the serving VPLMN's
 entry replaced or removed (other PLMN), stored as in annex C; then search for a
 suitable cell or PLMN selection after entering the substate. -/
-@[req "REQ-24501-5.5.1.2.4-116" "REQ-24501-5.5.1.2.4-117"]
+@[req "REQ-24501-5.5.1.2.4-116" "REQ-24501-5.5.1.2.4-117" "REQ-24501-5.5.1.3.4-129"
+  "REQ-24501-5.5.1.3.4-130" "REQ-24501-5.5.1.3.4-131"]
 def cagActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   match m.cagInformation with
   | none => []
@@ -2048,9 +2062,11 @@ SOR-SNPN-SI-LS are replaced, each if present; the content is
 discarded if the integrity check fails (a failed SOR counter check also discards it,
 TS 33.501). -/
 @[req "REQ-24501-5.5.1.2.4-305" "REQ-24501-5.5.1.2.4-306" "REQ-24501-5.5.1.2.4-312"
-  "REQ-24501-5.5.1.2.4-314" "REQ-24501-5.5.1.2.4-315"
-  "REQ-24501-5.5.1.2.4-316" "REQ-24501-5.5.1.2.4-317" "REQ-24501-5.5.1.2.4-318"
-  "REQ-24501-5.5.1.2.4-319"]
+  "REQ-24501-5.5.1.2.4-314" "REQ-24501-5.5.1.2.4-315" "REQ-24501-5.5.1.2.4-316"
+  "REQ-24501-5.5.1.2.4-317" "REQ-24501-5.5.1.2.4-318" "REQ-24501-5.5.1.2.4-319"
+  "REQ-24501-5.5.1.3.4-437" "REQ-24501-5.5.1.3.4-438" "REQ-24501-5.5.1.3.4-444"
+  "REQ-24501-5.5.1.3.4-445" "REQ-24501-5.5.1.3.4-447" "REQ-24501-5.5.1.3.4-448"
+  "REQ-24501-5.5.1.3.4-449" "REQ-24501-5.5.1.3.4-450" "REQ-24501-5.5.1.3.4-451"]
 def sorActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   match m.sorTransparentContainer with
   | none => []
@@ -2094,7 +2110,8 @@ COMPLETE, only if an acknowledgement is requested and the container passed the
 checks (otherwise its content is discarded): the ME support of SOR-CMCI is always indicated; SOR-SNPN-SI may be
 indicated by a UE that supports it and is not in SNPN access operation mode;
 SOR-SNPN-SI-LS is indicated by a UE that supports it. -/
-@[req "REQ-24501-5.5.1.2.4-309" "REQ-24501-5.5.1.2.4-310" "REQ-24501-5.5.1.2.4-311"]
+@[req "REQ-24501-5.5.1.2.4-309" "REQ-24501-5.5.1.2.4-310" "REQ-24501-5.5.1.2.4-311"
+  "REQ-24501-5.5.1.3.4-441" "REQ-24501-5.5.1.3.4-442" "REQ-24501-5.5.1.3.4-443"]
 def sorAck (cfg : UeConfig) (m : RegistrationAccept) : Option (Bool × Bool × Bool) :=
   if (m.sorTransparentContainer.map (·.ackRequested)).getD false && cfg.sorIntegrityOk && cfg.sorCounterOk then
     some (true, cfg.supportsSorSnpnSi && !cfg.snpnAccessMode && cfg.setSorSnpnSi, cfg.supportsSorSnpnSiLs)
@@ -2105,12 +2122,19 @@ T3448, truncated 5G-S-TMSI configuration, UE radio capability ID, UUAA, LP-WUS
 status, the disaster roaming IEs, forbidden TAIs, RAN timing synchronization,
 discontinuous coverage, unavailability, MBSR authorization and access technology
 utilization control. -/
-@[req "REQ-24501-5.5.1.2.4-129" "REQ-24501-5.5.1.2.4-330" "REQ-24501-5.5.1.2.4-334" "REQ-24501-5.5.1.2.4-335"
-  "REQ-24501-5.5.1.2.4-336" "REQ-24501-5.5.1.2.4-338" "REQ-24501-5.5.1.2.4-339"
-  "REQ-24501-5.5.1.2.4-341" "REQ-24501-5.5.1.2.4-343" "REQ-24501-5.5.1.2.4-344"
-  "REQ-24501-5.5.1.2.4-345" "REQ-24501-5.5.1.2.4-357" "REQ-24501-5.5.1.2.4-358" "REQ-24501-5.5.1.2.4-362" "REQ-24501-5.5.1.2.4-363"
+@[req "REQ-24501-5.5.1.2.4-129" "REQ-24501-5.5.1.2.4-330" "REQ-24501-5.5.1.2.4-334"
+  "REQ-24501-5.5.1.2.4-335" "REQ-24501-5.5.1.2.4-336" "REQ-24501-5.5.1.2.4-338"
+  "REQ-24501-5.5.1.2.4-339" "REQ-24501-5.5.1.2.4-341" "REQ-24501-5.5.1.2.4-343"
+  "REQ-24501-5.5.1.2.4-344" "REQ-24501-5.5.1.2.4-345" "REQ-24501-5.5.1.2.4-357"
+  "REQ-24501-5.5.1.2.4-358" "REQ-24501-5.5.1.2.4-362" "REQ-24501-5.5.1.2.4-363"
   "REQ-24501-5.5.1.2.4-365" "REQ-24501-5.5.1.2.4-366" "REQ-24501-5.5.1.2.4-368"
-  "REQ-24501-5.5.1.2.4-369" "REQ-24501-5.5.1.2.4-372" "REQ-24501-5.5.1.2.4-373"]
+  "REQ-24501-5.5.1.2.4-369" "REQ-24501-5.5.1.2.4-372" "REQ-24501-5.5.1.2.4-373"
+  "REQ-24501-5.5.1.3.4-145" "REQ-24501-5.5.1.3.4-148" "REQ-24501-5.5.1.3.4-149"
+  "REQ-24501-5.5.1.3.4-150" "REQ-24501-5.5.1.3.4-425" "REQ-24501-5.5.1.3.4-426"
+  "REQ-24501-5.5.1.3.4-428" "REQ-24501-5.5.1.3.4-429" "REQ-24501-5.5.1.3.4-467"
+  "REQ-24501-5.5.1.3.4-471" "REQ-24501-5.5.1.3.4-472" "REQ-24501-5.5.1.3.4-476"
+  "REQ-24501-5.5.1.3.4-478" "REQ-24501-5.5.1.3.4-479" "REQ-24501-5.5.1.3.4-480"
+  "REQ-24501-5.5.1.3.4-503" "REQ-24501-5.5.1.3.4-504"]
 def miscActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
   let nets := netsOf cfg m
   (match m.operatorDefinedAccessCategories with
@@ -2179,7 +2203,9 @@ status (UE supports LP-WUS disabling); UE radio capability ID or its deletion;
 truncated 5G-S-TMSI configuration; the service-level-AA pending indication (UE sent
 a CAA-level UAV ID); a SOR transparent container. -/
 @[req "REQ-24501-5.5.1.2.4-113" "REQ-24501-5.5.1.2.4-114" "REQ-24501-5.5.1.2.4-125"
-  "REQ-24501-5.5.1.2.4-126" "REQ-24501-5.5.1.2.4-127" "REQ-24501-5.5.1.2.4-130"]
+  "REQ-24501-5.5.1.2.4-126" "REQ-24501-5.5.1.2.4-127" "REQ-24501-5.5.1.2.4-130"
+  "REQ-24501-5.5.1.3.4-126" "REQ-24501-5.5.1.3.4-127" "REQ-24501-5.5.1.3.4-141"
+  "REQ-24501-5.5.1.3.4-142" "REQ-24501-5.5.1.3.4-143" "REQ-24501-5.5.1.3.4-146"]
 def completeNeeded (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
   m.guti.isSome ||
   m.networkSlicingSubscriptionChanged = some true || m.configuredNssai.isSome || m.nssrgInformation.isSome ||
