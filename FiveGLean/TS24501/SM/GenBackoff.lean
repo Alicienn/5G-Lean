@@ -138,7 +138,8 @@ def assocKey (cause : Nat) (m : Memo) (reg : RegCtx) (fromEstablishment : Bool) 
 
 /-- A back-off timer without DNN that an emergency PDU session procedure never starts:
 [no DNN] for T3396, [no DNN, S-NSSAI] for T3584, [no DNN, no S-NSSAI] and [no DNN] for the timer
-of clause 6.2.12. No such timer affects an emergency PDU session request (see `blocked`). -/
+of clause 6.2.12. No such timer affects an emergency PDU session request, and no timer forbids
+an establishment for emergency services (see `blocked`). -/
 def neverStartedForEmergency (k : BoKind) (dnn : Option Dnn) (s : SKey) : Bool :=
   dnn.isNone &&
     match k, s with
@@ -293,14 +294,15 @@ def BoEntry.active (e : BoEntry) : Bool :=
 
 /-- The UE is not allowed to initiate the request when a matching timer is running or
 deactivated, unless it is a UE configured for high priority access, or (T3396, T3584, T3585)
-the request reports a change of the 3GPP PS data off UE status. A timer that has no DNN does
-not affect an emergency PDU session request. -/
+the request reports a change of the 3GPP PS data off UE status. No timer forbids an
+establishment for emergency services, and a timer that has no DNN does not affect any other
+emergency PDU session request. -/
 def blocked (t : BoTable) (r : BoRequest) : Bool :=
   !r.highPriority &&
   t.any fun e =>
     e.active && e.matches r &&
     !(e.kind != .other && r.dataOffReport) &&
-    !(r.emergency && e.dnn.isNone)
+    !(r.emergency && (r.proc == .establishment || e.dnn.isNone))
 
 /-! ## Time and local back-off timers -/
 
@@ -391,7 +393,8 @@ theorem blocked_expired (e : BoEntry) (r : BoRequest) (h : e.remaining = some 0)
 /-- A deactivated timer blocks every matching request of an ordinary UE until it is stopped. -/
 theorem deactivated_blocks (e : BoEntry) (r : BoRequest) (hd : e.remaining = none)
     (hm : e.matches r = true) (hp : r.highPriority = false) (hk : e.kind = .other)
-    (he : (r.emergency && e.dnn.isNone) = false) : blocked [e] r = true := by
+    (he : (r.emergency && (r.proc == .establishment || e.dnn.isNone)) = false) :
+    blocked [e] r = true := by
   simp [blocked, BoEntry.active, hd, hm, hp, hk]
   cases hE : r.emergency <;> cases hD : e.dnn <;> simp_all
 
@@ -407,7 +410,8 @@ theorem tickTable_pos (t : BoTable) : ∀ e ∈ tickTable t, e.active = true := 
 /-- A started timer blocks a matching request (ordinary UE, no exemption). -/
 theorem start_blocks (t : BoTable) (b : BoStart) (e : BoEntry) (he : b.entry = some e)
     (r : BoRequest) (hm : e.matches r = true) (hp : r.highPriority = false)
-    (hk : e.kind = .other) (hnd : (r.emergency && e.dnn.isNone) = false)
+    (hk : e.kind = .other)
+    (hnd : (r.emergency && (r.proc == .establishment || e.dnn.isNone)) = false)
     (ha : e.active = true) : blocked (startBackoff t b) r = true := by
   simp only [startBackoff, he, blocked, hp, Bool.not_false, Bool.true_and, List.any_cons,
     Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true']
@@ -497,6 +501,11 @@ private def req : BoRequest :=
   { req with dnn := none, emergency := true }
 #guard blocked (startBackoff [] { st 26 (.ticks 10) with memo := { mem with dnn := none } })
   { req with dnn := none }
+-- an establishment for emergency services is never forbidden, a modification with a DNN is
+#guard !blocked (startBackoff [] (st 29 (.ticks 10))) { req with emergency := true }
+#guard !blocked (startBackoff [] (st 26 (.ticks 10))) { req with emergency := true }
+#guard blocked (startBackoff [] (st 26 (.ticks 10)))
+  { req with emergency := true, proc := .modification }
 -- LADN DNN: the timer is stopped only where it was started
 #guard (stopLadn (startBackoff [] { st 26 (.ticks 10) with isLadnDnn := true }) .t3396 (some "internet") 101).isEmpty
 #guard !(stopLadn (startBackoff [] { st 26 (.ticks 10) with isLadnDnn := true }) .t3396 (some "internet") 300).isEmpty
