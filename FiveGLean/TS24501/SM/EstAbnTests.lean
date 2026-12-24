@@ -61,12 +61,18 @@ def maUnstructured : ReqCtx :=
 -- Clause 6.4.1.7.
 #guard abnormal { requestType := .initialEmergency, existingEmergency := true } = .releaseAndProceed
 #guard abnormal { requestType := .initialRequest, sameIdExists := true } = .releaseAndProceed
-#guard abnormal { sameIdExists := true, aaNonCompliant := true } = .releaseAndReject (cause 29)
+#guard abnormal { sameIdExists := true, aaRequired := true, aaNonCompliant := true } =
+  .releaseAndReject (cause 29)
+-- A release is not lost when the ACCEPT of the new session is not forwarded.
+#guard abnormal { sameIdExists := true, acceptNotForwarded := true } =
+  .releaseAndReject (cause 26)
 #guard abnormal { sameIdExists := true, isMa := true, steeringSupported := false } =
   .releaseAndReject (cause 95)
 #guard abnormal { requestType := .existingPduSession, knowsSession := false } = .reject (cause 54)
 #guard abnormal { requestType := .existingEmergency, knowsSession := false } = .reject (cause 54)
-#guard abnormal { aaNonCompliant := true } = .reject (cause 29)
+#guard abnormal { aaRequired := true, aaNonCompliant := true } = .reject (cause 29)
+-- Without a required authentication the container information does not matter.
+#guard abnormal { aaNonCompliant := true } = .proceed
 #guard abnormal { acceptNotForwarded := true } = .reject (cause 26)
 #guard abnormal { isMa := true, steeringSupported := false } = .reject (cause 95)
 #guard abnormal {} = .proceed
@@ -74,6 +80,8 @@ def maUnstructured : ReqCtx :=
 /-! ## UE side -/
 
 def cfg : Cfg := { t3580 := 16 }
+-- "may": the UE can also neither inform the upper layers nor de-register.
+#guard emergencyOut { cfg with emergency := .nothing } = []
 abbrev M (c : Cfg := cfg) := (ue c).toMachine ExpiryOrder.canonical
 
 def p0 : Pending := { pti := 1, psi := 5 }

@@ -11816,3 +11816,28 @@ link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.3-104	FiveGLean.TS24501.SM.E
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.3-105	FiveGLean.TS24501.SM.EstAbn.Bar.lifted	73815321d620b74d	b2eb862e3152c3ff	57f97777803f95c7	| .switchOff | .usimRemoved => true
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.3-106	FiveGLean.TS24501.SM.EstAbn.Bar.lifted	840545ac190b8422	b2eb862e3152c3ff	57f97777803f95c7	| .switchOff | .usimRemoved => true
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.3-107	FiveGLean.TS24501.SM.EstAbn.Bar.lifted	cacc7fadabff8bbd	b2eb862e3152c3ff	57f97777803f95c7	| .snpnEntryUpdated id sub => b.net == Net.snpn id sub
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.7-001	FiveGLean.TS24501.SM.EstAbn.abnormal	751e3db19bb78ab3	70b50402815d6f9b	69843e12090fd16b	a.requestType == .initialEmergency && a.existingEmergency then .releaseAndProceed
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.4.1.7-002	FiveGLean.TS24501.SM.EstAbn.abnormal	d1fde34c52573368	70b50402815d6f9b	69843e12090fd16b	"authentication required by the external DN" and "information not compliant" are merged into the single input aaNonCompliant
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.7-003	FiveGLean.TS24501.SM.EstAbn.abnormal	5f3beade7f5f813a	70b50402815d6f9b	69843e12090fd16b	else .releaseAndProceed
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.7-004	FiveGLean.TS24501.SM.EstAbn.abnormal	bfee244a4f3e1ad5	70b50402815d6f9b	69843e12090fd16b	!a.knowsSession then .reject (cause 54)
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.4.1.7-005	FiveGLean.TS24501.SM.EstAbn.abnormal	95e6035789d3dc94	70b50402815d6f9b	69843e12090fd16b	acceptNotForwarded is ignored when the request releases an existing session (initial request for an existing PSI, emergency replacement)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.7-006	FiveGLean.TS24501.SM.EstAbn.abnormal	75eda24e3ca58279	70b50402815d6f9b	69843e12090fd16b	a.isMa && !a.steeringSupported then .reject (cause 95)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.1-028	FiveGLean.TS24501.SM.EstAbn.handle	a3ae25787775d3a3	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580],
+link	24501-6b6ac118-addc37.f.c	wrong	REQ-24501-6.4.1.4.1-029	FiveGLean.TS24501.SM.EstAbn.handle	fed83e8b79f5edc9	70963255ad5e272b	6981ec9baea2b74b	"may" is turned into an obligation: the UE always informs the upper layers or deregisters
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.1-030	FiveGLean.TS24501.SM.EstAbn.handle	e048361f0af462a4	70963255ad5e272b	6981ec9baea2b74b	let emerg := if p.reqType.isEmergency then emergencyOut c else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.1-031	FiveGLean.TS24501.SM.EstAbn.handle	0012f4cb3864097b	70963255ad5e272b	6981ec9baea2b74b	cs.num == 39 && p.fromEps && p.reqType == .existingPduSession
+link	24501-6b6ac118-addc37.f.c	wrong	REQ-24501-6.4.1.6-002	FiveGLean.TS24501.SM.EstAbn.handle	66e3e2a4b6c27ad8	70963255ad5e272b	6981ec9baea2b74b	"may" is turned into an obligation: the UE always informs the upper layers or deregisters
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-003	FiveGLean.TS24501.SM.EstAbn.handle	e048361f0af462a4	70963255ad5e272b	6981ec9baea2b74b	(finish s, [], emergencyOut c ++
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-004	FiveGLean.TS24501.SM.EstAbn.handle	9641d456ea0104db	70963255ad5e272b	6981ec9baea2b74b	if p.handover then [Out.associateSourceAccess] else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-005	FiveGLean.TS24501.SM.EstAbn.handle	10efe4f609bc1010	70963255ad5e272b	6981ec9baea2b74b	[.start .t3580 c.t3580], [.sendRequest p.pti true]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-006	FiveGLean.TS24501.SM.EstAbn.handle	59ef8f09c10820c1	70963255ad5e272b	6981ec9baea2b74b	else if n ≥ maxExpiries then
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-007	FiveGLean.TS24501.SM.EstAbn.handle	0b97e6e41c561d4f	70963255ad5e272b	6981ec9baea2b74b	[.abortProcedure, .releasePti p.pti]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-008	FiveGLean.TS24501.SM.EstAbn.handle	0a794fec15fc8a16	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-009	FiveGLean.TS24501.SM.EstAbn.handle	6945d4889b64973c	70963255ad5e272b	6981ec9baea2b74b	| .routingFailure | .serviceArea => if p.handover then [Out.associateSourceAccess] else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-010	FiveGLean.TS24501.SM.EstAbn.handle	6e271c0ffeb269a6	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-011	FiveGLean.TS24501.SM.EstAbn.handle	6945d4889b64973c	70963255ad5e272b	6981ec9baea2b74b	| .routingFailure | .serviceArea => if p.handover then [Out.associateSourceAccess] else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-012	FiveGLean.TS24501.SM.EstAbn.handle	bd978880264eb4dc	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-013	FiveGLean.TS24501.SM.EstAbn.handle	367e9114a846ed58	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-015	FiveGLean.TS24501.SM.EstAbn.handle	f015fa1c33e06e0d	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-016	FiveGLean.TS24501.SM.EstAbn.handle	2985d8c5215069f9	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-017	FiveGLean.TS24501.SM.EstAbn.handle	f18cf54187af9546	70963255ad5e272b	6981ec9baea2b74b	(finish s, [.stop .t3580], [.proceedNetworkRelease, .abortProcedure, .releasePti p.pti])

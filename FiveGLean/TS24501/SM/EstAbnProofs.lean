@@ -78,8 +78,9 @@ theorem abnormal_reject_cause (a : AbnCtx) (cs : Cause5GSM) (h : abnormal a = .r
 
 /-- An initial emergency request with an existing emergency session releases it locally. -/
 theorem abnormal_emergency (a : AbnCtx) (h1 : a.requestType = .initialEmergency)
-    (h2 : a.existingEmergency = true) : abnormal a = .releaseAndProceed := by
-  simp [abnormal, h1, h2]
+    (h2 : a.existingEmergency = true) (h3 : a.acceptNotForwarded = false) :
+    abnormal a = .releaseAndProceed := by
+  simp [abnormal, h1, h2, h3]
 
 /-- A request for an unknown "existing" session is rejected with #54, unless an earlier case
 (emergency release) applies. -/
