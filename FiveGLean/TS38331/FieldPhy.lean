@@ -346,8 +346,15 @@ theorem repetition_same_set (a b : SearchSpaceSet) (h : repetitionValid true a b
 
 /-! ## PUCCH -/
 
+/-- The `dl-DataToUL-ACK` timing that the UE uses: the list without suffix is
+ignored when its r16, r17, v1700 or r18 extension is signalled; `-1` stands for
+the inapplicable value. -/
 @[req "REQ-38331-6.3.2-290"]
-def dlDataToUlAck (base : List Nat) (extended : Option (List Nat)) : List Nat := extended.getD base
+def usedDlDataToUlAck (dlDataToUlAck : List Int)
+    (dlDataToUlAckR16 dlDataToUlAckR17 dlDataToUlAckV1700 dlDataToUlAckR18 : Option (List Int)) :
+    List Int :=
+  (dlDataToUlAckR18.or <| dlDataToUlAckV1700.or <| dlDataToUlAckR17.or dlDataToUlAckR16).getD
+    dlDataToUlAck
 
 /-- `nrofPRBs` of PUCCH format 3 is ignored with `format-v1610`. -/
 @[req "REQ-38331-6.3.2-294"]
@@ -361,14 +368,18 @@ def spatialIndex (cyclical : Bool) (repetition : Nat) : Nat :=
 
 /-- The spatial setting, or set of power control parameters (0 = first, 1 =
 second), of repetition `repetition` of a PUCCH transmission with `repetitions`
-repetitions on a resource that has two, with the mapping pattern that the field
-selects (TS 38.213 clause 9.2.6). -/
+repetitions, with the mapping pattern that the field selects (TS 38.213 clause
+9.2.6). `none` unless the resource has a first and a second spatial setting (FR2)
+or a first and a second set of power control parameters (FR1). -/
 @[req "REQ-38331-6.3.2-291"]
-def pucchSpatialIndex (cyclical : Bool) (repetitions repetition : Nat) : Nat :=
-  TS38213.spatialSetting repetitions cyclical repetition
+def pucchSpatialIndex (twoSpatialSettingsFr2 twoPowerControlParameterSetsFr1 cyclical : Bool)
+    (repetitions repetition : Nat) : Option Nat :=
+  if twoSpatialSettingsFr2 || twoPowerControlParameterSetsFr1 then
+    some (TS38213.spatialSetting repetitions cyclical repetition)
+  else none
 
-#guard pucchSpatialIndex false 2 1 = 1
-#guard pucchSpatialIndex false 4 1 = 0
+#guard pucchSpatialIndex true false false 2 1 = some 1
+#guard pucchSpatialIndex true false false 4 1 = some 0
 
 /-- The SRS resource set, as a position in the pattern, of PUSCH transmission
 occasion `occasion` out of `occasions`: with two occasions they use one set
