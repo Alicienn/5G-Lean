@@ -572,7 +572,6 @@ def pduSourceRa (g : UlGrantIn) : Option PduSource :=
 
 /-- Non-RA PDU source cases (clause 5.4.2.1): reuse an already obtained `autonomousTx` PDU, or
 obtain a PDU from Multiplexing and Assembly when allowed by prioritization. -/
-@[req "REQ-38321-5.4.2.1-009"]
 def pduSourceAutoOrMux (c : UlHarqConfig) (g : UlGrantIn) (alreadyObtainedAuto : Bool) :
     Option PduSource :=
   if g.autonomousTx && alreadyObtainedAuto then some .alreadyObtained
@@ -613,7 +612,6 @@ theorem pduSource_eq_split (c : UlHarqConfig) (g : UlGrantIn) (alreadyObtainedAu
 
 /-- A MAC PDU obtained for a new transmission is delivered to the HARQ process
 unless the grant is a de-prioritized `autonomousTx` configured grant (5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-010"]
 def newTxDelivered (g : UlGrantIn) : Bool := !g.autonomousTx || g.prioritized
 
 /-- What cancels the PUSCH transmission of a configured grant (5.4.1). -/
@@ -627,7 +625,6 @@ inductive CgCancelCause where
 /-- With `lch-basedPrioritization`, a configured grant whose PUSCH is cancelled is a
 de-prioritized uplink grant; with `autonomousTx` its `configuredGrantTimer` and
 `cg-RetransmissionTimer` are stopped if running. -/
-@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
 def cancelledCgCmds (autonomousTx : Bool) (ts : Timers HarqTimer) (h : Fin 32) :
     List (TimerCmd HarqTimer) :=
   (if autonomousTx && ts.isRunning (.configuredGrant h) then [.stop (.configuredGrant h)] else [])
@@ -744,7 +741,7 @@ def grantRxCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :
 
 /-- Deliver a new transmission to the HARQ process: store the MAC PDU (`bufferEmpty := false`),
 store the grant, and trigger a new transmission (clauses 5.4.2.1 and 5.4.2.2). -/
-@[req "REQ-38321-5.4.2.1-010" "REQ-38321-5.4.2.1-011" "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005"]
+@[req "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005"]
 def harqNewTxStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState) (src : PduSource)
     (rx : List (TimerCmd HarqTimer)) :
     UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput :=
@@ -754,7 +751,6 @@ def harqNewTxStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState) (src : PduSour
     rx, [.newTx g.harq src])
 
 /-- Flush the HARQ buffer when no MAC PDU is obtained for a new transmission (clause 5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-018"]
 def harqFlushStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState)
     (rx : List (TimerCmd HarqTimer)) :
     UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput :=
@@ -763,7 +759,7 @@ def harqFlushStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState)
 
 /-- Deliver a retransmission grant to the HARQ process: store the grant and trigger a
 retransmission (clauses 5.4.2.1 and 5.4.2.2). -/
-@[req "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021" "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009"]
+@[req "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009"]
 def harqRetxStep (st : UlHarqSt) (g : UlGrantIn) (p : ProcState)
     (rx : List (TimerCmd HarqTimer)) :
     UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput :=
@@ -800,8 +796,9 @@ def harqCgExpiryCmds (h : Fin 32) : List (TimerCmd HarqTimer) :=
   [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h), .stop (.cgRrcRetransmission h)]
 
 /-- The handler of the HARQ entity. A grant that is not a new transmission is a
-retransmission, ignored in the cases of `retxIgnored` (clause 5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-019"]
+retransmission, ignored in the cases of `retxIgnored` (clause 5.4.2.1). A cancelled
+configured grant is de-prioritized only with `lch-basedPrioritization` (clause 5.4.1). -/
+@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
 def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
     TEvent UlHarqInput HarqTimer → UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput
   | .input (.grant g autoObtained) =>
@@ -872,7 +869,7 @@ def UlHarqMachine (c : UlHarqConfig) : TimedMachine UlHarqSt UlHarqInput UlHarqO
 
 /-- When a new transmission request obtains a PDU and is delivered, the HARQ process stores the
 PDU and grant and emits `.newTx` to generate a transmission. -/
-@[req "REQ-38321-5.4.2.2-006"]
+@[req "REQ-38321-5.4.2.1-010" "REQ-38321-5.4.2.1-011" "REQ-38321-5.4.2.2-006"]
 theorem harqHandle_newTx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (g : UlGrantIn) (a : Bool) (src : PduSource)
     (hn : isNewTx g (st.harq.procs g.harq) = true)
@@ -888,6 +885,7 @@ theorem harqHandle_newTx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st
 
 /-- When a retransmission request is not ignored, the HARQ process stores the grant and emits
 `.retx` to generate a retransmission. -/
+@[req "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021"]
 theorem harqHandle_retx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (g : UlGrantIn) (a : Bool)
     (hcs : ¬(g.addr = .csRnti ∧ g.ndi = false))
@@ -896,6 +894,38 @@ theorem harqHandle_retx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st 
     let res := harqHandle c ctx st (.input (.grant g a))
     res.1.harq.stored g.harq = some (g.addr, g.kind) ∧ res.2.2 = [.retx g.harq] := by
   simp [harqHandle, hcs, hn, hi, harqRetxStep, UlHarqState.setProc, UlHarqState.setStored]
+
+/-- A new transmission for which no MAC PDU is obtained flushes the HARQ buffer. -/
+@[req "REQ-38321-5.4.2.1-018"]
+theorem harqHandle_newTx_flushes (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
+    (g : UlGrantIn) (a : Bool) (hn : isNewTx g (st.harq.procs g.harq) = true)
+    (hs : pduSource c g a = none) :
+    let res := harqHandle c ctx st (.input (.grant g a))
+    (res.1.harq.procs g.harq).bufferEmpty = true ∧ res.2.2 = [.flush g.harq] := by
+  have hc : g.addr ≠ .csRnti := by
+    intro h
+    simp [isNewTx, ndiToggled, h] at hn
+  simp [harqHandle, hc, hn, hs, harqFlushStep, UlHarqState.setProc]
+
+/-- A new transmission with no Random Access or reused PDU, without
+`lch-basedPrioritization` or with a prioritized grant, takes the PDU of the Multiplexing and
+Assembly entity, if any. -/
+@[req "REQ-38321-5.4.2.1-009"]
+theorem harqHandle_newTx_from_mux (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
+    (g : UlGrantIn) (a : Bool) (hn : isNewTx g (st.harq.procs g.harq) = true)
+    (hra : pduSourceRa g = none) (hauto : g.autonomousTx = false ∨ a = false)
+    (hp : c.lchBasedPrioritization = false ∨ g.prioritized = true) (hm : g.muxPdu = true)
+    (hd : newTxDelivered g = true) :
+    (harqHandle c ctx st (.input (.grant g a))).2.2 = [.newTx g.harq .muxAssembly] := by
+  have hs : pduSource c g a = some .muxAssembly := by
+    rw [pduSource_eq_split, hra]
+    unfold pduSourceAutoOrMux
+    have h1 : (g.autonomousTx && a) = false := by
+      rcases hauto with h | h <;> simp [h]
+    have h2 : (!c.lchBasedPrioritization || g.prioritized) = true := by
+      rcases hp with h | h <;> simp [h]
+    simp [h1, h2, hm]
+  exact (harqHandle_newTx_generates c ctx st g a _ hn hs hd).2.2
 
 /-- A toggled NDI (grant not for the Temporary C-RNTI or CS-RNTI) is a new transmission. -/
 theorem ndi_toggle_new_tx (g : UlGrantIn) (p : ProcState) (hn : g.addr ≠ .tempCRnti)
