@@ -386,6 +386,10 @@ def tgtNominal : List Inp :=
   G (.allocation (allocRes (.done [(1, .admitted [20])] [30] []))), .deliverAB]).1.a.st.tgt matches .prepared 40 55 false
 -- the DAPS rule fires on the request
 #guard anyG (trun [A (.requestHandover 40 dapsReqC), .deliverBA]).2 fun | .directive d => d.key == "hoDAPS" | _ => false
+-- and its directive names the DRB the DAPS request is for
+#guard anyG (trun [A (.requestHandover 40 dapsReqC), .deliverBA]).2 fun
+  | .directive d => d.key == "hoDAPS" && d.found.map (·.1) == [[.int 7]]
+  | _ => false
 
 /-- No session admitted: HANDOVER FAILURE. -/
 def tgtNoAdmit : List Inp :=
