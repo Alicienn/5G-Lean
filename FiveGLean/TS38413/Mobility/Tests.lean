@@ -807,4 +807,9 @@ def redCapKeys (rules : List Rule) (ep : EP) (kind : MsgKind) (id : Nat) : List 
 #guard redCapKeys handoverRequestAckRules .handoverResourceAllocation .successful
   idERedCapIndication == ["haERedCap"]
 
+-- 8.4.2.2-069: with the admitted list ignored, the IEs addressed to the AMF are still handled
+#guard (aAck cfg { amf := 40, ran := 55, pathAmf := 0, tgt := .requested 40 [] true }
+    (mkHandoverRequestAcknowledge 40 55 [] [] [] [ie idRedCapIndication .ignore (.enum 0)])).2.any
+  fun | .inr (.directive d) => d.key == "haRedCap" | _ => false
+
 end FiveGLean.TS38413.Mobility.Tests

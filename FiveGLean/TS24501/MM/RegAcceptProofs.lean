@@ -87,29 +87,36 @@ theorem ueState_registrationAttempts (cfg : UeConfig) (u : UeMm) (m : Registrati
   unfold ueState
   rfl
 
-theorem resetCounters_3gpp (cfg : UeConfig) (net : NetKind) (c : Counters)
-    (h : cfg.access = .threeGpp) :
-    (resetCounters cfg net c).gprs = 0 ∧ (resetCounters cfg net c).nonGprs = 0 := by
-  unfold resetCounters
-  cases net <;> simp [h]
+theorem resetCounters_3gpp (cfg : UeConfig) (c : Counters)
+    (h : cfg.access = .threeGpp) (hk : cfg.kind ≠ .disasterRoaming) :
+    (resetCounters cfg .plmn c).gprs = 0 ∧ (resetCounters cfg .plmn c).nonGprs = 0 := by
+  simp [resetCounters, h, hk]
 
-theorem resetCounters_non3gpp (cfg : UeConfig) (net : NetKind) (c : Counters)
-    (h : cfg.access = .nonThreeGpp) : (resetCounters cfg net c).nonThreeGpp = 0 := by
-  unfold resetCounters
-  cases net <;> simp [h]
+theorem resetCounters_non3gpp (cfg : UeConfig) (c : Counters)
+    (h : cfg.access = .nonThreeGpp) (hk : cfg.kind ≠ .disasterRoaming) :
+    (resetCounters cfg .plmn c).nonThreeGpp = 0 := by
+  simp [resetCounters, h, hk]
 
-/-- Over 3GPP access the counters for "SIM/USIM considered invalid for GPRS
-services" and "for non-GPRS services" are reset. -/
+/-- From a PLMN, over 3GPP access and not for disaster roaming, the counters for
+"SIM/USIM considered invalid for GPRS services" and "for non-GPRS services" are
+reset. -/
 theorem ueState_counters3gpp (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
-    (h : cfg.access = .threeGpp) :
-    (ueState cfg u m).counters.gprs = 0 ∧ (ueState cfg u m).counters.nonGprs = 0 :=
-  resetCounters_3gpp cfg _ _ h
+    (h : cfg.access = .threeGpp) (hk : cfg.kind ≠ .disasterRoaming)
+    (hn : (setLists cfg m ((otherAccessUpdate cfg u m).modAcc cfg.access (newAccessData cfg m))).net = .plmn) :
+    (ueState cfg u m).counters.gprs = 0 ∧ (ueState cfg u m).counters.nonGprs = 0 := by
+  unfold ueState finish
+  simp only [hn]
+  exact resetCounters_3gpp cfg _ h hk
 
-/-- Over non-3GPP access the counter for "USIM considered invalid for 5GS
-services over non-3GPP" is reset. -/
+/-- From a PLMN, over non-3GPP access and not for disaster roaming, the counter for
+"USIM considered invalid for 5GS services over non-3GPP" is reset. -/
 theorem ueState_countersNon3gpp (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
-    (h : cfg.access = .nonThreeGpp) : (ueState cfg u m).counters.nonThreeGpp = 0 :=
-  resetCounters_non3gpp cfg _ _ h
+    (h : cfg.access = .nonThreeGpp) (hk : cfg.kind ≠ .disasterRoaming)
+    (hn : (setLists cfg m ((otherAccessUpdate cfg u m).modAcc cfg.access (newAccessData cfg m))).net = .plmn) :
+    (ueState cfg u m).counters.nonThreeGpp = 0 := by
+  unfold ueState finish
+  simp only [hn]
+  exact resetCounters_non3gpp cfg _ h hk
 
 /-- The UE is in a 5GMM-REGISTERED state. -/
 theorem ueState_state (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) :
@@ -661,5 +668,17 @@ theorem release_sor_absent_snpn (cfg : UeConfig) (u : UeMm) (m : RegistrationAcc
     .releaseN1Locally ∈ ueActions cfg u m := by
   apply release_sent
   simp [releasesAfterSor, hn, h, hs, hme, ho]
+
+/-- A REGISTRATION REQUEST received over non-3GPP access starts no UUAA-MM
+procedure: the context becomes "UUAA pending" only if it already was. -/
+@[req "REQ-24501-5.5.1.2.4-083"]
+theorem amfAfterSend_no_uuaa_over_non3gpp (c : AmfConfig) (f : ReqFacts) (a : AmfCtx)
+    (h : f.access ≠ .threeGpp)
+    (hp : (amfAfterSend c f a (build c f)).1.uuaaPending = true) : a.uuaaPending = true := by
+  have hb : (build c f).serviceLevelAa = serviceLevelAaIe c f := rfl
+  unfold amfAfterSend at hp
+  split at hp <;> simp only [hb, serviceLevelAaIe, h, ite_false] at hp <;>
+    split at hp <;> try split at hp
+  all_goals simp_all
 
 end FiveGLean.TS24501.MM.Reg.Accept

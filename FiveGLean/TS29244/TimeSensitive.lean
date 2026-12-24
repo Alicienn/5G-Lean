@@ -142,8 +142,24 @@ theorem reportedDomains_all (c : ClockControl) (all cfg : List Nat) (h1 : c.doma
   simp [reportedDomains, h1, h2]
 
 /-- A clock drift report to send: a requested threshold is exceeded. -/
-@[req "REQ-29244-5.26.4-008" "REQ-29244-5.26.4-009" "REQ-29244-5.26.4-007"]
 def exceeded (c : ClockControl) (offset rateRatio : Nat) : Bool :=
   c.timeOffsetThreshold.any (· < offset) || c.rateRatioThreshold.any (· < rateRatio)
+
+/-- The Clock Drift Control Information that the SMF provisions: a threshold is present for each
+report that is requested. -/
+@[req "REQ-29244-5.26.4-008" "REQ-29244-5.26.4-009"]
+def clockControl (domains : List Nat) (configured offsetRequested rateRatioRequested : Bool)
+    (offsetThreshold rateRatioThreshold : Nat) : ClockControl :=
+  { domains := domains, configured := configured
+    timeOffsetThreshold := if offsetRequested then some offsetThreshold else none
+    rateRatioThreshold := if rateRatioRequested then some rateRatioThreshold else none }
+
+/-- The UPF reports when a requested threshold, on the time offset and/or on the cumulative
+rateRatio, is exceeded. -/
+@[req "REQ-29244-5.26.4-007"]
+theorem exceeded_clockControl (d : List Nat) (c a b : Bool) (ot rt offset rateRatio : Nat) :
+    exceeded (clockControl d c a b ot rt) offset rateRatio =
+      (a && decide (ot < offset) || b && decide (rt < rateRatio)) := by
+  cases a <;> cases b <;> simp [exceeded, clockControl]
 
 end FiveGLean.TS29244.TimeSensitive

@@ -164,6 +164,8 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
 #guard !({} : SACInfo).validInContext
   { usage := .reportThreshold, uesThresholdWasNumeric := true }
 #guard ({} : SACInfo).reportsUesWithPduSession == false
+#guard ({} : SACInfo).reportedUeCount 3 8 == 8
+#guard ({ uesWithPduSessionInd := some true } : SACInfo).reportedUeCount 3 8 == 3
 
 #guard ({ trackingAreaList := some [{ plmnId := { mcc := "262", mnc := "01" }, tac := "0001" }],
           countries := some ["262"] } : SpatialValidityCond).valid
@@ -194,6 +196,12 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
 
 #guard ({} : VplmnOffloadingInfo).valid
 #guard ({} : VplmnOffloadingInfo).isAllowedTraffic == true
+#guard ({} : VplmnOffloadingInfo).offloadDecision true == some .allowed
+#guard ({ allowedTraffic := some false } : VplmnOffloadingInfo).offloadDecision true ==
+  some .disallowed
+#guard ({} : VplmnOffloadingInfo).offloadDecision false == none
+#guard ({ allowedTraffic := some false } : LocalOffloadingManagementInfo).offloadDecision true ==
+  some .disallowed
 #guard !({ allowedTraffic := some false } : VplmnOffloadingInfo).valid
 #guard ({ allowedTraffic := some false, fqdnList := some ["blocked.example.com"] } :
   VplmnOffloadingInfo).valid
@@ -258,6 +266,8 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
   { statusChanged := true, altSnssaiRequested := true, isTerminationNotif := false,
     isRoaming := true, impactedIsHplmn := true, isReplacementNotif := true }
 #guard ({ snssai := { sst := 1 } } : SnssaiReplaceInfo).appliesToAllUes == true
+#guard ({ snssai := { sst := 1 } } : SnssaiReplaceInfo).appliesToUe true false (fun _ => false)
+#guard ({ snssai := { sst := 1 } } : SnssaiReplaceInfo).appliesToUe false true (fun _ => false)
 #guard ({ snssai := { sst := 1 }, mitigationInfo := some { newUesInd := some true } } :
   SnssaiReplaceInfo).valid
 #guard !({ snssai := { sst := 1 }, mitigationInfo := some {} } :

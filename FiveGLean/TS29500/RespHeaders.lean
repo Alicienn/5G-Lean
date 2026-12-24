@@ -61,13 +61,6 @@ def hexCharOfNat (n : Nat) : Char :=
   | 8 => '8' | 9 => '9' | 10 => 'A' | 11 => 'B'
   | 12 => 'C' | 13 => 'D' | 14 => 'E' | _ => 'F'
 
-/-- Parse an ASCII hexadecimal digit (case-insensitive) into `0..15`. -/
-def hexValOfChar (c : Char) : Option Nat :=
-  if '0' ≤ c ∧ c ≤ '9' then some (c.toNat - '0'.toNat)
-  else if 'A' ≤ c ∧ c ≤ 'F' then some (c.toNat - 'A'.toNat + 10)
-  else if 'a' ≤ c ∧ c ≤ 'f' then some (c.toNat - 'a'.toNat + 10)
-  else none
-
 /-- Exact round-trip for `hexCharOfNat` and `hexValOfChar` on values `< 16`. -/
 theorem hexValOfChar_hexCharOfNat (n : Nat) (h : n < 16) :
     hexValOfChar (hexCharOfNat n) = some n := by
@@ -83,10 +76,6 @@ def isAsciiDigit (c : Char) : Bool :=
 /-- Whether a character is an ASCII letter (`A-Z`, `a-z`). -/
 def isAsciiAlpha (c : Char) : Bool :=
   ('A' ≤ c && c ≤ 'Z') || ('a' ≤ c && c ≤ 'z')
-
-/-- Whether a character is an ASCII hexadecimal digit (`0-9`, `A-F`, `a-f`). -/
-def isAsciiHexDig (c : Char) : Bool :=
-  (hexValOfChar c).isSome
 
 /-- Whether a character is an RFC 9110 clause 5.6.2 `tchar`. -/
 def isTchar (c : Char) : Bool :=
@@ -121,18 +110,6 @@ def parseNatExact (s : String) : Option Nat :=
 /-- Whether a string is a valid non-empty RFC 9110 `token`. -/
 def isValidToken (s : String) : Bool :=
   !s.isEmpty && s.all isTchar
-
-/-- Whether a string is a valid UUID (8-4-4-4-12 hex digits, used for NF Instance IDs
-and RFC 9562 idempotency keys). -/
-def isValidUuid (s : String) : Bool :=
-  match s.splitOn "-" with
-  | [g1, g2, g3, g4, g5] =>
-    g1.length == 8 && g1.all isAsciiHexDig &&
-    g2.length == 4 && g2.all isAsciiHexDig &&
-    g3.length == 4 && g3.all isAsciiHexDig &&
-    g4.length == 4 && g4.all isAsciiHexDig &&
-    g5.length == 12 && g5.all isAsciiHexDig
-  | _ => false
 
 /-- Parse a `"true"` / `"false"` boolean token. -/
 def parseBoolToken (s : String) : Option Bool :=
@@ -360,10 +337,33 @@ structure SenderTimestamp where
   millis : Nat
   deriving DecidableEq, Repr
 
-/-- Range validation for `SenderTimestamp` fields (RFC 9110 clause 5.6.7 and clause 5.2.3.3.2). -/
+/-- Month number, January being 1. -/
+def MonthName.number : MonthName → Nat
+  | .jan => 1 | .feb => 2 | .mar => 3 | .apr => 4 | .may => 5 | .jun => 6
+  | .jul => 7 | .aug => 8 | .sep => 9 | .oct => 10 | .nov => 11 | .dec => 12
+
+/-- The day of the week of a date of the Gregorian calendar (Sakamoto's method). -/
+def weekdayOf (year : Nat) (month : MonthName) (day : Nat) : DayName :=
+  let m := month.number
+  -- the calendar repeats every 400 years: the shift avoids going below year 0
+  let y := year + 400 - (if m < 3 then 1 else 0)
+  let offset := [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4].getD (m - 1) 0
+  match (y + y / 4 - y / 100 + y / 400 + offset + day) % 7 with
+  | 0 => .sun
+  | 1 => .mon
+  | 2 => .tue
+  | 3 => .wed
+  | 4 => .thu
+  | 5 => .fri
+  | _ => .sat
+
+/-- Validation of the `SenderTimestamp` fields: `day-name` and `date1` as in RFC 9110 clause
+5.6.7, which gives them their RFC 5322 meaning (the day exists in its month and the day name is
+the one of the date), and the ranges of the time of day. -/
 @[req "REQ-29500-5.2.3.3.2-001"]
 def SenderTimestamp.isValid (ts : SenderTimestamp) : Bool :=
-  1 ≤ ts.day && ts.day ≤ 31 &&
+  1 ≤ ts.day && ts.day ≤ FiveGLean.TS29571.daysInMonth ts.year ts.month.number &&
+  ts.dayName == weekdayOf ts.year ts.month ts.day &&
   ts.year ≤ 9999 &&
   ts.hour ≤ 23 &&
   ts.minute ≤ 59 &&
@@ -837,14 +837,25 @@ def parseConsumerInfo (s : String) : Option (List ConsumerInfoEntry) :=
   if parts.isEmpty then none
   else parts.mapM ConsumerInfoEntry.parse
 
-/-- Check that `(authority, callback-uri-prefix)` pairs uniquely identify each consumer
-service instance (clause 5.2.3.3.7). -/
+/-- The Callback URI of a consumer service instance, reduced to the parts that have to identify
+that instance. -/
+structure ConsumerCallback where
+  /-- The consumer service instance. -/
+  instanceId : String
+  /-- Authority of the Callback URI. -/
+  authority : String
+  /-- The `callback-uri-prefix`. -/
+  callbackUriPrefix : String
+  deriving DecidableEq, Repr
+
+/-- The authority and `callback-uri-prefix` uniquely identify a consumer service instance: two
+Callback URIs that agree on both (the authority being compared without regard to case) belong to
+the same instance. -/
 @[req "REQ-29500-5.2.3.3.7-004" "REQ-29500-5.2.3.2.6-024"]
-def consumerCallbackPrefixesUnique (pairs : List (String × String)) : Bool :=
-  let rec nodup : List (String × String) → Bool
-    | [] => true
-    | x :: xs => !xs.contains x && nodup xs
-  nodup pairs
+def consumerCallbackPrefixesUnique (callbacks : List ConsumerCallback) : Bool :=
+  callbacks.all fun a => callbacks.all fun b =>
+    !(a.authority.toLower == b.authority.toLower &&
+        a.callbackUriPrefix == b.callbackUriPrefix) || a.instanceId == b.instanceId
 
 /-! ## Clause 5.2.3.3.8: `3gpp-Sbi-Response-Info` -/
 
@@ -900,32 +911,36 @@ def parseResponseInfo (s : String) : Option ResponseInfo :=
 
 /-- Validation error for `3gpp-Sbi-Response-Info` usage rules (clause 5.2.3.3.8). -/
 inductive RespInfoViolation where
-  | attemptedIdWithoutRetransmitted
   | invalidNfInstId (id : String)
   deriving DecidableEq, Repr
 
-/-- Check semantic constraints on `3gpp-Sbi-Response-Info` (clauses 5.2.3.3.1 and 5.2.3.3.8):
-* `nfinst`/`nfset`/`nfservinst`/`nfserviceset` require `request-retransmitted=true`;
-* `nfinst` values must be valid UUIDs. -/
-@[req "REQ-29500-5.2.3.3.8-005"]
+/-- Check that the `nfinst` values of `3gpp-Sbi-Response-Info` are valid UUIDs. -/
 def checkResponseInfo (ri : ResponseInfo) : List RespInfoViolation :=
-  let hasRetransTrue := ri.contains (.requestRetransmitted true)
-  let hasAttemptedId := ri.any fun
-    | .nfInst _ | .nfSet _ | .nfServInst _ | .nfServiceSet _ => true
-    | _ => false
-  let vRetrans :=
-    if hasAttemptedId && !hasRetransTrue then [.attemptedIdWithoutRetransmitted] else []
-  let vIds := ri.filterMap fun
+  ri.filterMap fun
     | .nfInst id => if isValidUuid id then none else some (.invalidNfInstId id)
     | _ => none
-  vRetrans ++ vIds
+
+/-- Whether a status code is that of an error response. -/
+def isErrorStatus (status : Nat) : Bool := 400 ≤ status && status < 600
+
+/-- The NF instances, NF sets, NF service instances or NF service sets attempted may be added to
+the header of an error response that says the request was retransmitted. -/
+@[req "REQ-29500-5.2.3.3.8-005"]
+def addAttemptedTargets (status : Nat) (ri attempted : ResponseInfo) : ResponseInfo :=
+  if isErrorStatus status && ri.contains (.requestRetransmitted true) then ri ++ attempted
+  else ri
 
 /-- Whether an error response containing `ri` permits retrying at alternative NF instances. -/
 def responseInfoAllowsRetry (ri : ResponseInfo) : Bool :=
   !ri.contains (.noRetry true)
 
-/-- Whether subsequent requests should target the responding HTTP server instance. -/
+/-- The `context-transferred` parameter of an error response: `true` if the resource or context
+has been transferred to the server instance sending it, `false` otherwise. -/
 @[req "REQ-29500-5.2.3.3.8-008"]
+def contextTransferredParam (status : Nat) (transferred : Bool) : Option RespInfoParam :=
+  if isErrorStatus status then some (.contextTransferred transferred) else none
+
+/-- Whether subsequent requests should target the responding HTTP server instance. -/
 def responseInfoContextTransferred (ri : ResponseInfo) : Bool :=
   ri.contains (.contextTransferred true)
 
@@ -1082,14 +1097,29 @@ def SelectionInfoElement.excludes (el : SelectionInfoElement) (cand : NfCandidat
 
 /-- Apply `3gpp-Sbi-Selection-Info` at the SCP: filter out the original target when
 `reselection=true` and exclude every candidate matched by the selection criteria. -/
-@[req "REQ-29500-5.2.3.3.10-002" "REQ-29500-5.2.3.3.10-003"
-  "REQ-29500-5.2.3.3.10-004" "REQ-29500-5.2.3.3.10-005"]
+@[req "REQ-29500-5.2.3.3.10-005"]
 def scpApplySelectionInfo (si : SelectionInfo) (originalTargetNfInst : String)
     (candidates : List NfCandidate) : List NfCandidate :=
   let doResel := requiresReselection si
   candidates.filter fun c =>
     (!doResel || c.nfInst != originalTargetNfInst) &&
     !si.any (·.excludes c)
+
+/-- The instances an SCP may forward a request to when it received `3gpp-Sbi-Selection-Info`.
+An SCP that supports the header does not forward to the target (the `3gpp-Sbi-Target-apiRoot` if
+present, otherwise the request URI) when reselection is `true`, and applies the selection
+criteria together with whichever of `3gpp-Sbi-Routing-Binding` and `3gpp-Sbi-Discovery-*` the
+request carries. -/
+@[req "REQ-29500-5.2.3.3.10-002" "REQ-29500-5.2.3.3.10-003" "REQ-29500-5.2.3.3.10-004"]
+def scpSelectionCandidates (supportsHeader : Bool) (si : SelectionInfo)
+    (targetApiRoot : Option String) (requestUri : String) (instanceAt : String → String)
+    (routingBinding discovery : Option (NfCandidate → Bool))
+    (candidates : List NfCandidate) : List NfCandidate :=
+  let pool := candidates.filter fun c =>
+    routingBinding.all (· c) && discovery.all (· c)
+  if supportsHeader then
+    scpApplySelectionInfo si (instanceAt (targetApiRoot.getD requestUri)) pool
+  else pool
 
 /-! ## Clause 5.2.3.3.11: `3gpp-Sbi-Interplmn-Purpose` -/
 
@@ -1172,11 +1202,11 @@ def InterplmnPurposeHeader.parse (s : String) : Option InterplmnPurposeHeader :=
 
 /-- SEPP local-policy check on `3gpp-Sbi-Interplmn-Purpose` (Table 5.2.3.3-1). -/
 @[req "REQ-29500-5.2.3.3.1-018"]
-def seppEvaluateInterplmnPurpose (allowed : N32Purpose → Bool)
+def seppEvaluateInterplmnPurpose (allowed : InterplmnPurposeHeader → Bool)
     (hdr : Option InterplmnPurposeHeader) : Bool :=
   match hdr with
   | none => true
-  | some h => allowed h.purpose
+  | some h => allowed h
 
 /-! ## Clause 5.2.3.3.12: `3gpp-Sbi-Request-Info` -/
 

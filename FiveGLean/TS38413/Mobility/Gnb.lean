@@ -184,7 +184,7 @@ def srcStart (cfg : Cfg) (s : GnbState) (h : HoStart) : Res :=
 /-- HANDOVER COMMAND received: stop `TNGRELOCprep`, start `TNGRELOCoverall`, apply the
 forwarding information, release the sessions that could not be admitted. A command received
 after the initiation of the Handover Cancel procedure is ignored. -/
-@[req "REQ-38413-8.4.1.2-015" "REQ-38413-8.4.1.3-004"
+@[req "REQ-38413-8.4.1.2-015"
   "REQ-38413-8.4.1.4-001"]
 def srcCommand (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   if !s.srcIds m then ign s .idMismatch
@@ -206,7 +206,7 @@ def srcCommand (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
     | _ => ign s .noContext
 
 /-- HANDOVER PREPARATION FAILURE received: the preparation ends, `TNGRELOCprep` stops. -/
-@[req "REQ-38413-8.4.1.3-002" "REQ-38413-8.4.1.3-004"]
+@[req "REQ-38413-8.4.1.3-002"]
 def srcPrepFailure (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   if !s.srcIds m then ign s .idMismatch
   else
@@ -324,7 +324,7 @@ def supportInfoOf (cfg : Cfg) (m : NgMsg) : List (Nat × Bool × Bool) :=
   | none => []
 
 /-- The reason why the target rejects a HANDOVER REQUEST before admission control, if any. -/
-@[req "REQ-38413-8.4.2.4-001" "REQ-38413-8.4.2.4-002" "REQ-38413-8.4.2.4-003"
+@[req "REQ-38413-8.4.2.4-003"
   "REQ-38413-8.4.2.4-004" "REQ-38413-8.4.2.4-005" "REQ-38413-8.4.2.4-006"
   "REQ-38413-8.4.2.4-008" "REQ-38413-8.4.2.4-009"]
 def rejectReason? (cfg : Cfg) (m : NgMsg) : Option FailReason :=
@@ -423,7 +423,8 @@ def accessRestrictionsOf (cfg : Cfg) (m : NgMsg) : Bool × Bool :=
 /-- HANDOVER REQUEST received: reject with HANDOVER FAILURE if one of the conditions of the
 abnormal-conditions clause holds, otherwise apply the IE handling rules and run the admission
 control. -/
-@[req "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-068"]
+@[req "REQ-38413-8.4.2.2-035" "REQ-38413-8.4.2.2-068" "REQ-38413-8.4.2.4-001"
+  "REQ-38413-8.4.2.4-002"]
 def tgtRequest (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt, m.amfUeId with
   | .idle, some a =>

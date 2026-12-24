@@ -57,13 +57,11 @@ structure Control where
   deriving DecidableEq, Repr
 
 /-- A delay tolerant report has a last valid reporting time. -/
-@[req "REQ-29244-5.39.2-013"]
 def Control.suggestionValid (c : Control) : Bool :=
   !c.delayTolerant || c.reportingTime.isSome
 
 /-- Event triggered needs a waiting time and a threshold per parameter, except for the
 available bitrate whose thresholds are given to the NG-RAN only; periodic needs a period. -/
-@[req "REQ-29244-5.39.2-007" "REQ-29244-5.39.2-023" "REQ-29244-5.39.2-024"]
 def Control.valid (c : Control) : Bool :=
   !c.qfis.isEmpty && !c.requested.isEmpty && c.suggestionValid &&
     match c.frequency with
@@ -71,6 +69,46 @@ def Control.valid (c : Control) : Bool :=
         c.requested.all fun p =>
           p == .bitrateUl || p == .bitrateDl || c.thresholds.any (·.1 == p)
     | .periodic => c.period.isSome
+
+/-- The reporting frequency, with what each one needs. -/
+inductive ReportingChoice where
+  | eventTriggered (minimumWait : Nat)
+  | periodic (period : Nat)
+  deriving DecidableEq, Repr
+
+/-- The Report urgency: a delay tolerant report has a last valid reporting time. -/
+inductive Urgency where
+  | immediate
+  | delayTolerant (lastTime : Nat)
+  deriving DecidableEq, Repr
+
+/-- The control information that the SMF provisions. With event triggered reporting it has a
+threshold for each parameter (the available bitrate excepted) and a Minimum Wait Time, with
+periodic reporting a Measurement Period, and with a delay tolerant urgency the reporting time. -/
+@[req "REQ-29244-5.39.2-007" "REQ-29244-5.39.2-023" "REQ-29244-5.39.2-024" "REQ-29244-5.39.2-013"]
+def Control.provision (qfis : List Nat) (requested : List Parameter) (threshold : Parameter → Nat)
+    (reporting : ReportingChoice) (urgency : Urgency) : Control :=
+  { qfis := qfis
+    requested := requested
+    frequency := match reporting with
+      | .eventTriggered _ => .eventTriggered
+      | .periodic _ => .periodic
+    thresholds := match reporting with
+      | .eventTriggered _ =>
+        (requested.filter fun p => p != .bitrateUl && p != .bitrateDl).map fun p => (p, threshold p)
+      | .periodic _ => []
+    minimumWait := match reporting with
+      | .eventTriggered w => some w
+      | .periodic _ => none
+    period := match reporting with
+      | .periodic p => some p
+      | .eventTriggered _ => none
+    delayTolerant := match urgency with
+      | .delayTolerant _ => true
+      | .immediate => false
+    reportingTime := match urgency with
+      | .delayTolerant t => some t
+      | .immediate => none }
 
 /-- A Session Reporting Rule. -/
 structure Srr where
@@ -85,13 +123,20 @@ def srrsSeparate (l : List Srr) : Bool := decide (l.map (·.requester)).Nodup
 
 /-- Reports go to the consumer and, with DUPL or without direct information, to
 the SMF. -/
-@[req "REQ-29244-5.39.2-017" "REQ-29244-5.39.4-006" "REQ-29244-5.33.5-001"]
+@[req "REQ-29244-5.39.2-017" "REQ-29244-5.33.5-001"]
 def destinations : Option Direct → Bool × Bool
   | none => (false, true)
   | some d => (true, d.duplicate)
 
 theorem destinations_some_target (d : Option Direct) : (destinations d).1 || (destinations d).2 := by
   cases d <;> simp [destinations]
+
+/-- Where the events go: to the SMF without Direct Reporting Information, else to the
+notification URI that it gives, and with DUPL to the SMF too. -/
+@[req "REQ-29244-5.39.4-006"]
+def eventTargets : Option Direct → Option String × Bool
+  | none => (none, true)
+  | some d => (some d.uri, d.duplicate)
 
 /-- What the UPF still sends, when the session is released, of the data not yet reported. -/
 def Control.onRelease (c : Control) (unreported : Option Nat) : Option Nat :=
@@ -135,8 +180,7 @@ abbrev Srrs := List Srr
 
 /-- Update replaces an SRR's controls; removal or an update without the former
 control stops the monitoring. -/
-@[req "REQ-29244-5.39.2-019" "REQ-29244-5.39.2-020" "REQ-29244-5.39.2-021"
-  "REQ-29244-5.39.2-022"]
+@[req "REQ-29244-5.39.2-021" "REQ-29244-5.39.2-022"]
 def update (s : Srrs) (id : Nat) : Option (List Control) → Srrs
   | none => s.filter (·.id != id)
   | some cs => s.map fun r => if r.id == id then { r with controls := cs } else r
@@ -149,11 +193,31 @@ theorem remove_stops (s : Srrs) (i : Nat) : ∀ r ∈ update s i none, r.id ≠ 
   simp [update] at hr
   exact hr.2
 
-/-- Results to the consumer may also be sent when the remaining data indication
-asks for them. -/
+/-- The complete list that the SMF sends: every control of the earlier list, those of the QoS
+flow with the parameters now asked for. -/
+def completeList (current : List Control) (qfi : Nat) (requested : List Parameter) :
+    List Control :=
+  current.map fun c => if c.qfis.contains qfi then { c with requested := requested } else c
+
+/-- Changing the parameters of an on-going monitoring: the SMF sends the complete list in an
+Update SRR and the UPF replaces the earlier list by it. -/
+@[req "REQ-29244-5.39.2-019"]
+def modifyMonitoring (s : Srrs) (id qfi : Nat) (requested : List Parameter) : Srrs :=
+  match s.find? (·.id == id) with
+  | some r => update s id (some (completeList r.controls qfi requested))
+  | none => s
+
+/-- What the UPF measures on a QoS flow: the parameters of the instructions that it holds. -/
+@[req "REQ-29244-5.39.2-020"]
+def measuredParameters (s : Srrs) (qfi : Nat) : List Parameter :=
+  s.flatMap fun r => (r.controls.filter (·.qfis.contains qfi)).flatMap (·.requested)
+
+/-- When the N4 session is released, the UPF reports the results not yet reported of the controls
+whose Remaining Data Reporting Indication asks for it, or all of them by local configuration. -/
 @[req "REQ-29244-5.39.4-008"]
-def flushRemaining (c : Control) (local_ : Bool) (buffered : List Nat) : List Nat :=
-  if c.remainingData || local_ then buffered else []
+def releaseSession (monitored : List (Control × List Nat)) (localConfiguration : Bool) :
+    List (Control × List Nat) × List Nat :=
+  ([], (monitored.filter fun m => m.1.remainingData || localConfiguration).flatMap (·.2))
 
 /-- Direct event reporting uses the UPF Event Exposure service. -/
 def directUri (d : Option Direct) : Option String := d.map (·.uri)
@@ -173,8 +237,7 @@ structure Features where
 def mayMonitorDelay (f : Features) : Bool := f.qfqm
 
 /-- Congestion monitoring: QMCON, event triggered, no measurement period. -/
-@[req "REQ-29244-5.39.3.3-002" "REQ-29244-5.39.3.3-004" "REQ-29244-5.39.3.3-005"
-  "REQ-29244-5.39.3.3-006"]
+@[req "REQ-29244-5.39.3.3-004" "REQ-29244-5.39.3.3-005" "REQ-29244-5.39.3.3-006"]
 def congestionControl (f : Features) (qfis : List Nat) (threshold wait : Nat) : Option Control :=
   if f.qmcon then
     some ⟨qfis, [.congestionUl, .congestionDl], .eventTriggered,
@@ -198,9 +261,25 @@ theorem congestionControl_shape (f : Features) (q : List Nat) (t w : Nat) (c : C
   · cases h; exact ⟨rfl, rfl⟩
   · cases h
 
-/-- With DRQOS and QMCON (or QMDRM), reports go to the target NF or the SMF. -/
-@[req "REQ-29244-5.39.3.3-007" "REQ-29244-5.39.3.4-006"]
-def supportsDirect (f : Features) (monitorFeature : Bool) : Bool := f.drqos && monitorFeature
+/-- With QMCON the SMF may request congestion information monitoring. -/
+@[req "REQ-29244-5.39.3.3-002"]
+def requestCongestion (f : Features) (wanted : Bool) (qfis : List Nat) (threshold wait : Nat) :
+    Option Control :=
+  if wanted then congestionControl f qfis threshold wait else none
+
+/-- A congestion report: to the SMF, or directly to the target NF, which takes DRQOS. -/
+@[req "REQ-29244-5.39.3.3-007"]
+def congestionReport (f : Features) (direct : Option Direct) (level : Nat) :
+    Option ((Bool × Bool) × Nat) :=
+  if f.qmcon && (direct.isNone || f.drqos) then some (destinations direct, level) else none
+
+/-- A data rate report: to the SMF, or directly to the target NF, which takes DRQOS. -/
+@[req "REQ-29244-5.39.3.4-006"]
+def dataRateReport (f : Features) (direct : Option Direct) (uplink downlink : Nat) :
+    Option ((Bool × Bool) × Nat × Nat) :=
+  if f.qmdrm && (direct.isNone || f.drqos) then
+    some (destinations direct, uplink, downlink)
+  else none
 
 /-- Data rate monitoring: QMDRM, either frequency, averaged over the monitoring
 window. -/
@@ -210,23 +289,29 @@ def mayMonitorRate (f : Features) : Bool := f.qmdrm
 def rateFrequencies : List Frequency := [.eventTriggered, .periodic]
 
 /-- The window: the flow's GBR window, the session AMBR window for non GBR, else
-the default 2000 ms. -/
+the default configured at the UPF, which is 2000 ms unless configured otherwise. -/
 @[req "REQ-29244-5.39.3.4-009" "REQ-29244-5.39.3.4-010" "REQ-29244-5.39.3.4-011"]
-def averagingWindow (gbrFlow : Bool) (qerWindow sessionWindow : Option Nat) (upfDefault : Nat) :
-    Nat :=
-  if gbrFlow then qerWindow.getD upfDefault else sessionWindow.getD 2000
+def averagingWindow (gbrFlow : Bool) (qerWindow sessionWindow : Option Nat) (gbrDefault : Nat)
+    (nonGbrDefault : Option Nat) : Nat :=
+  if gbrFlow then qerWindow.getD gbrDefault
+  else sessionWindow.getD (nonGbrDefault.getD 2000)
 
 /-- Average throughput over the last window of the period. -/
 def throughput (bytesInWindow windowMs : Nat) : Nat := bytesInWindow * 8 * 1000 / windowMs
 
 /-- Available bitrate: QMABR implies DRQOS, direct information, no threshold, no
 period. -/
-@[req "REQ-29244-5.39.3.5-002"]
 def featuresValid (f : Features) : Bool := !f.qmabr || f.drqos
 
+/-- The features that a UPF advertises: with QMABR it also advertises DRQOS. -/
+@[req "REQ-29244-5.39.3.5-002"]
+def advertisedFeatures (f : Features) : Features := { f with drqos := f.drqos || f.qmabr }
+
+theorem advertisedFeatures_valid (f : Features) : featuresValid (advertisedFeatures f) = true := by
+  cases h : f.qmabr <;> simp [featuresValid, advertisedFeatures, h]
+
 /-- The available bitrate control. -/
-@[req "REQ-29244-5.39.3.5-005" "REQ-29244-5.39.3.5-006" "REQ-29244-5.39.3.5-007"
-  "REQ-29244-5.39.3.5-008"]
+@[req "REQ-29244-5.39.3.5-006" "REQ-29244-5.39.3.5-007" "REQ-29244-5.39.3.5-008"]
 def bitrateControl (qfis : List Nat) (minimumWait : Nat) (target : Direct) : Control × Direct :=
   (⟨qfis, [.bitrateUl, .bitrateDl], .eventTriggered, [], some minimumWait, none, false, false,
     none⟩, target)
@@ -243,5 +328,13 @@ theorem bitrateControl_valid (q : List Nat) (w : Nat) (t : Direct) (h : q ≠ []
   cases q with
   | nil => exact absurd rfl h
   | cons a rest => rfl
+
+/-- The SRR for available bitrate monitoring includes the Direct Reporting Information of the
+target NF. -/
+@[req "REQ-29244-5.39.3.5-005"]
+def bitrateSrr (id : Nat) (qfis : List Nat) (minimumWait : Nat) (target : Direct)
+    (requester : Nat) : Srr :=
+  { id := id, controls := [(bitrateControl qfis minimumWait target).1], direct := some target
+    requester := requester }
 
 end FiveGLean.TS29244.QosMonitoring

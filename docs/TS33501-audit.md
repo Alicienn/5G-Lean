@@ -20,7 +20,7 @@ HomeCounters, AnnexMtoS and the consent and MBS parts of AnnexTtoZ. The eight fi
 | HomeControl | A failed authentication erased the last success; timestamps in the future counted as recent (Nat subtraction). | `lastSuccess`, `isRecent`, `accepted_needs_recent_success`. |
 | HomeControl | The AMF reset the re-authentication flag on a reachability change. | `amfReauthDone`, `reachable_keeps_pending`. |
 | HomeCounters | Counter Check returned all bearers; UE counter accepted values above 0xFFFF. | `ueCounterCheckResponse` (differences only), bounded `accept`, `issued_*` theorems. |
-| AsUpSecurity | `asSecurityActive` conflated "now active" with "acquired before AS security". | `acquiredUnderAsSecurity`, `mustRerunTransfer`. |
+| AsUpSecurity | `asSecurityActive` conflated "now active" with "acquired before AS security". | `acquiredUnderAsSecurity`, `stepsAfterAsSmc`. |
 | Initiation | Disaster Roaming refusal was a field of the request, not an AUSF decision. | `disasterRoamingAllowed`, `ausfAdmit`, `proceed_checked`. |
 | AnnexTtoZ | A later consent revocation could postpone an earlier one and make consent effective again. | `revoke_consent` keeps the earliest revocation. |
 

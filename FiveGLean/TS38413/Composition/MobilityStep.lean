@@ -269,7 +269,8 @@ theorem aAck_facts (cfg : Cfg) (s : AmfState) (m : NgMsg) (hq : qAck m = true) :
   have hmsgs : msgsOf (aAck cfg s m).2 = [] := by
     unfold aAck
     split <;> (try split) <;> simp [aign, msgsOf, coreDirs] <;> (try split) <;> simp <;>
-      (try (intro a ha; rcases ha with ⟨x, _, rfl⟩ | ⟨x, _, rfl⟩ <;> rfl))
+      (try (intro a ha; rcases ha with ⟨x, _, rfl⟩ | ⟨x, _, rfl⟩ <;> rfl)) <;>
+      (intro a ha; simp only [amfDirs, List.mem_map] at ha; obtain ⟨x, _, rfl⟩ := ha; rfl)
   rw [hmsgs]
   simp only [qAck, Cls, decide_eq_true_eq] at hq
   obtain ⟨h1, h2⟩ := hq

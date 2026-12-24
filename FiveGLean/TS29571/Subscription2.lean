@@ -1258,9 +1258,14 @@ theorem SACInfo.uesWithPduSessionInd_permitted (s : SACInfo) (ctx : SACContext) 
     (h : s.validInContext ctx = true) :
     ({ s with uesWithPduSessionInd := some b }).validInContext ctx = true := h
 
-/-- Interprets `uesWithPduSessionInd` (`false` default: registered UEs; `true`: UEs with at
-least one PDU session/PDN connection). -/
+/-- The number of UEs that `numericValNumUes` and `percValueNumUes` report: the UEs with at
+least one PDU session or PDN connection when `uesWithPduSessionInd` is `true`, the registered UEs
+otherwise (`false` being the default). -/
 @[req "REQ-29571-5.4.4.72-018"]
+def SACInfo.reportedUeCount (s : SACInfo) (uesWithPduSession registeredUes : Nat) : Nat :=
+  if s.uesWithPduSessionInd.getD false then uesWithPduSession else registeredUes
+
+/-- Effective `uesWithPduSessionInd`. -/
 def SACInfo.reportsUesWithPduSession (s : SACInfo) : Bool :=
   s.uesWithPduSessionInd.getD false
 
@@ -1400,7 +1405,6 @@ def MutingNotificationsSettings.valid (s : MutingNotificationsSettings) : Bool :
 /-- Returns `true` when buffering limits require applying `BufferedNotificationsAction`:
 either `bufferedCount` exceeds `maxNoOfNotif` or `elapsedSec` exceeds
 `durationBufferedNotif` (the action applies after the duration, not at it). -/
-@[req "REQ-29571-5.4.4.84-001" "REQ-29571-5.4.4.84-002"]
 def MutingNotificationsSettings.shouldApplyBufferedAction
     (s : MutingNotificationsSettings) (bufferedCount : Int) (elapsedSec : DurationSec) : Bool :=
   let countExceeded :=
@@ -1412,6 +1416,14 @@ def MutingNotificationsSettings.shouldApplyBufferedAction
     | some maxD => elapsedSec > maxD
     | none => false
   countExceeded || durationReached
+
+/-- What an offloading description says about a packet flow. -/
+inductive OffloadDecision where
+  /-- The traffic is allowed to be offloaded. -/
+  | allowed
+  /-- The traffic is not allowed to be offloaded. -/
+  | disallowed
+  deriving DecidableEq, Repr
 
 /-! ## Clause 5.4.4.85: `VplmnOffloadingInfo` -/
 
@@ -1444,9 +1456,17 @@ def VplmnOffloadingInfo.hasTrafficFilter (v : VplmnOffloadingInfo) : Bool :=
   v.fqdnList.isSome || v.fqdnPatterns.isSome
 
 /-- Effective `allowedTraffic` flag (`true` by default when absent). -/
-@[req "REQ-29571-5.4.4.85-002"]
 def VplmnOffloadingInfo.isAllowedTraffic (v : VplmnOffloadingInfo) : Bool :=
   v.allowedTraffic.getD true
+
+/-- Traffic that the information describes is allowed to be offloaded when `allowedTraffic` is
+`true` (the default) and disallowed when it is `false`; other traffic is not decided by it. -/
+@[req "REQ-29571-5.4.4.85-002"]
+def VplmnOffloadingInfo.offloadDecision (v : VplmnOffloadingInfo) (describesTraffic : Bool) :
+    Option OffloadDecision :=
+  if describesTraffic then
+    some (if v.isAllowedTraffic then .allowed else .disallowed)
+  else none
 
 /-- Resolves the effective V-PLMN ID, defaulting to `servingPlmnId` when absent. -/
 @[req "REQ-29571-5.4.4.85-001"]
@@ -1704,9 +1724,17 @@ def LocalOffloadingManagementInfo.hasTrafficFilter (l : LocalOffloadingManagemen
   l.fqdnList.isSome || l.fqdnPatterns.isSome
 
 /-- Effective `allowedTraffic` flag (`true` by default when absent). -/
-@[req "REQ-29571-5.4.4.97-002"]
 def LocalOffloadingManagementInfo.isAllowedTraffic (l : LocalOffloadingManagementInfo) : Bool :=
   l.allowedTraffic.getD true
+
+/-- Traffic that the information describes is allowed to be offloaded when `allowedTraffic` is
+`true` (the default) and disallowed when it is `false`; other traffic is not decided by it. -/
+@[req "REQ-29571-5.4.4.97-002"]
+def LocalOffloadingManagementInfo.offloadDecision (l : LocalOffloadingManagementInfo)
+    (describesTraffic : Bool) : Option OffloadDecision :=
+  if describesTraffic then
+    some (if l.isAllowedTraffic then .allowed else .disallowed)
+  else none
 
 /-- Returns `true` when offloading falls back to stored policy (Table 5.4.4.97-1 note 1). -/
 def LocalOffloadingManagementInfo.usesStoredPolicy (l : LocalOffloadingManagementInfo) : Bool :=
@@ -1766,7 +1794,9 @@ def CagProvisionInformation.valid (c : CagProvisionInformation) : Bool :=
 def CagProvisionInformation.effectivePeriodsFor (c : CagProvisionInformation)
     (cagId : Sub2Deps.CagId) : List Sub2Deps.ValidTimePeriod :=
   let common :=
-    if c.cagInfo.contains cagId then c.commonValidTimePeriodList.getD [] else []
+    if c.cagInfo.any (fun id => asciiToLower id == asciiToLower cagId) then
+      c.commonValidTimePeriodList.getD []
+    else []
   let extra :=
     match c.additionalValidTimePeriodList with
     | none => []
@@ -1893,9 +1923,17 @@ theorem SnssaiReplaceInfo.mitigationInfo_permitted (r : SnssaiReplaceInfo)
   obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, _⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
   exact ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, hm⟩, h5⟩, h6⟩, h7⟩, h8⟩
 
-/-- When `mitigationInfo` is absent, Network Slice Replacement applies to all registered
-and new UEs. -/
+/-- Whether Network Slice Replacement is applied for a UE: without `mitigationInfo` it is applied
+for every registered UE and every new UE; with it, `selected` says which UEs the congestion
+mitigation retains. -/
 @[req "REQ-29571-5.4.5.2-011"]
+def SnssaiReplaceInfo.appliesToUe (r : SnssaiReplaceInfo) (registeredUe newUe : Bool)
+    (selected : MitigationInfo → Bool) : Bool :=
+  match r.mitigationInfo with
+  | none => registeredUe || newUe
+  | some m => (registeredUe || newUe) && selected m
+
+/-- Whether no mitigation information restricts the replacement. -/
 def SnssaiReplaceInfo.appliesToAllUes (r : SnssaiReplaceInfo) : Bool :=
   r.mitigationInfo.isNone
 

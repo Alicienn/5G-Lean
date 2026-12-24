@@ -101,6 +101,10 @@ def u1 := ueRun ueB [uIn (.rxNet .authCommand [1] none)]
 def u2 := ueRun ueB [uIn (.rxNet .slaCommand [1] (some 4)), uIn (.upperResponse .serviceLevel [8])]
 #guard u2.2 == [.passToUpper .serviceLevel [1] (some 4), .sendComplete .serviceLevel 5 0 [8] (some 4)]
 #guard u2.1.st.awaiting == none
+-- a deactivated timer stays after a service-level command, an authentication command ends it
+def ueD : UeSt := { ue0 with table := [{ bo .t3396 key0 with status := .deactivated }] }
+#guard (ueRun ueD [uIn (.rxNet .slaCommand [1] none)]).1.st.table.length == 1
+#guard (ueRun ueD [uIn (.rxNet .authCommand [1] none)]).1.st.table.length == 0
 -- no response without a command
 #guard (ueRun ue0 [uIn (.upperResponse .eap [8])]).2 == [.refused]
 -- the result does not stop timers

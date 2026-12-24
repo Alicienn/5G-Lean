@@ -286,7 +286,6 @@ def setFqCsid (s : Session) (c : Nat) : Session := { s with fqCsid := some c }
 
 /-- A session is selected by a set modification through its FQ-CSID, Group Id or
 CP address, and moved to a new address. -/
-@[req "REQ-29244-5.22.4-008"]
 def setModification (csids groups addresses : List Nat) (newAddress : Nat)
     (ss : List Session) : List Session :=
   ss.map fun s =>

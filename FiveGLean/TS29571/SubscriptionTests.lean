@@ -60,11 +60,14 @@ namespace FiveGLean.TS29571.SubscriptionTests
 
 #guard isValidN3IwfId "5BD6"
 #guard !isValidN3IwfId ""
-#guard encodeN3IwfId 0x5BD6 == "5BD6"
+#guard encodeN3IwfId 16 0x5BD6 == "5BD6"
+#guard encodeN3IwfId 16 0x00D6 == "00D6"
 #guard isValidWAgfId "5BD6"
-#guard encodeWAgfId 0x5BD6 == "5BD6"
+#guard encodeWAgfId 16 0x5BD6 == "5BD6"
+#guard encodeWAgfId 16 0x00D6 == "00D6"
 #guard isValidTngfId "5BD6"
-#guard encodeTngfId 0x5BD6 == "5BD6"
+#guard encodeTngfId 16 0x5BD6 == "5BD6"
+#guard encodeTngfId 16 0x00D6 == "00D6"
 
 #guard isValidNgeNbId "SMacroNGeNB-34B89"
 #guard isValidNgeNbId "MacroNGeNB-12345"
@@ -201,7 +204,8 @@ def mutedState : SubscriptionMuteState Nat := { active := true, muted := true, b
 #guard (NotificationFlag.retrieval.apply mutedState).1.muted == true
 #guard (NotificationFlag.retrieval.apply mutedState).2 == [1, 2]
 #guard (BufferedNotificationsAction.dropOld.apply [1, 2, 3] (some 4) 2).1 == [3, 4]
-#guard (SubscriptionAction.close.applyOnException mutedState).active == false
+#guard (SubscriptionAction.close.applyOnException true mutedState).active == false
+#guard (SubscriptionAction.close.applyOnException false mutedState).active == mutedState.active
 #guard TerminationIndication.allUesTermination.movesAllSessionsBack
 #guard !TerminationIndication.newUesTermination.movesAllSessionsBack
 
@@ -279,6 +283,8 @@ def sampleGuami : Guami := { plmnId := { mcc := "262", mnc := "01" }, amfId := "
 def sampleBackup : BackupAmfInfo := { backupAmf := "amf2.example.com", guamiList := none }
 #guard sampleBackup.valid
 #guard sampleBackup.servesGuami sampleGuami
+#guard ({ sampleBackup with guamiList := some [sampleGuami] }).guamisOfPrimary [sampleGuami]
+#guard !({ sampleBackup with guamiList := some [sampleGuami] }).guamisOfPrimary []
 
 #guard ({ contentId := "part-1" } : RefToBinaryData).valid
 #guard !({ contentId := "" } : RefToBinaryData).valid
@@ -323,8 +329,9 @@ def sampleApnRate : ApnRateStatus :=
 #guard isValidOffloadPlmnId "262" "01"
 #guard !isValidOffloadPlmnId "26" "01"
 #guard isValidOffloadUniqueId "0A1B2C3D"
-#guard parseOffloadVersion? "v42".toList == some 42
-#guard parseOffloadVersion? "v100".toList == none
+#guard parseOffloadVersion? "-v42".toList == some 42
+#guard parseOffloadVersion? "-v100".toList == none
+#guard parseOffloadVersion? "v42".toList == none
 #guard ({ plmnId := { mcc := "262", mnc := "01" }, n3IwfId := some "5BD6" } :
   GlobalRanNodeId).n3IwfPresenceFor .n3iwf
 #guard !({ plmnId := { mcc := "262", mnc := "01" } } :
