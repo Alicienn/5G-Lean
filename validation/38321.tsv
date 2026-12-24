@@ -6388,3 +6388,29 @@ link	38321-a8da6e26-2e946a.a.k.f.c	ok	REQ-38321-5.8.3-007	FiveGLean.TS38321.slCg
 link	38321-a8da6e26-2e946a.a.k.f.c	ok	REQ-38321-5.8.3-011	FiveGLean.TS38321.slCgStep	1553b17c7b5e2634	de8c0ca15f340bb0	0f5e559b9ba87537	if s.confirmsDeactivation then ({}, [.grantCleared]) else (s, [])
 link	38321-a8da6e26-2e946a.a.k.f.c	hollow	REQ-38321-5.8.3-009	FiveGLean.TS38321.slCgHandleUlResources	2106da0d119eec7d	5d8d29a550771af5	635b39f3c012c913	the allocation of UL resources for a new transmission appears only in the function name
 link	38321-a8da6e26-2e946a.a.k.f.c	hollow	REQ-38321-5.8.3-010	FiveGLean.TS38321.slCgHandleUlResources	f2fafadf4ad991e5	5d8d29a550771af5	635b39f3c012c913	the allocation of UL resources for a new transmission appears only in the function name
+batch	38321-a8da6e26-2528b5.a.k.f.c	aud-a8da6e26	2026-12-24
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-003	FiveGLean.TS38321.activate	35f33f7a3462daf6	776c85d6add20954	1c6dd6394e80d137	(if wasDeactivated && trs then [ScellOutput.indicateTrs] else [])
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-006	FiveGLean.TS38321.activate	a3a309fd2079643d	776c85d6add20954	1c6dd6394e80d137	(if cfg.csiLogging then [ScellOutput.csiLogging] else [])
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-010	FiveGLean.TS38321.activate	00386c23642d67d1	776c85d6add20954	1c6dd6394e80d137	(if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer]
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-011	FiveGLean.TS38321.activate	646eafa4746cbe05	776c85d6add20954	1c6dd6394e80d137	[.activateFirstBwps]
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-012	FiveGLean.TS38321.activate	f794df1bd6b48a8e	776c85d6add20954	1c6dd6394e80d137	| some v => [.start .sCellDeactivationTimer v]
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-013	FiveGLean.TS38321.activate	72330ae8ebde4d39	776c85d6add20954	1c6dd6394e80d137	(if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr])
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-014	FiveGLean.TS38321.activate	74360c974dfe7e3b	776c85d6add20954	1c6dd6394e80d137	(if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr])
+link	38321-a8da6e26-2528b5.a.k.f.c	hollow	REQ-38321-5.9-024	FiveGLean.TS38321.scellHandle	c079c9cf7542dfb6	ace64cf27d83e0d2	228ddd5063f288af	the PDCCH, configured grant and configured assignment events and the absence of an LBT failure indication are folded into a generic activity input
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-035	FiveGLean.TS38321.scellHandle	a258654bb1bfa5c5	ace64cf27d83e0d2	228ddd5063f288af	| .input (.macCe true _ trs) => activate cfg s (!s.activated) trs true
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-025	FiveGLean.TS38321.scellBehavior	74cd768ba9de5759	cd83debd1984d745	d4a5d1655eb99d73	srs := false
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-026	FiveGLean.TS38321.scellBehavior	8957f407fb8d60aa	cd83debd1984d745	d4a5d1655eb99d73	csi := false,
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-028	FiveGLean.TS38321.scellBehavior	b1e0ca10727ff5e7	cd83debd1984d745	d4a5d1655eb99d73	ulSch := false
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-029	FiveGLean.TS38321.scellBehavior	6774dcbafe7d21d9	cd83debd1984d745	d4a5d1655eb99d73	rach := false
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-030	FiveGLean.TS38321.scellBehavior	6030fba4ef7d78a7	cd83debd1984d745	d4a5d1655eb99d73	pdcch := false
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-032	FiveGLean.TS38321.scellBehavior	95f4730b355c561c	cd83debd1984d745	d4a5d1655eb99d73	pucch := false
+link	38321-a8da6e26-2528b5.a.k.f.c	hollow	REQ-38321-5.9-027	FiveGLean.TS38321.scellCsiLogging	5f2ecfa02c76f181	ccb0e2c3cf4f6e47	be4268e92a3eda1b	CSI logging appears only in the function name: the inputs do not say what is configured
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.9-036	FiveGLean.TS38321.harqFeedbackSuppressedByInterruption	9b32c1077efd2110	13cdb9687ebcc101	87f76468a9e21837	!containsScellActDeactCe && impactedBy38133
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.10-001	FiveGLean.TS38321.dupNetworkAllowed	293562c83c963db1	3cea00b2565b72d6	7e95e2cfad8a9793	dupConfigured && targetRlcs.all (fun r => associatedRlcs.contains r)
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.10-003	FiveGLean.TS38321.dupIndicateIfConfigured	30c5dc486973713e	afaae9b5672f506d	1dc086a9bd29a4b7	| o@(.dupCe d _) => if dupConfigured d then some (dupIndicate o) else none
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.10-004	FiveGLean.TS38321.dupIndicateIfConfigured	691dd9a5a3b5a681	afaae9b5672f506d	1dc086a9bd29a4b7	| o@(.dupCe d _) => if dupConfigured d then some (dupIndicate o) else none
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.10-005	FiveGLean.TS38321.dupIndicateIfConfigured	ca60aa1ca2eb15b4	afaae9b5672f506d	1dc086a9bd29a4b7	| o@(.dupRlcCe d _ _) => if dupConfigured d then some (dupIndicate o) else none
+link	38321-a8da6e26-2528b5.a.k.f.c	ok	REQ-38321-5.10-006	FiveGLean.TS38321.dupIndicateIfConfigured	75bbd9cb6d87d3b4	afaae9b5672f506d	1dc086a9bd29a4b7	| o@(.dupRlcCe d _ _) => if dupConfigured d then some (dupIndicate o) else none
+link	38321-a8da6e26-2528b5.a.k.f.c	hollow	REQ-38321-5.10-007	FiveGLean.TS38321.dupSurvivalTimeIndication	eae6a9514670aec9	63017d8a9a88bb23	b2cffc32fdce2f87	the triggering of the activation for all RLC entities appears only in the function name
+link	38321-a8da6e26-2528b5.a.k.f.c	hollow	REQ-38321-5.11-002	FiveGLean.TS38321.reconfScellHarq	d4135f541ea6fdca	2c3d3b6db69497be	17ebc1f597432c13	the addition of an SCell: that an SCell is added appears only in the function name
+link	38321-a8da6e26-2528b5.a.k.f.c	hollow	REQ-38321-5.11-003	FiveGLean.TS38321.reconfScellHarq	ad2c23ae943ce0ab	2c3d3b6db69497be	17ebc1f597432c13	the removal of an SCell: that an SCell is removed appears only in the function name
