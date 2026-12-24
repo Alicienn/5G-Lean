@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38331.CellGroup
+import FiveGLean.TS38331.OtherConfig
 
 /-!
 # TS 38.331 clauses 5.3.5.4 and 5.3.5.10: SCG release and MR-DC release
@@ -147,7 +148,7 @@ inductive MrdcAction where
   | releaseOtherConfigKeepingSuccessPscell
   | releaseOtherConfig
   | releaseSuccessPscellConfig
-  | stopScgPreferenceTimers
+  | stopScgTimer (t : OtherConfig.Timer)
   | releaseBapConfig
   | releaseBapEntity
   | releaseIabIpAddresses
@@ -171,8 +172,8 @@ structure MrdcCtx where
   successPscellFromPcell : Bool
   /-- An `otherConfig` of the SCG is configured. -/
   scgOtherConfig : Bool := false
-  /-- One of the preference timers of the SCG is running. -/
-  preferenceTimers : Bool := false
+  /-- The timers associated with the SCG that are running. -/
+  runningTimers : List OtherConfig.Timer := []
   /-- `iab-IP-AddressConfigurationList` of the SCG is configured. -/
   scgIabAddresses : Bool := false
   deriving Repr, DecidableEq
@@ -183,28 +184,37 @@ def mrdcBearers (c : MrdcCtx) : List MrdcAction :=
   (if c.srb3 then [.releaseSrb3] else []) ++ (if c.srb5 then [.releaseSrb5] else []) ++
     [.releaseScgMeasConfig]
 
-/-- The `otherConfig` of the SCG: kept success PSCell configuration with
-`mrdc-ReleaseAndAdd`, otherwise everything. -/
+/-- With an NR SCG, its `otherConfig`: with `mrdc-ReleaseAndAdd` all but the
+success PSCell configuration of the source PSCell, otherwise all of it and the
+success PSCell configuration that the PCell configured. -/
 @[req "REQ-38331-5.3.5.10-006" "REQ-38331-5.3.5.10-007" "REQ-38331-5.3.5.10-008"]
 def mrdcOtherConfig (c : MrdcCtx) : List MrdcAction :=
-  if c.releaseAndAdd then [.releaseOtherConfigKeepingSuccessPscell]
+  if !c.nrScg then []
+  else if c.releaseAndAdd then
+    (if c.scgOtherConfig then [.releaseOtherConfigKeepingSuccessPscell] else [])
   else (if c.scgOtherConfig then [.releaseOtherConfig] else []) ++
     (if c.successPscellFromPcell then [.releaseSuccessPscellConfig] else [])
 
-/-- Timers, BAP and IAB addresses, and the LTM configuration of the SCG. -/
+/-- The prohibit timers that the MR-DC release stops for the SCG. -/
+def scgPreferenceTimers : List OtherConfig.Timer :=
+  [.t346a, .t346b, .t346c, .t346d, .t346e, .t346j, .t346k, .t346p]
+
+/-- With an NR SCG, its preference timers, its `bap-Config`, the BAP entity
+once no `bap-Config` is left and its IAB IP addresses. -/
 @[req "REQ-38331-5.3.5.10-009" "REQ-38331-5.3.5.10-010" "REQ-38331-5.3.5.10-011"
   "REQ-38331-5.3.5.10-012"]
 def mrdcTimersAndBap (c : MrdcCtx) : List MrdcAction :=
-  (if c.preferenceTimers then [.stopScgPreferenceTimers] else []) ++
-  (if c.bapConfigured then [.releaseBapConfig] else []) ++
-  (if c.otherBapConfig then [] else [.releaseBapEntity]) ++
-  (if c.scgIabAddresses then [.releaseIabIpAddresses] else [])
+  if !c.nrScg then []
+  else (scgPreferenceTimers.filter (· ∈ c.runningTimers)).map .stopScgTimer ++
+    (if c.bapConfigured then [.releaseBapConfig] else []) ++
+    (if c.otherBapConfig then [] else [.releaseBapEntity]) ++
+    (if c.scgIabAddresses then [.releaseIabIpAddresses] else [])
 
-/-- The LTM configuration of the SCG is released, except when the release is
-part of an MCG LTM candidate configuration. -/
+/-- With an NR SCG, its LTM configuration is released, except when the release
+is part of an MCG LTM candidate configuration. -/
 @[req "REQ-38331-5.3.5.10-013"]
 def mrdcLtm (c : MrdcCtx) : List MrdcAction :=
-  if c.withinLtmCandidate then [] else [.releaseScgLtm]
+  if c.nrScg && !c.withinLtmCandidate then [.releaseScgLtm] else []
 
 /-- MR-DC release (5.3.5.10): for an NR SCG, the SCG release of 5.3.5.4 and the
 related configurations; for an E-UTRA SCG, its release. -/
