@@ -101,7 +101,7 @@ structure StartCtx where
 
 /-- Case a: while T3346 runs, the update starts only in one of the ten
 situations. -/
-@[req "REQ-24501-5.5.1.3.7-002" "REQ-24501-5.5.1.3.7-003" "REQ-24501-5.5.1.3.7-004"
+@[req "REQ-24501-5.5.1.3.7-002" "REQ-24501-5.5.1.3.7-003"
   "REQ-24501-5.5.1.3.7-005" "REQ-24501-5.5.1.3.7-006" "REQ-24501-5.5.1.3.7-007"
   "REQ-24501-5.5.1.3.7-008" "REQ-24501-5.5.1.3.7-009" "REQ-24501-5.5.1.3.7-010"
   "REQ-24501-5.5.1.3.7-011" "REQ-24501-5.5.1.3.7-012"]
@@ -121,7 +121,7 @@ def mayStartWhileT3447 (c : StartCtx) : Bool :=
 
 /-- Case n: while T3448 runs, the UE in 5GMM-IDLE mode starts no update with
 "Follow-on request pending" unless one of the five situations holds. -/
-@[req "REQ-24501-5.5.1.3.7-049" "REQ-24501-5.5.1.3.7-050" "REQ-24501-5.5.1.3.7-051"
+@[req "REQ-24501-5.5.1.3.7-049" "REQ-24501-5.5.1.3.7-051"
   "REQ-24501-5.5.1.3.7-052" "REQ-24501-5.5.1.3.7-053"]
 def mayStartWhileT3448 (c : StartCtx) : Bool :=
   c.highPriority || c.cpCiotOnlyPaged || (c.exceptionDataRequested && c.exceptionDataAllowed)
@@ -328,7 +328,7 @@ def resend (cfg : Config) (u : UeMm) (r : UpdUe) (q : Req) :
 is false for case d1, which manages the counter; `t3511` and `t3502` override
 the timer values (case d1). -/
 @[req "REQ-24501-5.5.1.3.7-058" "REQ-24501-5.5.1.3.7-059" "REQ-24501-5.5.1.3.7-060"
-  "REQ-24501-5.5.1.3.7-061" "REQ-24501-5.5.1.3.7-062" "REQ-24501-5.5.1.3.7-063"
+  "REQ-24501-5.5.1.3.7-061" "REQ-24501-5.5.1.3.7-062"
   "REQ-24501-5.5.1.3.7-064" "REQ-24501-5.5.1.3.7-065" "REQ-24501-5.5.1.3.7-066"
   "REQ-24501-5.5.1.3.7-067" "REQ-24501-5.5.1.3.7-068" "REQ-24501-5.5.1.3.7-069"
   "REQ-24501-5.5.1.3.7-070" "REQ-24501-5.5.1.3.7-071" "REQ-24501-5.5.1.3.7-072"
@@ -383,12 +383,9 @@ def progressCauses : List Nat := [11, 12, 13, 15, 36, 62, 74, 75, 78]
 /-- The UE handler. -/
 @[req "REQ-24501-5.5.1.3.7-014" "REQ-24501-5.5.1.3.7-015" "REQ-24501-5.5.1.3.7-016"
   "REQ-24501-5.5.1.3.7-017" "REQ-24501-5.5.1.3.7-018" "REQ-24501-5.5.1.3.7-019"
-  "REQ-24501-5.5.1.3.7-023" "REQ-24501-5.5.1.3.7-024" "REQ-24501-5.5.1.3.7-025"
   "REQ-24501-5.5.1.3.7-026" "REQ-24501-5.5.1.3.7-027" "REQ-24501-5.5.1.3.7-028"
   "REQ-24501-5.5.1.3.7-030" "REQ-24501-5.5.1.3.7-032" "REQ-24501-5.5.1.3.7-033"
-  "REQ-24501-5.5.1.3.7-034" "REQ-24501-5.5.1.3.7-036" "REQ-24501-5.5.1.3.7-038"
-  "REQ-24501-5.5.1.3.7-039" "REQ-24501-5.5.1.3.7-040" "REQ-24501-5.5.1.3.7-055"
-  "REQ-24501-5.5.1.3.7-056"]
+  "REQ-24501-5.5.1.3.7-034" "REQ-24501-5.5.1.3.7-036" "REQ-24501-5.5.1.3.7-056"]
 def ueHandle (cfg : Config) (_ : TCtx UeTimer) (s : UeMm × UpdUe) :
     TEvent (Dl ⊕ UeIn) UeTimer → (UeMm × UpdUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut)
   | .input (.inr (.update q c)) =>
