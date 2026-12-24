@@ -8,76 +8,76 @@ import FiveGLean.TS24301.ServiceRequestReject3
 namespace FiveGLean.TS24301.ServiceRequestReject
 
 -- MME side
-#guard mayRejectForTimerChange true false == some 10
-#guard mayRejectForTimerChange false false == none
-#guard lipaRejectCause true == 40 && lipaRejectCause false == 10
-#guard siptoAnswer false == .detachReattachRequired && siptoAnswer true == .reject 40
-#guard congestionCause .serviceGapControl == 22 && t3346Mandatory .serviceGapControl == false
-#guard cpDataBackoff false true true == some 22 && cpDataBackoff true true true == none
-#guard atucReject true true true true == some (15, true) && atucReject true false true true == none
-#guard disasterEndCause true false == some 13 && disasterEndCause false true == some 11
+#guard mmeAnswerService true 9 == none && (mmeAnswerService false 9).map (·.cause) == some 9
+#guard (timerChangeReject true false false false true).isSome
+#guard timerChangeReject false true false false true == none
+#guard exemptFromAccessControl true true true true true
+#guard csfbAccessControlReject true true true true == none
+#guard (mtCsfbAbortedReject true).map (·.t3442) == some (some 0)
+#guard (lipaOnlyReject true true true).map (·.cause) == some 40
+#guard siptoOnlyAnswer true true false == some .abortAndDetachReattachRequired
+#guard (serviceGapReject true true 30 true).map (·.t3346) == some (some 30)
+#guard cpsrCongestionReject true true true true 5 == none
+#guard (atucReject true false true true).map (·.cause) == some 15
+#guard atucReject true true true true == none
+#guard disasterPlmnReject true true true true false none == none
+#guard (disasterLocationReject true true true none).map (·.cause) == some 13
 #guard discardsUnprotected false 25 && !discardsUnprotected true 25
-#guard feederLinkReject true true true == some 83 && causeAllowedFor 83 false == false
+#guard causeAllowedFor 83 false == false
 
 -- UE side per cause
-#guard (effect368 {} 3).eu == some .eu3 && (effect368 {} 3).state == .deregNoImsi
-#guard (effect368 { singleReg := true } 8).fiveG == .deregU3
-#guard (effect368 { singleReg := true } 6).fiveG == .perTs24501
-#guard (effect368 { keepsGprsCounter := true } 3).counterGprsMax
-#guard !(effect368 { keepsGprsCounter := true, integrity := false } 3).counterGprsMax
-#guard (effect7 { csPsMode := true } ).csPsUpdateU2 && (effect7 {}).neverReselectEutra
-#guard (effect9 {}).state == .deregNormal && (effect9 {}).eu == some .eu2
-#guard (e9Csfb { csfb := true }).selectsGeranUtran && !(e9Csfb { csfb := true, csfbCancelled := true }).selectsGeranUtran
-#guard (e9Onex { onexCsfb := true, dualRxTxEnhanced := true }).newAttach
-#guard (e9Onex { emergencyPdn := true }) == {}
-#guard (e9Onex {}).newAttach
-#guard (effect10 {}).deletesMappedContext
-#guard (effect11 { t3245Configured := true } 11).startsT3245
-#guard (effect11 { singleReg := true } 35).fiveG == .deregU3
-#guard (effect11 { disasterWaitIe := true, supportsMintEps := true } 11).storesDisasterWait
-#guard !(effect11 { disasterWaitIe := true, supportsMintEps := true } 35).storesDisasterWait
-#guard (effect12 { integrity := false }).memorizesNonIntegrity
-#guard (effect13 {}).state == .regPlmnSearch && (effect13 {}).removesTaiFromList
-#guard (effect15 {} false false).storesTaiRoaming
-#guard !(effect15 {} true false).storesTaiRoaming
-#guard !(effect15 {} false true).storesTaiRoaming
-#guard (effect15 { integrity := false } false true).storesTaiRoaming
-#guard (effect15 { integrity := false } false true).memorizesNonIntegrity
-#guard (effect15 {} false true).storesAtuc
-#guard (e18State).state == .regNormal
-#guard e18ImsVoiceUnavailable true true true == (true, true)
-#guard t3346Applies .value && !t3346Applies .zeroOrDeactivated
-#guard (e22Abort false).state == .registered && (e22Abort true).state == .unchanged
-#guard t3346Start true == (true, .ieValue) && t3346Start false == (true, .randomDefault)
-#guard (t3448Nonzero true .value).isSome && (t3448Nonzero false .value).isNone
-#guard (t3448Zero true .zeroOrDeactivated).isSome && t3448Abnormal true .absent
-#guard (effect25 { singleReg := true }).fiveG == .registeredU3
-#guard (effect31 {}).enablesN1 && (effect31 {}).disablesEutra && (effect31 {}).resetsCounter
-#guard (effect36 {}).state == .deregPlmnSearch
-#guard (e39Timer 10).startsT3442 && !(e39Timer 0).startsT3442
-#guard e39Blocks false true false && !e39Blocks true true false && !e39Blocks false true true
-#guard (effect40 {}).state == .deregNormal && (effect40 { singleReg := true }).fiveG == .deregistered
-#guard (effect42 {}).excludesPlmnRat && e42Timer 5 == (10, true)
-#guard (effect78 { singleReg := true }).state == .deregPlmnSearch && (effect78 {}).resetsCounter
-#guard e78Abnormal false && !e78Abnormal true
-#guard (effect83 { singleReg := true }).fiveG == .registeredU2 && (effect83 {}).state == .registered
-#guard sfWaitTimer true true true == .waitTime && sfWaitTimer true true false == .unprotectedRule
-#guard sfWaitTimer true false true == .none
-#guard (effectForCause {} 22).isNone && (effectForCause {} 9).isSome
+#guard (onRejectReceived true false 25) == none && (onRejectReceived true true 25).isSome
+#guard storeForbiddenRoaming true false [⟨7, true⟩, ⟨8, false⟩] [1] == [1, 7]
+#guard storeForbiddenRoaming true true [⟨7, true⟩] [1] == [1]
+#guard (e368State 3).map (·.state) == some .deregNoImsi && e368State 7 == none
+#guard (e368Delegation { singleReg := true } 8).map (·.fiveG) == some .deregU3
+#guard (e368Delegation { singleReg := true } 6).map (·.fiveG) == some .perTs24501
+#guard (e368Counters { keepsGprsCounter := true, integrity := false } 3).map (·.counterGprsMax) ==
+  some false
+#guard (e7CsPs { csPsMode := true } 7).map (·.neverReselectEutra) == some true
+#guard e7CsPs {} 7 == none
+#guard (e9State 9).map (·.eu) == some (some .eu2)
+#guard e9Csfb { csfb := true, csfbCancelled := true } 9 == none
+#guard (e9Onex { onexCsfb := true, dualRxTxEnhanced := true } 9).map (·.newAttach) == some true
+#guard e9Onex { emergencyPdn := true } 9 == none
+#guard (e11Delegation { singleReg := true } 35).map (·.fiveG) == some .deregU3
+#guard e11DisasterWait 11 true none (some (1, 2)) == some (1, 2)
+#guard e11DisasterWait 35 true none (some (1, 2)) == none
+#guard (e12Forbidden { integrity := false } 12).map (·.memorizesNonIntegrity) == some true
+#guard (e15Forbidden 15 false false true).map (·.storesTaiRoaming) == some true
+#guard (e15Forbidden 15 false true true).map (·.storesTaiRoaming) == some false
+#guard e15Atuc 15 1 (some 4) true [(1, 3), (2, 5)] == [(2, 5), (1, 4)]
+#guard e15Atuc 15 1 (some 4) false [(1, 3)] == [(1, 3)]
+
+#guard cause22Handling 22 .zeroOrDeactivated == some .abnormalCase
+#guard e22Abort 22 .value true == none
+#guard (t3346Restart 22 .value false 10 20).map (·.start) == some (some (.randomDefault, 20))
+#guard e22Csfb { csfb := true } false 22 .value == none
+#guard (t3448OnValue 22 .value true .value true 10 20).map (·.timer.start) ==
+  some (some (.ieValue, 10))
+#guard (t3448OnZero 22 .value true .zeroOrDeactivated).isSome
+#guard t3448Missing 22 .value true .absent == some .abnormalCase
+#guard e25State 25 false == none
+#guard (e31Modes {} 31 true true).map (·.enablesN1) == some true
+#guard (e39Timer 39 0).map (·.startsT3442) == some false
+#guard e39BlocksEsr true false true false && !e39BlocksEsr false false true false
+#guard e42Exclusion 42 5 true == some ⟨10, true⟩
+#guard e78State 78 false == none
+#guard (e78Store 78 true true true (some 3)).map (·.list) == some .lspPlmnsNotAllowed
+#guard sfWaitTimer 83 true true (some 0) true == none
+#guard (sfWaitTimer 83 true true (some 9) false).map (·.startsT3452) == some .unprotectedRule
 
 -- Emergency, RLOS and network abnormal cases
-#guard emergencyFailureProcedure true true == some .authenticationReject
-#guard emergencyOutcome true true == .informUpperLayers
-#guard emergencyOutcome true false == .detachLocallyAndAttachEmergency
-#guard emergencyOutcome false true == .notInSamePlmn
-#guard (emergencyAbnormalOther "b" false true false).isSome && (emergencyAbnormalOther "l" false true false).isNone
-#guard rlosSelectsOtherPlmn true 17 false && !rlosSelectsOtherPlmn true 9 false
-#guard !rlosSelectsOtherPlmn true 17 true
-#guard rlosAbnormal "a" true == some true && rlosAbnormal "h" true == none
-#guard protocolErrorCauses == [96, 99, 100, 111]
-#guard duplicateRequestAction true == .abortPreviousAndProgressNew
-#guard duplicateRequestAction false == .continuePreviousIgnoreNew
-#guard (attachDuringServiceRequest true).deletesContext && !(tauDuringServiceRequest true).deletesContext
-#guard userDataForDeactivatedBearer false == (true, true)
+#guard emergencyFailureProcedure true true true == some .authenticationReject
+#guard emergencyFailureProcedure false true true == none
+#guard emergencyAbnormalOther true .l false == none && emergencyAbnormalOther true .b false != none
+#guard rlosAfterReject true true 17 false false != none && rlosAfterReject true true 9 false false == none
+#guard rlosAbnormalProcedure true .h == none
+#guard (protocolErrorReject true .unspecified).map (·.cause) == some 111
+#guard duplicateRequestAction true true == none
+#guard (attachDuringServiceRequest false true false).map (·.abortsServiceRequest) == some false
+#guard (attachDuringServiceRequest false false true).map (·.deletesContext) == some true
+#guard (tauDuringServiceRequest false false true).map (·.deletesContext) == some false
+#guard userDataForDeactivatedBearer true false == none
 
 end FiveGLean.TS24301.ServiceRequestReject
