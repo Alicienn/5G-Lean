@@ -204,12 +204,6 @@ def configuredIe := @Reg.Accept.configuredIe
 def alternativeIe := @Reg.Accept.alternativeIe
 
 /-- The rule of `Reg.Accept.nssaiIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-175" "REQ-24501-5.5.1.3.4-177" "REQ-24501-5.5.1.3.4-184"
-  "REQ-24501-5.5.1.3.4-185" "REQ-24501-5.5.1.3.4-187" "REQ-24501-5.5.1.3.4-189"
-  "REQ-24501-5.5.1.3.4-191" "REQ-24501-5.5.1.3.4-196" "REQ-24501-5.5.1.3.4-197"
-  "REQ-24501-5.5.1.3.4-206" "REQ-24501-5.5.1.3.4-221" "REQ-24501-5.5.1.3.4-223"
-  "REQ-24501-5.5.1.3.4-225" "REQ-24501-5.5.1.3.4-227" "REQ-24501-5.5.1.3.4-259"
-  "REQ-24501-5.5.1.3.4-279" "REQ-24501-5.5.1.3.4-288"]
 def nssaiIes := @Reg.Accept.nssaiIes
 
 /-- The rule of `Reg.Accept.amfOnComplete` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -263,13 +257,6 @@ def t3526Expiry := @Reg.Accept.t3526Expiry
 def rejectedActions := @Reg.Accept.rejectedActions
 
 /-- The rule of `Reg.Accept.nssaiActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-178" "REQ-24501-5.5.1.3.4-232" "REQ-24501-5.5.1.3.4-233"
-  "REQ-24501-5.5.1.3.4-234" "REQ-24501-5.5.1.3.4-261" "REQ-24501-5.5.1.3.4-262"
-  "REQ-24501-5.5.1.3.4-269" "REQ-24501-5.5.1.3.4-270" "REQ-24501-5.5.1.3.4-271"
-  "REQ-24501-5.5.1.3.4-272" "REQ-24501-5.5.1.3.4-273" "REQ-24501-5.5.1.3.4-274"
-  "REQ-24501-5.5.1.3.4-275" "REQ-24501-5.5.1.3.4-276" "REQ-24501-5.5.1.3.4-277"
-  "REQ-24501-5.5.1.3.4-278" "REQ-24501-5.5.1.3.4-281" "REQ-24501-5.5.1.3.4-287"
-  "REQ-24501-5.5.1.3.4-289"]
 def nssaiActions := @Reg.Accept.nssaiActions
 
 /-- The rule of `Reg.Accept.restrictActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
