@@ -174,11 +174,13 @@ structure NssfOptionalReturn where
   configuredNssaiMapping : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- Package the optional NSSF information returned for selected slices. -/
+/-- Package the optional NSSF information returned for selected slices: the mapping of the
+Configured NSSAI is only returned with a Configured NSSAI. -/
 @[req "REQ-23502-4.2.2.2.3-008"]
 def nssfOptionalReturn (nsi nrf rejected configured mapping : Option Nat) : NssfOptionalReturn :=
   { nsiIds := nsi.toList, nrfIds := nrf.toList, rejectedSlices := rejected.toList,
-    configuredNssai := configured, configuredNssaiMapping := mapping }
+    configuredNssai := configured,
+    configuredNssaiMapping := if configured.isSome then mapping else none }
 
 /-- The NSSF may return, for S-NSSAIs, the NSI ID(s) of the network slice instances that
 correspond to them. -/
