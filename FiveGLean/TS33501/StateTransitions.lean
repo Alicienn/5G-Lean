@@ -518,7 +518,6 @@ def suspendAt (sentNcc iRnti : Nat) (freshNh : Option Octets) (c : AsContext) : 
     iRnti := some iRnti }
 
 /-- The UE does the same after verifying the MAC-I of the RRCRelease. -/
-@[req "REQ-33501-6.8.2.1.2-010" "REQ-33501-6.8.2.1.2-011" "REQ-33501-6.8.2.1.2-012" "REQ-33501-6.8.2.1.2-013"]
 def ueOnRelease (macOk : Bool) (sentNcc iRnti : Nat) (freshNh : Option Octets)
     (c : AsContext) : AsContext :=
   if macOk then suspendAt sentNcc iRnti freshNh c else c
@@ -541,7 +540,7 @@ theorem kgnb_kept_iff (n r : Nat) (nh : Option Octets) (c : AsContext) (k : Octe
   by_cases e : n = c.ncc <;> simp [suspendAt, h, e]
 
 /-- With a new NCC the pair {NCC, NH} is saved in place of K_gNB. -/
-@[req "REQ-33501-6.8.2.1.2-007" "REQ-33501-6.8.2.1.2-011"]
+@[req "REQ-33501-6.8.2.1.2-007"]
 theorem fresh_pair_saved (n r : Nat) (nh : Option Octets) (c : AsContext) (h : n ≠ c.ncc) :
     (suspendAt n r nh c).kgnb = none ∧ (suspendAt n r nh c).nh = nh ∧
       (suspendAt n r nh c).ncc = n := by
@@ -562,6 +561,26 @@ structure SuspendRelease where
   iRnti : Nat
   ncc : Nat
   deriving DecidableEq, Repr
+
+/-- The UE on an RRCRelease with suspendConfig. It checks the PDCP MAC-I with K_RRCint
+(`macI`). On success it stores the received NCC and I-RNTI, deletes K_RRCenc, K_UPenc and
+K_UPint, keeps K_RRCint, and keeps K_gNB only when the received NCC is the one of the current
+K_gNB. A message that fails the check changes nothing. -/
+@[req "REQ-33501-6.8.2.1.2-010" "REQ-33501-6.8.2.1.2-011" "REQ-33501-6.8.2.1.2-012"
+  "REQ-33501-6.8.2.1.2-013"]
+def ueOnVerifiedSuspendRelease (macI : Octets → Octets → BitVec 32) (message : Octets)
+    (receivedMacI : BitVec 32) (release : SuspendRelease) (freshNh : Option Octets)
+    (c : AsContext) : AsContext :=
+  if c.krrcInt.map (fun kRrcInt => macI kRrcInt message) = some receivedMacI then
+    { kgnb := if release.ncc = c.ncc then c.kgnb else none
+      ncc := release.ncc
+      nh := if release.ncc = c.ncc then c.nh else freshNh
+      krrcInt := c.krrcInt
+      krrcEnc := none
+      kupEnc := none
+      kupInt := none
+      iRnti := some release.iRnti }
+  else c
 
 /-- The UE ID part of the I-RNTI differs between consecutive suspensions. -/
 @[req "REQ-33501-6.8.2.1.2-003"]

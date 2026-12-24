@@ -247,12 +247,28 @@ structure ResumeRequest where
   resumeMacI : BitVec 16
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.2.1.3-001" "REQ-33501-6.8.2.1.3-002" "REQ-33501-6.8.2.1.3-003"]
+@[req "REQ-33501-6.8.2.1.3-001" "REQ-33501-6.8.2.1.3-002"]
 def ueResumeRequest (mac : ResumeMacInput → BitVec 16) (stored : AsContext)
     (varResumeMacInput : Octets) : Option ResumeRequest := do
   let k ← stored.krrcInt
   let i ← stored.iRnti
   pure { iRnti := i, resumeMacI := mac (resumeMacInput k varResumeMacInput) }
+
+/-- The AS security context an inactive UE stores: its keys and the algorithms negotiated with
+the source gNB or ng-eNB. -/
+structure InactiveAsContext where
+  keys : AsContext
+  algorithms : ChosenAlgs
+  deriving Repr
+
+/-- The 16-bit ResumeMAC-I or shortResumeMAC-I: the UE computes it with the integrity algorithm
+(NIA or EIA) of the stored AS security context and its current K_RRCint. `nia` applies the
+algorithm that the identity names. -/
+@[req "REQ-33501-6.8.2.1.3-003"]
+def ueResumeMacI (nia : AlgId → ResumeMacInput → BitVec 16) (stored : InactiveAsContext)
+    (varResumeMacInput : Octets) : Option (BitVec 16) :=
+  stored.keys.krrcInt.map fun kRrcInt =>
+    nia stored.algorithms.integrity (resumeMacInput kRrcInt varResumeMacInput)
 
 /-- The inputs of VarResumeMAC-Input (VarShortInactiveMAC-Input at an ng-eNB). -/
 structure VarResumeMacInput where

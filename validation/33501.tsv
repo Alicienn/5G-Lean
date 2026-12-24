@@ -3012,3 +3012,28 @@ link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.3-002	FiveGLean.TS3350
 link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.3-003	FiveGLean.TS33501.registrationRequestProtected	3bc6ccc678821572	48c85b3a53b74bbc	d33ee49b8050b7d7	the algorithms are copied into a field: nothing is protected with them
 link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.3-004	FiveGLean.TS33501.amfAdoptUsedContext	c766ab91e8a55f02	6f7b6e2404f8f257	8ddc6adea4c22c47	if n.ksi = used then { current := some n, nonCurrent := none } else s
 link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.3-007	FiveGLean.TS33501.kgnbAfterSmc	f129812ccce2befc	23bba573567c8d39	7a6f5ac7f8d6de23	kgnb kamf c.threeGpp .threeGpp
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.3-008	FiveGLean.TS33501.kn3iwfAfterSmc	a929fb9c0efa0381	ec75a4e06bc5ef59	9693d67706896c07	kgnb kamf c.nonThreeGpp .nonThreeGpp
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-002	FiveGLean.TS33501.rrcReleaseSuspend	3aec32966f9799f7	84f5b3959521e76e	b00f4963e0410e13	{ iRnti := nextIRnti previousIRnti candidate other, ncc := releaseNcc freshPair currentNcc }
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-003	FiveGLean.TS33501.nextIRnti	49f512e1cebd0a83	2923152a2f2f0821	fc2699e99f4d398f	if candidate ≠ previous then candidate
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-004	FiveGLean.TS33501.releaseNcc	ac4a760b70c91fd1	8cfe9eff886d6caf	c43fec07efe9016f	freshPair.getD current
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-005	FiveGLean.TS33501.releaseNcc	9fd072ed185622c4	8cfe9eff886d6caf	c43fec07efe9016f	freshPair.getD current
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-006	FiveGLean.TS33501.suspendAt	db159506afe33f9c	237eacc4255767c0	9ddcc14699adf1c7	krrcEnc := none
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-007	FiveGLean.TS33501.suspendAt	011e9ba165566f61	237eacc4255767c0	9ddcc14699adf1c7	if sentNcc = c.ncc then c.kgnb else none
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-008	FiveGLean.TS33501.suspendAt	7f013882c6292c04	237eacc4255767c0	9ddcc14699adf1c7	if sentNcc = c.ncc then c.kgnb else none
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-009	FiveGLean.TS33501.suspendAt	44ff9bd0f1b8edff	237eacc4255767c0	9ddcc14699adf1c7	iRnti := some iRnti
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-007	FiveGLean.TS33501.fresh_pair_saved	011e9ba165566f61	e6fad5623367fbf3	2f997f0857e70e43	(suspendAt n r nh c).kgnb = none
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.2.1.2-011	FiveGLean.TS33501.fresh_pair_saved	83b7856589564c05	e6fad5623367fbf3	2f997f0857e70e43	neither the UE nor the successful verification appears
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.2.1.2-010	FiveGLean.TS33501.ueOnRelease	ba8ef0fec5e228fc	28da1cd45a7d32a3	b25a069052628e9b	the verification is an input Boolean: no MAC-I is checked
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.2.1.2-011	FiveGLean.TS33501.ueOnRelease	83b7856589564c05	28da1cd45a7d32a3	b25a069052628e9b	the saved NCC is hidden in a helper
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.2.1.2-012	FiveGLean.TS33501.ueOnRelease	87da12f941be36a8	28da1cd45a7d32a3	b25a069052628e9b	the deletion of the keys is hidden in a helper
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.2.1.2-013	FiveGLean.TS33501.ueOnRelease	f7fea38fa7d911d7	28da1cd45a7d32a3	b25a069052628e9b	the deletion of K_gNB is hidden in a helper
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-014	FiveGLean.TS33501.kgnb_kept_iff	06992d9044602078	3a12c397289007f5	ba575031bda3dd6f	(suspendAt n r nh c).kgnb = some k ↔ n = c.ncc
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.2-015	FiveGLean.TS33501.ue_stores_irnti	2ea37118d5e8d394	3bdd08d770c47df8	c5601e583cd0025b	(ueOnRelease true sentNcc iRnti freshNh c).iRnti = some iRnti
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.3-001	FiveGLean.TS33501.ueResumeRequest	a664720ce83bbb8e	496ed630d721e967	deebd60b8466f38f	{ iRnti := i, resumeMacI := mac (resumeMacInput k varResumeMacInput) }
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.3-002	FiveGLean.TS33501.ueResumeRequest	a3a1fd7d5bc57894	496ed630d721e967	deebd60b8466f38f	let i ← stored.iRnti
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.2.1.3-003	FiveGLean.TS33501.ueResumeRequest	755c3194d697cb7b	496ed630d721e967	deebd60b8466f38f	the MAC function is a free parameter: no algorithm of the stored context is used
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.3-004	FiveGLean.TS33501.resumeMacInput	5fcc4fd076c71170	cfe83fd91cfa3129	b78643b3821421c7	key := krrcInt
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.3-005	FiveGLean.TS33501.resumeMacInput	fac1dda93599b241	cfe83fd91cfa3129	b78643b3821421c7	bearer := BitVec.allOnes 5
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.3-006	FiveGLean.TS33501.resumeMacInput	506f5d4a6b012716	cfe83fd91cfa3129	b78643b3821421c7	direction := true
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.3-007	FiveGLean.TS33501.resumeMacInput	9ef92abc9976cef9	cfe83fd91cfa3129	b78643b3821421c7	count := BitVec.allOnes 32
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.2.1.3-008	FiveGLean.TS33501.ueResumeRequestFor	19a05a881075819e	8d7add861bed87e6	480f4692b496d9af	encode { sourcePci, targetCellId, sourceCRnti }
