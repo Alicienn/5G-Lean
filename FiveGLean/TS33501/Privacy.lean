@@ -22,7 +22,6 @@ open FiveGLean.TS23003 FiveGLean.TS23003.Subscriber
 abbrev SchemeId := Fin 16
 
 /-- What the USIM gives the ME for the SUCI calculation. -/
-@[req "REQ-33501-5.2.5-013"]
 structure SuciInfo where
   homeNetworkPublicKey : Option (Fin 256 × Octets)
   /-- Scheme identifiers the operator allows, highest priority first. -/
@@ -30,10 +29,27 @@ structure SuciInfo where
   routingIndicator : RoutingIndicator
 
 /-- The operator's decision, indicated by the USIM, on who computes the SUCI. -/
-@[req "REQ-33501-5.2.5-006" "REQ-33501-5.2.5-009"]
 inductive SuciCalculator where
   | me (info : SuciInfo)
   | usim
+
+/-- The data the USIM stores for SUPI privacy. -/
+structure UsimPrivacyData where
+  /-- the SUCI calculation indication of the home operator -/
+  meCalculates : Bool
+  routingIndicator : Option RoutingIndicator
+  homeNetworkPublicKey : Option (Fin 256 × Octets)
+  priority : List SchemeId
+
+/-- The Routing Indicator the ME uses: the one stored in the USIM, else the default. -/
+@[req "REQ-33501-5.2.5-013"]
+def meRoutingIndicator (u : UsimPrivacyData) : RoutingIndicator := riOfConfig u.routingIndicator
+
+/-- The ME reads from the USIM the calculation indication, and calculates the SUCI itself only
+when the home operator says so; the USIM does it otherwise. -/
+@[req "REQ-33501-5.2.5-006" "REQ-33501-5.2.5-009"]
+def suciCalculatorOf (u : UsimPrivacyData) : SuciCalculator :=
+  if u.meCalculates then .me ⟨u.homeNetworkPublicKey, u.priority, meRoutingIndicator u⟩ else .usim
 
 /-- With USIM calculation the USIM gives the ME no parameter at all. -/
 @[req "REQ-33501-6.12.2-020"]
