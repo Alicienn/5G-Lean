@@ -21,10 +21,22 @@ inductive PathReport where
   | recovery (peer : Nat)
   deriving DecidableEq, Repr
 
-/-- One Node Report per controlling CP function. -/
+/-- A PFCP session with the CP function that controls it and the remote GTP-U peers it uses. -/
+structure PathSession where
+  cp : Nat
+  peers : List Nat
+  deriving DecidableEq, Repr
+
+/-- The remote GTP-U peer of a report. -/
+def PathReport.peer : PathReport → Nat
+  | .failure p => p
+  | .recovery p => p
+
+/-- One Node Report, with the address of the peer, to each CP function that controls a session
+using it. -/
 @[req "REQ-29244-5.10A-001"]
-def pathReports (affected : List Nat) (r : PathReport) : List (Nat × PathReport) :=
-  affected.map (·, r)
+def pathReports (sessions : List PathSession) (r : PathReport) : List (Nat × PathReport) :=
+  ((sessions.filter (·.peers.contains r.peer)).map (·.cp)).eraseDups.map (·, r)
 
 /-- What the CP function does: the EPC or 5GC restoration procedures. -/
 def cpProcedure (epc : Bool) : String := if epc then "TS 23.007 20.3" else "TS 23.527 5.4"
@@ -39,8 +51,14 @@ structure Features where
   deriving DecidableEq, Repr
 
 /-- ULM implies per flow delay monitoring. -/
-@[req "REQ-29244-5.15A.1-003"]
 def featuresValid (f : Features) : Bool := !f.ulm || f.qfqm
+
+/-- The features that a UP function advertises: with ULM it also advertises QFQM. -/
+@[req "REQ-29244-5.15A.1-003"]
+def advertisedFeatures (f : Features) : Features := { f with qfqm := f.qfqm || f.ulm }
+
+theorem advertisedFeatures_valid (f : Features) : featuresValid (advertisedFeatures f) = true := by
+  cases h : f.ulm <;> simp [featuresValid, advertisedFeatures, h]
 
 /-- Which of trace and UE level measurement the UP function may be instructed to
 do. -/
@@ -51,11 +69,26 @@ inductive Activation where
   deriving DecidableEq, Repr
 
 /-- Measurement only needs ULM; trace and both need TRACE too. -/
-@[req "REQ-29244-5.15A.1-002" "REQ-29244-5.15A.1-005" "REQ-29244-5.15A.1-006"]
 def allowed (f : Features) : Activation → Bool
   | .measurement => f.ulm
   | .trace => f.trace
   | .both => f.ulm && f.trace
+
+/-- What is activated in the UP function. -/
+structure Active where
+  measurement : Bool := false
+  trace : Bool := false
+  deriving DecidableEq, Repr
+
+/-- The UP function activates or deactivates what it was instructed to, when it supports it. -/
+@[req "REQ-29244-5.15A.1-002" "REQ-29244-5.15A.1-005" "REQ-29244-5.15A.1-006"]
+def instruct (f : Features) (s : Active) (a : Activation) (on : Bool) : Option Active :=
+  if allowed f a then
+    some (match a with
+      | .measurement => { s with measurement := on }
+      | .trace => { s with trace := on }
+      | .both => ⟨on, on⟩)
+  else none
 
 /-- The Trace Information IE. -/
 structure TraceInfo where
@@ -217,6 +250,12 @@ def Action.rank : Action → Nat
   | .replace => 2
   | .insert => 3
 
+/-- Whether the action applies to the first match or to every match. -/
+inductive Condition where
+  | firstMatch
+  | everyMatch
+  deriving DecidableEq, Repr
+
 /-- One Header Handling Control information. -/
 structure Control where
   id : Nat
@@ -224,12 +263,11 @@ structure Control where
   action : Option Action
   headerInfo : Option Nat
   headerValue : Option (List UInt8)
-  condition : Option Nat
+  condition : Option Condition
   report : Bool
   deriving DecidableEq, Repr
 
 /-- The controls in enforcement order. -/
-@[req "REQ-29244-5.41.2-004"]
 def ordered (l : List Control) : List Control :=
   l.mergeSort fun a b => (a.action.map Action.rank).getD 4 ≤ (b.action.map Action.rank).getD 4
 
@@ -238,7 +276,7 @@ theorem ordered_length (l : List Control) : (ordered l).length = l.length :=
 
 /-- Replace needs a header value; the reference data pre-configured in the UPF is
 overwritten by the IEs given. -/
-@[req "REQ-29244-5.41.2-009" "REQ-29244-5.41.2-013" "REQ-29244-5.41.2-008"]
+@[req "REQ-29244-5.41.2-009" "REQ-29244-5.41.2-008"]
 def resolve (preconfigured c : Control) : Option Control :=
   let r : Control :=
     { id := c.id, reference := c.reference
@@ -248,6 +286,13 @@ def resolve (preconfigured c : Control) : Option Control :=
       condition := c.condition.orElse fun _ => preconfigured.condition
       report := c.report }
   if r.action = some .replace && r.headerValue.isNone then none else some r
+
+/-- The control enforced on a matching packet: none when a Replace has no header value, or when
+the condition is first match and the action was already applied. -/
+@[req "REQ-29244-5.41.2-013"]
+def enforced (preconfigured c : Control) (alreadyApplied : Bool) : Option Control :=
+  (resolve preconfigured c).filter fun r =>
+    !(r.condition == some .firstMatch && alreadyApplied)
 
 /-- The Header Handling Reporting Control Info. -/
 structure Reporting where
@@ -269,15 +314,45 @@ structure Rule where
   reporting : List Reporting
   deriving DecidableEq, Repr
 
+/-- The Header Handling Control Rule that the SMF provisions: the detection reference and one or
+more controls, in enforcement order. -/
+@[req "REQ-29244-5.41.2-004"]
+def headerRule (id detection : Nat) (first : Control) (more : List Control) : Rule :=
+  { id := id, detection := some detection, controls := ordered (first :: more), support := none
+    reporting := [] }
+
+theorem headerRule_controls (i d : Nat) (c : Control) (l : List Control) :
+    (headerRule i d c l).controls.length = l.length + 1 := by
+  simp [headerRule, ordered_length]
+
 /-- Replace or delete items by id; only the id deletes. -/
 def upsert {α : Type} (key : α → Nat) (l : List α) (id : Nat) : Option α → List α
   | none => l.filter (key · != id)
   | some x => l.filter (key · != id) ++ [x]
 
 /-- Controls and reporting infos are added, replaced or deleted by their id. -/
-@[req "REQ-29244-5.41.2-018" "REQ-29244-5.41.2-019"]
+@[req "REQ-29244-5.41.2-018"]
 def modifyControl (r : Rule) (id : Nat) (c : Option Control) : Rule :=
   { r with controls := upsert (·.id) r.controls id c }
+
+/-- The control that the SMF sends to modify one: every IE applicable to it, the changed ones
+with their new value. -/
+def completeControl (current change : Control) : Control :=
+  { current with
+    reference := change.reference.or current.reference
+    action := change.action.or current.action
+    headerInfo := change.headerInfo.or current.headerInfo
+    headerValue := change.headerValue.or current.headerValue
+    condition := change.condition.or current.condition
+    report := change.report }
+
+/-- Modifying a control by its id: the SMF sends it complete, and the UPF replaces the earlier
+one. -/
+@[req "REQ-29244-5.41.2-019"]
+def updateControl (r : Rule) (id : Nat) (change : Control) : Rule :=
+  match r.controls.find? (·.id == id) with
+  | some current => modifyControl r id (some (completeControl current change))
+  | none => r
 
 /-- The same for reporting infos. -/
 @[req "REQ-29244-5.41.2-020"]
@@ -314,23 +389,62 @@ def mayHandle (ushph : Bool) : Bool := ushph
 
 /-- Reporting infos come from the PCC rule or local configuration, each with its
 id, URI, correlation id and optional wait time. -/
-@[req "REQ-29244-5.41.3-004"]
 def reportingIds (l : List Reporting) : Bool := decide (l.map (·.endpoint)).Nodup
 
+/-- The SMF provisions reporting information under its Reporting Endpoint ID, replacing what it
+had under that id. -/
+def provisionReporting (r : Rule) (x : Reporting) : Rule :=
+  modifyReporting r x.endpoint (some x)
+
+/-- A Reporting Endpoint ID identifies one reporting information of the rule. -/
+@[req "REQ-29244-5.41.3-004"]
+theorem provisionReporting_unique (r : Rule) (x : Reporting)
+    (h : (r.reporting.map (·.endpoint)).Nodup) :
+    ((provisionReporting r x).reporting.map (·.endpoint)).Nodup := by
+  simp only [provisionReporting, modifyReporting, upsert, List.map_append, List.map_cons,
+    List.map_nil]
+  rw [List.nodup_append]
+  refine ⟨(List.filter_sublist.map _).nodup h, by simp, ?_⟩
+  intro a ha b hb e
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.1 ha
+  have := (List.mem_filter.1 hy).2
+  simp at hb this
+  exact this (e.trans hb)
+
 /-- A delay tolerant report needs the reporting time information. -/
-@[req "REQ-29244-5.41.3-010"]
 def reportingValid (urgencyDelayTolerant : Bool) (r : Reporting) : Bool :=
   !r.uri.isEmpty && (!urgencyDelayTolerant || r.delayTolerant.isSome)
+
+/-- The Report urgency: a delay tolerant report has a last valid reporting time. -/
+inductive Urgency where
+  | immediate
+  | delayTolerant (lastTime : Nat)
+  deriving DecidableEq, Repr
+
+/-- The reporting information that the SMF provisions: with a delay tolerant urgency it has the
+reporting time. -/
+@[req "REQ-29244-5.41.3-010"]
+def reportingInfo (endpoint : Nat) (uri : String) (correlationId : Nat) (minimumWait : Option Nat)
+    (firstOnly : Bool) (urgency : Urgency) : Reporting :=
+  { endpoint := endpoint, uri := uri, correlationId := correlationId, minimumWait := minimumWait
+    firstOnly := firstOnly
+    delayTolerant := match urgency with
+      | .immediate => none
+      | .delayTolerant t => some t }
 
 /-- With first occurrence only, one report per flow and action. -/
 @[req "REQ-29244-5.41.3-008"]
 def shouldReport (r : Reporting) (seen : List (Nat × Nat)) (flow action : Nat) : Bool :=
   !(r.firstOnly && seen.contains (flow, action))
 
-/-- Reports go to the URI, and unreported actions may be sent at release. -/
+/-- When the N4 session is released its rules are gone; by local configuration the UPF first
+reports the header handling actions not yet reported. -/
 @[req "REQ-29244-5.41.3-013"]
-def releaseReports (r : List Reporting) (unreported : List Nat) : List (String × List Nat) :=
-  r.map fun x => (x.uri, unreported)
+def releaseHeaderHandling (rules : List Rule) (unreported : List Nat) (localConfiguration : Bool) :
+    List Rule × List (String × List Nat) :=
+  ([], if localConfiguration then
+    (rules.flatMap (·.reporting)).map fun x => (x.uri, unreported)
+  else [])
 
 /-! ## Partial acceptance of PFDs (5.42) -/
 
@@ -365,16 +479,38 @@ structure EnergyUrr where
   threeGpp : Bool
   deriving DecidableEq, Repr
 
-/-- A URR (and PDRs) is provisioned when the EIF asks; only 3GPP access traffic
+/-- A URR (and PDRs) is provisioned when the EIF asks; only traffic over 3GPP access in 5GS
 counts. -/
 @[req "REQ-29244-5.43-003"]
-def counted (u : EnergyUrr) (bytes : Nat) (access3gpp : Bool) : Nat :=
-  if u.active && access3gpp then bytes else 0
+def counted (u : EnergyUrr) (bytes : Nat) (inFiveGs access3gpp : Bool) : Nat :=
+  if u.active && inFiveGs && access3gpp then bytes else 0
 
-/-- A path change asks for an immediate report; leaving 5GS over 3GPP may suspend
-the URR; reports follow the usage report rules. -/
-@[req "REQ-29244-5.43-002" "REQ-29244-5.43-004"]
-def onPathChange (inFiveGsThreeGpp : Bool) (u : EnergyUrr) : EnergyUrr × Bool :=
-  if inFiveGsThreeGpp then (u, true) else ({ u with active := false }, false)
+/-- What the SMF asks of the URR for energy consumption information. -/
+inductive UrrInstruction where
+  | queryImmediate (urr : Nat)
+  | suspend (urr : Nat)
+  | remove (urr : Nat)
+  deriving DecidableEq, Repr
+
+/-- On a user plane path change the SMF asks for an immediate usage report with the on-going
+measurements. -/
+@[req "REQ-29244-5.43-002"]
+def onPathChange (pathChanged : Bool) (urr : Nat) : Option UrrInstruction :=
+  if pathChanged then some (.queryImmediate urr) else none
+
+/-- What the SMF may do with the URR when the session leaves 5GS over 3GPP access. -/
+inductive LeaveChoice where
+  | suspend
+  | remove
+  deriving DecidableEq, Repr
+
+/-- When the PDU session is no longer served in 5GS over 3GPP access, the SMF may suspend the URR
+or remove it. -/
+@[req "REQ-29244-5.43-004"]
+def onLeaving (served : Bool) (choice : Option LeaveChoice) (urr : Nat) : Option UrrInstruction :=
+  if served then none
+  else choice.map fun
+    | .suspend => .suspend urr
+    | .remove => .remove urr
 
 end FiveGLean.TS29244.Misc

@@ -216,7 +216,6 @@ structure Urr where
   deriving DecidableEq, Repr
 
 /-- The valid charging URR: volume based, no quotas. -/
-@[req "REQ-29244-5.34.3.4-003" "REQ-29244-5.34.3.4-004"]
 def chargingUrrValid (u : Urr) : Bool := u.volume && !u.time && !u.event && u.quota.isNone
 
 /-- The same rules for the multicast data of individual delivery on N4. -/
@@ -255,6 +254,19 @@ def individualChargingRequest (smfSupports decides : Bool) (pduSession mbsSessio
     Option IndividualChargingRequest :=
   if smfSupports && decides then some ⟨pduSession, mbsSession, individualChargingUrr⟩
   else none
+
+/-- The URR that the SMF asks for over N4 for MBS charging measures volume only, with no
+quota. -/
+@[req "REQ-29244-5.34.3.4-003" "REQ-29244-5.34.3.4-004"]
+theorem individualChargingRequest_volume_only (smfSupports decides : Bool)
+    (pduSession mbsSession : Nat) (r : IndividualChargingRequest)
+    (h : individualChargingRequest smfSupports decides pduSession mbsSession = some r) :
+    r.urr.volume = true ∧ r.urr.time = false ∧ r.urr.event = false ∧ r.urr.quota = none := by
+  unfold individualChargingRequest at h
+  split at h
+  · cases h
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  · cases h
 
 /-- Measuring and querying the volume. -/
 def measure (volumes : List (Nat × Nat)) (query : Option (List Nat)) : List (Nat × Nat) :=
@@ -395,17 +407,23 @@ def forwardMbs (contexts : List (Source × Reception)) (source : Source)
 
 /-! ## Combined UPF/MB-UPF (5.34.3.3) -/
 
-/-- A combined UPF/MB-UPF serving as the MB-UPF associates the session like a
-separate UPF, choosing to allocate a tunnel or to indicate the join. -/
+/-- A combined UPF/MB-UPF serving as the MB-UPF answers the association as a separate UPF would:
+with the N19mb DL Tunnel ID that it allocated, or with the indication that it joined the multicast
+group. Which of the two is an implementation choice. -/
 @[req "REQ-29244-5.34.3.3-004"]
-def combined (servesAsMbUpf : Bool) (allocateTunnel : Bool) : Response :=
+def combined (servesAsMbUpf : Bool) (allocated : Option Nat) : Response :=
   if servesAsMbUpf then
-    (if allocateTunnel then { tunnel := some 0, nn19dt := true } else { jmti := true })
+    match allocated with
+    | some teid => { tunnel := some teid, nn19dt := true }
+    | none => { jmti := true }
   else {}
 
-/-- A new tunnel reported by the combined node is then forwarded to by the
-MB-UPF. -/
+/-- A new N19mb DL tunnel returned by the combined node: the SMF has the MB-SMF instruct the
+MB-UPF to forward and replicate the MBS session data towards it. -/
 @[req "REQ-29244-5.34.3.3-005"]
-def combinedMustForward (r : Response) : Bool := r.nn19dt && r.tunnel.isSome
+def instructMbUpf (r : Response) (tunnelAddress : Nat) : Option Provisioning :=
+  if r.nn19dt then
+    r.tunnel.map fun teid => provisionMbs none none true [(tunnelAddress, teid)]
+  else none
 
 end FiveGLean.TS29244.Mbs

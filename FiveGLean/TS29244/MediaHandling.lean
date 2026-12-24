@@ -27,7 +27,6 @@ structure Features where
   deriving DecidableEq, Repr
 
 /-- All features are optional and used only when the UPF indicated them. -/
-@[req "REQ-29244-5.38.0-001"]
 def enable (advertised requested : Bool) : Bool := advertised && requested
 
 /-! ## ECN marking for L4S (5.38.1) -/
@@ -97,27 +96,33 @@ structure PduSetInfo where
   setSequence : Nat
   sequenceInSet : Nat
   endPdu : Bool
-  importance : Nat
+  importance : Option Nat
+  setSize : Nat
+  endOfDataBurst : Bool := false
   deriving DecidableEq, Repr
 
-/-- The end indicator and the importance: the set importance of the rule for
-N6-unmarked PDUs. -/
-@[req "REQ-29244-5.38.3-013" "REQ-29244-5.38.3-014"]
-def pduSetInfo (qfi pssn psn size : Nat) (importance : Option Nat) (unmarked : Nat) :
+/-- The PDU set information of a downlink PDU: the end indicator, the size in bytes of all the
+PDUs of the set, and the importance of the set; for a PDU that belongs to no PDU set, the
+importance for N6-unmarked PDUs when the SMF gave it. -/
+@[req "REQ-29244-5.38.3-013" "REQ-29244-5.38.3-014" "REQ-29244-5.38.3-017"]
+def pduSetInfo (qfi pssn psn : Nat) (pduSizes : List Nat) (setImportance unmarked : Option Nat) :
     PduSetInfo :=
-  ⟨qfi, pssn, psn, decide (psn + 1 = size), importance.getD unmarked⟩
+  { qfi := qfi, setSequence := pssn, sequenceInSet := psn
+    endPdu := decide (psn + 1 = pduSizes.length)
+    importance := match setImportance with
+      | some i => some i
+      | none => unmarked
+    setSize := pduSizes.sum }
 
-/-- The PDU Set Size in bytes: the total size of all the PDUs of the PDU Set. -/
-@[req "REQ-29244-5.38.3-017"]
-def pduSetSizeBytes (pduSizes : List Nat) : Nat := pduSizes.sum
+theorem pduSetInfo_end (q s n : Nat) (l : List Nat) (i u : Option Nat) (h : l.length = n + 1) :
+    (pduSetInfo q s n l i u).endPdu = true := by simp [pduSetInfo, h]
 
-theorem pduSetInfo_end (q s n u : Nat) (i : Option Nat) :
-    (pduSetInfo q s n (n + 1) i u).endPdu = true := by simp [pduSetInfo]
-
-/-- PDU set marking per QoS flow in downlink, with PDUSM and RAN support. -/
+/-- PDU set marking per QoS flow, in the downlink direction only, with PDUSM and RAN
+support. -/
 @[req "REQ-29244-5.38.3-002"]
-def startMarking (f : Features) (ranSupports : Bool) (marked : List Nat) (qfi : Nat) : List Nat :=
-  if f.pdusm && ranSupports then qfi :: marked else marked
+def startMarking (f : Features) (ranSupports : Bool) (marked : List Nat) (qfi : Nat)
+    (d : Direction) : List Nat :=
+  if f.pdusm && ranSupports && d == .downlink then qfi :: marked else marked
 
 /-- Handover between NG-RAN nodes: stop where unsupported, start where newly
 supported. -/
@@ -126,11 +131,12 @@ def onHandover (sourceSupports targetSupports : Bool) (marked flows : List Nat) 
 
 theorem onHandover_unsupported (s : Bool) (m f : List Nat) : onHandover s false m f = [] := rfl
 
-/-- Identification by protocol description or implementation specific means; with
-PSITLM the importance may mark the transport level packet. -/
+/-- For a QoS flow with PDU Set based Handling, a UPF with PSITLM may be asked to mark the
+transport level packet by the PDU Set Importance. -/
 @[req "REQ-29244-5.38.3-016"]
-def transportMark (f : Features) (importance : Nat) : Option Nat :=
-  if f.psitlm then some importance else none
+def transportMark (f : Features) (marked : List Nat) (requested : Bool) (qfi importance : Nat) :
+    Option Nat :=
+  if f.psitlm && marked.contains qfi && requested then some importance else none
 
 /-! ## N6 jitter, periodicity and end of data burst (5.38.4) -/
 
@@ -143,7 +149,7 @@ structure JitterRequest where
   deriving DecidableEq, Repr
 
 /-- With N6JEDB; the known periodicity is given and missing ones are measured. -/
-@[req "REQ-29244-5.38.4.1-002" "REQ-29244-5.38.4.2-003"]
+@[req "REQ-29244-5.38.4.2-003"]
 def jitterRequest (f : Features) (known : Option Nat) (edb : Bool) : Option JitterRequest :=
   if f.n6jedb then some ⟨known, true, known.isNone, edb⟩ else none
 
@@ -160,6 +166,20 @@ it from the PCF. -/
 def jitterMeasurementIndication (dlFromPcf ulFromPcf : Option Nat) : JitterIndication :=
   ⟨true, dlFromPcf.isNone, ulFromPcf.isNone⟩
 
+/-- The N6 jitter request of a PFCP Session Establishment or Modification Request. -/
+structure N6Request where
+  indication : JitterIndication
+  endOfDataBurst : Bool
+  deriving DecidableEq, Repr
+
+/-- With N6JEDB the SMF may request the N6 jitter measurement, the DL and UL periodicities
+that it does not know, and the End of Data Burst indication. -/
+@[req "REQ-29244-5.38.4.1-002"]
+def n6Request (f : Features) (wanted : Bool) (dlFromPcf ulFromPcf : Option Nat) (edb : Bool) :
+    Option N6Request :=
+  if f.n6jedb && wanted then some ⟨jitterMeasurementIndication dlFromPcf ulFromPcf, edb⟩
+  else none
+
 /-- The UPF measures periodicity only when not given. -/
 def periodicity (r : JitterRequest) (measured : Nat) : Nat := r.dlPeriodicity.getD measured
 
@@ -172,8 +192,13 @@ structure QerIndications where
   deriving DecidableEq, Repr
 
 /-- The End of Data Burst is marked on the last PDU of a burst with EDBMI. -/
-@[req "REQ-29244-5.38.4.4-001"]
 def marksEndOfBurst (q : QerIndications) (lastOfBurst : Bool) : Bool := q.edbmi && lastOfBurst
+
+/-- When the SMF asked for it, the UPF marks the End of Data Burst in the PDU Set Information of
+the packet that conveys the last PDU of a burst. -/
+@[req "REQ-29244-5.38.4.4-001"]
+def markEndOfBurst (q : QerIndications) (lastOfBurst : Bool) (i : PduSetInfo) : PduSetInfo :=
+  { i with endOfDataBurst := marksEndOfBurst q lastOfBurst }
 
 /-- The Protocol Description may tell the UPF how to find the last PDU, the burst
 size, the next burst time or an expedited indication. -/
@@ -194,6 +219,10 @@ def burstSizeMark (q : QerIndications) (firstPackets : Bool) (size : Nat) : Opti
 /-- The time to the next burst marked in DL packets. -/
 def nextBurstMark (q : QerIndications) (time : Option Nat) : Option Nat :=
   if q.tnbmi then time else none
+
+/-- The SMF asks for the burst size and next burst time markings only with DYNTR. -/
+def burstIndications (f : Features) (wantSize wantNext : Bool) : QerIndications :=
+  { dbsmi := f.dyntr && wantSize, tnbmi := f.dyntr && wantNext }
 
 /-- Two PDRs for expedited transfer: one for marked and one for unmarked packets,
 the marked one with RQI. -/
@@ -239,43 +268,98 @@ structure MoqControl where
   deriving DecidableEq, Repr
 
 /-- The MoQ relay is enabled with MQREI; MQRAI asks for the relay address. -/
-@[req "REQ-29244-5.38.7.2-003" "REQ-29244-5.38.7.2-005"]
+@[req "REQ-29244-5.38.7.2-005"]
 def moqControl (f : Features) (wantAddress : Bool) : Option MoqControl :=
   if f.moq then some ⟨true, wantAddress⟩ else none
 
-/-- The session establishment or modification response carries the relay address when the CP
-function asked for it. -/
-@[req "REQ-29244-5.38.7.2-009"]
-def relayAddressInResponse (c : MoqControl) (relay : Nat) : Option Nat :=
-  if c.mqrai then some relay else none
+/-- The SMF may enable the relay, and asks for its address with MQRAI. -/
+@[req "REQ-29244-5.38.7.2-003"]
+def enableMoq (f : Features) (enable wantAddress : Bool) : Option MoqControl :=
+  if enable then moqControl f wantAddress else none
 
-/-- The relay marks PDU sets from MoQ metadata and takes the uplink addressed to
-the relay. -/
-@[req "REQ-29244-5.38.7.2-008"]
-def relayHandles (c : MoqControl) (relay dst : Nat) : Bool := c.mqrei && relay == dst
-
-/-- The rules for connect-UDP or UDP options: UL PDRs with a FAR asking for the
-connection, DL PDRs with QoS marking. -/
-structure ProxyRules where
-  method : Method
-  ulRequestsConnection : Bool
-  dlMarking : Bool
-  udpOptionDescription : Bool
+/-- What a PFCP Session Establishment or Modification Response carries for the relay. -/
+structure MoqResponse where
+  relayAddress : Option Nat
   deriving DecidableEq, Repr
 
-/-- Connect-UDP needs CONUDP. -/
-@[req "REQ-29244-5.38.7.3-002" "REQ-29244-5.38.7.3-003" "REQ-29244-5.38.7.3-004"]
-def connectUdpRules (f : Features) : Option ProxyRules :=
-  if f.conudp then some ⟨.connectUdp, true, true, false⟩ else none
+/-- The response includes the MoQ Relay IP Address when the CP function asked for it. -/
+@[req "REQ-29244-5.38.7.2-009"]
+def moqResponse (c : MoqControl) (relay : Nat) : MoqResponse :=
+  ⟨if c.mqrai then some relay else none⟩
 
-/-- UDP options need UDPOPT and say so in the DL Protocol Description. -/
+/-- The relay takes the uplink traffic addressed to the MoQ Relay IP Address. -/
+@[req "REQ-29244-5.38.7.2-008"]
+def relayHandles (c : MoqControl) (uplink : Bool) (relay dst : Nat) : Bool :=
+  c.mqrei && uplink && relay == dst
+
+/-- The QoS related marking of the QER of a downlink PDR. -/
+inductive QosMarking where
+  | pduSet
+  | indications (q : QerIndications)
+  deriving DecidableEq, Repr
+
+/-- An uplink PDR detecting a UDP traffic flow, with the On-path N6 Connection Information of its
+FAR. -/
+structure ProxyUlPdr where
+  flow : Nat
+  farConnection : Method
+  deriving DecidableEq, Repr
+
+/-- A downlink PDR detecting a UDP traffic flow, with the marking of its QER, and whether its
+Protocol Description says that media related information is carried in a UDP option. -/
+structure ProxyDlPdr where
+  flow : Nat
+  qerMarking : QosMarking
+  mediaInUdpOption : Bool
+  deriving DecidableEq, Repr
+
+/-- The rules for connect-UDP or UDP options. -/
+structure ProxyRules where
+  ulPdrs : List ProxyUlPdr
+  dlPdrs : List ProxyDlPdr
+  deriving DecidableEq, Repr
+
+/-- With CONUDP the SMF may instruct the connection to the AS proxy: uplink PDRs whose FAR asks
+for it with connect-UDP, and downlink PDRs with QoS marking. -/
+@[req "REQ-29244-5.38.7.3-002" "REQ-29244-5.38.7.3-003" "REQ-29244-5.38.7.3-004"]
+def connectUdpRules (f : Features) (wanted : Bool) (flows : List Nat) (marking : QosMarking) :
+    Option ProxyRules :=
+  if f.conudp && wanted then
+    some ⟨flows.map (⟨·, .connectUdp⟩), flows.map (⟨·, marking, false⟩)⟩
+  else none
+
+/-- With UDPOPT the SMF may instruct the connection with connect-UDP and the reception of media
+related information in a UDP option, which the downlink Protocol Description says. -/
 @[req "REQ-29244-5.38.7.4-002" "REQ-29244-5.38.7.4-003" "REQ-29244-5.38.7.4-004"]
-def udpOptionRules (f : Features) : Option ProxyRules :=
-  if f.udpopt then some ⟨.udpOptions, true, true, true⟩ else none
+def udpOptionRules (f : Features) (wanted : Bool) (flows : List Nat) (marking : QosMarking) :
+    Option ProxyRules :=
+  if f.udpopt && wanted then
+    some ⟨flows.map (⟨·, .connectUdp⟩), flows.map (⟨·, marking, true⟩)⟩
+  else none
 
 /-- The UPF is an HTTP/3 client of the proxy and keeps the mapping of N6 traffic
 to PDU sessions. -/
 def proxyMapping (table : List (Nat × Nat)) (flow : Nat) : Option Nat :=
   (table.find? (·.1 == flow)).map (·.2)
+
+/-! ## Features not indicated by the UPF (5.38.0) -/
+
+/-- Without the corresponding feature of the UPF, no procedure of the clause is triggered. -/
+@[req "REQ-29244-5.38.0-001"]
+theorem nothing_without_feature (f : Features) :
+    (f.eml4s = false → ∀ s q d, enableEcn f s q d = s) ∧
+    (f.pdusm = false → ∀ r m q d, startMarking f r m q d = m) ∧
+    (f.psitlm = false → ∀ m r q i, transportMark f m r q i = none) ∧
+    (f.n6jedb = false → ∀ w d u e, n6Request f w d u e = none) ∧
+    (f.dyntr = false → ∀ s n, burstIndications f s n = {}) ∧
+    (f.muxmf = false → ∀ l i, mediaFlow f l i = none) ∧
+    (f.moq = false → ∀ e a, enableMoq f e a = none) ∧
+    (f.conudp = false → ∀ w l m, connectUdpRules f w l m = none) ∧
+    (f.udpopt = false → ∀ w l m, udpOptionRules f w l m = none) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals intro h
+  all_goals intros
+  all_goals simp [enableEcn, startMarking, transportMark, n6Request, burstIndications, mediaFlow,
+    enableMoq, moqControl, connectUdpRules, udpOptionRules, h]
 
 end FiveGLean.TS29244.MediaHandling
