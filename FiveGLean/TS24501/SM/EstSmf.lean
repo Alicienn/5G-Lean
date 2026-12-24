@@ -191,8 +191,6 @@ def epcoTx (v : ReqView) (pol : Policy) (ueEdc : Bool) : List EpcoRx :=
   (if pol.urspInEps && v.epco.contains .urspProvisioningInEps then [.urspProvisioningInEps] else [])
 
 /-- The flow descriptions are required by the conditions of clause 6.4.1.3. -/
-@[req "REQ-24501-6.4.1.3-007" "REQ-24501-6.4.1.3-008" "REQ-24501-6.4.1.3-009"
-  "REQ-24501-6.4.1.3-010"]
 def flowsRequired (pol : Policy) : Bool :=
   pol.hasGbrFlow || pol.qfiDiffers5qi || pol.mappableToEps || pol.relaying
 
@@ -260,6 +258,27 @@ def smfAccept (v : ReqView) (pol : Policy) (ueEdc wagf : Bool) : Option AcceptMs
           then pol.rqTimer else none
         n3qai := pol.n3qai && pol.flows.isSome }
   else none
+
+/-- An ACCEPT carries the authorized QoS flow descriptions of the PDU session when there is a GBR
+QoS flow, a QFI that differs from its 5QI, a QoS flow that can be mapped to an EPS bearer, or a
+PDU session used for relaying. -/
+@[req "REQ-24501-6.4.1.3-007" "REQ-24501-6.4.1.3-008" "REQ-24501-6.4.1.3-009"
+  "REQ-24501-6.4.1.3-010"]
+theorem smfAccept_flows {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a)
+    (hc : pol.hasGbrFlow = true ∨ pol.qfiDiffers5qi = true ∨ pol.mappableToEps = true ∨
+      pol.relaying = true) : a.flows = pol.flows ∧ a.flows.isSome = true := by
+  unfold smfAccept at h
+  simp only at h
+  split at h
+  · rename_i hg
+    simp only [Option.some.injEq] at h
+    subst h
+    have hf : flowsRequired pol = true := by
+      rcases hc with hc | hc | hc | hc <;> simp [flowsRequired, hc]
+    simp only [hf, Bool.not_true, Bool.false_or, Bool.and_eq_true] at hg
+    exact ⟨rfl, hg.1.2⟩
+  · simp at h
 
 /-! ## Theorems -/
 

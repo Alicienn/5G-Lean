@@ -247,8 +247,7 @@ structure DnnCtx where
   appDnn : Option Dnn := none
   defaultUrspDnn : Option Dnn := none
 
-@[req "REQ-24501-6.4.1.2-110" "REQ-24501-6.4.1.2-111" "REQ-24501-6.4.1.2-112" "REQ-24501-6.4.1.2-113"
-  "REQ-24501-6.4.1.2-114" "REQ-24501-6.4.1.2-115"]
+/-- The DNN to provide with a request for a new PDU session. -/
 def chooseDnn (c : DnnCtx) : Option Dnn :=
   match c.matchingNonDefault with
   | some d => d
@@ -263,7 +262,6 @@ theorem chooseDnn_none (c : DnnCtx) (h : c.matchingNonDefault = none) (h1 : c.co
 
 /-- The S-NSSAI and DNN of the UL NAS TRANSPORT message: none for an emergency PDU session or when
 registered for onboarding services; the stored ones for an existing PDU session. -/
-@[req "REQ-24501-6.4.1.2-106"]
 def info (e : Env) (i : Intent) (p : Params) : Option PduSessionInfo :=
   let idOpt : Option Nat := if i.kind.isExisting then p.storedId else allocId e
   idOpt.map fun n =>
@@ -291,7 +289,6 @@ def isIpOrEth : PduSessionType → Bool
 def maCaps (i : Intent) : Bool := i.kind.isMa
 
 /-- The 5GSM capability IE of the request. -/
-@[req "REQ-24501-6.4.1.2-085"]
 def capability (i : Intent) (p : Params) (ty : PduSessionType) : Capability5GSM :=
   let ma := maCaps i
   { tpmic := p.tpmic
@@ -313,9 +310,6 @@ def maxPf (p : Params) (ty : PduSessionType) : Option MaxPacketFilters :=
 
 /-- The Extended protocol configuration options of the request: each supported feature adds its
 indicator (clause 6.4.1.2). -/
-@[req "REQ-24501-6.4.1.2-086" "REQ-24501-6.4.1.2-087" "REQ-24501-6.4.1.2-088" "REQ-24501-6.4.1.2-090"
-  "REQ-24501-6.4.1.2-091" "REQ-24501-6.4.1.2-092" "REQ-24501-6.4.1.2-093" "REQ-24501-6.4.1.2-097"
-  "REQ-24501-6.4.1.2-100" "REQ-24501-6.4.1.2-101" "REQ-24501-6.4.1.2-102"]
 def epco (i : Intent) (p : Params) (ty : PduSessionType) : List EpcoItem :=
   (if p.psDataOffSupported && i.kind != .maOtherAccess && !(i.kind == .handover && i.access == .threeGpp)
     then [.psDataOffStatus p.psDataOffActivated] else []) ++
@@ -392,7 +386,6 @@ theorem mbsContainer_not_outside (i : Intent) (p : Params) (c : RequestedMbsCont
       exact ⟨x, by simpa using hx, rfl⟩
 
 /-- The SMF uses the default DNN when the request has none (clause 6.4.1.2). -/
-@[req "REQ-24501-6.4.1.2-117"]
 def effectiveDnn (requested default_ : Option Dnn) : Option Dnn := requested <|> default_
 
 theorem effectiveDnn_none (d : Option Dnn) : effectiveDnn none d = d := by simp [effectiveDnn]

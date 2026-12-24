@@ -287,7 +287,9 @@ theorem buildRequest_info {e : Env} {i : Intent} {p : Params} {r : Request}
       r.info.snssai = (if i.emergency || p.onboarding then none
         else if i.kind.isExisting then p.storedSnssai else p.chosenSnssai) ∧
       r.info.requestType = some (requestType i) ∧
-      r.info.maInfo = (if i.kind == .maUpgrade then some .networkUpgradeAllowed else none) := by
+      r.info.maInfo = (if i.kind == .maUpgrade then some .networkUpgradeAllowed else none) ∧
+      r.info.dnn = (if i.emergency || p.onboarding then none
+        else if i.kind.isExisting then p.storedDnn else p.chosenDnn) := by
   have hi := (buildRequest_params h).1
   unfold info at hi
   cases hn : (if i.kind.isExisting then p.storedId else allocId e) with
@@ -296,7 +298,7 @@ theorem buildRequest_info {e : Env} {i : Intent} {p : Params} {r : Request}
     simp only [hn, Option.map_some, Option.some.injEq] at hi
     refine ⟨n, rfl, ?_⟩
     rw [← hi]
-    exact ⟨rfl, rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- For an existing PDU session or PDN connection (handover, transfer, user-plane resources over
 the other access of an MA PDU session) the PDU session ID of the message and of the UL NAS
@@ -325,7 +327,7 @@ upgrade is allowed" and the request type "initial request". -/
 theorem buildRequest_maUpgrade {e : Env} {i : Intent} {p : Params} {r : Request}
     (h : buildRequest e i p = some r) (hk : i.kind = .maUpgrade) :
     r.info.maInfo = some .networkUpgradeAllowed ∧ r.info.requestType = some .initialRequest := by
-  obtain ⟨_, _, _, _, ht, hm⟩ := buildRequest_info h
+  obtain ⟨_, _, _, _, ht, hm, _⟩ := buildRequest_info h
   obtain ⟨kind, em, _⟩ := i
   subst hk
   cases em <;> simp_all [requestType]
@@ -435,5 +437,133 @@ theorem buildRequest_maSnssai {e : Env} {i : Intent} {p : Params} {r : Request}
       simp at h
   rw [hn, hb, hc] at hm
   simpa using hm
+
+/-! ## The PDU session ID, the DNN and the remaining indicators -/
+
+/-- Every built request transports the PDU session ID of the PDU session: the stored one for a
+handover, a transfer or the other access of an MA PDU session, otherwise the allocated one. -/
+@[req "REQ-24501-6.4.1.2-106"]
+theorem buildRequest_psi {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) :
+    ∃ n, (if i.kind.isExisting then p.storedId else allocId e) = some n ∧
+      r.info.psi = some ⟨n.toUInt8⟩ := by
+  obtain ⟨n, hn, hp, _⟩ := buildRequest_info h
+  exact ⟨n, hn, hp⟩
+
+/-- The DNN transported with a request for a new non-emergency PDU session of a UE that is not
+registered for onboarding services, when the DNN to provide is chosen by `chooseDnn`. -/
+theorem buildRequest_dnn {e : Env} {i : Intent} {p : Params} {r : Request} {c : DnnCtx}
+    (h : buildRequest e i p = some r) (hp : p.chosenDnn = chooseDnn c)
+    (hk : i.kind.isExisting = false) (he : i.emergency = false) (ho : p.onboarding = false) :
+    r.info.dnn = chooseDnn c := by
+  obtain ⟨_, _, _, _, _, _, hd⟩ := buildRequest_info h
+  simp [hd, hk, he, ho, hp]
+
+/-- No DNN is provided when the matching non-default URSP rule has none, or when, without such a
+rule, neither the local configuration nor the application nor the default URSP rule gives one
+(with or without PAP/CHAP). -/
+@[req "REQ-24501-6.4.1.2-110" "REQ-24501-6.4.1.2-114" "REQ-24501-6.4.1.2-115"]
+theorem buildRequest_noDnn {e : Env} {i : Intent} {p : Params} {r : Request} {c : DnnCtx}
+    (h : buildRequest e i p = some r) (hp : p.chosenDnn = chooseDnn c)
+    (hk : i.kind.isExisting = false) (he : i.emergency = false) (ho : p.onboarding = false)
+    (hc : c.matchingNonDefault = some none ∨ (c.matchingNonDefault = none ∧
+      c.configuredDnn = none ∧ c.appDnn = none ∧ c.defaultUrspDnn = none)) :
+    r.info.dnn = none := by
+  rw [buildRequest_dnn h hp hk he ho]
+  rcases hc with hc | ⟨hm, h1, h2, h3⟩
+  · exact chooseDnn_matching c none hc
+  · exact chooseDnn_none c hm h1 h2 h3
+
+/-- Without a matching non-default URSP rule, the DNN configured for the S-NSSAI is provided
+(PAP/CHAP case), and otherwise the DNN of the application (with or without PAP/CHAP). -/
+@[req "REQ-24501-6.4.1.2-111" "REQ-24501-6.4.1.2-112" "REQ-24501-6.4.1.2-113"]
+theorem buildRequest_suchDnn {e : Env} {i : Intent} {p : Params} {r : Request} {c : DnnCtx}
+    {d : Dnn} (h : buildRequest e i p = some r) (hp : p.chosenDnn = chooseDnn c)
+    (hk : i.kind.isExisting = false) (he : i.emergency = false) (ho : p.onboarding = false)
+    (hm : c.matchingNonDefault = none) :
+    (c.needsPapChap = true → c.configuredDnn = some d → r.info.dnn = some d) ∧
+      (c.configuredDnn = none → c.appDnn = some d → r.info.dnn = some d) := by
+  rw [buildRequest_dnn h hp hk he ho]
+  constructor
+  · intro _ h1; simp [chooseDnn, hm, h1]
+  · intro h1 h2; simp [chooseDnn, hm, h1, h2]
+
+/-- The RTPMMII bit of the request is set when the UE supports (S)RTP multiplexed media
+identification information. -/
+@[req "REQ-24501-6.4.1.2-085"]
+theorem buildRequest_rtpmmii {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hs : p.rtpmmii = true) :
+    ∃ c c4 o, r.capability = some c ∧ c.ext = some (c4, o) ∧ c4.rtpmmii = true := by
+  rw [(buildRequest_ies h).2.2.1]
+  exact ⟨_, _, _, rfl, rfl, hs⟩
+
+/-- In S1 mode, the support of two-octet QoS rules or QoS flow descriptions is indicated in the
+EPCO, and so is the support of URSP provisioning in EPS. -/
+@[req "REQ-24501-6.4.1.2-086" "REQ-24501-6.4.1.2-087"]
+theorem buildRequest_epsIndicators {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) :
+    (p.supportsS1 = true → p.qos2Octets = true → .qosRules2Octets ∈ r.epco) ∧
+      (p.supportsS1 = true → p.flowDesc2Octets = true → .qosFlowDescriptions2Octets ∈ r.epco) ∧
+      (p.urspInEps = true → .urspProvisioningInEps ∈ r.epco) := by
+  rw [(buildRequest_params h).2]
+  refine ⟨?_, ?_, ?_⟩
+  · intro h1 h2; simp [epco, h1, h2]
+  · intro h1 h2; simp [epco, h1, h2]
+  · intro h1; simp [epco, h1]
+
+/-- A UE in single-registration mode that supports a local IP address in TFTs in S1 mode says so in
+the EPCO, unless the PDU session type requested is "Unstructured". -/
+@[req "REQ-24501-6.4.1.2-088"]
+theorem buildRequest_localAddressTft {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hs : p.singleReg = true) (hl : p.localAddrTft = true)
+    (ht : r.sessionType.getD p.chosenType ≠ .unstructured) : .localAddressInTft ∈ r.epco := by
+  rw [(buildRequest_ies h).1] at ht
+  rw [(buildRequest_params h).2]
+  simp [epco, hs, hl, ht]
+
+/-- The EPCO carries the indicator of each of these supported features: ECS configuration
+provisioning, EAS rediscovery, EDC, and the MAC address range packet filter components. -/
+@[req "REQ-24501-6.4.1.2-090" "REQ-24501-6.4.1.2-097" "REQ-24501-6.4.1.2-101"
+  "REQ-24501-6.4.1.2-102"]
+theorem buildRequest_featureIndicators {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) :
+    (p.ecsConfig = true → .ecsConfigSupport ∈ r.epco) ∧
+      (p.easRediscovery = true → .easRediscovery ∈ r.epco) ∧
+      (p.edc = true → .edcSupport ∈ r.epco) ∧
+      (p.macRange = true → .macAddressRangeSupport ∈ r.epco) := by
+  rw [(buildRequest_params h).2]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> intro hs <;> simp [epco, hs]
+
+/-- A UE that can receive DNS server addresses requests the IPv4 one for an "IPv4" or "IPv4v6" PDU
+session and the IPv6 one for an "IPv6" or "IPv4v6" PDU session, in the EPCO. -/
+@[req "REQ-24501-6.4.1.2-091" "REQ-24501-6.4.1.2-092" "REQ-24501-6.4.1.2-093"]
+theorem buildRequest_dnsServers {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hs : p.dnsAddresses = true) :
+    ((r.sessionType.getD p.chosenType = .ipv4 ∨ r.sessionType.getD p.chosenType = .ipv4v6) →
+        .dnsIpv4Request ∈ r.epco) ∧
+      ((r.sessionType.getD p.chosenType = .ipv6 ∨ r.sessionType.getD p.chosenType = .ipv4v6) →
+        .dnsIpv6Request ∈ r.epco) := by
+  rw [(buildRequest_ies h).1, (buildRequest_params h).2]
+  constructor <;> rintro (ht | ht) <;> simp [epco, hs, ht]
+
+/-- A UE that needs PVS information and is not registered for onboarding services requests it in
+the EPCO. -/
+@[req "REQ-24501-6.4.1.2-100"]
+theorem buildRequest_pvs {e : Env} {i : Intent} {p : Params} {r : Request}
+    (h : buildRequest e i p = some r) (hs : p.needsPvs = true) (ho : p.onboarding = false) :
+    .pvsInformationRequest ∈ r.epco := by
+  rw [(buildRequest_params h).2]
+  simp [epco, hs, ho]
+
+/-- No request for a DNN (or no DNN) and S-NSSAI (or no S-NSSAI) for which a service-level
+authentication and authorization procedure is ongoing. -/
+@[req "REQ-24501-6.4.1.2-132"]
+theorem buildRequest_slaaOngoing {e : Env} {i : Intent} {p : Params}
+    (ongoing : List (Option Dnn × Option SNssai))
+    (hm : e.slaaOngoingSame = ongoing.contains (p.chosenDnn, p.chosenSnssai))
+    (h : (p.chosenDnn, p.chosenSnssai) ∈ ongoing) : buildRequest e i p = none := by
+  refine buildRequest_refused (r := .slaaOngoing) ?_
+  have hs : e.slaaOngoingSame = true := by simpa [hm] using h
+  rw [mem_refusals]; simp [conds, hs]
 
 end FiveGLean.TS24501.SM.Est
