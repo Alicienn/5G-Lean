@@ -195,16 +195,17 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
 
 /-! ## Pre-emptive BSR, TAR, DSR -/
 
-#guard (preemptiveBsrAction true true true == .generateCe)
-#guard (preemptiveBsrAction true false true == .triggerSr)
+#guard (preemptiveBsrAction true true true true == .generatePreemptiveBsrCe .extendedPreemptive)
+#guard (preemptiveBsrAction true true true false == .generatePreemptiveBsrCe .preemptive)
+#guard (preemptiveBsrAction true false true false == .triggerSr)
 #guard (tarAction true false false false == .nothing)
 #guard (tarAction true false false true == .triggerSr)
 #guard (tarTrigger false false (some 10) true 25 (some 10) == true)
 #guard (tarTrigger false false (some 10) true 15 (some 10) == false)
 #guard (tarTrigger false false (some 10) false 25 none == false)
-#guard (dsrTrigger true (some 5) 10 false == true)
-#guard (dsrAction true true true true false false == .multipleEntry)
-#guard (dsrAction true true false false true false == .singleEntry)
+#guard (dsrTrigger 3 true (some 5) 10 false == some (.triggerDsr 3))
+#guard (dsrAction true true true true false false == .generateMultipleEntryCe)
+#guard (dsrAction true true false false true false == .generateSingleEntryCe)
 #guard (dsrAction true false false false false false == .triggerSr)
 
 /-! ## PHR -/
