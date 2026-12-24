@@ -113,13 +113,19 @@ inductive ScpOutcome where
   deriving DecidableEq, Repr
 
 /-- Clause 6.10.3.2: the major version of the request URI (equal to the preferred one when
-present) must be supported; else 400 `INVALID_API`, optionally listing the known majors. -/
+present) must be supported; else 400 `INVALID_API`, optionally listing the known majors.
+When a profile supports it but none is reachable, the error is 504
+`TARGET_NF_NOT_REACHABLE`. -/
 @[req "REQ-29500-6.10.3.2-017" "REQ-29500-6.10.3.2-019"]
 def selectProducer (r : DelegatedRequest) (profiles : List ProducerProfile) : ScpOutcome :=
   let matching := profiles.filter (matchesFactors r.factors)
-  match matching.find? (fun p => p.reachable && p.apiMajors.contains r.apiMajor) with
-  | some p => .selected p
-  | none => .error 400 "INVALID_API" (matching.flatMap (·.apiMajors)).eraseDups
+  let versioned := matching.filter (·.apiMajors.contains r.apiMajor)
+  if versioned.isEmpty then
+    .error 400 "INVALID_API" (matching.flatMap (·.apiMajors)).eraseDups
+  else
+    match versioned.find? (·.reachable) with
+    | some p => .selected p
+    | none => .error 504 "TARGET_NF_NOT_REACHABLE" []
 
 theorem selectProducer_sound (r : DelegatedRequest) (l : List ProducerProfile)
     (p : ProducerProfile) (h : selectProducer r l = .selected p) :
@@ -127,13 +133,14 @@ theorem selectProducer_sound (r : DelegatedRequest) (l : List ProducerProfile)
   unfold selectProducer at h
   simp only at h
   split at h
-  · rename_i q hq
-    cases h
-    have h1 := List.mem_of_find?_eq_some hq
-    have h2 := List.find?_some hq
-    simp only [Bool.and_eq_true, List.contains_iff_mem] at h2
-    exact ⟨(List.mem_filter.mp h1).1, (List.mem_filter.mp h1).2, h2.2⟩
   · simp at h
+  · split at h
+    · rename_i q hq
+      cases h
+      have h1 := List.mem_filter.mp (List.mem_of_find?_eq_some hq)
+      have h2 := List.mem_filter.mp h1.1
+      exact ⟨h2.1, h2.2, by simpa using h1.2⟩
+    · simp at h
 
 /-- The preferred major version header agrees with the request URI. -/
 def preferredVersionOk (r : DelegatedRequest) : Bool :=

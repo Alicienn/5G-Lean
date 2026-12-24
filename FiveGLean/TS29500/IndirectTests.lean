@@ -18,6 +18,8 @@ private def amf : ProducerProfile :=
 #guard selectProducer { factors := { targetNfType := some "AMF" }, apiMajor := 2 } [amf] =
   .error 400 "INVALID_API" [1]
 #guard selectProducer { factors := { targetNfType := some "AMF" } } [amf] = .selected amf
+#guard selectProducer { factors := { targetNfType := some "AMF" } } [{ amf with reachable := false }]
+  = .error 504 "TARGET_NF_NOT_REACHABLE" []
 #guard (scpError "scp1" (.nrfError 503 none)).status = 502
 #guard callbackHeader "Namf_Communication_N1MessageNotify" 1 = "Namf_Communication_N1MessageNotify"
 #guard onChallenge .fromConsumer false = .forwardToConsumer

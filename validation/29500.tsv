@@ -2343,3 +2343,17 @@ link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.4.1-004	FiveGLean.TS29500.ta
 link	29500-fbe52a7d-e24199.f.c	hollow	REQ-29500-6.10.12.4.2-001	FiveGLean.TS29500.interPlmnToken	4a386c7274d210ef	d557f32582982ae7	dba7ed94d4b9a38f	the condition that a selection or reselection may apply at the SCP of the target PLMN is not considered
 link	29500-fbe52a7d-e24199.f.c	hollow	REQ-29500-6.10.12.4.2-002	FiveGLean.TS29500.interPlmnToken	cad0979cd1d8992e	d557f32582982ae7	dba7ed94d4b9a38f	the condition that a selection or reselection may apply at the SCP of the target PLMN is not considered
 link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-003	FiveGLean.TS29500.consumerFactorsOk	3fe04092ea108e88	32b836fa3314c194	acf3c9a6f605b00f	r.factors.targetNfType.isSome
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-007	FiveGLean.TS29500.consumerFactorsOk	0d728232ec6dccf3	32b836fa3314c194	acf3c9a6f605b00f	r.factors.serviceNames.head? == some r.requestedService
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.5.1-008	FiveGLean.TS29500.consumerFactorsOk	0d728232ec6dccf3	32b836fa3314c194	acf3c9a6f605b00f	r.factors.serviceNames.head? == some r.requestedService
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-014	FiveGLean.TS29500.nrfToUse	64355c39de334f1c	51fb51ae737545fc	4681e8caff8b9037	header.head?.getD configured
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.5.1-014	FiveGLean.TS29500.nrfToUse	45a5565279f5b39d	51fb51ae737545fc	4681e8caff8b9037	header.head?.getD configured
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-005	FiveGLean.TS29500.needsDiscoveryForReselection	90675b595f882655	0193a5bd0ad89dc0	d625a4b177af462f	delegatesReselection && !hasRoutingBinding
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-006	FiveGLean.TS29500.contextRequestOk	fa5cd9e618c1bcd5	2ffb073217e0f4bb	a962e12a0940605b	def contextRequestOk (r : DelegatedRequest) : Bool := consumerFactorsOk r
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-008	FiveGLean.TS29500.contextRequestOk	e004d80f12534f35	2ffb073217e0f4bb	a962e12a0940605b	def contextRequestOk (r : DelegatedRequest) : Bool := consumerFactorsOk r
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-010	FiveGLean.TS29500.notificationFactorsOk	e44f714462cb1800	75a37186c7d71dae	46490418a9585e5b	!consumerTypeKnown || f.targetNfType.isSome
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-015	FiveGLean.TS29500.unsupportedFactors	07cf41868506c87b	5d6e040616fa05ae	11da7e48dd8659b7	else .ok f.others
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-016	FiveGLean.TS29500.unsupportedFactors	2c86d0b7752ab843	5d6e040616fa05ae	11da7e48dd8659b7	if rejectByPolicy && !f.others.isEmpty then .error (400, "INVALID_DISCOVERY_PARAM")
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-017	FiveGLean.TS29500.selectProducer	5079ec15caa6f84b	7b5d999d535f605a	3d8dbe87ffd11133	p.apiMajors.contains r.apiMajor
+link	29500-fbe52a7d-e24199.f.c	wrong	REQ-29500-6.10.3.2-019	FiveGLean.TS29500.selectProducer	52917787a95d87d2	7b5d999d535f605a	3d8dbe87ffd11133	INVALID_API is also returned when a profile of the requested major version exists but is not reachable
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.3-003	FiveGLean.TS29500.delegatedDefaultNotificationOk	bd8212b936322da9	c49fe0685bde04fd	2a681f9a0c41cd97	n.callback.isSome && n.factors.notificationType.isSome
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.3-009	FiveGLean.TS29500.selectEndpoint	dcacbebdde47f73f	c02487fe7dc0b17c	221d60a84b7a860f	subs.find? (fun s =>
