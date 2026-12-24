@@ -187,8 +187,9 @@ abbrev Snssai := String
 /-- NF / UPF Instance Identifier (IE 253). -/
 abbrev NfInstanceId := String
 
-/-- Operator Configurable UPF Capability identifier (IE 359). -/
-abbrev OperatorUpfCapability := Nat
+/-- Operator Configurable UPF Capability (IE 359): the OpConfiguredCapability string of
+TS 29.571. -/
+abbrev OperatorUpfCapability := String
 
 /-- Supported packet inspection functionality bitmask/code (IE 360). -/
 abbrev PacketInspectionFunc := Nat
@@ -1348,8 +1349,13 @@ def checkSetupReqN6Protocols (ctx : SenderContext) (req : AssocSetupRequest) : C
     | some ps => if ps.isEmpty then .err (.invalidValue ieTypeN6DelayMeasProtocols) else .ok
     | none => .ok
 
+/-- Encode the Operator Configurable UPF Capabilities, one IE 359 per capability. -/
+@[req "REQ-29244-7.4.4.1.1-027"]
+def encodeOpConfigCaps (capabilities : List OperatorUpfCapability) : List IE :=
+  capabilities.map fun c => mkIe ieTypeOpConfigUpfCapability (strBytes c)
+
 /-- Check optional Operator Configurable UPF Capabilities list. -/
-@[req "REQ-29244-7.4.4.1.1-026" "REQ-29244-7.4.4.1.1-027"]
+@[req "REQ-29244-7.4.4.1.1-026"]
 def checkSetupReqOpConfigCaps (ctx : SenderContext) (req : AssocSetupRequest) : CheckResult :=
   if req.opConfigCaps.isEmpty then .ok
   else if ctx.role != .up || !ctx.supportsOpConfigCaps then
