@@ -192,7 +192,6 @@ def ueSmcVerificationKey (kamf : Octets) (c : NasSmcCommand) : Octets :=
 
 /-- An AMF for which the UE uses a non-current context makes it current, and the
 gNB then activates AS security with an AS SMC. -/
-@[req "REQ-33501-6.8.1.1.2.2-002"]
 def amfReactivation (used : Ksi) (s : RmStore) (reactivate : Bool) : RmStore × Bool :=
   (amfAdoptUsedContext used s, reactivate)
 

@@ -53,8 +53,20 @@ def keepable (c : SecCtx) : Bool := c.isNative && c.isFull
 def RmStore.dropMappedAndPartial (s : RmStore) : RmStore :=
   { current := s.current.filter keepable, nonCurrent := s.nonCurrent.filter keepable }
 
-@[req "REQ-33501-6.8.1.1.1-004"]
 def rmDeregisterCommon (s : RmStore) : RmStore := s.promoteNative.dropMappedAndPartial
+
+/-- On transitioning to RM-DEREGISTERED every mapped context and every partial context is
+deleted: a context still held afterwards is a native and full one. -/
+@[req "REQ-33501-6.8.1.1.1-004"]
+theorem deregister_deletes_mapped_and_partial (s : RmStore) (c : SecCtx)
+    (h : (rmDeregisterCommon s).current = some c ∨ (rmDeregisterCommon s).nonCurrent = some c) :
+    c.isNative = true ∧ c.isFull = true := by
+  have hk : keepable c = true := by
+    rcases h with h | h
+    all_goals
+      simp only [rmDeregisterCommon, RmStore.dropMappedAndPartial, Option.filter_eq_some_iff] at h
+      exact h.2
+  simpa [keepable] using hk
 
 /-- Per reason: reject and subscription withdrawn remove everything, switch off
 keeps only the current native context, the other reasons keep everything. -/
@@ -123,7 +135,7 @@ structure StoredContext where
 /-- On entering RM-DEREGISTERED the ME stores the full native context (not the
 NAS keys) on the USIM when it can, else in non-volatile memory, marked valid;
 with no such context an old stored one is invalidated. -/
-@[req "REQ-33501-6.8.1.1.1-012" "REQ-33501-6.8.1.1.1-013" "REQ-33501-6.8.1.1.1-014"]
+@[req "REQ-33501-6.8.1.1.1-012"]
 def meStoreOnDeregister (usimRm : Bool) (volatileNative : Option SecCtx)
     (stored : Option StoredContext) : Option StoredContext :=
   match volatileNative.filter keepable with
@@ -133,9 +145,29 @@ def meStoreOnDeregister (usimRm : Bool) (volatileNative : Option SecCtx)
 theorem stale_context_invalidated (u : Bool) (s : StoredContext) :
     (meStoreOnDeregister u none (some s)).map (·.valid) = some false := rfl
 
+/-- The copies of the native context the ME can hold: on the USIM and in the non-volatile
+part of its own memory. `SecCtx` holds neither K_NASint nor K_NASenc. -/
+structure MeNativeStores where
+  usim : Option StoredContext := none
+  nonVolatile : Option StoredContext := none
+  deriving DecidableEq, Repr
+
+/-- On entering RM-DEREGISTERED the ME stores its full native context. When the USIM supports
+RM parameters storage it goes on the USIM, marked valid, and no copy stays in the non-volatile
+memory of the ME; else it goes in that non-volatile memory, marked valid. -/
+@[req "REQ-33501-6.8.1.1.1-013" "REQ-33501-6.8.1.1.1-014"]
+def meStoreFullNative (usimRm : Bool) (volatile : SecCtx) (stores : MeNativeStores) :
+    MeNativeStores :=
+  if volatile.isNative && volatile.isFull then
+    if usimRm then
+      { usim := some { ctx := volatile, place := .usim, valid := true }, nonVolatile := none }
+    else
+      { stores with
+        nonVolatile := some { ctx := volatile, place := .nonVolatileMe, valid := true } }
+  else stores
+
 /-- Leaving RM-DEREGISTERED the ME retrieves a valid stored context when it has no
 current one, and invalidates the stored copy. -/
-@[req "REQ-33501-6.8.1.1.2.1-001" "REQ-33501-6.8.1.1.2.1-002" "REQ-33501-6.8.1.1.2.1-005" "REQ-33501-6.8.1.1.2.1-006"]
 def meRetrieve (current : Option SecCtx) (stored : Option StoredContext) :
     Option SecCtx × Option StoredContext :=
   let got := match current with
@@ -143,13 +175,31 @@ def meRetrieve (current : Option SecCtx) (stored : Option StoredContext) :
     | none => (stored.filter (·.valid)).map (·.ctx)
   (got, stored.map ({ · with valid := false }))
 
+/-- Leaving RM-DEREGISTERED without a current context, the ME takes the valid native context
+stored on the USIM when the USIM supports RM parameters storage, else the valid one stored in
+its non-volatile memory. -/
+@[req "REQ-33501-6.8.1.1.2.1-001" "REQ-33501-6.8.1.1.2.1-002"]
+def meRetrieveNative (usimRm : Bool) (current : Option SecCtx) (stores : MeNativeStores) :
+    Option SecCtx :=
+  match current with
+  | some c => some c
+  | none =>
+    if usimRm then (stores.usim.filter (·.valid)).map (·.ctx)
+    else (stores.nonVolatile.filter (·.valid)).map (·.ctx)
+
+/-- Leaving RM-DEREGISTERED the ME marks the stored context invalid: the one on the USIM when
+the USIM supports RM parameters storage, else the one in its non-volatile memory. -/
+@[req "REQ-33501-6.8.1.1.2.1-005" "REQ-33501-6.8.1.1.2.1-006"]
+def meInvalidateStored (usimRm : Bool) (stores : MeNativeStores) : MeNativeStores :=
+  if usimRm then { stores with usim := stores.usim.map ({ · with valid := false }) }
+  else { stores with nonVolatile := stores.nonVolatile.map ({ · with valid := false }) }
+
 /-- The stored copy can be used only once. -/
 theorem retrieved_once (c : Option SecCtx) (s : Option StoredContext) :
     (meRetrieve none (meRetrieve c s).2).1 = none := by
   cases s <;> simp [meRetrieve, Option.filter]
 
 /-- A retrieved context becomes the current one. -/
-@[req "REQ-33501-6.8.1.1.2.1-004"]
 theorem retrieved_becomes_current (s : StoredContext) (h : s.valid = true) :
     (meRetrieve none (some s)).1 = some s.ctx := by
   simp [meRetrieve, h, Option.filter]
@@ -158,6 +208,21 @@ theorem retrieved_becomes_current (s : StoredContext) (h : s.valid = true) :
 @[req "REQ-33501-6.8.1.1.2.1-003"]
 def nasKeysAfterRetrieve (c : SecCtx) (integrity ciphering : UInt8) : Octets × Octets :=
   amfNasKeys c.kamf integrity ciphering
+
+/-- The current 5G NAS security context of the ME with its NAS keys. -/
+structure CurrentNasSecurityContext where
+  context : SecCtx
+  kNasInt : Octets
+  kNasEnc : Octets
+  deriving DecidableEq, Repr
+
+/-- The retrieved native context, with the K_NASint and K_NASenc derived from its K_AMF,
+becomes the current one. -/
+@[req "REQ-33501-6.8.1.1.2.1-004"]
+def meMakeRetrievedCurrent (retrieved : SecCtx) (integrity ciphering : UInt8) :
+    CurrentNasSecurityContext :=
+  let keys := amfNasKeys retrieved.kamf integrity ciphering
+  { context := retrieved, kNasInt := keys.1, kNasEnc := keys.2 }
 
 /-- A failed attempt to leave RM-DEREGISTERED stores the updated context again,
 valid. -/
@@ -179,13 +244,23 @@ structure NasHistory where
 /-- The freshness parameter: the latest Security Mode Complete if there was one,
 else the message that triggered the transition (the Registration Request with
 PDU sessions to re-activate, or the Service Request). -/
-@[req "REQ-33501-6.8.1.1.2.2-005" "REQ-33501-6.8.1.2.2-005" "REQ-33501-6.8.1.2.2-008" "REQ-33501-6.8.1.2.2-010"]
+@[req "REQ-33501-6.8.1.2.2-005" "REQ-33501-6.8.1.2.2-008" "REQ-33501-6.8.1.2.2-010"]
 def kgnbCount (h : NasHistory) : UInt32 := h.securityModeComplete.getD h.triggering
 
 /-- K_gNB from K_AMF of the current context (Annex A.9), at UE and AMF. -/
 @[req "REQ-33501-6.8.1.2.2-002" "REQ-33501-6.8.1.2.2-004" "REQ-33501-6.8.1.2.2-006" "REQ-33501-6.8.1.2.2-009"]
 def initialKgnb (kamf : Octets) (h : NasHistory) : Octets :=
   kgnb kamf (kgnbCount h) .threeGpp
+
+/-- The initial K_gNB of a UE that receives an AS SMC after its Registration Request: with no
+NAS Security Mode Command in between, the freshness parameter is the uplink NAS COUNT of that
+Registration Request, else the one of the NAS Security Mode Complete. -/
+@[req "REQ-33501-6.8.1.1.2.2-005"]
+def ueKgnbOnAsSmcAfterRegistration (kamf : Octets) (nasSmcCompleteCount : Option UInt32)
+    (registrationRequestCount : UInt32) : Octets :=
+  match nasSmcCompleteCount with
+  | none => kgnb kamf registrationRequestCount .threeGpp
+  | some count => kgnb kamf count .threeGpp
 
 /-- The uplink NAS COUNT of the most recent NAS Security Mode Complete on each access. -/
 structure LastSmcCompleteCounts where
@@ -240,8 +315,25 @@ theorem kgnb_after_authentication (kamf : Octets) (before : NasCountPairs)
   ⟨rfl, rfl⟩
 
 /-- The AMF may run a new authentication although a full native context exists. -/
-@[req "REQ-33501-6.8.1.1.2.3-001" "REQ-33501-6.8.1.1.2.4-002" "REQ-33501-6.8.1.2.1-002"]
+@[req "REQ-33501-6.8.1.1.2.4-002" "REQ-33501-6.8.1.2.1-002"]
 def amfRunsAuthentication (policy : Bool) (haveContext : Bool) : Bool := !haveContext || policy
+
+/-- The steps the AMF may add after a Registration Request. -/
+inductive AfterRegistrationStep where
+  | primaryAuthentication
+  | nasSecurityModeCommand (kamf : Octets)
+  deriving DecidableEq, Repr
+
+/-- With a full native context at the AMF, its policy may still order a new primary
+authentication and then a NAS SMC procedure, which activates the context of the K_AMF derived
+from the K_SEAF of that run. -/
+@[req "REQ-33501-6.8.1.1.2.3-001"]
+def amfAfterRegistrationWithContext (policyReauthenticates : Bool)
+    (newKseaf supi abba : Octets) : List AfterRegistrationStep :=
+  if policyReauthenticates then
+    [.primaryAuthentication,
+      .nasSecurityModeCommand (FiveGLean.Crypto.Kdf.kamf newKseaf supi abba)]
+  else []
 
 /-- The initial NAS message is protected with the current context when there is
 one, using the counts of this access, else the UE says "no key available". -/
@@ -291,7 +383,7 @@ def registrationRequestProtected (current : SecCtx) (guti : Octets) :
 /-- The Registration Request is integrity protected only, with the current
 context's algorithms; an AMF that sees a context it holds as non-current makes it
 current and drops the other. -/
-@[req "REQ-33501-6.8.1.3-004"]
+@[req "REQ-33501-6.8.1.3-004" "REQ-33501-6.8.1.1.2.2-002"]
 def amfAdoptUsedContext (used : Ksi) (s : RmStore) : RmStore :=
   match s.nonCurrent with
   | some n => if n.ksi = used then { current := some n, nonCurrent := none } else s

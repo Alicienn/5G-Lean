@@ -2961,3 +2961,29 @@ link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-008	FiveGLean.TS33501.fail
 link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.4-010	FiveGLean.TS33501.usesAsSmc	c6c3ef04661c4afe	7741adcda0e7f09a	06af2aed26193907	a predicate that no sender of the command calls: nothing prevents another use
 link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.8.1.1.1-002	FiveGLean.TS33501.rmDeregister	f5821ad2244fcee7	fc3c4d45a7b2b353	975f5984601e8ecb	rmDeregisterCommon s
 link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.8.1.1.1-003	FiveGLean.TS33501.rmDeregisterCommon	a5c8e047fcb111a9	45b7d04aaf7a3187	7bbacd1a6a6465ab	the condition and the promotion are not in the statement, only the name of a helper
+batch	33501-a893381b-c53b9d.a.k.f.c	aud-a893381b	2026-12-24
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.1-004	FiveGLean.TS33501.rmDeregisterCommon	ee2b94ea2cb706fa	45b7d04aaf7a3187	7bbacd1a6a6465ab	only the name of a helper says that mapped and partial contexts are deleted
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.1-005	FiveGLean.TS33501.rmDeregister	5860bc595b5cae98	fc3c4d45a7b2b353	975f5984601e8ecb	.registrationReject | .subscriptionWithdrawn => {}
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.1-006	FiveGLean.TS33501.rmDeregister	5e31e79bc39603be	fc3c4d45a7b2b353	975f5984601e8ecb	.switchOff => { current := t.current, nonCurrent := none }
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.1-007	FiveGLean.TS33501.rmDeregister	c99d6d76ac2b758a	fc3c4d45a7b2b353	975f5984601e8ecb	.notSwitchOff | .explicitReregistrationRequired | .implicit => t
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.1-008	FiveGLean.TS33501.rereg_and_implicit_keep	aaf7ec5c90131056	269560134ae5815d	7b8ef0b9fa2f596f	rmDeregister .explicitReregistrationRequired s = rmDeregisterCommon s
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.1-009	FiveGLean.TS33501.rereg_and_implicit_keep	97b99fa2ab884dea	269560134ae5815d	7b8ef0b9fa2f596f	rmDeregister .implicit s = rmDeregisterCommon s
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.1-010	FiveGLean.TS33501.subscription_withdrawn_removes_all	11daafd0b811f8b1	69ac60e2ba72b0bf	2d097bb085de02cb	rmDeregister .subscriptionWithdrawn s = {}
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.1-012	FiveGLean.TS33501.meStoreOnDeregister	ee92ce756fedb11d	ceb4bb6a599fa48d	b5282d129f9c0e47	| none => stored.map ({ · with valid := false })
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.1-013	FiveGLean.TS33501.meStoreOnDeregister	0f22b3875d6eb93e	ceb4bb6a599fa48d	b5282d129f9c0e47	neither the USIM nor the removal of a copy in non-volatile memory appears
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.1-014	FiveGLean.TS33501.meStoreOnDeregister	3c7a6c32120439f6	ceb4bb6a599fa48d	b5282d129f9c0e47	the non-volatile memory does not appear: a helper picks the place
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.1-001	FiveGLean.TS33501.meRetrieve	da77372419ef2012	c93e2570f71e6318	526244a3200c340f	the USIM and its support for the storage do not appear
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.1-002	FiveGLean.TS33501.meRetrieve	59fddc13191b2361	c93e2570f71e6318	526244a3200c340f	the non-volatile memory does not appear
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.1-005	FiveGLean.TS33501.meRetrieve	52004a28403628e3	c93e2570f71e6318	526244a3200c340f	nothing says which stored copy, on the USIM or in memory, is invalidated
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.1-006	FiveGLean.TS33501.meRetrieve	2e3de517e4cd66cf	c93e2570f71e6318	526244a3200c340f	the non-volatile memory does not appear
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.2.1-003	FiveGLean.TS33501.nasKeysAfterRetrieve	8af0fd288e81acf4	fe10f21888293675	9bd07e0ab33eb5a3	amfNasKeys c.kamf integrity ciphering
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.1-004	FiveGLean.TS33501.retrieved_becomes_current	00cce4a1f699aeea	c908acec7ba88aed	e40c79ab77fcd313	the derived NAS keys are not part of what becomes current
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.2.1-007	FiveGLean.TS33501.meStoreAfterFailure	f3a7a20b9ea29e7e	140fa31d4c66134a	97550ea2a25173ab	connection := some (nasConnectionId a)
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.2.2-001	FiveGLean.TS33501.registrationRequestProtected	74d1a6741db34059	48c85b3a53b74bbc	d33ee49b8050b7d7	{ guti, ksi := current.ksi, algs := current.algs,
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.2-002	FiveGLean.TS33501.amfReactivation	14f502ea649263e0	463cf300240c7014	72b632f104a56037	the deletion and the switch are only the name of a helper
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.2.2-003	FiveGLean.TS33501.reactivationKeys	b45111301865a3af	8a9cee3ac370c491	aac69e1523aa2ba3	initialKgnb kamf { triggering := registrationCount }
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.2.2-006	FiveGLean.TS33501.reactivationKeys	a35c84fd62816b7d	8a9cee3ac370c491	aac69e1523aa2ba3	kUpEnc := algKey kg .upEnc upEnc 128
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.2.2-004	FiveGLean.TS33501.gnbAfterReactivation	9bef64134111f209	c4ccd9222251d417	8b3aaa322cdf17ef	.asSecurityModeCommand kgnbKey
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.2-005	FiveGLean.TS33501.kgnbCount	deac8588ac1d6853	55b59510da6531c3	2590a08ede7b920f	only a COUNT is chosen: no initial K_gNB is derived with it
+link	33501-a893381b-c53b9d.a.k.f.c	ok	REQ-33501-6.8.1.1.2.2-007	FiveGLean.TS33501.ueSmcVerificationKey	bbe535a7fabbece6	f9a8d8397f8bfbb2	eceaf1d995e62133	UInt8.ofNat c.algs.integrity.val
+link	33501-a893381b-c53b9d.a.k.f.c	hollow	REQ-33501-6.8.1.1.2.3-001	FiveGLean.TS33501.amfRunsAuthentication	d62f99bba7b3dd1e	32f001b1fb3ef8f0	743bd103dca2b793	a Boolean for the authentication only: no NAS SMC and no new context
