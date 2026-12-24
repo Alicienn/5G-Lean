@@ -5375,3 +5375,65 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-156	FiveGLean.TS38331.Comple
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-157	FiveGLean.TS38331.Completion.srb1_submission	97fdb8f323462c87	c4090d2b646cf524	491c83d041092bef	.submit .srb1 ∈ submission c m
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-158	FiveGLean.TS38331.Completion.first_after_reestablishment	35432f8f62abd33a	802ebb1c558d6e1b	fbb91eb99534b5b7	(submission c m).getLast? = some .resumeSuspended
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-102	FiveGLean.TS38331.Completion.discardCsiLog	cecd83265be1aba2	17559a2d6650ff25	dc5471d143bebe4b	if mcgSync m && !c.retainCsiLog then ({ d with csiLog := [] }, [])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.2-002	FiveGLean.TS38331.Rbc.releaseSrb	5714c29d1198e2b4	1458e410cfa5a08b	b19e2ae78f659fb7	[.releasePdcp (.srb i)]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.2-003	FiveGLean.TS38331.Rbc.releaseSrb	0a5abe99f9531d91	1458e410cfa5a08b	b19e2ae78f659fb7	if i ∈ s.srbs then ({ s with srbs := s.srbs.filter (· ≠ i) }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.2-004	FiveGLean.TS38331.Rbc.releaseSrb	40804d2ce3255d72	1458e410cfa5a08b	b19e2ae78f659fb7	({ s with srbs := s.srbs.filter (· ≠ i) }, [.releasePdcp (.srb i)])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.1-002	FiveGLean.TS38331.Rbc.releaseSrbs	8587140961a8ed13	6e077fe644ad8e4b	a99031e58816c4c3	let r := releaseSrb st.1 i; (r.1, st.2 ++ r.2)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.2-005	FiveGLean.TS38331.Rbc.releaseSrbs	b935a2e431e50cbd	6e077fe644ad8e4b	a99031e58816c4c3	ids.foldl (fun st i => let r := releaseSrb st.1 i
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-002	FiveGLean.TS38331.Rbc.dapsSrbs	261e4bf61e5afebb	5ed51ed6c1290c2b	674c5c2c682110af	[.establishTargetPdcp (.srb i),
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-003	FiveGLean.TS38331.Rbc.dapsSrbs	95e98dd5a4210b71	5ed51ed6c1290c2b	674c5c2c682110af	if c.masterKeyUpdate then .targetNewMasterKeys (.srb i)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-004	FiveGLean.TS38331.Rbc.dapsSrbs	7cf245c97113bf58	5ed51ed6c1290c2b	674c5c2c682110af	else .targetContinueState (.srb i)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-006	FiveGLean.TS38331.Rbc.srbSecurity	264d610e3abf333d	106d9af53b87fe3b	7dbad1d7eaf77dab	.setCiphering (.srb i) (keyPath c) c.keyToUse]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-007	FiveGLean.TS38331.Rbc.srbSecurity	b01733f8007f0625	106d9af53b87fe3b	7dbad1d7eaf77dab	[.setIntegrity (.srb i) (keyPath c) c.keyToUse, .setCiphering
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-008	FiveGLean.TS38331.Rbc.srbSecurity	29a07377803fa89d	106d9af53b87fe3b	7dbad1d7eaf77dab	if c.securityActivated then [.setIntegrity (.srb i) (keyPath c) c.keyToUse
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-009	FiveGLean.TS38331.Rbc.establishSrb	af0f62bd8761243d	fbc84638d0defdd5	b64882b2dd912513	[.associateEutraRlc (.srb m.id),
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-010	FiveGLean.TS38331.Rbc.establishSrb	987169adb14bc3be	fbc84638d0defdd5	b64882b2dd912513	.releaseEutraPdcp (.srb m.id)]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-011	FiveGLean.TS38331.Rbc.establishSrb	ab6a5acd7bc8f53e	fbc84638d0defdd5	b64882b2dd912513	if m.pdcpConfig then .configurePdcp (.srb m.id)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.3-012	FiveGLean.TS38331.Rbc.establishSrb	98a4c36580723db7	fbc84638d0defdd5	b64882b2dd912513	else .configureDefaultPdcp (.srb m.id)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.4-003	FiveGLean.TS38331.Rbc.releaseDrbActions	09fbf24c3b392a08	9b48d8b536c265b7	1e30bf49c8e1a61b	if d.pduSession.isSome then [.sdapReleaseIndication d.id] else []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.4-004	FiveGLean.TS38331.Rbc.releaseDrbActions	b6331c2728002091	9b48d8b536c265b7	1e30bf49c8e1a61b	|| e ∈ eutraAdded then [] else [.epsBearerReleased d.id e]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.1-004	FiveGLean.TS38331.Rbc.releaseDrbs	55c464d4a5de0234	8ab178e91332ca59	5400649069fc925b	(fun d => releaseDrbActions adds d eutraAdded)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.4-002	FiveGLean.TS38331.Rbc.releaseDrbs	f06a143cf00ca463	8ab178e91332ca59	5400649069fc925b	({ s with drbs := s.drbs.filter (fun d => d.id ∉ ids) }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-003	FiveGLean.TS38331.Rbc.drbSecurity	63ced4330bacc58f	e7acb71848503e3b	e8fdaf3dcae249cb	if cipheringDisabled then [] else [.setCiphering (.drb i) (keyPath c)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-004	FiveGLean.TS38331.Rbc.drbSecurity	2b677b6f14eed79d	e7acb71848503e3b	e8fdaf3dcae249cb	[.setCiphering (.drb i) (keyPath c) c.keyToUse]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-005	FiveGLean.TS38331.Rbc.drbSecurity	d4c17e608aecfae5	e7acb71848503e3b	e8fdaf3dcae249cb	(if cipheringDisabled then [] else [.setCiphering (.drb i) (keyPath c) c.keyToUse])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-006	FiveGLean.TS38331.Rbc.drbSecurity	8f6903e310713c70	e7acb71848503e3b	e8fdaf3dcae249cb	if integrity then [.setIntegrity (.drb i) (keyPath c) c.keyToUse]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-007	FiveGLean.TS38331.Rbc.applySdap	7352e6c8cccc0031	bb7070c7d3ff0cfd	1a5335c528fa9cc7	[.establishSdap cfg.pduSession,
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-008	FiveGLean.TS38331.Rbc.applySdap	f3e30276b1f9ab97	bb7070c7d3ff0cfd	1a5335c528fa9cc7	.userPlaneEstablished cfg.pduSession]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-009	FiveGLean.TS38331.Rbc.applySdap	6ac413d841192ee2	bb7070c7d3ff0cfd	1a5335c528fa9cc7	ind ++ [.configureSdap i]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-010	FiveGLean.TS38331.Rbc.epsActions	5c204ea255ec3c2e	a298fcad4a9493ce	94e104d67da6a7b7	[.associateEpsBearer m.id e]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.5-011	FiveGLean.TS38331.Rbc.epsActions	e996a905da379bdf	a298fcad4a9493ce	94e104d67da6a7b7	else [.epsBearerEstablished m.id e]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.1-006	FiveGLean.TS38331.Rbc.releaseMrbs	aa2c230df63e392a	3a8ac52f970926a9	456d42deac7bd847	s.mrbs.filter (fun m => m.id ∉ ids)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.6-002	FiveGLean.TS38331.Rbc.releaseMrbs	994dbd95ecb0be90	3a8ac52f970926a9	456d42deac7bd847	.map (fun m => .releasePdcp (.mrb m.id))
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.1-008	FiveGLean.TS38331.Rbc.releaseOrphanSdap	d7fdc9a643f50eb0	64276a2d47a195bb	88b77fe7ceabdfab	flatMap (fun p => [.releaseSdap p, .userPlaneReleased p])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.6.1-009	FiveGLean.TS38331.Rbc.releaseOrphanSdap	e7277af1cf156d91	64276a2d47a195bb	88b77fe7ceabdfab	[.releaseMbsSdap p, .mbsUserPlaneReleased p]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.3-002	FiveGLean.TS38331.CellGroup.releaseRlcBearers	43c9fafea3a26d8d	f174e82e99aa4d54	cb89b3840335c5ab	flatMap (fun b => [.releaseRlc b.lcid,
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.3-003	FiveGLean.TS38331.CellGroup.releaseRlcBearers	0cd61a11f00781c3	f174e82e99aa4d54	cb89b3840335c5ab	.releaseLch b.lcid])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.5-002	FiveGLean.TS38331.CellGroup.macMain	e6667f6f40a4e08e	9d686d1ab146325b	14ec89e279bc915b	if !c.mcg && !g.hasMac then [.createScgMac] else []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.5-003	FiveGLean.TS38331.CellGroup.macMain	ee4075faedf9757e	9d686d1ab146325b	14ec89e279bc915b	if c.dapsConfigured then [.reconfigureTargetMacMain]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.5-004	FiveGLean.TS38331.CellGroup.macMain	1bbbd77f3a07feac	9d686d1ab146325b	14ec89e279bc915b	else [.reconfigureMacMain]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.5-005	FiveGLean.TS38331.CellGroup.tagConfig	402479b46bb27291	a7c307283e4b4ab6	471249646af25247	(g.tags.filter (fun t => t ∈ m.tagRelease)).map Action.releaseTag
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.5-006	FiveGLean.TS38331.CellGroup.tagConfig	f83c39f88ceae990	a7c307283e4b4ab6	471249646af25247	else .addTag t
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.5-007	FiveGLean.TS38331.CellGroup.tagConfig	d5bd7632c0bc986e	a7c307283e4b4ab6	471249646af25247	if t ∈ kept then .reconfigureTag t
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.6-002	FiveGLean.TS38331.CellGroup.rlfRelease	63094b89cdbd90b9	c0557f400932b577	c784248794bbe937	[.useSib1Values c.dapsConfigured]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.6-003	FiveGLean.TS38331.CellGroup.rlfRelease	126ce944f6df0cfc	c0557f400932b577	c784248794bbe937	def rlfRelease (c : Ctx) : List Action := [.useSib1Values c.dapsConfigured]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.6-004	FiveGLean.TS38331.CellGroup.rlfDedicated	89aec9893d51ebd6	ddcc88aab6f702a1	2d9991edb60653af	[.useDedicatedValues c.dapsConfigured]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.6-005	FiveGLean.TS38331.CellGroup.rlfDedicated	2e8dfb7e952a08d6	ddcc88aab6f702a1	2d9991edb60653af	def rlfDedicated (c : Ctx) : List Action := [.useDedicatedValues c.dapsConfigured]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.8-002	FiveGLean.TS38331.CellGroup.releaseSCells	7cc010d396eb3511	402eb72cff409a07	773549d58c526247	(g.sCells.filter (fun s => s.index ∈ ids)).map (fun s => .releaseSCell s.index)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.9-004	FiveGLean.TS38331.CellGroup.modifySCellEntry	724b2a34967f9898	6f1ae0f93aeb660a	3979d354ffc2ad37	sCellExtras m
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.14-002	FiveGLean.TS38331.CellGroup.ncrConfig	da61b3cd241ec50a	a3fd6decfe5a4400	2705c135fb95b647	if periodic then [.ncrForward] else []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.14-003	FiveGLean.TS38331.CellGroup.ncrConfig	533b507909245f2d	a3fd6decfe5a4400	2705c135fb95b647	[.releaseNcrConfig, .ncrCease]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.5.14-004	FiveGLean.TS38331.CellGroup.ncrConfig	9e52b8252b492b18	a3fd6decfe5a4400	2705c135fb95b647	else ({ g with ncrForwarding := false }, [.releaseNcrConfig, .ncrCease])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-002	FiveGLean.TS38331.KeyUpdate.eutraUpdate	7abb4264f771ae50	06e3fd2d6fb55db5	9953b30c96e1c3d7	.updateSKgNBFromKeNB sk ::
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-003	FiveGLean.TS38331.KeyUpdate.eutraUpdate	d9a4cce408b2a886	06e3fd2d6fb55db5	9953b30c96e1c3d7	deriveEncryption .ofRadioBearerConfig
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-004	FiveGLean.TS38331.KeyUpdate.eutraUpdate	7991ace42323fe10	06e3fd2d6fb55db5	9953b30c96e1c3d7	deriveIntegrity .ofRadioBearerConfig
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-005	FiveGLean.TS38331.KeyUpdate.masterRootKey	62e3719dc976e22b	f22e68bf67f498df	4434334fd405d74b	if nasContainer then [.forwardNasContainer] else []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-006	FiveGLean.TS38331.KeyUpdate.masterRootKey	8b62278573f21412	f22e68bf67f498df	4434334fd405d74b	if keySetChange then .deriveKgNBFromKamf
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-007	FiveGLean.TS38331.KeyUpdate.masterRootKey	21264e3d8062100c	f22e68bf67f498df	4434334fd405d74b	else .deriveKgNBFromKgNBOrNh ncc
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-008	FiveGLean.TS38331.KeyUpdate.masterRootKey	10927075bccaa0a5	f22e68bf67f498df	4434334fd405d74b	.storeNcc ncc]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-009	FiveGLean.TS38331.KeyUpdate.masterAsKeys	0b45edd234ab14ad	4c449ec1c83d6620	6118d0d44658610f	if signalled then .signalled
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-010	FiveGLean.TS38331.KeyUpdate.masterAsKeys	618f45ca9b49d863	4c449ec1c83d6620	6118d0d44658610f	deriveEncryption a ++ deriveIntegrity a
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-011	FiveGLean.TS38331.KeyUpdate.masterAsKeys	0b25a76b2be4c3b0	4c449ec1c83d6620	6118d0d44658610f	else .current
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.7-012	FiveGLean.TS38331.KeyUpdate.masterAsKeys	de4ef2f3486e799a	4c449ec1c83d6620	6118d0d44658610f	let a : Algorithms := if signalled then .signalled else .current
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.4-002	FiveGLean.TS38331.ScgRelease.releaseBearers	4b21242758796b38	51abd9ff54e848ad	fbbcf7905a76099b	if s.scg.hasMac then [.resetScgMac] else []
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.4-003	FiveGLean.TS38331.ScgRelease.releaseBearers	a633e7de92278b19	51abd9ff54e848ad	fbbcf7905a76099b	CellGroup.releaseRlcBearers (s.scg.bearers.map (·.lcid)) s.scg

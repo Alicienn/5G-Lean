@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.UlCommon
+import FiveGLean.TS38321.Bwp
 import FiveGLean.Core.LTS
 
 /-!
@@ -391,6 +392,14 @@ when it is configured, `periodicity` otherwise. -/
 theorem type1Init_period (p : FrameParams) (c : Type1Cfg) :
     (type1Init p c).2 = c.sdtPeriodicityExt.getD c.periodicity := by
   unfold type1Init; cases c.sdtPeriodicityExt <;> rfl
+
+/-- A BWP is activated, under the conditions `c` of clause 5.15.1: on an active BWP a
+suspended configured grant Type 1 with a stored configuration (`stored`, `none` when there is
+none) is (re-)initialised from it, with the first symbol and recurrence of clause 5.8.2. -/
+@[req "REQ-38321-5.15.1-012"]
+def type1ReinitOnBwp (p : FrameParams) (c : BwpCond) (stored : Option Type1Cfg) :
+    Option (Nat × Nat) :=
+  if c.isActive then stored.map (type1Init p) else none
 
 /-- The additional PUSCH allocations of a configured grant, as determined by
 clause 6.1.2.3 of TS 38.214 from `cg-nrofPUSCH-InSlot` / `cg-nrofSlots`: the

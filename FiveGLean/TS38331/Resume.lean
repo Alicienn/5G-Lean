@@ -378,7 +378,8 @@ by its own procedure. -/
 @[req "REQ-38331-5.3.13.4-020" "REQ-38331-5.3.13.4-021" "REQ-38331-5.3.13.4-022"
   "REQ-38331-5.3.13.4-023"]
 def configureCells (c : Reception.Ctx) (m : Reception.Message) : Stage :=
-  (when_ m.masterCellGroup (Reception.masterCellGroup c)).then <|
+  (when_ m.masterCellGroup (fun ie =>
+    Reception.masterCellGroup c { ie with resumeOrScgActivation := true })).then <|
   (when_ m.mrdc (Reception.secondary c)).then <|
   when_ m.radioBearerConfig (Reception.radioBearers c false)
 

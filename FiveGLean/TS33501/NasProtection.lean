@@ -270,7 +270,7 @@ theorem unprotected_refused_once_established (A : Algorithms) (classify : Bytes 
 
 /-- Before that, a message without integrity protection is accepted exactly in the cases
 TS 24.501 lists, where it cannot be protected. -/
-@[req "REQ-33501-6.4.3.2-005" "REQ-33501-5.2.3-008"]
+@[req "REQ-33501-6.4.3.2-005"]
 theorem unprotected_only_in_listed_cases (A : Algorithms) (classify : Bytes → MsgView)
     (p : CheckParams) (r : RxSide) (m : Bytes) (h : r.established = false) :
     ((ueReceive A classify p r (.plain m)).1 = .process m false ↔
@@ -282,6 +282,51 @@ theorem unprotected_only_in_listed_cases (A : Algorithms) (classify : Bytes → 
     cases ueMayProcessUnprotected (classify m) <;> simp
   · simp only [amfReceive, h]
     cases amfMayProcessUnprotected (classify m) <;> simp
+
+/-- At any time, a NAS message without integrity protection is processed only in the cases
+TS 24.501 lists as exceptions, and only before the secure exchange is established. -/
+@[req "REQ-33501-5.2.3-008"]
+theorem unprotected_processed_only_as_exception (A : Algorithms) (classify : Bytes → MsgView)
+    (p : CheckParams) (r : RxSide) (m : Bytes) :
+    ((ueReceive A classify p r (.plain m)).1 = .process m false →
+        r.established = false ∧ ueMayProcessUnprotected (classify m) = true) ∧
+      ((amfReceive A classify p r (.plain m)).1 = .process m false →
+        r.established = false ∧ amfMayProcessUnprotected (classify m) = true) := by
+  cases h : r.established
+  · have k := unprotected_only_in_listed_cases A classify p r m h
+    exact ⟨fun x => ⟨rfl, k.1.mp x⟩, fun x => ⟨rfl, k.2.mp x⟩⟩
+  · have k := unprotected_refused_once_established A classify p r m h
+    exact ⟨fun x => by simp [k.1] at x, fun x => by simp [k.2] at x⟩
+
+/-- The AMF sends the Security Mode Command, which names the selected algorithms, integrity
+protected with the new context and not ciphered. -/
+def amfSendSmc (A : Algorithms) (ctx : SecCtx) (b : Fin 32) (encode : NasSmcCommand → Bytes)
+    (c : NasSmcCommand) : ProtectResult :=
+  protect A ctx b .downlink .integrityNew (encode c)
+
+/-- Each selected algorithm reaches the UE under a message authentication code: the NAS
+algorithms in the NAS Security Mode Command, the RRC and UP algorithms in the AS one. -/
+@[req "REQ-33501-5.11.2-004"]
+theorem selected_algorithms_protected (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
+    (encode : NasSmcCommand → Bytes) (c : NasSmcCommand) (s : Sealed)
+    (h : amfSendSmc A ctx b encode c = .ok s ctx')
+    (rrc up : ChosenAlgs) (kgnbKey : Octets) (nia : Octets → Octets → BitVec 32)
+    (encodeAs : ChosenAlgs → ChosenAlgs → Octets) :
+    (∃ algs count, ctx.algs = some algs ∧ s.body = encode c ∧
+      s.mac = computeMac A algs ctx.kamf count b .downlink s.sqn s.body) ∧
+    (asSmcCommand rrc up kgnbKey nia encodeAs).mac =
+      nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt (UInt8.ofNat rrc.integrity.val) 128)
+        (encodeAs rrc up) := by
+  refine ⟨?_, rfl⟩
+  unfold amfSendSmc protect at h
+  split at h
+  · cases h
+  · rename_i algs ha
+    split at h
+    · cases h
+    · rename_i count tx' _
+      cases h
+      exact ⟨algs, count, ha, rfl, rfl⟩
 
 /-- Both the ME and the AMF check the integrity of messages and, once protection has started,
 discard those with a faulty NAS-MAC and those without one. -/

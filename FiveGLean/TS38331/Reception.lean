@@ -128,6 +128,11 @@ structure CellGroupIe where
   relayAddMod : List (Nat × Bool) := []
   /-- `ncr-FwdConfig`: setup, and whether periodic. -/
   ncr : Option (Bool × Bool) := none
+  /-- `autonomousDenialParameters` is included. -/
+  autonomousDenial : Bool := false
+  /-- The `sCellState` values apply although there is no reconfiguration with
+  sync: the list came in an `RRCResume` or activates a deactivated SCG. -/
+  resumeOrScgActivation : Bool := false
 
 /-- A `setup` or `release` field. -/
 inductive SetupRelease (α : Type) where
@@ -501,14 +506,16 @@ def cellGroup (c : CellGroup.Ctx) (ie : CellGroupIe) (g : CellGroup.Group) : Cel
   let s5 := match ie.spCell with
     | some sp => (s4.1, s4.2 ++ CellGroup.spCell c sp)
     | none => s4
-  let s6 := foldGroup (CellGroup.addModSCell ie.sync.isSome) ie.sCellAddMod s5
+  let s6 := foldGroup (CellGroup.addModSCell (ie.sync.isSome || ie.resumeOrScgActivation))
+    ie.sCellAddMod s5
   let s7 := andThen s6 (CellGroup.releaseBhChannels ie.bhRelease)
   let s8 := foldGroup (fun g e => CellGroup.modifyBhChannel g e.1 e.2) ie.bhAddMod s7
   let s9 := andThen s8 (CellGroup.releaseRelayChannels ie.relayRelease)
   let s10 := foldGroup (fun g e => CellGroup.modifyRelayChannel g e.1 e.2) ie.relayAddMod s9
-  match ie.ncr with
-  | some (setup, periodic) => andThen s10 (CellGroup.ncrConfig setup periodic)
-  | none => s10
+  let s11 := match ie.ncr with
+    | some (setup, periodic) => andThen s10 (CellGroup.ncrConfig setup periodic)
+    | none => s10
+  (s11.1, s11.2 ++ (if ie.autonomousDenial then [.allowAutonomousDenial] else []))
 
 /-- The MCG cell group of `masterCellGroup`. -/
 @[req "REQ-38331-5.3.5.3-013"]

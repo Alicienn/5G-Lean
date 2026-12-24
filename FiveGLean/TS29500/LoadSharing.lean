@@ -145,10 +145,10 @@ structure SeppAdvertisingPolicy where
 
 /-- The receivers of a SEPP's own information: the next hop NF or SCP of its PLMN and the peer
 SEPP, as the policy says. -/
+@[req "REQ-29500-6.3.3.1-009" "REQ-29500-6.4.3.1-009"]
 def seppAdvertisesTo (p : SeppAdvertisingPolicy) (localHop peerSepp : String) : List String :=
   (if p.toLocalHop then [localHop] else []) ++ (if p.toPeerSepp then [peerSepp] else [])
 
-@[req "REQ-29500-6.3.3.1-009" "REQ-29500-6.4.3.1-009"]
 theorem seppAdvertisesTo_spec (l r : String) :
     seppAdvertisesTo {} l r = [] ∧
     seppAdvertisesTo { toLocalHop := true } l r = [l] ∧
@@ -520,13 +520,12 @@ def nfSetScopes (nfSet : Option String) (slice : Option (String × String)) :
 /-- Clause 6.4.3.4.1: the reduction applied towards a target instance and S-NSSAI/DNN is that of
 the first valid OCI found going from its finest scope to its coarsest: service instance, service
 set, NF instance, then the NF (SMF) Set `nfSet` it belongs to. -/
-@[req "REQ-29500-6.4.3.4.1-013"]
+@[req "REQ-29500-6.4.3.4.1-013" "REQ-29500-6.4.3.4.1-009"]
 def targetReduction (now : Nat) (store : List OverloadRecord) (t : OciTarget)
     (nfSet : Option String) : Nat :=
   effectiveReduction now store (finestScopes t ++ nfSetScopes nfSet t.slice)
 
 /-- With a valid OCI for the service instance, it is applied whatever the coarser scopes say. -/
-@[req "REQ-29500-6.4.3.4.1-009"]
 theorem effectiveReduction_instance (now m : Nat) (store : List OverloadRecord) (t : OciTarget)
     (hs : t.slice = none)
     (h : lookupOci now store (.nfServiceInstance t.serviceInstance) none = some m) :
