@@ -123,6 +123,8 @@ def view1 : ReqView :=
 #guard (smfAccept view1 {} false false).map (·.atsss.isSome) = some false
 #guard (smfAccept view1 {} false false).bind (·.pduAddress) =
   some ⟨.ipv4v6 [0, 0, 0, 0, 0, 0, 0, 1] [10, 0, 0, 1], none⟩
+-- the DNN received with the request is in the ACCEPT
+#guard (smfAccept { view1 with dnn := some ⟨[1]⟩ } {} false false).map (·.dnn) = some (some ⟨[1]⟩)
 
 /-! ## QoS checks -/
 

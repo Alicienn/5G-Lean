@@ -11892,3 +11892,40 @@ link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-8.3.1.2-001	FiveGLean.TS24501.SM.Est
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.2-018	FiveGLean.TS24501.SM.Est.mbsContainer	e88c036e490fd6fd	c26da4bd66beaab5	bbe7f89ed04d956b	if l.isEmpty then none else some ⟨l⟩
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.2-019	FiveGLean.TS24501.SM.Est.mbsContainer	f69ab77bf2a057a6	c26da4bd66beaab5	bbe7f89ed04d956b	let l := (c.sessions.filter fun s => !p.mbsOutsideArea s).map fun s => { s with op := .join }
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.2-023	FiveGLean.TS24501.SM.Est.mbsContainer	cce89f7c0180e86f	c26da4bd66beaab5	bbe7f89ed04d956b	let l := (c.sessions.filter fun s => !p.mbsOutsideArea s).map fun s => { s with op := .join }
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-026	FiveGLean.TS24501.SM.EstAbn.handle	85594e84768f8e67	70963255ad5e272b	47bdd4faadc32a1b	if c.retransmitOnN1Release && p.overExistingN1 && !p.lastDueToExpiry && !p.relatedMsgSeen
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-028	FiveGLean.TS24501.SM.EstAbn.handle	29de1c4fc1a1a51c	70963255ad5e272b	47bdd4faadc32a1b	else if p.maSecondAccess then (s, [], [.proceedNetworkModification])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-029	FiveGLean.TS24501.SM.EstAbn.handle	97f73298711ce359	70963255ad5e272b	47bdd4faadc32a1b	(s, [], [.abortNetworkModification])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-001	FiveGLean.TS24501.SM.Est.smfAccept	59d737e298581e8f	0d6b82d1b1074757	a2eed596c442ea13	{ pduType := ty
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-003	FiveGLean.TS24501.SM.Est.smfAccept	a1e3dd9d2d551b46	0d6b82d1b1074757	a2eed596c442ea13	qosRules := pol.qosRules
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-004	FiveGLean.TS24501.SM.Est.smfAccept	a9eb432d9514d6f3	0d6b82d1b1074757	a2eed596c442ea13	filterCount pol.qosRules ≤ v.maxPacketFilters
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-011	FiveGLean.TS24501.SM.Est.smfAccept	08bcfbc861186fe1	0d6b82d1b1074757	a2eed596c442ea13	mapped := if pol.interworking then pol.mapped else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-012	FiveGLean.TS24501.SM.Est.smfAccept	5173fdc198f50621	0d6b82d1b1074757	a2eed596c442ea13	mapped := if pol.interworking then pol.mapped else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-023	FiveGLean.TS24501.SM.Est.smfAccept	da1df26afb0edb65	0d6b82d1b1074757	a2eed596c442ea13	snssai := if noSlice then none else
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-024	FiveGLean.TS24501.SM.Est.smfAccept	0e3cb1753cf4b334	0d6b82d1b1074757	a2eed596c442ea13	| none => pol.snssai)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-026	FiveGLean.TS24501.SM.Est.smfAccept	503ace61f2591a26	0d6b82d1b1074757	a2eed596c442ea13	(match v.alternativeSnssai with | some a => some a
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-034	FiveGLean.TS24501.SM.Est.smfAccept	f41184d7c9644ad7	0d6b82d1b1074757	a2eed596c442ea13	dnn := if noSlice then none else pol.dnn
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-035	FiveGLean.TS24501.SM.Est.smfAccept	9b3692c58f027615	0d6b82d1b1074757	a2eed596c442ea13	ambr := pol.ambr
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-036	FiveGLean.TS24501.SM.Est.smfAccept	de946280b2963453	0d6b82d1b1074757	a2eed596c442ea13	rqTimer := if rqos && (ty == .ipv4 || ty == .ipv6 || ty == .ipv4v6 || ty == .ethernet)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-037	FiveGLean.TS24501.SM.Est.smfAccept	4a499716f66bd476	0d6b82d1b1074757	a2eed596c442ea13	filterCount pol.qosRules ≤ v.maxPacketFilters
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-041	FiveGLean.TS24501.SM.Est.smfAccept	ba01ba3b6d2d3edd	0d6b82d1b1074757	a2eed596c442ea13	nfs := if (pol.networkEptS1 && ty == .ethernet && (v.capability.map (·.eptS1)).getD false) || pol.smfNaps && v.napsFromAmf
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-042	FiveGLean.TS24501.SM.Est.smfAccept	f1f6b35e28d9830a	0d6b82d1b1074757	a2eed596c442ea13	pol.smfNaps && v.napsFromAmf, 0⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-044	FiveGLean.TS24501.SM.Est.smfAccept	694f938cac89e403	0d6b82d1b1074757	a2eed596c442ea13	if pol.alwaysOnNeeded then some ⟨true⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-046	FiveGLean.TS24501.SM.Est.smfAccept	d9ddda035d9f45e0	0d6b82d1b1074757	a2eed596c442ea13	else if v.alwaysOnRequested then some ⟨false⟩ else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-047	FiveGLean.TS24501.SM.Est.smfAccept	41c993c4f0c7fb2c	0d6b82d1b1074757	a2eed596c442ea13	else if v.alwaysOnRequested then some ⟨false⟩ else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-048	FiveGLean.TS24501.SM.Est.smfAccept	f990a5d22599b476	0d6b82d1b1074757	a2eed596c442ea13	atsss := if pol.maSession then some ⟨[]⟩ else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-051	FiveGLean.TS24501.SM.Est.smfAccept	9a19355c5d6002c5	0d6b82d1b1074757	a2eed596c442ea13	atsss := if pol.maSession then some ⟨[]⟩ else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-052	FiveGLean.TS24501.SM.Est.smfAccept	36b707bf8d4e4c50	0d6b82d1b1074757	a2eed596c442ea13	atsss := if pol.maSession then some ⟨[]⟩ else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.2-107	FiveGLean.TS24501.SM.Est.onStart	e1e19c94efd56506	ede0a6facb63ab45	43dce9b9ef34959b	[.start .t3580 (cfg.timers .t3580)], [.send r])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.3-063	FiveGLean.TS24501.SM.Est.onAccept	90718506cbef7aae	50c027eb6b9e1af8	60e90f307311a29b	({ state := .pduSessionActive, pt := .procedureTransactionInactive, txn := none,
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.2.12-007	FiveGLean.TS24501.SM.Gen.BoStart.scope	9af47af614f552e6	14a56bec9b931cec	d56d8a0f5ede1b6f	| some r => if r.eplmnc then .withEquivalents else .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.2.12-008	FiveGLean.TS24501.SM.Gen.BoStart.scope	d02524052c00dda2	14a56bec9b931cec	d56d8a0f5ede1b6f	| some r => if r.eplmnc then .withEquivalents else .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.2.13-005	FiveGLean.TS24501.SM.Gen.mayProvideInitial	17f93325a4904d04	0578d108187a07a4	fef67002dda383cb	| true, some s => if now < s.validUntil then some (s.remaining, s.exception) else none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.2.5.2-001	FiveGLean.TS24501.SM.Gen.setIndexFor	b78f66a5273eb7d7	7cb5ea49ae3a12b4	6bb53ecd1fa7f1cb	| .epcoViaPdn => qosSetCount establishedOverNon3gpp hasPdnConnection - 1
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.2.5.2-003	FiveGLean.TS24501.SM.Gen.setIndexFor	ede90dbdc7617083	7cb5ea49ae3a12b4	6bb53ecd1fa7f1cb	| .epcoViaPdn => qosSetCount establishedOverNon3gpp hasPdnConnection - 1
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.3.3.3-049	FiveGLean.TS24501.SM.ModRel.scopeOf	196893e67aa12e44	847c278ac96b956e	bb33814bf12bf74b	else if c.supportsEqSnpn then .equivalent (c.net :: c.equivNets) else .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.3.3.3-088	FiveGLean.TS24501.SM.ModRel.scopeOf	804e7233ccf8fdea	847c278ac96b956e	bb33814bf12bf74b	if !r.abo then .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.3.3.3-112	FiveGLean.TS24501.SM.ModRel.scopeOf	c1b98d5da78eae7e	847c278ac96b956e	bb33814bf12bf74b	if !r.abo then .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.2.4.2-031	FiveGLean.TS24501.SM.ModRel.scopeOf	196893e67aa12e44	847c278ac96b956e	bb33814bf12bf74b	else if c.supportsEqSnpn then .equivalent (c.net :: c.equivNets) else .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.2.4.2-092	FiveGLean.TS24501.SM.ModRel.scopeOf	804e7233ccf8fdea	847c278ac96b956e	bb33814bf12bf74b	if !r.abo then .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.2.4.2-129	FiveGLean.TS24501.SM.ModRel.scopeOf	c1b98d5da78eae7e	847c278ac96b956e	bb33814bf12bf74b	if !r.abo then .registered
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.2.4.2-043	FiveGLean.TS24501.SM.ModRel.BoEntry.hits	1bf1549b30261c25	6338615aa54166f4	228e6576960b06b7	e.kind == kind && e.key == kind.proj c.key && e.coversNet c.net
