@@ -408,26 +408,6 @@ theorem onSetupDone_delta (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId 
     · exact delta_oth (q := .setup) (by decide) (congrArg (List.map pendKey) hst.2.2.1)
     · exact delta_oth (q := .setup) (by decide) (by simp [Proc.pend])
 
-theorem onModifyDone_delta (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId → ModAns)
-    (hw : Wf s) (p : Proc) :
-    Delta p s (onModifyDone cfg s tag ans).1 (peerMsgs (onModifyDone cfg s tag ans).2) [] := by
-  unfold onModifyDone
-  split
-  · rw [peerMsgs_spurious]
-    exact delta_idle (by simp) rfl
-  · rename_i q hq
-    rw [peerMsgs_resp, finishModify_msg_eq]
-    have hst := finishModify_state cfg { s with mods := s.mods.filter (·.tag != tag) } q.entries ans
-    simp only at hst
-    cases p
-    · exact delta_oth (q := .modify) (by decide) (congrArg (List.map pendKey) hst.2.1)
-    · refine delta_ans (p := .modify) ?_
-      have hp := (perm_find_filter s.mods tag q hw.2.2.1 hq).map pendKey
-      simp only [Proc.pend, hst.2.2.1, respKey_modifyRespOf, List.append_nil]
-      refine List.Perm.trans ?_ hp.symm
-      simp [pendKey]
-    · exact delta_oth (q := .modify) (by decide) (by simp [Proc.pend])
-
 theorem failEntries_ids {T : Type} (c : Cause) (es : List (PEntry T)) :
     (failEntries c es).map (·.id) = es.map (·.id) := by
   simp only [failEntries, List.map_map]
@@ -529,6 +509,58 @@ theorem onModInd_delta (cfg : GnbCfg) (s : GnbState) (i : List (PsId × ModIndTr
     simp only [peerMsgs, List.filterMap_cons, List.filterMap_nil, List.mem_singleton] at hm
     subst hm
     exact isResp_other _ _ (by simp [ModInd.toMsg])
+
+/-- Two successive steps that expect no new answer compose. -/
+theorem Delta.trans {p : Proc} {s s1 s2 : GnbState} {ms ms' : List NgMsg}
+    (h1 : Delta p s s1 ms []) (h2 : Delta p s1 s2 ms' []) : Delta p s s2 (ms ++ ms') [] := by
+  obtain ⟨rs, a1, a2⟩ := h1
+  obtain ⟨rs', b1, b2⟩ := h2
+  refine ⟨rs ++ rs', by rw [List.filter_append, a1, b1, List.map_append], ?_⟩
+  rw [List.append_nil] at a2 b2 ⊢
+  rw [List.map_append, List.append_assoc]
+  exact (List.Perm.append_left _ b2).trans a2
+
+theorem peerMsgs_append (a b : List (NgMsg ⊕ GnbOut)) :
+    peerMsgs (a ++ b) = peerMsgs a ++ peerMsgs b := by
+  simp [peerMsgs, List.filterMap_append]
+
+/-- The procedures started after a user plane failure are requests of the node: they answer
+nothing and leave the requests in progress unchanged. -/
+theorem startUpFailureProcs_delta (cfg : GnbCfg) (s : GnbState) (es : List (PEntry ModTransfer))
+    (o : List GnbOut) (p : Proc) :
+    Delta p s (startUpFailureProcs cfg s es o).1 (peerMsgs (startUpFailureProcs cfg s es o).2) [] := by
+  have idle : ∀ s : GnbState, Delta p s s [] [] := fun s =>
+    delta_idle (by simp) (by cases p <;> rfl)
+  unfold startUpFailureProcs
+  dsimp only
+  rw [peerMsgs_append]
+  split <;> split <;> first
+    | exact Delta.trans (idle _) (idle _)
+    | exact Delta.trans (idle _) (onModInd_delta cfg _ _ p)
+    | exact Delta.trans (onNotify_delta cfg _ _ _ p) (idle _)
+    | exact Delta.trans (onNotify_delta cfg _ _ _ p) (onModInd_delta cfg _ _ p)
+
+theorem onModifyDone_delta (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId → ModAns)
+    (hw : Wf s) (p : Proc) :
+    Delta p s (onModifyDone cfg s tag ans).1 (peerMsgs (onModifyDone cfg s tag ans).2) [] := by
+  unfold onModifyDone
+  split
+  · rw [peerMsgs_spurious]
+    exact delta_idle (by simp) rfl
+  · rename_i q hq
+    dsimp only
+    rw [peerMsgs_append, peerMsgs_resp, finishModify_msg_eq]
+    have hst := finishModify_state cfg { s with mods := s.mods.filter (·.tag != tag) } q.entries ans
+    simp only at hst
+    refine Delta.trans ?_ (startUpFailureProcs_delta cfg _ q.entries _ p)
+    cases p
+    · exact delta_oth (q := .modify) (by decide) (congrArg (List.map pendKey) hst.2.1)
+    · refine delta_ans (p := .modify) ?_
+      have hp := (perm_find_filter s.mods tag q hw.2.2.1 hq).map pendKey
+      simp only [Proc.pend, hst.2.2.1, respKey_modifyRespOf, List.append_nil]
+      refine List.Perm.trans ?_ hp.symm
+      simp [pendKey]
+    · exact delta_oth (q := .modify) (by decide) (by simp [Proc.pend])
 
 /-! ## All inputs of the NG-RAN node -/
 
