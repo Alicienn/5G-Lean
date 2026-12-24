@@ -80,7 +80,6 @@ structure CsiReportCfg where
 /-- The configured grants Type 1 to clear when the PUCCH resources of the SCells of TAG
 `g` are released: those indicated in a mode-B UE-initiated `CSI-ReportConfig` of such an
 SCell and not indicated by any other `CSI-ReportConfig` (clause 5.2). -/
-@[req "REQ-38321-5.2-061"]
 def csiCg1ToClear (cs : List CsiReportCfg) (g : TagId) : List Nat :=
   cs.filterMap fun c =>
     match c.cg1 with
@@ -228,7 +227,6 @@ def tatStart (cfg : TaConfig) (g : TagId) : TimerCmd TaTimer :=
 
 /-- Positioning SRS timer command started after a Timing Advance Command when positioning SRS
 transmission in RRC_INACTIVE is ongoing (clause 5.2). -/
-@[req "REQ-38321-5.2-003" "REQ-38321-5.2-004"]
 def tacPosSrsTimer (cfg : TaConfig) (s : TaState) : List (TimerCmd TaTimer) :=
   if s.posSrsOngoing then
     [if s.validityAreaConfigured then .start .inactivePosSrsValidityAreaTat cfg.posValidityValue
@@ -237,7 +235,6 @@ def tacPosSrsTimer (cfg : TaConfig) (s : TaState) : List (TimerCmd TaTimer) :=
 
 /-- CG-SDT or TAG `timeAlignmentTimer` command started after a Timing Advance Command
 (clause 5.2). After an Absolute Timing Advance Command `g` is the PTAG. -/
-@[req "REQ-38321-5.2-005" "REQ-38321-5.2-006" "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
 def tacCgSdtOrTatTimer (cfg : TaConfig) (s : TaState) (g : TagId) : TimerCmd TaTimer :=
   if s.cgSdtOngoing then .start .cgSdtTimeAlignmentTimer cfg.cgSdtValue else tatStart cfg g
 
@@ -260,6 +257,7 @@ def tacMacCeApply (s : TaState) (g : TagId) (cmd : Nat) : Option (TaState × TaO
 positioning SRS timer when that transmission is ongoing (validity-area timer
 if configured), and the CG-SDT timer if a CG-SDT procedure is ongoing, else the
 `timeAlignmentTimer` of the TAG. -/
+@[req "REQ-38321-5.2-003" "REQ-38321-5.2-004" "REQ-38321-5.2-005" "REQ-38321-5.2-006"]
 def onTacMacCe (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   match tacMacCeApply s g cmd with
   | some (s', out) => (s', tacTimers cfg s g, [out])
@@ -286,6 +284,7 @@ two TAGs: apply the command for the PTAG and start or restart its
 the command for the PTAG, then the positioning SRS, CG-SDT or
 `timeAlignmentTimer` rules as for the Timing Advance Command MAC CE. No
 "NTA maintained" condition applies. -/
+@[req "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
 def onAbsoluteTac (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   if (cfg.otherTag g).isSome then absTacTwoTagsStep cfg s g cmd
   else
@@ -437,7 +436,7 @@ def tatExpiryPtagClearAndExpire (g : TagId) : List TaOutput :=
    .considerAllTatExpired, .maintainNta true g]
 
 /-- SCell TAG expiry (no running partner TAG): flush HARQ and notify RRC to release PUCCH/SRS. -/
-@[req "REQ-38321-5.2-059" "REQ-38321-5.2-060" "REQ-38321-5.2-062"]
+@[req "REQ-38321-5.2-059" "REQ-38321-5.2-060" "REQ-38321-5.2-061" "REQ-38321-5.2-062"]
 def tatExpiryStagFlushAndNotify (cfg : TaConfig) (g : TagId) : List TaOutput :=
   [.flushHarqOfScells g, .notifyRrcReleasePucch false] ++
     (csiCg1ToClear cfg.csiReports g).map TaOutput.clearCsiReportCg1 ++

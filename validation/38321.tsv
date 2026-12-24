@@ -5499,3 +5499,28 @@ link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-057	FiveGLean.TS38321.mayStopR
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-058	FiveGLean.TS38321.mayStopRaForL1Report	35ecfdcd874e12df	85deeb2af5c4033a	2bbad232c201c6cb	f.nonRarNonMsgaUlGrant && f.hasL1ReportCe
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-048	FiveGLean.TS38321.mayStopRandomAccessFor	4cd65b1e0d5301ef	988194256be48495	499b65e26e8c6f97	| .posGapRequest => f.posGapCeCancelled
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-049	FiveGLean.TS38321.mayStopRandomAccessFor	42beab81bca3cbf9	988194256be48495	499b65e26e8c6f97	| .posGapRequest => f.posGapCeCancelled
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-005	FiveGLean.TS38321.srTriggerStep	ddc7c9bfc97177f1	f0202639dd19f5a5	8d10540bc834f66f	if !s.pending then { counter := 0, pendingSrs := [t] }
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-006	FiveGLean.TS38321.srTriggerStep	ab8f71a81425d6ca	f0202639dd19f5a5	8d10540bc834f66f	{ s with pendingSrs := s.pendingSrs ++ [t] }
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-012	FiveGLean.TS38321.srNoValidPucchStep	6a5be04178179e2d	1b06f05912785494	3cc4f47fe999aacb	!valid && !rachLessLtmOngoing && !rachLessHoConfigured
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-010	FiveGLean.TS38321.srCancelItems	254c3e6b19c7cb97	514c0f8a15c7f5e0	0c1e2ff4f6513f2f	(pending.filter (!srItemCancelled e subject ·),
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.2-061	FiveGLean.TS38321.csiCg1ToClear	648fdd2c54d070c0	e65e19f4503119a5	7e9a225d23ffc7b7	The list does not know that the timer of an SCell TAG expired and that the PUCCH resources are released; the expiry action that calls it does.
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.2-003	FiveGLean.TS38321.tacPosSrsTimer	232fb80d1a88b121	fc8629e07a7b10b0	51060844ad6b8753	Neither the reception of a Timing Advance Command MAC CE nor the maintained NTA is tested by the timer command; the handler does.
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.2-004	FiveGLean.TS38321.tacPosSrsTimer	e6462353ab953923	fc8629e07a7b10b0	51060844ad6b8753	Neither the reception of a Timing Advance Command MAC CE nor the maintained NTA is tested by the timer command; the handler does.
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.2-005	FiveGLean.TS38321.tacCgSdtOrTatTimer	7280ed62465b319f	47aee5fa2ab46d48	20bbbb3c786df7ef	Neither the reception of a Timing Advance Command MAC CE nor the maintained NTA is tested by the timer command; the handler does.
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.2-006	FiveGLean.TS38321.tacCgSdtOrTatTimer	e02659ac2c4c6ddf	47aee5fa2ab46d48	20bbbb3c786df7ef	Neither the reception of a Timing Advance Command MAC CE nor the maintained NTA is tested by the timer command; the handler does.
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.2-029	FiveGLean.TS38321.tacCgSdtOrTatTimer	f18fc5f2795cc4a9	47aee5fa2ab46d48	20bbbb3c786df7ef	The Absolute Timing Advance Command and the SpCell without two TAGs are tested by the handler, not by the timer command.
+link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.2-030	FiveGLean.TS38321.tacCgSdtOrTatTimer	c84695b48d5c6139	47aee5fa2ab46d48	20bbbb3c786df7ef	The Absolute Timing Advance Command and the SpCell without two TAGs are tested by the handler, not by the timer command.
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-002	FiveGLean.TS38321.tacMacCeApply	6b329929d0b2acae	009c81521743c115	132156f76e31470f	if s.ntaMaintained g then
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-024	FiveGLean.TS38321.absTacTwoTagsStep	2aa3948a2ab8227a	0bbfa874a5ad62e8	0c503e787193035b	.applyTimingAdvance g cmd
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-025	FiveGLean.TS38321.absTacTwoTagsStep	fba64d17720b78f6	0bbfa874a5ad62e8	0c503e787193035b	[tatStart cfg g]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-026	FiveGLean.TS38321.absTacOneTagPosSrs	36346a7461f228b6	0643867ddd429068	87a134a536be89c7	.applyTimingAdvance g cmd
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-027	FiveGLean.TS38321.absTacOneTagPosSrs	8c97205245898de5	0643867ddd429068	87a134a536be89c7	tacPosSrsTimer cfg s
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-028	FiveGLean.TS38321.absTacOneTagPosSrs	3c83987996e75b12	0643867ddd429068	87a134a536be89c7	tacPosSrsTimer cfg s
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-007	FiveGLean.TS38321.rarTwoTagCfraStep	ca4c977663f62191	251e27d5d845a4d3	7f1edb5a0444de5b	.applyTimingAdvance g cmd
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-008	FiveGLean.TS38321.rarTwoTagCfraStep	b2afbcb86c7aa72a	251e27d5d845a4d3	7f1edb5a0444de5b	[tatStart cfg g]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-009	FiveGLean.TS38321.rarTwoTagCbStep	c20a9c1923b44ff9	d64cb5f83f0ea931	d072f04828e7ec0f	if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-010	FiveGLean.TS38321.rarTwoTagCbStep	534085517ed52362	d64cb5f83f0ea931	d072f04828e7ec0f	pendingCbTag := some g }, [tatStart cfg g]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-012	FiveGLean.TS38321.rarTwoTagCbStep	0737416a6bfb9641	d64cb5f83f0ea931	d072f04828e7ec0f	then (s, [], [])
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-013	FiveGLean.TS38321.rarOneTagCfraStep	c20a9c1923b44ff9	b1af45e648f06e83	3b6b988a97470caf	.applyTimingAdvance g cmd
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-014	FiveGLean.TS38321.rarOneTagCfraStep	5958191c219e241b	b1af45e648f06e83	3b6b988a97470caf	[tatStart cfg g]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.2-015	FiveGLean.TS38321.rarOneTagCbStep	c20a9c1923b44ff9	7565b56ad2301819	ec42040041063b1b	if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
