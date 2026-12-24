@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.CiotLtm
+import FiveGLean.TS38323.Security
 import FiveGLean.Crypto.KdfEps
 
 /-!
@@ -754,12 +755,16 @@ def ueKeysFromEps (kasme : Octets) (nh pci arfcn : Octets) (mmeAlgs nas : Nat ×
     kNasEnc := algKey k .nasEnc (UInt8.ofNat nas.1) 128
     kNasInt := algKey k .nasInt (UInt8.ofNat nas.2) 128 }
 
-/-- The Handover Complete message of the UE is ciphered and integrity protected with the AS
-keys of the new 5G context. -/
+/-- The Handover Complete message of the UE is an RRC message that PDCP ciphers and integrity
+protects with the AS keys and algorithms of the current 5G security context; it is not sent
+without them. -/
 @[req "REQ-33501-8.4.2-025"]
-def ueHandoverCompleteFromEps (kRrcInt kRrcEnc : Octets) :
-    MessageProtection × Octets × Octets :=
-  ({ integrity := true, ciphered := true }, kRrcInt, kRrcEnc)
+def ueHandoverCompleteFromEps (cfg : FiveGLean.TS38323.PdcpConfig)
+    (currentAs : FiveGLean.TS38323.SecurityConfig) (count : Nat) (message : List UInt8) :
+    Option FiveGLean.TS38323.Protected :=
+  if currentAs.active && cfg.kind.cipheringApplicable && cfg.macIPresent && cfg.integrityOn then
+    some (FiveGLean.TS38323.protect cfg currentAs .uplink count 0 0 message)
+  else none
 
 theorem eps_to_5gs_kgnb_agree (kasme : Octets) (eksi : Nat) (mme : EpsNhPair)
     (epsAlgs nas : Nat × Nat) (m : Octets → Nat → NasContainer → Octets)
@@ -842,14 +847,21 @@ structure PostHandoverContextRequest where
   ueValidated : Bool
   deriving DecidableEq, Repr
 
+/-- The target AMF validates the integrity of the Registration Request with the NAS integrity
+key of the mapped security context. -/
+@[req "REQ-33501-8.4.2-028"]
+def targetAmfValidatesRegistration (mapped : TargetAmfState) (nia : Octets → Octets → Octets)
+    (message mac : Octets) : Bool :=
+  nia mapped.kNasInt message == mac
+
 /-- The target AMF asks the old AMF only after it verified the Registration Request with the
 mapped context, naming the additional GUTI and saying that the UE is validated. -/
+@[req "REQ-33501-8.4.2-029"]
 def targetContextRequest (macOk : Bool) (reg : PostHandoverRegistration) :
     Option PostHandoverContextRequest :=
   if macOk then reg.additionalGuti.map fun g => { additionalGuti := g, ueValidated := true }
   else none
 
-@[req "REQ-33501-8.4.2-028" "REQ-33501-8.4.2-029"]
 theorem context_request_after_validation (reg : PostHandoverRegistration)
     (r : PostHandoverContextRequest) (macOk : Bool)
     (h : targetContextRequest macOk reg = some r) :
@@ -871,6 +883,9 @@ theorem validated_ue_context_transferred {α : Type} (contexts : List (Nat × α
     oldAmfOnContextRequest contexts false ⟨g, true⟩ = contexts.lookup g :=
   rfl
 
+/-- What the AMF does with the native context after the handover: without one, it runs a
+primary authentication when the local operator policy asks for it. -/
+@[req "REQ-33501-8.4.2-033"]
 def amfPostHandover {α : Type} (validated : Bool) (native : Option α) (activate policyAuth : Bool) :
     PostHandover α :=
   match validated, native with
@@ -885,15 +900,30 @@ def postHandoverSteps {α : Type} : PostHandover α → Bool × Bool
   | .authenticate => (false, true)
 
 /-- Activating the native context takes a NAS SMC, and the new mapped context is deleted. -/
-@[req "REQ-33501-8.4.2-031" "REQ-33501-8.4.2-032"]
 theorem activating_native_runs_smc_and_drops_mapped {α : Type} (c : α) (p : Bool) :
     amfPostHandover true (some c) true p = .activateNative c ∧
       postHandoverSteps (amfPostHandover true (some c) true p) = (true, false) :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-33501-8.4.2-033"]
 theorem no_native_authenticates {α : Type} (a : Bool) :
     amfPostHandover (α := α) true none a true = .authenticate := rfl
+
+/-- The NAS procedure the AMF starts after the handover. -/
+inductive AmfNasProcedure (α : Type) where
+  | securityModeCommand (context : α)
+
+/-- When the AMF decides to activate the native security context, it does so with a NAS
+security mode command. -/
+@[req "REQ-33501-8.4.2-031"]
+def amfActivateNative {α : Type} (decidesToActivate : Bool) (native : α) :
+    Option (AmfNasProcedure α) :=
+  if decidesToActivate then some (.securityModeCommand native) else none
+
+/-- The new mapped 5G context the AMF keeps after the handover: deleted when the handover is
+not completed successfully. -/
+@[req "REQ-33501-8.4.2-032"]
+def amfMappedAfterHandover {α : Type} (completedSuccessfully : Bool) (newMapped : α) : Option α :=
+  if completedSuccessfully then some newMapped else none
 
 /-! ## Idle mode move to EPS (clause 8.5) -/
 
