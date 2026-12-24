@@ -633,17 +633,33 @@ def validScenario3UpToCpFar (far : FarSpec) : Bool :=
 
 /-- Extract extension headers preserved from S5/S8 (EPC) during Outer Header
 Removal together with QER-created headers. -/
-@[req "REQ-29244-5.3.3.2-006" "REQ-29244-5.3.3.2-007"]
 def epcCollectS5S8AndQerExtHeaders (removed : Option GtpUHeader)
     (qer : Option QerSpec) : List GtpUExtHeader :=
   (removed.map (·.extHeaders)).getD [] ++ (qer.map (·.extHeadersToCreate)).getD []
 
 /-- Extract extension headers preserved from N9 (5GC) during Outer Header
 Removal together with QER-created headers. -/
-@[req "REQ-29244-5.3.3.2-009" "REQ-29244-5.3.3.2-010"]
 def gc5CollectN9AndQerExtHeaders (removed : Option GtpUHeader)
     (qer : Option QerSpec) : List GtpUExtHeader :=
   (removed.map (·.extHeaders)).getD [] ++ (qer.map (·.extHeadersToCreate)).getD []
+
+/-- The G-PDU that an EPC UP function sends to the CP function over the Sx-u tunnel: it
+includes the extension headers stored during the Outer Header Removal of a packet received
+over S5/S8 and those created by the QER rule. -/
+@[req "REQ-29244-5.3.3.2-006" "REQ-29244-5.3.3.2-007"]
+def epcGPduToCp (upIp : EntityAddr) (cpFteid : FTeid) (removed : Option GtpUHeader)
+    (qer : Option QerSpec) (payload : List UInt8) : UserPlanePacket :=
+  .gPdu { srcIp := upIp, dstIp := cpFteid.ip, teid := cpFteid.teid
+          extHeaders := epcCollectS5S8AndQerExtHeaders removed qer } payload none
+
+/-- The G-PDU that a 5GC UP function sends to the CP function over the N4-u tunnel: it
+includes the extension headers stored during the Outer Header Removal of a packet received
+over N9 and those created by the QER rule. -/
+@[req "REQ-29244-5.3.3.2-009" "REQ-29244-5.3.3.2-010"]
+def gc5GPduToCp (upIp : EntityAddr) (cpFteid : FTeid) (removed : Option GtpUHeader)
+    (qer : Option QerSpec) (payload : List UInt8) : UserPlanePacket :=
+  .gPdu { srcIp := upIp, dstIp := cpFteid.ip, teid := cpFteid.teid
+          extHeaders := gc5CollectN9AndQerExtHeaders removed qer } payload none
 
 /-- Forward a buffered downlink G-PDU from CP back to UP over Sx-u/N4-u,
 preserving all GTP-U extension headers received earlier from the UP function. -/
@@ -853,7 +869,7 @@ def isFteidReqAllowed (req : PdrAllocReq) : Bool :=
 Establishment or Modification Request (clauses 5.5.1 and 5.5.3). Supports
 `CHOOSE`, `CHOOSE ID` sharing, redundant transmission F-TEIDs, and restoration
 re-establishment. -/
-@[req "REQ-29244-5.5.3-005" "REQ-29244-5.5.1-003"]
+@[req "REQ-29244-5.5.1-003"]
 def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
     (reqs : List PdrAllocReq) : FteidAllocResult :=
   let rec go (p : FteidPool) (chooseMap : List (Nat × FTeid))
@@ -898,6 +914,28 @@ def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
             let (p', f) := allocateFreshFteid p seid r.pdrId r.trafficEndpointId r.localFteidReq.redundant
             go p' chooseMap ((r.pdrId, f) :: acc) rest
   go pool [] [] reqs
+
+/-- What the Session Establishment or Modification Response returns about F-TEIDs. -/
+structure FteidResponse where
+  /-- Cause of the response. -/
+  cause : FuncCause
+  /-- F-TEIDs assigned to PDRs, returned per created PDR. -/
+  createdPdrs : List (RuleId × FTeid)
+  /-- F-TEIDs assigned to Traffic Endpoints, returned per created Traffic Endpoint. -/
+  createdTrafficEndpoints : List (Nat × FTeid)
+  deriving DecidableEq, Repr
+
+/-- The UP function returns, in the response, the F-TEIDs that it assigned to the PDRs or to
+the Traffic Endpoints of the request. -/
+@[req "REQ-29244-5.5.3-005"]
+def fteidResponse (pool : FteidPool) (seid : Seid) (reqs : List PdrAllocReq) : FteidResponse :=
+  let res := allocateFteidsForRequest pool seid reqs
+  { cause := res.cause
+    createdPdrs := res.assigned.filter fun a =>
+      reqs.any fun r => r.pdrId == a.1 && r.trafficEndpointId.isNone
+    createdTrafficEndpoints := (reqs.filterMap fun r =>
+      r.trafficEndpointId.bind fun t =>
+        (res.assigned.find? (·.1 == r.pdrId)).map fun a => (t, a.2)).eraseDups }
 
 /-- Remove a PDR reference from all F-TEID bindings and free any binding that
 no longer has any referencing PDR or Traffic Endpoint (clause 5.5.3). -/

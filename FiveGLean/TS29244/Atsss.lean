@@ -444,7 +444,6 @@ def duplicationRequest (redundant congested : Bool) : Option Bool :=
 
 /-- MPTCP, ATSSS-LL and MPQUIC control information are present exactly when the session needs
 the functionality. -/
-@[req "REQ-29244-7.5.2.10-002" "REQ-29244-7.5.2.10-003" "REQ-29244-7.5.2.10-005"]
 theorem activate_presence (needed : List Steering) :
     ((activate needed).mptcp = true ↔ Steering.mptcp ∈ needed) ∧
       ((activate needed).atsssLl = true ↔ Steering.atsssLl ∈ needed) ∧
@@ -452,7 +451,6 @@ theorem activate_presence (needed : List Steering) :
   simp [activate, List.filter_eq_nil_iff]
 
 /-- PMF control information is present when the session needs the PMF functionality. -/
-@[req "REQ-29244-7.5.2.10-004"]
 theorem addPmf_presence (c : Control) (qfis : List Nat) : (addPmf c true qfis).pmfi = true := rfl
 
 /-- The response carries MPTCP, PMF and MPQUIC address information when the request asked for
@@ -463,5 +461,41 @@ theorem allocate_presence (c : Control) (address port : Nat) :
       (c.pmfi = true → (allocate c address port).pmfAddress.isSome = true) ∧
       (c.mpquic ≠ [] → (allocate c address port).quicProxy ≠ []) := by
   cases h : c.mptcp <;> simp +contextual [allocate, h]
+
+/-- The ATSSS control information sent for a session: present only for an MA PDU session that
+requires a steering functionality or the PMF. -/
+def provideAtsss (maPdu : Bool) (needed : List Steering) (pmf : Bool) (perFlowQfis : List Nat) :
+    Option Control :=
+  if maPdu && (!needed.isEmpty || pmf) then some (addPmf (activate needed) pmf perFlowQfis)
+  else none
+
+/-- For an MA PDU session, the MPTCP, ATSSS-LL and MPQUIC control information is present
+when the functionality is required. -/
+@[req "REQ-29244-7.5.2.10-002" "REQ-29244-7.5.2.10-003" "REQ-29244-7.5.2.10-005"]
+theorem provideAtsss_presence (needed : List Steering) (pmf : Bool) (qfis : List Nat) :
+    (Steering.mptcp ∈ needed →
+      ∃ c, provideAtsss true needed pmf qfis = some c ∧ c.mptcp = true) ∧
+    (Steering.atsssLl ∈ needed →
+      ∃ c, provideAtsss true needed pmf qfis = some c ∧ c.atsssLl = true) ∧
+    (∀ s ∈ needed, s.isMpquic = true →
+      ∃ c, provideAtsss true needed pmf qfis = some c ∧ s ∈ c.mpquic) := by
+  have h : ∀ s ∈ needed,
+      provideAtsss true needed pmf qfis = some (addPmf (activate needed) pmf qfis) := by
+    intro s hs
+    have : needed.isEmpty = false := by
+      cases needed
+      · simp at hs
+      · rfl
+    simp [provideAtsss, this]
+  refine ⟨fun hs => ⟨_, h _ hs, ?_⟩, fun hs => ⟨_, h _ hs, ?_⟩, fun s hs hq => ⟨_, h _ hs, ?_⟩⟩
+  · simp [addPmf, activate, hs]
+  · simp [addPmf, activate, hs]
+  · simp [addPmf, activate, hs, hq]
+
+/-- For an MA PDU session, the PMF control information is present when the PMF is required. -/
+@[req "REQ-29244-7.5.2.10-004"]
+theorem provideAtsss_pmf_presence (needed : List Steering) (qfis : List Nat) :
+    ∃ c, provideAtsss true needed true qfis = some c ∧ c.pmfi = true := by
+  simp [provideAtsss, addPmf]
 
 end FiveGLean.TS29244.Atsss

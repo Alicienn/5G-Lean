@@ -102,10 +102,20 @@ def bestPgw (r : Request) (ups : List UpNode) : Option UpNode := pickBest r (pgw
 
 /-- Same APN and UE: keep the same PGW-U (to enforce the APN AMBR). Otherwise select among
 the candidates that can support the requested static address, if any. -/
-@[req "REQ-29244-B.2.3-008" "REQ-29244-B.2.3-010" "REQ-29244-B.2.3-011" "REQ-29244-B.2.3-012"]
+@[req "REQ-29244-B.2.3-008" "REQ-29244-B.2.3-010" "REQ-29244-B.2.3-012"]
 def selectPgw (existing : Option UpNode) (supportsRequestedAddress : UpNode → Bool) (r : Request)
     (ups : List UpNode) : Option UpNode :=
   existing.orElse fun _ => pickBest r ((pgwCandidates r ups).filter supportsRequestedAddress)
+
+/-- With a non-null IPv4 address or an IPv6 prefix received in the PDN Address Allocation
+IE, the PGW-C selects a PGW-U that supports it (`0` stands for the null IPv4 address). -/
+@[req "REQ-29244-B.2.3-011"]
+def selectPgwForAddress (paaIpv4 paaIpv6Prefix : Option Nat)
+    (supportsIpv4 supportsIpv6Prefix : UpNode → Nat → Bool) (r : Request) (ups : List UpNode) :
+    Option UpNode :=
+  pickBest r ((pgwCandidates r ups).filter fun u =>
+    (paaIpv4.filter (· != 0)).all (supportsIpv4 u) &&
+      paaIpv6Prefix.all (supportsIpv6Prefix u))
 
 theorem selectPgw_keeps (u : UpNode) (f : UpNode → Bool) (r : Request) (ups : List UpNode) :
     selectPgw (some u) f r ups = some u := rfl
@@ -142,7 +152,6 @@ def topologicallyClose (a b : UpNode) : Bool := a.canonicalName == b.canonicalNa
 
 /-- When a collocated or topologically closer node is preferred and the PGW-U is already
 selected, the SGW-C tries the collocated SGW-U, then a close one. -/
-@[req "REQ-29244-B.2.6.2-002"]
 def selectSgwNear (preferred : Bool) (pgw : UpNode) (r : Request) (ups : List UpNode) :
     Option UpNode :=
   let sg := ups.filter (eligibleSgw r)
@@ -150,6 +159,15 @@ def selectSgwNear (preferred : Bool) (pgw : UpNode) (r : Request) (ups : List Up
     (sg.find? (· == pgw)).orElse fun _ =>
       (pickBest r (sg.filter (topologicallyClose pgw))).orElse fun _ => pickBest r sg
   else pickBest r sg
+
+/-- In a non-roaming or local breakout scenario where the PGW-U is already selected and a
+collocated or closer node is preferred, the SGW-C tries the SGW-U collocated with it. -/
+@[req "REQ-29244-B.2.6.2-002"]
+def selectSgwForPgw (nonRoamingOrLbo preferred : Bool) (selectedPgw : Option UpNode)
+    (r : Request) (ups : List UpNode) : Option UpNode :=
+  match selectedPgw with
+  | some pgw => selectSgwNear (nonRoamingOrLbo && preferred) pgw r ups
+  | none => pickBest r (ups.filter (eligibleSgw r))
 
 /-! ## SGW and PGW selection (B.1) -/
 

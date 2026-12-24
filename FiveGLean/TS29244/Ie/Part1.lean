@@ -231,7 +231,6 @@ inductive SourceInterfaceValue where
   deriving DecidableEq, Repr
 
 /-- The values of Table 8.2.2-1. -/
-@[req "REQ-29244-8.2.2-002"]
 def SourceInterfaceValue.code : SourceInterfaceValue → Nat
   | .access => 0
   | .core => 1
@@ -239,6 +238,7 @@ def SourceInterfaceValue.code : SourceInterfaceValue → Nat
   | .cpFunction => 3
   | .vnInternal => 4
 
+@[req "REQ-29244-8.2.2-002"]
 theorem SourceInterfaceValue.code_wf (i : SourceInterfaceValue) : sourceInterface.wf [some (.num i.code)] = true := by
   cases i <;> decide
 
@@ -556,12 +556,14 @@ theorem rtpInfo_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x1F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x1F), tail) :=
   Field.decode_num_ignores_spare 1 0x1F r tail (by simpa using h)
 
-/-- A sender puts spare bits 6 to 8 of an instance at zero. -/
+/-- Spare bits 6 to 8 of an instance: a sender puts them at zero and a receiver discards
+whatever they carry. -/
 @[req "REQ-29244-8.2.5-034"]
-theorem rtpInfo_spare_sent (n : Nat) (tail : List UInt8)
-    (h : (Field.num 1 0x1F).fits (.num n) = true) :
-    readNat 1 ((Field.num 1 0x1F).encode (.num n) ++ tail) = some (n &&& 0x1F, tail) :=
-  Field.encode_num_spare_zero 1 0x1F n tail h
+theorem rtpInfo_spare_both (n r : Nat) (tail : List UInt8)
+    (h : (Field.num 1 0x1F).fits (.num n) = true) (hr : r < 256 ^ 1) :
+    readNat 1 ((Field.num 1 0x1F).encode (.num n) ++ tail) = some (n &&& 0x1F, tail) ∧
+      (Field.num 1 0x1F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x1F), tail) :=
+  ⟨Field.encode_num_spare_zero 1 0x1F n tail h, Field.decode_num_ignores_spare 1 0x1F r tail hr⟩
 
 /-- Value ranges of the Payload Type and MID header extension ID fields. -/
 @[req "REQ-29244-8.2.5-036" "REQ-29244-8.2.5-039" "REQ-29244-8.2.5-040"]
@@ -579,18 +581,21 @@ inductive RtpScope where
 
 /-- Mandatory and optional components of an instance, per scope. -/
 @[req "REQ-29244-8.2.5-041" "REQ-29244-8.2.5-042" "REQ-29244-8.2.5-043"]
-def rtpBothOk (vs : Env) : Bool := bitAt vs 0 1 || (bitAt vs 0 3 && bitAt vs 0 4)
+def rtpBothOk (scope : RtpScope) (vs : Env) : Bool :=
+  scope != .rtpAndRtcp || (bitAt vs 0 1 || (bitAt vs 0 3 && bitAt vs 0 4))
 
 @[req "REQ-29244-8.2.5-044" "REQ-29244-8.2.5-045" "REQ-29244-8.2.5-046"]
-def rtcpOnlyOk (vs : Env) : Bool := bitAt vs 0 5 && (bitAt vs 0 1 || bitAt vs 0 3)
+def rtcpOnlyOk (scope : RtpScope) (vs : Env) : Bool :=
+  scope != .rtcpOnly || (bitAt vs 0 5 && (bitAt vs 0 1 || bitAt vs 0 3))
 
 @[req "REQ-29244-8.2.5-047" "REQ-29244-8.2.5-048"]
-def rtpOnlyOk (vs : Env) : Bool := bitAt vs 0 2 && !bitAt vs 0 5
+def rtpOnlyOk (scope : RtpScope) (vs : Env) : Bool :=
+  scope != .rtpOnly || (bitAt vs 0 2 && !bitAt vs 0 5)
 
 /-- An RTP-only instance may add any of the SSRC and the MID tag with its header ID. -/
 @[req "REQ-29244-8.2.5-049" "REQ-29244-8.2.5-050" "REQ-29244-8.2.5-051"]
 theorem rtpOnly_optional_components (ssrc mid extensionId : Bool) :
-    rtpOnlyOk [some (.num (2 + (if ssrc then 1 else 0) + (if mid then 4 else 0) +
+    rtpOnlyOk .rtpOnly [some (.num (2 + (if ssrc then 1 else 0) + (if mid then 4 else 0) +
       (if extensionId then 8 else 0)))] = true := by
   cases ssrc <;> cases mid <;> cases extensionId <;> decide
 
@@ -877,9 +882,15 @@ theorem redirectInformation_other {vs : Env} {v : Option Val} (h : redirectInfor
   rw [IeDef.present _ h 2 rfl hv]
   simp [Slot.when, sized]
 
+/-- Redirect Information of the type "IPv4 and IPv6 address" (4): the IPv4 address is the
+Redirect Server Address and the IPv6 address the Other Redirect Server Address. -/
+@[req "REQ-29244-8.2.20-004"]
+def redirectDualStack (ipv4 ipv6 : List UInt8) : Env :=
+  [some (.num 4), some (.bytes ipv4), some (.bytes ipv6), none]
+
 /-- With the two IPv4 and IPv6 address types (4, and 8 with a port) both the server address
 and the other server address are present. -/
-@[req "REQ-29244-8.2.20-004" "REQ-29244-8.2.20-008"]
+@[req "REQ-29244-8.2.20-008"]
 theorem redirectInformation_dual {vs : Env} {a o : Option Val}
     (h : redirectInformation.wf vs = true) (ht : numAt vs 0 = 4 ∨ numAt vs 0 = 8)
     (ha : vs[1]? = some a) (ho : vs[2]? = some o) : a.isSome = true ∧ o.isSome = true := by

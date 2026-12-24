@@ -218,10 +218,19 @@ structure PathControl where
 def reportModes (c : PathControl) : Bool × Bool × Bool :=
   (c.immediate, c.period.isSome, c.thresholds.isSome)
 
-/-- Only a UPF with GPQM is asked. -/
+/-- PFCP message in which the SMF sends the path control information. -/
+inductive PathControlMessage where
+  | associationSetup
+  | associationUpdate
+  | other
+  deriving DecidableEq, Repr
+
+/-- The SMF may ask (`asks`) a UPF known to support GPQM for path delay measurements, by
+provisioning the control information during a PFCP association setup or update. -/
 @[req "REQ-29244-5.24.5.2-001"]
-def pathMonitoringRequest (gpqm : Bool) (c : PathControl) : Option PathControl :=
-  if gpqm then some c else none
+def pathMonitoringRequest (gpqm asks : Bool) (msg : PathControlMessage) (c : PathControl) :
+    Option PathControl :=
+  if gpqm && asks && msg != .other then some c else none
 
 /-- The delay estimate: half the Echo round trip plus the internal processing
 time. -/

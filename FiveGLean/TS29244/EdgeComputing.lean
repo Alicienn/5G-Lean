@@ -124,12 +124,34 @@ theorem assignMapped_shared (f : Features) (n : Nat) (p : List Nat) :
   · cases hx
 
 /-- Uplink replaces the UE address by the mapped one, downlink reverses it. -/
-@[req "REQ-29244-5.33.7-014"]
 def mapAddress (ue mapped a : Nat) (uplink : Bool) : Nat :=
   if uplink then (if a = ue then mapped else a) else (if a = mapped then ue else a)
 
 theorem mapAddress_roundtrip (ue mapped : Nat) :
     mapAddress ue mapped (mapAddress ue mapped ue true) false = ue := by simp [mapAddress]
+
+/-- What the V-SMF instructs the V-UPF for the address mapping: CHOOSE IPV4 in the Mapped N6
+IP Address IE, the UMN6RS bit in the UL FAR, and in the DL FAR the DIPV4 bit with the UE
+private address as new destination. -/
+structure N6MappingInstructions where
+  chooseIpv4 : Bool
+  umn6rs : Bool
+  dlDestination : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The V-UPF assigns a mapped N6 address (the free address `free`) and, as instructed,
+replaces the source address of uplink packets by it and the destination address of downlink
+packets sent to it by the UE address. The result is the assigned address and the new source
+and destination addresses. -/
+@[req "REQ-29244-5.33.7-014"]
+def applyN6Mapping (i : N6MappingInstructions) (free : Nat) (uplink : Bool) (src dst : Nat) :
+    Option Nat × Nat × Nat :=
+  if !i.chooseIpv4 then (none, src, dst)
+  else if uplink then (some free, if i.umn6rs then free else src, dst)
+  else (some free, src,
+    match i.dlDestination with
+    | some ue => if dst = free then ue else dst
+    | none => dst)
 
 /-! ## N6 delay measurement (5.33.8) -/
 

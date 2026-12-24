@@ -149,7 +149,6 @@ inductive SteeringFunctionalityValue where
   deriving DecidableEq, Repr
 
 /-- The values of Table 8.2.124-1. -/
-@[req "REQ-29244-8.2.124-002"]
 def SteeringFunctionalityValue.code : SteeringFunctionalityValue → Nat
   | .atsssLl => 0
   | .mptcp => 1
@@ -157,6 +156,7 @@ def SteeringFunctionalityValue.code : SteeringFunctionalityValue → Nat
   | .mpquicIp => 3
   | .mpquicE => 4
 
+@[req "REQ-29244-8.2.124-002"]
 theorem SteeringFunctionalityValue.code_wf (x : SteeringFunctionalityValue) : steeringFunctionality.wf [some (.num x.code)] = true := by
   cases x <;> decide
 
@@ -172,7 +172,6 @@ inductive SteeringModeValue where
   deriving DecidableEq, Repr
 
 /-- The values of Table 8.2.125-1. -/
-@[req "REQ-29244-8.2.125-002"]
 def SteeringModeValue.code : SteeringModeValue → Nat
   | .activeStandby => 0
   | .smallestDelay => 1
@@ -180,6 +179,7 @@ def SteeringModeValue.code : SteeringModeValue → Nat
   | .priorityBased => 3
   | .redundant => 4
 
+@[req "REQ-29244-8.2.125-002"]
 theorem SteeringModeValue.code_wf (x : SteeringModeValue) : steeringMode.wf [some (.num x.code)] = true := by
   cases x <;> decide
 
@@ -205,7 +205,6 @@ inductive PriorityValue where
   deriving DecidableEq, Repr
 
 /-- The values of Table 8.2.127-1. -/
-@[req "REQ-29244-8.2.127-002"]
 def PriorityValue.code : PriorityValue → Nat
   | .active => 0
   | .standby => 1
@@ -215,6 +214,7 @@ def PriorityValue.code : PriorityValue → Nat
   | .primary => 5
   | .secondary => 6
 
+@[req "REQ-29244-8.2.127-002"]
 theorem PriorityValue.code_wf (x : PriorityValue) : priority.wf [some (.num x.code)] = true := by
   cases x <;> decide
 
@@ -309,8 +309,7 @@ def replicatePacket (vs : Env) (o : PacketOrigin) : Bool :=
   !(ReplicationFlags.prin19i.isSet vs && o.fromN19) &&
   !(ReplicationFlags.prin6i.isSet vs && o.fromN6)
 
-/-- A packet that none of the set flags covers is copied, and the copy gets the FAR, QER and URR. -/
-@[req "REQ-29244-8.2.130-003" "REQ-29244-8.2.130-005" "REQ-29244-8.2.130-007"]
+/-- A packet that none of the set flags covers is copied. -/
 theorem replicatePacket_otherwise (vs : Env) (o : PacketOrigin)
     (hUe : ¬(ReplicationFlags.priueai.isSet vs = true ∧ o.fromUe = true))
     (hN19 : ¬(ReplicationFlags.prin19i.isSet vs = true ∧ o.fromN19 = true))
@@ -321,7 +320,27 @@ theorem replicatePacket_otherwise (vs : Env) (o : PacketOrigin)
     cases h2 : ReplicationFlags.prin19i.isSet vs <;>
     cases h3 : ReplicationFlags.prin6i.isSet vs <;> simp_all [replicatePacket]
 
-/-- Otherwise, a copy is made and processed. -/
+/-- The rules that process a replicated packet. -/
+structure ReplicationRules where
+  farId : Nat
+  qerIds : List Nat
+  urrIds : List Nat
+  deriving DecidableEq, Repr
+
+/-- A copy of a packet with the FAR, QER and URR applied to it. -/
+structure ReplicatedCopy where
+  payload : List UInt8
+  rules : ReplicationRules
+  deriving DecidableEq, Repr
+
+/-- Unless one of the set flags excludes it, the UPF copies the packet and applies the
+corresponding FAR, QER and URR to the copy. -/
+@[req "REQ-29244-8.2.130-003" "REQ-29244-8.2.130-005" "REQ-29244-8.2.130-007"]
+def replicatedCopy (vs : Env) (o : PacketOrigin) (payload : List UInt8)
+    (rules : ReplicationRules) : Option ReplicatedCopy :=
+  if replicatePacket vs o then some ⟨payload, rules⟩ else none
+
+/-- Without a flag, a copy is made. -/
 theorem replicatePacket_of_no_flag (o : PacketOrigin) :
     replicatePacket [some (.bytes [0])] o = true := by
   simp [replicatePacket, Flag.isSet, Flag.inBytes, bytesAt, ReplicationFlags.priueai,

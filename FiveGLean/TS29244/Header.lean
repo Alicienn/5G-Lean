@@ -830,8 +830,7 @@ inductive Presence where
   deriving DecidableEq, Repr
 
 /-- Sender-side presence check for an information element. -/
-@[req "REQ-29244-7.2.3.2-002" "REQ-29244-7.2.3.2-005" "REQ-29244-7.2.3.2-009"
-  "REQ-29244-7.2.3.2-015"]
+@[req "REQ-29244-7.2.3.2-002" "REQ-29244-7.2.3.2-005" "REQ-29244-7.2.3.2-015"]
 def presenceIncluded (p : Presence) (conditionMet included : Bool) : Bool :=
   match p with
   | .mandatory => included
@@ -861,8 +860,7 @@ inductive PresenceOutcome where
 /-- Receiver-side presence check (clause 7.2.3.2). Missing mandatory IEs abort;
 missing conditional IEs abort only when the receiver has sufficient information
 to evaluate the condition; conditional-optional and optional IEs never abort. -/
-@[req "REQ-29244-7.2.3.2-003" "REQ-29244-7.2.3.2-007" "REQ-29244-7.2.3.2-011"
-  "REQ-29244-7.2.3.2-012"]
+@[req "REQ-29244-7.2.3.2-003" "REQ-29244-7.2.3.2-011" "REQ-29244-7.2.3.2-012"]
 def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet included : Bool) :
     PresenceOutcome :=
   if included then .ok
@@ -874,6 +872,19 @@ def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet 
       else .ok
     | .conditionalOptional => .ok
     | .optional => .ok
+
+/-- A sending entity that complies with the version of the specification includes a
+conditional-optional IE whose conditions are met. -/
+@[req "REQ-29244-7.2.3.2-009"]
+def conditionalOptionalIncluded (compliesWithVersion conditionMet included : Bool) : Bool :=
+  !(compliesWithVersion && conditionMet) || included
+
+/-- Only a receiver with sufficient information aborts for a missing conditional IE, and it
+does so when the IE is necessary to complete the procedure. -/
+@[req "REQ-29244-7.2.3.2-007"]
+def checkNecessaryConditional (ieType : Nat) (hasSufficientInfo necessary included : Bool) :
+    PresenceOutcome :=
+  if hasSufficientInfo && necessary && !included then .abortMissingConditional ieType else .ok
 
 theorem checkPresence_mandatory_missing (t : Nat) (s c : Bool) :
     checkPresence t .mandatory s c false = .abortMissingMandatory t := rfl

@@ -312,7 +312,8 @@ def MatchPdi.overlaps (a b : MatchPdi) : Bool :=
   optNatOverlap a.mbsSessionId b.mbsSessionId
 
 /-- Check whether a packet matches all outer and inner match fields of a PDI. -/
-@[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034"]
+@[req "REQ-29244-5.2.1-041" "REQ-29244-7.5.2.2-032" "REQ-29244-7.5.2.2-034"
+  "REQ-29244-7.5.2.2-054"]
 def MatchPdi.matchesPacket (pdi : MatchPdi) (pkt : UserPacket) : Bool :=
   matchField pdi.sourceInterface pkt.hdr.sourceInterface &&
   (match pdi.trafficEndpointId, pkt.hdr.trafficEndpointId with
@@ -892,11 +893,16 @@ def modifyBarExtendedParams (caps : UpForwardingFeatures) (msg : BarMsgKind)
       edbnPolicy := edbn }
   else none
 
-/-- Provision or modify the UDBC Suggested Buffering Packet Count IE in a BAR. -/
+/-- Provide the UDBC Suggested Buffering Packet Count IE in a BAR being created (`creating`,
+in a Session Establishment or Modification Request) or modify it afterwards (in a Session
+Modification Request or a Session Report Response). -/
 @[req "REQ-29244-5.2.4.1-005"]
 def modifyBarSuggestedPacketCount (caps : UpForwardingFeatures) (msg : BarMsgKind)
-    (b : Bar) (count : Option Nat) : Option Bar :=
-  if caps.udbc && msg != .sessionEstReq then
+    (creating : Bool) (b : Bar) (count : Option Nat) : Option Bar :=
+  let msgOk :=
+    if creating then msg == .sessionEstReq || msg == .sessionModReq
+    else msg == .sessionModReq || msg == .sessionReportResp
+  if caps.udbc && msgOk then
     some { b with suggestedBufferingPacketCount := count }
   else none
 
@@ -1018,7 +1024,7 @@ theorem enqueue_keeps_packet_in_buffer (st : BufferState) (farId : RuleId) (pkt 
   simp [enqueueBufferedPacket, hAct]
 
 /-- Releasing a buffer empties it and marks every released packet as already processed. -/
-@[req "REQ-29244-5.2.4.2-008" "REQ-29244-5.2.4.2-009"]
+@[req "REQ-29244-5.2.4.2-008"]
 theorem releaseBuffer_empties_and_marks_processed (st : BufferState)
     (action : BufferReleaseAction) :
     (releaseBufferOnNewInstruction st action).nextState.entries = [] ∧
@@ -1458,10 +1464,38 @@ def lookupFarByCp (st : MultiCpUpState) (cp : NodeId) (seid : Seid) (farId : Rul
 /-! ## Provisioning invariants (clauses 5.2.1 and 5.2.3.1) -/
 
 /-- Collect all QERs across sessions sharing a given Correlation ID (e.g. APN-AMBR). -/
-@[req "REQ-29244-5.2.1-013"]
 def apnAmbrQerGroup (sessions : List ForwardingSession) (corrId : QerCorrelationId) :
     List Qer :=
   sessions.flatMap (fun s => s.qers.filter (fun q => q.correlationId == some corrId))
+
+/-- The PFCP session of one PDN connection, as seen by the APN-AMBR provisioning. -/
+structure PdnConnectionRules where
+  /-- UE owning the PDN connection. -/
+  ue : Nat
+  /-- APN of the PDN connection. -/
+  apn : String
+  /-- PFCP session of the PDN connection. -/
+  session : ForwardingSession
+  /-- PDRs of the non-GBR bearers. -/
+  nonGbrPdrIds : List RuleId
+  /-- QER enforcing the APN-AMBR in this session. -/
+  apnAmbrQerId : RuleId
+
+/-- APN-AMBR provisioning in the PGW-U: the QER of every PDN connection of the UE to the APN
+gets the same QER Correlation ID and is associated with all the PDRs of the non-GBR bearers. -/
+@[req "REQ-29244-5.2.1-013"]
+def correlateApnAmbr (conns : List PdnConnectionRules) (ue : Nat) (apn : String)
+    (corrId : QerCorrelationId) : List PdnConnectionRules :=
+  conns.map fun c =>
+    if c.ue == ue && c.apn == apn then
+      { c with session := { c.session with
+          qers := c.session.qers.map fun q =>
+            if q.qerId == c.apnAmbrQerId then { q with correlationId := some corrId } else q
+          pdrs := c.session.pdrs.map fun p =>
+            if c.nonGbrPdrIds.contains p.pdrId && !p.qerIds.contains c.apnAmbrQerId then
+              { p with qerIds := p.qerIds ++ [c.apnAmbrQerId] }
+            else p } }
+    else c
 
 /-- Verify that all QERs sharing a Correlation ID across sessions have identical contents. -/
 @[req "REQ-29244-5.2.1-014"]
@@ -1524,8 +1558,35 @@ def canOverlapInterSession (a b : Pdr) : Bool :=
   (a.dir == .downlink && b.dir == .downlink &&
     a.pdi.mbsSessionId.isSome && a.pdi.mbsSessionId == b.pdi.mbsSessionId)
 
-/-- Catch-all wildcard PDR is placed in a separate session and must drop or forward to CP. -/
+/-- What the UP function does with the packets that no PDR of another session matches. -/
+inductive UnmatchedHandling where
+  | sendToCpFunction
+  | dropPackets
+  deriving DecidableEq, Repr
+
+/-- The separate PFCP session with a wildcard PDR (no match field in its PDI) that the CP
+function may provision for the packets unmatched by any PDR of the other sessions.
+`base` is the new session without rules; `handling = none` provisions nothing. -/
 @[req "REQ-29244-5.2.1-022" "REQ-29244-5.2.1-023"]
+def provisionUnmatched (others : List ForwardingSession) (base : ForwardingSession)
+    (dir : Direction) (pdrId farId : RuleId) (handling : Option UnmatchedHandling) :
+    Option ForwardingSession :=
+  handling.bind fun h =>
+    if others.any (·.seid == base.seid) then none
+    else
+      let far : Far :=
+        match h with
+        | .sendToCpFunction =>
+          { farId := farId, applyAction := { forw := true }
+            forwardingParams := some { destinationInterface := 3, toCpFunction := true } }
+        | .dropPackets => { farId := farId, applyAction := { drop := true } }
+      some { base with
+        pdrs := [{ pdrId := pdrId, precedence := lowestPrecedence, dir := dir, pdi := {}
+                   farId := some farId, isCatchAll := true }]
+        fars := [far]
+        isCatchAllSession := true }
+
+/-- A catch-all session holds only wildcard PDRs that drop or forward to the CP function. -/
 def catchAllSessionValid (s : ForwardingSession) : Bool :=
   if s.isCatchAllSession then
     s.pdrs.all (fun p =>
@@ -1921,7 +1982,6 @@ theorem applyMptcpTranslation_preserves_qos_and_packet_id (tr : MptcpTranslation
   split <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A packet that matches a PDI matches its local F-TEID, UE IP address and SDF filter. -/
-@[req "REQ-29244-7.5.2.7-003" "REQ-29244-7.5.2.7-008" "REQ-29244-7.5.2.2-054"]
 theorem matchesPacket_fields (pdi : MatchPdi) (pkt : UserPacket)
     (h : pdi.matchesPacket pkt = true) :
     matchField pdi.outerLocalFTeid pkt.hdr.outerLocalFTeid = true ∧
@@ -1929,5 +1989,26 @@ theorem matchesPacket_fields (pdi : MatchPdi) (pkt : UserPacket)
       matchField pdi.innerSdfTag pkt.hdr.innerSdfTag = true := by
   simp only [MatchPdi.matchesPacket, Bool.and_eq_true] at h
   exact ⟨h.1.1.1.1.1.1.2, h.1.1.1.1.2, h.1.1.1.2⟩
+
+/-! ## Match fields of a Traffic Endpoint (clause 7.5.2.7) -/
+
+/-- Match fields that a Create Traffic Endpoint IE gives to the PDRs referring to it. -/
+structure TrafficEndpointMatch where
+  /-- Local F-TEID, if present. -/
+  localFTeid : Option Nat := none
+  /-- UE IP address, if present. -/
+  ueIp : Option IpVal := none
+  /-- Whether the UE IP address is the destination, rather than the source, address. -/
+  ueIpIsDestination : Bool := false
+  deriving DecidableEq, Repr
+
+/-- An incoming packet (local TEID, source and destination addresses) matches the endpoint
+when it matches every field present, the UE IP address being compared with the source or
+the destination address. -/
+@[req "REQ-29244-7.5.2.7-003" "REQ-29244-7.5.2.7-008"]
+def TrafficEndpointMatch.matchesIncoming (te : TrafficEndpointMatch) (teid : Nat)
+    (srcIp dstIp : IpVal) : Bool :=
+  te.localFTeid.all (· == teid) &&
+  te.ueIp.all (· == if te.ueIpIsDestination then dstIp else srcIp)
 
 end FiveGLean.TS29244.Forwarding

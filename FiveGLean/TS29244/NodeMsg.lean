@@ -171,7 +171,6 @@ def CauseCode.toNat : CauseCode → Nat
 
 /-- Whether a rejection cause indicates a missing or faulty mandatory or
 conditional IE, requiring the Offending IE to be included in the response. -/
-@[req "REQ-29244-7.2.3.2-004" "REQ-29244-7.2.3.2-008"]
 def CauseCode.requiresOffendingIe : CauseCode → Bool
   | .mandatoryIeMissing => true
   | .conditionalIeMissing => true

@@ -71,11 +71,11 @@ inductive DestinationInterfaceValue where
   deriving DecidableEq, Repr
 
 /-- The values of Table 8.2.24-1. -/
-@[req "REQ-29244-8.2.24-002"]
 def DestinationInterfaceValue.code : DestinationInterfaceValue → Nat
   | .access => 0 | .core => 1 | .sgiLan => 2 | .cpFunction => 3 | .liFunction => 4
   | .vnInternal => 5
 
+@[req "REQ-29244-8.2.24-002"]
 theorem DestinationInterfaceValue.code_wf (i : DestinationInterfaceValue) :
     destinationInterface.wf [some (.num i.code)] = true := by cases i <;> decide
 
@@ -558,12 +558,14 @@ theorem fqCsid_nodeType_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x0F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x0F), tail) :=
   Field.decode_num_ignores_spare 1 0x0F r tail (by simpa using h)
 
-/-- A sender puts bits 5 to 8 of the Node Type octet at zero. -/
+/-- Bits 5 to 8 of the Node Type octet: a sender sets them to zero and a receiver ignores
+whatever they carry. -/
 @[req "REQ-29244-8.2.43-004"]
-theorem fqCsid_nodeType_spare_sent (n : Nat) (tail : List UInt8)
-    (h : (Field.num 1 0x0F).fits (.num n) = true) :
-    readNat 1 ((Field.num 1 0x0F).encode (.num n) ++ tail) = some (n &&& 0x0F, tail) :=
-  Field.encode_num_spare_zero 1 0x0F n tail h
+theorem fqCsid_nodeType_spare_both (n r : Nat) (tail : List UInt8)
+    (h : (Field.num 1 0x0F).fits (.num n) = true) (hr : r < 256 ^ 1) :
+    readNat 1 ((Field.num 1 0x0F).encode (.num n) ++ tail) = some (n &&& 0x0F, tail) ∧
+      (Field.num 1 0x0F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x0F), tail) :=
+  ⟨Field.encode_num_spare_zero 1 0x0F n tail h, Field.decode_num_ignores_spare 1 0x0F r tail hr⟩
 
 /-! ## 8.2.44 Volume Measurement -/
 
