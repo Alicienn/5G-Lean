@@ -23,7 +23,7 @@ open FiveGLean.Spec
 
 /-- A resource indicator value in a grid of 275 resource blocks
 (TS 38.214), giving start and length. -/
-@[req "REQ-38331-6.3.2-011" "REQ-38331-6.3.2-419" "REQ-38331-6.3.2-420" "REQ-38331-6.3.2-421"]
+@[req "REQ-38331-6.3.2-419" "REQ-38331-6.3.2-420" "REQ-38331-6.3.2-421"]
 def decodeRiv (riv : Nat) : Nat × Nat :=
   let q := riv / 275
   let r := riv % 275
@@ -48,11 +48,19 @@ theorem decode_encode_short (s l : Nat) (hl : 1 ≤ l) (hs : l - 1 ≤ 137) (h :
   have : l - 1 + 1 = l := by omega
   rw [this]
 
-/-- With a 12 or 20 resource block transmission bandwidth: the
-`carrierBandwidth` that the network configures, and the bandwidth that the UE
-uses. -/
+/-- The `carrierBandwidth` that the network configures and the transmission
+bandwidth that the UE uses, in resource blocks. -/
+structure ReducedBandwidth where
+  carrierBandwidth : Nat
+  transmissionBandwidth : Nat
+  deriving Repr, DecidableEq
+
+/-- The two bandwidths with a 12 (`twelve`) or 20 resource block transmission
+bandwidth. -/
 @[req "REQ-38331-6.3.2-418" "REQ-38331-6.3.1-029"]
-def reducedBandwidth (twelve : Bool) : Nat × Nat := if twelve then (15, 12) else (25, 20)
+def reducedBandwidth (twelve : Bool) : ReducedBandwidth :=
+  if twelve then { carrierBandwidth := 15, transmissionBandwidth := 12 }
+  else { carrierBandwidth := 25, transmissionBandwidth := 20 }
 
 /-! ## Downlink dedicated and common -/
 
@@ -99,23 +107,25 @@ inductive SbfdRachConfig where
   | dual
   deriving Repr, DecidableEq
 
-/-- The second PRACH occasions that a UE indicated to use SBFD random access
-operation for CFRA derives from `sbfd-RACH-Config` of the same BWP: the
-candidates that are second occasions with that configuration type (TS 38.213
-clause 8). `ulOrFlex`, `onlySbfd` and `sbfdDl` describe the symbols of a
-candidate. `none` when the field is absent or the UE is not so indicated. -/
+/-- The second PRACH occasions that a UE derives from the `sbfd-RACH-Config` of
+a BWP (`configBwp`) when it is indicated to use SBFD random access operation for
+CFRA in that BWP (`cfraSbfdBwp`): the candidates that are second occasions with
+that configuration type (TS 38.213 clause 8). `ulOrFlex`, `onlySbfd` and
+`sbfdDl` describe the symbols of a candidate. `none` when the field is absent or
+the UE is not so indicated in the same BWP. -/
 @[req "REQ-38331-6.3.2-023"]
-def secondPrachOccasions {α : Type} (indicatedSbfdCfra : Bool) (config : Option SbfdRachConfig)
-    (ulOrFlex onlySbfd sbfdDl : α → Bool) (candidates : List α) : Option (List α) :=
-  if indicatedSbfdCfra then
+def secondPrachOccasions {α : Type} (cfraSbfdBwp : Option Nat) (configBwp : Nat)
+    (config : Option SbfdRachConfig) (ulOrFlex onlySbfd sbfdDl : α → Bool)
+    (candidates : List α) : Option (List α) :=
+  if cfraSbfdBwp == some configBwp then
     config.map fun c => candidates.filter fun o =>
       TS38213.Prach.occasionKind (ulOrFlex o) (onlySbfd o) (sbfdDl o) (c == .single)
         (c == .dual) == some .second
   else none
 
-#guard secondPrachOccasions true (some .single) (fun o => o == 0) (fun o => o == 1)
+#guard secondPrachOccasions (some 1) 1 (some .single) (fun o => o == 0) (fun o => o == 1)
   (fun _ => true) [0, 1] = some [1]
-#guard secondPrachOccasions true (some .dual) (fun _ => true) (fun _ => false)
+#guard secondPrachOccasions (some 1) 1 (some .dual) (fun _ => true) (fun _ => false)
   (fun _ => false) [0] = some [0]
 
 /-- The number of paging occasions mapping to one PEI is a multiple of Ns when
@@ -140,8 +150,9 @@ def lpEpreDifferenceAsRecommended (lpwusMAbove1 lpssMAbove1 : Bool)
     -6 ≤ lpssEpreRatio - lpwusEpreRatio ∧ lpssEpreRatio - lpwusEpreRatio ≤ 0)
 
 @[req "REQ-38331-6.3.2-132"]
-def overlaidSequencePresent (fr1 : Bool) (overlaid m : Nat) (present : Bool) : Bool :=
-  !(fr1 && overlaid == 16 / m) || present
+def root2Valid (fr1 : Bool) (lpwusOverlaidSeqNum mValue : Nat) (root2Present : Bool) : Bool :=
+  !(fr1 && ((mValue == 1 && lpwusOverlaidSeqNum == 16) || (mValue == 2 && lpwusOverlaidSeqNum == 8)
+    || (mValue == 4 && lpwusOverlaidSeqNum == 4))) || root2Present
 
 /-! ## Frequency information -/
 
@@ -174,16 +185,17 @@ def n77NsChoices (ns55Or57ApplicableForSomeCarrier applicableForThisCarrier : Bo
 
 /-- The first listed band that the UE supports. -/
 @[req "REQ-38331-6.3.2-149"]
-def bandFor (listed supported : List Nat) : Option Nat := listed.find? supported.contains
+def bandFor (frequencyBandList supported : List Nat) : Option Nat :=
+  frequencyBandList.find? supported.contains
 
 /-- An aerial UE takes the band from `frequencyBandListAerial` when that field
 is present. -/
 @[req "REQ-38331-6.3.2-151"]
-def aerialAwareBandFor (aerialUe : Bool) (listed : List Nat) (aerial : Option (List Nat))
-    (supported : List Nat) : Option Nat :=
-  match aerialUe, aerial with
+def aerialAwareBandFor (aerialUe : Bool) (frequencyBandList : List Nat)
+    (frequencyBandListAerial : Option (List Nat)) (supported : List Nat) : Option Nat :=
+  match aerialUe, frequencyBandListAerial with
   | true, some bands => bandFor bands supported
-  | _, _ => bandFor listed supported
+  | _, _ => bandFor frequencyBandList supported
 
 #guard aerialAwareBandFor true [1, 2] (some [3]) [1, 3] = some 3
 
@@ -223,11 +235,23 @@ def countsForSiChange (f : NtnField) : Bool := f == .other
 steps of 32.55208e-3 μs, and is 0 when absent. -/
 def taCommonIotDelay (field : Option Nat) : Nat := field.getD 0 * 3255208
 
-/-- Changes of `ta-Common` or `ta-CommonIoT` are not changes of system
-information; `ta-CommonIoT` is a time in steps of 32.55208e-3 μs. -/
+/-- What a change of a field leads to in the system information. -/
+structure SiChangeEffects where
+  notification : Bool
+  valueTagModification : Bool
+  deriving Repr, DecidableEq
+
+/-- A change that does not count for system information change is neither
+notified nor changes `valueTag` in SIB1. -/
+def siChangeEffects (f : NtnField) : SiChangeEffects :=
+  { notification := countsForSiChange f, valueTagModification := countsForSiChange f }
+
+/-- Changes of `ta-Common` or `ta-CommonIoT` are neither notified nor change the
+value tag; `ta-CommonIoT` is a time in steps of 32.55208e-3 μs. -/
 @[req "REQ-38331-6.3.2-231"]
 theorem ta_common_not_si_change :
-    countsForSiChange .taCommon = false ∧ countsForSiChange .taCommonIot = false ∧
+    siChangeEffects .taCommon = { notification := false, valueTagModification := false } ∧
+      siChangeEffects .taCommonIot = { notification := false, valueTagModification := false } ∧
       taCommonIotDelay (some 1) = 3255208 :=
   ⟨rfl, rfl, rfl⟩
 
@@ -272,11 +296,13 @@ structure RedCapState where
   extendedCgSdtPeriodicity : Bool := false
   deriving Repr, DecidableEq
 
-/-- When the RedCap initial BWP lacks the CD-SSB and CORESET#0, whether the UE
-has to monitor paging in the initial BWP that includes CORESET#0. -/
+/-- Whether an (e)RedCap UE that is not connected has to monitor paging in the
+initial DL BWP that includes CORESET#0, because the RedCap initial BWP lacks the
+CD-SSB or CORESET#0. -/
 @[req "REQ-38331-6.3.2-248" "REQ-38331-6.3.2-249"]
-def monitorsPagingInInitialBwp (redCapBwpHasCdSsbAndCoreset0 : Bool) (s : RedCapState) : Bool :=
-  !redCapBwpHasCdSsbAndCoreset0 &&
+def redCapPagingMonitoredInInitialBwp (redCapOrERedCapUe redCapBwpHasCdSsbAndCoreset0 : Bool)
+    (s : RedCapState) : Bool :=
+  redCapOrERedCapUe && !redCapBwpHasCdSsbAndCoreset0 &&
     (if s.sdtOngoing then
       !s.idle && !s.t319aRunning && s.cgSdtSelected && s.extendedCgSdtPeriodicity
     else true)
@@ -301,14 +327,14 @@ def Broadcast.searchSpace : Broadcast → String
   | .sib1 => "searchSpaceSIB1"
 
 /-- The search space and the BWP where an (e)RedCap UE in RRC_IDLE or
-RRC_INACTIVE receives MCCH, MTCH, other system information and SIB1: the initial
-BWP when the RedCap one lacks the CD-SSB or CORESET#0. -/
+RRC_INACTIVE receives MCCH, MTCH, other system information and SIB1 when the
+RedCap initial BWP lacks the CD-SSB or CORESET#0: the initial BWP. -/
 @[req "REQ-38331-6.3.2-250" "REQ-38331-6.3.2-251" "REQ-38331-6.3.2-252"
   "REQ-38331-6.3.2-253"]
-def broadcastReception (idleOrInactive redCapBwpHasCdSsbAndCoreset0 : Bool) (what : Broadcast) :
-    Option (String × DlBwp) :=
-  if idleOrInactive then
-    some (what.searchSpace, if redCapBwpHasCdSsbAndCoreset0 then .redCapInitial else .initial)
+def redCapBroadcastReception (redCapOrERedCapUe idleOrInactive redCapBwpHasCdSsbAndCoreset0 : Bool)
+    (what : Broadcast) : Option (String × DlBwp) :=
+  if redCapOrERedCapUe && idleOrInactive && !redCapBwpHasCdSsbAndCoreset0 then
+    some (what.searchSpace, .initial)
   else none
 
 @[req "REQ-38331-6.3.2-423"]

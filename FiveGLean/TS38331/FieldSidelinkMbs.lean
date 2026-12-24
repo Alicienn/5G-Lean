@@ -211,14 +211,16 @@ def rohcProfiles (configured : Option (List Nat)) : Direction → List Nat
   | .downlink => configured.getD []
   | .uplink => []
 
-/-- Without PTM DRX the UE monitors every slot of the MTCH search space. -/
+/-- Without PTM DRX (no `mtch-SchedulingInfo` for the G-RNTI) the UE monitors
+every slot of the MTCH search space for that G-RNTI. -/
 @[req "REQ-38331-6.3.6-008" "REQ-38331-6.3.6-011"]
-def monitorsMtch (drxActive : Option (Nat → Bool)) (inSearchSpace : Nat → Bool)
-    (slot : Nat) : Bool :=
-  inSearchSpace slot && drxActive.all (· slot)
+def monitorsMtch (mtchSchedulingInfo : Nat → Option (Nat → Bool)) (mtchSearchSpace : Nat → Bool)
+    (gRnti slot : Nat) : Bool :=
+  mtchSearchSpace slot && (mtchSchedulingInfo gRnti).all (· slot)
 
-theorem no_drx_every_occasion (s : Nat → Bool) (n : Nat) : monitorsMtch none s n = s n := by
-  simp [monitorsMtch]
+theorem no_drx_every_occasion (i : Nat → Option (Nat → Bool)) (s : Nat → Bool) (g n : Nat)
+    (h : i g = none) : monitorsMtch i s g n = s n := by
+  simp [monitorsMtch, h]
 
 /-- The LTE CRS pattern of `PDSCH-ConfigBroadcast` (`lte-CRS-ToMatchAround`) is
 not available for the PDSCH, whatever the `coresetPoolIndex`
