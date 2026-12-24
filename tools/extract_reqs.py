@@ -46,6 +46,10 @@ Extraction rules
   2026-12-23 they were all removed. Which sentences are requirements, their
   splitting and their numbering are still decided on the text without them
   (legacy_normalise), so no id moved; only the sentence and its sha256 changed.
+* Literal "*", "`", "_" and backslashes (escaped, or in code, math spans and HTML
+  tables) are part of the sentence that is read (protect, display): "RES*",
+  "n*4", "_links", "\\mu_{SFI}". The hashed sentence does not have them, so that no
+  identifier, sha256 or verdict changed when they were put back (2026-12-24).
 * Entries with no content (has_content: a "``` math" fence line, a LaTeX
   environment or delimiter line, a row or line of punctuation and dots only) are
   not requirements. They still take their number, so the ids of a clause can
@@ -212,6 +216,78 @@ def normalise(s):
     angle brackets and what they enclose (XML element names, URIs, comparisons)
     are kept."""
     return _restore(s)[0]
+
+
+# Characters of the document that the cleaning takes for markup. They are put back in
+# the text that is read, never in the text that is hashed, so that no hash changes.
+# A private-use character stands for each one while the markup is removed.
+HIDDEN = {"*": "\ue000", "`": "\ue001", "_": "\ue002", "\\": "\ue003"}
+REVEAL = str.maketrans({v: k for k, v in HIDDEN.items()})
+HIDE = str.maketrans(HIDDEN)
+CODE_SPAN = re.compile(r"(?<![`\\])(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+HTML_BLOCK = re.compile(r"(?i)<(/?)(?:table|figure|div)\b")
+
+
+def protect(text):
+    """text with every literal "*", "`", "_" and backslash hidden, line by line. A
+    character is literal when it is escaped, or in a code block, a code or math
+    span or an HTML table, where Markdown is not read."""
+    out, fence, depth = [], False, 0
+
+    def escaped(plain):
+        return re.sub(r"\\(.)", lambda m: HIDDEN[m[1]] if m[1] in "*`_" else m[0], plain)
+    for line in text.split("\n"):
+        opened = depth
+        for m in HTML_BLOCK.finditer(line):
+            depth = max(0, depth - 1) if m[1] else depth + 1
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        elif fence or opened or depth:
+            line = line.translate(HIDE)
+        else:
+            done, last = [], 0
+            for m in CODE_SPAN.finditer(line):
+                ticks = len(m[1])
+                done += [escaped(line[last:m.start()]), m[1], m[2].translate(HIDE), line[m.end() - ticks:m.end()]]
+                last = m.end()
+            line = "".join(done) + escaped(line[last:])
+        out.append(line)
+    return "\n".join(out)
+
+
+def display(unit):
+    """normalise of a unit of protect(text), with its literal characters."""
+    return normalise(unit).translate(REVEAL)
+
+
+def display_sentences(unit, shown, recover=False):
+    """sentences(unit, recover) as they are read; shown is the same unit of protect(text)."""
+    plain = list(sentences(unit, recover))
+    if shown == unit or not plain:
+        return plain
+    t = legacy_normalise(unit)
+    spans = _spans(t, recover)
+    text, mask = _restore(shown)
+    text = text.translate(REVEAL)
+    pos, j, last = {}, 0, -1
+    kept = [i for i, ch in enumerate(text) if not mask[i] and ch != " "]
+    for k, ch in enumerate(t):
+        if ch == " ":
+            continue
+        # t only lacks characters of text, so each one is found further on.
+        for x in range(j, len(kept)):
+            if text[kept[x]] == ch:
+                last, j = kept[x], x + 1
+                break
+        pos[k] = last
+    mark = LIST_MARK.match(t)
+    start = pos[mark.end() - 2] + 1 if mark else 0  # -2: skip the space
+    out = []
+    for i, (a, b) in enumerate(spans):
+        end = pos[b - 1] + 1 if i + 1 < len(spans) else len(text)
+        out.append(text[start:end].strip() or plain[i])
+        start = end
+    return out
 
 
 def units(text, rows=False, boundaries=False):
@@ -396,7 +472,8 @@ def process_ts(tsdir, recover=True, texts=None, positions=None):
     """Requirements of one converted specification. recover=False applies the
     base rules only (used by the generators of tools/, whose sentence matching
     follows those rules). If texts is a dict, it is filled with the sentence of
-    every requirement id (kept in memory only, never written: see above). If
+    every requirement id as it is read, with its literal characters, so it can
+    differ from the hashed one (kept in memory only, never written: see above). If
     positions is a dict, it is filled with the index of the unit holding each
     requirement, among units(text, rows=ts in DESCRIPTIVE, boundaries=True)."""
     meta = json.loads((tsdir / "index.json").read_text(encoding="utf-8"))
@@ -418,6 +495,9 @@ def process_ts(tsdir, recover=True, texts=None, positions=None):
         base = {x[0] for x in found}
         if recover:
             found += [x for x in scan(text, descriptive, recover=True) if x[0] not in base]
+        if texts is not None:
+            args = {"rows": descriptive, "boundaries": True}
+            read = list(zip(units(text, **args), units(protect(text), **args), strict=True))
         for n, (pos, strength, s, content) in enumerate(found, 1):
             if not content:
                 continue
@@ -432,7 +512,8 @@ def process_ts(tsdir, recover=True, texts=None, positions=None):
             if pos not in base:
                 reqs[-1]["recovered"] = True
             if texts is not None:
-                texts[reqs[-1]["id"]] = s
+                i, j = pos
+                texts[reqs[-1]["id"]] = display_sentences(*read[i], recover=pos not in base)[j]
             if positions is not None:
                 positions[reqs[-1]["id"]] = pos[0]
     return ts, reqs
