@@ -328,9 +328,9 @@ theorem net_5_18_35_001 (x : LtmCellSwitchCommand) (y : EnhancedLtmCellSwitchCom
     (Ce.enhancedLtmCellSwitchCommand y).kind.clause518 = some "5.18.35" ∧
     (Ce.ltmCellSwitchCommand x).kind.ownHandler = true ∧
     (Ce.enhancedLtmCellSwitchCommand y).kind.ownHandler = true ∧
-    LtmEffect.indicateTriggered c.targetConfigId c.ncc ∈ onLtmCellSwitch ctx c ∧
+    LtmEffect.indicateTriggeredToUpperLayers c.targetConfigId c.ncc ∈ onLtmCellSwitch ctx c ∧
     macReceive none = [] :=
-  ⟨rfl, rfl, rfl, rfl, onLtmCellSwitch_triggers ctx c, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, by simp [onLtmCellSwitch], rfl⟩
 
 /-! ## Resource sets designated by SP activation control elements (6.1.3.12, 6.1.3.19, 6.1.3.87) -/
 

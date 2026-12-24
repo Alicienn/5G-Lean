@@ -65,11 +65,11 @@ structure LtmCtx where
 inductive LtmEffect where
   /-- Indicate to upper layers that the LTM cell switch procedure is triggered, with the Target
   Configuration ID and, for the Enhanced command, the NCC value. -/
-  | indicateTriggered (target : Nat) (ncc : Option Nat)
+  | indicateTriggeredToUpperLayers (target : Nat) (ncc : Option Nat)
   | processTa (value : Nat)
   | processMeasuredTa
   | rachLessOngoing
-  | skipRandomAccess
+  | indicateSkipRandomAccessToUpperLayers
   /-- The SR configuration of the logical channel serving SRB1 during the RACH-less switch. -/
   | srConfig (id : Nat)
   /-- Indicate to lower layers the TCI state information of the command. -/
@@ -81,21 +81,32 @@ reset condition in the specification text (AMB-9901). -/
 @[req "REQ-38321-5.18.35-003" "REQ-38321-5.18.35-004" "REQ-38321-5.18.35-005"
   "REQ-38321-5.18.35-006" "REQ-38321-5.18.35-007" "REQ-38321-5.18.35-008" "REQ-38321-5.18.35-009"
   "REQ-38321-5.18.35-010" "REQ-38321-5.18.35-011"]
-def onLtmCellSwitch (ctx : LtmCtx) (c : LtmCmd) : List LtmEffect :=
-  let skip : List LtmEffect := if ctx.scg then [.skipRandomAccess] else []
+def onLtmCellSwitch (ctx : LtmCtx) (received : LtmCmd) : List LtmEffect :=
+  let skip : List LtmEffect := if ctx.scg then [.indicateSkipRandomAccessToUpperLayers] else []
   let ta : List LtmEffect :=
-    if c.timingAdvance != 0xFFF then [.processTa c.timingAdvance, .rachLessOngoing] ++ skip
+    if received.timingAdvance != 0xFFF then
+      [.processTa received.timingAdvance, .rachLessOngoing] ++ skip
     else if ctx.ueBasedTaMeasured then [.processMeasuredTa, .rachLessOngoing] ++ skip
     else []
-  let sr : List LtmEffect := match c.srConfigId with | some i => [.srConfig i] | none => []
-  .indicateTriggered c.targetConfigId c.ncc ::
-    (if ctx.macReset then ta ++ sr ++ [.lowerTci c.tciStateId c.ulTciStateId] else [])
+  let sr : List LtmEffect :=
+    match received.srConfigId with | some i => [.srConfig i] | none => []
+  .indicateTriggeredToUpperLayers received.targetConfigId received.ncc ::
+    (if ctx.macReset then
+      ta ++ sr ++ [.lowerTci received.tciStateId received.ulTciStateId]
+    else [])
 
-/-- The command always makes the MAC entity trigger the procedure towards the upper layers. -/
+/-- By sending either the LTM Cell Switch Command MAC CE or the Enhanced one, the network
+instructs the UE to perform the LTM cell switch: the MAC entity triggers the procedure towards
+the upper layers. -/
 @[req "REQ-38321-5.18.35-001"]
-theorem onLtmCellSwitch_triggers (ctx : LtmCtx) (c : LtmCmd) :
-    LtmEffect.indicateTriggered c.targetConfigId c.ncc ∈ onLtmCellSwitch ctx c := by
-  simp [onLtmCellSwitch]
+theorem ltm_cellSwitchCommand_ce_triggers (ctx : LtmCtx) (ltmCellSwitchCommandMacCe : LtmCellSwitch)
+    (enhancedLtmCellSwitchCommandMacCe : EnhancedLtmCellSwitch) :
+    LtmEffect.indicateTriggeredToUpperLayers ltmCellSwitchCommandMacCe.targetConfigId none ∈
+        onLtmCellSwitch ctx ltmCellSwitchCommandMacCe.cmd ∧
+      LtmEffect.indicateTriggeredToUpperLayers enhancedLtmCellSwitchCommandMacCe.targetConfigId
+          (some enhancedLtmCellSwitchCommandMacCe.nccValue) ∈
+        onLtmCellSwitch ctx enhancedLtmCellSwitchCommandMacCe.cmd := by
+  simp [onLtmCellSwitch, LtmCellSwitch.cmd, EnhancedLtmCellSwitch.cmd]
 
 /-- The RACH-less switch is ongoing exactly when the MAC reset is performed and either the
 command carries a timing advance or the UE has a measured one. -/
@@ -109,7 +120,7 @@ theorem onLtmCellSwitch_rachLess_iff (ctx : LtmCtx) (c : LtmCmd) :
 
 /-- Random Access is skipped only for the SCG, and only when a timing advance is used. -/
 theorem onLtmCellSwitch_skip_ra (ctx : LtmCtx) (c : LtmCmd)
-    (h : LtmEffect.skipRandomAccess ∈ onLtmCellSwitch ctx c) :
+    (h : LtmEffect.indicateSkipRandomAccessToUpperLayers ∈ onLtmCellSwitch ctx c) :
     ctx.scg = true ∧ LtmEffect.rachLessOngoing ∈ onLtmCellSwitch ctx c := by
   unfold onLtmCellSwitch at *
   by_cases h1 : ctx.macReset = true <;> by_cases h2 : c.timingAdvance = 0xFFF <;>

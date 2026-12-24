@@ -122,27 +122,31 @@ def QueryState.serveDesiredGuardSymbols (s : QueryState) (cell : Nat)
 
 /-- Serve a pending IAB-MT Recommended Beam Indication query on UL resources (clause 5.18.26). -/
 @[req "REQ-38321-5.18.26-006" "REQ-38321-5.18.26-007"]
-def QueryState.serveIabMtRecommendedBeam (s : QueryState) (cell : Nat) (accommodates : Bool) :
-    QueryState × List CeKind :=
-  s.serveOne .iabMtRecommendedBeam cell accommodates
+def QueryState.serveIabMtRecommendedBeam (s : QueryState) (cell : Nat)
+    (newTxUlResourcesAccommodate : Bool) : QueryState × MultiplexingAssemblyInstruction :=
+  let r := s.serveOne .iabMtRecommendedBeam cell newTxUlResourcesAccommodate
+  (r.1, { generate := r.2 })
 
 /-- Serve a pending Desired DL TX Power Adjustment query on UL resources (clause 5.18.27). -/
 @[req "REQ-38321-5.18.27-006" "REQ-38321-5.18.27-007"]
-def QueryState.serveDesiredDlTxPowerAdjustment (s : QueryState) (cell : Nat) (accommodates : Bool) :
-    QueryState × List CeKind :=
-  s.serveOne .desiredDlTxPowerAdjustment cell accommodates
+def QueryState.serveDesiredDlTxPowerAdjustment (s : QueryState) (cell : Nat)
+    (newTxUlResourcesAccommodate : Bool) : QueryState × MultiplexingAssemblyInstruction :=
+  let r := s.serveOne .desiredDlTxPowerAdjustment cell newTxUlResourcesAccommodate
+  (r.1, { generate := r.2 })
 
 /-- Serve a pending Desired IAB-MT PSD range query on UL resources (clause 5.18.28). -/
 @[req "REQ-38321-5.18.28-004" "REQ-38321-5.18.28-005"]
-def QueryState.serveDesiredIabMtPsdRange (s : QueryState) (cell : Nat) (accommodates : Bool) :
-    QueryState × List CeKind :=
-  s.serveOne .desiredIabMtPsdRange cell accommodates
+def QueryState.serveDesiredIabMtPsdRange (s : QueryState) (cell : Nat)
+    (newTxUlResourcesAccommodate : Bool) : QueryState × MultiplexingAssemblyInstruction :=
+  let r := s.serveOne .desiredIabMtPsdRange cell newTxUlResourcesAccommodate
+  (r.1, { generate := r.2 })
 
 /-- Serve a pending Case-6 Timing Request query on UL resources (clause 5.18.30). -/
 @[req "REQ-38321-5.18.30-004" "REQ-38321-5.18.30-005"]
-def QueryState.serveCase6TimingRequest (s : QueryState) (cell : Nat) (accommodates : Bool) :
-    QueryState × List CeKind :=
-  s.serveOne .case6TimingRequest cell accommodates
+def QueryState.serveCase6TimingRequest (s : QueryState) (cell : Nat)
+    (newTxUlResourcesAccommodate : Bool) : QueryState × MultiplexingAssemblyInstruction :=
+  let r := s.serveOne .case6TimingRequest cell newTxUlResourcesAccommodate
+  (r.1, { generate := r.2 })
 
 /-- Serving a pending query generates its control element and removes it from `pending`. -/
 theorem QueryState.serveOne_generates_and_cancels (s : QueryState) (k : QueryKind) (cell : Nat)
@@ -159,25 +163,25 @@ theorem QueryState.serveDesiredGuardSymbols_ok (s : QueryState) (cell : Nat)
 
 theorem QueryState.serveIabMtRecommendedBeam_ok (s : QueryState) (cell : Nat)
     (h : (.iabMtRecommendedBeam, cell) ∈ s.pending) :
-    (s.serveIabMtRecommendedBeam cell true).2 = [.iabMtRecommendedBeamIndication] ∧
+    (s.serveIabMtRecommendedBeam cell true).2.generate = [.iabMtRecommendedBeamIndication] ∧
       (.iabMtRecommendedBeam, cell) ∉ (s.serveIabMtRecommendedBeam cell true).1.pending :=
   s.serveOne_generates_and_cancels .iabMtRecommendedBeam cell h
 
 theorem QueryState.serveDesiredDlTxPowerAdjustment_ok (s : QueryState) (cell : Nat)
     (h : (.desiredDlTxPowerAdjustment, cell) ∈ s.pending) :
-    (s.serveDesiredDlTxPowerAdjustment cell true).2 = [.desiredDlTxPowerAdjustment] ∧
+    (s.serveDesiredDlTxPowerAdjustment cell true).2.generate = [.desiredDlTxPowerAdjustment] ∧
       (.desiredDlTxPowerAdjustment, cell) ∉ (s.serveDesiredDlTxPowerAdjustment cell true).1.pending :=
   s.serveOne_generates_and_cancels .desiredDlTxPowerAdjustment cell h
 
 theorem QueryState.serveDesiredIabMtPsdRange_ok (s : QueryState) (cell : Nat)
     (h : (.desiredIabMtPsdRange, cell) ∈ s.pending) :
-    (s.serveDesiredIabMtPsdRange cell true).2 = [.desiredIabMtPsdRange] ∧
+    (s.serveDesiredIabMtPsdRange cell true).2.generate = [.desiredIabMtPsdRange] ∧
       (.desiredIabMtPsdRange, cell) ∉ (s.serveDesiredIabMtPsdRange cell true).1.pending :=
   s.serveOne_generates_and_cancels .desiredIabMtPsdRange cell h
 
 theorem QueryState.serveCase6TimingRequest_ok (s : QueryState) (cell : Nat)
     (h : (.case6TimingRequest, cell) ∈ s.pending) :
-    (s.serveCase6TimingRequest cell true).2 = [.case6TimingRequest] ∧
+    (s.serveCase6TimingRequest cell true).2.generate = [.case6TimingRequest] ∧
       (.case6TimingRequest, cell) ∉ (s.serveCase6TimingRequest cell true).1.pending :=
   s.serveOne_generates_and_cancels .case6TimingRequest cell h
 

@@ -121,7 +121,7 @@ def iabMatchingSlots (cfgs : List IabResourceCfg) (rcId : Nat) : List Nat :=
   cfgs.flatMap fun c => if c.iabResourceConfigId == rcId then c.timeSlots else []
 
 /-- Decoded guard-symbol indication handed to lower layers (clause 5.18.19). -/
-structure GuardSymbolIndication where
+structure LowerLayerGuardSymbolIndication where
   servingCellId : Nat
   scs : Nat
   guardSymbols : List Nat
@@ -129,7 +129,9 @@ structure GuardSymbolIndication where
 
 /-- Extract the serving cell ID, SCS configuration and guard-symbol fields from a Provided Guard
 Symbols MAC CE (Case-1, Case-6 or Case-7). -/
-def providedGuardSymbolInfo : Ce → Option GuardSymbolIndication
+@[req "REQ-38321-5.18.19-003"]
+def providedGuardSymbolInfo (received : Ce) : Option LowerLayerGuardSymbolIndication :=
+  match received with
   | .providedGuardSymbols x =>
     some {
       servingCellId := x.servingCellId
@@ -154,11 +156,22 @@ structure NcrForwardingResourceCfg where
   beamIndices : List Nat
   deriving Repr, DecidableEq
 
-/-- Resolve the access link beam indication to the RRC-indicated forwarding resource list(s) and
-the beam index IDs carried in the MAC CE (clause 5.18.32). -/
-def ncrAccessLinkApply (cfgs : List NcrForwardingResourceCfg) (x : NcrAccessLinkBeamIndication) :
-    List NcrForwardingResourceCfg × List Nat :=
-  (cfgs.filter (fun c => c.resourceSetId == x.resourceSetId), x.items.map (·.beamIndexId))
+/-- What the NCR-Fwd is operated with: the forwarding resource lists and the beam indices. -/
+structure NcrFwdOperatingConfiguration where
+  forwardingResourceLists : List NcrForwardingResourceCfg
+  beamIndexIds : List Nat
+  deriving Repr, DecidableEq
+
+/-- Apply the access link beam indication received by the NCR-MT to the forwarding resource
+list(s) indicated via RRC, giving the configuration that operates the NCR-Fwd (clause
+5.18.32). -/
+@[req "REQ-38321-5.18.32-002"]
+def ncrAccessLinkApply (rrcForwardingResourceLists : List NcrForwardingResourceCfg)
+    (receivedByNcrMt : NcrAccessLinkBeamIndication) : NcrFwdOperatingConfiguration :=
+  { forwardingResourceLists :=
+      rrcForwardingResourceLists.filter
+        (fun c => c.resourceSetId == receivedByNcrMt.resourceSetId)
+    beamIndexIds := receivedByNcrMt.items.map (·.beamIndexId) }
 
 /-- Recommended bit rate entries carried by a UL Rate Control MAC CE (clause 5.18.40). -/
 def ulRateControlBitRates (x : UlRateControl) : List Nat :=
@@ -167,13 +180,15 @@ def ulRateControlBitRates (x : UlRateControl) : List Nat :=
 /-- The PSI-Based SDU Discard Activation/Deactivation CE: for each DRB configured with
 `discardTimerForLowImportance`, indicate the activation or the deactivation to upper layers. -/
 inductive PsiEffect where
-  | discard (drb : Nat) (activated : Bool)
+  | indicateDiscardToUpperLayers (drb : Nat) (activated : Bool)
   deriving Repr, DecidableEq
 
 /-- Clause 5.18.34: one effect per configured DRB (`D_i`, `0 ≤ i ≤ 7`). -/
 @[req "REQ-38321-5.18.34-002" "REQ-38321-5.18.34-003"]
-def psiEffects (cfg : CeRxConfig) (x : PsiBasedSduDiscardActivationDeactivation) : List PsiEffect :=
-  ((List.range 8).filter cfg.psiDrbConfigured).map fun i => .discard i (x.activated i)
+def psiEffects (cfg : CeRxConfig) (received : PsiBasedSduDiscardActivationDeactivation) :
+    List PsiEffect :=
+  ((List.range 8).filter cfg.psiDrbConfigured).map fun i =>
+    .indicateDiscardToUpperLayers i (received.activated i)
 
 /-! ## Per-sub-clause reception handlers (clauses 5.18.2 to 5.18.42) -/
 
@@ -304,28 +319,6 @@ def onProvidedGuardSymbols (received : Ce) : List CeEffect :=
   | .providedGuardSymbolsCase7 _ => [.providedGuardSymbols received]
   | _ => []
 
-/-- What the lower layers are told upon reception of a Provided Guard Symbols MAC CE: the
-indicated Serving Cell, the SCS configuration and the numbers of provided guard symbols. -/
-structure LowerLayerGuardSymbols where
-  servingCell : Nat
-  scs : Nat
-  providedGuardSymbolNumbers : List Nat
-  deriving Repr, DecidableEq
-
-/-- Clause 5.18.19: indication to lower layers for the (Case-1, Case-6 or Case-7) Provided
-Guard Symbols MAC CE; nothing for another control element. -/
-@[req "REQ-38321-5.18.19-003"]
-def guardSymbolsIndicationToLowerLayers (received : Ce) : Option LowerLayerGuardSymbols :=
-  match received with
-  | .providedGuardSymbols x =>
-    some ⟨x.servingCellId, x.scs,
-      [x.nmbGs1, x.nmbGs2, x.nmbGs3, x.nmbGs4, x.nmbGs5, x.nmbGs6, x.nmbGs7, x.nmbGs8]⟩
-  | .providedGuardSymbolsCase6 x =>
-    some ⟨x.servingCellId, x.scs, [x.nmbGs9, x.nmbGs10, x.nmbGs13, x.nmbGs14]⟩
-  | .providedGuardSymbolsCase7 x =>
-    some ⟨x.servingCellId, x.scs, [x.nmbGs11, x.nmbGs12, x.nmbGs15, x.nmbGs16]⟩
-  | _ => none
-
 /-- Clause 5.18.22: PUCCH power control set update for multiple TRP PUCCH repetition MAC CE. -/
 @[req "REQ-38321-5.18.22-003"]
 def onPucchPowerControlSetUpdateMultiTrp
@@ -363,24 +356,26 @@ def onTimingCaseIndication (x : TimingCaseIndication) : List CeEffect :=
 
 /-- Clause 5.18.31: NCR Downlink Backhaul Link Beam Indication MAC CE. -/
 @[req "REQ-38321-5.18.31-002"]
-def onNcrDlBackhaulBeam (x : NcrDownlinkBackhaulLinkBeamIndication) : List CeEffect :=
-  [.ncrFwdApply (.ncrDownlinkBackhaulLinkBeamIndication x)]
+def onNcrDlBackhaulBeam
+    (receivedByNcrMt : NcrDownlinkBackhaulLinkBeamIndication) : List CeEffect :=
+  [.ncrFwdApply (.ncrDownlinkBackhaulLinkBeamIndication receivedByNcrMt)]
 
 /-- Clause 5.18.31: NCR Uplink Backhaul Link Beam Indication MAC CE. -/
 @[req "REQ-38321-5.18.31-004"]
-def onNcrUlBackhaulBeam (x : NcrUplinkBackhaulLinkBeamIndication) : List CeEffect :=
-  [.ncrFwdApply (.ncrUplinkBackhaulLinkBeamIndication x)]
+def onNcrUlBackhaulBeam
+    (receivedByNcrMt : NcrUplinkBackhaulLinkBeamIndication) : List CeEffect :=
+  [.ncrFwdApply (.ncrUplinkBackhaulLinkBeamIndication receivedByNcrMt)]
 
 /-- Clause 5.18.32: NCR Access Link Beam Indication MAC CE. -/
-@[req "REQ-38321-5.18.32-002"]
 def onNcrAccessLinkBeam (x : NcrAccessLinkBeamIndication) : List CeEffect :=
   [.ncrFwdApply (.ncrAccessLinkBeamIndication x)]
 
 /-- Clause 5.18.33: Enhanced Unified TCI States Activation/Deactivation MAC CE (joint/separate). -/
 @[req "REQ-38321-5.18.33-003"]
-def onEnhancedUnifiedTci : Ce → List CeEffect
-  | ce@(.enhancedUnifiedTciJoint _) => [.lower ce]
-  | ce@(.enhancedUnifiedTciSeparate _) => [.lower ce]
+def onEnhancedUnifiedTci (received : Ce) : List CeEffect :=
+  match received with
+  | .enhancedUnifiedTciJoint _ => [.lower received]
+  | .enhancedUnifiedTciSeparate _ => [.lower received]
   | _ => []
 
 /-- Clause 5.18.36: Candidate Cell TCI States Activation/Deactivation MAC CE. -/
@@ -649,7 +644,7 @@ theorem onCe_ncrAccessLinkBeam (x : NcrAccessLinkBeamIndication) :
 
 theorem ncrAccessLinkApply_filters_id (cfgs : List NcrForwardingResourceCfg)
     (x : NcrAccessLinkBeamIndication) (c : NcrForwardingResourceCfg)
-    (hc : c ∈ (ncrAccessLinkApply cfgs x).1) : c.resourceSetId = x.resourceSetId := by
+    (hc : c ∈ (ncrAccessLinkApply cfgs x).forwardingResourceLists) : c.resourceSetId = x.resourceSetId := by
   simp only [ncrAccessLinkApply, List.mem_filter, beq_iff_eq] at hc
   exact hc.2
 
@@ -660,7 +655,7 @@ theorem onCe_enhancedUnifiedTci (x : EnhancedUnifiedTciJoint) :
 `discardTimerForLowImportance` is configured for `i`. -/
 theorem psiEffects_mem_iff (cfg : CeRxConfig) (x : PsiBasedSduDiscardActivationDeactivation)
     (i : Nat) (b : Bool) :
-    PsiEffect.discard i b ∈ psiEffects cfg x ↔
+    PsiEffect.indicateDiscardToUpperLayers i b ∈ psiEffects cfg x ↔
       i < 8 ∧ cfg.psiDrbConfigured i = true ∧ b = x.activated i := by
   simp only [psiEffects, List.mem_map, List.mem_filter, List.mem_range]
   constructor
@@ -722,7 +717,8 @@ example :
       [{ resourceSetId := 4, beamIndices := [1, 2] },
        { resourceSetId := 9, beamIndices := [3] }]
       { c := 0, activate := 1, resourceSetId := 4, items := [{ beamIndexId := 7 }] }) =
-      ([{ resourceSetId := 4, beamIndices := [1, 2] }], [7]) := by decide
+      { forwardingResourceLists := [{ resourceSetId := 4, beamIndices := [1, 2] }]
+        beamIndexIds := [7] } := by decide
 
 example :
     ulRateControlBitRates { f7to0 := 1, f15to8 := 0, items := [{ bitRate := 12 }, { bitRate := 20 }] } =

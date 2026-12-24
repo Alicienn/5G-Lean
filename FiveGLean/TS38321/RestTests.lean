@@ -53,7 +53,8 @@ open FiveGLean.Core FiveGLean.TS38321
 #guard CeKind.onDemandSsbActivationDeactivationFourOctets.clause518 == some "5.18.42"
 -- PSI-based SDU discard: bits D0 and D2 set, DRBs 0, 1 and 2 configured
 #guard psiEffects { psiDrbConfigured := fun i => i < 3 } { d := 0b101 } ==
-  [.discard 0 true, .discard 1 false, .discard 2 true]
+  [.indicateDiscardToUpperLayers 0 true, .indicateDiscardToUpperLayers 1 false,
+   .indicateDiscardToUpperLayers 2 true]
 #guard psiEffects {} { d := 0xFF } == []
 
 /-! ## 5.18.35, 5.18.36, 5.18.38: LTM -/
@@ -61,20 +62,20 @@ open FiveGLean.Core FiveGLean.TS38321
 def ltmCmd : LtmCmd := { targetConfigId := 2, timingAdvance := 100, tciStateId := 9, srConfigId := some 1 }
 
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := false, scg := false } ltmCmd ==
-  [.indicateTriggered 2 none, .processTa 100, .rachLessOngoing, .srConfig 1, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .processTa 100, .rachLessOngoing, .srConfig 1, .lowerTci 9 none]
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := false, scg := true } ltmCmd ==
-  [.indicateTriggered 2 none, .processTa 100, .rachLessOngoing, .skipRandomAccess, .srConfig 1, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .processTa 100, .rachLessOngoing, .indicateSkipRandomAccessToUpperLayers, .srConfig 1, .lowerTci 9 none]
 #guard onLtmCellSwitch { macReset := false, ueBasedTaMeasured := false, scg := false } ltmCmd ==
-  [.indicateTriggered 2 none]
+  [.indicateTriggeredToUpperLayers 2 none]
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := true, scg := false }
     { ltmCmd with timingAdvance := 0xFFF, srConfigId := none } ==
-  [.indicateTriggered 2 none, .processMeasuredTa, .rachLessOngoing, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .processMeasuredTa, .rachLessOngoing, .lowerTci 9 none]
 #guard onLtmCellSwitch { macReset := true, ueBasedTaMeasured := false, scg := false }
     { ltmCmd with timingAdvance := 0xFFF, srConfigId := none } ==
-  [.indicateTriggered 2 none, .lowerTci 9 none]
+  [.indicateTriggeredToUpperLayers 2 none, .lowerTci 9 none]
 #guard (onLtmCellSwitch { macReset := false, ueBasedTaMeasured := false, scg := false }
     (EnhancedLtmCellSwitch.cmd { targetConfigId := 1, timingAdvance := 5, tciStateId := 3, ro := 0,
-                                 nccValue := 4, su := 0, repetition := 0 })).head? == some (.indicateTriggered 1 (some 4))
+                                 nccValue := 4, su := 0, repetition := 0 })).head? == some (.indicateTriggeredToUpperLayers 1 (some 4))
 
 def candTci : CandidateCellTciStatesActivationDeactivation :=
   { candidateCellId := 2, p := 0, items := [{ du := 1, tciStateId := 5 }, { du := 0, tciStateId := 70 }] }
