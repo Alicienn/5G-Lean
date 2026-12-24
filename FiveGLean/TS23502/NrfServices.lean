@@ -32,10 +32,20 @@ def itemsFor {α : Type} (nf target : NfType) (list : List α) (has : α → Boo
 
 /-! ## Registration (5.2.7.2.2) -/
 
-/-- Some NFs may add a Home Network Identifier in the form of a realm. -/
+/-- The Home Network Identifiers that an NF gives: the PLMN ID, the NID for an SNPN and,
+optionally, a realm in addition. -/
+structure HomeNetworkIds where
+  plmnId : String
+  nid : Option String
+  realm : Option String
+  deriving DecidableEq, Repr
+
+/-- Some NFs may include, in addition to the PLMN ID (and NID), a Home Network Identifier in
+the form of a realm, for instance that of a Credentials Holder or of a DCS. -/
 @[req "REQ-23502-5.2.7.2.2-001"]
-def realmInProfile (realm : String) (adds : Bool) : Option (String × String) :=
-  if adds then some ("Home Network Identifier (realm)", realm) else none
+def homeNetworkIdsInProfile (plmnId : String) (nid : Option String) (realm : String)
+    (addsRealm : Bool) : HomeNetworkIds :=
+  ⟨plmnId, nid, if addsRealm then some realm else none⟩
 
 /-- An AMF may include the GUAMIs for which it can serve as backup for failure or
 maintenance. -/
@@ -56,9 +66,10 @@ def chfProfileItems (nf : NfType) (has : ChfItem → Bool) : List ChfItem :=
 /-- A CHF that provides neither an NF Set ID nor an NF Service Set ID provides its pair of
 primary and secondary instances; another CHF may. -/
 @[req "REQ-23502-5.2.7.2.2-004"]
-def chfInstancePair (providesNfSetId providesNfServiceSetId chooses : Bool)
+def chfInstancePair (nf : NfType) (providesNfSetId providesNfServiceSetId chooses : Bool)
     (pair : Nat × Nat) : Option (Nat × Nat) :=
-  if (!providesNfSetId && !providesNfServiceSetId) || chooses then some pair else none
+  if nf == .chf && ((!providesNfSetId && !providesNfServiceSetId) || chooses) then some pair
+  else none
 
 /-- Items of a trusted AF profile. -/
 inductive TrustedAfItem where
@@ -314,10 +325,11 @@ def profileUpdateContent (replaceFullProfile : Bool) (newProfile : List (String 
 
 /-! ## Status subscriptions (5.2.7.2.5) -/
 
-/-- Some NFs may add a Home Network Identifier in the form of a realm to a subscription. -/
+/-- The same identifiers in a status subscription: the realm is an optional addition. -/
 @[req "REQ-23502-5.2.7.2.5-001"]
-def realmInSubscription (realm : String) (adds : Bool) : Option (String × String) :=
-  if adds then some ("Home Network Identifier (realm)", realm) else none
+def homeNetworkIdsInSubscription (plmnId : String) (nid : Option String) (realm : String)
+    (addsRealm : Bool) : HomeNetworkIds :=
+  ⟨plmnId, nid, if addsRealm then some realm else none⟩
 
 /-- AMF filters of a subscription. -/
 inductive AmfFilter where
@@ -414,13 +426,17 @@ def nefSubscriptionVflType (target : NfType) (required : List VflRole) (includes
     List VflRole :=
   if target == .nef && includes then required else []
 
+/-- What a consumer may give when it subscribes to DCCFs. -/
+inductive DccfFilter where
+  | tais | dataSourceNfTypes | dataSourceNfSetIds | relocationSupport
+  deriving DecidableEq, Repr
+
 /-- For DCCFs, the consumer may include TAIs, the NF types and NF Set IDs of data sources and the
 support for relocation of data subscriptions. -/
 @[req "REQ-23502-5.2.7.2.5-022" "REQ-23502-5.2.7.2.5-023" "REQ-23502-5.2.7.2.5-024"
   "REQ-23502-5.2.7.2.5-025"]
-def dccfSubscriptionFilters (target : NfType) (has : DccfItem → Bool) : List DccfItem :=
-  itemsFor target .dccf [.servingArea, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport]
-    has
+def dccfSubscriptionFilters (target : NfType) (has : DccfFilter → Bool) : List DccfFilter :=
+  itemsFor target .dccf [.tais, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport] has
 
 /-- For a trusted AF acting as VFL client or server, the consumer may include VFL capability
 information per analytics ID. -/
@@ -447,10 +463,14 @@ def homeNetworkIdentifier (target : NfType) (plmnId : Nat) (nid : Option Nat) (i
     Option (Nat × Option Nat) :=
   if (target == .udm || target == .ausf) && includes then some (plmnId, nid) else none
 
-/-- Some NFs may add a Home Network Identifier in the form of a realm to a discovery request. -/
+/-- In a discovery of a UDM or AUSF, some NFs may include a realm in addition to the PLMN ID
+(and NID) of the UE. -/
 @[req "REQ-23502-5.2.7.3.2-003"]
-def realmInRequest (realm : String) (adds : Bool) : Option (String × String) :=
-  if adds then some ("Home Network Identifier (realm)", realm) else none
+def homeNetworkIdsInRequest (target : NfType) (plmnId : String) (nid : Option String)
+    (realm : String) (addsRealm : Bool) : Option HomeNetworkIds :=
+  if target == .udm || target == .ausf then
+    some ⟨plmnId, nid, if addsRealm then some realm else none⟩
+  else none
 
 /-- A request for an NSSAAF may include the Home Network Identifier as a realm. -/
 @[req "REQ-23502-5.2.7.3.2-004"]
@@ -730,9 +750,8 @@ def ddnmfQueryParameters (target : NfType) (has : DdnmfQuery → Bool) : List Dd
 /-- A request for a DCCF may include TAIs, the NF types and NF Set IDs of data sources and the
 support for relocation of data subscriptions. -/
 @[req "REQ-23502-5.2.7.3.2-053"]
-def dccfQueryParameters (target : NfType) (has : DccfItem → Bool) : List DccfItem :=
-  itemsFor target .dccf [.servingArea, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport]
-    has
+def dccfQueryParameters (target : NfType) (has : DccfFilter → Bool) : List DccfFilter :=
+  itemsFor target .dccf [.tais, .dataSourceNfTypes, .dataSourceNfSetIds, .relocationSupport] has
 
 /-- A request for an EASDF may include S-NSSAI, DNN, the N6 IP address of the PSA UPF, DNS
 security protocols, location and DNAI. -/
