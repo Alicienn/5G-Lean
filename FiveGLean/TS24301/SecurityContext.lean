@@ -59,15 +59,25 @@ def takePartialIntoUse (s : Store) : Store :=
   | some p => { s with current := some p, partialNative := none }
   | none => s
 
-/-- A null algorithm context replaces the previous current context. -/
-@[req "REQ-24301-4.4.2.1-004"]
-def takeNullContext (s : Store) (ksi : Fin 7) : Store :=
-  { s with current := some ⟨.native, some ksi, true, true⟩ }
+/-- The two procedures in which a null algorithm context is created. -/
+structure NullProcedure where
+  attachForEmergency : Bool := false
+  updatingWithEmergencyPdn : Bool := false
+  deriving DecidableEq, Repr
 
-/-- On detach from emergency services the current context is deleted and not stored. -/
-@[req "REQ-24301-4.4.2.1-005"]
-def onEmergencyDetach (s : Store) (nonVolatile : Option Context) : Store × Option Context :=
-  ({ s with current := none }, nonVolatile)
+/-- The null algorithm context of those procedures replaces the previous current context. -/
+@[req "REQ-24301-4.4.2.1-004"]
+def takeNullContext (p : NullProcedure) (s : Store) (ksi : Fin 7) : Store :=
+  if p.attachForEmergency || p.updatingWithEmergencyPdn then
+    { s with current := some ⟨.native, some ksi, true, true⟩ }
+  else s
+
+/-- Whether the current context is the null algorithm one of emergency services. -/
+def currentIsNull (s : Store) : Bool := s.current.any (·.nullAlgorithms)
+
+/-- On detach from emergency services the null algorithm context is deleted. -/
+def onEmergencyDetach (s : Store) : Store :=
+  if currentIsNull s then { s with current := none } else s
 
 /-- At inter-system handover a new mapped or null context is taken into use. A previously current
 native context becomes non-current and the partial one is deleted; without such a context the
@@ -112,21 +122,51 @@ inductive MainState where
   | other
   deriving DecidableEq, Repr
 
-/-- Events that change the validity flag of the stored context. -/
+/-- Events that change the stored context or its validity flag. -/
 inductive StorageEvent where
   | attachInitiated
   | transition (source target : MainState)
   | attachAbortedInDeregistered
   deriving DecidableEq, Repr
 
-/-- Validity flag of the context on the USIM or in non-volatile memory. -/
+/-- The context on the USIM or in non-volatile memory and its validity flag. -/
+structure NonVolatile where
+  context : Option Context
+  valid : Bool
+  deriving DecidableEq, Repr
+
+/-- Store the current native context and mark it valid; a mapped or null one is not stored. -/
+def storeCurrent (s : Store) (nv : NonVolatile) : NonVolatile :=
+  match s.current with
+  | some c => if c.kind = .native ∧ c.nullAlgorithms = false then ⟨some c, true⟩ else nv
+  | none => nv
+
+/-- Invalid on an attach or on leaving EMM-DEREGISTERED; stored and valid only on entering it
+from another state than EMM-NULL or on an attach aborted there. -/
 @[req "REQ-24301-4.4.2.1-013", req "REQ-24301-4.4.2.1-014"]
-def storedValid (old : Bool) : StorageEvent → Bool
-  | .attachInitiated => false
-  | .transition .deregistered t => if t = .null ∨ t = .deregistered then old else false
-  | .transition s .deregistered => if s = .null then old else true
-  | .transition _ _ => old
-  | .attachAbortedInDeregistered => true
+def onStorageEvent (s : Store) (nv : NonVolatile) : StorageEvent → NonVolatile
+  | .attachInitiated => { nv with valid := false }
+  | .transition .deregistered .other => { nv with valid := false }
+  | .transition .other .deregistered => storeCurrent s nv
+  | .transition _ _ => nv
+  | .attachAbortedInDeregistered => storeCurrent s nv
+
+/-- The null algorithm context is never written to the USIM or non-volatile memory, and is
+deleted on detach from emergency services. -/
+@[req "REQ-24301-4.4.2.1-005"]
+theorem null_context_not_stored_and_deleted (s : Store) (nv : NonVolatile) (e : StorageEvent)
+    (h : currentIsNull s = true) :
+    (onStorageEvent s nv e).context = nv.context ∧ (onEmergencyDetach s).current = none := by
+  have hs : (storeCurrent s nv).context = nv.context := by
+    unfold storeCurrent currentIsNull at *
+    cases hc : s.current with
+    | none => rfl
+    | some c => simp [hc] at h; simp [h]
+  refine ⟨?_, by simp [onEmergencyDetach, h]⟩
+  cases e with
+  | attachInitiated => rfl
+  | transition a b => cases a <;> cases b <;> first | rfl | exact hs
+  | attachAbortedInDeregistered => exact hs
 
 /-! ## 4.4.2.2 Mapped context at inter-system change in connected mode -/
 
@@ -171,8 +211,11 @@ def ueHandover (c : Container) : Mapped := ⟨.derived c.nonce, ⟨.derived c.no
 /-- With an emergency PDN connection and no UMTS context the MME selects null algorithms, a local
 key and KSI "000" with the mapped flag. -/
 @[req "REQ-24301-4.4.2.2-006", req "REQ-24301-4.4.2.2-007", req "REQ-24301-4.4.2.2-008"]
-def mmeEmergencyHandover (nonce : Nat) : Container × Mapped :=
-  (⟨0, 0, nonce, 0, .mapped⟩, ⟨.local, ⟨.local⟩, 0⟩)
+def mmeEmergencyHandover (emergencyPdn hasUmtsContext : Bool) (nonce : Nat) :
+    Option (Container × Mapped) :=
+  if emergencyPdn && !hasUmtsContext then
+    some (⟨0, 0, nonce, 0, .mapped⟩, ⟨.local, ⟨.local⟩, 0⟩)
+  else none
 
 /-- The UE with an emergency PDN connection creates a local key for a null algorithm container and
 takes the received KSI. -/
@@ -195,27 +238,53 @@ inductive Protection where
   | integrityCiphered
   deriving DecidableEq, Repr
 
-/-- The TRACKING AREA UPDATE REQUEST after an inter-system handover is integrity protected with
-the mapped context and unciphered, from A/Gb or Iu mode as from N1 mode. -/
-@[req "REQ-24301-4.4.2.3-001", req "REQ-24301-4.4.2.3-002"]
-def tauAfterHandover : Protection := .integrityOnly .mapped
+/-- The access that an inter-system handover comes from. -/
+inductive SourceAccess where
+  | geranOrUtran
+  | n1
+  deriving DecidableEq, Repr
 
-/-- Initial message from a UE coming from N1 mode: protected with the 5G context, with the NAS
-COUNT values and the eKSI taken from it. -/
-structure FromN1 where
+/-- The TRACKING AREA UPDATE REQUEST that follows an inter-system handover is integrity protected
+with the mapped context and unciphered, from either access. -/
+@[req "REQ-24301-4.4.2.3-001", req "REQ-24301-4.4.2.3-002"]
+def tauRequestAfterHandover (_from : SourceAccess) (handoverCompleted : Bool) :
+    Option Protection :=
+  if handoverCompleted then some (.integrityOnly .mapped) else none
+
+/-- The current 5G NAS security context. -/
+structure FiveGContext where
   uplink : Nat
   downlink : Nat
   eksi : Fin 7
   deriving DecidableEq, Repr
 
-/-- The attach from N1 idle mode without N26 interworking, with a valid 5G context. -/
-@[req "REQ-24301-4.4.2.3-007", req "REQ-24301-4.4.2.3-008", req "REQ-24301-4.4.2.3-009"]
-def attachFromN1 (noN26Indicated valid5g : Bool) (up down : Nat) (eksi : Fin 7) : Option FromN1 :=
-  if noN26Indicated && valid5g then some ⟨up, down, eksi⟩ else none
+/-- ATTACH REQUEST of a UE coming from N1 mode that protects it with the 5G context. -/
+structure FromN1 where
+  integrityProtectedWith5g : Bool
+  derivesMappedContext : Bool
+  uplink : Nat
+  downlink : Nat
+  eksi : Fin 7
+  deriving DecidableEq, Repr
 
-/-- The MME stores the mapped context with the NAS COUNT values of the context it came from. -/
+/-- With "interworking without N26 interface not supported" and a valid 5G context. -/
+@[req "REQ-24301-4.4.2.3-007", req "REQ-24301-4.4.2.3-008", req "REQ-24301-4.4.2.3-009"]
+def attachFromN1 (noN26Indicated : Bool) (valid5g : Option FiveGContext) : Option FromN1 :=
+  match valid5g with
+  | some c => if noN26Indicated then some ⟨true, true, c.uplink, c.downlink, c.eksi⟩ else none
+  | none => none
+
+/-- A mapped context that the MME obtained from the source AMF. -/
+structure FromAmf where
+  key : Key
+  uplink : Nat
+  downlink : Nat
+  deriving DecidableEq, Repr
+
+/-- The MME stores it with its NAS COUNT values, after an update as after an attach. -/
 @[req "REQ-24301-4.4.2.3-006", req "REQ-24301-4.4.2.3-010"]
-def mmeStoredCounts (m : FromN1) : Nat × Nat := (m.uplink, m.downlink)
+def mmeStoreMapped (stored : List FromAmf) (obtained : FromAmf) : List FromAmf :=
+  ⟨obtained.key, obtained.uplink, obtained.downlink⟩ :: stored
 
 /-- Attach request from N1 mode in the other cases. -/
 structure PlainAttach where
@@ -253,16 +322,13 @@ inductive InitialKind where
   | generic
   | serviceRequest
   | extendedServiceRequest
-  | tauWithoutContextFromOtherRat
   | controlPlaneServiceRequest (hasContainer : Bool)
   | emmTransport (hasData : Bool)
   deriving DecidableEq, Repr
 
 /-- Protection of the initial message with a valid current context of the given kind. -/
-@[req "REQ-24301-4.4.2.3-016", req "REQ-24301-4.4.2.3-029", req "REQ-24301-4.4.2.3-030",
-  req "REQ-24301-4.4.2.3-025"]
+@[req "REQ-24301-4.4.2.3-016", req "REQ-24301-4.4.2.3-029", req "REQ-24301-4.4.2.3-030"]
 def initialProtection (kind : Kind) : InitialKind → Protection
-  | .tauWithoutContextFromOtherRat => .none
   | .controlPlaneServiceRequest true => .partiallyCiphered
   | .controlPlaneServiceRequest false => .integrityOnly kind
   | .emmTransport true => .integrityCiphered
@@ -277,55 +343,93 @@ def emmTransportProtection (hasData : Bool) (kind : Kind) : Protection :=
 @[req "REQ-24301-4.4.2.3-017"]
 def initialEksi (s : Store) : Option (Fin 7) := s.current.bind (·.ksi)
 
+/-- Without a current context, the TRACKING AREA UPDATE REQUEST after an idle mode change from
+A/Gb or Iu mode is not protected. -/
+@[req "REQ-24301-4.4.2.3-025"]
+def tauWithoutContext (hasCurrentContext afterIdleChangeFromGeranOrUtran : Bool) :
+    Option Protection :=
+  if !hasCurrentContext && afterIdleChangeFromGeranOrUtran then some .none else none
+
 /-- Information included to create a mapped context. -/
 structure MappingParameters where
   nonce : Nat
   cksn : Fin 7
   deriving DecidableEq, Repr
 
-/-- A tracking area update without current context after an idle mode change carries a nonce and
-the GPRS ciphering key sequence number. -/
+/-- That request carries a nonce and the GPRS ciphering key sequence number. -/
 @[req "REQ-24301-4.4.2.3-026"]
-def mappingParameters (hasContext : Bool) (nonce : Nat) (cksn : Fin 7) :
-    Option MappingParameters :=
-  if hasContext then none else some ⟨nonce, cksn⟩
+def mappingParameters (hasCurrentContext afterIdleChangeFromGeranOrUtran : Bool) (nonce : Nat)
+    (cksn : Fin 7) : Option MappingParameters :=
+  if !hasCurrentContext && afterIdleChangeFromGeranOrUtran then some ⟨nonce, cksn⟩ else none
 
-/-- How the MME may re-establish secure exchange after a successful verification. -/
+/-- What follows that request. -/
+structure Remapped where
+  ue : Store
+  mme : Store
+  securityModeControl : Bool
+  secureExchange : Bool
+  deriving DecidableEq, Repr
+
+/-- The MME creates a fresh mapped context and takes it into use by security mode control, after
+which it is current at both ends and secure exchange is re-established. -/
+@[req "REQ-24301-4.4.2.3-027", req "REQ-24301-4.4.2.3-028"]
+def mapByModeControl (ue mme : Store) (ksi : Fin 7) : Remapped :=
+  let c : Context := ⟨.mapped, some ksi, true, false⟩
+  ⟨{ ue with current := some c }, { mme with current := some c }, true, true⟩
+
+/-- The ways in which the MME may re-establish secure exchange. -/
 inductive Reestablishment where
-  | protectedReply
+  | reply (protection : Protection)
   | securityModeControl
   deriving DecidableEq, Repr
 
-/-- After verification the MME either replies protected or runs security mode control, the latter
-being needed to take another context into use or change algorithms. -/
-@[req "REQ-24301-4.4.2.3-019", req "REQ-24301-4.4.2.3-020", req "REQ-24301-4.4.2.3-022",
-  req "REQ-24301-4.4.2.3-023"]
-def reestablishment (verified changeContextOrAlgorithms : Bool) : Option Reestablishment :=
-  if !verified then none
-  else some (if changeContextOrAlgorithms then .securityModeControl else .protectedReply)
+/-- After a successful verification the MME may reply integrity protected and ciphered with the
+current context, or start security mode control. -/
+@[req "REQ-24301-4.4.2.3-019", req "REQ-24301-4.4.2.3-020", req "REQ-24301-4.4.2.3-022"]
+def reestablishmentChoices (verified : Bool) : List Reestablishment :=
+  if verified then [.reply .integrityCiphered, .securityModeControl] else []
 
-/-- After re-establishment all messages are ciphered and integrity protected, except those of
+/-- What security mode control can be used for here. -/
+inductive ModeControlUse where
+  | takeNonCurrentIntoUse
+  | selectNewAlgorithms
+  deriving DecidableEq, Repr
+
+/-- It can take a non-current context into use, or modify the current one with new algorithms. -/
+@[req "REQ-24301-4.4.2.3-023"]
+def mayUseModeControl (s : Store) : ModeControlUse → Bool
+  | .takeNonCurrentIntoUse => s.nonCurrent.isSome
+  | .selectNewAlgorithms => s.current.isSome
+
+/-- How secure exchange was re-established. -/
+inductive ReestablishedBy where
+  | protectedReply
+  | serviceRequestCompleted
+  deriving DecidableEq, Repr
+
+/-- From then on all messages are integrity protected, and ciphered except those of
 clause 4.4.5. -/
 @[req "REQ-24301-4.4.2.3-021", req "REQ-24301-4.4.2.3-024"]
-def laterMessages (exceptedByCiphering : Bool) (kind : Kind) : Protection :=
-  if exceptedByCiphering then .integrityOnly kind else .integrityCiphered
+def laterMessages (reestablished : Option ReestablishedBy) (exceptedFromCiphering : Bool)
+    (kind : Kind) : Option Protection :=
+  reestablished.map fun _ =>
+    if exceptedFromCiphering then .integrityOnly kind else .integrityCiphered
 
-/-- Fresh mapped context from the other RAT, taken into use by security mode control. -/
-@[req "REQ-24301-4.4.2.3-027", req "REQ-24301-4.4.2.3-028"]
-def mapByModeControl (s : Store) (ksi : Fin 7) : Store × Bool :=
-  ({ s with current := some ⟨.mapped, some ksi, true, false⟩ }, true)
-
-/-- Signals that re-establish secure exchange at a UE that sent a control plane service request
-or an EMM TRANSPORT message. -/
+/-- Signals that may re-establish secure exchange at the UE. -/
 inductive UeSignal where
   | radioBearersSetUp
   | protectedCipheredMessage
   | securityModeCommand (integrityOk : Bool)
   deriving DecidableEq, Repr
 
-/-- Whether the signal re-establishes secure exchange at the UE. -/
+/-- A UE that sent a control plane service request or an EMM TRANSPORT message: whether the
+signal re-establishes secure exchange. -/
 @[req "REQ-24301-4.4.2.3-031", req "REQ-24301-4.4.2.3-034"]
-def ueReestablished : UeSignal → Bool
+def ueReestablished (initial : InitialKind) (signal : UeSignal) : Bool :=
+  (match initial with
+    | .controlPlaneServiceRequest _ | .emmTransport _ => true
+    | _ => false) &&
+  match signal with
   | .radioBearersSetUp => true
   | .protectedCipheredMessage => true
   | .securityModeCommand ok => ok
@@ -371,22 +475,40 @@ def mmeSrvcc (k : CsKeys) : Mapped :=
 def srvccContainer (eea eia : Fin 8) (nonceMme : Nat) (k : CsKeys) : Container :=
   ⟨eea, eia, nonceMme, k.ksi, .mapped⟩
 
-/-- The ME derives CK'PS and IK'PS with the MSC nonce, concatenates them, takes the KSI of the
-container and ignores its MME nonce. -/
+/-- The keys of the CS UMTS security context. -/
+structure CsContext where
+  ck : Nat
+  ik : Nat
+  deriving DecidableEq, Repr
+
+/-- The ME derives the mapped PS context from the CS one: CK'PS and IK'PS from the CS keys and the
+MSC nonce, concatenated; the KSI is the container's and its MME nonce is ignored. -/
 @[req "REQ-24301-4.4.2.5-001", req "REQ-24301-4.4.2.5-008", req "REQ-24301-4.4.2.5-009",
   req "REQ-24301-4.4.2.5-010"]
-def meSrvcc (derive : Nat → Nat × Nat) (nonceMsc : Nat) (c : Container) : Mapped :=
-  let k := derive nonceMsc
+def meSrvcc (derive : Nat → Nat → Nat → Nat × Nat) (cs : CsContext) (nonceMsc : Nat)
+    (c : Container) : Mapped :=
+  let k := derive cs.ck cs.ik nonceMsc
   ⟨.concatenated k.1 k.2, ⟨.concatenated k.1 k.2⟩, c.ksi⟩
 
-/-- The ME associates the key with the KSI received and derives the NAS keys from it. -/
+/-- The key is associated with the KSI received, and the NAS keys are derived from it. -/
 @[req "REQ-24301-4.4.2.5-011", req "REQ-24301-4.4.2.5-012", req "REQ-24301-4.4.2.5-013"]
-def meSrvccAssociates (m : Mapped) (c : Container) : Bool :=
-  m.ksi = c.ksi && m.nasKeys.root = m.key
+theorem meSrvcc_associates (derive : Nat → Nat → Nat → Nat × Nat) (cs : CsContext)
+    (nonceMsc : Nat) (c : Container) :
+    (meSrvcc derive cs nonceMsc c).ksi = c.ksi ∧
+      (meSrvcc derive cs nonceMsc c).nasKeys.root = (meSrvcc derive cs nonceMsc c).key :=
+  ⟨rfl, rfl⟩
 
-/-- Ciphering may start at the handover, integrity protection always does. -/
+/-- What the handover starts. -/
+structure HandoverSecurity where
+  ciphering : Bool
+  integrityProtection : Bool
+  newAuthentication : Bool
+  deriving DecidableEq, Repr
+
+/-- At the SRVCC handover ciphering may be started and integrity protection is started, without a
+new authentication. -/
 @[req "REQ-24301-4.4.2.5-002"]
-def srvccStarts (cipheringWanted : Bool) : Bool × Bool := (cipheringWanted, true)
+def srvccStarts (cipheringChosen : Bool) : HandoverSecurity := ⟨cipheringChosen, true, false⟩
 
 /-- A PS domain mapped context with its counters. -/
 structure PsContext where
@@ -415,14 +537,19 @@ def srvccSucceeded (s : SrvccState) (m : Mapped) : SrvccState :=
           partialNative := s.store.partialNative }
       | none => { s.store with current := some ⟨.mapped, some m.ksi, true, false⟩ } }
 
+/-- The contexts of one end while the handover is running. -/
+structure Running where
+  store : Store
+  derivedPs : Option Mapped
+  deriving DecidableEq, Repr
+
 /-- A failed handover deletes the new context; the network also deletes an established mapped
 context whose eKSI equals the new KSI. -/
 @[req "REQ-24301-4.4.2.5-018", req "REQ-24301-4.4.2.5-019"]
-def srvccFailed (s : Store) (newKsi : Fin 7) (network : Bool) : Store :=
-  match s.current with
-  | some c =>
-    if network && c.kind = .mapped && c.ksi == some newKsi then { s with current := none } else s
-  | none => s
+def srvccFailed (network : Bool) (r : Running) : Running :=
+  let sameKsi := r.store.current.any fun c =>
+    c.kind = .mapped && r.derivedPs.any fun m => c.ksi == some m.ksi
+  ⟨if network && sameKsi then { r.store with current := none } else r.store, none⟩
 
 /-! ## Properties -/
 
