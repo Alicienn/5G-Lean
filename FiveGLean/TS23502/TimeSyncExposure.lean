@@ -388,13 +388,21 @@ def validDirectTargets (trusted : Bool) (refs : List UeRef) : Bool :=
 def bsfReport (bindings : List (Nat × Nat)) (ue : Nat) : Option (Entry × Nat) :=
   (bindings.lookup ue).map fun pcf => (.tsctsf, pcf)
 
-/-- The PCF decides and may then modify the AM Policy Association to give the AMF
-the distribution parameters. -/
+/-- The AM Policy Association Modification of one UE that gives its AMF the access stratum time
+distribution parameters. -/
+structure AstiAmPolicyModification where
+  amf : Nat
+  ue : Nat
+  parameters : Asti
+  deriving DecidableEq, Repr
+
+/-- The PCF takes a policy decision on the request and may then initiate the AM Policy Association
+Modification for the UE towards its AMF. -/
 @[req "REQ-23502-4.15.9.4-015"]
-def pcfDecision (decide : Nat → Asti) (initiates : Bool) (request : Nat) :
-    Asti × Option Asti :=
+def pcfAstiModification (decide : Nat → Asti) (initiates : Bool) (amf ue request : Nat) :
+    Asti × Option AstiAmPolicyModification :=
   let decision := decide request
-  (decision, if initiates then some decision else none)
+  (decision, if initiates then some ⟨amf, ue, decision⟩ else none)
 
 /-- A node that supports the feature stores the parameters in the UE context. -/
 @[req "REQ-23502-4.15.9.4-016" "REQ-23502-4.15.9.4-020"]
@@ -456,9 +464,24 @@ inductive ConfigPath
 def ranStatusConfiguration (throughAmf : Bool) (nodes : List Nat) : List (ConfigPath × Nat) :=
   if throughAmf then nodes.map fun n => (.amf, n) else []
 
-/-- The TSCTSF may name TAs and nodes; from them or local configuration the AMF may
-ask some or all of the nodes, given with their TA, to report. -/
-@[req "REQ-23502-4.15.9.5.1-003" "REQ-23502-4.15.9.5.1-004"]
+/-- The request of the TSCTSF to an AMF for NG-RAN timing synchronization status reporting. -/
+structure RanStatusRequest where
+  amf : Nat
+  tas : List Nat
+  nodes : List Nat
+  deriving DecidableEq, Repr
+
+/-- In its request to the AMF the TSCTSF may specify TAs, NG-RAN nodes or both. -/
+@[req "REQ-23502-4.15.9.5.1-003"]
+def tsctsfRanStatusRequest (amf : Nat) (specifiesTas specifiesNodes : Bool)
+    (tas nodes : List Nat) : RanStatusRequest :=
+  { amf := amf,
+    tas := if specifiesTas then tas else [],
+    nodes := if specifiesNodes then nodes else [] }
+
+/-- From the TAs and nodes named by the TSCTSF or from local configuration, the AMF may ask some
+or all of the nodes, given with their TA, to report. -/
+@[req "REQ-23502-4.15.9.5.1-004"]
 def amfAsksNodes (configured chosen : Nat → Bool) (tas named : List Nat)
     (nodes : List (Nat × Nat)) : List Nat :=
   ((nodes.filter fun n => tas.contains n.2 || named.contains n.1 || configured n.1).map
@@ -495,9 +518,10 @@ cell identities. -/
 def degradedAreas (sets : Bool) (scopes : List (List Nat × Bool)) : List (List Nat) :=
   if sets then (scopes.filter (·.2)).map (·.1) else []
 
-/-- On an improvement the TSCTSF may remove the scope from its subscription. -/
+/-- If the status of a scope indicates improvement, the TSCTSF may remove that scope from its
+subscription. -/
 @[req "REQ-23502-4.15.9.5.1-010"]
-def removeImprovedScope (removes : Bool) (subscribed scope : List Nat) : List Nat :=
-  if removes then subscribed.filter fun n => !scope.contains n else subscribed
+def removeImprovedScope (improved removes : Bool) (subscribed scope : List Nat) : List Nat :=
+  if improved && removes then subscribed.filter fun n => !scope.contains n else subscribed
 
 end FiveGLean.TS23502.TimeSync

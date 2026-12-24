@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS23502.Non3gppAccess
+import FiveGLean.TS23502.Nsac
 
 /-!
 # TS 23.502: trusted non-3GPP access (clauses 4.12.8 and 4.12a)
@@ -23,11 +24,13 @@ carries the new 5G-GUTI for both registration contexts. -/
 def afterAmfChange (newGuti : Nat) (activate : List Nat) : Nat × Nat × List Nat :=
   (newGuti, newGuti, activate)
 
-/-- During that mobility the UE may activate PDU Sessions over non-3GPP
-access. -/
+/-- During that mobility the UE may activate PDU Sessions over non-3GPP access: each chosen
+session, which was not yet active, becomes active on that access. -/
 @[req "REQ-23502-4.12.8-001"]
-def activateSessions (activate : Bool) (sessions : List Nat) : List Nat :=
-  if activate then sessions else []
+def activateSessions (chosen : List Nat) (active : List (Nat × Nsac.AccessType)) :
+    List (Nat × Nsac.AccessType) :=
+  active ++ (chosen.filter fun s => !(active.map (·.1)).contains s).map
+    fun s => (s, .nonThreeGpp)
 
 /-- Layer-2 technology of the access. -/
 inductive AccessLink where

@@ -80,4 +80,5 @@ open FiveGLean.TS23502
 #guard TimeSync.portReport true false (some .failure) == some (false, .failure)
 #guard TimeSync.amfAsksNodes (fun _ => false) (fun _ => true) [1] [30] [(10, 1), (20, 2), (30, 3)]
   == [10, 30]
-#guard TimeSync.removeImprovedScope true [1, 2, 3] [2] == [1, 3]
+#guard TimeSync.removeImprovedScope true true [1, 2, 3] [2] == [1, 3]
+#guard TimeSync.removeImprovedScope false true [1, 2, 3] [2] == [1, 2, 3]
