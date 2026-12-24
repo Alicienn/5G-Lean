@@ -288,8 +288,9 @@ structure NonVolatile where
 
 /-- At switch off both lists are kept together with the IMSI. -/
 @[req "REQ-24301-4.11.2-018"]
-def atSwitchOff (imsi : Nat) (plmnList lspList : List Entry) : NonVolatile :=
-  ⟨imsi, plmnList, lspList⟩
+def keptAtSwitchOff (switchedOff : Bool) (imsi : Nat) (plmnList lspList : List Entry) :
+    Option NonVolatile :=
+  if switchedOff then some ⟨imsi, plmnList, lspList⟩ else none
 
 /-- A timer that ran at switch off, at switch on with the same USIM: restarted with `t1 - t`, or
 with `t1` when `t` is unknown. -/
