@@ -4,8 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS33501.Aka
 
 /-!
-# TS 33.501 clauses 6.0 and 6.1.2: core network selection, initiation of
-authentication and selection of the method
+# TS 33.501 clause 6.1.2: initiation of authentication and selection of the method
 
 The SEAF asks the AUSF, the AUSF checks that the serving network may use the
 serving network name, the UDM de-conceals a SUCI (SIDF) and picks the method.
@@ -13,25 +12,6 @@ Operator policy (authorization, de-concealment, method choice) is a parameter.
 -/
 
 namespace FiveGLean.TS33501
-
-/-- The core network the UE selects. -/
-inductive CoreNetwork where
-  | epc
-  | fiveGc
-  deriving DecidableEq, Repr
-
-/-- The security specification that governs the procedures. -/
-inductive SecuritySpec where
-  | ts33401
-  | ts33501
-  deriving DecidableEq, Repr
-
-/-- The UE and an ng-eNB connected to both cores use TS 33.401 towards EPC and
-this document towards 5GC. -/
-@[req "REQ-33501-6.0-001" "REQ-33501-6.0-002" "REQ-33501-6.0-003" "REQ-33501-6.0-004"]
-def securitySpecFor : CoreNetwork → SecuritySpec
-  | .epc => .ts33401
-  | .fiveGc => .ts33501
 
 /-- The authentication methods both the UE and the serving network support. -/
 inductive AuthMethod where
@@ -56,17 +36,26 @@ structure SeafTrigger where
 def seafMayInitiate (t : SeafTrigger) : Option Bool :=
   if t.signallingConnectionEstablishment then some t.policyWantsAuthentication else none
 
-/-- The identity the UE puts in the Registration Request. -/
+/-- The mobile identity of the Registration Request. -/
+inductive RegistrationIdentity where
+  | guti (value : Octets)
+  | suci (value : Octets)
+  deriving DecidableEq, Repr
+
+/-- The Registration Request of the UE, reduced to the identity it carries. -/
+structure RegistrationRequest where
+  identity : RegistrationIdentity
+  deriving DecidableEq, Repr
+
+/-- The UE puts its valid 5G-GUTI in the Registration Request, and else a SUCI. -/
 @[req "REQ-33501-6.1.2-002"]
-def ueRegistrationIdentity (validGuti : Option Octets) (suci : Octets) :
-    Sum Octets Octets :=
-  match validGuti with
-  | some g => .inl g
-  | none => .inr suci
+def ueRegistrationRequest (validGuti : Option Octets) (suci : Octets) : RegistrationRequest :=
+  { identity := match validGuti with
+      | some g => .guti g
+      | none => .suci suci }
 
 /-- The Nausf_UEAuthentication_Authenticate Request, with the optional Disaster
 Roaming service indication. -/
-@[req "REQ-33501-6.1.2-010" "REQ-33501-6.1.2-011"]
 structure AuthRequest where
   subscriber : SubscriberId
   servingNetworkName : String
@@ -75,20 +64,41 @@ structure AuthRequest where
   originatingNetwork : Option String := none
   deriving DecidableEq, Repr
 
-/-- The SEAF builds the request with the SUPI when it holds a valid 5G-GUTI for a
-re-authentication, else with the SUCI the UE sent. -/
-@[req "REQ-33501-6.1.2-004" "REQ-33501-6.1.2-007" "REQ-33501-6.1.2-008" "REQ-33501-6.1.2-009"]
-def seafRequest (gutiSupi : Option Octets) (suci : Octets) (snId : String)
+/-- What the SEAF holds for a UE under its valid 5G-GUTI. `kseaf` is there once the UE has
+been authenticated, so that authenticating it again is a re-authentication. -/
+structure SeafUeContext where
+  supi : Octets
+  kseaf : Option Octets
+  deriving DecidableEq, Repr
+
+/-- The SEAF builds the request with the serving network name, with the SUPI when it
+re-authenticates a UE that has a valid 5G-GUTI and else with the SUCI the UE sent; it may
+add the Disaster Roaming service indication. `gutiContext` is what the SEAF finds under the
+5G-GUTI of the UE, `none` without a valid one. -/
+@[req "REQ-33501-6.1.2-008" "REQ-33501-6.1.2-009" "REQ-33501-6.1.2-010" "REQ-33501-6.1.2-011"]
+def seafRequest (gutiContext : Option SeafUeContext) (suci : Octets) (snId : String)
     (disaster : Bool := false) : AuthRequest :=
-  { subscriber := match gutiSupi with
-      | some s => .supi s
-      | none => .suci suci,
+  { subscriber := match gutiContext with
+      | some ⟨supi, some _⟩ => .supi supi
+      | _ => .suci suci,
     servingNetworkName := seafServingNetworkName snId,
     disasterRoaming := disaster }
 
-@[req "REQ-33501-6.1.2-006"]
-theorem seafRequest_reauth_has_supi (s suci : Octets) (n : String) :
-    (seafRequest (some s) suci n).subscriber = .supi s := rfl
+@[req "REQ-33501-6.1.2-006" "REQ-33501-6.1.2-007"]
+theorem seafRequest_reauth_has_supi (s kseaf suci : Octets) (n : String) :
+    (seafRequest (some ⟨s, some kseaf⟩) suci n).subscriber = .supi s := rfl
+
+/-- The request identifies the subscriber by the SUCI the UE sent or by the SUPI of the
+context found under its 5G-GUTI. -/
+@[req "REQ-33501-6.1.2-004"]
+theorem request_contains_suci_or_supi (c : Option SeafUeContext) (suci : Octets)
+    (snId : String) (d : Bool) :
+    (seafRequest c suci snId d).subscriber = .suci suci ∨
+      ∃ x, c = some x ∧ (seafRequest c suci snId d).subscriber = .supi x.supi := by
+  match c with
+  | none => exact Or.inl rfl
+  | some ⟨_, none⟩ => exact Or.inl rfl
+  | some ⟨_, some _⟩ => exact Or.inr ⟨_, rfl, rfl⟩
 
 /-- Whenever the SEAF wishes to initiate an authentication, it sends the request to the
 AUSF. -/
@@ -127,11 +137,28 @@ inductive AusfReply where
 
 /-- The AUSF stores the name temporarily, or refuses it; a Disaster Roaming request goes on to
 the UDM only if the local configuration allows it. -/
-@[req "REQ-33501-6.1.2-015" "REQ-33501-6.1.2-016"]
+@[req "REQ-33501-6.1.2-015"]
 def ausfAdmit (p : AusfPolicy) (r : AuthRequest) : AusfReply :=
   if !ausfAuthorizes p r then .servingNetworkNotAuthorized
   else if r.disasterRoaming && !p.disasterRoamingAllowed then .disasterRoamingRefused
   else .proceed r.servingNetworkName
+
+/-- The Nudm_UEAuthentication_Get Request: SUCI or SUPI, the serving network name and, if the
+SEAF sent it, the Disaster Roaming service indication. -/
+structure UdmGetRequest where
+  subscriber : SubscriberId
+  servingNetworkName : String
+  disasterRoaming : Bool
+  deriving DecidableEq, Repr
+
+/-- The AUSF sends the request to the UDM only when it admits the request of the SEAF: a
+Disaster Roaming request goes on only if the local configuration, checked by `ausfAdmit`,
+allows it. -/
+@[req "REQ-33501-6.1.2-016"]
+def ausfUdmRequest (p : AusfPolicy) (r : AuthRequest) : Option UdmGetRequest :=
+  match ausfAdmit p r with
+  | .proceed name => some ⟨r.subscriber, name, r.disasterRoaming⟩
+  | _ => none
 
 theorem unauthorized_never_proceeds (p : AusfPolicy) (r : AuthRequest)
     (h : ausfAuthorizes p r = false) : ausfAdmit p r = .servingNetworkNotAuthorized := by
