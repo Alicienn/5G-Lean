@@ -972,7 +972,7 @@ theorem removeCondMeas_idem (s : MeasCfg.VarMeas) :
     have w : ∀ n : List MeasCfg.MeasId,
         n.filter (fun x => !([] : List Nat).contains x.id) = n :=
       fun n => List.filter_eq_self.mpr fun _ _ => rfl
-    rw [i, t, v, w]
+    simp only [i, t, v, w]
   generalize hs : removeCondMeas s = x at e1 e2 ⊢
   unfold removeCondMeas
   dsimp only
