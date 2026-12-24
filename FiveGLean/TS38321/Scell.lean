@@ -194,9 +194,11 @@ def scellHandle (cfg : ScellConfig) (_ctx : TCtx ScellTimer) (s : ScellState) :
     if s.activated then deactivate s else (s, [], [])
 
 /-- Whether the PDCCH is monitored for an SCell, that is for the grants and assignments of the
-SCell, possibly on another scheduling cell: only while the SCell is activated (clause 5.9). -/
+SCell, possibly on another scheduling cell: the scheduling cell may monitor its PDCCH
+(`schedulingCellMonitors`), and nothing is monitored for a deactivated SCell (clause 5.9). -/
 @[req "REQ-38321-5.9-031"]
-def scellMonitorsPdcchForScell (activated : Bool) : Bool := activated
+def scellMonitorsPdcchForScell (s : ScellState) (schedulingCellMonitors : Bool) : Bool :=
+  s.activated && schedulingCellMonitors
 
 /-- What the MAC entity does on an SCell (clause 5.9): nothing but the
 configured behaviour of the active BWP when activated; when deactivated no SRS,
