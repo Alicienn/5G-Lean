@@ -5751,3 +5751,6 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.10-011	FiveGLean.TS38331.MeasC
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-034	FiveGLean.TS38331.MeasCfg.measConfigOf	582afc740a8efba9	12342f6f8030a715	3d650d8ffa623df3	| .srb1 => .mcg
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-035	FiveGLean.TS38331.MeasCfg.measConfigOf	6f3a37c4ae5fba7e	12342f6f8030a715	3d650d8ffa623df3	| .embeddedInSrb1 => .scg
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.1-028	FiveGLean.TS38331.MeasScope.Config.Valid	62568ed8cdadddf6	340928c52ce4b881	a5f921e062b9030f	o.rat = .nr → o.quantityConfig = 1 ∨ o.quantityConfig = 2
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.1-010	FiveGLean.TS38331.Reception.measSettings	c95dddd5b4499093	4121cae1fb76f1be	c9820e8eba29ec23	gapSharing := MeasCfg.applyGapSharing s.gapSharing ie.gapSharing
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.1-011	FiveGLean.TS38331.Reception.measSettings	263b3d66a1022873	4121cae1fb76f1be	c9820e8eba29ec23	effectiveWindow := MeasCfg.applySetup s.effectiveWindow ie.effectiveWindow
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.2.1-012	FiveGLean.TS38331.Reception.measSettings	516901c8e502ede3	4121cae1fb76f1be	c9820e8eba29ec23	speedState := ie.speedState <|> s.speedState
