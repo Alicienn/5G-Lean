@@ -1340,10 +1340,20 @@ def MdtConfiguration.listsValid (c : MdtConfiguration) : Bool :=
   (c.mbsfnAreaList.isEmpty || c.jobType == .loggedMbsfnMdt) &&
   c.interFreqTargetList.length ≤ 8 && c.interFreqTargetList.all InterFreqTargetInfo.valid
 
-/-- `mnOnlyInd` defaults to `false`: the configuration applies to master and secondary node. -/
+/-- The NG-RAN nodes that can serve a UE configured with MR-DC. -/
+inductive MrDcNode where
+  | master
+  | secondary
+  deriving DecidableEq, Repr
+
+/-- Whether the MDT configuration applies to a node serving the UE. A UE configured with MR-DC
+has a secondary node, to which the configuration applies unless `mnOnlyInd` is `true` (master
+node only); `false` is the default (both nodes). -/
 @[req "REQ-29571-5.6.4.2-059" "REQ-29571-5.6.4.2-060"]
-def MdtConfiguration.appliesToSecondaryNode (c : MdtConfiguration) : Bool :=
-  !(c.mnOnlyInd.getD false)
+def MdtConfiguration.appliesToNode (c : MdtConfiguration) (mrDcConfigured : Bool) :
+    MrDcNode → Bool
+  | .master => true
+  | .secondary => mrDcConfigured && !(c.mnOnlyInd.getD false)
 
 /-- Sensor, Bluetooth and WLAN measurements to be collected, per RAT. -/
 def MdtConfiguration.sensorAndBluetooth (c : MdtConfiguration) :
