@@ -186,6 +186,15 @@ self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-4.4.3.2-002	FiveGLean.TS24301.NasProt.a
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.3.1.1-008	FiveGLean.TS24301.Conn.routing
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.3.1.2.1-005	FiveGLean.TS24301.Conn.release_t3447
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.3.1.2.1-006	FiveGLean.TS24301.Conn.release_t3447
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.1-007	FiveGLean.TS24301.ServiceRequest.musimMayRequestRelease
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.1-011	FiveGLean.TS24301.ServiceRequest.csfbCompletion
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.1-014	FiveGLean.TS24301.ServiceRequest.onexOutcome
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.1-016	FiveGLean.TS24301.ServiceRequest.onexOutcome
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.2-051	FiveGLean.TS24301.ServiceRequest.cpUeCompletionByRadioBearer
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.2-056	FiveGLean.TS24301.ServiceRequest.cpRrcRelease
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.3-023	FiveGLean.TS24301.ServiceRequest.transportUeCompletionEvent
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.3-024	FiveGLean.TS24301.ServiceRequest.transportUeCompletionEvent
+self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-5.6.1.4.3-026	FiveGLean.TS24301.ServiceRequest.transportUeCompletionEvent
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-6.5.1.2-004	FiveGLean.TS24301.Pdn.includesApn
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-6.5.1.2-005	FiveGLean.TS24301.Pdn.includesApn
 self	24301-2dd1f6f4-afb8cd.f.c	REQ-24301-6.5.1.2-013	FiveGLean.TS24301.Pdn.requestTypeBasic
