@@ -475,8 +475,26 @@ def betaOffsetBits (priorityPresent dynamic twoBits : Bool) : Nat × Nat :=
 
 /-! ## SRS -/
 
-@[req "REQ-38331-6.3.2-501" "REQ-38331-6.3.2-502" "REQ-38331-6.3.2-505"]
-def srsField {α : Type} (base : α) (extended : Option α) : α := extended.getD base
+/-- The periodicity and offset of a periodic SRS resource: the field without
+suffix is ignored when `periodicityAndOffset-p-Ext` is present. -/
+@[req "REQ-38331-6.3.2-501"]
+def usedPeriodicityAndOffsetP {PeriodicityAndOffset : Type}
+    (periodicityAndOffsetP : PeriodicityAndOffset)
+    (periodicityAndOffsetPExt : Option PeriodicityAndOffset) : PeriodicityAndOffset :=
+  periodicityAndOffsetPExt.getD periodicityAndOffsetP
+
+/-- The same for a semi-persistent SRS resource. -/
+@[req "REQ-38331-6.3.2-502"]
+def usedPeriodicityAndOffsetSp {PeriodicityAndOffset : Type}
+    (periodicityAndOffsetSp : PeriodicityAndOffset)
+    (periodicityAndOffsetSpExt : Option PeriodicityAndOffset) : PeriodicityAndOffset :=
+  periodicityAndOffsetSpExt.getD periodicityAndOffsetSp
+
+/-- `repetitionFactor-r17` is ignored when `repetitionFactor-v1730` is
+signalled. -/
+@[req "REQ-38331-6.3.2-505"]
+def usedRepetitionFactor (repetitionFactorR17 repetitionFactorV1730 : Option Nat) : Option Nat :=
+  repetitionFactorV1730.or repetitionFactorR17
 
 inductive SrsMapping where
   | base
