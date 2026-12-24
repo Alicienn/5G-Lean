@@ -55,6 +55,10 @@ import extract_reqs as ex  # noqa: E402
 
 REGISTRY = c.ROOT / "validation"
 E2E_PLAN = c.ROOT / "docs" / "E2E_PLAN.md"
+# A new batch holds at most BATCH links. The counter-check of such a batch reads SMALL_SAMPLE of
+# them, that of a larger or older batch SAMPLE: see "Size of the sample" in docs/VALIDATION.md.
+BATCH = 100
+SMALL_SAMPLE = 75
 SAMPLE = 120
 REJECTS = ("wrong", "hollow", "noreq")
 VERDICTS = ("ok",) + REJECTS
@@ -177,6 +181,7 @@ class Batch:
         self.skips = []    # key
         self.sealed = None  # number of rows counter-checked, when rows were carried over since
         self.draw = 0  # number of counter-check draws taken back: the next one is `<batch>/<draw>`
+        self.coded = False  # its verdicts carried the check codes of the full display
 
     def digest(self, size=None):
         return digest("\t".join((*k, *h, v)) for k, h, v in self.rows[:size])
@@ -189,6 +194,13 @@ class Batch:
                 known = {(k, v) for k, _, v in self.rows[:size]}
                 return size if all((k, v) in known for k, _, v in self.rows[size:]) else None
         return None
+
+    def size(self):
+        """The number of links of the batch, as sealed by its counter-check."""
+        return len({k for k, _, _ in self.rows[:self.sealed]})
+
+    def sample_size(self):
+        return SMALL_SAMPLE if self.coded and self.size() <= BATCH else SAMPLE
 
     def order(self):
         """The pairs judged ok, in the order the counter-check must read them."""
@@ -212,7 +224,7 @@ class Batch:
                for k, h, v in self.rows if k in skipped and v == "ok"):
             return False  # a skipped pair is current: it must be probed
         order = self.order()
-        need = min(SAMPLE, len(order) - len(skipped))
+        need = min(self.sample_size(), len(order) - len(skipped))
         probed = {k for _, k, _, _ in self.probes}
         done = probed | skipped
         return len(probed) >= need and done == set(order[:len(done)])
@@ -239,6 +251,8 @@ def parse(tsn, rows, reqs):
                 bad(n, f"batch {f[1]} is declared by two auditors")
     # Counter-check draws taken back: their rows no longer count, except a defect they found.
     gone = {f[1] for _, f in rows if f[0] == "unchecked"}
+    for name, batch in batches.items():
+        batch.coded = name.endswith(SHOWN_MARK)
     for tag in gone:
         if tag.partition("/")[0] in batches:
             batches[tag.partition("/")[0]].draw += 1
@@ -524,7 +538,9 @@ def status(args):
         for name, b in sorted(batches.items()):
             state = "void" if b.void() else "passed" if b.passed(links, reqs) else "to counter-check"
             how = f" with {b.script}" if b.script else ""
-            print(f"batch {name} by {b.auditor}{how}: {len(b.order())} ok, {len(b.probes)} probed, {state}")
+            sample = min(b.sample_size(), len(b.order()))
+            print(f"batch {name} by {b.auditor}{how}: {b.size()} links, {len(b.order())} ok, "
+                  f"{len(b.probes)}/{sample} probed, {state}")
         for key in mine:
             if states[key] != "validated":
                 print(f"{states[key]:9} {key[0]} {key[1]}")
@@ -907,6 +923,32 @@ def how_to_answer(tsn, probe):
         print("Anything but ok must be fixed or unlinked in the same pull request. Judge the code, not the docstring.")
 
 
+def room(batch, clause_of):
+    """(links a batch can still take, clauses it holds)."""
+    keys = {k for k, _, _ in batch.rows}
+    return BATCH - len(keys), {clause_of(k) for k in keys} - {None}
+
+
+def choose_batch(batches, auditor, todo, clause_of):
+    """(name of the open batch of this auditor that takes the next links, how many), or
+    (None, BATCH) to start one. `todo` is in clause order: a batch gathers neighbouring clauses,
+    and one that is half full does not start a clause it cannot finish."""
+    clause = clause_of(todo[0])
+    pending = sum(clause_of(k) == clause for k in todo)
+    fits = []
+    for name, batch in batches.items():
+        if batch.auditor != auditor or batch.checks or batch.script or batch.withdrawn \
+                or not name.endswith(SHOWN_MARK):
+            continue
+        free, clauses = room(batch, clause_of)
+        if free > 0 and (clause in clauses or pending <= free or free > BATCH // 2):
+            fits.append((clause in clauses, -free, name, free))
+    if not fits:
+        return None, BATCH
+    _, _, name, free = max(fits)
+    return name, free
+
+
 def next_packet(args):
     links, _, reqs, registry, _ = load_all()
     live(registry)
@@ -934,16 +976,16 @@ def next_packet(args):
     if not todo:
         print(f"TS {args.ts}: nothing left to review")
         return
-    size = max(1, min(args.n, 25))
+    batch, free = choose_batch(batches, args.auditor, todo,
+                               lambda k: reqs[k[0]]["clause"] if k[0] in reqs else None)
+    batch = batch or f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{SHOWN_MARK}"
+    size = max(1, min(args.n, 25, free))
     spec, found, _ = find(tsn, todo[:size], links, reqs)
     count, text, items = fitting(spec, found, links, reqs, BUDGET)
     display(tsn, text)
-    own = sorted(n for n, b in batches.items()
-                 if b.auditor == args.auditor and not b.checks and not b.script
-                 and n.endswith(SHOWN_MARK) and not b.withdrawn)
-    batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}{SHOWN_MARK}"
     save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
-    print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch}")
+    print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch} "
+          f"({BATCH - free} of {BATCH} links recorded in it)")
     if count < len(found):
         print(f"({len(found) - count} more held back so that the output is not cut: record these, then run again)")
     how_to_answer(tsn, probe=False)
@@ -968,7 +1010,7 @@ def sample(args):
     order = batch.order()
     probed = {k for _, k, _, _ in batch.probes}
     skips, chosen = [], []
-    need = SAMPLE - len(probed)
+    need = batch.sample_size() - len(probed)
     size = max(1, min(args.n, 25, need))
     for key in order:
         if len(chosen) >= size:
@@ -993,7 +1035,7 @@ def sample(args):
             skips = [k for k in skips if order.index(k) < end]
     save_packet(tsn, {"kind": "probe", "auditor": args.auditor, "batch": args.batch, "items": items,
                       "digest": batch.digest(), "draw": batch.draw, "skips": skips})
-    total = min(SAMPLE, len(order) - len(batch.skips) - len(skips))
+    total = min(batch.sample_size(), len(order) - len(batch.skips) - len(skips))
     print(f"\ncounter-check of batch {args.batch}: {len(probed)} of {total} read, {len(items)} shown now")
     if items:
         how_to_answer(tsn, probe=True)
@@ -1088,6 +1130,10 @@ def record(args):
     print(f"{len(rows)} verdict(s) recorded in validation/{tsn}.tsv, {len(packet['items'])} item(s) left")
     if refused and packet["kind"] == "probe":
         print(f"DEFECT: batch {packet['batch']} is void, all its links are due for a new review")
+        others = sorted(n for n, b in batches.items() if b.auditor == batch.auditor and n != packet["batch"])
+        if others:
+            print("look for the same kind of defect in the other batches of this reviewer "
+                  f"(status --ts {dotted(tsn)} --list): {', '.join(others)}")
     for r in refused:
         print(f"fix or unlink: {r[3]} -> {r[4]} ({r[2]}: {r[8]})")
 
