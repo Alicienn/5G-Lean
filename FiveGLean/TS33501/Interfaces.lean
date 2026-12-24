@@ -46,7 +46,7 @@ inductive Interface where
   deriving DecidableEq, Repr
 
 /-- Mechanisms that must be supported on each interface. -/
-@[req "REQ-33501-9.2-003" "REQ-33501-9.4-002" "REQ-33501-9.4-003" "REQ-33501-9.5-001"]
+@[req "REQ-33501-9.2-003" "REQ-33501-9.4-002" "REQ-33501-9.4-003"]
 def mandatory : Interface → List Mechanism
   | .n2 | .xnC | .f1C | .e1 => [.ipsecEspIkev2, .dtls]
   | .n3 | .xnU | .f1U | .diameterGtp | .internal5gc | .interPlmnNotN32 | .w5gan => [.ipsecEspIkev2]
@@ -57,8 +57,7 @@ def mandatory : Interface → List Mechanism
 
 /-- IPsec ESP with IKEv2 is mandatory on F1-U, F1-C and E1, and DTLS as well on F1-C and
 E1. -/
-@[req "REQ-33501-9.8.2-001" "REQ-33501-9.8.2-002" "REQ-33501-9.8.2-004"
-  "REQ-33501-9.8.3-001"]
+@[req "REQ-33501-9.8.2-004" "REQ-33501-9.8.3-001"]
 theorem f1_e1_mechanisms :
     .ipsecEspIkev2 ∈ mandatory .f1U ∧ .ipsecEspIkev2 ∈ mandatory .f1C ∧ .dtls ∈ mandatory .f1C ∧
       .ipsecEspIkev2 ∈ mandatory .e1 := by
@@ -73,6 +72,25 @@ def required (_ : Interface) : Protection := .full
 /-- What each mechanism provides. -/
 def Mechanism.gives : Mechanism → Protection
   | .ipsecEspIkev2 | .dtls | .tls => .full
+
+/-- What a node implements on an interface: the mechanisms, and whether its IKEv2
+authenticates with certificates. -/
+structure InterfaceSupport where
+  mechanisms : List Mechanism
+  ikeCertificates : Bool
+  deriving DecidableEq, Repr
+
+/-- The F1 interface (F1-U and F1-C) is conforming when IPsec ESP and IKEv2 with
+certificate-based authentication are supported; the mechanism gives confidentiality,
+integrity and replay protection. -/
+@[req "REQ-33501-9.8.2-001" "REQ-33501-9.8.2-002"]
+def f1IpsecSupported (s : InterfaceSupport) : Bool :=
+  s.mechanisms.contains .ipsecEspIkev2 && s.ikeCertificates &&
+    decide (Mechanism.ipsecEspIkev2.gives = .full)
+
+#guard f1IpsecSupported ⟨[.ipsecEspIkev2], true⟩
+#guard !f1IpsecSupported ⟨[.ipsecEspIkev2], false⟩
+#guard !f1IpsecSupported ⟨[.dtls], true⟩
 
 /-- Where another protection, for example physical security, is in place, the NDS/IP
 mechanism may be left unused on the interfaces of clauses 9.5 and 9.9. -/
