@@ -325,4 +325,12 @@ theorem nsci_pair_is_initial (kamf : Octets) (c : Chain) (k : Octets) (n : UInt3
 theorem nsci_resets_ncc (kamf : Octets) (c : Chain) (k : Octets) (n : UInt32) :
     (amfPathSwitchKeys kamf c (some (k, n))).pair.ncc = 0 := rfl
 
+/-- The keys the UE derives when it resumes: K_NG-RAN* for the target cell, from the
+current K_gNB (same NCC) or from the synchronized NH (new NCC), with the ARFCN of an NR or
+an E-UTRA cell, and the AS keys below it. -/
+@[req "REQ-33501-6.8.2.1.3-009" "REQ-33501-6.8.2.1.3-010"]
+def resumptionKeys (kamf : Octets) (current nh : Chain) (ncc : Fin 8) (t : TargetCell)
+    (algs : ChosenAlgs) : ResumptionKeys :=
+  keysBelow (ueHandover kamf current nh ncc t).key algs
+
 end FiveGLean.TS33501

@@ -97,7 +97,6 @@ def BearerSec (s : UE) : Prop :=
 /-- Downlink PDUs that respect clause 5.3.1.1: `RRCSetup` establishes SRB1
 only, and a reconfiguration that establishes SRB2 or a DRB is ciphered and
 integrity protected. -/
-@[req "REQ-38331-5.3.1.1-002"]
 def DlPdu.wf (p : DlPdu) : Bool :=
   match p.msg with
   | .rrcSetup rb => !rb.srb2Add && rb.drbToAdd.isEmpty
@@ -373,7 +372,6 @@ theorem sysInv_init (kind : LinkKind) (cfg : Config) (ord : ExpiryOrder T) :
 the losses on a lossy link, the integrity check outcomes, the timer expiries
 and the decisions of the network, the UE has SRB2 or a DRB only with AS
 security activated. -/
-@[req "REQ-38331-5.3.1.1-002"]
 theorem bearers_need_security (kind : LinkKind) (cfg : Config) (ord : ExpiryOrder T)
     (is : List (NetInput UEEnv GEnv)) :
     let u := ((system kind cfg ord).run (system kind cfg ord).init is).1.a.1.st

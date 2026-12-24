@@ -163,18 +163,6 @@ theorem reestablishment_keys_agree (kamf : Octets) (current nh : Chain) (c : Can
       kngStar current.key c.target := by
   simp [ueReestablishmentKey, ueHandover]
 
-/-- A message on SRB1 with the keys that protect it. -/
-structure Srb1Pdu where
-  message : Octets
-  integrityKey : Option Octets
-  cipheringKey : Option Octets
-  deriving DecidableEq, Repr
-
-/-- A message sent on SRB1 after the re-establishment: integrity protected with the new
-K_RRCint and ciphered with the new K_RRCenc. -/
-def srb1Pdu (keys : Octets × Octets) (message : Octets) : Srb1Pdu :=
-  { message, integrityKey := some keys.1, cipheringKey := some keys.2 }
-
 /-- The UE's reaction to the target's answer. -/
 inductive UeReaction where
   | sendComplete (pdu : Srb1Pdu)

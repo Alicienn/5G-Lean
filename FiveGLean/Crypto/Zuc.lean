@@ -329,7 +329,6 @@ theorem wordsToBytes_take (k : Nat) (ws : List UInt32) :
 
 /-- LENGTH affects only the length of the keystream block, not the bits in it: a
 shorter keystream is a prefix of a longer one. -/
-@[req "REQ-33501-D.2.1.1-003"]
 theorem keystreamBytes_prefix (key iv : List UInt8) (m n : Nat) (h : m ≤ n) :
     keystreamBytes key iv m = (keystreamBytes key iv n).take m := by
   have hw : words (8 * m) ≤ words (8 * n) := by simp only [words]; omega

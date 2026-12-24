@@ -165,3 +165,15 @@ each other's declarations). They are now on the right ones.
 | Sentences | Why |
 |---|---|
 | 10.3-001, 10.4-006, 10.5-001 | lead-ins |
+
+## Removed by the first review of clause 5.3
+
+| Sentences | Why |
+|---|---|
+| 5.3.2.3-001, 5.3.3.8-001, 5.3.6.3-001, 5.3.7.3-008, 5.3.7.6-001, 5.3.8.5-001, 5.3.10.2-001 | lead-ins |
+| 5.3.1.1-005 | the network may refuse a resume or suspend again at once; the gNB model has no answer to a resume |
+| 5.3.1.2-001 | lists ways the network may avoid reusing a key stream; no behaviour is modelled |
+| 5.3.6.3-006 | the counter check model builds the content of the response and does not submit a message |
+| 5.3.7.5-033 | "the procedure ends"; nothing to model |
+| 5.3.9.2-001 | forbids a release for power saving; power saving is not modelled |
+| 5.3.4.3-004 | asks the lower layers to verify the command with a given algorithm and key; the UE machine only takes the result of the check |

@@ -6,29 +6,77 @@ import FiveGLean.Core.Spec
 /-!
 # TS 23.502: AMF services (clause 5.2.2)
 
-Information items of the service operations as catalogues, and the rules
-those operations impose as executable functions.
+The rules that the service operations and the UE context of the AMF impose, as
+executable functions. Optional content is given by the items that are present.
 -/
 
 namespace FiveGLean.TS23502.AmfServices
 
 open FiveGLean.Spec
 
-/-- UE context items of the AMF: routing keys, strict periodic registration and CAG information. -/
-@[req "REQ-23502-5.2.2.2.2-001" "REQ-23502-5.2.2.2.2-002" "REQ-23502-5.2.2.2.2-003"
-  "REQ-23502-5.2.2.2.2-004"]
-def ueContextIdentity : List String :=
-  ["homeNetworkPublicKeyId", "strictPeriodicRegistration", "allowedCagList", "cagOnly",
-   "cagValidity"]
+/-- The AMF selects AUSF and UDM instances that serve the subscriber from the home network
+identifier and the Routing Indicator, and may also use the Home Network Public Key
+identifier. -/
+@[req "REQ-23502-5.2.2.2.2-001"]
+def routeToAusfUdm (homeNetwork routingIndicator : Nat) (publicKeyId : Option Nat)
+    (useKeyId : Bool) (serves : Nat → Nat → Option Nat → Nat → Bool) (instances : List Nat) :
+    Option Nat :=
+  instances.find? (serves homeNetwork routingIndicator
+    (if useKeyId then publicKeyId else none))
 
-/-- Slice and session items of the UE context. -/
-@[req "REQ-23502-5.2.2.2.2-005" "REQ-23502-5.2.2.2.2-006" "REQ-23502-5.2.2.2.2-007"]
-def ueContextSlices : List String :=
-  ["partiallyAllowedNssaiTaList", "alternativeSnssai", "accessType"]
+/-- Time of the next Periodic Registration Update: with the strictly periodic indication it
+follows the schedule, not the last signalling of the UE. -/
+@[req "REQ-23502-5.2.2.2.2-002"]
+def nextPeriodicUpdate (strictlyPeriodic : Bool) (period lastScheduled lastSignalling : Nat) :
+    Nat :=
+  if strictlyPeriodic then lastScheduled + period else lastSignalling + period
 
-/-- The AMF learns whether the AM and UE policy associations of the context will be reused; if not it creates new ones with a new PCF. -/
+/-- An entry of the Allowed CAG list, possibly with a validity window. -/
+structure CagEntry where
+  cag : Nat
+  validity : Option (Nat × Nat) := none
+  deriving DecidableEq, Repr
+
+/-- Access with the Allowed CAG list and the optional indication that the UE may only use
+CAG cells: a CAG cell needs a listed CAG, another cell needs the absence of the
+indication. -/
+@[req "REQ-23502-5.2.2.2.2-003"]
+def cellAllowed (allowedCags : List CagEntry) (onlyViaCag : Option Bool) (cellCags : List Nat) :
+    Bool :=
+  if cellCags.isEmpty then !(onlyViaCag.getD false)
+  else allowedCags.any fun e => cellCags.contains e.cag
+
+/-- A CAG entry may carry validity conditions, here a time window. -/
+@[req "REQ-23502-5.2.2.2.2-004"]
+def cagEntryValid (e : CagEntry) (now : Nat) : Bool :=
+  e.validity.all fun w => w.1 ≤ now && now ≤ w.2
+
+/-- The TA list of each S-NSSAI of the Partially Allowed NSSAI defines where it may be
+used. -/
+@[req "REQ-23502-5.2.2.2.2-005"]
+def usableInTa (partiallyAllowed : List (Nat × List Nat)) (snssai tai : Nat) : Bool :=
+  partiallyAllowed.any fun e => e.1 == snssai && e.2.contains tai
+
+/-- With Network Slice replacement, the context may hold alternative S-NSSAIs for one or
+more S-NSSAIs: (S-NSSAI, alternative). -/
+@[req "REQ-23502-5.2.2.2.2-006"]
+def alternativeSnssais (replacement : Bool) (sessionSnssais : List Nat)
+    (alternative : Nat → Option Nat) : List (Nat × Nat) :=
+  if replacement then sessionSnssais.filterMap fun s => (alternative s).map fun a => (s, a)
+  else []
+
+/-- The current access types of a PDU Session, two of them possible for a MA PDU
+Session. -/
+@[req "REQ-23502-5.2.2.2.2-007"]
+def currentAccessTypes (multiAccess : Bool) (access : Nat) (second : Option Nat) : List Nat :=
+  if multiAccess then access :: second.toList else [access]
+
+/-- The registration status update tells the AMF whether its AM and UE policy association
+information is used: it is not when the new AMF selected a different PCF:
+(receiver, operation, AM information used, UE information used). -/
 @[req "REQ-23502-5.2.2.2.3-001"]
-def newPolicyAssociations (reuseAm reuseUe : Bool) : Bool × Bool := (!reuseAm, !reuseUe)
+def statusUpdateRequest (newPcfForAm newPcfForUe : Bool) : String × String × Bool × Bool :=
+  ("AMF", "Namf_Communication_RegistrationStatusUpdate", !newPcfForAm, !newPcfForUe)
 
 /-- A subscription to UE associated N1 messages needs the SUPI. -/
 @[req "REQ-23502-5.2.2.2.5-001"]
@@ -46,54 +94,134 @@ def sendN2 (area : Option (List Nat)) (tai : Nat) : Bool :=
 @[req "REQ-23502-5.2.2.2.7-002"]
 def lastMessage (knownLast : Bool) : Option Bool := if knownLast then some true else none
 
-/-- A failed transfer sets a cause in the result, and an alternative H-SMF ID may be provided. -/
-@[req "REQ-23502-5.2.2.2.7-003" "REQ-23502-5.2.2.2.7-004"]
+/-- A failed transfer sets a cause in the result. -/
+@[req "REQ-23502-5.2.2.2.7-003"]
 def transferResult (ok : Bool) (cause : Nat) (altSmf : Option Nat) : Option Nat × Option Nat :=
   if ok then (none, altSmf) else (some cause, altSmf)
 
-/-- UE context transferred on Namf_Communication_UEContextTransfer. -/
+/-- A Namf_Communication_N1N2MessageTransfer request. -/
+structure N1N2Request where
+  nfId : Nat
+  n1 : Option Nat
+  n2 : Option Nat
+  alternativeHsmf : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The request may provide the selected alternative H-SMF ID. -/
+@[req "REQ-23502-5.2.2.2.7-004"]
+def n1n2Request (nfId : Nat) (n1 n2 selectedHsmf : Option Nat) (provide : Bool) : N1N2Request :=
+  ⟨nfId, n1, n2, if provide then selectedHsmf else none⟩
+
+/-- Items of the UE context sent to another AMF. -/
+inductive ContextItem where
+  | supi | drxParameters | amPolicy | radioCapabilityId | pcfId | ueNetworkCapability
+  | n1SecurityContext | eventSubscriptions | smPduSessionsWithSmf | sourceToTargetContainer
+  | n2NotifyUri | allowedNssaiFromNssf | vplmnSnssai | hplmnSnssai
+  | allocatedEbi | msClassmark2 | stnSr | cMsisdn | supportedCodecs
+  deriving DecidableEq, Repr
+
+/-- The UE context of a CreateUEContext request may include these items, those that are
+present. -/
 @[req "REQ-23502-5.2.2.2.11-001"]
-def ueContextTransferred : List String :=
-  ["supi", "drxParameters", "amPolicy", "radioCapabilityId", "pcfId", "ueNetworkCapability",
-   "securityContext", "eventSubscriptions", "smPduSessions", "n2Information",
-   "sourceAmfEndpoint"]
+def createContextItems (present : ContextItem → Bool) : List ContextItem :=
+  [.supi, .drxParameters, .amPolicy, .radioCapabilityId, .pcfId, .ueNetworkCapability,
+    .n1SecurityContext, .eventSubscriptions, .smPduSessionsWithSmf, .sourceToTargetContainer,
+    .n2NotifyUri].filter present
 
-/-- Unknown tracking areas of a PWS response. -/
+/-- The PWS Result Data, sent when parts of the message were not understood, were missing
+or had logical errors, may contain the Unknown Tracking Area List of the PWS response. -/
 @[req "REQ-23502-5.2.2.2.17-001"]
-def warningResponse : List String :=
-  ["unknownTaList"]
+def pwsResultData (problem : Bool) (responseUnknownTas : Option (List Nat)) :
+    Option (Option (List Nat)) :=
+  if problem then some responseUnknownTas else none
 
-/-- UE context passed with a relocation, with optional SRVCC and EBI items. -/
-@[req "REQ-23502-5.2.2.2.21-001" "REQ-23502-5.2.2.2.21-002"]
-def relocatedContext : List String :=
-  ["supi", "drxParameters", "amPolicy", "radioCapabilityId", "pcfId", "ueNetworkCapability",
-   "securityContext", "eventSubscriptions", "allowedNssai", "smPduSessions", "ebiAllocation",
-   "msClassmark2", "stnSr", "cMsisdn", "codecs"]
+/-- The UE context of a RelocateUEContext request may include these items. -/
+@[req "REQ-23502-5.2.2.2.21-001"]
+def relocationContextItems (present : ContextItem → Bool) : List ContextItem :=
+  [.supi, .drxParameters, .amPolicy, .radioCapabilityId, .pcfId, .ueNetworkCapability,
+    .n1SecurityContext, .eventSubscriptions, .allowedNssaiFromNssf, .smPduSessionsWithSmf,
+    .vplmnSnssai, .hplmnSnssai].filter present
 
-/-- Event targets and filters of Namf_EventExposure. -/
-@[req "REQ-23502-5.2.2.3.1-001" "REQ-23502-5.2.2.3.1-002" "REQ-23502-5.2.2.3.1-003"]
-def eventTargets : List String :=
-  ["taiList", "anyTai", "snssaiFilter", "adjustAoiByRa", "notifyWithUeIdentity"]
+/-- The relocated context may also contain these optional items. -/
+@[req "REQ-23502-5.2.2.2.21-002"]
+def relocationOptionalItems (present : ContextItem → Bool) : List ContextItem :=
+  [.allocatedEbi, .msClassmark2, .stnSr, .cMsisdn, .supportedCodecs].filter present
 
-/-- A trajectory has several segments, for example served by different UAV service suppliers; each segment is reported. -/
+/-- Tracking areas targeted by an event subscription. -/
+inductive TaiTarget where
+  | list (tais : List Nat)
+  | anyTai
+  deriving DecidableEq, Repr
+
+/-- The report of the "S-NSSAIs per TAI mapping" event for a TAI, when a list of TAIs or
+any TAI is targeted, restricted by an optional list of S-NSSAIs. -/
+@[req "REQ-23502-5.2.2.3.1-001"]
+def snssaisForTai (target : TaiTarget) (filter : Option (List Nat)) (tai : Nat)
+    (supported : List Nat) : Option (List Nat) :=
+  let targeted := match target with
+    | .list tais => tais.contains tai
+    | .anyTai => true
+  if targeted then some (supported.filter fun s => filter.all (·.contains s)) else none
+
+/-- With the indication to adjust the Area of Interest, the AMF may adapt it to the current
+Registration Area; without it the area is unchanged. -/
+@[req "REQ-23502-5.2.2.3.1-002"]
+def areaOfInterest (adjustIndication : Option Bool) (amfAdjusts : Bool)
+    (adjust : List Nat → List Nat → List Nat) (received registrationArea : List Nat) : List Nat :=
+  if adjustIndication == some true && amfAdjusts then adjust received registrationArea
+  else received
+
+/-- A request targeting any UE may include the UE identities to consider. -/
+@[req "REQ-23502-5.2.2.3.1-003"]
+def ueIdentityFilter (targetAnyUe include_ : Bool) (identities : List Nat) : Option (List Nat) :=
+  if targetAnyUe && include_ then some identities else none
+
+/-- A segment of an assigned trajectory, identified by a geographical area. -/
+structure Segment where
+  area : Nat
+  supplier : Nat
+  information : Nat
+  deriving DecidableEq, Repr
+
+/-- A trajectory may have several segments, for example of different UAV Service
+Suppliers, and the information of each segment is provided: (area, information). -/
 @[req "REQ-23502-5.2.2.3.1-004" "REQ-23502-5.2.2.3.1-005"]
-def trajectory (segments : List (Nat × Nat)) : List Nat := segments.map (·.1)
+def trajectoryInformation (segments : List Segment) : List (Nat × Nat) :=
+  segments.map fun s => (s.area, s.information)
 
-/-- A filter may include the AN type to subscribe per access, and names the receiving NF. -/
-@[req "REQ-23502-5.2.2.3.2-001" "REQ-23502-5.2.2.3.2-002"]
-def matchesAccess (filter : Option Nat) (access : Nat) : Bool :=
-  match filter with
-  | some a => a == access
-  | none => true
+/-- The information of no segment is left out. -/
+theorem trajectoryInformation_complete (s : List Segment) (x : Segment) (h : x ∈ s) :
+    (x.area, x.information) ∈ trajectoryInformation s := by
+  simp only [trajectoryInformation, List.mem_map]
+  exact ⟨x, h, rfl⟩
 
-/-- Events are notified to the consumers whose filters match. -/
+/-- A filter may name AN types, which subscribes to the event per Access Type. -/
+@[req "REQ-23502-5.2.2.3.2-001"]
+def matchesAccessTypes (anTypes : List Nat) (access : Nat) : Bool :=
+  anTypes.isEmpty || anTypes.contains access
+
+/-- The Event receiving NF ID identifies the NF that receives the reports. -/
+@[req "REQ-23502-5.2.2.3.2-002"]
+def reportReceiver (eventReceivingNf : Option Nat) (consumer : Nat) : Nat :=
+  eventReceivingNf.getD consumer
+
+/-- Events are notified to the consumers whose filters match, among them a filter on one or
+more AN types: (consumer, AN types). -/
 @[req "REQ-23502-5.2.2.3.4-001"]
-def consumersToNotify (subs : List (Nat × Option Nat)) (access : Nat) : List Nat :=
-  (subs.filter fun s => matchesAccess s.2 access).map (·.1)
+def consumersToNotify (subs : List (Nat × List Nat)) (access : Nat) : List Nat :=
+  (subs.filter fun s => matchesAccessTypes s.2 access).map (·.1)
 
-/-- A UE in CM-IDLE is paged before the AMF answers, and a failure sets a cause. -/
-@[req "REQ-23502-5.2.2.4.2-001" "REQ-23502-5.2.2.4.2-002"]
-def answerAfterPaging (idle pagingAnswered : Bool) (cause : Nat) : Option Nat :=
-  if idle && !pagingAnswered then some cause else none
+/-- For a UE in CM-IDLE the AMF may page and answers once the UE is in CM-CONNECTED; a
+connected UE is answered at once: (paged, answered). -/
+@[req "REQ-23502-5.2.2.4.2-001"]
+def enableReachability (idle page nowConnected : Bool) : Bool × Bool :=
+  if idle then (page, page && nowConnected) else (false, true)
+
+/-- A failed operation sets its cause in the result indication: (success, cause). -/
+@[req "REQ-23502-5.2.2.4.2-002"]
+def reachabilityResult (failure : Option Nat) : Bool × Option Nat :=
+  match failure with
+  | some cause => (false, some cause)
+  | none => (true, none)
 
 end FiveGLean.TS23502.AmfServices

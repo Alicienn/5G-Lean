@@ -35,19 +35,15 @@ def redirectTarget (r : Option Redirect) (camped : Nat) : Nat :=
   | some (.eutra f) => f
   | none => camped
 
-/-- Ways the network avoids reusing a key stream when an RB identity comes
-back. -/
-@[req "REQ-38331-5.3.1.2-001"]
-def noKeyStreamReuse (newIdentity newKey wentThroughIdle : Bool) : Bool :=
-  newIdentity || newKey || wentThroughIdle
-
-/-- In NR-DC an `sk-Counter` may be given without any secondary key DRB, so
-that SRB3 can be set up. -/
+/-- An `sk-Counter` may be given in NR-DC to a UE with an SCG, whether or not a
+DRB uses the secondary key, so that SRB3 can be set up; and with SN terminated
+MCG bearers even without an SCG. -/
 @[req "REQ-38331-5.3.1.2-002"]
-def skCounterAllowed (nrDc scgConfigured : Bool) (_secondaryDrbs : Nat) : Bool :=
-  nrDc && scgConfigured
+def skCounterAllowed (nrDc scgConfigured snTerminatedMcgBearers : Bool)
+    (_secondaryDrbs : Nat) : Bool :=
+  (nrDc && scgConfigured) || snTerminatedMcgBearers
 
-theorem sk_counter_without_drb (n : Nat) : skCounterAllowed true true n = true := rfl
+theorem sk_counter_without_drb (n : Nat) : skCounterAllowed true true false n = true := rfl
 
 /-! ## Paging (5.3.2) -/
 
@@ -80,7 +76,7 @@ structure ToUpper where
 
 /-- An idle UE forwards the records matching its identity to the upper layers,
 with the paging cause where they support it. -/
-@[req "REQ-38331-5.3.2.3-001" "REQ-38331-5.3.2.3-002" "REQ-38331-5.3.2.3-003"]
+@[req "REQ-38331-5.3.2.3-002" "REQ-38331-5.3.2.3-003"]
 def onPagingIdle (own : Nat) (causeSupported : Bool) (cause : Option Nat) (p : Paging) :
     List ToUpper :=
   (p.records.filter (·.ueIdentity == own)).map fun r =>
@@ -113,13 +109,11 @@ def lastCount (next : Option Nat) : Nat := next.elim 0 (· - 1)
 
 /-- A COUNT with the given most significant bits (above 7 bits) and zero
 below. -/
-@[req "REQ-38331-5.3.6.3-005"]
 def countFromMsb (msb : Nat) : Nat := msb * 128
 
 /-- The answer: the established DRBs whose identity was not listed or whose
 most significant bits differ, then the listed ones not established. -/
-@[req "REQ-38331-5.3.6.3-001" "REQ-38331-5.3.6.3-003" "REQ-38331-5.3.6.3-004"
-  "REQ-38331-5.3.6.3-006"]
+@[req "REQ-38331-5.3.6.3-003" "REQ-38331-5.3.6.3-004" "REQ-38331-5.3.6.3-005"]
 def counterCheckResponse (established : List Drb) (asked : List (Nat × Nat × Nat)) :
     List CountInfo :=
   let mine := established.filter fun d =>
@@ -175,15 +169,17 @@ theorem t302_does_not_stop_paging (i a b : Bool) : monitorsPaging i a = monitors
 inductive LinkFailureReaction where
   | reestablish
   | toIdleOther
+  | toIdleConnectionFailure
   deriving Repr, DecidableEq
 
 /-- Re-establishment needs AS security, SRB2 and a DRB or multicast MRB (SRB2
-alone on IAB and NCR nodes); without security the UE goes idle. -/
+alone on IAB and NCR nodes); without them the UE goes idle, with release cause
+'other' when AS security is not activated. -/
 @[req "REQ-38331-5.3.7.1-001" "REQ-38331-5.3.7.1-002"]
 def onFailure (security srb2 drbOrMrb iabOrNcr : Bool) : Option LinkFailureReaction :=
   if !security then some .toIdleOther
   else if srb2 && (drbOrMrb || iabOrNcr) then some .reestablish
-  else none
+  else some .toIdleConnectionFailure
 
 theorem no_reestablishment_without_security (a b c : Bool) :
     onFailure false a b c = some .toIdleOther := rfl
@@ -198,20 +194,20 @@ theorem release_delayed_at_most_60 (r : Nat) (a : Option Nat) : releaseActionTim
   | none => exact Nat.le_refl _
   | some a => exact Nat.min_le_left _ _
 
-/-- Without dedicated priorities, those of system information apply. -/
+/-- Without dedicated priorities, or once T320 expired and they are discarded,
+those of system information apply. -/
 @[req "REQ-38331-5.3.8.4-002"]
-def priorities (dedicated : Option (List (Nat × Nat))) (broadcast : List (Nat × Nat)) :
-    List (Nat × Nat) :=
-  dedicated.getD broadcast
+def priorities (dedicated : Option (List (Nat × Nat))) (t320Expired : Bool)
+    (broadcast : List (Nat × Nat)) : List (Nat × Nat) :=
+  if t320Expired then broadcast else dedicated.getD broadcast
 
 /-- The data inactivity timer sends a connected UE to idle with 'RRC
 connection failure'. -/
-@[req "REQ-38331-5.3.8.5-001" "REQ-38331-5.3.8.5-002"]
+@[req "REQ-38331-5.3.8.5-002"]
 def onDataInactivityExpiry (connected : Bool) : Option String :=
   if connected then some "RRC connection failure" else none
 
 /-- A release asked for by the upper layers is never used to save power. -/
-@[req "REQ-38331-5.3.9.2-001"]
 def releaseRequestAllowed (forPowerSaving : Bool) : Bool := !forPowerSaving
 
 /-- When T346g expires the UE goes to idle with release cause 'other'. -/

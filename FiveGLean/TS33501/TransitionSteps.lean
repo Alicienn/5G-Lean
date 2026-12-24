@@ -160,12 +160,27 @@ structure ResumeRequest where
   resumeMacI : BitVec 16
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.2.1.3-001" "REQ-33501-6.8.2.1.3-002" "REQ-33501-6.8.2.1.3-003" "REQ-33501-6.8.2.1.3-008"]
+@[req "REQ-33501-6.8.2.1.3-001" "REQ-33501-6.8.2.1.3-002" "REQ-33501-6.8.2.1.3-003"]
 def ueResumeRequest (mac : ResumeMacInput → BitVec 16) (stored : AsContext)
     (varResumeMacInput : Octets) : Option ResumeRequest := do
   let k ← stored.krrcInt
   let i ← stored.iRnti
   pure { iRnti := i, resumeMacI := mac (resumeMacInput k varResumeMacInput) }
+
+/-- The inputs of VarResumeMAC-Input (VarShortInactiveMAC-Input at an ng-eNB). -/
+structure VarResumeMacInput where
+  sourcePci : Octets
+  targetCellId : Octets
+  sourceCRnti : Octets
+  deriving DecidableEq, Repr
+
+/-- The ResumeMAC-I of the UE: the MESSAGE input is VarResumeMAC-Input with the source PCI,
+the target Cell-ID and the source C-RNTI; `encode` is its encoding of TS 38.331 or
+TS 36.331. -/
+@[req "REQ-33501-6.8.2.1.3-008"]
+def ueResumeRequestFor (mac : ResumeMacInput → BitVec 16) (encode : VarResumeMacInput → Octets)
+    (stored : AsContext) (sourcePci targetCellId sourceCRnti : Octets) : Option ResumeRequest :=
+  ueResumeRequest mac stored (encode { sourcePci, targetCellId, sourceCRnti })
 
 /-- K_NG-RAN* for the target cell and the AS keys below it. -/
 structure ResumptionKeys where
@@ -183,12 +198,6 @@ def keysBelow (k : Octets) (algs : ChosenAlgs) : ResumptionKeys :=
     kRrcEnc := algKey k .rrcEnc (UInt8.ofNat algs.ciphering.val) 128
     kUpInt := algKey k .upInt (UInt8.ofNat algs.integrity.val) 128
     kUpEnc := algKey k .upEnc (UInt8.ofNat algs.ciphering.val) 128 }
-
-/-- K_NG-RAN* for the target cell, derived from K_gNB (horizontal) or NH
-(vertical), and the AS keys below it. -/
-@[req "REQ-33501-6.8.2.1.3-009" "REQ-33501-6.8.2.1.3-010"]
-def resumptionKeys (kgnbOrNh pci arfcnDl : Octets) (algs : ChosenAlgs) : ResumptionKeys :=
-  keysBelow (kngranStarNr kgnbOrNh pci arfcnDl) algs
 
 /-- A target that accepts the resumption derives the AS keys from the received K_NG-RAN*
 with the algorithms the UE used with the source cell. -/
@@ -222,18 +231,52 @@ def sourceRetrieveResponse (k : Octets) (ncc : Nat) (caps : UeSecurityCapabiliti
     RetrievedAsContext :=
   { kngranStar := k, ncc, caps, upPolicy := pol, upActivation := act, algorithms := algs }
 
-/-- The security of RRCResume and RRCResumeComplete on SRB1: integrity protected and
-ciphered with the new RRC keys. -/
-@[req "REQ-33501-6.8.2.1.3-017" "REQ-33501-6.8.2.1.3-022"]
-def resumeMessageSecurity (keys : ResumptionKeys) : MessageProtection × Octets × Octets :=
-  ({ integrity := true, ciphered := true }, keys.kRrcInt, keys.kRrcEnc)
+/-- A message on SRB1 with the keys that protect it. -/
+structure Srb1Pdu where
+  message : Octets
+  integrityKey : Option Octets
+  cipheringKey : Option Octets
+  deriving DecidableEq, Repr
+
+/-- A message sent on SRB1 after the re-establishment: integrity protected with the new
+K_RRCint and ciphered with the new K_RRCenc. -/
+def srb1Pdu (keys : Octets × Octets) (message : Octets) : Srb1Pdu :=
+  { message, integrityKey := some keys.1, cipheringKey := some keys.2 }
+
+/-- The target answers an accepted resumption with RRCResume on SRB1, integrity protected
+and ciphered with the new RRC keys. -/
+@[req "REQ-33501-6.8.2.1.3-017"]
+def targetResumeMessage (c : NodeConfig) (r : RetrieveContextResponse) (kNgRanStar : Octets)
+    (rrcResume : Octets) : Option Srb1Pdu :=
+  (targetResumptionKeys c r kNgRanStar).map fun k => srb1Pdu (k.kRrcInt, k.kRrcEnc) rrcResume
+
+/-- After a verified RRCResume the UE sends RRCResumeComplete on SRB1, integrity protected
+and ciphered with the K_RRCint and K_RRCenc it has just taken into use. -/
+@[req "REQ-33501-6.8.2.1.3-022"]
+def ueSendsResumeComplete (reply : ResumeReply) (s : ResumeState) (complete : Octets) :
+    Option Srb1Pdu :=
+  match reply with
+  | .resumeVerified =>
+    let c := (ueOnResumeReply reply s).old
+    s.fresh.map fun _ => { message := complete, integrityKey := c.krrcInt, cipheringKey := c.krrcEnc }
+  | _ => none
 
 /-- The target runs a Path Switch, where AMF and SMF check capabilities and UP
 policy. -/
-@[req "REQ-33501-6.8.2.1.3-025" "REQ-33501-6.8.2.1.3-026"]
+@[req "REQ-33501-6.8.2.1.3-026"]
 def pathSwitchChecks (storedCaps sentCaps : UeSecurityCapabilities) (storedPolicy sentPolicy : UpPolicy) :
     PathSwitchAck × SmfVerdict :=
   (amfPathSwitch storedCaps sentCaps, smfVerifyPolicy storedPolicy sentPolicy)
+
+/-- After a successful resumption the target performs the Path Switch procedure with the
+AMF; after a fallback to RRCSetup there is none. -/
+@[req "REQ-33501-6.8.2.1.3-025"]
+def targetPathSwitchAfterResume (d : ResumeDecision)
+    (storedCaps sentCaps : UeSecurityCapabilities) (storedPolicy sentPolicy : UpPolicy) :
+    Option (PathSwitchAck × SmfVerdict) :=
+  match d with
+  | .resume _ => some (pathSwitchChecks storedCaps sentCaps storedPolicy sentPolicy)
+  | .rrcSetupFallback => none
 
 /-- A RAN notification area update to a new gNB follows the resumption rules; the
 old gNB may also keep the UE context. -/
