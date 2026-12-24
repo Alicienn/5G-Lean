@@ -339,7 +339,7 @@ def radioLinkFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
 
 /-- "If T302 is running: stop timer T302 and perform the actions of clause
 5.3.14.4" (barring alleviation). -/
-@[req "REQ-38331-5.3.3.4-025" "REQ-38331-5.3.3.4-026" "REQ-38331-5.3.14.4-004"]
+@[req "REQ-38331-5.3.3.4-025" "REQ-38331-5.3.3.4-026"]
 def stopT302 (ctx : TCtx T) : List (TimerCmd T) × List Output :=
   if ctx.timers.isRunning .t302 then ([.stop .t302], [.upper .barringAlleviated]) else ([], [])
 

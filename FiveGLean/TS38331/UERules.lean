@@ -586,7 +586,6 @@ theorem rna_update (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive
   simp [onExpiry, onInput, h, hp]
 
 /-- T302 expiry alleviates the barring and performs a pending RNA update. -/
-@[req "REQ-38331-5.3.14.4-006"]
 theorem t302_expiry_rnaUpdate (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (hp : s.proc = .none) (hq : s.pendingRnaUpdate = true) :
     (onExpiry cfg ctx s .t302).2.2 = .upper .barringAlleviated ::
