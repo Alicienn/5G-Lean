@@ -171,12 +171,14 @@ theorem valid_layers (p : Pdsch) (h : p.Valid = true) : p.maxMimoLayers ≤ p.se
   simp only [Pdsch.Valid, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.2
 
-/-- The value shared by the serving cells of a simultaneous TCI update list, with
-the subcarrier spacing it is based on: the smallest one of the active bandwidth
-parts. `none` if the cells do not have the same value. -/
+/-- The `beamAppTime` shared by the serving cells of a
+`simultaneousU-TCI-UpdateList`, with the subcarrier spacing it is based on: the
+smallest one of the active bandwidth parts. `none` if the cells do not have the
+same value. -/
 @[req "REQ-38331-6.3.2-264"]
-def sharedValue (values activeBwpScs : List Nat) : Option (Nat × Nat) :=
-  match values, activeBwpScs.min? with
+def beamAppTimeOfSimultaneousUTciUpdateList
+    (beamAppTimeOfServingCells activeBwpScsOfServingCells : List Nat) : Option (Nat × Nat) :=
+  match beamAppTimeOfServingCells, activeBwpScsOfServingCells.min? with
   | v :: rest, some scs => if rest.all (· == v) then some (v, scs) else none
   | _, _ => none
 
@@ -220,13 +222,13 @@ def totalPatternCount (cfr bwp : List (Nat × Nat)) : Option Nat :=
 
 /-- A ZP CSI-RS resource is referred to from only one type of resource set. -/
 @[req "REQ-38331-6.3.2-276"]
-def oneSetType (aperiodic semiPersistent periodic : List Nat) : Bool :=
+def zpCsiRsResourcesInOneSetType (aperiodic semiPersistent periodic : List Nat) : Bool :=
   aperiodic.all (fun r => !semiPersistent.contains r && !periodic.contains r)
     && semiPersistent.all fun r => !periodic.contains r
 
-theorem one_set_type_disjoint (a s p : List Nat) (h : oneSetType a s p = true) :
+theorem one_set_type_disjoint (a s p : List Nat) (h : zpCsiRsResourcesInOneSetType a s p = true) :
     ∀ r ∈ a, r ∉ s ∧ r ∉ p := by
-  simp only [oneSetType, Bool.and_eq_true] at h
+  simp only [zpCsiRsResourcesInOneSetType, Bool.and_eq_true] at h
   intro r hr
   simpa using List.all_eq_true.mp h.1 r hr
 
@@ -238,6 +240,6 @@ theorem one_set_type_disjoint (a s p : List Nat) (h : oneSetType a s p = true) :
 #guard !(Pdsch.Valid { forCfr := true, fields := ["mcs-TableDCI-1-2"],
                        maxMimoLayers := 4, servingCellLimit := 4 })
 #guard patternCount [(1, 7), (2, 8)] [(1, 7)] = 2
-#guard oneSetType [1] [2] [3]
+#guard zpCsiRsResourcesInOneSetType [1] [2] [3]
 
 end FiveGLean.TS38331.FieldSched

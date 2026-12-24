@@ -214,6 +214,7 @@ def excluded (u : Ue) (r : FsRow) : Bool :=
 
 /-- The candidate feature set combinations: those the candidates refer to, each
 without its rows of the same or lower capabilities. -/
+@[req "REQ-38331-6.3.3-025"]
 def candidateCombinations (u : Ue) (candidates : List Combination) : List (Nat × List FsRow) :=
   (referenced candidates).map fun i =>
     (i, prune (((u.rows.filter (·.1 == i)).map (·.2)).filter (!excluded u ·)))
