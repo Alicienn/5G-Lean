@@ -116,7 +116,8 @@ inductive GrantKind where
   | normal
   /-- Initial transmission of CG-SDT with CCCH message (or its retransmission). -/
   | sdtInitial
-  /-- First PUSCH transmission of RACH-less handover or LTM cell switch. -/
+  /-- First PUSCH transmission of RACH-less handover or LTM cell switch (or its
+  retransmission). -/
   | rachless
   deriving Repr, DecidableEq
 

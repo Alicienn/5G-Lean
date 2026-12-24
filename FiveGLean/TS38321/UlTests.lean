@@ -644,6 +644,8 @@ def srX : SrCtx := { lchBasedPrioritization := true, lchPriority := 3 }
 #guard (evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := true, ulPrioritizationThres := some 4 } []).prioritized
 #guard (evalSrOverlap { srX with slSchOverlap := true, ableSimultaneousSlSch := true, slSchPrioritized := true } []).prioritized
 -- thresholds
+#guard !(evalSrOverlap { srX with overlapsGap := true } [ovG 1 5]).prioritized
+#guard (evalSrOverlap { srX with prohibitTimerRunning := true } [ovG 1 5]).deprioGrants == []
 def srT : SrCtx :=
   { srX with slTriggered := true, slSrPriority := 2, overlapsUlSchPdu := true,
              slPrioritizationThres := some 3, ulPrioritizationThres := some 4,

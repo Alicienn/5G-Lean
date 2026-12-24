@@ -3759,3 +3759,53 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-024	FiveGLean.TS38321.txCgRe
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-014	FiveGLean.TS38321.txSdtRrcTimerCmds	d218e8777794a466	6e88299c1b00eff2	522c7f0e90437c87	a == .configured && k == .sdtInitial
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-015	FiveGLean.TS38321.txSdtRrcTimerCmds	a5db27affbf5d97d	6e88299c1b00eff2	522c7f0e90437c87	a == .configured && k == .rachless
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-025	FiveGLean.TS38321.txSdtRrcTimerCmds	4cfdf82240960acc	6e88299c1b00eff2	522c7f0e90437c87	a == .configured && k == .sdtInitial
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-003	FiveGLean.TS38321.ndiToggled	c624fff90da34d6a	396f85148201d082	d5cb9d03d5efb9d3	g.addr == .cRnti && g.prevWasCsOrConfigured
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-028	FiveGLean.TS38321.ndiToggled	77f89d8b336512f4	396f85148201d082	d5cb9d03d5efb9d3	g.addr != .tempCRnti
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-003	FiveGLean.TS38321.pduSourceRa	42451d31e13ef284	a8a95a99f884dc33	fd65a3413af20daf	g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-004	FiveGLean.TS38321.pduSourceRa	5d7896b7c7aafe00	a8a95a99f884dc33	fd65a3413af20daf	g.msg3Pdu && g.addr == .rar && g.fallbackRar
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-005	FiveGLean.TS38321.pduSourceRa	5d7896b7c7aafe00	a8a95a99f884dc33	fd65a3413af20daf	(g.addr == .cRnti && g.bfrRaCompleted)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-007	FiveGLean.TS38321.pduSourceRa	4c2b85f5c427b303	a8a95a99f884dc33	fd65a3413af20daf	g.grantSizeMismatch && g.raCompleted && g.muxPdu then some .msg3ThenMux
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-009	FiveGLean.TS38321.pduSourceAutoOrMux	0fe247e8f721cd7a	3e9d22a7a20afb04	0374ebcc866ad9cb	(!c.lchBasedPrioritization || g.prioritized) && g.muxPdu
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-010	FiveGLean.TS38321.newTxDelivered	c117e5390b23065e	2ece4f112813058f	ee2cc2ae62c16e6f	!g.autonomousTx || g.prioritized
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-026	FiveGLean.TS38321.txSdtRrcTimerCmds	ffff5e43f6dc9302	6e88299c1b00eff2	522c7f0e90437c87	a == .configured && k == .rachless
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-005	FiveGLean.TS38321.grantRxCmds	5d00496e9e031a1f	0712813a6cc58b19	e8162f7599bd33f3	if g.addr == .cRnti && c.cgProcess h then startCg ++ [.stop (.cgRetransmission h)] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-006	FiveGLean.TS38321.grantRxCmds	883cceab443b0ad9	0712813a6cc58b19	e8162f7599bd33f3	.stop (.cgSdtRetransmission h)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-007	FiveGLean.TS38321.grantRxCmds	05ebdcd23f4fbbfc	0712813a6cc58b19	e8162f7599bd33f3	.stop (.cgRrcRetransmission h)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-010	FiveGLean.TS38321.harqNewTxStep	c117e5390b23065e	018dc753f594bdbb	87056a695ef6650f	[.newTx g.harq src]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-011	FiveGLean.TS38321.harqNewTxStep	21a95ca8c1cc6044	018dc753f594bdbb	87056a695ef6650f	[.newTx g.harq src]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-004	FiveGLean.TS38321.harqNewTxStep	f17699c0b510404d	018dc753f594bdbb	87056a695ef6650f	bufferEmpty := false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-005	FiveGLean.TS38321.harqNewTxStep	c0df12a6fd218b67	018dc753f594bdbb	87056a695ef6650f	setStored g.harq (some (g.addr, g.kind))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-018	FiveGLean.TS38321.harqFlushStep	732a06f72150df5a	6f23c2b3b53ec9f8	94aecf4e538f8f5b	[.flush g.harq]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-020	FiveGLean.TS38321.harqRetxStep	eb3bfd3d7b9afc2c	b9c68a887f243bda	bd569b06d7326a0f	setStored g.harq
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-021	FiveGLean.TS38321.harqRetxStep	f6fe6eb9d847c643	b9c68a887f243bda	bd569b06d7326a0f	[.retx g.harq]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-008	FiveGLean.TS38321.harqRetxStep	c0df12a6fd218b67	b9c68a887f243bda	bd569b06d7326a0f	setStored g.harq
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-009	FiveGLean.TS38321.harqRetxStep	0f3188e239b8877d	b9c68a887f243bda	bd569b06d7326a0f	[.retx g.harq]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-017	FiveGLean.TS38321.harqUpdatePending	0bce20960df5ed52	eeadb1efd1ce0e89	9a4872330953975b	else { p with pending := lbt }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-027	FiveGLean.TS38321.harqUpdatePending	f823be745b35d6a6	eeadb1efd1ce0e89	9a4872330953975b	if p.pending && !lbt then { p with pending := false }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-019	FiveGLean.TS38321.harqCgExpiryOutputs	ff92ed4d9093162c	f516d728ae7f08cd	2df7e3d113f51d9b	== some .sdtInitial && !st.sdtPdcch
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-013	FiveGLean.TS38321.harqFeedbackCmds	6326da3d5a1fbc3f	5c19422d24834de1	2a364ecc07e805c7	[.stop (.cgRetransmission h)]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-014	FiveGLean.TS38321.harqFeedbackCmds	6f2bb51a38dc46ec	5c19422d24834de1	2a364ecc07e805c7	if ack then [.stop (.configuredGrant h)] else []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-016	FiveGLean.TS38321.harqCgExpiryCmds	6326da3d5a1fbc3f	df5e2cb3d59a42a0	21dddbabd86dec4b	.stop (.cgRetransmission h)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-017	FiveGLean.TS38321.harqCgExpiryCmds	abb1036f1a641205	df5e2cb3d59a42a0	21dddbabd86dec4b	.stop (.cgSdtRetransmission h)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-018	FiveGLean.TS38321.harqCgExpiryCmds	f617628c214de72a	df5e2cb3d59a42a0	21dddbabd86dec4b	.stop (.cgRrcRetransmission h)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-006	FiveGLean.TS38321.harqHandle_newTx_generates	0f3188e239b8877d	569036f31df4a63b	ca38cdc872a0ef5b	res.2.2 = [.newTx g.harq src]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-019	FiveGLean.TS38321.ignored_retx_not_delivered	fa3add9816907d8b	70088cc697f7a26a	3a3b364bb2c67b53	(st, grantRxCmds c g, [.ignored])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-032	FiveGLean.TS38321.evalGrantOverlap	53b9bfb820b6fda8	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-033	FiveGLean.TS38321.evalGrantOverlap	7a50fbe08e981382	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-034	FiveGLean.TS38321.evalGrantOverlap	bc1331c2d679deba	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-035	FiveGLean.TS38321.evalGrantOverlap	278b9ca7bb58a77f	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-036	FiveGLean.TS38321.evalGrantOverlap	bc4ff6534d71bc51	ae20728df86c354e	e84306676379a3d7	if noCg && noDyn && noSr then winOutcome others srs false else { prioritized := false }
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-037	FiveGLean.TS38321.evalGrantOverlap	53b9bfb820b6fda8	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-038	FiveGLean.TS38321.evalGrantOverlap	bc1331c2d679deba	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-039	FiveGLean.TS38321.evalGrantOverlap	278b9ca7bb58a77f	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-040	FiveGLean.TS38321.evalGrantOverlap	c943c29ed4b9e70a	ae20728df86c354e	e84306676379a3d7	winOutcome others srs false
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.4-013	FiveGLean.TS38321.srPrioritized	3e1f1b54d876c12d	7a66b067e5b76f0e	f1e9f468c5ca589b	the SR occasion conditions above the sentence (sr-ProhibitTimer not running, no overlap with a measurement gap) are not tested and no caller tests them
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.4-014	FiveGLean.TS38321.evalSrOverlap	b1d217e8b91562f6	d2bf86a6a58061b0	74e697c3ed05826f	de-prioritizes grants even when sr-ProhibitTimer runs or the occasion overlaps a measurement gap
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.4-015	FiveGLean.TS38321.evalSrOverlap	bc1331c2d679deba	d2bf86a6a58061b0	74e697c3ed05826f	stops configuredGrantTimer even when sr-ProhibitTimer runs or the occasion overlaps a measurement gap
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.4-016	FiveGLean.TS38321.evalSrOverlap	278b9ca7bb58a77f	d2bf86a6a58061b0	74e697c3ed05826f	stops cg-RetransmissionTimer even when sr-ProhibitTimer runs or the occasion overlaps a measurement gap
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.1-032	FiveGLean.TS38321.cRnti_win_deprios_all	53b9bfb820b6fda8	d0b77c33de2279fd	47c0c4b9924af7ef	(evalGrantOverlap .cRnti gp gs srs).deprioGrants = gs.map (·.id)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.1-006	FiveGLean.TS38321.includeMsg3SubPdus	432c5ad9c19ae726	d418b3eb0e2c2694	bb9fea27c0b3f2af	g.grantSizeMismatch && g.raCompleted
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-011	FiveGLean.TS38321.generateTx	8f729816e037e1e4	f2ce6cc9b26f9458	528342daa0d90daf	&& ulOverSidelink x.sl
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-001	FiveGLean.TS38321.retxOnOtherCg	5813328d042eaf7f	8536181fb65ad98b	8a28f78102fdad97	cgRetxTimerConfigured && sameTbs && choice
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-002	FiveGLean.TS38321.sdtRetxOnOtherCg	5bcbf844c0be6103	707bd50a754cf10b	f6eaf9ad1146a693	sdtRetxTimerConfigured && initialCgSdt && sameTbs && choice
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.8.2-002	FiveGLean.TS38321.autonomousRetxAllowed	e38430812ffd0eec	34265c3b575c0fe9	3bb0f329ea4ef907	!(c.cgRetransmissionTimer.isSome && ts.isRunning (.cgRetransmission h))
