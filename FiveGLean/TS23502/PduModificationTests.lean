@@ -165,4 +165,11 @@ example (ctx : ModSessionContext) (flowChanges : List ModQosFlowChange)
 #guard modSmfAdjustCnPdb 20 (some 5) == 25
 #guard modSmfAdjustCnPdb 20 none == 20
 
+-- The PCF provisions the two rules only from AF information with different QoS parameters.
+#guard modPcfProvisionExpedited true none 1 2 1 2 == none
+#guard modPcfProvisionExpedited true (some { normal := { fiveQi := 9 }, expedited := { fiveQi := 9 } })
+  1 2 1 2 == none
+#guard (modPcfProvisionExpedited true
+  (some { normal := { fiveQi := 9 }, expedited := { fiveQi := 80 } }) 1 2 1 2).isSome
+
 end FiveGLean.TS23502

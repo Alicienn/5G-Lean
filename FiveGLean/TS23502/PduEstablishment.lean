@@ -687,13 +687,23 @@ inductive PduEstHNrfOutcome where
   deriving DecidableEq, Repr
 
 /-- hNRF resolves H-SMF candidates directly if cached, else delegates to another HPLMN NRF. -/
-@[req "REQ-23502-4.3.2.2.3.3-005" "REQ-23502-4.3.2.2.3.3-009"]
+@[req "REQ-23502-4.3.2.2.3.3-005"]
 def pduEstHNrfResolve (directProfiles : List PduEstNfId) (delegateNrf : Option PduEstNfId)
     (delegatedProfiles : List PduEstNfId) (nsiId : Option PduEstNsiId) : PduEstHNrfOutcome :=
   if !directProfiles.isEmpty then .direct directProfiles nsiId
   else match delegateNrf with
     | some other => .delegated other delegatedProfiles nsiId
     | none => .direct [] nsiId
+
+/-- Depending on the information that it has and on its configuration, the hNRF either executes the
+steps in 3(A), answering with the profiles that it holds, or those in 3(B), querying another NRF
+(`delegates`) on behalf of the AMF. -/
+@[req "REQ-23502-4.3.2.2.3.3-009"]
+def pduEstHNrfExecute (delegates : Option PduEstNfId) (heldProfiles delegatedProfiles : List PduEstNfId)
+    (nsiId : Option PduEstNsiId) : PduEstHNrfOutcome :=
+  match delegates with
+  | some other => .delegated other delegatedProfiles nsiId
+  | none => .direct heldProfiles nsiId
 
 /-- The vNRF forwards the AMF's discovery request to the hNRF and gives the AMF the hNRF's
 answer (H-SMF profiles and possibly an NSI ID). -/
@@ -702,9 +712,26 @@ def pduEstHrSmfDiscoveryViaVnrf (hNrf : PduEstNfDiscoveryReq → PduEstHNrfOutco
     (targetHNrf : PduEstNfId) (req : PduEstNfDiscoveryReq) : PduEstHNrfOutcome :=
   hNrf (pduEstHrVnrfForward targetHNrf req)
 
+/-- A PDU Session of the UE and the SMF that the AMF selected for it. -/
+structure PduEstSessionSmf where
+  pduId : PduEstPduId
+  dnn : PduEstDnn
+  snssai : PduEstSNssai
+  smf : PduEstNfId
+  deriving DecidableEq, Repr
+
+/-- A UE may establish a further PDU Session with the same DNN and S-NSSAI as an existing one, and
+for it the AMF may select the same SMF or a different one among the candidates. Only a PDU Session
+ID already in use is refused. -/
+@[req "REQ-23502-4.3.2.2.4-001"]
+def pduEstAmfAddSession (sessions : List PduEstSessionSmf) (session : PduEstSessionSmf)
+    (candidates : List PduEstNfId) : Option (List PduEstSessionSmf) :=
+  if candidates.contains session.smf && !sessions.any (·.pduId == session.pduId) then
+    some (session :: sessions)
+  else none
+
 /-- Select an SMF for a PDU session, honoring the same-SMF flag when multiple PDU sessions
 target the same DNN and S-NSSAI (clause 4.3.2.2.4). -/
-@[req "REQ-23502-4.3.2.2.4-001"]
 def pduEstSelectSmf (sameSmfRequired : Bool) (existingForSliceDnn : Option PduEstNfId)
     (candidates : List PduEstNfId) : Option PduEstNfId :=
   if sameSmfRequired then

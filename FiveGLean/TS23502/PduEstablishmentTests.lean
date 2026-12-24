@@ -367,4 +367,14 @@ private def tUdmReg : PduEstUdmReg :=
 #guard pduEstUdmMayRemoveFromUdr false [tUdmReg] "imsi" tDnn 1 == [tUdmReg]
 #guard pduEstUdmMayRemoveFromUdr true [tUdmReg] "imsi" tDnn 1 == []
 
+-- The hNRF may execute 3(B) although it holds profiles.
+#guard pduEstHNrfExecute (some "nrf2") ["smf1"] ["smf2"] none == .delegated "nrf2" ["smf2"] none
+
+-- A second PDU Session with the same DNN and S-NSSAI may use the same SMF or another one.
+private def tSess1 : PduEstSessionSmf := { pduId := 1, dnn := tDnn, snssai := tSlice, smf := "s1" }
+
+#guard (pduEstAmfAddSession [tSess1] { tSess1 with pduId := 2 } ["s1", "s2"]).isSome
+#guard (pduEstAmfAddSession [tSess1] { tSess1 with pduId := 2, smf := "s2" } ["s1", "s2"]).isSome
+#guard pduEstAmfAddSession [tSess1] tSess1 ["s1"] == none
+
 end FiveGLean.TS23502

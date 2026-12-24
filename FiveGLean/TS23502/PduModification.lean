@@ -616,11 +616,28 @@ def modPcfDecideFromUrsp (reportedUrspRule : Option Nat)
   | none => rules
 
 /-- Build a pair of PCC rules with distinct QoS profiles for Expedited Transfer Indication. -/
-@[req "REQ-23502-4.3.3.2-014"]
 def modPcfExpeditedRules (idLow idHigh qfiLow qfiHigh : Nat)
     (pLow pHigh : ModQosProfile) : ModPccRule × ModPccRule :=
   ({ ruleId := idLow, qfi := qfiLow, profile := pLow, expeditedTransfer := some false },
    { ruleId := idHigh, qfi := qfiHigh, profile := pHigh, expeditedTransfer := some true })
+
+/-- The information of the AF on two service data flows with different Expedited Transfer
+Indication values: the QoS parameters that each needs. -/
+structure ModAfExpeditedInfo where
+  normal : ModQosProfile
+  expedited : ModQosProfile
+  deriving DecidableEq, Repr
+
+/-- Based on the information provided by the AF, the PCF may provision (`provisions`) two PCC rules
+with different QoS parameters for the two service data flows with different Expedited Transfer
+Indication values. -/
+@[req "REQ-23502-4.3.3.2-014"]
+def modPcfProvisionExpedited (provisions : Bool) (afInfo : Option ModAfExpeditedInfo)
+    (idLow idHigh qfiLow qfiHigh : Nat) : Option (ModPccRule × ModPccRule) :=
+  if provisions then
+    (afInfo.filter (fun i => i.normal != i.expedited)).map (fun i =>
+      modPcfExpeditedRules idLow idHigh qfiLow qfiHigh i.normal i.expedited)
+  else none
 
 /-- For Expedited Transfer with Reflective QoS the PCF may provide two PCC rules with the
 Expedited Transfer Indication in their service data flow descriptions. -/
