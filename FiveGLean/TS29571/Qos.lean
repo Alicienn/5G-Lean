@@ -561,11 +561,22 @@ def PduSetQosParaRm.valid (m : PduSetQosParaRm) : Bool :=
   (m.pduSetDelayBudget == some none) == (m.pduSetErrRate == some none)
 
 /-- Applies a modification: only the attributes present in it change. -/
-@[req "REQ-29571-5.5.4.12-001"]
 def PduSetQosPara.modify (p : PduSetQosPara) (m : PduSetQosParaRm) : PduSetQosPara :=
   { pduSetDelayBudget := m.pduSetDelayBudget.getD p.pduSetDelayBudget
     pduSetErrRate := m.pduSetErrRate.getD p.pduSetErrRate
     pduSetHandlingInfo := m.pduSetHandlingInfo.getD p.pduSetHandlingInfo }
+
+/-- The modification request that turns `old` into `new`: it carries the changed attributes
+only, with `null` for a removed one. -/
+@[req "REQ-29571-5.5.4.12-001"]
+def PduSetQosPara.modification (old new : PduSetQosPara) : PduSetQosParaRm :=
+  { pduSetDelayBudget :=
+      if new.pduSetDelayBudget = old.pduSetDelayBudget then none else some new.pduSetDelayBudget
+    pduSetErrRate :=
+      if new.pduSetErrRate = old.pduSetErrRate then none else some new.pduSetErrRate
+    pduSetHandlingInfo :=
+      if new.pduSetHandlingInfo = old.pduSetHandlingInfo then none
+      else some new.pduSetHandlingInfo }
 
 theorem PduSetQosPara.modify_empty (p : PduSetQosPara) : p.modify {} = p := rfl
 
@@ -685,10 +696,11 @@ def ProtocolDescription.additionalValid (p : ProtocolDescription) : Bool :=
   (p.addRtpHeaderExtInfo.isEmpty || p.rtpHeaderExtInfo.isSome) &&
   p.addRtpHeaderExtInfo.all RtpHeaderExtInfo.valid
 
-/-- RTP or SRTP with a usable header extension requires `rtpHeaderExtInfo`. -/
+/-- A usable RTP header extension requires `rtpHeaderExtInfo`, unless the flow is MOQT. The
+transport protocol attribute is optional, so an absent one does not lift the rule. -/
 @[req "REQ-29571-5.5.4.13-002"]
 def ProtocolDescription.headerExtOk (usableExtension : Bool) (p : ProtocolDescription) : Bool :=
-  (!(usableExtension && (p.transportProto == some .rtp || p.transportProto == some .srtp))
+  (!(usableExtension && p.transportProto != some .moqt)
     || p.rtpHeaderExtInfo.isSome) && p.rtpHeaderExtInfo.all RtpHeaderExtInfo.valid
 
 /-- Transport protocol, payload information and media related information transfer. -/

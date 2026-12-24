@@ -350,8 +350,20 @@ structure MdcEndpoint where
   securitySetup : Option SecuritySetup := none
   deriving DecidableEq, Repr
 
-/-- SCTP over DTLS needs the SCTP port; DTLS needs certificate fingerprints. -/
-@[req "REQ-29571-5.11.4.7-001" "REQ-29571-5.11.4.7-002" "REQ-29571-5.11.4.7-003"]
+/-- The `fingerprint` attribute on a DTLS connection. The table requires it although the
+attribute is deprecated (AMB-2957103). -/
+@[req "REQ-29571-5.11.4.7-002"]
+def MdcEndpoint.fingerprintPresent (dtls : Bool) (e : MdcEndpoint) : Bool :=
+  !dtls || e.fingerprint.isSome
+
+/-- The `fingerprints` attribute on a DTLS connection. -/
+@[req "REQ-29571-5.11.4.7-003"]
+def MdcEndpoint.fingerprintsPresent (dtls : Bool) (e : MdcEndpoint) : Bool :=
+  !dtls || !e.fingerprints.isEmpty
+
+/-- What a receiver accepts: the SCTP port for SCTP over DTLS, and for DTLS a certificate
+fingerprint in either the deprecated or the new attribute (AMB-2957103). -/
+@[req "REQ-29571-5.11.4.7-001"]
 def MdcEndpoint.valid (dtls sctpOverDtls : Bool) (e : MdcEndpoint) : Bool :=
   (!sctpOverDtls || e.sctpPort.isSome) && e.sctpPort.all (· ≤ 65535) &&
   (!dtls || e.fingerprint.isSome || !e.fingerprints.isEmpty)
@@ -390,9 +402,15 @@ def ImsReportingOptions.periodicValid (o : ImsReportingOptions) : Bool :=
     (o.reportPeriod.isSome && (o.maxNumOfReports.isSome || o.expiry.isSome))
 
 /-- For a group, `maxNumOfReports` counts per member UE. -/
-@[req "REQ-29571-5.11.4.8-004"]
 def ImsReportingOptions.memberExhausted (o : ImsReportingOptions) (sentToUe : Nat) : Bool :=
   o.maxNumOfReports.any (· ≤ sentToUe)
+
+/-- `maxNumOfReports` in a group subscription: the limit is compared with the count of each
+member UE separately. -/
+@[req "REQ-29571-5.11.4.8-004"]
+def ImsReportingOptions.membersExhausted (o : ImsReportingOptions) (sentPerMember : List Nat) :
+    List Bool :=
+  sentPerMember.map o.memberExhausted
 
 /-- Expiry in responses: set by operator policy, and immediate when the single report
 is already in the response. -/
