@@ -111,7 +111,7 @@ without Access type IE, or one with user-plane resources on only the indicated a
 released as a whole; with resources on both accesses only the indicated access is released; with
 resources on a single other access nothing is released and no error is diagnosed. Cause #46
 releases the PDU session. -/
-@[req "REQ-24501-6.3.3.2-013" "REQ-24501-6.3.3.6-002"]
+@[req "REQ-24501-6.3.3.6-002"]
 def effectOf (i : UeInfo) (c : Cmd) : Effect :=
   if c.cause == ModRel.Cause.outOfLadnArea || !i.ma then .whole
   else
@@ -125,7 +125,6 @@ def effectOf (i : UeInfo) (c : Cmd) : Effect :=
 /-- The multicast MBS sessions are left locally when the PDU session is released, or when the
 user-plane resources over 3GPP access of an MA PDU session are released, or are considered
 released because only the other access had user-plane resources (clause 6.3.3.6). -/
-@[req "REQ-24501-6.3.3.3-004" "REQ-24501-6.3.3.3-010"]
 def mbsLeft (i : UeInfo) : Effect → Bool
   | .whole => i.hasMbs
   | .oneAccess a | .alreadyReleased a => i.hasMbs && a == .threeGpp
@@ -136,7 +135,6 @@ user-plane resources of an MA PDU session (over its access); an MA PDU session r
 registered access; the user-plane resources of an MA PDU session released over an access: that
 access. "No PDU session associated" concerns the other PDU sessions (see
 AMB 24501-SM-NetRel-3). -/
-@[req "REQ-24501-6.3.3.3-007" "REQ-24501-6.3.3.3-008" "REQ-24501-6.3.3.3-009"]
 def sliceTimers (i : UeInfo) (e : Effect) : List Access :=
   match i.onDemandOthers with
   | none => []
