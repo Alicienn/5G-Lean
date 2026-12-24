@@ -781,11 +781,19 @@ def nefToExternal (m : VflExternalMessage) : VflExternalMessage := { m with nfIn
 
 /-- The NEF-AF interface follows clause 12; VFL participants inside the domain
 follow the service based architecture of clause 13.1. -/
-@[req "REQ-33501-X.12.4-001"]
 def vflProtection (externalAf : Bool) (otherwiseSecured : Bool) : List Mechanism :=
   if externalAf then mandatory .nefAf else if useTlsInPlmn otherwiseSecured then [.tls] else []
 
 /-! ## MSGin5G (annex Y) -/
+
+/-- A channel of the VFL process. With an external AF, the NEF and the AF authenticate each
+other with certificates (clause 12.2) before TLS (clause 12.3); between participants inside
+the domain, the protection of clause 13.1 applies. -/
+@[req "REQ-33501-X.12.4-001"]
+def vflChannel (externalAf otherwiseSecured : Bool) (nefAllowed afAllowed : List String)
+    (nef af : PeerCheck) : Option (List Mechanism) :=
+  if externalAf && !nefAfAuthentication nefAllowed afAllowed nef af then none
+  else some (vflProtection externalAf otherwiseSecured)
 
 /-- The MSGin5G-3 interface: inside the operator domain the protection of the
 service based interfaces, outside it that of the NEF-AF interface. -/
@@ -815,7 +823,7 @@ structure Aun3Supi where
 /-- The UDM selects on the SUPI and the AUN3 device indicator; with an anonymous
 or omitted username, on the realm and the indicator (or local policy, inside
 `byRealm`). -/
-@[req "REQ-33501-Z.2-001" "REQ-33501-Z.2-002"]
+@[req "REQ-33501-Z.2-002"]
 def aun3Select (bySupi : Aun3Supi → Bool → SnpnMethod) (byRealm : String → Bool → SnpnMethod)
     (supi : Aun3Supi) (aun3Indicator : Bool) : SnpnMethod :=
   match supi.username with
@@ -823,13 +831,21 @@ def aun3Select (bySupi : Aun3Supi → Bool → SnpnMethod) (byRealm : String →
       else bySupi supi aun3Indicator
   | none => byRealm supi.realm aun3Indicator
 
+/-- On the Get request the UDM first has the SIDF map the SUCI to the SUPI, then selects the
+method from that SUPI and the AUN3 device indicator. -/
+@[req "REQ-33501-Z.2-001"]
+def udmAun3Select (sidf : String → Option Aun3Supi) (bySupi : Aun3Supi → Bool → SnpnMethod)
+    (byRealm : String → Bool → SnpnMethod) (suci : String) (aun3Indicator : Bool) :
+    Option (Aun3Supi × SnpnMethod) :=
+  (sidf suci).map fun supi => (supi, aun3Select bySupi byRealm supi aun3Indicator)
+
 /-- The Nudm_UEAuthentication_Get Response for an AUN3 device. -/
 inductive Aun3Response where
   | akaPrime (supi : Aun3Supi) (av : AvPrime) (mskIndicator : Bool)
-  | otherMethod (method : SnpnMethod) (mskIndicator : Bool)
+  | otherMethod (supi : Aun3Supi) (method : SnpnMethod) (mskIndicator : Bool)
 
 /-- With EAP-AKA' the AV is generated with the access network identity as KDF
-input and returned with the SUPI; else only the selected method; the MSK
+input and returned with the SUPI; else the SUPI and the selected method; the MSK
 indicator follows the AUN3 subscription data. -/
 @[req "REQ-33501-Z.2-003" "REQ-33501-Z.2-004" "REQ-33501-Z.2-005"]
 def udmAun3Get (method : SnpnMethod) (arpf : Aun3Supi → NswoArpfAv) (accessNetworkId : String)
@@ -838,6 +854,6 @@ def udmAun3Get (method : SnpnMethod) (arpf : Aun3Supi → NswoArpfAv) (accessNet
     let v := arpf supi
     (udmAvPrime v.rand v.autn v.xres v.ck v.ik (FiveGLean.Crypto.Kdf.utf8 accessNetworkId)).map
       fun av => .akaPrime supi av lacksKeyHierarchy
-  else some (.otherMethod method lacksKeyHierarchy)
+  else some (.otherMethod supi method lacksKeyHierarchy)
 
 end FiveGLean.TS33501

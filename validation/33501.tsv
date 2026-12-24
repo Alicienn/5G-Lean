@@ -1448,3 +1448,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.12.2.1-002	FiveGLean.TS33501.vflSc
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.12.2.1-003	FiveGLean.TS33501.vflServerRequest	28d9ad61971c1749	4e38c300caf7a887	c8d7ab94395fbfa3	| .externalAf _ => .nef
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.12.2.1-004	FiveGLean.TS33501.vflServerRequest	843431709ffeaad4	4e38c300caf7a887	c8d7ab94395fbfa3	| .internalAf i => .client i | .nwdaf i => .client i
 link	33501-18c29732-835c86.f.c	wrong	REQ-33501-X.12.2.2-002	FiveGLean.TS33501.vflServerRequest	3bccd518d1123ff6	4e38c300caf7a887	c8d7ab94395fbfa3	the sentence is about the request of the AF to the NEF; this function sends a token bearing request to the VFL client
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.12.3-001	FiveGLean.TS33501.nefToExternal	99ac8d48fd1a4ea5	988f6765131dd3da	985d022ee4bda8c3	{ m with nfInstanceId := none }
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-X.12.4-001	FiveGLean.TS33501.vflProtection	007c52d1071b7b24	5f643491f3168b94	9e20115471d5f793	only transport mechanisms; the mutual authentication of clause 12.2 is missing
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Y.3-003	FiveGLean.TS33501.msgin5gAsProtection	f646f9eede579077	157a9066e0f587d8	e0e7bd1b67eb7ba3	if asInsideDomain then [.tls]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Y.3-004	FiveGLean.TS33501.msgin5gAsProtection	49b51857fa7e656e	157a9066e0f587d8	e0e7bd1b67eb7ba3	else mandatory .nefAf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Y.4-001	FiveGLean.TS33501.msgin5gAsProtection	767a5c5b92df4d61	157a9066e0f587d8	e0e7bd1b67eb7ba3	if asInsideDomain then [.tls]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Y.5-001	FiveGLean.TS33501.msgin5gGatewayDeployment	f5c22d19853d95e4	065c3814bc068625	df72175372eba573	some (directAuth transportProtection)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Y.5-002	FiveGLean.TS33501.msgin5gGatewayDeployment	ae5e387d740ff44f	065c3814bc068625	df72175372eba573	directAuth transportProtection
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Y.5-003	FiveGLean.TS33501.msgin5gGatewayDeployment	0082ad0f4a8d1da1	065c3814bc068625	df72175372eba573	directAuth transportProtection
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Y.5-004	FiveGLean.TS33501.msgin5gGatewayDeployment	f13a68de34fc3434	065c3814bc068625	df72175372eba573	if validDeployment tokenBased transportProtection
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-Z.2-001	FiveGLean.TS33501.aun3Select	6d1e6f2101990c35	f7ed0ddc384e6ba2	e0fdee872a985bab	no SIDF is invoked; the method selection is given the SUPI directly
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Z.2-002	FiveGLean.TS33501.aun3Select	aeed6c50273d5979	f7ed0ddc384e6ba2	e0fdee872a985bab	byRealm supi.realm aun3Indicator
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Z.2-003	FiveGLean.TS33501.udmAun3Get	393f51cbea72c16c	9f606e02bce85fcb	bbba270bdf6a3907	FiveGLean.Crypto.Kdf.utf8 accessNetworkId
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-Z.2-004	FiveGLean.TS33501.udmAun3Get	baf528ad302c4f0f	9f606e02bce85fcb	bbba270bdf6a3907	the response with another key generating method carries no SUPI
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-Z.2-005	FiveGLean.TS33501.udmAun3Get	8037895a660b96e4	9f606e02bce85fcb	bbba270bdf6a3907	.akaPrime supi av lacksKeyHierarchy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.2-002	FiveGLean.TS33501.drbs_follow_policy	afdeb71c33d7b2be	519dd3ce3ce70c86	d056a5f9dc3ee10f	p.confidentiality = .required → d.2.confidentiality = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.3-002	FiveGLean.TS33501.drbs_follow_policy	a5139d091aa931e7	519dd3ce3ce70c86	d056a5f9dc3ee10f	p.integrity = .required → d.2.integrity = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.4-001	FiveGLean.TS33501.ngEnbIntegrity	5112f94da2a80a17	fe579557d4c30303	4b9f652f663926cb	activate r ueSupportsEia7 prefer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.1-002	FiveGLean.TS33501.eutra_ue_indicates_eia7	b31a05a69ea5418d	eab88db3f42a0f4d	be70d9a4a6511b93	(7 : AlgId) ∈ ueEpsIntegrityBits supported true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.2-002	FiveGLean.TS33501.ue_activates_as_indicated	61f6e2fbabd848cf	a245a03aa633a5ee	e216849e3718e78f	(configureDrb a hasKupInt hasKupEnc).ciphering = a.confidentiality
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.3-003	FiveGLean.TS33501.ue_activates_as_indicated	0382f6823c43a8d4	a245a03aa633a5ee	e216849e3718e78f	(configureDrb a hasKupInt hasKupEnc).integrity = a.integrity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.2-001	FiveGLean.TS33501.pdcp_provides_confidentiality	0649e8430cedd85a	a7dede97ae26f57e	f3b0effae6451e23	sec.encipher dir count r.plaintext
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.2-001	FiveGLean.TS33501.pdcp_provides_confidentiality	20857a7d83e61071	a7dede97ae26f57e	f3b0effae6451e23	sec.encipher dir count r.plaintext
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.2-003	FiveGLean.TS33501.pdcp_provides_confidentiality	d1a3f6bc07369510	a7dede97ae26f57e	f3b0effae6451e23	sec.encipher dir count r.plaintext
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.1-005	FiveGLean.TS33501.rrcReplayProtection	f27cfd703d8ff747	aa844ca2707ceaf7	f88afa21a621f78f	alg != 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.3-001	FiveGLean.TS33501.integrity_and_replay_protection	922feff428bb439b	d908f3eabd249a03	0eb786797059b50f	m.macOk = false → acceptPdu alg seen m = none
