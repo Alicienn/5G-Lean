@@ -269,4 +269,15 @@ private def srRules : FuncSessionRules :=
 #guard ((suspendSessionRules .qerGateStatus srRules).qers.map qerCanForward) == [false]
 #guard ((resumeSessionRules .qerGateStatus (suspendSessionRules .qerGateStatus srRules)).qers.map qerCanForward) == [true]
 
+/-! ## Error Indication actions and partial updates -/
+
+private def errRules : FuncSessionRules :=
+  { fars := [baseFar], qers := [{ qerId := 1, gateDl := .closed }] }
+#guard ((applyEpcErrorIndAction {} errRules (.bufferDownlink 1 baseFar.farId)).2.fars.map
+  (fun f => (f.applyAction.buff, f.applyAction.forw, f.dstInterface == baseFar.dstInterface))) ==
+  [(true, false, true)]
+#guard (applyEpcErrorIndAction {} errRules (.deleteBearer 1 1 baseFar.farId)).2.fars == []
+#guard ((applySessionModDelta errRules { updateQers := [{ qerId := 1, newGateUl := some .closed }] }
+  ).qers.map (fun q => (q.gateUl, q.gateDl))) == [(.closed, .closed)]
+
 end FiveGLean.TS29244.Functions

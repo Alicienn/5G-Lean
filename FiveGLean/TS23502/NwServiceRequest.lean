@@ -572,7 +572,6 @@ inductive AmfFollowUp where
   deriving DecidableEq, Repr
 
 /-- If the AMF paged the UE it initiates the UE Configuration Update to assign a new 5G-GUTI. -/
-@[req "REQ-23502-4.2.3.3-070"]
 def followUpAfterService (paged : Bool) : List AmfFollowUp :=
   if paged then [.ueConfigUpdateNewGuti] else []
 
@@ -582,7 +581,6 @@ def mayTriggerBeforeUeConfigUpdate (c : AmfUeContext) : Bool :=
   idleOn c .threeGpp || idleOn c .nonThreeGpp
 
 /-- A paged UE gets a new 5G-GUTI. -/
-@[req "REQ-23502-4.2.3.3-070"]
 theorem paged_assigns_guti : followUpAfterService true = [.ueConfigUpdateNewGuti] := rfl
 
 /-- A PDU session with its URLLC property. -/

@@ -128,9 +128,15 @@ def responder (proxyBit : Bool) : Responder := if proxyBit then .upf else .smf
 
 /-- Provisioning for redirection to the SMF: an ARP filter and/or a Neighbour
 Solicitation application ID, each with a forwarding FAR. -/
-@[req "REQ-29244-5.13.1-019"]
 def redirectedToSmf (arpPdr ndPdr : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=
   (arpPdr && p.etherType == etherTypeArp) || (ndPdr && isNeighbourSolicitation p nextHeader icmpType)
+
+/-- The UPF forwards to the SMF, in the GTP-U tunnel towards it, the ARP and Neighbour
+Solicitation frames the SMF asked for. -/
+@[req "REQ-29244-5.13.1-019"]
+def forwardToSmf (arpPdr ndPdr : Bool) (smfTunnel : Nat) (p : Frame)
+    (nextHeader icmpType : Nat) : Option (Nat × Frame) :=
+  if redirectedToSmf arpPdr ndPdr p nextHeader icmpType then some (smfTunnel, p) else none
 
 /-- Provisioning for local answering: the same PDRs with the ARP or INS bit. -/
 def answeredByUpf (arpBit insBit : Bool) (p : Frame) (nextHeader icmpType : Nat) : Bool :=

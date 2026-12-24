@@ -47,6 +47,10 @@ private def liBindings : List LiBinding :=
 #guard validLiProvisioning [liPdr1, liPdr2, liPdrNormal] [liFar1, liFar2, liFarNoDupl] == true
 #guard validLiProvisioning [liPdr1, liPdrDupTarget] [liFar1] == false
 #guard validLiProvisioning [{ pdrId := 14, farId := 3, intercept := true }] [liFarNoDupl] == false
+#guard (provisionLi [liPdr1, liPdrNormal] [{ farId := 1, applyAction := { forw := true } },
+    { farId := 3, applyAction := { forw := true } }] (fun _ => liFteid1)).map (fun fs =>
+    fs.map (fun f => (f.applyAction.dupl, f.liTargetFteid.isSome))) ==
+  some [(true, true), (false, false)]
 #guard (encapsulateForLi [9, 8] liDupl2).bind (identifyInterceptedTraffic liBindings) == some 202
 
 -- IE format, type ranges and vendor-specific Enterprise ID rules (clause 8.1.1)

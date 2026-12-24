@@ -264,8 +264,6 @@ example : evalDeferredBothPassed 20 10 25 = true := by decide
 #guard packetRateUseCaseAllowed .apnRateControl true false == false
 #guard packetRateUseCaseAllowed .apnRateControl true true == true
 #guard packetRateUseCaseAllowed .smallDataRateControl true false == true
-#guard servingPlmnDirAllowed .dl == true
-#guard servingPlmnDirAllowed .ul == false
 
 private def prIe : PacketRateIe :=
   { maxUl := some { maxPackets := 2, timeUnit := 60 }
@@ -299,9 +297,9 @@ private def prFull : PacketRateState := { ulCount := 3 }
 #guard (enforcePacketRateStep prQer prFull .ul 30 samplePkt).2 == .discard
 #guard (enforcePacketRateStep prQer prFull .ul 60 samplePkt).2 == .forward samplePkt
 
-#guard (sessionReleasePacketRateReport prQer prStep3.1).isSome == true
+#guard (sessionReleasePacketRateReport prQer prStep3.1 30).isSome == true
 #guard sessionReleasePacketRateReport (makeServingPlmnRateQer 601 { maxPackets := 5, timeUnit := 60 })
-  prStep3.1 == none
+  prStep3.1 30 == none
 
 private def s5s8Pdr : PccPdr :=
   { pdrId := 700, precedence := 10, sourceIf := .access, isS5S8Tunnel := true }
@@ -326,5 +324,27 @@ private def rgRes := rgUeQosDiff 800 810 820 830 nwuMap false
 #guard rgRes.2.1 == none
 #guard rgRes.2.2.1.map (·.triggers.startOfTraffic) == some true
 #guard (applySnpnDscpRemark rgRes.2.2.2 samplePkt).outerDscp == some 46
+
+/-! ## Rate control provisioning and release status -/
+
+private def apnConns : List PdnConnection :=
+  [{ apn := "internet", pdrs := [normalPdr, s5s8Pdr] }, { apn := "ims", pdrs := [normalPdr] }]
+#guard (attachApnRateQer false false apnConns "internet" 720 1 prIe).map
+    (fun r => r.1.map (fun c => c.pdrs.map (·.qerIds))) == some [[[720], [720]], [[]]]
+#guard attachApnRateQer true false apnConns "internet" 720 1 prIe == none
+
+private def bothInEpc := attachApnAndSmallDataQers [s5s8Pdr, normalPdr] true 730 731 prIe prIe
+private def bothIn5gc := attachApnAndSmallDataQers [s5s8Pdr, normalPdr] false 730 731 prIe prIe
+#guard bothInEpc.map (fun r => r.1.map (·.qerIds)) == some [[730], [730]]
+#guard bothIn5gc.map (fun r => r.1.map (·.qerIds)) == some [[], [731]]
+
+private def reportQer : Qer :=
+  { qerId := 740
+    scope := .session
+    packetRate := some { maxUl := some { maxPackets := 3, timeUnit := 60 } }
+    controlIndications := { rcsr := true } }
+#guard (sessionReleasePacketRateReport reportQer { ulCount := 2 } 30).map
+    (fun r => (r.2.remainingUl, r.2.validityTime)) == some (some 1, 60)
+
 
 end FiveGLean.TS29244.PccTests
