@@ -116,6 +116,11 @@ theorem fallback_releases (f : Fallback) : .releaseConfiguration
 def onSetupTimers (t319a : Bool) : List Step :=
   if t319a then [.stopT319a, .sdtNotOngoing] else []
 
+/-- `RRCReject` with T319a running stops it and ends the SDT procedure. -/
+@[req "REQ-38331-5.3.15.2-004"]
+def onRejectT319a (t319aRunning : Bool) : List Step :=
+  if t319aRunning then [.stopT319a, .sdtNotOngoing] else []
+
 @[req "REQ-38331-5.3.3.4-023" "REQ-38331-5.3.3.4-024" "REQ-38331-5.3.3.4-027"]
 def onSetupBarring (t390 : Bool) : List Step :=
   (if t390 then [.stopT390, .barringAlleviation] else []) ++ [.stopT320]

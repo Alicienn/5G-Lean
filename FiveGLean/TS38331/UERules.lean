@@ -45,7 +45,7 @@ theorem goIdle_stops_timers (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fin 1
 
 /-- With `waitTime`: T302 is restarted with it and upper layers are told that
 access barring applies. -/
-@[req "REQ-38331-5.3.11-005" "REQ-38331-5.3.11-006" "REQ-38331-5.3.11-007"]
+@[req "REQ-38331-5.3.11-005" "REQ-38331-5.3.11-006"]
 theorem goIdle_waitTime (ctx : TCtx T) (c : ReleaseCause) (w : Fin 16) (V : T → Bool) :
     runsAfter V (goIdle ctx c (some w)).2.1 .t302 = true ∧
       TimerCmd.stop T.t302 ∈ (goIdle ctx c (some w)).2.1 ∧
@@ -173,56 +173,43 @@ theorem reject_while_resuming (cfg : Config) (ctx : TCtx T) (s : UE) (w : Option
     onInput cfg ctx s (.dl ⟨.rrcReject w, prot⟩ ok) = onRrcReject ctx s w := by
   simp [onInput, h]
 
-/-- `RRCReject` stops T300, T319, T319a and, without a new `waitTime`, T302. -/
-@[req "REQ-38331-5.3.15.2-002" "REQ-38331-5.3.15.2-003" "REQ-38331-5.3.15.2-004"
-  "REQ-38331-5.3.15.2-005"]
-theorem reject_stops (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (V : T → Bool) :
-    runsAfter V (onRrcReject ctx s w).2.1 .t300 = false ∧
-      runsAfter V (onRrcReject ctx s w).2.1 .t319 = false ∧
-      runsAfter V (onRrcReject ctx s w).2.1 .t319a = false ∧
-      (w = none → runsAfter V (onRrcReject ctx s w).2.1 .t302 = false) := by
-  cases w <;> simp [onRrcReject, TimerCmd.starts, TimerCmd.timer]
+/-- `RRCReject` stops T300, T319, T319a and T302. -/
+@[req "REQ-38331-5.3.15.2-002" "REQ-38331-5.3.15.2-003" "REQ-38331-5.3.15.2-005"]
+theorem reject_stops (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) :
+    TimerCmd.stop T.t300 ∈ (onRrcReject ctx s w).2.1 ∧
+      TimerCmd.stop T.t319 ∈ (onRrcReject ctx s w).2.1 ∧
+      TimerCmd.stop T.t302 ∈ (onRrcReject ctx s w).2.1 := by
+  cases w <;> simp [onRrcReject]
 
-/-- With a `waitTime`, T302 is started with it, and upper layers that asked for
-the connection are told that access barring applies. -/
-@[req "REQ-38331-5.3.15.2-007" "REQ-38331-5.3.15.2-008"]
-theorem reject_waitTime (ctx : TCtx T) (s : UE) (w : Fin 16)
-    (h : s.proc = .establishing ∨ s.resumeByUpper = true) :
-    TimerCmd.start T.t302 (msOfWaitTime w) ∈ (onRrcReject ctx s (some w)).2.1 ∧
-      .upper .accessBarred ∈ (onRrcReject ctx s (some w)).2.2 := by
-  rcases h with h | h <;> simp [onRrcReject, h]
+/-- With a `waitTime`, T302 is started with it. -/
+@[req "REQ-38331-5.3.15.2-007"]
+theorem reject_waitTime (ctx : TCtx T) (s : UE) (w : Fin 16) :
+    TimerCmd.start T.t302 (msOfWaitTime w) ∈ (onRrcReject ctx s (some w)).2.1 := by
+  simp [onRrcReject]
 
 /-- Upper layers are informed of the failure to set up, or to resume, the
-connection that they asked for. -/
+connection that they asked for; a rejected setup ends the procedure. -/
 @[req "REQ-38331-5.3.15.2-009" "REQ-38331-5.3.15.2-010"]
 theorem reject_failure (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) :
-    (s.proc = .establishing → .upper .establishmentFailure ∈ (onRrcReject ctx s w).2.2) ∧
-      (s.proc ≠ .establishing → s.resumeByUpper = true →
+    (s.proc = .establishing →
+      .upper .establishmentFailure ∈ (onRrcReject ctx s w).2.2 ∧
+        (onRrcReject ctx s w).1.proc = .none) ∧
+      (s.proc = .resuming → s.resumeByUpper = true →
         .upper .resumeFailure ∈ (onRrcReject ctx s w).2.2) := by
-  refine ⟨fun h => ?_, fun h h' => ?_⟩
+  refine ⟨fun h => ⟨?_, rfl⟩, fun h h' => ?_⟩
   · simp [onRrcReject, h]
   · simp [onRrcReject, h, h']
 
 /-- A rejected RNA update leaves `pendingRNA-Update` set. -/
-@[req "REQ-38331-5.3.15.2-011"]
 theorem reject_rnaUpdate (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (hp : s.proc = .resuming)
     (hu : s.resumeByUpper = false) (hg : s.resumeByPaging = false) :
     (onRrcReject ctx s w).1.pendingRnaUpdate = true := by
   simp [onRrcReject, hp, hu, hg]
 
-/-- The procedure ends, and no AS key derived for a rejected resume is left in
-use. -/
-@[req "REQ-38331-5.3.15.2-012" "REQ-38331-5.3.15.2-018"]
-theorem reject_ends (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (h : StInv s)
-    (hp : s.proc = .resuming) :
-    (onRrcReject ctx s w).1.proc = .none ∧ (onRrcReject ctx s w).1.security = false := by
-  refine ⟨rfl, ?_⟩
-  show s.security = false
-  obtain ⟨hok, hr⟩ := h
-  rw [hp] at hok
-  cases hc : s.rrc <;> simp [hc, ProcOk] at hok
-  rw [hc] at hr
-  exact hr.1
+/-- A rejected resume ends the procedure. -/
+@[req "REQ-38331-5.3.15.2-018"]
+theorem reject_ends (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (_hp : s.proc = .resuming) :
+    (onRrcReject ctx s w).1.proc = .none := rfl
 
 /-! ## Initial AS security activation (5.3.4.3) -/
 

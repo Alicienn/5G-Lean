@@ -265,11 +265,11 @@ def Bearers.apply (b : Bearers) (c : RadioBearerConfig) : Bearers :=
     srb2 := b.srb2 || c.srb2Add
     drbs := kept ++ (c.drbToAdd.filter (fun d => d ∉ kept)).eraseDups }
 
-/-- Clause 5.3.14.2, for the access categories handled here (T390 is not
-modelled): an access attempt is barred when T302 is running and the access
-category is neither '0' nor '2'; otherwise category '0' is allowed and the other
-categories follow the barring check of 5.3.14.5 (`uacAllowed`). -/
-@[req "REQ-38331-5.3.14.2-003" "REQ-38331-5.3.14.2-004"]
+/-- The part of clause 5.3.14.2 that this machine runs (T390 and multicast
+resumption are not modelled; `FiveGLean.TS38331.Uac` has the full procedure):
+an access attempt is barred when T302 is running and the access category is
+neither '0' nor '2'; otherwise category '0' is allowed and the other categories
+follow the barring check of 5.3.14.5 (`uacAllowed`). -/
 def accessBarred (ctx : TCtx T) (cat : Fin 64) (uacAllowed : Bool) : Bool :=
   if ctx.timers.isRunning .t302 && cat.val ≠ 0 && cat.val ≠ 2 then true
   else if cat.val = 0 then false
