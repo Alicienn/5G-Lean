@@ -77,12 +77,13 @@ def tauSharedNetworkChoice (choose : List Nat → Option Nat) (broadcast : List 
 /-- Cause #11 stores the chosen PLMN in the "forbidden PLMN list" and starts T3245 if
 configured. -/
 @[req "REQ-24301-5.5.3.1-013"]
-def tauStorageForCause11 (t3245Configured : Bool) : RejectStorage :=
-  .forbiddenPlmnList t3245Configured
+def tauStorageForCause11 (cause : Nat) (t3245Configured : Bool) : RejectStorage :=
+  if cause == 11 then .forbiddenPlmnList t3245Configured else .nothing
 
 /-- Cause #14 stores the chosen PLMN in the "forbidden PLMNs for GPRS service". -/
 @[req "REQ-24301-5.5.3.1-014"]
-def tauStorageForCause14 : RejectStorage := .forbiddenPlmnsForGprs false
+def tauStorageForCause14 (cause : Nat) : RejectStorage :=
+  if cause == 14 then .forbiddenPlmnsForGprs false else .nothing
 
 /-- Causes #12, #13 and #15 store the constructed TAI in the suitable list. -/
 @[req "REQ-24301-5.5.3.1-015"]

@@ -59,10 +59,10 @@ def acceptForbiddenTaiReport (fromSatellite : Bool) (tais : List Nat)
 /-- #15 with the Extended EMM cause IE: E-UTRA or NB-IoT disabling and the cell search that
 follows. -/
 @[req "REQ-24301-5.5.3.2.5-107" "REQ-24301-5.5.3.3.5-091"]
-def cause15ExtendedReaction (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
+def cause15ExtendedReaction (cause : Nat) (wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
     satelliteDisablingConfigured integrityOk : Bool)
     (extended : Option AttachReject.ExtendedEmmCause) : AttachReject.ExtendedReaction :=
-  AttachCombined.cr15Extended wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
+  AttachCombined.cr15Extended cause wbS1 nbS1 eutraDisablingSupported eutraDisablingEnabled
     satelliteDisablingConfigured integrityOk extended
 
 /-- A requested paging restriction is accepted and stored by the MME, or rejected and

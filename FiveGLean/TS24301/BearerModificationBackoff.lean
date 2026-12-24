@@ -30,9 +30,9 @@ def decodeReattempt (otherRatBit equivalentBit : Bool) : Reattempt :=
 /-- Cause #26 with a Back-off timer value: the Re-attempt indicator is ignored and the value
 decides. -/
 @[req "REQ-24301-6.5.4.4.2-001"]
-def onCause26 (b : Option Backoff) (t : Target) (events : List BackoffEvent) (request : SmRequest)
-    (reattempt : Option Reattempt) : Outcome26 :=
-  BearerAlloc.onCause26 b t events request reattempt
+def onCause26 (cause : Nat) (b : Option Backoff) (t : Target) (events : List BackoffEvent)
+    (request : SmRequest) (reattempt : Option Reattempt) : Option Outcome26 :=
+  if cause == 26 then BearerAlloc.onCause26 cause b t events request reattempt else none
 
 /-- A running or deactivated T3396 blocks requests for the APN, except a PS data off change; zero
 allows them. -/

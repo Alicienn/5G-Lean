@@ -49,18 +49,33 @@ open FiveGLean.TS24301.Attach
 #guard combinedTmsiAfterAccept (some 5) false (some 6) == some 6
 #guard combinedTmsiAfterAccept (some 5) false none == some 5
 #guard disablesEutraOnSmsOnly .mode1ImsVoiceNotAvailable true
-#guard eoCause2State.deletesTmsiLaiCksn
-#guard (cause2Fallback { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }).disableEutraAfterBearerRelease
-#guard (cause2Fallback { mode := .mode1ImsVoiceNotAvailable }).disableEutra
-#guard cause1617Counter 2 == ({ stopsT3430 := true, mmIdle := true, incrementsCounter := true }, 3)
-#guard (cause1617Counter 5).2 == 5
-#guard (cause1617At5 { mode := .mode2 }).startsT3402
-#guard (cause1617AfterRelease { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }
-  true).selectGeranUtran
+#guard (eoCause2State 2).deletesTmsiLaiCksn
+#guard eoCause2State 16 == {}
+#guard !(cause2Usim 2 false).counterNonGprsMax && (cause2Usim 2 true).counterNonGprsMax
+#guard (cause2Fallback 2 { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }).disableEutraAfterBearerRelease
+#guard (cause2Fallback 2 { mode := .mode1ImsVoiceNotAvailable }).disableEutra
+#guard cause2Fallback 18 { mode := .mode1ImsVoiceNotAvailable } == {}
+#guard cause1617Counter 16 2 == ({ stopsT3430 := true, mmIdle := true, incrementsCounter := true }, 3)
+#guard (cause1617Counter 17 5).2 == 5
+#guard cause1617Counter 18 2 == ({}, 2)
+#guard cause1617Below5 16 5 == {}
+#guard (cause1617At5 16 { mode := .mode2 } 5).startsT3402
+#guard cause1617At5 16 { mode := .mode2 } 4 == {}
+#guard (cause1617AfterRelease 16 { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true } 5
+  true true).selectGeranUtran
+#guard cause1617AfterRelease 16 { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true } 5
+  false true == {}
+#guard cause18Notify 16 {} == {}
 #guard (epsOnlyCause 22 {} 0).isSome
 #guard (epsOnlyCause 99 {} 0).isNone
-#guard (eoCause22State).setsCounter5 && eoCause22State.failedForNonEps
-#guard (abnormalAt5 .mode2 true).2
+#guard (eoCause22State 22).setsCounter5 && !(eoCause22State 22).failedForNonEps
+#guard (untreatedCauseFailsNonEps none).failedForNonEps
+#guard untreatedCauseFailsNonEps (some 22) == {}
+#guard eoCause22State 18 == {}
+#guard abnormalEpsOnly (some 18) 2 == ({}, 2)
+#guard abnormalBelow5 none 5 == {}
+#guard (abnormalAt5 none .mode2 5 true).2
+#guard abnormalAt5 none .mode2 4 true == ({}, false)
 #guard (abnormalUpdateStatus 3 true).eu2
 #guard !(abnormalUpdateStatus 5 true).keepsLaiTmsiCksnEplmn
 #guard (csfbOnAbnormal true true false).abortToMm
