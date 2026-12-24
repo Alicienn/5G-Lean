@@ -239,10 +239,32 @@ theorem redundant_same_activation (allowed : Bool) (p : UpPolicy) (cm cs : UpCap
     cases x
     simp_all
 
-/-- The path added for redundancy on N3 or N9 is protected by the mechanisms of
-the single path (clauses 9.3 and 9.9). -/
-@[req "REQ-33501-N.2.2-001" "REQ-33501-N.2.2-002" "REQ-33501-N.2.2-003"]
-def redundantPathProtection (singlePath : Interface) : List Mechanism := mandatory singlePath
+/-- The protection of the two tunnels of a redundant transmission on one interface, the
+single path first and the added path second: each is protected as that interface is. -/
+def redundantTunnels (i : Interface) (otherwiseProtected : Bool) : List (List Mechanism) :=
+  [useMechanism i otherwiseProtected, useMechanism i otherwiseProtected]
+
+/-- Redundant traffic on N3 reuses the mechanism of clause 9.3: without other means of
+security both tunnels use IPsec, with integrity, confidentiality and replay protection. -/
+@[req "REQ-33501-N.2.2-001"]
+theorem redundant_n3_uses_clause_9_3 :
+    ∀ p ∈ redundantTunnels .n3 false,
+      p = [.ipsecEspIkev2] ∧ Mechanism.ipsecEspIkev2.gives = .full := by
+  simp [redundantTunnels, useMechanism, mandatory, Mechanism.gives]
+
+/-- The added path has the same security as the single path, on any interface. -/
+@[req "REQ-33501-N.2.2-002"]
+theorem added_path_same_security (i : Interface) (otherwiseProtected : Bool) :
+    ∃ single added, redundantTunnels i otherwiseProtected = [single, added] ∧ added = single :=
+  ⟨_, _, rfl, rfl⟩
+
+/-- Two N9 tunnels for one NG-RAN use the mechanism of clause 9.9, the one of the
+internal interfaces of the 5G core. -/
+@[req "REQ-33501-N.2.2-003"]
+theorem redundant_n9_uses_clause_9_9 :
+    ∀ p ∈ redundantTunnels .internal5gc false,
+      p = [.ipsecEspIkev2] ∧ Mechanism.ipsecEspIkev2.gives = .full := by
+  simp [redundantTunnels, useMechanism, mandatory, Mechanism.gives]
 
 /-! ## N5GC devices behind a 5G-CRG (annex O) -/
 
@@ -291,24 +313,47 @@ def mayTryNswoWlan (configured5gNswo advertisesHome advertisedHasAgreement : Boo
 
 /-! ### Authentication (clause S.3.2) -/
 
-/-- The SUPI as configured on the USIM, of type IMSI or NAI. -/
+/-- The SUPI as configured on the USIM, of type IMSI or NAI, with the network of the
+subscription: the MCC and MNC of the IMSI, and the NID of an SNPN. -/
 inductive NswoSupi where
-  | imsi (p : FiveGLean.TS23003.PlmnId)
-  | nsi (n : FiveGLean.TS23003.Nai.SupiNai)
+  | imsi (p : FiveGLean.TS23003.PlmnId) (nid : Option FiveGLean.TS23003.Nid)
+  | nsi (n : FiveGLean.TS23003.Nai.SupiNai) (home : FiveGLean.TS23003.Nai.NetId)
 
-/-- The identity of the UE: the SUCI in NAI format whatever the SUPI type; for an
-IMSI the username holds the protected MSIN and the realm the MCC and MNC. -/
+/-- The network named in the realm of the NSWO identity. -/
+def NswoSupi.net : NswoSupi → FiveGLean.TS23003.Nai.NetId
+  | .imsi p nid => ⟨FiveGLean.TS23003.Nai.Plmn3.ofPlmnId p, nid⟩
+  | .nsi _ home => home
+
+/-- The SUPI type digit of the SUCI. -/
+def NswoSupi.supiType : NswoSupi → FiveGLean.TS23003.Digit
+  | .imsi .. => 0
+  | .nsi .. => 1
+
+/-- The identity of a UE that uses NSWO: the SUCI in NAI format whatever the SUPI type,
+in the 5G NSWO realm `5gc-nswo.` of the network (TS 23.003 clause 28.7.12). -/
+@[req "REQ-33501-S.3.2-001"]
 def ueNswoIdentity (s : NswoSupi) (rid : FiveGLean.TS23003.DigitString 1 4)
     (schid : FiveGLean.TS23003.DigitString 1 2) (output : FiveGLean.TS23003.Nai.SchemeOutput) :
     List Char :=
-  match s with
-  | .imsi p => (FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi p none ⟨0, rid, schid, output⟩).toChars
-  | .nsi n => (FiveGLean.TS23003.Nai.SuciNai.ofNsi n rid schid output).toChars
+  FiveGLean.TS23003.Nai.nswoNaiChars
+    (FiveGLean.TS23003.Nai.SuciUsername.toChars ⟨s.supiType, rid, schid, output⟩) s.net
 
-@[req "REQ-33501-S.3.2-001" "REQ-33501-S.3.2-002"]
-theorem imsi_nswo_identity (p : FiveGLean.TS23003.PlmnId) (rid schid output) :
-    ueNswoIdentity (.imsi p) rid schid output =
-      (FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi p none ⟨0, rid, schid, output⟩).toChars := rfl
+/-- For an IMSI the username holds the scheme output, the protected MSIN, and the realm
+holds the MCC and MNC of the IMSI. -/
+@[req "REQ-33501-S.3.2-002"]
+theorem imsi_nswo_identity (p : FiveGLean.TS23003.PlmnId) (nid : Option FiveGLean.TS23003.Nid)
+    (rid schid output) :
+    ueNswoIdentity (.imsi p nid) rid schid output =
+      FiveGLean.TS23003.Nai.nswoNaiChars
+        (FiveGLean.TS23003.Nai.SuciUsername.toChars ⟨0, rid, schid, output⟩)
+        ⟨FiveGLean.TS23003.Nai.Plmn3.ofPlmnId p, nid⟩ := rfl
+
+/-- The non-roaming example of TS 23.003 clause 28.7.9.2: IMSI 234150999999999, Routing
+Indicator 678, null scheme. -/
+example : String.ofList (ueNswoIdentity (.imsi ⟨⟨2, 3, 4⟩, .two 1 5⟩ none)
+    (FiveGLean.TS23003.Nai.digs 1 4 "678") (FiveGLean.TS23003.Nai.digs 1 2 "0")
+    (.null (FiveGLean.TS23003.Nai.Username.ofString "0999999999"))) =
+    "type0.rid678.schid0.userid0999999999@5gc-nswo.mnc015.mcc234.3gppnetwork.org" := by decide
 
 /-- The Nausf_UEAuthentication_Authenticate Request of the NSWOF, and the
 Nudm_UEAuthentication_Get Request of the AUSF. -/
