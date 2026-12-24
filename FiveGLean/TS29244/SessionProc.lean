@@ -615,7 +615,7 @@ inductive AssocSetupOutcome where
   deriving DecidableEq, Repr
 
 /-- Check mandatory vs optional support for association setup initiation direction. -/
-@[req "REQ-29244-6.2.6.1-002" "REQ-29244-6.2.6.1-003" "REQ-29244-6.2.6.1-004"]
+@[req "REQ-29244-6.2.6.1-002" "REQ-29244-6.2.6.1-004"]
 def supportsAssocSetupInitiator (cpInitiated : Bool) (feats : SessFeatures) : Bool :=
   if cpInitiated then true else feats.upInitiatedAssoc
 
@@ -741,6 +741,19 @@ def SessionProcState.dropSessions (s : SessionProcState)
     sessions := s.sessions.filter keep
     pendingOps := s.pendingOps.filter (fun p => !gone.contains p.1.1) }
 
+/-- The UP function stores the association it accepts under the Node ID of the CP function,
+which identifies it. -/
+@[req "REQ-29244-6.2.6.2.2-001"]
+def upStoreAssociation (associations : List (NodeId × SessionAssocRecord)) (peerIp : EntityAddr)
+    (req : AssocSetupReqMsg) : List (NodeId × SessionAssocRecord) :=
+  assocSet associations req.nodeId
+    { peer := req.nodeId
+      peerEntities := [peerIp]
+      recoveryTimestamp := req.recoveryTimestamp
+      peerFeatures := req.features
+      smfSetId := req.smfSetId
+      established := true }
+
 /-- UP function handling of a CP-initiated PFCP Association Setup Request. -/
 @[req "REQ-29244-6.2.6.1-001" "REQ-29244-6.2.6.2.2-013" "REQ-29244-7.4.4.1.1-012"
   "REQ-29244-6.2.6.2.2-010"]
@@ -770,17 +783,9 @@ def handleUpAssocSetupReq (s : SessionProcState) (peerIp : EntityAddr)
           filterSessionsForRetention s.sessions req.nodeId req.retentionInfo
         else
           (s.sessions, false)
-      let rec' : SessionAssocRecord := {
-        peer := req.nodeId
-        peerEntities := [peerIp]
-        recoveryTimestamp := req.recoveryTimestamp
-        peerFeatures := req.features
-        smfSetId := req.smfSetId
-        established := true
-      }
       let s' : SessionProcState := {
         s with
-        associations := assocSet s.associations req.nodeId rec'
+        associations := upStoreAssociation s.associations peerIp req
         sessions := sessions'
         drainingPeers := s.drainingPeers.filter (· != req.nodeId)
       }
@@ -798,13 +803,6 @@ def handleUpAssocSetupReq (s : SessionProcState) (peerIp : EntityAddr)
         uupsi := s.isIpups
       }
       (s', .setupResponse resp)
-
-/-- The PFCP association a UP function holds for the CP function after a Setup Request: it is
-identified by the Node ID of the CP function. -/
-@[req "REQ-29244-6.2.6.2.2-001"]
-def upStoredAssociation (s : SessionProcState) (peerIp : EntityAddr) (req : AssocSetupReqMsg) :
-    Option SessionAssocRecord :=
-  assocLookup (handleUpAssocSetupReq s peerIp req).1.associations req.nodeId
 
 /-- CP function handling of a PFCP Association Setup Response to its own request, which asked
 to retain the sessions `retention` covers. The UP function has deleted the other sessions of an
@@ -843,6 +841,17 @@ def cpInitiatedAssocSetup (cp up : SessionProcState) : SessionProcState × Sessi
   match handleUpAssocSetupReq up cp.localIp req with
   | (up', .setupResponse resp) => (handleCpAssocSetupResp cp' up.localIp resp, up')
   | (up', .versionNotSupported _) => (cp', up')
+
+/-- Both functions support the CP initiated Association Setup whatever features they have:
+with a common protocol version each ends with an established association with the other. -/
+@[req "REQ-29244-6.2.6.1-003"]
+theorem cpInitiatedAssocSetup_supported (cp up : SessionProcState)
+    (h : cp.supportedVersion = up.supportedVersion) :
+    cpCanInitiateSession (cpInitiatedAssocSetup cp up).1 up.nodeId = true ∧
+      cpCanInitiateSession (cpInitiatedAssocSetup cp up).2 cp.nodeId = true := by
+  simp [cpInitiatedAssocSetup, buildCpAssocSetupReq, handleUpAssocSetupReq, upStoreAssociation,
+    handleCpAssocSetupResp, cpCanInitiateSession, PfcpSessCause.isSuccess,
+    SessionProcState.allocSeq, SessionProcState.dropSessions, h, assocLookup_set_self]
 
 /-- CP function handling of a UP-initiated PFCP Association Setup Request. -/
 @[req "REQ-29244-6.2.6.3.2-001" "REQ-29244-6.2.6.3.2-002" "REQ-29244-6.2.6.3.2-004"
@@ -2180,7 +2189,7 @@ theorem handleUpAssocSetupReq_stores_peer (s : SessionProcState) (ip : EntityAdd
     let (s', out) := handleUpAssocSetupReq s ip req none
     (assocLookup s'.associations req.nodeId).isSome = true ∧
     ∃ r, out = .setupResponse r ∧ r.cause = .requestAccepted ∧ r.nodeId = s.nodeId := by
-  simp [handleUpAssocSetupReq, hver, assocLookup_set_self]
+  simp [handleUpAssocSetupReq, upStoreAssociation, hver, assocLookup_set_self]
 
 /-- Accepted UP Association Setup Response includes features, UE IP pools,
 NF Instance ID, and supported Packet Inspection functionalities. -/
@@ -2776,9 +2785,11 @@ def establishmentResponseFailedRule (s : SessionProcState) (validateRule : PfcpR
     (req : SessionEstReqMsg) : Option RuleKey :=
   (handleUpSessionEstReq s validateRule req).2.offendingRuleId
 
-/-- The Cause with which the CP function answers an Association Update Request. -/
+/-- A request from a known UP function is handled and answered with a successful cause. -/
 @[req "REQ-29244-6.2.7.3.2-005"]
-def cpAssocUpdateCause (s : SessionProcState) (req : AssocUpdateReqMsg) : PfcpSessCause :=
-  (handleCpAssocUpdateReq s req).2.cause
+theorem handleCpAssocUpdateReq_known_node (s : SessionProcState) (req : AssocUpdateReqMsg)
+    (a : SessionAssocRecord) (h : assocLookup s.associations req.nodeId = some a) :
+    (handleCpAssocUpdateReq s req).2.cause = .requestAccepted := by
+  simp [handleCpAssocUpdateReq, h]
 
 end FiveGLean.TS29244

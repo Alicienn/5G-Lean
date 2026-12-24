@@ -19,9 +19,11 @@ open FiveGLean.Spec
 
 /-! ## Sidelink bandwidth parts, grants and channel access (6.3.5) -/
 
-/-- The first sidelink symbol, `sym0` when not configured. -/
+/-- The first starting symbol of a sidelink slot, `sym0` when
+`sl-StartingSymbolFirst` is not configured. -/
 @[req "REQ-38331-6.3.5-001"]
-def startSymbol (configured : Option Nat) : Nat := configured.getD 0
+def firstStartingSymbol (slStartingSymbolFirst : Option Nat) : Nat :=
+  slStartingSymbolFirst.getD 0
 
 /-- Two PSCCH/PSSCH transmissions of a slot, one from each starting symbol,
 each given by its first symbol and its number of symbols, end on the same
@@ -125,11 +127,13 @@ def withinDelayBudget (units delayMicros : Nat) : Bool := decide (delayMicros �
 #guard withinDelayBudget 4 2000
 #guard !withinDelayBudget 4 2001
 
-/-- With `sl-ReportOnLeave`, the leaving condition of a frequency in the
-triggered list starts the reporting procedure. -/
+/-- Whether the leaving condition met for a frequency starts the sidelink
+measurement reporting procedure: with `sl-ReportOnLeave`, for a frequency of
+`sl-FrequencyTriggeredList`. -/
 @[req "REQ-38331-6.3.5-016"]
-def reportsLeaving (reportOnLeave : Bool) (triggered : List Nat) (leaving : Nat) : Bool :=
-  reportOnLeave && triggered.contains leaving
+def reportsOnLeaveOfSlFrequency (slReportOnLeave : Bool)
+    (slFrequencyTriggeredList : List Nat) (leavingFrequency : Nat) : Bool :=
+  slReportOnLeave && slFrequencyTriggeredList.contains leavingFrequency
 
 /-- Without any dedicated A2X pool, a non-dedicated pool may serve A2X. -/
 @[req "REQ-38331-6.3.5-018"]
@@ -271,20 +275,25 @@ theorem no_drx_every_occasion (i : Nat → Option (Nat → Bool)) (s : Nat → B
     (h : i g = none) : monitorsMtch i s g n = s n := by
   simp [monitorsMtch, h]
 
-/-- The LTE CRS pattern of `PDSCH-ConfigBroadcast` (`lte-CRS-ToMatchAround`) is
-not available for the PDSCH, whatever the `coresetPoolIndex`
-(TS 38.214 clause 5.1.4.2). -/
+/-- The LTE CRS patterns that a PDSCH of `PDSCH-ConfigBroadcast` is rate matched
+around: the one that `lte-CRS-ToMatchAround` gives, whatever the
+`coresetPoolIndex` (TS 38.214 clause 5.1.4.2). -/
 @[req "REQ-38331-6.3.6-012"]
-theorem broadcast_crs_blocked (pattern pool : Nat) :
-    pattern ∈ TS38214.rmLteCrsBlocked { legacy := [pattern] } pool := by
-  simp [TS38214.rmLteCrsBlocked]
+def pdschConfigBroadcastCrsBlocked (lteCrsToMatchAround : Option Nat)
+    (coresetPoolIndex : Nat) : List Nat :=
+  TS38214.rmLteCrsBlocked { legacy := lteCrsToMatchAround.toList } coresetPoolIndex
 
-/-- The MCS table of a broadcast PDSCH: `mcs-Table` of
-`PDSCH-ConfigBroadcast`, `none` if absent, goes into the selection of
-TS 38.214 clause 5.1.3.1. -/
+#guard pdschConfigBroadcastCrsBlocked (some 3) 0 = [3]
+#guard pdschConfigBroadcastCrsBlocked none 1 = []
+
+/-- The MCS table of a PDSCH configured by `PDSCH-ConfigBroadcast`: its
+`mcs-Table`, `none` if absent, goes into the selection of TS 38.214 clause
+5.1.3.1 both for MBS broadcast and for MBS multicast in RRC_INACTIVE. -/
 @[req "REQ-38331-6.3.6-014"]
-def broadcastMcsTable (cfg : TS38214.PdschMcsCfg) (mcsTable : Option TS38214.McsSel)
-    (ctx : TS38214.PdschCtx) : TS38214.PdschMcsTable × Nat :=
-  TS38214.pdschMcsSelect { cfg with mcsTableBroadcast := mcsTable } ctx
+def pdschConfigBroadcastMcsTable (cfg : TS38214.PdschMcsCfg)
+    (mcsTable : Option TS38214.McsSel) (ctx : TS38214.PdschCtx) :
+    TS38214.PdschMcsTable × Nat :=
+  TS38214.pdschMcsSelect
+    { cfg with mcsTableBroadcast := mcsTable, mcsTableMbsMulticast := mcsTable } ctx
 
 end FiveGLean.TS38331.FieldSlMbs

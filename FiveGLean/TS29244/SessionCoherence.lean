@@ -1171,7 +1171,7 @@ theorem setupStep_inv (p : N4Pair) (retention : Option SessionRetentionInfo) (h 
         Bool.false_and, List.filter_eq_self.mpr (fun _ _ => rfl)]
     · simp only [ite_true, filterSessionsForRetention, keepUp, psrei, hs, Bool.not_true,
         Bool.false_or, Bool.true_and]
-  unfold handleUpAssocSetupReq
+  unfold handleUpAssocSetupReq upStoreAssociation
   rw [ite_eq_right hv]
   dsimp only
   rw [hreqn, hreqr, hfil]
@@ -1408,7 +1408,8 @@ theorem restart_up_then_setup (p : N4Pair) (h : N4Inv p)
     simp [(h.cp_up k x hx).2.1]
   have hv := h.volume
   unfold setupStep buildCpAssocSetupReq restartUp
-  simp only [SessionProcState.allocSeq, handleUpAssocSetupReq, hver, bne_self_eq_false,
+  simp only [SessionProcState.allocSeq, handleUpAssocSetupReq, upStoreAssociation, hver,
+    bne_self_eq_false,
     Bool.false_eq_true, ite_false, assocLookup, Option.isSome_none, handleCpAssocSetupResp,
     PfcpSessCause.isSuccess, ite_true, SessionProcState.dropSessions, Bool.false_and,
     Bool.or_false]
@@ -1467,7 +1468,8 @@ theorem restart_cp_then_setup (p : N4Pair) (h : N4Inv p)
       simp [hpeer q hq]
   have hv := h.volume
   unfold setupStep buildCpAssocSetupReq restartCp
-  simp only [SessionProcState.allocSeq, handleUpAssocSetupReq, hver, bne_self_eq_false,
+  simp only [SessionProcState.allocSeq, handleUpAssocSetupReq, upStoreAssociation, hver,
+    bne_self_eq_false,
     Bool.false_eq_true, ite_false, hfil, handleCpAssocSetupResp,
     PfcpSessCause.isSuccess, ite_true, SessionProcState.dropSessions, Bool.false_and,
     Bool.or_false, List.filter_nil, assocSet]
