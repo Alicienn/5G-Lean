@@ -43,7 +43,9 @@ namespace FiveGLean.TS24301.General
 #guard (deregisterOnUsimCause {} (some 2) none 3 7).isSome
 #guard deregisterOnUsimCause { counters := { invalidGprs := 2 } } (some 2) none 3 7 = none
 #guard gmmAsCause true true 35 = some 11
-#guard (onVisitedReject {} 3 208 14).psAttempts = [(208, 1)]
+#guard (countVisitedReject {} false none (some 3) 208 14).psAttempts = [(208, 1)]
+#guard (onDisasterReject .serviceReject false false {} 3 208 80).disaster = [(208, 1)]
+#guard (onDisasterReject .serviceReject false true {} 3 208 80).disaster = []
 #guard removeCounted 3 [(1, 1), (2, 3)] [1, 2] = [2]
 #guard validForEps 3 (some 3) = false
 

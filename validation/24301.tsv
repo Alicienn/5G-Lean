@@ -3588,3 +3588,12 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.16-003	FiveGLean.TS24301.Messag
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.17-001	FiveGLean.TS24301.Messages.tauEdrx	49e69f4ae0481077	4e97e263de31426d	cb04fd065adab513	ieIf (edrxGranted c) .eDrx
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.17-002	FiveGLean.TS24301.Messages.tauEdrx	7fda07bb1d7e0381	4e97e263de31426d	cb04fd065adab513	ieIf (edrxGranted c) .eDrx
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-8.2.26.17-003	FiveGLean.TS24301.Messages.tauEdrx	9358f3a8ca3d88b7	4e97e263de31426d	cb04fd065adab513	ieIf (edrxGranted c) .eDrx
+batch	24301-2dd1f6f4-afb8cd.f.c	aud-2dd1f6f4	2026-12-24
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.4.2-014	FiveGLean.TS24301.BearerMod.setsPsDataOffStatus	385f3a5a2a35ab59	2efa7c528c642e1c	4996930e5335828f	networkIndicatedSupport || establishedInN1
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.4.4.3-008	FiveGLean.TS24301.BearerMod.backoffForSubscriptionCauses	202493b6a1f27d71	90869e88be4db3bc	87f1445c17f555af	(if inHomeOrEhplmn then retryWaitTime else none).orElse (fun _ => some 12)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.2.2-029	FiveGLean.TS24301.PdnTypes.pdnAddress	c1b179617aa5d6c2	0d3d7db555f25d37	0bc8405f91af096f	ipv4 := if t = .ipv4 || t = .ipv4v6 then some
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.2.2-030	FiveGLean.TS24301.PdnTypes.pdnAddress	e5ef193767deab58	0d3d7db555f25d37	0bc8405f91af096f	then some (if dhcp then 0 else address) else none
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.2.2-031	FiveGLean.TS24301.PdnTypes.pdnAddress	2c85a5d970aa314e	0d3d7db555f25d37	0bc8405f91af096f	interfaceId := if t = .ipv6 || t = .ipv4v6 then some iid else none
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.5-041	FiveGLean.TS24301.Eutra.onTimerExpiry	d5c2b23f2a1afe65	941cfc8ab9630f73	2c8040b10bcdd99b	| .rrConnected | .n1Connected => .delayUntilRelease
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.5-042	FiveGLean.TS24301.Eutra.onTimerExpiry	0441d673cd83bf41	941cfc8ab9630f73	2c8040b10bcdd99b	| .iuPsOnly => .mayAbortThenEnable
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.5-043	FiveGLean.TS24301.Eutra.onTimerExpiry	43e482a7a5125fb1	941cfc8ab9630f73	2c8040b10bcdd99b	| .gsmIdle | .n1Idle => .enable

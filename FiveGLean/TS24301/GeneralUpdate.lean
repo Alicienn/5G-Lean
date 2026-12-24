@@ -299,12 +299,19 @@ def proceedOnUsimCause (r : Registration) (gprsMax nonGprsMax : Option Nat) (cau
         searchesAnotherArea := false }
   else none
 
-/-- The general procedures apply to #12, #13, #15 and #80, and to the USIM causes without a
-counter below its maximum. -/
-@[req "REQ-24301-5.3.7-036", req "REQ-24301-5.3.7-037", req "REQ-24301-5.3.7-053"]
-def followsProcedures (cause : Nat) (counterBelowMaximum : Bool) : Bool :=
-  cause = 12 || cause = 13 || cause = 15 || cause = 80 ||
-    ((cause = 3 || cause = 6 || cause = 7 || cause = 8) && !counterBelowMaximum)
+/-- A reject in one of the three messages, without integrity protection and before the network
+has established secure exchange. -/
+def unprotectedReject (m : Rejecting) (secure isProtected : Bool) : Bool :=
+  m != .otherMessage && !secure && !isProtected
+
+/-- After such a reject the general procedures apply to #12, #13, #15 and #80, and to the USIM
+causes without a GPRS counter below its maximum. #80 is not in the list of causes that introduces
+these actions although an item of that list treats it. -/
+@[req "REQ-24301-5.3.7-036" "REQ-24301-5.3.7-037" "REQ-24301-5.3.7-053"]
+def followsProcedures (m : Rejecting) (secure isProtected : Bool) (c : Counters)
+    (gprsMax : Option Nat) (cause : Nat) : Bool :=
+  unprotectedReject m secure isProtected &&
+    ([12, 13, 15, 80].contains cause || (usimCauses.contains cause && !gprsCounted c gprsMax cause))
 
 /-- The causes #11, #14, #35 and #36 about the PLMN. -/
 def plmnCauses : List Nat := [11, 14, 35, 36]
@@ -377,13 +384,13 @@ def countVisitedReject (c : Counters) (home : Bool) (attemptsMax psMax : Option 
         if cause = 14 then (psMax.map fun m => bump m plmn c.psAttempts).getD c.psAttempts
         else c.psAttempts }
 
-/-- The counters for #80, the attempts of the UE determined PLMN with disaster condition. -/
+/-- For #80 in such a reject the attempt counter that the PLMN which sent it holds for the UE
+determined PLMN with disaster condition goes up while below the maximum. -/
 @[req "REQ-24301-5.3.7-054"]
-def onVisitedReject (c : Counters) (maximum plmn cause : Nat) : Counters :=
-  if cause = 11 ∨ cause = 35 ∨ cause = 36 then
-    { c with attempts := bump maximum plmn c.attempts }
-  else if cause = 14 then { c with psAttempts := bump maximum plmn c.psAttempts }
-  else if cause = 80 then { c with disaster := bump maximum plmn c.disaster }
+def onDisasterReject (m : Rejecting) (secure isProtected : Bool) (c : Counters)
+    (maximum sender cause : Nat) : Counters :=
+  if unprotectedReject m secure isProtected && cause = 80 then
+    { c with disaster := bump maximum sender c.disaster }
   else c
 
 /-- A UE that indicated CIoT support and does not discard #31 bars roaming, forbids the current
