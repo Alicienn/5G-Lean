@@ -6063,3 +6063,15 @@ link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-002	FiveGLean.TS38321.cr
 link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-003	FiveGLean.TS38321.crTimerStartPlan	cfbc166a01f63468	8b26f456691a4f99	c58bd55d3da86713	ra-ContentionResolutionTimer and its start or restart are only in the function name
 link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-004	FiveGLean.TS38321.crTimerStartPlan	e850ea57a0caeae4	8b26f456691a4f99	c58bd55d3da86713	ra-ContentionResolutionTimer and its start or restart are only in the function name
 link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-005	FiveGLean.TS38321.crTimerStartPlan	e0538374fb6de15a	8b26f456691a4f99	c58bd55d3da86713	ra-ContentionResolutionTimer and its start or restart are only in the function name
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-024	FiveGLean.TS38321.onCrExpiry	3a17025bc116d65f	e2c43ae111168d14	c0076916c59a336f	the expiry of ra-ContentionResolutionTimer is only in the function name
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-025	FiveGLean.TS38321.onCrExpiry	e602c6f2f69790a3	e2c43ae111168d14	c0076916c59a336f	the expiry of ra-ContentionResolutionTimer is only in the function name
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-027	FiveGLean.TS38321.onCrExpiry	3b9a389b11ea76a3	e2c43ae111168d14	c0076916c59a336f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-028	FiveGLean.TS38321.onCrExpiry	4c5c949757d180f7	e2c43ae111168d14	c0076916c59a336f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-026	FiveGLean.TS38321.onCrFailurePdcch	f15e56f5b234fd2d	2480e406c2fef281	27f2538daadf3a2f	[.discardTempCRnti, .contentionResolutionFailure, .flushHarqMsg3]
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-027	FiveGLean.TS38321.onCrFailurePdcch	3b9a389b11ea76a3	2480e406c2fef281	27f2538daadf3a2f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-028	FiveGLean.TS38321.onCrFailurePdcch	4c5c949757d180f7	2480e406c2fef281	27f2538daadf3a2f	let r := onFailure cfg s1 false true
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-029	FiveGLean.TS38321.onFailure	b7e0b1ce593e0ba2	e8d7aa136a3eb6ce	6437d501b343d00f	nothing says the failed attempt is a Contention Resolution that is not successful
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-043	FiveGLean.TS38321.switchSets	f963782435511856	e35dece3584801e9	554c969c38792673	{ s1 with v := { s1.v with setId := some n.id, partition := part } }
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-045	FiveGLean.TS38321.onFacts	6e5149bec5b96174	f96f0140f01f2f6a	5e6dbb64ce15616b	if s.phase == .backoff && f.cfraCriteriaMet then
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.5-053	FiveGLean.TS38321.onFacts	43349168f4fa16d0	f96f0140f01f2f6a	5e6dbb64ce15616b	if s.phase == .backoff && f.cfraCriteriaMet then
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.5-047	FiveGLean.TS38321.afterFailureCore	0fe74c5eea05eb3c	f4bc0258586083b8	64209c9a853ee587	nothing says the failed attempt is a Contention Resolution that is not successful
