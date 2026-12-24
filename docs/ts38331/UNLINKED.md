@@ -330,3 +330,8 @@ each other's declarations). They are now on the right ones.
 | 6.3.2-517 | the components used for the centre are those indicated by `FrequencyComponent` in the `CC-Group`; `centre` takes two carriers as given |
 | 6.5-002 | the sentence requires monitoring at least once per modification period; `adaptiveRaMonitoringValid` takes a list of occasions with no period |
 
+## Removed by the third reading
+
+| Sentences | Why |
+|---|---|
+| 12-001 | the performance requirement is the time from the end of reception until the UE is ready for the uplink grant, with no access delay other than TTI alignment; `readyBy` only added two numbers and no timing model states it |
