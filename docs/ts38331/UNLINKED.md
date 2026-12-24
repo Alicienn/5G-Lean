@@ -320,3 +320,13 @@ each other's declarations). They are now on the right ones.
 | 5.8.18.3-009 | The period from connection establishment or resume until the dedicated configuration is missing |
 | 5.8.18.3-010 | The condition that the frequency is not in the cell configuration is not tested |
 | 5.9.4.5-004 | The services are a free input: the determination of 5.9.4.4 that the library models is not used |
+
+## Removed by the full re-read of a second failed counter-check batch
+
+| Sentences | Why |
+|---|---|
+| 6.3.1-003, 6.3.1-013 | the sentences let the UE use location information in `refLocMapList` to select the SMTCs or cells; `SmtcChoice` only bounds the number chosen and keeps them in the listed ones |
+| 6.3.2-045 | the sentence applies when the SCG is deactivated; `deactivatedScgMonitoring` takes no SCG state |
+| 6.3.2-517 | the components used for the centre are those indicated by `FrequencyComponent` in the `CC-Group`; `centre` takes two carriers as given |
+| 6.5-002 | the sentence requires monitoring at least once per modification period; `adaptiveRaMonitoringValid` takes a list of occasions with no period |
+

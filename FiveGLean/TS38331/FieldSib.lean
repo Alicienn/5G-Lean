@@ -44,7 +44,6 @@ def fr2PowerAllowed (fr2 : Bool) (_pMax : Option Int) (rf : TS38101FR2.PcmaxInpu
   if fr2 then some (TS38101FR2.withinPcmax rf pumax ptmax) else none
 
 /-- A UE with fewer SMTCs than listed picks which to use. -/
-@[req "REQ-38331-6.3.1-003" "REQ-38331-6.3.1-013"]
 def SmtcChoice (supported : Nat) (listed chosen : List Nat) : Prop :=
   chosen.length ≤ supported ∧ ∀ c ∈ chosen, c ∈ listed
 

@@ -93,7 +93,6 @@ structure Carrier where
 /-- The mathematical centre of the UE bandwidth, between the lowest edge of the
 component indicated as lowest and the highest edge of the one indicated as
 highest; both may be the same component. -/
-@[req "REQ-38331-6.3.2-517"]
 def centre (lowest highest : Carrier) : Nat := (lowest.low + highest.high) / 2
 
 /-- The carrier that ends below `frequency` and is nearest to it. -/
@@ -145,7 +144,6 @@ def secondPaAllowed (firstDeactivated secondDeactivated : Bool) : Bool :=
 `adaptiveRAResources` in at least one paging occasion per modification period,
 occasions only for UEs that support paging adaptation not counting. `monitored`
 says for each monitored occasion whether it is of that kind. -/
-@[req "REQ-38331-6.5-002"]
 def adaptiveRaMonitoringValid (connected pagingSearchSpace : Bool) (monitored : List Bool) :
     Bool :=
   !(connected && pagingSearchSpace) || monitored.any fun adaptationOnly => !adaptationOnly
