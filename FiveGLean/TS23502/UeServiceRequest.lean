@@ -312,11 +312,26 @@ inductive UeReaction where
 
 /-- UE reaction to the reject cause: PLMN selection when the PLMN is not allowed here,
 registration when the cause requests it. -/
-@[req "REQ-23502-4.2.3.2-029" "REQ-23502-4.2.3.2-010"]
+@[req "REQ-23502-4.2.3.2-029"]
 def ueOnReject : RejectCause → UeReaction
   | .plmnNotAllowedHere => .selectPlmn
   | .registrationRequired => .register
   | _ => .none
+
+/-- The content of a Service Reject message. -/
+structure ServiceRejectMsg where
+  /-- The rejection cause. -/
+  cause : RejectCause
+  /-- Whether the message asks the UE to perform a Registration. -/
+  registrationRequested : Bool
+  deriving DecidableEq, Repr
+
+/-- The Service Reject of the AMF. It may ask the UE to perform a Registration, with the cause
+code that says so or with a separate indication (`askRegistration`, the AMF's choice). -/
+@[req "REQ-23502-4.2.3.2-010"]
+def amfBuildServiceReject (cause : RejectCause) (askRegistration : Bool) : ServiceRejectMsg :=
+  { cause := cause
+    registrationRequested := askRegistration || decide (cause = .registrationRequired) }
 
 /-- Sessions whose user plane is activated: those listed as to-be-activated or allowed
 (or redundant ones when the UE was idle over 3GPP access), not refused by the SMF,
@@ -810,16 +825,18 @@ inductive RanQosFeature where
   | ecnL4sAtUpf
   deriving DecidableEq, Repr
 
-/-- The one feature the SMF requests for a QoS flow: ECN marking for L4S at the NG-RAN when
-it is used in the RAN, else congestion information monitoring when wanted, else the
-information for ECN marking at the UPF when the PSA UPF does the marking. -/
+/-- The feature the SMF requests for a QoS flow: at most one, the one it chooses (`choice`,
+possibly none), and only in its case: ECN marking for L4S in the RAN, congestion information
+monitoring, or ECN marking for L4S by the PSA UPF. -/
 @[req "REQ-23502-4.2.3.2-053" "REQ-23502-4.2.3.2-054"
   "REQ-23502-4.2.3.2-055" "REQ-23502-4.2.3.2-056"]
-def smfRanFeature (l4sInRan monitorCongestion l4sByPsaUpf : Bool) : RanQosFeature :=
-  if l4sInRan then .ecnL4sInRan
-  else if monitorCongestion then .congestionMonitoring
-  else if l4sByPsaUpf then .ecnL4sAtUpf
-  else .none
+def smfRanFeature (choice : RanQosFeature) (l4sInRan monitorCongestion l4sByPsaUpf : Bool) :
+    RanQosFeature :=
+  match choice with
+  | .none => .none
+  | .ecnL4sInRan => if l4sInRan then choice else .none
+  | .congestionMonitoring => if monitorCongestion then choice else .none
+  | .ecnL4sAtUpf => if l4sByPsaUpf then choice else .none
 
 /-- N2 SM information of one QoS flow. -/
 @[req "REQ-23502-4.2.3.2-052"]
@@ -846,13 +863,18 @@ theorem qosFlow_at_most_one (f : QosFlowN2) : f.requests.length ≤ 1 := by
   cases f.feature <;> simp
 
 /-- N2 SM information of one QoS flow towards the N3IWF or TNGF. -/
-@[req "REQ-23502-4.2.3.2-057" "REQ-23502-4.2.3.2-058"]
 structure QosFlowNon3gpp where
   /-- QoS Flow Identifier. -/
   qfi : Nat
   /-- ECN marking for L4S at the N3IWF or TNGF. -/
   ecnL4s : Bool := false
   deriving DecidableEq, Repr
+
+/-- What the SMF sends to the N3IWF or TNGF for one QoS flow: it may request ECN marking for
+L4S there (`requests`) when ECN marking for L4S is used in non-3GPP access. -/
+@[req "REQ-23502-4.2.3.2-057" "REQ-23502-4.2.3.2-058"]
+def smfNon3gppFlow (qfi : Nat) (l4sInNon3gpp requests : Bool) : QosFlowNon3gpp :=
+  { qfi := qfi, ecnL4s := l4sInNon3gpp && requests }
 
 /-- Response of the serving NG-RAN, as seen by the SMF. -/
 structure RanResponse where

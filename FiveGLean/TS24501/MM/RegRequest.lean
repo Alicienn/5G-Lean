@@ -390,7 +390,6 @@ structure Config where
 for emergency services over the current access if it is already registered for
 emergency services over the non-current access, unless the registration is to
 hand over an existing emergency PDU session. -/
-@[req "REQ-24501-5.5.1.2.2-002"]
 def mayInitiate (cfg : Config) (u : UeMm) (k : Kind) : Bool :=
   (match (u.acc cfg.access).state with | .deregistered _ => true | _ => false) &&
     !(k == .emergency && cfg.registeredEmergencyOtherAccess && !cfg.handoverEmergencyPdu)
@@ -458,10 +457,10 @@ in the order same, equivalent, other PLMN); b) to d) 5G-GUTI of the same,
 an equivalent or another PLMN or SNPN; e) the SUCI other than an onboarding
 SUCI, which is the stored one while T3519 runs; f) the PEI for emergency
 services; g) the onboarding SUCI for onboarding services in SNPN. -/
-@[req "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-017" "REQ-24501-5.5.1.2.2-018"
-  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.3.2-043" "REQ-24501-5.5.1.2.2-011"
-  "REQ-24501-5.5.1.2.2-012" "REQ-24501-5.5.1.2.2-013" "REQ-24501-5.5.1.2.2-014"
-  "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016" "REQ-24501-5.5.1.3.2-044"]
+@[req "REQ-24501-5.5.1.2.2-017" "REQ-24501-5.5.1.2.2-018" "REQ-24501-5.5.1.2.2-019"
+  "REQ-24501-5.5.1.3.2-043" "REQ-24501-5.5.1.2.2-011" "REQ-24501-5.5.1.2.2-012"
+  "REQ-24501-5.5.1.2.2-013" "REQ-24501-5.5.1.2.2-014" "REQ-24501-5.5.1.2.2-015"
+  "REQ-24501-5.5.1.2.2-016" "REQ-24501-5.5.1.3.2-044"]
 def selectIdentity (cfg : Config) (u : UeMm) (k : Kind) : IdentitySel :=
   let onb := k == .snpnOnboarding
   match (if cfg.storedSuciPreempts && !onb then u.suci else none) with
@@ -531,10 +530,9 @@ TAI; with NSSRG information they all (except those added in S1 mode, for which n
 NSSRG information is available) share a common NSSRG value, also with the allowed
 NSSAI of the other access and the pending NSSAI; at most eight are included. -/
 @[req "REQ-24501-5.5.1.2.2-036" "REQ-24501-5.5.1.2.2-038" "REQ-24501-5.5.1.2.2-039"
-  "REQ-24501-5.5.1.2.2-040" "REQ-24501-5.5.1.2.2-041"
-  "REQ-24501-5.5.1.2.2-045" "REQ-24501-5.5.1.2.2-046"
-  "REQ-24501-5.5.1.2.2-047" "REQ-24501-5.5.1.2.2-048"
-  "REQ-24501-5.5.1.2.2-052" "REQ-24501-5.5.1.2.2-056"]
+  "REQ-24501-5.5.1.2.2-040" "REQ-24501-5.5.1.2.2-041" "REQ-24501-5.5.1.2.2-045"
+  "REQ-24501-5.5.1.2.2-047" "REQ-24501-5.5.1.2.2-048" "REQ-24501-5.5.1.2.2-052"
+  "REQ-24501-5.5.1.2.2-056"]
 def requestedNssai (cfg : Config) (k : Kind) : Option (List Snssai) × Option Bool :=
   let n := cfg.nssai
   let tag (l : List Bytes) : List Snssai := l.map fun s => (s, n.mapped s)
@@ -620,7 +618,7 @@ def capabilityOf (cfg : Config) (k : Kind) : Capability :=
 
 /-- The NAS message container IE: included with a valid 5G NAS security context
 when the UE needs to send non-cleartext IEs. -/
-@[req "REQ-24501-5.5.1.2.2-091" "REQ-24501-5.5.1.2.2-094" "REQ-24501-8.2.6.21-001"]
+@[req "REQ-24501-8.2.6.21-001"]
 def nasContainerIncluded (cfg : Config) (u : UeMm) : Bool :=
   (u.acc cfg.access).store.current.isSome && cfg.needsNonCleartextIes
 
@@ -634,8 +632,7 @@ def entireRequestInSmComplete (cfg : Config) (u : UeMm) : Bool :=
 /-- The content of the NAS message container IE of the SECURITY MODE COMPLETE
 message: the entire REGISTRATION REQUEST (`request` is its encoding, cleartext and
 non-cleartext IEs) when no valid 5G NAS security context exists. -/
-@[req "REQ-24501-5.5.1.2.2-092"
-  "REQ-24501-5.5.1.3.2-158"]
+@[req "REQ-24501-5.5.1.3.2-158"]
 def smCompleteContainer (cfg : Config) (u : UeMm) (request : Bytes) : Option Bytes :=
   if entireRequestInSmComplete cfg u then some request else none
 
@@ -656,10 +653,9 @@ def disasterIe (cfg : Config) (id : IdentitySel) (k : Kind) : Option Bytes :=
     if cond then some d else none
 
 /-- The REGISTRATION REQUEST of clause 5.5.1.2.2. -/
-@[req "REQ-24501-5.5.1.2.2-006" "REQ-24501-5.5.1.2.2-022" "REQ-24501-5.5.1.2.2-023"
-  "REQ-24501-5.5.1.2.2-024" "REQ-24501-5.5.1.2.2-025" "REQ-24501-5.5.1.2.2-026"
-  "REQ-24501-5.5.1.2.2-027" "REQ-24501-5.5.1.2.2-028" "REQ-24501-5.5.1.2.2-029"
-  "REQ-24501-5.5.1.2.2-030" "REQ-24501-5.5.1.2.2-031" "REQ-24501-5.5.1.2.2-032"
+@[req "REQ-24501-5.5.1.2.2-023" "REQ-24501-5.5.1.2.2-024" "REQ-24501-5.5.1.2.2-025"
+  "REQ-24501-5.5.1.2.2-026" "REQ-24501-5.5.1.2.2-027" "REQ-24501-5.5.1.2.2-028"
+  "REQ-24501-5.5.1.2.2-029" "REQ-24501-5.5.1.2.2-030" "REQ-24501-5.5.1.2.2-031"
   "REQ-24501-5.5.1.2.2-033" "REQ-24501-5.5.1.2.2-059" "REQ-24501-5.5.1.2.2-076"
   "REQ-24501-5.5.1.2.2-087" "REQ-24501-5.5.1.2.2-088" "REQ-24501-5.5.1.2.2-095"
   "REQ-24501-5.5.1.2.2-097" "REQ-24501-5.5.1.2.2-099" "REQ-24501-5.5.1.2.2-101"

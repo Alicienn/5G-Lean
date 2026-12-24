@@ -434,7 +434,7 @@ def setupRespIgnored (cfg : GnbCfg) : List Nat :=
 /-- NG SETUP RESPONSE: replaces the application level configuration, clears the AMF
 overload state, and re-initialises the UE-related contexts unless both nodes agreed to retain
 them. -/
-@[req "REQ-38413-8.7.1.2-004" "REQ-38413-8.7.1.2-006" "REQ-38413-8.7.1.2-007"
+@[req "REQ-38413-8.7.1.2-004"
   "REQ-38413-8.7.1.2-008" "REQ-38413-8.7.1.2-011" "REQ-38413-8.7.1.2-015"
   "REQ-38413-8.7.1.2-016" "REQ-38413-8.7.1.2-019" "REQ-38413-8.7.1.2-021"]
 def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=

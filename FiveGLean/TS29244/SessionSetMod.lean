@@ -62,6 +62,14 @@ def PfcpSession.apply (s : PfcpSession) : List Move → PfcpSession
     let s' := if m.selectors.any s.keys.contains then { s with reportTo := m.alternative } else s
     s'.apply ms
 
+/-- A session that a move selects by FQ-CSID, Group Id or CP IP address sends its later Session
+Report Requests to the alternative address, and keeps its selectors. -/
+@[req "REQ-29244-5.22.4-008"]
+theorem PfcpSession.apply_selected (s : PfcpSession) (m : Move)
+    (h : m.selectors.any s.keys.contains = true) :
+    (s.apply [m]).reportTo = m.alternative ∧ (s.apply [m]).keys = s.keys := by
+  simp [PfcpSession.apply, h]
+
 /-- A session that no move selects keeps its report destination. -/
 theorem PfcpSession.apply_unselected (s : PfcpSession) (moves : List Move)
     (h : ∀ m ∈ moves, m.selectors.any s.keys.contains = false) : s.apply moves = s := by
