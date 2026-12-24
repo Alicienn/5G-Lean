@@ -210,12 +210,16 @@ def SyncContext.dapsFallback (c : SyncContext) : Bool := !c.dapsDrbs.isEmpty && 
 PCell. -/
 def fallsBack (e : Expiry) (c : SyncContext) : Bool := e.mcgFailure && c.dapsFallback
 
+/-- The releases of the configured dedicated random access resources. -/
+def dedicatedResources (c : SyncContext) : List Action :=
+  (if c.preambles then [.releaseDedicatedPreambles] else []) ++
+    (if c.msgAPusch then [.releaseMsgAPusch] else [])
+
 /-- On the MCG failure, the configured dedicated random access resources are
 released. -/
 @[req "REQ-38331-5.3.5.8.3-002" "REQ-38331-5.3.5.8.3-003"]
-def releaseRachResources (c : SyncContext) : List Action :=
-  (if c.preambles then [.releaseDedicatedPreambles] else []) ++
-    (if c.msgAPusch then [.releaseMsgAPusch] else [])
+def releaseRachResources (e : Expiry) (c : SyncContext) : List Action :=
+  if !e.mcgFailure then [] else dedicatedResources c
 
 /-- DAPS fallback: the target MAC, and for each DAPS bearer the target RLC
 entities and logical channel and the DAPS PDCP configuration. -/
@@ -273,37 +277,39 @@ def revertAndReestablish (e : Expiry) (c : SyncContext) : List Action :=
 /-- T304 of the SCG with MCG transmission: release the dedicated random access
 resources that are configured. -/
 @[req "REQ-38331-5.3.5.8.3-023" "REQ-38331-5.3.5.8.3-024"]
-def scgReleaseRach (c : SyncContext) : List Action :=
-  if c.mcgSuspended then [] else releaseRachResources c
+def scgReleaseRach (e : Expiry) (c : SyncContext) : List Action :=
+  if decide (e = .scgT304) && !c.mcgSuspended then dedicatedResources c else []
 
 /-- T304 of the SCG expires: with MCG transmission the failure is reported and
 the reconfiguration ends; without it the connection is re-established, by the
 NR procedure in NR-DC and the E-UTRA one in (NG)EN-DC. -/
 @[req "REQ-38331-5.3.5.8.3-025" "REQ-38331-5.3.5.8.3-026" "REQ-38331-5.3.5.8.3-027"]
-def scgT304Expiry (c : SyncContext) : List Action :=
-  if !c.mcgSuspended then [.scgFailureInformation, .reconfigurationEnds]
+def scgT304Expiry (e : Expiry) (c : SyncContext) : List Action :=
+  if e ≠ .scgT304 then []
+  else if !c.mcgSuspended then [.scgFailureInformation, .reconfigurationEnds]
   else if c.nrDc then [.reestablish]
   else [.reestablishEutra]
 
 /-- A failed handover to NR resets MAC and follows the other RAT. -/
 @[req "REQ-38331-5.3.5.8.3-028" "REQ-38331-5.3.5.8.3-029"]
-def handoverToNrFailure : List Action := [.resetMac, .otherRatFailureActions]
+def handoverToNrFailure (e : Expiry) : List Action :=
+  if e = .otherRatT304 then [.resetMac, .otherRatFailureActions] else []
 
 /-- Reconfiguration with sync failure (5.3.5.8.3). -/
 def syncFailure (e : Expiry) (c : SyncContext) : List Action :=
   match e with
   | .mcgT304 | .t420 | .relayPcellChanged =>
-    releaseRachResources c ++ dapsReleaseTarget e c ++ dapsRestoreSrbs e c ++
+    releaseRachResources e c ++ dapsReleaseTarget e c ++ dapsRestoreSrbs e c ++
       dapsRestoreSource e c ++ dapsReport e c ++ revertAndReestablish e c
-  | .scgT304 => scgReleaseRach c ++ scgT304Expiry c
-  | .otherRatT304 => handoverToNrFailure
+  | .scgT304 => scgReleaseRach e c ++ scgT304Expiry e c
+  | .otherRatT304 => handoverToNrFailure e
 
 /-- A DAPS fallback never re-establishes: the source PCell connection goes
 on. -/
 theorem daps_fallback_no_reestablishment (c : SyncContext) (h : c.dapsFallback = true) :
     Action.reestablish ∉ syncFailure .mcgT304 c := by
   cases hp : c.preambles <;> cases ha : c.msgAPusch <;> cases hm : c.masterKeyUpdate <;>
-    simp [syncFailure, releaseRachResources, dapsReleaseTarget, dapsRestoreSrbs,
+    simp [syncFailure, releaseRachResources, dedicatedResources, dapsReleaseTarget, dapsRestoreSrbs,
       dapsRestoreSource, dapsReport, revertAndReestablish, fallsBack, Expiry.mcgFailure, h,
       hp, ha, hm]
 
