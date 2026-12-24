@@ -150,6 +150,53 @@ def evalGrantOverlap (addr : GrantAddr) (gp : Option Nat) (others : List OvGrant
     let noSr := !srs.any (·.blocks gp)
     if noCg && noDyn && noSr then winOutcome others srs false else { prioritized := false }
 
+/-- Prioritization applies with `lch-basedPrioritization`, to a grant delivered to the HARQ
+entity whose PUSCH can be transmitted by lower layers (5.4.1); `none`: it does not apply. -/
+def lchBasedGrantOutcome (lchBased puschTransmittable : Bool) (addr : GrantAddr)
+    (gp : Option Nat) (others : List OvGrant) (srs : List OvSr) : Option OvResult :=
+  if lchBased && puschTransmittable then some (evalGrantOverlap addr gp others srs) else none
+
+/-- Where prioritization applies, a grant in a Random Access Response, for the Temporary C-RNTI
+or for the MSGA payload is prioritized; a C-RNTI or CS-RNTI grant is prioritized when no
+overlapping configured grant of higher priority and no SR blocks it; a configured grant also
+needs that no overlapping dynamic grant has a higher or equal priority. -/
+@[req "REQ-38321-5.4.1-030" "REQ-38321-5.4.1-031" "REQ-38321-5.4.1-036"]
+theorem lchBasedGrantOutcome_prioritized (addr : GrantAddr) (gp : Option Nat)
+    (others : List OvGrant) (srs : List OvSr)
+    (hcg : ∀ o ∈ others, o.addr = .configured → o.sameBwp = true → o.deprioritized = false →
+      prioHigher o.priority gp = false)
+    (hsr : ∀ s ∈ srs, s.blocks gp = false)
+    (hdyn : addr = .configured → ∀ o ∈ others, (o.addr = .cRnti ∨ o.addr = .csRnti) →
+      o.sameBwp = true → o.deprioritized = false → prioHigherOrEqual o.priority gp = false) :
+    ∃ r, lchBasedGrantOutcome true true addr gp others srs = some r ∧ r.prioritized = true := by
+  have noCg : (others.any fun o => o.addr == .configured && o.sameBwp && !o.deprioritized
+      && prioHigher o.priority gp) = false := by
+    rw [List.any_eq_false]
+    intro o ho h
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+    rw [hcg o ho h.1.1.1 h.1.1.2 h.1.2] at h
+    exact Bool.false_ne_true h.2
+  have noSr : (srs.any fun s => s.blocks gp) = false := by
+    rw [List.any_eq_false]
+    intro s hs
+    simp [hsr s hs]
+  refine ⟨_, rfl, ?_⟩
+  cases addr with
+  | rar => rfl
+  | tempCRnti => rfl
+  | msgA => rfl
+  | cRnti => simp [evalGrantOverlap, noCg, noSr, winOutcome]
+  | csRnti => simp [evalGrantOverlap, noCg, noSr, winOutcome]
+  | configured =>
+    have noDyn : (others.any fun o => (o.addr == .cRnti || o.addr == .csRnti) && o.sameBwp
+        && !o.deprioritized && prioHigherOrEqual o.priority gp) = false := by
+      rw [List.any_eq_false]
+      intro o ho h
+      simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+      rw [hdyn rfl o ho h.1.1.1 h.1.1.2 h.1.2] at h
+      exact Bool.false_ne_true h.2
+    simp [evalGrantOverlap, noCg, noSr, noDyn, winOutcome]
+
 /-- Context of the decision "prioritized SR transmission" (5.4.4): the SR
 transmission occasion on a valid PUCCH resource, what it overlaps with, and the
 sidelink conditions of 5.22.1. -/

@@ -35,7 +35,7 @@ private theorem keeps_suspend (a b : Bool) : Keeps (suspendBearers a b) :=
 
 private theorem keeps_releaseLtm : Keeps releaseLtm :=
   .seq (keeps_lift (Reception.preserves_ltmRelease false))
-    (keeps_lift (Reception.preserves_ltmRelease true))
+    (keeps_lift Reception.preserves_ltmReleaseScg)
 
 private theorem keeps_assistance : Keeps releaseAssistance := fun _ h => { h with }
 
