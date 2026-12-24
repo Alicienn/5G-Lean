@@ -11737,3 +11737,57 @@ link	24501-11f2b62c-f2f470.f.c	ok	REQ-24501-5.5.1.2.4-182	FiveGLean.TS24501.MM.R
 link	24501-11f2b62c-f2f470.f.c	ok	REQ-24501-5.5.1.2.4-189	FiveGLean.TS24501.MM.Reg.Accept.configuredIe	4f901577bcf30f24	2db17f106f360e92	22ce0193bae33a1b	let l1 := l0.filter (· ∉ s.neverAvailable)
 link	24501-11f2b62c-f2f470.f.c	ok	REQ-24501-5.5.1.2.4-203	FiveGLean.TS24501.MM.Reg.Accept.alternativeIe	46682fdef07b2d52	4a217c124f6aaeca	f310db6164710c8f	some (s.alternative.filter fun p => p.1 ∉ s.replacedAvailable)
 link	24501-11f2b62c-f2f470.f.c	ok	REQ-24501-5.5.1.2.4-204	FiveGLean.TS24501.MM.Reg.Accept.alternativeIe	3bac51f56e093ce9	4a217c124f6aaeca	f310db6164710c8f	some (s.alternative.filter fun p => p.1 ∉ s.replacedAvailable)
+batch	24501-6b6ac118-addc37.f.c	aud-6b6ac118	2026-12-24
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-9.11.3.9-002	FiveGLean.TS24501.IE.Mm1.TaiList.decode	6ab38f7b7972ae5a	9152034ba1fa1cd5	c093556cffd6db53	keeping the first 16 TAIs is in storedTais, which decode does not call: decode returns the whole partial lists
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.86-001	FiveGLean.TS24501.IE.Mm3.CagEntry.decodeContent	421924197dd6604e	760e3b187405fba2	f79a3b91d692ecd7	match PlmnId.decodeP bs with
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.86-002	FiveGLean.TS24501.IE.Mm3.CagEntry.decodeContent	9db7850c4a23ec22	760e3b187405fba2	f79a3b91d692ecd7	match PlmnId.decodeP bs with
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.86-003	FiveGLean.TS24501.IE.Mm3.CagEntry.decodeContent	a43a148bde820f03	760e3b187405fba2	f79a3b91d692ecd7	match PlmnId.decodeP bs with
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.86-006	FiveGLean.TS24501.IE.Mm3.CagEntry.decodeContent	b002826cb66d8d91	760e3b187405fba2	f79a3b91d692ecd7	| some (l, _) => some ⟨p, cagOnly, true, ids, some (l.filter fun c => !c.ignored)⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-021	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	1df15854f7f325c8	56feb285c04017cd	bb24e20a15b4d2c7	f.typeIds.Nodup &&
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-022	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	9abf7177639c9ccb	56feb285c04017cd	bb24e20a15b4d2c7	f.exclusive 0x21 0x10
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-023	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	86306ecc048927b7	56feb285c04017cd	bb24e20a15b4d2c7	f.exclusive 0x23 0x11
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-024	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	ba1808e0fc03e757	56feb285c04017cd	bb24e20a15b4d2c7	f.exclusive 0x40 0x41
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-025	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	8bd90e50d1a1022f	56feb285c04017cd	bb24e20a15b4d2c7	f.exclusive 0x50 0x51
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-026	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	a0071d96c4d24b95	56feb285c04017cd	bb24e20a15b4d2c7	f.exclusive 0x81 0x88
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-027	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	f2d0eafac0f0f3be	56feb285c04017cd	bb24e20a15b4d2c7	f.exclusive 0x82 0x89
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-028	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	9ccda8d0d422aef1	56feb285c04017cd	bb24e20a15b4d2c7	(!f.has 0x01 || f.comps.length == 1)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.4.13-029	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	72e7f68c32561846	56feb285c04017cd	bb24e20a15b4d2c7	| some v => v == 0x0800 || v == 0x86DD || !f.hasIp
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-126	FiveGLean.TS24501.SM.Eps.createFlowOrRule	473df1502e9a8878	67a1621fa9572006	a409a5623fdb4107	!(s.ma && s.onNon3gpp && hasPdnResource && existsOverNon3gpp)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-127	FiveGLean.TS24501.SM.Eps.createFlowOrRule	cd2b86972954979c	67a1621fa9572006	a409a5623fdb4107	s.ma && s.onNon3gpp && hasPdnResource
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-128	FiveGLean.TS24501.SM.Eps.createFlowOrRule	7197575485c2a3c7	67a1621fa9572006	a409a5623fdb4107	hasPdnResource && existsOverNon3gpp
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-132	FiveGLean.TS24501.SM.Eps.createFlowOrRule	2c7f771c4d61d121	67a1621fa9572006	a409a5623fdb4107	!(s.ma && s.onNon3gpp && hasPdnResource && existsOverNon3gpp)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.2-021	FiveGLean.TS24501.SM.Eps.releaseUnassociatedFlows	90dc056875daebce	da1623df7dba3602	f0e58d91fa6cd793	s.flows.filter fun f => s.rules.any (·.qfi == f.qfi)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-048	FiveGLean.TS24501.SM.Eps.flowEbiCheck	27c9c840ce11f9ce	23ccefe0bd0a6267	7f6b6d3d143b3a1b	| some e => if e == c.ebi then
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.1.4.1-049	FiveGLean.TS24501.SM.Eps.flowEbiCheck	66442d6c3e921544	23ccefe0bd0a6267	7f6b6d3d143b3a1b	flowEbiCheck only returns the action proceed; nothing is stored for the EPS bearer context, the store is written by a caller
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.1.4.1-050	FiveGLean.TS24501.SM.Eps.flowEbiCheck	f2e8f5d97254d185	23ccefe0bd0a6267	7f6b6d3d143b3a1b	only the label deleteRuleCause and a cause are returned; no deletion and no ACCEPT message cause in this declaration
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-095	FiveGLean.TS24501.SM.Eps.flowEbiCheck	ea3c1820e466d176	23ccefe0bd0a6267	7f6b6d3d143b3a1b	| some e => if e == c.ebi then
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.1.4.1-096	FiveGLean.TS24501.SM.Eps.flowEbiCheck	50b6cc79fe5da029	23ccefe0bd0a6267	7f6b6d3d143b3a1b	flowEbiCheck only returns the action proceed; nothing is stored for the EPS bearer context, the store is written by a caller
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.1.4.1-097	FiveGLean.TS24501.SM.Eps.flowEbiCheck	c8173ff830ac036b	23ccefe0bd0a6267	7f6b6d3d143b3a1b	only the label deleteRuleCause and a cause are returned; no deletion and no ACCEPT message cause in this declaration
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-052	FiveGLean.TS24501.SM.Eps.verdict	4afb4b33d7241b2f	8500bcbec12dc4b6	cd1c81012dc5a55b	match cases c s it with
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-099	FiveGLean.TS24501.SM.Eps.verdict	7b3d3cbab494b857	8500bcbec12dc4b6	cd1c81012dc5a55b	match cases c s it with
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-051	FiveGLean.TS24501.SM.Eps.validate	4798e656ce0d3d02	6ae534bc12e46940	7a787cd01bd5d393	items.foldl step (s, [], [])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-069	FiveGLean.TS24501.SM.Eps.validate	a0d4f156f975f8e9	6ae534bc12e46940	7a787cd01bd5d393	p.sel (cs ++ extra)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-098	FiveGLean.TS24501.SM.Eps.validate	bbec65d29e2dc6d1	6ae534bc12e46940	7a787cd01bd5d393	items.foldl step (s, [], [])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.1.4.1-109	FiveGLean.TS24501.SM.Eps.validate	e9c387a500279ed0	6ae534bc12e46940	7a787cd01bd5d393	p.sel (cs ++ extra)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.3-003	FiveGLean.TS24501.SM.EstAbn.entryFor	5d17a5a07f6cb285	d45390bfd77bf4e1	e0306532853d125b	snssai := if k == .t3396 then none else r.snssai
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.3-013	FiveGLean.TS24501.SM.EstAbn.entryFor	e77e38526c8e56c6	d45390bfd77bf4e1	e0306532853d125b	dnn := if k == .t3585 then none else r.dnn
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.4.1.4.3-067	FiveGLean.TS24501.SM.EstAbn.entryFor	c956b7c094b47950	d45390bfd77bf4e1	e0306532853d125b	entryFor only builds the template of the combination, deactivated; no back-off timer is started or deactivated with the value of the network here
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.4.1.4.2-066	FiveGLean.TS24501.SM.EstAbn.Store.applyOver	e93715c434d4bc2f	6a06cb2b93a77041	b570c4daf1120553	applyOver applies any value to any entry; timer T3585, its S-NSSAI and the source of the value are chosen by the caller
+link	24501-6b6ac118-addc37.f.c	hollow	REQ-24501-6.4.1.4.2-074	FiveGLean.TS24501.SM.EstAbn.Store.applyOver	b504b829c3fdda9b	6a06cb2b93a77041	b570c4daf1120553	applyOver applies any value to any entry; timer T3585 and the corresponding S-NSSAI are chosen by the caller
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-001	FiveGLean.TS24501.SM.EstAbn.Store.onReject	1312b4762b1d4338	8fbf866e94ca0791	fd549a1f0860e283	| some v => Store.applyOver st r.access3gpp r.catbo e v
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-003	FiveGLean.TS24501.SM.EstAbn.Store.onReject	d621f04c909275c3	8fbf866e94ca0791	fd549a1f0860e283	if r.emergency && missing then st else
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-011	FiveGLean.TS24501.SM.EstAbn.Store.onReject	a75db3183194d8f6	8fbf866e94ca0791	fd549a1f0860e283	| some v => Store.applyOver st r.access3gpp r.catbo e v
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-016	FiveGLean.TS24501.SM.EstAbn.Store.onReject	1aef299602c0ccd9	8fbf866e94ca0791	fd549a1f0860e283	if r.emergency && missing then st else
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-018	FiveGLean.TS24501.SM.EstAbn.Store.onReject	83e31bb31c601b0f	8fbf866e94ca0791	fd549a1f0860e283	let e := entryFor cs r
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-019	FiveGLean.TS24501.SM.EstAbn.Store.onReject	196893e67aa12e44	8fbf866e94ca0791	fd549a1f0860e283	let e := entryFor cs r
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-025	FiveGLean.TS24501.SM.EstAbn.Store.onReject	e8440dd1c86c1306	8fbf866e94ca0791	fd549a1f0860e283	let e := entryFor cs r
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-027	FiveGLean.TS24501.SM.EstAbn.Store.onReject	8db23d34d4784b00	8fbf866e94ca0791	fd549a1f0860e283	if r.emergency && missing then st else
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-029	FiveGLean.TS24501.SM.EstAbn.Store.onReject	efcddbfe036d2825	8fbf866e94ca0791	fd549a1f0860e283	| .t3584 => e.dnn.isNone || e.snssai.isNone
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-056	FiveGLean.TS24501.SM.EstAbn.Store.onReject	e361ceb6e17639f4	8fbf866e94ca0791	fd549a1f0860e283	let e := entryFor cs r
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-057	FiveGLean.TS24501.SM.EstAbn.Store.onReject	0316cd9222f48d52	8fbf866e94ca0791	fd549a1f0860e283	let e := entryFor cs r
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-063	FiveGLean.TS24501.SM.EstAbn.Store.onReject	a5da632a51c37f12	8fbf866e94ca0791	fd549a1f0860e283	let e := entryFor cs r
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-064	FiveGLean.TS24501.SM.EstAbn.Store.onReject	ad4998186647ec0c	8fbf866e94ca0791	fd549a1f0860e283	| some v => Store.applyOver st r.access3gpp r.catbo e v
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-065	FiveGLean.TS24501.SM.EstAbn.Store.onReject	c25518b8dcf7b3c7	8fbf866e94ca0791	fd549a1f0860e283	| .t3585 => e.snssai.isNone
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-070	FiveGLean.TS24501.SM.EstAbn.Store.onReject	bed4ba0c828b8e3a	8fbf866e94ca0791	fd549a1f0860e283	| some v => Store.applyOver st r.access3gpp r.catbo e v
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-071	FiveGLean.TS24501.SM.EstAbn.Store.onReject	83eb808874d56fec	8fbf866e94ca0791	fd549a1f0860e283	| .t3585 => e.snssai.isNone
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.2-076	FiveGLean.TS24501.SM.EstAbn.Store.onReject	283c094c82ca07df	8fbf866e94ca0791	fd549a1f0860e283	if r.emergency && missing then st else

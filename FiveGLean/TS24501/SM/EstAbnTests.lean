@@ -155,6 +155,9 @@ def s67 : Store := e0.onReject 1 ⟨67⟩ rj dir0 (some (.ticks 30))
 def s69 : Store := e0.onReject 1 ⟨69⟩ rj dir0 (some (.ticks 30))
 #guard s69.blocked { net := plmn1, dnn := some 77, snssai := some 20 }
 #guard !s69.blocked { net := plmn1, dnn := some 77, snssai := some 21 }
+-- Re-attempt in equivalent PLMNs not allowed: the general timer covers each of them.
+#guard (e0.onReject 1 ⟨29⟩ { rj with eplmnc := true, equivalents := [plmn1, .plmn 2] } dir0
+  (some (.ticks 30))).blocked { net := .plmn 2, dnn := some 10, snssai := some 20 }
 -- CATBO: a REJECT over one access does not stop the T3585 of the other access.
 def rjNon3gpp : RejInfo := { rj with access3gpp := false, catbo := true }
 def s69two : Store :=
