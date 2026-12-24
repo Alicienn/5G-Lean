@@ -277,7 +277,6 @@ theorem smcRound_ciphering_safe (c p d : Bool) :
   cases c <;> cases p <;> cases d <;> decide
 
 /-- The command always leaves integrity protected, whatever happens next. -/
-@[req "REQ-33501-5.11.2-004"]
 theorem smcRound_command_protected (c p d : Bool) :
     (smcRound c p d).1.integrityTx = true := by
   cases c <;> cases p <;> cases d <;> decide

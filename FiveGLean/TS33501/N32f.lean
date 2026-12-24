@@ -1044,14 +1044,28 @@ theorem seppSend_protects (s : SendingSepp) (ids ids' : SeppSender) (iv : List U
 
 /-- The JWE object is the body of a new HTTP/2 POST request, sent towards the
 first RI (the peer SEPP when there is none). -/
-@[req "REQ-33501-13.2.4.1-005" "REQ-33501-13.2.4.4.0-006" "REQ-33501-13.2.4.8-009"
-  "REQ-33501-13.2.4.8-010"]
+@[req "REQ-33501-13.2.4.1-005" "REQ-33501-13.2.4.8-010"]
 theorem seppSend_post (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
     (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
     w.method = "POST" ∧ w.mods = [] ∧ w.nextHop = (authorizedIpx s.params).getD s.peer := by
   simp only [seppSend, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨x, _, rfl, _⟩ := h
   exact ⟨rfl, rfl, rfl⟩
+
+/-- The SEPP to SEPP HTTP/2 message on N32-f: its payload body is the JWE object. -/
+structure N32fHttpRequest where
+  method : String
+  target : String
+  body : List (String × String)
+  deriving DecidableEq, Repr
+
+/-- The JWE object, serialized, becomes the payload body of the HTTP message sent to the
+next hop. -/
+@[req "REQ-33501-13.2.4.4.0-006" "REQ-33501-13.2.4.8-009"]
+def n32fHttpRequest (base64url : List UInt8 → String) (header : String → String → List UInt8)
+    (aadBytes : IntegrityProtected → List UInt8) (cipherBytes : List String → List UInt8)
+    (w : N32fMessage) : N32fHttpRequest :=
+  ⟨w.method, w.nextHop, flattenedJwe base64url header aadBytes cipherBytes w.jwe⟩
 
 /-- The sending SEPP generates the message ID, not used before, and puts it in
 the request. -/
@@ -1095,7 +1109,6 @@ theorem send_receive (s : SendingSepp) (r : ReceivingSepp) (ids ids' : SeppSende
     SendingSepp.blocks, hr]
 
 /-- The session keys of a context come from the exported N32-f master key. -/
-@[req "REQ-33501-13.2.2.2-019"]
 def n32fSessionKey (exporter : String → List UInt8 → Nat → List UInt8)
     (hkdfExpand : List UInt8 → List UInt8 → Nat → List UInt8) (contextId : List UInt8)
     (clientIsN32cInitiator request : Bool) (len : Nat) : List UInt8 :=
@@ -1105,7 +1118,7 @@ def n32fSessionKey (exporter : String → List UInt8 → Nat → List UInt8)
 /-- To secure the messages of an N32-f connection the SEPP sets up, from the exported master
 key, the two pairs of session keys and the two pairs of IV salts: one entry per label, with
 keys of `keyLength` octets and salts of 8 octets. -/
-@[req "REQ-33501-5.9.3.2-007"]
+@[req "REQ-33501-5.9.3.2-007" "REQ-33501-13.2.2.2-019"]
 def n32fKeyMaterial (exporter : String → List UInt8 → Nat → List UInt8)
     (hkdfExpand : List UInt8 → List UInt8 → Nat → List UInt8) (contextId : List UInt8)
     (keyLength : Nat) : List (String × List UInt8) :=
