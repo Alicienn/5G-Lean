@@ -122,9 +122,15 @@ theorem stm_management_protected (known : String → Bool) (c : ManagementConnec
 
 /-- A STM Management Consumer is authorized when its connection is accepted and the policy allows
 the identity of its certificate. -/
-@[req "REQ-33501-5.9.4.1-002"]
 def stmAuthorizes (known policy : String → Bool) (c : ManagementConnection) : Bool :=
   stmAccepts known c && policy c.certIdentity
+
+/-- A request of a STM Management Consumer is carried out only when the consumer is
+authorized. -/
+@[req "REQ-33501-5.9.4.1-002"]
+def stmHandle {α : Type} (known policy : String → Bool) (c : ManagementConnection)
+    (request : α) : Option α :=
+  if stmAuthorizes known policy c then some request else none
 
 /-- What an accepted STM management connection gives. -/
 theorem stm_management_tls (known : String → Bool) (c : ManagementConnection)

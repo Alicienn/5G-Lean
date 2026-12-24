@@ -107,7 +107,6 @@ theorem conforming_pair_chooses (l : AlgorithmLists) (c : UeSecurityCapabilities
 
 /-- NIA0 shall be disabled in a deployment without a regulatory requirement for
 unauthenticated emergency sessions (5.3.3, 5.5.2). -/
-@[req "REQ-33501-5.3.3-010" "REQ-33501-5.5.2-006"]
 def nullIntegrityPolicyOk (emergencyRequired : Bool) (l : AlgorithmLists) : Bool :=
   emergencyRequired || !l.integrity.contains 0
 
@@ -168,5 +167,53 @@ theorem up_integrity_optional_never_null (selected : AlgId) (p : UpPolicy) (c : 
 
 #guard gnbAdmitUp 0 ⟨.required, .notNeeded⟩ ⟨true, true⟩ true true == none
 #guard gnbAdmitUp 2 ⟨.required, .notNeeded⟩ ⟨true, true⟩ true true == some ⟨true, false⟩
+
+/-- The AS algorithm selection of a gNB: in a deployment where unauthenticated emergency
+sessions are not a regulatory requirement, NIA0 is removed from its list. -/
+def gnbSelectAs (emergencyRequired : Bool) (l : AlgorithmLists) (c : UeSecurityCapabilities) :
+    Option ChosenAlgs :=
+  chooseAlgs (l.withoutNullUnless emergencyRequired) c
+
+/-- The NAS security mode command of an AMF in a deployment: NIA0 can be offered only where
+unauthenticated emergency sessions are a regulatory requirement. -/
+def amfSmcInDeployment (emergencyRequired nullAllowed : Bool) (l : AlgorithmLists)
+    (caps : UeSecurityCapabilities) (ksi : FiveGLean.TS24501.Security.Ksi) (n26 : Bool)
+    (eps : ChosenAlgs) (horizontalKamf : Bool) : Option NasSmcCommand :=
+  amfSmcCommand l (emergencyRequired && nullAllowed) caps ksi n26 eps horizontalKamf
+
+/-- A selection from lists without NIA0 never gives NIA0. -/
+theorem chooseAlgs_without_null (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (a : ChosenAlgs) (h : chooseAlgs (l.withoutNullUnless false) c = some a) :
+    a.integrity ≠ 0 := by
+  unfold chooseAlgs at h
+  cases he : selectAlg (l.withoutNullUnless false).ciphering c.ciphering <;> simp [he] at h
+  cases hi : selectAlg (l.withoutNullUnless false).integrity c.integrity <;> simp [hi] at h
+  subst h
+  intro h0
+  have mem := (selectAlg_mem hi).1
+  simp only at h0
+  simp [AlgorithmLists.withoutNullUnless, h0] at mem
+
+/-- NIA0 is disabled in the gNB without the regulatory requirement: it is never selected,
+even when configured. -/
+@[req "REQ-33501-5.3.3-010"]
+theorem gnb_null_integrity_disabled (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (a : ChosenAlgs) (h : gnbSelectAs false l c = some a) : a.integrity ≠ 0 :=
+  chooseAlgs_without_null l c a h
+
+/-- NIA0 is disabled in the AMF without the regulatory requirement: no command carries it. -/
+@[req "REQ-33501-5.5.2-006"]
+theorem amf_null_integrity_disabled (nullAllowed : Bool) (l : AlgorithmLists)
+    (caps : UeSecurityCapabilities) (ksi : FiveGLean.TS24501.Security.Ksi) (n26 : Bool)
+    (eps : ChosenAlgs) (horizontalKamf : Bool) (cmd : NasSmcCommand)
+    (h : amfSmcInDeployment false nullAllowed l caps ksi n26 eps horizontalKamf = some cmd) :
+    cmd.algs.integrity ≠ 0 := by
+  obtain ⟨a, hc, rfl⟩ := Option.map_eq_some_iff.mp h
+  rw [Bool.false_and] at hc
+  exact chooseAlgs_without_null l caps a hc
+
+#guard (gnbSelectAs false ⟨[0], [0]⟩ ⟨[0], [0]⟩).isNone
+#guard (gnbSelectAs true ⟨[0], [0]⟩ ⟨[0], [0]⟩).isSome
+
 
 end FiveGLean.TS33501

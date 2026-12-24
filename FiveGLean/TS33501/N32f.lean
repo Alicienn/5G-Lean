@@ -875,7 +875,7 @@ def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
 
 /-- A forwarded message is logged with every PLMN ID of it that does not match the N32-f
 context or the trust anchor of the VPN. -/
-@[req "REQ-33501-13.2.4.7-011"]
+@[req "REQ-33501-13.2.4.7-011" "REQ-33501-5.9.3.2-010"]
 theorem mismatches_logged (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
     (h : pSeppReceive s m = some o) :
     o.log = plmnMismatches (s.plmnIds o.request) s.contextPlmn s.anchorPlmns := by
@@ -979,11 +979,19 @@ theorem pSeppReceive_verified (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
 
 /-- An error of a Roaming Hub is accepted only with a signature of the adjacent
 Roaming Hub. -/
-@[req "REQ-33501-13.2.4.7-012" "REQ-33501-5.9.3.2-035"]
+@[req "REQ-33501-13.2.4.7-012"]
 def acceptHubError (adjacent : Intermediary) (verify : String → Signed → Bool)
     (e : HubError) : Bool :=
   !e.mods.isEmpty &&
     e.mods.all fun s => s.body.identity == adjacent.name && adjacent.keys.any (verify · s)
+
+/-- How a SEPP handles an error message of a Roaming Hub: with the signature of the adjacent
+Hub, it gives up the pending request that the error answers, named by message ID and context
+ID; otherwise nothing changes. -/
+@[req "REQ-33501-5.9.3.2-035"]
+def handleHubError (adjacent : Intermediary) (verify : String → Signed → Bool)
+    (pending : List (UInt64 × Nat)) (e : HubError) : List (UInt64 × Nat) :=
+  if acceptHubError adjacent verify e then pending.filter (· != e.reformattedData) else pending
 
 /-! ## The sending SEPP (clauses 13.2.4.1 and 13.2.4.8) -/
 

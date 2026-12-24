@@ -285,7 +285,6 @@ theorem unprotected_only_in_listed_cases (A : Algorithms) (classify : Bytes → 
 
 /-- At any time, a NAS message without integrity protection is processed only in the cases
 TS 24.501 lists as exceptions, and only before the secure exchange is established. -/
-@[req "REQ-33501-5.2.3-008"]
 theorem unprotected_processed_only_as_exception (A : Algorithms) (classify : Bytes → MsgView)
     (p : CheckParams) (r : RxSide) (m : Bytes) :
     ((ueReceive A classify p r (.plain m)).1 = .process m false →
@@ -752,5 +751,36 @@ theorem kept_context_taken_by_smc (s : TwoAccess) (kept : Nat) :
   obtain ⟨x, y, c, d⟩ := s
   cases d <;> simp [smcOver, TwoAccess.set, TwoAccess.ctx, TwoAccess.other,
     TwoAccess.connected]
+
+/-- Implicit key authentication of the serving network identifier: the UE takes `snId` as
+authenticated when a NAS message from the network carries the integrity code that the keys
+derived with that identifier give. A null integrity algorithm authenticates nothing. -/
+@[req "REQ-33501-5.1.2-003"]
+def ueAuthenticatesServingNetwork (A : Algorithms) (algs : Algs) (kAusf : List UInt8)
+    (snId : String) (supi abba : List UInt8) (bearer : Fin 32) (count : NasCount)
+    (command : Sealed) : Bool :=
+  algs.integrity != 0 && command.mac ==
+    computeMac A algs (ueKamf (kseafForSnId kAusf snId) supi abba) count bearer .downlink
+      command.sqn command.body
+
+/-- Every NAS message is integrity protected once a security context exists: it then leaves
+only under a message authentication code, and a message without one is processed only in the
+listed exceptions, before the secure exchange is established. -/
+@[req "REQ-33501-5.2.3-008"]
+theorem nas_messages_integrity_protected (A : Algorithms) (st : Store) (ctx : SecCtx)
+    (bearer : Fin 32) (dir : Direction) (established exempt : Bool) (requested : Sht)
+    (msg : Bytes) (current : st.current = some ctx) (classify : Bytes → MsgView)
+    (p : CheckParams) (r : RxSide) (received : Bytes) :
+    (∀ sentPlain, send A st bearer dir established requested msg exempt ≠ .plain sentPlain) ∧
+      ((ueReceive A classify p r (.plain received)).1 = .process received false →
+        r.established = false ∧ ueMayProcessUnprotected (classify received) = true) ∧
+      ((amfReceive A classify p r (.plain received)).1 = .process received false →
+        r.established = false ∧ amfMayProcessUnprotected (classify received) = true) := by
+  refine ⟨fun x => ?_, unprotected_processed_only_as_exception A classify p r received⟩
+  unfold send
+  rw [current]
+  dsimp only
+  split <;> simp
+
 
 end FiveGLean.TS33501
