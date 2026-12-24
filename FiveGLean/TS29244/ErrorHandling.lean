@@ -131,7 +131,7 @@ theorem receive_response_mandatory_missing (p : Parsed) (t : Nat)
   simp [receive, fault, logged, hh, hv, hl, hk, he, hr, hq, hm]
 
 /-- A request without a mandatory IE is diagnosed as "Mandatory IE missing". -/
-@[req "REQ-29244-7.2.3.2-024" "REQ-29244-8.2.1-009"]
+@[req "REQ-29244-8.2.1-009"]
 theorem diagnoses_mandatory_missing (t : Nat) :
     receive { isRequest := true, missingMandatory := some t } =
       .errorResponse .mandatoryIeMissing (some t) := by
@@ -291,7 +291,6 @@ theorem request_incorrect_logged (p : Parsed) (t : Nat)
 
 /-- A response with a semantically invalid mandatory value is reported to the upper
 layer and logged. -/
-@[req "REQ-29244-7.6.8-002"]
 theorem response_incorrect_logged (p : Parsed) (t : Nat)
     (hh : p.headerComplete = true) (hv : p.versionSupported = true)
     (hl : p.lengthConsistent = true) (hk : p.knownType = true) (he : p.expected = true)
@@ -372,5 +371,29 @@ theorem conditional_missing_names_ie (p : Parsed) (ie : Option Nat)
   repeat' split at h
   all_goals simp_all
   all_goals exact ⟨_, Eq.symm ‹some _ = ie›⟩
+
+/-- The receiver of a Request or of a Response diagnoses the error when it detects that a
+mandatory IE is not present: the Request is answered with "Mandatory IE missing", and for a
+Response the retransmissions stop and the application is notified. -/
+@[req "REQ-29244-7.2.3.2-024"]
+theorem absent_mandatory_ie_diagnosed (p : Parsed) (t : Table) (i : Iface)
+    (verifiable cond : Nat → Bool) (ies : List Nat) (m : Nat)
+    (hm : missingMandatoryIe t i ies = some m)
+    (hh : p.headerComplete = true) (hv : p.versionSupported = true)
+    (hl : p.lengthConsistent = true) (hk : p.knownType = true) (he : p.expected = true)
+    (hr : p.rejectionCause = false) (hb : p.isHeartbeat = false) :
+    checkedReceive p t i verifiable cond ies =
+      if p.isRequest then .errorResponse .mandatoryIeMissing (some m)
+      else .stopRetransmitAndNotify := by
+  simp [checkedReceive, receive, fault, hm, hh, hv, hl, hk, he, hr, hb]
+
+/-- A Response with a semantically invalid mandatory or verifiable conditional IE: the upper
+layer is told that a message with this sequence number was received and the error is logged.
+The result is the notified sequence number and the new error count. -/
+@[req "REQ-29244-7.6.8-002"]
+def incorrectResponseOutcome (p : Parsed) (sequence errors : Nat) : Option Nat × Nat :=
+  if !p.isRequest && p.incorrectIe.isSome && receive p != .process then
+    (some sequence, logged errors (receive p))
+  else (none, errors)
 
 end FiveGLean.TS29244.ErrorHandling

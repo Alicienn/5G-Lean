@@ -569,11 +569,16 @@ theorem rtpInfo_spare_both (n r : Nat) (tail : List UInt8)
   ⟨Field.encode_num_spare_zero 1 0x1F n tail h, Field.decode_num_ignores_spare 1 0x1F r tail hr⟩
 
 /-- Value ranges of the Payload Type and MID header extension ID fields. -/
-@[req "REQ-29244-8.2.5-036" "REQ-29244-8.2.5-039" "REQ-29244-8.2.5-040"]
+@[req "REQ-29244-8.2.5-036" "REQ-29244-8.2.5-040"]
 def rtpRangesOk (vs : Env) : Bool :=
   (!bitAt vs 0 2 || decide (numAt vs 2 ≤ 127)) &&
   (!bitAt vs 0 4 || decide (1 ≤ numAt vs 4)) &&
   decide (numAt vs 5 < 256)
+
+/-- A present RTP SDES Header Extension ID for MID is a value from 1 to 255. -/
+@[req "REQ-29244-8.2.5-039"]
+def midExtensionIdOk (vs : Env) : Bool :=
+  !bitAt vs 0 4 || decide (1 ≤ numAt vs 4 ∧ numAt vs 4 ≤ 255)
 
 /-- Traffic an (S)RTP identification instance applies to. -/
 inductive RtpScope where
