@@ -1823,3 +1823,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-023	FiveGLean.TS33501.seaf_sen
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-100	FiveGLean.TS33501.seaf_sends_kamf	0c14dea29304925e	8d00802aacc05087	758558696bc9e937	.kamfTransfer (kamf c.kseaf c.supi c.abba)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-025	FiveGLean.TS33501.smc_for_non3gpp_connection	d63707422754ef43	b29648743541947e	3dfee3d3c3b8131b	.smc 2 (c.method == .eapAkaPrime) false
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-026	FiveGLean.TS33501.smc_for_non3gpp_connection	03de493dd81e42e9	b29648743541947e	3dfee3d3c3b8131b	.smc 2 (c.method == .eapAkaPrime) false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-027	FiveGLean.TS33501.smc_for_non3gpp_connection	4efc66d134b619fa	b29648743541947e	3dfee3d3c3b8131b	⟨.n3iwf, .ue, .eap5g, .smc 2 (c.method == .eapAkaPrime) false⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-028	FiveGLean.TS33501.smc_complete_relayed	03451d04609b8089	573e817d588cdb73	a530e22b46b84c5b	the Complete depends on no selected algorithm or parameter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-029	FiveGLean.TS33501.smc_complete_relayed	f5055b8556241f34	573e817d588cdb73	a530e22b46b84c5b	⟨.ue, .n3iwf, .eap5g, .smcComplete⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-030	FiveGLean.TS33501.smc_complete_relayed	3d0bcb01bd7a1bdc	573e817d588cdb73	a530e22b46b84c5b	⟨.n3iwf, .amf, .n2, .smcComplete⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-031	FiveGLean.TS33501.kn3iwf_in_context_setup	6a588ad1e108f212	31f52a6cb4a0be2a	e661ca84a6629b8f	.nonThreeGpp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-106	FiveGLean.TS33501.kn3iwf	06674a8be5c7a819	67d3ac2452fd63d7	da5c637c146aba07	kgnb kamfKey uplinkCount .nonThreeGpp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-032	FiveGLean.TS33501.no_key_eap_failure	f60bc198814cd3da	638bedbc4cd309b1	b970870a6853a39b	⟨.n3iwf, .ue, .eap5g, .eapFailure⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-033	FiveGLean.TS33501.context_setup_answered	2c994942f98b5eb6	9808ddb5cfb9d7a4	22033b28ca1c848f	⟨.n3iwf, .amf, .n2, .contextSetupResponse⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-034	FiveGLean.TS33501.accept_forwarded_over_ipsec	7a598b31e4740450	eae7551ea178670c	b0eb7586069c38c3	the determination is an input flag
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-036	FiveGLean.TS33501.accept_forwarded_over_ipsec	a429a650e1017ad0	eae7551ea178670c	b0eb7586069c38c3	⟨.amf, .n3iwf, .n2, .registrationAccept none⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-037	FiveGLean.TS33501.accept_forwarded_over_ipsec	1aead9b3575c16aa	eae7551ea178670c	b0eb7586069c38c3	⟨.n3iwf, .ue, .ipsec, .registrationAccept none⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-035	FiveGLean.TS33501.reject_for_unsuited_slice	fcad7a2c6e591e1b	65406ae62fe008cc	2bd3fc47eb5ed237	∀ s ∈ n3iwfKeySteps c, ∀ g, s.msg ≠ .registrationAccept g
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-040	FiveGLean.TS33501.reject_for_unsuited_slice	f5fc1ca9f77001c2	65406ae62fe008cc	2bd3fc47eb5ed237	⟨.amf, .n3iwf, .n2, .registrationReject true true⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-038	FiveGLean.TS33501.nas_over_ipsec_afterwards	7076f807f762f132	36dc84ecaa2ac518	bb64b62c89300daf	(s.src = .ue ∨ s.dst = .ue) → s.via = .ipsec
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-041	FiveGLean.TS33501.reject_needs_both_checks	a1a2a5317f1cc45f	a632ff155fa65306	beeca7ecfdbc7cd3	deciphering and verification are input flags
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-047	FiveGLean.TS33501.tnan_eap_in_layer2	9850fbc63ba02f9c	7dd57544bb6781f2	8a48af3027d69a0f	no NAI triggers the AAA request
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-049	FiveGLean.TS33501.tnan_eap_in_layer2	c9f9458f60f9fba6	7dd57544bb6781f2	8a48af3027d69a0f	.registration c.request
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-048	FiveGLean.TS33501.eap5g_not_in_ikev2	fb9b8d225cd6aa0e	aef96764d8dc76de	f515402e0722c553	s.msg = .ikeInit ∨ s.msg = .ikeAuth c.request.identity
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-050	FiveGLean.TS33501.tngf_stored_key_found	5ccf605d49c8f1e2	99314f6a27f6e8dc	a10b852f1cd08133	a lookup property, nothing stores the identity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-054	FiveGLean.TS33501.ue_ike_with_same_identity	7a3d899e6bcd9beb	5bc03f971cca4326	39a4367f2a2dae73	⟨.ue, .tngf, .ikev2, .ikeInit⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-055	FiveGLean.TS33501.ue_ike_with_same_identity	5e21e4465c3aa76f	5bc03f971cca4326	39a4367f2a2dae73	⟨.ue, .tngf, .ikev2, .ikeAuth c.request.identity⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-051	FiveGLean.TS33501.tnap_gets_ktnap	ec7bb1ed0b2eb117	93561b47001bf6ed	76edde34cfd6d92f	⟨.tngf, .tnap, .aaa, .tnapKey (ktnap c.ktngf .tnap)⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-052	FiveGLean.TS33501.tngf_notifies_then_succeeds	6abda77ac218cdca	02dcc5664ef497b7	fa37f91ff64aa517	⟨.tngf, .ue, .l2, .notificationRequest c.tngfAddress⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-053	FiveGLean.TS33501.tngf_notifies_then_succeeds	c64a82c300b71999	02dcc5664ef497b7	fa37f91ff64aa517	⟨.ue, .tngf, .l2, .notificationResponse⟩, ⟨.tngf, .ue, .l2, .eapSuccess⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-057	FiveGLean.TS33501.tngf_reject_for_unsuited_slice	6a4c4d96d8d6ea6b	fc429d36f73dc2d2	f8ca845495680923	∀ s ∈ trustedTrace c, ∀ g, s.msg ≠ .registrationAccept g

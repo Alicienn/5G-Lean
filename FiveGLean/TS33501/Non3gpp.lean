@@ -428,7 +428,7 @@ theorem smc_for_non3gpp_connection (c : UntrustedCase) (ha : c.auth = .authentic
       ⟨.n3iwf, .ue, .eap5g, .smc 2 (c.method == .eapAkaPrime) false⟩ ∈ untrustedTrace c := by
   simp [untrustedTrace, h, ha, authAndSmc, securityModeSteps]
 
-@[req "REQ-33501-7.2.1-028" "REQ-33501-7.2.1-029" "REQ-33501-7.2.1-030"]
+@[req "REQ-33501-7.2.1-029" "REQ-33501-7.2.1-030"]
 theorem smc_complete_relayed (c : UntrustedCase) (ha : c.auth ≠ .reuse)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
     ⟨.ue, .n3iwf, .eap5g, .smcComplete⟩ ∈ untrustedTrace c ∧
@@ -514,7 +514,7 @@ theorem n3iwf_uses_kn3iwf_as_msk (f : KamfFrom) (kamfKey : Octets) (n : UInt32) 
     n3iwfOnKey (amfKn3iwfOnKamf f kamfKey n) = .ipsecEstablished (kn3iwf kamfKey n) := rfl
 
 /-- A suited N3IWF gets the Registration Accept, which it forwards over the IPsec SA. -/
-@[req "REQ-33501-7.2.1-034" "REQ-33501-7.2.1-036" "REQ-33501-7.2.1-037"]
+@[req "REQ-33501-7.2.1-036" "REQ-33501-7.2.1-037"]
 theorem accept_forwarded_over_ipsec (c : UntrustedCase) (hk : c.keyDelivered = true)
     (hs : c.sliceAppropriate = true)
     (h : ueChecksN3iwf c.rootCert c.n3iwfCert c.selected = true) :
@@ -540,13 +540,16 @@ theorem nas_over_ipsec_afterwards (c : UntrustedCase) :
   unfold n3iwfOutcome at hs
   split at hs <;> simp at hs <;> rcases hs with rfl | rfl <;> simp
 
-/-- The UE proceeds only with a reject that it could decipher and verify. -/
-def ueOnReject (deciphered integrityOk : Bool) : Bool := deciphered && integrityOk
-
+/-- The UE takes a Registration Reject only if it is ciphered and passes the integrity check,
+which also deciphers it. -/
 @[req "REQ-33501-7.2.1-041"]
-theorem reject_needs_both_checks (d i : Bool) (h : ueOnReject d i = true) :
-    d = true ∧ i = true := by
-  simpa [ueOnReject] using h
+def ueOnReject (A : Algorithms) (ctx : SecCtx) (bearer : Fin 32) (guaranteed : Bool)
+    (choice : Estimate) (s : Sealed) : Option Octets :=
+  if s.sht.ciphered then
+    match check A ctx bearer .downlink guaranteed choice s with
+    | .ok plain .. => some plain
+    | .fail => none
+  else none
 
 /-! ## Trusted access through the TNGF (clause 7A.2) -/
 
@@ -592,11 +595,17 @@ def trustedTrace (c : TrustedCase) : List Step :=
 
 /-- The UE reaches the TNGF by EAP in layer 2 frames with its 5G-GUTI or SUCI, not by
 IKEv2. -/
-@[req "REQ-33501-7.2.1-047" "REQ-33501-7.2.1-049"]
+@[req "REQ-33501-7.2.1-049"]
 theorem tnan_eap_in_layer2 (c : TrustedCase) :
     (trustedTrace c).take 2 =
       [⟨.ue, .tnap, .l2, .registration c.request⟩, ⟨.tnap, .tngf, .aaa, .registration c.request⟩]
       := rfl
+
+/-- The first EAP exchange of a trusted access: the UE gives its NAI in a layer 2 frame, and
+the TNAP, triggered by it, sends a AAA request to the TNGF. -/
+@[req "REQ-33501-7.2.1-047"]
+def trustedEapStart (identity : UeId) : List Step :=
+  [⟨.ue, .tnap, .l2, .nai identity⟩, ⟨.tnap, .tngf, .aaa, .nai identity⟩]
 
 @[req "REQ-33501-7.2.1-048"]
 theorem eap5g_not_in_ikev2 (c : TrustedCase) :
@@ -616,10 +625,16 @@ the identity of IKE_AUTH. -/
 def tngfFindKey (stored : List (UeId × Octets)) (ueId : UeId) : Option Octets :=
   stored.lookup ueId
 
+/-- The TNGF stores the UE identity of the Registration Request as the identifier of the
+key. -/
 @[req "REQ-33501-7.2.1-050"]
-theorem tngf_stored_key_found (t : List (UeId × Octets)) (i : UeId) (k : Octets) :
-    tngfFindKey ((i, k) :: t) i = some k := by
-  simp [tngfFindKey]
+def tngfStoreKey (stored : List (UeId × Octets)) (r : RegRequest) (k : Octets) :
+    List (UeId × Octets) :=
+  (r.identity, k) :: stored
+
+theorem tngf_stored_key_found (t : List (UeId × Octets)) (r : RegRequest) (k : Octets) :
+    tngfFindKey (tngfStoreKey t r k) r.identity = some k := by
+  simp [tngfFindKey, tngfStoreKey]
 
 @[req "REQ-33501-7.2.1-054" "REQ-33501-7.2.1-055"]
 theorem ue_ike_with_same_identity (c : TrustedCase) :
