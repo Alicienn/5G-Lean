@@ -227,7 +227,10 @@ def PosSrsState.onEvent (cfg : PosSrsConfig) (s : PosSrsState) (e : PosSrsEvent)
     PosSrsState :=
   match e with
   | .configurationReceived => { storedRsrp := some rsrp }
-  | .timingAdvanceReceived => { storedRsrp := some rsrp }
+  | .timingAdvanceReceived =>
+    -- Only a UE configured with SRS in RRC_INACTIVE, for which a value was stored at
+    -- configuration, updates it.
+    if s.storedRsrp.isSome then { storedRsrp := some rsrp } else s
   | .upperLayerUpdate => if cfg.validityAreaConfigured then { storedRsrp := some rsrp } else s
 
 /-- The Timing Advance is valid when the RSRP has not moved by more than the threshold (the

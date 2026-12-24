@@ -68,12 +68,21 @@ separate RACH occasions. -/
 def allowedWithSeparateOccasions (present : Bool) (c : TwoStepContext) : Bool :=
   !present || !c.fourStepConfigured || c.separateOccasions
 
-@[req "REQ-38331-6.3.2-360"]
 theorem allowed_only_if (present : Bool) (c : TwoStepContext) :
     allowedWithSeparateOccasions present c = true ↔
       (present = true → c.fourStepConfigured = false ∨ c.separateOccasions = true) := by
   obtain ⟨f, s⟩ := c
   cases present <;> cases f <;> cases s <;> simp [allowedWithSeparateOccasions]
+
+/-- `msgA-ZeroCorrelationZoneConfig` may be present only without 4-step RA in the
+BWP, or with RACH occasions separate from those of 4-step RA. -/
+@[req "REQ-38331-6.3.2-360"]
+def zeroCorrelationZoneValid (msgAZeroCorrelationZoneConfig : Option Nat)
+    (c : TwoStepContext) : Bool :=
+  allowedWithSeparateOccasions msgAZeroCorrelationZoneConfig.isSome c
+
+#guard !zeroCorrelationZoneValid (some 1) ⟨true, false⟩
+#guard zeroCorrelationZoneValid none ⟨true, false⟩
 
 /-- `msgA-PreambleReceivedTargetPower` may be present only without 4-step RA. -/
 @[req "REQ-38331-6.3.2-347"]
@@ -109,10 +118,15 @@ def usedOutsideEarlySync {α : Type} (earlySync : Bool) (value : Option α) : Op
 /-! ## Common configuration -/
 
 /-- A total number of preambles is a multiple of the number of SSBs per RACH
-occasion, if that is configured. -/
+occasion, if that is configured. The number of SSBs is given in eighths, as it
+goes from 1/8 to 16. -/
 @[req "REQ-38331-6.3.2-322" "REQ-38331-6.3.2-334"]
-def multipleOfSsbPerOccasion (preambles : Nat) (ssbPerOccasion : Option Nat) : Bool :=
-  ssbPerOccasion.all fun n => preambles % n == 0
+def multipleOfSsbPerOccasion (preambles : Nat) (ssbEighthsPerOccasion : Option Nat) : Bool :=
+  ssbEighthsPerOccasion.all fun n => preambles * 8 % n == 0
+
+#guard multipleOfSsbPerOccasion 63 (some 1)
+#guard !multipleOfSsbPerOccasion 63 (some 16)
+#guard multipleOfSsbPerOccasion 64 (some 128)
 
 /-- A 2-step preamble count leaves the contention-based 4-step ones free. -/
 @[req "REQ-38331-6.3.2-323"]
