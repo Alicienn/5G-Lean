@@ -309,9 +309,6 @@ def cause10 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 
 /-- Cause #11 (PLMN not allowed): as in clause 5.5.1.2.5, and a Disaster return wait
 range is stored by a UE that supports MINT. -/
-@[req "REQ-24501-5.5.1.3.5-082" "REQ-24501-5.5.1.3.5-083" "REQ-24501-5.5.1.3.5-084"
-  "REQ-24501-5.5.1.3.5-085" "REQ-24501-5.5.1.3.5-086" "REQ-24501-5.5.1.3.5-087"
-  "REQ-24501-5.5.1.3.5-088"]
 def cause11 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let r := wrap (Reg.Reject.cause11 cfg.base f.base u)
   if r.2.1 == .handled then (r.1, r.2.1, r.2.2 ++ disasterStore cfg f) else r
@@ -390,9 +387,10 @@ stopped and started with the IE value (integrity protected) or a random value; t
 stays in the cell. For an update for the access categories 4, 5 or 9 the upper layers
 are notified. Otherwise an abnormal case. For an emergency PDU session the state is not
 changed (the text only says "abort"). -/
-@[req "REQ-24501-5.5.1.3.5-129" "REQ-24501-5.5.1.3.5-130" "REQ-24501-5.5.1.3.5-131"
-  "REQ-24501-5.5.1.3.5-132" "REQ-24501-5.5.1.3.5-133" "REQ-24501-5.5.1.3.5-134"
-  "REQ-24501-5.5.1.3.5-135" "REQ-24501-5.5.1.3.5-136" "REQ-24501-5.5.1.3.5-137"]
+@[req "REQ-24501-5.5.1.3.5-129" "REQ-24501-5.5.1.3.5-131"
+  "REQ-24501-5.5.1.3.5-132" "REQ-24501-5.5.1.3.5-133"
+  "REQ-24501-5.5.1.3.5-134" "REQ-24501-5.5.1.3.5-135"
+  "REQ-24501-5.5.1.3.5-136" "REQ-24501-5.5.1.3.5-137"]
 def cause22 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   let c := cfg.base
   let b := f.base
@@ -443,9 +441,6 @@ def cause31 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
       [.base .enableEutra, .base (.disableN1 .threeGpp)] ++ emmU cfg (.tauRejected 31))
 
 /-- Cause #36 (IAB-node operation not authorized): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-151" "REQ-24501-5.5.1.3.5-152" "REQ-24501-5.5.1.3.5-153"
-  "REQ-24501-5.5.1.3.5-154" "REQ-24501-5.5.1.3.5-155" "REQ-24501-5.5.1.3.5-156"
-  "REQ-24501-5.5.1.3.5-160" "REQ-24501-5.5.1.3.5-161"]
 def cause36 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause36 cfg.base f.base u)
 
@@ -487,7 +482,6 @@ def cause62 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 /-- Expiry of the timer T3526 associated with an S-NSSAI rejected for the maximum number
 of UEs reached (#62): the S-NSSAI is removed from that rejected NSSAI. Not wired into
 `UpdCore`, which ignores the expiry events; the 5GMM layer calls it. -/
-@[req "REQ-24501-5.5.1.3.5-172"]
 def onT3526Expiry (snssai : Bytes) : List Action := lift (Reg.Reject.onT3526Expiry snssai)
 
 /-! ## Causes #72 to #77 -/
@@ -516,18 +510,14 @@ def cause72 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 
 /-- Cause #73 (Serving network not authorized): as in clause 5.5.1.2.5; in
 single-registration mode EU3 with the identities deleted and EMM-DEREGISTERED. -/
-@[req "REQ-24501-5.5.1.3.5-203" "REQ-24501-5.5.1.3.5-204" "REQ-24501-5.5.1.3.5-205"
-  "REQ-24501-5.5.1.3.5-206" "REQ-24501-5.5.1.3.5-207" "REQ-24501-5.5.1.3.5-208"]
 def cause73 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause73 cfg.base f.base u)
 
 /-- Cause #74 (Temporarily not authorized for this SNPN): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-209" "REQ-24501-5.5.1.3.5-215" "REQ-24501-5.5.1.3.5-216"]
 def cause74 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause74 cfg.base f.base u)
 
 /-- Cause #75 (Permanently not authorized for this SNPN): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-217" "REQ-24501-5.5.1.3.5-223" "REQ-24501-5.5.1.3.5-224"]
 def cause75 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause75 cfg.base f.base u)
 
@@ -552,7 +542,6 @@ def cause76 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
     (resetAttempts (onAcc cfg u set5U3 st), .handled, lift t.2 ++ emmU cfg (.eps true false true))
 
 /-- Cause #77 (Wireline access area not allowed): as in clause 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-242"]
 def cause77 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause77 cfg.base f.base u)
 
@@ -620,13 +609,11 @@ def cause80 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
 
 /-- Cause #81 (Selected N3IWF is not compatible with the allowed NSSAI): as in clause
 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-263" "REQ-24501-5.5.1.3.5-264" "REQ-24501-5.5.1.3.5-265"]
 def cause81 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause81 cfg.base f.base u)
 
 /-- Cause #82 (Selected TNGF is not compatible with the allowed NSSAI): as in clause
 5.5.1.2.5. -/
-@[req "REQ-24501-5.5.1.3.5-267" "REQ-24501-5.5.1.3.5-268" "REQ-24501-5.5.1.3.5-269"]
 def cause82 (cfg : Config) (f : Facts) (u : UeMm) : Res :=
   wrap (Reg.Reject.cause82 cfg.base f.base u)
 
