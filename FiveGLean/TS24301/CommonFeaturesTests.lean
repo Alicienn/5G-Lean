@@ -26,8 +26,14 @@ namespace FiveGLean.TS24301
 #guard Periodic.shouldNotReject { procedure := .detachRequest }
 #guard Periodic.mayReject true [] { procedure := .detachRequest } = false
 #guard Periodic.mayReject false ["ims"] { procedure := .attach, subscribedApns := ["ims"] }
-#guard Saving.mayRequestPsm .rlosAttach = false
-#guard Saving.mayIncludeWus true .ordinary
+#guard Saving.mayRequestPsm { procedure := .attach, rlos := true } = false
+#guard Saving.mayRequestPsm { procedure := .tau }
+#guard Saving.mayIncludeWus true { procedure := .tau }
+#guard !Saving.mayIncludeWus true { procedure := .tau, hasEmergencyPdn := true }
+#guard Saving.mayActivate ⟨some (.seconds 0), false, false, true, true, false⟩ false
+#guard !Saving.mayActivate ⟨some .deactivated, false, false, true, true, false⟩ true
+#guard !Saving.usesEdrx (Saving.onDrxEvent ⟨true, true, false⟩ .emergencyPdnLocallyReleased)
+#guard !Saving.usesWus (Saving.onWusEvent { negotiated := true } .emergencyPdnEstablished)
 #guard Ciot.netStarts true true 600 true true ⟨false, false, false⟩ = some 360
 #guard (Ciot.store [] 1 2 3).length = 1
 #guard Ciot.lookup (Ciot.store [] 1 2 3) 4 2 = none

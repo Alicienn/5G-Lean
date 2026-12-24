@@ -4107,3 +4107,50 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.9A-004	FiveGLean.TS24301.Periodi
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.9A-005	FiveGLean.TS24301.Periodic.mayRejectData	d052cfb2312d34d9	fa597886971bdead	f77d5fcc074762ab	backoffRunning && !(ac11to15 && policyAllows)
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.9A-006	FiveGLean.TS24301.Periodic.mayUseControlPlane	031faea1612533fb	accdbe56bd810497	abec67917491ae9b	!(t3448Running && idle) || (exceptionAllowed && exceptional)
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.9A-007	FiveGLean.TS24301.Periodic.t3448Keeps	a94eaa9867c7b58e	2a75de964b2e9aa9	eb1e16eb841c14d7	that the new PLMN is not equivalent is only in the docstring
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-001	FiveGLean.TS24301.Saving.psmBasicForbidden	8e5c29af638dd840	c5c0fa2643d7b1ea	410de11a85a5385b	introduces five procedures, the declaration holds three
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-002	FiveGLean.TS24301.Saving.psmBasicForbidden	3cd1d76b5b2f7366	c5c0fa2643d7b1ea	410de11a85a5385b	| .emergencyAttach | .attachForEmergencyPdn | .tauForEmergencyPdn => true
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-003	FiveGLean.TS24301.Saving.psmBasicForbidden	a11f8d9066c06217	c5c0fa2643d7b1ea	410de11a85a5385b	the attach type not set to EPS emergency attach is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-004	FiveGLean.TS24301.Saving.psmBasicForbidden	0d4b31e8118223ce	c5c0fa2643d7b1ea	410de11a85a5385b	| .emergencyAttach | .attachForEmergencyPdn | .tauForEmergencyPdn => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-005	FiveGLean.TS24301.Saving.mayRequestPsm	f492ca2e3a437d27	c286304060f5e32c	3a9c7b9bd9871007	c = .tauWithEmergencyPdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-006	FiveGLean.TS24301.Saving.mayRequestPsm	9018bc308b9957bf	c286304060f5e32c	3a9c7b9bd9871007	c = .rlosAttach
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-009	FiveGLean.TS24301.Saving.baseConditions	81a45645ab9f79de	7f3cc5edba37b3cb	a031e9307e45cb8f	list item alone: the declaration does not say that PSM may not be activated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-010	FiveGLean.TS24301.Saving.baseConditions	8de5329315a3b8fe	7f3cc5edba37b3cb	a031e9307e45cb8f	list item alone: the declaration does not say that PSM may not be activated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-011	FiveGLean.TS24301.Saving.baseConditions	2f8448daa908f51b	7f3cc5edba37b3cb	a031e9307e45cb8f	list item alone: the declaration does not say that PSM may not be activated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-013	FiveGLean.TS24301.Saving.baseConditions	a529ab7cf51cf7e3	7f3cc5edba37b3cb	a031e9307e45cb8f	list item alone: the declaration does not say that PSM may not be activated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-007	FiveGLean.TS24301.Saving.mayActivate	b1c98de5661c7f39	c2efcc1c4883aee2	699fcb9bf631c087	the value deactivated of the T3324 value IE is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-008	FiveGLean.TS24301.Saving.mayActivate	321ea2cabd6da312	c2efcc1c4883aee2	699fcb9bf631c087	u.granted.any (fun v => t3324Expired || v = 0) && baseConditions u
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-012	FiveGLean.TS24301.Saving.mayActivate	b8993e7c02f7d7b6	c2efcc1c4883aee2	699fcb9bf631c087	&& baseConditions u && u.normalService
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-014	FiveGLean.TS24301.Saving.mayActivateLater	39bd2115a419e509	393e28d4098d4450	e9c31ad86e3d9587	(returned && baseConditions u)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-015	FiveGLean.TS24301.Saving.mayActivateLater	163b9e741d08603f	393e28d4098d4450	e9c31ad86e3d9587	expired && u.granted.isSome
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-016	FiveGLean.TS24301.Saving.activate	59efd494ec685db9	10355443f17ec7c4	c45ba970470a9fcb	else some ⟨0, 0, 0⟩
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-017	FiveGLean.TS24301.Saving.activate	b9b24dad07a0d7ee	10355443f17ec7c4	c45ba970470a9fcb	if u.emergencyAttached || u.emergencyPdn || u.rlos then none
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.11-018	FiveGLean.TS24301.Saving.activate	bc9648efc54b2a5f	10355443f17ec7c4	c45ba970470a9fcb	if u.emergencyAttached || u.emergencyPdn || u.rlos then none
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-019	FiveGLean.TS24301.Saving.deactivate	a6311848856d4081	03427e88edc08863	cde85eeda21515b7	constant unnamed tuple
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.11-020	FiveGLean.TS24301.Saving.deactivate	bcf649d7ca2cdc9f	03427e88edc08863	cde85eeda21515b7	constant unnamed tuple, no EMM procedure is stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.12-001	FiveGLean.TS24301.Saving.mayRequestEdrxAttach	8eec424b7ea8ca32	953cde73a4a53707	8bfbea9dfc67506b	including the extended DRX parameters IE is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.12-002	FiveGLean.TS24301.Saving.mayRequestEdrxAttach	d1c50ea37deb18a9	953cde73a4a53707	8bfbea9dfc67506b	introduces three procedures, the declaration holds two
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-003	FiveGLean.TS24301.Saving.mayRequestEdrxAttach	3cd1d76b5b2f7366	953cde73a4a53707	8bfbea9dfc67506b	c != .emergencyAttach
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-004	FiveGLean.TS24301.Saving.mayRequestEdrx	d0c8268f391f6753	cedbef65c2c52bfd	c16ff8b02d1000ab	c != .tauEmergencyAttached
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-005	FiveGLean.TS24301.Saving.mayRequestEdrx	9018bc308b9957bf	cedbef65c2c52bfd	c16ff8b02d1000ab	mayRequestEdrxAttach c && c != .tauEmergencyAttached
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.12-006	FiveGLean.TS24301.Saving.mayRequestEdrx	752c749331391aba	cedbef65c2c52bfd	c16ff8b02d1000ab	no negotiation during an updating with an emergency PDN connection is stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-007	FiveGLean.TS24301.Saving.usesEdrx	5bc08463d0a65a05	b864ab2020a3c43a	ffea22d83bd2591b	s.granted && !s.emergencyPdn
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.12-010	FiveGLean.TS24301.Saving.usesEdrx	04690f87aee4f6ec	b864ab2020a3c43a	ffea22d83bd2591b	what ends the prohibition is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.12-008	FiveGLean.TS24301.Saving.emergencyEnded	6b47355630dc2b12	235581e0844547e7	f9e3e7fa70bbf52f	the successful completion of the disconnect is a flag named locally
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.12-009	FiveGLean.TS24301.Saving.emergencyEnded	f9ae05244cd76244	235581e0844547e7	f9e3e7fa70bbf52f	the successful completion of the disconnect is a flag named locally
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-011	FiveGLean.TS24301.Saving.drxCycle	f5ac7d8b4caa759a	feebb03d67904245	125b2d6b2667fe2f	if usesEdrx s then edrx else stored.getD common
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-012	FiveGLean.TS24301.Saving.drxCycle	0e8da98b089f0202	feebb03d67904245	125b2d6b2667fe2f	if usesEdrx s then edrx else stored.getD common
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.12-013	FiveGLean.TS24301.Saving.cycleFor	59102dfa5f50c71c	69be640b36a3ef6c	e93904fed09315c7	neither the provided eDRX parameters nor the end of validity of the old GUTI is stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.13-001	FiveGLean.TS24301.Saving.edrxFitsActive	a46f75dd1264d354	8c77c3fd92c3d719	a5aef7ca9839d587	the acceptance of both PSM and eDRX is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.14-001	FiveGLean.TS24301.Saving.dcnReject	ad9eb6853e0acb0f	fab8da6b3d9ab2f6	26bb50e839014d8f	the permission to reject is a deterministic result
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.14-002	FiveGLean.TS24301.Saving.dcnReject	7ce305fb368d213e	fab8da6b3d9ab2f6	26bb50e839014d8f	the general congestion control of clause 5.3.9 is not followed, only a number is returned
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.21-002	FiveGLean.TS24301.Saving.wusBasicForbidden	ef6a6b0f8f0f020f	27c5102665f678e1	e5c5f87d30cdb15b	introduces four procedures, the declaration holds three
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-003	FiveGLean.TS24301.Saving.wusBasicForbidden	3cd1d76b5b2f7366	27c5102665f678e1	e5c5f87d30cdb15b	| .emergencyAttach | .attachForEmergencyPdn | .tauForEmergencyPdn => true
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.21-004	FiveGLean.TS24301.Saving.wusBasicForbidden	a11f8d9066c06217	27c5102665f678e1	e5c5f87d30cdb15b	the attach type not set to EPS emergency attach is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-005	FiveGLean.TS24301.Saving.wusBasicForbidden	e94b8d20901aedf7	27c5102665f678e1	e5c5f87d30cdb15b	| .emergencyAttach | .attachForEmergencyPdn | .tauForEmergencyPdn => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-001	FiveGLean.TS24301.Saving.mayIncludeWus	360126f9dc53677a	acd88ee937b679ce	4ca3166419afee5b	supports && !wusBasicForbidden c
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-006	FiveGLean.TS24301.Saving.mayIncludeWus	7308fbc42d736d6f	acd88ee937b679ce	4ca3166419afee5b	c != .tauWithEmergencyPdn
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.21-007	FiveGLean.TS24301.Saving.mayIncludeWus	6ebe65a68379672e	acd88ee937b679ce	4ca3166419afee5b	negotiation by both sides while not attached for emergency is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-009	FiveGLean.TS24301.Saving.usesWus	ad0f24015e61416e	981065a66b465978	21ab12ab3c34f72f	w.ue.isSome
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.21-012	FiveGLean.TS24301.Saving.usesWus	29a85abca1735f45	981065a66b465978	21ab12ab3c34f72f	the successful establishment of an emergency PDN connection is a flag
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-013	FiveGLean.TS24301.Saving.resumesWus	d6e31c53d40fefb9	3e5f035790e8d6f1	bf21290037c0e087	disconnected || (localRelease && (syncedUpdate || serviceRequest))
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-014	FiveGLean.TS24301.Saving.resumesWus	3210139ab926ed88	3e5f035790e8d6f1	bf21290037c0e087	(localRelease && (syncedUpdate || serviceRequest))
