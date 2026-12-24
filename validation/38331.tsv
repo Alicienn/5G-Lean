@@ -6542,3 +6542,36 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.5-007	FiveGLean.TS38331.FieldSlM
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.5-008	FiveGLean.TS38331.FieldSlMbs.edThreshold	f7b6c54ce0669bda	37f1a71dc61f7eba	fddc9ef5d2b11f07	TS37213.slSharingMax noOtherTech sharesOrIndicates (dBm * 1000) own
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.5-023	FiveGLean.TS38331.FieldSlMbs.preferred	f8bfdc7865480ad8	f73334457dab1101	8988619c50d1ac13	if option2 && prioritize then slots.filter first ++ slots.filter (fun s => !first s)
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-11.2.2-003	FiveGLean.TS38331.InterNode.informedSelection	bfb08af7bc507ec4	e09e0dceb16df778	f0386c936e525b1b	if old = new then none else some new
+check	38331-2f0a269a-62a5eb.f.c	aud-dadf9007	2026-12-24	e8f56aea44b1b45d
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-505	FiveGLean.TS38331.FieldPhy.srsField	d063c33c319e5f3a	7aa658d664d76451	59ea38b167dc89d3	extended.getD base
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-386	FiveGLean.TS38331.FieldMeas.periodicalReportQuantity	e32974d8f581a41c	cfcafe4d2d7cba65	f0ff64d40c49c3ef	utra.getD reportQuantity
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-093	FiveGLean.TS38331.FieldMisc.loggedCsi	ba0f1f1f9f63f2a2	2bbc4cbbca3c438f	1b656d9fc7a006cb	slot % resourcePeriod == offset && slot / resourcePeriod % everyNth == 0
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-180	FiveGLean.TS38331.FieldCg.bfrSchedulingRequest	eeced1a8998d2c77	9c56d5cb034c635c	59fbd8b23c07510f	if failed1 && !failed2 then some bfr
+probe	38331-2f0a269a-62a5eb.f.c	hollow	REQ-38331-6.3.2-380	FiveGLean.TS38331.FieldMisc.ntnUeTime	dda6e29a93e70d73	cfb1a756382c49a5	41dbac465b43828f	the condition "in an NTN cell" is only in the name: the function takes no cell type, so it adds the delay in any cell, against the preceding sentence (terrestrial: referenced at the network, not compe
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.3-036	FiveGLean.TS38331.FieldCaps.listOf	e80ba66ee372de4a	b8375fd51a2aa408	afe8bebdcb17258f	if c.neDc && !c.enDc then "supportedBandCombinationListNEDC-Only"
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-030	FiveGLean.TS38331.FieldRb.switchingGroupValid	f508feea5faba052	10948d2f3987d18c	26692e7366cef3eb	decide ((cells.filter (·.isSpCell)).length = if groupOfSpCell then 1 else 0)
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-296	FiveGLean.TS38331.FieldPhy.resourceSetValid	ae9b26b464439ef0	c63442b47c34c185	dcc07cb3f3aab847	payload ≤ maxPayload
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-395	FiveGLean.TS38331.FieldMeas.addedNeighbours	7d31f27e1b2360fa	b9d8acfbd76b78d9	1fbd1071253c9b1b	servingFrequencies.filterMap fun f => (bestNeighbour f).map (f, ·)
+probe	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.3-039	FiveGLean.TS38331.FieldCaps.msdPowerClass	9ca628bed9a03e51	6492dcdb497524dc	b53a7f969d40e61b	requested.getD highestSupported
+check	38331-2f0a269a-04fb4b.f.c	aud-dadf9007	2026-12-24	633c31c5d59d6ac4
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-033	FiveGLean.TS38331.FieldRb.mayMuteOutsideSbfd	afc4ceb14922f6a1	6d6bf02b4246b859	97b4c8ee508c75a3	!sbfdConfigured || enabled
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-041	FiveGLean.TS38331.FieldCg.singlePool	e0b6e7172aaa020b	864acb89aa6a634a	5e3fd065285ad65b	values.eraseDups.length < 2
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-039	FiveGLean.TS38331.FieldCg.singlePool	e0b6e7172aaa020b	864acb89aa6a634a	5e3fd065285ad65b	values.eraseDups.length < 2
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-460	FiveGLean.TS38331.Field.monitoringRs	b167a77058286542	93e399a924cc213c	774ac9fe7d24da8f	scgDeactivated && bfdAndRlm && configured.isEmpty
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-462	FiveGLean.TS38331.Field.monitoringRs	58499a06422227f6	93e399a924cc213c	774ac9fe7d24da8f	some (providedPdcch.getD previousPdcch)
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.3-043	FiveGLean.TS38331.FieldCaps.reportableForNrDc	060ff562e465ae66	6d31704bf11069c0	2636d6698933190f	supports inMcg inScg
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-227	FiveGLean.TS38331.FieldPhy.countsForSiChange	8082a01df5e1cad0	ac4fad7c49a2c97d	02731106795f97c3	f == .other
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-043	FiveGLean.TS38331.FieldCg.samePoolCount	6e0e91aefd280694	52936c9eba7368b3	a16b0f8435ddcfef	counts.all fun n => counts.all (n == ·)
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-229	FiveGLean.TS38331.FieldPhy.validity_duration_rule	f76576d4e3d814dd	e03ad0db873ba7eb	0cc1a42e5783291b	countsForSiChange .ulSyncValidity = false
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-234	FiveGLean.TS38331.FieldPhy.mayIncludeTaReport	f3d10dc9db56d07e	165640ece7f154b2	485367de3beaf433	if cgSdt then some configured else none
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.1.2-014	FiveGLean.TS38331.Framework.onAbsentParent	62277a159b604176	40e86854f33d9a29	30c3e5226b32c617	parent.getD child
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-11.2.3-004	FiveGLean.TS38331.InterNode.listedFieldContent	284adb37e3379ae0	ffb0ee94803f2f32	535b953dd725186f	some (stated.getD current)
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.3-042	FiveGLean.TS38331.FieldCaps.reportableForNrDc	8ba7a8b779c64f4a	6d31704bf11069c0	2636d6698933190f	supports inMcg inScg
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-228	FiveGLean.TS38331.FieldPhy.countsForSiChange	783b7391427e23b2	ac4fad7c49a2c97d	02731106795f97c3	f == .other
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-232	FiveGLean.TS38331.FieldPhy.ta_changes_not_notified	4b10a5f172f7d71a	c1b163d5f0690fb4	e254a68e8fb24d8f	countsForSiChange .taCommonDrift = false ∧ countsForSiChange .taCommonDriftIot = false
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-233	FiveGLean.TS38331.FieldPhy.ta_changes_not_notified	787c843a2a85f344	c1b163d5f0690fb4	e254a68e8fb24d8f	countsForSiChange .taCommonDriftVariant = false
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-215	FiveGLean.TS38331.FieldRach.msgAAlpha	fa30a0bb797e6554	8ecae776f6fe28e0	9fc660bcaea470c7	(msgA.orElse fun _ => msg3).getD 100
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.2-458	FiveGLean.TS38331.Field.tciUse	25439c3c07b4eb2a	1796862a2efa2c35	b12f6072650ab3eb	if role = .sCell ∨ scgActivating then some (.activated states)
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.1.3-001	FiveGLean.TS38331.Framework.replaceList	cf5ceadb90628be1	bd3bf70b9dfe5b03	c101bc176069c5ef	received.map (apply none)
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.3.5-022	FiveGLean.TS38331.FieldSlMbs.mayAvoid	47abfe0390ef9107	9d1a2db38ca20d70	957eeb0edd5defeb	decide (reservedPriority < ownPriority)
+probe	38331-2f0a269a-04fb4b.f.c	ok	REQ-38331-6.1.2-013	FiveGLean.TS38331.Framework.onAbsentParent	b5c29a7826a7429a	40e86854f33d9a29	30c3e5226b32c617	parent.getD child
