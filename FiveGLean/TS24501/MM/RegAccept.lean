@@ -806,7 +806,7 @@ performed during the registration procedure according to operator policy: with a
 valid successful UUAA result in the context the response is "successful"; without
 one, over 3GPP access only, a UUAA-MM procedure is initiated and the pending
 indication is included (stored as pending in the UE context). -/
-@[req "REQ-24501-5.5.1.2.4-083" "REQ-24501-5.5.1.2.4-084" "REQ-24501-8.2.7.41-001"
+@[req "REQ-24501-5.5.1.2.4-084" "REQ-24501-8.2.7.41-001"
   "REQ-24501-8.2.7.41-002"]
 def serviceLevelAaIe (c : AmfConfig) (f : ReqFacts) : Option ServiceLevelAa :=
   if f.hasCaaUavId && c.aerialSubscriptionValid && c.uuaaDuringRegistration then

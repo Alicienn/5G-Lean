@@ -662,4 +662,16 @@ theorem release_sor_absent_snpn (cfg : UeConfig) (u : UeMm) (m : RegistrationAcc
   apply release_sent
   simp [releasesAfterSor, hn, h, hs, hme, ho]
 
+/-- A REGISTRATION REQUEST received over non-3GPP access starts no UUAA-MM
+procedure: the context becomes "UUAA pending" only if it already was. -/
+@[req "REQ-24501-5.5.1.2.4-083"]
+theorem amfAfterSend_no_uuaa_over_non3gpp (c : AmfConfig) (f : ReqFacts) (a : AmfCtx)
+    (h : f.access ≠ .threeGpp)
+    (hp : (amfAfterSend c f a (build c f)).1.uuaaPending = true) : a.uuaaPending = true := by
+  have hb : (build c f).serviceLevelAa = serviceLevelAaIe c f := rfl
+  unfold amfAfterSend at hp
+  split at hp <;> simp only [hb, serviceLevelAaIe, h, ite_false] at hp <;>
+    split at hp <;> try split at hp
+  all_goals simp_all
+
 end FiveGLean.TS24501.MM.Reg.Accept
