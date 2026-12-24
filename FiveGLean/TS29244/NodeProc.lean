@@ -646,8 +646,8 @@ def insertByDropOrder (cfg : NodeConfig) (m : CandidateMessage) :
     List CandidateMessage → List CandidateMessage
   | [] => [m]
   | x :: xs =>
-    let pm := effectivePriority cfg true m.header
-    let px := effectivePriority cfg true x.header
+    let pm := m.header.priority.getD cfg.defaultPriority
+    let px := x.header.priority.getD cfg.defaultPriority
     if pm ≥ px then m :: x :: xs else x :: insertByDropOrder cfg m xs
 
 /-- Sort a list of messages in throttling drop order (lowest priority first). -/
@@ -1238,12 +1238,14 @@ theorem handlePfdRequest_keeps_other_apps (table : List (AppId × List PfdEntry)
       · exact assocLookup_applyAppPfds_of_not_mem _ _ _ hvalid
       · rfl
 
-/-- A request whose PFDs are all valid stores them and reports success. -/
+/-- A request whose PFDs are all valid is performed (an empty one deletes all PFDs) and
+reports success. -/
 @[req "REQ-29244-6.2.5.3-008"]
 theorem handlePfdRequest_valid_accepted (table : List (AppId × List PfdEntry))
     (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) (req : PfdMgmtRequest)
-    (hne : req.appPfds ≠ []) (hval : ∀ a ∈ req.appPfds, val a = true) :
-    (handlePfdRequest table active upP cpP val req).1 = applyAppPfds table req.appPfds ∧
+    (hval : ∀ a ∈ req.appPfds, val a = true) :
+    (handlePfdRequest table active upP cpP val req).1 =
+        (if req.appPfds.isEmpty then [] else applyAppPfds table req.appPfds) ∧
       (handlePfdRequest table active upP cpP val req).2.1.cause = .requestAccepted := by
   have hinv : (partitionAppPfds val req.appPfds).2 = [] := by
     simp only [partitionAppPfds, List.filter_eq_nil_iff]
@@ -1251,7 +1253,7 @@ theorem handlePfdRequest_valid_accepted (table : List (AppId × List PfdEntry))
     simp [hval a ha]
   unfold handlePfdRequest
   cases he : req.appPfds with
-  | nil => exact absurd he hne
+  | nil => exact ⟨rfl, rfl⟩
   | cons x xs =>
     have hb : (partitionAppPfds val (x :: xs)).2 = [] := by simpa [he] using hinv
     simp [hb]
