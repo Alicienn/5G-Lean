@@ -384,7 +384,6 @@ def effFacts (s : RaState) : RaSelFacts :=
 
 /-- Whether the MAC entity indicates a C-RNTI MAC CE or BFR MAC CE for the
 first Msg3 / MSGA (clauses 5.1.3a and 5.1.4). -/
-@[req "REQ-38321-5.1.3-021" "REQ-38321-5.1.3-022" "REQ-38321-5.1.3-023" "REQ-38321-5.1.3-024"]
 def firstTxIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
   (if !s.facts.ccchInitiated then [.includeCRntiCe] else []) ++
   (if s.trig == .spCellBfr && cfg.spCellBfrCbra then [.includeBfrCe s.init.anyCellTwoBfdSets]
@@ -511,6 +510,37 @@ structure MsgATxInstruction where
   preambleReceivedTargetPower : Int
   msgAPreambleReceivedTargetPower : Int
   rampingApplied : Int
+
+/-- The indications to the Multiplexing and assembly entity are emitted with the first MSGA
+transmission of the procedure. -/
+theorem transmit2Step_first (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOccasion)
+    (slot : Nat) (h : s.firstMsgADone = false) {x : RaOutput}
+    (hx : x ∈ firstTxIndications cfg s) : x ∈ (transmit2Step cfg s sel o slot).2.2 := by
+  simp [transmit2Step, h, hx]
+
+/-- First MSGA transmission not made for the CCCH logical channel: include a C-RNTI MAC CE. -/
+@[req "REQ-38321-5.1.3-021"]
+theorem transmit2Step_first_crnti (cfg : RaConfig) (s : RaState) (sel : RaSelection)
+    (o : RaOccasion) (slot : Nat) (h : s.firstMsgADone = false)
+    (hc : s.facts.ccchInitiated = false) :
+    RaOutput.includeCRntiCe ∈ (transmit2Step cfg s sel o slot).2.2 :=
+  transmit2Step_first cfg s sel o slot h (by simp [firstTxIndications, hc])
+
+/-- First MSGA of an SpCell beam failure recovery with `spCell-BFR-CBRA`: include the Enhanced
+BFR MAC CE when a Serving Cell has two BFD-RS sets, else the BFR MAC CE. -/
+@[req "REQ-38321-5.1.3-022" "REQ-38321-5.1.3-023"]
+theorem transmit2Step_first_bfr (cfg : RaConfig) (s : RaState) (sel : RaSelection)
+    (o : RaOccasion) (slot : Nat) (h : s.firstMsgADone = false) (ht : s.trig = .spCellBfr)
+    (hc : cfg.spCellBfrCbra = true) :
+    RaOutput.includeBfrCe s.init.anyCellTwoBfdSets ∈ (transmit2Step cfg s sel o slot).2.2 :=
+  transmit2Step_first cfg s sel o slot h (by simp [firstTxIndications, ht, hc])
+
+/-- First MSGA of a beam failure recovery of both BFD-RS sets: include the Enhanced BFR MAC CE. -/
+@[req "REQ-38321-5.1.3-024"]
+theorem transmit2Step_first_bfr_both (cfg : RaConfig) (s : RaState) (sel : RaSelection)
+    (o : RaOccasion) (slot : Nat) (h : s.firstMsgADone = false) (ht : s.trig = .bfrBothSets) :
+    RaOutput.includeBfrCe true ∈ (transmit2Step cfg s sel o slot).2.2 :=
+  transmit2Step_first cfg s sel o slot h (by simp [firstTxIndications, ht])
 
 /-- The instruction to transmit the MSGA: the selected PRACH occasion, the associated PUSCH
 resource, RA-RNTI, MSGB-RNTI, `PREAMBLE_INDEX`, `PREAMBLE_RECEIVED_TARGET_POWER`,
