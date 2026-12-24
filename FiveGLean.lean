@@ -368,7 +368,6 @@ import FiveGLean.TS38331.SyncRefSelection
 import FiveGLean.TS38331.CapabilityBands
 import FiveGLean.TS38331.SidelinkReportContent
 import FiveGLean.TS38331.InterNodeInclusion
-import FiveGLean.TS38331.MeasTimers
 import FiveGLean.TS38331.ConnEstFailReport
 import FiveGLean.TS38331.McgRlfActions
 import FiveGLean.TS38331.AppLayerReportContent
@@ -377,7 +376,6 @@ import FiveGLean.TS38331.Resume
 import FiveGLean.TS38331.ResumeBearers
 import FiveGLean.TS38331.SidelinkResourceMode
 import FiveGLean.TS38331.SetupInitiation
-import FiveGLean.TS38331.MeasPerformance
 import FiveGLean.TS38331.ScgFailureContent
 import FiveGLean.TS38331.Pc5RelayContent
 import FiveGLean.TS38331.ResumeFailure
@@ -1446,6 +1444,7 @@ import FiveGLean.TS24501.MM.AbnormalClauses
 import FiveGLean.TS24501.MM.RegClauses
 import FiveGLean.TS24501.MM.RegNssaiClauses
 import FiveGLean.TS24501.MM.RejectTaiClauses
+import FiveGLean.TS24501.MM.AcceptNssaiClauses
 import FiveGLean.TS24501.MM.RejectContent
 import FiveGLean.TS24501.MM.RegRequest
 import FiveGLean.TS24501.MM.RegAmf

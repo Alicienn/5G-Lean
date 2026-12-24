@@ -324,6 +324,7 @@ inductive Out where
   | releaseSourcePhysical
   | discardSourceKeys (keys : List SourceKey)
   | stopT348
+  | measurement (i : MeasCfg.Indication)
   | reuseSourceSdapPdcp
   | group (mcg : Bool) (a : CellGroup.Action)
   | resumeSuspendedBearers
@@ -615,22 +616,33 @@ def radioBearers (c : Ctx) (mk : Bool) (cfg : Rbc.Config) : Stage := fun d =>
   let r := Rbc.apply { c.rbc with masterKeyUpdate := mk } c.eutraSrbs cfg d.bearers
   ({ d with bearers := r.1 }, r.2.map .bearer)
 
-/-- The measurement configuration procedure (5.5.2.1) on one `VarMeasConfig`:
-object and reporting configuration lists, quantity configuration, then the
-measurement identities. -/
+/-- The object, reporting configuration and quantity parts of a `measConfig`
+(5.5.2.1), before the measurement identities. -/
 @[req "REQ-38331-5.5.2.1-002" "REQ-38331-5.5.2.1-003" "REQ-38331-5.5.2.1-004"]
-def measLists (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
+def measListsBeforeIds (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   let s1 := MeasCfg.removeObjects s ie.objectRemove
   let s2 := ie.objectAddMod.foldl (MeasCfg.addModObject c.delayKept) s1
   let s3 := MeasCfg.removeReports s2 ie.reportRemove
   let s4 := ie.reportAddMod.foldl MeasCfg.addModReport s3
-  let s5 := MeasCfg.applyIncludedQuantity s4 ie.quantity
-  let s6 := MeasCfg.removeMeasIds s5 ie.measIdRemove
+  (MeasCfg.quantityConfigProcedure s4 [] ie.quantity).1
+
+/-- The lists of a `measConfig` applied to a `VarMeasConfig`. -/
+def measLists (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
+  let s6 := MeasCfg.removeMeasIds (measListsBeforeIds c ie s) ie.measIdRemove
   ie.measIdAddMod.foldl (MeasCfg.addModMeasId c.timerUe) s6
 
-/-- The gap, gap sharing, s-measure, effective window and speed state fields. -/
-@[req "REQ-38331-5.5.2.1-009" "REQ-38331-5.5.2.1-010" "REQ-38331-5.5.2.1-011"
-  "REQ-38331-5.5.2.1-012"]
+/-- What lower layers are told: the identities removed and added. -/
+def measIndications (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : List MeasCfg.Indication :=
+  let s5 := measListsBeforeIds c ie s
+  (MeasCfg.scellReportingToDisable s5 ie.measIdRemove).map (.scellReporting · false) ++
+    (ie.measIdAddMod.foldl
+      (fun st m => (MeasCfg.addModMeasId c.timerUe st.1 m, st.2 ++ MeasCfg.addedIndications st.1 m))
+      (MeasCfg.removeMeasIds s5 ie.measIdRemove, [])).2
+
+/-- The gap, gap sharing, s-measure, effective window and speed state fields.
+`measGapConfig` is kept as one opaque value: the measurement gap configuration
+procedure of clause 5.5.2.9 is not modelled. -/
+@[req "REQ-38331-5.5.2.1-010" "REQ-38331-5.5.2.1-011" "REQ-38331-5.5.2.1-012"]
 def measSettings (ie : MeasIe) (s : MeasSettings) : MeasSettings :=
   { gaps := MeasCfg.applySetup s.gaps ie.gaps,
     gapSharing := MeasCfg.applyGapSharing s.gapSharing ie.gapSharing,
@@ -639,10 +651,10 @@ def measSettings (ie : MeasIe) (s : MeasSettings) : MeasSettings :=
     speedState := ie.speedState <|> s.speedState }
 
 /-- `measConfig` of the MCG. -/
-@[req "REQ-38331-5.5.2.1-005" "REQ-38331-5.5.2.1-006" "REQ-38331-5.5.2.1-007"
-  "REQ-38331-5.5.2.1-008"]
+@[req "REQ-38331-5.5.2.1-005" "REQ-38331-5.5.2.1-007" "REQ-38331-5.5.2.1-008"]
 def measConfig (c : Ctx) (ie : MeasIe) : Stage := fun d =>
-  ({ d with meas := measLists c ie d.meas, measSettings := measSettings ie d.measSettings }, [])
+  ({ d with meas := measLists c ie d.meas, measSettings := measSettings ie d.measSettings },
+    (measIndications c ie d.meas).map .measurement)
 
 /-! ## MR-DC -/
 
@@ -969,8 +981,7 @@ theorem no_key_update_after_bearers (c : Ctx) (m : Message) :
   have rb : ∀ mk cfg, Emits (fun o => o.isKey = false) (radioBearers c mk cfg) :=
     fun mk cfg d => map _ _ (fun _ => rfl)
   refine .seq (.seq (.opt (rb _)) (.seq (.opt (rb _)) (.opt ?_))) ?_
-  · intro mc d o h
-    simp [measConfig] at h
+  · exact fun mc d => map _ _ (fun _ => rfl)
   refine .seq (fun d => map _ _ (fun _ => rfl)) ?_
   refine .seq (fun d o h => ?_) ?_
   · simp only [systemInformation, List.mem_append] at h

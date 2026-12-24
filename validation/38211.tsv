@@ -4364,3 +4364,5 @@ probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.4.3.1.3-004	FiveGLean.TS38211.Pbc
 probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.1-006	FiveGLean.TS38211.Channels.pbchV	fc01b35010ec01c2	8ed41832aff4a171	e081969bd5f0848f	if lMax = 4 then some (iSsb % 4)
 probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.2-001	FiveGLean.TS38211.Pbch.pbchSymbols	b61c9dff9e3f25fc	70717756c7a7a1e2	1a12906474f45fa3	qpskPairs (scramble nCell v b)
 behaviour	aud-59be1d2d	2026-12-24	43bc19875484943d	docs/TS38211_REVIEW.md
+check	38211-59be1d2d-8f9db9.f.c	aud-6b6ac118	2026-12-24	b0d0f0217a4471f6
+probe	38211-59be1d2d-8f9db9.f.c	ok	REQ-38211-7.4.3.1.1-001	FiveGLean.TS38211.Pbch.pssSample	1fb8610e5a3394a0	060f88ae59978260	bddc6ea46d1c0c4b	β * ((mappedValue (positions ν .pss)

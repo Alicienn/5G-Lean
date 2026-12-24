@@ -36,9 +36,21 @@ inductive RetryScope where
 
 /-- Clause 6.10.8.1: with `no-retry` nothing is retried; otherwise a failure at a proxy
 calls for another path, a failure at the server for another server. -/
-@[req "REQ-29500-6.10.8.1-003"]
 def retryScope (atProxy : Bool) (e : SbiError) : RetryScope :=
   if e.noRetry then .none else if atProxy then .otherPath else .otherServer
+
+/-- The application errors by which a proxy or server rejects for lack of resources. -/
+def resourceRejectionCauses : List String :=
+  ["INSUFFICIENT_RESOURCES", "NF_CONGESTION", "NF_SERVICE_CONGESTION"]
+
+/-- Clause 6.10.8.1: after a rejection for lack of resources, the client may try the same
+server through another SCP or SEPP when a proxy rejected, or another server when the server
+did. `none`: this rule permits no retry. -/
+@[req "REQ-29500-6.10.8.1-003"]
+def resourceRetryScope (atProxy : Bool) (e : SbiError) : Option RetryScope :=
+  if !e.noRetry && e.cause.any resourceRejectionCauses.contains then
+    some (retryScope atProxy e)
+  else none
 
 theorem retryScope_noRetry (b : Bool) (e : SbiError) (h : e.noRetry = true) :
     retryScope b e = .none := by simp [retryScope, h]

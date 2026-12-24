@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.MeasLogging
 
 /-!
 # TS 38.331 clause 5.5.2: measurement configuration
@@ -37,6 +37,9 @@ structure MeasObject where
   cells : List (Nat × Nat) := []
   excluded : List (Nat × Nat) := []
   allowed : List (Nat × Nat) := []
+  txPoolMeas : List (Nat × Nat) := []
+  ssbPositionQclCells : List (Nat × Nat) := []
+  ccaCells : List (Nat × Nat) := []
   /-- The other fields, as one value. -/
   other : Nat := 0
   deriving Repr, DecidableEq
@@ -87,6 +90,8 @@ structure VarMeas where
   /-- The `measId`s that have a measurement reporting entry. -/
   reportList : List Nat := []
   timers : List (Nat × MeasTimer) := []
+  /-- The `measId`s for which a `timeToTrigger` is running. -/
+  timeToTrigger : List Nat := []
   quantityConfig : QuantityParams := {}
   deriving Repr
 
@@ -100,11 +105,18 @@ structure VarMeas.Wf (s : VarMeas) : Prop where
 
 theorem wf_empty : ({} : VarMeas).Wf := ⟨by simp, by simp, by simp, by simp⟩
 
-/-- Remove the report entry and stop the timers of the given identities. -/
+/-- An entering or leaving condition of `measId` starts to hold: its
+`timeToTrigger` runs. -/
+def VarMeas.startTimeToTrigger (s : VarMeas) (measId : Nat) : VarMeas :=
+  { s with timeToTrigger := measId :: s.timeToTrigger }
+
+/-- Remove the report entry, stop the timers and reset the `timeToTrigger` of
+the given identities. -/
 def VarMeas.forget (s : VarMeas) (ids : List Nat) : VarMeas :=
   { s with
     reportList := s.reportList.filter fun i => !ids.contains i
-    timers := s.timers.filter fun t => !ids.contains t.1 }
+    timers := s.timers.filter fun t => !ids.contains t.1
+    timeToTrigger := s.timeToTrigger.filter fun i => !ids.contains i }
 
 /-- Nothing is left running or reported for the forgotten identities. -/
 theorem forgotten_leave_nothing (s : VarMeas) (ids : List Nat) :
@@ -230,7 +242,10 @@ def t321Ms (u : TimerUe) (rat : ObjRat) (autonomousGaps : Bool) : Nat :=
 
 /-- The timer that the addition of an identity starts. -/
 def startTimer (u : TimerUe) (rat : ObjRat) : ReportType → Option MeasTimer
-  | .reportCgi autonomous => some (.t321 (t321Ms u rat autonomous))
+  | .reportCgi autonomous =>
+    match rat with
+    | .nr _ | .eutra => some (.t321 (t321Ms u rat autonomous))
+    | _ => none
   | .reportSftd true =>
     match rat with
     | .nr false => some (.t322 3000)
@@ -254,6 +269,72 @@ def addModMeasId (u : TimerUe) (s : VarMeas) (m : MeasId) : VarMeas :=
 /-- Fast unknown SCell activation reporting is enabled for such identities. -/
 def enablesScellReporting (s : VarMeas) (m : MeasId) : Bool :=
   s.reports.any fun r => r.id == m.report && r.type == .onScellActivation
+
+/-- What the measurement procedures tell lower layers. -/
+inductive Indication where
+  /-- Enable or disable the measurement reporting for fast unknown SCell
+  activation of a `measId`. -/
+  | scellReporting (measId : Nat) (enable : Bool)
+  deriving Repr, DecidableEq
+
+/-- What lower layers are told when a `measId` is added. -/
+@[req "REQ-38331-5.5.2.3-016"]
+def addedIndications (s : VarMeas) (m : MeasId) : List Indication :=
+  if enablesScellReporting s m then [.scellReporting m.id true] else []
+
+/-- The timer an addition starts is running afterwards. -/
+private theorem started (u : TimerUe) (s : VarMeas) (m : MeasId) (o : MeasObject)
+    (r : ReportConfig) (t : MeasTimer)
+    (ho : s.objects.find? (·.id == m.obj) = some o)
+    (hr : s.reports.find? (·.id == m.report) = some r)
+    (ht : startTimer u o.rat r.type = some t) : (m.id, t) ∈ (addModMeasId u s m).timers := by
+  simp [addModMeasId, ho, hr, ht]
+
+/-- CGI reporting of an E-UTRA object starts T321 with 200 ms when
+`useAutonomousGaps` is included and 1 s otherwise. -/
+@[req "REQ-38331-5.5.2.3-006" "REQ-38331-5.5.2.3-007"]
+theorem starts_t321_eutra (u : TimerUe) (s : VarMeas) (m : MeasId) (o : MeasObject)
+    (r : ReportConfig) (autonomousGaps : Bool)
+    (ho : s.objects.find? (·.id == m.obj) = some o)
+    (hr : s.reports.find? (·.id == m.report) = some r) (hrat : o.rat = .eutra)
+    (hcgi : r.type = .reportCgi autonomousGaps) :
+    (m.id, .t321 (if autonomousGaps then 200 else 1000)) ∈ (addModMeasId u s m).timers :=
+  started u s m o r _ ho hr (by simp [startTimer, t321Ms, hrat, hcgi])
+
+/-- CGI reporting of an FR1 object: 3 s with autonomous gaps for an (e)RedCap UE
+with one Rx branch, otherwise 2 s. -/
+@[req "REQ-38331-5.5.2.3-008" "REQ-38331-5.5.2.3-009" "REQ-38331-5.5.2.3-010"]
+theorem starts_t321_fr1 (u : TimerUe) (s : VarMeas) (m : MeasId) (o : MeasObject)
+    (r : ReportConfig) (autonomousGaps : Bool)
+    (ho : s.objects.find? (·.id == m.obj) = some o)
+    (hr : s.reports.find? (·.id == m.report) = some r) (hrat : o.rat = .nr false)
+    (hcgi : r.type = .reportCgi autonomousGaps) :
+    (m.id, .t321 (if autonomousGaps && u.redcap1RxFr1 then 3000 else 2000))
+      ∈ (addModMeasId u s m).timers :=
+  started u s m o r _ ho hr (by simp [startTimer, t321Ms, hrat, hcgi])
+
+/-- CGI reporting of an FR2 object: with autonomous gaps 6 s for a RedCap UE
+with one Rx branch and 5 s otherwise; 16 s without them. -/
+@[req "REQ-38331-5.5.2.3-011" "REQ-38331-5.5.2.3-012" "REQ-38331-5.5.2.3-013"]
+theorem starts_t321_fr2 (u : TimerUe) (s : VarMeas) (m : MeasId) (o : MeasObject)
+    (r : ReportConfig) (autonomousGaps : Bool)
+    (ho : s.objects.find? (·.id == m.obj) = some o)
+    (hr : s.reports.find? (·.id == m.report) = some r) (hrat : o.rat = .nr true)
+    (hcgi : r.type = .reportCgi autonomousGaps) :
+    (m.id, .t321 (if autonomousGaps then (if u.redcap1RxFr2 then 6000 else 5000) else 16000))
+      ∈ (addModMeasId u s m).timers :=
+  started u s m o r _ ho hr (by simp [startTimer, t321Ms, hrat, hcgi])
+
+/-- SFTD reporting with `drx-SFTD-NeighMeas` starts T322: 3 s on FR1 and 24 s on
+FR2. -/
+@[req "REQ-38331-5.5.2.3-014" "REQ-38331-5.5.2.3-015"]
+theorem starts_t322 (u : TimerUe) (s : VarMeas) (m : MeasId) (o : MeasObject)
+    (r : ReportConfig) (fr2 : Bool)
+    (ho : s.objects.find? (·.id == m.obj) = some o)
+    (hr : s.reports.find? (·.id == m.report) = some r) (hrat : o.rat = .nr fr2)
+    (hsftd : r.type = .reportSftd true) :
+    (m.id, .t322 (if fr2 then 24000 else 3000)) ∈ (addModMeasId u s m).timers :=
+  started u s m o r _ ho hr (by cases fr2 <;> simp [startTimer, hrat, hsftd])
 
 private theorem wf_addModBase (s : VarMeas) (m : MeasId) (h : s.Wf)
     (ho : ∃ o ∈ s.objects, o.id = m.obj) (hr : ∃ r ∈ s.reports, r.id = m.report) :
@@ -306,6 +387,9 @@ structure ObjectUpdate where
   cells : ListUpdate := {}
   excluded : ListUpdate := {}
   allowed : ListUpdate := {}
+  txPoolMeas : ListUpdate := {}
+  ssbPositionQclCells : ListUpdate := {}
+  ccaCells : ListUpdate := {}
   deriving Repr
 
 /-- The entry after a received update: fields replaced, lists updated. -/
@@ -315,7 +399,91 @@ def mergeObject (old : Option MeasObject) (u : ObjectUpdate) : MeasObject :=
   { id := u.id, rat := u.rat, other := u.other,
     cells := applyList o.cells u.cells,
     excluded := applyList o.excluded u.excluded,
-    allowed := applyList o.allowed u.allowed }
+    allowed := applyList o.allowed u.allowed,
+    txPoolMeas := applyList o.txPoolMeas u.txPoolMeas,
+    ssbPositionQclCells := applyList o.ssbPositionQclCells u.ssbPositionQclCells,
+    ccaCells := applyList o.ccaCells u.ccaCells }
+
+private theorem mem_applyList_removed (l : List (Nat × Nat)) (u : ListUpdate) (i : Nat)
+    (hr : i ∈ u.remove) (ha : ∀ a ∈ u.addMod, a.1 ≠ i) : ∀ e ∈ applyList l u, e.1 ≠ i := by
+  unfold applyList
+  have key : ∀ (adds : List (Nat × Nat)) (acc : List (Nat × Nat)), (∀ a ∈ adds, a.1 ≠ i) →
+      (∀ e ∈ acc, e.1 ≠ i) →
+      ∀ e ∈ adds.foldl (fun acc e => upsert (·.1) e acc) acc, e.1 ≠ i := by
+    intro adds
+    induction adds with
+    | nil => exact fun acc _ h => h
+    | cons a as ih =>
+      intro acc had hacc
+      refine ih _ (fun x hx => had x (List.mem_cons_of_mem _ hx)) fun e he => ?_
+      rcases List.mem_cons.mp he with rfl | he
+      · exact had _ List.mem_cons_self
+      · exact hacc e (List.mem_filter.mp he).1
+  refine key _ _ ha fun e he h => ?_
+  have := (List.mem_filter.mp he).2
+  simp [h, hr] at this
+
+private theorem mem_applyList_added (l : List (Nat × Nat)) (u : ListUpdate) (x : Nat × Nat)
+    (hu : (u.addMod.map (·.1)).Nodup) (hx : x ∈ u.addMod) :
+    x ∈ applyList l u ∧ ∀ e ∈ applyList l u, e.1 = x.1 → e = x := by
+  unfold applyList
+  have keep : ∀ (adds : List (Nat × Nat)) (acc : List (Nat × Nat)) (y : Nat × Nat),
+      (∀ a ∈ adds, a.1 ≠ y.1) → y ∈ acc → (∀ e ∈ acc, e.1 = y.1 → e = y) →
+      y ∈ adds.foldl (fun acc e => upsert (·.1) e acc) acc ∧
+        ∀ e ∈ adds.foldl (fun acc e => upsert (·.1) e acc) acc, e.1 = y.1 → e = y := by
+    intro adds
+    induction adds with
+    | nil => exact fun acc y _ h1 h2 => ⟨h1, h2⟩
+    | cons a as ih =>
+      intro acc y had h1 h2
+      have ha : a.1 ≠ y.1 := had a List.mem_cons_self
+      refine ih _ y (fun z hz => had z (List.mem_cons_of_mem _ hz)) ?_ fun e he hk => ?_
+      · exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨h1, by simpa using fun h => ha h.symm⟩)
+      · rcases List.mem_cons.mp he with rfl | he
+        · exact absurd hk ha
+        · exact h2 e (List.mem_filter.mp he).1 hk
+  generalize (l.filter fun e => !u.remove.contains e.1) = acc
+  induction hadd : u.addMod generalizing acc with
+  | nil => rw [hadd] at hx; simp at hx
+  | cons a as ih =>
+    have step : ∀ (adds : List (Nat × Nat)) (acc : List (Nat × Nat)), x ∈ adds →
+        (adds.map (·.1)).Nodup →
+        x ∈ adds.foldl (fun acc e => upsert (·.1) e acc) acc ∧
+          ∀ e ∈ adds.foldl (fun acc e => upsert (·.1) e acc) acc, e.1 = x.1 → e = x := by
+      intro adds
+      induction adds with
+      | nil => intro _ h; simp at h
+      | cons b bs ih2 =>
+        intro acc h hn
+        simp only [List.map_cons, List.nodup_cons] at hn
+        rcases List.mem_cons.mp h with rfl | h
+        · refine keep bs _ x (fun z hz e => hn.1 (List.mem_map.mpr ⟨z, hz, e⟩))
+            (mem_upsert_self _ _ _) fun e he hk => ?_
+          rcases List.mem_cons.mp he with rfl | he
+          · rfl
+          · have := (List.mem_filter.mp he).2
+            simp [hk] at this
+        · exact ih2 _ h hn.2
+    rw [← hadd]
+    exact step _ _ hx hu
+
+/-- An index of `excludedCellsToRemoveList` or `allowedCellsToRemoveList` that
+is not added again is gone from the list. -/
+@[req "REQ-38331-5.5.2.5-006" "REQ-38331-5.5.2.5-009"]
+theorem mergeObject_removes_ranges (old : Option MeasObject) (u : ObjectUpdate) (i : Nat) :
+    (i ∈ u.excluded.remove → (∀ a ∈ u.excluded.addMod, a.1 ≠ i) →
+      ∀ e ∈ (mergeObject old u).excluded, e.1 ≠ i) ∧
+    (i ∈ u.allowed.remove → (∀ a ∈ u.allowed.addMod, a.1 ≠ i) →
+      ∀ e ∈ (mergeObject old u).allowed, e.1 ≠ i) :=
+  ⟨fun h ha => mem_applyList_removed _ _ _ h ha, fun h ha => mem_applyList_removed _ _ _ h ha⟩
+
+/-- An entry of `excludedCellsToAddModList` replaces the one with its index or
+is added: afterwards it is the only entry with that index. -/
+@[req "REQ-38331-5.5.2.5-007" "REQ-38331-5.5.2.5-008"]
+theorem mergeObject_addMod_excluded (old : Option MeasObject) (u : ObjectUpdate) (x : Nat × Nat)
+    (hu : (u.excluded.addMod.map (·.1)).Nodup) (hx : x ∈ u.excluded.addMod) :
+    x ∈ (mergeObject old u).excluded ∧ ∀ e ∈ (mergeObject old u).excluded, e.1 = x.1 → e = x :=
+  mem_applyList_added _ _ _ hu hx
 
 /-- The identities of the object whose report entries are discarded on its
 update: all, except delay measurements that survive it. -/
@@ -369,17 +537,15 @@ def applyQuantityConfig (s : VarMeas) (q : QuantityParams) : VarMeas :=
       { nr := q.nr <|> s.quantityConfig.nr, eutra := q.eutra <|> s.quantityConfig.eutra,
         utraFdd := q.utraFdd <|> s.quantityConfig.utraFdd } }
 
-/-- The `quantityConfig` of a `measConfig`, when it is included. -/
-def applyIncludedQuantity (s : VarMeas) : Option QuantityParams → VarMeas
-  | some q => applyQuantityConfig s q
-  | none => s
 
-/-- The CSI logged measurement configurations of serving cells whose object
-uses the quantity configuration have their `timeToTrigger` reset. -/
+/-- The event triggered CSI logged measurement configurations of serving cells
+whose `servingCellMO` uses the received `quantityConfig` start their
+`timeToTrigger` again. -/
 @[req "REQ-38331-5.5.2.8-005"]
-def loggedConfigsToReset (loggedWithEventTrigger : List Nat) (usesQuantityConfig : Nat → Bool) :
-    List Nat :=
-  loggedWithEventTrigger.filter usesQuantityConfig
+def resetLoggedTimeToTrigger (configs : MeasLog.CsiConfigs)
+    (usesQuantityConfig : Nat → Bool) : MeasLog.CsiConfigs :=
+  configs.map fun c =>
+    if c.eventTriggered && usesQuantityConfig c.id then { c with timeToTrigger := 0 } else c
 
 theorem quantity_config_clears (s : VarMeas) (q : QuantityParams) (h : s.Wf) :
     (applyQuantityConfig s q).reportList = [] ∧ (applyQuantityConfig s q).timers = [] := by
@@ -392,6 +558,15 @@ theorem quantity_config_clears (s : VarMeas) (q : QuantityParams) (h : s.Wf) :
     intro t ht
     obtain ⟨m, hm, e⟩ := h.timer t ht
     simp [show t.1 ∈ s.measIds.map (·.id) from e ▸ List.mem_map_of_mem hm]
+
+/-- The `quantityConfig` of a `measConfig`: when it is included, the whole
+procedure of clause 5.5.2.8 runs, on the variable and on the CSI logged
+measurement configurations of the serving cells, which are NR cells. -/
+@[req "REQ-38331-5.5.2.1-006"]
+def quantityConfigProcedure (s : VarMeas) (logged : MeasLog.CsiConfigs) :
+    Option QuantityParams → VarMeas × MeasLog.CsiConfigs
+  | some q => (applyQuantityConfig s q, resetLoggedTimeToTrigger logged fun _ => q.nr.isSome)
+  | none => (s, logged)
 
 /-! ## Order of application (5.5.2.1) -/
 

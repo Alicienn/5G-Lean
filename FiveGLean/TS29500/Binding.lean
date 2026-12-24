@@ -18,40 +18,57 @@ open ReqHeaders (BindingIndication BindingParamName BindingLevel BindingScope)
 
 /-! ## Clause 6.12.1: general -/
 
-/-- The message that establishes or updates a binding. -/
-inductive BindingCarrier where
-  /-- Response creating or modifying a resource. -/
-  | resourceResponse
-  /-- Request from a consumer that can also produce services. -/
-  | otherServiceRequest
-  /-- Subscription request, or notification response. -/
-  | subscriptionRequest
-  /-- Subscription response, or notification request. -/
-  | subscriptionResponse
-  /-- Request creating a callback resource, or callback response. -/
-  | callbackResource
-  /-- Callback request updating the producer's binding. -/
-  | callbackUpdate
+/-- The requests a binding is later used for. -/
+inductive BindingUse where
+  | requestsOnResource
+  | requestsFromContactedProducer
+  | notifications
+  | subscriptionOperations
+  | callbackRequests
+  | requestsOnContext
   deriving DecidableEq, Repr
 
-/-- Whether the carrier is an HTTP request. -/
-def BindingCarrier.isRequestOnly : BindingCarrier → Bool
-  | .otherServiceRequest | .callbackUpdate => true
-  | _ => false
+/-- The message that may establish or update a binding. -/
+inductive BindingMessage where
+  | resourceResponse
+  /-- A service request; its sender may also act as a producer later. -/
+  | serviceRequest (senderCanProduce : Bool)
+  | subscriptionRequest
+  | notificationResponse
+  | subscriptionResponse
+  | notificationRequest
+  /-- Request creating a callback (other than notification) resource. -/
+  | callbackCreation
+  | callbackResponse
+  /-- Callback request from the producer updating the binding for the resource context. -/
+  | producerCallbackRequest
+  deriving DecidableEq, Repr
+
+/-- Clause 6.12.1: what a binding carried by the message is used for, if the message may
+establish or update one. -/
+@[req "REQ-29500-6.12.1-005" "REQ-29500-6.12.1-009"]
+def bindingUse : BindingMessage → Option BindingUse
+  | .resourceResponse => some .requestsOnResource
+  | .serviceRequest senderCanProduce =>
+      if senderCanProduce then some .requestsFromContactedProducer else none
+  | .subscriptionRequest | .notificationResponse => some .notifications
+  | .subscriptionResponse | .notificationRequest => some .subscriptionOperations
+  | .callbackCreation | .callbackResponse => some .callbackRequests
+  | .producerCallbackRequest => some .requestsOnContext
 
 /-- Clause 6.12.1: which headers a message may carry: Routing Binding only in requests,
-Binding in requests and responses, possibly several. -/
-@[req "REQ-29500-6.12.1-010" "REQ-29500-6.12.1-014" "REQ-29500-6.12.1-015"]
+Binding in requests and responses. -/
+@[req "REQ-29500-6.12.1-010" "REQ-29500-6.12.1-015"]
 def bindingHeadersAllowed (isRequest : Bool) (header : String) : Bool :=
   header == "3gpp-Sbi-Binding" || (isRequest && header == "3gpp-Sbi-Routing-Binding")
 
-@[req "REQ-29500-6.12.1-009" "REQ-29500-6.12.1-011" "REQ-29500-6.12.1-012" "REQ-29500-6.12.1-005"]
-def carriersOfRequest (alsoProducer subscribes callback contextUpdate : Bool) :
-    List BindingCarrier :=
-  (if alsoProducer then [.otherServiceRequest] else []) ++
-  (if subscribes then [.subscriptionRequest] else []) ++
-  (if callback then [.callbackResource] else []) ++
-  (if contextUpdate then [.callbackUpdate] else [])
+/-- Clause 6.12.1: the binding headers of a service request: one or more Binding Indications
+and, possibly, a Routing Binding Indication to influence the routing of the request. -/
+@[req "REQ-29500-6.12.1-011" "REQ-29500-6.12.1-014"]
+def requestBindingHeaders (bindings : List BindingIndication)
+    (routing : Option BindingIndication) : List (String × BindingIndication) :=
+  bindings.map (("3gpp-Sbi-Binding", ·)) ++
+    (routing.map (("3gpp-Sbi-Routing-Binding", ·))).toList
 
 /-- Binding entity identifiers present in an indication. -/
 def entityParams : List BindingParamName := [.nfinst, .nfset, .nfservinst, .nfserviceset]
@@ -94,13 +111,19 @@ towards the target NF. -/
 def forwardRoutingBinding {α : Type} (toNextScp : Bool) (routingBinding : Option α) : Option α :=
   if toNextScp then routingBinding else none
 
-/-- Clause 6.12.1: the URI from `Location` or the callback is used first; with a level above
-the instance, an alternative within the bound entity may be used. -/
+/-- Clause 6.12.1: the targets a request for a resource or session context may be sent to,
+the one to use first at the head: the URI of `Location` or of the callback if available, and,
+with a binding level above the service instance, the available alternative instances of the
+preferred binding entity. -/
 @[req "REQ-29500-6.12.1-022"]
-def mayUseAlternativeFirst (level : Option BindingLevel) (alternativesAvailable : Bool) : Bool :=
-  match level with
-  | some .nfServiceSet | some .nfInstance | some .nfSet => alternativesAvailable
-  | _ => false
+def allowedFirstTargets (receivedUri : Option String) (level : Option BindingLevel)
+    (alternativesInEntity : List String) : List String :=
+  match receivedUri with
+  | none => alternativesInEntity
+  | some uri =>
+      uri :: match level with
+        | some .nfServiceSet | some .nfInstance | some .nfSet => alternativesInEntity
+        | _ => []
 
 /-- What is known about a candidate instance, relative to the bound one: the bound entity is
 preferred, then the signalled backups and sets. -/
@@ -316,6 +339,15 @@ theorem routingBindingFor_update (s : BindingStore) (k : String) (b : BindingInd
     routingBindingFor (updateBinding s k (some b)) k = some b := by
   simp [routingBindingFor, updateBinding]
 
+/-- Clause 6.12.1: a request may bind, at the same time, notifications or callbacks and the
+other services that its sender can provide later as a producer. -/
+@[req "REQ-29500-6.12.1-012"]
+def requestBindings
+    (callback otherService : Option (BindingLevel × List (BindingParamName × String))) :
+    List BindingIndication :=
+  (callback.map fun (bl, ids) => makeBinding bl ids (some .callback) none).toList ++
+    (otherService.map fun (bl, ids) => makeBinding bl ids (some .otherService) none).toList
+
 /-- Clause 6.12.3: which consumer and producer pairs may bind "other-service" in a request. -/
 @[req "REQ-29500-6.12.3-001"]
 def otherServiceBindingPair : String → String → Bool
@@ -376,12 +408,15 @@ inductive LookupLevel where
   | nfProfile
   deriving DecidableEq, Repr
 
-/-- Clause 6.12.4: at service level when the binding names a service or a service entity,
-else at NF profile level; the URI is derived as in clauses 6.5.2.2 and 6.5.3.2. -/
+/-- Clause 6.12.4: when the notification endpoint of the subscription is not reachable, an
+alternative is looked up at service level if the binding names a service or a service
+entity, else at NF profile level; the URI is derived as in clauses 6.5.2.2 and 6.5.3.2. -/
 @[req "REQ-29500-6.12.4-014"]
-def lookupLevel (b : BindingIndication) : LookupLevel :=
-  if b.hasParam .servname || b.hasParam .nfservinst || b.hasParam .nfserviceset then .nfService
-  else .nfProfile
+def lookupLevel (endpointReachable : Bool) (b : BindingIndication) : Option LookupLevel :=
+  if endpointReachable then none
+  else if b.hasParam .servname || b.hasParam .nfservinst || b.hasParam .nfserviceset then
+    some .nfService
+  else some .nfProfile
 
 /-- Clause 6.12.4: updates of the binding in subscription modification or notification
 response, and by the producer in responses; in notification requests only when not
@@ -409,14 +444,21 @@ structure OnBehalfSubscription where
   intermediate : String
   target : String
 
-/-- Clause 6.12.4: a subscription on behalf of another NF to an AMF may carry two bindings:
-change events towards the intermediate NF and events towards the source NF, the latter with
-the source's parameters. -/
+/-- The source's binding with scope `callback` and every other parameter unchanged. -/
+def asEventNotificationBinding (b : BindingIndication) : BindingIndication :=
+  { b with params := b.params.filter (·.1 != .scope) ++ [(.scope, BindingScope.callback.print)] }
+
+/-- Clause 6.12.4, case 1: a subscription at an AMF on behalf of another NF may carry two
+bindings: change events towards the intermediate NF, then event notifications towards the
+source NF, with the parameters of the source's own request. -/
 @[req "REQ-29500-6.12.4-026" "REQ-29500-6.12.4-027" "REQ-29500-6.12.4-028" "REQ-29500-6.12.4-029"]
-def onBehalfBindings (intermediate source : BindingLevel)
-    (intermediateIds sourceIds : List (BindingParamName × String)) : List BindingIndication :=
-  [ makeBinding intermediate intermediateIds (some .subscriptionEvents) none,
-    makeBinding source sourceIds (some .callback) none ]
+def onBehalfBindings (targetIsAmf : Bool) (intermediate : BindingLevel)
+    (intermediateIds : List (BindingParamName × String))
+    (fromSource : Option BindingIndication) : List BindingIndication :=
+  if targetIsAmf then
+    makeBinding intermediate intermediateIds (some .subscriptionEvents) none ::
+      (fromSource.map asEventNotificationBinding).toList
+  else []
 
 /-- Clause 6.12.4: either may add the notification receiver `nr`; either may update its own
 binding in notification responses. -/
@@ -429,12 +471,12 @@ source AMF's binding. -/
 @[req "REQ-29500-6.12.4-033"]
 def onAmfSubscriptionMoved := changePeerBinding
 
-/-- Clause 6.12.4: towards a non AMF target (e.g. UPF) the intermediate forwards the source's
-event notification binding, with the same rules. -/
+/-- Clause 6.12.4, case 2: towards a target other than an AMF (e.g. a UPF) the intermediate NF
+forwards the source's event notification binding, if any, under the rules of case 1. -/
 @[req "REQ-29500-6.12.4-034"]
-def forwardSourceBinding (fromSource : Option BindingIndication) : List BindingIndication :=
-  (fromSource.filter (fun b => b.hasParam .nfinst || b.hasParam .nfset ||
-    b.hasParam .nfservinst || b.hasParam .nfserviceset)).toList
+def forwardSourceBinding (targetIsAmf : Bool) (fromSource : Option BindingIndication) :
+    List BindingIndication :=
+  if targetIsAmf then [] else (fromSource.map asEventNotificationBinding).toList
 
 /-- Clause 6.12.5: callback resources: scope absent or `callback`, updatable in callback
 responses; the producer behaves as for notifications. -/

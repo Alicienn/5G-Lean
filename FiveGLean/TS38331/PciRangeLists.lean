@@ -20,12 +20,10 @@ structure Range where
 
 def contains (r : Range) (pci : Nat) : Bool := r.first ≤ pci && pci < r.first + r.count
 
-@[req "REQ-38331-5.5.2.5-007" "REQ-38331-5.5.2.5-008"]
 def addMod (list : List Range) (r : Range) : List Range :=
   if list.any (·.index == r.index) then list.map fun x => if x.index == r.index then r else x
   else list ++ [r]
 
-@[req "REQ-38331-5.5.2.5-006" "REQ-38331-5.5.2.5-009"]
 def remove (list : List Range) (index : Nat) : List Range := list.filter (·.index != index)
 
 /-- A cell leaves a list only once every range containing it is gone. -/
