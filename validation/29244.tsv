@@ -4403,3 +4403,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-001	FiveGLean.TS29244.Ie.rep
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-006	FiveGLean.TS29244.Ie.reportingThresholds	8c71d14043974b07	3209c014bee7abe0	eb15ea61fa97bf5b	valid := fun vs => numAt vs 0 != 0
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-007	FiveGLean.TS29244.Ie.reportingThresholds	ebfffd18a6f65088	3209c014bee7abe0	eb15ea61fa97bf5b	(uint 2).ifBit 0 1, (uint 2).ifBit 0 2, (uint 5).ifBit 0 3,
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-008	FiveGLean.TS29244.Ie.reportingThresholds	53d621575b0982fd	3209c014bee7abe0	eb15ea61fa97bf5b	decide (numAt vs 1 ≤ 10000) &&
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-002	FiveGLean.TS29244.Ie.reportingThresholds_dlCongestion	869d86cd69cff2f0	03a8de64a72bb44b	d7dee5057df2e6cb	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-003	FiveGLean.TS29244.Ie.reportingThresholds_ulCongestion	a0fcd87d5b2a4a13	3a3f500fb586ceab	dd09b4424a01d5eb	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-004	FiveGLean.TS29244.Ie.reportingThresholds_dlRate	cc68b18455db893c	e0ba8d57c3039652	5a0c448e61de0a9b	v.isSome = bitAt vs 0 3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-005	FiveGLean.TS29244.Ie.reportingThresholds_ulRate	efd4d5b00ffd162c	124024a73971fc44	9d91a49670874f9b	v.isSome = bitAt vs 0 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.240-009	FiveGLean.TS29244.Ie.reportingThresholdRate	ced5a857d85eb67a	e915ff2717d75582	7079bdad96b2a597	bpsToKbps bps
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.241-001	FiveGLean.TS29244.Ie.rtpHeaderExtensionAdditionalInformation	406cfb67cadec4ff	4bdc9654655e24d8	931d261108e38c87	{ type := 349, layout := [flags 0x07, flags 0x0F] }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.242-001	FiveGLean.TS29244.Ie.mappedN6IpAddress	91b65496a6cb103c	5aa6d977fd58415b	c0609ee090b792ab	{ type := 350, layout := [flags 0x03, (octets 4).ifBit 0 2],
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.242-004	FiveGLean.TS29244.Ie.mappedN6IpAddress	d30989ae56abe2df	5aa6d977fd58415b	c0609ee090b792ab	valid := fun vs => !(bitAt vs 0 1 && bitAt vs 0 2)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.242-003	FiveGLean.TS29244.Ie.mappedN6SenderAllowed	12c44b39451d5b12	5c338da87601659f	8e4d45911bb9790f	fromCp || !bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.243-001	FiveGLean.TS29244.Ie.n6RoutingInformation	a6895e9d62867960	4105acbe34b706b0	9b9c1dd63b67a99b	layout := [flags 0x3F, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2, (uint 2).ifBit 0 3,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.243-002	FiveGLean.TS29244.Ie.n6RoutingInformation_sourceIpv4	5b502341ed8196ec	f92beaa8b6291a94	aa7ccae01bdd5c5b	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.243-003	FiveGLean.TS29244.Ie.n6RoutingInformation_sourceIpv6	4122bba40ebb01c8	9a599f6f8fa1d18c	4650dbd78f434087	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.243-004	FiveGLean.TS29244.Ie.n6RoutingInformation_sourcePort	19e94020df28994f	0076096b5baf2c20	aa54421256b20e43	v.isSome = bitAt vs 0 3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.243-005	FiveGLean.TS29244.Ie.n6RoutingInformation_destinationIpv4	ddc94ca230e4bcdb	6c491a40a48c3964	b0d2e3d883baa30f	v.isSome = bitAt vs 0 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.243-006	FiveGLean.TS29244.Ie.n6RoutingInformation_destinationIpv6	40a95185a056c0a6	44236edd67002e7f	9bb88689d2e14e1b	v.isSome = bitAt vs 0 5
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.243-007	FiveGLean.TS29244.Ie.n6RoutingInformation_destinationPort	437873fa3f928096	8e768c1f3b2a14c2	e39889b17c535fb7	v.isSome = bitAt vs 0 6
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.244-001	FiveGLean.TS29244.Ie.uri	6fae12c4a96896bd	5e2de26e379dc606	f601bd52a2f2a033	octetStringIe 352
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.245-001	FiveGLean.TS29244.Ie.ueLevelMeasurementsConfiguration	fe841c8270af3c58	7bce08811ad954da	464c58a1373439af	{ type := 353, layout := [uint 1, counted 1 1, uint 3] }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.245-003	FiveGLean.TS29244.Ie.ueLevelMeasurementsConfiguration	1a67f6813d5ba5b4	7bce08811ad954da	464c58a1373439af	counted 1 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.245-004	FiveGLean.TS29244.Ie.ueLevelMeasurementsConfiguration	650c6d0f9624a174	7bce08811ad954da	464c58a1373439af	counted 1 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.246-001	FiveGLean.TS29244.Ie.n6DelayMeasurementProtocols	7b30c0dfc3396e97	09e42659f37c485d	08f629b12697aa0f	{ type := 354, layout := [flags 0x0F] }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.246-009	FiveGLean.TS29244.Ie.n6ProtocolSelection	771add25ef65f08a	9cfba1dabc257f24	a64676264c5c0def	numAt vs 0 == 1 || numAt vs 0 == 2 || numAt vs 0 == 4 || numAt vs 0 == 8
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.247-001	FiveGLean.TS29244.Ie.n6DelayMeasurementInformation	8fde10cd79b15ed3	83bc2f7724afd734	f72395dbeffc50c7	{ type := 357, layout := [flags 0x03, uint 4, (uint 4).ifBit 0 1, (uint 4).ifBit 0 2] }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.247-005	FiveGLean.TS29244.Ie.n6DelayMeasurementInformation	135cdc5169e81c70	83bc2f7724afd734	f72395dbeffc50c7	layout := [flags 0x03, uint 4,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.247-003	FiveGLean.TS29244.Ie.n6DelayMeasurementInformation_minimum	6941a1f05ea8b5f1	7038ea35ae3a8a27	1d7b2e43378d3b23	v.isSome = bitAt vs 0 1
