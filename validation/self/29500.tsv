@@ -35,3 +35,5 @@ self	29500-d1c83466-7d0d89.c	REQ-29500-6.1.4.2-004	FiveGLean.TS29500.intraPlmnAu
 self	29500-d1c83466-7d0d89.c	REQ-29500-6.10.1-003	FiveGLean.TS29500.configureScp_isSome
 self	29500-d1c83466-7d0d89.c	REQ-29500-6.10.1-004	FiveGLean.TS29500.configureScp_isSome
 self	29500-fbe52a7d-e24199.f.c	REQ-29500-6.10.3.2-017	FiveGLean.TS29500.selectProducer
+self	29500-fbe52a7d-e24199.f.c	REQ-29500-6.10.5.1-001	FiveGLean.TS29500.withoutDelegationRequest
+self	29500-fbe52a7d-e24199.f.c	REQ-29500-6.10.5.1-003	FiveGLean.TS29500.withoutDelegationRequest
