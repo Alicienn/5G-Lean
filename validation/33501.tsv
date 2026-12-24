@@ -1912,3 +1912,20 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-132	FiveGLean.TS33501.udm_
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-133	FiveGLean.TS33501.udm_vector_with_ani	a985774653bc311d	46740ad4798999a5	6ea55e107021d52f	some (ckIkPrime c.ck c.ik c.ani c.sqnAk)
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-134	FiveGLean.TS33501.udm_vector_with_ani	a5a95cabc5d6d05a	46740ad4798999a5	6ea55e107021d52f	the response carries CK' and IK' only, no RAND, AUTN, XRES or SUPI
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-135	FiveGLean.TS33501.msk_indicator_follows_subscription	b0cabe21779f4a4d	bcaa32ed77d23be0	ca6e23a442836f33	.udmResponse true c.mskIndicator (some c.vector)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-137	FiveGLean.TS33501.challenge_to_device	6bda5c93bd0a8f65	6881d513ac2cbc04	7fe62e957a7b9acb	⟨c.selectAusf c.suci, .amf, .sba, .challenge⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-138	FiveGLean.TS33501.challenge_to_device	2432abd36b47f910	6881d513ac2cbc04	7fe62e957a7b9acb	⟨.amf, .rg, .n1, .challenge⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-139	FiveGLean.TS33501.challenge_to_device	0d3c8346756ab128	6881d513ac2cbc04	7fe62e957a7b9acb	⟨.rg, .aun3, .l2, .challenge⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-141	FiveGLean.TS33501.response_to_ausf	7952233a118677e8	81e783de76ff7743	6d61fb21ad529aaf	⟨.aun3, .rg, .l2, .challengeResponse⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-142	FiveGLean.TS33501.response_to_ausf	3a2d168248239d7a	81e783de76ff7743	6d61fb21ad529aaf	⟨.rg, .amf, .n1, .challengeResponse⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-143	FiveGLean.TS33501.response_to_ausf	46b1a446e5443f4c	81e783de76ff7743	6d61fb21ad529aaf	⟨.amf, c.selectAusf c.suci, .sba, .challengeResponse⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-144	FiveGLean.TS33501.unverified_challenge_stops	5bfa83f9c092c0c2	6148b526bfac7a99	b46e4efdaccc968f	the verification result is an input flag
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-151	FiveGLean.TS33501.unverified_challenge_stops	5bfa83f9c092c0c2	6148b526bfac7a99	b46e4efdaccc968f	the verification result is an input flag
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-145	FiveGLean.TS33501.msk_path	f3f9b19f421f03b6	99ff12686e7d7034	686d079c2213010f	the MSK is an input, nothing generates it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-146	FiveGLean.TS33501.msk_path	decdea18357c2dcb	99ff12686e7d7034	686d079c2213010f	the SUPI is not in the response
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-147	FiveGLean.TS33501.msk_path	e7b05c5aa017fb9a	99ff12686e7d7034	686d079c2213010f	∀ s ∈ aun3Trace c, ∀ k, s.msg ≠ .kamfTransfer k
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-148	FiveGLean.TS33501.msk_path	a382d215178ea30e	99ff12686e7d7034	686d079c2213010f	⟨.amf, .rg, .n1, .success true c.msk⟩ ∈ aun3Trace c
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-150	FiveGLean.TS33501.hierarchy_path	a5a95cabc5d6d05a	5fa5b0fc7b37dab6	026de5d5dddebe5b	the response carries CK' and IK' only, no RAND, AUTN, XRES or SUPI
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-153	FiveGLean.TS33501.hierarchy_path	a006b7d0d410de16	5fa5b0fc7b37dab6	026de5d5dddebe5b	the SUPI is not in the response
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-154	FiveGLean.TS33501.hierarchy_path	8b2756176d77e5ce	5fa5b0fc7b37dab6	026de5d5dddebe5b	⟨.seaf, .amf, .internal, .kamfTransfer (kamf c.kseaf c.supi c.abba)⟩ ∈ aun3Trace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-155	FiveGLean.TS33501.hierarchy_device_gets_kwagf	445393f325b1b76b	837961c3a4bca3fc	d69cdd7c5b34f9d3	.success false (kgnb (kamf c.kseaf c.supi c.abba) 0 .nonThreeGpp)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-156	FiveGLean.TS33501.hierarchy_device_gets_kwagf	21071b49abaa407b	837961c3a4bca3fc	d69cdd7c5b34f9d3	⟨.amf, .rg, .n1, .success false (kgnb (kamf c.kseaf c.supi c.abba) 0 .nonThreeGpp)⟩

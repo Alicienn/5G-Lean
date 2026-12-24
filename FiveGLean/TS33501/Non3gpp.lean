@@ -1056,6 +1056,35 @@ structure Aun3Keys where
 
 def aun3Keys (mskIndicator : Bool) : Aun3Keys := ⟨mskIndicator, !mskIndicator, !mskIndicator⟩
 
+/-- The AUSF checks an EAP-Response/AKA'-Challenge as in RFC 5448: AT_MAC is the MAC of the
+packet (with a zeroed AT_MAC) under K_aut, and RES equals XRES. -/
+@[req "REQ-33501-7.2.1-144" "REQ-33501-7.2.1-151"]
+def ausfVerifiesAkaPrimeResponse (mac : Octets → Octets → Octets)
+    (kAut packet atMac res xres : Octets) : Bool :=
+  atMac == mac kAut packet && res == xres
+
+/-- With the MSK indicator the AUSF takes the MSK out of the master key MK of RFC 5448 (bits
+640 to 1151) and no K_AUSF; without it, K_AUSF from the EMSK (bits 1152 to 1663) and no
+MSK is kept. -/
+@[req "REQ-33501-7.2.1-145"]
+def aun3AusfKeys (mskIndicator : Bool) (mk : Octets) : Option Octets × Option Octets :=
+  if mskIndicator then (some ((mk.drop 80).take 64), none)
+  else (none, some (((mk.drop 144).take 64).take 32))
+
+/-- The final Nausf_UEAuthentication_Authenticate Response for an AUN3 device. -/
+structure AusfFinalResponse where
+  eapSuccess : Bool
+  msk : Option Octets
+  anchorKey : Option Octets
+  supi : Octets
+  deriving DecidableEq, Repr
+
+/-- The AUSF sends EAP-Success and the SUPI, with the MSK for a device without 5G key
+hierarchy, else with the anchor key. -/
+@[req "REQ-33501-7.2.1-146" "REQ-33501-7.2.1-153"]
+def ausfAun3Final (mskIndicator : Bool) (msk kseaf supi : Octets) : AusfFinalResponse :=
+  if mskIndicator then ⟨true, some msk, none, supi⟩ else ⟨true, none, some kseaf, supi⟩
+
 /-- When the authentication succeeds, the AUSF takes K_AUSF from the EMSK as in clause
 6.1.3.1: its most significant 256 bits. -/
 @[req "REQ-33501-7.2.1-152"]
@@ -1182,12 +1211,11 @@ theorem response_to_ausf (c : Aun3Case) :
      ⟨.amf, c.selectAusf c.suci, .sba, .challengeResponse⟩] <:+: aun3Trace c :=
   ⟨(aun3Trace c).take 10, (aun3Trace c).drop 13, rfl⟩
 
-@[req "REQ-33501-7.2.1-144" "REQ-33501-7.2.1-151"]
 theorem unverified_challenge_stops (c : Aun3Case) (h : c.verified = false) :
     ∀ s ∈ aun3Trace c, (∀ m k, s.msg ≠ .success m k) ∧ ∀ k b, s.msg ≠ .anchorKey k b := by
   simp [aun3Trace, h]
 
-@[req "REQ-33501-7.2.1-145" "REQ-33501-7.2.1-146" "REQ-33501-7.2.1-147" "REQ-33501-7.2.1-148"]
+@[req "REQ-33501-7.2.1-147" "REQ-33501-7.2.1-148"]
 theorem msk_path (c : Aun3Case) (hv : c.verified = true) (hm : c.mskIndicator = true) :
     ⟨c.selectAusf c.suci, .amf, .sba, .success true c.msk⟩ ∈ aun3Trace c ∧
       ⟨.amf, .rg, .n1, .success true c.msk⟩ ∈ aun3Trace c ∧
@@ -1197,7 +1225,7 @@ theorem msk_path (c : Aun3Case) (hv : c.verified = true) (hm : c.mskIndicator = 
     by simp [aun3Keys, hm], ?_⟩
   simp [aun3Trace, aun3Outcome, hv, hm]
 
-@[req "REQ-33501-7.2.1-150" "REQ-33501-7.2.1-153" "REQ-33501-7.2.1-154"]
+@[req "REQ-33501-7.2.1-154"]
 theorem hierarchy_path (c : Aun3Case) (hv : c.verified = true) (hm : c.mskIndicator = false) :
     ⟨.udm, c.selectAusf c.suci, .sba, .udmResponse true false (some c.vector)⟩ ∈ aun3Trace c ∧
       ⟨c.selectAusf c.suci, .amf, .sba, .anchorKey c.kseaf true⟩ ∈ aun3Trace c ∧

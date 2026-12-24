@@ -856,4 +856,15 @@ def udmAun3Get (method : SnpnMethod) (arpf : Aun3Supi → NswoArpfAv) (accessNet
       fun av => .akaPrime supi av lacksKeyHierarchy
   else some (.otherMethod supi method lacksKeyHierarchy)
 
+/-- For a device with the 5G key hierarchy and EAP-AKA', the response carries the vector
+RAND, AUTN, XRES, CK', IK' built from that of the ARPF, and the SUPI. -/
+@[req "REQ-33501-7.2.1-150"]
+theorem udm_hierarchy_response (arpf : Aun3Supi → NswoArpfAv) (accessNetworkId : String)
+    (supi : Aun3Supi) :
+    udmAun3Get .eapAkaPrime arpf accessNetworkId false supi =
+      (udmAvPrime (arpf supi).rand (arpf supi).autn (arpf supi).xres (arpf supi).ck
+        (arpf supi).ik (FiveGLean.Crypto.Kdf.utf8 accessNetworkId)).map
+          fun av => .akaPrime supi av false := by
+  simp [udmAun3Get]
+
 end FiveGLean.TS33501
