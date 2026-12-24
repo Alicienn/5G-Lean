@@ -6567,3 +6567,9 @@ link	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.2.2-034	FiveGLean.TS38331.ListRule
 link	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.2-167	FiveGLean.TS38331.ListRules.allowedType1	eef67cd51f8c683d	2b6246ee92a63b2b	36dd62fcbb402a2f	if type1Allowed then some (type1.filter listed.contains)
 link	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-6.3.5-009	FiveGLean.TS38331.ListRules.allowedType1	2c2dd2b348b31335	2b6246ee92a63b2b	36dd62fcbb402a2f	if type1Allowed then some (type1.filter listed.contains)
 link	38331-2f0a269a-62a5eb.f.c	ok	REQ-38331-11.2.3-006	FiveGLean.TS38331.MbsAndSi.mayOmitCandidateCells	7a9300d7b4773d80	646e47150ce27ef0	a028e0e188bf91a3	!changeOfNode
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.3-006	FiveGLean.TS38331.MeasPerf.applicableCsiRs	27b2fc5eebae8dc0	ef250770e2ab74ac	1f5375245bdfaf4b	measured.filter configured.contains
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.3-009	FiveGLean.TS38331.MeasPerf.filteredCellValue	167bea4af53a0d42	18fabdc802cedb17	e07448aa8814e537	(cellValue c avg beams).map (l3Filter num den previous)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.3-011	FiveGLean.TS38331.MeasPerf.beamValues	29ee6f2784e46fe3	9522d4f83ae2b4e8	ac7f60e6f3d14637	filterEach num den previous (measured.filter fun m => configured.contains m.1)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.3-012	FiveGLean.TS38331.MeasPerf.beamValues	f198d71d3cbcdbac	9522d4f83ae2b4e8	ac7f60e6f3d14637	filterEach num den previous (measured.filter fun m => configured.contains m.1)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.4-003	FiveGLean.TS38331.MeasPerf.relayValues	025a1d92d9e0b5cc	51f488ccf94edab4	be7b8fb4cc37e487	filterEach num den previous dmrs
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.5.3.4-004	FiveGLean.TS38331.MeasPerf.relayValues	f6183d336705c877	51f488ccf94edab4	be7b8fb4cc37e487	filterEach num den previous dmrs
