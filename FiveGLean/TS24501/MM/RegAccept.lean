@@ -569,13 +569,12 @@ structure AmfConfig where
 /-- The AMF checks the mobility and access restrictions, regional restrictions,
 subscription restrictions and CAG restrictions when processing the request: not
 for an emergency registration, unless local regulations restrict this. -/
-@[req "REQ-24501-5.5.1.2.4-001"]
 def checksRestrictions (c : AmfConfig) (f : ReqFacts) : Bool :=
   !(f.kind = .emergency) || c.localRegulationRestricts
 
 /-- The AMF stores all octets received of the 5GMM capability, S1 UE network
 capability and UE security capability IEs, up to the maximum length of each IE. -/
-@[req "REQ-24501-5.5.1.2.4-003" "REQ-24501-5.5.1.3.4-004"]
+@[req "REQ-24501-5.5.1.3.4-004"]
 def storeCapabilityOctets (c : AmfConfig) (cap s1 sec : Bytes) : Bytes × Bytes × Bytes :=
   (cap.take c.maxLen5gmmCap, s1.take c.maxLenS1Cap, sec.take c.maxLenSecCap)
 
@@ -1734,9 +1733,8 @@ def newEquivalentPlmns (cfg : UeConfig) (m : RegistrationAccept) : List Bytes :=
 /-- The new list of equivalent SNPNs: the received list without the SNPNs of the
 applicable forbidden SNPN lists (unless emergency or onboarding), with the
 registered SNPN added; empty if the message has no list. -/
-@[req "REQ-24501-5.5.1.2.4-019" "REQ-24501-5.5.1.2.4-020" "REQ-24501-5.5.1.2.4-021"
-  "REQ-24501-5.5.1.2.4-022" "REQ-24501-5.5.1.2.4-023" "REQ-24501-5.5.1.2.4-024"
-  "REQ-24501-5.5.1.2.4-025"]
+@[req "REQ-24501-5.5.1.2.4-019" "REQ-24501-5.5.1.2.4-020" "REQ-24501-5.5.1.2.4-023"
+  "REQ-24501-5.5.1.2.4-024" "REQ-24501-5.5.1.2.4-025"]
 def newEquivalentSnpns (cfg : UeConfig) (m : RegistrationAccept) : List Bytes :=
   match m.equivalentSnpns with
   | none => []
@@ -1846,8 +1844,8 @@ def gutiActions (cfg : UeConfig) (m : RegistrationAccept) : List UeAction :=
       (if cfg.access = .nonThreeGpp && cfg.bothAccessesRegisteredSamePlmn then [.provideGutiToLowerLayer3gpp g] else [])
 
 /-- Service area restrictions, LADN information and extended LADN information. -/
-@[req "REQ-24501-5.5.1.2.4-009" "REQ-24501-5.5.1.2.4-048" "REQ-24501-5.5.1.2.4-049"
-  "REQ-24501-5.5.1.3.4-052" "REQ-24501-5.5.1.3.4-331" "REQ-24501-5.5.1.3.4-333"]
+@[req "REQ-24501-5.5.1.2.4-048" "REQ-24501-5.5.1.2.4-049" "REQ-24501-5.5.1.3.4-052"
+  "REQ-24501-5.5.1.3.4-331" "REQ-24501-5.5.1.3.4-333"]
 def areaActions (m : RegistrationAccept) : List UeAction :=
   (match m.serviceAreaList with | some ie => [.applyServiceAreaRestrictions ie] | none => []) ++
   (match m.ladnInformation with | some l => [.storeLadnInformation l] | none => []) ++
