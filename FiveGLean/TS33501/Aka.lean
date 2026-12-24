@@ -361,9 +361,28 @@ theorem no_context_on_failure (ksi : Nat) (abba : Octets) (s : Option Octets) :
 theorem no_context_without_supi (ksi : Nat) (abba k : Octets) :
     seafHandOver ksi abba none (.success k none) = none := rfl
 
+/-- The serving network only serves a SUPI that the authentication and key agreement
+authenticated: a context reaches the AMF only after a successful confirmation, and its K_AMF
+is bound to the SUPI, so a UE with another SUPI does not share it. -/
+@[req "REQ-33501-5.1.2-002"]
+theorem context_needs_authenticated_supi (ksi : Nat) (abba : Octets)
+    (knownSupi : Option Octets) (c : Confirmation) (ctx : AmfContext)
+    (h : seafHandOver ksi abba knownSupi c = some ctx) :
+    ∃ kseaf s, c = .success kseaf s ∧ ctx.kamf = kamf kseaf ctx.supi abba := by
+  cases c with
+  | failure => cases h
+  | success k s =>
+    refine ⟨k, s, rfl, ?_⟩
+    unfold seafHandOver at h
+    cases hs : s.or knownSupi with
+    | none => simp [hs] at h
+    | some supi =>
+      simp only [hs, Option.some.injEq] at h
+      rw [← h]
+
 /-- With a SUCI the SEAF holds no SUPI of its own, so a context reaches the AMF only with the
 SUPI and K_SEAF of the AUSF answer. -/
-@[req "REQ-33501-6.1.3.2.0-039" "REQ-33501-5.1.2-002"]
+@[req "REQ-33501-6.1.3.2.0-039"]
 theorem suci_context_needs_ausf_supi (ksi : Nat) (abba : Octets) (c : Confirmation)
     (ctx : AmfContext) (h : seafHandOver ksi abba none c = some ctx) :
     ∃ kseaf, c = .success kseaf (some ctx.supi) := by

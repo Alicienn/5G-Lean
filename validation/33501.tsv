@@ -1273,3 +1273,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-010	FiveGLean.Crypto.Ecies.m
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-002	FiveGLean.Crypto.Ecies.counterBlock	08661ce09c554a58	b4591fe6bef25675	72d1ab1312205e8f	Kdf.natBE 4 ((bytesToNat (icb.drop 12) + i) % 2 ^ 32)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	ctr32Keystream key icb n
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	ctr32Keystream key icb n
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-003	FiveGLean.Crypto.Ecies.macTag	56c382e9529ceaed	1be8216ca04950c3	6424b0cc8f9f419b	let t := (hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	let t := (hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-012	FiveGLean.Crypto.Ecies.macTag	83cd9650589d279a	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	let t := (hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-012	FiveGLean.Crypto.Ecies.sealParts	83cd9650589d279a	e20b582a07f0768d	e8248d91e4e1df1b	(ct, macTag (macKey z eph) ct)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-005	FiveGLean.Crypto.Ecies.conceal	4ea0e106a909b511	493a6500b826be5c	a70192323b67ec33	some (sealWith z eph plain)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.2.1.1-002	FiveGLean.Crypto.Snow3G.nea1_involutive	9c8dcbd11c2008a5	c136acc12bd4b4d2	36b0361de179ed6b	nea1 key count bearer dir bitLen (nea1 key count bearer dir bitLen msg) = msg
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-D.2.1.1-003	FiveGLean.Crypto.Zuc.keystreamBytes_prefix	2fadf890fb54f471	a78c6738d6ccd02b	00efc8b97ef75a47	Only the ZUC keystream of NEA3; the sentence holds for the ciphering algorithms in general.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-008	FiveGLean.TS33501.supi_released_only_on_success	f7dfffb43c5048ce	e353cccf1f981343	50cf189e71aba7b7	res = p.xresStar ∧ p.fromSuci = true ∧ x = p.supi
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.1.2-002	FiveGLean.TS33501.suci_context_needs_ausf_supi	2c3e1d5670077eb8	302f20a5135d2768	aff2d52bbbcf7937	Only the SUCI case; nothing about a context handed over with a SUPI the SEAF already holds.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.11.2-002	FiveGLean.TS33501.chooseAlgs_optimal	dff26387f8d36135	ff95b3da281c088b	9b5490521c84ee2f	l.ciphering = before ++ r.ciphering :: after
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.1-007	FiveGLean.TS33501.nia0Allowed	d92719d5e6b65905	151475314bf15ee8	4137ce4b342b6aab	!dataBearer && unauthenticatedEmergency
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.1-008	FiveGLean.TS33501.nia0Allowed	085cb92dc590bdd6	151475314bf15ee8	4137ce4b342b6aab	!dataBearer && unauthenticatedEmergency
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-F.2-003	FiveGLean.TS33501.ueOnEapIdentityRequest	2c45f09b27764685	6874651dc62ab204	c42ed47325759c47	Every identity request is answered with a client error, although the table answers the identity and full authentication requests with the SUCI.
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-F.2-004	FiveGLean.TS33501.ueOnEapIdentityRequest	879febd4a008d4e4	6874651dc62ab204	c42ed47325759c47	The client error is sent for every identity request, not only for the permanent identity request.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-001	FiveGLean.TS33501.keyDerivationIdentity	c2a8e905be2ac354	116c0d384ca26386	722e6271ca2bb517	then some (identityOfSupi supi)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-002	FiveGLean.TS33501.identity_by_supi_type	170f007dc7857efe	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.imsi i) = i.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-003	FiveGLean.TS33501.identity_by_supi_type	7c3351dc3027ad07	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.nsi n) = n.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-004	FiveGLean.TS33501.identity_by_supi_type	fa91390db2f6fe1d	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.gli n) = n.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-005	FiveGLean.TS33501.identity_by_supi_type	c734544300c5f6c9	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.gci n) = n.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.1-002	FiveGLean.TS33501.mayAccess5g	4e9e5c2df19d2c00	965bbb1281cf8a5c	4c797c163a38454b	!afterSrvcc || reauthenticatedSince
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-001	FiveGLean.TS33501.amfSrvcc	459be6618621b8ca	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-002	FiveGLean.TS33501.amfSrvcc	008d718052c7e6e6	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩

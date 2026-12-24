@@ -36,22 +36,51 @@ def directionBit (downlink : Bool) : Nat := if downlink then 1 else 0
 
 /-- The EAP requests for an identity a UE can still receive. -/
 inductive EapIdentityRequest where
+  /-- EAP-Request/Identity. -/
   | identity
-  | akaIdentity
+  /-- EAP-Request/AKA-Identity with AT_PERMANENT_REQ. -/
+  | akaPermanent
+  /-- EAP-Request/AKA-Identity with AT_FULLAUTH_REQ. -/
+  | akaFullAuth
+  /-- EAP-Request/AKA-Identity with AT_ANY_ID_REQ. -/
+  | akaAny
   deriving DecidableEq, Repr
 
-/-- The response of the UE, and whether the exchange ends with it. -/
-structure EapIdentityAnswer where
-  packet : String
-  errorCode : String
-  terminates : Bool
+/-- The responses of the UE. -/
+inductive EapIdentityAnswer where
+  /-- EAP-Response/Identity. -/
+  | identity (id : List Char)
+  /-- EAP-Response/AKA-Identity with AT_IDENTITY. -/
+  | akaIdentity (atIdentity : List Char)
+  /-- EAP-Response/AKA-Client-Error. -/
+  | clientError (errorCode : String)
   deriving DecidableEq, Repr
 
-/-- The UE does not reveal its permanent identity: it answers with a client error
-and the exchange ends. -/
-@[req "REQ-33501-F.2-003" "REQ-33501-F.2-004"]
-def ueOnEapIdentityRequest (_ : EapIdentityRequest) : EapIdentityAnswer :=
-  ⟨"EAP-Response/AKA-Client-Error", "unable to process packet", true⟩
+/-- A client error ends the authentication exchange. -/
+def EapIdentityAnswer.terminates : EapIdentityAnswer → Bool
+  | .clientError _ => true
+  | _ => false
+
+/-- The 5G UE answers identity requests as in Table F.2-1. It holds no permanent identity to
+give: `suci` is the SUCI of the Registration Request and `fastReauthId` a fast
+re-authentication identity when the UE supports that. -/
+@[req "REQ-33501-F.2-002" "REQ-33501-F.2-003"]
+def ueOnEapIdentityRequest (suci : List Char) (fastReauthId : Option (List Char)) :
+    EapIdentityRequest → EapIdentityAnswer
+  | .identity => .identity suci
+  | .akaPermanent => .clientError "unable to process packet"
+  | .akaFullAuth => .akaIdentity suci
+  | .akaAny => .akaIdentity (fastReauthId.getD suci)
+
+/-- A request for the permanent identity gets a client error with the code "unable to
+process packet", and the authentication exchange terminates. -/
+@[req "REQ-33501-F.2-004"]
+theorem permanent_identity_request_terminates (suci : List Char)
+    (fastReauthId : Option (List Char)) :
+    ueOnEapIdentityRequest suci fastReauthId .akaPermanent =
+        .clientError "unable to process packet" ∧
+      (ueOnEapIdentityRequest suci fastReauthId .akaPermanent).terminates = true :=
+  ⟨rfl, rfl⟩
 
 /-- The identity of the SUPI in the key derivation: the IMSI digits, or the NAI
 of a network specific identifier, GLI or GCI. -/
