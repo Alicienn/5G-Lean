@@ -150,6 +150,8 @@ def verdict_key(line):
         return f[1], f[3], f[4]
     if f[0] == "withdrawn" and len(f) == 6:
         return f[1], f[2], f[3]
+    if f[0] == "unchecked" and len(f) == 4:
+        return "unchecked", f[1], ""
     return None
 
 
