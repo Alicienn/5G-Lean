@@ -41,6 +41,7 @@ inductive DeregReason where
 
 /-- A current mapped context gives way to a full non-current native one, then
 mapped and partial contexts are deleted. -/
+@[req "REQ-33501-6.8.1.1.1-003"]
 def RmStore.promoteNative (s : RmStore) : RmStore :=
   match s.current, s.nonCurrent with
   | some c, some n =>
@@ -52,7 +53,7 @@ def keepable (c : SecCtx) : Bool := c.isNative && c.isFull
 def RmStore.dropMappedAndPartial (s : RmStore) : RmStore :=
   { current := s.current.filter keepable, nonCurrent := s.nonCurrent.filter keepable }
 
-@[req "REQ-33501-6.8.1.1.1-003" "REQ-33501-6.8.1.1.1-004"]
+@[req "REQ-33501-6.8.1.1.1-004"]
 def rmDeregisterCommon (s : RmStore) : RmStore := s.promoteNative.dropMappedAndPartial
 
 /-- Per reason: reject and subscription withdrawn remove everything, switch off

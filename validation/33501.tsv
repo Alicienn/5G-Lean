@@ -2911,3 +2911,53 @@ link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-011	FiveGLean.TS33501.veri
 link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-012	FiveGLean.TS33501.ueSmcAnswer	46eadf9ee09e2504	a026e76b576504ad	41b0f9ecd3ce3613	if c.peiRequested then some pei else none
 link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-015	FiveGLean.TS33501.ueSmcAnswer	4401ab46e12c8056	a026e76b576504ad	41b0f9ecd3ce3613	else .reject
 link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-013	FiveGLean.TS33501.targetNewNasKeys	4bd9e23aaf192e25	c557c06e73d044e4	51562ec2c3ba5197	the condition that a horizontal derivation was performed appears nowhere
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-016	FiveGLean.TS33501.rejected_command_keeps_previous	4d86f2e6d9b255bb	e809d4e97b817048	130905cff66188c3	the theorem only unfolds an if: neither the Reject nor any later message is shown protected
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-017	FiveGLean.TS33501.reject_without_context_unprotected	805141293d30d81d	771478470e8f13e5	281815de257e0fab	no Reject message appears: only the protection label of a context value
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-019	FiveGLean.TS33501.amf_downlink_cipher_needs_complete	954c353ca7f1a5d0	def8789b4ae2ecfb	9e36259b4c91e10f	AmfEvent.completeOk ∈ es
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-019	FiveGLean.TS33501.nasCipheringOn	954c353ca7f1a5d0	2b95199620bdc058	67405f1c16391987	(amfRun (if completeReceived then [.sendCommand, .completeOk] else [.sendCommand])).cipherTx
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.0-001	FiveGLean.TS33501.node_chooses_from_configured_lists	39ff3f6074112261	60533219e018dc61	8562b240c22117ab	r.ciphering ∈ cfg.as.ciphering
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.0-002	FiveGLean.TS33501.NodeConfig	4c917b2677984ffc	797e77cc241f9eda	0a737985e03cf4f5	only two unnamed list groups are shown: nothing separates the integrity list from the ciphering list
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.0-003	FiveGLean.TS33501.nodeChooseAs	285c6f37d19d9303	5ebec9d120e4df39	67afc5d36c168043	the declaration only forwards to another choice: no ordering of the lists by priority is shown
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.0-005	FiveGLean.TS33501.nodeChooseAs	55a416297fc767f8	5ebec9d120e4df39	67afc5d36c168043	neither the ciphering algorithm nor the highest priority appears in the statement
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.0-006	FiveGLean.TS33501.nodeChooseAs	e6e8379ad7c89fd8	5ebec9d120e4df39	67afc5d36c168043	neither the integrity algorithm nor the highest priority appears in the statement
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.0-004	FiveGLean.TS33501.amfInitialContextSetupCaps	458cf7fe8b29b695	39465060cd020fcc	9d1e843923e9f86b	{ caps := stored }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.0-007	FiveGLean.TS33501.asSmcCommand	bcfc3ee5f1751e79	765298ca4ce6d818	6598a8c251930d73	{ rrc, up
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-001	FiveGLean.TS33501.sourceHandoverRequest	76421eccdc6197a7	1e1d322e8d7b5462	8f6eb75af5768a8f	{ caps, source := current
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-002	FiveGLean.TS33501.targetHandover	709e90dfe2cf09da	dce95782a5bf5579	3203564699ed2bf3	nodeChooseAs c r.caps
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-003	FiveGLean.TS33501.targetHandover	ab28cec634827e81	dce95782a5bf5579	3203564699ed2bf3	if a = r.source ∧ target = r.sourceKind then none else some a
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-004	FiveGLean.TS33501.targetHandover	b6c8c4e1fec18087	dce95782a5bf5579	3203564699ed2bf3	if a = r.source ∧ target = r.sourceKind then none else some a
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-005	FiveGLean.TS33501.targetPathSwitchRequest	b4817cd6cb66badf	d2a32e4e6fd37690	71465683d592099b	{ caps := request.caps }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-006	FiveGLean.TS33501.amfPathSwitch	3ebf9b0da2b6cd72	281c5d730c39d160	2905dac2b82f03ab	if received = stored
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-007	FiveGLean.TS33501.amfPathSwitch	715aaea9cf9aff08	281c5d730c39d160	2905dac2b82f03ab	correctedCaps := some stored
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.1-008	FiveGLean.TS33501.amfPathSwitch	866ff2503b9649ca	281c5d730c39d160	2905dac2b82f03ab	a flag says to log: no log entry is written anywhere
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-009	FiveGLean.TS33501.targetOnAck	774fcb55165715dc	ceaeaa268e590871	f3269511f07fa95b	let caps' := ack.correctedCaps.getD caps
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-010	FiveGLean.TS33501.targetOnAck	ad58a205cba72e05	ceaeaa268e590871	f3269511f07fa95b	nodeChooseAs c caps'
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.1-011	FiveGLean.TS33501.targetOnAck	0b9f47ad27272bc7	ceaeaa268e590871	f3269511f07fa95b	some { algs := a, ncc }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.2-001	FiveGLean.TS33501.amfHandoverRequestCaps	35d108985cd19cea	4c52cffb93841659	dcd484eea948e8c3	{ caps := stored }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.2-002	FiveGLean.TS33501.n2TargetSelect	7b2b3918c9e7d70a	36412c519324caf4	2ce2d548a5c3b5b7	nodeChooseAs c request.caps
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.2-003	FiveGLean.TS33501.targetHandover	ab28cec634827e81	dce95782a5bf5579	3203564699ed2bf3	if a = r.source ∧ target = r.sourceKind then none else some a
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.2-004	FiveGLean.TS33501.sourceTransparentContainer	bf827ded48ecc2d5	7df798df6086d2e2	80a64eba9fef3f33	{ source := current }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.3-001	FiveGLean.TS33501.ueAlgsAfterIntraHandover	225b52f8b74895da	bd6840a6ea6b48d1	27b08bc1336a408f	indication.getD current
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.4-001	FiveGLean.TS33501.retrieveContextResponse	5e0009cc5b388465	0ad4a2e5624d30af	697cf44af71b3d6b	{ caps, used }
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.4-002	FiveGLean.TS33501.targetResume	ce5d7ad6ad9a3f2a	3c0048b8ac8ef35b	f14ca52620190bef	support of the received algorithms is not checked apart from the choice from the configured list
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.4-003	FiveGLean.TS33501.resume_protects_with_derived_keys	1c81215c9740cf0d	db71df760b664858	e4fa9030408ea94b	only keys are returned: no RRCResume is protected with them and nothing is put on SRB1
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.4-004	FiveGLean.TS33501.resume_falls_back	94361e5be71e2ab9	b29a25fc5e5c6acb	480980a6ffe695eb	neither the lack of support nor SRB0 appears in the statement
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.5-001	FiveGLean.TS33501.retrieveContextResponse	666eb6513fc980c9	0ad4a2e5624d30af	697cf44af71b3d6b	{ caps, used }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.6-002	FiveGLean.TS33501.amfEmergencyAlgs	16314d9152f28aa3	3b2e53adadfa319b	cd011fbe424f97a3	if allowed then some nullAlgs else none
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.6-003	FiveGLean.TS33501.amfEmergencyAlgs	0839594ec5455383	3b2e53adadfa319b	cd011fbe424f97a3	some nullAlgs
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.6-004	FiveGLean.TS33501.amfEmergencyActions	24b390737ee235fd	5aae30d14f8f4455	52d54ea160220ba3	(amfEmergencySmc allowed announced ksi).map fun c => (c, emergencyCapsToRan)
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.3.6-005	FiveGLean.TS33501.emergency_smc_signals_null	2d62db01c2334aa0	a2abf91410682f31	c1b6aa054c98118f	algs := nullAlgs
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.6-009	FiveGLean.TS33501.gnbAccepts	764a9d2f91618a2b	5d0c447f803f702e	a9b0dfb45e779b9b	a predicate that no gNB handling calls: no session is rejected
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.6-011	FiveGLean.TS33501.ueAcceptsAsIntegrity	33df0954b8dd0696	c5f9fd39f7b23041	f4275150bc2bf5ab	a predicate that no UE handling of the command calls
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.3.6-012	FiveGLean.TS33501.ueAcceptsAsIntegrity	075345c4884b59c2	c5f9fd39f7b23041	f4275150bc2bf5ab	a predicate that no UE handling calls: nothing refuses the null algorithm
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-001	FiveGLean.TS33501.asSmcCommand	1a152a71f8911892	765298ca4ce6d818	6598a8c251930d73	{ rrc, up
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-002	FiveGLean.TS33501.asSmcCommand	fe607ce379d7e327	765298ca4ce6d818	6598a8c251930d73	algKey kgnbKey .rrcInt
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-003	FiveGLean.TS33501.ueAsSmcComplete	8041c1c21558501a	fb54c2cf87f698d3	9c0b166459e49f0f	algKey kgnbKey .rrcInt
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-004	FiveGLean.TS33501.asSmcStep	cba34470bad4f02d	291c8463d9d88ea8	bdc33315c84c8caf	.gnbSendsCommand => { s with gnb := { s.gnb with tx := true } }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-005	FiveGLean.TS33501.asSmcStep	9e12c7d2ed25e23e	291c8463d9d88ea8	bdc33315c84c8caf	.gnbVerifiesComplete true => { s with gnb := { s.gnb with rx := true } }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-006	FiveGLean.TS33501.asSmcStep	b737fba8f2028044	291c8463d9d88ea8	bdc33315c84c8caf	.ueSendsComplete => { s with ue := { s.ue with tx := true } }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-007	FiveGLean.TS33501.asSmcStep	0fe6452df09b8652	291c8463d9d88ea8	bdc33315c84c8caf	.ueVerifiesCommand true => { s with ue := { s.ue with rx := true } }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.4-008	FiveGLean.TS33501.failed_controls_unprotected_reply	ec68943f12fa5021	49ecf4acb3a9cbb2	ba8dda4a7ad2655b	ueAsSmcReply false mac = .failure
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.4-010	FiveGLean.TS33501.usesAsSmc	c6c3ef04661c4afe	7741adcda0e7f09a	06af2aed26193907	a predicate that no sender of the command calls: nothing prevents another use
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.8.1.1.1-002	FiveGLean.TS33501.rmDeregister	f5821ad2244fcee7	fc3c4d45a7b2b353	975f5984601e8ecb	rmDeregisterCommon s
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.8.1.1.1-003	FiveGLean.TS33501.rmDeregisterCommon	a5c8e047fcb111a9	45b7d04aaf7a3187	7bbacd1a6a6465ab	the condition and the promotion are not in the statement, only the name of a helper
