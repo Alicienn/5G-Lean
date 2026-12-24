@@ -57,7 +57,6 @@ def applyUeConfigUpdate (s : AccessContext) (u : UeConfigUpdate) : AccessContext
     cm := if u.forceIdle then .idle else s.cm }
 
 /-- Causes of AN release, covering both (R)AN-initiated and AMF-initiated triggers. -/
-@[req "REQ-23502-4.2.6-002"]
 inductive AnReleaseCause where
   | userInactivity
   | ueRedirection
@@ -77,11 +76,27 @@ inductive AnReleaseCause where
   deriving DecidableEq, Repr
 
 /-- Whether the AN release is initiated by the (R)AN or by the AMF. -/
-@[req "REQ-23502-4.2.6-001" "REQ-23502-4.2.6-003"]
 inductive AnReleaseInitiator where
   | ranInitiated (cause : AnReleaseCause)
   | amfInitiated (cause : AnReleaseCause)
   deriving DecidableEq, Repr
+
+/-- The node that initiates an AN release. -/
+inductive AnReleaseNode where
+  | ran
+  | amf
+  deriving DecidableEq, Repr
+
+/-- Which nodes may initiate an AN release for a cause. The listed radio and network causes are
+initiated by the (R)AN, an unspecified failure by the (R)AN or the AMF, and the lists are not
+closed, so that the other causes are open to both. -/
+@[req "REQ-23502-4.2.6-001" "REQ-23502-4.2.6-002" "REQ-23502-4.2.6-003"]
+def anReleaseInitiators : AnReleaseCause → List AnReleaseNode
+  | .omIntervention | .ranLinkFailure | .userInactivity | .interSystemRedirection
+  | .ueRedirection | .imsVoiceQosFlowRequest | .ueSignallingRelease | .mobilityRestriction
+  | .asRai | .satelliteOutOfPlmnArea => [.ran]
+  | .unspecifiedFailure | .mbsrNotAuthorized | .deregistration | .replacementSignalling
+  | .other => [.ran, .amf]
 
 /-- Check whether an AN release cause requires the SMF to preserve GBR QoS Flows. -/
 def preservesGbrCause : AnReleaseCause → Bool
@@ -235,7 +250,6 @@ def shouldIncludeNasContainer (isInitialNas hasValidSecurityCtx needsNonCleartex
 /-! ## Section 4: UE Configuration Update types and normative rules (4.2.4) -/
 
 /-- Triggers for the AMF-initiated UE Configuration Update procedure (4.2.4.1 / 4.2.4.2). -/
-@[req "REQ-23502-4.2.4.1-007"]
 inductive ConfigUpdateTrigger where
   | networkPolicy
   | mobilityChange
@@ -246,23 +260,57 @@ inductive ConfigUpdateTrigger where
   | cagValidityChange
   deriving DecidableEq, Repr
 
+/-- When the AAA Server that performed the slice specific authentication revokes the
+authorisation of an S-NSSAI, the AMF may start the UE Configuration Update procedure. -/
+@[req "REQ-23502-4.2.4.1-007"]
+def configUpdateOnAaaRevocation (starts : Bool) (revokedSnssai : Nat) :
+    Option ConfigUpdateTrigger :=
+  if starts then some (.nssaaRevoked revokedSnssai) else none
+
 /-- Configuration Update Indication flags carried in UE Configuration Update Command. -/
-@[req "REQ-23502-4.2.4.2-007" "REQ-23502-4.2.4.2-008" "REQ-23502-4.2.4.2-009"
-  "REQ-23502-4.2.4.2-010"]
 structure ConfigUpdateIndication where
   ackRequested : Bool := false
   registrationRequested : Bool := false
   networkSlicingSubscriptionChange : Bool := false
   deriving DecidableEq, Repr
 
+/-- The AMF may include Configuration Update Indication parameters in the command: whether a
+Network Slicing Subscription Change has occurred, whether the UE shall acknowledge and whether a
+Registration procedure is requested. -/
+@[req "REQ-23502-4.2.4.2-007" "REQ-23502-4.2.4.2-008" "REQ-23502-4.2.4.2-009"
+  "REQ-23502-4.2.4.2-010"]
+def amfConfigUpdateIndication (includes slicingChanged acknowledge registration : Bool) :
+    Option ConfigUpdateIndication :=
+  if includes then
+    some { ackRequested := acknowledge, registrationRequested := registration,
+           networkSlicingSubscriptionChange := slicingChanged }
+  else none
+
 /-- Disaster Roaming configuration parameters (clause 4.2.4.1 / 4.2.4.2). -/
-@[req "REQ-23502-4.2.4.1-003" "REQ-23502-4.2.4.2-019" "REQ-23502-4.2.4.2-020"]
 structure DisasterRoamingConfig where
   disasterPlmnList : List Nat := []
   roamingWaitRange : Option Nat := none
   returnWaitRange : Option Nat := none
   disasterEndedNotification : Bool := false
   deriving DecidableEq, Repr
+
+/-- If the UE and the AMF support Disaster Roaming, the command may carry the PLMNs to be used in
+a Disaster Condition, the wait ranges and, once the condition ended, its notification. -/
+@[req "REQ-23502-4.2.4.1-003" "REQ-23502-4.2.4.2-019"]
+def amfDisasterRoamingConfig (ueSupports amfSupports includes conditionEnded : Bool)
+    (plmns : List Nat) (roamingWait returnWait : Option Nat) : Option DisasterRoamingConfig :=
+  if ueSupports && amfSupports && includes then
+    some ⟨plmns, roamingWait, returnWait, conditionEnded⟩
+  else none
+
+/-- When the disaster condition is no longer applicable, the serving AMF that provides Disaster
+Roaming service may notify the UE. -/
+@[req "REQ-23502-4.2.4.2-020"]
+def amfDisasterEndedNotification (conditionApplicable providesService notifies : Bool) :
+    Option DisasterRoamingConfig :=
+  if !conditionApplicable && providesService && notifies then
+    some { disasterEndedNotification := true }
+  else none
 
 /-- Capability flags governing optional UE Configuration Update parameters. -/
 structure UeConfigCapabilities where
@@ -275,8 +323,6 @@ structure UeConfigCapabilities where
   deriving DecidableEq, Repr
 
 /-- Access and mobility management parameters carried in UE Configuration Update Command. -/
-@[req "REQ-23502-4.2.4.1-002" "REQ-23502-4.2.4.2-006" "REQ-23502-4.2.4.2-021"
-  "REQ-23502-4.2.4.2-022"]
 structure UeConfigParams where
   guti : Option Nat := none
   taiList : Option (List Nat) := none
@@ -310,6 +356,49 @@ structure UeConfigParams where
   enhancedCoverageRestricted : Option Bool := none
   deriving DecidableEq, Repr
 
+/-- If the UE and the AMF support RACS, the command may include a PLMN-assigned UE Radio
+Capability ID or, alternatively, an indication to delete it. -/
+@[req "REQ-23502-4.2.4.1-002"]
+def amfRacsUpdate (ueSupports amfSupports : Bool) (assigned : Option Nat) (delete : Bool)
+    (p : UeConfigParams) : UeConfigParams :=
+  if ueSupports && amfSupports then
+    match assigned with
+    | some id => { p with racsCapId := some id, racsCapIdDelete := false }
+    | none => { p with racsCapId := none, racsCapIdDelete := delete }
+  else p
+
+/-- The AMF may update the rejected S-NSSAIs in the command. -/
+@[req "REQ-23502-4.2.4.2-006"]
+def amfUpdateRejectedSnssais (updates : Bool) (rejected : List Nat) (p : UeConfigParams) :
+    UeConfigParams :=
+  if updates then { p with rejectedSnssais := some rejected } else p
+
+/-- If UAS services become enabled or disabled, the AMF may include the indication of the new
+state in the command. -/
+@[req "REQ-23502-4.2.4.2-021"]
+def amfUasIndication (wasEnabled isEnabled includes : Bool) (p : UeConfigParams) :
+    UeConfigParams :=
+  if wasEnabled != isEnabled && includes then { p with uasServicesIndication := some isEnabled }
+  else p
+
+/-- If the UE indicated support of LADN per DNN and S-NSSAI, the AMF may include the LADN
+information per DNN and S-NSSAI. -/
+@[req "REQ-23502-4.2.4.2-022"]
+def amfLadnPerDnnSnssai (caps : UeConfigCapabilities) (includes : Bool)
+    (info : List (Nat × Nat)) (p : UeConfigParams) : UeConfigParams :=
+  if caps.supportsLadnPerDnnSnssai && includes then { p with ladnPerDnnSnssai := some info }
+  else p
+
+/-- For a non-roaming UE that supports Slice Usage Policy, the AMF may include the policies of
+the slices of the Configured NSSAI. -/
+@[req "REQ-23502-4.2.4.2-015"]
+def amfSliceUsagePolicy (isRoaming : Bool) (caps : UeConfigCapabilities) (includes : Bool)
+    (configuredNssai : List Nat) (policyOf : Nat → Option Nat) (p : UeConfigParams) :
+    UeConfigParams :=
+  if !isRoaming && caps.supportsSliceUsagePolicy && includes then
+    { p with sliceUsagePolicy := some (configuredNssai.filterMap policyOf) }
+  else p
+
 /-- True when `params` carries any parameter other than NITZ. -/
 def hasNonNitzParams (p : UeConfigParams) : Bool :=
   p.guti.isSome || p.taiList.isSome || p.allowedNssai.isSome ||
@@ -329,7 +418,6 @@ def hasNonNitzParams (p : UeConfigParams) : Bool :=
 
 /-- True when `params` carries any parameter that unconditionally requires UE
 acknowledgement in clause 4.2.4.2. -/
-@[req "REQ-23502-4.2.4.2-004"]
 def hasMandatoryAckParam (p : UeConfigParams) : Bool :=
   p.allowedNssai.isSome || p.partiallyAllowedNssai.isSome ||
   p.partiallyRejectedSnssaisInRa.isSome || p.guti.isSome || p.taiList.isSome ||
@@ -337,6 +425,13 @@ def hasMandatoryAckParam (p : UeConfigParams) : Bool :=
   p.mobilityRestrictions.isSome || p.ladnInfo.isSome || p.ladnPerDnnSnssai.isSome ||
   p.mico.isSome || p.operatorAccessCategories.isSome ||
   p.racsCapId.isSome || p.snssaiLocAvail.isSome || p.smsSubscribed.isSome
+
+/-- The AMF requests an acknowledgement for the NSSAI information, the Configured and rejected
+S-NSSAIs and the mappings included, and for the other parameters listed with it. -/
+@[req "REQ-23502-4.2.4.2-004"]
+def requiresParameterAck (p : UeConfigParams) : Bool :=
+  hasMandatoryAckParam p || p.configuredNssai.isSome || p.rejectedSnssais.isSome ||
+    p.mappingOfAllowedNssai.isSome || p.mappingOfPartiallyAllowedNssai.isSome
 
 /-- Compute whether the AMF shall request acknowledgement in Configuration Update Indication.
 Mandatory ack parameters and Network Slicing Subscription Change always require ack; any other
@@ -350,7 +445,6 @@ def requiresConfigAck (p : UeConfigParams) (slicingSubChange : Bool) : Bool :=
 
 /-- Determine whether the AMF may include Slice Usage Policies in the command
 (non-roaming UE that indicated Slice Usage Policy support; TS 23.501 clause 5.15.15). -/
-@[req "REQ-23502-4.2.4.2-015"]
 def mayIncludeSliceUsagePolicy (isRoaming : Bool) (ueCaps : UeConfigCapabilities) : Bool :=
   !isRoaming && ueCaps.supportsSliceUsagePolicy
 
@@ -682,11 +776,17 @@ inductive RanInput where
 /-- Determine the recommended cells / RAN nodes list included by (R)AN in
 N2 UE Context Release Complete (always included for WUS-capable NG-eNB; otherwise
 included when non-empty). -/
-@[req "REQ-23502-4.2.6-010"]
 def ranRecommendedCellsForPaging (s : RanState) : Option (List Nat) :=
   if s.isNgEnbWus then some s.recommendedCells
   else if s.recommendedCells.isEmpty then none
   else some s.recommendedCells
+
+/-- An NG-eNB that supports WUS includes the recommended cells and RAN nodes for paging; another
+(R)AN may provide the list. -/
+@[req "REQ-23502-4.2.6-010"]
+def ranPagingRecommendation (ngEnbSupportsWus provides : Bool) (cells : List Nat) :
+    Option (List Nat) :=
+  if ngEnbSupportsWus || provides then some cells else none
 
 /-- Determine whether (R)AN includes secondary RAT usage data in N2 UE Context
 Release Complete. -/
@@ -815,13 +915,23 @@ def hasConnectedTarget (cm : DualCmState) (target : AccessTarget) : Bool :=
   (resolveTargetAccesses target).any (fun a => cm.get a == .connected)
 
 /-- Determine Target NSSAI locally or via `Nnssf_NSSelection_Get` (clause 4.2.4.2). -/
-@[req "REQ-23502-4.2.4.2-017"]
 def amfDetermineTargetNssai (allowedNssai rejectedForRa : List Nat) (useNssf : Bool)
     (localTarget : List Nat) : Option (List Nat) × List ProtocolMsg :=
   if useNssf then
     (none, [.nnssfNsSelectionGet allowedNssai rejectedForRa])
   else
     (some localTarget, [])
+
+/-- If the UE needs to be redirected to dedicated frequency bands for its S-NSSAIs, the AMF may
+determine a Target NSSAI, itself or with Nnssf_NSSelection_Get carrying the Allowed NSSAI and the
+rejected S-NSSAIs for the registration area. -/
+@[req "REQ-23502-4.2.4.2-017"]
+def amfTargetNssaiForRedirection (needsRedirection determines useNssf : Bool)
+    (allowedNssai rejectedForRa localTarget : List Nat) :
+    Option (Option (List Nat) × List ProtocolMsg) :=
+  if needsRedirection && determines then
+    some (amfDetermineTargetNssai allowedNssai rejectedForRa useNssf localTarget)
+  else none
 
 /-- Determine RFSP index associated with Target NSSAI via `Npcf_AMPolicyControl_Update` or
 locally when PCF is not deployed (clause 4.2.4.2). -/
@@ -943,10 +1053,16 @@ def amfCagValidityChange (releaseChosen receivesEmergency : Bool) (allowedCag : 
 
 /-- Include the Mobility Restriction List in the N2 message carrying UE Configuration
 Update Command when the service area restriction was updated (clause 4.2.4.2). -/
-@[req "REQ-23502-4.2.4.2-005"]
 def amfN2MobilityRestrictionList (serviceAreaUpdated : Bool) (params : UeConfigParams) :
     Option (List Nat) :=
   if serviceAreaUpdated then params.mobilityRestrictions else none
+
+/-- If the service area restriction of the UE is updated, the AMF may include the Mobility
+Restriction List in the N2 message that delivers the command. -/
+@[req "REQ-23502-4.2.4.2-005"]
+def amfMayIncludeRestrictionList (serviceAreaUpdated includes : Bool) (params : UeConfigParams) :
+    Option (List Nat) :=
+  if includes then amfN2MobilityRestrictionList serviceAreaUpdated params else none
 
 /-- Compute AN release messages emitted upon UE Configuration Update Complete:
 CAG removal releases non-emergency UEs; CAG validity condition change either updates
@@ -1246,7 +1362,7 @@ inductive PcfInput where
   deriving DecidableEq, Repr
 
 /-- Computable PCF step function for transparent UE Policy delivery. -/
-@[req "REQ-23502-4.2.4.3-003" "REQ-23502-4.2.4.3-004"]
+@[req "REQ-23502-4.2.4.3-003"]
 def pcfStep (s : PcfState) : PcfInput → PcfState × List ProtocolMsg
   | .initiatePolicyDelivery container =>
     ({ s with pendingPolicyContainer := container },
@@ -1262,6 +1378,12 @@ def pcfStep (s : PcfState) : PcfInput → PcfState × List ProtocolMsg
     else (s, [])
   | .recvPolicyResponse _ =>
     ({ s with pendingPolicyContainer := [] }, [])
+
+/-- Notified that the UE connectivity state changed to CONNECTED, the PCF may re-initiate the
+transparent UE Policy delivery through the AMF. -/
+@[req "REQ-23502-4.2.4.3-004"]
+def pcfReinitiatesDelivery (reinitiates : Bool) (s : PcfState) : List ProtocolMsg :=
+  if reinitiates then (pcfStep s .recvConnectivityStateConnected).2 else []
 
 /-- State held by the UDM for subscriber deregistration notifications. -/
 structure UdmState where
