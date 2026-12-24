@@ -77,11 +77,19 @@ structure AllowedCag where
   deriving DecidableEq, Repr
 
 /-- The CAG information of the subscription. -/
-@[req "REQ-23502-5.2.3.3.1-002"]
 structure CagInformation where
   allowedCagList : List AllowedCag
   onlyViaCagCells : Option Bool
   deriving DecidableEq, Repr
+
+/-- The CAG information the UDM holds for a SUPI: the Allowed CAG list, each entry with its time
+validity if it has one, and the CAG-only indication if the subscription has one. `entries` and
+`cagOnly` are keyed by SUPI. -/
+@[req "REQ-23502-5.2.3.3.1-002"]
+def cagInformationFor (entries : List (Nat × AllowedCag)) (cagOnly : List (Nat × Bool))
+    (supi : Nat) : CagInformation :=
+  { allowedCagList := (entries.filter (·.1 == supi)).map (·.2),
+    onlyViaCagCells := cagOnly.lookup supi }
 
 /-- A subscribed Periodic Registration Timer value, which network configuration may influence. -/
 @[req "REQ-23502-5.2.3.3.1-003"]
@@ -182,11 +190,10 @@ inductive TssAttribute where
   | frequencyStability
   deriving DecidableEq, Repr
 
-/-- Clock quality acceptance criteria: one or more attributes, each with its value. -/
+/-- Clock quality acceptance criteria are defined with one or more of the TSS attributes, each
+with its value. -/
 @[req "REQ-23502-5.2.3.3.1-011" "REQ-23502-5.2.3.3.1-026"]
-structure ClockAcceptanceCriteria where
-  attributes : List (TssAttribute × Nat)
-  atLeastOne : attributes ≠ []
+def validClockCriteria (criteria : List (TssAttribute × Nat)) : Bool := !criteria.isEmpty
 
 /-- The NEF based infrequent small data transfer is used for a PDU Session whose S-NSSAI and DNN
 carry the "Invoke NEF" indication. -/
@@ -227,8 +234,8 @@ inductive QualityInformation where
   deriving DecidableEq, Repr
 
 /-- AF request authorization for time synchronization: coverage area, periods, the Uu error budget
-limit, the information it may request to be provided and the criteria it may request. -/
-@[req "REQ-23502-5.2.3.3.1-023"]
+limit, the information it may request to be provided and the criteria it may request. The text
+does not say in which direction the error budget limit bounds a request, so no rule uses it. -/
 structure AfTimeSyncAuthorization where
   coverageArea : Option (List Nat)
   periods : Option (List (Nat × Nat))
@@ -339,14 +346,21 @@ inductive PcfRole where
   | pcf | hPcf | vPcf
   deriving DecidableEq, Repr
 
-/-- AM policy information a PCF may provide for a SUPI: access and mobility related policy
-information (TS 23.503 clause 6.5) and Policy Control Request Triggers (clause 6.1.2.5). -/
-@[req "REQ-23502-5.2.5.2.1-002" "REQ-23502-5.2.5.2.1-004"]
+/-- AM policy information for a SUPI. -/
 structure AmPolicyInformation where
   supi : Nat
   accessAndMobility : Option Nat
   requestTriggers : Option (List Nat)
   deriving DecidableEq, Repr
+
+/-- The AM policy information a PCF builds for a SUPI from its decisions: the access and mobility
+related policy information (TS 23.503 clause 6.5) and the Policy Control Request Triggers of the
+AM Policy Association (clause 6.1.2.5), each when the PCF has one for that SUPI. -/
+@[req "REQ-23502-5.2.5.2.1-002" "REQ-23502-5.2.5.2.1-004"]
+def amPolicyInformationFor (policies : List (Nat × Nat)) (triggers : List (Nat × List Nat))
+    (supi : Nat) : AmPolicyInformation :=
+  { supi := supi, accessAndMobility := policies.lookup supi,
+    requestTriggers := triggers.lookup supi }
 
 /-- The PCF that provides the access and mobility policy: the V-PCF when roaming. -/
 @[req "REQ-23502-5.2.5.2.1-003"]
@@ -379,23 +393,36 @@ inductive NotificationType where
   | early | late
   deriving DecidableEq, Repr
 
-/-- A policy authorization event notification, which may say whether it is EARLY or LATE. -/
-@[req "REQ-23502-5.2.5.3.5-001"]
+/-- A policy authorization event notification. -/
 structure PolicyAuthorizationNotification where
   eventId : Nat
   notificationType : Option NotificationType
   deriving DecidableEq, Repr
 
-/-- Policy information a PCF may provide for a PDU Session: session related policy information
-(TS 23.503 clause 6.4), PCC rules (clause 6.3) and Policy Control Request Triggers
-(clause 6.1.3.5). -/
-@[req "REQ-23502-5.2.5.4.1-002" "REQ-23502-5.2.5.4.1-003" "REQ-23502-5.2.5.4.1-004"]
+/-- The notification of an event, to which the PCF may add the type, EARLY or LATE. -/
+@[req "REQ-23502-5.2.5.3.5-001"]
+def policyAuthorizationNotify (eventId : Nat) (includeType early : Bool) :
+    PolicyAuthorizationNotification :=
+  { eventId := eventId,
+    notificationType :=
+      if includeType then some (if early then .early else .late) else none }
+
+/-- Policy information for a PDU Session. -/
 structure SmPolicyInformation where
   pduSession : Nat
   sessionPolicy : Option Nat
   pccRules : Option (List Nat)
   requestTriggers : Option (List Nat)
   deriving DecidableEq, Repr
+
+/-- The policy information a PCF builds for a PDU Session from its decisions: the session related
+policy information (TS 23.503 clause 6.4), the PCC rules (clause 6.3) and the set of Policy
+Control Request Triggers (clause 6.1.3.5), each when the PCF has one for that PDU Session. -/
+@[req "REQ-23502-5.2.5.4.1-002" "REQ-23502-5.2.5.4.1-003" "REQ-23502-5.2.5.4.1-004"]
+def smPolicyInformationFor (sessionPolicies : List (Nat × Nat))
+    (pccRules triggers : List (Nat × List Nat)) (pduSession : Nat) : SmPolicyInformation :=
+  { pduSession := pduSession, sessionPolicy := sessionPolicies.lookup pduSession,
+    pccRules := pccRules.lookup pduSession, requestTriggers := triggers.lookup pduSession }
 
 /-- The SM policy message a PCF may send: the Create response, the Update response or, at any
 time, UpdateNotify. -/
@@ -440,12 +467,16 @@ def mayProvideUePolicy (roaming : Bool) (provider : PcfRole) (part : UePolicyPar
     | .andsp => provider == .hPcf || provider == .vPcf
   else provider == .pcf
 
-/-- UE policy information a PCF may provide to the consumer: the Policy Control Request
-Triggers of the UE Policy Association. -/
-@[req "REQ-23502-5.2.5.6.1-003" "REQ-23502-5.2.5.6.1-004"]
+/-- UE policy information for the NF service consumer. -/
 structure UePolicyToConsumer where
   requestTriggers : Option (List Nat)
   deriving DecidableEq, Repr
+
+/-- The information about a UE that a PCF builds for the consumer: the Policy Control Request
+Triggers of the UE Policy Association, when the PCF has some for that UE. -/
+@[req "REQ-23502-5.2.5.6.1-003" "REQ-23502-5.2.5.6.1-004"]
+def uePolicyForConsumer (triggers : List (Nat × List Nat)) (ue : Nat) : UePolicyToConsumer :=
+  { requestTriggers := triggers.lookup ue }
 
 /-- When a trigger condition is met, the consumer contacts the PCF with the conditions met. -/
 @[req "REQ-23502-5.2.5.6.1-005"]
@@ -576,19 +607,28 @@ inductive ReplacementConsumer where
 /-- The notification by which the NSSF says that an S-NSSAI has to be replaced by an Alternative
 S-NSSAI, or that a Network Slice instance should be replaced. -/
 @[req "REQ-23502-5.2.16.3.3-001"]
-def nssfReplacementNotification (consumer : ReplacementConsumer) (replacement : Replacement) :
-    String × ReplacementConsumer × Replacement :=
-  ("Nnssf_NSSAIAvailability_Notify", consumer, replacement)
+def nssfReplacementNotifications (subscribers : List (Nat × ReplacementConsumer))
+    (replacements : List Replacement) : List (String × Nat × ReplacementConsumer × Replacement) :=
+  subscribers.flatMap fun (subscriber, kind) =>
+    replacements.map fun replacement =>
+      ("Nnssf_NSSAIAvailability_Notify", subscriber, kind, replacement)
 
 /-- Inputs of the subscription to Network Slice Replacement for an S-NSSAI of the serving PLMN,
 all required. -/
-@[req "REQ-23502-5.2.16.3.4-001"]
 structure ReplacementSubscription where
   servedReplaceableSnssais : List Nat
   consumerNfType : String
   requesterId : Nat
-  event : Nat
+  event : String
   deriving DecidableEq, Repr
+
+/-- The subscription a consumer sends: the S-NSSAIs it serves that may be replaced, taken from the
+`(S-NSSAI, may be replaced)` it serves, its NF type, its Requester ID and the event. -/
+@[req "REQ-23502-5.2.16.3.4-001"]
+def subscribeSliceReplacement (served : List (Nat × Bool)) (nfType : String) (requesterId : Nat) :
+    ReplacementSubscription :=
+  { servedReplaceableSnssais := (served.filter (·.2)).map (·.1), consumerNfType := nfType,
+    requesterId := requesterId, event := "Network Slice Replacement" }
 
 /-- The expiry time that the response may include: at most the requested one, otherwise chosen by
 the operator policy. -/
