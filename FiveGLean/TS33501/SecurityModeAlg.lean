@@ -260,15 +260,22 @@ def protectionOf : Option SecCtx → NasProtectedWith
   | some c => .context c
   | none => .unprotected
 
-/-- The Security Mode Reject and the messages after it are protected with the context used
-before the failed command. -/
-@[req "REQ-33501-6.7.2-016"]
+/-- The Security Mode Reject and the messages the UE sends after it: each is protected with
+the context used before the failed command, and is sent unprotected when there was none. -/
+@[req "REQ-33501-6.7.2-016" "REQ-33501-6.7.2-017"]
+def sendAfterRejectedSmc (previous : Option SecCtx) (reject : Octets)
+    (subsequent : List Octets) : List (Octets × NasProtectedWith) :=
+  (reject :: subsequent).map fun message =>
+    (message, match previous with
+      | some context => .context context
+      | none => .unprotected)
+
+/-- A failed command leaves the context used before it in place. -/
 theorem rejected_command_keeps_previous (previous : Option SecCtx) (new : SecCtx) :
     contextAfterSmc previous new false = previous :=
   rfl
 
 /-- Without a context before the command, the reject stays unprotected. -/
-@[req "REQ-33501-6.7.2-017"]
 theorem reject_without_context_unprotected (new : SecCtx) :
     protectionOf (contextAfterSmc none new false) = .unprotected :=
   rfl
@@ -330,15 +337,31 @@ theorem emergency_ran_only_null (l : AlgorithmLists) (r : ChosenAlgs)
   simpa [emergencyCapsToRan] using hs
 
 /-- A gNB where NIA0 is disabled rejects a session whose UE only offers NIA0. -/
-@[req "REQ-33501-6.7.3.6-009"]
 def gnbAccepts (nia0Disabled : Bool) (caps : UeSecurityCapabilities) : Bool :=
   !(nia0Disabled && !caps.integrity.isEmpty && caps.integrity.all (· == 0))
 
 theorem gnb_rejects_only_nia0 : gnbAccepts true ⟨[0], [0]⟩ = false := by decide
 
+/-- What the gNB does with the session of a message that carries the UE security
+capabilities. -/
+inductive GnbSessionAnswer where
+  | acceptSession
+  | rejectSession
+  deriving DecidableEq, Repr
+
+/-- The gNB on the capabilities of an Initial Context Setup, a UE Context Modification or a
+Handover Request: with NIA0 disabled for regulatory requirements, it rejects the session when
+the only integrity algorithm they hold is NIA0. -/
+@[req "REQ-33501-6.7.3.6-009"]
+def gnbOnCapabilities (nia0Disabled : Bool) (message : CapsFromAmf) : GnbSessionAnswer :=
+  if nia0Disabled && !message.caps.integrity.isEmpty && message.caps.integrity.all (· == 0) then
+    .rejectSession
+  else .acceptSession
+
+#guard gnbOnCapabilities true ⟨emergencyCapsToRan⟩ == .rejectSession
+
 /-- The UE accepts the null AS integrity algorithm only after the AMF selected
 NIA0 for NAS. -/
-@[req "REQ-33501-6.7.3.6-011" "REQ-33501-6.7.3.6-012"]
 def ueAcceptsAsIntegrity (nasIntegrity as : AlgId) : Bool := as != 0 || nasIntegrity == 0
 
 theorem no_null_as_with_nas_integrity (n : AlgId) (h : n ≠ 0) :
@@ -396,6 +419,24 @@ def ueAsSmcComplete (cmd : AsSmcCommand) (kgnbKey encoded : Octets)
     (nia : Octets → Octets → BitVec 32) : AsSmcReply :=
   .complete (nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt
     (UInt8.ofNat cmd.rrc.integrity.val) 128) encoded)
+
+/-- The controls of the UE on an AS Security Mode Command: the MAC verifies, and the null
+integrity algorithm, for RRC or UP, is accepted only when the AMF selected NIA0 for NAS
+(`nasIntegrity`). When they pass the UE answers Complete, else with the unprotected failure. -/
+@[req "REQ-33501-6.7.3.6-011" "REQ-33501-6.7.3.6-012"]
+def ueOnAsSmc (nasIntegrity : AlgId) (cmd : AsSmcCommand) (kgnbKey encoded : Octets)
+    (nia : Octets → Octets → BitVec 32) (encode : ChosenAlgs → ChosenAlgs → Octets) :
+    AsSmcReply :=
+  if ueVerifiesAsSmc cmd kgnbKey nia encode &&
+      (nasIntegrity == 0 || (cmd.rrc.integrity != 0 && cmd.up.integrity != 0)) then
+    ueAsSmcComplete cmd kgnbKey encoded nia
+  else .failure
+
+/-- The algorithms the UE takes from a handover command: a selection of the null integrity
+algorithm is refused unless the AMF selected NIA0 for NAS. -/
+@[req "REQ-33501-6.7.3.6-012"]
+def ueOnHandoverSelection (nasIntegrity : AlgId) (selected : ChosenAlgs) : Option ChosenAlgs :=
+  if selected.integrity = 0 ∧ nasIntegrity ≠ 0 then none else some selected
 
 /-- A UE for which a control of the command fails replies with an unprotected failure. -/
 @[req "REQ-33501-6.7.4-008"]
@@ -455,9 +496,19 @@ inductive AsKeyProcedure where
   deriving DecidableEq, Repr
 
 /-- The AS SMC activates an initial K_gNB at the initial context setup only. -/
-@[req "REQ-33501-6.7.4-010"]
 def usesAsSmc : AsKeyProcedure → Bool
   | .initialContextSetup => true
   | _ => false
+
+/-- The AS Security Mode Command of a procedure that installs K_gNB: only the initial context
+setup, which takes the UE from RRC_IDLE to RRC_CONNECTED and activates the initial K_gNB,
+has one. -/
+@[req "REQ-33501-6.7.4-010"]
+def gnbAsSmcFor (procedure : AsKeyProcedure) (rrc up : ChosenAlgs) (kgnbKey : Octets)
+    (nia : Octets → Octets → BitVec 32) (encode : ChosenAlgs → ChosenAlgs → Octets) :
+    Option AsSmcCommand :=
+  match procedure with
+  | .initialContextSetup => some (asSmcCommand rrc up kgnbKey nia encode)
+  | .handover | .resume | .reestablishment => none
 
 end FiveGLean.TS33501

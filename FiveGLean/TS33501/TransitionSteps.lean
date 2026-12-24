@@ -329,6 +329,18 @@ def targetResumeMessage (c : NodeConfig) (r : RetrieveContextResponse) (kNgRanSt
     (rrcResume : Octets) : Option Srb1Pdu :=
   (targetResumptionKeys c r kNgRanStar).map fun k => srb1Pdu (k.kRrcInt, k.kRrcEnc) rrcResume
 
+/-- A target that selects the algorithms the UE used with the source cell derives the RRC
+integrity and encryption keys with them from K_NG-RAN*, protects RRCResume with these keys and
+sends it on SRB1. -/
+@[req "REQ-33501-6.7.3.4-003"]
+def targetProtectsResume (c : NodeConfig) (r : RetrieveContextResponse)
+    (kNgRanStar rrcResume : Octets) : Option Srb1Pdu :=
+  if nodeChooseAs c r.caps = some r.used then
+    some { message := rrcResume
+           integrityKey := some (algKey kNgRanStar .rrcInt (UInt8.ofNat r.used.integrity.val) 128)
+           cipheringKey := some (algKey kNgRanStar .rrcEnc (UInt8.ofNat r.used.ciphering.val) 128) }
+  else none
+
 /-- After a verified RRCResume the UE sends RRCResumeComplete on SRB1, integrity protected
 and ciphered with the K_RRCint and K_RRCenc it has just taken into use. -/
 @[req "REQ-33501-6.8.2.1.3-022"]
