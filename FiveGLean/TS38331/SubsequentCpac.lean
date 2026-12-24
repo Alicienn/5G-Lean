@@ -49,25 +49,37 @@ structure Item where
   scg : Bool := false
   deriving Repr, DecidableEq
 
+/-- For an MCG entry: the MCG C-RNTI and the security configurations of the
+master and secondary keys are kept. -/
 @[req "REQ-38331-5.3.5.13.8-004" "REQ-38331-5.3.5.13.8-005"]
-def keptIdentityAndSecurity : Kind → Bool
-  | .mcgCRnti | .masterSecurity | .secondarySecurity => true
-  | _ => false
+def keptIdentityAndSecurity (st : Stored) (k : Kind) : Bool :=
+  decide (st = .mcg) && (match k with
+    | .mcgCRnti | .masterSecurity | .secondarySecurity => true
+    | _ => false)
 
+/-- For an MCG entry: the RLC bearers and BH RLC channels with their entities,
+and the two conditional reconfiguration variables are kept. -/
 @[req "REQ-38331-5.3.5.13.8-006" "REQ-38331-5.3.5.13.8-007" "REQ-38331-5.3.5.13.8-008"]
-def keptChannelsAndVariables : Kind → Bool
-  | .rlcBearer | .bhRlcChannel | .varConditionalReconfig | .varServingSecurityCellSet => true
-  | _ => false
+def keptChannelsAndVariables (st : Stored) (k : Kind) : Bool :=
+  decide (st = .mcg) && (match k with
+    | .rlcBearer | .bhRlcChannel | .varConditionalReconfig | .varServingSecurityCellSet => true
+    | _ => false)
 
+/-- For an MCG entry: the logged measurement and successful PSCell change
+configurations are kept. -/
 @[req "REQ-38331-5.3.5.13.8-009" "REQ-38331-5.3.5.13.8-010"]
-def keptReporting : Kind → Bool
-  | .loggedMeasurement | .successPscell => true
-  | _ => false
+def keptReporting (st : Stored) (k : Kind) : Bool :=
+  decide (st = .mcg) && (match k with
+    | .loggedMeasurement | .successPscell => true
+    | _ => false)
 
+/-- For an SCG entry: the secondary key configurations,
+`VarConditionalReconfig` and `successPSCell-Config` are kept. -/
 @[req "REQ-38331-5.3.5.13.8-017" "REQ-38331-5.3.5.13.8-018" "REQ-38331-5.3.5.13.8-019"]
-def keptForScg : Kind → Bool
-  | .secondarySecurity | .varConditionalReconfig | .successPscell => true
-  | _ => false
+def keptForScg (st : Stored) (k : Kind) : Bool :=
+  decide (st = .scg) && (match k with
+    | .secondarySecurity | .varConditionalReconfig | .successPscell => true
+    | _ => false)
 
 /-- An MCG entry releases all but the listed items, keeping of the common
 configuration the PCell's `ServingCellConfigCommon`; an SCG entry releases only
@@ -77,8 +89,9 @@ def survives (st : Stored) (i : Item) : Bool :=
   match st with
   | .mcg =>
     if i.common then i.kind == .pcellCommon
-    else keptIdentityAndSecurity i.kind || keptChannelsAndVariables i.kind || keptReporting i.kind
-  | .scg => !i.scg || (!i.common && keptForScg i.kind)
+    else keptIdentityAndSecurity st i.kind || keptChannelsAndVariables st i.kind
+      || keptReporting st i.kind
+  | .scg => !i.scg || (!i.common && keptForScg st i.kind)
 
 theorem scg_entry_leaves_the_mcg (i : Item) (h : i.scg = false) : survives .scg i = true := by
   simp [survives, h]
@@ -107,15 +120,21 @@ structure Defaults where
   layerOne : List LtmSwitch.Group
   deriving Repr, DecidableEq
 
-/-- T311 only for the MCG. -/
+/-- For an MCG entry: default MAC and layer 1 values for both cell groups,
+default T310, N310, N311 for both, and T311 only for the MCG. -/
 @[req "REQ-38331-5.3.5.13.8-012" "REQ-38331-5.3.5.13.8-013" "REQ-38331-5.3.5.13.8-014"]
-def mcgDefaults : Defaults :=
-  { mac := [.mcg, .scg], timers := [LtmSwitch.timerDefaults .mcg, LtmSwitch.timerDefaults .scg],
-    layerOne := [.mcg, .scg] }
+def mcgDefaults (st : Stored) : Defaults :=
+  if st = .mcg then
+    { mac := [.mcg, .scg], timers := [LtmSwitch.timerDefaults .mcg, LtmSwitch.timerDefaults .scg],
+      layerOne := [.mcg, .scg] }
+  else { mac := [], timers := [], layerOne := [] }
 
+/-- For an SCG entry: the defaults of the SCG only. -/
 @[req "REQ-38331-5.3.5.13.8-021" "REQ-38331-5.3.5.13.8-022" "REQ-38331-5.3.5.13.8-023"]
-def scgDefaults : Defaults :=
-  { mac := [.scg], timers := [LtmSwitch.timerDefaults .scg], layerOne := [.scg] }
+def scgDefaults (st : Stored) : Defaults :=
+  if st = .scg then
+    { mac := [.scg], timers := [LtmSwitch.timerDefaults .scg], layerOne := [.scg] }
+  else { mac := [], timers := [], layerOne := [] }
 
 /-! ## The secondary key -/
 
@@ -147,15 +166,16 @@ inductive Action where
 
 /-- Take the first `sk-Counter` value of the set's list, remove it from the list
 and record the set as the serving one. -/
-@[req "REQ-38331-5.3.5.13.8-024" "REQ-38331-5.3.5.13.8-025" "REQ-38331-5.3.5.13.8-026"
-  "REQ-38331-5.3.5.13.8-027"]
 def useSkCounter (set v : Nat) (s : SkState) : SkState × List Action :=
   ({ lists := s.lists.map (fun c => if c.1 = set then (c.1, c.2.filter (· ≠ v)) else c),
      serving := some set },
     [.selectSkCounter v, .keyUpdate, .storeServingSet set])
 
-/-- A change of security cell set selects its first counter; no change selects
-none. -/
+/-- When the entry has a `securityCellSetId` other than the serving one, the
+first counter of its list is selected, the key is updated, the value is removed
+and the set becomes the serving one. -/
+@[req "REQ-38331-5.3.5.13.8-024" "REQ-38331-5.3.5.13.8-025" "REQ-38331-5.3.5.13.8-026"
+  "REQ-38331-5.3.5.13.8-027"]
 def skStep (set : Option Nat) (s : SkState) : SkState × List Action :=
   match set with
   | none => (s, [])
@@ -203,29 +223,39 @@ structure Drb where
 /-- An SCG entry: data recovery for AM DRBs and re-establishment of the RLC
 entity. -/
 @[req "REQ-38331-5.3.5.13.8-029" "REQ-38331-5.3.5.13.8-030"]
-def scgEntryDrb (d : Drb) : List Action :=
-  (if d.am then [.dataRecovery d.id] else []) ++ [.reestablishRlc d.id]
+def scgEntryDrb (st : Stored) (d : Drb) : List Action :=
+  if st = .scg then
+    (if d.am then [.dataRecovery d.id] else []) ++ [.reestablishRlc d.id]
+  else []
 
 def newKey (newCounter : Bool) (d : Drb) : Bool :=
   d.keyToUseChanged || (d.secondaryKey && newCounter)
 
+/-- A DRB of an MCG entry with a new key takes the ciphering and integrity
+protection of the key named by `keyToUse`. -/
 @[req "REQ-38331-5.3.5.13.8-032" "REQ-38331-5.3.5.13.8-033"]
-def rekeyDrb (d : Drb) : List Action :=
-  (if d.cipheringDisabled then [] else [.setCiphering d.id]) ++
-  (if d.integrity then [.setIntegrity d.id] else [])
+def rekeyDrb (st : Stored) (newCounter : Bool) (d : Drb) : List Action :=
+  if st = .mcg && newKey newCounter d then
+    (if d.cipheringDisabled then [] else [.setCiphering d.id]) ++
+    (if d.integrity then [.setIntegrity d.id] else [])
+  else []
 
+/-- The same DRB indicates its configured header compression continuations. -/
 @[req "REQ-38331-5.3.5.13.8-034" "REQ-38331-5.3.5.13.8-035" "REQ-38331-5.3.5.13.8-036"
   "REQ-38331-5.3.5.13.8-037"]
-def rekeyIndications (d : Drb) : List Action := d.continued.map (.indicate d.id)
+def rekeyIndications (st : Stored) (newCounter : Bool) (d : Drb) : List Action :=
+  if st = .mcg && newKey newCounter d then d.continued.map (.indicate d.id) else []
 
 /-- An MCG entry: a DRB with a new key is reconfigured and re-established;
 otherwise only its SCG RLC is re-established and an AM DRB recovers data after
 an RLC change. -/
 @[req "REQ-38331-5.3.5.13.8-038" "REQ-38331-5.3.5.13.8-039" "REQ-38331-5.3.5.13.8-040"
   "REQ-38331-5.3.5.13.8-041"]
-def mcgEntryDrb (newCounter : Bool) (d : Drb) : List Action :=
-  if newKey newCounter d then
-    rekeyDrb d ++ rekeyIndications d ++ [.reestablishRlc d.id, .reestablishPdcp d.id]
+def mcgEntryDrb (st : Stored) (newCounter : Bool) (d : Drb) : List Action :=
+  if st ≠ .mcg then []
+  else if newKey newCounter d then
+    rekeyDrb st newCounter d ++ rekeyIndications st newCounter d
+      ++ [.reestablishRlc d.id, .reestablishPdcp d.id]
   else
     (if d.scgRlc then [.reestablishRlc d.id] else []) ++
     (if ((d.scgRlc || d.rlcReestablished) || d.rlcReleased) && d.am then [.dataRecovery d.id]
@@ -233,22 +263,28 @@ def mcgEntryDrb (newCounter : Bool) (d : Drb) : List Action :=
 
 /-- A DRB whose key is unchanged is not re-keyed and its PDCP entity is not
 re-established. -/
-theorem unchanged_key_keeps_pdcp (n : Bool) (d : Drb) (h : newKey n d = false) :
-    Action.reestablishPdcp d.id ∉ mcgEntryDrb n d ∧ Action.setCiphering d.id ∉ mcgEntryDrb n d := by
-  constructor <;> simp [mcgEntryDrb, h]
+theorem unchanged_key_keeps_pdcp (st : Stored) (n : Bool) (d : Drb) (h : newKey n d = false) :
+    Action.reestablishPdcp d.id ∉ mcgEntryDrb st n d
+      ∧ Action.setCiphering d.id ∉ mcgEntryDrb st n d := by
+  cases st <;> constructor <;> simp [mcgEntryDrb, h]
 
-/-- The SRBs concerned are SRB3 and SRB5. -/
+/-- The SRBs concerned are SRB3 and SRB5 of an MCG entry. -/
 @[req "REQ-38331-5.3.5.13.8-042"]
-def snSrbs (srbs : List Nat) : List Nat := srbs.filter fun i => i == 3 || i == 5
+def snSrbs (st : Stored) (srbs : List Nat) : List Nat :=
+  if st = .mcg then srbs.filter fun i => i == 3 || i == 5 else []
 
+/-- With a new counter the SRB takes the keys of the secondary key and its PDCP
+entity is re-established. -/
 @[req "REQ-38331-5.3.5.13.8-043" "REQ-38331-5.3.5.13.8-044" "REQ-38331-5.3.5.13.8-045"]
-def snSrbRekey (srb : Nat) : List Action := [.setSrbKeys srb, .reestablishSrbPdcp srb]
+def snSrbRekey (newCounter : Bool) (srb : Nat) : List Action :=
+  if newCounter then [.setSrbKeys srb, .reestablishSrbPdcp srb] else []
 
 /-- With a new counter the SRB is re-keyed, else it discards its SDUs; its RLC
 entity is re-established in both cases. -/
 @[req "REQ-38331-5.3.5.13.8-046" "REQ-38331-5.3.5.13.8-047"]
 def snSrb (newCounter : Bool) (srb : Nat) : List Action :=
-  (if newCounter then snSrbRekey srb else [.discardSrbSdus srb]) ++ [.reestablishSrbRlc srb]
+  (if newCounter then snSrbRekey newCounter srb else [.discardSrbSdus srb])
+    ++ [.reestablishSrbRlc srb]
 
 /-- A candidate without `scpac-ConfigComplete` is a delta on the reference
 configuration of its variable. -/
@@ -274,10 +310,8 @@ def execute (c : Candidate) (s : SkState) : SkState × List Action :=
   let newCounter := !k.2.isEmpty
   (k.1,
     k.2 ++
-    (match c.stored with
-     | .scg => c.drbs.flatMap scgEntryDrb
-     | .mcg => c.drbs.flatMap (mcgEntryDrb newCounter)
-        ++ (snSrbs c.srbs).flatMap (snSrb newCounter)) ++
+    c.drbs.flatMap (scgEntryDrb c.stored) ++ c.drbs.flatMap (mcgEntryDrb c.stored newCounter) ++
+    (snSrbs c.stored c.srbs).flatMap (snSrb newCounter) ++
     baseConfiguration c.complete c.stored ++ [.applyStoredReconfiguration] ++
     c.dropped.map .releaseBearerNotInCandidate)
 
