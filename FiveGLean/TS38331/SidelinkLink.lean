@@ -45,7 +45,6 @@ def enquiry (needed : Bool) (own : Capabilities) (bandsOfInterest : List Nat) : 
   ⟨if needed then some own else none, bandsOfInterest⟩
 
 /-- The candidate combinations use only requested bands. -/
-@[req "REQ-38331-5.8.9.2.4-003"]
 def candidates (all : List (List Nat)) (filter : List Nat) : List (List Nat) :=
   all.filter fun c => c.all filter.contains
 
@@ -122,21 +121,18 @@ private def connectedRecovery (r : Role) : List Action :=
   "REQ-38331-5.8.9.3-006"]
 def releaseOnFailure (r : Role) : List Action := localRelease r ++ [.indicateUpperLayers]
 
-@[req "REQ-38331-5.8.9.3-010" "REQ-38331-5.8.9.3-011" "REQ-38331-5.8.9.3-012"
-  "REQ-38331-5.8.9.3-013"]
+@[req "REQ-38331-5.8.9.3-010"]
 def recoverAfterFailure (r : Role) : List Action :=
   if r.connected then connectedRecovery r
   else if r.parentOfDestination then [.remoteUeInformation] else []
 
 /-- The U2U roles add the end-to-end consequences. -/
-@[req "REQ-38331-5.8.9.3-014" "REQ-38331-5.8.9.3-015" "REQ-38331-5.8.9.3-016"
-  "REQ-38331-5.8.9.3-017"]
+@[req "REQ-38331-5.8.9.3-014" "REQ-38331-5.8.9.3-017"]
 def u2uConsequences (r : Role) : List Action :=
   (if r.u2uRelay then [.notifyRemoteUe, .endToEndFailureAsRelay] else [])
     ++ (if r.u2uRemote then [.endToEndFailureAsRemote] else [])
 
-@[req "REQ-38331-5.8.9.3-007" "REQ-38331-5.8.9.3-008" "REQ-38331-5.8.9.3-009"
-  "REQ-38331-5.8.9.3-018"]
+@[req "REQ-38331-5.8.9.3-007" "REQ-38331-5.8.9.3-008" "REQ-38331-5.8.9.3-009"]
 def onRadioLinkFailure (r : Role) : List Action :=
   releaseOnFailure r ++ recoverAfterFailure r ++ u2uConsequences r
 
@@ -201,18 +197,16 @@ theorem e2e_failure_releases (c : E2eCause) :
   simp [remoteUeE2eFailure]
 
 /-- A per-hop link no longer needed for relaying but not released. -/
-@[req "REQ-38331-5.8.9.3-026"]
 def spareLink (connected : Bool) : List E2eAction :=
   if connected then [] else [.deriveRelayChannels]
 
-@[req "REQ-38331-5.8.9.3-028" "REQ-38331-5.8.9.3-029" "REQ-38331-5.8.9.3-030"]
+@[req "REQ-38331-5.8.9.3-028" "REQ-38331-5.8.9.3-029"]
 def relayUeE2eFailure (otherLinkAvailable connected : Bool) : List E2eAction :=
   .discardConfiguration ::
     if otherLinkAvailable then
       (if connected then [.sidelinkUeInformation] else [.deriveRelayChannels])
     else []
 
-@[req "REQ-38331-5.8.9.3-025"]
 theorem remote_informs_only_own_detection (c : E2eCause) :
     .sendRemoteUeInformation ∈ remoteUeE2eFailure c ↔
       c = .t400Expiry ∨ c = .integrityCheckFailure := by
@@ -303,7 +297,6 @@ theorem relayed_sync (α : Type) (v : MibSources α) :
   simp [mib, inCoverageBit, tddConfig, reservedBits]
 
 /-- A UE with a SyncRef UE keeps a valid copy of its block and applies it. -/
-@[req "REQ-38331-5.8.9.4.1-003" "REQ-38331-5.8.9.4.2-002"]
 def applyReceived {α : Type} (_stored : Option (Mib α)) (received : Mib α) : Option (Mib α) :=
   some received
 
@@ -333,14 +326,14 @@ theorem local_release_complete (r : Role) :
 
 /-- A multi-path remote UE reports the loss of the indirect path, or
 re-establishes when the direct path is suspended. -/
-@[req "REQ-38331-5.8.9.5-009" "REQ-38331-5.8.9.5-010"]
+@[req "REQ-38331-5.8.9.5-009"]
 def multiPathAfterRelease (r : Role) : List Action :=
   if r.u2nRemoteOfDestination && r.multiPath then
     if !r.pathSuspended then [.indirectPathFailure]
     else if !r.t301Running then [.reestablishment] else []
   else []
 
-@[req "REQ-38331-5.8.9.5-011" "REQ-38331-5.8.9.5-012" "REQ-38331-5.8.9.5-013"]
+@[req "REQ-38331-5.8.9.5-011" "REQ-38331-5.8.9.5-013"]
 def onRelease (r : Role) : List Action :=
   releaseLocally r ++ multiPathAfterRelease r ++ u2uConsequences r
 
@@ -348,13 +341,11 @@ def onRelease (r : Role) : List Action :=
 def endToEndReleaseRemote : List E2eAction :=
   [.releaseDrbs, .releaseSrbs, .discardConfiguration]
 
-@[req "REQ-38331-5.8.9.5-018" "REQ-38331-5.8.9.5-019" "REQ-38331-5.8.9.5-020"
-  "REQ-38331-5.8.9.5-021"]
+@[req "REQ-38331-5.8.9.5-018" "REQ-38331-5.8.9.5-019" "REQ-38331-5.8.9.5-020"]
 def endToEndRelease : List E2eAction :=
   endToEndReleaseRemote ++ [.releaseConnection, .sendRemoteUeInformation]
 
 /-- A U2U Relay UE tells the peer and takes the relay-side actions. -/
-@[req "REQ-38331-5.8.9.5-014" "REQ-38331-5.8.9.5-015"]
 theorem relay_release_notifies (r : Role) (h : r.u2uRelay = true) :
     .notifyRemoteUe ∈ onRelease r ∧ .endToEndFailureAsRelay ∈ onRelease r := by
   simp [onRelease, u2uConsequences, h]
@@ -375,12 +366,10 @@ def maySendAssistance (unicast rxCapable txCapable interested sentBefore changed
   unicast && rxCapable && txCapable && interested && (!sentBefore || changed)
 
 /-- A connected UE in mode 1 may report it to the network. -/
-@[req "REQ-38331-5.8.9.6.3-001"]
 def mayReportAssistance (connected mode1 : Bool) : Bool := connected && mode1
 
 /-- In mode 2, or outside `RRC_CONNECTED`, the UE may itself determine the DRX
 configuration of its peer. -/
-@[req "REQ-38331-5.8.9.6.3-002"]
 def mayDeterminePeerDrx (connected mode2 : Bool) : Bool := !connected || mode2
 
 /-! ## Examples -/
