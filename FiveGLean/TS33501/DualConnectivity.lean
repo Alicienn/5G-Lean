@@ -403,7 +403,6 @@ theorem snAck_indications (cfg : NodeConfig) (v : MrDc) (s prefer : Bool) (r : S
 
 /-- With a UE that supports integrity protection with ng-eNB, every DRB of the session at
 the SN gets the integrity decision of the UP security policy, so all are on or all off. -/
-@[req "REQ-33501-6.10.4-013"]
 theorem all_drbs_integrity_by_policy (cfg : NodeConfig) (v : MrDc) (prefer : Bool)
     (r : SnRequest) (ack : SnAck) (hd : r.upDecision = none)
     (h : snHandleRequest cfg v true prefer r = some ack) :
@@ -417,7 +416,6 @@ theorem all_drbs_integrity_by_policy (cfg : NodeConfig) (v : MrDc) (prefer : Boo
 
 /-- Every DRB of the session at the SN gets the ciphering decision of the UP security policy,
 so all are on or all off. -/
-@[req "REQ-33501-6.10.4-014"]
 theorem all_drbs_ciphering_by_policy (cfg : NodeConfig) (v : MrDc) (s prefer : Bool)
     (r : SnRequest) (ack : SnAck) (hd : r.upDecision = none)
     (h : snHandleRequest cfg v s prefer r = some ack) :
@@ -429,6 +427,44 @@ theorem all_drbs_ciphering_by_policy (cfg : NodeConfig) (v : MrDc) (s prefer : B
   rw [hi] at hx
   obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
   exact ciphering_by_policy v s r.upPolicy prefer a ha
+
+/-- The activation that the MN decides for the DRBs of a PDU session that terminates at it:
+its own decision by the UP security policy, one for the whole session. -/
+def mnIndications (v : MrDc) (ueSupportsNgEnbUpIp prefer : Bool) (policy : UpPolicy)
+    (drbs : List Nat) : Option (List (Nat × UpActivation)) :=
+  (snActivation v ueSupportsNgEnbUpIp policy none prefer).map fun a => drbs.map (·, a)
+
+/-- With a UE that supports integrity protection with ng-eNB, in every MR-DC scenario the MN
+and the SN each decide integrity protection by the UP security policy of the PDU sessions that
+terminate at them, the same for every DRB of a session. -/
+@[req "REQ-33501-6.10.4-013"]
+theorem mn_and_sn_integrity_by_policy (cfg : NodeConfig) (v : MrDc) (prefer : Bool)
+    (mnPolicy : UpPolicy) (mnDrbs : List Nat) (mn : List (Nat × UpActivation))
+    (hm : mnIndications v true prefer mnPolicy mnDrbs = some mn) (r : SnRequest) (ack : SnAck)
+    (hd : r.upDecision = none) (h : snHandleRequest cfg v true prefer r = some ack) :
+    (∀ x ∈ mn, activate mnPolicy.integrity true prefer = some x.2.integrity) ∧
+      ∀ x ∈ ack.indications, activate r.upPolicy.integrity true prefer = some x.2.integrity := by
+  refine ⟨?_, all_drbs_integrity_by_policy cfg v prefer r ack hd h⟩
+  obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp hm
+  intro x hx
+  obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+  exact supported_integrity_by_policy v mnPolicy prefer a ha
+
+/-- In every MR-DC scenario the MN and the SN each decide ciphering by the UP security policy
+of the PDU sessions that terminate at them, the same for every DRB of a session. -/
+@[req "REQ-33501-6.10.4-014"]
+theorem mn_and_sn_ciphering_by_policy (cfg : NodeConfig) (v : MrDc) (s prefer : Bool)
+    (mnPolicy : UpPolicy) (mnDrbs : List Nat) (mn : List (Nat × UpActivation))
+    (hm : mnIndications v s prefer mnPolicy mnDrbs = some mn) (r : SnRequest) (ack : SnAck)
+    (hd : r.upDecision = none) (h : snHandleRequest cfg v s prefer r = some ack) :
+    (∀ x ∈ mn, activate mnPolicy.confidentiality true prefer = some x.2.confidentiality) ∧
+      ∀ x ∈ ack.indications,
+        activate r.upPolicy.confidentiality true prefer = some x.2.confidentiality := by
+  refine ⟨?_, all_drbs_ciphering_by_policy cfg v s prefer r ack hd h⟩
+  obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp hm
+  intro x hx
+  obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+  exact ciphering_by_policy v s mnPolicy prefer a ha
 
 /-- For a split PDU session the MN sends its decision, and the DRBs at the SN get the same
 activation as those at the MN. -/
