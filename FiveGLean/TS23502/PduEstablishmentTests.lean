@@ -262,7 +262,10 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
 #guard pduEstSmfNasSmTimer true 1 2 == 2
 #guard pduEstSmfRedundancyRejected { rsn := some 1 } true false false == true
 #guard pduEstHrDisasterPolicyApplies false true == false
-#guard pduEstHrAmfAfterLboRefusal true "v1" ["v1", "v2"] == some (.homeRouted, "v2")
+#guard pduEstHrAmfAfterLboRefusal true true "v1" ["v1", "v2"] ==
+  some { roamMode := .homeRouted, vSmf := "v2" }
+#guard pduEstHrAmfAfterLboRefusal true false "v1" ["v1", "v2"] ==
+  some { roamMode := .homeRouted, vSmf := "v1" }
 
 -- Redundancy that is accepted without redundancy handling is not passed to the (R)AN
 #guard match pduEstSmfCreateSession tSmfCfg .nonRoaming { tSub with redundancyAllowed := false }
@@ -354,5 +357,24 @@ private def tUdmReg : PduEstUdmReg :=
 #guard pduEstSmfBridgeModification true false == none
 #guard pduEstSmfBridgeModification true true ==
   some { metTriggers := [.bridgeRouterInfoAvailable] }
+
+-- The alternative H-SMFs are those that the NRF returned besides the selected one.
+#guard (pduEstHrHSmfSelection ["h1", "h2"]).map (·.alternativeHSmfs) == some ["h2"]
+
+-- The V-SMF may provide N4 rules, and the UDM may update the UDR, or not.
+#guard pduEstHrVsmfProvideUlRules false 1 0 == none
+#guard (pduEstHrVsmfProvideDlRules true 1 0).isSome
+#guard pduEstUdmMayRemoveFromUdr false [tUdmReg] "imsi" tDnn 1 == [tUdmReg]
+#guard pduEstUdmMayRemoveFromUdr true [tUdmReg] "imsi" tDnn 1 == []
+
+-- The hNRF may execute 3(B) although it holds profiles.
+#guard pduEstHNrfExecute (some "nrf2") ["smf1"] ["smf2"] none == .delegated "nrf2" ["smf2"] none
+
+-- A second PDU Session with the same DNN and S-NSSAI may use the same SMF or another one.
+private def tSess1 : PduEstSessionSmf := { pduId := 1, dnn := tDnn, snssai := tSlice, smf := "s1" }
+
+#guard (pduEstAmfAddSession [tSess1] { tSess1 with pduId := 2 } ["s1", "s2"]).isSome
+#guard (pduEstAmfAddSession [tSess1] { tSess1 with pduId := 2, smf := "s2" } ["s1", "s2"]).isSome
+#guard pduEstAmfAddSession [tSess1] tSess1 ["s1"] == none
 
 end FiveGLean.TS23502

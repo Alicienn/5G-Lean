@@ -350,4 +350,19 @@ theorem abnormalB_5U2 (cfg : DConfig) (f : DFacts) (u : UeMm) (ht : f.target = .
   rw [onT_threeGpp f u _ _ ht]
   refine ⟨?_, ?_, ?_⟩ <;> simp [UeMm.modAcc, UeMm.setAcc, UeMm.acc, delGutiKsi, delTai, set5U2] <;> split <;> simp
 
+/-- The #62 de-registration after a network slice-specific authentication and
+authorization failure or revocation carries the Extended rejected NSSAI IE if the
+UE supports extended rejected NSSAI, otherwise the Rejected NSSAI IE. -/
+@[req "REQ-24501-5.5.2.3.1-006"]
+theorem plan_nsaa_rejected_nssai_ie (i : NetFacts) (m : Bool) (h : i.trigger = .nsaa m)
+    (p : Plan) (hp : plan i = some p) :
+    p.nssaiIe = some (if i.extendedRejectedNssai then .extendedRejectedNssai else .rejectedNssai) := by
+  unfold plan at hp
+  split at hp
+  · simp at hp
+  · simp only [h] at hp
+    injection hp with hp
+    subst hp
+    rfl
+
 end FiveGLean.TS24501.MM.Dereg.Net

@@ -149,8 +149,6 @@ def Store.stopKey (st : Store) (e : Entry) : Store :=
 def Store.start (st : Store) (e : Entry) : Store := st.stopKey e ++ [e]
 
 /-- Deactivate: stop the same key and add a deactivated timer. -/
-@[req "REQ-24501-6.4.1.4.2-010" "REQ-24501-6.4.1.4.2-040" "REQ-24501-6.4.1.4.2-042"
-  "REQ-24501-6.4.1.4.2-044" "REQ-24501-6.4.1.4.2-046"]
 def Store.deactivate (st : Store) (e : Entry) : Store :=
   st.stopKey e ++ [{ e with status := .deactivated }]
 
@@ -162,10 +160,6 @@ inductive Value where
   deriving DecidableEq, Repr
 
 /-- Apply a timer value. -/
-@[req "REQ-24501-6.4.1.4.2-002" "REQ-24501-6.4.1.4.2-006" "REQ-24501-6.4.1.4.2-014"
-  "REQ-24501-6.4.1.4.2-026" "REQ-24501-6.4.1.4.2-028" "REQ-24501-6.4.1.4.2-034"
-  "REQ-24501-6.4.1.4.2-048" "REQ-24501-6.4.1.4.2-050" "REQ-24501-6.4.1.4.2-052"
-  "REQ-24501-6.4.1.4.2-054"]
 def Store.apply (st : Store) (e : Entry) : Value → Store
   | .zero => st.stopKey e
   | .deactivated => st.deactivate e

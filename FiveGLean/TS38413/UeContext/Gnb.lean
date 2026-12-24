@@ -151,16 +151,23 @@ def applyCeModeB (cfg : GnbCfg) (m : NgMsg) (st : Store) : Store × List Eff :=
     else (st, [])
   | none => (st, [])
 
+/-- Marker in the UE context: the UE Radio Capability for Paging received at the context setup
+is incomplete, and the indication to the AMF has to carry the completed one. -/
+def pagingCapOwedKey : Key := nodeK "paging-capability-owed"
+
+/-- Accept an INITIAL CONTEXT SETUP REQUEST. What the node already holds in the UE context (for
+example from a CONNECTION ESTABLISHMENT INDICATION) is kept and consulted. -/
 @[req "REQ-38413-8.3.1.2-002" "REQ-38413-8.3.1.2-004" "REQ-38413-8.3.1.2-012"
   "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-016" "REQ-38413-8.3.1.2-018"
   "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021" "REQ-38413-8.3.1.2-030"
   "REQ-38413-8.3.1.2-031" "REQ-38413-8.3.1.2-050" "REQ-38413-8.3.1.2-060"
   "REQ-38413-8.3.1.2-061" "REQ-38413-8.3.1.2-063"
-  "REQ-38413-8.3.1.2-066" "REQ-38413-8.3.1.2-068" "REQ-38413-8.3.1.2-069"
+  "REQ-38413-8.3.1.2-066" "REQ-38413-8.3.1.2-069"
   "REQ-38413-8.3.1.4-005" "REQ-38413-8.3.1.4-006"]
 def icsAccept (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat) : GnbState × List GnbOut :=
   let req := ((m.find? idPDUSessionResourceSetupListCxtReq).map pduIds).getD []
-  let (st, effs) := applyRules cfg.params icsRules m []
+  let held := (s.ctx.map (·.store)).getD []
+  let (st, effs) := applyRules cfg.params icsRules m held
   let nullInt := nullIntegrityApplies cfg m
   let keyV := m.find? idSecurityKey
   let st1 := match keyV with
@@ -176,8 +183,9 @@ def icsAccept (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat) : GnbState �
     ((m.has idUERadioCapabilityForPaging && cfg.params.supports (.top idUERadioCapabilityForPaging)) ||
      ((cnaiPagingCapKey.find? m).isSome && cfg.params.supportsKey cnaiPagingCapKey)) &&
     !(cfg.views.pagingCapComplete m)
+  let st3 := if pagingUpdate then st2.put pagingCapOwedKey .null else st2
   let ctx : UeCtx :=
-    { store := st2, rrc := .connected, report := reportOfIcs cfg m,
+    { store := st3, rrc := .connected, report := reportOfIcs cfg m,
       nullIntegrity := nullInt, keyInUse := keyInUse,
       restricted := m.has idMobilityRestrictionList && !(cfg.views.arpExempt m),
       cagAllowed := cfg.views.allowedPniNpn m, pdus := [] }
@@ -398,12 +406,23 @@ def recvCei (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
        (if capNeeded then [.inr .requestUeRadioCap] else []))
   | _, _ => (s, [], [.inr (.protocolError (.protocol .semanticError))])
 
-/-- The UE radio capability is received from the lower layer: send it to the AMF. -/
+/-- The paging capability of the context setup is still to be sent to the AMF. -/
+def pagingCapOwed (s : GnbState) : Bool :=
+  (s.ctx.bind fun c => c.store.get? pagingCapOwedKey).isSome
+
+/-- The UE radio capability is received from the lower layer: send it to the AMF. When the
+INITIAL CONTEXT SETUP REQUEST carried an incomplete UE Radio Capability for Paging (and the node
+supports it, see `icsAccept`), the indication is only sent with the capability for paging that the
+node has completed. -/
+@[req "REQ-38413-8.3.1.2-068"]
 def ueRadioCapStep (s : GnbState) (cap : Val) (forPaging : Option Val) : GRes :=
   match s.amfId, s.ranId with
   | some a, some r =>
-    if s.awaitRadioCap then
-      ({ s with awaitRadioCap := false }, [], [.inl (radioCapInfoIndication a r cap forPaging)])
+    if s.awaitRadioCap && !(pagingCapOwed s && forPaging.isNone) then
+      ({ s with
+          awaitRadioCap := false
+          ctx := s.ctx.map fun c => { c with store := c.store.drop pagingCapOwedKey } },
+       [], [.inl (radioCapInfoIndication a r cap forPaging)])
     else (s, [], [.inr (.notApplicable "UE radio capability")])
   | _, _ => (s, [], [.inr (.notApplicable "UE radio capability")])
 
@@ -479,6 +498,13 @@ def resumeAdmits (cfg : GnbCfg) (adm : ResumeAdmission) (i : Nat) : Bool :=
   adm.admit.contains i &&
     !(cfg.qosResume == .sessionLevel && adm.qosFailed.any fun q => q.1 == i && !q.2.1.isEmpty)
 
+/-- The `UE Context Resume Request Transfer` of one PDU session: its `QoS Flow Failed to Resume
+List` holds the QoS flows, each with a cause, that the node cannot admit. -/
+def resumeRequestTransfer (failed : List (Nat × Cause)) : Val :=
+  .seq [if failed.isEmpty then none else
+          some (.seqOf (failed.map fun q => .seq [some (.int (q.1 : Int)), some q.2.toVal, none] [])),
+        none] []
+
 /-- The UE CONTEXT RESUME REQUEST. The suspended PDU sessions held in the UE context
 (`UeCtx.pdus`) are split by the admission decision of the node (`ResumeAdmission`):
 those it cannot admit are indicated, with a cause, in the `PDU Session Resource
@@ -500,7 +526,8 @@ def resumeStep (cfg : GnbCfg) (s : GnbState) (cause : Val) (adm : ResumeAdmissio
       let admitted := c.pdus.filter canAdmit
       let failed := c.pdus.filter fun i => !canAdmit i
       let resumeList := admitted.map fun i =>
-        (i, ((adm.qosFailed.find? (·.1 == i)).map (·.2.2)).getD [])
+        (i, adm.encodeTransfer (resumeRequestTransfer
+          ((adm.qosFailed.filter (·.1 == i)).flatMap fun q => q.2.1.map (·, q.2.2))))
       let qosRel := adm.qosFailed.filter fun q => admitted.contains q.1 && !q.2.1.isEmpty
       let lists : List NgIE :=
         (if resumeList.isEmpty then [] else

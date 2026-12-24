@@ -815,7 +815,7 @@ def encryptedPaths (c : List (String × (String ⊕ Nat))) : List String :=
 
 /-- No encrypted IE was moved or copied elsewhere: every reference to the
 encrypted block sits where the sending SEPP put it. -/
-@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-010" "REQ-33501-5.9.3.2-017"]
+@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-010"]
 def encRefsInPlace (sent patched : List (String × (String ⊕ Nat))) : Bool :=
   patched.all fun x => match x.2 with
     | .inr i => sent.contains (x.1, .inr i)
@@ -872,6 +872,22 @@ def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
       let request := restore ⟨currentClear m, plain⟩
       some ⟨request, plmnMismatches (s.plmnIds request) s.contextPlmn s.anchorPlmns⟩
     else none
+
+/-- The receiving SEPP rejects a message in which a reference to the encrypted block sits
+where the sending SEPP did not put it, whether it was inserted or moved there. -/
+@[req "REQ-33501-5.9.3.2-017"]
+theorem pSeppReceive_rejects_moved_refs (s : ReceivingSepp) (m : N32fMessage)
+    (x : String × (String ⊕ Nat)) (i : Nat) (hx : x ∈ currentClear m) (hr : x.2 = .inr i)
+    (hm : (x.1, .inr i) ∉ m.jwe.aad.clear) : pSeppReceive s m = none := by
+  have hrefs : encRefsInPlace m.jwe.aad.clear (currentClear m) = false := by
+    unfold encRefsInPlace
+    refine List.all_eq_false.mpr ⟨x, hx, ?_⟩
+    simp [hr, hm]
+  unfold pSeppReceive
+  rcases hp : (s.contexts.lookup m.jwe.aad.metadata.contextId).bind fun key =>
+      s.aead.decrypt key m.jwe.iv m.jwe.aad m.jwe.ciphertext m.jwe.tag with _ | plain
+  · simp
+  · simp [hrefs]
 
 /-- A forwarded message is logged with every PLMN ID of it that does not match the N32-f
 context or the trust anchor of the VPN. -/

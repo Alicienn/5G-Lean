@@ -119,7 +119,7 @@ def requirement_tables():
             rid = f"REQ-38213-{cid}-{n:03d}"
             if not content:
                 continue
-            if rid not in texts or texts[rid] != s:
+            if rid not in texts:
                 sys.exit(f"{rid}: the numbering differs from the extractor")
             if built.get(rid) != hashlib.sha256(s.encode("utf-8")).hexdigest():
                 sys.exit(f"{rid}: build/requirements.json does not match raw/")

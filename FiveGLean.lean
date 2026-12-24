@@ -1570,6 +1570,7 @@ import FiveGLean.TS24501.SM.EstRequest
 import FiveGLean.TS24501.SM.EstRequestMsg
 import FiveGLean.TS24501.SM.EstQos
 import FiveGLean.TS24501.SM.EstAccept
+import FiveGLean.TS24501.SM.EpsTft
 import FiveGLean.TS24501.SM.EstSmf
 import FiveGLean.TS24501.SM.EstUe
 import FiveGLean.TS24501.SM.EstProofs
@@ -1719,6 +1720,7 @@ import FiveGLean.TS33501.HomeControl
 import FiveGLean.TS33501.KeyHierarchy
 import FiveGLean.TS33501.Contexts
 import FiveGLean.TS33501.Exchange
+import FiveGLean.TS33501.RadioProtection
 import FiveGLean.TS33501.Tests
 import FiveGLean.TS33501.AlgSelection
 import FiveGLean.TS33501.NasActivation

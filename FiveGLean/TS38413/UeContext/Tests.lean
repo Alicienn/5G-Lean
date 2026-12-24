@@ -373,6 +373,12 @@ def pag2 := run [aEnv (.attach 7 9),
   aEnv (.sendIcs 77 (icsIes [] ++ [ie idCoreNetworkAssistanceInformationForInactive .ignore
     (cnaiVal [(idUERadioCapabilityForPaging, .octets [1])])]) true true {}), toGnb]
 #guard !hasOut pag2 (fun | .inl .computePagingCap => true | _ => false)
+-- 8.3.1.2-068: the indication waits for the completed capability for paging
+#guard (ueRadioCapStep (gs pag1) (.octets [2]) none).2.2.all fun
+  | .inl _ => false | _ => true
+#guard (ueRadioCapStep (gs pag1) (.octets [2]) (some (.octets [3]))).2.2.any fun
+  | .inl m => m.ep == .ueRadioCapabilityInfoIndication | _ => false
+#guard !pagingCapOwed (ueRadioCapStep (gs pag1) (.octets [2]) (some (.octets [3]))).1
 
 /-! ## Suspend and resume -/
 
@@ -401,7 +407,7 @@ not its QoS flows 4 and 5. The request lists what the node decided (8.3.12.2-001
 and the node releases the sessions and QoS flows that failed (8.3.12.2-006). -/
 def res1 := run (suspended3 ++ [
   gEnv (.resume (.enum 0)
-    { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4, 5], [0xC0])] } []), toAmf,
+    { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4, 5], .radioNetwork 26)] } []), toAmf,
   aEnv (.resumeDecision { ok := true, resumed := [(1, [])], failed := [(2, .radioNetwork 0)], sec := some (.int 9) }), toGnb])
 #guard ((gs res1).ctx.map (·.suspended)) == some false
 #guard hasOut res1 (fun | .inl (.releasePduResources [2]) => true | _ => false)
@@ -409,10 +415,16 @@ def res1 := run (suspended3 ++ [
 #guard ((gs res1).ctx.map (·.pdus)) == some [1, 3]
 #guard ((gs res1).ctx.map fun c => c.store.get? (.top idSecurityContext)) == some (some (.int 9))
 -- the request carries the lists derived from the decision, not what `extra` says
+/-- A stand-in encoder: the failed QoS flow identifiers of the transfer, one octet each. -/
+def qfiOctets : Val → List UInt8
+  | .seq (some (.seqOf l) :: _) _ => l.filterMap fun
+    | .seq (some (.int q) :: _) _ => some q.toNat.toUInt8
+    | _ => none
+  | _ => []
 def resReq (adm : ResumeAdmission) (extra : List NgIE := []) : Option NgMsg :=
   (resumeStep cfg (gs (run suspended3)) (.enum 0) adm extra).2.2.findSome?
     fun | .inl m => if m.ep == .ueContextResume then some m else none | _ => none
-#guard (resReq { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4], [0xC0])] }).map
+#guard (resReq { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4], .radioNetwork 26)] }).map
   (fun m => ((m.find? idPDUSessionResourceResumeListRESReq).map pduIds, 
              (m.find? idPDUSessionResourceFailedToResumeListRESReq).map pduIds)) ==
   some (some [1, 3], some [2])
@@ -499,6 +511,17 @@ def cei2 := run [aEnv (.attach 7 9),
     ie idPartiallyAllowedNSSAI .ignore (nssaiList [1])]), toGnb]
 #guard hasOut cei2 (fun | .inl (.procedureFailed .connectionEstablishmentIndication _) => true | _ => false)
 -- the AMF allocates an AMF UE NGAP ID only when none is allocated
+-- 8.3.1.2-050: a "restricted" Enhanced Coverage Restriction already held in the UE context
+-- keeps the node from storing CE-mode-B Restricted at the context setup
+def icsCeModeB (before : List In) : Option Val :=
+  (icsAccept cfg (gs (run ([aEnv (.attach 7 9)] ++ before)))
+    (mkMsg .initialContextSetup .initiating (some 7) (some 9)
+      (icsIes [] ++ [ie idCEmodeBrestricted .ignore (.enum 0)])) 7 9).1.ctx.bind
+    fun c => c.store.get? (.top idCEmodeBrestricted)
+#guard icsCeModeB [] == some (.enum 0)
+#guard icsCeModeB [aEnv (.establishConn 60 [ie idEnhancedCoverageRestriction .ignore (.enum 0)]),
+  toGnb] == none
+
 def cei3 := run [aEnv (.attach 7 9), aEnv (.establishConn 60 [])]
 #guard (as cei3).amfId == some 7
 def cei4 := run [aEnv (.attach 7 9), gEnv (.attach 7 9), aEnv (.establishConn 60 []), toGnb,
@@ -523,10 +546,16 @@ def ui2 := run [aEnv (.sendUeInfo (.int 1) [ie idAllowedNSSAI .ignore (nssaiList
 
 /-! ## QoS flow level admission of the resume (AMB-6402) -/
 
+-- 8.3.12.2-002: the transfer of each resumed session lists the QoS flows that failed
+def admQfi : ResumeAdmission :=
+  { admit := [1, 3], qosFailed := [(3, [4, 5], .radioNetwork 26)], encodeTransfer := qfiOctets }
+#guard ((resReq admQfi).bind (·.find? idPDUSessionResourceResumeListRESReq)) ==
+  some (pduList [(1, []), (3, [4, 5])])
+
 def resQos (q : QosResumeReading) :=
   run (suspended3 ++ [
     gEnv (.resume (.enum 0)
-      { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4, 5], [0xC0])] } []), toAmf])
+      { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4, 5], .radioNetwork 26)] } []), toAmf])
     { cfg with qosResume := q }
 #guard hasOut (resQos .flowLevel) (fun | .inl (.releasePduResources [2]) => true | _ => false)
 #guard hasOut (resQos .flowLevel) (fun | .inl (.releaseQosFlows 3 [4, 5]) => true | _ => false)
@@ -536,7 +565,7 @@ def resQos (q : QosResumeReading) :=
 #guard ((gs (resQos .sessionLevel)).ctx.map (·.pdus)) == some [1]
 def resReqQ (q : QosResumeReading) : Option NgMsg :=
   (resumeStep { cfg with qosResume := q } (gs (run suspended3)) (.enum 0)
-    { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4], [0xC0])] } []).2.2.findSome?
+    { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4], .radioNetwork 26)] } []).2.2.findSome?
     fun | .inl m => if m.ep == .ueContextResume then some m else none | _ => none
 #guard (resReqQ .flowLevel).map
   (fun m => ((m.find? idPDUSessionResourceResumeListRESReq).map pduIds,

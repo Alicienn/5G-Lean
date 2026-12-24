@@ -139,6 +139,7 @@ def clearPending (s : SessionProcState) (upSeid : Seid) : SessionProcState :=
   | some ctx =>
     { s with sessions := assocSet s.sessions upSeid { ctx with pendingUsageReports := [] } }
 
+@[req "REQ-29244-6.3.2.1-001"]
 def establishStep (p : N4Pair) (rules : List PfcpRule) (valid : PfcpRule → Bool) : N4Pair :=
   match buildCpSessionEstReq p.cp p.up.nodeId rules with
   | none => p
@@ -146,6 +147,7 @@ def establishStep (p : N4Pair) (rules : List PfcpRule) (valid : PfcpRule → Boo
     let res := handleUpSessionEstReq p.up valid req
     { p with cp := (handleCpSessionEstResp cp1 req.cpFseid.seid res.2).1, up := res.1 }
 
+@[req "REQ-29244-6.3.3.1-001"]
 def modifyStep (p : N4Pair) (cpSeid : Seid) (ops : List RuleUpdateOp)
     (valid : PfcpRule → Bool) (queryUrrs : List RuleId) (queryAllUrrs : Bool) : N4Pair :=
   match buildCpSessionModReq p.cp cpSeid ops true queryUrrs queryAllUrrs with
@@ -154,6 +156,7 @@ def modifyStep (p : N4Pair) (cpSeid : Seid) (ops : List RuleUpdateOp)
     let res := handleUpSessionModReq p.up req valid
     { p with cp := (handleCpSessionModResp cp1 cpSeid res.2).1, up := res.1 }
 
+@[req "REQ-29244-6.3.4.1-001"]
 def deleteStep (p : N4Pair) (cpSeid : Seid) : N4Pair :=
   match buildCpSessionDelReq p.cp cpSeid with
   | none => p
@@ -622,6 +625,8 @@ theorem modifyStep_inv (p : N4Pair) (k : Seid) (ops : List RuleUpdateOp)
   rename_i ctx hctx
   split at hb
   · cases hb
+  split at hb
+  · cases hb
   rename_i u hu
   simp only [Option.some.injEq, Prod.mk.injEq] at hb
   obtain ⟨hreq, hcp1⟩ := hb
@@ -664,7 +669,7 @@ theorem modifyStep_inv (p : N4Pair) (k : Seid) (ops : List RuleUpdateOp)
         { p with
           cp := (handleCpSessionModResp cp1 k
             { header := buildMatchedResponseHeader msgTypeSessionModResp
-                (some u.seid) req.header
+                  (some (peerSeidOf p.up u.seid)) req.header
               cause := cause
               nodeId := p.up.nodeId
               offendingRuleId := off
@@ -679,7 +684,8 @@ theorem modifyStep_inv (p : N4Pair) (k : Seid) (ops : List RuleUpdateOp)
                   uctx.pendingUsageReports.filter fun x => !keep x } } } := by
     intro out failed cause applied off keep hout hacc
     have hresp : (handleCpSessionModResp cp1 k
-          { header := buildMatchedResponseHeader msgTypeSessionModResp (some u.seid) req.header
+          { header := buildMatchedResponseHeader msgTypeSessionModResp
+                (some (peerSeidOf p.up u.seid)) req.header
             cause := cause
             nodeId := p.up.nodeId
             offendingRuleId := off
@@ -777,6 +783,8 @@ theorem deleteStep_inv (p : N4Pair) (k : Seid) (h : N4Inv p) : N4Inv (deleteStep
   rename_i ctx hctx
   split at hb
   · cases hb
+  split at hb
+  · cases hb
   rename_i u hu
   simp only [Option.some.injEq, Prod.mk.injEq] at hb
   obtain ⟨hreq, hcp1⟩ := hb
@@ -793,7 +801,8 @@ theorem deleteStep_inv (p : N4Pair) (k : Seid) (h : N4Inv p) : N4Inv (deleteStep
     rw [(h.assoc.cp_none e).2] at hctx; simp [assocLookup] at hctx
   have hup : handleUpSessionDelReq p.up req =
       ({ p.up with sessions := assocErase p.up.sessions u.seid },
-        { header := buildMatchedResponseHeader msgTypeSessionDelResp (some u.seid) req.header
+        { header := buildMatchedResponseHeader msgTypeSessionDelResp
+              (some (peerSeidOf p.up u.seid)) req.header
           cause := .requestAccepted
           nodeId := p.up.nodeId
           usageReports := uctx.pendingUsageReports }) := by
@@ -989,7 +998,7 @@ theorem reportStep_inv (p : N4Pair) (k : Seid) (h : N4Inv p) : N4Inv (reportStep
           collectedUsageReports :=
             p.cp.collectedUsageReports ++ uctx.pendingUsageReports.map (fun u => (c, u)) },
         { header := buildMatchedResponseHeader msgTypeSessionReportResp
-            (some req.cpFseid.seid) req.header
+            (some (peerSeidOf p.cp req.cpFseid.seid)) req.header
           cause := .requestAccepted
           nodeId := p.cp.nodeId }) := by
     unfold handleCpSessionReportReq

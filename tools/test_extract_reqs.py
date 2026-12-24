@@ -24,7 +24,9 @@ def extract(body, ts="99.999"):
         texts = {}
         _, reqs = e.process_ts(d, texts=texts)
     for r in reqs:
-        assert r["sha256"] == hashlib.sha256(texts[r["id"]].encode("utf-8")).hexdigest()
+        hashed = texts[r["id"]]  # what is read has the literal characters the hash ignores
+        if not any(x in body for x in ("*", "_", "`", "\\")):
+            assert r["sha256"] == hashlib.sha256(hashed.encode("utf-8")).hexdigest()
     return [(r["id"].rsplit("-", 1)[1], texts[r["id"]]) for r in reqs]
 
 
@@ -52,6 +54,45 @@ class Normalise(unittest.TestCase):
             ("&lt;name&gt; element", "<name> element"),
         ]:
             self.assertEqual(e.normalise(raw), want)
+
+
+class Literal(unittest.TestCase):
+    def shown(self, line):
+        return e.display(e.protect(line))
+
+    def test_escaped_characters_are_read(self):
+        for raw, want in [
+            (r'":path" set with the value "\*"', '":path" set with the value "*"'),
+            (r"add a \"\_links\" attribute", 'add a "_links" attribute'),
+            (r"XRES\* and *emphasis* and **strong**", "XRES* and emphasis and strong"),
+            (r"the \[NAS message\] and \<a_b\>", "the [NAS message] and <a_b>"),
+        ]:
+            self.assertEqual(self.shown(raw), want)
+
+    def test_code_math_and_tables_are_read_as_written(self):
+        for raw, want in [
+            ("let $`f_{l}^{\\text{*}}`$ be", "let $f_{l}^{\\text{*}}$ be"),
+            ("the `a*b` and ``_x``", "the a*b and _x"),
+            ("<table>\n<td><p>'^\\d+*_$'</p></td>\n</table>", "'^\\d+*_$'"),
+            ("``` math\nx_{1} \\\\\n```", "x_{1} \\\\"),
+        ]:
+            got = [e.display(u) for u in e.units(e.protect(raw))]
+            self.assertIn(want, got)
+
+    def test_the_hash_ignores_them(self):
+        body = 'The value \\* shall be used. The *name* "\\_links" may be added.\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "index.json").write_text(json.dumps({"ts": "99.999", "clauses": [
+                {"clause": "5", "title": "Procedures", "kind": "", "file": "5.md"}]}), encoding="utf-8")
+            (d / "5.md").write_text(body, encoding="utf-8")
+            texts = {}
+            _, reqs = e.process_ts(d, texts=texts)
+        self.assertEqual([texts[r["id"]] for r in reqs],
+                         ["The value * shall be used.", 'The name "_links" may be added.'])
+        self.assertEqual([r["sha256"] for r in reqs],
+                         [hashlib.sha256(s.encode("utf-8")).hexdigest()
+                          for s in ["The value shall be used.", 'The name "links" may be added.']])
 
 
 class Sentences(unittest.TestCase):

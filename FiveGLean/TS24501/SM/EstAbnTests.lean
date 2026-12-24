@@ -32,14 +32,15 @@ def maUnstructured : ReqCtx :=
   Cause5GSM.num = [86]
 #guard (mandated ({ ladn := true, insideLadnArea := false } : ReqCtx)).map Cause5GSM.num = [46]
 #guard (mandated ({ upfResourcesUnavailable := true } : ReqCtx)).map Cause5GSM.num = [26]
-#guard (mandated ({ dnAuthFailure := .pduAa } : ReqCtx)).map Cause5GSM.num = [29]
+#guard (mandated ({ dnAuthFailure := .pduAa [4] } : ReqCtx)).map Cause5GSM.num = [29]
 #guard (mandated ({} : ReqCtx)) = []
 #guard (reject Policy.first ({} : ReqCtx) {}) = none
 
 -- #29 after a failed PDU session authentication carries the EAP failure.
-#guard ((reject Policy.first ({ dnAuthFailure := .pduAa } : ReqCtx) {}).map (·.eapFailure)) = some true
-#guard ((reject Policy.first ({ dnAuthFailure := .serviceAa } : ReqCtx) {}).map
-  (·.serviceAaResponse)) = some true
+#guard ((reject Policy.first ({ dnAuthFailure := .pduAa [4] } : ReqCtx) {}).map (·.eapFailure)) =
+  some (some [4])
+#guard ((reject Policy.first ({ dnAuthFailure := .serviceAa [7] } : ReqCtx) {}).map
+  (·.serviceAaResponse)) = some (some [7])
 -- #68 carries the allowed SSC modes.
 #guard ((reject Policy.first ({ ssc := some .mode3, sscAllowed := [.mode1, .mode2] } : ReqCtx) {}).map
   (·.allowedSsc)) = some (some [.mode1, .mode2])

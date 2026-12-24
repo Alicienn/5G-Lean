@@ -61,7 +61,6 @@ structure SlGrantDurations where
 /-- The sets a grant on an active SL BWP determines, by pool: on a normal pool the PSCCH and PSSCH
 durations; on the Shared SL-PRS pool also the SL-PRS occasions; on the Dedicated SL-PRS pool the
 PSCCH durations and the SL-PRS occasions only (no SL-SCH). -/
-@[req "REQ-38321-5.22.1.1-001" "REQ-38321-5.22.1.1-002" "REQ-38321-5.22.1.1-003"]
 def slGrantDetermines : SlGrantPool → SlGrantDurations
   | .normal => { pscch := true, pssch := true, prsOccasions := false }
   | .sharedPrs => { pscch := true, pssch := true, prsOccasions := true }
@@ -70,6 +69,14 @@ def slGrantDetermines : SlGrantPool → SlGrantDurations
 /-- The MAC entity "may have" a sidelink grant: without a grant nothing is determined, with a
 grant on a pool the sets of `slGrantDetermines`. -/
 def slGrantUse (grant : Option SlGrantPool) : Option SlGrantDurations := grant.map slGrantDetermines
+
+/-- The MAC entity may have a sidelink grant on an active SL BWP, on a resource pool without
+SL-PRS, on the Shared SL-PRS pool or on the Dedicated SL-PRS pool, to determine the sets of
+`slGrantDetermines`. -/
+@[req "REQ-38321-5.22.1.1-001" "REQ-38321-5.22.1.1-002" "REQ-38321-5.22.1.1-003"]
+def slGrantOnActiveSlBwp (onActiveSlBwp : Bool) (grant : Option SlGrantPool) :
+    Option SlGrantDurations :=
+  if onActiveSlBwp then slGrantUse grant else none
 
 theorem slGrantUse_none : slGrantUse none = none := rfl
 
@@ -114,8 +121,9 @@ transmission the first NR slot overlapping an LTE subframe, for a retransmission
 of the subframe of the selected resources or the first NR slot of an LTE subframe. Nothing is
 added when the restriction does not apply. -/
 @[req "REQ-38321-5.22.1.1-014"]
-def slIucCoexOk (x : SlIucCoex) (initial : Bool) (selected : List SlOpp) (o : SlOpp) : Bool :=
-  !x.applies || (if initial then slLteFirst o else slLteSlotOk selected o)
+def slIucCoexOk (x : SlIucCoex) (initial : Bool) (selectedForThisSidelinkProcess : List SlOpp)
+    (o : SlOpp) : Bool :=
+  !x.applies || (if initial then slLteFirst o else slLteSlotOk selectedForThisSidelinkProcess o)
 
 /-- Parameters of the (re-)selection of a resource (5.22.1.2, 5.22.1.2a, 5.22.1.2b, 5.22.1.2c).
 `phy` is the set of resources indicated by the physical layer according to clause 8.1.4 of TS
