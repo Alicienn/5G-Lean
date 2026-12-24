@@ -472,3 +472,6 @@ withdrawn	24501-6b6ac118-addc37.f.c	REQ-24501-9.11.4.13-028	FiveGLean.TS24501.IE
 withdrawn	24501-6b6ac118-addc37.f.c	REQ-24501-9.11.4.13-029	FiveGLean.TS24501.IE.Sm.PacketFilter.contentOk	2026-12-24	read from a condensed listing that cut the context of the sentences; to be read again from the full listing
 withdrawn	24501-6b6ac118-addc37.f.c	REQ-24501-9.3-001	FiveGLean.TS24501.Msg.NasPdu.decode	2026-12-24	read from a condensed listing that cut the context of the sentences; to be read again from the full listing
 withdrawn	24501-6b6ac118-addc37.f.c	REQ-24501-9.3-002	FiveGLean.TS24501.Msg.NasPdu.header	2026-12-24	read from a condensed listing that cut the context of the sentences; to be read again from the full listing
+withdrawn	24501-6b6ac118-086e1e.f.c	REQ-24501-9.11.3.4-013	FiveGLean.TS24501.IE.Mm1.RoutingIndicator.notConfigured	2026-12-24	hollow: the condition of the sentence appears only in the name of a constant
+withdrawn	24501-7b32ff5b-60c70e	REQ-24501-9.11.3.4-013	FiveGLean.TS24501.IE.Mm1.RoutingIndicator.notConfigured	2026-12-24	hollow: the condition of the sentence appears only in the name of a constant
+withdrawn	24501-f69021b5-4840d3.f.c	REQ-24501-9.11.3.4-013	FiveGLean.TS24501.IE.Mm1.RoutingIndicator.notConfigured	2026-12-24	hollow: the condition of the sentence appears only in the name of a constant
