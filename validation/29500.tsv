@@ -2259,3 +2259,16 @@ link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-001	FiveGLean.TS29500.clien
 link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-008	FiveGLean.TS29500.shouldAddCacheKey	ea96c36291e6ddbd	7d308d35e78ea3f6	dfb89b6b6932c48f	the value bound to the target NF is missing; the key is given as such
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-010	FiveGLean.TS29500.scpToScp	d6a96b5a09162d62	aad35fa350b8c108	15ed619d1820a31b	root := nextScp
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-011	FiveGLean.TS29500.scpToScp	e524dcf89b48730d	aad35fa350b8c108	15ed619d1820a31b	targetApiRoot := knownTarget.orElse (fun _ => r.targetApiRoot)
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-014	FiveGLean.TS29500.scpToScp	b47ecd1f804fac5b	aad35fa350b8c108	15ed619d1820a31b	root := nextScp
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-015	FiveGLean.TS29500.scpToScp	7e857f4760357668	aad35fa350b8c108	15ed619d1820a31b	cacheKey := none
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-023	FiveGLean.TS29500.resolvePseudoPath	d5c96cc941e1567b	42e14b544a4cfc8c	11f6d17a73d86a4b	if path = pseudoDefaultNotifyPath then registered else path
+link	29500-aae43170-7970b8.f.c	wrong	REQ-29500-6.10.2.4-016	FiveGLean.TS29500.scpToServer	a6c7639b06950431	c8533a171cf78659	4ddd094eaa5fc3d7	the sentence is about forwarding to another SCP; the function forwards to the HTTP server
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-017	FiveGLean.TS29500.scpToServer	7ac814173217cbb5	c8533a171cf78659	4ddd094eaa5fc3d7	{ root := t,
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-018	FiveGLean.TS29500.scpToServer	551266f7b9b7d071	c8533a171cf78659	4ddd094eaa5fc3d7	(reselected.orElse fun _ => r.targetApiRoot).map fun t =>
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-022	FiveGLean.TS29500.scpToServer	7e857f4760357668	c8533a171cf78659	4ddd094eaa5fc3d7	cacheKey := none
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-021	FiveGLean.TS29500.scpToServer_wirePath	2705425607ffca5d	4609d85fd8115a18	7163ad13597c2aab	q.wirePath = t.pathPrefix.getD "" ++ r.path
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-024	FiveGLean.TS29500.example_service_request	044e39cbb5c94acd	929bb3ef879d8b34	624b12711d9a9753	the header value set towards the SCP is not stated
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-026	FiveGLean.TS29500.example_notification	df4f4df89c3bf8f6	02e04bef9b888dfb	fcebac66802c9a47	the header value set towards the SCP is not stated
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-027	FiveGLean.TS29500.example_notification	c1f2f69448cde9a8	02e04bef9b888dfb	fcebac66802c9a47	the absence of the Target-apiRoot header towards the consumer is not stated
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-028	FiveGLean.TS29500.example_default_notification	a14e657b75235777	1f6ca77b6d40ab90	9ccfaae13fb0788f	r.wirePath = "/1/2/3/scp-default-sub-notify-uri"
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-029	FiveGLean.TS29500.example_default_notification	e63b64de7a7c0604	1f6ca77b6d40ab90	9ccfaae13fb0788f	some ("example.com", "/a/b/c/notification")
