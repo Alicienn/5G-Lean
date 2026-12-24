@@ -14,10 +14,18 @@ namespace FiveGLean.TS24301
 #guard (Areas.onReceivedTais ⟨[], []⟩ [1] [⟨1, 2⟩, ⟨9, 2⟩] []).roaming = [⟨1, 2⟩]
 #guard Areas.s101Add 0 [7] 11 8 = [8]
 #guard Areas.onPlmnEvent [1] .switchOff = [1]
-#guard Periodic.onT3412 false false .noCell = .startT3423
-#guard Periodic.onT3412 false false .normalService = .periodicTau
-#guard Periodic.resume 100 (some 30) = some 70
-#guard Periodic.mayReject true false .detach = false
+#guard (Periodic.onT3412 false true false .noCell).startT3423
+#guard !(Periodic.onT3412 false false true .noCell).startT3423
+#guard (Periodic.onT3412 false false false .normalService).periodicTauDue
+#guard (Periodic.onT3412 true true false .noCell).localDetach
+#guard (Periodic.onNormalService (Periodic.onT3423Expiry { t3423Running := true })).initiateTau
+#guard Periodic.t3402After (.fromReject 9) (.attachReject (.seconds 3) false) = .fromReject 9
+#guard Periodic.t3402After (.fromReject 9) .newPlmnSelected = .default
+#guard Periodic.t3346AtSwitchOn ⟨some 100, true⟩ ⟨true, some 30, true⟩ = some ⟨70, true⟩
+#guard Periodic.t3346AtSwitchOn ⟨some 100, true⟩ ⟨true, some 100, true⟩ = none
+#guard Periodic.shouldNotReject { procedure := .detachRequest }
+#guard Periodic.mayReject true [] { procedure := .detachRequest } = false
+#guard Periodic.mayReject false ["ims"] { procedure := .attach, subscribedApns := ["ims"] }
 #guard Saving.mayRequestPsm .rlosAttach = false
 #guard Saving.mayIncludeWus true .ordinary
 #guard Ciot.netStarts true true 600 true true ⟨false, false, false⟩ = some 360
