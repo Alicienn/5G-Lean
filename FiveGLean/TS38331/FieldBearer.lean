@@ -1,7 +1,9 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38323.Tx
+import FiveGLean.TS38323.HeaderComp
+import FiveGLean.TS38323.Udc
 
 /-!
 # TS 38.331 clause 6.3.2: radio bearer, RLC, MAC timer and power fields
@@ -64,16 +66,29 @@ def srbKeyValid (srb : SrbId) (secondaryKey : Bool) : Bool := (srb == .srb3) == 
 def srbIdentity (base : Nat) (extensions : List (Option Nat)) : Nat :=
   (extensions.filterMap id).getLastD base
 
-inductive PdcpCommand where
-  | reestablish
-  | recover
-  | discard
-  deriving Repr, DecidableEq
+/-- `reestablishPDCP`: both sides of the PDCP entity are re-established
+(TS 38.323 clause 5.1.2). -/
+@[req "REQ-38331-6.3.2-363" "REQ-38331-6.3.2-370"]
+def reestablishPdcpEntity (indicated : Bool) (p : TS38323.TxParams)
+    (sec : TS38323.SecurityConfig) (tx : TS38323.TxState) (rx : TS38323.RxState) :
+    TS38323.TxState × TS38323.RxState :=
+  if indicated then
+    ((TS38323.txReestablish p tx sec).1, (TS38323.onReestablish p.cfg p.init p.hc rx sec).1)
+  else (tx, rx)
 
-@[req "REQ-38331-6.3.2-363" "REQ-38331-6.3.2-364" "REQ-38331-6.3.2-369" "REQ-38331-6.3.2-370"]
-def pdcpCommands (reestablish recover discard : Bool) : List PdcpCommand :=
-  (if reestablish then [.reestablish] else []) ++ (if recover then [.recover] else [])
-    ++ (if discard then [.discard] else [])
+/-- `recoverPDCP`: PDCP data recovery towards the RLC entities `rlcs`
+(TS 38.323 clause 5.5). -/
+@[req "REQ-38331-6.3.2-364"]
+def recoverPdcpEntity (indicated : Bool) (p : TS38323.TxParams) (tx : TS38323.TxState)
+    (rlcs : List TS38323.LowerPath) : TS38323.TxState × List TS38323.TxOutput :=
+  if indicated then TS38323.onDataRecovery p tx rlcs else (tx, [])
+
+/-- `discardOnPDCP`: the PDCP entity receives a discard request
+(TS 38.323 clause 5.3). -/
+@[req "REQ-38331-6.3.2-369"]
+def discardOnPdcpEntity (indicated : Bool) (p : TS38323.TxParams) (tx : TS38323.TxState) :
+    TS38323.TxState × List TS38323.TxOutput :=
+  if indicated then TS38323.txStep p tx .discardRequest else (tx, [])
 
 /-! ## PDCP configuration -/
 
@@ -82,15 +97,12 @@ inductive Rohc where
   | uplinkOnly
   deriving Repr, DecidableEq
 
-structure HeaderCompression where
-  uplink : Bool
-  downlink : Bool
-  deriving Repr, DecidableEq
-
+/-- `headerCompression`: the ROHC channels of the PDCP entity, with the
+configured profiles, for `rohc` or `uplinkOnlyROHC` (TS 38.323 clause 5.7.3). -/
 @[req "REQ-38331-6.3.2-255" "REQ-38331-6.3.2-256"]
-def compression : Rohc → HeaderCompression
-  | .bothDirections => ⟨true, true⟩
-  | .uplinkOnly => ⟨true, false⟩
+def compression (field : Rohc) (maxCid : Nat) (profiles : List Nat) :
+    List TS38323.RohcChannel :=
+  TS38323.rohcChannels { maxCid, profiles, uplinkOnly := field == .uplinkOnly }
 
 /-- The sum of the context identifiers of all bearers stays within the UE
 capability. -/
@@ -112,14 +124,17 @@ inductive Dictionary where
   | operator
   deriving Repr, DecidableEq
 
-/-- Uplink data compression: the buffer is prefilled with the chosen
-dictionary; without one it is not prefilled. -/
+/-- Uplink data compression: the compression buffer at configuration, prefilled
+with the standard SIP and SDP dictionary or the operator-defined one, as
+`dictionary` says (TS 38.323 clause 5.14). -/
 @[req "REQ-38331-6.3.2-262"]
-def prefill (dictionary : Option Dictionary) (sip operator : List Nat) : List Nat :=
-  match dictionary with
-  | some .sipSdp => sip
-  | some .operator => operator
-  | none => []
+def udcBuffer (bufferSize : Nat) (dictionary : Option Dictionary)
+    (sip operator : FiveGLean.Core.Bytes) : FiveGLean.Core.Bytes :=
+  TS38323.udcInitBuffer
+    { bufferSize,
+      dictionary := dictionary.map fun
+        | .sipSdp => sip
+        | .operator => operator }
 
 /-- `uplinkDataCompression`: a new configuration, the continuation of the
 running protocol, or a release. -/
@@ -178,13 +193,16 @@ theorem delivered_to_served {α : Type} (served : Served) (sdu : α) (pdcp : Ser
 theorem others_untouched {α : Type} (served b : Served) (h : b ≠ served) (sdu : α)
     (pdcp : Served → List α) : deliverDl served sdu pdcp b = pdcp b := by simp [deliverDl, h]
 
-/-- An uplink PDCP PDU of bearer `source` goes to the uplink RLC entity of an
-RLC bearer serving `served` if that is the served bearer, unless a restriction
-of `moreThanOneRLC` or of `LogicalChannelConfig` forbids it. -/
+/-- An uplink PDCP PDU of bearer `source` goes to the RLC entity `leg` of an
+RLC bearer serving `served` if that is the served bearer, the PDCP routing
+(`moreThanOneRLC`, TS 38.323 clause 5.2.1) picks that entity and
+`LogicalChannelConfig` does not forbid it. -/
 @[req "REQ-38331-6.3.2-407"]
-def submitsUplink (served source : Served)
-    (forbiddenByPdcp forbiddenByLogicalChannel : Bool) : Bool :=
-  (source == served) && !forbiddenByPdcp && !forbiddenByLogicalChannel
+def submitsUplink (served source : Served) (p : TS38323.TxParams) (path : TS38323.PathState)
+    (leg : TS38323.LowerPath) (secondary : Bool) (volume : Nat)
+    (forbiddenByLogicalChannel : Bool) : Bool :=
+  (source == served) && (TS38323.route p.cfg.routing path true false secondary volume).contains leg
+    && !forbiddenByLogicalChannel
 
 /-- The sequence number length of a DRB changes only with reconfiguration with
 sync. -/

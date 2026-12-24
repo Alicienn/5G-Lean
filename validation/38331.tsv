@@ -7087,3 +7087,28 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-214	FiveGLean.TS38331.FieldRac
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-216	FiveGLean.TS38331.FieldRach.msgATimeDomain	8a38dba5f4efe213	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-217	FiveGLean.TS38331.FieldRach.msgATimeDomain	b331ed76763f9efd	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-218	FiveGLean.TS38331.FieldRach.msgATimeDomain	629dfae4af6fac3c	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-367	FiveGLean.TS38331.FieldRb.reconfigured	44505a20b0560385	f6d83f032352a37e	31781f54067de91b	keyToUse.getD current.secondaryKey
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-368	FiveGLean.TS38331.FieldRb.reconfigured	c12d3ea715107d86	f6d83f032352a37e	31781f54067de91b	algorithm.getD current.algorithm
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-365	FiveGLean.TS38331.FieldRb.securityAfter	989e330d47eef4b6	31e4273c424bd8c6	6547dd96be338397	| none => if activated then some current else none
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-366	FiveGLean.TS38331.FieldRb.srbKeyValid	5aef9f5dec846bc4	6ba8445a9a802a45	213f3bd5d3bd3933	(srb == .srb3) == secondaryKey
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-371	FiveGLean.TS38331.FieldRb.srbIdentity	d5709210279bce1a	d988f032f534b7dc	be845ef83ff6bb83	(extensions.filterMap id).getLastD base
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-363	FiveGLean.TS38331.FieldRb.pdcpCommands	2b595c2d8eba3793	b91e026aceeba8d5	389f58e993357beb	emits a command tag; the PDCP procedure the flag asks for is modelled in TS38323 and is not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-364	FiveGLean.TS38331.FieldRb.pdcpCommands	c71413000541dbf9	b91e026aceeba8d5	389f58e993357beb	emits a command tag; the PDCP procedure the flag asks for is modelled in TS38323 and is not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-369	FiveGLean.TS38331.FieldRb.pdcpCommands	e636fae54f7ee8a9	b91e026aceeba8d5	389f58e993357beb	emits a command tag; the PDCP procedure the flag asks for is modelled in TS38323 and is not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-370	FiveGLean.TS38331.FieldRb.pdcpCommands	2b595c2d8eba3793	b91e026aceeba8d5	389f58e993357beb	emits a command tag; the PDCP procedure the flag asks for is modelled in TS38323 and is not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-255	FiveGLean.TS38331.FieldRb.compression	e539ae64783820a3	092f979a537c5580	3019d5f233a5aacb	two direction flags without the configured profiles; the ROHC channels are modelled in TS38323.rohcChannels and not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-256	FiveGLean.TS38331.FieldRb.compression	88eb594049821068	092f979a537c5580	3019d5f233a5aacb	two direction flags without the configured profiles; the ROHC channels are modelled in TS38323.rohcChannels and not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-257	FiveGLean.TS38331.FieldRb.withinCapability	343d3503c1d9b28a	d3c229eb98a8d9a6	a0e664870b4b1123	decide (perBearer.sum ≤ capability)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-261	FiveGLean.TS38331.FieldRb.withinCapability	570cd3ebacf44b05	d3c229eb98a8d9a6	a0e664870b4b1123	decide (perBearer.sum ≤ capability)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-254	FiveGLean.TS38331.FieldRb.cipheringDisabledValid	4dba55690457bd93	87b01f8fda6e581b	80d97899ffb99e2f	!disabled || connected5gc
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-258	FiveGLean.TS38331.FieldRb.samePresence	93d98655d8a1acd1	1a053d9d26032c00	61e9c913e0d82fef	atSetup == now
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-262	FiveGLean.TS38331.FieldRb.prefill	98a20b3c4dd2585d	a70ef1546a47cbe1	9dd1a3ea1cd915d3	returns the chosen list and prefills no buffer; the buffer prefill is modelled in TS38323.udcInitBuffer and not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-260	FiveGLean.TS38331.FieldRb.applyUdc	8ac0d49a3c258e8b	966efda44947d02f	2fe5f78f997c7baf	| .drbContinueUdc => current
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-402	FiveGLean.TS38331.FieldRb.logicalChannelId	e00534408670d67b	b75c11bc47b3ee2a	42b6d338294de7d3	extended.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-404	FiveGLean.TS38331.FieldRb.rlcExtensionValid	90fdb9d69baf295c	3831ac6903560bef	1c38bee6b68ab7d7	!extensionPresent || amMode
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-408	FiveGLean.TS38331.FieldRb.extendedLcidValid	9ad1971ca21b282a	8e0435d6d18b7560	66edeb4e6b43dc33	!givenAtCreation || givenNow
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-405	FiveGLean.TS38331.FieldRb.deliverDl	70c57c6253e72b8b	a85f34f46a37fa4d	1e73aecb7427244b	fun b => if b = served then pdcp b ++ [sdu] else pdcp b
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-406	FiveGLean.TS38331.FieldRb.deliverDl	1eea5fea371ffe79	a85f34f46a37fa4d	1e73aecb7427244b	fun b => if b = served then pdcp b ++ [sdu] else pdcp b
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-407	FiveGLean.TS38331.FieldRb.submitsUplink	2c51c2809b54d123	cb74f6eb0b147455	0e9e29544f52185b	moreThanOneRLC is a Bool input; the PDCP routing it configures is modelled in TS38323.route and not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-409	FiveGLean.TS38331.FieldRb.snLengthValid	d8ba87d48b7f98d6	91b95a9956a9558f	5e38de49894e6c33	before == after || withSync
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-411	FiveGLean.TS38331.FieldRb.timer	06c21d4c24154959	c7f4f0ae78ff1ee5	adb6fd7b03eac1f3	extended.getD base
