@@ -26,12 +26,6 @@ inductive CongestionControl where
   | oci
   deriving DecidableEq, Repr
 
-/-- Clause 6.4.1: overload signalled by a consumer reduces only the notifications and
-callback requests within the OCI scope, not other services of the same NF. -/
-@[req "REQ-29500-6.4.1-003"]
-def reducedByConsumerOci (isNotificationToSender inScope : Bool) : Bool :=
-  isNotificationToSender && inScope
-
 /-- Clause 6.4.1: enforcement rejects or redirects a fraction of requests. -/
 inductive Enforcement where
   | reject
@@ -50,8 +44,15 @@ structure PendingRequest where
 /-! ## Clause 6.4.2: overload control with status codes -/
 
 /-- Clause 6.4.2.1: the codes a producer under or near overload may use. -/
-@[req "REQ-29500-6.4.2.1-002" "REQ-29500-6.4.2.1-003" "REQ-29500-6.4.2.1-004" "REQ-29500-6.4.2.1-005"]
+@[req "REQ-29500-6.4.2.1-003" "REQ-29500-6.4.2.1-004" "REQ-29500-6.4.2.1-005"]
 def isOverloadStatus (status : Nat) : Bool := status == 503 || status == 429 || status == 307
+
+/-- Clause 6.4.2.1: the codes a producer may answer with to mitigate a potential overload, for
+requests received during (`overloaded`) or close to reaching (`closeToOverload`) an overload
+situation; outside of it none of them is used for this purpose. -/
+@[req "REQ-29500-6.4.2.1-002"]
+def mitigationStatuses (overloaded closeToOverload : Bool) : List Nat :=
+  if overloaded || closeToOverload then [503, 429, 307] else []
 
 /-- Order in which a client abates traffic: unprotected before protected, then lowest
 priority first. -/
