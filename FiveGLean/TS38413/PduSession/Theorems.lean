@@ -886,7 +886,7 @@ TSC feedback are given only for flows that are not fulfilled. -/
 theorem cleanNotify_spec (s : Sess) (n : NotifyTr) :
     (∀ p ∈ (cleanNotify s n).released, ∃ c ∈ s.flows, c.qfi = p.1) ∧
     (∀ f ∈ (cleanNotify s n).notify, (∃ c ∈ s.flows, c.qfi = f.qfi ∧ c.gbr = true) ∧
-      (f.fulfilled = true → f.altIndex = false ∧ f.tscFeedback = false)) := by
+      (f.fulfilled = true → f.altIndex = none ∧ f.tscFeedback = none)) := by
   refine ⟨?_, ?_⟩
   · intro p hp
     simp only [cleanNotify, List.mem_filter, List.any_eq_true, beq_iff_eq] at hp
@@ -938,7 +938,7 @@ theorem ite_eq_success {α : Type} {c : Prop} [Decidable c] {x y z : α}
   by_cases hc : c <;> simp_all
 
 theorem settleSetup_noFlow (cfg : GnbCfg) (id : PsId) (sn : Option ASN1.Val) (t : SetupTransfer)
-    (pf : List (Qfi × Cause)) (a : SetupAns) (res : SetupRes) (ses : Sess) (vs : List Arp)
+    (pf : List (Qfi × Cause)) (a : SetupAns) (res : SetupRes) (ses : Sess) (vs : List Victim)
     (h : settleSetup cfg id sn t pf a = .success res ses vs) (hf : ses.flows = []) :
     cfg.noFlowSetup = .responseTransfer ∧ res.bearers = [] ∧ res.redBearers = [] := by
   cases a with
@@ -957,9 +957,11 @@ theorem settleSetup_noFlow (cfg : GnbCfg) (id : PsId) (sn : Option ASN1.Val) (t 
         refine ⟨rfl, ?_, ?_⟩
         · simp only [e, List.map_nil]
           simp [restrictBearers, Bearer.restrict]
-        · simp only [e, List.map_nil]
+        · simp only [e]
           simp [restrictBearers, Bearer.restrict]
     · rcases ite_eq_success h with ⟨_, h⟩ | ⟨_, h⟩
+      · cases h
+      rcases ite_eq_success h with ⟨_, h⟩ | ⟨_, h⟩
       · cases h
       · simp only [SetupSettled.success.injEq] at h
         obtain ⟨rfl, rfl, rfl⟩ := h
