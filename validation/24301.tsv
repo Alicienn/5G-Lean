@@ -4154,3 +4154,65 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-009	FiveGLean.TS24301.Saving.
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.3.21-012	FiveGLean.TS24301.Saving.usesWus	29a85abca1735f45	981065a66b465978	21ab12ab3c34f72f	the successful establishment of an emergency PDN connection is a flag
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-013	FiveGLean.TS24301.Saving.resumesWus	d6e31c53d40fefb9	3e5f035790e8d6f1	bf21290037c0e087	disconnected || (localRelease && (syncedUpdate || serviceRequest))
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.21-014	FiveGLean.TS24301.Saving.resumesWus	3210139ab926ed88	3e5f035790e8d6f1	bf21290037c0e087	(localRelease && (syncedUpdate || serviceRequest))
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9-001	FiveGLean.TS24301.Satellite.plan	9d13d06ea5f43d88	13802a738333a0d4	82e7f392df498433	neither NB-S1 mode nor the disabling is an input
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9-002	FiveGLean.TS24301.Satellite.plan	59a0246582d77a88	13802a738333a0d4	82e7f392df498433	an arbitrary flag replaces what can be found, satellite access of the listed PLMNs is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9-003	FiveGLean.TS24301.Satellite.plan	ee0eb0c98c7546e6	13802a738333a0d4	82e7f392df498433	no PLMN selection that could be replaced is stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9-004	FiveGLean.TS24301.Satellite.plan	be667dd87ba9dc64	13802a738333a0d4	82e7f392df498433	the permission is a deterministic result
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.9-005	FiveGLean.TS24301.Satellite.periodicScan	249444591f761dce	0ba43f75d1c724d0	2db697065fa46b13	if p = .reenableAndStay then interval else none
+link	24301-2dd1f6f4-afb8cd.f.c	noreq	REQ-24301-4.9-006	FiveGLean.TS24301.Satellite.periodicScan	49ef807fe49c20dd	0ba43f75d1c724d0	2db697065fa46b13	leaves the method to the implementation
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.9-007	FiveGLean.TS24301.Satellite.reenables	444ba44634a3dd09	c8585af78d88147a	f8a0198dbe05e6cb	| .powerCycle | .usimRemoved => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.9-008	FiveGLean.TS24301.Satellite.reenables	c0585305aa88a570	c8585af78d88147a	f8a0198dbe05e6cb	| .plmnSelection done => !done
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.9-009	FiveGLean.TS24301.Satellite.reenables	2d1d8ec367fb0996	c8585af78d88147a	f8a0198dbe05e6cb	| .powerCycle | .usimRemoved => true
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-4.9-015	FiveGLean.TS24301.Satellite.reenables	ef8c7400d1f434e9	c8585af78d88147a	f8a0198dbe05e6cb	an optional re-enabling is returned by the function of the mandatory occasions
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.9-014	FiveGLean.TS24301.Satellite.enableTimer	7a358d10d0236c8f	c033f7a175ea3635	7389b2e678f952cb	if disabled then implementationValue else none
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9-010	FiveGLean.TS24301.Satellite.onNbNotAllowed	10ce56e6dddae7f5	1aaa210a7f2e6b3f	b94f50b352a3fab7	the two reject messages and the permission are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9-011	FiveGLean.TS24301.Satellite.onNbNotAllowed	78a6be357ec17ac6	1aaa210a7f2e6b3f	b94f50b352a3fab7	the permission is a deterministic result
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9-012	FiveGLean.TS24301.Satellite.onNbNotAllowed	525f61f18cfe19d4	1aaa210a7f2e6b3f	b94f50b352a3fab7	the use in later PLMN selections is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.9A-001	FiveGLean.TS24301.Satellite.disableSatellite	79b345f8f41d54f7	220f73c02dbf400b	e372d0efa05dfbaf	if idle then some (plmn :: memory) else none
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9A-002	FiveGLean.TS24301.Satellite.disableSatellite	71de506702e9e0ea	220f73c02dbf400b	e372d0efa05dfbaf	no capability is disabled and the permission is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.9A-003	FiveGLean.TS24301.Satellite.disableSatellite	578f6a01469b21b2	220f73c02dbf400b	e372d0efa05dfbaf	then some (plmn :: memory)
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9A-004	FiveGLean.TS24301.Satellite.disableSatellite	9967f23364b30ab3	220f73c02dbf400b	e372d0efa05dfbaf	the use in PLMN selections is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.9A-005	FiveGLean.TS24301.Satellite.onSatelliteTimer	234335977ec2e06d	26c176f5fa6425c5	1ccc4164879e816b	the optional start of the timer is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-4.10-001	FiveGLean.TS24301.Satellite.onStopBeingMusim	3da1e5ff6761ce0b	ff9b705dc650c857	37db28c661c8385b	the sentence is about support of the features, the declaration about ceasing to be a MUSIM UE
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.10-002	FiveGLean.TS24301.Satellite.onStopBeingMusim	31bd2aeedcda49bb	ff9b705dc650c857	37db28c661c8385b	ceasing to be a MUSIM UE is only in the name
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-4.11.1-001	FiveGLean.TS24301.Satellite.mmeRestricts	f15deeb527305d72	be9a8171acfcde8e	4c8bb162c80b9f53	support of satellite access in two modes, the declaration is about mobility restriction
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.1-002	FiveGLean.TS24301.Satellite.mmeRestricts	0149549573770784	be9a8171acfcde8e	4c8bb162c80b9f53	the permission to restrict is a deterministic result
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-010	FiveGLean.TS24301.Satellite.capacity	664ff32bb9e84537	50bc6d70ab0c7150	ebd782e6eaceca43	a constant three, the list may hold more
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-004	FiveGLean.TS24301.Satellite.timerFor	7454390b78ca2599	a5cf9ddf05bc1563	dddacf15dfe49f23	max (lowerBound.getD 0) chosen
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-005	FiveGLean.TS24301.Satellite.timerFor	967324a8cf232faa	a5cf9ddf05bc1563	dddacf15dfe49f23	max (lowerBound.getD 0) chosen
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-008	FiveGLean.TS24301.Satellite.timerFor	7454390b78ca2599	a5cf9ddf05bc1563	dddacf15dfe49f23	max (lowerBound.getD 0) chosen
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-009	FiveGLean.TS24301.Satellite.timerFor	967324a8cf232faa	a5cf9ddf05bc1563	dddacf15dfe49f23	max (lowerBound.getD 0) chosen
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-002	FiveGLean.TS24301.Satellite.insert	dd7ebd843f8250e3	e6cf49b7974d3eb7	f46082416465199b	the satellite access condition is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-003	FiveGLean.TS24301.Satellite.insert	ffa6706160d6892a	e6cf49b7974d3eb7	f46082416465199b	let rest := l.filter
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-006	FiveGLean.TS24301.Satellite.insert	e562c8cf221edd03	e6cf49b7974d3eb7	f46082416465199b	the access condition of this list is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-007	FiveGLean.TS24301.Satellite.insert	5a097161b5831d5e	e6cf49b7974d3eb7	f46082416465199b	x.rat = e.rat
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-011	FiveGLean.TS24301.Satellite.insert_length_le	dda57781231a8c5f	f71fe72f4d25033d	b2eaf68e9746831b	only a length bound, not that the oldest entry is deleted
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-001	FiveGLean.TS24301.Satellite.stores	a51fbc5b6adb1ec3	406e7af644c7125f	0f164f334d08249b	the four messages are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-012	FiveGLean.TS24301.Satellite.removes	e1abbfffe1e21763	ae4ccd5075d106c0	fd5db1ba9b02b5b7	e.remaining = 0 || (registered = some e.plmn && !emergency)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-013	FiveGLean.TS24301.Satellite.removes	d5e2fb40513a4bdb	ae4ccd5075d106c0	fd5db1ba9b02b5b7	(registered = some e.plmn && !emergency)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-014	FiveGLean.TS24301.Satellite.removes	a0777423a9982197	ae4ccd5075d106c0	fd5db1ba9b02b5b7	e.remaining = 0
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-015	FiveGLean.TS24301.Satellite.mayRemoveFar	b43be187f37ea45f	ae9e589f57ecdc3d	0b23c7ca4e2f5fa3	locationKnown && entryHasLocation && threshold < distance
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-016	FiveGLean.TS24301.Satellite.mayRemoveFar	9578794d174461ec	ae9e589f57ecdc3d	0b23c7ca4e2f5fa3	locationKnown && entryHasLocation && threshold < distance
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-017	FiveGLean.TS24301.Satellite.selectionAfterRemoval	63654934419c820c	599313701f18b628	f617173c607a6f87	limitedService && removed
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-018	FiveGLean.TS24301.Satellite.atEvent	57372b02b3be2aab	a14eef0fcfd6ec25	8ab489ad5c5b971b	switch off and the IMSI are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.2-019	FiveGLean.TS24301.Satellite.atEvent	87cff01562c90960	a14eef0fcfd6ec25	8ab489ad5c5b971b	if usimRemoved then [] else l
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-020	FiveGLean.TS24301.Satellite.resume	ffd4784e926c0956	34ba5fe25c544906	98920ff08de35e9b	the switch off with a running timer and the same USIM are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-021	FiveGLean.TS24301.Satellite.resume	a6ffd1e3040d18b2	34ba5fe25c544906	98920ff08de35e9b	the switch off with a running timer and the same USIM are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.2-022	FiveGLean.TS24301.Satellite.resume	aa72da65c8e3a5b3	34ba5fe25c544906	98920ff08de35e9b	the switch off with a running timer and the same USIM are not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-005	FiveGLean.TS24301.Satellite.pick	215fdd44c76d1ad1	9cf001417ac4c97d	604a121178061b2f	the case of TAIs in the TAI list is only in the caller
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-006	FiveGLean.TS24301.Satellite.pick	a6435c0d45dec5ab	9cf001417ac4c97d	604a121178061b2f	the implementation choice is fixed to the first element
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-009	FiveGLean.TS24301.Satellite.pick	215fdd44c76d1ad1	9cf001417ac4c97d	604a121178061b2f	the case of TAIs outside the forbidden lists is only in the caller
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-010	FiveGLean.TS24301.Satellite.pick	a6435c0d45dec5ab	9cf001417ac4c97d	604a121178061b2f	the implementation choice is fixed to the first element
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-002	FiveGLean.TS24301.Satellite.select	ebac05f81ed0ec10	ea88ac55bfebab86	4aba9db507a0d8d3	no TAI is constructed from the TACs
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-003	FiveGLean.TS24301.Satellite.select	7136e9e7890b24ca	ea88ac55bfebab86	4aba9db507a0d8d3	if tacs.any inList then pick best (tacs.filter inList)
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-004	FiveGLean.TS24301.Satellite.select	9a8d3a6355c65238	ea88ac55bfebab86	4aba9db507a0d8d3	the first TAI is preferred, the others are not equal
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-007	FiveGLean.TS24301.Satellite.select	bbafb9243c55a5e4	ea88ac55bfebab86	4aba9db507a0d8d3	else if tacs.any (fun t => !forbidden t) then pick best (tacs.filter fun t => !forbidden t)
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-4.11.3-008	FiveGLean.TS24301.Satellite.selectAllForbidden	21e40b7ac9e8765f	2487e360c58f0358	72dc85a0da7a174b	the sentence is the case of TAIs outside the forbidden lists, the declaration is the case of all forbidden
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-011	FiveGLean.TS24301.Satellite.selectAllForbidden	56526dfae283722a	2487e360c58f0358	72dc85a0da7a174b	that all TAIs are forbidden is only in the name
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-012	FiveGLean.TS24301.Satellite.selectAllForbidden	215fdd44c76d1ad1	2487e360c58f0358	72dc85a0da7a174b	that all TAIs are forbidden is only in the name
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.11.3-013	FiveGLean.TS24301.Satellite.selectAllForbidden	a6435c0d45dec5ab	2487e360c58f0358	72dc85a0da7a174b	the implementation choice is fixed to the first element
+link	24301-2dd1f6f4-afb8cd.f.c	noreq	REQ-24301-4.11.3-001	FiveGLean.TS24301.Satellite.reselects	7fe2d46e99be8948	9412a5e196283fec	3cced60b3008a7d7	describes what the lower layers may provide
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-015	FiveGLean.TS24301.Satellite.reselects	2039cf4d558ab7e9	9412a5e196283fec	3cced60b3008a7d7	received || (campedWithSeveral && listsUpdated)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-016	FiveGLean.TS24301.Satellite.reselects	6e7b25073dc210a4	9412a5e196283fec	3cced60b3008a7d7	received || (campedWithSeveral && listsUpdated)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-017	FiveGLean.TS24301.Satellite.reselects	3b67460b57ab18c4	9412a5e196283fec	3cced60b3008a7d7	(campedWithSeveral && listsUpdated)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.11.3-014	FiveGLean.TS24301.Satellite.currentTai	c8cf8176d0358d0a	1c5a37503a1136a8	43553ab557efa707	selected.getD previous
