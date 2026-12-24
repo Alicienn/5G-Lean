@@ -27,7 +27,6 @@ inductive Trigger where
   deriving Repr, DecidableEq
 
 /-- Changes of the UE's own wait for the complete message. -/
-@[req "REQ-38331-5.8.9.7.1-002" "REQ-38331-5.8.9.7.1-003" "REQ-38331-5.8.9.7.1-004"]
 def appliesNow (t : Trigger) (completeReceived : Bool) : Bool :=
   match t with
   | .peerReconfiguration | .upperLayersOrRlf => true
@@ -41,12 +40,10 @@ inductive ChannelStep where
   | configureLogicalChannel
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.7.2-009" "REQ-38331-5.8.9.7.2-010"]
 def channelSteps (configured : List Nat) (id : Nat) : List ChannelStep :=
   if configured.contains id then [.reconfigureRlc, .reconfigureLogicalChannel]
   else [.establishRlc, .configureLogicalChannel]
 
-@[req "REQ-38331-5.8.9.7.2-011" "REQ-38331-5.8.9.7.2-012"]
 def addChannel (configured : List Nat) (id : Nat) : List Nat :=
   if configured.contains id then configured else id :: configured
 
@@ -67,7 +64,6 @@ theorem reconfigured_second_time (c : List Nat) (id : Nat) :
 
 /-- A UE out of coverage or not connected derives the channel configuration
 from SIB12 or preconfiguration, by hop. -/
-@[req "REQ-38331-5.8.9.7.0-001"]
 def derivesItself (connected inCoverage : Bool) : Bool := !connected || !inCoverage
 
 /-- The specified and default configurations applied when the connection is
@@ -114,14 +110,12 @@ inductive PagingIdentity where
   | fullIRnti
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.8.2-005" "REQ-38331-5.8.9.8.2-006"]
 def pagingIdentities : RrcState → List PagingIdentity
   | .idle => [.ng5gSTmsi]
   | .inactive => [.ng5gSTmsi, .fullIRnti]
   | .connected => []
 
 /-- In RRC_INACTIVE the shortest of the two cycles counts. -/
-@[req "REQ-38331-5.8.9.8.2-007" "REQ-38331-5.8.9.8.2-008"]
 def pagingCycle (state : RrcState) (upper rrc : Option Nat) : Option Nat :=
   match state, upper, rrc with
   | .idle, u, _ => u
@@ -143,7 +137,7 @@ structure RemoteUeInformation where
   pagingCycle : Option Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.8.2-002" "REQ-38331-5.8.9.8.2-003" "REQ-38331-5.8.9.8.2-004"]
+@[req "REQ-38331-5.8.9.8.2-002" "REQ-38331-5.8.9.8.2-004"]
 def remoteUeInformation (n : Needs) : RemoteUeInformation :=
   { requestedSibs := n.missingSibs,
     requestedPosSibs := n.missingPosSibs,
@@ -152,7 +146,6 @@ def remoteUeInformation (n : Needs) : RemoteUeInformation :=
     pagingCycle := pagingCycle n.state n.upperDrx n.rrcDrx }
 
 /-- An intermediate relay aggregates the requests of its child UEs. -/
-@[req "REQ-38331-5.8.9.8.2-011" "REQ-38331-5.8.9.8.2-012"]
 def aggregated (requests : List (Nat × List Nat)) : List Nat :=
   (requests.flatMap (·.2)).eraseDups
 
@@ -190,7 +183,6 @@ def connectedSfnDfn (needs relaySupports : Bool) : Bool := needs && relaySupport
 def asksForMultiPath (indirectPathSetup splitSrb1Duplication : Bool) : Bool :=
   indirectPathSetup && !splitSrb1Duplication
 
-@[req "REQ-38331-5.8.9.8.2-027"]
 def reportsEndToEnd (releaseOrFailure : Bool) (destination : Nat) : Option Nat :=
   if releaseOrFailure then some destination else none
 
@@ -207,7 +199,7 @@ inductive PagingAction where
 
 /-- A relay with a paging search space, or not connected, monitors the paging
 itself; else the network pages the Remote UE through it. -/
-@[req "REQ-38331-5.8.9.8.3-002" "REQ-38331-5.8.9.8.3-003" "REQ-38331-5.8.9.8.3-004"]
+@[req "REQ-38331-5.8.9.8.3-003" "REQ-38331-5.8.9.8.3-004"]
 def handlePaging (state : RrcState) (hasPagingSearchSpace setup : Bool) : List PagingAction :=
   if state != .connected || hasPagingSearchSpace then
     if setup then [.monitor] else [.stopMonitoring, .releaseInfo]
@@ -218,7 +210,7 @@ def monitorsItself (state : RrcState) (hasPagingSearchSpace : Bool) : Bool :=
 
 /-- A relay that cannot monitor asks the network, and releases there and
 locally on release. -/
-@[req "REQ-38331-5.8.9.8.3-005" "REQ-38331-5.8.9.8.3-006" "REQ-38331-5.8.9.8.3-007"]
+@[req "REQ-38331-5.8.9.8.3-007"]
 theorem connected_without_search_space (s : RrcState) (h : Bool)
     (m : monitorsItself s h = false) :
     handlePaging s h true = [.tellNetwork] ∧
@@ -250,8 +242,6 @@ inductive SibAction where
 
 /-- A request for SIBs or posSIBs: acquire what is not stored and transfer it,
 or release the request. -/
-@[req "REQ-38331-5.8.9.8.3-008" "REQ-38331-5.8.9.8.3-009" "REQ-38331-5.8.9.8.3-011"
-  "REQ-38331-5.8.9.8.3-012"]
 def handleSibRequest (stored setup : Bool) : List SibAction :=
   if setup then (if stored then [.transfer] else [.acquire, .transfer]) else [.releaseRequest]
 
@@ -265,13 +255,11 @@ inductive Connect where
   | resume
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.8.3-014" "REQ-38331-5.8.9.8.3-015"]
 def connectForMultiPath : RrcState → Option Connect
   | .idle => some .establish
   | .inactive => some .resume
   | .connected => none
 
-@[req "REQ-38331-5.8.9.8.3-017" "REQ-38331-5.8.9.8.3-018" "REQ-38331-5.8.9.8.3-019"]
 def intermediateActions (idleOrInactive includesSibs sibListChanged includesPaging : Bool) :
     List SibAction :=
   (if includesSibs && idleOrInactive then
@@ -306,7 +294,6 @@ structure Pending where
   sib1Due : Bool := false
   sibsDue : Bool := false
 
-@[req "REQ-38331-5.8.9.9.2-002" "REQ-38331-5.8.9.9.2-003" "REQ-38331-5.8.9.9.2-004"]
 def transfer (p : Pending) : UuMessageTransfer := ⟨p.pagedIdentity, p.sib1Due, p.sibsDue⟩
 
 def mayTransfer (p : Pending) : Option UuMessageTransfer :=
@@ -326,17 +313,15 @@ inductive UuReception where
   | transferOnward
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.9.3-002" "REQ-38331-5.8.9.9.3-003"]
 def remoteReceives (m : UuMessageTransfer) : List UuReception :=
   (if m.paging then [.pagingReception] else [])
     ++ (if m.sib1 || m.systemInformation then [.systemInformationActions] else [])
 
-@[req "REQ-38331-5.8.9.9.4-002" "REQ-38331-5.8.9.9.4-003" "REQ-38331-5.8.9.9.4-004"]
+@[req "REQ-38331-5.8.9.9.4-002"]
 def intermediateReceives (m : UuMessageTransfer) (pagingForChild : Bool) : List UuReception :=
   (if m.paging && pagingForChild then [.pagingForChild, .transferOnward] else [])
     ++ (if m.sib1 || m.systemInformation then [.sibsAcquired] else [])
 
-@[req "REQ-38331-5.8.9.9.4-005"]
 def forwardsSystemInformation (m : UuMessageTransfer) : List UuReception :=
   if m.sib1 || m.systemInformation then [.transferOnward] else []
 
@@ -368,7 +353,6 @@ inductive Indication where
   deriving Repr, DecidableEq
 
 /-- The conditions under which each kind of relay may notify. -/
-@[req "REQ-38331-5.8.9.10.2-001"]
 def mayNotify : RelayRole → NotifyCause → Bool
   | .lastRelay, c =>
     c = .uuRlf || c = .handover || c = .cellReselection || c = .rrcConnectionFailure
@@ -379,7 +363,6 @@ def mayNotify : RelayRole → NotifyCause → Bool
 
 /-- The indication type set for a cause; a forwarded notification keeps the
 indication received. -/
-@[req "REQ-38331-5.8.9.10.3-002" "REQ-38331-5.8.9.10.3-003" "REQ-38331-5.8.9.10.3-004"]
 def indication (received : Indication) : NotifyCause → Indication
   | .uuRlf => .uuRlf
   | .handover => .handover
@@ -412,7 +395,6 @@ theorem multi_hop_indications (i : Indication) :
   ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A U2U relay reports only the loss of a hop. -/
-@[req "REQ-38331-5.8.9.10.3-015"]
 theorem u2u_only_pc5_rlf (c : NotifyCause) (i j : Indication)
     (h : notification .u2uRelay c i = some j) : j = .pc5Rlf := by
   cases c <;> simp_all [notification, mayNotify, indication]
@@ -444,7 +426,6 @@ inductive Reaction where
   | endToEndFailure
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.10.4-002" "REQ-38331-5.8.9.10.4-003" "REQ-38331-5.8.9.10.4-004"]
 def onNotification (c : RemoteCtx) (i : Indication) : List Reaction :=
   if c.u2uRemote then
     (if i = .pc5Rlf then [.indicatePc5Rlf, .endToEndFailure] else [])
@@ -462,8 +443,7 @@ def onNotification (c : RemoteCtx) (i : Indication) : List Reaction :=
 
 /-- Out of connected mode a notification counts as the matching mobility
 event. -/
-@[req "REQ-38331-5.8.9.10.4-005" "REQ-38331-5.8.9.10.4-006" "REQ-38331-5.8.9.10.4-007"
-  "REQ-38331-5.8.9.10.4-008"]
+@[req "REQ-38331-5.8.9.10.4-006" "REQ-38331-5.8.9.10.4-007" "REQ-38331-5.8.9.10.4-008"]
 theorem idle_considers_events (c : RemoteCtx) (h : c.state ≠ .connected)
     (u : c.u2uRemote = false) (r : c.pc5Released = false) :
     onNotification c .handover = [.cellReselection] ∧
@@ -494,7 +474,6 @@ structure Split where
   deriving Repr, DecidableEq
 
 /-- Split a packet delay budget between the two PC5 hops. -/
-@[req "REQ-38331-5.8.9.11.3-002" "REQ-38331-5.8.9.11.3-003"]
 def split (pdb share : Nat) : Split := ⟨min share pdb, pdb - min share pdb⟩
 
 /-- The two hops never exceed the end-to-end budget. -/
@@ -514,8 +493,6 @@ inductive SplitStep where
 
 /-- The relay merges the split QoS of the second hop; then the network
 configures it when connected, else the relay does. -/
-@[req "REQ-38331-5.8.9.11.3-005" "REQ-38331-5.8.9.11.3-006" "REQ-38331-5.8.9.11.3-007"
-  "REQ-38331-5.8.9.11.3-008"]
 def relayNextSteps (connected : Bool) : List SplitStep :=
   .mergePerSlrb :: if connected then [.reportQos] else [.deriveRelayChannel, .configureSrap]
 
@@ -526,12 +503,9 @@ structure UeInformationRequest where
   qos : List Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.11.2-002" "REQ-38331-5.8.9.11.2-003" "REQ-38331-5.8.9.11.2-004"]
 def ueInformationRequest (destination slrbIndex : Nat) (qos : List Nat) : UeInformationRequest :=
   ⟨destination, slrbIndex, qos⟩
 
-@[req "REQ-38331-5.8.9.11.4-002" "REQ-38331-5.8.9.11.4-003" "REQ-38331-5.8.9.11.4-004"
-  "REQ-38331-5.8.9.11.4-005"]
 def onResponse (connected : Bool) : List SplitStep :=
   if connected then [.reportQos] else [.mergePerSlrb, .deriveRelayChannel, .configureSrap]
 
