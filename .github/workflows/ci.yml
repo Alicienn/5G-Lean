@@ -19,10 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2  # HEAD^1 is what the change is compared with
       - name: Check that every module is imported from FiveGLean.lean
         run: python3 -I tools/check_imports.py
-      - name: Check requirement links (at most 4 ids per @[req])
-        run: python3 -I tools/check_req_links.py
+      - name: Check requirement links (at most 4 ids per declaration, no new excess)
+        run: python3 -I tools/check_req_links.py --base HEAD^1
       - name: Test the requirement extractor (no specification needed)
         run: python3 -I tools/test_extract_reqs.py
       - name: Test the rules of the review registry

@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_req_links  # noqa: E402
 import validation as v  # noqa: E402
 
 TSN = "24501"
@@ -142,8 +143,8 @@ def withdrawn_draws():
           == ("unchecked", "B1.f.c", "") == v.withdrawn_key(taken))
 
 
-def check_codes():
-    """Each sentence has a code printed with its display; `record` accepts nothing without it."""
+def block_marks():
+    """Every displayed block carries a mark, and `record` asks for all those of the link."""
     with tempfile.TemporaryDirectory() as tmp:
         tsdir = Path(tmp)
         (tsdir / "index.json").write_text(json.dumps({"ts": "36.331", "clauses": [
@@ -152,28 +153,63 @@ def check_codes():
         (tsdir / "D.lean").write_text("def f := 1234\ndef g := 5678\n", encoding="utf-8")
         spec = v.Spec(tsdir)
         keys = [("REQ-36331-5.1-001", "D.f"), ("REQ-36331-5.1-002", "D.g")]
-        links = {k: {"own": "a", "deps": "b", "file": str(tsdir / "D.lean"), "line": i, "end": i, "uses": []}
+        links = {k: {"own": "a", "deps": "b", "file": str(tsdir / "D.lean"), "line": i, "end": i, "uses": ["H f:1"]}
                  for i, k in enumerate(keys, 1)}
         reqs = {k[0]: {"sha256": "0" * 64} for k in keys}
         found = [(k, "5.1", spec.place("5.1", rid), spec.texts[rid])
                  for k, rid in zip(keys, sorted(spec.texts)[-2:])]
         text, items = v.render(spec, found, links, reqs, "nonce")
         check("a line is printed once for the links of a clause", text.count("The UE shall:") == 1)
-        check("the sentences are marked", sum(line[:9].rstrip().endswith("*") for line in text.split("\n")) == 2)
-        codes = [line.rsplit(" ", 1)[1] for line in text.split("\n") if line.startswith("check [")]
-        check("one code per link, not stored", len(codes) == 2 and not any(c in json.dumps(items) for c in codes))
-        other = v.render(spec, found, links, reqs, "other")[0]
-        check("codes change with the display", not any(f"check [{i}]: {c}" in other for i, c in enumerate(codes, 1)))
+        rows = text.split("\n")
+        check("the sentences are starred", sum(x[:9].rstrip().endswith("*") for x in rows) == 2)
+
+        def tags(wanted):
+            return [t for x in rows if wanted(x) for t in v.re.findall("‹(..)›", x)]
+        context = tags(lambda x: x.startswith("  L"))
+        own = []
+        for i, name in enumerate(("D.f", "D.g")):
+            at = next(n for n, x in enumerate(rows) if x.startswith(f"--- {name} "))
+            block = [x for x in rows if x.startswith(f"    REQUIREMENT: {found[i][3]}")][-1:] + rows[at + 1:at + 3]
+            own.append("".join(t for x in block for t in v.re.findall("‹(..)›", x)))
+        end = tags(lambda x: x.startswith("END OF SCREEN"))
+        check("a mark per block", context and len(end) == 1 and all(len(o) == 6 for o in own))
+        check("only hashes are kept", all(len(h) == 16 for i in items for h in [i["check"], *i["needs"]]))
+        check("marks change with the display", v.render(spec, found, links, reqs, "other")[0] != text)
         packet = {"kind": "link", "batch": "B", "items": items}
 
-        def answer(line):
-            rows, _, problems = v.read_answers(line, packet, links, reqs)
-            return len(rows), problems
-        check("the right code", answer(f"1 {codes[0]} hollow no condition")[0] == 1)
-        check("no code", answer("1 hollow no condition at all")[0] == 0)
-        check("the code of another link", "wrong check code" in answer(f"1 {codes[1]} hollow x y")[1][0])
+        def answer(*lines):
+            done, _, problems = v.read_answers("\n".join(lines), packet, links, reqs)
+            return len(done), problems
+        seen = "seen " + " ".join(context + end)
+        check("all the marks", answer(seen, f"1 {own[0]} hollow no condition") == (1, []))
+        check("in any order", answer(f"1 {own[0][4:]}{own[0][:4]} hollow x y", seen)[0] == 1)
+        check("no seen line", "clause lines" in answer(f"1 {own[0]} hollow x y")[1][0])
+        check("context cut off the screen", answer("seen " + end[0], f"1 {own[0]} hollow x y")[0] == 0)
+        check("end cut off the screen", answer("seen " + " ".join(context), f"1 {own[0]} hollow x y")[0] == 0)
+        check("one block of the link missing", "incomplete" in answer(seen, f"1 {own[0][:4]} hollow x y")[1][0])
+        check("the marks of another link", answer(seen, f"1 {own[1]} hollow x y")[0] == 0)
+        v.own_code = lambda keys: set()
+        quoted = v.read_answers(f"{seen}\n1 {own[0]} ok def f := 1234  ‹ab›", packet, links, reqs)
+        check("a mark copied with the quote is dropped", not any("quote" in x for x in quoted[2]))
         many = v.fitting(spec, found, links, reqs, 10)
         check("at least one link, however long", many[0] == 1 and len(many[2]) == 1)
+        check("no limit for pages", v.fitting(spec, found, links, reqs, None)[0] == 2)
+    check("long runs are cut in chunks", [len(c) for c in v.chunks(range(25))] == [10, 10, 5])
+    check("a gap starts a chunk", v.chunks({1, 2, 5}) == [[1, 2], [5]])
+
+
+def declaration_limit():
+    """More than 4 ids on a declaration fails when new, and only warns when already there."""
+    def ids(n):
+        return frozenset(f"REQ-{i}" for i in range(n))
+    new, old = check_req_links.over_limit({"old": ids(10), "grown": ids(6), "new": ids(5), "fine": ids(4)},
+                                          {"old": ids(10), "grown": ids(5), "shrunk": ids(9)})
+    check("new and grown fail, the rest warns", sorted(new) == ["grown", "new"] and sorted(old) == ["old"])
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "a.lean").write_text('namespace N\n\n@[req "REQ-1" "REQ-2" "REQ-3"]\ndef f := 1\n\n'
+                                          'attribute [req "REQ-4" "REQ-5"] f\n\nend N\n', encoding="utf-8")
+        counted = check_req_links.linked(Path(tmp))
+    check("all attributes of a declaration count", [len(x) for x in counted.values()] == [5])
 
 
 def batch_size_rules():
@@ -190,7 +226,7 @@ def batch_size_rules():
     def open_batch(name, clauses):
         batch = v.Batch(AUD)
         batch.rows = [((f"R{c}-{i}", "d"), ("h",) * 3, "ok") for i, c in enumerate(clauses)]
-        return {name + v.SHOWN_MARK: batch}
+        return {name + v.ALL_MARK: batch}
 
     def clause_of(key):
         return key[0][1:].split("-")[0]
@@ -400,8 +436,9 @@ def main():
     check("code is evidence", v.evidence_ok("x + 10", v.strip_comments("def f (x : Nat) :=\n  x + 10")))
     check("ts with a part", v.ts_of("REQ-38101-1-5.2-003") == "38101-1")
     withdrawn_draws()
-    check_codes()
+    block_marks()
     batch_size_rules()
+    declaration_limit()
     print("test_validation: all passed")
 
 

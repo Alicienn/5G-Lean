@@ -3,6 +3,11 @@ self	29571-28f8ad19-450bfa.f.c	REQ-29571-5.4.3.42-003	FiveGLean.TS29571.Subscrip
 self	29571-28f8ad19-450bfa.f.c	REQ-29571-5.9.4.10-003	FiveGLean.TS29571.MbsSessionEventReport.valid
 self	29571-28f8ad19-450bfa.f.c	REQ-29571-5.9.4.10-004	FiveGLean.TS29571.MbsSessionEventReport.valid
 self	29571-28f8ad19-450bfa.f.c	REQ-29571-5.9.4.7-006	FiveGLean.TS29571.MbsSessionSubscription.responseValid
+self	29571-4ee324d4-0ff284.k.f.c	REQ-29571-5.6.4.2-044	FiveGLean.TS29571.MdtConfiguration.positioningValid
+self	29571-4ee324d4-0ff284.k.f.c	REQ-29571-5.9.4.6-001	FiveGLean.TS29571.MbsSession.allocRequestValid
+self	29571-4ee324d4-54857a.k.f.c	REQ-29571-5.2.4.1-008	FiveGLean.TS29571.ProblemDetails.accessTokenRequestValidInContext
+self	29571-4ee324d4-54857a.k.f.c	REQ-29571-5.2.4.1-010	FiveGLean.TS29571.ProblemDetails.nrfIdValidInContext
+self	29571-4ee324d4-54857a.k.f.c	REQ-29571-5.2.4.1-012	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsValidInContext
 self	29571-b66a68e9-669141	REQ-29571-5.2.4.1-011	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsValidInContext
 self	29571-b66a68e9-669141	REQ-29571-5.4.4.84-001	FiveGLean.TS29571.Part2.MutingNotificationsSettings.shouldApplyBufferedAction
 self	29571-b66a68e9-669141	REQ-29571-5.6.4.1-006	FiveGLean.TS29571.isValidNeTypeList

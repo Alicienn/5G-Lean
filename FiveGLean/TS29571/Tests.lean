@@ -130,6 +130,9 @@ namespace FiveGLean.TS29571.Tests
 
 #guard isValidTimeZone "-08:00"
 #guard isValidTimeZone "-08:00+1"
+#guard parseTimeZone? "-08:00+1" == some { adjustedOffsetMinutes := -480, dstAdjustmentHours := 1 }
+#guard (parseTimeZone? "-08:00+1").map (·.standardOffsetMinutes) == some (-540)
+#guard parseTimeZone? "+02:00+3" == none
 #guard isValidTimeZone "+02:00+2"
 #guard !isValidTimeZone "-08:00+3"
 #guard !isValidTimeZone "+24:00"

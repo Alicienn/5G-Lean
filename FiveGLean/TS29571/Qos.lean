@@ -531,12 +531,26 @@ structure NonDynamic5Qi where
   cnPacketDelayBudgetUl : Option ExtPacketDelBudget := none
   deriving DecidableEq, Repr
 
-/-- Optional attributes are allowed only for the matching resource type. -/
-@[req "REQ-29571-5.5.4.4-001" "REQ-29571-5.5.4.4-002" "REQ-29571-5.5.4.4-003"]
-def NonDynamic5Qi.allowedFor (t : QosResourceType) (d : NonDynamic5Qi) : Bool :=
-  (d.averWindow.isNone || t != .nonGbr) &&
-  (d.maxDataBurstVol.isNone || t == .criticalGbr) &&
-  (d.extMaxDataBurstVol.isNone || t == .criticalGbr)
+/-- `averWindow` may be present for a GBR or Delay Critical GBR QoS flow. `none` means that the
+table says nothing for the resource type. -/
+@[req "REQ-29571-5.5.4.4-001"]
+def NonDynamic5Qi.averWindowMayBePresent : QosResourceType → Option Bool
+  | .nonCriticalGbr | .criticalGbr => some true
+  | .nonGbr => none
+
+/-- `maxDataBurstVol` may be present for a Delay Critical GBR QoS flow (`none`: nothing is
+said for the resource type). -/
+@[req "REQ-29571-5.5.4.4-002"]
+def NonDynamic5Qi.maxDataBurstVolMayBePresent : QosResourceType → Option Bool
+  | .criticalGbr => some true
+  | .nonCriticalGbr | .nonGbr => none
+
+/-- `extMaxDataBurstVol` may be present for a Delay Critical GBR QoS flow (`none`: nothing is
+said for the resource type). -/
+@[req "REQ-29571-5.5.4.4-003"]
+def NonDynamic5Qi.extMaxDataBurstVolMayBePresent : QosResourceType → Option Bool
+  | .criticalGbr => some true
+  | .nonCriticalGbr | .nonGbr => none
 
 /-- Table 5.5.4.11-1: `PduSetQosPara`. -/
 structure PduSetQosPara where
@@ -600,28 +614,34 @@ def RtpHeaderExtInfo.idValid (i : RtpHeaderExtInfo) : Bool :=
   (i.rtpHeaderExtType.isNone || i.rtpHeaderExtId.isSome) &&
   i.rtpHeaderExtId.all (fun n => 1 ≤ n && n ≤ 255)
 
-/-- `longFormat` is allowed with any of the three extension types. -/
-@[req "REQ-29571-5.5.4.14-005"]
-def RtpHeaderExtInfo.longFormatValid (i : RtpHeaderExtInfo) : Bool :=
-  i.longFormat.isNone || i.rtpHeaderExtType.isSome
-
-/-- The PDU Set size flag is only allowed for `PDU_SET_MARKING`. -/
-@[req "REQ-29571-5.5.4.14-007"]
-def RtpHeaderExtInfo.sizeFlagValid (i : RtpHeaderExtInfo) : Bool :=
-  i.pduSetSizeActive.isNone || i.rtpHeaderExtType == some .pduSetMarking
-
-/-- The PDU count flag is only allowed for `PDU_SET_MARKING`. -/
-@[req "REQ-29571-5.5.4.14-009"]
-def RtpHeaderExtInfo.countFlagValid (i : RtpHeaderExtInfo) : Bool :=
-  i.pduSetPduCountActive.isNone || i.rtpHeaderExtType == some .pduSetMarking
-
 /-- A sender of RTP or SRTP with a usable header extension signals its type. -/
 @[req "REQ-29571-5.5.4.14-001"]
 def RtpHeaderExtInfo.typeRequiredOk (usableExtension : Bool) (i : RtpHeaderExtInfo) : Bool :=
   !usableExtension || i.rtpHeaderExtType.isSome
 
 def RtpHeaderExtInfo.valid (i : RtpHeaderExtInfo) : Bool :=
-  i.idValid && i.longFormatValid && i.sizeFlagValid && i.countFlagValid
+  i.idValid
+
+/-- `longFormat` may be present with any of the three extension types: adding it keeps a valid
+`RtpHeaderExtInfo` valid. -/
+@[req "REQ-29571-5.5.4.14-005"]
+theorem RtpHeaderExtInfo.longFormat_permitted (i : RtpHeaderExtInfo) (b : Bool)
+    (_hType : i.rtpHeaderExtType = some .pduSetMarking ∨
+      i.rtpHeaderExtType = some .dynChangingTrafficChar ∨
+      i.rtpHeaderExtType = some .expeditedTransferInd)
+    (h : i.valid = true) : ({ i with longFormat := some b }).valid = true := h
+
+/-- `pduSetSizeActive` may be present for `PDU_SET_MARKING`. -/
+@[req "REQ-29571-5.5.4.14-007"]
+theorem RtpHeaderExtInfo.pduSetSizeActive_permitted (i : RtpHeaderExtInfo) (b : Bool)
+    (_hType : i.rtpHeaderExtType = some .pduSetMarking) (h : i.valid = true) :
+    ({ i with pduSetSizeActive := some b }).valid = true := h
+
+/-- `pduSetPduCountActive` may be present for `PDU_SET_MARKING`. -/
+@[req "REQ-29571-5.5.4.14-009"]
+theorem RtpHeaderExtInfo.pduSetPduCountActive_permitted (i : RtpHeaderExtInfo) (b : Bool)
+    (_hType : i.rtpHeaderExtType = some .pduSetMarking) (h : i.valid = true) :
+    ({ i with pduSetPduCountActive := some b }).valid = true := h
 
 /-- Table 5.5.4.14A-1: `RtpHeaderExtInfoRm` (`some none` removes an attribute). -/
 structure RtpHeaderExtInfoRm where
@@ -645,18 +665,30 @@ def RtpHeaderExtInfo.modify (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Rt
 def RtpHeaderExtInfoRm.validFor (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
   (i.modify m).idValid
 
-/-- The conditional attributes of the modified information. -/
+/-- `longFormat` may be present when the modified extension type is one of the three types:
+adding it to a valid modification keeps the modification valid. -/
 @[req "REQ-29571-5.5.4.14A-004"]
-def RtpHeaderExtInfoRm.longFormatOk (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
-  (i.modify m).longFormatValid
+theorem RtpHeaderExtInfoRm.longFormat_permitted (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm)
+    (b : Bool)
+    (_hType : (i.modify m).rtpHeaderExtType = some .pduSetMarking ∨
+      (i.modify m).rtpHeaderExtType = some .dynChangingTrafficChar ∨
+      (i.modify m).rtpHeaderExtType = some .expeditedTransferInd)
+    (h : RtpHeaderExtInfoRm.validFor i m = true) :
+    RtpHeaderExtInfoRm.validFor i { m with longFormat := some (some b) } = true := h
 
+/-- `pduSetSizeActive` may be present for `PDU_SET_MARKING` in a modification. -/
 @[req "REQ-29571-5.5.4.14A-006"]
-def RtpHeaderExtInfoRm.sizeFlagOk (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
-  (i.modify m).sizeFlagValid
+theorem RtpHeaderExtInfoRm.pduSetSizeActive_permitted (i : RtpHeaderExtInfo)
+    (m : RtpHeaderExtInfoRm) (b : Bool)
+    (_hType : (i.modify m).rtpHeaderExtType = some .pduSetMarking) (h : RtpHeaderExtInfoRm.validFor i m = true) :
+    RtpHeaderExtInfoRm.validFor i { m with pduSetSizeActive := some (some b) } = true := h
 
+/-- `pduSetPduCountActive` may be present for `PDU_SET_MARKING` in a modification. -/
 @[req "REQ-29571-5.5.4.14A-008"]
-def RtpHeaderExtInfoRm.countFlagOk (i : RtpHeaderExtInfo) (m : RtpHeaderExtInfoRm) : Bool :=
-  (i.modify m).countFlagValid
+theorem RtpHeaderExtInfoRm.pduSetPduCountActive_permitted (i : RtpHeaderExtInfo)
+    (m : RtpHeaderExtInfoRm) (b : Bool)
+    (_hType : (i.modify m).rtpHeaderExtType = some .pduSetMarking) (h : RtpHeaderExtInfoRm.validFor i m = true) :
+    RtpHeaderExtInfoRm.validFor i { m with pduSetPduCountActive := some (some b) } = true := h
 
 /-- Table 5.5.4.15-1: `RtpPayloadInfo`. An empty list stands for an absent list. -/
 structure RtpPayloadInfo where
