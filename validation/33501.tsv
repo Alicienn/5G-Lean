@@ -1798,3 +1798,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-015	FiveGLean.TS33501.amf_
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-092	FiveGLean.TS33501.amf_verifies_protected_guti	ad064c60b071e3fd	a3fe1cd23aeb5a02	89748516eab1199b	the verification result is an input, no security context is used
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-001	FiveGLean.TS33501.verified_current_context_reused	92217d901d19f60e	e1745bea34b18951	624361c1a76e2937	amfOnAn3Registration true false false = .reuse
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-016	FiveGLean.TS33501.verified_current_context_reused	5e23bfe7df346794	e1745bea34b18951	624361c1a76e2937	amfOnAn3Registration true false false = .reuse
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-093	FiveGLean.TS33501.verified_current_context_reused	f338013db6f483d0	e1745bea34b18951	624361c1a76e2937	names the decision only, not the skipped steps
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-017	FiveGLean.TS33501.verified_newer_context_activated	71fdedc1795807e3	d7957cf548d9ad17	31549d627459db53	names the decision only, not the NAS SMC
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-094	FiveGLean.TS33501.verified_newer_context_activated	b3f9e2c89f1ef436	d7957cf548d9ad17	31549d627459db53	names the decision only, not the NAS SMC
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-018	FiveGLean.TS33501.unverified_authenticates	7086e6762d16645f	6db58641a2dd9ec6	2abe539c3012649b	names the decision only, not the authentication
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-095	FiveGLean.TS33501.unverified_authenticates	616580e822a76775	6db58641a2dd9ec6	2abe539c3012649b	names the decision only, not the authentication
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-009	FiveGLean.TS33501.missing_or_wrong_cert_fails	8bb7427f86e0963e	5308877f5d0f2ab9	b194755cfa21efaf	the check returns false, no connection failure is stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-008	FiveGLean.TS33501.accepted_cert_names_selected	e77e1fe67401138c	66cabb6667779240	4a7d2a764d69931b	cert = some (true, selected)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-002	FiveGLean.TS33501.first_ike_auth	7b7ea09fff9e712b	5d3d36c1f6cf41c8	fa1dd55342703a2f	.ikeAuthRequest false c.randomId c.rootCert
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-003	FiveGLean.TS33501.first_ike_auth	7f9f06bf87918c5b	5d3d36c1f6cf41c8	fa1dd55342703a2f	.ikeAuthRequest false c.randomId c.rootCert
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-004	FiveGLean.TS33501.first_ike_auth	dba23306a432d65d	5d3d36c1f6cf41c8	fa1dd55342703a2f	no ID type is carried
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-005	FiveGLean.TS33501.first_ike_auth	5a5b277410c57701	5d3d36c1f6cf41c8	fa1dd55342703a2f	.ikeAuthRequest false c.randomId c.rootCert
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-006	FiveGLean.TS33501.cert_requested_and_sent	e6992e3c8948c2a6	b744db26256347d3	8e632dc6bf9f1617	.ikeAuthRequest false c.randomId true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-007	FiveGLean.TS33501.cert_requested_and_sent	1aabd2229cd7cfad	b744db26256347d3	8e632dc6bf9f1617	.ikeAuthResponse c.n3iwfName true true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-010	FiveGLean.TS33501.request_with_suci	8ac84a8c454e7050	326f0ad084d788ac	8649394ae1541c73	.registration ⟨.suci 1 c.suci, false, c.capabilities, true, false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-011	FiveGLean.TS33501.request_with_guti	22c08ccd55ef9041	4b7c90ef46439bf4	cc8c2f72b0814197	an3Request s (some g) caps = ⟨.guti g, true, caps, true, false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-089	FiveGLean.TS33501.request_with_guti	a44cf99974788ade	4b7c90ef46439bf4	cc8c2f72b0814197	an3Request s (some g) caps = ⟨.guti g, true, caps, true, false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-012	FiveGLean.TS33501.no_identity_request	2dde180ca107f902	98de6104da8d7350	dc681f7f6b0d63d7	s.msg ≠ .identityRequest
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-013	FiveGLean.TS33501.identity_reply_is_sent_suci	5c4544128a2b9d28	ec4cd81e1532f076	7733c6055f8a8ecb	the identity sent is a free parameter, not the SUCI of the request
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-021	FiveGLean.TS33501.authentication_delivers_anchor_key	e519e057d89c6228	f1c05d6a6f1e0502	c4f6dff83903ad53	the message goes from the AMF to the AUSF, the AUSF initiates nothing
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-022	FiveGLean.TS33501.authentication_delivers_anchor_key	9ed7036fe9f33a66	f1c05d6a6f1e0502	c4f6dff83903ad53	KSEAF is an input, not derived from KAUSF
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-024	FiveGLean.TS33501.authentication_delivers_anchor_key	97d10c914671584b	f1c05d6a6f1e0502	c4f6dff83903ad53	.anchorKey c.kseaf (c.method == .eapAkaPrime)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-023	FiveGLean.TS33501.seaf_sends_kamf	0c14dea29304925e	8d00802aacc05087	758558696bc9e937	.kamfTransfer (kamf c.kseaf c.supi c.abba)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-100	FiveGLean.TS33501.seaf_sends_kamf	0c14dea29304925e	8d00802aacc05087	758558696bc9e937	.kamfTransfer (kamf c.kseaf c.supi c.abba)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-025	FiveGLean.TS33501.smc_for_non3gpp_connection	d63707422754ef43	b29648743541947e	3dfee3d3c3b8131b	.smc 2 (c.method == .eapAkaPrime) false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-026	FiveGLean.TS33501.smc_for_non3gpp_connection	03de493dd81e42e9	b29648743541947e	3dfee3d3c3b8131b	.smc 2 (c.method == .eapAkaPrime) false
