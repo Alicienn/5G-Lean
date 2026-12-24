@@ -13,10 +13,20 @@ namespace FiveGLean.TS38331.ConnEstFailReport
 
 open FiveGLean.Spec
 
+/-- The measurements of the failed cell that go with its identity. -/
+structure FailedCellResults where
+  trackingAreaCode : Nat := 0
+  rsrp : Int := 0
+  rsrq : Int := 0
+  /-- SS/PBCH block index with its RSRP and RSRQ. -/
+  ssb : List (Nat × Int × Int) := []
+  deriving Repr, DecidableEq
+
 structure Report where
   /-- PLMN, or SNPN in SNPN access mode. -/
   network : Nat
   cell : Nat
+  results : FailedCellResults := {}
   fails : Nat := 0
   neighbours : List Nat := []
   perRa : List Nat := []
@@ -30,6 +40,7 @@ structure Store where
 structure Failure where
   network : Nat
   cell : Nat
+  results : FailedCellResults := {}
   neighbours : List Nat := []
   perRa : List Nat := []
   multipleReports : Bool := false
@@ -59,19 +70,24 @@ def counter (s : Store) (f : Failure) : Nat :=
 
 @[req "REQ-38331-5.3.3.7-007" "REQ-38331-5.3.13.5-004"]
 def pruneHistory (f : Failure) (history : List Report) : List Report :=
-  if f.multipleReports && history.any (·.network != f.network) then [] else history
+  if f.multipleReports && !history.any (·.network == f.network) then [] else history
 
 /-- The current report is rebuilt from the failure; only the counter carries
 over. -/
 @[req "REQ-38331-5.3.3.7-008" "REQ-38331-5.3.3.7-009" "REQ-38331-5.3.3.7-010"
   "REQ-38331-5.3.3.7-011"]
 def fresh (s : Store) (f : Failure) : Report :=
-  { network := f.network, cell := f.cell, fails := counter s f, neighbours := f.neighbours,
-    perRa := f.perRa }
+  { network := f.network, cell := f.cell, results := f.results, fails := counter s f,
+    neighbours := f.neighbours, perRa := f.perRa }
 
-@[req "REQ-38331-5.3.3.7-012"]
 def onFailure (s : Store) (f : Failure) : Store :=
   { current := some (fresh s f), history := pruneHistory f (archive s f) }
+
+/-- The report kept after a failure describes the random access of that
+failure. -/
+@[req "REQ-38331-5.3.3.7-012"]
+theorem per_ra_recorded (s : Store) (f : Failure) :
+    (onFailure s f).current.map (·.perRa) = some f.perRa := rfl
 
 theorem counter_bounded (s : Store) (f : Failure) (h : ∀ r ∈ s.current, r.fails ≤ 8) :
     counter s f ≤ 8 := by

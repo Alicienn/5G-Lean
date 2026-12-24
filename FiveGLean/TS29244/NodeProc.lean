@@ -224,6 +224,8 @@ inductive InclusionPolicy where
   deriving DecidableEq, Repr
 
 /-- Evaluate whether an LCI or OCI IE should be piggybacked in an outgoing message. -/
+@[req "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.3.3.3-004" "REQ-29244-6.2.3.3.3-005"
+  "REQ-29244-6.2.3.3.3-006"]
 def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
     (tick msgType : Nat) : Bool :=
   match policy with
@@ -237,24 +239,38 @@ def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
     shouldIncludeInfo p1 changedForPeer tick msgType &&
       shouldIncludeInfo p2 changedForPeer tick msgType
 
+/-- Whether a message carries Load Control Information: the policies of clause 6.2.3.3.3. -/
+@[req "REQ-29244-6.2.3.3.3-007"]
+def includeLoadInfo (policy : InclusionPolicy) (changedForPeer : Bool) (tick msgType : Nat) :
+    Bool :=
+  shouldIncludeInfo policy changedForPeer tick msgType
+
+/-- Whether a message carries the OCI IE: the policies of clause 6.2.4.3.3. -/
+@[req "REQ-29244-6.2.4.3.3-003" "REQ-29244-6.2.4.3.3-004" "REQ-29244-6.2.4.3.3-005"
+  "REQ-29244-6.2.4.3.3-006"]
+def includeOverloadInfo (policy : InclusionPolicy) (changedForPeer : Bool) (tick msgType : Nat) :
+    Bool :=
+  shouldIncludeInfo policy changedForPeer tick msgType
+
+/-- The OCI IE may be sent in a subset of the applicable messages only. -/
+@[req "REQ-29244-6.2.4.3.3-007"]
+def includeOverloadInfoIn (msgTypes : List Nat) (msgType : Nat) : Bool :=
+  shouldIncludeInfo (.messageSubset msgTypes) false 0 msgType
+
 /-- On-change policy includes LCI/OCI iff the value has not yet been sent to the peer. -/
-@[req "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.4.3.3-003"]
 theorem shouldIncludeInfo_onChange (changed : Bool) (tick msgType : Nat) :
     shouldIncludeInfo .onChange changed tick msgType = changed := rfl
 
 /-- Every-message policy includes LCI in every eligible message. -/
-@[req "REQ-29244-6.2.3.3.3-004"]
 theorem shouldIncludeInfo_everyMessage (changed : Bool) (tick msgType : Nat) :
     shouldIncludeInfo .everyMessage changed tick msgType = true := rfl
 
 /-- Periodic policy includes LCI/OCI during the first `onTicks` of each cycle. -/
-@[req "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.4.3.3-005"]
 theorem shouldIncludeInfo_periodic (onT offT tick msgType : Nat) (changed : Bool) :
     shouldIncludeInfo (.periodic onT offT) changed tick msgType =
       if onT + offT == 0 then false else decide (tick % (onT + offT) < onT) := rfl
 
 /-- Combined policy applies the conjunction of two inclusion policies. -/
-@[req "REQ-29244-6.2.3.3.3-006" "REQ-29244-6.2.4.3.3-006"]
 theorem shouldIncludeInfo_combined (p1 p2 : InclusionPolicy) (changed : Bool)
     (tick msgType : Nat) :
     shouldIncludeInfo (.combined p1 p2) changed tick msgType =
@@ -262,7 +278,6 @@ theorem shouldIncludeInfo_combined (p1 p2 : InclusionPolicy) (changed : Bool)
   rfl
 
 /-- Message-subset policy includes LCI/OCI only in listed PFCP message types. -/
-@[req "REQ-29244-6.2.3.3.3-007" "REQ-29244-6.2.4.3.3-004" "REQ-29244-6.2.4.3.3-007"]
 theorem shouldIncludeInfo_messageSubset (allowed : List Nat) (changed : Bool)
     (tick msgType : Nat) :
     shouldIncludeInfo (.messageSubset allowed) changed tick msgType =
@@ -347,7 +362,6 @@ def recvLci (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
 
 /-- UPF selection helper that inspects every parameter of the stored LCI IE
 instance for each candidate node in conjunction. -/
-@[req "REQ-29244-6.2.3.2-001"]
 def selectUpf (table : List (NodeId × LoadControlInfo))
     (scoreFn : LoadControlInfo → Nat) (candidates : List NodeId) : Option NodeId :=
   let scored := candidates.filterMap fun nid =>
@@ -440,7 +454,6 @@ def publishOci (current : Option OverloadControlInfo) (validityPeriod reductionM
 
 /-- Periodically adjust the requested traffic reduction metric based on the
 current reduction factor, current utilization, and target utilization. -/
-@[req "REQ-29244-6.2.4.4.2.1-004"]
 def adjustReductionMetric (currentReduction currentUtil targetUtil step : Nat) : Nat :=
   if currentUtil > targetUtil then
     min 100 (currentReduction + step)
@@ -586,7 +599,7 @@ structure CandidateMessage where
   deriving DecidableEq, Repr
 
 /-- Single-message throttling decision. Response messages are never throttled. -/
-@[req "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004" "REQ-29244-6.2.4.4.2.1-002"]
+@[req "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004"]
 def throttleDecision (msg : CandidateMessage) (shouldDrop : Bool) : ThrottleAction :=
   if !msg.isRequest then .send
   else if !shouldDrop then .send
@@ -961,7 +974,7 @@ def heartbeatTargets (s : PfcpNodeState) : List (NodeId × EntityAddr) :=
   s.associations.flatMap fun (nid, a) => a.peerEntities.map (fun e => (nid, e))
 
 /-- Construct an outgoing Heartbeat Request message to check peer liveness. -/
-@[req "REQ-29244-6.2.2.2-001" "REQ-29244-7.4.2.1-001"]
+@[req "REQ-29244-6.2.2.2-001"]
 def sendHeartbeatRequest (s : PfcpNodeState) : HeartbeatRequest × PfcpNodeState :=
   let (seq, s') := s.allocSeq
   let hdr : Header := { messageType := msgTypeHeartbeatReq, seid := none, sequence := seq }
@@ -970,7 +983,7 @@ def sendHeartbeatRequest (s : PfcpNodeState) : HeartbeatRequest × PfcpNodeState
 /-- Handle an incoming Heartbeat Request from any peer (even unknown or
 unassociated). Always produces a Heartbeat Response with matching sequence
 number and the local recovery timestamp. -/
-@[req "REQ-29244-6.2.2.2-003" "REQ-29244-6.2.2.3-001" "REQ-29244-7.4.2.2-001"]
+@[req "REQ-29244-6.2.2.2-003" "REQ-29244-6.2.2.3-001"]
 def handleHeartbeatRequest (s : PfcpNodeState) (req : HeartbeatRequest) :
     PfcpNodeState × HeartbeatResponse :=
   let hdr : Header :=
@@ -1364,7 +1377,6 @@ theorem throttle_never_drops_response (msg : CandidateMessage) (drop : Bool)
   simp [throttleDecision, hresp]
 
 /-- A 10% Overload Reduction Metric throttles 10 requests out of 100. -/
-@[req "REQ-29244-6.2.4.4.2.1-003"]
 theorem lossDropCount_ten_percent : lossDropCount 100 10 = 10 := by
   decide
 
@@ -1388,7 +1400,6 @@ theorem pfd_scope_shared_across_cps (s : PfcpNodeState) (cp1 cp2 : NodeId) (aid 
     s.lookupPfd cp1 aid = s.lookupPfd cp2 aid := rfl
 
 /-- An empty PFD Management Request clears all previously provisioned PFDs. -/
-@[req "REQ-29244-6.2.5.3-005"]
 theorem handlePfdRequest_empty_clears_all (table : List (AppId × List PfdEntry))
     (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) :
     (handlePfdRequest table active upP cpP val { appPfds := [] }).1 = [] := rfl

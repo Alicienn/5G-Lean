@@ -480,7 +480,7 @@ def msgAGrantDelivery (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaG
 transmission of the procedure, compute RA-RNTI and MSGB-RNTI,
 deliver the UL grant for the MSGA payload, and instruct lower layers to transmit MSGA
 (clause 5.1.3a). -/
-@[req "REQ-38321-5.1.3-025" "REQ-38321-5.1.3-026" "REQ-38321-5.1.3-027"]
+@[req "REQ-38321-5.1.3-025" "REQ-38321-5.1.3-026"]
 def transmit2Step (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOccasion)
     (slot : Nat) : RaStep :=
   let f := effFacts s
@@ -500,6 +500,46 @@ def transmit2Step (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOcca
      ++ [.txMsgA sel.preamble o rnti
        (msgbRnti o.sId o.tId o.fId v2.carrier.id) p
        (rampingApplied v2.powerRampingCounter v2.powerRampingStep 0 0) sel.ssb])
+
+/-- What the MAC entity hands to the physical layer for a MSGA transmission (clause 5.1.3a). -/
+structure MsgATxInstruction where
+  preambleIndex : Nat
+  prachOccasion : RaOccasion
+  /-- The associated PUSCH resource, present only when the preamble and the PRACH occasion are
+  mapped to a valid PUSCH occasion. -/
+  puschResource : Option MsgAGrant
+  raRnti : Nat
+  msgbRnti : Nat
+  preambleReceivedTargetPower : Int
+  msgAPreambleReceivedTargetPower : Int
+  rampingApplied : Int
+
+/-- The instruction to transmit the MSGA: the selected PRACH occasion, the associated PUSCH
+resource, RA-RNTI, MSGB-RNTI, `PREAMBLE_INDEX`, `PREAMBLE_RECEIVED_TARGET_POWER`,
+`msgA-PreambleReceivedTargetPower` and the power ramping applied to this MSGA preamble
+(clause 5.1.3a). -/
+@[req "REQ-38321-5.1.3-027"]
+def msgATxInstruction (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOccasion)
+    (slot : Nat) : MsgATxInstruction :=
+  let v := (transmit2StepPower cfg s sel).1
+  { preambleIndex := sel.preamble
+    prachOccasion := o
+    puschResource := msgAGrant (effFacts s).msgAPusch sel.kind.isContentionBased
+      (match sel.kind with | .contentionBased g => g | _ => .a) sel.preamble slot
+    raRnti := raRnti o.sId o.tId o.fId v.carrier.id
+    msgbRnti := msgbRnti o.sId o.tId o.fId v.carrier.id
+    preambleReceivedTargetPower := (transmit2StepPower cfg s sel).2
+    msgAPreambleReceivedTargetPower := cfg.msgAPreambleReceivedTargetPower
+    rampingApplied := rampingApplied v.powerRampingCounter v.powerRampingStep 0 0 }
+
+/-- `transmit2Step` sends the MSGA with the values of `msgATxInstruction`. -/
+theorem transmit2Step_sends_instruction (cfg : RaConfig) (s : RaState) (sel : RaSelection)
+    (o : RaOccasion) (slot : Nat) :
+    let i := msgATxInstruction cfg s sel o slot
+    RaOutput.txMsgA i.preambleIndex i.prachOccasion i.raRnti i.msgbRnti
+      i.preambleReceivedTargetPower i.rampingApplied sel.ssb
+      ∈ (transmit2Step cfg s sel o slot).2.2 := by
+  simp [msgATxInstruction, transmit2Step]
 
 /-- The transmission of the preamble (or MSGA) once the resource and the PRACH
 occasion `o` (in slot `slot`) are selected (clauses 5.1.3, 5.1.3a). -/
@@ -927,8 +967,8 @@ def onCrSuccessCcch (s : RaState) : RaStep :=
 /-- Contention resolution failed on PDCCH (identity not matching, or a PDSCH too wide): stop the
 timer, discard `TEMPORARY_C-RNTI` and the MAC PDU if one was decoded, flush the Msg3 HARQ buffer
 and count the failure (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018" "REQ-38321-5.1.5-019"
-  "REQ-38321-5.1.5-020"]
+@[req "REQ-38321-5.1.5-011" "REQ-38321-5.1.5-017" "REQ-38321-5.1.5-018" "REQ-38321-5.1.5-019"
+  "REQ-38321-5.1.5-020" "REQ-38321-5.1.5-026" "REQ-38321-5.1.5-027" "REQ-38321-5.1.5-028"]
 def onCrFailurePdcch (cfg : RaConfig) (s : RaState) (decoded : Bool) : RaStep :=
   let s1 := { s with v := { s.v with tempCRnti := none } }
   let r := onFailure cfg s1 false true

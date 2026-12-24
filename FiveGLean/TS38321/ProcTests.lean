@@ -45,6 +45,8 @@ open FiveGLean.Core FiveGLean.TS38321
 #guard deltaPreambleShort "A2" 1 == some 8
 #guard configuredHarqId 100 20 10 4 0 == 1
 #guard configuredHarqId 100 20 10 4 8 == 9
+-- periodicityExt = 1 at 30 kHz SCS is 0.5 ms: one assignment per slot.
+#guard configuredHarqId 101 20 (1 / 2) 8 0 == 5
 
 /-! ## Initialization -/
 
@@ -82,7 +84,9 @@ def raM (cfg : RaConfig) := (raMachine cfg).toMachine .canonical
 
 def ev (i : RaInput) : TInput RaInput := .input i
 
-def facts1 : RaSelFacts := { ssbAbove := some 1, preamble := 17, ccchInitiated := true }
+def facts1 : RaSelFacts :=
+  { ssbAbove := some 1, preamble := 17, ccchInitiated := true, groupAPreambles := [17],
+    groupBPreambles := [17], bfrPreambles := [(.ssb 3, 17)] }
 
 def runRa (cfg : RaConfig) (is : List (TInput RaInput)) :=
   let m := raM cfg
@@ -208,7 +212,9 @@ def siRun : List (TInput RaInput) :=
 
 /-! ## 2-step type -/
 
-def facts2 : RaSelFacts := { ssbAbove := some 2, preamble := 40, ccchInitiated := true }
+def facts2 : RaSelFacts :=
+  { ssbAbove := some 2, preamble := 40, ccchInitiated := true, groupAPreambles := [40],
+    groupBPreambles := [40] }
 def init2 : RaInitFacts := { bwpOnly2Step := true }
 def cfg2 : RaConfig := { cfgRa with msgATransMax := some 1, preambleTransMaxTwoStep := 5, msgAPreambleReceivedTargetPower := -90, msgAPowerRampingStep := 2 }
 
@@ -270,9 +276,10 @@ def taRun (is : List (TInput TaInput)) := taM.run taM.init is
 #guard !(taRun [.input (.tacMacCe 0 1), .input (.tacInRar 0 7 false)]).2.contains (.applyTimingAdvance 0 7)
 #guard (taRun [.input (.tacMacCe 0 1), .input (.tacInRar 0 7 true)]).2.contains (.applyTimingAdvance 0 7)
 -- Uplink transmission rule.
-#guard ulAllowed (fun g => g == 0) [0] false false
-#guard !ulAllowed (fun _ => false) [0, 1] false false
-#guard ulAllowed (fun _ => false) [0] true false
+#guard ulAllowed (fun g => g == 0) [0] false false false
+#guard !ulAllowed (fun _ => false) [0, 1] false false false
+#guard ulAllowed (fun _ => false) [0] true false false
+#guard ulAllowed (fun _ => false) [0] false false true
 
 /-! ## DL HARQ (5.3) -/
 
@@ -305,7 +312,7 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
   == [.clearConfiguredAssignment, .ackSpsDeactivation]
 #guard onDlAssignment { source := .csRnti, ndi := false, harqId := 1, spsActivation := true }
   == [.storeConfiguredAssignment]
-#guard onConfiguredAssignment false 4 == [.deliver 4 .forcedToggled]
+#guard onConfiguredAssignment false 4 == [.receiveTransportBlock, .deliver 4 .forcedToggled]
 #guard onConfiguredAssignment true 4 == []
 -- HARQ entity and flush.
 #guard ((DlHarqEntity.create 4).receive 2 (tb false true)).2.isSome
@@ -316,7 +323,17 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
 #guard generateFeedback {}
 #guard !generateFeedback { tempCRntiPendingCr := true }
 #guard !generateFeedback { feedbackDisabled := true }
-#guard generateFeedback { feedbackDisabled := true, spsFirstAfterActivation := true }
+#guard generateFeedback
+  { feedbackDisabled := true, spsActiveEnabling := true, firstAfterActivation := true }
+#guard !generateFeedback { feedbackDisabled := true, firstAfterActivation := true }
+#guard generateFeedback { mbsMulticast := true, feedbackDisabled := true }
+#guard !generateFeedback { tatStopped := true }
+#guard generateFeedback { tatStopped := true, cgSdtTatRunning := true }
+#guard generateFeedback { tatStopped := true, twoTags := true }
+#guard !generateFeedback { twoTags := true, tciTagTatStopped := true }
+#guard !generateFeedback { mbsMulticast := true, nackOnly := true, dataDecoded := true }
+#guard generateFeedback
+  { mbsMulticast := true, nackOnly := true, dataDecoded := true, firstAfterInitialisation := true }
 -- PCH, BCH, unknown LCIDs.
 #guard pchReceive true true == [.attemptDecode, .deliverToUpperLayers]
 #guard pchReceive true false == [.attemptDecode] && pchReceive false true == []
@@ -411,10 +428,14 @@ def cfgBf2 : BfrConfig := { cfgBf with twoSets := true, beamFailureInstanceMaxCo
 #guard reconfEffect (.addScell 3) == .initializeHarqEntity 3
 #guard reconfEffect .timerValue == .applyAtNextStart
 #guard dupIndicate (.dupRlcCe 1 [2] false) == .rlcDuplication 1 [2] false
-#guard !(gapBehavior true false false).pdcch
-#guard (gapBehavior true false true).pdcch
-#guard (gapBehavior true true false).ulSch && !(gapBehavior true false false).ulSch
-#guard (gapBehavior false false false).pdcch
+#guard !(gapBehavior true false {}).pdcch
+#guard (gapBehavior true false { raResponseWindow := true }).pdcch
+#guard (gapBehavior true false { raContentionResolutionTimer := true }).pdcch
+#guard (gapBehavior true false { msgBResponseWindow := true }).dlSch
+#guard (gapBehavior true false { rachLessLtmSwitch := true }).pdcch
+#guard (gapBehavior true false { rachLessHandover := true }).pdcch
+#guard (gapBehavior true true {}).ulSch && !(gapBehavior true false {}).ulSch
+#guard (gapBehavior false false {}).pdcch
 
 /-! ## Review fixes (RA) -/
 
@@ -434,6 +455,22 @@ def cfgBf2 : BfrConfig := { cfgBf with twoSets := true, beamFailureInstanceMaxCo
 #guard (select4 cfgRa {} .other { facts1 with dedicatedSsb := some 4 }).kind == .dedicatedSsb
 #guard (select4 cfgRa {} .other
   { facts1 with dedicatedSsb := some 4, ltmExcludesDedicated := true }).kind.isContentionBased
+-- The preamble is the `ra-PreambleIndex` of the selected resource; a CSI-RS candidate without one
+-- takes that of the quasi-colocated SSB; a contention-based one is drawn from the selected group.
+def factsIdx : RaSelFacts :=
+  { facts1 with
+    dedicatedPreambles := [(.ssb 4, 9), (.csiRs 4, 11)]
+    qclSsb := 6
+    bfrPreambles := [(.ssb 6, 21), (.csiRs 2, 22)]
+    groupAPreambles := [30, 31, 32]
+    groupBPreambles := [40, 41] }
+#guard (select4DedSsb 4 factsIdx).preamble == 9 && (select4DedCsi 4 factsIdx).preamble == 11
+#guard (select4Bfr (.csiRs 2) factsIdx).preamble == 22
+#guard (select4Bfr (.csiRs 5) factsIdx).preamble == 21
+#guard (select4Bfr (.csiRs 5) factsIdx).ssb == some 6
+#guard (List.range 6).map (fun d => drawCbPreamble .a { factsIdx with preambleDraw := d })
+  == [30, 31, 32, 30, 31, 32]
+#guard drawCbPreamble .b { factsIdx with preambleDraw := 3 } == 41
 -- RO_TYPE: contention-free 2-step resources count as provided resources.
 #guard initialRoType .reconfWithSync { sbfdConfigured := true, sbfdRoType := some true } == .second
 #guard initialRoType .reconfWithSync
@@ -565,9 +602,9 @@ def cfgBwpD : BwpConfig := { cfgBwp with dormant := some 3 }
 #guard !(bwpBehavior .inactive true true true).csi
 
 -- Measurement gap: CSI only for the LTM / reconfiguration with sync MSGA payload exception.
-#guard !(gapBehavior true false false).csi
-#guard (gapBehavior true false false true).csi
-#guard !(gapBehavior true false false true).srs
+#guard !(gapBehavior true false {}).csi
+#guard (gapBehavior true false {} true).csi
+#guard !(gapBehavior true false {} true).srs
 -- Reset: sidelink grants are cleared between the two groups of cancellations.
 #guard (resetActions .other).idxOf .clearConfiguredSidelinkGrants >
   (resetActions .other).idxOf (.cancel .configuredSidelinkGrantConfirmation)
@@ -856,5 +893,10 @@ switch. -/
   (bwpRun cfgBwp []).1.st.activeDl
 #guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeDl == 2
 #guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeUl == 2
+
+-- A dormant BWP carries no CSI report; non-aperiodic CSI is still reported for it.
+#guard bwpCsiReporting { dormant := true } false == (false, true)
+#guard bwpCsiReporting { dormant := true } true == (false, false)
+#guard bwpCsiReporting {} false == (true, true)
 
 end FiveGLean.TS38321.Tests

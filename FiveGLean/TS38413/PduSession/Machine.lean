@@ -207,7 +207,7 @@ def failEntries {T : Type} (c : Cause) (es : List (PEntry T)) : List (PEntry T) 
 
 /-- Release: the distinct PDU sessions are released, the duplicates ignored. -/
 @[req "REQ-38413-8.2.2.2-002" "REQ-38413-8.2.2.2-003" "REQ-38413-8.2.2.2-004"
-  "REQ-38413-8.2.2.2-006" "REQ-38413-8.2.2.2-010" "REQ-38413-8.2.2.4-001"
+  "REQ-38413-8.2.2.2-006" "REQ-38413-8.2.2.4-001"
   "REQ-38413-8.2.2.2-005" "REQ-38413-8.2.2.2-007"]
 def doRelease (cfg : GnbCfg) (s : GnbState) (r : RelCmd) : GnbState × NgMsg × List GnbOut :=
   let ids := dedup (r.items.map (·.id))

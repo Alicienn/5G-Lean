@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS24501.MM.DeregNet
 import FiveGLean.TS24501.MM.RegCore
 
 /-!
@@ -44,8 +45,6 @@ inductive Scope where
   deriving DecidableEq, Repr
 
 /-- Does the access type include an access? -/
-@[req "REQ-24501-5.5.2.1-006" "REQ-24501-5.5.2.1-007" "REQ-24501-5.5.2.1-008"
-  "REQ-24501-5.5.2.1-009" "REQ-24501-5.5.2.2.5-001"]
 def Scope.covers : Scope → Access → Bool
   | .both, _ => true
   | .threeGpp, .threeGpp => true
@@ -169,9 +168,8 @@ structure TriggerPolicy where
   deriving DecidableEq, Repr
 
 /-- Is the de-registration procedure invoked by this trigger? -/
-@[req "REQ-24501-5.5.2.1-001" "REQ-24501-5.5.2.1-002" "REQ-24501-5.5.2.1-003"
-  "REQ-24501-5.5.2.1-017" "REQ-24501-5.5.2.1-018" "REQ-24501-5.5.2.1-022"
-  "REQ-24501-5.5.2.1-023" "REQ-24501-5.5.2.1-010"]
+@[req "REQ-24501-5.5.2.1-002" "REQ-24501-5.5.2.1-003" "REQ-24501-5.5.2.1-010"
+  "REQ-24501-5.5.2.1-018" "REQ-24501-5.5.2.1-022" "REQ-24501-5.5.2.1-023"]
 def Trigger.invoked (p : TriggerPolicy) (c : TriggerCtx) : Trigger → Bool
   | .switchOff => true
   | .usimRemoval => true
@@ -250,17 +248,17 @@ inductive In where
   /-- Upper layers request an emergency PDU session. -/
   | emergencyPduRequested
   | dlAccept
-  /-- A DEREGISTRATION REQUEST from the network (case d): "re-registration
-  required" and its access type. -/
-  | dlDeregistrationRequest (reReg : Bool) (scope : Scope)
+  /-- A DEREGISTRATION REQUEST from the network (case d), with what its handling
+  depends on (clause 5.5.2.3.2). -/
+  | dlDeregistrationRequest (msg : Net.DFacts)
   /-- A 5GMM common procedure message (case e). -/
   | commonMessage (k : CommonKind)
-  deriving DecidableEq, Repr
 
 inductive Out where
   | request (m : ReqMsg)
-  /-- DEREGISTRATION ACCEPT sent by the UE (collision, clause 5.5.2.3.2). -/
-  | accept
+  /-- What the UE does on a DEREGISTRATION REQUEST of the network received
+  during its own procedure (collision, clause 5.5.2.3.2). -/
+  | network (a : Net.DeregAction)
   /-- Try for this many seconds to send the DEREGISTRATION REQUEST. -/
   | switchOffWindow (seconds : Nat)
   | mayPowerOff
@@ -328,20 +326,21 @@ structure Config where
   n1ModeOnly : Bool := true
   /-- Is the de-registration still needed when it would be restarted? -/
   stillNeeded : UeMm → Req → Bool := fun _ _ => true
+  /-- The configuration used to handle a DEREGISTRATION REQUEST of the network. -/
+  network : Net.DConfig := {}
 
 /-! ## Building the request -/
 
 /-- The Unavailability information IE: included when the network indicated
 support, an event makes the UE unavailable, it is not due to NR satellite
 discontinuous coverage and the UE cannot store its contexts. -/
-@[req "REQ-24501-5.5.2.2.1-008"]
 def unavailabilityIe (cfg : Config) (r : Req) : Option Nat :=
   if cfg.networkSupportsUnavailability && r.unableToStoreContexts && !r.satelliteDiscontinuous
   then r.unavailability else none
 
 /-- The effective request: "switch off" for the USIM removal, "normal
 de-registration" with the Unavailability information IE. -/
-@[req "REQ-24501-5.5.2.1-013" "REQ-24501-5.5.2.2.1-008"]
+@[req "REQ-24501-5.5.2.1-013"]
 def norm (cfg : Config) (r : Req) : Req :=
   let ie := unavailabilityIe cfg r
   if r.usimRemoval then { r with switchOff := true, unavailability := none }
@@ -351,7 +350,7 @@ def norm (cfg : Config) (r : Req) : Req :=
 one, with T3519 started and the SUCI stored, if T3519 is not running and the
 de-registration is not due to USIM removal; the stored one if T3519 is
 running); otherwise the PEI. -/
-@[req "REQ-24501-5.5.2.2.1-001" "REQ-24501-5.5.2.2.1-002" "REQ-24501-5.5.2.2.1-003"]
+@[req "REQ-24501-5.5.2.2.1-001" "REQ-24501-5.5.2.2.1-003"]
 def selectIdentity (cfg : Config) (u : UeMm) (r : Req) (t3519Running : Bool) :
     Identity × UeMm × List (TimerCmd UeTimer) :=
   let a : Access := if r.scope == .nonThreeGpp then .nonThreeGpp else .threeGpp
@@ -372,7 +371,7 @@ def rgMayInitiate (cfg : Config) (r : Req) : Bool := !(cfg.fiveGRg && r.remainin
 
 /-- Can a de-registration start in this state: the UE is in 5GMM-REGISTERED or
 5GMM-REGISTERED-INITIATED for the accesses (and the access type is valid). -/
-@[req "REQ-24501-5.5.2.2.1-004"]
+@[req "REQ-24501-5.5.2.1-007" "REQ-24501-5.5.2.1-008" "REQ-24501-5.5.2.1-009"]
 def canStart (cfg : Config) (u : UeMm) (s : St) (r : Req) : Bool :=
   s.ongoing.isNone && s.waitingBarring.isNone && s.waitRestart.isNone && rgMayInitiate cfg r
     && (r.scope != .both || cfg.samePlmnBothAccesses)
@@ -390,7 +389,7 @@ def message (cfg : Config) (u : UeMm) (r : Req) (t3519Running : Bool) :
 /-- Send the DEREGISTRATION REQUEST: with "switch off" no timer is started and the
 UE tries for 5 seconds; otherwise T3521 is started. The UE enters
 5GMM-DEREGISTERED-INITIATED. -/
-@[req "REQ-24501-5.5.2.2.1-005" "REQ-24501-5.5.2.2.1-006" "REQ-24501-5.5.2.2.1-007"
+@[req "REQ-24501-5.5.2.2.1-004" "REQ-24501-5.5.2.2.1-005" "REQ-24501-5.5.2.2.1-006"
   "REQ-24501-5.5.2.2.1-009"]
 def send (cfg : Config) (u : UeMm) (s : St) (t3519Running : Bool) (r0 : Req) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
@@ -406,15 +405,15 @@ def send (cfg : Config) (u : UeMm) (s : St) (t3519Running : Bool) (r0 : Req) :
 
 /-- The state the UE enters at the end of the procedure: 5GMM-NULL when 5GS
 services are disabled, otherwise 5GMM-DEREGISTERED. -/
-@[req "REQ-24501-5.5.2.2.3-008" "REQ-24501-5.5.2.2.3-009" "REQ-24501-5.5.2.2.4-007"
-  "REQ-24501-5.5.2.2.6-001" "REQ-24501-5.5.2.2.6-003"]
+@[req "REQ-24501-5.5.2.2.3-008" "REQ-24501-5.5.2.2.3-009"]
 def finalState (cfg : Config) (r : Req) : UeState :=
   if cfg.n1ModeOnly && r.disable5gs && !r.switchOff then .null else .deregistered cfg.deregSub
 
 /-- The state after an aborted procedure of cases a and c (lower layer failure,
 fifth expiry of T3521): 5GMM-NULL when due to disabling of 5GS services, with no
 exception for "switch off" (clause 5.5.2.2.6). -/
-@[req "REQ-24501-5.5.2.2.6-002" "REQ-24501-5.5.2.2.6-013"]
+@[req "REQ-24501-5.5.2.2.6-002" "REQ-24501-5.5.2.2.6-003" "REQ-24501-5.5.2.2.6-013"
+  "REQ-24501-5.5.2.2.6-014"]
 def abortState (cfg : Config) (r : Req) : UeState :=
   if r.disable5gs then .null else .deregistered cfg.deregSub
 
@@ -427,6 +426,18 @@ the timer T3521 is stopped. -/
 def finishAs (st : UeState) (u : UeMm) (s : St) (r : Req) (extra : List Out) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   ((setScope u r.scope st, idle s), [.stop .t3521], extra)
+
+/-- The state an access takes when the procedure completes: an access that a
+colliding DEREGISTRATION REQUEST of the network has already taken to
+5GMM-DEREGISTERED keeps its substate. -/
+def keepSubstate (current final : UeState) : UeState :=
+  match current, final with
+  | .deregistered sub, .deregistered _ => .deregistered sub
+  | _, _ => final
+
+/-- The accesses of an access type enter the final state (`keepSubstate`). -/
+def enterFinal (u : UeMm) (sc : Scope) (st : UeState) : UeMm :=
+  sc.accesses.foldl (fun v a => v.modAcc a fun d => { d with state := keepSubstate d.state st }) u
 
 /-- Local de-registration ending in the final state of the request. -/
 def finish (cfg : Config) (u : UeMm) (s : St) (r : Req) (extra : List Out) :
@@ -458,18 +469,19 @@ def threeGppExtras (cfg : Config) (r : Req) : List Out :=
 
 /-- The DEREGISTRATION ACCEPT: stop T3521 and T3519, delete the stored SUCI,
 release the sessions, enter the final state of each access. -/
-@[req "REQ-24501-5.5.2.2.2-002"]
+@[req "REQ-24501-5.5.2.2.2-002" "REQ-24501-5.5.2.2.5-001"]
 def onAccept (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
   | some r =>
     if r.switchOff then ((u, s), [], [])
     else
-      let x := finish cfg { u with suci := none } s r (releases cfg.sessions r ++ threeGppExtras cfg r)
-      (x.1, .stop .t3519 :: x.2.1, x.2.2)
+      let u1 := enterFinal { u with suci := none } r.scope (finalState cfg r)
+      ((u1, idle s), [.stop .t3519, .stop .t3521], releases cfg.sessions r ++ threeGppExtras cfg r)
   | none => ((u, s), [], [])
 
 /-- The UE has been switched off, or the request has been sent: the procedure
 ends and the UE may be switched off (it is not for the USIM removal). -/
+@[req "REQ-24501-5.5.2.2.1-007"]
 def onSent (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
   | some r =>
@@ -490,8 +502,7 @@ def onWindow (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd
 procedure is aborted, the N1 NAS signalling connection released locally and the
 UE enters 5GMM-DEREGISTERED. Otherwise the first four expiries retransmit the
 request and restart T3521; the fifth aborts the procedure. -/
-@[req "REQ-24501-5.5.2.2.6-010" "REQ-24501-5.5.2.2.6-011" "REQ-24501-5.5.2.2.6-012"
-  "REQ-24501-5.5.2.2.6-013" "REQ-24501-5.5.2.2.6-014"]
+@[req "REQ-24501-5.5.2.2.6-010" "REQ-24501-5.5.2.2.6-011" "REQ-24501-5.5.2.2.6-012"]
 def onT3521 (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing, s.msg with
   | some r, some m =>
@@ -504,7 +515,7 @@ def onT3521 (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd 
   | _, _ => ((u, s), [], [])
 
 /-- Case a: lower layer failure or release of the N1 NAS signalling connection. -/
-@[req "REQ-24501-5.5.2.2.6-001" "REQ-24501-5.5.2.2.6-002" "REQ-24501-5.5.2.2.6-003"]
+@[req "REQ-24501-5.5.2.2.6-001"]
 def onLowerLayerFailure (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
   | some r => finishAs (abortState cfg r) u s r [.localDeregistration]
@@ -520,8 +531,8 @@ does not start the signalling (it returns to its state, and may perform the
 local de-registration at once or after an implementation-dependent time; it
 starts the signalling, if still needed, when the barring is alleviated); if it
 has been sent, as for case a. -/
-@[req "REQ-24501-5.5.2.2.6-004" "REQ-24501-5.5.2.2.6-005" "REQ-24501-5.5.2.2.6-006"
-  "REQ-24501-5.5.2.2.6-007" "REQ-24501-5.5.2.2.6-008" "REQ-24501-5.5.2.2.6-009"]
+@[req "REQ-24501-5.5.2.2.6-005" "REQ-24501-5.5.2.2.6-007" "REQ-24501-5.5.2.2.6-008"
+  "REQ-24501-5.5.2.2.6-009"]
 def onBarred (cfg : Config) (u : UeMm) (s : St) (b : Barring) (cat : Nat) (sent : Bool) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
@@ -535,7 +546,6 @@ def onBarred (cfg : Config) (u : UeMm) (s : St) (b : Barring) (cat : Nat) (sent 
   | none => ((u, s), [], [])
 
 /-- The barring is alleviated: the signalling is started, if still needed. -/
-@[req "REQ-24501-5.5.2.2.6-004"]
 def onAlleviated (cfg : Config) (u : UeMm) (s : St) (t3519 : Bool) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.waitingBarring with
@@ -557,7 +567,6 @@ def abortTaiOut (cfg : Config) (u : UeMm) (s : St) (r : Req) :
   else ((revert u s r, { idle s with afterRegistration := some r }), [.stop .t3521], [.mobilityRegistrationFirst])
 
 /-- Case f: change in the current TAI. -/
-@[req "REQ-24501-5.5.2.2.6-024" "REQ-24501-5.5.2.2.6-025"]
 def onTaiChanged (cfg : Config) (u : UeMm) (s : St) (inList : Bool) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
@@ -566,8 +575,7 @@ def onTaiChanged (cfg : Config) (u : UeMm) (s : St) (inList : Bool) :
 
 /-- Cases g and h: transmission failure of the DEREGISTRATION REQUEST, with or
 without a change of the current TAI. -/
-@[req "REQ-24501-5.5.2.2.6-026" "REQ-24501-5.5.2.2.6-027" "REQ-24501-5.5.2.2.6-028"
-  "REQ-24501-5.5.2.2.6-029"]
+@[req "REQ-24501-5.5.2.2.6-028" "REQ-24501-5.5.2.2.6-029"]
 def onTransmissionFailure (cfg : Config) (u : UeMm) (s : St) (t3519 : Bool) (changed inList : Bool) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
@@ -581,7 +589,7 @@ def onTransmissionFailure (cfg : Config) (u : UeMm) (s : St) (t3519 : Bool) (cha
 /-- Case i: RRC connection suspended. With "switch off" the UE may perform the
 local de-registration at once or after an implementation-dependent time;
 otherwise it waits for an implementation-dependent time and restarts. -/
-@[req "REQ-24501-5.5.2.2.6-030" "REQ-24501-5.5.2.2.6-031"]
+@[req "REQ-24501-5.5.2.2.6-030"]
 def onSuspended (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
   | some r =>
@@ -594,6 +602,7 @@ def onSuspended (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (Timer
 /-- The implementation-dependent time elapsed: a waiting de-registration is
 restarted if still needed (with "switch off": local de-registration), a barred
 one is de-registered locally. -/
+@[req "REQ-24501-5.5.2.2.6-031"]
 def onTime (cfg : Config) (u : UeMm) (s : St) (t3519 : Bool) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.waitRestart, s.waitingBarring, s.ongoing with
@@ -628,32 +637,49 @@ def onEmergency (cfg : Config) (u : UeMm) (s : St) : (UeMm × St) × List (Timer
 def onlyNetwork (own net : Scope) : List Access :=
   net.accesses.filter fun a => !own.covers a
 
-/-- Case d: collision with a DEREGISTRATION REQUEST of the network. With "switch
-off" it is ignored. Otherwise the UE treats it as in clause 5.5.2.3.2 (sends the
-DEREGISTRATION ACCEPT, releases the sessions, enters 5GMM-DEREGISTERED): when
-the request was "re-registration required" and the access types differ, the UE
-initiates an initial registration for the accesses indicated by the network
+/-- The access type of the request of the network. -/
+def scopeOfTarget : Net.Target → Scope
+  | .threeGpp => .threeGpp
+  | .nonThreeGpp => .nonThreeGpp
+  | .both => .both
+
+/-- The modification of case d: the initial registration of clause 5.5.2.3.2 is
+replaced by the one for the accesses that only the network indicated (added by
+`onNetworkRequest`), and the sessions are re-established over those accesses
 only. -/
-@[req "REQ-24501-5.5.2.2.6-015" "REQ-24501-5.5.2.2.6-016" "REQ-24501-5.5.2.2.6-017"
-  "REQ-24501-5.5.2.2.6-018"]
-def onNetworkRequest (cfg : Config) (u : UeMm) (s : St) (reReg : Bool) (net : Scope) :
+def keptInCollision (own : Scope) : Net.DeregAction → Bool
+  | .afterReleaseInitialRegistration _ => false
+  | .reestablishPdu a => !own.covers a
+  | .reestablishMa a => !own.covers a
+  | _ => true
+
+/-- Case d: collision with a DEREGISTRATION REQUEST of the network. With "switch
+off" it is ignored. Otherwise the UE treats it as in clause 5.5.2.3.2
+(`Net.ueHandle`: DEREGISTRATION ACCEPT, release of the sessions, 5GMM cause,
+rejected NSSAI), except for the initial registration when "re-registration
+required": it is initiated for the accesses that the network indicated and the UE
+did not. The UE's own procedure goes on until the DEREGISTRATION ACCEPT of the
+network (clause 5.5.2.3.5 c). -/
+@[req "REQ-24501-5.5.2.2.6-016" "REQ-24501-5.5.2.2.6-017" "REQ-24501-5.5.2.2.6-018"]
+def onNetworkRequest (cfg : Config) (u : UeMm) (s : St) (msg : Net.DFacts) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
   | some r =>
     if r.switchOff then ((u, s), [], [])
     else
-      let u1 := setScope u net (.deregistered cfg.deregSub)
-      let u2 := setScope u1 r.scope (finalState cfg r)
-      let regs : List Out := if reReg then (onlyNetwork r.scope net).map .initialRegistration else []
-      ((u2, idle s), [.stop .t3521], .accept :: releasesScope cfg.sessions net ++ regs)
+      let h := Net.ueHandle cfg.network msg u
+      let regs : List Out :=
+        if msg.reReg then (onlyNetwork r.scope (scopeOfTarget msg.target)).map .initialRegistration else []
+      ((h.1, { s with beforeTg := (h.1.acc .threeGpp).state, beforeNtg := (h.1.acc .nonThreeGpp).state }),
+        [], (h.2.filter (keptInCollision r.scope)).map .network ++ regs)
   | none => ((u, s), [], [])
 
 /-- Case e: collision with a 5GMM common procedure. With "switch off" every
 common message is ignored. Otherwise a CONFIGURATION UPDATE COMMAND and a DL NAS
 TRANSPORT with a Service-level-AA container are ignored, and any other common
 procedure continues together with the de-registration. -/
-@[req "REQ-24501-5.5.2.2.6-019" "REQ-24501-5.5.2.2.6-020" "REQ-24501-5.5.2.2.6-021"
-  "REQ-24501-5.5.2.2.6-022" "REQ-24501-5.5.2.2.6-023"]
+@[req "REQ-24501-5.5.2.2.6-020" "REQ-24501-5.5.2.2.6-021" "REQ-24501-5.5.2.2.6-022"
+  "REQ-24501-5.5.2.2.6-023"]
 def onCommon (s : St) (k : CommonKind) : List Out :=
   match s.ongoing with
   | some r => if !r.switchOff && k == .other then [.continueCommonProcedure] else []
@@ -676,7 +702,7 @@ def ueHandle (cfg : Config) (tc : TCtx UeTimer) (s : UeMm × St) :
   | .input .registrationCompleted => onRegistered cfg s.1 s.2 (tc.timers.isRunning .t3519)
   | .input .emergencyPduRequested => onEmergency cfg s.1 s.2
   | .input .dlAccept => onAccept cfg s.1 s.2
-  | .input (.dlDeregistrationRequest reReg sc) => onNetworkRequest cfg s.1 s.2 reReg sc
+  | .input (.dlDeregistrationRequest msg) => onNetworkRequest cfg s.1 s.2 msg
   | .input (.commonMessage k) => (s, [], onCommon s.2 k)
   | .expiry .t3521 => onT3521 cfg s.1 s.2
   | .expiry _ => (s, [], [])
@@ -762,10 +788,8 @@ def St.setState (s : St) (a : Access) (v : AmfState) : St :=
 
 /-- The network-initiated procedure triggered by a UE-initiated one that is not
 due to switch off, and its 5GMM cause (clause 5.5.2.2.7). -/
-@[req "REQ-24501-5.5.2.2.7-001" "REQ-24501-5.5.2.2.7-002" "REQ-24501-5.5.2.2.7-003"
-  "REQ-24501-5.5.2.2.7-004" "REQ-24501-5.5.2.2.7-005" "REQ-24501-5.5.2.2.7-006"
-  "REQ-24501-5.5.2.2.7-007" "REQ-24501-5.5.2.2.7-008" "REQ-24501-5.5.2.2.7-009"
-  "REQ-24501-5.5.2.2.7-010"]
+@[req "REQ-24501-5.5.2.2.7-002" "REQ-24501-5.5.2.2.7-004" "REQ-24501-5.5.2.2.7-006"
+  "REQ-24501-5.5.2.2.7-007" "REQ-24501-5.5.2.2.7-009" "REQ-24501-5.5.2.2.7-010"]
 def abnormal (c : Cell) (ueSupportsCag : Bool) : Option Out :=
   match c with
   | .normal => none
@@ -800,7 +824,8 @@ def completeAll : List Access → St → List Out → St × List Out
 off") it initiates the network-initiated procedure; otherwise it completes the
 procedure for each access of the access type and sends a DEREGISTRATION ACCEPT
 unless the type is "switch off". -/
-@[req "REQ-24501-5.5.2.2.2-001" "REQ-24501-5.5.2.2.5-001"]
+@[req "REQ-24501-5.5.2.2.2-001" "REQ-24501-5.5.2.2.5-001" "REQ-24501-5.5.2.2.7-001"
+  "REQ-24501-5.5.2.2.7-003" "REQ-24501-5.5.2.2.7-005" "REQ-24501-5.5.2.2.7-008"]
 def onRequestWith (acceptInAbnormal : Bool) (c : Cell) (ueSupportsCag : Bool) (s : St) (m : ReqMsg) : St × List Out :=
   match (if m.switchOff then none else abnormal c ueSupportsCag) with
   | some o =>
@@ -835,8 +860,7 @@ def onRegistration (s : St) (initialOrEmergency : Bool) : St × List Out :=
 (re-registration required or not) and the access type. For a UE that has an
 emergency PDU session it does not send a DEREGISTRATION REQUEST (no invocation);
 it indicates to the SMF to release all non-emergency PDU sessions. -/
-@[req "REQ-24501-5.5.2.1-014" "REQ-24501-5.5.2.1-004" "REQ-24501-5.5.2.1-005"
-  "REQ-24501-5.5.2.1-012"]
+@[req "REQ-24501-5.5.2.1-005" "REQ-24501-5.5.2.1-014"]
 def requestDeregistration (hasEmergencyPduSession reRegister : Bool) (scope : Scope) : List Out :=
   if hasEmergencyPduSession then [.smfReleaseNonEmergency] else [.invokeNetworkInitiated reRegister scope]
 

@@ -573,16 +573,20 @@ theorem slAllocate_cfg_mem (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchSta
   rw [e1, e2]
   unfold select; split <;> rw [e3] <;> rfl
 
-/-- Pending SL-PRS on a Shared SL-PRS resource pool grant: the TBS is derived
+/-- For a sidelink grant of a Shared SL-PRS resource pool with SL-PRS pending for
+the selected destination (`pendingPrs` is its priority value): the TBS is derived
 assuming the SL-PRS is transmitted (`tbsWithPrs`); the SL-PRS is transmitted if all
 the SL-SCH data of channels with higher priority than the SL-PRS fits, otherwise
-the TBS is derived without SL-PRS (`tbsWithout`). Returns (SL-PRS transmitted, TBS). -/
+the TBS is derived without SL-PRS (`tbsWithout`). Returns (SL-PRS transmitted, TBS),
+or `none` when there is no determination to make. -/
 @[req "REQ-38321-5.22.1.4.1.3-003" "REQ-38321-5.22.1.4.1.3-004"]
-def slPrsDecision (hdr tbsWithPrs tbsWithout prsPriority : Nat) (chs : List SlLchState) :
-    Bool × Nat :=
-  let higher := chs.filter fun c => decide (c.cfg.priority < prsPriority) && decide (0 < c.avail)
-  let need := (higher.map fun c => c.avail + hdr).sum
-  if need ≤ tbsWithPrs then (true, tbsWithPrs) else (false, tbsWithout)
+def slPrsDecision (hdr tbsWithPrs tbsWithout : Nat) (sharedPrsPool : Bool)
+    (pendingPrs : Option Nat) (chs : List SlLchState) : Option (Bool × Nat) :=
+  if !sharedPrsPool then none else
+  pendingPrs.map fun prsPriority =>
+    let higher := chs.filter fun c => decide (c.cfg.priority < prsPriority) && decide (0 < c.avail)
+    let need := (higher.map fun c => c.avail + hdr).sum
+    if need ≤ tbsWithPrs then (true, tbsWithPrs) else (false, tbsWithout)
 
 /-- A MAC PDU is not generated for the HARQ entity when there is no sidelink MAC CE
 for the transmission, the PDU has no MAC SDU and it is not associated with an

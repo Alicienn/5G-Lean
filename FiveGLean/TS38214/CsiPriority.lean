@@ -25,12 +25,13 @@ namespace FiveGLean.TS38214
 
 /-! ### Priority value -/
 
-/-- The kind of a report for the `y` term of the priority value (clause 5.2.5): `y = 1` for
-aperiodic reports on PUSCH and for UE-initiated reports in `modeA`, `y = 2` for UE-initiated
-`modeB`, `y = 3` for semi-persistent on PUSCH, `y = 4` for semi-persistent on PUCCH and `y = 5`
+/-- The kind of a report for the `y` term of the priority value (clause 5.2.5): `y = 0` for
+UE-initiated reports in `modeA`, `y = 1` for aperiodic reports on PUSCH, `y = 2` for
+UE-initiated `modeB`, `y = 3` for semi-persistent on PUSCH, `y = 4` for semi-persistent on PUCCH and `y = 5`
 for periodic on PUCCH. -/
 inductive CsiReportKind where
-  | aperiodicOrModeAOnPusch
+  | ueInitiatedModeA
+  | aperiodicOnPusch
   | ueInitiatedModeB
   | semiPersistentOnPusch
   | semiPersistentOnPucch
@@ -40,7 +41,8 @@ inductive CsiReportKind where
 /-- The `y` value. -/
 @[req "REQ-38214-5.2.5-003"]
 def CsiReportKind.y : CsiReportKind → Nat
-  | .aperiodicOrModeAOnPusch => 1
+  | .ueInitiatedModeA => 0
+  | .aperiodicOnPusch => 1
   | .ueInitiatedModeB => 2
   | .semiPersistentOnPusch => 3
   | .semiPersistentOnPucch => 4
@@ -54,7 +56,7 @@ def csiK (carriesBeamQuantity : Bool) : Nat := if carriesBeamQuantity then 0 els
 /-- `Pri_iCSI(y, k, c, s) = 2·N_cells·M_s·y + N_cells·M_s·k + M_s·c + s` with `nCells` the value of
 `maxNrofServingCells` and `ms` the value of `maxNrofCSI-ReportConfigurations` (or of
 `maxNrofLTM-CSI-ReportConfigurations` for an LTM report). -/
-@[req "REQ-38214-5.2.5-002" "REQ-38214-5.2.5-005" "REQ-38214-5.2.5-007" "REQ-38214-5.2.5-008"]
+@[req "REQ-38214-5.2.5-002"]
 def csiPri (nCells ms y k c s : Nat) : Nat :=
   2 * nCells * ms * y + nCells * ms * k + ms * c + s
 
@@ -162,7 +164,11 @@ structure PriParams where
   ms : Nat
   msLtm : Nat
 
-/-- The priority value of a report. -/
+/-- The priority value of a report: `c` is its serving cell index, `N_cells` the value of
+`maxNrofServingCells`, `s` its `reportConfigID` and `M_s` the value of
+`maxNrofCSI-ReportConfigurations`; for an `ltm-CSI-ReportConfig` report `s` is the
+`ltm-CSI-ReportConfigId` and `M_s` the value of `maxNrofLTM-CSI-ReportConfigurations`. -/
+@[req "REQ-38214-5.2.5-005" "REQ-38214-5.2.5-007" "REQ-38214-5.2.5-008"]
 def CsiReport.pri (p : PriParams) (r : CsiReport) : Nat :=
   csiPri p.nCells (if r.ltm then p.msLtm else p.ms) r.kind.y (csiK r.carriesBeamQuantity) r.c r.s
 
@@ -284,21 +290,34 @@ inductive SpCsiOverlap where
   | errorCase
   deriving DecidableEq, Repr
 
-/-- If the earliest symbol of the overlapping PUSCHs starts no earlier than `N_2 + d_{2,1}` symbols
-after the last symbol of the DCI scheduling the PUSCH (`d_{2,1}` the maximum of the two PUSCHs),
-the CSI report shall not be transmitted; otherwise it is an error case. -/
+/-- A semi-persistent CSI report that overlaps PUSCH data in time on the same carrier is not
+transmitted when the earliest symbol of these channels is at least `N_2 + d_{2,1}` symbols after
+the last symbol of the DCI scheduling the PUSCH (`d_{2,1}` the maximum of the two PUSCHs);
+otherwise it is an error case. `none`: the rule does not apply. -/
 @[req "REQ-38214-5.2.5-016" "REQ-38214-5.2.5-017"]
-def spCsiPuschOverlap (earliestStart dciLastSymbol n2 d21Csi d21Data : Nat) : SpCsiOverlap :=
-  if dciLastSymbol + n2 + max d21Csi d21Data ≤ earliestStart then .csiNotTransmitted else .errorCase
+def spCsiPuschOverlap (overlapsInTime sameCarrier : Bool)
+    (earliestStart dciLastSymbol n2 d21Csi d21Data : Nat) : Option SpCsiOverlap :=
+  if overlapsInTime && sameCarrier then
+    some (if dciLastSymbol + 1 + n2 + max d21Csi d21Data ≤ earliestStart then .csiNotTransmitted
+      else .errorCase)
+  else none
 
-/-- A first PUSCH with semi-persistent CSI (or modeB UE-initiated CSI) that overlaps in time with a
-second PUSCH with UL-SCH on the same carrier is not transmitted; the second one is. -/
-@[req "REQ-38214-5.2.5-018" "REQ-38214-5.2.5-019"]
-def firstPuschTransmitted (firstHasSpOrModeBCsi secondHasUlsch overlapsInTime : Bool) : Bool :=
-  !(firstHasSpOrModeBCsi && secondHasUlsch && overlapsInTime)
+/-- Whether the first and the second PUSCH are transmitted: a first one with semi-persistent CSI
+or a UE-initiated `modeB` report gives way to a second one with UL-SCH that overlaps it in time
+on the same carrier. -/
+@[req "REQ-38214-5.2.5-018"]
+def firstPuschTransmitted (firstHasSpOrModeBCsi secondHasUlsch overlapsInTime
+    sameCarrier : Bool) : Bool × Bool :=
+  (!(firstHasSpOrModeBCsi && secondHasUlsch && overlapsInTime && sameCarrier), true)
+
+/-- When a DCI format triggered one of two overlapping PUSCHs, the UE expects the timing
+conditions of overlapping PUSCH transmissions to be met. -/
+@[req "REQ-38214-5.2.5-019"]
+def overlapTimingExpected (overlapsInTime firstByDci secondByDci timingMet : Bool) : Bool :=
+  !(overlapsInTime && (firstByDci || secondByDci)) || timingMet
 
 theorem firstPuschTransmitted_dropped :
-    firstPuschTransmitted true true true = false := by decide
+    firstPuschTransmitted true true true true = (false, true) := by decide
 
 /-! ### CSI processing units -/
 
@@ -409,7 +428,6 @@ theorem part2Level_injective (n m : Nat) (hn : 1 ≤ n) (hm : 1 ≤ m) (g h : Pa
 /-- Number of priority levels kept when omitting Part 2 CSI level by level, lowest priority first,
 until the payload (`levels`: the bits of priority level 0, 1, 2, …) satisfies the code rate
 condition `fits` on the total number of bits. -/
-@[req "REQ-38214-5.2.4-033"]
 def keptLevels (fits : Nat → Bool) (levels : List Nat) : Nat :=
   cqiSelectAux (fun m => fits (levels.take m).sum) levels.length
 
@@ -441,11 +459,28 @@ theorem keptLevels_all (fits : Nat → Bool) (levels : List Nat) (hfit : fits le
 @[req "REQ-38214-5.2.4-026"]
 def pucchFormat4CsiAllowed (uciBits crcBits : Nat) : Bool := uciBits + crcBits ≤ 115
 
-/-- Omission of whole CSI reports on PUCCH (one-part reports): reports are omitted beginning with the
-lowest priority until the code rate is at most `maxCodeRate`; `sizes` are the payloads in priority
-order and `fits` the code rate check on the total payload. -/
+/-- When all CSI reports on a PUCCH consist of one part, whole reports are omitted, the lowest
+priority first (highest `Pri` value), until the code rate is at most `maxCodeRate = rNum / rDen`.
+`codedBits` is the number of bits of a set of reports and `resourceBits` what the PUCCH
+carries. -/
 @[req "REQ-38214-5.2.4-027" "REQ-38214-5.2.4-028" "REQ-38214-5.2.4-029"]
-def keptPucchReports (fits : Nat → Bool) (sizes : List Nat) : Nat := keptLevels fits sizes
+def keptOnePartReports (p : PriParams) (allOnePart : Bool) (codedBits : List CsiReport → Nat)
+    (resourceBits rNum rDen : Nat) (reports : List CsiReport) : List CsiReport :=
+  if allOnePart then
+    let ordered := sortByPriority p reports
+    ordered.take (cqiSelectAux
+      (fun m => decide (codedBits (ordered.take m) * rDen ≤ resourceBits * rNum)) ordered.length)
+  else reports
+
+/-- With two parts on PUCCH, Part 2 is omitted in the priority order of Table 5.2.3-1, lowest
+first, until its code rate is at most `maxCodeRate = rNum / rDen`. `levels` has the bits of
+priority 0, 1, 2, … and `resourceBits` what is left for Part 2. -/
+@[req "REQ-38214-5.2.4-030" "REQ-38214-5.2.4-031" "REQ-38214-5.2.4-033"]
+def keptPart2Levels (anyTwoParts : Bool) (resourceBits rNum rDen : Nat)
+    (levels : List Nat) : List Nat :=
+  if anyTwoParts then
+    levels.take (keptLevels (fun bits => decide (bits * rDen ≤ resourceBits * rNum)) levels)
+  else levels
 
 /-! ### Contents of the two parts of Type I CSI -/
 

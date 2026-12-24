@@ -94,7 +94,7 @@ def exBi : BindingIndication :=
     noRedundancy := true }
 #guard BindingIndication.parse exBi.print == some exBi
 #guard checkBindingIndication exBi == []
-#guard canUseReselectionForBinding exBi == false
+#guard (reselectionEntities exBi).all fun p => p.1 != .nfinst && p.1 != .nfserviceset
 #guard BindingIndication.effectiveScopes { bl := .nfSet, params := [(.nfset, "s1")] } == [.callback]
 #guard BindingIndication.appliesToAllOtherServices
   { bl := .nfSet, params := [(.nfset, "s1"), (.scope, "other-service")] } == true

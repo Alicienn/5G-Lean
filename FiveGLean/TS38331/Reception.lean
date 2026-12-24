@@ -269,6 +269,7 @@ structure Ctx where
 procedures of other specifications. -/
 inductive Out where
   | resetSourceMac
+  | releaseSourceMacConfig
   | releaseSourceRlc (lcid : Nat)
   | releaseSourceLch (lcid : Nat)
   | releaseDapsPdcp (lcid : Nat)
@@ -341,7 +342,7 @@ the source RLC entity and logical channel are released and PDCP leaves DAPS. -/
 def dapsReleaseBearers : Stage := fun d =>
   let daps := d.mcg.bearers.filter (·.daps)
   ({ d with mcg := { d.mcg with bearers := d.mcg.bearers.map (fun b => { b with daps := false }) } },
-    .resetSourceMac :: daps.flatMap (fun b =>
+    .resetSourceMac :: .releaseSourceMacConfig :: daps.flatMap (fun b =>
       [.releaseSourceRlc b.lcid, .releaseSourceLch b.lcid, .releaseDapsPdcp b.lcid]))
 
 /-- Then, for each SRB, the source PDCP and RLC entities, the source physical

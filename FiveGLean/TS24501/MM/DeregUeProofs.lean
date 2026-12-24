@@ -214,28 +214,60 @@ theorem finish_state (cfg : Config) (u : UeMm) (s : St) (r : Req) (e : List Out)
 theorem finish_idle (cfg : Config) (u : UeMm) (s : St) (r : Req) (e : List Out) :
     (finish cfg u s r e).1.2.ongoing = none := rfl
 
+theorem enterFinal_state (u : UeMm) (sc : Scope) (st : UeState) (a : Access)
+    (h : sc.covers a = true) :
+    ((enterFinal u sc st).acc a).state = keepSubstate (u.acc a).state st := by
+  have h3 : Scope.threeGpp.accesses = [Access.threeGpp] := by decide
+  have hn : Scope.nonThreeGpp.accesses = [Access.nonThreeGpp] := by decide
+  have hb : Scope.both.accesses = [Access.threeGpp, Access.nonThreeGpp] := by decide
+  unfold enterFinal
+  cases sc <;> cases a <;> first
+    | (simp [Scope.covers] at h; done)
+    | (rw [h3]; rfl)
+    | (rw [hn]; rfl)
+    | (rw [hb]; rfl)
+
+/-- `keepSubstate` gives the final state, or a 5GMM-DEREGISTERED substate. -/
+theorem keepSubstate_cases (cur st : UeState) :
+    keepSubstate cur st = st ∨
+      ((∃ sub, keepSubstate cur st = .deregistered sub) ∧ (∃ sub, cur = .deregistered sub)) := by
+  unfold keepSubstate; split
+  · exact Or.inr ⟨⟨_, rfl⟩, ⟨_, rfl⟩⟩
+  · exact Or.inl rfl
+
+theorem enterFinal_suci (u : UeMm) (sc : Scope) (st : UeState) :
+    (enterFinal u sc st).suci = u.suci := by
+  have h3 : Scope.threeGpp.accesses = [Access.threeGpp] := by decide
+  have hn : Scope.nonThreeGpp.accesses = [Access.nonThreeGpp] := by decide
+  have hb : Scope.both.accesses = [Access.threeGpp, Access.nonThreeGpp] := by decide
+  unfold enterFinal
+  cases sc
+  · rw [h3]; rfl
+  · rw [hn]; rfl
+  · rw [hb]; rfl
+
 /-- The DEREGISTRATION ACCEPT completes the procedure: T3521 and T3519 are
 stopped, the stored SUCI is deleted, the PDU sessions of each access are
-released and the UE is in 5GMM-NULL (disabling of 5GS services) or
-5GMM-DEREGISTERED. -/
+released and each access that waited for the accept is in 5GMM-NULL (disabling of
+5GS services) or 5GMM-DEREGISTERED. -/
 theorem onAccept_complete (cfg : Config) (u : UeMm) (s : St) (r : Req) (ho : s.ongoing = some r)
     (hsw : r.switchOff = false) :
     let x := onAccept cfg u s
     x.1.2.ongoing = none ∧ x.1.1.suci = none ∧ TimerCmd.stop UeTimer.t3521 ∈ x.2.1
       ∧ TimerCmd.stop UeTimer.t3519 ∈ x.2.1
       ∧ (∀ a, r.scope.covers a = true → Out.releaseSessions a ∈ x.2.2)
-      ∧ (∀ a, r.scope.covers a = true →
+      ∧ (∀ a, r.scope.covers a = true → (u.acc a).state = .deregisteredInitiated →
           (x.1.1.acc a).state = finalState cfg r) := by
-  simp only [onAccept, ho, hsw, Bool.false_eq_true, ite_false, finish, finishAs]
-  refine ⟨by simp [idle], ?_, by simp, by simp, ?_, ?_⟩
-  · simp [setScope, UeMm.modAcc, UeMm.setAcc]
-    split <;> split <;> simp_all
+  simp only [onAccept, ho, hsw, Bool.false_eq_true, ite_false]
+  refine ⟨by simp [idle], by simp [enterFinal_suci], by simp, by simp, ?_, ?_⟩
   · intro a ha
     simp only [List.mem_append, releases, releasesScope, List.mem_flatMap]
     left
     exact ⟨a, by simp [Scope.accesses, List.mem_filter]; cases a <;> simp [ha], by simp⟩
-  · intro a ha
-    rw [setScope_state _ _ _ _ ha]
+  · intro a ha hw
+    have hu : ({ u with suci := none } : UeMm).acc a = u.acc a := by cases a <;> rfl
+    rw [enterFinal_state _ _ _ _ ha, hu, hw]
+    rfl
 
 /-- After the accept, every access of the request is in 5GMM-NULL or
 5GMM-DEREGISTERED. -/
@@ -243,9 +275,12 @@ theorem onAccept_state (cfg : Config) (u : UeMm) (s : St) (r : Req) (ho : s.ongo
     (hsw : r.switchOff = false) (a : Access) (h : r.scope.covers a = true) :
     ((onAccept cfg u s).1.1.acc a).state = .null ∨
       ∃ sub, ((onAccept cfg u s).1.1.acc a).state = .deregistered sub := by
-  have := (onAccept_complete cfg u s r ho hsw).2.2.2.2.2 a h
-  rw [this]
-  exact finalState_cases cfg r
+  simp only [onAccept, ho, hsw, Bool.false_eq_true, ite_false]
+  rw [enterFinal_state _ _ _ _ h]
+  rcases keepSubstate_cases (({ u with suci := none } : UeMm).acc a).state (finalState cfg r) with hs | ⟨hs, _⟩
+  · rw [hs]
+    exact finalState_cases cfg r
+  · exact Or.inr hs
 
 /-- A switch-off de-registration ends in 5GMM-DEREGISTERED when the request has
 been sent or the window has elapsed. -/

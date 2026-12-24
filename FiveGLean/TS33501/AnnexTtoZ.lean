@@ -24,18 +24,55 @@ inductive LocalExposure where
   | direct
   deriving DecidableEq, Repr
 
-/-- Through a local NEF the security of clause 12 is used; annex T mandates
-nothing for the direct case. -/
-@[req "REQ-33501-T.2-001" "REQ-33501-T.2-002" "REQ-33501-T.2-003"]
+/-- The functions the network information passes through. -/
+inductive ExposureNode where
+  | lpsaUpf
+  | localNef
+  | localAf
+  deriving DecidableEq, Repr
+
+/-- Case 1: the L-PSA UPF exposes to the local AF through a local NEF. Case 2: directly. -/
+@[req "REQ-33501-T.2-001" "REQ-33501-T.2-002"]
+def localExposurePath : LocalExposure → List ExposureNode
+  | .viaLocalNef => [.lpsaUpf, .localNef, .localAf]
+  | .direct => [.lpsaUpf, .localAf]
+
+/-- What the request of a local AF must pass: through a local NEF, the security of clause
+12, that is mutual authentication with certificates and authorization by token; annex T
+mandates nothing for the direct case. -/
+@[req "REQ-33501-T.2-003"]
+def localExposureAccepted (nefAllowed afAllowed : List String) (nef af : PeerCheck)
+    (tokenValid : Bool) : LocalExposure → Bool
+  | .viaLocalNef => nefServes (nefAfAuthentication nefAllowed afAllowed nef af) tokenValid
+  | .direct => true
+
+/-- The mechanisms on the interface to the local AF. -/
 def localExposureProtection : LocalExposure → List Mechanism
   | .viaLocalNef => mandatory .nefAf
   | .direct => []
 
 /-- DNS over TLS between the UE and the EASDF, or the V-EASDF when roaming: the
 connection is authenticated and encrypted. -/
-@[req "REQ-33501-T.3-001" "REQ-33501-T.3-002" "REQ-33501-T.4-001" "REQ-33501-T.4-002"]
+@[req "REQ-33501-T.3-001" "REQ-33501-T.4-001"]
 theorem eas_discovery_over_tls :
     mandatory .ueEasdf = [.tls] ∧ Mechanism.tls.gives = .full := ⟨rfl, rfl⟩
+
+/-- Whether the UE uses a DNS connection to the EASDF (or V-EASDF): it is DNS over TLS,
+which encrypts, and the certificate of the server is valid and names the EASDF the UE has
+the security information of. -/
+def easDnsUsable (m : Mechanism) (server : PeerCheck) (easdf : String) : Bool :=
+  (mandatory .ueEasdf).contains m && server.chainValid && server.certificateIdentity == easdf
+
+/-- A DNS connection the UE uses is authenticated and encrypted. -/
+@[req "REQ-33501-T.3-002" "REQ-33501-T.4-002"]
+theorem eas_dns_authenticated_and_encrypted (m : Mechanism) (server : PeerCheck)
+    (easdf : String) (h : easDnsUsable m server easdf = true) :
+    server.chainValid = true ∧ server.certificateIdentity = easdf ∧
+      m.gives.confidentiality = true := by
+  simp only [easDnsUsable, mandatory, Bool.and_eq_true, List.contains_eq_mem, List.mem_singleton,
+    decide_eq_true_eq, beq_iff_eq] at h
+  obtain ⟨⟨rfl, hc⟩, hi⟩ := h
+  exact ⟨hc, hi, rfl⟩
 
 /-- Properties of a protocol proposed for N6 delay measurement. -/
 structure MeasurementProtocol where
@@ -47,8 +84,8 @@ structure MeasurementProtocol where
   blockedByOperator : Bool
   deriving DecidableEq, Repr
 
-/-- Whether a protocol may be used, `sensitive` when sensitive information is
-exchanged. -/
+/-- Whether a protocol follows the recommendations of annex T (all of them are "should"),
+`sensitive` when sensitive information is exchanged. -/
 @[req "REQ-33501-T.5-004"]
 def measurementUsable (p : MeasurementProtocol) (sensitive : Bool) : Bool :=
   p.authentication && p.integrity && p.antiReplay && (!sensitive || p.confidentiality) &&
@@ -71,7 +108,6 @@ theorem usable_measurement_protected (p : MeasurementProtocol) (s : Bool)
 
 /-- A user consent parameter: bound to the subscriber (SUPI or GPSI) and the
 purpose of processing, granted or not, from the time it was given. -/
-@[req "REQ-33501-V.2-003" "REQ-33501-V.2-004" "REQ-33501-V.2-005"]
 structure Consent where
   subscriber : String
   purpose : String
@@ -95,7 +131,6 @@ theorem revoked_not_effective (now t : Nat) (c : Consent) (h : c.revokedAt = som
   simp [effective, h, Nat.not_lt.mpr ht]
 
 /-- The subscription data of the UDM/UDR. -/
-@[req "REQ-33501-V.2-002"]
 structure UdmConsentData where
   consents : List Consent
   deriving DecidableEq, Repr
@@ -106,11 +141,21 @@ UDM. -/
 def udmRetrieveConsent (udm : UdmConsentData) (subscriber : String) : List Consent :=
   udm.consents.filter fun c => c.subscriber == subscriber
 
+/-- A consent parameter is stored in the subscription data. -/
+def udmStoreConsent (udm : UdmConsentData) (c : Consent) : UdmConsentData :=
+  ⟨c :: udm.consents⟩
+
+/-- What is stored as subscription data of the UDM/UDR is retrieved for its subscriber. -/
+@[req "REQ-33501-V.2-002"]
+theorem stored_consent_retrieved (udm : UdmConsentData) (c : Consent) :
+    c ∈ udmRetrieveConsent (udmStoreConsent udm c) c.subscriber := by
+  simp [udmRetrieveConsent, udmStoreConsent]
+
 /-- Processing for a purpose is accepted only with an effective consent. -/
 def mayProcess (now : Nat) (stored : List Consent) (subscriber purpose : String) : Bool :=
   stored.any fun c => c.subscriber == subscriber && c.purpose == purpose && effective now c
 
-@[req "REQ-33501-V.3-002"]
+@[req "REQ-33501-V.3-002" "REQ-33501-V.2-003" "REQ-33501-V.2-004" "REQ-33501-V.2-005"]
 theorem processing_needs_grant (now : Nat) (l : List Consent) (s p : String)
     (h : mayProcess now l s p = true) :
     ∃ c ∈ l, c.subscriber = s ∧ c.purpose = p ∧ c.granted = true := by
@@ -243,12 +288,18 @@ def mbsfCreate (protect : Bool) (session mskId : Nat) (msk : Octets) (lifetime :
 
 /-- A new MTK is multicast only protected under the MSK (TS 33.246) and is
 given to the MBSF. -/
-@[req "REQ-33501-W.4.1.2-004" "REQ-33501-W.4.1.2-005" "REQ-33501-W.4.1.2-006"
-  "REQ-33501-W.4.1.2-017"]
+@[req "REQ-33501-W.4.1.2-005" "REQ-33501-W.4.1.2-006" "REQ-33501-W.4.1.2-017"]
 def mbstfNewMtk (protect : Octets → Octets → Octets) (c : MbsContext) (mtk : Octets) :
     MbsContext × List MbsMessage :=
   ({ c with mtkId := c.mtkId + 1, mtk },
     [.mtkMulticast (c.mtkId + 1) (protect c.msk mtk), .mtkToMbsf c.sessionId (c.mtkId + 1) mtk])
+
+/-- The MBSTF generates a new MTK when the security policy of the MBS session calls for
+one; otherwise it keeps the current one. -/
+@[req "REQ-33501-W.4.1.2-004"]
+def mbstfRenewOnPolicy (policyCallsForNewMtk : Bool) (protect : Octets → Octets → Octets)
+    (c : MbsContext) (mtk : Octets) : MbsContext × List MbsMessage :=
+  if policyCallsForNewMtk then mbstfNewMtk protect c mtk else (c, [])
 
 theorem mtk_id_increases (p : Octets → Octets → Octets) (c : MbsContext) (m : Octets) :
     c.mtkId < (mbstfNewMtk p c m).1.mtkId := by simp [mbstfNewMtk]
@@ -361,7 +412,7 @@ structure DccfRequest where
   cca : Cca
 
 @[req "REQ-33501-X.1-003"]
-def consumerDccfRequest (sign : CcaClaims → List UInt8) (certificate : CertRef)
+def consumerDccfRequest (sign : CertRef → CcaClaims → List UInt8) (certificate : CertRef)
     (nfInstance : String) (now lifetime : Nat) (audience : List String)
     (token : SignedToken) : DccfRequest :=
   ⟨⟨token, true⟩, makeCca sign certificate nfInstance now lifetime audience⟩

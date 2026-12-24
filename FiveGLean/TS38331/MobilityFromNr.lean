@@ -53,7 +53,10 @@ structure State where
   t316 : Option Nat := none
   t390 : Bool := false
   supportsFastMcgReport : Bool := false
-  pscell : Option PsCellId := none
+  /-- The global cell identity of the PSCell, if available. -/
+  pscellCgi : Option Nat := none
+  pscellPci : Nat := 0
+  pscellFrequency : Nat := 0
   rlfReport : Option RlfReport := none
   deriving Repr, DecidableEq
 
@@ -73,7 +76,8 @@ def stopT316 (s : State) : State :=
     if s.supportsFastMcgReport then
       { s with t316 := none,
                rlfReport := some { s.rlfReport.getD {} with
-                 elapsedT316 := some elapsed, pscell := s.pscell } }
+                 elapsedT316 := some elapsed,
+                 pscell := some (psCellId s.pscellCgi s.pscellPci s.pscellFrequency) } }
     else { s with t316 := none, rlfReport := none }
 
 inductive Out where
@@ -258,6 +262,11 @@ theorem idle_only_after_connection_failure (f : Failure) (c : Command) (s : Cell
   split at h
   · next hc => exact hc.1
   · simp [backToSource] at h
+
+private def fastRecovery : State :=
+  { t316 := some 3, supportsFastMcgReport := true, pscellPci := 7, pscellFrequency := 9 }
+
+#guard (stopT316 fastRecovery).rlfReport.map (·.pscell) = some (some (.physical 7 9))
 
 #guard recovery .cannotConnect { target := .eutra, voiceFallback := true }
   { suitableSelected := false, acceptableForEmergency := true } 4 = .revertAndReestablish 4

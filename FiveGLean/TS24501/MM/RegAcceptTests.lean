@@ -58,6 +58,10 @@ def r1' := ueHandle { cfg0 with taiPlmn := fun t => if t == [3] then [0x22] else
 #guard r1.2.contains (.resetPlmnAttemptCounter [0x21] .threeGpp)
 #guard r1.2.contains (.setNssaiInclusionMode .d)
 #guard (view cfg0 msg1) = { t3502 := some 12, needsComplete := true }
+-- a release for steering of roaming needs a container that passes the counter check
+def msgSorTc : RegistrationAccept := { msg1 with sorTransparentContainer := some { listType := .plmnIdAndAct } }
+#guard releasesAfterSor { cfg0 with seeksOtherNet := true, releaseN1OnSor := true } msgSorTc
+#guard !releasesAfterSor { cfg0 with seeksOtherNet := true, releaseN1OnSor := true, sorCounterOk := false } msgSorTc
 
 -- no list of equivalent PLMNs: the stored list is deleted; no 5G-GUTI: no REGISTRATION COMPLETE
 def msg2 : RegistrationAccept := { registrationResult := { access := .threeGpp } }
@@ -229,6 +233,8 @@ def amfL2 : AmfConfig := { amfL with ladnConfigured := [], provideLadnInfoForExt
 -- LADN: the subscribed LADN DNN whose service area meets the registration area
 #guard (ladnDnns amf0 req0 [[2], [3]]) = [⟨[1], [[3]]⟩]
 #guard (ladnDnns amf0 { req0 with ladnIndication := some [] } [[2], [3]]) = [⟨[1], [[3]]⟩]
+-- the LADN service area is restricted to the registration area
+#guard (ladnDnns { amf0 with ladnConfigured := [⟨[1], [[3], [9]]⟩] } req0 [[2], [3]]) = [⟨[1], [[3]]⟩]
 
 def ctx0 : AmfCtx := { state := .registered }
 
@@ -289,6 +295,8 @@ def slAlt : SliceCfg := { allowedOfRequested := [[1]], alternative := [([5], [6]
 #guard allowedList slAlt { req0 with requestedNssai := some [[1]], caps := { sliceReplacement := true } } = [[1], [6]]
 #guard configuredIe slAlt { req0 with caps := { sliceReplacement := true } } = some [[1], [6]]
 #guard allowedList { slAlt with replacedAvailable := [[5]] } { req0 with requestedNssai := some [[1]], caps := { sliceReplacement := true } } = [[1]]
+-- an alternative S-NSSAI that would break the common NSSRG value is left out
+#guard allowedList { slAlt with nssrgCommon := fun l => l.length < 2 } { req0 with requestedNssai := some [[1]], caps := { sliceReplacement := true } } = [[1]]
 -- the partially allowed NSSAI without the replaced S-NSSAI outside its area of service
 #guard (nssaiIes { amf0 with slice := { partiallyAllowed := [[4], [5]], replacedOutsideAos := [[5]] } } { req0 with caps := { partialNssai := true } }).partiallyAllowed = some [[4]]
 -- time validity: a requested S-NSSAI that becomes available again forces the configured NSSAI and the time validity information

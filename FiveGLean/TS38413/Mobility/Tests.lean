@@ -728,4 +728,79 @@ def cfgF7 (r : Reading) : Cfg := cfgS { failure := r }
 #guard !prepared (cfgF7 .relaxed) (reqOne 40) [] [4]
 #guard !prepared (cfgF7 .strict) (reqOne 40) [] [4]
 
+
+/-! ## Conditions on the Handover Type, the node type and the algorithms -/
+
+-- ng-eNB: only the E-UTRA algorithm bit strings count (8.4.2.4-001 and -002)
+def ngEnbCfg : Cfg := { cfg with allowedEnc := [eutraAlg 2], allowedInt := [eutraAlg 2] }
+def bits2 : Val := .bits (List.replicate 16 false |>.set 1 true)
+def eutraOnlyCaps : Val :=
+  .seq [some (.bits (List.replicate 16 false)), some (.bits (List.replicate 16 false)),
+    some bits2, some bits2, none] []
+def capsReq (caps : Val) : NgMsg :=
+  mkHandoverRequest 40 { reqC with ueSecCap := caps }
+#guard rejectReason? ngEnbCfg (capsReq eutraOnlyCaps) == none
+#guard rejectReason? { cfg with allowedEnc := [2], allowedInt := [2] } (capsReq eutraOnlyCaps)
+  == some .encryptionAlgorithms
+
+-- Handover Type: the forwarding rules of one kind of handover do not fire for the other
+def fwdCfg : Cfg := { cfg with codec := { cfg.codec with dec := fun t v => match t with
+  | "PDUSessionResourceSetupRequestTransfer" =>
+      some (.seq [some (.seqOf [.seq [some (.int 22), some (.enum 1), some (.enum 0)] []])] [])
+  | "HandoverCommandTransfer" =>
+      some (.seq [none, none, some (.seqOf [.seq [some (.int 1), some .null, none] []]),
+        some (.seqOf [.seq [some (.int 249), some (.enum 1), some .null] []])] [])
+  | _ => cfg.codec.dec t v } }
+def typed (t : Nat) : NgMsg := mkHandoverRequest 40 { reqC with handoverType := t }
+#guard !(directForwardingDirs fwdCfg (typed 0)).isEmpty
+#guard (directForwardingDirs fwdCfg (typed 2)).isEmpty
+-- with the No PDU Session Indication the setup list is ignored, its directives included
+def fwdHandling (m : NgMsg) : List Handling :=
+  (hoDirs fwdCfg m).filterMap fun
+    | .inr (.directive d) => if d.key == "hoDirectFwdPath" then some d.handling else none
+    | _ => none
+#guard fwdHandling (typed 0) == [.assignForwarding]
+#guard fwdHandling (mkHandoverRequest 40
+  { reqC with extra := [ie idNoPDUSessionIndication .ignore .null, ie idMobileIABAuthorized .ignore .null] })
+  == [.ignore]
+def cmdTyped (t : Nat) : NgMsg := mkHandoverCommand 7 9 t none (some [(1, [1])]) none [4]
+#guard !(dlForwardingDrbDirs fwdCfg (cmdTyped 0)).isEmpty
+#guard (dlForwardingDrbDirs fwdCfg (cmdTyped 1)).isEmpty
+#guard (dlForwardingERabDirs fwdCfg (cmdTyped 0)).isEmpty
+#guard !(dlForwardingERabDirs fwdCfg (cmdTyped 1)).isEmpty
+
+-- Only the DRBs with a DL Forwarding UP TNL Information are considered accepted
+def drbDl : Val := .seq [some (.int 1), some .null, none] []
+def drbUlOnly : Val := .seq [some (.int 2), none, some .null] []
+def drbCfg (items : List Val) : Cfg := { cfg with codec := { cfg.codec with dec := fun t v =>
+  match t with
+  | "HandoverCommandTransfer" => some (.seq [none, none, some (.seqOf items)] [])
+  | _ => cfg.codec.dec t v } }
+#guard (dlForwardingDrbDirs (drbCfg [drbDl, drbUlOnly]) (cmdTyped 0)).map (·.vals) ==
+  [[.seqOf [drbDl]]]
+#guard (dlForwardingDrbDirs (drbCfg [drbUlOnly]) (cmdTyped 0)).isEmpty
+#guard (ranDirs (drbCfg [drbDl, drbUlOnly]) handoverCommandRules (cmdTyped 0)).filterMap (fun
+  | .inr (.directive d) => if d.key == "hcDlFwdDrb" then some d.vals else none
+  | _ => none) == [[.seqOf [drbDl]]]
+
+-- RRC Resume Cause: used only when the User Location Information is E-UTRA (ng-eNB)
+def psReq (uli : Nat) : NgMsg :=
+  Mobility.mkMsg .pathSwitchRequest .initiating
+    [ie idRRCResumeCause .ignore (.enum 0), ie idUserLocationInformation .ignore (.choice uli .null)]
+#guard !(rrcResumeCauseDirs cfg (psReq 0)).isEmpty
+#guard (rrcResumeCauseDirs cfg (psReq 1)).isEmpty
+
+-- The AMF is told which of RedCap and eRedCap was indicated (8.4.2.2, 8.4.4.2)
+def redCapKeys (rules : List Rule) (ep : EP) (kind : MsgKind) (id : Nat) : List String :=
+  (applyRules cfg.codec cfg.supports .amf rules
+    (Mobility.mkMsg ep kind [ie id .ignore (.enum 0)])).map (·.key)
+#guard redCapKeys pathSwitchRequestRules .pathSwitchRequest .initiating idRedCapIndication ==
+  ["prRedCap"]
+#guard redCapKeys pathSwitchRequestRules .pathSwitchRequest .initiating idERedCapIndication ==
+  ["prERedCap"]
+#guard redCapKeys handoverRequestAckRules .handoverResourceAllocation .successful
+  idRedCapIndication == ["haRedCap"]
+#guard redCapKeys handoverRequestAckRules .handoverResourceAllocation .successful
+  idERedCapIndication == ["haERedCap"]
+
 end FiveGLean.TS38413.Mobility.Tests

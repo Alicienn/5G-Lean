@@ -690,7 +690,7 @@ theorem ok_onAccept (cfg : Config) (u : UeMm) (s : SvcUe) (ies : Bytes) (h : Ok 
     split <;> simp [CounterReset.apply, setState_att]
   · exact h
 
-theorem ok_onReject (cfg : Config) (hw : cfg.hooks.Wf) (u : UeMm) (s : SvcUe) (n : Nat) (ies : Bytes)
+theorem ok_onReject (cfg : Config) (_hw : cfg.hooks.Wf) (u : UeMm) (s : SvcUe) (n : Nat) (ies : Bytes)
     (h : Ok (u, s)) : Ok (onReject cfg u s n ies).1 := by
   unfold onReject
   split
@@ -700,10 +700,7 @@ theorem ok_onReject (cfg : Config) (hw : cfg.hooks.Wf) (u : UeMm) (s : SvcUe) (n
     · refine ⟨?_, by simp⟩
       split <;> simp [CounterReset.apply, setState_att]
     · refine ⟨?_, h.2⟩
-      have := hw.reject_attempts u s n ies
-      have h1 : u.serviceRequestAttempts ≤ 5 := h.1
-      simp [setState_att]
-      omega
+      simp [CounterReset.apply, setState_att]
   · exact h
 
 theorem ok_onT3517 (cfg : Config) (u : UeMm) (s : SvcUe) (h : Ok (u, s)) : Ok (onT3517 cfg u s).1 := by

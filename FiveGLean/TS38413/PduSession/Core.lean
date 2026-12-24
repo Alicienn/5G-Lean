@@ -294,8 +294,7 @@ def respIes (allowed forced : List RespIe) (wanted : List RespIe) : List RespIe 
 def nodup (l : List RespIe) : List RespIe := l.eraseDups
 
 /-- Response IEs of a Setup Response transfer. -/
-@[req "REQ-38413-8.2.1.2-018" "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-071"
-  "REQ-38413-8.2.1.2-072"]
+@[req "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-071" "REQ-38413-8.2.1.2-072"]
 def setupRespIes (cfg : GnbCfg) (t : SetupTransfer) (wanted : List RespIe) : List RespIe :=
   let fl := ReqIe.ofFlows t.flows
   let sec := t.security
@@ -332,7 +331,7 @@ transfer content and the new session context. -/
   "REQ-38413-8.2.1.2-040" "REQ-38413-8.2.1.2-044" "REQ-38413-8.2.1.2-047"
   "REQ-38413-8.2.1.2-048" "REQ-38413-8.2.1.2-050" "REQ-38413-8.2.1.2-052"
   "REQ-38413-8.2.1.2-060" "REQ-38413-8.2.1.2-061" "REQ-38413-8.2.1.2-062"
-  "REQ-38413-8.2.1.2-017" "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.4-004"
+  "REQ-38413-8.2.1.2-017" "REQ-38413-8.2.1.2-024"
   "REQ-38413-8.2.1.2-061"
   "REQ-38413-8.2.1.2-013" "REQ-38413-8.2.1.2-021"]
 def settleSetup (cfg : GnbCfg) (id : PsId) (snssai : Option Val) (t : SetupTransfer)
@@ -432,9 +431,10 @@ def precheckModify (cfg : GnbCfg) (known dups : List PsId) (it : Item) : ModPre 
       !(t.release.contains f.qfi) && (flowFault cfg f).isNone
     .admitted { t with add := ok, release := t.release.filter fun q => !both.any (·.qfi == q) } bad
 
-/-- Response IEs of a Modify Response transfer. -/
-@[req "REQ-38413-8.2.3.2-011" "REQ-38413-8.2.3.2-025" "REQ-38413-8.2.3.2-062"
-  "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073"]
+/-- Response IEs of a Modify Response transfer. They are one list for the whole transfer and do
+not name a QoS flow, so the sentences that tie a response IE to the flow that asked for it (the
+*Uplink TL Container* and the *AN Packet Delay Budget Uplink* IEs) are not linked here. -/
+@[req "REQ-38413-8.2.3.2-062" "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073"]
 def modRespIes (cfg : GnbCfg) (t : ModTransfer) (up : Option UpAct) (o : ModOk) : List RespIe :=
   let fl := ReqIe.ofFlows t.add
   let forced :=
@@ -498,7 +498,7 @@ session keeps the configuration it had (the caller keeps the old context). -/
   "REQ-38413-8.2.3.2-023" "REQ-38413-8.2.3.2-024" "REQ-38413-8.2.3.2-029"
   "REQ-38413-8.2.3.2-030" "REQ-38413-8.2.3.2-033" "REQ-38413-8.2.3.2-037"
   "REQ-38413-8.2.3.2-038" "REQ-38413-8.2.3.2-047" "REQ-38413-8.2.3.2-048"
-  "REQ-38413-8.2.3.2-059" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"
+  "REQ-38413-8.2.3.2-059"
   "REQ-38413-8.2.3.2-034" "REQ-38413-8.2.3.2-036" "REQ-38413-8.2.3.2-041"]
 def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTransfer)
     (preFailed : List (Qfi × Cause)) (a : ModAns) : ModSettled :=
@@ -597,7 +597,6 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
 
 /-- Remove released QoS flows from a session; bearers left without flows
 disappear (clause 8.2.4.2: the NG-U UP TNL information is available again). -/
-@[req "REQ-38413-8.2.3.2-023"]
 def Sess.dropFlows (s : Sess) (qs : List Qfi) : Sess :=
   { s with flows := s.flows.filter (fun c => !qs.contains c.qfi),
            bearers := restrictBearers s.bearers fun q => !qs.contains q }

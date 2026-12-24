@@ -71,12 +71,34 @@ def jsonPatchItemAllowed (mediaType : String) (allowed : List (String × List Js
 /-- A JSON pointer: empty, or a sequence of `/`-prefixed tokens. -/
 def isJsonPointer (s : String) : Bool := s.isEmpty || s.startsWith "/"
 
-/-- A multipart patch message: the first part is the JSON Patch with Content-Id `patch`. -/
+/-- An operation object of a JSON Patch document. -/
+structure PatchOperation where
+  /-- The `op` member. -/
+  op : String
+  /-- The `path` member. -/
+  path : String
+  /-- The text of the `value` member, when there is one. -/
+  value : Option String := none
+  /-- The `from` member, when there is one. -/
+  source : Option String := none
+  deriving DecidableEq, Repr
+
+/-- An operation object as IETF RFC 6902 defines it: a known `op`, a JSON Pointer `path`, a
+`value` for `add`, `replace` and `test`, a JSON Pointer `from` for `move` and `copy`. -/
+def PatchOperation.wellFormed (o : PatchOperation) : Bool :=
+  isJsonPointer o.path &&
+  (if o.op == "add" || o.op == "replace" || o.op == "test" then o.value.isSome
+   else if o.op == "move" || o.op == "copy" then o.source.any isJsonPointer
+   else o.op == "remove")
+
+/-- One body part of a multipart message. -/
 structure MultipartPart where
   /-- Content-Id. -/
   contentId : String
   /-- Content type. -/
   contentType : String
+  /-- The body when it is an array of operation objects. -/
+  operations : Option (List PatchOperation) := none
   deriving DecidableEq, Repr
 
 /-- A boundary as RFC 2046 defines it: 1 to 70 characters of the allowed set, not ending with a
@@ -86,12 +108,14 @@ def boundaryOk (b : String) : Bool :=
   b.toList.all (fun c => c.isAlphanum && c.toNat < 128 || "'()+_,-./:=? ".toList.contains c) &&
   b.toList.getLast? != some ' '
 
-/-- The multipart/mixed rules: content key, boundary, first body part. -/
+/-- The multipart/mixed rules: content key, boundary, and a first body part that is an
+RFC 6902 patch document with `Content-Id` `patch`. -/
 @[req "REQ-29501-5.3.8.4-001" "REQ-29501-5.3.8.4-002" "REQ-29501-5.3.8.4-003"]
 def multipartPatchOk (mediaType : String) (boundary : String) (parts : List MultipartPart) : Bool :=
   mediaType == "multipart/mixed" && boundaryOk boundary &&
   (match parts with
-   | p :: _ => p.contentId == "patch" && p.contentType == "application/json-patch+json"
+   | p :: _ => p.contentId == "patch" && p.contentType == "application/json-patch+json" &&
+       p.operations.any (·.all PatchOperation.wellFormed)
    | [] => false)
 
 /-! ## Query parameters (5.3.13) -/
@@ -229,12 +253,15 @@ def accessTypeFor (m : Method) (target : Archetype) (isCreation isCustomOp : Boo
             else if target == .document then some .modify else none
   | .patch | .delete => if target == .document then some .modify else none
 
-/-- Whether `write` covers an operation: one that creates, modifies or deletes resource
-representations. -/
+/-- Whether `write` covers an operation: every one that creates, modifies or deletes resource
+representations, whatever the archetype, and a custom operation when it does so. -/
 @[req "REQ-29501-5.3.16-013"]
-def writeCovers (m : Method) (target : Archetype) (isCreation isCustomOp : Bool) : Bool :=
-  accessTypeFor m target isCreation isCustomOp == some .create ||
-  accessTypeFor m target isCreation isCustomOp == some .modify
+def writeCovers (m : Method) (isCreation isCustomOp customOpWrites : Bool) : Bool :=
+  if isCustomOp then customOpWrites
+  else match m with
+    | .get => false
+    | .post => isCreation
+    | .put | .patch | .delete => true
 
 /-- A resource/operation-level scope: service name, resource names or custom operation, and optionally
 the type of access. -/

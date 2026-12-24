@@ -115,8 +115,10 @@ structure SrOccasion where
   /-- An LBT failure indication was received from lower layers. -/
   lbtFailure : Bool := false
   lbtFailureRecoveryConfigured : Bool := false
-  /-- `rach-LessHO` is configured or a RACH-less LTM cell switch is ongoing. -/
-  rachLess : Bool := false
+  /-- `rach-LessHO` is configured. -/
+  rachLessHoConfigured : Bool := false
+  /-- A RACH-less LTM cell switch is ongoing. -/
+  rachLessLtmOngoing : Bool := false
   deriving Repr, DecidableEq
 
 /-- Inputs of the SR procedure. -/
@@ -133,8 +135,8 @@ inductive SrInput where
   trigger-specific cancellation condition holds). -/
   | cancel
   /-- Evaluate a pending SR when the MAC entity has (`true`) or has not
-  (`false`) a valid PUCCH resource for it; `rachLess` as in `SrOccasion`. -/
-  | check (hasValidPucch rachLess : Bool)
+  (`false`) a valid PUCCH resource for it; the RACH-less conditions are those of `SrOccasion`. -/
+  | check (hasValidPucch rachLessHoConfigured rachLessLtmOngoing : Bool)
   /-- An SR transmission occasion on a valid PUCCH resource. -/
   | occasion (o : SrOccasion)
 
@@ -164,39 +166,52 @@ def srSignalStep (cfg : SrConfig) (s : SrState) (o : SrOccasion) :
     ({ s with counter := s.counter + 1 }, [], [.signalSr])
   else (s, [], [.signalSr])
 
-/-- Resource-release actions when `SR_COUNTER` has reached `sr-TransMax`. -/
+/-- Resource-release actions once `SR_COUNTER` is no longer below `sr-TransMax`: PUCCH and SRS
+are released and the configured downlink assignments, uplink grants and semi-persistent CSI PUSCH
+resources are cleared. -/
 @[req "REQ-38321-5.4.4-021" "REQ-38321-5.4.4-022" "REQ-38321-5.4.4-023" "REQ-38321-5.4.4-024"]
-def srFallbackReleases : List SrOutput :=
-  [.releasePucch, .releaseSrs, .clearGrantsAndAssignments, .clearSpCsiResources]
+def srFallbackReleases (counter transMax : Nat) : List SrOutput :=
+  if counter < transMax then []
+  else [.releasePucch, .releaseSrs, .clearGrantsAndAssignments, .clearSpCsiResources]
 
 /-- Actions when `SR_COUNTER` has reached `sr-TransMax`: release PUCCH/SRS,
 clear configured grants/assignments and semi-persistent CSI resources, and
-unless RACH-less initiate Random Access on SpCell and cancel all pending SRs. -/
+if `rach-LessHO` is not configured and there is no ongoing RACH-less LTM cell switch,
+initiate Random Access on the SpCell and cancel all pending SRs. -/
 @[req "REQ-38321-5.4.4-025"]
-def srFallbackStep (s : SrState) (rachLess : Bool) :
+def srFallbackStep (cfg : SrConfig) (s : SrState)
+    (rachLessHoConfigured rachLessLtmOngoing : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
-  (if rachLess then s else { s with pendingSrs := [] }, [],
-    srFallbackReleases ++ (if rachLess then [] else [.initiateRandomAccess, .cancelAllSrs]))
+  if !rachLessHoConfigured && !rachLessLtmOngoing then
+    ({ s with pendingSrs := [] }, [],
+      srFallbackReleases s.counter cfg.transMax ++ [.initiateRandomAccess, .cancelAllSrs])
+  else (s, [], srFallbackReleases s.counter cfg.transMax)
 
 /-- Output produced when an SR transmission occasion is de-prioritized. -/
-@[req "REQ-38321-5.4.4-026"]
 def srDeprioritizedOutputs : List SrOutput := [.deprioritizedSr]
 
-/-- The transmission occasion of a pending SR. -/
+/-- The transmission occasion of a pending SR: with `sr-ProhibitTimer` not running and no
+measurement gap overlap, a transmission that is not prioritized is de-prioritized. -/
+@[req "REQ-38321-5.4.4-026"]
 def srOccasion (cfg : SrConfig) (prohibitRunning : Bool) (s : SrState) (o : SrOccasion) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if !s.pending || prohibitRunning || o.overlapsGap then (s, [], [])
   else if !o.prioritized then (s, [], srDeprioritizedOutputs)
   else if s.counter < cfg.transMax then srSignalStep cfg s o
-  else srFallbackStep s o.rachLess
+  else srFallbackStep cfg s o.rachLessHoConfigured o.rachLessLtmOngoing
 
-/-- Pending SRs triggered by the BSR procedure are cancelled (and their
-`sr-ProhibitTimer` stopped) when a MAC PDU with a Long, Refined Long or Short
-BSR covering the last triggering event is transmitted, or when the UL grants
-can accommodate all pending data. -/
+/-- The pending SR triggered by the BSR procedure is cancelled, and `sr-ProhibitTimer` stopped,
+when the UL grants can accommodate all pending data, or when a MAC PDU with a Long, Refined Long or
+Short BSR MAC CE covering the last event that triggered a BSR before the assembly is transmitted.
+`bsrTriggeredSinceAssembly`: a BSR was triggered after that assembly, so an SR stays pending for
+it, while the `sr-ProhibitTimer` of the SR triggered before the assembly is stopped. -/
 @[req "REQ-38321-5.4.4-007" "REQ-38321-5.4.4-008"]
-def srCancelledForBsr (pduHasBsrCoveringLastTrigger grantsFitAllData : Bool) : Bool :=
-  pduHasBsrCoveringLastTrigger || grantsFitAllData
+def srCancelBsrStep (s : SrState) (pduBsrCoversLastTrigger bsrTriggeredSinceAssembly
+    grantsFitAllData : Bool) : SrState × List (TimerCmd SrTimer) × List SrOutput :=
+  if s.pendingSrs.contains (some .bsr) && (grantsFitAllData || pduBsrCoversLastTrigger) then
+    if !grantsFitAllData && bsrTriggeredSinceAssembly then (s, [.stop .prohibit], [])
+    else ({ s with pendingSrs := s.pendingSrs.filter (· != some .bsr) }, [.stop .prohibit], [])
+  else (s, [], [])
 
 /-- Whether an event cancels a pending SR of the given trigger (5.4.4): for a
 BSR the BSR PDU or a grant fitting all data; for the other triggers the rule
@@ -382,9 +397,10 @@ def srTriggerStep (s : SrState) (t : Option SrTrigger) : SrState :=
 RACH-less handover or LTM cell switch is active: initiate Random Access on
 SpCell and cancel the pending SR. -/
 @[req "REQ-38321-5.4.4-012"]
-def srNoValidPucchStep (s : SrState) (valid rachLess : Bool) :
+def srNoValidPucchStep (s : SrState) (valid rachLessHoConfigured rachLessLtmOngoing : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
-  if s.pending && !valid && !rachLess then ({ s with pendingSrs := [] }, [], [.initiateRandomAccess])
+  if s.pending && !valid && !rachLessLtmOngoing && !rachLessHoConfigured then
+    ({ s with pendingSrs := [] }, [], [.initiateRandomAccess])
   else (s, [], [])
 
 /-- The event cancels this pending SR (never one whose trigger is not known). -/
@@ -392,12 +408,35 @@ def srCancels (e : SrCancelEvent) (t : Option SrTrigger) : Bool := t.any (srCanc
 
 /-- Cancel the pending SRs for which a matching cancellation event occurs, leaving the others
 pending, and stop the corresponding `sr-ProhibitTimer`. -/
-@[req "REQ-38321-5.4.4-010"]
 def srCancelEventStep (s : SrState) (e : SrCancelEvent) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if s.pendingSrs.any (srCancels e) then
     ({ s with pendingSrs := s.pendingSrs.filter (!srCancels e ·) }, [.stop .prohibit], [])
   else (s, [], [])
+
+/-- A pending SR that was not triggered by the BSR procedure, with what it was triggered for:
+`subject` identifies the SCell, the BFD-RS set, the Pre-emptive BSR or the request concerned, and
+`beforeAssembly` tells whether it was triggered prior to the assembly of the MAC PDU at hand. -/
+structure SrItem where
+  trigger : SrTrigger
+  subject : Nat := 0
+  beforeAssembly : Bool := true
+  deriving Repr, DecidableEq
+
+/-- The cancellation event `e` for `subject` cancels the pending SR: its trigger has a rule for
+the event, it was triggered for that subject, and a Pre-emptive BSR SR was triggered prior to the
+assembly of the transmitted MAC PDU. SRs of the BSR procedure follow `srCancelBsrStep`. -/
+def srItemCancelled (e : SrCancelEvent) (subject : Nat) (p : SrItem) : Bool :=
+  p.trigger != .bsr && srCancelledBy p.trigger e && p.subject == subject &&
+    (p.trigger != .preemptiveBsr || p.beforeAssembly)
+
+/-- Each pending SR that the event concerns is cancelled and its `sr-ProhibitTimer` stopped, if
+running; the others stay pending. -/
+@[req "REQ-38321-5.4.4-010"]
+def srCancelItems (pending : List SrItem) (e : SrCancelEvent) (subject : Nat) :
+    List SrItem × List (TimerCmd SrTimer) :=
+  (pending.filter (!srItemCancelled e subject ·),
+    (pending.filter (srItemCancelled e subject)).map fun _ => .stop .prohibit)
 
 /-- The timed handler of one SR configuration. -/
 def srHandle (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) :
@@ -406,9 +445,7 @@ def srHandle (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) :
   | .input (.triggerBy t) => (srTriggerStep s (some t), [], [])
   | .input (.cancelEvent e) => srCancelEventStep s e
   | .input .cancel => ({ s with pendingSrs := [] }, [.stop .prohibit], [])
-  | .input (.check valid rachLess) =>
-    if s.pending && !valid && !rachLess then ({ s with pendingSrs := [] }, [], [.initiateRandomAccess])
-    else (s, [], [])
+  | .input (.check valid ho ltm) => srNoValidPucchStep s valid ho ltm
   | .input (.occasion o) => srOccasion cfg (ctx.timers.isRunning .prohibit) s o
   | .expiry _ => (s, [], [])
 
@@ -419,8 +456,8 @@ def SrMachine (cfg : SrConfig) : TimedMachine SrState SrInput SrOutput SrTimer w
 
 /-- `srHandle`'s `.check` branch coincides with `srNoValidPucchStep`. -/
 theorem srHandle_check_eq (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState)
-    (valid rachLess : Bool) :
-    srHandle cfg ctx s (.input (.check valid rachLess)) = srNoValidPucchStep s valid rachLess := rfl
+    (valid ho ltm : Bool) :
+    srHandle cfg ctx s (.input (.check valid ho ltm)) = srNoValidPucchStep s valid ho ltm := rfl
 
 /-- Executable SR machine for a given order of simultaneous expiries. -/
 def SrMachine.exec (cfg : SrConfig) (ord : ExpiryOrder SrTimer := .canonical) :=
@@ -496,8 +533,8 @@ theorem srHandle_inv (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) (e : TE
       simp only [srHandle, srCancelEventStep]
       split <;> exact h
     | cancel => exact h
-    | check v r =>
-      simp only [srHandle]
+    | check v ho ltm =>
+      simp only [srHandle, srNoValidPucchStep]
       split <;> exact h
     | occasion o => exact srOccasion_inv cfg _ s o h
 

@@ -319,8 +319,8 @@ inductive CltmOutcome where
 /-- The L1 branches of clause 5.36.3 taken when no stored Timing Advance applies: a measured
 Timing Advance that is valid gives a RACH-less switch, otherwise Random Access is initiated on the
 SpCell and the switch is RACH-based. -/
-@[req "REQ-38321-5.36.3-011" "REQ-38321-5.36.3-012" "REQ-38321-5.36.3-013"
-  "REQ-38321-5.36.3-014"]
+@[req "REQ-38321-5.36.3-010" "REQ-38321-5.36.3-011" "REQ-38321-5.36.3-012"
+  "REQ-38321-5.36.3-013" "REQ-38321-5.36.3-014"]
 def cltmL1NoStoredTa (c : CltmCtx) : CltmOutcome :=
   if c.cgConfigured && c.ueBasedTaMeasured && c.measuredTaValid then
     .rachLess .measured (some c.l1Rs)
@@ -329,15 +329,14 @@ def cltmL1NoStoredTa (c : CltmCtx) : CltmOutcome :=
 /-- The L1 branches of the decision tree of clause 5.36.3, after the MAC reset: with a configured
 grant and the time alignment timer running (one TAG, or two TAGs) the stored Timing Advance
 Command is processed and the switch is RACH-less. -/
-@[req "REQ-38321-5.36.3-005" "REQ-38321-5.36.3-006" "REQ-38321-5.36.3-008"
-  "REQ-38321-5.36.3-009"]
+@[req "REQ-38321-5.36.3-004" "REQ-38321-5.36.3-005" "REQ-38321-5.36.3-006"
+  "REQ-38321-5.36.3-007" "REQ-38321-5.36.3-008" "REQ-38321-5.36.3-009"]
 def cltmDecideL1 (c : CltmCtx) : CltmOutcome :=
   if c.cgConfigured && !c.twoTags && c.timerRunning then .rachLess .stored (some c.l1Rs)
   else if c.cgConfigured && c.twoTags && c.timerRunning then .rachLess .stored (some c.l1Rs)
   else cltmL1NoStoredTa c
 
 /-- The SSB or CSI-RS of a RACH-less L1 switch is selected. -/
-@[req "REQ-38321-5.36.3-004" "REQ-38321-5.36.3-007" "REQ-38321-5.36.3-010"]
 theorem cltmDecideL1_selects (c : CltmCtx) (ta : CltmTa) (rs : Option Nat)
     (h : cltmDecideL1 c = .rachLess ta rs) : rs = some c.l1Rs := by
   unfold cltmDecideL1 cltmL1NoStoredTa at h

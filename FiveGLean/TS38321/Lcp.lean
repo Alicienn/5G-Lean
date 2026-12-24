@@ -176,12 +176,18 @@ theorem LcpChannel.allowedCellAndCgType1_caDup_deactivated (c : LcpChannel) (g :
   simp [LcpChannel.allowedCellAndCgType1, h, hcg]
 
 /-- DAPS handover (5.4.3.1.3): before the Random Access completes, the target
-MAC entity does not select non-DAPS DRB channels for an RAR/MSGA grant; the
-source MAC entity selects only DAPS DRB channels. -/
-@[req "REQ-38321-5.4.3.1.3-001" "REQ-38321-5.4.3.1.3-002"]
-def dapsSelectable (isDapsDrb : Bool) (targetBeforeRaComplete rarOrMsgaGrant sourceEntity : Bool) :
-    Bool :=
-  (!(targetBeforeRaComplete && rarOrMsgaGrant) || isDapsDrb) && (!sourceEntity || isDapsDrb)
+MAC entity does not select the channels of non-DAPS DRBs for the grant of a
+Random Access Response or of the MSGA payload. Other channels, SRB channels
+included, are not restricted by this rule. -/
+@[req "REQ-38321-5.4.3.1.3-001"]
+def dapsTargetSelectable (isNonDapsDrb beforeDapsRaCompletion rarOrMsgaGrant : Bool) : Bool :=
+  !(isNonDapsDrb && beforeDapsRaCompletion && rarOrMsgaGrant)
+
+/-- DAPS handover (5.4.3.1.3): during the handover the source MAC entity selects
+only the channels of DAPS DRBs. -/
+@[req "REQ-38321-5.4.3.1.3-002"]
+def dapsSourceSelectable (dapsHandoverOngoing isDapsDrb : Bool) : Bool :=
+  !dapsHandoverOngoing || isDapsDrb
 
 /-- A PDCP SDU is priority adjustable when `priorityAdjustmentThreshold` is
 configured and, at the first symbol of the transmission, its remaining time is
@@ -701,13 +707,17 @@ structure SkipCtx where
   uciMultiplexed : Bool
   aperiodicCsi : Bool
   zeroMacSdus : Bool
-  onlyPeriodicBsrNoData : Bool
+  /-- The MAC PDU includes only the periodic BSR. -/
+  onlyPeriodicBsr : Bool
+  /-- There is data available for at least one LCG. -/
+  dataAvailableAnyLcg : Bool
   onlyPaddingBsr : Bool
 
 /-- The MAC PDU is not generated for the HARQ entity. -/
 @[req "REQ-38321-5.4.3.1.3-018" "REQ-38321-5.4.3.1.3-019"]
 def skipUplinkTx (c : SkipCtx) : Bool :=
-  let content := c.zeroMacSdus && (c.onlyPeriodicBsrNoData || c.onlyPaddingBsr)
+  let content :=
+    c.zeroMacSdus && ((c.onlyPeriodicBsr && !c.dataAvailableAnyLcg) || c.onlyPaddingBsr)
   if (c.enhancedSkipDynamic && c.gntCRnti) || (c.enhancedSkipConfigured && c.gntConfigured) then
     !c.uciMultiplexed && !c.aperiodicCsi && content
   else if (c.skipDynamic && c.gntCRnti) || c.gntConfigured then

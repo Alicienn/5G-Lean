@@ -49,6 +49,7 @@ roots = ["InteropHarness.Ngap", "InteropHarness.Builders", "InteropHarness.Machi
   "InteropHarness.Endpoints", "InteropHarness.Sessions", "InteropHarness.Lifecycle",
   "InteropHarness.PduSessions", "InteropHarness.Network", "InteropHarness.Handover",
   "InteropHarness.Paging",
+  "InteropHarness.Eps",
   "InteropHarness.Replay",
   "InteropHarness.Tables"]
 

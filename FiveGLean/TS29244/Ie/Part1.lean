@@ -222,7 +222,7 @@ theorem causeFor_valid (r : CauseReason) : cause.wf [some (.num (causeFor r))] =
 /-! ## 8.2.2 Source Interface -/
 
 /-- Source Interface: a 4-bit Interface value in octet 5. -/
-@[req "REQ-29244-8.2.2-001" "REQ-29244-8.2.2-002"]
+@[req "REQ-29244-8.2.2-001"]
 def sourceInterface : IeDef := { type := 20, layout := [flags 0x0F] }
 
 /-- Interface values of the Source Interface IE. -/
@@ -230,6 +230,8 @@ inductive SourceInterfaceValue where
   | access | core | sgiLan | cpFunction | vnInternal
   deriving DecidableEq, Repr
 
+/-- The values of Table 8.2.2-1. -/
+@[req "REQ-29244-8.2.2-002"]
 def SourceInterfaceValue.code : SourceInterfaceValue → Nat
   | .access => 0
   | .core => 1
@@ -237,7 +239,6 @@ def SourceInterfaceValue.code : SourceInterfaceValue → Nat
   | .cpFunction => 3
   | .vnInternal => 4
 
-@[req "REQ-29244-8.2.2-002"]
 theorem SourceInterfaceValue.code_wf (i : SourceInterfaceValue) : sourceInterface.wf [some (.num i.code)] = true := by
   cases i <;> decide
 
@@ -301,7 +302,6 @@ def fTeidSenderAllowed (fromCp : Bool) (vs : Env) : Bool :=
 
 /-- A dual-stack F-TEID carries one TEID shared by both addresses, and both
 flags may be set together, with or without CHOOSE. -/
-@[req "REQ-29244-8.2.3-012"]
 theorem fTeid_dual_stack :
     fTeid.wf [some (.num 3), some (.num 7), some (.bytes [10, 0, 0, 1]),
       some (.bytes (List.replicate 16 1)), none] = true ∧
@@ -328,7 +328,7 @@ theorem assignFteid_same_chooseId {T : Type} (alloc : Nat → T) (assigned : Lis
 /-! ## 8.2.4 Network Instance -/
 
 /-- Network Instance: an OctetString identifying a network instance. -/
-@[req "REQ-29244-8.2.4-001" "REQ-29244-8.2.4-002"]
+@[req "REQ-29244-8.2.4-001"]
 def networkInstance : IeDef := octetStringIe 22
 
 /-- The identifier may be written as labels (domain name or APN, TS 23.003):
@@ -495,7 +495,6 @@ def extendedMatches (width : Nat) (f : FlowPattern) (x : FilterExtension)
     x.spi.all (fun s => spi == some s) && x.flowLabel.all (fun l => flowLabel == some l)
 
 /-- An SDF Filter ID identifies one filter among those of a PFCP session. -/
-@[req "REQ-29244-8.2.5-023"]
 def uniqueFilterIds (ids : List Nat) : Bool := decide ids.Nodup
 
 /-- A bidirectional filter is written for downlink flows; uplink packets are
@@ -513,7 +512,7 @@ def bidirectionalMatches (width : Nat) (f : FlowPattern) (downlink : Bool)
 /-- One instance (Figure 8.2.5-2). Fields: flags (SSRCPI, PTPI, MIDPI, RHIDMPI,
 RPTPI), SSRC, Payload Type, Media Identification Tag, RTP SDES header
 extension ID for MID, RTCP Packet Type. -/
-@[req "REQ-29244-8.2.5-027" "REQ-29244-8.2.5-035" "REQ-29244-8.2.5-037" "REQ-29244-8.2.5-038"]
+@[req "REQ-29244-8.2.5-027" "REQ-29244-8.2.5-035" "REQ-29244-8.2.5-038"]
 def rtpInfo : Layout :=
   [flags 0x1F, (uint 4).ifBit 0 1, (uint 1).ifBit 0 2, (sized 1).ifBit 0 3,
    (uint 1).ifBit 0 4, (uint 1).ifBit 0 5]
@@ -553,7 +552,6 @@ theorem rtpInfo_rtcpPacketType {vs : Env} {v : Option Val} (h : wfFrom [] rtpInf
 def rtpSenderFlagsOk (vs : Env) : Bool := !(bitAt vs 0 3 && !bitAt vs 0 5) || bitAt vs 0 4
 
 /-- Spare bits 6 to 8 of an instance are cleared by the receiver. -/
-@[req "REQ-29244-8.2.5-034"]
 theorem rtpInfo_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x1F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x1F), tail) :=
   Field.decode_num_ignores_spare 1 0x1F r tail (by simpa using h)
@@ -718,7 +716,7 @@ def timeThreshold : IeDef := uintIe 32 4
 /-! ## 8.2.15 Monitoring Time -/
 
 /-- Monitoring Time: an Unsigned32 binary integer. -/
-@[req "REQ-29244-8.2.15-001" "REQ-29244-8.2.15-003"]
+@[req "REQ-29244-8.2.15-001"]
 def monitoringTime : IeDef := uintIe 33 4
 
 /-! ## 8.2.17 Subsequent Time Threshold -/
@@ -865,7 +863,7 @@ def redirectHasPort (t : Nat) : Bool := decide (5 ≤ t ∧ t ≤ 8)
 
 /-- Redirect Information: address type, server address, other server address
 and port, according to the address type. -/
-@[req "REQ-29244-8.2.20-001" "REQ-29244-8.2.20-002"]
+@[req "REQ-29244-8.2.20-002"]
 def redirectInformation : IeDef :=
   { type := 38,
     layout := [flags 0x0F,

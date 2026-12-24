@@ -56,6 +56,17 @@ def lcpM := LcpMachine [chA, chB]
 def chB1 : LcpChannel := { chB with allowedScsList := some [1] }
 #guard (chB1.allowedOn g0 == false)
 #guard (chB1.allowedOn { g0 with scs := 1 } == true)
+
+-- DAPS handover: before the Random Access completes, the target MAC entity
+-- leaves out non-DAPS DRB channels only; SRB channels stay selectable.
+#guard dapsTargetSelectable true true true == false
+#guard dapsTargetSelectable false true true == true
+#guard dapsTargetSelectable true false true == true
+#guard dapsTargetSelectable true true false == true
+-- The source MAC entity keeps only DAPS DRB channels during the handover.
+#guard dapsSourceSelectable true false == false
+#guard dapsSourceSelectable true true == true
+#guard dapsSourceSelectable false false == true
 def lcpM1 := LcpMachine [chA, chB1]
 #guard (lcpM1.run lcpM1.init
     (List.replicate 5 .tick ++ [.grant 200 2 g0 [(1, 20, 0), (2, 1000, 0)]])).2
@@ -106,7 +117,9 @@ def occ : TInput SrInput := .input (.occasion {})
       .clearSpCsiResources, .initiateRandomAccess, .cancelAllSrs]
 #guard ((sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ]).1.st.counter == 2)
 -- No valid PUCCH resource: Random Access right away.
-#guard (sr.run sr.init [.input .trigger, .input (.check false false)]).2 == [.initiateRandomAccess]
+#guard (sr.run sr.init [.input .trigger, .input (.check false false false)]).2 == [.initiateRandomAccess]
+#guard (sr.run sr.init [.input .trigger, .input (.check false true false)]).2 == []
+#guard (sr.run sr.init [.input .trigger, .input (.check false false true)]).2 == []
 #guard !mayStopRaForBsr { ulGrantsFitAllData := true }
 #guard mayStopRaForBsr { ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true }
 #guard mayStopRandomAccessFor .slCsi { slGrantFitsCsiCe := true }
@@ -169,6 +182,9 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
 #guard ((bsr.run bsr.init [.input (.setData 3 100)]).1.st.regular == false)
 -- A BSR in a MAC PDU cancels the triggers and the SR.
 #guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr]).2 == [.cancelSr]
+-- A BSR triggered after the assembly of that PDU stays triggered.
+#guard ((bsr.run bsr.init [.input (.setData 1 100),
+    .input (.pduWithBsr .short true { regular := true })]).1.st.regular == true)
 -- retxBSR-Timer expiry with data buffered triggers a regular BSR (20 ticks).
 #guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsr, .input (.newDataGrant)]
     ++ List.replicate 20 .tick)).1.st.regular == true)
@@ -258,6 +274,8 @@ def p30 : FrameParams := { slotsPerFrame := 20 }
 #guard (dlSpsSlot p30 100 3 20 0 == 20 * 100 + 3) && (dlSpsSlot p30 100 3 20 1 == 20 * 100 + 43)
 -- Wrap-around at 1024 frames.
 #guard (dlSpsSlot p30 1023 19 20 1 == 39)
+-- periodicityExt = 3 at 30 kHz SCS is 1.5 ms, that is 3 slots.
+#guard (dlSpsSlot p30 100 3 (3 / 2) 2 == 20 * 100 + 9)
 #guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 0 == 4 * 14 + 2)
 #guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 3 == 4 * 14 + 2 + 420)
 #guard (type2Symbol { slotsPerFrame := 10 } 8 1 3 280 2 == 8 * 140 + 14 + 3 + 560)
@@ -352,10 +370,42 @@ def chP : LcpChannel := { id := 2, priority := 3 }
   == some false)
 #guard (cgGrantDelivery { cgRetxConfigured := true } == some true)
 #guard (cgGrantDelivery { cgRetxConfigured := true, cgTimerRunning := true } == none)
-#guard (cgGrantDelivery { newTxAllowed := true } == some true)
-#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRetxRunning := true, sdtRrcNew := true } == none)
-#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRrcNew := true } == some true)
-#guard (cgGrantDelivery { rrcRetxConfigured := true, sdtRrcRetx := true } == some false)
+#guard (cgGrantDelivery {} == some true)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRetxRunning := true, sdtInitialCcch := true } == none)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtInitialCcch := true } == some true)
+#guard (cgGrantDelivery { rrcRetxConfigured := true, hoOngoing := true, prevWasHoFirst := true } == some false)
+
+-- A new transmission needs one of the listed conditions, a usable PUSCH duration, and the same
+-- HARQ process rule for the RACH-less completion.
+#guard (cgGrantDelivery { sdtOngoing := true } == none)
+#guard (cgGrantDelivery { sdtOngoing := true, sdtPdcchReceived := true } == some true)
+#guard (cgGrantDelivery { hoOngoing := true } == none)
+#guard (cgGrantDelivery { overlapsPdcch := true } == none)
+#guard (cgGrantDelivery { lchBased := true, overlapsPdcch := true } == some true)
+#guard (cgGrantDelivery { lchBased := true, overlapsTempCRnti := true } == none)
+def cgSdtBusy : CgDeliveryCtx :=
+  { sdtRetxConfigured := true
+    sdtPdcchReceived := true
+    prevWasSdtInitial := true
+    cgTimerRunning := true }
+#guard (cgGrantDelivery cgSdtBusy == none)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, prevWasSdtInitial := true } == some false)
+#guard (cgSetHarqProcessId { overlapsRar := true } { periodicity := 14, nrofHarqProcesses := 4 }
+  28 0 == none)
+def rcOtherProc : CRntiGrantCtx :=
+  { forCRnti := true
+    prevCsOrConfigured := false
+    procCg := false
+    afterFirstPusch := true
+    ongoingRachlessHo := true
+    ongoingRachlessLtm := false }
+#guard (cRntiCompletionActions rcOtherProc == [])
+#guard retxIgnored { sTx2Panel := true }
+  { addr := .configured, harq := 1, partOfBundle := true, overlapsPdcchGrant := true }
+  { } == false
+#guard retxIgnored {}
+  { addr := .configured, harq := 1, partOfBundle := true, overlapsPdcchGrant := true }
+  { } == true
 
 -- F2: timer actions at grant reception.
 def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcRetransmissionTimer := some 6 }
@@ -382,6 +432,7 @@ def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcR
 -- F3: completion of the RACH-less handover only for a grant on the C-RNTI.
 def rc : CRntiGrantCtx :=
   { forCRnti := true, prevCsOrConfigured := false, procCg := false, afterFirstPusch := true,
+    newTxOnFirstPuschProcess := true,
     ongoingRachlessHo := true, ongoingRachlessLtm := false }
 #guard (cRntiGrantActions rc).contains .rachlessHoCompleted
 #guard !(cRntiGrantActions { rc with forCRnti := false }).contains .rachlessHoCompleted
@@ -655,5 +706,23 @@ def gAct : UlGrantIn := { addr := .csRnti, harq := 1, ndi := false }
 
 -- `lpwus-PDCCH-MonitoringTimer` running is Active Time.
 #guard activeTime drx.init.timers { lpwusMonitoringRunning := true }
+
+-- The BSR SR is cancelled by a covering PDU (not when a BSR was triggered since the assembly) or
+-- by a grant that fits all data, and only then is the prohibit timer stopped.
+def srBsrPend : SrState := { pendingSrs := [some .bsr] }
+#guard (srCancelBsrStep srBsrPend true false false).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend true false false).2.1 == [.stop .prohibit]
+#guard (srCancelBsrStep srBsrPend true true false).1.pendingSrs == [some .bsr]
+#guard (srCancelBsrStep srBsrPend true true false).2.1 == [.stop .prohibit]
+-- Per-subject cancellation: only the SR triggered for that SCell goes, and a Pre-emptive BSR SR
+-- only if it was triggered before the assembly.
+#guard (srCancelItems [⟨.bfrScell, 1, true⟩, ⟨.bfrScell, 2, true⟩] .bfrPduTransmitted 1).1
+  == [⟨.bfrScell, 2, true⟩]
+#guard (srCancelItems [⟨.preemptiveBsr, 0, false⟩] .preemptiveBsrPduTransmitted 0).1.length == 1
+#guard (srCancelItems [⟨.preemptiveBsr, 0, true⟩] .preemptiveBsrPduTransmitted 0).2
+  == [.stop .prohibit]
+#guard (srCancelItems [⟨.bsr, 0, true⟩] .grantsFitAllData 0).1.length == 1
+#guard (srCancelBsrStep srBsrPend false false true).1.pendingSrs == []
+#guard (srCancelBsrStep srBsrPend false false false).2.1 == []
 
 end FiveGLean.TS38321.Tests

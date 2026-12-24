@@ -143,10 +143,11 @@ inductive Out where
   | applySlRlc0
   | applySrb0SdapPdcp
   | releaseSlRlc0
-  | defaultL1FromSib1
+  /-- The default L1 values, as pairs of parameter and value. -/
+  | defaultL1 (values : List (Nat × Nat))
   | defaultMac
   | ccchConfiguration
-  | timeAlignmentTimerCommon
+  | timeAlignmentTimerCommon (timer : Nat)
   | sendRequest
   | reestablishSrb1Pdcp
   | establishSlRlcSrb1
@@ -221,6 +222,18 @@ def suspendBearers (iabMt relayChannels : Bool) : Stage := fun d =>
         mrbs := d.bearers.mrbs.map (·.id),
         bhChannels := if iabMt then d.mcg.bhChannels ++ d.scg.bhChannels else [],
         relayChannels := if relayChannels then d.mcg.relayChannels else [] } }, [])
+
+/-- `s` suspends every SRB of `d` but SRB0, every DRB and MRB of `d`, the BH RLC
+channels on an IAB-MT and the Uu relay RLC channels when asked. -/
+def Suspends (iabMt relayChannels : Bool) (s : Suspended) (d : Config) : Prop :=
+  s.srbs = d.bearers.srbs.filter (· ≠ 0) ∧ s.drbs = d.bearers.drbs.map (·.id) ∧
+    s.mrbs = d.bearers.mrbs.map (·.id) ∧
+    (iabMt = true → s.bhChannels = d.mcg.bhChannels ++ d.scg.bhChannels) ∧
+    (relayChannels = true → s.relayChannels = d.mcg.relayChannels)
+
+theorem suspendBearers_suspends (iabMt relayChannels : Bool) (d : Config) :
+    Suspends iabMt relayChannels (suspendBearers iabMt relayChannels d).1.suspended d :=
+  ⟨rfl, rfl, rfl, fun h => by simp [suspendBearers, h], fun h => by simp [suspendBearers, h]⟩
 
 /-- The LTM configuration release procedure for the MCG, then for the SCG. -/
 def releaseLtm : Stage :=
@@ -481,15 +494,18 @@ theorem initiate_releases_radio (c : Ctx) (d : Config) (h : c.attempts = false) 
   refine ⟨?_, u1.trans a, u2.trans b, u3.trans e⟩
   simp [initiate, Stage.then, h, strip, releaseRadio]
 
-/-- Every SRB but SRB0 is suspended, with every DRB and multicast MRB. -/
+/-- Every SRB but SRB0 is suspended, with every DRB and multicast MRB, the BH
+RLC channels of an IAB-MT and, on an L2 U2N Relay UE, the Uu relay RLC
+channels. -/
 @[req "REQ-38331-5.3.7.2-010"]
 theorem initiate_suspends (c : Ctx) (d : Config) (h : c.attempts = false) :
-    (∀ s ∈ (initiate c d).1.suspended.srbs, s ≠ 0) ∧
-      (initiate c d).1.suspended = (strip c d).1.suspended := by
-  have e : (initiate c d).1.suspended = (strip c d).1.suspended := by
+    Suspends c.iabMt c.relayChannelsSuspend (initiate c d).1.suspended (releaseRadio c d).1 := by
+  have e : (initiate c d).1.suspended
+      = (suspendBearers c.iabMt c.relayChannelsSuspend (releaseRadio c d).1).1.suspended := by
     rw [initiate_strips c d h]
-    exact (untouched_always c _ ).2.2.2.2.2
-  exact ⟨e ▸ (strip_fields c d).2.2.2.2.2.2.2, e⟩
+    exact (untouched_always c _).2.2.2.2.2
+  rw [e]
+  exact suspendBearers_suspends ..
 
 /-- In MR-DC the SCG is released, and the LTM configuration of both cell groups. -/
 @[req "REQ-38331-5.3.7.2-012" "REQ-38331-5.3.7.2-013"]
@@ -516,6 +532,7 @@ the source keys discarded. -/
 @[req "REQ-38331-5.3.7.2-056" "REQ-38331-5.3.7.2-061" "REQ-38331-5.3.7.2-062"]
 theorem daps_source_released (d : Config) (h : d.mcg.bearers.any (·.daps) = true) :
     .reception .resetSourceMac ∈ (releaseDapsSource d).2 ∧
+      .reception .releaseSourceMacConfig ∈ (releaseDapsSource d).2 ∧
       .reception .releaseSourcePhysical ∈ (releaseDapsSource d).2 ∧
       .reception .discardSourceKeys ∈ (releaseDapsSource d).2 := by
   simp [releaseDapsSource, h, lift, Reception.Stage.then, Reception.dapsReleaseBearers,
@@ -533,7 +550,8 @@ theorem daps_bearers_released (d : Config) (b : CellGroup.RlcBearer) (hb : b ∈
       o = Reception.Out.releaseDapsPdcp b.lcid →
       o ∈ (Reception.dapsReleaseBearers d).2 := by
     intro o ho
-    refine List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨b, List.mem_filter.mpr ⟨hb, h⟩, ?_⟩)
+    refine List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_flatMap.mpr ⟨b, List.mem_filter.mpr ⟨hb, h⟩, ?_⟩))
     rcases ho with rfl | rfl <;> simp
   simp only [releaseDapsSource, ha, ite_true, lift, Reception.Stage.then]
   exact ⟨List.mem_map_of_mem (List.mem_append_left _ (hm _ (.inl rfl))),
@@ -624,6 +642,12 @@ structure CellCtx where
   /-- The selected cell is an LTM candidate of the MCG: its identity and
   `ltm-NoSecurityChangeID`. -/
   ltmCandidate : Option (Nat × Option Nat) := none
+  /-- The default L1 values of the physical layer specifications. -/
+  l1Defaults : List (Nat × Nat) := []
+  /-- The L1 parameters for which `SIB1` provides a value. -/
+  l1FromSib1 : List Nat := []
+  /-- `timeAlignmentTimerCommon` of `SIB1`. -/
+  timeAlignmentCommon : Nat := 0
 
 /-- The triggers for which the stored conditional reconfiguration applies. -/
 def Trigger.allowsCondRecovery : Trigger → Bool
@@ -690,8 +714,9 @@ def cleanUp : Stage :=
         cond := { d.cond with servingSecurityCellSetId := none } }, [.releaseSlRlc0])
 
 /-- The defaults applied before the request is sent. -/
-def defaults : List Out :=
-  [.defaultL1FromSib1, .defaultMac, .ccchConfiguration, .timeAlignmentTimerCommon, .sendRequest]
+def defaults (c : CellCtx) : List Out :=
+  [.defaultL1 (c.l1Defaults.filter fun d => !c.l1FromSib1.contains d.1), .defaultMac,
+    .ccchConfiguration, .timeAlignmentTimerCommon c.timeAlignmentCommon, .sendRequest]
 
 /-- Recovery by the request: the configuration kept for a conditional or LTM
 attempt is released now, the conditional state cleaned, the defaults applied. -/
@@ -699,7 +724,7 @@ def requestRecovery (c : CellCtx) : Stage :=
   Stage.then (fun d => if c.base.attempts then
       ((releaseRadio c.base).then <| releaseAssistance.then (suspendBearers c.base.iabMt false)) d
     else (d, [])) <|
-  cleanUp.then fun d => (d, defaults)
+  cleanUp.then fun d => (d, defaults c)
 
 /-- Selecting a suitable NR cell while T311 runs. -/
 def onSelectedCell (c : CellCtx) : Stage :=
@@ -752,14 +777,14 @@ private theorem requestRecovery_fields (c : CellCtx) (d : Config) (h : c.base.at
       simp [releaseRadio, Stage.then, lift, Reception.mrdcRelease, k]
   have key : ∀ x : Config, x.spCell = false → x.mcg.sCells = [] → x.scgConfigured = false →
       x.other = d.other →
-      let r := (cleanUp.then fun d => (d, defaults))
+      let r := (cleanUp.then fun d => (d, defaults c))
         (((releaseAssistance.then (suspendBearers c.base.iabMt false))) x).1
       r.1.spCell = false ∧ r.1.mcg.sCells = [] ∧ r.1.csiLog = [] ∧ r.1.scgConfigured = false ∧
       r.1.other = release assistance d.other ∧ (∀ s ∈ r.1.suspended.srbs, s ≠ 0) := by
     intro x h1 h2 h3 h4
     refine ⟨h1, h2, rfl, h3, congrArg (release assistance) h4, fun s hs => ?_⟩
     exact of_decide_eq_true (List.mem_filter.mp hs).2
-  have e : (requestRecovery c d).1 = ((cleanUp.then fun d => (d, defaults))
+  have e : (requestRecovery c d).1 = ((cleanUp.then fun d => (d, defaults c))
       (((releaseAssistance.then (suspendBearers c.base.iabMt false)))
         (releaseRadio c.base d).1).1).1 := by
     simp only [requestRecovery, Stage.then, h, ite_true]
@@ -871,11 +896,16 @@ theorem selected_releases_applicability (c : CellCtx) (d : Config)
 suspended. -/
 @[req "REQ-38331-5.3.7.3-070"]
 theorem selected_suspends (c : CellCtx) (d : Config) (h : c.base.attempts = true)
-    (hr : recovery c d = .request) : ∀ s ∈ (onSelectedCell c d).1.suspended.srbs, s ≠ 0 := by
-  have e : (onSelectedCell c d).1 = (requestRecovery c d).1 := by
-    simp only [onSelectedCell, Stage.then, hr]
+    (hr : recovery c d = .request) :
+    Suspends c.base.iabMt false (onSelectedCell c d).1.suspended
+      (releaseAssistance (releaseRadio c.base d).1).1 := by
+  have e : (onSelectedCell c d).1.suspended
+      = (suspendBearers c.base.iabMt false
+          (releaseAssistance (releaseRadio c.base d).1).1).1.suspended := by
+    simp only [onSelectedCell, Stage.then, hr, requestRecovery, h, ite_true]
+    rfl
   rw [e]
-  exact (requestRecovery_fields c d h).2.2.2.2.2
+  exact suspendBearers_suspends ..
 
 /-- Conditional entries, both LTM configurations and the serving security cell
 set are gone whenever the request is used. -/
@@ -986,9 +1016,10 @@ theorem removeCondMeas_wf (s : MeasCfg.VarMeas) (h : s.Wf) : (removeCondMeas s).
 @[req "REQ-38331-5.3.7.3-079" "REQ-38331-5.3.7.3-080" "REQ-38331-5.3.7.3-081"
   "REQ-38331-5.3.7.3-082"]
 theorem request_applies_defaults (c : CellCtx) (d : Config) (hr : recovery c d = .request) :
-    .defaultL1FromSib1 ∈ (onSelectedCell c d).2 ∧ .defaultMac ∈ (onSelectedCell c d).2 ∧
-      .ccchConfiguration ∈ (onSelectedCell c d).2 ∧
-      .timeAlignmentTimerCommon ∈ (onSelectedCell c d).2 := by
+    .defaultL1 (c.l1Defaults.filter fun p => !c.l1FromSib1.contains p.1)
+        ∈ (onSelectedCell c d).2 ∧
+      .defaultMac ∈ (onSelectedCell c d).2 ∧ .ccchConfiguration ∈ (onSelectedCell c d).2 ∧
+      .timeAlignmentTimerCommon c.timeAlignmentCommon ∈ (onSelectedCell c d).2 := by
   simp [onSelectedCell, Stage.then, hr, requestRecovery, defaults]
 
 @[req "REQ-38331-5.3.7.3-083"]
@@ -1045,7 +1076,7 @@ inductive Cause where
   | otherFailure
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.7.4-009" "REQ-38331-5.3.7.4-010"]
+@[req "REQ-38331-5.3.7.4-008" "REQ-38331-5.3.7.4-009" "REQ-38331-5.3.7.4-010"]
 def causeOf : Trigger → Cause
   | .reconfigurationFailure => .reconfigurationFailure
   | .syncFailure | .ltmSyncFailure _ | .mobilityFromNr _ => .handoverFailure
@@ -1189,7 +1220,9 @@ theorem answer_updates_keys (c : AnswerCtx) (d : Config) :
     .currentCellIsPcell ∈ (onAnswer c d).2 ∧
       .key (.deriveKgNBFromKgNBOrNh c.ncc) ∈ (onAnswer c d).2 ∧
       .key (.derive .rrcEnc .current) ∈ (onAnswer c d).2 ∧
-      .key (.derive .rrcInt .current) ∈ (onAnswer c d).2 := by
+      .key (.derive .upEnc .current) ∈ (onAnswer c d).2 ∧
+      .key (.derive .rrcInt .current) ∈ (onAnswer c d).2 ∧
+      .key (.derive .upInt .current) ∈ (onAnswer c d).2 := by
   simp [onAnswer, Stage.then, keyUpdate]
 
 /-- The answer is verified, then integrity protection and ciphering resume on
@@ -1210,17 +1243,48 @@ theorem answer_releases_gaps (c : AnswerCtx) (d : Config) :
 @[req "REQ-38331-5.3.7.5-015"]
 theorem answer_configures_remote (c : AnswerCtx) (d : Config)
     (r : Option RelayConfig.RemoteConfig) (h : c.remote = some r) :
-    (onAnswer c d).1.remoteUeConfig = r.isSome := by
-  simp [onAnswer, Stage.then, h]
+    (onAnswer c d).1.remoteUeConfig = r.isSome ∧
+      ∀ a ∈ RelayConfig.remoteConfig d.srapRemote false r, .relayRemote a ∈ (onAnswer c d).2 := by
+  refine ⟨by simp [onAnswer, Stage.then, h], fun a ha => ?_⟩
+  simp [onAnswer, Stage.then, h, ha]
 
 /-- Application layer configurations for idle and inactive whose PLMN list does
 not contain the RPLMN are released, with their pending reports. -/
 @[req "REQ-38331-5.3.7.5-016" "REQ-38331-5.3.7.5-017" "REQ-38331-5.3.7.5-018"
   "REQ-38331-5.3.7.5-019"]
-theorem answer_releases_app_layer (c : AnswerCtx) (d : Config) :
-    (onAnswer c d).1.app = ReconfigContent.releaseOutsidePlmn c.rplmn d.app := by
-  simp only [onAnswer, Stage.then]
-  cases c.remote <;> rfl
+theorem answer_releases_app_layer (c : AnswerCtx) (d : Config) (a : ReconfigContent.AppConfig)
+    (ha : a ∈ d.app.configs) (hi : a.idleInactive = true)
+    (hp : c.rplmn ∉ a.plmns) :
+    .upperReleaseAppLayer a.id ∈ (onAnswer c d).2 ∧ a ∉ (onAnswer c d).1.app.configs ∧
+      (∀ r ∈ (onAnswer c d).1.app.pending, r.1 ≠ a.id) ∧
+      a.id ∈ (onAnswer c d).1.app.released := by
+  have e : (onAnswer c d).1.app = ReconfigContent.releaseOutsidePlmn c.rplmn d.app := by
+    simp only [onAnswer, Stage.then]
+    cases c.remote <;> rfl
+  have gone : a.id ∈ (d.app.configs.filter fun x =>
+      x.idleInactive && !x.plmns.contains c.rplmn).map (·.id) :=
+    List.mem_map_of_mem (List.mem_filter.mpr ⟨ha, by simp [hi, hp]⟩)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have : a.id ∈ (ReconfigContent.releaseOutsidePlmn c.rplmn d.app).released.drop
+        d.app.released.length := by
+      simp only [ReconfigContent.releaseOutsidePlmn, ReconfigContent.releaseApp,
+        List.drop_left]
+      exact gone
+    simp only [onAnswer, Stage.then]
+    refine List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ ?_))
+    cases c.remote <;> exact List.mem_map_of_mem this
+  · rw [e]
+    intro h
+    have := (List.mem_filter.mp h).2
+    simp [hi, hp] at this
+  · rw [e]
+    intro r hr k
+    have := (List.mem_filter.mp hr).2
+    rw [k] at this
+    simp only [Bool.not_eq_true', List.contains_eq_mem, decide_eq_false_iff_not] at this
+    exact this gone
+  · rw [e]
+    exact List.mem_append_right _ gone
 
 /-! ### The content of `RRCReestablishmentComplete` -/
 
@@ -1233,6 +1297,13 @@ structure Report where
 /-- The report belongs to the registered network. -/
 def Report.matches (r : Report) (rplmn : Nat) (snpn : Option Nat) : Bool :=
   r.plmns.contains rplmn || snpn.any r.snpns.contains
+
+/-- A stored application layer measurement configuration. -/
+structure StoredApp where
+  /-- `appLayerIdleInactiveConfig` is configured. -/
+  idleInactive : Bool
+  transmittedSinceConnected : Bool
+  deriving Repr, DecidableEq
 
 /-- `VarLogMeasReport`. -/
 structure LogReport extends Report where
@@ -1259,9 +1330,7 @@ structure Stored where
   successHo : Option Report := none
   successPsCell : Option Report := none
   flightPath : Bool := false
-  /-- An idle or inactive application layer configuration has not been
-  transmitted since entering `RRC_CONNECTED`. -/
-  appLayerUnsent : Bool := false
+  appConfigs : List StoredApp := []
 
 structure Completion where
   logMeas : Bool
@@ -1293,7 +1362,7 @@ def completion (rplmn : Nat) (snpn : Option Nat) (s : Stored) : Completion :=
     successHo := s.successHo.any (·.matches rplmn snpn),
     successPsCell := s.successPsCell.any (·.matches rplmn snpn),
     flightPath := s.flightPath,
-    appLayerReports := s.appLayerUnsent }
+    appLayerReports := s.appConfigs.any fun a => a.idleInactive && !a.transmittedSinceConnected }
 
 @[req "REQ-38331-5.3.7.5-020" "REQ-38331-5.3.7.5-021" "REQ-38331-5.3.7.5-022"]
 theorem completion_log (p : Nat) (n : Option Nat) (s : Stored) :
@@ -1307,28 +1376,32 @@ theorem completion_log (p : Nat) (n : Option Nat) (s : Stored) :
 
 @[req "REQ-38331-5.3.7.5-023" "REQ-38331-5.3.7.5-024"]
 theorem completion_signalling (p : Nat) (n : Option Nat) (s : Stored)
-    (h : s.log.signallingType = true) :
+    (h : s.log.signallingType = true ∨
+      (s.overrideProtection = true ∧ s.lteSignallingType = true)) :
     (completion p n s).sigLogMeasConfig =
       if s.t330Running then some true
       else if s.log.entries || s.lteEntries then some false else none := by
-  simp [completion, h]
+  rcases h with h | ⟨h, k⟩ <;> simp [completion, *]
 
 @[req "REQ-38331-5.3.7.5-025" "REQ-38331-5.3.7.5-026" "REQ-38331-5.3.7.5-027"
   "REQ-38331-5.3.7.5-028"]
-theorem completion_reports (p : Nat) (s : Stored) (r : Report) (h : p ∈ r.plmns) :
-    (r ∈ s.connEstFail → (completion p none s).connEstFail = true) ∧
-      (s.rlf = some r → (completion p none s).rlfInfo = true) ∧
-      (s.successHo = some r → (completion p none s).successHo = true) ∧
-      (s.successPsCell = some r → (completion p none s).successPsCell = true) := by
-  refine ⟨fun hr => ?_, fun hr => ?_, fun hr => ?_, fun hr => ?_⟩
-  · simp only [completion, List.any_eq_true]
-    exact ⟨r, hr, by simp [h]⟩
-  all_goals simp [completion, hr, Report.matches, h]
+theorem completion_reports (p : Nat) (n : Option Nat) (s : Stored) :
+    ((completion p n s).connEstFail = true ↔
+      ∃ r ∈ s.connEstFail, p ∈ r.plmns ∨ s.multipleCef = true ∧ ∃ x, n = some x ∧ x ∈ r.snpns) ∧
+    ((completion p n s).rlfInfo = true ↔
+      (∃ r, s.rlf = some r ∧ r.matches p n = true) ∨
+        s.crossRatRlf = true ∧ ∃ r, s.lteRlf = some r ∧ p ∈ r.plmns) ∧
+    ((completion p n s).successHo = true ↔ ∃ r, s.successHo = some r ∧ r.matches p n = true) ∧
+    ((completion p n s).successPsCell = true ↔
+      ∃ r, s.successPsCell = some r ∧ r.matches p n = true) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [completion, Option.any_eq_true]
 
 @[req "REQ-38331-5.3.7.5-029" "REQ-38331-5.3.7.5-030"]
 theorem completion_late (p : Nat) (n : Option Nat) (s : Stored) :
     (completion p n s).flightPath = s.flightPath ∧
-      (completion p n s).appLayerReports = s.appLayerUnsent := ⟨rfl, rfl⟩
+      ((completion p n s).appLayerReports = true ↔
+        ∃ a ∈ s.appConfigs, a.idleInactive = true ∧ a.transmittedSinceConnected = false) := by
+  simp [completion]
 
 inductive Submission where
   | complete (c : Completion)
@@ -1338,7 +1411,7 @@ inductive Submission where
 /-- The completion is submitted; an MBS interest indication sent during the last
 second before the radio link failure is repeated when SIB21 or
 `nonServingCellMII` is provided. -/
-@[req "REQ-38331-5.3.7.5-031" "REQ-38331-5.3.7.5-032" "REQ-38331-5.3.7.5-033"]
+@[req "REQ-38331-5.3.7.5-031" "REQ-38331-5.3.7.5-032"]
 def submit (c : Completion) (sib21 nonServingMii : Bool) (indicationBeforeFailureMs : Option Nat) :
     List Submission :=
   .complete c ::
@@ -1349,14 +1422,14 @@ def submit (c : Completion) (sib21 nonServingMii : Bool) (indicationBeforeFailur
 /-! ## Failure (5.3.7.6) -/
 
 /-- On T311 expiry after a radio link, handover or LTM switch failure the report
-records that no suitable cell was found. The transition to `RRC_IDLE` is in the
-UE machine. -/
+records that no suitable cell was found. Handover failure includes mobility from
+NR with voice fallback, so the triggers are those of `recordsCell`. The
+transition to `RRC_IDLE` is in the UE machine. -/
 @[req "REQ-38331-5.3.7.6-002"]
 def onT311Expiry (t : Trigger) (d : Config) : Config :=
-  match t with
-  | .radioLinkFailure | .syncFailure | .ltmSyncFailure _ =>
+  if recordsCell t then
     { d with rlfReport := { d.rlfReport with noSuitableCellFound := true } }
-  | _ => d
+  else d
 
 /-! ## Examples -/
 

@@ -119,7 +119,7 @@ each pair of IPv4/IPv6 remote address, IPv4/IPv6 local address, single local por
 range, single remote port/remote port range, destination MAC address/range, source MAC
 address/range; match-all alone (contents length one); no IP component with an Ethertype other
 than 0800H or 86DDH; the (S)RTP multiplexed media identification component needs an IP
-component. -/
+component. Note 2 of the table: match-all is not used with the direction "downlink only". -/
 @[req "REQ-24501-9.11.4.13-021" "REQ-24501-9.11.4.13-022" "REQ-24501-9.11.4.13-023"
   "REQ-24501-9.11.4.13-024" "REQ-24501-9.11.4.13-025" "REQ-24501-9.11.4.13-026"
   "REQ-24501-9.11.4.13-027" "REQ-24501-9.11.4.13-028" "REQ-24501-9.11.4.13-029"]
@@ -131,7 +131,8 @@ def contentOk (f : PacketFilter) : Bool :=
   (match f.ethertypeValue with
    | some v => v == 0x0800 || v == 0x86DD || !f.hasIp
    | none => true) &&
-  (!f.has 0x91 || f.hasIp)
+  (!f.has 0x91 || f.hasIp) &&
+  (!f.has 0x01 || decide (f.dir ≠ .downlinkOnly))
 
 end PacketFilter
 
@@ -141,6 +142,7 @@ end PacketFilter
 #guard PacketFilter.enc ⟨.uplinkOnly, 2, [.ipv4Remote [10, 0, 0, 0] [255, 0, 0, 0]]⟩ =
   [0x22, 0x09, 0x10, 10, 0, 0, 0, 255, 0, 0, 0]
 #guard PacketFilter.contentOk ⟨.bidirectional, 1, [.matchAll]⟩ = true
+#guard PacketFilter.contentOk ⟨.downlinkOnly, 1, [.matchAll]⟩ = false
 #guard PacketFilter.contentOk ⟨.bidirectional, 1, [.matchAll, .protocolId 17]⟩ = false
 #guard PacketFilter.contentOk
   ⟨.uplinkOnly, 1, [.localPort 80, .localPortRange 1 2]⟩ = false
@@ -313,11 +315,14 @@ def opConsistent (r : QosRule) : Prop :=
   (r.op = .delete → r.tail = none) ∧
   (r.op = .create → ∃ p s q, r.tail = some (p, some (s, q)))
 
-/-- Encodable: consistent with the operation, well-formed filters, rule length fits two octets. -/
+/-- Encodable: consistent with the operation, well-formed filters, rule length fits two octets,
+and not the precedence value 80, which is reserved (the derived QoS rules of clause 6.2.5.1.1.3
+use it). -/
 def wf (r : QosRule) : Prop :=
   r.opConsistent ∧
   (match r.pfs with | .ids _ => True | .filters l => ∀ f ∈ l, f.wf) ∧
-  r.body.length < 65536
+  r.body.length < 65536 ∧
+  (∀ x, r.tail = some (80, x) → False)
 
 /-- "The network shall not set the QRI value to 0." -/
 @[req "REQ-24501-9.11.4.13-002"]
@@ -371,7 +376,7 @@ theorem decBody_filters (op : RuleOp) (hop : op ≠ .modifyDelete) (l : List Pac
 
 theorem dec_enc (r : QosRule) (rest : Bytes) (h : r.wf) : dec (enc r ++ rest) = some (r, rest) := by
   obtain ⟨q, op, dqr, pfs, t⟩ := r
-  obtain ⟨hc, hf, hb⟩ := h
+  obtain ⟨hc, hf, hb, -⟩ := h
   simp only [enc, dec, List.cons_append]
   rw [unlp16_lp16 _ _ hb]
   simp only [body]

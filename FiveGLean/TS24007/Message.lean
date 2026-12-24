@@ -547,12 +547,17 @@ def MessageDesc.WellFormed (m : MessageDesc) : Prop :=
     d₁.shape.ieiOctet? = d₂.shape.ieiOctet? → d₁.shape.ieiOctet?.isSome →
       d₁.shape = d₂.shape)
 
+/-- The IEI of a shape: the half octet of a type 1 TV IE, else the full IEI octet. -/
+def IEShape.iei? : IEShape → Option (Fin 16 ⊕ UInt8)
+  | .tv1 i => some (.inl i)
+  | s => s.ieiOctet?.map .inr
+
 /-- Recommended design rule (clause 11.2.4): a message contains a single IE of
 a given IEI. Not part of `WellFormed`: a message may contain two or more IEs
 with equal IEI. -/
 @[req "REQ-24007-11.2.4-011"]
 def MessageDesc.SingleIEIPerIE (m : MessageDesc) : Prop :=
-  (m.nonImperative.filterMap (·.shape.ieiOctet?)).Nodup
+  (m.nonImperative.filterMap (·.shape.iei?)).Nodup
 
 /-- Clause 11.2.4: a message may contain two or more IEs with equal IEI: some
 well-formed description has them. -/
@@ -561,7 +566,7 @@ theorem MessageDesc.wellFormed_allows_equal_IEI :
     ∃ m : MessageDesc, m.WellFormed ∧ ¬ m.SingleIEIPerIE := by
   refine ⟨⟨[], [⟨"a", .tlv 0x15, .O⟩, ⟨"b", .tlv 0x15, .O⟩]⟩, ?_, ?_⟩
   · simp [MessageDesc.WellFormed, IEShape.WellFormed, IEShape.format, Format.hasIEI]
-  · simp [MessageDesc.SingleIEIPerIE, IEShape.ieiOctet?]
+  · simp [MessageDesc.SingleIEIPerIE, IEShape.iei?, IEShape.ieiOctet?]
 
 /-- Clause 11.2.5: an IE of the non-imperative part may have presence
 requirement M: some well-formed description has one. -/

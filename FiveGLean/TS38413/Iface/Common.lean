@@ -146,7 +146,6 @@ def resetAckMsg (echoEmpty : Bool) : ResetScope → NgMsg
 
 /-- The two UE NGAP IDs of a received UE-associated message, when it carries both: an ERROR
 INDICATION in response to it includes them. -/
-@[req "REQ-38413-8.7.5.2-002"]
 def ueIdsOf (m : NgMsg) : Option (Nat × Nat) :=
   m.amfUeId.bind fun a => m.ranUeId.map (a, ·)
 

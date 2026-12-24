@@ -17,25 +17,6 @@ open FiveGLean.Spec
 
 /-! ## Cell identities -/
 
-structure CellId where
-  global : Option Nat := none
-  tac : Option Nat := none
-  pci : Nat
-  frequency : Nat
-  deriving Repr, DecidableEq
-
-inductive Identity where
-  | cgi (global : Nat) (tac : Option Nat)
-  | physical (pci frequency : Nat)
-  deriving Repr, DecidableEq
-
-/-- The global identity where known, else the physical one. -/
-@[req "REQ-38331-5.3.10.5-024" "REQ-38331-5.3.10.5-025"]
-def identify (c : CellId) : Identity :=
-  match c.global with
-  | some g => .cgi g c.tac
-  | none => .physical c.pci c.frequency
-
 /-! ## Measurements -/
 
 structure Neighbour where
@@ -189,6 +170,12 @@ structure ScgInfo where
   lastToFailure : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- `pCellId` and `psCellId` of an entry: those of the target candidate PCell
+and PSCell stored in its `condRRCReconfig`. -/
+@[req "REQ-38331-5.3.10.5-024" "REQ-38331-5.3.10.5-025"]
+def candidateIds (targetPCell targetPSCell : CellId) : Identity × Identity :=
+  (identify targetPCell, identify targetPSCell)
+
 /-- Which of the two conditions was fulfilled first, and how long before the
 other one or before the failure. -/
 @[req "REQ-38331-5.3.10.5-020" "REQ-38331-5.3.10.5-021" "REQ-38331-5.3.10.5-022"
@@ -288,7 +275,8 @@ structure Cho where
   executionAt : Nat := 0
   targetConfigAt : Nat := 0
   lastConfigAt : Nat := 0
-  candidates : List Nat := []
+  candidates : List CellId := []
+  /-- The physical identities of the measured neighbours. -/
   measured : List Nat := []
   deriving Repr, DecidableEq
 
@@ -302,14 +290,19 @@ def timeSinceChoReconfig (c : Cho) : Option Nat :=
 
 /-- Candidates not already among the measured neighbours. -/
 @[req "REQ-38331-5.3.10.5-036" "REQ-38331-5.3.10.5-060"]
-def choCandidates (c : Cho) : List Nat :=
-  if c.available then c.candidates.filter fun p => !c.measured.contains p else []
+def choCandidates (c : Cho) : List Identity :=
+  if c.available then
+    (c.candidates.filter fun p => !c.measured.contains p.pci).map identify
+  else []
 
-theorem candidates_not_repeated (c : Cho) : ∀ p ∈ choCandidates c, p ∉ c.measured := by
-  intro p h
+theorem candidates_not_repeated (c : Cho) :
+    ∀ i ∈ choCandidates c, ∃ p ∈ c.candidates, p.pci ∉ c.measured ∧ i = identify p := by
+  intro i h
   unfold choCandidates at h
   split at h
-  · simpa using (List.mem_filter.mp h).2
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp h
+    have := List.mem_filter.mp hp
+    exact ⟨p, this.1, by simpa using this.2, rfl⟩
   · simp at h
 
 structure Hof where
@@ -464,27 +457,30 @@ def includesRaInfo (d : Details) : Bool :=
     || (d.cause == .lbtFailure && d.duringRandomAccess)
 
 @[req "REQ-38331-5.3.10.5-062"]
-def includesLbtBwp (d : Details) : Bool :=
-  !d.handover && d.cause == .lbtFailure && !d.duringRandomAccess
+def lbtBwp (d : Details) (locationAndBandwidth subcarrierSpacing : Nat) : Option (Nat × Nat) :=
+  if !d.handover && d.cause == .lbtFailure && !d.duringRandomAccess then
+    some (locationAndBandwidth, subcarrierSpacing)
+  else none
 
 @[req "REQ-38331-5.3.10.5-063"]
-def includesRlmConfig (cause : LinkFail.Cause) : Bool :=
-  cause == .t310Expiry || cause == .t312Expiry
+def rlmConfig (cause : LinkFail.Cause) (ssbBitmap csiRsBitmap : Option (List Bool)) :
+    Option (Option (List Bool) × Option (List Bool)) :=
+  if cause == .t310Expiry || cause == .t312Expiry then some (ssbBitmap, csiRsBitmap) else none
 
 /-- An LBT failure is described either by the random access or by the BWP. -/
-theorem lbt_described_once (d : Details) (h : d.handover = false) (c : d.cause = .lbtFailure) :
-    includesRaInfo d = !includesLbtBwp d := by
+theorem lbt_described_once (d : Details) (h : d.handover = false) (c : d.cause = .lbtFailure)
+    (l s : Nat) : includesRaInfo d = (lbtBwp d l s).isNone := by
   obtain ⟨cause, ho, t, ra, i⟩ := d
   simp only at h c
   subst h c
-  cases ra <;> simp [includesRaInfo, includesLbtBwp]
+  cases ra <;> simp [includesRaInfo, lbtBwp]
 
 /-! ## Examples -/
 
 #guard identify { pci := 3, frequency := 640000 } = .physical 3 640000
 #guard scgInfo 100 { choAt := some 40 } = { first := some .cho, lastToFailure := some 60 }
 #guard lastHoTypeAtRlf { ltm := true } = some .ltm
-#guard includesRlmConfig .t310Expiry = true
+#guard rlmConfig .t310Expiry (some [true]) none = some (some [true], none)
 private def recovered : Rlf :=
   { trigger := .t310, cell := { pci := 1, frequency := 5 }, t311Before := true,
     lastSync := some { kind := .intraNr, previous := { global := 7, tac := 2 } } }

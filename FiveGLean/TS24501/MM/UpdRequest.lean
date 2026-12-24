@@ -192,6 +192,8 @@ structure Situation where
   releaseToRemoveRestriction : Bool := false
   lastSmsRequested : Bool := false
   interworkingWithoutN26NotSupported : Bool := false
+  /-- The UE has received the "interworking without N26 interface supported"
+  indication. -/
   interworkingWithN26Supported : Bool := false
   includeTauWhenN26 : Bool := false
   tauRequest : Bytes := []
@@ -221,9 +223,9 @@ structure Situation where
   keepOldNon3gppResources : Bool := false
   pagedNon3gpp : Bool := false
   allowedSessions : List AllowedSession := []
-  /-- The Allowed PDU session status as specified in clause 5.3.5.2, in a non-allowed
-  area. -/
-  allowedStatusNonAllowedArea : List Nat := []
+  /-- A UE configured for high priority access has received "High priority access UEs
+  are not exempt from service area restrictions". -/
+  highPriorityNotExempt : Bool := false
   enteredNewRegistrationArea : Bool := false
   networkSupportsUnavailability : Bool := false
   unavailabilityStartIncluded : Bool := false
@@ -238,8 +240,7 @@ structure Situation where
   deriving DecidableEq, Repr
 
 /-- The triggers that apply in a situation. -/
-@[req "REQ-24501-5.5.1.3.2-001" "REQ-24501-5.5.1.3.2-029" "REQ-24501-5.5.1.3.2-122"
-  "REQ-24501-5.5.1.3.2-129" "REQ-24501-5.5.1.3.2-130" "REQ-24501-5.5.1.3.2-210"]
+@[req "REQ-24501-5.5.1.3.2-122"]
 def Situation.triggers (s : Situation) : List Trigger :=
   let radio := s.radioCapabilityChanged && (s.idle || s.releaseLocallyAfterRadioChange)
   ([ (s.taiNotInList, .a)
@@ -325,8 +326,7 @@ def requestAccess (cfg : Config) : Access :=
 /-- The S1 mode bit and the S1 UE network capability IE are set for case zl and for
 "mobility registration updating" when the UE is not registered for disaster
 roaming, if the UE supports S1 mode and has not disabled E-UTRA. -/
-@[req "REQ-24501-5.5.1.3.2-003" "REQ-24501-5.5.1.3.2-004" "REQ-24501-5.5.1.3.2-005"
-  "REQ-24501-5.5.1.3.2-006" "REQ-24501-5.5.1.3.2-007"]
+@[req "REQ-24501-5.5.1.3.2-004" "REQ-24501-5.5.1.3.2-007"]
 def s1Active (cfg : Config) (ts : List Trigger) : Bool :=
   cfg.base.sup.s1mode && !cfg.base.eutraDisabled
     && ((regType ts == .mobility && !cfg.sit.registeredDisaster) || ts.contains .zl)
@@ -345,36 +345,33 @@ updating" only, the NR-PSSI bit only without registration or active PDU session 
 emergency services, and, when case b is the only reason, no bit: every bit of this
 builder (including the ProSe, UAS, A2X and ranging bits) is set "for all cases except
 case b". -/
-@[req "REQ-24501-5.5.1.3.2-003" "REQ-24501-5.5.1.3.2-004" "REQ-24501-5.5.1.3.2-006"
-  "REQ-24501-5.5.1.3.2-007" "REQ-24501-5.5.1.3.2-009" "REQ-24501-5.5.1.3.2-010"
-  "REQ-24501-5.5.1.3.2-011" "REQ-24501-5.5.1.3.2-012" "REQ-24501-5.5.1.3.2-013"
-  "REQ-24501-5.5.1.3.2-014" "REQ-24501-5.5.1.3.2-015" "REQ-24501-5.5.1.3.2-016"
-  "REQ-24501-5.5.1.3.2-017" "REQ-24501-5.5.1.3.2-018" "REQ-24501-5.5.1.3.2-019"
-  "REQ-24501-5.5.1.3.2-020" "REQ-24501-5.5.1.3.2-021" "REQ-24501-5.5.1.3.2-022"
-  "REQ-24501-5.5.1.3.2-023" "REQ-24501-5.5.1.3.2-024" "REQ-24501-5.5.1.3.2-025"
-  "REQ-24501-5.5.1.3.2-026" "REQ-24501-5.5.1.3.2-115" "REQ-24501-5.5.1.3.2-116"
-  "REQ-24501-5.5.1.3.2-117" "REQ-24501-5.5.1.3.2-118" "REQ-24501-5.5.1.3.2-137"
-  "REQ-24501-5.5.1.3.2-145" "REQ-24501-5.5.1.3.2-147" "REQ-24501-5.5.1.3.2-149"
-  "REQ-24501-5.5.1.3.2-151" "REQ-24501-5.5.1.3.2-159" "REQ-24501-5.5.1.3.2-160"
-  "REQ-24501-5.5.1.3.2-161" "REQ-24501-5.5.1.3.2-169" "REQ-24501-5.5.1.3.2-172"
-  "REQ-24501-5.5.1.3.2-173" "REQ-24501-5.5.1.3.2-174" "REQ-24501-5.5.1.3.2-178"
-  "REQ-24501-5.5.1.3.2-179" "REQ-24501-5.5.1.3.2-180" "REQ-24501-5.5.1.3.2-181"
-  "REQ-24501-5.5.1.3.2-182" "REQ-24501-5.5.1.3.2-183" "REQ-24501-5.5.1.3.2-184"
-  "REQ-24501-5.5.1.3.2-185" "REQ-24501-5.5.1.3.2-186" "REQ-24501-5.5.1.3.2-187"
-  "REQ-24501-5.5.1.3.2-188" "REQ-24501-5.5.1.3.2-189" "REQ-24501-5.5.1.3.2-190"
-  "REQ-24501-5.5.1.3.2-191" "REQ-24501-5.5.1.3.2-192" "REQ-24501-5.5.1.3.2-193"
-  "REQ-24501-5.5.1.3.2-194" "REQ-24501-5.5.1.3.2-195" "REQ-24501-5.5.1.3.2-196"
-  "REQ-24501-5.5.1.3.2-197" "REQ-24501-5.5.1.3.2-198" "REQ-24501-5.5.1.3.2-199"
-  "REQ-24501-5.5.1.3.2-200" "REQ-24501-5.5.1.3.2-201" "REQ-24501-5.5.1.3.2-202"
-  "REQ-24501-5.5.1.3.2-203" "REQ-24501-5.5.1.3.2-204" "REQ-24501-5.5.1.3.2-205"
-  "REQ-24501-5.5.1.3.2-206" "REQ-24501-5.5.1.3.2-207" "REQ-24501-5.5.1.3.2-213"
-  "REQ-24501-5.5.1.3.2-214" "REQ-24501-5.5.1.3.2-215" "REQ-24501-5.5.1.3.2-216"
-  "REQ-24501-5.5.1.3.2-217" "REQ-24501-5.5.1.3.2-218" "REQ-24501-5.5.1.3.2-219"
-  "REQ-24501-5.5.1.3.2-220" "REQ-24501-5.5.1.3.2-221" "REQ-24501-5.5.1.3.2-222"
-  "REQ-24501-5.5.1.3.2-223" "REQ-24501-5.5.1.3.2-224" "REQ-24501-5.5.1.3.2-225"
-  "REQ-24501-5.5.1.3.2-226" "REQ-24501-5.5.1.3.2-227" "REQ-24501-5.5.1.3.2-228"
-  "REQ-24501-5.5.1.3.2-229" "REQ-24501-5.5.1.3.2-196" "REQ-24501-5.5.1.3.2-197"
-  "REQ-24501-5.5.1.3.2-198" "REQ-24501-5.5.1.3.2-199"]
+@[req "REQ-24501-5.5.1.3.2-004" "REQ-24501-5.5.1.3.2-007" "REQ-24501-5.5.1.3.2-009"
+  "REQ-24501-5.5.1.3.2-010" "REQ-24501-5.5.1.3.2-011" "REQ-24501-5.5.1.3.2-012"
+  "REQ-24501-5.5.1.3.2-013" "REQ-24501-5.5.1.3.2-014" "REQ-24501-5.5.1.3.2-015"
+  "REQ-24501-5.5.1.3.2-016" "REQ-24501-5.5.1.3.2-017" "REQ-24501-5.5.1.3.2-019"
+  "REQ-24501-5.5.1.3.2-021" "REQ-24501-5.5.1.3.2-022" "REQ-24501-5.5.1.3.2-023"
+  "REQ-24501-5.5.1.3.2-024" "REQ-24501-5.5.1.3.2-025" "REQ-24501-5.5.1.3.2-026"
+  "REQ-24501-5.5.1.3.2-115" "REQ-24501-5.5.1.3.2-116" "REQ-24501-5.5.1.3.2-117"
+  "REQ-24501-5.5.1.3.2-118" "REQ-24501-5.5.1.3.2-137" "REQ-24501-5.5.1.3.2-145"
+  "REQ-24501-5.5.1.3.2-147" "REQ-24501-5.5.1.3.2-149" "REQ-24501-5.5.1.3.2-151"
+  "REQ-24501-5.5.1.3.2-159" "REQ-24501-5.5.1.3.2-160" "REQ-24501-5.5.1.3.2-161"
+  "REQ-24501-5.5.1.3.2-169" "REQ-24501-5.5.1.3.2-172" "REQ-24501-5.5.1.3.2-173"
+  "REQ-24501-5.5.1.3.2-174" "REQ-24501-5.5.1.3.2-178" "REQ-24501-5.5.1.3.2-179"
+  "REQ-24501-5.5.1.3.2-180" "REQ-24501-5.5.1.3.2-181" "REQ-24501-5.5.1.3.2-182"
+  "REQ-24501-5.5.1.3.2-183" "REQ-24501-5.5.1.3.2-184" "REQ-24501-5.5.1.3.2-185"
+  "REQ-24501-5.5.1.3.2-186" "REQ-24501-5.5.1.3.2-187" "REQ-24501-5.5.1.3.2-188"
+  "REQ-24501-5.5.1.3.2-189" "REQ-24501-5.5.1.3.2-190" "REQ-24501-5.5.1.3.2-191"
+  "REQ-24501-5.5.1.3.2-192" "REQ-24501-5.5.1.3.2-193" "REQ-24501-5.5.1.3.2-194"
+  "REQ-24501-5.5.1.3.2-195" "REQ-24501-5.5.1.3.2-196" "REQ-24501-5.5.1.3.2-197"
+  "REQ-24501-5.5.1.3.2-198" "REQ-24501-5.5.1.3.2-199" "REQ-24501-5.5.1.3.2-200"
+  "REQ-24501-5.5.1.3.2-201" "REQ-24501-5.5.1.3.2-202" "REQ-24501-5.5.1.3.2-203"
+  "REQ-24501-5.5.1.3.2-204" "REQ-24501-5.5.1.3.2-205" "REQ-24501-5.5.1.3.2-206"
+  "REQ-24501-5.5.1.3.2-207" "REQ-24501-5.5.1.3.2-213" "REQ-24501-5.5.1.3.2-214"
+  "REQ-24501-5.5.1.3.2-215" "REQ-24501-5.5.1.3.2-216" "REQ-24501-5.5.1.3.2-217"
+  "REQ-24501-5.5.1.3.2-218" "REQ-24501-5.5.1.3.2-219" "REQ-24501-5.5.1.3.2-221"
+  "REQ-24501-5.5.1.3.2-222" "REQ-24501-5.5.1.3.2-223" "REQ-24501-5.5.1.3.2-224"
+  "REQ-24501-5.5.1.3.2-225" "REQ-24501-5.5.1.3.2-226" "REQ-24501-5.5.1.3.2-227"
+  "REQ-24501-5.5.1.3.2-228" "REQ-24501-5.5.1.3.2-229"]
 def capabilityUpd (cfg : Config) (ts : List Trigger) : Capability :=
   let b := cfg.base
   let s1 := s1Active cfg ts
@@ -400,10 +397,10 @@ with the NID of another SNPN), with the other valid native 5G-GUTI in the
 Additional GUTI IE when two are held and one of them was assigned by the serving PLMN;
 when none of two native 5G-GUTIs was assigned by the serving PLMN, the one assigned over
 the access of the request is indicated (not in SNPN access operation mode). -/
-@[req "REQ-24501-5.5.1.3.2-037" "REQ-24501-5.5.1.3.2-038" "REQ-24501-5.5.1.3.2-039"
-  "REQ-24501-5.5.1.3.2-040" "REQ-24501-5.5.1.3.2-041" "REQ-24501-5.5.1.3.2-042"
-  "REQ-24501-5.5.1.3.2-043" "REQ-24501-5.5.1.3.2-044" "REQ-24501-5.5.1.3.2-045"
-  "REQ-24501-5.5.1.3.2-046" "REQ-24501-5.5.1.3.2-047"]
+@[req "REQ-24501-5.5.1.3.2-038" "REQ-24501-5.5.1.3.2-039" "REQ-24501-5.5.1.3.2-040"
+  "REQ-24501-5.5.1.3.2-041" "REQ-24501-5.5.1.3.2-042" "REQ-24501-5.5.1.3.2-043"
+  "REQ-24501-5.5.1.3.2-044" "REQ-24501-5.5.1.3.2-045" "REQ-24501-5.5.1.3.2-046"
+  "REQ-24501-5.5.1.3.2-047"]
 def selectIdentityUpd (cfg : Config) (u : UeMm) : IdentitySel :=
   let base := Reg.Request.selectIdentity (identityConfig cfg) u .initial
   match base.identity, u.tg.guti, u.ntg.guti with
@@ -427,7 +424,7 @@ def unavailabilityWithoutStart (cfg : Config) (ts : List Trigger) : Bool :=
 /-- The UE requests the release of the NAS signalling connection: the MUSIM UE
 requests the network to release it, or the UE in 5GMM-IDLE mode requests the release
 to remove the paging restriction. -/
-@[req "REQ-24501-5.5.1.3.2-152" "REQ-24501-5.5.1.3.2-155"]
+@[req "REQ-24501-5.5.1.3.2-155"]
 def releaseRequested (cfg : Config) : Bool :=
   cfg.sit.networkSupportsRelease && (cfg.sit.musimRelease || (cfg.sit.idle && cfg.sit.releaseToRemoveRestriction))
 
@@ -435,7 +432,6 @@ def releaseRequested (cfg : Config) : Bool :=
 Follow-on request indicator is then "No follow-on request pending" and neither the
 Uplink data status IE nor the Allowed PDU session status IE is included). The release
 to remove the paging restriction (case zi) only excludes the Uplink data status IE. -/
-@[req "REQ-24501-5.5.1.3.2-152" "REQ-24501-5.5.1.3.2-153"]
 def musimReleaseRequested (cfg : Config) : Bool :=
   cfg.sit.networkSupportsRelease && cfg.sit.musimRelease
 
@@ -443,8 +439,7 @@ def musimReleaseRequested (cfg : Config) : Bool :=
 session request, an emergency services fallback request or a prolongation of the
 NAS signalling connection; "No follow-on request pending" for the release of the
 NAS signalling connection and for the unavailability information without start. -/
-@[req "REQ-24501-5.5.1.3.2-120" "REQ-24501-5.5.1.3.2-123" "REQ-24501-5.5.1.3.2-124"
-  "REQ-24501-5.5.1.3.2-125" "REQ-24501-5.5.1.3.2-126" "REQ-24501-5.5.1.3.2-152"]
+@[req "REQ-24501-5.5.1.3.2-124" "REQ-24501-5.5.1.3.2-125" "REQ-24501-5.5.1.3.2-126"]
 def followOnIndicator (cfg : Config) : Bool :=
   let ts := cfg.sit.triggers
   if musimReleaseRequested cfg || unavailabilityWithoutStart cfg ts then false
@@ -475,13 +470,17 @@ def updateTypeIe (cfg : Config) : Option UpdateTypeIe :=
 /-- The Uplink data status IE is excluded: case b alone, the release of the NAS
 signalling connection (MUSIM or paging restriction removal), a pending emergency
 services fallback, and the unavailability information without start. -/
-@[req "REQ-24501-5.5.1.3.2-067" "REQ-24501-5.5.1.3.2-120" "REQ-24501-5.5.1.3.2-153"
-  "REQ-24501-5.5.1.3.2-156" "REQ-24501-5.5.1.3.2-171"]
+@[req "REQ-24501-5.5.1.3.2-067" "REQ-24501-5.5.1.3.2-156" "REQ-24501-5.5.1.3.2-171"]
 def uplinkExcluded (cfg : Config) (ts : List Trigger) : Bool :=
   onlyB ts || cfg.sit.musimRelease || releaseRequested cfg
     || cfg.sit.esFallbackRequest || unavailabilityWithoutStart cfg ts
 
 /-- A PDU session is indicated in the Uplink data status IE. -/
+@[req "REQ-24501-5.5.1.3.2-060" "REQ-24501-5.5.1.3.2-061" "REQ-24501-5.5.1.3.2-062"
+  "REQ-24501-5.5.1.3.2-063" "REQ-24501-5.5.1.3.2-064" "REQ-24501-5.5.1.3.2-065"
+  "REQ-24501-5.5.1.3.2-066" "REQ-24501-5.5.1.3.2-068" "REQ-24501-5.5.1.3.2-131"
+  "REQ-24501-5.5.1.3.2-132" "REQ-24501-5.5.1.3.2-133" "REQ-24501-5.5.1.3.2-134"
+  "REQ-24501-5.5.1.3.2-135" "REQ-24501-5.5.1.3.2-136"]
 def indicated (cfg : Config) (ts : List Trigger) (p : PduSession) : Bool :=
   let s := cfg.sit
   let fb := (ts.contains .o || ts.contains .f) && (p.activeBeforeIndication || p.pendingData || p.multicastRrcInactive)
@@ -495,12 +494,7 @@ and f those whose user-plane resources were active; for case zp the sessions to
 switch. Not for control plane only sessions, other accesses, sessions that are not
 usable here, in a non-allowed area (except for emergency services or high priority
 access), nor in the excluded situations. -/
-@[req "REQ-24501-5.5.1.3.2-059" "REQ-24501-5.5.1.3.2-060" "REQ-24501-5.5.1.3.2-061"
-  "REQ-24501-5.5.1.3.2-062" "REQ-24501-5.5.1.3.2-063" "REQ-24501-5.5.1.3.2-064"
-  "REQ-24501-5.5.1.3.2-065" "REQ-24501-5.5.1.3.2-066" "REQ-24501-5.5.1.3.2-068"
-  "REQ-24501-5.5.1.3.2-131" "REQ-24501-5.5.1.3.2-132" "REQ-24501-5.5.1.3.2-133"
-  "REQ-24501-5.5.1.3.2-134" "REQ-24501-5.5.1.3.2-135" "REQ-24501-5.5.1.3.2-136"
-  "REQ-24501-5.5.1.3.2-211"]
+@[req "REQ-24501-5.5.1.3.2-211"]
 def uplinkDataStatus (cfg : Config) : Option (List Nat) :=
   let ts := cfg.sit.triggers
   if uplinkExcluded cfg ts then none else
@@ -509,8 +503,7 @@ def uplinkDataStatus (cfg : Config) : Option (List Nat) :=
 
 /-- The PDU session status IE: in 5GMM-IDLE mode (a choice, or case m), or the
 mapped PDU sessions after an inter-system change (a choice). -/
-@[req "REQ-24501-5.5.1.3.2-069" "REQ-24501-5.5.1.3.2-070" "REQ-24501-5.5.1.3.2-071"
-  "REQ-24501-5.5.1.3.2-077"]
+@[req "REQ-24501-5.5.1.3.2-069" "REQ-24501-5.5.1.3.2-077"]
 def pduSessionStatusIe (cfg : Config) : Option Bytes :=
   let ts := cfg.sit.triggers
   if cfg.sit.idle && (cfg.sit.includePduSessionStatus || ts.contains .m) then some cfg.sit.pduSessionStatus
@@ -519,14 +512,16 @@ def pduSessionStatusIe (cfg : Config) : Option Bytes :=
 
 /-- The Allowed PDU session status IE: included on a paging with access type
 non-3GPP; the sessions that are allowed over 3GPP access and not blocked by the
-3GPP PS data off status; as in clause 5.3.5.2 in a non-allowed area. -/
+3GPP PS data off status. In a non-allowed area (clause 5.3.5.2, not for a high
+priority UE unless it was told that it is not exempt) only a UE with an emergency
+PDU session indicates the sessions it allows; otherwise none is allowed. -/
 @[req "REQ-24501-5.5.1.3.2-072" "REQ-24501-5.5.1.3.2-073" "REQ-24501-5.5.1.3.2-074"
-  "REQ-24501-5.5.1.3.2-075" "REQ-24501-5.5.1.3.2-120" "REQ-24501-5.5.1.3.2-153"
-  "REQ-24501-5.5.1.3.2-156" "REQ-24501-8.2.6.13-001"]
+  "REQ-24501-5.5.1.3.2-075" "REQ-24501-8.2.6.13-001"]
 def allowedPduSessionStatus (cfg : Config) : Option (List Nat) :=
   let ts := cfg.sit.triggers
   if !cfg.sit.pagedNon3gpp || musimOrUnavail cfg ts then none
-  else if cfg.sit.nonAllowedArea then some cfg.sit.allowedStatusNonAllowedArea
+  else if cfg.sit.nonAllowedArea && (!cfg.sit.highPriority || cfg.sit.highPriorityNotExempt)
+      && !cfg.sit.activeEmergencyPdu then some []
   else some ((cfg.sit.allowedSessions.filter fun p => p.allowedOver3gpp && !(p.psDataOff && !p.usedForExemptService)).map (·.id))
 where
   musimOrUnavail (cfg : Config) (ts : List Trigger) : Bool :=
@@ -540,7 +535,6 @@ request pending" or the Uplink data status IE (cases m and n of clause
 5.5.1.3.7: computed by `followOnIndicator` and `uplinkDataStatus`);
 `t3511Stoppable` when the request has no MICO indication and no Extended DRX IE
 and the only reason is case b (periodic), f (recovery), o (fallback) or s. -/
-@[req "REQ-24501-5.5.1.3.2-001"]
 def Config.toReq (cfg : Config) (followOn : Bool) : Option Req :=
   let ts := cfg.sit.triggers
   if ts.isEmpty then none else
@@ -567,6 +561,7 @@ def nbN1NssaiCases : List Trigger := [.a, .c, .e, .i, .s, .t, .w, .x]
 /-- The S-NSSAIs applicable in the current PLMN or SNPN of each active PDU session and,
 at an inter-system change from S1 mode to N1 mode in single-registration mode, of each
 PDN connection to transfer. -/
+@[req "REQ-24501-5.5.1.3.2-092" "REQ-24501-5.5.1.3.2-093"]
 def transferSnssais (s : Situation) : List Bytes :=
   (s.pduSessions.filter (·.active)).filterMap (·.snssai)
     ++ (if s.singleRegistration && s.s1ToN1 then s.pdnConnections.filterMap (·.snssai) else [])
@@ -582,17 +577,15 @@ services in SNPN, and in NB-N1 mode only for the cases a, c, e, i, s, t, w, x wh
 the UE needs to change slices or has entered a new registration area. The choice of
 the sets and the filters are those of the initial registration
 (`Reg.Request.requestedNssai`); in addition the S-NSSAIs of the active PDU sessions and
-of the PDN connections to transfer are included, the default configured NSSAI is used
+of the PDN connections to transfer are included, subject to the same NSSRG and time
+validity filters (those added in S1 mode, without NSSRG information, pass the NSSRG
+filter), the default configured NSSAI is used
 only when there are neither sets nor such sessions, and no S-NSSAI of the pending NSSAI
 is included. -/
-@[req "REQ-24501-5.5.1.3.2-081" "REQ-24501-5.5.1.3.2-082" "REQ-24501-5.5.1.3.2-083"
-  "REQ-24501-5.5.1.3.2-084" "REQ-24501-5.5.1.3.2-085" "REQ-24501-5.5.1.3.2-086"
-  "REQ-24501-5.5.1.3.2-087" "REQ-24501-5.5.1.3.2-088" "REQ-24501-5.5.1.3.2-089"
-  "REQ-24501-5.5.1.3.2-090" "REQ-24501-5.5.1.3.2-091" "REQ-24501-5.5.1.3.2-092"
-  "REQ-24501-5.5.1.3.2-093" "REQ-24501-5.5.1.3.2-094" "REQ-24501-5.5.1.3.2-095"
-  "REQ-24501-5.5.1.3.2-096" "REQ-24501-5.5.1.3.2-097" "REQ-24501-5.5.1.3.2-098"
-  "REQ-24501-5.5.1.3.2-099" "REQ-24501-5.5.1.3.2-100" "REQ-24501-5.5.1.3.2-101"
-  "REQ-24501-5.5.1.3.2-102" "REQ-24501-5.5.1.3.2-103" "REQ-24501-5.5.1.3.2-104"
+@[req "REQ-24501-5.5.1.3.2-081" "REQ-24501-5.5.1.3.2-085" "REQ-24501-5.5.1.3.2-086"
+  "REQ-24501-5.5.1.3.2-088" "REQ-24501-5.5.1.3.2-089" "REQ-24501-5.5.1.3.2-090"
+  "REQ-24501-5.5.1.3.2-097" "REQ-24501-5.5.1.3.2-098" "REQ-24501-5.5.1.3.2-100"
+  "REQ-24501-5.5.1.3.2-101" "REQ-24501-5.5.1.3.2-103" "REQ-24501-5.5.1.3.2-104"
   "REQ-24501-5.5.1.3.2-105" "REQ-24501-5.5.1.3.2-106" "REQ-24501-5.5.1.3.2-107"
   "REQ-24501-5.5.1.3.2-108" "REQ-24501-5.5.1.3.2-109" "REQ-24501-5.5.1.3.2-110"
   "REQ-24501-5.5.1.3.2-111" "REQ-24501-5.5.1.3.2-112" "REQ-24501-5.5.1.3.2-113"
@@ -613,7 +606,10 @@ def requestedNssaiUpd (cfg : Config) (ts : List Trigger) : Option (List Snssai) 
     let r := Reg.Request.requestedNssai { cfg.base with nssai := n' } .initial
     let notPending (s : Snssai) : Bool := !n.pending.contains s.1
     let tag (l : List Bytes) : List Snssai := l.map fun x => (x, n.mapped x)
-    let l := (((r.1.getD []) ++ tag sess).filter notPending).eraseDups.take Reg.Request.maxRequestedNssai
+    let common := Reg.Request.nssrgFilter n sess
+    let allowedSess := sess.filter fun s =>
+      (common.contains s || n.s1ModeAdded.contains s) && !n.timeUnavailable s
+    let l := (((r.1.getD []) ++ tag allowedSess).filter notPending).eraseDups.take Reg.Request.maxRequestedNssai
     let fromDefault := noSets && noTransfer && r.2.isSome
     if l.isEmpty then (none, none) else (some l, if fromDefault then r.2 else none)
 
@@ -624,8 +620,7 @@ HPLMN S-NSSAIs of each PDN connection (inter-system change to a visited PLMN) or
 PDU session (N1 mode to N1 mode in a visited PLMN). The sum with the requested NSSAI is
 at most eight. -/
 @[req "REQ-24501-5.5.1.3.2-082" "REQ-24501-5.5.1.3.2-083" "REQ-24501-5.5.1.3.2-084"
-  "REQ-24501-5.5.1.3.2-094" "REQ-24501-5.5.1.3.2-095" "REQ-24501-5.5.1.3.2-096"
-  "REQ-24501-8.2.6.28-001"]
+  "REQ-24501-5.5.1.3.2-095" "REQ-24501-5.5.1.3.2-096" "REQ-24501-8.2.6.28-001"]
 def requestedMappedNssaiUpd (cfg : Config) (ts : List Trigger) : Option (List Bytes) :=
   let sit := cfg.sit
   let n := cfg.base.nssai
@@ -658,9 +653,8 @@ non-cleartext IEs, and, without a valid 5G NAS security context, not included (t
 entire message is then in the SECURITY MODE COMPLETE message); after an
 inter-system change in 5GMM-CONNECTED mode with non-cleartext IEs it is ciphered
 with the mapped context. -/
-@[req "REQ-24501-5.5.1.3.2-157" "REQ-24501-5.5.1.3.2-162" "REQ-24501-5.5.1.3.2-163"
-  "REQ-24501-5.5.1.3.2-164" "REQ-24501-5.5.1.3.2-165" "REQ-24501-5.5.1.3.2-166"
-  "REQ-24501-5.5.1.3.2-167"]
+@[req "REQ-24501-5.5.1.3.2-157" "REQ-24501-5.5.1.3.2-162" "REQ-24501-5.5.1.3.2-164"
+  "REQ-24501-5.5.1.3.2-165" "REQ-24501-5.5.1.3.2-166" "REQ-24501-5.5.1.3.2-167"]
 def nasContainer (cfg : Config) (u : UeMm) : NasContainer :=
   let ctx := (u.acc cfg.base.access).store.current.isSome
   if !cfg.base.needsNonCleartextIes then .absent
@@ -670,7 +664,7 @@ def nasContainer (cfg : Config) (u : UeMm) : NasContainer :=
 /-- The NAS message container IE of the SECURITY MODE COMPLETE message: the entire
 REGISTRATION REQUEST (`request` is its encoding) when no valid 5G NAS security
 context exists. -/
-@[req "REQ-24501-5.5.1.3.2-157" "REQ-24501-5.5.1.3.2-158"]
+@[req "REQ-24501-5.5.1.3.2-158"]
 def smCompleteContainer (cfg : Config) (u : UeMm) (request : Bytes) : Option Bytes :=
   Reg.Request.smCompleteContainer cfg.base u request
 
@@ -697,6 +691,8 @@ structure UpdateRequest where
   mobileIdentity : MobileIdentity
   nid : Option Bytes
   additionalGuti : Option Bytes
+  /-- UE status IE: the EMM registration status, `true` for "UE is in
+  EMM-REGISTERED state". -/
   ueStatus : Option Bool
   epsNasMessageContainer : Option Bytes
   epsBearerContextStatus : Option Bytes
@@ -747,15 +743,15 @@ def cipherKeyRequestedUpd (cfg : Config) (ts : List Trigger) : Option Bool :=
   else if onlyB ts then
     (if cfg.sit.keysExpireBeforeT3512 && cfg.sit.requestKeysCaseB then some true else none)
   else if (cfg.base.needsNewCipherKeys && !ts.contains .z)
-      || (ts.contains .a && cfg.sit.keysNotApplicableInTai && cfg.sit.requestKeysCaseA) then some true
+      || (ts.contains .a && cfg.sit.keysNotApplicableInTai && cfg.sit.requestKeysCaseA)
+      || (ts.contains .b && cfg.sit.keysExpireBeforeT3512 && cfg.sit.requestKeysCaseB) then some true
   else none
 
 /-- The UE radio capability ID: for cases a and x and after an inter-system change in
 single-registration mode, the network-assigned one, or the manufacturer-assigned
 one if none is network-assigned; for case n the applicable one for the new
 configuration. Only if RACS is supported and not in NB-N1 mode. -/
-@[req "REQ-24501-5.5.1.3.2-017" "REQ-24501-5.5.1.3.2-128" "REQ-24501-5.5.1.3.2-138"
-  "REQ-24501-5.5.1.3.2-139" "REQ-24501-5.5.1.3.2-140"]
+@[req "REQ-24501-5.5.1.3.2-128" "REQ-24501-5.5.1.3.2-139" "REQ-24501-5.5.1.3.2-140"]
 def radioCapabilityId (cfg : Config) (ts : List Trigger) (cap : Capability) : Option Bytes :=
   if !cap.racs then none
   else if ts.contains .n then cfg.sit.newRadioCapabilityId
@@ -764,26 +760,25 @@ def radioCapabilityId (cfg : Config) (ts : List Trigger) (cap : Capability) : Op
   else none
 
 /-- The unavailability information (case zm1). -/
-@[req "REQ-24501-5.5.1.3.2-119" "REQ-24501-5.5.1.3.2-120" "REQ-24501-5.5.1.3.2-121"]
+@[req "REQ-24501-5.5.1.3.2-119" "REQ-24501-5.5.1.3.2-121"]
 def unavailabilityIe (cfg : Config) (ts : List Trigger) : Option UnavailabilityInfo :=
   if ts.contains .zm1 && cfg.sit.networkSupportsUnavailability then
     some ⟨cfg.sit.unavailabilityStartIncluded, cfg.sit.unavailabilityDiscontinuousCoverage⟩
   else none
 
 /-- The REGISTRATION REQUEST of clause 5.5.1.3.2. -/
-@[req "REQ-24501-5.5.1.3.2-036" "REQ-24501-5.5.1.3.2-048" "REQ-24501-5.5.1.3.2-049"
+@[req "REQ-24501-5.5.1.3.2-020" "REQ-24501-5.5.1.3.2-027" "REQ-24501-5.5.1.3.2-028"
+  "REQ-24501-5.5.1.3.2-036" "REQ-24501-5.5.1.3.2-048" "REQ-24501-5.5.1.3.2-049"
   "REQ-24501-5.5.1.3.2-050" "REQ-24501-5.5.1.3.2-051" "REQ-24501-5.5.1.3.2-052"
   "REQ-24501-5.5.1.3.2-053" "REQ-24501-5.5.1.3.2-054" "REQ-24501-5.5.1.3.2-055"
   "REQ-24501-5.5.1.3.2-056" "REQ-24501-5.5.1.3.2-057" "REQ-24501-5.5.1.3.2-058"
   "REQ-24501-5.5.1.3.2-076" "REQ-24501-5.5.1.3.2-078" "REQ-24501-5.5.1.3.2-079"
-  "REQ-24501-5.5.1.3.2-080" "REQ-24501-5.5.1.3.2-027" "REQ-24501-5.5.1.3.2-028"
-  "REQ-24501-5.5.1.3.2-146" "REQ-24501-5.5.1.3.2-148" "REQ-24501-5.5.1.3.2-150"
-  "REQ-24501-5.5.1.3.2-152" "REQ-24501-5.5.1.3.2-154" "REQ-24501-5.5.1.3.2-155"
-  "REQ-24501-5.5.1.3.2-175" "REQ-24501-5.5.1.3.2-176" "REQ-24501-5.5.1.3.2-177"
-  "REQ-24501-5.5.1.3.2-208" "REQ-24501-5.5.1.3.2-212" "REQ-24501-5.5.1.3.2-018"
-  "REQ-24501-5.5.1.3.2-019" "REQ-24501-5.5.1.3.2-020" "REQ-24501-5.5.1.3.2-170"
-  "REQ-24501-5.5.1.3.2-171" "REQ-24501-8.2.6.16-001" "REQ-24501-8.2.6.23-001"
-  "REQ-24501-8.2.6.34-001" "REQ-24501-8.2.6.41-001"]
+  "REQ-24501-5.5.1.3.2-080" "REQ-24501-5.5.1.3.2-146" "REQ-24501-5.5.1.3.2-148"
+  "REQ-24501-5.5.1.3.2-150" "REQ-24501-5.5.1.3.2-152" "REQ-24501-5.5.1.3.2-154"
+  "REQ-24501-5.5.1.3.2-155" "REQ-24501-5.5.1.3.2-175" "REQ-24501-5.5.1.3.2-176"
+  "REQ-24501-5.5.1.3.2-177" "REQ-24501-5.5.1.3.2-208" "REQ-24501-5.5.1.3.2-212"
+  "REQ-24501-8.2.6.16-001" "REQ-24501-8.2.6.23-001" "REQ-24501-8.2.6.34-001"
+  "REQ-24501-8.2.6.41-001"]
 def requestOf (cfg : Config) (u : UeMm) : UpdateRequest :=
   let ts := cfg.sit.triggers
   let sel := selectIdentityUpd cfg u
@@ -841,7 +836,6 @@ def requestOf (cfg : Config) (u : UeMm) : UpdateRequest :=
 
 /-- The `Upd.Hooks.request` hook: `enc` is the encoding of the message (clause 8.2.6,
 given by the message layer). The timers are started and stopped by `Upd.send`. -/
-@[req "REQ-24501-5.5.1.3.2-001"]
 def hook (cfg : Config) (enc : UpdateRequest → Bytes) (u : UeMm) (_ : Req) :
     Bytes × UeMm × List (TimerCmd UeTimer) :=
   (enc (requestOf cfg u), u, [])
@@ -850,7 +844,6 @@ def hook (cfg : Config) (enc : UpdateRequest → Bytes) (u : UeMm) (_ : Req) :
 REGISTRATION REQUEST. `dec` decodes the message (clause 8.2.6), `encId` encodes the
 5GS mobile identity IE (clause 9.11.3.4). Bytes that do not decode are returned
 unchanged. -/
-@[req "REQ-24501-5.5.1.3.2-037"]
 def identityHook (dec : Bytes → Option UpdateRequest) (encId : MobileIdentity → Bytes)
     (b : Bytes) : Bytes :=
   match dec b with

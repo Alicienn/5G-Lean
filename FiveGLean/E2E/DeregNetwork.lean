@@ -134,7 +134,6 @@ theorem dereg_check : Explore.check succ safeL gone 80 { c := start, losses := 2
 
 /-- Network-initiated deregistration with up to two lost radio messages: every run is safe, no
 message is unexpected, and a run with nothing left to do has released everything of the UE. -/
-@[req "REQ-24501-5.5.2.3.1-002" "REQ-24501-5.5.2.3.3-001" "REQ-24501-5.5.2.3.5-001"]
 theorem dereg_sound {k : Nat} {t : Lossy}
     (h : Explore.Steps succ { c := start, losses := 2 } k t) :
     safeL t = true ∧ none ∉ succ t ∧ (succ t = [] → gone t = true) ∧ k < 80 :=
@@ -145,7 +144,6 @@ theorem mute_check :
   decide
 
 /-- With a UE that never answers, T3522 expires five times and the network releases everything. -/
-@[req "REQ-24501-5.5.2.3.5-002" "REQ-24501-5.5.2.3.5-003"]
 theorem mute_sound {k : Nat} {t : Lossy} (h : Explore.Steps muteSucc { c := start, losses := 0 } k t) :
     safeL t = true ∧ none ∉ muteSucc t ∧ (muteSucc t = [] → networkClean t = true) ∧ k < 80 :=
   Explore.check_sound mute_check h

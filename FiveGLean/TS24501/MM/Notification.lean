@@ -82,10 +82,8 @@ that are active at the AMF but not in the list are released; MA PDU sessions wit
 user-plane resources only on 3GPP access (at the AMF) but not in the list are
 released; MA PDU sessions with resources on both accesses have their 3GPP access
 resources released. -/
-@[req "REQ-24501-5.6.3.3-005" "REQ-24501-5.6.3.3-006" "REQ-24501-5.6.3.3-007"
-  "REQ-24501-5.6.3.3-008" "REQ-24501-5.6.3.3-009" "REQ-24501-5.6.3.3-010"
-  "REQ-24501-5.6.3.3-011" "REQ-24501-5.6.3.3-012" "REQ-24501-5.6.3.3-013"
-  "REQ-24501-5.6.3.3-014" "REQ-24501-5.6.3.3-015"]
+@[req "REQ-24501-5.6.3.3-006" "REQ-24501-5.6.3.3-008" "REQ-24501-5.6.3.3-010"
+  "REQ-24501-5.6.3.3-012" "REQ-24501-5.6.3.3-013" "REQ-24501-5.6.3.3-015"]
 def syncPdus (pdus : List Pdu) (ue : List Nat) : Sync :=
   let gone := pdus.filter fun p => p.active && p.on3gpp && !ue.contains p.psi
   let single := gone.filter fun p => !p.ma
@@ -158,15 +156,13 @@ inductive NotSent where
   deriving DecidableEq, Repr
 
 /-- Voice downlink data with the paging indication for voice services in use. -/
+@[req "REQ-24501-5.6.3.1-003" "REQ-24501-5.6.3.1-004" "REQ-24501-5.6.3.1-005"]
 def voiceBlocked (f : Facts) : Bool := f.pending.isVoiceData && f.musimVoiceInd && f.netVoiceInd
 
 /-- Does the stored paging restriction forbid the NOTIFICATION (case b)? Voice
 user data counts as an exception only if the MUSIM UE does not support the paging
 indication for voice services or the network has not indicated it. -/
-@[req "REQ-24501-5.6.3.2-002" "REQ-24501-5.6.3.2-003" "REQ-24501-5.6.3.2-004"
-  "REQ-24501-5.6.3.2-005" "REQ-24501-5.6.3.2-006" "REQ-24501-5.6.3.2-007"
-  "REQ-24501-5.6.3.2-008" "REQ-24501-5.6.3.2-009" "REQ-24501-5.6.3.2-010"
-  "REQ-24501-5.6.3.2-011" "REQ-24501-5.6.3.2-012"]
+@[req "REQ-24501-5.6.3.2-003"]
 def restricted (cfg : AmfConfig) (f : Facts) : Bool :=
   cfg.applyRestriction && (match f.restriction with
     | some r => !r.permitsWith (!(f.musimVoiceInd && f.netVoiceInd)) f.pending
@@ -176,8 +172,7 @@ def restricted (cfg : AmfConfig) (f : Facts) : Bool :=
 non-3GPP user-plane resources over 3GPP access if all 3GPP PDU sessions are control
 plane only, and shall not use it over non-3GPP access for voice service data when
 the paging indication for voice services is in use. -/
-@[req "REQ-24501-5.6.3.1-001" "REQ-24501-5.6.3.1-002" "REQ-24501-5.6.3.1-003"
-  "REQ-24501-5.6.3.1-004" "REQ-24501-5.6.3.1-005"]
+@[req "REQ-24501-5.6.3.1-001" "REQ-24501-5.6.3.1-002"]
 def decide (cfg : AmfConfig) (f : Facts) : Option NotSent :=
   if !f.modesOk then some .modes
   else if f.kind == .overThreeGpp && f.reestablishNon3gppUp && f.all3gppCpOnly then some .cpOnly
@@ -251,6 +246,7 @@ def abortActions (cfg : AmfConfig) : Kind → List AmfOut
     | .notifySmf => [.notifySmfUnreachable]
 
 /-- The outputs for a PDU session status in a NOTIFICATION RESPONSE. -/
+@[req "REQ-24501-5.6.3.3-007" "REQ-24501-5.6.3.3-011" "REQ-24501-5.6.3.3-014"]
 def syncOuts (cfg : AmfConfig) : Option (List Nat) → List AmfOut
   | none => []
   | some ue =>
@@ -332,8 +328,7 @@ structure UePdu where
 sessions associated with 3GPP access and the MA PDU sessions with 3GPP user-plane
 resources that are not in state PDU SESSION INACTIVE. After a local release these
 sessions are no longer listed. -/
-@[req "REQ-24501-5.6.3.2-026" "REQ-24501-5.6.3.2-027" "REQ-24501-5.6.3.2-029"
-  "REQ-24501-5.6.3.2-030"]
+@[req "REQ-24501-5.6.3.2-026" "REQ-24501-5.6.3.2-027"]
 def statusIe (pdus : List UePdu) : List Nat :=
   (pdus.filter fun p => p.active && p.on3gpp).map (·.psi)
 
@@ -366,9 +361,8 @@ inductive UeOut where
   deriving DecidableEq, Repr
 
 /-- The reaction in case b once the UE can respond (clause 5.6.3.2 a and b). -/
-@[req "REQ-24501-5.6.3.2-015" "REQ-24501-5.6.3.2-016" "REQ-24501-5.6.3.2-017"
-  "REQ-24501-5.6.3.2-018" "REQ-24501-5.6.3.2-019" "REQ-24501-5.6.3.2-020"
-  "REQ-24501-5.6.3.2-021" "REQ-24501-5.6.3.2-022"]
+@[req "REQ-24501-5.6.3.2-016" "REQ-24501-5.6.3.2-017" "REQ-24501-5.6.3.2-018"
+  "REQ-24501-5.6.3.2-020" "REQ-24501-5.6.3.2-021" "REQ-24501-5.6.3.2-022"]
 def respondB (f : UeFacts) : List UeOut :=
   if isReg f.state .attemptingRegistrationUpdate then [.action .mobilityRegistration]
   else if f.idle && f.suspend then [.action .resume]
@@ -378,12 +372,13 @@ def respondB (f : UeFacts) : List UeOut :=
 
 /-- The UE cannot respond by a procedure over 3GPP access: it is in
 5GMM-REGISTERED.NO-CELL-AVAILABLE, PLMN-SEARCH, LIMITED-SERVICE or UPDATE-NEEDED. -/
+@[req "REQ-24501-5.6.3.2-023"]
 def cannotRespondState (s : UeState) : Bool :=
   isReg s .noCellAvailable || isReg s .plmnSearch || isReg s .limitedService || isReg s .updateNeeded
 
 /-- The reaction in case b after the check for an ongoing procedure. -/
-@[req "REQ-24501-5.6.3.2-023" "REQ-24501-5.6.3.2-024" "REQ-24501-5.6.3.2-025"
-  "REQ-24501-5.6.3.2-028"]
+@[req "REQ-24501-5.6.3.2-024" "REQ-24501-5.6.3.2-025" "REQ-24501-5.6.3.2-028"
+  "REQ-24501-5.6.3.2-029" "REQ-24501-5.6.3.2-030"]
 def reactB (cfg : UeConfig) (f : UeNotifFacts) : List UeOut :=
   if f.localReleaseDone && (isReg f.base.state .noCellAvailable || isReg f.base.state .plmnSearch) then
     [.response (some (statusIe f.pdus))]

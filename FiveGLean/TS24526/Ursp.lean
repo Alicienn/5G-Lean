@@ -582,7 +582,7 @@ def taiField : Codec TaiList where
 
 theorem taiField_roundTrip : taiField.RoundTrip := by
   intro l rest ⟨h, hd⟩
-  have hlen : l.encode.length < 256 := h.2
+  have hlen : l.encode.length < 256 := h.2.2
   have he : l.encodeLv = lp1.encode l.encode := by
     simp only [TaiList.encodeLv, TS24501.IE.Mm1.lv, Bytes.octet, lp, beEncode]
     simp [Nat.mod_eq_of_lt hlen]

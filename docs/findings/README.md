@@ -166,6 +166,12 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F29222-03](F29222-03-open-discovery-clause-reference.md) | 8.11.1A | editorial | low |
 | [F29222-04](F29222-04-open-discovery-mutual-tls.md) | 10.2 vs TS 23.222 8.38 | contradiction | medium |
 
+### TS 29.244 (prefix F29244)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29244-01](F29244-01-mptcp-flag-bit-number.md) | 8.2.157 | editorial | low |
+
 ### TS 38.321
 
 | ID | Clause(s) | Kind | Severity |

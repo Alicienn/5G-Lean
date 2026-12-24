@@ -44,14 +44,14 @@ def pdschN1Cap1 (mu : Nat) (pos0 : Bool) (n10 : Nat) : Option Nat :=
 @[req "REQ-38214-5.3-010"]
 def pdschN10 (l1IsTwelve : Bool) : Nat := if l1IsTwelve then 14 else 13
 
-/-- Table 5.3-2 (UE processing capability 2): `N1` in units of half a symbol, for frequency range 1:
-3, 4.5 and 9 symbols for `μ` 0, 1 and 2. -/
+/-- Table 5.3-2 (UE processing capability 2): `N1` in units of half a symbol: 3, 4.5 and 9 symbols
+for `μ` 0, 1 and 2, the value for `μ = 2` only in frequency range 1. -/
 @[req "REQ-38214-5.3-050"]
-def pdschN1Cap2Half (mu : Nat) : Option Nat :=
+def pdschN1Cap2Half (mu : Nat) (fr1 : Bool) : Option Nat :=
   match mu with
   | 0 => some 6
   | 1 => some 9
-  | 2 => some 18
+  | 2 => if fr1 then some 18 else none
   | _ => none
 
 /-- Capability 1 decoding time grows with the subcarrier spacing. -/
@@ -101,18 +101,26 @@ theorem pdschD11_long (l d : Nat) (h7 : 7 ≤ l) :
     pdschD11TypeBCap1 l d = 0 ∧ pdschD11TypeBCap2 l d false = 0 := by
   simp [pdschD11TypeBCap1, pdschD11TypeBCap2, h7]
 
-/-- `d2` of the PUCCH of the larger priority index that overlaps a PUCCH or PUSCH of a smaller
-priority index (when no multiplexing of different priorities is configured): as reported by the UE;
-otherwise 0. -/
+/-- `d2` of the PUCCH of a larger priority index: the value reported by the UE when it would
+overlap a PUCCH of a smaller priority index, or a PUSCH of a smaller priority index that is not
+transmitted simultaneously, and the UE is not provided `uci-MuxWithDiffPrio` (primary PUCCH group)
+or `uci-MuxWithDiffPrioSecondaryPUCCHgroup` (secondary PUCCH group); otherwise 0. -/
 @[req "REQ-38214-5.3-013"]
-def pdschD2 (overlapsLowerPriorityWithoutMux : Bool) (reported : Nat) : Nat :=
-  if overlapsLowerPriorityWithoutMux then reported else 0
+def pdschD2 (secondaryGroup muxPrimary muxSecondary overlapsSmallerPucch overlapsSmallerPusch
+    simultaneousPucchPusch : Bool) (reported : Nat) : Nat :=
+  let muxProvided := if secondaryGroup then muxSecondary else muxPrimary
+  if (overlapsSmallerPucch || (overlapsSmallerPusch && !simultaneousPucchPusch)) && !muxProvided
+  then reported else 0
 
-/-- `d3` of UE processing capability 2: 0 unless the UE indicates `simulDMRS-PDSCH` and is
-configured with `dmrs-TypeEnh`, in which case it is the indicated value. -/
+/-- `d3` of UE processing capability 2. A UE not indicating `simulDMRS-PDSCH` is not expected to
+have both `processingType2Enabled` and `dmrs-TypeEnh` configured (`none`) and has `d3 = 0`; a UE
+indicating it has the indicated `d3` with `dmrs-TypeEnh` and 0 without. -/
 @[req "REQ-38214-5.3-005" "REQ-38214-5.3-007" "REQ-38214-5.3-008"]
-def pdschD3 (indicatesSimulDmrs dmrsTypeEnhConfigured : Bool) (indicated : Nat) : Nat :=
-  if indicatesSimulDmrs && dmrsTypeEnhConfigured then indicated else 0
+def pdschD3Cap2 (indicatesSimulDmrs processingType2Enabled dmrsTypeEnhConfigured : Bool)
+    (indicated : Nat) : Option Nat :=
+  if indicatesSimulDmrs then some (if dmrsTypeEnhConfigured then indicated else 0)
+  else if processingType2Enabled && dmrsTypeEnhConfigured then none
+  else some 0
 
 /-! ### Processing time and HARQ-ACK validity -/
 
@@ -125,25 +133,32 @@ def pdschTproc1 (n1 d11 d2 d3 mu tExt tSwitch : Nat) : Nat :=
 
 /-- The HARQ-ACK message is valid if the first uplink symbol of the PUCCH starts no earlier than
 `T_proc,1` after the end of the last PDSCH symbol (both times in `T_c`). -/
-@[req "REQ-38214-5.3-001"]
 def harqAckValid (pdschEnd pucchStart tproc : Nat) : Bool := pdschEnd + tproc ≤ pucchStart
+
+/-- The UE provides a valid HARQ-ACK message if the first uplink symbol of the PUCCH
+(`pucchStart`, timing advance included) starts no earlier than
+`T_proc,1 = (N1 + d1,1 + d2 + d3) (2048 + 144) κ 2^(−μ) T_c + T_ext` after the end of the last
+symbol of the PDSCH (times in `T_c`). -/
+@[req "REQ-38214-5.3-001"]
+def harqAckValidTproc1 (pdschEnd pucchStart n1 d11 d2 d3 mu tExt : Nat) : Bool :=
+  harqAckValid pdschEnd pucchStart (pdschTproc1 n1 d11 d2 d3 mu tExt 0)
 
 /-- A later PDSCH end never turns an invalid HARQ-ACK into a valid one. -/
 theorem harqAckValid_mono (e e' p t : Nat) (h : e ≤ e') :
     harqAckValid e' p t = true → harqAckValid e p t = true := by
   unfold harqAckValid; simp; omega
 
-/-- Capability 2 processing is not applied above 136 RBs at 30 kHz subcarrier spacing
-(`μ = 1`): the UE defaults to capability 1. -/
+/-- With capability 2 with scheduling limitation (`limited`) at `μ = 1`, a scheduled allocation
+of more than 136 RBs is processed with the capability 1 time. -/
 @[req "REQ-38214-5.3-025"]
-def pdschUsesCap2 (cap2Configured : Bool) (mu nRb : Nat) : Bool :=
-  cap2Configured && !(mu == 1 && 136 < nRb)
+def pdschUsesCap2 (cap2Configured limited : Bool) (mu nRb : Nat) : Bool :=
+  cap2Configured && !(limited && mu == 1 && 136 < nRb)
 
-/-- PDSCH processing capability 2 is applied when `processingType2Enabled` is 'enable', and never
-for DCI format 4_0, 4_1 or 4_2. -/
+/-- A UE that supports capability 2 on a cell applies it when `processingType2Enabled` of the
+cell is 'enable', and never to a PDSCH scheduled with DCI format 4_0, 4_1 or 4_2. -/
 @[req "REQ-38214-5.3-027" "REQ-38214-5.3-028"]
-def pdschCap2Enabled (processingType2Enabled dciFormat4x : Bool) : Bool :=
-  processingType2Enabled && !dciFormat4x
+def pdschCap2Enabled (supportsCap2 processingType2Enabled dciFormat4x : Bool) : Bool :=
+  supportsCap2 && processingType2Enabled && !dciFormat4x
 
 /-! ### Minimum scheduling offset (clause 5.3.1) -/
 

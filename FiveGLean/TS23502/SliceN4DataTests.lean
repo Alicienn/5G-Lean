@@ -35,3 +35,22 @@ open FiveGLean.TS23502
 #guard (OtherServices.ueAdmission ⟨[⟨7, [.threeGpp], []⟩]⟩ 1 7 .non3Gpp).1 == .notReached
 #guard (OtherServices.sessionAdmission [(7, 1)] 1 (7, 1) [.non3Gpp]).2 == [(7, 1)]
 #guard (OtherServices.sessionAdmission [(7, 1)] 1 (7, 2) [.threeGpp]).1.1 == .maximumReached
+
+#guard N4.establishmentSliceInfo true "internet" 1 == some ("internet", 1)
+#guard N4.measurementReport [] == none
+#guard (N4.n6TrafficReport [5] ⟨6, (0, 1), 20, none⟩).isNone
+#guard (N4.associateIfFteid [] "upf1" [] false).isNone
+#guard (N4.onSetupRequest .upf [] "smf1" [1] [2]).2 == ⟨.upf, [2]⟩
+#guard (N4.reportPathFailure [(1, "a"), (2, "b")] "b").affectedSessions == [2]
+#guard N4.rulesModifiedOnPause [⟨1, 1, true⟩, ⟨1, 2, false⟩] == [⟨1, 1, false⟩]
+#guard N4.onSmfMessage ⟨true, false⟩ .other == ⟨true, false⟩
+#guard SubscriberData.serviceGapDelivery true false 11 5 20 10 == .pending
+#guard SubscriberData.serviceGapDelivery true false 30 5 20 10 == .byConfigurationUpdate
+
+#guard SecondaryAuth.onDnAaaSuccess ⟨none, none, true, some 4⟩ ==
+  [.subscribeDnAaaNotification, .assignAddress 4]
+#guard (SecondaryAuth.vlanHandling .ip true [1]).isNone
+#guard SecondaryAuth.dnAaaChange ⟨true, 1⟩ .revoke == ⟨false, 1⟩
+#guard SecondaryAuth.onUeUnreachable false == .requestRelease
+#guard SecondaryAuth.l2tpRequired ["corp"] "corp"
+#guard (SecondaryAuth.pcoAuthentication true none none).isNone

@@ -1820,8 +1820,13 @@ def checkBindingIndication (bi : BindingIndication)
   checkBindingNotifReceiver bi callbackUriHasFragmentIfCommon ++
   checkBindingCallbackUriPrefix bi prefixUniquelyIdentifiesInstance
 
+/-- The parameters of a binding indication that name a binding entity for reselection. With
+`no-redundancy`, `nfserviceset` and `nfinst` only identify the NF service instance. -/
 @[req "REQ-29500-5.2.3.2.6-019"]
-def canUseReselectionForBinding (bi : BindingIndication) : Bool := !bi.noRedundancy
+def reselectionEntities (bi : BindingIndication) : List (BindingParamName × String) :=
+  bi.params.filter fun p =>
+    decide (p.1 = .nfset ∨ p.1 = .nfservinst) ||
+      (!bi.noRedundancy && decide (p.1 = .nfinst ∨ p.1 = .nfserviceset))
 
 /-- Round-trip proof for a canonical `BindingIndication` with binding parameters. -/
 theorem BindingIndication.parse_print_basic (bl : BindingLevel)

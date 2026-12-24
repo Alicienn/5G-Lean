@@ -23,7 +23,7 @@ inductive Comparison where
 
 /-- Threshold condition on a level: a specific value with a comparison, or a range
 with inclusive or exclusive ends. -/
-@[req "REQ-23502-4.15.6.2-002" "REQ-23502-4.15.6.2-003" "REQ-23502-4.15.6.2-004"]
+@[req "REQ-23502-4.15.6.2-003" "REQ-23502-4.15.6.2-004"]
 def meets (c : Comparison) (bound level : Nat) : Bool :=
   match c with
   | .equal => level == bound
@@ -48,19 +48,87 @@ structure Parameter where
   validUntil : Option Nat
   deriving DecidableEq, Repr
 
-/-- A consumer subscribes to externally provisioned expected behaviour, and is
-told the parameters meeting its threshold. -/
-@[req "REQ-23502-4.15.6.2-001" "REQ-23502-4.15.6.2-006"]
-def notify (threshold : Option (Comparison × Nat)) (ps : List Parameter) : List Parameter :=
-  match threshold with
-  | none => ps
-  | some (c, b) => ps.filter fun p => p.confidence.any (meets c b)
+/-- Confidence and accuracy levels that may come with a parameter. -/
+structure Levels where
+  confidence : Option Nat
+  accuracy : Option Nat
+  deriving DecidableEq, Repr
 
-/-- The AF may learn mobility and communication analytics through the NEF to
-derive values. -/
+/-- Threshold of a behaviour subscription on each level. -/
+structure LevelThreshold where
+  confidence : Option (Comparison × Nat)
+  accuracy : Option (Comparison × Nat)
+  deriving DecidableEq, Repr
+
+/-- Subscription of an NF at the UDM for expected behaviour parameters that an AF
+may have provisioned. -/
+structure BehaviourSubscription where
+  parameters : List Nat
+  threshold : Option LevelThreshold
+  deriving DecidableEq, Repr
+
+/-- In its UDM subscription the NF may ask to be notified about expected behaviour
+parameters provisioned by an AF. -/
+@[req "REQ-23502-4.15.6.2-001"]
+def subscribeBehaviour (ask : Bool) (parameters : List Nat) (threshold : Option LevelThreshold) :
+    Option BehaviourSubscription :=
+  if ask then some ⟨parameters, threshold⟩ else none
+
+/-- Whether a level passes a threshold on it. -/
+def passes (threshold : Option (Comparison × Nat)) (level : Option Nat) : Bool :=
+  match threshold with
+  | none => true
+  | some (c, b) => level.any (meets c b)
+
+/-- A subscription with a threshold has a parameter notified only when its
+confidence and accuracy levels meet it. -/
+@[req "REQ-23502-4.15.6.2-002"]
+def notifiable (subscription : BehaviourSubscription) (levels : Levels) : Bool :=
+  match subscription.threshold with
+  | none => true
+  | some t => passes t.confidence levels.confidence && passes t.accuracy levels.accuracy
+
+/-- One parameter of the request of the AF. -/
+structure RequestEntry where
+  id : Nat
+  value : Nat
+  levels : Levels
+  deriving DecidableEq, Repr
+
+/-- A provisioned parameter may include its confidence level, its accuracy level,
+or both. -/
+@[req "REQ-23502-4.15.6.2-006" "REQ-23502-4.15.6.3-005"]
+def afRequestEntry (id value : Nat) (includeConfidence includeAccuracy : Bool)
+    (estimate : Levels) : RequestEntry :=
+  ⟨id, value, ⟨if includeConfidence then estimate.confidence else none,
+    if includeAccuracy then estimate.accuracy else none⟩⟩
+
+/-- Analytics the AF may learn to derive behaviour values. -/
+inductive Analytics where
+  | ueMobility
+  | ueCommunication
+  deriving DecidableEq, Repr
+
+/-- Service operation invoked for external parameter provisioning. -/
+inductive ProvisioningCall where
+  | nwdafSubscribeViaNef (analytics : Analytics) (ueOrGroup : Nat)
+  | nefDeleteVnConfiguration (externalGroupId : Nat)
+  | udrQuery (subscriberOrGroup : Nat)
+  | udrCreateGroup (internalGroupId : Nat)
+  | udrStoreSharedData
+  | sharedDataNotify (smf : Nat)
+  | deactivateUpConnection (ue : Nat)
+  | ranInformationToAmf (information : Nat)
+  | nefProvision (parameters : List Nat)
+  deriving DecidableEq, Repr
+
+/-- The AF may subscribe to the NWDAF via the NEF for mobility and communication
+analytics of a UE or a group. -/
 @[req "REQ-23502-4.15.6.2-005"]
-def analyticsSubscription (useAnalytics : Bool) (ue : Nat) : Option Nat :=
-  if useAnalytics then some ue else none
+def afAnalyticsSubscription (mobility communication : Bool) (ueOrGroup : Nat) :
+    List ProvisioningCall :=
+  (if mobility then [.nwdafSubscribeViaNef .ueMobility ueOrGroup] else []) ++
+    (if communication then [.nwdafSubscribeViaNef .ueCommunication ueOrGroup] else [])
 
 /-- State of the 5G VN group provisioning. -/
 structure VnGroup where
@@ -70,15 +138,28 @@ structure VnGroup where
   snssai : Nat
   deriving DecidableEq, Repr
 
-/-- The AF may delete a 5G VN configuration, and group parameters for a DNN and
-S-NSSAI name the External Group ID, DNN and S-NSSAI. -/
-@[req "REQ-23502-4.15.6.2-007" "REQ-23502-4.15.6.2-008"]
-def deleteGroup (groups : List VnGroup) (external dnn snssai : Nat) : List VnGroup :=
-  groups.filter fun g => !(g.external == external && g.dnn == dnn && g.snssai == snssai)
+/-- The AF may request to delete a 5G VN configuration with
+Nnef_ParameterProvision_Delete at the NEF. -/
+@[req "REQ-23502-4.15.6.2-007"]
+def afDeleteVnConfiguration (request : Bool) (externalGroupId : Nat) : List ProvisioningCall :=
+  if request then [.nefDeleteVnConfiguration externalGroupId] else []
 
-/-- The UDM authorises the change from subscription data, checks threshold
-requirements when configured, and stores when they hold. -/
-@[req "REQ-23502-4.15.6.2-009" "REQ-23502-4.15.6.2-010" "REQ-23502-4.15.6.2-011"]
+/-- A request with DNN and S-NSSAI specific group parameters names the External
+Group ID, the DNN and the S-NSSAI. -/
+@[req "REQ-23502-4.15.6.2-008"]
+def validGroupParameterRequest (hasGroupParameters : Bool)
+    (externalGroupId dnn snssai : Option Nat) : Bool :=
+  !hasGroupParameters || (externalGroupId.isSome && dnn.isSome && snssai.isSome)
+
+/-- The UDM may read the subscription information from the UDR to validate and
+authorise the update. -/
+@[req "REQ-23502-4.15.6.2-009"]
+def udmReadForValidation (read : Bool) (subscriberOrGroup : Nat) : List ProvisioningCall :=
+  if read then [.udrQuery subscriberOrGroup] else []
+
+/-- The UDM checks threshold requirements when configured, and stores an authorised
+parameter when they hold. -/
+@[req "REQ-23502-4.15.6.2-010" "REQ-23502-4.15.6.2-011"]
 def store (authorised : Bool) (requirement : Option (Comparison × Nat)) (p : Parameter)
     (stored : List Parameter) : List Parameter :=
   let ok := match requirement with
@@ -91,10 +172,17 @@ theorem store_unauthorised (r : Option (Comparison × Nat)) (p : Parameter)
     (s : List Parameter) : store false r p s = s := by simp [store]
 
 /-- A new group gets a fresh Internal Group ID sent in the create request. -/
-@[req "REQ-23502-4.15.6.2-012"]
 def createGroup (groups : List VnGroup) (external dnn snssai : Nat) : VnGroup × List VnGroup :=
   let g : VnGroup := ⟨external, (groups.map (·.internal)).foldl max 0 + 1, dnn, snssai⟩
   (g, g :: groups)
+
+/-- For a new 5G VN group the UDM assigns a new Internal Group ID and puts it in
+the Nudr_DM_Create request. -/
+@[req "REQ-23502-4.15.6.2-012"]
+def createGroupRequest (groups : List VnGroup) (external dnn snssai : Nat) :
+    ProvisioningCall × List VnGroup :=
+  let created := createGroup groups external dnn snssai
+  (.udrCreateGroup created.1.internal, created.2)
 
 /-- The AF identifier relates a parameter to a subscribed DNN and S-NSSAI. -/
 @[req "REQ-23502-4.15.6.2-013"]
@@ -112,23 +200,25 @@ theorem purge_forever (now : Nat) (ps : List Parameter) (p : Parameter)
     (h : p ∈ ps) (hn : p.validUntil = none) : p ∈ purge now ps := by
   simp [purge, List.mem_filter, h, hn]
 
-/-- ECS configuration for any UE uses shared data notified to all subscribed
-SMFs. -/
+/-- ECS configuration given for any UE goes through shared data, and every SMF
+subscribed to its changes is notified. -/
 @[req "REQ-23502-4.15.6.2-015"]
-def sharedDataTargets (anyUe : Bool) (subscribedSmfs : List Nat) : List Nat :=
-  if anyUe then subscribedSmfs else []
+def ecsProvisioning (anyUe : Bool) (subscribedSmfs : List Nat) : List ProvisioningCall :=
+  if anyUe then .udrStoreSharedData :: subscribedSmfs.map .sharedDataNotify else []
 
-/-- AMF and SMF may use the confidence and accuracy levels when handling the
-expected behaviour. -/
+/-- The AMF and the SMF may use the confidence and accuracy levels received with
+the parameters when they handle them. -/
 @[req "REQ-23502-4.15.6.2-016" "REQ-23502-4.15.6.2-019"]
-def weigh (useLevel : Bool) (p : Parameter) (minimum : Nat) : Bool :=
-  !useLevel || p.confidence.all (minimum ≤ ·)
+def handleWithLevels {Result : Type} (useLevels : Bool) (received : Levels)
+    (handle : Option Levels → Result) : Result :=
+  handle (if useLevels then some received else none)
 
-/-- The AMF may derive a Registration Area from the stationary indication or the
-moving trajectory. -/
+/-- The AMF may determine a Registration Area from the stationary indication or
+the expected moving trajectory. -/
 @[req "REQ-23502-4.15.6.2-017"]
-def registrationArea (stationary : Bool) (current : Nat) (trajectory : List Nat) : List Nat :=
-  if stationary then [current] else current :: trajectory
+def amfRegistrationArea (determine : Bool) (derive : Bool → List Nat → List Nat)
+    (stationary : Bool) (trajectory current : List Nat) : List Nat :=
+  if determine then derive stationary trajectory else current
 
 /-- A change of the static IP address may make the SMF release the session asking
 for re-establishment. -/
@@ -136,28 +226,89 @@ for re-establishment. -/
 def releaseForStaticIp (old new : Option Nat) (release : Bool) : Option String :=
   if old != new && release then some "re-establishment requested" else none
 
-/-- The SMF applies the parameters to the UPF: buffering count, inactivity timer,
-and deactivation on inactivity reports. -/
-@[req "REQ-23502-4.15.6.2-020" "REQ-23502-4.15.6.2-021" "REQ-23502-4.15.6.2-022"
-  "REQ-23502-4.15.6.2-023"]
-def smfConfigure (suggestedPackets duration inactivity : Option Nat) : Nat × Nat :=
-  (suggestedPackets.getD 0, (inactivity.orElse fun _ => duration).getD 0)
+/-- Configuration the SMF puts in the UPF from the parameters. -/
+inductive UpfConfiguration where
+  | bufferedPackets (count : Nat)
+  | inactivityTimer (duration : Nat)
+  deriving DecidableEq, Repr
 
-/-- On an inactivity report the SMF may deactivate one UE's connection or those of
-a set of UEs. -/
-@[req "REQ-23502-4.15.6.2-024" "REQ-23502-4.15.6.2-025"]
-def deactivate (reported : List Nat) (collective : List Nat) (useGroup : Bool) : List Nat :=
-  if reported.isEmpty then [] else if useGroup then collective else reported
+/-- The SMF configures the UPF with what it derived. -/
+@[req "REQ-23502-4.15.6.2-021"]
+def smfUpfConfiguration (bufferCount inactivity : Option Nat) : List UpfConfiguration :=
+  (bufferCount.map UpfConfiguration.bufferedPackets).toList ++
+    (inactivity.map UpfConfiguration.inactivityTimer).toList
+
+/-- Direction of a scheduled communication. -/
+inductive CommunicationType where
+  | downlinkOnly
+  | uplinkOnly
+  | bidirectional
+  deriving DecidableEq, Repr
+
+/-- The SMF can derive the number of downlink packets to buffer in the UPF from
+the Scheduled Communication Type or the Suggested Number of Downlink Packets. -/
+@[req "REQ-23502-4.15.6.2-022"]
+def packetsToBuffer (derive : Option CommunicationType → Option Nat → Option Nat)
+    (scheduled : Option CommunicationType) (suggested : Option Nat) : Option Nat :=
+  derive scheduled suggested
+
+/-- Parameters for the inactivity timer of a PDU Session. -/
+structure InactivityInputs where
+  communicationDuration : Option Nat
+  expectedInactivity : Option Nat
+  batteryIndication : Option Nat
+  levels : Levels
+  deriving DecidableEq, Repr
+
+/-- The SMF may set the inactivity timer of a PDU Session from the communication
+duration, the expected inactivity and the battery indication with their levels. -/
+@[req "REQ-23502-4.15.6.2-023"]
+def inactivityTimer (use : Bool) (derive : InactivityInputs → Nat) (inputs : InactivityInputs)
+    (configured : Nat) : Nat :=
+  if use then derive inputs else configured
+
+/-- State of the SMF after it set the inactivity timer. -/
+inductive InactivityState where
+  | waiting
+  | reported (ue : Nat)
+  deriving DecidableEq, Repr
+
+/-- The SMF then waits until the UPF reports UP inactivity. -/
+@[req "REQ-23502-4.15.6.2-024"]
+def awaitInactivity (upfReport : Option Nat) : InactivityState :=
+  match upfReport with
+  | none => .waiting
+  | some ue => .reported ue
+
+/-- On an inactivity report the SMF may decide to deactivate the connection of one
+UE or of several, and then performs the selective deactivation for each. -/
+@[req "REQ-23502-4.15.6.2-025"]
+def selectiveDeactivation (decide : Nat → List Nat) (state : InactivityState) :
+    List ProvisioningCall :=
+  match state with
+  | .waiting => []
+  | .reported ue => (decide ue).map .deactivateUpConnection
 
 /-- The SMF may derive CN assisted RAN information and give it to the AMF. -/
-@[req "REQ-23502-4.15.6.2-026" "REQ-23502-4.15.6.2-027"]
+@[req "REQ-23502-4.15.6.2-026"]
 def ranInformation (derive : Bool) (info : Nat) : Option Nat := if derive then some info else none
 
-/-- Expected UE behaviour may be stored as subscriber data, with a validity time
-and a level per parameter. -/
-@[req "REQ-23502-4.15.6.3-001" "REQ-23502-4.15.6.3-005"]
+/-- The SMF provides the derived CN assisted RAN information to the AMF. -/
+@[req "REQ-23502-4.15.6.2-027"]
+def sendRanInformation (derived : Option Nat) : List ProvisioningCall :=
+  derived.toList.map .ranInformationToAmf
+
+/-- A stored parameter replaces the one with the same identifier. -/
 def storeSubscriber (ps : List Parameter) (p : Parameter) : List Parameter :=
   p :: ps.filter (·.id != p.id)
+
+/-- A set of expected behaviour parameters may be provided through the NEF and is
+stored in the subscriber data. -/
+@[req "REQ-23502-4.15.6.3-001"]
+def provisionViaNef (provide : Bool) (parameters stored : List Parameter) :
+    List ProvisioningCall × List Parameter :=
+  if provide then ([.nefProvision (parameters.map (·.id))], parameters.foldl storeSubscriber stored)
+  else ([], stored)
 
 /-- Kinds of expected behaviour parameters. -/
 inductive Kind where
@@ -169,12 +320,30 @@ inductive Kind where
   | other
   deriving DecidableEq, Repr
 
-/-- The AMF uses the trajectory parameters; the others may be used by AMF and
-SMF. -/
-@[req "REQ-23502-4.15.6.3-006" "REQ-23502-4.15.6.3-007" "REQ-23502-4.15.6.3-008"]
-def usableBySmf : Kind → Bool
-  | .movingTrajectory | .timeAndDayTrajectory => false
-  | _ => true
+/-- Level at which a parameter set is stored in the UDM. -/
+inductive StorageLevel where
+  | perUe
+  | perPduSession
+  deriving DecidableEq, Repr
+
+/-- The AMF retrieves from the UDM the parameters stored per UE, whatever PDU
+Sessions or SMS transmission they relate to. -/
+@[req "REQ-23502-4.15.6.3-006"]
+def amfRetrieval (udm : List (StorageLevel × Parameter)) : List Parameter :=
+  (udm.filter (·.1 == .perUe)).map (·.2)
+
+/-- Functions that may use an expected behaviour parameter. -/
+inductive Consumer where
+  | amf
+  | smf
+  deriving DecidableEq, Repr
+
+/-- The trajectory parameters may be used by the AMF, all others by the AMF and
+the SMF. -/
+@[req "REQ-23502-4.15.6.3-007" "REQ-23502-4.15.6.3-008"]
+def usableBy : Kind → List Consumer
+  | .movingTrajectory | .timeAndDayTrajectory => [.amf]
+  | _ => [.amf, .smf]
 
 /-- Scheduled communication type and traffic profile do not override NAS release
 assistance for releasing the UE. -/
@@ -186,9 +355,14 @@ def releaseSource (rai : Option Bool) (expected : Bool) : Bool := rai.getD expec
 def toRan (nbIot forward : Bool) (p : Parameter) : Option Parameter :=
   if nbIot && forward then some p else none
 
-/-- The Maximum Response Time guides the MICO extended connected time. -/
+/-- The AMF may use the Maximum Response Time as a guide for the Extended
+Connected time of MICO mode. -/
 @[req "REQ-23502-4.15.6.3-011" "REQ-23502-4.15.6.3-012"]
-def extendedConnected (maxResponse : Option Nat) (dflt : Nat) : Nat := maxResponse.getD dflt
+def extendedConnectedTime (use micoMode : Bool) (maxResponse : Option Nat) (guide : Nat → Nat)
+    (configured : Nat) : Nat :=
+  match maxResponse with
+  | some t => if use && micoMode then guide t else configured
+  | none => configured
 
 /-- Several network configurations are accepted inside the operator range; the
 periodic timer uses the minimum latency and the Active Time the maximum response
@@ -199,15 +373,33 @@ def combine (latencies responses : List Nat) (lo hi : Nat) : Option (Option Nat 
     some (latencies.min?, responses.max?)
   else none
 
-/-- The SMF may buffer the suggested number of packets while the UE is
-unreachable, in SMF, UPF or NEF. -/
-@[req "REQ-23502-4.15.6.3-015"]
-def buffered (suggested : Option Nat) (packets : List Nat) (extended : Bool) : List Nat :=
-  if extended then packets.take (suggested.getD 0) else []
+/-- Where downlink packets of an unreachable UE are buffered. -/
+inductive BufferPoint where
+  | smfOrUpf
+  | nef
+  deriving DecidableEq, Repr
 
-/-- Network configuration parameters may carry a validity time, and a deletion
-changing a subscribed value is notified. -/
-@[req "REQ-23502-4.15.6.3-016" "REQ-23502-4.15.6.3-017"]
-def onDeletion (old new : Option Nat) : Option (Option Nat) := if old != new then some new else none
+/-- With an unreachable UE and extended buffering, the SMF may buffer the suggested
+number of packets, in the SMF or UPF for a UPF anchored session and in the NEF for
+a NEF anchored one. -/
+@[req "REQ-23502-4.15.6.3-015"]
+def extendedBuffer (use ueReachable extendedActivated nefAnchored : Bool)
+    (suggested : Option Nat) : Option (BufferPoint × Nat) :=
+  if use && !ueReachable && extendedActivated then
+    suggested.map fun n => (if nefAnchored then .nef else .smfOrUpf, n)
+  else none
+
+/-- A Network Configuration parameter may have a Validity Time, after which it has
+expired. -/
+@[req "REQ-23502-4.15.6.3-016"]
+def configurationExpired (now : Nat) (validUntil : Option Nat) : Bool :=
+  validUntil.any (· ≤ now)
+
+/-- A deletion that changes a subscribed value has the UDM notify the AMF or SMF of
+the new value. -/
+@[req "REQ-23502-4.15.6.3-017"]
+def udmNotifyOnDeletion (consumer : Consumer) (old new : Option Nat) :
+    Option (Consumer × Option Nat) :=
+  if old != new then some (consumer, new) else none
 
 end FiveGLean.TS23502.Provisioning

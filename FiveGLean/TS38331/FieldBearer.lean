@@ -231,12 +231,15 @@ inductive SrPeriod where
   deriving Repr, DecidableEq
 
 /-- The periodicities that may be configured at each subcarrier spacing
-(in kHz). -/
+(in kHz). The short periodicity of 7 symbols is one of 6 symbols with an extended
+cyclic prefix at 60 kHz (`ecp`). -/
 @[req "REQ-38331-6.3.2-416"]
-def srPeriods : Nat → List SrPeriod
+def srPeriods (ecp : Bool) : Nat → List SrPeriod
   | 15 => [.symbols 2, .symbols 7] ++ [1, 2, 4, 5, 8, 10, 16, 20, 40, 80].map .slots
   | 30 => [.symbols 2, .symbols 7] ++ [1, 2, 4, 5, 8, 10, 16, 20, 40, 80, 160].map .slots
-  | 60 => [.symbols 2, .symbols 7] ++ [1, 2, 4, 8, 16, 20, 40, 80, 160, 320].map .slots
+  | 60 =>
+    [.symbols 2, .symbols (if ecp then 6 else 7)]
+      ++ [1, 2, 4, 8, 16, 20, 40, 80, 160, 320].map .slots
   | 120 =>
     [.symbols 2, .symbols 7] ++ [1, 2, 4, 5, 8, 10, 16, 40, 80, 160, 320, 640].map .slots
   | 480 => [1, 2, 4, 8, 16, 40, 80, 160, 320, 640, 1280, 2560].map .slots

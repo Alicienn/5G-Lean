@@ -81,6 +81,20 @@ theorem otherHandle_t3447 (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport) (h : 
     (otherHandle cfg c m).disp = .abort := by
   rcases ht with ht | ht | ht <;> simp [otherHandle, ht, h, abortOut]
 
+/-- Abnormal case f) of clause 5.4.5.2.5: SMS, LPP or SLPP while T3447 runs, for a UE that
+supports service gap control and is not configured for high priority access, on a connection
+not triggered by paging and on which no mobile terminated signalling was sent or no
+user-plane resources were established: the AMF aborts the procedure. -/
+@[req "REQ-24501-5.4.5.2.5-047"]
+theorem otherHandle_serviceGapSupported (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport)
+    (ht : m.payloadType = .sms ∨ m.payloadType = .lpp ∨ m.payloadType = .slpp)
+    (hrun : c.t3447Running = true) (_hsgc : c.supportsServiceGapControl = true)
+    (hprio : c.highPriority = false) (hpaging : c.triggeredByPaging = false)
+    (hmt : c.mtSignallingSent = false ∨ c.upResourcesEstablished = false) :
+    (otherHandle cfg c m).disp = .abort := by
+  refine otherHandle_t3447 cfg c m ?_ ht
+  rcases hmt with h | h <;> simp [AmfCtx.t3447Block, AmfCtx.idleCondition, hrun, hprio, hpaging, h]
+
 /-- The payload of an SMS is forwarded to the SMSF only when an SMSF address exists, the
 forward works, T3447 does not block and the satellite restriction does not apply. -/
 theorem sms_forward_guard (cfg : AmfCfg) (c : AmfCtx) (m : UlNasTransport)

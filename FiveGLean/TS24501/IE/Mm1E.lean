@@ -345,8 +345,8 @@ theorem decodePrefix_encode (l : Ladn) (h : l.wf) (r : Bytes) :
     decodePrefix (l.encode ++ r) = some (l, r) := by
   obtain ⟨d, tl⟩ := l
   obtain ⟨h1, h2⟩ := h
-  simp [encode, TaiList.encodeLv, decodePrefix, takeLv_lv h1, takeLv_lv h2.2,
-    TaiList.decode_encode_of_forall tl h2.1]
+  simp [encode, TaiList.encodeLv, decodePrefix, takeLv_lv h1, takeLv_lv h2.2.2,
+    TaiList.decode_encode_of_forall tl h2.1 h2.2.1]
 
 end Ladn
 
@@ -409,7 +409,7 @@ example : (LadnInformation.mk [⟨[0x61], ⟨[.consecutive ⟨0, 0, 1, 0, 1, 15�
   intro x hx
   simp at hx
   subst hx
-  refine ⟨by decide, ?_, by decide⟩
+  refine ⟨by decide, ?_, by decide, by decide⟩
   intro p hp
   simp at hp
   subst hp

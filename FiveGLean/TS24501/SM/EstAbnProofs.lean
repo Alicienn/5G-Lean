@@ -205,22 +205,63 @@ theorem start_blocks (st : Store) (e : Entry) (r : Req) (h : e.blocks r = true) 
   simp only [Store.blocked, List.any_eq_true]
   exact ⟨e, mem_start st e, h⟩
 
-/-- A timer value of zero removes every timer of the key: the UE may send again. -/
-theorem apply_zero_no_key (st : Store) (e : Entry) :
-    ∀ x ∈ st.apply e .zero, x.sameKey e = false := by
-  intro x hx
-  simp only [Store.apply, Store.stopKey, List.mem_filter] at hx
-  simpa using hx.2
+/-- What is left of a superseded timer covers no network of the new one. -/
+theorem minus_disjoint (x e y : Entry) (h : x.minus e = some y) :
+    ∃ ly l, y.nets = some ly ∧ e.nets = some l ∧ ∀ n ∈ ly, n ∉ l := by
+  unfold Entry.minus at h
+  split at h
+  next lx l _ he =>
+    simp only [List.isEmpty_iff] at h
+    split at h
+    · simp at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      exact ⟨_, l, rfl, he, fun n hn => by simpa using (List.mem_filter.1 hn).2⟩
+  next => simp at h
 
-/-- Starting a timer leaves exactly one timer of the key. -/
+/-- A superseded timer keeps its key. -/
+theorem minus_sameKey (x e y : Entry) (h : x.minus e = some y) : y.sameKey e = x.sameKey e := by
+  unfold Entry.minus at h
+  split at h
+  next =>
+    simp only at h
+    split at h
+    · simp at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      rfl
+  next => simp at h
+
+/-- After stopping the key of `e`, the timers left with that key cover no network of `e`. -/
+theorem stopKey_disjoint (st : Store) (e : Entry) :
+    ∀ y ∈ st.stopKey e, y.sameKey e = true →
+      ∃ ly l, y.nets = some ly ∧ e.nets = some l ∧ ∀ n ∈ ly, n ∉ l := by
+  intro y hy hk
+  simp only [Store.stopKey, List.mem_filterMap] at hy
+  obtain ⟨x, _, hx⟩ := hy
+  split at hx
+  · exact minus_disjoint x e y hx
+  next hs =>
+    simp only [Option.some.injEq] at hx
+    subst hx
+    exact absurd hk hs
+
+/-- A timer value of zero stops every timer of the key in the networks of `e`: the UE may send
+again there. -/
+theorem apply_zero_no_key (st : Store) (e : Entry) :
+    ∀ x ∈ st.apply e .zero, x.sameKey e = true →
+      ∃ lx l, x.nets = some lx ∧ e.nets = some l ∧ ∀ n ∈ lx, n ∉ l :=
+  stopKey_disjoint st e
+
+/-- Starting a timer leaves it as the only timer of the key in its networks. -/
 theorem start_single_key (st : Store) (e : Entry) :
-    ∀ x ∈ st.start e, x.sameKey e = true → x = e := by
+    ∀ x ∈ st.start e, x.sameKey e = true →
+      x = e ∨ ∃ lx l, x.nets = some lx ∧ e.nets = some l ∧ ∀ n ∈ lx, n ∉ l := by
   intro x hx hk
-  simp only [Store.start, Store.stopKey, List.mem_append, List.mem_filter, List.mem_singleton]
-    at hx
-  rcases hx with ⟨_, h2⟩ | h
-  · simp [hk] at h2
-  · exact h
+  simp only [Store.start, List.mem_append, List.mem_singleton] at hx
+  rcases hx with h | h
+  · exact Or.inr (stopKey_disjoint st e x h hk)
+  · exact Or.inl h
 
 /-- The tick never adds timers. -/
 theorem tick_length (st : Store) : st.tick.length ≤ st.length := by

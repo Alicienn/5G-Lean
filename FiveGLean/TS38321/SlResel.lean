@@ -230,7 +230,6 @@ inductive SlRselTrigger where
   | conflict (mu : Nat) (coex : Bool)
 
 /-- "Remove the resource(s) from the selected sidelink grant associated to the Sidelink process". -/
-@[req "REQ-38321-5.22.1.2-007"]
 def slRemove (grant : List SlOpp) (removed : SlOpp) : List SlOpp := grant.filter (· != removed)
 
 theorem slRemove_not_mem (grant : List SlOpp) (removed : SlOpp) : removed ∉ slRemove grant removed := by
@@ -304,9 +303,16 @@ theorem slCandidates_preemption_drx (c : SlRselCfg) (kept : List SlOpp) (removed
 for re-evaluation, no DRX constraint. -/
 @[req "REQ-38321-5.22.1.2-009"]
 theorem slCandidates_preemption_no_drx (c : SlRselCfg) (kept : List SlOpp) (removed : SlOpp)
-    (univ : List SlOpp) (hd : c.drx = false) :
-    slCandidates c .preemption false kept removed univ = slCandidates c .reevaluation false kept removed univ := by
-  simp [slCandidates, hd]
+    (univ : List SlOpp) (o : SlOpp) (hd : c.drx = false)
+    (h : o ∈ slCandidates c .preemption false kept removed univ) :
+    o ∈ univ ∧ c.phy o = true ∧ slPdbOk c o = true ∧ slPrsBudgetOk c o = true
+      ∧ slAmountOk c o = true ∧ slRetxOk c.maxTx kept = true ∧ slGapRespected c kept o = true
+      ∧ slSciIndicable c.sciWindowData kept o = true := by
+  unfold slCandidates at h
+  obtain ⟨hm, hp⟩ := List.mem_filter.mp h
+  simp only [Bool.false_eq_true, ↓reduceIte, hd, slCandData, Bool.and_eq_true] at hp
+  refine ⟨hm, ?_⟩
+  simp_all
 
 /-- Pre-emption on the Dedicated SL-PRS pool: resources indicated by the physical layer (8.2.4),
 within the selected number of SL-PRS retransmissions and the remaining SL-PRS delay budget, that
@@ -349,11 +355,18 @@ theorem slCandidates_conflict_mu1 (c : SlRselCfg) (kept : List SlOpp) (removed :
 /-- Resource conflict indication without `sl-NRPSSCH-EUTRA-ThresRSRP-List`: as for `μ = 0`, whatever
 the SCS. -/
 @[req "REQ-38321-5.22.1.2-015"]
-theorem slCandidates_conflict_no_coex (c : SlRselCfg) (mu : Nat) (kept : List SlOpp) (removed : SlOpp)
-    (univ : List SlOpp) :
-    slCandidates c (.conflict mu false) false kept removed univ
-      = slCandidates c (.conflict 0 true) false kept removed univ := by
-  simp [slCandidates]
+theorem slCandidates_conflict_no_coex (c : SlRselCfg) (mu : Nat) (kept : List SlOpp)
+    (removed : SlOpp) (univ : List SlOpp) (o : SlOpp)
+    (h : o ∈ slCandidates c (.conflict mu false) false kept removed univ) :
+    o ∈ univ ∧ c.conflict o = false ∧ c.phy o = true ∧ slPdbOk c o = true
+      ∧ slPrsBudgetOk c o = true ∧ slAmountOk c o = true ∧ slRetxOk c.maxTx kept = true
+      ∧ slGapRespected c kept o = true ∧ slSciIndicable c.sciWindowData kept o = true := by
+  unfold slCandidates at h
+  obtain ⟨hm, hp⟩ := List.mem_filter.mp h
+  simp only [Bool.false_and, Bool.not_false, Bool.true_or, Bool.and_true, slCandData,
+    Bool.and_eq_true, Bool.not_eq_true'] at hp
+  refine ⟨hm, ?_⟩
+  simp_all
 
 /-- Random selection among the candidates, driven by the oracle `r`; `none` when there is no
 candidate (then it is left to the UE implementation). -/
@@ -380,6 +393,7 @@ def slReselApplies (mode2 : Bool) (c : SlRselCfg) (trig : SlRselTrigger) (remove
 
 /-- Re-selection of a removed resource: remove it from the grant, select randomly among the
 candidates, replace it. When no candidate exists the grant keeps the remaining resources. -/
+@[req "REQ-38321-5.22.1.2-003" "REQ-38321-5.22.1.2-007" "REQ-38321-5.22.1.2-012"]
 def slReselect (mode2 : Bool) (c : SlRselCfg) (trig : SlRselTrigger) (dedicatedPrs : Bool)
     (grant : List SlOpp) (removed : SlOpp) (univ : List SlOpp) (r : Nat) : List SlOpp :=
   if !slReselApplies mode2 c trig removed then grant else

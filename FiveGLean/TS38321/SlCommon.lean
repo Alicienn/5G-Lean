@@ -107,11 +107,11 @@ given least significant part. -/
 def slAnyId (ids : List Nat) (msb lsb : Nat → Nat) (m l : Nat) : Bool :=
   ids.any fun x => msb x == m && lsb x == l
 
-/-- Delivery of a successfully decoded MAC PDU of the SL-SCH to the
-disassembly and demultiplexing entity (clause 5.22.2.2.2). `firstTbLcid01`: the
-TB corresponds to the logical channel with LCID 0 or 1 and is determined to be
-the first TB of the pair; `lcid58`: the TB corresponds to the LCID 58. -/
-@[req "REQ-38321-5.22.2.2.2-006" "REQ-38321-5.22.2.2.2-007"]
+/-- Whether the DST and SRC fields of a decoded MAC PDU of the SL-SCH let it be delivered to
+the disassembly and demultiplexing entity (clause 5.22.2.2.2); `slRxDelivers` adds the
+condition on the first successful decoding. `firstTbLcid01`: the TB corresponds to the logical
+channel with LCID 0 or 1 and is determined to be the first TB of the pair; `lcid58`: the TB
+corresponds to the LCID 58. -/
 def slDeliver (own : SlOwnIds) (sci : SlSciRx) (sh : SlschSubheader)
     (firstTbLcid01 lcid58 : Bool) : Bool :=
   match sci.cast with
@@ -128,12 +128,18 @@ SL-PRS transmission and the decoded subheader matches (unicast: DST and SRC
 fields match the UE's IDs; groupcast and broadcast: DST matches a destination
 Layer-2 ID). -/
 @[req "REQ-38321-5.22.2.2.2-004" "REQ-38321-5.22.2.2.2-005"]
-def slPrsSharedRx (own : SlOwnIds) (sci : SlSciRx) (sh : SlschSubheader) : Bool :=
+def slPrsSharedRx (sciIndicatesSlPrs : Bool) (own : SlOwnIds) (sci : SlSciRx)
+    (sh : SlschSubheader) : Bool :=
+  sciIndicatesSlPrs &&
   match sci.cast with
   | .unicast =>
     slAnyId own.src slDstMsb slL1Dst sh.dst sci.dstId
       && slAnyId own.dst slSrcMsb slL1Src sh.src sci.srcId
   | _ => slAnyId own.dst slDstMsb slL1Dst sh.dst sci.dstId
+
+/-- Without an SL-PRS transmission indicated by the SCI, no SL-PRS is received. -/
+theorem slPrsSharedRx_not_indicated (own : SlOwnIds) (sci : SlSciRx) (sh : SlschSubheader) :
+    slPrsSharedRx false own sci sh = false := rfl
 
 /-- A decoded SL-SCH TB is disassembled and demultiplexed as defined in clause 6.1.6: the SL-SCH
 subheader and the subPDUs of `PduSl.lean`. -/

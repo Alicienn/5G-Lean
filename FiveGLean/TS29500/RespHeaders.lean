@@ -1621,7 +1621,6 @@ inductive UnprocessedEvidence where
   deriving DecidableEq, Repr
 
 /-- Whether `ev` proves the request was not processed before failing. -/
-@[req "REQ-29500-5.2.8-005"]
 def UnprocessedEvidence.isUnprocessed : UnprocessedEvidence → Bool
   | .none => false
   | .goawayStreamAbove sid lastId => sid > lastId

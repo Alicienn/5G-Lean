@@ -72,8 +72,8 @@ UE Context Request is present, and uses the optional IEs. -/
 @[req "REQ-38413-8.6.1.2-003" "REQ-38413-8.6.1.2-007" "REQ-38413-8.6.1.2-008"
   "REQ-38413-8.6.1.2-009" "REQ-38413-8.6.1.2-010" "REQ-38413-8.6.1.2-011"
   "REQ-38413-8.6.1.2-012" "REQ-38413-8.6.1.2-013" "REQ-38413-8.6.1.2-014"
-  "REQ-38413-8.6.1.2-015" "REQ-38413-8.6.1.2-016" "REQ-38413-8.6.1.2-017"
-  "REQ-38413-8.6.1.3-001" "REQ-38413-8.6.1.3-002" "REQ-38413-8.6.1.3-003"]
+  "REQ-38413-8.6.1.2-016" "REQ-38413-8.6.1.2-017" "REQ-38413-8.6.1.3-001"
+  "REQ-38413-8.6.1.3-002" "REQ-38413-8.6.1.3-003"]
 def onInitialUe (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   match m.ranUeId, m.find? idNASPDU with
@@ -97,6 +97,29 @@ def onInitialUe (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
          | none => []) ++
         (used.map fun i => eff (.useIe m.ep i.id i.val)) ++ edt)
   | _, _ => (st, [eff (.procedureFailed .initialUEMessage)])
+
+/-- The PNI-NPN information of an INITIAL UE MESSAGE and what it is associated with. -/
+structure NpnAssoc where
+  /-- NR CGI or E-UTRA CGI of the cell via which the UE sent the first NAS message. -/
+  cell : Val
+  /-- PLMN Identity of the TAI IE. -/
+  plmn : Nat
+  /-- `pNI-NPN-Access-Information` (the cell CAG identifiers). -/
+  cags : Val
+  deriving Repr, Inhabited, BEq
+
+/-- PNI-NPN related information of the NPN Access Information IE is associated with the cell
+and with the PLMN of the TAI that the User Location Information gives (alternatives 0 and 1
+are the E-UTRA and NR locations, each `{ cell, TAI, .. }`). -/
+@[req "REQ-38413-8.6.1.2-015"]
+def npnAssocOf (cfg : AmfCfg) (m : NgMsg) : Option NpnAssoc :=
+  if m.ep != .initialUEMessage || !cfg.supports idNPNAccessInformation then none else
+  match m.find? idNPNAccessInformation, m.find? idUserLocationInformation with
+  | some (.choice 0 cags), some (.choice i uli) =>
+    if 1 < i then none else
+      (comp? uli 0).bind fun cell =>
+        ((comp? uli 1).bind taiOf).map fun tai => ⟨cell, tai.plmn, cags⟩
+  | _, _ => none
 
 /-- The IE ids of the DOWNLINK NAS TRANSPORT object set, in order. -/
 def downlinkNasOrder : List Nat :=
@@ -178,6 +201,15 @@ def ratsOf (m : NgMsg) : List Nat :=
   | some (.enum 1) => base ++ [3]
   | _ => base
 
+/-- The RAT kinds of the node after a RAN CONFIGURATION UPDATE: "A-IoT only" leaves A-IoT (3)
+only, "A-IoT and NR Uu" means both NR (0) and A-IoT; otherwise the stored kinds stay. -/
+@[req "REQ-38413-8.7.2.2-013" "REQ-38413-8.7.2.2-014"]
+def ratsAfterUpdate (cfg : AmfCfg) (old : List Nat) (m : NgMsg) : List Nat :=
+  match if cfg.supports idAIoTSupport then m.find? idAIoTSupport else none with
+  | some (.enum 0) => [3]
+  | some (.enum 1) => [0, 3]
+  | _ => old
+
 def setupFailureMsg (c : Cause) (w : Option Nat) : NgMsg :=
   mkMsg .ngSetup .unsuccessful
     ([ie idCause .ignore (causeVal c)] ++ (w.map fun x => ie idTimeToWait .ignore (.enum x)).toList)
@@ -188,7 +220,7 @@ def ranInfoOf (dec : OpenDec) (m : NgMsg) (old : RanInfo) : RanInfo :=
     match m.find? id with | some (.chars n) => some n | _ => o
   let ta := m.find? idSupportedTAList
   { name := chars idRANNodeName old.name
-    extName := chars idExtendedRANNodeName old.extName
+    extName := ((m.find? idExtendedRANNodeName).bind extendedNameOf).or old.extName
     tacs := (ta.bind supportedTacsOf).getD old.tacs
     plmns := (ta.bind broadcastPlmnsOf).getD old.plmns
     supportedTAs := ta.or old.supportedTAs
@@ -202,7 +234,7 @@ def ranInfoOf (dec : OpenDec) (m : NgMsg) (old : RanInfo) : RanInfo :=
 
 /-- The name by which the NG-RAN node is known: the Extended RAN Node Name when present
 (the RAN Node Name is then ignored). -/
-@[req "REQ-38413-8.7.1.2-009" "REQ-38413-8.7.1.2-010"]
+@[req "REQ-38413-8.7.1.2-009"]
 def RanInfo.displayName (r : RanInfo) : Option (List Nat) := r.extName.or r.name
 
 /-- The application data of an NG SETUP REQUEST or RAN CONFIGURATION UPDATE that the AMF uses
@@ -210,6 +242,12 @@ def RanInfo.displayName (r : RanInfo) : Option (List Nat) := r.extName.or r.name
 def ranAlways : List Nat := [idNBIoTDefaultPagingDRX]
 def ranCond : List Nat := [idAdditionalULI, idAIoTSupport, idSupportedTAList, idRANNodeName,
   idExtendedRANNodeName]
+
+/-- Whether the AMF identifies a network indicated by the NG-RAN node: a PLMN by its PLMN
+identity, an SNPN by its PLMN identity and NID. -/
+def identifiesNetwork (cfg : AmfCfg) : Nat × Option Nat → Bool
+  | (p, none) => cfg.plmns.contains p
+  | (p, some nid) => cfg.snpnSupport.any fun s => s.plmn == p && s.nid == some nid
 
 /-- NG SETUP REQUEST. A request is rejected when no PLMN/SNPN is identified or no RAT is
 supported, or when the AMF cannot accept it; otherwise the configuration data of the node is
@@ -224,8 +262,8 @@ def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   match m.find? idSupportedTAList with
   | none => (st, [eff (.procedureFailed .ngSetup)])
   | some ta =>
-    let plmns := (broadcastPlmnsOf ta).getD []
-    if !plmns.any cfg.plmns.contains then reject (.misc causeUnknownPlmnOrSnpn) none
+    if !(broadcastNetworksOf cfg.decodeOpen ta).any (identifiesNetwork cfg) then
+      reject (.misc causeUnknownPlmnOrSnpn) none
     else if !(ratsOf m).any cfg.ratSupported then reject (.misc causeMiscUnspecified) none
     else if !cfg.accept then reject cfg.failCause cfg.failWait
     else
@@ -259,8 +297,7 @@ overwrites the whole list; TNL associations to remove are removed (if supported)
 does not affect the UE-related contexts. -/
 @[req "REQ-38413-8.7.2.2-001" "REQ-38413-8.7.2.2-002" "REQ-38413-8.7.2.2-003"
   "REQ-38413-8.7.2.2-005" "REQ-38413-8.7.2.2-008" "REQ-38413-8.7.2.2-010"
-  "REQ-38413-8.7.2.2-012" "REQ-38413-8.7.2.2-013" "REQ-38413-8.7.2.2-014"
-  "REQ-38413-8.7.2.2-015" "REQ-38413-8.7.2.3-001"]
+  "REQ-38413-8.7.2.2-012" "REQ-38413-8.7.2.2-015" "REQ-38413-8.7.2.3-001"]
 def onRanCfgUpdate (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   if st.phase != .up then (st, [send (ranUpdateFailureMsg notCompatible none)]) else
   match cfg.ranUpdateVerdict m with

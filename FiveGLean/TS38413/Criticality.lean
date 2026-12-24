@@ -95,9 +95,21 @@ abbrev notifyOnly (r : Receiver) (ep : EP) (m : RxMsg) (ies : List IEDiag) : Ver
 every detected abstract syntax error of the whole message is acted on according to the
 criticality and presence information. The behaviour of each case is stated by the theorems
 below. -/
-@[req "REQ-38413-10.3.4.2-001" "REQ-38413-10.3.6-001" "REQ-38413-10.3.1-003"]
+@[req "REQ-38413-10.3.4.2-001" "REQ-38413-10.3.6-001"]
 abbrev iesVerdict (r : Receiver) (pol : Policy) (ep : EP) (m : RxMsg) : Verdict :=
   RanAp.Crit.iesVerdict r pol ep m
+
+/-- Abstract syntax errors including case 2 of clause 10.3.1: a received IE for which
+`violated` holds has a value outside its logical range, so it is handled as not comprehended,
+by the criticality sent by the originator; the other cases are those of `iesVerdict`. A
+conditional IE that should be absent stays a case 5 error. -/
+@[req "REQ-38413-10.3.1-003"]
+def iesVerdictRanged (r : Receiver) (pol : Policy) (ep : EP) (violated : Nat → Bool)
+    (m : RxMsg) : Verdict :=
+  iesVerdict { r with spec := fun e k => (r.spec e k).map fun s =>
+    { s with supported := s.supported &&
+        !(violated s.id && (m.ies.any fun ie => ie.id == s.id) &&
+          !(s.presence == .conditional && !s.condHolds)) } } pol ep m
 
 /-- Precedence rules of clause 10.5 (NGAP instance). -/
 @[req "REQ-38413-10.5-001" "REQ-38413-10.5-002" "REQ-38413-10.5-003"]
@@ -570,16 +582,16 @@ theorem ei_never_answers_ei (r : Receiver) (v : Verdict) :
       (applyPrecedence r true v).report = .localError :=
   RanAp.Crit.ei_never_answers_ei r v
 
-/-- Transfer syntax error (clause 10.2): when the receiver follows the "should" of the clause,
-it does not execute the PDU and initiates the Error Indication procedure with the appropriate
-cause `pol.undecodableCause` (by default "Transfer Syntax Error"). -/
+/-- Transfer syntax error (clause 10.2): a receiver that follows the "should" of the clause and
+names the cause of the clause, "Transfer Syntax Error" (the default policy), does not execute the
+PDU and initiates the Error Indication procedure with that protocol cause. -/
 @[req "REQ-38413-10.2-001"]
-theorem transfer_syntax_error_indication (r : Receiver) (pol : Policy) (hp : r.peerKnown = true)
-    (h : pol.initiateEIOnTransferSyntax = true) :
-    r.receive pol (.undecodable none) =
-      ⟨false, .errorIndication pol.undecodableCause ⟨none, none, none, []⟩⟩ := by
+theorem transfer_syntax_error_indication (r : Receiver) (falselyFirst : Bool)
+    (hp : r.peerKnown = true) :
+    r.receive { falselyConstructedFirst := falselyFirst } (.undecodable none) =
+      ⟨false, .errorIndication (.protocol .transferSyntaxError) ⟨none, none, none, []⟩⟩ := by
   simp [Receiver.receive, RanAp.Crit.Receiver.receive, RanAp.Crit.applyPrecedence,
-    RanAp.Crit.undecodableVerdict, h, hp, RanAp.Crit.Report.isSent]
+    RanAp.Crit.undecodableVerdict, hp, RanAp.Crit.Report.isSent]
 
 /-- When the type of message cannot be decoded, the Error Indication procedure is initiated,
 whatever the policy. -/

@@ -185,8 +185,8 @@ def enc : ConnInfo → Bytes
   | ethernet mac vlan =>
     octet (bn vlan.isSome) :: (mac ++ ((vlan.map (beEncode 2)).getD []))
 
+/-- Spare bits of the flags octet are ignored, here and for the other PDU session types. -/
 def dec4 (fl : UInt8) (r : Bytes) : Option ConnInfo :=
-  if fld fl 2 6 ≠ 0 then Option.none else
   match optTake (flag fl 0) 4 r with
   | Option.none => Option.none
   | some (a, r1) =>
@@ -195,7 +195,6 @@ def dec4 (fl : UInt8) (r : Bytes) : Option ConnInfo :=
     | _ => Option.none
 
 def dec6 (fl : UInt8) (r : Bytes) : Option ConnInfo :=
-  if fld fl 2 6 ≠ 0 then Option.none else
   match V6.dec (if flag fl 0 then 2 else 1) r with
   | Option.none => Option.none
   | some (v, r1) =>
@@ -204,7 +203,6 @@ def dec6 (fl : UInt8) (r : Bytes) : Option ConnInfo :=
     | _ => Option.none
 
 def dec46 (fl : UInt8) (r : Bytes) : Option ConnInfo :=
-  if fld fl 6 2 ≠ 0 then Option.none else
   match Api.dec (fld fl 0 2) r with
   | Option.none => Option.none
   | some (a, r1) =>
@@ -219,7 +217,6 @@ def dec46 (fl : UInt8) (r : Bytes) : Option ConnInfo :=
         | _ => Option.none
 
 def decEth (fl : UInt8) (r : Bytes) : Option ConnInfo :=
-  if fld fl 1 7 ≠ 0 then Option.none else
   match split? 6 r with
   | Option.none => Option.none
   | some (mac, r1) =>
@@ -255,13 +252,10 @@ theorem dec_enc (c : ConnInfo) (h : c.wf) : dec c.kind c.enc = some c := by
       rw [flag_octet_iff]; omega
     have f1 : flag (octet (bn a.isSome + 2 * bn (hasR rs))) 1 = hasR rs := by
       rw [flag_octet_iff]; omega
-    have fs : fld (octet (bn a.isSome + 2 * bn (hasR rs))) 2 6 = 0 := by
-      rw [fld_octet]; omega
     have ho := optTake_enc a 4 (rangesEnc rs) h1
     have hr := decRanges_enc rs [] h2
     simp only [List.append_nil] at hr
-    simp only [kind, enc, dec, dec4, f0, f1, fs, ho, hr]
-    simp
+    simp only [kind, enc, dec, dec4, f0, f1, ho, hr]
   | ipv6 v rs =>
     obtain ⟨h0, h1, h2⟩ := h
     have hb2 := bn_le (hasR rs)
@@ -270,8 +264,6 @@ theorem dec_enc (c : ConnInfo) (h : c.wf) : dec c.kind c.enc = some c := by
       rw [flag_octet_iff]; omega
     have f1 : flag (octet (bn (decide (v.val = 2)) + 2 * bn (hasR rs))) 1 = hasR rs := by
       rw [flag_octet_iff]; omega
-    have fs : fld (octet (bn (decide (v.val = 2)) + 2 * bn (hasR rs))) 2 6 = 0 := by
-      rw [fld_octet]; omega
     have hv : V6.dec (if decide (v.val = 2) = true then 2 else 1) (v.bytes ++ rangesEnc rs) =
         some (v, rangesEnc rs) := by
       cases v with
@@ -280,8 +272,7 @@ theorem dec_enc (c : ConnInfo) (h : c.wf) : dec c.kind c.enc = some c := by
       | withPrefix a l => simpa [V6.val] using V6.dec_bytes (V6.withPrefix a l) (rangesEnc rs) h1
     have hr := decRanges_enc rs [] h2
     simp only [List.append_nil] at hr
-    simp only [kind, enc, dec, dec6, f0, f1, fs, hv, hr]
-    simp
+    simp only [kind, enc, dec, dec6, f0, f1, hv, hr]
   | ipv4v6 v4 r4 v6 r6 =>
     obtain ⟨h1, h2, h3, h4⟩ := h
     have hb1 := bn_le (hasR r4)
@@ -292,8 +283,6 @@ theorem dec_enc (c : ConnInfo) (h : c.wf) : dec c.kind c.enc = some c := by
         hasR r4 := by rw [flag_octet_iff]; omega
     have f5 : flag (octet (v4.val + 4 * bn (hasR r4) + 8 * v6.val + 32 * bn (hasR r6))) 5 =
         hasR r6 := by rw [flag_octet_iff]; omega
-    have fs : fld (octet (v4.val + 4 * bn (hasR r4) + 8 * v6.val + 32 * bn (hasR r6))) 6 2 = 0 := by
-      rw [fld_octet]; omega
     have fa : fld (octet (v4.val + 4 * bn (hasR r4) + 8 * v6.val + 32 * bn (hasR r6))) 0 2 =
         v4.val := by rw [fld_octet]; omega
     have fv : fld (octet (v4.val + 4 * bn (hasR r4) + 8 * v6.val + 32 * bn (hasR r6))) 3 2 =
@@ -303,26 +292,23 @@ theorem dec_enc (c : ConnInfo) (h : c.wf) : dec c.kind c.enc = some c := by
     have hr4 := decRanges_enc r4 (v6.bytes ++ rangesEnc r6) h2
     have ha := Api.dec_bytes v4 (rangesEnc r4 ++ (v6.bytes ++ rangesEnc r6)) h1
     have hv := V6.dec_bytes v6 (rangesEnc r6) h3
-    simp only [kind, enc, dec, dec46, f2, f5, fs, fa, fv, ha, hr4, hv, hr6, List.append_assoc]
-    simp
+    simp only [kind, enc, dec, dec46, f2, f5, fa, fv, ha, hr4, hv, hr6, List.append_assoc]
   | ethernet mac vlan =>
     obtain ⟨h1, h2⟩ := h
     have hb := bn_le vlan.isSome
     have f0 : flag (octet (bn vlan.isSome)) 0 = vlan.isSome := by
       rw [flag_octet_iff]; omega
-    have fs : fld (octet (bn vlan.isSome)) 1 7 = 0 := by
-      rw [fld_octet]; omega
     cases vlan with
     | none =>
-      simp only [Option.isSome_none] at f0 fs
+      simp only [Option.isSome_none] at f0
       simp only [kind, enc, dec, decEth, Option.isSome_none, Option.map_none, Option.getD_none,
-        List.append_nil, f0, fs]
+        List.append_nil, f0]
       simp [split?_self _ _ h1, optTake]
     | some v =>
       have hv : v < 256 ^ 2 := by simpa using h2 v rfl
-      simp only [Option.isSome_some] at f0 fs
+      simp only [Option.isSome_some] at f0
       simp only [kind, enc, dec, decEth, Option.isSome_some, Option.map_some, Option.getD_some,
-        f0, fs]
+        f0]
       have e : mac ++ beEncode 2 v = mac ++ beEncode 2 v ++ [] := by simp
       simp [split?_append' _ _ _ h1, optTake, split?_self _ _ (length_beEncode 2 v),
         beDecode_beEncode, Nat.mod_eq_of_lt hv]
@@ -407,7 +393,7 @@ def encode (n : NonThreeGppDeviceInfo) : Bytes :=
 
 def decode : Bytes → Option NonThreeGppDeviceInfo
   | t :: r =>
-    if fld t 3 5 ≠ 0 ∨ validType (fld t 0 3) = false then Option.none
+    if validType (fld t 0 3) = false then Option.none
     else
       match decodeAll (Device.dec (fld t 0 3)) r with
       | Option.none => Option.none
@@ -424,11 +410,10 @@ theorem decode_encode (n : NonThreeGppDeviceInfo) (h : n.wf) : decode n.encode =
   dsimp only at h1 h2 h3
   have hk : k < 6 := by
     simp only [validType, Bool.or_eq_true, beq_iff_eq] at h1; omega
-  have fs : fld (octet k) 3 5 = 0 := by rw [fld_octet]; omega
   have ft : fld (octet k) 0 3 = k := by rw [fld_octet]; omega
   have := decodeAll_encodeItems Device.enc (Device.dec k) (Device.wf k)
     (fun d _ => by simp [Device.enc, lp8]) (Device.dec_enc k) ds h3
-  simp only [encode, decode, fs, ft, h1, this]
+  simp only [encode, decode, ft, h1, this]
   cases ds with
   | nil => exact absurd rfl h2
   | cons d ds' => simp
@@ -450,6 +435,9 @@ end NonThreeGppDeviceInfo
 #guard NonThreeGppDeviceInfo.encode
     ⟨5, [⟨[0x61], some (.ethernet [1, 2, 3, 4, 5, 6] (some 5))⟩]⟩ =
   [5, 11, 1, 0x61, 0x01, 1, 2, 3, 4, 5, 6, 0, 5]
+-- Spare bits of octet 4 and of the connection information flags are ignored.
+#guard NonThreeGppDeviceInfo.decode [0xF9, 0x04, 2, 0x61, 0x62, 0xFC] =
+  some ⟨1, [⟨[0x61, 0x62], some (.ipv4 Option.none [])⟩]⟩
 -- Reserved PDU session type value.
 #guard NonThreeGppDeviceInfo.decode [4, 3, 2, 0x61, 0x62] = Option.none
 -- IPv4v6: PDU session IPv4 address applies, IPv6 prefix, no port ranges.

@@ -2473,3 +2473,7 @@ link	24501-7b32ff5b-b522de	ok	REQ-24501-6.3.3.3-039	FiveGLean.TS24501.SM.NetRel.
 link	24501-7b32ff5b-b522de	ok	REQ-24501-6.3.3.3-070	FiveGLean.TS24501.SM.NetRel.Ue.event_noStop	e49b115f1e7147b5	d29a16bab4f08bc4	28981f5d490aac2f	event t a e = (t, a)
 link	24501-7b32ff5b-b522de	ok	REQ-24501-6.3.3.3-102	FiveGLean.TS24501.SM.NetRel.Ue.event_noStop	7f93f37b02855cbe	d29a16bab4f08bc4	28981f5d490aac2f	event t a e = (t, a)
 link	24501-7b32ff5b-b522de	ok	REQ-24501-6.3.3.3-154	FiveGLean.TS24501.SM.NetRel.Ue.event_noStop	4899952471c52291	d29a16bab4f08bc4	28981f5d490aac2f	event t a e = (t, a)
+link	24501-7b32ff5b-28e514	noreq	REQ-24501-6.5.3-001	FiveGLean.TS24501.SM.NetAuth.smfStatus	78d0db1619bfb41e	746e182ada22d0d5	53b0b47de050910f	lead-in
+link	24501-7b32ff5b-28e514	hollow	REQ-24501-6.5.3-007	FiveGLean.TS24501.SM.NetAuth.smfStatus	28b520d70893bf35	746e182ada22d0d5	53b0b47de050910f	only the timers of the report or authentication procedure are stopped, the other 5GSM timers are left to an output that nothing consumes
+link	24501-7b32ff5b-ee11f7	wrong	REQ-24501-6.4.2.2-052	FiveGLean.TS24501.SM.ModRel.maUpgradeAllowedIn	fd930caef3545f6a	5e2ce88e18d4a091	5da038c08345496f	checks the network upgrade permission, not the request for a multi-access PDU session
+link	24501-7b32ff5b-ee11f7	hollow	REQ-24501-6.4.2.2-053	FiveGLean.TS24501.SM.ModRel.maUpgradeAllowedIn	47393c985ab60598	5e2ce88e18d4a091	5da038c08345496f	a predicate that nothing consumes

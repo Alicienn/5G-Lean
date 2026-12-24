@@ -1078,3 +1078,17 @@ link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.1-016	FiveGLean.TS29571.isValidI
 link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.1-017	FiveGLean.TS29571.isValidInterfaceList	2449b549bc2ef23b	58cbc46fad2fffa4	7305546a21703243	isHexOctets s
 link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.1-014	FiveGLean.TS29571.TraceData.hasCollectionAddress	b6aba6e1fc995faa	c774a220ce1e3ab4	250aec591bb7f007	t.collectionEntityIpv4Addr.isSome || t.collectionEntityIpv6Addr.isSome
 link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.6.4.2-039	FiveGLean.TS29571.MdtConfiguration.loggingDurationPresent	c0012c900069b1f4	7deea03c263dd889	cc031f9a8d9a2caf	| .lte => !c.jobType.logged || c.loggingDuration.isSome
+link	29571-d1c83466-b5f75b.c	ok	REQ-29571-5.4.2-011	FiveGLean.TS29571.encodeN3IwfId	2449b549bc2ef23b	76fbccd085c4f23e	af16c92b711987eb	encodeHexMin val
+batch	29571-ef4aad20-884f92.f.c	aud-ef4aad20	2026-12-23
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-A.2-001	FiveGLean.TS29571.isValidIpv6Addr	e6cd0bd2e8b3960c	589dc9e7a5060185	64663fa67bcebd6b	if cs.isEmpty || cs.contains '.' then false
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-A.2-002	FiveGLean.TS29571.isValidIpv6Addr	e6cd0bd2e8b3960c	589dc9e7a5060185	64663fa67bcebd6b	if cs.isEmpty || cs.contains '.' then false
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-A.2-003	FiveGLean.TS29571.isValidIpv6Prefix	5f93158f4a74badf	3dc156dd7c0f4601	afb17e658096d7ef	isValidIpv6Addr (String.ofList addr) && (parseCanonicalNatInRange? 0 128 lenCs).isSome
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.2.4.9-001	FiveGLean.TS29571.applyChanges	2a1aa609f25a7d70	1da0a498f74a83dc	9d0d5ab2db32deaf	match c.apply doc with
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.4.4.2-002	FiveGLean.TS29571.Snssai.sdValue	bbd94351d89238d3	e20f3b02278330ac	c4773df5ad699173	s.sd.map hexStringValue
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.9.2-003	FiveGLean.TS29571.mbsFsaIdValue	891bcf5074195e47	d29f38be17744cf3	9849ffa7932983ab	hexStringValue s
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.9.4.2-002	FiveGLean.TS29571.Tmgi.serviceIdValue	2f4133bd449f5e22	7fe04362afbf92d1	bd7ea4918c15774b	hexStringValue t.mbsServiceId
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.12.2-002	FiveGLean.TS29571.aiotAreaCodeValue	8f4b39cddb3e05eb	f4eb3b52924ea91f	0a59218ef21b009b	hexStringValue s
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.4.4.10-005	FiveGLean.TS29571.encodeN3IwfId	f9205c71b9a21268	76fbccd085c4f23e	af16c92b711987eb	encodeHexMin val
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-A.2-111	FiveGLean.TS29571.NotificationFlag.apply	cc83159a803fe82a	abb730563373209d	978952610db558ab	| .retrieval => ({ st with muted := true, buffered := [] }, st.buffered)
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.6.4.1-011	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	s.toList.foldl (fun n c => 16 * n + (hexVal? c).getD 0) 0
+link	29571-ef4aad20-884f92.f.c	ok	REQ-29571-5.6.4.1-018	FiveGLean.TS29571.hexStringValue	8f4b39cddb3e05eb	ac20c7ae13670bc2	5807942a6f79c6cb	s.toList.foldl (fun n c => 16 * n + (hexVal? c).getD 0) 0

@@ -38,14 +38,16 @@ structure FrameParams where
 
 /-- Slot index of the N-th downlink SPS assignment (5.8.1):
 `(slotsPerFrame x SFN_start + slot_start) + N x periodicity x slotsPerFrame / 10`
-modulo `1024 x slotsPerFrame`. -/
+modulo `1024 x slotsPerFrame`. `periodicity` is in ms; it is a rational number because
+`periodicityExt` configures periodicities that are fractions of a millisecond (TS 38.331). -/
 @[req "REQ-38321-5.8.1-002" "REQ-38321-5.8.1-004"]
-def dlSpsSlot (p : FrameParams) (sfnStart slotStart periodicity N : Nat) : Nat :=
-  ((p.slotsPerFrame * sfnStart + slotStart) + N * periodicity * p.slotsPerFrame / 10)
+def dlSpsSlot (p : FrameParams) (sfnStart slotStart : Nat) (periodicity : Rat) (N : Nat) : Nat :=
+  ((p.slotsPerFrame * sfnStart + slotStart)
+    + ((N : Rat) * periodicity * (p.slotsPerFrame : Rat) / 10).floor.toNat)
     % (1024 * p.slotsPerFrame)
 
 /-- Same formula for MBS SPS (5.8.1a). -/
-def mbsSpsSlot (p : FrameParams) (sfnStart slotStart periodicity N : Nat) : Nat :=
+def mbsSpsSlot (p : FrameParams) (sfnStart slotStart : Nat) (periodicity : Rat) (N : Nat) : Nat :=
   dlSpsSlot p sfnStart slotStart periodicity N
 
 /-- Symbol index (counted from SFN 0) of the first configured uplink grant of

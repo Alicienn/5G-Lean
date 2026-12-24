@@ -234,18 +234,25 @@ theorem congestion_deactivated (c : Ctx) (r : Reject) (k : BoKind) (t : Table) (
   · injection he with h; rw [← h]; simp
   · simp at he
 
-/-- The scope of T3584 and T3585: all networks if the ABO bit is set, else the registered one. -/
+/-- The scope of T3584 and T3585: the registered network unless the ABO bit is set, then all
+PLMNs, or in an SNPN all equivalent SNPNs. -/
 @[req "REQ-24501-6.3.3.3-087" "REQ-24501-6.3.3.3-088" "REQ-24501-6.3.3.3-111" "REQ-24501-6.3.3.3-112"]
 theorem scope_abo (c : Ctx) (cmd : Cmd) (k : BoKind) (hk : k = .t3584 ∨ k = .t3585) :
-    scopeOf c cmd.reject k = if cmd.congestionAbo.getD false then .allNets else .registered := by
+    scopeOf c cmd.reject k =
+      if !cmd.congestionAbo.getD false then .registered
+      else if c.snpn then .equivalent (c.net :: c.equivNets) else .allNets := by
   rcases hk with rfl | rfl <;> cases hh : cmd.congestionAbo.getD false <;>
     simp [scopeOf, Cmd.reject, hh]
 
 /-- The scope of T3396: in an SNPN all equivalent SNPNs if the UE supports them and the
-registered SNPN otherwise; in a PLMN every PLMN, as the timer is kept per DNN. -/
+registered SNPN otherwise; in a PLMN every PLMN, as the timer is kept per DNN, except for an
+LADN DNN (registered and equivalent PLMNs). -/
 @[req "REQ-24501-6.3.3.3-049"]
 theorem scope_t3396 (c : Ctx) (cmd : Cmd) :
-    scopeOf c cmd.reject .t3396 = if c.snpn && !c.supportsEqSnpn then .registered else .allNets := by
+    scopeOf c cmd.reject .t3396 =
+      if !c.snpn then
+        (if c.ladnDnn then .equivalent (c.net :: c.equivNets) else .allNets)
+      else if c.supportsEqSnpn then .equivalent (c.net :: c.equivNets) else .registered := by
   simp [scopeOf]
 
 /-- The congestion re-attempt indicator is ignored for #26. -/
@@ -304,7 +311,38 @@ theorem applyAuth_switchOff (a : List AuthEntry) : applyAuth a .switchOff = [] :
 theorem restoreTimer_le (t1 v : Nat) (t : Option Nat) (h : restoreTimer t1 t = some v) : v ≤ t1 := by
   exact ModRel.restoreAfterPowerOff_le t1 t v h
 
-/-- Without Back-off timer value IE or with a zero value the UE may send again. -/
+/-- A command for which the UE may send again (no Back-off timer value IE, or a zero value)
+starts no back-off timer: it only stops some. -/
+theorem onCommand_mayResend (c : Ctx) (cmd : Cmd) (t : Table) (h : mayResend cmd = true) :
+    ∀ e ∈ onCommand c cmd t, e ∈ t := by
+  intro e he
+  have hstop : ∀ k t', e ∈ stopT c k t' → e ∈ t' := by
+    intro k t' he'
+    unfold stopT at he'
+    split at he'
+    · exact he'
+    · exact List.mem_of_mem_filter he'
+  have hall : e ∈ stopAll c t → e ∈ t := fun hx =>
+    hstop _ _ (hstop _ _ (hstop _ _ hx))
+  unfold onCommand at he
+  unfold mayResend at h
+  simp only at he
+  split at he
+  · exact hall he
+  · split at he
+    · exact hall he
+    · rename_i v hv
+      rw [hv] at h
+      cases v with
+      | zero =>
+        split at he
+        · simp only [congestion, congestionEntry] at he
+          exact hstop _ _ he
+        · exact he
+      | deactivated => simp at h
+      | secs n => simp at h
+
+/-- Without Back-off timer value IE the UE may send again. -/
 theorem mayResend_noValue (c : Cmd) (h : c.backoff = none) : mayResend c = true := by
   simp [mayResend, h]
 

@@ -309,9 +309,11 @@ inductive AccessProcedure where
 def fr22Access (channelAccessMode2 : Bool) : Option AccessProcedure :=
   if channelAccessMode2 then some .fr22 else none
 
+/-- The same for `channelAccessMode2` of `ServingCellConfigCommonSIB`, received
+in SIB1: present, the FR2-2 procedure; absent, none. -/
 @[req "REQ-38331-6.3.2-486" "REQ-38331-6.3.2-487"]
-theorem fr22_access_follows_presence (present : Bool) :
-    fr22Access present = (if present then some .fr22 else none) := rfl
+def fr22AccessSib1 (channelAccessMode2 : Bool) : Option AccessProcedure :=
+  fr22Access channelAccessMode2
 
 /-- With two CORESET pools, the Release 16 default TCI state per pool is followed
 when the field is present. -/
@@ -425,18 +427,20 @@ def procedureOfMode : AccessMode → AccessProcedure
   | .semiStatic => .semiStatic
   | .dynamic => .dynamic
 
-/-- Common parameters repeat those of the MIB and SIB1, except the CORESET#0
-and search space 0 that may be configured apart. -/
+/-- A common parameter of the dedicated configuration has the value that the
+MIB, and SIB1 if the cell provides it, configure. A parameter that they do not
+configure is free, so `controlResourceSetZero` and `searchSpaceZero` may be
+configured when the MIB says they are absent. -/
 @[req "REQ-38331-6.3.2-475"]
-def commonMatchesBroadcast (common broadcast : List (String × Nat)) : Bool :=
-  common.all fun p =>
-    p.1 = "controlResourceSetZero" || p.1 = "searchSpaceZero" || broadcast.contains p
+def commonAgreesWithBroadcast (common mib : List (String × Nat))
+    (sib1 : Option (List (String × Nat))) : Bool :=
+  common.all fun p => (mib ++ sib1.getD []).all fun q => q.1 != p.1 || q.2 == p.2
 
 /-- The preamble sets left after the feature priorities: each set is the list of
 features it is configured with, and the features of the procedure are taken in
 order of priority, a lower value being higher; each one keeps the sets that have
 it, if any of those left has it (TS 38.321 clause 5.1.1d). -/
-@[req "REQ-38331-6.3.2-476"]
+@[req "REQ-38331-6.3.2-476" "REQ-38331-6.2.2-053"]
 def preferredPreambles (priority : Nat → Nat) (applicable : List Nat)
     (sets : List (List Nat)) : List (List Nat) :=
   (applicable.mergeSort fun a b => decide (priority a ≤ priority b)).foldl
