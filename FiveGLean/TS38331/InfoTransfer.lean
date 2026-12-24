@@ -1,7 +1,9 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.MobilityFromNr
+import FiveGLean.TS38331.Reception
+import FiveGLean.TS38331.UE
 
 /-!
 # TS 38.331 clauses 5.7.1, 5.7.2 and 5.7.5: information transfer and RLC failure
@@ -52,7 +54,6 @@ structure State where
 /-- The PLMN identity and the gNB identity, the leading `gNB-ID-Length` bits of
 the cell identity, taken from SIB1: from the NPN list in an NPN-only cell for an
 NPN capable UE, else from the PLMN list. -/
-@[req "REQ-38331-5.7.1.3-012" "REQ-38331-5.7.1.3-013"]
 def gnbIdentity (npnCapable : Bool) (c : Cell) : Nat × Nat :=
   let info := if npnCapable && c.npnOnly then c.firstNpnInfo else c.firstPlmnInfo
   (info.plmn, info.cellIdentity / 2 ^ (36 - c.gnbIdLength))
@@ -66,7 +67,6 @@ def onReferenceTime (s : State) (m : DlInfo) : State :=
   | none => s
 
 /-- The reference time of a broadcast SIB9. -/
-@[req "REQ-38331-5.7.1.3-006"]
 def onSib9Time (s : State) (t : Nat × Option Nat) : State :=
   if s.ignoreSib9Time then s else { s with upperTime := some t }
 
@@ -75,7 +75,10 @@ def onSib9Time (s : State) (t : Nat × Option Nat) : State :=
 def onSib9Fallback (sib9 : Option (Nat × Option Nat)) (s : State) (m : DlInfo) : State :=
   if m.sib9Fallback then { s with upperTime := sib9.or s.upperTime } else s
 
-@[req "REQ-38331-5.7.1.3-011" "REQ-38331-5.7.1.3-014"]
+/-- With `clockQualityDetailsLevel`: the `eventID-TSS` and the global gNB
+identity of SIB1 are stored in `VarTSS-Info`. -/
+@[req "REQ-38331-5.7.1.3-011" "REQ-38331-5.7.1.3-012" "REQ-38331-5.7.1.3-013"
+  "REQ-38331-5.7.1.3-014"]
 def onClockQuality (npnCapable : Bool) (c : Cell) (s : State) (m : DlInfo) : State :=
   if m.clockQuality.isSome then
     { s with storedEventId := some m.eventIdTss, storedGnbId := some (gnbIdentity npnCapable c) }
@@ -85,10 +88,14 @@ def onDlInfo (npnCapable : Bool) (c : Cell) (sib9 : Option (Nat × Option Nat)) 
     (m : DlInfo) : State :=
   onClockQuality npnCapable c (onSib9Fallback sib9 (onReferenceTime s m) m) m
 
-theorem broadcast_time_ignored_after_dedicated (s : State) (m : DlInfo) (t u : Nat × Option Nat)
-    (h : m.referenceTime = some t) :
-    (onSib9Time (onReferenceTime s m) u).upperTime = some t := by
-  simp [onReferenceTime, onSib9Time, h]
+/-- Once a dedicated reference time was received, those of SIB9 are
+ignored. -/
+@[req "REQ-38331-5.7.1.3-006"]
+theorem broadcast_time_ignored_after_dedicated (s : State) (m : DlInfo) (u : Nat × Option Nat)
+    (h : m.referenceTime.isSome) :
+    onSib9Time (onReferenceTime s m) u = onReferenceTime s m := by
+  obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp h
+  simp [onReferenceTime, onSib9Time, ht]
 
 inductive Upper where
   | nas (m : Nat)
@@ -119,43 +126,31 @@ theorem only_iab_gets_f1c (ta : List Int) (m : DlInfo) (i : Nat) :
 
 /-! ## The MR-DC downlink transfer (5.7.1a) -/
 
+/-- The message of `dl-DCCH-MessageNR`. -/
 inductive NrDlDcch where
-  | reconfiguration (m : Nat)
-  | release (m : Nat)
-  | mobilityFromNr (m : Nat)
-  deriving Repr, DecidableEq
+  | reconfiguration (m : Reception.Message)
+  | release (suspend : Option SuspendConfig) (waitTime : Option (Fin 16))
+  | mobilityFromNr (c : MobNr.Command)
 
-inductive EutraDlDcch where
-  | reconfiguration (m : Nat)
-  | release (m : Nat)
-  | mobilityFromEutra (m : Nat)
-  deriving Repr, DecidableEq
+/-- What the procedures act on. -/
+structure MrdcState where
+  reception : Reception.Config
+  ue : UE
+  mobility : MobNr.State
+  timers : FiveGLean.Core.TCtx TS38331.T
 
-/-- The procedure to perform, with the message it gets. -/
-inductive Perform where
-  | reconfiguration5355 (m : Nat)
-  | release538 (m : Nat)
-  | mobilityFromNr5433 (m : Nat)
-  | eutraReconfiguration5354 (m : Nat)
-  | eutraRelease538 (m : Nat)
-  | mobilityFromEutra5433 (m : Nat)
-  deriving Repr, DecidableEq
+inductive Performed where
+  | reconfigured (r : Reception.Config × List Reception.Out)
+  | released (r : Reaction)
+  | left (r : MobNr.State × List MobNr.Out)
 
+/-- The NR message is processed by its own procedure: 5.3.5.3, 5.3.8 or
+5.4.3.3. -/
 @[req "REQ-38331-5.7.1.3-019" "REQ-38331-5.7.1.3-020" "REQ-38331-5.7.1.3-021"]
-def performNr : NrDlDcch → Perform
-  | .reconfiguration m => .reconfiguration5355 m
-  | .release m => .release538 m
-  | .mobilityFromNr m => .mobilityFromNr5433 m
-
-@[req "REQ-38331-5.7.1.3-022" "REQ-38331-5.7.1.3-023" "REQ-38331-5.7.1.3-024"]
-def performEutra : EutraDlDcch → Perform
-  | .reconfiguration m => .eutraReconfiguration5354 m
-  | .release m => .eutraRelease538 m
-  | .mobilityFromEutra m => .mobilityFromEutra5433 m
-
-/-- The NR message, if any, takes precedence over the E-UTRA one. -/
-def onMrdcTransfer (nr : Option NrDlDcch) (eutra : Option EutraDlDcch) : Option Perform :=
-  (nr.map performNr).or (eutra.map performEutra)
+def performNr (c : Reception.Ctx) (s : MrdcState) : NrDlDcch → Performed
+  | .reconfiguration m => .reconfigured (Reception.receive c m s.reception)
+  | .release suspend waitTime => .released (onRrcRelease s.timers s.ue suspend waitTime)
+  | .mobilityFromNr cmd => .left (MobNr.onCommand s.mobility cmd)
 
 /-! ## Uplink information transfer (5.7.2) -/
 

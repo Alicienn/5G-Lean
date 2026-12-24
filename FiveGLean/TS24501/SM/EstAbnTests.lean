@@ -61,12 +61,18 @@ def maUnstructured : ReqCtx :=
 -- Clause 6.4.1.7.
 #guard abnormal { requestType := .initialEmergency, existingEmergency := true } = .releaseAndProceed
 #guard abnormal { requestType := .initialRequest, sameIdExists := true } = .releaseAndProceed
-#guard abnormal { sameIdExists := true, aaNonCompliant := true } = .releaseAndReject (cause 29)
+#guard abnormal { sameIdExists := true, aaRequired := true, aaNonCompliant := true } =
+  .releaseAndReject (cause 29)
+-- A release is not lost when the ACCEPT of the new session is not forwarded.
+#guard abnormal { sameIdExists := true, acceptNotForwarded := true } =
+  .releaseAndReject (cause 26)
 #guard abnormal { sameIdExists := true, isMa := true, steeringSupported := false } =
   .releaseAndReject (cause 95)
 #guard abnormal { requestType := .existingPduSession, knowsSession := false } = .reject (cause 54)
 #guard abnormal { requestType := .existingEmergency, knowsSession := false } = .reject (cause 54)
-#guard abnormal { aaNonCompliant := true } = .reject (cause 29)
+#guard abnormal { aaRequired := true, aaNonCompliant := true } = .reject (cause 29)
+-- Without a required authentication the container information does not matter.
+#guard abnormal { aaNonCompliant := true } = .proceed
 #guard abnormal { acceptNotForwarded := true } = .reject (cause 26)
 #guard abnormal { isMa := true, steeringSupported := false } = .reject (cause 95)
 #guard abnormal {} = .proceed
@@ -74,6 +80,8 @@ def maUnstructured : ReqCtx :=
 /-! ## UE side -/
 
 def cfg : Cfg := { t3580 := 16 }
+-- "may": the UE can also neither inform the upper layers nor de-register.
+#guard emergencyOut { cfg with emergency := .nothing } = []
 abbrev M (c : Cfg := cfg) := (ue c).toMachine ExpiryOrder.canonical
 
 def p0 : Pending := { pti := 1, psi := 5 }
@@ -155,6 +163,9 @@ def s67 : Store := e0.onReject 1 ⟨67⟩ rj dir0 (some (.ticks 30))
 def s69 : Store := e0.onReject 1 ⟨69⟩ rj dir0 (some (.ticks 30))
 #guard s69.blocked { net := plmn1, dnn := some 77, snssai := some 20 }
 #guard !s69.blocked { net := plmn1, dnn := some 77, snssai := some 21 }
+-- Re-attempt in equivalent PLMNs not allowed: the general timer covers each of them.
+#guard (e0.onReject 1 ⟨29⟩ { rj with eplmnc := true, equivalents := [plmn1, .plmn 2] } dir0
+  (some (.ticks 30))).blocked { net := .plmn 2, dnn := some 10, snssai := some 20 }
 -- CATBO: a REJECT over one access does not stop the T3585 of the other access.
 def rjNon3gpp : RejInfo := { rj with access3gpp := false, catbo := true }
 def s69two : Store :=
@@ -243,6 +254,10 @@ def b50 : Option Bar := Bar.ofReject ⟨50⟩ plmn1 [plmn1, .plmn 2] (some true)
 #guard b50.all (fun b => !b.lifted (.register (.plmn 2)))
 #guard b50.all (fun b => b.lifted (.register (.plmn 3)))
 #guard b50.all (fun b => b.lifted .switchOff)
+-- SNPN: the same SNPN with another selected entry is not a new SNPN.
+def b50Snpn : Option Bar := Bar.ofReject ⟨50⟩ (.snpn 1 1) [] none (some 10) (some 20)
+#guard b50Snpn.all (fun b => !b.lifted (.register (.snpn 1 2)))
+#guard b50Snpn.all (fun b => b.lifted (.register (.snpn 2 1)))
 def b68 : Option Bar :=
   Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20) (some .mode3) [.mode1]
 #guard b68.isSome

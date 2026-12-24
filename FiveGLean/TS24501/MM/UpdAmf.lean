@@ -162,11 +162,7 @@ Negotiated PEIPS assistance information IE says "LP-WUSPS assistance information
 the PEIPS assistance information is read (see the notes of the module). The
 sentence on storing "LP-WUS disabled" being deleted is read as for a new status
 "LP-WUS enabled" (see `ambiguities.md`). -/
-@[req "REQ-24501-5.5.1.3.8-004" "REQ-24501-5.5.1.3.8-005" "REQ-24501-5.5.1.3.8-006"
-  "REQ-24501-5.5.1.3.8-007" "REQ-24501-5.5.1.3.8-008" "REQ-24501-5.5.1.3.8-009"
-  "REQ-24501-5.5.1.3.8-010" "REQ-24501-5.5.1.3.8-011" "REQ-24501-5.5.1.3.8-012"
-  "REQ-24501-5.5.1.3.8-013" "REQ-24501-5.5.1.3.8-014" "REQ-24501-5.5.1.3.8-020"
-  "REQ-24501-5.5.1.3.8-021"]
+@[req "REQ-24501-5.5.1.3.8-020"]
 def Assist.apply (a : Assist) (n : AcceptAssist) : Assist :=
   { peips := a.peips.assign n.peips
     wus := a.wus.assign n.wus
@@ -424,7 +420,6 @@ def onT3550 (cfg : Config) (s : AmfUpd) : AmfUpd × List (TimerCmd AmfTimer) × 
 
 /-- The generic UE configuration update procedure after an ACCEPT that assigns a new
 PEIPS assistance information, LP-WUSPS assistance information or LP-WUS status. -/
-@[req "REQ-24501-5.5.1.3.8-023" "REQ-24501-5.5.1.3.8-024" "REQ-24501-5.5.1.3.8-025"]
 def configUpdateOf (n : AcceptAssist) : Option ConfigUpdate :=
   let isNew {α : Type} : IeVal α → Bool | .value _ => true | _ => false
   if isNew n.peips || isNew n.lpWusps || isNew n.lpWus then some ⟨isNew n.peips, isNew n.lpWusps, isNew n.lpWus⟩ else none
@@ -509,11 +504,8 @@ values: the new 5G-GUTI only, or the old 5G-S-TMSI first within the old TAI list
 (instead of the old one if a new TAI list was provided). The paging parameters: the
 new value if none was assigned or if it is the same; otherwise the old one first
 (if configured) and the new one. -/
-@[req "REQ-24501-5.5.1.3.8-026" "REQ-24501-5.5.1.3.8-027" "REQ-24501-5.5.1.3.8-028"
-  "REQ-24501-5.5.1.3.8-029" "REQ-24501-5.5.1.3.8-030" "REQ-24501-5.5.1.3.8-031"
-  "REQ-24501-5.5.1.3.8-032" "REQ-24501-5.5.1.3.8-033" "REQ-24501-5.5.1.3.8-034"
-  "REQ-24501-5.5.1.3.8-035" "REQ-24501-5.5.1.3.8-036" "REQ-24501-5.5.1.3.8-037"
-  "REQ-24501-5.5.1.3.8-038" "REQ-24501-5.5.1.3.8-042" "REQ-24501-5.5.1.3.8-043"]
+@[req "REQ-24501-5.5.1.3.8-037" "REQ-24501-5.5.1.3.8-038"
+  "REQ-24501-5.5.1.3.8-042" "REQ-24501-5.5.1.3.8-043"]
 def pagingPlan (cfg : Config) (s : AmfUpd) : PagingPlan :=
   let a := s.assist
   { gutis := if s.bothGutis then (if cfg.oldGutiFirst then [.old, .new] else [.new]) else [.new]

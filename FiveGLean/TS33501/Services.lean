@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Features
+import FiveGLean.TS24501.MM.RegReject
 
 /-!
 # TS 33.501 clauses 14 to 18: security services, management, network slicing,
@@ -31,7 +32,6 @@ def upuXmac (kausf counter : List UInt8) (ackIndication : Option Bool) : Option 
 
 /-- The claims of an issued token: the NRF, the consumer, the producer type and
 instances, the service names, the expiry and, when known, both PLMN IDs. -/
-@[req "REQ-33501-14.3.2-001"]
 theorem access_token_claims (nrf : String) (now lifetime : Nat) (a : TokenRequest → Bool)
     (c : NfCertificate) (q : TokenRequest) (t : AccessToken)
     (h : nrfGrant nrf now lifetime a c q = some t) :
@@ -77,13 +77,19 @@ def securedWith (m : Mechanism) (known : String → Bool) (c : ManagementConnect
 def managementAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
   !c.outsideTrustDomain || securedWith .tls known c
 
-@[req "REQ-33501-15.2-001" "REQ-33501-15.3-001" "REQ-33501-15.2-003" "REQ-33501-15.3-003"]
+@[req "REQ-33501-15.2-001" "REQ-33501-15.3-001"]
 theorem management_outside_uses_tls (known : String → Bool) (c : ManagementConnection)
     (ho : c.outsideTrustDomain = true) (h : managementAccepts known c = true) :
     c.mechanism = some .tls ∧ c.mutualAuth = true ∧ known c.certIdentity = true ∧
       Mechanism.tls.gives = .full := by
   simp [managementAccepts, securedWith, ho] at h
   exact ⟨h.1.1, h.1.2, h.2, rfl⟩
+
+/-- The identity in the peer's end entity certificate is what authentication accepts and what
+the policy check is applied to. -/
+@[req "REQ-33501-15.2-003" "REQ-33501-15.3-003" "REQ-33501-17.2-003" "REQ-33501-17.3-004"]
+def certIdentityPasses (known policy : String → Bool) (c : ManagementConnection) : Bool :=
+  known c.certIdentity && policy c.certIdentity
 
 inductive ManagementAuthorization where
   | oauth
@@ -100,8 +106,19 @@ def managementAllows (option : ManagementAuthorization) (known policy : String �
     | .oauth => tokenOk
     | .localPolicy => policy c.certIdentity
 
-/-- The STM management interface uses TLS. -/
-@[req "REQ-33501-17.2-001" "REQ-33501-17.2-003"]
+/-- A configuration or enabling request on the STM management interface is accepted over
+mutually authenticated TLS only. -/
+@[req "REQ-33501-17.2-001" "REQ-33501-5.9.4.1-003"]
+def stmAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
+  securedWith .tls known c
+
+/-- A STM Management Consumer is authorized when its connection is accepted and the policy allows
+the identity of its certificate. -/
+@[req "REQ-33501-5.9.4.1-002"]
+def stmAuthorizes (known policy : String → Bool) (c : ManagementConnection) : Bool :=
+  stmAccepts known c && policy c.certIdentity
+
+/-- What an accepted STM management connection gives. -/
 theorem stm_management_tls (known : String → Bool) (c : ManagementConnection)
     (h : securedWith .tls known c = true) :
     c.mutualAuth = true ∧ known c.certIdentity = true ∧ Mechanism.tls.gives = .full := by
@@ -118,7 +135,13 @@ def stmStreamMechanism : StmTransport → Mechanism
   | .udp => .dtls
   | .tcp => .tls
 
-@[req "REQ-33501-17.3-001" "REQ-33501-17.3-002" "REQ-33501-17.3-004"]
+/-- A stream of monitoring data is accepted over mutually authenticated DTLS when the
+transport is UDP, and over mutually authenticated TLS when it is TCP. -/
+@[req "REQ-33501-17.3-001" "REQ-33501-17.3-002" "REQ-33501-5.9.4.2-001"]
+def stmStreamAccepts (t : StmTransport) (known : String → Bool) (c : ManagementConnection) :
+    Bool :=
+  securedWith (stmStreamMechanism t) known c
+
 theorem stm_stream_secured (t : StmTransport) (known : String → Bool) (c : ManagementConnection)
     (h : securedWith (stmStreamMechanism t) known c = true) :
     c.mechanism = some (if t = .udp then .dtls else .tls) ∧ c.mutualAuth = true ∧
@@ -164,12 +187,27 @@ def primaryNeeded (initial authenticatedWithContext : Bool) : Bool :=
 @[req "REQ-33501-16.2-004"]
 theorem initial_registration_authenticates (ctx : Bool) : primaryNeeded true ctx = true := rfl
 
-@[req "REQ-33501-16.2-005"]
 theorem subsequent_registration_may_skip : primaryNeeded false true = false := rfl
+
+/-- At a subsequent registration the AMF may skip primary authentication (`amfSkips`) when the
+UE was authenticated and the AMF has a valid security context. -/
+@[req "REQ-33501-16.2-005"]
+def primaryAuthSkipped (initial authenticated validContext amfSkips : Bool) : Bool :=
+  !initial && authenticated && validContext && amfSkips
+
+#guard primaryAuthSkipped false true true true
+#guard !primaryAuthSkipped false true true false
+#guard !primaryAuthSkipped true true true true
+
+/-- The AMF may omit NSSAA for an S-NSSAI (`amfOmits`) when the subscription does not require
+it, an earlier success is still valid, or the procedure is already ongoing. -/
+@[req "REQ-33501-16.2-007"]
+def nssaaMayBeOmitted (subscriptionRequires stillValidSuccess ongoing amfOmits : Bool) : Bool :=
+  amfOmits && (!subscriptionRequires || stillValidSuccess || ongoing)
 
 /-- Whether the AMF runs NSSAA for an S-NSSAI, from the subscription, an earlier success
 that is still valid and an ongoing procedure. -/
-@[req "REQ-33501-16.2-006" "REQ-33501-16.2-007"]
+@[req "REQ-33501-16.2-006"]
 def nssaaRequired (subscriptionRequires stillValidSuccess ongoing : Bool) : Bool :=
   subscriptionRequires && !stillValidSuccess && !ongoing
 
@@ -182,7 +220,6 @@ inductive NssaaTrigger where
 
 /-- A subscription change or the AAA-S triggers NSSAA again; at a registration, a result
 obtained on another access may let the AMF skip it by policy. -/
-@[req "REQ-33501-16.3-005"]
 def amfRunsNssaa (t : NssaaTrigger) (status : NssaaStatus) (skipByPolicy : Bool) : Bool :=
   match status, t with
   | .notRequired, _ => false
@@ -190,11 +227,28 @@ def amfRunsNssaa (t : NssaaTrigger) (status : NssaaStatus) (skipByPolicy : Bool)
   | _, .registration => !skipByPolicy
   | _, _ => true
 
-@[req "REQ-33501-16.3-006" "REQ-33501-16.3-007"]
+@[req "REQ-33501-16.3-007"]
 theorem registration_may_skip_known_result (st : NssaaStatus)
     (h : st = .succeeded ∨ st = .failed) :
     amfRunsNssaa .registration st true = false ∧ amfRunsNssaa .registration st false = true := by
   rcases h with rfl | rfl <;> exact ⟨rfl, rfl⟩
+
+/-- For an S-NSSAI that needs NSSAA, a subscription change or the AAA-S lets the AMF start the
+procedure, if it decides to (`amfStarts`). -/
+@[req "REQ-33501-16.3-005"]
+def amfTriggersNssaa (t : NssaaTrigger) (status : NssaaStatus) (amfStarts : Bool) : Bool :=
+  (t == .subscriptionChange || t == .aaaServer) && status != .notRequired && amfStarts
+
+#guard amfTriggersNssaa .aaaServer .succeeded true
+#guard !amfTriggersNssaa .aaaServer .succeeded false
+
+/-- From the UE context kept since a registration on a first access, the S-NSSAIs among those
+asked for on which the UE has already been authenticated, with a success or a failure. -/
+@[req "REQ-33501-16.3-006"]
+def authenticatedOnFirstAccess (firstAccess : List (Nat × NssaaStatus)) (snssais : List Nat) :
+    List Nat :=
+  snssais.filter fun s =>
+    firstAccess.lookup s == some .succeeded || firstAccess.lookup s == some .failed
 
 inductive NssaaNode where
   | ue
@@ -210,10 +264,22 @@ def nssaaPath (aaaProxy : Bool) : List NssaaNode :=
   if aaaProxy then [.ue, .amf, .nssaaf, .aaaProxy, .aaaServer]
   else [.ue, .amf, .nssaaf, .aaaServer]
 
-@[req "REQ-33501-16.3-003"]
 theorem nssaa_through_amf_and_nssaaf (p : Bool) :
     (nssaaPath p).take 3 = [.ue, .amf, .nssaaf] ∧ (nssaaPath p).getLast? = some .aaaServer := by
   cases p <;> decide
+
+/-- The roles in an NSSAA run: which node is the EAP authenticator, and the nodes that it goes
+through to reach the AAA-S. -/
+structure NssaaRoles where
+  eapAuthenticator : NssaaNode
+  towardsServer : List NssaaNode
+  deriving DecidableEq, Repr
+
+/-- The AMF is the EAP authenticator and communicates with the AAA-S through the NSSAAF, and
+through a AAA-P when the server belongs to a third party. -/
+@[req "REQ-33501-16.3-003"]
+def nssaaRoles (aaaProxy : Bool) : NssaaRoles :=
+  ⟨.amf, if aaaProxy then [.nssaaf, .aaaProxy, .aaaServer] else [.nssaaf, .aaaServer]⟩
 
 /-- A NAS MM Transport message of NSSAA, which names the S-NSSAI. -/
 structure NssaaTransport where
@@ -266,7 +332,6 @@ def amfRevoke (s : Nat) (ctx : SliceContext) (default : Option Nat)
   | [], some d => (⟨[d], rejected, status⟩, .configurationUpdate [d] rejected)
   | l, _ => (⟨l, rejected, status⟩, .configurationUpdate l rejected)
 
-@[req "REQ-33501-16.5-002"]
 theorem revoked_removed (s : Nat) (ctx : SliceContext) (d : Option Nat) (n f : Nat → Bool) :
     s ∉ (amfRevoke s ctx d n f).1.allowed ∧ s ∈ (amfRevoke s ctx d n f).1.rejected ∧
       ∀ x ∈ (amfRevoke s ctx d n f).1.status, x.1 ≠ s := by
@@ -285,19 +350,54 @@ theorem revoked_removed (s : Nat) (ctx : SliceContext) (d : Option Nat) (n f : N
     exact ⟨by simpa using this.symm, List.mem_cons_self, hstatus⟩
   · exact ⟨hrest, List.mem_cons_self, hstatus⟩
 
-@[req "REQ-33501-16.5-003"]
 theorem default_offered (s d : Nat) (ctx : SliceContext) (n f : Nat → Bool)
     (hrest : ctx.allowed.filter (· != s) = []) (hd : d ≠ s) (hu : n d = false ∨ f d = false) :
     (amfRevoke s ctx (some d) n f).1.allowed = [d] := by
   have : (n d && f d) = false := by rcases hu with h | h <;> simp [h]
   simp [amfRevoke, hrest, Option.filter, hd, this]
 
-@[req "REQ-33501-16.5-004"]
 theorem deregistered_without_default (s : Nat) (ctx : SliceContext) (d : Option Nat)
     (n f : Nat → Bool) (hrest : ctx.allowed.filter (· != s) = [])
     (hd : d = none ∨ ∃ x, d = some x ∧ n x = true ∧ f x = true) :
     (amfRevoke s ctx d n f).2 = .deregistration (s :: ctx.rejected) := by
   rcases hd with rfl | ⟨x, rfl, hn, hf⟩ <;> simp [amfRevoke, Option.filter, *]
+
+/-- The revocation on every access: where NSSAA had been run successfully on the S-NSSAI, the
+AMF removes its status and the slice and sends what `amfRevoke` yields (a UE Configuration
+Update, or a deregistration). Other accesses are left as they are. -/
+@[req "REQ-33501-16.5-002"]
+def revokeOnAllAccesses (s : Nat) (accesses : List SliceContext) (default : Option Nat)
+    (needsNssaa failedBefore : Nat → Bool) : List (SliceContext × Option RevocationAction) :=
+  accesses.map fun ctx =>
+    if ctx.status.lookup s == some .succeeded then
+      let r := amfRevoke s ctx default needsNssaa failedBefore
+      (r.1, some r.2)
+    else (ctx, none)
+
+/-- With no S-NSSAI left on an access, the AMF may give (`amfOffers`) a new Allowed NSSAI with
+the Default NSSAI, if that needs no NSSAA or did not fail one on this access. -/
+@[req "REQ-33501-16.5-003"]
+def newAllowedNssaiWithDefault (amfOffers : Bool) (restAllowed : List Nat) (default : Option Nat)
+    (needsNssaa failedBefore : Nat → Bool) : Option (List Nat) :=
+  if amfOffers && restAllowed.isEmpty then
+    (default.filter fun d => !needsNssaa d || !failedBefore d).map fun d => [d]
+  else none
+
+/-- With no S-NSSAI left on an access and no Default NSSAI to give, or a failed NSSAA for it,
+the AMF deregisters the UE: the De-Registration Request lists the rejected S-NSSAIs, each with
+its cause, the revoked one with the cause "failed or revoked NSSAA". -/
+@[req "REQ-33501-16.5-004"]
+def deregistrationAfterRevocation (revoked : Nat) (restAllowed : List Nat) (default : Option Nat)
+    (failedBefore : Nat → Bool) (earlier : List (Nat × TS24501.MM.Reg.Reject.NssaiCause)) :
+    Option (List (Nat × TS24501.MM.Reg.Reject.NssaiCause)) :=
+  if restAllowed.isEmpty && default.all failedBefore then
+    some ((revoked, .nssaaFailedOrRevoked) :: earlier)
+  else none
+
+#guard deregistrationAfterRevocation 1 [] none (fun _ => false) [] =
+  some [(1, .nssaaFailedOrRevoked)]
+#guard newAllowedNssaiWithDefault true [] (some 2) (fun _ => true) (fun _ => false) = some [2]
+#guard newAllowedNssaiWithDefault false [] (some 2) (fun _ => true) (fun _ => false) = none
 
 /-- The event filter of a slice status subscription: an S-NSSAI inside the operator domain,
 an AF service identifier for an AF outside it. -/
@@ -313,13 +413,28 @@ def nefToNsacf (mapping : List (Nat × String)) (external : Bool) :
     if external then (mapping.find? (·.2 == id)).map (fun e => .snssai e.1) else none
   | .snssai n => if external then none else some (.snssai n)
 
+/-- A discovery query to the NRF for the NSACF of an S-NSSAI. -/
+structure NsacfQuery where
+  snssai : Nat
+  deriving DecidableEq, Repr
+
+/-- For an authorised AF outside the operator domain, the NEF may query the NRF (`nefQueries`)
+for the NSACF of the S-NSSAI, which it first maps from the AF-Service-Identifier. -/
+@[req "REQ-33501-16.6.3-002"]
+def nefNsacfQuery (authorised nefQueries : Bool) (mapping : List (Nat × String)) (id : String) :
+    Option NsacfQuery :=
+  if authorised && nefQueries then (mapping.find? (·.2 == id)).map fun e => ⟨e.1⟩ else none
+
+#guard nefNsacfQuery true true [(7, "svc")] "svc" = some ⟨7⟩
+#guard nefNsacfQuery false true [(7, "svc")] "svc" = none
+
 /-- NEF to AF: in notifications the S-NSSAI of an external AF is mapped back. -/
 def nefToAf (mapping : List (Nat × String)) (external : Bool) (snssai : Nat) :
     Option SliceEventFilter :=
   if external then (mapping.find? (·.1 == snssai)).map (fun e => .afService e.2)
   else some (.snssai snssai)
 
-@[req "REQ-33501-16.6.3-001" "REQ-33501-16.6.3-002" "REQ-33501-16.6.3-003"]
+@[req "REQ-33501-16.6.3-001" "REQ-33501-16.6.3-003"]
 theorem external_af_filter_mapped (m : List (Nat × String)) (f g : SliceEventFilter)
     (h : nefToNsacf m true f = some g) :
     ∃ id n, f = .afService id ∧ g = .snssai n ∧ (n, id) ∈ m := by
@@ -350,7 +465,7 @@ def hostMatches (certId host : String) : Bool :=
 
 /-- The UPF accepts the AS proxy after a TLS 1.3 handshake of the profile whose certificate
 identifies the host of the connect address. -/
-@[req "REQ-33501-18.2.2-001" "REQ-33501-18.2.2-003"]
+@[req "REQ-33501-18.2.2-003"]
 def upfAcceptsProxy (tls13Profile : Bool) (urlHost : String) (certIds : List String) : Bool :=
   tls13Profile && certIds.any (hostMatches · urlHost)
 
@@ -396,14 +511,13 @@ def mriKeyContext (vcid : List UInt8) (counter : BitVec 64) : List UInt8 :=
 
 /-- The AES-128 key: `exporter label context length` is the TLS 1.3 exporter of the QUIC
 connection. -/
-@[req "REQ-33501-18.2.5-001" "REQ-33501-18.2.5-002"]
+@[req "REQ-33501-18.2.5-001" "REQ-33501-18.2.5-002" "REQ-33501-18.2.5-003"]
 def mriKey (exporter : String → List UInt8 → Nat → List UInt8) (vcid : List UInt8)
     (counter : BitVec 64) : List UInt8 :=
   exporter "EXPORTER_3GPP_MRI_AESCCM_8" (mriKeyContext vcid counter) 16
 
 /-- A key covers the counters that share their 40 most significant bits, so a new one is
 exported every 2^24 invocations. -/
-@[req "REQ-33501-18.2.5-003"]
 theorem mriKey_same_epoch (e : String → List UInt8 → Nat → List UInt8) (vcid : List UInt8)
     (c c' : BitVec 64) (h : c.toNat / 2 ^ 24 = c'.toNat / 2 ^ 24) :
     mriKey e vcid c = mriKey e vcid c' := by

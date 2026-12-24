@@ -378,11 +378,13 @@ theorem resourceReject_eq (i : UeIn) (c : Nat) (h : resourceReject i = some c) :
   · cases h; rfl
   · cases h
 
-/-- The command is either accepted (COMPLETE) or answered by a reject or a release, not both. -/
+/-- A command that is accepted (COMPLETE) is not rejected, and the PDU session is released with it
+only when a check defers the release to the completion of the procedure. -/
 theorem ueActive_complete_exclusive (i : UeIn) (p : Bool)
     (h : UeOut.complete p ∈ (ueActive i).outs) :
     (∀ c d, UeOut.commandReject c d ∉ (ueActive i).outs) ∧
-    (∀ c, UeOut.release c ∉ (ueActive i).outs) := by
+    (∀ c, UeOut.release c ∈ (ueActive i).outs →
+      ∃ after, i.qos = .accept after ∧ after.findSome? Reac.releaseCause? = some c) := by
   obtain ⟨_, h2, h3, h4⟩ := uePre_no_answer i
   unfold ueActive at h ⊢
   split <;> rename_i hr <;> simp only [hr] at h ⊢
@@ -398,12 +400,19 @@ theorem ueActive_complete_exclusive (i : UeIn) (p : Bool)
         rcases hm with (hm | hm) | hm
         · exact h2 c d hm
         · simp at hm
-        · split_ifs at hm <;> (try simp at hm); split at hm <;> simp at hm
+        · split at hm
+          · simp at hm
+          · split_ifs at hm <;> (try simp at hm); split at hm <;> simp at hm
       · simp only [List.mem_append, List.mem_singleton] at hm
         rcases hm with (hm | hm) | hm
-        · exact h3 c hm
+        · exact absurd hm (h3 c)
         · simp at hm
-        · split_ifs at hm <;> (try simp at hm); split at hm <;> simp at hm
+        · refine ⟨_, rfl, ?_⟩
+          split at hm
+          · rename_i c' hc'
+            simp only [List.mem_singleton, UeOut.release.injEq] at hm
+            rw [hm]; exact hc'
+          · split_ifs at hm <;> (try simp at hm); split at hm <;> simp at hm
 
 /-- A rejection only has the causes of the clause when the checks only produce them: #26 for the
 resources, and the causes of the QoS checks. -/
@@ -434,9 +443,11 @@ theorem ueActive_reject_cause (i : UeIn)
       · exact absurd h (h2 c d)
       · cases h
       · rename_i after
-        by_cases hc : ((followUpCauses i after).isEmpty && i.createNoFlow == 0) = true
-        · simp [hc] at h
-        · rw [ite_eq_right hc] at h
-          split at h <;> simp at h
+        split at h
+        · simp at h
+        · by_cases hc : ((followUpCauses i after).isEmpty && i.createNoFlow == 0) = true
+          · simp [hc] at h
+          · rw [ite_eq_right hc] at h
+            split at h <;> simp at h
 
 end FiveGLean.TS24501.SM.NetMod

@@ -22,13 +22,13 @@ open FiveGLean.TS23502
 #guard (EpsN26Idle.revoke [] [⟨5, 1, false, 1⟩, ⟨6, 9, false, 2⟩]).map (·.ebi) == some 6
 #guard !EpsWithoutN26.mayRequestHandover 2
 
-#guard (EpsGeneral.mapPolicyToEps id ⟨[(1, 9)], none⟩).rules == [(1, ⟨9, 9⟩)]
+#guard (EpsGeneral.mapPolicyToEps id ⟨[(1, 9)], none, none⟩).rules == [(1, ⟨9, 9⟩)]
 #guard EpsGeneral.discoverPcfsAtRegistration false [(1, true)] == []
 #guard (EpsGeneral.provideTriggers ⟨true, false, true, []⟩ [1]).isNone
 #guard EpsGeneral.subscriptionRestrictions ⟨true, false⟩ == [.nrIn5gs]
 #guard (EpsGeneral.preferCombined false true true).isNone
 #guard (EpsGeneral.queryRegisteredIds true false fun _ => [1]).isNone
-#guard EpsGeneral.repeatUrspIndication true true
+#guard EpsGeneral.repeatUrspIndication true true true
 #guard !EpsGeneral.releaseAfterReauthInEps (some .keep)
 #guard EpsGeneral.pdnReleaseSteps false == [.bearers]
 
@@ -38,7 +38,8 @@ open FiveGLean.TS23502
 #guard EpsN26Handover.storeRateStatus [] 4 true none (some 9) == [(4, 9)]
 #guard EpsN26Handover.erabsToEstablish [5] [6] == [5]
 #guard (EpsN26Handover.eventsToReport [1] [2]).isNone
-#guard (EpsN26Handover.relocateToReselected 1 (fun _ => true) 3 4 7 []).isNone
+#guard (EpsN26Handover.relocateToReselected 1 (fun _ => true) 3 4
+  ⟨7, 0, [], 0, 0, 0, 0, [], []⟩).isNone
 #guard EpsN26Handover.flowsToRemoveAfterHandover true [1, 2] [1] == some [2]
 #guard EpsN26Handover.initiateCancel false false .timerExpiry == some (.timerExpiry, .mme)
 #guard (EpsN26Handover.onRelocationCancel false [⟨1, true⟩, ⟨2, false⟩] [8]).1 == [⟨2, false⟩]

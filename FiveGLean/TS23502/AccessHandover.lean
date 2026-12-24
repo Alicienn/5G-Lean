@@ -137,16 +137,38 @@ def vsmfSendsRelease (ueNotToBeNotified : Bool) : Bool := !ueNotToBeNotified
 
 /-- Home routed QoS information: the H-SMF returns all flows for the target and
 the V-SMF includes those acceptable under VPLMN policy. -/
-@[req "REQ-23502-4.9.2.3.1-002" "REQ-23502-4.9.2.3.2-002" "REQ-23502-4.9.2.4.1-002"
-  "REQ-23502-4.9.2.4.2-002"]
 def roamingFlows (flows : List Nat) (hsmfApplicable vplmnAccepts : Nat → Bool) : List Nat :=
   (flows.filter hsmfApplicable).filter vplmnAccepts
 
-/-- With EPS interworking the update response also carries the EPS bearer
+/-- `Nsmf_PDUSession_Update Response` of the H-SMF towards the V-SMF: the QoS
+information for the target access and, for EPS interworking, the EPS bearer
 contexts and the linked EBI. -/
-@[req "REQ-23502-4.9.2.3.1-003"]
-def epsInfo (eligible : Bool) (s : Session) (linkedEbi : Nat) : Option (List Nat × Nat) :=
-  if eligible then some (s.epsBearers, linkedEbi) else none
+structure HsmfUpdateResponse where
+  qosFlows : List Nat
+  epsBearers : List Nat
+  linkedEbi : Option Nat
+  deriving DecidableEq, Repr
+
+/-- For a session eligible to EPS interworking the update response also contains
+the EPS bearer contexts and the linked EBI. -/
+@[req "REQ-23502-4.9.2.3.1-002" "REQ-23502-4.9.2.3.1-003" "REQ-23502-4.9.2.4.1-002"]
+def hsmfUpdateResponse (eligible : Bool) (s : Session) (applicable : Nat → Bool)
+    (linkedEbi : Nat) : HsmfUpdateResponse :=
+  { qosFlows := s.qosFlows.filter applicable
+    epsBearers := if eligible then s.epsBearers else []
+    linkedEbi := if eligible then some linkedEbi else none }
+
+/-- `Nsmf_PDUSession_Create Response` of the H-SMF towards the V-SMF: the QoS information for the
+target access. -/
+structure HsmfCreateResponse where
+  qosFlows : List Nat
+  deriving DecidableEq, Repr
+
+/-- The create response of the H-SMF contains all QoS flows of the PDU Session applicable to the
+target access, so that the V-SMF can include those acceptable to the VPLMN. -/
+@[req "REQ-23502-4.9.2.3.2-002" "REQ-23502-4.9.2.4.2-002"]
+def hsmfCreateResponse (s : Session) (applicable : Nat → Bool) : HsmfCreateResponse :=
+  { qosFlows := s.qosFlows.filter applicable }
 
 /-- Steps 2 and 3 are repeated for every session to move. -/
 @[req "REQ-23502-4.9.2.1-005" "REQ-23502-4.9.2.2-005" "REQ-23502-4.9.2.3.1-006"
@@ -168,9 +190,21 @@ theorem moveAll_length (ss : List Session) (f : Session → Bool) (t : Access)
 
 /-- A session with the Control Plane Only Indication cannot move to non-3GPP
 access, where Control Plane CIoT optimisation is not supported. -/
-@[req "REQ-23502-4.9.2.2-006"]
 def mayMove (s : Session) (target : Access) : Bool :=
   target == .threeGpp || !s.controlPlaneOnly
+
+/-- Why the AMF rejects a PDU Session establishment request received over non-3GPP access. -/
+inductive Non3gppEstablishmentRejection where
+  /-- Control Plane CIoT Optimisation is not supported over non-3GPP accesses. -/
+  | controlPlaneCiotNotSupported
+  deriving DecidableEq, Repr
+
+/-- The AMF rejects the establishment request over non-3GPP access of a PDU Session associated
+with the Control Plane Only Indication. -/
+@[req "REQ-23502-4.9.2.2-006"]
+def amfRejectCpOnlyOverNon3gpp (s : Session) (target : Access) :
+    Option Non3gppEstablishmentRejection :=
+  if target != .threeGpp && s.controlPlaneOnly then some .controlPlaneCiotNotSupported else none
 
 /-- Why a handover between accesses fails. -/
 inductive HoFailure where

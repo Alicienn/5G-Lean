@@ -273,6 +273,11 @@ def c0 : QCtx := { existingRules := [defRule, otherRule], existingFlows := [fd 1
 #guard qosVerdict { c0 with isGbr5qi := fun q => q == 5, existingFlows := [] }
   [mkRuleF 3 .create false [pf 3] 90 5, mkRuleF 4 .create false [pf 4] 80 1] [] ==
   .accept [.deleteRule 3 84]
+-- Case b7 on the default rule: accept, then release after the completion.
+#guard qosVerdict { c0 with isGbr5qi := fun q => q == 5, existingRules := [], existingFlows := [] }
+  [mkRuleF 3 .create true [pf 3] 90 5, mkRuleF 4 .create false [pf 4] 80 1] [] ==
+  .accept [.releaseAfterCompletion 84]
+#guard deletionRequestCause [.releaseAfterCompletion 84] [] == none
 -- Case b7 with no other valid rule: reject #84.
 #guard qosVerdict { c0 with isGbr5qi := fun q => q == 5, existingFlows := [] }
   [mkRuleF 3 .create false [pf 3] 90 5] [] == .reject 84
@@ -303,6 +308,8 @@ def ui : UeIn := { state := .pduSessionActive, cmd := cmdPlain }
 #guard (ueHandle { ui with qos := .reject 83 }).outs == [.commandReject 83 true]
 #guard (ueHandle { ui with qos := .release 83 }).outs == [.release 83]
 #guard (ueHandle { ui with qos := .accept [.deleteRule 3 84] }).outs == [.complete false, .followUpRequest 84]
+#guard (ueHandle { ui with qos := .accept [.deleteRule 3 83, .releaseAfterCompletion 84] }).outs ==
+  [.complete false, .release 84]
 #guard (ueHandle { ui with epsDeletions := [(5, 85)] }).outs == [.complete false, .followUpRequest 85]
 #guard (ueHandle { ui with ebi85 := true }).outs == [.complete false, .followUpRequest 85]
 #guard (ueHandle ui).state == .pduSessionActive

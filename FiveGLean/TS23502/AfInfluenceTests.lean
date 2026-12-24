@@ -17,8 +17,9 @@ private def afRecord : AfHrSboInfo := { ueIp := 11, supi := 4, hplmnDnn := 1, hp
 
 #guard (afPolicyFromRequest afSample).dnais == [9, 10]
 #guard (afPolicyFromRequest afSample).headerControl == some 5
-#guard afSmfInformUpfHrSbo .vSmf true 11 4 1 2 == some (.vSmf, afRecord)
-#guard afSmfInformUpfHrSbo .vSmf false 11 4 1 2 == none
+#guard afSmfInformUpfHrSbo .vSmf true false 11 4 1 2 == some (.vSmf, "L-PSA UPF", afRecord)
+#guard afSmfInformUpfHrSbo .hSmf true false 11 4 1 2 == none
+#guard afSmfInformUpfHrSbo .vSmf false false 11 4 1 2 == none
 #guard afNefIsHrSboPrivate [] true [afRecord] 11
 #guard !afNefIsHrSboPrivate [] false [afRecord] 11
 #guard afNefIsHrSboPrivate [11] false [] 11
@@ -59,7 +60,8 @@ private def afSubscription : AfEventSubscription :=
 #guard (afEarlyReply true false { accepted := true }).accepted == false
 #guard afBufferingAfterReply true { accepted := true, bufferingNoLongerNeeded := true } == false
 #guard (afFollowUpRequest .npcfPolicyAuthorization .update (some 4) (some 5)).routingData == some 4
-#guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true 3 == ⟨1, 2, some 3⟩
+#guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true true 3 == ⟨1, 2, some 3⟩
+#guard afVsmfSubscriptionKey ⟨1, 2, none⟩ true false 3 == ⟨1, 2, none⟩
 #guard afHnefHplmnParams none (some (1, 2)) == some (1, 2)
 
 #guard (afDeactivateUp { alwaysOn := true } .inactivity true false).reportInactivity == false

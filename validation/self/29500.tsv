@@ -1,4 +1,8 @@
 self	29500-28f8ad19-7251fd.f.c	REQ-29500-6.10.12.3.4-007	FiveGLean.TS29500.psppRoute_to_scp
+self	29500-5440fc1d-abc97b.f.c	REQ-29500-6.10.10.3-003	FiveGLean.TS29500.forwardVia
+self	29500-5440fc1d-abc97b.f.c	REQ-29500-6.13.2.2-002	FiveGLean.TS29500.correlationFor
+self	29500-5440fc1d-abc97b.f.c	REQ-29500-6.13.2.2-003	FiveGLean.TS29500.correlationFor
+self	29500-5440fc1d-abc97b.f.c	REQ-29500-6.13.2.2-006	FiveGLean.TS29500.responseCorrelation
 self	29500-aae43170-7970b8.f.c	REQ-29500-6.10.11.2.2-001	FiveGLean.TS29500.tokenFailure
 self	29500-aae43170-7970b8.f.c	REQ-29500-6.10.11.2.2-002	FiveGLean.TS29500.tokenFailure
 self	29500-aae43170-7970b8.f.c	REQ-29500-6.10.11.2.2-004	FiveGLean.TS29500.tokenFailure
@@ -37,3 +41,4 @@ self	29500-d1c83466-7d0d89.c	REQ-29500-6.10.1-004	FiveGLean.TS29500.configureScp
 self	29500-fbe52a7d-e24199.f.c	REQ-29500-6.10.3.2-017	FiveGLean.TS29500.selectProducer
 self	29500-fbe52a7d-e24199.f.c	REQ-29500-6.10.5.1-001	FiveGLean.TS29500.withoutDelegationRequest
 self	29500-fbe52a7d-e24199.f.c	REQ-29500-6.10.5.1-003	FiveGLean.TS29500.withoutDelegationRequest
+self	29500-fbe52a7d-e24199.f.c	REQ-29500-6.10.8.1-005	FiveGLean.TS29500.markRetransmission

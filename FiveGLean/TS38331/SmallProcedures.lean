@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.Resume
 
 /-!
 # TS 38.331: message segments, application layer reports and other small procedures
@@ -90,22 +90,25 @@ inductive SegmentedMessage where
   | rrcResume
   deriving Repr, DecidableEq
 
-/-- The clause that processes an assembled message. -/
-inductive Processing where
-  | reconfiguration5353
-  | resume53134
-  deriving Repr, DecidableEq
+/-- All segments have been received: the last one is there and none before it
+is missing. -/
+def complete {α : Type} (stored : List (Segment (List α))) : Bool :=
+  stored.any (·.last) && stored.map (·.number) == List.range stored.length
 
-def processingOf : SegmentedMessage → Processing
-  | .rrcReconfiguration => .reconfiguration5353
-  | .rrcResume => .resume53134
-
-/-- Once all segments have come, the message is assembled, handed to its
-procedure and the segments are discarded. -/
+/-- Once all segments have come, the message is assembled and processed by
+clause 5.3.5.3 or 5.3.13.4, and the segments are discarded. The two decoders
+read the assembled PDU. The result is the processing to run, if any, and what
+stays stored. -/
 @[req "REQ-38331-5.7.6.3-003" "REQ-38331-5.7.6.3-004"]
-def assemble {α : Type} (kind : SegmentedMessage) (stored : List (Segment (List α))) :
-    Option (Processing × List α) × List (Segment (List α)) :=
-  if stored.any (·.last) then (some (processingOf kind, stored.flatMap (·.part)), [])
+def assemble {α : Type} (reconfiguration : List α → Option Reception.Message)
+    (resume : List α → Option Resume.Message) (c : Reception.Ctx) (kind : SegmentedMessage)
+    (stored : List (Segment (List α))) :
+    Option Reception.Stage × List (Segment (List α)) :=
+  if complete stored then
+    let pdu := stored.flatMap (·.part)
+    (match kind with
+      | .rrcReconfiguration => (reconfiguration pdu).map (Reception.receive c)
+      | .rrcResume => (resume pdu).map (Resume.receive c), [])
   else (none, stored)
 
 theorem foldl_store {α : Type} (l acc : List (Segment (List α))) :
@@ -114,10 +117,10 @@ theorem foldl_store {α : Type} (l acc : List (Segment (List α))) :
   | nil => simp
   | cons x xs ih => simp [List.foldl_cons, ih, store]
 
-/-- What is cut and sent is what is assembled. -/
-theorem assemble_after_transfer {α : Type} (k : SegmentedMessage) (m : Nat) (h : 0 < m)
-    (pdu : List α) (l : List (Segment (List α))) (ht : transferUl m h none pdu = some l) :
-    (assemble k (l.foldl store [])).1 = some (processingOf k, pdu) := by
+/-- What is cut and sent is complete and gives back the PDU. -/
+theorem assembles_after_transfer {α : Type} (m : Nat) (h : 0 < m) (pdu : List α)
+    (l : List (Segment (List α))) (ht : transferUl m h none pdu = some l) :
+    complete (l.foldl store []) = true ∧ (l.foldl store []).flatMap (·.part) = pdu := by
   have hl : l = segments (cut m h pdu) := by
     simpa [transferUl, segmentPdu, eq_comm] using ht
   subst hl
@@ -129,9 +132,13 @@ theorem assemble_after_transfer {α : Type} (k : SegmentedMessage) (m : Nat) (h 
     refine List.mem_mapIdx.mpr ⟨(cut m h pdu).length - 1, by omega, ?_⟩
     simp only [Segment.mk.injEq, true_and, and_true, beq_iff_eq]
     omega
+  have hnum : (segments (cut m h pdu)).map (·.number)
+      = List.range (segments (cut m h pdu)).length := by
+    rw [segments_numbered]
+    simp [segments]
   have hparts : (segments (cut m h pdu)).flatMap (·.part) = pdu := by
     rw [List.flatMap_def, segments_keep_content, cut_flatten]
-  simp [assemble, foldl_store, hlast, hparts]
+  simp [complete, foldl_store, hlast, hnum, hparts]
 
 /-! ## Application layer measurement reporting (5.7.16) -/
 
@@ -167,9 +174,10 @@ def mayReport (capable connected configured srb4 srb5 : Bool) : Bool :=
 /-- The idle configuration not yet sent, with the latest session status (stop
 if none came). -/
 @[req "REQ-38331-5.7.16.2-003" "REQ-38331-5.7.16.2-004" "REQ-38331-5.7.16.2-005"]
-def idlePart (c : AppConfig) : Option Nat × Option Bool :=
-  if c.idleConfigSent then (none, none)
-  else (c.storedIdleConfig, if c.statusReporting then some (c.lastStatus.getD false) else none)
+def idlePart (c : AppConfig) : Option (Nat × Option Bool) :=
+  if c.idleConfigSent then none
+  else c.storedIdleConfig.map fun v =>
+    (v, if c.statusReporting then some (c.lastStatus.getD false) else none)
 
 /-- The containers not yet sent of a configuration that is not suspended, with
 its identity. -/
@@ -185,7 +193,6 @@ theorem suspended_sends_no_container (c : AppConfig) (h : c.suspended = true) :
 
 /-- The beam value used: the highest one, or the average (here of the linear
 power values) of up to `n` beams above the threshold. -/
-@[req "REQ-38331-5.7.17-003" "REQ-38331-5.7.17-004"]
 def pathlossRsrp (nBeams threshold : Option Nat) (beams : List Nat) : Nat :=
   let best := beams.max?.getD 0
   match nBeams, threshold with
@@ -196,8 +203,25 @@ def pathlossRsrp (nBeams threshold : Option Nat) (beams : List Nat) : Nat :=
       chosen.sum / chosen.length
   | _, _ => best
 
-@[req "REQ-38331-5.7.17-002"]
-def needsSib2 (storedValid : Bool) : Bool := !storedValid
+inductive TaValidation where
+  | srsForPositioning
+  | cgSdt
+  deriving Repr, DecidableEq
+
+/-- What the UE does for a pathloss reference request of lower layers. -/
+structure PathlossAnswer where
+  acquireSib2 : Bool
+  rsrp : Nat
+  deriving Repr, DecidableEq
+
+/-- A request for TA validation of SRS for positioning or of CG-SDT is served
+in RRC_INACTIVE. -/
+@[req "REQ-38331-5.7.17-002" "REQ-38331-5.7.17-003" "REQ-38331-5.7.17-004"]
+def onPathlossRequest (request : Option TaValidation) (inactive storedSib2Valid : Bool)
+    (nBeams threshold : Option Nat) (beams : List Nat) : Option PathlossAnswer :=
+  if request.isSome && inactive then
+    some ⟨!storedSib2Valid, pathlossRsrp nBeams threshold beams⟩
+  else none
 
 theorem without_consolidation_highest (t : Option Nat) (b : List Nat) :
     pathlossRsrp none t b = b.max?.getD 0 := rfl
@@ -231,19 +255,20 @@ inductive SwitchAction where
   deriving Repr, DecidableEq
 
 /-- At `t-Service`: T430 is stopped, the loss of uplink synchronisation told,
-the downlink of the new satellite synchronised unless it already was, T430
-restarted from its epoch, and the recovered synchronisation told. -/
+the downlink of the new satellite synchronised unless it already was, and T430
+restarted from its epoch. -/
 @[req "REQ-38331-5.7.19-003" "REQ-38331-5.7.19-004" "REQ-38331-5.7.19-005"
   "REQ-38331-5.7.19-006"]
 def atServiceEnd (s : Switch) (t430Running synchronised : Bool) : List SwitchAction :=
   (if t430Running then [.stopT430] else []) ++ [.ulSyncLost]
     ++ (if synchronised then [] else [.synchroniseDl])
-    ++ [.startT430 (s.epoch + s.validity), .ulSyncObtained]
+    ++ [.startT430 (s.epoch + s.validity)]
 
+/-- Uplink synchronisation regained after the switch is told to lower
+layers. -/
 @[req "REQ-38331-5.7.19-007"]
-theorem uplink_told_last (s : Switch) (r d : Bool) :
-    (atServiceEnd s r d).getLast? = some .ulSyncObtained := by
-  cases r <;> cases d <;> rfl
+def onUplinkSync (switching obtained : Bool) : Option SwitchAction :=
+  if switching && obtained then some .ulSyncObtained else none
 
 /-! ## General rules -/
 
@@ -256,22 +281,31 @@ theorem process_in_order {σ μ : Type} (h : σ → μ → σ) (s : σ) (a b : L
     process h s (a ++ b) = process h (process h s a) b :=
   List.foldl_append ..
 
-/-- When the reference SS-RSRP of the low mobility criterion is taken anew:
-after its configuration, after a random access or a RACH-less handover or LTM
-switch of the CG, when SS-RSRP exceeds it, or when the criterion was not met for
-`TSearchDeltaP-Connected`. -/
-structure ReferenceTrigger where
-  configured : Bool := false
-  accessAfterSync : Bool := false
-  rachlessDone : Bool := false
-  notMetForSearchDeltaP : Bool := false
+/-- What may renew the reference SS-RSRP of the low mobility criterion. -/
+inductive ReferenceEvent where
+  /-- The low mobility criterion configuration was received. -/
+  | criterionReceived
+  /-- A random access of the CG after a reconfiguration with sync
+  succeeded. -/
+  | randomAccess (criterionConfigured : Bool)
+  /-- A RACH-less handover or an LTM cell switch of the CG was completed. -/
+  | switched (criterionConfigured : Bool)
+  | measured
+  | notMetForSearchDeltaP
   deriving Repr, DecidableEq
 
+def ReferenceEvent.restarts : ReferenceEvent → Bool
+  | .criterionReceived => true
+  | .randomAccess c => c
+  | .switched c => c
+  | .measured => false
+  | .notMetForSearchDeltaP => true
+
+/-- The reference takes the current value on a restarting event or when the
+signal rises above it. -/
 @[req "REQ-38331-5.7.13.1-001"]
-def rsrpReference (t : ReferenceTrigger) (current reference : Int) : Int :=
-  if t.configured || t.accessAfterSync || t.rachlessDone || t.notMetForSearchDeltaP
-      || decide (reference < current) then current
-  else reference
+def rsrpReference (e : ReferenceEvent) (current reference : Int) : Int :=
+  if e.restarts || decide (reference < current) then current else reference
 
 structure ReducedMimoFr22 where
   dl : Nat
@@ -280,8 +314,8 @@ structure ReducedMimoFr22 where
 
 /-- The FR2-2 MIMO layer preference of an overheating report for the SCG. -/
 @[req "REQ-38331-5.7.4.3-063" "REQ-38331-5.7.4.3-064" "REQ-38331-5.7.4.3-065"]
-def fr22Layers (preferred : Option (Nat × Nat)) : Option ReducedMimoFr22 :=
-  preferred.map fun p => ⟨p.1, p.2⟩
+def fr22Layers (initiated : Bool) (preferred : Option (Nat × Nat)) : Option ReducedMimoFr22 :=
+  if initiated then preferred.map fun p => ⟨p.1, p.2⟩ else none
 
 /-! ## Sidelink remainder (5.8.9) -/
 

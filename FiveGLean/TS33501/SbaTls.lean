@@ -150,6 +150,27 @@ def telescopicFqdn (d : Char) (seppDomain foreign : String) : String :=
   String.ofList
     (foreign.toList.map (fun c => if c = '.' then d else c) ++ '.' :: seppDomain.toList)
 
+/-- The three messages in which a SEPP replaces foreign FQDNs by telescopic ones. -/
+inductive TelescopicCase where
+  | discoveryResponse
+  | subscription
+  | pduSessionCreate
+  deriving DecidableEq, Repr
+
+/-- The cSEPP rewrites every NF FQDN of a discovery response and forwards it to the NRF; the
+pSEPP rewrites the FQDN of the callback URI of a subscription and forwards it to the producer NF,
+and that of a PDU session creation and forwards it to the H-SMF. -/
+@[req "REQ-33501-13.1.1.1-006" "REQ-33501-13.1.1.1-008" "REQ-33501-13.1.1.1-010"]
+def seppForwardTelescopic (d : Char) (seppDomain : String) (case : TelescopicCase)
+    (fqdns : List String) : String × List String :=
+  (match case with
+    | .discoveryResponse => "NRF"
+    | .subscription => "producer NF"
+    | .pduSessionCreate => "H-SMF",
+   fqdns.map (telescopicFqdn d seppDomain))
+
+#guard seppForwardTelescopic '-' "sepp.a" .subscription ["x.b"] = ("producer NF", ["x-b.sepp.a"])
+
 /-- Back to the original FQDN: the delimiter becomes a period again and the
 SEPP's own suffix is removed. Any other FQDN is left as it is. -/
 @[req "REQ-33501-13.1.1.1-004"]
@@ -489,7 +510,7 @@ inductive DataType where
   deriving DecidableEq, Repr
 
 /-- A data-type encryption policy, with its identifier and release. -/
-@[req "REQ-33501-13.2.3.2-003"]
+@[req "REQ-33501-13.2.3.2-003" "REQ-33501-13.2.2.1-005"]
 structure EncryptionPolicy where
   id : Nat
   release : Nat
@@ -508,7 +529,7 @@ structure PlacementMapping where
   deriving DecidableEq, Repr
 
 /-- The IEs an RI provider may modify, as JSON paths. -/
-@[req "REQ-33501-13.2.3.4-004"]
+@[req "REQ-33501-13.2.3.4-004" "REQ-33501-13.2.2.1-003"]
 structure ModificationPolicy where
   provider : String
   allowedPaths : List String
@@ -770,11 +791,14 @@ default the initiator's highest priority). -/
 @[req "REQ-33501-13.2.2.2-005" "REQ-33501-5.9.3.2-006"]
 def selectSuite (supported : List Nat) (r : ExchangeRequest)
     (localPolicy : List Nat → Option Nat := List.head?) : Option Nat :=
-  localPolicy (r.cipherSuites.filter supported.contains)
+  let common := r.cipherSuites.filter supported.contains
+  (localPolicy common).filter common.contains
 
 theorem selected_is_common (s : List Nat) (r : ExchangeRequest) (c : Nat)
-    (h : selectSuite s r = some c) : c ∈ r.cipherSuites ∧ c ∈ s := by
-  have := List.mem_filter.mp (List.mem_of_head? h)
+    (localPolicy : List Nat → Option Nat) (h : selectSuite s r localPolicy = some c) :
+    c ∈ r.cipherSuites ∧ c ∈ s := by
+  have hx := (Option.filter_eq_some_iff.mp h).2
+  have := List.mem_filter.mp (List.contains_iff_mem.mp hx)
   exact ⟨this.1, by simpa using this.2⟩
 
 @[req "REQ-33501-13.2.2.2-006" "REQ-33501-13.2.2.2-007" "REQ-33501-13.2.2.2-012"]
@@ -814,7 +838,7 @@ theorem n32c_suite (i r : SeppConfig) (a b : N32cState)
     (h : negotiateN32c i r = some (a, b)) :
     a.suite = b.suite ∧ a.suite ∈ i.cipherSuites ∧ a.suite ∈ r.cipherSuites := by
   obtain ⟨s, hs, rfl, rfl⟩ := negotiateN32c_some i r a b h
-  have := selected_is_common _ _ _ hs
+  have := selected_is_common _ _ _ _ hs
   exact ⟨rfl, this.1, this.2⟩
 
 /-- Each SEPP gets the context ID chosen by the other, to put in the messages it
@@ -837,7 +861,7 @@ theorem n32c_policies (i r : SeppConfig) (a b : N32cState)
 
 /-- Both SEPPs end up with the other's RI security information, and both sides'
 modification policies are exchanged, covering the whole connection. -/
-@[req "REQ-33501-13.2.2.2-015" "REQ-33501-13.2.3.4-003"]
+@[req "REQ-33501-13.2.2.2-015"]
 theorem n32c_ri_info (i r : SeppConfig) (a b : N32cState)
     (h : negotiateN32c i r = some (a, b)) :
     a.peerRiInfo = r.riInfo ∧ b.peerRiInfo = i.riInfo ∧
@@ -853,11 +877,18 @@ inductive TlsExporter where
 
 /-- The keying material is exported from the TLS session, with the exporter of
 its TLS version. -/
-@[req "REQ-33501-13.2.2.2-016" "REQ-33501-13.2.2.2-017" "REQ-33501-13.2.2.2-018"]
+@[req "REQ-33501-13.2.2.2-017" "REQ-33501-13.2.2.2-018"]
 def exporterFor : TlsVersion → Option TlsExporter
   | .tls12 => some .rfc5705
   | .tls13 => some .rfc8446
   | _ => none
+
+/-- The keying material is exported from the TLS session between the SEPPs with
+the export function of the session, the exporter of its TLS version. -/
+@[req "REQ-33501-13.2.2.2-016"]
+def exportN32MasterKey (tlsExport : TlsExporter → List UInt8) (v : TlsVersion) :
+    Option (List UInt8) :=
+  (exporterFor v).map tlsExport
 
 inductive SeppRole where
   | initiator
@@ -879,6 +910,12 @@ def openN32c (sessions : List N32cSession) (sender : SeppRole) : List N32cSessio
 theorem responder_opens_second :
     openN32c [⟨.initiator, true⟩] .responder = [⟨.responder, true⟩, ⟨.initiator, true⟩] := by
   decide
+
+/-- The whole N32 connection is covered only when each SEPP holds the
+modification policy, or security profile, of the other. -/
+@[req "REQ-33501-13.2.3.4-003"]
+def modificationPoliciesExchanged (a b : N32cState) : Bool :=
+  a.peerPolicy.isSome && b.peerPolicy.isSome
 
 /-! ### Error handling (clause 13.2.2.3) -/
 
@@ -913,8 +950,7 @@ structure PeerInfo where
   remoteSeppAddress : String
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.2.2.4.3-001" "REQ-33501-13.2.2.4.3-002" "REQ-33501-13.2.2.4.3-003"
-  "REQ-33501-13.2.2.4.3-009"]
+@[req "REQ-33501-13.2.2.4.3-002" "REQ-33501-13.2.2.4.3-003" "REQ-33501-13.2.2.4.3-009"]
 structure SessionSecurity where
   sessionKeys : List (List UInt8)
   cipherSuite : Nat
@@ -931,8 +967,7 @@ structure PolicyRecords where
 
 /-- One entry of the RI security information list: provider identifier and its
 raw public keys or certificates. -/
-@[req "REQ-33501-13.2.2.4.3-007" "REQ-33501-13.2.2.4.3-010" "REQ-33501-13.2.2.4.3-011"
-  "REQ-33501-13.2.2.4.3-012"]
+@[req "REQ-33501-13.2.2.4.3-007" "REQ-33501-13.2.2.4.3-011" "REQ-33501-13.2.2.4.3-012"]
 structure RiEntry where
   providerId : String
   publicKeys : List String
@@ -944,6 +979,11 @@ structure ContextInfo where
   usage : String := "PRINS"
   deriving DecidableEq, Repr
 
+/-- The N32-f context. Its security context holds the session keys, the cipher
+suite, the IVs, the encryption policy IDs, the modification policies and their
+IDs, the RI provider identifiers, the counters and the RI security information
+list. -/
+@[req "REQ-33501-13.2.2.4.3-001" "REQ-33501-13.2.2.4.3-010"]
 structure N32fContext where
   peer : PeerInfo
   security : SessionSecurity
@@ -952,8 +992,9 @@ structure N32fContext where
   info : ContextInfo
   deriving DecidableEq, Repr
 
-/-- The context ID carried over N32-f names the context to use. -/
-@[req "REQ-33501-13.2.2.4.1-001"]
+/-- The context ID carried over N32-f identifies the set of security related configuration
+parameters that applies to a protected message received from the other SEPP. -/
+@[req "REQ-33501-13.2.2.1-008"]
 def findContext (table : List (Nat × N32fContext)) (id : Nat) : Option N32fContext :=
   table.lookup id
 

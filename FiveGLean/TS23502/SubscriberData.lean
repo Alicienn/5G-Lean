@@ -69,11 +69,21 @@ def serviceGap (capable registrationRequest : Bool) (waited period : Nat) :
 /-- The AMF gives a capable UE the changed Service Gap Time in the next Registration Accept, or
 by a UE Configuration Update when no Registration Request comes within a period longer than any
 MICO mode or eDRX interval that the UE uses. -/
-@[req "REQ-23502-4.5.1-002"]
 def serviceGapDelivery (capable registrationRequest : Bool)
     (waited configured micoInterval edrxInterval : Nat) : ServiceGapDelivery :=
   serviceGap capable registrationRequest waited
     (max configured (max micoInterval edrxInterval + 1))
+
+/-- A changed Service Gap Time is provided to a UE that indicated the capability: the new value,
+with the way it reaches the UE. Nothing is provided when the value did not change or the UE does
+not have the capability. -/
+@[req "REQ-23502-4.5.1-002"]
+def serviceGapProvide (oldValue newValue : Nat) (capable registrationRequest : Bool)
+    (waited configured micoInterval edrxInterval : Nat) : Option (ServiceGapDelivery × Nat) :=
+  if capable && newValue != oldValue then
+    some (serviceGapDelivery capable registrationRequest waited configured micoInterval
+      edrxInterval, newValue)
+  else none
 
 /-- AMF storage of one deregistered UE and its UDM relationship. -/
 structure PurgeState where

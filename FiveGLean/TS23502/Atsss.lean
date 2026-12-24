@@ -286,10 +286,18 @@ def n9TunnelAllocation (byHsmf : Bool) (teid : Nat) : String × Nat :=
 def acceptSwitchingSupport (vsmfSupports : Bool) : Option Bool :=
   if vsmfSupports then some true else none
 
-/-- A later accept message may carry updated ATSSS rules. -/
+/-- A PDU Session Establishment Accept of a MA session, with the ATSSS rules that it may
+carry. -/
+structure MaAccept where
+  maSessionId : Nat
+  updatedRules : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The later accept message that the UE receives for the MA session may contain updated
+ATSSS rules: (receiver, message). -/
 @[req "REQ-23502-4.22.2.2.2-012" "REQ-23502-4.22.7-002"]
-def acceptUpdatedRules (send : Bool) (updated : List Nat) : Option (List Nat) :=
-  if send then some updated else none
+def laterAccept (maSessionId : Nat) (updated : Option (List Nat)) : String × MaAccept :=
+  ("UE", { maSessionId, updatedRules := updated })
 
 /-- Legs of a MA session, each on EPC or 5GC. -/
 structure Legs where
@@ -640,13 +648,15 @@ resources in 5GC and uses the PDN Connection as 3GPP leg. -/
 def keepNonThreeGppOnMove (supported : Bool) (l : Legs) : Legs :=
   if supported then l.set .threeGpp (some .epc) else l
 
-/-- Without N26, when UE and network support a 3GPP leg on EPC, the UE includes "MA PDU
+/-- Without N26, when the MA session is established in both accesses and UE and network support
+a 3GPP leg on EPC, the UE includes "MA PDU
 Request" and the PDU Session ID in the PCO and the SMF keeps the non-3GPP resources in 5GC,
 using the PDN Connection as 3GPP leg: (PCO, legs). -/
 @[req "REQ-23502-4.22.6.2.5-001" "REQ-23502-4.22.6.2.5-002"]
 def moveWithoutN26 (supported : Bool) (pduSessionId : Nat) (l : Legs) :
     Option (String × Nat) × Legs :=
-  if supported then (some ("MA PDU Request", pduSessionId), l.set .threeGpp (some .epc))
+  if supported && l.threeGpp.isSome && l.nonThreeGpp.isSome then
+    (some ("MA PDU Request", pduSessionId), l.set .threeGpp (some .epc))
   else (none, l)
 
 /-- With the 3GPP leg on 5GC and the non-3GPP leg on EPC, supported by UE and network, the
@@ -729,12 +739,22 @@ security, even when already established over non-3GPP access. -/
 def mayEstablish (a : Access) (securityRequired accessCanEnforce : Bool) : Bool :=
   !(a == .threeGpp && securityRequired && !accessCanEnforce)
 
-/-- On updated PCC rules the SMF (or H-SMF) may update ATSSS rules, N4 rules or both. -/
+/-- The rules of a MA session that a modification updates: ATSSS rules, N4 rules or both. -/
+structure MaRuleUpdate where
+  atsssRules : Option (List Nat) := none
+  n4Rules : Option (List Nat) := none
+  deriving DecidableEq, Repr
+
+/-- The SMF (or H-SMF) may update the ATSSS rules, the N4 rules or both, derived from the
+updated PCC rules; without updated PCC rules nothing changes. -/
 @[req "REQ-23502-4.22.8.2-001" "REQ-23502-4.22.8.3-001"]
-def rulesUpdate (pccUpdated updateAtsss updateN4 : Bool) : List String :=
-  if pccUpdated then
-    (if updateAtsss then ["ATSSS rules"] else []) ++ (if updateN4 then ["N4 rules"] else [])
-  else []
+def updateRulesFromPcc (updatedPcc : Option (List Nat)) (atsssOf n4Of : List Nat → List Nat)
+    (updateAtsss updateN4 : Bool) : MaRuleUpdate :=
+  match updatedPcc with
+  | some pcc =>
+      { atsssRules := if updateAtsss then some (atsssOf pcc) else none,
+        n4Rules := if updateN4 then some (n4Of pcc) else none }
+  | none => {}
 
 /-- A UPF that cannot send GBR traffic over the current access sends an Access
 Availability report. -/
@@ -748,10 +768,11 @@ def accessAvailabilityReport (canSendGbr : Access → Bool) (current : Access) :
 def moveGbrFlow (reportReceived move : Bool) (current : Access) : Access :=
   if reportReceived && move then current.other else current
 
-/-- After moving the flow the SMF may send updated N4 rules to the UPF. -/
+/-- After deciding to move the GBR QoS Flow the SMF may send updated N4 rules to the UPF:
+(receiver, rules). -/
 @[req "REQ-23502-4.22.8.2-004"]
-def gbrRulesUpdate (moved send : Bool) : Option String :=
-  if moved && send then some "N4 rules" else none
+def gbrRulesUpdate (moved send : Bool) (n4Rules : List Nat) : Option (String × List Nat) :=
+  if moved && send then some ("UPF", n4Rules) else none
 
 /-- The SMF may use the Steering Mode to determine the target access. -/
 @[req "REQ-23502-4.22.9.4-001"]

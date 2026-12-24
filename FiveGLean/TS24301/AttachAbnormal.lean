@@ -56,7 +56,8 @@ def caseAaRetry (implCounter attachCounter maxMinRetry minRetryTimer maxRetryTim
 /-- EMM cause #19: the attach counter may be set to 5 for a UE without low priority configuration
 when the ESM cause is not #54. -/
 @[req "REQ-24301-5.5.1.2.6-015"]
-def mayCounterTo5ForCause19 (lowPriority : Bool) (esmCause : Nat) : Bool := !lowPriority && esmCause != 54
+def mayCounterTo5ForCause19 (cause : Nat) (lowPriority : Bool) (esmCause : Nat) : Bool :=
+  cause == 19 && !lowPriority && esmCause != 54
 
 /-- A retransmission towards a different APN may stop T3411 or T3402. -/
 def mayStopTimersForOtherApn (needsOtherApn : Bool) : Bool := needsOtherApn

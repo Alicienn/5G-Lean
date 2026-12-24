@@ -430,7 +430,7 @@ def buildRequest (e : Env) (i : Intent) (p : Params) : Option Request :=
           sscMode := sscMode i p
           capability := some (capability i p ty)
           maxPf := maxPf p ty
-          alwaysOn := if p.alwaysOn && i.kind == .new then some ⟨true⟩ else none
+          alwaysOn := if p.alwaysOn && !i.kind.isExisting then some ⟨true⟩ else none
           dnContainer := if newNonEm then p.dnContainer else none
           epco := epco i p ty
           ipHc := p.ipHcAgreed && (ty == .ipv4 || ty == .ipv6 || ty == .ipv4v6)

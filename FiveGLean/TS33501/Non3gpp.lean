@@ -542,7 +542,7 @@ theorem nas_over_ipsec_afterwards (c : UntrustedCase) :
 
 /-- The UE takes a Registration Reject only if it is ciphered and passes the integrity check,
 which also deciphers it. -/
-@[req "REQ-33501-7.2.1-041"]
+@[req "REQ-33501-7.2.1-041" "REQ-33501-7.2.1-061"]
 def ueOnReject (A : Algorithms) (ctx : SecCtx) (bearer : Fin 32) (guaranteed : Bool)
     (choice : Estimate) (s : Sealed) : Option Octets :=
   if s.sht.ciphered then
@@ -550,6 +550,37 @@ def ueOnReject (A : Algorithms) (ctx : SecCtx) (bearer : Fin 32) (guaranteed : B
     | .ok plain .. => some plain
     | .fail => none
   else none
+
+/-- An AMF that decides to authenticate the UE, or the 5G-RG, sends a key request to the AUSF:
+the sender and the receiver. -/
+@[req "REQ-33501-7.2.1-020" "REQ-33501-7.2.1-097"]
+def an3AmfKeyRequest (amfDecidesToAuthenticate : Bool) : Option (Node × Node) :=
+  if amfDecidesToAuthenticate then some (.amf, .ausf) else none
+
+/-- On a key request the AUSF may initiate (`ausfInitiates`) an authentication procedure. -/
+@[req "REQ-33501-7.2.1-021" "REQ-33501-7.2.1-098"]
+def an3AusfAuthenticates (request : Option (Node × Node)) (ausfInitiates : Bool) : Bool :=
+  request.isSome && ausfInitiates
+
+/-- What the UDM may base its choice of an authentication method on. -/
+inductive MethodBasis where
+  | realm
+  | deviceIndicator
+  | realmAndIndicator
+  | localPolicy
+  deriving DecidableEq, Repr
+
+/-- The UDM may select the authentication method from the realm part of the SUPI, the device
+indicator, both, or its local policy; `basis` is its choice. -/
+@[req "REQ-33501-7.2.1-076"]
+def udmSelectMethodBy (basis : MethodBasis) (byRealm : String → AuthMethod)
+    (byIndicator : Bool → AuthMethod) (byBoth : String → Bool → AuthMethod)
+    (localPolicy : AuthMethod) (realm : String) (deviceIndicator : Bool) : AuthMethod :=
+  match basis with
+  | .realm => byRealm realm
+  | .deviceIndicator => byIndicator deviceIndicator
+  | .realmAndIndicator => byBoth realm deviceIndicator
+  | .localPolicy => localPolicy
 
 /-! ## Trusted access through the TNGF (clause 7A.2) -/
 

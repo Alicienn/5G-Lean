@@ -24,6 +24,15 @@ structure UeSecurityCapabilities where
   integrity : List AlgId
   deriving DecidableEq, Repr
 
+/-- The algorithms that the target AMF assumes the UE supports when the source MME sends no 5G
+security capabilities, for NAS, RRC and UP: NEA0, 128-NEA1 and 128-NEA2 for ciphering,
+128-NIA1 and 128-NIA2 for integrity protection. -/
+@[req "REQ-33501-8.4.2-034" "REQ-33501-8.4.2-035"]
+def assumedUeCapabilities (received : Option UeSecurityCapabilities) : UeSecurityCapabilities :=
+  received.getD ⟨[0, 1, 2], [1, 2]⟩
+
+#guard assumedUeCapabilities none = ⟨[0, 1, 2], [1, 2]⟩
+
 /-- Operator configuration: allowed algorithms, highest priority first. -/
 structure AlgorithmLists where
   ciphering : List AlgId
@@ -82,6 +91,29 @@ structure ChosenAlgs where
   ciphering : AlgId
   integrity : AlgId
   deriving DecidableEq, Repr
+
+/-- The algorithm and the bearer of one protection. -/
+structure BearerAlgorithm where
+  algorithm : AlgId
+  bearer : Nat
+  deriving DecidableEq, Repr
+
+/-- The security information of the UE for one PDU session. -/
+@[req "REQ-33501-5.10.1-002" "REQ-33501-5.10.1-003" "REQ-33501-5.10.1-004"
+  "REQ-33501-5.10.1-005"]
+structure UeSecurityInfo where
+  asConfidentiality : BearerAlgorithm
+  asIntegrity : BearerAlgorithm
+  nasConfidentiality : AlgId
+  nasIntegrity : AlgId
+  deriving DecidableEq, Repr
+
+/-- What an application in the UE reads through the API: the security information of the PDU
+session that it names, and the serving network identifier. -/
+@[req "REQ-33501-5.10.1-006" "REQ-33501-5.10.1-007"]
+def applicationSecurityInfo (perPduSession : Nat → Option UeSecurityInfo)
+    (servingNetwork : String) (pduSession : Nat) : Option UeSecurityInfo × String :=
+  (perPduSession pduSession, servingNetwork)
 
 /-- The AMF chooses one NAS ciphering and one NAS integrity algorithm by
 priority among those the UE supports. -/

@@ -49,18 +49,33 @@ open FiveGLean.TS24301.Attach
 #guard combinedTmsiAfterAccept (some 5) false (some 6) == some 6
 #guard combinedTmsiAfterAccept (some 5) false none == some 5
 #guard disablesEutraOnSmsOnly .mode1ImsVoiceNotAvailable true
-#guard eoCause2State.deletesTmsiLaiCksn
-#guard (cause2Fallback { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }).disableEutraAfterBearerRelease
-#guard (cause2Fallback { mode := .mode1ImsVoiceNotAvailable }).disableEutra
-#guard cause1617Counter 2 == ({ stopsT3430 := true, mmIdle := true, incrementsCounter := true }, 3)
-#guard (cause1617Counter 5).2 == 5
-#guard (cause1617At5 { mode := .mode2 }).startsT3402
-#guard (cause1617AfterRelease { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }
-  true).selectGeranUtran
+#guard (eoCause2State 2).deletesTmsiLaiCksn
+#guard eoCause2State 16 == {}
+#guard !(cause2Usim 2 false).counterNonGprsMax && (cause2Usim 2 true).counterNonGprsMax
+#guard (cause2Fallback 2 { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }).disableEutraAfterBearerRelease
+#guard (cause2Fallback 2 { mode := .mode1ImsVoiceNotAvailable }).disableEutra
+#guard cause2Fallback 18 { mode := .mode1ImsVoiceNotAvailable } == {}
+#guard cause1617Counter 16 2 == ({ stopsT3430 := true, mmIdle := true, incrementsCounter := true }, 3)
+#guard (cause1617Counter 17 5).2 == 5
+#guard cause1617Counter 18 2 == ({}, 2)
+#guard cause1617Below5 16 5 == {}
+#guard (cause1617At5 16 { mode := .mode2 } 5).startsT3402
+#guard cause1617At5 16 { mode := .mode2 } 4 == {}
+#guard (cause1617AfterRelease 16 { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true } 5
+  true true).selectGeranUtran
+#guard cause1617AfterRelease 16 { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true } 5
+  false true == {}
+#guard cause18Notify 16 {} == {}
 #guard (epsOnlyCause 22 {} 0).isSome
 #guard (epsOnlyCause 99 {} 0).isNone
-#guard (eoCause22State).setsCounter5 && eoCause22State.failedForNonEps
-#guard (abnormalAt5 .mode2 true).2
+#guard (eoCause22State 22).setsCounter5 && !(eoCause22State 22).failedForNonEps
+#guard (untreatedCauseFailsNonEps none).failedForNonEps
+#guard untreatedCauseFailsNonEps (some 22) == {}
+#guard eoCause22State 18 == {}
+#guard abnormalEpsOnly (some 18) 2 == ({}, 2)
+#guard abnormalBelow5 none 5 == {}
+#guard (abnormalAt5 none .mode2 5 true).2
+#guard abnormalAt5 none .mode2 4 true == ({}, false)
 #guard (abnormalUpdateStatus 3 true).eu2
 #guard !(abnormalUpdateStatus 5 true).keepsLaiTmsiCksnEplmn
 #guard (csfbOnAbnormal true true false).abortToMm
@@ -79,17 +94,21 @@ open FiveGLean.TS24301.Attach
 #guard !(combinedRejectEffect 9 {} { csfb := true, pagingOnly := true, cellFound := false }).extra.abortToMm
 #guard (combinedRejectEffect 9 {} {}).extra.autoAttach
 #guard !(combinedRejectEffect 9 {} { emergencyPdn := true }).extra.autoAttach
-#guard (combinedRejectEffect 10 {} { onex := true, enhanced1x := true }).extra.newAttachEnhanced1x
+#guard (combinedRejectEffect 10 {} { onex := true, dualRxTx := true, enhanced1x := true }).extra.newAttachEnhanced1x
+#guard !(combinedRejectEffect 10 {} { onex := true, enhanced1x := true }).extra.newAttachEnhanced1x
+#guard !(combinedRejectEffect 9 {} { csfb := true }).base.startsAttach
+#guard (combinedRejectEffect 9 {} {}).base.startsAttach
 #guard (combinedRejectEffect 10 {} {}).extra.newAttach
 #guard (combinedRejectEffect 13 {} {}).extra.indicateImsiAttach
 #guard (combinedRejectEffect 15 {} {}).extra.indicateImsiAttach
 #guard (combinedRejectEffect 40 {} {}).base.deactivatesBearers
 #guard (combinedRejectEffect 42 {} {}).base.setsTauCounter5
 #guard (combinedRejectEffect 99 {} {}) == {}
-#guard (crC22State {} true 10 false).isSome
-#guard (crC22State {} true 0 false).isNone
-#guard (crC22Timer {} true 7 9 true).1 == 7
-#guard (crC22Timer {} false 7 9 false).1 == 9
-#guard (crC22Timer {} true 7 9 true).2.extra.notifyCongestion
+#guard (crC22State 22 { t3346 := some 10 }).isSome
+#guard (crC22State 22 { t3346 := some 0 }).isNone && (crC22State 9 { t3346 := some 10 }).isNone
+#guard (crC22Timer 22 {} true 7 9 true).map (·.1) == some 7
+#guard (crC22Timer 22 {} false 7 9 false).map (·.1) == some 9
+#guard (crC22Timer 22 {} true 7 9 true).any (·.2.extra.notifyCongestion)
+#guard (crC22Timer 9 {} true 7 9 true).isNone
 
 end FiveGLean.TS24301.Tau

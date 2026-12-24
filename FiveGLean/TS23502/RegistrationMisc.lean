@@ -119,13 +119,19 @@ structure RerouteViaRanRequest where
 /-- An initial AMF outside the target AMF Set that cannot get candidate AMFs from the NRF
 reroutes through the (R)AN, with the Allowed NSSAI, optionally the Partially Allowed NSSAI
 and the AMF Set, unless a security association with the UE has been established. -/
-@[req "REQ-23502-4.2.2.2.3-011"]
 def rerouteViaRanRequest (c : RerouteContext) (allowed partly : List Nat) (amfSet : Nat) :
     Option RerouteViaRanRequest :=
   if !c.initialAmfInTargetSet && !c.candidateAmfAvailable &&
       !c.securityAssociationEstablished then
     some ⟨allowed, partly, amfSet⟩
   else none
+
+/-- That initial AMF forwards the NAS message to the target AMF via the (R)AN, together with the
+information that lets the (R)AN select it. -/
+@[req "REQ-23502-4.2.2.2.3-011"]
+def forwardNasViaRan (c : RerouteContext) (nasMessage : List UInt8) (allowed partly : List Nat)
+    (amfSet : Nat) : Option (List UInt8 × RerouteViaRanRequest) :=
+  (rerouteViaRanRequest c allowed partly amfSet).map (nasMessage, ·)
 
 /-- A Nudr_DM_Query of the UDM. -/
 structure SliceSubscriptionQuery where
@@ -165,11 +171,18 @@ structure NssfOptionalReturn where
   deriving DecidableEq, Repr
 
 /-- Package the optional NSSF information returned for selected slices. -/
-@[req "REQ-23502-4.2.2.2.3-005" "REQ-23502-4.2.2.2.3-006"
+@[req "REQ-23502-4.2.2.2.3-006"
   "REQ-23502-4.2.2.2.3-008"]
 def nssfOptionalReturn (nsi nrf rejected configured mapping : Option Nat) : NssfOptionalReturn :=
   { nsiIds := nsi.toList, nrfIds := nrf.toList, rejectedSlices := rejected.toList,
     configuredNssai := configured, configuredNssaiMapping := mapping }
+
+/-- The NSSF may return, for S-NSSAIs, the NSI ID(s) of the network slice instances that
+correspond to them. -/
+@[req "REQ-23502-4.2.2.2.3-005"]
+def nssfNsiIds (returns : Bool) (sNssais : List Nat) (instancesOf : Nat → List Nat) :
+    List (Nat × List Nat) :=
+  if returns then sNssais.map fun s => (s, instancesOf s) else []
 
 /-- The NSSF may also return the rejection cause of each S-NSSAI not included in the Allowed
 NSSAI: pairs of S-NSSAI and cause. -/

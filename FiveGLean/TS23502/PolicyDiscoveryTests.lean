@@ -48,13 +48,14 @@ private def reg : List NfProfile :=
   == [3, 1]
 #guard scpSelect true [⟨1, 7, true⟩, ⟨2, 8, false⟩] == some ⟨2, 8, false⟩
 #guard scpSelect false [⟨1, 7, true⟩, ⟨2, 8, false⟩] == some ⟨1, 7, true⟩
-#guard (scpRejects true true ⟨1, 7, true⟩ [7, 8]).2 == [8]
+#guard (scpRejects true true false ⟨1, 7, true⟩ 3 ⟨[7, 8], [3]⟩).2 == ⟨[8], [3]⟩
+#guard (scpRejects true true true ⟨1, 7, true⟩ 3 ⟨[7, 8], [3]⟩).2 == ⟨[7, 8], []⟩
 #guard chfDiscovery [⟨1, [5], [6], some 2, [3], none⟩] {} == [⟨1, [5], [6], some 2, [3], none⟩]
 #guard chfDiscovery [⟨1, [5], [6], some 2, [3], none⟩] { gpsi := some 7 } == []
 #guard upfSelectionSteps true true == [.nrfProvisioning, .n4NodeLevel, .selectUpf]
 #guard (applyPfd [⟨1, [1]⟩] .partialUpdate ⟨1, [1, 2]⟩) == [⟨1, [1, 2]⟩]
 #guard distributionDelay 30 (some 10) == 10
-#guard reportLegs true true == [.ranToAmf, .amfToSmf]
+#guard amfReportUsage 3 (.ranUsageDataReport, 9) == (3, 9)
 #guard usageReport true true true 4 == some (.ranUsageDataReport, 4)
 #guard usageReport true false true 4 == none
 #guard managePfds [⟨1, [1]⟩, ⟨2, [2]⟩] (.applications [⟨1, [9]⟩]) == [⟨2, [2]⟩, ⟨1, [9]⟩]

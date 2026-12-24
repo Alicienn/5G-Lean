@@ -181,21 +181,9 @@ inductive RanMessage where
   | other (name : String)
   deriving DecidableEq, Repr
 
-/-- The two reporting procedures. -/
-inductive ReportLeg where
-  | ranToAmf
-  | amfToSmf
-  deriving DecidableEq, Repr
-
-/-- The procedure from NG-RAN to AMF, and the one from AMF to SMF, may be used to
-report Secondary RAT usage data. -/
-@[req "REQ-23502-4.21-001" "REQ-23502-4.21-002"]
-def reportLegs (useRanProcedure useAmfProcedure : Bool) : List ReportLeg :=
-  (if useRanProcedure then [.ranToAmf] else []) ++ (if useAmfProcedure then [.amfToSmf] else [])
-
 /-- An NG-RAN with Dual Connectivity and reporting configured sends, when the
 conditions for it are met, a RAN Usage Data Report with the data to the AMF. -/
-@[req "REQ-23502-4.21-003"]
+@[req "REQ-23502-4.21-001" "REQ-23502-4.21-003"]
 def usageReport (dualConnectivity configured conditionsMet : Bool) (data : Nat) :
     Option (RanMessage × Nat) :=
   if dualConnectivity && configured && conditionsMet then some (.ranUsageDataReport, data)
@@ -208,6 +196,12 @@ def usageInMessage (dualConnectivity configured conditionsMet : Bool) (message :
     (data : Nat) : RanMessage × Option Nat :=
   (.other message,
    if dualConnectivity && configured && conditionsMet then some data else none)
+
+/-- The AMF may report towards the SMF of the PDU Session the Secondary RAT Usage Data that the
+NG-RAN node sent to it: (SMF, data). -/
+@[req "REQ-23502-4.21-002"]
+def amfReportUsage (smf : Nat) (fromRan : RanMessage × Nat) : Nat × Nat :=
+  (smf, fromRan.2)
 
 /-- Nothing is reported unless the NG-RAN is configured to report. -/
 theorem no_report_unconfigured (d c : Bool) (n : Nat) : usageReport d false c n = none := by

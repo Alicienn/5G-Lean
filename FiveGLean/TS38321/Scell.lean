@@ -115,9 +115,6 @@ structure ScellState where
 abbrev ScellStep := ScellState × List (TimerCmd ScellTimer) × List ScellOutput
 
 /-- Actions on deactivation (clause 5.9). -/
-@[req "REQ-38321-5.9-015" "REQ-38321-5.9-016" "REQ-38321-5.9-017" "REQ-38321-5.9-018"
-  "REQ-38321-5.9-019" "REQ-38321-5.9-020" "REQ-38321-5.9-021" "REQ-38321-5.9-022"
-  "REQ-38321-5.9-023"]
 def deactivate (s : ScellState) : ScellStep :=
   ({ s with activated := false }, [.stop .sCellDeactivationTimer],
    [.deactivateScell, .stopBwpInactivityTimer, .deactivateBwps,
@@ -126,12 +123,10 @@ def deactivate (s : ScellState) : ScellStep :=
 
 /-- The parts of normal SCell operation on an activated SCell: SRS transmissions, CSI reporting
 and PDCCH monitoring on and for the SCell. -/
-@[req "REQ-38321-5.9-004" "REQ-38321-5.9-005" "REQ-38321-5.9-007" "REQ-38321-5.9-008"]
 def scellNormalOperation : List ScellOutput :=
   [.srsTransmissions, .csiReporting, .pdcchMonitoringOnScell, .pdcchMonitoringForScell]
 
 /-- Normal operation includes PUCCH transmissions on the SCell, if configured. -/
-@[req "REQ-38321-5.9-009"]
 def scellPucchOperation (cfg : ScellConfig) : List ScellOutput :=
   if cfg.pucchConfigured then [.pucchTransmissions] else []
 
@@ -140,9 +135,13 @@ def scellPucchOperation (cfg : ScellConfig) : List ScellOutput :=
 def scellCsiLogging (activated configured : Bool) : Bool := activated && configured
 
 /-- Whether the PDCCH is monitored for scheduling multiple cells of a set of
-`MC-DCI-SetOfCells`: not when the set includes a deactivated SCell (`inSet`). -/
+`MC-DCI-SetOfCells`: not when a deactivated SCell is a scheduled cell of the set
+(`scheduledInSet`) with the search space for multi-cell DCI of the same
+`searchSpaceId` as in the serving cell that configures the set
+(`sameSearchSpaceId`). -/
 @[req "REQ-38321-5.9-033"]
-def scellMonitorsMultiCellDci (activated inSet : Bool) : Bool := activated || !inSet
+def scellMonitorsMultiCellDci (activated scheduledInSet sameSearchSpaceId : Bool) : Bool :=
+  activated || !(scheduledInSet && sameSearchSpaceId)
 
 /-- Actions on activation (clause 5.9). `wasDeactivated`: the SCell was
 deactivated before; `trs`: a TRS is indicated; `viaMacCe`: the activation is by
@@ -243,6 +242,93 @@ theorem deactivate_actions (s : ScellState) :
     TimerCmd.stop ScellTimer.sCellDeactivationTimer ∈ (deactivate s).2.1 ∧
     (deactivate s).1.activated = false := by
   simp [deactivate]
+
+/-- A deactivation MAC CE, a deactivated SCG or the expiry of the timer deactivates an
+activated SCell, stops both timers and deactivates its BWPs (clause 5.9). -/
+@[req "REQ-38321-5.9-015" "REQ-38321-5.9-016" "REQ-38321-5.9-017" "REQ-38321-5.9-018"]
+theorem deactivation_timers (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : (∃ e t, ev = .input (.macCe false e t)) ∨ ev = .input .scgDeactivated ∨
+      ev = .expiry .sCellDeactivationTimer)
+    (ha : s.activated = true) :
+    ScellOutput.deactivateScell ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      TimerCmd.stop ScellTimer.sCellDeactivationTimer ∈ (scellHandle cfg ctx s ev).2.1 ∧
+      ScellOutput.stopBwpInactivityTimer ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.deactivateBwps ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : scellHandle cfg ctx s ev = deactivate s := by
+    rcases ht with ⟨e, t, rfl⟩ | rfl | rfl <;> simp [scellHandle, ha]
+  rw [h]
+  simp [deactivate]
+
+/-- The same deactivation clears the configured assignments, Type 2 grants and
+semi-persistent CSI resource and suspends Type 1 grants (clause 5.9). -/
+@[req "REQ-38321-5.9-019" "REQ-38321-5.9-020" "REQ-38321-5.9-021"]
+theorem deactivation_grants (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : (∃ e t, ev = .input (.macCe false e t)) ∨ ev = .input .scgDeactivated ∨
+      ev = .expiry .sCellDeactivationTimer)
+    (ha : s.activated = true) :
+    ScellOutput.clearConfiguredAssignmentsAndType2Grants ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.clearSemiPersistentCsiPusch ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.suspendCgType1 ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : scellHandle cfg ctx s ev = deactivate s := by
+    rcases ht with ⟨e, t, rfl⟩ | rfl | rfl <;> simp [scellHandle, ha]
+  rw [h]
+  simp [deactivate]
+
+/-- The same deactivation flushes the HARQ buffers and cancels consistent LBT failures
+(clause 5.9). -/
+@[req "REQ-38321-5.9-022" "REQ-38321-5.9-023"]
+theorem deactivation_buffers (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : (∃ e t, ev = .input (.macCe false e t)) ∨ ev = .input .scgDeactivated ∨
+      ev = .expiry .sCellDeactivationTimer)
+    (ha : s.activated = true) :
+    ScellOutput.flushHarq ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.cancelConsistentLbtFailure ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : scellHandle cfg ctx s ev = deactivate s := by
+    rcases ht with ⟨e, t, rfl⟩ | rfl | rfl <;> simp [scellHandle, ha]
+  rw [h]
+  simp [deactivate]
+
+/-- An SCell that is activated at configuration, or activated by a MAC CE while
+deactivated, with a non-dormant first downlink BWP, applies SRS, CSI reporting and
+PDCCH monitoring on and for the SCell (clause 5.9). -/
+@[req "REQ-38321-5.9-004" "REQ-38321-5.9-005" "REQ-38321-5.9-007" "REQ-38321-5.9-008"]
+theorem activation_normalOperation (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : ev = .input .configuredActivated ∨
+      ((∃ e t, ev = .input (.macCe true e t)) ∧ s.activated = false))
+    (hd : cfg.firstBwpDormant = false) :
+    ScellOutput.srsTransmissions ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.csiReporting ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.pdcchMonitoringOnScell ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.pdcchMonitoringForScell ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : ∃ t m, scellHandle cfg ctx s ev = activate cfg s true t m := by
+    rcases ht with rfl | ⟨⟨e, t, rfl⟩, ha⟩
+    · exact ⟨false, false, rfl⟩
+    · exact ⟨t, true, by simp [scellHandle, ha]⟩
+  obtain ⟨t, m, h⟩ := h
+  rw [h]
+  simp [activate, hd, scellNormalOperation, scellPucchOperation]
+
+/-- The same activation applies PUCCH transmissions on the SCell, if configured
+(clause 5.9). -/
+@[req "REQ-38321-5.9-009"]
+theorem activation_pucch (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : ev = .input .configuredActivated ∨
+      ((∃ e t, ev = .input (.macCe true e t)) ∧ s.activated = false))
+    (hd : cfg.firstBwpDormant = false)
+    (hp : cfg.pucchConfigured = true) :
+    ScellOutput.pucchTransmissions ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : ∃ t m, scellHandle cfg ctx s ev = activate cfg s true t m := by
+    rcases ht with rfl | ⟨⟨e, t, rfl⟩, ha⟩
+    · exact ⟨false, false, rfl⟩
+    · exact ⟨t, true, by simp [scellHandle, ha]⟩
+  obtain ⟨t, m, h⟩ := h
+  rw [h]
+  simp [activate, hd, scellNormalOperation, scellPucchOperation, hp]
 
 /-- The timer expiry of an activated SCell deactivates it. -/
 theorem expiry_deactivates (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)

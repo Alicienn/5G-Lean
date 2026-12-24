@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.HomeControl
+import FiveGLean.TS33501.Non3gpp
 
 /-!
 # TS 33.501 annexes M, N, O and S: integrated access and backhaul, redundant
@@ -287,6 +288,16 @@ theorem n5gc_gets_msk (s : N5gcSubscription) (h : s.lacks5gKeyHierarchy = true) 
     (aun3Keys (udmN5gcIndication s).mskIndicator).msk = true ∧
       (aun3Keys (udmN5gcIndication s).mskIndicator).kausf = false := by
   simp [udmN5gcIndication, h, aun3Keys]
+
+/-- With an anonymous or omitted username the UDM may select the method from the realm part of
+the SUPI, the N5GC device indicator, both, or its local policy. -/
+@[req "REQ-33501-O.3-001"]
+def udmN5gcMethod (username : String) (basis : MethodBasis) (byRealm : String → AuthMethod)
+    (byIndicator : Bool → AuthMethod) (byBoth : String → Bool → AuthMethod)
+    (localPolicy : AuthMethod) (realm : String) (n5gcIndicator : Bool) : Option AuthMethod :=
+  if username = "anonymous" ∨ username = "" then
+    some (udmSelectMethodBy basis byRealm byIndicator byBoth localPolicy realm n5gcIndicator)
+  else none
 
 /-! ## Non-seamless WLAN offload (annex S) -/
 

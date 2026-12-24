@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS23502.Non3gppAccess
+import FiveGLean.TS23502.Nsac
 
 /-!
 # TS 23.502: trusted non-3GPP access (clauses 4.12.8 and 4.12a)
@@ -23,11 +24,13 @@ carries the new 5G-GUTI for both registration contexts. -/
 def afterAmfChange (newGuti : Nat) (activate : List Nat) : Nat × Nat × List Nat :=
   (newGuti, newGuti, activate)
 
-/-- During that mobility the UE may activate PDU Sessions over non-3GPP
-access. -/
+/-- During that mobility the UE may activate PDU Sessions over non-3GPP access: each chosen
+session, which was not yet active, becomes active on that access. -/
 @[req "REQ-23502-4.12.8-001"]
-def activateSessions (activate : Bool) (sessions : List Nat) : List Nat :=
-  if activate then sessions else []
+def activateSessions (chosen : List Nat) (active : List (Nat × Nsac.AccessType)) :
+    List (Nat × Nsac.AccessType) :=
+  active ++ (chosen.filter fun s => !(active.map (·.1)).contains s).map
+    fun s => (s, .nonThreeGpp)
 
 /-- Layer-2 technology of the access. -/
 inductive AccessLink where
@@ -228,17 +231,46 @@ theorem selectNextTnan_once (s : TnanSelection) :
     (selectNextTnan s).2.fromReject = none ∧ (selectNextTnan s).2.stored = s.stored :=
   ⟨rfl, rfl⟩
 
-/-- Emergency registration over trusted access follows the untrusted procedure. -/
-@[req "REQ-23502-4.12.8-025"]
-def emergencySecurity (configuredUnauthenticated emergencyType skip authSucceeds : Bool) :
-    Bool × Bool :=
-  Untrusted.emergencySecurity configuredUnauthenticated emergencyType skip authSucceeds
+/-- The N2 request that gives the TNGF its key in an emergency registration. -/
+structure TngfContextSetup where
+  tngfKey : List UInt8
+  deriving DecidableEq, Repr
 
-/-- Deregistration over trusted access follows the untrusted procedure. -/
+/-- Emergency registration over trusted access follows the untrusted procedure, the TNGF and the
+TNGF key taking the place of the N3IWF and its key: authentication may be skipped or fail, and a
+registration that goes on gives the TNGF the derived key, or a created one without
+authentication. -/
+@[req "REQ-23502-4.12.8-025"]
+def trustedEmergencyRegistration (configuredUnauthenticated emergencyType skip authSucceeds : Bool)
+    (derivedTngfKey createdTngfKey : List UInt8) : Option TngfContextSetup :=
+  let security := Untrusted.emergencySecurity configuredUnauthenticated emergencyType skip
+    authSucceeds
+  if security.2 then
+    some ⟨(Untrusted.emergencyContextSetup (security.1 && authSucceeds) derivedTngfKey
+      createdTngfKey).n3iwfKey⟩
+  else none
+
+/-- What starts a deregistration over trusted access. -/
+inductive DeregistrationTrigger where
+  | ueInitiated
+  | networkInitiated
+  deriving DecidableEq, Repr
+
+/-- The steps of the deregistration over trusted access. -/
+inductive DeregistrationStep where
+  | deregistrationExchange (trigger : DeregistrationTrigger)
+  | amfToTngfContextReleaseCommand
+  | tngfToUeIkeDelete
+  | ueToTngfIkeDeleteResponse
+  | tngfToAmfContextReleaseComplete
+  deriving DecidableEq, Repr
+
+/-- Deregistration over trusted access runs the steps of the untrusted procedure, for a UE or a
+network initiated deregistration, with the TNGF in place of the N3IWF. -/
 @[req "REQ-23502-4.12.8-029"]
-def amfDeregister (cmConnected deregisterNow : Bool) (deregistrationType : Nat) :
-    Option Untrusted.AmfDeregistrationRequest :=
-  Untrusted.amfDeregister cmConnected deregisterNow deregistrationType
+def trustedDeregistration (trigger : DeregistrationTrigger) : List DeregistrationStep :=
+  [.deregistrationExchange trigger, .amfToTngfContextReleaseCommand, .tngfToUeIkeDelete,
+    .ueToTngfIkeDeleteResponse, .tngfToAmfContextReleaseComplete]
 
 /-- The Service Request over trusted access follows the untrusted one. -/
 @[req "REQ-23502-4.12.8-033"]
@@ -300,9 +332,15 @@ structure SmfContextRequest where
 def forwardToSmf (received : UplinkNasTransport) : SmfContextRequest :=
   ⟨received.identities, received.uli⟩
 
-/-- The ULI from the TNGF reaches the PCF through the SMF. -/
+/-- What the SMF reports to the PCF about the location of the UE. -/
+structure SmfToPcfLocationReport where
+  uli : Nat
+  deriving DecidableEq, Repr
+
+/-- The ULI from the TNGF goes to the SMF, which propagates it to the PCF. -/
 @[req "REQ-23502-4.12.8-046"]
-def uliForPcf (received : UplinkNasTransport) : Nat := (forwardToSmf received).uli
+def uliForPcf (received : UplinkNasTransport) : SmfToPcfLocationReport :=
+  ⟨(forwardToSmf received).uli⟩
 
 /-- Identities the TWIF may send to the AMF in the N2 Uplink NAS Transport. -/
 @[req "REQ-23502-4.12.8-082"]
@@ -411,9 +449,17 @@ def answer (createRequest reservationOk : Bool) : Answer :=
 
 /-- The network may retry without the QoS information according to operator
 policy. -/
-@[req "REQ-23502-4.12.8-068" "REQ-23502-4.12.8-063" "REQ-23502-4.12.8-059"]
+@[req "REQ-23502-4.12.8-068" "REQ-23502-4.12.8-063"]
 def retry (a : Answer) (operatorRetry : Bool) : Option (Option Nat) :=
   if a != .accept && operatorRetry then some none else none
+
+/-- After the UE rejected a Create Child SA request, the network may, by operator policy,
+reattempt to establish the same Child SA without the Additional QoS Information. -/
+@[req "REQ-23502-4.12.8-059"]
+def reattemptChildSa (operatorRetry : Bool) (a : Answer) (rejected : TngfSaRequest) :
+    Option TngfSaRequest :=
+  if a == .reject && operatorRetry then some { rejected with additionalQosInformation := [] }
+  else none
 
 /-- The TNGF may give an L4S enabled flow a dedicated Child SA. -/
 @[req "REQ-23502-4.12.8-056" "REQ-23502-4.12.8-064"]
@@ -433,12 +479,17 @@ theorem reservations_released (h : List (Nat × Nat)) (sa : Nat) :
   intro e he
   simpa [reservations] using (List.mem_filter.mp he).2
 
-/-- A UE that finds the reserved resources of a Child SA released deletes the SA
-with an INFORMATIONAL exchange. -/
+/-- The INFORMATIONAL exchange by which the UE deletes one Child SA. -/
+structure ChildSaDeletion where
+  childSa : Untrusted.ChildSa
+  deriving DecidableEq, Repr
+
+/-- A UE that finds the reserved resources of a Child SA released deletes that SA with an
+INFORMATIONAL exchange. -/
 @[req "REQ-23502-4.12.8-070"]
-def onReservationLost (released : Bool) (session : Nat) :
-    Option Untrusted.InformationalRequest :=
-  if released then some (.delete session) else none
+def onReservationLost (released : Bool) (childSa : Untrusted.ChildSa) :
+    Option ChildSaDeletion :=
+  if released then some ⟨childSa⟩ else none
 
 /-- A UE moving between TNAPs authenticates fully unless both support the fast
 mechanism. -/
@@ -488,10 +539,16 @@ def twifCreatesSession (ipConfigurationRequest react otherTrigger : Bool) : Bool
 @[req "REQ-23502-4.12.8-079"]
 def validTwifSessionIds (ids : List Nat) : Bool := ids.all (· == ids.headD 0)
 
-/-- The TWIF may reserve WLAN resources for the user plane. -/
+/-- A reservation of WLAN access resources for the user plane between one device and the TWIF. -/
+structure WlanReservation where
+  device : Nat
+  qfis : List Nat
+  deriving DecidableEq, Repr
+
+/-- The TWIF may reserve WLAN access resources for the user plane towards the device. -/
 @[req "REQ-23502-4.12.8-080"]
-def twifReserveWlan (reserve : Bool) (flows : List Nat) : List Nat :=
-  if reserve then flows else []
+def twifReserveWlan (reserve : Bool) (device : Nat) (qfis : List Nat) : Option WlanReservation :=
+  if reserve then some ⟨device, qfis⟩ else none
 
 /-- The TWIF may offload traffic locally as the URSP rules say. -/
 @[req "REQ-23502-4.12.8-081"]
@@ -523,8 +580,19 @@ def twifServiceRequestScope (state : Untrusted.CmState) (associated requested : 
 
 /-- The TWIF may release the Yt' connection, at deregistration and at N2
 release. -/
-@[req "REQ-23502-4.12.8-101" "REQ-23502-4.12.8-089"]
+@[req "REQ-23502-4.12.8-101"]
 def twifRelease (initiate : Bool) : Option String := if initiate then some "Yt'" else none
+
+/-- A release of the Yt' connection between one device and the TWIF. -/
+structure YtRelease where
+  device : Nat
+  deriving DecidableEq, Repr
+
+/-- In a UE or network initiated deregistration the TWIF may initiate the release of the Yt'
+connection of the device. -/
+@[req "REQ-23502-4.12.8-089"]
+def twifDeregistrationRelease (initiate : Bool) (device : Nat) : Option YtRelease :=
+  if initiate then some ⟨device⟩ else none
 
 /-- UE and TNGF mark every packet of a Child SA with its DSCP value, if it has
 one. -/

@@ -730,7 +730,9 @@ def viaValue (receivedProtocol : String) : Relay → String
   | .scp f => receivedProtocol ++ " SCP-" ++ f
   | .sepp f => receivedProtocol ++ " SEPP-" ++ f
 
-/-- The `Via` header of a relayed message. -/
+/-- Clause 6.10.8.3: the `Via` header of a relayed message, among them an error response that
+an SCP or SEPP forwards: it gains the forwarder's entry. -/
+@[req "REQ-29500-6.10.8.3-001"]
 def insertVia (receivedProtocol : String) (r : Relay) (via : List String) : List String :=
   via ++ [viaValue receivedProtocol r]
 

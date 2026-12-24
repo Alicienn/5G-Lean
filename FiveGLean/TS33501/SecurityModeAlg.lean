@@ -136,11 +136,20 @@ def ueVerifiesCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Boo
 
 /-- A command whose replayed capabilities differ from the UE's own is not
 verified. -/
-@[req "REQ-33501-5.1.1-001" "REQ-33501-5.11.2-005"]
+@[req "REQ-33501-5.11.2-005"]
 theorem ueVerifies_rejects_modified_caps (stored : UeSecurityCapabilities) (m n : Bool)
     (c : NasSmcCommand) (h : c.replayedCaps ≠ stored) :
     ueVerifiesCommand stored m n c = false := by
   simp [ueVerifiesCommand, h]
+
+/-- A bidding down attempt is caught whichever side it misleads: a command that replays other
+capabilities than the UE sent (the network was misled), or whose integrity check fails (the
+choice of the network was changed on the way to the UE), is not accepted. -/
+@[req "REQ-33501-5.1.1-001"]
+theorem bidding_down_detected (stored : UeSecurityCapabilities) (macOk nullAllowed : Bool)
+    (c : NasSmcCommand) (h : c.replayedCaps ≠ stored ∨ macOk = false) :
+    ueVerifiesCommand stored macOk nullAllowed c = false := by
+  rcases h with h | h <;> simp [ueVerifiesCommand, h]
 
 /-- A command that selects NIA0 is not verified unless clause 10 allows it. -/
 theorem ueVerifies_rejects_null (stored : UeSecurityCapabilities) (m : Bool)
@@ -326,6 +335,15 @@ inductive AsSmcReply where
 
 def ueAsSmcReply (controlsOk : Bool) (mac : BitVec 32) : AsSmcReply :=
   if controlsOk then .complete mac else .failure
+
+/-- The AS Security Mode Complete: integrity protected with the RRC integrity algorithm that the
+command selected, under the RRC integrity key of the current K_gNB. `encoded` is the RRC
+encoding of the message. -/
+@[req "REQ-33501-6.7.4-003"]
+def ueAsSmcComplete (cmd : AsSmcCommand) (kgnbKey encoded : Octets)
+    (nia : Octets → Octets → BitVec 32) : AsSmcReply :=
+  .complete (nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt
+    (UInt8.ofNat cmd.rrc.integrity.val) 128) encoded)
 
 /-- A UE for which a control of the command fails replies with an unprotected failure. -/
 @[req "REQ-33501-6.7.4-008"]

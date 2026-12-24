@@ -14,7 +14,8 @@ open FiveGLean.TS24301.Attach
 #guard mayRequestReestablishment true false == none
 #guard tauSharedNetworkChoice (fun l => l.head?) [(1, 10), (2, 20)] == some (⟨1, 10⟩, 1)
 #guard tauStorageForCause12_13_15 15 == .suitableList && tauStorageForCause12_13_15 11 == .nothing
-#guard tauStorageForCause11 true == .forbiddenPlmnList true
+#guard tauStorageForCause11 11 true == .forbiddenPlmnList true
+#guard tauStorageForCause11 14 true == .nothing
 #guard (TauCounters.increment {}).tau == 1
 #guard tauFollowUp { tau := 4 } == .retryAfterT3411 && tauFollowUp { tau := 5 } == .waitT3402
 #guard resetsTauCounter .procedureCompleted && resetsTauCounter (.combinedCompletedEpsOnly 18)

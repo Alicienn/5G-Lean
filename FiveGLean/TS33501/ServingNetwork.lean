@@ -86,10 +86,17 @@ def resStarForSnId (ck ik : List UInt8) (snId : String) (rand res : List UInt8) 
 def kseafForSnId (kAusf : List UInt8) (snId : String) : List UInt8 :=
   kseaf kAusf (utf8 (seafServingNetworkName snId))
 
+/-- Implicit key authentication of the serving network identifier: the UE takes the identifier
+as authenticated when what the network protects (`verifiesUnder`) verifies under the K_SEAF
+that the UE derives with that identifier. -/
+@[req "REQ-33501-5.1.2-003"]
+def ueAuthenticatesServingNetwork (verifiesUnder : List UInt8 → Bool) (kAusf : List UInt8)
+    (snId : String) : Bool :=
+  verifiesUnder (kseafForSnId kAusf snId)
+
 /-- Anchor key binding: two different serving network names give different KDF
 input strings for K_SEAF, so K_SEAF is specific to the serving network (up to
 collisions of HMAC-SHA-256). -/
-@[req "REQ-33501-5.1.2-003"]
 theorem kseaf_input_binds_name (a b : String)
     (h : inputString [0x6C] [utf8 a] = inputString [0x6C] [utf8 b]) : a = b :=
   utf8_inj (inputString_single_inj _ _ _ h)

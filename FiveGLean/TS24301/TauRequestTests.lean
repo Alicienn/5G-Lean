@@ -42,7 +42,9 @@ open FiveGLean.TS24301.Attach
        additionalGuti := true }
 #guard (tauOldGuti [.a] true .guti { validGuti := true }).oldGuti == .guti
 #guard (tauOldGuti [.a] true .guti {}).oldGuti == .none
-#guard (oldGutiCaseZ { validGuti := true }).ueStatusRegistered
+#guard (oldGutiCaseZ [.z] { validGuti := true }).any (·.ueStatusRegistered)
+#guard (oldGutiCaseZ [.zd] {}).isNone && (oldGutiCaseZd [.z] {}).isNone
+#guard (oldGutiCaseZd [.zd] { validGuti := true }).any (·.additionalGuti)
 #guard mayRequestActive true true false false && !mayRequestActive false true false false
 #guard maySignallingActive true true false false && !maySignallingActive false true false true
 #guard tauKsi [.a] true == .eksi && tauKsi [.z] true == .noKeyAvailable && tauKsi [.a] false == .noKeyAvailable
@@ -51,7 +53,8 @@ open FiveGLean.TS24301.Attach
 #guard tauProtection [.zd] false false == .mappedEps
 #guard includesGprsCksnAndNonce true true .ptmsi && !includesGprsCksnAndNonce true true .guti
 #guard derivesMappedKeysAndResetsCounts true true
-#guard (nonCurrentNativeKsi true).tscNative && !(nonCurrentNativeKsiN1 false).ksiIncluded
+#guard (nonCurrentNativeKsi true).tscNative && (nonCurrentNativeKsiN1 [.zd] false).any (!·.ksiIncluded)
+#guard (nonCurrentNativeKsiN1 [.a] true).isNone
 #guard (tauCaseZActive [.z] true false {}).active && !(tauCaseZActive [.a] true false {}).active
 #guard mustIncludeBearerStatus true false false false && !mustIncludeBearerStatus false true false false
 #guard (tauFirstAfterRegistration false true true {}).radioCapabilityUpdateNeeded

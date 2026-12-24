@@ -28,6 +28,8 @@ structure PolicyQos where
   ruleQos : List (Nat × Nat)
   /-- 5QI of the default QoS in the session policy. -/
   default5qi : Option Nat
+  /-- Session-AMBR in the session policy. -/
+  sessionAmbr : Option Nat
   deriving DecidableEq, Repr
 
 /-- The EPS QoS information mapped from it. -/
@@ -36,14 +38,17 @@ structure EpsPolicyQos where
   rules : List (Nat × Qos)
   /-- QoS of the default EPS bearer. -/
   defaultBearer : Option Qos
+  /-- APN-AMBR mapped from the Session-AMBR. -/
+  apnAmbr : Option Nat
   deriving DecidableEq, Repr
 
 /-- The 5G QoS information of the PCC Rules and of the session policy is mapped into EPS QoS
-information. The 5QI to QCI mapping is that of clause 4.11.1.1 and Annex C, given as `qciOf`. -/
+information: each 5QI gets its QCI and the Session-AMBR becomes the APN-AMBR. The 5QI to QCI
+mapping is that of clause 4.11.1.1 and Annex C, given as `qciOf`. -/
 @[req "REQ-23502-4.11.0-001" "REQ-23502-4.11.0-002" "REQ-23502-4.11.0-003"]
 def mapPolicyToEps (qciOf : Nat → Nat) (p : PolicyQos) : EpsPolicyQos :=
   ⟨p.ruleQos.map fun r => (r.1, ⟨r.2, qciOf r.2⟩),
-    p.default5qi.map fun q => ⟨q, qciOf q⟩⟩
+    p.default5qi.map fun q => ⟨q, qciOf q⟩, p.sessionAmbr⟩
 
 /-- URSP provisioning in EPS is an optional capability; when supported, the PCFs
 for the UE and for the PDU Session may be discovered through NRF with that
@@ -353,11 +358,12 @@ user plane integrity protection. -/
 @[req "REQ-23502-4.11.0-043"]
 def upIntegritySupport (ue enb mme : Bool) : Bool := ue && enb && mme
 
-/-- The UE includes the URSP-in-EPS indication again until a negotiation succeeded on a PDN
-connection that is not released. -/
+/-- After a failed negotiation the UE may include the URSP-in-EPS indication again in the next
+PDN connectivity requests; once a negotiation succeeded on a PDN connection that is not
+released, it does not include it. -/
 @[req "REQ-23502-4.11.0-044"]
-def repeatUrspIndication (succeeded connectionReleased : Bool) : Bool :=
-  !(succeeded && !connectionReleased)
+def repeatUrspIndication (succeeded connectionReleased chooses : Bool) : Bool :=
+  !(succeeded && !connectionReleased) && chooses
 
 /-- What the DN-AAA Server answers to the SMF+PGW-C. -/
 inductive DnAaaDecision where

@@ -33,44 +33,91 @@ open AttachReject
 #guard (mmeForbiddenTaiReport true [1, 2] (· == 1) (· == 2)).regional == [2]
 #guard mmeForbiddenTaiReport false [1, 2] (· == 1) (· == 2) == {}
 #guard ueRejectForbiddenTais false [] [(1, 2)] [1] false true == []
-#guard (c368State {}).state == .deregNoImsi
-#guard !c7UsimInvalidity.nonEps
-#guard (c368Counters { integrityOk := true }).counterGprsMax
-#guard (c7State {}).state == .dereg
-#guard (c1135Plmn { t3245Configured := true }).startsT3245
-#guard (c1135Plmn { s101 := true }).state == .deregNoCellAvailable
-#guard (c35FiveGs true).map (·.resetsRegistrationCounter) == some true
-#guard (c12State {} false).memorizeNonIntegrity
-#guard !(c12State {} true).memorizeNonIntegrity
-#guard (s101Reject { s101 := true, t3245Configured := true }).startsT3245
-#guard (s101Reject {}) == {}
-#guard (c13State2 {} true).state == .deregPlmnSearch
-#guard (c13PlmnSelection false false false).plmnSelection
-#guard !(c13PlmnSelection false true true).plmnSelection
-#guard c14SetsPsAttemptCounterMax { integrityOk := true } true
-#guard c15Atuc true true false == some .ignore
-#guard c15StoresTai false true true
-#guard !(c15Tai {} true true false).storeTaiRoaming
-#guard (c15Extended true false true true false true (some .eutranNotAllowed)).disablesEutra
-#guard (c15Extended true false true true true true (some .satelliteEutranNotAllowed)).disablesSatelliteEutran
-#guard (c15Extended true false true true true false (some .satelliteEutranNotAllowed)).search == some .otherTrackingArea
+#guard (c368State 3).state == .deregNoImsi
+#guard c368State 7 == {}
+#guard c368UsimInvalidity 7 == none
+#guard (c7UsimInvalidity 7).map (·.nonEps) == some false
+#guard (c368Counters 3 { integrityOk := true, gprsCounter := true }).counterGprsMax
+#guard !(c368Counters 3 { integrityOk := true }).counterGprsMax
+#guard (c368Counters 8 { singleReg := true }).fiveGHandled == false
+#guard (c8FiveGs 8 true).map (·.updateStatus) == some 3
+#guard c8FiveGs 3 true == none
+#guard (c7State 7 {}).state == .dereg
+#guard c7State 3 {} == {}
+#guard c7Delegated 3 { singleReg := true } == {}
+#guard (c1135Plmn 11 { t3245Configured := true }).startsT3245
+#guard (c1135Plmn 35 { s101 := true }).state == .deregNoCellAvailable
+#guard c1135Plmn 12 {} == {}
+#guard (c1135Delegated 11 { singleReg := true }).fiveGHandled
+#guard !(c1135Delegated 35 { singleReg := true }).fiveGHandled
+#guard (c35FiveGs 35 true).map (·.resetsRegistrationCounter) == some true
+#guard c35FiveGs 11 true == none
+#guard (c12State 12 {} false).memorizeNonIntegrity
+#guard !(c12State 12 {} true).memorizeNonIntegrity
+#guard c12State 13 {} false == {}
+#guard (s101Reject 13 { s101 := true, t3245Configured := true }).startsT3245
+#guard s101Reject 13 {} == {}
+#guard s101Reject 42 { s101 := true } == {}
+#guard (c13State2 13 {} true).state == .deregPlmnSearch
+#guard c13State2 14 {} true == {}
+#guard (c13PlmnSelection 13 false false false).plmnSelection
+#guard !(c13PlmnSelection 13 false true true).plmnSelection
+#guard !(c13PlmnSelection 14 false false false).plmnSelection
+#guard c14SetsPsAttemptCounterMax 14 { integrityOk := true } true
+#guard !c14SetsPsAttemptCounterMax 13 { integrityOk := true } true
+#guard c15Atuc 15 true true false == some .ignore
+#guard c15Atuc 14 true true true == none
+#guard c15StoresTai 15 false true true
+#guard !c15StoresTai 13 false false false
+#guard !(c15Tai 15 {} true true false).storeTaiRoaming
+#guard c15Tai 13 {} false false false == {}
+#guard (c15Extended 15 true false true true false true (some .eutranNotAllowed)).disablesEutra
+#guard (c15Extended 15 true false true true true true (some .satelliteEutranNotAllowed)).disablesSatelliteEutran
+#guard (c15Extended 15 true false true true true false (some .satelliteEutranNotAllowed)).search == some .otherTrackingArea
+#guard c15Extended 13 true false true true true true (some .eutranNotAllowed) == {}
+#guard (c15Search 15 {} false).searchSuitableCell
+#guard !(c15Search 15 {} true).searchSuitableCell
 #guard t3346Usable true 5 false
 #guard !t3346Usable true 0 false
-#guard t3346Start true 7 9 == 7
-#guard t3346Start false 7 9 == 9
-#guard c22T3346Actions true true 7 9 == [.stop, .start 7]
-#guard (c22State {}).state == .deregAttemptingToAttach
-#guard c25Csg [(1, 2), (3, 4)] 1 2 == [(3, 4)]
-#guard (c31State {}).enableN1
-#guard (c42State {}).setsAttachCounter5
-#guard c42EutraDisabledFor (some 60) 5 == 120
+#guard t3346Start 22 true 7 9 == some 7
+#guard t3346Start 22 false 7 9 == some 9
+#guard t3346Start 25 true 7 9 == none
+#guard c22T3346Actions 22 true true 7 9 == [.stop, .start 7]
+#guard c22T3346Actions 25 true true 7 9 == []
+#guard (c22State 22 { t3346 := some 5 }).state == .deregAttemptingToAttach
+#guard c22State 22 {} == {}
+#guard c22State 22 { t3346 := some 5, t3346Deactivated := true } == {}
+#guard c25Csg 25 { csgCell := true } [(1, 2), (3, 4)] 1 2 == [(3, 4)]
+#guard c25Csg 25 {} [(1, 2)] 1 2 == [(1, 2)]
+#guard c25Csg 25 { csgCell := true, notProtected := true } [(1, 2)] 1 2 == [(1, 2)]
+#guard c25State 25 {} == {}
+#guard c25FiveGs 25 false true == none
+#guard (c31State 31 { ciotAndN1Indicated := true }).enableN1
+#guard c31State 31 {} == {}
+#guard (c36Rest 36 { integrityOk := true, plmnCounter := true }).counterPlmnMax
+#guard !(c36Rest 36 { integrityOk := true, plmnCounter := true, s101 := true }).counterPlmnMax
+#guard (c42State 42).setsAttachCounter5
+#guard c42State 40 == {}
+#guard c42EutraDisabledFor 42 (some 60) 5 == some 120
+#guard c42EutraDisabledFor 40 (some 60) 5 == none
+#guard c42Gmm 42 false == none
 #guard c78IsAbnormal 78 false
 #guard !c78IsAbnormal 42 false
-#guard (c78Stores false 1 none).list == .lspPlmnsNotAllowedAtLocation
-#guard !disasterAttachAllowed true true 100 720 3
-#guard disasterAttachAllowed true false 100 720 3
-#guard sfTimersAfterReject true (some 0) true 9 == {}
-#guard (sfTimersAfterReject true (some 4) false 9).startsT3452 == some 9
+#guard (c78State 78 { satelliteFeaturesCell := true }).plmnSelection
+#guard c78State 78 {} == {}
+#guard c78State 78 { satelliteFeaturesCell := true, notProtected := true } == {}
+#guard (c78Stores 78 false 1 none).map (·.list) == some .lspPlmnsNotAllowedAtLocation
+#guard c78Stores 42 false 1 none == none
+#guard (disasterState 80 { disasterAttach := true }).resetsAttachCounter
+#guard disasterState 80 {} == {}
+#guard !disasterAttachAllowed 80 true true 100 720 3
+#guard disasterAttachAllowed 80 true false 100 720 3
+#guard disasterAttachAllowed 42 true true 1 720 3
+#guard (c83State 83 { sfSupported := true, sfCell := true }).resetsAttachCounter
+#guard c83State 83 { sfSupported := true } == {}
+#guard sfTimersAfterReject 83 true (some 0) true 9 == {}
+#guard (sfTimersAfterReject 83 true (some 4) false 9).startsT3452 == some 9
+#guard sfTimersAfterReject 22 true (some 4) false 9 == {}
 #guard (attachRejectEffectFor 99 {}) == {}
 #guard (attachRejectEffectFor 8 { singleReg := true }).fiveGHandled
 #guard (attachRejectEffectFor 36 { t3245Configured := true }).startsT3245
@@ -82,8 +129,9 @@ open AttachAbnormal
 #guard attachStartedAcdc true false true false
 #guard caseAaRetry 1 2 5 30 60 == ⟨some (.t3411 30), 2, 2⟩
 #guard caseAaRetry 2 2 3 30 60 == ⟨some (.t3402 60), 3, 5⟩
-#guard mayCounterTo5ForCause19 false 30
-#guard !mayCounterTo5ForCause19 false 54
+#guard mayCounterTo5ForCause19 19 false 30
+#guard !mayCounterTo5ForCause19 19 false 54
+#guard !mayCounterTo5ForCause19 22 false 30
 #guard counterTo5ForCause 95 false
 #guard !counterTo5ForCause 95 true
 #guard detachDuringAttach true none == .detachProgressedReleaseLocallyThenReattach

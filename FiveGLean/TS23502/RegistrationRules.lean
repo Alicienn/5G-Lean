@@ -39,18 +39,36 @@ def analyticsHandover (old : RegOldAmfState) (takeOver : Bool) (unneededIds : Li
 
 /-- The AMF subscribes to the changes of the data once the UDM has answered the retrieval;
 the UDM may then subscribe to the UDR (second component). -/
-@[req "REQ-23502-4.2.2.2.2-067"]
 def udmSdmSubscribe (s : RegUdmState) (amfId : Nat) (responseReceived udmSubscribesUdr : Bool) :
     RegUdmState × Bool :=
   if responseReceived then
     ({ s with subscribedAmfs := amfId :: s.subscribedAmfs.filter (· != amfId) }, udmSubscribesUdr)
   else (s, false)
 
+/-- After a successful response the AMF subscribes to the changes with Nudm_SDM_Subscribe, and
+the UDM may then subscribe to the UDR: operation and SUPI of the second subscription. -/
+@[req "REQ-23502-4.2.2.2.2-067"]
+def udmSdmSubscribeWithUdr (s : RegUdmState) (amfId supi : Nat)
+    (responseReceived udmSubscribesUdr : Bool) : RegUdmState × Option (String × Nat) :=
+  let r := udmSdmSubscribe s amfId responseReceived udmSubscribesUdr
+  (r.1, if r.2 then some ("Nudr_DM_Subscribe", supi) else none)
+
 /-- The indication of Disaster Roaming service an AMF may give the UDM, only for a Disaster
 Roaming Registration. -/
-@[req "REQ-23502-4.2.2.2.2-073"]
 def amfDisasterIndToUdm (req : RegRequest) (provide : Bool) : Bool :=
   req.regType.isDisaster && provide
+
+/-- The indication of Disaster Roaming service that the UDM receives for a UE. -/
+structure RegUdmDisasterIndication where
+  supi : Nat
+  deriving DecidableEq, Repr
+
+/-- For a Disaster Roaming Registration the AMF may give the UDM the indication of Disaster
+Roaming service. -/
+@[req "REQ-23502-4.2.2.2.2-073"]
+def amfDisasterIndicationForUdm (req : RegRequest) (supi : Nat) (provide : Bool) :
+    Option RegUdmDisasterIndication :=
+  if amfDisasterIndToUdm req provide then some { supi := supi } else none
 
 /-- A Slice Usage Policy the UDM may provide: only for a subscribed S-NSSAI that is subject
 to usage control and dedicated to a single AF. -/
@@ -83,17 +101,39 @@ def pcfSliceUsagePolicy (subscribed : List RegSnssai) (usageControlled : RegSnss
 
 /-- The Homogeneous Support of IMS Voice over PS Sessions indication the AMF sends to the
 UDM, once it has evaluated the support and needs to update it. -/
-@[req "REQ-23502-4.2.2.2.2-160"]
 def amfHomogeneousImsVoiceUpdate (evaluated needsUpdate value : Bool) : Option Bool :=
   if evaluated && needsUpdate then some value else none
+
+/-- Nudm_UECM_Update from the AMF to the UDM with the Homogeneous Support of IMS Voice over PS
+Sessions indication. -/
+structure RegImsVoiceUecmUpdate where
+  udm : Nat
+  supi : Nat
+  operation : String
+  homogeneousImsVoice : Bool
+  deriving DecidableEq, Repr
+
+/-- The AMF sends the UDM the Homogeneous Support of IMS Voice over PS Sessions indication, once
+it has evaluated the support and needs to update it. -/
+@[req "REQ-23502-4.2.2.2.2-160"]
+def amfImsVoiceUecmUpdate (evaluated needsUpdate value : Bool) (udm supi : Nat) :
+    Option RegImsVoiceUecmUpdate :=
+  (amfHomogeneousImsVoiceUpdate evaluated needsUpdate value).map fun v =>
+    { udm := udm, supi := supi, operation := "Nudm_UECM_Update", homogeneousImsVoice := v }
 
 /-! ## AMF decisions -/
 
 /-- An AMF that verified the location of a UE using NR satellite access rejects it where the
 PLMN is not allowed to operate. -/
-@[req "REQ-23502-4.2.2.2.2-042"]
 def amfSatelliteLocationRejects (nrSatelliteAccess plmnAllowedAtLocation : Bool) : Bool :=
   nrSatelliteAccess && !plmnAllowedAtLocation
+
+/-- For NR satellite access the AMF may verify the UE location and determine whether the PLMN
+is allowed to operate there. `none`: no determination was made. -/
+@[req "REQ-23502-4.2.2.2.2-042"]
+def amfDeterminePlmnAtLocation (nrSatelliteAccess verifies : Bool) (ueLocation : Nat)
+    (plmnMayOperateAt : Nat → Bool) : Option Bool :=
+  if nrSatelliteAccess && verifies then some (plmnMayOperateAt ueLocation) else none
 
 /-- An Emergency Registration goes on whatever the UDM answered. -/
 @[req "REQ-23502-4.2.2.2.2-082"]
@@ -127,11 +167,19 @@ def amfMbsrOutcome (mbsrIndication subscriptionAllows plmnAllowsRegistration : B
     if plmnAllowsRegistration then (some false, false) else (none, true)
   else (if mbsrIndication then some true else none, false)
 
-/-- The indication in the RRC Inactive Assistance Information that the UE supports the
-Paging Cause Indication for Voice Service. -/
+/-- The RRC Inactive Assistance Information as the AMF sends it to NG-RAN. -/
+structure AmfRrcInactiveAssistance where
+  info : TS23501.RrcInactiveAssistance
+  ueSupportsPagingCauseForVoice : Bool
+  deriving DecidableEq, Repr
+
+/-- If the Multi-USIM UE and the network support the Paging Cause Indication for Voice Service,
+the AMF includes in the RRC Inactive Assistance Information sent to NG-RAN that the UE supports
+it, so that NG-RAN can apply it to RAN based paging. -/
 @[req "REQ-23502-4.2.2.2.2-159"]
-def amfRrcInactivePagingCauseInd (ueSupports networkSupports : Bool) : Bool :=
-  ueSupports && networkSupports
+def amfRrcInactiveAssistance (info : TS23501.RrcInactiveAssistance)
+    (multiUsim ueSupports networkSupports : Bool) : AmfRrcInactiveAssistance :=
+  ⟨info, multiUsim && ueSupports && networkSupports⟩
 
 /-! ## The UE on receiving the Registration Accept -/
 

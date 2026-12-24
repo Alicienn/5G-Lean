@@ -298,6 +298,10 @@ structure ModFacts where
   mbsOp : Option MbsOp := none
   mbsEntries : List MbsEntry := []
   tpmicSupported : Bool := false
+  /-- The UE chooses not to indicate the support of port management information containers or of
+  (S)RTP multiplexed media identification in this request (both indications are permissions). -/
+  tpmicOmitted : Bool := false
+  rtpmmiiOmitted : Bool := false
   portContainerPending : Bool := false
   /-- The network indicated control plane CIoT 5GS optimization and IP (resp. Ethernet)
   header compression for it, and the UE did so too (clause 6.4.2.2, items 6 and 8). -/
@@ -421,7 +425,8 @@ def buildContent (f : ModFacts) (pti : Pti) : ReqContent :=
     { pti := pti
       cause := f.cause
       cap := { rqos := rqosBit f, mh6 := mh6Bit f
-               tpmic := f.tpmicSupported, rtpmmii := f.rtpmmiiSupported
+               tpmic := f.tpmicSupported && !f.tpmicOmitted
+               rtpmmii := f.rtpmmiiSupported && !f.rtpmmiiOmitted
                apmqf := f.apmqfSupported, atsssBits := f.maIntent.isSome }
       maxFilters := f.s1Ctx && nonCp && f.pduType.rqosCapable && f.indicateMoreFilters
       integrityRate := f.s1Ctx && nonCp && f.indicateIntegrityRate

@@ -281,7 +281,6 @@ COMPLETE: when the SOR transparent container fails the integrity check and the U
 attempts service on another PLMN or SNPN; or (a choice) when a container passing
 the integrity and SOR counter checks is received over 3GPP access and the UE attempts service on another PLMN or SNPN. No
 release when the container is absent. -/
-@[req "REQ-24501-5.5.1.3.4-436" "REQ-24501-5.5.1.3.4-439" "REQ-24501-5.5.1.3.4-440"]
 def releasesAfterSor (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
   match m.sorTransparentContainer with
   | none => false
@@ -723,8 +722,7 @@ registration procedure? Yes after "unavailability due to UE reasons" (this speci
 takes precedence over the pending follow-on request, see the notes); otherwise no if the
 effective follow-on request is pending or downlink signalling is pending, and (should
 not: `keepConnectionForProSe`) if the UE is authorized for V2X, A2X or 5G ProSe. -/
-@[req "REQ-24501-5.5.1.3.4-382" "REQ-24501-5.5.1.3.4-383" "REQ-24501-5.5.1.3.4-384"
-  "REQ-24501-5.5.1.3.4-385" "REQ-24501-5.5.1.3.4-409"]
+@[req "REQ-24501-5.5.1.3.4-382" "REQ-24501-5.5.1.3.4-409"]
 def releasesImmediately (c : UpdConfig) (f : UpdFacts) : Bool :=
   ueReasonsUnavailability c f ||
     !(effectiveFollowOn c f || c.base.dlSignallingPending ||
@@ -1006,11 +1004,6 @@ def acceptWhenReady (c : UpdConfig) (f : UpdFacts) (cellRat : Nat := 0) : Option
 /-- The AMF starts T3550 and enters 5GMM-COMMON-PROCEDURE-INITIATED when the
 message contains an IE that must be acknowledged (the same IEs as for the initial
 registration). -/
-@[req "REQ-24501-5.5.1.3.4-010" "REQ-24501-5.5.1.3.4-011" "REQ-24501-5.5.1.3.4-014"
-  "REQ-24501-5.5.1.3.4-016" "REQ-24501-5.5.1.3.4-078" "REQ-24501-5.5.1.3.4-092"
-  "REQ-24501-5.5.1.3.4-207" "REQ-24501-5.5.1.3.4-220" "REQ-24501-5.5.1.3.4-224"
-  "REQ-24501-5.5.1.3.4-226" "REQ-24501-5.5.1.3.4-228" "REQ-24501-5.5.1.3.4-230"
-  "REQ-24501-5.5.1.3.4-280" "REQ-24501-5.5.1.3.4-286"]
 def startsT3550 (f : UpdFacts) (m : UpdAccept) : Bool := Reg.Accept.startsT3550 f.base m.base
 
 /-- The AMF after sending the REGISTRATION ACCEPT: as for the initial registration,
@@ -1453,6 +1446,8 @@ def extraActions (cfg : UeUpdConfig) (m : UpdAccept) : List UpdUeAction :=
 /-- The actions of the initial registration (`Reg.Accept.ueActions`) with the update
 specific versions of the rules that differ (disaster roaming result, NSSAI inclusion
 mode, local release after the SOR container). -/
+@[req "REQ-24501-5.5.1.3.4-436" "REQ-24501-5.5.1.3.4-439"
+  "REQ-24501-5.5.1.3.4-440"]
 def baseActions (cfg : UeUpdConfig) (u : UeMm) (m : RegistrationAccept) : List UeAction :=
   let b := cfg.base
   (if completeNeeded b m then [.sendRegistrationComplete (sorAck b m)] else []) ++

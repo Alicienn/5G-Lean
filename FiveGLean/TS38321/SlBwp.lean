@@ -69,18 +69,15 @@ inductive SlBwpAction where
   deriving Repr, DecidableEq
 
 /-- Active SL BWP transmissions for SL-BCH, S-PSS/S-SSS, PSCCH and SL-PRS. -/
-@[req "REQ-38321-5.15.2-002" "REQ-38321-5.15.2-003" "REQ-38321-5.15.2-004" "REQ-38321-5.15.2-005"]
 def slBwpActiveTxCore (c : SlBwpCfg) : List SlBwpAction :=
   (if c.slBch then [.transmit .slBch] else [])
     ++ (if c.spssSsss then [.transmit .spssSsss] else [])
     ++ [.transmit .pscch, .transmit .slPrs]
 
 /-- Active SL BWP transmission on SL-SCH. -/
-@[req "REQ-38321-5.15.2-006"]
 def slBwpActiveTxSch : List SlBwpAction := [.transmit .slSch]
 
 /-- Active SL BWP receptions for PSFCH, S-PSS/S-SSS, SL-BCH and PSCCH. -/
-@[req "REQ-38321-5.15.2-007" "REQ-38321-5.15.2-008" "REQ-38321-5.15.2-009" "REQ-38321-5.15.2-010"]
 def slBwpActiveRxCore (c : SlBwpCfg) : List SlBwpAction :=
   (if c.psfch then [.receive .psfch] else [])
     ++ (if c.spssSsss then [.receive .spssSsss] else [])
@@ -88,32 +85,26 @@ def slBwpActiveRxCore (c : SlBwpCfg) : List SlBwpAction :=
     ++ [.receive .pscch]
 
 /-- Active SL BWP receptions for SL-PRS and SL-SCH. -/
-@[req "REQ-38321-5.15.2-011" "REQ-38321-5.15.2-012"]
 def slBwpActiveRxData : List SlBwpAction := [.receive .slPrs, .receive .slSch]
 
 /-- Active SL BWP PSFCH transmission, if configured. -/
-@[req "REQ-38321-5.15.2-013"]
 def slBwpActivePsfchTx (c : SlBwpCfg) : List SlBwpAction :=
   if c.psfch then [.transmit .psfch] else []
 
 /-- Active SL BWP Type 1 grant re-initialisation and LBT failure recovery actions. -/
-@[req "REQ-38321-5.15.2-014" "REQ-38321-5.15.2-015" "REQ-38321-5.15.2-016"]
 def slBwpActiveCgAndLbt (c : SlBwpCfg) : List SlBwpAction :=
   [.reinitSuspendedCg1] ++ (if c.lbtRecovery then [.resetLbtCounters, .monitorLbt] else [])
 
 /-- Deactivated SL BWP suppressed transmissions for SL-BCH, S-PSS/S-SSS, PSCCH and SL-PRS. -/
-@[req "REQ-38321-5.15.2-017" "REQ-38321-5.15.2-018" "REQ-38321-5.15.2-019" "REQ-38321-5.15.2-020"]
 def slBwpDeactTxCore (c : SlBwpCfg) : List SlBwpAction :=
   (if c.slBch then [.notTransmit .slBch] else [])
     ++ (if c.spssSsss then [.notTransmit .spssSsss] else [])
     ++ [.notTransmit .pscch, .notTransmit .slPrs]
 
 /-- Deactivated SL BWP suppressed transmission on SL-SCH. -/
-@[req "REQ-38321-5.15.2-021"]
 def slBwpDeactTxSch : List SlBwpAction := [.notTransmit .slSch]
 
 /-- Deactivated SL BWP suppressed receptions for PSFCH, SL-BCH, S-PSS/S-SSS and PSCCH. -/
-@[req "REQ-38321-5.15.2-022" "REQ-38321-5.15.2-023" "REQ-38321-5.15.2-024" "REQ-38321-5.15.2-025"]
 def slBwpDeactRxCore (c : SlBwpCfg) : List SlBwpAction :=
   (if c.psfch then [.notReceive .psfch] else [])
     ++ (if c.slBch then [.notReceive .slBch] else [])
@@ -121,25 +112,20 @@ def slBwpDeactRxCore (c : SlBwpCfg) : List SlBwpAction :=
     ++ [.notReceive .pscch]
 
 /-- Deactivated SL BWP suppressed receptions for SL-PRS and SL-SCH. -/
-@[req "REQ-38321-5.15.2-026" "REQ-38321-5.15.2-027"]
 def slBwpDeactRxData : List SlBwpAction := [.notReceive .slPrs, .notReceive .slSch]
 
 /-- Deactivated SL BWP suppressed PSFCH transmission, if configured. -/
-@[req "REQ-38321-5.15.2-028"]
 def slBwpDeactPsfchTx (c : SlBwpCfg) : List SlBwpAction :=
   if c.psfch then [.notTransmit .psfch] else []
 
 /-- Deactivated SL BWP configured grant suspension (Type 1) and clearing (Type 2). -/
-@[req "REQ-38321-5.15.2-029" "REQ-38321-5.15.2-030"]
 def slBwpDeactCg : List SlBwpAction := [.suspendCg1, .clearCg2]
 
 /-- Deactivated SL BWP cancellations for sidelink SR, BSR, CSI and DRX Command MAC CE. -/
-@[req "REQ-38321-5.15.2-031" "REQ-38321-5.15.2-032" "REQ-38321-5.15.2-033" "REQ-38321-5.15.2-034"]
 def slBwpDeactCancelProc : List SlBwpAction :=
   [.cancelSr, .cancelBsr, .cancelCsi, .cancelDrxCommand]
 
 /-- Deactivated SL BWP cancellations for IUC-Request, IUC-Information and consistent LBT failure. -/
-@[req "REQ-38321-5.15.2-035" "REQ-38321-5.15.2-036" "REQ-38321-5.15.2-037"]
 def slBwpDeactCancelIucLbt : List SlBwpAction :=
   [.cancelIucRequest, .cancelIucInfo, .cancelLbtFailure]
 
@@ -152,12 +138,53 @@ def slBwpActions (c : SlBwpCfg) (activated : Bool) : List SlBwpAction :=
     slBwpDeactTxCore c ++ slBwpDeactTxSch ++ slBwpDeactRxCore c ++ slBwpDeactRxData
       ++ slBwpDeactPsfchTx c ++ slBwpDeactCg ++ slBwpDeactCancelProc ++ slBwpDeactCancelIucLbt
 
-/-- An activated BWP transmits the SL-SCH, PSCCH and SL-PRS and receives them. -/
+/-- On an activated SL BWP, SL-BCH and S-PSS/S-SSS are transmitted where configured
+(clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-002" "REQ-38321-5.15.2-003"]
+theorem slBwp_activate_broadcast (c : SlBwpCfg) :
+    (c.slBch = true → SlBwpAction.transmit .slBch ∈ slBwpActions c true) ∧
+      (c.spssSsss = true → SlBwpAction.transmit .spssSsss ∈ slBwpActions c true) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩ <;> simp [slBwpActions, slBwpActiveTxCore, h]
+
+/-- On an activated SL BWP, PSCCH and SL-PRS are transmitted (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-004" "REQ-38321-5.15.2-005"]
+theorem slBwp_activate_control_tx (c : SlBwpCfg) :
+    SlBwpAction.transmit .pscch ∈ slBwpActions c true ∧ SlBwpAction.transmit .slPrs ∈ slBwpActions c true := by
+  simp [slBwpActions, slBwpActiveTxCore]
+
+/-- On an activated SL BWP, PSFCH, S-PSS/S-SSS and SL-BCH are received where configured
+(clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-007" "REQ-38321-5.15.2-008" "REQ-38321-5.15.2-009"]
+theorem slBwp_activate_receive_configured (c : SlBwpCfg) :
+    (c.psfch = true → SlBwpAction.receive .psfch ∈ slBwpActions c true) ∧
+      (c.spssSsss = true → SlBwpAction.receive .spssSsss ∈ slBwpActions c true) ∧
+      (c.slBch = true → SlBwpAction.receive .slBch ∈ slBwpActions c true) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp [slBwpActions, slBwpActiveRxCore, h]
+
+/-- On an activated SL BWP, PSCCH and SL-PRS are received (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-010" "REQ-38321-5.15.2-011"]
+theorem slBwp_activate_control_rx (c : SlBwpCfg) :
+    SlBwpAction.receive .pscch ∈ slBwpActions c true ∧ SlBwpAction.receive .slPrs ∈ slBwpActions c true := by
+  simp [slBwpActions, slBwpActiveRxCore, slBwpActiveRxData]
+
+/-- Activating the SL BWP transmits PSFCH where configured and re-initialises suspended
+configured grants of Type 1 (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-013" "REQ-38321-5.15.2-014"]
+theorem slBwp_activate_psfch_grant (c : SlBwpCfg) :
+    (c.psfch = true → SlBwpAction.transmit .psfch ∈ slBwpActions c true) ∧
+      SlBwpAction.reinitSuspendedCg1 ∈ slBwpActions c true := by
+  refine ⟨fun h => ?_, ?_⟩
+  · simp [slBwpActions, slBwpActivePsfchTx, h]
+  · simp [slBwpActions, slBwpActiveCgAndLbt]
+
+/-- An activated BWP transmits and receives the SL-SCH. -/
+@[req "REQ-38321-5.15.2-006" "REQ-38321-5.15.2-012"]
 theorem slBwp_activate_sch (c : SlBwpCfg) :
     SlBwpAction.transmit .slSch ∈ slBwpActions c true ∧ SlBwpAction.receive .slSch ∈ slBwpActions c true := by
   simp [slBwpActions, slBwpActiveTxSch, slBwpActiveRxData]
 
 /-- A deactivated BWP does not transmit or receive the SL-SCH. -/
+@[req "REQ-38321-5.15.2-021" "REQ-38321-5.15.2-027"]
 theorem slBwp_deactivate_sch (c : SlBwpCfg) :
     SlBwpAction.notTransmit .slSch ∈ slBwpActions c false ∧
       SlBwpAction.notReceive .slSch ∈ slBwpActions c false := by
@@ -165,6 +192,7 @@ theorem slBwp_deactivate_sch (c : SlBwpCfg) :
 
 /-- When `sl-lbt-FailureRecoveryConfig` is configured, activating the SL BWP resets
 `SL_LBT_COUNTER` and monitors SL LBT failure indications. -/
+@[req "REQ-38321-5.15.2-015" "REQ-38321-5.15.2-016"]
 theorem slBwp_activate_lbt_recovery (c : SlBwpCfg) (h : c.lbtRecovery = true) :
     SlBwpAction.resetLbtCounters ∈ slBwpActions c true ∧
       SlBwpAction.monitorLbt ∈ slBwpActions c true := by
@@ -184,6 +212,63 @@ theorem slBwp_deactivate_cancels_all (c : SlBwpCfg) :
     [SlBwpAction.suspendCg1, .clearCg2, .cancelSr, .cancelBsr, .cancelCsi, .cancelDrxCommand,
       .cancelIucRequest, .cancelIucInfo, .cancelLbtFailure].all (· ∈ slBwpActions c false) = true := by
   simp [slBwpActions, slBwpDeactCg, slBwpDeactCancelProc, slBwpDeactCancelIucLbt]
+
+/-- On a deactivated SL BWP, SL-BCH and S-PSS/S-SSS are not transmitted where configured
+(clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-017" "REQ-38321-5.15.2-018"]
+theorem slBwp_deactivate_broadcast (c : SlBwpCfg) :
+    (c.slBch = true → SlBwpAction.notTransmit .slBch ∈ slBwpActions c false) ∧
+      (c.spssSsss = true → SlBwpAction.notTransmit .spssSsss ∈ slBwpActions c false) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩ <;> simp [slBwpActions, slBwpDeactTxCore, h]
+
+/-- On a deactivated SL BWP, PSCCH and SL-PRS are not transmitted (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-019" "REQ-38321-5.15.2-020"]
+theorem slBwp_deactivate_control_tx (c : SlBwpCfg) :
+    SlBwpAction.notTransmit .pscch ∈ slBwpActions c false ∧ SlBwpAction.notTransmit .slPrs ∈ slBwpActions c false := by
+  simp [slBwpActions, slBwpDeactTxCore]
+
+/-- On a deactivated SL BWP, PSFCH, SL-BCH and S-PSS/S-SSS are not received where configured
+(clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-022" "REQ-38321-5.15.2-023" "REQ-38321-5.15.2-024"]
+theorem slBwp_deactivate_receive_configured (c : SlBwpCfg) :
+    (c.psfch = true → SlBwpAction.notReceive .psfch ∈ slBwpActions c false) ∧
+      (c.slBch = true → SlBwpAction.notReceive .slBch ∈ slBwpActions c false) ∧
+      (c.spssSsss = true → SlBwpAction.notReceive .spssSsss ∈ slBwpActions c false) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp [slBwpActions, slBwpDeactRxCore, h]
+
+/-- On a deactivated SL BWP, PSCCH and SL-PRS are not received (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-025" "REQ-38321-5.15.2-026"]
+theorem slBwp_deactivate_control_rx (c : SlBwpCfg) :
+    SlBwpAction.notReceive .pscch ∈ slBwpActions c false ∧ SlBwpAction.notReceive .slPrs ∈ slBwpActions c false := by
+  simp [slBwpActions, slBwpDeactRxCore, slBwpDeactRxData]
+
+/-- On a deactivated SL BWP, PSFCH is not transmitted where configured (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-028"]
+theorem slBwp_deactivate_psfch (c : SlBwpCfg) (h : c.psfch = true) :
+    SlBwpAction.notTransmit .psfch ∈ slBwpActions c false := by
+  simp [slBwpActions, slBwpDeactPsfchTx, h]
+
+/-- Deactivating the SL BWP suspends Type 1 and clears Type 2 configured grants (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-029" "REQ-38321-5.15.2-030"]
+theorem slBwp_deactivate_grants (c : SlBwpCfg) :
+    SlBwpAction.suspendCg1 ∈ slBwpActions c false ∧ SlBwpAction.clearCg2 ∈ slBwpActions c false := by
+  simp [slBwpActions, slBwpDeactCg]
+
+/-- Deactivating the SL BWP cancels the sidelink SR, BSR, CSI reporting and DRX Command
+procedures (clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-031" "REQ-38321-5.15.2-032" "REQ-38321-5.15.2-033" "REQ-38321-5.15.2-034"]
+theorem slBwp_deactivate_cancels_reporting (c : SlBwpCfg) :
+    SlBwpAction.cancelSr ∈ slBwpActions c false ∧ SlBwpAction.cancelBsr ∈ slBwpActions c false ∧
+      SlBwpAction.cancelCsi ∈ slBwpActions c false ∧ SlBwpAction.cancelDrxCommand ∈ slBwpActions c false := by
+  simp [slBwpActions, slBwpDeactCancelProc]
+
+/-- Deactivating the SL BWP cancels IUC-Request, IUC-Information and consistent LBT failure
+(clause 5.15.2). -/
+@[req "REQ-38321-5.15.2-035" "REQ-38321-5.15.2-036" "REQ-38321-5.15.2-037"]
+theorem slBwp_deactivate_cancels_iuc_lbt (c : SlBwpCfg) :
+    SlBwpAction.cancelIucRequest ∈ slBwpActions c false ∧ SlBwpAction.cancelIucInfo ∈ slBwpActions c false ∧
+      SlBwpAction.cancelLbtFailure ∈ slBwpActions c false := by
+  simp [slBwpActions, slBwpDeactCancelIucLbt]
 
 /-! ## Configured sidelink grants (5.8.3) -/
 
@@ -337,7 +422,6 @@ inductive SlBchAction where
 
 /-- Sending the SL-BCH: the MAC PDU is obtained from the SBCCH and delivered to the physical layer,
 which is instructed to generate a transmission. -/
-@[req "REQ-38321-5.23.1-002" "REQ-38321-5.23.1-003"]
 def slBchSend : List SlBchAction := [.obtainPduFromSbcch, .deliverToPhy]
 
 /-- SL-BCH transmission first obtains the PDU from SBCCH and then delivers it to PHY. -/
@@ -355,5 +439,19 @@ theorem slBchReceive_only_if_decoded : slBchReceive false = [.attemptDecode] := 
 /-- When decoding succeeds, the decoded MAC PDU is delivered to upper layers. -/
 theorem slBchReceive_decoded_delivers :
     SlBchAction.deliverToUpper ∈ slBchReceive true := by simp [slBchReceive]
+
+/-- What makes the MAC entity act on the SL-BCH: it is instructed to send it, or it needs to
+receive it (`decoded`: the TB was successfully decoded). -/
+inductive SlBchEvent where
+  | sendInstructed
+  | receiveNeeded (decoded : Bool)
+  deriving Repr, DecidableEq
+
+/-- The reaction of the MAC entity to an SL-BCH event (clause 5.23). -/
+@[req "REQ-38321-5.23.1-002" "REQ-38321-5.23.1-003"]
+def slBchStep : SlBchEvent → List SlBchAction
+  | .sendInstructed => slBchSend
+  | .receiveNeeded decoded => slBchReceive decoded
+
 
 end FiveGLean.TS38321

@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.SidelinkRelayMsg
+import FiveGLean.TS38331.MeasPerform
 
 /-!
 # TS 38.331 clause 5.7.3: reporting SCG, MCG and indirect path failures
@@ -25,8 +26,6 @@ inductive ScgAction where
   | stopT304
   | stopCpcEvaluation
   | stopChoScgEvaluation
-  | sendNr
-  | send
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.7.3.2-002" "REQ-38331-5.7.3.2-003" "REQ-38331-5.7.3.2-004"]
@@ -37,19 +36,6 @@ def scgRadioActions (beamFailureWhileDeactivated : Bool) : List ScgAction :=
 def scgEvaluationStops (cpcConfigured choWithPSCellConfigured : Bool) : List ScgAction :=
   (if cpcConfigured then [.stopCpcEvaluation] else [])
     ++ (if choWithPSCellConfigured then [.stopChoScgEvaluation] else [])
-
-/-- (NG)EN-DC uses the NR message inside the E-UTRA procedure. -/
-@[req "REQ-38331-5.7.3.2-007" "REQ-38331-5.7.3.2-008"]
-def scgMessage (enDc : Bool) : ScgAction := if enDc then .sendNr else .send
-
-def scgInitiation (beamFailureWhileDeactivated enDc cpc choWithPSCell : Bool) : List ScgAction :=
-  scgRadioActions beamFailureWhileDeactivated ++ scgEvaluationStops cpc choWithPSCell
-    ++ [scgMessage enDc]
-
-/-- Beam failure on a deactivated SCG leaves the SCG as it is. -/
-theorem deactivated_beam_failure_no_reset (e c h : Bool) :
-    .resetScgMac ∉ scgInitiation true e c h ∧ .suspendScg ∉ scgInitiation true e c h := by
-  cases e <;> cases c <;> cases h <;> decide
 
 /-! ## SCG failure type (5.7.3.3, 5.7.3.5) -/
 
@@ -184,6 +170,17 @@ inductive Quantity where
   | rsrp
   | rsrq
   | sinr
+  | rscp
+  | ecN0
+  deriving Repr, DecidableEq
+
+/-- A measured neighbour cell: the results on SS/PBCH blocks and on CSI-RS, and
+the fields that may be available. -/
+structure Neighbour where
+  pci : Nat
+  ssb : List (Quantity × Int) := []
+  csiRs : List (Quantity × Int) := []
+  optional : List (Nat × Option Int) := []
   deriving Repr, DecidableEq
 
 /-- RSRP if there are results for it, else RSRQ, else SINR. -/
@@ -191,76 +188,17 @@ inductive Quantity where
 def sortingQuantity (rsrp rsrq : Bool) : Quantity :=
   if rsrp then .rsrp else if rsrq then .rsrq else .sinr
 
-/-- The quantity a neighbour is sorted by: the SS/PBCH block result if there is
-one, else the CSI-RS one. -/
+/-- The results cells are sorted by: the SS/PBCH block ones if there are any,
+else the CSI-RS ones. -/
 @[req "REQ-38331-5.7.3.4-007" "REQ-38331-5.7.3.5-019" "REQ-38331-5.7.3.5-058"]
-def sortQuantity (ssb csiRs : Option Int) : Option Int := ssb.or csiRs
+def sortResults (cells : List Neighbour) (n : Neighbour) : List (Quantity × Int) :=
+  if cells.any (!·.ssb.isEmpty) then n.ssb else n.csiRs
 
-theorem ssb_preferred (v : Int) (csiRs : Option Int) : sortQuantity (some v) csiRs = some v := rfl
-
-/-- The neighbour cells, best first; each is a cell identity and its value of
-the sorting quantity. -/
-@[req "REQ-38331-5.7.3.4-006" "REQ-38331-5.7.3.5-018" "REQ-38331-5.7.3.5-057"]
-def bestFirst (cells : List (Nat × Int)) : List (Nat × Int) :=
-  cells.mergeSort fun a b => decide (b.2 ≤ a.2)
-
-theorem best_first_sorted (cells : List (Nat × Int)) :
-    (bestFirst cells).Pairwise fun a b => b.2 ≤ a.2 := by
-  have h := List.pairwise_mergeSort (le := fun a b : Nat × Int => decide (b.2 ≤ a.2))
-    (fun a b c h₁ h₂ => by simp at *; omega) (fun a b => by simp; omega) cells
-  simpa [bestFirst] using h
-
-/-- Sorting drops and adds nothing. -/
-theorem best_first_perm (cells : List (Nat × Int)) : (bestFirst cells).Perm cells :=
-  List.mergeSort_perm _ _
-
-/-- What a measurement object contributes to a failure report. -/
-structure MeasObject where
-  ssbFrequency : Option Nat := none
-  refFreqCsiRs : Option Nat := none
-  /-- The available quantities of the serving cell. -/
-  servingAvailable : List Int := []
-  deriving Repr, DecidableEq
-
-structure FreqEntry where
-  ssbFrequency : Option Nat
-  refFreqCsiRs : Option Nat
-  measResultServingCell : List Int
-  deriving Repr, DecidableEq
-
-def freqEntry (o : MeasObject) : FreqEntry :=
-  ⟨o.ssbFrequency, o.refFreqCsiRs, o.servingAvailable⟩
-
-/-- `MeasResultSCG-Failure`: one entry per measured object, with the
-frequencies of the object. -/
-structure ScgNrReport where
-  measResultPerMOList : List FreqEntry
-  deriving Repr, DecidableEq
-
-@[req "REQ-38331-5.7.3.4-002" "REQ-38331-5.7.3.4-003" "REQ-38331-5.7.3.4-004"
-  "REQ-38331-5.7.3.4-005"]
-def measResultScgFailure (objects : List MeasObject) : ScgNrReport :=
-  ⟨objects.map freqEntry⟩
-
-/-- `measResultFreqList` of `SCGFailureInformation`. -/
-@[req "REQ-38331-5.7.3.5-014" "REQ-38331-5.7.3.5-015" "REQ-38331-5.7.3.5-016"
-  "REQ-38331-5.7.3.5-017"]
-def scgFreqList (objects : List MeasObject) : List FreqEntry := objects.map freqEntry
-
-structure ScgReport where
-  measResultFreqList : List FreqEntry
-  measResultScgFailure : ScgNrReport
-  deriving Repr, DecidableEq
-
-/-- The report carries the SCG results in the NR format of 5.7.3.4. -/
-@[req "REQ-38331-5.7.3.5-013"]
-def scgReportResults (objects scgObjects : List MeasObject) : ScgReport :=
-  ⟨scgFreqList objects, measResultScgFailure scgObjects⟩
-
-/-- `measResultFreqList` of `MCGFailureInformation`. -/
-@[req "REQ-38331-5.7.3.5-053" "REQ-38331-5.7.3.5-054" "REQ-38331-5.7.3.5-055"
-  "REQ-38331-5.7.3.5-056"]
-def mcgFreqList (objects : List MeasObject) : List FreqEntry := objects.map freqEntry
+/-- `a` comes no later than `b` when best first: a missing result is last. -/
+def atLeast : Option Int → Option Int → Bool
+  | _, none => true
+  | none, some _ => false
+  | some x, some y => y ≤ x
 
 /-- The optional fields, by field number, that have a value. -/
 @[req "REQ-38331-5.7.3.4-009" "REQ-38331-5.7.3.5-025" "REQ-38331-5.7.3.5-060"]
@@ -278,9 +216,19 @@ theorem included_was_available (l : List (Nat × Option Int)) (i : Nat) (v : Int
 
 /-! ### Conditional reconfiguration events at the time of the failure -/
 
+/-- `measResultNeighCellList`: the measured cells, best first by RSRP, else
+RSRQ, else SINR, on the reference signal of `sortResults`, each with the fields
+that are available. -/
+@[req "REQ-38331-5.7.3.4-006" "REQ-38331-5.7.3.5-018" "REQ-38331-5.7.3.5-057"]
+def neighbourList (cells : List Neighbour) : List (Nat × List (Nat × Int)) :=
+  let has (q : Quantity) := cells.any fun n => ((sortResults cells n).lookup q).isSome
+  let q := sortingQuantity (has .rsrp) (has .rsrq)
+  (cells.mergeSort fun a b =>
+    atLeast ((sortResults cells a).lookup q) ((sortResults cells b).lookup q)).map
+      fun n => (n.pci, includeAvailable n.optional)
+
 /-- Which of the two execution conditions was fulfilled first (`true` for the
 second), when at least one was. -/
-@[req "REQ-38331-5.7.3.4-010" "REQ-38331-5.7.3.5-021" "REQ-38331-5.7.3.5-023"]
 def firstTriggered : Option Nat → Option Nat → Option Bool
   | none, none => none
   | some _, none => some false
@@ -288,7 +236,6 @@ def firstTriggered : Option Nat → Option Nat → Option Bool
   | some a, some b => some (decide (b < a))
 
 /-- The time between the two events, when both happened. -/
-@[req "REQ-38331-5.7.3.4-011" "REQ-38331-5.7.3.5-022" "REQ-38331-5.7.3.5-024"]
 def timeBetween : Option Nat → Option Nat → Option Nat
   | some a, some b => some (if a ≤ b then b - a else a - b)
   | _, _ => none
@@ -299,25 +246,166 @@ theorem time_between_symmetric (a b : Option Nat) : timeBetween a b = timeBetwee
   congr 1
   split <;> split <;> omega
 
-/-! ## E-UTRA SCG failure in NE-DC -/
+/-- A candidate cell of the conditional reconfiguration at the moment of the
+failure, and when each of its two execution conditions was fulfilled. -/
+structure CondCandidate where
+  pci : Nat
+  /-- `condExecutionCond` with `condExecutionCondPSCell` of the MCG
+  configuration (CHO with candidate SCG). -/
+  choWithScg : Bool := false
+  first : Option Nat := none
+  second : Option Nat := none
+  deriving Repr, DecidableEq
 
-structure EutraScgReport where
-  /-- `failureReportSCG-EUTRA`. -/
-  failureType : Nat
-  /-- `measResultSCG-FailureMRDC`. -/
-  scgResults : List Int
-  /-- `measResultFreqListMRDC`, best cell first. -/
-  freqList : List (Nat × Int)
+/-- `firstTriggeredEvent` and `timeBetweenEvents` of a neighbour cell. -/
+structure Triggered where
+  firstTriggeredEvent : Option Bool
+  timeBetweenEvents : Option Nat
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.3.5-029" "REQ-38331-5.7.3.5-030" "REQ-38331-5.7.3.5-031"]
-def eutraScgContents (failureType : Nat) (scgResults : List Int) (measured : List (Nat × Int)) :
-    EutraScgReport :=
-  ⟨failureType, scgResults, bestFirst measured⟩
+private def triggeredOf (c : CondCandidate) : Triggered :=
+  ⟨firstTriggered c.first c.second, timeBetween c.first c.second⟩
+
+private def candidate (candidates : List CondCandidate) (choWithScg : Bool) (pci : Nat) :
+    Option CondCandidate :=
+  candidates.find? fun c => c.pci == pci && c.choWithScg == choWithScg
+
+/-- In `MeasResultSCG-Failure`, from a UE supporting the robustness information
+for conditional PSCell change. -/
+@[req "REQ-38331-5.7.3.4-010" "REQ-38331-5.7.3.4-011"]
+def scgResultEvents (supportsCpc : Bool) (candidates : List CondCandidate) (pci : Nat) :
+    Option Triggered :=
+  if supportsCpc then (candidate candidates false pci).map triggeredOf else none
+
+/-- In `measResultFreqList`, for conditional PSCell change or addition, from a
+UE supporting one of the robustness reports. -/
+@[req "REQ-38331-5.7.3.5-021" "REQ-38331-5.7.3.5-022"]
+def freqListEvents (supportsCondPsCell supportsChoScg : Bool) (candidates : List CondCandidate)
+    (pci : Nat) : Option Triggered :=
+  if supportsCondPsCell || supportsChoScg then (candidate candidates false pci).map triggeredOf
+  else none
+
+/-- The same for the candidates of CHO with candidate SCG. -/
+@[req "REQ-38331-5.7.3.5-023" "REQ-38331-5.7.3.5-024"]
+def choCandidateEvents (supportsChoScg : Bool) (candidates : List CondCandidate) (pci : Nat) :
+    Option Triggered :=
+  if supportsChoScg then (candidate candidates true pci).map triggeredOf else none
+
+/-! ## Measurement results of a failure report -/
+
+/-- A `MeasObjectNR` and what was measured on it when the failure was
+detected. -/
+structure MeasObject where
+  ssbFrequency : Nat := 0
+  refFreqCsiRs : Nat := 0
+  /-- Configured by the MCG `MeasConfig`, and on the NR SCG. -/
+  mcg : Bool := true
+  scg : Bool := false
+  /-- The `rsType`s of the reporting configurations of its `measId`s. -/
+  rsTypes : List MeasPerf.Rs := []
+  /-- The available quantities of the serving cell associated with it. -/
+  serving : Option (List (Quantity × Int)) := none
+  neighbours : List Neighbour := []
+  deriving Repr, DecidableEq
+
+/-- It has measurement results. -/
+def MeasObject.measured (o : MeasObject) : Bool := o.serving.isSome || !o.neighbours.isEmpty
+
+structure FreqEntry where
+  ssbFrequency : Option Nat
+  refFreqCsiRs : Option Nat
+  measResultServingCell : Option (List (Quantity × Int))
+  measResultNeighCellList : List (Nat × List (Nat × Int))
+  deriving Repr, DecidableEq
+
+/-- One entry: the frequencies by the `rsType`s configured, the serving cell and
+the neighbours. -/
+def freqEntry (o : MeasObject) : FreqEntry :=
+  ⟨if o.rsTypes.contains .ssb then some o.ssbFrequency else none,
+    if o.rsTypes.contains .csiRs then some o.refFreqCsiRs else none,
+    o.serving, neighbourList o.neighbours⟩
+
+/-- `MeasResultSCG-Failure`: an entry for each object of the NR SCG with a
+`measId` and results. -/
+structure ScgNrReport where
+  measResultPerMOList : List FreqEntry
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.3.4-002" "REQ-38331-5.7.3.4-003" "REQ-38331-5.7.3.4-004"
+  "REQ-38331-5.7.3.4-005"]
+def measResultScgFailure (objects : List MeasObject) : ScgNrReport :=
+  ⟨(objects.filter fun o => o.scg && !o.rsTypes.isEmpty && o.measured).map freqEntry⟩
+
+/-- `measResultFreqList` of `SCGFailureInformation`: the measured objects of the
+MCG. -/
+@[req "REQ-38331-5.7.3.5-014" "REQ-38331-5.7.3.5-015" "REQ-38331-5.7.3.5-016"
+  "REQ-38331-5.7.3.5-017"]
+def scgFreqList (objects : List MeasObject) : List FreqEntry :=
+  (objects.filter fun o => o.mcg && o.measured).map freqEntry
+
+structure ScgReport where
+  failureType : Base × Option Extension
+  measResultScgFailure : ScgNrReport
+  measResultFreqList : List FreqEntry
+  deriving Repr, DecidableEq
+
+/-- The contents of `SCGFailureInformation`, with the SCG results in the format
+of 5.7.3.4. -/
+@[req "REQ-38331-5.7.3.5-013"]
+def scgReport (cause : ScgCause) (objects : List MeasObject) : ScgReport :=
+  ⟨encode false cause, measResultScgFailure objects, scgFreqList objects⟩
+
+/-- The initiation: the radio actions and evaluation stops, then, outside
+(NG)EN-DC, `SCGFailureInformation`; in (NG)EN-DC the message is the one of TS
+36.331. -/
+@[req "REQ-38331-5.7.3.2-008"]
+def initiateScg (enDc cpc choWithPSCell : Bool) (cause : ScgCause) (objects : List MeasObject) :
+    List ScgAction × Option ScgReport :=
+  (scgRadioActions (cause == .beamFailureDeactivated) ++ scgEvaluationStops cpc choWithPSCell,
+    if enDc then none else some (scgReport cause objects))
+
+/-- Beam failure on a deactivated SCG leaves the SCG as it is. -/
+theorem deactivated_beam_failure_no_reset (e c h : Bool) (o : List MeasObject) :
+    .resetScgMac ∉ (initiateScg e c h .beamFailureDeactivated o).1 ∧
+      .suspendScg ∉ (initiateScg e c h .beamFailureDeactivated o).1 := by
+  have r : (initiateScg e c h .beamFailureDeactivated o).1 =
+      scgRadioActions true ++ scgEvaluationStops c h := rfl
+  rw [r]
+  cases c <;> cases h <;> decide
+
+/-! ## Results of other radio technologies -/
+
+/-- A cell measured on another radio technology. -/
+structure RatCell where
+  pci : Nat
+  results : List (Quantity × Int) := []
+  optional : List (Nat × Option Int) := []
+  deriving Repr, DecidableEq
+
+/-- The cells of each measured frequency, best first by the first quantity of
+`order` that has results on the frequency. -/
+def rankedFrequencies (order : List Quantity) (frequencies : List (Nat × List RatCell)) :
+    List (Nat × List (Nat × List (Nat × Int))) :=
+  (frequencies.filter fun f => !f.2.isEmpty).map fun f =>
+    let q := (order.find? fun q => f.2.any fun c => (c.results.lookup q).isSome).getD .rsrp
+    (f.1, (f.2.mergeSort fun a b => atLeast (a.results.lookup q) (b.results.lookup q)).map
+      fun c => (c.pci, includeAvailable c.optional))
+
+/-- `measResultFreqListMRDC` of `SCGFailureInformationEUTRA`. -/
+@[req "REQ-38331-5.7.3.5-031"]
+def eutraScgFreqList (frequencies : List (Nat × List RatCell)) :
+    List (Nat × List (Nat × List (Nat × Int))) :=
+  rankedFrequencies [.rsrp, .rsrq, .sinr] frequencies
 
 /-! ## Fast MCG link recovery (5.7.3b) -/
 
 structure McgCtx where
+  connected : Bool := true
   securityActivated : Bool := true
+  srb2 : Bool := true
+  /-- At least one DRB or multicast MRB is set up. -/
+  drbOrMrb : Bool := true
+  iabMt : Bool := false
   t316Configured : Bool := false
   t316Running : Bool := false
   splitSrb1 : Bool := false
@@ -327,10 +415,15 @@ structure McgCtx where
   scgDeactivated : Bool := false
   deriving Repr, DecidableEq
 
-/-- The UE reports the MCG failure through the SCG instead of re-establishing. -/
+/-- A UE in `RRC_CONNECTED` with AS security, SRB2 and a DRB or multicast MRB,
+or an IAB-MT with SRB2, may use fast MCG link recovery. -/
 @[req "REQ-38331-5.7.3.5-033"]
+def mayRecover (c : McgCtx) : Bool :=
+  c.connected && c.securityActivated && c.srb2 && (c.drbOrMrb || c.iabMt)
+
+/-- The UE reports the MCG failure through the SCG instead of re-establishing. -/
 def fastRecoveryPossible (c : McgCtx) : Bool :=
-  c.securityActivated && c.t316Configured && !c.t316Running && (c.splitSrb1 || c.srb3)
+  mayRecover c && c.t316Configured && !c.t316Running && (c.splitSrb1 || c.srb3)
     && !c.mcgSuspended && !c.scgSuspended && !c.scgDeactivated
 
 inductive McgAction where
@@ -366,7 +459,7 @@ structure McgRunning where
   ltmL3 : Bool := false
   ltmL1 : Bool := false
 
-@[req "REQ-38331-5.7.3.5-042" "REQ-38331-5.7.3.5-043"]
+@[req "REQ-38331-5.7.3.5-042"]
 def mcgInitiation (r : McgRunning) : List McgAction :=
   mcgStops r.t310 r.t312 ++ mcgEvaluationStops r.cho r.cpc r.ltmL3
     ++ (if r.ltmL1 then [.stopLtmL1Evaluation] else []) ++ [.sendReport]
@@ -434,28 +527,53 @@ theorem mcg_type_injective (a b : McgCause) (h : mcgType a = mcgType b) : a = b 
     | lower d => cases d <;> cases h
     | _ => first | rfl | cases h
 
-/-- Results for other RATs, best cell first. -/
+/-- `measResultFreqList` of `MCGFailureInformation`: the measured objects of the
+MCG. -/
+@[req "REQ-38331-5.7.3.5-053" "REQ-38331-5.7.3.5-054" "REQ-38331-5.7.3.5-055"
+  "REQ-38331-5.7.3.5-056"]
+def mcgFreqList (objects : List MeasObject) : List FreqEntry :=
+  (objects.filter fun o => o.mcg && o.measured).map freqEntry
+
+/-- `measResultFreqListEUTRA` by RSRP, RSRQ or SINR, and
+`measResultFreqListUTRA-FDD` by RSCP or EcN0. -/
 @[req "REQ-38331-5.7.3.5-061" "REQ-38331-5.7.3.5-062"]
-def otherRatLists (eutra utra : List (Nat × Int)) : List (Nat × Int) × List (Nat × Int) :=
-  (bestFirst eutra, bestFirst utra)
+def otherRatLists (eutra utra : List (Nat × List RatCell)) :
+    List (Nat × List (Nat × List (Nat × Int))) × List (Nat × List (Nat × List (Nat × Int))) :=
+  (rankedFrequencies [.rsrp, .rsrq, .sinr] eutra, rankedFrequencies [.rscp, .ecN0] utra)
+
+inductive McgDc where
+  | none
+  | nrDc
+  | neDc
+  deriving Repr, DecidableEq
 
 structure McgReport where
   failureType : McgFailureType
   measResultFreqList : List FreqEntry
-  measResultFreqListEutra : List (Nat × Int)
-  measResultFreqListUtra : List (Nat × Int)
+  measResultFreqListEutra : List (Nat × List (Nat × List (Nat × Int)))
+  measResultFreqListUtra : List (Nat × List (Nat × List (Nat × Int)))
   measResultScg : Option ScgNrReport
+  /-- `measResultSCG-EUTRA`, as encoded by TS 36.331 clause 5.6.13.5. -/
   measResultScgEutra : Option (List Int)
+  deriving Repr, DecidableEq
 
-/-- Contents of `MCGFailureInformation`; the SCG results are there when an SCG
-is measured. -/
-@[req "REQ-38331-5.7.3.5-052" "REQ-38331-5.7.3.5-063" "REQ-38331-5.7.3.5-064"]
-def mcgContents (cause : McgCause) (objects : List MeasObject) (eutra utra : List (Nat × Int))
-    (nrScg : Option (List MeasObject)) (eutraScg : Option (List Int)) : McgReport :=
+/-- Contents of `MCGFailureInformation`; the NR SCG results in NR-DC. -/
+@[req "REQ-38331-5.7.3.5-052" "REQ-38331-5.7.3.5-063"]
+def mcgContents (cause : McgCause) (dc : McgDc) (objects : List MeasObject)
+    (eutra utra : List (Nat × List RatCell)) (eutraScg : List Int) : McgReport :=
   { failureType := mcgType cause, measResultFreqList := mcgFreqList objects,
     measResultFreqListEutra := (otherRatLists eutra utra).1,
     measResultFreqListUtra := (otherRatLists eutra utra).2,
-    measResultScg := nrScg.map measResultScgFailure, measResultScgEutra := eutraScg }
+    measResultScg := if dc = .nrDc then some (measResultScgFailure objects) else none,
+    measResultScgEutra := if dc = .neDc then some eutraScg else none }
+
+/-- The initiation stops what the failed MCG runs and transmits
+`MCGFailureInformation`. -/
+@[req "REQ-38331-5.7.3.5-043"]
+def onMcgFailure (r : McgRunning) (cause : McgCause) (dc : McgDc) (objects : List MeasObject)
+    (eutra utra : List (Nat × List RatCell)) (eutraScg : List Int) :
+    List McgAction × McgReport :=
+  (mcgInitiation r, mcgContents cause dc objects eutra utra eutraScg)
 
 inductive Carrier where
   | splitSrb1
@@ -506,8 +624,7 @@ inductive IndirectAction where
   | sendReport
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.3.5-074" "REQ-38331-5.7.3.5-075" "REQ-38331-5.7.3.5-076"
-  "REQ-38331-5.7.3.5-077"]
+@[req "REQ-38331-5.7.3.5-074" "REQ-38331-5.7.3.5-075" "REQ-38331-5.7.3.5-076"]
 def indirectInitiation (sidelinkPath : Bool) : List IndirectAction :=
   (if sidelinkPath then [.resetRelaySidelinkMac, .stopT421] else [])
     ++ [.suspendIndirectPath, .sendReport]
@@ -565,30 +682,56 @@ def n3cFailureType : N3cCause → IndirectFailureType
   | .relayUuRlf => .relayUeUuRlf
   | .addChangeFailure => .indirectPathAddChangeFailure
 
+/-- A failure of the indirect path, on the sidelink or on a non-3GPP
+connection. -/
+inductive IndirectCause where
+  | sl (c : SlCause)
+  | n3c (c : N3cCause)
+  deriving Repr, DecidableEq
+
+def indirectType : IndirectCause → Option IndirectFailureType
+  | .sl c => slFailureType c
+  | .n3c c => some (n3cFailureType c)
+
+/-- What is measured of relays. -/
+structure RelayMeas where
+  /-- The serving L2 U2N Relay UE, if measured. -/
+  serving : Option Int := none
+  /-- The `measObjectRelay`s of `MeasConfig`, with their results. -/
+  relayObjects : List (Nat × List (Nat × Int)) := []
+  /-- The relay UEs with non-3GPP connections. -/
+  n3cRelays : List Nat := []
+
 structure IndirectReport where
   failureType : IndirectFailureType
   servingRelay : Option Int
-  candidateRelays : List (Nat × Int)
+  candidateRelays : List (Nat × List (Nat × Int))
   n3cRelays : List Nat
+  deriving Repr, DecidableEq
 
 /-- A sidelink indirect path reports the relay measurements, a non-3GPP one the
-relay UEs connected that way. -/
+relay UEs connected that way; no report without a failure type. -/
 @[req "REQ-38331-5.7.3.5-089" "REQ-38331-5.7.3.5-090" "REQ-38331-5.7.3.5-091"
   "REQ-38331-5.7.3.5-092"]
-def indirectContents (t : IndirectFailureType) (sidelinkPath : Bool) (serving : Option Int)
-    (candidates : List (Nat × Int)) (n3c : List Nat) : IndirectReport :=
-  if sidelinkPath then ⟨t, serving, candidates, []⟩ else ⟨t, none, [], n3c⟩
+def indirectContents (cause : IndirectCause) (m : RelayMeas) : Option IndirectReport :=
+  (indirectType cause).map fun t =>
+    match cause with
+    | .sl _ => ⟨t, m.serving, m.relayObjects.filter fun o => !o.2.isEmpty, []⟩
+    | .n3c _ => ⟨t, none, [], m.n3cRelays⟩
 
-theorem n3c_report_has_no_sidelink_results (t : IndirectFailureType) (s : Option Int)
-    (c : List (Nat × Int)) (n : List Nat) :
-    (indirectContents t false s c n).servingRelay = none ∧
-      (indirectContents t false s c n).candidateRelays = [] :=
-  ⟨rfl, rfl⟩
+/-- The initiation acts on the indirect path and transmits
+`IndirectPathFailureInformation`. -/
+@[req "REQ-38331-5.7.3.5-077"]
+def onIndirectFailure (cause : IndirectCause) (m : RelayMeas) :
+    List IndirectAction × Option IndirectReport :=
+  (indirectInitiation (match cause with | .sl _ => true | .n3c _ => false),
+    indirectContents cause m)
 
 /-! ## Examples -/
 
 #guard decode (encode false .lbtFailure) = some .lbtFailure
-#guard bestFirst [(1, -90), (2, -80), (3, -100)] = [(2, -80), (1, -90), (3, -100)]
+#guard (neighbourList [⟨1, [(.rsrp, -90)], [], []⟩, ⟨2, [(.rsrp, -80)], [], []⟩]).map (·.1)
+  = [2, 1]
 #guard fastRecoveryPossible { t316Configured := true, srb3 := true } = true
 #guard firstTriggered (some 5) (some 2) = some true
 #guard timeBetween (some 5) (some 2) = some 3

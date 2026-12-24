@@ -246,11 +246,12 @@ inductive CommunicationType where
   deriving DecidableEq, Repr
 
 /-- The SMF can derive the number of downlink packets to buffer in the UPF from
-the Scheduled Communication Type or the Suggested Number of Downlink Packets. -/
+the Scheduled Communication Type or the Suggested Number of Downlink Packets, and
+configures the UPF with it. -/
 @[req "REQ-23502-4.15.6.2-022"]
 def packetsToBuffer (derive : Option CommunicationType → Option Nat → Option Nat)
-    (scheduled : Option CommunicationType) (suggested : Option Nat) : Option Nat :=
-  derive scheduled suggested
+    (scheduled : Option CommunicationType) (suggested : Option Nat) : List UpfConfiguration :=
+  smfUpfConfiguration (derive scheduled suggested) none
 
 /-- Parameters for the inactivity timer of a PDU Session. -/
 structure InactivityInputs where

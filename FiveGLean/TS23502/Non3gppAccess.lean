@@ -177,12 +177,20 @@ structure AmfKeys where
   n3iwfKey : List UInt8
   deriving DecidableEq, Repr
 
-/-- The AMF derives the NAS keys and the N3IWF key from the SEAF key that the
-AUSF sends it at step 8h. -/
+/-- The message of step 8h by which the AUSF gives the AMF the anchor key. -/
+structure AusfAnchorKey where
+  /-- The SEAF key. -/
+  seafKey : List UInt8
+  deriving DecidableEq, Repr
+
+/-- After a successful authentication the AUSF sends the AMF the SEAF key at
+step 8h, and the AMF derives the NAS keys and the N3IWF key from it. -/
 @[req "REQ-23502-4.12.2.2-018"]
-def keysFromSeaf (seafKey : List UInt8) (nasDerivation n3iwfDerivation : List UInt8 → List UInt8) :
-    AmfKeys :=
-  ⟨nasDerivation seafKey, n3iwfDerivation seafKey⟩
+def keysFromSeaf (authenticated : Bool) (seafKey : List UInt8)
+    (nasDerivation n3iwfDerivation : List UInt8 → List UInt8) :
+    Option (AusfAnchorKey × AmfKeys) :=
+  if authenticated then some (⟨seafKey⟩, ⟨nasDerivation seafKey, n3iwfDerivation seafKey⟩)
+  else none
 
 /-- The AUSF returns the SUPI when the AMF gave a SUCI. -/
 @[req "REQ-23502-4.12.2.2-019"]
@@ -746,10 +754,11 @@ def mappingUpdate (updated : ChildSa) (additionalQos : Option Nat) : Information
   .update updated.qfis additionalQos
 
 /-- The N3IWF may delete an existing Child SA, for example one without QoS Flow,
-with an INFORMATIONAL request with a Delete payload. -/
+with an INFORMATIONAL request with a Delete payload: the Child SA deleted and the
+request. -/
 @[req "REQ-23502-4.12.6-014"]
-def deleteChildSa (delete : Bool) (s : ChildSa) : Option InformationalRequest :=
-  if delete then some (.delete s.session) else none
+def deleteChildSa (delete : Bool) (s : ChildSa) : Option (ChildSa × InformationalRequest) :=
+  if delete then some (s, .delete s.session) else none
 
 /-- The UE may reserve or update access resources from the QoS information. -/
 @[req "REQ-23502-4.12.6-008" "REQ-23502-4.12.6-013"]

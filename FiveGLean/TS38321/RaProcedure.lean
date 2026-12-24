@@ -578,7 +578,7 @@ def transmitAt (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOccasio
   | .twoStep => transmit2Step cfg s sel o slot
 
 /-- 4-step RA resource selection and preamble transmission (clauses 5.1.2, 5.1.3). -/
-@[req "REQ-38321-5.1.2-038"]
+@[req "REQ-38321-5.1.2-038" "REQ-38321-5.1.2-034" "REQ-38321-5.1.2-035" "REQ-38321-5.1.2-036"]
 def startSelection4Step (cfg : RaConfig) (s : RaState) : RaStep :=
   let f := effFacts s
   let sel := select4 cfg s.v s.trig f
@@ -594,7 +594,7 @@ def startSelection4Step (cfg : RaConfig) (s : RaState) : RaStep :=
   | some (o, _) => transmit4Step cfg s sel o
 
 /-- 2-step RA resource selection and MSGA transmission (clauses 5.1.2a, 5.1.3a). -/
-@[req "REQ-38321-5.1.2-059"]
+@[req "REQ-38321-5.1.2-059" "REQ-38321-5.1.2-052"]
 def startSelection2Step (cfg : RaConfig) (s : RaState) : RaStep :=
   let f := effFacts s
   let sel := select2 cfg s.v f
@@ -675,7 +675,7 @@ def cfraProvidedOf (trig : RaTrigger) (init : RaInitFacts) (f : RaSelFacts) : Bo
 attempt (clause 5.1.5): `roSwitch` then `repSwitch` on the sets of the BWP; the
 repetition switch compares with the set in force after the RO type switch. A
 newly selected set initializes the partition parameters from its values. -/
-@[req "REQ-38321-5.1.5-043"]
+@[req "REQ-38321-5.1.5-043" "REQ-38321-5.1.5-030" "REQ-38321-5.1.5-036" "REQ-38321-5.1.5-042"]
 def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
   let cur := s.v.setId.bind fun i => cfg.sets.find? (·.id == i)
   let cfraOrSi := s.cfraProvided
@@ -700,13 +700,80 @@ def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
         { s1 with v := { s1.v with setId := some n.id, partition := part } }
       | none => s1
 
+private theorem applyPrio4_setId (src : RaPrioSources) (v : RaVars) (a b : Bool) :
+    (applyPrio4 src v a b).setId = v.setId := by
+  unfold applyPrio4 prio4Bfr prio4Dedicated prio4BothSlicing prio4BothAi prio4SlicingOnly
+    prio4AiOnly
+  cases src.bfr <;> cases src.dedicated <;> cases src.slicing <;> cases src.accessIdentity <;>
+    cases a <;> cases b <;> cases src.enableSlicing <;> rfl
+
+private theorem initTypeVars_setId (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (b d : Bool) (ht : v.raType = .fourStep) :
+    (initTypeVars cfg v trig false b d).setId = v.setId := by
+  simp only [initTypeVars, ht, applyPrio4_setId, Bool.false_eq_true, ite_false]
+  unfold initFourStepBfr initFourStepBase
+  split <;> rfl
+
+/-- When the RO type switch fires in a 4-step procedure and no repetition switch is configured,
+the set of Random Access resources is the one of the switch. -/
+@[req "REQ-38321-5.1.5-031" "REQ-38321-5.1.5-037"]
+theorem switchSets_roSwitch_set (cfg : RaConfig) (s : RaState) (c : RaSet) (sw : RoSwitch)
+    (ht : s.v.raType = .fourStep)
+    (hc : (s.v.setId.bind fun i => cfg.sets.find? (·.id == i)) = some c)
+    (h : roSwitch cfg.preambleTransMaxRoType s.v.preambleTransmissionCounter s.v.roType
+      s.cfraProvided c (availableSets (featureCtxOf s.trig s.init.setSel s.v.roType) cfg.sets)
+      s.v.msg1Rep.applicable = some sw)
+    (hrep : cfg.preambleTransMaxMsg1Repetition = none) :
+    (switchSets cfg s).v.setId = some sw.newSet.id := by
+  unfold switchSets
+  simp only [hc, ht, h, hrep, repSwitch, applyRoSwitch]
+  cases sw.newRo <;> simp only [applyRoSwitchToFirst, applyRoSwitchToSecond, bne_self_eq_false,
+    Bool.false_eq_true, ite_false] <;> split <;> first | rfl | exact initTypeVars_setId _ _ _ _ _ ht
+
+/-- An RO type switch with `sbfd-RACH-DualConfig` records the previous ramping step and sets
+`POWER_OFFSET_RO_TYPE` from it and the new step. -/
+@[req "REQ-38321-5.1.5-032" "REQ-38321-5.1.5-035" "REQ-38321-5.1.5-038" "REQ-38321-5.1.5-041"]
+theorem switchSets_roSwitch_offset (cfg : RaConfig) (s : RaState) (c : RaSet) (sw : RoSwitch)
+    (ht : s.v.raType = .fourStep)
+    (hc : (s.v.setId.bind fun i => cfg.sets.find? (·.id == i)) = some c)
+    (h : roSwitch cfg.preambleTransMaxRoType s.v.preambleTransmissionCounter s.v.roType
+      s.cfraProvided c (availableSets (featureCtxOf s.trig s.init.setSel s.v.roType) cfg.sets)
+      s.v.msg1Rep.applicable = some sw)
+    (hd : cfg.sbfdDualConfigured = true) :
+    (switchSets cfg s).v.previousRoTypePowerRampingStep = s.v.powerRampingStep ∧
+    (switchSets cfg s).v.powerOffsetRoType = ((s.v.powerRampingCounter : Int) - 1) *
+      (s.v.powerRampingStep - (switchSets cfg s).v.powerRampingStep) := by
+  unfold switchSets
+  simp only [hc, ht, h, applyRoSwitch, bne_self_eq_false, Bool.false_eq_true, ite_false]
+  split <;> cases sw.newRo <;> simp [applyRoSwitchToFirst, applyRoSwitchToSecond, hd]
+
+/-- An RO type switch with `sbfd-RACH-DualConfig` re-initializes the ramping step and
+`SCALING_FACTOR_BI` from the values configured for the selected set. -/
+@[req "REQ-38321-5.1.5-033" "REQ-38321-5.1.5-034" "REQ-38321-5.1.5-039" "REQ-38321-5.1.5-040"]
+theorem switchSets_roSwitch_reinit (cfg : RaConfig) (s : RaState) (c : RaSet) (sw : RoSwitch)
+    (ht : s.v.raType = .fourStep)
+    (hc : (s.v.setId.bind fun i => cfg.sets.find? (·.id == i)) = some c)
+    (h : roSwitch cfg.preambleTransMaxRoType s.v.preambleTransmissionCounter s.v.roType
+      s.cfraProvided c (availableSets (featureCtxOf s.trig s.init.setSel s.v.roType) cfg.sets)
+      s.v.msg1Rep.applicable = some sw)
+    (hd : cfg.sbfdDualConfigured = true) :
+    let w := initTypeVars (cfg.forSet (some sw.newSet.id))
+      { s.v with roType := sw.newRo, setId := some sw.newSet.id } s.trig false
+      cfg.bfrParams.isSome (raDedicatedInit s.trig s.init.ltmRecovery)
+    (switchSets cfg s).v.powerRampingStep = w.powerRampingStep ∧
+    (switchSets cfg s).v.scalingFactorBi = w.scalingFactorBi := by
+  unfold switchSets
+  simp only [hc, ht, h, applyRoSwitch, bne_self_eq_false, Bool.false_eq_true, ite_false]
+  split <;> cases hr : sw.newRo <;>
+    simp only [applyRoSwitchToFirst, applyRoSwitchToSecond, hd, ite_true] <;> first | exact ⟨rfl, rfl⟩ | simp only [ht, and_self]
+
 /-- What to do after a failed attempt, once the counter was incremented and
 the procedure is not completed: fall back to 4-step when `msgA-TransMax` is
 reached, else wait for the random backoff (if `useBackoff`) then select
 resources again, or select at once. On an SCell whose uplink carrier has no `pusch-Config`,
 the next transmission is delayed until a PDCCH order, unless the contention-free criteria
 are met (clause 5.1.4). -/
-@[req "REQ-38321-5.1.5-047" "REQ-38321-5.1.5-048" "REQ-38321-5.1.5-051"]
+@[req "REQ-38321-5.1.5-044" "REQ-38321-5.1.5-047" "REQ-38321-5.1.5-048" "REQ-38321-5.1.5-051"]
 def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   let fallback := s.v.raType == .twoStep &&
     (match s.v.msgATransMaxApplied with
@@ -720,7 +787,28 @@ def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep
     ({ s with phase := .backoff }, [.start .backoffWait d], [])
   else startSelection cfg s
 
-@[req "REQ-38321-5.1.5-046" "REQ-38321-5.1.5-054"]
+/-- A 2-step RA attempt that does not fall back to 4-step waits for a random
+backoff between 0 and `PREAMBLE_BACKOFF`, unless the contention-free criteria
+are met (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-052"]
+theorem afterFailureCore_twoStep_backoff (cfg : RaConfig) (s : RaState)
+    (ht : s.v.raType = .twoStep)
+    (hf : ∀ m, s.v.msgATransMaxApplied = some m → s.v.preambleTransmissionCounter ≠ m + 1)
+    (hc : s.facts.cfraCriteriaMet = false)
+    (hu : (s.onSpCell || !s.init.uplinkWithoutPusch) = true) :
+    (afterFailureCore cfg s true).2.1 =
+      [.start .backoffWait (backoffTicks (randomBackoff s.v.backoff s.facts.backoffDraw))] := by
+  have h1 : (match s.v.msgATransMaxApplied with
+      | some m => decide (s.v.preambleTransmissionCounter = m + 1)
+      | none => false) = false := by
+    cases hm : s.v.msgATransMaxApplied with
+    | none => rfl
+    | some m => simpa using hf m hm
+  have h2 : (!s.onSpCell && s.init.uplinkWithoutPusch) = false := by
+    revert hu
+    cases s.onSpCell <;> cases s.init.uplinkWithoutPusch <;> simp
+  simp [afterFailureCore, ht, h1, hc, h2]
+
 def afterFailure (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   afterFailureCore (cfg.forSet (switchSets cfg s).v.setId) (switchSets cfg s) useBackoff
 
@@ -1400,6 +1488,7 @@ def onFacts (cfg : RaConfig) (s : RaState) (f : RaSelFacts) : RaStep :=
   else (s1, [], [])
 
 /-- The handler of the Random Access entity. -/
+@[req "REQ-38321-5.1.5-046" "REQ-38321-5.1.5-054"]
 def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
     TEvent RaInput RaTimer → RaStep
   | .input (.initiate trig sp init f occ) =>

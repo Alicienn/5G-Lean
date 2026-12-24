@@ -15,8 +15,9 @@ open FiveGLean.TS24301.Attach
 #guard !causeAllowedForUe 83 false && causeAllowedForUe 83 true
 #guard disasterEndCause true == 11 && disasterEndCause false == 13
 #guard ueOnRejectReceived false 25 == (false, true) && ueOnRejectReceived true 25 == (true, false)
-#guard rejectForbiddenTais [] [(1, 7)] [1] false true == [(1, 7)]
-#guard rejectForbiddenTais [] [(2, 7)] [1] false true == []
+#guard rejectForbiddenTais true [] [(1, 7)] [1] false true == [(1, 7)]
+#guard rejectForbiddenTais true [] [(2, 7)] [1] false true == []
+#guard rejectForbiddenTais false [] [(1, 7)] [1] false true == []
 
 #guard (rejectEffectFor 3 {}).state == .deregNoImsi && (rejectEffectFor 3 {}).usimInvalidEps
 #guard (rejectEffectFor 7 { csPsMode := true }).selectGeranUtran
@@ -26,16 +27,36 @@ open FiveGLean.TS24301.Attach
 #guard (rejectEffectFor 13 {}).state == .regPlmnSearch && (rejectEffectFor 13 {}).removeTaiFromList
 #guard (rejectEffectFor 14 { s1Only := true }).deletesEplmn
 #guard (rejectEffectFor 15 {}).state == .regLimited
-#guard (rejectEffectFor 22 {}).state == .regAttemptingToUpdate
+#guard (rejectEffectFor 22 { t3346 := some 5 }).state == .regAttemptingToUpdate
+#guard (rejectEffectFor 22 {}) == {}
+#guard (rejectEffectFor 22 { t3346 := some 0 }) == {}
 #guard (rejectEffectFor 40 {}).deactivatesBearers
 #guard (rejectEffectFor 42 {}).setsTauCounter5
 #guard (rejectEffectFor 83 { singleReg := true }).fiveGHandled
 #guard (rejectEffectFor 99 {}) == {}
 #guard t3346Usable true 5 false && !t3346Usable true 0 false
-#guard t3346Start true 10 99 == 10 && t3346Start false 10 99 == 99
-#guard cause25Csg [(1, 2), (3, 4)] 1 2 == [(3, 4)]
-#guard disasterBlockMinutes true == (720, 1440)
-#guard cause15AtucStored true true true && !cause15AtucStored true true false
+#guard t3346Start 22 true 10 99 == some 10 && t3346Start 22 false 10 99 == some 99
+#guard t3346Start 9 true 10 99 == none
+#guard cause25Csg 25 { csgCell := true } [(1, 2), (3, 4)] 1 2 == [(3, 4)]
+#guard cause25Csg 25 {} [(1, 2), (3, 4)] 1 2 == [(1, 2), (3, 4)]
+#guard (rejectEffectFor 25 {}) == {}
+#guard (rejectEffectFor 25 { csgCell := true }).state == .regLimited
+#guard (rejectEffectFor 31 {}) == {}
+#guard (rejectEffectFor 31 { ciotAndN1Indicated := true }).enablesN1
+#guard (rejectEffectFor 78 {}) == {}
+#guard (rejectEffectFor 78 { satelliteFeaturesCell := true }).deletesEplmn
+#guard (rejectEffectFor 80 {}) == {}
+#guard (rejectEffectFor 80 { disasterRoamingRequested := true }).plmnSelection
+#guard cause368State 3 { integrityOk := true, gprsCounter := true } == cause368State 6 { integrityOk := true, gprsCounter := true }
+#guard !(cause368State 3 { integrityOk := true }).counterGprsMax
+#guard cause368State 9 {} == {} && cause7State 9 {} == {}
+#guard (cause14Lists 14 { periodic := true, csPsMode := true, s1Only := true }).deletesEplmn == false
+def testBar : DisasterBar := ⟨12, 3, by decide, by decide⟩
+#guard disasterAttachBarred 80 testBar 100 true true && !disasterAttachBarred 80 testBar 100 true false
+#guard disasterAttachBarred 80 testBar 2 true false && !disasterAttachBarred 80 testBar 720 true true
+#guard !disasterAttachBarred 80 testBar 1 false true
+#guard cause15AtucStored 15 true true true && !cause15AtucStored 15 true true false
+#guard (cause15Satellite 15 true true false).ignoresValue && (cause15Satellite 15 true true true).disablesSatelliteEutran
 #guard rlosRejectSkipsAction true true && !rlosRejectSkipsAction true false
 
 #guard tauBlockedByBarring true true false && !tauBlockedByBarring true true true

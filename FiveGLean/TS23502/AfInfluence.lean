@@ -18,8 +18,6 @@ open FiveGLean.Spec
 /-! ## Clause 4.3.6.1: the AF request -/
 
 /-- AF traffic influence information used by the policy and user-plane functions. -/
-@[req "REQ-23502-4.3.6.1-002" "REQ-23502-4.3.6.1-003"
-  "REQ-23502-4.3.6.1-004"]
 structure AfInfluenceRequest where
   /-- AF transaction identifier. -/
   transaction : Nat
@@ -60,6 +58,49 @@ structure AfInfluenceRequest where
   /-- HPLMN identity added to an any-UE subscription key. -/
   hplmnId : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- What an AF request changes in the user plane. -/
+structure AfInfluenceEffect where
+  upfCandidates : List Nat
+  localRoutingDnais : List Nat
+  steeringSfcIds : List Nat
+  headerHandling : Option Nat
+  deriving DecidableEq, Repr
+
+/-- An AF request may influence the (re)selection of the UPF, allow routing to a local access
+identified by a DNAI, steer traffic to service function chains and ask for payload header
+handling. -/
+@[req "REQ-23502-4.3.6.1-002"]
+def afInfluenceUserPlane (influences : Bool) (r : AfInfluenceRequest)
+    (servesDnai : Nat → Nat → Bool) (candidates : List Nat) : AfInfluenceEffect :=
+  if influences then
+    { upfCandidates :=
+        if r.dnais.isEmpty then candidates
+        else candidates.filter fun u => r.dnais.any (servesDnai u)
+      localRoutingDnais := r.dnais
+      steeringSfcIds := r.sfcIds
+      headerHandling := r.headerControl }
+  else ⟨candidates, [], [], none⟩
+
+/-- An AF request with its subscriptions to SMF events and to UPF events. -/
+structure AfSubscribedRequest where
+  request : AfInfluenceRequest
+  smfEvents : List Nat
+  upfEvents : List Nat
+  deriving DecidableEq, Repr
+
+/-- The AF may also provide in its request subscriptions to SMF events or UPF events. -/
+@[req "REQ-23502-4.3.6.1-003"]
+def afSubscribeInRequest (r : AfInfluenceRequest) (smfEvents upfEvents : List Nat) :
+    AfSubscribedRequest :=
+  ⟨r, smfEvents, upfEvents⟩
+
+/-- For a delay sensitive application the AF may request N6 delay measurement with the
+Indication of considering N6 delay. -/
+@[req "REQ-23502-4.3.6.1-004"]
+def afRequestN6Delay (delaySensitive requests : Bool) (r : AfInfluenceRequest) :
+    AfInfluenceRequest :=
+  { r with considerN6Delay := delaySensitive && requests }
 
 /-- User-plane actions derived from AF traffic influence. -/
 structure AfUpPolicy where
@@ -109,7 +150,6 @@ structure AfPolicyActions where
   deriving DecidableEq, Repr
 
 /-- Derive the SMF's optional actions from an updated policy and AF request. -/
-@[req "REQ-23502-4.3.6.2-005" "REQ-23502-4.3.6.2-006"]
 def afApplyUpdatedPolicy (p : AfUpPolicy) : AfPolicyActions :=
   { applyPolicy := true
     reconfigureUserPlane := !p.dnais.isEmpty || !p.sfcIds.isEmpty || p.headerControl.isSome
@@ -119,6 +159,22 @@ def afApplyUpdatedPolicy (p : AfUpPolicy) : AfPolicyActions :=
     installN6LanSteering := !p.sfcIds.isEmpty
     installHeaderControl := p.headerControl.isSome
     notifyAmfTargetDnai := !p.dnais.isEmpty }
+
+/-- On updated policy information about the PDU Session from the PCF the SMF may take the actions
+that the information calls for. -/
+@[req "REQ-23502-4.3.6.2-005"]
+def smfActOnUpdatedPolicy {Action : Type} (received : Option AfUpPolicy) (takesAction : Bool)
+    (actionsFor : AfUpPolicy → List Action) : List Action :=
+  match received, takesAction with
+  | some p, true => actionsFor p
+  | _, _ => []
+
+/-- For AF influence on traffic routing the SMF may reconfigure the User Plane of the PDU
+Session. -/
+@[req "REQ-23502-4.3.6.2-006"]
+def smfReconfigureForAfInfluence {UserPlane : Type} (afTrafficRouting reconfigures : Bool)
+    (reconfigure : UserPlane → UserPlane) (userPlane : UserPlane) : UserPlane :=
+  if afTrafficRouting && reconfigures then reconfigure userPlane else userPlane
 
 /-- An AF request influences the SMF routeing decisions: when it names a target DNAI, the SMF
 reconfigures the user plane of the PDU Session and can tell the AMF about that DNAI. -/
@@ -152,14 +208,17 @@ structure AfHrSboInfo where
   hrSboIndication : Bool := true
   deriving DecidableEq, Repr
 
-/-- When HR-SBO applies, the SMF provides the UPF (the L-PSA UPF for a V-SMF) with the HR-SBO
-indication, the SUPI and the HPLMN DNN and S-NSSAI of the PDU Session. -/
+/-- When HR-SBO applies, the V-SMF provides the L-PSA UPF with the HR-SBO
+indication, the SUPI and the HPLMN DNN and S-NSSAI of the PDU Session; the H-SMF
+may provide the same to the UPF. -/
 @[req "REQ-23502-4.3.6.1-006" "REQ-23502-4.3.6.5.4-001"]
-def afSmfInformUpfHrSbo (sender : AfSmfRole) (hrSboApplies : Bool) (ueIp supi dnn snssai : Nat) :
-    Option (AfSmfRole × AfHrSboInfo) :=
-  if hrSboApplies then
-    some (sender, { ueIp := ueIp, supi := supi, hplmnDnn := dnn, hplmnSnssai := snssai })
-  else none
+def afSmfInformUpfHrSbo (sender : AfSmfRole) (hrSboApplies hSmfChooses : Bool)
+    (ueIp supi dnn snssai : Nat) : Option (AfSmfRole × String × AfHrSboInfo) :=
+  let info : AfHrSboInfo := { ueIp, supi, hplmnDnn := dnn, hplmnSnssai := snssai }
+  if !hrSboApplies then none
+  else match sender with
+    | .vSmf => some (.vSmf, "L-PSA UPF", info)
+    | .hSmf => if hSmfChooses then some (.hSmf, "UPF", info) else none
 
 /-- For a private UE IP address, the NEF determines whether the request relates to HR-SBO from
 local configuration, or from the UPF, which holds what the V-SMF provided to it. -/
@@ -436,9 +495,18 @@ def afIndividualRequestSteps (path : AfRequestPath) : List Nat :=
   | .viaNef => [1, 2, 3, 4, 5]
 
 /-- Handling a PCC update may reconfigure the UPF for routing, SFC, or headers. -/
-@[req "REQ-23502-4.3.6.4-005"]
 def afApplyPccUpdate (p : AfUpPolicy) : AfPolicyActions :=
   afApplyUpdatedPolicy p
+
+/-- On a PCC rule received from the PCF the SMF may, when applicable, reconfigure the User Plane
+of the PDU Session. -/
+@[req "REQ-23502-4.3.6.4-005"]
+def smfReconfigureOnPccRule {Rule UserPlane : Type} (received : Option Rule)
+    (applicable reconfigures : Bool) (reconfigure : Rule → UserPlane → UserPlane)
+    (userPlane : UserPlane) : UserPlane :=
+  match received with
+  | some rule => if applicable && reconfigures then reconfigure rule userPlane else userPlane
+  | none => userPlane
 
 /-! ## Clause 4.3.6.3: notification of user plane management events -/
 
@@ -561,8 +629,6 @@ def afCandidateDnais (availableFromAf : List Nat) (distanceFromUe : Nat → Nat)
   (availableFromAf.mergeSort fun a b => decide (distanceFromUe a ≤ distanceFromUe b)).take limit
 
 /-- Application relocation information that may be returned by an AF. -/
-@[req "REQ-23502-4.3.6.3-008" "REQ-23502-4.3.6.3-009"
-  "REQ-23502-4.3.6.3-012" "REQ-23502-4.3.6.3-013"]
 structure AfRelocationReply where
   /-- Whether relocation was accepted. -/
   accepted : Bool
@@ -575,6 +641,34 @@ structure AfRelocationReply where
   /-- Information for EAS IP replacement. -/
   easIpReplacement : Bool := false
   deriving DecidableEq, Repr
+
+/-- The AF may include in its reply the N6 traffic routing details of the target DNAI and the
+'uplink buffering' indication, which says that uplink traffic to that DNAI has to be buffered. -/
+@[req "REQ-23502-4.3.6.3-008" "REQ-23502-4.3.6.3-012"]
+def afReplyWithRouting (reply : AfRelocationReply) (targetDnai : Nat) (routing : Option Nat)
+    (bufferingNeeded : Bool) : AfRelocationReply :=
+  { reply with
+    targetDnai := some targetDnai
+    routingData := routing
+    uplinkBuffering := bufferingNeeded }
+
+/-- Information for EAS IP replacement: the source and the target EAS addresses. -/
+structure EasIpReplacementInfo where
+  sourceEas : Nat
+  targetEas : Nat
+  deriving DecidableEq, Repr
+
+/-- A relocation reply together with the Information for EAS IP Replacement it carries. -/
+structure AfReplyWithEasReplacement where
+  reply : AfRelocationReply
+  easReplacement : Option EasIpReplacementInfo
+  deriving DecidableEq, Repr
+
+/-- The AF may include Information for EAS IP Replacement in 5GC. -/
+@[req "REQ-23502-4.3.6.3-009" "REQ-23502-4.3.6.3-013"]
+def afIncludeEasReplacement (reply : AfRelocationReply)
+    (information : Option EasIpReplacementInfo) : AfReplyWithEasReplacement :=
+  ⟨{ reply with easIpReplacement := information.isSome }, information⟩
 
 /-- The answer of the AF to an early notification: negative when the application relocation
 cannot be completed successfully or on time. -/
@@ -634,7 +728,6 @@ def afFollowUpRequest (service : AfService) (operation : AfTrafficInfluenceOpera
     routingData := relocationAnswerRouting.orElse fun _ => changedRouting }
 
 /-- P-CSCF relocation input may supply routing details and ULCL flow description. -/
-@[req "REQ-23502-4.3.6.3-015"]
 structure AfUlclRelocationInput where
   /-- N6 routing details for the target DNAI. -/
   routingData : Option Nat := none
@@ -642,15 +735,48 @@ structure AfUlclRelocationInput where
   flowDescription : Option Nat := none
   deriving DecidableEq, Repr
 
+/-- The AF acting as P-CSCF may include in its request the N6 routing details of the target DNAI
+and the flow description that configures the ULCL for uplink traffic towards that DNAI. -/
+@[req "REQ-23502-4.3.6.3-015"]
+def pcscfUlclRouting (includes : Bool) (targetDnai : Nat) (routingFor : Nat → Nat)
+    (flowDescription : Nat) : Option (Nat × AfUlclRelocationInput) :=
+  if includes then
+    some (targetDnai, { routingData := some (routingFor targetDnai),
+                        flowDescription := some flowDescription })
+  else none
+
 /-- Local runtime coordination determines whether SMF waits for AF acknowledgement. -/
-@[req "REQ-23502-4.3.6.3-018"]
 def afWaitForEarlyAck (runtimeCoordination ackExpected : Bool) : Bool :=
   runtimeCoordination && ackExpected
 
+/-- With runtime coordination enabled and an AF acknowledgement expected, the SMF may wait for the
+response of the AF to the early notification. -/
+@[req "REQ-23502-4.3.6.3-018"]
+def smfMayWaitForEarlyResponse (runtimeCoordination ackExpected waits : Bool) : Bool :=
+  runtimeCoordination && ackExpected && waits
+
 /-- Positive AF acknowledgement gates activation of a new UP path when requested. -/
-@[req "REQ-23502-4.3.6.3-021"]
 def afMayActivateLatePath (runtimeCoordination ackExpected positiveReply : Bool) : Bool :=
   !runtimeCoordination || !ackExpected || positiveReply
+
+/-- What the SMF does before the new UP path. -/
+inductive LatePathStep where
+  | sendLateNotificationAndWait
+  | activateNewPath
+  | keepCurrentPath
+  deriving DecidableEq, Repr
+
+/-- With runtime coordination enabled and an AF acknowledgement expected, the SMF may send the late
+notification and wait for a positive response of the AF before it activates the new UP path. -/
+@[req "REQ-23502-4.3.6.3-021"]
+def smfLatePathStep (runtimeCoordination ackExpected usesLateNotification : Bool)
+    (response : Option Bool) : LatePathStep :=
+  if runtimeCoordination && ackExpected && usesLateNotification then
+    match response with
+    | none => .sendLateNotificationAndWait
+    | some true => .activateNewPath
+    | some false => .keepCurrentPath
+  else .activateNewPath
 
 /-- Choose the NEF operation after a UE IP address change notification. -/
 @[req "REQ-23502-4.3.6.3-026"]
@@ -692,11 +818,11 @@ structure AfSubscriptionKey where
   hplmnId : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- For a target "any UE", the V-SMF adds the HPLMN ID to the subscription Data Key. -/
+/-- For a target "any UE", the V-SMF may add the HPLMN ID to the subscription Data Key. -/
 @[req "REQ-23502-4.3.6.5.5-001"]
-def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe : Bool) (hplmnId : Nat) :
-    AfSubscriptionKey :=
-  if targetsAnyUe then { key with hplmnId := some hplmnId } else key
+def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe vsmfAddsIt : Bool)
+    (hplmnId : Nat) : AfSubscriptionKey :=
+  if targetsAnyUe && vsmfAddsIt then { key with hplmnId := some hplmnId } else key
 
 /-- Include requested HPLMN routing context in an AF influence request. -/
 @[req "REQ-23502-4.3.6.5.5-002"]
