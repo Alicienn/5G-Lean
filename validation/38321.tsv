@@ -5674,3 +5674,28 @@ link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-015	FiveGLean.TS38321.evalSrOv
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-016	FiveGLean.TS38321.evalSrOverlap	278b9ca7bb58a77f	d2bf86a6a58061b0	41728265c010c623	winOutcome grants [] true
 link	38321-a8da6e26-62bd43.f.c	hollow	REQ-38321-5.4.1-032	FiveGLean.TS38321.cRnti_win_deprios_all	53b9bfb820b6fda8	d0b77c33de2279fd	47c0c4b9924af7ef	Does not test that lch-basedPrioritization is configured nor that the PUSCH can be transmitted.
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.2.1-006	FiveGLean.TS38321.includeMsg3SubPdus	432c5ad9c19ae726	d418b3eb0e2c2694	bb9fea27c0b3f2af	g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar) || (g.addr == .cRnti && g.bfrRaCompleted))
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.2.2-011	FiveGLean.TS38321.generateTx	8f729816e037e1e4	f2ce6cc9b26f9458	528342daa0d90daf	(x.fromMsg3Buffer || x.fromMsgaBuffer || (x.noMeasurementGap && (!x.isRetx || !x.collides)))
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.2.2-001	FiveGLean.TS38321.retxOnOtherCg	5813328d042eaf7f	8536181fb65ad98b	8a28f78102fdad97	cgRetxTimerConfigured && sameTbs && choice
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.2.2-002	FiveGLean.TS38321.sdtRetxOnOtherCg	5bcbf844c0be6103	707bd50a754cf10b	f6eaf9ad1146a693	sdtRetxTimerConfigured && initialCgSdt && sameTbs && choice
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.8.2-002	FiveGLean.TS38321.autonomousRetxAllowed	e38430812ffd0eec	34265c3b575c0fe9	3bb0f329ea4ef907	!(c.cgRetransmissionTimer.isSome && ts.isRunning (.cgRetransmission h))
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.8.2-003	FiveGLean.TS38321.autonomousRetxAllowed	00e04d4504a2d0b8	34265c3b575c0fe9	3bb0f329ea4ef907	!(c.cgSdtRetransmissionTimer.isSome && ts.isRunning (.cgSdtRetransmission h))
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.8.2-004	FiveGLean.TS38321.autonomousRetxAllowed	eaccb80fd7e142de	34265c3b575c0fe9	3bb0f329ea4ef907	!(c.cgRrcRetransmissionTimer.isSome && ts.isRunning (.cgRrcRetransmission h))
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-001	FiveGLean.TS38321.SrMapping	59abaf8b8dd888f8	cb5178ec76e4d0e2	7a419a4236dd20c6	configs : List SrConfig := []
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-003	FiveGLean.TS38321.SrMapping.configFor	6727501f4bc75d15	c87ce989df7b642c	6dce8158165b4187	(m.map s).bind fun i => m.configs[i]?
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.4-004	FiveGLean.TS38321.SrMapping.configForTrigger	42c8e41574e516bf	4ed0d1bb98f80856	cd7ebe0a64eac54b	| .preemptiveBsr | .timingAdvanceReport => m.configs[choice]?
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-007	FiveGLean.TS38321.preemptiveBsrAction	0af41b336b874fa8	94dd970d7c4bf4e4	5da896506e7cd313	else if available && accommodates then .generateCe
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-008	FiveGLean.TS38321.preemptiveBsrAction	098b486a44a60efa	94dd970d7c4bf4e4	5da896506e7cd313	else if available && accommodates then .generateCe else .triggerSr
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-004	FiveGLean.TS38321.preemptiveBsrKind	ad0f17d4e0aeaed3	d3665d7d82706369	9aff3194f016c90f	if iabExt then .extendedPreemptive else .preemptive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-005	FiveGLean.TS38321.preemptiveBsrKind	fe66fcb0cdc7b18d	d3665d7d82706369	9aff3194f016c90f	else .preemptive
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-001	FiveGLean.TS38321.preemptiveBsrTrigger	089d2b520c41393e	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-002	FiveGLean.TS38321.preemptiveBsrTrigger	1d2193c6e2f40bfe	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-003	FiveGLean.TS38321.preemptiveBsrTrigger	7d6a01910c2fcc30	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.7-010	FiveGLean.TS38321.preemptiveBsrPendingAfter	8a5911a08def4cd6	877bf5e1f7d29619	69b8200a4009778f	pending && !pduIncludesCe
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.8-003	FiveGLean.TS38321.tarAction	009b1244d0c506d1	a763ecb86f3575bf	2ff6515418ab642f	else if available && accommodates then .generateCe
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.8-004	FiveGLean.TS38321.tarAction	098b486a44a60efa	a763ecb86f3575bf	2ff6515418ab642f	else if timingAdvanceSrEnabled then .triggerSr else .nothing
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.8-001	FiveGLean.TS38321.tarTrigger	3d6b891cb0e61095	28dce138f0b53f39	318b2a61b86c6487	(justConfigured && offsetThreshold.isSome && !everReported)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.8-007	FiveGLean.TS38321.tarPendingAfter	1bf4d7f4359e5181	9ec3b9191686f539	a1db5179bcf21333	pending && !pduIncludesCe
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-001	FiveGLean.TS38321.dsrTrigger	f0e5c4cf24c5c613	204e3d9ab6f05e71	cb6777c0d7b9b1a3	lcgConfigured && !alreadyPending
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-002	FiveGLean.TS38321.dsrTrigger	e10fd7489537cafe	204e3d9ab6f05e71	cb6777c0d7b9b1a3	match smallestRemaining with | some r => decide (r < threshold) | none => false
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-003	FiveGLean.TS38321.dsrAction	536d5856a263a485	760af477171bef1f	3daa7ffa40989087	if !pending then .nothing
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.4.9-004	FiveGLean.TS38321.dsrAction	a0fce670233b5d3b	760af477171bef1f	3daa7ffa40989087	else if available && someLcgHasThresList && multiFits then .multipleEntry
