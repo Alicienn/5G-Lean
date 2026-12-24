@@ -211,12 +211,23 @@ def periodicalReportQuantity {α : Type} (reportQuantity : α) (utra : Option α
 
 /-! ## CSI reporting -/
 
-/-- Versions of a CSI report field: the newest present one counts. -/
-@[req "REQ-38331-6.3.2-098" "REQ-38331-6.3.2-099"]
-def newest {α : Type} (base : α) (extensions : List (Option α)) : α :=
-  (extensions.filterMap id).getLastD base
+/-- The CSI quantities to report: `reportQuantity` is ignored when one of
+`reportQuantity-r16`, `-r17`, `-r18` or `-r19` is present (the network
+configures at most one of them). -/
+@[req "REQ-38331-6.3.2-098"]
+def usedReportQuantity {α : Type} (reportQuantity : α)
+    (reportQuantityR16 reportQuantityR17 reportQuantityR18 reportQuantityR19 : Option α) : α :=
+  (reportQuantityR16 <|> reportQuantityR17 <|> reportQuantityR18 <|> reportQuantityR19).getD
+    reportQuantity
 
-theorem newest_without_extension {α : Type} (b : α) : newest b [none, none] = b := rfl
+#guard usedReportQuantity 1 none none none none = 1
+#guard usedReportQuantity 1 none (some 2) none none = 2
+
+/-- Periodicity and slot offset of the report: the value of `reportSlotConfig`
+is ignored when `reportSlotConfig-v1530` is present. -/
+@[req "REQ-38331-6.3.2-099"]
+def usedReportSlotConfig {α : Type} (reportSlotConfig : α) (reportSlotConfigV1530 : Option α) : α :=
+  reportSlotConfigV1530.getD reportSlotConfig
 
 inductive Granularity where
   | wideband
@@ -285,11 +296,30 @@ def timing (r : MobilityResource) : TimingSource :=
 def permittedCellTiming (r : MobilityResource) : Option TimingSource :=
   r.associatedSsb.map fun _ => .cell r.cellId
 
-/-- `refServCellIndex` is present only with a resource without `associatedSSB`,
-and the serving cell it names is in the band of the resources. -/
-@[req "REQ-38331-6.3.2-109" "REQ-38331-6.3.2-111"]
-def refServCellValid (present sameBand : Bool) (resources : List MobilityResource) : Bool :=
-  !present || (sameBand && resources.any fun r => r.associatedSsb.isNone)
+/-- `refServCellIndex` may be present only if a resource is configured without
+`associatedSSB`. -/
+@[req "REQ-38331-6.3.2-109"]
+def refServCellAllowed (present : Bool) (resources : List MobilityResource) : Bool :=
+  !present || resources.any fun r => r.associatedSsb.isNone
+
+/-- What holds for a `refServCellIndex` and the CSI-RS resources timed by it. -/
+structure RefServCellCheck where
+  /-- The mandatory part, `refServCellAllowed`. -/
+  allowed : Bool
+  /-- The recommendation: the CSI-RS resources and the serving cell that
+  `refServCellIndex` names are in the same band. A configuration that does not
+  follow it is still accepted. -/
+  asRecommended : Bool
+  deriving Repr, DecidableEq
+
+/-- The check of `refServCellIndex`; without the field there is no timing
+reference whose band could differ. -/
+@[req "REQ-38331-6.3.2-111"]
+def refServCellCheck (present sameBand : Bool) (resources : List MobilityResource) :
+    RefServCellCheck :=
+  ⟨refServCellAllowed present resources, !present || sameBand⟩
+
+#guard refServCellCheck true false [{ cellId := 1 }] = ⟨true, false⟩
 
 /-- The number of values `k_i` that a row of the CSI-RS location table of
 TS 38.211 takes: the number of bits of `frequencyDomainAllocation` to set. -/

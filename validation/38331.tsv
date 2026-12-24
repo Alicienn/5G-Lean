@@ -8137,3 +8137,29 @@ link	38331-dadf9007-61ffe2.k.f.c	hollow	REQ-38331-6.3.2-073	FiveGLean.TS38331.Fi
 link	38331-dadf9007-61ffe2.k.f.c	ok	REQ-38331-6.3.2-074	FiveGLean.TS38331.FieldSched.effectiveTransmission	6a9d5cb19137b182	08fbe516901906b6	404bce2cbfc7a8c3	override c.periodicity e.periodicity
 link	38331-dadf9007-61ffe2.k.f.c	ok	REQ-38331-6.3.2-075	FiveGLean.TS38331.FieldSched.effectiveTransmission	075e727ff53c27fd	08fbe516901906b6	404bce2cbfc7a8c3	override c.precodingAndLayers e.precodingAndLayers
 link	38331-dadf9007-61ffe2.k.f.c	ok	REQ-38331-6.3.2-076	FiveGLean.TS38331.FieldSched.effectiveTransmission	aad85878792bc544	08fbe516901906b6	404bce2cbfc7a8c3	override c.repK e.repK
+batch	38331-dadf9007-974431.k.f.c	aud-dadf9007	2026-12-24
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-078	FiveGLean.TS38331.FieldSched.effectiveTransmission	c4f1574ea8aaed46	08fbe516901906b6	404bce2cbfc7a8c3	override c.timeDomainAllocation e.timeDomainAllocation
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-079	FiveGLean.TS38331.FieldSched.effectiveOffset	d25757016221f480	99043bda3c8c080e	cda425589c0ab647	override c.timeDomainOffset e.timeDomainOffset
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-263	FiveGLean.TS38331.FieldSched.Pdsch.Valid	1313c5302d79c77f	5d14de6dd678c6dc	f224120aad36664b	!p.forCfr || p.fields.all fun f => !cfrAbsentFields.contains f
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-269	FiveGLean.TS38331.FieldSched.Pdsch.Valid	3dc3c3b2a92a6db9	5d14de6dd678c6dc	f224120aad36664b	decide (p.maxMimoLayers ≤ p.servingCellLimit)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-270	FiveGLean.TS38331.FieldSched.Pdsch.Valid	5a780f39db65e8dc	5d14de6dd678c6dc	f224120aad36664b	decide (p.maxMimoLayers ≤ p.servingCellLimit)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-264	FiveGLean.TS38331.FieldSched.sharedValue	220497d53e3b0773	e55d8712edd5aa33	af324e4a75a75d9b	if rest.all (· == v) then some (v, scs) else none
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-265	FiveGLean.TS38331.FieldSched.mappingTypesConsistent	d383b999e4855af2	0dffb325ea5b8076	37cf4c281d5ad64b	a.others == b.others
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-266	FiveGLean.TS38331.FieldSched.mappingTypesConsistent	d383b999e4855af2	0dffb325ea5b8076	37cf4c281d5ad64b	a.others == b.others
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-275	FiveGLean.TS38331.FieldSched.totalPatternCount	a00554209d64a8a2	1e28dfe6a177b3d3	3bbac750160edc17	if samePatterns cfr bwp then some (patternCount cfr bwp) else none
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-276	FiveGLean.TS38331.FieldSched.oneSetType	6ab63402800131c0	75ce1f8a5773bed9	0a9365dadf658b2f	aperiodic.all (fun r => !semiPersistent.contains r && !periodic.contains r)
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.1-006	FiveGLean.TS38331.FieldMeas.ssbIndexTimingCells	8877f5bfcdbd7b47	107d556329fad434	d8e6d7a9ae7493ef	if deriveSsbIndexFromCell then detected else [own]
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-094	FiveGLean.TS38331.FieldMeas.reportUnits	66bd42deaddb06c3	3b92f8f896422a10	dcb4c985da092447	| .wideband => [none]
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-097	FiveGLean.TS38331.FieldMeas.reportUnits	a628fc1da38dc822	3b92f8f896422a10	dcb4c985da092447	| .subband => subbands.map some
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-095	FiveGLean.TS38331.FieldMeas.reportedSubbands	afdd6ad2ed347fc5	a37992d361f361f8	3a35ee71cb48bf33	(lowestFirst.zipIdx.filter (·.1)).map (·.2)
+link	38331-dadf9007-974431.k.f.c	hollow	REQ-38331-6.3.2-098	FiveGLean.TS38331.FieldMeas.newest	87a73c498a6ed657	b240c0a2b789221e	0dbf05462b07a0d3	a generic override over any type: nothing says that the replaced field is reportQuantity or which extensions replace it
+link	38331-dadf9007-974431.k.f.c	hollow	REQ-38331-6.3.2-099	FiveGLean.TS38331.FieldMeas.newest	84bb6f5bc93b8ce5	b240c0a2b789221e	0dbf05462b07a0d3	a generic override over any type: nothing says that the replaced field is reportSlotConfig and its -v1530 extension
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-100	FiveGLean.TS38331.FieldMeas.reportSlotOffset	b7b969600827e139	5a9e51742b096500	48381aa78dca17cb	(if scsIs480Or960 && !extended.isEmpty then extended else base)[dci]?
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-101	FiveGLean.TS38331.FieldMeas.reportSlotOffset	b7b969600827e139	5a9e51742b096500	48381aa78dca17cb	(if scsIs480Or960 && !extended.isEmpty then extended else base)[dci]?
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-102	FiveGLean.TS38331.FieldMeas.reportSlotOffset	34315308bb0e19f6	5a9e51742b096500	48381aa78dca17cb	if scsIs480Or960 && !extended.isEmpty then extended else base
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-105	FiveGLean.TS38331.FieldMeas.reportSlotOffset	b7b969600827e139	5a9e51742b096500	48381aa78dca17cb	(if scsIs480Or960 && !extended.isEmpty then extended else base)[dci]?
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-103	FiveGLean.TS38331.FieldMeas.usedSubbandSize	56050a631cc539ef	caa9eff88b9e80a1	bf51b7299672a4b7	csiReportingBand.map fun _ => subbandSize
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-104	FiveGLean.TS38331.FieldMeas.nonPmiValid	266e45b4ae8bd0b4	c144980255ab74c9	8662d72a90437d1b	!nonPmiPortIndication || portSubsetIndicator
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-109	FiveGLean.TS38331.FieldMeas.refServCellValid	841a23fecf6497c5	61e4d9c1b024a17c	c2fdca8d748b992f	resources.any fun r => r.associatedSsb.isNone
+link	38331-dadf9007-974431.k.f.c	wrong	REQ-38331-6.3.2-111	FiveGLean.TS38331.FieldMeas.refServCellValid	f2d2e0ff4b92a51d	61e4d9c1b024a17c	c2fdca8d748b992f	the same band is a recommendation ("should be located"), the predicate rejects a configuration in another band
+link	38331-dadf9007-974431.k.f.c	ok	REQ-38331-6.3.2-110	FiveGLean.TS38331.FieldMeas.timing	ad0d8652463d5e33	6db81fef2cb589df	f5dadf3ee4f11537	| none => .servingCell (r.refServCellIndex.getD 0)
