@@ -5576,3 +5576,9 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-012	FiveGLean.TS38331.Con
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-013	FiveGLean.TS38331.CondReconfigRest.measConfig	f108e12f6f32252d	04b1af30ae7be593	90783144dec32aab	if viaScgSide then .scg
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-014	FiveGLean.TS38331.CondReconfigRest.measConfig	9f9f0c5741ab562c	04b1af30ae7be593	90783144dec32aab	else .mcg
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-016	FiveGLean.TS38331.CondReconfigRest.fulfilled	399662ab4b2175ce	fb865d8814335e04	2577cea0acb295eb	| .distance | .measurement => metForTimeToTrigger
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-002	FiveGLean.TS38331.SubsequentCpac.strip	e590d3e4aaf47956	4e8ead1a1e6047c3	ab78bd001b5efcc7	pdcp := b.pdcp, sdap := b.sdap
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-003	FiveGLean.TS38331.SubsequentCpac.strip	5ff8a87e829a00dc	4e8ead1a1e6047c3	ab78bd001b5efcc7	{ id := b.id, securityConfig := b.securityConfig
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-015	FiveGLean.TS38331.SubsequentCpac.strip	0629267da9d69b66	4e8ead1a1e6047c3	ab78bd001b5efcc7	| .scg => none
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-016	FiveGLean.TS38331.SubsequentCpac.strip	5ff8a87e829a00dc	4e8ead1a1e6047c3	ab78bd001b5efcc7	{ id := b.id, securityConfig := b.securityConfig
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-048	FiveGLean.TS38331.SubsequentCpac.baseConfiguration	3bcd92b65bb3099b	8d97747564466396	dd79df07a775a55b	if complete then [] else [.useReferenceConfiguration st]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.8-049	FiveGLean.TS38331.SubsequentCpac.baseConfiguration	5bcec4d9f86f1f8a	8d97747564466396	dd79df07a775a55b	if complete then [] else [.useReferenceConfiguration st]
