@@ -257,7 +257,8 @@ structure PduEstPortMgmtContainer where
 /-- Protocol Configuration Options (PCO) populated by the UE. -/
 structure PduEstPcoUe where
   pcscfRequested : Bool := false
-  psDataOff : Bool := false
+  /-- 3GPP PS Data Off status, `none` when the UE sends none. -/
+  psDataOff : Option Bool := none
   rdsSupported : Bool := false
   ecsAddressViaNas : Bool := false
   edcSupported : Bool := false
@@ -331,7 +332,8 @@ structure PduEstUeIntent where
   redundancy : PduEstRedundancyParams := {}
   urspReportRequested : Bool := false
   urspReport : Option PduEstUrspReport := none
-  psDataOff : Bool := false
+  /-- 3GPP PS Data Off status, `none` when the UE sends none. -/
+  psDataOff : Option Bool := none
   rdsSupported : Bool := false
   numberOfPacketFilters : Nat := 0
   deriving DecidableEq, Repr
@@ -1100,16 +1102,19 @@ structure PduEstUdmState where
   uecmRegistrations : List PduEstUdmReg := []
   deriving DecidableEq, Repr
 
-/-- UDM handles `Nudm_SDM_Get` / `Nudm_SDM_Subscribe` by optionally querying and subscribing
-to UDR (step 4). -/
+/-- UDM handles `Nudm_SDM_Get` / `Nudm_SDM_Subscribe` (step 4). It may get the data from the UDR
+with `Nudr_DM_Query` (`queryUdr`) and may subscribe there for its changes (`subscribeUdr`);
+`subscribe` is the SMF's own subscription at the UDM. -/
 @[req "REQ-23502-4.3.2.2.1-036"]
 def pduEstUdmGetSmData (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
-    (hplmnSNssai : PduEstSNssai) (servingPlmn : PduEstPlmnId) (subscribe : Bool) :
-    PduEstUdmState :=
+    (hplmnSNssai : PduEstSNssai) (servingPlmn : PduEstPlmnId)
+    (subscribe queryUdr subscribeUdr : Bool) : PduEstUdmState :=
   let key := (supi, dnn, hplmnSNssai)
   { udm with
-    udrQueried := (supi, dnn, hplmnSNssai, servingPlmn) :: udm.udrQueried
-    udrSubscriptions := if subscribe then key :: udm.udrSubscriptions else udm.udrSubscriptions
+    udrQueried :=
+      if queryUdr then (supi, dnn, hplmnSNssai, servingPlmn) :: udm.udrQueried else udm.udrQueried
+    udrSubscriptions :=
+      if subscribeUdr then key :: udm.udrSubscriptions else udm.udrSubscriptions
     sdmSubscriptions := if subscribe then key :: udm.sdmSubscriptions else udm.sdmSubscriptions }
 
 /-- UDM optionally provides Slice Usage Policy for a non-roaming subscriber whose S-NSSAI is
@@ -1205,12 +1210,14 @@ structure PduEstPcfReq where
   urspReport : Option PduEstUrspReport := none
   deriving DecidableEq, Repr
 
-/-- Include GPSI, PVS addresses and Onboarding Indication when available in the ON-SNPN case. -/
+/-- In an ON-SNPN the SMF includes in the request to the PCF the GPSI, the PVS addresses and the
+Onboarding Indication that are available to it. -/
 @[req "REQ-23502-4.3.2.2.1-048"]
-def pduEstPcfReqOnSnpn (isOnSnpn : Bool) (gpsi : Option PduEstGpsi)
-    (pvsAddresses : List String) (onboarding : Bool) :
-    Option PduEstGpsi × List String × Bool :=
-  if isOnSnpn then (gpsi, pvsAddresses, onboarding) else (none, [], false)
+def pduEstPcfReqOnSnpn (isOnSnpn : Bool) (req : PduEstPcfReq) (gpsi : Option PduEstGpsi)
+    (pvsAddresses : List String) (onboarding : Bool) : PduEstPcfReq :=
+  if isOnSnpn then
+    { req with gpsi := gpsi, pvsAddresses := pvsAddresses, onboardingIndication := onboarding }
+  else req
 
 /-- Default PCC rule returned by PCF. -/
 structure PduEstPccRule where
@@ -1362,12 +1369,15 @@ structure PduEstUrspNotify where
   snssai : PduEstSNssai
   deriving DecidableEq, Repr
 
-/-- The PCF for the session notifies the PCF for the UE of the URSP rule enforcement together
-with the parameters of the PDU Session that the application is associated with. -/
+/-- The PCF for the session may notify (`notifies`) the PCF for the UE of the URSP rule
+enforcement together with the parameters of the PDU Session that the application is associated
+with. -/
 @[req "REQ-23502-4.3.2.2.1-051"]
-def pduEstPcfUrspNotify (req : PduEstPcfReq) : Option PduEstUrspNotify :=
-  req.urspReport.map fun r =>
-    { connectionCapabilities := r.connectionCapabilities, dnn := req.dnn, snssai := req.snssai }
+def pduEstPcfUrspNotify (req : PduEstPcfReq) (notifies : Bool) : Option PduEstUrspNotify :=
+  if notifies then
+    req.urspReport.map fun r =>
+      { connectionCapabilities := r.connectionCapabilities, dnn := req.dnn, snssai := req.snssai }
+  else none
 
 /-! ## Step 10 & 16: UPF state and N4 Session Establishment/Modification -/
 
@@ -1959,7 +1969,7 @@ def pduEstSmfPcfReq (pcfId : PduEstNfId) (n11 : PduEstN11Request) : PduEstPcfReq
     snssai := n11.slices.serving
     altSNssai := n11.slices.alternative
     dnn := n11.selectedDnn
-    dataOffStatus := some n11.ueReq.pco.psDataOff
+    dataOffStatus := n11.ueReq.pco.psDataOff
     srtpMuxFilterSupport := n11.ueReq.srtpMuxFilterSupport
     gpsi := n11.gpsi
     urspReport := n11.ueReq.urspReport }

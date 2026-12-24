@@ -279,4 +279,20 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
   none (some tSlice)
 #guard pduEstUeCanTrigger { tUe with sliceLocationValidity := [] } none (some tSlice)
 
+private def tPcfReq : PduEstPcfReq := { pcfId := "pcf", snssai := tSlice, dnn := tDnn }
+
+-- No PS Data Off status from the UE: none is forwarded.
+#guard ({} : PduEstPcoUe).psDataOff == none
+
+-- The UDM need not query the UDR nor subscribe there.
+#guard (pduEstUdmGetSmData {} "imsi" tDnn tSlice "20801" true false false).udrQueried == []
+#guard (pduEstUdmGetSmData {} "imsi" tDnn tSlice "20801" true true false).udrSubscriptions == []
+
+-- ON-SNPN information is added to the request only in an ON-SNPN.
+#guard (pduEstPcfReqOnSnpn true tPcfReq (some "msisdn") ["pvs"] true).onboardingIndication
+#guard pduEstPcfReqOnSnpn false tPcfReq (some "msisdn") ["pvs"] true == tPcfReq
+
+-- The PCF may notify or not.
+#guard pduEstPcfUrspNotify { tPcfReq with urspReport := some {} } false == none
+
 end FiveGLean.TS23502

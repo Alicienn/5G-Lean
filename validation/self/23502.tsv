@@ -21,6 +21,7 @@ self	23502-56b5962a-1da55a.a.k.f.c	REQ-23502-4.2.4.2-002	FiveGLean.TS23502.requi
 self	23502-56b5962a-1da55a.a.k.f.c	REQ-23502-4.2.4.2-003	FiveGLean.TS23502.requiresConfigAck
 self	23502-56b5962a-1da55a.a.k.f.c	REQ-23502-4.2.4.2-012	FiveGLean.TS23502.requiresConfigAck
 self	23502-56b5962a-1da55a.a.k.f.c	REQ-23502-4.2.4.2-032	FiveGLean.TS23502.amfStep
+self	23502-56b5962a-a2a0e5.a.k.f.c	REQ-23502-4.3.2.2.1-010	FiveGLean.TS23502.pduEstUeCanTrigger
 self	23502-bb3699bc-1659c4.c	REQ-23502-4.2.3.2-008	FiveGLean.TS23502.amfDecide
 self	23502-bb3699bc-1659c4.c	REQ-23502-4.2.3.2-012	FiveGLean.TS23502.activateSet
 self	23502-bb3699bc-1659c4.c	REQ-23502-4.2.3.2-033	FiveGLean.TS23502.amfDecide
