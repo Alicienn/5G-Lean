@@ -305,13 +305,13 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.29-022 | shall | Restriction: do not transmit or monitor (Activation/Deactivation of SCG). | `scgPermitted` |
 | REQ-38321-5.29-023 | shall | Restriction: do not transmit or monitor (Activation/Deactivation of SCG). | `scgPermitted` |
 | REQ-38321-5.30-001 | shall | Introduces the actions of the MAC entity (Handling of FR2 UL gap). | `fr2GapPermits` |
-| REQ-38321-5.30-002 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-003 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-004 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-005 | shall | Initiate Random Access (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-006 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-007 | shall | Normative statement (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
-| REQ-38321-5.30-008 | shall | Initiate Random Access (Handling of FR2 UL gap). | `Fr2UlTx.allowedInGap` |
+| REQ-38321-5.30-002 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-003 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-004 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-005 | shall | Initiate Random Access (Handling of FR2 UL gap). | `fr2GapPermits_access_cg_modeB` |
+| REQ-38321-5.30-006 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_csi_iff` |
+| REQ-38321-5.30-007 | shall | Normative statement (Handling of FR2 UL gap). | `fr2GapPermits_l1Rsrp_iff` |
+| REQ-38321-5.30-008 | shall | Initiate Random Access (Handling of FR2 UL gap). | `fr2GapPermits_pucch` |
 | REQ-38321-5.33-001 | shall | Introduces the actions of the MAC entity (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
 | REQ-38321-5.33-002 | shall | Select a resource (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
 | REQ-38321-5.33-003 | shall | Perform a transmission or procedure (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
