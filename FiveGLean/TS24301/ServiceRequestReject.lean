@@ -2,139 +2,237 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24301.ServiceRequest
+import FiveGLean.TS24301.AttachReject
 
 /-!
-# TS 24.301 clause 5.6.1.5: service request not accepted (SERVICE REJECT)
+# TS 24.301 clause 5.6.1.5: service request not accepted (SERVICE REJECT), causes #3 to #15
 
-Computable model of the SERVICE REJECT: the EMM cause chosen by the MME, the integrity protection
-rules on the UE side, and the actions of the UE for each EMM cause, expressed as an `SrEffect`
-record built from small partial effects that are merged per cause. The handling "as specified in
-TS 24.008 / TS 24.501" is modelled as delegation flags. The variants for emergency bearer services
-and for RLOS (5.6.1.5A, 5.6.1.5B) and the protocol error handling (5.6.1.7) are in
-`ServiceRequestReject2`. Every `@[req]` declaration cites at most four requirements, all of which
-it encodes.
+Computable model of the SERVICE REJECT: what the MME sends, and the actions of the UE for the EMM
+causes up to #15. Every UE rule takes the received EMM cause and returns `none` for another cause,
+so that its condition is part of the declaration. The handling "as specified in TS 24.008 / TS
+24.501" is modelled as delegation flags. The later causes are in `ServiceRequestReject2`, the
+variants for emergency bearer services and RLOS (5.6.1.5A, 5.6.1.5B) and the protocol error
+handling (5.6.1.7) in `ServiceRequestReject3`. Every `@[req]` declaration cites at most four
+requirements, all of which it encodes.
 -/
 
 namespace FiveGLean.TS24301.ServiceRequestReject
 
 open FiveGLean.Spec
+open FiveGLean.TS24301.AttachReject (SfRejectParams SfListUpdate)
 
 /-! ## MME side -/
 
-/-- The SERVICE REJECT always carries an EMM cause. -/
-def rejectCause (cause : Nat) : Option Nat := some cause
+/-- The contents of a SERVICE REJECT message. -/
+structure MmeReject where
+  cause : Nat
+  t3346 : Option Nat := none
+  t3442 : Option Nat := none
+  t3448 : Option Nat := none
+  sf : Option SfRejectParams := none
+  /-- Value of the disaster return wait range IE. -/
+  disasterWait : Option (Nat × Nat) := none
+  deriving DecidableEq, Repr
 
+/-- A service request that cannot be accepted is answered with a SERVICE REJECT and its cause. -/
 @[req "REQ-24301-5.6.1.5-001"]
-theorem rejectCause_some (cause : Nat) : (rejectCause cause).isSome = true := rfl
+def mmeAnswerService (canAccept : Bool) (cause : Nat) : Option MmeReject :=
+  if canAccept then none else some { cause := cause }
 
-/-- Local policy change of T3412 or of the PSM parameters: the MME may answer with #10. -/
+/-- A change of T3412, of the PSM usage or of T3324 of a UE allowed to use PSM: the MME may reject
+with #10. `chooses` is the MME decision; `none` means that the rule does not reject. -/
 @[req "REQ-24301-5.6.1.5-002"]
-def mayRejectForTimerChange (changesT3412 changesPsm : Bool) : Option Nat :=
-  if changesT3412 || changesPsm then some 10 else none
+def timerChangeReject (changesT3412 changesPsmUsage changesT3324 psmAllowed chooses : Bool) :
+    Option MmeReject :=
+  if (changesT3412 || ((changesPsmUsage || changesT3324) && psmAllowed)) && chooses then
+    some { cause := 10 }
+  else none
 
 /-- Core network redirection for CIoT optimizations: cause #31. -/
 @[req "REQ-24301-5.6.1.5-003"]
-def redirectionCause : Nat := 31
+def redirectionReject (rejectedForCiotRedirection : Bool) : Option MmeReject :=
+  if rejectedForCiotRedirection then some { cause := 31 } else none
 
-/-- MME based access control for mobile originating CS fallback in area A: cause #39. -/
-@[req "REQ-24301-5.6.1.5-004"]
-def csfbAccessControlCause (inAreaA : Bool) : Option Nat := if inAreaA then some 39 else none
-
-/-- Exemption in area A': EMM-IDLE request and the UE supports eNodeB based access control. -/
+/-- Exemption in area A': the MME is configured to exempt, the request is for mobile originating
+CS fallback in EMM-IDLE mode, and the UE indicated support of eNodeB based access control during
+an attach or tracking area update. -/
 @[req "REQ-24301-5.6.1.5-005" "REQ-24301-5.6.1.5-006" "REQ-24301-5.6.1.5-007"]
-def csfbExempt (inAreaAPrime idle ueSupportsEnbAccessControl : Bool) : Bool :=
-  inAreaAPrime && idle && ueSupportsEnbAccessControl
+def exemptFromAccessControl
+    (configuredToExempt inAreaAPrime moCsfb idle ueIndicatedSupport : Bool) : Bool :=
+  configuredToExempt && inAreaAPrime && moCsfb && idle && ueIndicatedSupport
+
+/-- MME based access control: a mobile originating CS fallback request in a configured area A that
+is not exempted is rejected with #39. -/
+@[req "REQ-24301-5.6.1.5-004"]
+def csfbAccessControlReject (configuredForAreaA inAreaA moCsfb exempted : Bool) :
+    Option MmeReject :=
+  if configuredForAreaA && inAreaA && moCsfb && !exempted then some { cause := 39 } else none
 
 /-- Cause #39 always carries a T3442 value. -/
 @[req "REQ-24301-5.6.1.5-008"]
 def t3442Included (cause : Nat) : Bool := cause == 39
 
-/-- An aborted mobile terminating CS fallback call is rejected with cause #39. -/
+/-- A mobile terminating CS fallback call aborted by the network during establishment: #39 with
+T3442 set to zero. -/
 @[req "REQ-24301-5.6.1.5-009"]
-def mtCsfbAbortedCause : Nat := 39
+def mtCsfbAbortedReject (abortedDuringEstablishment : Bool) : Option MmeReject :=
+  if abortedDuringEstablishment then some { cause := 39, t3442 := some 0 } else none
 
-/-- Service request from a UE with only LIPA PDN connections: #10, or #40 for CS fallback. -/
+/-- A UE with only LIPA PDN connections whose request is not accepted for the reasons of clause
+5.6.1.4: #10, or #40 for a CS or 1xCS fallback. -/
 @[req "REQ-24301-5.6.1.5-010"]
-def lipaRejectCause (csfbOrOnex : Bool) : Nat := if csfbOrOnex then 40 else 10
+def lipaOnlyReject (onlyLipa notAcceptedPer5614 csfbOrOnex : Bool) : Option MmeReject :=
+  if onlyLipa && notAcceptedPer5614 then some { cause := if csfbOrOnex then 40 else 10 } else none
 
-/-- Only SIPTO at the local network connections left: #40 for CS fallback, otherwise a DETACH
-REQUEST with "re-attach required" instead of a reject. -/
+/-- What the MME does for a UE with only SIPTO at the local network connections left. -/
 inductive SiptoAnswer where
   | reject (cause : Nat)
-  | detachReattachRequired
+  /-- Abort the service request and send a DETACH REQUEST with "re-attach required". -/
+  | abortAndDetachReattachRequired
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.6.1.5-011"]
-def siptoAnswer (csfbOrOnex : Bool) : SiptoAnswer :=
-  if csfbOrOnex then .reject 40 else .detachReattachRequired
+def siptoOnlyAnswer (onlySiptoLocal notAcceptedPer5614 csfbOrOnex : Bool) : Option SiptoAnswer :=
+  if onlySiptoLocal && notAcceptedPer5614 then
+    some (if csfbOrOnex then .reject 40 else .abortAndDetachReattachRequired)
+  else none
 
-/-- Congestion control, operator barring in NB-S1 mode and service gap control give cause #22.
-The T3346 value is mandatory except for service gap control, where it may be the remaining T3447. -/
-inductive MoCongestionReason where
-  | generalCongestion
-  | nbS1OperatorBarring
-  | serviceGapControl
+/-- General NAS level congestion control of a mobile originated request: #22 with T3346. -/
+@[req "REQ-24301-5.6.1.5-012"]
+def generalCongestionReject (mobileOriginated congestionControl : Bool) (t3346 : Nat) :
+    Option MmeReject :=
+  if mobileOriginated && congestionControl then some { cause := 22, t3346 := some t3346 } else none
+
+/-- NB-S1 mode operator determined barring of a mobile originated request: #22 with T3346. -/
+@[req "REQ-24301-5.6.1.5-013"]
+def nbS1BarringReject (nbS1 mobileOriginated operatorBarring : Bool) (t3346 : Nat) :
+    Option MmeReject :=
+  if nbS1 && mobileOriginated && operatorBarring then some { cause := 22, t3346 := some t3346 }
+  else none
+
+/-- Service gap control, T3447 running: #22, and the MME may assign T3346 with the remaining time
+of T3447. -/
+@[req "REQ-24301-5.6.1.5-014"]
+def serviceGapReject (mobileOriginated t3447Running : Bool) (remaining : Nat) (assigns : Bool) :
+    Option MmeReject :=
+  if mobileOriginated && t3447Running then
+    some { cause := 22, t3346 := if assigns then some remaining else none }
+  else none
+
+/-- CONTROL PLANE SERVICE REQUEST with an ESM DATA TRANSPORT message whose release assistance
+indication does not announce the end of the data, a UE supporting the control plane back-off
+timer and congestion control activated: #22 with T3448. -/
+@[req "REQ-24301-5.6.1.5-015"]
+def cpsrCongestionReject (withEsmDataTransport noFurtherData supportsT3448 activates : Bool)
+    (t3448 : Nat) : Option MmeReject :=
+  if withEsmDataTransport && !noFurtherData && supportsT3448 && activates then
+    some { cause := 22, t3448 := some t3448 }
+  else none
+
+/-- EMM TRANSPORT with a data container whose DDX field does not announce the end of the data,
+under the same conditions: #22 with T3448. -/
+@[req "REQ-24301-5.6.1.5-016"]
+def emmTransportCongestionReject (withDataContainer noFurtherData supportsT3448 activates : Bool)
+    (t3448 : Nat) : Option MmeReject :=
+  if withDataContainer && !noFurtherData && supportsT3448 && activates then
+    some { cause := 22, t3448 := some t3448 }
+  else none
+
+/-- Request via satellite E-UTRAN, or via a cell with satellite features from a UE that indicated
+NonSATLSP supported, from a location where the network may not operate: #78. -/
+@[req "REQ-24301-5.6.1.5-017"]
+def outsideLocationReject
+    (viaSatellite viaCellWithSatelliteFeatures nonSatLspSupported locationNotAllowed : Bool) :
+    Option MmeReject :=
+  if (viaSatellite || (viaCellWithSatelliteFeatures && nonSatLspSupported)) && locationNotAllowed
+  then some { cause := 78 } else none
+
+/-- An integrity protected #15 with the Access technology utilization control IE. -/
+structure MmeAtucReject where
+  cause : Nat
+  integrityProtected : Bool
+  /-- The IE restricts the access technology of the E-UTRAN cell of the request. -/
+  eutranRestricted : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.6.1.5-012" "REQ-24301-5.6.1.5-013" "REQ-24301-5.6.1.5-014"]
-def congestionCause (_r : MoCongestionReason) : Nat := 22
-
-/-- T3346 assignment: mandatory for congestion and barring, optional for service gap control. -/
-def t3346Mandatory : MoCongestionReason → Bool
-  | .serviceGapControl => false
-  | _ => true
-
-/-- Control plane data back-off timer T3448 is assigned for the two CIoT congestion cases. -/
-@[req "REQ-24301-5.6.1.5-015" "REQ-24301-5.6.1.5-016"]
-def cpDataBackoff (releaseAssistanceNoFurtherData ueSupportsT3448 congestionControlActive : Bool) :
-    Option Nat :=
-  if !releaseAssistanceNoFurtherData && ueSupportsT3448 && congestionControlActive then some 22 else none
-
-/-- Outside the permitted location, derived from the user location information: cause #78. -/
-@[req "REQ-24301-5.6.1.5-017"]
-def outsideLocationCause (locationNotAllowed : Bool) : Option Nat :=
-  if locationNotAllowed then some 78 else none
-
-/-- Access technology utilization control: integrity protected reject with #15 when the UE
-supports it, is not attached for disaster roaming, policy applies and security is established. -/
+/-- Access technology utilization control: the UE supports it, is not attached for disaster
+roaming, the operator policy applies and NAS security is established. -/
 @[req "REQ-24301-5.6.1.5-019" "REQ-24301-5.6.1.5-020"]
-def atucReject (ueSupports notDisasterRoaming policyApplies secureNas : Bool) : Option (Nat × Bool) :=
-  if ueSupports && notDisasterRoaming && policyApplies && secureNas then some (15, true) else none
+def atucReject (ueSupports disasterRoaming policyApplies secureNas : Bool) : Option MmeAtucReject :=
+  if ueSupports && !disasterRoaming && policyApplies && secureNas then
+    some { cause := 15, integrityProtected := true, eutranRestricted := true }
+  else none
 
-/-- Disaster condition ended: #11 (may, forbidden PLMN) or #13 (shall, current location). -/
-@[req "REQ-24301-5.6.1.5-021" "REQ-24301-5.6.1.5-022"]
-def disasterEndCause (locationNoLongerApplicable plmnForbidden : Bool) : Option Nat :=
-  if locationNoLongerApplicable then some 13 else if plmnForbidden then some 11 else none
+/-- A UE attached for a disaster condition that no longer applies, whose PLMN of the MME is
+forbidden: the network may reject with #11 and may include a disaster return wait range. -/
+@[req "REQ-24301-5.6.1.5-021"]
+def disasterPlmnReject (supportsMintEps attachedForDisaster noLongerApplicableInPlmn
+    plmnForbidden chooses : Bool) (waitRange : Option (Nat × Nat)) : Option MmeReject :=
+  if supportsMintEps && attachedForDisaster && noLongerApplicableInPlmn && plmnForbidden &&
+      chooses then
+    some { cause := 11, disasterWait := waitRange }
+  else none
 
-/-- On receipt in EMM-SERVICE-REQUEST-INITIATED with integrity protection or a cause other
-than #25 the UE resets the counter and stops T3417, T3417ext and T3417ext-mt. -/
-@[req "REQ-24301-5.6.1.5-018"]
-def stopsServiceRequestTimers (integrity : Bool) (cause : Nat) : Bool := integrity || cause != 25
+/-- A disaster condition that no longer applies at the location of the UE: #13, optionally with a
+disaster return wait range. -/
+@[req "REQ-24301-5.6.1.5-022"]
+def disasterLocationReject (supportsMintEps attachedForDisaster noLongerApplicableAtLocation : Bool)
+    (waitRange : Option (Nat × Nat)) : Option MmeReject :=
+  if supportsMintEps && attachedForDisaster && noLongerApplicableAtLocation then
+    some { cause := 13, disasterWait := waitRange }
+  else none
+
+/-- S&F mode without a feeder link, for a UE supporting S&F: #83, optionally with the S&F
+parameters: a wait time, a monitoring list or the deletion of the stored one, or both. -/
+@[req "REQ-24301-5.6.1.5-030" "REQ-24301-5.6.1.5-031" "REQ-24301-5.6.1.5-032"
+  "REQ-24301-5.6.1.5-033"]
+def sfReject (ueSupportsSf sfMode noFeederLink : Bool) (params : Option SfRejectParams) :
+    Option MmeReject :=
+  if ueSupportsSf && sfMode && noFeederLink then some { cause := 83, sf := params } else none
+
+/-- A wait time and a list update may be sent together. -/
+@[req "REQ-24301-5.6.1.5-034"]
+theorem sfReject_both (wait : Nat) (update : SfListUpdate) :
+    sfReject true true true (some { waitTime := some wait, listUpdate := some update }) =
+      some { cause := 83, sf := some { waitTime := some wait, listUpdate := some update } } := rfl
+
+/-- A UE that does not support S&F operation never gets #83. -/
+@[req "REQ-24301-5.6.1.5-035"]
+def causeAllowedFor (cause : Nat) (ueSupportsSf : Bool) : Bool := cause != 83 || ueSupportsSf
+
+/-! ## UE side: discarding, timers and forbidden tracking areas -/
 
 /-- #25 or #78 without integrity protection are discarded. -/
 @[req "REQ-24301-5.6.1.5-023"]
 def discardsUnprotected (integrity : Bool) (cause : Nat) : Bool :=
   !integrity && (cause == 25 || cause == 78)
 
-/-- Satellite E-UTRAN with all TAIs forbidden: the MME includes them in the roaming list, the
-regional list, or both. -/
-def forbiddenTaiLists (allForbiddenRoaming allForbiddenRegional : Bool) : Bool × Bool :=
-  (allForbiddenRoaming, allForbiddenRegional)
+/-- A TAI received in a forbidden TAI list, with whether it belongs to the serving PLMN or an
+equivalent one. -/
+structure ReceivedTai where
+  tai : Nat
+  servingOrEquivalentPlmn : Bool
+  deriving DecidableEq, Repr
 
-/-- Forbidden TAIs received are stored; roaming TAIs only without a usable ATUC IE. -/
-@[req "REQ-24301-5.6.1.5-028" "REQ-24301-5.6.1.5-029"]
-def storeReceivedForbidden (roamingIe atucIe regionalIe : Bool) : Bool × Bool :=
-  (roamingIe && !atucIe, regionalIe)
+/-- The TAIs of the serving or an equivalent PLMN that are not yet stored. -/
+def addOwnTais (stored : List Nat) (received : List ReceivedTai) : List Nat :=
+  received.foldl
+    (fun acc r => if r.servingOrEquivalentPlmn && !acc.contains r.tai then acc ++ [r.tai] else acc)
+    stored
 
-/-- S&F mode: for a UE that supports S&F the MME rejects with #83 and may include the S&F
-satellite operation parameters (wait time, monitoring list, deletion of the list, or both). -/
-@[req "REQ-24301-5.6.1.5-030" "REQ-24301-5.6.1.5-031" "REQ-24301-5.6.1.5-032" "REQ-24301-5.6.1.5-033"]
-def feederLinkReject (ueSupportsSf sfMode needsFeeder : Bool) : Option Nat :=
-  if ueSupportsSf && sfMode && needsFeeder then some 83 else none
+/-- Via satellite E-UTRAN, without an access technology utilization control IE, the received
+forbidden TAIs for roaming are added to the list. -/
+@[req "REQ-24301-5.6.1.5-028"]
+def storeForbiddenRoaming (viaSatellite atucIncluded : Bool) (received : List ReceivedTai)
+    (stored : List Nat) : List Nat :=
+  if viaSatellite && !atucIncluded then addOwnTais stored received else stored
 
-/-- A UE that does not support S&F operation never gets #83. -/
-@[req "REQ-24301-5.6.1.5-034" "REQ-24301-5.6.1.5-035"]
-def causeAllowedFor (cause : Nat) (ueSupportsSf : Bool) : Bool := cause != 83 || ueSupportsSf
+/-- Via satellite E-UTRAN the received forbidden TAIs for regional provision are added to the
+list. -/
+@[req "REQ-24301-5.6.1.5-029"]
+def storeForbiddenRegional (viaSatellite : Bool) (received : List ReceivedTai)
+    (stored : List Nat) : List Nat :=
+  if viaSatellite then addOwnTais stored received else stored
 
 /-! ## UE side: state and effects -/
 
@@ -160,6 +258,7 @@ structure SrEffect where
   state : SrState := .unchanged
   fiveG : FiveGAction := .none
   deletesIdentity : Bool := false
+  deletes5gIdentity : Bool := false
   deletesEplmn : Bool := false
   deletesMappedContext : Bool := false
   usimInvalidEps : Bool := false
@@ -178,48 +277,27 @@ structure SrEffect where
   storesDisasterWait : Bool := false
   plmnSelection : Bool := false
   csPsUpdateU2 : Bool := false
+  selectsGeranUtran : Bool := false
   neverReselectEutra : Bool := false
   resetsCounter : Bool := false
   disablesEutra : Bool := false
   enablesN1 : Bool := false
   startsT3442 : Bool := false
   excludesPlmnRat : Bool := false
-  removesCsgEntry : Bool := false
   searchesOtherTa : Bool := false
+  abortsProcedure : Bool := false
+  stopsSrTimers : Bool := false
+  cancelsOnexActions : Bool := false
   deriving DecidableEq, Repr
 
-/-- Combination of two partial effects: later fields win, flags accumulate. -/
-def SrEffect.merge (a b : SrEffect) : SrEffect where
-  eu := b.eu <|> a.eu
-  state := if b.state == .unchanged then a.state else b.state
-  fiveG := if b.fiveG == .none then a.fiveG else b.fiveG
-  deletesIdentity := a.deletesIdentity || b.deletesIdentity
-  deletesEplmn := a.deletesEplmn || b.deletesEplmn
-  deletesMappedContext := a.deletesMappedContext || b.deletesMappedContext
-  usimInvalidEps := a.usimInvalidEps || b.usimInvalidEps
-  usimInvalidNonEps := a.usimInvalidNonEps || b.usimInvalidNonEps
-  counterGprsMax := a.counterGprsMax || b.counterGprsMax
-  counterNonGprsMax := a.counterNonGprsMax || b.counterNonGprsMax
-  counterPlmnMax := a.counterPlmnMax || b.counterPlmnMax
-  legacyHandled := a.legacyHandled || b.legacyHandled
-  forbiddenPlmn := a.forbiddenPlmn || b.forbiddenPlmn
-  startsT3245 := a.startsT3245 || b.startsT3245
-  storesTaiRoaming := a.storesTaiRoaming || b.storesTaiRoaming
-  storesTaiRegional := a.storesTaiRegional || b.storesTaiRegional
-  removesTaiFromList := a.removesTaiFromList || b.removesTaiFromList
-  memorizesNonIntegrity := a.memorizesNonIntegrity || b.memorizesNonIntegrity
-  storesAtuc := a.storesAtuc || b.storesAtuc
-  storesDisasterWait := a.storesDisasterWait || b.storesDisasterWait
-  plmnSelection := a.plmnSelection || b.plmnSelection
-  csPsUpdateU2 := a.csPsUpdateU2 || b.csPsUpdateU2
-  neverReselectEutra := a.neverReselectEutra || b.neverReselectEutra
-  resetsCounter := a.resetsCounter || b.resetsCounter
-  disablesEutra := a.disablesEutra || b.disablesEutra
-  enablesN1 := a.enablesN1 || b.enablesN1
-  startsT3442 := a.startsT3442 || b.startsT3442
-  excludesPlmnRat := a.excludesPlmnRat || b.excludesPlmnRat
-  removesCsgEntry := a.removesCsgEntry || b.removesCsgEntry
-  searchesOtherTa := a.searchesOtherTa || b.searchesOtherTa
+/-- On receipt in EMM-SERVICE-REQUEST-INITIATED with integrity protection or a cause other than
+#25, the UE resets the service request attempt counter and stops T3417, T3417ext and
+T3417ext-mt. -/
+@[req "REQ-24301-5.6.1.5-018"]
+def onRejectReceived (serviceRequestInitiated integrity : Bool) (cause : Nat) : Option SrEffect :=
+  if serviceRequestInitiated && (integrity || cause != 25) then
+    some { resetsCounter := true, stopsSrTimers := true }
+  else none
 
 /-- Context of the UE when the SERVICE REJECT arrives. -/
 structure SrCtx where
@@ -227,7 +305,8 @@ structure SrCtx where
   csfb : Bool := false
   csfbCancelled : Bool := false
   onexCsfb : Bool := false
-  dualRxTxEnhanced : Bool := false
+  dualRxTx : Bool := false
+  supportsEnhanced1xCsfb : Bool := false
   emergencyPdn : Bool := false
   csPsMode : Bool := false
   aGbOrIu : Bool := false
@@ -256,210 +335,261 @@ def csfbRatPlan (c : SrCtx) : CsfbPlan :=
     { selectsGeranUtran := true, noAbortIfCellFound := true, abortIfNoCell := true }
   else {}
 
-/-- 1xCS fallback selects cdma2000 1x (a new attach with dual Rx/Tx and enhanced 1xCS fallback);
-any other reason, except an emergency PDN connection, triggers a new attach. -/
-def onexAndAttachPlan (c : SrCtx) : CsfbPlan :=
-  if c.onexCsfb then { selectsCdma := true, newAttach := c.dualRxTxEnhanced }
-  else if !c.csfb && !c.emergencyPdn then { newAttach := true }
-  else {}
-
-/-- Combined plan. -/
-def combinedPlan (c : SrCtx) : CsfbPlan :=
-  let a := csfbRatPlan c
-  let b := onexAndAttachPlan c
-  { selectsGeranUtran := a.selectsGeranUtran, noAbortIfCellFound := a.noAbortIfCellFound,
-    abortIfNoCell := a.abortIfNoCell, selectsCdma := b.selectsCdma, newAttach := b.newAttach }
-
-/-- Common helpers for the delegation to the 2G/3G and 5GS procedures. -/
-def legacyFlag (c : SrCtx) : SrEffect := { legacyHandled := c.aGbOrIu }
-
-def fiveGFlag (c : SrCtx) (a : FiveGAction) : SrEffect :=
-  if c.singleReg then { fiveG := a } else {}
-
-def csPsFlag (c : SrCtx) : SrEffect := { csPsUpdateU2 := c.csPsMode }
-
-def counterGprsFlag (c : SrCtx) : SrEffect := { counterGprsMax := c.integrity && c.keepsGprsCounter }
-
-def counterNonGprsFlag (c : SrCtx) : SrEffect :=
-  { counterNonGprsMax := c.integrity && c.keepsNonGprsCounter }
-
-def counterPlmnFlag (c : SrCtx) : SrEffect := { counterPlmnMax := c.integrity && c.keepsPlmnCounter }
-
 /-! ### EMM causes #3, #6 and #8 -/
 
-@[req "REQ-24301-5.6.1.5-036" "REQ-24301-5.6.1.5-037"]
-def e368Identity : SrEffect := { eu := some .eu3, deletesIdentity := true }
+def is368 (cause : Nat) : Bool := cause == 3 || cause == 6 || cause == 8
 
-def e368UsimEps : SrEffect := { usimInvalidEps := true }
+/-- EU3, identities and equivalent PLMNs deleted, EMM-DEREGISTERED.NO-IMSI. -/
+@[req "REQ-24301-5.6.1.5-037" "REQ-24301-5.6.1.5-039"]
+def e368State (cause : Nat) : Option SrEffect :=
+  if is368 cause then
+    some { eu := some .eu3, deletesIdentity := true, usimInvalidEps := true,
+           deletesEplmn := true, state := .deregNoImsi }
+  else none
 
-@[req "REQ-24301-5.6.1.5-039"]
-def e368State : SrEffect := { deletesEplmn := true, state := .deregNoImsi }
-
+/-- An integrity checked reject sets the maintained "invalid for GPRS" and "invalid for non-GPRS"
+counters to the maximum. -/
 @[req "REQ-24301-5.6.1.5-040" "REQ-24301-5.6.1.5-043"]
-def e368Counters (c : SrCtx) : SrEffect := (counterGprsFlag c).merge (counterNonGprsFlag c)
+def e368Counters (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if is368 cause then
+    some { counterGprsMax := c.integrity && c.keepsGprsCounter,
+           counterNonGprsMax := c.integrity && c.keepsNonGprsCounter }
+  else none
 
-@[req "REQ-24301-5.6.1.5-041"]
-def e368Legacy (c : SrCtx) : SrEffect := legacyFlag c
-
-def e368UsimNonEps : SrEffect := { usimInvalidNonEps := true }
-
-@[req "REQ-24301-5.6.1.5-044" "REQ-24301-5.6.1.5-045"]
-def e368FiveG (c : SrCtx) (cause : Nat) : SrEffect :=
-  fiveGFlag c (if cause == 8 then .deregU3 else .perTs24501)
-
-def effect368 (c : SrCtx) (cause : Nat) : SrEffect :=
-  [e368UsimEps, e368State, e368Counters c, e368Legacy c, e368UsimNonEps, e368FiveG c cause].foldl
-    SrEffect.merge e368Identity
+/-- A/Gb or Iu handling; in single-registration mode #3 and #6 follow TS 24.501 and #8 sets
+5GMM-DEREGISTERED and 5U3 and deletes the 5G identities. -/
+@[req "REQ-24301-5.6.1.5-041" "REQ-24301-5.6.1.5-044" "REQ-24301-5.6.1.5-045"]
+def e368Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if is368 cause then
+    some { legacyHandled := c.aGbOrIu,
+           fiveG := if !c.singleReg then .none else if cause == 8 then .deregU3 else .perTs24501,
+           deletes5gIdentity := c.singleReg && cause == 8 }
+  else none
 
 /-! ### EMM cause #7 -/
 
-@[req "REQ-24301-5.6.1.5-046"]
-def e7Identity : SrEffect := { eu := some .eu3, deletesIdentity := true }
+/-- EU3, identities deleted, EMM-DEREGISTERED, and the maintained GPRS counter at its maximum. -/
+@[req "REQ-24301-5.6.1.5-046" "REQ-24301-5.6.1.5-048" "REQ-24301-5.6.1.5-049"]
+def e7State (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 7 then
+    some { eu := some .eu3, deletesIdentity := true, usimInvalidEps := true,
+           state := .deregistered, counterGprsMax := c.integrity && c.keepsGprsCounter }
+  else none
 
-@[req "REQ-24301-5.6.1.5-048"]
-def e7UsimState : SrEffect := { usimInvalidEps := true, state := .deregistered }
-
-@[req "REQ-24301-5.6.1.5-049"]
-def e7Counter (c : SrCtx) : SrEffect := counterGprsFlag c
-
-@[req "REQ-24301-5.6.1.5-050"]
-def e7CsPs (c : SrCtx) : SrEffect := csPsFlag c
-
-@[req "REQ-24301-5.6.1.5-051"]
-def e7NoReselect : SrEffect := { neverReselectEutra := true }
+/-- A UE in CS/PS mode 1 or 2 sets U2, selects GERAN or UTRAN and does not reselect E-UTRAN. -/
+@[req "REQ-24301-5.6.1.5-050" "REQ-24301-5.6.1.5-051"]
+def e7CsPs (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 7 && c.csPsMode then
+    some { csPsUpdateU2 := true, selectsGeranUtran := true, neverReselectEutra := true }
+  else none
 
 @[req "REQ-24301-5.6.1.5-052" "REQ-24301-5.6.1.5-053"]
-def e7Delegation (c : SrCtx) : SrEffect := (legacyFlag c).merge (fiveGFlag c .perTs24501)
-
-def effect7 (c : SrCtx) : SrEffect :=
-  [e7UsimState, e7Counter c, e7CsPs c, e7NoReselect, e7Delegation c].foldl SrEffect.merge e7Identity
+def e7Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 7 then
+    some { legacyHandled := c.aGbOrIu, fiveG := if c.singleReg then .perTs24501 else .none }
+  else none
 
 /-! ### EMM cause #9 -/
 
+/-- EU2, identities deleted, EMM-DEREGISTERED.NORMAL-SERVICE. -/
 @[req "REQ-24301-5.6.1.5-054" "REQ-24301-5.6.1.5-055"]
-def e9State : SrEffect := { eu := some .eu2, deletesIdentity := true, state := .deregNormal }
+def e9State (cause : Nat) : Option SrEffect :=
+  if cause == 9 then
+    some { eu := some .eu2, deletesIdentity := true, state := .deregNormal }
+  else none
 
+/-- CS fallback not cancelled: select GERAN or UTRAN, indicate the abort only without a suitable
+cell. -/
 @[req "REQ-24301-5.6.1.5-056" "REQ-24301-5.6.1.5-057" "REQ-24301-5.6.1.5-058"]
-def e9Csfb (c : SrCtx) : CsfbPlan := csfbRatPlan c
+def e9Csfb (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
+  if cause == 9 && c.csfb && !c.csfbCancelled then
+    some { selectsGeranUtran := true, noAbortIfCellFound := true, abortIfNoCell := true }
+  else none
 
+/-- 1xCS fallback selects cdma2000 1x, with a new attach for dual Rx/Tx and enhanced 1xCS
+fallback; another reason than CS fallback, 1xCS fallback or an emergency PDN connection attaches
+again. -/
 @[req "REQ-24301-5.6.1.5-059" "REQ-24301-5.6.1.5-060" "REQ-24301-5.6.1.5-061"]
-def e9Onex (c : SrCtx) : CsfbPlan := onexAndAttachPlan c
+def e9Onex (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
+  if cause != 9 then none
+  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTx && c.supportsEnhanced1xCsfb }
+  else if !c.csfb && !c.emergencyPdn then some { newAttach := true }
+  else none
 
 @[req "REQ-24301-5.6.1.5-062" "REQ-24301-5.6.1.5-063" "REQ-24301-5.6.1.5-064"]
-def e9Delegation (c : SrCtx) : SrEffect :=
-  [csPsFlag c, fiveGFlag c .perTs24501].foldl SrEffect.merge (legacyFlag c)
-
-def effect9 (c : SrCtx) : SrEffect := e9State.merge (e9Delegation c)
+def e9Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 9 then
+    some { legacyHandled := c.aGbOrIu, csPsUpdateU2 := c.csPsMode,
+           fiveG := if c.singleReg then .perTs24501 else .none }
+  else none
 
 /-! ### EMM cause #10 -/
 
+/-- EMM-DEREGISTERED.NORMAL-SERVICE; mapped and partial native contexts deleted. -/
 @[req "REQ-24301-5.6.1.5-065" "REQ-24301-5.6.1.5-066"]
-def e10State : SrEffect := { state := .deregNormal, deletesMappedContext := true }
+def e10State (cause : Nat) : Option SrEffect :=
+  if cause == 10 then some { state := .deregNormal, deletesMappedContext := true } else none
 
 @[req "REQ-24301-5.6.1.5-067" "REQ-24301-5.6.1.5-068" "REQ-24301-5.6.1.5-069"]
-def e10Csfb (c : SrCtx) : CsfbPlan := csfbRatPlan c
+def e10Csfb (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
+  if cause == 10 && c.csfb && !c.csfbCancelled then
+    some { selectsGeranUtran := true, noAbortIfCellFound := true, abortIfNoCell := true }
+  else none
 
 @[req "REQ-24301-5.6.1.5-070" "REQ-24301-5.6.1.5-071" "REQ-24301-5.6.1.5-072"]
-def e10Onex (c : SrCtx) : CsfbPlan := onexAndAttachPlan c
+def e10Onex (c : SrCtx) (cause : Nat) : Option CsfbPlan :=
+  if cause != 10 then none
+  else if c.onexCsfb then some { selectsCdma := true, newAttach := c.dualRxTx && c.supportsEnhanced1xCsfb }
+  else if !c.csfb && !c.emergencyPdn then some { newAttach := true }
+  else none
 
 @[req "REQ-24301-5.6.1.5-073" "REQ-24301-5.6.1.5-074" "REQ-24301-5.6.1.5-075"]
-def e10Delegation (c : SrCtx) : SrEffect :=
-  [csPsFlag c, fiveGFlag c .perTs24501].foldl SrEffect.merge (legacyFlag c)
-
-def effect10 (c : SrCtx) : SrEffect := e10State.merge (e10Delegation c)
+def e10Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 10 then
+    some { legacyHandled := c.aGbOrIu, csPsUpdateU2 := c.csPsMode,
+           fiveG := if c.singleReg then .perTs24501 else .none }
+  else none
 
 /-! ### EMM causes #11 and #35 -/
 
-@[req "REQ-24301-5.6.1.5-076"]
-def e11Identity : SrEffect := { eu := some .eu3, deletesIdentity := true }
+def is1135 (cause : Nat) : Bool := cause == 11 || cause == 35
 
-@[req "REQ-24301-5.6.1.5-077"]
-def e11State : SrEffect := { deletesEplmn := true, state := .deregPlmnSearch }
+/-- EU3, identities and equivalent PLMNs deleted, EMM-DEREGISTERED.PLMN-SEARCH. -/
+@[req "REQ-24301-5.6.1.5-076" "REQ-24301-5.6.1.5-077"]
+def e11State (cause : Nat) : Option SrEffect :=
+  if is1135 cause then
+    some { eu := some .eu3, deletesIdentity := true, deletesEplmn := true,
+           state := .deregPlmnSearch }
+  else none
 
-@[req "REQ-24301-5.6.1.5-078"]
-def e11Forbidden (c : SrCtx) : SrEffect := { forbiddenPlmn := true, startsT3245 := c.t3245Configured }
+/-- The PLMN is forbidden (with T3245 when configured), an integrity checked reject sets the PLMN
+counter to the maximum, and a PLMN selection follows. -/
+@[req "REQ-24301-5.6.1.5-078" "REQ-24301-5.6.1.5-079" "REQ-24301-5.6.1.5-080"]
+def e11Lists (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if is1135 cause then
+    some { forbiddenPlmn := true, startsT3245 := c.t3245Configured,
+           counterPlmnMax := c.integrity && c.keepsPlmnCounter, plmnSelection := true }
+  else none
 
-@[req "REQ-24301-5.6.1.5-079" "REQ-24301-5.6.1.5-080"]
-def e11Selection (c : SrCtx) : SrEffect := (counterPlmnFlag c).merge { plmnSelection := true }
-
+/-- A/Gb or Iu handling; in single-registration mode #11 follows TS 24.501 and #35 sets
+5GMM-DEREGISTERED and 5U3 and deletes the 5G identities. -/
 @[req "REQ-24301-5.6.1.5-081" "REQ-24301-5.6.1.5-082" "REQ-24301-5.6.1.5-083"]
-def e11Delegation (c : SrCtx) (cause : Nat) : SrEffect :=
-  (legacyFlag c).merge (fiveGFlag c (if cause == 35 then .deregU3 else .perTs24501))
+def e11Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if is1135 cause then
+    some { legacyHandled := c.aGbOrIu,
+           fiveG := if !c.singleReg then .none else if cause == 35 then .deregU3 else .perTs24501,
+           deletes5gIdentity := c.singleReg && cause == 35 }
+  else none
 
+/-- #11 with a disaster return wait range IE, for a UE supporting MINT-EPS: the stored range is
+replaced. -/
 @[req "REQ-24301-5.6.1.5-084"]
-def e11DisasterWait (c : SrCtx) (cause : Nat) : SrEffect :=
-  { storesDisasterWait := cause == 11 && c.disasterWaitIe && c.supportsMintEps }
-
-def effect11 (c : SrCtx) (cause : Nat) : SrEffect :=
-  [e11State, e11Forbidden c, e11Selection c, e11Delegation c cause, e11DisasterWait c cause].foldl
-    SrEffect.merge e11Identity
+def e11DisasterWait (cause : Nat) (supportsMintEps : Bool) (stored received : Option (Nat × Nat)) :
+    Option (Nat × Nat) :=
+  if cause == 11 && supportsMintEps && received.isSome then received else stored
 
 /-! ### EMM cause #12 -/
 
+/-- EU3, identities deleted, EMM-DEREGISTERED.LIMITED-SERVICE. -/
 @[req "REQ-24301-5.6.1.5-085" "REQ-24301-5.6.1.5-086"]
-def e12Identity : SrEffect :=
-  { eu := some .eu3, deletesIdentity := true, state := .deregLimited }
+def e12State (cause : Nat) : Option SrEffect :=
+  if cause == 12 then
+    some { eu := some .eu3, deletesIdentity := true, state := .deregLimited }
+  else none
 
+/-- The current TAI is forbidden for regional provision, memorized as such without integrity
+protection. -/
 @[req "REQ-24301-5.6.1.5-087" "REQ-24301-5.6.1.5-088"]
-def e12Forbidden (c : SrCtx) : SrEffect :=
-  { storesTaiRegional := true, memorizesNonIntegrity := !c.integrity }
+def e12Forbidden (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 12 then
+    some { storesTaiRegional := true, memorizesNonIntegrity := !c.integrity }
+  else none
 
+/-- A mobile originated CS fallback not cancelled: select GERAN or UTRAN, indicate the abort only
+without a suitable cell. -/
 @[req "REQ-24301-5.6.1.5-089" "REQ-24301-5.6.1.5-090" "REQ-24301-5.6.1.5-091"]
-def e12Csfb (c : SrCtx) : CsfbPlan := csfbRatPlan c
+def e12Csfb (c : SrCtx) (mobileOriginated : Bool) (cause : Nat) : Option CsfbPlan :=
+  if cause == 12 && c.csfb && mobileOriginated && !c.csfbCancelled then
+    some { selectsGeranUtran := true, noAbortIfCellFound := true, abortIfNoCell := true }
+  else none
 
 @[req "REQ-24301-5.6.1.5-092" "REQ-24301-5.6.1.5-093"]
-def e12Delegation (c : SrCtx) : SrEffect := (legacyFlag c).merge (fiveGFlag c .perTs24501)
-
-def effect12 (c : SrCtx) : SrEffect :=
-  [e12Forbidden c, e12Delegation c].foldl SrEffect.merge e12Identity
+def e12Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 12 then
+    some { legacyHandled := c.aGbOrIu, fiveG := if c.singleReg then .perTs24501 else .none }
+  else none
 
 /-! ### EMM cause #13 -/
 
+/-- EU3 and EMM-REGISTERED.PLMN-SEARCH. -/
 @[req "REQ-24301-5.6.1.5-094" "REQ-24301-5.6.1.5-095"]
-def e13State : SrEffect := { eu := some .eu3, state := .regPlmnSearch }
+def e13State (cause : Nat) : Option SrEffect :=
+  if cause == 13 then some { eu := some .eu3, state := .regPlmnSearch } else none
 
+/-- The current TAI is forbidden for roaming and removed from the TAI list, memorized as such
+without integrity protection. -/
 @[req "REQ-24301-5.6.1.5-096" "REQ-24301-5.6.1.5-097"]
-def e13Forbidden (c : SrCtx) : SrEffect :=
-  { storesTaiRoaming := true, removesTaiFromList := true, memorizesNonIntegrity := !c.integrity }
+def e13Forbidden (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 13 then
+    some { storesTaiRoaming := true, removesTaiFromList := true,
+           memorizesNonIntegrity := !c.integrity }
+  else none
 
 @[req "REQ-24301-5.6.1.5-098" "REQ-24301-5.6.1.5-099" "REQ-24301-5.6.1.5-100"]
-def e13Delegation (c : SrCtx) : SrEffect :=
-  [fiveGFlag c .perTs24501, { plmnSelection := true }].foldl SrEffect.merge (legacyFlag c)
+def e13Delegation (c : SrCtx) (cause : Nat) : Option SrEffect :=
+  if cause == 13 then
+    some { plmnSelection := true, legacyHandled := c.aGbOrIu,
+           fiveG := if c.singleReg then .perTs24501 else .none }
+  else none
 
+/-- A disaster return wait range IE received by a UE supporting MINT-EPS with #13 replaces the
+stored range. -/
 @[req "REQ-24301-5.6.1.5-101"]
-def e13DisasterWait (c : SrCtx) : SrEffect :=
-  { storesDisasterWait := c.disasterWaitIe && c.supportsMintEps }
-
-def effect13 (c : SrCtx) : SrEffect :=
-  [e13Forbidden c, e13Delegation c, e13DisasterWait c].foldl SrEffect.merge e13State
+def e13DisasterWait (cause : Nat) (supportsMintEps : Bool) (stored received : Option (Nat × Nat)) :
+    Option (Nat × Nat) :=
+  if cause == 13 && supportsMintEps && received.isSome then received else stored
 
 /-! ### EMM cause #15 -/
 
-/-- The current TAI is stored as forbidden for roaming when no forbidden TAI IE is present and
-the ATUC IE is absent or the message is not integrity protected. -/
-@[req "REQ-24301-5.6.1.5-102" "REQ-24301-5.6.1.5-103"]
-def e15Forbidden (forbiddenTaiIe atucIe integrity : Bool) : SrEffect :=
-  { state := .regLimited,
-    storesTaiRoaming := !forbiddenTaiIe && (!atucIe || !integrity),
-    removesTaiFromList := !forbiddenTaiIe && (!atucIe || !integrity) }
+/-- EMM-REGISTERED.LIMITED-SERVICE. -/
+@[req "REQ-24301-5.6.1.5-102"]
+def e15State (cause : Nat) : Option SrEffect :=
+  if cause == 15 then some { state := .regLimited } else none
 
-@[req "REQ-24301-5.6.1.5-104"]
-def e15Memorize (stored integrity : Bool) : SrEffect :=
-  { memorizesNonIntegrity := stored && !integrity }
+/-- Without forbidden roaming TAIs in the message, and without an ATUC IE or without integrity
+protection, the current TAI is stored as forbidden for roaming and removed from the TAI list; it is
+memorized as such without integrity protection. -/
+@[req "REQ-24301-5.6.1.5-103" "REQ-24301-5.6.1.5-104"]
+def e15Forbidden (cause : Nat) (roamingTaiIe atucIe integrity : Bool) : Option SrEffect :=
+  if cause == 15 then
+    let stores := !roamingTaiIe && (!atucIe || !integrity)
+    some { storesTaiRoaming := stores, removesTaiFromList := stores,
+           memorizesNonIntegrity := stores && !integrity }
+  else none
 
+/-- A successfully integrity checked ATUC IE is stored for the current PLMN, replacing the stored
+one; otherwise it is ignored. -/
 @[req "REQ-24301-5.6.1.5-105"]
-def e15Atuc (atucIe integrity : Bool) : SrEffect := { storesAtuc := atucIe && integrity }
+def e15Atuc (cause : Nat) (plmn : Nat) (atuc : Option Nat) (integrity : Bool)
+    (stored : List (Nat × Nat)) : List (Nat × Nat) :=
+  match atuc with
+  | some info =>
+    if cause == 15 && integrity then stored.filter (·.1 != plmn) ++ [(plmn, info)] else stored
+  | none => stored
 
 @[req "REQ-24301-5.6.1.5-106" "REQ-24301-5.6.1.5-107" "REQ-24301-5.6.1.5-108"]
-def e15Csfb (c : SrCtx) : CsfbPlan := csfbRatPlan c
+def e15Csfb (c : SrCtx) (mobileOriginated : Bool) (cause : Nat) : Option CsfbPlan :=
+  if cause == 15 && c.csfb && mobileOriginated && !c.csfbCancelled then
+    some { selectsGeranUtran := true, noAbortIfCellFound := true, abortIfNoCell := true }
+  else none
 
+/-- A request not for mobile originated CS fallback searches a cell in another tracking or
+location area; A/Gb or Iu and single-registration handling. -/
 @[req "REQ-24301-5.6.1.5-109" "REQ-24301-5.6.1.5-110" "REQ-24301-5.6.1.5-111"]
-def e15Delegation (c : SrCtx) : SrEffect :=
-  [fiveGFlag c .perTs24501, { searchesOtherTa := !c.csfb }].foldl SrEffect.merge (legacyFlag c)
-
-def effect15 (c : SrCtx) (forbiddenTaiIe atucIe : Bool) : SrEffect :=
-  let f := e15Forbidden forbiddenTaiIe atucIe c.integrity
-  [e15Memorize f.storesTaiRoaming c.integrity, e15Atuc atucIe c.integrity, e15Delegation c].foldl
-    SrEffect.merge f
+def e15Delegation (c : SrCtx) (mobileOriginated : Bool) (cause : Nat) : Option SrEffect :=
+  if cause == 15 then
+    some { searchesOtherTa := !(c.csfb && mobileOriginated), legacyHandled := c.aGbOrIu,
+           fiveG := if c.singleReg then .perTs24501 else .none }
+  else none
 
 end FiveGLean.TS24301.ServiceRequestReject

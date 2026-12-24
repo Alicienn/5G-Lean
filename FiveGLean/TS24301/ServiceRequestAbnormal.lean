@@ -426,7 +426,7 @@ update follows on entering EMM-IDLE. -/
 def otherCauseOnex (t : Trigger) (c : SrCtx) (enteringIdle : Bool) :
     Option (CsfbPlan × AbnEffect) :=
   if t = .otherCauseReject ∧ c.onexCsfb = true then
-    some ({ selectsCdma := true }, { performsTau := c.dualRxTxEnhanced && enteringIdle })
+    some ({ selectsCdma := true }, { performsTau := c.dualRxTx && c.supportsEnhanced1xCsfb && enteringIdle })
   else none
 
 /-- Every request of case e is aborted, its timers stopped and its resources released; one that is
