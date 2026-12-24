@@ -116,13 +116,18 @@ structure UplinkSwitching where
   nonCodebook : Bool
   deriving Repr, DecidableEq
 
-/-- Without `uplinkTxSwitching-2T-Mode`, one of the uplinks configured with
-`uplinkTxSwitching` uses at most one antenna port on its SRS resources and no
-non-codebook MIMO. -/
+/-- Without `uplinkTxSwitching-2T-Mode`, there is one uplink, or one uplink
+band in the intra-band case, configured with `uplinkTxSwitching` whose uplinks
+all use at most one antenna port on their SRS resources and no non-codebook
+MIMO. Each element of `uplinksOrBands` lists the uplinks of one such side. -/
 @[req "REQ-38331-6.3.2-044"]
-def oneTxSideValid (twoTxMode : Bool) (switching : List UplinkSwitching) : Bool :=
-  twoTxMode || switching.isEmpty
-    || switching.any fun s => decide (s.configuredPorts ≤ 1) && !s.nonCodebook
+def oneTxSideValid (twoTxMode : Bool) (uplinksOrBands : List (List UplinkSwitching)) : Bool :=
+  twoTxMode || uplinksOrBands.isEmpty
+    || uplinksOrBands.any fun side =>
+      !side.isEmpty && side.all fun s => decide (s.configuredPorts ≤ 1) && !s.nonCodebook
+
+#guard oneTxSideValid false [[⟨1, false⟩, ⟨1, false⟩], [⟨2, false⟩]]
+#guard !oneTxSideValid false [[⟨1, false⟩, ⟨2, false⟩], [⟨2, false⟩]]
 
 /-! ## Handover and SCG deactivation fields -/
 
@@ -151,9 +156,18 @@ structure RachLess where
 def rachLessValid (inReconfiguration : Bool) (r : RachLess) : Bool :=
   !inReconfiguration || r.timingAdvance.isSome
 
+/-- Where the UE may send the scheduling request during an LTM cell switch.
+`ltmSchedulingRequestInfo` gives the PUCCH resource of each scheduling request
+configuration, and `idInCommand` is the configuration named by the LTM cell
+switch command MAC CE. The result is that configuration with its PUCCH
+resource, and `none` when the command names no configuration. -/
 @[req "REQ-38331-6.3.2-050"]
-def srAtCellSwitch (idInCommand : Option Nat) (configured : List Nat) : Option Nat :=
-  idInCommand.filter configured.contains
+def srAtCellSwitch {PucchResource : Type} (idInCommand : Option Nat)
+    (ltmSchedulingRequestInfo : List (Nat × PucchResource)) : Option (Nat × PucchResource) :=
+  idInCommand.bind fun i => (ltmSchedulingRequestInfo.lookup i).map (i, ·)
+
+#guard srAtCellSwitch (some 2) [(1, "a"), (2, "b")] = some (2, "b")
+#guard srAtCellSwitch none [(1, "a")] = none
 
 /-! ## SCells, measurement gaps and DRX groups -/
 
