@@ -2244,3 +2244,18 @@ link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-005	FiveGLean.TS29500.ScpConf
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-006	FiveGLean.TS29500.ScpConfig.valid	dcb627b0fe9b5ed3	446b305274fbc529	7571b066e8e5185b	| _, _ => true
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-011	FiveGLean.TS29500.scpHopOk	724f5f743d0703e8	43c6e4931762b1f6	00be7fe82e45c1cb	tls || protectedOtherwise || colocated
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.10.1-012	FiveGLean.TS29500.scpHopOk	494879d8ec3a06d4	43c6e4931762b1f6	00be7fe82e45c1cb	tls || protectedOtherwise || colocated
+batch	29500-aae43170-7970b8.f.c	aud-aae43170	2026-12-24
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.2-001	FiveGLean.TS29500.hopConnections	c206545dbd2730ad	287c2436856adc6d	d2c495dbea66ad6f	(client :: scps).zip (scps ++ [server])
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.1-013	FiveGLean.TS29500.hopConnections_length	6b3ebf10d4c08e41	f6d9f72d199ef5b2	869bc375a53cf433	the theorem counts the connections; the sentence, that several SCPs may be on the path, is carried by the definition
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.2-002	FiveGLean.TS29500.methodAllowedViaScp	803108cf4cc4baa2	390d69a9f7e4247a	f2b9e80fdc669e5b	method != "CONNECT"
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.3-001	FiveGLean.TS29500.nextHop	abf1a572cb374857	f8dd543299af5592	983ab50881229083	| some s => .scp s
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.3-002	FiveGLean.TS29500.nextHop	8f893d82d206fd55	f8dd543299af5592	983ab50881229083	| some s => .scp s
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.3-003	FiveGLean.TS29500.nextHop	a2351dfbfadb88f9	f8dd543299af5592	983ab50881229083	if samePlmn then .server target else .sepp sepp
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.3-004	FiveGLean.TS29500.nextHop	0295e450c477686e	f8dd543299af5592	983ab50881229083	else .sepp sepp
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-004	FiveGLean.TS29500.SbiRequest.wirePath	73f9bd5928a029ef	3ef7036267ab2ed2	2dee6646ffa0f413	r.root.pathPrefix.getD "" ++ r.path
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-001	FiveGLean.TS29500.clientToScp	bdd3e4897bcd80e1	e0e7f1e41b9d59bf	9e5f5cbad4b6455b	{ root := scp, path, targetApiRoot := target, cacheKey }
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-009	FiveGLean.TS29500.clientToScp	d04304e4ae75da72	e0e7f1e41b9d59bf	9e5f5cbad4b6455b	targetApiRoot := target
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-001	FiveGLean.TS29500.clientToScp	bbfeedff096ee400	e0e7f1e41b9d59bf	9e5f5cbad4b6455b	targetApiRoot := target
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.2.4-008	FiveGLean.TS29500.shouldAddCacheKey	ea96c36291e6ddbd	7d308d35e78ea3f6	dfb89b6b6932c48f	the value bound to the target NF is missing; the key is given as such
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-010	FiveGLean.TS29500.scpToScp	d6a96b5a09162d62	aad35fa350b8c108	15ed619d1820a31b	root := nextScp
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.4-011	FiveGLean.TS29500.scpToScp	e524dcf89b48730d	aad35fa350b8c108	15ed619d1820a31b	targetApiRoot := knownTarget.orElse (fun _ => r.targetApiRoot)

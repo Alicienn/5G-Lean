@@ -60,12 +60,12 @@ abbrev ScpChain := List ApiRoot
 mandatory with TLS and allowed without. -/
 def explicitRoutingAllowed (_tls : Bool) : Bool := true
 
-/-- Separate connections per hop: client to SCP, SCP to SCP, SCP to server. -/
-@[req "REQ-29500-6.10.2.2-001"]
+/-- Separate connections per hop: client to SCP, SCP to SCP, SCP to server; the path may hold
+any number of SCPs. -/
+@[req "REQ-29500-6.10.2.2-001" "REQ-29500-6.10.1-013"]
 def hopConnections (client server : String) (scps : List String) : List (String × String) :=
   (client :: scps).zip (scps ++ [server])
 
-@[req "REQ-29500-6.10.1-013"]
 theorem hopConnections_length (c s : String) (p : List String) :
     (hopConnections c s p).length = p.length + 1 := by
   simp [hopConnections]
@@ -125,10 +125,12 @@ theorem clientToScp_target (s : ApiRoot) (t : Option ApiRoot) (p : String) (k : 
 /-- The pseudo target URI of a default notification with unknown target. -/
 def pseudoDefaultNotifyPath : String := "/scp-default-sub-notify-uri"
 
-/-- Clause 6.10.2.4: cacheable requests (e.g. GET) should carry a cache key. -/
+/-- Clause 6.10.2.4: cacheable requests (e.g. GET) should carry a cache key, an
+implementation specific value (`keyOf`) bound to the target NF. -/
 @[req "REQ-29500-6.10.2.4-008"]
-def shouldAddCacheKey (cacheable : Bool) (key : String) : Option String :=
-  if cacheable then some key else none
+def shouldAddCacheKey (cacheable : Bool) (keyOf : ApiRoot → String) (targetNf : ApiRoot) :
+    Option String :=
+  if cacheable then some (keyOf targetNf) else none
 
 /-- Clauses 6.10.2.4, 6.10.2.5: forwarding to a next hop SCP: replace the apiRoot, keep the
 target header (adding it when the SCP knows the target), remove the cache key. -/
