@@ -573,12 +573,20 @@ structure PduEstNfDiscoveryReq where
 /-- The AMF queries the NRF with `Nnrf_NFDiscovery_Request`, including the Serving PLMN
 S-NSSAI, the PLMN ID of the SUPI, the DNN, and the NSI ID if it has stored one for that
 S-NSSAI. -/
-@[req "REQ-23502-4.3.2.2.3.2-004"]
 def pduEstAmfNfDiscoveryReq (amfId : PduEstNfId) (snssai : PduEstSNssai)
     (supiPlmn servingPlmn : PduEstPlmnId) (dnn : PduEstDnn)
     (storedNsiIds : List (PduEstSNssai × PduEstNsiId)) : PduEstNfDiscoveryReq :=
   { amfId := amfId, snssai := snssai, supiPlmn := supiPlmn, servingPlmn := servingPlmn,
     dnn := dnn, nsiId := (storedNsiIds.find? (fun p => p.1 == snssai)).map (·.2) }
+
+/-- The AMF queries the appropriate NRF of the serving PLMN, the one that the NSSF returned for
+the slice (the configured NRF when no NSSF selection took place). -/
+@[req "REQ-23502-4.3.2.2.3.2-004"]
+def pduEstAmfQueryNrf (nssf : Option PduEstNssfResp) (configuredNrf amfId : PduEstNfId)
+    (snssai : PduEstSNssai) (supiPlmn servingPlmn : PduEstPlmnId) (dnn : PduEstDnn)
+    (storedNsiIds : List (PduEstSNssai × PduEstNsiId)) : PduEstNfId × PduEstNfDiscoveryReq :=
+  ((nssf.map (·.nrfId)).getD configuredNrf,
+    pduEstAmfNfDiscoveryReq amfId snssai supiPlmn servingPlmn dnn storedNsiIds)
 
 /-- Configuration for non-roaming / LBO SMF discovery (clause 4.3.2.2.3.2). -/
 structure PduEstSmfDiscoveryCfg where
@@ -1197,7 +1205,7 @@ def pduEstPcfModify (prev : PduEstPcfResp) (urspReport : Option PduEstUrspReport
 
 /-- The PCF may answer the SMF with updated policy information: the new PCC rules replace the
 previous ones. -/
-@[req "REQ-23502-4.3.2.2.1-060" "REQ-23502-4.3.2.2.1-061"]
+@[req "REQ-23502-4.3.2.2.1-060"]
 def pduEstPcfUpdatedPolicy (prev : PduEstPcfResp) (newRules : Option (List PduEstPccRule)) :
     PduEstPcfResp :=
   { prev with pccRules := newRules.getD prev.pccRules, policyUpdated := newRules.isSome }
@@ -1208,6 +1216,29 @@ inductive PduEstPcrt where
   | urspConnectionCapabilities
   | bridgeRouterInfoAvailable
   deriving DecidableEq, Repr
+
+/-- Policy related to the PDU Session as a whole, decided by the PCF. -/
+structure PduEstSessionPolicy where
+  authorizedSessionAmbr : Nat
+  authorizedDefaultFiveQi : Nat
+  deriving DecidableEq, Repr
+
+/-- The policy information that the SMF holds for an SM Policy Association. -/
+structure PduEstSmPolicy where
+  sessionPolicy : Option PduEstSessionPolicy := none
+  pccRules : List PduEstPccRule := []
+  triggers : List PduEstPcrt := []
+  deriving DecidableEq, Repr
+
+/-- The PCF may provide policy information to the SMF: PDU Session related policy, PCC rules and
+Policy Control Request Triggers. What it does not provide stays unchanged. -/
+@[req "REQ-23502-4.3.2.2.1-061"]
+def pduEstPcfProvidePolicy (held : PduEstSmPolicy) (sessionPolicy : Option PduEstSessionPolicy)
+    (pccRules : Option (List PduEstPccRule)) (triggers : Option (List PduEstPcrt)) :
+    PduEstSmPolicy :=
+  { sessionPolicy := sessionPolicy.or held.sessionPolicy,
+    pccRules := pccRules.getD held.pccRules,
+    triggers := triggers.getD held.triggers }
 
 /-- The information that the SMF provides in an SMF initiated SM Policy Association
 Modification: the met conditions for which the PCF set a Policy Control Request Trigger. -/
