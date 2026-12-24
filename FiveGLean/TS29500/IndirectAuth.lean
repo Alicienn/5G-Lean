@@ -125,11 +125,13 @@ def scpReusedToken (included : Option CachedToken) (accessScope producerRequires
   | some t => if reuseToken t accessScope producerRequires then some t else cached
   | none => cached
 
-/-- Clause 6.10.11.2.1: the NRF grants the allowed subset and reports it. -/
+/-- Clause 6.10.11.2.1: the NRF grants the allowed subset and reports it, unless the request
+cannot be authorized for another reason. -/
 @[req "REQ-29500-6.10.11.2.1-015"]
-def nrfGrant (requested allowed : List String) : Option (List String) :=
+def nrfGrant (requested allowed : List String) (refusedOtherwise : Bool := false) :
+    Option (List String) :=
   let g := requested.filter allowed.contains
-  if g.isEmpty then none else some g
+  if refusedOtherwise || g.isEmpty then none else some g
 
 theorem nrfGrant_allowed (r a g : List String) (h : nrfGrant r a = some g) :
     ∀ x ∈ g, x ∈ r ∧ x ∈ a := by
@@ -149,7 +151,7 @@ inductive TokenOutcome where
 /-- Why no token was obtained. -/
 inductive TokenFailure where
   | missingInfo (params : List String)
-  | nrfRejected (cause : Option String)
+  | nrfRejected (cause : Option String) (invalidParams : List String := [])
   deriving DecidableEq, Repr
 
 /-- Clause 6.10.11.2.2: missing information gives 400 `MISSING_ACCESS_TOKEN_INFO`, any other
@@ -157,8 +159,8 @@ refusal 403 `ACCESS_TOKEN_DENIED`. -/
 @[req "REQ-29500-6.10.11.2.2-001" "REQ-29500-6.10.11.2.2-002" "REQ-29500-6.10.11.2.2-003" "REQ-29500-6.10.11.2.2-004"]
 def tokenFailure : TokenFailure → TokenOutcome
   | .missingInfo p => .reject 400 "MISSING_ACCESS_TOKEN_INFO" p
-  | .nrfRejected c =>
-    if c = some "MISSING_PARAMETER" then .reject 400 "MISSING_ACCESS_TOKEN_INFO" []
+  | .nrfRejected c p =>
+    if c = some "MISSING_PARAMETER" then .reject 400 "MISSING_ACCESS_TOKEN_INFO" p
     else .reject 403 "ACCESS_TOKEN_DENIED" []
 
 /-- Optional details of a 403 `ACCESS_TOKEN_DENIED`, plus the mandatory `Server` header. -/
@@ -171,12 +173,11 @@ structure AccessTokenDenied where
 
 @[req "REQ-29500-6.10.11.2.2-010"]
 def accessTokenDenied (scpFqdn : String) (err req nrf : Option String) : AccessTokenDenied :=
-  ⟨err, req, nrf, scpFqdn⟩
+  ⟨err, req, nrf, "SCP-" ++ scpFqdn⟩
 
 /-- Clause 6.10.11.2.1 and 6.10.11.2.2A: the grant must cover the scopes required by the
-incoming request (the other scopes are optional); on success the token may be returned in
-`3gpp-Sbi-Access-Token`. -/
-@[req "REQ-29500-6.10.11.2.1-017" "REQ-29500-6.10.11.2.1-018" "REQ-29500-6.10.11.2.2A-001" "REQ-29500-6.10.11.2.2A-006"]
+incoming request (the other scopes are optional). -/
+@[req "REQ-29500-6.10.11.2.1-017" "REQ-29500-6.10.11.2.2A-001"]
 def afterGrant (required granted : List String) (returnToken : Bool) : TokenOutcome :=
   if required.all granted.contains then .proceed returnToken
   else .reject 403 "ACCESS_TOKEN_DENIED" []
@@ -190,6 +191,15 @@ theorem afterGrant_ignores_other (req g : List String) (b : Bool) (x : String)
     simp only [List.all_eq_true, List.contains_iff_mem] at h1 ⊢
     exact fun y hy => List.mem_cons_of_mem _ (h1 y hy)
   · simp at h
+
+/-- Clauses 6.10.11.2.1, 6.10.11.2.2A: what the SCP answers after a grant: the outcome and, if
+it chooses to offer it for re-use, the token obtained from the NRF in `3gpp-Sbi-Access-Token`,
+whether the request proceeds or is rejected. -/
+@[req "REQ-29500-6.10.11.2.1-018" "REQ-29500-6.10.11.2.2A-006"]
+def responseWithToken (required granted : List String) (obtained : ReqHeaders.AccessToken)
+    (offer : Bool) : TokenOutcome × List (String × String) :=
+  (afterGrant required granted offer,
+    if offer then [("3gpp-Sbi-Access-Token", obtained.print)] else [])
 
 /-- Clauses 6.10.11.2.2A, 6.10.11.2.1: the denial details and the consumer storing a
 returned token for later requests. -/
@@ -216,12 +226,16 @@ inductive ChallengeAction where
   deriving DecidableEq, Repr
 
 /-- Clause 6.10.11.2.3: a consumer token is not replaced by the SCP; with its own token the
-SCP may retry once with a new one; with none it should fetch one. -/
+SCP may retry once with a new one (`scpRepeats` is its choice); with none it should fetch
+one. -/
 @[req "REQ-29500-6.10.11.2.3-002" "REQ-29500-6.10.11.2.3-003"]
-def onChallenge (origin : TokenOrigin) (alreadyRepeated : Bool) : ChallengeAction :=
+def onChallenge (origin : TokenOrigin) (alreadyRepeated : Bool) (scpRepeats : Bool := true) :
+    ChallengeAction :=
   match origin with
   | .fromConsumer => .forwardToConsumer
-  | _ => if alreadyRepeated then .forwardToConsumer else .repeatWithNewToken
+  | .fromScp =>
+    if alreadyRepeated || !scpRepeats then .forwardToConsumer else .repeatWithNewToken
+  | .none => if alreadyRepeated then .forwardToConsumer else .repeatWithNewToken
 
 /-- Clause 6.10.11.2.3: the new token takes into account the scopes or claims named by the
 error. -/
@@ -233,7 +247,7 @@ def widenScopes (requested fromError : List String) : List String :=
 not instance specific and is valid for the target NF type and set. -/
 @[req "REQ-29500-6.10.11.3-002" "REQ-29500-6.10.11.3-003"]
 def tokenUsableForReselection (t : CachedToken) (nfType : String) (set : String) : Bool :=
-  t.instanceSpecific.isNone && t.targetNfType == nfType && t.nfSet == some set
+  t.instanceSpecific.isNone && t.targetNfType == nfType && t.nfSet.all (· == set)
 
 /-! ## Clause 6.10.12: between PLMNs -/
 

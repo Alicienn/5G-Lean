@@ -796,7 +796,8 @@ theorem accessTokenScope_restricted (requested allowed : List String)
       some (" ".intercalate (requested.filter allowed.contains)) := by
   have : (requested.filter allowed.contains).isEmpty = false := by
     simpa [List.isEmpty_iff] using h
-  simp only [accessTokenScope, nrfGrant, this, Bool.false_eq_true, ↓reduceIte, Option.map_some]
+  simp only [accessTokenScope, nrfGrant, this, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+    Option.map_some]
 
 /-- The problem details of an SCP whose token request the NRF rejected: the NRF's error,
 and optionally the request sent and the NRF's FQDN. -/

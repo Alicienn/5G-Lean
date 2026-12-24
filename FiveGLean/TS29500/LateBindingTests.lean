@@ -60,4 +60,9 @@ namespace FiveGLean.TS29500
 #guard authRequestHeaders (scopeRequest none none false ["a"] ["a", "b"] none) =
   [("3gpp-Sbi-Access-Scope", "a"), ("3gpp-Sbi-Other-Access-Scopes", "b")]
 
+#guard onChallenge .fromScp false false = .forwardToConsumer
+#guard tokenUsableForReselection { scopes := [], targetNfType := "UDM" } "UDM" "set1"
+#guard (accessTokenDenied "scp.example" none none none).server = "SCP-scp.example"
+#guard nrfGrant ["a"] ["a"] true = none
+
 end FiveGLean.TS29500
