@@ -115,9 +115,6 @@ structure ScellState where
 abbrev ScellStep := ScellState × List (TimerCmd ScellTimer) × List ScellOutput
 
 /-- Actions on deactivation (clause 5.9). -/
-@[req "REQ-38321-5.9-015" "REQ-38321-5.9-016" "REQ-38321-5.9-017" "REQ-38321-5.9-018"
-  "REQ-38321-5.9-019" "REQ-38321-5.9-020" "REQ-38321-5.9-021" "REQ-38321-5.9-022"
-  "REQ-38321-5.9-023"]
 def deactivate (s : ScellState) : ScellStep :=
   ({ s with activated := false }, [.stop .sCellDeactivationTimer],
    [.deactivateScell, .stopBwpInactivityTimer, .deactivateBwps,
@@ -242,6 +239,54 @@ theorem deactivate_actions (s : ScellState) :
     ScellOutput.flushHarq ∈ (deactivate s).2.2 ∧ ScellOutput.abortRandomAccess ∈ (deactivate s).2.2 ∧
     TimerCmd.stop ScellTimer.sCellDeactivationTimer ∈ (deactivate s).2.1 ∧
     (deactivate s).1.activated = false := by
+  simp [deactivate]
+
+/-- A deactivation MAC CE, a deactivated SCG or the expiry of the timer deactivates an
+activated SCell, stops both timers and deactivates its BWPs (clause 5.9). -/
+@[req "REQ-38321-5.9-015" "REQ-38321-5.9-016" "REQ-38321-5.9-017" "REQ-38321-5.9-018"]
+theorem deactivation_timers (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : (∃ e t, ev = .input (.macCe false e t)) ∨ ev = .input .scgDeactivated ∨
+      ev = .expiry .sCellDeactivationTimer)
+    (ha : s.activated = true) :
+    ScellOutput.deactivateScell ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      TimerCmd.stop ScellTimer.sCellDeactivationTimer ∈ (scellHandle cfg ctx s ev).2.1 ∧
+      ScellOutput.stopBwpInactivityTimer ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.deactivateBwps ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : scellHandle cfg ctx s ev = deactivate s := by
+    rcases ht with ⟨e, t, rfl⟩ | rfl | rfl <;> simp [scellHandle, ha]
+  rw [h]
+  simp [deactivate]
+
+/-- The same deactivation clears the configured assignments, Type 2 grants and
+semi-persistent CSI resource and suspends Type 1 grants (clause 5.9). -/
+@[req "REQ-38321-5.9-019" "REQ-38321-5.9-020" "REQ-38321-5.9-021"]
+theorem deactivation_grants (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : (∃ e t, ev = .input (.macCe false e t)) ∨ ev = .input .scgDeactivated ∨
+      ev = .expiry .sCellDeactivationTimer)
+    (ha : s.activated = true) :
+    ScellOutput.clearConfiguredAssignmentsAndType2Grants ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.clearSemiPersistentCsiPusch ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.suspendCgType1 ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : scellHandle cfg ctx s ev = deactivate s := by
+    rcases ht with ⟨e, t, rfl⟩ | rfl | rfl <;> simp [scellHandle, ha]
+  rw [h]
+  simp [deactivate]
+
+/-- The same deactivation flushes the HARQ buffers and cancels consistent LBT failures
+(clause 5.9). -/
+@[req "REQ-38321-5.9-022" "REQ-38321-5.9-023"]
+theorem deactivation_buffers (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (ev : TEvent ScellInput ScellTimer)
+    (ht : (∃ e t, ev = .input (.macCe false e t)) ∨ ev = .input .scgDeactivated ∨
+      ev = .expiry .sCellDeactivationTimer)
+    (ha : s.activated = true) :
+    ScellOutput.flushHarq ∈ (scellHandle cfg ctx s ev).2.2 ∧
+      ScellOutput.cancelConsistentLbtFailure ∈ (scellHandle cfg ctx s ev).2.2 := by
+  have h : scellHandle cfg ctx s ev = deactivate s := by
+    rcases ht with ⟨e, t, rfl⟩ | rfl | rfl <;> simp [scellHandle, ha]
+  rw [h]
   simp [deactivate]
 
 /-- The timer expiry of an activated SCell deactivates it. -/

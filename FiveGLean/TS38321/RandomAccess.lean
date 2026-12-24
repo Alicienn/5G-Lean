@@ -1490,22 +1490,18 @@ def select4Bfr (rs : BeamRs) (f : RaSelFacts) : RaSelection :=
     | some p => { kind := .bfrCfra, preamble := p, ssb := none, csiRs := some j }
 
 /-- 4-step PDCCH-order resource selection (5.1.2). -/
-@[req "REQ-38321-5.1.2-005" "REQ-38321-5.1.2-006"]
 def select4Pdcch (i : Nat) (f : RaSelFacts) : RaSelection :=
   { kind := .pdcchOrder, preamble := i, ssb := some f.pdcchSsb }
 
 /-- 4-step (Enhanced) LTM Cell Switch Command MAC CE resource selection (5.1.2). -/
-@[req "REQ-38321-5.1.2-007" "REQ-38321-5.1.2-008"]
 def select4Ltm (p s : Nat) : RaSelection :=
   { kind := .ltmCfra, preamble := p, ssb := some s }
 
 /-- 4-step dedicated SSB resource selection (5.1.2). -/
-@[req "REQ-38321-5.1.2-009" "REQ-38321-5.1.2-010"]
 def select4DedSsb (s : Nat) (f : RaSelFacts) : RaSelection :=
   { kind := .dedicatedSsb, preamble := preambleOf f.dedicatedPreambles (.ssb s), ssb := some s }
 
 /-- 4-step dedicated CSI-RS resource selection (5.1.2). -/
-@[req "REQ-38321-5.1.2-011" "REQ-38321-5.1.2-012"]
 def select4DedCsi (c : Nat) (f : RaSelFacts) : RaSelection :=
   { kind := .dedicatedCsi, preamble := preambleOf f.dedicatedPreambles (.csiRs c), ssb := none,
     csiRs := some c }
@@ -1519,7 +1515,6 @@ def select4Sib1Req (f : RaSelFacts) : RaSelection :=
   { kind := .sib1Request, preamble := siPre f, ssb := some (f.ssbAbove.getD f.anySsb) }
 
 /-- 4-step contention-based resource selection (5.1.2). -/
-@[req "REQ-38321-5.1.2-021" "REQ-38321-5.1.2-022" "REQ-38321-5.1.2-030" "REQ-38321-5.1.2-031"]
 def select4Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
   { kind := .contentionBased (group4 cfg v f), preamble := drawCbPreamble (group4 cfg v f) f,
     ssb := some (f.ssbAbove.getD f.anySsb) }
@@ -1606,12 +1601,118 @@ theorem select4_sib1Request (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
   refine ⟨rfl, rfl, fun s p k hp => ?_⟩
   simp [select4Sib1Req, siPre, hp]
 
+private theorem select4_after_bfr (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (f : RaSelFacts) (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false) :
+    select4 cfg v trig f = select4.cb4 cfg v trig f := by
+  unfold select4
+  split
+  · next rs hc =>
+    rcases hb rfl with h | h
+    · simp [h] at hc
+    · simp [h]
+  · rfl
+
+private theorem select4_after_pdcch (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
+    (f : RaSelFacts) (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
+    (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0) :
+    select4 cfg v trig f = select4.rest cfg v trig f := by
+  rw [select4_after_bfr cfg v trig f hb]
+  unfold select4.cb4
+  split
+  · next i => simp [hp i (Or.inl rfl)]
+  · next b i => simp [hp i (Or.inr ⟨b, rfl⟩)]
+  · rfl
+
+/-- A non-zero `ra-PreambleIndex` of a PDCCH order, when the beam failure recovery case
+does not apply, is used with the SSB signalled by the PDCCH (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-005" "REQ-38321-5.1.2-006"]
+theorem select4_pdcchOrder (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts) (i : Nat)
+    (ht : trig = .pdcchOrder i ∨ ∃ b, trig = .ltmCandidatePdcchOrder b i) (hi : i ≠ 0) :
+    (select4 cfg v trig f).preamble = i ∧ (select4 cfg v trig f).ssb = some f.pdcchSsb := by
+  have h : select4 cfg v trig f = select4Pdcch i f := by
+    rcases ht with ht | ⟨b, ht⟩ <;>
+      (rw [select4_after_bfr cfg v trig f (by simp [ht])]; simp [select4.cb4, ht, hi])
+  rw [h]
+  exact ⟨rfl, rfl⟩
+
+/-- Else contention-free resources of an (Enhanced) LTM Cell Switch Command MAC CE, whose
+SSB is above the threshold, give the preamble and the SSB it signals (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-007" "REQ-38321-5.1.2-008"]
+theorem select4_ltmCfra (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
+    (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
+    (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
+    (p s : Nat) (hl : f.ltmCfra = some (p, s)) :
+    (select4 cfg v trig f).preamble = p ∧ (select4 cfg v trig f).ssb = some s := by
+  have h : select4 cfg v trig f = select4Ltm p s := by
+    rw [select4_after_pdcch cfg v trig f hb hp]
+    simp [select4.rest, hl]
+  rw [h]
+  exact ⟨rfl, rfl⟩
+
+/-- Else dedicated SSB resources of `rach-ConfigDedicated`, outside LTM recovery, give the
+selected SSB and its `ra-PreambleIndex` (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-009" "REQ-38321-5.1.2-010"]
+theorem select4_dedicatedSsb (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
+    (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
+    (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
+    (s : Nat) (hl : f.ltmCfra = none) (he : f.ltmExcludesDedicated = false)
+    (hs : f.dedicatedSsb = some s) :
+    (select4 cfg v trig f).preamble = preambleOf f.dedicatedPreambles (.ssb s) ∧
+      (select4 cfg v trig f).ssb = some s := by
+  have h : select4 cfg v trig f = select4DedSsb s f := by
+    rw [select4_after_pdcch cfg v trig f hb hp]
+    simp [select4.rest, hl, he, hs]
+  rw [h]
+  exact ⟨rfl, rfl⟩
+
+/-- Else dedicated CSI-RS resources of `rach-ConfigDedicated`, outside LTM recovery, give the
+selected CSI-RS and its `ra-PreambleIndex` (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-011" "REQ-38321-5.1.2-012"]
+theorem select4_dedicatedCsi (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
+    (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
+    (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
+    (c : Nat) (hl : f.ltmCfra = none) (he : f.ltmExcludesDedicated = false)
+    (hs : f.dedicatedSsb = none) (hc : f.dedicatedCsi = some c) :
+    (select4 cfg v trig f).preamble = preambleOf f.dedicatedPreambles (.csiRs c) ∧
+      (select4 cfg v trig f).csiRs = some c := by
+  have h : select4 cfg v trig f = select4DedCsi c f := by
+    rw [select4_after_pdcch cfg v trig f hb hp]
+    simp [select4.rest, hl, he, hs, hc]
+  rw [h]
+  exact ⟨rfl, rfl⟩
+
+/-- Else, for contention-based selection, the SSB above the threshold (else any SSB) is
+taken and the preamble is drawn from the pool of the selected group (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-021" "REQ-38321-5.1.2-022" "REQ-38321-5.1.2-030" "REQ-38321-5.1.2-031"]
+theorem select4_contentionBased (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (f : RaSelFacts)
+    (hb : trig = .spCellBfr → f.bfrCandidate = none ∨ f.bfrCfraAvailable = false)
+    (hp : ∀ i, trig = .pdcchOrder i ∨ (∃ b, trig = .ltmCandidatePdcchOrder b i) → i = 0)
+    (hl : f.ltmCfra = none)
+    (hd : f.ltmExcludesDedicated = true ∨ (f.dedicatedSsb = none ∧ f.dedicatedCsi = none))
+    (hsi : trig = .siRequest → f.siResources = false)
+    (hsib : trig = .sib1Request → f.sib1Resources = false) :
+    (select4 cfg v trig f).ssb = some (f.ssbAbove.getD f.anySsb) ∧
+      (select4 cfg v trig f).preamble = drawCbPreamble (group4 cfg v f) f := by
+  have h : select4 cfg v trig f = select4Cb cfg v f := by
+    rw [select4_after_pdcch cfg v trig f hb hp]
+    have hx : (if f.ltmExcludesDedicated then none else f.dedicatedSsb) = none ∧
+        (if f.ltmExcludesDedicated then none else f.dedicatedCsi) = none := by
+      rcases hd with h | ⟨h1, h2⟩
+      · simp [h]
+      · simp [h1, h2]
+    simp only [select4.rest, hl, hx.1, hx.2]
+    cases ht : trig with
+    | siRequest => simp [hsi ht]
+    | sib1Request => simp [hsib ht]
+    | _ => rfl
+  rw [h]
+  exact ⟨rfl, rfl⟩
+
 /-- 2-step dedicated SSB resource selection (5.1.2a). -/
 def select2DedSsb (s : Nat) (f : RaSelFacts) : RaSelection :=
   { kind := .dedicatedSsb, preamble := preambleOf f.dedicatedPreambles (.ssb s), ssb := some s }
 
 /-- 2-step contention-based resource selection (5.1.2a). -/
-@[req "REQ-38321-5.1.2-042" "REQ-38321-5.1.2-043" "REQ-38321-5.1.2-050" "REQ-38321-5.1.2-051"]
 def select2Cb (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
   { kind := .contentionBased (group2 cfg v f), preamble := drawCbPreamble (group2 cfg v f) f,
     ssb := some (f.ssbAbove.getD f.anySsb) }
@@ -1625,6 +1726,20 @@ def select2 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaSelection :=
   match if f.ltmExcludesDedicated then none else f.dedicatedSsb with
   | some s => select2DedSsb s f
   | none => select2Cb cfg v f
+
+/-- Without applicable contention-free 2-step resources, the SSB above the threshold (else
+any SSB) is taken and the preamble is drawn from the pool of the selected group
+(clause 5.1.2a). -/
+@[req "REQ-38321-5.1.2-042" "REQ-38321-5.1.2-043" "REQ-38321-5.1.2-050" "REQ-38321-5.1.2-051"]
+theorem select2_contentionBased (cfg : RaConfig) (v : RaVars) (f : RaSelFacts)
+    (hd : f.ltmExcludesDedicated = true ∨ f.dedicatedSsb = none) :
+    (select2 cfg v f).ssb = some (f.ssbAbove.getD f.anySsb) ∧
+      (select2 cfg v f).preamble = drawCbPreamble (group2 cfg v f) f := by
+  have h : select2 cfg v f = select2Cb cfg v f := by
+    unfold select2
+    rcases hd with h | h <;> simp [h]
+  rw [h]
+  exact ⟨rfl, rfl⟩
 
 /-- The preamble is chosen among the contention-based preambles exactly when
 no contention-free resource applies. -/
