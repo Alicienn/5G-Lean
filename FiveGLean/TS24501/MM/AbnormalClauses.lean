@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.TS24501.MM.UpdCore
+import FiveGLean.TS24501.MM.UpdRequest
 
 /-!
 # TS 24.501 clauses 5.5.1.2.7 and 5.5.1.3.7: the conditions of the abnormal cases
@@ -15,7 +15,9 @@ conditions of the specification and states what the machines then do:
 * case l of the update: the reason of the UE-initiated de-registration;
 * case p of the update: the loss of access for localized services;
 * cases h and i of the initial registration: the change of the tracking area
-  around the REGISTRATION COMPLETE.
+  around the REGISTRATION COMPLETE;
+* the permission to stop T3511 after a failed update;
+* two exceptions of cases a and n that combine several facts.
 -/
 
 namespace FiveGLean.TS24501.MM.AbnormalClauses
@@ -220,6 +222,75 @@ theorem update_localized_lost (hq : s.2.ongoing = some q) (he : q.emergencyPdu =
   · simp [Upd.ueHandle, hq, he, Upd.state, Upd.setState, UeMm.modAcc, UeMm.acc_setAcc]
 
 end Update
+
+/-! ## Stopping T3511 after a failed update -/
+
+/-- The occasions on which T3511 may be stopped. -/
+inductive T3511Occasion where
+  | entersConnectedMode
+  | interSystemChangeToS1
+  deriving DecidableEq, Repr
+
+/-- The timer commands of such an occasion. `ueStops` is the choice of the UE. -/
+def t3511OnOccasion (q : Upd.Req) (_ : T3511Occasion) (ueStops : Bool) :
+    List (TimerCmd UeTimer) :=
+  if q.t3511Stoppable && ueStops then [.stop .t3511] else []
+
+/-- An update without the MICO indication IE and the Extended DRX IE, started
+only for the periodic update or for one of the listed recoveries, that fails
+while the UE stays 5U1: T3511 may be stopped on either occasion. -/
+@[req "REQ-24501-5.5.1.3.7-063"]
+theorem update_t3511_may_stop (cfgR : Upd.Request.Config) (followOn : Bool) (q : Upd.Req)
+    (hq : cfgR.toReq followOn = some q)
+    (hmico : (cfgR.base.micoSupported && cfgR.base.requestMico) = false)
+    (hdrx : cfgR.base.extendedDrx = none)
+    (hts : cfgR.sit.triggers = [.b] ∨ cfgR.sit.triggers = [.f] ∨ cfgR.sit.triggers = [.o]
+      ∨ cfgR.sit.triggers = [.s])
+    (hs1 : cfgR.sit.s1ToN1 = false)
+    (cfg : Upd.Config) (u : UeMm) (r : Upd.UpdUe) (htai : r.taiInList = true)
+    (hst : (u.acc cfg.access).updateStatus = .updated) (ha : r.attempts + 1 < 5) :
+    .inr .t3511MayBeStopped ∈ (Upd.fail cfg u r q true none none).2.2
+      ∧ ∀ o, t3511OnOccasion q o true = [.stop .t3511] := by
+  have hflags : q.t3511Stoppable = true ∧ q.forcesAttempting = false ∧ q.afterS1ToN1 = false := by
+    unfold Upd.Request.Config.toReq at hq
+    rcases hts with h | h | h | h <;> simp [h, hmico, hdrx, hs1] at hq <;> subst hq <;>
+      exact ⟨rfl, rfl, rfl⟩
+  obtain ⟨h1, h2, h3⟩ := hflags
+  have hn : (if q.counted = true ∧ r.attempts < 5 then r.attempts + 1 else r.attempts) < 5 := by
+    split <;> omega
+  constructor
+  · simp [Upd.fail, htai, hst, h1, h2, h3, hn]
+  · intro o
+    simp [t3511OnOccasion, h1]
+
+/-! ## Exceptions of cases a and n that combine several facts -/
+
+/-- A NOTIFICATION over non-3GPP access counts when it is received while the UE
+is connected over non-3GPP access and idle over 3GPP access. -/
+def notificationSituation (received connectedNon3gpp idle3gpp : Bool) : Bool :=
+  received && connectedNon3gpp && idle3gpp
+
+/-- While T3346 runs, the update may start on such a NOTIFICATION. -/
+@[req "REQ-24501-5.5.1.3.7-004"]
+theorem update_t3346_notification (c : Upd.StartCtx) (received connectedNon3gpp idle3gpp : Bool)
+    (h1 : received = true) (h2 : connectedNon3gpp = true) (h3 : idle3gpp = true) :
+    Upd.mayStartWhileT3346
+      { c with notificationNon3gpp := notificationSituation received connectedNon3gpp idle3gpp }
+      = true := by
+  simp [Upd.mayStartWhileT3346, notificationSituation, h1, h2, h3]
+
+/-- A paging request of a UE that only uses control plane CIoT services. -/
+def cpCiotPaging (onlyControlPlaneCiot pagingReceived : Bool) : Bool :=
+  onlyControlPlaneCiot && pagingReceived
+
+/-- While T3448 runs, the update may start when a UE that only uses control
+plane CIoT 5GS optimization received a paging request. -/
+@[req "REQ-24501-5.5.1.3.7-050"]
+theorem update_t3448_cpCiotPaging (c : Upd.StartCtx) (onlyControlPlaneCiot pagingReceived : Bool)
+    (h1 : onlyControlPlaneCiot = true) (h2 : pagingReceived = true) :
+    Upd.mayStartWhileT3448
+      { c with cpCiotOnlyPaged := cpCiotPaging onlyControlPlaneCiot pagingReceived } = true := by
+  simp [Upd.mayStartWhileT3448, cpCiotPaging, h1, h2]
 
 /-! ## Cases h and i of the initial registration: the tracking area changes -/
 
