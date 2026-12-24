@@ -79,15 +79,6 @@ def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : B
 
 /-! ## Sensing thresholds and resource pools (6.3.5) -/
 
-/-- The thresholds of the two E-UTRA lists are selected by the priority in the
-decoded E-UTRA SCI and the priority to be transmitted (TS 38.214 clause
-8.1.4). -/
-@[req "REQ-38331-6.3.5-024" "REQ-38331-6.3.5-025"]
-theorem lte_thresholds_by_priorities (pssch psfch : List Int) (decoded toSend : Nat) :
-    TS38214.Sidelink.lteThresholds pssch (some psfch) decoded toSend =
-      (TS38214.Sidelink.thresholdOf pssch decoded toSend,
-        some (TS38214.Sidelink.thresholdOf psfch decoded toSend)) := rfl
-
 /-- Sub-channel counts allowed on PSSCH. -/
 @[req "REQ-38331-6.3.5-014"]
 def subchannelsAllowed (minimum maximum used : Nat) : Bool := minimum ≤ used && used ≤ maximum
@@ -147,23 +138,28 @@ def preferred (option2 prioritize : Bool) (reserved : Nat) (sharesTo : Nat → B
 #guard preferred true false 5 (fun _ => true) [7, 3] = [7, 3]
 
 /-- Whether dynamic co-channel coexistence with LTE sidelink excludes the candidate resource
-`c`: with the field, the UE runs steps 5LTE1, 5LTE2, 5LTE3 and 6LTE of TS 38.214 clause 8.1.4;
-without it, it does not perform them and none of them excludes anything. -/
-@[req "REQ-38331-6.3.5-026"]
-def lteCoexistenceExcludes {α : Type} (field : Option α) (poolOverlapsLte : Bool)
+`c`. With `sl-NRPSSCH-EUTRA-ThresRSRP-List` (`pssch`) the UE runs steps 5LTE1, 5LTE2, 5LTE3 and
+6LTE of TS 38.214 clause 8.1.4; without it, it does not perform them and none of them excludes
+anything. The thresholds of that list and of `sl-NRPSFCH-EUTRA-ThresRSRP-List` (`psfch`) are
+selected by the priority in the decoded E-UTRA SCI and the priority to be transmitted. -/
+@[req "REQ-38331-6.3.5-024" "REQ-38331-6.3.5-025" "REQ-38331-6.3.5-026"]
+def lteCoexistenceExcludes (pssch psfch : Option (List Int)) (poolOverlapsLte : Bool)
     (ownGrant : Option (Nat × (TS38214.Sidelink.Candidate → Bool))) (alsoLower hasPsfch : Bool)
-    (thPsfch : Nat → Nat → Option Int) (th : Nat → Nat → Int) (offset : Int) (prioTx : Nat)
-    (res : List TS38214.Sidelink.LteReservation) (c : TS38214.Sidelink.Candidate) : Bool :=
-  field.isSome &&
-    (TS38214.Sidelink.excluded5Lte1 poolOverlapsLte res c
+    (offset : Int) (prioTx : Nat) (res : List TS38214.Sidelink.LteReservation)
+    (c : TS38214.Sidelink.Candidate) : Bool :=
+  match pssch with
+  | none => false
+  | some list =>
+    let th := fun pi pj => TS38214.Sidelink.lteThresholds list psfch pi pj
+    TS38214.Sidelink.excluded5Lte1 poolOverlapsLte res c
       || TS38214.Sidelink.excluded5Lte2 ownGrant prioTx alsoLower c
-      || TS38214.Sidelink.excluded5Lte3 hasPsfch thPsfch prioTx res c
-      || TS38214.Sidelink.excluded6Lte th offset prioTx res c)
+      || TS38214.Sidelink.excluded5Lte3 hasPsfch (fun pi pj => (th pi pj).2) prioTx res c
+      || TS38214.Sidelink.excluded6Lte (fun pi pj => (th pi pj).1) offset prioTx res c
 
-#guard lteCoexistenceExcludes (some ()) true none false false (fun _ _ => none) (fun _ _ => 0) 0 1
+#guard lteCoexistenceExcludes (some []) none true none false false 0 1
   [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
-#guard !lteCoexistenceExcludes (none : Option Unit) true none false false (fun _ _ => none)
-  (fun _ _ => 0) 0 1 [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
+#guard !lteCoexistenceExcludes none none true none false false 0 1
+  [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
 
 /-- At most one SDAP configuration of a destination is its default. -/
 @[req "REQ-38331-6.3.5-030"]

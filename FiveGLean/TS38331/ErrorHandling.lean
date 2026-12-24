@@ -291,14 +291,23 @@ def heldAfterNotComprehended {α : Type} (origin : Framework.Origin) (need : Fra
 
 /-- A mandatory field whose value the UE does not comprehend and that has no
 default value is handled as absent by the rules of 10.4: it is a missing
-mandatory member of its sequence. The result is that of `received`. -/
+mandatory member of its sequence, and the result is that of `received`. The
+outer `none` is another case of 10.3: a default value or an optional field. -/
 @[req "REQ-38331-10.3-004"]
-def receivedWithNotComprehended (channel : LogicalChannel)
-    (before after : List (Presence × Field)) : Option (Option Field) :=
-  received channel (.seq (before ++ (.mandatory, .leaf false) :: after))
+def receivedWithNotComprehended {α : Type} (channel : LogicalChannel)
+    (default? : Option α) (optional : Bool) (before after : List (Presence × Field)) :
+    Option (Option (Option Field)) :=
+  match notComprehendedValue default? optional with
+  | .mandatoryAbsent =>
+    some (received channel (.seq (before ++ (.mandatory, .leaf false) :: after)))
+  | _ => none
 
-#guard (receivedWithNotComprehended .bcch [] []).map Option.isNone == some true
-#guard (receivedWithNotComprehended .dcch [] []).isNone
+#guard (receivedWithNotComprehended (α := Nat) .bcch none false [] []).map
+  (·.map Option.isNone) == some (some true)
+#guard (receivedWithNotComprehended (α := Nat) .dcch none false [] []).map Option.isNone ==
+  some true
+#guard (receivedWithNotComprehended .bcch (some 1) false [] []).isNone
+#guard (receivedWithNotComprehended (α := Nat) .bcch none true [] []).isNone
 
 /-- A list is treated as if the entry missing a mandatory field was absent. -/
 @[req "REQ-38331-10.4-002"]
