@@ -476,13 +476,23 @@ def drxO := (SlDrxMachine { onDurationTicks := 4, inactivityTicks := 6, retxTick
 #guard slActiveTime Timers.empty { csiPending := true } == true
 #guard slActiveTime Timers.empty { announcedPeriodic := true } == true
 #guard slActiveTime Timers.empty {} == false
-#guard slRttStart .unicastOccasionsNotSent == .afterLastOccasion
-#guard slRttStart .groupNegOnlyPositive == .afterPsfchResource
-#guard slRttStart .disabledRetxScheduled == .afterPssch
-#guard slRttNoPsfch == (0, .afterPssch)
-#guard slRttValue true 10 20 == 10
-#guard slRttValue false 10 20 == 20
-#guard slRttFromSci 15 10 == 5
+-- HARQ feedback enabled, unicast, occasions configured, not sent: after the last occasion.
+#guard slRttStart true true .unicast false true false false false == some .afterLastOccasion
+-- Groupcast negative-only, positive acknowledgement: after the PSFCH resource.
+#guard slRttStart true true .groupcast true false true false false == some .afterPsfchResource
+-- Feedback disabled with retransmissions scheduled, or no PSFCH: after the PSSCH.
+#guard slRttStart true false .unicast false false false false true == some .afterPssch
+#guard slRttStart false true .unicast false false false true false == some .afterPssch
+#guard slRttStart true true .broadcast false false false true false == none
+def rttT : SlRttTimers := { unicast1 := 1, groupcast1 := 2, unicast2 := 3, groupcast2 := 4 }
+#guard slRttDuration rttT .unicast (some 15) 10 true true == some 5
+#guard slRttDuration rttT .unicast none 10 true true == some 1
+#guard slRttDuration rttT .groupcast none 10 true true == some 2
+#guard slRttDuration rttT .unicast none 10 true false == some 3
+#guard slRttDuration rttT .groupcast none 10 true false == some 4
+#guard slRttDuration rttT .groupcast none 10 false true == some 0
+#guard slSelectInactivityTimer .groupcast [10, 30] none false == some 30
+#guard slSelectInactivityTimer .broadcast [10, 30] none false == none
 #guard uuSlRttStart true false == .afterPucchResource
 #guard uuSlRttStart false false == .afterPdcchOccasion
 #guard uuSlOnRttExpiry false false true == true
