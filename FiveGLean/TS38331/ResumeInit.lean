@@ -66,7 +66,7 @@ def reselectionChoice (emergency : Bool) : Choice :=
   if emergency then { category := some 2, cause := some "emergency" }
   else { category := some 8, cause := some "srs-PosConfigOrActivationReq" }
 
-@[req "REQ-38331-5.3.13.2-003" "REQ-38331-5.3.13.2-005"]
+@[req "REQ-38331-5.3.13.2-003"]
 def choice (r : Request) : Choice :=
   match r.trigger with
   | .network => { category := some 0 }
