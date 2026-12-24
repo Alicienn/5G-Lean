@@ -191,6 +191,15 @@ self	29244-6491cc0d-675095.k.f.c	REQ-29244-5.2.2.2.1-015	FiveGLean.TS29244.Urr.s
 self	29244-6491cc0d-675095.k.f.c	REQ-29244-5.2.2.2.1-051	FiveGLean.TS29244.Urr.associatePdr
 self	29244-6491cc0d-675095.k.f.c	REQ-29244-5.2.2.3.1-001	FiveGLean.TS29244.UsageProc.reportOnTrigger
 self	29244-6491cc0d-675095.k.f.c	REQ-29244-5.2.2.3.1-016	FiveGLean.TS29244.Urr.handleNonZeroQuotaResume
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.2-009	FiveGLean.TS29244.Pcc.enforcePacketRateStep
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.2-013	FiveGLean.TS29244.Pcc.sessionReleasePacketRateReport
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.2-014	FiveGLean.TS29244.Pcc.enforcePacketRateStep
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.2-015	FiveGLean.TS29244.Pcc.enforcePacketRateStep
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.3-004	FiveGLean.TS29244.Pcc.attachSmallDataRateQer
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.3-005	FiveGLean.TS29244.Pcc.attachSmallDataRateQer
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.3-006	FiveGLean.TS29244.Pcc.attachApnRateQer
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.15.3-014	FiveGLean.TS29244.Pcc.attachSmallDataRateQer
+self	29244-6491cc0d-a2dc82.k.f.c	REQ-29244-5.4.17-001	FiveGLean.TS29244.Pcc.rgUeQosDiff
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-5.2.1-045	FiveGLean.TS29244.Forwarding.handlePacketInSession
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-5.2.3.1-009	FiveGLean.TS29244.Forwarding.handlePacketInSession
 self	29244-6491cc0d-b302d5.f.c	REQ-29244-5.2.4.2-006	FiveGLean.TS29244.Forwarding.shouldNotifyDuringExtendedBuffering

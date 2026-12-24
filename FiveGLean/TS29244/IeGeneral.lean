@@ -164,12 +164,31 @@ def allDistinct {α : Type} [BEq α] : List α → Bool
 with `DUPL` set, `Duplicating Parameters` targeting `"LI Function"`, GTP-U
 encapsulation enabled, and a well-formed F-TEID uniquely assigned among the
 intercepted PDRs. -/
-@[req "REQ-29244-5.7.2-003" "REQ-29244-5.7.2-002"]
 def validLiProvisioning (pdrs : List LiPdr) (fars : List LiFar) : Bool :=
   let intercepted := pdrs.filter (·.intercept)
   let targets := intercepted.filterMap fun pdr =>
     (findFar fars pdr.farId).bind LiFar.liTargetFteid
   targets.length == intercepted.length && allDistinct targets
+
+/-- Make a FAR duplicate its packets and forward the copies over GTP-U to the LI Function, at the
+F-TEID assigned in the SX3LIF (or LMISF for S8HR). -/
+def duplicateToLi (far : LiFar) (fteid : FTeid) : LiFar :=
+  { far with
+    applyAction := { far.applyAction with dupl := true }
+    duplicatingParams := some
+      { destInterface := .liFunction, outerHeaderCreationGtpu := true, targetFteid := fteid } }
+
+/-- CP function provisioning of lawful interception: the FAR of every PDR of traffic to be
+intercepted gets the DUPL flag and Duplicating Parameters. Fails unless each intercepted PDR then
+has a target F-TEID of its own. -/
+@[req "REQ-29244-5.7.2-003" "REQ-29244-5.7.2-002"]
+def provisionLi (pdrs : List LiPdr) (fars : List LiFar) (assigned : Nat → FTeid) :
+    Option (List LiFar) :=
+  let fars' := fars.map fun f =>
+    if pdrs.any (fun p => p.intercept && p.farId == f.farId) then
+      duplicateToLi f (assigned f.farId)
+    else f
+  if validLiProvisioning pdrs fars' then some fars' else none
 
 /-- Association entry mapping a uniquely assigned SX3LIF/LMISF F-TEID to an
 intercepted traffic identifier. -/
