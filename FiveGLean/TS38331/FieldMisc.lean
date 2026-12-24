@@ -245,24 +245,48 @@ def puschTimeDomainWindowValid (puschTimeDomainWindowLength maxDmrsBundlingDurat
     Bool :=
   decide (puschTimeDomainWindowLength ≤ maxDmrsBundlingDurationPusch)
 
-/-- The default time domain window is the shorter of the transmission and the
-maximum duration. -/
-@[req "REQ-38331-6.3.2-119" "REQ-38331-6.3.2-121" "REQ-38331-6.3.2-122"]
-def bundlingWindow (configured : Option Nat) (transmission maximum : Nat) : Nat :=
-  configured.getD (min transmission maximum)
+/-- The PUCCH time domain window: the configured length, else the shorter of
+the duration of all PUCCH repetitions and the maximum DMRS bundling duration for
+PUCCH, both in consecutive slots. -/
+@[req "REQ-38331-6.3.2-119"]
+def pucchTimeDomainWindow (pucchTimeDomainWindowLength : Option Nat)
+    (allPucchRepetitionsDuration maxDmrsBundlingDurationPucch : Nat) : Nat :=
+  pucchTimeDomainWindowLength.getD
+    (min allPucchRepetitionsDuration maxDmrsBundlingDurationPucch)
+
+/-- The same for PUSCH repetition type A or B, over all PUSCH repetitions. -/
+@[req "REQ-38331-6.3.2-121"]
+def puschRepetitionTimeDomainWindow (puschTimeDomainWindowLength : Option Nat)
+    (allPuschRepetitionsDuration maxDmrsBundlingDurationPusch : Nat) : Nat :=
+  puschTimeDomainWindowLength.getD
+    (min allPuschRepetitionsDuration maxDmrsBundlingDurationPusch)
+
+/-- The same for TB processing over multiple slots, over the whole TBoMS
+transmission including its repetitions. -/
+@[req "REQ-38331-6.3.2-122"]
+def tbomsTimeDomainWindow (puschTimeDomainWindowLength : Option Nat)
+    (tbomsDurationWithRepetitions maxDmrsBundlingDurationPusch : Nat) : Nat :=
+  puschTimeDomainWindowLength.getD
+    (min tbomsDurationWithRepetitions maxDmrsBundlingDurationPusch)
 
 theorem default_window_valid (t m : Nat) :
-    pucchTimeDomainWindowValid (bundlingWindow none t m) m = true := by
-  simp [pucchTimeDomainWindowValid, bundlingWindow, Nat.min_le_right]
+    pucchTimeDomainWindowValid (pucchTimeDomainWindow none t m) m = true := by
+  simp [pucchTimeDomainWindowValid, pucchTimeDomainWindow, Nat.min_le_right]
 
-/-- Group hopping with transform precoding follows the cell parameter; the UE
-specific field disables it for PUSCH transmissions except Msg3. -/
+/-- Group hopping of DMRS with transform precoding: the cell parameter
+`groupHoppingEnabledTransformPrecoding` configures it, and the UE specific field
+disables it for PUSCH transmissions except Msg3. `none` without transform
+precoding, which these two parameters do not concern. -/
 @[req "REQ-38331-6.3.2-125" "REQ-38331-6.3.2-311" "REQ-38331-6.3.2-126"]
-def groupHopping (cellSpecific ueDisables msg3 : Bool) : Bool :=
-  cellSpecific && (msg3 || !ueDisables)
+def transformPrecodedGroupHopping (transformPrecoder groupHoppingEnabledTransformPrecoding
+    sequenceGroupHoppingDisabled msg3 : Bool) : Option Bool :=
+  if transformPrecoder then
+    some (groupHoppingEnabledTransformPrecoding && (msg3 || !sequenceGroupHoppingDisabled))
+  else none
 
-theorem msg3_keeps_cell_setting (c d : Bool) : groupHopping c d true = c := by
-  simp [groupHopping]
+theorem msg3_keeps_cell_setting (c d : Bool) :
+    transformPrecodedGroupHopping true c d true = some c := by
+  simp [transformPrecodedGroupHopping]
 
 /-! ## Resource blocks and rate matching -/
 
@@ -283,9 +307,19 @@ def selectedAllocation {α : Type} (list : List α) (index : Nat) : Option α :=
 
 /-! ## Forwarding, positioning and measurement gaps -/
 
-/-- All resources of a forwarding set have the same periodicity. -/
-@[req "REQ-38331-6.3.2-220" "REQ-38331-6.3.2-221"]
-def samePeriodicity (periods : List Nat) : Bool := periods.all fun p => periods.all (p == ·)
+/-- All periodic forwarding resources of one resource set have the same
+periodicity. -/
+@[req "REQ-38331-6.3.2-220"]
+def periodicFwdSetOnePeriodicity (periodicFwdResourcePeriodicities : List Nat) : Bool :=
+  periodicFwdResourcePeriodicities.all fun p =>
+    periodicFwdResourcePeriodicities.all (p == ·)
+
+/-- All semi-persistent forwarding resources of one resource set have the same
+periodicity. -/
+@[req "REQ-38331-6.3.2-221"]
+def semiPersistentFwdSetOnePeriodicity (semiPersistentFwdResourcePeriodicities : List Nat) : Bool :=
+  semiPersistentFwdResourcePeriodicities.all fun p =>
+    semiPersistentFwdResourcePeriodicities.all (p == ·)
 
 @[req "REQ-38331-6.3.2-225"]
 def prsSetFits (duration periodicity : Nat) : Bool := decide (duration ≤ periodicity)
@@ -510,7 +544,7 @@ def nsPmaxEntries {α β : Type} (nsPmaxList : List α) (v1760 : Option (List β
 /-! ## Examples -/
 
 #guard pcis { start := 4, range := some 3 } = [4, 5, 6]
-#guard bundlingWindow none 8 4 = 4
+#guard pucchTimeDomainWindow none 8 4 = 4
 #guard rateMatched [true, false] [false, true] = [(0, 1)]
 #guard activatedFailureRs [[1, 2], [3]] 2 = [1, 2, 3]
 #guard activatedFailureRs [[1, 2], [3]] 1 = [3]
