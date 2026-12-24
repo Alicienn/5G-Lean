@@ -202,3 +202,121 @@ each other's declarations). They are now on the right ones.
 | 6.3.2-467, 6.3.2-470 | the number of entries in a row is a recommendation; `JointTable.Valid` is part of `ServingCellDedicated.Valid`, which turns it into a rejection |
 | 12-002 | the sentence is about a message included in `DLInformationTransferMRDC`; no message type appears in the model of the processing delay |
 | 11.2.3-006 | the candidate cell lists of `CG-Config` and `CG-ConfigInfo` are not modelled; a negated flag does not state the sentence |
+
+## Removed by the review of clauses 5.8 to 5.10
+
+| Sentences | Why |
+|---|---|
+| 5.8.5.2-001 | The condition that the UE is transmitting sidelink communication, discovery or positioning is not tested |
+| 5.8.5.2-002 | The synchronisation frequency list conditions are folded into one free Boolean and the content of the transmission is not stated |
+| 5.8.5.2-003 | The preconfiguration conditions are folded into free Booleans and the content of the transmission is not stated |
+| 5.8.5.3-002, 5.8.5.3-003, 5.8.5.3-004, 5.8.5.3-005, 5.8.5.3-006, 5.8.5.3-007, 5.8.5.3-008, 5.8.5.3-009 | The condition of a covered or listed frequency is not tested: only select distinguishes the cases |
+| 5.8.5.3-010 | No SyncRef UE is selected: the reference is an input although the library models the selection of 5.8.6 |
+| 5.8.5.3-012, 5.8.5.3-016 | The theorem states only that the timing differs, not that the slot is of allocation 1 or 2 |
+| 5.8.5.3-017 | The theorem states only the range: neither the uniform draw nor the condition of no identity drawn before |
+| 5.8.5.3-018 | The condition that no identity has been randomly selected before is not tested |
+| 5.8.6.2-003, 5.8.6.2-004, 5.8.6.2-005 | The condition that no sl-SyncFreqList is configured, or that none of the selected frequencies is in it, is not tested |
+| 5.8.6.2-013 | The reliability of GNSS is not tested |
+| 5.8.6.2-017, 5.8.6.2-024 | The theorem leaves out other UEs of this group, such as SLSSID 337 with inCoverage true |
+| 5.8.8-003, 5.8.8-004, 5.8.13.3-002, 5.8.13.3-003 | The timer and pool conditions are folded into one Boolean and the parent conditions are tested only by the caller |
+| 5.8.8-005, 5.8.8-006, 5.8.8-007, 5.8.8-008, 5.8.8-009, 5.8.13.3-004 | The parent conditions (frequency, state or resource configuration) are tested only by the caller |
+| 5.8.8-010 | The condition that the operation conditions of 5.8.2 are met is not tested |
+| 5.8.9.1.2-004, 5.8.9.1.2-008 | The entry carries only an index and a channel identity: nothing of the received bearer or RLC configuration |
+| 5.8.9.1.2-005 | The entry carries only an index: nothing of the received radio bearer configuration |
+| 5.8.9.1.2-015 | No timer is started: send only records the configuration as pending |
+| 5.8.9.1.2-018 | The field is included only under a free Boolean that the sentence does not state |
+| 5.8.9.1.2-019 | No message is submitted: send only records the configuration as pending |
+| 5.8.9.1.2-020 | The frequency condition is not tested and the connected and scheduled conditions are one Boolean |
+| 5.8.9.1.2-024 | The relay role and the case of no transmission since the request are not tested |
+| 5.8.9.1.2-025, 5.8.9.1.2-026 | The relay role and the condition that both per-hop connections are established are not tested |
+| 5.8.9.1.2-027, 5.8.9.1.2-028, 5.8.9.1.2-029, 5.8.9.1.2-030, 5.8.9.1.2-031 | The role, RRC state and initiation conditions of the parent bullets are not tested |
+| 5.8.9.1.3-002 | Only a tag for the reset, although the library models the sidelink reset procedure |
+| 5.8.9.1.3-003 | Only a tag for the DRB release, although the library models that procedure |
+| 5.8.9.1.3-005 | Only a tag for the DRB addition, although the library models that procedure |
+| 5.8.9.1.3-008 | The release conditions are one free Boolean and the release is only a tag |
+| 5.8.9.1.3-009 | The modification conditions are one free Boolean and the procedure is only a tag |
+| 5.8.9.1.3-010 | Only a tag, although the library models the release of the additional RLC bearer |
+| 5.8.9.1.3-011 | Only a tag, although the library models the addition of the additional RLC bearer |
+| 5.8.9.1.3-012 | Only a tag, although the library models the modification of the additional RLC bearer |
+| 5.8.9.1.3-013 | Only a tag, although the library models the sidelink carrier release |
+| 5.8.9.1.3-014 | Only a tag, although the library models the sidelink carrier addition |
+| 5.8.9.1.3-015 | The received value is only stored: the sidelink measurement configuration procedure the library models is not performed |
+| 5.8.9.1.3-018, 5.8.9.1.3-019, 5.8.9.1.3-020 | Only a tag, although the library models the PC5 Relay RLC channel procedures |
+| 5.8.9.1.3-029, 5.8.9.1.3-030, 5.8.9.1.3-032 | The else branch of the failure case, that the UE can comply, is not tested |
+| 5.8.9.1.3-031 | Only a Boolean: the sidelink DRX state the library models is not set to none |
+| 5.8.9.1.8-002, 5.8.9.1.9-002 | No timer is stopped: the declaration only clears the pending configuration |
+| 5.8.9.1.8-004 | Only a Boolean: the sidelink UE information procedure the library models is not performed |
+| 5.8.9.1.10-003 | The list of identifiers is emptied: the sidelink DRB release procedure of 5.8.9.1a.1 that the library models is not performed |
+| 5.8.9.1.10-006 | The declaration only gives a timing Boolean: nothing about release conditions or the DRB |
+| 5.8.9.1.10-007, 5.8.9.1.10-009 | The timing condition of the unicast case (after RRCReconfigurationCompleteSidelink) is not tested |
+| 5.8.9.1.10-008, 5.8.9.1.10-010, 5.8.9.1.10-017, 5.8.9.1.10-018, 5.8.9.1.10-019, 5.8.9.1.10-026, 5.8.9.1.10-027, 5.8.9.1.10-028, 5.8.9.1.10-029 | The timing condition of the unicast case is not tested |
+| 5.8.9.1.10-011 | The reception of RRCReconfigurationSidelink or RRCReconfigurationCompleteSidelink that times the release is not tested |
+| 5.8.9.1.10-012 | The sidelink UE information procedure of 5.8.3 is only a tag although the library models it |
+| 5.8.9.1.10-014 | Neither the L2 U2U Remote UE condition nor the restriction to end-to-end DRBs is tested |
+| 5.8.9.1.10-015, 5.8.9.1.10-024, 5.8.9.1.10-030 | The procedure of 5.8.9.11.2 is only a tag although the library models its message |
+| 5.8.9.1.10-016 | The declaration only gives a timing Boolean: nothing about addition conditions or the DRB |
+| 5.8.9.1.10-020 | The per-hop DRB condition and the timing condition of the unicast case are not tested |
+| 5.8.9.1.10-021 | No logical channel is configured (only the source is named) and no sidelink UE information |
+| 5.8.9.1.10-022, 5.8.9.1.10-055, 5.8.9.1.10-056 | No logical channel is configured: only the source of its configuration is named |
+| 5.8.9.1.10-023, 5.8.9.1.10-057 | No logical channel is configured and no new LCID is assigned |
+| 5.8.9.1.10-025 | The declaration only gives a timing Boolean: nothing about modification conditions or the DRB |
+| 5.8.9.1.10-037 | Only the dissociation from the RLC channel is named: the SRAP reconfiguration is missing |
+| 5.8.9.1.10-040, 5.8.9.1.10-041, 5.8.9.1.10-045, 5.8.9.1.10-046 | Picks one of two numbers: the restriction to the time before the initial RRCReconfigurationCompleteSidelink is not tested |
+| 5.8.9.1.10-048 | Only the association with the RLC channel is named: the configuration of the mapping to SRAP is missing |
+| 5.8.9.1.10-050 | The cast type and the timing condition of the unicast case are not tested |
+| 5.8.9.1.10-051, 5.8.9.1.10-052 | Only chooses which list names the bearers: nothing is released |
+| 5.8.9.1.10-054 | Only adds an index: the RLC configuration and the conditions of the addition are missing |
+| 5.8.9.1.10-064, 5.8.9.1.10-065, 5.8.9.1.10-067, 5.8.9.1.10-068, 5.8.9.1.10-069, 5.8.9.1.10-070, 5.8.9.1.10-075 | The cast type and origin condition (unicast, peer message or after RRCReconfigurationCompleteSidelink) is not tested |
+| 5.8.9.1.10-072 | Only adds an identifier: the carrier configuration and the peer message condition are missing |
+| 5.8.9.1.10-073 | Only adds an identifier: the point A configuration and the timing condition are missing |
+| 5.8.9.1.10-074 | The mapping of the carrier to the QoS flows and the timing condition are not tested |
+| 5.8.9.2.4-003 | The candidates are filtered but not prioritised in the order of frequencyBandListFilterSidelink |
+| 5.8.9.3-011, 5.8.9.5-010 | The re-establishment of 5.3.7 is only a tag although the library models it |
+| 5.8.9.3-012 | The sidelink UE information of 5.8.3.3 is only a tag although the library models the message |
+| 5.8.9.3-013 | The Remote UE information procedure of 5.8.9.8 is only a tag although the library models its message |
+| 5.8.9.3-015, 5.8.9.5-014 | The notification of 5.8.9.10 is only a tag although the library models it |
+| 5.8.9.3-016, 5.8.9.5-015 | The actions of 5.8.9.3b are only a tag although relayUeE2eFailure models them |
+| 5.8.9.3-018, 5.8.9.5-012 | The actions of 5.8.9.3a are only a tag although remoteUeE2eFailure models them |
+| 5.8.9.3-025, 5.8.9.5-021 | The message of 5.8.9.8.2 is only a tag although the library models it |
+| 5.8.9.3-026 | The condition that the PC5 link is not needed for U2U relay operation but not released is not tested |
+| 5.8.9.3-030 | The sidelink UE information procedure of 5.8.3.2 is only a tag although the library models it |
+| 5.8.9.4.1-003 | Returns the received block: no selected SyncRef UE condition and no validity of a stored version |
+| 5.8.9.4.2-002 | Identity function: none of the values of the received block is applied to anything |
+| 5.8.9.6.3-001 | Neither the unicast scope nor that assistance information was received from the peer is tested |
+| 5.8.9.6.3-002 | The sidelink unicast scope of the sentence is not tested |
+| 5.8.9.7.0-002 | Only lists which channel procedure to run: the modelled procedures are not performed |
+| 5.8.9.10.4-009, 5.8.9.10.4-010 | The role condition, acting as L2 U2U Remote UE, is not tested |
+| 5.8.9.10.4-011 | Only returns the failed connections: the actions of 5.8.9.3a are not performed |
+| 5.8.10.2.3-002 | The entry is replaced only if its object and report configuration are stored, a condition the sentence does not state |
+| 5.8.10.2.3-003 | The new entry is added only if its object and report configuration are stored, a condition the sentence does not state |
+| 5.8.10.2.3-005 | The theorem is about dropIds in general and does not state that the identity addition performs it |
+| 5.8.10.2.4-005 | The theorem is about dropIds in general and does not state that the object removal performs it |
+| 5.8.10.2.6-005 | The theorem is about dropIds in general and does not state that the configuration removal performs it |
+| 5.8.10.3.1-003, 5.8.10.3.1-004 | Only lists which quantities to derive on which reference signal: no filtered result is derived |
+| 5.8.10.3.2-004 | The filtering is a free function passed in: nothing of 5.5.3.2 is stated |
+| 5.8.10.4.1-002, 5.8.10.4.1-003, 5.8.10.4.1-004 | Neither the event type nor the entry condition over sl-TimeToTrigger is tested |
+| 5.8.10.4.1-005 | Neither the event type nor the entry condition is tested and the reporting procedure is only a Boolean |
+| 5.8.10.4.1-006, 5.8.10.4.1-007 | The condition of a subsequent frequency not in sl-FrequencyTriggeredList is not stated |
+| 5.8.10.4.1-008 | The condition of a subsequent frequency is not stated and the reporting procedure is only a Boolean |
+| 5.8.10.4.1-009, 5.8.10.4.1-011, 5.8.10.4.1-012 | The leaving condition for a listed frequency over sl-TimeToTrigger is not tested |
+| 5.8.10.4.1-010 | The leaving condition is not tested and the reporting procedure is only a Boolean |
+| 5.8.10.4.1-013, 5.8.10.4.1-014 | Neither the periodical report type nor the availability of a first result is tested |
+| 5.8.10.5.1-007 | The timer is only marked running: the value sl-ReportInterval is not represented |
+| 5.8.10.5.1-009 | The identity list is not touched: only a Boolean says whether the identity is kept |
+| 5.8.11-001 | The condition that sl-ZoneConfig is configured is not tested |
+| 5.8.13.2-002, 5.8.13.2-003, 5.8.13.2-004 | The parent condition, a frequency configured for discovery, is tested only by the caller |
+| 5.8.13.3-005, 5.8.13.3-006 | The frequency, connected state and discovery kind conditions are not tested |
+| 5.8.13.3-007, 5.8.13.3-008, 5.8.13.3-009, 5.8.13.3-010 | The parent conditions (serving SIB12, discovery kind) are tested only by the caller |
+| 5.8.13.3-011 | The relay discovery cases with their threshold conditions are not tested |
+| 5.8.14.2-002, 5.8.14.2-003, 5.8.15.2-002, 5.8.15.2-003, 5.8.17.2-002, 5.8.17.2-003, 5.8.19.2-002, 5.8.19.2-003, 5.8.19.2-005, 5.8.19.2-006, 5.8.19.2-008, 5.8.19.2-009 | The restriction to conditions previously not met (entry) or previously met (leaving) is not stated: only the step function that calls this one tests it |
+| 5.8.15.3-001 | A lead-in linked to the trigger test: capability and configuration by upper layers are not tested |
+| 5.8.15.3-002, 5.8.16.2-006, 5.8.16.3-003, 5.8.17.2-006, 5.8.17.3-001 | Only selects a coefficient: the layer 3 filtering the library models is not applied |
+| 5.8.15.3-004, 5.8.15.3-005 | The parent conditions that start the reselection are not tested |
+| 5.8.18.3-002, 5.8.18.3-003 | The connected state and frequency conditions are not tested and the timer conditions are folded into one Boolean |
+| 5.8.18.3-004 | The connected state and frequency conditions are not tested |
+| 5.8.18.3-005 | Neither the connected state nor the pool received in RRCReconfiguration is tested |
+| 5.8.18.3-006 | The pool provided by SIB23 and the case of a selected random selection are missing |
+| 5.8.18.3-007 | The pool provided by SIB12 and the case of a selected random selection are missing |
+| 5.8.18.3-009 | The period from connection establishment or resume until the dedicated configuration is missing |
+| 5.8.18.3-010 | The condition that the frequency is not in the cell configuration is not tested |
+| 5.9.4.5-004 | The services are a free input: the determination of 5.9.4.4 that the library models is not used |

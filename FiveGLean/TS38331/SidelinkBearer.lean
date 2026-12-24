@@ -37,7 +37,6 @@ inductive Origin where
   deriving Repr, DecidableEq
 
 /-- Whether the UE performs a release, addition or modification now. -/
-@[req "REQ-38331-5.8.9.1.10-006" "REQ-38331-5.8.9.1.10-016" "REQ-38331-5.8.9.1.10-025"]
 def appliesNow (cast : Cast) (origin : Origin) (completeReceived : Bool) : Bool :=
   match cast with
   | .unicast => origin == .peer || completeReceived
@@ -92,23 +91,20 @@ inductive Entity where
   | ueInformationTransfer
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.1.10-008"]
 def releaseSteps (sdapConfigured : Bool) : List Entity :=
   .pdcp :: (if sdapConfigured then [.sdapIndication] else []) ++ [.unusedSdap]
 
 /-- A per-hop unicast DRB also loses its RLC entity and logical channel. -/
-@[req "REQ-38331-5.8.9.1.10-011" "REQ-38331-5.8.9.1.10-012"]
 def perHopReleaseSteps (d : SlDrb) : List Entity :=
   if d.perHop && d.cast == .unicast then [.rlcAndLogicalChannel, .ueInformation] else []
 
 /-- On sidelink radio link failure everything of the destination goes. -/
-@[req "REQ-38331-5.8.9.1.10-013" "REQ-38331-5.8.9.1.10-014"]
+@[req "REQ-38331-5.8.9.1.10-013"]
 def releaseDestination (s : Bearers) (destination : Nat) : Bearers :=
   { drbs := s.drbs.filter (·.destination != destination),
     sdap := s.sdap.filter (·.1 != destination) }
 
 /-- Release a DRB, and the SDAP entity that no DRB uses any more. -/
-@[req "REQ-38331-5.8.9.1.10-007" "REQ-38331-5.8.9.1.10-009"]
 def releaseDrb (s : Bearers) (index : Nat) : Bearers :=
   let drbs := s.drbs.filter (·.index != index)
   { drbs, sdap := s.sdap.filter fun k => drbs.any fun d => d.key == k }
@@ -139,8 +135,6 @@ theorem wf_releaseDestination (s : Bearers) (dest : Nat) (h : s.Wf) :
 
 /-- Establish the SDAP entity if the destination has none for this cast type,
 and the DRB. -/
-@[req "REQ-38331-5.8.9.1.10-017" "REQ-38331-5.8.9.1.10-018" "REQ-38331-5.8.9.1.10-019"
-  "REQ-38331-5.8.9.1.10-020"]
 def addDrb (s : Bearers) (d : SlDrb) : Bearers :=
   { drbs := d :: s.drbs, sdap := if s.sdap.contains d.key then s.sdap else d.key :: s.sdap }
 
@@ -175,7 +169,6 @@ inductive LcSource where
   | ownForGroupOrBroadcast
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.1.10-021" "REQ-38331-5.8.9.1.10-022" "REQ-38331-5.8.9.1.10-023"]
 def logicalChannelSource (cast : Cast) (origin : Origin) : LcSource :=
   match cast, origin with
   | .unicast, .peer => .peerReconfiguration
@@ -184,7 +177,6 @@ def logicalChannelSource (cast : Cast) (origin : Origin) : LcSource :=
 
 /-- An end-to-end DRB released, added or modified by a L2 U2U Remote UE is
 reported to the relay. -/
-@[req "REQ-38331-5.8.9.1.10-015" "REQ-38331-5.8.9.1.10-024" "REQ-38331-5.8.9.1.10-030"]
 def reportsEndToEnd (d : SlDrb) (u2uRemote : Bool) : List Entity :=
   if !d.perHop && u2uRemote then [.ueInformationTransfer] else []
 
@@ -200,8 +192,6 @@ def DrbConfig.reconfigure (c : DrbConfig) (u : DrbUpdate) : DrbConfig :=
   { sdap := u.sdap.getD c.sdap, pdcp := u.pdcp.getD c.pdcp, rlc := u.rlc.getD c.rlc,
     logicalChannel := u.logicalChannel.getD c.logicalChannel }
 
-@[req "REQ-38331-5.8.9.1.10-026" "REQ-38331-5.8.9.1.10-027" "REQ-38331-5.8.9.1.10-028"
-  "REQ-38331-5.8.9.1.10-029"]
 def modifyDrb (s : Bearers) (index : Nat) (u : DrbUpdate) : Bearers :=
   { s with drbs := s.drbs.map fun d =>
       if d.index = index then { d with config := d.config.reconfigure u } else d }
@@ -246,8 +236,6 @@ def establishSignallingSrb (l : Link) : Link := establish l .pc5Signalling
 
 /-- Before the first `RRCReconfigurationCompleteSidelink` confirms the
 carriers, the allowed carrier is the one of the frequency in use. -/
-@[req "REQ-38331-5.8.9.1.10-040" "REQ-38331-5.8.9.1.10-041" "REQ-38331-5.8.9.1.10-045"
-  "REQ-38331-5.8.9.1.10-046"]
 def initialAllowedCarrier (inCoverage : Bool) (fromSib12 preconfigured : Nat) : Nat :=
   if inCoverage then fromSib12 else preconfigured
 
@@ -286,24 +274,22 @@ inductive E2eStep where
   | associateWithRlcChannel
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.1.10-036" "REQ-38331-5.8.9.1.10-037"]
+@[req "REQ-38331-5.8.9.1.10-036"]
 def e2eRelease (remoteUe : Bool) : List E2eStep :=
   (if remoteUe then [.releasePdcp] else []) ++ [.dissociateFromRlcChannel]
 
-@[req "REQ-38331-5.8.9.1.10-047" "REQ-38331-5.8.9.1.10-048"]
+@[req "REQ-38331-5.8.9.1.10-047"]
 def e2eEstablish (remoteUe : Bool) : List E2eStep :=
   if remoteUe then [.useSlU2uRlc, .associateWithRlcChannel] else []
 
 /-! ## Additional sidelink RLC bearers (5.8.9.1a.5, 5.8.9.1a.6) -/
 
 /-- Release the listed bearers that are configured. -/
-@[req "REQ-38331-5.8.9.1.10-010" "REQ-38331-5.8.9.1.10-050"]
 def releaseRlcBearers (configured toRelease : List Nat) : List Nat :=
   configured.filter fun i => !toRelease.contains i
 
 /-- Which list names the bearers: the received message for a peer change, the
 transmitted one after the complete message for an own change. -/
-@[req "REQ-38331-5.8.9.1.10-051" "REQ-38331-5.8.9.1.10-052"]
 def releaseListUsed (origin : Origin) (received transmitted : List Nat) : List Nat :=
   match origin with
   | .peer => received
@@ -313,10 +299,8 @@ theorem releaseRlcBearers_gone (c r : List Nat) : ∀ i ∈ releaseRlcBearers c 
   intro i hi
   simpa using (List.mem_filter.mp hi).2
 
-@[req "REQ-38331-5.8.9.1.10-054"]
 def addRlcBearer (configured : List Nat) (i : Nat) : List Nat := i :: configured
 
-@[req "REQ-38331-5.8.9.1.10-055" "REQ-38331-5.8.9.1.10-056" "REQ-38331-5.8.9.1.10-057"]
 def rlcLogicalChannelSource := logicalChannelSource
 
 /-- The UE's own split of carriers between the two RLC bearers of a duplicated
@@ -352,7 +336,6 @@ def srbDuplicationCarriers (connected : Bool) (freqSets : Option (List Nat × Li
 
 /-- Modifying an additional RLC bearer touches its RLC entity and logical
 channel only. -/
-@[req "REQ-38331-5.8.9.1.10-064" "REQ-38331-5.8.9.1.10-065"]
 def modifyRlcBearer (c : DrbConfig) (u : DrbUpdate) : DrbConfig :=
   c.reconfigure { rlc := u.rlc, logicalChannel := u.logicalChannel }
 
@@ -370,27 +353,22 @@ structure Carriers where
   deriving Repr, DecidableEq
 
 /-- A release asked by the peer stops reception. -/
-@[req "REQ-38331-5.8.9.1.10-067"]
 def releaseForReception (c : Carriers) (ids : List Nat) : Carriers :=
   { c with rx := c.rx.filter fun i => !ids.contains i }
 
 /-- A release of our own, after the complete message, stops transmission and
 removes the carrier from the allowed ones. -/
-@[req "REQ-38331-5.8.9.1.10-068" "REQ-38331-5.8.9.1.10-069" "REQ-38331-5.8.9.1.10-070"]
 def releaseForTransmission (c : Carriers) (ids : List Nat) : Carriers :=
   { c with tx := c.tx.filter (fun i => !ids.contains i),
            allowed := c.allowed.filter (fun i => !ids.contains i) }
 
-@[req "REQ-38331-5.8.9.1.10-072"]
 def addForReception (c : Carriers) (id : Nat) : Carriers :=
   if c.rx.contains id then c else { c with rx := id :: c.rx }
 
-@[req "REQ-38331-5.8.9.1.10-073" "REQ-38331-5.8.9.1.10-074"]
 def addForTransmission (c : Carriers) (id : Nat) : Carriers :=
   if c.tx.contains id then c else { c with tx := id :: c.tx, allowed := id :: c.allowed }
 
 /-- A DRB may use an allowed carrier only if its QoS flows are mapped to it. -/
-@[req "REQ-38331-5.8.9.1.10-075"]
 def allowedForDrb (c : Carriers) (mapped : List Nat) : List Nat := c.allowed.filter mapped.contains
 
 theorem allowedForDrb_mapped (c : Carriers) (mapped : List Nat) :

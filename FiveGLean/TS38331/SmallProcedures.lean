@@ -332,8 +332,7 @@ structure SidelinkDestination where
 /-- On a sidelink reset, the configuration received from the peer, the sidelink
 DRBs and the additional RLC bearer go, and the sidelink MAC is reset except for
 an end-to-end L2 U2U connection. -/
-@[req "REQ-38331-5.8.9.1.10-002" "REQ-38331-5.8.9.1.10-003" "REQ-38331-5.8.9.1.10-004"
-  "REQ-38331-5.8.9.1.10-005"]
+@[req "REQ-38331-5.8.9.1.10-002" "REQ-38331-5.8.9.1.10-004" "REQ-38331-5.8.9.1.10-005"]
 def sidelinkReset (endToEndU2u : Bool) (d : SidelinkDestination) : SidelinkDestination :=
   { peerConfig := none, drbs := [], additionalBearer := none,
     macReset := d.macReset || !endToEndU2u }
@@ -351,7 +350,6 @@ structure ChannelProcedures where
 
 /-- Compare the configured channels, as pairs of identity and configuration,
 before and after a change. -/
-@[req "REQ-38331-5.8.9.7.0-002"]
 def channelProcedures (old new : List (Nat × Nat)) : ChannelProcedures :=
   { release := (old.filter fun c => !new.any (·.1 == c.1)).map (·.1),
     add := (new.filter fun c => !old.any (·.1 == c.1)).map (·.1),
