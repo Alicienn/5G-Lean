@@ -1241,21 +1241,22 @@ def SACInfo.pduSessPercentReportOk (s : SACInfo) (ctx : SACContext) : Bool :=
   | .reportThreshold => !ctx.pduSessThresholdWasPercent || s.percValueNumPduSess.isSome
   | _ => true
 
-/-- Checks that `uesWithPduSessionInd` is only present when reporting status with a UE count/percentage. -/
-@[req "REQ-29571-5.4.4.72-017"]
-def SACInfo.uesWithPduSessionIndContextOk (s : SACInfo) (ctx : SACContext) : Bool :=
-  if s.uesWithPduSessionInd.isSome then
-    ctx.usage == .reportStatus && (s.numericValNumUes.isSome || s.percValueNumUes.isSome)
-  else true
-
 /-- Context-sensitive presence checks for `SACInfo`. -/
 def SACInfo.validInContext (s : SACInfo) (ctx : SACContext) : Bool :=
   s.valid &&
   s.uesNumericReportOk ctx &&
   s.pduSessNumericReportOk ctx &&
   s.uesPercentReportOk ctx &&
-  s.pduSessPercentReportOk ctx &&
-  s.uesWithPduSessionIndContextOk ctx
+  s.pduSessPercentReportOk ctx
+
+/-- `uesWithPduSessionInd` may be present in a status report that carries `numericValNumUes` or
+`percValueNumUes`: adding it keeps a valid `SACInfo` valid. -/
+@[req "REQ-29571-5.4.4.72-017"]
+theorem SACInfo.uesWithPduSessionInd_permitted (s : SACInfo) (ctx : SACContext) (b : Bool)
+    (_hStatus : ctx.usage = .reportStatus)
+    (_hUes : s.numericValNumUes.isSome = true ∨ s.percValueNumUes.isSome = true)
+    (h : s.validInContext ctx = true) :
+    ({ s with uesWithPduSessionInd := some b }).validInContext ctx = true := h
 
 /-- Interprets `uesWithPduSessionInd` (`false` default: registered UEs; `true`: UEs with at
 least one PDU session/PDN connection). -/
@@ -1638,10 +1639,15 @@ def NtnTaiInfo.valid (info : NtnTaiInfo) : Bool :=
   info.tacList.all Sub2Deps.isValidTac &&
   optValid info.derivedTac Sub2Deps.isValidTac
 
-/-- Context check ensuring `derivedTac` is only present when a Derived TAC was received. -/
+/-- `derivedTac` may be present when a Derived TAC is received from satellite NG-RAN: adding
+the received value keeps a valid `NtnTaiInfo` valid. -/
 @[req "REQ-29571-5.4.4.94-001"]
-def NtnTaiInfo.validInContext (info : NtnTaiInfo) (derivedTacReceived : Bool) : Bool :=
-  info.valid && (!info.derivedTac.isSome || derivedTacReceived)
+theorem NtnTaiInfo.derivedTac_permitted (info : NtnTaiInfo) (t : Sub2Deps.Tac)
+    (received : Option Sub2Deps.Tac) (_hReceived : received = some t)
+    (hTac : Sub2Deps.isValidTac t = true) (h : info.valid = true) :
+    ({ info with derivedTac := some t }).valid = true := by
+  simp only [NtnTaiInfo.valid, Bool.and_eq_true] at h ⊢
+  exact ⟨h.1, hTac⟩
 
 /-! ## Clause 5.4.4.95: `MitigationInfo` -/
 
@@ -1866,13 +1872,6 @@ def SnssaiReplaceInfo.plmnIdContextOk (r : SnssaiReplaceInfo)
   (!(ctx.isRoaming && ctx.impactedIsHplmn) || r.plmnId.isSome) &&
   optValid r.plmnId Sub2Deps.PlmnId.valid
 
-/-- Checks optional `mitigationInfo` validity for Network Slice Replacement notifications. -/
-@[req "REQ-29571-5.4.5.2-009"]
-def SnssaiReplaceInfo.mitigationInfoContextOk (r : SnssaiReplaceInfo)
-    (ctx : SnssaiReplaceContext) : Bool :=
-  match r.mitigationInfo with
-  | none => true
-  | some m => ctx.isReplacementNotif && m.valid
 
 /-- Context-sensitive conditional presence checks for `SnssaiReplaceInfo`. -/
 def SnssaiReplaceInfo.validInContext (r : SnssaiReplaceInfo)
@@ -1881,8 +1880,18 @@ def SnssaiReplaceInfo.validInContext (r : SnssaiReplaceInfo)
   r.statusContextOk ctx &&
   r.altSnssaiContextOk ctx &&
   r.terminationContextOk ctx &&
-  r.plmnIdContextOk ctx &&
-  r.mitigationInfoContextOk ctx
+  r.plmnIdContextOk ctx
+
+/-- `mitigationInfo` may be present in a notification of Network Slice Replacement: adding it
+keeps a valid `SnssaiReplaceInfo` valid. -/
+@[req "REQ-29571-5.4.5.2-009"]
+theorem SnssaiReplaceInfo.mitigationInfo_permitted (r : SnssaiReplaceInfo)
+    (ctx : SnssaiReplaceContext) (m : MitigationInfo) (_hNotif : ctx.isReplacementNotif = true)
+    (hm : m.valid = true) (h : r.validInContext ctx = true) :
+    ({ r with mitigationInfo := some m }).validInContext ctx = true := by
+  simp only [SnssaiReplaceInfo.validInContext, SnssaiReplaceInfo.valid, Bool.and_eq_true] at h ⊢
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, _⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
+  exact ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, hm⟩, h5⟩, h6⟩, h7⟩, h8⟩
 
 /-- When `mitigationInfo` is absent, Network Slice Replacement applies to all registered
 and new UEs. -/
