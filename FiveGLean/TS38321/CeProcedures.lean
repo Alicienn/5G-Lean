@@ -260,58 +260,89 @@ def bitRateIndicationToUpperLayers (received : RecommendedBitRate) :
 
 /-- Clause 5.18.14: SRS Pathloss Reference RS Update MAC CE. -/
 @[req "REQ-38321-5.18.14-003"]
-def onSrsPathlossReferenceRsUpdate (x : SrsPathlossReferenceRsUpdate) : List CeEffect :=
-  [.lower (.srsPathlossReferenceRsUpdate x)]
+def onSrsPathlossReferenceRsUpdate
+    (received : SrsPathlossReferenceRsUpdate) : List CeEffect :=
+  [.lower (.srsPathlossReferenceRsUpdate received)]
 
 /-- Clause 5.18.15: PUSCH Pathloss Reference RS Update MAC CE. -/
 @[req "REQ-38321-5.18.15-003"]
-def onPuschPathlossReferenceRsUpdate (x : PuschPathlossReferenceRsUpdate) : List CeEffect :=
-  [.lower (.puschPathlossReferenceRsUpdate x)]
+def onPuschPathlossReferenceRsUpdate
+    (received : PuschPathlossReferenceRsUpdate) : List CeEffect :=
+  [.lower (.puschPathlossReferenceRsUpdate received)]
 
 /-- Clause 5.18.16: Serving Cell set based SRS Spatial Relation / TCI State Indication MAC CEs. -/
 @[req "REQ-38321-5.18.16-003" "REQ-38321-5.18.16-004"]
-def onServingCellSetSrsIndication : Ce → List CeEffect
-  | ce@(.servingCellSetSrsSpatialRelationIndication _) => [.lower ce]
-  | ce@(.servingCellSetSrsTciStateIndication _) => [.lower ce]
+def onServingCellSetSrsIndication (received : Ce) : List CeEffect :=
+  match received with
+  | .servingCellSetSrsSpatialRelationIndication _ => [.lower received]
+  | .servingCellSetSrsTciStateIndication _ => [.lower received]
   | _ => []
 
 /-- Clause 5.18.17: SP Positioning SRS Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.17-003"]
-def onSpPositioningSrsActivation (x : SpPositioningSrsActivationDeactivation) : List CeEffect :=
-  [.lower (.spPositioningSrsActivationDeactivation x)]
+def onSpPositioningSrsActivation
+    (received : SpPositioningSrsActivationDeactivation) : List CeEffect :=
+  [.lower (.spPositioningSrsActivationDeactivation received)]
 
 /-- Clause 5.18.18: Timing Delta MAC CE (`Tdelta`). -/
 @[req "REQ-38321-5.18.18-004"]
-def onTimingDelta (x : TimingDelta) : List CeEffect :=
-  [.applyTdelta x.tdelta]
+def onTimingDelta
+    (received : TimingDelta) : List CeEffect :=
+  [.applyTdelta received.tdelta]
 
 /-- Clause 5.18.18: Case-7 Timing advance offset MAC CE (`Toffset,2`). -/
 @[req "REQ-38321-5.18.18-006"]
-def onCase7TimingAdvanceOffset (x : Case7TimingAdvanceOffset) : List CeEffect :=
-  [.applyToffset2 x.tOffset2]
+def onCase7TimingAdvanceOffset
+    (received : Case7TimingAdvanceOffset) : List CeEffect :=
+  [.applyToffset2 received.tOffset2]
 
 /-- Clause 5.18.19: Provided Guard Symbols MAC CE (Case-1, Case-6 and Case-7). -/
-@[req "REQ-38321-5.18.19-003"]
-def onProvidedGuardSymbols : Ce → List CeEffect
-  | ce@(.providedGuardSymbols _) => [.providedGuardSymbols ce]
-  | ce@(.providedGuardSymbolsCase6 _) => [.providedGuardSymbols ce]
-  | ce@(.providedGuardSymbolsCase7 _) => [.providedGuardSymbols ce]
+def onProvidedGuardSymbols (received : Ce) : List CeEffect :=
+  match received with
+  | .providedGuardSymbols _ => [.providedGuardSymbols received]
+  | .providedGuardSymbolsCase6 _ => [.providedGuardSymbols received]
+  | .providedGuardSymbolsCase7 _ => [.providedGuardSymbols received]
   | _ => []
+
+/-- What the lower layers are told upon reception of a Provided Guard Symbols MAC CE: the
+indicated Serving Cell, the SCS configuration and the numbers of provided guard symbols. -/
+structure LowerLayerGuardSymbols where
+  servingCell : Nat
+  scs : Nat
+  providedGuardSymbolNumbers : List Nat
+  deriving Repr, DecidableEq
+
+/-- Clause 5.18.19: indication to lower layers for the (Case-1, Case-6 or Case-7) Provided
+Guard Symbols MAC CE; nothing for another control element. -/
+@[req "REQ-38321-5.18.19-003"]
+def guardSymbolsIndicationToLowerLayers (received : Ce) : Option LowerLayerGuardSymbols :=
+  match received with
+  | .providedGuardSymbols x =>
+    some ⟨x.servingCellId, x.scs,
+      [x.nmbGs1, x.nmbGs2, x.nmbGs3, x.nmbGs4, x.nmbGs5, x.nmbGs6, x.nmbGs7, x.nmbGs8]⟩
+  | .providedGuardSymbolsCase6 x =>
+    some ⟨x.servingCellId, x.scs, [x.nmbGs9, x.nmbGs10, x.nmbGs13, x.nmbGs14]⟩
+  | .providedGuardSymbolsCase7 x =>
+    some ⟨x.servingCellId, x.scs, [x.nmbGs11, x.nmbGs12, x.nmbGs15, x.nmbGs16]⟩
+  | _ => none
 
 /-- Clause 5.18.22: PUCCH power control set update for multiple TRP PUCCH repetition MAC CE. -/
 @[req "REQ-38321-5.18.22-003"]
-def onPucchPowerControlSetUpdateMultiTrp (x : PucchPowerControlSetUpdateMultiTrp) : List CeEffect :=
-  [.lower (.pucchPowerControlSetUpdateMultiTrp x)]
+def onPucchPowerControlSetUpdateMultiTrp
+    (received : PucchPowerControlSetUpdateMultiTrp) : List CeEffect :=
+  [.lower (.pucchPowerControlSetUpdateMultiTrp received)]
 
 /-- Clause 5.18.23: Unified TCI States Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.23-003"]
-def onUnifiedTciStates (x : UnifiedTciStatesActivationDeactivation) : List CeEffect :=
-  [.lower (.unifiedTciStatesActivationDeactivation x)]
+def onUnifiedTciStates
+    (received : UnifiedTciStatesActivationDeactivation) : List CeEffect :=
+  [.lower (.unifiedTciStatesActivationDeactivation received)]
 
 /-- Clause 5.18.24: Differential Koffset MAC CE. -/
 @[req "REQ-38321-5.18.24-003"]
-def onDifferentialKoffset (x : DifferentialKoffset) : List CeEffect :=
-  [.lower (.differentialKoffset x)]
+def onDifferentialKoffset
+    (received : DifferentialKoffset) : List CeEffect :=
+  [.lower (.differentialKoffset received)]
 
 /-- Clause 5.18.25: BFD-RS Indication MAC CE. -/
 @[req "REQ-38321-5.18.25-003"]

@@ -108,11 +108,17 @@ def QueryState.serveOne (s : QueryState) (k : QueryKind) (cell : Nat) (accommoda
     ({ pending := s.pending.filter (· != (k, cell)) }, [k.ceKind])
   else (s, [])
 
+/-- What is asked of the Multiplexing and Assembly procedure. -/
+structure MultiplexingAssemblyInstruction where
+  generate : List CeKind
+  deriving Repr, DecidableEq
+
 /-- Serve a pending Desired Guard Symbol query on UL resources (clause 5.18.19). -/
 @[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
-def QueryState.serveDesiredGuardSymbols (s : QueryState) (cell : Nat) (accommodates : Bool) :
-    QueryState × List CeKind :=
-  s.serveOne .desiredGuardSymbols cell accommodates
+def QueryState.serveDesiredGuardSymbols (s : QueryState) (cell : Nat)
+    (newTxUlResourcesAccommodate : Bool) : QueryState × MultiplexingAssemblyInstruction :=
+  let r := s.serveOne .desiredGuardSymbols cell newTxUlResourcesAccommodate
+  (r.1, { generate := r.2 })
 
 /-- Serve a pending IAB-MT Recommended Beam Indication query on UL resources (clause 5.18.26). -/
 @[req "REQ-38321-5.18.26-006" "REQ-38321-5.18.26-007"]
@@ -147,7 +153,7 @@ theorem QueryState.serveOne_generates_and_cancels (s : QueryState) (k : QueryKin
 
 theorem QueryState.serveDesiredGuardSymbols_ok (s : QueryState) (cell : Nat)
     (h : (.desiredGuardSymbols, cell) ∈ s.pending) :
-    (s.serveDesiredGuardSymbols cell true).2 = [.desiredGuardSymbols] ∧
+    (s.serveDesiredGuardSymbols cell true).2.generate = [.desiredGuardSymbols] ∧
       (.desiredGuardSymbols, cell) ∉ (s.serveDesiredGuardSymbols cell true).1.pending :=
   s.serveOne_generates_and_cancels .desiredGuardSymbols cell h
 
@@ -275,9 +281,9 @@ inductive RbrInput where
 
 inductive RbrOutput where
   /-- Instruct Multiplexing and Assembly to generate the Recommended bit rate MAC CE. -/
-  | generate (q : RbrQuery)
+  | instructMultiplexingAssembly (q : RbrQuery)
   /-- Indicate to upper layers the recommended bit rate. -/
-  | indicate (q : RbrQuery)
+  | indicateToUpperLayers (q : RbrQuery)
   deriving Repr, DecidableEq
 
 /-- Serve the pending queries: those with a configured `bitRateQueryProhibitTimer` that is not
@@ -294,27 +300,29 @@ def rbrServe (cfg : RbrConfig) (running : Nat → Bool → Bool) :
       (q :: r.1, r.2)
 
 /-- Upon receiving a Recommended bit rate MAC CE, indicate it to upper layers (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-003"]
-def rbrOnReceived (q : RbrQuery) : List RbrOutput := [.indicate q]
+def rbrOnReceived (q : RbrQuery) : List RbrOutput := [.indicateToUpperLayers q]
 
 /-- Trigger a Recommended bit rate query on upper-layer request if none is pending for the same
 logical channel and direction (clause 5.18.10). -/
 @[req "REQ-38321-5.18.10-006"]
-def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
-  if s.pending.any (fun p => p.lcid == q.lcid && p.uplink == q.uplink) then s
-  else { pending := s.pending ++ [q] }
+def rbrOnRequest (s : RbrState) (requestedByUpperLayers : RbrQuery) : RbrState :=
+  if s.pending.any (fun p =>
+      p.lcid == requestedByUpperLayers.lcid && p.uplink == requestedByUpperLayers.uplink) then s
+  else { pending := s.pending ++ [requestedByUpperLayers] }
 
 /-- Serve pending Recommended bit rate queries on UL resources allocated for a new transmission:
 generate the MAC CE, start `bitRateQueryProhibitTimer`, and cancel each generated query
 (clause 5.18.10). -/
 @[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009"
   "REQ-38321-5.18.10-010"]
-def rbrOnUlNewTx (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat) :
+def rbrOnUlNewTx (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState)
+    (ulNewTxResourceRoom : Nat) :
     RbrState × List (TimerCmd (Fin 128)) × List RbrOutput :=
-  let r := rbrServe cfg (fun l u => ctx.timers.isRunning (rbrTimer l u)) room s.pending
+  let r := rbrServe cfg (fun l u => ctx.timers.isRunning (rbrTimer l u))
+    ulNewTxResourceRoom s.pending
   ({ pending := r.1 },
    r.2.filterMap (fun q => (cfg.prohibit q.lcid q.uplink).map fun v => .start (rbrTimer q.lcid q.uplink) v),
-   r.2.map .generate)
+   r.2.map .instructMultiplexingAssembly)
 
 /-- The handler of the Recommended bit rate procedure. -/
 def rbrHandle (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) :
@@ -365,11 +373,11 @@ theorem rbrServe_length (cfg : RbrConfig) (running : Nat → Bool → Bool) (roo
 /-- A Recommended bit rate CE is generated only for a query whose prohibit timer is configured
 and not running; the number of CEs generated never exceeds the room of the grant. -/
 theorem rbrHandle_generate_ok (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat)
-    (q : RbrQuery) (h : RbrOutput.generate q ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.2) :
+    (q : RbrQuery) (h : RbrOutput.instructMultiplexingAssembly q ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.2) :
     (cfg.prohibit q.lcid q.uplink).isSome = true ∧ ctx.timers.isRunning (rbrTimer q.lcid q.uplink) = false := by
   simp only [rbrHandle, rbrOnUlNewTx, List.mem_map] at h
   obtain ⟨q', hq', hqq⟩ := h
-  have hq : q' = q := RbrOutput.generate.inj hqq
+  have hq : q' = q := RbrOutput.instructMultiplexingAssembly.inj hqq
   subst hq
   obtain ⟨_, b, c⟩ := rbrServe_generated_ok cfg _ room s.pending q' hq'
   exact ⟨b, c⟩
@@ -377,11 +385,11 @@ theorem rbrHandle_generate_ok (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrS
 /-- Every generated Recommended bit rate query starts its configured `bitRateQueryProhibitTimer`. -/
 theorem rbrHandle_starts_prohibit (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat)
     (q : RbrQuery) (v : Nat) (hp : cfg.prohibit q.lcid q.uplink = some v)
-    (h : RbrOutput.generate q ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.2) :
+    (h : RbrOutput.instructMultiplexingAssembly q ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.2) :
     TimerCmd.start (rbrTimer q.lcid q.uplink) v ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.1 := by
   simp only [rbrHandle, rbrOnUlNewTx, List.mem_map, List.mem_filterMap] at h ⊢
   obtain ⟨q', hq', hqq⟩ := h
-  have hq : q' = q := RbrOutput.generate.inj hqq
+  have hq : q' = q := RbrOutput.instructMultiplexingAssembly.inj hqq
   subst hq
   exact ⟨q', hq', by simp [hp]⟩
 

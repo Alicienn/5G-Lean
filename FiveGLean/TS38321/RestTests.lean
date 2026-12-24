@@ -134,18 +134,18 @@ def rbrM := (rbrMachine rbrCfg).toMachine .canonical
 def rbrRun (is : List (TInput RbrInput)) := rbrM.run rbrM.init is
 def rq : RbrQuery := { lcid := 4, uplink := true, rate := 30 }
 
-#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1)]).2 == [.generate rq]
+#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1)]).2 == [.instructMultiplexingAssembly rq]
 #guard (rbrRun [.input (.request rq), .input (.ulNewTx 0)]).2 == []
 -- the prohibit timer blocks the next query until it expires
-#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1), .input (.request rq), .input (.ulNewTx 1)]).2 == [.generate rq]
+#guard (rbrRun [.input (.request rq), .input (.ulNewTx 1), .input (.request rq), .input (.ulNewTx 1)]).2 == [.instructMultiplexingAssembly rq]
 #guard (rbrRun ([.input (.request rq), .input (.ulNewTx 1), .input (.request rq)] ++ TimedMachine.ticks 50 ++
-    [.input (.ulNewTx 1)])).2 == [.generate rq, .generate rq]
+    [.input (.ulNewTx 1)])).2 == [.instructMultiplexingAssembly rq, .instructMultiplexingAssembly rq]
 -- a second request while one is pending changes nothing
 #guard (rbrRun [.input (.request rq), .input (.request rq)]).1.st.pending == [rq]
 -- no prohibit timer configured: never sent (AMB-9907)
 #guard (((rbrMachine {}).toMachine .canonical).run ((rbrMachine {}).toMachine .canonical).init
    [.input (.request rq), .input (.ulNewTx 1)] |>.2) == []
-#guard (rbrRun [.input (.received rq)]).2 == [.indicate rq]
+#guard (rbrRun [.input (.received rq)]).2 == [.indicateToUpperLayers rq]
 #guard rbrTimer 4 true == 9
 
 def ulrcM := (ulrcMachine { prohibit := fun _ => 20 }).toMachine .canonical
