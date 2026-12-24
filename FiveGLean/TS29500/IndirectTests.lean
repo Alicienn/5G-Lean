@@ -22,6 +22,12 @@ private def amf : ProducerProfile :=
   = .error 504 "TARGET_NF_NOT_REACHABLE" []
 #guard (scpError "scp1" (.nrfError 503 none)).status = 502
 #guard callbackHeader "Namf_Communication_N1MessageNotify" 1 = "Namf_Communication_N1MessageNotify"
+#guard resolveLocation true "https://a.b/x/v1/ues" "42" = "https://a.b/x/v1/42"
+#guard resolveLocation true "https://a.b/x/v1/ues" "../v2/./ues/42" = "https://a.b/x/v2/ues/42"
+#guard resolveLocation true "https://a.b/x/v1/ues" "/y/.." = "https://a.b/"
+#guard resolveLocation false "https://a.b/x/v1/ues" "42" = "42"
+#guard reselectionMayUse true false false .bindingInformation
+#guard !reselectionMayUse false false false .bindingInformation
 #guard onChallenge .fromConsumer false = .forwardToConsumer
 
 end FiveGLean.TS29500
