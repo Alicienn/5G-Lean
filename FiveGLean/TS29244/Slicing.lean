@@ -31,17 +31,31 @@ structure Up where
 def advertises (u : Up) : Bool := u.perSlice && u.configured
 
 /-- Allocation uses the Network Instance and, when per slice, the S-NSSAI. -/
-@[req "REQ-29244-5.35.1-006" "REQ-29244-5.35.1-007" "REQ-29244-5.35.1-011"]
 def allocationKey (u : Up) (ni : Nat) (snssai : Option Nat) : Key :=
   ⟨ni, if advertises u then snssai else none⟩
 
 theorem allocationKey_unsupported (u : Up) (n : Nat) (s : Option Nat) (h : advertises u = false) :
     (allocationKey u n s).snssai = none := by simp [allocationKey, h]
 
-/-- Usage is reported per network instance, or per S-NSSAI when per slice. -/
+/-- The resources that the UP function has allocated, each under its key. -/
+abbrev Allocations := List (Key × Nat)
+
+/-- Allocate a resource for a PDU session: the first free one of the pool of the Network
+Instance and, if the UP function supports it, is configured to do so and the S-NSSAI is
+available, of the S-NSSAI. -/
+@[req "REQ-29244-5.35.1-006" "REQ-29244-5.35.1-007" "REQ-29244-5.35.1-011"]
+def allocate (u : Up) (pool : Key → List Nat) (a : Allocations) (ni : Nat)
+    (snssai : Option Nat) : Option (Nat × Allocations) :=
+  let k := allocationKey u ni snssai
+  ((pool k).find? fun r => !a.any (·.2 == r)).map fun r => (r, (k, r) :: a)
+
+/-- The UE IP address usage that the UP function reports: the number of addresses in use under
+each key it allocated under, that is per Network Instance, or per Network Instance and S-NSSAI. -/
 @[req "REQ-29244-5.35.1-009" "REQ-29244-5.35.1-010" "REQ-29244-5.35.1-012"]
-def usageKey (u : Up) (ni : Nat) (snssai : Option Nat) : Option Key :=
-  if u.usageReporting then some (allocationKey u ni snssai) else none
+def usageReport (u : Up) (a : Allocations) : List (Key × Nat) :=
+  if u.usageReporting then
+    (a.map (·.1)).eraseDups.map fun k => (k, (a.filter (·.1 == k)).length)
+  else []
 
 /-! ## Paging policy differentiation (5.36) -/
 
@@ -64,18 +78,24 @@ structure PpiControl where
   qfis : List Nat
   deriving DecidableEq, Repr
 
-/-- Sent when both sides support EPPPI, with the mappings and optional QFIs. -/
+/-- What a PFCP Session Establishment or Modification Request carries for the paging policy. -/
+structure PagingRequest where
+  dscpToPpi : Option PpiControl
+  deriving DecidableEq, Repr
+
+/-- When both sides support EPPPI, the SMF may include the DSCP to PPI Control Information. -/
 @[req "REQ-29244-5.36.2-002"]
-def ppiControl (smf upf : Bool) (c : PpiControl) : Option PpiControl :=
-  if smf && upf then some c else none
+def pagingRequest (smf upf : Bool) (wanted : Option PpiControl) : PagingRequest :=
+  ⟨if smf && upf then wanted else none⟩
 
-/-- The PPI is inserted only on the requested QFIs, when some are given. -/
+/-- The PPI is inserted in downlink packets only, matching the DSCP codes, and only on the
+requested QFIs when some are given. -/
 @[req "REQ-29244-5.36.2-005" "REQ-29244-5.36.2-004"]
-def insertPpi (c : PpiControl) (qfi dscp : Nat) : Option Nat :=
-  if c.qfis.isEmpty || c.qfis.contains qfi then ppiOf c.mappings dscp else none
+def insertPpi (c : PpiControl) (downlink : Bool) (qfi dscp : Nat) : Option Nat :=
+  if downlink && (c.qfis.isEmpty || c.qfis.contains qfi) then ppiOf c.mappings dscp else none
 
-theorem insertPpi_other_qfi (c : PpiControl) (q d : Nat) (h : c.qfis ≠ []) (hq : q ∉ c.qfis) :
-    insertPpi c q d = none := by simp [insertPpi, h, hq]
+theorem insertPpi_other_qfi (c : PpiControl) (dl : Bool) (q d : Nat) (h : c.qfis ≠ [])
+    (hq : q ∉ c.qfis) : insertPpi c dl q d = none := by simp [insertPpi, h, hq]
 
 /-! ## Traffic parameter measurement (5.37) -/
 
@@ -88,9 +108,32 @@ structure Control where
   deriving DecidableEq, Repr
 
 /-- Valid with a QFI, a period or a threshold (not both) and an indication. -/
-@[req "REQ-29244-5.37.2-004" "REQ-29244-5.37.2-005" "REQ-29244-5.37.2-003"]
 def Control.valid (c : Control) : Bool :=
   !c.qfis.isEmpty && !c.parameters.isEmpty && (c.period.isSome != c.threshold.isSome)
+
+/-- What triggers the report: a Measurement Period, or a Traffic Parameter Threshold. -/
+inductive Trigger where
+  | periodic (period : Nat)
+  | threshold (value : Nat)
+  deriving DecidableEq, Repr
+
+/-- The Traffic Parameter Measurement Control Information that the SMF provisions: one or more
+QFIs, either a Measurement Period or a threshold, and the parameters to be measured. -/
+@[req "REQ-29244-5.37.2-003" "REQ-29244-5.37.2-004" "REQ-29244-5.37.2-005"]
+def Control.request (qfi : Nat) (moreQfis : List Nat) (trigger : Trigger) (parameter : Nat)
+    (moreParameters : List Nat) : Control :=
+  { qfis := qfi :: moreQfis
+    period := match trigger with
+      | .periodic p => some p
+      | .threshold _ => none
+    threshold := match trigger with
+      | .threshold t => some t
+      | .periodic _ => none
+    parameters := parameter :: moreParameters }
+
+theorem Control.request_valid (q p : Nat) (qs ps : List Nat) (t : Trigger) :
+    (Control.request q qs t p ps).valid = true := by
+  cases t <;> rfl
 
 /-- The SRRs with their controls. -/
 abbrev Srrs := List (Nat × List Control)
