@@ -37,6 +37,9 @@ structure MeasObject where
   cells : List (Nat × Nat) := []
   excluded : List (Nat × Nat) := []
   allowed : List (Nat × Nat) := []
+  txPoolMeas : List (Nat × Nat) := []
+  ssbPositionQclCells : List (Nat × Nat) := []
+  ccaCells : List (Nat × Nat) := []
   /-- The other fields, as one value. -/
   other : Nat := 0
   deriving Repr, DecidableEq
@@ -384,6 +387,9 @@ structure ObjectUpdate where
   cells : ListUpdate := {}
   excluded : ListUpdate := {}
   allowed : ListUpdate := {}
+  txPoolMeas : ListUpdate := {}
+  ssbPositionQclCells : ListUpdate := {}
+  ccaCells : ListUpdate := {}
   deriving Repr
 
 /-- The entry after a received update: fields replaced, lists updated. -/
@@ -393,7 +399,10 @@ def mergeObject (old : Option MeasObject) (u : ObjectUpdate) : MeasObject :=
   { id := u.id, rat := u.rat, other := u.other,
     cells := applyList o.cells u.cells,
     excluded := applyList o.excluded u.excluded,
-    allowed := applyList o.allowed u.allowed }
+    allowed := applyList o.allowed u.allowed,
+    txPoolMeas := applyList o.txPoolMeas u.txPoolMeas,
+    ssbPositionQclCells := applyList o.ssbPositionQclCells u.ssbPositionQclCells,
+    ccaCells := applyList o.ccaCells u.ccaCells }
 
 private theorem mem_applyList_removed (l : List (Nat × Nat)) (u : ListUpdate) (i : Nat)
     (hr : i ∈ u.remove) (ha : ∀ a ∈ u.addMod, a.1 ≠ i) : ∀ e ∈ applyList l u, e.1 ≠ i := by
