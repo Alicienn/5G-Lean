@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Timeout
 import FiveGLean.TS29500.Binding
+import FiveGLean.TS29500.IndirectAuth
 import FiveGLean.TS29500.Indirect
 import FiveGLean.TS29500.Extensibility
 import FiveGLean.TS29500.PeerInfo
@@ -48,5 +49,15 @@ namespace FiveGLean.TS29500
 
 #guard targetHeaderFor (.subsequent .https { authority := "a.example", path := "/x" }) =
   some { scheme := .https, host := "a.example" }
+
+-- Clause 6.10.11.2.1: an expired or foreign token is not reused, a matching one is.
+#guard scpReusedToken none [] [] { nfType := "UDM", now := 5 }
+  [{ token := { scopes := ["a"], targetNfType := "UDM" }, expiry := 4 }] = none
+#guard scpReusedToken none [] [] { nfType := "UDM", now := 3 }
+  [{ token := { scopes := ["a"], targetNfType := "AMF" }, expiry := 4 }] = none
+#guard (scpReusedToken none ["a"] [] { nfType := "UDM", now := 3 }
+  [{ token := { scopes := ["a"], targetNfType := "UDM" }, expiry := 4 }]).isSome
+#guard authRequestHeaders (scopeRequest none none false ["a"] ["a", "b"] none) =
+  [("3gpp-Sbi-Access-Scope", "a"), ("3gpp-Sbi-Other-Access-Scopes", "b")]
 
 end FiveGLean.TS29500

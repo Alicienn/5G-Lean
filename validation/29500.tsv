@@ -2286,3 +2286,17 @@ link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-008	FiveGLean.TS29500.forwa
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.5-009	FiveGLean.TS29500.forwardToServer	78df215bb96d46e7	cbb062d2a3eadede	f421e9b6c229f1cb	scpToServer
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.6-004	FiveGLean.TS29500.forwardToServer	9161bf2dfeb5be42	cbb062d2a3eadede	f421e9b6c229f1cb	scpToServer
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2.6-003	FiveGLean.TS29500.cacheKeyOf	83225ff7340a7f55	aa3465132c3a2f1c	135e4be65c6a2123	hash target
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2A.1-002	FiveGLean.TS29500.interceptionUsable	dfa1d80c2ed994a6	74006f929ae1b92e	de22492e72566517	!tlsToScp
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2A.3-001	FiveGLean.TS29500.interceptedRequest	f51594885551705f	beed2fc00b87b3c2	c807488f3edffc43	pseudoHeaders .ordinary method "http" targetAuthority path
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.2A.3-002	FiveGLean.TS29500.interceptedRequest	719e5c4633a5b7b9	beed2fc00b87b3c2	c807488f3edffc43	"http"
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.1-003	FiveGLean.TS29500.scpNeedsScope	1d2be8ea1a13121a	797bcbf5971401e1	2bff501ef50bcb97	!(operationScope.all t.scopes.contains) || (t.instanceSpecific.isSome && mayReselect)
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.11.2.1-005	FiveGLean.TS29500.scopeRequest	4dc2c87cd8e4253d	1064c6bc2e730ac2	750f1a8a302018d3	the sentence applies when the token does not suffice; the function copies the scopes it is given without testing that
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.11.2.1-008	FiveGLean.TS29500.scopeRequest	24731e73c640c8e1	1064c6bc2e730ac2	750f1a8a302018d3	other scopes accompany the access scope header and are those not required by the request; the function copies the list it is given
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.11.2.1-009	FiveGLean.TS29500.scopeRequest	572274808eea1bfe	1064c6bc2e730ac2	750f1a8a302018d3	the function puts the assertion it is given into a field, nothing more
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.1-006	FiveGLean.TS29500.requesterPlmnHeader	06079882b5af4681	c512dab2c6a111c4	c160d0861c780ed7	1 < identities.length ∧ (otherPlmn ∨ include_)
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.1-007	FiveGLean.TS29500.requesterPlmnHeader	fa4274bee745568e	c512dab2c6a111c4	c160d0861c780ed7	1 < identities.length ∧ (otherPlmn ∨ include_)
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.1-010	FiveGLean.TS29500.scopesToRequest	11fe64f9b6ec71a6	c5933b7fc05bc90e	74e9a70583833533	accessScope.filter producerExpects.contains
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.1-011	FiveGLean.TS29500.scopesToRequest	383ed8dd258abb27	c5933b7fc05bc90e	74e9a70583833533	else accessScope.filter producerExpects.contains
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.1-012	FiveGLean.TS29500.scopesToRequest	53085d2185d00a52	c5933b7fc05bc90e	74e9a70583833533	if addOther then other else []
+link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.11.2.1-013	FiveGLean.TS29500.reuseToken	ab6fd74a5dd21a98	5657face204882db	4df373966794b12f	a cached token is reused when it matches the request (audience, set, slice, expiry); only scopes are compared
+link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.1-014	FiveGLean.TS29500.reuseToken	4942429028f15d5c	5657face204882db	4df373966794b12f	(accessScope.filter producerRequires.contains).all t.scopes.contains
