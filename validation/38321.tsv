@@ -6012,3 +6012,13 @@ link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-109	FiveGLean.TS38321.siMsg1
 link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-110	FiveGLean.TS38321.siMsg1RepNum	a68de1da579db0f9	3d1f58f2aa7684e9	79fcca9cd2ca879b	else if ok f.siRep4 4 then some 4
 link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-111	FiveGLean.TS38321.siMsg1RepNum	979a92623725ab53	3d1f58f2aa7684e9	79fcca9cd2ca879b	else if ok f.siRep2 2 then some 2
 link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.1-112	FiveGLean.TS38321.siMsg1RepNum	1604e9bc74b18ed3	3d1f58f2aa7684e9	79fcca9cd2ca879b	else none
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.2-029	FiveGLean.TS38321.group4	9fd08814a2aa61cc	c8ae0a363bb7f3f2	bc0e5f667283e85b	else group4RetxMsg3 f
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.2-038	FiveGLean.TS38321.startSelection4Step	a28e0d4a92955154	1ff3043bcf595e93	756af70c7786f3eb	| some (o, _) => transmit4Step cfg s sel o
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.2-040	FiveGLean.TS38321.select2	01e664268009ea38	366b0e57b697c5fb	9e93f9870d3c492f	nothing compares an SS-RSRP with msgA-RSRP-ThresholdSSB: the SSB comes in already chosen
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.2-041	FiveGLean.TS38321.select2	6db0c5766bf0db59	366b0e57b697c5fb	9e93f9870d3c492f	| some s => select2DedSsb s f
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.2-049	FiveGLean.TS38321.group2	3d3d2a053b585971	844781dbc9e4d06c	9de4cf06ca56bb83	| some g => g
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.2-054	FiveGLean.TS38321.msgAGrant	6b08443492d44afe	eeb00846046c2547	1a4a001db118d807	else (cfraPuschOccasion f prachSlot).map
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.2-057	FiveGLean.TS38321.msgAGrant	7ca13716b7685249	eeb00846046c2547	1a4a001db118d807	{ occasion := o, puschConfig := puschResourceOfGroup f group }
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.2-055	FiveGLean.TS38321.msgAGrantDelivery	ded74e65bf4cda20	fbabb962e15cad52	7386cdbe18046feb	"to the HARQ entity": the output names no recipient, only a comment does
+link	38321-a8da6e26-a5a468.k.f.c	hollow	REQ-38321-5.1.2-058	FiveGLean.TS38321.msgAGrantDelivery	ded74e65bf4cda20	fbabb962e15cad52	7386cdbe18046feb	"to the HARQ entity": the output names no recipient, only a comment does
+link	38321-a8da6e26-a5a468.k.f.c	ok	REQ-38321-5.1.2-059	FiveGLean.TS38321.startSelection2Step	c12906ebdd137c3c	ef80b7ea93f6b8d2	05864f9c7a9132cb	| some (o, slot) => transmit2Step cfg s sel o slot
