@@ -29,10 +29,11 @@ inductive Target where
   deriving DecidableEq, Repr
 
 /-- The handover targets that a source node may choose: always another NG-RAN node, and also
-E-UTRA connected to 5GC for an NR source when a service such as a voice QoS flow triggers it. -/
+E-UTRA connected to 5GC for an NR source when a specific service (a voice QoS flow is one
+example) is the trigger. -/
 @[req "REQ-23502-4.9.1.1-001"]
-def handoverTargetsAllowed (cause : HandoverCause) (sourceIsNr voiceFlow : Bool) : List Target :=
-  if cause == .service && sourceIsNr && voiceFlow then [.ngRan, .eutra5gc] else [.ngRan]
+def handoverTargetsAllowed (cause : HandoverCause) (sourceIsNr : Bool) : List Target :=
+  if cause == .service && sourceIsNr then [.ngRan, .eutra5gc] else [.ngRan]
 
 /-- An inter NG-RAN node handover procedure. -/
 inductive Procedure where
