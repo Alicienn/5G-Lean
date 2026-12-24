@@ -67,6 +67,12 @@ structure DlAssignIn where
   afterFirstPusch : Bool := false
   rachLessHandoverOngoing : Bool := false
   rachLessLtmOngoing : Bool := false
+  /-- The corresponding HARQ process is used for an initial transmission with
+  CCCH message. -/
+  ccchInitialOnProcess : Bool := false
+  /-- The corresponding HARQ process is used for the first PUSCH transmission of
+  a RACH-less handover or RACH-less LTM cell switch. -/
+  rachLessFirstPuschOnProcess : Bool := false
   deriving Repr, Inhabited
 
 /-- How the NDI is to be interpreted for the HARQ entity. -/
@@ -87,9 +93,12 @@ inductive DlAssignAction where
   | clearConfiguredAssignment
   | ackSpsDeactivation
   | storeConfiguredAssignment
-  | stopCgSdtRetransmissionTimer
-  | stopCgRrcRetransmissionTimer
-  | stopConfiguredGrantTimer
+  /-- Stop `cg-SDT-RetransmissionTimer` of the HARQ process. -/
+  | stopCgSdtRetransmissionTimer (harqId : Nat)
+  /-- Stop `cg-RRC-RetransmissionTimer` of the HARQ process. -/
+  | stopCgRrcRetransmissionTimer (harqId : Nat)
+  /-- Stop `configuredGrantTimer` of the HARQ process. -/
+  | stopConfiguredGrantTimer (harqId : Nat)
   | rachLessHandoverCompleted
   | rachLessLtmCompleted
   deriving Repr, DecidableEq
@@ -121,7 +130,9 @@ def onDlAssignment (a : DlAssignIn) : List DlAssignAction :=
               (a.source == .gRntiMulticast && gRntiForcesToggle a.prevSource) then
         NdiMode.forcedToggled
       else NdiMode.asReceived
-    [.stopCgSdtRetransmissionTimer, .stopCgRrcRetransmissionTimer, .stopConfiguredGrantTimer] ++
+    (if a.ccchInitialOnProcess then [.stopCgSdtRetransmissionTimer a.harqId] else []) ++
+    (if a.rachLessFirstPuschOnProcess then [.stopCgRrcRetransmissionTimer a.harqId] else []) ++
+    (if a.ccchInitialOnProcess then [.stopConfiguredGrantTimer a.harqId] else []) ++
     (if a.source == .cRnti && a.afterFirstPusch then
        if a.rachLessHandoverOngoing then [DlAssignAction.rachLessHandoverCompleted]
        else if a.rachLessLtmOngoing then [.rachLessLtmCompleted] else []
@@ -146,23 +157,30 @@ inductive ConfiguredDlAction where
   | deliver (harqId : Nat) (mode : NdiMode)
   deriving Repr, DecidableEq
 
-/-- A configured downlink assignment whose PDSCH duration does not overlap a
-dynamic assignment is received on the DL-SCH and delivered with the NDI
-considered toggled (clause 5.3.1). -/
-@[req "REQ-38321-5.3.1-010" "REQ-38321-5.3.1-012" "REQ-38321-5.3.1-013"]
-def onConfiguredAssignment (overlapsDynamic : Bool) (harqId : Nat) : List ConfiguredDlAction :=
-  if overlapsDynamic then [] else [.receiveTransportBlock, .deliver harqId .forcedToggled]
-
 /-- HARQ Process ID of a configured downlink assignment (clause 5.3.1):
 `floor(CURRENT_slot * 10 / (numberOfSlotsPerFrame * periodicity))
  mod nrofHARQ-Processes`, plus `harq-ProcID-Offset` when configured. `periodicity` is in ms;
 it is a rational number because `periodicityExt` configures periodicities that are fractions
 of a millisecond (TS 38.331). -/
-@[req "REQ-38321-5.3.1-011"]
 def configuredHarqId (currentSlot slotsPerFrame : Nat) (periodicity : Rat)
     (nrofHarq offset : Nat) : Nat :=
   ((currentSlot : Rat) * 10 / ((slotsPerFrame : Rat) * periodicity)).floor.toNat % nrofHarq
     + offset
+
+/-- A configured downlink assignment that is configured and activated, and whose
+PDSCH duration does not overlap a dynamic assignment, is received on the DL-SCH
+and delivered to the HARQ process associated with the PDSCH duration, with the
+NDI considered toggled (clause 5.3.1). -/
+@[req "REQ-38321-5.3.1-010" "REQ-38321-5.3.1-011" "REQ-38321-5.3.1-012"
+  "REQ-38321-5.3.1-013"]
+def onConfiguredAssignment (configured activated overlapsDynamic : Bool)
+    (currentSlot slotsPerFrame : Nat) (periodicity : Rat) (nrofHarq offset : Nat) :
+    List ConfiguredDlAction :=
+  if configured && activated && !overlapsDynamic then
+    [.receiveTransportBlock,
+     .deliver (configuredHarqId currentSlot slotsPerFrame periodicity nrofHarq offset)
+       .forcedToggled]
+  else []
 
 theorem configuredHarqId_lt (cs spf : Nat) (per : Rat) (n off : Nat) (hn : 0 < n) :
     configuredHarqId cs spf per n off < n + off := by
@@ -185,6 +203,16 @@ structure DlHarqProc where
   lastSource : Option DlSource := none
   deriving Repr, DecidableEq, Inhabited
 
+/-- How an MBS transmission associated with a HARQ process is indicated. -/
+inductive DlMbsKind where
+  /-- With a MCCH-RNTI, for MBS broadcast. -/
+  | mcchBroadcast
+  /-- With a Multicast MCCH-RNTI, for MBS multicast. -/
+  | multicastMcch
+  /-- With a G-RNTI for MBS broadcast. -/
+  | gRntiBroadcast
+  deriving Repr, DecidableEq, Inhabited
+
 /-- A received TB with its HARQ information. -/
 structure TbInfo where
   /-- NDI, when provided. -/
@@ -193,9 +221,22 @@ structure TbInfo where
   source : DlSource := .cRnti
   /-- The process is the broadcast process. -/
   isBroadcastProcess : Bool := false
-  /-- First received transmission for the TB according to the schedule given
-  by RRC (system information, MCCH, MTCH) or by DCI. -/
-  firstInSchedule : Bool := false
+  /-- Kind of MBS transmission indicated for the HARQ process, if any. -/
+  mbs : Option DlMbsKind := none
+  /-- The UE is in RRC_INACTIVE. -/
+  rrcInactive : Bool := false
+  /-- First received transmission for the TB according to the system
+  information schedule indicated by RRC. -/
+  firstInSiSchedule : Bool := false
+  /-- First received transmission for the TB according to the broadcast MCCH
+  schedule indicated by RRC. -/
+  firstInMcchSchedule : Bool := false
+  /-- First received transmission for the TB according to the multicast MCCH
+  schedule indicated by RRC. -/
+  firstInMulticastMcchSchedule : Bool := false
+  /-- First received transmission for the TB according to the MTCH schedule
+  indicated by RRC or according to the scheduling indicated by DCI. -/
+  firstInMtchSchedule : Bool := false
   /-- Result of the decoding attempt of the received data (for a
   retransmission, of the combination with the soft buffer). -/
   decodeOk : Bool := false
@@ -218,7 +259,12 @@ the first reception of a broadcast / MCCH / MTCH TB in its schedule, or the
 very first reception of the TB (no previous NDI). -/
 @[req "REQ-38321-5.3.2.2-002" "REQ-38321-5.3.2.2-003"]
 def dlIsNewTx (p : DlHarqProc) (t : TbInfo) : Bool :=
-  dlNdiToggled p t || t.firstInSchedule || p.prevNdi.isNone
+  dlNdiToggled p t ||
+    (t.isBroadcastProcess && t.firstInSiSchedule) ||
+    (t.mbs == some .mcchBroadcast && t.firstInMcchSchedule) ||
+    (t.mbs == some .multicastMcch && t.rrcInactive && t.firstInMulticastMcchSchedule) ||
+    (t.mbs == some .gRntiBroadcast && t.firstInMtchSchedule) ||
+    p.prevNdi.isNone
 
 /-- What the HARQ process asks the physical layer / other entities to do. -/
 inductive DlHarqAction where
@@ -267,12 +313,13 @@ theorem newTx_of_toggled (p : DlHarqProc) (t : TbInfo) (h : dlNdiToggled p t = t
     (harqReceive p t).newTx = true := by
   simp [harqReceive, dlIsNewTx, h]
 
-/-- A transmission with the same NDI as the previous one (and not first in
-its schedule) is a retransmission. -/
+/-- A unicast transmission (not the broadcast process, no MBS indication) with
+the same NDI as the previous one is a retransmission. -/
 theorem retx_of_same_ndi (p : DlHarqProc) (t : TbInfo) (n : Bool) (hm : t.mode = .asReceived)
-    (hn : t.ndi = some n) (hp : p.prevNdi = some n) (hf : t.firstInSchedule = false) :
+    (hn : t.ndi = some n) (hp : p.prevNdi = some n) (hb : t.isBroadcastProcess = false)
+    (hmbs : t.mbs = none) :
     (harqReceive p t).newTx = false := by
-  simp [harqReceive, dlIsNewTx, dlNdiToggled, hm, hn, hp, hf]
+  simp [harqReceive, dlIsNewTx, dlNdiToggled, hm, hn, hp, hb, hmbs]
 
 /-- A TB already decoded and received again as a retransmission is not
 delivered a second time. -/

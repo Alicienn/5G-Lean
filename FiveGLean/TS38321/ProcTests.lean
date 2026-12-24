@@ -308,15 +308,27 @@ def p2 : DlHarqProc := (harqReceive {} (tb false true)).proc
 #guard (harqReceive p2 { tb true true with source := .tempCRnti }).proc.prevNdi == some false
 -- Assignment handling.
 #guard onDlAssignment { source := .cRnti, ndi := false, harqId := 3, prevSource := some .csRnti }
-  == [.stopCgSdtRetransmissionTimer, .stopCgRrcRetransmissionTimer, .stopConfiguredGrantTimer,
-      .deliver 3 .forcedToggled]
+  == [.deliver 3 .forcedToggled]
+#guard onDlAssignment { source := .cRnti, ndi := false, harqId := 3, ccchInitialOnProcess := true }
+  == [.stopCgSdtRetransmissionTimer 3, .stopConfiguredGrantTimer 3, .deliver 3 .asReceived]
+#guard onDlAssignment
+    { source := .cRnti, ndi := false, harqId := 2, rachLessFirstPuschOnProcess := true }
+  == [.stopCgRrcRetransmissionTimer 2, .deliver 2 .asReceived]
 #guard onDlAssignment { source := .csRnti, ndi := true, harqId := 1 } == [.deliver 1 .forcedNotToggled]
 #guard onDlAssignment { source := .csRnti, ndi := false, harqId := 1, spsDeactivation := true }
   == [.clearConfiguredAssignment, .ackSpsDeactivation]
 #guard onDlAssignment { source := .csRnti, ndi := false, harqId := 1, spsActivation := true }
   == [.storeConfiguredAssignment]
-#guard onConfiguredAssignment false 4 == [.receiveTransportBlock, .deliver 4 .forcedToggled]
-#guard onConfiguredAssignment true 4 == []
+#guard onConfiguredAssignment true true false 100 20 10 4 8
+  == [.receiveTransportBlock, .deliver 9 .forcedToggled]
+#guard onConfiguredAssignment true true true 100 20 10 4 8 == []
+#guard onConfiguredAssignment true false false 100 20 10 4 8 == []
+#guard onConfiguredAssignment false true false 100 20 10 4 8 == []
+-- A first-in-schedule flag only counts for the matching process type.
+#guard (harqReceive (harqReceive {} (tb false true)).proc
+  { tb false true with isBroadcastProcess := true, firstInSiSchedule := true }).newTx
+#guard !(harqReceive (harqReceive {} (tb false true)).proc
+  { tb false true with firstInSiSchedule := true }).newTx
 -- HARQ entity and flush.
 #guard ((DlHarqEntity.create 4).receive 2 (tb false true)).2.isSome
 #guard ((DlHarqEntity.create 4).receive 9 (tb false true)).2.isNone

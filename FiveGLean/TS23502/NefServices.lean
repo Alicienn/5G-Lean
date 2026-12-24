@@ -33,10 +33,11 @@ def findUe (ipOf macOf : Nat → Option Nat) (ues : List Nat) : UeAddress → Op
   | .ip a => ues.find? fun u => ipOf u == some a
   | .mac a => ues.find? fun u => macOf u == some a
 
-/-- With a NAT at the PSA UPF, the UE IP address may come with its port number. -/
+/-- Each UE IP address may come with its port number (which covers a PSA UPF that applies NAT to
+the traffic exchanged with the EAS). -/
 @[req "REQ-23502-5.2.6.7.2-001"]
-def ueAddressInput (ip port : Nat) (natAtPsa providePort : Bool) : Nat × Option Nat :=
-  (ip, if natAtPsa && providePort then some port else none)
+def ueAddressInput (addresses : List Nat) (portOf : Nat → Option Nat) : List (Nat × Option Nat) :=
+  addresses.map fun ip => (ip, portOf ip)
 
 /-- Events of a traffic influence notification. -/
 inductive InfluenceEvent where
@@ -53,15 +54,20 @@ def trafficInfluenceNotify (transaction : Nat) (upPathReport : Bool) (otherEvent
     if upPathReport then .upPathManagement else .other otherEvent)
 
 /-- Optional inputs of the application relocation information. -/
-inductive RelocationInput where
-  | n6TrafficRouting | startUplinkBuffering | easIpReplacement
+structure RelocationInputs where
+  n6TrafficRouting : Option Nat
+  startUplinkBuffering : Option Bool
+  easIpReplacement : Option (Nat × Nat)
   deriving DecidableEq, Repr
 
-/-- The optional inputs are routing information, the indication to start buffering uplink
-traffic and EAS IP replacement information. -/
+/-- Builds the optional inputs: the N6 traffic routing information, the indication that buffering
+of uplink traffic should start and the EAS IP replacement (old, new), each when the AF gave it. -/
 @[req "REQ-23502-5.2.6.7.6-001"]
-def relocationInputs (present : RelocationInput → Bool) : List RelocationInput :=
-  [.n6TrafficRouting, .startUplinkBuffering, .easIpReplacement].filter present
+def relocationInputs (routing : Option Nat) (bufferUplink : Bool) (oldEas newEas : Option Nat) :
+    RelocationInputs :=
+  { n6TrafficRouting := routing,
+    startUplinkBuffering := if bufferUplink then some true else none,
+    easIpReplacement := oldEas.bind fun old => newEas.map fun new => (old, new) }
 
 /-- The notification destination of the AF is derived from the configured mapping of SME addresses. -/
 @[req "REQ-23502-5.2.6.10.2-001"]
@@ -88,21 +94,27 @@ def parameterScope (ues : List Nat) (group : Option Nat) (roamerPlmns : List Nat
 def validServiceParameters (nonThreeGpp : Bool) (others : List String) : Bool :=
   !nonThreeGpp || others.isEmpty
 
-/-- Optional inputs of the service parameter notification. -/
-inductive NotifyInput where
-  | dnn | snssai | roamerPlmnIds | externalGroupId | eventInformation
-  | authorizationUpdate
+/-- Optional inputs of the service parameter notification. `eventInformation` is that of a UE
+Policies delivery outcome: (success, reason). -/
+structure NotifyInputs where
+  dnn : Option String
+  snssai : Option Nat
+  roamerPlmnIds : List Nat
+  externalGroupId : Option Nat
+  eventInformation : Option (Bool × Option Nat)
+  authorizationUpdate : Option Nat
   deriving DecidableEq, Repr
 
-/-- The optional inputs of the notification; the event information of a UE Policies
-delivery outcome may hold the result and, when unsuccessful, the reason:
-(inputs, (success, reason)). -/
+/-- Builds the optional inputs of the notification. The event information of a UE Policies
+delivery outcome holds the result and, when unsuccessful, the reason; the authorization update
+information is, for instance, the revocation cause. -/
 @[req "REQ-23502-5.2.6.11.6-001"]
-def notifyInputs (present : NotifyInput → Bool) (outcome : Option (Bool × Nat)) :
-    List NotifyInput × Option (Bool × Option Nat) :=
-  ([.dnn, .snssai, .roamerPlmnIds, .externalGroupId, .eventInformation,
-      NotifyInput.authorizationUpdate].filter present,
-    outcome.map fun o => (o.1, if o.1 then none else some o.2))
+def notifyInputs (dnn : Option String) (snssai : Option Nat) (roamerPlmns : List Nat)
+    (group : Option Nat) (outcome : Option (Bool × Nat)) (revocationCause : Option Nat) :
+    NotifyInputs :=
+  { dnn := dnn, snssai := snssai, roamerPlmnIds := roamerPlmns, externalGroupId := group,
+    eventInformation := outcome.map fun o => (o.1, if o.1 then none else some o.2),
+    authorizationUpdate := revocationCause }
 
 /-- Events of the service parameter notification. -/
 inductive ParameterEvent where

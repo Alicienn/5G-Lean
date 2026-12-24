@@ -1848,3 +1848,67 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-051	FiveGLean.TS33501.tnap_get
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-052	FiveGLean.TS33501.tngf_notifies_then_succeeds	6abda77ac218cdca	02dcc5664ef497b7	fa37f91ff64aa517	⟨.tngf, .ue, .l2, .notificationRequest c.tngfAddress⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-053	FiveGLean.TS33501.tngf_notifies_then_succeeds	c64a82c300b71999	02dcc5664ef497b7	fa37f91ff64aa517	⟨.ue, .tngf, .l2, .notificationResponse⟩, ⟨.tngf, .ue, .l2, .eapSuccess⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-057	FiveGLean.TS33501.tngf_reject_for_unsuited_slice	6a4c4d96d8d6ea6b	fc429d36f73dc2d2	f8ca845495680923	∀ s ∈ trustedTrace c, ∀ g, s.msg ≠ .registrationAccept g
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-060	FiveGLean.TS33501.tngf_reject_for_unsuited_slice	d056f6ede2993e55	fc429d36f73dc2d2	f8ca845495680923	⟨.tngf, .ue, .ipsec, .registrationReject true true⟩ ∈ trustedTrace c
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-062	FiveGLean.TS33501.tngfKeys	bed3a82ba8ba8548	ca46540b8f4c25ff	5da81c5ad24266ab	K_FT is derived but neither kept nor sent to the R0KH
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-063	FiveGLean.TS33501.tngfKeys	fe90861e239cf321	ca46540b8f4c25ff	5da81c5ad24266ab	one flag stands for the support of the UE and of the TNAN
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-065	FiveGLean.TS33501.tngfKeys	575fe6a40327a21d	ca46540b8f4c25ff	5da81c5ad24266ab	(ktnap ktngf .ipsec, ktnap ktngf .tnap, if ft then some (ktnap ktngf .tnapFtRefresh) else none)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-067	FiveGLean.TS33501.first_registration_nai_has_suci	03fa159d0e58fdc9	ede7794a1175622c	c60de2db7b838647	n5cwNai s none = .suci 1 s
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-070	FiveGLean.TS33501.twif_request_defaults	dfdee8b4deee3610	a3d270eb670476bd	684ad720176c9e9b	(twifRegistrationRequest a).capabilities = (twifRegistrationRequest b).capabilities
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-066	FiveGLean.TS33501.twif_registers_on_behalf	efe02e39d12092c1	7173c766a9514946	b08d094f55b0eeb7	⟨.twap, .twif, .aaa, .nai c.nai⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-069	FiveGLean.TS33501.twif_registers_on_behalf	46eeb3ab5874038d	7173c766a9514946	b08d094f55b0eeb7	⟨.twif, .amf, .n2, .registration (twifRegistrationRequest c.nai)⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-071	FiveGLean.TS33501.twif_registers_on_behalf	6e65145324115969	7173c766a9514946	b08d094f55b0eeb7	no AMF selection, user location or AN type
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-072	FiveGLean.TS33501.n5cw_always_authenticated	48d00fa9e5fda258	3411996b656cf8ea	2cdecc3ab8c12197	⟨.amf, .ausf, .sba, .authenticateRequest c.nai false false⟩ ∈ n5cwTrace c
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-7.2.1-073	FiveGLean.TS33501.n5cw_always_authenticated	2aea09661fc9e65c	3411996b656cf8ea	2cdecc3ab8c12197	a 5G-GUTI is sent to the UDM where SUCI or SUPI is required
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-074	FiveGLean.TS33501.udm_invokes_sidf_for_suci	4957e2aa78f907ce	d1733df8c603a1ea	10e4c29bcfa06f87	⟨.udm, .sidf, .internal, .udmGet c.nai true⟩ ∈ n5cwTrace c
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-075	FiveGLean.TS33501.udm_invokes_sidf_for_suci	823e065a43eb4f1c	d1733df8c603a1ea	10e4c29bcfa06f87	no SUPI comes back from the SIDF
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-076	FiveGLean.TS33501.udmN5cwMethod	4a3c40f0f01e121b	19b8f56701e1190a	f284367553c0335b	a free policy function applied to its arguments
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-077	FiveGLean.TS33501.n5cw_eap_in_layer2	4d3dfa3a6cbcdbc1	f3d07ae8d7d82d94	ad1cd6592a62c843	s.src = .n5cw ∨ s.dst = .n5cw → s.via = .l2
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-078	FiveGLean.TS33501.ktwif_from_kamf	ba247a38a05e082d	bdbb1d34425b98f8	062eb6a4e407a8c7	.contextSetupRequest (some (kgnb (kamf c.kseaf c.supi c.abba) 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-079	FiveGLean.TS33501.twif_smc_null_with_success	03b7bdede95213bd	bc12b583df2a2bfd	a72aedb61e7b8aaf	⟨.amf, .twif, .n2, .smc 2 true true⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-080	FiveGLean.TS33501.twif_smc_null_with_success	55a1e0b0c0776850	bc12b583df2a2bfd	a72aedb61e7b8aaf	⟨.amf, .twif, .n2, .smc 2 true true⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-082	FiveGLean.TS33501.twif_smc_null_with_success	6709d2f2df8594bc	bc12b583df2a2bfd	a72aedb61e7b8aaf	⟨.twif, .amf, .n2, .smcComplete⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-081	FiveGLean.TS33501.no_success_before_ktwif	a77e9a2a82f5254e	d75f8a3e3b2832fb	e3403853cca2eba3	∀ s ∈ n5cwTrace c, s.msg ≠ .eapSuccess
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-083	FiveGLean.TS33501.twif_delivers_ktnap	561c14a35e6218cc	af89597da388ead7	74b442bbc25e5dc7	⟨.twap, .n5cw, .l2, .eapSuccess⟩ ∈ n5cwTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-084	FiveGLean.TS33501.twif_delivers_ktnap	f635a23398270796	af89597da388ead7	74b442bbc25e5dc7	⟨.twif, .amf, .n2, .contextSetupResponse⟩ ∈ n5cwTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-085	FiveGLean.TS33501.rg_authenticated_by_both_methods	eda3ab529613394d	c3e9905ea18e99ab	f151425fac472acb	⟨.wagf, .rg, .wcp, .registrationAccept none⟩ ∈ rgTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-086	FiveGLean.TS33501.rg_authenticated_by_both_methods	10d6359870ea0d9b	c3e9905ea18e99ab	f151425fac472acb	⟨.amf, .ausf, .sba, .authentication⟩ ∈ rgTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-096	FiveGLean.TS33501.rg_authenticated_by_both_methods	5996331d20b7e035	c3e9905ea18e99ab	f151425fac472acb	⟨.amf, .ausf, .sba, .authentication⟩ ∈ rgTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-087	FiveGLean.TS33501.rg_messages_over_wcp	a77b463ba3cba310	a04f51205ca7dd6c	d49d30c6423a598f	s.src = .rg ∨ s.dst = .rg → s.via = .wcp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-109	FiveGLean.TS33501.rg_messages_over_wcp	29fa6613eaaeba71	a04f51205ca7dd6c	d49d30c6423a598f	s.src = .rg ∨ s.dst = .rg → s.via = .wcp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-088	FiveGLean.TS33501.rg_registration_forwarded	eff191806f95b153	eb8c1897e2630b53	a12f10f45b365483	⟨.rg, .wagf, .wcp, .registration c.request⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-091	FiveGLean.TS33501.rg_registration_forwarded	63330b0af8242a00	eb8c1897e2630b53	a12f10f45b365483	⟨.wagf, .amf, .n2, .registration c.request⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-098	FiveGLean.TS33501.rg_anchor_key	e519e057d89c6228	2ffa28fdabe9e0ae	d4619d7d5c1aa087	the final message of the AUSF only, nothing is initiated by the AUSF
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-099	FiveGLean.TS33501.rg_anchor_key	9ed7036fe9f33a66	2ffa28fdabe9e0ae	d4619d7d5c1aa087	KSEAF is an input, not derived from KAUSF
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-101	FiveGLean.TS33501.rg_anchor_key	97d10c914671584b	2ffa28fdabe9e0ae	d4619d7d5c1aa087	.anchorKey c.kseaf (c.method == .eapAkaPrime)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-102	FiveGLean.TS33501.rg_smc	c12403c6b09da6eb	749c4f6f13794f5d	dc5feda2adcd7553	⟨.amf, .wagf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-103	FiveGLean.TS33501.rg_smc	03de493dd81e42e9	749c4f6f13794f5d	dc5feda2adcd7553	⟨.amf, .wagf, .n2, .smc 2 (c.method == .eapAkaPrime) false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-104	FiveGLean.TS33501.rg_smc	c6160809f328cb4d	749c4f6f13794f5d	dc5feda2adcd7553	⟨.wagf, .rg, .wcp, .smc 2 (c.method == .eapAkaPrime) false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-105	FiveGLean.TS33501.rg_smc	33a7d793a3c10bd8	749c4f6f13794f5d	dc5feda2adcd7553	⟨.wagf, .amf, .n2, .smcComplete⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-107	FiveGLean.TS33501.rg_context_setup_and_accept	b98b4bd0b8f37f01	6ee150067a5ccfb3	47649e5e611691c7	⟨.amf, .wagf, .n2, .contextSetupRequest (some c.kwagf)⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-108	FiveGLean.TS33501.rg_context_setup_and_accept	8db3601680b863e1	6ee150067a5ccfb3	47649e5e611691c7	⟨.wagf, .rg, .wcp, .registrationAccept none⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-123	FiveGLean.TS33501.fnrg_null_scheme	9c43f6d2a36c385e	ceb7051265e905c9	8921dc387ef25443	fnRgSuci s = .suci 0 s
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-111	FiveGLean.TS33501.wagf_registers_fnrg	96e7867df96cb9aa	0b0afa3fb9718f8a	aebb146093541e43	the first message is an authentication request, not a registration
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-7.2.1-112	FiveGLean.TS33501.wagf_registers_fnrg	bfce5e4c0976701e	0b0afa3fb9718f8a	aebb146093541e43	an authentication request is sent over N2 where a Registration Request is required
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-113	FiveGLean.TS33501.fnrg_auth_request_path	aaac43f6f57f1580	ae2aae9f18270bd5	62677b73ed769ad7	⟨.amf, c.selectAusf (fnRgSuci c.supi), .sba,
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-114	FiveGLean.TS33501.fnrg_auth_request_path	0352b24c48506a12	ae2aae9f18270bd5	62677b73ed769ad7	⟨.amf, c.selectAusf (fnRgSuci c.supi), .sba,
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-115	FiveGLean.TS33501.fnrg_auth_request_path	28744333afa1b718	ae2aae9f18270bd5	62677b73ed769ad7	⟨c.selectAusf (fnRgSuci c.supi), .udm, .sba, .udmGet (fnRgSuci c.supi) c.wagfAuthenticates⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-116	FiveGLean.TS33501.fnrg_auth_request_path	e2b0585b34b7f5e5	ae2aae9f18270bd5	62677b73ed769ad7	the SIDF is invoked but no SUPI comes back
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-117	FiveGLean.TS33501.fnrg_no_home_authentication	8db2b657d87c1983	3fe1d49bf58a1266	002d81eb8a094def	⟨.udm, c.selectAusf (fnRgSuci c.supi), .sba, .udmResponse false false none⟩ ∈ fnRgTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-118	FiveGLean.TS33501.fnrg_no_home_authentication	4ff9a38ccfb7fa4c	3fe1d49bf58a1266	002d81eb8a094def	∀ s ∈ fnRgTrace c, s.msg ≠ .authentication
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-119	FiveGLean.TS33501.fnrg_no_home_authentication	f42ac33e0f15343c	3fe1d49bf58a1266	002d81eb8a094def	⟨.amf, .wagf, .n2, .smc 2 false true⟩ ∈ fnRgTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-120	FiveGLean.TS33501.fnrg_completes	6d4bfca9c5f5c499	e9a7fa06ec456c21	bcd06f6d640afe13	⟨.amf, .wagf, .n2, .registrationAccept (some c.guti)⟩ ∈ fnRgTrace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-121	FiveGLean.TS33501.fnrg_completes	a5e38066dd22cbb4	e9a7fa06ec456c21	bcd06f6d640afe13	⟨.wagf, .amf, .n2, .registrationComplete⟩ ∈ fnRgTrace c
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-122	FiveGLean.TS33501.fnrg_completes	60aa15eb930e84da	e9a7fa06ec456c21	bcd06f6d640afe13	the GUTI is read from the trace, nothing stores it for later procedures
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-152	FiveGLean.TS33501.hierarchy_device_gets_kausf	cd1926caa8f6c693	dee54ca750f08324	fcb3ccc4a57fea1b	a constant flag, no K_AUSF is generated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-124	FiveGLean.TS33501.aun3_identity_exchange	27c31ee4034337c8	e8a4e50b2c01dfb6	1276d93fc7c313b7	only the identity exchange, neither registration nor EAP-AKA'
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-125	FiveGLean.TS33501.aun3_identity_exchange	d98be006f2aab688	e8a4e50b2c01dfb6	1276d93fc7c313b7	⟨.rg, .aun3, .l2, .identityRequest⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-126	FiveGLean.TS33501.aun3_identity_exchange	55dd8d8f060aad9b	e8a4e50b2c01dfb6	1276d93fc7c313b7	⟨.aun3, .rg, .l2, .identityResponse (.nai c.nai)⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-127	FiveGLean.TS33501.aun3_private_identity	12a69455b31c6e1b	7f77342ba6d58b41	2de6abe1f1cf57a3	aun3Response true nai suci = .suci 1 suci
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-128	FiveGLean.TS33501.rg_builds_null_scheme	6099a7a4eb77b24c	4bc9bbe5589cd62e	d241130e1bf2a647	rgSuciFor (.nai n) = .suci 0 n
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-129	FiveGLean.TS33501.aun3_registration_and_requests	456a62d6bfd017fd	1ef423ed911572a1	08003f5a7f27b54b	⟨.rg, .amf, .n1, .registration ⟨c.suci, false, 0, true, true⟩⟩ ∈ aun3Trace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-130	FiveGLean.TS33501.aun3_registration_and_requests	1821686e6c41b653	1ef423ed911572a1	08003f5a7f27b54b	⟨.amf, c.selectAusf c.suci, .sba, .authenticateRequest c.suci false true⟩ ∈ aun3Trace c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-131	FiveGLean.TS33501.aun3_registration_and_requests	26392e9df79830c7	1ef423ed911572a1	08003f5a7f27b54b	⟨c.selectAusf c.suci, .udm, .sba, .udmGet c.suci true⟩ ∈ aun3Trace c
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-132	FiveGLean.TS33501.udm_vector_with_ani	89aea189ad8b3f9c	46740ad4798999a5	6ea55e107021d52f	no authentication method is selected
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-133	FiveGLean.TS33501.udm_vector_with_ani	a985774653bc311d	46740ad4798999a5	6ea55e107021d52f	some (ckIkPrime c.ck c.ik c.ani c.sqnAk)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-134	FiveGLean.TS33501.udm_vector_with_ani	a5a95cabc5d6d05a	46740ad4798999a5	6ea55e107021d52f	the response carries CK' and IK' only, no RAND, AUTN, XRES or SUPI
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-135	FiveGLean.TS33501.msk_indicator_follows_subscription	b0cabe21779f4a4d	bcaa32ed77d23be0	ca6e23a442836f33	.udmResponse true c.mskIndicator (some c.vector)

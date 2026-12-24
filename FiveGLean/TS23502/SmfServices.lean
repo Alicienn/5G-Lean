@@ -174,10 +174,17 @@ def requestContext (context : List String) (part : Option String) : List String 
   | some p => context.filter (· == p)
   | none => context
 
-/-- The OMC identity of the trace requirements names the OMC that receives the trace records:
-(OMC, record). -/
+/-- The trace requirements of the SM context, with the identity of the OMC. -/
+structure TraceRequirements where
+  traceReference : Nat
+  omcIdentity : Nat
+  deriving DecidableEq, Repr
+
+/-- The trace records of a PDU Session go to the OMC that the OMC identity of its trace
+requirements names: (OMC, record). -/
 @[req "REQ-23502-5.2.8.2.10-004"]
-def traceRecordDestination (omcIdentity record : Nat) : Nat × Nat := (omcIdentity, record)
+def traceRecordDestination (requirements : TraceRequirements) (record : Nat) : Nat × Nat :=
+  (requirements.omcIdentity, record)
 
 /-- The bit rate of a flow over the averaging window that ends at `now`, from the transfers
 `(time, bits)`. -/
@@ -260,10 +267,11 @@ def upPathReport (type : NotificationType) (source target : UpPath) : UpPathRepo
     ueAddress := changed source.ueAddress target.ueAddress,
     n6Routing := changed source.n6Routing target.n6Routing }
 
-/-- The candidate DNAIs of the PDU Session that the notification carries, when there are any. -/
+/-- The candidate DNAIs of the PDU Session for the source and the target UP path, carried when
+they have changed, as (source, target). -/
 @[req "REQ-23502-5.2.8.3.1-013"]
-def candidateDnaiReport (candidates : List Nat) : Option (List Nat) :=
-  if candidates.isEmpty then none else some candidates
+def candidateDnaiReport (source target : List Nat) : Option (List Nat × List Nat) :=
+  if source != target then some (source, target) else none
 
 /-- A change of common EAS is notified when the common EAS differs from the previous one. -/
 @[req "REQ-23502-5.2.8.3.1-014"]
@@ -446,17 +454,12 @@ inductive UpfEvent where
   | qosMonitoring | userDataUsageMeasures | userDataUsageTrends
   deriving DecidableEq, Repr
 
-/-- The indirect subscription to a UPF event through the SMF, by Nsmf_EventExposure. -/
-@[req "REQ-23502-5.2.8.3.1-037"]
+/-- The indirect subscription to a UPF event through the SMF, by Nsmf_EventExposure: the request
+to the SMF carries the subscribed UPF event. -/
+@[req "REQ-23502-5.2.8.3.1-037" "REQ-23502-5.2.8.3.1-038"]
 def indirectUpfSubscription (event : UpfEvent) (subscribes : Bool) :
     Option (String × SmfEnd × UpfEvent) :=
   if subscribes then some ("Nsmf_EventExposure", .smf, event) else none
-
-/-- What the consumer should give the SMF with such a subscription: the subscribed UPF event. A
-consumer that does not is not refused. -/
-@[req "REQ-23502-5.2.8.3.1-038"]
-def upfEventGiven (event : UpfEvent) (gives : Bool) : Option UpfEvent :=
-  if gives then some event else none
 
 /-- The targets of SMF event reporting. -/
 inductive SmfTarget where
@@ -488,12 +491,19 @@ def targetMatches (target : SmfTarget) (session : TargetedSession) : Bool :=
     | none => true
   | .anySession => true
 
-/-- The acknowledgement of an event notification may carry the N6 traffic routing information
-related to the target DNAI: (DNAI, routing information). -/
+/-- The events whose notification a consumer NF acknowledges. -/
+inductive AcknowledgedEvent where
+  | upPathChange | other
+  deriving DecidableEq, Repr
+
+/-- The event-specific information of the acknowledgement of an event notification: for a UP path
+change event, possibly the N6 traffic routing information related to the target DNAI, as
+(DNAI, routing information). -/
 @[req "REQ-23502-5.2.8.3.1-040" "REQ-23502-5.2.8.3.1-041"]
-def eventAcknowledgement (targetDnai : Nat) (routing : Nat → Option Nat) (provides : Bool) :
-    Option (Nat × Nat) :=
-  if provides then (routing targetDnai).map fun information => (targetDnai, information)
+def eventAcknowledgement (event : AcknowledgedEvent) (targetDnai : Nat)
+    (routing : Nat → Option Nat) (provides : Bool) : Option (Nat × Nat) :=
+  if event == .upPathChange && provides then
+    (routing targetDnai).map fun information => (targetDnai, information)
   else none
 
 /-- An AMF whose handling of an event notification failed puts the corresponding cause value in
