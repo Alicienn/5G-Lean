@@ -218,41 +218,34 @@ inductive Cancellable where
   deriving Repr, DecidableEq
 
 /-- Procedures cancelled before configured sidelink grants (group 1: SR, BSR, DSR, PHR). -/
-@[req "REQ-38321-5.12-018" "REQ-38321-5.12-019" "REQ-38321-5.12-020" "REQ-38321-5.12-021"]
 def resetCancelBeforeSlGroup1 : List Cancellable :=
   [.schedulingRequest, .bufferStatusReporting, .delayStatusReporting, .powerHeadroomReporting]
 
 /-- Procedures cancelled before configured sidelink grants (group 2: LBT, BFR, SL-BSR). -/
-@[req "REQ-38321-5.12-022" "REQ-38321-5.12-023" "REQ-38321-5.12-024" "REQ-38321-5.12-025"]
 def resetCancelBeforeSlGroup2 : List Cancellable :=
   [.consistentLbtFailure, .sidelinkConsistentLbtFailure, .beamFailureRecovery, .sidelinkBsr]
 
 /-- Procedures cancelled before configured sidelink grants (group 3: pre-emptive BSR, TAR,
 recommended bit rate query, UL rate control). -/
-@[req "REQ-38321-5.12-026" "REQ-38321-5.12-027" "REQ-38321-5.12-028" "REQ-38321-5.12-029"]
 def resetCancelBeforeSlGroup3 : List Cancellable :=
   [.preemptiveBsr, .timingAdvanceReporting, .recommendedBitRateQuery, .ulRateControl]
 
 /-- Procedures cancelled before configured sidelink grants (group 4: configured UL/SL grant
 confirmations). -/
-@[req "REQ-38321-5.12-030" "REQ-38321-5.12-031"]
 def resetCancelBeforeSlGroup4 : List Cancellable :=
   [.configuredUplinkGrantConfirmation, .configuredSidelinkGrantConfirmation]
 
 /-- Procedures cancelled after configured sidelink grants (group 1). -/
-@[req "REQ-38321-5.12-033" "REQ-38321-5.12-034" "REQ-38321-5.12-035" "REQ-38321-5.12-036"]
 def resetCancelAfterSlGroup1 : List Cancellable :=
   [.desiredGuardSymbolQuery, .positioningMeasurementGapRequest, .sdtProcedure,
    .iabRecommendedBeamIndicationQuery]
 
 /-- Procedures cancelled after configured sidelink grants (group 2). -/
-@[req "REQ-38321-5.12-037" "REQ-38321-5.12-038" "REQ-38321-5.12-039" "REQ-38321-5.12-040"]
 def resetCancelAfterSlGroup2 : List Cancellable :=
   [.desiredDlTxPowerAdjustmentQuery, .desiredIabMtPsdRangeQuery, .case6TimingRequestQuery,
    .slPrsResourceRequest]
 
 /-- Procedures cancelled after configured sidelink grants (group 3). -/
-@[req "REQ-38321-5.12-041"]
 def resetCancelAfterSlGroup3 : List Cancellable :=
   [.eventTriggeredL1MeasurementReport]
 
@@ -307,12 +300,10 @@ inductive ResetAction where
   deriving Repr, DecidableEq
 
 /-- Clause 5.12: reset requested upon receiving `RRCResume` or `RRCSetup`. -/
-@[req "REQ-38321-5.12-002" "REQ-38321-5.12-003"]
 def rrcResumeOrSetupResetActions : List ResetAction :=
   [.stopMbsMulticastDrxTimers, .flushMbsMulticastSoftBuffers, .nextTbIsFirstForMbsMulticast]
 
 /-- Clause 5.12: initializing `Bj` (unless SCG deactivation) and `SBj` (if sidelink mode 1). -/
-@[req "REQ-38321-5.12-005" "REQ-38321-5.12-006"]
 def resetBjActions (k : ResetKind) (sidelinkMode1 : Bool) : List ResetAction :=
   let notScg := match k with | .scgDeactivation _ => false | _ => true
   (if notScg then [ResetAction.initBjZero] else []) ++
@@ -334,37 +325,31 @@ def resetOtherTimers : List ResetAction :=
      "cg-SDT-TimeAlignmentTimer"]]
 
 /-- Clause 5.12: setting uplink and (in sidelink mode 1) sidelink NDIs to zero. -/
-@[req "REQ-38321-5.12-012" "REQ-38321-5.12-013"]
 def resetNdiActions (sidelinkMode1 : Bool) : List ResetAction :=
   [.setUlNdiZero] ++ (if sidelinkMode1 then [.setSidelinkNdiZero] else [])
 
 /-- Clause 5.12: stopping Random Access, discarding CFRA resources (except LTM Cell Switch
 Command), and flushing Msg3 and MSGA buffers. -/
-@[req "REQ-38321-5.12-014" "REQ-38321-5.12-015" "REQ-38321-5.12-016" "REQ-38321-5.12-017"]
 def resetRaAndBuffersActions : List ResetAction :=
   [.stopRandomAccess, .discardCfraResources true, .flushMsg3Buffer, .flushMsgABuffer]
 
 /-- Clause 5.12: clearing configured sidelink grants. -/
-@[req "REQ-38321-5.12-032"]
 def resetClearSlGrants : List ResetAction :=
   [.clearConfiguredSidelinkGrants]
 
 /-- Clause 5.12: flushing DL soft buffers except MBS broadcast, releasing Temporary C-RNTI, and
 clearing Differential Koffset. -/
-@[req "REQ-38321-5.12-042" "REQ-38321-5.12-043" "REQ-38321-5.12-044"]
 def resetDlAndTempActions : List ResetAction :=
   [.flushDlSoftBuffersExceptBroadcast, .nextDlTbIsFirstExceptBroadcast,
    .releaseTempCRnti, .clearDifferentialKoffset]
 
 /-- Clause 5.12: resetting `BFI_COUNTER`s unless SCG deactivation with `bfd-and-RLM = true`. -/
-@[req "REQ-38321-5.12-045"]
 def resetBfiActions (k : ResetKind) : List ResetAction :=
   match k with
   | .scgDeactivation true => []
   | _ => [.resetBfiCounters]
 
 /-- Clause 5.12: resetting `LBT_COUNTER`s, TTTs and `MR_SENT_COUNTER`s. -/
-@[req "REQ-38321-5.12-046" "REQ-38321-5.12-047" "REQ-38321-5.12-048"]
 def resetCounterActions : List ResetAction :=
   [.resetLbtCounters, .resetL1MeasurementTtts, .resetMrSentCounters]
 
@@ -378,7 +363,6 @@ structure ResetBeamLists where
 
 /-- Clause 5.12: clear all `BEAM_ENTERING_LIST`s, `BEAM_LEAVING_LIST`s, `BEAM_REPORTED_LIST`s
 and `MR_LIST`s. -/
-@[req "REQ-38321-5.12-049" "REQ-38321-5.12-050" "REQ-38321-5.12-051" "REQ-38321-5.12-052"]
 def clearAllBeamLists (_ : ResetBeamLists) : ResetBeamLists :=
   { beamEnteringList := [], beamLeavingList := [], beamReportedList := [], mrList := [] }
 
@@ -419,39 +403,132 @@ theorem reset_flushes_dl (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool
   cases k <;> simp [resetActions, resetDlAndTempActions] at h ⊢
 
 /-- On SCG deactivation with `bfd-and-RLM` true, all running timers are stopped except the
-`beamFailureDetectionTimer` of the PSCell and the `timeAlignmentTimer`s. -/
+`beamFailureDetectionTimer` of the PSCell and the `timeAlignmentTimer`s, with no other timer stop
+and no `timeAlignmentTimer` considered expired. -/
 @[req "REQ-38321-5.12-007"]
 theorem reset_timers_scgDeactivation_bfd (m : Bool) :
     ResetAction.stopTimersExcept ["beamFailureDetectionTimer of PSCell", "timeAlignmentTimer"]
-      ∈ resetActions (.scgDeactivation true) m := by
-  simp [resetActions, resetScgDeactBfdTimers]
+        ∈ resetActions (.scgDeactivation true) m ∧
+      (∀ l, ResetAction.stopTimersExcept l ∈ resetActions (.scgDeactivation true) m →
+        l = ["beamFailureDetectionTimer of PSCell", "timeAlignmentTimer"]) ∧
+      ∀ w, ResetAction.considerTatExpired w ∉ resetActions (.scgDeactivation true) m := by
+  cases m <;>
+    simp [resetActions, resetScgDeactBfdTimers, resetBjActions, resetNdiActions,
+      resetRaAndBuffersActions, resetClearSlGrants, resetDlAndTempActions, resetBfiActions,
+      resetCounterActions]
 
 /-- On a reset triggered by reconfiguration with sync, all running timers are stopped except the
-MBS broadcast DRX and LTM time alignment timers, and the `timeAlignmentTimer`s are considered
-expired. -/
+MBS broadcast DRX and LTM time alignment timers, with no other timer stop, and the
+`timeAlignmentTimer`s are considered expired. -/
 @[req "REQ-38321-5.12-008" "REQ-38321-5.12-009"]
 theorem reset_timers_reconfWithSync (m : Bool) :
     ResetAction.stopTimersExcept ["MBS broadcast DRX timers", "ltm-TimeAlignmentTimer",
         "ltm-TimeAlignmentTimerTag2"] ∈ resetActions .reconfWithSync m ∧
-      ResetAction.considerTatExpired ["timeAlignmentTimer"] ∈ resetActions .reconfWithSync m := by
-  simp [resetActions, resetReconfWithSyncTimers]
+      ResetAction.considerTatExpired ["timeAlignmentTimer"] ∈ resetActions .reconfWithSync m ∧
+      ∀ l, ResetAction.stopTimersExcept l ∈ resetActions .reconfWithSync m →
+        l = ["MBS broadcast DRX timers", "ltm-TimeAlignmentTimer",
+          "ltm-TimeAlignmentTimerTag2"] := by
+  cases m <;>
+    simp [resetActions, resetReconfWithSyncTimers, resetBjActions, resetNdiActions,
+      resetRaAndBuffersActions, resetClearSlGrants, resetDlAndTempActions, resetBfiActions,
+      resetCounterActions]
 
 /-- On any other reset (neither RRCResume / RRCSetup, nor SCG deactivation with `bfd-and-RLM`
 true, nor reconfiguration with sync), all running timers are stopped except the MBS broadcast DRX
-timers, and the time alignment timers are considered expired. -/
+timers, with no other timer stop, and the time alignment timers are considered expired. -/
 @[req "REQ-38321-5.12-010" "REQ-38321-5.12-011"]
 theorem reset_timers_other (k : ResetKind) (h1 : k ≠ .rrcResumeOrSetup)
     (h2 : k ≠ .scgDeactivation true) (h3 : k ≠ .reconfWithSync) (m : Bool) :
     ResetAction.stopTimersExcept ["MBS broadcast DRX timers"] ∈ resetActions k m ∧
       ResetAction.considerTatExpired ["timeAlignmentTimer", "inactivePosSRS-TimeAlignmentTimer",
-        "cg-SDT-TimeAlignmentTimer"] ∈ resetActions k m := by
-  unfold resetActions
-  split
-  · exact absurd rfl h1
-  · split
+        "cg-SDT-TimeAlignmentTimer"] ∈ resetActions k m ∧
+      ∀ l, ResetAction.stopTimersExcept l ∈ resetActions k m →
+        l = ["MBS broadcast DRX timers"] := by
+  cases k with
+  | rrcResumeOrSetup => exact absurd rfl h1
+  | reconfWithSync => exact absurd rfl h3
+  | scgDeactivation b =>
+    cases b
+    · cases m <;>
+        simp [resetActions, resetOtherTimers, resetBjActions, resetNdiActions,
+          resetRaAndBuffersActions, resetClearSlGrants, resetDlAndTempActions, resetBfiActions,
+          resetCounterActions]
     · exact absurd rfl h2
-    · exact absurd rfl h3
-    · simp [resetOtherTimers]
+  | other =>
+    cases m <;>
+      simp [resetActions, resetOtherTimers, resetBjActions, resetNdiActions,
+        resetRaAndBuffersActions, resetClearSlGrants, resetDlAndTempActions, resetBfiActions,
+        resetCounterActions]
+
+/-- On RRCResume or RRCSetup the MBS multicast DRX timers are stopped and the soft buffers of
+the DL HARQ processes used for MBS multicast are flushed. -/
+@[req "REQ-38321-5.12-002" "REQ-38321-5.12-003"]
+theorem reset_rrcResumeOrSetup (m : Bool) :
+    ∀ a ∈ [ResetAction.stopMbsMulticastDrxTimers, .flushMbsMulticastSoftBuffers],
+      a ∈ resetActions .rrcResumeOrSetup m := by
+  simp [resetActions, rrcResumeOrSetupResetActions]
+
+/-- On any other reset, `Bj` is set to zero unless the reset is due to SCG deactivation, and
+`SBj` is set to zero in sidelink resource allocation mode 1. -/
+@[req "REQ-38321-5.12-005" "REQ-38321-5.12-006"]
+theorem reset_initializes_bj (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ((∀ b, k ≠ .scgDeactivation b) → ResetAction.initBjZero ∈ resetActions k m) ∧
+      (m = true → ResetAction.initSBjZero ∈ resetActions k m) := by
+  cases k <;> simp_all [resetActions, resetBjActions]
+
+/-- The uplink NDIs are set to zero, and the sidelink NDIs in sidelink mode 1. -/
+@[req "REQ-38321-5.12-012" "REQ-38321-5.12-013"]
+theorem reset_sets_ndis (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ResetAction.setUlNdiZero ∈ resetActions k m ∧
+      (m = true → ResetAction.setSidelinkNdiZero ∈ resetActions k m) := by
+  cases k <;> simp_all [resetActions, resetNdiActions]
+
+/-- Random Access is stopped, the contention-free resources are discarded (except those of the
+LTM Cell Switch Command) and the Msg3 and MSGA buffers are flushed. -/
+@[req "REQ-38321-5.12-014" "REQ-38321-5.12-015" "REQ-38321-5.12-016" "REQ-38321-5.12-017"]
+theorem reset_random_access (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ a ∈ [ResetAction.stopRandomAccess, .discardCfraResources true, .flushMsg3Buffer,
+      .flushMsgABuffer], a ∈ resetActions k m := by
+  cases k <;> simp_all [resetActions, resetRaAndBuffersActions]
+
+/-- The configured sidelink grants are cleared. -/
+@[req "REQ-38321-5.12-032"]
+theorem reset_clears_sl_grants (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ResetAction.clearConfiguredSidelinkGrants ∈ resetActions k m := by
+  cases k <;> simp_all [resetActions, resetClearSlGrants]
+
+/-- The DL soft buffers are flushed (except MBS broadcast), the Temporary C-RNTI is released and
+the Differential Koffset is cleared. -/
+@[req "REQ-38321-5.12-042" "REQ-38321-5.12-043" "REQ-38321-5.12-044"]
+theorem reset_dl_and_temporary (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ a ∈ [ResetAction.flushDlSoftBuffersExceptBroadcast, .nextDlTbIsFirstExceptBroadcast,
+      .releaseTempCRnti, .clearDifferentialKoffset], a ∈ resetActions k m := by
+  cases k <;> simp_all [resetActions, resetDlAndTempActions]
+
+/-- The `BFI_COUNTER`s are reset unless the reset is due to SCG deactivation with `bfd-and-RLM`
+true. -/
+@[req "REQ-38321-5.12-045"]
+theorem reset_bfi_counters (k : ResetKind) (h : k ≠ .rrcResumeOrSetup)
+    (hs : k ≠ .scgDeactivation true) (m : Bool) :
+    ResetAction.resetBfiCounters ∈ resetActions k m := by
+  cases k with
+  | scgDeactivation b => cases b <;> simp_all [resetActions, resetBfiActions]
+  | _ => simp_all [resetActions, resetBfiActions]
+
+/-- The `LBT_COUNTER`s, the TTTs of the L1 measurement reports and the `MR_SENT_COUNTER`s are
+reset. -/
+@[req "REQ-38321-5.12-046" "REQ-38321-5.12-047" "REQ-38321-5.12-048"]
+theorem reset_counters (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ a ∈ [ResetAction.resetLbtCounters, .resetL1MeasurementTtts, .resetMrSentCounters],
+      a ∈ resetActions k m := by
+  cases k <;> simp_all [resetActions, resetCounterActions]
+
+/-- The beam lists and `MR_LIST`s are cleared, leaving them empty. -/
+@[req "REQ-38321-5.12-049" "REQ-38321-5.12-050" "REQ-38321-5.12-051" "REQ-38321-5.12-052"]
+theorem reset_clears_lists (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool)
+    (b : ResetBeamLists) :
+    ResetAction.clearBeamLists ∈ resetActions k m ∧ clearAllBeamLists b = {} := by
+  cases k <;> simp_all [resetActions, clearAllBeamLists]
 
 /-- ... and cancels every triggered procedure of the list. -/
 theorem reset_cancels (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) (c : Cancellable) :
@@ -521,27 +598,23 @@ def SlResetStep.applies (st : SlResetStep) (assoc : List Nat) : Bool :=
 
 /-- Clause 5.12 (sidelink specific reset): flush SL soft buffers and mark SL processes
 unoccupied. -/
-@[req "REQ-38321-5.12-054" "REQ-38321-5.12-055"]
 def slResetProcessActions : List SlResetAction :=
   [.flushSlSoftBuffers, .considerSlProcessesUnoccupied]
 
 /-- Clause 5.12 (sidelink specific reset): cancel procedures only associated to the PC5-RRC
 connection (SR, SL-BSR, SL-PRS resource request). -/
-@[req "REQ-38321-5.12-056" "REQ-38321-5.12-057" "REQ-38321-5.12-058"]
 def slResetExclusiveCancelActions : List SlResetAction :=
   [.cancelSchedulingRequest, .cancelSlBsr, .cancelSlPrsResourceRequest]
 
 /-- Clause 5.12 (sidelink specific reset): cancel procedures associated to the PC5-RRC
 connection (SL CSI reporting, SL DRX command indication, SL IUC-Request, SL IUC-Information
 reporting). -/
-@[req "REQ-38321-5.12-059" "REQ-38321-5.12-060" "REQ-38321-5.12-061" "REQ-38321-5.12-062"]
 def slResetAssociatedCancelActions : List SlResetAction :=
   [.cancelSlCsiReporting, .cancelSlDrxCommandIndication,
    .cancelSlIucRequest, .cancelSlIucInformationReporting]
 
 /-- Clause 5.12 (sidelink specific reset): stop timers, reset `numConsecutiveDTX`, and
 initialize `SBj` to zero. -/
-@[req "REQ-38321-5.12-063" "REQ-38321-5.12-064" "REQ-38321-5.12-065"]
 def slResetTimerCounterSbjActions : List SlResetAction :=
   [.stopTimers, .resetNumConsecutiveDtx, .initSBjZero]
 
@@ -555,6 +628,60 @@ def slResetActions (conn : Nat) : List SlResetStep :=
 theorem slReset_initializes_sbj (c : Nat) :
     ({ action := .initSBjZero, conn := c } : SlResetStep) ∈ slResetActions c := by
   simp [slResetActions, slResetTimerCounterSbjActions]
+
+/-- A requested sidelink specific reset flushes the soft buffers of the sidelink processes
+associated to the connection and considers them unoccupied. -/
+@[req "REQ-38321-5.12-054" "REQ-38321-5.12-055"]
+theorem slReset_processes (c : Nat) :
+    ∀ a ∈ [SlResetAction.flushSlSoftBuffers, .considerSlProcessesUnoccupied],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, c ∈ assoc → ({ action := a, conn := c } : SlResetStep).applies assoc = true := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetProcessActions], fun assoc h => by
+      simp [SlResetStep.applies, SlResetAction.exclusive, h]⟩
+
+/-- It cancels the triggered SR, sidelink BSR and SL-PRS resource requests that are only
+associated to the connection. -/
+@[req "REQ-38321-5.12-056" "REQ-38321-5.12-057" "REQ-38321-5.12-058"]
+theorem slReset_cancels_exclusive (c : Nat) :
+    ∀ a ∈ [SlResetAction.cancelSchedulingRequest, .cancelSlBsr, .cancelSlPrsResourceRequest],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, ({ action := a, conn := c } : SlResetStep).applies assoc = true ↔
+          assoc ≠ [] ∧ ∀ x ∈ assoc, x = c := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetExclusiveCancelActions], fun assoc => by
+      cases assoc <;> simp [SlResetStep.applies, SlResetAction.exclusive]⟩
+
+/-- It cancels the sidelink CSI reporting, DRX command indication, IUC-Request and
+IUC-Information reporting procedures associated to the connection. -/
+@[req "REQ-38321-5.12-059" "REQ-38321-5.12-060" "REQ-38321-5.12-061" "REQ-38321-5.12-062"]
+theorem slReset_cancels_associated (c : Nat) :
+    ∀ a ∈ [SlResetAction.cancelSlCsiReporting, .cancelSlDrxCommandIndication,
+      .cancelSlIucRequest, .cancelSlIucInformationReporting],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, ({ action := a, conn := c } : SlResetStep).applies assoc = true ↔ c ∈ assoc := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetAssociatedCancelActions], fun assoc => by
+      simp [SlResetStep.applies, SlResetAction.exclusive]⟩
+
+/-- It stops the timers associated to the connection, resets its `numConsecutiveDTX` and sets
+`SBj` of its logical channels to zero. -/
+@[req "REQ-38321-5.12-063" "REQ-38321-5.12-064" "REQ-38321-5.12-065"]
+theorem slReset_timers_counter_sbj (c : Nat) :
+    ∀ a ∈ [SlResetAction.stopTimers, .resetNumConsecutiveDtx, .initSBjZero],
+      ({ action := a, conn := c } : SlResetStep) ∈ slResetActions c ∧
+        ∀ assoc, c ∈ assoc → ({ action := a, conn := c } : SlResetStep).applies assoc = true := by
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl <;>
+    exact ⟨by simp [slResetActions, slResetTimerCounterSbjActions], fun assoc h => by
+      simp [SlResetStep.applies, SlResetAction.exclusive, h]⟩
 
 /-- Every step of the reset concerns the given connection only. -/
 theorem slReset_scoped (c : Nat) (st : SlResetStep) (h : st ∈ slResetActions c) : st.conn = c := by
@@ -586,12 +713,10 @@ structure GapBehavior where
 
 /-- Clause 5.14: `(harqFeedbackAndSr, csi, srs)` allowed during a gap (CSI allowed only for the
 LTM / reconfiguration-with-sync MSGA payload exception). -/
-@[req "REQ-38321-5.14-002" "REQ-38321-5.14-003" "REQ-38321-5.14-004"]
 def gapUplinkControl (gapActive csiException : Bool) : Bool × Bool × Bool :=
   if gapActive then (false, csiException, false) else (true, true, true)
 
 /-- Clause 5.14: UL-SCH transmission is barred during a gap except for Msg3 or MSGA payload. -/
-@[req "REQ-38321-5.14-005"]
 def gapUlSchAllowed (gapActive msg3OrMsgA : Bool) : Bool :=
   if gapActive then msg3OrMsgA else true
 
@@ -612,14 +737,13 @@ structure GapPdcchState where
 /-- Clause 5.14: `(pdcch, dlSch)` allowed during a gap (only during `ra-ResponseWindow`,
 `ra-ContentionResolutionTimer`, `msgB-ResponseWindow`, RACH-less LTM cell switch or RACH-less
 handover). -/
-@[req "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008" "REQ-38321-5.1.5-006"]
+@[req "REQ-38321-5.1.5-006"]
 def gapDownlinkBehavior (gapActive : Bool) (s : GapPdcchState) : Bool × Bool :=
   let monitor := s.raResponseWindow || s.raContentionResolutionTimer || s.msgBResponseWindow ||
     s.rachLessLtmSwitch || s.rachLessHandover
   if gapActive then (monitor, monitor) else (true, true)
 
 /-- Clause 5.14: LP-WUS monitoring is barred during a gap. -/
-@[req "REQ-38321-5.14-009"]
 def gapLpWusAllowed (gapActive : Bool) : Bool :=
   !gapActive
 
@@ -661,6 +785,47 @@ theorem gap_inactive_all_open (a c : Bool) (b : GapPdcchState) :
         ulSch := true, pdcch := true, dlSch := true, lpWus := true } := by
   simp [gapBehavior, gapUplinkControl, gapUlSchAllowed, gapDownlinkBehavior, gapLpWusAllowed]
 
+/-- Behaviour of the MAC entity on a Serving Cell with respect to a measurement gap
+configured by `measGapConfig`: it applies while the gap is activated and not cancelled by a
+lower layer indication, on the Serving Cells of its frequency range. -/
+def measGapBehavior (activated cancelledByLowerLayer cellInFrequencyRange msg3OrMsgA : Bool)
+    (ra : GapPdcchState) (csiException : Bool := false) : GapBehavior :=
+  gapBehavior (gapIsEffective activated cancelledByLowerLayer && cellInFrequencyRange) msg3OrMsgA
+    ra csiException
+
+/-- During the gap: no HARQ feedback or SR, no CSI except the reporting for LTM and
+reconfiguration with sync in the MSGA payload, and no SRS. -/
+@[req "REQ-38321-5.14-002" "REQ-38321-5.14-003" "REQ-38321-5.14-004"]
+theorem measGap_uplink (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).harqFeedbackAndSr = false ∧
+      (measGapBehavior true false true m ra csi).csi = csi ∧
+      (measGapBehavior true false true m ra csi).srs = false := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapUplinkControl]
+
+/-- During the gap the UL-SCH carries only Msg3 or the MSGA payload. -/
+@[req "REQ-38321-5.14-005"]
+theorem measGap_ulSch (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).ulSch = m := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapUlSchAllowed]
+
+/-- During the gap the PDCCH is monitored while a response window or the contention resolution
+timer runs or a RACH-less switch or handover is ongoing; otherwise neither the PDCCH is monitored
+nor the DL-SCH received. -/
+@[req "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008"]
+theorem measGap_downlink (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).pdcch
+        = (ra.raResponseWindow || ra.raContentionResolutionTimer || ra.msgBResponseWindow ||
+          ra.rachLessLtmSwitch || ra.rachLessHandover) ∧
+      (measGapBehavior true false true m ra csi).dlSch
+        = (measGapBehavior true false true m ra csi).pdcch := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapDownlinkBehavior]
+
+/-- During the gap the LP-WUS is not monitored. -/
+@[req "REQ-38321-5.14-009"]
+theorem measGap_lpWus (m csi : Bool) (ra : GapPdcchState) :
+    (measGapBehavior true false true m ra csi).lpWus = false := by
+  simp [measGapBehavior, gapIsEffective, gapBehavior, gapLpWusAllowed]
+
 /-! ## Module checks -/
 
 example : dupIndicateIfConfigured (· == 2) (.dupCe 2 true) = some (.drbDuplication 2 true) := by
@@ -668,5 +833,61 @@ example : dupIndicateIfConfigured (· == 2) (.dupCe 2 true) = some (.drbDuplicat
 example : dupIndicateIfConfigured (· == 2) (.dupCe 3 true) = none := by decide
 example : gapIsEffective true true = false := by decide
 example : gapIsEffective true false = true := by decide
+
+/-- On a MAC reset (other than for RRCResume / RRCSetup) the triggered SR, BSR, DSR and PHR procedures
+are cancelled. -/
+@[req "REQ-38321-5.12-018" "REQ-38321-5.12-019" "REQ-38321-5.12-020" "REQ-38321-5.12-021"]
+theorem reset_cancels_sr_bsr_dsr_phr (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ p ∈ [Cancellable.schedulingRequest, .bufferStatusReporting, .delayStatusReporting, .powerHeadroomReporting],
+      ResetAction.cancel p ∈ resetActions k m :=
+  fun p _ => reset_cancels k h m p
+
+/-- On a MAC reset (other than for RRCResume / RRCSetup) the triggered consistent LBT failures, BFR and sidelink BSR
+are cancelled. -/
+@[req "REQ-38321-5.12-022" "REQ-38321-5.12-023" "REQ-38321-5.12-024" "REQ-38321-5.12-025"]
+theorem reset_cancels_lbt_bfr_slBsr (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ p ∈ [Cancellable.consistentLbtFailure, .sidelinkConsistentLbtFailure, .beamFailureRecovery, .sidelinkBsr],
+      ResetAction.cancel p ∈ resetActions k m :=
+  fun p _ => reset_cancels k h m p
+
+/-- On a MAC reset (other than for RRCResume / RRCSetup) the triggered pre-emptive BSR, Timing Advance Reporting, bit rate query and UL rate control
+are cancelled. -/
+@[req "REQ-38321-5.12-026" "REQ-38321-5.12-027" "REQ-38321-5.12-028" "REQ-38321-5.12-029"]
+theorem reset_cancels_preemptive_tar_rates (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ p ∈ [Cancellable.preemptiveBsr, .timingAdvanceReporting, .recommendedBitRateQuery, .ulRateControl],
+      ResetAction.cancel p ∈ resetActions k m :=
+  fun p _ => reset_cancels k h m p
+
+/-- On a MAC reset (other than for RRCResume / RRCSetup) the triggered configured grant confirmations
+are cancelled. -/
+@[req "REQ-38321-5.12-030" "REQ-38321-5.12-031"]
+theorem reset_cancels_grant_confirmations (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ p ∈ [Cancellable.configuredUplinkGrantConfirmation, .configuredSidelinkGrantConfirmation],
+      ResetAction.cancel p ∈ resetActions k m :=
+  fun p _ => reset_cancels k h m p
+
+/-- On a MAC reset (other than for RRCResume / RRCSetup) the triggered guard symbol query, positioning gap request, SDT procedure and IAB-MT beam query
+are cancelled. -/
+@[req "REQ-38321-5.12-033" "REQ-38321-5.12-034" "REQ-38321-5.12-035" "REQ-38321-5.12-036"]
+theorem reset_cancels_queries_sdt (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ p ∈ [Cancellable.desiredGuardSymbolQuery, .positioningMeasurementGapRequest, .sdtProcedure, .iabRecommendedBeamIndicationQuery],
+      ResetAction.cancel p ∈ resetActions k m :=
+  fun p _ => reset_cancels k h m p
+
+/-- On a MAC reset (other than for RRCResume / RRCSetup) the triggered DL power, PSD range and Case-6 timing queries and the SL-PRS resource request
+are cancelled. -/
+@[req "REQ-38321-5.12-037" "REQ-38321-5.12-038" "REQ-38321-5.12-039" "REQ-38321-5.12-040"]
+theorem reset_cancels_power_timing_prs (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ p ∈ [Cancellable.desiredDlTxPowerAdjustmentQuery, .desiredIabMtPsdRangeQuery, .case6TimingRequestQuery, .slPrsResourceRequest],
+      ResetAction.cancel p ∈ resetActions k m :=
+  fun p _ => reset_cancels k h m p
+
+/-- On a MAC reset (other than for RRCResume / RRCSetup) the triggered event triggered L1 measurement report
+are cancelled. -/
+@[req "REQ-38321-5.12-041"]
+theorem reset_cancels_l1_report (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) :
+    ∀ p ∈ [Cancellable.eventTriggeredL1MeasurementReport],
+      ResetAction.cancel p ∈ resetActions k m :=
+  fun p _ => reset_cancels k h m p
 
 end FiveGLean.TS38321
