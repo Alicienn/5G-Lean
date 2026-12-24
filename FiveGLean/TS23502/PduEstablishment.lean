@@ -1445,13 +1445,21 @@ def pduEstSmfN4EventExposureRequest (psaUpf : PduEstUpfProfile) (dnn : PduEstDnn
 /-- The N4 Session Establishment Request of the SMF: the Serving PLMN Rate Control parameters
 when the Serving PLMN enforces it, the QoS Flows marked for L4S, and the network instance, DNN
 and S-NSSAI for the UPF. -/
-@[req "REQ-23502-4.3.2.2.1-063" "REQ-23502-4.3.2.2.1-067"]
+@[req "REQ-23502-4.3.2.2.1-063"]
 def pduEstSmfN4Request (pduId : PduEstPduId) (servingPlmnRateControl : Option Nat)
     (l4sQfis : List PduEstQfi) (networkInstance : Option String) (dnn : PduEstDnn)
     (snssai : PduEstSNssai) : PduEstN4Req :=
   { pduId := pduId, servingPlmnRateControl := servingPlmnRateControl,
     l4sEcnMarkingQfis := l4sQfis, networkInstance := networkInstance, dnn := some dnn,
     snssai := some snssai }
+
+/-- Besides the network instance already in the N4 request, the SMF may also provide (`provides`)
+the DNN and S-NSSAI, for the UPF to respond with the user-plane Node ID based on pre-configuration
+information. -/
+@[req "REQ-23502-4.3.2.2.1-067"]
+def pduEstSmfN4NodeIdInfo (provides : Bool) (dnn : PduEstDnn) (snssai : PduEstSNssai)
+    (req : PduEstN4Req) : PduEstN4Req :=
+  if provides then { req with dnn := some dnn, snssai := some snssai } else req
 
 /-- UPF state for one PDU session. -/
 structure PduEstUpfState where
@@ -1581,7 +1589,7 @@ def pduEstSmfDetermineUpPolicy (subscribed : Option PduEstUpPolicy)
 /-- The N2 SM information that the SMF sends for the AMF to forward to the (R)AN: among it the
 CN Tunnel Info (the core network address of the N3 tunnel), the User Plane Security Enforcement
 information that the SMF determines, and the TL-Container. -/
-@[req "REQ-23502-4.3.2.2.1-069" "REQ-23502-4.3.2.2.1-070" "REQ-23502-4.3.2.2.1-085"]
+@[req "REQ-23502-4.3.2.2.1-085"]
 def pduEstSmfN2SmInfo (pduId : PduEstPduId) (cnTunnel : PduEstTunnelInfo)
     (qosProfiles : List PduEstQosProfile) (slices : PduEstSliceSelection) (dnn : PduEstDnn)
     (upPolicy : PduEstUpPolicy) (redundancy : PduEstRedundancyParams)
@@ -1628,10 +1636,16 @@ structure PduEstN1Accept where
 def pduEstN1Pcscf (pcscfRequested : Bool) (pcscfAddrs : List String) : List String :=
   if pcscfRequested then pcscfAddrs else []
 
-/-- Extract UL Protocol Descriptions from PCC rules for inclusion with QoS rules in Accept. -/
-@[req "REQ-23502-4.3.2.2.1-088"]
+/-- The UL Protocol Descriptions of the PCC rules, each with its QoS rule. -/
 def pduEstN1UlProtocolDescs (rules : List PduEstPccRule) : List (PduEstQfi × String) :=
   rules.filterMap (fun r => r.ulProtocolDescription.map (fun d => (r.qfi, d)))
+
+/-- If the PCF provided PCC rules with UL Protocol Descriptions (step 7b or 9), the SMF may
+additionally provide (`provides`) each of them with the associated QoS rule in the Accept. -/
+@[req "REQ-23502-4.3.2.2.1-088"]
+def pduEstN1MayProvideUlDescs (provides : Bool) (rules : List PduEstPccRule) :
+    List (PduEstQfi × String) :=
+  if provides then pduEstN1UlProtocolDescs rules else []
 
 /-- Compute the Always-on PDU Session Granted indication: present when requested by the UE or
 when forced by SMF local policy. -/
@@ -1650,12 +1664,21 @@ def pduEstN1HeaderComp (cpCiot supported : Bool) (hcCfg : Option PduEstHeaderCom
   let hcAck := (hcOut.bind (·.contextParams)).isSome
   (hcOut, hcAck)
 
-/-- The header compression context that the SMF establishes when the UE included context
-parameters in an accepted Header Compression Configuration. -/
+/-- A header compression context established by the SMF. -/
+structure PduEstHcContext where
+  params : List Nat
+  /-- Whether the SMF acknowledges the Header Compression context parameters to the UE. -/
+  acknowledged : Bool
+  deriving DecidableEq, Repr
+
+/-- When the UE included context parameters in an accepted Header Compression Configuration, the
+SMF establishes the header compression context, and may acknowledge (`acknowledges`) the
+parameters. -/
 @[req "REQ-23502-4.3.2.2.1-092"]
-def pduEstSmfHcContext (cpCiot supported : Bool) (hcCfg : Option PduEstHeaderCompCfg) :
-    Option (List Nat) :=
-  (pduEstN1HeaderComp cpCiot supported hcCfg).1.bind (·.contextParams)
+def pduEstSmfHcContext (cpCiot supported acknowledges : Bool)
+    (hcCfg : Option PduEstHeaderCompCfg) : Option PduEstHcContext :=
+  ((pduEstN1HeaderComp cpCiot supported hcCfg).1.bind (·.contextParams)).map fun p =>
+    { params := p, acknowledged := acknowledges }
 
 /-- Echo the Control Plane Only Indicator in Accept and record it on the SMF CDR. -/
 def pduEstSmfCpOnly (cpOnlyIndicator : Bool) : Bool × Bool :=
@@ -1725,7 +1748,7 @@ inductive PduEstN1Container where
 UE: it carries the Control Plane Only Indicator received in step 3, the Serving PLMN Rate
 Control parameters when the Serving PLMN enforces it, and the NIDD parameters received from the
 NEF. -/
-@[req "REQ-23502-4.3.2.2.1-086" "REQ-23502-4.3.2.2.1-093" "REQ-23502-4.3.2.2.1-096"
+@[req "REQ-23502-4.3.2.2.1-093" "REQ-23502-4.3.2.2.1-096"
   "REQ-23502-4.3.2.2.1-099"]
 def pduEstSmfN1Accept (base : PduEstN1Accept) (cpOnlyIndicator : Bool)
     (servingPlmnRateControl niddFromNef : Option Nat) : PduEstN1Container :=
@@ -1740,6 +1763,32 @@ structure PduEstN1N2Transfer where
   n1 : PduEstN1Container
   n2 : Option PduEstN2SmInfo
   deriving DecidableEq, Repr
+
+/-- N2 PDU Session Request from the AMF to the (R)AN (step 12): the N2 SM information of the SMF,
+and the NAS message for the UE with the N1 SM container. -/
+structure PduEstN2PduSessionReq where
+  n2SmInfo : Option PduEstN2SmInfo
+  nasToUe : PduEstN1Container
+  deriving DecidableEq, Repr
+
+/-- The AMF forwards the N2 SM information to the (R)AN and provides to the UE, in a NAS message,
+the N1 SM container that carries the PDU Session Establishment Accept. -/
+@[req "REQ-23502-4.3.2.2.1-069" "REQ-23502-4.3.2.2.1-086"]
+def pduEstAmfForwardToRan (transfer : PduEstN1N2Transfer) : PduEstN2PduSessionReq :=
+  { n2SmInfo := transfer.n2, nasToUe := transfer.n1 }
+
+/-- An N3 tunnel on the core network side: the PDU Session that it corresponds to and its Core
+Network address. -/
+structure PduEstN3Tunnel where
+  pduId : PduEstPduId
+  coreAddress : String
+  deriving DecidableEq, Repr
+
+/-- The CN Tunnel Info of a PDU Session: the Core Network address(es) of the N3 tunnel(s)
+corresponding to it. -/
+@[req "REQ-23502-4.3.2.2.1-070"]
+def pduEstCnTunnelAddresses (tunnels : List PduEstN3Tunnel) (pduId : PduEstPduId) : List String :=
+  (tunnels.filter (·.pduId == pduId)).map (·.coreAddress)
 
 /-- Build a reject N1N2 transfer: always includes N1 Reject and omits N2 SM information. -/
 @[req "REQ-23502-4.3.2.2.1-105"]

@@ -311,4 +311,19 @@ private def tPcfReq : PduEstPcfReq := { pcfId := "pcf", snssai := tSlice, dnn :=
   { pduId := 1 }).snssai == some tSlice
 #guard pduEstSmfN4EventExposureRequest { upfId := "upf" } tDnn tSlice { pduId := 1 } == { pduId := 1 }
 
+-- The DNN and S-NSSAI for the user-plane Node ID, and the UL Protocol Descriptions, are optional.
+#guard (pduEstSmfN4NodeIdInfo true tDnn tSlice { pduId := 1 }).dnn == some tDnn
+#guard pduEstSmfN4NodeIdInfo false tDnn tSlice { pduId := 1 } == { pduId := 1 }
+#guard pduEstN1MayProvideUlDescs false [] == []
+
+-- The AMF forwards what the SMF transferred.
+#guard (pduEstAmfForwardToRan { pduId := 1, n1 := .reject .emergencyOnly, n2 := none }).nasToUe ==
+  .reject .emergencyOnly
+
+-- The CN Tunnel Info of a session lists the core network addresses of its own N3 tunnels.
+#guard pduEstCnTunnelAddresses [⟨1, "10.0.0.1"⟩, ⟨2, "10.0.0.2"⟩] 1 == ["10.0.0.1"]
+
+-- Without an accepted configuration no context is established.
+#guard pduEstSmfHcContext true false true none == none
+
 end FiveGLean.TS23502
