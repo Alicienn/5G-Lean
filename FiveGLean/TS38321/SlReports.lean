@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.SlHarq
 import FiveGLean.TS38321.Bsr
+import FiveGLean.TS38321.Lcp
 
 /-!
 # TS 38.321 clauses 5.22.1.5 to 5.22.1.10 and 5.22.1.12: sidelink scheduling request and reports
@@ -245,7 +246,6 @@ def slBsrGenerate (s : SlBsrState) (available accommodates : Bool) : Option SlBs
 
 /-- Timers on generating an SL-BSR: `sl-periodicBSR-Timer` starts or restarts unless all the
 generated SL-BSRs are Truncated, and `sl-retxBSR-Timer` starts or restarts. -/
-@[req "REQ-38321-5.22.1.6-015" "REQ-38321-5.22.1.6-016"]
 def slBsrGenerateCmds (cfg : SlBsrConfig) (allTruncated : Bool) : List (TimerCmd SlBsrTimer) :=
   (match cfg.periodicTicks with
    | some p => if allTruncated then [] else [.start .periodic p]
@@ -263,7 +263,6 @@ def slBsrSrNeeded (regular delayRunning available accommodates : Bool) (m : SlBs
     (match m.maxPuschDuration with | some d => decide (d < duration) | none => false))
 
 /-- `sl-retxBSR-Timer` restarts upon an SL grant for new data on any SL-SCH. -/
-@[req "REQ-38321-5.22.1.6-020"]
 def slBsrNewGrantCmds (cfg : SlBsrConfig) : List (TimerCmd SlBsrTimer) :=
   [.start .retx cfg.retxTicks]
 
@@ -297,7 +296,8 @@ def slBsrOnMode2 (s : SlBsrState) :
 
 /-- Handler of the SL-BSR procedure. A Regular SL-BSR, triggered by new data or by the expiry of
 `sl-retxBSR-Timer`, runs the delay timer commands of its logical channel. -/
-@[req "REQ-38321-5.22.1.6-006"]
+@[req "REQ-38321-5.22.1.6-006" "REQ-38321-5.22.1.6-015" "REQ-38321-5.22.1.6-016"
+  "REQ-38321-5.22.1.6-020"]
 def slBsrHandle (cfg : SlBsrConfig) (ctx : TCtx SlBsrTimer) (s : SlBsrState) :
     TEvent SlBsrInput SlBsrTimer → SlBsrState × List (TimerCmd SlBsrTimer) × List SlBsrOutput
   | .input (.dataAvailable trig delayApplied) =>
@@ -378,7 +378,7 @@ def slPrioritizeLcgs (kind : SlBsrKind) (slThres ulThres : Option Nat) (slHighes
 /-- The format. `ulBsrTriggered`: the Buffer Status reporting procedure of clause 5.4.5 has at
 least one BSR triggered and not cancelled. `notPrioritizedBsr`: the SL-BSR is considered as not
 prioritized. -/
-@[req "REQ-38321-5.22.1.6-009" "REQ-38321-5.22.1.6-011"]
+@[req "REQ-38321-5.22.1.6-011"]
 def slBsrFormat (padding prioritizing ulBsrTriggered notPrioritizedBsr : Bool)
     (availBits allBits prioBits : Nat) : SlBsrFormat :=
   if padding then (if allBits ≤ availBits then .allLcgs else .truncated)
@@ -403,20 +403,52 @@ def slBsrCeBytes (n : Nat) : Nat := 2 * n + (if 2 * n < 256 then 2 else 3)
 decreasing order of the highest priority of their channels with data (clause 6.1.3.33). The list
 is the prioritized LCGs for the report of clause 5.22.1.6 that prioritizes the SL-BSR, and all the
 LCGs with data otherwise. -/
-@[req "REQ-38321-5.22.1.6-012"]
 def slTruncatedLcgs {α : Type} (lcgs : List α) (availBytes : Nat) : List α :=
   lcgs.take (((List.range (lcgs.length + 1)).filter
     fun n => decide (slBsrCeBytes n ≤ availBytes)).getLastD 0)
 
 /-- The LCGs reported for a format: all of them, or as many as fit, taken from the prioritized
 ones only when the SL-BSR is truncated because it could not carry all of those. -/
-@[req "REQ-38321-5.22.1.6-010"]
 def slBsrReportedLcgs {α : Type} (f : SlBsrFormat) (prioritized : α → Bool) (lcgs : List α)
     (availBytes : Nat) : List α :=
   match f with
   | .allLcgs => lcgs
   | .truncatedPrioritized => slTruncatedLcgs (lcgs.filter prioritized) availBytes
   | .truncated => slTruncatedLcgs lcgs availBytes
+
+/-- The item of logical channel prioritization (clause 5.4.3.1.3) under which a non-padding SL-BSR
+MAC CE competes: the prioritized place when the SL-BSR is considered prioritized (`prioritized`) or
+is prioritized by the procedure of this clause. -/
+def slBsrLcpItem (prioritized : Bool) (f : SlBsrFormat) : UlItem :=
+  if prioritized || f == .truncatedPrioritized then .prioritizedSlBsrCe
+  else .slBsrCeNotPrioritizedNotPadding
+
+/-- A Regular or Periodic SL-BSR that is not prioritized, with a triggered BSR of clause 5.4.5 and a
+grant too small for all the prioritized LCGs, is prioritized for logical channel prioritization and
+reports as many prioritized LCGs as fit. -/
+@[req "REQ-38321-5.22.1.6-009" "REQ-38321-5.22.1.6-010"]
+theorem slBsrReport_prioritized {α : Type} (p : α → Bool) (lcgs : List α)
+    (availBits allBits prioBits availBytes : Nat) (h : availBits < prioBits) :
+    let f := slBsrFormat false true true true availBits allBits prioBits
+    slBsrLcpItem false f = .prioritizedSlBsrCe ∧
+      slBsrReportedLcgs f p lcgs availBytes = slTruncatedLcgs (lcgs.filter p) availBytes := by
+  simp [slBsrFormat, slBsrLcpItem, slBsrReportedLcgs, h]
+
+/-- Otherwise, when a grant cannot carry all the LCGs with data, a Truncated SL-BSR reports as many
+of them as fit. -/
+@[req "REQ-38321-5.22.1.6-012"]
+theorem slBsrReport_truncated {α : Type} (p : α → Bool) (lcgs : List α)
+    (prioritizing ulBsr notPrio : Bool) (availBits allBits prioBits availBytes : Nat)
+    (hp : ¬ (prioritizing = true ∧ ulBsr = true ∧ notPrio = true ∧ availBits < prioBits))
+    (h : ¬ allBits ≤ availBits) :
+    slBsrReportedLcgs (slBsrFormat false prioritizing ulBsr notPrio availBits allBits prioBits)
+        p lcgs availBytes = slTruncatedLcgs lcgs availBytes := by
+  have hf : slBsrFormat false prioritizing ulBsr notPrio availBits allBits prioBits
+      = .truncated := by
+    have hc : (prioritizing && ulBsr && notPrio && decide (availBits < prioBits)) = false := by
+      cases prioritizing <;> cases ulBsr <;> cases notPrio <;> simp_all
+    simp [slBsrFormat, hc, h]
+  simp [hf, slBsrReportedLcgs]
 
 /-! ## Latency-bound reports: SL-CSI reporting and SL-IUC information (5.22.1.7, 5.22.1.10.1) -/
 
@@ -451,7 +483,6 @@ structure SlRptState where
 
 /-- A triggered report starts its timer (`sl-CSI-ReportTimer` or `sl-IUC-ReportTimer`, with the
 value of the latency bound) if it is not running. -/
-@[req "REQ-38321-5.22.1.7-002" "REQ-38321-5.22.1.10.1-002"]
 def slRptStartCmds (latency : Nat) (running : Bool) : List (TimerCmd SlRptTimer) :=
   if running then [] else [.start .report latency]
 
@@ -462,7 +493,6 @@ def slRptGenerate : SlRptState × List (TimerCmd SlRptTimer) × List SlRptOutput
 
 /-- Without such resources a Scheduling Request is triggered for the SL-CSI reporting
 (`srInMode1`) in Sidelink resource allocation mode 1. -/
-@[req "REQ-38321-5.22.1.7-007"]
 def slRptSr (srInMode1 mode1 : Bool) : List SlRptOutput :=
   if srInMode1 && mode1 then [.triggerSr] else []
 
@@ -491,6 +521,21 @@ def SlIucInfoMachine (latency : Nat) :
     TimedMachine SlRptState SlRptInput SlRptOutput SlRptTimer where
   init := {}
   handle := slRptHandle latency false false
+
+/-- A triggered report, not cancelled, whose timer is not running starts it. -/
+@[req "REQ-38321-5.22.1.7-002" "REQ-38321-5.22.1.10.1-002"]
+theorem slLatency_start (l : Nat) (sr m acc : Bool) (ctx : TCtx SlRptTimer) (s : SlRptState)
+    (h : s.triggered = true) (hr : ctx.timers.isRunning .report = false) :
+    TimerCmd.start SlRptTimer.report l ∈ (slRptHandle l sr m ctx s (.input (.check acc))).2.1 := by
+  cases acc <;> simp [slRptHandle, slRptStartCmds, slRptGenerate, h, hr]
+
+/-- A triggered SL-CSI reporting without resources that accommodate its MAC CE triggers a
+Scheduling Request in mode 1. -/
+@[req "REQ-38321-5.22.1.7-007"]
+theorem slLatency_sr (l : Nat) (ctx : TCtx SlRptTimer) (s : SlRptState)
+    (h : s.triggered = true) :
+    (slRptHandle l true true ctx s (.input (.check false))).2.2 = [.triggerSr] := by
+  simp [slRptHandle, slRptSr, h]
 
 /-- When the timer expires the triggered report is cancelled. -/
 @[req "REQ-38321-5.22.1.7-003" "REQ-38321-5.22.1.10.1-003"]
