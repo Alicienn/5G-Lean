@@ -140,7 +140,7 @@ def mandates28 (c : ReqCtx) : Bool :=
   | some .ipv4 => !c.supports .ipv4 && !c.supports .ipv6
   | some .ipv4v6 => !c.supports .ipv4v6 && !c.supports .ipv4 && !c.supports .ipv6
   | some .unstructured =>
-    if c.isMa then !c.smfSupportsUnstructuredMa else !c.supports .unstructured
+    !c.supports .unstructured || (c.isMa && !c.smfSupportsUnstructuredMa)
   | some .ethernet => !c.supports .ethernet
   | _ => false
 
@@ -359,22 +359,27 @@ inductive AbnOutcome where
   | proceed
   /-- Locally release the existing session and proceed with the new request. -/
   | releaseAndProceed
+  /-- Locally release the existing session and reject the new request with the given cause. -/
+  | releaseAndReject (c : Cause5GSM)
   /-- Reject with the given cause. -/
   | reject (c : Cause5GSM)
   deriving DecidableEq, Repr
 
-/-- The abnormal cases of clause 6.4.1.7, checked in the order of the clause. The clause does not
-order them; the cases are mutually exclusive on their request types except for the checks on the
-accept not being forwarded and on the MA capability (AMB 24501-SM-EstAbn-2). -/
+/-- The abnormal cases of clause 6.4.1.7. The clause does not order them (AMB 24501-SM-EstAbn-2).
+An "initial request" for an existing PDU session releases that session first, and the procedure
+it then proceeds with still applies the checks on the request. -/
 @[req "REQ-24501-6.4.1.7-001" "REQ-24501-6.4.1.7-002" "REQ-24501-6.4.1.7-003"
   "REQ-24501-6.4.1.7-004" "REQ-24501-6.4.1.7-005" "REQ-24501-6.4.1.7-006"]
 def abnormal (a : AbnCtx) : AbnOutcome :=
   if a.requestType == .initialEmergency && a.existingEmergency then .releaseAndProceed
   else if (a.requestType == .existingPduSession || a.requestType == .existingEmergency) &&
       !a.knowsSession then .reject (cause 54)
+  else if a.requestType == .initialRequest && a.sameIdExists then
+    if a.aaNonCompliant then .releaseAndReject (cause 29)
+    else if a.isMa && !a.steeringSupported then .releaseAndReject (cause 95)
+    else .releaseAndProceed
   else if !a.requestType.isEmergency && a.requestType != .existingPduSession &&
       a.aaNonCompliant then .reject (cause 29)
-  else if a.requestType == .initialRequest && a.sameIdExists then .releaseAndProceed
   else if a.isMa && !a.steeringSupported then .reject (cause 95)
   else if a.acceptNotForwarded then .reject (cause 26)
   else .proceed

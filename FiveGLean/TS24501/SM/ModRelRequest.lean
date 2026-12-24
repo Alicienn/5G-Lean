@@ -307,6 +307,8 @@ structure ModFacts where
   ethHcRequested : Bool := false
   c2 : Option Bool := none
   delayBudget : Bool := false
+  /-- Supports receiving DNS server addresses in protocol configuration options and has not yet
+  successfully indicated it. -/
   dnsSupport : Bool := false
   easRediscovery : Bool := false
   edc : Bool := false

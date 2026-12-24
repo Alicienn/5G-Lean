@@ -66,6 +66,8 @@ open FiveGLean.TS24501.SM.NetMod
 -- Service-level-AA.
 #guard (buildCommand { c2Auth := true }).slaa.map (·.c2ar) == some true
 #guard (buildCommand { uuaaReauth := true }).slaa.map (·.slar) == some true
+#guard (buildCommand { c2Auth := true, uuaaReauth := true }).slaa.map (fun a => (a.c2ar, a.slar))
+  == some (true, true)
 
 /-! ## The SMF machine -/
 

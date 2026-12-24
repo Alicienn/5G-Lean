@@ -61,10 +61,10 @@ structure AltSnssai where
 /-- The service-level-AA response of the Service-level-AA container IE of the command: the SLAR
 field "Service level authentication and authorization was not successful or service level
 authorization is revoked" (UUAA-SM failed or revoked), or the C2AR field "C2 authorization was
-not successful or C2 authorization is revoked". -/
-inductive Slaa where
-  | slarFailed
-  | c2arFailed
+not successful or C2 authorization is revoked". The response can carry both. -/
+structure Slaa where
+  slarFailed : Bool := false
+  c2arFailed : Bool := false
   deriving DecidableEq, Repr
 
 /-- The content of a PDU SESSION RELEASE COMMAND (clause 8.3.14) that clause 6.3.3 decides. -/

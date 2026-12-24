@@ -106,8 +106,12 @@ private def dflt : S1Default :=
 #guard dflt.interworking
 #guard !{ dflt with flowDescs := 0 }.interworking
 #guard (pdnsWithoutInterworking [dflt, { dflt with psi := none }]).length = 1
-#guard createFlowOrRule true true = false
-#guard createFlowOrRule true false = true
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := true } true true = false
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := true } true false = true
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := false } true true = true
+#guard createFlowOrRule { sess with ma := true, onNon3gpp := true } false true = true
+#guard (releaseUnassociatedFlows ⟨[⟨1, 9, 10, false, some 5, [1], false⟩], [⟨9, 5⟩, ⟨7, 5⟩]⟩).flows
+  = [⟨9, 5⟩]
 
 /-! ## Flow map -/
 
@@ -193,5 +197,41 @@ private def cause (r : Result) : Option Nat := r.cause.map (·.value.toNat)
    .sendReleaseCommand, .receiveReleaseComplete] = some .pduSessionInactive
 #guard ueTimer .pduSessionActivePending = some .t3580
 #guard netTimer .pduSessionInactivePending = some .t3592
+
+/- Replacing old rules or packet filters keeps the rule being modified. -/
+
+def qosCtx : Ctx := ⟨.modify, 5, true, .ipv4, none, fun _ => false⟩
+def qosStore : Store :=
+  ⟨[⟨1, 9, 10, false, some 5, [1, 2], false⟩, ⟨2, 9, 20, false, some 5, [3], false⟩], []⟩
+/-- Adds packet filter 2 again to rule 1. -/
+def addDup : Item := .rule ⟨.modifyAdd, 1, false, 10, 9, [2], 0, false, false, false⟩
+/-- Changes rule 1 to the precedence of rule 2. -/
+def takePrecedence : Item := .rule ⟨.modifyAdd, 1, false, 20, 9, [4], 0, false, false, false⟩
+
+#guard (verdict qosCtx qosStore addDup).act = .proceedReplaceOld
+#guard (qosStore.apply qosCtx addDup (verdict qosCtx qosStore addDup)).rules.map
+    (fun e => (e.qri, e.pfIds)) = [(1, [2, 1]), (2, [3])]
+#guard (verdict qosCtx qosStore takePrecedence).act = .proceedReplaceOld
+#guard (qosStore.apply qosCtx takePrecedence (verdict qosCtx qosStore takePrecedence)).rules.map
+    (fun e => (e.qri, e.precedence, e.pfIds)) = [(1, 20, [4, 1, 2])]
+
+/- A normal activation of a default bearer with a GBR rule and its flow description reports no
+cause and stores the rule for the bearer. -/
+
+def actCtx : Ctx := ⟨.actDefault, 5, true, .ipv4, none, fun q => q == 1⟩
+def gbrItems : List Item :=
+  [.rule ⟨.create, 1, true, 255, 1, [1], 0, false, false, false⟩,
+   .flow ⟨.create, 1, some 5, false, false⟩]
+
+#guard (validate Pick.first actCtx ⟨[], []⟩ gbrItems).cause = none
+#guard (validate Pick.first actCtx ⟨[], []⟩ gbrItems).store.rules.map (·.flowEbi) = [some 5]
+#guard (validate Pick.first actCtx ⟨[], []⟩ (gbrItems.take 1)).cause = some causeSynQos
+
+/- A flow description that names another EPS bearer is deleted with its rules, with #84. -/
+
+def otherEbi : Item := .flow ⟨.modify, 9, some 6, false, false⟩
+
+#guard (validate Pick.first qosCtx qosStore [otherEbi]).cause = some causeSynQos
+#guard (validate Pick.first qosCtx qosStore [otherEbi]).store.rules = []
 
 end FiveGLean.TS24501.SM.Eps

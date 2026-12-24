@@ -144,7 +144,7 @@ theorem reestReq_alt (i : UeInfo) (c : Cmd) :
 @[req "REQ-24501-6.3.3.3-155"]
 theorem rxCmd_slaa (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     (h : st.sess ≠ .pduSessionInactive) (hr : c.pti ∉ st.retained)
-    (hc : c.cause = ModRel.Cause.authFailed) (hs : c.slaa = some .slarFailed) :
+    (hc : c.cause = ModRel.Cause.authFailed) (hs : c.slaa.any (·.slarFailed) = true) :
     Out.forwardSlaa ∈ (rxCmd cfg st c).2.2 := by
   have h1 : (st.sess == .pduSessionInactive) = false := by simpa using h
   have h2 : (st.retained.contains c.pti) = false := by simpa using hr

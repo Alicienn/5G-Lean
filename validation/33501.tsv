@@ -1473,3 +1473,78 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.2-001	FiveGLean.TS33501.pdcp_pro
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.2-003	FiveGLean.TS33501.pdcp_provides_confidentiality	d1a3f6bc07369510	a7dede97ae26f57e	f3b0effae6451e23	sec.encipher dir count r.plaintext
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.1-005	FiveGLean.TS33501.rrcReplayProtection	f27cfd703d8ff747	aa844ca2707ceaf7	f88afa21a621f78f	alg != 0
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.3-001	FiveGLean.TS33501.integrity_and_replay_protection	922feff428bb439b	d908f3eabd249a03	0eb786797059b50f	m.macOk = false → acceptPdu alg seen m = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.3-001	FiveGLean.TS33501.integrity_and_replay_protection	d2f175eb3099d579	d908f3eabd249a03	0eb786797059b50f	m.macOk = false → acceptPdu alg seen m = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.3-003	FiveGLean.TS33501.integrity_and_replay_protection	d1551d26b85d036e	d908f3eabd249a03	0eb786797059b50f	m.macOk = false → acceptPdu alg seen m = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.16-003	FiveGLean.TS33501.deriveKsn_input	0256041d97e8a04b	31ef371762d0f08f	de1f5b2ca44eb647	[natBE 2 counter]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.16-004	FiveGLean.TS33501.deriveKsn_input	9088ea9fe4b02f41	31ef371762d0f08f	de1f5b2ca44eb647	(natBE 2 counter).length = 2
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.16-005	FiveGLean.TS33501.mnDeriveKsn	6590a8375cf5e19d	bab6b99ed35c7114	20e63bb64d8e2693	deriveKsn (match master with | .gnb => kgnbKey | .ngEnb => kenbKey) counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.3-003	FiveGLean.TS33501.reauth_failure_not_allowed	6849ff6455507c9e	3e7b8029dd033cff	b4d2ce0ddb0a3cc3	amfOnEmergencyReauthFailure false n = .initialRegistrationError
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.3-004	FiveGLean.TS33501.reauth_failure_allowed_keeps_session	3ceee2ca61f63b74	80369cd7b470beba	5122aadf9101359b	amfOnEmergencyReauthFailure true false = .continueCurrentContext
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.3-006	FiveGLean.TS33501.reauth_failure_allowed_keeps_session	ea9530f5a6201afb	80369cd7b470beba	5122aadf9101359b	amfOnEmergencyReauthFailure true true = .nullAlgorithmsSmc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.3-011	FiveGLean.TS33501.reauth_failure_allowed_keeps_session	a7c5a93be62d1634	80369cd7b470beba	5122aadf9101359b	amfOnEmergencyReauthFailure true false = .continueCurrentContext
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.1.3-012	FiveGLean.TS33501.reauth_failure_allowed_keeps_session	fa38e6e65983375e	80369cd7b470beba	5122aadf9101359b	neither the EC Indication nor the failure message is a condition
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.1.3-001	FiveGLean.TS33501.registeredEmergency	0721e2da06eb40d2	811387c842bd18a9	d27a681c6fb8e207	the UE protecting NAS, RRC and UP traffic with the current context is not stated
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-10.2.1.3-002	FiveGLean.TS33501.registeredEmergency	c81272e7217ba8cf	811387c842bd18a9	d27a681c6fb8e207	may accept is rendered as a forced accept
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-10.2.1.3-007	FiveGLean.TS33501.ueOnEmergencyAuth	ecf40120fa698946	3e851110c09ed25e	c7b7f6c0b6a74fc3	lead-in sentence of the two behaviour lists that follow
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.3-008	FiveGLean.TS33501.ueOnEmergencyAuth	3614b29748d48f8c	3e851110c09ed25e	c7b7f6c0b6a74fc3	⟨true, !verified⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.3-009	FiveGLean.TS33501.ueOnEmergencyAuth	dbb2cedf141d1106	3e851110c09ed25e	c7b7f6c0b6a74fc3	⟨true, !verified⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.2.1-006	FiveGLean.TS33501.emergencyAfterHandover	8ce26d43148f8416	2b499ba1ea6cd3ca	502e955db636d5b7	no unauthenticated status is stated, only the chosen protection, and no active emergency service
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.1-007	FiveGLean.TS33501.emergencyAfterHandover	debc54001871eb13	2b499ba1ea6cd3ca	502e955db636d5b7	else if policyAllows then .nullAlgorithms else .rejected
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.1.1-002	FiveGLean.TS33501.redirect_protected	501bd583e58b70ae	e616af13f346d2fc	93f29f0fb3a79037	protection is a constant flag, with no AS context, key or algorithm
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.1-003	FiveGLean.TS33501.redirect_protected	368f3621f49fa4e1	e616af13f346d2fc	93f29f0fb3a79037	(redirectToEutran false).head? = some .initialContextSetup
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-002	FiveGLean.TS33501.amfRegistrationDecision	cff44a91430f6925	f06a34a970d574ed	c54e4ab87f93b1f3	| .rejectsEmergency => .rejected
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-005	FiveGLean.TS33501.amfRegistrationDecision	e07d131a28de7d31	f06a34a970d574ed	c54e4ab87f93b1f3	| .authenticatedOnly =>
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-006	FiveGLean.TS33501.amfRegistrationDecision	d0c2fc66084c9293	f06a34a970d574ed	c54e4ab87f93b1f3	| .authenticatedOnly =>
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-007	FiveGLean.TS33501.amfRegistrationDecision	dbeaf637c8a6e22e	f06a34a970d574ed	c54e4ab87f93b1f3	| _ => if hasSupi then .nullAlgorithms else .rejected
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.1.2-008	FiveGLean.TS33501.null_decision_conditions	af0be512c03cdc27	46deeaf723af80e8	5a6060658d74fa0f	no serving network region and no prohibition appear
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.1-002	FiveGLean.TS33501.imsi_required_null_has_supi	0bdc9203f28e106d	4ba34c1602bc8807	843696a33f7ae107	hasSupi = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.3-010	FiveGLean.TS33501.ueAcceptsSmc	f023eccc4a23b576	b082d20370f36597	dae3f6ee0b67d18f	if nia = 0 then emergencyIntentOrSession && decide (nea = 0) else true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-009	FiveGLean.TS33501.ueAcceptsSmc	26a627e39c002666	b082d20370f36597	dae3f6ee0b67d18f	if nia = 0 then emergencyIntentOrSession && decide (nea = 0) else true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.2.2-004	FiveGLean.TS33501.ue_after_emergency_request_accepts_null	cba57649cb75b8e0	faa7ff2d8b157e48	48731564650c30b7	no authentication failure in the UE and no waiting for the NAS SMC
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-008	FiveGLean.TS33501.ue_after_emergency_request_accepts_null	907877386c8f2234	faa7ff2d8b157e48	48731564650c30b7	ueAcceptsSmc (ueEmergencyIntent true ongoing) 0 0 = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-010	FiveGLean.TS33501.null_smc_drops_new_kausf	f9fad73fbff4200e	0f041d3ddd1d318f	37ccf7d6dae3f4d3	ueKausfAfterSmc 0 0 stored fresh = stored
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.2.2-014	FiveGLean.TS33501.unauthenticated_up_not_needed	8bdecf18bc8b2ea9	72989a3d68a8caf8	8ff54dd064037597	one requirement value; neither both protections, the conditions nor the ng-eNB/gNB
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.2.2-011	FiveGLean.TS33501.unauthenticated_emergency_null_algs	425d1427b0c18730	2f63d9c7909ed8f1	8cc5ea8620c841c7	stated only for the all UEs allowed policy
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.2.2-012	FiveGLean.TS33501.unauthenticated_emergency_null_algs	dda16fb9f8b4f24a	2f63d9c7909ed8f1	8cc5ea8620c841c7	stated only for the all UEs allowed policy
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.2.2-013	FiveGLean.TS33501.unauthenticated_emergency_null_algs	483620df46cb5348	2f63d9c7909ed8f1	8cc5ea8620c841c7	stated only for the all UEs allowed policy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.2-001	FiveGLean.TS33501.ue_registers_normally_first	d22b065557836e6e	b9645996f73534aa	876851c7d41e2333	ueRegistrationForEmergency true = .normal
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.2.2-001	FiveGLean.TS33501.ue_unauthenticated_uses_emergency_registration	680fc6da48dca182	5b664e63843f7a5a	1a79894b7266e433	ueRegistrationForEmergency false = .emergency
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.1.2-002	FiveGLean.TS33501.emergency_after_normal_registration	4faeab2863c7f708	7d083d274569a962	79e0b7710fd3cf0f	no security mode control procedure and no NAS or AS security
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-10.2.1.2-003	FiveGLean.TS33501.emergency_after_normal_registration	98da000ecbd35bab	7d083d274569a962	79e0b7710fd3cf0f	no emergency bearer and no integrity or ciphering protection
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-10.2.1.2-004	FiveGLean.TS33501.emergency_after_normal_registration	60c5fb2004aca576	7d083d274569a962	79e0b7710fd3cf0f	(if auth = .succeeded ∨ auth = .currentContextOnly then .normal else .rejected)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.1.2-007	FiveGLean.TS33501.unauthenticated_emergency_supported	000283bee003fd9a	c4478166f3afb5e9	b424a5afc4271533	.nullAlgorithms
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.7.1-003	FiveGLean.TS33501.ueKamfFromRequest	80e5758cff7e7f25	25a7aa512dcddb3e	b8fe08500e26305b	ueKamf kseafUe supi request.abba
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-A.7.1-001	FiveGLean.TS33501.abba_provided_by_seaf	1612aa8fceeff2c3	be815b4a2e9e5b01	2642717e7ba57c2f	FiveGLean.Crypto.Kdf.kamf kseafUe supi seafAbba
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-009	FiveGLean.TS33501.udm_learns_every_outcome	701a77ab9dd451f9	a19ca7cec0c8f78f	73720fdb8549f0d7	(udmConfirm clearOld ausf (ausfReport supi success now m snn) s).status.last
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.3.2-004	FiveGLean.TS33501.mandatoryCiphering	f1949e1c4ffbdd3d	b3de37e20e6469ac	814b4b718906a033	a bare list; neither the gNB nor support is stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.3.2-005	FiveGLean.TS33501.mandatoryCiphering	224904b51e26ffa6	b3de37e20e6469ac	814b4b718906a033	a bare list; neither the gNB nor support is stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.5.1-002	FiveGLean.TS33501.mandatoryCiphering	41baa551be77ea2f	b3de37e20e6469ac	814b4b718906a033	a bare list; neither the AMF nor support is stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.5.1-003	FiveGLean.TS33501.mandatoryCiphering	224904b51e26ffa6	b3de37e20e6469ac	814b4b718906a033	a bare list; neither the AMF nor support is stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.3.3-004	FiveGLean.TS33501.mandatoryIntegrity	950ebfc81a5eefc9	adebdc790cc2ff26	ef32b8919af66f33	a bare list; neither the gNB nor support is stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.3.3-005	FiveGLean.TS33501.mandatoryIntegrity	f6f5a318fa4b0062	adebdc790cc2ff26	ef32b8919af66f33	a bare list; neither the gNB nor support is stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.5.2-002	FiveGLean.TS33501.mandatoryIntegrity	4cb38ccfb48d4c21	adebdc790cc2ff26	ef32b8919af66f33	a bare list; neither the AMF nor support is stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.2-004	FiveGLean.TS33501.supportsMandatory	36cacabff9963eb8	ac107c5d5e3141be	cbc156c1103399a3	mandatoryCiphering.all c.ciphering.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.3-005	FiveGLean.TS33501.supportsMandatory	0db0ff01f1f3ffa0	ac107c5d5e3141be	cbc156c1103399a3	mandatoryIntegrity.all c.integrity.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.3-010	FiveGLean.TS33501.supportsMandatory	e616686e416561f2	ac107c5d5e3141be	cbc156c1103399a3	mandatoryIntegrity.all c.integrity.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.3-010	FiveGLean.TS33501.nullIntegrityPolicyOk	d083fd8dd642ad9c	076436916c3a9049	b8d7475041f9176f	emergencyRequired || !l.integrity.contains 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.2-006	FiveGLean.TS33501.nullIntegrityPolicyOk	e3aaafc69b7b97bc	076436916c3a9049	b8d7475041f9176f	emergencyRequired || !l.integrity.contains 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.3.3-008	FiveGLean.TS33501.user_plane_integrity_optional_never_null	dc7a8cdf8e9b2799	08eaadb0bd9e1632	a721b8442705e937	integrityChoiceAllowed true unauthEmergency 0 = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-026	FiveGLean.TS33501.sendingSeppHeader	3f23a6c380ba19f3	2c7f8de82cea9e15	d4279285ab3491ab	if represented.contains id then some id else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-027	FiveGLean.TS33501.sendingSeppHeader	59fc90d98cdab6b4	2c7f8de82cea9e15	d4279285ab3491ab	if represented.contains id then some id else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-028	FiveGLean.TS33501.sendingSeppHeader	282773a80b3e4794	2c7f8de82cea9e15	d4279285ab3491ab	if represented.contains id then some id else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-029	FiveGLean.TS33501.sendingSeppHeader	ffb343294048e7d9	2c7f8de82cea9e15	d4279285ab3491ab	| [only] => some only
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-030	FiveGLean.TS33501.single_network_header	3692dac520592811	ced0444cc0f22006	02e2a522d58de5ef	sendingSeppHeader [id] c none = some id
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-031	FiveGLean.TS33501.several_networks_header	ba48bf604c14b016	7b106f728e9ff3c2	4fe1d341e1b5dc87	sendingSeppHeader (a :: b :: l) c none = some c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-032	FiveGLean.TS33501.receivingSeppForward	f63d1bcedee781e5	079fb09e90ed1032	240be02b4de2eb8f	if peer.contains header then some message else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-033	FiveGLean.TS33501.receivingSeppForward	7c8d605a9a72f640	079fb09e90ed1032	240be02b4de2eb8f	if peer.contains header then some message else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-034	FiveGLean.TS33501.receivingSeppForward	b0167a0afab069ed	079fb09e90ed1032	240be02b4de2eb8f	if peer.contains header then some message else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.1.2-005	FiveGLean.TS33501.served_only_by_authorized_network	1aaa37ac8a876068	d5175dc8d19b51e4	9607f41a9501055b	ausfAuthorizes p r = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.5.3-001	FiveGLean.TS33501.suci_starts_authentication	6593b16759c86e9a	8ca215ea2a8a9429	23b2cd59acf369c7	(seafRequest none suci snId).subscriber = .suci suci
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.6-002	FiveGLean.TS33501.suci_starts_authentication	b2fd831ff57ccaa0	8ca215ea2a8a9429	23b2cd59acf369c7	(seafRequest none suci snId).subscriber = .suci suci
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.2-003	FiveGLean.TS33501.mandatory	d81b3aaab3905e6f	41a51e6ea257571f	9cf5bdcd1421576f	| .n2 | .xnC | .f1C | .e1 => [.ipsecEspIkev2, .dtls]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.4-002	FiveGLean.TS33501.mandatory	465d1fdda381f367	41a51e6ea257571f	9cf5bdcd1421576f	| .n3 | .xnU | .f1U | .diameterGtp | .internal5gc | .interPlmnNotN32 | .w5gan => [.ipsecEspIkev2]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.4-003	FiveGLean.TS33501.mandatory	59aaafb9c2f9000c	41a51e6ea257571f	9cf5bdcd1421576f	| .n2 | .xnC | .f1C | .e1 => [.ipsecEspIkev2, .dtls]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.5-001	FiveGLean.TS33501.mandatory	7316dca27485724d	41a51e6ea257571f	9cf5bdcd1421576f	the exception for security provided by other means is not in this table
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.8.2-001	FiveGLean.TS33501.f1_e1_mechanisms	d6b5f8e8caffaa38	86b112b8507cf593	c106edbc2a7c93d7	certificate based authentication of IKEv2 is not stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.8.2-002	FiveGLean.TS33501.f1_e1_mechanisms	4934270f8b28d3a7	86b112b8507cf593	c106edbc2a7c93d7	certificate based authentication of IKEv2 is not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.8.2-004	FiveGLean.TS33501.f1_e1_mechanisms	be7ba04ef034b276	86b112b8507cf593	c106edbc2a7c93d7	.dtls ∈ mandatory .f1C
