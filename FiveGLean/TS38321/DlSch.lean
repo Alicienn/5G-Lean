@@ -548,7 +548,6 @@ a reserved or unsupported LCID is discarded together with all the remaining
 subPDUs; a subPDU with an LCID that is not configured or belongs to a
 suspended RB is discarded alone. Returns, for each subPDU, whether it is
 kept. -/
-@[req "REQ-38321-5.13-002" "REQ-38321-5.13-004"]
 def disassembleKeep : List SubPduClass → List Bool
   | [] => []
   | .ok :: r => true :: disassembleKeep r
@@ -578,7 +577,6 @@ with a reserved LCID is discarded alone for broadcast and groupcast, and
 together with all the remaining subPDUs for unicast. The qualifier "for
 broadcast or groupcast" is read as covering the reserved LCID only (AMB-9621).
 Returns, for each subPDU, whether it is kept. -/
-@[req "REQ-38321-5.13-006" "REQ-38321-5.13-008"]
 def slDisassembleKeep (unicast : Bool) : List SubPduClass → List Bool
   | [] => []
   | .reserved :: r =>
@@ -706,5 +704,40 @@ theorem demuxDl_length_le (cfg : DlDemuxCfg) (ss : List SubPdu) :
   unfold demuxDl
   refine Nat.le_trans (List.length_filterMap_le _ _) ?_
   simp [List.length_zip, disassembleKeep_length]
+
+/-- How a MAC PDU on DL-SCH is received by the MAC entity: the RNTI it is addressed to, or
+the configured downlink assignment. -/
+inductive DlPduAddressing where
+  | cRnti
+  | csRnti
+  | gRnti
+  | gCsRnti
+  | configuredDownlinkAssignment
+  deriving Repr, DecidableEq
+
+/-- A received MAC PDU, as the classification of the LCID of each of its subPDUs. -/
+structure ReceivedDlMacPdu where
+  addressedTo : DlPduAddressing
+  subPdus : List SubPduClass
+  deriving Repr, DecidableEq
+
+/-- Which subPDUs of a MAC PDU received for one of the RNTIs of the MAC entity, or by the
+configured downlink assignment, are kept: a reserved or unsupported LCID discards its subPDU
+and all the remaining ones, a not configured or suspended one only its subPDU. -/
+@[req "REQ-38321-5.13-002" "REQ-38321-5.13-004"]
+def keptSubPdusOfDlMacPdu (receivedDlMacPdu : ReceivedDlMacPdu) : List Bool :=
+  disassembleKeep receivedDlMacPdu.subPdus
+
+/-- A MAC PDU received on SL-SCH. -/
+structure ReceivedSlSchMacPdu where
+  unicast : Bool
+  subPdus : List SubPduClass
+  deriving Repr, DecidableEq
+
+/-- Which subPDUs of a MAC PDU received on SL-SCH are kept: a reserved LCID discards the
+remaining subPDUs too for unicast only. -/
+@[req "REQ-38321-5.13-006" "REQ-38321-5.13-008"]
+def keptSubPdusOfSlSchMacPdu (receivedOnSlSch : ReceivedSlSchMacPdu) : List Bool :=
+  slDisassembleKeep receivedOnSlSch.unicast receivedOnSlSch.subPdus
 
 end FiveGLean.TS38321

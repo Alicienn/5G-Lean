@@ -571,18 +571,28 @@ theorem behavior_csiLogging (c : BwpCond) (r p s csiLoggingConfigured o : Bool) 
 theorem behavior_srs (c : BwpCond) (r p srsConfigured l o : Bool) :
     (bwpBehaviorOfCond c r p srsConfigured l o).srs = (c.isActive && srsConfigured) := rfl
 
-/-- For mode-B UE-initiated CSI reporting, a UE Initiated Report Indication on PUCCH is
-not transmitted when all the configured grants Type 1 indicated in the
-`CSI-ReportConfig` are configured on deactivated BWPs (or on the PSCell of a deactivated
-SCG); `deact` tells for each such grant whether it is. -/
+/-- What is transmitted on PUCCH for a `CSI-ReportConfig` of mode-B UE-initiated CSI
+reporting. -/
+inductive UiReportTransmission where
+  | uiReportIndicationOnPucch
+  deriving Repr, DecidableEq
+
+/-- For mode-B UE-initiated CSI reporting, no UE Initiated Report Indication on PUCCH is
+transmitted when all the configured grants Type 1 indicated in the `CSI-ReportConfig` are
+configured on deactivated BWPs (or on the PSCell of a deactivated SCG); the list tells for
+each such grant whether it is. -/
 @[req "REQ-38321-5.15.1-039"]
-def uiReportIndicationAllowed (modeB : Bool) (deact : List Bool) : Bool :=
-  !modeB || deact.isEmpty || !(deact.all id)
+def uiReportIndications (modeBUeInitiatedCsiReporting : Bool)
+    (type1GrantOnDeactivatedBwpOrScg : List Bool) : List UiReportTransmission :=
+  if !modeBUeInitiatedCsiReporting || type1GrantOnDeactivatedBwpOrScg.isEmpty
+      || !(type1GrantOnDeactivatedBwpOrScg.all id) then
+    [.uiReportIndicationOnPucch]
+  else []
 
 theorem uiReportIndication_blocked (deact : List Bool) (h : deact ≠ [])
-    (hall : ∀ b ∈ deact, b = true) : uiReportIndicationAllowed true deact = false := by
-  simp [uiReportIndicationAllowed]
-  exact ⟨h, by simpa using hall⟩
+    (hall : ∀ b ∈ deact, b = true) : uiReportIndications true deact = [] := by
+  have hb : deact.all id = true := by simpa using hall
+  simp [uiReportIndications, h, hb]
 
 /-- UL BWP of the Random Access procedure of an (e)RedCap UE (`redCap`) in RRC_IDLE or
 RRC_INACTIVE (`idleOrInactive`), not for a SIB1 request: `initialUplinkBWP-RedCap` when
@@ -760,13 +770,19 @@ theorem rrc_switch_during_ra_restarts_ra (cfg : BwpConfig) (ctx : TCtx BwpTimer)
 
 /-! ## SUL operation (clause 5.16) -/
 
-/-- A UL grant indicating an SUL switch is ignored while a Random Access
-procedure is ongoing (clause 5.16). Returns whether the grant is ignored. -/
-@[req "REQ-38321-5.16-001"]
-def sulSwitchGrantIgnored (raOngoing indicatesSulSwitch : Bool) : Bool :=
-  raOngoing && indicatesSulSwitch
+/-- What the MAC entity does with a UL grant. -/
+inductive UlGrantHandling where
+  | processUlGrant
+  | ignoreUlGrant
+  deriving Repr, DecidableEq
 
-theorem sulSwitchGrantIgnored_of_ra (b : Bool) (h : b = true) :
-    sulSwitchGrantIgnored true b = true := by simp [sulSwitchGrantIgnored, h]
+/-- A UL grant indicating an SUL switch is ignored while a Random Access procedure is
+ongoing (clause 5.16). -/
+@[req "REQ-38321-5.16-001"]
+def sulSwitchGrantHandling (raOngoing ulGrantIndicatesSulSwitch : Bool) : UlGrantHandling :=
+  if raOngoing && ulGrantIndicatesSulSwitch then .ignoreUlGrant else .processUlGrant
+
+theorem sulSwitchGrantHandling_of_ra :
+    sulSwitchGrantHandling true true = .ignoreUlGrant := rfl
 
 end FiveGLean.TS38321

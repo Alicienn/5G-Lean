@@ -251,7 +251,6 @@ per BFD-RS set with a beam failure recovery procedure. Events about a set for wh
 not configured (beam failure instances, reconfiguration, grants, timer expiry) are ignored;
 the events that end or clean up a procedure (RA success, SCG or SCell deactivation,
 reconfiguration of `beamFailureRecoveryConfig`) are handled whatever the configuration. -/
-@[req "REQ-38321-5.17-001"]
 def bfrHandleIfConfigured (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState) :
     TEvent BfrInput BfrTimer → BfrStep
   | .input (.beamFailureInstance i) =>

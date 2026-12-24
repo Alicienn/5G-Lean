@@ -382,7 +382,8 @@ def bwpRun (c : BwpConfig) (is : List (TInput BwpInput)) := (bwpM c).run (bwpM c
 #guard (bwpRun { cfgBwp with initialUl := 0 } [.input (.rrcSwitch 2 2), .input (.raInitiated false)]).1.st.activeUl == 0
 #guard !(bwpBehavior .dormant true true true).pdcch
 #guard (bwpBehavior .active true true true).dlSch
-#guard sulSwitchGrantIgnored true true && !sulSwitchGrantIgnored false true
+#guard sulSwitchGrantHandling true true == .ignoreUlGrant
+#guard sulSwitchGrantHandling false true == .processUlGrant
 
 /-! ## SCell activation (5.9) -/
 
@@ -722,9 +723,9 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard redCapIdleRaBwps 0 0 none none true false false false == none
 #guard (bwpBehavior .active true true true true true).csiLogging
 #guard !(bwpBehavior .dormant true true true true true).csiLogging
-#guard !uiReportIndicationAllowed true [true, true]
-#guard uiReportIndicationAllowed false [true, true]
-#guard uiReportIndicationAllowed true [true, false]
+#guard uiReportIndications true [true, true] == []
+#guard uiReportIndications false [true, true] == [.uiReportIndicationOnPucch]
+#guard uiReportIndications true [true, false] == [.uiReportIndicationOnPucch]
 #guard ({ bwps := [0, 1], dormant := some 1, isSpCell := false } : BwpConfig).wellFormed 4
 #guard !({ bwps := [0, 1], dormant := some 1 } : BwpConfig).wellFormed 4
 #guard !({ bwps := [0, 1], dormant := some 2, isSpCell := false } : BwpConfig).wellFormed 4

@@ -228,12 +228,12 @@ theorem scellBehavior_deactivated (b : BwpBehavior) :
 Activation/Deactivation MAC CE is not impacted by the interruptions of the PCell, PSCell
 and PUCCH SCell due to SCell activation/deactivation (TS 38.133). Whether a feedback
 that is not protected by this sentence is impacted is decided by TS 38.133, not by this
-clause: `impactedBy38133` is that decision (an input). Returns whether the feedback is
+clause: `harqFeedbackImpactedByScellInterruption` is that decision (an input). Returns whether the feedback is
 impacted. -/
 @[req "REQ-38321-5.9-036"]
-def harqFeedbackSuppressedByInterruption (containsScellActDeactCe impactedBy38133 : Bool) :
-    Bool :=
-  !containsScellActDeactCe && impactedBy38133
+def harqFeedbackSuppressedByInterruption
+    (macPduContainsScellActDeactCe harqFeedbackImpactedByScellInterruption : Bool) : Bool :=
+  !macPduContainsScellActDeactCe && harqFeedbackImpactedByScellInterruption
 
 theorem scellCe_feedback_not_suppressed (i : Bool) :
     harqFeedbackSuppressedByInterruption true i = false := by
