@@ -119,7 +119,8 @@ session status IE, leave the MBS sessions. PLMN not allowed or unexpected cause:
 abort, local release. Service area restrictions: delay the release, or release the PTI, locally
 release the PDU session, leave the MBS sessions and indicate the PDU session status in the next
 registration (`Config.delayReleaseOnServiceArea`). -/
-@[req "REQ-24501-6.4.3.5-007" "REQ-24501-6.4.3.5-015" "REQ-24501-6.4.3.5-016"]
+@[req "REQ-24501-6.4.3.5-007" "REQ-24501-6.4.3.5-009" "REQ-24501-6.4.3.5-015"
+  "REQ-24501-6.4.3.5-016"]
 def relNotFwd (cfg : Config) (st : UeSt) (why : NotFwd) : Step :=
   match st.rel with
   | none => (st, [], [])
@@ -143,7 +144,6 @@ def relNotFwd (cfg : Config) (st : UeSt) (why : NotFwd) : Step :=
 
 /-- The UE is no longer restricted by service area restrictions: a release delayed for that
 reason (clause 6.4.3.5, item e)) is started. -/
-@[req "REQ-24501-6.4.3.5-009"]
 def resumeDelayedRel (cfg : Config) (st : UeSt) : Step :=
   match st.delayedRel with
   | some cause => startRel cfg { st with delayedRel := none } cause false false
