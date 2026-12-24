@@ -372,9 +372,17 @@ theorem scope_t3396 (c : Ctx) (cmd : Cmd) :
   simp [scopeOf]
 
 /-- The congestion re-attempt indicator is ignored for #26. -/
-@[req "REQ-24501-6.3.3.3-031"]
 theorem scope_t3396_ignores_abo (c : Ctx) (r r' : Reject) :
     scopeOf c r .t3396 = scopeOf c r' .t3396 := rfl
+
+/-- With cause #26 and a Back-off timer value IE, what the command does to the timers does not
+depend on the 5GSM congestion re-attempt indicator IE. -/
+@[req "REQ-24501-6.3.3.3-031"]
+theorem onCommand_26_ignores_abo (c : Ctx) (cmd : Cmd) (v : BoVal) (x : Option Bool) (t : Table)
+    (hc : cmd.cause = ModRel.Cause.insufficientResources) (hv : cmd.backoff = some v) :
+    onCommand c { cmd with congestionAbo := x } t = onCommand c cmd t := by
+  simp [onCommand, hc, hv, classify, congestion, congestionEntry, scopeOf,
+    ModRel.Cause.insufficientResources, ModRel.Cause.reactivationRequested]
 
 /-- Cause #29: the combination is blocked for establishment requests while the timer runs or is
 deactivated. -/

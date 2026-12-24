@@ -13616,3 +13616,42 @@ link	24501-6b6ac118-3b83ee.k.f.c	hollow	REQ-24501-6.3.3.3-010	FiveGLean.TS24501.
 link	24501-6b6ac118-3b83ee.k.f.c	hollow	REQ-24501-6.3.3.3-007	FiveGLean.TS24501.SM.NetRel.Ue.sliceTimers	e0c1fa5c5b253e8d	6e553473dc7cf264	51f6340d08294c07	a helper returning access types; the start of the timer is an output of rxCmd
 link	24501-6b6ac118-3b83ee.k.f.c	hollow	REQ-24501-6.3.3.3-008	FiveGLean.TS24501.SM.NetRel.Ue.sliceTimers	a5f2ca493a71ad9b	6e553473dc7cf264	51f6340d08294c07	a helper returning access types; the start of the timer is an output of rxCmd
 link	24501-6b6ac118-3b83ee.k.f.c	hollow	REQ-24501-6.3.3.3-009	FiveGLean.TS24501.SM.NetRel.Ue.sliceTimers	8d7f4f90e575ab3e	6e553473dc7cf264	51f6340d08294c07	a helper returning access types; the start of the timer is an output of rxCmd
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.2-001	FiveGLean.TS24501.SM.NetRel.Smf.startRel	9f20191a62c4accf	d5ed416a15fb70e5	39362edba80c8c83	let c := buildCmd cfg.pol f
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.2-028	FiveGLean.TS24501.SM.NetRel.Smf.startRel	d2035614912b410f	d5ed416a15fb70e5	39362edba80c8c83	.sendCmd c skip false ::
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.2-029	FiveGLean.TS24501.SM.NetRel.Smf.startRel	ce2cb70fd3612e73	d5ed416a15fb70e5	39362edba80c8c83	[.start .t3592 (cfg.timers .t3592)],
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.2-006	FiveGLean.TS24501.SM.NetRel.buildCmd_ue_pti	f47af9f72048b8e1	94fb2db3ecd31324	7fc6bb89baca6c8f	(buildCmd pol f).pti = p ∧ (buildCmd pol f).accessType = none
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.2-007	FiveGLean.TS24501.SM.NetRel.buildCmd_no_pti	fe4cbdff7627597b	85fb86df09b22b8e	a0684d28fa66a4af	(buildCmd pol f).pti = noPti
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.2-028	FiveGLean.TS24501.SM.NetRel.Smf.startRel_effect	d2035614912b410f	bf7181ff80242e05	f4dd24cf28b8a087	Out.sendCmd (buildCmd cfg.pol f) (skipIndication f.skipAllowed (buildCmd cfg.pol f)) false
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.2-029	FiveGLean.TS24501.SM.NetRel.Smf.startRel_effect	ce2cb70fd3612e73	bf7181ff80242e05	f4dd24cf28b8a087	(startRel cfg st f).2.1 = [.start .t3592 (cfg.timers .t3592)]
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-011	FiveGLean.TS24501.SM.NetRel.Ue.rxCmd_stops_t3582	d00ffb1a3dba2f6e	b0ea0a7db235fdd3	bb33003d9fa84b6f	TimerCmd.stop UeTimer.t3582 ∈ (rxCmd cfg st c).2.1
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-012	FiveGLean.TS24501.SM.NetRel.Ue.rxCmd	3266abe00e7c6ca4	19040356be897092	6332761b8d584817	retained := if retain then c.pti :: st.retained else st.retained
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-013	FiveGLean.TS24501.SM.NetRel.Ue.rxCmd	987d227bbc76f6ee	19040356be897092	6332761b8d584817	(if cfg.reactivate && c.cause == ModRel.Cause.reactivationRequested
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-012	FiveGLean.TS24501.SM.NetRel.Ue.rxCmd_retains	3266abe00e7c6ca4	2674e32495c8200e	8595c8b4fb8ac607	c.pti ∈ (rxCmd {} st c).1.retained
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-013	FiveGLean.TS24501.SM.NetRel.Ue.rxCmd_reactivate	987d227bbc76f6ee	e99aa4d52f3789c7	92a42396fa00ad37	Out.reestablish (reestReq st.info c) ∈ (rxCmd {} st c).2.2
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-014	FiveGLean.TS24501.SM.NetRel.Ue.reestReq	a7a18777df8c397b	0e43c70071c137db	41f0d26bde20fe47	pduType := i.pduType
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-015	FiveGLean.TS24501.SM.NetRel.Ue.reestReq	a34893abc621d2e7	0e43c70071c137db	41f0d26bde20fe47	ssc := i.ssc
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-016	FiveGLean.TS24501.SM.NetRel.Ue.reestReq	5be008cc06dd0a3d	0e43c70071c137db	41f0d26bde20fe47	dnn := i.bo.key.dnn
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-017	FiveGLean.TS24501.SM.NetRel.Ue.reestReq	0439d6effc7c683f	0e43c70071c137db	41f0d26bde20fe47	snssai := i.bo.key.snssai
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-018	FiveGLean.TS24501.SM.NetRel.Ue.reestReq	1814a8f488c4b72e	0e43c70071c137db	41f0d26bde20fe47	mapped := i.mapped, alt := c.altSnssai }
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-018	FiveGLean.TS24501.SM.NetRel.Ue.reestReq_alt	1814a8f488c4b72e	a86d40e74c82a091	4ca66a4a334ac247	(reestReq i c).alt = c.altSnssai ∧ (reestReq i c).snssai = i.bo.key.snssai
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-019	FiveGLean.TS24501.SM.NetRel.onCommand	35f3876cf33b86e8	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-020	FiveGLean.TS24501.SM.NetRel.onCommand	8c0e9930622f910d	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-022	FiveGLean.TS24501.SM.NetRel.onCommand	4a4db3723a798f5f	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-023	FiveGLean.TS24501.SM.NetRel.onCommand	d47e769f328d2d62	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-025	FiveGLean.TS24501.SM.NetRel.onCommand	3ed16ce43e4b2ddf	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-026	FiveGLean.TS24501.SM.NetRel.onCommand	4cf39d54c3373ec2	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-027	FiveGLean.TS24501.SM.NetRel.onCommand	970e35cf39b25f80	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-029	FiveGLean.TS24501.SM.NetRel.onCommand	29092b740dcddc55	01f21de1158bec1d	478916ee315c75ef	| none => stopAll c t
+link	24501-6b6ac118-3b83ee.k.f.c	hollow	REQ-24501-6.3.3.3-031	FiveGLean.TS24501.SM.NetRel.Ue.scope_t3396_ignores_abo	5f3b25117edd01e2	af68ead81fec5bc3	249be016a9840c93	the theorem only says the scope helper ignores the reject; nothing states that the UE handling of the command ignores the IE
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-032	FiveGLean.TS24501.SM.NetRel.congestion	f2fb66a3625a4864	940ee818fa80e016	4416d0f204c148c3	let t' := stopT c k t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-033	FiveGLean.TS24501.SM.NetRel.congestion	d621f04c909275c3	940ee818fa80e016	4416d0f204c148c3	let t' := stopT c k t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-036	FiveGLean.TS24501.SM.NetRel.congestion	59c27ec55bfdbae1	940ee818fa80e016	4416d0f204c148c3	| some e => if exempt k c.key then t' else e :: t'
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-040	FiveGLean.TS24501.SM.NetRel.congestion	3ed843ce4634a36a	940ee818fa80e016	4416d0f204c148c3	let t' := stopT c k t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-041	FiveGLean.TS24501.SM.NetRel.congestion	a75db3183194d8f6	940ee818fa80e016	4416d0f204c148c3	let t' := stopT c k t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-039	FiveGLean.TS24501.SM.ModRel.applyEvent	10b07407976d313c	9c05c10c0c5a4e29	f216e8e5a0f4884b	| .plmnChange | .interSystemChange | .otherAccessRegistration => t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-039	FiveGLean.TS24501.SM.NetRel.Ue.event_noStop	10b07407976d313c	d29a16bab4f08bc4	30c352fed05c1f0f	event t a e = (t, a)
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-044	FiveGLean.TS24501.SM.NetRel.Ue.congestion_zero	fd00b2d8e6a96b45	54ceaebdb4ce0b70	58d3a6bd45ac4c87	congestion c r k .zero t = stopT c k t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-046	FiveGLean.TS24501.SM.NetRel.congestion	1aef299602c0ccd9	940ee818fa80e016	4416d0f204c148c3	let t' := stopT c k t
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-049	FiveGLean.TS24501.SM.ModRel.scopeOf	196893e67aa12e44	847c278ac96b956e	bb33814bf12bf74b	else if c.supportsEqSnpn then .equivalent (c.net :: c.equivNets) else .registered
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-049	FiveGLean.TS24501.SM.NetRel.Ue.scope_t3396	196893e67aa12e44	f9920d580b67801c	91a6f0e5182d2acb	else if c.supportsEqSnpn then .equivalent (c.net :: c.equivNets) else .registered
+link	24501-6b6ac118-3b83ee.k.f.c	ok	REQ-24501-6.3.3.3-055	FiveGLean.TS24501.SM.NetRel.onCommand	c0d22e45d29df833	01f21de1158bec1d	478916ee315c75ef	if cmd.cause == ModRel.Cause.reactivationRequested then stopAll c t
