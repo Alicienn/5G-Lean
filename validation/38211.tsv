@@ -4347,3 +4347,19 @@ check	38211-5f49fb8c-a73c7c.f.c	aud-9ed2fb2f	2026-12-24	4cfafd9259d3309f
 probe	38211-5f49fb8c-a73c7c.f.c	ok	REQ-38211-6.4.1.4.2-066	FiveGLean.TS38211.SrsSeq.hopping	0418f088cc2970e7	9c793329a938e32b	b38fe23c97d183a3	| .sequenceHopping => (0, seqV c nSymbSlot ns l0 l' msc)
 probe	38211-5f49fb8c-a73c7c.f.c	ok	REQ-38211-6.3.1.1-029	FiveGLean.TS38211.Channels.puschNRnti	0f3caf77e63b8cf1	63fb2f164d1d8e8d	45e833a644526f5b	| .msgA o carrier => TS38321.raRnti o.sId o.tId o.fId carrier.id | .transmission rnti => rnti
 scenario	E2E-PBCH	FiveGLean.E2E.Pbch.receive_transmit	aud-9ed2fb2f	2026-12-24
+batch	38211-59be1d2d-8f9db9.f.c	aud-59be1d2d	2026-12-24
+link	38211-59be1d2d-8f9db9.f.c	ok	REQ-38211-7.4.3.1.1-001	FiveGLean.TS38211.Pbch.pssSample	1fb8610e5a3394a0	060f88ae59978260	bddc6ea46d1c0c4b	β * ((mappedValue (positions ν .pss)
+check	38211-9ed2fb2f-5bde7b.f.c	aud-59be1d2d	2026-12-24	e5834b583f35ca92
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.4.3.1.3-001	FiveGLean.TS38211.Pbch.pbchValue	65d5bfc829670d87	4ac9b68e3e01c87d	6b0ef1b9b7709c17	scaled β (mappedValue (positions ν .pbch) d p)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.4.3.1.3-003	FiveGLean.TS38211.Pbch.pbchValue	57d8c40320f2a9ba	4ac9b68e3e01c87d	6b0ef1b9b7709c17	mappedValue (positions ν .pbch) d p
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.4.3.1-005	FiveGLean.TS38211.Pbch.dmrsShift	9683d33cddc33ea6	d418bf46ee378dca	0defaf06c47ab693	nCell % 4
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.1-007	FiveGLean.TS38211.Channels.pbchV	c9066c411360af05	8ed41832aff4a171	e081969bd5f0848f	else if 4 < lMax then some (iSsb % 8)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.1-003	FiveGLean.TS38211.Pbch.scramble	3cb0d9062603e4de	d1672bb341ed5567	9bfe6781c5b9800f	b.mapIdx fun i x => xor x (c.getD (i + v * b.length) 0 == 1)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.1-004	FiveGLean.TS38211.Pbch.scramble	9ec6c6195ae6b8a7	d1672bb341ed5567	9bfe6781c5b9800f	let c := (gold (Channels.pbchCinit nCell) (v * b.length + b.length)).toArray
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.1-005	FiveGLean.TS38211.Pbch.scramble	dfab992d86e35af4	d1672bb341ed5567	9bfe6781c5b9800f	gold (Channels.pbchCinit nCell)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.4.3.1.2-001	FiveGLean.TS38211.Pbch.sssValue	24a1a3fc8f4b0687	1785ca2a60b5266c	3c6bf8646aab11f3	scaled β (mappedValue (positions ν .sss) ((List.range syncLength).map fun n => ⟨sss n1 n2 n, 0⟩) p)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.1-001	FiveGLean.TS38211.Pbch.pbchSymbols	ae4f1ea362ce69f3	70717756c7a7a1e2	1a12906474f45fa3	qpskPairs (scramble nCell v b)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.4.3.1-004	FiveGLean.TS38211.Pbch.ssbValue	ca31982fdea403f5	1afe11d39bc1d8fe	058f96af5e0b7d37	| _ => ⟨0, 0⟩
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.4.3.1.3-004	FiveGLean.TS38211.Pbch.dmrsValue	b7b0f3a338e6d84d	d2386e1b3789a5ba	fc7b2f243690216b	scaled β (mappedValue (positions ν .dmrs) r p)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.1-006	FiveGLean.TS38211.Channels.pbchV	fc01b35010ec01c2	8ed41832aff4a171	e081969bd5f0848f	if lMax = 4 then some (iSsb % 4)
+probe	38211-9ed2fb2f-5bde7b.f.c	ok	REQ-38211-7.3.3.2-001	FiveGLean.TS38211.Pbch.pbchSymbols	b61c9dff9e3f25fc	70717756c7a7a1e2	1a12906474f45fa3	qpskPairs (scramble nCell v b)
