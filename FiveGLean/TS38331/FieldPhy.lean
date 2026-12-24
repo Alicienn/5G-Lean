@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.TS38213.PrachOccasions
 import FiveGLean.TS38213.PucchRepetition
+import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38331.ListRules
 
 /-!
@@ -54,15 +55,27 @@ def reducedBandwidth (twelve : Bool) : Nat × Nat := if twelve then (15, 12) els
 
 /-! ## Downlink dedicated and common -/
 
-/-- At most eight failure detection resources for cell and beam link
-failure. -/
-@[req "REQ-38331-6.3.2-016"]
-def failureDetectionValid (resources : Nat) : Bool := decide (resources ≤ 8)
+/-- The MCS table and index of a DL SPS occasion: `mcs-Table` of `SPS-Config`
+(`none` if absent) goes into the selection of TS 38.214 clause 5.1.3.1, for a
+PDSCH without PDCCH activated by a DCI of format `activatedBy`. -/
+@[req "REQ-38331-6.3.2-496" "REQ-38331-6.3.2-497"]
+def spsMcsSelect (pdsch : TS38214.PdschMcsCfg) (spsMcsTable : Option TS38214.McsSel)
+    (activatedBy : TS38214.PdschDci) (imcs : Nat) : TS38214.PdschMcsTable × Nat :=
+  TS38214.pdschMcsSelect { pdsch with spsMcsTable := spsMcsTable }
+    { source := .sps activatedBy, imcs := imcs }
 
-@[req "REQ-38331-6.3.2-496" "REQ-38331-6.3.2-497" "REQ-38331-6.3.2-498"]
-def spsSettings (table : Nat) (lowSe : Bool) (lowSeTable harq : Nat) (extended : Option Nat) :
-    Nat × Nat :=
-  (if lowSe then lowSeTable else table, extended.getD harq)
+/-- With the field present, the low spectral efficiency 64QAM table is used,
+whatever `PDSCH-Config` says. -/
+theorem spsMcsSelect_lowSe (pdsch : TS38214.PdschMcsCfg) (activatedBy : TS38214.PdschDci)
+    (imcs : Nat) :
+    spsMcsSelect pdsch (some .qam64LowSE) activatedBy imcs = (.qam64LowSE, imcs) := by
+  simp [spsMcsSelect, TS38214.pdschMcsSelect, TS38214.pdschRules, TS38214.PdschSource.fmt?,
+    TS38214.PdschSource.rnti?]
+
+/-- The number of HARQ processes of a DL SPS configuration: the extended field
+replaces the one without suffix. -/
+@[req "REQ-38331-6.3.2-498"]
+def spsHarqProcesses (harq : Nat) (extended : Option Nat) : Nat := extended.getD harq
 
 /-- `enableRA-PrioritizationForSlicing` chooses which of the two random access
 prioritisations applies. -/
