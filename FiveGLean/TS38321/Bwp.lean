@@ -453,7 +453,6 @@ def BwpCond.isDormant (c : BwpCond) : Bool :=
   !c.deactivated && c.dormant && !c.pscellOfDeactivatedScg
 
 /-- The MAC entity transmits on UL-SCH on the BWP: only when active. -/
-@[req "REQ-38321-5.15.1-004" "REQ-38321-5.15.1-023" "REQ-38321-5.15.1-029"]
 def bwpUlSch (c : BwpCond) : Bool := c.isActive
 
 /-- The MAC entity transmits on RACH: when active and PRACH occasions are configured. -/
@@ -465,12 +464,9 @@ def bwpRach (c : BwpCond) (prachConfigured : Bool) : Bool := c.isActive && prach
 def bwpPucch (c : BwpCond) (pucchConfigured : Bool) : Bool := c.isActive && pucchConfigured
 
 /-- The MAC entity monitors the PDCCH on or for the BWP: only when active. -/
-@[req "REQ-38321-5.15.1-006" "REQ-38321-5.15.1-017" "REQ-38321-5.15.1-018"
-  "REQ-38321-5.15.1-031"]
 def bwpPdcch (c : BwpCond) : Bool := c.isActive
 
 /-- The MAC entity receives DL-SCH on the BWP: only when active. -/
-@[req "REQ-38321-5.15.1-011" "REQ-38321-5.15.1-019" "REQ-38321-5.15.1-036"]
 def bwpDlSch (c : BwpCond) : Bool := c.isActive
 
 /-- CSI reporting: everything when active; on a dormant BWP everything except aperiodic
@@ -479,19 +475,23 @@ CSI and mode-A UE-initiated CSI; nothing when inactive. -/
 def bwpCsiReport (c : BwpCond) (aperiodicOrModeAUeInitiated : Bool) : Bool :=
   c.isActive || (c.isDormant && !aperiodicOrModeAUeInitiated)
 
+/-- Whether CSI is reported on the BWP and whether it is reported for the BWP. -/
+structure BwpCsiReportingScope where
+  onTheBwp : Bool
+  forTheBwp : Bool
+  deriving Repr, DecidableEq
+
 /-- CSI reporting on the BWP and CSI reporting for the BWP. A CSI report is carried on the
 BWP only when the BWP is active, so a dormant BWP carries none, while CSI other than
 aperiodic and mode-A UE-initiated CSI is still reported for it. -/
 @[req "REQ-38321-5.15.1-020"]
-def bwpCsiReporting (c : BwpCond) (aperiodicOrModeAUeInitiated : Bool) : Bool × Bool :=
-  (c.isActive, bwpCsiReport c aperiodicOrModeAUeInitiated)
+def bwpCsiReporting (c : BwpCond) (aperiodicOrModeAUeInitiated : Bool) : BwpCsiReportingScope :=
+  { onTheBwp := c.isActive, forTheBwp := bwpCsiReport c aperiodicOrModeAUeInitiated }
 
 /-- The MAC entity logs CSI for the BWP: when active and configured. -/
-@[req "REQ-38321-5.15.1-009" "REQ-38321-5.15.1-021" "REQ-38321-5.15.1-034"]
 def bwpCsiLogging (c : BwpCond) (configured : Bool) : Bool := c.isActive && configured
 
 /-- The MAC entity transmits SRS: when active and configured. -/
-@[req "REQ-38321-5.15.1-010" "REQ-38321-5.15.1-022" "REQ-38321-5.15.1-035"]
 def bwpSrs (c : BwpCond) (configured : Bool) : Bool := c.isActive && configured
 
 /-- Suspended configured uplink grants Type 1 are (re-)initialized on an active BWP. -/
@@ -526,13 +526,12 @@ def bwpCondOf : BwpStatus → BwpCond
   | .dormant => { dormant := true }
   | .inactive => { deactivated := true }
 
-/-- Behaviour of the MAC entity on a BWP, channel by channel (clause 5.15.1).
-`rachConfigured`: PRACH occasions are configured on the BWP; `pucchConfigured`,
-`srsConfigured`: the corresponding configuration exists. -/
-def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured : Bool)
+/-- Behaviour of the MAC entity on a BWP, channel by channel (clause 5.15.1), under the
+conditions the clause tests. `rachConfigured`: PRACH occasions are configured on the BWP;
+`pucchConfigured`, `srsConfigured`: the corresponding configuration exists. -/
+def bwpBehaviorOfCond (c : BwpCond) (rachConfigured pucchConfigured srsConfigured : Bool)
     (csiLoggingConfigured lbtRecoveryConfigured : Bool := false) :
     BwpBehavior :=
-  let c := bwpCondOf st
   let lbt := bwpLbtActions c lbtRecoveryConfigured
   { ulSch := bwpUlSch c, rach := bwpRach c rachConfigured, pdcch := bwpPdcch c,
     pucch := bwpPucch c pucchConfigured, csi := bwpCsiReport c false,
@@ -542,6 +541,41 @@ def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured :
     lbtCounterReset := lbt.contains .setCounterToZero,
     lbtMonitoring := lbt.contains .monitorIndications,
     mcDciPdcch := bwpPdcch c && bwpMonitorsMultiCellDci c true true }
+
+/-- Behaviour of the MAC entity on a BWP in one of its three statuses. -/
+def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured : Bool)
+    (csiLoggingConfigured lbtRecoveryConfigured : Bool := false) :
+    BwpBehavior :=
+  bwpBehaviorOfCond (bwpCondOf st) rachConfigured pucchConfigured srsConfigured
+    csiLoggingConfigured lbtRecoveryConfigured
+
+/-- The MAC entity transmits on UL-SCH on the BWP exactly when the BWP is activated, the active
+DL BWP is not the dormant one and the Serving Cell is not the PSCell of a deactivated SCG. -/
+@[req "REQ-38321-5.15.1-004" "REQ-38321-5.15.1-023" "REQ-38321-5.15.1-029"]
+theorem behavior_ulSch_iff_active (c : BwpCond) (r p s l o : Bool) :
+    (bwpBehaviorOfCond c r p s l o).ulSch = c.isActive := rfl
+
+/-- The same for the monitoring of the PDCCH on or for the BWP. -/
+@[req "REQ-38321-5.15.1-006" "REQ-38321-5.15.1-017" "REQ-38321-5.15.1-018"
+  "REQ-38321-5.15.1-031"]
+theorem behavior_pdcch_iff_active (c : BwpCond) (r p s l o : Bool) :
+    (bwpBehaviorOfCond c r p s l o).pdcch = c.isActive := rfl
+
+/-- The same for the reception of DL-SCH on the BWP. -/
+@[req "REQ-38321-5.15.1-011" "REQ-38321-5.15.1-019" "REQ-38321-5.15.1-036"]
+theorem behavior_dlSch_iff_active (c : BwpCond) (r p s l o : Bool) :
+    (bwpBehaviorOfCond c r p s l o).dlSch = c.isActive := rfl
+
+/-- CSI is logged for the BWP exactly when the BWP is active and CSI logging is configured. -/
+@[req "REQ-38321-5.15.1-009" "REQ-38321-5.15.1-021" "REQ-38321-5.15.1-034"]
+theorem behavior_csiLogging (c : BwpCond) (r p s csiLoggingConfigured o : Bool) :
+    (bwpBehaviorOfCond c r p s csiLoggingConfigured o).csiLogging
+      = (c.isActive && csiLoggingConfigured) := rfl
+
+/-- SRS is transmitted on the BWP exactly when the BWP is active and SRS is configured. -/
+@[req "REQ-38321-5.15.1-010" "REQ-38321-5.15.1-022" "REQ-38321-5.15.1-035"]
+theorem behavior_srs (c : BwpCond) (r p srsConfigured l o : Bool) :
+    (bwpBehaviorOfCond c r p srsConfigured l o).srs = (c.isActive && srsConfigured) := rfl
 
 /-- For mode-B UE-initiated CSI reporting, a UE Initiated Report Indication on PUCCH is
 not transmitted when all the configured grants Type 1 indicated in the
@@ -591,20 +625,20 @@ def redCapIdleRaBwps (initialUl initialDl : BwpId) (initialUlRedCap initialDlRed
 theorem behavior_dormant_silent (r p s : Bool) :
     let b := bwpBehavior .dormant r p s
     b.pdcch = false ∧ b.dlSch = false ∧ b.ulSch = false := by
-  simp [bwpBehavior, bwpCondOf, bwpUlSch, bwpPdcch, bwpDlSch, BwpCond.isActive]
+  simp [bwpBehavior, bwpBehaviorOfCond, bwpCondOf, bwpUlSch, bwpPdcch, bwpDlSch, BwpCond.isActive]
 
 theorem behavior_inactive_silent (r p s : Bool) :
     let b := bwpBehavior .inactive r p s
     b.pdcch = false ∧ b.dlSch = false ∧ b.ulSch = false ∧ b.rach = false ∧ b.pucch = false ∧
       b.srs = false := by
-  simp [bwpBehavior, bwpCondOf, bwpUlSch, bwpPdcch, bwpDlSch, bwpRach, bwpPucch, bwpSrs,
+  simp [bwpBehavior, bwpBehaviorOfCond, bwpCondOf, bwpUlSch, bwpPdcch, bwpDlSch, bwpRach, bwpPucch, bwpSrs,
     BwpCond.isActive]
 
 /-- On a dormant BWP CSI is reported except the aperiodic and mode-A
 UE-initiated one. -/
 theorem behavior_dormant_csi (r p s : Bool) :
     (bwpBehavior .dormant r p s).csi = true ∧ (bwpBehavior .dormant r p s).csiAperiodic = false := by
-  simp [bwpBehavior, bwpCondOf, bwpCsiReport, BwpCond.isActive, BwpCond.isDormant]
+  simp [bwpBehavior, bwpBehaviorOfCond, bwpCondOf, bwpCsiReport, BwpCond.isActive, BwpCond.isDormant]
 
 /-! ## SUL operation (clause 5.16) -/
 
