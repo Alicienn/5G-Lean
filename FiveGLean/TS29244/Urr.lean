@@ -901,7 +901,8 @@ Includes the last empty BTI when suspending, and resumes on subsequent traffic. 
 @[req "REQ-29244-5.2.2.2.1-014"]
 def stepCtpInterval (st : UrrState) (bti : Nat) (trafficInInterval : Bool) :
     UrrState × Bool :=
-  if st.inactive || !st.rule.method.durat then (st, false)
+  if st.inactive || !st.rule.method.durat ||
+      !st.rule.time.quotaMechanism.any (·.intervalType == .ctp) then (st, false)
   else if trafficInInterval then
     ({ st with
         timeMeteringStarted := true
@@ -918,12 +919,14 @@ def stepCtpInterval (st : UrrState) (bti : Nat) (trafficInInterval : Bool) :
   else
     ({ st with idleTime := st.idleTime + bti }, false)
 
-/-- Advance one Base Time Interval (BTI) for EPC DTP (Discrete Time Period).
-Triggers an Envelope Closure report at the end of each BTI when `ENVCL` is set. -/
+/-- Advance one Base Time Interval (BTI) of a Time Quota Mechanism of type DTP
+(Discrete Time Period). Triggers an Envelope Closure report at the end of each BTI when
+`ENVCL` is set. -/
 @[req "REQ-29244-5.2.2.3.1-044" "REQ-29244-5.2.2.2.1-015"]
 def stepDtpInterval (st : UrrState) (bti : Nat) (trafficInInterval : Bool) :
     UrrState × Bool :=
-  if st.inactive || !st.rule.method.durat then (st, false)
+  if st.inactive || !st.rule.method.durat ||
+      !st.rule.time.quotaMechanism.any (·.intervalType == .dtp) then (st, false)
   else if trafficInInterval then
     ({ st with
         timeMeteringStarted := true
@@ -1038,7 +1041,7 @@ def clearQuotaOnTimerTrigger (st : UrrState) (trig : UsageReportTrigger) : UrrSt
     st
 
 /-- Check whether `NORP` allows generating another trigger-based usage report. -/
-@[req "REQ-29244-5.2.2.3.1-045" "REQ-29244-7.5.2.4-062" "REQ-29244-7.5.4.4-067"]
+@[req "REQ-29244-7.5.2.4-062" "REQ-29244-7.5.4.4-067"]
 def canGenerateTriggeredReport (features : UrrFeatures) (st : UrrState) : Bool :=
   if !features.norp then true
   else
@@ -1217,7 +1220,7 @@ def handleZeroQuota (features : UrrFeatures) (st : UrrState)
     | .quotaActionFar _ (some .buffer) => true
     | _ => st.bufferingTraffic
   let st0 := { st with quotaExhausted := true, bufferingTraffic := buffering }
-  if !st0.counts.isZero then
+  if !st0.counts.isZero && canGenerateTriggeredReport features st0 then
     let trig : UsageReportTrigger := { volqu := st0.rule.method.volum
                                        timqu := st0.rule.method.durat
                                        evequ := st0.rule.method.event }
@@ -1389,7 +1392,7 @@ def applySessionPauseFlags (features : UrrFeatures) (flags : NspocFlags)
       else if flags.sumpc then
         { st with inactive := true, inactiveReason := some .sumpcPaused }
       else if flags.rumuc && st.inactiveReason == some .sumpcPaused then
-        { st with inactive := false, inactiveReason := none }
+        { st with inactive := false, inactiveReason := none, reportsSent := 0 }
       else
         st
 
@@ -1406,6 +1409,7 @@ def applyCiamFlag (features : UrrFeatures) (st : UrrState) (ciam inam : Bool) : 
       { st with
         inactive := false
         inactiveReason := none
+        reportsSent := if st.inactive then 0 else st.reportsSent
         rule := { st.rule with info := { st.rule.info with inactiveMeasurement := false } } }
   else
     st
@@ -1435,7 +1439,6 @@ def updateNumberOfReports (st : UrrState) (upd : NumberOfReportsUpdate) : UrrSta
       rule := { st.rule with numberOfReports := some n } }
 
 /-- Compute the effective maximum number of reports when resuming an inactive URR. -/
-@[req "REQ-29244-5.2.2.3.1-046"]
 def resolveResumedReportLimit (previous : Option Nat) (upd : NumberOfReportsUpdate) :
     Option Nat :=
   match upd with
@@ -1487,9 +1490,35 @@ of its last PDR. -/
 def associatePdr (st : UrrState) (pdrId : RuleId) : UrrState :=
   let pdrs := if st.associatedPdrs.contains pdrId then st.associatedPdrs else pdrId :: st.associatedPdrs
   if st.inactiveReason == some .lastPdrRemoved then
-    { st with associatedPdrs := pdrs, inactive := false, inactiveReason := none }
+    { st with associatedPdrs := pdrs, inactive := false, inactiveReason := none, reportsSent := 0 }
   else
     { st with associatedPdrs := pdrs }
+
+/-- A measurement resumed for an inactive URR (by `INAM`, a new PDR, `CIAM` or `RUMUC`) counts
+its reports from zero, up to the Number of Reports of the Update URR if it has one, else the one
+provisioned before; without either there is no limit. -/
+@[req "REQ-29244-5.2.2.3.1-046"]
+theorem resumed_report_limit (features : UrrFeatures) (st : UrrState)
+    (upd : NumberOfReportsUpdate) (pdr : RuleId) (flags : NspocFlags) :
+    (st.inactiveReason = some .inamFlag →
+      (resumeFromInam st upd).reportsSent = 0 ∧
+      (resumeFromInam st upd).activeNumberOfReports =
+        resolveResumedReportLimit st.activeNumberOfReports upd) ∧
+    (st.inactiveReason = some .lastPdrRemoved →
+      (associatePdr st pdr).reportsSent = 0 ∧
+      (associatePdr st pdr).activeNumberOfReports = st.activeNumberOfReports) ∧
+    (features.nspoc = true → st.rule.info.aspoc = true → st.inactive = true →
+      (applyCiamFlag features st true false).reportsSent = 0 ∧
+      (applyCiamFlag features st true false).activeNumberOfReports = st.activeNumberOfReports) ∧
+    (features.nspoc = true → st.rule.info.aspoc = true → flags.sumpc = false →
+      flags.rumuc = true → st.inactiveReason = some .sumpcPaused →
+      (applySessionPauseFlags features flags [st]).map (fun x =>
+        (x.reportsSent, x.activeNumberOfReports)) = [(0, st.activeNumberOfReports)]) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun hf ha hi => ?_, fun hf ha hs hr h => ?_⟩
+  · cases upd <;> simp [resumeFromInam, h, updateNumberOfReports, resolveResumedReportLimit]
+  · simp [associatePdr, h]
+  · simp [applyCiamFlag, hf, ha, hi]
+  · simp [applySessionPauseFlags, hf, ha, hs, hr, h]
 
 /-- Remove a URR from the session: stop ongoing measurements and return a final
 usage report if there are non-null measurements. -/
@@ -1530,7 +1559,7 @@ def removePdr (features : UrrFeatures) (st : UrrState) (pdrId : RuleId) :
 
 /-- Adjust threshold/quota after a URR query: re-apply the updated threshold if
 included in the Update URR IE; otherwise subtract the reported usage. -/
-@[req "REQ-29244-5.2.2.3.1-035" "REQ-29244-5.2.2.3.1-036"]
+@[req "REQ-29244-5.2.2.3.1-036"]
 def postQueryThresholdUpdate (st : UrrState) (reported : UrrCounters)
     (updateVolTh updateTimeTh : Option Nat) : UrrState :=
   let volTh :=
@@ -1670,7 +1699,7 @@ def terminateSessionReports (features : UrrFeatures) (urrs : List UrrState)
 
 /-- Check the CP deletion hold rule. With `More Usage Report to send`, the CP keeps the session
 until `PSDBU = 1` is received, the declared total count of additional reports has arrived, or an
-implementation timer expires. An accepted response with `PURU = 1` is held until the timer
+implementation timer expires. A response with `PURU = 1` is also held until the timer
 expires. -/
 @[req "REQ-29244-5.2.2.3.1-055" "REQ-29244-5.2.2.3.1-057"]
 def cpCanFinalizeSessionDeletion (resp : SessionDelReportResponse)
@@ -1682,21 +1711,11 @@ def cpCanFinalizeSessionDeletion (resp : SessionDelReportResponse)
       match resp.additionalInfo.bind (·.totalAdditionalReports) with
       | some total => receivedAdditionalCount >= total
       | none => false
-    receivedPsdbu || countSatisfied || timerExpired
+    (receivedPsdbu || countSatisfied || timerExpired) && (!resp.puru || timerExpired)
 
 /-- Indicate whether the CP should wait before deleting the session due to `PURU = 1`. -/
 def cpShouldWaitBeforeDelete (resp : SessionDelReportResponse) : Bool :=
   resp.puru
-
-/-- Check deletion additional report sequence metadata consistency (`AURI` + total count). -/
-@[req "REQ-29244-5.2.2.3.1-052" "REQ-29244-5.2.2.3.1-053"]
-def validDeletionAdditionalMsgs (extras : List AdditionalReportMsg) : Bool :=
-  match extras.reverse with
-  | [] => true
-  | last :: initRev =>
-    last.psdbu && !last.additionalInfo.auri &&
-    extras.any (fun m => m.additionalInfo.totalAdditionalReports == some extras.length) &&
-    initRev.all (fun m => !m.psdbu)
 
 /-! ## 9. Linked usage reporting (clause 5.2.2.4) -/
 
@@ -1708,7 +1727,7 @@ def findLinkedDependents (urrs : List UrrState) (targetUrrId : RuleId) : List Ru
 
 /-- Generate a usage report for a target URR Y and also generate linked usage reports
 (`LIUSA` trigger) for every URR X referencing Y. -/
-@[req "REQ-29244-5.2.2.4-001" "REQ-29244-5.2.2.4-004" "REQ-29244-7.5.2.4-040"]
+@[req "REQ-29244-7.5.2.4-040"]
 def generateReportsWithLinks (features : UrrFeatures) (urrs : List UrrState)
     (targetUrrId : RuleId) (trig : UsageReportTrigger) (queryUrrRef : Option Nat := none) :
     List UrrUsageReport × List UrrState :=
@@ -1814,33 +1833,20 @@ structure CreditPoolEval where
   stopForwardingUrrs : List RuleId
   deriving DecidableEq, Repr
 
-/-- Evaluate a Credit Pool URR: generate a report when counted usage exceeds the
-threshold; if no threshold is provided, generate a report and stop forwarding for
-all Aggregated URRs when counted usage exceeds the quota. -/
-@[req "REQ-29244-5.2.2.3.2-002" "REQ-29244-5.2.2.3.2-003"]
+/-- Evaluate a Credit Pool URR: a report is due when the counted usage exceeds the threshold,
+or, without a threshold, the quota; usage over the quota stops all Aggregated URRs. -/
 def evalCreditPool (poolRule : UrrRule) (members : List UrrState)
     (useDuration : Bool := false) : CreditPoolEval :=
   let usage := calcCreditPoolUsage poolRule.aggregatedUrrs members useDuration
   let th := if useDuration then poolRule.time.threshold else poolRule.volume.threshold
   let qu := if useDuration then poolRule.time.quota else poolRule.volume.quota
-  match th, qu with
-  | some t, _ =>
-    { aggregatedUsage := usage
-      generateReport := usage > t
-      stopForwardingUrrs := [] }
-  | none, some q =>
-    if usage > q then
-      { aggregatedUsage := usage
-        generateReport := true
-        stopForwardingUrrs := poolRule.aggregatedUrrs.map (·.urrId) }
-    else
-      { aggregatedUsage := usage
-        generateReport := false
-        stopForwardingUrrs := [] }
-  | none, none =>
-    { aggregatedUsage := usage
-      generateReport := false
-      stopForwardingUrrs := [] }
+  let over := qu.any (usage > ·)
+  { aggregatedUsage := usage
+    generateReport :=
+      match th with
+      | some t => usage > t
+      | none => over
+    stopForwardingUrrs := if over then poolRule.aggregatedUrrs.map (·.urrId) else [] }
 
 /-! ## 11. End Marker reception reporting (clause 5.2.2.5) -/
 
@@ -1862,13 +1868,14 @@ structure EndMarkerSetup where
   forwardedPdrId : RuleId
   /-- FAR for forwarding buffered DL data from old I-UPF (`FORW`). -/
   forwardedFar : SimpleFar
-  /-- URR attached to the forwarding PDR with `REEMR = 1`. -/
+  /-- URR with `REEMR = 1`. -/
   urr : UrrRule
+  /-- URRs associated with the forwarding PDR. -/
+  forwardedPdrUrrIds : List RuleId
   deriving DecidableEq, Repr
 
 /-- Build the new I-UPF End Marker reporting setup (PDR-1/FAR-1=BUFF, PDR-2/FAR-2=FORW,
 and URR with `REEMR = 1` in Session Establishment Request). -/
-@[req "REQ-29244-5.2.2.5-002" "REQ-29244-5.2.2.5-003" "REQ-29244-5.2.2.5-001"]
 def setupEndMarkerIUpf (pdr1 far1 pdr2 far2 urrId : RuleId)
     (method : MeasurementMethod := { volum := true }) : EndMarkerSetup :=
   { message := .sessionEstablishment
@@ -1876,11 +1883,11 @@ def setupEndMarkerIUpf (pdr1 far1 pdr2 far2 urrId : RuleId)
     bufferedFar := { farId := far1, applyAction := .buff }
     forwardedPdrId := pdr2
     forwardedFar := { farId := far2, applyAction := .forw }
-    urr := { urrId := urrId, method := method, triggers := { reemr := true } } }
+    urr := { urrId := urrId, method := method, triggers := { reemr := true } }
+    forwardedPdrUrrIds := [urrId] }
 
 /-- Build the PSA UPF End Marker reporting setup when removing the old I-UPF without
 replacing it (PDR-3/FAR-3=BUFF, PDR-4/FAR-4=FORW, `REEMR = 1` in Session Modification Request). -/
-@[req "REQ-29244-5.2.2.5-004" "REQ-29244-5.2.2.5-005"]
 def setupEndMarkerPsaUpf (pdr3 far3 pdr4 far4 urrId : RuleId)
     (method : MeasurementMethod := { volum := true }) : EndMarkerSetup :=
   { message := .sessionModification
@@ -1888,7 +1895,26 @@ def setupEndMarkerPsaUpf (pdr3 far3 pdr4 far4 urrId : RuleId)
     bufferedFar := { farId := far3, applyAction := .buff }
     forwardedPdrId := pdr4
     forwardedFar := { farId := far4, applyAction := .forw }
-    urr := { urrId := urrId, method := method, triggers := { reemr := true } } }
+    urr := { urrId := urrId, method := method, triggers := { reemr := true } }
+    forwardedPdrUrrIds := [urrId] }
+
+/-- The rules the SMF provides to have the End Marker reported: in the new I-UPF when it
+selects one to replace the old I-UPF, else in the PSA UPF. -/
+@[req "REQ-29244-5.2.2.5-002" "REQ-29244-5.2.2.5-003" "REQ-29244-5.2.2.5-004"
+  "REQ-29244-5.2.2.5-005"]
+def setupEndMarker (newIUpf : Bool) (bufPdr bufFar fwdPdr fwdFar urrId : RuleId)
+    (method : MeasurementMethod := { volum := true }) : EndMarkerSetup :=
+  if newIUpf then setupEndMarkerIUpf bufPdr bufFar fwdPdr fwdFar urrId method
+  else setupEndMarkerPsaUpf bufPdr bufFar fwdPdr fwdFar urrId method
+
+/-- With or without a new I-UPF, the request asks for the End Marker reception report on the
+PDR that receives the buffered data from the old I-UPF. -/
+@[req "REQ-29244-5.2.2.5-001"]
+theorem end_marker_report_requested (newIUpf : Bool) (bufPdr bufFar fwdPdr fwdFar urrId : RuleId)
+    (method : MeasurementMethod) :
+    let s := setupEndMarker newIUpf bufPdr bufFar fwdPdr fwdFar urrId method
+    s.urr.triggers.reemr = true ∧ s.urr.urrId ∈ s.forwardedPdrUrrIds := by
+  cases newIUpf <;> simp [setupEndMarker, setupEndMarkerIUpf, setupEndMarkerPsaUpf]
 
 /-- Result of processing an incoming packet for End Marker reception reporting. -/
 structure EndMarkerResult where
@@ -2300,6 +2326,7 @@ theorem endMarker_emits_emrre_and_discards (features : UrrFeatures) (st : UrrSta
 
 /-- CTP time measurement includes the first empty Base Time Interval when suspending. -/
 theorem ctp_includes_last_empty_bti (st : UrrState) (bti : Nat)
+    (hMech : st.rule.time.quotaMechanism.any (·.intervalType == .ctp) = true)
     (hAct : st.inactive = false)
     (hDur : st.rule.method.durat = true)
     (hStart : st.timeMeteringStarted = true)
@@ -2308,7 +2335,7 @@ theorem ctp_includes_last_empty_bti (st : UrrState) (bti : Nat)
     st'.counts.duration = st.counts.duration + bti ∧
     st'.timeSuspended = true ∧
     envcl = st.rule.triggers.envcl := by
-  simp [stepCtpInterval, hAct, hDur, hStart, hNotSusp]
+  simp [stepCtpInterval, hMech, hAct, hDur, hStart, hNotSusp]
 
 /-- Credit pool evaluation with no threshold stops forwarding for all aggregated URRs
 when the weighted aggregate usage exceeds the quota. -/
@@ -2722,8 +2749,10 @@ theorem splitReports_info_content (reports : List UrrUsageReport) (cap : Nat)
   cases useAuri <;> simp at hi <;> subst hi <;> simp
 
 /-- In the additional messages every one but the last may say that more follow
-(`auriInExtras`), and with `AURI` in the response the first one gives their number. -/
-@[req "REQ-29244-7.5.8.1-009" "REQ-29244-7.5.8.1-011"]
+(`auriInExtras`), and with `AURI` in the response one of them, the first, gives their total
+number. -/
+@[req "REQ-29244-7.5.8.1-009" "REQ-29244-7.5.8.1-011" "REQ-29244-5.2.2.3.1-052"
+  "REQ-29244-5.2.2.3.1-053"]
 theorem splitReports_messages (reports : List UrrUsageReport) (cap : Nat)
     (useAuri del auriInExtras : Bool) (h : cap < reports.length) :
     (splitReportsForResponse reports cap useAuri del auriInExtras).2.2.map
@@ -2732,7 +2761,9 @@ theorem splitReports_messages (reports : List UrrUsageReport) (cap : Nat)
           (fun i => auriInExtras && !(i + 1 == reports.length - cap)) ∧
       (useAuri = true →
         (splitReportsForResponse reports cap useAuri del auriInExtras).2.2.head?.bind
-            (·.additionalInfo.totalAdditionalReports) = some (reports.length - cap)) := by
+            (·.additionalInfo.totalAdditionalReports) = some (reports.length - cap) ∧
+        ∀ m ∈ (splitReportsForResponse reports cap useAuri del auriInExtras).2.2.tail,
+          m.additionalInfo.totalAdditionalReports = none) := by
   have hne : (reports.drop cap).isEmpty = false := by
     rw [List.isEmpty_eq_false_iff, ne_eq, List.drop_eq_nil_iff]
     omega
@@ -2747,7 +2778,16 @@ theorem splitReports_messages (reports : List UrrUsageReport) (cap : Nat)
     | cons x xs =>
       have hl := congrArg List.length hd
       simp only [List.length_drop, List.length_cons] at hl
-      simp [splitReportsForResponse, hd, hu, List.zipIdx_cons, hl]
+      refine ⟨by simp [splitReportsForResponse, hd, hu, List.zipIdx_cons, hl], fun m hm => ?_⟩
+      simp only [splitReportsForResponse, hd, hu, List.isEmpty_cons, Bool.false_eq_true,
+        ↓reduceIte, List.zipIdx_cons, List.map_cons, List.tail_cons, List.mem_map] at hm
+      obtain ⟨⟨r, i⟩, hri, rfl⟩ := hm
+      have : 1 ≤ i := by
+        have := List.le_snd_of_mem_zipIdx hri
+        omega
+      have h0 : (i == 0) = false := by
+        rw [beq_eq_false_iff_ne]; omega
+      simp [h0]
 
 /-- A Credit Pool URR names the URRs it aggregates. -/
 @[req "REQ-29244-7.5.2.4-053"]
