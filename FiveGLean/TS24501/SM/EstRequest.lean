@@ -506,6 +506,40 @@ theorem info_onboarding_no_slice {e : Env} {i : Intent} {p : Params} {inf : PduS
   | none => simp [hh] at h
   | some n => simp only [hh, Option.map_some, Option.some.injEq] at h; subst h; simp [hon]
 
+/-- When a case of "the UE shall not request a PDU session establishment" applies, no request is
+built. -/
+@[req "REQ-24501-6.4.1.1-001"]
+theorem buildRequest_refused {e : Env} {i : Intent} {p : Params} {r : Refusal}
+    (h : r ∈ refusals e i) : buildRequest e i p = none := by
+  unfold buildRequest mayRequest
+  cases hr : refusals e i with
+  | nil => simp [hr] at h
+  | cons a l => simp
+
+/-- Registered for emergency services over the current access, the UE builds no request for a
+non-emergency PDU session over that access. -/
+@[req "REQ-24501-6.4.1.2-006"]
+theorem buildRequest_nonEmergency_refused {e : Env} {i : Intent} {p : Params}
+    (he : i.emergency = false) (h : e.regEmergency e.currentAccess = true)
+    (ha : i.access = e.currentAccess) : buildRequest e i p = none :=
+  buildRequest_refused (nonEmergency_refused he h ha)
+
+/-- Registered for emergency services over the current access, the UE builds no request for an
+emergency PDU session over the other access; a request that transfers an existing one is not
+refused for this reason. -/
+@[req "REQ-24501-6.4.1.2-007"]
+theorem buildRequest_emergencyOtherAccess {e : Env} {i : Intent} {p : Params}
+    (he : i.emergency = true) (h : e.regEmergency e.currentAccess = true)
+    (ha : i.access ≠ e.currentAccess) :
+    (i.kind.isExisting = false → buildRequest e i p = none) ∧
+      (i.kind.isExisting = true → .emergencyOnOtherAccess ∉ refusals e i) := by
+  constructor
+  · intro hk
+    exact buildRequest_refused (r := .emergencyOnOtherAccess)
+      (by rw [mem_refusals]; simp [conds, he, h, ha, hk])
+  · intro hk
+    rw [mem_refusals]; simp [conds, hk]
+
 /-- An emergency PDU session uses SSC mode 1, present in the request. -/
 theorem request_emergency_ssc1 {e : Env} {i : Intent} {p : Params} {r : Request}
     (hem : i.emergency = true) (h : buildRequest e i p = some r) : r.sscMode = some .mode1 := by
