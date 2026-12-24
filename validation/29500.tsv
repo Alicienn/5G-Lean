@@ -2116,3 +2116,49 @@ probe	29500-b66a68e9-03586b	ok	REQ-29500-5.2.7.2-008	FiveGLean.TS29500.evalServe
 probe	29500-b66a68e9-03586b	ok	REQ-29500-6.13.3.2-005	FiveGLean.TS29500.responsePeerInfo	e2fd0eeb41c0ec2d	eaf380b51461f36e	88b71971ff7d605b	{ source := some server, destination := request.bind (·.source) }
 probe	29500-b66a68e9-03586b	ok	REQ-29500-6.2.1-007	FiveGLean.TS29500.resolveCallback	2a23bcc60363cab4	06ff0b772dfcc028	d606428de21402cb	| .direct, .fqdn _ _ => .dns
 probe	29500-b66a68e9-03586b	ok	REQ-29500-6.3.3.4.4.2.2-007	FiveGLean.TS29500.dnnLoadWithinLimits	ff3f9064d42cbe4f	4a8c5a3f02617075	acd8a40697d582cb	decide ((headers.flatMap (·.dnns)).eraseDups.length ≤ 10)
+batch	29500-c0951ad4-2dadd3.f.c	aud-c0951ad4	2026-12-24
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-010	FiveGLean.TS29500.bindingHeadersAllowed	68be0677d5c3104d	cc1ba1a76277dfec	ffc1d4631012e7c3	(isRequest && header == "3gpp-Sbi-Routing-Binding")
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.1-014	FiveGLean.TS29500.bindingHeadersAllowed	8c525e88eb4ad178	cc1ba1a76277dfec	ffc1d4631012e7c3	one or more Binding Indications: the predicate only names the headers, no multiplicity
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-015	FiveGLean.TS29500.bindingHeadersAllowed	224866ca2cc48026	cc1ba1a76277dfec	ffc1d4631012e7c3	header == "3gpp-Sbi-Binding"
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.1-005	FiveGLean.TS29500.carriersOfRequest	3efa6262c44c4cc7	81698aadab6186a9	f0c11c6121496a1b	a flag is mapped to a constructor; what the indication is used for is only in the constructor name
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.1-009	FiveGLean.TS29500.carriersOfRequest	b9d9fe0eddf89cc7	81698aadab6186a9	f0c11c6121496a1b	a flag is mapped to a constructor; what the indication is used for is only in the constructor name
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.1-011	FiveGLean.TS29500.carriersOfRequest	6e3ca0096305b306	81698aadab6186a9	f0c11c6121496a1b	lists carrier tags from flags; nothing states several Binding Indications in one request
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.1-012	FiveGLean.TS29500.carriersOfRequest	61f5cdb516ca5867	81698aadab6186a9	f0c11c6121496a1b	lists carrier tags from flags; the bindings and their purposes are only constructor names
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.2-003	FiveGLean.TS29500.hasBindingEntity	ef023dfeb7e57d91	8f8f543dd617586b	9850bbfbe35d7413	entityParams.any b.hasParam
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.3-003	FiveGLean.TS29500.hasBindingEntity	8463334d74a7acd9	8f8f543dd617586b	9850bbfbe35d7413	entityParams.any b.hasParam
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-005	FiveGLean.TS29500.hasBindingEntity	8463334d74a7acd9	8f8f543dd617586b	9850bbfbe35d7413	entityParams.any b.hasParam
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-016	FiveGLean.TS29500.updateBinding	0b1cab96d88cb32b	c157668749096cc1	08c683652c05855b	| none => store
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-017	FiveGLean.TS29500.changePeerBinding	8d91a0285efe5c89	ab0a2996402fc7d6	0854b45da8c6d083	updateBinding (store.filter (·.1 != key)) key new
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-018	FiveGLean.TS29500.changePeerBinding	86d41d481c20429f	ab0a2996402fc7d6	0854b45da8c6d083	updateBinding (store.filter (·.1 != key)) key new
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-019	FiveGLean.TS29500.forwardRoutingBinding	d7b0a248ff973271	e4576329c0fedb0b	c70ce2c06b2da90f	if toNextScp then routingBinding else none
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-020	FiveGLean.TS29500.forwardRoutingBinding	ebe6a5730e3cf8ca	e4576329c0fedb0b	c70ce2c06b2da90f	if toNextScp then routingBinding else none
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.1-022	FiveGLean.TS29500.mayUseAlternativeFirst	97a9c19a17afb858	880b2654909fb304	f7f26d8140e6966f	the main rule is missing: the URI from Location or the callback shall be used first; only the exception is a predicate
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-027	FiveGLean.TS29500.selectionTiers	d82e57a4357dad41	3e2aaafb5214f288	0c232450988fa637	fun c => has .nfinst && c.sameNfInstance
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-028	FiveGLean.TS29500.selectionTiers	3d7c5c68666abd62	3e2aaafb5214f288	0c232450988fa637	fun c => has .nfserviceset && has .backupamfinst && c.inBackupAmf && c.equivalentServiceSet
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-029	FiveGLean.TS29500.selectionTiers	a2ba53f8ae1ff7dd	3e2aaafb5214f288	0c232450988fa637	fun c => has .backupamfinst && c.inBackupAmf
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-030	FiveGLean.TS29500.selectionTiers	30a6cffcdb3f2be7	3e2aaafb5214f288	0c232450988fa637	fun c => has .nfserviceset && has .nfset && c.sameNfSet && c.equivalentServiceSet
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-032	FiveGLean.TS29500.mayUseBinding	48e6fd7d480c2000	b0284a644f2b9125	bb46d39661f85c43	contextShared || receiverSupportsNoRedundancy
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-033	FiveGLean.TS29500.exclusivelyBound	ad80d1bf0cb4d3f0	abe7676bbe38bcb8	0f757dc4e37f12cb	b.isNone && !inSet && !persistence
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-034	FiveGLean.TS29500.differentiatedProducerOk	3ddfaf97c96d1965	ae53a82af5355ecf	b52ae2a3ec89b137	!hasDistinctGroups || b.hasParam .nfserviceset
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-036	FiveGLean.TS29500.groupBindingOk	d7a3bb86f93d75a4	b670d251fa89c937	89be073d2f95844b	!sharedContexts || b.group == some true
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.1-039	FiveGLean.TS29500.groupBindingOk	d7f3809aaaa77007	b670d251fa89c937	89be073d2f95844b	!b.hasGroupParam .oldgroupid || b.hasGroupParam .groupid
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.2-002	FiveGLean.TS29500.makeBinding	8686fa71d125340b	ce5775c792199a0d	aa773be650c92fab	{ bl, params := ids ++
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.3-002	FiveGLean.TS29500.makeBinding	8686fa71d125340b	ce5775c792199a0d	aa773be650c92fab	{ bl, params := ids ++
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.3-001	FiveGLean.TS29500.otherServiceBindingPair	0e9423878af8c579	f1ef42bdf0f0553f	cb9362497a10860f	| "V-SMF", p | "I-SMF", p => p == "SMF"
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.3-004	FiveGLean.TS29500.otherServiceBinding	910af6cdafb8f234	f6f85f3bef196eaf	a73256695dc58fa3	makeBinding bl ids (some .otherService) serviceName
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.3-005	FiveGLean.TS29500.otherServiceBinding	183c4ffc805708be	f6f85f3bef196eaf	a73256695dc58fa3	(serviceName : Option String)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.3-007	FiveGLean.TS29500.otherServiceKey	a2e4443e36adb0d2	18e4fb9c1aa1e3db	bec3ffb0dfd95c5b	if targetIsSmfService then .pduSession pduSession else .ue ue
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.3-008	FiveGLean.TS29500.otherServiceKey	99b37c0f3fced49c	18e4fb9c1aa1e3db	bec3ffb0dfd95c5b	if targetIsSmfService then .pduSession pduSession else .ue ue
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-006	FiveGLean.TS29500.subscriptionScope	023184cf82ad7029	ff820b522b64afb5	ab51cba9cba479a3	if changeEvents then some .subscriptionEvents else some .callback
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-007	FiveGLean.TS29500.appliesToNotifications	b24f906ca947ce6e	3db86be088c9873d	6dd44ded12fdd2b7	s.isNone || s == some .callback
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-004	FiveGLean.TS29500.subscriptionBinding	8686fa71d125340b	0a8489edbf19cd2b	de4c180574cc300f	makeBinding bl ids (subscriptionScope changeEvents) serviceName
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-008	FiveGLean.TS29500.subscriptionBinding	0677cbfc0011d1d0	0a8489edbf19cd2b	de4c180574cc300f	(serviceName uriPrefix : Option String)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-009	FiveGLean.TS29500.subscriptionBinding	850e26313bea4e92	0a8489edbf19cd2b	de4c180574cc300f	callbackUriPrefix := uriPrefix }
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-010	FiveGLean.TS29500.notificationRoutingBinding	0e4047c024866200	c58b7c5eca0a5c4c	d07cef6fec66b64b	if isDefault then profile else stored
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-011	FiveGLean.TS29500.notificationRoutingBinding	abac2fac807bab22	c58b7c5eca0a5c4c	d07cef6fec66b64b	(stored profile : Option BindingIndication)
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.4-014	FiveGLean.TS29500.lookupLevel	4f0691e8fa8a4dda	a4323c1db82a947f	ee1b6d7e132a9587	the sentence applies when the notification endpoint of the subscription is not reachable; the function never tests reachability
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-017	FiveGLean.TS29500.producerMayUpdateInNotification	c186ad21cc98cf13	3e64d12f45cfdef2	e7e3ddd67ac4cdc3	mayNotifyBinding restricted uri
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-019	FiveGLean.TS29500.producerMayUpdateInNotification	d2005aff9aa4c878	3e64d12f45cfdef2	e7e3ddd67ac4cdc3	mayNotifyBinding restricted uri
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-020	FiveGLean.TS29500.bindResourceAndSubscription	a83cea0f8ad382f1	fc10cdba83788932	6853e3e403b5d68f	updateBinding (updateBinding store resource (some b)) subscription (some b)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-6.12.4-022	FiveGLean.TS29500.profileNeedsUpdate	798a5cdb91635592	0d3e41cd25be1380	b1f373ef8735cf5b	registered != current
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.12.4-029	FiveGLean.TS29500.onBehalfBindings	21044ac895951b04	828c8a9bbc4faf0f	874cdd85f4aa405b	the other binding parameters must be those of the original request; the service name is dropped (none)

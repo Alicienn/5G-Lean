@@ -26,4 +26,14 @@ namespace FiveGLean.TS29500
 #guard callbackValue "Nsmf_PDUSession" "smContextStatusNotification" =
   "Nsmf_PDUSession_smContextStatusNotification"
 
+-- Clause 6.12.1 and 6.12.4: first targets, lookup level, bindings on behalf of another NF.
+#guard allowedFirstTargets (some "u") (some .nfSet) ["a"] = ["u", "a"]
+#guard allowedFirstTargets (some "u") (some .nfServiceInstance) ["a"] = ["u"]
+#guard lookupLevel true { bl := .nfInstance, params := [] } = none
+#guard lookupLevel false { bl := .nfInstance, params := [] } = some .nfProfile
+#guard onBehalfBindings false .nfSet [] none = []
+#guard (onBehalfBindings true .nfSet [] (some
+    (makeBinding .nfInstance [(.nfinst, "n")] none (some "s")))).map (·.params) =
+  [[(.scope, "subscription-events")], [(.nfinst, "n"), (.servname, "s"), (.scope, "callback")]]
+
 end FiveGLean.TS29500
