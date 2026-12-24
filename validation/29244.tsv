@@ -4178,3 +4178,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.132-001	FiveGLean.TS29244.Ie.quo
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.132-002	FiveGLean.TS29244.Ie.quotaValidityTime	37a3614c23255da5	c10420e5b47ec770	b2709280693b410f	uintIe 181 4
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.133-001	FiveGLean.TS29244.Ie.numberOfReports	44ca55e2ea16d4eb	d4a77612dca194ef	7c65e872e554f793	uintIe 182 2
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.137-001	FiveGLean.TS29244.Ie.ipMulticastAddress	514f4e2f827338f9	c6d58bea2f85f1a5	f3b090859337446f	type := 191,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.137-008	FiveGLean.TS29244.Ie.ipMulticastAddress	d7b4edc5b95b6b2e	c6d58bea2f85f1a5	f3b090859337446f	([bitAt vs 0 1, bitAt vs 0 2, bitAt vs 0 4].filter id).length == 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.137-009	FiveGLean.TS29244.Ie.ipMulticastAddress	3b1e2c5c7aa6720a	c6d58bea2f85f1a5	f3b090859337446f	(!bitAt vs 0 3 || bitAt vs 0 1 || bitAt vs 0 2)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.137-002	FiveGLean.TS29244.Ie.ipMulticastAddress_startIpv6	0501ab12ffd1a1eb	717ff2728a55d637	707a9f903a5a9197	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.137-003	FiveGLean.TS29244.Ie.ipMulticastAddress_startIpv4	96927e3412c4091b	906150ed07351f73	5c02134ad8406187	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.138-001	FiveGLean.TS29244.Ie.sourceIpAddress	0952c4e66fda8f25	3345b6fcd66c58ea	f170585da2cb62b7	layout := [flags 0x07, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1, (uint 1).ifBit 0 3]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.138-006	FiveGLean.TS29244.Ie.sourceIpAddress	de8e6f7b10ad2313	3345b6fcd66c58ea	f170585da2cb62b7	(uint 1).ifBit 0 3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.138-002	FiveGLean.TS29244.Ie.sourceIpAddress_ipv6	5b4f655d096680ef	872d81b93866f02d	1c82a8033a0589cb	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.138-003	FiveGLean.TS29244.Ie.sourceIpAddress_ipv4	b1b03ff5c072e496	9edf38cda46c6ae0	550b470fb185ada3	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.138-004	FiveGLean.TS29244.Ie.sourceIpAddress_maskLength	c4c837cfc00ee184	81bde50f71d584a5	9789c7701a706553	v.isSome = bitAt vs 0 3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-001	FiveGLean.TS29244.Ie.packetRateStatus	9b600a6234e179f2	c55df38798671745	6e17d408d4d8d5a3	layout := [flags 0x07, (uint 2).ifBit 0 1,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-002	FiveGLean.TS29244.Ie.packetRateStatus_uplink	40d74c7f3dc4cbfc	9c6118d7fcf2952b	86aa38f7c093b21b	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-003	FiveGLean.TS29244.Ie.packetRateStatus_downlink	7fe3466d97b4e745	7348331d6be1266d	1a6358cb4c1103af	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-004	FiveGLean.TS29244.Ie.packetRateStatus_additionalUplink	8fa8f30567c3deec	455643cbd040d2cf	b3138ac3f593e123	v.isSome = (bitAt vs 0 3 && bitAt vs 0 1)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-005	FiveGLean.TS29244.Ie.packetRateStatus_additionalUplink	6a4dd2dd48b7330a	455643cbd040d2cf	b3138ac3f593e123	v.isSome = (bitAt vs 0 3 && bitAt vs 0 1)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-006	FiveGLean.TS29244.Ie.packetRateStatus_additionalDownlink	0a8c3a3b7242e38c	6aa7b1ba9245a66e	2a50a1d6f38995a3	v.isSome = (bitAt vs 0 3 && bitAt vs 0 2)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-007	FiveGLean.TS29244.Ie.packetRateStatus_additionalDownlink	e42ba57aa25e3ed9	6aa7b1ba9245a66e	2a50a1d6f38995a3	v.isSome = (bitAt vs 0 3 && bitAt vs 0 2)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.139-008	FiveGLean.TS29244.Ie.packetRateStatus_validityTime	d6ca50588aef9fbb	99e315dacba17ea4	0be6b9fc5dd622d7	v.isSome = (bitAt vs 0 1 || bitAt vs 0 2)
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.140-001	FiveGLean.TS29244.Ie.createBridgeRouterInfo	108265d870fe8acd	bb29a655c86adbac	0e7250dc86bcef2f	bitmap 194 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.141-001	FiveGLean.TS29244.Ie.portNumber	4213ddc04ed3aad3	5c31868b5e11c972	860b99ed1a8f271b	uintIe 196 4
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.141-003	FiveGLean.TS29244.Ie.portNumberTsn	7c113ed717a4c012	b21f95ab5e22e654	40f458315106c56f	the code never reads the BII flag of the Create Bridge/Router Info IE: only a caller choosing this function applies the condition
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.141-004	FiveGLean.TS29244.Ie.portNumberTsn	a8ffa4cc38377df3	b21f95ab5e22e654	40f458315106c56f	the code never reads the BII flag: it only builds a value below 2^16 and states neither the TSN condition nor octets 5 and 6
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.141-005	FiveGLean.TS29244.Ie.portNumberDetNet	0fe60d96a2734208	2e7ca1571b328631	d774795711483f33	the code never reads the RII flag of the Create Bridge/Router Info IE: only a caller choosing this function applies the condition
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.142-001	FiveGLean.TS29244.Ie.nwTtPortNumber	69e2ec7da2c42d5d	f17c0e0c50118554	91f9c4fea0539073	uintIe 197 4
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.142-003	FiveGLean.TS29244.Ie.nwTtPortNumberTsn	feb8c9aa1e9090a3	b29f0dee0669499c	7bb0d2feae7f5c93	the code never reads the BII flag of the Create Bridge/Router Info IE: only a caller choosing this function applies the condition
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.142-004	FiveGLean.TS29244.Ie.nwTtPortNumberTsn	a8ffa4cc38377df3	b29f0dee0669499c	7bb0d2feae7f5c93	the code never reads the BII flag: it only builds a value below 2^16 and states neither the TSN condition nor octets 5 and 6
