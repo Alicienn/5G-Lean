@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.FieldMessages
 import FiveGLean.TS38331.FieldPhy
+import FiveGLean.TS38331.Mbs
 import FiveGLean.TS38101FR2.Pcmax
 
 /-!
@@ -151,15 +152,14 @@ def repetitionFactorsValid (factors : List Nat) : Bool :=
 @[req "REQ-38331-6.3.1-026"]
 def inMcchWindow (start duration slot : Nat) : Bool := start ≤ slot && slot < start + duration
 
-/-- All the intra-frequency service areas count towards the frequencies of
-interest. -/
+/-- The MBS frequencies of interest (5.9.4.3), with every FSAI listed in
+`mbs-FSAI-IntraFreq` of `SIB21` standing for the serving frequency. -/
 @[req "REQ-38331-6.3.1-027"]
-def currentFrequencyOfInterest (intraFsais interested : List Nat) : Bool :=
-  intraFsais.any interested.contains
-
-theorem of_interest_iff (a b : List Nat) :
-    currentFrequencyOfInterest a b = true ↔ ∃ x ∈ a, x ∈ b := by
-  simp [currentFrequencyOfInterest]
+def frequenciesWithIntraFsais (candidates : List Nat) (sessions : List Mbs.Session)
+    (interFreq : Mbs.Sib21) (serving : Nat) (intraFsais : List Nat)
+    (combinations : List (List Nat)) : List Nat :=
+  Mbs.frequenciesOfInterest candidates sessions (intraFsais.map (serving, ·) ++ interFreq)
+    combinations
 
 /-! ## Small carriers and SIB1 request (SIB26) -/
 
