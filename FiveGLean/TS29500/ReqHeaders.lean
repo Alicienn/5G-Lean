@@ -2137,7 +2137,6 @@ inductive ControlScope where
   | seppFqdn (fqdn : String)
   deriving DecidableEq, Repr
 
-@[req "REQ-29500-5.2.3.2.10-002"]
 def ControlScope.validForLci : ControlScope → Bool
   | .nfInstance _ none | .nfSet _ none | .nfServiceInstance _ _
   | .nfServiceSet _ | .scpFqdn _ | .seppFqdn _ => true
@@ -2276,10 +2275,11 @@ def OciEntry.parse (s : String) : Option OciEntry :=
     | _, _, _, _ => none
   | _ => none
 
-/-- Check OCI `Extend-Registration-Timer` applicability (IMS networks; other NFs may ignore). -/
+/-- The OCI `Extend-Registration-Timer` indication a receiver takes: an NF of the IMS network
+takes it; another NF may ignore it (`ignores` is its choice). -/
 @[req "REQ-29500-5.2.3.2.9-003" "REQ-29500-5.2.3.2.9-004"]
-def effectiveOciExtendRegTimer (e : OciEntry) (isImsNf : Bool) : Option Bool :=
-  if isImsNf then e.extendRegTimer else none
+def effectiveOciExtendRegTimer (e : OciEntry) (isImsNf ignores : Bool) : Option Bool :=
+  if !isImsNf && ignores then none else e.extendRegTimer
 
 /-- Check OCI `NF-Service-Instance` scope identifier and `S-NSSAI` object formatting. -/
 @[req "REQ-29500-5.2.3.2.9-006"]
@@ -3608,10 +3608,10 @@ theorem checkRoutingBinding_backupamfinst_allowed_levels :
       (checkRoutingBindingBackupAmf { bl, params := [(.backupamfinst, "amf-backup")] }).isEmpty =
         (bl != .nfSet) := by decide
 
-/-- `effectiveOciExtendRegTimer` preserves the flag for IMS NFs and ignores it for non-IMS NFs. -/
-theorem effectiveOciExtendRegTimer_ims_vs_other (e : OciEntry) :
-    effectiveOciExtendRegTimer e true = e.extendRegTimer ∧
-    effectiveOciExtendRegTimer e false = none := ⟨rfl, rfl⟩
+/-- An IMS NF cannot ignore the indication; another NF may. -/
+theorem effectiveOciExtendRegTimer_ims_vs_other (e : OciEntry) (ignores : Bool) :
+    effectiveOciExtendRegTimer e true ignores = e.extendRegTimer ∧
+    effectiveOciExtendRegTimer e false true = none := ⟨rfl, rfl⟩
 
 /-- Every mandatory custom header uses the `"3gpp-Sbi-"` prefix (clause 5.2.3.1). -/
 @[req "REQ-29500-5.2.3.1-024"]
