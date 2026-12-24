@@ -173,12 +173,12 @@ def ulrcRun (is : List (TInput UlrcInput)) := ulrcM.run ulrcM.init is
 def diM (v : Option Nat) := (diMachine { dataInactivityTimer := v }).toMachine .canonical
 def diRun (v : Option Nat) (is : List (TInput DiInput)) := (diM v).run (diM v).init is
 
-#guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 10)).2 == [.expiry]
+#guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 10)).2 == [.indicateExpiryToUpperLayers]
 #guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 9)).2 == []
 #guard (diRun (some 10) ([.input (.received .dtch)] ++ TimedMachine.ticks 9 ++ [.input (.transmitted .dcch)] ++
     TimedMachine.ticks 9)).2 == []
 #guard (diRun (some 10) ([.input (.transmitted .ccch)] ++ TimedMachine.ticks 20)).2 == []
-#guard (diRun (some 10) ([.input (.received .ccch)] ++ TimedMachine.ticks 10)).2 == [.expiry]
+#guard (diRun (some 10) ([.input (.received .ccch)] ++ TimedMachine.ticks 10)).2 == [.indicateExpiryToUpperLayers]
 #guard (diRun none ([.input (.received .dtch)] ++ TimedMachine.ticks 50)).2 == []
 
 /-! ## 5.18.20, 5.18.21, 5.24, 5.25, 5.26: positioning -/
