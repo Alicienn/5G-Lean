@@ -12643,3 +12643,74 @@ link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18A-003	FiveGLean.TS24501.IE.
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-003	FiveGLean.TS24501.IE.Mm1.Plmn.encode	9a7cddab2c413b01	b796ec09e52156c8	d64bd358554ee573	[ofNibbles p.mcc2 p.mcc1, ofNibbles p.mnc3 p.mcc3, ofNibbles p.mnc2 p.mnc1]
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-008	FiveGLean.TS24501.IE.Mm1.Plmn.encode	6dbf557bcbc8401f	b796ec09e52156c8	d64bd358554ee573	[ofNibbles p.mcc2 p.mcc1, ofNibbles p.mnc3 p.mcc3, ofNibbles p.mnc2 p.mnc1]
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.9-007	FiveGLean.TS24501.IE.Mm1.Plmn.encode	de41f0b717312faa	b796ec09e52156c8	d64bd358554ee573	[ofNibbles p.mcc2 p.mcc1, ofNibbles p.mnc3 p.mcc3, ofNibbles p.mnc2 p.mnc1]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.1-001	FiveGLean.TS24501.IE.Mm1.Capability.wf	f382fa6aaaaf111f	36fdef61a5c68e76	be915f904dbd63a3	spareOk 0 c.octets = true
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.2A-001	FiveGLean.TS24501.IE.Mm1.DrxValue.ofBits	37d5447c8c7e47b2	162e8d904b89baf3	8e34ac90cb5273d7	| 1 => t32 | 2 => t64 | 3 => t128 | 4 => t256 | _ => notSpecified
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.2A-002	FiveGLean.TS24501.IE.Mm1.DrxParameters.encode	32131dc97fd3e109	d719c0ea55ae8c49	acd471c463b13843	[octet d.value.toBits]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.3-001	FiveGLean.TS24501.IE.Mm1.IdentityType.ofBits	ae7a3fce1d82fa0d	7c51d760a91c485b	7df9fe4aaeadff4b	| _ => suci
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-010	FiveGLean.TS24501.IE.Mm1.RoutingIndicator.wf	09033b5ccb39d80a	267c28dbfe19e005	9f55128217051537	r.d1.val < 10 ∧
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-011	FiveGLean.TS24501.IE.Mm1.RoutingIndicator.wf	8fd638463b8ba894	267c28dbfe19e005	9f55128217051537	(r.d3.val < 10 ∨ (r.d3.val = 15 ∧ r.d4.val = 15)) ∧
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-012	FiveGLean.TS24501.IE.Mm1.RoutingIndicator.wf	6ddc81eef6bab60f	267c28dbfe19e005	9f55128217051537	(r.d2.val < 10 ∨ (r.d2.val = 15 ∧ r.d3.val = 15 ∧ r.d4.val = 15)) ∧
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-013	FiveGLean.TS24501.IE.Mm1.RoutingIndicator.notConfigured	6c9afa4668d4b674	8477436ca628360e	74536a198a3cbf1b	⟨0, 15, 15, 15⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-015	FiveGLean.TS24501.IE.Mm1.MobileIdentity.wf	dd81b0491e184cd4	4bf76801eeef8aa2	dd07b9e7858b0673	(s = 0 → k = 0) ∧
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-004	FiveGLean.TS24501.IE.Mm1.MobileIdentity.encode	fc037b25be7d6d03	cd3aab98d859029f	df12262cf51740af	| imei d r => octet (d.val * 16 + b2n (oddFlag r) * 8 + 3) :: bcdEncode r
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-006	FiveGLean.TS24501.IE.Mm1.MobileIdentity.encode	f3489bbfdda63dbd	cd3aab98d859029f	df12262cf51740af	octet (0 * 16 + 1) :: (p.encode ++ r.encode ++ [octet s.val, k] ++
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-014	FiveGLean.TS24501.IE.Mm1.MobileIdentity.encode	ea2549e7a5e79c6c	cd3aab98d859029f	df12262cf51740af	octet (0 * 16 + 1) :: (p.encode ++ r.encode ++ [octet s.val, k] ++
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-016	FiveGLean.TS24501.IE.Mm1.MobileIdentity.encode	9c813ee3a61396d7	cd3aab98d859029f	df12262cf51740af	| .msin ds => bcdEncode ds
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.4-017	FiveGLean.TS24501.IE.Mm1.MobileIdentity.encode	7fe01212d0897edf	cd3aab98d859029f	df12262cf51740af	| noIdentity => [octet 0]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.5-004	FiveGLean.TS24501.IE.Mm1.NetworkFeatureSupport.encode	14ce6ad0b257224e	0be23418cbf2887b	374f070b6faa0b83	octet x.val2 :: (if x.val3 = 0 then [] else [octet x.val3]))
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.5-001	FiveGLean.TS24501.IE.Mm1.NetworkFeatureSupport.decode	a4f967212312f213	2cf9b38efe9cb4f7	a5559a2d88d01847	| [a] => some (ofOctets a 0 0 0)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.5-002	FiveGLean.TS24501.IE.Mm1.NetworkFeatureSupport.decode	a1cf5b96f6981709	2cf9b38efe9cb4f7	a5559a2d88d01847	| [a, b] => some (ofOctets a b 0 0)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.5-003	FiveGLean.TS24501.IE.Mm1.NetworkFeatureSupport.decode	b1181e5d96d0b5ec	2cf9b38efe9cb4f7	a5559a2d88d01847	| [a, b, c] => some (ofOctets a b c 0)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.6-001	FiveGLean.TS24501.IE.Mm1.RegistrationResult.access	d824c3db90be0e21	6928c52367d70d6b	c9d0d3fe65907f87	| _ => .threeGpp
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.6-002	FiveGLean.TS24501.IE.Mm1.RegistrationResult.encode	f9aef3937cfda470	889e4b24bb8a7e06	c223b44d8783925b	[octet x.val0]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.9A-001	FiveGLean.TS24501.IE.Mm1.UpdateType.encode	ef0910e137e0e587	4019d9213fdcae1e	356be633100013d7	[octet x.val0]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.12-001	FiveGLean.TS24501.IE.Mm1.AdditionalSecurityInformation.encode	4c5baa0ffab5c9fc	a2fca11a87da2be9	dc40785f1ebc870f	[octet x.val0]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.12A-001	FiveGLean.TS24501.IE.Mm1.AdditionalInformationRequested.encode	a017928763cc7e01	c08999d9b997ac44	773a6956528d380f	[octet x.val0]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18-001	FiveGLean.TS24501.IE.Mm1.ConfigurationUpdateIndication.encode	ff632985b4ab2b9b	3567f4ffea827011	7482c03f4668ac17	⟨x.val0, val0_lt16 x⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.20-001	FiveGLean.TS24501.IE.Mm1.DeregistrationType.networkToUe	8f38d3a938ffc4a7	bfe081e423a24543	103bbbcd237177b7	⟨accessType, reRegistrationRequired, false⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.20-002	FiveGLean.TS24501.IE.Mm1.DeregistrationType.ueToNetwork	1785c710e9975ced	d9de129d856206ff	2c9be6a2f52526cb	⟨accessType, false, switchOff⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-002	FiveGLean.TS24501.IE.Mm1.Tai.encode	c83ef01c5b2d89bb	53d26058b48bbf0d	15e0a51572a4361b	t.plmn.encode ++ t.tac.encode
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-010	FiveGLean.TS24501.IE.Mm1.Tai.encode	2ca0b2f8bad87049	53d26058b48bbf0d	15e0a51572a4361b	t.plmn.encode ++ t.tac.encode
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-013	FiveGLean.TS24501.IE.Mm1.Tai.encode	2e234a83684c49da	53d26058b48bbf0d	15e0a51572a4361b	t.plmn.encode ++ t.tac.encode
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-014	FiveGLean.TS24501.IE.Mm1.Tai.deletedTac	d8f4cafb6f6a17ac	5c765c044e941a94	91a71b399a856b2f	⟨0xFFFFFE, by decide⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-001	FiveGLean.TS24501.IE.Mm1.Tai.delete	af84342a6481cdcd	aa5bdbd782da76a1	7164813bb306550f	⟨t.plmn, deletedTac⟩
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-015	FiveGLean.TS24501.IE.Mm1.Tai.isDeleted	50693551418b86ea	f274c037b301b21b	e49a2ca7bc636a0f	t.tac = deletedTac ∨ t.tac = 0
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-003	FiveGLean.TS24501.IE.Mm1.Tai.networkTreatsAsDeleted	f7653d97be0cb20d	dad1f270fca57da5	a85305c06c6e3923	¬ t.plmn.wf ∨ t.isDeleted
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.8-011	FiveGLean.TS24501.IE.Mm1.Tai.networkTreatsAsDeleted	c602f7f7e8384ec9	dad1f270fca57da5	a85305c06c6e3923	¬ t.plmn.wf ∨ t.isDeleted
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.9-004	FiveGLean.TS24501.IE.Mm1.PartialTaiList.encode	d647f0a6155e4b21	c30ea7a644434b27	600f912e0df1a25b	octet (p.typeBits * 32 + (p.count - 1)) ::
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.9-003	FiveGLean.TS24501.IE.Mm1.PartialTaiList.numElements	65a7ba6e8211bc71	60eaa2b03c615034	10720ccff0d41073	if v ≤ 15 then v + 1 else 16
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.9-001	FiveGLean.TS24501.IE.Mm1.TaiList.storedTais	9611b23ef8a7d9e6	98b88c29f0766a37	4f140cbc260845ef	l.tais.take 16
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.9-002	FiveGLean.TS24501.IE.Mm1.TaiList.storedTais	6ab38f7b7972ae5a	98b88c29f0766a37	4f140cbc260845ef	l.tais.take 16
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.13-002	FiveGLean.TS24501.IE.Mm1.AllowedPduSessionStatus.encode	e5c695917a7da81d	7150bffbe3d0ffce	b67d6a70d058f2c7	octet a.psi.val0 :: octet a.psi.val1 :: List.replicate a.spareOctets 0
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.13-004	FiveGLean.TS24501.IE.Mm1.AllowedPduSessionStatus.encode	e2fa42ddc278cf94	7150bffbe3d0ffce	b67d6a70d058f2c7	octet a.psi.val0 :: octet a.psi.val1 :: List.replicate a.spareOctets 0
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.13-003	FiveGLean.TS24501.IE.Mm1.AllowedPduSessionStatus.noPduSession	727ff1ef1160cebb	597eb44bb5dbc917	81a723ccea004c2f	⟨⟨false, false, false, false, false, false, false, false, false, false, false, false,
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18D-001	FiveGLean.TS24501.IE.Mm1.ControlPlaneServiceType.ofBits	13ea74481103ed6f	75a63bd7cbc87ad8	41be68216e5c860f	| _ => mobileOriginating
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.29-001	FiveGLean.TS24501.IE.Mm1.LadnIndication.decode	301da91b4cbe3d5f	b4fcb796620fec72	b3408dba490c2c8f	(decodeLvList 8 bs).map (⟨·⟩)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.30-001	FiveGLean.TS24501.IE.Mm1.LadnInformation.decode	3f471ec832417c09	2884f634f72fd4e4	bdb26e6eb509e7a3	(decodeLadns 8 bs).map (⟨·⟩)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.30-002	FiveGLean.TS24501.IE.Mm1.LadnInformation.decode	abc400438e43d831	2884f634f72fd4e4	bdb26e6eb509e7a3	(decodeLadns 8 bs).map (⟨·⟩)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18B-002	FiveGLean.TS24501.IE.Mm1.CiotSmallDataContainer.encode	fe1ac18de0dfd6cb	0be28aa248d82a51	7c6db05c554a112f	| sms d => octet (1 * 32) :: d
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18B-003	FiveGLean.TS24501.IE.Mm1.CiotSmallDataContainer.encode	fe02c53a3c922075	0be28aa248d82a51	7c6db05c554a112f	| lcs ddx a d => octet (2 * 32 + ddx.val * 8) :: (lv a ++ d)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18B-001	FiveGLean.TS24501.IE.Mm1.CiotSmallDataContainer.decode	f301f2aefb032220	2ee561c966400535	b10486610eeb684b	| _ => none
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-004	FiveGLean.TS24501.IE.Mm1.EutraPosSib.applicable	84240bb8a34c02de	4d73c6c04c73927e	569d7f3356de5a13	bitmapBit bm t.pos
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-005	FiveGLean.TS24501.IE.Mm1.EutraPosSib.applicable	45351221067ab01f	4d73c6c04c73927e	569d7f3356de5a13	bitmapBit bm t.pos
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-007	FiveGLean.TS24501.IE.Mm1.NrPosSib.applicable	e1c9617c82f0d810	d9f656b189e0dadb	5699d04ab23ad137	bitmapBit bm t.pos
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-008	FiveGLean.TS24501.IE.Mm1.NrPosSib.applicable	cabbc61804ebb8cc	d9f656b189e0dadb	5699d04ab23ad137	bitmapBit bm t.pos
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-006	FiveGLean.TS24501.IE.Mm1.CipheringDataSet.wf	a24d0536fa82aa22	b52bf16f98ffc982	6a578f14930ac55b	unassignedZero EutraPosSib.positions d.eutraPosSibs = true ∧
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-009	FiveGLean.TS24501.IE.Mm1.CipheringDataSet.wf	a24d0536fa82aa22	b52bf16f98ffc982	6a578f14930ac55b	unassignedZero NrPosSib.positions d.nrPosSibs = true ∧
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-003	FiveGLean.TS24501.IE.Mm1.CipheringDataSet.encode	f184fa2cd2f843d3	2db12346124e1e1c	5d22d1261ccba923	octet d.c0.length :: d.c0 ++
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-001	FiveGLean.TS24501.IE.Mm1.CipheringKeyData.decode	9611b23ef8a7d9e6	d5e9ebc1e6f17368	83a2ae424cab2caf	(decodeSets 16 bs).map (⟨·⟩)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.18C-002	FiveGLean.TS24501.IE.Mm1.CipheringKeyData.decode	3326b3904eae7a3d	d5e9ebc1e6f17368	83a2ae424cab2caf	(decodeSets 16 bs).map (⟨·⟩)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.49-004	FiveGLean.TS24501.IE.Mm2.numElements	65a7ba6e8211bc71	0e46b1865adddbcb	8d8fd38d6ed663b7	if v < 16 then v + 1 else 16
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.49-006	FiveGLean.TS24501.IE.Mm2.PartialServiceAreaList.parse	e1bb65642674cf9f	55c845fbdba7ed61	6c301a8ff8d05987	| a :: b :: c :: r' => some (allPlmns (a, b, c), r')
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.49-002	FiveGLean.TS24501.IE.Mm2.ServiceAreaList.storedTais	9611b23ef8a7d9e6	e5b273fb8594b53d	2c1ab4a5809bbb93	s.tais.take 16
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.49-003	FiveGLean.TS24501.IE.Mm2.ServiceAreaList.storedTais	6ab38f7b7972ae5a	e5b273fb8594b53d	2c1ab4a5809bbb93	s.tais.take 16
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.49-001	FiveGLean.TS24501.IE.Mm2.ServiceAreaList.Wf	488e44e005a7bf11	e6c5f16c20ed2109	6a40f3755a36436f	(∀ l ∈ s.lists, ∀ l' ∈ s.lists, l.nonAllowed = l'.nonAllowed) ∧ Capped 0 s.lists
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.38-001	FiveGLean.TS24501.IE.Mm2.Criterion.encode	688a8447245cfadd	a235c57b8ea80f1b	982fe2c673a5fa23	| dnn ns => 0 :: encCounted (lv1Enc (fun b => b)) ns
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.38-002	FiveGLean.TS24501.IE.Mm2.Criterion.encode	6f841909abd43141	a235c57b8ea80f1b	982fe2c673a5fa23	| dnn ns => 0 :: encCounted (lv1Enc (fun b => b)) ns
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.38-003	FiveGLean.TS24501.IE.Mm2.Criterion.encode	e232de67665ca7d9	a235c57b8ea80f1b	982fe2c673a5fa23	| dnn ns => 0 :: encCounted (lv1Enc (fun b => b)) ns
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.38-004	FiveGLean.TS24501.IE.Mm2.Criterion.encode	ca71182305cbfaa1	a235c57b8ea80f1b	982fe2c673a5fa23	| osApp as => 1 :: encCounted encOs as
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.38-005	FiveGLean.TS24501.IE.Mm2.Criterion.encode	4d5f5bdef8d1c809	a235c57b8ea80f1b	982fe2c673a5fa23	| snssai xs => 2 :: encCounted (lv1Enc SstSd.encode) xs
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.39-002	FiveGLean.TS24501.IE.Mm2.EventIndicator.encode	35110df6bf1a1922	1781b3cd5d928c4a	44e39c45b30f5517	| srvccHandoverCancelled => [0, 0]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.39-001	FiveGLean.TS24501.IE.Mm2.EventIndicator.effective	2d18d84dde809f65	5f3f15c54565b8c9	61ce2873ddf0becb	xs.filter fun | srvccHandoverCancelled => true | unused _ _ => false
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.39-005	FiveGLean.TS24501.IE.Mm2.OptionalIe.Wf	7d1e3541120cdbdd	e1723586d05add07	1e57d6901f9fda13	(o.iei = 0x80 ∨ o.iei = 0xF0 ∨ o.iei = 0xA0 → ∃ n : UInt8, o.value = [n] ∧ n.toNat < 16)
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-9.11.3.39-006	FiveGLean.TS24501.IE.Mm2.OptionalIe.Wf	add5a326e29135a4	e1723586d05add07	1e57d6901f9fda13	(o.iei = 0x80 ∨ o.iei = 0xF0 ∨ o.iei = 0xA0 → ∃ n : UInt8, o.value = [n] ∧ n.toNat < 16)
