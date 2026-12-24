@@ -301,9 +301,11 @@ the HPLMN (0xC to 0xF); the other identifiers are reserved. -/
 @[req "REQ-33501-6.12.2-002"]
 def specifiedScheme (s : SchemeId) : Bool := s.val ≤ 2 || 12 ≤ s.val
 
-/-- A USIM without Routing Indicator gives the default value of TS 23.003. -/
+/-- With no Routing Indicator in the USIM, the ME sets it to the default value of
+TS 23.003. -/
 @[req "REQ-33501-5.2.5-014"]
-theorem routing_indicator_default :
-    FiveGLean.TS23003.Subscriber.riOfConfig none = FiveGLean.TS23003.Subscriber.defaultRi := rfl
+theorem me_sets_default_routing_indicator (u : UsimPrivacyData) (h : u.routingIndicator = none) :
+    meRoutingIndicator u = FiveGLean.TS23003.Subscriber.defaultRi := by
+  simp [meRoutingIndicator, h, FiveGLean.TS23003.Subscriber.riOfConfig]
 
 end FiveGLean.TS33501

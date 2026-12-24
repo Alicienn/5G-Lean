@@ -70,9 +70,12 @@ def cfgRa : RaConfig := { preambleTransMax := 2, powerRampingStep := 2, raRespon
 #guard scellInitiationAllowed (.ltmCandidatePdcchOrder false 7) == true
 #guard scellInitiationAllowed (.ltmCandidatePdcchOrder false 0) == false
 -- The ramping counter is kept only for an LTM re-transmission to the same cell.
-#guard initRampingCounter (.ltmCandidatePdcchOrder true 7) true 4 == 4
-#guard initRampingCounter (.ltmCandidatePdcchOrder true 7) false 4 == 1
-#guard initRampingCounter (.ltmCandidatePdcchOrder false 7) true 4 == 1
+#guard (initRampingCounter (.ltmCandidatePdcchOrder true 7) true
+  { powerRampingCounter := 4 }).powerRampingCounter == 4
+#guard (initRampingCounter (.ltmCandidatePdcchOrder true 7) false
+  { powerRampingCounter := 4 }).powerRampingCounter == 1
+#guard (initRampingCounter (.ltmCandidatePdcchOrder false 7) true
+  { powerRampingCounter := 4 }).powerRampingCounter == 1
 -- SDT beam failure recovery needs no UL grant for contention resolution.
 #guard crDecideCRnti .sdtBfr { addressedToCRnti := true } == .success true
 #guard selectDeltaPreamble (.long 2) == some (-6)
@@ -772,7 +775,7 @@ def occAdapt : PrachOcc := { occB with adapt := true }
 #guard (chooseOccasion .other .first { applicable := true } none (some 1) none
     { occasions := [{ occAdapt with repSet := true }], now := 2 }).isNone
 -- DAPS handover is a reconfiguration with sync (F7).
-#guard !adaptOccasionsApplicable .dapsHandover false false false
+#guard !adaptOccasionsApplicable .dapsHandover false false occAdapt
 -- A set of occasions for the repetition number of the selected set (F2).
 def repSet4 : RaSet := { id := 1, msg1Repetitions := true, msg1RepNum := some 4 }
 #guard (chooseOccasion .other .first { applicable := true, numbers := [4] } (some 4) (some 1) none

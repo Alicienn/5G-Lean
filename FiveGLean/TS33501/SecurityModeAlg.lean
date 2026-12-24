@@ -45,6 +45,28 @@ def amfSmcCommand (l : AlgorithmLists) (nullAllowed : Bool) (caps : UeSecurityCa
     { replayedCaps := caps, algs := a, ngKsi := ksi, kamfChangeFlag := horizontalKamf,
       epsAlgs := if n26 then some eps else none }
 
+/-- After the authentication the AMF initiates the NAS security mode command procedure: on the
+context that the SEAF handed over it builds the command, with the ngKSI of that context. -/
+def amfInitiatesSmc (context : Option AmfContext) (l : AlgorithmLists) (nullAllowed : Bool)
+    (caps : UeSecurityCapabilities) (ksiOf : Nat → Ksi) (n26 : Bool) (eps : ChosenAlgs)
+    (horizontalKamf : Bool) : Option NasSmcCommand :=
+  context.bind fun x => amfSmcCommand l nullAllowed caps (ksiOf x.ngKsi) n26 eps horizontalKamf
+
+/-- Upon a successful 5G AKA the AMF initiates the procedure with the UE, and it does not
+after a failed one. -/
+@[req "REQ-33501-6.1.1.1-006"]
+theorem smc_initiated_after_aka (ksi : Nat) (abba : Octets) (known : Option Octets)
+    (kseaf supi : Octets) (l : AlgorithmLists) (nullAllowed : Bool)
+    (caps : UeSecurityCapabilities) (ksiOf : Nat → Ksi) (n26 : Bool) (eps a : ChosenAlgs)
+    (horizontalKamf : Bool)
+    (h : chooseAlgs (l.withoutNullUnless nullAllowed) caps = some a) :
+    (∃ cmd, amfInitiatesSmc (seafHandOver ksi abba known (.success kseaf (some supi))) l
+        nullAllowed caps ksiOf n26 eps horizontalKamf = some cmd ∧ cmd.algs = a) ∧
+      amfInitiatesSmc (seafHandOver ksi abba known .failure) l nullAllowed caps ksiOf n26 eps
+        horizontalKamf = none := by
+  refine ⟨?_, rfl⟩
+  simp [amfInitiatesSmc, seafHandOver, amfSmcCommand, h]
+
 /-- The capabilities are replayed as received, so the UE can detect tampering. -/
 theorem smc_replays_caps (l : AlgorithmLists) (na : Bool) (caps : UeSecurityCapabilities)
     (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
@@ -325,6 +347,13 @@ def asSmcCommand (rrc up : ChosenAlgs) (kgnbKey : Octets) (nia : Octets → Octe
   { rrc, up
     mac := nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt (UInt8.ofNat rrc.integrity.val) 128)
       (encode rrc up) }
+
+/-- The UE accepts an AS Security Mode Command only with the MAC that the RRC integrity key and
+the indicated integrity algorithm give over the indicated algorithms. -/
+def ueVerifiesAsSmc (cmd : AsSmcCommand) (kgnbKey : Octets) (nia : Octets → Octets → BitVec 32)
+    (encode : ChosenAlgs → ChosenAlgs → Octets) : Bool :=
+  cmd.mac == nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt
+    (UInt8.ofNat cmd.rrc.integrity.val) 128) (encode cmd.rrc cmd.up)
 
 /-- The answer of the UE to the AS Security Mode Command; the failure carries no message
 authentication code. -/

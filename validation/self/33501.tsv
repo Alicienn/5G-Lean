@@ -39,3 +39,4 @@ self	33501-91ff6a19-f07990	REQ-33501-8.5.2-013	FiveGLean.TS33501.UeContexts.back
 self	33501-91ff6a19-f07990	REQ-33501-8.5.2-014	FiveGLean.TS33501.UeContexts.backIn5gs_promotes
 self	33501-91ff6a19-f07990	REQ-33501-A.16-003	FiveGLean.TS33501.deriveKsn_input
 self	33501-91ff6a19-f07990	REQ-33501-A.16-004	FiveGLean.TS33501.deriveKsn_input
+self	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.1.2-003	FiveGLean.TS33501.ueAuthenticatesServingNetwork

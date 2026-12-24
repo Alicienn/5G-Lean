@@ -1510,7 +1510,6 @@ def deleteSession (st : UpForwardingState) (seid : Seid) :
 
 /-- Deleting a session removes its context from `UpForwardingState.sessions`
 and strips every non-preconfigured rule from the returned residue. -/
-@[req "REQ-29244-5.2.1-043"]
 theorem deleteSession_removes_context (st : UpForwardingState) (seid : Seid)
     (s : ForwardingSession) (h : assocLookup st.sessions seid = some s) :
     let res := deleteSession st seid
@@ -1671,15 +1670,39 @@ def noDuplicatePdrMatchFields : List Pdr → Bool
     ps.all (fun q => !MatchPdi.sameMatchFields p.pdi q.pdi) &&
     noDuplicatePdrMatchFields ps
 
-/-- Two PDRs are allowed to share a subset of PDI match fields without matching identically. -/
-@[req "REQ-29244-5.2.1-019" "REQ-29244-5.2.1-020"]
-def intraSessionOverlapAllowed (a b : Pdr) : Bool :=
-  !MatchPdi.sameMatchFields a.pdi b.pdi
+/-- Two PDRs of one session that agree on some match fields but not on all of them are
+accepted. -/
+@[req "REQ-29244-5.2.1-019"]
+theorem partlyEqual_pdrs_accepted (s : ForwardingSession) (p q : Pdr) (hs : s.pdrs = [p, q])
+    (hdiff : MatchPdi.sameMatchFields p.pdi q.pdi = false) :
+    noDuplicatePdrMatchFields s.pdrs = true := by
+  simp [hs, noDuplicatePdrMatchFields, hdiff]
+
+/-- Two PDRs of one session may overlap: one sets a match field (here the inner UE IP address)
+that the other leaves out, so that it matches any value; a packet can match both and the
+session is accepted. -/
+@[req "REQ-29244-5.2.1-020"]
+theorem omittedField_overlap_accepted (s : ForwardingSession) (p q : Pdr) (f : FieldMatch)
+    (hs : s.pdrs = [p, q]) (hq : q.pdi.innerUeIp = none)
+    (hp : p.pdi = { q.pdi with innerUeIp := some f }) :
+    MatchPdi.overlaps p.pdi q.pdi = true ∧ noDuplicatePdrMatchFields s.pdrs = true := by
+  have same : ∀ a : Option FieldMatch, fieldMatchesOverlap a a = true := by
+    intro a
+    rcases a with _ | ⟨v, m⟩
+    · rfl
+    · cases m <;> simp [fieldMatchesOverlap]
+  have sameNat : ∀ a : Option Nat, optNatOverlap a a = true := by
+    intro a
+    cases a <;> simp [optNatOverlap]
+  have hdiff : MatchPdi.sameMatchFields p.pdi q.pdi = false := by
+    simp [MatchPdi.sameMatchFields, hp, hq]
+  refine ⟨?_, partlyEqual_pdrs_accepted s p q hs hdiff⟩
+  simp only [MatchPdi.overlaps, hp, hq, same, sameNat, Bool.and_true, Bool.true_and]
+  cases f.mask <;> simp [fieldMatchesOverlap]
 
 /-- Check whether two PDRs from different PFCP sessions are permitted to overlap:
 allowed when carry-on is set, when both are DL with IP multicast address, or
 when both are DL with the same MBS Session Identifier. -/
-@[req "REQ-29244-5.2.1-025" "REQ-29244-5.2.1-028" "REQ-29244-5.2.1-031"]
 def canOverlapInterSession (a b : Pdr) : Bool :=
   a.pdi.detectionCarryOn || b.pdi.detectionCarryOn ||
   (a.dir == .downlink && b.dir == .downlink &&
@@ -1735,6 +1758,56 @@ def interSessionNonOverlap (s1 s2 : ForwardingSession) : Bool :=
   s1.pdrs.all (fun p1 => s2.pdrs.all (fun p2 =>
     !MatchPdi.overlaps p1.pdi p2.pdi || canOverlapInterSession p1 p2))
 
+/-- For two overlapping PDRs of two different sessions, the sessions are accepted exactly
+when an exception to the non-overlap rule applies. -/
+theorem overlapping_sessions_accepted_iff (s1 s2 : ForwardingSession) (p1 p2 : Pdr)
+    (hseid : s1.seid ≠ s2.seid) (hc1 : s1.isCatchAllSession = false)
+    (hc2 : s2.isCatchAllSession = false) (h1 : s1.pdrs = [p1]) (h2 : s2.pdrs = [p2])
+    (hov : MatchPdi.overlaps p1.pdi p2.pdi = true) :
+    interSessionNonOverlap s1 s2 = canOverlapInterSession p1 p2 := by
+  simp [interSessionNonOverlap, h1, h2, hov, hc1, hc2, hseid]
+
+/-- PDRs of different sessions that include the Detection Carry-On Indication may overlap. -/
+@[req "REQ-29244-5.2.1-025"]
+theorem carryOn_sessions_may_overlap (s1 s2 : ForwardingSession) (p1 p2 : Pdr)
+    (hseid : s1.seid ≠ s2.seid) (hc1 : s1.isCatchAllSession = false)
+    (hc2 : s2.isCatchAllSession = false) (h1 : s1.pdrs = [p1]) (h2 : s2.pdrs = [p2])
+    (hov : MatchPdi.overlaps p1.pdi p2.pdi = true)
+    (hp1 : p1.pdi.detectionCarryOn = true) (_hp2 : p2.pdi.detectionCarryOn = true) :
+    interSessionNonOverlap s1 s2 = true := by
+  rw [overlapping_sessions_accepted_iff s1 s2 p1 p2 hseid hc1 hc2 h1 h2 hov]
+  simp [canOverlapInterSession, hp1]
+
+/-- Downlink PDRs of different sessions that include an IP multicast address may overlap. -/
+@[req "REQ-29244-5.2.1-028"]
+theorem multicast_sessions_may_overlap (s1 s2 : ForwardingSession) (p1 p2 : Pdr)
+    (hseid : s1.seid ≠ s2.seid) (hc1 : s1.isCatchAllSession = false)
+    (hc2 : s2.isCatchAllSession = false) (h1 : s1.pdrs = [p1]) (h2 : s2.pdrs = [p2])
+    (hov : MatchPdi.overlaps p1.pdi p2.pdi = true)
+    (hd1 : p1.dir = .downlink) (hd2 : p2.dir = .downlink)
+    (ha1 : p1.pdi.ipMulticastAddr.isSome = true) (ha2 : p2.pdi.ipMulticastAddr.isSome = true) :
+    interSessionNonOverlap s1 s2 = true := by
+  rw [overlapping_sessions_accepted_iff s1 s2 p1 p2 hseid hc1 hc2 h1 h2 hov]
+  simp [canOverlapInterSession, hd1, hd2, ha1, ha2]
+
+/-- Downlink PDRs of different sessions that include the MBS Session Identifier may overlap. -/
+@[req "REQ-29244-5.2.1-031"]
+theorem mbs_sessions_may_overlap (s1 s2 : ForwardingSession) (p1 p2 : Pdr) (mbs : Nat)
+    (hseid : s1.seid ≠ s2.seid) (hc1 : s1.isCatchAllSession = false)
+    (hc2 : s2.isCatchAllSession = false) (h1 : s1.pdrs = [p1]) (h2 : s2.pdrs = [p2])
+    (hov : MatchPdi.overlaps p1.pdi p2.pdi = true)
+    (hd1 : p1.dir = .downlink) (hd2 : p2.dir = .downlink)
+    (ha1 : p1.pdi.mbsSessionId = some mbs) (ha2 : p2.pdi.mbsSessionId = some mbs) :
+    interSessionNonOverlap s1 s2 = true := by
+  rw [overlapping_sessions_accepted_iff s1 s2 p1 p2 hseid hc1 hc2 h1 h2 hov]
+  simp [canOverlapInterSession, hd1, hd2, ha1, ha2]
+
+/-- A Multi-Access Rule is associated only with a downlink PDR of a Multi-Access PDU session,
+and a PDR carries at most one. -/
+@[req "REQ-29244-5.2.1-048"]
+def marAssociationValid (s : ForwardingSession) : Bool :=
+  s.pdrs.all (fun p => p.marId.isNone || (s.isMaPdu && p.dir == .downlink))
+
 /-- Combined PDR provisioning validity check for a single PFCP session. -/
 def pdrProvisioningValid (pdiOpt : Bool) (s : ForwardingSession) : Bool :=
   s.pdrs.all (fun p => p.isCatchAll || p.pdi.identifiesSession pdiOpt) &&
@@ -1742,7 +1815,8 @@ def pdrProvisioningValid (pdiOpt : Bool) (s : ForwardingSession) : Bool :=
   rulesScopedToSession s &&
   pdrHasUniqueFar s &&
   atMostOneBarPerSession s &&
-  catchAllSessionValid s
+  catchAllSessionValid s &&
+  marAssociationValid s
 
 /-! ## PDR lookup and packet processing pipeline (clause 5.2.1) -/
 
@@ -1772,7 +1846,6 @@ def selectHighestPrecedencePdr (pdrs : List Pdr) (pkt : UserPacket) : Option Pdr
 
 /-- Step 1 of UP lookup: identify the PFCP session to which a packet corresponds
 (checking non-catch-all sessions first, then falling back to a catch-all session). -/
-@[req "REQ-29244-5.2.1-035"]
 def identifySessionForPacket (sessions : List ForwardingSession) (pkt : UserPacket) :
     Option ForwardingSession :=
   let primary := sessions.find? (fun s =>
@@ -1784,7 +1857,6 @@ def identifySessionForPacket (sessions : List ForwardingSession) (pkt : UserPack
 
 /-- Full single-session lookup on receipt of a user-plane packet: identify the
 session first, then pick its single highest-precedence matching PDR. -/
-@[req "REQ-29244-5.2.1-034"]
 def lookupPdrInUp (sessions : List ForwardingSession) (pkt : UserPacket) :
     Option (ForwardingSession × Pdr) :=
   match identifySessionForPacket sessions pkt with
@@ -1796,10 +1868,11 @@ Session Identifier allows overlapping matches across sessions. -/
 @[req "REQ-29244-5.2.1-026" "REQ-29244-5.2.1-029" "REQ-29244-5.2.1-032"]
 def lookupAcrossSessions (sessions : List ForwardingSession) (pkt : UserPacket) :
     List (ForwardingSession × Pdr) :=
-  let matches_ := sessions.filterMap (fun s =>
-    (selectHighestPrecedencePdr s.pdrs pkt).map (fun p => (s, p)))
-  match matches_ with
-  | [] => []
+  let matching := fun (catchAll : Bool) =>
+    (sessions.filter (fun s => s.isCatchAllSession == catchAll)).filterMap (fun s =>
+      (selectHighestPrecedencePdr s.pdrs pkt).map (fun p => (s, p)))
+  match matching false with
+  | [] => (matching true).take 1
   | first :: rest =>
     let carry :=
       first.2.pdi.detectionCarryOn ||
@@ -1832,6 +1905,28 @@ the DL Buffering Duration and Suggested Packet Count and deletes them from the B
 def onExtendedBufferingEnd (s : ForwardingSession) (barId : RuleId) : ForwardingSession :=
   { s with bars := s.bars.map (endExtendedBufferingOf (some barId)) }
 
+/-- The rules that give the instructions for the packets matching a PDR. -/
+structure PdrInstructions where
+  far : Option Far := none
+  qers : List Qer := []
+  urrs : List Urr := []
+  mar : Option Mar := none
+  deriving DecidableEq, Repr
+
+/-- The instructions that a PDR gives for a packet: none unless its PDI has one or more match
+fields (only the catch-all PDR has none) and the packet matches them. The FAR, QERs, URRs and
+MAR that the PDR is associated with give the instructions. -/
+@[req "REQ-29244-5.2.1-002"]
+def instructionsFor (s : ForwardingSession) (p : Pdr) (pkt : UserPacket) :
+    Option PdrInstructions :=
+  if (!p.pdi.isAllWildcard || p.isCatchAll) && p.matchesPacket pkt then
+    some
+      { far := p.farId.bind (fun fid => s.fars.find? (fun f => f.farId == fid))
+        qers := s.qers.filter (fun q => p.qerIds.contains q.qerId)
+        urrs := s.urrs.filter (fun u => p.urrIds.contains u.urrId)
+        mar := p.marId.bind (fun mid => s.mars.find? (fun m => m.marId == mid)) }
+  else none
+
 /-- Handle a user-plane packet inside an identified session by running PDR lookup,
 QER enforcement, optional MPTCP translation (before FAR), and FAR + BAR execution.
 `bufferDurationExpired` says that the DL Buffering Duration is over. The first discarded
@@ -1844,8 +1939,10 @@ def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
   match selectHighestPrecedencePdr s.pdrs pkt with
   | none => { dropped := true, updatedSession := some s }
   | some pdr =>
-    let qers := s.qers.filter (fun q => pdr.qerIds.contains q.qerId)
-    match applyQers qers pkt currentRateKbps currentPktRate with
+    match instructionsFor s pdr pkt with
+    | none => { dropped := true, updatedSession := some s }
+    | some ins =>
+    match applyQers ins.qers pkt currentRateKbps currentPktRate with
     | .drop =>
       { matchedSession := some s.seid
         matchedPdr := some pdr.pdrId
@@ -1858,7 +1955,7 @@ def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
           | some tr => applyMptcpTranslation tr qPkt
           | none => qPkt
         else qPkt
-      match pdr.farId.bind (fun fid => s.fars.find? (fun f => f.farId == fid)) with
+      match ins.far with
       | none =>
         { matchedSession := some s.seid
           matchedPdr := some pdr.pdrId
@@ -1907,14 +2004,17 @@ def handlePacketInSession (caps : UpForwardingFeatures) (s : ForwardingSession)
           farOutput := some out
           updatedSession := some { s with buffer := bufFinal, seenRedundantIds := seenFinal } }
 
-/-- Handle an incoming user-plane packet across all sessions in a UP function.
+/-- Handle an incoming user-plane packet across all sessions in a UP function: one result per
+session that processes it (several when the overlapping PDRs allow the look-up to carry on).
 Packets matching no PDR are dropped. -/
-@[req "REQ-29244-5.2.1-042"]
+@[req "REQ-29244-5.2.1-034" "REQ-29244-5.2.1-035" "REQ-29244-5.2.1-042"]
 def handlePacket (st : UpForwardingState) (pkt : UserPacket)
-    (currentRateKbps : Nat := 0) (currentPktRate : Nat := 0) : PacketHandlingResult :=
+    (currentRateKbps : Nat := 0) (currentPktRate : Nat := 0) : List PacketHandlingResult :=
   match identifySessionForPacket (st.sessions.map (·.2)) pkt with
-  | none => { dropped := true }
-  | some s => handlePacketInSession st.features s pkt currentRateKbps currentPktRate
+  | none => [{ dropped := true }]
+  | some _ =>
+    (lookupAcrossSessions (st.sessions.map (·.2)) pkt).map (fun m =>
+      handlePacketInSession st.features m.1 pkt currentRateKbps currentPktRate)
 
 /-- For an MA-PDU session, explicitly run MPTCP IP translation independently of
 QER/BAR evaluation and strictly before applying the FAR. -/
@@ -2055,7 +2155,6 @@ theorem selectHighestPrecedencePdr_mem_and_matches {pdrs : List Pdr} {pkt : User
 
 /-- The selected PDR has the highest precedence (smallest numeric
 `effectivePrecedence`) among all matching PDRs in the session. -/
-@[req "REQ-29244-5.2.1-036" "REQ-29244-5.2.1-037"]
 theorem selectHighestPrecedencePdr_is_highest {pdrs : List Pdr} {pkt : UserPacket} {p q : Pdr}
     (h : selectHighestPrecedencePdr pdrs pkt = some p)
     (hq : q ∈ pdrs) (hm : q.matchesPacket pkt = true) :
@@ -2076,8 +2175,7 @@ theorem selectHighestPrecedencePdr_none_iff {pdrs : List Pdr} {pkt : UserPacket}
 theorem handlePacket_unmatched_drops (st : UpForwardingState) (pkt : UserPacket)
     (rate prate : Nat)
     (hNone : identifySessionForPacket (st.sessions.map (·.2)) pkt = none) :
-    (handlePacket st pkt rate prate).dropped = true ∧
-    (handlePacket st pkt rate prate).farOutput = none := by
+    handlePacket st pkt rate prate = [{ dropped := true }] := by
   simp [handlePacket, hNone]
 
 /-- A catch-all wildcard PDR is granted `lowestPrecedence`, so any matching

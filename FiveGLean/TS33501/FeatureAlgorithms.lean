@@ -107,7 +107,6 @@ theorem conforming_pair_chooses (l : AlgorithmLists) (c : UeSecurityCapabilities
 
 /-- NIA0 shall be disabled in a deployment without a regulatory requirement for
 unauthenticated emergency sessions (5.3.3, 5.5.2). -/
-@[req "REQ-33501-5.3.3-010" "REQ-33501-5.5.2-006"]
 def nullIntegrityPolicyOk (emergencyRequired : Bool) (l : AlgorithmLists) : Bool :=
   emergencyRequired || !l.integrity.contains 0
 
@@ -145,13 +144,76 @@ theorem signalling_null_integrity_only_emergency (e : Bool)
     (h : integrityChoiceAllowed false e 0 = true) : e = true := by
   simpa [integrityChoiceAllowed] using h
 
-/-- User plane integrity is optional to use (a policy can leave it off), and when
-it is used the null algorithm is refused. -/
+/-- The activation of a gNB that has selected the AS integrity algorithm `selected`: with
+NIA0 it cannot protect the integrity of user data, so a session that requires it is refused and
+one that prefers it gets none. -/
+def gnbAdmitUp (selected : AlgId) (p : UpPolicy) (c : UpCapability) (preferI preferC : Bool) :
+    Option UpActivation :=
+  admitSession p { c with integrity := c.integrity && integrityChoiceAllowed true false selected }
+    preferI preferC
+
+/-- Integrity protection of user data is optional to use, since the policy may leave it off,
+and it is never activated with NIA0. -/
 @[req "REQ-33501-5.3.3-008"]
-theorem user_plane_integrity_optional_never_null :
-    (∀ capable choosesPreferred, activate .notNeeded capable choosesPreferred = some false) ∧
-      ∀ unauthEmergency, integrityChoiceAllowed true unauthEmergency 0 = false := by
-  refine ⟨fun _ _ => rfl, fun e => ?_⟩
-  simp [integrityChoiceAllowed]
+theorem up_integrity_optional_never_null (selected : AlgId) (p : UpPolicy) (c : UpCapability)
+    (i j : Bool) (a : UpActivation) (h : gnbAdmitUp selected p c i j = some a) :
+    (p.integrity = .notNeeded → a.integrity = false) ∧ (a.integrity = true → selected ≠ 0) := by
+  refine ⟨(notNeeded_is_off p _ i j a h).1, fun ha h0 => ?_⟩
+  subst h0
+  unfold gnbAdmitUp admitSession at h
+  dsimp only at h
+  cases hp : p.integrity <;> cases hc : activate p.confidentiality c.confidentiality j <;>
+    rw [hp, hc] at h <;> simp [activate, integrityChoiceAllowed] at h <;> subst h <;> simp at ha
+
+#guard gnbAdmitUp 0 ⟨.required, .notNeeded⟩ ⟨true, true⟩ true true == none
+#guard gnbAdmitUp 2 ⟨.required, .notNeeded⟩ ⟨true, true⟩ true true == some ⟨true, false⟩
+
+/-- The AS algorithm selection of a gNB: in a deployment where unauthenticated emergency
+sessions are not a regulatory requirement, NIA0 is removed from its list. -/
+def gnbSelectAs (emergencyRequired : Bool) (l : AlgorithmLists) (c : UeSecurityCapabilities) :
+    Option ChosenAlgs :=
+  chooseAlgs (l.withoutNullUnless emergencyRequired) c
+
+/-- The NAS security mode command of an AMF in a deployment: NIA0 can be offered only where
+unauthenticated emergency sessions are a regulatory requirement. -/
+def amfSmcInDeployment (emergencyRequired nullAllowed : Bool) (l : AlgorithmLists)
+    (caps : UeSecurityCapabilities) (ksi : FiveGLean.TS24501.Security.Ksi) (n26 : Bool)
+    (eps : ChosenAlgs) (horizontalKamf : Bool) : Option NasSmcCommand :=
+  amfSmcCommand l (emergencyRequired && nullAllowed) caps ksi n26 eps horizontalKamf
+
+/-- A selection from lists without NIA0 never gives NIA0. -/
+theorem chooseAlgs_without_null (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (a : ChosenAlgs) (h : chooseAlgs (l.withoutNullUnless false) c = some a) :
+    a.integrity ≠ 0 := by
+  unfold chooseAlgs at h
+  cases he : selectAlg (l.withoutNullUnless false).ciphering c.ciphering <;> simp [he] at h
+  cases hi : selectAlg (l.withoutNullUnless false).integrity c.integrity <;> simp [hi] at h
+  subst h
+  intro h0
+  have mem := (selectAlg_mem hi).1
+  simp only at h0
+  simp [AlgorithmLists.withoutNullUnless, h0] at mem
+
+/-- NIA0 is disabled in the gNB without the regulatory requirement: it is never selected,
+even when configured. -/
+@[req "REQ-33501-5.3.3-010"]
+theorem gnb_null_integrity_disabled (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (a : ChosenAlgs) (h : gnbSelectAs false l c = some a) : a.integrity ≠ 0 :=
+  chooseAlgs_without_null l c a h
+
+/-- NIA0 is disabled in the AMF without the regulatory requirement: no command carries it. -/
+@[req "REQ-33501-5.5.2-006"]
+theorem amf_null_integrity_disabled (nullAllowed : Bool) (l : AlgorithmLists)
+    (caps : UeSecurityCapabilities) (ksi : FiveGLean.TS24501.Security.Ksi) (n26 : Bool)
+    (eps : ChosenAlgs) (horizontalKamf : Bool) (cmd : NasSmcCommand)
+    (h : amfSmcInDeployment false nullAllowed l caps ksi n26 eps horizontalKamf = some cmd) :
+    cmd.algs.integrity ≠ 0 := by
+  obtain ⟨a, hc, rfl⟩ := Option.map_eq_some_iff.mp h
+  rw [Bool.false_and] at hc
+  exact chooseAlgs_without_null l caps a hc
+
+#guard (gnbSelectAs false ⟨[0], [0]⟩ ⟨[0], [0]⟩).isNone
+#guard (gnbSelectAs true ⟨[0], [0]⟩ ⟨[0], [0]⟩).isSome
+
 
 end FiveGLean.TS33501
