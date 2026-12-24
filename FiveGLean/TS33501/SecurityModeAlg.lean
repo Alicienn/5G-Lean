@@ -260,15 +260,22 @@ def protectionOf : Option SecCtx → NasProtectedWith
   | some c => .context c
   | none => .unprotected
 
-/-- The Security Mode Reject and the messages after it are protected with the context used
-before the failed command. -/
-@[req "REQ-33501-6.7.2-016"]
+/-- The Security Mode Reject and the messages the UE sends after it: each is protected with
+the context used before the failed command, and is sent unprotected when there was none. -/
+@[req "REQ-33501-6.7.2-016" "REQ-33501-6.7.2-017"]
+def sendAfterRejectedSmc (previous : Option SecCtx) (reject : Octets)
+    (subsequent : List Octets) : List (Octets × NasProtectedWith) :=
+  (reject :: subsequent).map fun message =>
+    (message, match previous with
+      | some context => .context context
+      | none => .unprotected)
+
+/-- A failed command leaves the context used before it in place. -/
 theorem rejected_command_keeps_previous (previous : Option SecCtx) (new : SecCtx) :
     contextAfterSmc previous new false = previous :=
   rfl
 
 /-- Without a context before the command, the reject stays unprotected. -/
-@[req "REQ-33501-6.7.2-017"]
 theorem reject_without_context_unprotected (new : SecCtx) :
     protectionOf (contextAfterSmc none new false) = .unprotected :=
   rfl

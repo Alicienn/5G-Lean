@@ -147,7 +147,6 @@ def chooseAlgs (l : AlgorithmLists) (c : UeSecurityCapabilities) : Option Chosen
 
 /-- Network management configures one list per protection kind, at the AMF and at
 each gNB/ng-eNB. -/
-@[req "REQ-33501-6.7.3.0-002"]
 structure NodeConfig where
   nas : AlgorithmLists
   as : AlgorithmLists
@@ -157,7 +156,6 @@ def NodeConfig.lists (c : NodeConfig) (nas : Bool) : AlgorithmLists :=
   if nas then c.nas else c.as
 
 /-- The AS choice of a gNB/ng-eNB, from the capabilities received from the AMF. -/
-@[req "REQ-33501-6.7.3.0-005" "REQ-33501-6.7.3.0-006" "REQ-33501-6.7.3.0-003"]
 def nodeChooseAs (c : NodeConfig) (caps : UeSecurityCapabilities) : Option ChosenAlgs :=
   chooseAlgs (c.lists false) caps
 
@@ -204,12 +202,42 @@ theorem amf_chooses_from_configured_lists (cfg : NodeConfig) (caps : UeSecurityC
     r.ciphering ∈ cfg.nas.ciphering ∧ r.integrity ∈ cfg.nas.integrity :=
   chooseAlgs_allowed h
 
-/-- A gNB/ng-eNB only uses AS algorithms of the lists it is configured with. -/
-@[req "REQ-33501-6.7.3.0-001"]
+/-- A gNB/ng-eNB only uses AS algorithms of the lists it is configured with: the ciphering
+algorithm comes from the AS ciphering list and the integrity algorithm from the AS integrity
+list. -/
+@[req "REQ-33501-6.7.3.0-001" "REQ-33501-6.7.3.0-002"]
 theorem node_chooses_from_configured_lists (cfg : NodeConfig) (caps : UeSecurityCapabilities)
     (r : ChosenAlgs) (h : nodeChooseAs cfg caps = some r) :
     r.ciphering ∈ cfg.as.ciphering ∧ r.integrity ∈ cfg.as.integrity :=
   chooseAlgs_allowed h
+
+/-- The gNB or ng-eNB takes for ciphering the algorithm of highest priority of its operator
+ordered ciphering list that the UE supports: it is in the UE security capabilities and no
+algorithm listed before it is. -/
+@[req "REQ-33501-6.7.3.0-005" "REQ-33501-6.7.3.0-003"]
+theorem node_takes_priority_ciphering (cfg : NodeConfig) (caps : UeSecurityCapabilities)
+    (r : ChosenAlgs) (h : nodeChooseAs cfg caps = some r) :
+    r.ciphering ∈ caps.ciphering ∧ ∃ before after,
+      cfg.as.ciphering = before ++ r.ciphering :: after ∧ ∀ a ∈ before, a ∉ caps.ciphering := by
+  have hs : selectAlg cfg.as.ciphering caps.ciphering = some r.ciphering := by
+    simp only [nodeChooseAs, NodeConfig.lists, Bool.false_eq_true, ite_false, chooseAlgs] at h
+    cases he : selectAlg cfg.as.ciphering caps.ciphering <;> simp [he] at h
+    cases hi : selectAlg cfg.as.integrity caps.integrity <;> simp [hi] at h
+    rw [← h]
+  exact ⟨(selectAlg_mem hs).2, selectAlg_first hs⟩
+
+/-- The same for integrity, from the operator ordered integrity list. -/
+@[req "REQ-33501-6.7.3.0-006" "REQ-33501-6.7.3.0-003"]
+theorem node_takes_priority_integrity (cfg : NodeConfig) (caps : UeSecurityCapabilities)
+    (r : ChosenAlgs) (h : nodeChooseAs cfg caps = some r) :
+    r.integrity ∈ caps.integrity ∧ ∃ before after,
+      cfg.as.integrity = before ++ r.integrity :: after ∧ ∀ a ∈ before, a ∉ caps.integrity := by
+  have hs : selectAlg cfg.as.integrity caps.integrity = some r.integrity := by
+    simp only [nodeChooseAs, NodeConfig.lists, Bool.false_eq_true, ite_false, chooseAlgs] at h
+    cases he : selectAlg cfg.as.ciphering caps.ciphering <;> simp [he] at h
+    cases hi : selectAlg cfg.as.integrity caps.integrity <;> simp [hi] at h
+    rw [← h]
+  exact ⟨(selectAlg_mem hs).2, selectAlg_first hs⟩
 
 /-- Kind of the node, for the signalling rule between gNB and ng-eNB. -/
 inductive NodeKind where
@@ -306,10 +334,24 @@ structure PathSwitchAck where
   logMismatch : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.7.3.1-006" "REQ-33501-6.7.3.1-007" "REQ-33501-6.7.3.1-008"]
+@[req "REQ-33501-6.7.3.1-006" "REQ-33501-6.7.3.1-007"]
 def amfPathSwitch (stored received : UeSecurityCapabilities) : PathSwitchAck :=
   if received = stored then { correctedCaps := none, logMismatch := false }
   else { correctedCaps := some stored, logMismatch := true }
+
+/-- An entry of the AMF's log of capability mismatches found at Path Switch. -/
+structure CapabilityMismatch where
+  stored : UeSecurityCapabilities
+  received : UeSecurityCapabilities
+  deriving DecidableEq, Repr
+
+/-- The AMF's log after comparing the capabilities of a Path Switch: a mismatch adds an entry
+with both sets. An alarm is raised on a mismatch when the operator chose so
+(`raisesAlarm`). -/
+@[req "REQ-33501-6.7.3.1-008"]
+def amfLogCapabilityMismatch (raisesAlarm : Bool) (log : List CapabilityMismatch)
+    (stored received : UeSecurityCapabilities) : List CapabilityMismatch × Bool :=
+  if received = stored then (log, false) else (⟨stored, received⟩ :: log, raisesAlarm)
 
 /-- The intra-cell handover command: the new algorithms and an NCC. -/
 structure IntraCellCommand where
