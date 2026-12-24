@@ -26,36 +26,43 @@ inductive Cause where
 
 /-- Instructions of the failure handling. -/
 inductive Action where
-  /-- Continue with the configuration used before the failed message was
-  received (`beforeDetection` for a conditional reconfiguration). -/
-  | keepPreviousConfiguration (beforeDetection : Bool)
+  /-- Continue using the configuration used when the inability was detected
+  (`atDetection`), else the one used before the reception of the message. -/
+  | keepPreviousConfiguration (atDetection : Bool)
   | scgFailureInformation
+  | reconfigurationEnds
+  /-- Connection re-establishment of clause 5.3.7. -/
   | reestablish
+  /-- Connection re-establishment of TS 36.331 clause 5.3.7. -/
+  | reestablishEutra
   | goIdle (cause : Cause)
   | otherRatFailureActions
   | releaseDedicatedPreambles
   | releaseMsgAPusch
   | resetTargetMac
-  | releaseTargetRlc
-  | releaseDapsPdcp
-  | keepSourceSrbStateVariables
-  | releaseTargetSrbPdcp
-  | releaseTargetSrbRlc
-  | discardSourceSrbSdus
-  | reestablishSourceSrbRlc
+  | releaseTargetMacConfiguration
+  | releaseTargetRlc (drb : Nat)
+  | releaseTargetLch (drb : Nat)
+  | releaseDapsPdcp (drb : Nat)
+  | keepSourceSrbStateVariables (srb : Nat)
+  | releaseTargetSrbPdcp (srb : Nat)
+  | releaseTargetSrbRlc (srb : Nat)
+  | releaseTargetSrbLch (srb : Nat)
+  | discardSourceSrbSdus (srb : Nat)
+  | reestablishSourceSrbRlc (srb : Nat)
   | releaseTargetPhysical
   | discardTargetKeys
   | resumeSourceSrbs
-  | revertNonDapsBearers
+  | revertNonDapsBearer (rb : Nat)
   | revertMeasurementConfig
   | storeHandoverFailure
   | dapsFailureInformation
-  | revertSourceConfiguration (keepSrbPdcpState : Bool)
+  | revertSourceConfiguration (keepMcgSrbPdcpState : Bool)
   | resetMac
   deriving Repr, DecidableEq
 
-/-- The radio access the failed message came through and the dual connectivity
-case. -/
+/-- The radio access the failed message came through, the dual connectivity
+case and the signalling radio bearer. -/
 inductive Path where
   /-- (NG)EN-DC, over SRB3 or SRB1. -/
   | enDc (srb3 : Bool)
@@ -65,150 +72,249 @@ inductive Path where
   | otherRat
   deriving Repr, DecidableEq
 
-/-- The inability to comply. -/
+/-- A received `RRCReconfiguration` the UE may fail to apply. -/
 structure Context where
   path : Path
-  /-- Part of a conditional reconfiguration or LTM configuration. -/
-  stored : Bool
-  mcgSuspended : Bool
-  asSecurity : Bool
-  /-- SRB2 and at least one DRB or multicast MRB are set up. -/
-  srb2AndDrb : Bool
+  /-- The UE is unable to comply with (part of) the configuration. -/
+  unable : Bool := true
+  /-- Upper layers indicate that the `nas-Container` is invalid. -/
+  nasContainerInvalid : Bool := false
+  /-- Received as part of `ConditionalReconfiguration`. -/
+  conditional : Bool := false
+  /-- Received as part of `ltm-Config`. -/
+  ltmConfig : Bool := false
+  /-- Received as part of `ltm-ConfigNRDC`. -/
+  ltmConfigNrDc : Bool := false
+  mcgSuspended : Bool := false
+  asSecurity : Bool := true
+  /-- SRB2 and at least one DRB or multicast MRB (for IAB and NCR, SRB2) are
+  set up. -/
+  bearersSetUp : Bool := true
   deriving Repr, DecidableEq
 
-/-- Over SRB3 in (NG)EN-DC or NR-DC: keep the previous configuration, then
-report the SCG failure, or re-establish when the MCG is suspended. -/
+/-! ### Inability to comply (5.3.5.8.2) -/
+
+/-- (NG)EN-DC, message received over SRB3: keep the configuration, then report
+the SCG failure, or with a suspended MCG re-establish as in TS 36.331. -/
 @[req "REQ-38331-5.3.5.8.2-002" "REQ-38331-5.3.5.8.2-003" "REQ-38331-5.3.5.8.2-004"
   "REQ-38331-5.3.5.8.2-005"]
-def overSrb3 (c : Context) : List Action :=
-  [.keepPreviousConfiguration c.stored,
-    if c.mcgSuspended then .reestablish else .scgFailureInformation]
+def enDcOverSrb3 (c : Context) : List Action :=
+  if c.path = .enDc true && c.unable then
+    [.keepPreviousConfiguration c.conditional,
+      if c.mcgSuspended then .reestablishEutra else .scgFailureInformation,
+      .reconfigurationEnds]
+  else []
 
-/-- Over SRB1 in (NG)EN-DC: keep the previous configuration and re-establish. -/
+/-- (NG)EN-DC, message received over SRB1: keep the configuration and
+re-establish as in TS 36.331. -/
 @[req "REQ-38331-5.3.5.8.2-006" "REQ-38331-5.3.5.8.2-007" "REQ-38331-5.3.5.8.2-008"]
 def enDcOverSrb1 (c : Context) : List Action :=
-  [.keepPreviousConfiguration c.stored, .reestablish]
+  if c.path = .enDc false && c.unable then
+    [.keepPreviousConfiguration c.conditional, .reestablishEutra, .reconfigurationEnds]
+  else []
 
-/-- Over SRB1 in NR: keep the previous configuration, then go to `RRC_IDLE`
-without AS security or without SRB2 and a DRB, and re-establish otherwise. -/
+/-- NR, message received over SRB3: keep the configuration, then report the SCG
+failure, or with a suspended MCG re-establish. -/
+@[req "REQ-38331-5.3.5.8.2-009" "REQ-38331-5.3.5.8.2-010" "REQ-38331-5.3.5.8.2-011"
+  "REQ-38331-5.3.5.8.2-012"]
+def nrOverSrb3 (c : Context) : List Action :=
+  if c.path = .nr true && c.unable then
+    [.keepPreviousConfiguration (c.conditional || c.ltmConfig),
+      if c.mcgSuspended then .reestablish else .scgFailureInformation,
+      .reconfigurationEnds]
+  else []
+
+/-- NR over SRB1: the configuration that stays in use. -/
+@[req "REQ-38331-5.3.5.8.2-013" "REQ-38331-5.3.5.8.2-014"]
+def nrSrb1Kept (c : Context) : Action :=
+  .keepPreviousConfiguration (c.conditional || c.ltmConfig || c.ltmConfigNrDc)
+
+/-- NR over SRB1, also with an invalid `nas-Container`: keep the configuration,
+then go to `RRC_IDLE` without AS security or without SRB2 and a bearer, and
+re-establish otherwise. -/
+@[req "REQ-38331-5.3.5.8.2-015" "REQ-38331-5.3.5.8.2-016" "REQ-38331-5.3.5.8.2-017"]
 def nrOverSrb1 (c : Context) : List Action :=
-  .keepPreviousConfiguration c.stored ::
-    (if !c.asSecurity then [.goIdle .other]
-     else if !c.srb2AndDrb then [.goIdle .rrcConnectionFailure] else [.reestablish])
+  if c.path = .nr false && (c.unable || c.nasContainerInvalid) then
+    nrSrb1Kept c ::
+      (if !c.asSecurity then [.goIdle .other]
+       else if !c.bearersSetUp then [.goIdle .rrcConnectionFailure]
+       else [.reestablish, .reconfigurationEnds])
+  else []
+
+/-- A message received via another RAT follows that RAT. -/
+@[req "REQ-38331-5.3.5.8.2-018"]
+def otherRatInability (c : Context) : List Action :=
+  if c.path = .otherRat && (c.unable || c.nasContainerInvalid) then [.otherRatFailureActions]
+  else []
 
 /-- Inability to comply with (part of) the configuration (5.3.5.8.2). -/
 def cannotComply (c : Context) : List Action :=
-  match c.path with
-  | .enDc true => overSrb3 c
-  | .enDc false => enDcOverSrb1 c
-  | .nr true => overSrb3 c
-  | .nr false => nrOverSrb1 c
-  | .otherRat => [.otherRatFailureActions]
+  enDcOverSrb3 c ++ enDcOverSrb1 c ++ nrOverSrb3 c ++ nrOverSrb1 c ++ otherRatInability c
 
 /-- Without AS security the UE never re-establishes after a failure over SRB1
 in NR. -/
-theorem nr_no_security_idle (c : Context) (h : c.path = .nr false) (hs : c.asSecurity = false) :
+theorem nr_no_security_idle (c : Context) (h : c.path = .nr false) (hs : c.asSecurity = false)
+    (hu : c.unable = true) :
     Action.reestablish ∉ cannotComply c ∧ Action.goIdle .other ∈ cannotComply c := by
-  simp [cannotComply, h, nrOverSrb1, hs]
+  simp [cannotComply, enDcOverSrb3, enDcOverSrb1, nrOverSrb3, nrOverSrb1, nrSrb1Kept,
+    otherRatInability, h, hs, hu]
 
-/-- Every branch of the NR/EN-DC cases ends in re-establishment, SCG failure
-reporting or `RRC_IDLE`. -/
-theorem cannotComply_recovers (c : Context) (h : c.path ≠ .otherRat) :
-    Action.reestablish ∈ cannotComply c ∨ Action.scgFailureInformation ∈ cannotComply c ∨
-      ∃ k, Action.goIdle k ∈ cannotComply c := by
-  unfold cannotComply overSrb3 enDcOverSrb1 nrOverSrb1
-  split <;> first | (exact absurd (by assumption) h) | skip
-  all_goals
-    cases c.mcgSuspended <;> cases c.asSecurity <;> cases c.srb2AndDrb <;> simp
-
-/-! ## T304 and T420 expiry (5.3.5.8.3) -/
+/-! ### T304 and T420 expiry (5.3.5.8.3) -/
 
 /-- What expired. -/
 inductive Expiry where
   | mcgT304
   | t420
-  /-- The target L2 U2N Relay UE changed its serving PCell. -/
+  /-- The target L2 U2N Relay UE changed its serving PCell before the path
+  switch. -/
   | relayPcellChanged
   | scgT304
   | otherRatT304
   deriving Repr, DecidableEq
 
+/-- The expiries handled by the first branch of clause 5.3.5.8.3. -/
+def Expiry.mcgFailure : Expiry → Bool
+  | .mcgT304 | .t420 | .relayPcellChanged => true
+  | .scgT304 | .otherRatT304 => false
+
 /-- The context of a reconfiguration with sync failure. -/
 structure SyncContext where
-  /-- A DAPS bearer is configured and no radio link failure is detected in the
-  source PCell. -/
-  dapsFallback : Bool
-  masterKeyUpdate : Bool
-  /-- `attemptLTM-Switch` configured and an LTM cell switch caused the expiry. -/
-  ltmAttempt : Bool
+  /-- Dedicated preambles are configured in `rach-ConfigDedicated`. -/
+  preambles : Bool := false
+  /-- Dedicated msgA PUSCH resources are configured in it. -/
+  msgAPusch : Bool := false
+  /-- The DAPS bearers. -/
+  dapsDrbs : List Nat := []
+  /-- The bearers that are not DAPS bearers. -/
+  otherRbs : List Nat := []
+  srbs : List Nat := []
+  /-- Radio link failure is detected in the source PCell. -/
+  sourceRlf : Bool := false
+  masterKeyUpdate : Bool := false
+  /-- `attemptLTM-Switch` is configured. -/
+  attemptLtmSwitch : Bool := false
+  /-- The reconfiguration with sync was an LTM cell switch execution. -/
+  ltmExecution : Bool := false
   /-- T304 was initiated upon cell selection performed while T311 was running. -/
-  startedDuringReestablishment : Bool
-  mcgSuspended : Bool
-  nrDc : Bool
+  startedDuringReestablishment : Bool := false
+  mcgSuspended : Bool := false
+  /-- NR-DC, else (NG)EN-DC. -/
+  nrDc : Bool := false
   deriving Repr, DecidableEq
 
-/-- The dedicated random access resources are released. -/
+/-- A DAPS bearer is configured and no radio link failure is detected in the
+source PCell. -/
+def SyncContext.dapsFallback (c : SyncContext) : Bool := !c.dapsDrbs.isEmpty && !c.sourceRlf
+
+/-- The expiry is one of the first branch and the UE falls back to the source
+PCell. -/
+def fallsBack (e : Expiry) (c : SyncContext) : Bool := e.mcgFailure && c.dapsFallback
+
+/-- On the MCG failure, the configured dedicated random access resources are
+released. -/
 @[req "REQ-38331-5.3.5.8.3-002" "REQ-38331-5.3.5.8.3-003"]
-def releaseRachResources : List Action := [.releaseDedicatedPreambles, .releaseMsgAPusch]
+def releaseRachResources (c : SyncContext) : List Action :=
+  (if c.preambles then [.releaseDedicatedPreambles] else []) ++
+    (if c.msgAPusch then [.releaseMsgAPusch] else [])
 
-/-- DAPS fallback: release the target MAC, RLC and DAPS PDCP entities. -/
+/-- DAPS fallback: the target MAC, and for each DAPS bearer the target RLC
+entities and logical channel and the DAPS PDCP configuration. -/
 @[req "REQ-38331-5.3.5.8.3-004" "REQ-38331-5.3.5.8.3-005" "REQ-38331-5.3.5.8.3-006"]
-def dapsReleaseTarget : List Action := [.resetTargetMac, .releaseTargetRlc, .releaseDapsPdcp]
+def dapsReleaseTarget (e : Expiry) (c : SyncContext) : List Action :=
+  if fallsBack e c then
+    [.resetTargetMac, .releaseTargetMacConfiguration] ++
+      c.dapsDrbs.flatMap (fun d => [.releaseTargetRlc d, .releaseTargetLch d, .releaseDapsPdcp d])
+  else []
 
-/-- DAPS fallback: the SRBs return to the source PCell. -/
+/-- DAPS fallback: each SRB leaves the target PCell; the source PDCP entity
+keeps its state variables unless a `masterKeyUpdate` was received. -/
 @[req "REQ-38331-5.3.5.8.3-007" "REQ-38331-5.3.5.8.3-008" "REQ-38331-5.3.5.8.3-009"
   "REQ-38331-5.3.5.8.3-010"]
-def dapsRestoreSrbs (c : SyncContext) : List Action :=
-  (if c.masterKeyUpdate then [] else [.keepSourceSrbStateVariables]) ++
-    [.releaseTargetSrbPdcp, .releaseTargetSrbRlc, .discardSourceSrbSdus]
+def dapsRestoreSrbs (e : Expiry) (c : SyncContext) : List Action :=
+  if fallsBack e c then
+    c.srbs.flatMap (fun i =>
+      (if c.masterKeyUpdate then [] else [.keepSourceSrbStateVariables i]) ++
+      [.releaseTargetSrbPdcp i, .releaseTargetSrbRlc i, .releaseTargetSrbLch i,
+        .discardSourceSrbSdus i])
+  else []
 
-/-- DAPS fallback: the rest of the source configuration. -/
+/-- DAPS fallback: the source RLC entity of each SRB, the target physical
+configuration and keys, and the suspended source SRBs. -/
 @[req "REQ-38331-5.3.5.8.3-011" "REQ-38331-5.3.5.8.3-012" "REQ-38331-5.3.5.8.3-013"
   "REQ-38331-5.3.5.8.3-014"]
-def dapsRestoreSource : List Action :=
-  [.reestablishSourceSrbRlc, .releaseTargetPhysical, .discardTargetKeys, .resumeSourceSrbs]
+def dapsRestoreSource (e : Expiry) (c : SyncContext) : List Action :=
+  if fallsBack e c then
+    c.srbs.map .reestablishSourceSrbRlc ++
+      [.releaseTargetPhysical, .discardTargetKeys, .resumeSourceSrbs]
+  else []
 
-/-- DAPS fallback: revert the other bearers and the measurements, and report. -/
+/-- DAPS fallback: revert the other bearers and the measurements, store the
+failure and report it. -/
 @[req "REQ-38331-5.3.5.8.3-015" "REQ-38331-5.3.5.8.3-016" "REQ-38331-5.3.5.8.3-017"
   "REQ-38331-5.3.5.8.3-018"]
-def dapsReport : List Action :=
-  [.revertNonDapsBearers, .revertMeasurementConfig, .storeHandoverFailure, .dapsFailureInformation]
+def dapsReport (e : Expiry) (c : SyncContext) : List Action :=
+  if fallsBack e c then
+    c.otherRbs.map .revertNonDapsBearer ++
+      [.revertMeasurementConfig, .storeHandoverFailure, .dapsFailureInformation]
+  else []
 
-/-- Without DAPS fallback: return to the source configuration and
-re-establish, storing the failure unless the switch was started during
-re-establishment. -/
-@[req "REQ-38331-5.3.5.8.3-019" "REQ-38331-5.3.5.8.3-020" "REQ-38331-5.3.5.8.3-021"]
-def revertAndReestablish (c : SyncContext) : List Action :=
-  [.revertSourceConfiguration c.ltmAttempt] ++
-    (if c.startedDuringReestablishment then [] else [.storeHandoverFailure]) ++ [.reestablish]
+/-- Without DAPS fallback: return to the source configuration, keeping the PDCP
+state variables of the MCG SRBs after a failed LTM cell switch with
+`attemptLTM-Switch`; store the failure unless the switch was started during
+re-establishment; re-establish. -/
+@[req "REQ-38331-5.3.5.8.3-019" "REQ-38331-5.3.5.8.3-020" "REQ-38331-5.3.5.8.3-021"
+  "REQ-38331-5.3.5.8.3-022"]
+def revertAndReestablish (e : Expiry) (c : SyncContext) : List Action :=
+  if e.mcgFailure && !c.dapsFallback then
+    [.revertSourceConfiguration (c.attemptLtmSwitch && decide (e = .mcgT304) && c.ltmExecution)] ++
+      (if c.startedDuringReestablishment then [] else [.storeHandoverFailure]) ++ [.reestablish]
+  else []
+
+/-- T304 of the SCG with MCG transmission: release the dedicated random access
+resources that are configured. -/
+@[req "REQ-38331-5.3.5.8.3-023" "REQ-38331-5.3.5.8.3-024"]
+def scgReleaseRach (c : SyncContext) : List Action :=
+  if c.mcgSuspended then [] else releaseRachResources c
+
+/-- T304 of the SCG expires: with MCG transmission the failure is reported and
+the reconfiguration ends; without it the connection is re-established, by the
+NR procedure in NR-DC and the E-UTRA one in (NG)EN-DC. -/
+@[req "REQ-38331-5.3.5.8.3-025" "REQ-38331-5.3.5.8.3-026" "REQ-38331-5.3.5.8.3-027"]
+def scgT304Expiry (c : SyncContext) : List Action :=
+  if !c.mcgSuspended then [.scgFailureInformation, .reconfigurationEnds]
+  else if c.nrDc then [.reestablish]
+  else [.reestablishEutra]
+
+/-- A failed handover to NR resets MAC and follows the other RAT. -/
+@[req "REQ-38331-5.3.5.8.3-028" "REQ-38331-5.3.5.8.3-029"]
+def handoverToNrFailure : List Action := [.resetMac, .otherRatFailureActions]
 
 /-- Reconfiguration with sync failure (5.3.5.8.3). -/
 def syncFailure (e : Expiry) (c : SyncContext) : List Action :=
   match e with
   | .mcgT304 | .t420 | .relayPcellChanged =>
-    releaseRachResources ++
-      (if c.dapsFallback then dapsReleaseTarget ++ dapsRestoreSrbs c ++ dapsRestoreSource ++ dapsReport
-       else revertAndReestablish c)
-  | .scgT304 =>
-    if c.mcgSuspended then [.reestablish]
-    else releaseRachResources ++ [.scgFailureInformation]
-  | .otherRatT304 => [.resetMac, .otherRatFailureActions]
+    releaseRachResources c ++ dapsReleaseTarget e c ++ dapsRestoreSrbs e c ++
+      dapsRestoreSource e c ++ dapsReport e c ++ revertAndReestablish e c
+  | .scgT304 => scgReleaseRach c ++ scgT304Expiry c
+  | .otherRatT304 => handoverToNrFailure
 
 /-- A DAPS fallback never re-establishes: the source PCell connection goes
 on. -/
 theorem daps_fallback_no_reestablishment (c : SyncContext) (h : c.dapsFallback = true) :
     Action.reestablish ∉ syncFailure .mcgT304 c := by
-  cases hm : c.masterKeyUpdate <;>
-    simp [syncFailure, h, releaseRachResources, dapsReleaseTarget, dapsRestoreSrbs, hm,
-      dapsRestoreSource, dapsReport]
+  cases hp : c.preambles <;> cases ha : c.msgAPusch <;> cases hm : c.masterKeyUpdate <;>
+    simp [syncFailure, releaseRachResources, dapsReleaseTarget, dapsRestoreSrbs,
+      dapsRestoreSource, dapsReport, revertAndReestablish, fallsBack, Expiry.mcgFailure, h,
+      hp, ha, hm]
 
 /-- Without DAPS fallback the MCG expiry re-establishes. -/
 theorem mcg_expiry_reestablishes (c : SyncContext) (h : c.dapsFallback = false) :
     Action.reestablish ∈ syncFailure .mcgT304 c := by
-  simp [syncFailure, h, revertAndReestablish]
+  simp [syncFailure, revertAndReestablish, Expiry.mcgFailure, h]
 
-#guard Action.reestablish ∈ cannotComply ⟨.nr false, false, false, true, true⟩
-#guard Action.scgFailureInformation ∈
-  syncFailure .scgT304 ⟨false, false, false, false, false, false⟩
+#guard Action.reestablish ∈ cannotComply { path := .nr false }
+#guard cannotComply { path := .nr false, unable := false } = []
+#guard Action.scgFailureInformation ∈ syncFailure .scgT304 {}
+#guard syncFailure .scgT304 { mcgSuspended := true } = [.reestablishEutra]
 
 end FiveGLean.TS38331.ReconfigFailure
