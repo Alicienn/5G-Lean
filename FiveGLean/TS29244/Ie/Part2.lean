@@ -70,12 +70,15 @@ inductive DestinationInterfaceValue where
   | access | core | sgiLan | cpFunction | liFunction | vnInternal
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.24-1. -/
-def DestinationInterfaceValue.code : DestinationInterfaceValue → Nat
+/-- The 4-bit binary integers of Table 8.2.24-1. -/
+@[req "REQ-29244-8.2.24-002"]
+def DestinationInterfaceValue.bits : DestinationInterfaceValue → BitVec 4
   | .access => 0 | .core => 1 | .sgiLan => 2 | .cpFunction => 3 | .liFunction => 4
   | .vnInternal => 5
 
-@[req "REQ-29244-8.2.24-002"]
+/-- The value carried on the wire. -/
+def DestinationInterfaceValue.code (v : DestinationInterfaceValue) : Nat := v.bits.toNat
+
 theorem DestinationInterfaceValue.code_wf (i : DestinationInterfaceValue) :
     destinationInterface.wf [some (.num i.code)] = true := by cases i <;> decide
 

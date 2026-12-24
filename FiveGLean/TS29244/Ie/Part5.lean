@@ -148,15 +148,18 @@ inductive SteeringFunctionalityValue where
   | atsssLl | mptcp | mpquicUdp | mpquicIp | mpquicE
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.124-1. -/
-def SteeringFunctionalityValue.code : SteeringFunctionalityValue → Nat
+/-- The 4-bit binary integers of Table 8.2.124-1. -/
+@[req "REQ-29244-8.2.124-002"]
+def SteeringFunctionalityValue.bits : SteeringFunctionalityValue → BitVec 4
   | .atsssLl => 0
   | .mptcp => 1
   | .mpquicUdp => 2
   | .mpquicIp => 3
   | .mpquicE => 4
 
-@[req "REQ-29244-8.2.124-002"]
+/-- The value carried on the wire. -/
+def SteeringFunctionalityValue.code (v : SteeringFunctionalityValue) : Nat := v.bits.toNat
+
 theorem SteeringFunctionalityValue.code_wf (x : SteeringFunctionalityValue) : steeringFunctionality.wf [some (.num x.code)] = true := by
   cases x <;> decide
 
@@ -171,15 +174,18 @@ inductive SteeringModeValue where
   | activeStandby | smallestDelay | loadBalancing | priorityBased | redundant
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.125-1. -/
-def SteeringModeValue.code : SteeringModeValue → Nat
+/-- The 4-bit binary integers of Table 8.2.125-1. -/
+@[req "REQ-29244-8.2.125-002"]
+def SteeringModeValue.bits : SteeringModeValue → BitVec 4
   | .activeStandby => 0
   | .smallestDelay => 1
   | .loadBalancing => 2
   | .priorityBased => 3
   | .redundant => 4
 
-@[req "REQ-29244-8.2.125-002"]
+/-- The value carried on the wire. -/
+def SteeringModeValue.code (v : SteeringModeValue) : Nat := v.bits.toNat
+
 theorem SteeringModeValue.code_wf (x : SteeringModeValue) : steeringMode.wf [some (.num x.code)] = true := by
   cases x <;> decide
 
@@ -204,8 +210,9 @@ inductive PriorityValue where
   | active | standby | noStandby | high | low | primary | secondary
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.127-1. -/
-def PriorityValue.code : PriorityValue → Nat
+/-- The 4-bit binary integers of Table 8.2.127-1. -/
+@[req "REQ-29244-8.2.127-002"]
+def PriorityValue.bits : PriorityValue → BitVec 4
   | .active => 0
   | .standby => 1
   | .noStandby => 2
@@ -214,7 +221,9 @@ def PriorityValue.code : PriorityValue → Nat
   | .primary => 5
   | .secondary => 6
 
-@[req "REQ-29244-8.2.127-002"]
+/-- The value carried on the wire. -/
+def PriorityValue.code (v : PriorityValue) : Nat := v.bits.toNat
+
 theorem PriorityValue.code_wf (x : PriorityValue) : priority.wf [some (.num x.code)] = true := by
   cases x <;> decide
 

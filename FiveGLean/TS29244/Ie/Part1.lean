@@ -230,15 +230,18 @@ inductive SourceInterfaceValue where
   | access | core | sgiLan | cpFunction | vnInternal
   deriving DecidableEq, Repr
 
-/-- The values of Table 8.2.2-1. -/
-def SourceInterfaceValue.code : SourceInterfaceValue → Nat
+/-- The 4-bit binary integers of Table 8.2.2-1. -/
+@[req "REQ-29244-8.2.2-002"]
+def SourceInterfaceValue.bits : SourceInterfaceValue → BitVec 4
   | .access => 0
   | .core => 1
   | .sgiLan => 2
   | .cpFunction => 3
   | .vnInternal => 4
 
-@[req "REQ-29244-8.2.2-002"]
+/-- The value carried on the wire. -/
+def SourceInterfaceValue.code (v : SourceInterfaceValue) : Nat := v.bits.toNat
+
 theorem SourceInterfaceValue.code_wf (i : SourceInterfaceValue) : sourceInterface.wf [some (.num i.code)] = true := by
   cases i <;> decide
 
