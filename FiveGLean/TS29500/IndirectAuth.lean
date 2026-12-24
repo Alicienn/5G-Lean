@@ -408,16 +408,19 @@ target SCP obtains a token when there is none (clause 6.10.11.2). -/
 @[req "REQ-29500-6.10.12.4.1-004"]
 def targetScpRequestsToken (forwarded : AuthRequest) : Bool := forwarded.token.isNone
 
-/-- Clause 6.10.12.4.2: a token valid for any instance of the producer set that the target
-SCP may select. -/
+/-- Clause 6.10.12.4.2: the token the consumer, else the source SCP, puts in the request.
+When the SCP of the target PLMN may select or reselect the producer (e.g. a target NF Set
+ID, a routing binding or a discovery header with the NF Set ID), only a token valid for
+any instance of the NF type and set is included. -/
 @[req "REQ-29500-6.10.12.4.2-001" "REQ-29500-6.10.12.4.2-002"]
-def interPlmnToken (own source : Option CachedToken) (nfType set : String) :
-    Option CachedToken :=
-  (own.orElse fun _ => source).filter (tokenUsableForReselection · nfType set)
+def interPlmnToken (mayReselect : Bool) (own source : Option CachedToken)
+    (nfType set : String) : Option CachedToken :=
+  let chosen := own.orElse fun _ => source
+  if mayReselect then chosen.filter (tokenUsableForReselection · nfType set) else chosen
 
 theorem interPlmnToken_usable (o s : Option CachedToken) (t st : String) (k : CachedToken)
-    (h : interPlmnToken o s t st = some k) : tokenUsableForReselection k t st = true := by
-  simp only [interPlmnToken, Option.filter_eq_some_iff] at h
+    (h : interPlmnToken true o s t st = some k) : tokenUsableForReselection k t st = true := by
+  simp only [interPlmnToken, ↓reduceIte, Option.filter_eq_some_iff] at h
   exact h.2
 
 end FiveGLean.TS29500

@@ -2329,3 +2329,17 @@ link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.2-006	FiveGLean.TS29500.so
 link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.2-005	FiveGLean.TS29500.seppFor	922cdbff338e9494	cace8ec85ae5b1cb	0539ca1c801393eb	f.targetPlmns.head?.bind
 link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.3-004	FiveGLean.TS29500.cseppToPsepp	25c3a7e0345030c2	fd807977ea296659	21ef932e7a84d65b	{ r with root := psepp }
 link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.3-006	FiveGLean.TS29500.cseppToPsepp	720efa29a1fc5f17	fd807977ea296659	21ef932e7a84d65b	{ r with root := psepp }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.3-007	FiveGLean.TS29500.cseppToPsepp	3cf0971d7bdb8c41	fd807977ea296659	21ef932e7a84d65b	if r.targetApiRoot.isSome then r else { r with root := psepp }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.3-005	FiveGLean.TS29500.cseppPrinsProtect_forwards_scpApiRoot	756b101aee41f100	32cf204276f96e02	6657b5edc9c0a7d7	(cseppPrinsProtect psepp r).encapsulated.scpApiRoot = some scp
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.3-008	FiveGLean.TS29500.cseppToPsepp_keeps_scp	48e6a1cfc0553e0d	9b0d84858b8f7ad9	6e667c27ee70be2f	(cseppToPsepp p r).scpApiRoot = r.scpApiRoot
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.4-001	FiveGLean.TS29500.psppRoute	3551d9a68390b9bc	8f53a54bbeb7f559	a86d4b772b882a5b	{ r with root := if reachable s then s else localScp, scpApiRoot := none }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.4-002	FiveGLean.TS29500.psppRoute	16487b3bba8932b6	8f53a54bbeb7f559	a86d4b772b882a5b	root := if reachable s then s else localScp
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.4-003	FiveGLean.TS29500.psppRoute	5ff03fe48217c337	8f53a54bbeb7f559	a86d4b772b882a5b	{ r with root := if reachable s then s else localScp, scpApiRoot := none }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.4-004	FiveGLean.TS29500.psppRoute	cd38ca798ab50de5	8f53a54bbeb7f559	a86d4b772b882a5b	if r.targetApiRoot.isNone then .viaScp { r with root := localScp }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.4-005	FiveGLean.TS29500.psppRoute_no_target_request	1cb21b1269544609	56ad6688cb5a65d9	69ae781d18fe22c7	q.root = l
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.4-006	FiveGLean.TS29500.psppRoute_no_target_request	66c2326ea9047ebc	56ad6688cb5a65d9	69ae781d18fe22c7	q.targetApiRoot = none
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.4-008	FiveGLean.TS29500.psppRoute_may_use_scp	c4d361111d1f3376	e87da412ff07e1d4	aee06438a7ce3e0f	psppRoute reach l false r = .direct r
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.4.1-004	FiveGLean.TS29500.targetScpRequestsToken	9295249748cb67c9	65bc5b5cee1fc094	3479c0dbec6c1793	def targetScpRequestsToken (forwarded : AuthRequest) : Bool := forwarded.token.isNone
+link	29500-fbe52a7d-e24199.f.c	hollow	REQ-29500-6.10.12.4.2-001	FiveGLean.TS29500.interPlmnToken	4a386c7274d210ef	d557f32582982ae7	dba7ed94d4b9a38f	the condition that a selection or reselection may apply at the SCP of the target PLMN is not considered
+link	29500-fbe52a7d-e24199.f.c	hollow	REQ-29500-6.10.12.4.2-002	FiveGLean.TS29500.interPlmnToken	cad0979cd1d8992e	d557f32582982ae7	dba7ed94d4b9a38f	the condition that a selection or reselection may apply at the SCP of the target PLMN is not considered
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.3.2-003	FiveGLean.TS29500.consumerFactorsOk	3fe04092ea108e88	32b836fa3314c194	acf3c9a6f605b00f	r.factors.targetNfType.isSome
