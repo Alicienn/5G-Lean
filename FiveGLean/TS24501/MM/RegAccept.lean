@@ -919,8 +919,7 @@ def networkFeatures (c : AmfConfig) (f : ReqFacts) : NetworkFeatureSupport :=
 registration procedure? No if the (effective) follow-on request is pending, i.e. not
 ignored because of a running T3447, or downlink signalling is pending, and (should
 not: `keepConnectionForProSe`) if the UE is authorized for V2X, A2X or 5G ProSe. -/
-@[req "REQ-24501-5.5.1.2.4-289" "REQ-24501-5.5.1.2.4-290" "REQ-24501-5.5.1.2.4-291"
-  "REQ-24501-5.5.1.2.4-292"]
+@[req "REQ-24501-5.5.1.2.4-289"]
 def releasesImmediately (c : AmfConfig) (f : ReqFacts) : Bool :=
   !(effectiveFollowOn c.t3447Running c.highPriorityAccess f || c.dlSignallingPending ||
     (c.v2xOrA2xOrProSeAuthorized && c.keepConnectionForProSe))
@@ -2090,9 +2089,8 @@ SOR counter checks is received over 3GPP access and the UE attempts service on a
 network; immediately when a
 SOR container was expected but is absent and the UE attempts service on another
 network. A valid container otherwise never causes a release. -/
-@[req "REQ-24501-5.5.1.2.4-299" "REQ-24501-5.5.1.2.4-300" "REQ-24501-5.5.1.2.4-301"
-  "REQ-24501-5.5.1.2.4-302" "REQ-24501-5.5.1.2.4-303" "REQ-24501-5.5.1.2.4-304"
-  "REQ-24501-5.5.1.2.4-307"]
+@[req "REQ-24501-5.5.1.2.4-300" "REQ-24501-5.5.1.2.4-301"
+  "REQ-24501-5.5.1.2.4-303" "REQ-24501-5.5.1.2.4-304"]
 def releasesAfterSor (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
   match m.sorTransparentContainer with
   | none => cfg.sorExpected && cfg.seeksOtherNet
@@ -2219,6 +2217,8 @@ def completeNeeded (cfg : UeConfig) (m : RegistrationAccept) : Bool :=
 /-- All actions of the UE for a REGISTRATION ACCEPT, in order: the REGISTRATION
 COMPLETE first (if needed), the local release of the N1 NAS signalling connection
 last. -/
+@[req "REQ-24501-5.5.1.2.4-299" "REQ-24501-5.5.1.2.4-302"
+  "REQ-24501-5.5.1.2.4-307"]
 def ueActions (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) : List UeAction :=
   (if completeNeeded cfg m then [.sendRegistrationComplete (sorAck cfg m)] else []) ++
   counterActions cfg u.net ++ timerActions m ++ gutiActions cfg m ++ areaActions m ++ micoActions m ++
