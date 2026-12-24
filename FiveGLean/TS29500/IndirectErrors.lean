@@ -176,11 +176,17 @@ def redirectToInstance (permanent : Bool) (location : String) (nfId : Option Str
 
 /-- Clause 6.10.9.1: redirection to another SCP or SEPP: `RedirectResponse` with the cause
 and the target, plus an implementation specific `Location`. -/
-@[req "REQ-29500-6.10.9.1-007" "REQ-29500-6.10.9.1-008" "REQ-29500-6.10.9.1-010" "REQ-29500-6.10.9.1-011"]
+@[req "REQ-29500-6.10.9.1-007" "REQ-29500-6.10.9.1-008" "REQ-29500-6.10.9.1-011"]
 def redirectToProxy (permanent sepp : Bool) (target : ApiRoot) (location : String) : Redirect :=
   { status := if permanent then 308 else 307, location := some location,
     cause := some (if sepp then "SEPP_REDIRECTION" else "SCP_REDIRECTION"),
     targetProxy := some target }
+
+/-- Clause 6.10.9.1: over an interface other than N32, a SEPP may redirect to another SEPP. -/
+@[req "REQ-29500-6.10.9.1-010"]
+def seppRedirect (overN32 permanent : Bool) (target : ApiRoot) (location : String) :
+    Option Redirect :=
+  if overN32 then none else some (redirectToProxy permanent true target location)
 
 /-- What the client does with a redirect. -/
 inductive FollowUp where
@@ -201,12 +207,24 @@ theorem followRedirect_proxy (p s : Bool) (t : ApiRoot) (l : String) :
     followRedirect (redirectToProxy p s t l) = .retryViaProxy t := by
   cases s <;> simp [followRedirect, redirectToProxy]
 
-/-- Clause 6.10.9.1: an SCP forwards a redirect that changes the path; otherwise local policy
-may let it follow the redirect itself, then naming the new target to the client. -/
-@[req "REQ-29500-6.10.9.1-005"]
-def scpOnRedirect (samePath followByPolicy : Bool) : Bool := samePath && followByPolicy
+/-- The path of an absolute URI, without query and fragment; a relative reference is already
+a path. -/
+def uriPath (uri : String) : String :=
+  let chars := match uri.splitOn "://" with
+    | [_, rest] => rest.toList.dropWhile fun c => c != '/' && c != '?' && c != '#'
+    | _ => uri.toList
+  String.ofList (chars.takeWhile fun c => c != '?' && c != '#')
 
-theorem scpOnRedirect_path_change (p : Bool) : scpOnRedirect false p = false := rfl
+/-- Clause 6.10.9.1: whether the SCP sends the request to the new target itself. A redirect to
+a different URI path than the one sent is forwarded to the client; otherwise local policy
+may let the SCP follow it. -/
+@[req "REQ-29500-6.10.9.1-005"]
+def scpOnRedirect (sentUri location : String) (followByPolicy : Bool) : Bool :=
+  uriPath location == uriPath sentUri && followByPolicy
+
+theorem scpOnRedirect_path_change (sentUri location : String) (p : Bool)
+    (h : uriPath location ≠ uriPath sentUri) : scpOnRedirect sentUri location p = false := by
+  simp [scpOnRedirect, h]
 
 /-! ## Clause 6.10.10: loops -/
 
