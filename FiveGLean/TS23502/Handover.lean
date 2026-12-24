@@ -608,11 +608,19 @@ def forwardedRestrictions (available : Option (List Nat)) (sourceForwards : Bool
 
 /-- The target AMF selects a PCF when none was received or the received one is not
 used. -/
-@[req "REQ-23502-4.9.1.3.2-008"]
 def selectPcf (received : Option Nat) (useIt : Bool) (select : Nat) : Nat :=
   match received with
   | some p => if useIt then p else select
   | none => select
+
+/-- When no PCF ID was received from the source AMF, or the PCF it identifies is not used, the
+target AMF may select a PCF. The result is the PCF it uses, if any. -/
+@[req "REQ-23502-4.9.1.3.2-008"]
+def mayReselectPcf (received : Option Nat) (receivedUsed selects : Bool) (selected : Nat) :
+    Option Nat :=
+  match received with
+  | some p => if receivedUsed then some p else if selects then some selected else none
+  | none => if selects then some selected else none
 
 /-- The SMF adds the Direct Forwarding Path Availability indication when it
 signalled that direct forwarding is available. -/
@@ -713,11 +721,26 @@ def releaseSourceResources (elapsed timer : Nat) : Bool := timer ≤ elapsed
 
 /-- The target AMF may skip slice authentication already recorded by the source
 AMF, deciding itself about pending ones. -/
-@[req "REQ-23502-4.9.1.3.3-012"]
 def runNssaa (status : Option Bool) (runPending : Bool) : Bool :=
   match status with
   | some _ => false
   | none => runPending
+
+/-- The NSSAA status of an S-NSSAI received from the source AMF. -/
+inductive SourceNssaaStatus where
+  | succeeded
+  | failed
+  | pending
+  deriving DecidableEq, Repr
+
+/-- Based on the received status, the target AMF may decide to skip the NSSAA procedure (step 25 of
+the Registration), and for a pending status whether to perform it. The result says whether it
+performs the procedure. -/
+@[req "REQ-23502-4.9.1.3.3-012"]
+def performsNssaaStep (status : SourceNssaaStatus) (skips performsPending : Bool) : Bool :=
+  match status with
+  | .pending => performsPending
+  | _ => !skips
 
 /-- Execution steps 2a to 2c apply to the DRBs not subject to DAPS. -/
 @[req "REQ-23502-4.9.1.3.3-013"]

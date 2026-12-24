@@ -73,7 +73,8 @@ def gutiToUse (allocated current : Option Bytes) : Option Bytes := allocated.orE
 /-- The accesses the UE considers itself registered to after a REGISTRATION ACCEPT
 received over `a` with the 5GS registration result "3GPP access and non-3GPP
 access": if it is not registered to the other access, only `a`. -/
-@[req "REQ-24501-5.5.1.2.7-034"]
+@[req "REQ-24501-5.5.1.2.7-034"
+  "REQ-24501-5.5.1.3.7-054"]
 def registeredAccesses (u : UeMm) (a : Access) (resultBoth : Bool) : List Access :=
   let o := Reject.otherOf a
   let otherReg : Bool :=

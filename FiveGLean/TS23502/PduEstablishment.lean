@@ -220,11 +220,17 @@ def pduEstTriggerUe (trigger : PduEstDeviceTrigger) (installedApps : List String
     none
 
 /-- Access association mode of a PDU session: single access or Multi-Access (MA PDU). -/
-@[req "REQ-23502-4.3.2.1-009"]
 inductive PduEstAccessMode where
   | singleAccess (access : Access)
   | multiAccess (threeGpp : Bool) (nonThreeGpp : Bool)
   deriving DecidableEq, Repr
+
+/-- A PDU Session is associated either with a single access type, or with one 3GPP access and one
+non-3GPP access at the same time. -/
+@[req "REQ-23502-4.3.2.1-009"]
+def pduEstAccessAssociationValid : PduEstAccessMode → Bool
+  | .singleAccess _ => true
+  | .multiAccess threeGpp nonThreeGpp => threeGpp && nonThreeGpp
 
 /-- A Multi-Access PDU session can only be requested by an ATSSS-capable UE. -/
 @[req "REQ-23502-4.3.2.1-010"]
@@ -249,7 +255,6 @@ structure PduEstPortMgmtContainer where
   deriving DecidableEq, Repr
 
 /-- Protocol Configuration Options (PCO) populated by the UE. -/
-@[req "REQ-23502-4.3.2.2.1-015" "REQ-23502-4.3.2.2.1-018"]
 structure PduEstPcoUe where
   pcscfRequested : Bool := false
   psDataOff : Bool := false
@@ -260,11 +265,17 @@ structure PduEstPcoUe where
   deriving DecidableEq, Repr
 
 /-- Redundancy sequence number (RSN) and PDU Session Pair ID for redundant sessions. -/
-@[req "REQ-23502-4.3.2.2.1-017"]
 structure PduEstRedundancyParams where
   pairId : Option Nat := none
   rsn : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- The UE may include a PDU Session Pair ID, an RSN, or both in the establishment request. -/
+@[req "REQ-23502-4.3.2.2.1-017"]
+def pduEstUeRedundancyChoice (pairId rsn : Option Nat) (includesPairId includesRsn : Bool) :
+    PduEstRedundancyParams :=
+  { pairId := if includesPairId then pairId else none
+    rsn := if includesRsn then rsn else none }
 
 /-- URSP rule enforcement report supplied by the UE. -/
 structure PduEstUrspReport where
@@ -349,12 +360,20 @@ structure PduEstUeRequest where
   deriving DecidableEq, Repr
 
 /-- AN encapsulation of the NAS request in an N2 message toward the AMF. -/
-@[req "REQ-23502-4.3.2.2.1-005"]
 structure PduEstN2Encap where
   nasRequest : PduEstUeRequest
   userLocationInfo : Option Nat
   accessType : Option Access
   deriving DecidableEq, Repr
+
+/-- The AN encapsulates the NAS message of the UE in an N2 message to the AMF, which should include
+the User Location Information and the Access Type Information. -/
+@[req "REQ-23502-4.3.2.2.1-005"]
+def pduEstAnEncapsulate (nasRequest : PduEstUeRequest) (userLocationInfo : Nat)
+    (accessType : Access) : PduEstN2Encap :=
+  { nasRequest := nasRequest
+    userLocationInfo := some userLocationInfo
+    accessType := some accessType }
 
 /-- Check whether the UE is permitted to trigger establishment for the requested DNN and
 S-NSSAI: blocks LADN outside its area of availability and S-NSSAIs invalid by location
@@ -423,8 +442,7 @@ def pduEstUeOldPduId (intent : PduEstUeIntent) : Option PduEstPduId :=
 
 /-- Build the UE Protocol Configuration Options (PCO) including P-CSCF discovery, ECS address
 via NAS support, EDC support, and EAS re-discovery support indicators. -/
-@[req "REQ-23502-4.3.2.2.1-012" "REQ-23502-4.3.2.2.1-015" "REQ-23502-4.3.2.2.1-016"
-  "REQ-23502-4.3.2.2.1-018"]
+@[req "REQ-23502-4.3.2.2.1-012" "REQ-23502-4.3.2.2.1-016"]
 def pduEstUeBuildPco (ue : PduEstUeContext) (intent : PduEstUeIntent) : PduEstPcoUe :=
   { pcscfRequested := intent.forIms && intent.pcscfDiscoveryCfg
     psDataOff := intent.psDataOff
@@ -432,6 +450,15 @@ def pduEstUeBuildPco (ue : PduEstUeContext) (intent : PduEstUeIntent) : PduEstPc
     ecsAddressViaNas := ue.hostsEec
     edcSupported := ue.hostsEdc
     easRediscoverySupported := ue.supportsEasRediscovery }
+
+/-- A UE that hosts an EEC may indicate in the PCO that it can receive ECS addresses via NAS, and a
+UE that supports EAS re-discovery may indicate that support. -/
+@[req "REQ-23502-4.3.2.2.1-015" "REQ-23502-4.3.2.2.1-018"]
+def pduEstUeOptionalPco (ue : PduEstUeContext) (indicatesEcs indicatesEas : Bool)
+    (pco : PduEstPcoUe) : PduEstPcoUe :=
+  { pco with
+    ecsAddressViaNas := ue.hostsEec && indicatesEcs
+    easRediscoverySupported := ue.supportsEasRediscovery && indicatesEas }
 
 /-- Include the DS-TT Ethernet port MAC address when the UE supports Port Management
 Information Container transfer and the PDU Session Type is Ethernet. -/
@@ -543,11 +570,17 @@ def pduEstAmfNssfRequest (allowedOrPartiallyAllowed : List PduEstSNssai)
   else none
 
 /-- Response returned by NSSF with selected NRF endpoint and optional NSI ID. -/
-@[req "REQ-23502-4.3.2.2.3.3-002"]
 structure PduEstNssfResp where
   nrfId : PduEstNfId
   nsiId : Option PduEstNsiId := none
   deriving DecidableEq, Repr
+
+/-- The NSSF of the HPLMN may include, if needed, the NSI ID of the slice instance that it selected
+for the S-NSSAI of the HPLMN. -/
+@[req "REQ-23502-4.3.2.2.3.3-002"]
+def pduEstHNssfResponse (nrfId : PduEstNfId) (selectedInstance : PduEstNsiId)
+    (needed includes : Bool) : PduEstNssfResp :=
+  { nrfId := nrfId, nsiId := if needed && includes then some selectedInstance else none }
 
 /-- The NSSF of the serving PLMN selects the Network Slice instance for the S-NSSAI and returns
 the NRF to use in it, with the NSI ID when the instance has one. -/
@@ -558,7 +591,6 @@ def pduEstNssfSelect (instances : List (PduEstSNssai × PduEstNfId × Option Pdu
     (fun i => { nrfId := i.2.1, nsiId := i.2.2 })
 
 /-- Query sent to NRF (`Nnrf_NFDiscovery_Request`) for candidate SMF instances. -/
-@[req "REQ-23502-4.3.2.2.3.3-003" "REQ-23502-4.3.2.2.3.3-007"]
 structure PduEstNfDiscoveryReq where
   amfId : PduEstNfId
   snssai : PduEstSNssai
@@ -569,6 +601,20 @@ structure PduEstNfDiscoveryReq where
   hNrfId : Option PduEstNfId := none
   preferredLocality : Option String := none
   deriving DecidableEq, Repr
+
+/-- Query parameters about the location of the SMF. -/
+structure PduEstSmfLocationParams where
+  serviceArea : Option String := none
+  servingScope : Option String := none
+  preferredLocality : Option String := none
+  deriving DecidableEq, Repr
+
+/-- With Indirect Network Sharing the AMF may also include query parameters such as the service
+area, serving scope or preferred locality of the SMF, based on the UE location. -/
+@[req "REQ-23502-4.3.2.2.3.3-003" "REQ-23502-4.3.2.2.3.3-007"]
+def pduEstAmfSharingLocationParams (indirectSharing includes : Bool) (ueLocation : Nat)
+    (paramsFor : Nat → PduEstSmfLocationParams) : Option PduEstSmfLocationParams :=
+  if indirectSharing && includes then some (paramsFor ueLocation) else none
 
 /-- The AMF queries the NRF with `Nnrf_NFDiscovery_Request`, including the Serving PLMN
 S-NSSAI, the PLMN ID of the SUPI, the DNN, and the NSI ID if it has stored one for that
@@ -596,11 +642,16 @@ structure PduEstSmfDiscoveryCfg where
   deriving DecidableEq, Repr
 
 /-- Non-roaming / LBO SMF discovery: skips NSSF/NRF if SMF is locally configured. -/
-@[req "REQ-23502-4.3.2.2.3.2-001"]
 def pduEstDiscoverSmfLocalOrLbo (cfg : PduEstSmfDiscoveryCfg) : List PduEstNfId :=
   match cfg.localSmf with
   | some smf => [smf]
   | none => cfg.nrfCandidates
+
+/-- The SMF discovery procedure may be skipped altogether if the AMF has the SMF information by
+other means, such as local configuration. -/
+@[req "REQ-23502-4.3.2.2.3.2-001"]
+def pduEstSmfDiscoveryMaySkip (cfg : PduEstSmfDiscoveryCfg) (skips : Bool) : Bool :=
+  cfg.localSmf.isSome && skips
 
 /-- Home-routed vNSSF configuration pointing to hNSSF (clause 4.3.2.2.3.3). -/
 @[req "REQ-23502-4.3.2.2.3.3-001"]
@@ -1051,11 +1102,19 @@ def pduEstUdmGetSmData (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstD
 
 /-- UDM optionally provides Slice Usage Policy for a non-roaming subscriber whose S-NSSAI is
 subject to network slice usage control and dedicated to a single AF. -/
-@[req "REQ-23502-4.3.2.2.1-037"]
 def pduEstUdmSliceUsagePolicy (isRoaming usageControl dedicatedToSingleAf onDemand : Bool)
     (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
   if !isRoaming && usageControl && dedicatedToSingleAf then
     some { onDemand := onDemand, inactivityTimer := inactivityTimer }
+  else none
+
+/-- For a non-roaming subscriber and an S-NSSAI under usage control that is dedicated to a single
+AF, the UDM may provide the Slice Usage Policy. -/
+@[req "REQ-23502-4.3.2.2.1-037"]
+def pduEstUdmMayProvideUsagePolicy (provides isRoaming usageControl dedicatedToSingleAf
+    onDemand : Bool) (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
+  if provides then
+    pduEstUdmSliceUsagePolicy isRoaming usageControl dedicatedToSingleAf onDemand inactivityTimer
   else none
 
 /-- Extract the optional static IP address or IP Index present in subscription data. -/
@@ -1100,13 +1159,22 @@ def pduEstUdmRemoveFromUdr (udrData : List PduEstUdmReg) (supi : PduEstSupi) (dn
   udrData.filter (fun e => !(e.supi == supi && e.dnn == dnn && e.pduId == pduId))
 
 /-- UDM handles `Nudm_SDM_Unsubscribe` and optionally `Nudr_DM_Unsubscribe` on failure (step 21). -/
-@[req "REQ-23502-4.3.2.2.1-126"]
 def pduEstUdmUnsubscribe (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
     (hplmnSNssai : PduEstSNssai) : PduEstUdmState :=
   let key := (supi, dnn, hplmnSNssai)
   { udm with
     sdmSubscriptions := udm.sdmSubscriptions.filter (fun k => k != key)
     udrSubscriptions := udm.udrSubscriptions.filter (fun k => k != key) }
+
+/-- The UDM may unsubscribe at the UDR from the modification notifications for the session
+management subscription data of the SUPI, DNN and S-NSSAI of the HPLMN. -/
+@[req "REQ-23502-4.3.2.2.1-126"]
+def pduEstUdmMayUnsubscribeUdr (unsubscribes : Bool) (udm : PduEstUdmState) (supi : PduEstSupi)
+    (dnn : PduEstDnn) (hplmnSNssai : PduEstSNssai) : PduEstUdmState :=
+  if unsubscribes then
+    { udm with
+      udrSubscriptions := udm.udrSubscriptions.filter (fun k => k != (supi, dnn, hplmnSNssai)) }
+  else udm
 
 /-! ## Steps 7, 9, 20: PCF SM Policy Association -/
 
@@ -1152,16 +1220,23 @@ def pduEstPcfNotifyUePcf (urspReport : Option PduEstUrspReport) : Bool :=
   urspReport.isSome
 
 /-- Provide Slice Usage Policy for non-roaming PDU sessions when slice usage control applies. -/
-@[req "REQ-23502-4.3.2.2.1-053"]
 def pduEstPcfSliceUsagePolicy (roamMode : PduEstRoamMode) (sliceUsageControl onDemand : Bool)
     (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
   if roamMode == .nonRoaming && sliceUsageControl then
     some { onDemand := onDemand, inactivityTimer := inactivityTimer }
   else none
 
+/-- For a non-roaming UE and an S-NSSAI under usage control, the PCF may provide the Slice Usage
+Policy during the SM Policy Association Establishment. -/
+@[req "REQ-23502-4.3.2.2.1-053"]
+def pduEstPcfMayProvideUsagePolicy (provides : Bool) (roamMode : PduEstRoamMode)
+    (sliceUsageControl onDemand : Bool) (inactivityTimer : Option Nat) :
+    Option PduEstSliceUsagePolicy :=
+  if provides then pduEstPcfSliceUsagePolicy roamMode sliceUsageControl onDemand inactivityTimer
+  else none
+
 /-- PCF SM Policy Association Establishment (step 7b). -/
-@[req "REQ-23502-4.3.2.2.1-045" "REQ-23502-4.3.2.2.1-050" "REQ-23502-4.3.2.2.1-052"
-  "REQ-23502-4.3.2.2.1-053"]
+@[req "REQ-23502-4.3.2.2.1-050"]
 def pduEstPcfEstablish (req : PduEstPcfReq) (roamMode : PduEstRoamMode)
     (tsnDnn : Bool) (sliceUsageControl : Bool) (onDemand : Bool)
     (inactivityTimer : Option Nat) (defaultRules : List PduEstPccRule) : PduEstPcfResp :=
@@ -1171,13 +1246,34 @@ def pduEstPcfEstablish (req : PduEstPcfReq) (roamMode : PduEstRoamMode)
     urspNotifiedToUePcf := pduEstPcfNotifyUePcf req.urspReport
     policyUpdated := true }
 
+/-- The SMF may perform the SM Policy Association Establishment with the PCF and so get the default
+PCC rules of the PDU Session. -/
+@[req "REQ-23502-4.3.2.2.1-045"]
+def pduEstSmfMayEstablishPolicy (performs : Bool) (pcfAnswer : PduEstPcfReq → PduEstPcfResp)
+    (req : PduEstPcfReq) : Option (List PduEstPccRule) :=
+  if performs then some (pcfAnswer req).pccRules else none
+
+/-- If the PCF detects, from its local configuration, that the DNN and S-NSSAI call for Time
+Sensitive or Deterministic Networking, it may provide the trigger for 5GS Bridge/Router
+information. -/
+@[req "REQ-23502-4.3.2.2.1-052"]
+def pduEstPcfMayProvideBridgeTrigger (localConfig : PduEstDnn → PduEstSNssai → Bool)
+    (dnn : PduEstDnn) (snssai : PduEstSNssai) (provides : Bool) : Bool :=
+  localConfig dnn snssai && provides
+
 /-- Include the URSP rule enforcement report in SM Policy Association Modification only when
 the PCF subscribed to the corresponding Policy Control Request Trigger and the report was
 received from the UE. -/
-@[req "REQ-23502-4.3.2.2.1-059"]
 def pduEstPcfModifyUrspReport (pcrtSubscribed : Bool) (urspReport : Option PduEstUrspReport) :
     Option PduEstUrspReport :=
   if pcrtSubscribed then urspReport else none
+
+/-- If the PCF subscribed to the trigger and the SMF received the URSP rule enforcement report from
+the UE, the SMF may include the report. -/
+@[req "REQ-23502-4.3.2.2.1-059"]
+def pduEstSmfMayIncludeUrspReport (includes pcrtSubscribed : Bool)
+    (urspReport : Option PduEstUrspReport) : Option PduEstUrspReport :=
+  if includes then pduEstPcfModifyUrspReport pcrtSubscribed urspReport else none
 
 /-- Mark policy decision awareness of URSP rule enforcement. -/
 def pduEstPcfUrspAwareDecision (prevNotified : Bool) (urspReport : Option PduEstUrspReport) :
@@ -1723,19 +1819,34 @@ structure PduEstSmfConfig where
   deriving DecidableEq, Repr
 
 /-- SMF decision on whether to accept a request based on DNN Selection Mode. -/
-@[req "REQ-23502-4.3.2.2.1-029"]
 def pduEstSmfAcceptsDnnMode (mode : PduEstDnnSelectionMode) (allowUnverified : Bool) : Bool :=
   match mode with
   | .verified => true
   | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => allowUnverified
 
+/-- The SMF, or the H-SMF in home-routed roaming, may use the DNN Selection Mode when it decides
+whether to accept or reject the request of the UE. -/
+@[req "REQ-23502-4.3.2.2.1-029" "REQ-23502-4.3.2.2.2-008"]
+def pduEstSmfDecision (usesMode : Bool) (byMode : PduEstDnnSelectionMode → Bool)
+    (withoutMode : Bool) (mode : PduEstDnnSelectionMode) : Bool :=
+  if usesMode then byMode mode else withoutMode
+
 /-- SMF decision on whether to consult UDM subscription data or local configuration using DNN
 Selection Mode (REQ-23502-4.3.2.2.1-038). -/
-@[req "REQ-23502-4.3.2.2.1-038"]
 def pduEstSmfNeedsSdm (cfg : PduEstSmfConfig) (mode : PduEstDnnSelectionMode) : Bool :=
   match mode with
   | .verified => true
   | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => !cfg.useLocalInsteadOfSdm
+
+/-- The SMF may use the DNN Selection Mode when it decides whether to retrieve the session
+management subscription data; for instance, when the DNN and S-NSSAI are not explicitly
+subscribed, it may use its local configuration instead. -/
+@[req "REQ-23502-4.3.2.2.1-038"]
+def pduEstSmfRetrievalDecision (usesMode : Bool) (byMode : PduEstDnnSelectionMode → Bool)
+    (mode : PduEstDnnSelectionMode) (explicitlySubscribed usesLocalConfig : Bool) : Bool :=
+  if !explicitlySubscribed && usesLocalConfig then false
+  else if usesMode then byMode mode
+  else true
 
 /-- SMF applies the extended NAS-SM timer setting based on the AMF indication. -/
 def pduEstSmfUseExtTimer (extendedNasSmTimer : Bool) : Bool :=
@@ -2005,7 +2116,7 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
 
 /-- Clean up all SMF-allocated resources and UDM subscription on failure after step 4
 (steps 18 and 21). -/
-@[req "REQ-23502-4.3.2.2.1-125" "REQ-23502-4.3.2.2.1-126"]
+@[req "REQ-23502-4.3.2.2.1-125"]
 def pduEstSmfCleanupOnFailure (ctx : PduEstSmContext) (upf : PduEstUpfState)
     (udm : PduEstUdmState) : PduEstSmContext × PduEstUpfState × PduEstUdmState :=
   let upf' := pduEstUpfRelease upf ctx.pduId
@@ -2146,7 +2257,6 @@ def pduEstHrHsmfPcoOption (ueReq : PduEstUeRequest) : Option SscMode × Option S
   (ueReq.requestedSscMode, ueReq.dnRequestContainer)
 
 /-- H-SMF decision on whether to accept a home-routed request based on DNN Selection Mode. -/
-@[req "REQ-23502-4.3.2.2.2-008"]
 def pduEstHrHsmfCheckDnnMode (mode : PduEstDnnSelectionMode) (allowUnverified : Bool) : Bool :=
   match mode with
   | .verified => true
@@ -2610,23 +2720,24 @@ theorem pduEst_ran_nas_only_with_resources (info : PduEstN2SmInfo) (tuning : Opt
 and releases all resources. -/
 @[req "REQ-23502-4.3.2.2.1-115"]
 theorem pduEst_n2_up_failure_rejects (ctx : PduEstSmContext) (ran : PduEstRanResponse)
-    (upf : PduEstUpfState) (udm : PduEstUdmState)
+    (upPolicy : PduEstUpPolicy) (upf : PduEstUpfState) (udm : PduEstUdmState)
     (h : ran.upSetupFailed = true) :
-    (pduEstSmfHandleN2Response ctx ran .required upf udm).1.released = true ∧
-    (pduEstSmfHandleN2Response ctx ran .required upf udm).2.2.2 =
+    (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).1.released = true ∧
+    (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).2.2.2 =
       some (pduEstBuildRejectTransfer ctx.pduId .upResourceSetupFailed) := by
   simp [pduEstSmfHandleN2Response, h, pduEstSmfCleanupOnFailure]
 
 /-- Rejected QFIs returned by the (R)AN are removed from the SMF context's QoS profiles. -/
 @[req "REQ-23502-4.3.2.2.1-114"]
 theorem pduEst_rejected_qfis_released (ctx : PduEstSmContext) (ran : PduEstRanResponse)
-    (upf : PduEstUpfState) (udm : PduEstUdmState)
-    (h1 : ran.upSetupFailed = false) (h2 : ran.upEnforcementNotFulfilled = false)
+    (upPolicy : PduEstUpPolicy) (upf : PduEstUpfState) (udm : PduEstUdmState)
+    (h1 : ran.upSetupFailed = false)
+    (h2 : (ran.upEnforcementNotFulfilled && upPolicy == .required) = false)
     (qp : PduEstQosProfile)
-    (hm : qp ∈ (pduEstSmfHandleN2Response ctx ran .required upf udm).1.qosProfiles) :
+    (hm : qp ∈ (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).1.qosProfiles) :
     qp.qfi ∉ ran.rejectedQfis := by
   simp only [pduEstSmfHandleN2Response, h1, h2, Bool.false_eq_true, ↓reduceIte,
-    Bool.false_and, List.mem_filter] at hm
+    List.mem_filter] at hm
   simpa using hm.2
 
 /-- Active MICO mode is deactivated at the UE upon an Emergency Request. -/

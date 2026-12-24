@@ -129,9 +129,6 @@ higher priority and no overlapping SR blocks it; a configured grant also needs
 that no overlapping dynamic grant has a higher or equal priority. The winner
 de-prioritizes the other grants and SRs and stops the timers of the
 de-prioritized `autonomousTx` configured grants that already started. -/
-@[req "REQ-38321-5.4.1-032" "REQ-38321-5.4.1-033" "REQ-38321-5.4.1-034"
-  "REQ-38321-5.4.1-035" "REQ-38321-5.4.1-036" "REQ-38321-5.4.1-037" "REQ-38321-5.4.1-038"
-  "REQ-38321-5.4.1-039" "REQ-38321-5.4.1-040"]
 def evalGrantOverlap (addr : GrantAddr) (gp : Option Nat) (others : List OvGrant)
     (srs : List OvSr) : OvResult :=
   match addr with
@@ -149,6 +146,123 @@ def evalGrantOverlap (addr : GrantAddr) (gp : Option Nat) (others : List OvGrant
         && prioHigherOrEqual o.priority gp
     let noSr := !srs.any (·.blocks gp)
     if noCg && noDyn && noSr then winOutcome others srs false else { prioritized := false }
+
+/-- Prioritization applies with `lch-basedPrioritization`, to a grant delivered to the HARQ
+entity whose PUSCH can be transmitted by lower layers (5.4.1); `none`: it does not apply. -/
+def lchBasedGrantOutcome (lchBased puschTransmittable : Bool) (addr : GrantAddr)
+    (gp : Option Nat) (others : List OvGrant) (srs : List OvSr) : Option OvResult :=
+  if lchBased && puschTransmittable then some (evalGrantOverlap addr gp others srs) else none
+
+/-- Where prioritization applies, a dynamic or configured grant that nothing blocks wins the
+overlap. -/
+theorem lchBasedGrantOutcome_wins (addr : GrantAddr) (gp : Option Nat)
+    (others : List OvGrant) (srs : List OvSr)
+    (ha : addr = .cRnti ∨ addr = .csRnti ∨ addr = .configured)
+    (hcg : ∀ o ∈ others, o.addr = .configured → o.sameBwp = true → o.deprioritized = false →
+      prioHigher o.priority gp = false)
+    (hsr : ∀ s ∈ srs, s.blocks gp = false)
+    (hdyn : addr = .configured → ∀ o ∈ others, (o.addr = .cRnti ∨ o.addr = .csRnti) →
+      o.sameBwp = true → o.deprioritized = false → prioHigherOrEqual o.priority gp = false) :
+    lchBasedGrantOutcome true true addr gp others srs = some (winOutcome others srs false) := by
+  have noCg : (others.any fun o => o.addr == .configured && o.sameBwp && !o.deprioritized
+      && prioHigher o.priority gp) = false := by
+    rw [List.any_eq_false]
+    intro o ho h
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+    rw [hcg o ho h.1.1.1 h.1.1.2 h.1.2] at h
+    exact Bool.false_ne_true h.2
+  have noSr : (srs.any fun s => s.blocks gp) = false := by
+    rw [List.any_eq_false]
+    intro s hs
+    simp [hsr s hs]
+  rcases ha with rfl | rfl | rfl
+  · simp [lchBasedGrantOutcome, evalGrantOverlap, noCg, noSr]
+  · simp [lchBasedGrantOutcome, evalGrantOverlap, noCg, noSr]
+  · have noDyn : (others.any fun o => (o.addr == .cRnti || o.addr == .csRnti) && o.sameBwp
+        && !o.deprioritized && prioHigherOrEqual o.priority gp) = false := by
+      rw [List.any_eq_false]
+      intro o ho h
+      simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+      rw [hdyn rfl o ho h.1.1.1 h.1.1.2 h.1.2] at h
+      exact Bool.false_ne_true h.2
+    simp [lchBasedGrantOutcome, evalGrantOverlap, noCg, noSr, noDyn]
+
+/-- The winner of an overlap stops both timers of every other overlapping `autonomousTx`
+configured grant whose PUSCH has started. -/
+theorem winOutcome_stops (others : List OvGrant) (srs : List OvSr) (g : OvGrant)
+    (hg : g ∈ others) (ha : g.addr = .configured) (ht : g.autonomousTx = true)
+    (hp : g.puschStarted = true) :
+    TimerCmd.stop (HarqTimer.configuredGrant g.harq) ∈ (winOutcome others srs false).cmds ∧
+      TimerCmd.stop (HarqTimer.cgRetransmission g.harq) ∈ (winOutcome others srs false).cmds := by
+  have h : deprioStops g = [.stop (.configuredGrant g.harq), .stop (.cgRetransmission g.harq)] := by
+    simp [deprioStops, ha, ht, hp]
+  refine ⟨?_, ?_⟩ <;>
+  · refine List.mem_flatten.2 ⟨deprioStops g, List.mem_map.2 ⟨g, by simpa using hg, rfl⟩, ?_⟩
+    simp [h]
+
+/-- A winning C-RNTI or CS-RNTI grant de-prioritizes the other overlapping grants and the SR
+transmissions not allowed simultaneously, and stops the timers of the de-prioritized
+`autonomousTx` configured grants that already started. -/
+@[req "REQ-38321-5.4.1-032" "REQ-38321-5.4.1-033" "REQ-38321-5.4.1-034" "REQ-38321-5.4.1-035"]
+theorem lchBasedGrantOutcome_dynamic_deprios (addr : GrantAddr) (gp : Option Nat)
+    (others : List OvGrant) (srs : List OvSr) (ha : addr = .cRnti ∨ addr = .csRnti)
+    (hcg : ∀ o ∈ others, o.addr = .configured → o.sameBwp = true → o.deprioritized = false →
+      prioHigher o.priority gp = false)
+    (hsr : ∀ s ∈ srs, s.blocks gp = false) :
+    ∃ r, lchBasedGrantOutcome true true addr gp others srs = some r ∧
+      r.deprioGrants = others.map (·.id) ∧
+      r.deprioSrs = (srs.filter fun s => !s.simultaneousAllowed).map (·.id) ∧
+      ∀ g ∈ others, g.addr = .configured → g.autonomousTx = true → g.puschStarted = true →
+        TimerCmd.stop (HarqTimer.configuredGrant g.harq) ∈ r.cmds ∧
+          TimerCmd.stop (HarqTimer.cgRetransmission g.harq) ∈ r.cmds := by
+  have hne : addr ≠ .configured := by
+    rcases ha with rfl | rfl <;> decide
+  refine ⟨_, lchBasedGrantOutcome_wins addr gp others srs
+    (ha.elim .inl fun h => .inr (.inl h)) hcg hsr (fun h => absurd h hne), rfl, rfl, ?_⟩
+  intro g hg h1 h2 h3
+  exact winOutcome_stops others srs g hg h1 h2 h3
+
+/-- A winning configured grant does the same. -/
+@[req "REQ-38321-5.4.1-037" "REQ-38321-5.4.1-038" "REQ-38321-5.4.1-039" "REQ-38321-5.4.1-040"]
+theorem lchBasedGrantOutcome_configured_deprios (gp : Option Nat)
+    (others : List OvGrant) (srs : List OvSr)
+    (hcg : ∀ o ∈ others, o.addr = .configured → o.sameBwp = true → o.deprioritized = false →
+      prioHigher o.priority gp = false)
+    (hsr : ∀ s ∈ srs, s.blocks gp = false)
+    (hdyn : ∀ o ∈ others, (o.addr = .cRnti ∨ o.addr = .csRnti) →
+      o.sameBwp = true → o.deprioritized = false → prioHigherOrEqual o.priority gp = false) :
+    ∃ r, lchBasedGrantOutcome true true .configured gp others srs = some r ∧
+      r.deprioGrants = others.map (·.id) ∧
+      r.deprioSrs = (srs.filter fun s => !s.simultaneousAllowed).map (·.id) ∧
+      ∀ g ∈ others, g.addr = .configured → g.autonomousTx = true → g.puschStarted = true →
+        TimerCmd.stop (HarqTimer.configuredGrant g.harq) ∈ r.cmds ∧
+          TimerCmd.stop (HarqTimer.cgRetransmission g.harq) ∈ r.cmds := by
+  refine ⟨_, lchBasedGrantOutcome_wins .configured gp others srs (.inr (.inr rfl)) hcg hsr
+    (fun _ => hdyn), rfl, rfl, ?_⟩
+  intro g hg h1 h2 h3
+  exact winOutcome_stops others srs g hg h1 h2 h3
+
+/-- Where prioritization applies, a grant in a Random Access Response, for the Temporary C-RNTI
+or for the MSGA payload is prioritized; a C-RNTI or CS-RNTI grant is prioritized when no
+overlapping configured grant of higher priority and no SR blocks it; a configured grant also
+needs that no overlapping dynamic grant has a higher or equal priority. -/
+@[req "REQ-38321-5.4.1-030" "REQ-38321-5.4.1-031" "REQ-38321-5.4.1-036"]
+theorem lchBasedGrantOutcome_prioritized (addr : GrantAddr) (gp : Option Nat)
+    (others : List OvGrant) (srs : List OvSr)
+    (hcg : ∀ o ∈ others, o.addr = .configured → o.sameBwp = true → o.deprioritized = false →
+      prioHigher o.priority gp = false)
+    (hsr : ∀ s ∈ srs, s.blocks gp = false)
+    (hdyn : addr = .configured → ∀ o ∈ others, (o.addr = .cRnti ∨ o.addr = .csRnti) →
+      o.sameBwp = true → o.deprioritized = false → prioHigherOrEqual o.priority gp = false) :
+    ∃ r, lchBasedGrantOutcome true true addr gp others srs = some r ∧ r.prioritized = true := by
+  have win := fun ha => lchBasedGrantOutcome_wins addr gp others srs ha hcg hsr hdyn
+  cases addr with
+  | rar => exact ⟨_, rfl, rfl⟩
+  | tempCRnti => exact ⟨_, rfl, rfl⟩
+  | msgA => exact ⟨_, rfl, rfl⟩
+  | cRnti => exact ⟨_, win (.inl rfl), rfl⟩
+  | csRnti => exact ⟨_, win (.inr (.inl rfl)), rfl⟩
+  | configured => exact ⟨_, win (.inr (.inr rfl)), rfl⟩
 
 /-- Context of the decision "prioritized SR transmission" (5.4.4): the SR
 transmission occasion on a valid PUCCH resource, what it overlaps with, and the
@@ -288,7 +402,6 @@ theorem srWin_deprio_not_simultaneous (gs : List OvGrant) (i : Nat)
   · simp at h
 
 /-- A winning dynamic grant de-prioritizes every other overlapping grant. -/
-@[req "REQ-38321-5.4.1-032"]
 theorem cRnti_win_deprios_all (gp : Option Nat) (gs : List OvGrant) (srs : List OvSr)
     (h : (evalGrantOverlap .cRnti gp gs srs).prioritized = true) :
     (evalGrantOverlap .cRnti gp gs srs).deprioGrants = gs.map (·.id) := by

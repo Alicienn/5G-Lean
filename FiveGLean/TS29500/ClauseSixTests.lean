@@ -18,7 +18,7 @@ namespace FiveGLean.TS29500
 #guard authorize 10 true ["a"] (some { wellFormed := true, expiry := 20, scopes := ["a"] }) = .allow
 #guard responsePriority (some 3) none = 3
 #guard requestPriority none = 24
-#guard (receiveEncoded ["gzip"] (some "br")).1 = 415
+#guard (receiveEncoded false ["gzip"] (some "br")).1 = 415
 #guard (moveNotificationUri ⟨"old", some 80, "/p", "/cb"⟩
   { instanceId := "n", authority := "new" }) = ⟨"new", some 80, "/p", "/cb"⟩
 

@@ -194,7 +194,7 @@ The list is produced by comparing the links with the extracted requirements.
 | M.2.1-001 to -003, M.2.2-001, M.2.3-001 to -003, M.3.2-001, -002 | The IAB-UE reuses the registration, authentication and security mode procedures of clause 6, linked there; NDS/IP on F1 is clause 9. |
 | M.3.3.2-003 | Use of the IKEv2 exchanges of RFC 7296. |
 | M.4-001, M.5-001 | Pointers to the protection of clauses 9 and M.3. |
-| N.2.1.1-001, O.3-001, S.1-001, S.2-002, S.3.1-001, -005, S.3.2-003, S.4-001 | Scope and architecture sentences (which clauses apply, which functions are involved, routing by realm) with no behaviour to encode. |
+| N.2.1.1-001, S.1-001, S.2-002, S.3.1-001, -005, S.3.2-003, S.4-001 | Scope and architecture sentences (which clauses apply, which functions are involved, routing by realm) with no behaviour to encode. |
 
 ## TS 33.501 annexes T to Z: requirements without a Lean link
 
@@ -245,3 +245,29 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.8.1.1.0-001 | A registration state per access type is only declared as a record; no transition of it is modelled here. |
 | 18.2.2-001 | The TLS 1.3 profile of TS 33.210 clause 6.2.2 (handshake and cipher suites) is not modelled for this connection. |
 | 7.1-005 | The condition that the USIM supports the non-3GPP access service is not modelled; only the precedence of its list (7.1-006) is. |
+
+## TS 33.501: requirements without a Lean link, found by the control of the removals
+
+| Requirement(s) | Reason |
+|---|---|
+| 10.2.1.3-007, -013 | Lead-ins of the two lists that follow. |
+| 13.1.1.1-005, -007, -009 | Descriptions of the messages of figure steps; the rewriting is linked at -006, -008, -010. |
+| 13.2.2.1-002, -004, -006, -007 | Headings of the list of exchanged parameters. |
+| 13.2.3.4-009, 13.2.4.1-001, 13.2.4.8-001, -019 | Lead-ins of the lists that follow. |
+| 13.2.4.8-029 | Explanation of what the appended modifications achieve. |
+| 13.3.1.1-002, 13.3.2.1-001, 13.3.3-001, 13.3.4-001 | Lead-ins of the lists of authentication methods. |
+| 13.3.1.2-004 | Implicit authentication across consumer, SCP and NRF is not modelled as a chain of hops. |
+| 6.9.3-026 | Fragment of a list of information elements. |
+| 9.2-004, 9.4-004, 9.5-002, 9.8.2-005, 9.8.3-003 | TLS, DTLS and certificate profiles of TS 33.210 and TS 33.310. |
+| 5.3.5-002, -003, 5.3.6-001, -002, 5.3.7-001, -002, 5.3.8-001 | Physical protection and secure environment of the gNB: product properties. |
+| 5.9.2.1-003 | Topology hiding in discovery and registration between trust domains is not modelled. |
+| 5.9.3.1-005 | Design goal realized by the message protection of clause 13.2. |
+| 5.9.3.2-023 | Error messages of Roaming Hubs are not modelled. |
+| 5.10.2-001, -002 | Configuration option of USIM access, defined by TS 33.401. |
+| 5.12-001, -002 | Equipment of the 5G-RG with a UICC and its storage; the stored data are those of clause 5.2.5. |
+| 5.12-003, 5.13-001 | Cross references to clause 5.2, clause 16 and clause I.2.2.2. |
+| 6.10.2.1-009 | Permission on when the UP keys are derived, with no observable difference. |
+| 7.2.1-028 | The NAS SMC Complete of clause 6.7.2, linked there. |
+| 7.2.1-034 | Permission whose outcome is an input of the procedure. |
+| 10.2.1.2-002 | The security mode control of a normal registration, linked at clause 6.7. |
+| X.7-001 | Reference to annex V and TS 23.288. |

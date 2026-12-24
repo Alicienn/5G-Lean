@@ -950,6 +950,7 @@ def serviceSetOk (p : Producer) (t : AccessToken) : Bool :=
 def scopeOk (service : String) (t : AccessToken) : Bool := t.scope.contains service
 
 /-- The audience matches the producer's own identity or its NF type. -/
+@[req "REQ-33501-13.4.1.1.2-048"]
 def audienceOk (p : Producer) (t : AccessToken) : Bool :=
   t.audienceIds.contains p.instanceId || (t.audienceIds.isEmpty && t.audienceType == p.nfType)
 

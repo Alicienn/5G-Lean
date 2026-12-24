@@ -336,6 +336,15 @@ inductive AsSmcReply where
 def ueAsSmcReply (controlsOk : Bool) (mac : BitVec 32) : AsSmcReply :=
   if controlsOk then .complete mac else .failure
 
+/-- The AS Security Mode Complete: integrity protected with the RRC integrity algorithm that the
+command selected, under the RRC integrity key of the current K_gNB. `encoded` is the RRC
+encoding of the message. -/
+@[req "REQ-33501-6.7.4-003"]
+def ueAsSmcComplete (cmd : AsSmcCommand) (kgnbKey encoded : Octets)
+    (nia : Octets → Octets → BitVec 32) : AsSmcReply :=
+  .complete (nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt
+    (UInt8.ofNat cmd.rrc.integrity.val) 128) encoded)
+
 /-- A UE for which a control of the command fails replies with an unprotected failure. -/
 @[req "REQ-33501-6.7.4-008"]
 theorem failed_controls_unprotected_reply (mac : BitVec 32) :

@@ -116,6 +116,66 @@ def governing_chain():
     check("a free sentence has no chain", not v.governing(["If X:", "a) y.", "The UE shall stop."], 2))
 
 
+def withdrawn_draws():
+    """A counter-check taken back validates nothing; a new draw does; a defect stays."""
+    links, reqs = fixture()
+    base = registry(links, reqs, batch="B1.f.c")
+    checked = counter_check(base, links, reqs) + [["chained", "2026-12-23"]]
+    taken = ["unchecked", "B1.f.c", "2026-12-24", "read a condensed display"]
+    s, e = run(links, reqs, checked + [taken])
+    check("a withdrawn draw validates nothing", s["links_validated"] == 0 and s["links_audited"] == 3 and not e)
+    check("nor when its rows come back after a merge", run(links, reqs, checked + [taken] + checked[4:])[0]
+          ["links_validated"] == 0)
+    batch = v.parse(TSN, list(enumerate(checked + [taken])), reqs)[0]["B1.f.c"]
+    check("the next draw is tagged", batch.tag("B1.f.c") == "B1.f.c/1" and not batch.checks)
+    again = counter_check(base, links, reqs, checker="aud-000003", batch="B1.f.c")[len(base):]
+    again = [[r[0], "B1.f.c/1", *r[2:]] for r in again]
+    s, e = run(links, reqs, checked + [taken] + again)
+    check("a new draw validates", s["links_validated"] == 3 and not e)
+    s, e = run(links, reqs, checked + [taken] + again + [["unchecked", "B1.f.c/1", "2026-12-24", "x"]])
+    check("and can be withdrawn too", s["links_validated"] == 0 and not e)
+    rows = [r for r in checked + [taken] + again]
+    check("draws still counting", v.draws(rows) == ["B1.f.c/1"] and v.draws(rows, checker=CHK) == [])
+    s, e = run(links, reqs, counter_check(base, links, reqs, verdict="wrong") + [taken])
+    check("a defect found by a withdrawn draw stays", s["links_rejected"] == 1 and s["links_validated"] == 0)
+    check("removing the withdrawal is seen", v.authorship.verdict_key("\t".join(taken))
+          == ("unchecked", "B1.f.c", "") == v.withdrawn_key(taken))
+
+
+def check_codes():
+    """Each sentence has a code printed with its display; `record` accepts nothing without it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tsdir = Path(tmp)
+        (tsdir / "index.json").write_text(json.dumps({"ts": "36.331", "clauses": [
+            {"clause": "5.1", "title": "T", "kind": "normative", "file": "5.1.md"}]}), encoding="utf-8")
+        (tsdir / "5.1.md").write_text(CLAUSE, encoding="utf-8")
+        (tsdir / "D.lean").write_text("def f := 1234\ndef g := 5678\n", encoding="utf-8")
+        spec = v.Spec(tsdir)
+        keys = [("REQ-36331-5.1-001", "D.f"), ("REQ-36331-5.1-002", "D.g")]
+        links = {k: {"own": "a", "deps": "b", "file": str(tsdir / "D.lean"), "line": i, "end": i, "uses": []}
+                 for i, k in enumerate(keys, 1)}
+        reqs = {k[0]: {"sha256": "0" * 64} for k in keys}
+        found = [(k, "5.1", spec.place("5.1", rid), spec.texts[rid])
+                 for k, rid in zip(keys, sorted(spec.texts)[-2:])]
+        text, items = v.render(spec, found, links, reqs, "nonce")
+        check("a line is printed once for the links of a clause", text.count("The UE shall:") == 1)
+        check("the sentences are marked", sum(line[:9].rstrip().endswith("*") for line in text.split("\n")) == 2)
+        codes = [line.rsplit(" ", 1)[1] for line in text.split("\n") if line.startswith("check [")]
+        check("one code per link, not stored", len(codes) == 2 and not any(c in json.dumps(items) for c in codes))
+        other = v.render(spec, found, links, reqs, "other")[0]
+        check("codes change with the display", not any(f"check [{i}]: {c}" in other for i, c in enumerate(codes, 1)))
+        packet = {"kind": "link", "batch": "B", "items": items}
+
+        def answer(line):
+            rows, _, problems = v.read_answers(line, packet, links, reqs)
+            return len(rows), problems
+        check("the right code", answer(f"1 {codes[0]} hollow no condition")[0] == 1)
+        check("no code", answer("1 hollow no condition at all")[0] == 0)
+        check("the code of another link", "wrong check code" in answer(f"1 {codes[1]} hollow x y")[1][0])
+        many = v.fitting(spec, found, links, reqs, 10)
+        check("at least one link, however long", many[0] == 1 and len(many[2]) == 1)
+
+
 def deletion_rules():
     """Removing an ok row is seen; moving it to another file or rewording it is not."""
     row = "link\tB1.f.c\tok\tREQ-24501-1.1-001\tN.f\ta\tb\tc\tevidence"
@@ -306,6 +366,8 @@ def main():
         '@[req "REQ-24501-5.1-001"]\ndef f := 1')))
     check("code is evidence", v.evidence_ok("x + 10", v.strip_comments("def f (x : Nat) :=\n  x + 10")))
     check("ts with a part", v.ts_of("REQ-38101-1-5.2-003") == "38101-1")
+    withdrawn_draws()
+    check_codes()
     print("test_validation: all passed")
 
 

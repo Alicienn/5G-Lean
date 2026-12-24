@@ -560,7 +560,8 @@ def clause5_3_20_2Applies (f : RejectFacts) (c : Nat) : Bool :=
 the UE stores the TAIs that belong to the serving or an equivalent PLMN
 (roaming IE only when the Access technology utilization control IE is absent). -/
 @[req "REQ-24501-5.5.1.2.5-027" "REQ-24501-5.5.1.2.5-028" "REQ-24501-5.5.2.3.2-052"
-  "REQ-24501-5.5.2.3.2-053"]
+  "REQ-24501-5.5.2.3.2-053"
+  "REQ-24501-5.5.1.3.5-029" "REQ-24501-5.5.1.3.5-030"]
 def satelliteForbidden (f : RejectFacts) : List UeAction :=
   if f.satelliteAccess then
     let ro := match f.forbiddenRoaming with

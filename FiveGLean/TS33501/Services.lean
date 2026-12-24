@@ -108,9 +108,15 @@ def managementAllows (option : ManagementAuthorization) (known policy : String �
 
 /-- A configuration or enabling request on the STM management interface is accepted over
 mutually authenticated TLS only. -/
-@[req "REQ-33501-17.2-001"]
+@[req "REQ-33501-17.2-001" "REQ-33501-5.9.4.1-003"]
 def stmAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
   securedWith .tls known c
+
+/-- A STM Management Consumer is authorized when its connection is accepted and the policy allows
+the identity of its certificate. -/
+@[req "REQ-33501-5.9.4.1-002"]
+def stmAuthorizes (known policy : String → Bool) (c : ManagementConnection) : Bool :=
+  stmAccepts known c && policy c.certIdentity
 
 /-- What an accepted STM management connection gives. -/
 theorem stm_management_tls (known : String → Bool) (c : ManagementConnection)
@@ -131,7 +137,7 @@ def stmStreamMechanism : StmTransport → Mechanism
 
 /-- A stream of monitoring data is accepted over mutually authenticated DTLS when the
 transport is UDP, and over mutually authenticated TLS when it is TCP. -/
-@[req "REQ-33501-17.3-001" "REQ-33501-17.3-002"]
+@[req "REQ-33501-17.3-001" "REQ-33501-17.3-002" "REQ-33501-5.9.4.2-001"]
 def stmStreamAccepts (t : StmTransport) (known : String → Bool) (c : ManagementConnection) :
     Bool :=
   securedWith (stmStreamMechanism t) known c
