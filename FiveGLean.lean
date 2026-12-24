@@ -313,6 +313,7 @@ import FiveGLean.TS38331.SidelinkRrc
 import FiveGLean.TS38331.SidelinkLink
 import FiveGLean.TS38331.SidelinkRelayMsg
 import FiveGLean.TS38331.SidelinkUeInfo
+import FiveGLean.TS38331.SidelinkUeInfoMessage
 import FiveGLean.TS38331.SidelinkSync
 import FiveGLean.TS38331.SidelinkMeas
 import FiveGLean.TS38331.SidelinkRelaySelect
@@ -381,7 +382,6 @@ import FiveGLean.TS38331.Pc5RelayContent
 import FiveGLean.TS38331.ResumeFailure
 import FiveGLean.TS38331.CondReconfigRest
 import FiveGLean.TS38331.SidelinkDrxStore
-import FiveGLean.TS38331.SidelinkReportTriggers
 import FiveGLean.TS38331.Conventions
 import FiveGLean.TS38331.SetupAndReestablishSend
 import FiveGLean.TS38331.PciRangeLists
