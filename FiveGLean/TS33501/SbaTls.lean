@@ -929,8 +929,7 @@ structure PeerInfo where
   remoteSeppAddress : String
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-13.2.2.4.3-001" "REQ-33501-13.2.2.4.3-002" "REQ-33501-13.2.2.4.3-003"
-  "REQ-33501-13.2.2.4.3-009"]
+@[req "REQ-33501-13.2.2.4.3-002" "REQ-33501-13.2.2.4.3-003" "REQ-33501-13.2.2.4.3-009"]
 structure SessionSecurity where
   sessionKeys : List (List UInt8)
   cipherSuite : Nat
@@ -947,8 +946,7 @@ structure PolicyRecords where
 
 /-- One entry of the RI security information list: provider identifier and its
 raw public keys or certificates. -/
-@[req "REQ-33501-13.2.2.4.3-007" "REQ-33501-13.2.2.4.3-010" "REQ-33501-13.2.2.4.3-011"
-  "REQ-33501-13.2.2.4.3-012"]
+@[req "REQ-33501-13.2.2.4.3-007" "REQ-33501-13.2.2.4.3-011" "REQ-33501-13.2.2.4.3-012"]
 structure RiEntry where
   providerId : String
   publicKeys : List String
@@ -960,6 +958,11 @@ structure ContextInfo where
   usage : String := "PRINS"
   deriving DecidableEq, Repr
 
+/-- The N32-f context. Its security context holds the session keys, the cipher
+suite, the IVs, the encryption policy IDs, the modification policies and their
+IDs, the RI provider identifiers, the counters and the RI security information
+list. -/
+@[req "REQ-33501-13.2.2.4.3-001" "REQ-33501-13.2.2.4.3-010"]
 structure N32fContext where
   peer : PeerInfo
   security : SessionSecurity
