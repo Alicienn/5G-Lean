@@ -3070,3 +3070,27 @@ link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.2-022	FiveGLean.TS38413.Mobili
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.2-012	FiveGLean.TS38413.Mobility.handoverRequiredRules	02ca111912fb63cd	09dd5d6b8cacd026	9206ec981cfb128f	key := "hqDirectFwd"
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.2-013	FiveGLean.TS38413.Mobility.handoverRequiredRules	1d333b565efe4c43	09dd5d6b8cacd026	9206ec981cfb128f	key := "hqDirectFwdSmf"
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.3-002	FiveGLean.TS38413.Mobility.handoverPrepFailureRules	aa05c945dd2b4911	a45493384e0c4159	f6d9c7679cb17ecb	key := "hpfCellCag"
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.4.2-003	FiveGLean.TS38413.Mobility.rrcResumeCauseDirs	e2ce40ee7d7fe000	beaa5c981d655027	59f780067871f2c7	if fromNgEnb m then
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-025	FiveGLean.TS38413.Mobility.ackForwardingDirs	9b00e6b5914e570f	745f93d9e9280403	b953e993e54fd50f	r.key == "haAddDlUpTnl"
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-026	FiveGLean.TS38413.Mobility.ackForwardingDirs	82f247d17f9a004f	745f93d9e9280403	b953e993e54fd50f	r.key == "haAddUlFwd"
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.2-003	FiveGLean.TS38413.Mobility.aRequired	42bfff0fc696089e	7385b2a7621bc796	c713b09d6342298f	.inr (.transferToSmf ids)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.2-004	FiveGLean.TS38413.Mobility.aRequired	ef49b1b6b2243eda	7385b2a7621bc796	c713b09d6342298f	let noPdu := ids.contains noPduSessionId && cfg.ueIsMobileIabMt && cfg.supports "hqIabNoPdu"
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.2-012	FiveGLean.TS38413.Mobility.aRequired	02ca111912fb63cd	7385b2a7621bc796	c713b09d6342298f	else coreDirs cfg handoverRequiredRules m
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.1.2-013	FiveGLean.TS38413.Mobility.aRequired	1d333b565efe4c43	7385b2a7621bc796	c713b09d6342298f	else coreDirs cfg handoverRequiredRules m
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-017	FiveGLean.TS38413.Mobility.aAck	9096f14c54ab6e17	14b0cd4f719f5cce	04807625ab4ec9ef	.inr (.transferToSmf ids) :: coreDirs cfg handoverRequestAckRules m
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-069	FiveGLean.TS38413.Mobility.aAck	723fd5760faf6c8b	14b0cd4f719f5cce	04807625ab4ec9ef	if noPdu then [.inr (.ignored .noPduSessionList)]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.4.2-001	FiveGLean.TS38413.Mobility.aPathSwitch	a244cb8dcd50e72f	716fb6fed759b867	a6efaa2b708dec17	.inr (.transferToSmf ids)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.4.2-002	FiveGLean.TS38413.Mobility.aPathSwitch	9dff867027eb7de2	716fb6fed759b867	a6efaa2b708dec17	.inr .deactivateMtCommunication
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.4.2-009	FiveGLean.TS38413.Mobility.aPathSwitch	4cb60cae83aaa50f	716fb6fed759b867	a6efaa2b708dec17	let noPdu := ids.contains noPduSessionId && cfg.ueIsIabMt && cfg.supports "psIabNoPdu"
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.4.4-001	FiveGLean.TS38413.Mobility.aPathSwitch	b2e93d7d805f761c	716fb6fed759b867	a6efaa2b708dec17	if !noPdu && hasDuplicates ids then
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-111	FiveGLean.TS38413.Mobility.supportInfoOf	e586fc7a81ebd97f	2dbdcfb2f694e27b	ff52b45e07643e0f	.map fun i => (i, cfg.supportsIe i, m.has i)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.3-002	FiveGLean.TS38413.Mobility.supportInfoOf	1452fc2644b886bd	2dbdcfb2f694e27b	ff52b45e07643e0f	.map fun i => (i, cfg.supportsIe i, m.has i)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-035	FiveGLean.TS38413.Mobility.tgtRequest	017b782cc029d549	c3ad5661c9138203	8fbfd59192ee280f	let rs := accessRestrictionsOf cfg m
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-091	FiveGLean.TS38413.Mobility.dapsResponseOk	00d9b3c0308ad1d5	f296f833dac1f31d	f413a30c4b537a47	let wanted := dapsRequestedDrbs cfg req
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-092	FiveGLean.TS38413.Mobility.dapsResponseOk	3a7f14d5e67f7ffb	f296f833dac1f31d	f413a30c4b537a47	wanted.all got.contains
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-096	FiveGLean.TS38413.Mobility.directPathOk	3d2f6c701b17014e	005db650bf5a95a3	612490e3e37793ab	!(srcNode && available) ||
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-005	FiveGLean.TS38413.Mobility.tgtAllocation	28bea3973ceb8ed0	108832b1ce66c2e7	57cb16d34a9f23a3	sessionLists ids (checkAdmitted cfg req r.fwd results) r.defaultFailure
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-006	FiveGLean.TS38413.Mobility.tgtAllocation	dd9ffbb8301c6e07	108832b1ce66c2e7	57cb16d34a9f23a3	sessionLists ids (checkAdmitted cfg req r.fwd results) r.defaultFailure
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-015	FiveGLean.TS38413.Mobility.tgtAllocation	69bb036b5f39b00b	108832b1ce66c2e7	57cb16d34a9f23a3	sessionLists ids (checkAdmitted cfg req r.fwd results) r.defaultFailure
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.2-074	FiveGLean.TS38413.Mobility.tgtAllocation	94659de6ed2f0fa3	108832b1ce66c2e7	57cb16d34a9f23a3	.inl (mkHandoverRequestAcknowledge a r.ran adm fail container extra) :: info
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.4.2.3-001	FiveGLean.TS38413.Mobility.tgtAllocation	ea9ad358f9286c2b	108832b1ce66c2e7	57cb16d34a9f23a3	if (adm.isEmpty && !noPdu) ||
