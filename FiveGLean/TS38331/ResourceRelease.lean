@@ -61,14 +61,17 @@ def releaseBwp : Request → BwpUl → BwpUl
   | .srs => releaseSrs
   | .posSrsInactive => releasePosInactive
 
+/-- A PUCCH or SRS request names a serving cell; the positioning request for
+`RRC_INACTIVE` names none. -/
 @[req "REQ-38331-5.3.12-001" "REQ-38331-5.3.12-006" "REQ-38331-5.3.12-010"]
 def onRequest (r : Request) (cell : Nat) (cells : List Cell) : List Cell :=
-  cells.map fun c => if c.id = cell then { c with bwps := c.bwps.map (releaseBwp r) } else c
+  cells.map fun c =>
+    if c.id = cell ∨ r = .posSrsInactive then { c with bwps := c.bwps.map (releaseBwp r) } else c
 
-theorem other_cells_untouched (r : Request) (n : Nat) (cells : List Cell) :
-    ∀ c ∈ cells, c.id ≠ n → c ∈ onRequest r n cells := by
+theorem other_cells_untouched (r : Request) (hr : r ≠ .posSrsInactive) (n : Nat)
+    (cells : List Cell) : ∀ c ∈ cells, c.id ≠ n → c ∈ onRequest r n cells := by
   intro c hc h
-  exact List.mem_map.mpr ⟨c, hc, by simp [h]⟩
+  exact List.mem_map.mpr ⟨c, hc, by simp [h, hr]⟩
 
 theorem pucch_released_everywhere (n : Nat) (cells : List Cell) :
     ∀ c ∈ onRequest .pucch n cells, c.id = n → ∀ b ∈ c.bwps,
@@ -79,7 +82,8 @@ theorem pucch_released_everywhere (n : Nat) (cells : List Cell) :
   · obtain ⟨b₀, _, rfl⟩ := List.mem_map.mp hb
     simp [releaseBwp, releasePucch]
   · rename_i h
-    simp [h] at hid
+    rw [ite_eq_right h] at hid
+    exact absurd (Or.inl hid) h
 
 theorem release_keeps_the_rest (r : Request) (b : BwpUl) : (releaseBwp r b).other = b.other := by
   cases r <;> rfl
