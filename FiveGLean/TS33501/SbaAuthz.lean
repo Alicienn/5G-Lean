@@ -42,34 +42,58 @@ co-located NF may rely on the co-location. -/
 def peerAuth (pair : SbaPair) (transportProtection coLocated : Bool) : PeerAuth :=
   if pair == .scpNf && coLocated then .implicit else directAuth transportProtection
 
-@[req "REQ-33501-13.3.1.1-002" "REQ-33501-13.3.1.1-003" "REQ-33501-13.3.1.1-004"]
+/-- A service layer message is taken on an interface only after the two ends authenticated
+each other: by the transport layer when it is the method, implicitly otherwise. -/
+@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.7-001"]
+def serviceMessageAccepted (method : PeerAuth) (transportAuthenticated : Bool) : Bool :=
+  match method with
+  | .transportLayer => transportAuthenticated
+  | .implicit => true
+  | .clientAssertion => false
+
+#guard !serviceMessageAccepted (directAuth true) false
+#guard serviceMessageAccepted (directAuth false) false
+
+/-- What may authenticate an SCP and a network function: the method of the transport
+protection, and, when they are co-located, the co-location. -/
+def scpNfAllows (transportProtection coLocated : Bool) (method : PeerAuth) : Bool :=
+  method == directAuth transportProtection || (coLocated && method == .implicit)
+
+/-- Co-location allows implicit authentication and does not exclude that of the transport
+layer. -/
+@[req "REQ-33501-13.3.6-004"]
+theorem co_location_allows_implicit :
+    scpNfAllows true true .implicit = true ∧ scpNfAllows true true .transportLayer = true ∧
+      scpNfAllows true false .implicit = false := by
+  decide
+
+@[req "REQ-33501-13.3.1.1-003" "REQ-33501-13.3.1.1-004"]
 theorem nf_nrf_auth (c : Bool) :
     peerAuth .nfNrf true c = .transportLayer ∧ peerAuth .nfNrf false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.2.1-001" "REQ-33501-13.3.2.1-002" "REQ-33501-13.3.2.1-003"]
+@[req "REQ-33501-13.3.2.1-002" "REQ-33501-13.3.2.1-003"]
 theorem nf_nf_auth (c : Bool) :
     peerAuth .nfNf true c = .transportLayer ∧ peerAuth .nfNf false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.3-001" "REQ-33501-13.3.3-002" "REQ-33501-13.3.3-003"]
+@[req "REQ-33501-13.3.3-002" "REQ-33501-13.3.3-003"]
 theorem sepp_nf_auth (c : Bool) :
     peerAuth .seppNf true c = .transportLayer ∧ peerAuth .seppNf false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.4-001" "REQ-33501-13.3.4-002" "REQ-33501-13.3.4-003"]
+@[req "REQ-33501-13.3.4-002" "REQ-33501-13.3.4-003"]
 theorem sepp_scp_auth (c : Bool) :
     peerAuth .seppScp true c = .transportLayer ∧ peerAuth .seppScp false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.6-002" "REQ-33501-13.3.6-003"
-  "REQ-33501-13.3.6-004"]
+@[req "REQ-33501-13.3.6-002" "REQ-33501-13.3.6-003"]
 theorem scp_nf_auth (t : Bool) :
     peerAuth .scpNf true false = .transportLayer ∧ peerAuth .scpNf false false = .implicit ∧
       peerAuth .scpNf t true = .implicit := by
   cases t <;> decide
 
-@[req "REQ-33501-13.3.7-001" "REQ-33501-13.3.7-002" "REQ-33501-13.3.7-003"]
+@[req "REQ-33501-13.3.7-002" "REQ-33501-13.3.7-003"]
 theorem scp_scp_auth (c : Bool) :
     peerAuth .scpScp true c = .transportLayer ∧ peerAuth .scpScp false c = .implicit := by
   cases c <;> decide

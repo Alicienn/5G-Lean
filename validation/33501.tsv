@@ -1929,3 +1929,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-7.2.1-153	FiveGLean.TS33501.hier
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-154	FiveGLean.TS33501.hierarchy_path	8b2756176d77e5ce	5fa5b0fc7b37dab6	026de5d5dddebe5b	⟨.seaf, .amf, .internal, .kamfTransfer (kamf c.kseaf c.supi c.abba)⟩ ∈ aun3Trace c
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-155	FiveGLean.TS33501.hierarchy_device_gets_kwagf	445393f325b1b76b	837961c3a4bca3fc	d69cdd7c5b34f9d3	.success false (kgnb (kamf c.kseaf c.supi c.abba) 0 .nonThreeGpp)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-7.2.1-156	FiveGLean.TS33501.hierarchy_device_gets_kwagf	21071b49abaa407b	837961c3a4bca3fc	d69cdd7c5b34f9d3	⟨.amf, .rg, .n1, .success false (kgnb (kamf c.kseaf c.supi c.abba) 0 .nonThreeGpp)⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.2.5-013	FiveGLean.TS33501.SuciInfo	72e9cae14196634b	7fdb7209076267de	098abc8d2d23eecf	a field of a structure, nothing reads it from the USIM
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.2.5-006	FiveGLean.TS33501.SuciCalculator	01a28cad650ad12a	8c6e61fef5c64d51	b59a93e96b36a1af	an enumeration, nothing reads the indication from the USIM
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.2.5-009	FiveGLean.TS33501.SuciCalculator	5ced8fa2f0ba8435	8c6e61fef5c64d51	b59a93e96b36a1af	an enumeration, no decision by the USIM selects who calculates
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-007	FiveGLean.TS33501.missing_key_or_list_null	3707c22c08e03beb	55594299b5f1ab87	77f00f540d87061b	i.homeNetworkPublicKey = none ∨ i.priority = []
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-008	FiveGLean.TS33501.missing_key_or_list_null	57cd6c8b50f755e5	55594299b5f1ab87	77f00f540d87061b	meScheme s i = some 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-001	FiveGLean.TS33501.initialRegistrationIdentity	27cbb46db91e43cd	d1e779628065a2ec	36855f5a04df18ab	| some g => .inl g
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.2.5-014	FiveGLean.TS33501.routing_indicator_default	5dc91786ef55b537	9c20d29935dea340	39c8f75e6759ea83	riOfConfig none = FiveGLean.TS23003.Subscriber.defaultRi
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.3.1.1-002	FiveGLean.TS33501.nf_nrf_auth	52a5d318be5e4175	3ef5a72ba56631ed	d99d83645da17c87	lead-in of the methods that follow
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.1.1-003	FiveGLean.TS33501.nf_nrf_auth	9d1e9d0ad82d6796	3ef5a72ba56631ed	d99d83645da17c87	peerAuth .nfNrf true c = .transportLayer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.1.1-004	FiveGLean.TS33501.nf_nrf_auth	b3d14bfab312f66a	3ef5a72ba56631ed	d99d83645da17c87	peerAuth .nfNrf false c = .implicit
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.3.2.1-001	FiveGLean.TS33501.nf_nf_auth	1283770c3873667b	9055c79354aeca85	839c8310fd1b6f5b	lead-in of the methods that follow
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.2.1-002	FiveGLean.TS33501.nf_nf_auth	11dade75609af523	9055c79354aeca85	839c8310fd1b6f5b	peerAuth .nfNf true c = .transportLayer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.2.1-003	FiveGLean.TS33501.nf_nf_auth	064d21a711f86caf	9055c79354aeca85	839c8310fd1b6f5b	peerAuth .nfNf false c = .implicit
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.3.3-001	FiveGLean.TS33501.sepp_nf_auth	fac412a619a3d524	8111d08b6f38122e	e1241961e5f8242f	lead-in of the methods that follow
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.3-002	FiveGLean.TS33501.sepp_nf_auth	619644db52de793c	8111d08b6f38122e	e1241961e5f8242f	peerAuth .seppNf true c = .transportLayer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.3-003	FiveGLean.TS33501.sepp_nf_auth	ed5093c7ede8532c	8111d08b6f38122e	e1241961e5f8242f	peerAuth .seppNf false c = .implicit
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.3.4-001	FiveGLean.TS33501.sepp_scp_auth	501271246b69e261	879932e6be87ec66	a9f959a57009a247	lead-in of the methods that follow
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.4-002	FiveGLean.TS33501.sepp_scp_auth	dbce0fe1bb13f2f3	879932e6be87ec66	a9f959a57009a247	peerAuth .seppScp true c = .transportLayer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.4-003	FiveGLean.TS33501.sepp_scp_auth	df4da64d76311a8f	879932e6be87ec66	a9f959a57009a247	peerAuth .seppScp false c = .implicit
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.3.6-001	FiveGLean.TS33501.scp_nf_auth	7dc6d4c39c077082	00b5b00730f16443	2af0418857f1a323	no authentication is required before a service message
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.6-002	FiveGLean.TS33501.scp_nf_auth	2afc153a7ee53f4d	00b5b00730f16443	2af0418857f1a323	peerAuth .scpNf true false = .transportLayer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.6-003	FiveGLean.TS33501.scp_nf_auth	ba7ebb7ec00ce1b6	00b5b00730f16443	2af0418857f1a323	peerAuth .scpNf false false = .implicit
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.3.6-004	FiveGLean.TS33501.scp_nf_auth	e467140a9d8c4809	00b5b00730f16443	2af0418857f1a323	forces implicit authentication where co-location only allows it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.3.7-001	FiveGLean.TS33501.scp_scp_auth	ec94471e21647b9e	b116e318471d514a	fe2d46e7da2bc38f	no authentication is required before a service message
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.3.7-002	FiveGLean.TS33501.scp_scp_auth	abe3f53517e52fdd	b116e318471d514a	fe2d46e7da2bc38f	peerAuth .scpScp true c = .transportLayer
