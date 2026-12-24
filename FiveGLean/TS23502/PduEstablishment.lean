@@ -570,11 +570,17 @@ def pduEstAmfNssfRequest (allowedOrPartiallyAllowed : List PduEstSNssai)
   else none
 
 /-- Response returned by NSSF with selected NRF endpoint and optional NSI ID. -/
-@[req "REQ-23502-4.3.2.2.3.3-002"]
 structure PduEstNssfResp where
   nrfId : PduEstNfId
   nsiId : Option PduEstNsiId := none
   deriving DecidableEq, Repr
+
+/-- The NSSF of the HPLMN may include, if needed, the NSI ID of the slice instance that it selected
+for the S-NSSAI of the HPLMN. -/
+@[req "REQ-23502-4.3.2.2.3.3-002"]
+def pduEstHNssfResponse (nrfId : PduEstNfId) (selectedInstance : PduEstNsiId)
+    (needed includes : Bool) : PduEstNssfResp :=
+  { nrfId := nrfId, nsiId := if needed && includes then some selectedInstance else none }
 
 /-- The NSSF of the serving PLMN selects the Network Slice instance for the S-NSSAI and returns
 the NRF to use in it, with the NSI ID when the instance has one. -/
@@ -585,7 +591,6 @@ def pduEstNssfSelect (instances : List (PduEstSNssai × PduEstNfId × Option Pdu
     (fun i => { nrfId := i.2.1, nsiId := i.2.2 })
 
 /-- Query sent to NRF (`Nnrf_NFDiscovery_Request`) for candidate SMF instances. -/
-@[req "REQ-23502-4.3.2.2.3.3-003" "REQ-23502-4.3.2.2.3.3-007"]
 structure PduEstNfDiscoveryReq where
   amfId : PduEstNfId
   snssai : PduEstSNssai
@@ -596,6 +601,20 @@ structure PduEstNfDiscoveryReq where
   hNrfId : Option PduEstNfId := none
   preferredLocality : Option String := none
   deriving DecidableEq, Repr
+
+/-- Query parameters about the location of the SMF. -/
+structure PduEstSmfLocationParams where
+  serviceArea : Option String := none
+  servingScope : Option String := none
+  preferredLocality : Option String := none
+  deriving DecidableEq, Repr
+
+/-- With Indirect Network Sharing the AMF may also include query parameters such as the service
+area, serving scope or preferred locality of the SMF, based on the UE location. -/
+@[req "REQ-23502-4.3.2.2.3.3-003" "REQ-23502-4.3.2.2.3.3-007"]
+def pduEstAmfSharingLocationParams (indirectSharing includes : Bool) (ueLocation : Nat)
+    (paramsFor : Nat → PduEstSmfLocationParams) : Option PduEstSmfLocationParams :=
+  if indirectSharing && includes then some (paramsFor ueLocation) else none
 
 /-- The AMF queries the NRF with `Nnrf_NFDiscovery_Request`, including the Serving PLMN
 S-NSSAI, the PLMN ID of the SUPI, the DNN, and the NSI ID if it has stored one for that
@@ -623,11 +642,16 @@ structure PduEstSmfDiscoveryCfg where
   deriving DecidableEq, Repr
 
 /-- Non-roaming / LBO SMF discovery: skips NSSF/NRF if SMF is locally configured. -/
-@[req "REQ-23502-4.3.2.2.3.2-001"]
 def pduEstDiscoverSmfLocalOrLbo (cfg : PduEstSmfDiscoveryCfg) : List PduEstNfId :=
   match cfg.localSmf with
   | some smf => [smf]
   | none => cfg.nrfCandidates
+
+/-- The SMF discovery procedure may be skipped altogether if the AMF has the SMF information by
+other means, such as local configuration. -/
+@[req "REQ-23502-4.3.2.2.3.2-001"]
+def pduEstSmfDiscoveryMaySkip (cfg : PduEstSmfDiscoveryCfg) (skips : Bool) : Bool :=
+  cfg.localSmf.isSome && skips
 
 /-- Home-routed vNSSF configuration pointing to hNSSF (clause 4.3.2.2.3.3). -/
 @[req "REQ-23502-4.3.2.2.3.3-001"]
@@ -1078,11 +1102,19 @@ def pduEstUdmGetSmData (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstD
 
 /-- UDM optionally provides Slice Usage Policy for a non-roaming subscriber whose S-NSSAI is
 subject to network slice usage control and dedicated to a single AF. -/
-@[req "REQ-23502-4.3.2.2.1-037"]
 def pduEstUdmSliceUsagePolicy (isRoaming usageControl dedicatedToSingleAf onDemand : Bool)
     (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
   if !isRoaming && usageControl && dedicatedToSingleAf then
     some { onDemand := onDemand, inactivityTimer := inactivityTimer }
+  else none
+
+/-- For a non-roaming subscriber and an S-NSSAI under usage control that is dedicated to a single
+AF, the UDM may provide the Slice Usage Policy. -/
+@[req "REQ-23502-4.3.2.2.1-037"]
+def pduEstUdmMayProvideUsagePolicy (provides isRoaming usageControl dedicatedToSingleAf
+    onDemand : Bool) (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
+  if provides then
+    pduEstUdmSliceUsagePolicy isRoaming usageControl dedicatedToSingleAf onDemand inactivityTimer
   else none
 
 /-- Extract the optional static IP address or IP Index present in subscription data. -/

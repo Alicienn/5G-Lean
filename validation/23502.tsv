@@ -5503,3 +5503,28 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-012	FiveGLean.TS23502.pduE
 link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.2.2.1-015	FiveGLean.TS23502.pduEstUeBuildPco	41434720c54fb71c	e1bd9876d1394401	123a462445546917	the UE may indicate the support: the code always indicates it
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-016	FiveGLean.TS23502.pduEstUeBuildPco	8713f1c3aeb4549d	e1bd9876d1394401	123a462445546917	edcSupported := ue.hostsEdc
 link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.2.2.1-018	FiveGLean.TS23502.pduEstUeBuildPco	92c4fe5c7fa8e177	e1bd9876d1394401	123a462445546917	the UE may indicate the support: the code always indicates it
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-013	FiveGLean.TS23502.pduEstUeDsTtMac	fa17d8083a3b86b6	a27f60629109b106	8cce7a063f6ad1af	if ue.supportsPmContainer && pduType == .ethernet then ue.dsTtMacAddress else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-014	FiveGLean.TS23502.pduEstUeResidenceTime	c6f15d431d7c96d6	e86774258729d879	98e25a5b1224da0f	ue.ueDsttResidenceTime
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-020	FiveGLean.TS23502.pduEstUeUrspReport	f9d75feec7774b38	2a2ad665958e40ac	a8a98b94a2de1c2f	if ue.supportsUrspReport && intent.urspReportRequested then intent.urspReport else none
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.2.3.3-002	FiveGLean.TS23502.PduEstNssfResp	7a014fafa8c509dc	46c8d48e90deb061	20492112130e74f7	a link on a record: the NSSF's choice to include the NSI ID is not stated
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.2.3.3-003	FiveGLean.TS23502.PduEstNfDiscoveryReq	ebdd1250eda92326	a0cd62a397feba4a	1241d87d8a5948e9	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.2.2.3.3-007	FiveGLean.TS23502.PduEstNfDiscoveryReq	8a21ae18a7ac3f98	a0cd62a397feba4a	1241d87d8a5948e9	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.2.2.3.2-001	FiveGLean.TS23502.pduEstDiscoverSmfLocalOrLbo	859a2b6290597067	26dbbd82201a7c01	603146a61cfbc88f	the procedure may be skipped: the code always skips it when an SMF is configured
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.3.3-004	FiveGLean.TS23502.pduEstHrVnrfForward	e60e8cf2e107184e	f11db088b77dad8a	89a4c8f1a362c693	{ req with hNrfId := some targetHNrf }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.3.3-008	FiveGLean.TS23502.pduEstHrVnrfForward	32c812f6c34f4690	f11db088b77dad8a	89a4c8f1a362c693	{ req with hNrfId := some targetHNrf }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.3.3-005	FiveGLean.TS23502.pduEstHNrfResolve	90cdb87e40820fdd	6ea1c8ef0aa630f4	5664b5343b7f5033	| some other => .delegated other delegatedProfiles nsiId
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.3.3-009	FiveGLean.TS23502.pduEstHNrfResolve	7620364aad4f34d6	6ea1c8ef0aa630f4	5664b5343b7f5033	if !directProfiles.isEmpty then .direct directProfiles nsiId
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.4-001	FiveGLean.TS23502.pduEstSelectSmf	63286fef4e5be7fd	c856e1f33aab9326	08509111365057ef	| some smf => some smf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-022	FiveGLean.TS23502.pduEstSelectSNssai	eaf396f000e44c4d	971f2c60a75c9045	9051d6d3ff08bd5b	some { serving := only, hplmn := pduEstFindHplmnMap amf.sliceMappings only }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-023	FiveGLean.TS23502.pduEstResolveDnn	8087be3a5bbf7769	bae890fbab6f7ae6	20f91b7e7a1de35b	else if !amf.pcfRejectUnsupportedDnn then .replaceViaPcf d newD
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-024	FiveGLean.TS23502.pduEstResolveDnn	4636064152ec227b	bae890fbab6f7ae6	20f91b7e7a1de35b	if inSub then .replaceViaPcf d newD
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-025	FiveGLean.TS23502.pduEstResolveDnn	7787776455a1006f	bae890fbab6f7ae6	20f91b7e7a1de35b	if inSub && netSupported then
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-021	FiveGLean.TS23502.pduEstAmfShouldVerifySatLocation	78160d50c1cd91d2	32ad1bd9f12f316e	33a5289c71c95e9b	amf.ratType == .nrSatellite && amf.verifySatLocation
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-027	FiveGLean.TS23502.pduEstAmfEmergencyRegRejects	7e668e0314cd7931	201af90dc94e3d06	cbaf7531d135ac0f	amf.emergencyRegistered && !reqType.isEmergency
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-030	FiveGLean.TS23502.pduEstAmfSelectPcfId	283d3fbd61cd1552	0fd11c242e08f1e3	eb4c4b84d5480187	| none => amf.operatorPcfId
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-031	FiveGLean.TS23502.pduEstAmfNbIotDecision	ae93b46dc6740377	c9019e36e1206ee2	f0bae92ad8ed1cc3	if amf.nbIotRejectWhenMax then .rejectMaxUp
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-032	FiveGLean.TS23502.pduEstAmfExtNasSmTimer	9c31bf4c694c9fc8	402a687bc80c1eca	756b780d6451c4d3	amf.ceModeB && !amf.ceModeBRestricted
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-034	FiveGLean.TS23502.pduEstAmfGeoSatId	9caa667db1f843ad	029a09c2444a8234	404288baaadee49b	if amf.satelliteBackhaul == .geo then amf.geoSatelliteId else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-039	FiveGLean.TS23502.PduEstSubData	9685e5b98d79b181	088e1ed0c52c8bf9	92a7b06e4ace790f	staticIp : Option String := none
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.2.2.1-037	FiveGLean.TS23502.pduEstUdmSliceUsagePolicy	1adac897738facb3	42cbf463e8e939f0	a65432fdaa536fb7	the UDM may provide the policy: the code always provides it
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.2.2.1-120	FiveGLean.TS23502.pduEstUdmRegister	264da2bec7f5bf46	906829c3e7b6c9f5	760463d1801f61a3	({ udm with uecmRegistrations := entry :: udm.uecmRegistrations }, true)
