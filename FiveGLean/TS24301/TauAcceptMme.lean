@@ -133,27 +133,48 @@ any combination of the items. -/
 def sfParamsMayBeSent (ueSupportsSf mmeSfMode normalOrPeriodic : Bool) (p : SfParams) : Bool :=
   ueSupportsSf && mmeSfMode && normalOrPeriodic && p.items > 0
 
-/-- Unavailability period duration: the UE value or the one determined from satellite coverage;
-stored and sent in the Unavailability configuration IE. -/
+/-- The Unavailability information IE of the TRACKING AREA UPDATE REQUEST. -/
+structure UnavailabilityIe where
+  duration : Option Nat := none
+  start : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- Where the MME takes a value from: the UE or the satellite coverage availability
+information. -/
+inductive ValueSource where
+  | ue
+  | coverage
+  deriving DecidableEq, Repr
+
+/-- For a request with the IE, the MME determines the unavailability period duration as the UE
+value or the one it derives from satellite coverage. -/
 @[req "REQ-24301-5.5.3.2.4-032" "REQ-24301-5.5.3.2.4-033"]
-def unavailabilityDuration (fromUe fromCoverage : Option Nat) : Option Nat :=
-  fromUe.orElse (fun _ => fromCoverage)
+def unavailabilityDuration (ie : Option UnavailabilityIe) (source : ValueSource)
+    (fromCoverage : Option Nat) : Option Nat :=
+  ie.bind fun i => match source with
+    | .ue => i.duration
+    | .coverage => fromCoverage
 
-/-- Start of the unavailability period, from the UE or from coverage, stored and sent. -/
+/-- The same for the start of the unavailability period. -/
 @[req "REQ-24301-5.5.3.2.4-036" "REQ-24301-5.5.3.2.4-037"]
-def unavailabilityStart (fromUe fromCoverage : Option Nat) : Option Nat :=
-  fromUe.orElse (fun _ => fromCoverage)
+def unavailabilityStart (ie : Option UnavailabilityIe) (source : ValueSource)
+    (fromCoverage : Option Nat) : Option Nat :=
+  ie.bind fun i => match source with
+    | .ue => i.start
+    | .coverage => fromCoverage
 
-/-- Without a UE provided start, the start is the reception time of the request. -/
+/-- For a request with the IE but without a start, the start is the time at which the MME
+received the request. -/
 @[req "REQ-24301-5.5.3.2.4-039"]
-def unavailabilityStartOrReceived (fromUe : Option Nat) (receivedAt : Nat) : Nat :=
-  fromUe.getD receivedAt
+def unavailabilityStartOrReceived (ie : Option UnavailabilityIe) (receivedAt : Nat) :
+    Option Nat :=
+  ie.map fun i => i.start.getD receivedAt
 
-/-- The UE is unreachable until a normal update without unavailability information, and the
-connection is released at once when no start was provided. -/
+/-- The MME releases the NAS signalling connection right after the update in which the UE
+provided the information without a start. -/
 @[req "REQ-24301-5.5.3.2.4-041"]
-def unavailabilityReachability (providedInfo providedStart : Bool) : Bool × Bool :=
-  (providedInfo, providedInfo && !providedStart)
+def releasesAfterUpdate (ie : Option UnavailabilityIe) : Bool :=
+  ie.any fun i => i.start.isNone
 
 /-- Bases for the periodic update, mobile reachable and implicit detach timers. -/
 inductive TimerBasis where
@@ -235,17 +256,39 @@ def attachedForEmergencyOnlyAfterN1 (n1ToS1 onlyEmergencyActive : Bool) : Bool :
 def mmeAcceptsWithoutActiveBearers (lipaBearersDeactivated noActiveBearerRemains : Bool) : Bool :=
   !(lipaBearersDeactivated && noActiveBearerRemains)
 
-/-- Action on a SIPTO at the local network PDN connection at completion of the procedure. -/
-inductive SiptoAction where
-  | detachReattach
-  | deactivateReactivationRequested
-  | none
+/-- A SIPTO at the local network PDN connection: with a collocated L-GW or with a stand-alone GW,
+with the value stored in the bearer context and the one that the lower layer provides with the
+request. -/
+inductive SiptoConnection where
+  | collocatedLGw (pgwAddress : Nat) (providedLGwAddress : Option Nat)
+  | standaloneGw (lhnId : Nat) (providedLhnId : Option Nat)
   deriving DecidableEq, Repr
 
+/-- The UE moved away from the gateway: the provided value differs or none is provided. -/
+def SiptoConnection.moved : SiptoConnection → Bool
+  | .collocatedLGw stored provided | .standaloneGw stored provided => provided != some stored
+
+/-- Action on such a connection once the tracking area updating procedure is complete. -/
+inductive SiptoAction where
+  | detachReattachRequired
+  | deactivateDefaultBearer (esmCause : Nat)
+  deriving DecidableEq, Repr
+
+/-- For an accepted request from a UE that moved away from the gateway of such a connection: the
+last PDN connection is handled by a detach with "re-attach required" unless the UE and the MME
+support EMM-REGISTERED without PDN connection, in which case its default bearer is deactivated
+with #39; with another, non-SIPTO connection left the default bearer of each SIPTO connection is
+deactivated with #39. -/
 @[req "REQ-24301-5.5.3.2.4-069" "REQ-24301-5.5.3.2.4-070" "REQ-24301-5.5.3.2.4-071"]
-def siptoAction (isLastPdn noPdnSupported : Bool) : SiptoAction :=
-  if isLastPdn then (if noPdnSupported then .deactivateReactivationRequested else .detachReattach)
-  else .deactivateReactivationRequested
+def siptoAction (accepted : Bool) (c : SiptoConnection)
+    (isLastPdn ueSupportsNoPdn mmeSupportsNoPdn otherNonSiptoRemains : Bool) :
+    Option SiptoAction :=
+  if !accepted || !c.moved then none
+  else if isLastPdn then
+    if ueSupportsNoPdn && mmeSupportsNoPdn then some (.deactivateDefaultBearer 39)
+    else some .detachReattachRequired
+  else if otherNonSiptoRemains then some (.deactivateDefaultBearer 39)
+  else none
 
 /-- Bearer re-establishment according to the "active" flag and control plane CIoT use. -/
 inductive Reestablish where

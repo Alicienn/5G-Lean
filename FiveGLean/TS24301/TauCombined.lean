@@ -35,11 +35,37 @@ inductive CsPsMode where
 /-- The UE initiates the combined procedure only in CS/PS mode 1 or 2 and EMM-REGISTERED. -/
 def mayInitiateCombined (csPsOperation registered : Bool) : Bool := csPsOperation && registered
 
-/-- The IMSI attach is requested for the cases b, d, t and u; otherwise the update type is
-"combined TA/LA updating" unless explicitly specified otherwise. -/
+/-- What decides whether a combined procedure also asks for the IMSI attach. -/
+structure CombinedTrigger where
+  /-- Attached for EPS services and wants to perform an attach for non-EPS services. -/
+  wantsNonEpsAttach : Bool := false
+  /-- Intersystem change from A/Gb or Iu mode to S1 mode. -/
+  fromAGbOrIu : Bool := false
+  /-- Performed there a combined GPRS attach, IMSI attach, location area update or combined
+  routing area update. -/
+  csProcedureThere : Bool := false
+  /-- Moved there from S1 mode by an SRVCC or vSRVCC handover. -/
+  movedBySrvcc : Bool := false
+  /-- Performed the MM connection establishment for CS fallback emergency calls. -/
+  csfbEmergencyMm : Bool := false
+  /-- A location area update or combined routing area update followed it. -/
+  updatedSinceThen : Bool := false
+  /-- While camping on a location area that differs from the stored one. -/
+  otherLocationArea : Bool := false
+  /-- The MM update status is U2 NOT UPDATED. -/
+  mmNotUpdated : Bool := false
+  deriving DecidableEq, Repr
+
+/-- The update type is "combined TA/LA updating with IMSI attach" for an attach for non-EPS
+services and, after a change from A/Gb or Iu mode, after CS procedures or an SRVCC there, after
+CS fallback emergency calls without a later update in another location area, or with the MM
+update status U2; otherwise it is "combined TA/LA updating". -/
 @[req "REQ-24301-5.5.3.3.2-002" "REQ-24301-5.5.3.3.2-003" "REQ-24301-5.5.3.3.2-004" "REQ-24301-5.5.3.3.2-005"]
-def combinedUpdateType (cases : List TauCase) : CombinedUpdateType :=
-  if cases.any (fun cz => cz == .b || cz == .d || cz == .t || cz == .u) then
+def combinedUpdateType (t : CombinedTrigger) : CombinedUpdateType :=
+  if t.wantsNonEpsAttach ||
+      (t.fromAGbOrIu &&
+        (t.csProcedureThere || t.movedBySrvcc ||
+          (t.csfbEmergencyMm && !t.updatedSinceThen && t.otherLocationArea) || t.mmNotUpdated)) then
     .combinedWithImsiAttach
   else .combined
 
