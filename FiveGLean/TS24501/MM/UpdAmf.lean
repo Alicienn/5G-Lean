@@ -509,11 +509,8 @@ values: the new 5G-GUTI only, or the old 5G-S-TMSI first within the old TAI list
 (instead of the old one if a new TAI list was provided). The paging parameters: the
 new value if none was assigned or if it is the same; otherwise the old one first
 (if configured) and the new one. -/
-@[req "REQ-24501-5.5.1.3.8-026" "REQ-24501-5.5.1.3.8-027" "REQ-24501-5.5.1.3.8-028"
-  "REQ-24501-5.5.1.3.8-029" "REQ-24501-5.5.1.3.8-030" "REQ-24501-5.5.1.3.8-031"
-  "REQ-24501-5.5.1.3.8-032" "REQ-24501-5.5.1.3.8-033" "REQ-24501-5.5.1.3.8-034"
-  "REQ-24501-5.5.1.3.8-035" "REQ-24501-5.5.1.3.8-036" "REQ-24501-5.5.1.3.8-037"
-  "REQ-24501-5.5.1.3.8-038" "REQ-24501-5.5.1.3.8-042" "REQ-24501-5.5.1.3.8-043"]
+@[req "REQ-24501-5.5.1.3.8-037" "REQ-24501-5.5.1.3.8-038"
+  "REQ-24501-5.5.1.3.8-042" "REQ-24501-5.5.1.3.8-043"]
 def pagingPlan (cfg : Config) (s : AmfUpd) : PagingPlan :=
   let a := s.assist
   { gutis := if s.bothGutis then (if cfg.oldGutiFirst then [.old, .new] else [.new]) else [.new]
