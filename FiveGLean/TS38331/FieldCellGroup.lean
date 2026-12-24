@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38133.GapConfiguration
+import FiveGLean.TS38323.Dsr
 
 /-!
 # TS 38.331 clause 6.3.2: cell group and MAC cell group configuration fields
@@ -138,21 +140,26 @@ def srAtCellSwitch (idInCommand : Option Nat) (configured : List Nat) : Option N
 
 /-! ## SCells, measurement gaps and DRX groups -/
 
-inductive GapMechanism where
-  | networkControlled
-  | autonomous
-  deriving Repr, DecidableEq
-
-/-- How a preconfigured measurement gap is activated and deactivated, depending
-on whether `preConfGapStatus` is configured (on the BWP or the SCell). The bit
-of a gap that is not preconfigured is ignored (`gapStatusBit`). -/
+/-- The status of a pre-configured measurement gap, when the UE switches to the
+BWP or while the SCell is deactivated: as its bit of `preConfGapStatus` says when
+that field is configured (network-controlled, 1 is activated), else as the UE
+decides by itself from which measurements need gaps (autonomous, TS 38.133
+clause 9.1.7). `none` for a gap that is not pre-configured. -/
 @[req "REQ-38331-6.3.2-012" "REQ-38331-6.3.2-052"]
-def gapMechanism (preconfigured statusConfigured : Bool) : Option GapMechanism :=
-  if preconfigured then some (if statusConfigured then .networkControlled else .autonomous)
+def preConfiguredGapStatus (preconfigured : Bool) (statusBit : Option Bool)
+    (needsGaps : List Bool) : Option TS38133.GapConfiguration.PreMgStatus :=
+  if preconfigured then
+    some (match statusBit with
+      | some bit => if bit then .activated else .deactivated
+      | none => TS38133.GapConfiguration.preMgStatus needsGaps)
   else none
 
-/-- A gap that is not preconfigured follows neither mechanism. -/
-theorem no_mechanism_unless_preconfigured (n : Bool) : gapMechanism false n = none := rfl
+#guard preConfiguredGapStatus true (some true) [] = some .activated
+#guard preConfiguredGapStatus true none [false] = some .deactivated
+
+/-- A gap that is not pre-configured has no such status. -/
+theorem no_status_unless_preconfigured (bit : Option Bool) (needsGaps : List Bool) :
+    preConfiguredGapStatus false bit needsGaps = none := rfl
 
 /-- The bit of one measurement gap in `preConfGapStatus`, which the UE ignores
 unless the gap is a pre-configured one. -/
@@ -230,9 +237,13 @@ def listsEverywhere (groups : List Lcg) : Bool :=
   groups.all (fun g => g.thresholds.isEmpty)
     || groups.all fun g => !g.remainingTime.isSome || !g.thresholds.isEmpty
 
+/-- The delay status reporting data volume of the i:th threshold of a logical
+channel (TS 38.323 clause 5.15), which considers the non-delay-reporting data
+when `dsr-ReportNonDelayCriticalData` says so. -/
 @[req "REQ-38331-6.3.2-189"]
-def statusOrder (nonDelayFirst : Bool) (delayData nonDelayData : Nat) : List Nat :=
-  if nonDelayFirst then [nonDelayData, delayData] else [delayData, nonDelayData]
+def dsrDataVolume (reportNonDelayCriticalData : Bool) (a : TS38323.DsrAssoc)
+    (kind : TS38323.RbKind) (n : Nat) (st : TS38323.TxState) (i : Nat) : Nat :=
+  TS38323.dsrVolume { a with reportNonDelay := reportNonDelayCriticalData } kind n st i
 
 /-! ## Examples -/
 

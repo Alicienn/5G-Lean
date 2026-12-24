@@ -17,13 +17,19 @@ open FiveGLean.Spec
 
 /-! ## Fields of the inter-node messages (11.2.2) -/
 
-/-- The SN tells the MN whenever the band combination or feature set it chose
-for the SCG changes, allowed or not. -/
+/-- What the SN sends to the MN in this field: the band combination and feature
+set it now selects for the SCG, whenever either differs from the previous
+selection, also when `allowedBC-ListMRDC` allows the new one; `none` when the
+selection is unchanged. -/
 @[req "REQ-38331-11.2.2-003"]
-def mustInform (old new : Nat × Nat) : Bool := old != new
+def informedSelection (old new : Nat × Nat) : Option (Nat × Nat) :=
+  if old = new then none else some new
 
-theorem unchanged_selection_not_informed (s : Nat × Nat) : mustInform s s = false := by
-  simp [mustInform]
+#guard informedSelection (1, 2) (1, 3) = some (1, 3)
+#guard informedSelection (1, 2) (1, 2) = none
+
+theorem unchanged_selection_not_informed (s : Nat × Nat) : informedSelection s s = none := by
+  simp [informedSelection]
 
 /-- The power headrooms reported, each with the SRS resource set it is
 associated with: two when two PHRs are enabled, one per set, else one that is
