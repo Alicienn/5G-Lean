@@ -33,8 +33,10 @@ inductive Path where
   /-- NR SRB3, not within `DLInformationTransferMRDC` (NR-DC). -/
   | srb3
   /-- E-UTRA SRB1 or `MobilityFromNRCommand`, (NG)EN-DC; whether in
-  `RRCConnectionResume`, and whether CPC was configured from E-UTRA. -/
-  | eutra (inResume cpcFromEutra : Bool)
+  `RRCConnectionResume`, and whether the message is applied due to the execution
+  of a CPC configured by `conditionalReconfiguration` in the E-UTRA
+  `nr-SecondaryCellGroupConfig`. -/
+  | eutra (inResume cpcExecution : Bool)
   /-- Within `nr-SecondaryCellGroupConfig` received over SRB3 in
   `DLInformationTransferMRDC` ((NG)EN-DC). -/
   | eutraSrb3Transfer
@@ -464,9 +466,13 @@ inductive Step where
   | activateScgWithoutSn
   | deactivateScg
   | randomAccess (onPsCell : Bool)
-  | determineSuccessPsCell
+  /-- The successful PSCell change or addition report determination (5.7.10.7),
+  once the random access of the reconfiguration with sync of the SCG succeeds. -/
+  | determineSuccessPsCellAfterRa
   | releaseSuccessPsCellConfig
-  | determineSuccessHo
+  /-- The successful handover report determination (5.7.10.6), once the random
+  access of the MCG succeeds or lower layers report the LTM switch done. -/
+  | determineSuccessHoAfterRaOrLtm
   | releaseSuccessHoConfig
   | releaseThresholdPercentageT304
   | releaseEutraConditional
@@ -501,7 +507,7 @@ def activationNrDc (c : Ctx) (m : Message) : List Step :=
     .activateScg ::
       if scgSync m then
         when_ (!(c.appliedLtm.isSome && c.ltmSkipsRa)) [.randomAccess true]
-        ++ when_ c.successPsCellConfigured [.determineSuccessPsCell]
+        ++ when_ c.successPsCellConfigured [.determineSuccessPsCellAfterRa]
       else if c.scgWasDeactivated && c.scgNeedsRa then [.randomAccess true]
       else [.procedureEnds]
   else []
@@ -511,7 +517,7 @@ def activationNrDc (c : Ctx) (m : Message) : List Step :=
 def scgOverSrb3 (c : Ctx) (m : Message) : List Step :=
   if c.path = .srb3Transfer true ∧ c.scgState = false then
     if scgSync m then
-      .randomAccess true :: when_ c.successPsCellConfigured [.determineSuccessPsCell]
+      .randomAccess true :: when_ c.successPsCellConfigured [.determineSuccessPsCellAfterRa]
     else [.procedureEnds]
   else []
 
@@ -539,7 +545,7 @@ def submission (c : Ctx) (m : Message) : List Step :=
   | .srb3Transfer false =>
     when_ (m.mrdc.isNone && c.scgState) [.deactivateScg] ++ [.submit .srb1]
   | .srb3 =>
-    when_ (scgSync m && c.successPsCellConfigured) [.determineSuccessPsCell] ++ [.submit .srb3]
+    when_ (scgSync m && c.successPsCellConfigured) [.determineSuccessPsCellAfterRa] ++ [.submit .srb3]
   | .srb1 =>
     when_ (c.nrDc && m.mrdc.isNone)
       [if c.scgState then .deactivateScg else .activateScgWithoutSn]
@@ -613,7 +619,7 @@ theorem srb3_submissions (c : Ctx) (m : Message) :
     (c.path = .srb3Transfer false → .submit .srb1 ∈ submission c m) ∧
     (c.path = .srb3 → .submit .srb3 ∈ submission c m ∧
       (scgSync m = true → c.successPsCellConfigured = true →
-        .determineSuccessPsCell ∈ submission c m)) := by
+        .determineSuccessPsCellAfterRa ∈ submission c m)) := by
   refine ⟨fun p => by simp [submission, p], fun p => ⟨by simp [submission, p], fun y s => ?_⟩⟩
   simp [submission, p, y, s, when_]
 
@@ -655,7 +661,7 @@ def successHandover (c : Ctx) (m : Message) : List Step :=
   if mcgSync m then
     when_ (c.successHoConfigured &&
       ((!m.condExecAfterSelection && !c.ltmAfterSelection) || !c.t316Running))
-      [.determineSuccessHo]
+      [.determineSuccessHoAfterRaOrLtm]
     ++ when_ (c.successHoConfigured && c.t316Running)
       [.releaseSuccessHoConfig, .releaseThresholdPercentageT304]
     ++ [.releaseSuccessPsCellConfig]
