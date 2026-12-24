@@ -308,26 +308,34 @@ theorem knasEnc_from_kamf (kamf : Octets) (integrity ciphering : UInt8) (ulCount
   ⟨rfl, rfl, rfl, rfl⟩
 
 /-- K_SEAF and K_AMF go where K_AUSF goes. -/
-@[req "REQ-33501-6.2.2.2-013" "REQ-33501-6.2.2.2-016"]
 def storageOfAll (usim5g : Bool) : List (KeyName × Storage) :=
   [.kausf, .kseaf, .kamf].map (·, keyStorage usim5g)
 
-/-- K_AUSF goes to the USIM when the USIM supports 5G parameters storage, else to the
-non-volatile memory of the ME. -/
-@[req "REQ-33501-6.2.2.2-007" "REQ-33501-6.2.2.2-008"]
-theorem kausf_storage (usim5g : Bool) :
-    (KeyName.kausf, if usim5g then Storage.usim else .nonVolatileMe) ∈ storageOfAll usim5g := by
-  cases usim5g <;> simp [storageOfAll, keyStorage]
+/-- What the ME has written to the USIM and to its own non-volatile memory. -/
+structure UeKeyMemories where
+  usim : List (KeyName × Octets) := []
+  meNonVolatile : List (KeyName × Octets) := []
+  deriving DecidableEq, Repr
 
-/-- With 5G parameters storage, K_SEAF is stored in the USIM. -/
-@[req "REQ-33501-6.2.2.2-012"]
-theorem kseaf_in_usim : (KeyName.kseaf, Storage.usim) ∈ storageOfAll true := by
-  simp [storageOfAll, keyStorage]
+/-- The ME writes K_AUSF, K_SEAF and K_AMF to the USIM when it has the 5G parameters storage,
+otherwise to its non-volatile memory. -/
+def storeUeKeys (usim5g : Bool) (kausf kseaf kamf : Octets) : UeKeyMemories :=
+  let keys := [(KeyName.kausf, kausf), (.kseaf, kseaf), (.kamf, kamf)]
+  if usim5g then { usim := keys } else { meNonVolatile := keys }
 
-/-- With 5G parameters storage, K_AMF is stored in the USIM. -/
-@[req "REQ-33501-6.2.2.2-015"]
-theorem kamf_in_usim : (KeyName.kamf, Storage.usim) ∈ storageOfAll true := by
-  simp [storageOfAll, keyStorage]
+/-- With 5G parameters storage, the three keys are written to the USIM. -/
+@[req "REQ-33501-6.2.2.2-007" "REQ-33501-6.2.2.2-012" "REQ-33501-6.2.2.2-015"]
+theorem keys_stored_on_usim (kausf kseaf kamf : Octets) :
+    storeUeKeys true kausf kseaf kamf =
+      { usim := [(.kausf, kausf), (.kseaf, kseaf), (.kamf, kamf)] } :=
+  rfl
+
+/-- Otherwise the three keys are written to the non-volatile memory of the ME. -/
+@[req "REQ-33501-6.2.2.2-008" "REQ-33501-6.2.2.2-013" "REQ-33501-6.2.2.2-016"]
+theorem keys_stored_in_me (kausf kseaf kamf : Octets) :
+    storeUeKeys false kausf kseaf kamf =
+      { meNonVolatile := [(.kausf, kausf), (.kseaf, kseaf), (.kamf, kamf)] } :=
+  rfl
 
 /-- The deletion of a stored K_AUSF at power up that the UE may do for a USIM
 without the 5G parameters extended storage: the ngKSI becomes `111`. -/
@@ -367,14 +375,29 @@ def storeNasKey (_old : NasKeyStores) (ksi : Ksi) (kamf : Octets) (guti : Option
     NasKeyStores :=
   { ue := some { ksi, kamf, guti }, amf := some { ksi, kamf, guti } }
 
-/-- The latest K_AUSF is the one of the latest successful primary authentication, whatever
-access produced it. -/
-@[req "REQ-33501-6.3.2.1-005"]
-def latestKausf (produced : List (Access × Octets)) : Option Octets :=
-  produced.getLast?.map (·.2)
+/-- One primary authentication run: the access it ran over, whether it succeeded, and the
+K_AUSF it derived. -/
+structure AuthOutcome where
+  access : Access
+  success : Bool
+  kausf : Octets
 
-theorem latestKausf_any_access (l : List (Access × Octets)) (a : Access) (k : Octets) :
-    latestKausf (l ++ [(a, k)]) = some k := by
+/-- The latest K_AUSF is that of the latest successful primary authentication, whatever
+access it ran over. -/
+def latestKausf (runs : List AuthOutcome) : Option Octets :=
+  (runs.filter (·.success)).getLast?.map (·.kausf)
+
+/-- The UE and the HN both use the K_AUSF of the latest successful run, over either access,
+here for the MAC of UE Parameters Update Data; a failed run changes nothing. -/
+@[req "REQ-33501-6.3.2.1-005"]
+theorem ue_and_hn_use_latest_kausf (ueRuns hnRuns : List AuthOutcome) (a : Access)
+    (k data counter : Octets) :
+    (latestKausf (ueRuns ++ [⟨a, true, k⟩])).map (upuMacIAusf · data counter) =
+        some (upuMacIAusf k data counter) ∧
+      (latestKausf (hnRuns ++ [⟨a, true, k⟩])).map (upuMacIAusf · data counter) =
+        some (upuMacIAusf k data counter) ∧
+      latestKausf (ueRuns ++ [⟨a, false, k⟩]) = latestKausf ueRuns ∧
+      latestKausf (hnRuns ++ [⟨a, false, k⟩]) = latestKausf hnRuns := by
   simp [latestKausf]
 
 /-- The AUSF stores the challenge with the identity it received at initiation, which also

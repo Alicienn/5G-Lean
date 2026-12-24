@@ -786,4 +786,12 @@ theorem smc_agreement (cfg : Config) (hdec : ∀ m, cfg.codec.dec (cfg.codec.enc
   rw [Option.isSome_map] at this
   rw [this]; exact h3
 
+/-- An initial NAS message sent without a valid 5G NAS security context is included
+entirely in the NAS message container IE of the SECURITY MODE COMPLETE message. -/
+@[req "REQ-24501-5.5.1.2.2-092"]
+theorem completeMsg_entire_initial_message (u : UeState) (c : Command) (m : Bytes)
+    (h : u.initialMsg = some (m, true)) :
+    completeMsg u c = .complete (some m) (if c.imeisvRequested then some u.imeisv else none) := by
+  simp [completeMsg, h]
+
 end FiveGLean.TS24501.Security.Smc

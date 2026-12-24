@@ -195,8 +195,9 @@ def aAck (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
           (m.pduList idPDUSessionResourceFailedToSetupListHOAck)).map (·.1)
         ({ s with tgt := .acked amf r },
           .inr (.targetPrepared m) ::
-          (if noPdu then [.inr (.ignored .noPduSessionList)] else
-            .inr (.transferToSmf ids) :: coreDirs cfg handoverRequestAckRules m))
+          (if noPdu then
+            .inr (.ignored .noPduSessionList) :: amfDirs cfg handoverRequestAckRules m
+          else .inr (.transferToSmf ids) :: coreDirs cfg handoverRequestAckRules m))
   | _, _, _ => aign s .noContext
 
 /-- HANDOVER FAILURE received. -/

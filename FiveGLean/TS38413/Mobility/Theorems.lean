@@ -168,6 +168,14 @@ theorem srcPrepFailure_enabled (s : GnbState) (m : NgMsg)
   · simp [srcPrepFailure, hid, ign, envOf] at ho
     subst ho; simp [GnbOut.isPrepFail] at hc
 
+/-- After the source node initiated the Handover Cancel procedure, a HANDOVER COMMAND and a
+HANDOVER PREPARATION FAILURE for this UE are both ignored: no state change and no message. -/
+@[req "REQ-38413-8.4.1.3-004"]
+theorem ignored_after_cancel (cfg : Cfg) (s : GnbState) (m : NgMsg) (r : Bool)
+    (hs : s.src = .cancelling r) (hi : s.srcIds m = true) :
+    srcCommand cfg s m = ign s .afterCancel ∧ srcPrepFailure cfg s m = ign s .afterCancel := by
+  simp [srcCommand, srcPrepFailure, hs, hi]
+
 /-- (b) The cancellation ends in `idle`. -/
 theorem srcCancelDone_idle (s : GnbState) (r : Bool) (h : s.src = .cancelling r) :
     (srcCancelDone s).1.src = .idle := by

@@ -35,3 +35,5 @@ withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.3-004	FiveGLean.TS33501.
 withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.2-004	FiveGLean.TS33501.seafRequest	2026-12-24	read through a next command that removed lines with grep; to read again
 withdrawn	33501-a893381b-2a42f7.k.f.c	REQ-33501-6.1.1.4.2-003	FiveGLean.TS33501.ueServingNetworkName	2026-12-24	a free parameter does not answer the qualifier naming which network's SN Id is used
 withdrawn	33501-a893381b-2a42f7.k.f.c	REQ-33501-6.1.1.4.3-003	FiveGLean.TS33501.seafServingNetworkName	2026-12-24	a free parameter does not answer the qualifier naming which network's SN Id is used
+withdrawn	33501-a893381b-2a42f7.k.f.c	REQ-33501-6.2.2.2-013	FiveGLean.TS33501.storageOfAll	2026-12-24	a list of key names and places is not a stored key
+withdrawn	33501-a893381b-2a42f7.k.f.c	REQ-33501-6.2.2.2-016	FiveGLean.TS33501.storageOfAll	2026-12-24	a list of key names and places is not a stored key

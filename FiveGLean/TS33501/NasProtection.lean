@@ -72,13 +72,30 @@ structure NasAlgInput where
   count : BitVec 32
   deriving DecidableEq, Repr
 
-/-- KEY is K_NASint, BEARER the connection identifier, DIRECTION 0 for uplink and
-1 for downlink. -/
-@[req "REQ-33501-6.4.3.1-001" "REQ-33501-6.4.3.1-002" "REQ-33501-6.4.3.1-003"
-  "REQ-33501-6.4.3.1-004"]
+/-- The input of a NAS algorithm for a given key, connection, direction bit and NAS COUNT. -/
 def nasIntegrityInput (kNasInt : Octets) (a : Access) (downlink : Bool) (c : NasCount) :
     NasAlgInput :=
   { key := kNasInt, bearer := nasConnectionId a, direction := downlink, count := c.toCount32 }
+
+/-- The inputs of the NAS integrity algorithm: KEY is K_NASint derived from K_AMF for that
+algorithm, BEARER the NAS connection identifier, DIRECTION 0 for uplink and 1 for downlink,
+COUNT the NAS COUNT. -/
+@[req "REQ-33501-6.4.3.1-001" "REQ-33501-6.4.3.1-002" "REQ-33501-6.4.3.1-003"
+  "REQ-33501-6.4.3.1-004"]
+def nasMacInput (A : Algorithms) (algs : Algs) (kamf : Octets) (a : Access) (dir : Direction)
+    (c : NasCount) : NasAlgInput :=
+  { key := A.kNasInt kamf algs.integrity, bearer := nasConnectionId a,
+    direction := decide (dir = .downlink), count := c.toCount32 }
+
+/-- The MAC of a NAS message is the integrity algorithm applied with that key, COUNT and
+BEARER. -/
+theorem computeMac_uses_nasMacInput (A : Algorithms) (algs : Algs) (kamf : Octets) (a : Access)
+    (dir : Direction) (c : NasCount) (sqn : Fin 256) (body : Bytes) (h : algs.integrity ≠ 0) :
+    computeMac A algs kamf c (nasConnectionId a) dir sqn body =
+      A.mac algs.integrity (nasMacInput A algs kamf a dir c).key
+        (nasMacInput A algs kamf a dir c).count (nasMacInput A algs kamf a dir c).bearer dir
+        (macInput sqn body) := by
+  simp [computeMac, nasMacInput, h]
 
 /-- COUNT is `0x00 || NAS COUNT`: the value of the 24-bit NAS COUNT in 32 bits. -/
 @[req "REQ-33501-6.4.3.1-005"]
@@ -86,11 +103,22 @@ theorem nasIntegrityInput_count (k : Octets) (a : Access) (d : Bool) (c : NasCou
     (nasIntegrityInput k a d c).count.toNat = c.toNat ∧ c.toNat < 2 ^ 24 :=
   ⟨c.toCount32_toNat, c.toNat_lt⟩
 
-/-- Ciphering takes the same inputs with K_NASenc, plus the key stream length. -/
+/-- Ciphering takes the inputs of NAS integrity protection with K_NASenc, derived from K_AMF
+for the ciphering algorithm, as KEY, and also the length of the key stream: that of the message
+to cipher, in octets. -/
 @[req "REQ-33501-6.4.4.1-001"]
-def nasCipherInput (kNasEnc : Octets) (a : Access) (downlink : Bool) (c : NasCount)
-    (length : Nat) : NasAlgInput × Nat :=
-  ({ nasIntegrityInput kNasEnc a downlink c with }, length)
+def nasCipherInput (A : Algorithms) (algs : Algs) (kamf : Octets) (a : Access) (dir : Direction)
+    (c : NasCount) (message : Octets) : NasAlgInput × Nat :=
+  ({ nasMacInput A algs kamf a dir c with key := A.kNasEnc kamf algs.ciphering }, message.length)
+
+/-- NAS ciphering applies the algorithm with that key, COUNT and BEARER. -/
+theorem applyCipher_uses_nasCipherInput (A : Algorithms) (algs : Algs) (kamf : Octets)
+    (a : Access) (dir : Direction) (c : NasCount) (message : Octets) (h : algs.ciphering ≠ 0) :
+    applyCipher A algs kamf c (nasConnectionId a) dir message =
+      A.cipher algs.ciphering (nasCipherInput A algs kamf a dir c message).1.key
+        (nasCipherInput A algs kamf a dir c message).1.count
+        (nasCipherInput A algs kamf a dir c message).1.bearer dir message := by
+  simp [applyCipher, nasCipherInput, nasMacInput, h]
 
 /-- Two inputs with the same key, connection and direction but different counts
 are different, so no keystream is reused. -/
@@ -396,9 +424,7 @@ theorem nia0_mac_not_checked (A : Algorithms) (ctx : SecCtx) (b : Fin 32) (d : D
     check A ctx b d g ch { s with mac := mac } = check A ctx b d g ch s := by
   simp [check, ha, check.verifyRx, h]
 
-/-- The receiver accepts each NAS COUNT value only once with the same security context: after
-one accepted message, any message that leads to the same NAS COUNT is refused. -/
-@[req "REQ-33501-6.4.3.2-003"]
+/-- A message that leads to the NAS COUNT just accepted is refused. -/
 theorem nas_count_accepted_once (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
     (d : Direction) (g g' : Bool) (ch ch' : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
     (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)
@@ -450,6 +476,86 @@ theorem nas_integrity_and_replay (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 3
       · cases hv
       · rename_i hm
         exact Classical.not_not.mp hm
+
+/-- The receiving context after the given messages (connection, direction, how the NAS COUNT
+is estimated, message) have been checked one after the other. -/
+def receiveInTurn (A : Algorithms) (ctx : SecCtx) :
+    List (Fin 32 × Direction × Bool × Estimate × Sealed) → SecCtx
+  | [] => ctx
+  | (b, d, g, ch, s) :: later =>
+    match check A ctx b d g ch s with
+    | .ok _ _ ctx' => receiveInTurn A ctx' later
+    | .fail => receiveInTurn A ctx later
+
+/-- Accepting a message keeps the algorithms and every NAS COUNT accepted before. -/
+theorem check_keeps_accepted (A : Algorithms) {ctx ctx' : SecCtx} {b : Fin 32} {d : Direction}
+    {g : Bool} {ch : Estimate} {s : Sealed} {m : Bytes} {c : NasCount}
+    (h : check A ctx b d g ch s = .ok m c ctx') :
+    ctx'.algs = ctx.algs ∧ ∀ x ∈ ctx.rx.accepted, x ∈ ctx'.rx.accepted := by
+  unfold check at h
+  split at h
+  · cases h
+  · rename_i algs ha
+    split at h
+    · cases h
+    · rename_i e _
+      split at h
+      · cases h
+      · rename_i rx hv
+        cases h
+        refine ⟨rfl, fun x hx => ?_⟩
+        unfold check.verifyRx at hv
+        split at hv
+        · cases hv
+          exact hx
+        · split at hv
+          · cases hv
+          · change x ∈ rx.accepted
+            rw [(Rx.accept_fresh hv).2]
+            exact List.mem_cons_of_mem _ hx
+
+theorem receiveInTurn_keeps_accepted (A : Algorithms) (c : NasCount)
+    (later : List (Fin 32 × Direction × Bool × Estimate × Sealed)) :
+    ∀ ctx : SecCtx, c ∈ ctx.rx.accepted →
+      (receiveInTurn A ctx later).algs = ctx.algs ∧
+        c ∈ (receiveInTurn A ctx later).rx.accepted := by
+  induction later with
+  | nil => exact fun _ hc => ⟨rfl, hc⟩
+  | cons x rest ih =>
+    intro ctx hc
+    obtain ⟨b, d, g, ch, s⟩ := x
+    unfold receiveInTurn
+    split
+    · rename_i ctx' h
+      have kept := check_keeps_accepted A h
+      have next := ih ctx' (kept.2 c hc)
+      exact ⟨next.1.trans kept.1, next.2⟩
+    · exact ih ctx hc
+
+/-- The receiver accepts each NAS COUNT value only once with the same security context: after
+one accepted message, and whatever it has received since, a message that leads to the same NAS
+COUNT is refused. -/
+@[req "REQ-33501-6.4.3.2-003"]
+theorem nas_count_stays_refused (A : Algorithms) (ctx ctx' : SecCtx) (b b' : Fin 32)
+    (d d' : Direction) (g g' : Bool) (ch ch' : Estimate) (s again : Sealed) (m : Bytes)
+    (c : NasCount) (later : List (Fin 32 × Direction × Bool × Estimate × Sealed))
+    (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)
+    (h : check A ctx b d g ch s = .ok m c ctx')
+    (h' : (receiveInTurn A ctx' later).rx.estimate g' ch' again.sqn = some c) :
+    check A (receiveInTurn A ctx' later) b' d' g' ch' again = .fail := by
+  have recorded := replay_protection_with_integrity A ctx ctx' b d g ch s m c algs ha h
+  rw [ite_eq_right hnull] at recorded
+  have still := receiveInTurn_keeps_accepted A c later ctx' (by simp [recorded])
+  have same : (receiveInTurn A ctx' later).algs = some algs := by
+    rw [still.1, (check_keeps_accepted A h).1, ha]
+  have refused : check.verifyRx A algs (receiveInTurn A ctx' later) c b' d' again = none := by
+    unfold check.verifyRx
+    rw [ite_eq_right hnull]
+    split
+    · rfl
+    · simp [Rx.accept, still.2]
+  unfold check
+  simp only [same, h', Option.orElse, refused]
 
 /-- The UE is ensured that the selection of algorithms was not manipulated: it accepts a NAS
 Security Mode Command only with the MAC over the message that carries the selection, and an AS
@@ -542,7 +648,7 @@ structure InitialPdu where
 /-- With no NAS security context only the cleartext IEs are sent; with one, the whole
 message goes ciphered in a container next to them, and everything is integrity protected.
 `cipher` is the NAS ciphering with the current context, `encode` the NAS encoding. -/
-@[req "REQ-33501-6.4.6-001" "REQ-33501-6.4.6-002" "REQ-33501-6.4.6-004" "REQ-33501-6.4.6-006"]
+@[req "REQ-33501-6.4.6-001" "REQ-33501-6.4.6-004" "REQ-33501-6.4.6-006"]
 def initialNasPdu (ctx : Option (Octets → Octets)) (encode : InitialMessage → Octets)
     (m : InitialMessage) : InitialPdu :=
   let clear := m.ies.filter (·.1.isCleartext)
@@ -551,12 +657,33 @@ def initialNasPdu (ctx : Option (Octets → Octets)) (encode : InitialMessage �
   | some cipher =>
     { cleartext := clear, container := some (cipher (encode m)), integrityProtected := true }
 
-/-- With a NAS security context the message sent is also integrity protected. -/
+/-- With a NAS security context the UE sends the whole message, cleartext IEs and ciphered
+container, under the NAS-MAC of that context. `encodePdu` is the NAS encoding of what is
+sent. -/
+@[req "REQ-33501-6.4.6-002"]
+def sendInitialNasWithContext (A : Algorithms) (context : SecCtx) (bearer : Fin 32)
+    (cipher : Octets → Octets) (encode : InitialMessage → Octets) (encodePdu : InitialPdu → Octets)
+    (m : InitialMessage) : ProtectResult :=
+  protect A context bearer .uplink .integrity (encodePdu (initialNasPdu (some cipher) encode m))
+
+/-- The message sent carries the message authentication code of all of it. -/
 @[req "REQ-33501-6.4.6-007"]
-theorem context_message_protected (cipher : Octets → Octets)
-    (encode : InitialMessage → Octets) (m : InitialMessage) :
-    (initialNasPdu (some cipher) encode m).integrityProtected = true :=
-  rfl
+theorem initial_message_carries_mac (A : Algorithms) (context context' : SecCtx) (bearer : Fin 32)
+    (cipher : Octets → Octets) (encode : InitialMessage → Octets) (encodePdu : InitialPdu → Octets)
+    (m : InitialMessage) (s : Sealed)
+    (h : sendInitialNasWithContext A context bearer cipher encode encodePdu m = .ok s context') :
+    ∃ algs count, context.algs = some algs ∧
+      s.body = encodePdu (initialNasPdu (some cipher) encode m) ∧
+      s.mac = computeMac A algs context.kamf count bearer .uplink count.sqn s.body := by
+  unfold sendInitialNasWithContext protect at h
+  split at h
+  · cases h
+  · rename_i algs ha
+    split at h
+    · cases h
+    · rename_i count tx' _
+      cases h
+      exact ⟨algs, count, ha, rfl, rfl⟩
 
 /-- Without a context nothing but the cleartext IEs leaves the UE. -/
 @[req "REQ-33501-6.4.6-005"]
@@ -567,27 +694,55 @@ theorem no_context_only_cleartext (encode : InitialMessage → Octets) (m : Init
   simp only [initialNasPdu, List.mem_filter] at h
   exact h.2
 
-/-- A context that uses NEA0 is discarded when the UE picks a PLMN outside the
-registered/equivalent ones from idle. -/
+/-- The context the UE holds after selecting PLMN `selected`: a context that uses NEA0 is
+discarded when the UE, in 5GMM-IDLE, selects a PLMN outside the registered and equivalent
+ones. -/
+def contextAfterPlmnSelection (idle : Bool) (registered : List Octets) (selected : Octets)
+    (context : Option SecCtx) : Option SecCtx :=
+  context.filter fun c =>
+    !(idle && !registered.contains selected && c.algs.any (·.ciphering == 0))
+
+/-- After the selection the UE keeps that context and builds its initial NAS message as this
+clause says, with what it still holds. -/
 @[req "REQ-33501-6.4.6-003"]
-def keepContextAtPlmnChange (idle newPlmnOutsideEquivalent : Bool) (ciphering : AlgId) : Bool :=
-  !(idle && newPlmnOutsideEquivalent && ciphering == 0)
+def initialNasAfterPlmnSelection (cipher : SecCtx → Octets → Octets) (idle : Bool)
+    (registered : List Octets) (selected : Octets) (context : Option SecCtx)
+    (encode : InitialMessage → Octets) (m : InitialMessage) : Option SecCtx × InitialPdu :=
+  let kept := contextAfterPlmnSelection idle registered selected context
+  (kept, initialNasPdu (kept.map cipher) encode m)
 
 /-- Whether the AMF requests the full initial message again in the Security Mode
 Command. -/
-@[req "REQ-33501-6.4.6-013"]
 def amfRequestsInitialMessage (wasProtected macOk deciphered : Bool) : Bool :=
   wasProtected && (!macOk || !deciphered)
 
-/-- The AMF authenticates the UE when it finds no context or the check fails. -/
-@[req "REQ-33501-6.4.6-009"]
+/-- The AMF has to authenticate the UE when it finds no context or the check fails. -/
 def amfNeedsAuthentication (contextFound macOk : Bool) : Bool := !contextFound || !macOk
 
 /-- The Security Mode Complete carries the full initial message if requested or
 if the UE sent it unprotected. -/
-@[req "REQ-33501-6.4.6-016"]
 def smcCompleteContainer (requested sentUnprotected : Bool) (full : Octets) : Option Octets :=
   if requested || sentUnprotected then some full else none
+
+/-- The NAS Security Mode Complete message of the UE: the PEI when it was requested and the NAS
+container. -/
+structure SmcComplete where
+  pei : Option Octets
+  nasContainer : Option Octets
+  deriving DecidableEq, Repr
+
+/-- Step 4: the UE answers a verified Security Mode Command with the Complete message, and puts
+the complete initial NAS message in its NAS container when the command asks for it or when the
+initial message went unprotected. A command that fails the verification gets no Complete
+message. -/
+@[req "REQ-33501-6.4.6-016"]
+def ueSecurityModeComplete (verified : Bool) (command : NasSmcCommand) (pei : Octets)
+    (sentUnprotected : Bool) (initialMessage : Octets) : Option SmcComplete :=
+  match ueSmcAnswer verified command pei with
+  | .complete sentPei =>
+    some ⟨sentPei,
+      smcCompleteContainer command.requestInitialMessage sentUnprotected initialMessage⟩
+  | .reject => none
 
 /-- The AMF answers the message in the container, when there is one. -/
 @[req "REQ-33501-6.4.6-017"]
@@ -614,6 +769,16 @@ theorem sms_transport_protected (A : Algorithms) (st st' : Store) (bearer : Fin 
     (h : send A st bearer dir true req m = .sent s st') :
     s.sht = .integrityCiphered ∧ s.sht.ciphered = true :=
   send_established rfl h
+
+/-- The UE takes the common context into use as it is to protect its Registration Request over
+an access, with the NAS COUNTs stored for that access and its NAS connection identifier. -/
+@[req "REQ-33501-6.3.2.2-004" "REQ-33501-6.3.2.2-005"]
+def protectRegistrationOver (A : Algorithms) (c : CommonNasContext) (a : Access)
+    (request : Bytes) : ProtectResult :=
+  protect A
+    { ksi := c.ksi, kamf := c.kamf, algs := some c.algs, tx := (c.counts a).1,
+      rx := (c.counts a).2 }
+    (nasConnectionId a) .uplink .integrity request
 
 /-! ## Two NAS connections with the same AMF (clause 6.4.2.2) -/
 
@@ -666,7 +831,6 @@ def secondNasSmc (s : TwoAccess) (a : Access) : TwoAccess :=
   smcOver s (TwoAccess.other a) (s.ctx a)
 
 /-- The second run takes the new context into use over the other access. -/
-@[req "REQ-33501-6.4.2.2-005"]
 theorem second_smc_activates_other (s : TwoAccess) (a : Access) (g : Nat) :
     (secondNasSmc (smcOver s a g) a).ctx3gpp = g ∧
       (secondNasSmc (smcOver s a g) a).ctxNon3gpp = g := by
@@ -680,6 +844,15 @@ theorem second_smc_activates_other (s : TwoAccess) (a : Access) (g : Nat) :
 def secondAccessCommand (first : NasSmcCommand) (caps : UeSecurityCapabilities) :
     NasSmcCommand :=
   { replayedCaps := caps, algs := first.algs, ngKsi := first.ngKsi }
+
+/-- When the other access still uses another context than the one activated over `a`, the AMF
+starts a NAS SMC run over it, sending the command of that run. When it does so, in the running
+procedure or in a later one, is its choice. -/
+@[req "REQ-33501-6.4.2.2-005"]
+def amfTriggerSecondSmc (s : TwoAccess) (a : Access) (first : NasSmcCommand)
+    (caps : UeSecurityCapabilities) : Option (Access × NasSmcCommand) :=
+  if s.ctx (TwoAccess.other a) = s.ctx a then none
+  else some (TwoAccess.other a, secondAccessCommand first caps)
 
 /-- After a successful second run over the other access, the UE and the AMF each keep, of the
 contexts they held, only those that an access still uses. -/
@@ -706,13 +879,14 @@ def alignAccesses (s : TwoAccess) (mappedOn3gpp nativeOnNon3gpp : Bool) : TwoAcc
   let a := alignmentAccess mappedOn3gpp nativeOnNon3gpp
   s.set a (s.ctx (TwoAccess.other a))
 
-/-- After a K_AMF change on 3GPP access the SMC runs over non-3GPP access and takes the
-context of 3GPP access into use there. -/
+/-- With the UE CM-CONNECTED on non-3GPP access, when the AMF does not hold the context the UE
+uses there (`held` lists those it holds), it runs a NAS SMC over non-3GPP access that takes the
+context of 3GPP access into use. -/
 @[req "REQ-33501-6.4.2.2-009"]
-theorem new_kamf_taken_over_non3gpp (s : TwoAccess) (native : Bool) :
-    alignmentAccess false native = .nonThreeGpp ∧
-      (alignAccesses s false native).ctxNon3gpp = s.ctx3gpp :=
-  ⟨rfl, rfl⟩
+def amfSmcOnNon3gpp (held : List Nat) (s : TwoAccess) : Option TwoAccess :=
+  if s.connectedNon3gpp && !held.contains s.ctxNon3gpp then
+    some (smcOver s .nonThreeGpp s.ctx3gpp)
+  else none
 
 /-- Whatever the case, both accesses use the same context afterwards. -/
 @[req "REQ-33501-6.4.2.2-010"]
@@ -738,19 +912,29 @@ theorem registration_accept_aligns_idle (s : TwoAccess) (h : s.connectedNon3gpp 
     (onRegistrationAccept3gpp s).ctxNon3gpp = s.ctx3gpp := by
   simp [onRegistrationAccept3gpp, h, TwoAccess.set]
 
-/-- When the context on 3GPP access is mapped, the AMF and the UE keep the native context
-that was in use on non-3GPP access. -/
+/-- The contexts an end, AMF or UE, holds after a Registration Accept over 3GPP access
+(`native` tells native contexts from mapped ones): those an access uses and, when 3GPP access
+uses a mapped context, also the native one that non-3GPP access used. -/
 @[req "REQ-33501-6.4.2.2-013" "REQ-33501-6.4.2.2-015"]
-def keptNativeContext (mappedOn3gpp : Bool) (nativeNon3gpp : Option SecCtx) : Option SecCtx :=
-  if mappedOn3gpp then nativeNon3gpp else none
+def heldAfterRegistrationAccept (native : Nat → Bool) (held : List Nat) (s : TwoAccess) :
+    List Nat :=
+  held.filter fun g =>
+    g == (onRegistrationAccept3gpp s).ctx3gpp || g == (onRegistrationAccept3gpp s).ctxNon3gpp ||
+      (!native s.ctx3gpp && native g && g == s.ctxNon3gpp)
 
-/-- The kept native context is taken into use by a NAS SMC. -/
+/-- The native context that non-3GPP access used is still held next to a mapped one. -/
+theorem native_context_kept (native : Nat → Bool) (held : List Nat) (s : TwoAccess)
+    (mapped : native s.ctx3gpp = false) (old : native s.ctxNon3gpp = true)
+    (h : s.ctxNon3gpp ∈ held) : s.ctxNon3gpp ∈ heldAfterRegistrationAccept native held s := by
+  simp [heldAfterRegistrationAccept, h, mapped, old]
+
+/-- To take the kept native context into use in place of a mapped one, the AMF runs a NAS SMC
+with it over 3GPP access. -/
 @[req "REQ-33501-6.4.2.2-014"]
-theorem kept_context_taken_by_smc (s : TwoAccess) (kept : Nat) :
-    (smcOver s .threeGpp kept).ctx .threeGpp = kept := by
-  obtain ⟨x, y, c, d⟩ := s
-  cases d <;> simp [smcOver, TwoAccess.set, TwoAccess.ctx, TwoAccess.other,
-    TwoAccess.connected]
+def amfSmcForKeptContext (native : Nat → Bool) (held : List Nat) (s : TwoAccess) :
+    Option TwoAccess :=
+  if native s.ctx3gpp then none
+  else (held.find? native).map (smcOver s .threeGpp)
 
 /-- Implicit key authentication of the serving network identifier: the UE takes `snId` as
 authenticated when a NAS message from the network carries the integrity code that the keys

@@ -75,7 +75,9 @@ composition exercises the behaviour.
   one flag per PDU session (8.2.2.2).
 * Some values come from the lower layers as optional inputs and are not checked: the paging
   capability of `ueRadioCapStep`, the user location of `modResultStep`.
-* `aAck` drops the directives addressed to the AMF when the request had no PDU session.
+* No link on: the choice of a backup AMF at reselection (8.7.1.2-006, -007), the *RAT
+  Information* IE when the AMF checks the supported RATs (8.7.1.4-002), and the *Security
+  Indication* IE that the SMF may send back at path switch (8.4.4.2-014).
 * The PSCell argument of `Misc.reportsOn` has no effect: every new location triggers a report for a
   change-of-serving-cell request.
 * No AMF reselection is modelled.
