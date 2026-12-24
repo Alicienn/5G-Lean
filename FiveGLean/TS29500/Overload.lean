@@ -75,13 +75,13 @@ def abateOne (alternativeAvailable : Bool) : Enforcement :=
   if alternativeAvailable then .redirect else .reject
 
 /-- Clause 6.4.2.1: a producer blocked by a 503/429 from a third NF answers its consumer
-with 502 `INBOUND_SERVER_ERROR`, except a V-SMF/I-SMF, which relays the status with
-`remoteError`. Any other status is not covered by this rule. -/
+with 502 `INBOUND_SERVER_ERROR`. The exception: a V-SMF/I-SMF between the AMF and the H-SMF/SMF
+relays the status with `remoteError`. Any other status is not covered by this rule. -/
 @[req "REQ-29500-6.4.2.1-010" "REQ-29500-6.4.2.1-011"]
-def relayedOverload (isVsmfOrIsmf : Bool) (downstream : Nat) :
+def relayedOverload (isVsmfOrIsmf consumerIsAmf blockedByHsmfOrSmf : Bool) (downstream : Nat) :
     Option (Nat × Option String × Bool) :=
   if downstream == 503 || downstream == 429 then
-    some (if isVsmfOrIsmf then (downstream, none, true)
+    some (if isVsmfOrIsmf && consumerIsAmf && blockedByHsmfOrSmf then (downstream, none, true)
       else (502, some "INBOUND_SERVER_ERROR", false))
   else none
 
@@ -137,9 +137,16 @@ def shouldSendOci (supported : Bool) (level threshold : Nat) : Bool :=
 
 /-- Clause 6.4.3.2: OCI is piggybacked in `3gpp-Sbi-Oci` headers, whether or not the peer
 supports the feature. -/
-@[req "REQ-29500-6.4.3.2-001" "REQ-29500-6.4.3.2-002" "REQ-29500-6.4.3.2-004"]
+@[req "REQ-29500-6.4.3.2-001" "REQ-29500-6.4.3.2-004"]
 def attachOci (generated : List OciEntry) (_peerSupportsOlcH : Bool) : List (String × String) :=
   generated.map (fun e => ("3gpp-Sbi-Oci", e.print))
+
+/-- Clause 6.4.3.2: the headers an NF, SCP or SEPP adds to the message sent to the peer: once it
+detects overload (`shouldSendOci`), its current OCI in `3gpp-Sbi-Oci` headers, else nothing. -/
+@[req "REQ-29500-6.4.3.2-002"]
+def overloadOciHeaders (supported : Bool) (level threshold : Nat) (current : List OciEntry) :
+    List (String × String) :=
+  if shouldSendOci supported level threshold then attachOci current false else []
 
 /-- Clause 6.4.3.1: an SCP or SEPP consumes OCI about SCPs and SEPPs and forwards OCI about
 producers and consumers. -/

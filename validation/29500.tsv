@@ -2484,3 +2484,17 @@ link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-005	FiveGLean.TS29500.isOver
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.1-004	FiveGLean.TS29500.abated	79135266a658c98b	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-008	FiveGLean.TS29500.abated	b6cf49a9112d893d	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
 link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-009	FiveGLean.TS29500.abated	21ecf13f9c400272	2450e45e336d8acc	7d7dad0b837e7cb7	(reqs.mergeSort abateBefore).take n
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.1-007	FiveGLean.TS29500.abateOne	9f83240d2d1838b9	2fe09e43acbc3a34	d9d6997153b77087	if alternativeAvailable then .redirect else .reject
+link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.4.2.1-010	FiveGLean.TS29500.relayedOverload	7024539786d58a66	5147a6b3a5daad21	dd5bf060f73e858f	a V-SMF or I-SMF relays the status whatever the requester and the blocking producer, although the exception only covers the AMF to H-SMF or SMF path
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.2.1-011	FiveGLean.TS29500.relayedOverload	9f9dd96ef4620bc0	5147a6b3a5daad21	dd5bf060f73e858f	the condition between AMF and H-SMF or SMF is left out
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.2-002	FiveGLean.TS29500.reject503	b4f2e926e244dfd7	9741b727752df8c9	13880b32573cbfef	problemDetail := detail
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.2-003	FiveGLean.TS29500.reject503	f86c031f15edcc36	9741b727752df8c9	13880b32573cbfef	{ status := 503, retryAfter, problemDetail := detail }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.3-002	FiveGLean.TS29500.reject429	b36a125a011cb451	58754c56dafa8621	a7235618a87cac87	some { status := 429, retryAfter }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-001	FiveGLean.TS29500.redirect307	b95a01b7722ee5dc	0b3984d3e6538bf0	522f08ec175f6e5b	some { status := 307, location := some uri }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-002	FiveGLean.TS29500.redirect307	75eb3e03fe1e834c	0b3984d3e6538bf0	522f08ec175f6e5b	| _ => none
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-003	FiveGLean.TS29500.redirect307	bade16ad54988954	0b3984d3e6538bf0	522f08ec175f6e5b	location := some uri
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-004	FiveGLean.TS29500.redirect307	11c914a5d8cbe3d6	0b3984d3e6538bf0	522f08ec175f6e5b	if load < ownLoad then some { status := 307, location := some uri }
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.2.4-005	FiveGLean.TS29500.redirectLoop	babb5f76b4393f8b	27b5439471346fb4	94906e5f13bf005b	visited.contains next
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.1-002	FiveGLean.TS29500.shouldSendOci	ef17a340ef126995	e0b2e743b47da2ae	2ab251ecd4bd3ba3	supported && decide (threshold ≤ level)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.2-001	FiveGLean.TS29500.attachOci	bed2a5a7b7b6dce3	4f593ed3e36b6584	efd6270a670883a3	generated.map (fun e => ("3gpp-Sbi-Oci", e.print))
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.4.3.2-002	FiveGLean.TS29500.attachOci	6d5acf223054be3a	4f593ed3e36b6584	efd6270a670883a3	the condition on the detection of overload is not expressed, the entries are attached unconditionally
