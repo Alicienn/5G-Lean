@@ -78,9 +78,6 @@ inductive PhrFormat where
 /-- The MAC CE the procedure instructs Multiplexing and Assembly to generate.
 `cellMultipanel` / `cellMtrp` tell for the PCell (single entry) whether it is
 configured with `multipanelScheme*` / multiple TRP PUSCH repetition. -/
-@[req "REQ-38321-5.4.6-032" "REQ-38321-5.4.6-033" "REQ-38321-5.4.6-034" "REQ-38321-5.4.6-035"
-  "REQ-38321-5.4.6-036" "REQ-38321-5.4.6-047" "REQ-38321-5.4.6-048" "REQ-38321-5.4.6-049"
-  "REQ-38321-5.4.6-050" "REQ-38321-5.4.6-051"]
 def phrFormat (c : PhrConfig) (cellMultipanel cellMtrp : Bool) : PhrFormat :=
   if c.multiplePhr then
     if c.mpeReportingFr2R17 then .enhancedMultiple
@@ -163,10 +160,25 @@ inductive PhrOutput where
 path loss has changed more than `phr-Tx-PowerFactorChange` dB (`db`, for a pathloss reference of
 an activated serving cell whose active DL BWP is not dormant, since the last PHR transmission), and
 the MAC entity has UL resources for a new transmission. -/
-@[req "REQ-38321-5.4.6-002"]
 def phrChangeTrigger (c : PhrConfig) (prohibitRunning : Bool) (db : Nat) (ulResources : Bool) :
     Bool :=
   !prohibitRunning && ulResources && decide (c.txPowerFactorChange < db)
+
+/-- A pathloss reference RS with the state of its Serving Cell: activated, whether its active DL
+BWP is the dormant one, and the change in dB since the last PHR transmission. -/
+structure PhrPathlossRs where
+  activated : Bool := true
+  dormantDlBwp : Bool := false
+  changeDb : Nat
+  deriving Repr
+
+/-- The path loss trigger over the pathloss references of the activated Serving Cells whose
+active DL BWP is not dormant: one of them is enough. -/
+@[req "REQ-38321-5.4.6-002"]
+def phrPathlossTriggers (c : PhrConfig) (prohibitRunning : Bool) (rs : List PhrPathlossRs)
+    (ulResources : Bool) : Bool :=
+  rs.any fun r => r.activated && !r.dormantDlBwp &&
+    phrChangeTrigger c prohibitRunning r.changeDb ulResources
 
 /-- The first UL resource for a new transmission since the last MAC reset starts
 `phr-PeriodicTimer`. -/
@@ -177,7 +189,6 @@ def phrFirstResourceCmds (c : PhrConfig) (seenFirstResource : Bool) : List (Time
 
 /-- Timer actions when a PHR is reported: `mpe-ProhibitTimer` for an MPE P-MPR report, then
 `phr-PeriodicTimer` and `phr-ProhibitTimer` (start or restart). -/
-@[req "REQ-38321-5.4.6-052" "REQ-38321-5.4.6-054" "REQ-38321-5.4.6-055"]
 def phrReportCmds (c : PhrConfig) (mpeReport : Bool) : List (TimerCmd PhrTimer) :=
   (if mpeReport then [.start .mpeProhibit c.mpeProhibitTicks] else [])
   ++ (match c.periodicTicks with | some v => [.start .periodic v] | none => [])
@@ -185,7 +196,6 @@ def phrReportCmds (c : PhrConfig) (mpeReport : Bool) : List (TimerCmd PhrTimer) 
 
 /-- Cancellation when a PHR is reported: all triggered PHRs, including the triggered MPE P-MPR
 reporting; the changes are measured again from this transmission. -/
-@[req "REQ-38321-5.4.6-053" "REQ-38321-5.4.6-056"]
 def phrCancelAll (s : PhrState) : PhrState :=
   { s with triggered := false, mpeTriggered := false, pathlossDb := 0, backoffDb := 0 }
 
@@ -287,5 +297,93 @@ theorem generate_requires_trigger (c : PhrConfig) (ctx : TCtx PhrTimer) (s : Phr
       || phrChangeTrigger c (ctx.timers.isRunning .prohibit) s.backoffDb true)
   · simp [phrHandle, ht] at h
   · rfl
+
+/-- On a UL resource that accommodates the MAC CE, a triggered PHR is generated in the format of
+`phrFormat`. -/
+theorem phr_generates (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) (mp mt : Bool)
+    (h : s.triggered = true) :
+    (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+      = [.generate (phrFormat c mp mt)] := by
+  simp [phrHandle, h]
+
+/-- Multiple Entry PHR: the enhanced format with `mpe-Reporting-FR2-r17`, else the STx2P or
+multiple TRP enhanced format with `twoPHRMode` and such a Serving Cell. -/
+@[req "REQ-38321-5.4.6-032" "REQ-38321-5.4.6-033" "REQ-38321-5.4.6-034"]
+theorem phr_generates_multiple_enhanced (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
+    (mp mt : Bool) (h : s.triggered = true) (hm : c.multiplePhr = true) :
+    (c.mpeReportingFr2R17 = true →
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+          = [.generate .enhancedMultiple]) ∧
+      (c.mpeReportingFr2R17 = false → c.twoPhrMode = true → c.anyMultipanel = true →
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+          = [.generate .enhancedMultipleStx2p]) ∧
+      (c.mpeReportingFr2R17 = false → c.twoPhrMode = true → c.anyMultipanel = false →
+        c.anyMtrpRepetition = true →
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+          = [.generate .enhancedMultipleMtrp]) := by
+  simp only [phr_generates c ctx s mp mt h]
+  refine ⟨fun h1 => ?_, fun h1 h2 h3 => ?_, fun h1 h2 h3 h4 => ?_⟩ <;> simp [phrFormat, *]
+
+/-- Multiple Entry PHR otherwise: with assumed PUSCH when so configured, else the basic one. -/
+@[req "REQ-38321-5.4.6-035" "REQ-38321-5.4.6-036"]
+theorem phr_generates_multiple (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
+    (mp mt : Bool) (h : s.triggered = true) (hm : c.multiplePhr = true)
+    (hr : c.mpeReportingFr2R17 = false)
+    (ht : (c.twoPhrMode && c.anyMultipanel) = false ∧
+      (c.twoPhrMode && c.anyMtrpRepetition) = false) :
+    (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+      = [.generate (if c.assumedPusch then .multipleAssumedPusch else .multiple)] := by
+  rw [phr_generates c ctx s mp mt h]
+  simp only [phrFormat, hm, hr, ht.1, ht.2, ite_true, Bool.false_eq_true, ite_false]
+
+/-- Single Entry PHR: the enhanced format with `mpe-Reporting-FR2-r17`, else the STx2P or
+multiple TRP enhanced format with `twoPHRMode` and such a PCell. -/
+@[req "REQ-38321-5.4.6-047" "REQ-38321-5.4.6-048" "REQ-38321-5.4.6-049"]
+theorem phr_generates_single_enhanced (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
+    (mp mt : Bool) (h : s.triggered = true) (hm : c.multiplePhr = false) :
+    (c.mpeReportingFr2R17 = true →
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+          = [.generate .enhancedSingle]) ∧
+      (c.mpeReportingFr2R17 = false → c.twoPhrMode = true → mp = true →
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+          = [.generate .enhancedSingleStx2p]) ∧
+      (c.mpeReportingFr2R17 = false → c.twoPhrMode = true → mp = false → mt = true →
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+          = [.generate .enhancedSingleMtrp]) := by
+  simp only [phr_generates c ctx s mp mt h]
+  refine ⟨fun h1 => ?_, fun h1 h2 h3 => ?_, fun h1 h2 h3 h4 => ?_⟩ <;> simp [phrFormat, *]
+
+/-- Single Entry PHR otherwise: with assumed PUSCH when so configured, else the basic one. -/
+@[req "REQ-38321-5.4.6-050" "REQ-38321-5.4.6-051"]
+theorem phr_generates_single (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState)
+    (mp mt : Bool) (h : s.triggered = true) (hm : c.multiplePhr = false)
+    (hr : c.mpeReportingFr2R17 = false)
+    (ht : (c.twoPhrMode && mp) = false ∧ (c.twoPhrMode && mt) = false) :
+    (phrHandle c ctx s (.input (.ulResources true mp mt))).2.2
+      = [.generate (if c.assumedPusch then .singleAssumedPusch else .single)] := by
+  rw [phr_generates c ctx s mp mt h]
+  simp only [phrFormat, hm, hr, ht.1, ht.2, Bool.false_eq_true, ite_false]
+
+/-- A generated PHR starts or restarts `mpe-ProhibitTimer` if it is an MPE P-MPR report,
+`phr-PeriodicTimer` and `phr-ProhibitTimer`. -/
+@[req "REQ-38321-5.4.6-052" "REQ-38321-5.4.6-054" "REQ-38321-5.4.6-055"]
+theorem phr_report_timers (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) (mp mt : Bool)
+    (h : s.triggered = true) :
+    (s.mpeTriggered = true → TimerCmd.start PhrTimer.mpeProhibit c.mpeProhibitTicks ∈
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.1) ∧
+      (∀ v, c.periodicTicks = some v → TimerCmd.start PhrTimer.periodic v ∈
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.1) ∧
+      TimerCmd.start PhrTimer.prohibit c.prohibitTicks ∈
+        (phrHandle c ctx s (.input (.ulResources true mp mt))).2.1 := by
+  simp only [phrHandle, h, Bool.true_or, Bool.and_true, ite_true, phrReportCmds]
+  refine ⟨fun hm => by simp [hm], fun v hv => by simp [hv], by simp⟩
+
+/-- A generated PHR cancels the triggered MPE P-MPR reporting and all triggered PHRs. -/
+@[req "REQ-38321-5.4.6-053" "REQ-38321-5.4.6-056"]
+theorem phr_report_cancels (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) (mp mt : Bool)
+    (h : s.triggered = true) :
+    (phrHandle c ctx s (.input (.ulResources true mp mt))).1.mpeTriggered = false ∧
+      (phrHandle c ctx s (.input (.ulResources true mp mt))).1.triggered = false := by
+  simp [phrHandle, phrCancelAll, h]
 
 end FiveGLean.TS38321

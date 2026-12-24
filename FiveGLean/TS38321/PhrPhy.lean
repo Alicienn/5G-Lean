@@ -111,7 +111,6 @@ def PhrCellCtx.hasUl (c : PhrConfig) (x : PhrCellCtx) : Bool :=
 
 /-- Multiple Entry PHR power headroom queries when this MAC entity is configured with
 `twoPHRMode` (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-005" "REQ-38321-5.4.6-006" "REQ-38321-5.4.6-007" "REQ-38321-5.4.6-008"]
 def phrMultiHeadroomTwoPhr (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if x.multipanel && x.cellMacTwoPhr then [.type1Two]
   else if x.mtrp && x.cellMacTwoPhr then
@@ -120,7 +119,6 @@ def phrMultiHeadroomTwoPhr (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
 
 /-- Multiple Entry PHR power headroom queries when this MAC entity is not configured with
 `twoPHRMode` and a real PUSCH transmission takes place in the slot (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-009" "REQ-38321-5.4.6-010" "REQ-38321-5.4.6-011"]
 def phrMultiHeadroomOnePhrReal (x : PhrCellCtx) : List PhrQuery :=
   if x.multipanel then
     (if x.firstTciApplied then [.type1RealTci1] else [.type1RealTci2])
@@ -128,14 +126,12 @@ def phrMultiHeadroomOnePhrReal (x : PhrCellCtx) : List PhrQuery :=
 
 /-- Multiple Entry PHR power headroom queries when this MAC entity is not configured with
 `twoPHRMode` and there is no real PUSCH transmission in the slot (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-012" "REQ-38321-5.4.6-013" "REQ-38321-5.4.6-014"]
 def phrMultiHeadroomOnePhrRef (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if x.multipanel then [.type1RefTci1]
   else if c.mtrpType1Reporting then [.type1RefSrsLow] else [.type1RefSrsLowOrType3]
 
 /-- The power headroom values requested for one cell with the Multiple Entry
 PHR, first part: the Type 1 / Type 3 values (5.4.6, REQ 005 to 015). -/
-@[req "REQ-38321-5.4.6-015"]
 def phrMultiHeadroom (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if c.twoPhrMode then phrMultiHeadroomTwoPhr c x
   else if (x.mtrp || x.multipanel) && x.cellMacTwoPhr then
@@ -144,7 +140,6 @@ def phrMultiHeadroom (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   else [.type1OrType3]
 
 /-- Multiple Entry PHR `P_CMAX` and MPE fields with `phr-AssumedPUSCH-Reporting` (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-016" "REQ-38321-5.4.6-017" "REQ-38321-5.4.6-018"]
 def phrMultiFieldsAssumed (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if x.hasUl c then
     (if x.dynTransformPrecoder then [.pcmaxAssumed] else [])
@@ -154,7 +149,6 @@ def phrMultiFieldsAssumed (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
 
 /-- Multiple Entry PHR two-panel `P_CMAX,f,c,k` and `MPE_k` fields under `twoPHRMode`
 (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-019" "REQ-38321-5.4.6-020"]
 def phrMultiFieldsTwoPhrMultipanel (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if c.twoPhrMode && c.anyMultipanel && x.multipanel && x.cellMacTwoPhr then
     [.pcmaxK2] ++ (if x.cellMacMpe && x.fr2 then [.mpeK2] else [])
@@ -162,7 +156,6 @@ def phrMultiFieldsTwoPhrMultipanel (c : PhrConfig) (x : PhrCellCtx) : List PhrQu
 
 /-- Multiple Entry PHR per-TCI `P_CMAX,f,c` and MPE fields for a real PUSCH transmission
 (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-021" "REQ-38321-5.4.6-022" "REQ-38321-5.4.6-023" "REQ-38321-5.4.6-024"]
 def phrMultiFieldsTci (x : PhrCellCtx) (mpeOn : Bool) : List PhrQuery :=
   if x.firstTciApplied && x.realPusch then
     [.pcmaxTci1] ++ (if mpeOn then [.mpeTci1] else [])
@@ -171,14 +164,12 @@ def phrMultiFieldsTci (x : PhrCellCtx) (mpeOn : Bool) : List PhrQuery :=
   else []
 
 /-- Multiple Entry PHR standard `P_CMAX,f,c` and FR2 MPE fields (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-025" "REQ-38321-5.4.6-026"]
 def phrMultiFieldsPcmaxMpe (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if x.hasUl c then
     [.pcmax] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpe] else [])
   else []
 
 /-- Multiple Entry PHR `MPE_i`, `Resource_i` and DPC fields (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-027" "REQ-38321-5.4.6-028" "REQ-38321-5.4.6-029"]
 def phrMultiFieldsExt (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   (if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI] else [])
   ++ (if c.dpcReportingFr1 && x.dpcTriggered && x.fr1 && x.assocThisMac then [.dpc] else [])
@@ -200,7 +191,6 @@ def phrMultiFields (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
 /-- The Type 2 headroom and `P_CMAX` of the SpCell of the other (E-UTRA) MAC
 entity, requested with the Multiple Entry PHR (`multiplePHR` true) when
 `phr-Type2OtherCell` is true (REQ 030, 031). -/
-@[req "REQ-38321-5.4.6-030" "REQ-38321-5.4.6-031"]
 def phrOtherCellQueries (c : PhrConfig) : List PhrQuery :=
   if c.multiplePhr && c.type2OtherCell && c.otherMacEutra then
     [.type2Other] ++ (if c.modeOtherCgReal then [.pcmaxOther] else [])
@@ -211,29 +201,24 @@ def phrMultiQueries (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   phrMultiHeadroom c x ++ phrMultiFields c x
 
 /-- Single Entry PHR power headroom values for the PCell (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-037" "REQ-38321-5.4.6-038"]
 def phrSingleHeadroom (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if c.twoPhrMode && (x.multipanel || x.mtrp) then [.type1Two] else [.type1]
 
 /-- Single Entry PHR `P_CMAX,f,c` for assumed PUSCH when enabled (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-039"]
 def phrSingleAssumed (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if c.assumedPusch && x.dynTransformPrecoder then [.pcmaxAssumed] else []
 
 /-- Single Entry PHR two-panel `P_CMAX,f,c,k` and `MPE_k` fields (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-040" "REQ-38321-5.4.6-041"]
 def phrSingleTwoPhrFields (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   if c.twoPhrMode && x.multipanel then
     [.pcmaxK2] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpeK2] else [])
   else []
 
 /-- Single Entry PHR standard `P_CMAX,f,c` and FR2 MPE fields (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-042" "REQ-38321-5.4.6-043"]
 def phrSingleStdPcmaxMpe (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   [.pcmax] ++ (if c.mpeReportingFr2 && x.fr2 then [.mpe] else [])
 
 /-- Single Entry PHR `MPE_i`, `Resource_i` and DPC fields (clause 5.4.6). -/
-@[req "REQ-38321-5.4.6-044" "REQ-38321-5.4.6-045" "REQ-38321-5.4.6-046"]
 def phrSingleStdExt (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   (if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI] else [])
   ++ (if c.dpcReportingFr1 && x.fr1 then [.dpc] else [])
@@ -244,6 +229,274 @@ def phrSingleQueries (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   ++ phrSingleAssumed c x
   ++ (if c.twoPhrMode && x.multipanel then phrSingleTwoPhrFields c x
       else phrSingleStdPcmaxMpe c x ++ phrSingleStdExt c x)
+
+/-! ## The requests made when a PHR MAC CE is generated -/
+
+/-- A Serving Cell as seen by the Multiple Entry PHR: its situation, whether it is activated with
+a configured uplink, and whether its active DL BWP is the dormant one. -/
+structure PhrServingCell where
+  ctx : PhrCellCtx
+  activated : Bool := true
+  configuredUl : Bool := true
+  dormantDlBwp : Bool := false
+  deriving Repr
+
+/-- The cell has an entry in the Multiple Entry PHR. -/
+def PhrServingCell.reported (x : PhrServingCell) : Bool :=
+  x.activated && x.configuredUl && !x.dormantDlBwp
+
+/-- The values requested from the physical layer on a new UL resource: none unless a PHR is
+triggered and not cancelled and the resources accommodate the MAC CE; then, with `multiplePHR`,
+one list for each reported Serving Cell and one for the other MAC entity, and otherwise the list of
+the PCell (`pcell`). -/
+def phrGenerationQueries (c : PhrConfig) (triggered accommodates : Bool) (pcell : PhrCellCtx)
+    (cells : List PhrServingCell) : List (List PhrQuery) :=
+  if triggered && accommodates then
+    if c.multiplePhr then
+      (cells.filter PhrServingCell.reported).map (fun x => phrMultiQueries c x.ctx)
+        ++ [phrOtherCellQueries c]
+    else [phrSingleQueries c pcell]
+  else []
+
+/-- A value asked for a reported cell is requested when a Multiple Entry PHR is generated. -/
+theorem phrGen_multi {c : PhrConfig} {p : PhrCellCtx} {cells : List PhrServingCell}
+    {x : PhrServingCell} {q : PhrQuery} (hm : c.multiplePhr = true) (hx : x ∈ cells)
+    (hr : x.reported = true) (hq : q ∈ phrMultiQueries c x.ctx) :
+    ∃ l ∈ phrGenerationQueries c true true p cells, q ∈ l := by
+  refine ⟨phrMultiQueries c x.ctx, ?_, hq⟩
+  simp only [phrGenerationQueries, Bool.and_true, ite_true, hm, List.mem_append, List.mem_map,
+    List.mem_filter]
+  exact .inl ⟨x, ⟨hx, hr⟩, rfl⟩
+
+/-- The same for the Single Entry PHR of the PCell. -/
+theorem phrGen_single {c : PhrConfig} {p : PhrCellCtx} {cells : List PhrServingCell}
+    {q : PhrQuery} (hm : c.multiplePhr = false) (hq : q ∈ phrSingleQueries c p) :
+    ∃ l ∈ phrGenerationQueries c true true p cells, q ∈ l := by
+  refine ⟨phrSingleQueries c p, ?_, hq⟩
+  simp [phrGenerationQueries, hm]
+
+/-- Multiple Entry PHR, this MAC entity configured with `twoPHRMode`: two Type 1 values for a
+multipanel cell; for a multiple TRP repetition cell two Type 1 values if the UE supports the
+reporting and otherwise two Type 1 or the Type 3 value; one Type 1 or Type 3 value otherwise. -/
+@[req "REQ-38321-5.4.6-005" "REQ-38321-5.4.6-006" "REQ-38321-5.4.6-007" "REQ-38321-5.4.6-008"]
+theorem phrGen_headroom_twoPhr (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ht : c.twoPhrMode = true) :
+    ∃ q, (∃ l ∈ phrGenerationQueries c true true p cells, q ∈ l) ∧
+      q = if x.ctx.multipanel && x.ctx.cellMacTwoPhr then .type1Two
+        else if x.ctx.mtrp && x.ctx.cellMacTwoPhr then
+          (if c.mtrpType1Reporting then .type1Two else .type1TwoOrType3)
+        else .type1OrType3 := by
+  refine ⟨_, phrGen_multi hm hx hr ?_, rfl⟩
+  unfold phrMultiQueries phrMultiHeadroom phrMultiHeadroomTwoPhr
+  cases x.ctx.multipanel <;> cases x.ctx.cellMacTwoPhr <;> cases x.ctx.mtrp <;>
+    cases c.mtrpType1Reporting <;> simp [ht]
+
+/-- This MAC entity without `twoPHRMode`, a multipanel or multiple TRP cell of a MAC entity with
+it, and a real PUSCH in the slot: the Type 1 value of the transmission associated with the applied
+TCI state (multipanel) or of the first transmission (repetition). -/
+@[req "REQ-38321-5.4.6-009" "REQ-38321-5.4.6-010" "REQ-38321-5.4.6-011"]
+theorem phrGen_headroom_real (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ht : c.twoPhrMode = false) (hc : x.ctx.cellMacTwoPhr = true)
+    (hk : x.ctx.mtrp = true ∨ x.ctx.multipanel = true) (hp : x.ctx.realPusch = true) :
+    ∃ l ∈ phrGenerationQueries c true true p cells,
+      (if x.ctx.multipanel then
+        (if x.ctx.firstTciApplied then PhrQuery.type1RealTci1 else .type1RealTci2)
+      else .type1RealFirst) ∈ l := by
+  refine phrGen_multi hm hx hr ?_
+  have hk' : (x.ctx.mtrp || x.ctx.multipanel) = true := by simpa using hk
+  unfold phrMultiQueries phrMultiHeadroom phrMultiHeadroomOnePhrReal
+  cases h1 : x.ctx.multipanel <;> cases x.ctx.firstTciApplied <;> simp_all
+
+/-- The same with no real PUSCH in the slot: the Type 1 value of the reference PUSCH. -/
+@[req "REQ-38321-5.4.6-012" "REQ-38321-5.4.6-013" "REQ-38321-5.4.6-014"]
+theorem phrGen_headroom_reference (c : PhrConfig) (p : PhrCellCtx)
+    (cells : List PhrServingCell) (x : PhrServingCell) (hm : c.multiplePhr = true)
+    (hx : x ∈ cells) (hr : x.reported = true) (ht : c.twoPhrMode = false)
+    (hc : x.ctx.cellMacTwoPhr = true) (hk : x.ctx.mtrp = true ∨ x.ctx.multipanel = true)
+    (hp : x.ctx.realPusch = false) :
+    ∃ l ∈ phrGenerationQueries c true true p cells,
+      (if x.ctx.multipanel then PhrQuery.type1RefTci1
+      else if c.mtrpType1Reporting then .type1RefSrsLow else .type1RefSrsLowOrType3) ∈ l := by
+  refine phrGen_multi hm hx hr ?_
+  have hk' : (x.ctx.mtrp || x.ctx.multipanel) = true := by simpa using hk
+  unfold phrMultiQueries phrMultiHeadroom phrMultiHeadroomOnePhrRef
+  cases h1 : x.ctx.multipanel <;> cases c.mtrpType1Reporting <;> simp_all
+
+/-- This MAC entity without `twoPHRMode` and any other cell: the Type 1 or Type 3 value. -/
+@[req "REQ-38321-5.4.6-015"]
+theorem phrGen_headroom_other (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ht : c.twoPhrMode = false)
+    (hk : ¬ ((x.ctx.mtrp = true ∨ x.ctx.multipanel = true) ∧ x.ctx.cellMacTwoPhr = true)) :
+    ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.type1OrType3 ∈ l := by
+  refine phrGen_multi hm hx hr ?_
+  unfold phrMultiQueries phrMultiHeadroom
+  cases h1 : x.ctx.mtrp <;> cases h2 : x.ctx.multipanel <;> cases h3 : x.ctx.cellMacTwoPhr <;>
+    simp_all
+
+/-- With `phr-AssumedPUSCH-Reporting` and UL resources on the cell: the `P_CMAX` of the assumed
+PUSCH when the transform precoder field is enabled, `P_CMAX`, and the MPE value on FR2. -/
+@[req "REQ-38321-5.4.6-016" "REQ-38321-5.4.6-017" "REQ-38321-5.4.6-018"]
+theorem phrGen_fields_assumed (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ha : c.assumedPusch = true) (hu : x.ctx.hasUl c = true) :
+    (x.ctx.dynTransformPrecoder = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmaxAssumed ∈ l) ∧
+      (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmax ∈ l) ∧
+      (c.mpeReportingFr2 = true → x.ctx.fr2 = true → x.ctx.assocThisMac = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.mpe ∈ l) := by
+  refine ⟨fun hd => phrGen_multi hm hx hr ?_, phrGen_multi hm hx hr ?_,
+    fun h1 h2 h3 => phrGen_multi hm hx hr ?_⟩ <;>
+    simp_all [phrMultiQueries, phrMultiFields, phrMultiFieldsAssumed]
+
+/-- Without the assumed PUSCH reporting, `twoPHRMode` and a multipanel cell: two `P_CMAX`
+values, and two MPE values on FR2 when configured for the MAC entity of the cell. -/
+@[req "REQ-38321-5.4.6-019" "REQ-38321-5.4.6-020"]
+theorem phrGen_fields_multipanel (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ha : c.assumedPusch = false) (ht : c.twoPhrMode = true) (hany : c.anyMultipanel = true)
+    (hmp : x.ctx.multipanel = true) (hc : x.ctx.cellMacTwoPhr = true) :
+    (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmaxK2 ∈ l) ∧
+      (x.ctx.cellMacMpe = true → x.ctx.fr2 = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.mpeK2 ∈ l) := by
+  refine ⟨phrGen_multi hm hx hr ?_, fun h1 h2 => phrGen_multi hm hx hr ?_⟩ <;>
+    simp_all [phrMultiQueries, phrMultiFields, phrMultiFieldsTwoPhrMultipanel]
+
+/-- Otherwise, a multipanel cell of a MAC entity with `twoPHRMode`: the `P_CMAX` of the real
+PUSCH of the applied TCI state, and its MPE value on FR2 when configured. -/
+@[req "REQ-38321-5.4.6-021" "REQ-38321-5.4.6-022" "REQ-38321-5.4.6-023" "REQ-38321-5.4.6-024"]
+theorem phrGen_fields_tci (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ha : c.assumedPusch = false) (hn : (c.twoPhrMode && c.anyMultipanel) = false)
+    (ht : c.twoPhrMode = false ∨ c.anyMtrpRepetition = true)
+    (hmp : x.ctx.multipanel = true) (hc : x.ctx.cellMacTwoPhr = true)
+    (hp : x.ctx.realPusch = true) :
+    (∃ l ∈ phrGenerationQueries c true true p cells,
+        (if x.ctx.firstTciApplied then PhrQuery.pcmaxTci1 else .pcmaxTci2) ∈ l) ∧
+      (x.ctx.cellMacMpe = true → x.ctx.fr2 = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells,
+          (if x.ctx.firstTciApplied then PhrQuery.mpeTci1 else .mpeTci2) ∈ l) := by
+  have ht' : (!c.twoPhrMode || (c.twoPhrMode && c.anyMtrpRepetition)) = true := by
+    rcases ht with h | h <;> cases h2 : c.twoPhrMode <;> simp_all
+  have hno : ¬ (c.twoPhrMode = true ∧ c.anyMultipanel = true) := by
+    intro h
+    simp [h.1, h.2] at hn
+  refine ⟨phrGen_multi hm hx hr ?_, fun h1 h2 => phrGen_multi hm hx hr ?_⟩ <;>
+    cases h3 : x.ctx.firstTciApplied <;>
+    simp [phrMultiQueries, phrMultiFields, phrMultiFieldsTci, *]
+
+/-- In the remaining case, with UL resources on the cell: `P_CMAX`, the MPE value on FR2, the
+`MPE_i` and `Resource_i` values with `mpe-Reporting-FR2-r17`, and the DPC value on FR1 when the
+power class change reporting is triggered. -/
+@[req "REQ-38321-5.4.6-025" "REQ-38321-5.4.6-026" "REQ-38321-5.4.6-027"
+  "REQ-38321-5.4.6-028"]
+theorem phrGen_fields_standard (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ha : c.assumedPusch = false)
+    (hk : ¬ (x.ctx.multipanel = true ∧ x.ctx.cellMacTwoPhr = true))
+    (hu : x.ctx.hasUl c = true) :
+    (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmax ∈ l) ∧
+      (c.mpeReportingFr2 = true → x.ctx.fr2 = true → x.ctx.assocThisMac = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.mpe ∈ l) ∧
+      (c.mpeReportingFr2R17 = true → x.ctx.fr2 = true → x.ctx.assocThisMac = true →
+        (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.mpeI ∈ l) ∧
+          ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.resourceI ∈ l) := by
+  have hk' : (x.ctx.multipanel && x.ctx.cellMacTwoPhr) = false := by
+    cases h1 : x.ctx.multipanel <;> cases h2 : x.ctx.cellMacTwoPhr <;> simp_all
+  have hq : phrMultiFields c x.ctx
+      = phrMultiFieldsPcmaxMpe c x.ctx ++ phrMultiFieldsExt c x.ctx := by
+    unfold phrMultiFields
+    cases h1 : x.ctx.multipanel <;> cases h2 : x.ctx.cellMacTwoPhr <;> simp_all
+  refine ⟨phrGen_multi hm hx hr ?_, fun h1 h2 h3 => phrGen_multi hm hx hr ?_,
+    fun h1 h2 h3 => ⟨phrGen_multi hm hx hr ?_, phrGen_multi hm hx hr ?_⟩⟩ <;>
+    simp_all [phrMultiQueries, phrMultiFieldsPcmaxMpe, phrMultiFieldsExt]
+
+/-- In the same case the DPC value of an FR1 cell associated with this MAC entity is requested
+when the reporting is configured and triggered. -/
+@[req "REQ-38321-5.4.6-029"]
+theorem phrGen_fields_dpc (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (x : PhrServingCell) (hm : c.multiplePhr = true) (hx : x ∈ cells) (hr : x.reported = true)
+    (ha : c.assumedPusch = false)
+    (hk : ¬ (x.ctx.multipanel = true ∧ x.ctx.cellMacTwoPhr = true))
+    (hu : x.ctx.hasUl c = true) (hd : c.dpcReportingFr1 = true) (ht : x.ctx.dpcTriggered = true)
+    (hf : x.ctx.fr1 = true) (hs : x.ctx.assocThisMac = true) :
+    ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.dpc ∈ l := by
+  refine phrGen_multi hm hx hr ?_
+  have hq : phrMultiFields c x.ctx
+      = phrMultiFieldsPcmaxMpe c x.ctx ++ phrMultiFieldsExt c x.ctx := by
+    unfold phrMultiFields
+    cases h1 : x.ctx.multipanel <;> cases h2 : x.ctx.cellMacTwoPhr <;> simp_all
+  simp_all [phrMultiQueries, phrMultiFieldsExt]
+
+/-- With `phr-Type2OtherCell` and an E-UTRA other MAC entity: the Type 2 value of its SpCell,
+and its `P_CMAX` when `phr-ModeOtherCG` is real. -/
+@[req "REQ-38321-5.4.6-030" "REQ-38321-5.4.6-031"]
+theorem phrGen_otherCell (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (hm : c.multiplePhr = true) (ht : c.type2OtherCell = true) (he : c.otherMacEutra = true) :
+    (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.type2Other ∈ l) ∧
+      (c.modeOtherCgReal = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmaxOther ∈ l) := by
+  have h : phrOtherCellQueries c ∈ phrGenerationQueries c true true p cells := by
+    simp [phrGenerationQueries, hm]
+  refine ⟨⟨_, h, ?_⟩, fun hr => ⟨_, h, ?_⟩⟩ <;> simp_all [phrOtherCellQueries]
+
+/-- Single Entry PHR: two Type 1 values of the PCell with `twoPHRMode` for a multipanel or
+multiple TRP cell, one otherwise; the `P_CMAX` of the assumed PUSCH when reported. -/
+@[req "REQ-38321-5.4.6-037" "REQ-38321-5.4.6-038" "REQ-38321-5.4.6-039"]
+theorem phrGen_single_headroom (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (hm : c.multiplePhr = false) :
+    (∃ l ∈ phrGenerationQueries c true true p cells,
+        (if c.twoPhrMode && (p.multipanel || p.mtrp) then PhrQuery.type1Two else .type1) ∈ l) ∧
+      (c.assumedPusch = true → p.dynTransformPrecoder = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmaxAssumed ∈ l) := by
+  refine ⟨phrGen_single hm ?_, fun h1 h2 => phrGen_single hm ?_⟩
+  · unfold phrSingleQueries phrSingleHeadroom
+    cases h : (c.twoPhrMode && (p.multipanel || p.mtrp)) <;> simp
+  · simp [phrSingleQueries, phrSingleAssumed, h1, h2]
+
+/-- Single Entry PHR, `twoPHRMode` and a multipanel PCell: two `P_CMAX` values, and two MPE
+values on FR2. -/
+@[req "REQ-38321-5.4.6-040" "REQ-38321-5.4.6-041"]
+theorem phrGen_single_multipanel (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (hm : c.multiplePhr = false) (ht : c.twoPhrMode = true) (hmp : p.multipanel = true) :
+    (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmaxK2 ∈ l) ∧
+      (c.mpeReportingFr2 = true → p.fr2 = true → p.assocThisMac = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.mpeK2 ∈ l) := by
+  refine ⟨phrGen_single hm ?_, fun h1 h2 h3 => phrGen_single hm ?_⟩ <;>
+    simp_all [phrSingleQueries, phrSingleTwoPhrFields]
+
+/-- Single Entry PHR otherwise: `P_CMAX`, the MPE value on FR2, `MPE_i` and `Resource_i` with
+`mpe-Reporting-FR2-r17`, and the DPC value on FR1. -/
+@[req "REQ-38321-5.4.6-042" "REQ-38321-5.4.6-043" "REQ-38321-5.4.6-044"
+  "REQ-38321-5.4.6-045"]
+theorem phrGen_single_standard (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (hm : c.multiplePhr = false) (hk : (c.twoPhrMode && p.multipanel) = false) :
+    (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.pcmax ∈ l) ∧
+      (c.mpeReportingFr2 = true → p.fr2 = true →
+        ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.mpe ∈ l) ∧
+      (c.mpeReportingFr2R17 = true → p.fr2 = true → p.assocThisMac = true →
+        (∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.mpeI ∈ l) ∧
+          ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.resourceI ∈ l) := by
+  have hno : ¬ (c.twoPhrMode = true ∧ p.multipanel = true) := by
+    intro h
+    simp [h.1, h.2] at hk
+  refine ⟨phrGen_single hm ?_, fun h1 h2 => phrGen_single hm ?_,
+    fun h1 h2 h3 => ⟨phrGen_single hm ?_, phrGen_single hm ?_⟩⟩ <;>
+    simp [phrSingleQueries, phrSingleStdPcmaxMpe, phrSingleStdExt, *]
+
+/-- In the same case the DPC value of an FR1 PCell is requested when configured. -/
+@[req "REQ-38321-5.4.6-046"]
+theorem phrGen_single_dpc (c : PhrConfig) (p : PhrCellCtx) (cells : List PhrServingCell)
+    (hm : c.multiplePhr = false) (hk : (c.twoPhrMode && p.multipanel) = false)
+    (hd : c.dpcReportingFr1 = true) (hf : p.fr1 = true) :
+    ∃ l ∈ phrGenerationQueries c true true p cells, PhrQuery.dpc ∈ l := by
+  refine phrGen_single hm ?_
+  have hno : ¬ (c.twoPhrMode = true ∧ p.multipanel = true) := by
+    intro h
+    simp [h.1, h.2] at hk
+  simp [phrSingleQueries, phrSingleStdExt, *]
 
 /-- The fields with a value from the physical layer in the Multiple Entry PHR
 of an FR1 cell never include an MPE field. -/

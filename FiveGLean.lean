@@ -1445,6 +1445,7 @@ import FiveGLean.TS24501.MM.RegCapabilityIe
 import FiveGLean.TS24501.MM.AbnormalClauses
 import FiveGLean.TS24501.MM.RegClauses
 import FiveGLean.TS24501.MM.RegNssaiClauses
+import FiveGLean.TS24501.MM.RejectTaiClauses
 import FiveGLean.TS24501.MM.RejectContent
 import FiveGLean.TS24501.MM.RegRequest
 import FiveGLean.TS24501.MM.RegAmf

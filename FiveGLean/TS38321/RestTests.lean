@@ -242,12 +242,17 @@ def lf : TInput LbtInput := .input .lbtFailure
 #guard (lbtRun { lbtCfg with spCell := false } [lf, lf, .input (.lbtCeTransmitted false true)]).1.st.counter == 2
 #guard (lbtRun { lbtCfg with spCell := false } [lf, lf, lf, .input (.lbtCeTransmitted false true)]).1.st.counter == 0
 #guard (lbtRun lbtCfg [lf, lf, .input .timerOrCountReconfigured, lf, lf]).2 == []
-#guard lbtCeDecision true true false false == some .generateCe
-#guard lbtCeDecision true false false false == none
-#guard lbtCeDecision false false true true == some .generateCe
-#guard lbtCeDecision false false true false == some .triggerSr
-#guard lbtCeDecision true false true false == some .triggerSr
-#guard lbtCeDecision false false false true == none
+private def lbtSpFailed (fits : Bool) : LbtCell :=
+  { state := some { triggered := [0] }, spCell := true, fits := fits }
+private def lbtSCellFailed : LbtCell := { state := some { triggered := [0] } }
+private def lbtHealthy (fits : Bool) : LbtCell := { fits := fits }
+
+#guard lbtCeDecision [lbtSpFailed true] == some .generateCe
+#guard lbtCeDecision [lbtSpFailed false] == none
+#guard lbtCeDecision [lbtSCellFailed, lbtHealthy true] == some .generateCe
+#guard lbtCeDecision [lbtSCellFailed, lbtHealthy false] == some .triggerSr
+#guard lbtCeDecision [lbtSpFailed false, lbtSCellFailed] == some .triggerSr
+#guard lbtCeDecision [lbtHealthy true] == none
 
 /-! ## 5.27: SDT -/
 
