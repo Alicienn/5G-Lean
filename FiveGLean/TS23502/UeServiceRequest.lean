@@ -276,7 +276,6 @@ structure AmfCtx where
 
 /-- The AMF may steer the UE from 5GC, taking into account the Preferred and Supported
 Network Behaviour and the availability of EPC. -/
-@[req "REQ-23502-4.2.3.2-009"]
 def steeringPermitted (a : AmfCtx) : Bool := a.steer && a.epcAvailable && a.behaviourAllowsEpc
 
 /-- A request that the Service Gap timer does not stop: the answer to a paging or
@@ -351,7 +350,6 @@ def informMoException (nbIot informs : Bool) (c : EstCause) (smfs : List Nat) :
 
 /-- For a Service Request due to user data, the sessions whose user plane activation was
 not successful, for which the network may take further actions. -/
-@[req "REQ-23502-4.2.3.2-011"]
 def failedActivations (m : SrMsg) (activated : List PduSession) : List PduSessionId :=
   if m.trigger = .userData then
     m.toActivate.filter fun i => !activated.any (·.id == i)

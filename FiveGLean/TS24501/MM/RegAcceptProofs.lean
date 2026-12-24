@@ -336,4 +336,31 @@ theorem allowedList_onboarding (s : SliceCfg) (f : ReqFacts) (h : f.kind = .snpn
     (h0 : allowedFromRequested s f = []) (ha : f.caps.sliceReplacement = false) : allowedList s f = [] := by
   simp [allowedList, h0, h, alternativeSnssais, ha]
 
+/-- Outside an initial registration for emergency services or for onboarding, the
+stored list of equivalent SNPNs holds, besides the registered SNPN, no SNPN of the
+permanently or temporarily forbidden lists that apply to it: the lists for
+localized services for an SNPN selected for localized services, the others
+otherwise. -/
+@[req "REQ-24501-5.5.1.2.4-021" "REQ-24501-5.5.1.2.4-022"]
+theorem newEquivalentSnpns_not_forbidden (cfg : UeConfig) (m : RegistrationAccept)
+    (permanent temporary permanentLs temporaryLs : List Bytes)
+    (h : cfg.forbiddenSnpns = permanent ++ temporary)
+    (hls : cfg.forbiddenSnpnsLs = permanentLs ++ temporaryLs)
+    (he : cfg.kind ≠ .emergency) (ho : cfg.kind ≠ .snpnOnboarding)
+    (s : Bytes) (hs : s ∈ newEquivalentSnpns cfg m) (hr : s ≠ cfg.registeredNet) :
+    (cfg.isLsSnpn s = false → s ∉ permanent ∧ s ∉ temporary) ∧
+      (cfg.isLsSnpn s = true → s ∉ permanentLs ∧ s ∉ temporaryLs) := by
+  unfold newEquivalentSnpns at hs
+  split at hs
+  · simp at hs
+  · have hk : (cfg.kind != .emergency && cfg.kind != .snpnOnboarding) = true := by
+      simp [he, ho]
+    simp only [hk, ite_true] at hs
+    rcases List.mem_append.mp hs with hf | hf
+    · have hb := (List.mem_filter.mp hf).2
+      constructor <;> intro hl <;> simp [hl, h, hls] at hb <;> exact hb
+    · split at hf
+      · simp at hf
+      · exact absurd (List.mem_singleton.mp hf) hr
+
 end FiveGLean.TS24501.MM.Reg.Accept
