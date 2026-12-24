@@ -249,7 +249,7 @@ def c7_10_2_2_2_3_1_op : Operation :=
 /-- URI and URI variables, clause 7.10.2.2.3.2. -/
 @[req "REQ-29549-7.10.2.2.3.2-001"]
 def c7_10_2_2_3_2_resource : Resource :=
-  { uri := "{apiRoot}/ss-adae-pa/<apiVersion>/slice-specific-application-performance/{ssAppPerfId}", variables := ["apiRoot", "ssAppPerfId"] }
+  { uri := "{apiRoot}/ss-adae-sspa/<apiVersion>/slice-specific-application-performance/{ssAppPerfId}", variables := ["apiRoot", "ssAppPerfId"] }
 
 /-- URI query parameters, clause 7.10.2.2.3.3.1. -/
 @[req "REQ-29549-7.10.2.2.3.3.1-001"]

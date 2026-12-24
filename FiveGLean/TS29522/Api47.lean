@@ -141,11 +141,11 @@ theorem op5_47_2_3_3_2_redirect0 :
 @[req "REQ-29522-5.47.2.3.3.3-002" "REQ-29522-5.47.2.3.3.3-003"]
 def op5_47_2_3_3_3 : Operation :=
   { method := "delete",
-    request := ["N/A"],
+    request := [],
     responses := [("N/A", 204), ("N/A", 307), ("N/A", 308), ("ProblemDetails", 404)],
     causes := [],
     headers := [(307, "Location", "M"), (308, "Location", "M")],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- Method of clause 5.47.2.3.3.3. -/
 @[req "REQ-29522-5.47.2.3.3.3-001"]

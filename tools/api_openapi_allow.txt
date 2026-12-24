@@ -1,0 +1,141 @@
+# Findings of tools/check_api_openapi.py that are not errors of the models: ts check key # reason
+# "the file" is the OpenAPI file of the specification, "AMB" an entry of ambiguities.md (AMB-API-*).
+# A presence explained in api_types_allow.txt is not repeated here.
+29.122 operation TS29122.Apis.c5_11_3_2_3_5_op # the text has a DELETE on the transactions collection, the file only on one transaction
+29.122 request TS29122.Apis.c5_6_3_9_3_5_op.- # the request table of the .docx has ManagePort, the file defines no request body
+29.122 request TS29122.Apis.c5_8_3_2_5_3_3_op.- # the .docx writes GMDViaMBMSByxMB/Patch, the file GMDViaMBMSByxMBPatch
+29.122 status-extra TS29122.Apis.c5_6_3_3_3_5_op.200 # listed in a response table of the .docx, not in the file
+29.122 status-extra TS29122.Apis.c5_8_3_2_2_3_4_op.307 # listed in a response table of the .docx, not in the file
+29.122 status-extra TS29122.Apis.c5_8_3_2_2_3_4_op.308 # listed in a response table of the .docx, not in the file
+29.122 status-missing TS29122.Apis.c5_8_3_2_4_3_4_op.307 # in the file only, the response tables of the .docx do not list it
+29.122 status-missing TS29122.Apis.c5_8_3_2_4_3_4_op.308 # in the file only, the response tables of the .docx do not list it
+29.502 status-missing TS29502.Api.CreateSmContext.operation.401 # in the file only, the response tables of the .docx do not list it
+29.502 status-missing TS29502.Api.SendMoData.operation.502 # in the file only, the response tables of the .docx do not list it
+29.502 status-missing TS29502.Api.UpdateSmContext.operation.401 # in the file only, the response tables of the .docx do not list it
+29.503 operation TS29503.Sdm.c6_1_3_35_3_1 # the .docx gives no resource URI for this clause, so the operation cannot be matched
+29.503 operation TS29503.Uecm.c6_2_3_13_4_2_2 # AMB: the text defines trigger-auth as POST, the file as GET
+29.503 query-extra TS29503.Pp.c6_5_3_5_3_2.af-id # query parameter of a table of the .docx, absent from the file
+29.503 status-extra TS29503.Sdm.c6_1_3_16_3_1.501 # listed in a response table of the .docx, not in the file
+29.503 status-extra TS29503.Sdm.c6_1_3_17_3_2.204 # listed in a response table of the .docx, not in the file
+29.503 status-extra TS29503.Sdm.c6_1_3_21_3_1.404 # listed in a response table of the .docx, not in the file
+29.503 status-extra TS29503.Sdm.c6_1_3_4_3_2.204 # listed in a response table of the .docx, not in the file
+29.503 status-missing TS29503.Uecm.c6_2_3_11_2_1.204 # in the file only, the response tables of the .docx do not list it
+29.503 status-missing TS29503.Uecm.c6_2_3_5_2_2.422 # in the file only, the response tables of the .docx do not list it
+29.503 status-missing TS29503.Uecm.c6_2_3_6_3_2.422 # in the file only, the response tables of the .docx do not list it
+29.503 status-missing TS29503.Uecm.c6_2_3_7_3_2.422 # in the file only, the response tables of the .docx do not list it
+29.505 body TS29505.amfNon3GppAccessRegistrationPut.201 # the .docx has AmfNon3GppAccessRegistration, the file Amf3GppAccessRegistration
+29.505 body TS29505.hssSdmSubscriptionInfoGet.200 # the .docx has HssSubscriptionInfo, the file SmfSubscriptionInfo
+29.505 body TS29505.hssSubscriptionInfoGet.200 # the .docx has HssSubscriptionInfo, the file SmfSubscriptionInfo
+29.505 presence SequenceNumber.sqnScheme # mandatory in the table of the .docx, not required by the file
+29.505 query-extra TS29505.individual5GVnGroupGet.supported-features # query parameter of a table of the .docx, absent from the file
+29.505 query-extra TS29505.individual5GmbsGroupGet.supported-features # query parameter of a table of the .docx, absent from the file
+29.505 query-extra TS29505.ipSmGwRegistrationPatch.supported-features # query parameter of a table of the .docx, absent from the file
+29.505 query-extra TS29505.messageWaitingDataPatch.supported-features # query parameter of a table of the .docx, absent from the file
+29.505 query-extra TS29505.userConsentDataGet.uc-purpose # query parameter of a table of the .docx, absent from the file
+29.505 status-extra TS29505.individualEeGroupSubscriptionGet.204 # listed in a response table of the .docx, not in the file
+29.505 status-extra TS29505.ipSmGwRegistrationPatch.200 # listed in a response table of the .docx, not in the file
+29.505 status-extra TS29505.messageWaitingDataPatch.200 # listed in a response table of the .docx, not in the file
+29.505 status-missing TS29505.individualEeGroupSubscriptionGet.200 # in the file only, the response tables of the .docx do not list it
+29.505 status-missing TS29505.provisionedParamenterDataGet.403 # in the file only, the response tables of the .docx do not list it
+29.505 type DataSubscription.report # abstraction: one generic report item for the two alternatives of ImmediateReport
+29.509 status-missing TS29509.opAuthenticate.400 # expressed as common causes of the operation (causes field), not in the success list
+29.509 status-missing TS29509.opConfirm.400 # expressed as common causes of the operation (causes field), not in the success list
+29.509 status-missing TS29509.opConfirm.500 # expressed as common causes of the operation (causes field), not in the success list
+29.509 status-missing TS29509.opEapSession.400 # expressed as common causes of the operation (causes field), not in the success list
+29.509 status-missing TS29509.opEapSession.500 # expressed as common causes of the operation (causes field), not in the success list
+29.509 status-missing TS29509.opRg.400 # expressed as common causes of the operation (causes field), not in the success list
+29.512 type PccRuleChange.flowInfos # naming: the structure FlowInfo models FlowInformation
+29.512 type PccRuleData.flowInfos # naming: the structure FlowInfo models FlowInformation
+29.514 type AccessTypeReport.addAccessInfo # naming: the structure AccessType (accessType, ratType) models AdditionalAccessInfo
+29.514 type AccessTypeReport.relAccessInfo # naming: the structure AccessType (accessType, ratType) models AdditionalAccessInfo
+29.518 status-missing TS29518.Api.c6_1_3_2_3_1.400 # in the file only, the response tables of the .docx do not list it
+29.518 status-missing TS29518.Api.c6_1_3_2_3_1.500 # in the file only, the response tables of the .docx do not list it
+29.518 status-missing TS29518.Api.c6_1_3_2_4_3_2.400 # in the file only, the response tables of the .docx do not list it
+29.518 status-missing TS29518.Api.c6_1_3_2_4_3_2.500 # in the file only, the response tables of the .docx do not list it
+29.519 query-extra TS29519.Application.non3GPPDeviceIdentifierInformationGet.dnns # query parameter of a table of the .docx, absent from the file
+29.519 query-extra TS29519.Application.non3GPPDeviceIdentifierInformationGet.snssais # query parameter of a table of the .docx, absent from the file
+29.519 query-extra TS29519.Application.non3GPPDeviceIdentifierInformationGet.supis # query parameter of a table of the .docx, absent from the file
+29.519 query-extra TS29519.Policy.mBSSessionPolicyControlDataGet.supp-feat # query parameter of a table of the .docx, absent from the file
+29.519 request TS29519.Application.individualECSAddressRoamingDataPutVariant.- # the .docx names EcsAddrDataPatch for this variant, the file has one PUT body for the resource
+29.519 status-missing TS29519.Application.individualECSAddressRoamingDataPutVariant.201 # the 201 answer is carried by the table of the main PUT of the resource
+29.520 body TS29520.Api.dataManagement_op_5_3_3_3_3_2.200 # the response table of the .docx has a body, the file none
+29.520 body TS29520.Api.eventsSubscription_op_5_1_3_4_3_1.201 # the response table of the .docx has a body, the file none
+29.520 operation TS29520.Api.dataManagement_op_5_3_5_3_3_1 # custom operation or notification whose URI the clause does not give
+29.520 status-extra TS29520.Api.eventsSubscription_op_5_1_3_5_3_2.200 # listed in a response table of the .docx, not in the file
+29.520 status-missing TS29520.Api.analyticsInfo_op_5_2_3_2_3_1.404 # in the file only, the response tables of the .docx do not list it
+29.522 operation TS29522.Api32.op5_32_2_2_3_2 # the .docx gives no resource URI for these clauses, so the operation cannot be matched
+29.522 operation TS29522.Api32.op5_32_2_3_3_1 # the .docx gives no resource URI for these clauses, so the operation cannot be matched
+29.522 operation TS29522.Api32.op5_32_2_3_3_4 # the .docx gives no resource URI for these clauses, so the operation cannot be matched
+29.522 query-extra TS29522.Api15.op5_15_1_2_3_2.supp-feat # query parameter of a table of the .docx, absent from the file
+29.522 query-extra TS29522.Api15.op5_15_1_3_3_2.supp-feat # query parameter of a table of the .docx, absent from the file
+29.522 status-missing TS29522.Api6.op5_6_1_2_3_3.204 # in the file only, the response tables of the .docx do not list it
+29.531 type CreatedData.acceptedEvents # naming: the enumeration Event models NssfEventType
+29.531 type SubscriptionData.additionalEvents # naming: the enumeration Event models NssfEventType
+29.531 type SubscriptionData.event # naming: the enumeration Event models NssfEventType
+29.548 status-extra TS29548.Apis.c6_3_3_2_3_1_op.200 # listed in a response table of the .docx, not in the file
+29.548 status-extra TS29548.Apis.c6_3_3_2_3_2_op.307 # listed in a response table of the .docx, not in the file
+29.548 status-extra TS29548.Apis.c6_3_3_2_3_2_op.308 # listed in a response table of the .docx, not in the file
+29.548 status-missing TS29548.Apis.c6_3_3_2_3_1_op.201 # in the file only, the response tables of the .docx do not list it
+29.549 body TS29549.Apis.c7_1_6_3_3_3_3_op.200 # the response table of the .docx has SlPositionMgmtSubsc, the file the patch type
+29.549 request TS29549.Apis.c7_4_1_2_14_3_3_op.- # the request table of the .docx has UnfTrafficSubcPatch, the file defines no request body
+29.549 status-extra TS29549.Apis.c7_10_10_3_3_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_10_3_3_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_13_3_3_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_13_3_3_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_14_3_3_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_14_3_3_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_3_2_3_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_3_2_3_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_9_3_3_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_10_9_3_3_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_4_2_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_4_2_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_4_3_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_4_3_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_4_4_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_2_4_4_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_3_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_3_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_4_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_3_2_4_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_6_3_3_3_1_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_6_3_3_3_1_op.308 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_6_3_3_3_2_op.204 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_1_6_3_3_3_3_op.204 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_4_1_2_11_3_1_op.204 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_4_1_2_14_3_3_op.204 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_4_2_2_3_3_2_op.307 # listed in a response table of the .docx, not in the file
+29.549 status-extra TS29549.Apis.c7_4_2_2_3_3_2_op.308 # listed in a response table of the .docx, not in the file
+29.558 body TS29558.Apis.c9_3_3_3_3_1_op.200 # the .docx writes CommonEASBindingResp, the file CommonEASBindResp
+29.558 operation TS29558.Apis.c8_2_4_3_3_1_op # custom operation or notification whose URI the clause does not give
+29.558 operation TS29558.Apis.c9_4_4_2_2_op # custom operation or notification whose URI the clause does not give
+29.558 status-extra TS29558.Apis.c8_4_2_3_3_3_op.307 # listed in a response table of the .docx, not in the file
+29.558 status-extra TS29558.Apis.c8_4_2_3_3_3_op.308 # listed in a response table of the .docx, not in the file
+29.558 status-extra TS29558.Apis.c9_5_2_2_4_2_2_op.204 # listed in a response table of the .docx, not in the file
+29.558 status-missing TS29558.Apis.c8_6_2_2_3_1_op.204 # in the file only, the response tables of the .docx do not list it
+29.562 operation TS29562.Uecm.c6_1_5_2 # notification to a callback URI chosen by the consumer
+29.562 query-extra TS29562.Sdm.c6_2_3_21_3_1.supported-features # query parameter of a table of the .docx, absent from the file
+29.562 query-extra TS29562.Sdm.c6_2_3_22_3_1.supported-features # query parameter of a table of the .docx, absent from the file
+29.562 query-extra TS29562.Sdm.c6_2_3_23_3_1.supported-features # query parameter of a table of the .docx, absent from the file
+29.562 query-extra TS29562.Sdm.c6_2_3_26_3_1.supported-features # query parameter of a table of the .docx, absent from the file
+29.562 query-extra TS29562.Sdm.c6_2_3_27_3_1.supported-features # query parameter of a table of the .docx, absent from the file
+29.562 query-extra TS29562.Sdm.c6_2_3_30_3_1.supported-features # query parameter of a table of the .docx, absent from the file
+29.562 query-extra TS29562.Sdm.c6_2_3_5_3_1.supported-features # query parameter of a table of the .docx, absent from the file
+29.562 status-extra TS29562.Ee.c6_6_5_2.307 # listed in a response table of the .docx, not in the file
+29.562 status-extra TS29562.Ee.c6_6_5_2.308 # listed in a response table of the .docx, not in the file
+29.562 status-extra TS29562.Sdm.c6_2_3_30_3_3.409 # listed in a response table of the .docx, not in the file
+29.562 status-extra TS29562.Sdm.c6_2_3_8_3_1.501 # listed in a response table of the .docx, not in the file
+29.562 status-missing TS29562.Uecm.c6_1_3_5_3_1.307 # in the file only, the response tables of the .docx do not list it
+29.562 status-missing TS29562.Uecm.c6_1_3_5_3_1.308 # in the file only, the response tables of the .docx do not list it
+29.565 type EventsSubsc.usgThres # the Rm (removable) variant differs only by nullability, one model for both
+29.565 type TscReq.evSubsc # the Rm (removable) variant differs only by nullability, one model for both
+29.571 presence ReplaceHttpUrl.replaceHttpUrl # mandatory in the table of the .docx, not required by the file
+29.571 presence SdRange.endSd # mandatory in the table of the .docx, not required by the file
+29.571 presence SdRange.start # mandatory in the table of the .docx, not required by the file
+29.591 query-extra TS29591.Apis.c5_7_3_3_3_1_op.supp-feat # query parameter of a table of the .docx, absent from the file
+29.591 status-extra TS29591.Apis.c5_6_4_2_2_op.307 # listed in a response table of the .docx, not in the file
+29.591 status-extra TS29591.Apis.c5_6_4_2_2_op.308 # listed in a response table of the .docx, not in the file
+29.591 status-extra TS29591.Apis.c5_6_4_3_2_op.307 # listed in a response table of the .docx, not in the file
+29.591 status-extra TS29591.Apis.c5_6_4_3_2_op.308 # listed in a response table of the .docx, not in the file

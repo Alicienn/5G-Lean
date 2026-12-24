@@ -77,6 +77,11 @@ def body(rows):
     return out
 
 
+def query_name(name):
+    """A parameter name without the note reference of its cell."""
+    return re.sub(r"\s*\(NOTE[^)]*\)", "", name)
+
+
 def presence(p):
     return {"M": ".mandatory", "C": ".conditional", "O": ".optional"}.get(p.strip()[:1], ".unspecified")
 
@@ -202,7 +207,7 @@ open FiveGLean.TS29501 (Method)
                     mine = ids if len(groups) == 1 else ids[2 * k:2 * k + 2]
                     for x in [n for n in ("resp",) if not g[n]]:
                         report.append(f"no response rows in {mc} ")
-                    q = [f"⟨{lq(r[0])}, {lq(r[1])}, {presence(r[2])}, {lq(r[3])}⟩" for r in g["query"]]
+                    q = [f"⟨{lq(query_name(r[0]))}, {lq(r[1])}, {presence(r[2])}, {lq(r[3])}⟩" for r in g["query"]]
                     b = [f"⟨{lq(r[0])}, {presence(r[1])}, {lq(r[2])}⟩" for r in g["req"]]
                     rs = []
                     for r in g["resp"]:

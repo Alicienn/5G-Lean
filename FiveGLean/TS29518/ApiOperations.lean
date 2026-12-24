@@ -168,7 +168,7 @@ theorem c6_1_3_2_4_7_2_s0_0 :
 /-- Resource of clause 6.1.3.3.2. -/
 @[req "REQ-29518-6.1.3.3.2-001"]
 def resource_c6_1_3_3_2 : Resource :=
-  { uri := "/{ueContextId}/n1-n2-messages/subscriptions", variables := ["apiRoot", "apiVersion", "ueContextId"] }
+  { uri := "/ue-contexts/{ueContextId}/n1-n2-messages/subscriptions", variables := ["apiRoot", "apiVersion", "ueContextId"] }
 
 /-- Operation tables of clause 6.1.3.3.3.1. -/
 @[req "REQ-29518-6.1.3.3.3.1-001"]
@@ -188,7 +188,7 @@ theorem c6_1_3_3_3_1_s0_0 :
 /-- Resource of clause 6.1.3.4.2. -/
 @[req "REQ-29518-6.1.3.4.2-001"]
 def resource_c6_1_3_4_2 : Resource :=
-  { uri := "/{ueContextId}/n1-n2-messages/subscriptions/{subscriptionId}", variables := ["apiRoot", "apiVersion", "ueContextId", "subscriptionId"] }
+  { uri := "/ue-contexts/{ueContextId}/n1-n2-messages/subscriptions/{subscriptionId}", variables := ["apiRoot", "apiVersion", "ueContextId", "subscriptionId"] }
 
 /-- Operation tables of clause 6.1.3.4.3.1. -/
 @[req "REQ-29518-6.1.3.4.3.1-001"]

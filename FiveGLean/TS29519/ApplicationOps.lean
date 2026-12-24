@@ -23,7 +23,7 @@ def pFDDataGet : Operation where
   resource := pFDData
   method := .get
   query := [
-      ⟨"appId (NOTE)", "array(ApplicationId)", .optional, "1..N"⟩,
+      ⟨"appId", "array(ApplicationId)", .optional, "1..N"⟩,
       ⟨"supp-feat", "SupportedFeatures", .optional, "0..1"⟩]
   requestBody := []
   responses := [
@@ -86,11 +86,11 @@ def influenceDataGet : Operation where
   resource := influenceData
   method := .get
   query := [
-      ⟨"influence-Ids (NOTE 2)", "array(string)", .optional, "1..N"⟩,
+      ⟨"influence-Ids", "array(string)", .optional, "1..N"⟩,
       ⟨"dnns", "array(Dnn)", .optional, "1..N"⟩,
       ⟨"snssais", "array(Snssai)", .optional, "1..N"⟩,
-      ⟨"internal-Group-Ids (NOTE 2)", "array(GroupId)", .optional, "1..N"⟩,
-      ⟨"internal-group-ids-Add (NOTE 2)", "array(GroupId)", .optional, "1..N"⟩,
+      ⟨"internal-Group-Ids", "array(GroupId)", .optional, "1..N"⟩,
+      ⟨"internal-group-ids-Add", "array(GroupId)", .optional, "1..N"⟩,
       ⟨"subscriber-categories", "array(string)", .optional, "1..N"⟩,
       ⟨"supis", "array(Supi)", .optional, "1..N"⟩,
       ⟨"supp-feat", "SupportedFeatures", .optional, "0..1"⟩]
@@ -171,7 +171,7 @@ def influenceDataSubscriptionGet : Operation where
   query := [
       ⟨"dnn", "Dnn", .optional, "0..1"⟩,
       ⟨"snssai", "Snssai", .optional, "0..1"⟩,
-      ⟨"internal-Group-Id (NOTE 3)", "GroupId", .optional, "0..1"⟩,
+      ⟨"internal-Group-Id", "GroupId", .optional, "0..1"⟩,
       ⟨"internal-group-ids", "array(GroupId)", .optional, "1..N"⟩,
       ⟨"subscriber-categories", "array(string)", .optional, "1..N"⟩,
       ⟨"supi", "Supi", .optional, "0..1"⟩]
@@ -583,7 +583,7 @@ def eASDeploymentInformationDataGet : Operation where
       ⟨"dnn", "Dnn", .optional, "0..1"⟩,
       ⟨"snssai", "Snssai", .optional, "0..1"⟩,
       ⟨"internal-group-id", "GroupId", .optional, "0..1"⟩,
-      ⟨"appId (NOTE 2)", "string", .optional, "0..1"⟩]
+      ⟨"appId", "string", .optional, "0..1"⟩]
   requestBody := []
   responses := [
       ⟨200, "array(EasDeployInfoData)", .mandatory, "1..N"⟩]

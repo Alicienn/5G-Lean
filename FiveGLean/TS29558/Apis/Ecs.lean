@@ -92,7 +92,7 @@ def c9_3_3_2_2_resource : Resource :=
 /-- URI query parameters, clause 9.3.3.2.3.1. -/
 @[req "REQ-29558-9.3.3.2.3.1-001"]
 def c9_3_3_2_3_1_query : List (String × Presence) :=
-  [("requestor-id", .m), ("app-group-id", .m), ("eas-id", .m), ("eas-bdl-Id-list", .o), ("eas-bdl-id", .o), ("main-eas-id", .o), ("supp-feats", .c)]
+  [("requestor-id", .m), ("app-group-id", .m), ("eas-id", .m), ("eas-bdl-id-list", .o), ("eas-bdl-id", .o), ("main-eas-id", .o), ("supp-feats", .c)]
 
 /-- Request and response data structures, clause 9.3.3.2.3.1. -/
 @[req "REQ-29558-9.3.3.2.3.1-003"]

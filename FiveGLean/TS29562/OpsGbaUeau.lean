@@ -23,7 +23,7 @@ def resource_c6_5_3_2_2 : Resource :=
 /-- Operation tables of clause 6.5.3.2.4.2.2. -/
 @[req "REQ-29562-6.5.3.2.4.2.2-001"]
 def c6_5_3_2_4_2_2 : Operation :=
-  { method := "get",
+  { method := "post",
     request := ["AuthenticationInfoRequest"],
     responses := [("AuthenticationInfoResult", 200), ("RedirectResponse", 307), ("RedirectResponse", 308), ("ProblemDetails", 403), ("ProblemDetails", 404)],
     causes := [(403, "OPERATION_NOT_ALLOWED"), (404, "USER_NOT_FOUND")],

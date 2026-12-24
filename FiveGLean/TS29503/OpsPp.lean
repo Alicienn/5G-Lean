@@ -134,11 +134,11 @@ theorem c6_5_3_3_3_3_s1_0 :
 @[req "REQ-29503-6.5.3.3.3.4-001" "REQ-29503-6.5.3.3.3.4-002"]
 def c6_5_3_3_3_4 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("5GVnGroupConfiguration", 200), ("ProblemDetails", 404), ("ProblemDetails", 403)],
     causes := [(404, "GROUP_IDENTIFIER_NOT_FOUND"), (403, "AF_NOT_ALLOWED")],
     headers := [],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- The 404 answer and its causes. -/
 @[req "REQ-29503-6.5.3.3.3.4-003" "REQ-29503-6.5.3.3.3.4-004"]
@@ -274,11 +274,11 @@ theorem c6_5_3_5_3_3_s1_0 :
 @[req "REQ-29503-6.5.3.5.3.4-001" "REQ-29503-6.5.3.5.3.4-002"]
 def c6_5_3_5_3_4 : Operation :=
   { method := "get",
-    request := ["N/A"],
+    request := [],
     responses := [("MulticastMbsGroupMemb", 200), ("ProblemDetails", 404), ("ProblemDetails", 403)],
     causes := [(404, "GROUP_IDENTIFIER_NOT_FOUND"), (403, "AF_NOT_ALLOWED")],
     headers := [],
-    query := [("N/A", "")] }
+    query := [] }
 
 /-- The 404 answer and its causes. -/
 @[req "REQ-29503-6.5.3.5.3.4-003" "REQ-29503-6.5.3.5.3.4-004"]

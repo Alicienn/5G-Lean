@@ -504,9 +504,9 @@ def operation : Operation where
 
 end ReleasePduSession
 
-/-! ### RetrievePduSession, clause 6.1.3.6.4.4.2 -/
+/-! ### TransferMoData, clause 6.1.3.6.4.4.2 -/
 
-namespace RetrievePduSession
+namespace TransferMoData
 
 def r204Empty : Response :=
   { status := 204, body := "n/a" }
@@ -520,16 +520,16 @@ def r308RedirectResponse : Response :=
 @[req "REQ-29502-6.1.3.6.4.4.2-001"]
 def operation : Operation where
   method := "POST"
-  path := "/pdu-sessions/{pduSessionRef}/retrieve"
+  path := "/pdu-sessions/{pduSessionRef}/transfer-mo-data"
   request := "TransferMoDataReqData"
   responses := [
     r204Empty, r307RedirectResponse, r308RedirectResponse]
 
-end RetrievePduSession
+end TransferMoData
 
-/-! ### TransferMoData, clause 6.1.3.6.4.5.2 -/
+/-! ### RetrievePduSession, clause 6.1.3.6.4.5.2 -/
 
-namespace TransferMoData
+namespace RetrievePduSession
 
 def r200RetrievedData : Response :=
   { status := 200, body := "RetrievedData" }
@@ -548,12 +548,12 @@ def r504ProblemDetails : Response :=
 @[req "REQ-29502-6.1.3.6.4.5.2-001"]
 def operation : Operation where
   method := "POST"
-  path := "/pdu-sessions/{pduSessionRef}/transfer-mo-data"
+  path := "/pdu-sessions/{pduSessionRef}/retrieve"
   request := "RetrieveData"
   responses := [
     r200RetrievedData, r307RedirectResponse, r308RedirectResponse, r504ProblemDetails]
 
-end TransferMoData
+end RetrievePduSession
 
 /-! ### NotifyStatus, clause 6.1.3.7.3.1 -/
 

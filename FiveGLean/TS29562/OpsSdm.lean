@@ -518,7 +518,7 @@ def c6_2_3_17_3_2 : Operation :=
     responses := [("n/a", 204), ("PatchResult", 200), ("RedirectResponse", 307), ("RedirectResponse", 308), ("ProblemDetails", 404), ("ProblemDetails", 403)],
     causes := [(404, "USER_NOT_FOUND"), (404, "DATA_NOT_FOUND"), (403, "MODIFICATION_NOT_ALLOWED"), (403, "OPERATION_NOT_ALLOWED")],
     headers := [(307, "Location", "M"), (307, "3gpp-Sbi-Target-Nf-Id", "O"), (308, "Location", "M"), (308, "3gpp-Sbi-Target-Nf-Id", "O")],
-    query := [("Supported-features", "O"), ("private-identity", "C")] }
+    query := [("supported-features", "O"), ("private-identity", "C")] }
 
 /-- The 204 answer and its causes. -/
 @[req "REQ-29562-6.2.3.17.3.2-003"]
@@ -538,7 +538,7 @@ theorem c6_2_3_17_3_2_s2_0 :
 /-- Resource of clause 6.2.3.18.2. -/
 @[req "REQ-29562-6.2.3.18.2-001"]
 def resource_c6_2_3_18_2 : Resource :=
-  { uri := "/{imsUeId}/psi-status", variables := ["apiRoot", "apiVersion", "imsUeId"] }
+  { uri := "/{imsUeId}/service-data/psi-status", variables := ["apiRoot", "apiVersion", "imsUeId"] }
 
 /-- Operation tables of clause 6.2.3.18.3.1. -/
 @[req "REQ-29562-6.2.3.18.3.1-001" "REQ-29562-6.2.3.18.3.1-002"]
@@ -573,7 +573,7 @@ def c6_2_3_18_3_2 : Operation :=
     responses := [("n/a", 204), ("PatchResult", 200), ("RedirectResponse", 307), ("RedirectResponse", 308), ("ProblemDetails", 404), ("ProblemDetails", 403)],
     causes := [(404, "SERVICE_NOT_FOUND"), (403, "MODIFICATION_NOT_ALLOWED"), (403, "OPERATION_NOT_ALLOWED")],
     headers := [(307, "Location", "M"), (307, "3gpp-Sbi-Target-Nf-Id", "O"), (308, "Location", "M"), (308, "3gpp-Sbi-Target-Nf-Id", "O")],
-    query := [("Supported-features", "O")] }
+    query := [("supported-features", "O")] }
 
 /-- The 204 answer and its causes. -/
 @[req "REQ-29562-6.2.3.18.3.2-003"]
@@ -1123,7 +1123,7 @@ def c6_2_3_31_3_2 : Operation :=
     responses := [("n/a", 204), ("PatchResult", 200), ("RedirectResponse", 307), ("RedirectResponse", 308), ("ProblemDetails", 404), ("ProblemDetails", 403)],
     causes := [(404, "DSAI_TAG_NOT_FOUND"), (403, "MODIFICATION_NOT_ALLOWED"), (403, "OPERATION_NOT_ALLOWED")],
     headers := [(307, "Location", "M"), (307, "3gpp-Sbi-Target-Nf-Id", "O"), (308, "Location", "M"), (308, "3gpp-Sbi-Target-Nf-Id", "O")],
-    query := [("Supported-features", "O")] }
+    query := [("supported-features", "O")] }
 
 /-- The 204 answer and its causes. -/
 @[req "REQ-29562-6.2.3.31.3.2-003"]

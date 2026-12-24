@@ -15,6 +15,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from openapi_fixes import fix  # noqa: E402
 import extract_reqs as e  # noqa: E402
 from gen_ts29519_resources import body, camel, clean, llist, lq, presence, tables  # noqa: E402
 
@@ -398,7 +399,8 @@ open FiveGLean.TS29519 (Resource Operation)
                     f"def operations{part[3:]} : List Operation :=\n  {llist(ops, '  ')}\n",
                     "end FiveGLean.TS29505\n"]
             OUT.mkdir(parents=True, exist_ok=True)
-            (OUT / f"{part}.lean").write_text(header + "\n" + "\n".join(out + tail), encoding="utf-8")
+            (OUT / f"{part}.lean").write_text(fix("29.505", header + "\n" + "\n".join(out + tail)),
+                                             encoding="utf-8")
             all_res += res
             all_ops += ops
             print(part, len(res), "resources", len(ops), "operations")

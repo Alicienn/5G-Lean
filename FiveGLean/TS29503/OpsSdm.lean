@@ -548,7 +548,7 @@ def c6_1_3_20_3_1 : Operation :=
     responses := [("GroupIdentifiers", 200), ("ProblemDetails", 404), ("ProblemDetails", 403)],
     causes := [(404, "GROUP_IDENTIFIER_NOT_FOUND"), (404, "DATA_NOT_FOUND"), (403, "AF_NOT_ALLOWED")],
     headers := [(200, "Cache-Control", "O"), (200, "ETag", "O"), (200, "Last-Modified", "O")],
-    query := [("supported-features", "O"), ("af-id", "O"), ("ext-groud-id", "C"), ("int-group-id", "C"), ("ue-id-ind", "C")] }
+    query := [("supported-features", "O"), ("af-id", "O"), ("ext-group-id", "C"), ("int-group-id", "C"), ("ue-id-ind", "C")] }
 
 /-- The 200 answer and its causes. -/
 @[req "REQ-29503-6.1.3.20.3.1-004"]
@@ -803,7 +803,7 @@ theorem c6_1_3_30_3_1_s1_0 :
 /-- Resource of clause 6.1.3.31.2. -/
 @[req "REQ-29503-6.1.3.31.2-001"]
 def resource_c6_1_3_31_2 : Resource :=
-  { uri := "/{supi}/mbs-data", variables := ["apiRoot", "supi"] }
+  { uri := "/{supi}/5mbs-data", variables := ["apiRoot", "supi"] }
 
 /-- Operation tables of clause 6.1.3.31.3.1. -/
 @[req "REQ-29503-6.1.3.31.3.1-001" "REQ-29503-6.1.3.31.3.1-003"]

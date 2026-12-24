@@ -18,7 +18,7 @@ open FiveGLean.Spec FiveGLean.TS29518.Api
 /-- Resource of clause 6.4.3.2.2. -/
 @[req "REQ-29562-6.4.3.2.2-001"]
 def resource_c6_4_3_2_2 : Resource :=
-  { uri := "/{ueId}/gba-subscriber-data", variables := ["apiRoot", "ueId"] }
+  { uri := "/{ueId}/subscriber-data", variables := ["apiRoot", "ueId"] }
 
 /-- Operation tables of clause 6.4.3.2.3.1. -/
 @[req "REQ-29562-6.4.3.2.3.1-001" "REQ-29562-6.4.3.2.3.1-002"]

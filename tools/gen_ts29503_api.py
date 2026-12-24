@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from openapi_fixes import fix  # noqa: E402
 import extract_reqs as e  # noqa: E402
 from gen_ts29518_api import lst, norm, parse, q, tables  # noqa: E402
 
@@ -153,7 +154,7 @@ open FiveGLean.Spec FiveGLean.TS29518.Api
                "operation answers. -/\ntheorem causes_answered :\n"
                "    operations.all (fun o => o.causes.all (fun c => o.answers c.1)) = true := by decide\n")
     out.append(f"end FiveGLean.TS29503.{short}\n")
-    (OUT / f"Ops{short}.lean").write_text("\n".join(out), encoding="utf-8")
+    (OUT / f"Ops{short}.lean").write_text(fix("29.503", "\n".join(out)), encoding="utf-8")
     return left
 
 

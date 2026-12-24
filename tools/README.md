@@ -123,6 +123,12 @@ the data type definitions, the response tables and the error tables, and keeps
 `docs/UNMODELLED_ATTRIBUTES.md` complete (`--write-omitted` regenerates it). Its exceptions are in `api_types_allow.txt`, its renamed
 types in `api_types_map.txt`.
 
+`check_api_openapi.py` compares the compiled models (dumped by `DumpApiModels.lean`) with the
+OpenAPI files alone: operations, status codes, bodies, query parameters, resource URIs, presence and
+field types. Its exceptions are in `api_openapi_allow.txt`. `openapi_fixes.py` holds the names that
+the generators take from the files because the tables write them differently. CI job "OpenAPI
+comparison".
+
 ## Typical run
 
     python3 -I tools/lock_specs.py
@@ -133,7 +139,7 @@ types in `api_types_map.txt`.
 
 ## Known limitations
 
-* The OpenAPI `.yaml` files of the 29.5xx zips are only used by `check_api_names.py`.
+* The OpenAPI `.yaml` files of the 29.5xx zips are only read by the `check_api_*.py` tools.
 * Normative keywords are matched lexically; a "may" that is not a permission
   is still counted. Sentence splitting is heuristic.
 * The conversion is CPU-bound (pandoc takes 20-60 s on large specs); it runs

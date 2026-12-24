@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from openapi_fixes import fix  # noqa: E402
 import extract_reqs as e  # noqa: E402
 import gen_ts29549_api as g  # noqa: E402
 
@@ -252,7 +253,7 @@ def main():
                 "Do not edit by hand.\n-/\n\n"
                 f"namespace {ns}\n\nopen FiveGLean.Spec\nopen FiveGLean.TS29549\n\n"
                 "set_option maxRecDepth 4000\n\n")
-        (OUT / f"{fname}.lean").write_text(head + "\n".join(em.lines) + f"\nend {ns}\n",
+        (OUT / f"{fname}.lean").write_text(fix("29.558", head + "\n".join(em.lines) + f"\nend {ns}\n"),
                                            encoding="utf-8")
         linked |= em.linked
         problems += em.problems
