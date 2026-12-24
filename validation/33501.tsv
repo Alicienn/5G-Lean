@@ -2129,3 +2129,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.0-005	FiveGLean.TS33501.end
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.0-001	FiveGLean.TS33501.conforming_endpoint_properties	f19ea3a4ca89f692	e80e320eaf9f9d27	3ca842d004d7118f	restates the endpoint check
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.0-003	FiveGLean.TS33501.conforming_endpoint_properties	98dece006343ed7d	e80e320eaf9f9d27	3ca842d004d7118f	restates the endpoint check
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.0-006	FiveGLean.TS33501.conforming_endpoint_properties	4350dc8ec7eb58cf	e80e320eaf9f9d27	3ca842d004d7118f	restates the endpoint check
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-X.1-013	FiveGLean.TS33501.conforming_endpoint_properties	4e36d17866b8a948	e80e320eaf9f9d27	3ca842d004d7118f	restates the endpoint check
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.0-002	FiveGLean.TS33501.authenticatePeer	43deba64b2467cf9	9803fcdcde658a31	fb518de24e363797	cert.chainValid && allowed.contains cert.identity
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.2-018	FiveGLean.TS33501.authenticatePeer	3b06f1405ea053d2	9803fcdcde658a31	fb518de24e363797	the HTTP/2 restriction is not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.0-007	FiveGLean.TS33501.useTlsInPlmn	7ed33dc13a47353e	bd18a5b2e4dcd900	ff7858a8e9458e1b	!otherwiseSecured
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.1-014	FiveGLean.TS33501.useTlsInPlmn	7ed33dc13a47353e	bd18a5b2e4dcd900	ff7858a8e9458e1b	!otherwiseSecured
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-Y.3-005	FiveGLean.TS33501.useTlsInPlmn	d84d308717ba0761	bd18a5b2e4dcd900	ff7858a8e9458e1b	the MSGin5G interfaces are not named
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.1.1-004	FiveGLean.TS33501.originalFqdn	7143477ff0814aa2	13170598a7c4e6e9	f4df00c0ac51bdeb	fun c => if c = d then '.' else c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.1.0-002	FiveGLean.TS33501.wildcard_covers_telescopic	5aec41692982c837	fc4fd84cddae2615	81f2e740b54a2eb7	wildcardCovers seppDomain (telescopicFqdn d seppDomain foreign)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.1.1-003	FiveGLean.TS33501.wildcard_covers_telescopic	c97f8400f0b49e84	fc4fd84cddae2615	81f2e740b54a2eb7	nothing says the SEPP presents the wildcard certificate
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.1.1-001	FiveGLean.TS33501.received_fqdns_telescopic	c6323faf18b02ecc	5754153a3b907d31	7c090620a77f0a37	weaker than the rewriting: only the domain of the resulting FQDNs
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.1.1.1-002	FiveGLean.TS33501.received_fqdns_telescopic	89d11c6b19c2acbf	5754153a3b907d31	7c090620a77f0a37	weaker than the rewriting: only the domain of the resulting FQDNs
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.1.1.0-001	FiveGLean.TS33501.targetOf	164f02c7bdfd68d4	869930e6d2c96f0d	9253d2468970bcc3	lead-in of a list
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.1.0-003	FiveGLean.TS33501.targetOf	e4346cd41dcce2b7	869930e6d2c96f0d	9253d2468970bcc3	r.targetApiRoot.getD
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.1.2-001	FiveGLean.TS33501.seppForwardPrins	0f3f02e4b1fe8a3a	d7c0792a02548e48	b7889fa0fcdf59a3	apiRoot := r.targetApiRoot.getD r.apiRoot
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.1.2-002	FiveGLean.TS33501.seppForwardTls	e417955403e82f19	6bef10c31efd50e0	133199392b81bcb7	authority := receivingSepp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.1.2-003	FiveGLean.TS33501.target_header_unchanged	ee84e2f80d853d50	ed02ec06dfb05e7c	83dc31028ce5d083	(seppForwardTls s r).targetApiRoot = r.targetApiRoot
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-003	FiveGLean.TS33501.TrustAnchor	bbb31ee4da9388fc	c99d148b55735078	ef105a8be6b2ee31	riIds : List String := []
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-002	FiveGLean.TS33501.addAnchor	f6f6d2829da240b6	29e20b90d2e14b90	afee3c2743ac2197	then a :: store else store
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-014	FiveGLean.TS33501.addAnchor	402727c1970a0325	29e20b90d2e14b90	afee3c2743ac2197	then a :: store else store
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-004	FiveGLean.TS33501.addAnchor_disjoint	1aa9e0744785ba61	cc29acf700bc279d	7e4a2e45b99fd9cb	(addAnchor store a).Pairwise
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-005	FiveGLean.TS33501.selectAnchor	4cf61539a6b07d13	6da529a64fb21409	5e6a9650473be85b	| [a] => some a
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-007	FiveGLean.TS33501.selectAnchor	997ad447f043c5b4	6da529a64fb21409	5e6a9650473be85b	| _ => none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.1.2-019	FiveGLean.TS33501.selectRiAnchor	c851100d88da5df3	4ef52515fde4cdf5	6d766711397c1ff3	anchorsFor (·.riIds)
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-13.1.2-020	FiveGLean.TS33501.selectRiAnchor	46027077e6a7dc42	4ef52515fde4cdf5	6d766711397c1ff3	a should is turned into a forced rejection
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.3.2-013	FiveGLean.TS33501.selectRiAnchor	463308670e24ac9e	4ef52515fde4cdf5	6d766711397c1ff3	one selection alone does not differentiate the two certificate uses

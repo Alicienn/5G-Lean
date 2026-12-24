@@ -51,7 +51,7 @@ structure TlsEndpoint where
 def versionsConform (l : List TlsVersion) : Bool :=
   l.contains .tls12 && l.contains .tls13 && !(forbiddenVersions.any l.contains)
 
-@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-006"]
+@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-006" "REQ-33501-X.1-013"]
 def endpointConforms (e : TlsEndpoint) : Bool :=
   versionsConform e.versions && e.mutualAuth && e.https && e.serverCert && e.clientCert &&
     e.sendsSni && !e.pskKe && !e.ffdhe2048
@@ -101,7 +101,6 @@ theorem conforming_endpoints_negotiate (c s : TlsEndpoint) (hc : endpointConform
 /-- A conforming endpoint offers mutually authenticated TLS and HTTPS, holds
 server and client certificates, sends SNI as a client, and offers neither of the
 excluded TLS 1.3 features. -/
-@[req "REQ-33501-X.1-013"]
 theorem conforming_endpoint_properties (e : TlsEndpoint) (h : endpointConforms e = true) :
     e.mutualAuth = true ∧ e.https = true ∧ e.serverCert = true ∧ e.clientCert = true ∧
       e.sendsSni = true ∧ e.pskKe = false ∧ e.ffdhe2048 = false := by
@@ -119,7 +118,7 @@ structure PeerCertificate where
 
 /-- The identity used for authentication and policy checks is the one of the
 verified end entity certificate. -/
-@[req "REQ-33501-13.1.0-002" "REQ-33501-13.1.2-018"]
+@[req "REQ-33501-13.1.0-002"]
 def authenticatePeer (allowed : List String) (cert : PeerCertificate) : Option String :=
   if cert.chainValid && allowed.contains cert.identity then some cert.identity else none
 
@@ -134,8 +133,14 @@ theorem authenticatePeer_sound (allowed : List String) (cert : PeerCertificate) 
   · simp at h
 
 /-- TLS within a PLMN unless the network is secured by other means. -/
-@[req "REQ-33501-13.1.0-007" "REQ-33501-X.1-014" "REQ-33501-Y.3-005"]
+@[req "REQ-33501-13.1.0-007" "REQ-33501-X.1-014"]
 def useTlsInPlmn (otherwiseSecured : Bool) : Bool := !otherwiseSecured
+
+/-- TLS is required on MSGin5G-2, -4, -7 and -8 unless those interfaces are
+secured by other means. -/
+@[req "REQ-33501-Y.3-005"]
+def msgin5gTlsRequired (interface : Nat) (otherwiseSecured : Bool) : Bool :=
+  [2, 4, 7, 8].contains interface && !otherwiseSecured
 
 /-! ## Telescopic FQDN and target header (clause 13.1.1) -/
 
@@ -186,9 +191,8 @@ def wildcardCovers (seppDomain fqdn : String) : Bool :=
   suffix.isSuffixOf fqdn.toList &&
     !(fqdn.toList.take (fqdn.toList.length - suffix.length)).contains '.'
 
-/-- The SEPP's wildcard certificate covers every telescopic FQDN it generates, so
-it can authenticate with it towards the NF or SCP. -/
-@[req "REQ-33501-13.1.1.0-002" "REQ-33501-13.1.1.1-003"]
+/-- The SEPP's wildcard certificate covers every telescopic FQDN it generates. -/
+@[req "REQ-33501-13.1.1.0-002"]
 theorem wildcard_covers_telescopic (d : Char) (seppDomain foreign : String) (h : d ≠ '.') :
     wildcardCovers seppDomain (telescopicFqdn d seppDomain foreign) = true := by
   have hs : ('.' :: seppDomain.toList).isSuffixOf
@@ -207,6 +211,14 @@ theorem wildcard_covers_telescopic (d : Char) (seppDomain foreign : String) (h :
   rw [List.take_left' (by simp)]
   simpa using hn
 
+/-- In the TLS set-up with an NF or SCP that uses a telescopic FQDN, the SEPP
+authenticates with its wildcard certificate. -/
+@[req "REQ-33501-13.1.1.1-003"]
+def seppCertificateFor (seppDomain requested : String) : Option String :=
+  if wildcardCovers seppDomain requested then
+    some (String.ofList ('*' :: '.' :: seppDomain.toList))
+  else none
+
 /-- The content of a message received over N32-f, with the FQDNs it carries. -/
 inductive N32fContent where
   | nfDiscoveryResponse (targets : List String)
@@ -222,7 +234,9 @@ def N32fContent.fqdns : N32fContent → List String
   | .other l => l
 
 /-- The messages for which the SEPP generates telescopic FQDNs: NF discovery
-response, subscription with a callback URI and `PduSessionCreateData`. -/
+response, subscription with a callback URI and `PduSessionCreateData`. The
+rewritten message is forwarded. -/
+@[req "REQ-33501-13.1.1.1-001" "REQ-33501-13.1.1.1-002"]
 def rewriteReceived (d : Char) (seppDomain : String) : N32fContent → N32fContent
   | .nfDiscoveryResponse l => .nfDiscoveryResponse (l.map (telescopicFqdn d seppDomain))
   | .subscription c => .subscription (telescopicFqdn d seppDomain c)
@@ -231,7 +245,6 @@ def rewriteReceived (d : Char) (seppDomain : String) : N32fContent → N32fConte
 
 /-- What the SEPP forwards inside the PLMN for those three messages carries only
 FQDNs of its own domain. -/
-@[req "REQ-33501-13.1.1.1-001" "REQ-33501-13.1.1.1-002"]
 theorem received_fqdns_telescopic (d : Char) (seppDomain : String) (c : N32fContent)
     (hd : d ≠ '.') (h : ∀ l, c ≠ .other l) :
     ∀ f ∈ (rewriteReceived d seppDomain c).fqdns, wildcardCovers seppDomain f = true := by
@@ -262,7 +275,7 @@ structure SbiRequest where
 
 /-- The SEPP supports both ways for an NF of its PLMN to name a target: the
 target header, or else a telescopic FQDN as authority. -/
-@[req "REQ-33501-13.1.1.0-001" "REQ-33501-13.1.1.0-003"]
+@[req "REQ-33501-13.1.1.0-003"]
 def targetOf (d : Char) (seppDomain : String) (r : SbiRequest) : String :=
   r.targetApiRoot.getD (originalFqdn d seppDomain r.authority)
 
@@ -325,12 +338,30 @@ def selectAnchor (anchors : List TrustAnchor) (certPlmnIds : List String) : Opti
   | [a] => some a
   | _ => none
 
-/-- The same for the RI identifiers of an RI certificate. -/
-@[req "REQ-33501-13.1.2-019" "REQ-33501-13.1.2-020" "REQ-33501-5.9.3.2-013"]
-def selectRiAnchor (anchors : List TrustAnchor) (certRiIds : List String) : Option TrustAnchor :=
+/-- The same for the RI identifiers of an RI certificate. A certificate whose
+identifiers map to different anchors should be rejected: an implementation that
+does not reject it takes the first anchor. -/
+@[req "REQ-33501-13.1.2-019" "REQ-33501-13.1.2-020"]
+def selectRiAnchor (anchors : List TrustAnchor) (certRiIds : List String)
+    (rejectAmbiguous : Bool := true) : Option TrustAnchor :=
   match anchorsFor (·.riIds) anchors certRiIds with
+  | [] => none
   | [a] => some a
-  | _ => none
+  | a :: _ :: _ => if rejectAmbiguous then none else some a
+
+/-- Whose certificate it is, with the trust anchor it is verified against. -/
+inductive N32Peer where
+  | peerSepp (anchor : TrustAnchor)
+  | roamingIntermediary (anchor : TrustAnchor)
+  deriving DecidableEq, Repr
+
+/-- The SEPP tells the certificate of a peer SEPP, with PLMN IDs, from that of a
+Roaming Intermediary, with RI identifiers. -/
+@[req "REQ-33501-5.9.3.2-013"]
+def classifyN32Certificate (anchors : List TrustAnchor) (certPlmnIds certRiIds : List String) :
+    Option N32Peer :=
+  if certRiIds.isEmpty then (selectAnchor anchors certPlmnIds).map .peerSepp
+  else (selectRiAnchor anchors certRiIds).map .roamingIntermediary
 
 @[req "REQ-33501-13.1.2-006"]
 def verifyChain (anchors : List TrustAnchor) (certIds : List String) (root : String) : Bool :=
