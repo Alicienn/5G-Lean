@@ -1236,3 +1236,65 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.1.2.1-006	FiveGLean.TS33501.
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-001	FiveGLean.TS33501.ueResumeRequest	a664720ce83bbb8e	496ed630d721e967	deebd60b8466f38f	pure { iRnti := i, resumeMacI
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-002	FiveGLean.TS33501.ueResumeRequest	a3a1fd7d5bc57894	496ed630d721e967	deebd60b8466f38f	let i ← stored.iRnti
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-003	FiveGLean.TS33501.ueResumeRequest	755c3194d697cb7b	496ed630d721e967	deebd60b8466f38f	mac (resumeMacInput k varResumeMacInput)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.2.1.3-008	FiveGLean.TS33501.ueResumeRequest	19a05a881075819e	496ed630d721e967	deebd60b8466f38f	The inputs of the message (source PCI, target Cell-ID, source C-RNTI) are not stated: the message is an opaque input.
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.2.1.3-009	FiveGLean.TS33501.resumptionKeys	be391aff4b428f85	a53d3612e198858a	8c10c832c6d2520f	The KEY input is free and only the NR derivation is used: the horizontal or vertical choice and the ng-eNB case are not stated.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-010	FiveGLean.TS33501.resumptionKeys	febe7e45fd640678	a53d3612e198858a	8c10c832c6d2520f	keysBelow (kngranStarNr kgnbOrNh pci arfcnDl) algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-015	FiveGLean.TS33501.target_keys_with_source_algs	12c3c16b504ac29d	d98293fd3b2ce869	05744762b0118dab	targetResumptionKeys c r k = some (keysBelow k r.used)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.2.1.3-017	FiveGLean.TS33501.resumeMessageSecurity	b46fb6bc58667013	9d260e71e4cad85b	d470c1eda053a30f	Constant protection flags: no RRCResume message is sent.
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.2.1.3-022	FiveGLean.TS33501.resumeMessageSecurity	485e6679eaec2a6b	9d260e71e4cad85b	d470c1eda053a30f	Constant protection flags: no RRCResumeComplete message is sent.
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.8.2.1.3-025	FiveGLean.TS33501.pathSwitchChecks	8de04fc130b5e955	0174f16123d312b0	6c382a4f66b17fd7	Only the two checks are returned; nothing says the target performs the Path Switch after a successful resumption.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.8.2.1.3-026	FiveGLean.TS33501.pathSwitchChecks	e0f50fc916cd25b2	0174f16123d312b0	6c382a4f66b17fd7	(amfPathSwitch storedCaps sentCaps, smfVerifyPolicy storedPolicy sentPolicy)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-006	FiveGLean.TS33501.arpfHeAv	92e3b940bd665178	ed19ff16854775f6	b048475d2afade1b	udmHeAv rand v.autn v.xres v.ck v.ik snn
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-003	FiveGLean.TS33501.arpf_derives_from_k	76ff3095f99007a8	552c14766363f5b9	38a20e1ba786d847	Kdf.ckIkPrime (f3 k opc rand) (f4 k opc rand) snn
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.2.2.2-001	FiveGLean.TS33501.usim_accepts_arpfAv	e0f6517c74f0fb03	0073aa9e399bc0fe	fd984e0535f079a3	The equality of the two keys is assumed: the same K is used on both sides by construction of the statement.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.2-002	FiveGLean.TS33501.usim_accepts_arpfAv	767e06436cb03269	0073aa9e399bc0fe	fd984e0535f079a3	(usimRun delta st rand v.autn).1 = .ok v.xres v.ck v.ik
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-005	FiveGLean.Crypto.Ecies.Profile.pubLen	f793c7b7bfcfe9f0	db998f1092d5241b	f06b50f3fcfffe2f	| .A => 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-005	FiveGLean.Crypto.Ecies.Profile.pubLen	cded69dd8b589144	db998f1092d5241b	f06b50f3fcfffe2f	| .B => 33
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-001	FiveGLean.Crypto.Ecies.ephPublic	577e7a21c8193933	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-006	FiveGLean.Crypto.Ecies.ephPublic	ee5654255fbcf9d1	b10bb7198601c5ef	7d886a71c45b0a0f	some (x25519 priv basePointA)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-003	FiveGLean.Crypto.Ecies.ephPublic	0d69cdf7073209b0	b10bb7198601c5ef	7d886a71c45b0a0f	x25519 priv basePointA
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-003	FiveGLean.Crypto.Ecies.ephPublic	d17491f2dc280422	b10bb7198601c5ef	7d886a71c45b0a0f	(smul d pG).map compress
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-004	FiveGLean.Crypto.Ecies.sharedSecret	ac5fb095c297f720	4abbd0673c1ad761	b1251bd909b497ab	let z := x25519 priv peer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-007	FiveGLean.Crypto.Ecies.sharedSecret	5f9e3b95c00af8fd	4abbd0673c1ad761	b1251bd909b497ab	decompress peer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-004	FiveGLean.Crypto.Ecies.sharedSecret	c29d039be209f319	4abbd0673c1ad761	b1251bd909b497ab	let z := x25519 priv peer
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-004	FiveGLean.Crypto.Ecies.sharedSecret	2cb51cc84bec24c0	4abbd0673c1ad761	b1251bd909b497ab	p256Shared d q
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-006	FiveGLean.Crypto.Ecies.x963Kdf	b146782a89bdb960	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-007	FiveGLean.Crypto.Ecies.x963Kdf	582d9cb87afb9ae8	ad204f37c280a280	6a8a1e5dd6c949a3	sha256 (z ++ Kdf.natBE 4 (i + 1) ++ info)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	x963Kdf z eph 64
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-008	FiveGLean.Crypto.Ecies.keyingData	1a73dc05272e1113	a0a680e7ed9d30a6	7b2ed215873617b7	x963Kdf z eph 64
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-014	FiveGLean.Crypto.Ecies.encKey	9482a1759dcb5acc	7c30db696f6ec310	e23dc42fb4aab843	(keyingData z eph).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-015	FiveGLean.Crypto.Ecies.icbOf	ab44508f9b226e6f	22b7c7bbd7fd06bb	3f17f23acdb1e9d3	((keyingData z eph).drop 16).take 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	(keyingData z eph).drop 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-010	FiveGLean.Crypto.Ecies.macKey	414ded6e635086c7	f194ec1186c0405b	d90e78d652b71f97	(keyingData z eph).drop 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-002	FiveGLean.Crypto.Ecies.counterBlock	08661ce09c554a58	b4591fe6bef25675	72d1ab1312205e8f	Kdf.natBE 4 ((bytesToNat (icb.drop 12) + i) % 2 ^ 32)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	ctr32Keystream key icb n
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-013	FiveGLean.Crypto.Ecies.ksFix	781d7b8358789322	57acd4a6e8b3fa80	e612f8748ea6c10f	ctr32Keystream key icb n
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-003	FiveGLean.Crypto.Ecies.macTag	56c382e9529ceaed	1be8216ca04950c3	6424b0cc8f9f419b	let t := (hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	let t := (hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-012	FiveGLean.Crypto.Ecies.macTag	83cd9650589d279a	1be8216ca04950c3	6424b0cc8f9f419b	(hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-009	FiveGLean.Crypto.Ecies.macTag	97012d6b68983b66	1be8216ca04950c3	6424b0cc8f9f419b	let t := (hmacSha256 mk ct).take 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.1-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-011	FiveGLean.Crypto.Ecies.macTag_length	e71665f465a2797e	fe07e0c6e0fcfacb	bc846a19364f8b83	(macTag mk ct).length = 8
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.2-012	FiveGLean.Crypto.Ecies.sealParts	83cd9650589d279a	e20b582a07f0768d	e8248d91e4e1df1b	(ct, macTag (macKey z eph) ct)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-C.3.4.0-005	FiveGLean.Crypto.Ecies.conceal	4ea0e106a909b511	493a6500b826be5c	a70192323b67ec33	some (sealWith z eph plain)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.2.1.1-002	FiveGLean.Crypto.Snow3G.nea1_involutive	9c8dcbd11c2008a5	c136acc12bd4b4d2	36b0361de179ed6b	nea1 key count bearer dir bitLen (nea1 key count bearer dir bitLen msg) = msg
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-D.2.1.1-003	FiveGLean.Crypto.Zuc.keystreamBytes_prefix	2fadf890fb54f471	a78c6738d6ccd02b	00efc8b97ef75a47	Only the ZUC keystream of NEA3; the sentence holds for the ciphering algorithms in general.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.8.2-008	FiveGLean.TS33501.supi_released_only_on_success	f7dfffb43c5048ce	e353cccf1f981343	50cf189e71aba7b7	res = p.xresStar ∧ p.fromSuci = true ∧ x = p.supi
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.1.2-002	FiveGLean.TS33501.suci_context_needs_ausf_supi	2c3e1d5670077eb8	302f20a5135d2768	aff2d52bbbcf7937	Only the SUCI case; nothing about a context handed over with a SUPI the SEAF already holds.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.11.2-002	FiveGLean.TS33501.chooseAlgs_optimal	dff26387f8d36135	ff95b3da281c088b	9b5490521c84ee2f	l.ciphering = before ++ r.ciphering :: after
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.1-007	FiveGLean.TS33501.nia0Allowed	d92719d5e6b65905	151475314bf15ee8	4137ce4b342b6aab	!dataBearer && unauthenticatedEmergency
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-D.1-008	FiveGLean.TS33501.nia0Allowed	085cb92dc590bdd6	151475314bf15ee8	4137ce4b342b6aab	!dataBearer && unauthenticatedEmergency
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-F.2-003	FiveGLean.TS33501.ueOnEapIdentityRequest	2c45f09b27764685	6874651dc62ab204	c42ed47325759c47	Every identity request is answered with a client error, although the table answers the identity and full authentication requests with the SUCI.
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-F.2-004	FiveGLean.TS33501.ueOnEapIdentityRequest	879febd4a008d4e4	6874651dc62ab204	c42ed47325759c47	The client error is sent for every identity request, not only for the permanent identity request.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-001	FiveGLean.TS33501.keyDerivationIdentity	c2a8e905be2ac354	116c0d384ca26386	722e6271ca2bb517	then some (identityOfSupi supi)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-002	FiveGLean.TS33501.identity_by_supi_type	170f007dc7857efe	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.imsi i) = i.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-003	FiveGLean.TS33501.identity_by_supi_type	7c3351dc3027ad07	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.nsi n) = n.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-004	FiveGLean.TS33501.identity_by_supi_type	fa91390db2f6fe1d	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.gli n) = n.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-005	FiveGLean.TS33501.identity_by_supi_type	c734544300c5f6c9	fc6d9db97bc3960b	cfd8906a4cc38c0f	identityOfSupi (.gci n) = n.toChars
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.1-002	FiveGLean.TS33501.mayAccess5g	4e9e5c2df19d2c00	965bbb1281cf8a5c	4c797c163a38454b	!afterSrvcc || reauthenticatedSince
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-001	FiveGLean.TS33501.amfSrvcc	459be6618621b8ca	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-002	FiveGLean.TS33501.amfSrvcc	008d718052c7e6e6	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
