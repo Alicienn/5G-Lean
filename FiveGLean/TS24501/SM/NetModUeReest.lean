@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.SM.NetModUeRecv
+import FiveGLean.TS24501.MM.TransportUe
 
 /-!
 # TS 24.501 clause 6.3.2.3: re-establishment after the cause #39 "reactivation requested"
@@ -79,7 +80,7 @@ mapped S-NSSAI), and the alternative S-NSSAI, with its mapped S-NSSAI, is the on
 received. The old PDU session ID is sent in the UL NAS TRANSPORT. -/
 @[req "REQ-24501-6.3.2.3-053" "REQ-24501-6.3.2.3-054" "REQ-24501-6.3.2.3-055"
   "REQ-24501-6.3.2.3-056" "REQ-24501-6.3.2.3-057" "REQ-24501-6.3.2.3-058"
-  "REQ-24501-6.3.2.3-059" "REQ-24501-6.3.2.3-060" "REQ-24501-6.3.2.3-065"]
+  "REQ-24501-6.3.2.3-059" "REQ-24501-6.3.2.3-060"]
 def reestablish (usedPsis : List Nat) (o : OldSession) (alt : Option AltIe) :
     Option NewEstablishment :=
   (freshPsi (o.psi :: usedPsis)).map fun p =>
@@ -97,5 +98,29 @@ def reestablish (usedPsis : List Nat) (o : OldSession) (alt : Option AltIe) :
         | some a => if a.kind == .alternative then a.mapped else none
         | none => none
       oldPsi := o.psi }
+
+/-- The UL NAS TRANSPORT of the PDU SESSION ESTABLISHMENT REQUEST `msg` of a re-initiated
+establishment: it carries the PDU session ID of the new session and, in the old PDU session ID IE,
+the one of the session about to be released. -/
+def transportReestablishment (e : FiveGLean.TS24501.MM.Transport.UeBuildEnv) (n : NewEstablishment)
+    (msg : FiveGLean.Core.Bytes) : Option FiveGLean.TS24501.MM.Transport.UlNasTransport :=
+  e.buildN1 msg { psi := some ⟨UInt8.ofNat n.psi⟩, oldPsi := some ⟨UInt8.ofNat n.oldPsi⟩ }
+
+/-- The old PDU session ID IE of that message holds the PDU session ID of the present session. -/
+@[req "REQ-24501-6.3.2.3-065"]
+theorem transportReestablishment_oldPsi (e : FiveGLean.TS24501.MM.Transport.UeBuildEnv)
+    (used : List Nat) (o : OldSession) (alt : Option AltIe) (n : NewEstablishment)
+    (msg : FiveGLean.Core.Bytes) (m : FiveGLean.TS24501.MM.Transport.UlNasTransport)
+    (h : reestablish used o alt = some n) (hm : transportReestablishment e n msg = some m) :
+    m.info.oldPsi = some ⟨UInt8.ofNat o.psi⟩ := by
+  have hold : n.oldPsi = o.psi := by
+    unfold reestablish at h
+    obtain ⟨p, _, rfl⟩ := Option.map_eq_some_iff.mp h
+    rfl
+  simp only [transportReestablishment, FiveGLean.TS24501.MM.Transport.UeBuildEnv.buildN1] at hm
+  split at hm
+  · cases hm
+  · cases hm
+    simp [hold]
 
 end FiveGLean.TS24501.SM.NetMod

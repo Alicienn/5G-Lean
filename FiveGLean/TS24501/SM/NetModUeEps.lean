@@ -77,7 +77,6 @@ b1 iv), the ones that lead to #42 (b2 i, ii, vi), #44 (b3) and #45 (b4). Inconsi
 the UE resolves without diagnosing an error (b1 i, b1 ii, b1 iii on the default bearer, b2 iii and
 iv, b4 i without duplicates in the request, b4 ii with old filters outside the default bearer)
 give no cause. -/
-@[req "REQ-24501-6.3.2.3-036"]
 def tftCause (f : EpsFacts) : Option Nat :=
   if !f.hasTft then none
   else if f.deleteTftOnDedicated || (f.deleteFiltersEmptiesTft && f.dedicated) then

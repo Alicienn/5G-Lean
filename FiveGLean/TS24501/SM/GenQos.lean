@@ -3,7 +3,9 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS24501.IE.SmA
+import FiveGLean.TS24501.IE.SmB
 import FiveGLean.TS24501.IE.SmD
+import FiveGLean.TS24501.IE.SmE
 import FiveGLean.TS24501.SM.GenIp
 
 /-!
@@ -347,7 +349,6 @@ inductive Channel where
 /-- The number of sets of QoS rules, QoS flow descriptions and session-AMBR values of the UE
 for an MA PDU session: two if the session is established over non-3GPP access and has a PDN
 connection as a user-plane resource, one otherwise. -/
-@[req "REQ-24501-6.2.5.2-001"]
 def qosSetCount (establishedOverNon3gpp hasPdnConnection : Bool) : Nat :=
   if establishedOverNon3gpp && hasPdnConnection then 2 else 1
 
@@ -357,10 +358,44 @@ deletion via an access of what was created via the same or the other access). Wi
 (session established over non-3GPP access with a PDN connection as user-plane resource), set 0
 is the one maintained via non-3GPP access and set 1 the one of the EPS bearer contexts,
 maintained via the Extended protocol configuration options of the PDN connection. -/
-@[req "REQ-24501-6.2.5.2-001" "REQ-24501-6.2.5.2-003"]
 def setIndexFor (establishedOverNon3gpp hasPdnConnection : Bool) : Channel → Nat
   | .epcoViaPdn => qosSetCount establishedOverNon3gpp hasPdnConnection - 1
   | _ => 0
+
+/-- One set of QoS rules, QoS flow descriptions and session-AMBR of an MA PDU session. -/
+structure QosSet where
+  rules : List QRule := []
+  flows : List QosFlowDescription := []
+  ambr : Option SessionAmbr := none
+  deriving DecidableEq, Repr
+
+/-- The sets of a new MA PDU session, as many as `qosSetCount`. -/
+def initialQosSets (establishedOverNon3gpp hasPdnConnection : Bool) : List QosSet :=
+  List.replicate (qosSetCount establishedOverNon3gpp hasPdnConnection) {}
+
+/-- A change received over a channel is applied to the set of that channel. -/
+def updateQosSets (establishedOverNon3gpp hasPdnConnection : Bool) (c : Channel)
+    (f : QosSet → QosSet) (sets : List QosSet) : List QosSet :=
+  sets.modify (setIndexFor establishedOverNon3gpp hasPdnConnection c) f
+
+/-- Unless the session is established over non-3GPP access and has a PDN connection as a
+user-plane resource, the UE has one set, and a change over either access applies to it. -/
+@[req "REQ-24501-6.2.5.2-001"]
+theorem qosSets_one (non3gpp pdn : Bool) (h : ¬(non3gpp = true ∧ pdn = true)) (c : Channel)
+    (f : QosSet → QosSet) (s : QosSet) :
+    initialQosSets non3gpp pdn = [{}] ∧ updateQosSets non3gpp pdn c f [s] = [f s] := by
+  cases non3gpp <;> cases pdn <;> cases c <;>
+    simp_all [initialQosSets, updateQosSets, setIndexFor, qosSetCount]
+
+/-- With both, the UE has two sets: the first is maintained via non-3GPP access, the second is the
+one of the EPS bearer contexts, maintained via the Extended protocol configuration options of the
+PDN connection. -/
+@[req "REQ-24501-6.2.5.2-003"]
+theorem qosSets_two (f : QosSet → QosSet) (a b : QosSet) :
+    initialQosSets true true = [{}, {}] ∧
+    updateQosSets true true .nasOverNon3gpp f [a, b] = [f a, b] ∧
+    updateQosSets true true .epcoViaPdn f [a, b] = [a, f b] :=
+  ⟨rfl, rfl, rfl⟩
 
 theorem setIndexFor_single_set (non3gpp pdn : Bool) (c₁ c₂ : Channel)
     (h : ¬(non3gpp = true ∧ pdn = true)) :
