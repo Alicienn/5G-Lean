@@ -129,8 +129,9 @@ open AttachAbnormal
 #guard attachStartedAcdc true false true false
 #guard caseAaRetry 1 2 5 30 60 == ⟨some (.t3411 30), 2, 2⟩
 #guard caseAaRetry 2 2 3 30 60 == ⟨some (.t3402 60), 3, 5⟩
-#guard mayCounterTo5ForCause19 false 30
-#guard !mayCounterTo5ForCause19 false 54
+#guard mayCounterTo5ForCause19 19 false 30
+#guard !mayCounterTo5ForCause19 19 false 54
+#guard !mayCounterTo5ForCause19 22 false 30
 #guard counterTo5ForCause 95 false
 #guard !counterTo5ForCause 95 true
 #guard detachDuringAttach true none == .detachProgressedReleaseLocallyThenReattach

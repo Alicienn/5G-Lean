@@ -307,9 +307,10 @@ structure Outcome26 where
 /-- Cause #26: the Re-attempt indicator is ignored and the Back-off timer value decides. Without
 the value nothing is started and the UE may ask again. -/
 @[req "REQ-24301-6.5.3.4.2-001", req "REQ-24301-6.5.3.4.2-012"]
-def onCause26 (b : Option Backoff) (t : Target) (events : List BackoffEvent)
-    (request : SmRequest) (_reattempt : Option Reattempt) : Outcome26 :=
-  ⟨apnBackoff b events request, noApnBackoff t b events request⟩
+def onCause26 (cause : Nat) (b : Option Backoff) (t : Target) (events : List BackoffEvent)
+    (request : SmRequest) (_reattempt : Option Reattempt) : Option Outcome26 :=
+  if cause == 26 then some ⟨apnBackoff b events request, noApnBackoff t b events request⟩
+  else none
 
 /-- Time left after a switch off, when T3396 had `t1` left and `t` elapsed (`none` when the UE
 cannot tell). -/
