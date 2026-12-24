@@ -120,8 +120,6 @@ redirection). `none` means there is no reference yet. GCC, BCC, LCS and a
 Release 98 or earlier MS: identical numbers mean a duplicate. Release 99 or
 later MS on MM+CC+SS: accept only the increment by one modulo 4
 (clause 11.2.3.2.3.2.2). -/
-@[req "REQ-24007-11.2.3.2.3.2.2-001" "REQ-24007-11.2.3.2.3.2.2-002"
-  "REQ-24007-11.2.3.2.3.2.2-003"]
 def cnAccepts (f : Flow) (ms : Release) (reference : Option Nat) (nsd : Nat) : Bool :=
   match reference with
   | none => true
@@ -132,10 +130,19 @@ def cnAccepts (f : Flow) (ms : Release) (reference : Option Nat) (nsd : Nat) : B
 
 /-- Core network step for one flow: the reference becomes the N(SD) of the
 message if it is accepted; a discarded message changes nothing. -/
-@[req "REQ-24007-11.2.3.2.3.2.2-001" "REQ-24007-11.2.3.2.3.2.2-003"]
+@[req "REQ-24007-11.2.3.2.3.2.2-003"]
 def cnStep (f : Flow) (ms : Release) (reference : Option Nat) (nsd : Nat) :
     Option Nat × Bool :=
   if cnAccepts f ms reference nsd then (some nsd, true) else (reference, false)
+
+/-- The core network keeps one reference per upper layer message flow: a
+message is compared with the previous accepted message of the same flow, and
+the references of the other flows are untouched. -/
+@[req "REQ-24007-11.2.3.2.3.2.2-001" "REQ-24007-11.2.3.2.3.2.2-002"]
+def cnReceive (ms : Release) (references : Flow → Option Nat) (f : Flow) (nsd : Nat) :
+    (Flow → Option Nat) × Bool :=
+  let step := cnStep f ms (references f) nsd
+  (fun g => if g = f then step.1 else references g, step.2)
 
 /-- Clause 11.2.3.2.3.2.2, shared network with a MOCN configuration: the core
 network node the mobile station was redirected to compares the first MM+CC+SS

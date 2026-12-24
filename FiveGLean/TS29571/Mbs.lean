@@ -378,12 +378,17 @@ structure MbsSession where
   nrRedCapUeInfo : Option NrRedCapUeInfo := none
   deriving DecidableEq, Repr
 
-/-- A creation request names the session or asks for a TMGI. -/
-@[req "REQ-29571-5.9.4.6-001" "REQ-29571-5.9.4.6-002"]
+/-- A creation request without `mbsSessionId` carries `tmgiAllocReq`. -/
+@[req "REQ-29571-5.9.4.6-001"]
 def MbsSession.allocRequestValid (s : MbsSession) : Bool :=
-  match s.mbsSessionId with
-  | none => s.tmgiAllocReq.isSome
-  | some i => s.tmgiAllocReq.isNone || i.tmgi.isNone
+  s.mbsSessionId.isSome || s.tmgiAllocReq.isSome
+
+/-- `tmgiAllocReq` may also be present when `mbsSessionId` is present and has no TMGI. -/
+@[req "REQ-29571-5.9.4.6-002"]
+theorem MbsSession.tmgiAllocReq_permitted (s : MbsSession) (i : MbsSessionId) (b : Bool)
+    (hId : s.mbsSessionId = some i) (_hNoTmgi : i.tmgi = none) :
+    ({ s with tmgiAllocReq := some b }).allocRequestValid = true := by
+  simp [MbsSession.allocRequestValid, hId]
 
 /-- The response to a TMGI request carries the TMGI and its expiry. -/
 @[req "REQ-29571-5.9.4.6-004" "REQ-29571-5.9.4.6-006"]
@@ -429,20 +434,35 @@ def MbsSession.reducedAreaValid (overN33 reduced : Bool) (rsp : MbsSession) : Bo
   !(rsp.redMbsServArea.isSome && rsp.extRedMbsServArea.isSome) &&
   (!reduced || (if overN33 then rsp.extRedMbsServArea.isSome else rsp.redMbsServArea.isSome))
 
-/-- Multicast-only attributes. -/
-@[req "REQ-29571-5.9.4.6-026" "REQ-29571-5.9.4.6-028"]
-def MbsSession.multicastOnlyValid (s : MbsSession) : Bool :=
-  (s.activityStatus.isNone && s.anyUeInd.isNone) || s.serviceType == .multicast
+/-- `activityStatus` may be provided for a multicast MBS session. `none` means that the table
+says nothing for the service type. -/
+@[req "REQ-29571-5.9.4.6-026"]
+def MbsSession.activityStatusMayBeProvided : MbsServiceType → Option Bool
+  | .multicast => some true
+  | .broadcast => none
+
+/-- `anyUeInd` may be provided for a multicast MBS session (`none`: nothing is said for the
+service type). -/
+@[req "REQ-29571-5.9.4.6-028"]
+def MbsSession.anyUeIndMayBeProvided : MbsServiceType → Option Bool
+  | .multicast => some true
+  | .broadcast => none
 
 /-- Whether a UE may join: `anyUeInd` defaults to `false`. -/
 @[req "REQ-29571-5.9.4.6-030"]
 def MbsSession.mayJoin (authorised : Bool) (s : MbsSession) : Bool :=
   s.anyUeInd.getD false || authorised
 
-/-- Frequency selection areas only for broadcast sessions. -/
+/-- `mbsFsaIdList` may be present for a broadcast MBS session (`none`: nothing is said for the
+service type). -/
 @[req "REQ-29571-5.9.4.6-031"]
-def MbsSession.fsaValid (s : MbsSession) : Bool :=
-  (s.mbsFsaIdList.isEmpty || s.serviceType == .broadcast) && s.mbsFsaIdList.all isValidMbsFsaId
+def MbsSession.fsaIdListMayBePresent : MbsServiceType → Option Bool
+  | .broadcast => some true
+  | .multicast => none
+
+/-- Format of the MBS Frequency Selection Area Identifiers. -/
+def MbsSession.fsaIdsValid (s : MbsSession) : Bool :=
+  s.mbsFsaIdList.all isValidMbsFsaId
 
 /-! ## Security (Tables 5.9.4.12-1 and 5.9.4.13-1) -/
 

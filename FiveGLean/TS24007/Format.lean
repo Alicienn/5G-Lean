@@ -69,7 +69,6 @@ def maxValueLength : Format → Option Nat
   | T | V | TV => none
 
 /-- A non-mandatory IE needs one of these formats (clause 11.2.1.1.3). -/
-@[req "REQ-24007-11.2.1.1.3-001"]
 def allowedForNonMandatory (f : Format) : Bool := f.hasIEI
 
 /-- Formats LV-E and TLV-E. -/
