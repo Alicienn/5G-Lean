@@ -35,10 +35,31 @@ def sameEndSymbol (first second : Nat × Nat) : Bool :=
 
 /-- The later release of a value replaces the earlier one, whose MCS bounds or
 index are ignored. -/
-@[req "REQ-38331-6.3.5-003" "REQ-38331-6.3.5-013" "REQ-38331-6.3.5-028"]
 def superseding {α : Type} (r16 : α) (later : Option α) : α := later.getD r16
 
 theorem later_wins {α : Type} (a b : α) : superseding a (some b) = b := rfl
+
+/-- The minimum and maximum MCS of the 64QAM table that the UE takes from
+`SL-CBR-PriorityTxConfigList`. -/
+@[req "REQ-38331-6.3.5-003"]
+def cbrPriorityMcsRange64Qam (cbrPriorityTxConfigListR16 : Nat × Nat)
+    (cbrPriorityTxConfigListV1650 : Option (Nat × Nat)) : Nat × Nat :=
+  superseding cbrPriorityTxConfigListR16 cbrPriorityTxConfigListV1650
+
+/-- The minimum and maximum MCS of the associated MCS table that the UE takes
+from `sl-ParametersAboveThres` and from `sl-ParametersBelowThres`. -/
+@[req "REQ-38331-6.3.5-013"]
+def mcsRangesByCbrThreshold (parametersAboveThresR16 parametersBelowThresR16 : Nat × Nat)
+    (parametersAboveThresV1650 parametersBelowThresV1650 : Option (Nat × Nat)) :
+    (Nat × Nat) × (Nat × Nat) :=
+  (superseding parametersAboveThresR16 parametersAboveThresV1650,
+    superseding parametersBelowThresR16 parametersBelowThresV1650)
+
+/-- The `sl-RLC-BearerConfigIndex` that the UE takes. -/
+@[req "REQ-38331-6.3.5-028"]
+def rlcBearerConfigIndex (slRlcBearerConfigIndexR16 : Nat)
+    (slRlcBearerConfigIndexV1800 : Option Nat) : Nat :=
+  superseding slRlcBearerConfigIndexR16 slRlcBearerConfigIndexV1800
 
 /-- Synchronisation transmission (5.8.5.2) with `networkControlledSyncTx` as
 the field has it. -/
@@ -72,10 +93,15 @@ def PsfchValid (harqChannels : List Bool) (poolsWithPsfch : List Bool) : Prop :=
 
 instance (a b : List Bool) : Decidable (PsfchValid a b) := by unfold PsfchValid; infer_instance
 
-/-- A PDCP field keeps its presence once the bearer is established. -/
-@[req "REQ-38331-6.3.5-011"]
 def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : Bool :=
   !established || old.isSome == new.isSome
+
+/-- `sl-OutOfOrderDelivery` of `SL-PDCP-Config` keeps its presence once the
+radio bearer is established. -/
+@[req "REQ-38331-6.3.5-011"]
+def outOfOrderDeliveryPresenceValid {α : Type} (radioBearerEstablished : Bool)
+    (oldSlOutOfOrderDelivery newSlOutOfOrderDelivery : Option α) : Bool :=
+  presenceUnchanged radioBearerEstablished oldSlOutOfOrderDelivery newSlOutOfOrderDelivery
 
 /-! ## Sensing thresholds and resource pools (6.3.5) -/
 
@@ -165,9 +191,24 @@ def lteCoexistenceExcludes (pssch psfch : Option (List Int)) (poolOverlapsLte : 
 #guard !lteCoexistenceExcludes none none true none false false 0 1
   [⟨1, 0, true, fun _ => true, fun _ => false⟩] ⟨0, 0, 0⟩
 
-/-- At most one SDAP configuration of a destination is its default. -/
-@[req "REQ-38331-6.3.5-030"]
 def sdapDefaultsValid (defaults : List Bool) : Bool := defaults.count true ≤ 1
+
+/-- A configured instance of `SL-SDAP-Config`: its destination and
+`sl-DefaultRB`. -/
+structure SlSdapConfig where
+  destination : Nat
+  slDefaultRb : Bool
+  deriving Repr, DecidableEq
+
+/-- Among the `SL-SDAP-Config` instances of a destination, `sl-DefaultRB` is
+true in at most one (and, being a Boolean, false in all others). -/
+@[req "REQ-38331-6.3.5-030"]
+def slDefaultRbValid (configured : List SlSdapConfig) (destination : Nat) : Bool :=
+  sdapDefaultsValid
+    ((configured.filter fun c => c.destination == destination).map (·.slDefaultRb))
+
+#guard slDefaultRbValid [⟨1, true⟩, ⟨2, true⟩] 1
+#guard !slDefaultRbValid [⟨1, true⟩, ⟨1, true⟩] 1
 
 #guard sdapDefaultsValid [false, true, false] = true
 #guard sdapDefaultsValid [true, true] = false
