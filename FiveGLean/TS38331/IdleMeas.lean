@@ -30,7 +30,6 @@ def Stored.isFromRelease {α : Type} : Stored α → Bool
 
 /-- A value the release message did not give: the one of SIB11 is stored, or
 removed when absent, by a UE that supports it. -/
-@[req "REQ-38331-5.7.8.1-006" "REQ-38331-5.7.8.1-007"]
 def updateStored {α : Type} (supported : Bool) (sib : Option α) : Stored α → Stored α
   | .fromRelease v => .fromRelease v
   | s =>
@@ -43,6 +42,17 @@ def updateStored {α : Type} (supported : Bool) (sib : Option α) : Stored α �
 theorem release_has_priority {α : Type} (sup : Bool) (sib : Option α) (v : α) :
     updateStored sup sib (.fromRelease v) = .fromRelease v := rfl
 
+/-- The state in which the idle and inactive mode procedures run. -/
+structure IdleState where
+  idleOrInactive : Bool := true
+  t331Running : Bool := true
+  sdtOngoing : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The configuration is updated in RRC_IDLE or RRC_INACTIVE while T331
+runs. -/
+def IdleState.updating (c : IdleState) : Bool := c.idleOrInactive && c.t331Running
+
 structure CarrierLists (ε ν : Type) where
   eutra : Stored ε
   nr : Stored ν
@@ -51,22 +61,31 @@ structure CarrierLists (ε ν : Type) where
 release message. -/
 @[req "REQ-38331-5.7.8.1-002" "REQ-38331-5.7.8.1-003" "REQ-38331-5.7.8.1-004"
   "REQ-38331-5.7.8.1-005"]
-def updateLists {ε ν : Type} (eutraSupported nrSupported : Bool) (sibEutra : Option ε)
-    (sibNr : Option ν) (c : CarrierLists ε ν) : CarrierLists ε ν :=
-  if c.eutra.isFromRelease || c.nr.isFromRelease then c
+def updateLists {ε ν : Type} (st : IdleState) (eutraSupported nrSupported : Bool)
+    (sibEutra : Option ε) (sibNr : Option ν) (c : CarrierLists ε ν) : CarrierLists ε ν :=
+  if !st.updating || c.eutra.isFromRelease || c.nr.isFromRelease then c
   else ⟨updateStored eutraSupported sibEutra c.eutra, updateStored nrSupported sibNr c.nr⟩
+
+/-- The validity duration of the idle measurements. -/
+@[req "REQ-38331-5.7.8.1-006" "REQ-38331-5.7.8.1-007"]
+def updateValidity (st : IdleState) (supported : Bool) (sib : Option Nat)
+    (stored : Stored Nat) : Stored Nat :=
+  if st.updating then updateStored supported sib stored else stored
 
 structure ReselectionConfig (ν : Type) where
   carriers : Stored ν
   validityDuration : Stored Nat
 
-/-- The reselection carriers and validity duration follow SIB11 independently. -/
+/-- The reselection carriers and validity duration follow SIB11 independently,
+in RRC_IDLE or RRC_INACTIVE. -/
 @[req "REQ-38331-5.7.8.1-015" "REQ-38331-5.7.8.1-016" "REQ-38331-5.7.8.1-017"
   "REQ-38331-5.7.8.1-018"]
-def updateReselection {ν : Type} (supported : Bool) (sibCarriers : Option ν)
+def updateReselection {ν : Type} (st : IdleState) (supported : Bool) (sibCarriers : Option ν)
     (sibDuration : Option Nat) (c : ReselectionConfig ν) : ReselectionConfig ν :=
-  ⟨updateStored supported sibCarriers c.carriers,
-    updateStored supported sibDuration c.validityDuration⟩
+  if st.idleOrInactive then
+    ⟨updateStored supported sibCarriers c.carriers,
+      updateStored supported sibDuration c.validityDuration⟩
+  else c
 
 /-- An entry of the NR idle carrier list. -/
 structure NrCarrier (α : Type) where
@@ -85,25 +104,36 @@ def sameCarrier {α β : Type} (e : NrCarrier α) (s : SibCarrier β) : Bool :=
 
 /-- The SSB measurement configuration of SIB11 for the same frequency and
 spacing if it has one, else that of the SIB4 entry. -/
-@[req "REQ-38331-5.7.8.1-009" "REQ-38331-5.7.8.1-011"]
 def ssbFromSibs {α : Type} (sib11 sib4 : List (SibCarrier α)) (e : NrCarrier α) : Option α :=
   ((sib11.find? (sameCarrier e)).bind (·.ssb)).or ((sib4.find? (sameCarrier e)).bind (·.ssb))
 
 /-- A configuration not received in the release message is replaced by the one
-of system information, and removed if there is none. -/
-@[req "REQ-38331-5.7.8.1-008" "REQ-38331-5.7.8.1-010" "REQ-38331-5.7.8.1-012"]
-def updateSsb {α : Type} (sib11 sib4 : List (SibCarrier α)) (e : NrCarrier α) : NrCarrier α :=
-  if e.ssbFromRelease then e else { e with ssb := ssbFromSibs sib11 sib4 e }
+of system information, SIB11 first, and removed if there is none. -/
+@[req "REQ-38331-5.7.8.1-008" "REQ-38331-5.7.8.1-009" "REQ-38331-5.7.8.1-012"]
+def updateSsb {α : Type} (st : IdleState) (sib11 sib4 : List (SibCarrier α))
+    (e : NrCarrier α) : NrCarrier α :=
+  if !st.updating || e.ssbFromRelease then e else { e with ssb := ssbFromSibs sib11 sib4 e }
 
-theorem release_ssb_kept {α : Type} (a b : List (SibCarrier α)) (e : NrCarrier α)
-    (h : e.ssbFromRelease = true) : updateSsb a b e = e := by
+/-- Without a SIB11 entry carrying an SSB configuration, the one of the SIB4
+entry replaces the stored one. -/
+@[req "REQ-38331-5.7.8.1-010" "REQ-38331-5.7.8.1-011"]
+theorem ssb_from_sib4 {α : Type} (st : IdleState) (sib11 sib4 : List (SibCarrier α))
+    (e : NrCarrier α) (s : SibCarrier α) (hu : st.updating = true)
+    (hr : e.ssbFromRelease = false)
+    (h11 : (sib11.find? (sameCarrier e)).bind (·.ssb) = none)
+    (h4 : sib4.find? (sameCarrier e) = some s) :
+    (updateSsb st sib11 sib4 e).ssb = s.ssb := by
+  simp [updateSsb, ssbFromSibs, hu, hr, h11, h4]
+
+theorem release_ssb_kept {α : Type} (st : IdleState) (a b : List (SibCarrier α))
+    (e : NrCarrier α) (h : e.ssbFromRelease = true) : updateSsb st a b e = e := by
   simp [updateSsb, h]
 
 /-! ## Measuring (5.7.8.2a) -/
 
 @[req "REQ-38331-5.7.8.2-002"]
-def measuring (idleOrInactive t331Running sdtOngoing : Bool) : Bool :=
-  idleOrInactive && t331Running && !sdtOngoing
+def measuring (st : IdleState) : Bool :=
+  st.idleOrInactive && st.t331Running && !st.sdtOngoing
 
 structure EutraCarrier where
   freq : Nat
@@ -113,17 +143,17 @@ structure EutraCarrier where
 /-- The E-UTRA carriers measured, with their bandwidth: those the UE could use
 with NE-DC, when SIB1 asks for E-UTRA idle measurements. -/
 @[req "REQ-38331-5.7.8.2-003"]
-def eutraMeasurements (sib1Asks : Bool) (neDcWith : Nat → Bool) (configured : List EutraCarrier) :
-    List EutraCarrier :=
-  if sib1Asks then configured.filter (neDcWith ·.freq) else []
+def eutraMeasurements (st : IdleState) (sib1Asks : Bool) (neDcWith : Nat → Bool)
+    (configured : List EutraCarrier) : List EutraCarrier :=
+  if measuring st && sib1Asks then configured.filter (neDcWith ·.freq) else []
 
 /-- The NR carriers measured, with their spacing: those with an SSB
 configuration that the UE could aggregate or dual-connect, when SIB1 asks for
 NR idle measurements. -/
 @[req "REQ-38331-5.7.8.2-010"]
-def nrMeasurements {α : Type} (sib1Asks : Bool) (caOrDcWith : Nat → Nat → Bool)
-    (configured : List (NrCarrier α)) : List (Nat × Nat) :=
-  if sib1Asks then
+def nrMeasurements {α : Type} (st : IdleState) (sib1Asks : Bool)
+    (caOrDcWith : Nat → Nat → Bool) (configured : List (NrCarrier α)) : List (Nat × Nat) :=
+  if measuring st && sib1Asks then
     (configured.filter fun e => e.ssb.isSome && caOrDcWith e.freq e.scs).map fun e =>
       (e.freq, e.scs)
   else []
@@ -216,14 +246,15 @@ def orderedBeams (reportQuantities : List Quantity) (beams : List Beam) : List B
   let q := sortingQuantity reportQuantities
   beams.mergeSort fun a b => decide (quantity q b.rsrp b.rsrq ≤ quantity q a.rsrp a.rsrq)
 
-/-- The best beam, then the others above the consolidation threshold, up to
-the maximum number of indexes. `beams` is sorted, best first. -/
+/-- The best beam, then, if there is a consolidation threshold, the others
+above it, up to the maximum number of indexes. `beams` is sorted, best
+first. -/
 def chosenBeams (maxIndexes : Nat) (threshold : Option Int) (q : Quantity) :
     List Beam → List Beam
   | [] => []
   | best :: others =>
     (best :: others.filter fun b =>
-      threshold.all fun t => decide (t < quantity q b.rsrp b.rsrq)).take maxIndexes
+      threshold.any fun t => decide (t < quantity q b.rsrp b.rsrq)).take maxIndexes
 
 def beamResult (c : BeamConfig) (b : Beam) : BeamResult :=
   let value (q : Quantity) (v : Int) :=
@@ -299,5 +330,6 @@ theorem interRat_drops_running_config {α : Type} (config : Option α) :
 #guard onIntraRatReselection true (some [{ carrier := 5, cells := some [1] }]) 5 2 (some 7) =
   (false, (none : Option Nat))
 #guard sortingQuantity [.rsrp, .rsrq] = .rsrp
+#guard (chosenBeams 3 none .rsrp [⟨0, -80, 0⟩, ⟨1, -90, 0⟩]).map (·.index) = [0]
 
 end FiveGLean.TS38331.IdleMeas

@@ -129,9 +129,9 @@ structure Association where
   timeStamp : Nat
   deriving Repr, DecidableEq
 
-/-- A capable UE may report once configured to. -/
+/-- A capable UE in RRC_CONNECTED may report once configured to. -/
 @[req "REQ-38331-5.7.14.2-001"]
-def mayReport (capable configured : Bool) : Bool := capable && configured
+def mayReport (capable connected configured : Bool) : Bool := capable && connected && configured
 
 /-- Each TEG ID with its SRS resources and the time they were associated. -/
 @[req "REQ-38331-5.7.14.3-004"]
@@ -164,18 +164,34 @@ theorem periodic_each_period (p n : Nat) : (reportTimes .periodic p n).length = 
 
 /-! ## Positioning SRS in RRC_INACTIVE (5.7.20) -/
 
+inductive SrsAction where
+  /-- The preconfigured SRS for positioning of the validity area. -/
+  | apply (srs : Nat)
+  /-- Lower layers are told to start the SRS for positioning transmission. -/
+  | startTransmission
+  deriving Repr, DecidableEq
+
 /-- After a release answering a resume for SRS positioning, the preconfigured
 SRS of the validity area of the camped cell is applied and lower layers start
 its transmission. -/
 @[req "REQ-38331-5.7.20-002"]
 def srsForCell (releaseAfterPosResume : Bool) (areas : List (List Nat × Nat)) (cell : Nat) :
-    Option Nat :=
-  if releaseAfterPosResume then (areas.find? fun a => a.1.contains cell).map (·.2) else none
+    List SrsAction :=
+  if releaseAfterPosResume then
+    match areas.find? fun a => a.1.contains cell with
+    | some a => [.apply a.2, .startTransmission]
+    | none => []
+  else []
 
 theorem srs_from_area_of_cell (areas : List (List Nat × Nat)) (b : Bool) (cell srs : Nat)
-    (h : srsForCell b areas cell = some srs) : ∃ a ∈ areas, cell ∈ a.1 ∧ a.2 = srs := by
-  cases b <;> simp [srsForCell] at h
-  obtain ⟨l, h1⟩ := h
-  exact ⟨(l, srs), List.mem_of_find?_eq_some h1, by simpa using List.find?_some h1, rfl⟩
+    (h : .apply srs ∈ srsForCell b areas cell) : ∃ a ∈ areas, cell ∈ a.1 ∧ a.2 = srs := by
+  unfold srsForCell at h
+  split at h
+  · split at h
+    · rename_i a heq
+      simp at h
+      exact ⟨a, List.mem_of_find?_eq_some heq, by simpa using List.find?_some heq, h.symm⟩
+    · simp at h
+  · simp at h
 
 end FiveGLean.TS38331.IabPos

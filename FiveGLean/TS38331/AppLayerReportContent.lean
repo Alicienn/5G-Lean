@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.SmallProcedures
 
 /-!
 # TS 38.331 clause 5.7.16.2: contents and transport of `MeasurementReportAppLayer`
@@ -61,48 +61,55 @@ theorem buffer_levels_bounded (n : Nat) (s : Bool) (u : FromUpperLayers) :
   simp [message]
   omega
 
-/-- With different reporting SRBs for the two kinds of report, two messages are
-built. -/
-@[req "REQ-38331-5.7.16.2-015"]
-def split (differentSrbs : Bool) (m : Message) : List Message :=
-  if differentSrbs then
-    [{ m with bufferLevels := [], playoutDelay := none, sessions := [] },
-      { m with container := none, sessionStatus := none }]
-  else [m]
-
 inductive Srb where
   | srb4
   | srb5
   deriving Repr, DecidableEq
 
-inductive Handling where
-  | segment (srb : Srb)
+/-- With `reportingSRB` and `ran-VisibleReportingSRB`, each SRB4 when absent,
+naming different SRBs, the two kinds of report go in two messages. -/
+@[req "REQ-38331-5.7.16.2-015"]
+def split (reporting ranVisible : Option Srb) (m : Message) : List Message :=
+  if reporting.getD .srb4 ≠ ranVisible.getD .srb4 then
+    [{ m with bufferLevels := [], playoutDelay := none, sessions := [] },
+      { m with container := none, sessionStatus := none }]
+  else [m]
+
+inductive Handling (α : Type) where
+  /-- The uplink segment transfer of clause 5.7.7. -/
+  | segment (srb : Srb) (segments : Option (List (SmallProc.Segment (List α))))
   | discard
   | submit (srb : Srb)
   deriving Repr, DecidableEq
 
-private def handle (srb : Srb) (size maxSdu : Nat) (segmentationAllowed : Bool) : Handling :=
-  if size ≤ maxSdu then .submit srb
-  else if segmentationAllowed then .segment srb else .discard
+private def handle {α : Type} (srb : Srb) (maxSdu : Nat) (h : 0 < maxSdu)
+    (segmentationAllowed : Bool) (message : List α) : Handling α :=
+  if message.length ≤ maxSdu then .submit srb
+  else if segmentationAllowed then
+    .segment srb (SmallProc.transferUl maxSdu h none message)
+  else .discard
 
 /-- A message for SRB4 larger than a PDCP SDU is segmented if
 `rrc-SegAllowedSRB4` was received, else discarded. -/
 @[req "REQ-38331-5.7.16.2-016" "REQ-38331-5.7.16.2-017" "REQ-38331-5.7.16.2-018"]
-def transportSrb4 (size maxSdu : Nat) (segAllowedSrb4 : Bool) : Handling :=
-  handle .srb4 size maxSdu segAllowedSrb4
+def transportSrb4 {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (segAllowedSrb4 : Bool)
+    (message : List α) : Handling α :=
+  handle .srb4 maxSdu h segAllowedSrb4 message
 
 /-- The same for SRB5 and `rrc-SegAllowedSRB5`. -/
 @[req "REQ-38331-5.7.16.2-019" "REQ-38331-5.7.16.2-020" "REQ-38331-5.7.16.2-021"]
-def transportSrb5 (size maxSdu : Nat) (segAllowedSrb5 : Bool) : Handling :=
-  handle .srb5 size maxSdu segAllowedSrb5
+def transportSrb5 {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (segAllowedSrb5 : Bool)
+    (message : List α) : Handling α :=
+  handle .srb5 maxSdu h segAllowedSrb5 message
 
-theorem fits_is_submitted (size maxSdu : Nat) (a : Bool) (h : size ≤ maxSdu) :
-    transportSrb4 size maxSdu a = .submit .srb4 := by
-  simp [transportSrb4, handle, h]
+theorem fits_is_submitted {α : Type} (maxSdu : Nat) (h : 0 < maxSdu) (a : Bool)
+    (message : List α) (k : message.length ≤ maxSdu) :
+    transportSrb4 maxSdu h a message = .submit .srb4 := by
+  simp [transportSrb4, handle, k]
 
 /-! ## Examples -/
 
-#guard transportSrb5 10 5 false = .discard
+#guard transportSrb5 1 (by decide) false [1, 2] = .discard
 #guard (message (some 2) false { configId := 1, bufferLevels := [9, 8, 7] }).bufferLevels = [9, 8]
 
 end FiveGLean.TS38331.AppLayerReport

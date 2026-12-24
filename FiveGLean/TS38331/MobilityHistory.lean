@@ -74,10 +74,17 @@ theorem bounded_keeps_new {α : Type} (cap : Nat) (h : 0 < cap) (l : List α) (x
 
 /-! ## PSCell entries -/
 
+/-- What the UE supports. -/
+structure Ue where
+  storesHistory : Bool := true
+  psCellHistory : Bool := true
+  scgActivationInfo : Bool := true
+  deriving Repr, DecidableEq
+
+def Ue.recordsPsCells (u : Ue) : Bool := u.storesHistory && u.psCellHistory
+
 /-- Removing the oldest PSCell entry reported in an earlier PCell entry, if
 there is one, else the oldest entry of the running list. -/
-@[req "REQ-38331-5.7.9.2-002" "REQ-38331-5.7.9.2-003" "REQ-38331-5.7.9.2-006"
-  "REQ-38331-5.7.9.2-007"]
 def removeOldestPsEntry (h : History) : History :=
   match h.cells.findIdx? (fun e => !e.psCells.isEmpty) with
   | some i => { h with cells := h.cells.modify i fun e => { e with psCells := e.psCells.drop 1 } }
@@ -91,21 +98,16 @@ theorem removal_keeps_cell_count (h : History) :
 def psCount (h : History) : Nat := h.psCells.length + (h.cells.map (·.psCells.length)).sum
 
 /-- The oldest entry goes only when there is no room for one more. -/
-@[req "REQ-38331-5.7.9.2-017" "REQ-38331-5.7.9.2-018" "REQ-38331-5.7.9.2-031"
-  "REQ-38331-5.7.9.2-032"]
 def removeIfFull (cap : Nat) (h : History) : History :=
   if cap ≤ psCount h then removeOldestPsEntry h else h
 
 /-- Include a PSCell entry, after making room if necessary. -/
-@[req "REQ-38331-5.7.9.2-023" "REQ-38331-5.7.9.2-024" "REQ-38331-5.7.9.2-025"
-  "REQ-38331-5.7.9.2-030"]
 def addPsEntry (cap : Nat) (h : History) (e : PsEntry) : History :=
   let h := removeIfFull cap h
   { h with psCells := h.psCells ++ [e] }
 
 /-- Time without PSCell for a new addition: since the last release if there
 was one, else since entering the PCell. -/
-@[req "REQ-38331-5.7.9.2-004" "REQ-38331-5.7.9.2-005"]
 def timeWithoutPsCell (now enteredPCell : Nat) (lastRelease : Option Nat) : Nat :=
   now - lastRelease.getD enteredPCell
 
@@ -115,9 +117,16 @@ def timeWithoutPsCell (now enteredPCell : Nat) (lastRelease : Option Nat) : Nat 
 def noPsCellEntry (now entered : Nat) (lastRelease : Option Nat) : PsEntry :=
   { cell := none, timeSpent := timeWithoutPsCell now entered lastRelease }
 
+/-- Upon addition of a PSCell the time without one is recorded, the oldest
+entry going first if there is no room. -/
+@[req "REQ-38331-5.7.9.2-002" "REQ-38331-5.7.9.2-003" "REQ-38331-5.7.9.2-004"
+  "REQ-38331-5.7.9.2-005"]
+def onPsCellAddition (u : Ue) (cap now enteredPCell : Nat) (lastRelease : Option Nat)
+    (h : History) : History :=
+  if u.recordsPsCells then addPsEntry cap h (noPsCellEntry now enteredPCell lastRelease) else h
+
 /-- The entry for a changed or released PSCell: the time spent in it while
 connected to the PCell it was used with. -/
-@[req "REQ-38331-5.7.9.2-010" "REQ-38331-5.7.9.2-012"]
 def psCellEntry (cgi : Option Nat) (pci frequency : Nat) (stay pCell : Span) : PsEntry :=
   { cell := some (cellIdOf cgi pci frequency), timeSpent := stay.common pCell }
 
@@ -134,6 +143,38 @@ def withScgActivity (supported : Bool) (activeSpans : List Span) (stay pCell : S
 theorem unsupported_scg_time_omitted (a : List Span) (s p : Span) (e : PsEntry) :
     withScgActivity false a s p e = e := rfl
 
+/-- How a PSCell was left. -/
+inductive PsLeft where
+  /-- Changed or released while connected to the current PCell. -/
+  | whileConnected
+  /-- Released while entering 'camped normally' in the cell that was the
+  PCell. -/
+  | campingOnFormerPCell
+  /-- Released while entering 'any cell selection' or 'camped on any cell' from
+  a suitable cell in RRC_CONNECTED. -/
+  | outOfSuitableCell
+  /-- Released while entering 'camped normally' in another cell than the
+  former PCell. -/
+  | campingElsewhere
+  deriving Repr, DecidableEq
+
+/-- Whether the time counted is that with the current PCell. -/
+def PsLeft.currentPCell : PsLeft → Bool
+  | .whileConnected | .campingOnFormerPCell => true
+  | .outOfSuitableCell | .campingElsewhere => false
+
+/-- Upon change or release of a PSCell: its identity and the time spent in it
+with the current PCell, or with the previous one when the PCell was left. -/
+@[req "REQ-38331-5.7.9.2-006" "REQ-38331-5.7.9.2-007" "REQ-38331-5.7.9.2-010"
+  "REQ-38331-5.7.9.2-012"]
+def onPsCellLeft (u : Ue) (cap : Nat) (how : PsLeft) (cgi : Option Nat) (pci frequency : Nat)
+    (activeSpans : List Span) (stay currentPCell previousPCell : Span) (h : History) : History :=
+  if u.recordsPsCells then
+    let pCell := if how.currentPCell then currentPCell else previousPCell
+    addPsEntry cap h (withScgActivity u.scgActivationInfo activeSpans stay pCell
+      (psCellEntry cgi pci frequency stay pCell))
+  else h
+
 /-- The PSCell entry written at a PCell change. -/
 @[req "REQ-38331-5.7.9.2-019" "REQ-38331-5.7.9.2-020" "REQ-38331-5.7.9.2-021"
   "REQ-38331-5.7.9.2-022"]
@@ -141,6 +182,34 @@ def psCellAtPCellChange (cgi : Option Nat) (pci frequency : Nat) (supported : Bo
     (activeSpans : List Span) (stay previousPCell : Span) : PsEntry :=
   withScgActivity supported activeSpans stay previousPCell
     (psCellEntry cgi pci frequency stay previousPCell)
+
+/-- A PCell change at which the PSCell stays, changes or is released: its entry
+is added, the oldest one going first if there is no room. -/
+@[req "REQ-38331-5.7.9.2-017" "REQ-38331-5.7.9.2-018"]
+def recordPsCellAtPCellChange (u : Ue) (cap : Nat) (cgi : Option Nat) (pci frequency : Nat)
+    (activeSpans : List Span) (stay previousPCell : Span) (h : History) : History :=
+  if u.recordsPsCells then
+    addPsEntry cap h (psCellAtPCellChange cgi pci frequency u.scgActivationInfo activeSpans
+      stay previousPCell)
+  else h
+
+/-- Without a PSCell configured when the PCell changes, or is left for camping
+elsewhere or for 'any cell selection', the time without one is recorded. -/
+@[req "REQ-38331-5.7.9.2-023" "REQ-38331-5.7.9.2-024" "REQ-38331-5.7.9.2-025"]
+def recordNoPsCellAtLeaving (u : Ue) (psCellConfigured : Bool) (cap now enteredPrevious : Nat)
+    (lastRelease : Option Nat) (h : History) : History :=
+  if u.recordsPsCells && !psCellConfigured then
+    addPsEntry cap h (noPsCellEntry now enteredPrevious lastRelease)
+  else h
+
+/-- Camping normally on the cell that was the PCell, without having been
+connected to a PSCell. -/
+@[req "REQ-38331-5.7.9.2-030" "REQ-38331-5.7.9.2-031" "REQ-38331-5.7.9.2-032"]
+def onCampingOnFormerPCell (u : Ue) (connectedToPsCell : Bool) (cap now entered : Nat)
+    (lastRelease : Option Nat) (h : History) : History :=
+  if u.recordsPsCells && !connectedToPsCell then
+    addPsEntry cap h (noPsCellEntry now entered lastRelease)
+  else h
 
 /-! ## PCell entries -/
 
@@ -162,13 +231,15 @@ theorem history_bounded (cap : Nat) (h : History) (e : Entry) :
 /-- Coming back to a cell from 'any cell selection' or 'camped on any cell':
 an entry for the time there. -/
 @[req "REQ-38331-5.7.9.2-035"]
-def outOfService (cap : Nat) (h : History) (away : Span) : History :=
-  { h with cells := bounded cap h.cells { cell := none, timeSpent := away.stop - away.start } }
+def outOfService (u : Ue) (cap : Nat) (h : History) (away : Span) : History :=
+  if u.storesHistory then
+    { h with cells := bounded cap h.cells { cell := none, timeSpent := away.stop - away.start } }
+  else h
 
 /-- A UE that stores mobility history releases it upon deregistration. -/
 @[req "REQ-38331-5.7.9.3-001"]
-def onDeregistration (supported : Bool) (h : History) : History :=
-  if supported then {} else h
+def onDeregistration (u : Ue) (h : History) : History :=
+  if u.storesHistory then {} else h
 
 #guard ((onCellChange 2 (onCellChange 2 (onCellChange 2 {} ⟨none, 1, []⟩) ⟨none, 2, []⟩)
   ⟨none, 3, []⟩).cells.map (·.timeSpent)) = [2, 3]
