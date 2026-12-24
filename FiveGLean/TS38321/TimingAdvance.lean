@@ -419,19 +419,16 @@ def tatExpiryRachLessCltm (s : TaState) : TaStep :=
    [.initiateRandomAccessOnSpCell, .considerRachBasedCltmOngoing])
 
 /-- PTAG expiry: flush all HARQ buffers and notify RRC to release PUCCH and SRS. -/
-@[req "REQ-38321-5.2-052" "REQ-38321-5.2-053" "REQ-38321-5.2-054"]
 def tatExpiryPtagFlushAndNotify : List TaOutput :=
   [.flushAllHarq, .notifyRrcReleasePucch true, .notifyRrcReleaseSrs true]
 
 /-- PTAG expiry: clear configured assignments/grants and SP-CSI PUSCH, expire all timers, and
 maintain `NTA` of all TAGs. -/
-@[req "REQ-38321-5.2-055" "REQ-38321-5.2-056" "REQ-38321-5.2-057" "REQ-38321-5.2-058"]
 def tatExpiryPtagClearAndExpire (g : TagId) : List TaOutput :=
   [.clearConfiguredAssignmentsAndGrants true, .clearSpCsiPusch true,
    .considerAllTatExpired, .maintainNta true g]
 
 /-- SCell TAG expiry (no running partner TAG): flush HARQ and notify RRC to release PUCCH/SRS. -/
-@[req "REQ-38321-5.2-059" "REQ-38321-5.2-060" "REQ-38321-5.2-061" "REQ-38321-5.2-062"]
 def tatExpiryStagFlushAndNotify (cfg : TaConfig) (g : TagId) : List TaOutput :=
   [.flushHarqOfScells g, .notifyRrcReleasePucch false] ++
     (csiCg1ToClear cfg.csiReports g).map TaOutput.clearCsiReportCg1 ++
@@ -439,7 +436,6 @@ def tatExpiryStagFlushAndNotify (cfg : TaConfig) (g : TagId) : List TaOutput :=
 
 /-- SCell TAG expiry (no running partner TAG): clear configured assignments/grants and SP-CSI
 PUSCH, and maintain `NTA` of this TAG. -/
-@[req "REQ-38321-5.2-063" "REQ-38321-5.2-064" "REQ-38321-5.2-065"]
 def tatExpiryStagClearAndMaintain (g : TagId) : List TaOutput :=
   [.clearConfiguredAssignmentsAndGrants false, .clearSpCsiPusch false, .maintainNta false g]
 
@@ -456,7 +452,6 @@ structure TwoTagResource where
 /-- Resources cleared when the `timeAlignmentTimer` of TAG `g` expires on a two-TAG Serving Cell
 whose other TAG's timer is still running (clause 5.2); `none` when the Serving Cell of `g` has no
 other TAG or that TAG's timer is not running. -/
-@[req "REQ-38321-5.2-066" "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069"]
 def twoTagResourcesToClear (cfg : TaConfig) (ctx : TCtx TaTimer) (g : TagId)
     (dlAssignments ulGrants spCsiPusch : List TwoTagResource) :
     Option (List Nat × List Nat × List Nat × TaOutput) :=
@@ -486,6 +481,89 @@ def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) 
     (s, [], tatExpiryStagFlushAndNotify cfg g ++ tatExpiryStagClearAndMaintain g)
   else
     (s, [], [.clearByTciAssociation g, .maintainNta false g])
+
+/-- Expiry for a PTAG with no running partner PTAG and no RACH-less CLTM switch ongoing: all
+HARQ buffers are flushed and RRC is notified to release PUCCH and SRS. -/
+@[req "REQ-38321-5.2-052" "REQ-38321-5.2-053" "REQ-38321-5.2-054"]
+theorem onTatExpiry_ptag_release (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = true)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false)
+    (hr : s.rachLessCltmSwitch = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.flushAllHarq ∈ out ∧ TaOutput.notifyRrcReleasePucch true ∈ out ∧
+      TaOutput.notifyRrcReleaseSrs true ∈ out := by
+  cases h : cfg.otherTag g with
+  | none => simp [onTatExpiry, hp, h, hr, tatExpiryPtagFlushAndNotify]
+  | some o => simp [onTatExpiry, hp, h, ho o h, hr, tatExpiryPtagFlushAndNotify]
+
+/-- In the same case the configured assignments, grants and SP-CSI PUSCH resources are cleared,
+all `timeAlignmentTimer`s are considered expired and `NTA` of all TAGs is maintained. -/
+@[req "REQ-38321-5.2-055" "REQ-38321-5.2-056" "REQ-38321-5.2-057" "REQ-38321-5.2-058"]
+theorem onTatExpiry_ptag_clear (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = true)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false)
+    (hr : s.rachLessCltmSwitch = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.clearConfiguredAssignmentsAndGrants true ∈ out ∧
+      TaOutput.clearSpCsiPusch true ∈ out ∧ TaOutput.considerAllTatExpired ∈ out ∧
+      TaOutput.maintainNta true g ∈ out := by
+  cases h : cfg.otherTag g with
+  | none =>
+    simp [onTatExpiry, hp, h, hr, tatExpiryPtagFlushAndNotify, tatExpiryPtagClearAndExpire]
+  | some o =>
+    simp [onTatExpiry, hp, h, ho o h, hr, tatExpiryPtagFlushAndNotify, tatExpiryPtagClearAndExpire]
+
+/-- Expiry for an SCell TAG with no running partner TAG: the HARQ buffers of those SCells are
+flushed, RRC is notified to release PUCCH and SRS, and the configured grants Type 1 of released
+mode-B CSI report configurations are cleared. -/
+@[req "REQ-38321-5.2-059" "REQ-38321-5.2-060" "REQ-38321-5.2-061" "REQ-38321-5.2-062"]
+theorem onTatExpiry_scell_release (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = false)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.flushHarqOfScells g ∈ out ∧ TaOutput.notifyRrcReleasePucch false ∈ out ∧
+      (∀ i ∈ csiCg1ToClear cfg.csiReports g, TaOutput.clearCsiReportCg1 i ∈ out) ∧
+      TaOutput.notifyRrcReleaseSrs false ∈ out := by
+  cases h : cfg.otherTag g with
+  | none =>
+    simp +contextual [onTatExpiry, hp, h, tatExpiryStagFlushAndNotify]
+  | some o =>
+    simp +contextual [onTatExpiry, hp, h, ho o h, tatExpiryStagFlushAndNotify]
+
+/-- In the same case the configured assignments, grants and SP-CSI PUSCH resources of those
+SCells are cleared and `NTA` of the TAG is maintained. -/
+@[req "REQ-38321-5.2-063" "REQ-38321-5.2-064" "REQ-38321-5.2-065"]
+theorem onTatExpiry_scell_clear (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (hp : cfg.isPtag g = false)
+    (ho : ∀ o, cfg.otherTag g = some o → ctx.timers.isRunning (.timeAlignmentTimer o) = false) :
+    let out := (onTatExpiry cfg ctx s g).2.2
+    TaOutput.clearConfiguredAssignmentsAndGrants false ∈ out ∧
+      TaOutput.clearSpCsiPusch false ∈ out ∧ TaOutput.maintainNta false g ∈ out := by
+  cases h : cfg.otherTag g with
+  | none => simp [onTatExpiry, hp, h, tatExpiryStagClearAndMaintain]
+  | some o => simp [onTatExpiry, hp, h, ho o h, tatExpiryStagClearAndMaintain]
+
+/-- Expiry while the partner TAG's timer is running: a configured DL assignment, UL grant or
+SP-CSI PUSCH resource whose activated TCI states are all associated with the expired TAG is
+cleared, and `NTA` of that TAG is maintained. -/
+@[req "REQ-38321-5.2-066" "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069"]
+theorem onTatExpiry_twoTags_clear (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState)
+    (g o : TagId) (ho : cfg.otherTag g = some o)
+    (hr : ctx.timers.isRunning (.timeAlignmentTimer o) = true)
+    (dl ul csi : List TwoTagResource) :
+    (onTatExpiry cfg ctx s g).2.2 = [.clearByTciAssociation g, .maintainNta false g] ∧
+      ∃ cleared, twoTagResourcesToClear cfg ctx g dl ul csi = some cleared ∧
+        (∀ r ∈ dl, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.1) ∧
+        (∀ r ∈ ul, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.2.1) ∧
+        (∀ r ∈ csi, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) → r.id ∈ cleared.2.2.1) := by
+  have key : ∀ (l : List TwoTagResource), ∀ r ∈ l, r.tciTags ≠ [] → (∀ t ∈ r.tciTags, t = g) →
+      r.id ∈ (l.filter fun x => !x.tciTags.isEmpty && x.tciTags.all (· == g)).map (·.id) := by
+    intro l r hm hne hall
+    refine List.mem_map.2 ⟨r, List.mem_filter.2 ⟨hm, ?_⟩, rfl⟩
+    simp [hne]
+    exact hall
+  refine ⟨by simp [onTatExpiry, ho, hr], _, by simp [twoTagResourcesToClear, ho, hr]; rfl,
+    key dl, key ul, key csi⟩
 
 /-- Expiry of `inactivePosSRS-TimeAlignmentTimer`. -/
 @[req "REQ-38321-5.2-070"]
