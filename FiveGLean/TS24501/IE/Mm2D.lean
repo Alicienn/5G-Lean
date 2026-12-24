@@ -322,20 +322,32 @@ end PsiBitmap
 
 /-- PDU session reactivation result (9.11.3.42), type 4, 4 to 34 octets. -/
 abbrev PduSessionReactivationResult := PsiBitmap
-@[req "REQ-24501-9.11.3.42-002" "REQ-24501-9.11.3.42-003"]
 def PduSessionReactivationResult.encode (p : PsiBitmap) : Bytes := p.encode
+
+/-- Bit 1 of octet 3 (PSI(0)) and the optional octets are spare and coded as zero. -/
+@[req "REQ-24501-9.11.3.42-002" "REQ-24501-9.11.3.42-003"]
+theorem PduSessionReactivationResult.encode_spare (p : PsiBitmap) : PduSessionReactivationResult.encode p =
+    octet (p.psi.val % 256 / 2 * 2) :: octet (p.psi.val / 256) :: List.replicate p.extra 0 := rfl
 def PduSessionReactivationResult.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 /-- PDU session status (9.11.3.44), type 4, 4 to 34 octets. -/
 abbrev PduSessionStatus := PsiBitmap
-@[req "REQ-24501-9.11.3.44-002" "REQ-24501-9.11.3.44-003"]
 def PduSessionStatus.encode (p : PsiBitmap) : Bytes := p.encode
+
+/-- Bit 1 of octet 3 (PSI(0)) and the optional octets are spare and coded as zero. -/
+@[req "REQ-24501-9.11.3.44-002" "REQ-24501-9.11.3.44-003"]
+theorem PduSessionStatus.encode_spare (p : PsiBitmap) : PduSessionStatus.encode p =
+    octet (p.psi.val % 256 / 2 * 2) :: octet (p.psi.val / 256) :: List.replicate p.extra 0 := rfl
 def PduSessionStatus.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 /-- Uplink data status (9.11.3.57), type 4, 4 to 34 octets. -/
 abbrev UplinkDataStatus := PsiBitmap
-@[req "REQ-24501-9.11.3.57-002" "REQ-24501-9.11.3.57-003"]
 def UplinkDataStatus.encode (p : PsiBitmap) : Bytes := p.encode
+
+/-- Bit 1 of octet 3 (PSI(0)) and the optional octets are spare and coded as zero. -/
+@[req "REQ-24501-9.11.3.57-002" "REQ-24501-9.11.3.57-003"]
+theorem UplinkDataStatus.encode_spare (p : PsiBitmap) : UplinkDataStatus.encode p =
+    octet (p.psi.val % 256 / 2 * 2) :: octet (p.psi.val / 256) :: List.replicate p.extra 0 := rfl
 def UplinkDataStatus.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 -- PDU sessions 1 and 5: octet 3 = 0b0010_0010, octet 4 = 0.
