@@ -110,11 +110,16 @@ def slSrOnGrant (pending : List SlSr) (g : SlSrGrant) : SlSrOutcome :=
     | .prsRequest => g.allPrsFits
     | .lbtFailure => false
 
-/-- Pending SRs cancelled when RRC configures Sidelink resource allocation mode 2. -/
-@[req "REQ-38321-5.22.1.5-008"]
+/-- The triggers whose pending SRs do not survive the configuration of mode 2. -/
 def slSrCancelledByMode2 : SlSrTrigger → Bool
   | .slBsr | .csiReport | .drxCommand => true
   | .lbtFailure | .prsRequest => false
+
+/-- RRC configures Sidelink resource allocation mode 2: the pending SRs triggered by the Sidelink
+BSR, the SL-CSI report or the Sidelink DRX Command indication are cancelled. -/
+@[req "REQ-38321-5.22.1.5-008"]
+def slSrOnMode2 (pending : List SlSr) : List SlSr :=
+  pending.filter fun p => !slSrCancelledByMode2 p.trigger
 
 /-- A BSR SR triggered after the assembly of the MAC PDU stays pending when the PDU is sent. -/
 theorem slSrOnPdu_keeps_after_assembly (pending : List SlSr) (pdu : List (SlSrTrigger × Bool))
@@ -226,7 +231,6 @@ inductive SlBsrOutput where
 
 /-- A Regular SL-BSR starts or restarts `sl-logicalChannelSR-DelayTimer` when the delay is
 applied for its logical channel, and otherwise stops it. -/
-@[req "REQ-38321-5.22.1.6-006"]
 def slBsrDelayCmds (cfg : SlBsrConfig) (delayApplied : Bool) : List (TimerCmd SlBsrTimer) :=
   if delayApplied then [.start .srDelay cfg.srDelayTicks] else [.stop .srDelay]
 
@@ -291,7 +295,9 @@ def slBsrOnMode2 (s : SlBsrState) :
     SlBsrState × List (TimerCmd SlBsrTimer) × List SlBsrOutput :=
   (s.cancelAll, [.stop .retx, .stop .periodic], [.cancelSr])
 
-/-- Handler of the SL-BSR procedure. -/
+/-- Handler of the SL-BSR procedure. A Regular SL-BSR, triggered by new data or by the expiry of
+`sl-retxBSR-Timer`, runs the delay timer commands of its logical channel. -/
+@[req "REQ-38321-5.22.1.6-006"]
 def slBsrHandle (cfg : SlBsrConfig) (ctx : TCtx SlBsrTimer) (s : SlBsrState) :
     TEvent SlBsrInput SlBsrTimer → SlBsrState × List (TimerCmd SlBsrTimer) × List SlBsrOutput
   | .input (.dataAvailable trig delayApplied) =>
