@@ -11,9 +11,12 @@ open FiveGLean.TS24301.Attach
 
 #guard mayInitiateCombined true true
 #guard !mayInitiateCombined true false
-#guard combinedUpdateType [TauCase.b] == .combinedWithImsiAttach
-#guard combinedUpdateType [TauCase.u, TauCase.a] == .combinedWithImsiAttach
-#guard combinedUpdateType [TauCase.a] == .combined
+#guard combinedUpdateType { wantsNonEpsAttach := true } == .combinedWithImsiAttach
+#guard combinedUpdateType { fromAGbOrIu := true, mmNotUpdated := true } == .combinedWithImsiAttach
+#guard combinedUpdateType
+  { fromAGbOrIu := true, csfbEmergencyMm := true, updatedSinceThen := true,
+    otherLocationArea := true } == .combined
+#guard combinedUpdateType { csProcedureThere := true } == .combined
 #guard combinedTin [TauCase.c] .ratRelatedTmsi false == .ptmsi
 #guard combinedTin [TauCase.c] .ratRelatedTmsi true == .ratRelatedTmsi
 #guard combinedTin [TauCase.l] .ratRelatedTmsi true == .ptmsi

@@ -13,8 +13,8 @@ namespace FiveGLean.TS24301.Eutra
 #guard planWithoutAlternative .imsVoiceUnavailable false false = .reenableEutra
 #guard reenablesAtSelection .detachEpsOnly false = false
 #guard (onCause15 {} true true 15 true 208).plmns = [208]
-#guard (leaveForOtherRat true false).2 = .waitForBearerRelease
-#guard enablesOtherwise .psModeChange
+#guard (leaveForOtherRat true true false).beforeSelecting = some .waitForBearerRelease
+#guard enablesOtherwise .other .psModeChange
 #guard onTimerExpiry .rrConnected = .delayUntilRelease
 #guard (enable ⟨[1, 2], true⟩ 1).plmns = [2]
 

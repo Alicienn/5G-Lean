@@ -83,14 +83,12 @@ def imsiForcedForOtherPlmn (selectedRegisteredOrEquivalent attachWithImsi nbS1 :
   !selectedRegisteredOrEquivalent && (attachWithImsi || nbS1)
 
 /-- Case a.1: interworking without N26 is indicated as supported. -/
-@[req "REQ-24301-5.5.1.2.2-007" "REQ-24301-5.5.1.2.2-008"]
 def identityN26Supported (h : IdHold) : IdChoice :=
   if h.validGuti then
     { id := .guti, oldGutiType := some .native, ueStatusNotRegistered := true }
   else { id := .imsi }
 
 /-- Case a.2: interworking without N26 is indicated as not supported. -/
-@[req "REQ-24301-5.5.1.2.2-009" "REQ-24301-5.5.1.2.2-010" "REQ-24301-5.5.1.2.2-011"]
 def identityN26NotSupported (h : IdHold) : IdChoice :=
   if h.valid5gGuti then
     { id := .gutiMappedFrom5gGuti, oldGutiType := some .native, ueStatusNotRegistered := true }
@@ -99,25 +97,21 @@ def identityN26NotSupported (h : IdHold) : IdChoice :=
   else { id := .imsi }
 
 /-- Case b.1: the UE supports neither A/Gb mode nor Iu mode. -/
-@[req "REQ-24301-5.5.1.2.2-012" "REQ-24301-5.5.1.2.2-013" "REQ-24301-5.5.1.2.2-014"]
 def identityNoLegacyRat (h : IdHold) : IdChoice :=
   if h.validGuti then
     { id := .guti, oldGutiType := some .native, lastVisitedTai := h.lastVisitedTai }
   else { id := .imsi }
 
 /-- Case b.2.i: the TIN indicates P-TMSI and the UE holds a valid native P-TMSI and RAI. -/
-@[req "REQ-24301-5.5.1.2.2-015" "REQ-24301-5.5.1.2.2-016" "REQ-24301-5.5.1.2.2-017"]
 def identityTinPtmsi (h : IdHold) : IdChoice :=
   { id := .gutiMappedFromPtmsi, oldGutiType := some .mapped,
     oldPtmsiSignature := h.ptmsiSignature, additionalGuti := h.validGuti }
 
 /-- Case b.2.ii: the TIN indicates GUTI or RAT-related TMSI. -/
-@[req "REQ-24301-5.5.1.2.2-018"]
 def identityTinGuti : IdChoice :=
   { id := .guti, oldGutiType := some .native }
 
 /-- Case b.2.iii: the TIN is deleted. -/
-@[req "REQ-24301-5.5.1.2.2-019" "REQ-24301-5.5.1.2.2-020" "REQ-24301-5.5.1.2.2-021" "REQ-24301-5.5.1.2.2-022"]
 def identityTinDeleted (h : IdHold) : IdChoice :=
   if h.validGuti then { id := .guti, oldGutiType := some .native }
   else if h.validPtmsiRai then
@@ -126,7 +120,6 @@ def identityTinDeleted (h : IdHold) : IdChoice :=
 
 /-- Case b.2: the UE supports A/Gb or Iu mode, driven by the TIN. In the remaining cases the
 IMSI is used. -/
-@[req "REQ-24301-5.5.1.2.2-023"]
 def identityWithLegacyRat (t : Tin) (h : IdHold) : IdChoice :=
   match t with
   | .ptmsi => if h.validPtmsiRai then identityTinPtmsi h else { id := .imsi }
@@ -139,6 +132,125 @@ def identityForOtherCases (c : IdCtx) (h : IdHold) : IdChoice :=
     (if c.n26Supported then identityN26Supported h else identityN26NotSupported h)
   else if c.supportsAgbOrIu then identityWithLegacyRat c.tin h
   else identityNoLegacyRat h
+
+/-! The cases of the identity choice, each with the whole chain of conditions under which it
+applies. -/
+
+/-- Inter-system change from N1 mode, interworking without N26 supported, valid GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-007"]
+theorem identity_n26Supported_guti (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = true) (hn : c.n26Supported = true)
+    (hg : h.validGuti = true) :
+    identityForOtherCases c h =
+      { id := .guti, oldGutiType := some .native, ueStatusNotRegistered := true } := by
+  simp [identityForOtherCases, identityN26Supported, ha, hn, hg]
+
+/-- The same case without a valid GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-008"]
+theorem identity_n26Supported_imsi (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = true) (hn : c.n26Supported = true)
+    (hg : h.validGuti = false) : identityForOtherCases c h = { id := .imsi } := by
+  simp [identityForOtherCases, identityN26Supported, ha, hn, hg]
+
+/-- Interworking without N26 not supported, valid native 5G-GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-009"]
+theorem identity_n26Unsupported_5gGuti (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = true) (hn : c.n26Supported = false)
+    (hg : h.valid5gGuti = true) :
+    identityForOtherCases c h =
+      { id := .gutiMappedFrom5gGuti, oldGutiType := some .native,
+        ueStatusNotRegistered := true } := by
+  simp [identityForOtherCases, identityN26NotSupported, ha, hn, hg]
+
+/-- Interworking without N26 not supported, valid GUTI and no valid 5G-GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-010"]
+theorem identity_n26Unsupported_guti (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = true) (hn : c.n26Supported = false)
+    (h5 : h.valid5gGuti = false) (hg : h.validGuti = true) :
+    identityForOtherCases c h = { id := .guti, oldGutiType := some .native } := by
+  simp [identityForOtherCases, identityN26NotSupported, ha, hn, h5, hg]
+
+/-- Interworking without N26 not supported, neither GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-011"]
+theorem identity_n26Unsupported_imsi (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = true) (hn : c.n26Supported = false)
+    (h5 : h.valid5gGuti = false) (hg : h.validGuti = false) :
+    identityForOtherCases c h = { id := .imsi } := by
+  simp [identityForOtherCases, identityN26NotSupported, ha, hn, h5, hg]
+
+/-- Otherwise, a UE with neither A/Gb mode nor Iu mode and a valid GUTI: the GUTI, the last
+visited registered TAI if available and the Old GUTI type "native". -/
+@[req "REQ-24301-5.5.1.2.2-012" "REQ-24301-5.5.1.2.2-013"]
+theorem identity_noLegacy_guti (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = false)
+    (hg : h.validGuti = true) :
+    identityForOtherCases c h =
+      { id := .guti, oldGutiType := some .native, lastVisitedTai := h.lastVisitedTai } := by
+  simp [identityForOtherCases, identityNoLegacyRat, ha, hs, hg]
+
+/-- The same UE without a valid GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-014"]
+theorem identity_noLegacy_imsi (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = false)
+    (hg : h.validGuti = false) : identityForOtherCases c h = { id := .imsi } := by
+  simp [identityForOtherCases, identityNoLegacyRat, ha, hs, hg]
+
+/-- A UE with A/Gb or Iu mode whose TIN indicates P-TMSI and that holds a valid P-TMSI and RAI:
+mapped GUTI, the P-TMSI signature if any and the GUTI in the Additional GUTI if valid. -/
+@[req "REQ-24301-5.5.1.2.2-015" "REQ-24301-5.5.1.2.2-016" "REQ-24301-5.5.1.2.2-017"]
+theorem identity_tinPtmsi (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = true)
+    (ht : c.tin = .ptmsi) (hp : h.validPtmsiRai = true) :
+    identityForOtherCases c h =
+      { id := .gutiMappedFromPtmsi, oldGutiType := some .mapped,
+        oldPtmsiSignature := h.ptmsiSignature, additionalGuti := h.validGuti } := by
+  simp [identityForOtherCases, identityWithLegacyRat, identityTinPtmsi, ha, hs, ht, hp]
+
+/-- The TIN indicates GUTI or RAT-related TMSI and the UE holds a valid GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-018"]
+theorem identity_tinGuti (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = true)
+    (ht : c.tin = .guti ∨ c.tin = .ratRelatedTmsi) (hg : h.validGuti = true) :
+    identityForOtherCases c h = { id := .guti, oldGutiType := some .native } := by
+  rcases ht with ht | ht <;>
+    simp [identityForOtherCases, identityWithLegacyRat, identityTinGuti, ha, hs, ht, hg]
+
+/-- The TIN is deleted and the UE holds a valid GUTI. -/
+@[req "REQ-24301-5.5.1.2.2-019"]
+theorem identity_tinDeleted_guti (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = true)
+    (ht : c.tin = .deleted) (hg : h.validGuti = true) :
+    identityForOtherCases c h = { id := .guti, oldGutiType := some .native } := by
+  simp [identityForOtherCases, identityWithLegacyRat, identityTinDeleted, ha, hs, ht, hg]
+
+/-- The TIN is deleted, no valid GUTI, a valid P-TMSI and RAI. -/
+@[req "REQ-24301-5.5.1.2.2-020" "REQ-24301-5.5.1.2.2-021"]
+theorem identity_tinDeleted_ptmsi (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = true)
+    (ht : c.tin = .deleted) (hg : h.validGuti = false) (hp : h.validPtmsiRai = true) :
+    identityForOtherCases c h =
+      { id := .gutiMappedFromPtmsi, oldGutiType := some .mapped,
+        oldPtmsiSignature := h.ptmsiSignature } := by
+  simp [identityForOtherCases, identityWithLegacyRat, identityTinDeleted, ha, hs, ht, hg, hp]
+
+/-- The TIN is deleted and the UE holds neither a GUTI nor a P-TMSI and RAI. -/
+@[req "REQ-24301-5.5.1.2.2-022"]
+theorem identity_tinDeleted_imsi (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = true)
+    (ht : c.tin = .deleted) (hg : h.validGuti = false) (hp : h.validPtmsiRai = false) :
+    identityForOtherCases c h = { id := .imsi } := by
+  simp [identityForOtherCases, identityWithLegacyRat, identityTinDeleted, ha, hs, ht, hg, hp]
+
+/-- The remaining cases of a UE with A/Gb or Iu mode: the TIN names an identity that the UE
+does not hold. -/
+@[req "REQ-24301-5.5.1.2.2-023"]
+theorem identity_legacyOtherwise_imsi (c : IdCtx) (h : IdHold)
+    (ha : c.interSystemFromN1OrWasN1 = false) (hs : c.supportsAgbOrIu = true)
+    (ht : (c.tin = .ptmsi ∧ h.validPtmsiRai = false) ∨
+      ((c.tin = .guti ∨ c.tin = .ratRelatedTmsi) ∧ h.validGuti = false)) :
+    identityForOtherCases c h = { id := .imsi } := by
+  rcases ht with ⟨ht, hv⟩ | ⟨ht | ht, hv⟩ <;>
+    simp [identityForOtherCases, identityWithLegacyRat, ha, hs, ht, hv]
 
 /-- Dual-registration UE in 5GMM-REGISTERED: the UE status IE reports it. The field then
 tells that the UE is registered, so the "not registered" marker is cleared. -/

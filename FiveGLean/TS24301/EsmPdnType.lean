@@ -206,12 +206,19 @@ def mayRequestOtherTypeAfterGateway (cause : Option Nat) (sameApn : Bool)
     (allowed wanted : PdnType) (events : List Lift) : Bool :=
   mayRequestOtherType cause sameApn allowed wanted events
 
-/-- After cause #52 the UE should ask for the other version on another PDN connection. -/
+/-- A further PDN connectivity request: the APN and the PDN type asked for. -/
+structure SecondRequest where
+  apn : String
+  type : PdnType
+  deriving DecidableEq, Repr
+
+/-- After cause #52 the UE should ask for the other version on another PDN connection to the same
+APN. -/
 @[req "REQ-24301-6.2.2-028"]
-def secondRequest (g : Grant) : Option PdnType :=
+def secondRequest (apn : String) (g : Grant) : Option SecondRequest :=
   match g with
-  | ⟨.ipv4, some 52⟩ => some .ipv6
-  | ⟨.ipv6, some 52⟩ => some .ipv4
+  | ⟨.ipv4, some 52⟩ => some ⟨apn, .ipv6⟩
+  | ⟨.ipv6, some 52⟩ => some ⟨apn, .ipv4⟩
   | _ => none
 
 /-- The PDN address information. -/

@@ -366,10 +366,21 @@ alternative IMSI and paging probability values. -/
 def networkLowerLayerFailure (gutiAssigned completeReceived : Bool) : Bool × Bool :=
   (gutiAssigned && !completeReceived, gutiAssigned && !completeReceived)
 
-/-- Number of alternative IMSI values (and paging probability values) kept after the failure, by
-case: 1) two values, 2) and 3) one value and the IMSI. -/
+/-- After a lower layer failure before TRACKING AREA UPDATE COMPLETE, with WUS assistance
+supported and accepted: the paging probability values that the network uses for paging the UE,
+given the value the UE had and the one in the accept, without those it can consider invalid.
+`none` when the accept does not change the value. -/
 @[req "REQ-24301-5.5.3.2.7-005"]
-def alternativeValuesKept (caseNumber : Nat) : Nat := if caseNumber == 1 then 2 else 1
+def pagingProbabilitiesInUse (failedBeforeComplete ueSupportsWus mmeAcceptsWus : Bool)
+    (previous included : Option Nat) (invalid : List Nat) : Option (List Nat) :=
+  if !(failedBeforeComplete && ueSupportsWus && mmeAcceptsWus) then none
+  else
+    let values := match previous, included with
+      | some a, some b => if a = b then none else some [a, b]
+      | some a, none => some [a]
+      | none, some b => some [b]
+      | none, none => none
+    values.map fun l => l.filter fun v => !invalid.contains v
 
 /-- A request with a protocol error is rejected with one of the protocol error causes. -/
 @[req "REQ-24301-5.5.3.2.7-006"]

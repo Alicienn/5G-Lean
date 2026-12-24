@@ -238,7 +238,6 @@ theorem decodePdu_encode (uplink : Bool) (p : Pdu) (h : p.WellFormed) (hd : p.Se
 
 /-- The NAS message inside a protected one is a plain message: a security protected message and
 a SERVICE REQUEST are refused there. -/
-@[req "REQ-24301-9.7-001"]
 theorem decodePlain_refuses (uplink : Bool) (p : Pdu) (h : p.WellFormed)
     (hp : ∀ m, p ≠ .plain m) : (decodePlain uplink p.encode).isOk = false := by
   have refuse : ∀ (first : UInt8) (rest : Bytes), lo first = 7 → first ≠ 0x07 →
