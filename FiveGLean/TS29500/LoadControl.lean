@@ -210,6 +210,13 @@ def lciScopeAllowed : SbiNode → ControlScope → Bool
   | .sepp, .seppFqdn _ => true
   | _, _ => false
 
+/-- Clause 5.2.3.2.10: the Load Control Scope of an LCI contains a parameter the sender may use
+(instance, set, service instance or service set for a producer, `SCP-FQDN` for an SCP,
+`SEPP-FQDN` for a SEPP), in a form the header has (no `Service-Name`). -/
+@[req "REQ-29500-5.2.3.2.10-002"]
+def lciScopeFromSender (n : SbiNode) (s : ControlScope) : Bool :=
+  lciScopeAllowed n s && s.validForLci
+
 theorem lciScopeAllowed_forwarded (n : SbiNode) (s : ControlScope)
     (h : lciScopeAllowed n s = true) : isHopScope s = (n == .scp || n == .sepp) := by
   cases n <;> cases s <;> simp_all [lciScopeAllowed, producerReportScopes, isHopScope] <;> rfl

@@ -236,8 +236,8 @@ def exPeer : NfPeerInfo :=
 #guard (checkBindingCallbackUriPrefix { bl := .nfInstance, params := [], callbackUriPrefix := some "no-slash" } true) ==
   ["callback-uri-prefix must be path-absolute"]
 #guard (checkDiscoveryHeaderStyles [{ paramName := "snssais", value := "{}", style := .simple }] ["snssais"]).length == 1
-#guard effectiveOciExtendRegTimer { timestamp := "t", validityPeriodSec := 10, reductionMetric := 5, scope := .nfInstance "i", extendRegTimer := some true } true == some true
-#guard effectiveOciExtendRegTimer { timestamp := "t", validityPeriodSec := 10, reductionMetric := 5, scope := .nfInstance "i", extendRegTimer := some true } false == none
+#guard effectiveOciExtendRegTimer { timestamp := "t", validityPeriodSec := 10, reductionMetric := 5, scope := .nfInstance "i", extendRegTimer := some true } true false == some true
+#guard effectiveOciExtendRegTimer { timestamp := "t", validityPeriodSec := 10, reductionMetric := 5, scope := .nfInstance "i", extendRegTimer := some true } false true == none
 #guard (checkJoseX509Header (.x5u "")) == ["empty x5u URL"]
 #guard (checkClientCredentialsClaims { joseHeader := .x5u "https://x", sub := "bad", iat := 10, exp := 5, aud := [] }).length == 3
 #guard (checkNfPeerInfoSource { entries := [(.dstinst, "d")] } false false) ==

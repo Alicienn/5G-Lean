@@ -2137,7 +2137,6 @@ inductive ControlScope where
   | seppFqdn (fqdn : String)
   deriving DecidableEq, Repr
 
-@[req "REQ-29500-5.2.3.2.10-002"]
 def ControlScope.validForLci : ControlScope → Bool
   | .nfInstance _ none | .nfSet _ none | .nfServiceInstance _ _
   | .nfServiceSet _ | .scpFqdn _ | .seppFqdn _ => true
@@ -2276,10 +2275,11 @@ def OciEntry.parse (s : String) : Option OciEntry :=
     | _, _, _, _ => none
   | _ => none
 
-/-- Check OCI `Extend-Registration-Timer` applicability (IMS networks; other NFs may ignore). -/
+/-- The OCI `Extend-Registration-Timer` indication a receiver takes: an NF of the IMS network
+takes it; another NF may ignore it (`ignores` is its choice). -/
 @[req "REQ-29500-5.2.3.2.9-003" "REQ-29500-5.2.3.2.9-004"]
-def effectiveOciExtendRegTimer (e : OciEntry) (isImsNf : Bool) : Option Bool :=
-  if isImsNf then e.extendRegTimer else none
+def effectiveOciExtendRegTimer (e : OciEntry) (isImsNf ignores : Bool) : Option Bool :=
+  if !isImsNf && ignores then none else e.extendRegTimer
 
 /-- Check OCI `NF-Service-Instance` scope identifier and `S-NSSAI` object formatting. -/
 @[req "REQ-29500-5.2.3.2.9-006"]
@@ -2444,7 +2444,6 @@ def checkLciScopeAndSnssai (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true
     else []
   eNfInst ++ eSnssai
 
-@[req "REQ-29500-5.2.3.2.10-002"]
 def checkLciEntry (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eMetric := if e.loadMetric ≤ 100 then [] else ["Load-Metric must be 0..100"]
   let eScope := if e.scope.validForLci then [] else ["invalid Load Control Scope"]
@@ -2695,7 +2694,6 @@ def parseNrfUriHeader (s : String) : Option (List NrfUriParam) :=
   | some [] => none
   | other => other
 
-@[req "REQ-29500-5.2.3.2.12-004"]
 def checkNrfUriHeader (params : List NrfUriParam) : List String :=
   let hasOauth2Uri := params.any (fun p => match p with | .nnrfOauth2 _ => true | _ => false)
   let needsOauth2 := params.any (fun p =>
@@ -2708,6 +2706,16 @@ def checkNrfUriHeader (params : List NrfUriParam) : List String :=
   let eOauth2 := if needsOauth2 && !hasOauth2Uri then
     ["oauth2-requested-services requires nnrf-oauth2 URI"] else []
   eUris ++ eOauth2
+
+/-- The URI used to request an access token for the NRF services: the `nnrf-oauth2` one. It has
+to be present when OAuth2 authorization is required for accessing those services. -/
+@[req "REQ-29500-5.2.3.2.12-004"]
+def nrfTokenRequestUri (oauth2Required : Bool) (params : List NrfUriParam) :
+    Except String (Option String) :=
+  match params.findSome? (fun p => match p with | .nnrfOauth2 u => some u | _ => none) with
+  | some u => .ok (some u)
+  | none =>
+    if oauth2Required then .error "OAuth2 is required but nnrf-oauth2 is absent" else .ok none
 
 theorem NrfUriParam.parse_print_disc (u : String) (hu : isSimpleUri u = true) :
     NrfUriParam.parse (NrfUriParam.print (.nnrfDisc u)) = some (.nnrfDisc u) := by
@@ -2978,7 +2986,9 @@ def checkOriginatingNetworkId (o : OriginatingNetworkId)
   | none, true => ["config-derived Originating-Network-Id requires srcinfo"]
   | some si, true =>
     let eFqdn := match entityFqdn with
-      | some f => if si.srcFqdn == f then [] else ["srcfqdn must match inserting SCP/SEPP FQDN"]
+      | some f =>
+        if toLowerAscii si.srcFqdn == toLowerAscii f then []
+        else ["srcfqdn must match inserting SCP/SEPP FQDN"]
       | none => []
     let eValid := if isValidSrcFqdn si.srcFqdn then [] else ["invalid srcfqdn syntax"]
     eFqdn ++ eValid
@@ -3359,15 +3369,15 @@ def checkNfPeerInfoDest (pi : NfPeerInfo) : List String :=
 
 /-- Check `dstfqdn` and `srcfqdn` message-direction constraints. -/
 @[req "REQ-29500-5.2.3.2.21-007" "REQ-29500-5.2.3.2.21-008"]
-def checkNfPeerInfoFqdn (pi : NfPeerInfo) (isRequest destInstKnown reqHadDstFqdn : Bool) :
-    List String :=
+def checkNfPeerInfoFqdn (pi : NfPeerInfo) (isRequest destInstKnown reqHadDstFqdn : Bool)
+    (originatedByNf : Bool := true) : List String :=
   let eDstFqdn :=
     if pi.has .dstfqdn && (!isRequest || destInstKnown) then
       ["dstfqdn only allowed in requests when destination NF instance ID is unknown"]
     else []
   let eSrcFqdn :=
-    if pi.has .srcfqdn && (isRequest || !reqHadDstFqdn) then
-      ["srcfqdn only allowed in responses answering a request with dstfqdn"]
+    if pi.has .srcfqdn && (isRequest || !reqHadDstFqdn || !originatedByNf) then
+      ["srcfqdn only allowed in NF responses answering a request with dstfqdn"]
     else []
   eDstFqdn ++ eSrcFqdn
 
@@ -3378,10 +3388,11 @@ def checkNfPeerInfo (pi : NfPeerInfo)
     (senderIsScp : Bool := false)
     (senderIsSepp : Bool := false)
     (destInstKnown : Bool := true)
-    (reqHadDstFqdn : Bool := false) : List String :=
+    (reqHadDstFqdn : Bool := false)
+    (originatedByNf : Bool := true) : List String :=
   checkNfPeerInfoSource pi senderIsScp senderIsSepp ++
   checkNfPeerInfoDest pi ++
-  checkNfPeerInfoFqdn pi isRequest destInstKnown reqHadDstFqdn
+  checkNfPeerInfoFqdn pi isRequest destInstKnown reqHadDstFqdn originatedByNf
 
 /-! ## Table 5.2.3.2.1-1: Usage checkers over `HttpRequest` and `HttpResponse` -/
 
@@ -3472,7 +3483,7 @@ def checkCustomNoRedundancy (ctx : CustomHeaderContext) (req : HttpRequest) :
 
 /-- Check `3gpp-Sbi-Originating-Network-Id` insertion and `srcinfo` flag for cross-PLMN/SNPN
 requests (Table 5.2.3.2.1-1). -/
-@[req "REQ-29500-5.2.3.2.1-021" "REQ-29500-5.2.3.2.1-023" "REQ-29500-5.2.3.2.1-025"]
+@[req "REQ-29500-5.2.3.2.1-021"]
 def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest) :
     List CustomHeaderViolation :=
   let needInsert :=
@@ -3490,6 +3501,28 @@ def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest
           [.missingSrcInfoOnConfigDerivedOrigin]
         else []
     | none => []
+
+/-- `3gpp-Sbi-Originating-Network-Id` insertion by a relaying node: an SCP sending towards a
+SEPP, or a SEPP sending towards another PLMN or SNPN, adds the value it has determined, and only
+when the request does not carry the header already. -/
+@[req "REQ-29500-5.2.3.2.1-022" "REQ-29500-5.2.3.2.1-023"]
+def relayOriginatingNetworkId (role : SbiEntityRole) (towardsSepp towardsOtherNetwork : Bool)
+    (determined : Option OriginatingNetworkId) (headers : List HttpHeader) : List HttpHeader :=
+  match determined with
+  | some o =>
+    if ((role == .scp && towardsSepp) || (role == .sepp && towardsOtherNetwork)) &&
+        (lookupHeader headers "3gpp-sbi-originating-network-id").isNone then
+      headers ++ [{ name := "3gpp-Sbi-Originating-Network-Id", value := o.print }]
+    else headers
+  | none => headers
+
+/-- A SEPP that cannot uniquely determine the source PLMN or SNPN either rejects the message
+(`none`) or sends a configured value that `srcinfo` marks as derived by configuration. -/
+@[req "REQ-29500-5.2.3.2.1-025"]
+def seppUndeterminedOrigin (reject : Bool) (configured : OriginatingNetworkId)
+    (seppFqdn : String) : Option OriginatingNetworkId :=
+  if reject then none
+  else some { configured with srcInfo := some { srcType := .sepp, srcFqdn := seppFqdn } }
 
 /-- Whether an optional routing/target apiRoot header from Table 5.2.3.2.1-1 is permitted
 in the given request direction. -/
@@ -3526,7 +3559,7 @@ def checkCustomRequest (ctx : CustomHeaderContext) (req : HttpRequest) : List Cu
   checkCustomNoRedundancy ctx req ++
   checkCustomOriginatingNetwork ctx req
 
-@[req "REQ-29500-5.2.3.2.1-005" "REQ-29500-5.2.3.2.1-022"]
+@[req "REQ-29500-5.2.3.2.1-005"]
 def checkCustomRequestWarnings (ctx : CustomHeaderContext) (req : HttpRequest) :
     List CustomHeaderViolation :=
   let wCb :=
@@ -3608,10 +3641,10 @@ theorem checkRoutingBinding_backupamfinst_allowed_levels :
       (checkRoutingBindingBackupAmf { bl, params := [(.backupamfinst, "amf-backup")] }).isEmpty =
         (bl != .nfSet) := by decide
 
-/-- `effectiveOciExtendRegTimer` preserves the flag for IMS NFs and ignores it for non-IMS NFs. -/
-theorem effectiveOciExtendRegTimer_ims_vs_other (e : OciEntry) :
-    effectiveOciExtendRegTimer e true = e.extendRegTimer ∧
-    effectiveOciExtendRegTimer e false = none := ⟨rfl, rfl⟩
+/-- An IMS NF cannot ignore the indication; another NF may. -/
+theorem effectiveOciExtendRegTimer_ims_vs_other (e : OciEntry) (ignores : Bool) :
+    effectiveOciExtendRegTimer e true ignores = e.extendRegTimer ∧
+    effectiveOciExtendRegTimer e false true = none := ⟨rfl, rfl⟩
 
 /-- Every mandatory custom header uses the `"3gpp-Sbi-"` prefix (clause 5.2.3.1). -/
 @[req "REQ-29500-5.2.3.1-024"]
