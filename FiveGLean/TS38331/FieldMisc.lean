@@ -75,9 +75,16 @@ theorem released_by_either_list {α : Type} (e a b : List (Nat × α)) (r r' : L
     · exact ha (List.mem_map_of_mem hx)
     · exact hb (List.mem_map_of_mem hx)
 
-/-- A CORESET configured with the identity of the common one replaces it. -/
+/-- The CORESET that the UE uses for a `ControlResourceSetId`: the one of
+`PDCCH-Config` if it has that identity, also when the common CORESET of
+`PDCCH-ConfigCommon` or of SIB20 has the same one, which therefore does not
+update it. -/
 @[req "REQ-38331-6.3.2-246"]
-def coresetFor {α : Type} (dedicated : Option α) (common : α) : α := dedicated.getD common
+def controlResourceSetFor {α : Type} (pdcchConfigControlResourceSets : List (Nat × α))
+    (pdcchConfigCommonOrSib20ControlResourceSets : List (Nat × α))
+    (controlResourceSetId : Nat) : Option α :=
+  (pdcchConfigControlResourceSets.lookup controlResourceSetId).or
+    (pdcchConfigCommonOrSib20ControlResourceSets.lookup controlResourceSetId)
 
 /-! ## Extended fields -/
 
@@ -330,9 +337,20 @@ theorem nothing_without_bits (symbols : List Bool) : rateMatched [false] symbols
 @[req "REQ-38331-6.3.2-277" "REQ-38331-6.3.2-314"]
 def harqBits (configured : Nat) (bits : List Bool) : List Bool := bits.take configured
 
-/-- The time domain allocation is the one the grant or assignment selects. -/
-@[req "REQ-38331-6.3.2-278" "REQ-38331-6.3.2-315"]
-def selectedAllocation {α : Type} (list : List α) (index : Nat) : Option α := list[index]?
+/-- The PDSCH time domain allocation that the UE applies for a DL assignment:
+the entry of the configured list that the assignment indicates. -/
+@[req "REQ-38331-6.3.2-278"]
+def pdschAllocationForDlAssignment {Allocation : Type}
+    (pdschTimeDomainAllocationList : List Allocation) (indicatedByDlAssignment : Nat) :
+    Option Allocation :=
+  pdschTimeDomainAllocationList[indicatedByDlAssignment]?
+
+/-- The same for PUSCH and an UL grant. -/
+@[req "REQ-38331-6.3.2-315"]
+def puschAllocationForUlGrant {Allocation : Type}
+    (puschTimeDomainAllocationList : List Allocation) (indicatedByUlGrant : Nat) :
+    Option Allocation :=
+  puschTimeDomainAllocationList[indicatedByUlGrant]?
 
 /-! ## Forwarding, positioning and measurement gaps -/
 
