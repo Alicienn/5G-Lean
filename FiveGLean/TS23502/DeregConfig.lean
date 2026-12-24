@@ -1582,11 +1582,22 @@ theorem ueDereg_nasContainer_iff (isInit hasSec needsNonClear : Bool) :
 
 /-- A UE that receives a Deregistration Request of type re-registration has to register
 again. -/
-@[req "REQ-23502-4.2.2.3.3-004"]
 theorem ue_network_dereg_reRegistration (s : UeState) (target : AccessTarget) (tai cell : Nat) :
     (ueStep s (.recvNetworkDeregRequest .reRegistration target tai cell)).1.pendingReRegistration =
       true := by
   simp [ueStep]
+
+/-- What a UE does when a network initiated deregistration ends. -/
+inductive AfterDeregistration where
+  /-- Register again. -/
+  | reRegister
+  deriving DecidableEq, Repr
+
+/-- With the Deregistration type set to Re-registration, the UE registers again at the end of the
+Deregistration procedure. -/
+@[req "REQ-23502-4.2.2.3.3-004"]
+def ueAfterDeregistration (s : UeState) (procedureEnded : Bool) : Option AfterDeregistration :=
+  if s.pendingReRegistration && procedureEnded then some .reRegister else none
 
 /-- A required registration starts, as a Mobility Registration Update, when the UE enters
 CM-IDLE without an emergency PDU Session. -/
