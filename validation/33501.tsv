@@ -1548,3 +1548,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.5-001	FiveGLean.TS33501.mandat
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.8.2-001	FiveGLean.TS33501.f1_e1_mechanisms	d6b5f8e8caffaa38	86b112b8507cf593	c106edbc2a7c93d7	certificate based authentication of IKEv2 is not stated
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.8.2-002	FiveGLean.TS33501.f1_e1_mechanisms	4934270f8b28d3a7	86b112b8507cf593	c106edbc2a7c93d7	certificate based authentication of IKEv2 is not stated
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.8.2-004	FiveGLean.TS33501.f1_e1_mechanisms	be7ba04ef034b276	86b112b8507cf593	c106edbc2a7c93d7	.dtls ∈ mandatory .f1C
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.8.3-001	FiveGLean.TS33501.f1_e1_mechanisms	d7a686b9620341fa	86b112b8507cf593	c106edbc2a7c93d7	certificate based authentication of IKEv2 is not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.8.3-002	FiveGLean.TS33501.e1_dtls	d81b3aaab3905e6f	f2cc726180c342e0	a16b6c1fc259158f	.dtls ∈ mandatory .e1
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.2-001	FiveGLean.TS33501.transport_protected	c60a502cac704b19	16bc5f44a362cb0e	63af085a41e35907	∀ m ∈ useMechanism i false, m.gives = required i
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.3-001	FiveGLean.TS33501.transport_protected	7e432150781be423	16bc5f44a362cb0e	63af085a41e35907	∀ m ∈ useMechanism i false, m.gives = required i
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.4-001	FiveGLean.TS33501.transport_protected	55c03d4f3ce74f65	16bc5f44a362cb0e	63af085a41e35907	∀ m ∈ useMechanism i false, m.gives = required i
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.9-001	FiveGLean.TS33501.transport_protected	6ea99a32fb5a47eb	16bc5f44a362cb0e	63af085a41e35907	∀ m ∈ useMechanism i false, m.gives = required i
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.5-001	FiveGLean.TS33501.used_unless_otherwise_protected	7316dca27485724d	3d73120428a56068	51546ad22ddf0517	only the case without other security; the exception is not stated
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.9-004	FiveGLean.TS33501.used_unless_otherwise_protected	d74f89faa06cead8	3d73120428a56068	51546ad22ddf0517	only the case without other security; the exception is not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.9-002	FiveGLean.TS33501.interconnect_uses_ipsec	aa07c98259b2d184	ec4b7013b73926cc	c4960c575876ff5b	mandatory .interPlmnNotN32 = [.ipsecEspIkev2]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-9.9-003	FiveGLean.TS33501.interconnect_uses_ipsec	61aa25ff1071742d	ec4b7013b73926cc	c4960c575876ff5b	certificate based authentication of IKEv2 is not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-12.3-001	FiveGLean.TS33501.nef_af_uses_tls	f3266900bd194510	14478c9dbb52ac2d	62791e33e6f21907	mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.2.3-002	FiveGLean.TS33501.nef_af_uses_tls	7a4ca5afaf189b2b	14478c9dbb52ac2d	62791e33e6f21907	mandatory .nefAf = [.tls] ∧ Mechanism.tls.gives = .full
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-L.4-001	FiveGLean.TS33501.nef_af_uses_tls	787b2a8e8b57b58a	14478c9dbb52ac2d	62791e33e6f21907	only TLS; the authentication and authorization of clause 12 are missing
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.8.3-004	FiveGLean.TS33501.acceptPeer	43deba64b2467cf9	082996a8b08e5295	ff211abda417056b	c.chainValid && allowed.contains c.certificateIdentity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.2-006	FiveGLean.TS33501.mutualAuthOn	c347ded428315368	2bbd9583e55279ab	e3f33415273fefaf	(mutualAuthMechanisms i).contains m && mutualAuthentication allowedA allowedB a b
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.4-006	FiveGLean.TS33501.mutualAuthOn	f1f72a567fde8a56	2bbd9583e55279ab	e3f33415273fefaf	(mutualAuthMechanisms i).contains m && mutualAuthentication allowedA allowedB a b
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.8.2-007	FiveGLean.TS33501.mutualAuthOn	8da938ce020c15c5	2bbd9583e55279ab	e3f33415273fefaf	(mutualAuthMechanisms i).contains m && mutualAuthentication allowedA allowedB a b
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.8.3-005	FiveGLean.TS33501.mutualAuthOn	0a643124f4055912	2bbd9583e55279ab	e3f33415273fefaf	(mutualAuthMechanisms i).contains m && mutualAuthentication allowedA allowedB a b
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-9.1.3-002	FiveGLean.TS33501.childSaFor	6a60a228be6c588d	30c40bbbf11f444a	2073c71f337605eb	classes.idxOf dscp
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-12.2-001	FiveGLean.TS33501.nefAfAuthentication	81307ae375b262f4	6c8ac7e0e619f459	0e219941629bebeb	TLS is not stated, only the certificate checks
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-12.2-003	FiveGLean.TS33501.nefAfAuthentication	43deba64b2467cf9	6c8ac7e0e619f459	0e219941629bebeb	mutualAuthentication nefAllowed afAllowed nef af
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.2.3-003	FiveGLean.TS33501.nefAfAuthentication	4cf065c1fae9b61e	6c8ac7e0e619f459	0e219941629bebeb	mutualAuthentication nefAllowed afAllowed nef af
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-12.4-001	FiveGLean.TS33501.nefServes	aae77471be7a58a3	683c607aeb6edf40	d0d272141313cf0f	authenticated && tokenValid
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.2.3-006	FiveGLean.TS33501.nefServes	025547a2758d7ef4	683c607aeb6edf40	d0d272141313cf0f	no network function the AF is to interact with
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-12.5-001	FiveGLean.TS33501.capif_core_chooses	f19c3a95feb08d4b	8034257e371a207f	8af22eb1958eb79b	a property of the method if one is selected; no choice by the core function when the NEF supports CAPIF
