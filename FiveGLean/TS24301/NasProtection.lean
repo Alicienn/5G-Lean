@@ -290,20 +290,7 @@ def mmeMobilityExempt : Uplink → Bool
   | .attachRequest | .detachRequest | .detachAccept | .tauRequest => true
   | _ => false
 
-/-- With a context but no secure exchange, identification and authentication messages are
-processed even if the MAC fails. -/
-@[req "REQ-24301-4.4.4.3-012", req "REQ-24301-4.4.4.3-013", req "REQ-24301-4.4.4.3-014",
-  req "REQ-24301-4.4.4.3-015"]
-def mmeAuthDespiteMac (m : Uplink) : Bool := mmeAuthExempt m
-
-/-- The same holds for attach, detach and tracking area update messages. -/
-@[req "REQ-24301-4.4.4.3-011", req "REQ-24301-4.4.4.3-016", req "REQ-24301-4.4.4.3-017",
-  req "REQ-24301-4.4.4.3-018"]
-def mmeMobilityDespiteMac (m : Uplink) : Bool := mmeMobilityExempt m
-
-/-- The same holds for the service request family and EMM TRANSPORT. -/
-@[req "REQ-24301-4.4.4.3-019", req "REQ-24301-4.4.4.3-020", req "REQ-24301-4.4.4.3-021",
-  req "REQ-24301-4.4.4.3-022"]
+/-- The service request family and EMM TRANSPORT. -/
 def mmeServiceDespiteMac : Uplink → Bool
   | .serviceRequest | .extendedServiceRequest | .controlPlaneServiceRequest
   | .emmTransport => true
@@ -316,6 +303,33 @@ def mmeProcesses (secure hasContext integrityOk : Bool) (m : Uplink) : Bool :=
   else
     integrityOk || mmeAuthExempt m || mmeMobilityExempt m ||
       (hasContext && mmeServiceDespiteMac m)
+
+/-! With a current context and no secure exchange yet, the messages of the list are processed
+although their MAC fails. -/
+
+@[req "REQ-24301-4.4.4.3-012", req "REQ-24301-4.4.4.3-013", req "REQ-24301-4.4.4.3-014",
+  req "REQ-24301-4.4.4.3-015"]
+theorem mme_processes_auth_despite_mac :
+    mmeProcesses false true false (.identityResponse true) = true ∧
+      mmeProcesses false true false .authenticationResponse = true ∧
+      mmeProcesses false true false .authenticationFailure = true ∧
+      mmeProcesses false true false .securityModeReject = true := by decide
+
+@[req "REQ-24301-4.4.4.3-011", req "REQ-24301-4.4.4.3-016", req "REQ-24301-4.4.4.3-017",
+  req "REQ-24301-4.4.4.3-018"]
+theorem mme_processes_mobility_despite_mac :
+    mmeProcesses false true false .attachRequest = true ∧
+      mmeProcesses false true false .detachRequest = true ∧
+      mmeProcesses false true false .detachAccept = true ∧
+      mmeProcesses false true false .tauRequest = true := by decide
+
+@[req "REQ-24301-4.4.4.3-019", req "REQ-24301-4.4.4.3-020", req "REQ-24301-4.4.4.3-021",
+  req "REQ-24301-4.4.4.3-022"]
+theorem mme_processes_service_despite_mac :
+    mmeProcesses false true false .serviceRequest = true ∧
+      mmeProcesses false true false .extendedServiceRequest = true ∧
+      mmeProcesses false true false .controlPlaneServiceRequest = true ∧
+      mmeProcesses false true false .emmTransport = true := by decide
 
 /-- Once secure exchange is established, the MME discards failed or unprotected messages. -/
 @[req "REQ-24301-4.4.4.3-038", req "REQ-24301-4.4.4.3-039"]
