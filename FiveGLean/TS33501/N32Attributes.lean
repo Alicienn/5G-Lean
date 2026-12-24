@@ -15,8 +15,6 @@ authorization tokens. SUPI is only "should" and is left to the policy.
 namespace FiveGLean.TS33501
 
 /-- Data types protected whatever the policy says. -/
-@[req "REQ-33501-5.9.3.3-004" "REQ-33501-5.9.3.3-005" "REQ-33501-5.9.3.3-006"
-  "REQ-33501-5.9.3.3-007"]
 def alwaysConfidential : List DataType :=
   [.authenticationVector, .cryptographicMaterial, .location, .smsContent, .authorizationToken]
 
@@ -44,6 +42,22 @@ theorem effective_monotone (p q : EncryptionPolicy) (m : PlacementMapping)
   rcases List.mem_append.mp hc with h1 | h1
   · exact List.mem_append.mpr (Or.inl h1)
   · exact List.mem_append.mpr (Or.inr (h x.2 h1))
+
+/-- The IEs that hold an authentication vector, cryptographic material, location data or the
+content of an SMS are encrypted under every Data-type Encryption Policy. -/
+@[req "REQ-33501-5.9.3.3-004" "REQ-33501-5.9.3.3-005" "REQ-33501-5.9.3.3-006"
+  "REQ-33501-5.9.3.3-007"]
+theorem listed_types_always_encrypted (p : EncryptionPolicy) (m : PlacementMapping)
+    (ie : String) (t : DataType)
+    (ht : t ∈ [DataType.authenticationVector, .cryptographicMaterial, .location, .smsContent])
+    (hie : (ie, t) ∈ m.ies) : ie ∈ mustEncryptEff p m := by
+  have listed : t ∈ effectiveEncrypt p := by
+    refine policy_cannot_drop_mandatory p t ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl <;> simp [alwaysConfidential]
+  unfold mustEncryptEff mustEncrypt
+  simp only [List.mem_map, List.mem_filter, List.contains_eq_mem, decide_eq_true_eq]
+  exact ⟨(ie, t), ⟨hie, listed⟩, rfl⟩
 
 /-- The IEs that hold an authentication vector are encrypted under every policy. -/
 theorem auth_vector_always_encrypted (p : EncryptionPolicy) (m : PlacementMapping)

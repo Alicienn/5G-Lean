@@ -92,28 +92,50 @@ structure ChosenAlgs where
   integrity : AlgId
   deriving DecidableEq, Repr
 
-/-- The algorithm and the bearer of one protection. -/
-structure BearerAlgorithm where
+/-- One protection as an application sees it: whether it is on, and its algorithm. -/
+structure VisibleProtection where
+  active : Bool
   algorithm : AlgId
-  bearer : Nat
   deriving DecidableEq, Repr
 
+/-- What the UE holds about its security: the serving network identifier, the selected NAS
+and AS algorithms, and for each PDU session its bearers and whether ciphering and integrity are
+on for them. -/
+structure UeSecurityState where
+  servingNetworkId : String
+  nas : ChosenAlgs
+  accessStratum : ChosenAlgs
+  sessions : Nat → Option (List Nat × Bool × Bool)
+
 /-- The security information of the UE for one PDU session. -/
+structure UeSecurityInfo where
+  asConfidentiality : VisibleProtection
+  asIntegrity : VisibleProtection
+  bearers : List Nat
+  nasConfidentiality : VisibleProtection
+  nasIntegrity : VisibleProtection
+  deriving DecidableEq, Repr
+
+/-- The information of one PDU session, built from the security state: AS confidentiality and
+integrity with their algorithms and the bearers, NAS confidentiality and integrity with their
+algorithms. A protection with the null algorithm is off. -/
 @[req "REQ-33501-5.10.1-002" "REQ-33501-5.10.1-003" "REQ-33501-5.10.1-004"
   "REQ-33501-5.10.1-005"]
-structure UeSecurityInfo where
-  asConfidentiality : BearerAlgorithm
-  asIntegrity : BearerAlgorithm
-  nasConfidentiality : AlgId
-  nasIntegrity : AlgId
-  deriving DecidableEq, Repr
+def ueSecurityInfo (s : UeSecurityState) (pduSession : Nat) : Option UeSecurityInfo :=
+  (s.sessions pduSession).map fun (bearers, ciphering, integrity) =>
+    { asConfidentiality :=
+        ⟨ciphering && s.accessStratum.ciphering != 0, s.accessStratum.ciphering⟩,
+      asIntegrity := ⟨integrity && s.accessStratum.integrity != 0, s.accessStratum.integrity⟩,
+      bearers,
+      nasConfidentiality := ⟨s.nas.ciphering != 0, s.nas.ciphering⟩,
+      nasIntegrity := ⟨s.nas.integrity != 0, s.nas.integrity⟩ }
 
 /-- What an application in the UE reads through the API: the security information of the PDU
 session that it names, and the serving network identifier. -/
 @[req "REQ-33501-5.10.1-006" "REQ-33501-5.10.1-007"]
-def applicationSecurityInfo (perPduSession : Nat → Option UeSecurityInfo)
-    (servingNetwork : String) (pduSession : Nat) : Option UeSecurityInfo × String :=
-  (perPduSession pduSession, servingNetwork)
+def applicationSecurityInfo (s : UeSecurityState) (pduSession : Nat) :
+    Option UeSecurityInfo × String :=
+  (ueSecurityInfo s pduSession, s.servingNetworkId)
 
 /-- The AMF chooses one NAS ciphering and one NAS integrity algorithm by
 priority among those the UE supports. -/

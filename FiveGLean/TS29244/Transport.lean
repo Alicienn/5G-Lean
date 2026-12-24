@@ -39,10 +39,22 @@ structure Datagram where
   dstPort : Nat
   deriving DecidableEq, Repr
 
-/-- A request goes from an address of the sender to an address of the peer on port 8805. -/
+/-- A request goes to port 8805, from one of the IP addresses of the sending entity to one of
+the IP addresses of the peer entity; `i` and `j` choose them. -/
 @[req "REQ-29244-4.3.2-001" "REQ-29244-4.3.2-003" "REQ-29244-4.2.1-001" "REQ-29244-4.2.2-001"]
-def request (self peer : List UInt8) (srcPort : Nat) : Datagram :=
-  { protocol := .udp, srcIp := self, dstIp := peer, srcPort := srcPort, dstPort := pfcpPort }
+def request (senderAddresses peerAddresses : List (List UInt8)) (i j srcPort : Nat) :
+    Option Datagram :=
+  senderAddresses[i]?.bind fun src => peerAddresses[j]?.map fun dst =>
+    { protocol := .udp, srcIp := src, dstIp := dst, srcPort := srcPort, dstPort := pfcpPort }
+
+/-- The addresses of a request are addresses of the two entities. -/
+theorem request_addresses (senderAddresses peerAddresses : List (List UInt8))
+    (i j srcPort : Nat) (d : Datagram)
+    (h : request senderAddresses peerAddresses i j srcPort = some d) :
+    d.srcIp ∈ senderAddresses ∧ d.dstIp ∈ peerAddresses := by
+  simp only [request, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨src, hs, dst, hd, rfl⟩ := h
+  exact ⟨List.mem_of_getElem? hs, List.mem_of_getElem? hd⟩
 
 /-- A response swaps the addresses and ports of the request. -/
 @[req "REQ-29244-4.2.3-001" "REQ-29244-4.2.3-002" "REQ-29244-4.3.3-001" "REQ-29244-4.3.3-002"]
@@ -51,9 +63,14 @@ def response (r : Datagram) : Datagram :=
     dstPort := r.srcPort }
 
 /-- The response reaches the port the request came from, at the address it came from. -/
-theorem response_request (self peer : List UInt8) (p : Nat) :
-    response (request self peer p) =
-      { protocol := .udp, srcIp := peer, dstIp := self, srcPort := pfcpPort, dstPort := p } :=
+theorem response_request (senderAddresses peerAddresses : List (List UInt8))
+    (i j srcPort : Nat) (d : Datagram)
+    (h : request senderAddresses peerAddresses i j srcPort = some d) :
+    response d =
+      { protocol := .udp, srcIp := d.dstIp, dstIp := d.srcIp, srcPort := pfcpPort,
+        dstPort := srcPort } := by
+  simp only [request, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨src, _, dst, _, rfl⟩ := h
   rfl
 
 /-- The peer address of a session may be changed by a Session Modification. -/
