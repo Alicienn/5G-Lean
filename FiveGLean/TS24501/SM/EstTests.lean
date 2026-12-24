@@ -261,6 +261,14 @@ def stored0 : Stored := {}
 #guard (handle accCfg newReq reqLit .ipv4 stored0
   { acc1 with flows := some [⟨2, .create, true, [.epsBearerId 5]⟩], mapped := some [⟨5, .create, false, []⟩] }).stored.flows
   == [⟨2, .create, true, []⟩]
+-- second access of an MA PDU session: the stored rules are replaced, except with a PDN leg
+#guard (handle accCfg ⟨.maOtherAccess, false, .nonThreeGpp⟩ reqLit .ipv4
+    { rules := [{ rule1 with qri := 7 }] } acc1).stored.rules == [rule1]
+#guard (handle { pdnLeg := true } ⟨.maOtherAccess, false, .nonThreeGpp⟩ reqLit .ipv4
+    { rules := [{ rule1 with qri := 7 }] } acc1).stored.rules == [{ rule1 with qri := 7 }, rule1]
+-- C2 communication: the service-level-AA contents are forwarded
+#guard (handle { c2 := true } newReq reqLit .ipv4 stored0
+  { acc1 with serviceLevelAa := some [1] }).inds.contains (.serviceLevelAaContainer [1])
 -- combined modification request
 #guard (combine 85 [.deleteRule 1 83, .deleteEps 5 41]).2 == some 85
 #guard (combine 85 [.deleteRule 1 83]).2 == none

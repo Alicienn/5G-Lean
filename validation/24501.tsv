@@ -11841,3 +11841,26 @@ link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-013	FiveGLean.TS24501.SM.Est
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-015	FiveGLean.TS24501.SM.EstAbn.handle	f015fa1c33e06e0d	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-016	FiveGLean.TS24501.SM.EstAbn.handle	2985d8c5215069f9	70963255ad5e272b	6981ec9baea2b74b	[.stop .t3580], [.abortProcedure]
 link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-017	FiveGLean.TS24501.SM.EstAbn.handle	f18cf54187af9546	70963255ad5e272b	6981ec9baea2b74b	(finish s, [.stop .t3580], [.proceedNetworkRelease, .abortProcedure, .releasePti p.pti])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.1-028	FiveGLean.TS24501.SM.EstAbn.handle	a3ae25787775d3a3	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580],
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.1-030	FiveGLean.TS24501.SM.EstAbn.handle	e048361f0af462a4	70963255ad5e272b	47bdd4faadc32a1b	let emerg := if p.reqType.isEmergency then emergencyOut c else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.4.1-031	FiveGLean.TS24501.SM.EstAbn.handle	0012f4cb3864097b	70963255ad5e272b	47bdd4faadc32a1b	cs.num == 39 && p.fromEps && p.reqType == .existingPduSession
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-003	FiveGLean.TS24501.SM.EstAbn.handle	e048361f0af462a4	70963255ad5e272b	47bdd4faadc32a1b	(finish s, [], emergencyOut c ++
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-004	FiveGLean.TS24501.SM.EstAbn.handle	9641d456ea0104db	70963255ad5e272b	47bdd4faadc32a1b	if p.handover then [Out.associateSourceAccess] else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-005	FiveGLean.TS24501.SM.EstAbn.handle	10efe4f609bc1010	70963255ad5e272b	47bdd4faadc32a1b	[.start .t3580 c.t3580], [.sendRequest p.pti true]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-006	FiveGLean.TS24501.SM.EstAbn.handle	59ef8f09c10820c1	70963255ad5e272b	47bdd4faadc32a1b	else if n ≥ maxExpiries then
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-007	FiveGLean.TS24501.SM.EstAbn.handle	0b97e6e41c561d4f	70963255ad5e272b	47bdd4faadc32a1b	[.abortProcedure, .releasePti p.pti]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-008	FiveGLean.TS24501.SM.EstAbn.handle	0a794fec15fc8a16	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-009	FiveGLean.TS24501.SM.EstAbn.handle	6945d4889b64973c	70963255ad5e272b	47bdd4faadc32a1b	| .routingFailure | .serviceArea => if p.handover then [Out.associateSourceAccess] else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-010	FiveGLean.TS24501.SM.EstAbn.handle	6e271c0ffeb269a6	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-011	FiveGLean.TS24501.SM.EstAbn.handle	6945d4889b64973c	70963255ad5e272b	47bdd4faadc32a1b	| .routingFailure | .serviceArea => if p.handover then [Out.associateSourceAccess] else []
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-012	FiveGLean.TS24501.SM.EstAbn.handle	bd978880264eb4dc	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-013	FiveGLean.TS24501.SM.EstAbn.handle	367e9114a846ed58	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-015	FiveGLean.TS24501.SM.EstAbn.handle	f015fa1c33e06e0d	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-016	FiveGLean.TS24501.SM.EstAbn.handle	2985d8c5215069f9	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580], [.abortProcedure]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-017	FiveGLean.TS24501.SM.EstAbn.handle	f18cf54187af9546	70963255ad5e272b	47bdd4faadc32a1b	(finish s, [.stop .t3580], [.proceedNetworkRelease, .abortProcedure, .releasePti p.pti])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-018	FiveGLean.TS24501.SM.EstAbn.handle	2b97de72ef36e121	70963255ad5e272b	47bdd4faadc32a1b	else if p.handover && (p.reqType == .existingPduSession || p.reqType == .existingEmergency) then
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-019	FiveGLean.TS24501.SM.EstAbn.handle	1fb2ff48a5df85b1	70963255ad5e272b	47bdd4faadc32a1b	else (s, [], [.ignoreNetworkRelease])
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-022	FiveGLean.TS24501.SM.EstAbn.handle	286e492a283e562d	70963255ad5e272b	47bdd4faadc32a1b	if p.handover && p.handoverToNon3gpp3gpp then
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-023	FiveGLean.TS24501.SM.EstAbn.handle	80717300ce485dc9	70963255ad5e272b	47bdd4faadc32a1b	[.stop .t3580, .start .t3580 c.t3580]
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-024	FiveGLean.TS24501.SM.EstAbn.handle	b1d02980dc9f3ca1	70963255ad5e272b	47bdd4faadc32a1b	c.retransmitOnN1Release && p.overExistingN1
+link	24501-6b6ac118-addc37.f.c	ok	REQ-24501-6.4.1.6-025	FiveGLean.TS24501.SM.EstAbn.handle	3f98fb28a7af0628	70963255ad5e272b	47bdd4faadc32a1b	!p.lastDueToExpiry
