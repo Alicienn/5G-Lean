@@ -22,7 +22,7 @@ private def tUe : PduEstUeContext :=
     mappingOfAllowed := [⟨tSlice, tHplmnSlice⟩]
     ladnDnns := ["ladn1"]
     inLadnArea := []
-    locationValidSlices := [tSlice]
+    sliceLocationValidity := [(tSlice, true)]
     ciotHcNegotiated := true
     integrityMaxDataRate := 100
     supportsPmContainer := true
@@ -273,5 +273,10 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
     | some info => info.redundancy == {} && info.qosProfiles.all (!·.redundantTransmission)
     | none => false
   | _ => false
+
+-- A slice marked not valid at the location is not triggered, one without information is.
+#guard !pduEstUeCanTrigger { tUe with sliceLocationValidity := [(tSlice, false)] }
+  none (some tSlice)
+#guard pduEstUeCanTrigger { tUe with sliceLocationValidity := [] } none (some tSlice)
 
 end FiveGLean.TS23502

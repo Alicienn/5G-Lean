@@ -294,7 +294,9 @@ structure PduEstUeContext where
   altMappings : List PduEstAltMapping := []
   ladnDnns : List PduEstDnn := []
   inLadnArea : List PduEstDnn := []
-  locationValidSlices : List PduEstSNssai := []
+  /-- S-NSSAI location availability information: for each S-NSSAI that has some, whether it is
+  valid at the UE's location. -/
+  sliceLocationValidity : List (PduEstSNssai × Bool) := []
   ciotHcNegotiated : Bool := false
   integrityMaxDataRate : Nat := 0
   supportsPmContainer : Bool := false
@@ -385,7 +387,7 @@ def pduEstUeCanTrigger (ue : PduEstUeContext) (dnn : Option PduEstDnn)
     | some d => !(ue.ladnDnns.contains d) || ue.inLadnArea.contains d
     | none => true
   let locOk := match snssai with
-    | some s => ue.locationValidSlices.isEmpty || ue.locationValidSlices.contains s
+    | some s => ((ue.sliceLocationValidity.find? (·.1 == s)).map (·.2)).getD true
     | none => true
   ladnOk && locOk
 
