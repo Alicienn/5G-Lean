@@ -4465,3 +4465,28 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.9.4-003	FiveGLean.TS23502.nssaaD
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.9.3-002	FiveGLean.TS23502.amfForgetSliceStatus	be6986031db44e7a	3e417b5e334cf4aa	2e1fd0993027c307	if registered && !mappingOfAllowed.contains sn then revokeSlice results sn else results
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.9.4-005	FiveGLean.TS23502.amfForgetSliceStatus	f414ed1e11d7dd34	3e417b5e334cf4aa	2e1fd0993027c307	if registered && !mappingOfAllowed.contains sn then revokeSlice results sn else results
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.9.4-002	FiveGLean.TS23502.revokedAllowedNssai	c1fbd598b7b4bd87	2ddb16518054b822	15228c5451519117	defaults.filter fun d => !d.2 || !failedBefore.contains d.1
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.9.4-001	FiveGLean.TS23502.ucuAfterRevocation	ef77d88fb8033886	e1cbc56ced1b2c6a	e8ed0daba34e326b	⟨allowed, needsAmfReallocation⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.10.2-004	FiveGLean.TS23502.dataBearer	25262adc9efdb9e7	78b4ba6195ccfa19	42fe0d6ee26af243	if n3Established then .userPlane
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.8-001	FiveGLean.TS23502.capMatchRequest	39d060d738b04b9b	a8ff2bd04ceaa218	ed6ae2a7de0603cb	if needsInfoForImsVoice then some ⟨previous⟩ else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.8-002	FiveGLean.TS23502.capMatchRequest	030c36c8057ae707	a8ff2bd04ceaa218	ed6ae2a7de0603cb	if needsInfoForImsVoice then some ⟨previous⟩ else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.1.2-001	FiveGLean.TS23502.N4.establishmentSliceInfo	e1cbc0c523411d97	c4e00aadaced16f0	239b64119d22fd17	if upfSupportsEventExposure then some (dnn, snssai) else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.2.2-001	FiveGLean.TS23502.N4.measurementReport	fa24d206c5287325	8823abd9e7db7fa8	eb62e90bb6a64537	some ⟨.upf, .smf, collected⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.2.2-007	FiveGLean.TS23502.N4.tscManagementReport	b7859ef00e3d35fc	727899a49c4d494b	4459a69fcbc08c33	information.map fun i => ⟨.upf, .smf, i⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.2.2-010	FiveGLean.TS23502.N4.n6TrafficReport	493194a45fe5c97a	11a30ed9bf32fba1	74a8c3bfc51905ab	if requestedQfis.contains measured.qfi then some ⟨.upf, .smf, measured⟩ else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.1-003	FiveGLean.TS23502.N4.associateIfFteid	b74a8b43a69c1ec1	7eb8b57038541031	03072c57ebf267ab	if upfSupportsFteid then some (assocSet table upf
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.1-001	FiveGLean.TS23502.N4.onSetupRequest	b6fbf464a68a48c2	1ef1593350bc5289	98b75175eac543d7	(assocSet table requester ⟨requesterFeatures, 0, false⟩, ⟨receiver, ownFeatures⟩)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.1-004	FiveGLean.TS23502.N4.onSetupRequest	0e1989222c5974cb	1ef1593350bc5289	98b75175eac543d7	⟨receiver, ownFeatures⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.1-008	FiveGLean.TS23502.N4.onSetupRequest	ae016f4c15771a22	1ef1593350bc5289	98b75175eac543d7	⟨receiver, ownFeatures⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.1-006	FiveGLean.TS23502.N4.smfSetupRequest	8bf658c46efc712d	21562882a1e64b2c	d608fefd251aedef	⟨.smf, .upf, features, n6Endpoint⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.2-002	FiveGLean.TS23502.N4.updateUpFunction	8631df4870743c99	0c12901ab1eaef5f	641b512c2a9ec517	| .features f => { a with peerFeatures := f }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.2-003	FiveGLean.TS23502.N4.provisionN6Assistance	09ec3c02c4f9831c	24929eb9a556fd80	160a0075ed542a83	(.smf, new :: provisioned.filter (·.endpoint != new.endpoint))
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.4-001	FiveGLean.TS23502.N4.reportPathFailure	152aaf3bfc1f5f49	4e12c0732e3136fd	b3032c5586b179b7	⟨.upf, .smf, .userPlanePathFailure peer, (sessions.filter (·.2 == peer)).map (·.1)⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.3.4-002	FiveGLean.TS23502.N4.reportN6Delay	815478a273a49807	9c261362a3fcb33d	9c0505ccc6488dd3	⟨.upf, .smf, .n6Delay endpoint microseconds, []⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.4-002	FiveGLean.TS23502.N4.rulesModifiedOnPause	9f5b776a7f3aba7c	1b2ddf8a3c1e427b	e1e7eac7cf896e9b	map fun r => { r with collectsForCharging := false }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.4-003	FiveGLean.TS23502.N4.requestDownlinkLimit	515e80fb4ceca9ce	666bbdc06a8e764a	b3d34cec1b8d4deb	limit.map fun r => ⟨upf, towards, r⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.4-004	FiveGLean.TS23502.N4.hsmfIndicatesPause	80438fe673294f59	985402890b45dff7	4cdfccf688cdd20f	if homeRouted && operatorEnables session then some ⟨session⟩ else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.4-007	FiveGLean.TS23502.N4.onDownlinkPacket	2fd1eeb4c2833295	3fcf43cb9c14cf71	4d5f09e21c154223	⟨upf, session⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.4.4-008	FiveGLean.TS23502.N4.onSmfMessage	0d8ee6c45b863268	08548f0c7753b337	d4b813d65f7f0fc3	| .updateSmContext | .ueReachabilityNotify => onUeActivity c
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.17.4-001	FiveGLean.TS23502.NfDiscovery.discoveryOptions	29d1f90748efee9c	c17201ce445d47b7	21da0f206f37ad1b	routingIndicator := if target = .udm ∨ target = .ausf then p.routingIndicator else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.17.4-002	FiveGLean.TS23502.NfDiscovery.discoveryOptions	8d53dfa9f242bcb9	c17201ce445d47b7	21da0f206f37ad1b	amfRegionId := if target = .amf then p.amfRegionId else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.17.4-008	FiveGLean.TS23502.NfDiscovery.chfDiscovery	73f22913770c0206	9f184b311faeecc2	3f790a10a14a2f4b	q.supi.all c.supis.contains && q.gpsi.all c.gpsis.contains
