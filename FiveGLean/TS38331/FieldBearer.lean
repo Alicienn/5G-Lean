@@ -362,7 +362,7 @@ theorem type2OtherCell_reported (c : TS38321.PhrConfig) (pcell : TS38321.PhrCell
 
 /-- Whether the generated PHR asks for two Type 1 headrooms, one for each SRS
 resource set, for some reported cell (TS 38.321 clause 5.4.6). -/
-@[req "REQ-38331-6.3.2-282"]
+@[req "REQ-38331-6.3.2-282" "REQ-38331-11.2.2-004" "REQ-38331-11.2.2-009"]
 def reportsTwoPhrs (c : TS38321.PhrConfig) (pcell : TS38321.PhrCellCtx)
     (cells : List TS38321.PhrServingCell) : Bool :=
   (TS38321.phrGenerationQueries c true true pcell cells).any fun l =>

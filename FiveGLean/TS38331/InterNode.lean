@@ -31,13 +31,6 @@ def informedSelection (old new : Nat × Nat) : Option (Nat × Nat) :=
 theorem unchanged_selection_not_informed (s : Nat × Nat) : informedSelection s s = none := by
   simp [informedSelection]
 
-/-- The power headrooms reported, each with the SRS resource set it is
-associated with: two when two PHRs are enabled, one per set, else one that is
-tied to none. -/
-@[req "REQ-38331-11.2.2-004" "REQ-38331-11.2.2-009"]
-def powerHeadrooms (twoPhr : Bool) : List (Option Nat) :=
-  if twoPhr then [some 0, some 1] else [none]
-
 /-- The `measResultPerMOList` with one entry without any optional field, which
 a sender with no measurement result may send. With results there is no such
 list. -/
