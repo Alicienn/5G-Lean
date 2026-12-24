@@ -35,11 +35,12 @@ private def oldRanFteid : FTeid :=
 #guard epcTunnelGranularityAllowed .perBearer == true
 #guard epcTunnelGranularityAllowed .perPduSession == false
 #guard gc5TunnelGranularityAllowed .perPduSession == true
-#guard isValidScenario3Tunnel .epc .perBearer == true
-#guard isValidScenario3Tunnel .gc5 .perPduSession == true
+#guard isValidScenario3Tunnel .cpBuffering .epc .perBearer == true
+#guard isValidScenario3Tunnel .cpBuffering .gc5 .perPduSession == true
+#guard isValidScenario3Tunnel .cpBuffering .gc5 .perUpFunction == false
 #guard isValidScenario12SharedTunnel .ueToFromCp .perUpFunction == true
-#guard isValidScenario5Tunnel .gc5 .perPduSession == true
-#guard isValidScenario5Tunnel .epc .perPduSession == false
+#guard isValidScenario5Tunnel .cpCiot5gs .gc5 .perPduSession == true
+#guard isValidScenario5Tunnel .cpCiot5gs .epc .perPduSession == false
 
 -- Session context kinds
 #guard SessionContextKind.validFor .epc (.pdnConnection (some 5)) == true
@@ -61,19 +62,16 @@ private def forwardedToCp : UserPlanePacket :=
 #guard identifyPdnBearerByFteid cpLookupTbl forwardedToCp == some (42, some 5)
 
 -- Scenario 3 round-trip preserves extension headers
-#guard match forwardedToCp with
-  | .gPdu cpHdr bs _ =>
-    match scenario3ForwardUpToRan "10.2.0.1" sampleRanFteid
-        (scenario3ForwardCpToUp "10.1.0.1" sampleUpFteid cpHdr.extHeaders bs) with
-    | some (.gPdu ranHdr _ _) => ranHdr.extHeaders == [extS5, extQfi]
-    | _ => false
-  | .tPdu _ => false
+#guard match (scenario3ForwardCpToUp "10.1.0.1" sampleUpFteid forwardedToCp).bind
+    (scenario3ForwardUpToRan "10.2.0.1" sampleRanFteid) with
+  | some (.gPdu ranHdr _ _) => ranHdr.extHeaders == [extS5, extQfi]
+  | _ => false
 
 -- Clause 5.3.2: End Marker mode, SNDEM, and CP construction gated by response
 #guard selectEndMarkerMode fullUpFeats true == .upConstructed
 #guard selectEndMarkerMode { fullUpFeats with empu := false } true == .cpConstructed
-#guard (sendCpEndMarkerIfSwitched false "10.1.0.1" sampleUpFteid sampleUpFteid oldRanFteid).isNone
-#guard match sendCpEndMarkerIfSwitched true "10.1.0.1" sampleUpFteid sampleUpFteid oldRanFteid with
+#guard (sendCpEndMarkerIfSwitched none "10.1.0.1" sampleUpFteid sampleUpFteid oldRanFteid).isNone
+#guard match sendCpEndMarkerIfSwitched (some .requestAccepted) "10.1.0.1" sampleUpFteid sampleUpFteid oldRanFteid with
   | some (.gPdu outer _ (some inner)) =>
     outer.dstIp == sampleUpFteid.ip && outer.teid == sampleUpFteid.teid &&
     inner.isEndMarker == true && inner.dstIp == oldRanFteid.ip && inner.teid == oldRanFteid.teid &&
@@ -83,12 +81,13 @@ private def forwardedToCp : UserPlanePacket :=
 private def baseFar : FarSpec :=
   { farId := 1, dstInterface := .access, applyAction := { forw := true } }
 #guard (upModifyFarFteid baseFar .gtpuUdpIpv4 sampleRanFteid).switchedBeforeResponse == true
-#guard (makeUpEndMarkerFarUpdate baseFar .gtpuUdpIpv4 sampleRanFteid).applyAction.sndem == true
+#guard ((requestUpEndMarkers fullUpFeats 1 [(baseFar, .gtpuUdpIpv4, sampleRanFteid)]).map
+  fun r => r.updateFars.map (·.applyAction.sndem)) == some [true]
 
 -- Clause 5.3.4: complete G-PDU forwarded when OHR absent
 private def noOhrPdr : PdrSpec :=
   { pdrId := 10, srcInterface := .access, outerHeaderRemoval := none, farId := 1 }
-#guard validScenario12Ohr true noOhrPdr == true
+#guard validScenario12Ohr true false noOhrPdr == true
 #guard match scenario12ForwardUpToCp "10.2.0.1" sampleCpFteid noOhrPdr dlFromN9 with
   | .gPdu _ _ (some inner) => inner.teid == 55
   | _ => false
@@ -103,8 +102,9 @@ private def s5Pdr : PdrSpec :=
   { pdrId := 11, srcInterface := .core, outerHeaderRemoval := some .gtpuUdpIpv4, farId := 2 }
 private def s5Far : FarSpec :=
   { farId := 2, dstInterface := .cpFunctionSide, outerHeaderCreation := some (.gtpuUdpIpv4, sampleCpFteid) }
-#guard validScenario5UpToCpRules true s5Pdr s5Far == true
-#guard validScenario5UpToCpRules true noOhrPdr s5Far == false
+#guard validScenario5UpToCpRules true false [s5Pdr] s5Far == true
+#guard validScenario5UpToCpRules true true [s5Pdr] s5Far == false
+#guard validScenario5UpToCpRules true false [noOhrPdr] s5Far == false
 
 /-! ## Clause 5.5: F-TEID allocation and release tests -/
 

@@ -209,11 +209,13 @@ def gc5TunnelGranularityAllowed (g : TunnelGranularity) : Bool :=
 
 /-- Check the mandatory tunnel granularity for Scenario 3 (buffering in CP). -/
 @[req "REQ-29244-5.3.3.1-002"]
-def isValidScenario3Tunnel (dep : DeploymentKind) (g : TunnelGranularity) : Bool :=
-  match dep, g with
-  | .epc, .perBearer => true
-  | .gc5, .perPduSession => true
-  | _, _ => false
+def isValidScenario3Tunnel (s : ForwardingScenario) (dep : DeploymentKind)
+    (g : TunnelGranularity) : Bool :=
+  s != .cpBuffering ||
+    match dep, g with
+    | .epc, .perBearer => true
+    | .gc5, .perPduSession => true
+    | _, _ => false
 
 /-- Check the mandatory tunnel granularity for Scenarios 1 & 2 with one PFCP-u
 tunnel per UP function or PDN/DN (clause 5.3.4.1). -/
@@ -223,8 +225,9 @@ def isValidScenario12SharedTunnel (s : ForwardingScenario) (g : TunnelGranularit
 
 /-- Check the mandatory tunnel granularity for Scenario 5 (Control Plane CIoT 5GS). -/
 @[req "REQ-29244-5.3.5.1-002"]
-def isValidScenario5Tunnel (dep : DeploymentKind) (g : TunnelGranularity) : Bool :=
-  dep == .gc5 && g == .perPduSession
+def isValidScenario5Tunnel (s : ForwardingScenario) (dep : DeploymentKind)
+    (g : TunnelGranularity) : Bool :=
+  s != .cpCiot5gs || (dep == .gc5 && g == .perPduSession)
 
 /-- Scope of a PFCP session context for EPC or 5GC (clause 5.3.1). -/
 inductive SessionContextKind where
@@ -520,18 +523,38 @@ inductive EndMarkerMode where
 
 /-- Select the preferred End Marker construction mode based on UP capabilities
 and network configuration (clause 5.3.2). -/
-@[req "REQ-29244-5.3.2-001" "REQ-29244-5.3.2-003"]
+@[req "REQ-29244-5.3.2-001"]
 def selectEndMarkerMode (upFeats : FuncUpFeatures) (preferUp : Bool := true) : EndMarkerMode :=
   if upFeats.empu && preferUp then .upConstructed else .cpConstructed
 
 /-- Build a Session Modification Request instruction asking a UP function to
 switch a FAR's downstream F-TEID and send End Marker packets (`SNDEM = 1`). -/
-@[req "REQ-29244-5.3.2-004"]
 def makeUpEndMarkerFarUpdate (far : FarSpec) (desc : OuterHeaderDesc)
     (newDownstreamFteid : FTeid) : FarSpec :=
   { far with
     applyAction := { far.applyAction with forw := true, sndem := true }
     outerHeaderCreation := some (desc, newDownstreamFteid) }
+
+/-- The Session Modification Request by which the CP function asks the UP function to switch
+downstream F-TEIDs and to construct and send the End Marker packets. -/
+structure EndMarkerModificationReq where
+  /-- SEID of the PFCP session whose FARs are switched. -/
+  seid : Nat
+  /-- FARs carrying the new downstream F-TEID and the `SNDEM` flag. -/
+  updateFars : List FarSpec
+  deriving DecidableEq, Repr
+
+/-- The CP function requests the End Marker construction in the UP function whenever the UP
+function supports it (and unless configured otherwise); the request includes every switched FAR
+with its new downstream F-TEID and `SNDEM` set. -/
+@[req "REQ-29244-5.3.2-003" "REQ-29244-5.3.2-004"]
+def requestUpEndMarkers (upFeats : FuncUpFeatures) (seid : Nat)
+    (switches : List (FarSpec × OuterHeaderDesc × FTeid)) (preferUp : Bool := true) :
+    Option EndMarkerModificationReq :=
+  match selectEndMarkerMode upFeats preferUp with
+  | .upConstructed =>
+    some { seid, updateFars := switches.map fun s => makeUpEndMarkerFarUpdate s.1 s.2.1 s.2.2 }
+  | .cpConstructed => none
 
 /-- Construct the standalone PFCP session rules used once per UP function for
 forwarding CP-constructed End Marker packets (decapsulate once and forward
@@ -553,12 +576,12 @@ def constructCpEndMarker (upSrcFteid oldDownstreamFteid : FTeid) : GtpUHeader :=
     extHeaders := [] }
 
 /-- Encapsulate a CP-constructed End Marker packet for transmission over the
-standalone PFCP-u tunnel only after the Session Modification Response confirms
-the UP function switched to the new F-TEID. -/
+standalone PFCP-u tunnel, only after a Session Modification Response whose cause accepts the
+F-TEID switch (`modResp` is `none` while no response has been received). -/
 @[req "REQ-29244-5.3.2-008"]
-def sendCpEndMarkerIfSwitched (modRespReceived : Bool) (cpSrcIp : EntityAddr)
+def sendCpEndMarkerIfSwitched (modResp : Option FuncCause) (cpSrcIp : EntityAddr)
     (standaloneUpFteid upSrcFteid oldDownstreamFteid : FTeid) : Option UserPlanePacket :=
-  if !modRespReceived then none
+  if modResp != some .requestAccepted then none
   else
     let inner := constructCpEndMarker upSrcFteid oldDownstreamFteid
     let outer : GtpUHeader :=
@@ -610,10 +633,11 @@ def scenario3ForwardUpToCp (upIp : EntityAddr) (cpFteid : FTeid)
         extHeaders := inHdr.extHeaders ++ qerExtHeaders }
     .gPdu hdr bs none
 
-/-- Verify that a FAR for Scenario 3 UP-to-CP forwarding has Outer Header
+/-- Verify that a FAR for Scenario 3 forwards to the CP function with the Outer Header
 Creation Description set to IPv4 (`0`) or IPv6 (`1`). -/
 @[req "REQ-29244-5.3.3.2-004"]
 def validScenario3UpToCpFar (far : FarSpec) : Bool :=
+  far.applyAction.forw &&
   match far.dstInterface, far.outerHeaderCreation with
   | .cpFunctionSide, some (desc, _) => desc.code == 0 || desc.code == 1
   | _, _ => false
@@ -649,14 +673,17 @@ def gc5GPduToCp (upIp : EntityAddr) (cpFteid : FTeid) (removed : Option GtpUHead
           extHeaders := gc5CollectN9AndQerExtHeaders removed qer } payload none
 
 /-- Forward a buffered downlink G-PDU from CP back to UP over Sx-u/N4-u,
-preserving all GTP-U extension headers received earlier from the UP function. -/
+preserving all GTP-U extension headers of the G-PDU received earlier from the UP function. -/
 @[req "REQ-29244-5.3.3.3-002"]
 def scenario3ForwardCpToUp (cpIp : EntityAddr) (upFteid : FTeid)
-    (storedExtHeaders : List GtpUExtHeader) (payload : List UInt8) : UserPlanePacket :=
-  let hdr : GtpUHeader :=
-    { srcIp := cpIp, dstIp := upFteid.ip, teid := upFteid.teid,
-      extHeaders := storedExtHeaders }
-  .gPdu hdr payload none
+    (buffered : UserPlanePacket) : Option UserPlanePacket :=
+  match buffered with
+  | .tPdu _ => none
+  | .gPdu fromUp payload _ =>
+    let hdr : GtpUHeader :=
+      { srcIp := cpIp, dstIp := upFteid.ip, teid := upFteid.teid,
+        extHeaders := fromUp.extHeaders }
+    some (.gPdu hdr payload none)
 
 /-- Forward a downlink packet received from the CP function from the UP function
 towards the RAN, preserving all GTP-U extension headers received from the CP. -/
@@ -674,21 +701,21 @@ def scenario3ForwardUpToRan (upIp : EntityAddr) (ranFteid : FTeid)
 /-! ### Clause 5.3.4: One PFCP-u Tunnel per UP Function or PDN (Scenarios 1 & 2) -/
 
 /-- Check whether the PDR Outer Header Removal setting complies with clause 5.3.4.2:
-absent when the complete G-PDU must be forwarded, otherwise IPv4 (`0`) or IPv6 (`1`). -/
+absent when the complete G-PDU must be forwarded, otherwise IPv4 (`0`) or IPv6 (`1`)
+according to the IP version (`ipv6`). -/
 @[req "REQ-29244-5.3.4.2-003"]
-def validScenario12Ohr (forwardCompleteGpdu : Bool) (pdr : PdrSpec) : Bool :=
+def validScenario12Ohr (forwardCompleteGpdu ipv6 : Bool) (pdr : PdrSpec) : Bool :=
   if forwardCompleteGpdu then pdr.outerHeaderRemoval.isNone
-  else match pdr.outerHeaderRemoval with
-    | some d => d.code == 0 || d.code == 1
-    | none => false
+  else pdr.outerHeaderRemoval.map (·.code) == some (if ipv6 then 1 else 0)
 
-/-- Check whether the FAR for Scenario 1 & 2 UP-to-CP forwarding has Outer Header
-Creation Description 0 or 1 targeting the CP F-TEID. -/
+/-- Check whether the FAR for Scenario 1 & 2 forwards to the CP function with Outer Header
+Creation Description 0 for IPv4 or 1 for IPv6, targeting the CP F-TEID. -/
 @[req "REQ-29244-5.3.4.2-004"]
-def validScenario12UpToCpFar (cpFteid : FTeid) (far : FarSpec) : Bool :=
+def validScenario12UpToCpFar (ipv6 : Bool) (cpFteid : FTeid) (far : FarSpec) : Bool :=
+  far.applyAction.forw &&
   match far.dstInterface, far.outerHeaderCreation with
   | .cpFunctionSide, some (desc, f) =>
-    (desc.code == 0 || desc.code == 1) && f.ip == cpFteid.ip && f.teid == cpFteid.teid
+    desc.code == (if ipv6 then 1 else 0) && f.ip == cpFteid.ip && f.teid == cpFteid.teid
   | _, _ => false
 
 /-- Forward uplink/downlink traffic from UP to CP over a shared PFCP-u tunnel
@@ -722,19 +749,22 @@ def scenario12ForwardCpToUp (cpIp : EntityAddr) (upTunnelFteid : FTeid)
 
 /-! ### Clause 5.3.5: Control Plane CIoT 5GS Optimisation (Scenario 5) -/
 
-/-- Validate PDR/FAR rules for Scenario 5 DL forwarding from UPF to SMF over N4-u:
-N9 traffic requires Outer Header Removal (0/1), and FAR sets OHC to IPv4/IPv6. -/
+/-- Validate the rules of a PDU session for Scenario 5 downlink forwarding from the UPF to the
+SMF: one PDR matching the downlink packets (from N9 or N6), with Outer Header Removal 0 for IPv4
+or 1 for IPv6 on N9 traffic, and a FAR forwarding to the CP function with Outer Header Creation
+for GTP-U/UDP/IPv4 or IPv6. -/
 @[req "REQ-29244-5.3.5.2-003" "REQ-29244-5.3.5.2-004"]
-def validScenario5UpToCpRules (fromN9 : Bool) (pdr : PdrSpec) (far : FarSpec) : Bool :=
-  let ohrOk := if fromN9 then
-    match pdr.outerHeaderRemoval with
-    | some d => d.code == 0 || d.code == 1
-    | none => false
-    else true
-  let farOk := match far.dstInterface, far.outerHeaderCreation with
+def validScenario5UpToCpRules (fromN9 ipv6 : Bool) (sessionPdrs : List PdrSpec)
+    (far : FarSpec) : Bool :=
+  let pdrOk := match sessionPdrs with
+    | [pdr] =>
+      pdr.srcInterface == (if fromN9 then .core else .externalPdnDn) &&
+        (!fromN9 || pdr.outerHeaderRemoval.map (·.code) == some (if ipv6 then 1 else 0))
+    | _ => false
+  let farOk := far.applyAction.forw && match far.dstInterface, far.outerHeaderCreation with
     | .cpFunctionSide, some (d, _) => d.code == 0 || d.code == 1
     | _, _ => false
-  ohrOk && farOk
+  pdrOk && farOk
 
 /-- Forward downlink packets from UPF to SMF for Scenario 5, preserving any
 extension headers received on N9 during OHR and created by a QER rule. -/
@@ -1866,9 +1896,9 @@ theorem scenario3_roundtrip_preserves_extHeaders (upIp cpIp : EntityAddr)
     (qerExts : List GtpUExtHeader) (payload : List UInt8) :
     let toCp := scenario3ForwardUpToCp upIp cpFteid qerExts (.gPdu inHdr payload none)
     match toCp with
-    | .gPdu cpHdr bs _ =>
-      let backToUp := scenario3ForwardCpToUp cpIp upFteid cpHdr.extHeaders bs
-      match scenario3ForwardUpToRan upIp ranFteid backToUp with
+    | .gPdu _ _ _ =>
+      match (scenario3ForwardCpToUp cpIp upFteid toCp).bind
+          (scenario3ForwardUpToRan upIp ranFteid) with
       | some (.gPdu ranHdr _ _) => ranHdr.extHeaders = inHdr.extHeaders ++ qerExts
       | _ => False
     | .tPdu _ => False := by
