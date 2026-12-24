@@ -297,9 +297,18 @@ structure StoredNasKey where
   guti : Option Octets
   deriving DecidableEq, Repr
 
+/-- The NAS key sets held at the two ends. -/
+structure NasKeyStores where
+  ue : Option StoredNasKey
+  amf : Option StoredNasKey
+  deriving DecidableEq, Repr
+
+/-- Taking a new K_AMF into use, the UE and the AMF each store it with its ngKSI and the
+5G-GUTI, if there is one. -/
 @[req "REQ-33501-6.2.3.2-002" "REQ-33501-6.2.3.2-001"]
-def storeNasKey (ksi : Ksi) (kamf : Octets) (guti : Option Octets) : StoredNasKey :=
-  { ksi, kamf, guti }
+def storeNasKey (_old : NasKeyStores) (ksi : Ksi) (kamf : Octets) (guti : Option Octets) :
+    NasKeyStores :=
+  { ue := some { ksi, kamf, guti }, amf := some { ksi, kamf, guti } }
 
 /-- The latest K_AUSF is the one of the latest successful primary authentication, whatever
 access produced it. -/

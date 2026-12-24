@@ -301,10 +301,18 @@ structure PathSwitchRequest where
   ueId : Nat
   deriving DecidableEq, Repr
 
-/-- When the handover signalling with the UE is complete, the target gNB sends the Path
-Switch Request. -/
+/-- Where the target gNB stands in the handover signalling with the UE. -/
+inductive HandoverSignalling where
+  | inProgress
+  | completed
+  deriving DecidableEq, Repr
+
+/-- The target gNB sends the Path Switch Request once it has completed the handover
+signalling with the UE. -/
 @[req "REQ-33501-6.9.2.3.2-007"]
-def targetOnHandoverComplete (ueId : Nat) : PathSwitchRequest := ⟨ueId⟩
+def targetOnHandoverSignalling (ueId : Nat) : HandoverSignalling → Option PathSwitchRequest
+  | .completed => some ⟨ueId⟩
+  | .inProgress => none
 
 /-- On the Path Switch Request Acknowledge the target gNB stores the received pair for
 further handovers in place of the unused ones it had. -/
