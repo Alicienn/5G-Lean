@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS23502.DeregConfig
 
 /-!
 # TS 23.502: network slice admission control procedures (clause 4.2.11)
@@ -38,12 +39,22 @@ def ucuTiming (eacActive : Bool) (flag : UpdateFlag) : Timing :=
   | true, .decrease => .afterUcu
   | false, _ => .afterUcu
 
-/-- A UE Configuration Update, whether it results from NSSAA, a subscribed S-NSSAI change
-or another cause, triggers the number-of-UEs update when it includes a slice subject to
-NSAC in the Allowed NSSAI or removes it. -/
+/-- The number-of-UEs updates the AMF performs at a UE Configuration Update whose command changes
+the Allowed NSSAI (after NSSAA or a subscribed S-NSSAI change): an increase for each slice subject
+to NSAC that the Allowed or Partially Allowed NSSAI gains, a decrease for each one it loses. -/
 @[req "REQ-23502-4.2.11.2-001"]
-def ucuTriggersUpdate (subjectToNsac includedOrRemoved : Bool) : Bool :=
-  subjectToNsac && includedOrRemoved
+def amfNsacUpdatesAtUcu (subjectToNsac : Snssai → Bool) (before : List Snssai)
+    (command : UeConfigParams) : List (Snssai × UpdateFlag) :=
+  match command.allowedNssai with
+  | none => []
+  | some allowed =>
+    let after := allowed ++ command.partiallyAllowedNssai.getD []
+    ((after.filter fun s => subjectToNsac s && !before.contains s).map (·, .increase)) ++
+      ((before.filter fun s => subjectToNsac s && !after.contains s).map (·, .decrease))
+
+-- Slice 3 is gained and slice 1 lost; slice 9 is not subject to NSAC.
+#guard amfNsacUpdatesAtUcu (· != 9) [1, 2] { allowedNssai := some [2, 3, 9] } ==
+  [(3, .increase), (1, .decrease)]
 
 /-- A request for an increase is made before the message only in EAC mode. -/
 theorem ucuTiming_before_iff (e : Bool) (f : UpdateFlag) :
@@ -193,20 +204,39 @@ inductive AccessType where
   | nonThreeGpp
   deriving DecidableEq, Repr
 
+/-- The NSACF's decision on a MA PDU Session: whether it accepts it, and the result it gives the
+SMF for one access type. -/
+structure MaAdmission where
+  accepted : Bool
+  toSmf : Option (AccessType × Result)
+  deriving DecidableEq, Repr
+
 /-- For a MA PDU Session the NSACF may accept the session and may give the SMF a result
 for an access type: maximum reached or not. -/
 @[req "REQ-23502-4.2.11.4-006"]
 def maResult (acceptAnyway report : Bool) (access : AccessType) (count maximum : Nat) :
-    Bool × Option (AccessType × Result) :=
+    MaAdmission :=
   let r := if count < maximum then Result.notReached else .maximumReached
-  (acceptAnyway || r == .notReached, if report then some (access, r) else none)
+  { accepted := acceptAnyway || r == .notReached
+    toSmf := if report then some (access, r) else none }
 
-/-- When charging needs to be enabled, the NSACF may act as a CTF and interact with the
-CHF for event based charging: (role, peer, charging type). -/
+/-- Charging mode of TS 32.290 that the NSACF uses with the CHF. -/
+inductive ChargingMode where
+  | eventBased
+  deriving DecidableEq, Repr
+
+/-- Charging request that the NSACF, acting as Charging Trigger Function, sends to the CHF. -/
+structure ChfChargingRequest where
+  snssai : Snssai
+  mode : ChargingMode
+  deriving DecidableEq, Repr
+
+/-- When charging needs to be enabled, the NSACF may act as a CTF and interact with the CHF for
+event based charging (`actAsCtf`). -/
 @[req "REQ-23502-4.2.11.1-001"]
-def nsacfActsAsCtf (chargingNeeded actAsCtf : Bool) : Option (String × String × String) :=
-  if chargingNeeded && actAsCtf then some ("NSACF as CTF", "CHF", "Event based charging")
-  else none
+def nsacfChargingAsCtf (chargingNeeded actAsCtf : Bool) (s : Snssai) :
+    Option ChfChargingRequest :=
+  if chargingNeeded && actAsCtf then some ⟨s, .eventBased⟩ else none
 
 /-- Maximum values held by one NSACF for a slice. -/
 structure Quota where
@@ -214,25 +244,43 @@ structure Quota where
   maxLboSessions : Nat
   deriving DecidableEq, Repr
 
-/-- The VPLMN primary NSACF asks the HPLMN NSACF for the maximum number of registered UEs
-or of LBO PDU Sessions, and may pass it to the VPLMN NSACF:
-(message, receiver, maximum, distributed maximum). -/
-@[req "REQ-23502-4.2.11.5.1-001"]
-def quotaUpdate (forUes distribute : Bool) (hplmn : Quota) :
-    String × String × Nat × Option Nat :=
-  let maximum := if forUes then hplmn.maxUes else hplmn.maxLboSessions
-  ("Nnsacf_NSAC_QuotaUpdate Request", "HPLMN NSACF", maximum,
-    if distribute then some maximum else none)
+/-- Which maximum a quota update asks for. -/
+inductive QuotaKind where
+  | registeredUes
+  | lboSessions
+  deriving DecidableEq, Repr
 
-/-- The HPLMN Primary NSACF may at any time send the VPLMN Primary NSACF the new maximum
-number of registered inbound roaming UEs of a mapped S-NSSAI:
-(message, receiver, S-NSSAI, maximum). -/
+/-- Nnsacf_NSAC_QuotaUpdate Request from the VPLMN to the HPLMN centralized or primary NSACF. -/
+structure HplmnQuotaUpdateRequest where
+  wanted : QuotaKind
+  deriving DecidableEq, Repr
+
+/-- What the VPLMN primary NSACF sends to fetch a maximum, and what it passes on. -/
+structure VplmnQuotaFetch where
+  toHplmn : HplmnQuotaUpdateRequest
+  toVplmnNsacf : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The VPLMN primary NSACF in turn asks the HPLMN NSACF for the maximum number of registered UEs
+or of LBO PDU Sessions (`wanted`), and may pass the value it fetched (`fetched`) to the VPLMN
+NSACF. -/
+@[req "REQ-23502-4.2.11.5.1-001"]
+def quotaUpdate (wanted : QuotaKind) (fetched : Nat) (distribute : Bool) : VplmnQuotaFetch :=
+  { toHplmn := ⟨wanted⟩
+    toVplmnNsacf := if distribute then some fetched else none }
+
+/-- Nnsacf_NSAC_LocalNumberUpdate Request from the HPLMN to the VPLMN Primary NSACF, carrying the
+maximum number of registered inbound roaming UEs of a mapped S-NSSAI. -/
+structure VplmnMaxUesUpdate where
+  mappedSnssai : Snssai
+  maxRegisteredUes : Nat
+  deriving DecidableEq, Repr
+
+/-- The HPLMN Primary NSACF may at any time (`trigger`) send the VPLMN Primary NSACF an updated
+maximum number of registered inbound roaming UEs of a mapped S-NSSAI. -/
 @[req "REQ-23502-4.2.11.5.2.2-001"]
-def updateMaxUes (trigger : Bool) (mapped : Snssai) (maximum : Nat) :
-    Option (String × String × Snssai × Nat) :=
-  if trigger then
-    some ("Nnsacf_NSAC_LocalNumberUpdate Request", "VPLMN Primary NSACF", mapped, maximum)
-  else none
+def updateMaxUes (trigger : Bool) (mapped : Snssai) (maximum : Nat) : Option VplmnMaxUesUpdate :=
+  if trigger then some ⟨mapped, maximum⟩ else none
 
 /-- The same for the maximum number of LBO PDU Sessions. -/
 @[req "REQ-23502-4.2.11.5.2.2-003"]

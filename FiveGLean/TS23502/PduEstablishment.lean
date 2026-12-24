@@ -398,9 +398,19 @@ def pduEstFindHplmnMap (maps : List PduEstSliceMapping) (s : PduEstSNssai) :
     Option PduEstSNssai :=
   (maps.find? (fun m => m.serving == s)).map (·.hplmn)
 
+/-- When Emergency service is required and no Emergency PDU Session is established, the UE
+initiates the UE Requested PDU Session Establishment procedure, with the Request Type returned here.
+`none`: this does not make it initiate one. -/
+@[req "REQ-23502-4.3.2.2.1-001"]
+def pduEstUeEmergencyInitiation (emergencyRequired emergencySessionActive : Bool) :
+    Option PduEstRequestType :=
+  if emergencyRequired && !emergencySessionActive then some .emergencyRequest else none
+
+#guard pduEstUeEmergencyInitiation true false == some .emergencyRequest
+#guard pduEstUeEmergencyInitiation true true == none
+
 /-- Determine the Request Type sent by the UE, upgrading to Emergency Request when emergency
 service is required and no Emergency PDU Session is already established. -/
-@[req "REQ-23502-4.3.2.2.1-001"]
 def pduEstUeReqType (ue : PduEstUeContext) (intent : PduEstUeIntent) : PduEstRequestType :=
   if intent.emergencyRequired && !ue.emergencySessionActive then .emergencyRequest
   else intent.requestType

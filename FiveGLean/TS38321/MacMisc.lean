@@ -75,7 +75,6 @@ def dupIndicate : DupOrder → DupIndication
 
 /-- For a DRB configured with PDCP duplication whose duplication for all configured RLC entities
 is triggered (clause 5.4.1), the activation for all of them is indicated to upper layers. -/
-@[req "REQ-38321-5.10-007"]
 def dupSurvivalTimeIndication (dupConfigured : Nat → Bool) (drb : Nat) : Option DupIndication :=
   if dupConfigured drb then some (dupIndicateSurvivalTime drb) else none
 
@@ -99,6 +98,15 @@ theorem dupIndicate_rlc (d : Nat) (rs : List Nat) (a : Bool) :
 
 theorem dupIndicate_survival (d : Nat) :
     dupIndicate (.survivalTimeActivation d) = .allRlcDuplication d := rfl
+
+/-- When the activation of PDCP duplication for all configured RLC entities of a DRB configured
+with PDCP duplication is triggered (clause 5.4.1), that activation is indicated to upper layers. -/
+@[req "REQ-38321-5.10-007"]
+theorem survivalTime_activation_indicated (dupConfigured : Nat → Bool) (d : Nat)
+    (h : dupConfigured d = true) :
+    dupIndicateIfConfigured dupConfigured (.survivalTimeActivation d)
+      = some (.allRlcDuplication d) := by
+  simp [dupIndicateIfConfigured, dupSurvivalTimeIndication, dupIndicateSurvivalTime, h]
 
 theorem dupNetworkAllowed_all (associated : List Nat) (a : Bool) :
     dupNetworkAllowed true associated associated a = true := by
@@ -131,7 +139,6 @@ inductive MacReconfEffect where
   deriving Repr, DecidableEq
 
 /-- Clause 5.11: adding or removing an SCell initializes or removes its HARQ entity. -/
-@[req "REQ-38321-5.11-002" "REQ-38321-5.11-003"]
 def reconfScellHarq (id : Nat) (add : Bool) : MacReconfEffect :=
   if add then .initializeHarqEntity id else .removeHarqEntity id
 
@@ -150,6 +157,16 @@ def reconfEffect : MacReconf → MacReconfEffect
   | .timerValue => reconfTimerValue
   | .counterMax => reconfCounterMax
   | .otherParameter => reconfOtherParameter
+
+/-- The addition of an SCell initializes the corresponding HARQ entity. -/
+@[req "REQ-38321-5.11-002"]
+theorem addScell_initializes_harqEntity (id : Nat) :
+    reconfEffect (.addScell id) = .initializeHarqEntity id := rfl
+
+/-- The removal of an SCell removes the corresponding HARQ entity. -/
+@[req "REQ-38321-5.11-003"]
+theorem removeScell_removes_harqEntity (id : Nat) :
+    reconfEffect (.removeScell id) = .removeHarqEntity id := rfl
 
 /-- Minimal MAC state illustrating when each reconfiguration of clause 5.11 takes effect. -/
 structure MacReconfState where
