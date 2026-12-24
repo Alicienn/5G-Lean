@@ -2293,3 +2293,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.3-001	FiveGLean.TS33501.managemen
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-15.3-003	FiveGLean.TS33501.management_outside_uses_tls	43deba64b2467cf9	3712575a775dfa6f	53c38bd1dd3ba6b7	authentication only, no policy check on the certificate identity
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-15.4-001	FiveGLean.TS33501.managementAllows	0b7c8a868a6c90d7	0255b1d91ce6e1c0	5ddd83c57789930f	| .oauth => tokenOk
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.2-001	FiveGLean.TS33501.stm_management_tls	26c55fdaa2c1e93b	105e4e988e734331	f5f9ef9fd34f2acb	conditional on TLS already being used; nothing requires it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.2-003	FiveGLean.TS33501.stm_management_tls	43deba64b2467cf9	105e4e988e734331	f5f9ef9fd34f2acb	authentication only, no policy check, and conditional on TLS already being used
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.3-001	FiveGLean.TS33501.stm_stream_secured	7ab052a589a0dee6	5af6a539b2f0905e	5a5105e1ec9ecc73	conditional on DTLS already being used; nothing requires it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.3-002	FiveGLean.TS33501.stm_stream_secured	b37df02094ead512	5af6a539b2f0905e	5a5105e1ec9ecc73	conditional on TLS already being used; nothing requires it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-17.3-004	FiveGLean.TS33501.stm_stream_secured	43deba64b2467cf9	5af6a539b2f0905e	5a5105e1ec9ecc73	authentication only, no policy check on the certificate identity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-001	FiveGLean.TS33501.allowedNssai	4f6e5f8b114a4250	f24a950d3c70552e	323242449934c793	if primaryDone then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-002	FiveGLean.TS33501.allowedNssai	b3e9be43e48e500b	f24a950d3c70552e	323242449934c793	if primaryDone then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-003	FiveGLean.TS33501.ongoing_not_requested	3ee0b670c630c775	6b4570c8857ca20e	8e151de29508b9c3	s ∉ ueRequestedNssai wanted ongoing
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-004	FiveGLean.TS33501.initial_registration_authenticates	8b14cf3dc22851bf	a6be3cd5d5b2780d	1feca3334e112a1b	primaryNeeded true ctx = true
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.2-005	FiveGLean.TS33501.subsequent_registration_may_skip	c9e757216c1fa45e	c79076922eaaefea	f1655e40c889b2b7	the skip is forced and needs no decision of the AMF, the sentence says may
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.2-006	FiveGLean.TS33501.nssaaRequired	3ea374d4e7b7b52b	81f4062002e6da66	721aa8e7a0e6235b	subscriptionRequires && !stillValidSuccess && !ongoing
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.2-007	FiveGLean.TS33501.nssaaRequired	4848f238552ca93d	81f4062002e6da66	721aa8e7a0e6235b	the omission is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.3-005	FiveGLean.TS33501.amfRunsNssaa	adcea3cde1a9b3fa	3eb9c4df9800c5cb	fc12469d029e258f	a subscription change or the AAA-S always starts NSSAA, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.3-006	FiveGLean.TS33501.registration_may_skip_known_result	31142b119c06d62a	e69c995c8872770c	c33dc4922dac55b7	no determination from the UE context of the first access
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.3-007	FiveGLean.TS33501.registration_may_skip_known_result	014ab29ceac65b65	e69c995c8872770c	c33dc4922dac55b7	amfRunsNssaa .registration st true = false ∧ amfRunsNssaa .registration st false = true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.3-003	FiveGLean.TS33501.nssaa_through_amf_and_nssaaf	0da977d281b5c61c	4ee00a5ae5ffe57a	4292819a86fea78f	a path of nodes, the AMF is not stated to be the EAP authenticator
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.3-008	FiveGLean.TS33501.eapIdRequest	a69966f533363450	02f4aa91ed94cd9b	c601ee762abcd50f	⟨snssai, true⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.4-001	FiveGLean.TS33501.reauth_request_to_proxy_or_nssaaf	6281deb70fc7e3ee	8028fa6a43cf887d	3cebc3c4f3c30a9b	(reauthRoute true)[1]? = some .aaaProxy ∧ (reauthRoute false)[1]? = some .nssaaf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.4-003	FiveGLean.TS33501.onReauthRequest	be6986031db44e7a	49c6e1dffc4ded0c	5bcb62fe89d15937	status.filter (·.1 != snssai)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.5-002	FiveGLean.TS33501.revoked_removed	e592ca66d4873880	a6edbb0c9a3b2b5d	d74eb8185406000f	no UE Configuration Update and one access only
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-16.5-003	FiveGLean.TS33501.default_offered	da0567e320442b65	eb662016c255aace	0dc3efcc97b55517	offering the Default NSSAI is forced, the sentence says may
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.5-004	FiveGLean.TS33501.deregistered_without_default	340de2e47d093723	eba178e1e75855f9	6e909753daf5ec9b	the rejected S-NSSAIs carry no rejection cause value
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-001	FiveGLean.TS33501.external_af_filter_mapped	16eb8f1df4df1323	523bc8e4119ef1c0	f796299db8e1ada3	f = .afService id
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-16.6.3-002	FiveGLean.TS33501.external_af_filter_mapped	bd823adcfa9afe44	523bc8e4119ef1c0	f796299db8e1ada3	no authorisation and no NRF query
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-003	FiveGLean.TS33501.external_af_filter_mapped	fc963299b1c2f01e	523bc8e4119ef1c0	f796299db8e1ada3	g = .snssai n ∧ (n, id) ∈ m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-16.6.3-004	FiveGLean.TS33501.external_af_notification_mapped	d935fa8cecbf2f4e	0f6c518e466a3ce1	c27c60df802adf53	g = .afService id ∧ (n, id) ∈ m
