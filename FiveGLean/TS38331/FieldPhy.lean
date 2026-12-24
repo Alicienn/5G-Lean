@@ -23,11 +23,27 @@ open FiveGLean.Spec
 
 /-- A resource indicator value in a grid of 275 resource blocks
 (TS 38.214), giving start and length. -/
-@[req "REQ-38331-6.3.2-419" "REQ-38331-6.3.2-420" "REQ-38331-6.3.2-421"]
 def decodeRiv (riv : Nat) : Nat × Nat :=
   let q := riv / 275
   let r := riv % 275
   if q + r < 275 then (r, q + 1) else (274 - r, 275 - q + 1)
+
+/-- The frequency location and bandwidth (start and length) of the SBFD
+subbands. -/
+structure SbfdSubbands where
+  firstDl : Nat × Nat
+  secondDl : Nat × Nat
+  ul : Nat × Nat
+  deriving Repr, DecidableEq
+
+/-- The `locationAndBandwidth` values of the first DL, second DL and UL
+subbands are resource indicator values in a grid of 275 resource blocks. -/
+@[req "REQ-38331-6.3.2-419" "REQ-38331-6.3.2-420" "REQ-38331-6.3.2-421"]
+def sbfdSubbands (firstDlSubbandLocationAndBandwidth secondDlSubbandLocationAndBandwidth
+    ulSubbandLocationAndBandwidth : Nat) : SbfdSubbands :=
+  { firstDl := decodeRiv firstDlSubbandLocationAndBandwidth,
+    secondDl := decodeRiv secondDlSubbandLocationAndBandwidth,
+    ul := decodeRiv ulSubbandLocationAndBandwidth }
 
 /-- The encoder the decoding inverts, for allocations that fit the grid. -/
 def encodeRiv (start length : Nat) : Nat :=
@@ -338,17 +354,30 @@ def redCapBroadcastReception (redCapOrERedCapUe idleOrInactive redCapBwpHasCdSsb
   else none
 
 @[req "REQ-38331-6.3.2-423"]
-def coresetId (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
+def coresetId (controlResourceSetId : Nat) (controlResourceSetIdR16 : Option Nat) : Nat :=
+  controlResourceSetIdR16.getD controlResourceSetId
 
 /-- With extended cyclic prefix the last two bits of the symbol bitmap are
 ignored. -/
 @[req "REQ-38331-6.3.2-425"]
-def symbolBitmap (extendedCp : Bool) (bits : List Bool) : List Bool :=
-  if extendedCp then bits.take (bits.length - 2) else bits
+def symbolBitmap (bwpExtendedCp : Bool) (monitoringSymbolsWithinSlot : List Bool) : List Bool :=
+  if bwpExtendedCp then monitoringSymbolsWithinSlot.take (monitoringSymbolsWithinSlot.length - 2)
+  else monitoringSymbolsWithinSlot
 
-/-- Search space 0 is that of the MIB and is not used in `SearchSpace`. -/
+/-- What a `SearchSpaceId` identifies. -/
+inductive SearchSpaceSource where
+  | searchSpaceZeroOfPbchOrServingCellConfigCommon
+  | searchSpaceIe (id : Nat)
+  deriving Repr, DecidableEq
+
+def searchSpaceOfId (id : Nat) : SearchSpaceSource :=
+  if id = 0 then .searchSpaceZeroOfPbchOrServingCellConfigCommon else .searchSpaceIe id
+
+/-- `SearchSpaceId` 0 identifies `searchSpaceZero`, so a `SearchSpace` IE does
+not use it. -/
 @[req "REQ-38331-6.3.2-426"]
-def searchSpaceIdValid (id : Nat) : Bool := id != 0
+def searchSpaceIdValid (searchSpaceIeId : Nat) : Bool :=
+  searchSpaceOfId searchSpaceIeId != .searchSpaceZeroOfPbchOrServingCellConfigCommon
 
 /-- The monitoring pattern of a search space set. -/
 structure SearchSpaceSet where
@@ -472,7 +501,8 @@ structure DmRs where
 /-- The DM-RS configurations of mapping types A and B differ at most in
 `dmrs-Type`, `dmrs-AdditionalPosition` and `maxLength`. -/
 @[req "REQ-38331-6.3.2-303" "REQ-38331-6.3.2-304"]
-def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
+def mappingTypesConsistent (mappingTypeA mappingTypeB : DmRs) : Bool :=
+  mappingTypeA.others == mappingTypeB.others
 
 /-- The MCS table of a PUSCH: `mcs-Table` (without transform precoding) and
 `mcs-TableTransformPrecoder` (with it) of `PUSCH-Config`, `none` if absent, go
@@ -492,12 +522,33 @@ theorem puschMcsTable_absent (transformPrecoding : Bool) :
       .field (if transformPrecoding then .tp1 else .table1) := by
   cases transformPrecoding <;> decide
 
-/-- Bits of the priority indicator and beta offset indicator fields of DCI: an
-absent priority indicator and semi static beta offsets take none, dynamic ones
-one or two. -/
-@[req "REQ-38331-6.3.2-308" "REQ-38331-6.3.2-309" "REQ-38331-6.3.2-310"]
-def betaOffsetBits (priorityPresent dynamic twoBits : Bool) : Nat × Nat :=
-  (if priorityPresent then 1 else 0, if dynamic then (if twoBits then 2 else 1) else 0)
+/-- Bits of "Priority indicator" in DCI formats 0_1 and 0_2. -/
+structure PriorityIndicatorBits where
+  dci01 : Nat
+  dci02 : Nat
+  deriving Repr, DecidableEq
+
+/-- An absent priority indicator field takes no bit in its DCI format. -/
+@[req "REQ-38331-6.3.2-308"]
+def priorityIndicatorBits (priorityIndicatorDci01 priorityIndicatorDci02 : Bool) :
+    PriorityIndicatorBits :=
+  { dci01 := if priorityIndicatorDci01 then 1 else 0,
+    dci02 := if priorityIndicatorDci02 then 1 else 0 }
+
+/-- The choice of `betaOffsetsDCI-0-2`. -/
+inductive BetaOffsetsDci02 where
+  | semiStatic
+  | dynamicOneBit
+  | dynamicTwoBits
+  deriving Repr, DecidableEq
+
+/-- Bits of the beta offset indicator of DCI format 0_2: none with semi static
+beta offsets, one or two with dynamic ones. -/
+@[req "REQ-38331-6.3.2-309" "REQ-38331-6.3.2-310"]
+def betaOffsetIndicatorBitsDci02 : BetaOffsetsDci02 → Nat
+  | .semiStatic => 0
+  | .dynamicOneBit => 1
+  | .dynamicTwoBits => 2
 
 /-! ## SRS -/
 
@@ -552,8 +603,10 @@ theorem srs_r17_rules (r16 : Bool) (nrofSymbols repetitionFactor : Nat)
   · simp [srsR17Valid] at h
 
 @[req "REQ-38331-6.3.2-506" "REQ-38331-6.3.2-507"]
-def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : Bool :=
-  codepoint == configured || additional.contains codepoint
+def triggersSrs (dciCodepoint : Nat) (aperiodicSrsResourceTriggerList : List Nat)
+    (aperiodicSrsResourceTrigger : Nat) : Bool :=
+  dciCodepoint == aperiodicSrsResourceTrigger
+    || aperiodicSrsResourceTriggerList.contains dciCodepoint
 
 /-! ## Examples -/
 

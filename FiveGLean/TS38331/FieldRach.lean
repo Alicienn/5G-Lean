@@ -122,8 +122,9 @@ def usedOutsideEarlySync {α : Type} (earlySync : Bool) (value : Option α) : Op
 occasion, if that is configured. The number of SSBs is given in eighths, as it
 goes from 1/8 to 16. -/
 @[req "REQ-38331-6.3.2-322" "REQ-38331-6.3.2-334"]
-def multipleOfSsbPerOccasion (preambles : Nat) (ssbEighthsPerOccasion : Option Nat) : Bool :=
-  ssbEighthsPerOccasion.all fun n => preambles * 8 % n == 0
+def multipleOfSsbPerOccasion (totalNumberOfRaPreambles : Nat)
+    (ssbEighthsPerOccasion : Option Nat) : Bool :=
+  ssbEighthsPerOccasion.all fun n => totalNumberOfRaPreambles * 8 % n == 0
 
 #guard multipleOfSsbPerOccasion 63 (some 1)
 #guard !multipleOfSsbPerOccasion 63 (some 16)
@@ -131,8 +132,9 @@ def multipleOfSsbPerOccasion (preambles : Nat) (ssbEighthsPerOccasion : Option N
 
 /-- A 2-step preamble count leaves the contention-based 4-step ones free. -/
 @[req "REQ-38331-6.3.2-323"]
-def validTwoStepPreambles (twoStep perSsb fourStepPerSsb : Nat) : Bool :=
-  decide (twoStep + fourStepPerSsb ≤ perSsb)
+def validTwoStepPreambles (twoStepPreambles preamblesPerSsb fourStepCbPreamblesPerSsb : Nat) :
+    Bool :=
+  decide (twoStepPreambles + fourStepCbPreamblesPerSsb ≤ preamblesPerSsb)
 
 theorem two_step_and_four_step_fit (n p f : Nat) (h : validTwoStepPreambles n p f = true) :
     n ≤ p - f := by
@@ -142,11 +144,14 @@ theorem two_step_and_four_step_fit (n p f : Nat) (h : validTwoStepPreambles n p 
 /-- The length of the root sequence is that of the preamble format of the
 dedicated `prach-ConfigurationIndex`, when one is configured. -/
 @[req "REQ-38331-6.3.2-318"]
-def rootLengthValid (rootSequenceLength : Nat) (dedicatedFormatLength : Option Nat) : Bool :=
-  dedicatedFormatLength.all (rootSequenceLength == ·)
+def rootLengthValid (prachRootSequenceLength : Nat)
+    (lengthOfDedicatedPrachConfigurationIndex : Option Nat) : Bool :=
+  lengthOfDedicatedPrachConfigurationIndex.all (prachRootSequenceLength == ·)
 
 @[req "REQ-38331-6.3.2-319"]
-def rootSequenceIndex (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
+def rootSequenceIndex (prachRootSequenceIndex : Nat) (prachRootSequenceIndexR16 : Option Nat) :
+    Nat :=
+  prachRootSequenceIndexR16.getD prachRootSequenceIndex
 
 /-- The two groups of contention-based preambles. -/
 inductive Group where
@@ -161,7 +166,7 @@ def preambleGroup (bits threshold : Nat) : Group := if threshold < bits then .b 
 
 /-- The SS blocks used for path loss and (re)transmission are those above the
 RSRP threshold. -/
-@[req "REQ-38331-6.3.2-141" "REQ-38331-6.3.2-321" "REQ-38331-6.3.2-324"]
+@[req "REQ-38331-6.3.2-324"]
 def eligibleSsbs (threshold : Int) (measured : List (Nat × Int)) : List Nat :=
   (measured.filter fun m => decide (m.2 > threshold)).map (·.1)
 
@@ -172,10 +177,28 @@ theorem eligible_above (t : Int) (m : List (Nat × Int)) :
   obtain ⟨hm, hp⟩ := List.mem_filter.mp hx
   exact ⟨x.2, hm, by simpa using hp⟩
 
+/-- The SS blocks that satisfy the threshold, each with its PRACH resource, as
+offered for path loss estimation and for (re)transmission. -/
+structure SsbSelection (α : Type) where
+  pathlossEstimation : List (Nat × α)
+  transmission : List (Nat × α)
+  deriving Repr, DecidableEq
+
+/-- The UE may select an SS block and its PRACH resource, for path loss
+estimation and (re)transmission, among the SS blocks above the threshold. -/
+@[req "REQ-38331-6.3.2-141" "REQ-38331-6.3.2-321"]
+def ssbSelection {α : Type} (threshold : Int) (measured : List (Nat × Int))
+    (prachResource : Nat → α) : SsbSelection α :=
+  let eligible := (eligibleSsbs threshold measured).map fun ssb => (ssb, prachResource ssb)
+  { pathlossEstimation := eligible, transmission := eligible }
+
 /-- An absent parameter of `separateMsgA-PUSCH-Config` is that of
-`RACH-ConfigCommonTwoStepRA` of the BWP. -/
+`RACH-ConfigCommonTwoStepRA` of the BWP that includes the
+`FeatureCombinationPreambles`. -/
 @[req "REQ-38331-6.3.2-142"]
-def separateMsgAParameter {α : Type} (own : Option α) (bwpTwoStep : α) : α := own.getD bwpTwoStep
+def separateMsgAParameter {α : Type} (separateMsgAPuschConfig : Option α)
+    (twoStepRaOfBwpWithFeaturePreambles : α) : α :=
+  separateMsgAPuschConfig.getD twoStepRaOfBwpWithFeaturePreambles
 
 /-! ## Dedicated configuration (CFRA) -/
 
@@ -275,10 +298,11 @@ theorem selected_bwp_wins {α : Type} (i r : Option α) (u : Bool) (v : α) :
 
 /-- MsgA uses the PUSCH resources of the preamble group. -/
 @[req "REQ-38331-6.3.2-211" "REQ-38331-6.3.2-213"]
-def msgAResourcesFor {α : Type} (group : Group) (groupA groupB : α) : α :=
-  match group with
-  | .a => groupA
-  | .b => groupB
+def msgAResourcesFor {α : Type} (preamblesGroup : Group)
+    (msgAPuschResourceGroupA msgAPuschResourceGroupB : α) : α :=
+  match preamblesGroup with
+  | .a => msgAPuschResourceGroupA
+  | .b => msgAPuschResourceGroupB
 
 /-- Without `mappingTypeMsgA-PUSCH`, the mapping type of the time domain
 allocation applies. -/
