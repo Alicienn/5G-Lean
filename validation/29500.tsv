@@ -2413,3 +2413,32 @@ link	29500-fbe52a7d-e24199.f.c	hollow	REQ-29500-6.10.9.1-005	FiveGLean.TS29500.s
 link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.10.2-002	FiveGLean.TS29500.forwardDepth	9fd958630edf7818	4eb00f644f69d386	a2c687e75c48a983	| some 0 => .error (502, "MAX_SCP_HOPS_REACHED")
 link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.10.2-003	FiveGLean.TS29500.forwardDepth	c3fd57c2cc2265cc	4eb00f644f69d386	a2c687e75c48a983	| some 0 => .error (502, "MAX_SCP_HOPS_REACHED")
 link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.10.2-004	FiveGLean.TS29500.forwardDepth	dfe5b4e80c7d8432	4eb00f644f69d386	a2c687e75c48a983	| some (n + 1) => .ok n
+batch	29500-5440fc1d-abc97b.f.c	aud-5440fc1d	2026-12-24
+link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.10.10.3-002	FiveGLean.TS29500.forwardVia	d60ffe1a0639befd	5c930a1a0828274f	5fbc84d3f80144c3	a Via entry that starts with the received protocol, as the header is written, is not recognised as the own entry of the SCP
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.10.10.3-003	FiveGLean.TS29500.forwardVia	f08fd12a566a2fd9	5c930a1a0828274f	5fbc84d3f80144c3	then .reject 400 "MSG_LOOP_DETECTED"
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.2-003	FiveGLean.TS29500.selectLeastLoaded	b3ceac6c64ea4d25	ba7322ada55470f4	850dc03bce91dc37	x.load.getD 0 < b.load.getD 0
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.2-001	FiveGLean.TS29500.attachLci	1ee0ebb31647b05d	3b54984861154214	8be0f30b90a4a433	generated.map (fun e => ("3gpp-Sbi-Lci", e.print))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.2-002	FiveGLean.TS29500.attachLci	6be02d66ec128ecc	3b54984861154214	8be0f30b90a4a433	generated.map (fun e => ("3gpp-Sbi-Lci", e.print))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.2-004	FiveGLean.TS29500.attachLci	d8022b4dfc15d5de	3b54984861154214	8be0f30b90a4a433	_peerSupportsLcH : Bool
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.1-007	FiveGLean.TS29500.forwardLci	21d29d864cc492e4	4f501c64d697f4cc	7be89ebc7ae2fdb7	received.filter (fun e => !isHopScope e.scope)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.3-002	FiveGLean.TS29500.worthAdvertising	056ac819503bd861	34fea5ecd6379d25	613409a027b7700f	decide (threshold ≤ (old - new) + (new - old))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.3-003	FiveGLean.TS29500.worthAdvertising	430ed6e07813a906	34fea5ecd6379d25	613409a027b7700f	decide (threshold ≤ (old - new) + (new - old))
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.3-001	FiveGLean.TS29500.timelyConveyance	353fb3929bfc797a	c608630b1f095b27	bfa9bdefb60fccaf	decide (conveyedAt ≤ changedAt + maxDelay)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.4.3.3-001	FiveGLean.TS29500.timelyConveyance	902806460d3165f5	c608630b1f095b27	bfa9bdefb60fccaf	decide (conveyedAt ≤ changedAt + maxDelay)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.3-001	FiveGLean.TS29500.LoadRecord.valid	eef3cd3e9912667f	66eb7c931128c00f	8ef6eb61ef2dbe13	decide (r.metric ≤ 100)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.2-001	FiveGLean.TS29500.storeLoad	b3cd27bb80059bb8	3ca784c985ead9f6	3a8cebedf638055b	if old.time < r.time then
+link	29500-5440fc1d-abc97b.f.c	wrong	REQ-29500-6.3.3.4.2-002	FiveGLean.TS29500.storeLoad	a026718b713fe60f	3ca784c985ead9f6	3a8cebedf638055b	a newer load control information of a peer leaves the stored S-NSSAI or DNN specific information of the same peer in place
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.2-004	FiveGLean.TS29500.storeLoad	facf13171b4ee1c0	3ca784c985ead9f6	3a8cebedf638055b	if old.time < r.time then
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.1-007	FiveGLean.TS29500.storeLoad_keeps_other	6954e8d89056a68e	2d997fe5946546a5	51236796df58d11b	x ∈ storeLoad s r
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.3.3.4.1-008	FiveGLean.TS29500.storeLoad_keeps_other	f250ab2d6ea8af92	2d997fe5946546a5	51236796df58d11b	only the former information is shown to be kept, not that the latter one is stored
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.2-003	FiveGLean.TS29500.replaceForScope	bc29cd4f81529dae	2c2542f2b60afae0	d4ef88edac05500f	msg ++ store.filter (fun o => o.scope != scope)
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.1-009	FiveGLean.TS29500.fullSetOneTimestamp	37e6a5bc72d427d9	b0d550dabffe75c1	b6dfd67034d142cb	applicable.all (fun a => sent.any (·.sameKey a)) &&
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.1-002	FiveGLean.TS29500.producerReportScopes	eee6172b72e35218	2d6e91f566f6f424	29eafa6dd502e9af	| .nfInstance _ _ | .nfSet _ _ | .nfServiceInstance _ _ | .nfServiceSet _ => true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.1-003	FiveGLean.TS29500.producerReportScopes	a7c365b6356a5977	2d6e91f566f6f424	29eafa6dd502e9af	| .nfInstance _ _ | .nfSet _ _ | .nfServiceInstance _ _ | .nfServiceSet _ => true
+link	29500-5440fc1d-abc97b.f.c	hollow	REQ-29500-6.3.3.4.1-001	FiveGLean.TS29500.maxOwnLciPerMessage	2200ae2d9f7b99c1	ab7eb7b509e682a2	b82d696974a2c9cb	the messages that may carry the header, a service response or a notification request towards the consumer, are not expressed
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.1-010	FiveGLean.TS29500.maxOwnLciPerMessage	7f92f2b9a42bad09	ab7eb7b509e682a2	b82d696974a2c9cb	| .scp | .sepp => some 1
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.1-001	FiveGLean.TS29500.lciScopeAllowed	9c9a4c403f7805ae	3d097d5a66197a91	f931786e77740833	| .producer, s => producerReportScopes s
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.3-001	FiveGLean.TS29500.lciScopeAllowed	2fb168da5a34713d	3d097d5a66197a91	f931786e77740833	| .scp, .scpFqdn _ => true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.4-001	FiveGLean.TS29500.lciScopeAllowed	239fadf4a9bb6ae3	3d097d5a66197a91	f931786e77740833	| .sepp, .seppFqdn _ => true
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.1-002	FiveGLean.TS29500.effectiveLoad	c268539fbc89981d	2aae77755ca3a62e	782b8b6f2dd61b2f	match lookupScope store c.instanceScope with
+link	29500-5440fc1d-abc97b.f.c	ok	REQ-29500-6.3.3.4.4.2.2-002	FiveGLean.TS29500.dnnLoadAllowed	7fa22e019ac58eb2	ee554e1270acef1b	4459af1303f0a907	(supported && nfType == "SMF" && !r.snssais.isEmpty && !r.dnns.isEmpty &&
