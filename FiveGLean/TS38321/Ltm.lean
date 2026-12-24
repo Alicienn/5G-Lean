@@ -20,7 +20,8 @@ Main theorems:
 
 * `onLtmCellSwitch_rachLess_iff`: the RACH-less switch is considered ongoing exactly when the MAC
   reset is performed and a timing advance is usable.
-* `onTciReconfigured_get`, `onSyncNotLtm_get`: the deactivation rules of the candidate cells.
+* `onTciReconfigured_get`, `onReconfigurationWithSync_notLtm_get`: the deactivation rules of the
+  candidate cells.
 * `cltmDecide_l1_rachBased_initiates`: a RACH-based L1 CLTM switch always initiates Random Access.
 -/
 
@@ -147,31 +148,39 @@ def LtmActivation.applyTci (s : LtmActivation) (x : CandidateCellTciStatesActiva
     LtmActivation :=
   { s with tci := s.tci.put x.candidateCellId (x.items.map fun i => candidateTciKey i.du i.tciStateId) }
 
-/-- Activation or deactivation of one semi-persistent CSI-RS/CSI-IM resource set of a candidate
+/-- The LTM CSI resource configurations that the CE of clause 6.1.3.12a designates: CSI Resource
+Configuration ID1 (with the SP CSI-RS resource set) and, when the IM bit of the second octet is
+set, CSI Resource Configuration ID2 (with the SP CSI-IM resource set). With `A/D = 0` the CE
+carries neither the IM field nor ID2. -/
+def spCsiResourceConfigIds (x : SpCsiRsCsiImActivationDeactivationCandidateCell) : List Nat :=
+  x.csiResourceConfigId1 ::
+    (if x.activate == 1 then
+      match x.items.head? with
+      | some second => if second.octet / 128 == 1 then [second.octet % 128] else []
+      | none => []
+    else [])
+
+/-- Activation or deactivation of the semi-persistent CSI-RS/CSI-IM resource sets of a candidate
 cell by the CE of clause 5.18.38; the candidate cell is the one that the CSI resource
 configuration belongs to (resolved by the caller). -/
 @[req "REQ-38321-5.18.38-001"]
 def LtmActivation.applySpCsi (s : LtmActivation) (cell : Nat)
     (x : SpCsiRsCsiImActivationDeactivationCandidateCell) : LtmActivation :=
-  { s with spCsi :=
-      if x.activate == 1 then s.spCsi.activate cell x.csiResourceConfigId1
-      else s.spCsi.deactivate cell x.csiResourceConfigId1 }
+  { s with spCsi := (spCsiResourceConfigIds x).foldl (fun sets configId =>
+      if x.activate == 1 then sets.activate cell configId else sets.deactivate cell configId) s.spCsi }
 
 /-- Reconfiguration of any TCI state of a candidate cell deactivates all its TCI states. -/
 @[req "REQ-38321-5.18.36-002"]
-def LtmActivation.onTciReconfigured (s : LtmActivation) (cell : Nat) : LtmActivation :=
-  { s with tci := s.tci.clearCell cell }
+def LtmActivation.onTciReconfigured (s : LtmActivation)
+    (candidateCellOfReconfiguredTciState : Nat) : LtmActivation :=
+  { s with tci := s.tci.clearCell candidateCellOfReconfiguredTciState }
 
 /-- Reconfiguration of any semi-persistent CSI-RS/CSI-IM resource set of a candidate cell
 deactivates all its sets. -/
 @[req "REQ-38321-5.18.38-002"]
-def LtmActivation.onSpCsiReconfigured (s : LtmActivation) (cell : Nat) : LtmActivation :=
-  { s with spCsi := s.spCsi.clearCell cell }
-
-/-- Reconfiguration with sync that is not triggered by LTM deactivates the TCI states and the
-semi-persistent CSI-RS/CSI-IM resource sets of all candidate cells of the cell group. -/
-@[req "REQ-38321-5.18.36-003" "REQ-38321-5.18.38-003"]
-def LtmActivation.onSyncNotLtm (_ : LtmActivation) : LtmActivation := {}
+def LtmActivation.onSpCsiReconfigured (s : LtmActivation)
+    (candidateCellOfReconfiguredSpCsiSet : Nat) : LtmActivation :=
+  { s with spCsi := s.spCsi.clearCell candidateCellOfReconfiguredSpCsiSet }
 
 /-- After reconfiguration with sync triggered by LTM, the semi-persistent CSI-RS/CSI-IM resource
 sets of all candidate cells are deactivated except those used for CSI reporting at the target
@@ -183,7 +192,18 @@ def LtmActivation.onSyncLtm (s : LtmActivation) (keep : List (Nat × Nat)) : Ltm
 
 /-- After the CSI reporting at the target cell, its sets are deactivated. -/
 def LtmActivation.afterTargetCsiReport (s : LtmActivation) (cell : Nat) : LtmActivation :=
-  s.onSpCsiReconfigured cell
+  { s with spCsi := s.spCsi.clearCell cell }
+
+/-- Reconfiguration with sync. When it is not triggered by LTM, the TCI states and the
+semi-persistent CSI-RS/CSI-IM resource sets of all candidate cells of the cell group are
+deactivated; when it is, `onSyncLtm` applies. -/
+@[req "REQ-38321-5.18.36-003" "REQ-38321-5.18.38-003"]
+def LtmActivation.onReconfigurationWithSync (cellGroupActivation : LtmActivation)
+    (reconfigurationWithSyncTriggeredByLtm : Bool)
+    (keptForTargetCellCsiReport : List (Nat × Nat)) : LtmActivation :=
+  if reconfigurationWithSyncTriggeredByLtm then
+    cellGroupActivation.onSyncLtm keptForTargetCellCsiReport
+  else {}
 
 theorem LtmActivation.applyTci_get (s : LtmActivation) (x : CandidateCellTciStatesActivationDeactivation) :
     (s.applyTci x).tci.get x.candidateCellId = x.items.map fun i => candidateTciKey i.du i.tciStateId :=
@@ -203,9 +223,11 @@ theorem LtmActivation.onTciReconfigured_get (s : LtmActivation) (cell : Nat) :
 theorem LtmActivation.onSpCsiReconfigured_get (s : LtmActivation) (cell : Nat) :
     (s.onSpCsiReconfigured cell).spCsi.get cell = [] := ActSets.get_clearCell _ _
 
-theorem LtmActivation.onSyncNotLtm_get (s : LtmActivation) (cell : Nat) :
-    (s.onSyncNotLtm.tci.get cell = []) ∧ (s.onSyncNotLtm.spCsi.get cell = []) := by
-  simp [onSyncNotLtm, ActSets.get]
+theorem LtmActivation.onReconfigurationWithSync_notLtm_get (s : LtmActivation)
+    (keep : List (Nat × Nat)) (cell : Nat) :
+    (s.onReconfigurationWithSync false keep).tci.get cell = [] ∧
+    (s.onReconfigurationWithSync false keep).spCsi.get cell = [] := by
+  simp [onReconfigurationWithSync, ActSets.get]
 
 /-! ## 5.36: conditional LTM -/
 

@@ -442,7 +442,7 @@ inductive UlrcInput where
   deriving Repr, DecidableEq
 
 inductive UlrcOutput where
-  | generate (queries : List UlrcQuery)
+  | instructMultiplexingAssembly (queries : List UlrcQuery)
   | indicateRates (rates : List UlrcQuery)
   deriving Repr, DecidableEq
 
@@ -453,29 +453,29 @@ def ulrcEligible (ctx : TCtx (Fin 16)) (s : UlrcState) : List UlrcQuery :=
 
 /-- Upon reception of an UL Rate Control MAC CE, indicate the recommended bit rates to upper
 layers (clause 5.18.40). -/
-@[req "REQ-38321-5.18.40-002"]
 def ulrcOnReceived (rs : List UlrcQuery) : List UlrcOutput := [.indicateRates rs]
 
 /-- Trigger a bit rate query for a QoS flow on upper-layer request if none is already pending for
 the same flow (clause 5.18.40). -/
 @[req "REQ-38321-5.18.40-004"]
-def ulrcOnRequest (s : UlrcState) (q : UlrcQuery) : UlrcState :=
-  if s.pending.any (·.flow == q.flow) then s
-  else { pending := s.pending ++ [q] }
+def ulrcOnRequest (s : UlrcState) (requestedByUpperLayers : UlrcQuery) : UlrcState :=
+  if s.pending.any (·.flow == requestedByUpperLayers.flow) then s
+  else { pending := s.pending ++ [requestedByUpperLayers] }
 
 /-- Serve eligible pending UL Rate Control queries on UL-SCH resources: generate the MAC CE,
 start `ul-RateQueryProhibitTimer` for each included flow (when configured), and cancel each
 included query (clause 5.18.40). -/
 @[req "REQ-38321-5.18.40-003" "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008"
   "REQ-38321-5.18.40-009"]
-def ulrcOnUlSch (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState) (inc : List Nat) :
+def ulrcOnUlSch (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)
+    (flowsNewTxUlSchResourcesAccommodate : List Nat) :
     UlrcState × List (TimerCmd (Fin 16)) × List UlrcOutput :=
-  let sent := (ulrcEligible ctx s).filter fun q => q.flow ∈ inc
+  let sent := (ulrcEligible ctx s).filter fun q => q.flow ∈ flowsNewTxUlSchResourcesAccommodate
   if sent.isEmpty then (s, [], [])
   else
     ({ pending := s.pending.filter fun q => q ∉ sent },
      (sent.filter fun q => 0 < cfg.prohibit q.flow).map fun q => .start (ulrcTimer q.flow) (cfg.prohibit q.flow),
-     [.generate sent])
+     [.instructMultiplexingAssembly sent])
 
 def ulrcHandle (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState) :
     TEvent UlrcInput (Fin 16) → UlrcState × List (TimerCmd (Fin 16)) × List UlrcOutput
@@ -491,12 +491,12 @@ def ulrcMachine (cfg : UlrcConfig) : TimedMachine UlrcState UlrcInput UlrcOutput
 /-- Only queries whose prohibit timer is not running are included in the generated CE. -/
 theorem ulrcHandle_generate_ok (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)
     (inc : List Nat) (qs : List UlrcQuery)
-    (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
+    (h : UlrcOutput.instructMultiplexingAssembly qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
     ∀ q ∈ qs, q ∈ s.pending ∧ ctx.timers.isRunning (ulrcTimer q.flow) = false := by
   simp only [ulrcHandle, ulrcOnUlSch] at h
   split at h
   · simp at h
-  · simp only [List.mem_singleton, UlrcOutput.generate.injEq] at h
+  · simp only [List.mem_singleton, UlrcOutput.instructMultiplexingAssembly.injEq] at h
     subst h
     intro q hq
     simp only [ulrcEligible, List.mem_filter, decide_eq_true_eq, Bool.not_eq_true'] at hq
@@ -507,27 +507,27 @@ queries: the pending queries of the flows whose `ul-RateQueryProhibitTimer` is n
 @[req "REQ-38321-5.18.40-006"]
 theorem ulrcHandle_generate_list (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)
     (inc : List Nat) (qs : List UlrcQuery)
-    (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
+    (h : UlrcOutput.instructMultiplexingAssembly qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
     qs = (s.pending.filter fun q => !ctx.timers.isRunning (ulrcTimer q.flow)).filter
       fun q => q.flow ∈ inc := by
   simp only [ulrcHandle, ulrcOnUlSch] at h
   split at h
   · simp at h
-  · simp only [List.mem_singleton, UlrcOutput.generate.injEq] at h
+  · simp only [List.mem_singleton, UlrcOutput.instructMultiplexingAssembly.injEq] at h
     subst h
     rfl
 
 /-- The queries included in a generated CE are cancelled. -/
 theorem ulrcHandle_cancel (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)
     (inc : List Nat) (qs : List UlrcQuery)
-    (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
+    (h : UlrcOutput.instructMultiplexingAssembly qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
     ∀ q ∈ qs, q ∉ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).1.pending := by
   intro q hq
   simp only [ulrcHandle, ulrcOnUlSch] at h ⊢
   split at h
   · simp at h
   · rename_i hne
-    simp only [List.mem_singleton, UlrcOutput.generate.injEq] at h
+    simp only [List.mem_singleton, UlrcOutput.instructMultiplexingAssembly.injEq] at h
     subst h
     have hq' := List.mem_filter.1 hq
     simp [hne]
@@ -537,7 +537,7 @@ theorem ulrcHandle_cancel (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcStat
 /-- Every included query with a configured `ul-RateQueryProhibitTimer` starts its timer. -/
 theorem ulrcHandle_starts_prohibit (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)
     (inc : List Nat) (qs : List UlrcQuery) (q : UlrcQuery)
-    (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2)
+    (h : UlrcOutput.instructMultiplexingAssembly qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2)
     (hq : q ∈ qs) (hp : 0 < cfg.prohibit q.flow) :
     TimerCmd.start (ulrcTimer q.flow) (cfg.prohibit q.flow) ∈
       (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.1 := by
@@ -545,7 +545,7 @@ theorem ulrcHandle_starts_prohibit (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s :
   split at h
   · simp at h
   · rename_i hne
-    simp only [List.mem_singleton, UlrcOutput.generate.injEq] at h
+    simp only [List.mem_singleton, UlrcOutput.instructMultiplexingAssembly.injEq] at h
     subst h
     simp only [hne, Bool.false_eq_true, ite_false, List.mem_map, List.mem_filter,
       decide_eq_true_eq]

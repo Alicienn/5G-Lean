@@ -82,7 +82,7 @@ def candTci : CandidateCellTciStatesActivationDeactivation :=
 
 #guard (({} : LtmActivation).applyTci candTci |>.tci.get 2) == [128 + 5, 6]
 #guard ((({} : LtmActivation).applyTci candTci |>.onTciReconfigured 2).tci.get 2) == []
-#guard ((({} : LtmActivation).applyTci candTci |>.onSyncNotLtm).tci.get 2) == []
+#guard ((({} : LtmActivation).applyTci candTci |>.onReconfigurationWithSync false []).tci.get 2) == []
 #guard ((({} : LtmActivation).applyTci candTci).applyTci { candTci with items := [] }).tci.get 2 == []
 #guard (({} : LtmActivation).applySpCsi 3 { activate := 1, csiResourceConfigId1 := 7 }).spCsi.get 3 == [7]
 #guard ((({} : LtmActivation).applySpCsi 3 { activate := 1, csiResourceConfigId1 := 7 }).applySpCsi 3
@@ -91,6 +91,12 @@ def candTci : CandidateCellTciStatesActivationDeactivation :=
      { activate := 1, csiResourceConfigId1 := 8 }).onSyncLtm [(4, 8)] |>.spCsi.get 3) == []
 #guard (((({} : LtmActivation).applySpCsi 3 { activate := 1, csiResourceConfigId1 := 7 }).applySpCsi 4
      { activate := 1, csiResourceConfigId1 := 8 }).onSyncLtm [(4, 8)] |>.spCsi.get 4) == [8]
+-- IM = 1 in the second octet: the CSI-IM resource configuration ID2 is activated too.
+#guard (({} : LtmActivation).applySpCsi 3
+    { activate := 1, csiResourceConfigId1 := 7, items := [{ octet := 128 + 9 }] }).spCsi.get 3 == [7, 9]
+-- IM = 0: the second octet carries a TCI state ID, not a resource configuration.
+#guard (({} : LtmActivation).applySpCsi 3
+    { activate := 1, csiResourceConfigId1 := 7, items := [{ octet := 9 }] }).spCsi.get 3 == [7]
 
 /-! ## 5.36: conditional LTM -/
 
@@ -153,13 +159,13 @@ def ulrcM := (ulrcMachine { prohibit := fun _ => 20 }).toMachine .canonical
 def ulrcRun (is : List (TInput UlrcInput)) := ulrcM.run ulrcM.init is
 
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.request { flow := 2, rate := 800 }),
-    .input (.ulSchResources [1])]).2 == [.generate [{ flow := 1, rate := 500 }]]
+    .input (.ulSchResources [1])]).2 == [.instructMultiplexingAssembly [{ flow := 1, rate := 500 }]]
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.request { flow := 2, rate := 800 }),
     .input (.ulSchResources [1])]).1.st.pending == [{ flow := 2, rate := 800 }]
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.ulSchResources [])]).2 == []
 #guard (ulrcRun [.input (.request { flow := 1, rate := 500 }), .input (.ulSchResources [1]),
     .input (.request { flow := 1, rate := 600 }), .input (.ulSchResources [1])]).2 ==
-  [.generate [{ flow := 1, rate := 500 }]]
+  [.instructMultiplexingAssembly [{ flow := 1, rate := 500 }]]
 #guard (ulrcRun [.input (.received [{ flow := 0, rate := 9 }])]).2 == [.indicateRates [{ flow := 0, rate := 9 }]]
 
 /-! ## 5.19: data inactivity -/

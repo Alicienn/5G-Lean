@@ -382,7 +382,7 @@ def spZpCsiRsTarget (x : SpZpCsiRsActivationDeactivation) : SetActivation :=
 /-- Clause 6.1.3.87: the SP CLI measurement resource set ID designates either an
 `SRS-RSRP-MeasResourceSet` or a `CLI-RSSI-MeasResourceSet` (which of the two is known from the RRC
 configuration, `isRssi`). -/
-@[req "REQ-38321-6.1.3.87-001" "REQ-38321-5.18.41-001"]
+@[req "REQ-38321-6.1.3.87-001"]
 def spCliTarget (isRssi : Nat → Bool) (x : SpCliMeasurementResourceSetActivationDeactivation) :
     SetActivation :=
   { kind := if isRssi x.spCliResourceSetId then .cliRssiMeas else .srsRsrpMeas,
@@ -517,6 +517,13 @@ deactivates a ZP CSI-RS resource set of a Serving Cell. -/
 def spZpCsiRsOfServingCell (received : SpZpCsiRsActivationDeactivation) :
     ServingCellSetActivations :=
   { servingCell := received.servingCellId, sets := [spZpCsiRsTarget received] }
+
+/-- By the SP CLI Resource Set Activation/Deactivation MAC CE, the network activates or
+deactivates a semi-persistent CLI measurement resource set of a Serving Cell. -/
+@[req "REQ-38321-5.18.41-001"]
+def spCliOfServingCell (isRssi : Nat → Bool)
+    (received : SpCliMeasurementResourceSetActivationDeactivation) : ServingCellSetActivations :=
+  { servingCell := received.servingCellId, sets := [spCliTarget isRssi received] }
 
 /-- One Semi-persistent CSI reporting on PUCCH configuration of a Serving Cell, to be
 activated or deactivated. -/

@@ -32,8 +32,8 @@ open FiveGLean.Core FiveGLean.Spec
 /-- The configuration of the data inactivity monitoring: the timer is only configured by RRC for a
 UE in RRC_CONNECTED; otherwise there is no monitoring. -/
 @[req "REQ-38321-5.19-001"]
-def diConfigFor (rrcConnected : Bool) (timer : Option Nat) : DiConfig :=
-  { dataInactivityTimer := if rrcConnected then timer else none }
+def diConfigFor (rrcConnected : Bool) (rrcConfiguredTimer : Option Nat) : DiConfig :=
+  { dataInactivityTimer := if rrcConnected then rrcConfiguredTimer else none }
 
 theorem diConfigFor_not_connected (t : Option Nat) : (diConfigFor false t).dataInactivityTimer = none := rfl
 

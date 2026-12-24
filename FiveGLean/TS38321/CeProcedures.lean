@@ -380,39 +380,40 @@ def onEnhancedUnifiedTci (received : Ce) : List CeEffect :=
 
 /-- Clause 5.18.36: Candidate Cell TCI States Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.36-005"]
-def onCandidateCellTciStates (x : CandidateCellTciStatesActivationDeactivation) : List CeEffect :=
-  [.lower (.candidateCellTciStatesActivationDeactivation x)]
+def onCandidateCellTciStates (receivedOnServingCell : CandidateCellTciStatesActivationDeactivation) : List CeEffect :=
+  [.lower (.candidateCellTciStatesActivationDeactivation receivedOnServingCell)]
 
 /-- Clause 5.18.37: Aggregated SP Positioning SRS Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.37-003"]
-def onAggregatedSpPositioningSrs (x : AggregatedSpPositioningSrsActivationDeactivation) : List CeEffect :=
-  [.lower (.aggregatedSpPositioningSrsActivationDeactivation x)]
+def onAggregatedSpPositioningSrs (received : AggregatedSpPositioningSrsActivationDeactivation) : List CeEffect :=
+  [.lower (.aggregatedSpPositioningSrsActivationDeactivation received)]
 
 /-- Clause 5.18.38: SP CSI-RS/CSI-IM Resource Set Activation/Deactivation for Candidate Cell MAC CE. -/
 @[req "REQ-38321-5.18.38-005"]
-def onSpCsiRsCandidateCell (x : SpCsiRsCsiImActivationDeactivationCandidateCell) : List CeEffect :=
-  [.lower (.spCsiRsCsiImActivationDeactivationCandidateCell x)]
+def onSpCsiRsCandidateCell (received : SpCsiRsCsiImActivationDeactivationCandidateCell) : List CeEffect :=
+  [.lower (.spCsiRsCsiImActivationDeactivationCandidateCell received)]
 
 /-- Clause 5.18.39: Pathloss Offset Update MAC CE. -/
 @[req "REQ-38321-5.18.39-003"]
-def onPathlossOffsetUpdate (x : PathlossOffsetUpdate) : List CeEffect :=
-  [.lower (.pathlossOffsetUpdate x)]
+def onPathlossOffsetUpdate (receivedForServingCell : PathlossOffsetUpdate) : List CeEffect :=
+  [.lower (.pathlossOffsetUpdate receivedForServingCell)]
 
 /-- Clause 5.18.40: UL Rate Control MAC CE. -/
 @[req "REQ-38321-5.18.40-002"]
-def onUlRateControl (x : UlRateControl) : List CeEffect :=
-  [.upper (.ulRateControl x)]
+def onUlRateControl (received : UlRateControl) : List CeEffect :=
+  [.upper (.ulRateControl received)]
 
 /-- Clause 5.18.41: SP CLI Measurement Resource Set Activation/Deactivation MAC CE. -/
 @[req "REQ-38321-5.18.41-003"]
-def onSpCliMeasurementResourceSet (x : SpCliMeasurementResourceSetActivationDeactivation) : List CeEffect :=
-  [.lower (.spCliMeasurementResourceSetActivationDeactivation x)]
+def onSpCliMeasurementResourceSet (receivedOnServingCell : SpCliMeasurementResourceSetActivationDeactivation) : List CeEffect :=
+  [.lower (.spCliMeasurementResourceSetActivationDeactivation receivedOnServingCell)]
 
 /-- Clause 5.18.42: On-demand SSB Activation/Deactivation MAC CE (one-octet and four-octets). -/
 @[req "REQ-38321-5.18.42-003" "REQ-38321-5.18.42-004"]
-def onOnDemandSsb : Ce → List CeEffect
-  | ce@(.onDemandSsbActivationDeactivationOneOctet _) => [.upper ce, .lower ce]
-  | ce@(.onDemandSsbActivationDeactivationFourOctets _) => [.upper ce, .lower ce]
+def onOnDemandSsb (received : Ce) : List CeEffect :=
+  match received with
+  | .onDemandSsbActivationDeactivationOneOctet _ => [.upper received, .lower received]
+  | .onDemandSsbActivationDeactivationFourOctets _ => [.upper received, .lower received]
   | _ => []
 
 attribute [simp]
