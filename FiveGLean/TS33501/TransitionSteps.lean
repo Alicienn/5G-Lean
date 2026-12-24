@@ -29,13 +29,48 @@ def nasSmcIntegrityKey (contexts : List (Ksi × Octets)) (c : NasSmcCommand) (al
 
 /-- The command is integrity protected but not ciphered, with the NAS integrity key of the
 K_AMF that its ngKSI indicates. -/
-@[req "REQ-33501-6.7.2-005"]
 theorem nas_smc_protected (contexts : List (Ksi × Octets)) (c : NasSmcCommand) (alg : UInt8)
     (kamf : Octets) (h : contexts.lookup c.ngKsi = some kamf) :
     (amfEmitCommand {}).2 = { integrity := true, ciphered := false } ∧
       nasSmcIntegrityKey contexts c alg = some (algKey kamf .nasInt alg 128) := by
   refine ⟨rfl, ?_⟩
   simp [nasSmcIntegrityKey, h]
+
+/-- The AMF protects the command: a MAC over its octets with K_NASint of the K_AMF that its
+ngKSI indicates, for the selected integrity algorithm; the octets are sent unciphered. -/
+@[req "REQ-33501-6.7.2-005"]
+def amfProtectSmc (mac : Octets → Octets → BitVec 32) (contexts : List (Ksi × Octets))
+    (c : NasSmcCommand) (encoded : Octets) : Option (Octets × BitVec 32) :=
+  (nasSmcIntegrityKey contexts c (UInt8.ofNat c.algs.integrity.val)).map fun key =>
+    (encoded, mac key encoded)
+
+/-- The UE verifies a received command: it computes the MAC with K_NASint of the K_AMF that
+the ngKSI indicates, derived anew first when the change flag is set (clause 6.9.3), compares
+it with the received one, and checks the replayed capabilities and the integrity
+algorithm. -/
+@[req "REQ-33501-6.7.2-009"]
+def ueVerifiesProtectedCommand (mac : Octets → Octets → BitVec 32)
+    (contexts : List (Ksi × Octets)) (regCount : UInt32) (stored : UeSecurityCapabilities)
+    (nullAllowed : Bool) (c : NasSmcCommand) (msg : Octets × BitVec 32) : Bool :=
+  match contexts.lookup c.ngKsi with
+  | some kamf =>
+    let key := algKey (ueSmcIntegrityKamf c.kamfChangeFlag regCount kamf) .nasInt
+      (UInt8.ofNat c.algs.integrity.val) 128
+    ueVerifiesCommand stored (mac key msg.1 == msg.2) nullAllowed c
+  | none => false
+
+/-- Without a key change, the UE accepts the command the AMF protected. -/
+theorem ue_accepts_protected_smc (mac : Octets → Octets → BitVec 32)
+    (contexts : List (Ksi × Octets)) (u : UInt32) (c : NasSmcCommand) (encoded : Octets)
+    (msg : Octets × BitVec 32) (hi : c.algs.integrity ≠ 0) (hf : c.kamfChangeFlag = false)
+    (h : amfProtectSmc mac contexts c encoded = some msg) :
+    ueVerifiesProtectedCommand mac contexts u c.replayedCaps false c msg = true := by
+  cases hk : contexts.lookup c.ngKsi with
+  | none => simp [amfProtectSmc, nasSmcIntegrityKey, hk] at h
+  | some kamf =>
+    simp [amfProtectSmc, nasSmcIntegrityKey, hk] at h
+    subst h
+    simp [ueVerifiesProtectedCommand, hk, ueVerifiesCommand, ueSmcIntegrityKamf, hf, hi]
 
 /-- Step 2: when the AMF finds no security context, neither its own nor one from the last
 visited AMF, or the integrity check with it fails, it initiates authentication: the SEAF sends
