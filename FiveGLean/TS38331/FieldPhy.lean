@@ -123,11 +123,21 @@ larger. -/
 @[req "REQ-38331-6.3.2-127"]
 def peiValid (perPei ns : Nat) : Bool := decide (perPei ≤ ns) || perPei % ns == 0
 
-/-- The EPRE ratios of LP-WUS and LP-SS, in dB. -/
-@[req "REQ-38331-6.3.2-128" "REQ-38331-6.3.2-129" "REQ-38331-6.3.2-130" "REQ-38331-6.3.2-131"]
-def epreValid (wusLarger ssLarger : Bool) (wus ss : Int) : Bool :=
-  if wusLarger == ssLarger then decide (wus - ss ≤ 3 ∧ ss - wus ≤ 3)
-  else if !wusLarger then decide (-6 ≤ ss - wus ∧ ss - wus ≤ 0) else true
+/-- With the same class of M for LP-WUS and LP-SS (both 1, or both above 1),
+their EPRE ratios differ by no more than 3 dB. -/
+@[req "REQ-38331-6.3.2-128" "REQ-38331-6.3.2-130"]
+def lpEpreDifferenceValid (lpwusMAbove1 lpssMAbove1 : Bool)
+    (lpwusEpreRatio lpssEpreRatio : Int) : Bool :=
+  decide (lpwusMAbove1 = lpssMAbove1 →
+    lpwusEpreRatio - lpssEpreRatio ≤ 3 ∧ lpssEpreRatio - lpwusEpreRatio ≤ 3)
+
+/-- With M equal to 1 for LP-WUS and above 1 for LP-SS, the LP-SS ratio minus
+the LP-WUS ratio is recommended to lie between -6 dB and 0 dB. -/
+@[req "REQ-38331-6.3.2-129" "REQ-38331-6.3.2-131"]
+def lpEpreDifferenceAsRecommended (lpwusMAbove1 lpssMAbove1 : Bool)
+    (lpwusEpreRatio lpssEpreRatio : Int) : Bool :=
+  decide (lpwusMAbove1 = false → lpssMAbove1 = true →
+    -6 ≤ lpssEpreRatio - lpwusEpreRatio ∧ lpssEpreRatio - lpwusEpreRatio ≤ 0)
 
 @[req "REQ-38331-6.3.2-132"]
 def overlaidSequencePresent (fr1 : Bool) (overlaid m : Nat) (present : Bool) : Bool :=
@@ -485,7 +495,7 @@ def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : B
 #guard decodeRiv (encodeRiv 10 100) = (10, 100)
 #guard decodeRiv (encodeRiv 5 260) = (5, 260)
 #guard searchSpaceIdValid 1
-#guard epreValid false false 0 3
+#guard lpEpreDifferenceValid false false 0 3
 #guard maximumPower false (some 20) 23 [21] = 20
 
 end FiveGLean.TS38331.FieldPhy
