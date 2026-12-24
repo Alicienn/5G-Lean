@@ -171,8 +171,6 @@ def address (ty : PduSessionType) (pol : Policy) (wagf : Bool) : Option PduAddre
 def filterCount (rules : List QosRule) : Nat := (rules.map fun r => r.pfs.length).sum
 
 /-- The EPCO indications of the ACCEPT: each one answers a feature indicated in the request. -/
-@[req "REQ-24501-6.4.1.3-175" "REQ-24501-6.4.1.3-177" "REQ-24501-6.4.1.3-180"
-  "REQ-24501-6.4.1.3-184" "REQ-24501-6.4.1.3-171"]
 def epcoTx (v : ReqView) (pol : Policy) (ueEdc : Bool) : List EpcoRx :=
   (if pol.rdsAccepted && v.epco.contains .rdsRequest then [.rdsAccepted] else []) ++
   (if ueEdc && pol.edcAllowed then [.edcUsageAllowed] else []) ++
@@ -415,6 +413,17 @@ theorem smfAccept_address {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : 
   obtain ⟨_, _, _, ha⟩ := smfAccept_selected h
   refine ⟨fun ht => ?_, fun ht => ?_, fun ht => ?_⟩ <;> rw [ha, ht] <;> rfl
 
+/-- The Extended protocol configuration options of the ACCEPT sent. -/
+theorem smfAccept_epco_eq {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a) : a.epco = epcoTx v pol ueEdc := by
+  unfold smfAccept at h
+  simp only at h
+  split at h
+  · simp only [Option.some.injEq] at h
+    subst h
+    rfl
+  · simp at h
+
 /-- The ACCEPT carries the Reliable Data Service accepted indicator when the network accepts the
 use of the service the UE asked for, and the DNS server addresses when the SMF has them to
 provide to a UE that asked for them. -/
@@ -425,14 +434,7 @@ theorem smfAccept_epco {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : Acc
     (∀ d, pol.dnsServers = some d →
       v.epco.contains .dnsIpv4Request = true ∨ v.epco.contains .dnsIpv6Request = true →
       .dnsServers d ∈ a.epco) := by
-  have ha : a.epco = epcoTx v pol ueEdc := by
-    unfold smfAccept at h
-    simp only at h
-    split at h
-    · simp only [Option.some.injEq] at h
-      subst h
-      rfl
-    · simp at h
+  have ha := smfAccept_epco_eq h
   refine ⟨fun h1 h2 => ?_, fun d h1 h2 => ?_⟩
   · rw [ha]
     simp only [epcoTx, List.mem_append]
@@ -446,6 +448,52 @@ theorem smfAccept_epco {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : Acc
     simp only [epcoTx, h1, h3, List.mem_append, ↓reduceIte]
     left; left; right
     exact List.mem_singleton.mpr rfl
+
+/-- For a PDU session for IMS signalling, a UE that requested a P-CSCF address gets the P-CSCF
+addresses in the ACCEPT. -/
+@[req "REQ-24501-6.4.1.3-171"]
+theorem smfAccept_pcscf {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    {d : Bytes} (h : smfAccept v pol ueEdc wagf = some a) (h1 : pol.imsSignalling = true)
+    (h2 : v.epco.contains .pcscfRequest = true) (h3 : pol.pcscf = some d) :
+    .pcscfAddresses d ∈ a.epco := by
+  rw [smfAccept_epco_eq h]
+  simp only [epcoTx, h1, h2, h3, List.mem_append, Bool.and_self, ↓reduceIte]
+  left; right
+  exact List.mem_singleton.mpr rfl
+
+/-- A UE that supports EDC gets the "EDC usage allowed" or "EDC usage required" indicator in the
+ACCEPT when the network allows or requires the use of EDC. -/
+@[req "REQ-24501-6.4.1.3-175" "REQ-24501-6.4.1.3-177"]
+theorem smfAccept_edc {v : ReqView} {pol : Policy} {wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol true wagf = some a) :
+    (pol.edcAllowed = true → .edcUsageAllowed ∈ a.epco) ∧
+    (pol.edcRequired = true → .edcUsageRequired ∈ a.epco) := by
+  rw [smfAccept_epco_eq h]
+  refine ⟨fun h1 => ?_, fun h1 => ?_⟩ <;>
+    simp [epcoTx, h1]
+
+/-- A UE that indicated MAC address range support gets the network support indicator in the
+ACCEPT when the SMF supports the two MAC address range packet filter components and enables the
+UE to request QoS rules with them. -/
+@[req "REQ-24501-6.4.1.3-180"]
+theorem smfAccept_macRange {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    {supportsComponents enablesUeRules : Bool} (h : smfAccept v pol ueEdc wagf = some a)
+    (hp : pol.macRangeSupport = (supportsComponents && enablesUeRules))
+    (h1 : supportsComponents = true) (h2 : enablesUeRules = true)
+    (h3 : v.epco.contains .macAddressRangeSupport = true) :
+    .macAddressRangeSupport ∈ a.epco := by
+  rw [smfAccept_epco_eq h]
+  simp [epcoTx, hp, h1, h2, List.contains_iff_mem.mp h3]
+
+/-- A UE that indicated URSP provisioning in EPS support gets the indicator in the ACCEPT of an
+SMF that supports it. -/
+@[req "REQ-24501-6.4.1.3-184"]
+theorem smfAccept_ursp {v : ReqView} {pol : Policy} {ueEdc wagf : Bool} {a : AcceptMsg}
+    (h : smfAccept v pol ueEdc wagf = some a) (h1 : pol.urspInEps = true)
+    (h2 : v.epco.contains .urspProvisioningInEps = true) :
+    .urspProvisioningInEps ∈ a.epco := by
+  rw [smfAccept_epco_eq h]
+  simp [epcoTx, h1, List.contains_iff_mem.mp h2]
 
 /-- The PDU address IE has the shape of the selected type. -/
 theorem address_ipv4 (pol : Policy) (w : Bool) : address .ipv4 pol w = some ⟨.ipv4 pol.ipv4, none⟩ := rfl

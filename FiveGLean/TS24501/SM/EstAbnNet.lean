@@ -25,7 +25,7 @@ UE side: `EstAbnUe.lean`. Theorems: `EstAbnProofs.lean`. Tests: `EstAbnTests.lea
 
 namespace FiveGLean.TS24501.SM.EstAbn
 
-open FiveGLean.TS24501.IE.Sm FiveGLean.Spec
+open FiveGLean.Core FiveGLean.TS24501.IE.Sm FiveGLean.Spec
 
 /-! ## 5GSM causes used by the clause -/
 
@@ -67,10 +67,12 @@ def ReqType.isEmergency : ReqType → Bool
 inductive DnAuthFailure where
   /-- No DN authentication failure. -/
   | none
-  /-- PDU session authentication and authorization failed. -/
-  | pduAa
-  /-- Service-level authentication and authorization failed. -/
-  | serviceAa
+  /-- PDU session authentication and authorization failed, with the EAP-failure message the DN
+  provided. -/
+  | pduAa (eapFailure : Bytes)
+  /-- Service-level authentication and authorization failed, with the service-level-AA response
+  the DN provided. -/
+  | serviceAa (response : Bytes)
   deriving DecidableEq, Repr
 
 /-- What the SMF knows about the request and about the subscription, its configuration and the
@@ -107,9 +109,11 @@ structure ReqCtx where
   access3gpp : Bool := true
   /-- The operator configuration requires user-plane integrity protection for the PDU session. -/
   upIntegrityRequired : Bool := false
-  /-- The UE rates for user-plane integrity protection (uplink and downlink) meet the operator
-  requirement. -/
-  upRatesSufficient : Bool := true
+  /-- The maximum data rate per UE for user-plane integrity protection that the UE supports for
+  uplink meets the operator requirement. -/
+  upRateUplinkSufficient : Bool := true
+  /-- The same for downlink. -/
+  upRateDownlinkSufficient : Bool := true
   /-- The request is for an LADN. -/
   ladn : Bool := false
   /-- The UE is inside the LADN service area. -/
@@ -170,7 +174,9 @@ def mandates86 (c : ReqCtx) : Bool :=
 
 /-- Does the context mandate #82 "maximum data rate per UE for user-plane integrity protection is
 too low"? -/
-def mandates82 (c : ReqCtx) : Bool := c.access3gpp && c.upIntegrityRequired && !c.upRatesSufficient
+def mandates82 (c : ReqCtx) : Bool :=
+  c.access3gpp && c.upIntegrityRequired &&
+    (!c.upRateUplinkSufficient || !c.upRateDownlinkSufficient)
 
 /-- Does the context mandate #46 "out of LADN service area"? -/
 def mandates46 (c : ReqCtx) : Bool := c.ladn && !c.insideLadnArea
@@ -184,11 +190,6 @@ def mandates26 (c : ReqCtx) : Bool := c.upfResourcesUnavailable
 /-- The causes the clause mandates (shall) for a request context, in the order of the clause.
 The clause does not say which one applies when several hold (AMB 24501-SM-EstAbn-1); `Policy`
 selects one. -/
-@[req "REQ-24501-6.4.1.4.1-003" "REQ-24501-6.4.1.4.1-004" "REQ-24501-6.4.1.4.1-005"
-  "REQ-24501-6.4.1.4.1-006" "REQ-24501-6.4.1.4.1-007" "REQ-24501-6.4.1.4.1-008"
-  "REQ-24501-6.4.1.4.1-009" "REQ-24501-6.4.1.4.1-011" "REQ-24501-6.4.1.4.1-012"
-  "REQ-24501-6.4.1.4.1-013" "REQ-24501-6.4.1.4.1-014" "REQ-24501-6.4.1.4.1-020"
-  "REQ-24501-6.4.1.4.1-021"]
 def mandated (c : ReqCtx) : List Cause5GSM :=
   (if mandates50 c then [cause 50] else []) ++
   (if mandates28 c then [cause 28] else []) ++
@@ -200,14 +201,6 @@ def mandated (c : ReqCtx) : List Cause5GSM :=
   (if mandates46 c then [cause 46] else []) ++
   (if mandates29 c then [cause 29] else []) ++
   (if mandates26 c then [cause 26] else [])
-
-/-- The optional causes for a mode change with request type "existing PDU session": the SMF may
-reject with #39 or with another cause (implementation choice, NOTE 1). -/
-@[req "REQ-24501-6.4.1.4.1-017" "REQ-24501-6.4.1.4.1-018" "REQ-24501-6.4.1.4.1-019"]
-def modeChangeOptions (c : ReqCtx) (other : Cause5GSM) : List Cause5GSM :=
-  if c.modeMoved && c.requestType == .existingPduSession then
-    [cause 39] ++ (if other.num == 39 then [] else [other])
-  else []
 
 /-- A selection policy: how the SMF picks the cause among several mandated ones. The result is
 always one of the candidates (`pick_mem`). The specification leaves the choice open. -/
@@ -287,12 +280,12 @@ structure Reject where
   reattempt : Option ReattemptIndicator := none
   /-- The Allowed SSC mode IE (set with #68). -/
   allowedSsc : Option (List SscMode) := none
-  /-- The EAP message IE carries an EAP-failure provided by the DN (set with #29, PDU session
+  /-- The EAP message IE: the EAP-failure provided by the DN (set with #29, PDU session
   authentication and authorization). -/
-  eapFailure : Bool := false
-  /-- The Service-level-AA container IE carries the service-level-AA response (set with #29,
-  service-level authentication and authorization). -/
-  serviceAaResponse : Bool := false
+  eapFailure : Option Bytes := none
+  /-- The Service-level-AA container IE: the service-level-AA response provided by the DN (set
+  with #29, service-level authentication and authorization). -/
+  serviceAaResponse : Option Bytes := none
   deriving Repr, DecidableEq
 
 /-- The optional content the SMF may add (all implementation choices): a back-off timer and a
@@ -319,15 +312,170 @@ def build (c : ReqCtx) (cs : Cause5GSM) (e : Extras) : Reject :=
     backoff := e'.backoff
     reattempt := e'.reattempt
     allowedSsc := if cs.num == 68 then some c.sscAllowed else none
-    eapFailure := cs.num == 29 && c.dnAuthFailure == .pduAa
-    serviceAaResponse := cs.num == 29 && c.dnAuthFailure == .serviceAa }
+    eapFailure := match c.dnAuthFailure with
+      | .pduAa x => if cs.num == 29 then some x else none
+      | _ => none
+    serviceAaResponse := match c.dnAuthFailure with
+      | .serviceAa x => if cs.num == 29 then some x else none
+      | _ => none }
 
 /-- The SMF's reaction to a request that the connectivity cannot serve: the reject message for
 the cause the policy picks among the mandated ones (`none` when no rule applies, that is, when the
 connectivity is not rejected for one of the listed reasons). -/
-@[req "REQ-24501-6.4.1.4.1-010" "REQ-24501-6.4.1.4.1-015" "REQ-24501-6.4.1.4.1-016"]
 def reject (pol : Policy) (c : ReqCtx) (e : Extras) : Option Reject :=
   (pol.pick (mandated c)).map (fun cs => build c cs e)
+
+/-! ## What the REJECT sent carries
+
+The clause does not say which cause applies when several hold, so each statement below is for a
+request where no other cause than the one of the sentence is mandated (`only`). -/
+
+/-- When one cause only is mandated, the SMF rejects with it. -/
+theorem reject_only (pol : Policy) (c : ReqCtx) (e : Extras) {x : Cause5GSM}
+    (hm : x ∈ mandated c) (only : ∀ y ∈ mandated c, y = x) :
+    reject pol c e = some (build c x e) := by
+  obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp (pol.pick_some _ (List.ne_nil_of_mem hm))
+  rw [only y (pol.pick_mem _ _ hy)] at hy
+  simp [reject, hy]
+
+/-- "IPv6" requested of a DNN limited to IPv4 only is rejected with #50, "IPv4" requested of a
+DNN limited to IPv6 only with #51. -/
+@[req "REQ-24501-6.4.1.4.1-003" "REQ-24501-6.4.1.4.1-005"]
+theorem reject_typeLimited (pol : Policy) (c : ReqCtx) (e : Extras) :
+    (c.reqType = some .ipv6 → c.supports .ipv4 = true → c.supports .ipv6 = false →
+      (∀ y ∈ mandated c, y = cause 50) → ∃ r, reject pol c e = some r ∧ r.cause = cause 50) ∧
+    (c.reqType = some .ipv4 → c.supports .ipv6 = true → c.supports .ipv4 = false →
+      (∀ y ∈ mandated c, y = cause 51) → ∃ r, reject pol c e = some r ∧ r.cause = cause 51) := by
+  refine ⟨fun h1 h2 h3 only => ?_, fun h1 h2 h3 only => ?_⟩
+  · have hm : cause 50 ∈ mandated c := by simp [mandated, mandates50, h1, h2, h3]
+    exact ⟨_, reject_only pol c e hm only, rfl⟩
+  · have hm : cause 51 ∈ mandated c := by simp [mandated, mandates51, h1, h2, h3]
+    exact ⟨_, reject_only pol c e hm only, rfl⟩
+
+/-- A request for a PDU session type of which the DNN supports no usable variant is rejected with
+#28 "unknown PDU session type": neither "IPv4" nor "IPv6" for an IP type ("IPv4v6" included, for
+"IPv4v6"), or not the requested "Unstructured" or "Ethernet". -/
+@[req "REQ-24501-6.4.1.4.1-004" "REQ-24501-6.4.1.4.1-006" "REQ-24501-6.4.1.4.1-007"
+  "REQ-24501-6.4.1.4.1-008"]
+theorem reject_typeUnknown (pol : Policy) (c : ReqCtx) (e : Extras)
+    (h : (c.reqType = some .ipv6 ∧ c.supports .ipv4 = false ∧ c.supports .ipv6 = false) ∨
+      (c.reqType = some .ipv4 ∧ c.supports .ipv4 = false ∧ c.supports .ipv6 = false) ∨
+      (c.reqType = some .ipv4v6 ∧ c.supports .ipv4v6 = false ∧ c.supports .ipv4 = false ∧
+        c.supports .ipv6 = false) ∨
+      (c.reqType = some .unstructured ∧ c.supports .unstructured = false) ∨
+      (c.reqType = some .ethernet ∧ c.supports .ethernet = false))
+    (only : ∀ y ∈ mandated c, y = cause 28) :
+    ∃ r, reject pol c e = some r ∧ r.cause = cause 28 := by
+  have h28 : mandates28 c = true := by
+    rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · simp [mandates28, h1, h2, h3]
+    · simp [mandates28, h1, h2, h3]
+    · simp [mandates28, h1, h2, h3, h4]
+    · simp [mandates28, h1, h2]
+    · simp [mandates28, h1, h2]
+  have hm : cause 28 ∈ mandated c := by simp [mandated, h28]
+  exact ⟨_, reject_only pol c e hm only, rfl⟩
+
+/-- "Unstructured" requested for an MA PDU session that the SMF configuration does not support is
+rejected with #28. -/
+@[req "REQ-24501-6.4.1.4.1-009"]
+theorem reject_maUnstructured (pol : Policy) (c : ReqCtx) (e : Extras) (h1 : c.isMa = true)
+    (h2 : c.reqType = some .unstructured) (h3 : c.smfSupportsUnstructuredMa = false)
+    (only : ∀ y ∈ mandated c, y = cause 28) :
+    ∃ r, reject pol c e = some r ∧ r.cause = cause 28 := by
+  have hm : cause 28 ∈ mandated c := by simp [mandated, mandates28, h1, h2, h3]
+  exact ⟨_, reject_only pol c e hm only, rfl⟩
+
+/-- An SSC mode the subscription and the SMF configuration do not support: the REJECT has #68 and
+the allowed SSC modes. -/
+@[req "REQ-24501-6.4.1.4.1-010"]
+theorem reject_sscMode (pol : Policy) (c : ReqCtx) (e : Extras) {m : SscMode}
+    (h1 : c.ssc = some m) (h2 : m ∉ c.sscAllowed) (only : ∀ y ∈ mandated c, y = cause 68) :
+    ∃ r, reject pol c e = some r ∧ r.cause = cause 68 ∧ r.allowedSsc = some c.sscAllowed := by
+  have hm : cause 68 ∈ mandated c := by simp [mandated, mandates68, h1, h2]
+  have hn : (cause 68).num = 68 := by decide
+  exact ⟨_, reject_only pol c e hm only, rfl, by simp [build, hn]⟩
+
+/-- An MA PDU session that the operator policy and the subscription do not allow is rejected with
+#33, and a request from outside the LADN service area with #46. -/
+@[req "REQ-24501-6.4.1.4.1-011" "REQ-24501-6.4.1.4.1-014"]
+theorem reject_notAllowedHere (pol : Policy) (c : ReqCtx) (e : Extras) :
+    (c.isMa = true → c.maAllowed = false → (∀ y ∈ mandated c, y = cause 33) →
+      ∃ r, reject pol c e = some r ∧ r.cause = cause 33) ∧
+    (c.ladn = true → c.insideLadnArea = false → (∀ y ∈ mandated c, y = cause 46) →
+      ∃ r, reject pol c e = some r ∧ r.cause = cause 46) := by
+  refine ⟨fun h1 h2 only => ?_, fun h1 h2 only => ?_⟩
+  · have hm : cause 33 ∈ mandated c := by simp [mandated, mandates33, h1, h2]
+    exact ⟨_, reject_only pol c e hm only, rfl⟩
+  · have hm : cause 46 ∈ mandated c := by simp [mandated, mandates46, h1, h2]
+    exact ⟨_, reject_only pol c e hm only, rfl⟩
+
+/-- A request for C2 communication without the CAA-level UAV ID, without the service-level-AA
+payload and its type, or for a UAS service the UAS-NF does not allow, is rejected with #86; so is
+a request without the CAA-level UAV ID when the SMF determines that UUAA-SM is to be
+performed. -/
+@[req "REQ-24501-6.4.1.4.1-012" "REQ-24501-6.4.1.4.1-021"]
+theorem reject_uas (pol : Policy) (c : ReqCtx) (e : Extras)
+    (h : (c.c2 = true ∧ (c.hasCaaId = false ∨ c.hasAaPayload = false ∨ c.uasNfDenies = true)) ∨
+      (c.uuaaNeeded = true ∧ c.hasCaaId = false))
+    (only : ∀ y ∈ mandated c, y = cause 86) :
+    ∃ r, reject pol c e = some r ∧ r.cause = cause 86 := by
+  have h86 : mandates86 c = true := by
+    rcases h with ⟨h1, h2 | h2 | h2⟩ | ⟨h1, h2⟩ <;> simp [mandates86, h1, h2]
+  have hm : cause 86 ∈ mandated c := by simp [mandated, h86]
+  exact ⟨_, reject_only pol c e hm only, rfl⟩
+
+/-- In 3GPP access, a UE whose uplink or downlink rate for user-plane integrity protection is
+below what the operator requires for the session is rejected with #82; unavailable UPF resources
+give #26. -/
+@[req "REQ-24501-6.4.1.4.1-013" "REQ-24501-6.4.1.4.1-020"]
+theorem reject_resources (pol : Policy) (c : ReqCtx) (e : Extras) :
+    (c.access3gpp = true → c.upIntegrityRequired = true →
+      c.upRateUplinkSufficient = false ∨ c.upRateDownlinkSufficient = false →
+      (∀ y ∈ mandated c, y = cause 82) → ∃ r, reject pol c e = some r ∧ r.cause = cause 82) ∧
+    (c.upfResourcesUnavailable = true → (∀ y ∈ mandated c, y = cause 26) →
+      ∃ r, reject pol c e = some r ∧ r.cause = cause 26) := by
+  refine ⟨fun h1 h2 h3 only => ?_, fun h1 only => ?_⟩
+  · have h82 : mandates82 c = true := by
+      rcases h3 with h3 | h3 <;> simp [mandates82, h1, h2, h3]
+    have hm : cause 82 ∈ mandated c := by simp [mandated, h82]
+    exact ⟨_, reject_only pol c e hm only, rfl⟩
+  · have hm : cause 26 ∈ mandated c := by simp [mandated, mandates26, h1]
+    exact ⟨_, reject_only pol c e hm only, rfl⟩
+
+/-- A failed DN authentication is rejected with #29: after the PDU session authentication and
+authorization procedure the EAP message IE has the EAP-failure of the DN, after the service-level
+one the Service-level-AA container IE has the response of the DN. -/
+@[req "REQ-24501-6.4.1.4.1-015" "REQ-24501-6.4.1.4.1-016"]
+theorem reject_dnAuth (pol : Policy) (c : ReqCtx) (e : Extras) {x : Bytes}
+    (only : ∀ y ∈ mandated c, y = cause 29) :
+    (c.dnAuthFailure = .pduAa x →
+      ∃ r, reject pol c e = some r ∧ r.cause = cause 29 ∧ r.eapFailure = some x) ∧
+    (c.dnAuthFailure = .serviceAa x →
+      ∃ r, reject pol c e = some r ∧ r.cause = cause 29 ∧ r.serviceAaResponse = some x) := by
+  have hn : (cause 29).num = 29 := by decide
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  all_goals
+    have hm : cause 29 ∈ mandated c := by simp [mandated, mandates29, h]
+    exact ⟨_, reject_only pol c e hm only, rfl, by simp [build, h, hn]⟩
+
+/-- The SMF's choice for a request of type "existing PDU session" after the UE moved between
+NB-N1, NB-S1, WB-S1 and WB-N1 tracking areas: it may reject it (`decision`) or not (`none`). -/
+@[req "REQ-24501-6.4.1.4.1-017"]
+def rejectModeChange (c : ReqCtx) (decision : Option Cause5GSM) (e : Extras) : Option Reject :=
+  if c.modeMoved && c.requestType == .existingPduSession then
+    decision.map fun cs => build c cs e
+  else none
+
+/-- When it rejects such a request, the SMF includes #39 "reactivation requested" or another
+5GSM cause value. -/
+@[req "REQ-24501-6.4.1.4.1-018" "REQ-24501-6.4.1.4.1-019"]
+theorem rejectModeChange_cause (c : ReqCtx) (e : Extras) (h1 : c.modeMoved = true)
+    (h2 : c.requestType = .existingPduSession) :
+    (∃ r, rejectModeChange c (some (cause 39)) e = some r ∧ r.cause = cause 39) ∧
+    (∀ cs, cs ≠ cause 39 → ∃ r, rejectModeChange c (some cs) e = some r ∧ r.cause = cs) := by
+  refine ⟨⟨build c (cause 39) e, ?_, rfl⟩, fun cs _ => ⟨build c cs e, ?_, rfl⟩⟩ <;>
+    simp [rejectModeChange, h1, h2]
 
 /-! ## Clause 6.4.1.7: abnormal cases on the SMF side -/
 
