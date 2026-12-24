@@ -51,7 +51,7 @@ structure TlsEndpoint where
 def versionsConform (l : List TlsVersion) : Bool :=
   l.contains .tls12 && l.contains .tls13 && !(forbiddenVersions.any l.contains)
 
-@[req "REQ-33501-13.1.0-005"]
+@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-006"]
 def endpointConforms (e : TlsEndpoint) : Bool :=
   versionsConform e.versions && e.mutualAuth && e.https && e.serverCert && e.clientCert &&
     e.sendsSni && !e.pskKe && !e.ffdhe2048
@@ -101,7 +101,7 @@ theorem conforming_endpoints_negotiate (c s : TlsEndpoint) (hc : endpointConform
 /-- A conforming endpoint offers mutually authenticated TLS and HTTPS, holds
 server and client certificates, sends SNI as a client, and offers neither of the
 excluded TLS 1.3 features. -/
-@[req "REQ-33501-13.1.0-001" "REQ-33501-13.1.0-003" "REQ-33501-13.1.0-006" "REQ-33501-X.1-013"]
+@[req "REQ-33501-X.1-013"]
 theorem conforming_endpoint_properties (e : TlsEndpoint) (h : endpointConforms e = true) :
     e.mutualAuth = true ∧ e.https = true ∧ e.serverCert = true ∧ e.clientCert = true ∧
       e.sendsSni = true ∧ e.pskKe = false ∧ e.ffdhe2048 = false := by
