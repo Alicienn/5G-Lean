@@ -13,7 +13,23 @@ namespace FiveGLean.TS38331.MbsAndSi
 
 open FiveGLean.Spec
 
-/-- Candidate cell lists may be left out when no node changes. -/
-def mayOmitCandidateCells (changeOfNode : Bool) : Bool := !changeOfNode
+/-- The candidate cell lists of the inter-node messages. -/
+inductive CandidateCellList where
+  | cgConfigListSn
+  | cgConfigListSnEutra
+  | cgConfigInfoListMn
+  | cgConfigInfoListMnEutra
+  | cgConfigInfoListSn
+  | cgConfigInfoListSnEutra
+  deriving Repr, DecidableEq
+
+/-- The candidate cell lists that need not be included in a procedure: all of
+them when it does not involve a change of node. -/
+@[req "REQ-38331-11.2.3-006"]
+def candidateCellListsNotNeeded (procedureInvolvesChangeOfNode : Bool) :
+    List CandidateCellList :=
+  if procedureInvolvesChangeOfNode then []
+  else [.cgConfigListSn, .cgConfigListSnEutra, .cgConfigInfoListMn, .cgConfigInfoListMnEutra,
+    .cgConfigInfoListSn, .cgConfigInfoListSnEutra]
 
 end FiveGLean.TS38331.MbsAndSi
