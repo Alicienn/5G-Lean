@@ -240,7 +240,9 @@ inductive SubscriptionPart where
   | msin (digits : List (Fin 10))
   | username (bytes : Octets)
 
-/-- The scheme input: the MSIN in BCD (Annex C.3.1), or the username. -/
+/-- The scheme input is built from the subscription identifier part of the SUPI: the MSIN in
+BCD (Annex C.3.1) for an IMSI, or the username for a NAI. -/
+@[req "REQ-33501-6.12.2-003"]
 def SubscriptionPart.schemeInput : SubscriptionPart → Octets
   | .msin d => msinOctets d
   | .username b => b
@@ -265,7 +267,7 @@ def meComputeSuci (d : UsimSuciData) (supported : List SchemeId)
 
 /-- The scheme output is the protection scheme applied to the scheme input, under a non-null
 scheme with the public key provisioned by the home network. -/
-@[req "REQ-33501-6.12.2-001" "REQ-33501-6.12.2-003" "REQ-33501-6.12.2-004"]
+@[req "REQ-33501-6.12.2-001" "REQ-33501-6.12.2-004"]
 theorem meComputeSuci_output (d : UsimSuciData) (sup : List SchemeId) (em cfg : Bool)
     (eph : Octets) (f : SuciFields) (h : meComputeSuci d sup em cfg eph = some f) :
     schemeOutput f.scheme (d.info.homeNetworkPublicKey.getD (0, [])).2 eph
@@ -292,13 +294,15 @@ def ueIdentityResponseSuci (minInterval now : Nat) (emergency : Bool) (d : UsimS
   let (allowed, s') := ueIdentityResponse minInterval now emergency 0 s
   (allowed.bind fun _ => meComputeSuci d supported emergency configuredNull ephPriv, s')
 
+/-- Whenever the rate limit lets the UE answer an Identity Request, the Identity Response
+carries the SUCI computed afresh from the SUPI with the provisioned data. -/
 @[req "REQ-33501-6.12.4-003"]
 theorem identity_response_is_fresh_suci (m n : Nat) (em cfg : Bool) (d : UsimSuciData)
-    (sup : List SchemeId) (eph : Octets) (s : IdentityLimiter) (f : SuciFields)
-    (h : (ueIdentityResponseSuci m n em d sup cfg eph s).1 = some f) :
-    meComputeSuci d sup em cfg eph = some f := by
-  obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
-  exact h
+    (sup : List SchemeId) (eph : Octets) (s : IdentityLimiter)
+    (h : (ueIdentityResponse m n em 0 s).1.isSome = true) :
+    (ueIdentityResponseSuci m n em d sup cfg eph s).1 = meComputeSuci d sup em cfg eph := by
+  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp h
+  simp [ueIdentityResponseSuci, hv]
 
 /-! ## The SIDF (clause 6.12.5) -/
 

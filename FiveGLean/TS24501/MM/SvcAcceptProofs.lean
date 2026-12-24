@@ -212,14 +212,14 @@ theorem Reject.cause22_t3346 (cfg : Reject.Cfg) (f : Reject.RFacts) (u : UeMm) (
     (Reject.cause22 cfg f u).2.1 = .handled ∧
       Reject.Action.upd (.base (.startT3346 (some n))) ∈ (Reject.cause22 cfg f u).2.2 ∧
       Reject.Action.upd (.base .stopT3346) ∈ (Reject.cause22 cfg f u).2.2 := by
-  simp [Reject.cause22, ht, hc, hi, hn, Reject.usable, TimerValue.usable, Reject.lift, Reject.ticksOf]
+  simp [Reject.cause22, ht, hc, hi, hn, Reject.usable, TimerValue.usable, Reject.lift, Reject.ofUpd, Reject.ticksOf]
 
 /-- Without integrity protection T3346 starts with a random value. -/
 theorem Reject.cause22_t3346_random (cfg : Reject.Cfg) (f : Reject.RFacts) (u : UeMm) (n : Nat)
     (hn : n ≠ 0) (ht : f.upd.base.t3346 = some (.ticks n)) (hc : cfg.cpCiot = false)
     (hi : f.upd.base.integrityChecked = false) :
     Reject.Action.upd (.base (.startT3346 none)) ∈ (Reject.cause22 cfg f u).2.2 := by
-  simp [Reject.cause22, ht, hc, hi, hn, Reject.usable, TimerValue.usable, Reject.lift, Reject.ticksOf]
+  simp [Reject.cause22, ht, hc, hi, hn, Reject.usable, TimerValue.usable, Reject.lift, Reject.ofUpd, Reject.ticksOf]
 
 /-- #22 without a T3346 value IE and without control plane CIoT optimization: abnormal. -/
 theorem Reject.cause22_abnormal (cfg : Reject.Cfg) (f : Reject.RFacts) (u : UeMm)

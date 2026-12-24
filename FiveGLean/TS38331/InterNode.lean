@@ -103,14 +103,15 @@ description states otherwise. -/
 def snChangeContentValid (current sent : List FieldValue) (statedOtherwise : List String) : Bool :=
   current.all fun f => sent.contains f || statedOtherwise.contains f.name
 
-/-- The fields the sender includes: a changed listed field with its full
-configuration and every other field with its value, even unchanged, except
-those for which something else is stated. -/
+/-- The fields the sender includes: every changed listed field, with its full
+configuration unless something else is stated for it (which does not remove the
+field), and every other field with its value, even unchanged, unless something
+else is stated for it. -/
 @[req "REQ-38331-11.2.3-004" "REQ-38331-11.2.3-005"]
 def interNodeContent (listed changed all : List FieldValue) (statedOtherwise : List String) :
     List FieldValue :=
-  (listed.filter changed.contains ++ all.filter fun f => !listed.contains f).filter
-    fun f => !statedOtherwise.contains f.name
+  listed.filter changed.contains
+    ++ all.filter fun f => !listed.contains f && !statedOtherwise.contains f.name
 
 /-! ## Change requests and early implementation (annexes C, D) -/
 

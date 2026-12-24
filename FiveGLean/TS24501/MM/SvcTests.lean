@@ -273,7 +273,7 @@ def rejected9 := run cfg0 { ue0 with serviceRequestAttempts := 3 } [trig idleDat
 #guard stateOf cfg0 rejected9 == .registered .normalService && !t3517Running rejected9 && attempts rejected9 == 0
 #guard rejected9.2.contains (.inr (.rejected 9))
 def rejectedI := run cfg0 { ue0 with serviceRequestAttempts := 3 } [trig idleData, .input (.inl (.reject 111 []))]
-#guard stateOf cfg0 rejectedI == .registered .normalService && !t3517Running rejectedI && attempts rejectedI == 3
+#guard stateOf cfg0 rejectedI == .registered .normalService && !t3517Running rejectedI && attempts rejectedI == 0
 #guard rejectedI.2.contains (.inr .releaseLocally)
 -- a discarded SERVICE REJECT leaves the procedure running
 def discarded := run cfg0 ue0 [trig idleData, .input (.inl (.reject 99 []))]

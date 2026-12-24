@@ -14,6 +14,30 @@ failure of the SCG. The choice of the recovery after MCG failure is
 N310, N311 and T310 are in `UE`.
 -/
 
+namespace FiveGLean.TS38331.RlfReport
+
+/-! ## Cell identities in the reports -/
+
+structure CellId where
+  global : Option Nat := none
+  tac : Option Nat := none
+  pci : Nat
+  frequency : Nat
+  deriving Repr, DecidableEq
+
+inductive Identity where
+  | cgi (global : Nat) (tac : Option Nat)
+  | physical (pci frequency : Nat)
+  deriving Repr, DecidableEq
+
+/-- The global identity where known, else the physical one. -/
+def identify (c : CellId) : Identity :=
+  match c.global with
+  | some g => .cgi g c.tac
+  | none => .physical c.pci c.frequency
+
+end FiveGLean.TS38331.RlfReport
+
 namespace FiveGLean.TS38331.LinkFail
 
 open FiveGLean.Spec
@@ -206,7 +230,7 @@ theorem suspended_mcg_reestablishes (c : ScgCtx) (h : c.duplicationReportOnly = 
 
 /-- What `VarRLF-Report` gets about an SCG failure that follows the MCG failure. -/
 structure ScgAfterMcg where
-  pSCellId : Nat
+  pSCellId : RlfReport.Identity
   scgFailureCause : Nat
   elapsed : Nat
   scgFailedAfterMcg : Bool := true
@@ -216,13 +240,15 @@ structure ScgAfterMcg where
 the SCG failure while T316 runs records it. -/
 @[req "REQ-38331-5.3.10.3-020" "REQ-38331-5.3.10.3-021" "REQ-38331-5.3.10.3-022"
   "REQ-38331-5.3.10.3-023"]
-def scgAfterMcg (c : ScgCtx) (supported t316Running : Bool) (pscell cause mcgAt scgAt : Nat) :
+def scgAfterMcg (c : ScgCtx) (supported t316Running : Bool) (pscell : RlfReport.CellId)
+    (cause mcgAt scgAt : Nat) :
     Option ScgAfterMcg :=
   if !c.duplicationReportOnly && c.mcgSuspended && c.nrDc && supported && t316Running then
-    some { pSCellId := pscell, scgFailureCause := cause, elapsed := scgAt - mcgAt }
+    some { pSCellId := RlfReport.identify pscell, scgFailureCause := cause,
+           elapsed := scgAt - mcgAt }
   else none
 
-theorem scgAfterMcg_needs_t316 (c : ScgCtx) (s : Bool) (p k a b : Nat) :
+theorem scgAfterMcg_needs_t316 (c : ScgCtx) (s : Bool) (p : RlfReport.CellId) (k a b : Nat) :
     scgAfterMcg c s false p k a b = none := by
   simp [scgAfterMcg]
 
@@ -235,6 +261,7 @@ theorem scgAfterMcg_needs_t316 (c : ScgCtx) (s : Bool) (p k a b : Nat) :
 #guard detect { scellDuplication := true } false .rlcMaxRetx = .reportRlcFailure
 #guard rlfCause (.randomAccess true) = .beamFailureRecoveryFailure
 #guard (onSourceOutOfSync true {}).sourceT310
-#guard scgAfterMcg { mcgSuspended := true } true true 4 2 10 15 = some ⟨4, 2, 5, true⟩
+#guard scgAfterMcg { mcgSuspended := true } true true { pci := 4, frequency := 9 } 2 10 15
+  = some ⟨.physical 4 9, 2, 5, true⟩
 
 end FiveGLean.TS38331.LinkFail

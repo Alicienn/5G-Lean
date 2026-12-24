@@ -356,7 +356,6 @@ def slCgHarqId (currentSlot periodicity nProcs offset : Nat) : Nat :=
 
 /-- SL-PRS Process ID of a configured sidelink grant on a Dedicated SL-PRS resource
 pool: `[floor(CURRENT_slot / PeriodicitySL)] modulo nrOfSL-PRSProc`. -/
-@[req "REQ-38321-5.22.1.1-020"]
 def slCgPrsProcId (currentSlot periodicity nProcs : Nat) : Nat :=
   (currentSlot / periodicity) % nProcs
 
@@ -384,7 +383,7 @@ inductive SlCgPrsAction where
 
 /-- At the first PSCCH opportunity of the `sl-PRS-PeriodCG` of an activated grant the process id
 is set and the occasion is an initial transmission; the grant is then processed. -/
-@[req "REQ-38321-5.22.1.1-021" "REQ-38321-5.22.1.1-022"]
+@[req "REQ-38321-5.22.1.1-020" "REQ-38321-5.22.1.1-021" "REQ-38321-5.22.1.1-022"]
 def slCgPrsOccasionActions (activated firstInPeriod : Bool) (pid : Nat) : List SlCgPrsAction :=
   (if slCgFirstOpportunity activated firstInPeriod then
     [.setPrsProcessId pid, .initialTransmission] else []) ++ [.processGrant]
@@ -470,7 +469,6 @@ theorem slReselection_default : slReselectionTriggered {} = false := rfl
 
 /-- A resource that the physical layer indicates for re-evaluation or pre-emption is removed
 from the selected grant. -/
-@[req "REQ-38321-5.22.1.2-003" "REQ-38321-5.22.1.2-012"]
 def slRemoveResource (opps : List SlOpp) (removed : SlOpp) : List SlOpp := opps.erase removed
 
 /-- The removed resource is replaced by the resource selected for it. The replacement has to be

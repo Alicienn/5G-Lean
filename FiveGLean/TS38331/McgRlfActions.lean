@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.LinkFailure
 
 /-!
 # TS 38.331 clause 5.3.10.3: actions on radio link failure of the MCG
@@ -33,7 +33,7 @@ structure Situation where
   bearersSetUp : Bool := true
   t316 : Bool := false
   scg : Option Scg := none
-  scgId : Option Nat := none
+  scgId : Option RlfReport.CellId := none
   /-- PSCell change or addition ongoing. -/
   pscellChange : Bool := false
   fastRecoveryReport : Bool := false
@@ -49,7 +49,7 @@ inductive Action where
 
 structure Report where
   recoveryFailure : Option String := none
-  pscell : Option Nat := none
+  pscell : Option RlfReport.Identity := none
   scgFailureCause : Option Nat := none
   elapsedScgFailure : Option Nat := none
   deriving Repr, DecidableEq
@@ -106,23 +106,22 @@ def report (s : Situation) : Report :=
   if s.mp.isSome || !(s.fastRecoveryReport && s.t316) then {}
   else
     match s.scg with
-    | some .deactivated => { recoveryFailure := some "scg-Deactivated", pscell := s.scgId }
+    | some .deactivated => { recoveryFailure := some "scg-Deactivated", pscell := s.scgId.map RlfReport.identify }
     | some (.suspended cause elapsed) =>
-      { pscell := s.scgId, scgFailureCause := some cause, elapsedScgFailure := some elapsed }
+      { pscell := s.scgId.map RlfReport.identify, scgFailureCause := some cause,
+        elapsedScgFailure := some elapsed }
     | _ => {}
 
 @[req "REQ-38331-5.3.10.3-036"]
-theorem elapsed_only_after_scg_failure (s : Situation) (n : Nat)
-    (h : (report s).elapsedScgFailure = some n) : ∃ c, s.scg = some (.suspended c n) := by
-  unfold report at h
-  split at h
-  · simp at h
-  · split at h
-    · simp at h
-    · next c e k =>
-      simp only [Option.some.injEq] at h
-      exact ⟨c, h ▸ k⟩
-    · simp at h
+theorem elapsed_only_after_scg_failure (s : Situation) (n : Nat) :
+    (report s).elapsedScgFailure = some n ↔
+      s.mp = none ∧ s.fastRecoveryReport = true ∧ s.t316 = true ∧
+        ∃ c, s.scg = some (.suspended c n) := by
+  unfold report
+  cases h : s.mp <;> cases k : s.fastRecoveryReport <;> cases t : s.t316 <;>
+    simp
+  all_goals (split <;> simp_all)
+
 
 /-! ## Examples -/
 

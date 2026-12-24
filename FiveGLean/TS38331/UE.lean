@@ -151,7 +151,10 @@ inductive LowerInd where
   reconfiguration with sync. -/
   | randomAccessSuccess
   /-- Cell selection (TS 38.304) selected a cell; `suitable` is the outcome of
-  the suitability check. -/
+  the suitability check. While `RRCReestablishment` is awaited, `false` stands
+  for any loss of the target (clause 5.3.7.7): the selected cell or L2 U2N
+  Relay UE no longer suitable, a relay handover or reselection notification, or
+  the release of the PC5 link. -/
   | cellSelected (suitable : Bool)
   /-- Cell reselection in `RRC_IDLE` or `RRC_INACTIVE` (TS 38.304). -/
   | cellReselected
@@ -313,7 +316,6 @@ cases of clauses 5.3.5.8.2 and 5.3.7.2): if AS security has not been activated,
 go to `RRC_IDLE` with release cause 'other'; if it has been activated but SRB2
 and at least one DRB have not been set up, go to `RRC_IDLE` with release cause
 'RRC connection failure'; otherwise initiate the re-establishment procedure. -/
-@[req "REQ-38331-5.3.10.3-008"]
 def mcgFailure (cfg : Config) (ctx : TCtx T) (s : UE) (cause : ReestablishmentCause) :
     Reaction :=
   if !s.security then goIdle ctx .other none
@@ -401,7 +403,6 @@ Otherwise: for a reconfiguration with sync, keep the radio bearers of the source
 cell, stop T310, T312 and T316 and start T304; configure the radio bearers
 (5.3.5.6), resume SRB2 and the DRBs if this is the first reconfiguration after
 re-establishment, and send `RRCReconfigurationComplete`. -/
-@[req "REQ-38331-5.3.7.4-008"]
 def onRrcReconfiguration (cfg : Config) (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig)
     (withSync : Option (Fin 8)) (canComply : Bool) : Reaction :=
   if !canComply || (withSync.isSome && !s.security) then

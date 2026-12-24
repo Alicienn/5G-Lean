@@ -251,14 +251,21 @@ inductive TimingSource where
   | servingCell (index : Nat)
   deriving Repr, DecidableEq
 
-/-- With `associatedSSB` the timing is that of the cell of the resource; else
-that of the serving cell of `refServCellIndex`, the PCell (index 0) when that is
-absent too. -/
-@[req "REQ-38331-6.3.2-112" "REQ-38331-6.3.2-113" "REQ-38331-6.3.2-110"]
+/-- Without `associatedSSB` the timing is that of the serving cell of
+`refServCellIndex`, the PCell (index 0) when that is absent too. With
+`associatedSSB` this model takes the permitted timing of the cell of the
+resource (`permittedCellTiming`). -/
+@[req "REQ-38331-6.3.2-113" "REQ-38331-6.3.2-110"]
 def timing (r : MobilityResource) : TimingSource :=
   match r.associatedSsb with
   | some _ => .cell r.cellId
   | none => .servingCell (r.refServCellIndex.getD 0)
+
+/-- The other timing that the UE may use for a resource: that of the cell of
+`cellId`, only when `associatedSSB` is present. -/
+@[req "REQ-38331-6.3.2-112"]
+def permittedCellTiming (r : MobilityResource) : Option TimingSource :=
+  r.associatedSsb.map fun _ => .cell r.cellId
 
 /-- `refServCellIndex` is present only with a resource without `associatedSSB`,
 and the serving cell it names is in the band of the resources. -/

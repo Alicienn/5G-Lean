@@ -707,13 +707,17 @@ structure SkipCtx where
   uciMultiplexed : Bool
   aperiodicCsi : Bool
   zeroMacSdus : Bool
-  onlyPeriodicBsrNoData : Bool
+  /-- The MAC PDU includes only the periodic BSR. -/
+  onlyPeriodicBsr : Bool
+  /-- There is data available for at least one LCG. -/
+  dataAvailableAnyLcg : Bool
   onlyPaddingBsr : Bool
 
 /-- The MAC PDU is not generated for the HARQ entity. -/
 @[req "REQ-38321-5.4.3.1.3-018" "REQ-38321-5.4.3.1.3-019"]
 def skipUplinkTx (c : SkipCtx) : Bool :=
-  let content := c.zeroMacSdus && (c.onlyPeriodicBsrNoData || c.onlyPaddingBsr)
+  let content :=
+    c.zeroMacSdus && ((c.onlyPeriodicBsr && !c.dataAvailableAnyLcg) || c.onlyPaddingBsr)
   if (c.enhancedSkipDynamic && c.gntCRnti) || (c.enhancedSkipConfigured && c.gntConfigured) then
     !c.uciMultiplexed && !c.aperiodicCsi && content
   else if (c.skipDynamic && c.gntCRnti) || c.gntConfigured then

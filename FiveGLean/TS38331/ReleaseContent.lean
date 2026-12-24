@@ -18,6 +18,8 @@ open FiveGLean.Spec
 inductive Act where
   | stop (timer : String)
   | start (timer : String)
+  /-- Start a timer with the value that the message gives. -/
+  | startFor (timer : String) (value : Nat)
   | store (what : String)
   | release (what : String)
   | remove (what : String)
@@ -78,8 +80,9 @@ structure Redirect where
   cnType : Option String := none
   voiceFallback : Bool := false
   priorities : Bool := false
-  t320 : Bool := false
-  deprioritisation : Bool := false
+  t320 : Option Nat := none
+  /-- `deprioritisationTimer` of `deprioritisationReq`. -/
+  deprioritisation : Option Nat := none
   supportsDeprioritisation : Bool := false
   deriving Repr, DecidableEq
 
@@ -93,19 +96,23 @@ def redirection (r : Redirect) : List Act :=
 @[req "REQ-38331-5.3.8.3-016" "REQ-38331-5.3.8.3-017" "REQ-38331-5.3.8.3-018"]
 def priorities (r : Redirect) : List Act :=
   if r.priorities then
-    .store "cellReselectionPriorities" :: when_ r.t320 [.start "T320"]
+    .store "cellReselectionPriorities" ::
+      (r.t320.map fun v => Act.startFor "T320" v).toList
   else [.apply "broadcast reselection priorities"]
 
 @[req "REQ-38331-5.3.8.3-019" "REQ-38331-5.3.8.3-020"]
 def deprioritise (r : Redirect) : List Act :=
-  when_ (r.deprioritisation && r.supportsDeprioritisation)
-    [.start "T325", .store "deprioritisationReq"]
+  when_ r.supportsDeprioritisation
+    (match r.deprioritisation with
+      | some v => [.startFor "T325" v, .store "deprioritisationReq"]
+      | none => [])
 
 /-! ## Idle measurement configuration -/
 
 structure IdleConfig where
   t331Running : Bool := false
   setup : Bool := false
+  measIdleDuration : Nat := 0
   /-- The optional fields present, by name. -/
   fields : List String := []
   deriving Repr, DecidableEq
@@ -118,7 +125,7 @@ def idleFields : List String :=
   "REQ-38331-5.3.8.3-024"]
 def idleMeasurements (c : IdleConfig) : List Act :=
   when_ c.t331Running [.stop "T331", .apply "5.7.8.3"]
-    ++ when_ c.setup ([.store "measIdleDuration", .start "T331"]
+    ++ when_ c.setup ([.store "measIdleDuration", .startFor "T331" c.measIdleDuration]
       ++ (idleFields.filter c.fields.contains).map .store)
 
 @[req "REQ-38331-5.3.8.3-025" "REQ-38331-5.3.8.3-026" "REQ-38331-5.3.8.3-027"
@@ -149,13 +156,22 @@ inductive SetupRelease where
   | release
   deriving Repr, DecidableEq
 
+/-- An RLC bearer as the re-establishment for small data sees it. -/
+structure RlcRef where
+  id : Nat
+  /-- It belongs to a broadcast or multicast MRB. -/
+  mrb : Bool := false
+  suspended : Bool := false
+  deriving Repr, DecidableEq
+
 structure Suspend where
   sdtDrbs : List Nat := []
   sdtSrb2 : Bool := false
   sdtConfigured : Bool := false
-  rlcBearers : List Nat := []
+  rlcBearers : List RlcRef := []
   cgSdt : Bool := false
-  srsInactive : Bool := false
+  srsPosInactive : Bool := false
+  srsPosTxHopping : Bool := false
   srsValidityNonPreconfig : SetupRelease := .absent
   srsValidityPreconfig : SetupRelease := .absent
   deriving Repr, DecidableEq
@@ -182,7 +198,8 @@ def smallData (s : Suspend) : List Act :=
   when_ s.sdtConfigured
     (s.sdtDrbs.map (fun d => .apply s!"SDT on DRB {d}")
       ++ when_ s.sdtSrb2 [.apply "SDT on SRB2"]
-      ++ s.rlcBearers.map (fun b => .reestablish s!"RLC bearer {b}")
+      ++ (s.rlcBearers.filter fun b => !b.mrb && !b.suspended).map
+        (fun b => .reestablish s!"RLC bearer {b.id}")
       ++ .apply "PDCP SDU discard on SRB1"
         :: when_ s.sdtSrb2 [.apply "PDCP SDU discard on SRB2"])
 
@@ -191,7 +208,7 @@ def smallData (s : Suspend) : List Act :=
 def resources (s : Suspend) : List Act :=
   when_ (s.sdtConfigured && s.cgSdt)
       [.apply "CG-SDT resources", .start "cg-SDT-TimeAlignmentTimer"]
-    ++ when_ s.srsInactive
+    ++ when_ (s.srsPosInactive || s.srsPosTxHopping)
       [.apply "inactive positioning SRS", .start "inactivePosSRS-TimeAlignmentTimer"]
     ++ (match s.srsValidityNonPreconfig with
       | .setup => [.apply "validity area SRS", .start "inactivePosSRS-ValidityAreaTAT"]
@@ -250,7 +267,9 @@ theorem used_object_survives (ids : List MeasId) (m : MeasId) (h : m ∈ ids)
 /-! ### Relay, NCR and application layer -/
 
 structure Roles where
+  /-- The UE is an NCR-MT. -/
   ncr : Bool := false
+  ncrFwdConfigured : Bool := false
   ncrPeriodic : Bool := false
   remoteUeNoMp : Bool := false
   pc5Released : Bool := false
@@ -259,7 +278,7 @@ structure Roles where
 
 @[req "REQ-38331-5.3.8.3-049" "REQ-38331-5.3.8.3-050"]
 def ncrForwarding (r : Roles) : List Act :=
-  when_ r.ncr [.indicate (if r.ncrPeriodic then "NCR-Fwd: continue periodic sets only"
+  when_ (r.ncr && r.ncrFwdConfigured) [.indicate (if r.ncrPeriodic then "NCR-Fwd: continue periodic sets only"
     else "NCR-Fwd: cease forwarding")]
 
 @[req "REQ-38331-5.3.8.3-051" "REQ-38331-5.3.8.3-052" "REQ-38331-5.3.8.3-053"]
@@ -329,6 +348,7 @@ def storedAfterReply (m : ResumeReply) : Context := { refresh m with ncc := m.cu
 @[req "REQ-38331-5.3.8.3-057" "REQ-38331-5.3.8.3-066"]
 def resumeReplyActions (m : ResumeReply) : List Act :=
   when_ m.t319 [.stop "T319"] ++ when_ m.t319a [.stop "T319a"]
+    ++ [.store "SDT procedure not ongoing"]
 
 def notInContext : List String :=
   ["reconfigurationWithSync of the PCell", "reconfigurationWithSync of the PSCell",
@@ -412,8 +432,8 @@ def n3cRelaying (p : Paths) : List Act :=
     [.release "n3c-IndirectPathConfigRelay", .indicate "non-3GPP connection not used"]
 
 structure Final where
-  t380 : Bool := false
-  waitTime : Bool := false
+  t380 : Option Nat := none
+  waitTime : Option Nat := none
   t390 : Bool := false
   remoteCapable : Bool := false
   resumeIndication : Bool := false
@@ -421,9 +441,11 @@ structure Final where
 
 @[req "REQ-38331-5.3.8.3-090" "REQ-38331-5.3.8.3-091" "REQ-38331-5.3.8.3-092"]
 def waiting (f : Final) : List Act :=
-  when_ f.t380 [.start "T380"]
-    ++ when_ f.waitTime
-      [.start "T302", .indicate "barring for all access categories but 0 and 2"]
+  (f.t380.map fun v => Act.startFor "T380" v).toList
+    ++ (match f.waitTime with
+      | some v => [.startFor "T302" v,
+          .indicate "barring for all access categories but 0 and 2"]
+      | none => [])
 
 @[req "REQ-38331-5.3.8.3-093" "REQ-38331-5.3.8.3-094" "REQ-38331-5.3.8.3-095"]
 def barringEnd (f : Final) : List Act :=
@@ -529,24 +551,24 @@ private theorem exits_idle (c : IdleConfig) : (idleMeasurements c).countP Act.is
 private theorem exits_smallData (s : Suspend) : (smallData s).countP Act.isExit = 0 := by
   unfold smallData
   refine countP_when _ _ ?_
-  obtain ⟨_, a, _, _, _, _, _, _⟩ := s
+  obtain ⟨_, a, _, _, _, _, _, _, _⟩ := s
   cases a <;> simp [List.countP_eq_zero, Act.isExit, when_]
 
 private theorem exits_resources (s : Suspend) :
     (resources s ++ preconfiguredAreas s).countP Act.isExit = 0 := by
-  obtain ⟨_, _, a, _, b, c, d, e⟩ := s
-  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
+  obtain ⟨_, _, a, _, b, c, c', d, e⟩ := s
+  cases a <;> cases b <;> cases c <;> cases c' <;> cases d <;> cases e <;> rfl
 
 private theorem exits_roles (r : Roles) :
     (ncrForwarding r ++ srb1 r ++ appLayer r).countP Act.isExit = 0 := by
-  obtain ⟨a, b, c, d, l⟩ := r
-  have h : (appLayer ⟨a, b, c, d, l⟩).countP Act.isExit = 0 := by
+  obtain ⟨a, a', b, c, d, l⟩ := r
+  have h : (appLayer ⟨a, a', b, c, d, l⟩).countP Act.isExit = 0 := by
     rw [List.countP_eq_zero]
     intro x hx
     simp only [appLayer, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hx
     obtain ⟨i, -, rfl | rfl | rfl⟩ := hx <;> simp [Act.isExit]
   rw [List.countP_append, h]
-  cases a <;> cases b <;> cases c <;> cases d <;> rfl
+  cases a <;> cases a' <;> cases b <;> cases c <;> cases d <;> rfl
 
 private theorem exits_paths (p : Paths) :
     (relayResources p ++ indirectPaths p ++ n3cRelaying p).countP Act.isExit = 0 := by
@@ -574,8 +596,13 @@ private theorem exits_held (s : Inactive) :
   · rw [List.countP_eq_zero]
     intro x hx
     split at hx
-    · cases h : s.reply.t319 <;> cases k : s.reply.t319a <;>
-        simp [resumeReplyActions, when_, h, k] at hx <;> rcases hx with rfl | rfl <;> simp [Act.isExit]
+    · simp only [resumeReplyActions, when_, List.mem_append, List.mem_singleton] at hx
+      rcases hx with (hx | hx) | rfl
+      · split at hx <;> simp at hx
+        subst hx; simp [Act.isExit]
+      · split at hx <;> simp at hx
+        subst hx; simp [Act.isExit]
+      · simp [Act.isExit]
     · simp only [freshContext, List.mem_append, List.mem_map] at hx
       rcases hx with (hx | hx) | ⟨_, _, rfl⟩
       · cases h : s.held.csiLogConfig <;> simp [when_, h] at hx

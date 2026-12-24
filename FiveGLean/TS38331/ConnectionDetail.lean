@@ -39,21 +39,30 @@ theorem identity_fits_39_bits (t : Option Nat) (r : Nat) :
   cases t <;> exact Nat.mod_lt _ (by decide)
 
 /-- While the answer is pending the UE keeps measuring for cell re-selection
-and reselects when the conditions hold; a RedCap UE without CD-SSB in its
-initial BWP may. -/
+and reselects when the conditions hold. An (e)RedCap UE whose RedCap-specific
+initial downlink BWP has no CD-SSB is free to stop. -/
 @[req "REQ-38331-5.3.3.3-005" "REQ-38331-5.3.13.3-016"]
-def mustKeepMeasuring (redCapWithoutCdSsb : Bool) : Bool := !redCapWithoutCdSsb
+def mustKeepMeasuring (redCap initialBwpHasCdSsb : Bool) : Bool := !redCap || initialBwpHasCdSsb
 
-/-- The slice group of highest priority among those tied to the slices that
+/-- The slice group of highest priority among those that `SIB1` includes (as
+pairs of identity and priority) and that are associated with the slices that
 trigger the access. -/
 @[req "REQ-38331-5.3.3.2-004" "REQ-38331-5.3.13.2-006"]
-def nsagToApply (candidates : List (Nat × Nat)) : Option (Nat × Nat) :=
-  candidates.foldl (fun best c =>
+def nsagToApply (sib1Nsags : List (Nat × Nat)) (associated : List Nat) : Option (Nat × Nat) :=
+  (sib1Nsags.filter fun c => associated.contains c.1).foldl (fun best c =>
     match best with
     | none => some c
     | some b => if b.2 < c.2 then some c else some b) none
 
 /-! ## Receiving `RRCSetup` (5.3.3.4) -/
+
+/-- What the release of the RRC configuration on a fallback leaves. -/
+inductive Kept where
+  | defaultL1
+  | defaultMacCellGroup
+  | ccch
+  | broadcastMrbs
+  deriving Repr, DecidableEq
 
 inductive Step where
   | ceaseForwarding
@@ -62,7 +71,8 @@ inductive Step where
   | stopPosSrsTat
   | stopPosSrsValidityTat
   | resetMac
-  | releaseConfiguration
+  /-- Release the RRC configuration, all but `kept`. -/
+  | releaseConfiguration (kept : List Kept)
   | stopT319a
   | sdtNotOngoing
   | stopT390
@@ -79,6 +89,8 @@ structure Fallback where
   posSrs : Bool := false
   posValidityArea : Bool := false
   multicastInactive : Bool := false
+  /-- The `timeAlignmentTimer` of the PTAG of `tag-Id` is running. -/
+  ptagTatRunning : Bool := false
   deriving Repr, DecidableEq
 
 /-- What a fallback from resume or re-establishment undoes first. -/
@@ -86,15 +98,18 @@ structure Fallback where
   "REQ-38331-5.3.3.4-005"]
 def timingSteps (f : Fallback) : List Step :=
   (if f.ncrMt then [.ceaseForwarding] else [])
-    ++ (if f.cgSdt then [.stopCgSdtTat, .startPtagTat] else [])
+    ++ (if f.cgSdt then .stopCgSdtTat :: (if f.ptagTatRunning then [] else [.startPtagTat])
+      else [])
     ++ (if f.posSrs then [.stopPosSrsTat] else [])
 
 @[req "REQ-38331-5.3.3.4-006" "REQ-38331-5.3.3.4-007" "REQ-38331-5.3.3.4-011"]
 def fallbackSteps (f : Fallback) : List Step :=
   timingSteps f ++ (if f.posValidityArea then [.stopPosSrsValidityTat] else [])
-    ++ (if f.multicastInactive then [.resetMac] else []) ++ [.releaseConfiguration]
+    ++ (if f.multicastInactive then [.resetMac] else [])
+    ++ [.releaseConfiguration [.defaultL1, .defaultMacCellGroup, .ccch, .broadcastMrbs]]
 
-theorem fallback_releases (f : Fallback) : .releaseConfiguration ∈ fallbackSteps f := by
+theorem fallback_releases (f : Fallback) : .releaseConfiguration
+    [.defaultL1, .defaultMacCellGroup, .ccch, .broadcastMrbs] ∈ fallbackSteps f := by
   simp [fallbackSteps]
 
 @[req "REQ-38331-5.3.3.4-021" "REQ-38331-5.3.3.4-022"]
@@ -282,9 +297,16 @@ structure CompleteCtx where
   rlf : Option Scope := none
   successHo : Option Scope := none
   successPsCell : Option Scope := none
+  /-- The report of TS 36.331 and the capability for cross-RAT RLF reporting. -/
+  rlfLte : Option Scope := none
+  crossRatRlf : Bool := false
+  mobilityHistorySupported : Bool := false
   mobilityHistory : Bool := false
-  keptAppConfig : Bool := false
-  segmentationByMaxCapa : Bool := false
+  appConfigs : List AppConfig := []
+  /-- Uplink segmentation of `UECapabilityInformation` is supported, and allowed
+  by `rrc-MaxCapaSegAllowed`. -/
+  maxCapaSegSupported : Bool := false
+  maxCapaSegAllowed : Bool := false
   /-- `speedStateReselectionPars` in SIB2, and the mobility state before
   connecting. -/
   speedStatePars : Bool := false
@@ -337,7 +359,8 @@ theorem s_tmsi_reassembles (t : Nat) : t / 2 ^ 39 * 2 ^ 39 + t % 2 ^ 39 = t := b
   omega
 
 @[req "REQ-38331-5.3.3.4-047" "REQ-38331-5.3.3.4-048"]
-def identityList (c : CompleteCtx) : IdentityList := if c.viaNpn then .npn else .plmn
+def identityList (c : CompleteCtx) : IdentityList × Nat :=
+  (if c.viaNpn then .npn else .plmn, c.selectedPlmn)
 
 /-- `registeredAMF` with `guami-Type`; its PLMN identity only when it differs
 from the selected PLMN. -/
@@ -388,13 +411,16 @@ def sigLogAvailability (c : CompleteCtx) : Option Bool :=
   "REQ-38331-5.3.3.4-068"]
 def reportFlags (c : CompleteCtx) : ReportFlags :=
   let has := fun (s : Option Scope) => s.any fun s => s.covers c.rplmn c.snpn
-  ⟨has c.connEstFail, has c.rlf, has c.successHo, has c.successPsCell⟩
+  ⟨has c.connEstFail,
+    has c.rlf || (c.crossRatRlf && c.rlfLte.any (·.plmns.contains c.rplmn)),
+    has c.successHo, has c.successPsCell⟩
 
 /-- `mobilityHistoryAvail`, `measConfigReportAppLayerAvailable` and
 `ul-RRC-MaxCapaSegments`. -/
 @[req "REQ-38331-5.3.3.4-069" "REQ-38331-5.3.3.4-070" "REQ-38331-5.3.3.4-072"]
 def capabilityFlags (c : CompleteCtx) : Bool × Bool × Bool :=
-  (c.mobilityHistory, c.keptAppConfig, c.segmentationByMaxCapa)
+  (c.mobilityHistorySupported && c.mobilityHistory, c.appConfigs.any (·.keptInIdle),
+    c.maxCapaSegSupported && c.maxCapaSegAllowed)
 
 /-- `mobilityState` and `flightPathInfoAvailable`. -/
 @[req "REQ-38331-5.3.3.4-073" "REQ-38331-5.3.3.4-074"]
@@ -420,7 +446,7 @@ structure SetupComplete where
 /-- The message that goes to lower layers, which ends the procedure. -/
 @[req "REQ-38331-5.3.3.4-075"]
 def submitSetupComplete (c : CompleteCtx) : List SetupComplete :=
-  [{ sTmsi := sTmsiValue c, identityList := identityList c, selectedPlmn := c.selectedPlmn,
+  [{ sTmsi := sTmsiValue c, identityList := (identityList c).1, selectedPlmn := (identityList c).2,
      registeredAmf := registeredAmf c, upperLists := upperLists c, nodes := nodeIndications c,
      measAvailable := measAvailability c, log := logFlags c, sigLog := sigLogAvailability c,
      reports := reportFlags c, capability := capabilityFlags c, closing := closingFields c }]
@@ -439,19 +465,20 @@ inductive ReleaseCause where
 
 inductive CellChangeOutcome where
   | goIdle (cause : ReleaseCause)
-  | alleviateBarring
+  /-- Stop T390 for all access categories, then the actions of 5.3.14.4. -/
+  | stopT390AndAlleviate
   | nothing
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.3.3.6-002" "REQ-38331-5.3.3.6-003" "REQ-38331-5.3.3.6-004"]
 def cellChangeInSetup (t300OrT302 t390 : Bool) : CellChangeOutcome :=
   if t300OrT302 then .goIdle .connectionFailure
-  else if t390 then .alleviateBarring else .nothing
+  else if t390 then .stopT390AndAlleviate else .nothing
 
 @[req "REQ-38331-5.3.13.6-002" "REQ-38331-5.3.13.6-003" "REQ-38331-5.3.13.6-004"]
 def cellChangeInResume (t319OrT302OrSdt t390 : Bool) : CellChangeOutcome :=
   if t319OrT302OrSdt then .goIdle .resumeFailure
-  else if t390 then .alleviateBarring else .nothing
+  else if t390 then .stopT390AndAlleviate else .nothing
 
 /-- A pending request never survives a cell change. -/
 theorem pending_request_abandoned (t390 : Bool) :
@@ -543,11 +570,24 @@ theorem reselection_releases_pos_srs (c : ResumeCellChange) (p : c.pending = fal
 
 /-! ## The record of a failed request (5.3.3.7, 5.3.13.5) -/
 
-/-- After `connEstFailCount` consecutive T300 expiries on a cell, an offset
-applies to it in cell re-selection. -/
+/-- `connEstFailureControl`. -/
+structure ConnEstFailureControl where
+  connEstFailCount : Nat
+  /-- `connEstFailOffsetValidity`. -/
+  validity : Nat
+  /-- `connEstFailOffset`. -/
+  offset : Nat
+  deriving Repr, DecidableEq
+
+/-- The `Qoffsettemp` of a cell whose `SIB1` includes `control`: after
+`connEstFailCount` consecutive T300 expiries on it, `connEstFailOffset` for the
+validity period. -/
 @[req "REQ-38331-5.3.3.7-003"]
-def offsetApplies (supported : Bool) (consecutive connEstFailCount : Nat) : Bool :=
-  supported && connEstFailCount ≤ consecutive
+def qOffsetTemp (supported : Bool) (control : Option ConnEstFailureControl)
+    (consecutive elapsed : Nat) : Option Nat :=
+  control.bind fun c =>
+    if supported && c.connEstFailCount ≤ consecutive && elapsed < c.validity then some c.offset
+    else none
 
 @[req "REQ-38331-5.3.3.7-004" "REQ-38331-5.3.13.5-009"]
 def mayDiscardRecord (hours : Nat) : Bool := 48 ≤ hours

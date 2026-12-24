@@ -189,8 +189,8 @@ def ap2 := run cfgG cfgA [.envA (.newConn 20 10), .envB (.newConn 10 21), .envA 
 /-! ## 8.11 Trace -/
 
 def tid : Val := .octets [1, 2, 3, 4, 5, 6, 7, 8]
-def mdtNrV (act : Nat) (ext : List Val) : Val :=
-  .seq [some (.enum act), some (.choice 0 .null), some (.choice 0 .null), none, if ext.isEmpty then none else some (.seqOf ext)] []
+def mdtNrV (act : Nat) (ext : List Val) (scope : Val := .choice 0 .null) : Val :=
+  .seq [some (.enum act), some scope, some (.choice 0 .null), none, if ext.isEmpty then none else some (.seqOf ext)] []
 def extItem (id : Nat) (v : Val) : Val := .seq [some (.int (id : Int)), some (.enum 1), some v] []
 def mdtConfV (act : Nat) (nrExt : List Val) (top : List Val := []) : Val :=
   .seq [some (mdtNrV act nrExt), none, if top.isEmpty then none else some (.seqOf top)] []
@@ -216,6 +216,14 @@ def t4 := run cfgG cfgA (tr0 ++ [.envB (.initiate (traceStartM (some (mdtConfV 1
 #guard (gE t4).any fun | .startTrace _ _ p => p.sliceScope.isNone | _ => false
 def t5 := run cfgG cfgA (tr0 ++ [.envB (.initiate (traceStartM (some (mdtConfV 0 [sl])))), .deliverBA])
 #guard (gE t5).any fun | .startTrace _ _ p => p.sliceScope == some (.octets [5]) | _ => false
+-- The PNI-NPN Area Scope of MDT is ignored only when the Area Scope of MDT is PNI-NPN
+-- based (identifier 410), not for another `choice-Extensions` scope (here 411).
+def pniScope := extItem idPNINPNAreaScopeofMDT (.octets [6])
+def areaExt (id : Nat) : Val := .choice 4 (.seq [some (.int (id : Int)), some (.enum 1), some .null] [])
+def pniPlan (scope : Val) :=
+  tracePlan cfgG (mdtConf? (.seq [some (mdtNrV 2 [pniScope] scope), none, none] []))
+#guard (pniPlan (areaExt 410)).pniNpnScope.isNone && (pniPlan (areaExt 410)).usesAreaScopePniNpn
+#guard (pniPlan (areaExt 411)).pniNpnScope == some (.octets [6]) && !(pniPlan (areaExt 411)).usesAreaScopePniNpn
 -- Unsupported MDT: no MDT session.
 def t6 := run { cfgG with supported := fun i => i != idMDTConfiguration } cfgA
   (tr0 ++ [.envB (.initiate (traceStartM (some (mdtConfV 2 [])))), .deliverBA])

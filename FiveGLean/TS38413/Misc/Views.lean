@@ -328,17 +328,16 @@ structure TraceAct where
   mdt : Option MdtConf
   deriving Repr, Inhabited, BEq
 
-/-- Decodes an `MDT-Configuration-NR`; `open_` decodes the contents of an open
-type. The PNI-NPN based alternative of `AreaScopeOfMDT-NR` is the extension
-alternative carrying the identifier `id-PNI-NPNBasedMDT` (alternative index 4,
-a `choice-Extensions` item, with the value `.choice 4 (.seq [some (.int 1)...])`
-reduced here to the index test below). -/
+/-- Decodes an `MDT-Configuration-NR`. The PNI-NPN based alternative of
+`AreaScopeOfMDT-NR` is a `choice-Extensions` item (alternative 4, a
+`.seq [some (.int id), _, _]`) with the identifier `id-PNI-NPNBasedMDT` (410);
+the other identifiers of that item are the SNPN and geography based scopes. -/
 def mdtNr? (v : Val) : Option MdtNr := do
   let act ← (V.field? v 0) >>= V.enum? >>= (fun i => mdtActivation? (.enum i))
   let scope ← V.field? v 1
   let ext := V.ext v 4
   let pni := match scope with
-    | .choice 4 _ => true
+    | .choice 4 (.seq (some (.int 410) :: _) _) => true
     | _ => false
   pure { activation := act, areaScopePniNpn := pni,
          pniNpnScope := ext.lookup idPNINPNAreaScopeofMDT,
