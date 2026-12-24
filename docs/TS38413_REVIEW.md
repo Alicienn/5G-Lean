@@ -66,8 +66,9 @@ composition exercises the behaviour.
 
 ## Simplifications to keep in mind
 
-* Directives to the environment carry IE values or keys without the PDU session or QoS flow
-  they concern, unless the key names them.
+* A directive carries, with each IE value, the identities of the list items that contain it
+  (PDU session, DRB, QoS flow). The other outputs to the environment do not all say which item
+  they concern.
 * `transferToSmf` carries session identifiers; the transfer octets are only in the message output.
 * Per QoS flow information is flattened in places: the response IEs of a PDU session
   modification are one list per transfer (8.2.3.2), and the Downlink TL Container of a release is

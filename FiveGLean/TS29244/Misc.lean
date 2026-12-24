@@ -116,7 +116,7 @@ theorem activate_uri (s : Session) (t : Option TraceInfo) (c : Config) (u : Opti
 
 /-- Deactivations: a null length Trace Information ends the measurement (and, with
 both, the trace); a null length configuration keeps the trace. -/
-@[req "REQ-29244-5.15A.2-006" "REQ-29244-5.15A.3-004" "REQ-29244-5.15A.3-009" "REQ-29244-5.15-004"]
+@[req "REQ-29244-5.15A.2-006" "REQ-29244-5.15A.3-004" "REQ-29244-5.15A.3-009"]
 def deactivate (s : Session) (nullTrace nullConfig : Bool) : Session :=
   if nullTrace then { s with trace := none, config := none }
   else if nullConfig then { s with config := none } else s
