@@ -83,9 +83,13 @@ def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : B
 @[req "REQ-38331-6.3.5-014"]
 def subchannelsAllowed (minimum maximum used : Nat) : Bool := minimum ≤ used && used ≤ maximum
 
-/-- A delay bound in units of 0.5 ms, in microseconds. -/
+/-- Whether the delay that a packet experiences respects the packet delay
+budget, an upper bound configured in units of 0.5 ms. -/
 @[req "REQ-38331-6.3.5-015" "REQ-38331-6.3.5-029"]
-def delayBoundMicros (units : Nat) : Nat := units * 500
+def withinDelayBudget (units delayMicros : Nat) : Bool := decide (delayMicros ≤ units * 500)
+
+#guard withinDelayBudget 4 2000
+#guard !withinDelayBudget 4 2001
 
 /-- With `sl-ReportOnLeave`, the leaving condition of a frequency in the
 triggered list starts the reporting procedure. -/

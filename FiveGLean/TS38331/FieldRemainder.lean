@@ -173,11 +173,18 @@ def resetForFullConfig (reset endToEndU2u : Bool) (d : SmallProc.SidelinkDestina
     SmallProc.SidelinkDestination :=
   if reset then SmallProc.sidelinkReset endToEndU2u d else d
 
-/-- The split delay budget of the first hop: an upper bound of the delay of
-each listed QoS flow. Each entry holds a `sl-QoS-FlowIdentity` and its own
-`sl-SplitPacketDelayBudget` in units of 0.5 ms; the result is in microseconds. -/
+/-- Whether the delay that a packet of a QoS flow experiences on the first PC5
+hop, between the L2 U2U Relay UE and the L2 U2U Remote UE, respects the split
+delay budget of that flow. Each entry holds a `sl-QoS-FlowIdentity` and its
+`sl-SplitPacketDelayBudget`, an upper bound in units of 0.5 ms. `none` for a
+flow that is not listed. -/
 @[req "REQ-38331-6.6.2-008"]
-def splitBudgetMicros (entries : List (Nat × Nat)) : List (Nat × Nat) :=
-  entries.map fun (flow, units) => (flow, units * 500)
+def withinSplitBudget (entries : List (Nat × Nat)) (flow firstHopDelayMicros : Nat) :
+    Option Bool :=
+  (entries.lookup flow).map fun units => decide (firstHopDelayMicros ≤ units * 500)
+
+#guard withinSplitBudget [(1, 4), (2, 10)] 2 5000 = some true
+#guard withinSplitBudget [(1, 4), (2, 10)] 1 2001 = some false
+#guard withinSplitBudget [(1, 4)] 3 0 = none
 
 end FiveGLean.TS38331.FieldRest
