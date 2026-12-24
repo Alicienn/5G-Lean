@@ -193,6 +193,14 @@ def scgSync (m : Message) : Bool :=
     | some (.setupNr _ scg) => scg.secondaryCellGroup.any (·.sync.isSome)
     | _ => false
 
+/-- A reconfiguration with sync that has succeeded: the random access that it
+triggered completed, or lower layers reported the RACH-less handover or LTM
+switch done. It says which cell groups had `reconfigurationWithSync`. -/
+structure SyncSuccess where
+  mcg : Bool := false
+  scg : Bool := false
+  deriving Repr, DecidableEq
+
 /-! ## The content of the message -/
 
 inductive Item where
@@ -682,11 +690,11 @@ def updateConditions (mcg : Bool) (applied : Nat) (v : Conditional.Var) : Condit
   | some e => { v with entries := v.entries.map (takeConditions mcg e.execConds) }
   | none => v
 
-/-- After a sync, a subsequent conditional reconfiguration being applied
-replaces the execution conditions of the entries it names. -/
+/-- After a successful sync, a subsequent conditional reconfiguration that was
+applied replaces the execution conditions of the entries it names. -/
 @[req "REQ-38331-5.3.5.3-178" "REQ-38331-5.3.5.3-179"]
-def storeSubsequentConditions (c : Ctx) (m : Message) : Stage := fun d =>
-  if mcgSync m || scgSync m then
+def storeSubsequentConditions (c : Ctx) (s : SyncSuccess) : Stage := fun d =>
+  if s.mcg || s.scg then
     match c.appliedCond with
     | some (true, i) => ({ d with cond := updateConditions true i d.cond }, [])
     | some (false, i) => ({ d with scgCond := updateConditions false i d.scgCond }, [])
@@ -756,13 +764,13 @@ theorem used_and_ordinary_ids_kept (u : List Nat) (v : MeasCfg.VarMeas) (m : Mea
     rcases k with k | k <;> simp_all
   simpa using kept
 
-/-- After a sync of the MCG, or of the SCG with CPA, CPC or subsequent CPAC
-configured, only the subsequent entries stay, and what served the others
-goes. -/
+/-- After a successful sync of the MCG, or of the SCG with CPA, CPC or
+subsequent CPAC configured, only the subsequent entries stay, and what served
+the others goes. -/
 @[req "REQ-38331-5.3.5.3-180" "REQ-38331-5.3.5.3-182" "REQ-38331-5.3.5.3-183"
   "REQ-38331-5.3.5.3-184"]
-def cleanConditional (ltm : List Nat) (c : Ctx) (m : Message) : Stage := fun d =>
-  if mcgSync m || (scgSync m && c.cpaConfigured) then
+def cleanConditional (ltm : List Nat) (c : Ctx) (s : SyncSuccess) : Stage := fun d =>
+  if s.mcg || (s.scg && c.cpaConfigured) then
     let used := usedMeasIds ltm d
     ({ d with
         cond := keepSubsequent d.cond
@@ -774,8 +782,8 @@ def cleanConditional (ltm : List Nat) (c : Ctx) (m : Message) : Stage := fun d =
 /-- After the same syncs, the E-UTRA `VarConditionalReconfiguration` of
 TS 36.331 is emptied too. -/
 @[req "REQ-38331-5.3.5.3-181"]
-def eutraCleanup (c : Ctx) (m : Message) : List Step :=
-  when_ (mcgSync m || (scgSync m && c.cpaConfigured)) [.releaseEutraConditional]
+def eutraCleanup (c : Ctx) (s : SyncSuccess) : List Step :=
+  when_ (s.mcg || (s.scg && c.cpaConfigured)) [.releaseEutraConditional]
 
 /-- Without `retainLoggedMeasurements` the CSI log is discarded. -/
 @[req "REQ-38331-5.3.5.3-102"]
@@ -833,14 +841,14 @@ def assistanceFor (scg sync recent : Bool) (prohibit leaveOrWait : Option Nat) :
   else []
 
 @[req "REQ-38331-5.3.5.3-185" "REQ-38331-5.3.5.3-186" "REQ-38331-5.3.5.3-187"]
-def resendAssistance (m : Message) (r : Recent) : List Resend :=
-  assistanceFor false (mcgSync m) r.assistanceMcg r.prohibitValue r.leaveOrWaitValue
-  ++ assistanceFor true (scgSync m) r.assistanceScg r.prohibitValue r.leaveOrWaitValue
+def resendAssistance (s : SyncSuccess) (r : Recent) : List Resend :=
+  assistanceFor false s.mcg r.assistanceMcg r.prohibitValue r.leaveOrWaitValue
+  ++ assistanceFor true s.scg r.assistanceScg r.prohibitValue r.leaveOrWaitValue
 
 @[req "REQ-38331-5.3.5.3-188"]
-def resendSidelink (c : Ctx) (m : Message) (r : Recent) : List Resend :=
-  if r.sib12 && ((mcgSync m && r.sidelinkSentLastSecond) ||
-      ((mcgSync m || scgSync m) && c.appliedCond.isSome && r.sidelinkCapable &&
+def resendSidelink (c : Ctx) (s : SyncSuccess) (r : Recent) : List Resend :=
+  if r.sib12 && ((s.mcg && r.sidelinkSentLastSecond) ||
+      ((s.mcg || s.scg) && c.appliedCond.isSome && r.sidelinkCapable &&
         r.sidelinkSentSinceConfigured)) then [.sidelinkInformation]
   else []
 
@@ -848,8 +856,8 @@ def resendSidelink (c : Ctx) (m : Message) (r : Recent) : List Resend :=
 reporting SRB, SRB4 if none is configured; segments are discarded if
 segmentation is no longer allowed. -/
 @[req "REQ-38331-5.3.5.3-189" "REQ-38331-5.3.5.3-190" "REQ-38331-5.3.5.3-191"]
-def resendReport (m : Message) (r : Recent) : List Resend :=
-  if (mcgSync m || scgSync m) && r.reportPending then
+def resendReport (s : SyncSuccess) (r : Recent) : List Resend :=
+  if (s.mcg || s.scg) && r.reportPending then
     let srb := r.reportingSrb.getD 4
     [if r.reportSegmented then
       (if r.segmentationAllowed then .appSegments srb else .discardAppSegments)
@@ -857,20 +865,20 @@ def resendReport (m : Message) (r : Recent) : List Resend :=
   else []
 
 @[req "REQ-38331-5.3.5.3-192" "REQ-38331-5.3.5.3-193"]
-def resendSessionAndMbs (c : Ctx) (m : Message) (r : Recent) : List Resend :=
-  (if mcgSync m && r.srb4InTarget && c.appliedCond.isSome then
+def resendSessionAndMbs (c : Ctx) (s : SyncSuccess) (r : Recent) : List Resend :=
+  (if s.mcg && r.srb4InTarget && c.appliedCond.isSome then
     (r.sessions.filter fun x => x.2.1 && x.2.2).map fun x => .appSessionStatus x.1
   else [])
-  ++ (if mcgSync m && r.targetMbs &&
+  ++ (if s.mcg && r.targetMbs &&
       (r.mbsSentLastSecond || (c.appliedCond.isSome && r.mbsSentSinceReception)) then
       [.mbsInterest]
     else [])
 
-def resends (c : Ctx) (m : Message) (r : Recent) : List Resend :=
-  resendAssistance m r ++ resendSidelink c m r ++ resendReport m r ++ resendSessionAndMbs c m r
+def resends (c : Ctx) (s : SyncSuccess) (r : Recent) : List Resend :=
+  resendAssistance s r ++ resendSidelink c s r ++ resendReport s r ++ resendSessionAndMbs c s r
 
-theorem nothing_resent_without_sync (c : Ctx) (m : Message) (r : Recent)
-    (a : mcgSync m = false) (b : scgSync m = false) : resends c m r = [] := by
+theorem nothing_resent_without_sync (c : Ctx) (s : SyncSuccess) (r : Recent)
+    (a : s.mcg = false) (b : s.scg = false) : resends c s r = [] := by
   simp [resends, resendAssistance, assistanceFor, resendSidelink, resendReport,
     resendSessionAndMbs, a, b]
 
@@ -890,20 +898,25 @@ structure Env where
   ltmMeasIds : List Nat := []
 
 /-- The completion after the configuration `d` was applied: the content, the
-successful handover report, the submission, and then the variables. -/
+successful handover report and the submission. -/
 def run (e : Env) (m : Message) (d : Config) : Config × List Out :=
   let outs := (content e.ctx m d).map .item
     ++ (successHandover e.ctx m).map .step
     ++ (submission e.ctx m).map .step
-    ++ (eutraCleanup e.ctx m).map .step
-    ++ (resends e.ctx m e.recent).map .resend
-  let x := (Stage.then (discardCsiLog e.ctx m) <|
-    Stage.then (storeSubsequentConditions e.ctx m) (cleanConditional e.ltmMeasIds e.ctx m)) d
+  let x := discardCsiLog e.ctx m d
   let y : Config := if e.ctx.path = .srb1 ∧ e.ctx.firstAfterReestablishment = true then
       { x.1 with suspended := {} } else x.1
   (y, outs)
 
 /-! ## After success -/
+
+/-- What the UE does with the conditional reconfiguration and measurement
+variables, and which messages it sends again, once a reconfiguration with sync
+succeeds. -/
+def afterSuccess (e : Env) (s : SyncSuccess) (d : Config) : Config × List Out :=
+  let x := (Stage.then (storeSubsequentConditions e.ctx s)
+    (cleanConditional e.ltmMeasIds e.ctx s)) d
+  (x.1, (eutraCleanup e.ctx s).map .step ++ (resends e.ctx s e.recent).map .resend)
 
 /-- With `sl-IndirectPathAddChange`, T421 stops when the completion is
 acknowledged on the indirect path, or without split SRB1 duplication on the
@@ -1055,7 +1068,17 @@ theorem run_wellFormed (e : Env) (m : Message) (d : Config) (h : WellFormed d) :
     split
     · exact { hx with }
     · exact hx
-  have conds : Preserves (storeSubsequentConditions e.ctx m) := by
+  have all := csi _ h
+  unfold run
+  dsimp only
+  split
+  · exact { all with }
+  · exact all
+
+/-- So does what follows a successful sync. -/
+theorem afterSuccess_wellFormed (e : Env) (s : SyncSuccess) (d : Config) (h : WellFormed d) :
+    WellFormed (afterSuccess e s d).1 := by
+  have conds : Preserves (storeSubsequentConditions e.ctx s) := by
     intro x hx
     unfold storeSubsequentConditions
     split
@@ -1064,7 +1087,7 @@ theorem run_wellFormed (e : Env) (m : Message) (d : Config) (h : WellFormed d) :
       · exact { hx with scgCond := updateConditions_unique _ _ _ hx.scgCond }
       · exact hx
     · exact hx
-  have clean : Preserves (cleanConditional e.ltmMeasIds e.ctx m) := by
+  have clean : Preserves (cleanConditional e.ltmMeasIds e.ctx s) := by
     intro x hx
     unfold cleanConditional
     split
@@ -1074,12 +1097,7 @@ theorem run_wellFormed (e : Env) (m : Message) (d : Config) (h : WellFormed d) :
         cond := Conditional.IdsUnique.filter hx.cond
         scgCond := Conditional.IdsUnique.filter hx.scgCond }
     · exact hx
-  have all := clean _ (conds _ (csi _ h))
-  unfold run
-  dsimp only [Stage.then]
-  split
-  · exact { all with }
-  · exact all
+  exact clean _ (conds _ h)
 
 /-! ## Examples -/
 

@@ -4525,3 +4525,35 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-066	FiveGLean.TS38331.Recept
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-067	FiveGLean.TS38331.Reception.indirectPaths	93c0b17aa5ffd399	ed3d42cea7729cef	ba3741755375b52f	let r := IndirectPath.relaySide x d.relayUeMappings
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-068	FiveGLean.TS38331.Reception.ltm	4d4768a4f7f30714	a310a4740478ecd4	ce16c290190b3833	| .setup ie => ltmConfigure ie
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-069	FiveGLean.TS38331.Reception.ltm	6982eb5f93f74715	a310a4740478ecd4	ce16c290190b3833	| .release => ltmRelease false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-036	FiveGLean.TS38331.ReconfigContent.updateNrGapReporting	b431bccf61265588	1080aaead506ac30	22bb683e88d1c91b	needForGaps := applySr gaps r.needForGaps
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-037	FiveGLean.TS38331.ReconfigContent.updateNrGapReporting	15543aa4139d31c1	1080aaead506ac30	22bb683e88d1c91b	needForGaps := applySr gaps r.needForGaps
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-038	FiveGLean.TS38331.ReconfigContent.updateNrGapReporting	e677b7ce4ed4666e	1080aaead506ac30	22bb683e88d1c91b	needForNcsgNr := applySr ncsg r.needForNcsgNr
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-039	FiveGLean.TS38331.ReconfigContent.updateNrGapReporting	bcc15070086ab08e	1080aaead506ac30	22bb683e88d1c91b	needForNcsgNr := applySr ncsg r.needForNcsgNr
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-040	FiveGLean.TS38331.ReconfigContent.updateEutraGapReporting	0d415da826c0c208	0ed3b3452f4cada6	fea9c370b52bc413	needForNcsgEutra := applySr ncsg r.needForNcsgEutra
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-041	FiveGLean.TS38331.ReconfigContent.updateEutraGapReporting	f049c754bc035728	0ed3b3452f4cada6	fea9c370b52bc413	needForNcsgEutra := applySr ncsg r.needForNcsgEutra
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-042	FiveGLean.TS38331.ReconfigContent.updateOnDemandSib	14b37356974ca3c9	867ebbb9d80ce61e	804fa70d28bd70c7	onDemandSib := applySr field r.onDemandSib
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-043	FiveGLean.TS38331.ReconfigContent.updateOnDemandSib	025a1575f3e72ac2	867ebbb9d80ce61e	804fa70d28bd70c7	onDemandSib := applySr field r.onDemandSib
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-044	FiveGLean.TS38331.ReconfigContent.updateOnDemandSib	cf5032593175328c	867ebbb9d80ce61e	804fa70d28bd70c7	t350Running := r.t350Running && field != some .release
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-052	FiveGLean.TS38331.ReconfigContent.releaseOutsidePlmn	ad6103cdfe0e6caf	5bea7b34ed1d69cd	f37591b375b895c7	releaseApp (fun c => !c.plmns.contains rplmn) s
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-053	FiveGLean.TS38331.ReconfigContent.releaseOutsidePlmn	229c7ef78f0d6adf	5bea7b34ed1d69cd	f37591b375b895c7	releaseApp (fun c => !c.plmns.contains rplmn) s
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-054	FiveGLean.TS38331.ReconfigContent.releaseOutsidePlmn	79e9358d8a8df587	5bea7b34ed1d69cd	f37591b375b895c7	releaseApp (fun c => !c.plmns.contains rplmn) s
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-055	FiveGLean.TS38331.ReconfigContent.releaseOutsidePlmn	9957e47cca71f7e8	5bea7b34ed1d69cd	f37591b375b895c7	releaseApp (fun c => !c.plmns.contains rplmn) s
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-056	FiveGLean.TS38331.ReconfigContent.appLayerFollowUp	df7ec1347a73c566	fecf8215ff7fafa3	24560c8b9abf5d53	when_ (allowed && hasIdleConfig) [.perform "5.7.16.2 after completion"]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-061	FiveGLean.TS38331.ReconfigContent.appLayerFollowUp	76e146021a3bc638	fecf8215ff7fafa3	24560c8b9abf5d53	[.perform "5.3.5.13d"]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-084	FiveGLean.TS38331.Completion.scgResponse	2a8558ca33b96487	b49c765ab61822e2	b52e664bbd087d0f	| some (.setupEutra _ _) => [.eutraScgResponse]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-085	FiveGLean.TS38331.Completion.scgResponse	30b7accc285370b0	b49c765ab61822e2	b52e664bbd087d0f	.nrScgResponse ::
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-086	FiveGLean.TS38331.Completion.scgResponse	0e801c328dd67542	b49c765ab61822e2	b52e664bbd087d0f	.selectedCondReconfig id ::
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-087	FiveGLean.TS38331.Completion.scgResponse	fed3121d9422067b	b49c765ab61822e2	b52e664bbd087d0f	(c.newSkCounter.map .selectedSkCounter).toList
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-088	FiveGLean.TS38331.Completion.selectedPsCell	f205f1d310cb80eb	ff3db5bce44a33ca	3dde92b3dfebf44b	(c.psCellForCho.map .selectedPsCell).toList
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-112	FiveGLean.TS38331.Completion.laterAvailability	60e80a878bcdd8e2	ef2230d7bcc5869f	0ccccc22cdac71f3	opt (flightPathNews c.flightPath) .flightPathAvailable
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-113	FiveGLean.TS38331.Completion.laterAvailability	6706252320ce1dc1	ef2230d7bcc5869f	0ccccc22cdac71f3	opt c.appIdleUnsent .appReportAvailable
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-146	FiveGLean.TS38331.Completion.srb3_transfer_deactivation	27522d02a78147e4	e652cb7eb955ea30	757e053c96edd107	submission c m = deactivation (scgSync m)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-147	FiveGLean.TS38331.Completion.srb3_transfer_deactivation	30edc7777024c4c1	e652cb7eb955ea30	757e053c96edd107	submission c m = deactivation (scgSync m)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-148	FiveGLean.TS38331.Completion.srb3_transfer_deactivation	2143af89f99ecbd1	e652cb7eb955ea30	757e053c96edd107	submission c m = deactivation (scgSync m)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-149	FiveGLean.TS38331.Completion.srb3_transfer_deactivation	27522d02a78147e4	e652cb7eb955ea30	757e053c96edd107	submission c m = [.deactivateScg, .submit .srb1]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-152	FiveGLean.TS38331.Completion.srb3_reports_pscell	39ab8701d216b93d	d03e3c035d33f224	3d47ffc298d61083	.successPsCellInfo ∈ content c m d
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-154	FiveGLean.TS38331.Completion.srb1_submission	27522d02a78147e4	c4090d2b646cf524	491c83d041092bef	c.scgState = true → .deactivateScg ∈ submission c m
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-155	FiveGLean.TS38331.Completion.srb1_submission	f3236ccec13939c8	c4090d2b646cf524	491c83d041092bef	.activateScgWithoutSn ∈ submission c m
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-156	FiveGLean.TS38331.Completion.srb1_submission	538d44475907ab91	c4090d2b646cf524	491c83d041092bef	c.taReport = true → .taReportInitiation ∈ submission c m
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-157	FiveGLean.TS38331.Completion.srb1_submission	97fdb8f323462c87	c4090d2b646cf524	491c83d041092bef	.submit .srb1 ∈ submission c m
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-158	FiveGLean.TS38331.Completion.first_after_reestablishment	35432f8f62abd33a	802ebb1c558d6e1b	fbb91eb99534b5b7	(submission c m).getLast? = some .resumeSuspended

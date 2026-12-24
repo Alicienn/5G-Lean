@@ -212,11 +212,19 @@ def startsResume (s : State) (r : Reaction) : Bool :=
 def suspends (s : State) (r : Reaction) : Bool :=
   s.ue.rrc == .connected && r.1.rrc == .inactive
 
+/-- The random access of a reconfiguration with sync succeeded. -/
+def onSyncSuccess (env : State → Env) (s : State) : Reception.Config × List Out :=
+  if s.ue.rrc = .connected then
+    let x := Completion.afterSuccess (completionEnv env s) { mcg := true } s.cfg
+    (x.1, x.2.map .completion)
+  else (s.cfg, [])
+
 /-- The effect of an input on the configuration. -/
 def onInput (env : State → Env) (s : State) (r : Reaction) : In → Reception.Config × List Out
   | .reconfiguration m _ _ => onReconfiguration env s m r
   | .resume m _ _ => onResume env s m r
   | .other (.lower (.cellSelected true)) => onCellSelected env s
+  | .other (.lower .randomAccessSuccess) => onSyncSuccess env s
   | .other (.dl ⟨.rrcReestablishment ncc, _⟩ _) => onReestablishmentAnswer env s ncc r
   | .other _ => (s.cfg, [])
 
@@ -344,7 +352,7 @@ theorem idle_holds_no_radio (s : State) (h : Inv s) (hi : s.ue.rrc = .idle) :
 section
 -- The procedures are large: keep them folded while the proofs split on the
 -- step.
-attribute [local irreducible] Completion.run Reception.receive Reest.initiate Reest.onSelectedCell
+attribute [local irreducible] Completion.afterSuccess Completion.run Reception.receive Reest.initiate Reest.onSelectedCell
   Reest.onAnswer Reest.recovery Resume.initiate Resume.receive
 
 private theorem reconfiguration_wellFormed (s : State) (m : Reception.Message) (r : Reaction)
@@ -353,6 +361,13 @@ private theorem reconfiguration_wellFormed (s : State) (m : Reception.Message) (
   unfold onReconfiguration
   split
   · exact Completion.run_wellFormed _ _ _ (Reception.receive_wellFormed _ _ hm _ h)
+  · exact h
+
+private theorem syncSuccess_wellFormed (s : State) (h : Reception.WellFormed s.cfg) :
+    Reception.WellFormed (onSyncSuccess env s).1 := by
+  unfold onSyncSuccess
+  split
+  · exact Completion.afterSuccess_wellFormed _ _ _ h
   · exact h
 
 private theorem cellSelected_wellFormed (s : State) (h : Reception.WellFormed s.cfg) :
@@ -423,6 +438,7 @@ private theorem apply_wellFormed (s : State) (e : TEvent In T) (r : Reaction)
       split
       all_goals first
         | exact cellSelected_wellFormed env s h
+        | exact syncSuccess_wellFormed env s h
         | exact answer_wellFormed env s _ r h
         | exact h
         | (rename_i heq; cases heq)
