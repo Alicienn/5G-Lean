@@ -206,13 +206,26 @@ theorem selected_not_tried (p : RegisteredAmf → Bool) (tried : List Nat)
 
 /-- After a failure from an AMF, the UDM looks for one serving the UE over the other
 access and may retry with it. -/
-@[req "REQ-33501-6.1.5.2-009" "REQ-33501-6.1.5.2-010"]
+@[req "REQ-33501-6.1.5.2-009"]
 def udmRetryAmf (failed : RegisteredAmf) (amfs : List RegisteredAmf) : Option RegisteredAmf :=
   amfs.find? fun a => a.access != failed.access
 
 theorem retry_uses_other_access (f a : RegisteredAmf) (l : List RegisteredAmf)
     (h : udmRetryAmf f l = some a) : a ∈ l ∧ a.access ≠ f.access :=
   ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
+
+/-- The Nudm_UECM_Re-AuthenticationNotification of step 2, sent to the callback URI of the
+AMF with the SUPI of the UE. -/
+structure ReauthNotification where
+  callbackUri : String
+  supi : Octets
+  deriving DecidableEq, Repr
+
+/-- If an AMF of the other access is available, the UDM may select it and retry step 2. -/
+@[req "REQ-33501-6.1.5.2-010"]
+def udmRetryNotification (failed : RegisteredAmf) (amfs : List RegisteredAmf) (supi : Octets) :
+    Option ReauthNotification :=
+  (udmRetryAmf failed amfs).map fun a => { callbackUri := a.callbackUri, supi }
 
 /-- AMF state for a re-authentication asked by the home network. -/
 structure AmfReauth where
@@ -224,12 +237,19 @@ inductive ReauthReply where
   | acknowledge
   deriving DecidableEq, Repr
 
-/-- On a re-authentication notification the AMF decides on policy and UE state
-(`canRun`); an accepted request for an unreachable UE sets the pending flag. -/
+/-- The UE state the AMF looks at when the home network asks for a re-authentication. -/
+structure AmfUeState where
+  underHandover : Bool
+  underAuthentication : Bool
+  deriving DecidableEq, Repr
+
+/-- On a re-authentication notification the AMF decides with its local policy on the UE state
+whether to run the authentication; an accepted request for an unreachable UE sets the
+pending flag. -/
 @[req "REQ-33501-6.1.5.2-007" "REQ-33501-6.1.5.2-008"]
-def amfOnReauthNotification (canRun reachable : Bool) (s : AmfReauth) :
-    ReauthReply × AmfReauth × Bool :=
-  if !canRun then (.failure, s, false)
+def amfOnReauthNotification (localPolicy : AmfUeState → Bool) (ue : AmfUeState)
+    (reachable : Bool) (s : AmfReauth) : ReauthReply × AmfReauth × Bool :=
+  if !localPolicy ue then (.failure, s, false)
   else if reachable then (.acknowledge, s, true)
   else (.acknowledge, { authenticationPending := true }, false)
 
@@ -242,9 +262,10 @@ def amfOnReachable (s : AmfReauth) : AmfReauth × Bool := (s, s.authenticationPe
 def amfReauthDone (_ : AmfReauth) : AmfReauth := { authenticationPending := false }
 
 /-- A request accepted for an unreachable UE is run once it is reachable. -/
-theorem pending_runs_when_reachable (s : AmfReauth) :
-    (amfOnReachable (amfOnReauthNotification true false s).2.1).2 = true := by
-  simp [amfOnReauthNotification, amfOnReachable]
+theorem pending_runs_when_reachable (policy : AmfUeState → Bool) (ue : AmfUeState)
+    (h : policy ue = true) (s : AmfReauth) :
+    (amfOnReachable (amfOnReauthNotification policy ue false s).2.1).2 = true := by
+  simp [amfOnReauthNotification, amfOnReachable, h]
 
 /-- Becoming reachable does not clear the flag, so an authentication that is interrupted
 before it completes is run again at the next opportunity. -/
