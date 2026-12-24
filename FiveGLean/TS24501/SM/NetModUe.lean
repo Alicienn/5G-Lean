@@ -97,11 +97,15 @@ def ueActive (i : UeIn) : UeRes :=
     | .release c => { state := .pduSessionActive, outs := uePre i ++ [.release c] }
     | .accept after =>
       let causes := followUpCauses i after
+      -- a release that follows the completion leaves nothing to modify
       let follow : List UeOut :=
-        if causes.isEmpty && i.createNoFlow == 0 then []
-        else match combinedCause causes with
-          | some c => [.followUpRequest c]
-          | none => []
+        match after.findSome? Reac.releaseCause? with
+        | some c => [.release c]
+        | none =>
+          if causes.isEmpty && i.createNoFlow == 0 then []
+          else match combinedCause causes with
+            | some c => [.followUpRequest c]
+            | none => []
       { state := .pduSessionActive, outs := uePre i ++ [.complete i.portToDeliver] ++ follow }
 
 /-- The UE's reaction to a PDU SESSION MODIFICATION COMMAND. -/

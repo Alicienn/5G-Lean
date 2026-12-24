@@ -341,8 +341,10 @@ structure AbnCtx where
   sameIdExists : Bool := false
   /-- The SMF has information about the PDU session of an "existing" request type. -/
   knowsSession : Bool := true
-  /-- The PDU session authentication and authorization by the external DN is required, and the
-  information in the SM PDU DN request container IE is not compliant with local policy and
+  /-- The PDU session authentication and authorization by the external DN is required due to local
+  policy and subscription data. -/
+  aaRequired : Bool := false
+  /-- The information in the SM PDU DN request container IE is not compliant with local policy and
   subscription data. -/
   aaNonCompliant : Bool := false
   /-- The DL NAS TRANSPORT carrying the accept was not forwarded to the UE (n2SmInfo). -/
@@ -367,19 +369,22 @@ inductive AbnOutcome where
 
 /-- The abnormal cases of clause 6.4.1.7. The clause does not order them (AMB 24501-SM-EstAbn-2).
 An "initial request" for an existing PDU session releases that session first, and the procedure
-it then proceeds with still applies the checks on the request. -/
+it then proceeds with still applies the checks on the request. A request that releases an existing
+session and whose ACCEPT is not forwarded is rejected with #26 after the release. -/
 @[req "REQ-24501-6.4.1.7-001" "REQ-24501-6.4.1.7-002" "REQ-24501-6.4.1.7-003"
   "REQ-24501-6.4.1.7-004" "REQ-24501-6.4.1.7-005" "REQ-24501-6.4.1.7-006"]
 def abnormal (a : AbnCtx) : AbnOutcome :=
-  if a.requestType == .initialEmergency && a.existingEmergency then .releaseAndProceed
+  if a.requestType == .initialEmergency && a.existingEmergency then
+    if a.acceptNotForwarded then .releaseAndReject (cause 26) else .releaseAndProceed
   else if (a.requestType == .existingPduSession || a.requestType == .existingEmergency) &&
       !a.knowsSession then .reject (cause 54)
   else if a.requestType == .initialRequest && a.sameIdExists then
-    if a.aaNonCompliant then .releaseAndReject (cause 29)
+    if a.aaRequired && a.aaNonCompliant then .releaseAndReject (cause 29)
     else if a.isMa && !a.steeringSupported then .releaseAndReject (cause 95)
+    else if a.acceptNotForwarded then .releaseAndReject (cause 26)
     else .releaseAndProceed
   else if !a.requestType.isEmergency && a.requestType != .existingPduSession &&
-      a.aaNonCompliant then .reject (cause 29)
+      a.aaRequired && a.aaNonCompliant then .reject (cause 29)
   else if a.isMa && !a.steeringSupported then .reject (cause 95)
   else if a.acceptNotForwarded then .reject (cause 26)
   else .proceed
