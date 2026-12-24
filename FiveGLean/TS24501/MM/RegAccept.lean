@@ -1386,7 +1386,8 @@ structure AmfCtx where
 pending UUAA procedure, the UAS restriction, the negotiated WUS assistance
 information, the unavailability period and start, and the negotiated DRX parameters
 (replacing the stored ones) are stored in the context. -/
-@[req "REQ-24501-5.5.1.2.4-081" "REQ-24501-5.5.1.2.4-085"]
+@[req "REQ-24501-5.5.1.2.4-081" "REQ-24501-5.5.1.2.4-085"
+  "REQ-24501-5.5.1.3.4-091" "REQ-24501-5.5.1.3.4-094"]
 def amfAfterSend (c : AmfConfig) (f : ReqFacts) (a : AmfCtx) (m : RegistrationAccept) :
     AmfCtx × List (TimerCmd AmfTimer) :=
   let a1 : AmfCtx := { a with smsAvailable := m.registrationResult.smsAllowed, uuaaPending := (m.serviceLevelAa.map (·.pending)).getD a.uuaaPending, uasNotAllowed := a.uasNotAllowed || uasNotAllowedMark c f, wusAssistance := (wusDetermined c f).orElse fun _ => a.wusAssistance, unavailabilityDuration := (m.unavailabilityConfiguration.bind (·.duration)).orElse fun _ => a.unavailabilityDuration, unavailabilityStart := (m.unavailabilityConfiguration.bind (·.start)).orElse fun _ => a.unavailabilityStart, negotiatedDrx := m.negotiatedDrx.orElse fun _ => a.negotiatedDrx, negotiatedNbN1Drx := m.negotiatedNbN1Drx.orElse fun _ => a.negotiatedNbN1Drx }

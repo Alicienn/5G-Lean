@@ -276,8 +276,9 @@ theorem stopT3448_requires_running (cfg : UeUpdConfig) (m : RegistrationAccept) 
 contains no forbidden PLMN. -/
 theorem onEmergencyPduReleased_plmn (cfg : UeUpdConfig) (u : UeMm) (h : u.net = .plmn)
     (h1 : (cfg.base.kind == Kind.emergency) = false) (h2 : (cfg.base.kind == Kind.disasterRoaming) = false)
+    (h3 : cfg.registeredForEmergency = false)
     (p : Bytes) (hp : p ∈ (onEmergencyPduReleased cfg u).ePlmns) : p ∉ cfg.base.forbiddenPlmns := by
-  simp [onEmergencyPduReleased, h, h1, h2] at hp
+  simp [onEmergencyPduReleased, h, h1, h2, h3] at hp
   exact hp.2
 
 theorem newEquivalentPlmns_keeps_while_emergency (cfg : UeUpdConfig) (m : RegistrationAccept) (l : List Bytes)

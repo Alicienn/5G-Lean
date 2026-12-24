@@ -666,9 +666,9 @@ the request has no valid KSIAMF in the Non-current native NAS key set identifier
 (5GMM-CONNECTED mode only), and either (only with a valid KSIAMF) takes the native
 context into use by a security mode control procedure, or protects the ACCEPT with
 K'AMF and takes the mapped context into use. -/
-@[req "REQ-24501-5.5.1.3.4-080" "REQ-24501-5.5.1.3.4-081" "REQ-24501-5.5.1.3.4-082"
-  "REQ-24501-5.5.1.3.4-086" "REQ-24501-5.5.1.3.4-087" "REQ-24501-5.5.1.3.4-088"
-  "REQ-24501-5.5.1.3.4-089"]
+@[req "REQ-24501-5.5.1.3.4-081" "REQ-24501-5.5.1.3.4-082"
+  "REQ-24501-5.5.1.3.4-086" "REQ-24501-5.5.1.3.4-087"
+  "REQ-24501-5.5.1.3.4-088" "REQ-24501-5.5.1.3.4-089"]
 def securityDecision (c : UpdConfig) (f : UpdFacts) : SecurityOutcome :=
   let idleCurrent := f.s1ToN1 && f.idle && f.ngKsiCurrent
   let fails := idleCurrent && (!c.contextRetrievable || (!f.additionalGuti && c.failWithoutAdditionalGuti))
@@ -694,8 +694,6 @@ indicator while T3447 runs: a PDU session indicated by the Uplink data status IE
 emergency PDU session, the UE is configured for high priority access, the request is a
 paging response, or the UE is establishing an emergency PDU session or performing
 emergency services fallback. -/
-@[req "REQ-24501-5.5.1.3.4-461" "REQ-24501-5.5.1.3.4-462" "REQ-24501-5.5.1.3.4-463"
-  "REQ-24501-5.5.1.3.4-464"]
 def t3447Exempt (c : UpdConfig) (f : UpdFacts) : Bool :=
   (f.uplinkDataStatus.getD []).any (isEmergencyPsi c) || c.base.highPriorityAccess || f.pagingResponse ||
     f.emergencyServicesOngoing
@@ -840,7 +838,7 @@ the old non-3GPP access the AMF releases (the PDU sessions are not released): th
 single access PDU sessions associated with the old non-3GPP access and the MA PDU
 sessions of it; if the UE requests the use of the old resources and the AMF supports
 it, only those not indicated in the Uplink data status IE. -/
-@[req "REQ-24501-5.5.1.3.4-302" "REQ-24501-5.5.1.3.4-388" "REQ-24501-5.5.1.3.4-389"]
+@[req "REQ-24501-5.5.1.3.4-302" "REQ-24501-5.5.1.3.4-389"]
 def pathSwitchRelease (c : UpdConfig) (f : UpdFacts) : List Nat :=
   if !f.pathSwitch then []
   else
@@ -939,7 +937,7 @@ the AMF if the AMF initiates the synchronization; all PDU sessions inactive if t
 AMF cannot derive the identity of the UE and so chooses. When a UE not allowed to
 access is accepted with its emergency PDU session, the IE is present and does not list
 the released sessions. -/
-@[req "REQ-24501-5.5.1.3.4-327" "REQ-24501-5.5.1.3.4-328" "REQ-24501-5.5.1.3.4-329"
+@[req "REQ-24501-5.5.1.3.4-327" "REQ-24501-5.5.1.3.4-328"
   "REQ-24501-5.5.1.3.4-397" "REQ-24501-8.2.7.9-001"]
 def pduStatusIe (c : UpdConfig) (f : UpdFacts) : Option (List Nat) :=
   let active := (c.pdus.filter fun s => s.active && s.onAccess f.base.access).map (·.psi)
@@ -1009,7 +1007,6 @@ def startsT3550 (f : UpdFacts) (m : UpdAccept) : Bool := Reg.Accept.startsT3550 
 /-- The AMF after sending the REGISTRATION ACCEPT: as for the initial registration,
 with the SMS availability of the update and the unavailability period and start
 stored (deleted when the request has no Unavailability information IE). -/
-@[req "REQ-24501-5.5.1.3.4-091" "REQ-24501-5.5.1.3.4-094"]
 def amfAfterSend (c : UpdConfig) (f : UpdFacts) (a : AmfCtx) (m : UpdAccept) :
     AmfCtx × List (TimerCmd AmfTimer) :=
   let x := Reg.Accept.amfAfterSend c.base f.base a m.base
@@ -1137,11 +1134,12 @@ equivalent PLMNs or SNPNs the identities present in the forbidden lists (the UE 
 not registered for emergency services and not for disaster roaming or onboarding). -/
 @[req "REQ-24501-5.5.1.3.4-034" "REQ-24501-5.5.1.3.4-045"]
 def onEmergencyPduReleased (cfg : UeUpdConfig) (u : UeMm) : UeMm :=
-  if cfg.base.kind == .emergency then u else
+  if cfg.registeredForEmergency || cfg.base.kind == .emergency then u else
   match u.net with
   | .plmn => if cfg.base.kind == .disasterRoaming then u else { u with ePlmns := u.ePlmns.filter (· ∉ cfg.base.forbiddenPlmns) }
   | .snpn _ _ =>
-    let bad (s : Bytes) : Bool := if cfg.base.isLsSnpn s then s ∈ cfg.base.forbiddenSnpnsLs else s ∈ cfg.base.forbiddenSnpns
+    let bad (s : Bytes) : Bool :=
+      s ∈ cfg.base.forbiddenSnpns || (cfg.base.isLsSnpn s && s ∈ cfg.base.forbiddenSnpnsLs)
     { u with eSnpns := u.eSnpns.filter fun s => !bad s }
 
 /-- The 5GMM substate entered because of the CAG information list: as for the

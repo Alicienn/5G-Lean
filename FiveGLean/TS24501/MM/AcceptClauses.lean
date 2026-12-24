@@ -431,4 +431,27 @@ theorem update_reject_tau_cause73 (cfg : Upd.Reject.Config) (f : Upd.Reject.Fact
   simp [Upd.Reject.cause73, Upd.Reject.wrap, Upd.Reject.lift, Upd.Reject.liftEmm,
     Reg.Reject.cause73, Reg.Reject.emmFor, h1, h2, h3]
 
+/-! ## The exceptions while the service gap timer T3447 runs -/
+
+/-- While T3447 runs the AMF neither ignores the Uplink data status IE nor the Follow-on
+request indicator if a PDU session indicated by the IE is an emergency PDU session, the
+UE is configured for high priority access, the request is a paging response, or the UE
+is establishing an emergency PDU session or performing emergency services fallback. -/
+@[req "REQ-24501-5.5.1.3.4-461" "REQ-24501-5.5.1.3.4-462" "REQ-24501-5.5.1.3.4-463"
+  "REQ-24501-5.5.1.3.4-464"]
+theorem t3447_exceptions (c : UpdConfig) (f : UpdFacts)
+    (h : (∃ p ∈ f.uplinkDataStatus.getD [], Upd.Accept.isEmergencyPsi c p = true) ∨
+      c.base.highPriorityAccess = true ∨ f.pagingResponse = true ∨
+      f.emergencyServicesOngoing = true) :
+    Upd.Accept.uplinkStatusIgnored c f = false ∧
+      Upd.Accept.effectiveFollowOn c f = f.base.followOnPending := by
+  have e : Upd.Accept.t3447Exempt c f = true := by
+    simp only [Upd.Accept.t3447Exempt, Bool.or_eq_true, List.any_eq_true]
+    rcases h with h | h | h | h
+    · exact Or.inl (Or.inl (Or.inl h))
+    · exact Or.inl (Or.inl (Or.inr h))
+    · exact Or.inl (Or.inr h)
+    · exact Or.inr h
+  simp [Upd.Accept.uplinkStatusIgnored, Upd.Accept.effectiveFollowOn, e]
+
 end FiveGLean.TS24501.MM.AcceptClauses

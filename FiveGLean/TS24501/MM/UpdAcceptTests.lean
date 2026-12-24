@@ -214,6 +214,8 @@ def r1 := ueHandle { ucfg0 with base := { ucfg0.base with forbiddenPlmns := [[9]
 def ucfgEm : UeUpdConfig := { ucfg0 with emergencyPdu := true, base := { ucfg0.base with forbiddenPlmns := [[9]] } }
 #guard (ueHandle ucfgEm ue0 m1).1.ePlmns = [[0x22], [9], [0x21]]
 #guard (onEmergencyPduReleased ucfgEm (ueHandle ucfgEm ue0 m1).1).ePlmns = [[0x22], [0x21]]
+#guard (onEmergencyPduReleased { ucfgEm with registeredForEmergency := true } (ueHandle ucfgEm ue0 m1).1).ePlmns =
+  [[0x22], [9], [0x21]]
 -- no TAI list: the old one stays valid; no list of equivalent PLMNs: the stored one is deleted
 def m2 : UpdAccept := { base := { registrationResult := { access := .threeGpp } } }
 #guard ((ueHandle ucfg0 ue0 m2).1.acc .threeGpp).taiList = [[1]]
