@@ -195,35 +195,17 @@ inductive TunnelGranularity where
   | perPdnOrDn
   deriving DecidableEq, Repr
 
-/-- Check whether a tunnel granularity is allowed for a given deployment and scenario
-under clause 5.3.1. -/
+/-- Tunnels the CP function may establish for EPC: per bearer of a PDN connection, per UP
+function or PDN. The data forwarding scenarios named with each are examples. -/
 @[req "REQ-29244-5.3.1-010" "REQ-29244-5.3.1-011"]
-def epcTunnelGranularityAllowed (s : ForwardingScenario) (g : TunnelGranularity) : Bool :=
-  match s, g with
-  | .ueToFromCp, .perBearer => true
-  | .ueToFromCp, .perUpFunction => true
-  | .ueToFromCp, .perPdnOrDn => true
-  | .cpBuffering, .perBearer => true
-  | .cpToFromExternal, .perUpFunction => true
-  | .cpToFromExternal, .perPdnOrDn => true
-  | .cpEndMarker, .perUpFunction => true
-  | .cpEndMarker, .perPdnOrDn => true
-  | _, _ => false
+def epcTunnelGranularityAllowed (g : TunnelGranularity) : Bool :=
+  g == .perBearer || g == .perUpFunction || g == .perPdnOrDn
 
-/-- Check whether a tunnel granularity is allowed for 5GC under clause 5.3.1. -/
+/-- Tunnels the CP function may establish for 5GC: per PDU session, per UP function or DN. The
+data forwarding scenarios named with each are examples. -/
 @[req "REQ-29244-5.3.1-013" "REQ-29244-5.3.1-014"]
-def gc5TunnelGranularityAllowed (s : ForwardingScenario) (g : TunnelGranularity) : Bool :=
-  match s, g with
-  | .ueToFromCp, .perPduSession => true
-  | .ueToFromCp, .perUpFunction => true
-  | .ueToFromCp, .perPdnOrDn => true
-  | .cpBuffering, .perPduSession => true
-  | .cpCiot5gs, .perPduSession => true
-  | .cpToFromExternal, .perUpFunction => true
-  | .cpToFromExternal, .perPdnOrDn => true
-  | .cpEndMarker, .perUpFunction => true
-  | .cpEndMarker, .perPdnOrDn => true
-  | _, _ => false
+def gc5TunnelGranularityAllowed (g : TunnelGranularity) : Bool :=
+  g == .perPduSession || g == .perUpFunction || g == .perPdnOrDn
 
 /-- Check the mandatory tunnel granularity for Scenario 3 (buffering in CP). -/
 @[req "REQ-29244-5.3.3.1-002"]
@@ -354,11 +336,17 @@ def isGtpUEncapsulated : UserPlanePacket → Bool
   | .tPdu _ => false
 
 /-- Encapsulate any user plane packet into a GTP-U G-PDU carrying the given header. -/
-@[req "REQ-29244-5.3.1-002"]
 def encapsulateGtpU (hdr : GtpUHeader) (pkt : UserPlanePacket) : UserPlanePacket :=
   match pkt with
   | .tPdu bs => .gPdu hdr bs none
   | .gPdu innerHdr bs _ => .gPdu hdr bs (some innerHdr)
+
+/-- A user plane packet between the CP and UP functions is sent in a G-PDU to the F-TEID of the
+receiving function. -/
+@[req "REQ-29244-5.3.1-002"]
+def forwardBetweenCpAndUp (peer : FTeid) (self : EntityAddr) (pkt : UserPlanePacket) :
+    UserPlanePacket :=
+  encapsulateGtpU { srcIp := self, dstIp := peer.ip, teid := peer.teid } pkt
 
 /-- Decapsulate one outer GTP-U layer from a G-PDU. -/
 def decapsulateGtpU : UserPlanePacket → Option (GtpUHeader × UserPlanePacket)
@@ -469,7 +457,6 @@ structure CpFteidEntry where
 
 /-- Provision a PDR/FAR pair for forwarding user plane traffic from UP to CP
 (clause 5.3.1), optionally attaching URRs and QERs. -/
-@[req "REQ-29244-5.3.1-006"]
 def makeUpToCpForwardingRules (pdrId farId : RuleId) (src : InterfaceSide)
     (cpFteid : FTeid) (desc : OuterHeaderDesc) (ohr : Option OuterHeaderDesc)
     (urrIds : List RuleId := []) (qerIds : List RuleId := []) : PdrSpec × FarSpec :=

@@ -299,22 +299,12 @@ theorem inactivity_timer_reports (features : UrrFeatures) (st : UrrState)
   · simpa only [canGenerateTriggeredReport, hsent, hlim] using hn
   · simp [detectReportingTriggers, checkUpInactivityTimer, hi, hrule, hp, ht, hidle]
 
-/-- With the `NORP` feature, a URR provisioned with a Number of Reports sends no report once
-that many have been sent. -/
-@[req "REQ-29244-5.2.2.2.1-045"]
-theorem number_of_reports_limits (features : UrrFeatures) (st : UrrState) (due : Bool)
-    (n : Nat) (hf : features.norp = true) (hl : st.activeNumberOfReports = some n)
-    (h : n ≤ st.reportsSent) : (reportOnTrigger features st due).1 = none := by
-  have : canGenerateTriggeredReport features st = false := by
-    simp [canGenerateTriggeredReport, hf, hl, show ¬ st.reportsSent < n by omega]
-  simp [reportOnTrigger, this]
-
 /-- With the `VTIME` feature, a report is sent once the Quota Validity Time is over. -/
 @[req "REQ-29244-5.2.2.2.1-055"]
 def reportOnQuotaValidity (features : UrrFeatures) (st : UrrState) (elapsed : Nat) :
     Option UpReport × UrrState :=
   let c := checkQuotaValidityExpiry features st elapsed
-  if c.2 then
+  if c.2 && canGenerateTriggeredReport features st then
     let r := generateReport features c.1 { quvti := true }
     (some { usageReports := [r.1] }, r.2)
   else (none, c.1)
@@ -338,6 +328,68 @@ def cpHandleCreditPool (rat : Forwarding.RatKind) (features : UrrFeatures) (gyPo
         volqu := volumeQuotaTrigger, timqu := timeQuotaTrigger } entries members)
   else none
 
+/-- The UP function counts the usage of the Aggregated URRs for a credit pool: it reports the
+pool when the usage exceeds its threshold, or without threshold its quota, and stops all the
+Aggregated URRs when the usage exceeds the quota. -/
+def applyCreditPool (features : UrrFeatures) (pool : UrrState) (members : List UrrState)
+    (useDuration : Bool := false) : Option UpReport × UrrState × List UrrState :=
+  let ev := evalCreditPool pool.rule members useDuration
+  let stopped := members.map fun m =>
+    if ev.stopForwardingUrrs.contains m.rule.urrId then { m with quotaExhausted := true } else m
+  if ev.generateReport && canGenerateTriggeredReport features pool then
+    let th := if useDuration then pool.rule.time.threshold else pool.rule.volume.threshold
+    let trig : UsageReportTrigger :=
+      { volth := th.isSome && !useDuration, timth := th.isSome && useDuration,
+        volqu := th.isNone && !useDuration, timqu := th.isNone && useDuration }
+    let counts :=
+      if useDuration then { pool.counts with duration := ev.aggregatedUsage }
+      else { pool.counts with
+              volumeAfterQos := { pool.counts.volumeAfterQos with total := ev.aggregatedUsage } }
+    let r := generateReport features { pool with counts := counts } trig
+    (some { usageReports := [r.1] }, r.2, stopped)
+  else (none, pool, stopped)
+
+/-- A credit pool reports when the counted usage exceeds the threshold, or without threshold
+the quota, and above the quota the packets of every Aggregated URR are handled as for an
+exhausted quota. -/
+@[req "REQ-29244-5.2.2.3.2-002" "REQ-29244-5.2.2.3.2-003"]
+theorem credit_pool_reports_and_stops (features : UrrFeatures) (pool : UrrState)
+    (members : List UrrState) (hn : canGenerateTriggeredReport features pool = true) :
+    let used := calcCreditPoolUsage pool.rule.aggregatedUrrs members false
+    (∀ t, pool.rule.volume.threshold = some t → used > t →
+      (applyCreditPool features pool members).1.isSome = true) ∧
+    (∀ q, pool.rule.volume.quota = some q → used > q →
+      (pool.rule.volume.threshold = none →
+        (applyCreditPool features pool members).1.isSome = true) ∧
+      ∀ m ∈ (applyCreditPool features pool members).2.2,
+        m.rule.urrId ∈ pool.rule.aggregatedUrrs.map (·.urrId) →
+        ∀ appId sdf, userPlaneAction features m appId sdf =
+          packetActionAtZeroQuota features m.rule appId sdf) := by
+  intro used
+  refine ⟨fun t ht hu => ?_, fun q hq hu => ⟨fun ht => ?_, fun m hm hid appId sdf => ?_⟩⟩
+  · have : (evalCreditPool pool.rule members false).generateReport = true := by
+      simp [evalCreditPool, ht]; exact hu
+    simp [applyCreditPool, this, hn]
+  · have : (evalCreditPool pool.rule members false).generateReport = true := by
+      simp [evalCreditPool, ht, hq]; exact hu
+    simp [applyCreditPool, this, hn]
+  · have hs : (evalCreditPool pool.rule members false).stopForwardingUrrs =
+        pool.rule.aggregatedUrrs.map (·.urrId) := by
+      have : (q < calcCreditPoolUsage pool.rule.aggregatedUrrs members false) := hu
+      simp [evalCreditPool, hq, this]
+    have hm' : m ∈ members.map (fun m =>
+        if (evalCreditPool pool.rule members false).stopForwardingUrrs.contains m.rule.urrId
+        then { m with quotaExhausted := true } else m) := by
+      unfold applyCreditPool at hm
+      simp only at hm
+      split at hm <;> exact hm
+    rw [hs] at hm'
+    obtain ⟨m0, _, rfl⟩ := List.mem_map.mp hm'
+    by_cases h : (pool.rule.aggregatedUrrs.map (·.urrId)).contains m0.rule.urrId = true
+    · rw [ite_eq_left h]; simp [userPlaneAction]
+    · rw [ite_eq_right h] at hid
+      exact absurd (List.contains_iff_mem.mpr hid) h
+
 /-! ## Quotas received from the CP function (5.2.2.3.1) -/
 
 /-- The UP function takes new quotas of a URR. When one is zero, it handles packets as for an
@@ -359,7 +411,8 @@ Interval of CTP sees no usage, or at the end of each Base Time Interval of DTP. 
 @[req "REQ-29244-5.2.2.3.1-043"]
 def reportOnEnvelopeClosure (features : UrrFeatures) (st : UrrState)
     (idtExpired ctpEmptyBti dtpBtiEnd : Bool) : Option UpReport × UrrState :=
-  if checkEnvelopeClosure st idtExpired ctpEmptyBti dtpBtiEnd then
+  if checkEnvelopeClosure st idtExpired ctpEmptyBti dtpBtiEnd &&
+      canGenerateTriggeredReport features st then
     let r := generateReport features st { envcl := true }
     (some { usageReports := [r.1] }, r.2)
   else (none, st)
@@ -371,7 +424,88 @@ was discarded. -/
 def reportEndMarker (features : UrrFeatures) (st : UrrState) (obs : PacketObservation) :
     Bool × Option UpReport × UrrState :=
   let r := handleEndMarkerReception features st obs
-  (r.packetDiscarded, r.report.map fun rep => { usageReports := [rep] }, r.state)
+  if canGenerateTriggeredReport features st then
+    (r.packetDiscarded, r.report.map fun rep => { usageReports := [rep] }, r.state)
+  else (r.packetDiscarded, none, if r.packetDiscarded then st else r.state)
+
+/-- With the `NORP` feature, a URR provisioned with a Number of Reports generates no report
+for its Reporting Triggers (thresholds and periods, Envelope Closure, Quota Validity Time, End
+Marker reception) once that many have been sent. -/
+@[req "REQ-29244-5.2.2.2.1-045" "REQ-29244-5.2.2.3.1-045"]
+theorem number_of_reports_limits (features : UrrFeatures) (st : UrrState) (due : Bool)
+    (idt ctp dtp : Bool) (elapsed : Nat) (obs : PacketObservation)
+    (n : Nat) (hf : features.norp = true) (hl : st.activeNumberOfReports = some n)
+    (h : n ≤ st.reportsSent) :
+    (reportOnTrigger features st due).1 = none ∧
+    (reportOnEnvelopeClosure features st idt ctp dtp).1 = none ∧
+    (reportOnQuotaValidity features st elapsed).1 = none ∧
+    (reportEndMarker features st obs).2.1 = none := by
+  have : canGenerateTriggeredReport features st = false := by
+    simp [canGenerateTriggeredReport, hf, hl, show ¬ st.reportsSent < n by omega]
+  simp [reportOnTrigger, reportOnEnvelopeClosure, reportOnQuotaValidity, reportEndMarker, this]
+
+/-! ## Linked usage reporting (5.2.2.4) -/
+
+/-- The URRs of the list and, step by step, those that link to one already in it. -/
+def linkedClosure (urrs : List UrrState) : Nat → List RuleId → List RuleId
+  | 0, ids => ids
+  | n + 1, ids =>
+    linkedClosure urrs n
+      (ids ++ (ids.flatMap (findLinkedDependents urrs)).filter (fun i => !ids.contains i))
+
+theorem mem_linkedClosure (urrs : List UrrState) (i : RuleId) :
+    ∀ (n : Nat) (ids : List RuleId), i ∈ ids → i ∈ linkedClosure urrs n ids
+  | 0, _, h => h
+  | n + 1, _, h => mem_linkedClosure urrs i n _ (List.mem_append_left _ h)
+
+/-- The UP function reports the URR `target` for whatever condition `report` stands for and,
+when that gives a Usage Report, adds one with the trigger Linked Usage Reporting for each URR
+linked to it, directly or through another linked URR. -/
+def reportWithLinked (features : UrrFeatures) (urrs : List UrrState) (target : RuleId)
+    (report : UrrState → Option UpReport × UrrState) : Option UpReport × List UrrState :=
+  match urrs.find? (·.rule.urrId == target) with
+  | none => (none, urrs)
+  | some st =>
+    match report st with
+    | (none, st') => (none, urrs.map fun x => if x.rule.urrId == target then st' else x)
+    | (some m, st') =>
+      let linked := linkedClosure urrs urrs.length [target]
+      let rs := urrs.map fun x =>
+        if x.rule.urrId == target then ([], st')
+        else if linked.contains x.rule.urrId && canGenerateTriggeredReport features x then
+          let r := generateReport features x { liusa := true }
+          ([r.1], r.2)
+        else ([], x)
+      (some { m with usageReports := m.usageReports ++ rs.flatMap (·.1) }, rs.map (·.2))
+
+/-- A URR X provisioned with the trigger `LIUSA` and the Linked URR ID of a URR Y gets a Usage
+Report with its accumulated usage and that trigger whenever a report is generated for Y,
+whatever condition triggered it. -/
+@[req "REQ-29244-5.2.2.4-001" "REQ-29244-5.2.2.4-004"]
+theorem linked_report_follows (features : UrrFeatures) (urrs : List UrrState) (target : RuleId)
+    (report : UrrState → Option UpReport × UrrState) (st st' x : UrrState) (m : UpReport)
+    (hf : urrs.find? (·.rule.urrId == target) = some st) (hr : report st = (some m, st'))
+    (hx : x ∈ urrs) (hne : x.rule.urrId ≠ target) (hl : x.rule.triggers.liusa = true)
+    (ht : target ∈ x.rule.linkedUrrIds) (hn : canGenerateTriggeredReport features x = true) :
+    ∃ m', (reportWithLinked features urrs target report).1 = some m' ∧
+      (generateReport features x { liusa := true }).1 ∈ m'.usageReports := by
+  have hdep : x.rule.urrId ∈ findLinkedDependents urrs target := by
+    simp only [findLinkedDependents, List.mem_map, List.mem_filter]
+    exact ⟨x, ⟨hx, by simp [hl, ht]⟩, rfl⟩
+  have hlinked : x.rule.urrId ∈ linkedClosure urrs urrs.length [target] := by
+    cases hu : urrs with
+    | nil => simp [hu] at hx
+    | cons y ys =>
+      rw [← hu]
+      have hlen : urrs.length = ys.length + 1 := by simp [hu]
+      rw [hlen, linkedClosure]
+      refine mem_linkedClosure urrs _ _ _ (List.mem_append_right _ ?_)
+      simp [hdep, hne]
+  simp only [reportWithLinked, hf, hr]
+  refine ⟨_, rfl, ?_⟩
+  refine List.mem_append_right _ (List.mem_flatMap.mpr ?_)
+  refine ⟨_, List.mem_map_of_mem hx, ?_⟩
+  simp [hne, hlinked, hn]
 
 /-- When the packet just handled is the first one notified for its FAR (EPC) or for its QoS
 flow and FAR (5GC), the Session Report Request carries a Downlink Data Report naming the PDR. -/
@@ -450,8 +584,10 @@ def removePdrFromAll (features : UrrFeatures) (urrs : List UrrState) (pdr : Rule
 /-- The UP function handles the usage part of a Session Modification Request. Queried URRs
 are reported first, with their definition before any update. A removed URR, or one that loses
 its last PDR, stops measuring and its non-null measurements are reported in the response.
-The updates are applied last. -/
-@[req "REQ-29244-5.2.2.3.1-027" "REQ-29244-5.2.2.3.1-031" "REQ-29244-5.2.2.3.1-033"]
+The updates are applied last, so a threshold received in the request replaces the one adjusted
+by the query. -/
+@[req "REQ-29244-5.2.2.3.1-027" "REQ-29244-5.2.2.3.1-031" "REQ-29244-5.2.2.3.1-033"
+  "REQ-29244-5.2.2.3.1-035"]
 def handleUsageModification (features : UrrFeatures) (urrs : List UrrState)
     (m : UsageModification) : List UrrUsageReport × List UrrState :=
   let q := queryUrrs features urrs m.queried m.queryRef

@@ -32,9 +32,9 @@ private def oldRanFteid : FTeid :=
 
 /-! ## Clause 5.3: Data forwarding and End Marker tests -/
 
-#guard epcTunnelGranularityAllowed .cpBuffering .perBearer == true
-#guard epcTunnelGranularityAllowed .cpBuffering .perUpFunction == false
-#guard gc5TunnelGranularityAllowed .cpCiot5gs .perPduSession == true
+#guard epcTunnelGranularityAllowed .perBearer == true
+#guard epcTunnelGranularityAllowed .perPduSession == false
+#guard gc5TunnelGranularityAllowed .perPduSession == true
 #guard isValidScenario3Tunnel .epc .perBearer == true
 #guard isValidScenario3Tunnel .gc5 .perPduSession == true
 #guard isValidScenario12SharedTunnel .ueToFromCp .perUpFunction == true
