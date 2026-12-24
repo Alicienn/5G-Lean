@@ -449,9 +449,17 @@ def answer (createRequest reservationOk : Bool) : Answer :=
 
 /-- The network may retry without the QoS information according to operator
 policy. -/
-@[req "REQ-23502-4.12.8-068" "REQ-23502-4.12.8-063" "REQ-23502-4.12.8-059"]
+@[req "REQ-23502-4.12.8-068" "REQ-23502-4.12.8-063"]
 def retry (a : Answer) (operatorRetry : Bool) : Option (Option Nat) :=
   if a != .accept && operatorRetry then some none else none
+
+/-- After the UE rejected a Create Child SA request, the network may, by operator policy,
+reattempt to establish the same Child SA without the Additional QoS Information. -/
+@[req "REQ-23502-4.12.8-059"]
+def reattemptChildSa (operatorRetry : Bool) (a : Answer) (rejected : TngfSaRequest) :
+    Option TngfSaRequest :=
+  if a == .reject && operatorRetry then some { rejected with additionalQosInformation := [] }
+  else none
 
 /-- The TNGF may give an L4S enabled flow a dedicated Child SA. -/
 @[req "REQ-23502-4.12.8-056" "REQ-23502-4.12.8-064"]
@@ -471,12 +479,17 @@ theorem reservations_released (h : List (Nat × Nat)) (sa : Nat) :
   intro e he
   simpa [reservations] using (List.mem_filter.mp he).2
 
-/-- A UE that finds the reserved resources of a Child SA released deletes the SA
-with an INFORMATIONAL exchange. -/
+/-- The INFORMATIONAL exchange by which the UE deletes one Child SA. -/
+structure ChildSaDeletion where
+  childSa : Untrusted.ChildSa
+  deriving DecidableEq, Repr
+
+/-- A UE that finds the reserved resources of a Child SA released deletes that SA with an
+INFORMATIONAL exchange. -/
 @[req "REQ-23502-4.12.8-070"]
-def onReservationLost (released : Bool) (session : Nat) :
-    Option Untrusted.InformationalRequest :=
-  if released then some (.delete session) else none
+def onReservationLost (released : Bool) (childSa : Untrusted.ChildSa) :
+    Option ChildSaDeletion :=
+  if released then some ⟨childSa⟩ else none
 
 /-- A UE moving between TNAPs authenticates fully unless both support the fast
 mechanism. -/
@@ -526,10 +539,16 @@ def twifCreatesSession (ipConfigurationRequest react otherTrigger : Bool) : Bool
 @[req "REQ-23502-4.12.8-079"]
 def validTwifSessionIds (ids : List Nat) : Bool := ids.all (· == ids.headD 0)
 
-/-- The TWIF may reserve WLAN resources for the user plane. -/
+/-- A reservation of WLAN access resources for the user plane between one device and the TWIF. -/
+structure WlanReservation where
+  device : Nat
+  qfis : List Nat
+  deriving DecidableEq, Repr
+
+/-- The TWIF may reserve WLAN access resources for the user plane towards the device. -/
 @[req "REQ-23502-4.12.8-080"]
-def twifReserveWlan (reserve : Bool) (flows : List Nat) : List Nat :=
-  if reserve then flows else []
+def twifReserveWlan (reserve : Bool) (device : Nat) (qfis : List Nat) : Option WlanReservation :=
+  if reserve then some ⟨device, qfis⟩ else none
 
 /-- The TWIF may offload traffic locally as the URSP rules say. -/
 @[req "REQ-23502-4.12.8-081"]
@@ -561,8 +580,19 @@ def twifServiceRequestScope (state : Untrusted.CmState) (associated requested : 
 
 /-- The TWIF may release the Yt' connection, at deregistration and at N2
 release. -/
-@[req "REQ-23502-4.12.8-101" "REQ-23502-4.12.8-089"]
+@[req "REQ-23502-4.12.8-101"]
 def twifRelease (initiate : Bool) : Option String := if initiate then some "Yt'" else none
+
+/-- A release of the Yt' connection between one device and the TWIF. -/
+structure YtRelease where
+  device : Nat
+  deriving DecidableEq, Repr
+
+/-- In a UE or network initiated deregistration the TWIF may initiate the release of the Yt'
+connection of the device. -/
+@[req "REQ-23502-4.12.8-089"]
+def twifDeregistrationRelease (initiate : Bool) (device : Nat) : Option YtRelease :=
+  if initiate then some ⟨device⟩ else none
 
 /-- UE and TNGF mark every packet of a Child SA with its DSCP value, if it has
 one. -/
