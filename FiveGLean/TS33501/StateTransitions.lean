@@ -312,7 +312,6 @@ def smcCompleteCount (before : NasCountPairs) : UInt32 :=
 
 /-- The NAS Security Mode Complete carries the start value of the uplink NAS COUNT, and that
 value is the freshness parameter of K_gNB. -/
-@[req "REQ-33501-6.8.1.1.2.3-004"]
 theorem smc_complete_carries_start_value (before : NasCountPairs)
     (triggering : UInt32) :
     smcCompleteCount before = 0 ∧
