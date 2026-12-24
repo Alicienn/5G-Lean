@@ -151,6 +151,8 @@ structure Sib12 where
   remoteUeConfigU2u : Bool := false
   drxCommonGcBc : Bool := false
   freqInfoListSizeExt : Bool := false
+  /-- The frequency of `sl-PRS-ResourcesSharedSL-PRS-RP`, when included. -/
+  prsSharedFrequency : Option Nat := none
 
 structure Pcell where
   /-- `SIB12` including `sl-ConfigCommonNR`, when provided, with its

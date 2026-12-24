@@ -23,6 +23,7 @@ inductive UeType where
 inductive Failure where
   | rlf
   | configFailure
+  | drxReject
   deriving Repr, DecidableEq
 
 /-- A connected L2 U2U Remote UE, as the relay reports it. -/
@@ -60,6 +61,15 @@ structure Peer where
   released (5.8.9.8.3). -/
   childPaging : Option (Nat × Bool) := none
   indirectPaging : List (Nat × Bool) := []
+  /-- DRX assistance information received from the peer. -/
+  drxAssistance : Option Nat := none
+  /-- `RRCReconfigurationCompleteSidelink` of the peer included
+  `sl-DRX-ConfigReject`. -/
+  drxRejected : Bool := false
+  /-- DRX on/off indication for groupcast transmission. -/
+  groupcastDrxIndication : Option Bool := none
+  /-- SL-PRS transmission QoS profile. -/
+  posQos : Option Nat := none
   /-- The connected L2 U2U Remote UEs using this destination. -/
   sources : List U2uSource := []
 
@@ -106,9 +116,17 @@ structure MsgCtx where
   drxReception : Bool := false
   /-- Accepted DRX configuration per destination. -/
   acceptedDrx : List (Nat × Option Nat) := []
-  /-- Destination identity and QoS profiles of the interested services that
-  DRX applies to. -/
+  /-- Groupcast or broadcast destination identity and QoS profiles of the
+  interested services that DRX applies to. -/
   drxInterest : List (Nat × List Nat) := []
+  /-- Configured with `sl-ScheduledConfig`. -/
+  scheduledConfig : Bool := false
+  /-- Configured to perform SL-PRS measurements. -/
+  posMeasure : Bool := false
+  /-- Configured to transmit SL-PRS, to these destinations. -/
+  posTx : Bool := false
+  posDests : List Peer := []
+  posRxFrequency : Nat := 0
 
 /-! ## Communication -/
 
@@ -397,9 +415,92 @@ def rxDrxReportList (s : Sib12) (c : MsgCtx) : Option (List (Nat × Nat)) :=
     nonEmpty (c.acceptedDrx.filterMap fun (d, config) => config.map (d, ·))
   else none
 
-@[req "REQ-38331-5.8.3.3-062"]
+@[req "REQ-38331-5.8.3.3-062" "REQ-38331-5.8.3.3-063"]
 def rxInterestedGcBcDestList (s : Sib12) (c : MsgCtx) : Option (List (Nat × List Nat)) :=
   if s.drxCommonGcBc && c.drxReception then nonEmpty c.drxInterest else none
+
+structure DrxTxReport where
+  /-- `sl-DRX-InfoFromRxList` -/
+  infoFromRx : List (Nat × Nat)
+  failures : List (Nat × Failure)
+  /-- `sl-DRX-Indication` -/
+  indications : List (Nat × Bool)
+  deriving Repr, DecidableEq
+
+/-- Reported for sidelink transmission in network scheduled operation. -/
+@[req "REQ-38331-5.8.3.3-064" "REQ-38331-5.8.3.3-065" "REQ-38331-5.8.3.3-066"]
+def drxTxReport (s : Sib12) (c : MsgCtx) : Option DrxTxReport :=
+  if s.drxCommonGcBc && c.commTx && c.scheduledConfig then
+    some
+      { infoFromRx := c.commDests.filterMap fun d => d.drxAssistance.map (d.identity, ·),
+        failures := c.commDests.filterMap fun d =>
+          if d.drxRejected then some (d.identity, .drxReject) else none,
+        indications := c.commDests.filterMap fun d =>
+          d.groupcastDrxIndication.map (d.identity, ·) }
+  else none
+
+/-! ## SL-PRS -/
+
+structure PosEntry where
+  destination : Nat
+  cast : Nat
+  frequencies : List Nat := []
+  syncTypes : List Nat := []
+  qos : Option Nat := none
+  capability : Option Nat := none
+  deriving Repr, DecidableEq
+
+def posIdentity (d : Peer) : PosEntry := { destination := d.identity, cast := d.cast }
+
+/-- Shared SL-PRS resource pool of SIB12: the reception frequency. -/
+@[req "REQ-38331-5.8.3.3-067"]
+def posRxFreqShared (s : Sib12) (c : MsgCtx) : Option Nat :=
+  if c.posMeasure then s.prsSharedFrequency else none
+
+/-- `sl-PosTxResourceReqList` for the shared pool: the destinations. -/
+@[req "REQ-38331-5.8.3.3-068" "REQ-38331-5.8.3.3-069"]
+def posTxSharedDestinations (s : Sib12) (c : MsgCtx) :
+    Option (Nat × List (Peer × PosEntry)) :=
+  if c.posTx then
+    s.prsSharedFrequency.map fun f => (f, c.posDests.map fun d => (d, posIdentity d))
+  else none
+
+/-- With the pool's frequency, its synchronisation reference and the QoS. -/
+@[req "REQ-38331-5.8.3.3-070" "REQ-38331-5.8.3.3-071" "REQ-38331-5.8.3.3-072"]
+def posTxShared (s : Sib12) (c : MsgCtx) : Option (List PosEntry) :=
+  (posTxSharedDestinations s c).map fun (f, dests) => dests.map fun (d, e) =>
+    { e with frequencies := [f], syncTypes := [c.syncRef f], qos := d.posQos }
+
+/-- The same destinations in `sl-TxResourceReqList`, with their capability. -/
+@[req "REQ-38331-5.8.3.3-073" "REQ-38331-5.8.3.3-074"]
+def posTxResourceShared (s : Sib12) (c : MsgCtx) : Option (List (Nat × Option Nat)) :=
+  if c.posTx && s.prsSharedFrequency.isSome then
+    some (c.posDests.map fun d => (d.identity, d.peerCapability))
+  else none
+
+/-- The `sl-PosConfigCommonNR` of SIB23. -/
+structure Sib23 where
+  frequencies : List Nat := []
+
+/-- `sl-PosTxResourceReqList` on dedicated pools: destinations, frequencies and
+synchronisation reference. -/
+@[req "REQ-38331-5.8.3.3-075" "REQ-38331-5.8.3.3-076" "REQ-38331-5.8.3.3-077"
+  "REQ-38331-5.8.3.3-078"]
+def posTxDedicatedDestinations (_s : Sib23) (c : MsgCtx) : Option (List (Peer × PosEntry)) :=
+  if c.posTx then
+    some (c.posDests.map fun d =>
+      (d, { posIdentity d with
+            frequencies := d.frequencies, syncTypes := d.frequencies.map c.syncRef }))
+  else none
+
+@[req "REQ-38331-5.8.3.3-079" "REQ-38331-5.8.3.3-080"]
+def posTxDedicated (s : Sib23) (c : MsgCtx) : Option (List PosEntry) :=
+  (posTxDedicatedDestinations s c).map (·.map fun (d, e) =>
+    { e with qos := d.posQos, capability := d.peerCapability })
+
+@[req "REQ-38331-5.8.3.3-081"]
+def posRxFreqDedicated (_s : Sib23) (c : MsgCtx) : Option Nat :=
+  if c.posMeasure then some c.posRxFrequency else none
 
 /-! ## The message -/
 
@@ -418,15 +519,22 @@ structure Message where
   u2uRemote : Option U2uRemoteRequest := none
   drxConfigs : Option (List (Nat × Nat)) := none
   drxDestinations : Option (List (Nat × List Nat)) := none
+  drxTx : Option DrxTxReport := none
+  posRxShared : Option Nat := none
+  posTxShared : Option (List PosEntry) := none
+  posTxResource : Option (List (Nat × Option Nat)) := none
+  posTxDedicated : Option (List PosEntry) := none
+  posRxDedicated : Option Nat := none
   deriving Repr, DecidableEq
 
-/-- All concerned information, whatever triggered the procedure; nothing when
-the PCell provides no SIB12. -/
-def message (s : Option Sib12) (c : MsgCtx) : Message :=
+/-- What depends on SIB12 of the PCell. -/
+def sib12Part (s : Option Sib12) (c : MsgCtx) : Message :=
   match s with
   | none => {}
   | some s =>
-    { rxFreq := rxInterestedFreqList s c, txResources := txResourceList s c,
+    { drxTx := drxTxReport s c, posRxShared := posRxFreqShared s c,
+      posTxShared := posTxShared s c, posTxResource := posTxResourceShared s c,
+      rxFreq := rxInterestedFreqList s c, txResources := txResourceList s c,
       failures := failureList s c, carrierFailures := carrierFailureList s c,
       discRxFreq := discoveryRxFreqList s c, remoteSource := remoteSourceIdentity s c,
       discTx := discoveryTxList s c, l2u2nRelay := l2u2nRelayRequest s c,
@@ -434,16 +542,23 @@ def message (s : Option Sib12) (c : MsgCtx) : Message :=
       u2uRelay := u2uRelayRequest s c, u2uRemote := u2uRemoteRequest s c,
       drxConfigs := rxDrxReportList s c, drxDestinations := rxInterestedGcBcDestList s c }
 
+/-- All concerned information, whatever triggered the procedure, from what the
+PCell provides in SIB12 and SIB23. -/
+def message (s : Option Sib12) (s23 : Option Sib23) (c : MsgCtx) : Message :=
+  { sib12Part s c with
+    posTxDedicated := s23.bind (posTxDedicated · c),
+    posRxDedicated := s23.bind (posRxFreqDedicated · c) }
+
 /-! ## Examples -/
 
 private def exampleCtx : MsgCtx :=
   { commTx := true,
     commDests := [{ identity := 5, frequencies := [3], radioLinkFailure := true }] }
 
-#guard (message (some {}) exampleCtx).failures = some [(5, .rlf)]
-#guard (message (some {}) exampleCtx).txResources =
+#guard (message (some {}) none exampleCtx).failures = some [(5, .rlf)]
+#guard (message (some {}) none exampleCtx).txResources =
   some [{ identity := 5, cast := 0, frequencies := [3], syncTypes := [0] }]
-#guard (message (some {}) { exampleCtx with commTx := false }).failures = none
-#guard (message none exampleCtx) = {}
+#guard (message (some {}) none { exampleCtx with commTx := false }).failures = none
+#guard (message none none exampleCtx) = {}
 
 end FiveGLean.TS38331.SlUeInfo
