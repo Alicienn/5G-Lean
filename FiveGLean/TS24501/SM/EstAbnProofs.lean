@@ -352,15 +352,20 @@ theorem bar_switchOff (bars : List Bar) : Bar.step bars .switchOff = [] := by
 theorem bar_usimRemoved (bars : List Bar) : Bar.step bars .usimRemoved = [] := by
   simp [Bar.step, Bar.lifted]
 
+theorem sameNetwork_self (n : Net) : n.sameNetwork n = true := by
+  cases n <;> simp [Net.sameNetwork]
+
 /-- Registering to the same network never lifts a bar. -/
 theorem bar_same_net (b : Bar) : b.lifted (.register b.net) = false := by
-  simp [Bar.lifted]
+  simp [Bar.lifted, sameNetwork_self]
 
 /-- A bar whose reject came without allowance for equivalent networks is not lifted by a network
 of the equivalent list (for the type bar). -/
 theorem bar_equivalent_kept (b : Bar) (n : Net) (hn : n ∈ b.eqAtReject) (h : b.eplmnAllowed = false) :
     b.lifted (.register n) = false := by
-  simp [Bar.lifted, hn, h]
+  have : b.eqAtReject.any n.sameNetwork = true :=
+    List.any_eq_true.2 ⟨n, hn, sameNetwork_self n⟩
+  simp [Bar.lifted, this, h]
 
 /-- The causes without a bar create none. -/
 theorem ofReject_none (cs : Cause5GSM) (net : Net) (eq : List Net) (e : Option Bool)

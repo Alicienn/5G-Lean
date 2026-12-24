@@ -246,6 +246,10 @@ def b50 : Option Bar := Bar.ofReject ⟨50⟩ plmn1 [plmn1, .plmn 2] (some true)
 #guard b50.all (fun b => !b.lifted (.register (.plmn 2)))
 #guard b50.all (fun b => b.lifted (.register (.plmn 3)))
 #guard b50.all (fun b => b.lifted .switchOff)
+-- SNPN: the same SNPN with another selected entry is not a new SNPN.
+def b50Snpn : Option Bar := Bar.ofReject ⟨50⟩ (.snpn 1 1) [] none (some 10) (some 20)
+#guard b50Snpn.all (fun b => !b.lifted (.register (.snpn 1 2)))
+#guard b50Snpn.all (fun b => b.lifted (.register (.snpn 2 1)))
 def b68 : Option Bar :=
   Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20) (some .mode3) [.mode1]
 #guard b68.isSome
