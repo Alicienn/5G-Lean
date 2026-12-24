@@ -343,8 +343,23 @@ inductive SmfN3Outcome where
 def sessionMayUseN3 (negotiation : N3Negotiation) (p : SessionPolicy) : Bool :=
   negotiation.n3Supported && negotiation.cpCiotSupported && !p.controlPlaneOnly
 
-/-- The UE may select a bounded list of sessions; NB-IoT permits at most two. -/
+/-- The List Of PDU Sessions To Be Activated that the UE constructs from the sessions it wants to
+activate: camping on NB-IoT, it keeps only those that leave at most 2 PDU Sessions with active user
+plane resources, counting the `alreadyActive` ones. -/
 @[req "REQ-23502-4.2.10.1-004"]
+def ueSessionsToActivate (rat : RatType) (alreadyActive : Nat) (wanted : List Nat) : List Nat :=
+  match rat with
+  | .other => wanted
+  | .nbIot => wanted.take (2 - alreadyActive)
+
+/-- On NB-IoT the constructed list never takes the UE above two active sessions. -/
+theorem ueSessionsToActivate_nbIot_bound (alreadyActive : Nat) (wanted : List Nat)
+    (h : alreadyActive ≤ 2) :
+    alreadyActive + (ueSessionsToActivate .nbIot alreadyActive wanted).length ≤ 2 := by
+  simp only [ueSessionsToActivate, List.length_take]
+  omega
+
+/-- NB-IoT permits at most two sessions with active user plane resources. -/
 def validActivationCount (rat : RatType) (activeCount : Nat) : Bool :=
   match rat with
   | .other => true

@@ -53,6 +53,8 @@ open FiveGLean.TS23502
 #guard !(sessionMayUseN3 ⟨true, true⟩ ⟨3, true⟩)
 
 -- NB-IoT caps the number of active user-plane sessions at two.
+#guard ueSessionsToActivate .nbIot 1 [5, 6, 7] == [5]
+#guard ueSessionsToActivate .other 1 [5, 6, 7] == [5, 6, 7]
 #guard validActivationCount .nbIot 2
 #guard !(validActivationCount .nbIot 3)
 #guard amfMayActivate .nbIot 2
