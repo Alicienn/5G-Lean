@@ -54,7 +54,7 @@ def amfInitiatesSmc (context : Option AmfContext) (l : AlgorithmLists) (nullAllo
 
 /-- Upon a successful 5G AKA the AMF initiates the procedure with the UE, and it does not
 after a failed one. -/
-@[req "REQ-33501-6.1.1.1-006"]
+@[req "REQ-33501-6.1.1.1-006" "REQ-33501-6.1.3.2.0-037"]
 theorem smc_initiated_after_aka (ksi : Nat) (abba : Octets) (known : Option Octets)
     (kseaf supi : Octets) (l : AlgorithmLists) (nullAllowed : Bool)
     (caps : UeSecurityCapabilities) (ksiOf : Nat → Ksi) (n26 : Bool) (eps a : ChosenAlgs)
@@ -155,6 +155,13 @@ it. -/
 def ueVerifiesCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Bool)
     (c : NasSmcCommand) : Bool :=
   decide (c.replayedCaps = stored) && macOk && (c.algs.integrity != 0 || nullAllowed)
+
+/-- On a NAS Security Mode Command the UE takes the new K_AUSF as its latest one, that is, it
+considers the primary authentication successful, only if the command passes its checks. -/
+@[req "REQ-33501-6.1.3.2.0-038" "REQ-33501-6.2.2.2-009"]
+def ueOnSecurityModeCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Bool)
+    (command : NasSmcCommand) (s : UeKausf) : UeKausf :=
+  s.onSecurityModeCommand (ueVerifiesCommand stored macOk nullAllowed command)
 
 /-- A command whose replayed capabilities differ from the UE's own is not
 verified. -/

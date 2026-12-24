@@ -185,13 +185,17 @@ def dapsSourceSelectable (dapsHandoverOngoing isDapsDrb : Bool) : Bool :=
   !dapsHandoverOngoing || isDapsDrb
 
 /-- A PDCP SDU is priority adjustable when `priorityAdjustmentThreshold` is
-configured and, at the first symbol of the transmission, its remaining time is
-below it: the PDU Set remaining time when the PDCP entity is configured with
-`pdu-SetDiscard`, the remaining time of `discardTimer` otherwise. -/
+configured, the SDU is available for the new transmission and, at the first symbol
+of that transmission, its remaining time is below the threshold: the PDU Set
+remaining time when the PDCP entity is configured with `pdu-SetDiscard`, the
+remaining time of `discardTimer` otherwise. -/
 @[req "REQ-38321-5.4.3.1.3-004"]
-def isPriorityAdjustable (c : LcpChannel) (pduSetRemaining discardRemaining : Nat) : Bool :=
+def isPriorityAdjustable (c : LcpChannel) (sduAvailableForNewTransmission : Bool)
+    (pduSetRemainingAtFirstSymbol discardTimerRemainingAtFirstSymbol : Nat) : Bool :=
   match c.priorityAdjustmentThreshold with
-  | some t => decide ((if c.pduSetDiscard then pduSetRemaining else discardRemaining) < t)
+  | some t => sduAvailableForNewTransmission && decide
+      ((if c.pduSetDiscard then pduSetRemainingAtFirstSymbol
+        else discardTimerRemainingAtFirstSymbol) < t)
   | none => false
 
 /-! ## Allocation (5.4.3.1.3) -/
@@ -700,7 +704,6 @@ def UlItem.rankTierSlPadding : UlItem → Option Nat
   | _ => none
 
 /-- Position in the priority order (0 is the highest priority) (clause 5.4.3.1.3). -/
-@[req "REQ-38321-5.4.3.1.3-020"]
 def UlItem.rank (i : UlItem) : Nat :=
   (i.rankTierControl <|> i.rankTierStatus <|> i.rankTierBsrPhr <|>
    i.rankTierTimingSl <|> i.rankTierIabData <|> i.rankTierSlPadding).getD 20
@@ -718,11 +721,18 @@ def ulItemPriorityOrder : List UlItem :=
 theorem ulItemPriorityOrder_strict :
     ulItemPriorityOrder.Pairwise (fun a b => a.rank < b.rank) := by decide
 
+/-- What the order of 5.4.3.1.3 says about an uplink item against NR sidelink transmission. -/
+inductive NrSidelinkPriority where
+  | prioritizedOverNrSidelink
+  | notPrioritizedByOrder
+  deriving Repr, DecidableEq
+
 /-- A MAC CE listed above the data of ordinary logical channels is
 prioritized over NR sidelink transmission. -/
 @[req "REQ-38321-5.4.3.1.3-042"]
-def UlItem.beatsSidelink (i : UlItem) : Bool :=
-  decide (i.rank < UlItem.dataAnyLogicalChannelExceptUlCcch.rank)
+def UlItem.versusNrSidelink (i : UlItem) : NrSidelinkPriority :=
+  if i.rank < UlItem.dataAnyLogicalChannelExceptUlCcch.rank then .prioritizedOverNrSidelink
+  else .notPrioritizedByOrder
 
 /-- Control elements for BSR (not padding), PHR and every CE of the top of the
 list precede ordinary data; padding BSRs come after it. -/
@@ -750,22 +760,34 @@ structure SkipCtx where
   dataAvailableAnyLcg : Bool
   onlyPaddingBsr : Bool
 
-/-- The MAC PDU is not generated for the HARQ entity. -/
+/-- Whether a MAC PDU is generated for the HARQ entity. -/
+inductive MacPduForHarqEntity where
+  | notGenerated
+  | generated
+  deriving Repr, DecidableEq
+
+/-- Whether the MAC entity generates a MAC PDU for the HARQ entity: not in the two
+"skip uplink transmission" cases. -/
 @[req "REQ-38321-5.4.3.1.3-018" "REQ-38321-5.4.3.1.3-019"]
-def skipUplinkTx (c : SkipCtx) : Bool :=
+def skipUplinkTx (c : SkipCtx) : MacPduForHarqEntity :=
   let content :=
     c.zeroMacSdus && ((c.onlyPeriodicBsr && !c.dataAvailableAnyLcg) || c.onlyPaddingBsr)
-  if (c.enhancedSkipDynamic && c.gntCRnti) || (c.enhancedSkipConfigured && c.gntConfigured) then
-    !c.uciMultiplexed && !c.aperiodicCsi && content
-  else if (c.skipDynamic && c.gntCRnti) || c.gntConfigured then
-    !c.aperiodicCsi && content
-  else false
+  let skip :=
+    if (c.enhancedSkipDynamic && c.gntCRnti) || (c.enhancedSkipConfigured && c.gntConfigured) then
+      !c.uciMultiplexed && !c.aperiodicCsi && content
+    else if (c.skipDynamic && c.gntCRnti) || c.gntConfigured then
+      !c.aperiodicCsi && content
+    else false
+  if skip then .notGenerated else .generated
 
-/-- With a grant of at least 8 bytes (10 with eLCID) and data available and
-allowed, the MAC entity does not transmit only padding BSR and/or padding. -/
+/-- Whether the MAC entity may transmit a MAC PDU holding `items` (and padding).
+With a grant of at least 8 bytes (10 with eLCID) and data available and allowed, it
+does not transmit only padding BSR and/or padding. -/
 @[req "REQ-38321-5.4.3.1.3-016"]
-def mustCarryData (grantBytes : Nat) (eLcid : Bool) (dataAvailableAndAllowed : Bool) : Bool :=
-  dataAvailableAndAllowed && decide ((if eLcid then 10 else 8) ≤ grantBytes)
+def macPduTransmissionAllowed (grantBytes : Nat) (eLcid dataAvailableAndAllowed : Bool)
+    (items : List UlItem) : Bool :=
+  !(dataAvailableAndAllowed && decide ((if eLcid then 10 else 8) ≤ grantBytes)
+    && items.all fun i => i == .paddingBsrCe || i == .slPaddingBsrCe)
 
 /-! ## An executable LCP entity with persistent buckets -/
 
@@ -786,6 +808,8 @@ structure LcpState where
 /-- Inputs: one tick of the clock, or a new transmission with a grant. -/
 inductive LcpInput where
   | tick
+  /-- A logical channel is established. -/
+  | establish (c : LcpChannel)
   /-- Grant (bytes for SDUs and subheaders, subheader size, transmission
   info) and, per channel id, the available data and priority adjustable data. -/
   | grant (bytes hdr : Nat) (g : LcpGrant) (data : List (Nat × Nat × Nat))
@@ -804,6 +828,7 @@ def LcpMachine (chs : List LcpChannel) : Machine LcpState LcpInput LcpOutput whe
   init := { chs := chs.map fun c => { cfg := c, bj := initialBj } }
   step s
     | .tick => ({ s with now := s.now + 1 }, [])
+    | .establish c => ({ s with chs := s.chs ++ [{ cfg := c, bj := initialBj }] }, [])
     | .grant bytes hdr g data =>
       let elapsed := s.now - s.lastRefill
       let slots := s.chs.map fun c =>
@@ -823,6 +848,15 @@ theorem lcpMachine_stable (chs : List LcpChannel) : (LcpMachine chs).Stable LcpS
   intro s i hs
   cases i with
   | tick => exact hs
+  | establish n =>
+    intro c hc b hb
+    simp only [LcpMachine, List.mem_append, List.mem_singleton] at hc
+    rcases hc with hc | rfl
+    · exact hs c hc b hb
+    · unfold bucketSize at hb
+      unfold initialBj
+      split at hb <;> simp at hb
+      subst hb; exact Int.natCast_nonneg _
   | grant bytes hdr g data =>
     intro c hc b hb
     simp only [LcpMachine] at hc

@@ -13,3 +13,25 @@ withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.0-002	FiveGLean.TS33501.securi
 withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.0-003	FiveGLean.TS33501.securitySpecFor	2026-12-24	a label table that nothing calls; no procedure of either specification depends on it
 withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.0-004	FiveGLean.TS33501.securitySpecFor	2026-12-24	a label table that nothing calls; no procedure of either specification depends on it
 withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.2-002	FiveGLean.TS33501.ueRegistrationIdentity	2026-12-24	no Registration Request is built; the identity is only returned by a function named for it
+withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.2-033	FiveGLean.TS33501.receivingSeppForward	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.2-034	FiveGLean.TS33501.receivingSeppForward	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.3-001	FiveGLean.TS33501.all_attributes_authenticated	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.3-002	FiveGLean.TS33501.must_encrypt_ends_up_ciphered	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.3-003	FiveGLean.TS33501.effectiveEncrypt	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.9.3.3-008	FiveGLean.TS33501.effectiveEncrypt	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-6f82e2.k.f.c	REQ-33501-5.11.2-002	FiveGLean.TS33501.chooseAlgs_optimal	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-5.11.2-005	FiveGLean.TS33501.ueVerifies_rejects_modified_caps	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.1-002	FiveGLean.TS33501.both_methods_complete	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.3-001	FiveGLean.TS33501.kseaf_binds_name	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.3-004	FiveGLean.TS33501.kseaf_binds_name	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.2-001	FiveGLean.TS33501.ueServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.2-002	FiveGLean.TS33501.ueServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.2-003	FiveGLean.TS33501.ueServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.2-004	FiveGLean.TS33501.ueServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.3-001	FiveGLean.TS33501.seafServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.3-002	FiveGLean.TS33501.seafServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.3-003	FiveGLean.TS33501.seafServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.1.4.3-004	FiveGLean.TS33501.seafServingNetworkName	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-23ee98.k.f.c	REQ-33501-6.1.2-004	FiveGLean.TS33501.seafRequest	2026-12-24	read through a next command that removed lines with grep; to read again
+withdrawn	33501-a893381b-2a42f7.k.f.c	REQ-33501-6.1.1.4.2-003	FiveGLean.TS33501.ueServingNetworkName	2026-12-24	a free parameter does not answer the qualifier naming which network's SN Id is used
+withdrawn	33501-a893381b-2a42f7.k.f.c	REQ-33501-6.1.1.4.3-003	FiveGLean.TS33501.seafServingNetworkName	2026-12-24	a free parameter does not answer the qualifier naming which network's SN Id is used
