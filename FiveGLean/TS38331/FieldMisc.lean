@@ -230,8 +230,20 @@ def mayAssumeSameFilter (repetition : Option Bool) : Bool := repetition == some 
 
 /-! ## DM-RS bundling -/
 
-@[req "REQ-38331-6.3.2-118" "REQ-38331-6.3.2-120"]
-def bundlingValid (value maximum : Nat) : Bool := decide (value ≤ maximum)
+/-- The length of the PUCCH time domain window for DMRS bundling does not exceed
+the maximum DMRS bundling duration for PUCCH that the UE reports
+(TS 38.306). -/
+@[req "REQ-38331-6.3.2-118"]
+def pucchTimeDomainWindowValid (pucchTimeDomainWindowLength maxDmrsBundlingDurationPucch : Nat) :
+    Bool :=
+  decide (pucchTimeDomainWindowLength ≤ maxDmrsBundlingDurationPucch)
+
+/-- The same for the PUSCH time domain window and the maximum DMRS bundling
+duration for PUSCH. -/
+@[req "REQ-38331-6.3.2-120"]
+def puschTimeDomainWindowValid (puschTimeDomainWindowLength maxDmrsBundlingDurationPusch : Nat) :
+    Bool :=
+  decide (puschTimeDomainWindowLength ≤ maxDmrsBundlingDurationPusch)
 
 /-- The default time domain window is the shorter of the transmission and the
 maximum duration. -/
@@ -239,8 +251,9 @@ maximum duration. -/
 def bundlingWindow (configured : Option Nat) (transmission maximum : Nat) : Nat :=
   configured.getD (min transmission maximum)
 
-theorem default_window_valid (t m : Nat) : bundlingValid (bundlingWindow none t m) m = true := by
-  simp [bundlingValid, bundlingWindow, Nat.min_le_right]
+theorem default_window_valid (t m : Nat) :
+    pucchTimeDomainWindowValid (bundlingWindow none t m) m = true := by
+  simp [pucchTimeDomainWindowValid, bundlingWindow, Nat.min_le_right]
 
 /-- Group hopping with transform precoding follows the cell parameter; the UE
 specific field disables it for PUSCH transmissions except Msg3. -/
