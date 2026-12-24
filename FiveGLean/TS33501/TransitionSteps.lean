@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS33501.Initiation
 import FiveGLean.TS33501.StateTransitions
 
 /-!
@@ -36,14 +37,27 @@ theorem nas_smc_protected (contexts : List (Ksi × Octets)) (c : NasSmcCommand) 
   refine ⟨rfl, ?_⟩
   simp [nasSmcIntegrityKey, h]
 
-/-- The NAS message the AMF sends in step 3 of the initial NAS exchange. -/
-inductive AmfStep3 where
-  | securityModeCommand
-  deriving DecidableEq, Repr
+/-- Step 2: when the AMF finds no security context, neither its own nor one from the last
+visited AMF, or the integrity check with it fails, it initiates authentication: the SEAF sends
+its request to the AUSF. -/
+@[req "REQ-33501-6.4.6-009"]
+def amfStep2 (localContext fromLastAmf : Option SecCtx) (macOk : SecCtx → Bool)
+    (gutiContext : Option SeafUeContext) (suci : Octets) (snId : String) : Option AuthRequest :=
+  let context := localContext.or fromLastAmf
+  seafInitiate (amfNeedsAuthentication context.isSome (context.any macOk))
+    (seafRequest gutiContext suci snId)
 
-@[req "REQ-33501-6.4.6-012"]
-def amfStep3 (authenticationSuccessful : Bool) : Option AmfStep3 :=
-  if authenticationSuccessful then some .securityModeCommand else none
+/-- Step 3: after a successful authentication the AMF sends the NAS Security Mode Command. It
+sets the flag that asks for the complete initial NAS message when that message was protected and
+either did not pass the integrity check (`integrity` is `none` when the AMF found no context and
+`some false` on a MAC failure) or its NAS container was not decrypted. -/
+@[req "REQ-33501-6.4.6-012" "REQ-33501-6.4.6-013"]
+def amfStep3 (authenticationSuccessful : Bool) (command : NasSmcCommand) (initialProtected : Bool)
+    (integrity : Option Bool) (decrypted : Option Octets) : Option NasSmcCommand :=
+  if authenticationSuccessful then
+    some { command with requestInitialMessage :=
+      amfRequestsInitialMessage initialProtected (integrity == some true) decrypted.isSome }
+  else none
 
 /-- The AMF's response to the initial NAS message. -/
 structure InitialNasResponse where
@@ -58,12 +72,6 @@ protected. -/
 def amfStep5 (initialMessage : Octets) : InitialNasResponse :=
   { answersTo := initialMessage, protection := { integrity := true, ciphered := true } }
 
-/-- What an AMF that got the context from the last visited AMF still has to do:
-with the old context it deciphers the container itself. -/
-@[req "REQ-33501-6.4.6-011"]
-def amfSkipsAuthentication (oldContextFetched newKamfReceived : Bool) : Bool :=
-  oldContextFetched || newKamfReceived
-
 /-- The steps of the initial NAS message procedure that the AMF may omit: 2b is the
 authentication, 3 and 4 the security mode command and complete. -/
 inductive InitialNasStep where
@@ -72,14 +80,25 @@ inductive InitialNasStep where
   | securityModeComplete4
   deriving DecidableEq, Repr
 
-/-- With the old context fetched and the NAS container deciphered with it, steps 2b to 4 may
-be omitted; with only a new K_AMF received, step 2b. -/
-@[req "REQ-33501-6.4.6-010"]
-def amfOmissibleSteps (decipheredWithOldContext newKamfReceived : Bool) : List InitialNasStep :=
-  if decipheredWithOldContext then
-    [.authentication2b, .securityModeCommand3, .securityModeComplete4]
-  else if newKamfReceived then [.authentication2b]
-  else []
+/-- What the last visited AMF hands over: a K_AMF, and whether it is a new one derived there
+(keyAmfHDerivationInd). -/
+structure FetchedContext where
+  kamf : Octets
+  keyAmfHDerivationInd : Bool
+
+/-- The steps the new AMF may omit. With the old context fetched, if the NAS container deciphers
+with it (`decipher` takes the K_AMF and the container), steps 2b to 4; with a new K_AMF
+received, step 2b. -/
+@[req "REQ-33501-6.4.6-010" "REQ-33501-6.4.6-011"]
+def amfOmissibleSteps (fetched : Option FetchedContext) (container : Octets)
+    (decipher : Octets → Octets → Option Octets) : List InitialNasStep :=
+  match fetched with
+  | none => []
+  | some t =>
+    if t.keyAmfHDerivationInd then [.authentication2b]
+    else if (decipher t.kamf container).isSome then
+      [.authentication2b, .securityModeCommand3, .securityModeComplete4]
+    else []
 
 /-- The keys below K_gNB, and K_NASint for checking the NAS SMC. -/
 structure ReactivationKeys where

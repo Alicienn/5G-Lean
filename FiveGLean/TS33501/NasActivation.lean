@@ -300,12 +300,10 @@ theorem smcRound_unverified (c d : Bool) :
 /-- The UE accepts a message without integrity protection only while it has not
 activated integrity protection, and then only the messages of TS 24.501
 clause 4.4.4.2. -/
-@[req "REQ-33501-6.4.3.2-004" "REQ-33501-6.4.3.2-005"]
 def ueAcceptsPlain (f : EndFlags) (v : MsgView) : Bool :=
   !f.integrityRx && ueMayProcessUnprotected v
 
 /-- The AMF's counterpart, with the lists of TS 24.501 clause 4.4.4.3. -/
-@[req "REQ-33501-6.4.3.2-004" "REQ-33501-6.4.3.2-005"]
 def amfAcceptsPlain (f : EndFlags) (v : MsgView) : Bool :=
   !f.integrityRx && amfMayProcessUnprotected v
 
