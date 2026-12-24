@@ -1095,10 +1095,8 @@ structure MeasurementName where
   deriving DecidableEq, Repr
 
 /-- A Bluetooth configuration carries the Bluetooth local name, a WLAN one the SSID. -/
-@[req "REQ-29571-5.6.4.19-001"]
 def MeasurementName.validBluetooth (n : MeasurementName) : Bool := n.bluetoothName.isSome
 
-@[req "REQ-29571-5.6.4.19-003"]
 def MeasurementName.validWlan (n : MeasurementName) : Bool := n.wlanName.isSome
 
 /-- Table 5.6.4.17-1: `BluetoothMeasurement`. -/
@@ -1108,7 +1106,7 @@ structure BluetoothMeasurement where
   deriving DecidableEq, Repr
 
 /-- At most four names, present when available; optionally the M8 RSSI. -/
-@[req "REQ-29571-5.6.4.17-001" "REQ-29571-5.6.4.17-002"]
+@[req "REQ-29571-5.6.4.17-001" "REQ-29571-5.6.4.17-002" "REQ-29571-5.6.4.19-001"]
 def BluetoothMeasurement.valid (available : Bool) (m : BluetoothMeasurement) : Bool :=
   (!available || !m.measurementNameList.isEmpty) && m.measurementNameList.length ≤ 4 &&
   m.measurementNameList.all MeasurementName.validBluetooth
@@ -1121,7 +1119,7 @@ structure WlanMeasurement where
   deriving DecidableEq, Repr
 
 /-- At most four names, present when available; optionally the M8 RSSI and M9 RTT. -/
-@[req "REQ-29571-5.6.4.18-001" "REQ-29571-5.6.4.18-002"]
+@[req "REQ-29571-5.6.4.18-001" "REQ-29571-5.6.4.18-002" "REQ-29571-5.6.4.19-003"]
 def WlanMeasurement.valid (available : Bool) (m : WlanMeasurement) : Bool :=
   (!available || !m.measurementNameList.isEmpty) && m.measurementNameList.length ≤ 4 &&
   m.measurementNameList.all MeasurementName.validWlan
@@ -1303,7 +1301,6 @@ def MdtConfiguration.positioningValid (c : MdtConfiguration) : Bool :=
   (c.addPositioningMethodList.isEmpty || c.positioningMethod.isSome)
 
 /-- For LTE, `GNSS` may be selected only together with the M1 measurement. -/
-@[req "REQ-29571-5.6.4.2-043" "REQ-29571-5.6.4.2-046"]
 def MdtConfiguration.gnssValidLte (c : MdtConfiguration) : Bool :=
   !(c.positioningMethod == some .gnss || c.addPositioningMethodList.contains .gnss) ||
     c.measurementLteList.contains .m1
@@ -1357,7 +1354,9 @@ def MdtConfiguration.scopeValid (c : MdtConfiguration) : Bool :=
   c.sliceAreaScope.length ≤ 16 && c.sliceAreaScope.all SliceScopePerPlmn.valid &&
   c.areaScope.all fun a => a.cagList.all isValidCagId
 
-/-- All rules of Table 5.6.4.2-1 for a configuration of the given RAT. -/
+/-- All rules of Table 5.6.4.2-1 for a configuration of the given RAT. The restriction on the
+GNSS positioning method applies to LTE only. -/
+@[req "REQ-29571-5.6.4.2-043" "REQ-29571-5.6.4.2-046"]
 def MdtConfiguration.valid (c : MdtConfiguration) (rat : MdtRat) : Bool :=
   c.jobTypeValid && c.reportTypePresent && c.measurementListsPresent rat &&
   c.triggersPresent rat && c.triggersExclusive && c.reportIntervalPresent rat &&

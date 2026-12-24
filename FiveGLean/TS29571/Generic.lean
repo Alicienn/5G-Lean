@@ -1802,7 +1802,8 @@ theorem ProblemDetails.titleConsistent_refl (a : ProblemDetails) :
     ProblemDetails.titleConsistent a a = true := by
   simp [ProblemDetails.titleConsistent]
 
-/-- Checks that `cause` is present whenever application error info is available. -/
+/-- Whether a producer follows the recommendation to send `cause` when application error
+information is available. A recommendation: it is not part of `validInContext`. -/
 @[req "REQ-29571-5.2.4.1-002"]
 def ProblemDetails.causeValidInContext (ctx : ProblemDetailsContext) (p : ProblemDetails) : Bool :=
   !ctx.appErrorAvailable || p.cause.isSome
@@ -1821,7 +1822,8 @@ def ProblemDetails.supportedFeaturesValueValid (ctx : ProblemDetailsContext)
   | some sf => if ctx.producerSupportsNoFeatures then sf == "0" else true
   | none => true
 
-/-- Checks presence and content of `accessTokenError` when SCP token fetch failed. -/
+/-- Whether a producer follows the recommendations on `accessTokenError` when the SCP token
+request was rejected. Recommendations: they are not part of `validInContext`. -/
 @[req "REQ-29571-5.2.4.1-005" "REQ-29571-5.2.4.1-006"]
 def ProblemDetails.accessTokenErrorValidInContext (ctx : ProblemDetailsContext)
     (p : ProblemDetails) : Bool :=
@@ -1877,10 +1879,8 @@ def ProblemDetails.noProfileMatchInfoValidInContext (ctx : ProblemDetailsContext
 /-- Checks contextual presence and value rules of `ProblemDetails` (Table 5.2.4.1-1). -/
 def ProblemDetails.validInContext (ctx : ProblemDetailsContext) (p : ProblemDetails) : Bool :=
   p.valid &&
-  p.causeValidInContext ctx &&
   p.supportedFeaturesPresentInContext ctx &&
   p.supportedFeaturesValueValid ctx &&
-  p.accessTokenErrorValidInContext ctx &&
   p.accessTokenRequestValidInContext ctx &&
   p.nrfIdValidInContext ctx &&
   p.supportedApiVersionsValidInContext ctx &&
@@ -1934,7 +1934,7 @@ structure PatchItem where
 
 /-- Validity predicate for `PatchItem`: validates JSON Pointer syntax and
 operation-dependent presence of `from` and `value` (allowing `null`). -/
-@[req "REQ-29571-5.2.4.3-001" "REQ-29571-5.2.4.3-002" "REQ-29571-5.2.4.3-003"]
+@[req "REQ-29571-5.2.4.3-002" "REQ-29571-5.2.4.3-003"]
 def PatchItem.valid (item : PatchItem) : Bool :=
   isValidJsonPointer item.path &&
   (match item.op with
@@ -1949,6 +1949,25 @@ def PatchItem.valid (item : PatchItem) : Bool :=
   (match item.op with
     | .add | .replace | .test => item.value.isSome
     | _ => true)
+
+/-- Applies one `PatchItem` to a document: the operation acts on the location that `path`
+references. Returns `none` if the pointer, an operand or the target is missing, or if a `test`
+fails. -/
+@[req "REQ-29571-5.2.4.3-001"]
+def PatchItem.apply (doc : JsonValue) (item : PatchItem) : Option JsonValue :=
+  match parseJsonPointer? item.path with
+  | none => none
+  | some pathToks =>
+    match item.op with
+    | .add => item.value.bind (jsonAddTokens doc pathToks)
+    | .remove => jsonRemoveTokens doc pathToks
+    | .replace => item.value.bind (jsonReplaceTokens doc pathToks)
+    | .move => (item.fromPtr.bind parseJsonPointer?).bind (jsonMoveTokens doc · pathToks)
+    | .copy =>
+      ((item.fromPtr.bind parseJsonPointer?).bind (jsonGetTokens doc)).bind
+        (jsonAddTokens doc pathToks)
+    | .test =>
+      item.value.bind fun v => if jsonGetTokens doc pathToks = some v then some doc else none
 
 /-- Type-checked validity predicate for `PatchItem`, verifying that `value` matches
 the target resource's JSON type (or is `null`). -/

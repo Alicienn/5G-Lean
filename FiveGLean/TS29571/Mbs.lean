@@ -223,10 +223,16 @@ structure MbsSessionEventReport where
   broadcastDelStatus : Option BroadcastDeliveryStatus := none
   deriving DecidableEq, Repr
 
-/-- The event time is given when available; some event types carry their data. -/
-@[req "REQ-29571-5.9.4.10-002" "REQ-29571-5.9.4.10-003" "REQ-29571-5.9.4.10-004"]
-def MbsSessionEventReport.valid (timeAvailable : Bool) (r : MbsSessionEventReport) : Bool :=
-  (!timeAvailable || r.timeStamp.isSome) &&
+/-- The time stamp should be present when it is available: a recommendation, not part of
+`valid`. -/
+@[req "REQ-29571-5.9.4.10-002"]
+def MbsSessionEventReport.timeStampRecommended (timeAvailable : Bool)
+    (r : MbsSessionEventReport) : Bool :=
+  !timeAvailable || r.timeStamp.isSome
+
+/-- Some event types carry their data. -/
+@[req "REQ-29571-5.9.4.10-003" "REQ-29571-5.9.4.10-004"]
+def MbsSessionEventReport.valid (r : MbsSessionEventReport) : Bool :=
   (r.eventType != .ingressTunnelAddChange || r.ingressTunAddrInfo.isSome) &&
   (r.eventType != .broadcastDeliveryStatus || r.broadcastDelStatus.isSome)
 
@@ -268,11 +274,17 @@ def MbsSessionSubscription.notifies (before : DateTime → DateTime → Bool) (n
     (s : MbsSessionSubscription) : Bool :=
   s.expiryTime.all (before now)
 
-/-- The consumer identifier and, on success, the subscription resource URI. -/
-@[req "REQ-29571-5.9.4.7-005" "REQ-29571-5.9.4.7-006"]
-def MbsSessionSubscription.responseValid (consumerKnown createdWithSession : Bool)
+/-- A request names the consumer's NF instance when its identifier is available. The attribute
+is write-only, so this concerns the request, not the response. -/
+@[req "REQ-29571-5.9.4.7-005"]
+def MbsSessionSubscription.requestValid (consumerKnown : Bool)
     (s : MbsSessionSubscription) : Bool :=
-  (!consumerKnown || s.nfcInstanceId.isSome) &&
+  !consumerKnown || s.nfcInstanceId.isSome
+
+/-- On success, the response gives the subscription resource URI. -/
+@[req "REQ-29571-5.9.4.7-006"]
+def MbsSessionSubscription.responseValid (createdWithSession : Bool)
+    (s : MbsSessionSubscription) : Bool :=
   (!createdWithSession || s.mbsSessionSubscUri.any isValidUri)
 
 /-! ## Service information and QoS (Tables 5.9.4.16-1 to 5.9.4.20-1) -/
