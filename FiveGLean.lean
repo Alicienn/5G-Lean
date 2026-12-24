@@ -1462,6 +1462,7 @@ import FiveGLean.TS24501.MM.RegRejectTests
 import FiveGLean.TS24501.MM.UpdCore
 import FiveGLean.TS24501.MM.UpdProofs
 import FiveGLean.TS24501.MM.UpdRequest
+import FiveGLean.TS24501.MM.UpdRequestClauses
 import FiveGLean.TS24501.MM.UpdAmf
 import FiveGLean.TS24501.MM.UpdRequestProofs
 import FiveGLean.TS24501.MM.UpdRequestTests
