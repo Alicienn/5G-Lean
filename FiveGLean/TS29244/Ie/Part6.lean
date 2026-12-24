@@ -466,11 +466,6 @@ theorem linkSpecificMultipathIpAddress_non3gppIpv6 {vs : Env} {v : Option Val} (
   rw [IeDef.present _ h 4 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
-/-- For an IPv4v6 session with MPQUIC-UDP or MPQUIC-IP all four addresses are included (recommended for MPQUIC-E). -/
-@[req "REQ-29244-8.2.158-009" "REQ-29244-5.20.2A.2-014"]
-def multipathAddressesComplete (ipv4v6 mpquicUdpOrIp : Bool) (vs : Env) : Bool :=
-  !(ipv4v6 && mpquicUdpOrIp) || numAt vs 0 == 0x0F
-
 /-! ## 8.2.159 PMF Address Information -/
 
 /-- PMF Address Information: flags V4, V6, MAC, then the PMF addresses, the 3GPP
