@@ -518,7 +518,6 @@ def suspendAt (sentNcc iRnti : Nat) (freshNh : Option Octets) (c : AsContext) : 
     iRnti := some iRnti }
 
 /-- The UE does the same after verifying the MAC-I of the RRCRelease. -/
-@[req "REQ-33501-6.8.2.1.2-010" "REQ-33501-6.8.2.1.2-011" "REQ-33501-6.8.2.1.2-012" "REQ-33501-6.8.2.1.2-013"]
 def ueOnRelease (macOk : Bool) (sentNcc iRnti : Nat) (freshNh : Option Octets)
     (c : AsContext) : AsContext :=
   if macOk then suspendAt sentNcc iRnti freshNh c else c
@@ -541,7 +540,7 @@ theorem kgnb_kept_iff (n r : Nat) (nh : Option Octets) (c : AsContext) (k : Octe
   by_cases e : n = c.ncc <;> simp [suspendAt, h, e]
 
 /-- With a new NCC the pair {NCC, NH} is saved in place of K_gNB. -/
-@[req "REQ-33501-6.8.2.1.2-007" "REQ-33501-6.8.2.1.2-011"]
+@[req "REQ-33501-6.8.2.1.2-007"]
 theorem fresh_pair_saved (n r : Nat) (nh : Option Octets) (c : AsContext) (h : n ≠ c.ncc) :
     (suspendAt n r nh c).kgnb = none ∧ (suspendAt n r nh c).nh = nh ∧
       (suspendAt n r nh c).ncc = n := by
@@ -562,6 +561,26 @@ structure SuspendRelease where
   iRnti : Nat
   ncc : Nat
   deriving DecidableEq, Repr
+
+/-- The UE on an RRCRelease with suspendConfig. It checks the PDCP MAC-I with K_RRCint
+(`macI`). On success it stores the received NCC and I-RNTI, deletes K_RRCenc, K_UPenc and
+K_UPint, keeps K_RRCint, and keeps K_gNB only when the received NCC is the one of the current
+K_gNB. A message that fails the check changes nothing. -/
+@[req "REQ-33501-6.8.2.1.2-010" "REQ-33501-6.8.2.1.2-011" "REQ-33501-6.8.2.1.2-012"
+  "REQ-33501-6.8.2.1.2-013"]
+def ueOnVerifiedSuspendRelease (macI : Octets → Octets → BitVec 32) (message : Octets)
+    (receivedMacI : BitVec 32) (release : SuspendRelease) (freshNh : Option Octets)
+    (c : AsContext) : AsContext :=
+  if c.krrcInt.map (fun kRrcInt => macI kRrcInt message) = some receivedMacI then
+    { kgnb := if release.ncc = c.ncc then c.kgnb else none
+      ncc := release.ncc
+      nh := if release.ncc = c.ncc then c.nh else freshNh
+      krrcInt := c.krrcInt
+      krrcEnc := none
+      kupEnc := none
+      kupInt := none
+      iRnti := some release.iRnti }
+  else c
 
 /-- The UE ID part of the I-RNTI differs between consecutive suspensions. -/
 @[req "REQ-33501-6.8.2.1.2-003"]
@@ -614,7 +633,7 @@ inductive ResumeReply where
 
 /-- A verified RRCResume installs the new keys; RRCReject discards them and keeps
 K_RRCint and K_gNB/NH. -/
-@[req "REQ-33501-6.8.2.1.3-021" "REQ-33501-6.8.2.1.3-024"]
+@[req "REQ-33501-6.8.2.1.3-024"]
 def ueOnResumeReply (r : ResumeReply) (s : ResumeState) : ResumeState :=
   match r, s.fresh with
   | .resumeVerified, some f => { old := f, fresh := none }
@@ -623,27 +642,6 @@ def ueOnResumeReply (r : ResumeReply) (s : ResumeState) : ResumeState :=
 
 theorem reject_keeps_old_context (s : ResumeState) : (ueOnResumeReply .reject s).old = s.old := by
   cases h : s.fresh <;> simp [ueOnResumeReply]
-
-/-- The UE decrypts the RRCResume message with the new K_RRCenc. -/
-def ueDecryptResume (decrypt : Octets → Octets → Octets) (s : ResumeState) (message : Octets) :
-    Option Octets :=
-  s.fresh.bind fun f => f.krrcEnc.map fun k => decrypt k message
-
-@[req "REQ-33501-6.8.2.1.3-020"]
-theorem resume_decrypted_with_new_key (decrypt : Octets → Octets → Octets) (old new : AsContext)
-    (k message : Octets) (h : new.krrcEnc = some k) :
-    ueDecryptResume decrypt ⟨old, some new⟩ message = some (decrypt k message) := by
-  simp [ueDecryptResume, h]
-
-/-- The target node answers with RRCResume only when it keeps the algorithms and
-can apply the UP security activation; otherwise the UE starts over. -/
-@[req "REQ-33501-6.8.2.1.3-013" "REQ-33501-6.8.2.1.3-014" "REQ-33501-6.8.2.1.3-019"]
-def targetResumeFull (c : NodeConfig) (r : RetrieveContextResponse) (upSupported : Bool) :
-    ResumeDecision :=
-  if upSupported then targetResume c r else .rrcSetupFallback
-
-theorem no_up_support_no_resume (c : NodeConfig) (r : RetrieveContextResponse) :
-    targetResumeFull c r false = .rrcSetupFallback := rfl
 
 /-- On resumption the PDCP COUNTs restart at 0 and the UP activations of the last
 cell are kept. -/
@@ -654,7 +652,7 @@ structure ResumedBearers where
   pdcpKeys : AsContext
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.8.2.1.3-016" "REQ-33501-6.8.2.1.3-018" "REQ-33501-6.8.2.1.3-023"]
+@[req "REQ-33501-6.8.2.1.3-023"]
 def resumedBearers (before : UpActivation) (newKeys : AsContext) : ResumedBearers :=
   { pdcpCount := 0, activation := before, pdcpKeys := newKeys }
 
@@ -665,9 +663,12 @@ inductive RanuStep where
   | rrcRelease (ncc : Fin 8)
   deriving DecidableEq, Repr
 
-/-- A Path Switch gets a fresh {NCC, NH} before the RRCRelease, which carries that NCC. -/
+/-- A target that selects the algorithms the UE used with the source cell, and sends the UE
+straight back to RRC_INACTIVE, first performs a Path Switch to get a fresh {NCC, NH}, then sends
+the RRCRelease with that NCC. With other algorithms this way is not taken. -/
 @[req "REQ-33501-6.8.2.2.2-004" "REQ-33501-6.8.2.2.2-005"]
-def ranuSendBack (pathSwitchPair : Octets × Fin 8) : List RanuStep :=
-  [.pathSwitchRequest, .rrcRelease pathSwitchPair.2]
+def ranuSendBack (used selected : ChosenAlgs) (pathSwitchPair : Octets × Fin 8) :
+    Option (List RanuStep) :=
+  if selected = used then some [.pathSwitchRequest, .rrcRelease pathSwitchPair.2] else none
 
 end FiveGLean.TS33501

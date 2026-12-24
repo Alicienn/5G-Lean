@@ -359,7 +359,7 @@ h3{margin:18px 0 6px;font-size:15px}h3 .mut{font-weight:400;font-size:13px}
 <h2>Overall</h2><div id="overall"></div>
 <h2>At a glance</h2>
 __SUMMARY__
-<div class="key"><span><i class="b-val"></i>Validated: every link reviewed and counter-checked</span><span><i class="b-rev"></i>Reviewed, not yet validated</span><span><i class="b-lnk"></i>Linked to Lean, not reviewed (may be wrong)</span><span><i class="b-no"></i>Not linked yet</span></div>
+<div class="key"><span><i class="b-val"></i>Validated: every link read by two reviewers</span><span><i class="b-rev"></i>Reviewed, not yet validated</span><span><i class="b-lnk"></i>Linked to Lean, not reviewed (may be wrong)</span><span><i class="b-no"></i>Not linked yet</span></div>
 <div class="mut">\u2713 Verified marks a whole specification: all its links validated, its behaviour reviewed, and an end-to-end scenario or a written waiver. It says the links are right, not that every requirement is linked. Computed from the validation registry, never set by hand.</div>
 <p class="mut">Requirements flowing from the total to each layer and its largest specifications. Swipe sideways on a phone; hover a flow for exact counts.</p>
 <div class="wrap sankey">__SANKEY__</div>
@@ -383,9 +383,9 @@ const tot=D.rows.reduce((a,r)=>[a[0]+r.req,a[1]+r.cov,a[2]+r.aud,a[3]+r.val],[0,
 const o=document.getElementById("overall");
 const figure=(n,what)=>o.append(E("div","",f(n)+" of "+f(tot[0])+" requirements "+what+" ("+(100*n/tot[0]).toFixed(2)+" %)"),bar(100*n/tot[0]));
 figure(tot[1],"linked to Lean declarations");
-figure(tot[3],"validated: every link reviewed and counter-checked");
+figure(tot[3],"validated: every link read by two reviewers");
 const byScript=D.rows.reduce((a,r)=>a+r.script,0);
-o.append(E("div","mut",f(tot[2])+" requirements audited so far (first pass done). "+f(byScript)+" links were compared by a script instead of being read. A link is not a proof of correctness until it is validated."));
+o.append(E("div","mut",f(tot[2])+" requirements audited so far (first pass done). "+f(byScript)+" links were compared by a script instead of being read. A link is not a proof of correctness until it is validated, and a few percent of hollow links can remain among the validated ones."+(D.sampled?" "+f(D.sampled)+" links are validated by the former rule, a counter-checked sample, and not by two readings.":"")));
 const cnt={};D.rows.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
 o.append(E("div","mut",D.rows.length+" specifications: "+["Linked","In progress","Not started"].map(s=>(cnt[s]||0)+" "+s.toLowerCase()).join(", ")));
 const L={};D.rows.forEach(r=>{const l=L[r.layer]||(L[r.layer]={o:r.order,req:0,cov:0,val:0,n:0});l.req+=r.req;l.cov+=r.cov;l.val+=r.val;l.n++});
@@ -408,6 +408,7 @@ def main(cov_path, outdir):
     vpath = Path(cov_path).with_name("validation.json")
     val = json.loads(vpath.read_text(encoding="utf-8")) if vpath.exists() else {}
     data = {"rows": build_rows(cov, val), "bricks": json.loads((HERE / "bricks.json").read_text(encoding="utf-8")),
+            "sampled": val.get("total", {}).get("links_validated_by_sample", 0),
             "commit": os.environ.get("DASHBOARD_COMMIT", "unknown")[:7],
             "generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")

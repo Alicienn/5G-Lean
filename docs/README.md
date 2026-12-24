@@ -58,7 +58,7 @@ The project target is N3 plus N4 everywhere. The `level_target` field of each fa
 ## Validation of the links
 
 A linked requirement is not a validated one. [VALIDATION.md](VALIDATION.md) gives the rule (every
-link read, then counter-checked), the states `coded`, `audited` and `validated`, and the registry
+link read by two reviewers), the states `coded`, `audited` and `validated`, and the registry
 in `validation/`.
 
 ## Verification layers

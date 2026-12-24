@@ -357,6 +357,80 @@ an E-UTRA cell, and the AS keys below it. -/
 @[req "REQ-33501-6.8.2.1.3-009" "REQ-33501-6.8.2.1.3-010"]
 def resumptionKeys (kamf : Octets) (current nh : Chain) (ncc : Fin 8) (t : TargetCell)
     (algs : ChosenAlgs) : ResumptionKeys :=
-  keysBelow (ueHandover kamf current nh ncc t).key algs
+  let kng := (ueHandover kamf current nh ncc t).key
+  { kNgRanStar := kng
+    kRrcInt := algKey kng .rrcInt (UInt8.ofNat algs.integrity.val) 128
+    kRrcEnc := algKey kng .rrcEnc (UInt8.ofNat algs.ciphering.val) 128
+    kUpInt := algKey kng .upInt (UInt8.ofNat algs.integrity.val) 128
+    kUpEnc := algKey kng .upEnc (UInt8.ofNat algs.ciphering.val) 128 }
+
+/-- The Xn-AP Retrieve UE Context Request of the target node: the I-RNTI and the ResumeMAC-I
+received from the UE, and the target Cell-ID. -/
+structure RetrieveContextRequest where
+  iRnti : Octets
+  resumeMacI : BitVec 16
+  targetCellId : Octets
+
+/-- What the source node keeps for a suspended UE under its I-RNTI: the AS key chain, an
+unused {NH, NCC} pair if it has one, the K_RRCint, the source PCI and C-RNTI, and the UE 5G AS
+security context. -/
+structure SuspendedUeContext where
+  current : Chain
+  unused : Option Chain
+  krrcInt : Octets
+  sourcePci : Octets
+  sourceCRnti : Octets
+  caps : UeSecurityCapabilities
+  upPolicy : List SessionPolicy
+  upActivation : List (Nat × UpActivation)
+  used : ChosenAlgs
+
+/-- What the source node answers to the target node. -/
+inductive RetrieveAnswer where
+  /-- Retrieve UE Context Response with the UE 5G AS security context. -/
+  | response (ueContext : RetrievedAsContext)
+  /-- Retrieve UE Context Failure: the source node keeps the UE context. -/
+  | contextKept
+  /-- The I-RNTI, the cell or the ResumeMAC-I is not accepted. -/
+  | refused
+
+/-- The source node retrieves the context stored under the I-RNTI and verifies the ResumeMAC-I
+with its K_RRCint. After a successful verification it may keep the context (`relocate` false).
+Otherwise it derives the new K_NG-RAN* for the target cell and responds with the UE context. -/
+@[req "REQ-33501-6.8.2.1.3-011" "REQ-33501-6.8.2.1.3-012" "REQ-33501-6.8.2.2.2-006"]
+def sourceAnswersRetrieve (mac : ResumeMacInput → BitVec 16)
+    (encode : VarResumeMacInput → Octets) (cells : Octets → Option TargetCell)
+    (contexts : Octets → Option SuspendedUeContext) (relocate : Bool)
+    (request : RetrieveContextRequest) : RetrieveAnswer :=
+  match contexts request.iRnti, cells request.targetCellId with
+  | some ue, some cell =>
+    let input := encode { sourcePci := ue.sourcePci, targetCellId := request.targetCellId,
+                          sourceCRnti := ue.sourceCRnti }
+    if mac (resumeMacInput ue.krrcInt input) = request.resumeMacI then
+      if relocate then
+        let new := sourceDerive ue.current ue.unused cell
+        .response { kngranStar := new.key, ncc := new.ncc.val, caps := ue.caps,
+                    upPolicy := ue.upPolicy, upActivation := ue.upActivation,
+                    algorithms := ue.used }
+      else .contextKept
+    else .refused
+  | _, _ => .refused
+
+/-- The UE receives RRCResume. It derives the keys from the new K_NG-RAN*, deciphers the
+message with the new K_RRCenc and verifies its PDCP MAC-I with the new K_RRCint. Only a
+verified message replaces the current AS security context, and with it the current K_RRCint,
+by one holding the new keys. `decrypt` gives back the message and its MAC-I. -/
+@[req "REQ-33501-6.8.2.1.3-020" "REQ-33501-6.8.2.1.3-021"]
+def ueReceivesRrcResume (decrypt : Octets → Octets → Octets × Octets)
+    (pdcpMac : Octets → Octets → Octets) (kamf : Octets) (chain nh : Chain) (received : Fin 8)
+    (t : TargetCell) (algs : ChosenAlgs) (current : AsContext) (protectedPdu : Octets) :
+    AsContext × Option Octets :=
+  let keys := resumptionKeys kamf chain nh received t algs
+  let (message, macI) := decrypt keys.kRrcEnc protectedPdu
+  if pdcpMac keys.kRrcInt message = macI then
+    ({ kgnb := some keys.kNgRanStar, ncc := received.val, krrcInt := some keys.kRrcInt,
+       krrcEnc := some keys.kRrcEnc, kupEnc := some keys.kUpEnc,
+       kupInt := some keys.kUpInt }, some message)
+  else (current, none)
 
 end FiveGLean.TS33501

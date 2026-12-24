@@ -412,7 +412,8 @@ inductive ResumeFirstMessage where
 them against its locally configured lists. It resumes with them on SRB1 only when both checks
 pass; when it lacks support or prefers other algorithms it sends RRCSetup on SRB0, and the UE
 proceeds as from RRC_IDLE. -/
-@[req "REQ-33501-6.7.3.4-002" "REQ-33501-6.7.3.4-004"]
+@[req "REQ-33501-6.7.3.4-002" "REQ-33501-6.7.3.4-004" "REQ-33501-6.8.2.1.3-013"
+  "REQ-33501-6.8.2.1.3-014"]
 def targetAnswersResume (supported : AlgorithmLists) (c : NodeConfig)
     (r : RetrieveContextResponse) : ResumeFirstMessage :=
   if r.used.ciphering ∈ supported.ciphering ∧ r.used.integrity ∈ supported.integrity then

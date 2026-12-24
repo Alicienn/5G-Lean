@@ -311,4 +311,48 @@ private def tPcfReq : PduEstPcfReq := { pcfId := "pcf", snssai := tSlice, dnn :=
   { pduId := 1 }).snssai == some tSlice
 #guard pduEstSmfN4EventExposureRequest { upfId := "upf" } tDnn tSlice { pduId := 1 } == { pduId := 1 }
 
+-- The DNN and S-NSSAI for the user-plane Node ID, and the UL Protocol Descriptions, are optional.
+#guard (pduEstSmfN4NodeIdInfo true tDnn tSlice { pduId := 1 }).dnn == some tDnn
+#guard pduEstSmfN4NodeIdInfo false tDnn tSlice { pduId := 1 } == { pduId := 1 }
+#guard pduEstN1MayProvideUlDescs false [] == []
+
+-- The AMF forwards what the SMF transferred.
+#guard (pduEstAmfForwardToRan { pduId := 1, n1 := .reject .emergencyOnly, n2 := none }).nasToUe ==
+  .reject .emergencyOnly
+
+-- The CN Tunnel Info of a session lists the core network addresses of its own N3 tunnels.
+#guard pduEstCnTunnelAddresses [⟨1, "10.0.0.1"⟩, ⟨2, "10.0.0.2"⟩] 1 == ["10.0.0.1"]
+
+-- Without an accepted configuration no context is established.
+#guard pduEstSmfHcContext true false true none == none
+
+-- The reject of step 17 is sent only on a failure of the user plane resources.
+private def tRanFailed : PduEstRanResponse :=
+  { nasForwardedToUe := false
+    resourceAdditionsIncluded := false
+    upSetupFailed := true }
+
+private def tRanOk : PduEstRanResponse :=
+  { nasForwardedToUe := true
+    resourceAdditionsIncluded := true }
+
+#guard pduEstSmfUpdateSmContextReject tRanFailed .preferred ==
+  some { n1 := .reject .upResourceSetupFailed }
+#guard pduEstSmfUpdateSmContextReject tRanOk .required == none
+
+-- The UDM may store in the UDR, and the SMF may modify the policy association, or not.
+private def tUdmReg : PduEstUdmReg :=
+  { supi := "imsi"
+    pduId := 1
+    smfId := "smf"
+    dnn := tDnn
+    snssai := tSlice
+    emergency := false }
+
+#guard pduEstUdmMayStoreInUdr false [] tUdmReg == []
+#guard pduEstUdmMayStoreInUdr true [] tUdmReg == [tUdmReg]
+#guard pduEstSmfBridgeModification true false == none
+#guard pduEstSmfBridgeModification true true ==
+  some { metTriggers := [.bridgeRouterInfoAvailable] }
+
 end FiveGLean.TS23502
