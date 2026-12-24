@@ -4460,3 +4460,26 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.5.1-014	FiveGLean.TS29244.Urr.sp
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.5.1-013	FiveGLean.TS29244.Urr.splitReports_info_iff	40530e863f3452ea	a7a7d797fa46a494	a0dd729efba79323	decide (cap < reports.length)
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.7.1-008	FiveGLean.TS29244.Urr.splitReports_info_iff	ae1a5f5f6ba2c585	a7a7d797fa46a494	a0dd729efba79323	(splitReportsForResponse reports cap useAuri del).2.1.isSome =
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-7.5.7.1-006	FiveGLean.TS29244.Urr.termination_reports	ca9b7fb99ae9c1f5	12f80902d07b3420	95f784962426a983	(terminateSessionReports features urrs cap ardr useAuri puru).1.inlineReports.length =
+check	29244-2348ead8-617fbc	aud-6491cc0d	2026-12-24	3b8d491e485db493
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.24.2.3-005	FiveGLean.TS29244.Redundancy.replicate	b42e18a4d4fcc844	dd22f86bb71b5914	d23500fd0826060f	(f.primary, sequence) ::
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.33.8.2-010	FiveGLean.TS29244.EdgeComputing.minWaitOf	2251d870689ff3e7	191d5f0ea073a8ab	37aee07457daf613	| some (.eventTriggered _ _ _ w) => some w
+probe	29244-2348ead8-617fbc	ok	REQ-29244-7.5.2.4-040	FiveGLean.TS29244.Urr.generateReportsWithLinks	bd3d3a48566e2914	04abc8d8ce289233	1c4c7301ff874d73	let linkedIds := findLinkedDependents urrs targetUrrId
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.4.13-003	FiveGLean.TS29244.Pcc.updateFarTransportMarking	af8da09f6e95e74b	ac10aeb190aa47ea	96ee523f2719c7eb	{ far with transportLevelMarking := some newDscp }
+probe	29244-2348ead8-617fbc	ok	REQ-29244-6.2.4.3.2.2-001	FiveGLean.TS29244.activeOci	f8468afe27898208	a8850c60f99edc37	b4563ac90cba89ab	if now < s.expiresAt then some s.info else none
+probe	29244-2348ead8-617fbc	ok	REQ-29244-7.4.4.2-018	FiveGLean.TS29244.AssocMsg.checkSetupRespUeIpPools	5d1cebbfd2c32af2	7727450f7e901d22	c206d12f89dbfe8f	else checkAll checkUeIpPoolInfo resp.ueIpPools
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.37.2-006	FiveGLean.TS29244.Slicing.update	9c2092ef332dbad3	34a4de7413fa1dd0	dc979ae26b790197	| some cs => (id, cs) :: s.filter (·.1 != id)
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.39.3.3-006	FiveGLean.TS29244.QosMonitoring.congestionControl	3ff30722c49fb690	c56157809f5cee29	dd0f33deff727d73	some wait, none, false, false, none⟩
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.10-002	FiveGLean.TS29244.Functions.handleGtpUErrorIndication	c1230080c05f70c5	88e2ab3df1c8df6e	31a9f8ec5791be17	some { seid := e.seid, remoteFteid := e.remoteFteid }
+probe	29244-2348ead8-617fbc	ok	REQ-29244-7.5.2.4-003	FiveGLean.TS29244.Urr.measureUsage	37647e750d4f098c	a3bd1d8155cf6ab6	a99f4b49410cd987	if st.rule.method.volum then
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.4.16.3-007	FiveGLean.TS29244.Pcc.applyPlmnDscpRemark	91c5a8b419877e67	31b722dc64d92c1a	7242d272e45f129b	applyTransportMarking far false false pkt
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.2.2.2.1-026	FiveGLean.TS29244.Urr.eventQuotaAction	0ce566fdbb62eb4e	f970360b188ff985	a8c94f4b382d4f4b	quota := st.activeEventQuota
+probe	29244-2348ead8-617fbc	ok	REQ-29244-6.2.4.3.1-004	FiveGLean.TS29244.recvOci	d6e1663e492866e0	2dcdc0626d2156f1	10c058e14f71d68f	if incoming.seqNum > prev.info.seqNum || allowReset || expired then
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.2.2.2.1-037	FiveGLean.TS29244.Urr.packetActionAtZeroQuota	159f7440836dcaf7	c8ee482f54103ada	093c3e2da5fc1123	| some fid => .quotaActionFar fid rule.quotaFarAction
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.13.1-022	FiveGLean.TS29244.Ethernet.TagFilter.matches	3789c8d8461d78da	d1717283f763aea1	3136f9cb1461d2ab	f.vid.all (· == t.vid) && f.pcp.all (· == t.pcp) && f.dei.all (· == t.dei)
+probe	29244-2348ead8-617fbc	ok	REQ-29244-7.2.1A-003	FiveGLean.TS29244.splitBundle	87b5b1380de612f3	7b1f9d378c496702	50f16f1970e04faf	else if h.followOn then
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.34.2.2-006	FiveGLean.TS29244.Mbs.controlFlags	8985d5077f79ccf6	7b1fd4ab436876db	40d3094e8120c10f	pllssm := multicastN3 && !restoration
+probe	29244-2348ead8-617fbc	ok	REQ-29244-6.2.4.4.1-003	FiveGLean.TS29244.throttle_never_drops_response	5c81486565370e95	357d5e2dc47f3dce	fc0290063709a98f	throttleDecision msg drop = .send
+probe	29244-2348ead8-617fbc	ok	REQ-29244-8.1.1-001	FiveGLean.TS29244.IeGeneral.validVendorEnterprise	5cf68425bdb83354	5c917592f9170a79	ea1d15dfc4e835b7	| some eid => isValidEnterpriseId eid
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.33.7-002	FiveGLean.TS29244.EdgeComputing.n6Route	b4bf4a344d619146	bec3b9f49fe4667f	f319865e22295537	if f.un6tu then some t else none
+probe	29244-2348ead8-617fbc	hollow	REQ-29244-7.2.2.2-003	FiveGLean.TS29244.Header.matchesIgnoringSeqForVns	c818cd1ea3b9dff4	a49d2d1a7c471dcc	10fe6eac85403a07	the model can tell a Version Not Supported Response from the message type in the header, but the code takes it as a Boolean input that no caller computes
+probe	29244-2348ead8-617fbc	ok	REQ-29244-5.2.2.5-004	FiveGLean.TS29244.Urr.setupEndMarkerPsaUpf	375f630c24f2953e	2e8ae00f41866f16	dbe4bb9b2787261b	forwardedFar := { farId := far4, applyAction := .forw }
