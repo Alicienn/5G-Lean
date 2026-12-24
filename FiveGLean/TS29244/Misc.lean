@@ -114,11 +114,13 @@ structure Config where
   period : Nat
   deriving DecidableEq, Repr
 
-/-- The job type follows the activation. -/
+/-- The configuration that the CP function sends: the job type follows the activation; a trace
+alone has no configuration. -/
 @[req "REQ-29244-5.15A.3-003"]
-def jobFor : Activation → Option JobType
-  | .measurement => some .ulmOnly
-  | .both => some .traceAndUlm
+def configFor (a : Activation) (types : List Nat) (period : Nat) : Option Config :=
+  match a with
+  | .measurement => some ⟨.ulmOnly, types, period⟩
+  | .both => some ⟨.traceAndUlm, types, period⟩
   | .trace => none
 
 /-- Triggering events and interfaces are not sent. -/
@@ -129,12 +131,30 @@ def traceFor (mcc mnc id depth collector : Nat) : TraceInfo :=
 theorem traceFor_empty (a b c d e : Nat) :
     (traceFor a b c d e).triggeringEvents = [] ∧ (traceFor a b c d e).interfaces = [] := ⟨rfl, rfl⟩
 
+/-- The packet delays that the Requested QoS Monitoring IE can ask for. -/
+inductive PacketDelay where
+  | downlink
+  | uplink
+  | roundTrip
+  deriving DecidableEq, Repr
+
+/-- The SRR with per QoS flow delay monitoring that the CP function adds for the UE level
+measurements. `ueLevel`: the Reporting Control Information indicates UE level measurement, whose
+results go to the trace collection entity. -/
+structure MeasurementSrr where
+  qfis : List Nat
+  delays : List PacketDelay
+  periodic : Bool
+  period : Nat
+  ueLevel : Bool
+  deriving DecidableEq, Repr
+
 /-- What the session holds. -/
 structure Session where
   trace : Option TraceInfo := none
   config : Option Config := none
   collectorUri : Option String := none
-  qosSrr : Bool := false
+  srr : Option MeasurementSrr := none
   deriving DecidableEq, Repr
 
 /-- Activation through establishment or modification; streaming reporting may
@@ -154,46 +174,64 @@ def deactivate (s : Session) (nullTrace nullConfig : Bool) : Session :=
   if nullTrace then { s with trace := none, config := none }
   else if nullConfig then { s with config := none } else s
 
-/-- To end the trace only, the configuration is re-sent as measurement only. -/
-@[req "REQ-29244-5.15A.3-005"]
-def endTraceKeepUlm (s : Session) : Session :=
-  { s with trace := none, config := s.config.map ({ · with job := .ulmOnly }) }
+/-- The IEs of a modification that concern the measurements: a part is `none` when its IE is
+absent and `some none` when the IE has a null length. `removeSrr` removes the SRR with the
+delay monitoring of the UE level measurements. -/
+structure Modification where
+  trace : Option (Option TraceInfo) := none
+  config : Option (Option Config) := none
+  removeSrr : Bool := false
+  deriving DecidableEq, Repr
 
-theorem endTrace_keeps (s : Session) (c : Config) (h : s.config = some c) :
-    (endTraceKeepUlm s).config = some { c with job := .ulmOnly } := by simp [endTraceKeepUlm, h]
+/-- To end the trace only, the CP function sends the Trace Information again, with the
+configuration as measurement only. -/
+@[req "REQ-29244-5.15A.3-005"]
+def endTraceRequest (t : TraceInfo) (c : Config) : Modification :=
+  { trace := some (some t), config := some (some { c with job := .ulmOnly }) }
 
 /-- Unsupported measurement types are ignored. -/
 @[req "REQ-29244-5.15A.2-008"]
 def performed (supported : List Nat) (c : Config) : List Nat := c.types.filter supported.contains
 
-/-- The CP function adds an SRR with per flow delay monitoring, reporting
-periodically to the trace collection entity with a period no longer than the
-measurement period. -/
-structure MeasurementSrr where
-  qfis : List Nat
-  delays : List Nat
-  periodic : Bool
-  period : Nat
-  toCollector : Bool
-  deriving DecidableEq, Repr
-
-/-- A valid such SRR. -/
+/-- The SRR that the CP function adds: the QoS flows chosen by the SMF, the delays of the
+requested measurements, periodic reporting, and a period no longer than that of the
+measurements. -/
 @[req "REQ-29244-5.15A.1-011" "REQ-29244-5.15A.1-012" "REQ-29244-5.15A.1-013"
   "REQ-29244-5.15A.1-014"]
-def MeasurementSrr.valid (r : MeasurementSrr) (timePeriod : Nat) : Bool :=
-  !r.qfis.isEmpty && !r.delays.isEmpty && r.periodic && r.toCollector && decide (r.period ≤ timePeriod)
+def measurementSrr (qfis : List Nat) (requested : List PacketDelay) (chosen timePeriod : Nat) :
+    MeasurementSrr :=
+  { qfis := qfis, delays := requested, periodic := true, period := min chosen timePeriod,
+    ueLevel := true }
 
-/-- Measurement runs when both the configuration and the SRR are present; the
-configuration is kept while waiting. Results go to the trace collection
-entity. -/
+theorem measurementSrr_period (q : List Nat) (d : List PacketDelay) (c t : Nat) :
+    (measurementSrr q d c t).period ≤ t := Nat.min_le_right _ _
+
+/-- The measurements performed: once instructed, each requested delay for each QoS flow of the
+SRR for UE level measurement, when such an SRR is provisioned. -/
 @[req "REQ-29244-5.15A.1-015"]
-def measuring (s : Session) : Bool := s.config.isSome && s.qosSrr
+def measurements (s : Session) : List (Nat × PacketDelay) :=
+  match s.config, s.srr with
+  | some _, some r => if r.ueLevel then r.qfis.flatMap fun q => r.delays.map (q, ·) else []
+  | _, _ => []
 
-/-- Stopping removes the configuration and the delay monitoring. -/
+/-- The modification that the CP function sends when asked to stop the measurements: a null
+length Trace Information for measurements alone, a null length configuration when the trace goes
+on; the delay monitoring for the measurements is removed. -/
 @[req "REQ-29244-5.15A.1-018" "REQ-29244-5.15A.1-019"]
-def stop (s : Session) : Session := { s with config := none, qosSrr := false }
+def stopRequest : Activation → Modification
+  | .measurement => { trace := some none, removeSrr := true }
+  | .both => { config := some none, removeSrr := true }
+  | .trace => {}
 
-theorem stop_not_measuring (s : Session) : measuring (stop s) = false := rfl
+/-- The UP function applies the deactivations of a modification. -/
+def applyStop (s : Session) (m : Modification) : Session :=
+  let s' := deactivate s (m.trace == some none) (m.config == some none)
+  if m.removeSrr then { s' with srr := none } else s'
+
+theorem stop_not_measuring (s : Session) :
+    measurements (applyStop s (stopRequest .measurement)) = [] ∧
+      measurements (applyStop s (stopRequest .both)) = [] :=
+  ⟨rfl, rfl⟩
 
 /-! ## TSN in the transport network (5.26A) -/
 
@@ -210,15 +248,16 @@ inductive Message where
   | deletion
   deriving DecidableEq, Repr
 
-/-- With CN-TL, establishment carries one Get request; modification or deletion
-one or more Set requests. -/
+/-- With CN-TL, the TL-Containers that the SMF/CUC puts in a message: at most one Get request,
+for the capabilities, in an establishment; one Set request per TN stream, to configure it, in a
+modification or deletion. It may communicate or not: with neither, there is none. -/
 @[req "REQ-29244-5.26A.1-003" "REQ-29244-5.26A.1-005" "REQ-29244-5.26A.1-006"]
-def requestValid (cnTl : Bool) (m : Message) (c : List Container) : Bool :=
-  cnTl && match m, c with
-    | .establishment, [.get _] => true
-    | .modification, cs | .deletion, cs =>
-      !cs.isEmpty && cs.all fun x => match x with | .set .. => true | _ => false
-    | _, _ => false
+def tlContainers (cnTl : Bool) (m : Message) (get : Option (List UInt8))
+    (streams : List (Nat × List UInt8)) : List Container :=
+  if !cnTl then []
+  else match m with
+    | .establishment => get.toList.map .get
+    | .modification | .deletion => streams.map fun s => .set s.1 s.2
 
 /-- The response mirrors the request. -/
 def response (request : List Container) (answer : Container → Container) : List Container :=

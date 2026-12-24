@@ -352,12 +352,15 @@ def udmSubscribable : ReachabilityEvent → Bool
   | .ueReachableForDl | .smsDelivery => true
   | .ueReachabilityStatusChange => false
 
-/-- UDM response to a reachability subscription request. -/
+/-- UDM response to a reachability subscription request. For an entity that is not authorized the
+UDM chooses to reject or to discard silently (`discardSilently`); the specification gives a
+recognised entity as an example of rejection and an unrecognised one as an example of discard. -/
 @[req "REQ-23502-4.2.5.2-003"]
-def authorizeReachabilityRequest (authorized knownEntity : Bool) : ReachabilityRequestResult :=
+def authorizeReachabilityRequest (authorized discardSilently : Bool) :
+    ReachabilityRequestResult :=
   if authorized then .accepted
-  else if knownEntity then .rejected
-  else .discarded
+  else if discardSilently then .discarded
+  else .rejected
 
 /-- The UDM's query to the UDR for the NFs that the HPLMN authorizes to request
 reachability notifications for a UE. -/

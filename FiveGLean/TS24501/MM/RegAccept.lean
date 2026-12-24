@@ -685,13 +685,13 @@ def ladnIes (c : AmfConfig) (f : ReqFacts) (area nssai : List Bytes) :
 /-- The negotiated UE paging probability information determined by the AMF (and
 stored in the 5GMM context) when the UE supports WUS assistance information and the
 AMF accepts its use, also for an emergency registration. -/
-@[req "REQ-24501-8.2.7.39-002" "REQ-24501-8.2.7.39-003"]
 def wusDetermined (c : AmfConfig) (f : ReqFacts) : Option Bytes :=
   if f.caps.wusAssistance && c.wusAccepted then c.wusPaging else none
 
 /-- The negotiated paging assistance information IEs: WUS assistance (not for an
 emergency registration), PEIPS assistance (UE supports NR paging subgrouping) and
 LP-WUSPS assistance. -/
+@[req "REQ-24501-8.2.7.39-002" "REQ-24501-8.2.7.39-003"]
 def pagingAssistance (c : AmfConfig) (f : ReqFacts) : Option Bytes × Option Bytes × Option Bytes :=
   ((if f.kind != .emergency then wusDetermined c f else none),
    (if f.caps.nrPssi && c.peipsAccepted then c.peipsAssistance else none),
@@ -1073,7 +1073,7 @@ with the alternative S-NSSAIs not otherwise in the allowed or partially allowed
 NSSAI, unless adding them would leave no common NSSRG value. -/
 @[req "REQ-24501-5.5.1.2.4-147" "REQ-24501-5.5.1.2.4-169" "REQ-24501-5.5.1.2.4-172"
   "REQ-24501-5.5.1.2.4-173" "REQ-24501-5.5.1.2.4-226" "REQ-24501-5.5.1.2.4-234"
-  "REQ-24501-8.2.7.5-003" "REQ-24501-8.2.7.5-006" "REQ-24501-5.5.1.3.4-172"
+  "REQ-24501-5.5.1.3.4-172"
   "REQ-24501-5.5.1.3.4-194" "REQ-24501-5.5.1.3.4-198" "REQ-24501-5.5.1.3.4-199"
   "REQ-24501-5.5.1.3.4-245" "REQ-24501-5.5.1.3.4-249" "REQ-24501-5.5.1.3.4-253"]
 def allowedList (s : SliceCfg) (f : ReqFacts) : List Bytes :=
@@ -1648,7 +1648,11 @@ structure UeConfig where
   /-- The UE attempts obtaining service on another PLMN or SNPN (TS 23.122
   annex C). -/
   seeksOtherNet : Bool := false
+  /-- Not read: the condition of the SOR-SNPN-SI indicator is
+  `supportsCredentialsHolderSnpn`. -/
   supportsSorSnpnSi : Bool := false
+  /-- The UE supports access to an SNPN providing access for localized services
+  in SNPN. -/
   supportsSorSnpnSiLs : Bool := false
   /-- "May" choices. -/
   setSorSnpnSi : Bool := false
@@ -1907,7 +1911,6 @@ def maxUesActions (cfg : UeConfig) (l : List RejectedSnssai) : List UeAction :=
 
 /-- Upon expiry of the timer T3526 associated with an S-NSSAI, the UE removes the
 S-NSSAI from the rejected NSSAI for the maximum number of UEs reached. -/
-@[req "REQ-24501-5.5.1.2.4-224" "REQ-24501-5.5.1.3.4-243"]
 def t3526Expiry (snssai : Bytes) : List UeAction := [.removeRejectedMaxUes snssai]
 
 /-- The rejected NSSAI of the message (in either IE) stored by kind. -/
@@ -2090,7 +2093,7 @@ SOR-SNPN-SI-LS is indicated by a UE that supports it. -/
   "REQ-24501-5.5.1.3.4-442" "REQ-24501-5.5.1.3.4-443"]
 def sorAck (cfg : UeConfig) (m : RegistrationAccept) : Option (Bool × Bool × Bool) :=
   if (m.sorTransparentContainer.map (·.ackRequested)).getD false && cfg.sorIntegrityOk && cfg.sorCounterOk then
-    some (true, cfg.supportsSorSnpnSi && !cfg.snpnAccessMode && cfg.setSorSnpnSi, cfg.supportsSorSnpnSiLs)
+    some (true, cfg.supportsCredentialsHolderSnpn && !cfg.snpnAccessMode && cfg.setSorSnpnSi, cfg.supportsSorSnpnSiLs)
   else none
 
 /-- The other timers and parameters: operator-defined access categories, T3447,

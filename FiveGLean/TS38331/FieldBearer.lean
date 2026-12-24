@@ -331,11 +331,24 @@ theorem same_key_same_ciphering (l : List Security) (h : sameCiphering l = true)
 
 /-! ## Discontinuous reception -/
 
-/-- For 480 and 960 kHz the extended HARQ round trip timers replace the
-others. -/
-@[req "REQ-38331-6.3.2-133" "REQ-38331-6.3.2-134"]
-def harqRtt (base : Nat) (highScs : Option Nat) (scsIs480Or960 : Bool) : Nat :=
-  if scsIs480Or960 then highScs.getD base else base
+/-- The downlink HARQ round trip timer in use: for 480 and 960 kHz a configured
+`drx-HARQ-RTT-TimerDL-r17` replaces `drx-HARQ-RTT-TimerDL`. -/
+@[req "REQ-38331-6.3.2-133"]
+def drxHarqRttTimerDlInUse (scsIs480Or960 : Bool) (drxHarqRttTimerDl : Nat)
+    (drxHarqRttTimerDlR17 : Option Nat) : Nat :=
+  if scsIs480Or960 then drxHarqRttTimerDlR17.getD drxHarqRttTimerDl else drxHarqRttTimerDl
+
+#guard drxHarqRttTimerDlInUse true 4 (some 448) = 448
+#guard drxHarqRttTimerDlInUse false 4 (some 448) = 4
+
+/-- The uplink HARQ round trip timer in use: for 480 and 960 kHz a configured
+`drx-HARQ-RTT-TimerUL-r17` replaces `drx-HARQ-RTT-TimerUL`. -/
+@[req "REQ-38331-6.3.2-134"]
+def drxHarqRttTimerUlInUse (scsIs480Or960 : Bool) (drxHarqRttTimerUl : Nat)
+    (drxHarqRttTimerUlR17 : Option Nat) : Nat :=
+  if scsIs480Or960 then drxHarqRttTimerUlR17.getD drxHarqRttTimerUl else drxHarqRttTimerUl
+
+#guard drxHarqRttTimerUlInUse true 4 none = 4
 
 /-- With a configured `drx-ShortCycle` the long cycle is a multiple of it;
 without it any long cycle is valid. -/

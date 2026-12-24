@@ -584,6 +584,39 @@ stored in the ME that the AMF provisioned in an earlier NAS SMC. -/
 def ueEpsNasKeys (f : ForwardedEps) (storedEpsAlgs : Nat × Nat) : Octets × Octets :=
   epsNasKeys f.kasme storedEpsAlgs
 
+/-- What the UE keeps of the EPS algorithms a NAS Security Mode Command carried. -/
+structure UeEpsAlgStore where
+  epsAlgs : Option ChosenAlgs := none
+  deriving DecidableEq, Repr
+
+/-- The UE stores the EPS algorithms of a command; a command without them changes nothing. -/
+def ueStoreEpsAlgs (s : UeEpsAlgStore) (c : NasSmcCommand) : UeEpsAlgStore :=
+  { epsAlgs := storeEpsAlgs s.epsAlgs c }
+
+/-- The UE's EPS NAS keys after mobility to EPS over N26, from the stored algorithms. -/
+def ueEpsNasKeysFromStore (f : ForwardedEps) (s : UeEpsAlgStore) : Option (Octets × Octets) :=
+  s.epsAlgs.map fun a => ueEpsNasKeys f (a.ciphering.val, a.integrity.val)
+
+/-- The UE stores the EPS algorithms and uses them after mobility to EPS, whatever commands
+without them come in between. -/
+@[req "REQ-33501-6.7.2-007"]
+theorem ue_uses_stored_eps_algs (f : ForwardedEps) (s : UeEpsAlgStore) (c : NasSmcCommand)
+    (a : ChosenAlgs) (h : c.epsAlgs = some a) (later : List NasSmcCommand)
+    (hl : ∀ d ∈ later, d.epsAlgs = none) :
+    ueEpsNasKeysFromStore f (later.foldl ueStoreEpsAlgs (ueStoreEpsAlgs s c)) =
+      some (ueEpsNasKeys f (a.ciphering.val, a.integrity.val)) := by
+  have k : ∀ t : UeEpsAlgStore, later.foldl ueStoreEpsAlgs t = t := by
+    induction later with
+    | nil => intro t; rfl
+    | cons d l ih =>
+      intro t
+      have hd : ueStoreEpsAlgs t d = t := by
+        simp [ueStoreEpsAlgs, storeEpsAlgs, hl d List.mem_cons_self]
+      rw [List.foldl_cons, hd]
+      exact ih (fun e he => hl e (List.mem_cons_of_mem _ he)) t
+  rw [k]
+  simp [ueEpsNasKeysFromStore, ueStoreEpsAlgs, storeEpsAlgs, h]
+
 /-- The keys the UE uses from the reception of the Handover Command on. -/
 structure UeEpsKeysInUse where
   nas : Octets × Octets

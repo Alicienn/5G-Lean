@@ -106,7 +106,6 @@ theorem amfSmcCommand_supported (l : AlgorithmLists) (na : Bool) (caps : UeSecur
     exact chooseAlgs_supported hc
 
 /-- A horizontal K_AMF derivation is flagged to the UE. -/
-@[req "REQ-33501-6.7.2-004"]
 theorem horizontal_derivation_flagged (l : AlgorithmLists) (na : Bool)
     (caps : UeSecurityCapabilities)
     (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
@@ -115,10 +114,25 @@ theorem horizontal_derivation_flagged (l : AlgorithmLists) (na : Bool)
   cases hc : chooseAlgs (l.withoutNullUnless na) caps <;> simp [hc] at h
   subst h; rfl
 
-/-- The UE stores, and the AMF keeps in the UE context, the EPS algorithms. -/
-@[req "REQ-33501-6.7.2-007" "REQ-33501-6.7.2-008"]
+/-- The EPS algorithms to keep after a command: those it carries, else the ones kept
+before. -/
 def storeEpsAlgs (old : Option ChosenAlgs) (c : NasSmcCommand) : Option ChosenAlgs :=
   c.epsAlgs.or old
+
+/-- What concerns EPS interworking in the UE security context at the AMF. -/
+structure UeSecurityContextAtAmf where
+  ksi : Ksi
+  epsAlgs : Option ChosenAlgs := none
+  deriving DecidableEq, Repr
+
+/-- The AMF builds the command and keeps the EPS algorithms it selected in the UE security
+context. -/
+@[req "REQ-33501-6.7.2-008"]
+def amfSmcKeepingEpsAlgs (ctx : UeSecurityContextAtAmf) (l : AlgorithmLists)
+    (nullAllowed : Bool) (caps : UeSecurityCapabilities) (n26 : Bool) (eps : ChosenAlgs)
+    (horizontalKamf : Bool) : Option (UeSecurityContextAtAmf × NasSmcCommand) :=
+  (amfSmcCommand l nullAllowed caps ctx.ksi n26 eps horizontalKamf).map fun c =>
+    ({ ctx with epsAlgs := storeEpsAlgs ctx.epsAlgs c }, c)
 
 /-- What the UE does with the new K_AMF on the change flag: derive K_AMF' (Annex
 A.13) and reset the NAS COUNTs. -/
@@ -128,10 +142,13 @@ structure UeKamfState where
   dlCount : Nat
   deriving DecidableEq, Repr
 
+/-- On the change flag of a NAS Security Mode Command the UE derives K_AMF' (Annex A.13)
+with the uplink NAS COUNT it sent in the Registration Request, and sets the NAS COUNTs to
+zero. -/
 @[req "REQ-33501-6.7.2-010"]
-def ueOnKamfChange (flag : Bool) (dlCount : UInt32) (s : UeKamfState) : UeKamfState :=
+def ueOnKamfChange (flag : Bool) (regCount : UInt32) (s : UeKamfState) : UeKamfState :=
   if flag then
-    { kamf := FiveGLean.Crypto.Kdf.kamfPrime s.kamf (.handover dlCount), ulCount := 0, dlCount := 0 }
+    { kamf := FiveGLean.Crypto.Kdf.kamfPrime s.kamf (.idle regCount), ulCount := 0, dlCount := 0 }
   else s
 
 /-- The answer of the UE to the command. -/
@@ -151,7 +168,6 @@ capabilities equal the ones the UE sent (so that a modification by an attacker i
 detected, which is the protection against bidding down), the integrity check
 passes, and the null integrity algorithm is accepted only when clause 10 allows
 it. -/
-@[req "REQ-33501-6.7.2-009"]
 def ueVerifiesCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Bool)
     (c : NasSmcCommand) : Bool :=
   decide (c.replayedCaps = stored) && macOk && (c.algs.integrity != 0 || nullAllowed)
@@ -211,8 +227,8 @@ theorem rejected_command_activates_nothing (f : EndFlags) :
 
 /-- The key the UE checks the command's MAC with: with the K_AMF change flag the
 UE first derives K'_AMF (Annex A.13, clause 6.9.3) and takes the NAS keys from it. -/
-def ueSmcIntegrityKamf (flag : Bool) (dlCount : UInt32) (kamf : Octets) : Octets :=
-  if flag then FiveGLean.Crypto.Kdf.kamfPrime kamf (.handover dlCount) else kamf
+def ueSmcIntegrityKamf (flag : Bool) (regCount : UInt32) (kamf : Octets) : Octets :=
+  if flag then FiveGLean.Crypto.Kdf.kamfPrime kamf (.idle regCount) else kamf
 
 /-- What the UE takes into use after verifying the command: all four NAS protections, with
 the security context indicated by the ngKSI of the command. -/
@@ -244,15 +260,22 @@ def protectionOf : Option SecCtx → NasProtectedWith
   | some c => .context c
   | none => .unprotected
 
-/-- The Security Mode Reject and the messages after it are protected with the context used
-before the failed command. -/
-@[req "REQ-33501-6.7.2-016"]
+/-- The Security Mode Reject and the messages the UE sends after it: each is protected with
+the context used before the failed command, and is sent unprotected when there was none. -/
+@[req "REQ-33501-6.7.2-016" "REQ-33501-6.7.2-017"]
+def sendAfterRejectedSmc (previous : Option SecCtx) (reject : Octets)
+    (subsequent : List Octets) : List (Octets × NasProtectedWith) :=
+  (reject :: subsequent).map fun message =>
+    (message, match previous with
+      | some context => .context context
+      | none => .unprotected)
+
+/-- A failed command leaves the context used before it in place. -/
 theorem rejected_command_keeps_previous (previous : Option SecCtx) (new : SecCtx) :
     contextAfterSmc previous new false = previous :=
   rfl
 
 /-- Without a context before the command, the reject stays unprotected. -/
-@[req "REQ-33501-6.7.2-017"]
 theorem reject_without_context_unprotected (new : SecCtx) :
     protectionOf (contextAfterSmc none new false) = .unprotected :=
   rfl
@@ -314,15 +337,31 @@ theorem emergency_ran_only_null (l : AlgorithmLists) (r : ChosenAlgs)
   simpa [emergencyCapsToRan] using hs
 
 /-- A gNB where NIA0 is disabled rejects a session whose UE only offers NIA0. -/
-@[req "REQ-33501-6.7.3.6-009"]
 def gnbAccepts (nia0Disabled : Bool) (caps : UeSecurityCapabilities) : Bool :=
   !(nia0Disabled && !caps.integrity.isEmpty && caps.integrity.all (· == 0))
 
 theorem gnb_rejects_only_nia0 : gnbAccepts true ⟨[0], [0]⟩ = false := by decide
 
+/-- What the gNB does with the session of a message that carries the UE security
+capabilities. -/
+inductive GnbSessionAnswer where
+  | acceptSession
+  | rejectSession
+  deriving DecidableEq, Repr
+
+/-- The gNB on the capabilities of an Initial Context Setup, a UE Context Modification or a
+Handover Request: with NIA0 disabled for regulatory requirements, it rejects the session when
+the only integrity algorithm they hold is NIA0. -/
+@[req "REQ-33501-6.7.3.6-009"]
+def gnbOnCapabilities (nia0Disabled : Bool) (message : CapsFromAmf) : GnbSessionAnswer :=
+  if nia0Disabled && !message.caps.integrity.isEmpty && message.caps.integrity.all (· == 0) then
+    .rejectSession
+  else .acceptSession
+
+#guard gnbOnCapabilities true ⟨emergencyCapsToRan⟩ == .rejectSession
+
 /-- The UE accepts the null AS integrity algorithm only after the AMF selected
 NIA0 for NAS. -/
-@[req "REQ-33501-6.7.3.6-011" "REQ-33501-6.7.3.6-012"]
 def ueAcceptsAsIntegrity (nasIntegrity as : AlgId) : Bool := as != 0 || nasIntegrity == 0
 
 theorem no_null_as_with_nas_integrity (n : AlgId) (h : n ≠ 0) :
@@ -380,6 +419,24 @@ def ueAsSmcComplete (cmd : AsSmcCommand) (kgnbKey encoded : Octets)
     (nia : Octets → Octets → BitVec 32) : AsSmcReply :=
   .complete (nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt
     (UInt8.ofNat cmd.rrc.integrity.val) 128) encoded)
+
+/-- The controls of the UE on an AS Security Mode Command: the MAC verifies, and the null
+integrity algorithm, for RRC or UP, is accepted only when the AMF selected NIA0 for NAS
+(`nasIntegrity`). When they pass the UE answers Complete, else with the unprotected failure. -/
+@[req "REQ-33501-6.7.3.6-011" "REQ-33501-6.7.3.6-012"]
+def ueOnAsSmc (nasIntegrity : AlgId) (cmd : AsSmcCommand) (kgnbKey encoded : Octets)
+    (nia : Octets → Octets → BitVec 32) (encode : ChosenAlgs → ChosenAlgs → Octets) :
+    AsSmcReply :=
+  if ueVerifiesAsSmc cmd kgnbKey nia encode &&
+      (nasIntegrity == 0 || (cmd.rrc.integrity != 0 && cmd.up.integrity != 0)) then
+    ueAsSmcComplete cmd kgnbKey encoded nia
+  else .failure
+
+/-- The algorithms the UE takes from a handover command: a selection of the null integrity
+algorithm is refused unless the AMF selected NIA0 for NAS. -/
+@[req "REQ-33501-6.7.3.6-012"]
+def ueOnHandoverSelection (nasIntegrity : AlgId) (selected : ChosenAlgs) : Option ChosenAlgs :=
+  if selected.integrity = 0 ∧ nasIntegrity ≠ 0 then none else some selected
 
 /-- A UE for which a control of the command fails replies with an unprotected failure. -/
 @[req "REQ-33501-6.7.4-008"]
@@ -439,9 +496,19 @@ inductive AsKeyProcedure where
   deriving DecidableEq, Repr
 
 /-- The AS SMC activates an initial K_gNB at the initial context setup only. -/
-@[req "REQ-33501-6.7.4-010"]
 def usesAsSmc : AsKeyProcedure → Bool
   | .initialContextSetup => true
   | _ => false
+
+/-- The AS Security Mode Command of a procedure that installs K_gNB: only the initial context
+setup, which takes the UE from RRC_IDLE to RRC_CONNECTED and activates the initial K_gNB,
+has one. -/
+@[req "REQ-33501-6.7.4-010"]
+def gnbAsSmcFor (procedure : AsKeyProcedure) (rrc up : ChosenAlgs) (kgnbKey : Octets)
+    (nia : Octets → Octets → BitVec 32) (encode : ChosenAlgs → ChosenAlgs → Octets) :
+    Option AsSmcCommand :=
+  match procedure with
+  | .initialContextSetup => some (asSmcCommand rrc up kgnbKey nia encode)
+  | .handover | .resume | .reestablishment => none
 
 end FiveGLean.TS33501
