@@ -1763,22 +1763,22 @@ def otherAccessUpdate (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) : UeM
   | .nonThreeGpp => u.modAcc .threeGpp dereg
   | .both => u
 
-/-- The counters reset upon the message: the registration attempt counter (in
-`UeMm`), the "invalid for GPRS and non-GPRS services" counters for 3GPP access,
-the "USIM invalid for 5GS over non-3GPP" counter for non-3GPP access, and, for an
-SNPN, the "entry for the current SNPN considered invalid" counter of the access. -/
+/-- The counters reset upon the message, besides the registration attempt counter
+(in `UeMm`): from a PLMN and not for disaster roaming, the "invalid for GPRS and
+non-GPRS services" counters (3GPP access) or the "USIM invalid for 5GS over
+non-3GPP" counter (non-3GPP access); from an SNPN, the "entry for the current SNPN
+considered invalid" counter of the access. -/
 @[req "REQ-24501-5.5.1.2.4-102" "REQ-24501-5.5.1.2.4-103" "REQ-24501-5.5.1.2.4-106"
   "REQ-24501-5.5.1.2.4-107" "REQ-24501-5.5.1.3.4-111" "REQ-24501-5.5.1.3.4-112"
   "REQ-24501-5.5.1.3.4-115" "REQ-24501-5.5.1.3.4-116"]
 def resetCounters (cfg : UeConfig) (net : NetKind) (c : Counters) : Counters :=
-  let c1 : Counters :=
-    match cfg.access with
-    | .threeGpp => { c with gprs := 0, nonGprs := 0 }
-    | .nonThreeGpp => { c with nonThreeGpp := 0 }
   match net, cfg.access with
-  | .plmn, _ => c1
-  | .snpn _ _, .threeGpp => { c1 with snpnThreeGpp := 0 }
-  | .snpn _ _, .nonThreeGpp => { c1 with snpnNonThreeGpp := 0 }
+  | .plmn, .threeGpp =>
+    if cfg.kind = .disasterRoaming then c else { c with gprs := 0, nonGprs := 0 }
+  | .plmn, .nonThreeGpp =>
+    if cfg.kind = .disasterRoaming then c else { c with nonThreeGpp := 0 }
+  | .snpn _ _, .threeGpp => { c with snpnThreeGpp := 0 }
+  | .snpn _ _, .nonThreeGpp => { c with snpnNonThreeGpp := 0 }
 
 /-- The lists of equivalent PLMNs (PLMN) or SNPNs (SNPN) replaced. -/
 @[req "REQ-24501-5.5.1.2.4-011" "REQ-24501-5.5.1.2.4-019"]
