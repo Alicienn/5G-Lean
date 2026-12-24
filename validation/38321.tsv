@@ -3684,3 +3684,28 @@ link	38321-065e06df-0afa00.f.c	wrong	REQ-38321-5.2-047	FiveGLean.TS38321.onCltmT
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-048	FiveGLean.TS38321.onCltmMeasuredFallback	7e9bd76ae35d0fd1	02ca7f40cdeb3537	3b8ca283c12bd60f	[.applyMeasuredTimingAdvance ptag]
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-049	FiveGLean.TS38321.onCltmMeasuredFallback	24f1802825e7ec64	02ca7f40cdeb3537	3b8ca283c12bd60f	[tatStart cfg ptag]
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-050	FiveGLean.TS38321.tatExpiryRachLessCltm	aa1999f6506688ca	bc715262bb2f7637	163b23761729756b	.initiateRandomAccessOnSpCell
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-051	FiveGLean.TS38321.tatExpiryRachLessCltm	5cc8159dd85e577b	bc715262bb2f7637	163b23761729756b	.considerRachBasedCltmOngoing
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-052	FiveGLean.TS38321.tatExpiryPtagFlushAndNotify	e453ac119e7d852b	376d274be72aad22	581072b0ad1bdb5b	.flushAllHarq
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-053	FiveGLean.TS38321.tatExpiryPtagFlushAndNotify	eea42f625dc89702	376d274be72aad22	581072b0ad1bdb5b	.notifyRrcReleasePucch true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-054	FiveGLean.TS38321.tatExpiryPtagFlushAndNotify	53ea1c89a4ef292f	376d274be72aad22	581072b0ad1bdb5b	.notifyRrcReleaseSrs true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-055	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	8f80e24acce17ff4	8e8866fbbaa80c8e	8eba10ba88ccea2f	.clearConfiguredAssignmentsAndGrants true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-056	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	d1442fda8000e889	8e8866fbbaa80c8e	8eba10ba88ccea2f	.clearSpCsiPusch true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-057	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	86b3055d8a001b14	8e8866fbbaa80c8e	8eba10ba88ccea2f	.considerAllTatExpired
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-058	FiveGLean.TS38321.tatExpiryPtagClearAndExpire	14245060279be411	8e8866fbbaa80c8e	8eba10ba88ccea2f	.maintainNta true g
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-059	FiveGLean.TS38321.tatExpiryStagFlushAndNotify	b89c15d45b59238f	c964f761cb1f22e1	71333c663101ac17	.flushHarqOfScells g
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-060	FiveGLean.TS38321.tatExpiryStagFlushAndNotify	4529fc15beff6893	c964f761cb1f22e1	71333c663101ac17	.notifyRrcReleasePucch false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-062	FiveGLean.TS38321.tatExpiryStagFlushAndNotify	a4ade585311e0e09	c964f761cb1f22e1	71333c663101ac17	[.notifyRrcReleaseSrs false]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-063	FiveGLean.TS38321.tatExpiryStagClearAndMaintain	987c544b683f5861	4f9a0540c2bd8ae6	6decbcc58011fd8f	.clearConfiguredAssignmentsAndGrants false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-064	FiveGLean.TS38321.tatExpiryStagClearAndMaintain	073cf9c307aee532	4f9a0540c2bd8ae6	6decbcc58011fd8f	.clearSpCsiPusch false
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-065	FiveGLean.TS38321.tatExpiryStagClearAndMaintain	471ca417c207e0ec	4f9a0540c2bd8ae6	6decbcc58011fd8f	.maintainNta false g
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.2-066	FiveGLean.TS38321.twoTagResourcesToClear	ba2f7f90149be18d	9ec252f0fcdaba74	d0e8c09f81787907	the clearing applies when the Serving Cell of the TAG has two TAGs and the timer of the other TAG is running; the function does not test it and nothing calls it
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.2-067	FiveGLean.TS38321.twoTagResourcesToClear	134cd90671c5e8a8	9ec252f0fcdaba74	d0e8c09f81787907	the clearing applies when the Serving Cell of the TAG has two TAGs and the timer of the other TAG is running; the function does not test it and nothing calls it
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.2-068	FiveGLean.TS38321.twoTagResourcesToClear	6438df206c0d80c5	9ec252f0fcdaba74	d0e8c09f81787907	the clearing applies when the Serving Cell of the TAG has two TAGs and the timer of the other TAG is running; the function does not test it and nothing calls it
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.2-069	FiveGLean.TS38321.twoTagResourcesToClear	471ca417c207e0ec	9ec252f0fcdaba74	d0e8c09f81787907	NTA of this TAG is maintained here when the Serving Cell of the TAG has two TAGs and the timer of the other TAG is running; the function does not test it and nothing calls it
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-070	FiveGLean.TS38321.onPosSrsExpiry	ffb80142a44681e8	7e1f335eebafca36	2e5232a0e93f7613	[.notifyRrcReleasePosSrs]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-075	FiveGLean.TS38321.cgSdtExpiryMaintainNta	471ca417c207e0ec	825975e48bd41195	f6d5ff9cf9e49beb	.maintainNta false ptag
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-071	FiveGLean.TS38321.onCgSdtExpiry	eb08822bfb30c669	b98c41481367a249	a289d1e3318eb1ab	[.clearConfiguredUplinkGrants]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-072	FiveGLean.TS38321.onCgSdtExpiry	21cfa18bc50447a1	b98c41481367a249	a289d1e3318eb1ab	if c_rntiPdcchAfterInitialTx then [] else [.cgSdtTerminated, .indicateCgSdtTatExpiry]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-073	FiveGLean.TS38321.onCgSdtExpiry	a688024efabd958f	b98c41481367a249	a289d1e3318eb1ab	.indicateCgSdtTatExpiry
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-074	FiveGLean.TS38321.onCgSdtExpiry	c578955860b8e8e5	b98c41481367a249	a289d1e3318eb1ab	.flushAllHarq
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.2-035	FiveGLean.TS38321.onCgSdtTimerInstruction	8ec78083d760d98a	6ad087199ae14766	31993c98f39a7973	if start then (s, [.start .cgSdtTimeAlignmentTimer cfg.cgSdtValue], [])
