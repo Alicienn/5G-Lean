@@ -68,6 +68,7 @@ import FiveGLean.TS23502.NefServices
 import FiveGLean.TS23502.SmfServices
 import FiveGLean.TS23502.OtherServices
 import FiveGLean.TS23502.Annexes
+import FiveGLean.TS23502.ServiceParameters
 
 /-!
 # TS 23.502: procedures for the 5G system

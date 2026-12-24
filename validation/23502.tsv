@@ -3360,3 +3360,44 @@ link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-5.2.26.2.1-019	FiveGLean.TS23502
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-5.2.28.2.1-001	FiveGLean.TS23502.OtherServices.energyEvent	017d81afa1f487e3	4dead7bcf4bf0c5b	7e2408b8b169919b	a list of names; the content of the sentence is left out
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-5.2.29.2.1-001	FiveGLean.TS23502.OtherServices.signallingTargets	eabbbaa97942022f	bd16c48165766782	0229c9afd762b35b	a list of names; the may and the target choices are not stated
 link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-5.2.29.2.1-002	FiveGLean.TS23502.OtherServices.signallingTargets	56da212b36c12134	bd16c48165766782	0229c9afd762b35b	a list of names; the content of the sentence is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-D.1-001	FiveGLean.TS23502.Annexes.presentInArea	5503917eaf889a2d	7834a6f30b3b0905	c5c54d67459e0793	the MBSR condition is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-D.1-002	FiveGLean.TS23502.Annexes.presentInArea	302e9892477ce2c9	7834a6f30b3b0905	c5c54d67459e0793	the MWAB-gNB condition is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-E.1-001	FiveGLean.TS23502.Annexes.limited	e747952a133aacb5	cf6c79a4b351f1a5	4df8c7883f3d8247	the AMF, the H-SMF and the NRF request are not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-E.1-002	FiveGLean.TS23502.Annexes.limited	2ace08cc17305d2c	cf6c79a4b351f1a5	4df8c7883f3d8247	truncating a list says nothing about obtaining the V-SMF service area
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-E.2-001	FiveGLean.TS23502.Annexes.smfProfiles	2f064a0852da1dd7	1bbe86aa3e0370cf	5127fad42bfc4c9b	truncating a list says nothing about the discovery response to the SCP
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-E.2-002	FiveGLean.TS23502.Annexes.smfProfiles	d79e9a2fb636ff69	1bbe86aa3e0370cf	5127fad42bfc4c9b	truncating a list says nothing about the SCP choosing Case A or Case B
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-E.2-003	FiveGLean.TS23502.Annexes.smfProfiles	70bd2424609b9f0a	1bbe86aa3e0370cf	5127fad42bfc4c9b	the AMF indication in its request is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-E.2-004	FiveGLean.TS23502.Annexes.smfProfiles	1ede006e5292bef5	1bbe86aa3e0370cf	5127fad42bfc4c9b	truncating a list says nothing about the I-SMF discovery response
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-E.2-005	FiveGLean.TS23502.Annexes.needsAreaQuery	88c530e0efa825b1	4e4aa17c935c6c8e	09055fc69214bfaf	the NRF subscription for the I-SMF service area is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-E.3-001	FiveGLean.TS23502.Annexes.pcfProfiles	4f2b6fdd7f5a709b	9ecfcdab8c5ae431	14b70729a9838043	the AMF indication of a maximum number of H-PCF instances is not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-G-001	FiveGLean.TS23502.Annexes.n7Allowed	ae330019c5d64903	566c67d9e4db35a7	09fa79892872ac47	nothing about the PCF initiated modification or the PCC rules
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-G-002	FiveGLean.TS23502.Annexes.n7Allowed	7ad03b09cadeeed5	566c67d9e4db35a7	09fa79892872ac47	the release of Ethernet PDN connections on movement is not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-G-003	FiveGLean.TS23502.Annexes.n7Allowed	1950943185028d04	566c67d9e4db35a7	09fa79892872ac47	nothing about invoking SM Policy Association Modification
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.1-001	FiveGLean.TS23502.Annexes.acceptPdn	b42e365130dab5b9	13123150768ec714	e823e6616498528f	nothing about which SMF+PGW-C serves the DNN
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.1-002	FiveGLean.TS23502.Annexes.acceptPdn	c10131b60ea2e8d9	13123150768ec714	e823e6616498528f	nothing about the UE indication in the PCO
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.1-003	FiveGLean.TS23502.Annexes.acceptPdn	ce8177a31adbc7c2	13123150768ec714	e823e6616498528f	nothing about the DN-specific identity
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-H.1-004	FiveGLean.TS23502.Annexes.acceptPdn	e4ddd0edb73a6271	13123150768ec714	e823e6616498528f	a may turned into a forced rejection
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.1-005	FiveGLean.TS23502.Annexes.announceEap	ca71b140c1d3d4b7	3e129d2ae62af393	d798178fbcdbe92f	nothing about the 5GSM capability parameter
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-001	FiveGLean.TS23502.Annexes.dnAuthorization	432de63719ddd377	be94027ae727a52b	ae651f5b9b25e50f	nothing about the UE indication in the PCO
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-002	FiveGLean.TS23502.Annexes.dnAuthorization	95f85cd6305b8e18	be94027ae727a52b	ae651f5b9b25e50f	nothing about the DN-specific identity
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-003	FiveGLean.TS23502.Annexes.dnAuthorization	710d17d21d8213b3	be94027ae727a52b	ae651f5b9b25e50f	nothing about invoking secondary DN authorization
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-H.2.1-004	FiveGLean.TS23502.Annexes.dnAuthorization	f8a85166adf7c682	be94027ae727a52b	ae651f5b9b25e50f	the other DN authorization data is left out and the may is not a choice
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-H.2.1-005	FiveGLean.TS23502.Annexes.sessionAmbr	73dadeaec8ecc8ae	3e454f337204c074	307c5f39258fb753	the PCC rules and the retrieval from the PCF are not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-006	FiveGLean.TS23502.Annexes.step	b83c4be2bcfcf44d	59729a7e0c44ab93	542242d0edbcc607	a change of connection state says nothing about the UE sending uplink data
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-H.2.1-007	FiveGLean.TS23502.Annexes.step	dde9ccaebbc869eb	59729a7e0c44ab93	542242d0edbcc607	| .authenticating n, .authRound => .authenticating (n + 1)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-H.2.1-008	FiveGLean.TS23502.Annexes.step	7f3b6b0743a3ce24	59729a7e0c44ab93	542242d0edbcc607	the update of authorization data is left out and the may is not a choice
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-H.2.1-009	FiveGLean.TS23502.Annexes.step	b81f4739b56ee460	59729a7e0c44ab93	542242d0edbcc607	the update of the PDN connection is left out and the may is not a choice
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-010	FiveGLean.TS23502.Annexes.mayUplink	82ac4b01e3297283	c2c87972df0e6af4	8eb0755b814a429b	nothing about initiating Secondary Re-authentication
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-011	FiveGLean.TS23502.Annexes.mayUplink	542caee0c896014f	c2c87972df0e6af4	8eb0755b814a429b	nothing about the two ways to start Secondary Re-authentication
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-012	FiveGLean.TS23502.Annexes.mayUplink	ef0af73f51f90624	c2c87972df0e6af4	8eb0755b814a429b	nothing about the DN-AAA keeping or releasing an unreachable UE connection
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-H.2.1-013	FiveGLean.TS23502.Annexes.reauthorize_keeps	549afda6db631acc	62cc686c340bb772	2310f88e025f4047	the DN-AAA and its local policy are not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-H.2.1-014	FiveGLean.TS23502.Annexes.reauthorize_keeps	0e4c326917056d28	62cc686c340bb772	2310f88e025f4047	a state kept unchanged says nothing about steps 5 and 6 being used
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-001	FiveGLean.TS23502.Annexes.proxyConnection	0f15b73f63ef2267	72ea92631eca4d89	ec1826fbeb7951a3	a conjunction of two flags: the UPF, the SMF, the AS proxy and connect-udp are not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-K.1-002	FiveGLean.TS23502.Annexes.proxyConnection	b25f244048a03f54	72ea92631eca4d89	ec1826fbeb7951a3	nothing about the QUIC connections used for different UEs
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-K.1-003	FiveGLean.TS23502.Annexes.proxyConnection	3b5ce8a2f26fe143	72ea92631eca4d89	ec1826fbeb7951a3	nothing about media related information in datagrams
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-004	FiveGLean.TS23502.Annexes.N6Signalling	c596c0aaba777803	72d50cf63ef56df4	6fccd43346dc02ee	only a type
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-005	FiveGLean.TS23502.Annexes.N6Signalling	7b0acf8afcfefdee	72d50cf63ef56df4	6fccd43346dc02ee	only a type
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-006	FiveGLean.TS23502.Annexes.N6Signalling	920b726ea91e5702	72d50cf63ef56df4	6fccd43346dc02ee	only a type
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-K.1-007	FiveGLean.TS23502.Annexes.forwardedMode	adfbb7ad94e65466	9194aecedf7af02f	d3ddf78b4d86c2ab	the security negotiation is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.1-003	FiveGLean.TS23502.ISmf.addPsas	b0a51e9a165965f1	504549aebadcb902	f8b4dfbd49ef1487	an anchor with neither a DNAI nor an IPv6 prefix is accepted
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.9.3-002	FiveGLean.TS23502.ISmf.changePsas	1d4a6ac9aad3bb88	bc4869ca8228998f	c01b1bbd3f94d723	(o.psas.filter fun p => !gone.contains p.psa) ++ new
