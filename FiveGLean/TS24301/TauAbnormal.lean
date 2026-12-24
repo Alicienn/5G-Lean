@@ -169,7 +169,7 @@ def extendedWaitCpDataTimer (nbS1 supportsT3448 : Bool) (wait : Nat) : WaitOutco
      else { t3346 := some wait, resetsTauCounter := true })
   else {}
 
-/-- With T3346 running, the procedure starts only in these situations (first group). -/
+/-- First group of the exceptions that let the procedure start while T3346 runs. -/
 @[req "REQ-24301-5.5.3.2.6-044" "REQ-24301-5.5.3.2.6-045" "REQ-24301-5.5.3.2.6-046"]
 def mayStartWithT3346A (t3346Running connected paged ac11to15 : Bool) : Bool :=
   !t3346Running || connected || paged || ac11to15
@@ -192,6 +192,16 @@ low priority indication; IMSI offset request; unavailability report. -/
 def mayStartWithT3346C (t3346Running noLowPriorityPdn t3402t3411Stopped t3346FromLowPriority
     imsiOffset unavailability : Bool) : Bool :=
   !t3346Running || (noLowPriorityPdn && t3402t3411Stopped && t3346FromLowPriority) || imsiOffset || unavailability
+
+/-- The whole exception list under a running T3346: the procedure starts if any group allows it. -/
+def mayStartWithT3346 (t3346Running connected paged ac11to15 emergencyPdn csfbEmergency nbS1
+    exceptionData allowed t3346StartedByException noLowPriorityPdn t3402t3411Stopped
+    t3346FromLowPriority imsiOffset unavailability : Bool) : Bool :=
+  mayStartWithT3346A t3346Running connected paged ac11to15 ||
+    mayStartWithT3346B t3346Running emergencyPdn csfbEmergency ||
+    mayStartWithT3346Exception t3346Running nbS1 exceptionData allowed t3346StartedByException ||
+    mayStartWithT3346C t3346Running noLowPriorityPdn t3402t3411Stopped t3346FromLowPriority
+      imsiOffset unavailability
 
 /-- States reached after a failed or held back tracking area update. -/
 inductive TauRetryState where

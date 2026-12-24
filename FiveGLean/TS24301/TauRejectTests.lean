@@ -72,6 +72,8 @@ def testBar : DisasterBar := ⟨12, 3, by decide, by decide⟩
   && (extendedWaitCpDataTimer true false 30).t3346 == some 30
 #guard mayStartWithT3346Exception true true true true false
 #guard !mayStartWithT3346A true false false false
+#guard mayStartWithT3346 true false false false true false false false false false false false false false false
+#guard !mayStartWithT3346 true false false false false false false false false false false false false false false
 #guard !mayStartWithFlagsUnderT3447 true false false false false
 #guard !maySetSignallingActive true false true false false false
 #guard maySetSignallingActive true false true false true false
