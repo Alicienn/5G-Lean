@@ -492,9 +492,8 @@ theorem resume_restores (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig
       ({ c.bearers with srb1 := true, suspended := false }).apply rb :=
   rfl
 
-/-- The context and `suspendConfig` are discarded, and the used
-`nextHopChainingCount` stored. -/
-@[req "REQ-38331-5.3.13.4-012" "REQ-38331-5.3.13.4-013" "REQ-38331-5.3.13.4-019"]
+/-- The context is discarded, and the used `nextHopChainingCount` stored. -/
+@[req "REQ-38331-5.3.13.4-012" "REQ-38331-5.3.13.4-013"]
 theorem resume_discards_context (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
     (onRrcResume ctx c rb).1.inactive = none ∧
       (onRrcResume ctx c rb).1.nextHopChainingCount = c.nextHopChainingCount :=

@@ -513,6 +513,28 @@ theorem full_config (c : Reception.Ctx) (m : Message) (h : m.content.fullConfig 
     restore c m = Reception.fullConfiguration := by
   simp [restore, h]
 
+/-! ## The stored `suspendConfig` -/
+
+/-- The parts of a stored `suspendConfig`. -/
+inductive SuspendItem where
+  | fullIRnti
+  | shortIRnti
+  | ranPagingCycle
+  | ranNotificationAreaInfo
+  | t380
+  | nextHopChainingCount
+  | other (name : String)
+  deriving Repr, DecidableEq
+
+/-- `RRCResume` releases the `suspendConfig` except the
+`ran-NotificationAreaInfo`. -/
+@[req "REQ-38331-5.3.13.4-019"]
+def releaseSuspendConfig (stored : List SuspendItem) : List SuspendItem :=
+  stored.filter (· == .ranNotificationAreaInfo)
+
+#guard releaseSuspendConfig [.t380, .ranNotificationAreaInfo, .fullIRnti] =
+  [.ranNotificationAreaInfo]
+
 /-! ## What the answer tells -/
 
 /-- What the UE runs and has stored when `RRCResume` arrives. -/

@@ -141,7 +141,7 @@ discarded with their validity duration. -/
 @[req "REQ-38331-5.3.13.4-067" "REQ-38331-5.3.13.4-068" "REQ-38331-5.3.13.4-071"
   "REQ-38331-5.3.13.4-072"]
 def onDelivery (r : IdleReport) (confirmed : Bool) (s : IdleStore) : IdleStore :=
-  if confirmed && r.requested && !(requestedIdleResults r).isEmpty then
+  if confirmed && r.requested && (r.nr || r.eutra) then
     { report := none, validity := none }
   else s
 
