@@ -67,6 +67,11 @@ do not link them; hand-written links should not either.
 * **coverage.py** exits with 1 when `links.json` references an unknown
   requirement id; uncovered requirements are not an error.
 
+## Ranking the links to read
+
+`triage_links.py` ranks the `@[req]` links from the most to the least suspect, without a language
+model. It helps to choose what to read and validates nothing: see [../docs/LINK_TRIAGE.md](../docs/LINK_TRIAGE.md).
+
 ## Scope derivation (official sources only)
 
 `specs/scope.toml` is derived from official 3GPP data, never from memory.
