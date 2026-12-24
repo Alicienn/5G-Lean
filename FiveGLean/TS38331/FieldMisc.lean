@@ -27,10 +27,38 @@ def applyChanges {α : Type} (entries : List (Nat × α)) (toAddMod : List (Nat 
 
 /-- A list and its size extension are one list: the additions and releases of
 both apply to the same entries. -/
-@[req "REQ-38331-6.3.2-245" "REQ-38331-6.3.2-293" "REQ-38331-6.3.2-493"]
 def applyBothLists {α : Type} (entries : List (Nat × α)) (toAddMod toAddModSizeExt : List (Nat × α))
     (toRelease toReleaseSizeExt : List Nat) : List (Nat × α) :=
   applyChanges entries (toAddMod ++ toAddModSizeExt) (toRelease ++ toReleaseSizeExt)
+
+/-- The CORESETs of a `PDCCH-Config` after its two add or modify lists and its
+two release lists. -/
+@[req "REQ-38331-6.3.2-245"]
+def applyControlResourceSetLists {α : Type} (controlResourceSets : List (Nat × α))
+    (controlResourceSetToAddModList controlResourceSetToAddModListSizeExt : List (Nat × α))
+    (controlResourceSetToReleaseList controlResourceSetToReleaseListSizeExt : List Nat) :
+    List (Nat × α) :=
+  applyBothLists controlResourceSets controlResourceSetToAddModList
+    controlResourceSetToAddModListSizeExt controlResourceSetToReleaseList
+    controlResourceSetToReleaseListSizeExt
+
+/-- The same for the spatial relation infos of a `PUCCH-Config`. -/
+@[req "REQ-38331-6.3.2-293"]
+def applySpatialRelationInfoLists {α : Type} (spatialRelationInfos : List (Nat × α))
+    (spatialRelationInfoToAddModList spatialRelationInfoToAddModListSizeExt : List (Nat × α))
+    (spatialRelationInfoToReleaseList spatialRelationInfoToReleaseListSizeExt : List Nat) :
+    List (Nat × α) :=
+  applyBothLists spatialRelationInfos spatialRelationInfoToAddModList
+    spatialRelationInfoToAddModListSizeExt spatialRelationInfoToReleaseList
+    spatialRelationInfoToReleaseListSizeExt
+
+/-- The same for the search space switch triggers. -/
+@[req "REQ-38331-6.3.2-493"]
+def applySwitchTriggerLists {α : Type} (switchTriggers : List (Nat × α))
+    (switchTriggerToAddModList switchTriggerToAddModListSizeExt : List (Nat × α))
+    (switchTriggerToReleaseList switchTriggerToReleaseListSizeExt : List Nat) : List (Nat × α) :=
+  applyBothLists switchTriggers switchTriggerToAddModList switchTriggerToAddModListSizeExt
+    switchTriggerToReleaseList switchTriggerToReleaseListSizeExt
 
 theorem released_by_either_list {α : Type} (e a b : List (Nat × α)) (r r' : List Nat) (i : Nat)
     (h : i ∈ r ∨ i ∈ r') (ha : i ∉ a.map (·.1)) (hb : i ∉ b.map (·.1)) :
@@ -96,8 +124,9 @@ def spatialRelationId (base : Nat) (v1610 : Option Nat) : Nat := v1610.getD base
 /-- `powerControlOffset` of an NZP CSI-RS resource received in an
 `LTM-Candidate` is ignored. -/
 @[req "REQ-38331-6.3.2-236"]
-def ignoredForLtm {α : Type} (inLtmCandidate : Bool) (value : Option α) : Option α :=
-  if inLtmCandidate then none else value
+def usedPowerControlOffset (receivedInLtmCandidate : Bool) (powerControlOffset : Option Int) :
+    Option Int :=
+  if receivedInLtmCandidate then none else powerControlOffset
 
 /-- A field that another configured field makes the UE ignore. -/
 def ignoredWhenPresent {α β : Type} (other : Option β) (value : Option α) : Option α :=
@@ -321,8 +350,12 @@ def semiPersistentFwdSetOnePeriodicity (semiPersistentFwdResourcePeriodicities :
   semiPersistentFwdResourcePeriodicities.all fun p =>
     semiPersistentFwdResourcePeriodicities.all (p == ·)
 
+/-- A DL-PRS resource set with repeated resources does not span longer than the
+periodicity of `periodicityAndOffset`; both in slots. -/
 @[req "REQ-38331-6.3.2-225"]
-def prsSetFits (duration periodicity : Nat) : Bool := decide (duration ≤ periodicity)
+def repeatedPrsSetWithinPeriodicity (repetitionFactor prsResourceSetDuration periodicity : Nat) :
+    Bool :=
+  decide (1 < repetitionFactor → prsResourceSetDuration ≤ periodicity)
 
 /-- Whether a `measPRS-Offset` leaves the UE the time it needs to start the PRS
 measurements on the other carrier before the positioning occasion, whose start
