@@ -3878,3 +3878,28 @@ link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.2-046	FiveGLean.TS24301.Pd
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.2-047	FiveGLean.TS24301.Pdn.includesUrspIndicator	60650e8f984e44df	f1acc68ab65c6507	1932aab980a253af	the with attach case only returns the support flag, carriers and clause 6.6.1.1 are missing
 link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-6.5.1.2-048	FiveGLean.TS24301.Pdn.includesUrspIndicator	199c1527d4c9589d	f1acc68ab65c6507	1932aab980a253af	drops the MME ePCO support and the established PDN connection conditions
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.3-001	FiveGLean.TS24301.Pdn.apnChoice	2880a53c61a5cbd3	d79fde0ee1566906	65243a93e83ceecb	| _ => if apnIncluded then .requested else .defaultApn
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-002	FiveGLean.TS24301.Pdn.apnChoice	7273ddcd13009bbc	d79fde0ee1566906	65243a93e83ceecb	the statically configured PDN GW alternative for unauthenticated UEs is missing
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.3-003	FiveGLean.TS24301.Pdn.apnChoice	b86916d3e7ec219e	d79fde0ee1566906	65243a93e83ceecb	| .rlos => .rlosApn
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-004	FiveGLean.TS24301.Pdn.storesLocalGatewayInfo	3741d32e9cb84636	fb054d1500c5704c	6bc6501764992c5b	unnamed triple of booleans, no address is stored and one flag serves both gateways
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-005	FiveGLean.TS24301.Pdn.storesLocalGatewayInfo	c63ef180b9751ba1	fb054d1500c5704c	6bc6501764992c5b	unnamed triple of booleans, no address is stored and one flag serves both gateways
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-006	FiveGLean.TS24301.Pdn.storesLocalGatewayInfo	0aa8d839bc4a7cb2	fb054d1500c5704c	6bc6501764992c5b	unnamed triple of booleans, no LHN-ID value is stored
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-007	FiveGLean.TS24301.Pdn.acceptedActions	e4d4385f6b08598a	cee46a418ae07ed5	8611deea03fc4c9b	unnamed pair
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-008	FiveGLean.TS24301.Pdn.acceptedActions	82c694bcf35e6935	cee46a418ae07ed5	8611deea03fc4c9b	unnamed pair, the Connectivity type IE is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-009	FiveGLean.TS24301.Pdn.restrictedIpVersionCause	572d2557eb99a3df	7003287d7f3473a7	789236ff6bbdee0f	the acceptance condition, the dual stack request and the message are missing
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-012	FiveGLean.TS24301.Pdn.onActivateRequest	d1f5d6687261c87f	840c830e3fe13f1a	16484666eab98eb7	constant triple, the reception of the message is not an input
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-013	FiveGLean.TS24301.Pdn.onActivateRequest	9309844e291c0e12	840c830e3fe13f1a	16484666eab98eb7	constant triple, the PTI is not represented
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-016	FiveGLean.TS24301.Pdn.blockAfterIpv4Only	6aec62ceed9b1b4c	89e17db39b4ec3c3	4a2b776da1ee0a5b	the APN, the automatic nature and the different PDN type are missing
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-017	FiveGLean.TS24301.Pdn.blockAfterIpv4Only	7eba2af660a1417a	89e17db39b4ec3c3	4a2b776da1ee0a5b	constant flag
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-018	FiveGLean.TS24301.Pdn.blockAfterIpv4Only	346f8e3be1d2af05	89e17db39b4ec3c3	4a2b776da1ee0a5b	constant flag
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-019	FiveGLean.TS24301.Pdn.blockAfterIpv4Only	6ffcb608ecff2b50	89e17db39b4ec3c3	4a2b776da1ee0a5b	constant flag
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-020	FiveGLean.TS24301.Pdn.blockAfterIpv6Only	000afa29e58e4f04	cd96f9872d89dd9f	4f6d34ca941bd083	the APN, the automatic nature and the different PDN type are missing
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-021	FiveGLean.TS24301.Pdn.blockAfterIpv6Only	7eba2af660a1417a	cd96f9872d89dd9f	4f6d34ca941bd083	constant flag
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-022	FiveGLean.TS24301.Pdn.blockAfterIpv6Only	346f8e3be1d2af05	cd96f9872d89dd9f	4f6d34ca941bd083	constant flag
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.3-023	FiveGLean.TS24301.Pdn.blockAfterIpv6Only	6ffcb608ecff2b50	cd96f9872d89dd9f	4f6d34ca941bd083	constant flag
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.4A-001	FiveGLean.TS24301.Pdn.maySendRequestAtMaximum	199d80d6cb866b21	6145ab7a4c95fc6c	66263a6dbb2c728f	!maxReached || deactivated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.4A-002	FiveGLean.TS24301.Pdn.mayDeactivateBearer	ebdb648710890455	0c30bd07b8b901e7	10dee25c1a30cfb7	!isEmergency
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.4A-003	FiveGLean.TS24301.Pdn.deactivationForEmergency	5f25fe72fe9d3ae1	768143b3aa1c4b61	9ab183771872018f	constant true, the two deactivation methods are missing
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.4A-004	FiveGLean.TS24301.Pdn.deactivationForEmergency	e57ad51537fdb68c	768143b3aa1c4b61	9ab183771872018f	unnamed pair, the tracking area update is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.4C-001	FiveGLean.TS24301.Pdn.releasablePdn	2df208cb52edf6f1	31557b510671f7b4	36c3784e60a2b2c7	the NB-S1 mode, maximum and exception data request conditions are missing
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-6.5.1.4C-002	FiveGLean.TS24301.Pdn.releasablePdn	d0e7ea3abbe526da	31557b510671f7b4	36c3784e60a2b2c7	!usedForExceptionData
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-6.5.1.4C-003	FiveGLean.TS24301.Pdn.releasablePdn	5dd57b0dff9edef0	31557b510671f7b4	36c3784e60a2b2c7	the explicit ESM signalling is not stated

@@ -45,13 +45,28 @@ namespace FiveGLean.TS24301.Pdn
 #guard (urspContent true false true []).isSome && (urspContent true false false []).isNone
 #guard (urspContent true false true [⟨true, true, false⟩]).isNone
 #guard (urspContent true true false [⟨true, true, false⟩]).isSome
-#guard apnChoice false .initialRequest == .defaultApn && apnChoice true .initialRequest == .requested
-#guard apnChoice true .emergency == .emergencyApn && apnChoice false .rlos == .rlosApn
-#guard restrictedIpVersionCause true false false == some 50 && restrictedIpVersionCause false false true == some 52
-#guard (blockAfterIpv4Only true true true).blocked && !(blockAfterIpv6Only true true false).blocked
+#guard apnChoices false .initialRequest false == [.defaultApn]
+#guard apnChoices true .initialRequest false == [.requested]
+#guard apnChoices true .emergency true == [.emergencyApn, .staticPdnGwForUnauthenticated]
+#guard apnChoices false .rlos false == [.rlosApn]
+#guard (storeLocalGatewayValues .lipa ⟨some [1], some [2], some [3]⟩ ⟨none, none⟩).pgwAddress ==
+  some [1]
+#guard storeLocalGatewayValues .siptoAtLocalNetwork ⟨some [1], some [2], some [3]⟩ ⟨none, none⟩ ==
+  ⟨some [2], some [3]⟩
+#guard (onConnectivityAccepted true false false .ipv4v6 (some .ipv4Only)).bind (·.esmCause) ==
+  some 50
+#guard (onConnectivityAccepted true true true .ipv4 (some .ipv4Only)).map (·.esmCause) == some none
+#guard onConnectivityAccepted false true true .ipv4v6 none == none
+#guard (onActivateDefaultRequest 1 ⟨1, .pending, true, true⟩).state == .inactive
+#guard (onActivateDefaultRequest 2 ⟨1, .pending, true, true⟩).t3482Running
+#guard !mayAutoRequestAfterIpv4Only .ipv4v6 .ipv4 (some 50) none none .ipv6 []
+#guard mayAutoRequestAfterIpv4Only .ipv4v6 .ipv4 (some 50) none none .ipv6 [.switchedOff]
+#guard !mayAutoRequestAfterIpv6Only .ipv4v6 .ipv6 (some 51) none none .ipv4v6 [.other]
 #guard !maySendRequestAtMaximum true false && maySendRequestAtMaximum true true
-#guard !mayDeactivateBearer true && deactivationForEmergency true == (true, true)
-#guard !releasablePdn true true
+#guard !mayDeactivateBearer true
+#guard (emergencyDeactivation true .locally).map (·.performsTauWithBearerContextStatus) == some true
+#guard nbS1Release true true .exceptionData ⟨true, true⟩ == none
+#guard (nbS1Release true true .exceptionData ⟨true, false⟩).map (·.mandatory) == some true
 #guard onT3482Expiry true 1 == .informUpperLayers && onT3482Expiry false 4 == .resend
 #guard onT3482Expiry false 5 == .abort
 #guard maySendAfterAttachWithoutPdn false false true && !maySendAfterAttachWithoutPdn false false false

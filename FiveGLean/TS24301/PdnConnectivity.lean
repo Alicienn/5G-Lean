@@ -375,56 +375,128 @@ def urspContent (supportsUrspInEps withAttach mmeSupportsEpco : Bool)
 
 /-- Selection of the requested APN by the MME. -/
 inductive ApnChoice where
-  | requested | defaultApn | emergencyApn | rlosApn
+  | requested
+  | defaultApn
+  | emergencyApn
+  /-- The statically configured PDN GW for unauthenticated UEs. -/
+  | staticPdnGwForUnauthenticated
+  | rlosApn
   deriving DecidableEq, Repr
 
+/-- The choices open to the MME for the requested APN. -/
 @[req "REQ-24301-6.5.1.3-001" "REQ-24301-6.5.1.3-002" "REQ-24301-6.5.1.3-003"]
-def apnChoice (apnIncluded : Bool) (rt : RequestType) : ApnChoice :=
+def apnChoices (apnIncluded : Bool) (rt : RequestType)
+    (unauthenticatedWithStaticPdnGw : Bool) : List ApnChoice :=
   match rt with
-  | .emergency => .emergencyApn
-  | .handoverEmergency => .emergencyApn
-  | .rlos => .rlosApn
-  | _ => if apnIncluded then .requested else .defaultApn
+  | .emergency | .handoverEmergency =>
+    if unauthenticatedWithStaticPdnGw then [.emergencyApn, .staticPdnGwForUnauthenticated]
+    else [.emergencyApn]
+  | .rlos => [.rlosApn]
+  | _ => if apnIncluded then [.requested] else [.defaultApn]
 
-/-- Local gateway information from the lower layers is stored in the EPS bearer context. -/
-@[req "REQ-24301-6.5.1.3-004" "REQ-24301-6.5.1.3-005" "REQ-24301-6.5.1.3-006"]
-def storesLocalGatewayInfo (lgwAddress : Bool) (lipa siptoLocal lhnId : Bool) : Bool × Bool × Bool :=
-  (lgwAddress && lipa, lgwAddress && siptoLocal, lhnId && siptoLocal)
-
-/-- On acceptance the MME starts the default EPS bearer context activation; a LIPA PDN connection
-carries the connectivity type IE, subject to operator policy. -/
-@[req "REQ-24301-6.5.1.3-007" "REQ-24301-6.5.1.3-008"]
-def acceptedActions (accepted lipa operatorPolicy : Bool) : Bool × Bool :=
-  (accepted, accepted && lipa && operatorPolicy)
-
-/-- ESM cause for a restricted IP version in the ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST. -/
-@[req "REQ-24301-6.5.1.3-009"]
-def restrictedIpVersionCause (onlyV4 onlyV6 singleAddress : Bool) : Option Nat :=
-  if onlyV4 then some 50 else if onlyV6 then some 51 else if singleAddress then some 52 else none
-
-/-- On receipt the UE stops T3482 and enters PROCEDURE TRANSACTION INACTIVE, and should not
-release the PTI at once. -/
-@[req "REQ-24301-6.5.1.3-012" "REQ-24301-6.5.1.3-013"]
-def onActivateRequest : Bool × PtiState × Bool := (true, .inactive, true)
-
-/-- A restricted PDN type blocks automatic re-requests until a new PLMN, switch off or USIM
-removal. -/
-structure PdnTypeBlock where
-  blocked : Bool
-  endsOnNewPlmn : Bool
-  endsOnSwitchOff : Bool
-  endsOnUsimRemoval : Bool
+/-- What the lower layers provide together with the PDN CONNECTIVITY REQUEST. -/
+structure LocalGatewayValues where
+  lgwAddress : Option (List UInt8)
+  siptoLgwAddress : Option (List UInt8)
+  lhnId : Option (List UInt8)
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-6.5.1.3-016" "REQ-24301-6.5.1.3-017" "REQ-24301-6.5.1.3-018" "REQ-24301-6.5.1.3-019"]
-def blockAfterIpv4Only (requestedV4v6 selectedV4 cause50 : Bool) : PdnTypeBlock :=
-  { blocked := requestedV4v6 && selectedV4 && cause50, endsOnNewPlmn := true,
-    endsOnSwitchOff := true, endsOnUsimRemoval := true }
+/-- The kind of PDN connection established due to the request. -/
+inductive LocalPdnKind where
+  | lipa | siptoAtLocalNetwork | other
+  deriving DecidableEq, Repr
 
-@[req "REQ-24301-6.5.1.3-020" "REQ-24301-6.5.1.3-021" "REQ-24301-6.5.1.3-022" "REQ-24301-6.5.1.3-023"]
-def blockAfterIpv6Only (requestedV4v6 selectedV6 cause51 : Bool) : PdnTypeBlock :=
-  { blocked := requestedV4v6 && selectedV6 && cause51, endsOnNewPlmn := true,
-    endsOnSwitchOff := true, endsOnUsimRemoval := true }
+/-- The local gateway fields of the EPS bearer context in the MME. -/
+structure LocalGatewayContext where
+  pgwAddress : Option (List UInt8)
+  lhnId : Option (List UInt8)
+  deriving DecidableEq, Repr
+
+/-- The values that the MME stores in the EPS bearer context of a LIPA or SIPTO at the local
+network PDN connection. -/
+@[req "REQ-24301-6.5.1.3-004" "REQ-24301-6.5.1.3-005" "REQ-24301-6.5.1.3-006"]
+def storeLocalGatewayValues (kind : LocalPdnKind) (v : LocalGatewayValues)
+    (context : LocalGatewayContext) : LocalGatewayContext :=
+  match kind with
+  | .lipa => { context with pgwAddress := v.lgwAddress.or context.pgwAddress }
+  | .siptoAtLocalNetwork =>
+    { pgwAddress := v.siptoLgwAddress.or context.pgwAddress
+      lhnId := v.lhnId.or context.lhnId }
+  | .other => context
+
+/-- Restriction of the IP version when both an IPv4 address and an IPv6 prefix are requested. -/
+inductive IpRestriction where
+  | ipv4Only | ipv6Only | singleAddressBearersOnly
+  deriving DecidableEq, Repr
+
+/-- What the MME does on the PDN CONNECTIVITY REQUEST when it accepts the connectivity. -/
+structure AcceptedActions where
+  initiatesDefaultBearerActivation : Bool
+  /-- Connectivity type IE "the PDN connection is considered a LIPA PDN connection". -/
+  connectivityTypeLipa : Bool
+  /-- ESM cause in the ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST. -/
+  esmCause : Option Nat
+  deriving DecidableEq, Repr
+
+/-- On acceptance the MME starts the default EPS bearer context activation; for a LIPA PDN
+connection it includes the Connectivity type IE subject to operator policy; a restriction of the
+IP version of a dual stack request is told by the ESM cause. -/
+@[req "REQ-24301-6.5.1.3-007" "REQ-24301-6.5.1.3-008" "REQ-24301-6.5.1.3-009"]
+def onConnectivityAccepted (accepted consideredLipa operatorPolicyAllows : Bool)
+    (requested : PdnType) (restriction : Option IpRestriction) : Option AcceptedActions :=
+  if accepted then
+    some
+      { initiatesDefaultBearerActivation := true
+        connectivityTypeLipa := consideredLipa && operatorPolicyAllows
+        esmCause :=
+          if requested == .ipv4v6 then
+            restriction.map fun
+              | .ipv4Only => 50
+              | .ipv6Only => 51
+              | .singleAddressBearersOnly => 52
+          else none }
+  else none
+
+/-- A procedure transaction of the UE. -/
+structure Transaction where
+  pti : Nat
+  state : PtiState
+  t3482Running : Bool
+  /-- The PTI is still assigned to the procedure. -/
+  ptiAssigned : Bool
+  deriving DecidableEq, Repr
+
+/-- On receipt of the ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST for its PTI the UE stops T3482
+and enters PROCEDURE TRANSACTION INACTIVE, without releasing the PTI at once. -/
+@[req "REQ-24301-6.5.1.3-012" "REQ-24301-6.5.1.3-013"]
+def onActivateDefaultRequest (receivedPti : Nat) (t : Transaction) : Transaction :=
+  if t.ptiAssigned && receivedPti == t.pti then
+    { t with t3482Running := false, state := .inactive, ptiAssigned := true }
+  else t
+
+/-- Events that end a restriction of the PDN type. -/
+inductive PdnTypeEvent where
+  | registeredNewPlmn | switchedOff | usimRemoved | other
+  deriving DecidableEq, Repr
+
+/-- After "IPv4v6" was answered with "IPv4" and ESM cause #50: whether the UE may automatically
+send another request to the same APN, or without APN as before, for the given PDN type. -/
+@[req "REQ-24301-6.5.1.3-016" "REQ-24301-6.5.1.3-017" "REQ-24301-6.5.1.3-018"
+  "REQ-24301-6.5.1.3-019"]
+def mayAutoRequestAfterIpv4Only (requested selected : PdnType) (cause : Option Nat)
+    (previousApn apn : Option String) (pdnType : PdnType) (since : List PdnTypeEvent) : Bool :=
+  !(requested == .ipv4v6 && selected == .ipv4 && cause == some 50 && apn == previousApn &&
+    pdnType != .ipv4 && !since.contains .registeredNewPlmn && !since.contains .switchedOff &&
+    !since.contains .usimRemoved)
+
+/-- The same for "IPv4v6" answered with "IPv6" and ESM cause #51. -/
+@[req "REQ-24301-6.5.1.3-020" "REQ-24301-6.5.1.3-021" "REQ-24301-6.5.1.3-022"
+  "REQ-24301-6.5.1.3-023"]
+def mayAutoRequestAfterIpv6Only (requested selected : PdnType) (cause : Option Nat)
+    (previousApn apn : Option String) (pdnType : PdnType) (since : List PdnTypeEvent) : Bool :=
+  !(requested == .ipv4v6 && selected == .ipv6 && cause == some 51 && apn == previousApn &&
+    pdnType != .ipv6 && !since.contains .registeredNewPlmn && !since.contains .switchedOff &&
+    !since.contains .usimRemoved)
 
 /-! ## 6.5.1.4A and 6.5.1.4C Maximum number of EPS bearer contexts -/
 
@@ -436,16 +508,53 @@ def maySendRequestAtMaximum (maxReached deactivated : Bool) : Bool := !maxReache
 @[req "REQ-24301-6.5.1.4A-002"]
 def mayDeactivateBearer (isEmergency : Bool) : Bool := !isEmergency
 
-/-- For an emergency request the UE deactivates locally or via signalling; a local deactivation is
-followed by a tracking area update to report the bearer context status. -/
-@[req "REQ-24301-6.5.1.4A-003" "REQ-24301-6.5.1.4A-004"]
-def deactivationForEmergency (isLocal : Bool) : Bool × Bool := (true, isLocal)
+/-- How the UE deactivates an EPS bearer context. -/
+inductive DeactivationMethod where
+  | locally | explicitSignalling
+  deriving DecidableEq, Repr
 
-/-- NB-S1 mode: at the maximum of user plane bearers the UE releases a PDN connection with user
-plane resources, never one used for exception data, and via explicit ESM signalling. -/
+/-- The deactivation that makes room for an emergency EPS bearer context. -/
+structure EmergencyDeactivation where
+  method : DeactivationMethod
+  /-- Tracking area updating to indicate the EPS bearer context status to the network. -/
+  performsTauWithBearerContextStatus : Bool
+  deriving DecidableEq, Repr
+
+/-- To request an emergency EPS bearer context the UE deactivates locally or via signalling; after
+a local deactivation it performs tracking area updating. -/
+@[req "REQ-24301-6.5.1.4A-003" "REQ-24301-6.5.1.4A-004"]
+def emergencyDeactivation (needsToDeactivate : Bool) (method : DeactivationMethod) :
+    Option EmergencyDeactivation :=
+  if needsToDeactivate then
+    some { method := method, performsTauWithBearerContextStatus := method == .locally }
+  else none
+
+/-- What the upper layers request user-plane resources for. -/
+inductive ResourceRequest where
+  | exceptionData | otherPdnConnection
+  deriving DecidableEq, Repr
+
+/-- A PDN connection in NB-S1 mode. -/
+structure NbPdn where
+  hasUserPlaneResources : Bool
+  usedForExceptionData : Bool
+  deriving DecidableEq, Repr
+
+/-- The release of a PDN connection for the request of the upper layers. -/
+structure NbRelease where
+  mandatory : Bool
+  viaExplicitEsmSignalling : Bool
+  deriving DecidableEq, Repr
+
+/-- NB-S1 mode at the maximum of user plane bearers: the UE releases a PDN connection with user
+plane resources for exception data reporting, never one used for exception data, and via explicit
+ESM signalling. For other requests the release is a choice of the UE. -/
 @[req "REQ-24301-6.5.1.4C-001" "REQ-24301-6.5.1.4C-002" "REQ-24301-6.5.1.4C-003"]
-def releasablePdn (usesUserPlane usedForExceptionData : Bool) : Bool :=
-  usesUserPlane && !usedForExceptionData
+def nbS1Release (nbS1 maxReached : Bool) (request : ResourceRequest) (p : NbPdn) :
+    Option NbRelease :=
+  if nbS1 && maxReached && p.hasUserPlaneResources && !p.usedForExceptionData then
+    some { mandatory := request == .exceptionData, viaExplicitEsmSignalling := true }
+  else none
 
 /-! ## 6.5.1.5 Abnormal cases on the UE side -/
 
