@@ -52,7 +52,10 @@ def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
 #guard n2SingleRequest 1 [1, 2] == none
 #guard smfSmResponse none (some 1) == some ⟨none, some 1⟩
 #guard smfSmResponse none none == none
-#guard smfRanFeature false true true == .congestionMonitoring
+#guard smfRanFeature .congestionMonitoring false true true == .congestionMonitoring
+#guard smfRanFeature .ecnL4sAtUpf false true true == .ecnL4sAtUpf
+#guard smfRanFeature .none true true true == .none
+#guard smfRanFeature .ecnL4sInRan false true true == .none
 #guard informMoException true true .moExceptionData [4] == [(4, true)]
 #guard informMoException true false .moExceptionData [4] == []
 #guard forwardN2 [(1, 7), (2, 8)] [2, 1, 3] == [(8, 2), (7, 1)]

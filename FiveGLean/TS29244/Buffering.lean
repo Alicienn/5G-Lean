@@ -134,11 +134,12 @@ structure Urr where
   deriving DecidableEq, Repr
 
 /-- Which side sets which flag (SSPOC, ASPOC) when both CP and UP support NSPOC. SSPOC
-also needs the peers to support it and a provisioned Dropped DL Traffic Threshold. -/
+also needs the peers to support it and a provisioned Dropped DL Traffic Threshold, and it is the
+CP function's choice (`wanted`). -/
 @[req "REQ-29244-5.30-002"]
-def pauseFlags (cpNspoc upNspoc peersNspoc thresholdProvisioned charging servingSide : Bool) :
-    Bool × Bool :=
-  (cpNspoc && upNspoc && peersNspoc && thresholdProvisioned && servingSide,
+def pauseFlags (cpNspoc upNspoc peersNspoc thresholdProvisioned wanted charging
+    servingSide : Bool) : Bool × Bool :=
+  (cpNspoc && upNspoc && peersNspoc && thresholdProvisioned && servingSide && wanted,
     cpNspoc && upNspoc && charging && !servingSide)
 
 /-- The normal pause of charging procedures still apply. -/

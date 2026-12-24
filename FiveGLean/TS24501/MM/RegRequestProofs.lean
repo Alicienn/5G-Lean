@@ -153,6 +153,41 @@ theorem rslp_peer_bits (cfg : Config) (k : Kind)
       (capabilityOf cfg k).rslppu = cfg.sup.rslppu :=
   ⟨rfl, rfl⟩
 
+/-- A UE with an available default configured NSSAI and no allowed, partially allowed
+or configured NSSAI sets the Default configured NSSAI indication bit of the Network
+slicing indication IE of the REGISTRATION REQUEST. -/
+@[req "REQ-24501-5.5.1.2.2-046"]
+theorem requestOf_defaultConfiguredIndication (cfg : Config) (u : UeMm) (k : Kind)
+    (hk : k ≠ .snpnOnboarding)
+    (hp : (!cfg.nssai.intended.isEmpty && cfg.nssai.intended.all cfg.nssai.pending.contains) = false)
+    (he : cfg.nssai.allowed ++ cfg.nssai.partiallyAllowed ++ cfg.nssai.configured = [])
+    (hd : cfg.nssai.defaultConfigured.filter (fun s => !cfg.nssai.timeUnavailable s) ≠ []) :
+    (requestOf cfg u k).defaultConfiguredNssaiIndication = some true := by
+  have ht : ∀ l : List Bytes, l ≠ [] → (l.eraseDups.take maxRequestedNssai).isEmpty = false := by
+    intro l hl
+    cases l with
+    | nil => exact absurd rfl hl
+    | cons a t => simp [List.eraseDups_cons, maxRequestedNssai]
+  have hk' : (k == .snpnOnboarding) = false := by simpa using hk
+  simp only [requestOf, requestedNssai, hk', hp, he, ht _ hd, List.isEmpty_nil, ite_true,
+    Bool.false_eq_true, ite_false]
+
+/-- Without a valid 5G NAS security context the REGISTRATION REQUEST is sent without
+the NAS message container IE. -/
+@[req "REQ-24501-5.5.1.2.2-091"]
+theorem requestOf_no_container_without_context (cfg : Config) (u : UeMm) (k : Kind)
+    (h : (u.acc cfg.access).store.current = none) :
+    (requestOf cfg u k).nasMessageContainer = false := by
+  simp [requestOf, nasContainerIncluded, h]
+
+/-- A UE with no non-cleartext IE to send sends the REGISTRATION REQUEST without the
+NAS message container IE. -/
+@[req "REQ-24501-5.5.1.2.2-094"]
+theorem requestOf_no_container_cleartext_only (cfg : Config) (u : UeMm) (k : Kind)
+    (h : cfg.needsNonCleartextIes = false) :
+    (requestOf cfg u k).nasMessageContainer = false := by
+  simp [requestOf, nasContainerIncluded, h]
+
 end FiveGLean.TS24501.MM.Reg.Request
 
 namespace FiveGLean.TS24501.MM.Reg.Amf

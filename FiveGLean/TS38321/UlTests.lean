@@ -127,7 +127,7 @@ def raStop : SrRaStopFacts := { raOngoing := true, srWithoutValidPucch := true }
 #guard !mayStopRaForBsr
   { raStop with ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true, raOngoing := false }
 #guard mayStopRandomAccessFor .slCsi { raStop with slGrantFitsCsiCe := true }
-#guard mayStopRandomAccessFor .posGapRequest { posGapCeCancelled := true }
+#guard mayStopRandomAccessFor .posGapRequest { raStop with posGapCeCancelled := true }
 -- Cancellation stops the procedure.
 #guard (sr.run sr.init [.input .trigger, .input .cancel, occ]).2 == []
 
@@ -175,36 +175,37 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
   == [.triggerSr]
 -- With resources that accommodate the CE: a Short BSR, no SR.
 #guard (bsr.run bsr.init [.input (.setData 1 100), .input (.evaluate true true false true)]).2
-  == [.generate .short]
+  == [.instructMultiplexingAssembly .short]
 -- Higher-priority data while lower-priority data is buffered: another regular BSR;
 -- lower-priority data arriving afterwards does not trigger one.
-#guard ((bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr,
+#guard ((bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsrTransmitted,
     .input (.setData 2 5)]).1.st.regular == true)
-#guard ((bsr.run bsr.init [.input (.setData 2 100), .input .pduWithBsr,
+#guard ((bsr.run bsr.init [.input (.setData 2 100), .input .pduWithBsrTransmitted,
     .input (.setData 1 5)]).1.st.regular == false)
 -- Data on a channel outside any LCG never triggers a BSR.
 #guard ((bsr.run bsr.init [.input (.setData 3 100)]).1.st.regular == false)
 -- A BSR in a MAC PDU cancels the triggers and the SR.
-#guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr]).2 == [.cancelSr]
+#guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsrTransmitted]).2 == [.cancelSr]
 -- A BSR triggered after the assembly of that PDU stays triggered.
 #guard ((bsr.run bsr.init [.input (.setData 1 100),
-    .input (.pduWithBsr .short true { regular := true })]).1.st.regular == true)
+    .input (.pduWithBsrTransmitted .short true { regular := true })]).1.st.regular == true)
 -- retxBSR-Timer expiry with data buffered triggers a regular BSR (20 ticks).
-#guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsr, .input (.newDataGrant)]
+#guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsrTransmitted, .input (.newDataGrant)]
     ++ List.replicate 20 .tick)).1.st.regular == true)
 
 /-! ## Pre-emptive BSR, TAR, DSR -/
 
-#guard (preemptiveBsrAction true true true == .generateCe)
-#guard (preemptiveBsrAction true false true == .triggerSr)
+#guard (preemptiveBsrAction true true true true == .generatePreemptiveBsrCe .extendedPreemptive)
+#guard (preemptiveBsrAction true true true false == .generatePreemptiveBsrCe .preemptive)
+#guard (preemptiveBsrAction true false true false == .triggerSr)
 #guard (tarAction true false false false == .nothing)
 #guard (tarAction true false false true == .triggerSr)
-#guard (tarTrigger false false (some 10) true 25 (some 10) == true)
-#guard (tarTrigger false false (some 10) true 15 (some 10) == false)
-#guard (tarTrigger false false (some 10) false 25 none == false)
-#guard (dsrTrigger true (some 5) 10 false == true)
-#guard (dsrAction true true true true false false == .multipleEntry)
-#guard (dsrAction true true false false true false == .singleEntry)
+#guard (tarTrigger false false (some 10) true 25 (some 10) == some .triggerTimingAdvanceReport)
+#guard (tarTrigger false false (some 10) true 15 (some 10) == none)
+#guard (tarTrigger false false (some 10) false 25 none == none)
+#guard (dsrTrigger 3 true (some 5) 10 false == some (.triggerDsr 3))
+#guard (dsrAction true true true true false false == .generateMultipleEntryCe)
+#guard (dsrAction true true false false true false == .generateSingleEntryCe)
 #guard (dsrAction true false false false false false == .triggerSr)
 
 /-! ## PHR -/
@@ -261,12 +262,12 @@ def drx := (DrxMachine drxCfg).toMachine .canonical
 -- Short cycle timer: 2 cycles x 10 ms; then the long cycle.
 #guard ((drx.run drx.init ([.input .newTx] ++ List.replicate 23 .tick)).1.st.cycle == .long)
 -- DL transmission, decoding failure: RTT timer (2), then retransmission timer (2) in Active Time.
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 false), .tick]).1.timers {}
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3), .input (.firstSymbolAfterDlHarqFeedback 3 false true 0), .input (.dlResult 3 false), .tick]).1.timers {}
   == false)
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 false), .tick,
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3), .input (.firstSymbolAfterDlHarqFeedback 3 false true 0), .input (.dlResult 3 false), .tick,
     .tick]).1.timers {} == true)
 -- Decoded successfully: no retransmission timer.
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 true), .tick,
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3), .input (.firstSymbolAfterDlHarqFeedback 3 false true 0), .input (.dlResult 3 true), .tick,
     .tick]).1.timers {} == false)
 -- DRX Command MAC CE stops the on-duration timer.
 #guard (activeTime (drx.run drx.init [.input (.subframe 0 5 true), .input .drxCommand]).1.timers {}
@@ -293,7 +294,7 @@ def ssbs : List SsbCand := [{ idx := 1, rsrp := 10 }, { idx := 2, rsrp := 50 }, 
 #guard (sdtSelect 40 ssbs .initial == some 2)
 #guard (sdtSelect 40 ssbs (.retx 1) == some 1) && (sdtSelect 40 ssbs (.retx 9) == none)
 #guard (sdtSelect 40 ssbs (.subsequent 3 60) == some 3) && (sdtSelect 40 ssbs (.subsequent 1 10) == some 2)
-#guard (sdtFallbackRa 99 ssbs true true == true) && (sdtFallbackRa 40 ssbs true true == false)
+#guard (sdtFallbackRa 99 ssbs true true == some .initiateRandomAccess) && (sdtFallbackRa 40 ssbs true true == none)
 #guard (ltmValid 4 4 7 == some 4) && (ltmValid 7 4 7 == some 7) && (ltmValid 5 4 7 == none)
 
 def cg := CgMachine
@@ -543,19 +544,19 @@ def hRun2 := harq.run harq.init [.input (.grant hNew false), .input (.transmitte
 
 -- F11: a Padding BSR is generated from the padding bits of the MAC PDU.
 def padRun (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input (.setData 2 100),
-  .input .pduWithBsr, .input (.padding p), .input (.evaluate true false false true)]
-#guard (padRun 24).2 == [.cancelSr, .generate .longTruncated]
-#guard (padRun 16).2 == [.cancelSr, .generate .shortTruncated]
-#guard (padRun 48).2 == [.cancelSr, .generate .long]
+  .input .pduWithBsrTransmitted, .input (.padding p), .input (.evaluate true false false true)]
+#guard (padRun 24).2 == [.cancelSr, .instructMultiplexingAssembly .longTruncated]
+#guard (padRun 16).2 == [.cancelSr, .instructMultiplexingAssembly .shortTruncated]
+#guard (padRun 48).2 == [.cancelSr, .instructMultiplexingAssembly .long]
 #guard (padRun 8).2 == [.cancelSr]
-def padRun1 (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr,
+def padRun1 (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsrTransmitted,
   .input (.padding p), .input (.evaluate true false false true)]
-#guard (padRun1 16).2 == [.cancelSr, .generate .short]
+#guard (padRun1 16).2 == [.cancelSr, .instructMultiplexingAssembly .short]
 -- Periodic BSR timer is not restarted for a truncated BSR but retxBSR-Timer is.
 #guard ((padRun 24).1.timers.remaining .retx == some 20) && ((padRun 24).1.timers.remaining .periodic == none)
 -- A regular BSR has precedence over the padding BSR.
 #guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.padding 100),
-  .input (.evaluate true true false true)]).2 == [.generate .short])
+  .input (.evaluate true true false true)]).2 == [.instructMultiplexingAssembly .short])
 
 -- F12: a Regular BSR triggered by retxBSR-Timer expiry handles logicalChannelSR-DelayTimer.
 def bsrChsD : List BsrLch :=
@@ -563,11 +564,11 @@ def bsrChsD : List BsrLch :=
    { id := 2, priority := 2, lcg := some 2 }]
 def bsrCfgD : BsrConfig := { retxTicks := 2, srDelayTicks := some 7 }
 def bsrD := (BsrMachine bsrCfgD bsrChsD).toMachine .canonical
-#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsr, .input .newDataGrant,
+#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsrTransmitted, .input .newDataGrant,
   .tick, .tick]).1.timers.remaining .srDelay == some 7)
 -- ... with a channel without the delay timer applied, the running timer is stopped.
-#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsr, .input (.setData 2 100),
-  .input .pduWithBsr, .input .newDataGrant, .input (.setData 1 0),
+#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsrTransmitted, .input (.setData 2 100),
+  .input .pduWithBsrTransmitted, .input .newDataGrant, .input (.setData 1 0),
   .tick, .tick]).1.timers.remaining .srDelay == none)
 
 -- F13: cancelling all triggered BSRs when the grant fits all data but not the BSR CE is a choice.
@@ -575,11 +576,11 @@ def bsrD := (BsrMachine bsrCfgD bsrChsD).toMachine .canonical
 #guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.grantFitsAllData false)]).1.st.regular == true)
 
 -- F16: the DL RTT timer includes the UE-gNB RTT in NTN.
-#guard ((drx.run drx.init [.input (.dlTx 3 (.ntn 5))]).1.timers.remaining (.rttDl 3) == some 7)
-#guard ((drx.run drx.init [.input (.dlTx 3 .noTimer)]).1.timers.remaining (.rttDl 3) == none)
+#guard ((drx.run drx.init [.input (.dlTx 3), .input (.firstSymbolAfterDlHarqFeedback 3 true true 5)]).1.timers.remaining (.rttDl 3) == some 7)
+#guard ((drx.run drx.init [.input (.dlTx 3), .input (.firstSymbolAfterDlHarqFeedback 3 true false 0)]).1.timers.remaining (.rttDl 3) == none)
 #guard ((drx.run drx.init [.input (.ulTx 3 .noTimer)]).1.timers.remaining (.rttUl 3) == none)
 #guard ((drx.run drx.init [.input (.ulTx 3 (.ntn 4))]).1.timers.remaining (.rttUl 3) == some 6)
-#guard ((drx.run drx.init [.input (.dlTx 3 .plain)]).1.timers.remaining (.rttDl 3) == some 2)
+#guard ((drx.run drx.init [.input (.dlTx 3), .input (.firstSymbolAfterDlHarqFeedback 3 false true 0)]).1.timers.remaining (.rttDl 3) == some 2)
 
 -- F18: the MPE P-MPR change trigger fires on a change from a value at or above mpe-Threshold,
 -- while the current value is below it.
@@ -617,16 +618,16 @@ def phrMm := (PhrMachine phrM).toMachine .canonical
 def mbsC : MbsDrxConfig :=
   { mode := .multicastConfigured, onDurationTicks := 4, slotOffset := 3, longCycle := 20, startOffset := 0 }
 def mbsM := (MbsDrxMachine mbsC).toMachine .canonical
-#guard ((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .slotOffsetPtm)
-#guard !((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
-#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick]).1.timers)
-#guard (mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick, .tick]).1.timers)
-#guard ((mbsM.run mbsM.init (.input (.subframe 0 0) :: List.replicate 3 .tick)).1.timers.remaining .onDurationPtm == some 4)
+#guard ((mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0)]).1.timers.isRunning .slotOffsetPtm)
+#guard !((mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0)]).1.timers.isRunning .onDurationPtm)
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0), .tick, .tick]).1.timers)
+#guard (mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0), .tick, .tick, .tick]).1.timers)
+#guard ((mbsM.run mbsM.init (.input (.beginningOfSubframe 0 0) :: List.replicate 3 .tick)).1.timers.remaining .onDurationPtm == some 4)
 -- A DRX Command during the wait cancels the start.
-#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .input .drxCommand, .tick, .tick, .tick]).1.timers)
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.beginningOfSubframe 0 0), .tick, .input .drxCommand, .tick, .tick, .tick]).1.timers)
 -- No offset: immediate.
 def mbsM0 := (MbsDrxMachine { mbsC with slotOffset := 0 }).toMachine .canonical
-#guard ((mbsM0.run mbsM0.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
+#guard ((mbsM0.run mbsM0.init [.input (.beginningOfSubframe 0 0)]).1.timers.isRunning .onDurationPtm)
 
 -- SR overlap: the SR is prioritized only when its conditions hold.
 def ovG (id prio : Nat) : OvGrant := { id := id, harq := 0, addr := .cRnti, priority := some prio }

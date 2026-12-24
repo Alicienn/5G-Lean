@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS29244.Forwarding
 
 /-!
 # TS 29.244 clause 5.23: 5G VN group communication
@@ -47,14 +48,28 @@ structure Scope where
   includesDn : Bool
   deriving DecidableEq, Repr
 
-/-- The UL rules of a member: group traffic matched by the addresses goes to
-"5G VN Internal", the rest to the DN by a match all filter. -/
-@[req "REQ-29244-5.23.2-004"]
-def uplink (groupAddresses : List Nat) (dst : Nat) : Destination :=
-  if groupAddresses.contains dst then .vnInternal else .dn
+/-- The packet filter of an uplink PDR of a member: an SDF filter on a list of addresses, or a
+match all filter. -/
+inductive UlFilter where
+  | addresses (list : List Nat)
+  | matchAll
+  deriving DecidableEq, Repr
 
-theorem uplink_group (l : List Nat) (d : Nat) (h : d ∈ l) : uplink l d = .vnInternal := by
-  simp [uplink, h]
+/-- An uplink PDR of a member and the destination of its FAR. -/
+structure UlRule where
+  filter : UlFilter
+  precedence : Nat
+  destination : Destination
+  deriving DecidableEq, Repr
+
+/-- The uplink rules the SMF provides for a member: the traffic to the addresses of the members
+of the group, and to its multicast and broadcast addresses, goes only to "5G VN Internal"; the
+rest goes to the DN through a match all filter of the lowest precedence. -/
+@[req "REQ-29244-5.23.2-004"]
+def uplinkRules (memberAddresses multicastAddresses : List Nat) (groupPrecedence : Nat) :
+    List UlRule :=
+  [⟨.addresses (memberAddresses ++ multicastAddresses), groupPrecedence, .vnInternal⟩,
+   ⟨.matchAll, Forwarding.lowestPrecedence, .dn⟩]
 
 /-- Downlink to the UE: group traffic from "5G VN Internal", other traffic from
 the DN directly. -/

@@ -655,7 +655,6 @@ when the retransmission timer that applies is not running: `cg-RetransmissionTim
 for a normal grant, `cg-SDT-RetransmissionTimer` for the initial CG-SDT transmission
 with a CCCH message, `cg-RRC-RetransmissionTimer` for the first PUSCH transmission of
 RACH-less handover and RACH-less LTM cell switch. -/
-@[req "REQ-38321-5.8.2-002" "REQ-38321-5.8.2-003" "REQ-38321-5.8.2-004"]
 def autonomousRetxAllowed (c : UlHarqConfig) (ts : Timers HarqTimer) (h : Fin 32)
     (k : GrantKind) : Bool :=
   match k with
@@ -681,6 +680,51 @@ theorem no_autonomous_retx_while_rrcRetx_runs (c : UlHarqConfig) (ts : Timers Ha
     (hr : ts.isRunning (.cgRrcRetransmission h) = true) :
     autonomousRetxAllowed c ts h .rachless = false := by
   simp [autonomousRetxAllowed, hc, hr]
+
+/-- The (re)transmission of a configured grant (no LBT failure indication) starts the
+retransmission timer for its duration, and while it runs the UE does not autonomously
+retransmit the HARQ process. -/
+@[req "REQ-38321-5.8.2-002"]
+theorem no_autonomous_retx_after_cgRetx_transmission (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (v : Nat)
+    (hs : st.harq.stored h = some (.configured, .normal))
+    (hv : c.cgRetransmissionTimer = some v) :
+    TimerCmd.start (.cgRetransmission h) v ∈
+        (harqHandle c ctx st (.input (.transmitted h false))).2.1 ∧
+      ∀ ts : Timers HarqTimer, ts.isRunning (.cgRetransmission h) = true →
+        autonomousRetxAllowed c ts h .normal = false :=
+  ⟨transmitted_starts_cgRetxTimer c ctx st h .normal v hs hv,
+    fun ts hr => no_autonomous_retx_while_cgRetx_runs c ts h (by simp [hv]) hr⟩
+
+/-- The (re)transmission of a configured grant (no LBT failure indication) starts the
+retransmission timer for its duration, and while it runs the UE does not autonomously
+retransmit the HARQ process. -/
+@[req "REQ-38321-5.8.2-003"]
+theorem no_autonomous_retx_after_sdtRetx_transmission (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (v : Nat)
+    (hs : st.harq.stored h = some (.configured, .sdtInitial))
+    (hv : c.cgSdtRetransmissionTimer = some v) :
+    TimerCmd.start (.cgSdtRetransmission h) v ∈
+        (harqHandle c ctx st (.input (.transmitted h false))).2.1 ∧
+      ∀ ts : Timers HarqTimer, ts.isRunning (.cgSdtRetransmission h) = true →
+        autonomousRetxAllowed c ts h .sdtInitial = false :=
+  ⟨transmitted_starts_cgSdtRetxTimer c ctx st h false v hs hv,
+    fun ts hr => no_autonomous_retx_while_sdtRetx_runs c ts h (by simp [hv]) hr⟩
+
+/-- The (re)transmission of a configured grant (no LBT failure indication) starts the
+retransmission timer for its duration, and while it runs the UE does not autonomously
+retransmit the HARQ process. -/
+@[req "REQ-38321-5.8.2-004"]
+theorem no_autonomous_retx_after_rrcRetx_transmission (c : UlHarqConfig) (ctx : TCtx HarqTimer)
+    (st : UlHarqSt) (h : Fin 32) (v : Nat)
+    (hs : st.harq.stored h = some (.configured, .rachless))
+    (hv : c.cgRrcRetransmissionTimer = some v) :
+    TimerCmd.start (.cgRrcRetransmission h) v ∈
+        (harqHandle c ctx st (.input (.transmitted h false))).2.1 ∧
+      ∀ ts : Timers HarqTimer, ts.isRunning (.cgRrcRetransmission h) = true →
+        autonomousRetxAllowed c ts h .rachless = false :=
+  ⟨transmitted_starts_cgRrcRetxTimer c ctx st h false v hs hv,
+    fun ts hr => no_autonomous_retx_while_rrcRetx_runs c ts h (by simp [hv]) hr⟩
 
 /-- The three timers also block the delivery of a configured grant to the HARQ
 entity: with `cg-SDT-RetransmissionTimer` running (and no other timer

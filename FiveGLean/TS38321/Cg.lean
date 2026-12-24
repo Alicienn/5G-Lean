@@ -174,12 +174,21 @@ def sdtSelect (thr : Nat) (cands : List SsbCand) : SdtPhase → Option Nat
     if thr < prevRsrp then (if cands.any (·.idx = prev) then some prev else none)
     else firstAbove thr cands
 
+/-- What the configured grant fallbacks ask for. -/
+inductive CgRaOutput where
+  /-- Initiate the Random Access procedure of clause 5.1. -/
+  | initiateRandomAccess
+  deriving Repr, DecidableEq
+
 /-- No SSB above `cg-SDT-RSRP-ThresholdSSB`, a C-RNTI PDCCH received after the
 initial transmission and data available for an SDT bearer: initiate Random
 Access. -/
 @[req "REQ-38321-5.8.2-024"]
-def sdtFallbackRa (thr : Nat) (cands : List SsbCand) (pdcchCRntiAfterInitial dataForSdt : Bool) : Bool :=
-  (firstAbove thr cands).isNone && pdcchCRntiAfterInitial && dataForSdt
+def sdtFallbackRa (thr : Nat) (cands : List SsbCand) (pdcchCRntiAfterInitial dataForSdt : Bool) :
+    Option CgRaOutput :=
+  if (firstAbove thr cands).isNone && pdcchCRntiAfterInitial && dataForSdt then
+    some .initiateRandomAccess
+  else none
 
 /-- SSB selected for the first PUSCH transmission of RACH-less handover (`prev`
 is the SSB used for it, once performed). -/
@@ -190,7 +199,8 @@ def rachlessHoSelect (thr : Nat) (cands : List SsbCand) : Option Nat → Option 
 /-- RACH-less handover with no SSB above `cg-RRC-RSRP-ThresholdSSB`: initiate
 Random Access. -/
 @[req "REQ-38321-5.8.2-040"]
-def rachlessHoFallbackRa (thr : Nat) (cands : List SsbCand) : Bool := (firstAbove thr cands).isNone
+def rachlessHoFallbackRa (thr : Nat) (cands : List SsbCand) : Option CgRaOutput :=
+  if (firstAbove thr cands).isNone then some .initiateRandomAccess else none
 
 /-- RACH-less LTM cell switch, grant with the SSB of the TCI state of the (Enhanced) LTM Cell
 Switch Command: that SSB is selected, its index is indicated to the lower layer and the grant is
@@ -332,7 +342,6 @@ inductive CgOutput where
 Multiple Entry Configured Grant Confirmation MAC CE when a configured grant is configured by
 `configuredGrantConfigToAddModList` (`listConfigured`), else the Configured Grant Confirmation MAC
 CE, and is cancelled. -/
-@[req "REQ-38321-5.8.2-045" "REQ-38321-5.8.2-046" "REQ-38321-5.8.2-047"]
 def cgOnUlResources (s : CgState) (listConfigured : Bool) : CgState × List CgOutput :=
   if s.confirmationPending then
     ({ s with confirmationPending := false }, [.generateConfirmation listConfigured])
@@ -340,7 +349,6 @@ def cgOnUlResources (s : CgState) (listConfigured : Bool) : CgState × List CgOu
 
 /-- First transmission of the confirmation MAC CE: a Type 2 grant whose deactivation it confirms
 is cleared. -/
-@[req "REQ-38321-5.8.2-048"]
 def cgOnConfirmationTransmitted (s : CgState) : CgState × List CgOutput :=
   if s.confirmsDeactivation then
     ({ stored := false, active := false, confirmationPending := false,
@@ -349,7 +357,7 @@ def cgOnConfirmationTransmitted (s : CgState) : CgState × List CgOutput :=
 
 /-- Step function of the configured grant life cycle: a configured Type 1 grant is stored; release
 by upper layers clears the grant and its configuration. -/
-@[req "REQ-38321-5.8.2-009" "REQ-38321-5.8.2-043"]
+@[req "REQ-38321-5.8.2-043"]
 def cgStep (s : CgState) : CgInput → CgState × List CgOutput
   | .configureType1 => ({ s with stored := true, active := true }, [])
   | .activateType2 =>
@@ -375,9 +383,10 @@ theorem confirmation_cancelled (s : CgState) (m : Bool) :
   simp only [cgStep, cgOnUlResources]
   by_cases h : s.confirmationPending = true <;> simp [h]
 
-/-- The confirmation of a deactivation, once transmitted, clears the grant. -/
+/-- The first transmission of the confirmation of a Type 2 deactivation clears the grant. -/
+@[req "REQ-38321-5.8.2-048"]
 theorem deactivation_clears_after_confirmation (s : CgState) (h : s.confirmsDeactivation = true) :
-    (cgStep s .confirmationTransmitted).1.stored = false := by
+    cgStep s .confirmationTransmitted = ({}, [.grantCleared]) := by
   simp [cgStep, cgOnConfirmationTransmitted, h]
 
 /-- A confirmation CE is generated only while a confirmation is pending. -/
@@ -393,6 +402,17 @@ theorem confirmation_requires_trigger (s : CgState) (m : Bool)
 `configuredGrantConfigToAddModList`. -/
 theorem confirmation_format (s : CgState) (m : Bool) (h : s.confirmationPending = true) :
     (cgStep s (.ulResources m)).2 = [.generateConfirmation m] := by
+  simp [cgStep, cgOnUlResources, h]
+
+/-- UL resources allocated for a new transmission, with a triggered confirmation: the Multiple
+Entry Configured Grant Confirmation MAC CE is generated when a grant is configured by
+`configuredGrantConfigToAddModList`, else the Configured Grant Confirmation MAC CE, and the
+triggered confirmation is cancelled. -/
+@[req "REQ-38321-5.8.2-045" "REQ-38321-5.8.2-046" "REQ-38321-5.8.2-047"]
+theorem confirmation_on_ulResources (s : CgState) (listConfigured : Bool)
+    (h : s.confirmationPending = true) :
+    cgStep s (.ulResources listConfigured)
+      = ({ s with confirmationPending := false }, [.generateConfirmation listConfigured]) := by
   simp [cgStep, cgOnUlResources, h]
 
 /-! ## Release of SPS, initialisation of Type 1 grants, additional PUSCH allocations -/
@@ -449,6 +469,20 @@ structure Type1Cfg where
   timeReferenceHsfn : Nat := 0
   sfnPerHsfn : Nat := 1024
   deriving Repr
+
+/-- A configured uplink grant of Type 1, stored for one BWP of one Serving Cell. -/
+structure StoredType1Grant where
+  servingCell : Nat
+  bwp : Nat
+  grant : Type1Cfg
+  deriving Repr
+
+/-- Upon configuration of a Type 1 grant for a BWP of a Serving Cell by upper layers, the grant
+they provide is stored as a configured uplink grant for the indicated BWP of the Serving Cell. -/
+@[req "REQ-38321-5.8.2-009"]
+def storeType1Grant (stored : List StoredType1Grant) (servingCell indicatedBwp : Nat)
+    (providedByUpperLayers : Type1Cfg) : List StoredType1Grant :=
+  ⟨servingCell, indicatedBwp, providedByUpperLayers⟩ :: stored
 
 /-- Initialisation or re-initialisation of a configured grant Type 1 (5.8.2): the
 first symbol and the recurrence. With `cg-SDT-PeriodicityExt` the start uses

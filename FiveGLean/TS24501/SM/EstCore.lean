@@ -168,10 +168,9 @@ def Intent.toThreeGpp (i : Intent) : Bool :=
 
 /-- Every case of "the UE shall not request a PDU session establishment" with its truth value in an
 environment, in the order of the clauses. -/
-@[req "REQ-24501-6.4.1.1-001" "REQ-24501-6.4.1.2-007" "REQ-24501-6.4.1.2-008"
+@[req "REQ-24501-6.4.1.2-008"
   "REQ-24501-6.4.1.2-041" "REQ-24501-6.4.1.2-046" "REQ-24501-6.4.1.2-047" "REQ-24501-6.4.1.2-051"
-  "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-055" "REQ-24501-6.4.1.2-076" "REQ-24501-6.4.1.2-132"
-  "REQ-24501-6.4.1.2-006"]
+  "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-055" "REQ-24501-6.4.1.2-076" "REQ-24501-6.4.1.2-132"]
 def conds (e : Env) (i : Intent) : List (Refusal × Bool) :=
   let c := i.access == i.access  -- the access of the request
   let _ := c
