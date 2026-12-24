@@ -3803,3 +3803,28 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-038	FiveGLean.TS24301.NasPro
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-039	FiveGLean.TS24301.NasProt.mmeDiscards	f4d402e47f2f2d17	a646618d9650505a	f1a37d29dcb1d50f	secure && (!isProtected || !integrityOk)
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-023	FiveGLean.TS24301.NasProt.onUnverifiedAttach	8e1d320a5db3d31f	b1f4fd27ea480fce	1d8bac49f96f39af	if !emergency && !rlos then .authenticate
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-033	FiveGLean.TS24301.NasProt.mayProceedToModeControl	d2b28280696e50aa	2fce2136c75ea36f	8cebdb0f9afa66b7	if emergencyOrRlosPdn && !integrityOk then some .securityModeControl
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-024	FiveGLean.TS24301.NasProt.includesHash	c49f66b12d4a759c	c297b506a1a73f6c	37d719425a85ce1b	| .securityModeControl | .mappedSecurityModeControl => unverified
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-030	FiveGLean.TS24301.NasProt.includesHash	c49f66b12d4a759c	c297b506a1a73f6c	37d719425a85ce1b	| .securityModeControl | .mappedSecurityModeControl => unverified
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.4.3-025	FiveGLean.TS24301.NasProt.afterAuthentication	09eb6fd1c5226135	d8254608c2d6dd5a	67768aa9c56d6b8f	a generic if on an abstract value: neither the EMM context nor the security context is mentioned
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.4.4.3-031	FiveGLean.TS24301.NasProt.afterAuthentication	09eb6fd1c5226135	d8254608c2d6dd5a	67768aa9c56d6b8f	a generic if on an abstract value: neither the EMM context nor the security context is mentioned
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-026	FiveGLean.TS24301.NasProt.onUnverifiedDetach	9e2f9b8cad423ce0	45ba755d6e6c7622	89f69e8babf09eaf	if !switchOff && canAuthenticate then .authenticate else .mayIgnore
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-027	FiveGLean.TS24301.NasProt.onUnverifiedDetach	ab1e571486d2becb	45ba755d6e6c7622	89f69e8babf09eaf	if !switchOff && canAuthenticate then .authenticate
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-028	FiveGLean.TS24301.NasProt.onUnverifiedDetach	9d53b38b7deb334d	45ba755d6e6c7622	89f69e8babf09eaf	else .mayIgnore
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-029	FiveGLean.TS24301.NasProt.onUnverifiedTau	aeb3c7eafa6ecca0	14f9ff6fa970dfbf	0e8192d4c26b295b	else if onlyNonEmergencyNonRlos then .authenticate
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-032	FiveGLean.TS24301.NasProt.onFailedServiceMessage	1677cced6f9b1cb8	9c6d35e7f8abf55b	b34cd45a5602a923	if onlyNonEmergencyNonRlos then some ⟨9, true⟩ else none
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-034	FiveGLean.TS24301.NasProt.bearersKept	91270f2e9e421aca	e69c7eeaa9b8fd4a	00d543dd9f54485b	| .ordinary => false
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-035	FiveGLean.TS24301.NasProt.bearersKept	502c274c61afd1fd	e69c7eeaa9b8fd4a	00d543dd9f54485b	| .emergency => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.4.3-036	FiveGLean.TS24301.NasProt.bearersKept	eeacc562f40484df	e69c7eeaa9b8fd4a	00d543dd9f54485b	| .rlos => !deactivateRlos
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-001	FiveGLean.TS24301.NasProt.selectedEea	f710f52b7a5a9ad6	958e457e53b3661e	078143ecf2786133	if cipheringConfigured then preferred else 0
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-003	FiveGLean.TS24301.NasProt.initialCiphering	d230f6873883d62a	368361bdf9ab7035	4c543d0e0f23d5b7	| .controlPlaneServiceRequest true => .containerValue
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-004	FiveGLean.TS24301.NasProt.initialCiphering	72e76c758275663d	368361bdf9ab7035	4c543d0e0f23d5b7	| .controlPlaneServiceRequest true => .containerValue
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-005	FiveGLean.TS24301.NasProt.initialCiphering	d072d67066035cc2	368361bdf9ab7035	4c543d0e0f23d5b7	| .emmTransport true => .fromOctet7
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-006	FiveGLean.TS24301.NasProt.alwaysUnciphered	f344b739da1b5542	04eb1bf78f68878d	b7c653c7e4ad19ef	| .attachRequest | .tauRequest => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-007	FiveGLean.TS24301.NasProt.alwaysUnciphered	8f8e54f357b88ec5	04eb1bf78f68878d	b7c653c7e4ad19ef	| .attachRequest | .tauRequest => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-008	FiveGLean.TS24301.NasProt.ciphers	e133a4ac6af06c8f	a980b5bd239fac0d	1afd2464117c5793	c = .secure && !securityModeCommand
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-009	FiveGLean.TS24301.NasProt.ciphers	c5aeae41889f316d	a980b5bd239fac0d	1afd2464117c5793	c = .secure && !securityModeCommand
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-010	FiveGLean.TS24301.NasProt.ciphers	3498027427d50aef	a980b5bd239fac0d	1afd2464117c5793	c = .secure && !securityModeCommand
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-011	FiveGLean.TS24301.NasProt.ciphers	c65d1cb2b598a689	a980b5bd239fac0d	1afd2464117c5793	c = .secure && !securityModeCommand
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-012	FiveGLean.TS24301.NasProt.cipheredPart	3d12f82ea06fbd8c	da751bdfa63f54cb	e5a1feab964b5acb	message.drop 6
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-013	FiveGLean.TS24301.NasProt.discardsUnciphered	a93c7d81f352cee6	c0fb1900d016b710	271479e8be54b2c7	started && shouldBeCiphered && !isCiphered
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.4.5-014	FiveGLean.TS24301.NasProt.mmeDiscardsInitial	e8f1cd903dfa2fb8	4a71ec42bd3e3a7a	2e0b377e3715ae37	initialCiphering m != .none && applied != initialCiphering m

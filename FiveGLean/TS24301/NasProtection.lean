@@ -363,10 +363,21 @@ def includesHash (unverified : Bool) : Next → Bool
   | .securityModeControl | .mappedSecurityModeControl => unverified
   | _ => false
 
-/-- The EMM context and the security context after an unsuccessful authentication. -/
+/-- The EMM context and the EPS security context that the MME holds, if any. -/
+structure HeldContexts (E : Type) where
+  emm : Option E
+  security : Option SecCtx.Context
+
+/-- What the MME holds after authenticating an unverified request. -/
+def afterAuthentication {E : Type} (held updated : HeldContexts E) (successful : Bool) :
+    HeldContexts E :=
+  if successful then updated else held
+
+/-- An unsuccessful authentication leaves the EMM context and the security context unchanged. -/
 @[req "REQ-24301-4.4.4.3-025", req "REQ-24301-4.4.4.3-031"]
-def afterAuthentication {α : Type} (old new : α) (successful : Bool) : α :=
-  if successful then new else old
+theorem unsuccessful_authentication_keeps {E : Type} (held updated : HeldContexts E) :
+    (afterAuthentication held updated false).emm = held.emm ∧
+      (afterAuthentication held updated false).security = held.security := ⟨rfl, rfl⟩
 
 /-- Unverified DETACH REQUEST: authenticate if not switching off and possible; otherwise the MME
 may ignore it and stay registered. -/
