@@ -533,10 +533,10 @@ TAI; with NSSRG information they all (except those added in S1 mode, for which n
 NSSRG information is available) share a common NSSRG value, also with the allowed
 NSSAI of the other access and the pending NSSAI; at most eight are included. -/
 @[req "REQ-24501-5.5.1.2.2-036" "REQ-24501-5.5.1.2.2-038" "REQ-24501-5.5.1.2.2-039"
-  "REQ-24501-5.5.1.2.2-040" "REQ-24501-5.5.1.2.2-041" "REQ-24501-5.5.1.2.2-042"
-  "REQ-24501-5.5.1.2.2-043" "REQ-24501-5.5.1.2.2-045" "REQ-24501-5.5.1.2.2-046"
-  "REQ-24501-5.5.1.2.2-047" "REQ-24501-5.5.1.2.2-048" "REQ-24501-5.5.1.2.2-049"
-  "REQ-24501-5.5.1.2.2-050" "REQ-24501-5.5.1.2.2-052" "REQ-24501-5.5.1.2.2-056"]
+  "REQ-24501-5.5.1.2.2-040" "REQ-24501-5.5.1.2.2-041"
+  "REQ-24501-5.5.1.2.2-045" "REQ-24501-5.5.1.2.2-046"
+  "REQ-24501-5.5.1.2.2-047" "REQ-24501-5.5.1.2.2-048"
+  "REQ-24501-5.5.1.2.2-052" "REQ-24501-5.5.1.2.2-056"]
 def requestedNssai (cfg : Config) (k : Kind) : Option (List Snssai) × Option Bool :=
   let n := cfg.nssai
   let tag (l : List Bytes) : List Snssai := l.map fun s => (s, n.mapped s)
