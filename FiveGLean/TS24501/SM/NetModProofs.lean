@@ -55,11 +55,68 @@ theorem buildCommand_port (f : CmdFacts) (h : (buildCommand f).portContainer.isS
   · exact ⟨‹_›, h⟩
   · cases h
 
-/-- The Always-on PDU session indication "required" is forced for a URLLC flow. -/
+/-- A QoS flow for URLLC, without an earlier "required" indication: the command includes the
+Always-on PDU session indication "required". -/
 @[req "REQ-24501-6.3.2.2-033"]
-theorem alwaysOnInd_urllc (f : CmdFacts) (h1 : f.urllcFlow = true) (h2 : f.alwaysOnRequiredBefore = false) :
-    alwaysOnInd f = some .required := by
-  simp [alwaysOnInd, h1, h2]
+theorem buildCommand_alwaysOn_urllc (f : CmdFacts) (h1 : f.urllcFlow = true)
+    (h2 : f.alwaysOnRequiredBefore = false) : (buildCommand f).alwaysOn = some .required := by
+  simp [buildCommand, alwaysOnInd, h1, h2]
+
+/-- First UE-requested modification after the change from S1 mode, the session needs to be
+always-on: the command includes the indication "required". -/
+@[req "REQ-24501-6.3.2.2-027"]
+theorem buildCommand_alwaysOn_required (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (hw : f.alwaysOnWanted = true) : (buildCommand f).alwaysOn = some .required := by
+  simp [buildCommand, alwaysOnInd, h, hw]
+
+/-- The same, the session shall not be always-on and the UE asked for it: "not allowed" (a URLLC
+flow would force "required"). -/
+@[req "REQ-24501-6.3.2.2-029"]
+theorem buildCommand_alwaysOn_notAllowed (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (hw : f.alwaysOnWanted = false) (hr : f.alwaysOnRequestedByUe = true)
+    (hu : f.urllcFlow = false) : (buildCommand f).alwaysOn = some .notAllowed := by
+  simp [buildCommand, alwaysOnInd, h, hw, hr, hu]
+
+/-- The same, the UE did not ask: the command does not include the indication. -/
+@[req "REQ-24501-6.3.2.2-030"]
+theorem buildCommand_alwaysOn_absent (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (hw : f.alwaysOnWanted = false) (hr : f.alwaysOnRequestedByUe = false)
+    (hu : f.urllcFlow = false) : (buildCommand f).alwaysOn = none := by
+  simp [buildCommand, alwaysOnInd, h, hw, hr, hu]
+
+/-- First UE-requested modification after the change from S1 mode, the UE supports EDC and the
+network allows but does not require it: the "EDC usage allowed" indicator is included. -/
+@[req "REQ-24501-6.3.2.2-031"]
+theorem buildCommand_edcAllowed (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (hu : f.ueEdc = true) (ha : f.edcAllowed = true) (hr : f.edcRequired = false) :
+    (buildCommand f).epco.edcAllowed = true := by
+  simp [buildCommand, epcoOf, h, hu, ha, hr]
+
+/-- The same when the network requires EDC: the "EDC usage required" indicator is included. -/
+@[req "REQ-24501-6.3.2.2-032"]
+theorem buildCommand_edcRequired (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (hu : f.ueEdc = true) (hr : f.edcRequired = true) :
+    (buildCommand f).epco.edcRequired = true := by
+  simp [buildCommand, epcoOf, h, hu, hr]
+
+/-- SSC mode 3, the S-NSSAI is replaced and the session is to be re-established on the alternative
+S-NSSAI: the command includes the Alternative S-NSSAI IE and #39. -/
+@[req "REQ-24501-6.3.2.2-050"]
+theorem buildCommand_reestablish_alternative (f : CmdFacts) (hs : f.ssc = .mode3)
+    (h1 : f.snssaiReplace = true) (h2 : f.reestablishOnAlternative = true)
+    (hr : f.replacedAvailable = false) :
+    (buildCommand f).altSnssai = some .alternative ∧
+      (buildCommand f).cause = some Cause.reactivationRequested := by
+  simp [buildCommand, reactivation, hs, h1, h2, hr]
+
+/-- The S-NSSAI is replaced and the session is retained: the command includes the Alternative
+S-NSSAI IE. -/
+@[req "REQ-24501-6.3.2.2-073"]
+theorem buildCommand_retain_alternative (f : CmdFacts) (h1 : f.snssaiReplace = true)
+    (h2 : f.reestablishOnAlternative = false) (hr : f.replacedAvailable = false) :
+    (buildCommand f).altSnssai = some .alternative := by
+  simp only [buildCommand, reactivation, h1, h2, hr]
+  split <;> rfl
 
 /-- Without the UE-requested modification upon the change from S1 mode, the indication is only
 sent for URLLC. -/
