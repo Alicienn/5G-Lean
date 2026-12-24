@@ -248,7 +248,8 @@ def chFinalSteps (c : ChCase) : List ChStep :=
 /-- Primary authentication with the AAA server of a credentials holder (Figure
 I.2.2.2.2-1). The EAP messages between the UE and the AAA server cross the NSSAAF, the AUSF
 and the AMF. -/
-@[req "REQ-33501-I.2.2.2.2-019"]
+@[req "REQ-33501-I.2.2.2.2-019" "REQ-33501-I.10.2.1-003" "REQ-33501-I.10.3.1-005"
+  "REQ-33501-I.10.4.1-002"]
 def chTrace (c : ChCase) : List ChStep :=
   [⟨.ue, .amf, .registration⟩, ⟨.amf, .ausf, .authenticate⟩]
   ++ chUdmSteps c
@@ -305,6 +306,12 @@ theorem success_carries_supi_and_kseaf (c : ChCase) (hu : c.ueVerifiedAaa = true
     ⟨.ausf, .amf, .success c.aaaSupi (kseaf (c.msk.take 32) c.snn)⟩ ∈ chTrace c ∧
       ⟨.amf, .ue, .eapSuccess⟩ ∈ chTrace c := by
   simp [chTrace, hu, ha, hn, chFinalSteps, ChCase.kausfKey, kausfFromEap]
+
+/-- The run of clause I.2.2.2 by an AUSF that got (`onboardingIndication`) an onboarding
+indication: it leaves out the UDM steps 3 to 5 and the result confirmation of steps 11 to 13. -/
+@[req "REQ-33501-I.10.2.1-001" "REQ-33501-I.10.3.1-003"]
+def ausfRunWithIndication (c : ChCase) (onboardingIndication : Bool) : List ChStep :=
+  chTrace { c with onboarding := onboardingIndication }
 
 /-- The UE selects the SNPN among those it found and starts its registration with the AMF
 there. -/
@@ -412,7 +419,22 @@ structure SnpnRegistration where
 def ueSnpnRegistrationIdentity (onboarding : Bool) : SnpnRegistration :=
   if onboarding then ⟨.default, true⟩ else ⟨.snpn, false⟩
 
-@[req "REQ-33501-I.9.2.1-002" "REQ-33501-I.9.2.1-004"]
+/-- Which kind of SUPI, and of SUCI, a registration carries. -/
+inductive SnpnIdentityKind where
+  | onboarding
+  | subscribed
+  deriving DecidableEq, Repr
+
+/-- The SUPI and SUCI of an SNPN registration: the Onboarding SUPI and Onboarding SUCI during
+Onboarding Registration. -/
+@[req "REQ-33501-I.9.2.1-004"]
+def registrationIdentityKinds (onboardingRegistration : Bool) :
+    SnpnIdentityKind × SnpnIdentityKind :=
+  if onboardingRegistration then (.onboarding, .onboarding) else (.subscribed, .subscribed)
+
+#guard registrationIdentityKinds true = (.onboarding, .onboarding)
+
+@[req "REQ-33501-I.9.2.1-002"]
 theorem onboarding_uses_default_identity : ueSnpnRegistrationIdentity true = ⟨.default, true⟩ := rfl
 
 /-- The node that runs the authentication towards a DCS: it takes the place of the
@@ -432,16 +454,38 @@ with the DCS only when the primary one did not use it. -/
 def secondaryAllowed (server : OnboardingAuth) (dcsAsAaa primaryOk pduSession : Bool) : Bool :=
   primaryOk && pduSession && (!dcsAsAaa || server == .onSnpn)
 
-@[req "REQ-33501-I.9.2.4.1-001"]
 theorem secondary_with_dcs (s : OnboardingAuth) (ok pdu : Bool)
     (h : secondaryAllowed s true ok pdu = true) : s = .onSnpn ∧ ok = true ∧ pdu = true := by
   simp [secondaryAllowed] at h
   exact ⟨h.2, h.1.1, h.1.2⟩
 
-@[req "REQ-33501-I.9.2.4.2-001"]
 theorem secondary_with_dn_aaa (s : OnboardingAuth) (ok pdu : Bool) :
     secondaryAllowed s false ok pdu = (ok && pdu) := by
   simp [secondaryAllowed]
+
+/-- The server of a secondary authentication at the onboarding PDU session. -/
+inductive OnboardingSecondaryServer where
+  | dcs
+  | dnAaa
+  deriving DecidableEq, Repr
+
+/-- After a successful primary authentication, once the Onboarding PDU Session is established,
+the ON-SNPN may trigger (`triggers`) secondary authentication with a DN-AAA server, or with the
+DCS if the primary authentication did not use it. The UE uses its Default UE credentials for
+secondary authentication. -/
+@[req "REQ-33501-I.9.2.4.1-001" "REQ-33501-I.9.2.4.2-001"]
+def onboardingSecondaryAuth (primary : OnboardingAuth) (server : OnboardingSecondaryServer)
+    (primaryOk onboardingSessionUp triggers : Bool) :
+    Option (OnboardingSecondaryServer × UeCredentialSet) :=
+  if primaryOk && onboardingSessionUp && triggers && (server == .dnAaa || primary == .onSnpn) then
+    some (server, .default)
+  else none
+
+#guard onboardingSecondaryAuth .onSnpn .dcs true true true = some (.dcs, .default)
+#guard onboardingSecondaryAuth .defaultCredentialsServer .dcs true true true = none
+#guard onboardingSecondaryAuth .defaultCredentialsServer .dnAaa true true true =
+  some (.dnAaa, .default)
+#guard onboardingSecondaryAuth .onSnpn .dnAaa true true false = none
 
 /-! ## Non-3GPP access and NSWO (clause I.10) -/
 
@@ -455,10 +499,8 @@ inductive ChSteps where
 def ausfSteps (onboarding anonymousSuci : Bool) : ChSteps :=
   if onboarding then .onboarding else if anonymousSuci then .informAfterwards else .none
 
-@[req "REQ-33501-I.10.2.1-001" "REQ-33501-I.10.3.1-003"]
 theorem ausfSteps_onboarding (a : Bool) : ausfSteps true a = .onboarding := rfl
 
-@[req "REQ-33501-I.10.2.1-003" "REQ-33501-I.10.3.1-005" "REQ-33501-I.10.4.1-002"]
 theorem ausfSteps_anonymous : ausfSteps false true = .informAfterwards := rfl
 
 /-- The SMC of the SNPN non-3GPP procedure carries EAP-Success after an EAP method. -/
@@ -470,13 +512,24 @@ theorem smc_carries_eap_success (m : SnpnMethod) (h : m ≠ .fiveGAka) :
       securityModeSteps .ue .n3iwf .eap5g .eap5g (snpnSmcEapSuccess m) := by
   cases m <;> simp [snpnSmcEapSuccess, securityModeSteps] at h ⊢
 
-/-- With an anonymous or omitted username the UDM picks the method from the realm or its
-local policy. -/
+/-- With an anonymous or omitted username the UDM may select the method from the realm part of
+the SUPI (`useRealm`) or from its local policy; otherwise the subscription decides. -/
+@[req "REQ-33501-I.10.2.1-002" "REQ-33501-I.10.4.1-001" "REQ-33501-I.10.3.1-004"]
+def udmMethodChoice (username : String) (useRealm : Bool)
+    (byRealm byLocalPolicy subscribed : SnpnMethod) : SnpnMethod :=
+  if username = "anonymous" ∨ username = "" then
+    if useRealm then byRealm else byLocalPolicy
+  else subscribed
+
+#guard udmMethodChoice "" false .eapAkaPrime .keyGeneratingEap .fiveGAka = .keyGeneratingEap
+#guard udmMethodChoice "anonymous" true .eapAkaPrime .keyGeneratingEap .fiveGAka = .eapAkaPrime
+
+/-- With an anonymous or omitted username, the realm if it names a method, else the local
+policy. -/
 def udmSnpnMethod (username realm : String) (byRealm : String → Option SnpnMethod)
     (localPolicy subscribed : SnpnMethod) : SnpnMethod :=
   if username = "anonymous" ∨ username = "" then (byRealm realm).getD localPolicy else subscribed
 
-@[req "REQ-33501-I.10.2.1-002" "REQ-33501-I.10.4.1-001" "REQ-33501-I.10.3.1-004"]
 theorem udm_method_for_anonymous (u realm : String) (b : String → Option SnpnMethod)
     (l s : SnpnMethod) (h : u = "anonymous" ∨ u = "") :
     udmSnpnMethod u realm b l s = (b realm).getD l := by
@@ -490,9 +543,11 @@ def nswoIdentity (throughAaaProxies : Bool) (suci eapIdentity : String) : String
 @[req "REQ-33501-I.10.5.1.1-003"]
 theorem nswo_proxy_no_suci (suci eap : String) : nswoIdentity true suci eap = eap := rfl
 
+/-- With AAA proxies the EAP authentication runs between the UE and the AAA server of the
+credentials holder only: no NSWOF, AUSF or UDM is on the way. -/
+@[req "REQ-33501-I.10.5.1.1-002"]
 def nswoProxyPath : List ChNode := [.ue, .aaa]
 
-@[req "REQ-33501-I.10.5.1.1-002"]
 theorem nswo_proxy_without_5gc : .ausf ∉ nswoProxyPath ∧ .udm ∉ nswoProxyPath := by decide
 
 /-- The AUSF marks NSWO in the result confirmation, and the UDM then links no increased

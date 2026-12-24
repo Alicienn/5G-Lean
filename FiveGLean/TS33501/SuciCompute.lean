@@ -24,7 +24,6 @@ namespace FiveGLean.TS33501
 open FiveGLean.TS23003 FiveGLean.TS23003.Subscriber FiveGLean.Crypto
 
 /-- Protection scheme identifier 1 is ECIES profile A, 2 is profile B (Annex C.3.4). -/
-@[req "REQ-33501-C.3.4.1-001" "REQ-33501-C.3.4.2-001"]
 def schemeProfile (s : SchemeId) : Option Ecies.Profile :=
   match s.val with
   | 1 => some .A
@@ -48,6 +47,18 @@ def sidfDeconceal (s : SchemeId) (hnPriv out : Octets) : Option Octets :=
     match schemeProfile s with
     | some p => Ecies.deconceal p hnPriv out
     | none => none
+
+/-- The ME conceals and the SIDF de-conceals with ECIES profile A under scheme identifier 1. -/
+@[req "REQ-33501-C.3.4.1-001"]
+theorem me_sidf_implement_profileA (hnPub hnPriv ephPriv input out : Octets) :
+    schemeOutput 1 hnPub ephPriv input = Ecies.conceal .A hnPub ephPriv input ∧
+      sidfDeconceal 1 hnPriv out = Ecies.deconceal .A hnPriv out := ⟨rfl, rfl⟩
+
+/-- The same with ECIES profile B under scheme identifier 2. -/
+@[req "REQ-33501-C.3.4.2-001"]
+theorem me_sidf_implement_profileB (hnPub hnPriv ephPriv input out : Octets) :
+    schemeOutput 2 hnPub ephPriv input = Ecies.conceal .B hnPub ephPriv input ∧
+      sidfDeconceal 2 hnPriv out = Ecies.deconceal .B hnPriv out := ⟨rfl, rfl⟩
 
 /-- The SUCI of a SUPI: fields in clear, scheme output concealed. The key identifier is 0
 if and only if the null scheme is used (TS 23.003 clause 2.2B). -/
