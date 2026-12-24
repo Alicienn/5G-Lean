@@ -2079,3 +2079,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-047	FiveGLean.TS33501.ser
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-X.1-004	FiveGLean.TS33501.serveRequest	9a8b59ac0d5ab270	ec9798b6180ae497	c5d6725ec5d98d37	then .executed
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-034	FiveGLean.TS33501.unauthenticated_not_served	e430c40caf0c4f1b	86fea50e636d9b97	79ef1fd3abe08553	only the producer authenticating the consumer
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-032	FiveGLean.TS33501.selectProducers	0899d84d18df21e2	c4b2547e5f4bbcc3	6c5b0ec1f1b4eba3	(scopesFor p consumerType consumerId).contains
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-017	FiveGLean.TS33501.stored_token_reused	5bd8c32bb6396138	44086453c07c3e56	27b4f68f4dbdd483	nothing stores a token
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-018	FiveGLean.TS33501.stored_token_reused	4244ac54d1620f8e	44086453c07c3e56	27b4f68f4dbdd483	cacheLookup now (t :: c) t.audienceType s = some t
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.2-015	FiveGLean.TS33501.stored_token_reused	5bd8c32bb6396138	44086453c07c3e56	27b4f68f4dbdd483	nothing stores a token
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-016	FiveGLean.TS33501.stored_token_reused	4244ac54d1620f8e	44086453c07c3e56	27b4f68f4dbdd483	cacheLookup now (t :: c) t.audienceType s = some t
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.1.2-030	FiveGLean.TS33501.stored_instance_token_reused	5bd8c32bb6396138	ceaafc8763f18079	33ca6ddebce075a3	nothing stores a token
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.1.2-031	FiveGLean.TS33501.stored_instance_token_reused	31f418d6991ee161	ceaafc8763f18079	33ca6ddebce075a3	cacheInstanceLookup now (t :: c) pid s
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.2.2-028	FiveGLean.TS33501.stored_instance_token_reused	5bd8c32bb6396138	ceaafc8763f18079	33ca6ddebce075a3	nothing stores a token
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-029	FiveGLean.TS33501.stored_instance_token_reused	727a102753c25d61	ceaafc8763f18079	33ca6ddebce075a3	cacheInstanceLookup now (t :: c) pid s
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-032	FiveGLean.TS33501.pSeppAccepts	188e0e45173aa407	73db78c6656ba76c	a106cca3285deeab	t.consumerPlmn.map (· == remotePlmn)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.2.2-033	FiveGLean.TS33501.pSeppAcceptsSnpn	20f0f7e4793b7faf	9be52089836bfc7a	b99e0873939d94c3	t.consumerSnpn.map (· == remoteSnpn)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.1-004	FiveGLean.TS33501.ccaAudience	8e9b2b195e655ea4	86e8fba5f423cef3	3d9072af46f5030f	[producerType]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.1-005	FiveGLean.TS33501.ccaAudience	955682b5298fa56b	86e8fba5f423cef3	3d9072af46f5030f	[producerType, "NRF"]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.2-006	FiveGLean.TS33501.ccaAudience	9cf0d5a77107b54b	86e8fba5f423cef3	3d9072af46f5030f	[producerType]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.2-007	FiveGLean.TS33501.ccaAudience	955682b5298fa56b	86e8fba5f423cef3	3d9072af46f5030f	[producerType, "NRF"]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.1-003	FiveGLean.TS33501.consumerServiceRequest	4e705981a09a9dd9	7592fe4832f96606	2667a450f6c5092f	token := some token
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.2-005	FiveGLean.TS33501.consumerServiceRequest	a1021a9593618630	7592fe4832f96606	2667a450f6c5092f	token := some token
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.1-006	FiveGLean.TS33501.scpForward_keeps	f4f27d9dd6288eb2	e61149bca166164b	2b043cdb1750bcd3	.token = m.token
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.2-008	FiveGLean.TS33501.scpForward_keeps	66cb29d6690aade6	e61149bca166164b	2b043cdb1750bcd3	.cca = m.cca
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.1-001	FiveGLean.TS33501.tokenRequestAfterDiscovery	b6b0d2cc4bd0a69b	0d5056db1419b80b	9d8db03ca63bd5c7	if discovered.isEmpty then q
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.3.1.1-002	FiveGLean.TS33501.tokenRequestAfterDiscovery	411c061e046b3c28	0d5056db1419b80b	9d8db03ca63bd5c7	no discovery is run
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.1.2-001	FiveGLean.TS33501.tokenRequestAfterDiscovery	b6b0d2cc4bd0a69b	0d5056db1419b80b	9d8db03ca63bd5c7	if discovered.isEmpty then q
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.3.1.2-002	FiveGLean.TS33501.ScpTokenRequest	967643749aaa846b	6a89f36221279b30	7a59fe7309768003	record type only
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.3.1.2-004	FiveGLean.TS33501.ScpTokenRequest	37acc18afd8201d5	6a89f36221279b30	7a59fe7309768003	record type only, no forwarding
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.4.1.3.1.2-003	FiveGLean.TS33501.nrf_cca_names_nrf	7ab1af44a96d3b70	8da26c295eab49e3	b4c68e191ae1650f	states what the NRF accepts, not what the consumer puts in the CCA
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.4.1.3.2-001	FiveGLean.TS33501.delegatedRequest	ee313b97e13bde11	0ccca26bbb5c4060	efaad7ef8d0a886f	cached.filter fun t

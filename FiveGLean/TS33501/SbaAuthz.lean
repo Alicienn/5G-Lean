@@ -1150,18 +1150,22 @@ def cacheInstanceLookup (now : Nat) (cache : TokenCache) (producerId service : S
     Option AccessToken :=
   cache.find? fun t => reusableForInstance now t producerId service
 
+/-- The consumer may keep a token it received. -/
+@[req "REQ-33501-13.4.1.1.2-017" "REQ-33501-13.4.1.1.2-030" "REQ-33501-13.4.1.2.2-015"
+  "REQ-33501-13.4.1.2.2-028"]
+def storeToken (keep : Bool) (c : TokenCache) (t : AccessToken) : TokenCache :=
+  if keep then t :: c else c
+
 /-- A stored token is reused during its validity for the producer type and
 service of its claims. -/
-@[req "REQ-33501-13.4.1.1.2-017" "REQ-33501-13.4.1.1.2-018" "REQ-33501-13.4.1.2.2-015"
-  "REQ-33501-13.4.1.2.2-016"]
+@[req "REQ-33501-13.4.1.1.2-018" "REQ-33501-13.4.1.2.2-016"]
 theorem stored_token_reused (now : Nat) (c : TokenCache) (t : AccessToken) (s : String)
     (he : now < t.expiry) (hs : s ∈ t.scope) :
     cacheLookup now (t :: c) t.audienceType s = some t := by
   simp [cacheLookup, reusable, he, hs]
 
 /-- The same for the producer instances of the claims. -/
-@[req "REQ-33501-13.4.1.1.2-030" "REQ-33501-13.4.1.1.2-031" "REQ-33501-13.4.1.2.2-028"
-  "REQ-33501-13.4.1.2.2-029"]
+@[req "REQ-33501-13.4.1.1.2-031" "REQ-33501-13.4.1.2.2-029"]
 theorem stored_instance_token_reused (now : Nat) (c : TokenCache) (t : AccessToken)
     (pid s : String) (he : now < t.expiry) (hp : pid ∈ t.audienceIds) (hs : s ∈ t.scope) :
     cacheInstanceLookup now (t :: c) pid s = some t := by
@@ -1221,19 +1225,36 @@ theorem scpForward_keeps (root : String) (m : ServiceMessage) :
 
 /-- Discovery before the authorization is optional: with discovered producers
 the token is asked for those instances, else for the NF type. -/
-@[req "REQ-33501-13.4.1.3.1.1-001" "REQ-33501-13.4.1.3.1.1-002" "REQ-33501-13.4.1.3.1.2-001"]
+@[req "REQ-33501-13.4.1.3.1.1-001" "REQ-33501-13.4.1.3.1.2-001"]
 def tokenRequestAfterDiscovery (discovered : List String) (q : TokenRequest) : TokenRequest :=
   if discovered.isEmpty then q else instanceRequest q discovered
 
-/-- A token request sent through the SCP; both legs may carry the CCA of the
-consumer. -/
-@[req "REQ-33501-13.4.1.3.1.2-002" "REQ-33501-13.4.1.3.1.2-004"]
+/-- A consumer that has not yet discovered the producer may run discovery. -/
+@[req "REQ-33501-13.4.1.3.1.1-002"]
+def discoverIfNeeded (run : Bool) (known : List String) (profiles : List NfProfile)
+    (producerType consumerType : String) (servingPlmn : Option String) : List String :=
+  if known.isEmpty && run then
+    ((nrfDiscovery profiles producerType consumerType servingPlmn).getD []).map (·.instanceId)
+  else known
+
+/-- A token request sent through the SCP, with the CCA of the consumer if any. -/
 structure ScpTokenRequest where
   request : TokenRequest
   cca : Option Cca
 
+/-- The consumer may add its CCA to the token request it sends to the SCP; the
+CCA then names the NRF as audience. -/
+@[req "REQ-33501-13.4.1.3.1.2-002" "REQ-33501-13.4.1.3.1.2-003"]
+def consumerScpTokenRequest (sign : CertRef → CcaClaims → List UInt8) (q : TokenRequest)
+    (certificate : Option CertRef) (now life : Nat) : ScpTokenRequest :=
+  { request := q, cca := certificate.map fun c => makeCca sign c q.consumerId now life ["NRF"] }
+
+/-- The SCP forwards the request to the NRF with the CCA it received, if any. -/
+@[req "REQ-33501-13.4.1.3.1.2-004"]
+def scpForwardTokenRequest (r : ScpTokenRequest) : TokenRequest × Option Cca :=
+  (r.request, r.cca)
+
 /-- The NRF accepts a CCA only with "NRF" in its audience. -/
-@[req "REQ-33501-13.4.1.3.1.2-003"]
 theorem nrf_cca_names_nrf (certs : CertStore) (now : Nat) (c : Cca)
     (h : verifyCca certs .nrf now c = true) : "NRF" ∈ c.claims.audience := by
   simp only [verifyCca, Bool.and_eq_true, CcaReceiver.nfType] at h
