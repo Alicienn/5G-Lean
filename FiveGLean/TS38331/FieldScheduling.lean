@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38214.McsSelect
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.FieldPhy
 
@@ -108,11 +109,16 @@ cyclically or in pairs. -/
 def srsSetOfRepetition (twoSets cyclicMapping : Bool) (repetitions k : Nat) : Nat :=
   if twoSets then FieldPhy.puschSrsSetIndex cyclicMapping repetitions k else 0
 
-/-- The MCS table of a configured grant, with or without transform
-precoding. -/
+/-- The MCS table of a configured grant: `mcs-Table` and
+`mcs-TableTransformPrecoder` of `ConfiguredGrantConfig`, `none` if absent, go
+into the selection of TS 38.214 clause 6.1.4.1. -/
 @[req "REQ-38331-6.3.2-070" "REQ-38331-6.3.2-071"]
-def cgMcsTable (transformPrecoding : Bool) (mcsTable mcsTableTransformPrecoder : Nat) : Nat :=
-  if transformPrecoding then mcsTableTransformPrecoder else mcsTable
+def cgMcsTable (cfg : TS38214.PuschMcsCfg)
+    (mcsTable mcsTableTransformPrecoder : Option TS38214.McsSel) (transformPrecoding : Bool) :
+    TS38214.PuschMcsRule :=
+  TS38214.puschMcsSelect
+    { cfg with cgMcsTable := mcsTable, cgMcsTableTp := mcsTableTransformPrecoder }
+    transformPrecoding .configuredGrant
 
 /-- `nrofHARQ-Processes` is ignored in a configured grant used for UE initiated
 CSI reporting in mode B. -/
@@ -179,10 +185,13 @@ structure DmRs where
 @[req "REQ-38331-6.3.2-265" "REQ-38331-6.3.2-266"]
 def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
 
-/-- The MCS table per DCI format and the number of codewords. -/
+/-- The MCS table of a PDSCH: `mcs-Table` (DCI formats 1_0, 1_1 and 1_3) and
+`mcs-TableDCI-1-2` (format 1_2) of `PDSCH-Config`, `none` if absent, go into the
+selection of TS 38.214 clause 5.1.3.1. -/
 @[req "REQ-38331-6.3.2-272" "REQ-38331-6.3.2-273"]
-def mcsTableFor (dciFormat12 : Bool) (table table12 : Nat) : Nat :=
-  if dciFormat12 then table12 else table
+def pdschMcsTable (cfg : TS38214.PdschMcsCfg) (mcsTable mcsTableDci12 : Option TS38214.McsSel)
+    (ctx : TS38214.PdschCtx) : TS38214.PdschMcsTable × Nat :=
+  TS38214.pdschMcsSelect { cfg with mcsTable, mcsTableDci12 } ctx
 
 /-- A rate match pattern configured with the same identity in an MBS CFR and its
 BWP has the same configuration. Patterns are pairs of identity and
