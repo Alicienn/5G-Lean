@@ -814,8 +814,7 @@ def encryptedPaths (c : List (String × (String ⊕ Nat))) : List String :=
 
 /-- No encrypted IE was moved or copied elsewhere: every reference to the
 encrypted block sits where the sending SEPP put it. -/
-@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-009" "REQ-33501-13.2.3.4-010"
-  "REQ-33501-5.9.3.2-017"]
+@[req "REQ-33501-13.2.4.1-015" "REQ-33501-13.2.3.4-010" "REQ-33501-5.9.3.2-017"]
 def encRefsInPlace (sent patched : List (String × (String ⊕ Nat))) : Bool :=
   patched.all fun x => match x.2 with
     | .inr i => sent.contains (x.1, .inr i)
@@ -823,7 +822,7 @@ def encRefsInPlace (sent patched : List (String × (String ⊕ Nat))) : Bool :=
 
 /-- PLMN IDs of the message that differ from the N32-f context or from the trust
 anchor of the VPN. They are what the SEPP logs. -/
-@[req "REQ-33501-13.2.4.7-009" "REQ-33501-13.2.4.7-010" "REQ-33501-13.2.4.7-011"]
+@[req "REQ-33501-13.2.4.7-009" "REQ-33501-13.2.4.7-010"]
 def plmnMismatches (inMessage : List String) (context : String)
     (anchor : Option (List String)) : List String :=
   inMessage.filter fun i => i != context || !(anchor.map (·.contains i)).getD true
@@ -873,6 +872,20 @@ def pSeppReceive (s : ReceivingSepp) (m : N32fMessage) : Option ToNf :=
       let request := restore ⟨currentClear m, plain⟩
       some ⟨request, plmnMismatches (s.plmnIds request) s.contextPlmn s.anchorPlmns⟩
     else none
+
+/-- A forwarded message is logged with every PLMN ID of it that does not match the N32-f
+context or the trust anchor of the VPN. -/
+@[req "REQ-33501-13.2.4.7-011"]
+theorem mismatches_logged (s : ReceivingSepp) (m : N32fMessage) (o : ToNf)
+    (h : pSeppReceive s m = some o) :
+    o.log = plmnMismatches (s.plmnIds o.request) s.contextPlmn s.anchorPlmns := by
+  unfold pSeppReceive at h
+  obtain ⟨plain, _, h⟩ := Option.bind_eq_some_iff.mp h
+  split at h
+  · simp only [Option.some.injEq] at h
+    subst h
+    rfl
+  · cases h
 
 /-- Nothing is accepted unless the JWE tag verifies: the plaintext is only
 returned by a successful AEAD check. -/
