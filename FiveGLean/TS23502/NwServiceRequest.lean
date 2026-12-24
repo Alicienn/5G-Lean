@@ -490,13 +490,13 @@ inductive ExtBufferingOption where
 
 /-- With an Estimated Maximum Wait time from the AMF and Extended Buffering applying, the SMF may
 store the data itself or send the UPF a failure indication with the buffering time and,
-optionally, a suggested packet count. -/
+optionally, a suggested packet count. It may also do neither. -/
 @[req "REQ-23502-4.2.3.3-026"]
-def smfExtendedBufferingChoice (estimatedMaxWait : Option Nat) (applies bufferingInSmf : Bool)
+def smfExtendedBufferingChoice (estimatedMaxWait : Option Nat) (applies acts bufferingInSmf : Bool)
     (chosen : Nat) (suggestedCount : Option Nat) : Option ExtBufferingOption :=
   match estimatedMaxWait with
   | some wait =>
-    if applies then
+    if applies && acts then
       some (if bufferingInSmf then .storeInSmf (max chosen wait)
         else .failureIndicationToUpf (max chosen wait) suggestedCount)
     else none
@@ -540,19 +540,23 @@ structure PriorityPage where
 /-- While it waits for the response to a page sent without Paging Priority, a transfer with a
 priority service ARP makes the AMF send another page with the suitable Paging Priority. -/
 @[req "REQ-23502-4.2.3.3-036"]
-def amfRepage (sentWithPriority priorityArp : Bool) (ue priority : Nat) : Option PriorityPage :=
-  if repageWithPriority sentWithPriority priorityArp then some ⟨ue, priority⟩ else none
+def amfRepage (waitingForResponse sentWithPriority priorityArp : Bool) (ue pagingPriority : Nat) :
+    Option PriorityPage :=
+  if waitingForResponse && repageWithPriority sentWithPriority priorityArp then
+    some ⟨ue, pagingPriority⟩
+  else none
 
 /-- Further priority paging for a subsequent message is a local policy decision. -/
 def subsequentPriorityPaging (sameOrHigher localPolicy : Bool) : Bool :=
   sameOrHigher && localPolicy
 
-/-- For a subsequent transfer of the same or a higher priority, the AMF may determine from local
-policy whether to page again with the suitable Paging Priority. -/
+/-- For a subsequent transfer of the same or a higher priority (an ARP priority level that is not
+larger), the AMF may determine from local policy whether to page again with the suitable Paging
+Priority. -/
 @[req "REQ-23502-4.2.3.3-037"]
-def amfSubsequentPriorityPage (previousPriority newPriority : Nat)
-    (localPolicy : Nat → Nat → Bool) (ue : Nat) : Option PriorityPage :=
-  if previousPriority ≤ newPriority && localPolicy ue newPriority then some ⟨ue, newPriority⟩
+def amfSubsequentPriorityPage (previousArpLevel newArpLevel : Nat)
+    (localPolicy : Nat → Nat → Bool) (ue pagingPriority : Nat) : Option PriorityPage :=
+  if newArpLevel ≤ previousArpLevel && localPolicy ue newArpLevel then some ⟨ue, pagingPriority⟩
   else none
 
 /-- Follow-up AMF actions after a successful network triggered Service Request. -/
