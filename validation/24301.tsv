@@ -5012,3 +5012,22 @@ link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.8.2-004	FiveGLean.TS24301.UeMo
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.8.1-001	FiveGLean.TS24301.UeModes.ceUeValue	bb74d3ae55397776	dfe61992cecca0f7	eb0d623a0dc1adb7	the support of CE mode B and WB-S1 mode without satellite access are not conditions
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.8.1-002	FiveGLean.TS24301.UeModes.ceUeValue	ff876ff6e21252a0	dfe61992cecca0f7	eb0d623a0dc1adb7	if !voiceCentric && ceAllowedSignalled then ce else normal
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.8.1-005	FiveGLean.TS24301.UeModes.ceMmeValue	5a93293033e680c8	0d62cf2d2a8401e7	0864ba3ec2f5fe6f	if supportsModeB && !restricted then ce else normal
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-004	FiveGLean.TS24301.UeModes.dualException	2341ba503e181afb	7d084dfc269ca5f0	db8aa7b4622287ab	s.upperLayersNotLow
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-005	FiveGLean.TS24301.UeModes.dualException	6bb586c6bf8d29d1	7d084dfc269ca5f0	db8aa7b4622287ab	s.esmForNotLowPdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-006	FiveGLean.TS24301.UeModes.dualException	d9f31063d29a00f7	7d084dfc269ca5f0	db8aa7b4622287ab	s.emmWithNotLowPdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-001	FiveGLean.TS24301.UeModes.lowPriorityIndicator	9e19861dc28c6624	9931e0fbffcf9994	1d3a888e45f49e8f	configured && !(commonException s || dualException s || s.paging)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-009	FiveGLean.TS24301.UeModes.lowPriorityIndicator	5af7e674a0f7f281	9931e0fbffcf9994	1d3a888e45f49e8f	|| s.paging
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-011	FiveGLean.TS24301.Saving.drxCycle	f5ac7d8b4caa759a	feebb03d67904245	9e9834ee3671a35b	if usesEdrx s then edrx else stored.getD common
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.3.12-012	FiveGLean.TS24301.Saving.drxCycle	0e8da98b089f0202	feebb03d67904245	9e9834ee3671a35b	if usesEdrx s then edrx else stored.getD common
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.6.1.6-005	FiveGLean.TS24301.ServiceRequestAbnormal.csfbBarredPlan	a4407d0276789b42	aa19f2bb343aaa5b	7661717852e4cad7	if barredMoCsfb && !csfbSpecific then csfbRatPlan c else {}
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.6.1.6-006	FiveGLean.TS24301.ServiceRequestAbnormal.csfbBarredPlan	af3cbeec86d9bd26	aa19f2bb343aaa5b	7661717852e4cad7	if barredMoCsfb && !csfbSpecific then csfbRatPlan c else {}
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.6.1.6-007	FiveGLean.TS24301.ServiceRequestAbnormal.csfbBarredPlan	5b7a6ce1366551b9	aa19f2bb343aaa5b	7661717852e4cad7	if barredMoCsfb && !csfbSpecific then csfbRatPlan c else {}
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.4-223	FiveGLean.TS24301.Tau.unavailabilityStartChoices	dd83f6075a969b57	045e9006675f9d02	4574b9ebfa129537	else some received
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.4-224	FiveGLean.TS24301.Tau.unavailabilityStartChoices	01684834f0ab43a9	045e9006675f9d02	4574b9ebfa129537	if keepUe then ueValue
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.9.2.1-001	FiveGLean.TS24501.IE.Mm1.EpsBearerContextStatus.encode	8cf0f294c9a271fd	f0cf75863856b8c1	15dbeec9f79d57d7	[octet x.val0, octet x.val1]
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.9.2.1-002	FiveGLean.TS24501.IE.Mm1.EpsBearerContextStatus.encode	8a142e44615ba9d4	f0cf75863856b8c1	15dbeec9f79d57d7	[octet x.val0, octet x.val1]
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.9.3.23-001	FiveGLean.TS24501.IE.Mm1.EpsNasSecurityAlgorithms.encode	0b494a869c599585	0ef7c6c2fb0565aa	17d80283e4a98d6b	[octet x.val0]
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.9.3.4-001	FiveGLean.TS24501.IE.Mm1.AuthenticationResponseParameter.wf	66d4c1b54ccf630f	c9bff7c147e2e09f	1bf6668ff64a28c3	4 ≤ a.res.length ∧ a.res.length ≤ 16
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.2-093	FiveGLean.TS24301.Tau.tauCapMusimPaging	5fbc14035c6febd6	e22260095398ffd0	c152ff7518e69123	guarded u ruleMusimPaging q
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.2-094	FiveGLean.TS24301.Tau.tauCapMusimPaging	8b445f5508055e6b	e22260095398ffd0	c152ff7518e69123	guarded u ruleMusimPaging q
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.5.3.2.2-095	FiveGLean.TS24301.Tau.tauCapMusimPaging	21f71ac5aeed8bcb	e22260095398ffd0	c152ff7518e69123	guarded u ruleMusimPaging q

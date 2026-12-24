@@ -315,10 +315,12 @@ structure NonCurrentNative where
 def nonCurrentNativeKsi (hasNonCurrent : Bool) : NonCurrentNative :=
   { ksiIncluded := hasNonCurrent, tscNative := hasNonCurrent }
 
-/-- Same for the case of an inter-system change from N1 mode in EMM-CONNECTED mode. -/
+/-- Case zd (inter-system change from N1 mode in EMM-CONNECTED mode): the non-current native key set
+identifier, when the UE has such a context; nothing in the other cases. -/
 @[req "REQ-24301-5.5.3.2.2-067" "REQ-24301-5.5.3.2.2-068"]
-def nonCurrentNativeKsiN1 (hasNonCurrent : Bool) : NonCurrentNative :=
-  { ksiIncluded := hasNonCurrent, tscNative := hasNonCurrent }
+def nonCurrentNativeKsiN1 (cases : List TauCase) (hasNonCurrent : Bool) : Option NonCurrentNative :=
+  if cases.contains .zd then some { ksiIncluded := hasNonCurrent, tscNative := hasNonCurrent }
+  else none
 
 /-- Case z: the "active" flag is 1 if IMS signalling was ongoing in N1 mode or for emergency
 services fallback. -/
@@ -329,15 +331,19 @@ def tauCaseZActive (cases : List TauCase) (imsOngoing esf : Bool) (q : TauReq) :
 /-- Case z: a GUTI mapped from the 5G-GUTI, type "Native GUTI", UE status "registered" and
 the GUTI in the Additional GUTI IE when held. -/
 @[req "REQ-24301-5.5.3.2.2-060" "REQ-24301-5.5.3.2.2-061" "REQ-24301-5.5.3.2.2-062"]
-def oldGutiCaseZ (h : IdHold) : TauGuti :=
-  { oldGuti := .gutiMappedFrom5gGuti, oldGutiType := some .native, ueStatusRegistered := true,
-    additionalGuti := h.validGuti }
+def oldGutiCaseZ (cases : List TauCase) (h : IdHold) : Option TauGuti :=
+  if cases.contains .z then
+    some { oldGuti := .gutiMappedFrom5gGuti, oldGutiType := some .native,
+           ueStatusRegistered := true, additionalGuti := h.validGuti }
+  else none
 
-/-- Case zd: same identity IEs. -/
+/-- Case zd: the same identity IEs. -/
 @[req "REQ-24301-5.5.3.2.2-064" "REQ-24301-5.5.3.2.2-065" "REQ-24301-5.5.3.2.2-066"]
-def oldGutiCaseZd (h : IdHold) : TauGuti :=
-  { oldGuti := .gutiMappedFrom5gGuti, oldGutiType := some .native, ueStatusRegistered := true,
-    additionalGuti := h.validGuti }
+def oldGutiCaseZd (cases : List TauCase) (h : IdHold) : Option TauGuti :=
+  if cases.contains .zd then
+    some { oldGuti := .gutiMappedFrom5gGuti, oldGutiType := some .native,
+           ueStatusRegistered := true, additionalGuti := h.validGuti }
+  else none
 
 /-- The EPS bearer context status IE may be included in EMM-IDLE mode. -/
 def mayIncludeBearerStatus (idle : Bool) : Bool := idle
