@@ -252,7 +252,6 @@ structure RaState where
 tell whether a Random Access problem is to be indicated: on the SpCell, when
 the counter equals `preambleTransMax + 1` (clauses 5.1.3, 5.1.3a, 5.1.4,
 5.1.4a, 5.1.5). -/
-@[req "REQ-38321-5.1.3-012" "REQ-38321-5.1.3-013" "REQ-38321-5.1.3-030" "REQ-38321-5.1.3-031"]
 def ctrIncrement (v : RaVars) (onSpCell : Bool) : RaVars × Bool :=
   let v' := { v with preambleTransmissionCounter := v.preambleTransmissionCounter + 1 }
   (v', onSpCell && decide (v'.preambleTransmissionCounter = v.transMax + 1))
@@ -290,7 +289,6 @@ inductive CrResult where
 /-- Contention resolution decision when a C-RNTI MAC CE was included in Msg3: beam failure
 recovery (SpCell, both BFD-RS sets, SDT) and PDCCH order require PDCCH addressed to C-RNTI; other
 triggers also require a new-transmission UL grant (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-007"]
 def crDecideCRnti (trig : RaTrigger) (p : CrPdcchInfo) : CrResult :=
   let viaC :=
     match trig with
@@ -301,7 +299,6 @@ def crDecideCRnti (trig : RaTrigger) (p : CrPdcchInfo) : CrResult :=
 
 /-- Contention resolution failure when an eRedCap UE cannot receive a PDSCH wider than its
 capability (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-021"]
 def crDecideCcchTooWide (pdschTooWide : Bool) : CrResult :=
   if pdschTooWide then .failure else .pending
 
@@ -319,6 +316,7 @@ by the MAC sublayer or RRC, when it also carries a UL grant for a new
 transmission. With a CCCH SDU in Msg3: a PDCCH addressed to the Temporary
 C-RNTI with a decoded MAC PDU succeeds only if it carries a UE Contention
 Resolution Identity MAC CE that matches the CCCH SDU, else it fails. -/
+@[req "REQ-38321-5.1.5-007" "REQ-38321-5.1.5-021"]
 def crDecide (trig : RaTrigger) (cRntiCeIncluded ccchIncluded : Bool) (p : CrPdcchInfo) :
     CrResult :=
   if cRntiCeIncluded then crDecideCRnti trig p
@@ -986,7 +984,7 @@ def onCrPdcch (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo) : RaStep :=
 
 /-- LBT failure indication for a 4-step RA preamble transmission: re-select resources with
 `lbt-FailureRecoveryConfig`, else count the failure (clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-011" "REQ-38321-5.1.3-012" "REQ-38321-5.1.3-016"]
+@[req "REQ-38321-5.1.3-011" "REQ-38321-5.1.3-012" "REQ-38321-5.1.3-013" "REQ-38321-5.1.3-016"]
 def onLbtFailure4Step (cfg : RaConfig) (s1 : RaState) : RaStep :=
   if cfg.lbtFailureRecovery then startSelection cfg s1
   else onFailure cfg s1 false false
@@ -1009,6 +1007,19 @@ def onLbtFailure (cfg : RaConfig) (s : RaState) : RaStep :=
   match s.v.raType with
   | .fourStep => onLbtFailure4Step cfg s1
   | .twoStep => onLbtFailure2Step cfg s1
+
+/-- An LBT failure of an MSGA without `lbt-FailureRecoveryConfig` whose count reaches
+`preambleTransMax + 1` indicates a Random Access problem. -/
+@[req "REQ-38321-5.1.3-031"]
+theorem onLbtFailure2Step_problem (cfg : RaConfig) (s : RaState)
+    (hr : cfg.lbtFailureRecovery = false) (hs : s.onSpCell = true)
+    (hm : s.v.preambleTransmissionCounter + 1 = s.v.transMax + 1) :
+    RaOutput.raProblem ∈ (onLbtFailure2Step cfg s).2.2 := by
+  have hp : (ctrIncrement s.v s.onSpCell).2 = true := by
+    rw [ctrIncrement_problem_iff]
+    exact ⟨hs, hm⟩
+  simp only [onLbtFailure2Step, onFailure, hr, Bool.false_eq_true, ite_false, hp, ite_true]
+  split <;> simp
 
 /-- Outputs emitted when `ra-ContentionResolutionTimer` expires: discard `TEMPORARY_C-RNTI`,
 mark contention resolution unsuccessful, and flush the Msg3 HARQ buffer (clause 5.1.5). -/
