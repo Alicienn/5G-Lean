@@ -48,7 +48,8 @@ private def reg : List NfProfile :=
   == [3, 1]
 #guard scpSelect true [⟨1, 7, true⟩, ⟨2, 8, false⟩] == some ⟨2, 8, false⟩
 #guard scpSelect false [⟨1, 7, true⟩, ⟨2, 8, false⟩] == some ⟨1, 7, true⟩
-#guard (scpRejects true true ⟨1, 7, true⟩ [7, 8]).2 == [8]
+#guard (scpRejects true true false ⟨1, 7, true⟩ 3 ⟨[7, 8], [3]⟩).2 == ⟨[8], [3]⟩
+#guard (scpRejects true true true ⟨1, 7, true⟩ 3 ⟨[7, 8], [3]⟩).2 == ⟨[7, 8], []⟩
 #guard chfDiscovery [⟨1, [5], [6], some 2, [3], none⟩] {} == [⟨1, [5], [6], some 2, [3], none⟩]
 #guard chfDiscovery [⟨1, [5], [6], some 2, [3], none⟩] { gpsi := some 7 } == []
 #guard upfSelectionSteps true true == [.nrfProvisioning, .n4NodeLevel, .selectUpf]

@@ -177,19 +177,28 @@ def crossPlmnRequest (serviceName : String) (nfType consumerType : NfType)
   { serviceName, nfType, homePlmn, servingPlmn, consumerType,
     options := discoveryOptions nfType options }
 
+/-- When the NF instances reside in a target PLMN, the NRF of the home PLMN may
+further query an NRF of that PLMN. -/
+@[req "REQ-23502-4.17.4-004"]
+def targetPlmnNrfQuery (homePlmn instancesPlmn : Nat) (query : Bool)
+    (nrfOf : Nat → Option Nat) : Option Nat :=
+  if instancesPlmn != homePlmn && query then nrfOf instancesPlmn else none
+
 /-- The NRF of the home PLMN may further query another NRF (local, or of a target
 PLMN), chosen from the input it received. -/
-@[req "REQ-23502-4.17.4-004" "REQ-23502-4.17.5-003"]
+@[req "REQ-23502-4.17.5-003"]
 def furtherNrfQuery (query : Bool) (nrfFor : Query → Option Nat) (received : Query) :
     Option Nat :=
   if query then nrfFor received else none
 
-/-- The discovery endpoint of that NRF is configured or discovered. -/
+/-- The discovery endpoint of that NRF is configured, or discovered from the input
+information. -/
 @[req "REQ-23502-4.17.5-004"]
-def nrfEndpoint (configured : Option Nat) (discover : Unit → Option Nat) : Option Nat :=
+def nrfEndpoint (configured : Option Nat) (discover : Query → Option Nat) (input : Query) :
+    Option Nat :=
   match configured with
   | some e => some e
-  | none => discover ()
+  | none => discover input
 
 /-- The NRF may remove NF profiles according to its management policy. -/
 @[req "REQ-23502-4.17.3-001"]
@@ -272,14 +281,25 @@ structure Target where
 def scpSelect (considerAnalytics : Bool) (ts : List Target) : Option Target :=
   if considerAnalytics then (ts.find? fun t => !t.stormRisk) <|> ts.head? else ts.head?
 
+/-- What an SCP serves, as its NRF profile says. -/
+structure ScpServed where
+  /-- NF sets served. -/
+  nfSets : List Nat
+  /-- SCP domains served. -/
+  domains : List Nat
+  deriving DecidableEq, Repr
+
 /-- For a producer at risk of a signalling storm, the SCP can reject the request
-with an error, and can update its NRF profile so that the NF set is no longer
-served: (outcome, served NF sets). -/
+with an error, and can update its NRF profile so that the NF set, or the SCP
+domain, is no longer served: (outcome, what stays served). -/
 @[req "REQ-23502-4.17.9-006"]
-def scpRejects (reject updateProfile : Bool) (t : Target) (servedSets : List Nat) :
-    Except String Target × List Nat :=
+def scpRejects (reject updateProfile withdrawDomain : Bool) (t : Target) (scpDomain : Nat)
+    (served : ScpServed) : Except String Target × ScpServed :=
   (if reject && t.stormRisk then .error "producer at risk of a signalling storm" else .ok t,
-   if updateProfile && t.stormRisk then servedSets.filter (· != t.nfSet) else servedSets)
+   if updateProfile && t.stormRisk then
+     if withdrawDomain then { served with domains := served.domains.filter (· != scpDomain) }
+     else { served with nfSets := served.nfSets.filter (· != t.nfSet) }
+   else served)
 
 /-- The two ends of a delegated request. -/
 inductive Party where
