@@ -372,8 +372,8 @@ equivalent networks unless registered to the same PLMN over both accesses,
 and enter 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION. `bump` is false for case
 d1, which manages the counter itself, and `t3511` overrides the T3511 value
 (case d1). -/
-@[req "REQ-24501-5.5.1.2.7-036" "REQ-24501-5.5.1.2.7-037" "REQ-24501-5.5.1.2.7-038"
-  "REQ-24501-5.5.1.2.7-040" "REQ-24501-5.5.1.2.7-041" "REQ-24501-5.5.1.2.7-042"]
+@[req "REQ-24501-5.5.1.2.7-037" "REQ-24501-5.5.1.2.7-038" "REQ-24501-5.5.1.2.7-040"
+  "REQ-24501-5.5.1.2.7-041" "REQ-24501-5.5.1.2.7-042"]
 def fail (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) (bump : Bool) (t3511 t3502 : Option Nat) :
     (UeMm × RegUe) × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=
   let n := if bump && counted k && r.attempts < 5 then r.attempts + 1 else r.attempts
@@ -405,8 +405,7 @@ def fail (cfg : Config) (u : UeMm) (r : RegUe) (k : Kind) (bump : Bool) (t3511 t
 
 /-- The UE handler. -/
 @[req "REQ-24501-5.5.1.2.7-008" "REQ-24501-5.5.1.2.7-009" "REQ-24501-5.5.1.2.7-011"
-  "REQ-24501-5.5.1.2.7-012" "REQ-24501-5.5.1.2.7-016" "REQ-24501-5.5.1.2.7-017"
-  "REQ-24501-5.5.1.2.7-018" "REQ-24501-5.5.1.2.7-019" "REQ-24501-5.5.1.2.7-020"
+  "REQ-24501-5.5.1.2.7-012" "REQ-24501-5.5.1.2.7-019" "REQ-24501-5.5.1.2.7-020"
   "REQ-24501-5.5.1.2.7-021" "REQ-24501-5.5.1.2.7-022" "REQ-24501-5.5.1.2.7-025"
   "REQ-24501-5.5.1.2.7-029"]
 def ueHandle (cfg : Config) (_ : TCtx UeTimer) (s : UeMm × RegUe) :
