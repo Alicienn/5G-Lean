@@ -853,13 +853,6 @@ these conditions. The two parameters give the variants of the other procedures: 
 network-initiated de-registration (clause 5.5.2.3.2) keeps the forbidden TAI IE
 condition and the memorizing in the case without allowed or configured NSSAI.
 Otherwise optionally select a PLMN or SNPN and disable N1 mode. The "may" choices are `Config` fields. -/
-@[req "REQ-24501-5.5.1.2.5-146" "REQ-24501-5.5.1.2.5-147" "REQ-24501-5.5.1.2.5-148"
-  "REQ-24501-5.5.1.2.5-149" "REQ-24501-5.5.1.2.5-150" "REQ-24501-5.5.1.2.5-151"
-  "REQ-24501-5.5.1.2.5-152" "REQ-24501-5.5.1.2.5-153" "REQ-24501-5.5.1.2.5-154"
-  "REQ-24501-5.5.1.2.5-155" "REQ-24501-5.5.1.2.5-156" "REQ-24501-5.5.1.2.5-157"
-  "REQ-24501-5.5.1.2.5-158" "REQ-24501-5.5.1.3.5-177" "REQ-24501-5.5.1.3.5-180"
-  "REQ-24501-5.5.1.3.5-181" "REQ-24501-5.5.1.3.5-186" "REQ-24501-5.5.1.3.5-190"
-  "REQ-24501-5.5.1.3.5-191" "REQ-24501-5.5.1.3.5-192"]
 def nssaiDecision (cfg : Config) (f : RejectFacts) (u : UeMm)
     (defaultNeedsNoIe : Bool := false) (defaultMemorize : Bool := false) : UeMm × List UeAction :=
   let n := f.nssai
