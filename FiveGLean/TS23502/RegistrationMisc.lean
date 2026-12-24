@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS23501.RmCm
+import FiveGLean.TS33501.SecurityModeAlg
 
 /-!
 # TS 23.502 registration details and UE reachability
@@ -25,10 +26,13 @@ structure RegistrationMiscContext where
   peiFromInitialAmf : Bool := false
   deriving DecidableEq, Repr
 
-/-- PEI obtained during security establishment when it is needed for an initial registration. -/
+/-- The Security Mode Command that establishes the NAS security context of an initial
+registration asks for the PEI when the PEI is needed. A request already in the command is
+kept. -/
 @[req "REQ-23502-4.2.2.2.1-002"]
-def retrievePeiDuringRegistration (c : RegistrationMiscContext) : Bool :=
-  c.initialRegistration && c.peiNeeded
+def retrievePeiDuringRegistration (c : RegistrationMiscContext)
+    (cmd : FiveGLean.TS33501.NasSmcCommand) : FiveGLean.TS33501.NasSmcCommand :=
+  { cmd with peiRequested := cmd.peiRequested || (c.initialRegistration && c.peiNeeded) }
 
 /-- Where the AMF operator may send the PEI for a check. -/
 structure EirCheck where
@@ -55,8 +59,8 @@ Nudm_UECM_Registration, so that the UDM has the latest PEI. -/
 def amfUecmRegistration (amfId : Nat) (retrievedPei : Option Nat) : UecmRegistration :=
   ⟨amfId, retrievedPei⟩
 
-/-- A Nudr_SDM_Update request storing the PEI of a subscriber. -/
-structure PeiUpdate where
+/-- A Nudr_SDM_Update request storing the PEI of a subscriber in the UDR. -/
+structure NudrSdmPeiUpdate where
   /-- The subscriber. -/
   supi : Nat
   /-- The PEI. -/
@@ -65,7 +69,7 @@ structure PeiUpdate where
 
 /-- The UDM may store the PEI in the UDR by Nudr_SDM_Update. -/
 @[req "REQ-23502-4.2.2.2.1-005"]
-def udmPeiUpdate (udmStores : Bool) (supi pei : Nat) : Option PeiUpdate :=
+def udmPeiUpdate (udmStores : Bool) (supi pei : Nat) : Option NudrSdmPeiUpdate :=
   if udmStores then some ⟨supi, pei⟩ else none
 
 /-! ## AMF re-allocation -/
@@ -171,8 +175,7 @@ structure NssfOptionalReturn where
   deriving DecidableEq, Repr
 
 /-- Package the optional NSSF information returned for selected slices. -/
-@[req "REQ-23502-4.2.2.2.3-006"
-  "REQ-23502-4.2.2.2.3-008"]
+@[req "REQ-23502-4.2.2.2.3-008"]
 def nssfOptionalReturn (nsi nrf rejected configured mapping : Option Nat) : NssfOptionalReturn :=
   { nsiIds := nsi.toList, nrfIds := nrf.toList, rejectedSlices := rejected.toList,
     configuredNssai := configured, configuredNssaiMapping := mapping }
@@ -184,22 +187,44 @@ def nssfNsiIds (returns : Bool) (sNssais : List Nat) (instancesOf : Nat → List
     List (Nat × List Nat) :=
   if returns then sNssais.map fun s => (s, instancesOf s) else []
 
+/-- The NSSF may return, for each selected Network Slice instance, the NRF(s) to be used to
+select NFs and services within it. -/
+@[req "REQ-23502-4.2.2.2.3-006"]
+def nssfSliceNrfs (returns : Bool) (selectedInstances : List Nat) (nrfsOf : Nat → List Nat) :
+    List (Nat × List Nat) :=
+  if returns then selectedInstances.map fun i => (i, nrfsOf i) else []
+
 /-- The NSSF may also return the rejection cause of each S-NSSAI not included in the Allowed
 NSSAI: pairs of S-NSSAI and cause. -/
 @[req "REQ-23502-4.2.2.2.3-007"]
-def nssfRejections (requested allowed : List Nat) (cause : Nat → Nat) : List (Nat × Nat) :=
-  (requested.filter fun s => !allowed.contains s).map fun s => (s, cause s)
+def nssfRejections (returns : Bool) (requested allowed : List Nat) (cause : Nat → Nat) :
+    List (Nat × Nat) :=
+  if returns then (requested.filter fun s => !allowed.contains s).map fun s => (s, cause s)
+  else []
 
-/-- Candidate AMF service-discovery details. -/
+/-- What the NRF may provide for one candidate AMF. -/
 structure CandidateAmfServices where
+  /-- The candidate AMF. -/
+  amf : Nat
+  /-- The services it offers. -/
   serviceNames : List Nat := []
-  notificationEndpoints : List Nat := []
+  /-- Pairs of notification service type and the end-point the AMF registered for it. -/
+  notificationEndpoints : List (Nat × Nat) := []
   deriving DecidableEq, Repr
 
-/-- Keep service names and notification endpoints returned by the NRF. -/
+/-- The NRF may provide, for the candidate AMFs, the services they offer and, for each type
+of notification service an AMF registered with the NRF, its notification end-point, if
+available. -/
 @[req "REQ-23502-4.2.2.2.3-009"]
-def candidateAmfServices (names endpoints : List Nat) : CandidateAmfServices :=
-  { serviceNames := names, notificationEndpoints := endpoints }
+def candidateAmfServices (provides : Bool) (candidates : List Nat) (servicesOf : Nat → List Nat)
+    (notificationTypes : List Nat) (registeredEndpoint : Nat → Nat → Option Nat) :
+    List CandidateAmfServices :=
+  if provides then
+    candidates.map fun a =>
+      { amf := a, serviceNames := servicesOf a
+        notificationEndpoints := notificationTypes.filterMap fun t =>
+          (registeredEndpoint a t).map fun e => (t, e) }
+  else []
 
 /-- Security-context choice at the target AMF. -/
 inductive RegistrationSecuritySource where
@@ -283,10 +308,24 @@ structure PvsLocations where
   ipAddresses : List Nat := []
   deriving DecidableEq, Repr
 
-/-- Forward PVS locations supplied during authentication to the AMF. -/
+/-- The functions that PVS locations pass through during authentication. -/
+inductive PvsRelayNode where
+  | dcsAaaServer
+  | nssaaf
+  | ausf
+  | amf
+  deriving DecidableEq, Repr
+
+/-- During authentication the AAA Server of the DCS domain may provide PVS FQDN(s) and/or IP
+address(es) to the AUSF through the NSSAAF, and the AUSF then provides them to the AMF. Each
+element is a transfer: sender, receiver and the locations carried. -/
 @[req "REQ-23502-4.2.2.2.4-009"]
-def pvsLocationsToAmf (fqdns ipAddresses : List Nat) : PvsLocations :=
-  { fqdns := fqdns, ipAddresses := ipAddresses }
+def pvsLocationsToAmf (aaaProvides : Bool) (locations : PvsLocations) :
+    List (PvsRelayNode × PvsRelayNode × PvsLocations) :=
+  if aaaProvides then
+    [(.dcsAaaServer, .nssaaf, locations), (.nssaaf, .ausf, locations),
+      (.ausf, .amf, locations)]
+  else []
 
 /-! ## UE reachability notification -/
 

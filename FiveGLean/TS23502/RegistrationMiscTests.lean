@@ -8,14 +8,12 @@ namespace FiveGLean.TS23502
 
 open FiveGLean.TS23501
 
-#guard retrievePeiDuringRegistration { initialRegistration := true, peiNeeded := true } == true
-#guard retrievePeiDuringRegistration { initialRegistration := false, peiNeeded := true } == false
 #guard (amfUecmRegistration 1 (some 7)).pei == some 7
 #guard udmPeiUpdate true 1 7 == some ⟨1, 7⟩
 #guard !(rerouteStepPerformed true 2)
 #guard rerouteViaRanRequest { initialAmfInTargetSet := false, candidateAmfAvailable := false }
   [1] [] 3 == some ⟨[1], [], 3⟩
-#guard nssfRejections [1, 2] [1] (fun _ => 62) == [(2, 62)]
+#guard nssfRejections true [1, 2] [1] (fun _ => 62) == [(2, 62)]
 #guard selectRegistrationReroute
   { rerouteNeeded := true, securityAssociationEstablished := true } == .forwardDirectly
 #guard selectRegistrationReroute
