@@ -290,6 +290,9 @@ def accEbi : AcceptMsg :=
   == [mappedCtx 6, ⟨5, .create, true, []⟩]
 #guard storeMapped [5] [mappedCtx 5] [⟨5, .create, true, []⟩] == [mappedCtx 5]
 
+-- a new MA PDU session can be requested as always-on too
+#guard (buildRequest {} ⟨.maNew, false, .threeGpp⟩ { alwaysOn := true }).map (·.alwaysOn) = some (some ⟨true⟩)
+
 /-! ## Further rules -/
 
 def mbs1 : MbsRequest := ⟨.join, .tmgi [1, 2, 3, 4, 5, 6]⟩
