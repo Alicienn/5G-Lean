@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.ListRules
+import FiveGLean.TS38331.SmallProcedures
 
 /-!
 # TS 38.331 clauses 6.3.2, 6.5 and 6.6.2: remaining field descriptions
@@ -58,9 +59,6 @@ theorem ssb_index_iff (bits : List Bool) (i : Nat) :
   · intro h
     obtain ⟨hi, hb⟩ := List.getElem?_eq_some_iff.mp h
     exact ⟨(i, true), ⟨i, hi, by rw [hb]⟩, rfl⟩
-
-@[req "REQ-38331-6.3.2-513"]
-def taReportTriggersSr (configured reportTriggered : Bool) : Bool := configured && reportTriggered
 
 /-- The later periodicity field replaces the earlier one. -/
 @[req "REQ-38331-6.3.2-514"]
@@ -167,13 +165,13 @@ def logicalChannel (r16 : Nat) (v1800 : Option Nat) : Nat := v1800.getD r16
 def presenceUnchanged {α : Type} (established : Bool) (old new : Option α) : Bool :=
   !established || old.isSome == new.isSome
 
-/-- With full configuration, the new sidelink configuration replaces the
-stored one instead of changing it. -/
+/-- `sl-ResetConfig` asks for full configuration: the sidelink reset
+configuration procedure (5.8.9.1.10) clears what the UE holds for the
+destination before the rest of the message applies. -/
 @[req "REQ-38331-6.6.2-004"]
-def applySidelink (full : Bool) (stored new : List (Nat × Nat)) : List (Nat × Nat) :=
-  if full then new else new ++ stored.filter fun s => !new.any (·.1 == s.1)
-
-theorem full_config_forgets (s n : List (Nat × Nat)) : applySidelink true s n = n := rfl
+def resetForFullConfig (reset endToEndU2u : Bool) (d : SmallProc.SidelinkDestination) :
+    SmallProc.SidelinkDestination :=
+  if reset then SmallProc.sidelinkReset endToEndU2u d else d
 
 /-- The split delay budget of the first hop: an upper bound of the delay of
 each listed QoS flow. Each entry holds a `sl-QoS-FlowIdentity` and its own

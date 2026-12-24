@@ -7144,3 +7144,24 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-030	FiveGLean.TS38331.FieldRb.
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-024	FiveGLean.TS38331.FieldRb.configuredGrantCarriers	7626601c3e456033	6992088a7c36e072	55beb96d8729cc8f	!(type1Ul && type1Sul)
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-031	FiveGLean.TS38331.FieldRb.pucchChangeAllowed	cadfd1642af161c4	d82b244be2d70f5b	a6b5de3074a5c42f	r.bwpSetup || (r.withSync && (r.isSpCell || r.isPucchSCell))
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-032	FiveGLean.TS38331.FieldRb.pucchChangeAllowed	7ea78fc004e93fb5	d82b244be2d70f5b	a6b5de3074a5c42f	|| (r.isPucchSCell && r.scellReleaseAndAdd)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-494	FiveGLean.TS38331.FieldRest.releaseTriggers	2dac8f30480f5fb9	a95972ef08557cda	a523f2303c07a617	configured.filter fun t => !(release ++ releaseExt).contains t
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-499	FiveGLean.TS38331.FieldRest.mayInterrupt	ca3de3ea2658d900	c5e7163c206eefda	cd1145d1f9c3f487	indicated == cell
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-500	FiveGLean.TS38331.FieldRest.mayInterrupt	ab54e83933a709b9	c5e7163c206eefda	cd1145d1f9c3f487	indicated == cell && hasPusch && sameCellGroup && srsOngoing
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-511	FiveGLean.TS38331.FieldRest.ssbIndices	dc40f32f492b5bf9	1323b6a183c16dbc	11d997e80967860f	bits.mapIdx fun i b => (i, b)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-512	FiveGLean.TS38331.FieldRest.ssbIndices	1724c298f83984f4	1323b6a183c16dbc	11d997e80967860f	bits.mapIdx fun i b => (i, b)
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-513	FiveGLean.TS38331.FieldRest.taReportTriggersSr	c4846cdabc2493a1	92eff35c2fbc2315	b4c94fb7f032a65b	a conjunction of two flags; the MAC rule by which a TA report triggers an SR is modelled (TS38321.tarAction) and not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-514	FiveGLean.TS38331.FieldRest.periodicity	27ae54f1d59bccbd	24636e5a981da761	cf662d128396632f	v1530.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-517	FiveGLean.TS38331.FieldRest.centre	eac1649e908ddc2f	19c2cbb64edd01d6	3abcda7bf21b4daf	(lowest.low + highest.high) / 2
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-518	FiveGLean.TS38331.FieldRest.extendedGridScs	5ddff61f22102d6c	ffa577dbff0c14dd	afb90af7bb9dcb9b	else (nearestLower carriers frequency).map (·.scs)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-516	FiveGLean.TS38331.FieldRest.dcLocations	83ada088ce32bf95	84ddde63991d29db	f6b9ff966380a62f	if activeUplinks = 1 && defaultFromActive then locations.take 1 else locations
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-519	FiveGLean.TS38331.FieldRest.perGroupEntries	3cbeb256ff847390	d6d5bfce738849e1	9894483b2a676bb7	ListRules.paired combinations (some entries)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-520	FiveGLean.TS38331.FieldRest.reportedBwpId	b1a58ce7f89bd628	80b7ce2e069d6ac3	9dfcf5182243e323	if reportedDeactivated then none else some bwpId
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-521	FiveGLean.TS38331.FieldRest.mayReportDeactivated	7a71aee3a93ae7f6	a19bacbf0ac57bc4	828b3419486cb983	!isPCell
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-522	FiveGLean.TS38331.FieldRest.secondPaAllowed	54125c0e532d38a9	0ff1198f705888c4	eabbf5c11715445b	!firstDeactivated && !secondDeactivated
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.5-002	FiveGLean.TS38331.FieldRest.adaptiveRaMonitoringValid	318d299c72c27110	ff9afe3a6ad3ba00	b3303a74e956c70f	monitored.any fun adaptationOnly => !adaptationOnly
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.5-003	FiveGLean.TS38331.FieldRest.usedBits	09f112fd2043deef	65a6c4a9ef416b65	d05de9c645ac9a23	received.filter fun b => decide (b ≤ 5)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.6.2-001	FiveGLean.TS38331.FieldRest.requestedSibs	25c9edeb0fb5d38a	18f13c8597c42fa2	45c5dca0c2e95a37	| .notRequested _ => none
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.6.2-002	FiveGLean.TS38331.FieldRest.logicalChannel	ec721956d3ec4c2c	2b03050b041bf5e5	58aadc8b269ea66f	v1800.getD r16
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.6.2-003	FiveGLean.TS38331.FieldRest.presenceUnchanged	662d137d34012026	d48c4b6da01eeb00	da51b1e82c87470f	!established || old.isSome == new.isSome
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.6.2-004	FiveGLean.TS38331.FieldRest.applySidelink	6d56b8bc831be763	53bdf78b063161cd	5574b7a3e5d76937	merges two association lists; the sidelink reset configuration that full configuration asks for is modelled (SmallProc.sidelinkReset) and not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.6.2-008	FiveGLean.TS38331.FieldRest.splitBudgetMicros	ecc5a49cc0a04b4e	1841960912b2230e	a69a4615f807938f	entries.map fun (flow, units) => (flow, units * 500)
