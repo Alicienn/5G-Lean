@@ -257,19 +257,24 @@ being the identity acted for. -/
 def interPlmnFactors (f : DiscoveryFactors) (source target : PlmnId) : DiscoveryFactors :=
   { f with targetPlmns := [target], requesterPlmns := [source] }
 
-/-- Clause 6.10.12.2.2: the source PLMN chooses a set or an instance; with a set the target
-SCP selects, with an instance it may reselect within the set. -/
+/-- Clause 6.10.12.2.2: the instance the request goes to. With only a set selected in the source
+PLMN, the SCP of the target PLMN selects one of its members; with an instance selected, it may
+reselect another member of the set (`scpChoice`). -/
 @[req "REQ-29500-6.10.12.2.2-002" "REQ-29500-6.10.12.2.2-003"]
-def targetScpChoice (sourceInstance : Option ApiRoot) (reselectWithinSet : Option ApiRoot) :
+def targetScpChoice (setMembers : List ApiRoot) (sourceInstance scpChoice : Option ApiRoot) :
     Option ApiRoot :=
-  reselectWithinSet.orElse fun _ => sourceInstance
+  let choice := scpChoice.filter setMembers.contains
+  match sourceInstance with
+  | none => choice.orElse fun _ => setMembers.head?
+  | some i => some (choice.getD i)
 
-/-- Clause 6.10.12.2.2: the rules of clause 6.10.5 apply, plus the PLMN headers. -/
+/-- Clause 6.10.12.2.2: a default notification towards another PLMN follows the rules of clause
+6.10.5 and also carries the target PLMN and the source PLMN identity acted for. -/
 @[req "REQ-29500-6.10.12.2.2-005" "REQ-29500-6.10.12.2.2-006" "REQ-29500-6.10.12.2.2-007"]
-def withoutDelegationInterPlmn (s : ConsumerSelection) (nfType service : String)
-    (source target : PlmnId) : Option ApiRoot × DiscoveryFactors :=
-  let (r, f) := withoutDelegationRequest s nfType service
-  (r, interPlmnFactors f source target)
+def interPlmnDefaultNotificationOk (scpReselects : Bool) (n : DefaultNotification)
+    (actingFor target : PlmnId) : Bool :=
+  indirectDefaultNotificationOk scpReselects n && n.factors.targetPlmns == [target] &&
+  n.factors.requesterPlmns == [actingFor]
 
 /-- A request on the inter-PLMN path. -/
 structure CrossRequest where

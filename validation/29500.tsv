@@ -2314,3 +2314,18 @@ link	29500-aae43170-7970b8.f.c	hollow	REQ-29500-6.10.11.2.3-002	FiveGLean.TS2950
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.3-003	FiveGLean.TS29500.onChallenge	cc92c9b1386a9322	ccd9be140fd73979	a21bbcfacec70637	| _ => if alreadyRepeated then .forwardToConsumer else .repeatWithNewToken
 link	29500-aae43170-7970b8.f.c	ok	REQ-29500-6.10.11.2.3-004	FiveGLean.TS29500.widenScopes	13854b5f3d3494fd	d0e5d8df33393ec5	7113337107e93e17	requested ++ fromError.filter
 link	29500-aae43170-7970b8.f.c	wrong	REQ-29500-6.10.11.3-002	FiveGLean.TS29500.tokenUsableForReselection	136a6deab3e6f9d7	76de13a34259279a	a14dadf1aa78510f	a token for the NF type not restricted to any set is valid for every instance, and is refused
+batch	29500-fbe52a7d-e24199.f.c	aud-fbe52a7d	2026-12-24
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.2.1-002	FiveGLean.TS29500.interPlmnFactors	cf6308f0da0bce39	c04b7b699b9b826d	13162e46d9e074d3	targetPlmns := [target], requesterPlmns := [source]
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.2.1-003	FiveGLean.TS29500.interPlmnFactors	222d95e226f1651f	c04b7b699b9b826d	13162e46d9e074d3	requesterPlmns := [source]
+link	29500-fbe52a7d-e24199.f.c	hollow	REQ-29500-6.10.12.2.2-002	FiveGLean.TS29500.targetScpChoice	acb2dd66f4cc0da7	be58fe98c204cbb9	e670f37650f4b35b	that the SCP of the target PLMN shall select an instance of the set is not expressed
+link	29500-fbe52a7d-e24199.f.c	hollow	REQ-29500-6.10.12.2.2-003	FiveGLean.TS29500.targetScpChoice	23168c9473bd8511	be58fe98c204cbb9	e670f37650f4b35b	the reselected instance is not limited to the same set
+link	29500-fbe52a7d-e24199.f.c	wrong	REQ-29500-6.10.12.2.2-005	FiveGLean.TS29500.withoutDelegationInterPlmn	c9e38eee886a943e	5207d0236012c732	6eafc5a2e33cc56f	the sentence is about notifications and default subscriptions; the function applies the rules for service requests
+link	29500-fbe52a7d-e24199.f.c	wrong	REQ-29500-6.10.12.2.2-006	FiveGLean.TS29500.withoutDelegationInterPlmn	a80505e5cebe199b	5207d0236012c732	6eafc5a2e33cc56f	the sentence is about the notification request from the source PLMN; the function builds a service request
+link	29500-fbe52a7d-e24199.f.c	wrong	REQ-29500-6.10.12.2.2-007	FiveGLean.TS29500.withoutDelegationInterPlmn	222d95e226f1651f	5207d0236012c732	6eafc5a2e33cc56f	the sentence is in the notification case; the function builds a service request
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.2-002	FiveGLean.TS29500.sourceScpToSepp	cfc184e989140e17	b3f19c6952e65a44	0052c9fd983d8f9b	{ root := sepp, targetApiRoot := selected, scpApiRoot := targetScp }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.2-003	FiveGLean.TS29500.sourceScpToSepp	e9b3c91c4d59d11e	b3f19c6952e65a44	0052c9fd983d8f9b	scpApiRoot := targetScp
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.2-004	FiveGLean.TS29500.sourceScpToSepp	79423b9b995489d8	b3f19c6952e65a44	0052c9fd983d8f9b	{ root := sepp, targetApiRoot := selected, scpApiRoot := targetScp }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.2-006	FiveGLean.TS29500.sourceScpToSepp	ac3e94024956ce54	b3f19c6952e65a44	0052c9fd983d8f9b	root := sepp, targetApiRoot := selected
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.2-005	FiveGLean.TS29500.seppFor	922cdbff338e9494	cace8ec85ae5b1cb	0539ca1c801393eb	f.targetPlmns.head?.bind
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.3-004	FiveGLean.TS29500.cseppToPsepp	25c3a7e0345030c2	fd807977ea296659	21ef932e7a84d65b	{ r with root := psepp }
+link	29500-fbe52a7d-e24199.f.c	ok	REQ-29500-6.10.12.3.3-006	FiveGLean.TS29500.cseppToPsepp	720efa29a1fc5f17	fd807977ea296659	21ef932e7a84d65b	{ r with root := psepp }
