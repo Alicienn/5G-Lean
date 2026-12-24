@@ -382,7 +382,6 @@ def cgRetxTimerDelivery (x : CgDeliveryCtx) : Option Bool :=
 /-- Configured-grant delivery when `cg-SDT-RetransmissionTimer` or `cg-RRC-RetransmissionTimer`
 is configured and not running (clause 5.4.1): toggle NDI and deliver for a new transmission, or
 consider NDI not toggled and deliver for a retransmission. -/
-@[req "REQ-38321-5.4.1-017" "REQ-38321-5.4.1-018" "REQ-38321-5.4.1-019" "REQ-38321-5.4.1-020"]
 def cgSdtRrcDelivery (x : CgDeliveryCtx) : Option Bool :=
   if cgOccasionUsable x
       && ((x.sdtRetxConfigured && !x.sdtRetxRunning) || (x.rrcRetxConfigured && !x.rrcRetxRunning))
@@ -398,6 +397,7 @@ def cgSdtRrcDelivery (x : CgDeliveryCtx) : Option Bool :=
 with NDI toggled, `some false` = delivered with NDI not toggled, `none` = not
 delivered. A retransmission timer branch is entered only when its timer is
 configured and not running. -/
+@[req "REQ-38321-5.4.1-017" "REQ-38321-5.4.1-018" "REQ-38321-5.4.1-019" "REQ-38321-5.4.1-020"]
 def cgGrantDelivery (x : CgDeliveryCtx) : Option Bool :=
   if !x.cgTimerRunning && !x.cgRetxConfigured && !x.sdtRetxConfigured && !x.rrcRetxConfigured then
     cgNoRetxDelivery x
@@ -424,7 +424,6 @@ overrides it (5.4.1); an RAR / Temporary C-RNTI / MSGA grant always is. The
 inputs are the outcomes of the overlap checks, which depend on lower-layer
 timing. A configured grant additionally yields to an overlapping dynamic
 grant of higher or equal priority. -/
-@[req "REQ-38321-5.4.1-030" "REQ-38321-5.4.1-031" "REQ-38321-5.4.1-036"]
 def prioritizedGrant (addr : GrantAddr) (noHigherConfigured noHigherOrEqualDynamic
     noHigherSr : Bool) : Bool :=
   match addr with
@@ -536,7 +535,7 @@ instance : Enum HarqTimer where
 NDI of grants for the Temporary C-RNTI is ignored, a C-RNTI grant after a
 CS-RNTI or configured grant counts as toggled whatever its NDI, and a CS-RNTI
 grant with NDI 1 counts as not toggled (5.4.1). -/
-@[req "REQ-38321-5.4.1-003" "REQ-38321-5.4.2.1-028"]
+@[req "REQ-38321-5.4.2.1-028"]
 def ndiToggled (g : UlGrantIn) (prevNdi : Bool) : Bool :=
   g.addr != .tempCRnti && g.addr != .csRnti && (g.ndi != prevNdi || (g.addr == .cRnti && g.prevWasCsOrConfigured))
 
@@ -550,7 +549,6 @@ def isNewTx (g : UlGrantIn) (p : ProcState) : Bool :=
   || (g.addr == .configured && g.partOfBundle && g.bundleMayBeInitial && g.bundleNoPdu)
 
 /-- Retransmission grants that the HARQ entity ignores (5.4.2.1). -/
-@[req "REQ-38321-5.4.2.1-019"]
 def retxIgnored (c : UlHarqConfig) (g : UlGrantIn) (p : ProcState) : Bool :=
   (g.addr == .csRnti && p.bufferEmpty)
   || (g.partOfBundle && g.bundleNoPdu)
@@ -801,7 +799,9 @@ def harqFeedbackCmds (h : Fin 32) (ack : Bool) : List (TimerCmd HarqTimer) :=
 def harqCgExpiryCmds (h : Fin 32) : List (TimerCmd HarqTimer) :=
   [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h), .stop (.cgRrcRetransmission h)]
 
-/-- The handler of the HARQ entity. -/
+/-- The handler of the HARQ entity. A grant that is not a new transmission is a
+retransmission, ignored in the cases of `retxIgnored` (clause 5.4.2.1). -/
+@[req "REQ-38321-5.4.2.1-019"]
 def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
     TEvent UlHarqInput HarqTimer → UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput
   | .input (.grant g autoObtained) =>
