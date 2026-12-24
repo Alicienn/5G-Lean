@@ -7038,3 +7038,52 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.2-087	FiveGLean.TS38331.FieldMsg
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.2-088	FiveGLean.TS38331.FieldMsg.perRaInfoLists	3d678d03b4e61599	3c91644d091dfe8e	50f493aca2e231c7	(ListRules.paired base v1660).bind fun a => (ListRules.paired base v1800).map (a, ·)
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.2-089	FiveGLean.TS38331.FieldMsg.cappedSeconds	a486ae8a04b20d2b	97d4da59f8bdcbda	bd8c5c00fbe94e1b	min s 172800
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.2.2-090	FiveGLean.TS38331.FieldMsg.distanceStep	9cdd49d2b37d4d30	99d28db0892816b1	d66ba0ca0ecc0ecb	metres / 50
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-342	FiveGLean.TS38331.FieldRach.resolve	71dbd3fd7ddb7fbc	e86f6027e65778a5	718bc0dbcde3030f	if s.additional then s.sameAdditional else s.bwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-343	FiveGLean.TS38331.FieldRach.resolve	bab83e9b32afcb44	e86f6027e65778a5	718bc0dbcde3030f	if s.additional then s.sameAdditional else s.bwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-348	FiveGLean.TS38331.FieldRach.resolve	fbe404c7a5e2ef70	e86f6027e65778a5	718bc0dbcde3030f	if s.additional then s.sameAdditional else s.bwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-349	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	71dbd3fd7ddb7fbc	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-353	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	4f57ebe97a49ff06	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-356	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	0be2c7195bc2e5e9	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-358	FiveGLean.TS38331.FieldRach.additional_never_uses_bwp	71dbd3fd7ddb7fbc	c0faaee41bd4c711	ec9c32a0a8b76087	resolve s = s.sameAdditional
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-352	FiveGLean.TS38331.FieldRach.plain_uses_bwp	25ae29abe846bee9	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-355	FiveGLean.TS38331.FieldRach.plain_uses_bwp	c158bb02b296451b	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-359	FiveGLean.TS38331.FieldRach.plain_uses_bwp	6ecea37c3f84390a	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-362	FiveGLean.TS38331.FieldRach.plain_uses_bwp	04064172ddf50129	8158070bcbdc2180	0fd194f1ea142393	resolve s = s.bwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-325	FiveGLean.TS38331.FieldRach.resolveAdditional	71dbd3fd7ddb7fbc	c002159285cfd8d0	16480da8abbe45eb	resolve { own, additional := true, sameAdditional }
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-361	FiveGLean.TS38331.FieldRach.resolveAdditional	71dbd3fd7ddb7fbc	c002159285cfd8d0	16480da8abbe45eb	resolve { own, additional := true, sameAdditional }
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-346	FiveGLean.TS38331.FieldRach.msgATargetPower	30e0577fbc7ee062	77d8eb52c6b149d3	208b0ddd57f2160f	own.getD bwpFourStep
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-344	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-351	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-354	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-357	FiveGLean.TS38331.FieldRach.allowedWithSeparateOccasions	6687940d661e2ddf	2b1c2c126e0f9bd6	3e95fe0f9efd124b	!present || !c.fourStepConfigured || c.separateOccasions
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-347	FiveGLean.TS38331.FieldRach.allowedWithoutFourStep	8196a7f0673639d4	6e6a1e880c6ad651	1adbac0f6e4c77ef	!present || !c.fourStepConfigured
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-338	FiveGLean.TS38331.FieldRach.validTargetPower	c0fb20d479585bea	2e63db871682548e	20eb849c04f4464b	dbm % 2 == 0
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-345	FiveGLean.TS38331.FieldRach.validTargetPower	9c60eed203f6efff	2e63db871682548e	20eb849c04f4464b	dbm % 2 == 0
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-337	FiveGLean.TS38331.FieldRach.prachIndex	c747162ffe739a56	dcb6d8d5450e6a84	bd5363df644e825b	extended.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-350	FiveGLean.TS38331.FieldRach.treatedAsExtendedIndex	b4bacc866d8f85b8	f28205134739a20a	0418c7df6da93413	decide (256 ≤ value ∧ value ≤ 262)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-340	FiveGLean.TS38331.FieldRach.responseWindow	1039901f72c47698	cd079f33908c6277	b1fff86f5f40278f	(v1700.orElse fun _ => v1610).getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-339	FiveGLean.TS38331.FieldRach.usedOutsideEarlySync	004c094e1928f8dd	a46026933e6c0149	4e7a31856795e5eb	if earlySync then none else value
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-341	FiveGLean.TS38331.FieldRach.usedOutsideEarlySync	004c094e1928f8dd	a46026933e6c0149	4e7a31856795e5eb	if earlySync then none else value
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-323	FiveGLean.TS38331.FieldRach.validTwoStepPreambles	74c1883b04344e84	56bff7b4ee63af9d	a95a71aa16950587	decide (twoStep + fourStepPerSsb ≤ perSsb)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-318	FiveGLean.TS38331.FieldRach.rootLengthValid	92e6dc04a7516613	0232d938857807a0	908abe74787fea83	dedicatedFormatLength.all (rootSequenceLength == ·)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-319	FiveGLean.TS38331.FieldRach.rootSequenceIndex	64ddc318c182d5df	e1df7f8be535999e	5e50b05c5637b42f	r16.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-141	FiveGLean.TS38331.FieldRach.eligibleSsbs	10d5d053ec310917	d47668fab2501831	259dba193e516c17	(measured.filter fun m => decide (m.2 > threshold)).map (·.1)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-321	FiveGLean.TS38331.FieldRach.eligibleSsbs	10d5d053ec310917	d47668fab2501831	259dba193e516c17	(measured.filter fun m => decide (m.2 > threshold)).map (·.1)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-324	FiveGLean.TS38331.FieldRach.eligibleSsbs	10d5d053ec310917	d47668fab2501831	259dba193e516c17	(measured.filter fun m => decide (m.2 > threshold)).map (·.1)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-142	FiveGLean.TS38331.FieldRach.separateMsgAParameter	b02a74444a53a6c9	04eb6f36b829be45	bdd3fd1165b6e9ab	own.getD bwpTwoStep
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-328	FiveGLean.TS38331.FieldRach.cfraResourceFor	cf78d090a257f357	422d382bd8de0813	983064b7510604d3	resources.find? (·.beam == beam)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-336	FiveGLean.TS38331.FieldRach.cfraResourceFor	a9cb085844068221	422d382bd8de0813	983064b7510604d3	resources.find? (·.beam == beam)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-330	FiveGLean.TS38331.FieldRach.cfraGeneric	6c3471496095e4e9	2a1616d3fd092b81	3428f827d143cc5b	preambleReceivedTargetPower := common.preambleReceivedTargetPower,
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-329	FiveGLean.TS38331.FieldRach.ignoredWithRepetition	2c8f011071c3be35	23642a17c77cfc17	7854dee03275128f	if cfraRepetition then none else value
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-331	FiveGLean.TS38331.FieldRach.secondOccasions	e40195be64959bbf	1da6fd89090f809b	82bfe79bd41a63ef	a conjunction of two flags; the MAC occasion type selection that the sentence points to is modelled (TS38321.initialRoType) and is not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-332	FiveGLean.TS38331.FieldRach.secondOccasions	ae1e10a656296cab	1da6fd89090f809b	82bfe79bd41a63ef	nothing says which occasions are used; the MAC occasion type selection is modelled and is not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-333	FiveGLean.TS38331.FieldRach.preambleCount	8a1b1b16b29890c9	1db0a2a017cef9f3	8ed19d36802c4833	if configured.isSome then configured else if occasions then some 64 else none
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-335	FiveGLean.TS38331.FieldRach.msgAValue	6635f835cc60658b	7fe9b53fceaf11ea	342864e2cfc247d3	configured.getD 0
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-210	FiveGLean.TS38331.FieldRach.msgAPuschConfig	95361f274b94f616	39801fce325f6da3	0b70237c0b4544d3	selected.or initial
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-212	FiveGLean.TS38331.FieldRach.msgAResources	f5f0eab35fdcd30b	d7ab21c909283bb2	ceca84918c92106f	if redCap then c.redCapInitialBwp.orElse fun _ => c.initialBwp else c.initialBwp
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-211	FiveGLean.TS38331.FieldRach.msgAResourcesFor	942013d258cd95f4	6c292bd82fecb38e	b16e397cbbd41083	| .a => groupA
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-213	FiveGLean.TS38331.FieldRach.msgAResourcesFor	014cdfe4ae6462b5	6c292bd82fecb38e	b16e397cbbd41083	| .b => groupB
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-214	FiveGLean.TS38331.FieldRach.msgAMappingType	18c0b5237c7f4dd6	ea95860bef7af609	97ec99ee9273a55b	configured.getD ofTimeDomainAllocation
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-216	FiveGLean.TS38331.FieldRach.msgATimeDomain	8a38dba5f4efe213	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-217	FiveGLean.TS38331.FieldRach.msgATimeDomain	b331ed76763f9efd	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-218	FiveGLean.TS38331.FieldRach.msgATimeDomain	629dfae4af6fac3c	a37fd8f924ddcc05	f68e43b16391df1b	timeDomainAllocation.or startSymbolAndLength
