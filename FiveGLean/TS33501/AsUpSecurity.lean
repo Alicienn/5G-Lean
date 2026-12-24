@@ -41,7 +41,7 @@ structure UpActivation where
 
 /-- One protection: "Required" is on (impossible if the node cannot), "Not
 needed" is off, "Preferred" is the node's choice. -/
-@[req "REQ-33501-6.6.1-005" "REQ-33501-6.6.1-007"]
+@[req "REQ-33501-6.6.1-005"]
 def activate (r : UpRequirement) (capable choosesPreferred : Bool) : Option Bool :=
   match r with
   | .required => if capable then some true else none
@@ -206,7 +206,6 @@ def upHandoverCommand (r : HandoverResult) : UpHandoverCommand := { sessions := 
 
 /-- The command indicates, for every accepted session and for no other, the activation that
 the target decided from the received policy. -/
-@[req "REQ-33501-6.6.1-010"]
 theorem handover_command_follows_policy (c : UpCapability) (i j : Bool)
     (l : List SessionPolicy) (id : Nat) (a : UpActivation) :
     (id, a) ∈ (upHandoverCommand (targetAdmits c i j l)).sessions ↔
@@ -218,6 +217,15 @@ theorem handover_command_follows_policy (c : UpCapability) (i j : Bool)
     exact ⟨s, hs, rfl, hx⟩
   · rintro ⟨s, hs, rfl, hx⟩
     exact ⟨s, hs, a, hx, rfl, rfl⟩
+
+/-- The HANDOVER COMMAND the source sends to the UE, with the indication the target made, from
+the received policy, for each DRB of each accepted session. `drbsOf` gives the DRBs of a
+session. -/
+@[req "REQ-33501-6.6.1-010"]
+def drbHandoverCommand (c : UpCapability) (preferI preferC : Bool) (drbsOf : Nat → List Nat)
+    (l : List SessionPolicy) : UpActivationReconfiguration :=
+  ⟨(upHandoverCommand (targetAdmits c preferI preferC l)).sessions.flatMap fun s =>
+    activateDrbs s.2 (drbsOf s.1)⟩
 
 /-- The UP keys a side holds for a session. -/
 structure UpKeys where
@@ -595,27 +603,18 @@ exceptions. -/
 def mayStoreCapabilities (t : CapabilityTransfer) : Bool :=
   t.acquiredUnderAsSecurity || t.emergencyUnauthenticated || t.cpCiot
 
-/-- What the network does with capabilities in hand. -/
-structure CapabilityUse where
-  storeForLaterUse : Bool
-  sendToOtherEntities : Bool
-  deriving DecidableEq, Repr
-
-/-- Capabilities acquired before AS security are neither stored for later use nor sent to
-other network entities, except for unauthenticated emergency calls and UEs using control plane
-CIoT optimization. -/
+/-- What the network does with capabilities in hand: it returns what it then stores for later
+use and what it sends to other network entities. Those acquired before AS security, outside the
+two exceptions, are neither stored nor sent. -/
 @[req "REQ-33501-6.5.3-002"]
-def capabilityUse (t : CapabilityTransfer) : CapabilityUse :=
-  { storeForLaterUse := mayStoreCapabilities t, sendToOtherEntities := mayStoreCapabilities t }
+def useCapabilities (t : CapabilityTransfer) (capabilities : Octets) (stored : Option Octets) :
+    Option Octets × Option Octets :=
+  if mayStoreCapabilities t then (some capabilities, some capabilities) else (stored, none)
 
-/-- Capabilities acquired before the AS SMC and not exempt are acquired again afterwards. -/
+/-- After a successful AS SMC the network runs the capability transfer again for capabilities it
+could not store. -/
 @[req "REQ-33501-6.5.3-003"]
-def mustRerunTransfer (t : CapabilityTransfer) (asSmcDone : Bool) : Bool :=
-  !mayStoreCapabilities t && asSmcDone
-
-/-- The re-run is exactly for the capabilities that could not be stored. -/
-theorem rerun_iff_not_storable (t : CapabilityTransfer) :
-    mustRerunTransfer t true = true ↔ mayStoreCapabilities t = false := by
-  simp [mustRerunTransfer]
+def stepsAfterAsSmc (t : CapabilityTransfer) (asSmcSuccessful : Bool) : List CapabilityStep :=
+  if asSmcSuccessful && !mayStoreCapabilities t then [.capabilityTransfer] else []
 
 end FiveGLean.TS33501
