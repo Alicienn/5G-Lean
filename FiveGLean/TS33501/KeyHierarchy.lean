@@ -74,8 +74,12 @@ inductive Entity where
   deriving DecidableEq, Repr
 
 /-- Long-term key length: 128 or 256 bits. -/
-@[req "REQ-33501-6.2.2.1-002"]
 def validLongTermKey (k : Octets) : Bool := k.length == 16 || k.length == 32
+
+/-- The ARPF takes a subscriber key only if it is 128 or 256 bits long. -/
+@[req "REQ-33501-6.2.2.1-002"]
+def arpfProvisionKey (k : Octets) : Option Octets :=
+  if validLongTermKey k then some k else none
 
 /-- The keys that cross from one entity to another. -/
 structure Transfer where
@@ -102,12 +106,15 @@ theorem long_term_key_stays (t : Transfer) (h : t.key = .k) : transferAllowed t 
   obtain ⟨s, d, key⟩ := t; subst h
   cases s <;> cases d <;> rfl
 
-/-- The SEAF never gives K_SEAF to another entity. -/
+/-- A transfer of a key by the SEAF: it refuses what the key hierarchy does not allow. -/
+def seafTransfer (target : Entity) (key : KeyName) : Option Transfer :=
+  let t : Transfer := { source := .seaf, target, key }
+  if transferAllowed t then some t else none
+
+/-- The SEAF never gives K_SEAF to another entity: asked to, it sends nothing. -/
 @[req "REQ-33501-6.2.2.1-011"]
-theorem kseaf_stays_in_seaf (t : Transfer) (hs : t.source = .seaf) (hk : t.key = .kseaf) :
-    transferAllowed t = false := by
-  obtain ⟨s, d, key⟩ := t; subst hs; subst hk
-  cases d <;> rfl
+theorem seaf_never_sends_kseaf (target : Entity) : seafTransfer target .kseaf = none := by
+  cases target <;> rfl
 
 /-- The SEAF derives K_AMF immediately after authentication and then deletes
 K_SEAF. -/
@@ -122,12 +129,15 @@ def seafDeriveKamf (kseaf supi abba : Octets) : SeafKeys :=
 
 theorem kseaf_deleted (a b c : Octets) : (seafDeriveKamf a b c).kseaf = none := rfl
 
-/-- The AUSF keeps at most the latest K_AUSF of a successful authentication. -/
+/-- The AUSF may keep K_AUSF between two authentications (`keeps` is its choice); when it
+does, it holds the latest one of a successful authentication. -/
 @[req "REQ-33501-6.2.2.1-007" "REQ-33501-6.2.2.1-008"]
-def ausfStoreKausf (success : Bool) (new : Octets) (stored : Option Octets) : Option Octets :=
-  if success then some new else stored
+def ausfStoreKausf (keeps success : Bool) (new : Octets) (stored : Option Octets) :
+    Option Octets :=
+  if !keeps then none else if success then some new else stored
 
-theorem ausfStore_failure (n : Octets) (s : Option Octets) : ausfStoreKausf false n s = s := rfl
+theorem ausfStore_failure (n : Octets) (s : Option Octets) :
+    ausfStoreKausf true false n s = s := rfl
 
 /-- What tells the AUSF how a run ended: with 5G AKA the RES* and the XRES* it compares, with
 EAP-AKA' whether it sent an EAP-Success to the SEAF. -/
@@ -141,10 +151,10 @@ def AusfRun.succeeded : AusfRun → Bool
   | .eapAkaPrime sent => sent
 
 /-- The AUSF replaces its K_AUSF with the new one when RES* equals XRES* with 5G AKA, or when
-it sends EAP-Success with EAP-AKA'. -/
+it sends EAP-Success with EAP-AKA', if it stores K_AUSF at all. -/
 @[req "REQ-33501-6.2.2.1-009"]
 def ausfKausfAfterRun (run : AusfRun) (new : Octets) (stored : Option Octets) : Option Octets :=
-  ausfStoreKausf run.succeeded new stored
+  ausfStoreKausf true run.succeeded new stored
 
 /-- What the UE does with the keys of a successful primary authentication: with
 5G AKA it waits for the NAS Security Mode Command, with a key generating EAP
@@ -175,7 +185,6 @@ inductive Storage where
   | nonVolatileMe
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.2.2.2-007" "REQ-33501-6.2.2.2-008" "REQ-33501-6.2.2.2-012" "REQ-33501-6.2.2.2-015"]
 def keyStorage (usimSupports5gParameters : Bool) : Storage :=
   if usimSupports5gParameters then .usim else .nonVolatileMe
 
@@ -196,13 +205,23 @@ structure MeStoredSecurity where
 
 /-- The stored 5G security context, K_AUSF and K_SEAF are deleted from the ME when the USIM
 is removed while powered on, or is different or absent at power up. -/
-@[req "REQ-33501-6.2.2.2-018" "REQ-33501-6.2.2.2-019" "REQ-33501-6.2.2.2-020"
-  "REQ-33501-6.2.2.2-021"]
+@[req "REQ-33501-6.2.2.2-018" "REQ-33501-6.2.2.2-019"]
 def meOnUsimState (u : UsimState) (s : MeStoredSecurity) : MeStoredSecurity :=
   match u with
   | .unchanged => s
   | .removedWhilePoweredOn | .differentAtPowerUp | .absentAtPowerUp =>
     { context := none, kausf := none, kseaf := none }
+
+/-- At power up the ME compares the USIM it finds with the one that was used to create the
+stored 5G security context: with no USIM, or with another one, it deletes the context,
+K_AUSF and K_SEAF. -/
+@[req "REQ-33501-6.2.2.2-020" "REQ-33501-6.2.2.2-021"]
+def meOnPowerUp (createdWith : Octets) (found : Option Octets) (s : MeStoredSecurity) :
+    MeStoredSecurity :=
+  match found with
+  | none => { context := none, kausf := none, kseaf := none }
+  | some usim =>
+    if usim = createdWith then s else { context := none, kausf := none, kseaf := none }
 
 /-- The ngKSI: a type field (native or mapped) and a value field of three bits
 whose value `111` means that no K_AMF is available. -/
@@ -233,7 +252,6 @@ inductive KamfCause where
   | epsInterworking
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.2.3.3-001" "REQ-33501-6.2.3.3-002" "REQ-33501-6.2.3.3-003" "REQ-33501-6.2.3.3-004"]
 def createdKeys : KamfCause → List KeyName
   | .primaryAuthentication => [.kausf, .kseaf, .kamf]
   | .nasKeyRekeying | .nasKeyRefresh | .epsInterworking => [.kamf]
@@ -243,11 +261,43 @@ theorem kausf_only_from_primary (c : KamfCause) :
     KeyName.kausf ∈ createdKeys c ↔ c = .primaryAuthentication := by
   cases c <;> simp [createdKeys]
 
-/-- A NAS key refresh and an interworking procedure with EPS each create a new K_AMF. -/
-@[req "REQ-33501-6.2.3.3-005" "REQ-33501-6.2.3.3-006"]
-theorem refresh_and_interworking_create_kamf :
-    KeyName.kamf ∈ createdKeys .nasKeyRefresh ∧ KeyName.kamf ∈ createdKeys .epsInterworking := by
-  simp [createdKeys]
+/-- What a new K_AMF is derived from in each of the cases that create one. A NAS key
+re-keying takes into use the K_AMF of a new primary authentication (clause 6.9.4.2), a NAS
+key refresh derives it from the old K_AMF (clause 6.9.4.3), and interworking with EPS
+derives it from K_ASME. -/
+inductive NewKamf where
+  | primaryAuthentication (kseafKey supi abba : Octets)
+  | nasKeyRekeying (newKseafKey supi abba : Octets)
+  | nasKeyRefresh (oldKamf : Octets) (ulCount : UInt32)
+  | epsIdleMobility (kasme ulCount : Octets)
+  | epsHandover (kasme nh : Octets)
+
+/-- The K_AMF that is created in each case. -/
+@[req "REQ-33501-6.2.3.3-002" "REQ-33501-6.2.3.3-003" "REQ-33501-6.2.3.3-004"
+  "REQ-33501-6.2.3.3-005"]
+def createKamf : NewKamf → Octets
+  | .primaryAuthentication k supi abba => kamf k supi abba
+  | .nasKeyRekeying k supi abba => kamf k supi abba
+  | .nasKeyRefresh k count => kamfPrime k (.idle count)
+  | .epsIdleMobility k count => kamfFromKasmeIdle k count
+  | .epsHandover k nh => kamfFromKasmeHo k nh
+
+/-- Interworking with EPS creates K_AMF from K_ASME, in idle mode and at handover. -/
+@[req "REQ-33501-6.2.3.3-006"]
+theorem interworking_creates_kamf (kasme count nh : Octets) :
+    createKamf (.epsIdleMobility kasme count) = kamfFromKasmeIdle kasme count ∧
+      createKamf (.epsHandover kasme nh) = kamfFromKasmeHo kasme nh :=
+  ⟨rfl, rfl⟩
+
+/-- A successful primary authentication creates K_AUSF and, from it, K_SEAF. -/
+@[req "REQ-33501-6.2.3.3-001"]
+theorem successful_authentication_creates_kausf_kseaf (usim : Usim)
+    (rand autn snn res ck ik : Octets) (hu : usim rand autn = .ok res ck ik)
+    (hb : separationBit autn = true) :
+    ueAuthenticate usim rand autn snn =
+      .response (resStar ck ik snn rand res) (kausf ck ik snn (sqnXorAk autn))
+        (kseaf (kausf ck ik snn (sqnXorAk autn)) snn) := by
+  simp [ueAuthenticate, hu, hb]
 
 /-- The access stratum keys below K_gNB. -/
 structure AsKeys where
@@ -259,7 +309,6 @@ structure AsKeys where
 
 /-- The gNB derives all access stratum keys from the K_gNB it holds, for the chosen
 ciphering and integrity algorithms (Annex A.8). -/
-@[req "REQ-33501-6.2.2.1-022"]
 def gnbAsKeys (kgnbKey : Octets) (ciphering integrity : UInt8) : AsKeys :=
   { rrcEnc := algKey kgnbKey .rrcEnc ciphering 128
     rrcInt := algKey kgnbKey .rrcInt integrity 128
@@ -297,10 +346,14 @@ theorem rrc_keys_from_kgnb (k : Octets) (c i : UInt8) :
       KeyName.krrcInt.purpose = some .rrcIntegrity ∧ KeyName.krrcEnc.purpose = some .rrcCiphering :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- A network may run authentication and key setting whenever it wishes, as long
-as a NAS connection is active. -/
+/-- The network starts authentication and key setting on an active NAS connection, however
+often its operator wishes: each time it builds a new authentication request, and without an
+active NAS connection it builds none. -/
 @[req "REQ-33501-6.2.3.1-001"]
-def mayRunKeySetting (nasConnectionActive operatorWishes : Bool) : Bool :=
-  nasConnectionActive && operatorWishes
+def networkStartsKeySetting (nasConnectionActive operatorWishes : Bool)
+    (gutiContext : Option SeafUeContext) (suci : Octets) (snId : String) :
+    Option AuthRequest :=
+  if nasConnectionActive && operatorWishes then some (seafRequest gutiContext suci snId)
+  else none
 
 end FiveGLean.TS33501
