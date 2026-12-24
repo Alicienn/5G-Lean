@@ -331,22 +331,41 @@ inductive LbtCeAction where
   | triggerSr
   deriving Repr, DecidableEq
 
-/-- What the MAC entity does about a triggered consistent LBT failure. `spTriggered`: triggered
-and not cancelled in the SpCell; `spFits`: UL-SCH resources are available for a new transmission
-in the SpCell and can accommodate the LBT failure MAC CE plus its subheader as a result of
-logical channel prioritization; `scellTriggered`: triggered and not cancelled in at least one
-SCell; `healthyFits`: such resources are available in a Serving Cell for which consistent LBT
-failure has not been triggered. With only the SpCell failed and no room, nothing is generated and
-no scheduling request is triggered (the SpCell recovers by Random Access). -/
+/-- A Serving Cell as seen by the MAC CE decision: its LBT state (none for a cell without
+`lbt-FailureRecoveryConfig`, which never triggers), whether it is the SpCell, and whether
+UL-SCH resources are available for a new transmission in it that can accommodate the LBT
+failure MAC CE plus its subheader as a result of logical channel prioritization. -/
+structure LbtCell where
+  state : Option LbtState := none
+  spCell : Bool := false
+  fits : Bool := false
+  deriving Repr
+
+/-- A consistent LBT failure has been triggered, and not cancelled, in the cell. -/
+def LbtCell.failed (c : LbtCell) : Bool :=
+  match c.state with
+  | some s => !s.triggered.isEmpty
+  | none => false
+
+/-- What the MAC entity does about triggered consistent LBT failures, over its Serving Cells.
+With only the SpCell failed and no room, nothing is generated and no scheduling request is
+triggered (the SpCell recovers by Random Access). -/
 @[req "REQ-38321-5.21.2-012" "REQ-38321-5.21.2-013" "REQ-38321-5.21.2-014"]
-def lbtCeDecision (spTriggered spFits scellTriggered healthyFits : Bool) : Option LbtCeAction :=
-  if spTriggered && spFits then some .generateCe
-  else if scellTriggered then (if healthyFits then some .generateCe else some .triggerSr)
+def lbtCeDecision (cells : List LbtCell) : Option LbtCeAction :=
+  if cells.any (fun c => c.spCell && c.failed && c.fits) then some .generateCe
+  else if cells.any (fun c => !c.spCell && c.failed) then
+    (if cells.any (fun c => !c.failed && c.fits) then some .generateCe else some .triggerSr)
   else none
 
-theorem lbtCeDecision_none_iff (a b c d : Bool) :
-    lbtCeDecision a b c d = none ↔ (¬ (a = true ∧ b = true)) ∧ c = false := by
+/-- Nothing is done exactly when the SpCell has no failure that fits in its own resources and no
+SCell has a failure. -/
+theorem lbtCeDecision_none_iff (cells : List LbtCell) :
+    lbtCeDecision cells = none ↔
+      cells.any (fun c => c.spCell && c.failed && c.fits) = false ∧
+        cells.any (fun c => !c.spCell && c.failed) = false := by
   unfold lbtCeDecision
-  cases a <;> cases b <;> cases c <;> cases d <;> simp
+  cases cells.any (fun c => c.spCell && c.failed && c.fits) <;>
+    cases cells.any (fun c => !c.spCell && c.failed) <;>
+    cases cells.any (fun c => !c.failed && c.fits) <;> simp
 
 end FiveGLean.TS38321
