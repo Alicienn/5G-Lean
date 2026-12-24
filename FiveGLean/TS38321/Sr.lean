@@ -166,34 +166,39 @@ def srSignalStep (cfg : SrConfig) (s : SrState) (o : SrOccasion) :
     ({ s with counter := s.counter + 1 }, [], [.signalSr])
   else (s, [], [.signalSr])
 
-/-- Resource-release actions when `SR_COUNTER` has reached `sr-TransMax`. -/
+/-- Resource-release actions once `SR_COUNTER` is no longer below `sr-TransMax`: PUCCH and SRS
+are released and the configured downlink assignments, uplink grants and semi-persistent CSI PUSCH
+resources are cleared. -/
 @[req "REQ-38321-5.4.4-021" "REQ-38321-5.4.4-022" "REQ-38321-5.4.4-023" "REQ-38321-5.4.4-024"]
-def srFallbackReleases : List SrOutput :=
-  [.releasePucch, .releaseSrs, .clearGrantsAndAssignments, .clearSpCsiResources]
+def srFallbackReleases (counter transMax : Nat) : List SrOutput :=
+  if counter < transMax then []
+  else [.releasePucch, .releaseSrs, .clearGrantsAndAssignments, .clearSpCsiResources]
 
 /-- Actions when `SR_COUNTER` has reached `sr-TransMax`: release PUCCH/SRS,
 clear configured grants/assignments and semi-persistent CSI resources, and
 if `rach-LessHO` is not configured and there is no ongoing RACH-less LTM cell switch,
 initiate Random Access on the SpCell and cancel all pending SRs. -/
 @[req "REQ-38321-5.4.4-025"]
-def srFallbackStep (s : SrState) (rachLessHoConfigured rachLessLtmOngoing : Bool) :
+def srFallbackStep (cfg : SrConfig) (s : SrState)
+    (rachLessHoConfigured rachLessLtmOngoing : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if !rachLessHoConfigured && !rachLessLtmOngoing then
     ({ s with pendingSrs := [] }, [],
-      srFallbackReleases ++ [.initiateRandomAccess, .cancelAllSrs])
-  else (s, [], srFallbackReleases)
+      srFallbackReleases s.counter cfg.transMax ++ [.initiateRandomAccess, .cancelAllSrs])
+  else (s, [], srFallbackReleases s.counter cfg.transMax)
 
 /-- Output produced when an SR transmission occasion is de-prioritized. -/
-@[req "REQ-38321-5.4.4-026"]
 def srDeprioritizedOutputs : List SrOutput := [.deprioritizedSr]
 
-/-- The transmission occasion of a pending SR. -/
+/-- The transmission occasion of a pending SR: with `sr-ProhibitTimer` not running and no
+measurement gap overlap, a transmission that is not prioritized is de-prioritized. -/
+@[req "REQ-38321-5.4.4-026"]
 def srOccasion (cfg : SrConfig) (prohibitRunning : Bool) (s : SrState) (o : SrOccasion) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
   if !s.pending || prohibitRunning || o.overlapsGap then (s, [], [])
   else if !o.prioritized then (s, [], srDeprioritizedOutputs)
   else if s.counter < cfg.transMax then srSignalStep cfg s o
-  else srFallbackStep s o.rachLessHoConfigured o.rachLessLtmOngoing
+  else srFallbackStep cfg s o.rachLessHoConfigured o.rachLessLtmOngoing
 
 /-- The pending SR triggered by the BSR procedure is cancelled, and `sr-ProhibitTimer` stopped,
 when the UL grants can accommodate all pending data, or when a MAC PDU with a Long, Refined Long or
