@@ -6226,3 +6226,26 @@ link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.1-004	FiveGLean.TS38321.re
 link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.3.1.3-004	FiveGLean.TS38321.isPriorityAdjustable	df916af8ca551276	9deb4f532aa38f32	4fef367f387425c7	the SDU being available for this new transmission and the evaluation at its first symbol have no counterpart in the code
 link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-005	FiveGLean.TS38321.Slot.applied	6afa0a2846ba3aa6	5c0086e931994e25	076328bfeab4112f	some p => if s.served < s.adjustable then p else s.cfg.priority
 link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.lcp	172a66e7f64afd99	97503a73d759cae1	824a6f908b574587	pass hdr .first rem (sortSlots (l.map (select g)))
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.round1_priority	172a66e7f64afd99	0a57f21460b6c426	bc6a96d3e2c249a3	(sorted[i]'(Nat.lt_trans hij hj)).applied ≤ (sorted[j]'hj).applied
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-007	FiveGLean.TS38321.round1_priority	89e2a5691495098d	0a57f21460b6c426	bc6a96d3e2c249a3	(sorted[i]'(Nat.lt_trans hij hj)).cap .first
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-006	FiveGLean.TS38321.strict_priority_first	172a66e7f64afd99	6d15e047083460b8	d647f0bf9d0acf9b	(out[i]'(by simp only [out, pass_length]; exact hi)).served = x.cap .first
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-007	FiveGLean.TS38321.lcp	89e2a5691495098d	97503a73d759cae1	824a6f908b574587	pass hdr .first rem (sortSlots (l.map (select g)))
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-010	FiveGLean.TS38321.lcp	0d96885cf12a9a51	97503a73d759cae1	824a6f908b574587	pass hdr .second r1.1 (sortSlots r1.2)
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-008	FiveGLean.TS38321.serve	624777be756741e0	0f715691ca601db1	0831a91200d9bcc3	bj := if r = .first then s.bj - (s.take hdr r rem : Nat) else s.bj
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-009	FiveGLean.TS38321.Slot.applied	be37bb591dfd39aa	5c0086e931994e25	076328bfeab4112f	some p => if s.served < s.adjustable then p else s.cfg.priority
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-011	FiveGLean.TS38321.lcpWith	7cfa8d0efebca3a5	8a62fdae33d6cb9e	a82c4b421f80794b	secondRoundEqual hdr r1.1 r1.2
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-013	FiveGLean.TS38321.sduServe_whole	716e0540973decbb	1bc9612e90aa9f94	8d924db97cfeac23	pre.sum + z ≤ (sduServe (pre ++ z :: t) c room).1
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-014	FiveGLean.TS38321.sduServe_segment	7f6a8cbde64efc78	1e7cab3a5bdaf05b	3265cfc6fdf043ab	(sduServe zs c room).1 = pre.sum + p ∧ pre.sum + p = room
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.3.1.3-015	FiveGLean.TS38321.lcpSdu	da8fbf11b17d5ad1	5d8b3c2da74f488f	88ef411257dc7983	nothing in the definition states that the transmission of data is maximised
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.3.1.3-016	FiveGLean.TS38321.mustCarryData	63ac4f38a11a260a	069ff7a06e8f44d5	e25d8576139fdc33	a bare Bool: transmitting only padding BSR or padding has no counterpart, only the function name speaks of data
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.3.1.3-018	FiveGLean.TS38321.skipUplinkTx	bb101f4544823a3e	11445517911ff840	2c2b1f8bc0a7bdd3	a bare Bool: no MAC PDU and no HARQ entity as recipient appear in the code
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.3.1.3-019	FiveGLean.TS38321.skipUplinkTx	bb101f4544823a3e	11445517911ff840	2c2b1f8bc0a7bdd3	a bare Bool: no MAC PDU and no HARQ entity as recipient appear in the code
+link	38321-a8da6e26-ccc694.k.f.c	hollow	REQ-38321-5.4.3.1.3-020	FiveGLean.TS38321.UlItem.rank	0d690f54efd78df2	f49b5f11004d4cac	0fce893e8868d1ef	a bare number: nothing here prioritises by the order or says that the first listed is the highest
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-021	FiveGLean.TS38321.UlItem.rankTierControl	19b803f9fb7c850a	96da001b615d6bf1	56d3132383434017	.cRntiCeOrUlCcchData => some 0
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-022	FiveGLean.TS38321.UlItem.rankTierControl	81ab4a2b5175cd09	96da001b615d6bf1	56d3132383434017	.bfrOrCgConfirmationOrEventL1Ce => some 1
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-023	FiveGLean.TS38321.UlItem.rankTierControl	c455bdc579cb7222	96da001b615d6bf1	56d3132383434017	.slCgConfirmationCe => some 2
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-024	FiveGLean.TS38321.UlItem.rankTierControl	26c0f1a87cb8cef0	96da001b615d6bf1	56d3132383434017	.lbtFailureCe => some 3
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-025	FiveGLean.TS38321.UlItem.rankTierStatus	5425c3bb13c2189f	f269e6534f3a429d	e48057db47822e2f	.slLbtFailureCe => some 4
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-026	FiveGLean.TS38321.UlItem.rankTierStatus	25cb4a2c47aae84c	f269e6534f3a429d	e48057db47822e2f	.timingAdvanceReportCe => some 5
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-027	FiveGLean.TS38321.UlItem.rankTierStatus	a02d9ae6298019d0	f269e6534f3a429d	e48057db47822e2f	.delayStatusReportCe => some 6
+link	38321-a8da6e26-ccc694.k.f.c	ok	REQ-38321-5.4.3.1.3-028	FiveGLean.TS38321.UlItem.rankTierStatus	3e1a430774beb20c	f269e6534f3a429d	e48057db47822e2f	.prioritizedSlBsrCe => some 7
