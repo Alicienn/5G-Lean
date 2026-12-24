@@ -506,9 +506,15 @@ def cgProcessBetter (intraCg : Bool) (a b : HarqCandidate) : Bool :=
       (a.priority == b.priority && a.isRetx && !b.isRetx)
   else a.isRetx && !b.isRetx
 
+/-- The NDI field of a CG-UCI. -/
+structure CgUci where
+  ndi : Bool
+  deriving Repr, DecidableEq
+
 /-- NDI in the CG-UCI: toggled for new transmissions, not for retransmissions. -/
 @[req "REQ-38321-5.4.1-025"]
-def cgUciNdi (prev : Bool) (isRetx : Bool) : Bool := if isRetx then prev else !prev
+def cgUciNdi (previous : CgUci) (isRetx : Bool) : CgUci :=
+  { ndi := if isRetx then previous.ndi else !previous.ndi }
 
 /-! ## The HARQ entity -/
 
