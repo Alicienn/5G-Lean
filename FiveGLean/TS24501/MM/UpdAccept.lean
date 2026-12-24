@@ -1006,11 +1006,6 @@ def acceptWhenReady (c : UpdConfig) (f : UpdFacts) (cellRat : Nat := 0) : Option
 /-- The AMF starts T3550 and enters 5GMM-COMMON-PROCEDURE-INITIATED when the
 message contains an IE that must be acknowledged (the same IEs as for the initial
 registration). -/
-@[req "REQ-24501-5.5.1.3.4-010" "REQ-24501-5.5.1.3.4-011" "REQ-24501-5.5.1.3.4-014"
-  "REQ-24501-5.5.1.3.4-016" "REQ-24501-5.5.1.3.4-078" "REQ-24501-5.5.1.3.4-092"
-  "REQ-24501-5.5.1.3.4-207" "REQ-24501-5.5.1.3.4-220" "REQ-24501-5.5.1.3.4-224"
-  "REQ-24501-5.5.1.3.4-226" "REQ-24501-5.5.1.3.4-228" "REQ-24501-5.5.1.3.4-230"
-  "REQ-24501-5.5.1.3.4-280" "REQ-24501-5.5.1.3.4-286"]
 def startsT3550 (f : UpdFacts) (m : UpdAccept) : Bool := Reg.Accept.startsT3550 f.base m.base
 
 /-- The AMF after sending the REGISTRATION ACCEPT: as for the initial registration,
