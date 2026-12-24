@@ -1339,9 +1339,25 @@ def amfEffectiveFollowOnAndUplink (s : RegAmfState) (req : RegRequest) :
 
 /-- Synchronize event exposure subscriptions with UDM at the end of registration
 when availability was not indicated as unavailable in step 14a. -/
-@[req "REQ-23502-4.2.2.2.2-087"]
 def amfShouldSyncEventExposure (cfg : RegAmfConfig) : Bool :=
   cfg.eventExposureAvailable
+
+/-- Synchronization of the event exposure subscriptions of a UE, sent by the AMF to the UDM. -/
+structure RegEventSync where
+  udm : Nat
+  supi : Nat
+  heldSubscriptions : List Nat
+  deriving DecidableEq, Repr
+
+/-- At the end of the registration, the AMF may initiate the synchronization of the event
+exposure subscriptions with the UDM, unless it indicated in step 14a that it has none
+available. -/
+@[req "REQ-23502-4.2.2.2.2-087"]
+def amfSyncEventExposure (cfg : RegAmfConfig) (initiate : Bool) (udm supi : Nat)
+    (heldSubscriptions : List Nat) : Option RegEventSync :=
+  if initiate && amfShouldSyncEventExposure cfg then
+    some { udm := udm, supi := supi, heldSubscriptions := heldSubscriptions }
+  else none
 
 /-- The Partially Allowed NSSAI for a UE that supports partial slice support: with the TAI
 lists for the Registration Accept, and without them for the N2 message that carries it. -/

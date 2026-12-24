@@ -306,9 +306,14 @@ prioritized service. -/
 @[req "REQ-23502-4.15.4.2-002"]
 def subscribeReachability (prioritized : Bool) : Bool := !prioritized
 
-/-- The consumer suggests an expiry time; if operator policy lets the subscription
-expire, the producer determines the time it answers with. -/
+/-- The consumer may suggest an expiry time, which it provides to the producer in its
+subscription; without a suggestion the subscription carries none. -/
 @[req "REQ-23502-4.15.1-003"]
+def suggestExpiry (s : Subscription) (suggests : Bool) (desired : Timestamp) : Subscription :=
+  { s with expiry := if suggests then some desired else none }
+
+/-- If operator policy lets the subscription expire, the producer determines the time it
+answers with. -/
 def expiryAnswer (suggested : Option Timestamp) (mayExpire : Bool)
     (determine : Option Timestamp → Timestamp) : Option Timestamp :=
   if mayExpire then some (determine suggested) else none

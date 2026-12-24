@@ -18,11 +18,23 @@ namespace FiveGLean.TS33501
 @[req "REQ-33501-C.1-002"]
 def proprietaryOutputOk (inputSize outputSize : Nat) : Bool := outputSize ≤ 3000 + inputSize
 
-/-- The UE does not send a SUCI whose scheme output is larger, and the network
-may reject one; a scheme output is passed on only within the bound. -/
+/-- What the size of a scheme output decides on each side. -/
+structure SuciSizeHandling where
+  ueSends : Bool
+  networkRejects : Bool
+  deriving DecidableEq, Repr
+
+/-- The UE does not send a SUCI whose scheme output is larger than the maximum size. The
+network may reject such a SUCI: `networkPolicyRejects` is its choice. -/
 @[req "REQ-33501-C.1-003"]
-def boundedSchemeOutput (input output : List UInt8) : Option (List UInt8) :=
-  if proprietaryOutputOk input.length output.length then some output else none
+def suciSizeHandling (inputSize outputSize : Nat) (networkPolicyRejects : Bool) :
+    SuciSizeHandling :=
+  ⟨proprietaryOutputOk inputSize outputSize,
+    !proprietaryOutputOk inputSize outputSize && networkPolicyRejects⟩
+
+#guard suciSizeHandling 10 3011 false = ⟨false, false⟩
+#guard suciSizeHandling 10 3011 true = ⟨false, true⟩
+#guard suciSizeHandling 10 3010 true = ⟨true, false⟩
 
 /-- The null scheme returns its input, both ways. -/
 @[req "REQ-33501-C.2-001"]

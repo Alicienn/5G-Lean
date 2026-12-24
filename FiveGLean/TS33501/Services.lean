@@ -31,7 +31,6 @@ def upuXmac (kausf counter : List UInt8) (ackIndication : Option Bool) : Option 
 
 /-- The claims of an issued token: the NRF, the consumer, the producer type and
 instances, the service names, the expiry and, when known, both PLMN IDs. -/
-@[req "REQ-33501-14.3.2-001"]
 theorem access_token_claims (nrf : String) (now lifetime : Nat) (a : TokenRequest → Bool)
     (c : NfCertificate) (q : TokenRequest) (t : AccessToken)
     (h : nrfGrant nrf now lifetime a c q = some t) :
@@ -77,13 +76,19 @@ def securedWith (m : Mechanism) (known : String → Bool) (c : ManagementConnect
 def managementAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
   !c.outsideTrustDomain || securedWith .tls known c
 
-@[req "REQ-33501-15.2-001" "REQ-33501-15.3-001" "REQ-33501-15.2-003" "REQ-33501-15.3-003"]
+@[req "REQ-33501-15.2-001" "REQ-33501-15.3-001"]
 theorem management_outside_uses_tls (known : String → Bool) (c : ManagementConnection)
     (ho : c.outsideTrustDomain = true) (h : managementAccepts known c = true) :
     c.mechanism = some .tls ∧ c.mutualAuth = true ∧ known c.certIdentity = true ∧
       Mechanism.tls.gives = .full := by
   simp [managementAccepts, securedWith, ho] at h
   exact ⟨h.1.1, h.1.2, h.2, rfl⟩
+
+/-- The identity in the peer's end entity certificate is what authentication accepts and what
+the policy check is applied to. -/
+@[req "REQ-33501-15.2-003" "REQ-33501-15.3-003"]
+def certIdentityPasses (known policy : String → Bool) (c : ManagementConnection) : Bool :=
+  known c.certIdentity && policy c.certIdentity
 
 inductive ManagementAuthorization where
   | oauth
@@ -100,8 +105,14 @@ def managementAllows (option : ManagementAuthorization) (known policy : String �
     | .oauth => tokenOk
     | .localPolicy => policy c.certIdentity
 
-/-- The STM management interface uses TLS. -/
-@[req "REQ-33501-17.2-001" "REQ-33501-17.2-003"]
+/-- A configuration or enabling request on the STM management interface is accepted over
+mutually authenticated TLS only. -/
+@[req "REQ-33501-17.2-001"]
+def stmAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
+  securedWith .tls known c
+
+/-- What an accepted STM management connection gives. -/
+@[req "REQ-33501-17.2-003"]
 theorem stm_management_tls (known : String → Bool) (c : ManagementConnection)
     (h : securedWith .tls known c = true) :
     c.mutualAuth = true ∧ known c.certIdentity = true ∧ Mechanism.tls.gives = .full := by

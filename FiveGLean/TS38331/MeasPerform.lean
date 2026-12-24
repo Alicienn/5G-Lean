@@ -1,24 +1,27 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS38331.MeasConfig
 
 /-!
 # TS 38.331 clause 5.5.3: performing measurements
 
-Which serving cell quantities are derived, when `s-MeasureConfig` lets the UE
-skip neighbour measurements, how cell results are built from beams, the layer 3
-filter, and the sidelink channel busy ratio measurements.
+What a UE with a `VarMeasConfig` measures: the serving cell quantities, then,
+for each measurement identity, CGI, delay, neighbour, SFTD and CLI
+measurements; how cell results are built from beams, the layer 3 filter, relay
+and Rx-Tx measurements, and the sidelink channel busy ratio.
 
-Measurement values are integers in one unit. The physical layer definitions are
-those of TS 38.215.
+Fields of the reporting configurations and measurement objects that
+`VarMeasConfig` does not keep are inputs. Measurement values are integers in one
+unit; the physical layer definitions are those of TS 38.215.
 -/
 
 namespace FiveGLean.TS38331.MeasPerf
 
 open FiveGLean.Spec
+open MeasCfg (VarMeas MeasId ReportConfig ReportType ObjRat MeasTimer)
 
-/-! ## Serving cells (5.5.3.1) -/
+/-! ## Configuration -/
 
 /-- The reference signal of a derivation. -/
 inductive Rs where
@@ -32,12 +35,52 @@ inductive Family where
   | sinr
   deriving Repr, DecidableEq
 
-/-- The SSB situation of a serving cell. -/
-structure SsbCtx where
-  /-- `absoluteFrequencySSB` is configured. -/
-  ssbConfigured : Bool
+/-- The fields of a reporting configuration that `VarMeasConfig` does not
+keep. -/
+structure ReportInfo where
+  /-- `rsType`. -/
+  rs : Rs := .ssb
+  /-- SINR is a trigger or reporting quantity. -/
+  sinr : Bool := false
+  /-- `reportQuantityRS-Indexes` and `maxNrofRS-IndexesToReport`. -/
+  rsIndexes : Bool := false
+  /-- The event is `eventD1`, `eventD2`, `condEventD1` or `condEventD2`. -/
+  eventD : Bool := false
+  /-- The event is `condEventT1`. -/
+  eventT1 : Bool := false
+  /-- `ul-ExcessDelayConfig` rather than `ul-DelayValueConfig`. -/
+  excessDelay : Bool := false
+  /-- `measRSSI-ReportConfig`. -/
+  rssiConfig : Bool := false
+  /-- The `reportType` is `cli-Periodical` or `cli-EventTriggered`. -/
+  cli : Bool := false
+  /-- `reportSFTD-Meas` is true. -/
+  sftdMeas : Bool := false
+  /-- `reportSFTD-NeighMeas`. -/
+  sftdNeighMeas : Bool := false
+  reportRsrp : Bool := false
+  deriving Repr, DecidableEq
+
+structure Cfg where
+  /-- By `reportConfigId`. -/
+  report : Nat → ReportInfo
+  /-- By `measObjectId`: `ssb-ConfigMobility` is configured. -/
+  ssbMobility : Nat → Bool := fun _ => true
+  /-- By `measObjectId`: `CSI-RS-ResourceConfigMobility` is configured. -/
+  csiMobility : Nat → Bool := fun _ => true
+
+/-! ## Serving cells (5.5.3.1) -/
+
+structure ServingCell where
+  index : Nat
+  /-- `servingCellMO` and `servingCellMO-OD`. -/
+  mo : Option Nat := none
+  moOd : Option Nat := none
+  /-- `absoluteFrequencySSB` is configured in `ServingCellConfigCommon`. -/
+  ssbConfigured : Bool := true
   /-- `od-ssb` has its own `od-SSB-AbsoluteFrequency`. -/
   odOwnFrequency : Bool := false
+  /-- OD-SSB transmission is activated. -/
   odActivated : Bool := false
   deriving Repr
 
@@ -51,22 +94,14 @@ inductive Case where
   | onDemand
   deriving Repr, DecidableEq
 
-def ssbCase (c : SsbCtx) : Case :=
+def ssbCase (c : ServingCell) : Case :=
   if c.ssbConfigured then
     if c.odOwnFrequency && c.odActivated then .onDemand else .alwaysOn
   else if c.odActivated then .onDemand else .csiOnly
 
-/-- What the reporting configurations of the configured identities ask for on a
-serving cell. -/
-structure Wants where
-  ssb : Bool := false
-  csiRs : Bool := false
-  /-- `reportQuantityRS-Indexes` with `maxNrofRS-IndexesToReport`. -/
-  beams : Bool := false
-  deriving Repr
-
 /-- One derivation: per beam (filtered at layer 3) or per cell. -/
 structure Derivation where
+  cell : Nat
   family : Family
   rs : Rs
   perBeam : Bool
@@ -74,68 +109,69 @@ structure Derivation where
   onDemandObject : Bool := false
   deriving Repr, DecidableEq
 
-private def derive (f : Family) (rs : Rs) (beams : Bool) : List Derivation :=
-  (if beams then [⟨f, rs, true, false⟩] else []) ++ [⟨f, rs, false, false⟩]
+/-- Whether some identity asks for a quantity family on a reference signal of a
+serving cell object, and then whether one of them also asks for beam
+results. -/
+def wanted (s : VarMeas) (c : Cfg) (f : Family) (rs : Rs) (mo : Nat) : Option Bool :=
+  let mobility := match rs with
+    | .ssb => c.ssbMobility mo
+    | .csiRs => c.csiMobility mo
+  let asking := s.measIds.filter fun m =>
+    (c.report m.report).rs == rs && (f == .rsrpRsrq || (c.report m.report).sinr)
+  if mobility && !asking.isEmpty then some (asking.any fun m => (c.report m.report).rsIndexes)
+  else none
 
-private def both (f : Family) (w : Wants) : List Derivation :=
-  (if w.ssb then derive f .ssb w.beams else []) ++
-    (if w.csiRs then derive f .csiRs w.beams else [])
-
-private def csi (f : Family) (w : Wants) : List Derivation :=
-  if w.csiRs then derive f .csiRs w.beams else []
+/-- The derivations of one reference signal on a configured serving cell
+object. -/
+def derivations (s : VarMeas) (c : Cfg) (cell : Nat) (f : Family) (rs : Rs) (mo : Option Nat)
+    (od : Bool) : List Derivation :=
+  match mo.bind (wanted s c f rs) with
+  | none => []
+  | some beams => (if beams then [⟨cell, f, rs, true, od⟩] else []) ++ [⟨cell, f, rs, false, od⟩]
 
 @[req "REQ-38331-5.5.3.1-004" "REQ-38331-5.5.3.1-005" "REQ-38331-5.5.3.1-006"
   "REQ-38331-5.5.3.1-007"]
-def rsrpAlwaysOn (w : Wants) : List Derivation := both .rsrpRsrq w
+def rsrpAlwaysOn (s : VarMeas) (c : Cfg) (x : ServingCell) : List Derivation :=
+  if ssbCase x = .alwaysOn then
+    derivations s c x.index .rsrpRsrq .ssb x.mo false ++
+      derivations s c x.index .rsrpRsrq .csiRs x.mo false
+  else []
 
 @[req "REQ-38331-5.5.3.1-008" "REQ-38331-5.5.3.1-009"]
-def rsrpCsiOnly (w : Wants) : List Derivation := csi .rsrpRsrq w
+def rsrpCsiOnly (s : VarMeas) (c : Cfg) (x : ServingCell) : List Derivation :=
+  if ssbCase x = .csiOnly then derivations s c x.index .rsrpRsrq .csiRs x.mo false else []
 
 @[req "REQ-38331-5.5.3.1-010" "REQ-38331-5.5.3.1-011" "REQ-38331-5.5.3.1-012"
   "REQ-38331-5.5.3.1-013"]
-def rsrpOnDemand (w : Wants) : List Derivation :=
-  (both .rsrpRsrq w).map fun d => { d with onDemandObject := true }
+def rsrpOnDemand (s : VarMeas) (c : Cfg) (x : ServingCell) : List Derivation :=
+  if ssbCase x = .onDemand then
+    derivations s c x.index .rsrpRsrq .ssb x.moOd true ++
+      derivations s c x.index .rsrpRsrq .csiRs x.moOd true
+  else []
 
 @[req "REQ-38331-5.5.3.1-014" "REQ-38331-5.5.3.1-015" "REQ-38331-5.5.3.1-016"
   "REQ-38331-5.5.3.1-017"]
-def sinrAlwaysOn (w : Wants) : List Derivation := both .sinr w
+def sinrAlwaysOn (s : VarMeas) (c : Cfg) (x : ServingCell) : List Derivation :=
+  if ssbCase x = .alwaysOn then
+    derivations s c x.index .sinr .ssb x.mo false ++ derivations s c x.index .sinr .csiRs x.mo false
+  else []
 
 @[req "REQ-38331-5.5.3.1-018" "REQ-38331-5.5.3.1-019"]
-def sinrCsiOnly (w : Wants) : List Derivation := csi .sinr w
+def sinrCsiOnly (s : VarMeas) (c : Cfg) (x : ServingCell) : List Derivation :=
+  if ssbCase x = .csiOnly then derivations s c x.index .sinr .csiRs x.mo false else []
 
 @[req "REQ-38331-5.5.3.1-020" "REQ-38331-5.5.3.1-021" "REQ-38331-5.5.3.1-022"
   "REQ-38331-5.5.3.1-023"]
-def sinrOnDemand (w : Wants) : List Derivation :=
-  (both .sinr w).map fun d => { d with onDemandObject := true }
+def sinrOnDemand (s : VarMeas) (c : Cfg) (x : ServingCell) : List Derivation :=
+  if ssbCase x = .onDemand then
+    derivations s c x.index .sinr .ssb x.moOd true ++
+      derivations s c x.index .sinr .csiRs x.moOd true
+  else []
 
-/-- All derivations of a serving cell; SINR only if some reporting uses it. -/
-@[req "REQ-38331-5.5.3.1-001"]
-def servingDerivations (c : SsbCtx) (w : Wants) (sinrWanted : Bool) : List Derivation :=
-  match ssbCase c with
-  | .alwaysOn => rsrpAlwaysOn w ++ if sinrWanted then sinrAlwaysOn w else []
-  | .csiOnly => rsrpCsiOnly w ++ if sinrWanted then sinrCsiOnly w else []
-  | .onDemand => rsrpOnDemand w ++ if sinrWanted then sinrOnDemand w else []
-
-/-- A serving cell without SSB is measured on CSI-RS only. -/
-theorem no_ssb_no_ssb_derivation (c : SsbCtx) (w : Wants) (s : Bool) (h : c.ssbConfigured = false)
-    (ha : c.odActivated = false) : ∀ d ∈ servingDerivations c w s, d.rs = .csiRs := by
-  have hc : ssbCase c = .csiOnly := by simp [ssbCase, h, ha]
-  intro d hd
-  simp only [servingDerivations, hc, List.mem_append] at hd
-  have key : ∀ f, ∀ d ∈ csi f w, d.rs = .csiRs := by
-    intro f d hd
-    unfold csi derive at hd
-    split at hd
-    · rcases List.mem_append.mp hd with hd | hd
-      · split at hd <;> simp at hd
-        rw [hd]
-      · rw [List.mem_singleton.mp hd]
-    · simp at hd
-  rcases hd with hd | hd
-  · exact key _ d hd
-  · split at hd
-    · exact key _ d hd
-    · simp at hd
+/-- All derivations of a serving cell. -/
+def servingDerivations (s : VarMeas) (c : Cfg) (x : ServingCell) : List Derivation :=
+  rsrpAlwaysOn s c x ++ rsrpCsiOnly s c x ++ rsrpOnDemand s c x ++
+    sinrAlwaysOn s c x ++ sinrCsiOnly s c x ++ sinrOnDemand s c x
 
 /-! ## Measurement identities (5.5.3.1) -/
 
@@ -147,18 +183,41 @@ inductive CgiStep where
   | acquireEutraSib1
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.3.1-024" "REQ-38331-5.5.3.1-025" "REQ-38331-5.5.3.1-026"
-  "REQ-38331-5.5.3.1-027"]
-def cgiSteps (autonomousGaps nrCellWithSib1 eutraCell : Bool) : List CgiStep :=
-  (if autonomousGaps then .measureWithAutonomousGaps else .measureInIdlePeriods) ::
-    ((if nrCellWithSib1 then [.acquireNrSib1] else []) ++
-      (if eutraCell then [.acquireEutraSib1] else []))
+inductive SftdCell where
+  | eutraPsCell
+  | nrPsCell
+  | nrNeighbours
+  deriving Repr, DecidableEq
 
-/-- Uplink PDCP delay configurations measure per DRB and ignore the
-measurement object. -/
-@[req "REQ-38331-5.5.3.1-028" "REQ-38331-5.5.3.1-029"]
-def ignoresMeasObject (delayValueConfig excessDelayConfig : Bool) : Bool :=
-  delayValueConfig || excessDelayConfig
+/-- One measurement task of an identity (`measId`) on its object (`obj`). -/
+inductive Task where
+  | derive (d : Derivation)
+  | cgi (measId obj : Nat) (step : CgiStep)
+  | ignoreObject (measId obj : Nat)
+  /-- The PDCP layer measures the uplink delay, or excess delay, of a DRB. -/
+  | pdcpDelay (excess : Bool) (drb : Nat)
+  | beams (measId obj : Nat) (rs : Rs)
+  | cells (measId obj : Nat) (rs : Rs)
+  /-- Neighbouring cells of E-UTRA or UTRA-FDD. -/
+  | interRat (measId obj : Nat)
+  | candidateRelays (measId obj : Nat)
+  | rssiAndOccupancy (measId obj : Nat)
+  | sftd (measId : Nat) (cell : SftdCell) (idlePeriods : Bool)
+  | sftdRsrp (measId : Nat) (cell : SftdCell) (ssbBased : Bool)
+  | cli (measId obj : Nat)
+  | evaluate (measId : Nat)
+  deriving Repr, DecidableEq
+
+/-- How a `condTriggerConfig` identity is used by the conditional
+reconfiguration. -/
+inductive CondUse where
+  | notIndicated
+  /-- Indicated by `condExecutionCond` or `condExecutionCondPSCell` of the MCG
+  `VarConditionalReconfig`, on an MCG identity. -/
+  | mcgExecution
+  /-- Indicated by one of the other conditions of the list. -/
+  | otherExecution
+  deriving Repr, DecidableEq
 
 /-- `s-MeasureConfig`: a threshold on the SpCell RSRP of one reference
 signal. -/
@@ -168,6 +227,66 @@ inductive SMeasure where
   | csiRsrp (threshold : Int)
   deriving Repr, DecidableEq
 
+/-- What is known outside `VarMeasConfig`. -/
+structure Facts where
+  /-- A gap configuration is set up, or the identity needs none. -/
+  gapOk : Nat → Bool := fun _ => true
+  condUse : Nat → CondUse := fun _ => .notIndicated
+  /-- The `reportCGI` cell is an NR cell that broadcasts SIB1. -/
+  nrCellWithSib1 : Nat → Bool := fun _ => false
+  eutraCell : Nat → Bool := fun _ => false
+  /-- `numberOfReportsSent` of the `measId`. -/
+  reportsSent : Nat → Nat := fun _ => 0
+  sMeasure : SMeasure := .absent
+  /-- The SpCell RSRP on SSB and on CSI-RS, after layer 3 filtering. -/
+  spSsb : Int := 0
+  spCsi : Int := 0
+  drbs : List Nat := []
+
+def typeOf (s : VarMeas) (m : MeasId) : Option ReportType :=
+  (s.reports.find? (·.id == m.report)).map (·.type)
+
+def ratOf (s : VarMeas) (m : MeasId) : Option ObjRat :=
+  (s.objects.find? (·.id == m.obj)).map (·.rat)
+
+/-- `ul-DelayValueConfig` or `ul-ExcessDelayConfig` is configured. -/
+def delayOnly (s : VarMeas) (m : MeasId) : Bool :=
+  (s.reports.find? (·.id == m.report)).any (·.delayConfig)
+
+@[req "REQ-38331-5.5.3.1-024" "REQ-38331-5.5.3.1-025" "REQ-38331-5.5.3.1-026"
+  "REQ-38331-5.5.3.1-027"]
+def cgiTasks (s : VarMeas) (f : Facts) (m : MeasId) : List Task :=
+  match typeOf s m with
+  | some (.reportCgi autonomousGaps) =>
+    if s.timers.any (fun t => t.1 == m.id && t.2 matches .t321 _) then
+      .cgi m.id m.obj (if autonomousGaps then .measureWithAutonomousGaps
+          else .measureInIdlePeriods) ::
+        ((if f.nrCellWithSib1 m.id then [.cgi m.id m.obj .acquireNrSib1] else []) ++
+          (if f.eutraCell m.id then [.cgi m.id m.obj .acquireEutraSib1] else []))
+    else []
+  | _ => []
+
+/-- Uplink PDCP delay configurations ignore the measurement object and have the
+delay of each DRB measured. -/
+@[req "REQ-38331-5.5.3.1-028" "REQ-38331-5.5.3.1-029"]
+def delayTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  if delayOnly s m then
+    .ignoreObject m.id m.obj :: f.drbs.map (.pdcpDelay (c.report m.report).excessDelay)
+  else []
+
+/-- The reporting configurations whose neighbouring cells are measured. -/
+def measuresNeighbours (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : Bool :=
+  !delayOnly s m && !(c.report m.report).cli &&
+    match typeOf s m with
+    | some .periodical => true
+    | some .eventTriggered => !(c.report m.report).eventD
+    | some .condTrigger =>
+      match f.condUse m.id with
+      | .notIndicated => false
+      | .mcgExecution => !((c.report m.report).eventD || (c.report m.report).eventT1)
+      | .otherExecution => true
+    | _ => false
+
 /-- Neighbour measurements are needed when there is no threshold or the SpCell
 is below it. -/
 def sMeasureAllows (s : SMeasure) (spSsb spCsi : Int) : Bool :=
@@ -176,117 +295,93 @@ def sMeasureAllows (s : SMeasure) (spSsb spCsi : Int) : Bool :=
   | .ssbRsrp t => decide (spSsb < t)
   | .csiRsrp t => decide (spCsi < t)
 
-/-- What is derived for a neighbour measurement object. -/
-inductive ObjectKind where
-  | nrCsiRs
-  | nrSsb
-  | eutra
-  | utraFdd
-  | relayUe
-  deriving Repr, DecidableEq
-
-inductive NeighbourStep where
-  | beamResults (rs : Rs)
-  | cellResults (rs : Rs)
-  | interRatCells
-  | candidateRelays
-  | rssiAndOccupancy
-  deriving Repr, DecidableEq
+/-- The conditions above the technology of the measurement object: gaps, the
+reporting configuration and `s-MeasureConfig`. -/
+def neighbourGate (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : Bool :=
+  measuresNeighbours s c f m && f.gapOk m.id && sMeasureAllows f.sMeasure f.spSsb f.spCsi
 
 @[req "REQ-38331-5.5.3.1-030" "REQ-38331-5.5.3.1-031"]
-def nrCsiRsSteps (beams : Bool) : List NeighbourStep :=
-  (if beams then [.beamResults .csiRs] else []) ++ [.cellResults .csiRs]
+def nrCsiRsTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  match ratOf s m with
+  | some (.nr _) =>
+    if neighbourGate s c f m && (c.report m.report).rs == .csiRs then
+      (if (c.report m.report).rsIndexes then [.beams m.id m.obj .csiRs] else []) ++
+        [.cells m.id m.obj .csiRs]
+    else []
+  | _ => []
 
 @[req "REQ-38331-5.5.3.1-032" "REQ-38331-5.5.3.1-033"]
-def nrSsbSteps (beams : Bool) : List NeighbourStep :=
-  (if beams then [.beamResults .ssb] else []) ++ [.cellResults .ssb]
+def nrSsbTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  match ratOf s m with
+  | some (.nr _) =>
+    if neighbourGate s c f m && (c.report m.report).rs == .ssb then
+      (if (c.report m.report).rsIndexes then [.beams m.id m.obj .ssb] else []) ++
+        [.cells m.id m.obj .ssb]
+    else []
+  | _ => []
 
 @[req "REQ-38331-5.5.3.1-034" "REQ-38331-5.5.3.1-035" "REQ-38331-5.5.3.1-036"]
-def neighbourSteps (k : ObjectKind) (beams : Bool) : List NeighbourStep :=
-  match k with
-  | .nrCsiRs => nrCsiRsSteps beams
-  | .nrSsb => nrSsbSteps beams
-  | .eutra => [.interRatCells]
-  | .utraFdd => [.interRatCells]
-  | .relayUe => [.candidateRelays]
-
-/-- Neighbour measurements of an identity. With gaps set up or not needed, the
-cells are measured when `s-MeasureConfig` allows it, and RSSI and channel
-occupancy whenever `measRSSI-ReportConfig` is configured. -/
-@[req "REQ-38331-5.5.3.1-037"]
-def identitySteps (gapOk : Bool) (s : SMeasure) (spSsb spCsi : Int) (k : ObjectKind)
-    (beams rssi : Bool) : List NeighbourStep :=
-  if gapOk then
-    (if sMeasureAllows s spSsb spCsi then neighbourSteps k beams else [])
-      ++ if rssi then [.rssiAndOccupancy] else []
+def otherRatTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  if neighbourGate s c f m then
+    match ratOf s m with
+    | some .eutra => [.interRat m.id m.obj]
+    | some .utraFdd => [.interRat m.id m.obj]
+    | some .relayUe => [.candidateRelays m.id m.obj]
+    | _ => []
   else []
 
-/-- A strong SpCell switches the neighbour cell measurements off, not those of
-RSSI. -/
-theorem strong_spcell_skips (gap b r : Bool) (t spSsb spCsi : Int) (k : ObjectKind)
-    (h : t ≤ spSsb) : ∀ x ∈ identitySteps gap (.ssbRsrp t) spSsb spCsi k b r,
-      x = .rssiAndOccupancy := by
-  have hn : ¬spSsb < t := Int.not_lt.mpr h
-  cases gap <;> cases r <;> simp [identitySteps, sMeasureAllows, hn]
+/-- RSSI and channel occupancy are measured whatever `s-MeasureConfig` says. -/
+@[req "REQ-38331-5.5.3.1-037"]
+def rssiTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  if measuresNeighbours s c f m && f.gapOk m.id && (c.report m.report).rssiConfig then
+    [.rssiAndOccupancy m.id m.obj]
+  else []
 
-/-! ## Relay, Rx-Tx and channel busy ratio measurements (5.5.3.1) -/
+/-- SFTD towards the PSCell, until it has been reported once. -/
+@[req "REQ-38331-5.5.3.1-054" "REQ-38331-5.5.3.1-055" "REQ-38331-5.5.3.1-056"
+  "REQ-38331-5.5.3.1-057"]
+def pscellSftdTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  match typeOf s m with
+  | some (.reportSftd _) =>
+    if f.reportsSent m.id < 1 && (c.report m.report).sftdMeas then
+      let rsrp (t : Task) := if (c.report m.report).reportRsrp then [t] else []
+      match ratOf s m with
+      | some .eutra =>
+        .sftd m.id .eutraPsCell false :: rsrp (.sftdRsrp m.id .eutraPsCell false)
+      | some (.nr _) => .sftd m.id .nrPsCell false :: rsrp (.sftdRsrp m.id .nrPsCell true)
+      | _ => []
+    else []
+  | _ => []
 
-@[req "REQ-38331-5.5.3.1-038" "REQ-38331-5.5.3.1-039"]
-def measuresServingRelay (remoteUe hasMeasConfig : Bool) : Bool := remoteUe && hasMeasConfig
+/-- SFTD towards NR neighbouring cells, until it has been reported once. -/
+@[req "REQ-38331-5.5.3.1-058" "REQ-38331-5.5.3.1-059" "REQ-38331-5.5.3.1-060"]
+def neighbourSftdTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  match typeOf s m, ratOf s m with
+  | some (.reportSftd drx), some (.nr _) =>
+    if f.reportsSent m.id < 1 && !(c.report m.report).sftdMeas &&
+        (c.report m.report).sftdNeighMeas then
+      .sftd m.id .nrNeighbours drx ::
+        (if (c.report m.report).reportRsrp then [.sftdRsrp m.id .nrNeighbours true] else [])
+    else []
+  | _, _ => []
 
-@[req "REQ-38331-5.5.3.1-040" "REQ-38331-5.5.3.1-041"]
-def measuresRxTxDiff (capable configured : Bool) : Bool := capable && configured
+@[req "REQ-38331-5.5.3.1-061"]
+def cliTasks (c : Cfg) (m : MeasId) : List Task :=
+  if (c.report m.report).cli then [.cli m.id m.obj] else []
 
-/-- The sidelink services the UE is configured for. -/
-structure SlServices where
-  communication : Bool := false
-  discovery : Bool := false
-  positioning : Bool := false
-  deriving Repr
+/-- Everything one identity asks for, then the evaluation of its reporting
+criteria (5.5.4), except for conditional triggers. -/
+def identityTasks (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) : List Task :=
+  cgiTasks s f m ++ delayTasks s c f m ++ nrCsiRsTasks s c f m ++ nrSsbTasks s c f m ++
+    otherRatTasks s c f m ++ rssiTasks s c f m ++ pscellSftdTasks s c f m ++
+    neighbourSftdTasks s c f m ++ cliTasks c m ++
+    (if typeOf s m = some .condTrigger then [] else [.evaluate m.id])
 
-/-- The pools that a SIB12 or SIB23, a preconfiguration or dedicated signalling
-gives for the concerned frequency. -/
-structure Pools where
-  normal : List Nat := []
-  exceptional : List Nat := []
-  discovery : List Nat := []
-  positioning : List Nat := []
-  deriving Repr
-
-/-- The pools measured from system information, in idle or inactive or without
-dedicated pools. Discovery uses its own pools when they are given, else the
-communication pools. -/
-@[req "REQ-38331-5.5.3.1-042" "REQ-38331-5.5.3.1-043" "REQ-38331-5.5.3.1-044"
-  "REQ-38331-5.5.3.1-045"]
-def broadcastPools (s : SlServices) (p : Pools) : List Nat :=
-  (if s.communication || (s.discovery && p.discovery.isEmpty) then p.normal ++ p.exceptional
-   else [])
-    ++ (if s.discovery && !p.discovery.isEmpty then p.discovery ++ p.exceptional else [])
-    ++ (if s.positioning then p.positioning ++ p.normal ++ p.exceptional else [])
-
-/-- Connected: the pools of `sl-ConfigDedicatedNR`, else those of system
-information. -/
-@[req "REQ-38331-5.5.3.1-047" "REQ-38331-5.5.3.1-048" "REQ-38331-5.5.3.1-049"
-  "REQ-38331-5.5.3.1-050"]
-def dedicatedOrBroadcast (s : SlServices) (dedicated : List Nat) (broadcast : Pools) : List Nat :=
-  if dedicated.isEmpty then broadcastPools s broadcast else dedicated
-
-/-- Connected: the pools of `tx-PoolMeas`, and the dedicated or broadcast
-ones. -/
-@[req "REQ-38331-5.5.3.1-046"]
-def cbrConnected (s : SlServices) (poolMeas dedicated : List Nat) (broadcast : Pools) : List Nat :=
-  poolMeas ++ dedicatedOrBroadcast s dedicated broadcast
-
-/-- Out of coverage: the preconfigured pools. -/
-@[req "REQ-38331-5.5.3.1-051" "REQ-38331-5.5.3.1-052" "REQ-38331-5.5.3.1-053"]
-def cbrPreconfigured (s : SlServices) (p : Pools) : List Nat :=
-  (if s.communication || (s.discovery && p.discovery.isEmpty) then p.normal else [])
-    ++ (if s.discovery then p.discovery else [])
-    ++ (if s.positioning then p.normal ++ p.positioning else [])
-
-/-- Without a sidelink service no pool is measured. -/
-theorem no_service_no_cbr (p : Pools) : broadcastPools {} p = [] ∧ cbrPreconfigured {} p = [] := by
-  simp [broadcastPools, cbrPreconfigured]
+/-- The measurements of a UE with a `VarMeasConfig`. -/
+def performMeasurements (s : VarMeas) (c : Cfg) (f : Facts) (serving : List ServingCell) :
+    List Task :=
+  (serving.flatMap (servingDerivations s c)).map .derive ++
+    s.measIds.flatMap (identityTasks s c f)
 
 /-! ## Layer 3 filtering (5.5.3.2) -/
 
@@ -330,45 +425,40 @@ structure Consolidation where
   threshold : Option Int := none
   deriving Repr
 
-/-- The highest of the beam values. -/
-def highest (beams : List Int) : Option Int := beams.max?
-
-/-- The beams averaged: the highest ones above the threshold, at most `n`;
-`beams` is in decreasing order. -/
+/-- The beams averaged: the highest ones above the threshold, at most `n`. -/
 def averagedBeams (n : Nat) (t : Int) (beams : List Int) : List Int :=
-  (beams.filter (t < ·)).take n
+  ((beams.filter (t < ·)).mergeSort fun a b => decide (b ≤ a)).take n
 
-/-- A cell value from beam values in decreasing order. `avg` is the average in
-linear power. -/
+/-- A cell value from beam values. `avg` is the average in linear power. -/
 @[req "REQ-38331-5.5.3.3-004" "REQ-38331-5.5.3.3-005" "REQ-38331-5.5.3.3-007"
   "REQ-38331-5.5.3.3-008"]
 def cellValue (c : Consolidation) (avg : List Int → Int) (beams : List Int) : Option Int :=
-  match beams, c.count, c.threshold with
-  | [], _, _ => none
-  | best :: _, none, _ => some best
-  | best :: _, _, none => some best
-  | best :: _, some n, some t =>
-    if best ≤ t then some best else some (avg (averagedBeams n t beams))
+  beams.max?.map fun best =>
+    match c.count, c.threshold with
+    | some n, some t => if best ≤ t then best else avg (averagedBeams n t beams)
+    | _, _ => best
 
 /-- CSI-RS resources count when listed in `csi-rs-CellMobility` of the cell. -/
 @[req "REQ-38331-5.5.3.3-006"]
 def applicableCsiRs (configured measured : List Nat) : List Nat := measured.filter configured.contains
 
-/-- A connected UE filters the cell value at layer 3. -/
-@[req "REQ-38331-5.5.3.3-009"]
+/-- A connected UE derives the cell result from the beams and filters it at
+layer 3. -/
+@[req "REQ-38331-5.5.3.1-001" "REQ-38331-5.5.3.3-009"]
 def filteredCellValue (c : Consolidation) (avg : List Int → Int) (num den : Nat)
     (previous : Option Int) (beams : List Int) : Option Int :=
   (cellValue c avg beams).map (l3Filter num den previous)
 
-/-- Without a threshold or a count, the cell value is the best beam. -/
-theorem cellValue_best (avg : List Int → Int) (b : Int) (l : List Int) (t : Option Int) :
-    cellValue { count := none, threshold := t } avg (b :: l) = some b := by
+/-- Without a count of beams to average, the cell value is the best beam. -/
+theorem cellValue_best (avg : List Int → Int) (l : List Int) (t : Option Int) :
+    cellValue { count := none, threshold := t } avg l = l.max? := by
   simp [cellValue]
 
 /-- A best beam at or below the threshold is the cell value. -/
-theorem cellValue_low (avg : List Int → Int) (b t : Int) (n : Nat) (l : List Int) (h : b ≤ t) :
-    cellValue { count := some n, threshold := some t } avg (b :: l) = some b := by
-  simp [cellValue, h]
+theorem cellValue_low (avg : List Int → Int) (b t : Int) (n : Nat) (l : List Int)
+    (hb : l.max? = some b) (h : b ≤ t) :
+    cellValue { count := some n, threshold := some t } avg l = some b := by
+  simp [cellValue, hb, h]
 
 /-- Idle and inactive UEs derive cell values with the same rule, from
 `measIdleCarrierListNR`. -/
@@ -392,11 +482,113 @@ def relayValues (num den : Nat) (previous : Nat → Option Int) (dmrs : List (Na
     List (Nat × Int) :=
   filterEach num den previous dmrs
 
+/-- Without any identity nothing is measured. -/
+theorem no_identity_no_measurement (s : VarMeas) (c : Cfg) (f : Facts) (serving : List ServingCell)
+    (h : s.measIds = []) : performMeasurements s c f serving = [] := by
+  have hw : ∀ fam rs mo, wanted s c fam rs mo = none := by simp [wanted, h]
+  have hd : ∀ cell fam rs (mo : Option Nat) od, derivations s c cell fam rs mo od = [] := by
+    intro cell fam rs mo od
+    cases mo <;> simp [derivations, hw]
+  simp [performMeasurements, servingDerivations, rsrpAlwaysOn, rsrpCsiOnly, rsrpOnDemand,
+    sinrAlwaysOn, sinrCsiOnly, sinrOnDemand, hd, h]
+
+/-- A strong SpCell switches the neighbour cell measurements off. -/
+theorem strong_spcell_skips (s : VarMeas) (c : Cfg) (f : Facts) (m : MeasId) (t : Int)
+    (hs : f.sMeasure = .ssbRsrp t) (h : t ≤ f.spSsb) :
+    nrCsiRsTasks s c f m = [] ∧ nrSsbTasks s c f m = [] ∧ otherRatTasks s c f m = [] := by
+  have hg : neighbourGate s c f m = false := by
+    simp [neighbourGate, sMeasureAllows, hs, Int.not_lt.mpr h]
+  refine ⟨?_, ?_, ?_⟩
+  · unfold nrCsiRsTasks
+    split <;> simp [hg]
+  · unfold nrSsbTasks
+    split <;> simp [hg]
+  · simp [otherRatTasks, hg]
+
+/-! ## Relay, Rx-Tx and channel busy ratio measurements (5.5.3.1) -/
+
+/-- A L2 U2N Remote UE with a `measConfig` measures its serving relay. -/
+@[req "REQ-38331-5.5.3.1-038" "REQ-38331-5.5.3.1-039"]
+def servingRelayValues (remoteUe hasMeasConfig : Bool) (num den : Nat)
+    (previous : Nat → Option Int) (serving : Option (Nat × Int)) : List (Nat × Int) :=
+  if remoteUe && hasMeasConfig then relayValues num den previous serving.toList else []
+
+/-- The downlink reference signals of `measObjectRxTxDiff` that a capable UE
+measures. -/
+@[req "REQ-38331-5.5.3.1-040" "REQ-38331-5.5.3.1-041"]
+def rxTxDiffMeasurements (capable : Bool) (measObjectRxTxDiff : Option (List Nat)) : List Nat :=
+  if capable then measObjectRxTxDiff.getD [] else []
+
+/-- The sidelink services the UE is configured for. -/
+structure SlServices where
+  communication : Bool := false
+  discovery : Bool := false
+  positioning : Bool := false
+  deriving Repr
+
+/-- The pools that a SIB12 or SIB23 or a preconfiguration gives for the
+concerned frequency. -/
+structure Pools where
+  normal : List Nat := []
+  exceptional : List Nat := []
+  discovery : List Nat := []
+  positioning : List Nat := []
+  deriving Repr
+
+/-- The pools of SIB12 and SIB23 for the configured services. Discovery uses its
+own pools when they are given, else the communication pools. -/
+def sibPools (s : SlServices) (p : Pools) : List Nat :=
+  (if s.communication || (s.discovery && p.discovery.isEmpty) then p.normal ++ p.exceptional
+   else [])
+    ++ (if s.discovery && !p.discovery.isEmpty then p.discovery ++ p.exceptional else [])
+    ++ (if s.positioning then p.positioning ++ p.normal ++ p.exceptional else [])
+
+/-- Idle or inactive, on an included frequency. -/
+@[req "REQ-38331-5.5.3.1-043" "REQ-38331-5.5.3.1-044" "REQ-38331-5.5.3.1-045"]
+def broadcastPools (included connected : Bool) (s : SlServices) (p : Pools) : List Nat :=
+  if included && !connected then sibPools s p else []
+
+/-- Connected: the pools of `tx-PoolMeas` in `VarMeasConfig`. -/
+@[req "REQ-38331-5.5.3.1-046"]
+def poolMeasPools (included connected : Bool) (v : VarMeas) : List Nat :=
+  if included && connected then v.objects.flatMap fun o => o.txPoolMeas.map (·.2) else []
+
+/-- Connected: the pools of `sl-ConfigDedicatedNR` for the frequency, else those
+of system information. -/
+@[req "REQ-38331-5.5.3.1-047" "REQ-38331-5.5.3.1-048" "REQ-38331-5.5.3.1-049"
+  "REQ-38331-5.5.3.1-050"]
+def dedicatedOrBroadcast (included connected : Bool) (s : SlServices) (dedicated : List Nat)
+    (broadcast : Pools) : List Nat :=
+  if included && connected then
+    if dedicated.isEmpty then sibPools s broadcast else dedicated
+  else []
+
+/-- A frequency that is not included: the preconfigured pools. -/
+@[req "REQ-38331-5.5.3.1-051" "REQ-38331-5.5.3.1-052" "REQ-38331-5.5.3.1-053"]
+def cbrPreconfigured (included : Bool) (s : SlServices) (p : Pools) : List Nat :=
+  if included then []
+  else
+    (if s.communication || (s.discovery && p.discovery.isEmpty) then p.normal else [])
+      ++ (if s.discovery then p.discovery else [])
+      ++ (if s.positioning then p.normal ++ p.positioning else [])
+
+/-- The pools on which a capable UE measures the channel busy ratio, for one
+frequency. -/
+@[req "REQ-38331-5.5.3.1-042"]
+def cbrPools (capable included connected : Bool) (s : SlServices) (v : VarMeas)
+    (dedicated : List Nat) (broadcast preconfigured : Pools) : List Nat :=
+  if capable then
+    broadcastPools included connected s broadcast ++ poolMeasPools included connected v ++
+      dedicatedOrBroadcast included connected s dedicated broadcast ++
+      cbrPreconfigured included s preconfigured
+  else []
+
 /-! ## Examples -/
 
 #guard l3Filter 1 4 (some (-100)) (-80) = -95
 #guard cellValue { count := some 2, threshold := some (-110) } (fun l => l.sum / l.length)
-  [-80, -90, -100] = some (-85)
-#guard (servingDerivations { ssbConfigured := true } { ssb := true } false).length = 1
+  [-100, -80, -90] = some (-85)
+#guard (servingDerivations { measIds := [⟨1, 1, 1⟩] } { report := fun _ => {} }
+  { index := 0, mo := some 1 }).length = 1
 
 end FiveGLean.TS38331.MeasPerf

@@ -36,27 +36,49 @@ inductive RetryScope where
 
 /-- Clause 6.10.8.1: with `no-retry` nothing is retried; otherwise a failure at a proxy
 calls for another path, a failure at the server for another server. -/
-@[req "REQ-29500-6.10.8.1-003"]
 def retryScope (atProxy : Bool) (e : SbiError) : RetryScope :=
   if e.noRetry then .none else if atProxy then .otherPath else .otherServer
+
+/-- The application errors by which a proxy or server rejects for lack of resources. -/
+def resourceRejectionCauses : List String :=
+  ["INSUFFICIENT_RESOURCES", "NF_CONGESTION", "NF_SERVICE_CONGESTION"]
+
+/-- Clause 6.10.8.1: after a rejection for lack of resources, the client may try the same
+server through another SCP or SEPP when a proxy rejected, or another server when the server
+did. `none`: this rule permits no retry. -/
+@[req "REQ-29500-6.10.8.1-003"]
+def resourceRetryScope (atProxy : Bool) (e : SbiError) : Option RetryScope :=
+  if !e.noRetry && e.cause.any resourceRejectionCauses.contains then
+    some (retryScope atProxy e)
+  else none
 
 theorem retryScope_noRetry (b : Bool) (e : SbiError) (h : e.noRetry = true) :
     retryScope b e = .none := by simp [retryScope, h]
 
-/-- Clause 6.10.8.1: an SCP that retransmitted says so, optionally listing what it tried; it
-may also say that it did not. -/
+/-- Clause 6.10.8.1: an SCP that retransmitted says so, with the optional list of what it
+tried (`listed`, possibly empty); one that did not may say so (`saysNot`). -/
 @[req "REQ-29500-6.10.8.1-005" "REQ-29500-6.10.8.1-006" "REQ-29500-6.10.8.1-007"]
-def markRetransmission (attempted : List String) (e : SbiError) : SbiError :=
-  { e with retransmitted := some (!attempted.isEmpty), attempted := attempted }
+def markRetransmission (didRetransmit saysNot : Bool) (listed : List String)
+    (e : SbiError) : SbiError :=
+  if didRetransmit then { e with retransmitted := some true, attempted := listed }
+  else if saysNot then { e with retransmitted := some false }
+  else e
 
-/-- Clause 6.10.8.1: the client uses the information to decide; an SCP or SEPP forwards it
-unmodified unless it reselects, in which case it may add what it tried. -/
+/-- Clause 6.10.8.1: an error that says the request was retransmitted is forwarded unmodified
+by a SEPP, and by an SCP that does not reselect; an SCP whose reselection fails may add what
+it tried. -/
 @[req "REQ-29500-6.10.8.1-009"]
-def relayRetransmitted (reselectedFailed : List String) (e : SbiError) : SbiError :=
-  if reselectedFailed.isEmpty then e
-  else { e with attempted := e.attempted ++ reselectedFailed }
+def relayRetransmitted (isScp : Bool) (reselectedFailed : List String) (e : SbiError) :
+    SbiError :=
+  if isScp && e.retransmitted == some true && !reselectedFailed.isEmpty then
+    { e with attempted := e.attempted ++ reselectedFailed }
+  else e
 
-theorem relayRetransmitted_unmodified (e : SbiError) : relayRetransmitted [] e = e := rfl
+theorem relayRetransmitted_sepp (l : List String) (e : SbiError) :
+    relayRetransmitted false l e = e := rfl
+
+theorem relayRetransmitted_unmodified (b : Bool) (e : SbiError) :
+    relayRetransmitted b [] e = e := by simp [relayRetransmitted]
 
 /-! ## Clause 6.10.8.2, 6.10.8.3: originator of an error -/
 
@@ -68,7 +90,7 @@ def originate (nfType identity : String) (status : Nat) (cause : Option String) 
 
 /-- Clause 6.10.8.3: a relaying SCP or SEPP adds `Via` (protocol, its type and FQDN) and
 forwards status and application error unchanged. -/
-@[req "REQ-29500-6.10.8.3-001" "REQ-29500-6.10.8.3-006"]
+@[req "REQ-29500-6.10.8.3-006"]
 def relayError (nfType fqdn : String) (e : SbiError) : SbiError :=
   { e with via := e.via ++ [(nfType, fqdn)] }
 
@@ -154,11 +176,17 @@ def redirectToInstance (permanent : Bool) (location : String) (nfId : Option Str
 
 /-- Clause 6.10.9.1: redirection to another SCP or SEPP: `RedirectResponse` with the cause
 and the target, plus an implementation specific `Location`. -/
-@[req "REQ-29500-6.10.9.1-007" "REQ-29500-6.10.9.1-008" "REQ-29500-6.10.9.1-010" "REQ-29500-6.10.9.1-011"]
+@[req "REQ-29500-6.10.9.1-007" "REQ-29500-6.10.9.1-008" "REQ-29500-6.10.9.1-011"]
 def redirectToProxy (permanent sepp : Bool) (target : ApiRoot) (location : String) : Redirect :=
   { status := if permanent then 308 else 307, location := some location,
     cause := some (if sepp then "SEPP_REDIRECTION" else "SCP_REDIRECTION"),
     targetProxy := some target }
+
+/-- Clause 6.10.9.1: over an interface other than N32, a SEPP may redirect to another SEPP. -/
+@[req "REQ-29500-6.10.9.1-010"]
+def seppRedirect (overN32 permanent : Bool) (target : ApiRoot) (location : String) :
+    Option Redirect :=
+  if overN32 then none else some (redirectToProxy permanent true target location)
 
 /-- What the client does with a redirect. -/
 inductive FollowUp where
@@ -179,12 +207,24 @@ theorem followRedirect_proxy (p s : Bool) (t : ApiRoot) (l : String) :
     followRedirect (redirectToProxy p s t l) = .retryViaProxy t := by
   cases s <;> simp [followRedirect, redirectToProxy]
 
-/-- Clause 6.10.9.1: an SCP forwards a redirect that changes the path; otherwise local policy
-may let it follow the redirect itself, then naming the new target to the client. -/
-@[req "REQ-29500-6.10.9.1-005"]
-def scpOnRedirect (samePath followByPolicy : Bool) : Bool := samePath && followByPolicy
+/-- The path of an absolute URI, without query and fragment; a relative reference is already
+a path. -/
+def uriPath (uri : String) : String :=
+  let chars := match uri.splitOn "://" with
+    | [_, rest] => rest.toList.dropWhile fun c => c != '/' && c != '?' && c != '#'
+    | _ => uri.toList
+  String.ofList (chars.takeWhile fun c => c != '?' && c != '#')
 
-theorem scpOnRedirect_path_change (p : Bool) : scpOnRedirect false p = false := rfl
+/-- Clause 6.10.9.1: whether the SCP sends the request to the new target itself. A redirect to
+a different URI path than the one sent is forwarded to the client; otherwise local policy
+may let the SCP follow it. -/
+@[req "REQ-29500-6.10.9.1-005"]
+def scpOnRedirect (sentUri location : String) (followByPolicy : Bool) : Bool :=
+  uriPath location == uriPath sentUri && followByPolicy
+
+theorem scpOnRedirect_path_change (sentUri location : String) (p : Bool)
+    (h : uriPath location ≠ uriPath sentUri) : scpOnRedirect sentUri location p = false := by
+  simp [scpOnRedirect, h]
 
 /-! ## Clause 6.10.10: loops -/
 
@@ -209,11 +249,19 @@ theorem forwardDepth_decreases (n c m : Nat) (h : forwardDepth (some n) c = .ok 
   | zero => simp [forwardDepth] at h
   | succ k => simp [forwardDepth] at h; omega
 
+/-- The received-by part of a `Via` entry, after the received protocol if it is written. -/
+def viaReceivedBy (entry : String) : String :=
+  match entry.splitOn " " with
+  | _ :: by_ :: _ => by_
+  | _ => entry
+
 /-- Clause 6.10.10.3: proxies, SCPs and SEPPs record themselves in `Via`; an SCP finding its
 own `SCP-<fqdn>` rejects with 400 `MSG_LOOP_DETECTED`. -/
 @[req "REQ-29500-6.10.10.3-002" "REQ-29500-6.10.10.3-003"]
 def forwardVia (detect : Bool) (own : String) (via : List String) : ForwardDecision :=
-  if detect && via.contains ("SCP-" ++ own) then .reject 400 "MSG_LOOP_DETECTED"
+  let me := ("SCP-" ++ own).toLower
+  if detect && via.any (fun e => e.toLower == me || (viaReceivedBy e).toLower == me) then
+    .reject 400 "MSG_LOOP_DETECTED"
   else .forward none (via ++ ["SCP-" ++ own])
 
 /-- A message cannot pass twice through the same SCP when detection is on. -/
@@ -221,6 +269,7 @@ theorem forwardVia_twice (own : String) (v w : List String) (h : Option Nat)
     (hf : forwardVia true own v = .forward h w) :
     forwardVia true own w = .reject 400 "MSG_LOOP_DETECTED" := by
   unfold forwardVia at hf ⊢
+  simp only at hf ⊢
   split at hf
   · simp at hf
   · cases hf; simp

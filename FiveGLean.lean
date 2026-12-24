@@ -276,6 +276,7 @@ import FiveGLean.TS38331.UE
 import FiveGLean.TS38331.Invariants
 import FiveGLean.TS38331.TimerStates
 import FiveGLean.TS38331.UERules
+import FiveGLean.TS38331.MeasEvaluation
 import FiveGLean.TS38331.MeasEvents
 import FiveGLean.TS38331.Tests
 import FiveGLean.TS38331.GNB
@@ -303,6 +304,7 @@ import FiveGLean.TS38331.SibReception
 import FiveGLean.TS38331.MeasConfig
 import FiveGLean.TS38331.MeasEventsMore
 import FiveGLean.TS38331.MeasReporting
+import FiveGLean.TS38331.LocationIndication
 import FiveGLean.TS38331.MeasReport
 import FiveGLean.TS38331.MeasLogging
 import FiveGLean.TS38331.MeasPerform
@@ -354,12 +356,10 @@ import FiveGLean.TS38331.UaiPreferences
 import FiveGLean.TS38331.ReleaseContent
 import FiveGLean.TS38331.ResumeInit
 import FiveGLean.TS38331.ResumeContent
-import FiveGLean.TS38331.MeasReportContent
 import FiveGLean.TS38331.Sib1Use
 import FiveGLean.TS38331.LtmSwitch
 import FiveGLean.TS38331.RlfReport
 import FiveGLean.TS38331.OtherConfigRest
-import FiveGLean.TS38331.MeasTriggerRest
 import FiveGLean.TS38331.LoggingRest
 import FiveGLean.TS38331.FullConfigRest
 import FiveGLean.TS38331.PagingRest
@@ -376,7 +376,6 @@ import FiveGLean.TS38331.Resume
 import FiveGLean.TS38331.ResumeBearers
 import FiveGLean.TS38331.SidelinkResourceMode
 import FiveGLean.TS38331.SetupInitiation
-import FiveGLean.TS38331.MeasPerformance
 import FiveGLean.TS38331.ScgFailureContent
 import FiveGLean.TS38331.Pc5RelayContent
 import FiveGLean.TS38331.ResumeFailure
@@ -1446,6 +1445,7 @@ import FiveGLean.TS24501.MM.RegClauses
 import FiveGLean.TS24501.MM.RegNssaiClauses
 import FiveGLean.TS24501.MM.RejectTaiClauses
 import FiveGLean.TS24501.MM.AcceptNssaiClauses
+import FiveGLean.TS24501.MM.AcceptClauses
 import FiveGLean.TS24501.MM.RejectContent
 import FiveGLean.TS24501.MM.RegRequest
 import FiveGLean.TS24501.MM.RegAmf
