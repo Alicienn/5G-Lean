@@ -85,6 +85,7 @@ address with a spare type or a payload type with a spare value (with its payload
 ignored (REQ-24501-9.11.2.10-002, 9.11.2.12-001, 9.11.2.15-001). The format of an unknown IEI is not known: an IEI
 with bit 8 set is skipped as a one-octet type 1 or 2 element, any other as a type 4
 element (see the ambiguity notes). `none`: malformed. -/
+@[req "REQ-24501-9.11.2.10-002"]
 def parse : Bytes → Option (Option AAParam × Bytes)
   | [] => none
   | i :: r =>
@@ -195,8 +196,7 @@ def decodeAux : Nat → Bytes → Option (List AAParam)
     let l ← decodeAux n rest
     pure (o.toList ++ l)
 
-/-- Parameters with an unknown IEI are dropped. -/
-@[req "REQ-24501-9.11.2.10-002"]
+/-- Parameters with an unknown IEI are dropped, see `AAParam.parse`. -/
 def decode (b : Bytes) : Option ServiceLevelAAContainer :=
   (decodeBounded 1 65535 b).bind fun b => (decodeAux b.length b).map (⟨·⟩)
 

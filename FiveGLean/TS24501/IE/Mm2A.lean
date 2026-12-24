@@ -270,6 +270,9 @@ structure PlmnId where
   deriving Repr, DecidableEq
 
 namespace PlmnId
+
+/-- BCD coding; a two-digit MNC is coded with MNC digit 3 `1111`. -/
+@[req "REQ-24501-9.11.3.49-007" "REQ-24501-9.11.3.49-008" "REQ-24501-9.11.3.49-009"]
 def encode (p : PlmnId) : Bytes :=
   [ofNibbles (digitNibble p.mcc.2.1) (digitNibble p.mcc.1),
    ofNibbles (match p.mnc3 with | none => filler | some d => digitNibble d)

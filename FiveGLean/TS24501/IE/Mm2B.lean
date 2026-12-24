@@ -103,7 +103,6 @@ theorem encTai_ne (x : PlmnId × Tac) : encTai x ≠ [] := by
 theorem encodeTac_ne (t : Tac) : encodeTac t ≠ [] := by simp [encodeTac, beEncode]
 
 /-- Coding of one partial list. -/
-@[req "REQ-24501-9.11.3.49-007" "REQ-24501-9.11.3.49-008" "REQ-24501-9.11.3.49-009"]
 def encode : PartialServiceAreaList → Bytes
   | tacs n p ts => hdrOctet (b2n n) 0 (ts.length - 1) :: (p.encode ++ ts.flatMap encodeTac)
   | consecutive n p f k => hdrOctet (b2n n) 1 (k - 1) :: (p.encode ++ encodeTac f)
@@ -185,6 +184,7 @@ def encode (s : ServiceAreaList) : Bytes := s.lists.flatMap PartialServiceAreaLi
 
 /-- Parses partial lists until the 16 TAIs are stored (`c` counts the TAIs parsed so far);
 the remaining octets are ignored without being parsed. -/
+@[req "REQ-24501-9.11.3.49-003"]
 def parseCapped : Nat → Nat → Bytes → Option (List PartialServiceAreaList)
   | _, _, [] => some []
   | 0, _, _ :: _ => none
@@ -199,7 +199,6 @@ def parseCapped : Nat → Nat → Bytes → Option (List PartialServiceAreaList)
 first 16 TAIs and ignore the remaining octets": once 16 TAIs are parsed, the rest of the
 octets is not parsed (a malformed tail does not reject the IE). The partial list that
 contains the 16th TAI is kept whole; `storedTais` keeps the first 16 TAIs. -/
-@[req "REQ-24501-9.11.3.49-003"]
 def decode (b : Bytes) : Option ServiceAreaList :=
   (parseCapped b.length 0 b).map (⟨·⟩)
 
