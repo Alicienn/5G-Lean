@@ -4228,3 +4228,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.155-002	FiveGLean.TS29244.Ie.ats
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.156-002	FiveGLean.TS29244.Ie.pmfControlInformation	2c21140df5cbeddb	12e64af5091f06d7	8e72642b7357055b	layout := [flags 0x07, (counted 1 1).ifBit 0 3]
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.156-007	FiveGLean.TS29244.Ie.pmfControlInformation	32dec0e5652d99af	12e64af5091f06d7	8e72642b7357055b	(counted 1 1).ifBit 0 3
 link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.156-004	FiveGLean.TS29244.Ie.pmfDrttiOk	be92d02fec782d03	5e4da3af3d654e74	e5a2499c5ce3d60f	takes the whole condition as one Boolean, while the sentence defines it from the MPTCP and ATSSS-LL support of the UE
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.157-002	FiveGLean.TS29244.Ie.mptcpAddressInformation	d141faf62cf8625f	fdd2e532d1aada53	5e4067d2608f974b	layout := [flags 0x03, uint 1, uint 2, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.157-003	FiveGLean.TS29244.Ie.mptcpAddressInformation_ipv4	702e15af9a3fa35d	429aa4acf31ab3e3	1d4374f127b027d7	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.157-004	FiveGLean.TS29244.Ie.mptcpAddressInformation_ipv6	e7bbf691be19e919	51fc089af158d48a	2ac23389f6ca82c7	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.158-002	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress	89c242a13ea56238	cfd3f400dd776dd8	6f123bc114462247	(octets 4).ifBit 0 1, (octets 16).ifBit 0 2, (octets 4).ifBit 0 3,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.158-003	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_ipv4	16d8354b10fe9716	659cb6aee0e86fd9	935eb29a55720933	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.158-004	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_ipv6	a21f59bbbc40f2ae	974fe5ba41534eea	aa11a17a61f3eaaf	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.158-005	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_non3gppIpv4	0206c463b4265b0f	d37e5de03c7c518d	6e6caa53464e0c13	v.isSome = bitAt vs 0 3
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.158-006	FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress_non3gppIpv6	083d4144c220af0d	99476e841b63998f	3cef31ae690592cb	v.isSome = bitAt vs 0 4
+link	29244-6491cc0d-b302d5.f.c	hollow	REQ-29244-8.2.158-009	FiveGLean.TS29244.Ie.multipathAddressesComplete	617221a066e7523e	9aa580f099fc5a09	90704dcbba0c7607	takes MPQUIC-UDP or MPQUIC-IP being required as one Boolean, which the MPQUIC Control Information flags of the model give
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.159-002	FiveGLean.TS29244.Ie.pmfAddressInformation	7899025e25eaac53	c85dffdfe645bda5	0391e4ad2b47568f	layout := [flags 0x07, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2,
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.160-002	FiveGLean.TS29244.Ie.atsssLlInformation	f136f2187a4d1fe0	948ffdfaf94d65d4	24406bdd82858583	bitmap 231 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.161-001	FiveGLean.TS29244.Ie.dataNetworkAccessIdentifier	7e0024d9f60e96bb	1c85e287f4a5f142	84d23fdc3c813c73	octetStringIe 232
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.161-002	FiveGLean.TS29244.Ie.dataNetworkAccessIdentifier	86ef18a4468ff27a	1c85e287f4a5f142	84d23fdc3c813c73	octetStringIe 232
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.162-001	FiveGLean.TS29244.Ie.averagePacketDelay	1884f21e6e492068	df1e3ea94450000d	e1348accd378fa23	uintIe 234 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.163-001	FiveGLean.TS29244.Ie.minimumPacketDelay	83d2588775bf21ce	b26fdf648da16ddc	aa6b180bdd47efab	uintIe 235 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.164-001	FiveGLean.TS29244.Ie.maximumPacketDelay	31e15fe149fc741e	90eb0c8aa87c56a8	bf4f382cb408f95b	uintIe 236 4
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.165-001	FiveGLean.TS29244.Ie.qosReportTrigger	f7f994867c2566a5	98d735cb844330ab	3fe497011b549c07	bitmap 237 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.166-001	FiveGLean.TS29244.Ie.gtpuPathInterfaceType	f8c4202702ffde9a	de2628f4efa9fbb7	567d79a0cd455113	bitmap 241 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.167-001	FiveGLean.TS29244.Ie.requestedQosMonitoring	1533fdbdf5d8ef77	072462301f6b7777	725a42e1fdaaa4af	bitmap 243 1 anyBit
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.167-016	FiveGLean.TS29244.Ie.requestedQosMonitoring	8c71d14043974b07	072462301f6b7777	725a42e1fdaaa4af	anyBit
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.167-017	FiveGLean.TS29244.Ie.requestedQosMonitoring_several_bits	ebfffd18a6f65088	3d1b2966c8708ed1	92192988da183573	requestedQosMonitoring.wf [some (.bytes [0xFF, 0x03])] = true
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.168-001	FiveGLean.TS29244.Ie.reportingFrequency	df65dd9d7c562e52	ff7f1e5b373ddde8	82e2b8ba474615a3	bitmap 244 1 anyBit
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.168-007	FiveGLean.TS29244.Ie.reportingFrequency	8c71d14043974b07	ff7f1e5b373ddde8	82e2b8ba474615a3	anyBit
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.168-008	FiveGLean.TS29244.Ie.reportingFrequency_several_bits	ebfffd18a6f65088	767441d1f8f3f1a5	e355a830feee8587	reportingFrequency.wf [some (.bytes [0x03])] = true
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.169-001	FiveGLean.TS29244.Ie.packetDelayThresholds	cca18c8b16a42cce	33c8e54b88353380	e99c51eea94d97ef	layout := [flags 0x07, (uint 4).ifBit 0 1, (uint 4).ifBit 0 2, (uint 4).ifBit 0 3],
