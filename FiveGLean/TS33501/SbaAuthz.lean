@@ -42,34 +42,58 @@ co-located NF may rely on the co-location. -/
 def peerAuth (pair : SbaPair) (transportProtection coLocated : Bool) : PeerAuth :=
   if pair == .scpNf && coLocated then .implicit else directAuth transportProtection
 
-@[req "REQ-33501-13.3.1.1-002" "REQ-33501-13.3.1.1-003" "REQ-33501-13.3.1.1-004"]
+/-- A service layer message is taken on an interface only after the two ends authenticated
+each other: by the transport layer when it is the method, implicitly otherwise. -/
+@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.7-001"]
+def serviceMessageAccepted (method : PeerAuth) (transportAuthenticated : Bool) : Bool :=
+  match method with
+  | .transportLayer => transportAuthenticated
+  | .implicit => true
+  | .clientAssertion => false
+
+#guard !serviceMessageAccepted (directAuth true) false
+#guard serviceMessageAccepted (directAuth false) false
+
+/-- What may authenticate an SCP and a network function: the method of the transport
+protection, and, when they are co-located, the co-location. -/
+def scpNfAllows (transportProtection coLocated : Bool) (method : PeerAuth) : Bool :=
+  method == directAuth transportProtection || (coLocated && method == .implicit)
+
+/-- Co-location allows implicit authentication and does not exclude that of the transport
+layer. -/
+@[req "REQ-33501-13.3.6-004" "REQ-33501-5.9.2.4-004"]
+theorem co_location_allows_implicit :
+    scpNfAllows true true .implicit = true ∧ scpNfAllows true true .transportLayer = true ∧
+      scpNfAllows true false .implicit = false := by
+  decide
+
+@[req "REQ-33501-13.3.1.1-003" "REQ-33501-13.3.1.1-004"]
 theorem nf_nrf_auth (c : Bool) :
     peerAuth .nfNrf true c = .transportLayer ∧ peerAuth .nfNrf false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.2.1-001" "REQ-33501-13.3.2.1-002" "REQ-33501-13.3.2.1-003"]
+@[req "REQ-33501-13.3.2.1-002" "REQ-33501-13.3.2.1-003"]
 theorem nf_nf_auth (c : Bool) :
     peerAuth .nfNf true c = .transportLayer ∧ peerAuth .nfNf false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.3-001" "REQ-33501-13.3.3-002" "REQ-33501-13.3.3-003"]
+@[req "REQ-33501-13.3.3-002" "REQ-33501-13.3.3-003"]
 theorem sepp_nf_auth (c : Bool) :
     peerAuth .seppNf true c = .transportLayer ∧ peerAuth .seppNf false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.4-001" "REQ-33501-13.3.4-002" "REQ-33501-13.3.4-003"]
+@[req "REQ-33501-13.3.4-002" "REQ-33501-13.3.4-003"]
 theorem sepp_scp_auth (c : Bool) :
     peerAuth .seppScp true c = .transportLayer ∧ peerAuth .seppScp false c = .implicit := by
   cases c <;> decide
 
-@[req "REQ-33501-13.3.6-001" "REQ-33501-13.3.6-002" "REQ-33501-13.3.6-003"
-  "REQ-33501-13.3.6-004"]
+@[req "REQ-33501-13.3.6-002" "REQ-33501-13.3.6-003"]
 theorem scp_nf_auth (t : Bool) :
     peerAuth .scpNf true false = .transportLayer ∧ peerAuth .scpNf false false = .implicit ∧
       peerAuth .scpNf t true = .implicit := by
   cases t <;> decide
 
-@[req "REQ-33501-13.3.7-001" "REQ-33501-13.3.7-002" "REQ-33501-13.3.7-003"]
+@[req "REQ-33501-13.3.7-002" "REQ-33501-13.3.7-003"]
 theorem scp_scp_auth (c : Bool) :
     peerAuth .scpScp true c = .transportLayer ∧ peerAuth .scpScp false c = .implicit := by
   cases c <;> decide
@@ -100,9 +124,21 @@ def indirectNfAuth (consumerScp scpProducer : Bool) : Bool := consumerScp && scp
 
 /-- What a receiver does with a message: an unauthenticated sender gets error
 handling, possibly an error message, whichever side it is. -/
-@[req "REQ-33501-13.3.2.4-001" "REQ-33501-13.3.1.3-001" "REQ-33501-13.3.1.3-002"]
 def onMessage {α : Type} (authenticated : Bool) (handle : α) (error : α) : α :=
   if authenticated then handle else error
+
+/-- What a receiver did with a message of a peer. -/
+inductive Handled (β : Type) where
+  | processed (result : β)
+  /-- error handling, with or without an error message sent back -/
+  | rejected (errorMessageSent : Bool)
+
+/-- A message of an unauthenticated peer, NF or NRF, is not processed: the receiver does its
+error handling and sends an error message or not, as it chooses. -/
+@[req "REQ-33501-13.3.2.4-001" "REQ-33501-13.3.1.3-001" "REQ-33501-13.3.1.3-002"]
+def receiveFromPeer {α β : Type} (peerAuthenticated sendsError : Bool) (process : α → β)
+    (message : α) : Handled β :=
+  if peerAuthenticated then .processed (process message) else .rejected sendsError
 
 /-- A SEPP forwards a message of or for a network function or SCP only after
 mutual authentication with it. -/
@@ -152,8 +188,7 @@ def nrfDiscovery (profiles : List NfProfile) (producerType consumerType : String
     p.nfType == producerType && discoveryAllowed p consumerType servingPlmn
   if found.isEmpty then none else some found
 
-@[req "REQ-33501-13.3.1.3-004" "REQ-33501-13.3.1.3-005" "REQ-33501-13.3.1.3-007"
-  "REQ-33501-5.9.2.1-003"]
+@[req "REQ-33501-13.3.1.3-004" "REQ-33501-13.3.1.3-005" "REQ-33501-13.3.1.3-007"]
 theorem discovery_only_authorized (profiles : List NfProfile) (pt ct : String)
     (s : Option String) :
     (∀ l, nrfDiscovery profiles pt ct s = some l →
@@ -185,7 +220,6 @@ def producerServes (tokenBased localPolicy tokenAccepted : Bool) : Bool :=
 theorem without_tokens_local_policy (p t : Bool) : producerServes false p t = p := rfl
 
 /-- An SCP co-located with the NF relies on the co-location. -/
-@[req "REQ-33501-5.9.2.4-004"]
 theorem scp_colocation_suffices (transportProtection : Bool) :
     peerAuth .scpNf transportProtection true = .implicit := by
   cases transportProtection <;> rfl
@@ -200,7 +234,6 @@ structure CcaClaims where
   deriving DecidableEq, Repr
 
 /-- The certificate by reference (`x5u`) or as a chain (`x5c`). -/
-@[req "REQ-33501-13.3.8.2-007" "REQ-33501-13.3.8.2-008" "REQ-33501-13.3.8.2-009"]
 inductive CertRef where
   | x5u (url : String)
   | x5c (chain : List (List UInt8))
@@ -222,6 +255,18 @@ def makeCca (sign : CertRef → CcaClaims → List UInt8) (certificate : CertRef
     (now lifetime : Nat) (audience : List String) : Cca :=
   let c : CcaClaims := ⟨nfInstance, now, now + lifetime, audience⟩
   ⟨c, certificate, sign certificate c⟩
+
+/-- The signed CCA carries the certificate used for signing, by URL (`x5u`) or as a chain
+(`x5c`). -/
+@[req "REQ-33501-13.3.8.2-007" "REQ-33501-13.3.8.2-008" "REQ-33501-13.3.8.2-009"]
+theorem makeCca_certificate (sign : CertRef → CcaClaims → List UInt8) (cert : CertRef)
+    (nf : String) (now life : Nat) (aud : List String) :
+    let c := makeCca sign cert nf now life aud
+    ((∃ url, c.certificate = .x5u url) ∨ ∃ chain, c.certificate = .x5c chain) ∧
+      c.signature = sign c.certificate c.claims := by
+  cases cert with
+  | x5u url => exact ⟨.inl ⟨url, rfl⟩, rfl⟩
+  | x5c chain => exact ⟨.inr ⟨chain, rfl⟩, rfl⟩
 
 /-- The CCA names the consumer instance, its issue and expiry times and the NF
 types of the audience. -/

@@ -117,15 +117,7 @@ MME it proceeds when it retrieves the context, rejects with #9 when it needs to 
 and otherwise may identify the UE. A MINT UE whose disaster condition ended gets #11
 (forbidden PLMN) or #13. Every other rejection is that of an initial registration
 (`RegReject.plan`), with the same priority between the causes (none is given). -/
-@[req "REQ-24501-5.5.1.3.5-001" "REQ-24501-5.5.1.3.5-002" "REQ-24501-5.5.1.3.5-003"
-  "REQ-24501-5.5.1.3.5-004" "REQ-24501-5.5.1.3.5-005" "REQ-24501-5.5.1.3.5-006"
-  "REQ-24501-5.5.1.3.5-007" "REQ-24501-5.5.1.3.5-009" "REQ-24501-5.5.1.3.5-010"
-  "REQ-24501-5.5.1.3.5-011" "REQ-24501-5.5.1.3.5-012" "REQ-24501-5.5.1.3.5-013"
-  "REQ-24501-5.5.1.3.5-014" "REQ-24501-5.5.1.3.5-015" "REQ-24501-5.5.1.3.5-016"
-  "REQ-24501-5.5.1.3.5-017" "REQ-24501-5.5.1.3.5-018" "REQ-24501-5.5.1.3.5-019"
-  "REQ-24501-5.5.1.3.5-020" "REQ-24501-5.5.1.3.5-021" "REQ-24501-5.5.1.3.5-022"
-  "REQ-24501-5.5.1.3.5-023" "REQ-24501-5.5.1.3.5-024" "REQ-24501-5.5.1.3.5-038"
-  "REQ-24501-5.5.1.3.5-039"]
+@[req "REQ-24501-5.5.1.3.5-001" "REQ-24501-5.5.1.3.5-005" "REQ-24501-5.5.1.3.5-007"]
 def decide (i : NetCtx) : Option NetDecision :=
   if i.s1ToN1IntegrityFailure then
     if i.needsReject && i.rejectOverridesContext then some (.reject { cause := 9 } false)

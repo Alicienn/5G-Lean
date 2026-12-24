@@ -64,11 +64,12 @@ def releaseIndirect (relay : Nat) : List Action := [.releaseIndirectConfig, .rel
 /-- T421 expiry, or the target relay moving to another cell: report the failure
 when the MCG transmits, otherwise re-establish. -/
 @[req "REQ-38331-5.3.5.17.2.3-002" "REQ-38331-5.3.5.17.2.3-003"]
-def indirectFailure (mcgSuspended : Bool) : Action :=
-  if mcgSuspended then .reestablish else .indirectPathFailureInfo
+def indirectFailure (t421Expired targetChangedCell mcgSuspended : Bool) : Option Action :=
+  if !(t421Expired || targetChangedCell) then none
+  else some (if mcgSuspended then .reestablish else .indirectPathFailureInfo)
 
 theorem failure_reestablishes_iff_suspended (b : Bool) :
-    indirectFailure b = .reestablish ↔ b = true := by
+    indirectFailure true false b = some .reestablish ↔ b = true := by
   cases b <;> simp [indirectFailure]
 
 /-! ## N3C indirect path (5.3.5.17.3) -/
@@ -91,7 +92,9 @@ def n3cExtended : Option (List Nat) → List Action
 
 /-- N3C indirect path addition or change failure. -/
 @[req "REQ-38331-5.3.5.17.3.2-008" "REQ-38331-5.3.5.17.3.2-009"]
-def n3cFailure (mcgSuspended : Bool) : Action := indirectFailure mcgSuspended
+def n3cFailure (detected mcgSuspended : Bool) : Option Action :=
+  if !detected then none
+  else some (if mcgSuspended then .reestablish else .indirectPathFailureInfo)
 
 /-- A relayed radio bearer mapped to a Uu Relay RLC channel. -/
 abbrev Mapping := List (Nat × Nat)

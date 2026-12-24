@@ -51,24 +51,34 @@ def fulfilled (e : Event) (entryConditionMet metForTimeToTrigger : Bool) : Bool 
 structure Execution where
   applied : Nat
   releasedBearers : List Nat
+  releasedChannels : List Nat
   deriving Repr, DecidableEq
 
-/-- Bearers absent from the subsequent candidate configuration are
-released. -/
+/-- Apply the stored reconfiguration, then release each current bearer, with
+its logical channels, that is not part of the candidate configuration, or of
+the reference configuration when the candidate is not complete. `current`
+gives each radio bearer with the identity of an associated logical channel. -/
 @[req "REQ-38331-5.3.5.13.8-096" "REQ-38331-5.3.5.13.8-097"]
-def execute (stored : Nat) (complete : Bool) (current candidate reference : List Nat) :
-    Execution :=
+def execute (stored : Nat) (complete : Bool) (current : List (Nat × Nat))
+    (candidate reference : List Nat) : Execution :=
   let kept := if complete then candidate else candidate ++ reference
-  { applied := stored, releasedBearers := current.filter (!kept.contains ·) }
+  let gone := current.filter (fun b => !kept.contains b.1)
+  { applied := stored, releasedBearers := (gone.map (·.1)).eraseDups,
+    releasedChannels := gone.map (·.2) }
 
-theorem kept_bearers_not_released (s : Nat) (c : Bool) (cur cand ref : List Nat) :
-    ∀ b ∈ cand, b ∉ (execute s c cur cand ref).releasedBearers := by
-  intro b hb h
-  cases c <;> simp [execute, List.mem_filter, hb] at h
+theorem kept_bearers_keep_channels (s : Nat) (c : Bool) (cur : List (Nat × Nat))
+    (cand ref : List Nat) :
+    ∀ n ∈ (execute s c cur cand ref).releasedChannels, ∃ b ∈ cur, b.2 = n ∧ b.1 ∉ cand := by
+  intro n hn
+  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hn
+  obtain ⟨hc, hk⟩ := List.mem_filter.mp hb
+  refine ⟨b, hc, rfl, fun h => ?_⟩
+  cases c <;> simp [h] at hk
 
 /-! ## Examples -/
 
-#guard (execute 7 true [1, 2] [2] [1]).releasedBearers = [1]
-#guard (execute 7 false [1, 2] [2] [1]).releasedBearers = []
+#guard (execute 7 true [(1, 4), (2, 5)] [2] [1]).releasedBearers = [1]
+#guard (execute 7 true [(1, 4), (2, 5)] [2] [1]).releasedChannels = [4]
+#guard (execute 7 false [(1, 4), (2, 5)] [2] [1]).releasedBearers = []
 
 end FiveGLean.TS38331.CondReconfigRest
