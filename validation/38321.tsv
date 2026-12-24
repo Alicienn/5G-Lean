@@ -3409,3 +3409,28 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.28.1-002	FiveGLean.TS38321.slMonit
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.28.2-012	FiveGLean.TS38321.slMonitorSci	4c093bf28d03d75f	fa9e2c73b0ae31a2	f727f40ca207061b	slActiveTime ts f || otherClauses
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.28.3-001	FiveGLean.TS38321.slTxActive	f32691002e0c5ff1	aba4f93f836c86e7	d34714c4af1fa907	slActiveTime ts f || future
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.28.3-002	FiveGLean.TS38321.slTxActive	0c37665a5ef82dfe	aba4f93f836c86e7	d34714c4af1fa907	slActiveTime ts f || future
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-005	FiveGLean.TS38321.slGrantOnPdcchShared	df721421b5f37899	8c8942dc83103a25	f7d168022aabbdd3	| .slRnti, .notToggled => [.useForRetransmissions]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-006	FiveGLean.TS38321.slGrantOnPdcchShared	15a60093e74ad256	8c8942dc83103a25	f7d168022aabbdd3	| .slRnti, _ => [.useForInitialAndRetx]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-008	FiveGLean.TS38321.slGrantOnPdcchDedicated	cc2b6351e965be88	ca249382ca883a47	c82f21c4dc0ebd53	| .slPrsRnti, _ => [.useForInitialAndRetx]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-009	FiveGLean.TS38321.slGrantOnPdcchDedicated	a0a1e5426422990f	ca249382ca883a47	c82f21c4dc0ebd53	[.storeConfigured, .triggerConfirmation, .initialiseConfigured]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-010	FiveGLean.TS38321.slGrantOnPdcchDedicated	2563bb683c5ec9f1	ca249382ca883a47	c82f21c4dc0ebd53	[.storeConfigured, .triggerConfirmation, .initialiseConfigured]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-011	FiveGLean.TS38321.slGrantOnPdcchDedicated	36d20adf7a2c0871	ca249382ca883a47	c82f21c4dc0ebd53	[.storeConfigured, .triggerConfirmation, .initialiseConfigured]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-012	FiveGLean.TS38321.slGrantOnPdcchDedicated	35941149265450a3	ca249382ca883a47	c82f21c4dc0ebd53	| .slPrsCsRnti, .cgDeactivation => [.triggerConfirmation]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-144	FiveGLean.TS38321.slReservationInterval	8e920fc7aece8760	d0a404629421e25b	f23d8768c5a6e323	| .mode1 => 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-146	FiveGLean.TS38321.slReservationInterval	8e920fc7aece8760	d0a404629421e25b	f23d8768c5a6e323	if useNext then selected else 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-147	FiveGLean.TS38321.slReservationInterval	d1824975994608b4	d0a404629421e25b	f23d8768c5a6e323	if useNext then selected else 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-016	FiveGLean.TS38321.slSelectMcs	a3cce6646a33efe0	541d86c16b3e71c9	871802e269c9e223	(slPickList tables rt).map
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-018	FiveGLean.TS38321.slPrsReservationPeriod	35fc4dac45908abb	f4d1f223aee58cc1	4240ff687b3595a3	if scheme1 || !multiPrsScheme2 then 0 else selected
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-019	FiveGLean.TS38321.slPrsReservationPeriod	e6b1a17c1627249c	f4d1f223aee58cc1	4240ff687b3595a3	if scheme1 || !multiPrsScheme2 then 0 else selected
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.1-020	FiveGLean.TS38321.slCgPrsProcId	3884fba5d9f944df	ca7075b7160287a0	ce358145cd8ab707	the sentence sets the SL-PRS Process ID at the first opportunity of an activated grant: the code is only the identifier formula, without the condition and the action
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-021	FiveGLean.TS38321.slCgPrsOccasionActions	b6737c8e279409af	d892bca101c0b493	861a291e041e7b93	[.setPrsProcessId pid, .initialTransmission]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.1-022	FiveGLean.TS38321.slCgPrsOccasionActions	223401f33a714c48	d892bca101c0b493	861a291e041e7b93	++ [.processGrant]
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.2-003	FiveGLean.TS38321.slRemoveResource	23726404c5eb3384	369129ddc01dd9c3	cb13820731f2d3a3	a generic erase: neither the re-evaluation indication of the physical layer nor the prior-SCI condition is in the code
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.2-012	FiveGLean.TS38321.slRemoveResource	9925c3ff93dfdba4	369129ddc01dd9c3	cb13820731f2d3a3	a generic erase: the configuration of inter-UE coordination scheme 2 and the overlap with a conflict resource are not in the code
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.2-006	FiveGLean.TS38321.slReplace	5bbe9d9c8b809d79	56b3f83284ea358c	d5e7f23742bc4933	slRemoveResource opps removed ++ (if repl ∈ available then [repl] else [])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.11-011	FiveGLean.TS38321.slPoolCandidates	ec4ef3c23abed282	bfd37caab2ef714a	b8350e904df98443	if need.harqFeedback then plain.filter (fun (p : SlPool) => p.psfch)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.11-012	FiveGLean.TS38321.slPoolCandidates	feed3da09d038462	bfd37caab2ef714a	b8350e904df98443	else plain
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.11-004	FiveGLean.TS38321.slCePoolCandidates	9a525775be385731	0f6b5e6cd18fd0a1	f67660161b0b6843	pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.11-008	FiveGLean.TS38321.slCePoolCandidates	9afaa5ec75e36c4b	0f6b5e6cd18fd0a1	f67660161b0b6843	pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.11-013	FiveGLean.TS38321.slCePoolCandidates	39acf64677665efe	0f6b5e6cd18fd0a1	f67660161b0b6843	pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.11-001	FiveGLean.TS38321.slEffectiveCbr	a6deb34b9945b753	f5f4e283261d6464	6f6db143a69db96b	measured.getD dflt
