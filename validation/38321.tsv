@@ -3509,3 +3509,28 @@ link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.4.1.3-003	FiveGLean.TS383
 link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.4.1.3-004	FiveGLean.TS38321.slPrsDecision	9a16b89af0427289	e912f4127e9bdd5e	52f47470d705bdaf	the sentence applies to a sidelink grant of a Shared SL-PRS resource pool with SL-PRS pending for the selected destination; neither condition is in the code
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-017	FiveGLean.TS38321.slSkipPdu	c1a25eed7ef9e536	9978112802169927	7d79c272ce22da07	!csiCe && !drxCe && !iucReqCe && !iucInfoCe && decide (nSdus = 0) && !prsShared
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-018	FiveGLean.TS38321.slSkipPdu	73bb41ce6120da09	9978112802169927	7d79c272ce22da07	!csiCe && !drxCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-019	FiveGLean.TS38321.slSkipPdu	020a4d8db2b07c53	9978112802169927	7d79c272ce22da07	!drxCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-020	FiveGLean.TS38321.slSkipPdu	6ca7e9be6b318822	9978112802169927	7d79c272ce22da07	!iucReqCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-021	FiveGLean.TS38321.slSkipPdu	17ee2c5ce094e8dd	9978112802169927	7d79c272ce22da07	!iucInfoCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-022	FiveGLean.TS38321.slSkipPdu	cab849b0810a3278	9978112802169927	7d79c272ce22da07	decide (nSdus = 0) && !prsShared
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-023	FiveGLean.TS38321.SlItem.rank	0d690f54efd78df2	4088ca6a64198328	bf37c3dc656b576f	| .scchData => 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-024	FiveGLean.TS38321.SlItem.rank	802aa6ef41cd0734	4088ca6a64198328	bf37c3dc656b576f	| .scchData => 0
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-025	FiveGLean.TS38321.SlItem.rank	7869a04a6f3350e8	4088ca6a64198328	bf37c3dc656b576f	| .csiReportCe => 1
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-026	FiveGLean.TS38321.SlItem.rank	b84e86ed05f2fc8a	4088ca6a64198328	bf37c3dc656b576f	| .iucRequestCe => 2
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-027	FiveGLean.TS38321.SlItem.rank	93c6a1b37c418744	4088ca6a64198328	bf37c3dc656b576f	| .drxCommandCe => 3
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.4.1.3-028	FiveGLean.TS38321.SlItem.rank	d00f5e3a9f5c016b	4088ca6a64198328	bf37c3dc656b576f	| .stchOrPrsData => 4
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.5-008	FiveGLean.TS38321.slSrCancelledByMode2	039e4cdb09abfee1	acb2425ce7150033	e847ef60c42fa617	.slBsr | .csiReport | .drxCommand => true
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.6-002	FiveGLean.TS38321.slBsrRegularTrigger	40b32f48ad9b8cdf	bdbd8495a6c2ac90	e8e425bc9582050f	the trigger applies if the MAC entity has been configured with Sidelink resource allocation mode 1; the function does not test it
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.6-003	FiveGLean.TS38321.slBsrRegularTrigger	1ba92eb019986e64	bdbd8495a6c2ac90	e8e425bc9582050f	the trigger applies if the MAC entity has been configured with Sidelink resource allocation mode 1; the function does not test it
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.6-004	FiveGLean.TS38321.slBsrRegularTrigger	eb0eaaa5faf83c69	bdbd8495a6c2ac90	e8e425bc9582050f	the trigger applies if the MAC entity has been configured with Sidelink resource allocation mode 1; the function does not test it
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-006	FiveGLean.TS38321.slBsrDelayCmds	200e8fb28f245f85	f83a1e0b3496a782	b5e4a855ac44fd53	if delayApplied then [.start .srDelay cfg.srDelayTicks]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-014	FiveGLean.TS38321.slBsrGenerate	59f231d918c7a0f6	0f3f9e970f9f758e	90f08a19111868ab	if s.any && (available && accommodates) then
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-019	FiveGLean.TS38321.slBsrGenerate	7e592ad852371e3d	0f3f9e970f9f758e	90f08a19111868ab	some (if s.regular then .regular else if s.periodic then .periodic else .padding)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-015	FiveGLean.TS38321.slBsrGenerateCmds	9fd2396b37bd3fb3	ff00d086375d3fcf	583c9d77e3ffb96b	| some p => if allTruncated then [] else [.start .periodic p]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-016	FiveGLean.TS38321.slBsrGenerateCmds	4d084734239ce8c3	ff00d086375d3fcf	583c9d77e3ffb96b	++ [.start .retx cfg.retxTicks]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-020	FiveGLean.TS38321.slBsrNewGrantCmds	abb158651e75a5f9	6cc77d67e42dc0eb	a8337f7a9e83572f	[.start .retx cfg.retxTicks]
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-021	FiveGLean.TS38321.slBsrOnGrantFits	641f10cc1e713e99	b4d2cbf8df504d86	c5966682ef2d31a3	((if cancel then s.cancelAll else s), [.cancelSr])
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-023	FiveGLean.TS38321.slBsrOnMode2	98e02eebe8e3a328	ddd28f56e34ea65f	87713c5f0ad3acaf	(s.cancelAll, [.stop .retx, .stop .periodic], [.cancelSr])
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.22.1.6-008	FiveGLean.TS38321.slPrioritizeLcgs	ea78aa0ef2db01a1	2ac330c254faadb2	5d9ceded0e7759b7	the sentence applies to Regular and Periodic SL-BSR only; the function does not test the kind of the SL-BSR
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-009	FiveGLean.TS38321.slBsrFormat	8df7354932666a5e	8818c1c7fb2f52a4	dde51ed04c02ecc3	else if prioritizing && ulBsrTriggered && notPrioritizedBsr && availBits < prioBits then
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.22.1.6-011	FiveGLean.TS38321.slBsrFormat	fc93a26a105f2002	8818c1c7fb2f52a4	dde51ed04c02ecc3	else if allBits ≤ availBits then .allLcgs

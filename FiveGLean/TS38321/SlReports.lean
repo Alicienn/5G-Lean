@@ -177,8 +177,8 @@ def SlBsrState.any (s : SlBsrState) : Bool := s.regular || s.periodic || s.paddi
 becomes available, and either it has higher priority than the data in the logical channels of any
 LCG of the same Destination, or none of them has data. -/
 @[req "REQ-38321-5.22.1.6-002" "REQ-38321-5.22.1.6-003" "REQ-38321-5.22.1.6-004"]
-def slBsrRegularTrigger (newPriority : Nat) (others : List Nat) : Bool :=
-  others.isEmpty || others.all fun p => decide (newPriority < p)
+def slBsrRegularTrigger (mode1 : Bool) (newPriority : Nat) (others : List Nat) : Bool :=
+  mode1 && (others.isEmpty || others.all fun p => decide (newPriority < p))
 
 /-- Mapping restrictions of the logical channel that triggered an SL-BSR: `sl-AllowedSCS-List`
 and `sl-MaxPUSCH-Duration`, each when configured. -/
@@ -356,13 +356,15 @@ inductive SlBsrFormat where
   | truncatedPrioritized
   deriving Repr, DecidableEq
 
-/-- The LCG(s) of the Destination(s) are prioritized: `sl-PrioritizationThres` is configured and
+/-- The LCG(s) of the Destination(s) are prioritized: for a Regular or Periodic SL-BSR (`kind`),
+`sl-PrioritizationThres` is configured and
 the highest priority value of the channels with SL data is lower than it, and
 `ul-PrioritizationThres` is configured and the highest priority value of the channels with UL data
 is equal to or higher than it. -/
 @[req "REQ-38321-5.22.1.6-008"]
-def slPrioritizeLcgs (slThres ulThres : Option Nat) (slHighest : Nat) (ulHighest : Option Nat) :
-    Bool :=
+def slPrioritizeLcgs (kind : SlBsrKind) (slThres ulThres : Option Nat) (slHighest : Nat)
+    (ulHighest : Option Nat) : Bool :=
+  decide (kind ≠ .padding) &&
   (match slThres with | some t => decide (slHighest < t) | none => false) &&
     (match ulThres, ulHighest with | some t, some u => decide (t ≤ u) | _, _ => false)
 

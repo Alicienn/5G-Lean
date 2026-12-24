@@ -337,9 +337,10 @@ def rrDec : SlRxEntity := { procs := [rDec.proc, {}], lastNdi := [(k1, true)] }
 /-! ## SL-BSR, SL-CSI and one-shot reports -/
 
 def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayTicks := 4 }).toMachine .canonical
-#guard slBsrRegularTrigger 2 [3, 5] == true
-#guard slBsrRegularTrigger 4 [3, 5] == false
-#guard slBsrRegularTrigger 4 [] == true
+#guard slBsrRegularTrigger false 2 [3, 5] == false
+#guard slBsrRegularTrigger true 2 [3, 5] == true
+#guard slBsrRegularTrigger true 4 [3, 5] == false
+#guard slBsrRegularTrigger true 4 [] == true
 -- Regular SL-BSR without UL resources triggers an SR; with resources it is generated and the timers start.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false)]).2
@@ -368,8 +369,9 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slBsrFormat false false true false 60 80 50 == .truncated
 #guard slBsrFormat false true true true 40 80 50 == .truncatedPrioritized
 #guard slBsrFormat false true false true 40 80 50 == .truncated
-#guard slPrioritizeLcgs (some 3) (some 4) 2 (some 5) == true
-#guard slPrioritizeLcgs (some 3) (some 4) 2 none == false
+#guard slPrioritizeLcgs .regular (some 3) (some 4) 2 (some 5) == true
+#guard slPrioritizeLcgs .padding (some 3) (some 4) 2 (some 5) == false
+#guard slPrioritizeLcgs .periodic (some 3) (some 4) 2 none == false
 #guard slTruncatedLcgs [1, 2, 3] 7 == [1, 2]
 #guard slTruncatedLcgs [1, 2, 3] 3 == []
 #guard slBsrFormat true false false false 90 80 50 == .allLcgs
