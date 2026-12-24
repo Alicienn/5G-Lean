@@ -141,7 +141,7 @@ open FiveGLean.TS24501.SM.NetRel.Ue
 
 def key0 : SessKey := { snssai := some 1, dnn := some 7 }
 def ctx0 : Ctx := { key := key0, net := 1 }
-def ui0 : UeInfo := { psi := 5, bo := ctx0, up := [], ssc := .mode2, mapped := some 11 }
+def ui0 : UeInfo := { psi := 5, bo := ctx0, up := [], ssc := .mode2, mapped := some 11, dnn := some 7 }
 def ui2 : UeInfo := { ui0 with ma := true, up := [.threeGpp, .nonThreeGpp], hasMbs := true, registered := [.threeGpp, .nonThreeGpp] }
 def st0 (i : UeInfo := ui0) : UeSt := { info := i }
 def ucfg : Config := {}
@@ -183,6 +183,8 @@ def u10 := rxCmd ucfg { u9.1 with sess := .pduSessionActive } { cmd0 with pti :=
 -- Cause #39: re-establishment with the session parameters; Alternative S-NSSAI.
 def u11 := rxCmd ucfg (st0) { cmd0 with cause := 39, altSnssai := some ⟨some 9⟩ }
 #guard u11.2.2.contains (.reestablish ⟨.ipv4, .mode2, some 7, some 1, some 11, some ⟨some 9⟩⟩)
+-- The DNN associated with the session is sent, also when the UE provided none.
+#guard (reestReq { ui0 with bo := { ctx0 with key := { snssai := some 1 } } } cmd0).dnn == some 7
 def u12 := rxCmd { ucfg with reactivate := false } (st0) { cmd0 with cause := 39 }
 #guard u12.2.2.all fun | .reestablish _ => false | _ => true
 -- Service-level-AA response of #29.

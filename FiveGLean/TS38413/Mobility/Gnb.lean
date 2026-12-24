@@ -116,9 +116,9 @@ def dlForwardingDrbDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
   if m.handoverType? == some hoIntra5gs then
     (applyRules cfg.codec cfg.supports .ran (handoverCommandRules.filter (·.key == "hcDlFwdDrb"))
       m).filterMap fun d =>
-        match d.vals.filterMap drbsWithDlForwarding with
+        match d.found.filterMap fun p => (drbsWithDlForwarding p.2).map (p.1, ·) with
         | [] => none
-        | vs => some { d with vals := vs }
+        | vs => some { d with found := vs }
   else []
 
 /-- In an inter-system handover with direct data forwarding the source node considers that the

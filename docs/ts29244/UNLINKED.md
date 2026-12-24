@@ -30,6 +30,11 @@ write next; a data type alone does not cover them.
 - 5.4: the CP side of QoS enforcement, usage reporting, redirection, traffic steering, predefined
   rules, deferred PCC rule activation, application detection reporting, rate control.
 - 5.5: F-TEID allocation by the UP function and its uniqueness.
+- 5.15: the CP side of trace deactivation (a Session Modification Request carrying a Trace
+  Information of null length).
+- 5.16: several Framed-Route IEs in one PDI (the model holds one route per PDR).
+- 5.21.3.1: the UE IP addresses carried in the response to the CP function.
+- 5.22.3: what the SMF does when it detects the failure of the association with an SMF of its set.
 
 ### Sessions, associations and addresses (clauses 5.6 to 5.22, 6)
 
@@ -87,7 +92,7 @@ write next; a data type alone does not cover them.
 | 5.13.6 | 3 | 001-003 |
 | 5.13.7 | 4 | 003 005-007 |
 | 5.14 | 4 | 001-003 007 |
-| 5.15 | 3 | 001-003 |
+| 5.15 | 4 | 001-004 |
 | 5.15A.1 | 8 | 001 004 007-010 016-017 |
 | 5.15A.2 | 4 | 001 003-005 |
 | 5.15A.3 | 4 | 001-002 007-008 |
@@ -136,11 +141,11 @@ write next; a data type alone does not cover them.
 | 5.21.1 | 4 | 001 008 012 015 |
 | 5.21.2.1 | 2 | 001-002 |
 | 5.21.2.2 | 5 | 001-005 |
-| 5.21.3.1 | 4 | 001 005-006 009 |
+| 5.21.3.1 | 5 | 001 005-007 009 |
 | 5.21.3.2 | 5 | 001 003-004 006-007 |
 | 5.22.1 | 6 | 001 003-007 |
 | 5.22.2 | 10 | 001-003 008-009 012 017-018 020 025 |
-| 5.22.3 | 14 | 003-005 008-009 013 018 020 024-025 029-030 034-035 |
+| 5.22.3 | 15 | 003-005 008-009 013 018 020 024-025 029-030 034-036 |
 | 5.22.4 | 6 | 001-004 007 009 |
 | 5.23.1 | 7 | 001-007 |
 | 5.23.2 | 4 | 001-003 005 |

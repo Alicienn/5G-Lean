@@ -42,6 +42,9 @@ structure UeInfo where
   /-- The DNN and S-NSSAI provided at establishment, the mapped S-NSSAI, and the emergency
   flag are in `bo.key`; `mapped` is the mapped S-NSSAI provided at establishment. -/
   mapped : Option Nat := none
+  /-- The DNN associated with the PDU session (that of the ESTABLISHMENT ACCEPT); `bo.key.dnn`
+  is only the one the UE provided. -/
+  dnn : Option Nat := none
   /-- The identification for the back-off timers. -/
   bo : Ctx
   /-- The PDU session is associated with an on-demand S-NSSAI and the UE is configured with a
@@ -154,7 +157,7 @@ def sliceTimers (i : UeInfo) (e : Effect) : List Access :=
 @[req "REQ-24501-6.3.3.3-014" "REQ-24501-6.3.3.3-015" "REQ-24501-6.3.3.3-016"
   "REQ-24501-6.3.3.3-017" "REQ-24501-6.3.3.3-018"]
 def reestReq (i : UeInfo) (c : Cmd) : ReestReq :=
-  { pduType := i.pduType, ssc := i.ssc, dnn := i.bo.key.dnn, snssai := i.bo.key.snssai
+  { pduType := i.pduType, ssc := i.ssc, dnn := i.dnn, snssai := i.bo.key.snssai
     mapped := i.mapped, alt := c.altSnssai }
 
 /-- The UE handler of a PDU SESSION RELEASE COMMAND (clauses 6.3.3.3 and 6.3.3.6). -/

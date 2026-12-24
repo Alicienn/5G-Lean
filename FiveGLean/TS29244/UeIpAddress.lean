@@ -41,16 +41,14 @@ def defaultAndDelegated (l : List UeAddress) : Bool :=
       | .ipv4 _ => false
   | _ => false
 
-/-- One IPv4 address and one IPv6 prefix need no feature. More needs IP6PL: several /128
-addresses, or a /64 default prefix with shorter delegated prefixes, the latter also being
-possible with prefix delegation (IPv6D). -/
+/-- One IPv4 address and one IPv6 prefix need no feature. With IP6PL more may be assigned (the
+specification only gives examples of them); prefix delegation (IPv6D) also allows a /64 default
+prefix with shorter delegated prefixes. -/
 @[req "REQ-29244-5.21.1-006" "REQ-29244-5.21.1-007"]
 def validSet (ip6pl delegation : Bool) (l : List UeAddress) : Bool :=
   let v4 := l.filter isV4
   let v6 := l.filter fun a => !isV4 a
-  decide (v4.length ≤ 1 ∧ v6.length ≤ 1) ||
-    (ip6pl && (v6.all (fun a => match a with | .ipv6 _ n => n == 128 | _ => false) ||
-      defaultAndDelegated v6)) ||
+  decide (v4.length ≤ 1 ∧ v6.length ≤ 1) || ip6pl ||
     (delegation && decide (v4.length ≤ 1) && defaultAndDelegated v6)
 
 theorem validSet_needs_feature (l : List UeAddress) (h : validSet false false l = true) :
@@ -64,9 +62,14 @@ inductive Allocator where
   | external
   deriving DecidableEq, Repr
 
-/-- An address pool is controlled by one entity: pool names are unique. -/
+/-- Give the control of an address pool to an entity: refused when another entity controls the
+pool already. -/
 @[req "REQ-29244-5.21.1-010"]
-def poolsUnique (pools : List (Nat × Allocator)) : Bool := decide (pools.map (·.1)).Nodup
+def controlPool (pools : List (Nat × Allocator)) (pool : Nat) (entity : Allocator) :
+    Option (List (Nat × Allocator)) :=
+  match pools.lookup pool with
+  | none => some ((pool, entity) :: pools)
+  | some e => if e == entity then some pools else none
 
 /-- UP function features relevant to allocation. -/
 structure Features where
@@ -205,7 +208,6 @@ theorem onRemoval_keeps_used (p : Pool) (o n : Nat) (h : n ≠ 0) :
     p.onRemoval (.removePdr o n) = p := by simp [Pool.onRemoval, h]
 
 /-- On success the response returns the full list of assigned addresses. -/
-@[req "REQ-29244-5.21.3.1-007"]
 def responseAddresses (p : Pool) (owner : Nat) : List Nat :=
   (p.assigned.filter (·.1 == owner)).map (·.2)
 
@@ -269,7 +271,7 @@ theorem receive_ignores_old (s u : Usage) (h : u.sequence ≤ s.sequence) :
 theorem receive_keeps_without (s : Usage) : receive (some s) none = some s := rfl
 
 /-- Expired information is deleted. -/
-@[req "REQ-29244-5.21.3.2-013" "REQ-29244-5.21.3.2-005"]
+@[req "REQ-29244-5.21.3.2-013"]
 def expire (now : Nat) (s : Option Usage) : Option Usage := s.filter (now < ·.validUntil)
 
 end FiveGLean.TS29244.UeIpAddress
