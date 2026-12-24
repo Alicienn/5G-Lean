@@ -288,7 +288,7 @@ theorem amfAfterSend_state (c : AmfConfig) (f : ReqFacts) (a : AmfCtx) (m : Regi
 theorem registrationResult_sms (c : AmfConfig) (f : ReqFacts) (n : Bool)
     (h : (registrationResultIe c f n).smsAllowed = true) : f.smsRequested = some true := by
   simp [registrationResultIe] at h
-  exact h.1.1.1
+  exact h.1.1.1.1
 
 /-- Every TAI of the assigned list supports all S-NSSAIs of the allowed NSSAI. -/
 theorem assignTaiList_allowed (c : AmfConfig) (f : ReqFacts) (allowed : List Bytes) :
@@ -362,5 +362,172 @@ theorem newEquivalentSnpns_not_forbidden (cfg : UeConfig) (m : RegistrationAccep
     · split at hf
       · simp at hf
       · exact absurd (List.mem_singleton.mp hf) hr
+
+/-! ### REGISTRATION COMPLETE -/
+
+/-- The UE's actions contain the REGISTRATION COMPLETE when one is needed. -/
+theorem complete_sent (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : completeNeeded cfg m = true) :
+    .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  simp [ueActions, h]
+
+/-- New network slicing information is acknowledged with a REGISTRATION COMPLETE. -/
+@[req "REQ-24501-5.5.1.2.4-113"]
+theorem complete_for_slicing (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : m.networkSlicingSubscriptionChanged = some true ∨ m.configuredNssai.isSome = true ∨
+      m.nssrgInformation.isSome = true ∨ m.alternativeNssai.isSome = true ∨
+      (m.type6.bind (·.snssaiLocationValidity)).isSome = true ∨
+      m.snssaiTimeValidity.isSome = true ∨ m.onDemandNssai.isSome = true) :
+    .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  apply complete_sent
+  rcases h with h | h | h | h | h | h | h <;> simp [completeNeeded, h]
+
+/-- NSAG information is acknowledged by a UE that announced it will (RCMAN). -/
+@[req "REQ-24501-5.5.1.2.4-114"]
+theorem complete_for_nsag (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (hc : cfg.caps.rcman = true) (h : m.nsagInformation.isSome = true) :
+    .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  apply complete_sent
+  simp [completeNeeded, hc, h]
+
+/-- Access category definitions, emergency numbers and CAG information are
+acknowledged. -/
+@[req "REQ-24501-5.5.1.2.4-125"]
+theorem complete_for_lists (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : m.operatorDefinedAccessCategories.isSome = true ∨
+      m.extendedEmergencyNumberList.isSome = true ∨ m.cagInformation.isSome = true) :
+    .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  apply complete_sent
+  rcases h with h | h | h <;> simp [completeNeeded, h]
+
+/-- Negotiated PEIPS assistance information is acknowledged by a UE that announced
+it will (RCMAP). -/
+@[req "REQ-24501-5.5.1.2.4-126"]
+theorem complete_for_peips (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (hc : cfg.caps.rcmap = true) (h : m.negotiatedPeipsAssistance.isSome = true) :
+    .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  apply complete_sent
+  simp [completeNeeded, hc, h]
+
+/-- Negotiated LP-WUSPS assistance information is acknowledged by a UE supporting
+it. -/
+@[req "REQ-24501-5.5.1.2.4-127"]
+theorem complete_for_lpWusps (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (hc : cfg.caps.lpWuspsaiSi = true) (h : m.negotiatedLpWuspsAssistance.isSome = true) :
+    .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  apply complete_sent
+  simp [completeNeeded, hc, h]
+
+/-- A UE radio capability ID or its deletion indication is acknowledged. -/
+@[req "REQ-24501-5.5.1.2.4-130"]
+theorem complete_for_radioCapabilityId (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : m.ueRadioCapabilityId.isSome = true ∨ m.ueRadioCapabilityIdDeletion = true) :
+    .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  apply complete_sent
+  rcases h with h | h <;> simp [completeNeeded, h]
+
+/-! ### S-NSSAI IEs -/
+
+/-- Without the extended rejected NSSAI IE, no rejected NSSAI (for the PLMN or SNPN,
+or for the registration area) holds an S-NSSAI associated with multiple mapped
+S-NSSAIs of which some but not all are not allowed. -/
+@[req "REQ-24501-5.5.1.2.4-153" "REQ-24501-5.5.1.2.4-154"]
+theorem rejectedList_not_partiallyAllowedMapping (s : SliceCfg) (f : ReqFacts)
+    (mapped : Bytes → List Bytes) (allowed : Bytes → Bool)
+    (hmap : ∀ x, x ∈ s.partiallyMapped ↔ 2 ≤ (mapped x).length ∧
+      (∃ y ∈ mapped x, allowed y = false) ∧ (∃ y ∈ mapped x, allowed y = true))
+    (hext : f.caps.erNssai = false) (x : Bytes) (hlen : 2 ≤ (mapped x).length)
+    (hsome : ∃ y ∈ mapped x, allowed y = false) (hnotAll : ∃ y ∈ mapped x, allowed y = true) :
+    ∀ r ∈ rejectedList s f, r.snssai ≠ x := by
+  intro r hr he
+  have hx : x ∈ s.partiallyMapped := (hmap x).mpr ⟨hlen, hsome, hnotAll⟩
+  unfold rejectedList at hr
+  split at hr
+  · simp at hr
+  · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hr
+    have hok := (List.mem_filter.mp hq).2
+    simp [hext] at hok he
+    exact hok.1 (he ▸ hx)
+
+/-- An S-NSSAI with the maximum number of UEs reached is sent with that cause in the
+Extended rejected NSSAI IE to a UE supporting it. -/
+@[req "REQ-24501-5.5.1.2.4-175"]
+theorem maxUes_in_extendedRejected (c : AmfConfig) (f : ReqFacts) (x : Bytes) (t : Option Gt)
+    (hext : f.caps.erNssai = true) (hk : f.kind ≠ .snpnOnboarding)
+    (h : (x, t) ∈ c.slice.maxUesReached) :
+    ({ snssai := x, cause := .maxUes, backoff := t } : RejectedSnssai) ∈
+      (nssaiIes c f).extendedRejected.getD [] := by
+  have hm : ({ snssai := x, cause := .maxUes, backoff := t } : RejectedSnssai) ∈
+      rejectedList c.slice f := by
+    simp [rejectedList, hk, hext]
+    exact Or.inr h
+  have hne : (rejectedList c.slice f).isEmpty = false :=
+    List.isEmpty_eq_false_iff.mpr (List.ne_nil_of_mem hm)
+  simpa [nssaiIes, someIfNonempty, hext, hne] using hm
+
+/-- A requested S-NSSAI that is not valid in the serving network, or has incorrect
+mapped S-NSSAI(s), allows the AMF to send a new configured NSSAI. -/
+@[req "REQ-24501-5.5.1.2.4-184" "REQ-24501-5.5.1.2.4-185"]
+theorem configuredTrigger_invalid (s : SliceCfg) (f : ReqFacts) (valid badMapped : Bytes → Bool)
+    (noCommonNssrg : Bool)
+    (h : s.requestedInvalid =
+      ((f.requestedNssai.getD []).any (fun y => !valid y || badMapped y) || noCommonNssrg))
+    (x : Bytes) (hx : x ∈ f.requestedNssai.getD [])
+    (hbad : valid x = false ∨ badMapped x = true) : configuredTrigger s f = true := by
+  have hany : (f.requestedNssai.getD []).any (fun y => !valid y || badMapped y) = true := by
+    refine List.any_eq_true.mpr ⟨x, hx, ?_⟩
+    rcases hbad with hb | hb <;> simp [hb]
+  simp [configuredTrigger, h, hany]
+
+/-! ### The Registration accept type 6 IE container and the registration result -/
+
+/-- The partially rejected NSSAI determined by the AMF is sent in the type 6 IE
+container to a UE supporting partial network slices. -/
+@[req "REQ-24501-5.5.1.2.4-151"]
+theorem build_partiallyRejected_in_type6 (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (hc : f.caps.partialNssai = true) (h : c.slice.partiallyRejected ≠ []) :
+    (build c f r).type6.bind (·.partiallyRejectedNssai) = some c.slice.partiallyRejected := by
+  have hn : (nssaiIes c f).partiallyRejected = some c.slice.partiallyRejected := by
+    simp [nssaiIes, someIfNonempty, hc, h]
+  simp [build, hn]
+
+/-- New S-NSSAI location validity information is sent in the type 6 IE container to
+a UE supporting it. -/
+@[req "REQ-24501-5.5.1.2.4-197"]
+theorem build_locationValidity_in_type6 (c : AmfConfig) (f : ReqFacts) (r : Nat) (v : Bytes)
+    (hc : f.caps.locationValidity = true) (h : c.slice.locationValidityUpdate = some v) :
+    (build c f r).type6.bind (·.snssaiLocationValidity) = some v := by
+  have hn : (nssaiIes c f).locationValidity = some v := by
+    simp [nssaiIes, hc, h]
+  simp [build, hn]
+
+/-- Available extended LADN information is sent in the type 6 IE container to a UE
+supporting LADN per DNN and S-NSSAI. -/
+@[req "REQ-24501-5.5.1.2.4-045"]
+theorem build_extendedLadn_in_type6 (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (area nssai : List Bytes) (hc : f.caps.ladnDs = true)
+    (ha : area = (build c f r).taiList.getD c.candidateTais)
+    (hn : nssai = (build c f r).allowedNssai.getD [] ++ (nssaiIes c f).partiallyAllowed.getD [])
+    (h : extendedLadnInfo c f area nssai ≠ []) :
+    (build c f r).type6.bind (·.extendedLadn) = some (extendedLadnInfo c f area nssai) := by
+  subst ha hn
+  have hl : (ladnIes c f ((build c f r).taiList.getD c.candidateTais)
+      ((build c f r).allowedNssai.getD [] ++ (nssaiIes c f).partiallyAllowed.getD [])).2 =
+      some (extendedLadnInfo c f ((build c f r).taiList.getD c.candidateTais)
+        ((build c f r).allowedNssai.getD [] ++ (nssaiIes c f).partiallyAllowed.getD [])) := by
+    simp [ladnIes, hc, h]
+  simp only [build] at hl ⊢
+  simp [hl]
+
+/-- A pending NSSAI without an allowed NSSAI sets the "NSSAA to be performed"
+indicator of the 5GS registration result IE. -/
+@[req "REQ-24501-5.5.1.2.4-161"]
+theorem build_nssaaToBePerformed (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (hp : (build c f r).pendingNssai.isSome = true) (ha : (build c f r).allowedNssai = none) :
+    (build c f r).registrationResult.nssaaToBePerformed = true := by
+  have hn : (nssaiIes c f).nssaaToBePerformed = true := by
+    simp only [build, nssaiIes, someIfNonempty] at hp ha ⊢
+    split at hp <;> split at ha <;> simp_all
+  simp [build, registrationResultIe, hn]
 
 end FiveGLean.TS24501.MM.Reg.Accept

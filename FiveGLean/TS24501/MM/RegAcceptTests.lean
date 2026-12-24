@@ -217,8 +217,10 @@ def a4 := build amf0 { req0 with nbN1Mode := true }
 #guard a4.taiList = some [[4]]
 
 -- SMS over NAS
-def a5 := build { amf0 with smsfConfirmed := true, smsAllowedByNetwork := true } { req0 with smsRequested := some true }
+def a5 := build { amf0 with smsfSelectionOk := true, smsfConfirmed := true, smsAllowedByNetwork := true } { req0 with smsRequested := some true }
 #guard a5.registrationResult.smsAllowed = true
+-- an unsuccessful SMSF selection never allows SMS over NAS
+#guard (build { amf0 with smsfConfirmed := true, smsAllowedByNetwork := true } { req0 with smsRequested := some true }).registrationResult.smsAllowed = false
 #guard (build amf0 { req0 with smsRequested := some true }).registrationResult.smsAllowed = false
 
 -- LADN: the requested LADN DNNs absent from the subscribed list are not determined
