@@ -5353,3 +5353,28 @@ link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.1-003	FiveGLean.TS23502.Af
 link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.1-004	FiveGLean.TS23502.AfInfluenceRequest	5151e03403a8de18	665fe34494998541	799a2fa9dbc5fa2a	a link on a record: no rule
 link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.6.2-005	FiveGLean.TS23502.afApplyUpdatedPolicy	c2aea632f990d667	41a1c04245bee90f	9520ebe3c5ec2b2f	the SMF may take actions: the code always applies the policy
 link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.6.2-006	FiveGLean.TS23502.afApplyUpdatedPolicy	8ce36c679fc00db5	41a1c04245bee90f	9520ebe3c5ec2b2f	the SMF may reconfigure the User Plane: the code always does when steering data is present
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.6.4-005	FiveGLean.TS23502.afApplyPccUpdate	53adc7742c3bf5c6	bd7c540b63f65bb5	9015f0211415fe1b	the SMF may take actions when applicable: the code always derives them
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.3-008	FiveGLean.TS23502.AfRelocationReply	7bb248b9b6b62dd9	7ccd926257d4b020	abe0fcfdfa25c5a2	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.3-009	FiveGLean.TS23502.AfRelocationReply	e3a30680bb8fd706	7ccd926257d4b020	abe0fcfdfa25c5a2	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.3-012	FiveGLean.TS23502.AfRelocationReply	7bb248b9b6b62dd9	7ccd926257d4b020	abe0fcfdfa25c5a2	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.3-013	FiveGLean.TS23502.AfRelocationReply	e3a30680bb8fd706	7ccd926257d4b020	abe0fcfdfa25c5a2	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.3-015	FiveGLean.TS23502.AfUlclRelocationInput	24965b08a3439d54	28a3c73bc27f0409	b9743767207e2436	a link on a record: no rule
+link	23502-56b5962a-1becdf.f.c	wrong	REQ-23502-4.3.6.3-018	FiveGLean.TS23502.afWaitForEarlyAck	11ebbfc0b32ee30a	c4bea4a99dd64bf4	811f6752e02b4b93	the SMF may wait: the code always waits when coordination and acknowledgement apply
+link	23502-56b5962a-1becdf.f.c	hollow	REQ-23502-4.3.6.3-021	FiveGLean.TS23502.afMayActivateLatePath	0b570b6e006f1af0	c4d7621b18b7dc0b	7f50a5fa662017ef	the late notification itself is absent: only a gate on the activation
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.3-026	FiveGLean.TS23502.afChooseNefOperation	2718f680a9d8e434	777fcb2f348d88fa	f88fa06163a2e707	if individualAddress && ipChanged then .create else .update
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.3-030	FiveGLean.TS23502.afChoosePcfOperation	9413e68f4ec06484	f5596666ee770d99	42a58887b2d32e07	if ipChanged then .create else .update
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.6.5.5-002	FiveGLean.TS23502.afAddHplmnContext	3e096e6de6f783af	f6ad9c8a7d98d570	6c997b3ccbaf9033	{ r with hplmnId := some hplmnId, hplmnContext := some (dnn, snssai) }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.7-001	FiveGLean.TS23502.afDeactivateUp	1997f2cfe50fc86d	f735f06cd1692fcb	aff0069b9e078e0f	reportInactivity := !s.alwaysOn
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.3.8-002	FiveGLean.TS23502.afSelectSliceInstance	8b09519b0b123094	728487664384f2b8	0c68a7d5106f435b	| [] => { selectedInstance := none, changedSlices := changeRelatedSlices }
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.4.2-026	FiveGLean.TS23502.selectConfigFollowUp	baac44acc8db4a76	6e9307f5dfe95153	5ad7d79cf57aa11b	else if !affectsSliceConnectivity && onlyWithoutIdleParams then .step3aImmediateReg
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.4.2-030	FiveGLean.TS23502.selectConfigFollowUp	a0dcc60b68f089f8	6e9307f5dfe95153	5ad7d79cf57aa11b	else if !affectsSliceConnectivity && onlyWithoutIdleParams then .step3aImmediateReg
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.4.2-011	FiveGLean.TS23502.ueStep	177995cae182a54c	e707c1c0c37ba979	e29e167db150a5c7	if ind.networkSlicingSubscriptionChange then [] else s.allPlmnSliceConfig
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.4.2-024	FiveGLean.TS23502.ueStep	76610a1f7ffdc07a	e707c1c0c37ba979	e29e167db150a5c7	if ind.ackRequested then [.ueConfigUpdateComplete access] else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.4.2-027	FiveGLean.TS23502.ueStep	5bb4b7f7282a235d	e707c1c0c37ba979	e29e167db150a5c7	s.racsCapIds.filter (fun entry => entry.1 != s.servingPlmn)
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.4.3-002	FiveGLean.TS23502.ueStep	33073eb78cf9e6f2	e707c1c0c37ba979	e29e167db150a5c7	({ s with cm := s.cm.set access .connected }, [.nasServiceRequest s.supi])
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.2.3.2-001	FiveGLean.TS23502.amfHandleUeDeregRequest	19888346293e8597	04e9fcbcdffd6642	f186f6d2137fdfef	(resolveTargetAccesses target).foldl
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.2.3.2-004	FiveGLean.TS23502.amfHandleUeDeregRequest	f6ab60c6710ec09b	04e9fcbcdffd6642	f186f6d2137fdfef	waitingForSecondaryRatReport := true
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.2.3.1-001	FiveGLean.TS23502.amfHandleNetworkDeregTrigger	5f38ae226af813e3	f79c505389989361	852eb346bdb1c8af	let (causeOpt, waitRangeOpt) := networkDeregCauseForTrigger trigger
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.2.3.3-003	FiveGLean.TS23502.amfHandleNetworkDeregTrigger	17dca4cc84424160	f79c505389989361	852eb346bdb1c8af	[.networkDeregRequest deregType target rejected causeOpt waitRangeOpt]
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.2.3.3-005	FiveGLean.TS23502.amfHandleNetworkDeregTrigger	853a86c24d533333	f79c505389989361	852eb346bdb1c8af	if hasEmergencySession s.sessions then
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.2.4.2-028	FiveGLean.TS23502.amfConfigCompleteReleaseMsgs	436cbbf1514cedfb	fda9c64fae7132e2	db76b1d9ec9b255b	s.pendingCagUpdated && !hasEmergencySession s.sessions
