@@ -1326,3 +1326,11 @@ withdrawn	38321-065e06df-0afa00.f.c	REQ-38321-5.1.2-040	FiveGLean.TS38321.select
 withdrawn	38321-065e06df-0afa00.f.c	REQ-38321-5.1.2-041	FiveGLean.TS38321.select2	2026-12-24	the condition that an associated SSB is above msgA-RSRP-ThresholdSSB is pre-chosen in the dedicatedSsb input
 withdrawn	38321-a8da6e26-a5a468.k.f.c	REQ-38321-5.1.2-041	FiveGLean.TS38321.select2	2026-12-24	the condition that an associated SSB is above msgA-RSRP-ThresholdSSB is pre-chosen in the dedicatedSsb input
 withdrawn	38321-b5e451fe-db2bdf.c	REQ-38321-5.1.2-040	FiveGLean.TS38321.select2	2026-12-24	the condition that an associated SSB is above msgA-RSRP-ThresholdSSB is pre-chosen in the dedicatedSsb input
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.9-036	FiveGLean.TS38321.harqFeedbackSuppressedByInterruption	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.13-002	FiveGLean.TS38321.disassembleKeep	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.13-004	FiveGLean.TS38321.disassembleKeep	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.13-006	FiveGLean.TS38321.slDisassembleKeep	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.13-008	FiveGLean.TS38321.slDisassembleKeep	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.15.1-039	FiveGLean.TS38321.uiReportIndicationAllowed	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.16-001	FiveGLean.TS38321.sulSwitchGrantIgnored	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code
+withdrawn	38321-a8da6e26-2528b5.a.k.f.c	REQ-38321-5.17-001	FiveGLean.TS38321.bfrHandleIfConfigured	2026-12-24	repass of own ok verdicts: a word of the sentence has no counterpart in code

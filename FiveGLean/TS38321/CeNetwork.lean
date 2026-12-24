@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.CeProcedures
+import FiveGLean.TS38321.CeRules
 import FiveGLean.TS38321.Ltm
 import FiveGLean.TS38321.Positioning
 import FiveGLean.TS38321.ScgActivation
@@ -113,7 +114,6 @@ theorem spCsiNetworkMayActivate_deactivate (c : SpCsiPucchCfg) (ap : Bool) :
 
 /-- The SP CSI reporting on PUCCH Activation/Deactivation MAC CE (6.1.3.16) for a configuration:
 `Si = 1` activates it, `Si = 0` deactivates it and all its sub-configurations. -/
-@[req "REQ-38321-5.18.6-004"]
 def spCsiApplySp (st : SpCsiPucchState) (si : Bool) : SpCsiPucchState :=
   if si then { st with active := true } else { active := false, subActive := [] }
 
@@ -131,7 +131,6 @@ theorem spCsiApplySp_activate_keeps_sub (st : SpCsiPucchState) :
 configuration: `Si = 1` activates it and the flags `N_{i,x}` activate or deactivate its
 sub-configurations (a flag for a sub-configuration that is not configured is ignored); `Si = 0`
 deactivates it and all its sub-configurations. -/
-@[req "REQ-38321-5.18.6-003"]
 def spCsiApplyEnh (c : SpCsiPucchCfg) (si : Bool) (n : List Bool) : SpCsiPucchState :=
   if si then { active := true, subActive := (List.range c.nSubConfigs).filter fun x => n.getD x false }
   else { active := false, subActive := [] }
@@ -359,7 +358,7 @@ structure SetActivation where
 /-- Clause 6.1.3.12: the SP CSI-RS resource set ID designates the Semi Persistent NZP CSI-RS resource
 set to activate or deactivate, and, if present (IM = 1), the SP CSI-IM resource set ID designates the
 Semi Persistent CSI-IM resource set. -/
-@[req "REQ-38321-6.1.3.12-001" "REQ-38321-6.1.3.12-002" "REQ-38321-5.18.2-001"]
+@[req "REQ-38321-6.1.3.12-001" "REQ-38321-6.1.3.12-002"]
 def spCsiRsTargets (x : SpCsiRsCsiImActivationDeactivation) : List SetActivation :=
   { kind := .nzpCsiRs, id := x.spCsiRsResourceSetId, activate := x.activate == 1 } ::
     (match x.spCsiImResourceSetId with
@@ -376,7 +375,7 @@ theorem spCsiRsTargets_im (x : SpCsiRsCsiImActivationDeactivation) (i : Nat)
 
 /-- Clause 6.1.3.19: the SP ZP CSI-RS resource set ID designates the Semi Persistent ZP CSI-RS
 resource set to activate or deactivate. -/
-@[req "REQ-38321-6.1.3.19-001" "REQ-38321-5.18.9-001"]
+@[req "REQ-38321-6.1.3.19-001"]
 def spZpCsiRsTarget (x : SpZpCsiRsActivationDeactivation) : SetActivation :=
   { kind := .spZpCsiRs, id := x.spZpCsiRsResourceSetId, activate := x.activate == 1 }
 
@@ -496,5 +495,100 @@ theorem scgNetwork_deactivate (s : ScgState) : (scgNetwork s (some .deactivated)
 #guard spCsiApplySp { active := true, subActive := [0, 2] } false == {}
 #guard (spCsiApplyEnh { nSubConfigs := 3 } true [true, false, true, true]).subActive == [0, 2]
 #guard (spCsiApplyEnh { nSubConfigs := 3 } false [true, true, true]) == {}
+
+/-! ## The Serving Cell that a Semi-persistent activation or deactivation is about -/
+
+/-- Semi-persistent resource sets of one Serving Cell, each to be activated or deactivated. -/
+structure ServingCellSetActivations where
+  servingCell : Nat
+  sets : List SetActivation
+  deriving Repr, DecidableEq
+
+/-- By the SP CSI-RS/CSI-IM Resource Set Activation/Deactivation MAC CE, the network
+activates or deactivates such resource sets of a Serving Cell. -/
+@[req "REQ-38321-5.18.2-001"]
+def spCsiRsOfServingCell (received : SpCsiRsCsiImActivationDeactivation) :
+    ServingCellSetActivations :=
+  { servingCell := received.servingCellId, sets := spCsiRsTargets received }
+
+/-- By the SP ZP CSI-RS Resource Set Activation/Deactivation MAC CE, the network activates or
+deactivates a ZP CSI-RS resource set of a Serving Cell. -/
+@[req "REQ-38321-5.18.9-001"]
+def spZpCsiRsOfServingCell (received : SpZpCsiRsActivationDeactivation) :
+    ServingCellSetActivations :=
+  { servingCell := received.servingCellId, sets := [spZpCsiRsTarget received] }
+
+/-- One Semi-persistent CSI reporting on PUCCH configuration of a Serving Cell, to be
+activated or deactivated. -/
+structure ServingCellCsiReportActivation where
+  servingCell : Nat
+  reportConfig : Nat
+  activate : Bool
+  deriving Repr, DecidableEq
+
+/-- Activation or deactivation of a configuration by the SP CSI reporting on PUCCH MAC CE. -/
+@[req "REQ-38321-5.18.6-001"]
+def spCsiReportOfServingCell (received : SpCsiReportingPucchActivationDeactivation) (i : Nat) :
+    ServingCellCsiReportActivation :=
+  { servingCell := received.servingCellId, reportConfig := i, activate := received.activated i }
+
+/-- Activation or deactivation of a configuration by the Enhanced SP CSI reporting on PUCCH
+MAC CE. -/
+@[req "REQ-38321-5.18.6-001"]
+def enhSpCsiReportOfServingCell
+    (received : EnhancedSpCsiReportingPucchActivationDeactivation) (i : Nat) :
+    ServingCellCsiReportActivation :=
+  { servingCell := received.servingCellId, reportConfig := i, activate := received.activated i }
+
+/-- The state of a Semi-persistent CSI reporting on PUCCH configuration of a Serving Cell. -/
+structure ServingCellSpCsiPucchState where
+  servingCell : Nat
+  state : SpCsiPucchState
+  deriving Repr, DecidableEq
+
+/-- The Enhanced SP CSI reporting on PUCCH MAC CE activates or deactivates the configured
+sub-configurations of configuration `i` of a Serving Cell, according to its `N` bits. -/
+@[req "REQ-38321-5.18.6-003"]
+def enhSpCsiSubConfigsOfServingCell
+    (received : EnhancedSpCsiReportingPucchActivationDeactivation) (c : SpCsiPucchCfg)
+    (i : Nat) : ServingCellSpCsiPucchState :=
+  { servingCell := received.servingCellId
+    state := spCsiApplyEnh c (received.activated i)
+      ((List.range c.nSubConfigs).map fun k => (received.subActivated i k).getD false) }
+
+/-- For a configuration that has sub-configurations (`csi-ReportSubConfigToAddModList`), the
+SP CSI reporting on PUCCH MAC CE with `Si = 0` deactivates all of them. -/
+@[req "REQ-38321-5.18.6-004"]
+theorem spCsi_ce_deactivates_all_subConfigs (c : SpCsiPucchCfg) (st : SpCsiPucchState)
+    (received : SpCsiReportingPucchActivationDeactivation) (i : Nat) (n : List Bool)
+    (_ : 0 < c.nSubConfigs) (h : received.activated i = false) :
+    (spCsiOnCe c st (.spCsiReportingPucchActivationDeactivation received)
+      (received.activated i) n).subActive = [] := by
+  simp [spCsiOnCe, spCsiApplySp, h]
+
+/-- A Semi-persistent SRS resource set of a Serving Cell, to be activated or deactivated. -/
+structure ServingCellSrsSetActivation where
+  servingCell : Nat
+  resourceSet : Nat
+  activate : Bool
+  deriving Repr, DecidableEq
+
+/-- Activation or deactivation of a Semi-persistent SRS resource set by the Enhanced SP/AP SRS
+Spatial Relation Indication MAC CE; nothing for an aperiodic set. -/
+@[req "REQ-38321-5.18.7-002"]
+def enhSrsSpatialRelationOfServingCell (isAp : Bool)
+    (received : EnhancedSpApSrsSpatialRelationIndication) : Option ServingCellSrsSetActivation :=
+  (received.activationIf isAp).map fun a =>
+    { servingCell := received.srsResourceSetCellId, resourceSet := received.srsResourceSetId
+      activate := a }
+
+/-- Activation or deactivation of a Semi-persistent SRS resource set by the SP/AP SRS TCI
+State Indication MAC CE; nothing for an aperiodic set. -/
+@[req "REQ-38321-5.18.7-003"]
+def srsTciStateOfServingCell (isAp : Bool) (received : SpApSrsTciStateIndication) :
+    Option ServingCellSrsSetActivation :=
+  (received.activationIf isAp).map fun a =>
+    { servingCell := received.srsResourceSetCellId, resourceSet := received.srsResourceSetId
+      activate := a }
 
 end FiveGLean.TS38321
