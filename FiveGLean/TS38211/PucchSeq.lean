@@ -80,8 +80,13 @@ transmitted (TS 38.213 clause 9.2), here `info`. -/
 @[req "REQ-38211-6.3.2.2.2-009"]
 def mCs (format info : Nat) : Nat := if format = 0 then info else 0
 
-/-- `m_int = 5 n_IRB` with interlaced mapping, otherwise `0`. -/
-def mInt (interlaced : Bool) (nIrb : Nat) : Nat := if interlaced then 5 * nIrb else 0
+/-- `m_int = 5 n_IRB` for PUCCH formats 0 and 1 with interlaced mapping, otherwise `0`. -/
+def mInt (format : Nat) (interlaced : Bool) (nIrb : Nat) : Nat :=
+  if format ≤ 1 ∧ interlaced then 5 * nIrb else 0
+
+example : mInt 0 true 3 = 15 ∧ mInt 1 true 3 = 15 := by decide
+/-- Formats 3 and 4 have no interlace term, even with interlaced mapping. -/
+example : mInt 3 true 3 = 0 ∧ mInt 4 true 3 = 0 := by decide
 
 /-- `N_SF` of Table 6.3.2.4.1-1 without intra-slot frequency hopping. -/
 def nSfNoHop (len : Nat) : Nat := len / 2
