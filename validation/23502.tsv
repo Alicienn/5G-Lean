@@ -4315,3 +4315,28 @@ link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.4.1-006	FiveGLean.TS23502.Eps
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.4.1-008	FiveGLean.TS23502.EpsN26Idle.releaseOthers	f10adf7c11b5c755	75c7e12dde3620f6	18e5d2849a02b707	(holders.filter fun h => h.session == revoked.session && h.ebi != revoked.ebi).map (·.ebi)⟩
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.4.1-009	FiveGLean.TS23502.EpsN26Idle.revocationTransfer	8c8d4c654e7a2c04	91830bc1f986267a	b6498c9d53a4afd7	⟨(session, ebis), (session, ebis)⟩
 link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.4.3-002	FiveGLean.TS23502.EpsN26Idle.revokeForRequest	e05196014efc8891	cf92d5d0653839fe	04ad38e25dce65f3	(sessions.find? (·.1 != requesting)).map fun s => ⟨s.1, s.2⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.2-001	FiveGLean.TS23502.EpsN26Idle.attachGummei	a4f2878e2dd8b249	06af582cb2f557d2	8ceb60de1c775197	if wasIn5gs then some (mappedGummei (gummeiOf guti5g) markMapped) else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.2-002	FiveGLean.TS23502.EpsN26Idle.coreNetworkCapability	432aeba56a50e4e4	05fed81357802f8c	91f7f3ef35d749c7	if supports5gcNas then .fiveGNas :: others.map .other else others.map .other
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.2-005	FiveGLean.TS23502.EpsN26Idle.steeringAnswer	f77bd72f70cf24ad	3ed9a8928de71b47	ff1d52df9614b513	if steerAway then .reject (causeFor request) else .proceed
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.3-004	FiveGLean.TS23502.EpsN26Idle.steeringAnswer	70b013423514ca17	3ed9a8928de71b47	ff1d52df9614b513	if steerAway then .reject (causeFor request) else .proceed
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.6-001	FiveGLean.TS23502.EpsN26Idle.steeringAnswer	30a0c1a73f326da9	3ed9a8928de71b47	ff1d52df9614b513	if steerAway then .reject (causeFor request) else .proceed
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.7-001	FiveGLean.TS23502.EpsN26Idle.steeringAnswer	51adbff915a3c911	3ed9a8928de71b47	ff1d52df9614b513	if steerAway then .reject (causeFor request) else .proceed
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.3-002	FiveGLean.TS23502.EpsN26Idle.tauRequest	6ffe3f8a2551740f	b7c6f6fb10fd43fe	2dc6dd4cb7b56397	⟨epsGutiOf guti5g⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.2.2-001	FiveGLean.TS23502.EpsN26Idle.tauRequest	d691532292660015	b7c6f6fb10fd43fe	2dc6dd4cb7b56397	⟨epsGutiOf guti5g⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.3-007	FiveGLean.TS23502.EpsN26Idle.storeLastPlmn	b8955c729422c482	617115186a141cbd	2b9098e9e1d02d53	if store then ⟨some plmn⟩ else context
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.5-002	FiveGLean.TS23502.EpsN26Idle.storeLastPlmn	b8955c729422c482	617115186a141cbd	2b9098e9e1d02d53	if store then ⟨some plmn⟩ else context
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.3.2-007	FiveGLean.TS23502.EpsN26Idle.mmePlmnList	2976f2c5a5b26b0b	272e95726533a540	be9ab76208ec3223	if returnPreferred then last5gs.toList ++ plmns else plmns
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.5-003	FiveGLean.TS23502.EpsN26Idle.handoverRestriction	45e9b3135b19871b	2c4693ad323b4c6f	b65f56ec85cbc5ab	if provide then some (mmePlmnList returnPreferred last5gs plmns) else none
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.4.1-005	FiveGLean.TS23502.EpsN26Idle.ueStoreFromPco	5b2044ec6d31c407	38ff1ab1a182c2a4	fcd5023d3f3b485b	received.qos.or stored.qos
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.4.1-007	FiveGLean.TS23502.EpsN26Idle.ueStoreFromPco	d4fc3c25dbd6e25b	38ff1ab1a182c2a4	fcd5023d3f3b485b	received.snssai.or stored.snssai
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.1.5.4.1-008	FiveGLean.TS23502.EpsN26Idle.ueStoreFromPco	2c044affaa925b2a	38ff1ab1a182c2a4	fcd5023d3f3b485b	received.smallDataRate.or stored.smallDataRate
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.2.1-002	FiveGLean.TS23502.EpsWithoutN26.discoverSmf	dd5ce56828c29153	9be48e734f2380a3	ea788c9548e81843	nfDiscovery ⟨s5s8FqdnFromUdm⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.2.2-002	FiveGLean.TS23502.EpsWithoutN26.dualMayMoveAt	2dd7c1bc3e138fe3	1c024c9ccc392982	db1e5d7f2e9137d7	completedAt ≤ now
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.2.3-007	FiveGLean.TS23502.EpsWithoutN26.dualMayMoveAt	0c0fbb26bafda189	1c024c9ccc392982	db1e5d7f2e9137d7	completedAt ≤ now
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.2.2-005	FiveGLean.TS23502.EpsWithoutN26.releasesAddress	158ee7e4b671cd04	a65d30463d6adc7a	92a137a8a60849ef	Bool := !movedToEps
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.2.4.1-001	FiveGLean.TS23502.EpsWithoutN26.attachNasIndicator	7cfb2426ee8b4e81	ba93d88fb8c83c9e	1c477560c4e25ab7	if supports5gcNas then [.fiveGNas] else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.3.3-001	FiveGLean.TS23502.EpsWithoutN26.ikeNasIndication	d62efbd52a58cbb8	40a15108d8b41fac	6a33b954addb36cb	if capable5gcNas then [.fiveGNas] else []
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.3.2-001	FiveGLean.TS23502.EpsWithoutN26.hSmfReleaseUpdate	06f3ff7421e912d2	4226eb79524970ea	4130f48fc8ec2e2f	⟨movedToOtherSystem⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.2-002	FiveGLean.TS23502.EpsWithoutN26.hSmfReleaseUpdate	dabd485d10a17152	4226eb79524970ea	4130f48fc8ec2e2f	⟨movedToOtherSystem⟩
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.3.2-002	FiveGLean.TS23502.EpsWithoutN26.sendsReleaseCommand	b1d94a550b0cb303	c07ba21c69b76751	a623ba4a45b0af0f	!update.ueNotToBeNotified
+link	23502-56b5962a-1becdf.f.c	ok	REQ-23502-4.11.4.2-003	FiveGLean.TS23502.EpsWithoutN26.sendsReleaseCommand	b1d94a550b0cb303	c07ba21c69b76751	a623ba4a45b0af0f	!update.ueNotToBeNotified
