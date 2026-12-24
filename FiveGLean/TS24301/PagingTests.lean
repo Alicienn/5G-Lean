@@ -23,13 +23,17 @@ private def ue : Ue :=
 #guard validT3415 3 5
 #guard (parameters true true true true [1] [2] none).csgList = none
 #guard (parameters true true true false [1] [2] none).csgList = some [1, 2]
-#guard (reactionPlain false true).resumesConnection
-#guard (reactionCiot false true).response = .suspendedBehaviour
+#guard (reactionPlain false false true).map (·.resumesConnection) == some true
+#guard reactionPlain true false true == none
+#guard (reactionCiot true false true).map (·.response) == some .suspendedBehaviour
 #guard (onAnswer ⟨some .t3413, false⟩ .serviceRequest ⟨false, false, false⟩).timer
   = some .t3413
 #guard (onAnswer ⟨some .t3413, false⟩ .tauRequest ⟨false, false, true⟩).timer = none
 #guard onExpiry .t3415 = .abortAndContinue
-#guard (withPriority ⟨some .t3413, false⟩ true .t3413).priority
+#guard (withPriority ⟨some .t3413, false⟩ true false false true .t3413).priority
+-- A finished paging with priority does not stop a later one.
+#guard (withPriority ⟨none, true⟩ false false true true .t3415).timer == some .t3415
+#guard (withPriority ⟨none, false⟩ true false false false .t3413).timer == none
 #guard onAttachDuringPaging false false = .progress
 #guard (onImsiPaging ue false).status = .notUpdated
 #guard (onImsiPaging ue true).bearers = []

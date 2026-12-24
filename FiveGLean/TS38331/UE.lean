@@ -265,11 +265,11 @@ def Bearers.apply (b : Bearers) (c : RadioBearerConfig) : Bearers :=
     srb2 := b.srb2 || c.srb2Add
     drbs := kept ++ (c.drbToAdd.filter (fun d => d ∉ kept)).eraseDups }
 
-/-- Clause 5.3.14.2, for the access categories handled here (T390 is not
-modelled): an access attempt is barred when T302 is running and the access
-category is neither '0' nor '2'; otherwise category '0' is allowed and the other
-categories follow the barring check of 5.3.14.5 (`uacAllowed`). -/
-@[req "REQ-38331-5.3.14.2-003" "REQ-38331-5.3.14.2-004"]
+/-- The part of clause 5.3.14.2 that this machine runs (T390 and multicast
+resumption are not modelled; `FiveGLean.TS38331.Uac` has the full procedure):
+an access attempt is barred when T302 is running and the access category is
+neither '0' nor '2'; otherwise category '0' is allowed and the other categories
+follow the barring check of 5.3.14.5 (`uacAllowed`). -/
 def accessBarred (ctx : TCtx T) (cat : Fin 64) (uacAllowed : Bool) : Bool :=
   if ctx.timers.isRunning .t302 && cat.val ≠ 0 && cat.val ≠ 2 then true
   else if cat.val = 0 then false
@@ -339,7 +339,7 @@ def radioLinkFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
 
 /-- "If T302 is running: stop timer T302 and perform the actions of clause
 5.3.14.4" (barring alleviation). -/
-@[req "REQ-38331-5.3.3.4-025" "REQ-38331-5.3.3.4-026" "REQ-38331-5.3.14.4-004"]
+@[req "REQ-38331-5.3.3.4-025" "REQ-38331-5.3.3.4-026"]
 def stopT302 (ctx : TCtx T) : List (TimerCmd T) × List Output :=
   if ctx.timers.isRunning .t302 then ([.stop .t302], [.upper .barringAlleviated]) else ([], [])
 
@@ -491,7 +491,7 @@ access control; if the attempt is barred, the procedure ends (upper layers are
 informed for a resume they requested; for an RNA update `pendingRNA-Update` is
 set); otherwise start T319, or T319a for small data transmission, clear
 `pendingRNA-Update` and send `RRCResumeRequest`. -/
-@[req "REQ-38331-5.3.13.2-004" "REQ-38331-5.3.13.2-016" "REQ-38331-5.3.13.2-089"]
+@[req "REQ-38331-5.3.13.2-016" "REQ-38331-5.3.13.2-089"]
 def initiateResume (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64) (cause : Fin 16)
     (uacAllowed : Bool) (trigger : ResumeTrigger) (sdt : Option (Fin 9) := none) : Reaction :=
   if accessBarred ctx cat uacAllowed then

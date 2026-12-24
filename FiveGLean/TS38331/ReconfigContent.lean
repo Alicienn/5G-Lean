@@ -100,7 +100,8 @@ def releaseOutsidePlmn (rplmn : Nat) (s : AppState) : AppState :=
 released. -/
 @[req "REQ-38331-5.3.5.3-057" "REQ-38331-5.3.5.3-058" "REQ-38331-5.3.5.3-059"
   "REQ-38331-5.3.5.3-060"]
-def releaseNotAllowed (s : AppState) : AppState := releaseApp (fun _ => true) s
+def releaseNotAllowed (allowed : Bool) (s : AppState) : AppState :=
+  if allowed then s else releaseApp (fun _ => true) s
 
 theorem released_reports_discarded (drop : AppConfig → Bool) (s : AppState) (i : Nat)
     (c : AppConfig) (h : c ∈ s.configs) (hd : c.idleInactive && drop c = true) (hi : c.id = i) :

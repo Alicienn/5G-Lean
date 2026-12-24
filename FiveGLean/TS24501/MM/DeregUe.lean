@@ -168,8 +168,8 @@ structure TriggerPolicy where
   deriving DecidableEq, Repr
 
 /-- Is the de-registration procedure invoked by this trigger? -/
-@[req "REQ-24501-5.5.2.1-002" "REQ-24501-5.5.2.1-003" "REQ-24501-5.5.2.1-010"
-  "REQ-24501-5.5.2.1-018" "REQ-24501-5.5.2.1-022" "REQ-24501-5.5.2.1-023"]
+@[req "REQ-24501-5.5.2.1-002" "REQ-24501-5.5.2.1-003" "REQ-24501-5.5.2.1-018"
+  "REQ-24501-5.5.2.1-022" "REQ-24501-5.5.2.1-023"]
 def Trigger.invoked (p : TriggerPolicy) (c : TriggerCtx) : Trigger → Bool
   | .switchOff => true
   | .usimRemoval => true
@@ -447,9 +447,7 @@ def finish (cfg : Config) (u : UeMm) (s : St) (r : Req) (extra : List Out) :
 /-- The sessions released on completion, for each access of the access type
 (PDU sessions, MBS multicast sessions, MA PDU sessions and the user plane
 resources over the access). -/
-@[req "REQ-24501-5.5.2.2.3-002" "REQ-24501-5.5.2.2.3-003" "REQ-24501-5.5.2.2.3-004"
-  "REQ-24501-5.5.2.2.3-005" "REQ-24501-5.5.2.2.3-006" "REQ-24501-5.5.2.2.4-002"
-  "REQ-24501-5.5.2.2.4-003" "REQ-24501-5.5.2.2.4-004" "REQ-24501-5.5.2.2.4-005"]
+@[req "REQ-24501-5.5.2.2.3-002" "REQ-24501-5.5.2.2.3-006" "REQ-24501-5.5.2.2.4-002"]
 def releasesScope (ss : Sessions) (sc : Scope) : List Out :=
   sc.accesses.flatMap fun a =>
     [Out.releaseSessions a]
@@ -531,8 +529,7 @@ does not start the signalling (it returns to its state, and may perform the
 local de-registration at once or after an implementation-dependent time; it
 starts the signalling, if still needed, when the barring is alleviated); if it
 has been sent, as for case a. -/
-@[req "REQ-24501-5.5.2.2.6-005" "REQ-24501-5.5.2.2.6-007" "REQ-24501-5.5.2.2.6-008"
-  "REQ-24501-5.5.2.2.6-009"]
+@[req "REQ-24501-5.5.2.2.6-005" "REQ-24501-5.5.2.2.6-007"]
 def onBarred (cfg : Config) (u : UeMm) (s : St) (b : Barring) (cat : Nat) (sent : Bool) :
     (UeMm × St) × List (TimerCmd UeTimer) × List Out :=
   match s.ongoing with
@@ -789,7 +786,7 @@ def St.setState (s : St) (a : Access) (v : AmfState) : St :=
 /-- The network-initiated procedure triggered by a UE-initiated one that is not
 due to switch off, and its 5GMM cause (clause 5.5.2.2.7). -/
 @[req "REQ-24501-5.5.2.2.7-002" "REQ-24501-5.5.2.2.7-004" "REQ-24501-5.5.2.2.7-006"
-  "REQ-24501-5.5.2.2.7-007" "REQ-24501-5.5.2.2.7-009" "REQ-24501-5.5.2.2.7-010"]
+  "REQ-24501-5.5.2.2.7-009"]
 def abnormal (c : Cell) (ueSupportsCag : Bool) : Option Out :=
   match c with
   | .normal => none
@@ -801,10 +798,8 @@ def abnormal (c : Cell) (ueSupportsCag : Bool) : Option Out :=
 /-- Complete the procedure for an access: release the sessions, mark the UE
 inactive, enter 5GMM-DEREGISTERED; over 3GPP access, delete the stored UE radio
 capability information or ID. -/
-@[req "REQ-24501-5.5.2.2.3-001" "REQ-24501-5.5.2.2.3-004" "REQ-24501-5.5.2.2.3-005"
-  "REQ-24501-5.5.2.2.3-007" "REQ-24501-5.5.2.2.4-001" "REQ-24501-5.5.2.2.4-003"
-  "REQ-24501-5.5.2.2.4-004" "REQ-24501-5.5.2.2.4-005" "REQ-24501-5.5.2.2.4-006"
-  "REQ-24501-5.5.2.1-016" "REQ-24501-5.5.2.2.3-003"]
+@[req "REQ-24501-5.5.2.2.3-001" "REQ-24501-5.5.2.2.3-007" "REQ-24501-5.5.2.2.4-001"
+  "REQ-24501-5.5.2.2.4-006" "REQ-24501-5.5.2.1-016"]
 def enterDeregistered (s : St) (a : Access) : St × List Out :=
   let s1 := s.setState a .deregistered
   let s2 := if a == .threeGpp then { s1 with radioCapability := none } else s1
@@ -880,7 +875,6 @@ inductive NetChoice where
   | networkInitiated
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-5.5.2.1-019" "REQ-24501-5.5.2.1-020"]
 def netChoice (connected : Bool) : NetChoice := if connected then .networkInitiated else .local
 
 end Amf

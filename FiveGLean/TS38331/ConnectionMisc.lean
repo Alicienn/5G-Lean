@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.Reception
 
 /-!
@@ -142,21 +143,76 @@ inductive Request where
   | resume (sdt : Bool)
   deriving Repr, DecidableEq
 
-/-- What `RRCReject` does to the radio bearers of an SDT resume. -/
+/-- A radio bearer, signalling or data. -/
+inductive Rb where
+  | srb (id : Nat)
+  | drb (id : Nat)
+  deriving Repr, DecidableEq
+
+/-- What `RRCReject` in answer to a resume request does to the radio bearers.
+For a resume for SDT: discard the PDCP SDUs and re-establish RLC for SRB1 and,
+if resumed, SRB2; suspend PDCP and re-establish RLC for each DRB that is not
+suspended. For every resume: suspend SRB1 and the bearers configured for
+SDT. `drbs` gives each DRB with whether it is suspended. -/
 @[req "REQ-38331-5.3.15.2-013" "REQ-38331-5.3.15.2-015" "REQ-38331-5.3.15.2-016"
   "REQ-38331-5.3.15.2-017"]
-def sdtBearerActions (srbs drbs : List Nat) : List (String × Nat) :=
-  srbs.flatMap (fun s => [("discard PDCP SDUs", s), ("re-establish RLC", s)])
-    ++ drbs.flatMap (fun d => [("suspend PDCP", d), ("re-establish RLC", d)])
-    ++ (srbs ++ drbs).map (("suspend", ·))
+def rejectBearerActions (forSdt srb2Resumed : Bool) (drbs : List (Nat × Bool))
+    (sdtBearers : List Rb) : List (String × Rb) :=
+  (if forSdt then
+    (if srb2Resumed then [Rb.srb 1, Rb.srb 2] else [Rb.srb 1]).flatMap
+        (fun s => [("discard PDCP SDUs", s), ("re-establish RLC", s)])
+      ++ (drbs.filter (!·.2)).flatMap
+        (fun d => [("indicate PDCP suspend", Rb.drb d.1), ("re-establish RLC", Rb.drb d.1)])
+  else [])
+    ++ (Rb.srb 1 :: sdtBearers).map (("suspend", ·))
 
-/-- The RLC entity of each signalling bearer of the SDT is re-established. -/
+/-- For a resume for SDT, the RLC entity is re-established for SRB1 and, if it
+is resumed, for SRB2. -/
 @[req "REQ-38331-5.3.15.2-014"]
-theorem sdt_signalling_rlc_reestablished (srbs drbs : List Nat) (s : Nat) (h : s ∈ srbs) :
-    ("re-establish RLC", s) ∈ sdtBearerActions srbs drbs := by
-  unfold sdtBearerActions
-  refine List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl ?_)))
-  exact List.mem_flatMap.mpr ⟨s, h, by simp⟩
+theorem sdt_signalling_rlc_reestablished (srb2Resumed : Bool) (drbs : List (Nat × Bool))
+    (sdtBearers : List Rb) :
+    ("re-establish RLC", Rb.srb 1) ∈ rejectBearerActions true srb2Resumed drbs sdtBearers ∧
+      (srb2Resumed = true →
+        ("re-establish RLC", Rb.srb 2) ∈ rejectBearerActions true srb2Resumed drbs sdtBearers) := by
+  cases srb2Resumed <;> simp [rejectBearerActions]
+
+#guard rejectBearerActions false false [(1, false)] [] = [("suspend", .srb 1)]
+
+/-- `RRCReject` in answer to a resume request sets `pendingRNA-Update` when the
+resume is due to an RNA update, or is for SDT and T380 has expired. -/
+@[req "REQ-38331-5.3.15.2-011"]
+def rejectSetsPendingRna (dueToRnaUpdate forSdt t380Expired : Bool) : Bool :=
+  dueToRnaUpdate || (forSdt && t380Expired)
+
+/-- The AS keys that a resume derives (clause 5.3.13.3). -/
+inductive AsKey where
+  | kgnb | krrcEnc | krrcInt | kupInt | kupEnc
+  deriving Repr, DecidableEq
+
+structure ResumeKeys where
+  /-- The keys derived in accordance with 5.3.13.3. -/
+  derived : List AsKey
+  /-- The keys of the stored UE Inactive AS context. -/
+  stored : List AsKey
+  deriving Repr, DecidableEq
+
+/-- `RRCReject` in answer to a resume request discards the current `KgNB`,
+`KRRCenc`, `KRRCint`, `KUPint` and `KUPenc` keys that the resume derived; the
+stored context keeps its own. -/
+@[req "REQ-38331-5.3.15.2-012"]
+def discardResumeKeys (k : ResumeKeys) : ResumeKeys :=
+  { k with derived := k.derived.filter (· ∉ [.kgnb, .krrcEnc, .krrcInt, .kupInt, .kupEnc]) }
+
+/-- What upper layers are told when `RRCReject` answers a request of theirs. -/
+@[req "REQ-38331-5.3.15.2-008"]
+def rejectBarringNotice (requestedByUpperLayers : Bool) : Option Uac.Answer :=
+  if requestedByUpperLayers then some (.barredAllExcept [0, 2]) else none
+
+/-- What upper layers are told when an `RRCRelease` with `waitTime` sends the
+UE to RRC_IDLE. -/
+@[req "REQ-38331-5.3.11-007"]
+def releaseBarringNotice (releaseHadWaitTime : Bool) : Option Uac.Answer :=
+  if releaseHadWaitTime then some (.barredAllExcept [0, 2]) else none
 
 /-- An inactive UE keeps monitoring paging while T302 runs. -/
 @[req "REQ-38331-5.3.15.2-019"]

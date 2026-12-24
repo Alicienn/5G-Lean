@@ -116,7 +116,8 @@ inductive GrantKind where
   | normal
   /-- Initial transmission of CG-SDT with CCCH message (or its retransmission). -/
   | sdtInitial
-  /-- First PUSCH transmission of RACH-less handover or LTM cell switch. -/
+  /-- First PUSCH transmission of RACH-less handover or LTM cell switch (or its
+  retransmission). -/
   | rachless
   deriving Repr, DecidableEq
 
@@ -135,11 +136,13 @@ structure UlGrantIn where
   /-- Grant on PDCCH for the C-RNTI that completed the Random Access for beam
   failure recovery in `ra-ResponseWindow`. -/
   bfrRaCompleted : Bool := false
-  /-- The grant is part of a bundle of a configured grant that may be used for
-  initial transmission and no MAC PDU has been obtained for the bundle. -/
-  bundleInitialNoPdu : Bool := false
-  /-- The grant is part of a bundle of a configured grant. -/
+  /-- The grant is part of a bundle. -/
   partOfBundle : Bool := false
+  /-- The grant of the bundle may be used for initial transmission according to
+  clause 6.1.2.3 of TS 38.214. -/
+  bundleMayBeInitial : Bool := false
+  /-- No MAC PDU has been obtained for the bundle. -/
+  bundleNoPdu : Bool := false
   /-- Overlaps with a grant in RAR / MSGA payload. -/
   overlapsRarOrMsgA : Bool := false
   /-- Overlaps with another grant received on the PDCCH. -/
@@ -505,13 +508,13 @@ def isNewTx (g : UlGrantIn) (p : ProcState) : Bool :=
   || (g.addr == .cRnti && p.bufferEmpty)
   || g.addr == .rar || g.addr == .msgA
   || (g.addr == .cRnti && g.bfrRaCompleted)
-  || (g.addr == .configured && g.bundleInitialNoPdu)
+  || (g.addr == .configured && g.partOfBundle && g.bundleMayBeInitial && g.bundleNoPdu)
 
 /-- Retransmission grants that the HARQ entity ignores (5.4.2.1). -/
 @[req "REQ-38321-5.4.2.1-019"]
 def retxIgnored (c : UlHarqConfig) (g : UlGrantIn) (p : ProcState) : Bool :=
   (g.addr == .csRnti && p.bufferEmpty)
-  || (g.partOfBundle && g.bundleInitialNoPdu)
+  || (g.partOfBundle && g.bundleNoPdu)
   || (g.partOfBundle && g.addr == .configured && g.overlapsRarOrMsgA)
   || (!c.lchBasedPrioritization && g.partOfBundle && g.addr == .configured
       && g.overlapsPdcchGrant && (!c.sTx2Panel || g.overlapSameCoresetPool))

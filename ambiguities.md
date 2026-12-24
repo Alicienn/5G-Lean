@@ -3544,6 +3544,20 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
+### AMB-3833103: TS 38.331 same number of coresetPoolIndex values in a TCI list
+
+- **TS / clause**: TS 38.331, clause 6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-38331-6.3.2-043 says the network should not configure serving cells "with a BWP
+  with different number of coresetPoolIndexes in the same list". It does not say whether two
+  bandwidth parts of one cell are compared, or only bandwidth parts of different cells.
+- **Interpretation chosen**: all the bandwidth parts of all the cells of the list have the same
+  number of values (`FieldCg.samePoolCount`), so that a bandwidth part switch cannot make the
+  cells of a list differ.
+- **Alternatives**: compare only bandwidth parts of different cells.
+- **CR reference**: none
+
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
 - **TS / clause**: TS 38.321, clause 5.27.1
@@ -9634,3 +9648,16 @@ does not say whether only the three together are excluded or any two of them.
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf.Assist.apply`
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
+
+### AMB-38331-CFG-1: when the successful handover report is determined
+
+- **TS / clause**: TS 38.331, clause 5.3.5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: unclear condition
+- **Issue**: The report is determined "if the applied RRCReconfiguration is not due to a conditional reconfiguration execution upon cell selection while T311 was running, and ... not due to an MCG LTM cell switch execution upon cell selection while T311 was running; or if the applied RRCReconfiguration is not received when T316 was running". Read literally, the second alternative also determines the report for an execution upon cell selection that was not received while T316 ran, which makes the first alternative nearly redundant.
+- **Interpretation chosen**: The literal reading: (neither execution upon cell selection) or (T316 was not running). With T316 running, the `successHO-Config` of the source PCell and `thresholdPercentageT304` are released.
+- **Alternatives**: A conjunction: determine only if neither execution upon cell selection and T316 was not running.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.Completion.successHandover`
+- **Status**: open
+- **Decided by**: author, 2026-12-24.

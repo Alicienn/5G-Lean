@@ -18,16 +18,19 @@ open FiveGLean.TS24301.Attach
 #guard (wusAssistanceOutcome true true true true false).includesNegotiated == false
 #guard (wusAssistanceOutcome true true false false true).erasesNegotiated
 #guard sfParamsMayBeSent true true true { waitTime := some 5 } && !sfParamsMayBeSent true true true {}
-#guard unavailabilityDuration (some 3) (some 9) == some 3 && unavailabilityDuration none (some 9) == some 9
-#guard unavailabilityStartOrReceived none 100 == 100
-#guard unavailabilityReachability true false == (true, true)
+#guard unavailabilityDuration (some { duration := some 3 }) .ue (some 9) == some 3 &&
+  unavailabilityDuration (some {}) .coverage (some 9) == some 9 && unavailabilityDuration none .coverage (some 9) == none
+#guard unavailabilityStartOrReceived (some {}) 100 == some 100 && unavailabilityStartOrReceived none 100 == none
+#guard releasesAfterUpdate (some {}) && !releasesAfterUpdate (some { start := some 1 }) && !releasesAfterUpdate none
 #guard timerBases true true == [.duration, .start]
 #guard bearersDeactivatedByStatus [5, 6, 7] [5] == [6, 7]
 #guard pdnDeactivatedLocally true true false == false && pdnDeactivatedLocally true true true
 #guard combinedUpdateResult true true true && !combinedUpdateResult false true true
 #guard isrDeactivated false true && !isrDeactivated false false
 #guard mustInformBearerDeactivation true false true && !mustInformBearerDeactivation true true false
-#guard siptoAction true false == .detachReattach && siptoAction false true == .deactivateReactivationRequested
+#guard siptoAction true (.collocatedLGw 1 (some 2)) true true false false == some .detachReattachRequired
+#guard siptoAction true (.standaloneGw 1 none) false false false true == some (.deactivateDefaultBearer 39)
+#guard siptoAction true (.standaloneGw 1 (some 1)) true true true false == none
 #guard reestablishWhenActive true true == .withoutControlPlaneOnly && reestablishWhenActive false false == .nothing
 #guard iwkN26Bit true true true == some false && iwkN26Bit false true true == none
 #guard featureBitsB true true false true false true true == (true, false, true)

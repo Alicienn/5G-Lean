@@ -460,15 +460,18 @@ structure TwoTagResource where
   deriving Repr, DecidableEq
 
 /-- Resources cleared when the `timeAlignmentTimer` of TAG `g` expires on a two-TAG Serving Cell
-whose other TAG's timer is still running (clause 5.2). -/
+whose other TAG's timer is still running (clause 5.2); `none` when the Serving Cell of `g` has no
+other TAG or that TAG's timer is not running. -/
 @[req "REQ-38321-5.2-066" "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069"]
-def twoTagResourcesToClear (g : TagId) (dlAssignments ulGrants spCsiPusch : List TwoTagResource) :
-    List Nat × List Nat × List Nat × TaOutput :=
+def twoTagResourcesToClear (cfg : TaConfig) (ctx : TCtx TaTimer) (g : TagId)
+    (dlAssignments ulGrants spCsiPusch : List TwoTagResource) :
+    Option (List Nat × List Nat × List Nat × TaOutput) :=
+  if !(cfg.otherTag g).any fun o => ctx.timers.isRunning (.timeAlignmentTimer o) then none else
   let associated := fun (r : TwoTagResource) => !r.tciTags.isEmpty && r.tciTags.all (· == g)
-  ((dlAssignments.filter associated).map (·.id),
-   (ulGrants.filter associated).map (·.id),
-   (spCsiPusch.filter associated).map (·.id),
-   .maintainNta false g)
+  some ((dlAssignments.filter associated).map (·.id),
+    (ulGrants.filter associated).map (·.id),
+    (spCsiPusch.filter associated).map (·.id),
+    .maintainNta false g)
 
 /-- Expiry of `timeAlignmentTimer` of TAG `g` (clause 5.2). -/
 def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) : TaStep :=
@@ -764,11 +767,17 @@ theorem cltmCandidateTac_stores_and_starts (cfg : TaConfig) (ctx : TCtx TaTimer)
 /-! ## Module checks -/
 
 example :
-    twoTagResourcesToClear 1
+    twoTagResourcesToClear { otherTag := fun _ => some 0 }
+      { timers := ⟨fun _ => some 5⟩, now := 0 } 1
       [{ id := 10, tciTags := [1, 1] }, { id := 11, tciTags := [1, 2] }]
       [{ id := 20, tciTags := [1] }]
       [{ id := 30, tciTags := [] }] =
-      ([10], [20], [], .maintainNta false 1) := by decide
+      some ([10], [20], [], .maintainNta false 1) := by decide
+
+example :
+    twoTagResourcesToClear { otherTag := fun _ => some 0 }
+      { timers := ⟨fun _ => none⟩, now := 0 } 1 [{ id := 10, tciTags := [1] }] [] [] =
+      none := by decide
 
 example :
     (onUlSyncIndication {} {} true).2.2 =

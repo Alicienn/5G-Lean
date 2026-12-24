@@ -69,6 +69,7 @@ structure Accept where
   deletesCapabilityIds : Bool := false
   allowedPlmn : Bool := false
   hasNewDisasterList : Bool := false
+  smsOnlyRequested : Bool := false
   deriving Repr
 
 /-- PSM is granted only when asked for, supported and accepted. -/
@@ -118,37 +119,62 @@ def attachSatellite (c : Accept) : List NetIe :=
   ieIf c.needsUnavailabilityParameters .unavailability ++
   ieIf c.needsStoreAndForwardParameters .storeAndForward
 
-/-- Back-off and service gap timers that may be offered. -/
-@[req "REQ-24301-8.2.1.18-001",
-  req "REQ-24301-8.2.1.20-001",
-  req "REQ-24301-8.2.1.20-002",
-  req "REQ-24301-8.2.1.20-003"]
+/-! ### Permissions of ATTACH ACCEPT -/
+
+/-- T3448 may be offered when control plane congestion control is active and the UE supports the
+timer. -/
+@[req "REQ-24301-8.2.1.18-001"]
+def mayIncludeT3448 (c : Accept) : Bool := c.cpCongestionActive && c.ueSupportsT3448
+
+/-- T3447 may be offered when the UE indicated service gap control and the EMM context holds a
+service gap time. -/
+@[req "REQ-24301-8.2.1.20-001" "REQ-24301-8.2.1.20-002" "REQ-24301-8.2.1.20-003"]
+def mayIncludeT3447 (c : Accept) : Bool := c.ueSupportsServiceGap && c.hasServiceGapTime
+
+/-- A capability identity may be assigned in WB-S1 mode with RACS on both sides. -/
+@[req "REQ-24301-8.2.1.22-001"]
+def mayIncludeCapabilityId (c : Accept) : Bool :=
+  c.wbS1 && c.bothSupportRacs && c.assignsCapabilityId
+
+/-- The deletion of the capability identities may be requested in WB-S1 mode with RACS on both
+sides. -/
+@[req "REQ-24301-8.2.1.23-001"]
+def mayIncludeCapabilityIdDeletion (c : Accept) : Bool :=
+  c.wbS1 && c.bothSupportRacs && c.deletesCapabilityIds
+
+/-- The additional update result may tell how a combined or CIoT attach succeeded. -/
+@[req "REQ-24301-8.2.1.11-001" "REQ-24301-8.2.1.11-002" "REQ-24301-8.2.1.11-003"]
+def mayIncludeUpdateResult (c : Accept) : Bool :=
+  (c.combined && (c.successEpsAndNonEps || c.successSmsOnly)) ||
+    (c.ciotRequested && c.successSmsOnly)
+
+/-- The SMS services status may follow a normal attach for EPS services and "SMS only" that
+succeeded for EPS services only. -/
+@[req "REQ-24301-8.2.1.16-001"]
+def mayIncludeSmsStatus (c : Accept) : Bool :=
+  !c.combined && c.smsOnlyRequested && c.successEpsOnly
+
+/-- An allowed PLMN may assign a new list of PLMNs for disaster conditions. -/
+@[req "REQ-24301-8.2.1.34-001"]
+def mayIncludeDisasterList (c : Accept) : Bool := c.allowedPlmn && c.hasNewDisasterList
+
+/-- A network that uses the back-off and service gap permissions. -/
 def attachBackoff (c : Accept) : List NetIe :=
-  ieIf (c.cpCongestionActive && c.ueSupportsT3448) .t3448 ++
-  ieIf (c.ueSupportsServiceGap && c.hasServiceGapTime) .t3447
+  ieIf (mayIncludeT3448 c) .t3448 ++ ieIf (mayIncludeT3447 c) .t3447
 
-/-- UE radio capability ID assignment and deletion, in WB-S1 mode with RACS on both sides. -/
-@[req "REQ-24301-8.2.1.22-001",
-  req "REQ-24301-8.2.1.23-001"]
+/-- A network that assigns and deletes capability identities as permitted. -/
 def attachRacs (c : Accept) : List NetIe :=
-  ieIf (c.wbS1 && c.bothSupportRacs && c.assignsCapabilityId) .radioCapabilityId ++
-  ieIf (c.wbS1 && c.bothSupportRacs && c.deletesCapabilityIds) .radioCapabilityIdDeletion
+  ieIf (mayIncludeCapabilityId c) .radioCapabilityId ++
+  ieIf (mayIncludeCapabilityIdDeletion c) .radioCapabilityIdDeletion
 
-/-- The additional update result tells how a combined or CIoT attach succeeded. -/
-@[req "REQ-24301-8.2.1.11-001",
-  req "REQ-24301-8.2.1.11-002",
-  req "REQ-24301-8.2.1.11-003"]
+/-- A network that reports the additional update result when permitted. -/
 def attachUpdateResult (c : Accept) : List NetIe :=
-  ieIf ((c.combined && (c.successEpsAndNonEps || c.successSmsOnly)) ||
-    (c.ciotRequested && c.successSmsOnly)) .additionalUpdateResult
+  ieIf (mayIncludeUpdateResult c) .additionalUpdateResult
 
-/-- SMS services status after a normal attach that only succeeded for EPS services, and the
-disaster PLMN list from an allowed PLMN. -/
-@[req "REQ-24301-8.2.1.16-001",
-  req "REQ-24301-8.2.1.34-001"]
+/-- A network that sends the SMS services status and the disaster PLMN list when permitted. -/
 def attachOther (c : Accept) : List NetIe :=
-  ieIf (!c.combined && c.successEpsOnly) .smsServicesStatus ++
-  ieIf (c.allowedPlmn && c.hasNewDisasterList) .disasterPlmnList
+  ieIf (mayIncludeSmsStatus c) .smsServicesStatus ++
+  ieIf (mayIncludeDisasterList c) .disasterPlmnList
 
 /-! ## Absent information elements -/
 

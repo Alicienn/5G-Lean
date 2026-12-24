@@ -145,21 +145,26 @@ structure Reaction where
   resumesConnection : Bool
   deriving DecidableEq, Repr
 
-/-- Without control plane CIoT optimization the UE starts a service request or a tracking area
-update, and resumes a suspended connection. `update` states that an update is needed. -/
+/-- Without control plane CIoT optimization the UE stops T3346, starts a service request or a
+tracking area update and resumes a suspended connection. `update` states that an update is what
+the UE starts. -/
 @[req "REQ-24301-5.6.2.2.1.1-025", req "REQ-24301-5.6.2.2.1.1-026",
   req "REQ-24301-5.6.2.2.1.1-027"]
-def reactionPlain (update suspended : Bool) : Reaction :=
-  ⟨true, if update then .trackingAreaUpdate else .serviceRequest, suspended⟩
+def reactionPlain (cpCiot update suspended : Bool) : Option Reaction :=
+  if cpCiot then none
+  else some ⟨true, if update then .trackingAreaUpdate else .serviceRequest, suspended⟩
 
-/-- With control plane CIoT optimization a suspended connection follows 5.3.1.3. -/
+/-- With control plane CIoT optimization the UE stops T3346 and starts a service request or a
+tracking area update; a suspended connection follows 5.3.1.3. -/
 @[req "REQ-24301-5.6.2.2.1.1-028", req "REQ-24301-5.6.2.2.1.1-029",
   req "REQ-24301-5.6.2.2.1.1-030", req "REQ-24301-5.6.2.2.1.1-031"]
-def reactionCiot (update suspended : Bool) : Reaction :=
-  ⟨true,
-    if update then .trackingAreaUpdate
-    else if suspended then .suspendedBehaviour else .serviceRequest,
-    false⟩
+def reactionCiot (cpCiot update suspended : Bool) : Option Reaction :=
+  if cpCiot then
+    some ⟨true,
+      if update then .trackingAreaUpdate
+      else if suspended then .suspendedBehaviour else .serviceRequest,
+      false⟩
+  else none
 
 /-- A MUSIM UE may reject the paging with a service request when the network supports it. -/
 @[req "REQ-24301-5.6.2.2.1.1-032", req "REQ-24301-5.6.2.3.1-011"]
@@ -230,16 +235,22 @@ def onExpiry : Timer → Expiry
   | .t3413 => .mayRepage
   | .t3415 => .abortAndContinue
 
-/-- The reason for paging with priority is met and local policy allows it. -/
-def priorityDue (priorityBearer mpsSms allowed : Bool) : Bool :=
-  (priorityBearer || mpsSms) && allowed
+/-- The network pages with priority: it receives data or signalling for a priority bearer, an MT
+SMS over NAS with MPS priority for messaging, or a Diameter MT SMS with an MPS DRMP value, and
+local policy allows it. -/
+def priorityDue (priorityBearer mtSmsMps diameterMtSmsMps localPolicyAllows : Bool) : Bool :=
+  (priorityBearer || mtSmsMps || diameterMtSmsMps) && localPolicyAllows
 
-/-- A paging without priority is stopped and repeated with priority; an idle MME pages with
-priority at once. -/
+/-- A network waiting for the answer to a paging without priority stops the timer and pages with
+priority; without an ongoing paging it pages with priority. -/
 @[req "REQ-24301-5.6.2.2.1.1-041", req "REQ-24301-5.6.2.2.1.1-042",
   req "REQ-24301-5.6.2.2.2-003", req "REQ-24301-5.6.2.2.2-004"]
-def withPriority (m : Mme) (due : Bool) (timer : Timer) : Mme :=
-  if due && !m.priority then ⟨some timer, true⟩ else m
+def withPriority (m : Mme) (priorityBearer mtSmsMps diameterMtSmsMps localPolicyAllows : Bool)
+    (timer : Timer) : Mme :=
+  if priorityDue priorityBearer mtSmsMps diameterMtSmsMps localPolicyAllows &&
+      !(m.timer.isSome && m.priority) then
+    ⟨some timer, true⟩
+  else m
 
 /-! ## 5.6.2.2.1.2 Abnormal cases on the network side -/
 

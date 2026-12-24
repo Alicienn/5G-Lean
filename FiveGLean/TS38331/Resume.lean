@@ -91,11 +91,18 @@ structure InitCtx where
   sdt : Bool := false
   /-- `ta-Report` or `ta-ReportATG` is enabled and supported. -/
   taReport : Bool := false
+  /-- The stored `nextHopChainingCount` of the previous `RRCRelease`. -/
+  ncc : Nat := 0
   /-- The bearers with their SDT and compression configuration, and where the
   resume is initiated. -/
   sdtBearers : List ResumeBearers.Bearer := []
   place : ResumeBearers.Place := {}
   reception : Reception.Ctx
+
+/-- The keys derived for a resume. -/
+inductive Key where
+  | krrcEnc | krrcInt | kupInt | kupEnc
+  deriving Repr, DecidableEq
 
 inductive Out where
   | reception (o : Reception.Out)
@@ -113,12 +120,19 @@ inductive Out where
   | releaseCgSdt
   | stopCgSdtTat
   | releaseNcdSsb
+  | initiatedForSdt
   | sdtOngoing
   | taReport
-  | deriveKgnb
-  | deriveAsKeys
-  | applyIntegrity
-  | applyCiphering
+  /-- `KgNB` from the current one or the NH, with this
+  `nextHopChainingCount`. -/
+  | deriveKgnb (ncc : Nat)
+  | deriveKey (key : Key)
+  /-- Integrity protection with these keys, for every radio bearer except SRB0
+  and the MRBs. -/
+  | applyIntegrityExceptSrb0AndMrbs (keys : List Key)
+  /-- Ciphering with these keys, for every radio bearer except SRB0 and the
+  MRBs. -/
+  | applyCipheringExceptSrb0AndMrbs (keys : List Key)
   | bearer (i : ResumeBearers.Indication)
   | sendRequest
 
@@ -136,8 +150,13 @@ def srb0Setup (c : InitCtx) : List Out :=
 
 /-- Keys, protection and bearers of the request (5.3.13.3): protection is on
 before SRB1 is resumed. -/
+def securitySteps (c : InitCtx) : List Out :=
+  [.deriveKgnb c.ncc, .deriveKey .krrcEnc, .deriveKey .krrcInt, .deriveKey .kupInt,
+    .deriveKey .kupEnc, .applyIntegrityExceptSrb0AndMrbs [.krrcInt, .kupInt],
+    .applyCipheringExceptSrb0AndMrbs [.krrcEnc, .kupEnc]]
+
 def requestSteps (c : InitCtx) : List Out :=
-  [.deriveKgnb, .deriveAsKeys, .applyIntegrity, .applyCiphering]
+  securitySteps c
   ++ (ResumeBearers.steps c.place c.sdt 1 c.sdtBearers).map .bearer
   ++ [.sendRequest]
 
@@ -146,7 +165,7 @@ def instructions (c : InitCtx) : List Out :=
   srb1Defaults c ++ srb0Setup c
   ++ (if c.staleCgSdt then [.releaseCgSdt, .stopCgSdtTat] else [])
   ++ (if c.staleNcdSsb then [.releaseNcdSsb] else [])
-  ++ (if c.sdt then [.sdtOngoing] else [.stopCgSdtTat])
+  ++ (if c.sdt then [.initiatedForSdt, .sdtOngoing] else [.stopCgSdtTat])
   ++ (if c.taReport then [.taReport] else [])
   ++ requestSteps c
 
@@ -297,7 +316,8 @@ theorem stale_sdt_released (c : InitCtx) (d : Config) :
 @[req "REQ-38331-5.3.13.2-083" "REQ-38331-5.3.13.2-085" "REQ-38331-5.3.13.2-087"
   "REQ-38331-5.3.13.2-088"]
 theorem sdt_or_not (c : InitCtx) (d : Config) :
-    (if c.sdt then .sdtOngoing ∈ (initiate c d).2 else .stopCgSdtTat ∈ (initiate c d).2) ∧
+    (if c.sdt then .initiatedForSdt ∈ (initiate c d).2 ∧ .sdtOngoing ∈ (initiate c d).2
+      else .stopCgSdtTat ∈ (initiate c d).2) ∧
       (c.taReport = true → .taReport ∈ (initiate c d).2) := by
   refine ⟨?_, fun h => ?_⟩
   · cases h : c.sdt <;> simp [initiate, instructions, h]
@@ -312,16 +332,14 @@ bearers are resumed and the request submitted. -/
 @[req "REQ-38331-5.3.13.3-012" "REQ-38331-5.3.13.3-013" "REQ-38331-5.3.13.3-014"
   "REQ-38331-5.3.13.3-015"]
 theorem security_before_request (c : InitCtx) :
-    ∃ rest, requestSteps c =
-      [.deriveKgnb, .deriveAsKeys, .applyIntegrity, .applyCiphering] ++ rest ∧
-      .sendRequest ∈ rest := by
+    ∃ rest, requestSteps c = securitySteps c ++ rest ∧ .sendRequest ∈ rest := by
   refine ⟨(ResumeBearers.steps c.place c.sdt 1 c.sdtBearers).map .bearer ++ [.sendRequest],
     ?_, by simp⟩
   simp [requestSteps]
 
 @[req "REQ-38331-5.3.13.3-027"]
 theorem request_last (c : InitCtx) : (requestSteps c).getLast? = some .sendRequest := by
-  have h : requestSteps c = ([.deriveKgnb, .deriveAsKeys, .applyIntegrity, .applyCiphering]
+  have h : requestSteps c = (securitySteps c
       ++ (ResumeBearers.steps c.place c.sdt 1 c.sdtBearers).map .bearer) ++ [.sendRequest] := rfl
   rw [h, List.getLast?_concat]
 
@@ -342,7 +360,7 @@ def deactivate (g : CellGroup.Group) : CellGroup.Group :=
 configuration procedure runs instead; otherwise the SCells and the SCG are
 released unless the message restores them, and the SCells are deactivated. -/
 def restore (c : Reception.Ctx) (m : Message) : Stage :=
-  if m.content.fullConfig then Reception.fullConfiguration
+  if m.content.fullConfig then Reception.fullConfiguration c m.content
   else
     Stage.then
       (fun d => if m.restoreMcgSCells then (d, [])
@@ -351,6 +369,7 @@ def restore (c : Reception.Ctx) (m : Message) : Stage :=
       (fun d => ({ d with mcg := deactivate d.mcg, scg := deactivate d.scg }, []))
 
 /-- Every bearer and channel that the context held suspended is resumed. -/
+@[req "REQ-38331-5.3.13.4-044"]
 def resumeBearers : Stage := fun d =>
   ({ d with suspended := {} }, [.resumeSuspendedBearers])
 
@@ -406,7 +425,8 @@ theorem app_configured (c : Reception.Ctx) (m : Reception.Message) (d : Config) 
     (h : m.appLayerMeasConfig = some allowed) :
     .appLayer (.perform "5.3.5.13d") ∈ (configureApp c m d).2 ∧
       (allowed = false → (configureApp c m d).1.app =
-        ReconfigContent.releaseNotAllowed (ReconfigContent.releaseOutsidePlmn c.rplmn d.app)) := by
+        ReconfigContent.releaseNotAllowed false
+          (ReconfigContent.releaseOutsidePlmn c.rplmn d.app)) := by
   refine ⟨?_, fun k => ?_⟩
   · simp [configureApp, h, Reception.when_, Reception.appLayer, ReconfigContent.appLayerFollowUp]
   · simp [configureApp, h, Reception.when_, Reception.appLayer, k]
@@ -414,7 +434,8 @@ theorem app_configured (c : Reception.Ctx) (m : Reception.Message) (d : Config) 
 /-- The remaining parts of the message, ending with the remote UE and sidelink
 configurations. -/
 @[req "REQ-38331-5.3.13.4-042" "REQ-38331-5.3.13.4-043"]
-def configureSidelink (m : Reception.Message) : Stage := Reception.sidelinkAndRelay m
+def configureSidelink (c : Reception.Ctx) (m : Reception.Message) : Stage :=
+  Reception.sidelinkAndRelay c m
 
 /-- The configuration of the message. -/
 def configure (c : Reception.Ctx) (m : Reception.Message) : Stage :=
@@ -424,7 +445,7 @@ def configure (c : Reception.Ctx) (m : Reception.Message) : Stage :=
   (configureEutraGapReporting m).then <|
   (releaseForeignApp c).then <|
   (configureApp c m).then <|
-  configureSidelink m
+  configureSidelink c m
 
 /-- The configuration after an accepted `RRCResume`: the bearers are resumed
 and then the measurement configuration of the message is applied. -/
@@ -435,8 +456,7 @@ def receive (c : Reception.Ctx) (m : Message) : Stage :=
   resumeBearers.then <|
   when_ m.content.measConfig (Reception.measConfig c)
 
-/-- All suspended bearers are resumed. -/
-@[req "REQ-38331-5.3.13.4-044"]
+/-- Lower layers are told to resume the suspended bearers. -/
 theorem resumes_all (c : Reception.Ctx) (m : Message) (d : Config) :
     .resumeSuspendedBearers ∈ (receive c m d).2 := by
   simp [receive, resumeBearers, Stage.then]
@@ -447,30 +467,39 @@ are deactivated. -/
 theorem restore_scells (c : Reception.Ctx) (m : Message) (d : Config)
     (h : m.content.fullConfig = false) :
     (m.restoreMcgSCells = false → (restore c m d).1.mcg.sCells = []) ∧
-      (∀ s ∈ (restore c m d).1.mcg.sCells, s.activated = false) := by
+      (∀ s ∈ (restore c m d).1.mcg.sCells, s.activated = false) ∧
+      (∀ s ∈ (restore c m d).1.scg.sCells, s.activated = false) := by
   have mrdc : ∀ x, (Reception.mrdcRelease c x).1.mcg = x.mcg := fun x => by
     unfold Reception.mrdcRelease
     rfl
-  refine ⟨fun k => ?_, fun s hs => ?_⟩
+  have : ∀ g : CellGroup.Group, ∀ s ∈ (deactivate g).sCells, s.activated = false := by
+    intro g s hs
+    obtain ⟨_, -, rfl⟩ := List.mem_map.mp hs
+    rfl
+  refine ⟨fun k => ?_, fun s hs => ?_, fun s hs => ?_⟩
   · cases hr : m.restoreScg <;> simp [restore, h, k, hr, Stage.then, deactivate, mrdc]
-  · have : ∀ g : CellGroup.Group, ∀ s ∈ (deactivate g).sCells, s.activated = false := by
-      intro g s hs
-      obtain ⟨_, -, rfl⟩ := List.mem_map.mp hs
-      rfl
-    cases hk : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
+  · cases hk : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
+      simp only [restore, h, hk, hr, Stage.then, Bool.false_eq_true, ite_false, ite_true] at hs <;>
+      exact this _ s hs
+  · cases hk : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
       simp only [restore, h, hk, hr, Stage.then, Bool.false_eq_true, ite_false, ite_true] at hs <;>
       exact this _ s hs
 
-/-- What the message asks to restore is kept: with both flags the cell groups
-keep their bearers. -/
+/-- Without a full configuration the master cell group of the context comes
+back, and so does the stored MR-DC cell group when `restoreSCG` keeps it. -/
 @[req "REQ-38331-5.3.13.4-010"]
 theorem restored (c : Reception.Ctx) (m : Message) (d : Config)
-    (h : m.content.fullConfig = false) (a : m.restoreMcgSCells = true)
-    (b : m.restoreScg = true) :
+    (h : m.content.fullConfig = false) :
     (restore c m d).1.mcg.bearers = d.mcg.bearers ∧
-      (restore c m d).1.scg.bearers = d.scg.bearers ∧
-      (restore c m d).1.scgConfigured = d.scgConfigured := by
-  simp [restore, h, a, b, Stage.then, deactivate]
+      (m.restoreScg = true → (restore c m d).1.scg.bearers = d.scg.bearers ∧
+        (restore c m d).1.scgConfigured = d.scgConfigured) := by
+  have mrdc : ∀ x, (Reception.mrdcRelease c x).1.mcg = x.mcg := fun x => by
+    unfold Reception.mrdcRelease
+    rfl
+  refine ⟨?_, fun b => ?_⟩
+  · cases ha : m.restoreMcgSCells <;> cases hr : m.restoreScg <;>
+      simp [restore, h, ha, hr, Stage.then, deactivate, mrdc]
+  · cases ha : m.restoreMcgSCells <;> simp [restore, h, ha, b, Stage.then, deactivate]
 
 /-- Without `restoreSCG` the MR-DC configuration of the context is released. -/
 @[req "REQ-38331-5.3.13.4-009"]
@@ -483,8 +512,30 @@ theorem restore_scg (c : Reception.Ctx) (m : Message) (d : Config)
 /-- A full configuration replaces the restoration. -/
 @[req "REQ-38331-5.3.13.4-007"]
 theorem full_config (c : Reception.Ctx) (m : Message) (h : m.content.fullConfig = true) :
-    restore c m = Reception.fullConfiguration := by
+    restore c m = Reception.fullConfiguration c m.content := by
   simp [restore, h]
+
+/-! ## The stored `suspendConfig` -/
+
+/-- The parts of a stored `suspendConfig`. -/
+inductive SuspendItem where
+  | fullIRnti
+  | shortIRnti
+  | ranPagingCycle
+  | ranNotificationAreaInfo
+  | t380
+  | nextHopChainingCount
+  | other (name : String)
+  deriving Repr, DecidableEq
+
+/-- `RRCResume` releases the `suspendConfig` except the
+`ran-NotificationAreaInfo`. -/
+@[req "REQ-38331-5.3.13.4-019"]
+def releaseSuspendConfig (stored : List SuspendItem) : List SuspendItem :=
+  stored.filter (· == .ranNotificationAreaInfo)
+
+#guard releaseSuspendConfig [.t380, .ranNotificationAreaInfo, .fullIRnti] =
+  [.ranNotificationAreaInfo]
 
 /-! ## What the answer tells -/
 
@@ -494,6 +545,8 @@ structure AnswerCtx where
   t331 : Bool := false
   multicastInactive : Bool := false
   cgSdt : Bool := false
+  /-- The `timeAlignmentTimer` of the PTAG of `tag-Id` is running. -/
+  ptagTatRunning : Bool := false
   /-- `srs-PosRRC-Inactive` or `srs-PosTx-Hopping` is configured. -/
   posSrs : Bool := false
   validityNonPreConfigured : Bool := false
@@ -510,7 +563,8 @@ inductive Action where
   | stopT319a
   | sdtNotOngoing
   | stopT331
-  | stopIdleMeasurements
+  /-- The actions of 5.7.8.3 on a stopped T331. -/
+  | releaseVarMeasIdleConfig
   | resetMac
   | stopCgSdtTat
   | startPtagTat
@@ -528,11 +582,11 @@ inductive Action where
 
 def stopTimers (c : AnswerCtx) : List Action :=
   (if c.t319a then [.stopT319a, .sdtNotOngoing] else [])
-  ++ (if c.t331 then [.stopT331, .stopIdleMeasurements] else [])
+  ++ (if c.t331 then [.stopT331, .releaseVarMeasIdleConfig] else [])
 
 def lowerLayers (c : AnswerCtx) : List Action :=
   (if c.multicastInactive then [.resetMac] else [])
-  ++ (if c.cgSdt then [.stopCgSdtTat, .startPtagTat] else [])
+  ++ (if c.cgSdt then .stopCgSdtTat :: (if c.ptagTatRunning then [] else [.startPtagTat]) else [])
   ++ (if c.posSrs then [.stopPosSrsTat] else [])
   ++ (if c.validityNonPreConfigured || (c.validityPreConfigured && !c.cellInValidityArea) then
       [.stopPosSrsValidityTat]
@@ -551,16 +605,19 @@ def answerActions (c : AnswerCtx) : List Action := stopTimers c ++ lowerLayers c
 @[req "REQ-38331-5.3.13.4-003" "REQ-38331-5.3.13.4-005" "REQ-38331-5.3.13.4-006"]
 theorem answer_stops_timers (c : AnswerCtx) :
     (c.t319a = true → .stopT319a ∈ answerActions c ∧ .sdtNotOngoing ∈ answerActions c) ∧
-    (c.t331 = true → .stopT331 ∈ answerActions c ∧ .stopIdleMeasurements ∈ answerActions c) := by
+    (c.t331 = true →
+      .stopT331 ∈ answerActions c ∧ .releaseVarMeasIdleConfig ∈ answerActions c) := by
   refine ⟨fun h => ?_, fun h => ?_⟩ <;> simp [answerActions, stopTimers, h]
 
 @[req "REQ-38331-5.3.13.4-014" "REQ-38331-5.3.13.4-015" "REQ-38331-5.3.13.4-016"
   "REQ-38331-5.3.13.4-017"]
 theorem answer_lower_layers (c : AnswerCtx) :
     (c.multicastInactive = true → .resetMac ∈ answerActions c) ∧
-    (c.cgSdt = true → .stopCgSdtTat ∈ answerActions c ∧ .startPtagTat ∈ answerActions c) ∧
+    (c.cgSdt = true → .stopCgSdtTat ∈ answerActions c ∧
+      (c.ptagTatRunning = false → .startPtagTat ∈ answerActions c)) ∧
     (c.posSrs = true → .stopPosSrsTat ∈ answerActions c) := by
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp [answerActions, lowerLayers, h]
+  refine ⟨fun h => ?_, fun h => ⟨?_, fun k => ?_⟩, fun h => ?_⟩ <;>
+    simp [answerActions, lowerLayers, *]
 
 @[req "REQ-38331-5.3.13.4-018"]
 theorem answer_validity_timer (c : AnswerCtx) (h : c.validityNonPreConfigured = true ∨
@@ -607,7 +664,7 @@ private theorem preserves_restore (c : Reception.Ctx) (m : Message) :
     Preserves (restore c m) := by
   unfold restore
   split
-  · exact Reception.preserves_fullConfiguration
+  · exact Reception.preserves_fullConfiguration c m.content
   refine .seq (fun d h => ?_) (.seq (fun d h => ?_) (fun d h => ?_))
   · split
     · exact h
@@ -628,9 +685,10 @@ theorem receive_wellFormed (c : Reception.Ctx) (m : Message)
           (.opt fun _ _ => Reception.preserves_radioBearers c _ _))
     have second : Preserves (configureSecondBearers c m.content) :=
       .seq (fun _ h => h) (.opt fun _ _ => Reception.preserves_radioBearers c _ _)
-    have side : Preserves (configureSidelink m.content) :=
+    have side : Preserves (configureSidelink c m.content) :=
       .seq (.opt fun _ _ _ h => { h with })
-        (.seq (.opt fun _ _ _ h => { h with }) (.opt fun _ _ _ h => { h with }))
+        (.seq (.opt fun _ _ _ h => { h with })
+          (.seq (.opt fun _ _ _ h => { h with }) (.opt fun _ _ _ h => { h with })))
     unfold configure
     refine .seq cells (.seq second (.seq (fun _ h => { h with }) (.seq (fun _ h => { h with })
       (.seq (fun _ h => { h with }) (.seq ?_ side)))))
