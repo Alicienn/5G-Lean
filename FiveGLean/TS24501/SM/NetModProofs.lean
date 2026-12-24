@@ -61,7 +61,8 @@ theorem alwaysOnInd_urllc (f : CmdFacts) (h1 : f.urllcFlow = true) (h2 : f.alway
 
 /-- Without the UE-requested modification upon the change from S1 mode, the indication is only
 sent for URLLC. -/
-theorem alwaysOnInd_none (f : CmdFacts) (h : f.s1n1 = false) (hu : f.urllcFlow = false) :
+theorem alwaysOnInd_none (f : CmdFacts) (h : f.firstUeModAfterS1 = false)
+    (hu : f.urllcFlow = false) :
     alwaysOnInd f = none := by
   simp [alwaysOnInd, h, hu]
 
@@ -70,7 +71,10 @@ theorem filtersWithinMax_iff (u m : Nat) : filtersWithinMax u m = true ↔ u ≤
   simp [filtersWithinMax]
 
 /-- The maximum is 16 when the UE did not give one, in the S1 mode to N1 mode situation. -/
-theorem maxFilters_default (known : Option Nat) : maxFilters true false none known = 16 := rfl
+theorem maxFilters_default (f : CmdFacts) (h : f.firstUeModAfterS1 = true)
+    (ty : FiveGLean.TS24501.IE.Sm.PduSessionType) (known : Option Nat) :
+    maxFilters f ty none known = 16 := by
+  simp [maxFilters, h]
 
 /-- An EAS rediscovery indication only contains ranges the UE supports. -/
 theorem easIndication_supported (n u : Bool) (w e : EasInd) (i : EasInd)
@@ -78,8 +82,25 @@ theorem easIndication_supported (n u : Bool) (w e : EasInd) (i : EasInd)
       (i.v6 = true → e.v6 = true) ∧ (i.fqdn = true → e.fqdn = true) := by
   unfold easIndication at h
   split at h
+  · simp only at h
+    split at h <;> cases h <;> simp
   · cases h
-    simp
+
+/-- The indication is either without indicated impact or names at least one impacted range. -/
+theorem easIndication_alternative (n u : Bool) (w e : EasInd) (i : EasInd)
+    (h : easIndication n u w e = some i) :
+    (i.noImpact = true ∧ i.v4 = false ∧ i.v6 = false ∧ i.fqdn = false) ∨
+      (i.noImpact = false ∧ (i.v4 = true ∨ i.v6 = true ∨ i.fqdn = true)) := by
+  unfold easIndication at h
+  split at h
+  · simp only at h
+    split at h
+    · cases h
+      simp
+    · rename_i hn
+      cases h
+      simp only [Bool.or_eq_true, Bool.not_eq_true', not_or, Bool.not_eq_false] at hn
+      exact Or.inr ⟨rfl, by simpa [or_assoc] using hn.2⟩
   · cases h
 
 /-! ## The SMF machine -/
@@ -238,7 +259,7 @@ theorem alwaysOn_absent (s : AlwaysOnSt) :
 
 /-- The re-establishment uses a PDU session ID different from the old one, and the old one is
 sent in the UL NAS TRANSPORT. -/
-@[req "REQ-24501-6.3.2.3-053" "REQ-24501-6.3.2.3-065"]
+@[req "REQ-24501-6.3.2.3-053"]
 theorem reestablish_fresh (used : List Nat) (o : OldSession) (alt : Option AltIe)
     (n : NewEstablishment) (h : reestablish used o alt = some n) :
     n.psi ≠ o.psi ∧ n.psi ∉ used ∧ n.oldPsi = o.psi := by
@@ -449,5 +470,27 @@ theorem ueActive_reject_cause (i : UeIn)
           · simp [hc] at h
           · rw [ite_eq_right hc] at h
             split at h <;> simp at h
+
+/-- A mapped EPS bearer context whose new request holds duplicate packet filter identifiers (and
+no error of an earlier item) is deleted by a PDU SESSION MODIFICATION REQUEST with the cause #45,
+sent after the PDU SESSION MODIFICATION COMPLETE. -/
+@[req "REQ-24501-6.3.2.3-036"]
+theorem duplicateIds_followUp (i : UeIn) (ebi : Nat) (f : EpsFacts)
+    (hop : operationError f = false) (htft : f.hasTft = true)
+    (hdel : f.deleteTftOnDedicated = false) (hempty : f.deleteFiltersEmptiesTft = false)
+    (hfl : f.emptyFilterList = false) (hne : f.nonEmptyForDeleteOrNoOp = false)
+    (hcode : f.tftCodingError = false) (hconf : f.conflictingFilter = false)
+    (hul : f.dedicatedWithoutUl = false) (hdup : f.duplicateIdsInRequest = true)
+    (heps : i.epsDeletions = epsDeletions [(ebi, f)]) (h85 : i.ebi85 = false)
+    (hres : resourceReject i = none) (hqos : i.qos = .accept []) :
+    (ueActive i).outs = uePre i ++
+      [.complete i.portToDeliver, .followUpRequest Cause.syntacticalPacketFilter] := by
+  have hv : contextVerdict f = .deleteContext Cause.syntacticalPacketFilter := by
+    simp [contextVerdict, tftCause, hop, htft, hdel, hempty, hfl, hne, hcode, hconf, hul, hdup]
+  have he : i.epsDeletions = [(ebi, Cause.syntacticalPacketFilter)] := by
+    simp [heps, epsDeletions, hv]
+  have hc : combinedCause [Cause.syntacticalPacketFilter] =
+      some Cause.syntacticalPacketFilter := by decide
+  simp [ueActive, hres, hqos, followUpCauses, he, h85, hc]
 
 end FiveGLean.TS24501.SM.NetMod

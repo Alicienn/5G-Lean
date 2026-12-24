@@ -237,9 +237,12 @@ example :
   resp.inlineReports.length == 1 &&
   resp.additionalInfo == some { auri := true, totalAdditionalReports := none } &&
   resp.puru && cpShouldWaitBeforeDelete resp &&
-  validDeletionAdditionalMsgs extras &&
+  (extras.head?.bind (·.additionalInfo.totalAdditionalReports)) == some 2 &&
+  (extras.getLast?.map (·.psdbu)) == some true &&
   !cpCanFinalizeSessionDeletion resp false 1 false &&
-  cpCanFinalizeSessionDeletion resp true 2 false
+  !cpCanFinalizeSessionDeletion resp true 2 false &&
+  cpCanFinalizeSessionDeletion resp true 2 true &&
+  cpCanFinalizeSessionDeletion { resp with puru := false } true 0 false
 
 -- 12. End Marker reception reporting
 #guard

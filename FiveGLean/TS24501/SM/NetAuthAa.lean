@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.SM.NetAuthCore
+import FiveGLean.TS24501.MM.TransportUe
 
 /-!
 # TS 24.501 clauses 6.3.1 and 6.3.1A: PDU session authentication and authorization, and
@@ -193,8 +194,7 @@ def ueRx (cfg : UeConfig) (st : UeSt) (cmd : NetCmd) (payload : Payload) (ty : O
 /-- The upper layers provide the response: the UE creates the COMPLETE message with the EAP
 response or the service-level-AA payload (and the payload type received in the command) and
 transports it with the PDU session ID. -/
-@[req "REQ-24501-6.3.1.2.2-001" "REQ-24501-6.3.1.2.2-002" "REQ-24501-6.3.1.2.2-003"
-  "REQ-24501-6.3.1A.3-001" "REQ-24501-6.3.1A.3-002"]
+@[req "REQ-24501-6.3.1.2.2-001" "REQ-24501-6.3.1.2.2-002" "REQ-24501-6.3.1A.3-001"]
 def ueComplete (st : UeSt) (k : AaKind) (payload : Payload) : UeStep :=
   match st.awaiting with
   | some (k', ty) =>
@@ -202,5 +202,12 @@ def ueComplete (st : UeSt) (k : AaKind) (payload : Payload) : UeStep :=
       ({ st with awaiting := none }, [], [.sendComplete k st.psi completePti payload ty])
     else (st, [], [.refused])
   | none => (st, [], [.refused])
+
+/-- The NAS transport of a COMPLETE message `msg` (clause 5.4.5): the UL NAS TRANSPORT carries it
+as N1 SM information together with the PDU session ID of the session. -/
+@[req "REQ-24501-6.3.1.2.2-003" "REQ-24501-6.3.1A.3-002"]
+def transportComplete (e : FiveGLean.TS24501.MM.Transport.UeBuildEnv) (st : UeSt)
+    (msg : FiveGLean.Core.Bytes) : Option FiveGLean.TS24501.MM.Transport.UlNasTransport :=
+  e.buildN1 msg { psi := some ⟨UInt8.ofNat st.psi⟩ }
 
 end FiveGLean.TS24501.SM.NetAuth
