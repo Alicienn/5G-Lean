@@ -213,8 +213,8 @@ creates, with or without a horizontal derivation. -/
 @[req "REQ-33501-6.9.2.3.3-026"]
 theorem target_amf_counts_container (m : CreateUeContext) (algs : ChosenAlgs)
     (kept : Nat × Nat) :
-    (targetAmfContext m algs kept true).dlCount =
-      (targetAmfContext m algs kept false).dlCount + 1 :=
+    (targetAmfContext m algs kept (needsContainer := true)).dlCount =
+      (targetAmfContext m algs kept (needsContainer := false)).dlCount + 1 :=
   rfl
 
 /-- Without it, a change of algorithms keeps the NAS COUNTs. -/
@@ -322,7 +322,7 @@ def ueOnNasc (valid : Octets → Nasc → Bool) (n : Nasc) (s : UeNas) : Option 
 /-- With the K_AMF change flag, a fresh container for the current ngKSI is verified with the
 horizontally derived K_AMF'; on success the new context takes K_AMF', the ngKSI and the
 algorithms of the container and zero NAS COUNTs, and otherwise there is no new context. -/
-@[req "REQ-33501-6.9.2.3.4-006" "REQ-33501-6.9.2.3.4-007" "REQ-33501-6.9.2.3.4-008"]
+@[req "REQ-33501-6.9.2.3.4-006" "REQ-33501-6.9.2.3.4-007"]
 theorem ueOnNasc_new_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s : UeNas)
     (hf : s.seen.contains n.dlCount = false) (hk : n.ngKsi = s.ksi)
     (h : n.kamfChangeFlag = true) :
@@ -333,6 +333,27 @@ theorem ueOnNasc_new_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s : UeNas)
       else none := by
   have fresh : n.dlCount ∉ s.seen := by simpa using hf
   simp [ueOnNasc, fresh, hk, h]
+
+/-- The UE verifies the NAS MAC of the container as clause 6.9.2.3.3 describes it: the 32-bit
+output of the integrity algorithm `nia` with the K_NASint of K_AMF' over the content of the
+container (`encode`). Only when it verifies are the NAS COUNTs set to zero. -/
+@[req "REQ-33501-6.9.2.3.4-008"]
+theorem ueOnNasc_verifies_mac (nia : NascMacInput → BitVec 32)
+    (encode : Bool → UInt32 → Ksi → ChosenAlgs → Octets) (n : Nasc) (s : UeNas)
+    (hf : s.seen.contains n.dlCount = false) (hk : n.ngKsi = s.ksi)
+    (h : n.kamfChangeFlag = true) :
+    let valid := fun (kamf : Octets) (c : Nasc) =>
+      nascMac nia (algKey kamf .nasInt (UInt8.ofNat c.algs.integrity.val) 128)
+        (encode c.kamfChangeFlag c.dlCount c.ngKsi c.algs) == c.mac
+    (ueOnNasc valid n s).map (fun u => (u.ulCount, u.dlCount)) =
+      if nascMac nia (algKey (kamfPrime s.kamf (.handover n.dlCount)) .nasInt
+            (UInt8.ofNat n.algs.integrity.val) 128)
+          (encode n.kamfChangeFlag n.dlCount n.ngKsi n.algs) = n.mac
+      then some (0, 0) else none := by
+  intro valid
+  rw [ueOnNasc_new_kamf valid n s hf hk h]
+  simp only [valid, beq_iff_eq]
+  split <;> rfl
 
 /-- A verified container without a K_AMF change takes the received algorithms and downlink
 COUNT and keeps the uplink COUNT. -/

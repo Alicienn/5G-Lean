@@ -200,7 +200,7 @@ structure UeRekeyed where
   as : Chain
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.3-020" "REQ-33501-6.9.3-021" "REQ-33501-6.9.3-023"]
+@[req "REQ-33501-6.9.3-023"]
 def ueOnSmcWithChange (kamf : Octets) (ksi : Ksi) (regCount : UInt32) (a : ChosenAlgs) : UeRekeyed :=
   let k := kamfPrime kamf (.idle regCount)
   { kamf := k, ksi, nas := targetNewNasKeys k a,
@@ -222,11 +222,28 @@ theorem ue_rekey_resets (kamf : Octets) (ksi : Ksi) (u : UInt32) (a : ChosenAlgs
 
 /-- The UE derives the new K_AMF and NAS keys and checks the MAC of the command with the new
 K_NASint; it goes on only when the check succeeds. -/
-@[req "REQ-33501-6.9.3-022"]
 def ueCheckSmc (mac : Octets → Octets → BitVec 32) (kamf : Octets) (ksi : Ksi)
     (regCount : UInt32) (a : ChosenAlgs) (msg : Octets × BitVec 32) : Option UeRekeyed :=
   let u := ueOnSmcWithChange kamf ksi regCount a
   if mac u.nas.kNasInt msg.1 = msg.2 then some u else none
+
+/-- On a NAS Security Mode Command with K_AMF_change_flag set to 1 the UE takes the current K_AMF
+identified by the received ngKSI and derives K_AMF' from it with the uplink NAS COUNT that it sent
+in the Registration Request. It assigns the received ngKSI to K_AMF', derives the new K_NASint and
+K_NASenc from it and checks the command with the new K_NASint. -/
+@[req "REQ-33501-6.9.3-020" "REQ-33501-6.9.3-021" "REQ-33501-6.9.3-022"]
+def ueOnKamfChangeCommand (mac : Octets → Octets → BitVec 32) (currentKamf : Ksi → Option Octets)
+    (regCount : UInt32) (smc : KamfChangeSmc) (msg : Octets × BitVec 32) : Option UeRekeyed :=
+  if smc.kamfChangeFlag then
+    (currentKamf smc.ksi).bind fun kamf =>
+      let k := kamfPrime kamf (.idle regCount)
+      let kNasInt := algKey k .nasInt (UInt8.ofNat smc.algs.integrity.val) 128
+      let kNasEnc := algKey k .nasEnc (UInt8.ofNat smc.algs.ciphering.val) 128
+      if mac kNasInt msg.1 = msg.2 then
+        some { kamf := k, ksi := smc.ksi, nas := { kNasInt, kNasEnc, counts := {} },
+               as := { key := kgnb k 0 .threeGpp, ncc := 0 } }
+      else none
+  else none
 
 /-- The UE accepts the command that the target AMF protected. -/
 theorem ue_accepts_target_smc (mac : Octets → Octets → BitVec 32) (kamf smc : Octets)
@@ -331,12 +348,26 @@ inductive NasRekeyAction where
 its local policy asks a refresh: a primary authentication, a horizontal derivation with the
 uplink NAS COUNT of a received initial NAS message (`initialMessage`), or a native context with
 low COUNTs when it holds one. The local policy picks one of them. -/
-@[req "REQ-33501-6.9.4.2-002" "REQ-33501-6.9.4.3-001"]
+@[req "REQ-33501-6.9.4.3-001"]
 def amfNasRekeyOptions (aboutToWrap policyRefresh nativeLowCount : Bool)
     (initialMessage : Option UInt32) : List NasRekeyAction :=
   if !(aboutToWrap || policyRefresh) then []
   else .authenticate :: (initialMessage.map .horizontalKamf).toList ++
     (if nativeLowCount then [.useNativeContext] else [])
+
+/-- Before the uplink or the downlink NAS COUNT of the current security context wraps around,
+that is once one of them reaches `threshold`, the AMF activates fresh NAS keys: those of a native
+context that it holds with both NAS COUNTs still below the threshold, else those of a primary
+authentication run. -/
+@[req "REQ-33501-6.9.4.2-002"]
+def amfActivatesBeforeWrap (ulCount dlCount threshold : Nat) (nativeCounts : Option (Nat × Nat)) :
+    Option NasRekeyAction :=
+  if threshold ≤ ulCount ∨ threshold ≤ dlCount then
+    match nativeCounts with
+    | some (ul, dl) =>
+      if ul < threshold ∧ dl < threshold then some .useNativeContext else some .authenticate
+    | none => some .authenticate
+  else none
 
 theorem rekey_before_wrap (p n : Bool) (m : Option UInt32) :
     NasRekeyAction.authenticate ∈ amfNasRekeyOptions true p n m := by
@@ -350,8 +381,8 @@ Security Mode Complete that activates the new K_AMF (clauses 6.8 and 6.9.4.4), w
 def refreshKamf (kamf : Octets) (ulCount : UInt32) (a : ChosenAlgs) (asActive : Bool) :
     NewNasKeys × Option Chain :=
   let k := kamfPrime kamf (.idle ulCount)
-  (targetNewNasKeys k a,
-    if asActive then some (initialChain (kgnb k 0 .threeGpp)) else none)
+  ({ targetNewNasKeys k a with counts := {} },
+    if asActive then some { key := kgnb k 0 .threeGpp, ncc := 0 } else none)
 
 /-- On a key change on the fly the UE derives a temporary K_gNB from K_AMF and the uplink
 NAS COUNT of the last Security Mode Complete, then K_NG-RAN* from it; the gNB uses the same
@@ -416,11 +447,14 @@ to wrap, and a re-keying from a K_AMF other than the active one, as it comes fro
 from a native context after a handover from E-UTRAN. -/
 @[req "REQ-33501-6.9.4.1-004"]
 theorem on_the_fly_changes_possible (count limit : Nat) (hw : limit ≤ count) (kg : Octets)
-    (cell : TargetCell) (enc int : UInt8) (activeKamf otherKamf : Octets)
-    (hk : otherKamf ≠ activeKamf) (ulCount : UInt32) :
+    (cell : TargetCell) (enc int : UInt8) (activeKamf kamfOfAkaRun nativeKamfAfterEutran : Octets)
+    (ha : kamfOfAkaRun ≠ activeKamf) (hn : nativeKamfAfterEutran ≠ activeKamf)
+    (ulCount : UInt32) :
     (gnbKeyRefresh count limit kg cell enc int).isSome = true ∧
-      amfAsRekey activeKamf otherKamf ulCount = some (amfSendKgnb otherKamf ulCount) := by
-  simp [gnbKeyRefresh, amfAsRekey, hw, hk]
+      amfAsRekey activeKamf kamfOfAkaRun ulCount = some (amfSendKgnb kamfOfAkaRun ulCount) ∧
+      amfAsRekey activeKamf nativeKamfAfterEutran ulCount =
+        some (amfSendKgnb nativeKamfAfterEutran ulCount) := by
+  simp [gnbKeyRefresh, amfAsRekey, hw, ha, hn]
 
 def afterAsRekey (succeeded : Bool) : RekeyState := { needsNasSmc := !succeeded }
 
@@ -525,12 +559,14 @@ inductive FirstAuthentication where
   | complete
   deriving DecidableEq, Repr
 
-/-- The UE registers over a second NAS connection only after the primary authentication on
-the first one is complete. -/
+/-- The UE's NAS registration over a second NAS connection, to an AMF of network `network`.
+`first` is the network of the first NAS connection and how far its primary authentication went.
+While that authentication is not complete the UE does not initiate a registration to an AMF of
+the same network. -/
 @[req "REQ-33501-6.9.5.2-005"]
-def ueMayRegisterSecond : FirstAuthentication → Bool
-  | .complete => true
-  | .notStarted | .ongoing => false
+def ueInitiatesSecondRegistration (first : Octets × FirstAuthentication) (network : Octets)
+    (registrationRequest : Octets) : Option Octets :=
+  if network = first.1 ∧ first.2 ≠ .complete then none else some registrationRequest
 
 /-! ## AMF re-allocation by NAS reroute (clause 6.9.6) -/
 
