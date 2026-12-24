@@ -827,7 +827,7 @@ theorem udm_invokes_sidf_for_suci (c : N5cwCase) (s v : Nat) (h : c.nai = .suci 
 
 /-- The UDM processes a request with a SUPI only: a SUCI is first de-concealed by the SIDF,
 and if that fails there is nothing to process. -/
-@[req "REQ-33501-7.2.1-075"]
+@[req "REQ-33501-7.2.1-075" "REQ-33501-7.2.1-116"]
 def udmSupiToProcess (sidf : Nat → Nat → Option Nat) (identity : UeId) : Option Nat :=
   match identity with
   | .suci scheme value => sidf scheme value
@@ -979,7 +979,7 @@ def FnRgCase.noAuth (c : FnRgCase) : Bool := udmNeedsNoAuth c.subscribedFnRg c.w
 def fnRgTrace (c : FnRgCase) : List Step :=
   let suci := fnRgSuci c.supi
   let au := c.selectAusf suci
-  [⟨.wagf, .amf, .n2, .authenticateRequest suci c.wagfAuthenticates false⟩,
+  [⟨.wagf, .amf, .n2, .registration ⟨suci, false, 0, true, false⟩⟩,
    ⟨.amf, au, .sba, .authenticateRequest suci c.wagfAuthenticates false⟩,
    ⟨au, .udm, .sba, .udmGet suci c.wagfAuthenticates⟩,
    ⟨.udm, .sidf, .internal, .udmGet suci c.wagfAuthenticates⟩,
@@ -994,9 +994,9 @@ def fnRgTrace (c : FnRgCase) : List Step :=
 @[req "REQ-33501-7.2.1-111" "REQ-33501-7.2.1-112"]
 theorem wagf_registers_fnrg (c : FnRgCase) :
     (fnRgTrace c).head? =
-      some ⟨.wagf, .amf, .n2, .authenticateRequest (fnRgSuci c.supi) c.wagfAuthenticates false⟩ := rfl
+      some ⟨.wagf, .amf, .n2, .registration ⟨fnRgSuci c.supi, false, 0, true, false⟩⟩ := rfl
 
-@[req "REQ-33501-7.2.1-113" "REQ-33501-7.2.1-114" "REQ-33501-7.2.1-115" "REQ-33501-7.2.1-116"]
+@[req "REQ-33501-7.2.1-113" "REQ-33501-7.2.1-114" "REQ-33501-7.2.1-115"]
 theorem fnrg_auth_request_path (c : FnRgCase) :
     ⟨.amf, c.selectAusf (fnRgSuci c.supi), .sba,
         .authenticateRequest (fnRgSuci c.supi) c.wagfAuthenticates false⟩ ∈ fnRgTrace c ∧
@@ -1022,13 +1022,26 @@ def wagfGuti (t : List Step) : Option Nat :=
     | .registrationAccept g => g
     | _ => none
 
-@[req "REQ-33501-7.2.1-120" "REQ-33501-7.2.1-121" "REQ-33501-7.2.1-122"]
+@[req "REQ-33501-7.2.1-120" "REQ-33501-7.2.1-121"]
 theorem fnrg_completes (c : FnRgCase) (h : c.noAuth = true) :
     ⟨.amf, .wagf, .n2, .registrationAccept (some c.guti)⟩ ∈ fnRgTrace c ∧
       ⟨.wagf, .amf, .n2, .registrationComplete⟩ ∈ fnRgTrace c ∧
       wagfGuti (fnRgTrace c) = some c.guti := by
   refine ⟨by simp [fnRgTrace, h], by simp [fnRgTrace, h], ?_⟩
   simp [wagfGuti, fnRgTrace, h]
+
+/-- The W-AGF stores the 5G-GUTI of a Registration Accept for the FN-RG. -/
+@[req "REQ-33501-7.2.1-122"]
+def wagfStore (stored : Option Nat) (m : Msg) : Option Nat :=
+  match m with
+  | .registrationAccept (some g) => some g
+  | _ => stored
+
+/-- The identity of a later NAS procedure: the stored 5G-GUTI, else the SUCI. -/
+def wagfNextIdentity (stored : Option Nat) (supi : Nat) : UeId :=
+  match stored with
+  | some g => .guti g
+  | none => fnRgSuci supi
 
 /-! ## AUN3 devices behind a 5G-RG (clause 7B.7) -/
 
@@ -1043,10 +1056,15 @@ structure Aun3Keys where
 
 def aun3Keys (mskIndicator : Bool) : Aun3Keys := ⟨mskIndicator, !mskIndicator, !mskIndicator⟩
 
+/-- When the authentication succeeds, the AUSF takes K_AUSF from the EMSK as in clause
+6.1.3.1: its most significant 256 bits. -/
+@[req "REQ-33501-7.2.1-152"]
+def aun3Kausf (verified : Bool) (emsk : Octets) : Option Octets :=
+  if verified then some (emsk.take 32) else none
+
 theorem msk_excludes_hierarchy (b : Bool) : (aun3Keys b).msk = !(aun3Keys b).kamfDerived := by
   cases b <;> rfl
 
-@[req "REQ-33501-7.2.1-152"]
 theorem hierarchy_device_gets_kausf : (aun3Keys false).kausf = true := rfl
 
 structure Aun3Case where
@@ -1109,7 +1127,7 @@ def aun3Trace (c : Aun3Case) : List Step :=
    ⟨.amf, au, .sba, .challengeResponse⟩]
   ++ if c.verified then aun3Outcome c else []
 
-@[req "REQ-33501-7.2.1-124" "REQ-33501-7.2.1-125" "REQ-33501-7.2.1-126"]
+@[req "REQ-33501-7.2.1-125" "REQ-33501-7.2.1-126"]
 theorem aun3_identity_exchange (c : Aun3Case) (h : c.privacy = false) :
     (aun3Trace c).take 2 =
       [⟨.rg, .aun3, .l2, .identityRequest⟩, ⟨.aun3, .rg, .l2, .identityResponse (.nai c.nai)⟩] := by
@@ -1128,9 +1146,19 @@ theorem aun3_registration_and_requests (c : Aun3Case) :
       ⟨c.selectAusf c.suci, .udm, .sba, .udmGet c.suci true⟩ ∈ aun3Trace c := by
   simp [aun3Trace]
 
-@[req "REQ-33501-7.2.1-132" "REQ-33501-7.2.1-133" "REQ-33501-7.2.1-134"]
+@[req "REQ-33501-7.2.1-133"]
 theorem udm_vector_with_ani (c : Aun3Case) :
     ⟨.udm, .sidf, .internal, .udmGet c.suci true⟩ ∈ aun3Trace c ∧
+      ⟨.udm, c.selectAusf c.suci, .sba,
+        .udmResponse true c.mskIndicator (some (ckIkPrime c.ck c.ik c.ani c.sqnAk))⟩
+        ∈ aun3Trace c := by
+  simp [aun3Trace, Aun3Case.vector]
+
+/-- The AUN3 device is registered by the 5G-RG, and the home network authenticates it with
+an EAP-AKA' vector (CK', IK'). -/
+@[req "REQ-33501-7.2.1-124"]
+theorem aun3_registered_and_authenticated (c : Aun3Case) :
+    ⟨.rg, .amf, .n1, .registration ⟨c.suci, false, 0, true, true⟩⟩ ∈ aun3Trace c ∧
       ⟨.udm, c.selectAusf c.suci, .sba,
         .udmResponse true c.mskIndicator (some (ckIkPrime c.ck c.ik c.ani c.sqnAk))⟩
         ∈ aun3Trace c := by
