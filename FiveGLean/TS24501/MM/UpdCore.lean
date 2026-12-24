@@ -101,7 +101,7 @@ structure StartCtx where
 
 /-- Case a: while T3346 runs, the update starts only in one of the ten
 situations. -/
-@[req "REQ-24501-5.5.1.3.7-002" "REQ-24501-5.5.1.3.7-003" "REQ-24501-5.5.1.3.7-004"
+@[req "REQ-24501-5.5.1.3.7-002" "REQ-24501-5.5.1.3.7-003"
   "REQ-24501-5.5.1.3.7-005" "REQ-24501-5.5.1.3.7-006" "REQ-24501-5.5.1.3.7-007"
   "REQ-24501-5.5.1.3.7-008" "REQ-24501-5.5.1.3.7-009" "REQ-24501-5.5.1.3.7-010"
   "REQ-24501-5.5.1.3.7-011" "REQ-24501-5.5.1.3.7-012"]
@@ -121,7 +121,7 @@ def mayStartWhileT3447 (c : StartCtx) : Bool :=
 
 /-- Case n: while T3448 runs, the UE in 5GMM-IDLE mode starts no update with
 "Follow-on request pending" unless one of the five situations holds. -/
-@[req "REQ-24501-5.5.1.3.7-049" "REQ-24501-5.5.1.3.7-050" "REQ-24501-5.5.1.3.7-051"
+@[req "REQ-24501-5.5.1.3.7-049" "REQ-24501-5.5.1.3.7-051"
   "REQ-24501-5.5.1.3.7-052" "REQ-24501-5.5.1.3.7-053"]
 def mayStartWhileT3448 (c : StartCtx) : Bool :=
   c.highPriority || c.cpCiotOnlyPaged || (c.exceptionDataRequested && c.exceptionDataAllowed)

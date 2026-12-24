@@ -16,7 +16,8 @@ conditions of the specification and states what the machines then do:
 * case p of the update: the loss of access for localized services;
 * cases h and i of the initial registration: the change of the tracking area
   around the REGISTRATION COMPLETE;
-* the permission to stop T3511 after a failed update.
+* the permission to stop T3511 after a failed update;
+* two exceptions of cases a and n that combine several facts.
 -/
 
 namespace FiveGLean.TS24501.MM.AbnormalClauses
@@ -261,6 +262,35 @@ theorem update_t3511_may_stop (cfgR : Upd.Request.Config) (followOn : Bool) (q :
   · simp [Upd.fail, htai, hst, h1, h2, h3, hn]
   · intro o
     simp [t3511OnOccasion, h1]
+
+/-! ## Exceptions of cases a and n that combine several facts -/
+
+/-- A NOTIFICATION over non-3GPP access counts when it is received while the UE
+is connected over non-3GPP access and idle over 3GPP access. -/
+def notificationSituation (received connectedNon3gpp idle3gpp : Bool) : Bool :=
+  received && connectedNon3gpp && idle3gpp
+
+/-- While T3346 runs, the update may start on such a NOTIFICATION. -/
+@[req "REQ-24501-5.5.1.3.7-004"]
+theorem update_t3346_notification (c : Upd.StartCtx) (received connectedNon3gpp idle3gpp : Bool)
+    (h1 : received = true) (h2 : connectedNon3gpp = true) (h3 : idle3gpp = true) :
+    Upd.mayStartWhileT3346
+      { c with notificationNon3gpp := notificationSituation received connectedNon3gpp idle3gpp }
+      = true := by
+  simp [Upd.mayStartWhileT3346, notificationSituation, h1, h2, h3]
+
+/-- A paging request of a UE that only uses control plane CIoT services. -/
+def cpCiotPaging (onlyControlPlaneCiot pagingReceived : Bool) : Bool :=
+  onlyControlPlaneCiot && pagingReceived
+
+/-- While T3448 runs, the update may start when a UE that only uses control
+plane CIoT 5GS optimization received a paging request. -/
+@[req "REQ-24501-5.5.1.3.7-050"]
+theorem update_t3448_cpCiotPaging (c : Upd.StartCtx) (onlyControlPlaneCiot pagingReceived : Bool)
+    (h1 : onlyControlPlaneCiot = true) (h2 : pagingReceived = true) :
+    Upd.mayStartWhileT3448
+      { c with cpCiotOnlyPaged := cpCiotPaging onlyControlPlaneCiot pagingReceived } = true := by
+  simp [Upd.mayStartWhileT3448, cpCiotPaging, h1, h2]
 
 /-! ## Cases h and i of the initial registration: the tracking area changes -/
 
