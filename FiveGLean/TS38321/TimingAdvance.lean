@@ -247,7 +247,6 @@ def tacTimers (cfg : TaConfig) (s : TaState) (g : TagId) : List (TimerCmd TaTime
   tacPosSrsTimer cfg s ++ [tacCgSdtOrTatTimer cfg s g]
 
 /-- Apply a Timing Advance Command MAC CE for TAG `g` when `NTA` is maintained (clause 5.2). -/
-@[req "REQ-38321-5.2-002"]
 def tacMacCeApply (s : TaState) (g : TagId) (cmd : Nat) : Option (TaState × TaOutput) :=
   if s.ntaMaintained g then
     some ({ s with lastCommand := some (g, cmd) }, .applyTimingAdvance g cmd)
@@ -266,13 +265,11 @@ def onTacMacCe (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :
 /-! ## Absolute Timing Advance Command MAC CE (clause 5.2) -/
 
 /-- Absolute Timing Advance Command for an SpCell configured with two TAGs. -/
-@[req "REQ-38321-5.2-024" "REQ-38321-5.2-025"]
 def absTacTwoTagsStep (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   ({ s with lastCommand := some (g, cmd) }, [tatStart cfg g], [.applyTimingAdvance g cmd])
 
 /-- Absolute Timing Advance Command for an SpCell without two TAGs: apply the command and
 start/restart the positioning SRS timer if ongoing. -/
-@[req "REQ-38321-5.2-026" "REQ-38321-5.2-027" "REQ-38321-5.2-028"]
 def absTacOneTagPosSrs (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) :
     TaState × List (TimerCmd TaTimer) × List TaOutput :=
   ({ s with lastCommand := some (g, cmd) }, tacPosSrsTimer cfg s, [.applyTimingAdvance g cmd])
@@ -294,13 +291,11 @@ def onAbsoluteTac (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaSte
 /-! ## Timing Advance Command in RAR / MSGB and contention resolution (clause 5.2) -/
 
 /-- RAR/MSGB Timing Advance Command for a Serving Cell with two TAGs, contention-free preamble. -/
-@[req "REQ-38321-5.2-007" "REQ-38321-5.2-008"]
 def rarTwoTagCfraStep (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   ({ s with lastCommand := some (g, cmd) }, [tatStart cfg g], [.applyTimingAdvance g cmd])
 
 /-- RAR/MSGB Timing Advance Command for a Serving Cell with two TAGs, contention-based preamble
 (records `pendingCbTag` so contention resolution failure stops the timer). -/
-@[req "REQ-38321-5.2-009" "REQ-38321-5.2-010" "REQ-38321-5.2-012"]
 def rarTwoTagCbStep (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) (cmd : Nat) :
     TaStep :=
   if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
@@ -309,13 +304,11 @@ def rarTwoTagCbStep (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : Tag
      [.applyTimingAdvance g cmd])
 
 /-- RAR/MSGB Timing Advance Command for a Serving Cell without two TAGs, contention-free preamble. -/
-@[req "REQ-38321-5.2-013" "REQ-38321-5.2-014"]
 def rarOneTagCfraStep (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   ({ s with lastCommand := some (g, cmd) }, [tatStart cfg g], [.applyTimingAdvance g cmd])
 
 /-- RAR/MSGB Timing Advance Command for a Serving Cell without two TAGs, contention-based
 preamble (ignore if timer is running). -/
-@[req "REQ-38321-5.2-015" "REQ-38321-5.2-016" "REQ-38321-5.2-023"]
 def rarOneTagCbStep (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) (cmd : Nat) :
     TaStep :=
   if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
@@ -634,7 +627,7 @@ def onCltmCandidateTacOneTag (cfg : TaConfig) (s : TaState) (c : Fin 8) (cmd : N
 
 /-- Contention Resolution not successful after a contention-based preamble whose Timing Advance
 Command started a `timeAlignmentTimer`: that timer is stopped. -/
-@[req "REQ-38321-5.2-011" "REQ-38321-5.2-018"]
+@[req "REQ-38321-5.2-018"]
 def onCrFailed (cfg : TaConfig) (s : TaState) : TaStep :=
   match s.pendingCbTag with
   | some g =>
@@ -852,6 +845,94 @@ theorem expiry_ptag_stops_all (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState
       (taHandle cfg ctx s (.expiry (.timeAlignmentTimer g))).2.1 := by
   simp [taHandle, onTatExpiry, hp, ho, hr]
   revert h; decide
+
+/-! ## Timing Advance Command reception, case by case (clause 5.2) -/
+
+/-- A Timing Advance Command MAC CE for a TAG with maintained `NTA`: the command is applied for
+that TAG. -/
+@[req "REQ-38321-5.2-002"]
+theorem taHandle_tacMacCe_apply (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (cmd : Nat) (hn : s.ntaMaintained g = true) :
+    (taHandle cfg ctx s (.input (.tacMacCe g cmd))).2.2 = [.applyTimingAdvance g cmd] := by
+  simp [taHandle, onTacMacCe, tacMacCeApply, hn]
+
+/-- RAR or MSGB command, Serving Cell with two TAGs, contention-free preamble: the command is
+applied for the indicated TAG and its `timeAlignmentTimer` is started or restarted. -/
+@[req "REQ-38321-5.2-007" "REQ-38321-5.2-008"]
+theorem taHandle_rar_twoTags_cfra (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (cmd : Nat) (h : (cfg.otherTag g).isSome = true) :
+    taHandle cfg ctx s (.input (.tacInRar g cmd true)) =
+      ({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
+        [.applyTimingAdvance g cmd]) := by
+  simp [taHandle, onTacInRar, rarTwoTagCfraStep, h]
+
+/-- RAR or MSGB command, Serving Cell with two TAGs, contention-based preamble: ignored if the
+`timeAlignmentTimer` of the TAG is running, else applied and the timer started. -/
+@[req "REQ-38321-5.2-009" "REQ-38321-5.2-010" "REQ-38321-5.2-012"]
+theorem taHandle_rar_twoTags_cb (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (cmd : Nat) (h : (cfg.otherTag g).isSome = true) :
+    taHandle cfg ctx s (.input (.tacInRar g cmd false)) =
+      if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+      else ({ s with lastCommand := some (g, cmd), pendingCbTag := some g }, [tatStart cfg g],
+        [.applyTimingAdvance g cmd]) := by
+  simp [taHandle, onTacInRar, rarTwoTagCbStep, h]
+
+/-- Serving Cell with two TAGs: after a contention-based command that started the
+`timeAlignmentTimer` of a TAG, unsuccessful Contention Resolution stops that timer. -/
+@[req "REQ-38321-5.2-011"]
+theorem taHandle_rar_twoTags_cr_failed (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState)
+    (g : TagId) (cmd : Nat) (h : (cfg.otherTag g).isSome = true)
+    (hr : ctx.timers.isRunning (.timeAlignmentTimer g) = false) :
+    (taHandle cfg ctx (taHandle cfg ctx s (.input (.tacInRar g cmd false))).1
+        (.input .contentionResolutionFailed)).2.1 = [.stop (.timeAlignmentTimer g)] := by
+  simp [taHandle, onTacInRar, rarTwoTagCbStep, onCrFailed, h, hr]
+
+/-- RAR or MSGB command, Serving Cell without two TAGs, contention-free preamble: the command is
+applied and the `timeAlignmentTimer` of the TAG is started or restarted. -/
+@[req "REQ-38321-5.2-013" "REQ-38321-5.2-014"]
+theorem taHandle_rar_oneTag_cfra (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (cmd : Nat) (h : (cfg.otherTag g).isSome = false) :
+    taHandle cfg ctx s (.input (.tacInRar g cmd true)) =
+      ({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
+        [.applyTimingAdvance g cmd]) := by
+  simp [taHandle, onTacInRar, rarOneTagCfraStep, h]
+
+/-- RAR or MSGB command, Serving Cell without two TAGs, contention-based preamble: ignored if the
+`timeAlignmentTimer` of the TAG is running, else applied and the timer started. -/
+@[req "REQ-38321-5.2-015" "REQ-38321-5.2-016" "REQ-38321-5.2-023"]
+theorem taHandle_rar_oneTag_cb (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (cmd : Nat) (h : (cfg.otherTag g).isSome = false) :
+    taHandle cfg ctx s (.input (.tacInRar g cmd false)) =
+      if ctx.timers.isRunning (.timeAlignmentTimer g) then (s, [], [])
+      else ({ s with lastCommand := some (g, cmd), pendingCbTag := some g }, [tatStart cfg g],
+        [.applyTimingAdvance g cmd]) := by
+  simp [taHandle, onTacInRar, rarOneTagCbStep, h]
+
+/-- Absolute Timing Advance Command MAC CE, SpCell with two TAGs: the command is applied for the
+indicated PTAG and its `timeAlignmentTimer` is started or restarted. -/
+@[req "REQ-38321-5.2-024" "REQ-38321-5.2-025"]
+theorem taHandle_absTac_twoTags (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (cmd : Nat) (_hp : cfg.isPtag g = true) (h : (cfg.otherTag g).isSome = true) :
+    taHandle cfg ctx s (.input (.absoluteTacMacCe g cmd)) =
+      ({ s with lastCommand := some (g, cmd) }, [tatStart cfg g],
+        [.applyTimingAdvance g cmd]) := by
+  simp [taHandle, onAbsoluteTac, absTacTwoTagsStep, h]
+
+/-- Absolute Timing Advance Command MAC CE, SpCell without two TAGs: the command is applied for
+the PTAG; with positioning SRS transmission ongoing the validity area timer is started if the area
+is configured, else the positioning SRS time alignment timer. -/
+@[req "REQ-38321-5.2-026" "REQ-38321-5.2-027" "REQ-38321-5.2-028"]
+theorem taHandle_absTac_oneTag (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId)
+    (cmd : Nat) (_hp : cfg.isPtag g = true) (h : (cfg.otherTag g).isSome = false) :
+    taHandle cfg ctx s (.input (.absoluteTacMacCe g cmd)) =
+      ({ s with lastCommand := some (g, cmd) },
+        (if s.posSrsOngoing then
+          [if s.validityAreaConfigured then
+              .start .inactivePosSrsValidityAreaTat cfg.posValidityValue
+            else .start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue]
+          else []) ++ [tacCgSdtOrTatTimer cfg s g],
+        [.applyTimingAdvance g cmd]) := by
+  simp [taHandle, onAbsoluteTac, absTacOneTagPosSrs, tacPosSrsTimer, h]
 
 /-- A Timing Advance Command MAC CE for a TAG with maintained NTA applies the
 command and starts the `timeAlignmentTimer` of the TAG when neither CG-SDT nor
