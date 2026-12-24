@@ -348,7 +348,8 @@ end UeStore
 
 /-- A back-off timer T3526 expired: the S-NSSAI is removed from the rejected NSSAI for the
 maximum number of UEs reached. -/
-@[req "REQ-24501-5.4.4.3-065" "REQ-24501-5.5.1.2.4-224" "REQ-24501-5.5.1.3.4-243"]
+@[req "REQ-24501-5.4.4.3-065" "REQ-24501-5.5.1.2.4-224" "REQ-24501-5.5.1.3.4-243"
+  "REQ-24501-5.5.1.2.5-145"]
 def onT3526Expiry (s : UeStore) (snssai : Bytes) : UeStore :=
   { s with rejectedMaxUes := s.rejectedMaxUes.filter (· != snssai) }
 
