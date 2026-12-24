@@ -4428,3 +4428,28 @@ link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.246-009	FiveGLean.TS29244.Ie.n6P
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.247-001	FiveGLean.TS29244.Ie.n6DelayMeasurementInformation	8fde10cd79b15ed3	83bc2f7724afd734	f72395dbeffc50c7	{ type := 357, layout := [flags 0x03, uint 4, (uint 4).ifBit 0 1, (uint 4).ifBit 0 2] }
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.247-005	FiveGLean.TS29244.Ie.n6DelayMeasurementInformation	135cdc5169e81c70	83bc2f7724afd734	f72395dbeffc50c7	layout := [flags 0x03, uint 4,
 link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.247-003	FiveGLean.TS29244.Ie.n6DelayMeasurementInformation_minimum	6941a1f05ea8b5f1	7038ea35ae3a8a27	1d7b2e43378d3b23	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.247-004	FiveGLean.TS29244.Ie.n6DelayMeasurementInformation_maximum	7ab4bfbdbbaff062	78d60820a3afe169	b415de0393beb1af	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.248-002	FiveGLean.TS29244.Ie.measurementEndpointAddress	b576cec44c7e129e	7fb41b0080674998	d3f1ec2753537553	layout := [flags 0x03, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2]
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.248-005	FiveGLean.TS29244.Ie.measurementEndpointAddress	0f0dfc3e795f27c9	7fb41b0080674998	d3f1ec2753537553	valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.248-003	FiveGLean.TS29244.Ie.measurementEndpointAddress_ipv4	15109e469c58ad34	2635feee7180106f	5214801a4c429987	v.isSome = bitAt vs 0 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.248-004	FiveGLean.TS29244.Ie.measurementEndpointAddress_ipv6	027f12e26cea8697	9b548b7025be9baa	1f81c03b560c8c8f	v.isSome = bitAt vs 0 2
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.249-001	FiveGLean.TS29244.Ie.operatorConfigurableUpfCapability	b94bd0fb4d1d1345	0d155820d0854efb	c2d261d0cdce530f	octetStringIe 359
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.250-001	FiveGLean.TS29244.Ie.packetInspectionFunctionality	50a7be2cfb723d8a	83df73477022070d	1dbac76279149feb	bitmap 360 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.250-009	FiveGLean.TS29244.Ie.packetInspectionFunctionality	ebfffd18a6f65088	83df73477022070d	1dbac76279149feb	bitmap 360 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.251-001	FiveGLean.TS29244.Ie.headerDetectionReference	6ca66febeefca627	634e8fd6f8c2ac3f	28a84fbf5182e39b	octetStringIe 364
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.251-002	FiveGLean.TS29244.Ie.headerDetectionReference	61d286b23b70297c	634e8fd6f8c2ac3f	28a84fbf5182e39b	octetStringIe 364
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.252-001	FiveGLean.TS29244.Ie.headerDetectionSupportInformation	5e999d1b84b197b6	40c8b79ccc88cf30	f8cbc79d7c04c98f	octetStringIe 365
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.252-002	FiveGLean.TS29244.Ie.headerDetectionSupportInformation	97f8eaf34e55f682	40c8b79ccc88cf30	f8cbc79d7c04c98f	octetStringIe 365
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.253-001	FiveGLean.TS29244.Ie.reportingEndpointId	a75be46767d5def1	3a47b08957af7a77	1826257276d58fc3	uintIe 366 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.253-002	FiveGLean.TS29244.Ie.reportingEndpointId	c4278cd4481bd9ab	3a47b08957af7a77	1826257276d58fc3	uintIe 366 1
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.254-001	FiveGLean.TS29244.Ie.headerHandlingControlReference	68ef056734d9a6d6	823a44b819309301	70bce972a475959b	octetStringIe 367
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.254-002	FiveGLean.TS29244.Ie.headerHandlingControlReference	aeea4f9e7bb20963	823a44b819309301	70bce972a475959b	octetStringIe 367
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.4.11-014	FiveGLean.TS29244.Pcc.stop_adi_carries_started_instance	c9271ad23984dbd2	a86cdedea41a5f63	dbd66d63de28fecb	(buildAppDetectionInfo cfg appId ev true started).appId = appId
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.4.11-015	FiveGLean.TS29244.Pcc.stop_adi_carries_started_instance	df7f23b65d319a9c	a86cdedea41a5f63	dbd66d63de28fecb	(buildAppDetectionInfo cfg appId ev true started).appInstanceId = started
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.4.11-007	FiveGLean.TS29244.Pcc.measureTraffic	c3cfaa6c7bfceac7	effef5763bc831a0	08249ff6e9896cb7	trigger := .startOfTraffic
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-048	FiveGLean.TS29244.Urr.terminateSessionReports	f39bc58098436aa5	9971cee0265fc734	87617b10f946de8f	generateReport features st { termr := true }
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-051	FiveGLean.TS29244.Urr.terminateSessionReports	9c6abe859b0a0a2d	9971cee0265fc734	87617b10f946de8f	else SessionDelCause.moreUsageReportToSend
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-054	FiveGLean.TS29244.Urr.terminateSessionReports	8a2ddf99d00a4372	9971cee0265fc734	87617b10f946de8f	splitReportsForResponse allReps responseCapacity useAuriInResponse true
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-5.2.2.3.1-056	FiveGLean.TS29244.Urr.terminateSessionReports	dfc59162e0c8c721	9971cee0265fc734	87617b10f946de8f	puru := hasPendingUnacked
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.1-003	FiveGLean.TS29244.Urr.terminateSessionReports_more	96265fca286651cd	86633bd3744dfbbb	19e821fdadfff5b7	(terminateSessionReports features urrs n a b c).1.cause = .moreUsageReportToSend
+link	29244-6491cc0d-b302d5.f.c	ok	REQ-29244-8.2.215-002	FiveGLean.TS29244.Urr.terminateSessionReports_puru	6a43ada552d4ac66	e8f4591fb619d521	50d564a744a0589b	(terminateSessionReports features urrs n a b c).1.puru = c
