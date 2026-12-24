@@ -245,29 +245,24 @@ inductive BackoffValue where
 /-- The network shall not include a Back-off timer value IE for #26, #67 and #69 when the UE is
 configured for high priority access or the request type is an emergency one; and for any cause
 outside the exempt list when the UE is configured for high priority access. -/
-@[req "REQ-24501-6.4.1.4.1-023" "REQ-24501-6.4.1.4.1-038"]
 def backoffForbidden (cs : Cause5GSM) (highPriority : Bool) (rt : ReqType) : Bool :=
   (decide (cs.num ∈ [26, 67, 69]) && (highPriority || rt.isEmergency)) ||
   (!decide (cs.num ∈ highPrioExempt) && highPriority)
 
 /-- For #29 the network should include a Back-off timer value IE. -/
-@[req "REQ-24501-6.4.1.4.1-024"]
 def backoffRecommended (cs : Cause5GSM) : Bool := cs.num == 29
 
 /-- The network may include a Back-off timer value IE, unless forbidden. -/
-@[req "REQ-24501-6.4.1.4.1-022"]
 def backoffMayInclude (cs : Cause5GSM) (highPriority : Bool) (rt : ReqType) : Bool :=
   !backoffForbidden cs highPriority rt
 
 /-- With a Back-off timer value IE, the network may include a Re-attempt indicator IE for the
 causes outside the list of the clause. -/
-@[req "REQ-24501-6.4.1.4.1-025"]
 def reattemptMayInclude (cs : Cause5GSM) (hasBackoff : Bool) : Bool :=
   hasBackoff && !decide (cs.num ∈ noReattemptCauses)
 
 /-- For #50, #51, #57, #58 and #61, the network may include a Re-attempt indicator IE without a
 Back-off timer value IE. -/
-@[req "REQ-24501-6.4.1.4.1-026"]
 def reattemptWithoutBackoffMayInclude (cs : Cause5GSM) : Bool :=
   decide (cs.num ∈ typeOnlyCauses)
 
@@ -476,6 +471,83 @@ theorem rejectModeChange_cause (c : ReqCtx) (e : Extras) (h1 : c.modeMoved = tru
     (∀ cs, cs ≠ cause 39 → ∃ r, rejectModeChange c (some cs) e = some r ∧ r.cause = cs) := by
   refine ⟨⟨build c (cause 39) e, ?_, rfl⟩, fun cs _ => ⟨build c cs e, ?_, rfl⟩⟩ <;>
     simp [rejectModeChange, h1, h2]
+
+/-! ## The Back-off timer value and Re-attempt indicator IEs of the REJECT sent -/
+
+/-- The SMF's choice of the extras when it follows the recommendation for #29: a Back-off timer
+value `v` if it had chosen none. -/
+def Extras.recommended (e : Extras) (cs : Cause5GSM) (v : BackoffValue) : Extras :=
+  { e with backoff := if cs.num == 29 then some (e.backoff.getD v) else e.backoff }
+
+/-- The REJECT may include a Back-off timer value IE: unless a rule forbids it, it has the value
+the network chose, and none if the network chose none. -/
+@[req "REQ-24501-6.4.1.4.1-022"]
+theorem build_backoff_may (c : ReqCtx) (cs : Cause5GSM) (e : Extras)
+    (h : backoffForbidden cs c.highPriority c.requestType = false) :
+    (build c cs e).backoff = e.backoff := by
+  simp [build, Extras.filter, h]
+
+/-- The REJECT has no Back-off timer value IE for #26, #67 and #69 to a UE configured for high
+priority access or for an emergency request type, nor to a high priority UE for any cause outside
+the list of the clause, whatever the network would have chosen. -/
+@[req "REQ-24501-6.4.1.4.1-023" "REQ-24501-6.4.1.4.1-038"]
+theorem build_backoff_forbidden (c : ReqCtx) (cs : Cause5GSM) (e : Extras) :
+    ((cs.num = 26 ∨ cs.num = 67 ∨ cs.num = 69) →
+      (c.highPriority = true ∨ c.requestType = .initialEmergency ∨
+        c.requestType = .existingEmergency) → (build c cs e).backoff = none) ∧
+    (cs.num ∉ [26, 28, 39, 46, 50, 51, 54, 57, 58, 61, 67, 68, 69, 86, 33] →
+      c.highPriority = true → (build c cs e).backoff = none) := by
+  refine ⟨fun h1 h2 => ?_, fun h1 h2 => ?_⟩
+  · have hf : backoffForbidden cs c.highPriority c.requestType = true := by
+      have h3 : (c.highPriority || c.requestType.isEmergency) = true := by
+        rcases h2 with h2 | h2 | h2 <;> simp [h2, ReqType.isEmergency]
+      have h4 : cs.num ∈ [26, 67, 69] := by
+        rcases h1 with h | h | h <;> simp [h]
+      unfold backoffForbidden
+      rw [h3, decide_eq_true h4]
+      rfl
+    simp [build, Extras.filter, hf]
+  · have hf : backoffForbidden cs c.highPriority c.requestType = true := by
+      have : cs.num ∉ highPrioExempt := h1
+      simp [backoffForbidden, h2, this]
+    simp [build, Extras.filter, hf]
+
+/-- The SMF that follows the recommendation: it rejects like `reject`, adding the Back-off timer
+value `v` for #29. -/
+def rejectRecommended (pol : Policy) (c : ReqCtx) (e : Extras) (v : BackoffValue) :
+    Option Reject :=
+  (pol.pick (mandated c)).map (fun cs => build c cs (e.recommended cs v))
+
+/-- The #29 REJECT sent by a network that follows the recommendation has a Back-off timer value
+IE (the UE not being configured for high priority access, to which it is forbidden). -/
+@[req "REQ-24501-6.4.1.4.1-024"]
+theorem rejectRecommended_29 (pol : Policy) (c : ReqCtx) (e : Extras) (v : BackoffValue)
+    (rj : Reject) (h : rejectRecommended pol c e v = some rj) (h29 : rj.cause.num = 29)
+    (hp : c.highPriority = false) : rj.backoff = some (e.backoff.getD v) := by
+  simp only [rejectRecommended, Option.map_eq_some_iff] at h
+  obtain ⟨cs, _, rfl⟩ := h
+  have hn : cs.num = 29 := h29
+  have hf : backoffForbidden cs c.highPriority c.requestType = false := by
+    simp [backoffForbidden, hn, hp]
+  rw [build_backoff_may _ _ _ hf]
+  simp [Extras.recommended, hn]
+
+/-- The REJECT may include a Re-attempt indicator IE: with a Back-off timer value IE for the
+causes outside the list of the clause, and without one for #50, #51, #57, #58 and #61. -/
+@[req "REQ-24501-6.4.1.4.1-025" "REQ-24501-6.4.1.4.1-026"]
+theorem build_reattempt_may (c : ReqCtx) (cs : Cause5GSM) (e : Extras) :
+    ((build c cs e).backoff.isSome = true →
+      cs.num ∉ [26, 28, 46, 50, 51, 54, 57, 58, 61, 67, 68, 69] →
+      (build c cs e).reattempt = e.reattempt) ∧
+    (cs.num ∈ [50, 51, 57, 58, 61] → (build c cs e).backoff = none →
+      (build c cs e).reattempt = e.reattempt) := by
+  refine ⟨fun h1 h2 => ?_, fun h1 h2 => ?_⟩
+  · have h3 : cs.num ∉ noReattemptCauses := h2
+    simp only [build, Extras.filter] at h1 ⊢
+    simp [reattemptMayInclude, h1, h3]
+  · have h3 : cs.num ∈ typeOnlyCauses := h1
+    simp only [build, Extras.filter] at h2 ⊢
+    simp [reattemptWithoutBackoffMayInclude, h2, h3]
 
 /-! ## Clause 6.4.1.7: abnormal cases on the SMF side -/
 

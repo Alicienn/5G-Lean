@@ -458,4 +458,219 @@ theorem onReject_equivalents (st : Store) (ts : Nat) (cs : Cause5GSM) (r : RejIn
   · simp [Store.onReject, hd, hk, Store.applyOver, Store.apply, Store.start]
   · simp [Store.onReject, hd, hk, Store.applyOver, Store.apply, Store.deactivate]
 
+/-! ## What a REJECT for #26 or #67 does to the timers of the same key
+
+The timers of a key that apply to the registered network are, after the REJECT, the one it starts
+or deactivates, and none when the value is zero: a timer of the key that was running is stopped. -/
+
+/-- The timers of the key of `e` that apply to a network of `e`, after the value `v`. -/
+theorem applyOver_key (st : Store) (a c : Bool) (e : Entry) (v : Value) (hk : e.kind ≠ .t3585)
+    (n : Net) (hn : ∀ l, e.nets = some l → n ∈ l) (x : Entry) (hx : x ∈ st.applyOver a c e v)
+    (hs : x.sameKey e = true) (ha : x.appliesTo n = true) :
+    match v with
+    | .zero => False
+    | .deactivated => x = { e with status := .deactivated }
+    | .ticks t => x = { e with status := .running t } := by
+  have clears : ∀ l : Store, x ∈ l.stopKey e → False := by
+    intro l h
+    simp only [Store.stopKey, List.mem_filterMap] at h
+    obtain ⟨y, -, hy⟩ := h
+    split at hy
+    next _ =>
+      obtain ⟨ly, l', hyn, hen, hdis⟩ := minus_disjoint _ _ _ hy
+      have hin : n ∈ ly := by simpa [Entry.appliesTo, hyn] using ha
+      exact hdis _ hin (hn l' hen)
+    next h =>
+      simp only [Option.some.injEq] at hy
+      subst hy
+      exact h hs
+  have hkind : x.kind = e.kind := by
+    simp only [Entry.sameKey, Bool.and_eq_true, beq_iff_eq] at hs
+    exact hs.1.1.1
+  simp only [Store.applyOver, List.mem_append, List.mem_filter] at hx
+  rcases hx with ⟨_, h⟩ | hx
+  · simp only [Bool.and_eq_true, beq_iff_eq] at h
+    exact absurd (hkind.symm.trans h.1.2) hk
+  · cases v with
+    | zero => exact clears _ hx
+    | deactivated =>
+      rcases List.mem_append.mp hx with h | h
+      · exact (clears _ h).elim
+      · simpa using h
+    | ticks t =>
+      rcases List.mem_append.mp hx with h | h
+      · exact (clears _ h).elim
+      · simpa using h
+
+/-- A running or deactivated value adds its entry to the store. -/
+theorem applyOver_mem (st : Store) (a c : Bool) (e : Entry) (t : Nat) :
+    { e with status := .running t } ∈ st.applyOver a c e (.ticks t) ∧
+    { e with status := .deactivated } ∈ st.applyOver a c e .deactivated := by
+  simp [Store.applyOver, Store.apply, Store.start, Store.deactivate]
+
+/-- The registered network is among those of the timer of #26 or #67, when it is in the list of
+equivalent networks or the list is empty. -/
+theorem entryFor_net (cs : Cause5GSM) (r : RejInfo) (hc : kindOf cs = .t3396 ∨ kindOf cs = .t3584)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) :
+    ∀ l, (entryFor cs r).nets = some l → r.net ∈ l := by
+  intro l hl
+  have hq : r.net ∈ (if r.equivalents.isEmpty then [r.net] else r.equivalents) := by
+    rcases hn with h | h
+    · simp [h]
+    · have : r.equivalents.isEmpty = false := by cases hq : r.equivalents <;> simp_all
+      simpa [this] using h
+  rcases hc with hc | hc
+  · have : (entryFor cs r).nets = if r.snpnMode || r.ladnDnn then
+        some (if r.equivalents.isEmpty then [r.net] else r.equivalents) else none := by
+      simp [entryFor, hc]
+    rw [this] at hl
+    split at hl
+    · simp only [Option.some.injEq] at hl
+      exact hl ▸ hq
+    · simp at hl
+  · have : (entryFor cs r).nets = if !r.abo then some [r.net] else if r.snpnMode then
+        some (if r.equivalents.isEmpty then [r.net] else r.equivalents) else none := by
+      simp [entryFor, hc]
+    rw [this] at hl
+    split at hl
+    · simp only [Option.some.injEq] at hl
+      simp [← hl]
+    · split at hl
+      · simp only [Option.some.injEq] at hl
+        exact hl ▸ hq
+      · simp at hl
+
+theorem onReject_26_eq (st : Store) (ts : Nat) (r : RejInfo) (d : Directive) (v : Value)
+    (dnn : Nat) (hd : d.ignoreBackoff = false) (hdnn : r.dnn = some dnn) :
+    st.onReject ts ⟨26⟩ r d (some v) =
+      st.applyOver r.access3gpp r.catbo (entryFor ⟨26⟩ r) v := by
+  have hk : (entryFor ⟨26⟩ r).kind = .t3396 := rfl
+  have he : (entryFor ⟨26⟩ r).dnn = r.dnn := rfl
+  simp [Store.onReject, hd, hk, he, hdnn]
+
+theorem onReject_67_eq (st : Store) (ts : Nat) (r : RejInfo) (d : Directive) (v : Value)
+    (hd : d.ignoreBackoff = false) (hm : (r.emergency && r.dnn.isNone) = false) :
+    st.onReject ts ⟨67⟩ r d (some v) =
+      st.applyOver r.access3gpp r.catbo (entryFor ⟨67⟩ r) v := by
+  have hk : (entryFor ⟨67⟩ r).kind = .t3584 := rfl
+  have he : (entryFor ⟨67⟩ r).dnn = r.dnn := rfl
+  simp [Store.onReject, hd, hk, he, hm]
+
+/-- #26, a value neither zero nor deactivated, a DNN provided: a running T3396 of that DNN is
+stopped, and T3396 is started with the value of the Back-off timer value IE (or of the 5GMM
+sublayer). -/
+@[req "REQ-24501-6.4.1.4.2-002" "REQ-24501-6.4.1.4.2-006"]
+theorem onReject_26_restarts (st : Store) (ts : Nat) (r : RejInfo) (d : Directive) (t dnn : Nat)
+    (hd : d.ignoreBackoff = false) (hdnn : r.dnn = some dnn)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) :
+    (∃ x ∈ st.onReject ts ⟨26⟩ r d (some (.ticks t)),
+      x.kind = .t3396 ∧ x.dnn = some dnn ∧ x.status = .running t) ∧
+    ∀ x ∈ st.onReject ts ⟨26⟩ r d (some (.ticks t)), x.kind = .t3396 → x.dnn = some dnn →
+      x.snssai = none → x.appliesTo r.net = true → x.status = .running t := by
+  rw [onReject_26_eq st ts r d _ dnn hd hdnn]
+  refine ⟨⟨_, (applyOver_mem st _ _ (entryFor ⟨26⟩ r) t).1, rfl, hdnn, rfl⟩,
+    fun x hx h1 h2 h3 h4 => ?_⟩
+  have hs : x.sameKey (entryFor ⟨26⟩ r) = true := by
+    have a : (entryFor ⟨26⟩ r).kind = .t3396 := rfl
+    have b : (entryFor ⟨26⟩ r).dnn = r.dnn := rfl
+    have c : (entryFor ⟨26⟩ r).snssai = none := rfl
+    simp [Entry.sameKey, a, b, c, h1, h2, h3, hdnn]
+  have := applyOver_key st _ _ (entryFor ⟨26⟩ r) (.ticks t) (by rw [show (entryFor ⟨26⟩ r).kind = .t3396 from rfl]; decide) r.net
+    (entryFor_net _ r (Or.inl rfl) hn) x hx hs h4
+  rw [this]
+
+/-- #26, deactivated, a DNN provided: a running T3396 of that DNN is stopped; only the
+deactivated timer is left. -/
+@[req "REQ-24501-6.4.1.4.2-010"]
+theorem onReject_26_deactivates (st : Store) (ts : Nat) (r : RejInfo) (d : Directive)
+    (dnn : Nat) (hd : d.ignoreBackoff = false) (hdnn : r.dnn = some dnn)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) :
+    ∀ x ∈ st.onReject ts ⟨26⟩ r d (some .deactivated), x.kind = .t3396 → x.dnn = some dnn →
+      x.snssai = none → x.appliesTo r.net = true → x.status = .deactivated := by
+  rw [onReject_26_eq st ts r d _ dnn hd hdnn]
+  intro x hx h1 h2 h3 h4
+  have hs : x.sameKey (entryFor ⟨26⟩ r) = true := by
+    have a : (entryFor ⟨26⟩ r).kind = .t3396 := rfl
+    have b : (entryFor ⟨26⟩ r).dnn = r.dnn := rfl
+    have c : (entryFor ⟨26⟩ r).snssai = none := rfl
+    simp [Entry.sameKey, a, b, c, h1, h2, h3, hdnn]
+  have := applyOver_key st _ _ (entryFor ⟨26⟩ r) .deactivated (by rw [show (entryFor ⟨26⟩ r).kind = .t3396 from rfl]; decide) r.net
+    (entryFor_net _ r (Or.inl rfl) hn) x hx hs h4
+  rw [this]
+
+/-- #26, the value zero, a DNN provided: no T3396 of that DNN is left. -/
+@[req "REQ-24501-6.4.1.4.2-014"]
+theorem onReject_26_zero (st : Store) (ts : Nat) (r : RejInfo) (d : Directive) (dnn : Nat)
+    (hd : d.ignoreBackoff = false) (hdnn : r.dnn = some dnn)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) :
+    ∀ x ∈ st.onReject ts ⟨26⟩ r d (some .zero), x.kind = .t3396 → x.dnn = some dnn →
+      x.snssai = none → x.appliesTo r.net = false := by
+  rw [onReject_26_eq st ts r d _ dnn hd hdnn]
+  intro x hx h1 h2 h3
+  have hs : x.sameKey (entryFor ⟨26⟩ r) = true := by
+    have a : (entryFor ⟨26⟩ r).kind = .t3396 := rfl
+    have b : (entryFor ⟨26⟩ r).dnn = r.dnn := rfl
+    have c : (entryFor ⟨26⟩ r).snssai = none := rfl
+    simp [Entry.sameKey, a, b, c, h1, h2, h3, hdnn]
+  cases h4 : x.appliesTo r.net
+  · rfl
+  · exact (applyOver_key st _ _ (entryFor ⟨26⟩ r) .zero (by rw [show (entryFor ⟨26⟩ r).kind = .t3396 from rfl]; decide) r.net
+      (entryFor_net _ r (Or.inl rfl) hn) x hx hs h4).elim
+
+theorem sameKey_67 (r : RejInfo) (x : Entry) (h1 : x.kind = .t3584) (h2 : x.dnn = r.dnn)
+    (h3 : x.snssai = r.snssai) : x.sameKey (entryFor ⟨67⟩ r) = true := by
+  have a : (entryFor ⟨67⟩ r).kind = .t3584 := rfl
+  have b : (entryFor ⟨67⟩ r).dnn = r.dnn := rfl
+  have c : (entryFor ⟨67⟩ r).snssai = r.snssai := rfl
+  simp [Entry.sameKey, a, b, c, h1, h2, h3]
+
+/-- #67, a value neither zero nor deactivated: a running T3584 of the same [S-NSSAI, DNN]
+combination as the UE provided (either may be absent) is stopped, and T3584 is started with the
+value of the Back-off timer value IE (or of the 5GMM sublayer). -/
+@[req "REQ-24501-6.4.1.4.2-026" "REQ-24501-6.4.1.4.2-028" "REQ-24501-6.4.1.4.2-034"]
+theorem onReject_67_restarts (st : Store) (ts : Nat) (r : RejInfo) (d : Directive) (t : Nat)
+    (hd : d.ignoreBackoff = false) (hm : (r.emergency && r.dnn.isNone) = false)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) :
+    (∃ x ∈ st.onReject ts ⟨67⟩ r d (some (.ticks t)),
+      x.kind = .t3584 ∧ x.dnn = r.dnn ∧ x.snssai = r.snssai ∧ x.status = .running t) ∧
+    ∀ x ∈ st.onReject ts ⟨67⟩ r d (some (.ticks t)), x.kind = .t3584 → x.dnn = r.dnn →
+      x.snssai = r.snssai → x.appliesTo r.net = true → x.status = .running t := by
+  rw [onReject_67_eq st ts r d _ hd hm]
+  refine ⟨⟨_, (applyOver_mem st _ _ (entryFor ⟨67⟩ r) t).1, rfl, rfl, rfl, rfl⟩,
+    fun x hx h1 h2 h3 h4 => ?_⟩
+  have := applyOver_key st _ _ (entryFor ⟨67⟩ r) (.ticks t) (by rw [show (entryFor ⟨67⟩ r).kind = .t3584 from rfl]; decide) r.net
+    (entryFor_net _ r (Or.inr rfl) hn) x hx (sameKey_67 r x h1 h2 h3) h4
+  rw [this]
+
+/-- #67, deactivated: a running T3584 of the same [S-NSSAI, DNN], [S-NSSAI, no DNN],
+[no S-NSSAI, DNN] or [no S-NSSAI, no DNN] combination is stopped; only the deactivated timer is
+left. -/
+@[req "REQ-24501-6.4.1.4.2-040" "REQ-24501-6.4.1.4.2-042" "REQ-24501-6.4.1.4.2-044"
+  "REQ-24501-6.4.1.4.2-046"]
+theorem onReject_67_deactivates (st : Store) (ts : Nat) (r : RejInfo) (d : Directive)
+    (hd : d.ignoreBackoff = false) (hm : (r.emergency && r.dnn.isNone) = false)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) :
+    ∀ x ∈ st.onReject ts ⟨67⟩ r d (some .deactivated), x.kind = .t3584 → x.dnn = r.dnn →
+      x.snssai = r.snssai → x.appliesTo r.net = true → x.status = .deactivated := by
+  rw [onReject_67_eq st ts r d _ hd hm]
+  intro x hx h1 h2 h3 h4
+  have := applyOver_key st _ _ (entryFor ⟨67⟩ r) .deactivated (by rw [show (entryFor ⟨67⟩ r).kind = .t3584 from rfl]; decide) r.net
+    (entryFor_net _ r (Or.inr rfl) hn) x hx (sameKey_67 r x h1 h2 h3) h4
+  rw [this]
+
+/-- #67, the value zero: no T3584 of the same combination, whichever of the four, is left. -/
+@[req "REQ-24501-6.4.1.4.2-048" "REQ-24501-6.4.1.4.2-050" "REQ-24501-6.4.1.4.2-052"
+  "REQ-24501-6.4.1.4.2-054"]
+theorem onReject_67_zero (st : Store) (ts : Nat) (r : RejInfo) (d : Directive)
+    (hd : d.ignoreBackoff = false) (hm : (r.emergency && r.dnn.isNone) = false)
+    (hn : r.equivalents = [] ∨ r.net ∈ r.equivalents) :
+    ∀ x ∈ st.onReject ts ⟨67⟩ r d (some .zero), x.kind = .t3584 → x.dnn = r.dnn →
+      x.snssai = r.snssai → x.appliesTo r.net = false := by
+  rw [onReject_67_eq st ts r d _ hd hm]
+  intro x hx h1 h2 h3
+  cases h4 : x.appliesTo r.net
+  · rfl
+  · exact (applyOver_key st _ _ (entryFor ⟨67⟩ r) .zero (by rw [show (entryFor ⟨67⟩ r).kind = .t3584 from rfl]; decide) r.net
+      (entryFor_net _ r (Or.inr rfl) hn) x hx (sameKey_67 r x h1 h2 h3) h4).elim
+
 end FiveGLean.TS24501.SM.EstAbn
