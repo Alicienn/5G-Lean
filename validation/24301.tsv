@@ -4961,3 +4961,54 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.2.3.2.7-005	FiveGLean.TS24301.Stat
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.2.3.2.7-006	FiveGLean.TS24301.States.movesForCm	c45421e71389b149	c5770101cda2585f	80fd4857a80395a3	emergencyCall || !t3402ForCongestion
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.2.3.2.8-001	FiveGLean.TS24301.States.imsiDetachDuties	812122a5b64dab61	32210ef5bf243355	bc240e447e29c587	a constant pair
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-5.2.3.2.8-002	FiveGLean.TS24301.States.imsiDetachDuties	f05df0282512644b	32210ef5bf243355	bc240e447e29c587	a constant pair
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2-001	FiveGLean.TS24301.UeModes.dedicatedMayComplete	6cda2a0f683f019b	010f6502dd501bd5	fe5ca28e2414b32f	attachDone && defaultDone
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2-002	FiveGLean.TS24301.UeModes.mmeSuspends	b27fbc9bbf845b8d	9ce286be1b6ba72c	37939f0eeef1560f	| .other => true
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2-003	FiveGLean.TS24301.UeModes.mmeSuspends	adf4b14bbb7ebf0c	9ce286be1b6ba72c	37939f0eeef1560f	| .serviceRequest _ => choosesDuringSr
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2-004	FiveGLean.TS24301.UeModes.mmeSuspendsForHandover	5261fd68b2eda754	ecea3ad030446b1d	0349f841bf0d918f	handoverOngoing && !targetInList && !updateDone
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2-005	FiveGLean.TS24301.UeModes.ueSuspends	c8e28a20bd35385b	4cf79724f434d38f	1acd98b8f113800f	| .none | .attach | .serviceRequest true => false
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-002	FiveGLean.TS24301.UeModes.commonException	c99a1ec8a8c060f2	23bb1b89c04d2bed	682d4568fdbdbc23	s.emergencyAttach
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.2A-003	FiveGLean.TS24301.UeModes.commonException	bb4156b4e8210336	23bb1b89c04d2bed	682d4568fdbdbc23	establishing an emergency PDN connection is not distinct from the EMM case, one flag stands for both
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-007	FiveGLean.TS24301.UeModes.commonException	4ec64bb776e5f85a	23bb1b89c04d2bed	682d4568fdbdbc23	s.csfbEmergency
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-008	FiveGLean.TS24301.UeModes.commonException	99fca5487b54fc27	23bb1b89c04d2bed	682d4568fdbdbc23	s.ac11to15
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-004	FiveGLean.TS24301.UeModes.dualException	2341ba503e181afb	7d084dfc269ca5f0	ef8b24648c2b5923	s.upperLayersNotLow
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-005	FiveGLean.TS24301.UeModes.dualException	6bb586c6bf8d29d1	7d084dfc269ca5f0	ef8b24648c2b5923	s.esmForNotLowPdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-006	FiveGLean.TS24301.UeModes.dualException	d9f31063d29a00f7	7d084dfc269ca5f0	ef8b24648c2b5923	s.emmWithNotLowPdn
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-001	FiveGLean.TS24301.UeModes.lowPriorityIndicator	9e19861dc28c6624	9931e0fbffcf9994	8f9eac5288b26793	configured && !(commonException s || dualException s || s.paging)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-009	FiveGLean.TS24301.UeModes.lowPriorityIndicator	5af7e674a0f7f281	9931e0fbffcf9994	8f9eac5288b26793	|| s.paging
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.2A-010	FiveGLean.TS24301.UeModes.congestionCandidate	4d2f1a527f1d5d2e	1c59e89cbbd77d49	d7225b56a034528f	indicator && controlActive
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.3.1-001	FiveGLean.TS24301.UeModes.modeEpsOnly	34cbcea659b7b4af	a148cdd9a464a848	c64917997b00f6cb	only the two PS modes are reachable while the sentence lists the four modes
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-002	FiveGLean.TS24301.UeModes.modeEpsOnly	b4f32297e871c213	a148cdd9a464a848	c64917997b00f6cb	if voiceCentric then .ps1 else .ps2
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-003	FiveGLean.TS24301.UeModes.modeEpsOnly	3268d56f58f00e8a	a148cdd9a464a848	c64917997b00f6cb	if voiceCentric then .ps1 else .ps2
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-004	FiveGLean.TS24301.UeModes.modeBoth	8c890bb4fa52ba68	2e65097fa8a299f9	edb6e7eb94acc28f	if voiceCentric then .csPs1 else .csPs2
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-005	FiveGLean.TS24301.UeModes.modeBoth	f444fa57ff049f54	2e65097fa8a299f9	edb6e7eb94acc28f	if voiceCentric then .csPs1 else .csPs2
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-006	FiveGLean.TS24301.UeModes.allowedModes	a0a7781fdf6822c6	b78354bf40457bbb	685cba0a633f2807	if csfb || smsOverSgs then m = .csPs1 || m = .csPs2 else true
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.3.1-007	FiveGLean.TS24301.UeModes.allowedModes	462b7112f9336b3a	b78354bf40457bbb	685cba0a633f2807	the use of the voice domain preference to select the domain is not stated
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-010	FiveGLean.TS24301.UeModes.allowedModes	2b4bfff0a119ea5f	b78354bf40457bbb	685cba0a633f2807	if csfb || smsOverSgs then m = .csPs1 || m = .csPs2 else true
+link	24301-2dd1f6f4-afb8cd.f.c	noreq	REQ-24301-4.3.1-011	FiveGLean.TS24301.UeModes.allowedModes	96f6b758010fb91b	b78354bf40457bbb	685cba0a633f2807	the sentence only says that other implementation specific conditions may exist
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-008	FiveGLean.TS24301.UeModes.emergencyWithoutCsfb	949ed13106464353	276e49fdbe24e454	19662b629b3062af	[.selectGeranUtran] ++ (if imsVoiceUnavailable then [.disableEutraAllowCallback] else [])
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.1-009	FiveGLean.TS24301.UeModes.emergencyWithoutCsfb	2bab868886cf6e95	276e49fdbe24e454	19662b629b3062af	if onex then [.selectCdma1x, .establish]
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.2.2-001	FiveGLean.TS24301.UeModes.onUsageSetting	e8eaf9872d81beac	94956e1ce6e934e7	f3919fd731a6ec9b	if f.stayInEutran then .combinedTauWithImsiAttach else .disableEutra
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.2.2-002	FiveGLean.TS24301.UeModes.onUsageSetting	160fb86950336f40	94956e1ce6e934e7	f3919fd731a6ec9b	if f.stayInEutran then .combinedTauWithImsiAttach else .disableEutra
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-4.3.2.3-001	FiveGLean.TS24301.UeModes.onPreference	befb985947cc5249	56e4c2a8ce5ba5bd	ec167b53a5ce7a37	a change from CS voice only to IMS PS voice only drops the re-enabling of E-UTRA, two table rows apply and one is lost
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.2.3-002	FiveGLean.TS24301.UeModes.onPreference	160fb86950336f40	56e4c2a8ce5ba5bd	ec167b53a5ce7a37	[.toCsPs (csPsOf m), .combinedTauWithImsiAttach]
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.2.3-003	FiveGLean.TS24301.UeModes.onPreference	c34b380a15485a72	56e4c2a8ce5ba5bd	ec167b53a5ce7a37	disabledByPreference && !rrc then [.reenableEutra]
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-4.3.2.4-001	FiveGLean.TS24301.UeModes.onImsAvailability	45034752bbd36a24	8c0715e39e3fcdb7	d3cc5ebc54b5d15b	the combined tracking area update that goes with the transition to CS/PS mode is lost, and in PS mode 2 the transition itself
+link	24301-2dd1f6f4-afb8cd.f.c	wrong	REQ-24301-4.3.2.4-002	FiveGLean.TS24301.UeModes.onImsAvailability	9b262eef851dcefe	8c0715e39e3fcdb7	d3cc5ebc54b5d15b	the combined tracking area update that goes with the transition to CS/PS mode is lost, and in PS mode 2 the transition itself
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.2.5-001	FiveGLean.TS24301.UeModes.onSmsConfiguration	926888d59cfe2174	f5eda79ca75c77c8	a00272128c2284c3	[.toCsPs (csPsOf m), .combinedTauWithImsiAttach]
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.3.2.5-002	FiveGLean.TS24301.UeModes.onSmsConfiguration	160fb86950336f40	f5eda79ca75c77c8	a00272128c2284c3	[.toCsPs (csPsOf m), .combinedTauWithImsiAttach]
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.6.1-001	FiveGLean.TS24301.UeModes.relaySupports	b04055a10e8e7d8c	2cea47d4f19892b5	0dde0454a17edd5b	mandatoryS1.all (· ∈ supported)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-001	FiveGLean.TS24301.UeModes.nbUeValue	4405fbc2f409136c	8034d6742b0c7273	1ca126509957aaaf	table + nbExtra f
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-002	FiveGLean.TS24301.UeModes.nbUeValue	09737e6819202674	8034d6742b0c7273	1ca126509957aaaf	table + nbExtra f
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-003	FiveGLean.TS24301.UeModes.nbUeValue	4d2773d83c48058c	8034d6742b0c7273	1ca126509957aaaf	table + nbExtra f
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-005	FiveGLean.TS24301.UeModes.nbMmeValue	8be21d25dccaaeac	7eb89fb50d9565d5	ecf43bae4937fe8f	networkTable + nbExtra f
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-006	FiveGLean.TS24301.UeModes.nbMmeValue	35dc75c2d419ccf1	7eb89fb50d9565d5	ecf43bae4937fe8f	networkTable + nbExtra f
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-007	FiveGLean.TS24301.UeModes.nbMmeValue	12d64f11da5f44ea	7eb89fb50d9565d5	ecf43bae4937fe8f	networkTable + nbExtra f
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-004	FiveGLean.TS24301.UeModes.valueDuring	54171148ba10b767	612aabeb1d326376	a2b24ebf7ef52d0f	p.value.getD current
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.7-008	FiveGLean.TS24301.UeModes.valueDuring	54171148ba10b767	612aabeb1d326376	a2b24ebf7ef52d0f	p.value.getD current
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.8.1-003	FiveGLean.TS24301.UeModes.valueDuring	d2e921e62040e384	612aabeb1d326376	a2b24ebf7ef52d0f	p.value.getD current
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.8.1-006	FiveGLean.TS24301.UeModes.valueDuring	d2e921e62040e384	612aabeb1d326376	a2b24ebf7ef52d0f	p.value.getD current
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.8.2-002	FiveGLean.TS24301.UeModes.satelliteValueDuring	d2e921e62040e384	649d489fd1e6b7e1	74832e1f6ad04817	the declaration is an alias of valueDuring and states nothing of its own
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.8.2-004	FiveGLean.TS24301.UeModes.satelliteValueDuring	d2e921e62040e384	649d489fd1e6b7e1	74832e1f6ad04817	the declaration is an alias of valueDuring and states nothing of its own
+link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-4.8.1-001	FiveGLean.TS24301.UeModes.ceUeValue	bb74d3ae55397776	dfe61992cecca0f7	eb0d623a0dc1adb7	the support of CE mode B and WB-S1 mode without satellite access are not conditions
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.8.1-002	FiveGLean.TS24301.UeModes.ceUeValue	ff876ff6e21252a0	dfe61992cecca0f7	eb0d623a0dc1adb7	if !voiceCentric && ceAllowedSignalled then ce else normal
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-4.8.1-005	FiveGLean.TS24301.UeModes.ceMmeValue	5a93293033e680c8	0d62cf2d2a8401e7	0864ba3ec2f5fe6f	if supportsModeB && !restricted then ce else normal
