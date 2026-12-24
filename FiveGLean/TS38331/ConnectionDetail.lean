@@ -507,14 +507,19 @@ inductive PosStep where
 moving inside one area keeps transmitting, changing area resumes. -/
 @[req "REQ-38331-5.3.13.6-007" "REQ-38331-5.3.13.6-008" "REQ-38331-5.3.13.6-009"
   "REQ-38331-5.3.13.6-010"]
-def validityArea (inside sameArea autonomousTa : Bool) : List PosStep :=
+def validityArea (inside sameArea autonomousTa : Bool) (taValid133 taValid321 : Bool) :
+    List PosStep :=
   if !inside then [.stopValidityTat, .resume]
-  else if sameArea then (if autonomousTa then [.updateTa] else []) ++ [.continueSrs]
+  else if sameArea then
+    (if autonomousTa && taValid133 then [.updateTa] else [])
+      ++ (if taValid321 then [.continueSrs] else [])
   else [.resume, .stopValidityTat]
 
 @[req "REQ-38331-5.3.13.6-011" "REQ-38331-5.3.13.6-012"]
-theorem resume_when_area_changes (inside same ta : Bool) (h : inside = false ∨ same = false) :
-    .resume ∈ validityArea inside same ta ∧ .stopValidityTat ∈ validityArea inside same ta := by
+theorem resume_when_area_changes (inside same ta v w : Bool)
+    (h : inside = false ∨ same = false) :
+    .resume ∈ validityArea inside same ta v w ∧
+      .stopValidityTat ∈ validityArea inside same ta v w := by
   cases inside <;> cases same <;> simp_all [validityArea]
 
 /-- The `srs-PosRRC-InactiveEnhanced` configuration. -/
@@ -546,6 +551,10 @@ structure ResumeCellChange where
   inside : Bool := true
   sameArea : Bool := true
   autonomousTa : Bool := false
+  /-- The Timing Advance validation of TS 38.133 clause 5.6.6.3 is met. -/
+  taValid133 : Bool := false
+  /-- The Timing Advance validation condition of TS 38.321 is satisfied. -/
+  taValid321 : Bool := false
   enhanced : EnhancedPosSrs := {}
   deriving Repr, DecidableEq
 
@@ -557,7 +566,7 @@ def onCellChange (c : ResumeCellChange) : CellChangeOutcome × List PosStep :=
     else if c.t390 then (cellChangeInResume false true, [])
     else if c.srsInactive then (.nothing, [.stopTat, .releaseConfig])
     else if c.validityArea && c.srsOngoing then
-      (.nothing, validityArea c.inside c.sameArea c.autonomousTa)
+      (.nothing, validityArea c.inside c.sameArea c.autonomousTa c.taValid133 c.taValid321)
     else (.nothing, [])
   (chain.1, chain.2 ++ enhancedPosReselection c.enhanced)
 

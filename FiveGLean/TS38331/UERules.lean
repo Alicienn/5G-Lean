@@ -406,14 +406,13 @@ theorem leave_wait_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .c
   simp [onInput, h]
 
 /-- No suitable cell in `RRC_INACTIVE`, camping on an acceptable one. -/
-@[req "REQ-38331-5.3.13.8-004" "REQ-38331-5.3.13.8-005"]
+@[req "REQ-38331-5.3.13.8-005"]
 theorem inactive_acceptableCellOnly (cfg : Config) (ctx : TCtx T) (s : UE)
     (h : s.rrc = .inactive) :
     onInput cfg ctx s (.lower .acceptableCellOnly) = goIdle ctx .other none := by
   simp [onInput, h]
 
-/-- A `RRCResume` the UE cannot comply with fails the resume. -/
-@[req "REQ-38331-5.3.13.11-002"]
+/-- A `RRCResume` that fails the integrity check fails the resume. -/
 theorem resume_not_complied (cfg : Config) (ctx : TCtx T) (s : UE) (c : InactiveCtx)
     (rb : RadioBearerConfig) (h : s.proc = .resuming) (hc : s.inactive = some c) :
     onInput cfg ctx s (.dl ⟨.rrcResume rb, true⟩ false) =
@@ -428,7 +427,7 @@ theorem reestablishment_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (c : Ree
   simp [onInput, h]
 
 /-- Reselection of an inter-RAT cell in `RRC_INACTIVE`. -/
-@[req "REQ-38331-5.3.13.12-001" "REQ-38331-5.3.13.12-002"]
+@[req "REQ-38331-5.3.13.12-002"]
 theorem inactive_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (hp : ∀ c, s.proc ≠ .reestSelecting c) :
     onInput cfg ctx s (.lower .interRatCell) = goIdle ctx .other none := by
@@ -446,7 +445,6 @@ theorem idle_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .id
 
 /-- In `RRC_INACTIVE`, a cell reselection while T319 or T302 runs ends with 'RRC
 Resume failure'. -/
-@[req "REQ-38331-5.3.13.3-017" "REQ-38331-5.3.13.6-002"]
 theorem inactive_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (ht : ctx.timers.isRunning .t319 = true ∨ ctx.timers.isRunning .t302 = true) :
     onInput cfg ctx s (.lower .cellReselected) = goIdle ctx .rrcResumeFailure none := by
@@ -489,7 +487,6 @@ theorem resume_stops (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) (
 
 /-- The radio bearers come back from the UE Inactive AS context, with
 `radioBearerConfig` applied on top. -/
-@[req "REQ-38331-5.3.13.4-010" "REQ-38331-5.3.13.4-025"]
 theorem resume_restores (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
     (onRrcResume ctx c rb).1.bearers =
       ({ c.bearers with srb1 := true, suspended := false }).apply rb :=
@@ -504,7 +501,6 @@ theorem resume_discards_context (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBear
   ⟨rfl, rfl⟩
 
 /-- SRB2 and the DRBs are resumed. -/
-@[req "REQ-38331-5.3.13.4-044"]
 theorem resume_unsuspends (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
     (onRrcResume ctx c rb).1.bearers.suspended = false :=
   rfl
@@ -536,9 +532,8 @@ theorem resume_stops_t302 (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConf
   refine ⟨by simp [onRrcResume, stopT302, h], fun x hx => ?_⟩
   simp [onRrcResume, hx]
 
-/-- A UE that cannot comply with `RRCResume`, or fails its integrity check, ends
-the resume with 'RRC Resume failure'. -/
-@[req "REQ-38331-5.3.13.11-002"]
+/-- An integrity check failure of `RRCResume` ends the resume with 'RRC Resume
+failure'. -/
 theorem resume_cannot_comply (cfg : Config) (ctx : TCtx T) (s : UE) (c : InactiveCtx)
     (rb : RadioBearerConfig) (hr : s.rrc = .inactive) (hp : s.proc = .resuming)
     (hi : s.inactive = some c) :
@@ -553,7 +548,6 @@ theorem t319_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .resumi
 
 /-- During small data transmission, T319a expiry and the RLC and random access
 failures end with 'RRC Resume failure'. -/
-@[req "REQ-38331-5.3.13.5-015"]
 theorem sdt_failure (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .resuming)
     (ht : ctx.timers.isRunning .t319a = true) :
     onExpiry cfg ctx s .t319a = goIdle ctx .rrcResumeFailure none ∧
@@ -563,7 +557,7 @@ theorem sdt_failure (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .resumi
 
 /-- An RNA update, triggered periodically by T380 or at the reception of SIB1,
 resumes the connection with cause `rna-Update`. -/
-@[req "REQ-38331-5.3.13.8-001" "REQ-38331-5.3.13.8-002" "REQ-38331-5.3.13.8-003"]
+@[req "REQ-38331-5.3.13.8-002"]
 theorem rna_update (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (hp : s.proc = .none) :
     onExpiry cfg ctx s .t380 = initiateResume cfg ctx s 8 resumeCauseRnaUpdate

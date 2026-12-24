@@ -491,7 +491,7 @@ access control; if the attempt is barred, the procedure ends (upper layers are
 informed for a resume they requested; for an RNA update `pendingRNA-Update` is
 set); otherwise start T319, or T319a for small data transmission, clear
 `pendingRNA-Update` and send `RRCResumeRequest`. -/
-@[req "REQ-38331-5.3.13.2-004" "REQ-38331-5.3.13.2-016" "REQ-38331-5.3.13.2-089"]
+@[req "REQ-38331-5.3.13.2-016" "REQ-38331-5.3.13.2-089"]
 def initiateResume (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64) (cause : Fin 16)
     (uacAllowed : Bool) (trigger : ResumeTrigger) (sdt : Option (Fin 9) := none) : Reaction :=
   if accessBarred ctx cat uacAllowed then
