@@ -91,20 +91,27 @@ def cagInformationFor (entries : List (Nat × AllowedCag)) (cagOnly : List (Nat 
   { allowedCagList := (entries.filter (·.1 == supi)).map (·.2),
     onlyViaCagCells := cagOnly.lookup supi }
 
-/-- A subscribed Periodic Registration Timer value, which network configuration may influence. -/
+/-- The subscribed Periodic Registration Timer: derived from the smallest Maximum Latency of the
+network configuration when there is one, else the value of the subscription. How the value is
+derived from the latency is left to the UDM. -/
 @[req "REQ-23502-5.2.3.3.1-003"]
-def subscribedPeriodicRegistrationTimer (subscribed : Nat)
-    (networkConfiguration : Option (Nat → Nat)) : Nat :=
-  match networkConfiguration with
-  | some influence => influence subscribed
+def subscribedPeriodicRegistrationTimer (subscribed : Nat) (maxLatencies : List Nat)
+    (derive : Nat → Nat) : Nat :=
+  match maxLatencies.min? with
+  | some latency => derive latency
   | none => subscribed
 
-/-- A subscribed Active Time value, which network configuration may influence. -/
+/-- The subscribed Active Time: derived from the largest Maximum Response Time of the network
+configuration when there is one, else the value of the subscription. -/
 @[req "REQ-23502-5.2.3.3.1-004"]
-def subscribedActiveTime (subscribed : Nat) (networkConfiguration : Option (Nat → Nat)) : Nat :=
-  match networkConfiguration with
-  | some influence => influence subscribed
+def subscribedActiveTime (subscribed : Nat) (maxResponseTimes : List Nat) (derive : Nat → Nat) :
+    Nat :=
+  match maxResponseTimes.max? with
+  | some responseTime => derive responseTime
   | none => subscribed
+
+example : subscribedPeriodicRegistrationTimer 3600 [600, 300] id = 300 := by decide
+example : subscribedActiveTime 10 [20, 40] id = 40 := by decide
 
 /-- Restrictions that may accompany "MBSR Operation allowed": TAIs (or Area Codes the AMF
 interprets into TAIs), time windows and recurring periods (period, start, end). -/
