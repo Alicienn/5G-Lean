@@ -31,7 +31,7 @@ inductive State where
   deriving Repr, DecidableEq
 
 /-- Which DRX may be configured in each state. -/
-@[req "REQ-38331-4.2.1-002" "REQ-38331-4.2.1-004"]
+@[req "REQ-38331-4.2.1-004"]
 def drxInState : State → List Drx
   | .idle => [.ueSpecific, .ptmBroadcast]
   | .inactive => [.ueSpecific, .ptmBroadcast, .ptmMulticast]
@@ -157,7 +157,6 @@ def replaceList {α β : Type} (apply : Option β → α → β) (_current : Lis
 
 /-- In a newly created entry `Need M` has nothing to keep, so it acts as
 `Need R`. -/
-@[req "REQ-38331-6.1.3-002"]
 theorem need_m_in_new_entry_is_need_r {α : Type} (specified : Option α) :
     onAbsent .dedicated .m none specified = onAbsent .dedicated .r none specified := rfl
 
@@ -415,7 +414,7 @@ def defaultSetting {α : Type} : Option α → DefaultSetting α
 
 /-- The processing delay runs from the end of reception to the readiness for
 the uplink grant, and an embedded message keeps its own requirement. -/
-@[req "REQ-38331-12-001" "REQ-38331-12-002"]
+@[req "REQ-38331-12-001"]
 def readyBy (receptionEnd : Nat) (embedded : Option Nat) (outer : Nat) : Nat :=
   receptionEnd + embedded.getD outer
 
