@@ -294,24 +294,46 @@ theorem gnb_and_ue_use_kng_ran (kamf : Octets) (current nh : Chain) (d : Nat) (h
 /-! ## Path switch (clause 6.9.2.3.2) -/
 
 /-- What the AMF keeps for the handover keys: the K_AMF of the currently active 5G NAS security
-context and the {NH, NCC} pair it computed last. -/
+context and the {NH, NCC} pair it computed last. `asOutOfSync` is set when the AMF has activated
+a new 5G NAS security context whose K_AMF the current AS security context is not based on, and no
+UE Context Modification has succeeded since; it holds the uplink NAS COUNT of the most recent NAS
+Security Mode Complete. -/
 structure AmfHandoverKeys where
   activeNasKamf : Octets
   kept : Chain
+  asOutOfSync : Option UInt32
 
-/-- The NGAP PATH SWITCH REQUEST ACKNOWLEDGE with the {NH, NCC} pair for the target gNB. -/
+/-- The NGAP PATH SWITCH REQUEST ACKNOWLEDGE with the {NH, NCC} pair for the target gNB and the
+New Security Context Indicator. -/
 structure PathSwitchRequestAcknowledge where
   nhNcc : Chain
+  nsci : Bool
   deriving DecidableEq, Repr
 
 /-- On an NGAP PATH SWITCH REQUEST the AMF increases its locally kept NCC by one, computes a
 fresh NH from its stored NH (Annex A.10) with the K_AMF of the currently active 5G NAS security
-context, and sends the new pair to the target gNB in the acknowledge. -/
+context, and sends the new pair to the target gNB in the acknowledge. When the AS is not yet
+based on that K_AMF, the pair is instead a new initial K_gNB with NCC 0, sent with the NSCI. -/
 @[req "REQ-33501-6.9.2.3.2-008" "REQ-33501-6.9.2.3.2-009" "REQ-33501-6.9.2.3.2-010"]
 def amfOnPathSwitchRequest (amf : AmfHandoverKeys) :
     AmfHandoverKeys × PathSwitchRequestAcknowledge :=
-  let fresh : Chain := { key := nextHop amf.activeNasKamf amf.kept.key, ncc := amf.kept.ncc + 1 }
-  ({ amf with kept := fresh }, { nhNcc := fresh })
+  match amf.asOutOfSync with
+  | some smcComplete =>
+    let fresh : Chain := { key := kgnb amf.activeNasKamf smcComplete .threeGpp, ncc := 0 }
+    ({ amf with kept := fresh, asOutOfSync := none }, { nhNcc := fresh, nsci := true })
+  | none =>
+    let fresh : Chain := { key := nextHop amf.activeNasKamf amf.kept.key, ncc := amf.kept.ncc + 1 }
+    ({ amf with kept := fresh }, { nhNcc := fresh, nsci := false })
+
+/-- With a new K_AMF that the AS is not based on yet, the acknowledge carries as its {NH, NCC}
+pair a new initial K_gNB from that K_AMF with NCC 0, and in addition the NSCI. -/
+@[req "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-014" "REQ-33501-6.9.2.3.2-015"]
+theorem acknowledge_after_new_kamf (amf : AmfHandoverKeys) (smcComplete : UInt32)
+    (h : amf.asOutOfSync = some smcComplete) :
+    (amfOnPathSwitchRequest amf).2 =
+      { nhNcc := { key := kgnb amf.activeNasKamf smcComplete .threeGpp, ncc := 0 },
+        nsci := true } := by
+  simp [amfOnPathSwitchRequest, h]
 
 /-- The AMF's answer: the next {NH, NCC}; with a new K_AMF not yet used by the AS,
 the new initial K_gNB at NCC 0 and the New Security Context Indicator. -/
@@ -320,7 +342,6 @@ structure PathSwitchKeys where
   nsci : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.9.2.3.2-012" "REQ-33501-6.9.2.3.2-014"]
 def amfPathSwitchKeys (kamf : Octets) (c : Chain) (newKamf : Option (Octets × UInt32)) :
     PathSwitchKeys :=
   match newKamf with
@@ -373,7 +394,6 @@ theorem amf_sends_nh_with_ncc (kamf : Octets) (c : Chain) :
   rfl
 
 /-- With a new K_AMF the pair of the acknowledge is the new initial K_gNB with NCC 0. -/
-@[req "REQ-33501-6.9.2.3.2-015"]
 theorem nsci_pair_is_initial (kamf : Octets) (c : Chain) (k : Octets) (n : UInt32) :
     (amfPathSwitchKeys kamf c (some (k, n))).pair = initialChain (kgnb k n .threeGpp) := rfl
 
