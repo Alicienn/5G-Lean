@@ -164,6 +164,8 @@ def k1 : SessKey := { snssai := some 1, dnn := some 2 }
 
 #guard (applyMbs {} { tmgi := 1, decision := .joinAccepted, startTime := true }).2 ==
   [.tmgiToLower 1, .startTimeToUpper 1]
+#guard !(applyMbs {} { tmgi := 1, decision := .joinAccepted, startTime := true } false).2.contains
+  (.startTimeToUpper 1)
 #guard (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some (.secs 9) }).2 == [.startT3587 1 9]
 #guard !(mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some (.secs 9) }).1 1 true)
 #guard !(mayJoin (applyMbs {} { tmgi := 1, decision := .joinRejected, rejection := some .notStarted, backoff := some .deactivated }).1 1 true)

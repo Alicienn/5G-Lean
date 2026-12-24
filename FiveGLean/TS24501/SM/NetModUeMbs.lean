@@ -63,17 +63,19 @@ def mbsBackoff (s : MbsSt) (t : Nat) : Option BoVal → MbsSt × List MbsOut :=
   | some .zero => ({ s with backoffs := others }, stop)
   | none => (s, [])
 
-/-- Handling of one Received MBS information. -/
+/-- Handling of one Received MBS information. `provideStartTime` is the UE's choice to hand the
+MBS start time to the upper layers. -/
 @[req "REQ-24501-6.3.2.3-079" "REQ-24501-6.3.2.3-080" "REQ-24501-6.3.2.3-082"
   "REQ-24501-6.3.2.3-089" "REQ-24501-6.3.2.3-090"]
-def applyMbs (s : MbsSt) (i : MbsInfo) : MbsSt × List MbsOut :=
+def applyMbs (s : MbsSt) (i : MbsInfo) (provideStartTime : Bool := true) :
+    MbsSt × List MbsOut :=
   let t := i.tmgi
   let area := if i.serviceArea && !s.areas.contains t then t :: s.areas else s.areas
   match i.decision with
   | .joinAccepted =>
     ({ s with joined := if s.joined.contains t then s.joined else t :: s.joined,
               lower := if s.lower.contains t then s.lower else t :: s.lower, areas := area },
-     [.tmgiToLower t] ++ (if i.startTime then [.startTimeToUpper t] else []))
+     [.tmgiToLower t] ++ (if provideStartTime && i.startTime then [.startTimeToUpper t] else []))
   | .joinRejected =>
     let s1 := { s with areas := area }
     match i.rejection with

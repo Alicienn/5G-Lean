@@ -259,7 +259,7 @@ theorem alwaysOn_absent (s : AlwaysOnSt) :
 
 /-- The re-establishment uses a PDU session ID different from the old one, and the old one is
 sent in the UL NAS TRANSPORT. -/
-@[req "REQ-24501-6.3.2.3-053" "REQ-24501-6.3.2.3-065"]
+@[req "REQ-24501-6.3.2.3-053"]
 theorem reestablish_fresh (used : List Nat) (o : OldSession) (alt : Option AltIe)
     (n : NewEstablishment) (h : reestablish used o alt = some n) :
     n.psi ≠ o.psi ∧ n.psi ∉ used ∧ n.oldPsi = o.psi := by
@@ -470,5 +470,27 @@ theorem ueActive_reject_cause (i : UeIn)
           · simp [hc] at h
           · rw [ite_eq_right hc] at h
             split at h <;> simp at h
+
+/-- A mapped EPS bearer context whose new request holds duplicate packet filter identifiers (and
+no error of an earlier item) is deleted by a PDU SESSION MODIFICATION REQUEST with the cause #45,
+sent after the PDU SESSION MODIFICATION COMPLETE. -/
+@[req "REQ-24501-6.3.2.3-036"]
+theorem duplicateIds_followUp (i : UeIn) (ebi : Nat) (f : EpsFacts)
+    (hop : operationError f = false) (htft : f.hasTft = true)
+    (hdel : f.deleteTftOnDedicated = false) (hempty : f.deleteFiltersEmptiesTft = false)
+    (hfl : f.emptyFilterList = false) (hne : f.nonEmptyForDeleteOrNoOp = false)
+    (hcode : f.tftCodingError = false) (hconf : f.conflictingFilter = false)
+    (hul : f.dedicatedWithoutUl = false) (hdup : f.duplicateIdsInRequest = true)
+    (heps : i.epsDeletions = epsDeletions [(ebi, f)]) (h85 : i.ebi85 = false)
+    (hres : resourceReject i = none) (hqos : i.qos = .accept []) :
+    (ueActive i).outs = uePre i ++
+      [.complete i.portToDeliver, .followUpRequest Cause.syntacticalPacketFilter] := by
+  have hv : contextVerdict f = .deleteContext Cause.syntacticalPacketFilter := by
+    simp [contextVerdict, tftCause, hop, htft, hdel, hempty, hfl, hne, hcode, hconf, hul, hdup]
+  have he : i.epsDeletions = [(ebi, Cause.syntacticalPacketFilter)] := by
+    simp [heps, epsDeletions, hv]
+  have hc : combinedCause [Cause.syntacticalPacketFilter] =
+      some Cause.syntacticalPacketFilter := by decide
+  simp [ueActive, hres, hqos, followUpCauses, he, h85, hc]
 
 end FiveGLean.TS24501.SM.NetMod
