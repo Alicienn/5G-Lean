@@ -477,4 +477,16 @@ theorem mico_disabled_without_indication (c : UpdConfig) (f : UpdFacts)
     (h : f.base.micoRequested = none) : Upd.Accept.micoEnabledAfter c f = false := by
   simp [Upd.Accept.micoEnabledAfter, Reg.Accept.micoIe, h]
 
+/-! ## Retransmission after a handover -/
+
+/-- An undelivered REGISTRATION ACCEPT or REJECT is retransmitted upon successful
+completion of an intra AMF handover with the target TA in the TAI list, and upon a
+reported handover failure when the N1 NAS signalling connection exists. -/
+@[req "REQ-24501-5.5.1.3.8-050" "REQ-24501-5.5.1.3.8-051"]
+theorem retransmit_after_handover (cfg : Upd.Amf.Config) (ctx) (s : AmfUpd)
+    (h1 : s.undelivered = true) (m) (h2 : s.lastDl = some m) :
+    (Upd.Amf.handle cfg ctx s (.input (.handoverCompleted true))).2.2 = [.dl m] ∧
+      (Upd.Amf.handle cfg ctx s (.input (.handoverFailed true))).2.2 = [.dl m] := by
+  simp [Upd.Amf.handle, Upd.Amf.onHandover, h1, h2]
+
 end FiveGLean.TS24501.MM.AcceptClauses
