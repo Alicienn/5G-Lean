@@ -178,7 +178,8 @@ structure LtmIe where
   securityId : Option Nat := none
   candidateRelease : List Nat := []
   candidates : List Ltm.Candidate := []
-  executionCondition : Bool := false
+  executionCondition : Option (Ltm.Field (List Ltm.ExecutionCondition)) := none
+  otherFields : List (Nat × Nat) := []
 
 /-- `ltm-ConfigNRDC`. -/
 structure LtmNrdcIe where
@@ -817,7 +818,8 @@ def indirectPaths (m : Message) : Stage :=
 /-- Apply an `ltm-Config` (5.3.5.18.1). -/
 def ltmConfigure (ie : LtmIe) : Stage := fun d =>
   let r := Ltm.receiveConfig ie.noResetId ie.taId ie.securityId
-    ie.candidateRelease ie.candidates ie.executionCondition { d.ltm with configured := true }
+    ie.candidateRelease ie.candidates ie.executionCondition ie.otherFields
+    { d.ltm with configured := true }
   ({ d with ltm := r.1 }, r.2.map .ltm)
 
 /-- Release the LTM configuration (5.3.5.18.7). -/
