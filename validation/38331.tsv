@@ -7867,3 +7867,32 @@ link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.1-032	FiveGLean.TS38331.FieldS
 link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.1-033	FiveGLean.TS38331.FieldSib.firstSupportedBand	5679fec532f086d3	3ea2a200ab089fba	6ed3677e5d4aa433	listed.find? supported
 link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.1-034	FiveGLean.TS38331.FieldSib.notifiable	55da0bbb85aa0c46	134b0fc375bf379a	95126605cf925d73	old.rest != new.rest
 link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.1-035	FiveGLean.TS38331.FieldSib.posSiOffset	d1bda501aa6f5b17	ad52a249da7a856e	0cfcae5afb57ee0f	if offsetUsed then (if periodsMs.min? = some 80 then some 8 else none) else some 0
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-012	FiveGLean.TS38331.FieldCg.preConfiguredGapStatus	875c3025653a7e2b	3efe0ae8549473c4	8b29ac154f8cf7f3	| some bit => if bit then .activated else .deactivated
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-013	FiveGLean.TS38331.FieldCg.gapStatusBit	bf968299224604c1	61e00ba7909af8f2	65ba67739d081c47	if preconfigured then some bit else none
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-035	FiveGLean.TS38331.FieldCg.denialAllowed	1a93aba6cd008156	fae9770d6d84712b	96e874d422bff1a3	((deniedSlots.take validity).filter id).length ≤ maximum
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-036	FiveGLean.TS38331.FieldCg.f1cPath	dc5c0a78c051107d	2b61f1eb4339f307	02c85eab4aee0e43	| .enDc => enDcField
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-037	FiveGLean.TS38331.FieldCg.f1cPath	0ee067b17dab5bf1	2b61f1eb4339f307	02c85eab4aee0e43	| .nrDc => nrDcField
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-038	FiveGLean.TS38331.FieldCg.disjoint	79f32b202e12a41e	6ed47edbacb21518	42fea7fdc21ace47	a.all fun c => !b.contains c
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-040	FiveGLean.TS38331.FieldCg.disjoint	6fe8dcb1c7fbe045	6ed47edbacb21518	42fea7fdc21ace47	a.all fun c => !b.contains c
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-042	FiveGLean.TS38331.FieldCg.pairwiseDisjoint	afea681b80d2e118	5636ccfa55cdeb0a	a29844d89c4191f3	rest.all (disjoint l) && pairwiseDisjoint rest
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-044	FiveGLean.TS38331.FieldCg.oneTxSideValid	7153f11a053bed46	3b1217a5a83b34ec	da38b73007a447b7	switching.any fun s => decide (s.configuredPorts ≤ 1) && !s.nonCodebook
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-045	FiveGLean.TS38331.FieldCg.deactivatedScgMonitoring	b7dd4105fae9379d	a0769c63c2ae8ec8	95f540ce1384a48f	if bfdAndRlm then (if beamFailureConfigured then none else some [.rlm, .bfd]) else some []
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-048	FiveGLean.TS38331.FieldCg.rachLessValid	f64ce85392e99cb9	e851e1834e897637	50d5c6e9c7a1f94b	!inReconfiguration || r.timingAdvance.isSome
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-050	FiveGLean.TS38331.FieldCg.srAtCellSwitch	f8ed9169f28d1f53	14221c293ebfbcb3	6503d1d049b7b44b	idInCommand.filter configured.contains
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-051	FiveGLean.TS38331.FieldCg.sameSize	21d40a3508784ed7	332f27eb77a89fd7	47f7dead7357954b	a.length == b.length
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-052	FiveGLean.TS38331.FieldCg.preConfiguredGapStatus	875c3025653a7e2b	3efe0ae8549473c4	8b29ac154f8cf7f3	| some bit => if bit then .activated else .deactivated
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-053	FiveGLean.TS38331.FieldCg.gapStatusBit	bf968299224604c1	61e00ba7909af8f2	65ba67739d081c47	if preconfigured then some bit else none
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-054	FiveGLean.TS38331.FieldCg.initialScellState	6baf4210fcdcfd96	49f87765ec6d6d48	4d1765e1d073ab23	if activatedFlag then .activated else .deactivated
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-055	FiveGLean.TS38331.FieldCg.drxGroupsValid	58141267056577a1	5e069b9fb5fbc35a	c05de72c1cef6a1b	default.all (fun fr2 => secondary.all fun fr2' => fr2 != fr2')
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-056	FiveGLean.TS38331.FieldCg.secondaryGroupFlag	b518dcf8cb0f271d	f69651a674973e22	b9589002ed1b88c7	groupConfigured && (added || stored)
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-057	FiveGLean.TS38331.FieldCg.secondaryGroupFlag	18427338275d4b85	f69651a674973e22	b9589002ed1b88c7	groupConfigured && (added || stored)
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-180	FiveGLean.TS38331.FieldCg.bfrSchedulingRequest	eeced1a8998d2c77	9c56d5cb034c635c	59fbd8b23c07510f	if failed1 && !failed2 then some bfr
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-181	FiveGLean.TS38331.FieldCg.bfrSchedulingRequest	0813339532a6c3ba	9c56d5cb034c635c	59fbd8b23c07510f	else if failed2 && !failed1 then some bfr2
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-182	FiveGLean.TS38331.FieldCg.repetitionNumber	24b9c3f82be84c7b	e632aba81b61087e	143a687fcaf635b7	if enhancedSkip then 1 else indicated
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-183	FiveGLean.TS38331.FieldCg.preemptiveBsrAllowed	5eb571150030ec42	9bad08f2bd5eebc8	32a16fe654ad23a3	iabMt && flag
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-184	FiveGLean.TS38331.FieldCg.providesFeedback	b965c3c458dad227	ca693e2096ff101e	1f12ab0edc1f2bef	| .dciDecides => dciEnables
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-185	FiveGLean.TS38331.FieldCg.providesFeedback	291458da193b0237	ca693e2096ff101e	1f12ab0edc1f2bef	| .dciDecides => dciEnables
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-186	FiveGLean.TS38331.FieldCg.providesFeedback	191f6129eaf3d596	ca693e2096ff101e	1f12ab0edc1f2bef	| .enabled => true
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-187	FiveGLean.TS38331.FieldCg.thresholdReaches	30b5b459706f8631	89c3bd7400ad1a87	6b3b490e9145e333	g.remainingTime.all fun t => g.thresholds.any (t ≤ ·)
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-188	FiveGLean.TS38331.FieldCg.listsEverywhere	6444e88ffaac3578	593babec02ae195b	6da9fb54faffd2b7	groups.all fun g => !g.remainingTime.isSome || !g.thresholds.isEmpty
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-189	FiveGLean.TS38331.FieldCg.dsrDataVolume	e01b579361966f65	d2fc9777f99d43bf	374daffd2e5ed74b	TS38323.dsrVolume { a with reportNonDelay := reportNonDelayCriticalData } kind n st i
