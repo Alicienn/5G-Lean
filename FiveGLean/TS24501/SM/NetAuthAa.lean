@@ -162,12 +162,18 @@ T3585, for the access of the message or both accesses. -/
 def stopBackoff (c : Ctx) (t : Table) : Table :=
   stopFor c .t3585 (stopFor c .t3584 (stopFor c .t3396 t))
 
+/-- Stop only the running ones among the timers of `stopBackoff`. A SERVICE-LEVEL AUTHENTICATION
+COMMAND stops a timer "if it is running" (clause 6.3.1A.2) and does not end a deactivated one. -/
+def stopRunningBackoff (c : Ctx) (t : Table) : Table :=
+  t.filter fun e =>
+    !(e.status == .running && (e.hits c .t3396 || e.hits c .t3584 || e.hits c .t3585))
+
 /-- Receipt of a PDU SESSION AUTHENTICATION COMMAND, PDU SESSION AUTHENTICATION RESULT or
 SERVICE-LEVEL AUTHENTICATION COMMAND. A PDU session in state INACTIVE: 5GSM STATUS #43 (for
 the service-level command only if `statusForSlaInactive`, otherwise the message is ignored).
 A PDU session being released by the UE: ignore the message and proceed with the release. Otherwise
-the payload goes to the upper layers; a command also stops the back-off timers and the UE
-awaits the response. -/
+the payload goes to the upper layers; a command also stops the back-off timers (the
+service-level command only the running ones) and the UE awaits the response. -/
 @[req "REQ-24501-6.3.1.2.4-001" "REQ-24501-6.3.1.2.4-002" "REQ-24501-6.3.1.3.2-001"
   "REQ-24501-6.3.1.3.2-002" "REQ-24501-6.3.1A.5-001" "REQ-24501-6.3.1.2.1-005"
   "REQ-24501-6.3.1.2.1-006" "REQ-24501-6.3.1.2.1-007" "REQ-24501-6.3.1.2.1-008"
@@ -188,7 +194,8 @@ def ueRx (cfg : UeConfig) (st : UeSt) (cmd : NetCmd) (payload : Payload) (ty : O
       ({ st with table := stopBackoff st.ctx st.table, awaiting := some (.eap, none) }, [],
        [.passToUpper .eap payload none])
     | .slaCommand =>
-      ({ st with table := stopBackoff st.ctx st.table, awaiting := some (.serviceLevel, ty) }, [],
+      ({ st with table := stopRunningBackoff st.ctx st.table
+                 awaiting := some (.serviceLevel, ty) }, [],
        [.passToUpper .serviceLevel payload ty])
 
 /-- The upper layers provide the response: the UE creates the COMPLETE message with the EAP
