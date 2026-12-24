@@ -974,8 +974,15 @@ def pduEstAmfGeoSatId (amf : PduEstAmfContext) : Option Nat :=
 def pduEstAmfDisasterRoaming (amf : PduEstAmfContext) : Bool :=
   amf.disasterRoaming
 
+/-- The AMF may provide (`provides`) the Disaster Roaming service indication to the SMF in its
+request, for a UE in Disaster Roaming service. -/
+@[req "REQ-23502-4.3.2.2.1-035"]
+def pduEstAmfMayProvideDisasterRoaming (amf : PduEstAmfContext) (provides : Bool)
+    (n11 : PduEstN11Request) : PduEstN11Request :=
+  { n11 with disasterRoaming := provides && amf.disasterRoaming }
+
 /-- AMF step function covering steps 2 and 3 of clause 4.3.2.2.1. -/
-@[req "REQ-23502-4.3.2.2.1-028" "REQ-23502-4.3.2.2.1-035"]
+@[req "REQ-23502-4.3.2.2.1-028"]
 def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
     PduEstAmfDecision :=
   let req := encap.nasRequest
@@ -1356,11 +1363,19 @@ def pduEstPcfProvidePolicy (held : PduEstSmPolicy) (sessionPolicy : Option PduEs
     pccRules := pccRules.getD held.pccRules,
     triggers := triggers.getD held.triggers }
 
-/-- The information that the SMF provides in an SMF initiated SM Policy Association
-Modification: the met conditions for which the PCF set a Policy Control Request Trigger. -/
+/-- `Npcf_SMPolicyControl_Update` request from the SMF to the PCF, the SMF initiated SM Policy
+Association Modification of clause 4.16.5.1. -/
+structure PduEstSmPolicyUpdateReq where
+  metTriggers : List PduEstPcrt
+  deriving DecidableEq, Repr
+
+/-- The SMF may perform (`performs`) an SMF initiated SM Policy Association Modification to tell the
+PCF which of the Policy Control Request Trigger conditions that the PCF set have been met. -/
 @[req "REQ-23502-4.3.2.2.1-058"]
-def pduEstSmfModificationReport (subscribed met : List PduEstPcrt) : List PduEstPcrt :=
-  met.filter (fun t => subscribed.contains t)
+def pduEstSmfPolicyModification (performs : Bool) (set met : List PduEstPcrt) :
+    Option PduEstSmPolicyUpdateReq :=
+  let report := met.filter (fun t => set.contains t)
+  if performs && !report.isEmpty then some { metTriggers := report } else none
 
 /-- `Npcf_PolicyAuthorization_Notify` from the PCF for the PDU Session to the PCF for the UE. -/
 structure PduEstUrspNotify where
@@ -1408,16 +1423,24 @@ def pduEstBhSmfN4Info (pduId : PduEstPduId) (networkInstance : Option String)
     (dnn : PduEstDnn) (snssai : PduEstSNssai) : PduEstN4Req :=
   { pduId := pduId, networkInstance := networkInstance, dnn := some dnn, snssai := some snssai }
 
-/-- Include QoS-flow level ECN marking for L4S indicators in N4 when enabled by the SMF. -/
-@[req "REQ-23502-4.3.2.2.1-064"]
+/-- The QoS Flows for which the SMF sets the ECN marking for L4S indicator. -/
 def pduEstSmfN4L4s (enableL4s : Bool) (rules : List PduEstPccRule) : List PduEstQfi :=
   if enableL4s then rules.map (·.qfi) else []
 
-/-- Include DNN and S-NSSAI in N4 when the selected PSA UPF supports `Nupf_EventExposure`. -/
+/-- When the SMF decides to enable ECN marking for L4S by the PSA UPF for the QoS Flows `flows`,
+its N4 request to the PSA UPF carries the QoS Flow level ECN marking for L4S indicator for them. -/
+@[req "REQ-23502-4.3.2.2.1-064"]
+def pduEstSmfN4L4sRequest (enableL4s : Bool) (flows : List PduEstQfi) (req : PduEstN4Req) :
+    PduEstN4Req :=
+  if enableL4s then { req with l4sEcnMarkingQfis := flows } else req
+
+/-- If the selected PSA UPF supports the `Nupf_EventExposure` service, the SMF includes the DNN and
+the S-NSSAI in the N4 Session Establishment Request to it. -/
 @[req "REQ-23502-4.3.2.2.1-065"]
-def pduEstSmfN4EventExposure (supportsEventExposure : Bool) (dnn : PduEstDnn)
-    (snssai : PduEstSNssai) : Option PduEstDnn × Option PduEstSNssai :=
-  if supportsEventExposure then (some dnn, some snssai) else (none, none)
+def pduEstSmfN4EventExposureRequest (psaUpf : PduEstUpfProfile) (dnn : PduEstDnn)
+    (snssai : PduEstSNssai) (req : PduEstN4Req) : PduEstN4Req :=
+  if psaUpf.supportsEventExposure then { req with dnn := some dnn, snssai := some snssai }
+  else req
 
 /-- The N4 Session Establishment Request of the SMF: the Serving PLMN Rate Control parameters
 when the Serving PLMN enforces it, the QoS Flows marked for L4S, and the network instance, DNN

@@ -295,4 +295,20 @@ private def tPcfReq : PduEstPcfReq := { pcfId := "pcf", snssai := tSlice, dnn :=
 -- The PCF may notify or not.
 #guard pduEstPcfUrspNotify { tPcfReq with urspReport := some {} } false == none
 
+-- The AMF may provide the Disaster Roaming service indication or not.
+#guard (pduEstAmfMayProvideDisasterRoaming { tAmf with disasterRoaming := true } true tN11).disasterRoaming
+#guard !(pduEstAmfMayProvideDisasterRoaming { tAmf with disasterRoaming := true } false tN11).disasterRoaming
+
+-- The SMF may modify the SM Policy Association or not, and only reports the triggers that were set.
+#guard pduEstSmfPolicyModification true [.ueIpAllocated] [.ueIpAllocated, .urspConnectionCapabilities]
+  == some { metTriggers := [.ueIpAllocated] }
+#guard pduEstSmfPolicyModification false [.ueIpAllocated] [.ueIpAllocated] == none
+
+-- L4S marking and the Event Exposure information are added to the N4 request only when they apply.
+#guard (pduEstSmfN4L4sRequest true [1] { pduId := 1 }).l4sEcnMarkingQfis == [1]
+#guard pduEstSmfN4L4sRequest false [1] { pduId := 1 } == { pduId := 1 }
+#guard (pduEstSmfN4EventExposureRequest { upfId := "upf", supportsEventExposure := true } tDnn tSlice
+  { pduId := 1 }).snssai == some tSlice
+#guard pduEstSmfN4EventExposureRequest { upfId := "upf" } tDnn tSlice { pduId := 1 } == { pduId := 1 }
+
 end FiveGLean.TS23502
