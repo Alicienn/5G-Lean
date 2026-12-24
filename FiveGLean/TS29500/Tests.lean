@@ -32,6 +32,7 @@ namespace FiveGLean.TS29500.Tests
 #guard hasValidUserAgentPattern "udm" ["UDM", "AMF"] == true
 #guard hasValidUserAgentPattern "SCP-scp1.example" ["UDM"] (mustBeScp := true) == true
 #guard hasValidUserAgentPattern "UDM-1" ["UDM"] (mustBeScp := true) == false
+#guard hasValidUserAgentPattern "SCP-scp1.example" ["UDM"] == false
 #guard hasValidUserAgentPattern "UNKNOWN-1" ["UDM"] == false
 
 #guard hasValidViaFormat "HTTP/2.0 SCP-scp1.5gc.example" == true

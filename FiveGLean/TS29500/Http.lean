@@ -325,8 +325,8 @@ def splitFirstDash (s : String) : Option (String × String) :=
   | p :: rest => some (p, String.intercalate "-" rest)
 
 /-- Uppercase prefix check for `User-Agent` (Table 5.2.2.2-1):
-either the exact token or `<token>-<info>` where `<token>` is in `allowedNfTypes`
-or equals `"SCP"` (case-insensitive). -/
+either the exact token or `<token>-<info>` where `<token>` is `"SCP"` for a request originated
+by an SCP (`mustBeScp`) and an NF type of `allowedNfTypes` otherwise (case-insensitive). -/
 @[req "REQ-29500-5.2.2.2-004" "REQ-29500-5.2.2.2-007" "REQ-29500-5.2.2.2-008"]
 def hasValidUserAgentPattern (value : String) (allowedNfTypes : List String)
     (mustBeScp : Bool := false) : Bool :=
@@ -338,7 +338,7 @@ def hasValidUserAgentPattern (value : String) (allowedNfTypes : List String)
       | some (p, _) => p.toUpper
       | none => v.toUpper
     if mustBeScp then prefixTok == "SCP"
-    else prefixTok == "SCP" || allowedNfTypes.any (fun t => t.toUpper == prefixTok)
+    else allowedNfTypes.any (fun t => t.toUpper == prefixTok)
 
 /-- Check the `Via` header format recommended for SCP and SEPP (Table 5.2.2.2-2):
 `<protocol> <received-by>` where `<protocol>` is `"HTTP/2.0"` or `"2.0"` and

@@ -2188,3 +2188,31 @@ link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-6.6.4-006	FiveGLean.TS29500.resp
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.1-004	FiveGLean.TS29500.NfService.selfContained	d1f54aa64a54d74a	90ace1f52d978652	2ad87b0f866787f3	s.managedWith.isEmpty
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.1-001	FiveGLean.TS29500.NetworkFunction.wellFormed	8ae4e64b1f8445aa	c28365c5c15344ea	04766ca68ad2cb0f	(!nf.controlPlane || nf.usesSbi)
 link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.1-002	FiveGLean.TS29500.NetworkFunction.wellFormed	cb9afdfe31d223c2	c28365c5c15344ea	04766ca68ad2cb0f	!s.operations.isEmpty
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.3.2-001	FiveGLean.TS29500.advertisementBody	ca64d56f8ad4023c	534c50793aeee6b5	cf0b07ea15ce9c43	if m.hasBody && policy && expectsConsumption then uris else []
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.3.2-003	FiveGLean.TS29500.advertisementBody	cc1c5ff23025113f	534c50793aeee6b5	cf0b07ea15ce9c43	if m.hasBody && policy && expectsConsumption then uris else []
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-4.3.2-002	FiveGLean.TS29500.storeAdvertisements	b59c9a442e403f06	09248788a0df76bc	cfc000f9cc2e2533	if policy then stored ++ received else stored
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.1-001	FiveGLean.TS29500.HopSecurity.ok	9b5199046cfa9a6d	1b3397643fb72a7d	f5476a6ea0c561a3	h.tlsSupported && (!(h.withinPlmn && !h.protectedOtherwise) || h.tlsUsed)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.3-002	FiveGLean.TS29500.listeningPort	2aa936113f036c6e	1f1e78f71d0c07d9	ae40810abdf01b23	registered.getD 443
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.4-002	FiveGLean.TS29500.encodeJsonString	20b87e03e9735a74	6406b1eafc595e6f	1207b703e1575937	s.toUTF8.toList
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.4-005	FiveGLean.TS29500.MultipartRelated.wellFormed	1c7b285dc0f856a6	c3e78502f2d4270d	a20d5be51ce1a9d3	"vnd.3gpp.".toList.isPrefixOf p.subtype.toList
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.4-006	FiveGLean.TS29500.MultipartRelated.wellFormed	9f10013873ccdbbb	c3e78502f2d4270d	a20d5be51ce1a9d3	m.jsonRefs.all (fun r => m.parts.any (·.contentId == r))
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.HttpVersion.isHttp2	0f1f320b5aa1b0e7	a18297a11a61cc5e	42471c2d757e5c2f	| .http2 => true
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-010	FiveGLean.TS29500.reqHeaderAllowedForMethod	38eed3d89a7b26aa	eac9cf19a999b345	dd81a4f9c1b2c56b	| .ifModifiedSince => m == .get
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-011	FiveGLean.TS29500.reqHeaderAllowedForMethod	40df10ab701ad79c	eac9cf19a999b345	dd81a4f9c1b2c56b	| .ifNoneMatch => m == .get
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-012	FiveGLean.TS29500.reqHeaderAllowedForMethod	1ae0cf7ded41fac8	eac9cf19a999b345	dd81a4f9c1b2c56b	| .ifMatch => m == .post || m == .put || m == .delete || m == .patch
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-024	FiveGLean.TS29500.respHeaderEnablesConditional	fc4f2c9a3cb82a76	2b3c2eacbfbba655	3c9b27a24dd2c84b	| .lastModified => [.ifModifiedSince]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-025	FiveGLean.TS29500.respHeaderEnablesConditional	4f9ba4e8b98782a6	2b3c2eacbfbba655	3c9b27a24dd2c84b	| .eTag => [.ifNoneMatch, .ifMatch]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.parseCacheDirective	7d470e1819bfc614	d4c3a85410f2ddb3	11b65efaee34862f	some .mustRevalidate
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.extractCacheDirectives	7d470e1819bfc614	967bd989fe4c8919	99ff1ea7a95dfdc7	filterMap parseCacheDirective
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-004	FiveGLean.TS29500.hasValidUserAgentPattern	6c4108056599a018	f95f5876507a92fe	5a40c10baf2b5933	allowedNfTypes.any (fun t => t.toUpper == prefixTok)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-007	FiveGLean.TS29500.hasValidUserAgentPattern	27536d42ab571086	f95f5876507a92fe	5a40c10baf2b5933	if mustBeScp then prefixTok == "SCP"
+link	29500-c0951ad4-2dadd3.f.c	hollow	REQ-29500-5.2.2.2-008	FiveGLean.TS29500.hasValidUserAgentPattern	df47db77ebe2372d	f95f5876507a92fe	5a40c10baf2b5933	"SCP" is reserved to requests originated by an SCP; the check accepts it for the other requests too
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-014	FiveGLean.TS29500.hasValidViaFormat	2e41542ca01130ce	6e2915cc230c8684	0052d084c3dad7ab	(kind == "SCP" || kind == "SEPP") && !fqdn.isEmpty
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-029	FiveGLean.TS29500.hasValidViaFormat	5429dc8f460cb9b7	6e2915cc230c8684	0052d084c3dad7ab	proto == "HTTP/2.0" || proto == "2.0"
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-034	FiveGLean.TS29500.hasValidServerFormat	636e5430b74993de	072e86476d6faea0	109805481bbe49a3	k == "SCP" || k == "SEPP" || allowedNfTypes.any
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.1-001	FiveGLean.TS29500.checkHeaderCaps	0f1f320b5aa1b0e7	826b808cd9b582e8	93c1056fa55cf847	if caps.version.isHttp2 then [] else [.notHttp2 caps.version]
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.1-001	FiveGLean.TS29500.checkHeaderCaps	d0900e05f20c1c62	826b808cd9b582e8	93c1056fa55cf847	mandatoryReqHeaders.filter (fun h => !caps.supportedReqHeaders.contains h)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-001	FiveGLean.TS29500.checkHeaderCaps	ad140452560bda62	826b808cd9b582e8	93c1056fa55cf847	mandatoryRespHeaders.filter (fun h => !caps.supportedRespHeaders.contains h)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-022	FiveGLean.TS29500.checkHeaderCaps	7d470e1819bfc614	826b808cd9b582e8	93c1056fa55cf847	mandatoryCacheDirectives.filter (fun d => !caps.supportedCacheDirectives.contains d)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-007	FiveGLean.TS29500.checkRequestUserAgent	27536d42ab571086	7017ea4db9300624	68dbf48671c4fdb7	hasValidUserAgentPattern ua ctx.allowedNfTypes (mustBeScp := true)
+link	29500-c0951ad4-2dadd3.f.c	ok	REQ-29500-5.2.2.2-013	FiveGLean.TS29500.checkRequestVia	b0d33d3d4413f524	d60e2896b1f9470d	b40fbdc0f45a5ed7	if req.hasHeader "via" then [] else [.missingVia]
