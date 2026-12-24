@@ -609,8 +609,7 @@ theorem second_ri_on_patched (jws : Jws) (r : RiAgent) (m : N32fMessage) (a : Si
 def relay (jws : Jws) (route : List RiAgent) (m : N32fMessage) : N32fMessage :=
   route.foldl (fun m r => riProcess jws r m) m
 
-/-- RIs never touch the JWE object: encryption is end to end between the SEPPs. -/
-@[req "REQ-33501-13.2.4.1-013"]
+/-- RIs never touch the JWE object. -/
 theorem relay_keeps_jwe (jws : Jws) (route : List RiAgent) (m : N32fMessage) :
     (relay jws route m).jwe = m.jwe ∧ (relay jws route m).method = m.method := by
   unfold relay
@@ -1109,6 +1108,20 @@ theorem send_receive (s : SendingSepp) (r : ReceivingSepp) (ids ids' : SeppSende
   have hr := restore_reformat (closeSensitive (restoreFqdn s.delimiter s.domain m).attributes)
   simp [pSeppReceive, ha, hk, jweSeal, requestMetadata, s.aead.decrypt_encrypt, currentClear, chainOkFull, hrefs, hp,
     SendingSepp.blocks, hr]
+
+/-- Encryption of the IEs is end to end between the two SEPPs: the sending SEPP encrypts them
+with the session key it shares with the receiving SEPP, no RI on the route changes the
+ciphertext, and with that key the receiving SEPP recovers exactly those IEs. -/
+@[req "REQ-33501-13.2.4.1-013"]
+theorem encryption_end_to_end (jws : Jws) (route : List RiAgent) (s : SendingSepp)
+    (r : ReceivingSepp) (ids ids' : SeppSender) (iv : List UInt8) (m : HttpMessage)
+    (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) (ha : r.aead = s.aead) :
+    let j := (relay jws route w).jwe
+    (j.ciphertext, j.tag) = s.aead.encrypt s.sessionKey iv j.aad (s.blocks m).ciphered ∧
+      r.aead.decrypt s.sessionKey j.iv j.aad j.ciphertext j.tag = some (s.blocks m).ciphered := by
+  obtain ⟨i, hw⟩ := seppSend_protects s ids ids' iv m w h
+  simp only [(relay_keeps_jwe jws route w).1, hw, ha]
+  exact ⟨rfl, s.aead.decrypt_encrypt _ _ _ _⟩
 
 /-- The session keys of a context come from the exported N32-f master key. -/
 def n32fSessionKey (exporter : String → List UInt8 → Nat → List UInt8)
