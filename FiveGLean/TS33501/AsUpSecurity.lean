@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.NasProtection
 import FiveGLean.TS38323.Security
+import FiveGLean.TS24501.IE.Mm2D
 
 /-!
 # TS 33.501 clauses 6.5 and 6.6: RRC and user plane security
@@ -344,10 +345,22 @@ def ueEpsIntegrityBits (supported : List AlgId) (eutraTo5gc : Bool) : List AlgId
   if eutraTo5gc then 7 :: supported else supported
 
 /-- A UE that supports E-UTRA connected to 5GC sets the EIA7 bit. -/
-@[req "REQ-33501-6.6.4.3-001" "REQ-33501-5.2.1-002"]
+@[req "REQ-33501-5.2.1-002"]
 theorem eutra_ue_indicates_eia7 (supported : List AlgId) :
     (7 : AlgId) ∈ ueEpsIntegrityBits supported true :=
   List.mem_cons_self
+
+/-- The 5G UE Security Capability IE (TS 24.501 clause 9.11.3.54) a UE sends: a UE that
+supports E-UTRA connected to 5GC includes the EPS algorithm octets with the EIA7 bit set, the
+lowest bit of the EPS integrity octet. -/
+@[req "REQ-33501-6.6.4.3-001"]
+def indicateEia7 (eutraTo5gc : Bool) (c : FiveGLean.TS24501.IE.Mm2.UeSecurityCapability) :
+    FiveGLean.TS24501.IE.Mm2.UeSecurityCapability :=
+  if eutraTo5gc then
+    { c with eps := some ((c.eps.getD (0, 0)).1, (c.eps.getD (0, 0)).2 ||| 0x01) }
+  else c
+
+#guard (indicateEia7 true ⟨0xE0, 0xE0, some (0xE0, 0xE0), []⟩).eps == some (0xE0, 0xE1)
 
 /-! ## Activation by RRC (clause 6.6.2) -/
 

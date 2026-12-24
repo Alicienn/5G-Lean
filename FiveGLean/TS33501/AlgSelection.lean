@@ -147,7 +147,7 @@ def chooseAlgs (l : AlgorithmLists) (c : UeSecurityCapabilities) : Option Chosen
 
 /-- Network management configures one list per protection kind, at the AMF and at
 each gNB/ng-eNB. -/
-@[req "REQ-33501-6.7.1.1-002" "REQ-33501-6.7.3.0-002"]
+@[req "REQ-33501-6.7.3.0-002"]
 structure NodeConfig where
   nas : AlgorithmLists
   as : AlgorithmLists
@@ -195,8 +195,10 @@ theorem chooseAlgs_allowed {l : AlgorithmLists} {c : UeSecurityCapabilities}
   subst h
   exact ⟨(selectAlg_mem he).1, (selectAlg_mem hi).1⟩
 
-/-- An AMF only uses NAS algorithms of the lists it is configured with. -/
-@[req "REQ-33501-6.7.1.1-001"]
+/-- An AMF only uses NAS algorithms of the lists it is configured with: the ciphering
+algorithm comes from the NAS ciphering list and the integrity algorithm from the NAS
+integrity list. -/
+@[req "REQ-33501-6.7.1.1-001" "REQ-33501-6.7.1.1-002"]
 theorem amf_chooses_from_configured_lists (cfg : NodeConfig) (caps : UeSecurityCapabilities)
     (r : ChosenAlgs) (h : chooseAlgs (cfg.lists true) caps = some r) :
     r.ciphering ∈ cfg.nas.ciphering ∧ r.integrity ∈ cfg.nas.integrity :=

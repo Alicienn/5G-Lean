@@ -2886,3 +2886,28 @@ link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.6.2-009	FiveGLean.TS33501.
 link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.6.2-007	FiveGLean.TS33501.ueOnDrbReconfiguration	ae89678c69e23039	e2c009ce5ab7a7f1	3e34cbffa423ec87	if mac = expected then .complete else .discard
 link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.6.2-010	FiveGLean.TS33501.ueOnDrbReconfiguration	08982d075b1c0dd0	e2c009ce5ab7a7f1	3e34cbffa423ec87	if mac = expected then .complete else .discard
 link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.6.2-011	FiveGLean.TS33501.no_integrity_no_mac	ec27232cb8859584	fdd8b409992da2ca	024abc5ceb401f33	(FiveGLean.TS38323.protect cfg sec dir count sduType knrp sdu).pdu.macI = none
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.6.2-012	FiveGLean.TS33501.no_ciphering_clear	41fb241885f46c8c	63314bd7a5df5192	4910a6a06975b35b	sdu).pdu.data = sdu
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.6.4.1-001	FiveGLean.TS33501.pdcp_provides_integrity	24321ed3d89c9978	4f2631ee3ba527ac	edd2b049aa086207	sec.macI dir count
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.6.4.2-001	FiveGLean.TS33501.acceptPdu	a40f0c50c56d4c4f	0028cb24c6cd1a4b	3904a7f18ae0d4b7	if !m.macOk then none
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.6.4.3-001	FiveGLean.TS33501.eutra_ue_indicates_eia7	0f31367ce6eec390	eab88db3f42a0f4d	be70d9a4a6511b93	the bits are a list of algorithm numbers that no 5G UE Security Capability IE carries
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.6.4.3-002	FiveGLean.TS33501.acceptPdu	98a1152a32cda4c5	0028cb24c6cd1a4b	3904a7f18ae0d4b7	if !m.macOk then none
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.1.1-001	FiveGLean.TS33501.amf_chooses_from_configured_lists	0123e20c486259d2	ff608b66b57110ab	f6dfe09431369d5b	r.ciphering ∈ cfg.nas.ciphering
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.1.1-002	FiveGLean.TS33501.NodeConfig	8e128da626fbb474	797e77cc241f9eda	0a737985e03cf4f5	only two unnamed list groups are shown: nothing separates the NAS integrity list from the NAS ciphering list
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.1.1-003	FiveGLean.TS33501.chooseAlgs	285c6f37d19d9303	178139e9a5003739	41855d8e052dd52f	selectAlg l.ciphering c.ciphering
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.1.1-004	FiveGLean.TS33501.chooseAlgs	f8c0e516fbde9cf3	178139e9a5003739	41855d8e052dd52f	pure { ciphering := e, integrity := i }
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.1.1-006	FiveGLean.TS33501.chooseAlgs	a4749f409a8da452	178139e9a5003739	41855d8e052dd52f	selectAlg l.integrity c.integrity
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.1.1-005	FiveGLean.TS33501.amfSmcCommand	18f00d2618c56f4b	9d260dff35234404	ac51633839b0b9cb	replayedCaps := caps, algs := a
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.1.2-002	FiveGLean.TS33501.chooseAlgs	9e804b5d5098c3a6	178139e9a5003739	41855d8e052dd52f	selectAlg l.integrity c.integrity
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-002	FiveGLean.TS33501.amfSmcCommand	4c793d76da45a38b	9d260dff35234404	ac51633839b0b9cb	replayedCaps := caps, algs := a, ngKsi := ksi
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-006	FiveGLean.TS33501.amfSmcCommand	8da307e4389d51d7	9d260dff35234404	ac51633839b0b9cb	epsAlgs := if n26 then some eps else none
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-003	FiveGLean.TS33501.NasSmcCommand	03fa8f00ced67b38	81c0024a41f18851	5483de6a9f5ff9c8	kamfChangeFlag : Bool := false
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-004	FiveGLean.TS33501.horizontal_derivation_flagged	4d6c8c432f4aa1dc	7db98faf5514dbc3	6c99ffec4a33f637	the flag is a free input: no horizontal derivation is tied to it
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-005	FiveGLean.TS33501.nas_smc_protected	ec2652a678e6e3fe	94ab40fe1839e603	4852312da620374b	two Boolean flags and a key: no MAC is computed over the command
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-007	FiveGLean.TS33501.storeEpsAlgs	611acb1f09a98d8f	7eece1791f0c2ec2	4d33d64f9b31a50f	Option.or returns an argument: nothing is stored at the UE nor used after mobility to EPS
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-008	FiveGLean.TS33501.storeEpsAlgs	afcf7792d1a95606	7eece1791f0c2ec2	4d33d64f9b31a50f	no UE security context holds the algorithms
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-009	FiveGLean.TS33501.ueVerifiesCommand	90f99de56c72ef0a	cfa24353d9518cc9	c4a6fe1fdd986f1b	the integrity check is an input Boolean: the command is not verified against its MAC
+link	33501-a893381b-144648.a.k.f.c	wrong	REQ-33501-6.7.2-010	FiveGLean.TS33501.ueOnKamfChange	5a930b40d47a2b87	ab033e547ab5c8ed	38fb4183c256be17	the SMC change flag case derives with the uplink NAS COUNT of the Registration Request, not the downlink COUNT of a handover
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-011	FiveGLean.TS33501.verified_command_starts_protection	f3a699e654eddf68	8d81f91daecaa321	f010834497ab159b	contexts.lookup c.ngKsi
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-012	FiveGLean.TS33501.ueSmcAnswer	46eadf9ee09e2504	a026e76b576504ad	41b0f9ecd3ce3613	if c.peiRequested then some pei else none
+link	33501-a893381b-144648.a.k.f.c	ok	REQ-33501-6.7.2-015	FiveGLean.TS33501.ueSmcAnswer	4401ab46e12c8056	a026e76b576504ad	41b0f9ecd3ce3613	else .reject
+link	33501-a893381b-144648.a.k.f.c	hollow	REQ-33501-6.7.2-013	FiveGLean.TS33501.targetNewNasKeys	4bd9e23aaf192e25	c557c06e73d044e4	51562ec2c3ba5197	the condition that a horizontal derivation was performed appears nowhere
