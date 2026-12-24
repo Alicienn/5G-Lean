@@ -21,7 +21,7 @@ def cfg₀ : Config := ⟨⟨5, 5, 5, 1, 1, 0, 5⟩, fun _ => true⟩
 def rc (s : State) : Reception.Ctx :=
   { cellGroup := ⟨s.ue.security, false, true, false, false, false, false, false, false⟩
     rbc := ⟨s.ue.security, false, false, false, false, false, .master, [], []⟩
-    mrdc := ⟨.nr, false, false, true, false, false, false, false, false, false, [], false⟩ }
+    mrdc := ⟨.nr, false, false, true, false, false, false, false, false, false, [], false, false⟩ }
 
 def env (s : State) : Env :=
   { reception := rc s, cell := { base := { reception := rc s } }, answer := { ncc := 1 },

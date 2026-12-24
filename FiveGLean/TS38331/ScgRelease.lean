@@ -161,7 +161,7 @@ structure MrdcCtx where
   trigger : Trigger
   srb3 : Bool
   srb5 : Bool
-  /-- The UE is configured with an NR SCG (otherwise an E-UTRA SCG). -/
+  /-- The UE is configured with an NR SCG. -/
   nrScg : Bool
   releaseAndAdd : Bool
   /-- The release comes with `mrdc-ReleaseAndAdd` inside an MCG LTM candidate. -/
@@ -176,6 +176,8 @@ structure MrdcCtx where
   runningTimers : List OtherConfig.Timer := []
   /-- `iab-IP-AddressConfigurationList` of the SCG is configured. -/
   scgIabAddresses : Bool := false
+  /-- The UE is configured with an E-UTRA SCG. -/
+  eutraScg : Bool := false
   deriving Repr, DecidableEq
 
 /-- SRB3, SRB5 and the SCG measurement configuration. -/
@@ -217,13 +219,13 @@ def mrdcLtm (c : MrdcCtx) : List MrdcAction :=
   if c.nrScg && !c.withinLtmCandidate then [.releaseScgLtm] else []
 
 /-- MR-DC release (5.3.5.10): for an NR SCG, the SCG release of 5.3.5.4 and the
-related configurations; for an E-UTRA SCG, its release. -/
+related configurations; otherwise, with an E-UTRA SCG, its release. -/
 @[req "REQ-38331-5.3.5.10-005" "REQ-38331-5.3.5.10-014"]
 def mrdcRelease (c : MrdcCtx) (s : State) : State × List MrdcAction :=
   if c.nrScg then
     let r := releaseScg c.trigger s
     (r.1, mrdcBearers c ++ r.2.map .scg ++ mrdcOtherConfig c ++ mrdcTimersAndBap c ++ mrdcLtm c)
-  else (s, mrdcBearers c ++ [.releaseEutraScg])
+  else (s, mrdcBearers c ++ if c.eutraScg then [.releaseEutraScg] else [])
 
 #guard (releaseScg .eutra { scg := { bearers := [⟨4, .drb 0, false⟩] } }).1.scg.bearers = []
 #guard Action.stopT304 ∈ (releaseScg .eutra { t304 := true }).2
