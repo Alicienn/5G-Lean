@@ -241,9 +241,24 @@ def adjustAoi (adjust : Bool) (aoi registrationArea : List Nat) (ueTa : Nat) :
 def adjustAoiAsti (adjust : Bool) (aoi registrationArea : List Nat) (ueTa : Nat) :
     List Nat × Bool := adjustAoi adjust aoi registrationArea ueTa
 
+/-- The subscription of the TSCTSF at an AMF for the UE presence in an area of interest. -/
+structure AoiSubscription where
+  amf : Nat
+  ue : Nat
+  areaOfInterest : List Nat
+  parameterType : Option String
+  deriving DecidableEq, Repr
+
+/-- When it subscribes at the AMF, the TSCTSF may provide the Parameter Type "Adjust AoI based on
+RA", so that the AMF may adjust the area of interest to the registration area of the UE. -/
+@[req "REQ-23502-4.15.9.3.2-007" "REQ-23502-4.15.9.4-011"]
+def tsctsfAoiSubscribe (amf ue : Nat) (areaOfInterest : List Nat) (allowAdjust : Bool) :
+    AoiSubscription :=
+  { amf := amf, ue := ue, areaOfInterest := areaOfInterest,
+    parameterType := if allowAdjust then some "Adjust AoI based on RA" else none }
+
 /-- The TSCTSF may ask for the adjustment, and the AMF may then align the area of
 interest on the registration area. -/
-@[req "REQ-23502-4.15.9.3.2-007" "REQ-23502-4.15.9.4-011"]
 def amfAreaUsed (adjustRequested amfAdjusts : Bool) (aoi registrationArea : List Nat) :
     List Nat :=
   if adjustRequested && amfAdjusts && aoi.any registrationArea.contains then
