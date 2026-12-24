@@ -3809,3 +3809,33 @@ link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-011	FiveGLean.TS38321.genera
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-001	FiveGLean.TS38321.retxOnOtherCg	5813328d042eaf7f	8536181fb65ad98b	8a28f78102fdad97	cgRetxTimerConfigured && sameTbs && choice
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.2.2-002	FiveGLean.TS38321.sdtRetxOnOtherCg	5bcbf844c0be6103	707bd50a754cf10b	f6eaf9ad1146a693	sdtRetxTimerConfigured && initialCgSdt && sameTbs && choice
 link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.8.2-002	FiveGLean.TS38321.autonomousRetxAllowed	e38430812ffd0eec	34265c3b575c0fe9	3bb0f329ea4ef907	!(c.cgRetransmissionTimer.isSome && ts.isRunning (.cgRetransmission h))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.4-014	FiveGLean.TS38321.evalSrOverlap	b1d217e8b91562f6	d2bf86a6a58061b0	9444d9830c4b2d37	winOutcome grants [] true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.4-015	FiveGLean.TS38321.evalSrOverlap	bc1331c2d679deba	d2bf86a6a58061b0	9444d9830c4b2d37	winOutcome grants [] true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.4-016	FiveGLean.TS38321.evalSrOverlap	278b9ca7bb58a77f	d2bf86a6a58061b0	9444d9830c4b2d37	winOutcome grants [] true
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.8.2-003	FiveGLean.TS38321.autonomousRetxAllowed	00e04d4504a2d0b8	34265c3b575c0fe9	3bb0f329ea4ef907	!(c.cgSdtRetransmissionTimer.isSome && ts.isRunning (.cgSdtRetransmission h))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.8.2-004	FiveGLean.TS38321.autonomousRetxAllowed	eaccb80fd7e142de	34265c3b575c0fe9	3bb0f329ea4ef907	!(c.cgRrcRetransmissionTimer.isSome && ts.isRunning (.cgRrcRetransmission h))
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.4-001	FiveGLean.TS38321.SrMapping	59abaf8b8dd888f8	cb5178ec76e4d0e2	7a419a4236dd20c6	configs : List SrConfig := []
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.4-003	FiveGLean.TS38321.SrMapping.configFor	6727501f4bc75d15	c87ce989df7b642c	6dce8158165b4187	(m.map s).bind fun i => m.configs[i]?
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.4-004	FiveGLean.TS38321.SrMapping.configForTrigger	42c8e41574e516bf	4ed0d1bb98f80856	cd7ebe0a64eac54b	.preemptiveBsr | .timingAdvanceReport => m.configs[choice]?
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-007	FiveGLean.TS38321.preemptiveBsrAction	0af41b336b874fa8	94dd970d7c4bf4e4	5da896506e7cd313	else if available && accommodates then .generateCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-008	FiveGLean.TS38321.preemptiveBsrAction	098b486a44a60efa	94dd970d7c4bf4e4	5da896506e7cd313	else .triggerSr
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-004	FiveGLean.TS38321.preemptiveBsrKind	ad0f17d4e0aeaed3	d3665d7d82706369	9aff3194f016c90f	if iabExt then .extendedPreemptive else .preemptive
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-005	FiveGLean.TS38321.preemptiveBsrKind	fe66fcb0cdc7b18d	d3665d7d82706369	9aff3194f016c90f	if iabExt then .extendedPreemptive else .preemptive
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-001	FiveGLean.TS38321.preemptiveBsrTrigger	089d2b520c41393e	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-002	FiveGLean.TS38321.preemptiveBsrTrigger	1d2193c6e2f40bfe	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-003	FiveGLean.TS38321.preemptiveBsrTrigger	7d6a01910c2fcc30	48155c92734da25b	6a69f713f950b517	configured && (grantToChild || bsrFromChild)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.7-010	FiveGLean.TS38321.preemptiveBsrPendingAfter	8a5911a08def4cd6	877bf5e1f7d29619	69b8200a4009778f	pending && !pduIncludesCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.8-003	FiveGLean.TS38321.tarAction	009b1244d0c506d1	a763ecb86f3575bf	2ff6515418ab642f	else if available && accommodates then .generateCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.8-004	FiveGLean.TS38321.tarAction	098b486a44a60efa	a763ecb86f3575bf	2ff6515418ab642f	else if timingAdvanceSrEnabled then .triggerSr else .nothing
+link	38321-065e06df-0afa00.f.c	hollow	REQ-38321-5.4.8-001	FiveGLean.TS38321.tarTrigger	3d6b891cb0e61095	1dae821b7cb4df49	d723eda05c87ad53	the variation event needs a last reported value; without one the declaration still compares with an arbitrary number
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.8-007	FiveGLean.TS38321.tarPendingAfter	1bf4d7f4359e5181	9ec3b9191686f539	a1db5179bcf21333	pending && !pduIncludesCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-001	FiveGLean.TS38321.dsrTrigger	f0e5c4cf24c5c613	204e3d9ab6f05e71	cb6777c0d7b9b1a3	lcgConfigured && !alreadyPending &&
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-002	FiveGLean.TS38321.dsrTrigger	e10fd7489537cafe	204e3d9ab6f05e71	cb6777c0d7b9b1a3	some r => decide (r < threshold)
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-003	FiveGLean.TS38321.dsrAction	536d5856a263a485	760af477171bef1f	3daa7ffa40989087	if !pending then .nothing
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-004	FiveGLean.TS38321.dsrAction	a0fce670233b5d3b	760af477171bef1f	3daa7ffa40989087	else if available && someLcgHasThresList && multiFits then .multipleEntry
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-005	FiveGLean.TS38321.dsrAction	e3e2c17924889048	760af477171bef1f	3daa7ffa40989087	else if available && !someLcgHasThresList && singleFits then .singleEntry
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-006	FiveGLean.TS38321.dsrAction	098b486a44a60efa	760af477171bef1f	3daa7ffa40989087	else if !srAlreadyPending then .triggerSr
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-007	FiveGLean.TS38321.dsrAction	098b486a44a60efa	760af477171bef1f	3daa7ffa40989087	else if !srAlreadyPending then .triggerSr
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-008	FiveGLean.TS38321.dsrCeAllowed	2514cd7e5bd129f9	1a46965b73bae147	007302b4cceeebb7	!alreadyHasDsrCe
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-009	FiveGLean.TS38321.dsrCeAllowed	5ca3eee6fcdc3a33	1a46965b73bae147	007302b4cceeebb7	!includesAllSdus
+link	38321-065e06df-0afa00.f.c	ok	REQ-38321-5.4.9-010	FiveGLean.TS38321.dsrPendingAfter	de100383ec746199	c4d78276dcf90aaa	08df1e334f8eb7d7	pending && !allDiscarded && !pduHasDsrCeCovering && !pduIncludesAll

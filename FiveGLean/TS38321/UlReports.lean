@@ -71,15 +71,15 @@ def tarAction (pending available accommodates timingAdvanceSrEnabled : Bool) : R
 /-- Trigger events of a timing advance report: indication from upper layers; the
 configuration of `offsetThresholdTA` when no value has been reported to the
 serving cell yet; a variation of at least `offsetThresholdTA` since the last
-reported value. -/
+reported value (`lastReported` is `none` when no value was ever reported). -/
 @[req "REQ-38321-5.4.8-001"]
 def tarTrigger (upperLayers justConfigured : Bool) (offsetThreshold : Option Nat)
-    (everReported : Bool) (current lastReported : Int) : Bool :=
+    (everReported : Bool) (current : Int) (lastReported : Option Int) : Bool :=
   upperLayers
   || (justConfigured && offsetThreshold.isSome && !everReported)
-  || (match offsetThreshold with
-      | some t => decide (t ≤ (current - lastReported).natAbs)
-      | none => false)
+  || (match offsetThreshold, lastReported with
+      | some t, some l => decide (t ≤ (current - l).natAbs)
+      | _, _ => false)
 
 /-- A pending TAR is cancelled when a MAC PDU with the CE is transmitted
 (one CE per PDU, built from the latest TA estimate). -/
