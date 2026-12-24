@@ -490,7 +490,6 @@ def onOldGutiUsed (cfg : Config) (s : AmfUpd) : AmfUpd × List (TimerCmd AmfTime
 /-- The ACCEPT or REJECT could not be delivered due to a handover: it is retransmitted
 after the successful intra AMF handover with the target TA in the TAI list, or after
 a handover failure if the N1 NAS signalling connection exists. -/
-@[req "REQ-24501-5.5.1.3.8-050" "REQ-24501-5.5.1.3.8-051"]
 def onHandover (s : AmfUpd) (flag : Bool) : AmfUpd × List (TimerCmd AmfTimer) × List Out :=
   if s.undelivered && flag then
     match s.lastDl with
