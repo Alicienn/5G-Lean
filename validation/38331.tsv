@@ -5544,3 +5544,30 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-066	FiveGLean.TS38331.Recept
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-067	FiveGLean.TS38331.Reception.indirectPaths	93c0b17aa5ffd399	ed3d42cea7729cef	9a55e8f07e03054b	IndirectPath.relaySide x d.relayUeMappings
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-068	FiveGLean.TS38331.Reception.ltm	4d4768a4f7f30714	a310a4740478ecd4	6626e4bf28f24537	| .setup ie => ltmConfigure ie
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.3-069	FiveGLean.TS38331.Reception.ltm	6982eb5f93f74715	a310a4740478ecd4	6626e4bf28f24537	| .release => ltmRelease false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.2-002	FiveGLean.TS38331.Conditional.remove	5166972f775391a6	2ee2ba5c74bb5bd3	2ddc04322bbccf1b	v.entries.filter (fun e => e.id ∉ ids)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-003	FiveGLean.TS38331.Conditional.mergeExecConds	58cfd22f155d4cfa	d9a1129de57dedb6	44f87debfdacdc07	old.filter (fun c => c.1 ∉ add.map (·.1))
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-004	FiveGLean.TS38331.Conditional.mergeExecConds	d5f4c65fca101d28	d9a1129de57dedb6	44f87debfdacdc07	(kept ++ add)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-005	FiveGLean.TS38331.Conditional.mergeExecConds	140cbeba3a5a97de	d9a1129de57dedb6	44f87debfdacdc07	.filter (fun c => c.1 ∉ release)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-002	FiveGLean.TS38331.Conditional.modifyEntry	643713e9ad05c812	34aa88869f147084	86868a8be6fd72b7	measIds := u.measIds.getD e.measIds
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-006	FiveGLean.TS38331.Conditional.modifyEntry	11995090cbfb0fa2	34aa88869f147084	86868a8be6fd72b7	securityCellSetId := u.securityCellSetId <|> e.securityCellSetId
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-007	FiveGLean.TS38331.Conditional.modifyEntry	b09d29355c7a4120	34aa88869f147084	86868a8be6fd72b7	target := u.target.getD e.target
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-008	FiveGLean.TS38331.Conditional.addMod	688cb8e7d3bf00e8	e1f55383313cd0b7	e2ee76e876805f07	{ v with entries := v.entries ++ [newEntry u] }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.6-002	FiveGLean.TS38331.Conditional.referenceConfig	242cc2f299a24238	756df5e2b20ae0f5	a038c07b8e2eec33	{ v with referenceConfig := setup }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.6-003	FiveGLean.TS38331.Conditional.referenceConfig	9e7bfbba6a612e91	756df5e2b20ae0f5	a038c07b8e2eec33	{ v with referenceConfig := setup }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.6-004	FiveGLean.TS38331.Conditional.referenceConfig	8fea43aec8020b3d	756df5e2b20ae0f5	a038c07b8e2eec33	{ v with referenceConfig := setup }
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.7-002	FiveGLean.TS38331.Conditional.skCounterLists	b500ff8f619040b8	0e138b27b9469329	8a88c59b4a3e00d7	v.skLists.filter (fun c => c.1 ∉ addMod.map (·.1))
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.7-003	FiveGLean.TS38331.Conditional.skCounterLists	1033a0514b0e9650	0e138b27b9469329	8a88c59b4a3e00d7	(kept ++ addMod)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.7-004	FiveGLean.TS38331.Conditional.skCounterLists	ef3e979afb042ba4	0e138b27b9469329	8a88c59b4a3e00d7	.filter (fun c => c.1 ∉ release)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-015	FiveGLean.TS38331.Conditional.requiredMeasIds	c72cfb20b8d152a0	5ab1c795fe915dd8	ab94aa16eb64f8c3	e.subsequent && !e.measIds.isEmpty && !e.scgMeasIds.isEmpty then e.scgMeasIds
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-002	FiveGLean.TS38331.Conditional.applicableCells	5a990fc5cba0097b	bd8e1fe6859f20b1	4d790b96b5af06b7	| .pcell p (some s) => [p, s]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-003	FiveGLean.TS38331.Conditional.applicableCells	e03a730a012f0bdd	bd8e1fe6859f20b1	4d790b96b5af06b7	| .pcell p (some s) => [p, s]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-004	FiveGLean.TS38331.Conditional.applicableCells	5d95d96b6bbc1a4c	bd8e1fe6859f20b1	4d790b96b5af06b7	| .pcell p none => [p]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-005	FiveGLean.TS38331.Conditional.applicableCells	5385f381f652d2d2	bd8e1fe6859f20b1	4d790b96b5af06b7	pscell ≠ some p && (!e.subsequent || pscellConds.all (e.id ∈ ·))
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.3-009	FiveGLean.TS38331.Conditional.addModList	6cd48c91dc5d9b22	02218d9b7060bcb9	2d8f645a42155823	evaluate fulfilled pscell pscellConds (l.foldl addMod v)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.5-006	FiveGLean.TS38331.Conditional.execute	5ff852cd48ce6efe	2d48f8d8b3f35137	66d14b58f69830c7	if e.subsequent then .subsequentCpac e.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.5-007	FiveGLean.TS38331.Conditional.execute	9bdad3c42edd9a47	2d48f8d8b3f35137	66d14b58f69830c7	else .applyStored e.id
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.1-003	FiveGLean.TS38331.Conditional.variableOf	5eddbfd62f9e29a5	19f34ee528444417	82f66993ea71ac47	| .srb1 => false
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.1-004	FiveGLean.TS38331.Conditional.variableOf	a56db9d99d9120c8	19f34ee528444417	82f66993ea71ac47	| .srb3 | .embedded => true
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-007	FiveGLean.TS38331.Conditional.stepEutra	f7b1f9d12f89b9af	2ac1c18ff26669da	221777188c98ad97	stepFulfilled fulfilled o
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-008	FiveGLean.TS38331.Conditional.stepEutra	a362d7bfaaa1c5fb	2ac1c18ff26669da	221777188c98ad97	stepFulfilled fulfilled o
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.5.13.4-009	FiveGLean.TS38331.Conditional.eutraTriggered	52e74901ed69588c	d0970f8cdf387216	463ea9f2e6839393	measIds.all (· ∈ fulfilled)

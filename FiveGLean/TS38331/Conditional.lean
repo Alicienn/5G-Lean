@@ -341,9 +341,19 @@ theorem removeFrom_independent (b : Both) (ids : List Nat) :
 def stepEutra (fulfilled : List Nat) (o : EventObs) : List Nat := stepFulfilled fulfilled o
 
 /-- When all events of the condition are fulfilled, the NR target cell of the
-stored message is triggered and executed (TS 36.331, 5.3.5.9.4 and 5.3.5.9.5). -/
-@[req "REQ-38331-5.3.5.13.4-009" "REQ-38331-5.3.5.13.4-010"]
+stored message is triggered (TS 36.331, 5.3.5.9.4). -/
+@[req "REQ-38331-5.3.5.13.4-009"]
 def eutraTriggered (fulfilled measIds : List Nat) : Bool := measIds.all (· ∈ fulfilled)
+
+/-- The execution of TS 36.331, 5.3.5.9.5. -/
+inductive EutraExecution where
+  | initiate
+  deriving Repr, DecidableEq
+
+/-- A triggered target cell starts the execution of TS 36.331. -/
+@[req "REQ-38331-5.3.5.13.4-010"]
+def eutraExecute (fulfilled measIds : List Nat) : Option EutraExecution :=
+  if eutraTriggered fulfilled measIds then some .initiate else none
 
 /-! ## Executed examples -/
 
