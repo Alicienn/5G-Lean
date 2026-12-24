@@ -263,13 +263,13 @@ private theorem addModCandidate_unique (s : State) (c : Candidate) (h : Candidat
   unfold CandidateIdsUnique at h ⊢
   simp only [addModCandidate]
   split
-  · have k : (s.candidates.map (fun d => if d.id = c.id then c else d)).map (·.id) =
+  · have k : (s.candidates.map (fun d => if d.id = c.id then received s c else d)).map (·.id) =
         s.candidates.map (·.id) := by
       rw [List.map_map]
       refine List.map_congr_left fun d _ => ?_
       simp only [Function.comp]
       split
-      · next e => exact e.symm
+      · next e => rw [received_id]; exact e.symm
       · rfl
     rw [k]
     exact h
@@ -282,17 +282,17 @@ private theorem addModCandidate_unique (s : State) (c : Candidate) (h : Candidat
     exact hn (List.any_eq_true.mpr ⟨d, hd, by simp [e, hb]⟩)
 
 private theorem addModCandidate_only_adds (s : State) (c : Candidate) :
-    ∀ d ∈ (addModCandidate s c).1.candidates, d ∈ s.candidates ∨ d = c := by
+    ∀ d ∈ (addModCandidate s c).1.candidates, d ∈ s.candidates ∨ d.id = c.id := by
   intro d hd
   simp only [addModCandidate] at hd
   split at hd
   · obtain ⟨x, hx, e⟩ := List.mem_map.mp hd
     split at e
-    · exact .inr e.symm
+    · exact .inr (e ▸ received_id s c)
     · exact .inl (e ▸ hx)
   · rcases List.mem_append.mp hd with k | k
     · exact .inl k
-    · exact .inr (List.mem_singleton.mp k)
+    · exact .inr (congrArg Candidate.id (List.mem_singleton.mp k))
 
 private theorem foldl_candidates (addMod : List Candidate) (s : State) (acc : List Ltm.Action) :
     (addMod.foldl (fun st c => let x := addModCandidate st.1 c; (x.1, st.2 ++ [x.2]))
@@ -310,33 +310,56 @@ private theorem adds_unique (addMod : List Candidate) (s : State) (h : Candidate
 
 private theorem adds_only_add (addMod : List Candidate) (s : State) :
     ∀ d ∈ (addMod.foldl (fun s c => (addModCandidate s c).1) s).candidates,
-      d ∈ s.candidates ∨ d ∈ addMod := by
+      d ∈ s.candidates ∨ ∃ c ∈ addMod, d.id = c.id := by
   induction addMod generalizing s with
   | nil => exact fun d hd => .inl hd
   | cons c cs ih =>
     intro d hd
-    rcases ih _ d hd with k | k
-    · rcases addModCandidate_only_adds s c d k with k | rfl
+    rcases ih _ d hd with k | ⟨x, hx, e⟩
+    · rcases addModCandidate_only_adds s c d k with k | k
       · exact .inl k
-      · exact .inr List.mem_cons_self
-    · exact .inr (List.mem_cons_of_mem _ k)
+      · exact .inr ⟨c, List.mem_cons_self, k⟩
+    · exact .inr ⟨x, List.mem_cons_of_mem _ hx, e⟩
+
+/-- The candidates after reception are those of the releases and additions. -/
+private theorem receiveConfig_candidates (noReset ta sec : Option Nat) (release : List Nat)
+    (addMod : List Candidate) (cond : Option (Field (List ExecutionCondition)))
+    (other : List (Nat × Nat)) (s : State) :
+    (receiveConfig noReset ta sec release addMod cond other s).1.candidates =
+      (addMod.foldl (fun s c => (addModCandidate s c).1)
+        (releaseCandidates release (storeSecurityId sec (storeIds noReset ta s)))).candidates := by
+  have k : ∀ t x, (modifyExecutionConditions t x).1.candidates = x.candidates := by
+    intro t x
+    have h : ∀ y, (storeConditions t y).1.candidates = y.candidates := by
+      intro y
+      unfold storeConditions
+      split
+      · split <;> rfl
+      · rfl
+      · rfl
+    exact h _
+  unfold receiveConfig
+  cases cond <;> simp only [k, foldl_candidates]
 
 /-- Receiving an `LTM-Config` keeps `ltm-CandidateId` a key. -/
 theorem receiveConfig_unique (noReset ta sec : Option Nat) (release : List Nat)
-    (addMod : List Candidate) (cond : Bool) (s : State) (h : CandidateIdsUnique s) :
-    CandidateIdsUnique (receiveConfig noReset ta sec release addMod cond s).1 := by
-  simp only [receiveConfig, foldl_candidates]
+    (addMod : List Candidate) (cond : Option (Field (List ExecutionCondition)))
+    (other : List (Nat × Nat)) (s : State) (h : CandidateIdsUnique s) :
+    CandidateIdsUnique (receiveConfig noReset ta sec release addMod cond other s).1 := by
+  unfold CandidateIdsUnique
+  rw [receiveConfig_candidates]
   refine adds_unique _ _ ?_
   exact h.sublist (List.Sublist.map _ List.filter_sublist)
 
-/-- A released candidate is only there afterwards if the same message adds it
-again: releases are applied before additions. -/
+/-- A released candidate identity is only there afterwards if the same message
+adds it again: releases are applied before additions. -/
 theorem released_stays_out (noReset ta sec : Option Nat) (release : List Nat)
-    (addMod : List Candidate) (cond : Bool) (s : State) :
-    ∀ c ∈ (receiveConfig noReset ta sec release addMod cond s).1.candidates,
-      c.id ∈ release → c ∈ addMod := by
+    (addMod : List Candidate) (cond : Option (Field (List ExecutionCondition)))
+    (other : List (Nat × Nat)) (s : State) :
+    ∀ c ∈ (receiveConfig noReset ta sec release addMod cond other s).1.candidates,
+      c.id ∈ release → ∃ a ∈ addMod, c.id = a.id := by
   intro c hc hr
-  simp only [receiveConfig, foldl_candidates] at hc
+  rw [receiveConfig_candidates] at hc
   rcases adds_only_add _ _ c hc with k | k
   · have := (List.mem_filter.mp k).2
     simp [hr] at this
