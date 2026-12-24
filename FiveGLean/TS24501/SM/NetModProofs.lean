@@ -82,8 +82,25 @@ theorem easIndication_supported (n u : Bool) (w e : EasInd) (i : EasInd)
       (i.v6 = true → e.v6 = true) ∧ (i.fqdn = true → e.fqdn = true) := by
   unfold easIndication at h
   split at h
+  · simp only at h
+    split at h <;> cases h <;> simp
   · cases h
-    simp
+
+/-- The indication is either without indicated impact or names at least one impacted range. -/
+theorem easIndication_alternative (n u : Bool) (w e : EasInd) (i : EasInd)
+    (h : easIndication n u w e = some i) :
+    (i.noImpact = true ∧ i.v4 = false ∧ i.v6 = false ∧ i.fqdn = false) ∨
+      (i.noImpact = false ∧ (i.v4 = true ∨ i.v6 = true ∨ i.fqdn = true)) := by
+  unfold easIndication at h
+  split at h
+  · simp only at h
+    split at h
+    · cases h
+      simp
+    · rename_i hn
+      cases h
+      simp only [Bool.or_eq_true, Bool.not_eq_true', not_or, Bool.not_eq_false] at hn
+      exact Or.inr ⟨rfl, by simpa [or_assoc] using hn.2⟩
   · cases h
 
 /-! ## The SMF machine -/

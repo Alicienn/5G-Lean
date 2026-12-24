@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.SM.NetModMbs
 import FiveGLean.TS24501.IE.SmA
+import FiveGLean.TS24501.IE.Common2A
 
 /-!
 # TS 24.501 clause 6.3.2.2: the SMF creates the PDU SESSION MODIFICATION COMMAND
@@ -117,13 +118,18 @@ structure EasInd where
   fqdn : Bool := false
   deriving DecidableEq, Repr
 
-/-- The impacted ranges the SMF may include are the ones the UE supports. -/
+/-- The EAS rediscovery indication: the impacted ranges the SMF wants and the UE supports, or,
+when the SMF wants no impacted range or the UE supports none of them, the indication without
+indicated impact. -/
 @[req "REQ-24501-6.3.2.2-066" "REQ-24501-6.3.2.2-067" "REQ-24501-6.3.2.2-068"
   "REQ-24501-6.3.2.2-069" "REQ-24501-6.3.2.2-070" "REQ-24501-6.3.2.2-071"]
 def easIndication (needed ueSupports : Bool) (wanted ue : EasInd) : Option EasInd :=
   if needed && ueSupports then
-    some { noImpact := wanted.noImpact, v4 := wanted.v4 && ue.v4, v6 := wanted.v6 && ue.v6,
-           fqdn := wanted.fqdn && ue.fqdn }
+    let v4 := wanted.v4 && ue.v4
+    let v6 := wanted.v6 && ue.v6
+    let fqdn := wanted.fqdn && ue.fqdn
+    if wanted.noImpact || !(v4 || v6 || fqdn) then some { noImpact := true }
+    else some { v4 := v4, v6 := v6, fqdn := fqdn }
   else none
 
 /-- Items of the Extended protocol configuration options IE of the command. -/
@@ -139,8 +145,8 @@ structure Epco where
 
 /-- The Service-level-AA container IE of the command. -/
 structure Slaa where
-  c2ar : Bool := false
-  slar : Bool := false
+  /-- The service-level-AA response: the SLAR and C2AR fields (clause 9.11.2.14). -/
+  response : FiveGLean.TS24501.IE.Common2.ServiceLevelAAResponse
   payload : Bool := false
   payloadType : Bool := false
   deviceId : Bool := false
@@ -217,7 +223,11 @@ structure CmdFacts where
   addressLifetime : Bool := false
   -- other items
   c2Auth : Bool := false
+  /-- The service-level-AA procedure of an established PDU session for UAS services is triggered
+  with re-authentication purpose. -/
   uuaaReauth : Bool := false
+  /-- The UAS-NF provided the successful UUAA-SM result. -/
+  uuaaSmSuccess : Bool := false
   slaaPayload : Bool := false
   slaaPayloadType : Bool := false
   slaaDeviceId : Bool := false
@@ -296,8 +306,11 @@ and device ID are included when the UAS-NF provided them. -/
 @[req "REQ-24501-6.3.2.2-055" "REQ-24501-6.3.2.2-056" "REQ-24501-6.3.2.2-057"
   "REQ-24501-6.3.2.2-058" "REQ-24501-8.3.9.17-001"]
 def slaaContainer (f : CmdFacts) : Option Slaa :=
-  if f.c2Auth || f.uuaaReauth then
-    some { c2ar := f.c2Auth, slar := f.uuaaReauth, payload := f.slaaPayload,
+  let uuaa := f.uuaaReauth && f.uuaaSmSuccess
+  if f.c2Auth || uuaa then
+    some { response := { slar := if uuaa then .successful else .noInformation,
+                         c2ar := if f.c2Auth then .successful else .noInformation },
+           payload := f.slaaPayload,
            payloadType := f.slaaPayloadType, deviceId := f.slaaDeviceId }
   else none
 

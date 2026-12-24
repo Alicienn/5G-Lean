@@ -71,10 +71,13 @@ private def afterS1 : CmdFacts :=
 #guard easIndication true true { v4 := true, v6 := true } { v4 := true } ==
   some { v4 := true }
 -- Service-level-AA.
-#guard (buildCommand { c2Auth := true }).slaa.map (·.c2ar) == some true
-#guard (buildCommand { uuaaReauth := true }).slaa.map (·.slar) == some true
-#guard (buildCommand { c2Auth := true, uuaaReauth := true }).slaa.map (fun a => (a.c2ar, a.slar))
-  == some (true, true)
+#guard (buildCommand { c2Auth := true }).slaa.map (·.response.c2ar) == some .successful
+#guard (buildCommand { uuaaReauth := true, uuaaSmSuccess := true }).slaa.map (·.response.slar)
+  == some .successful
+#guard (buildCommand { uuaaReauth := true }).slaa == none
+#guard (buildCommand { c2Auth := true, uuaaReauth := true, uuaaSmSuccess := true }).slaa.map
+  (fun a => (a.response.c2ar, a.response.slar))
+  == some (.successful, .successful)
 
 /-! ## The SMF machine -/
 
