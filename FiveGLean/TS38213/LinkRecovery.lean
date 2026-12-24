@@ -155,7 +155,7 @@ value after scaling by `powerControlOffsetSS`. -/
 def CandBeam.level (c : CandBeam) : Int := if c.isCsiRs then c.rsrp - c.offsetSS else c.rsrp
 
 /-- Beams reported to higher layers: those with L1-RSRP at least `Q_in,LR`. -/
-@[req "REQ-38213-6-027" "REQ-38213-6-028"]
+@[req "REQ-38213-6-027" "REQ-38213-6-028" "REQ-38331-6.3.2-003" "REQ-38331-6.3.2-008"]
 def reportedCandidates (qInLr : Int) (cs : List CandBeam) : List CandBeam :=
   cs.filter fun c => qInLr ≤ c.level
 

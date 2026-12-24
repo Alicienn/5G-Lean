@@ -7112,3 +7112,28 @@ link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-406	FiveGLean.TS38331.FieldRb.
 link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-407	FiveGLean.TS38331.FieldRb.submitsUplink	2c51c2809b54d123	cb74f6eb0b147455	0e9e29544f52185b	moreThanOneRLC is a Bool input; the PDCP routing it configures is modelled in TS38323.route and not called
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-409	FiveGLean.TS38331.FieldRb.snLengthValid	d8ba87d48b7f98d6	91b95a9956a9558f	5e38de49894e6c33	before == after || withSync
 link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-411	FiveGLean.TS38331.FieldRb.timer	06c21d4c24154959	c7f4f0ae78ff1ee5	adb6fd7b03eac1f3	extended.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-413	FiveGLean.TS38331.FieldRb.timer	1fd44f9aa423c0af	c7f4f0ae78ff1ee5	adb6fd7b03eac1f3	extended.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-414	FiveGLean.TS38331.FieldRb.timer	a7c35152fdfce55f	c7f4f0ae78ff1ee5	adb6fd7b03eac1f3	extended.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-412	FiveGLean.TS38331.FieldRb.rxDiscardValid	c20267b8f5726ae7	753959e91b0d607f	25931936449f93ab	decide (reassemblyExt.getD reassembly ≤ rxDiscard)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-166	FiveGLean.TS38331.FieldRb.secondaryPriorityValid	77c0a08849ff4661	9b39b85221239e40	730a6a52fa8b398f	decide (secondary < priority)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-168	FiveGLean.TS38331.FieldRb.logicalChannelGroup	b69a3e0016497cc4	e857b5936af73658	2615f8620a7582b7	iab.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-416	FiveGLean.TS38331.FieldRb.srPeriods	769bc21cc2d7ab58	f1dbfbc830da1da7	2db2c3698af1c35b	[.symbols 2, .symbols 7] ++ [1, 2, 4, 5, 8, 10, 16, 20, 40, 80].map .slots
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-422	FiveGLean.TS38331.FieldRb.oneDefaultPerSession	ec6e5f6fc01a6198	c60f0880a8d07a11	9b5b35ebd2616353	decide ((configs.filter fun d => d.1 == c.1 && d.2).length ≤ 1)
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-429	FiveGLean.TS38331.FieldRb.sameCiphering	221fb65507e62065	0b47c1686495d803	21a68cb314be8783	a.secondaryKey != b.secondaryKey || a.algorithm.ciphering == b.algorithm.ciphering
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-430	FiveGLean.TS38331.FieldRb.sameIntegrity	e1d8856c778fc1a5	b671700cb8d6d080	1b9b3c0c0956d70f	a.secondaryKey != b.secondaryKey || a.algorithm.integrity == b.algorithm.integrity
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-133	FiveGLean.TS38331.FieldRb.harqRtt	4edd4502bae6babc	192039835002a878	b878bc1f050e85ab	if scsIs480Or960 then highScs.getD base else base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-134	FiveGLean.TS38331.FieldRb.harqRtt	56722736e05b9823	192039835002a878	b878bc1f050e85ab	if scsIs480Or960 then highScs.getD base else base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-135	FiveGLean.TS38331.FieldRb.cyclesValid	87cd892a1600e85d	ab9e28b00794cb17	713c7a9e97a64ad7	long % short == 0
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-136	FiveGLean.TS38331.FieldRb.nonIntegerCyclesValid	2eab54f4a5acbbc6	bc5abb091e0c1df0	a23de28d080ce99b	long.num * short.den % (short.num * long.den) == 0
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-137	FiveGLean.TS38331.FieldRb.longCycleStart	69cfb9d5bac87d44	73a233399aaab6d9	49f3128315ec4e47	nonInteger.getD base
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-284	FiveGLean.TS38331.FieldRb.maximumPower	1b2b723c9c737368	e58890023ab48c21	62e8ea50b534c847	| .fr1 => [c.pMax, c.pUeFr1, c.pNrFr1]
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-285	FiveGLean.TS38331.FieldRb.maximumPower	9179118e91ff977d	e58890023ab48c21	62e8ea50b534c847	| .fr2 => [c.pMax, c.pUeFr2, c.pNrFr2]
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-286	FiveGLean.TS38331.FieldRb.maximumPower	a5bee5812aa4774b	e58890023ab48c21	62e8ea50b534c847	(limits.filterMap id).foldl min ueMax
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-287	FiveGLean.TS38331.FieldRb.maximumPower	f71510065b24e8f8	e58890023ab48c21	62e8ea50b534c847	(limits.filterMap id).foldl min ueMax
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-283	FiveGLean.TS38331.FieldRb.harqCodebook	36713d8fcedc165e	30ca76fc9860bd05	8b35fed58454be43	r16.getD base
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-003	FiveGLean.TS38331.FieldRb.candidateBeams	9a8f91471eaaedaa	df1b5213413e9ee5	66893d57db039a47	a threshold filter of its own; the candidate beam rule with Q_in,LR and CSI-RS power scaling is modelled in TS38213.reportedCandidates and not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-008	FiveGLean.TS38331.FieldRb.candidateBeams	d2728eb7d6e30115	df1b5213413e9ee5	66893d57db039a47	a threshold filter of its own; the candidate beam rule with Q_in,LR and CSI-RS power scaling is modelled in TS38213.reportedCandidates and not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-004	FiveGLean.TS38331.FieldRb.bfrOccasions	e40195be64959bbf	7a58387ac3654537	453e567b3616ff5b	a conjunction of two flags; the MAC occasion type selection that the sentence points to is modelled (TS38321.initialRoType) and not called
+link	38331-dadf9007-7a16b6.f.c	hollow	REQ-38331-6.3.2-005	FiveGLean.TS38331.FieldRb.bfrOccasions	ae1e10a656296cab	7a58387ac3654537	453e567b3616ff5b	a conjunction of two flags; the MAC occasion type selection that the sentence points to is modelled (TS38321.initialRoType) and not called
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-006	FiveGLean.TS38331.FieldRb.csiRsBfrOccasions	27c82cedd3957799	033bab7bbf0fd6f5	ab2c6369e6340a13	resources.lookup selected
+link	38331-dadf9007-7a16b6.f.c	ok	REQ-38331-6.3.2-007	FiveGLean.TS38331.FieldRb.ssbBfrPreamble	55a1076715600d12	f1c14d02790531ae	1de43555152f5deb	resources.lookup selected

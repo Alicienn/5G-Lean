@@ -408,16 +408,6 @@ def harqCodebook (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
 
 /-! ## Bandwidth parts and beam failure recovery -/
 
-/-- The SS blocks whose RSRP allows a candidate beam to be used or reported for
-beam failure recovery. -/
-@[req "REQ-38331-6.3.2-003" "REQ-38331-6.3.2-008"]
-def candidateBeams (threshold : Int) (beams : List (Nat × Int)) : List Nat :=
-  (beams.filter fun b => decide (b.2 > threshold)).map (·.1)
-
-@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005"]
-def bfrOccasions (sbfdSecond sbfdAware : Bool) (first second : List Nat) : List Nat :=
-  if sbfdSecond && sbfdAware then second else first
-
 /-- The dedicated CSI-RS resources of beam failure recovery: CSI-RS identity and
 its `ra-OccasionList`. The occasions used for contention free random access are
 those of the CSI-RS of the selected beam. -/
