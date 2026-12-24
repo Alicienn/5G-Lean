@@ -432,7 +432,7 @@ MAC CEs of clause 6.1.3 handled (decoded types of `Ce`, `CeLtm`): SP CSI-RS/CSI-
 ## Theorems
 
 - `onCe_ne_nil_iff`, `onCe_nil_of_not_518`: a received control element has an effect exactly when clause 5.18 handles it on reception.
-- `onLtmCellSwitch_rachLess_iff`, `onLtmCellSwitch_skip_ra`, `onLtmCellSwitch_triggers`; `LtmActivation.applyTci_omitted`, `onTciReconfigured_get`, `onSyncNotLtm_get`.
+- `onLtmCellSwitch_rachLess_iff`, `onLtmCellSwitch_skip_ra`, `ltm_cellSwitchCommand_ce_triggers`; `LtmActivation.applyTci_omitted`, `onTciReconfigured_get`, `onSyncNotLtm_get`.
 - `cltmSelect_mem`, `cltmFulfilled_sound`, `cltmDecide_no_cg`, `cltmDecide_rachLess_cg`, `cltmDecide_l1_rachBased_initiates`.
 - `QueryState.trigger_idempotent`, `onUlResources_generated_le`, `onUlResources_partition`, `onUlResources_all`; `rbrServe_generated_ok`, `rbrHandle_generate_ok`, `rbrHandle_request_idempotent`, `ulrcHandle_generate_ok`, `ulrcHandle_cancel`.
 - `lbt_bound` (for every sequence of inputs and ticks, with a positive `lbt-FailureInstanceMaxCount` and no triggered failure, `LBT_COUNTER` is below it), `lbtHandle_failure_triggers`, `lbtHandle_failure_below`, `lbtHandle_expiry_resets`, `lbtCeDecision_none_iff`.
