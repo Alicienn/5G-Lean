@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS33501.Privacy
+import FiveGLean.TS23003.Guti
 
 /-!
 # TS 33.501 clause 6.12.3: reallocation of the 5G-GUTI
@@ -34,7 +35,6 @@ theorem guti_needs_connection (t : GutiTrigger) (s r : Bool) :
 
 /-- For a mandatory trigger with security active and the connection up, a new 5G-GUTI is
 sent. -/
-@[req "REQ-33501-5.5.3-002" "REQ-33501-5.5.3-003"]
 theorem guti_mandatory_sent (t : GutiTrigger) (r : Bool) (h : newGutiMandatory t = true) :
     amfSendsNewGuti t true true r = true := by
   simp [amfSendsNewGuti, maySendGuti, h]
@@ -78,6 +78,38 @@ theorem reallocateTmsi_changes (old : UInt32) (inUse : List UInt32) (entropy : N
   have := allocateTmsi_fresh _ _ _ _ h
   simp only [List.mem_cons, not_or] at this
   exact ⟨this.1, this.2⟩
+
+open FiveGLean.TS23003.Guti (Guami FiveGGuti)
+
+/-- The 5G-GUTI that the AMF assigns to a UE whose context holds `current`: its own GUAMI with
+a 5G-TMSI that is not in use. With no current 5G-GUTI this is a first assignment, otherwise a
+reallocation that also avoids the old 5G-TMSI. -/
+def amfAssignGuti (guami : Guami) (current : Option FiveGGuti) (inUse : List UInt32)
+    (entropy : Nat → UInt32) (fuel : Nat) : Option FiveGGuti :=
+  (allocateTmsi (current.elim inUse fun old => UInt32.ofNat old.tmsi.val :: inUse)
+    entropy fuel).map fun t => ⟨guami, ⟨t.toNat, t.toNat_lt⟩⟩
+
+/-- The AMF assigns a 5G-GUTI to a UE that has none. -/
+@[req "REQ-33501-5.5.3-002"]
+theorem amf_assigns_guti (guami : Guami) (inUse : List UInt32) (entropy : Nat → UInt32)
+    (fuel : Nat) (t : UInt32) (h : allocateTmsi inUse entropy fuel = some t) :
+    amfAssignGuti guami none inUse entropy fuel = some ⟨guami, ⟨t.toNat, t.toNat_lt⟩⟩ ∧
+      t ∉ inUse :=
+  ⟨by simp [amfAssignGuti, h], allocateTmsi_fresh inUse entropy fuel t h⟩
+
+/-- A reallocation replaces the 5G-GUTI of the UE with another one. -/
+@[req "REQ-33501-5.5.3-003"]
+theorem amf_reallocates_guti (guami : Guami) (old new : FiveGGuti) (inUse : List UInt32)
+    (entropy : Nat → UInt32) (fuel : Nat)
+    (h : amfAssignGuti guami (some old) inUse entropy fuel = some new) : new ≠ old := by
+  obtain ⟨t, ht, rfl⟩ := Option.map_eq_some_iff.mp h
+  intro e
+  have fresh := allocateTmsi_fresh _ _ _ _ ht
+  simp only [Option.elim] at fresh
+  have hv : t.toNat = old.tmsi.val := congrArg (fun g : FiveGGuti => g.tmsi.val) e
+  apply fresh
+  rw [← hv, UInt32.ofNat_toNat]
+  exact List.mem_cons_self
 
 #guard allocateTmsi [1, 2] (fun n => UInt32.ofNat (n + 1)) 10 == some 3
 #guard allocateTmsi [1, 2] (fun _ => 1) 10 == none

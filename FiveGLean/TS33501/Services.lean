@@ -108,9 +108,17 @@ def managementAllows (option : ManagementAuthorization) (known policy : String �
 
 /-- A configuration or enabling request on the STM management interface is accepted over
 mutually authenticated TLS only. -/
-@[req "REQ-33501-17.2-001" "REQ-33501-5.9.4.1-003"]
+@[req "REQ-33501-17.2-001"]
 def stmAccepts (known : String → Bool) (c : ManagementConnection) : Bool :=
   securedWith .tls known c
+
+/-- What an accepted STM management connection gives: a mechanism with integrity,
+confidentiality and replay protection. -/
+@[req "REQ-33501-5.9.4.1-003"]
+theorem stm_management_protected (known : String → Bool) (c : ManagementConnection)
+    (h : stmAccepts known c = true) : ∃ m, c.mechanism = some m ∧ m.gives = .full := by
+  simp [stmAccepts, securedWith] at h
+  exact ⟨.tls, h.1.1, rfl⟩
 
 /-- A STM Management Consumer is authorized when its connection is accepted and the policy allows
 the identity of its certificate. -/
@@ -137,10 +145,30 @@ def stmStreamMechanism : StmTransport → Mechanism
 
 /-- A stream of monitoring data is accepted over mutually authenticated DTLS when the
 transport is UDP, and over mutually authenticated TLS when it is TCP. -/
-@[req "REQ-33501-17.3-001" "REQ-33501-17.3-002" "REQ-33501-5.9.4.2-001"]
+@[req "REQ-33501-17.3-001" "REQ-33501-17.3-002"]
 def stmStreamAccepts (t : StmTransport) (known : String → Bool) (c : ManagementConnection) :
     Bool :=
   securedWith (stmStreamMechanism t) known c
+
+/-- The connection of a stream of monitoring data: it is mutually authenticated when each of
+the STM Data Producer and Consumer accepts the certificate of the other. -/
+def stmStreamConnection (t : StmTransport) (producerAllows consumerAllows : List String)
+    (producerCert consumerCert : PeerCheck) : ManagementConnection :=
+  { outsideTrustDomain := true, mechanism := some (stmStreamMechanism t),
+    mutualAuth := mutualAuthentication producerAllows consumerAllows producerCert consumerCert,
+    certIdentity := consumerCert.certificateIdentity }
+
+/-- A stream is accepted only when the producer and the consumer authenticated each other. -/
+@[req "REQ-33501-5.9.4.2-001"]
+theorem stm_stream_mutual (t : StmTransport) (known : String → Bool)
+    (producerAllows consumerAllows : List String) (producerCert consumerCert : PeerCheck)
+    (h : stmStreamAccepts t known
+      (stmStreamConnection t producerAllows consumerAllows producerCert consumerCert) = true) :
+    acceptPeer producerAllows consumerCert = true ∧
+      acceptPeer consumerAllows producerCert = true := by
+  simp only [stmStreamAccepts, securedWith, stmStreamConnection, mutualAuthentication,
+    Bool.and_eq_true] at h
+  exact ⟨h.1.2.2, h.1.2.1⟩
 
 theorem stm_stream_secured (t : StmTransport) (known : String → Bool) (c : ManagementConnection)
     (h : securedWith (stmStreamMechanism t) known c = true) :

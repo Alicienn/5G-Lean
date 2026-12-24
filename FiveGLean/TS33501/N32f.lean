@@ -1080,7 +1080,7 @@ theorem seppSend_message_id (s : SendingSepp) (ids ids' : SeppSender) (iv : List
 
 /-- What leaves the sending SEPP on N32-f is sealed with the session key of the
 two SEPPs, and no value it encrypts is also in the clear. -/
-@[req "REQ-33501-5.9.3.1-003" "REQ-33501-5.9.3.2-004"]
+@[req "REQ-33501-5.9.3.2-004"]
 theorem seppSend_confidential (s : SendingSepp) (ids ids' : SeppSender) (iv : List UInt8)
     (m : HttpMessage) (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) :
     (∃ md, w.jwe = jweSeal s.aead s.sessionKey s.enc iv md (s.blocks m)) ∧
@@ -1112,7 +1112,7 @@ theorem send_receive (s : SendingSepp) (r : ReceivingSepp) (ids ids' : SeppSende
 /-- Encryption of the IEs is end to end between the two SEPPs: the sending SEPP encrypts them
 with the session key it shares with the receiving SEPP, no RI on the route changes the
 ciphertext, and with that key the receiving SEPP recovers exactly those IEs. -/
-@[req "REQ-33501-13.2.4.1-013"]
+@[req "REQ-33501-13.2.4.1-013" "REQ-33501-5.9.3.1-003"]
 theorem encryption_end_to_end (jws : Jws) (route : List RiAgent) (s : SendingSepp)
     (r : ReceivingSepp) (ids ids' : SeppSender) (iv : List UInt8) (m : HttpMessage)
     (w : N32fMessage) (h : seppSend s ids iv m = some (w, ids')) (ha : r.aead = s.aead) :

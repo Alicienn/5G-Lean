@@ -306,7 +306,6 @@ def amfSendSmc (A : Algorithms) (ctx : SecCtx) (b : Fin 32) (encode : NasSmcComm
 
 /-- Each selected algorithm reaches the UE under a message authentication code: the NAS
 algorithms in the NAS Security Mode Command, the RRC and UP algorithms in the AS one. -/
-@[req "REQ-33501-5.11.2-004"]
 theorem selected_algorithms_protected (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
     (encode : NasSmcCommand → Bytes) (c : NasSmcCommand) (s : Sealed)
     (h : amfSendSmc A ctx b encode c = .ok s ctx')
@@ -400,7 +399,7 @@ theorem nia0_mac_not_checked (A : Algorithms) (ctx : SecCtx) (b : Fin 32) (d : D
 
 /-- The receiver accepts each NAS COUNT value only once with the same security context: after
 one accepted message, any message that leads to the same NAS COUNT is refused. -/
-@[req "REQ-33501-6.4.3.2-003" "REQ-33501-5.5.2-001"]
+@[req "REQ-33501-6.4.3.2-003"]
 theorem nas_count_accepted_once (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
     (d : Direction) (g g' : Bool) (ch ch' : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
     (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)
@@ -425,6 +424,68 @@ theorem nas_count_accepted_once (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32
     · simp [Rx.accept, accepted]
   unfold check
   simp only [same, h', Option.orElse, refused]
+
+/-- NAS signalling is integrity protected and replay protected: with a non-null algorithm a
+message is accepted only with the MAC that the shared key gives over it, and its NAS COUNT is
+accepted once. -/
+@[req "REQ-33501-5.5.2-001"]
+theorem nas_integrity_and_replay (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
+    (d : Direction) (g g' : Bool) (ch ch' : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
+    (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)
+    (h : check A ctx b d g ch s = .ok m c ctx') (again : Sealed)
+    (h' : ctx'.rx.estimate g' ch' again.sqn = some c) :
+    computeMac A algs ctx.kamf c b d s.sqn s.body = s.mac ∧
+      check A ctx' b d g' ch' again = .fail := by
+  refine ⟨?_, nas_count_accepted_once A ctx ctx' b d g g' ch ch' s m c algs ha hnull h again h'⟩
+  unfold check at h
+  simp only [ha] at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · rename_i hv
+      cases h
+      unfold check.verifyRx at hv
+      rw [ite_eq_right hnull] at hv
+      split at hv
+      · cases hv
+      · rename_i hm
+        exact Classical.not_not.mp hm
+
+/-- The UE is ensured that the selection of algorithms was not manipulated: it accepts a NAS
+Security Mode Command only with the MAC over the message that carries the selection, and an AS
+one whose indicated algorithms were changed only if the MAC of both selections coincide. -/
+@[req "REQ-33501-5.11.2-004"]
+theorem ue_detects_manipulated_selection (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
+    (g : Bool) (ch : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
+    (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)
+    (h : check A ctx b .downlink g ch s = .ok m c ctx')
+    (rrc up rrc' up' : ChosenAlgs) (kgnbKey : Octets) (nia : Octets → Octets → BitVec 32)
+    (encode : ChosenAlgs → ChosenAlgs → Octets)
+    (accepted : ueVerifiesAsSmc { asSmcCommand rrc up kgnbKey nia encode with
+      rrc := rrc', up := up' } kgnbKey nia encode = true) :
+    computeMac A algs ctx.kamf c b .downlink s.sqn s.body = s.mac ∧
+      nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt (UInt8.ofNat rrc'.integrity.val) 128)
+          (encode rrc' up') =
+        nia (FiveGLean.Crypto.Kdf.algKey kgnbKey .rrcInt (UInt8.ofNat rrc.integrity.val) 128)
+          (encode rrc up) := by
+  constructor
+  · unfold check at h
+    simp only [ha] at h
+    split at h
+    · cases h
+    · split at h
+      · cases h
+      · rename_i hv
+        cases h
+        unfold check.verifyRx at hv
+        rw [ite_eq_right hnull] at hv
+        split at hv
+        · cases hv
+        · rename_i hm
+          exact Classical.not_not.mp hm
+  · simp only [ueVerifiesAsSmc, asSmcCommand, beq_iff_eq] at accepted
+    exact accepted.symm
 
 /-- The Security Mode Complete message of the UE is integrity protected and ciphered. -/
 @[req "REQ-33501-6.4.6-015"]

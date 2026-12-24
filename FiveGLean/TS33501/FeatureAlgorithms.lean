@@ -145,13 +145,28 @@ theorem signalling_null_integrity_only_emergency (e : Bool)
     (h : integrityChoiceAllowed false e 0 = true) : e = true := by
   simpa [integrityChoiceAllowed] using h
 
-/-- User plane integrity is optional to use (a policy can leave it off), and when
-it is used the null algorithm is refused. -/
+/-- The activation of a gNB that has selected the AS integrity algorithm `selected`: with
+NIA0 it cannot protect the integrity of user data, so a session that requires it is refused and
+one that prefers it gets none. -/
+def gnbAdmitUp (selected : AlgId) (p : UpPolicy) (c : UpCapability) (preferI preferC : Bool) :
+    Option UpActivation :=
+  admitSession p { c with integrity := c.integrity && integrityChoiceAllowed true false selected }
+    preferI preferC
+
+/-- Integrity protection of user data is optional to use, since the policy may leave it off,
+and it is never activated with NIA0. -/
 @[req "REQ-33501-5.3.3-008"]
-theorem user_plane_integrity_optional_never_null :
-    (∀ capable choosesPreferred, activate .notNeeded capable choosesPreferred = some false) ∧
-      ∀ unauthEmergency, integrityChoiceAllowed true unauthEmergency 0 = false := by
-  refine ⟨fun _ _ => rfl, fun e => ?_⟩
-  simp [integrityChoiceAllowed]
+theorem up_integrity_optional_never_null (selected : AlgId) (p : UpPolicy) (c : UpCapability)
+    (i j : Bool) (a : UpActivation) (h : gnbAdmitUp selected p c i j = some a) :
+    (p.integrity = .notNeeded → a.integrity = false) ∧ (a.integrity = true → selected ≠ 0) := by
+  refine ⟨(notNeeded_is_off p _ i j a h).1, fun ha h0 => ?_⟩
+  subst h0
+  unfold gnbAdmitUp admitSession at h
+  dsimp only at h
+  cases hp : p.integrity <;> cases hc : activate p.confidentiality c.confidentiality j <;>
+    rw [hp, hc] at h <;> simp [activate, integrityChoiceAllowed] at h <;> subst h <;> simp at ha
+
+#guard gnbAdmitUp 0 ⟨.required, .notNeeded⟩ ⟨true, true⟩ true true == none
+#guard gnbAdmitUp 2 ⟨.required, .notNeeded⟩ ⟨true, true⟩ true true == some ⟨true, false⟩
 
 end FiveGLean.TS33501
