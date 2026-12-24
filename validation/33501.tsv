@@ -1673,3 +1673,78 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.3.1.2-008	FiveGLean.TS335
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-001	FiveGLean.TS33501.requestMetadata	3810c4957d1671d2	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-005	FiveGLean.TS33501.requestMetadata	a95b1c22f336a735	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-006	FiveGLean.TS33501.requestMetadata	59ccdc7e5b1c12c2	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-007	FiveGLean.TS33501.requestMetadata	0e85048b73d3465f	c1df921f22c044c6	a1ac0e050899c983	⟨messageId, authorizedIpx p, p.contextId⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.2.4.1-005	FiveGLean.TS33501.requestMetadata_context	5b7307210f84b7e5	4a5eedaea9a91a83	17fc417619fbe38f	(requestMetadata i p).contextId = p.contextId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-009	FiveGLean.TS33501.requestMetadata_context	e94605ed290d1b72	4a5eedaea9a91a83	17fc417619fbe38f	(requestMetadata i p).contextId = p.contextId
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.3.1.2-010	FiveGLean.TS33501.requestMetadata_context	c140701c5e50547c	4a5eedaea9a91a83	17fc417619fbe38f	no parameter exchange over N32-c appears
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-004	FiveGLean.TS33501.response_keeps_message_id	a463cd08b6104ffa	c320ae6c85010d3d	5e81d13c4ed2c26f	(responseMetadata m p).messageId = m.messageId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.3.1.2-002	FiveGLean.TS33501.newMessageId_unique	d7c0f8936b9436bc	f350b9f6658d08f7	9dbe24b75679fdaf	i ∉ s.used ∧ i ∈ s'.used
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.4.1-001	FiveGLean.TS33501.newContextId_fresh	a1bf6c4397177354	99a0575d7dd251af	40f84bf6e8770823	a fresh identifier function; the reuse of the master secret does not trigger it
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-002	FiveGLean.TS33501.n32MasterKey	5f7e1bfc5c295e02	96ded5a265e595c5	bb60e118b8a6ca9b	exporter "EXPORTER_3GPP_N32_MASTER" [] 64
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-003	FiveGLean.TS33501.n32MasterKey	2e95961cc5da08d3	96ded5a265e595c5	bb60e118b8a6ca9b	exporter "EXPORTER_3GPP_N32_MASTER" [] 64
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-5.9.3.2-007	FiveGLean.TS33501.n32MasterKey	49c34130f6f133f2	96ded5a265e595c5	bb60e118b8a6ca9b	only the master key; the session keys and IV salts needed to secure messages are not set up
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-004	FiveGLean.TS33501.n32Kdf	2aaf5d9d4c3a11f0	c0f82d970f11be24	d656b6a7dab4d75b	hkdfExpand master (utf8 "N32" ++ contextId ++ utf8 label) len
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-005	FiveGLean.TS33501.labels_by_client	34163676a1c003b7	073d8bf9f9db7508	0ed5e20faa9f5607	n32fLabel true request salt ∈ ["parallel_request_key", "parallel_response_key",
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-006	FiveGLean.TS33501.labels_by_client	c384f4b304517622	073d8bf9f9db7508	0ed5e20faa9f5607	n32fLabel false request salt ∈ ["reverse_request_key", "reverse_response_key",
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-007	FiveGLean.TS33501.gcmNonce	51c1ed897465287b	70af823faaad2ed4	046c1c5a060c6c33	salt ++ natBE 4 seq.toNat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-008	FiveGLean.TS33501.useSeq	5974f5f75f82a901	e526a2a2db088528	cf171cab36100b23	(s, (salt, if s = 0xFFFFFFFF then none else some (s + 1)) :: c)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.1-009	FiveGLean.TS33501.useSeq	0491f61d5ae6c72d	e526a2a2db088528	cf171cab36100b23	(s, (salt, if s = 0xFFFFFFFF then none else some (s + 1)) :: c)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.4.0-003	FiveGLean.TS33501.JweObject	7cd97babe97f9d2a	addf3c705fbb9845	48201dbb8e0ae791	a structure of members with no JSON serialization
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-001	FiveGLean.TS33501.jweSeal	a4c654c1f29dd30a	346f1800a42342af	4427edd6627128ab	let c := aead.encrypt sessionKey iv a m.ciphered
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-002	FiveGLean.TS33501.jweSeal	cfaa0ea1f29717e2	346f1800a42342af	4427edd6627128ab	let a : IntegrityProtected := ⟨m.clear, md⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-004	FiveGLean.TS33501.jweSeal	403319e53b713a39	346f1800a42342af	4427edd6627128ab	let c := aead.encrypt sessionKey iv a m.ciphered
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.4.0-005	FiveGLean.TS33501.jweSeal	eb9f40dd35e88d6d	346f1800a42342af	4427edd6627128ab	⟨"dir", enc, iv, a, c.1, c.2⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-001	FiveGLean.TS33501.modification	8b5093c1858a553e	3d15bc95bb23cc8f	255be0ef36a6e3cb	{ operations := if ops.isEmpty then none else some ops, identity, tag }
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.5.1-002	FiveGLean.TS33501.modification	78fe5ea72ba726dc	3d15bc95bb23cc8f	255be0ef36a6e3cb	path and value pairs, not an RFC 6902 patch document
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-004	FiveGLean.TS33501.modification	72689224d0ac6d0c	3d15bc95bb23cc8f	255be0ef36a6e3cb	{ operations := if ops.isEmpty then none else some ops, identity, tag }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-003	FiveGLean.TS33501.modification_without_patch	501ae58f963f1c92	489f204b1eb13748	823b807e23aa600f	(modification identity tag []).operations = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-006	FiveGLean.TS33501.boundTo	96f247050a391683	82f8be9b174252dc	56d35af7cbcc1df3	m.tag == tag
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.6-001	FiveGLean.TS33501.signModification	bc87816bf6e09021	7d4ba0b9d1979eb3	6c540abb5109c4d3	{ body := m, signature := jws.sign privateKey m }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.6-002	FiveGLean.TS33501.signModification	6fa0de163be38c63	7d4ba0b9d1979eb3	6c540abb5109c4d3	{ body := m, signature := jws.sign privateKey m }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.6-003	FiveGLean.TS33501.signModification	dc738c07360bb0f1	7d4ba0b9d1979eb3	6c540abb5109c4d3	{ body := m, signature := jws.sign privateKey m }
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.6-004	FiveGLean.TS33501.signModification	4969d7428dbb3c46	7d4ba0b9d1979eb3	6c540abb5109c4d3	a structure of members with no JSON serialization
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.1-008	FiveGLean.TS33501.riProcess	a787782c0907c151	37010c1eddb23a66	4b0480e7e5b6ba2f	the modification policy does not restrict the changes
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-009	FiveGLean.TS33501.riProcess	9640dd65d194337a	37010c1eddb23a66	4b0480e7e5b6ba2f	(modification r.name m.jwe.tag (r.changes (currentClear m)))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-010	FiveGLean.TS33501.riProcess	45435a8d6cf347f1	37010c1eddb23a66	4b0480e7e5b6ba2f	signModification jws r.privateKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-011	FiveGLean.TS33501.riProcess	0a57da743f35501a	37010c1eddb23a66	4b0480e7e5b6ba2f	nextHop := r.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-002	FiveGLean.TS33501.first_ri	7ce1052136e93c63	c2bc323f00afeff7	bbf3b687108809c7	(modification r.name m.jwe.tag (r.changes m.jwe.aad.clear))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-003	FiveGLean.TS33501.first_ri	50fe80631adb43e4	c2bc323f00afeff7	bbf3b687108809c7	(modification r.name m.jwe.tag (r.changes m.jwe.aad.clear))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-005	FiveGLean.TS33501.first_ri	15fb357f5b272e51	c2bc323f00afeff7	bbf3b687108809c7	(riProcess jws r m).mods = [signModification jws r.privateKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-006	FiveGLean.TS33501.first_ri	42a7377782f7ba95	c2bc323f00afeff7	bbf3b687108809c7	(riProcess jws r m).nextHop = r.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-005	FiveGLean.TS33501.ri_object	767a8196130e3031	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-004	FiveGLean.TS33501.ri_object	9ef78961a6017026	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-012	FiveGLean.TS33501.ri_object	10181071fdbd70f9	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-013	FiveGLean.TS33501.ri_object	072910a45451b308	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-011	FiveGLean.TS33501.ri_appends_and_sends	074247544c931f1b	e0a685ecb230b663	033215a86cce0c9b	[signModification jws r.privateKey (modification r.name m.jwe.tag ops)]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-014	FiveGLean.TS33501.ri_appends_and_sends	ab6e8d931b9b8152	e0a685ecb230b663	033215a86cce0c9b	[signModification jws r.privateKey (modification r.name m.jwe.tag ops)]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-015	FiveGLean.TS33501.ri_appends_and_sends	6c94704803f6fa2f	e0a685ecb230b663	033215a86cce0c9b	(riProcess jws r m).nextHop = r.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-007	FiveGLean.TS33501.second_ri_on_patched	772c6c8772923580	ea49d22139e82c63	a121d683bbfb8d97	(r.changes (applyModification m.jwe.aad.clear a.body))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-008	FiveGLean.TS33501.second_ri_on_patched	a445a4716273d571	ea49d22139e82c63	a121d683bbfb8d97	(riProcess jws r m).mods = [a, signModification jws r.privateKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-006	FiveGLean.TS33501.relay	1bc92a0a99668ed1	9e1c686975a1a747	ee665fe062e3d4d7	route.foldl (fun m r => riProcess jws r m) m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-007	FiveGLean.TS33501.relay	faaf1ee0bcc2d07f	9e1c686975a1a747	ee665fe062e3d4d7	route.foldl (fun m r => riProcess jws r m) m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-013	FiveGLean.TS33501.relay_keeps_jwe	0cb2176157e474dd	e69c12f01a9aa093	addf36d547b68ab7	(relay jws route m).jwe = m.jwe
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-009	FiveGLean.TS33501.two_ris	2fbd146f6051f7ff	3fe7c233e2114d99	6a74f16a5d90d61b	(relay jws [r1, r2] m).mods = [s1, s2] ∧ s2.body.identity = r2.name
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-010	FiveGLean.TS33501.two_ris	72a81f472e3cdf31	3fe7c233e2114d99	6a74f16a5d90d61b	(relay jws [r1, r2] m).mods = [s1, s2] ∧ s2.body.identity = r2.name
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-011	FiveGLean.TS33501.two_ris	bc8eda10ace5aa66	3fe7c233e2114d99	6a74f16a5d90d61b	(relay jws [r1, r2] m).mods = [s1, s2] ∧ s2.body.identity = r2.name
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-012	FiveGLean.TS33501.two_ris	65fee12113b30518	3fe7c233e2114d99	6a74f16a5d90d61b	(relay jws [r1, r2] m).mods = [s1, s2] ∧ s2.body.identity = r2.name
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-016	FiveGLean.TS33501.second_ri_sends	878c28f33e5c232a	75681d8b42d54131	a4b1e68a27855307	(relay jws [r1, r2] m).nextHop = r2.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-017	FiveGLean.TS33501.second_ri_sends	53ead6a86dd359bd	75681d8b42d54131	a4b1e68a27855307	(relay jws [r1, r2] m).nextHop = r2.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-018	FiveGLean.TS33501.second_ri_sends	1611a2bb9becb2d5	75681d8b42d54131	a4b1e68a27855307	(relay jws [r1, r2] m).nextHop = r2.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-013	FiveGLean.TS33501.hubError	bfaf057e6561dbc9	bac8ef319df9c9ce	1b16f16ffe73c05b	⟨(md.messageId, md.contextId), [signModification jws privateKey (modification hub [] ops)]⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-014	FiveGLean.TS33501.hubError	50a5ec0c2e0c1da7	bac8ef319df9c9ce	1b16f16ffe73c05b	(md.messageId, md.contextId)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-003	FiveGLean.TS33501.patchOkFull	461c095588d57d0f	cb8af10455097613	6a64993071b25a8f	ri.keys.any (verify · s)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-004	FiveGLean.TS33501.patchOkFull	21e890a2e5d920c2	cb8af10455097613	6a64993071b25a8f	match known.find? (·.name == s.body.identity) with
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-006	FiveGLean.TS33501.patchOkFull	e46523fef8ff69d4	cb8af10455097613	6a64993071b25a8f	ri.allowed.any (pathCovers · op.1) && !encrypted.contains op.1
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.9-002	FiveGLean.TS33501.patchOkFull	387f5f6e65649aa6	cb8af10455097613	6a64993071b25a8f	s.alg == "ES256"
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-012	FiveGLean.TS33501.accepted_patch_identifiable	b11c7d96008b146a	363581ee053def18	954234b511286f33	∃ ri ∈ known, ri.name = s.body.identity ∧ ∃ k ∈ ri.keys, verify k s = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-001	FiveGLean.TS33501.chainOkFull	397309656d337388	6ac45650c2a951b9	11adb4724118f74b	| _ => false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-005	FiveGLean.TS33501.chainOkFull	b6ef1e045d4ad4db	6ac45650c2a951b9	11adb4724118f74b	a.body.identity == e.authorizedIpx && patchOkFull e.known e.verify e.tag e.encrypted a
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-007	FiveGLean.TS33501.chainOkFull	42cd5b69aef38d28	6ac45650c2a951b9	11adb4724118f74b	patchOkFull e.secondRi.toList e.verify e.tag e.encrypted b
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-011	FiveGLean.TS33501.chainOkFull	fe6b3a6dcb4ea9de	6ac45650c2a951b9	11adb4724118f74b	| _ => false
+link	33501-18c29732-835c86.f.c	noreq	REQ-33501-13.2.3.4-009	FiveGLean.TS33501.encRefsInPlace	ff9a6bba311bc7cf	deb338a70c4b13cd	6b70c0ff155da223	lead-in sentence of the validation rules that follow
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.3.4-010	FiveGLean.TS33501.encRefsInPlace	6f65b87be1d7e8f3	deb338a70c4b13cd	6b70c0ff155da223	| .inr i => sent.contains (x.1, .inr i)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-015	FiveGLean.TS33501.encRefsInPlace	2c74b41fadcd1686	deb338a70c4b13cd	6b70c0ff155da223	| .inr i => sent.contains (x.1, .inr i)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-5.9.3.2-017	FiveGLean.TS33501.encRefsInPlace	e78b1154e4511629	deb338a70c4b13cd	6b70c0ff155da223	| .inr i => sent.contains (x.1, .inr i)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-009	FiveGLean.TS33501.plmnMismatches	b313442f3e6e2d3e	1df971953e089bcb	31f3c71174d4766f	inMessage.filter fun i => i != context
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.7-010	FiveGLean.TS33501.plmnMismatches	6060489ad8928427	1df971953e089bcb	31f3c71174d4766f	!(anchor.map (·.contains i)).getD true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.7-011	FiveGLean.TS33501.plmnMismatches	be7b9a8a3a00e0d7	1df971953e089bcb	31f3c71174d4766f	only the list of mismatches; nothing logs it
