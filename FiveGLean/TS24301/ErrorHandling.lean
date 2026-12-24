@@ -171,10 +171,20 @@ def onDeactivatePti (p : Pti) (retransmission : Bool) : Option Reaction :=
   | .reserved | .unmatched => some (if retransmission then .accept else .status 47)
   | _ => none
 
-/-- The UE's handling of all other ESM messages: ignore a reserved or unmatched PTI. -/
+/-- The messages whose PTI handling items a to m give. -/
+def hasOwnPtiRule : Message → Bool
+  | .pdnConnectivityReject | .pdnDisconnectReject | .allocationReject | .modificationReject
+  | .informationRequest | .notification | .activateDefault | .activateDedicated | .modify
+  | .deactivate => true
+  | _ => false
+
+/-- The UE ignores a reserved or unmatched PTI in any other ESM message (EMM TRANSPORT is not an
+ESM message). -/
 @[req "REQ-24301-7.3.1-030"]
-def ueOtherPti (p : Pti) : Option Reaction :=
-  if p = .reserved || p = .unmatched then some .ignore else none
+def ueOtherPti (m : Message) (p : Pti) : Option Reaction :=
+  if !hasOwnPtiRule m && m != .emmTransport && (p = .reserved || p = .unmatched) then
+    some .ignore
+  else none
 
 /-! ## EPS bearer identity (clause 7.3.2) -/
 
@@ -287,9 +297,20 @@ def networkMandatory (m : Message) : Option Reaction :=
 @[req "REQ-24301-7.5.3-006"]
 def releasesResources (side : Side) (m : Message) : Bool := side = .ue && m = .deactivate
 
-/-- Mandatory IE errors of messages outside clause 7.5.3: the UE returns STATUS #96. -/
+/-- The mandatory information element errors of clause 7.5.1. -/
+inductive MandatoryError where
+  | imperativeMessagePart
+  | missingMandatory
+  | syntacticallyIncorrect
+  | unknownComprehensionRequired
+  | outOfSequenceComprehensionRequired
+  deriving DecidableEq, Repr
+
+/-- When such an error is diagnosed, the UE treats the messages of clause 7.5.3 items a to d as
+stated there and returns STATUS #96 for any other. -/
 @[req "REQ-24301-7.5.1-002"]
-def ueMandatoryOther (m : Message) : Reaction := (ueMandatory m).getD (.status 96)
+def ueMandatoryOther (m : Message) (errors : List MandatoryError) : Option Reaction :=
+  if errors.isEmpty then none else some ((ueMandatory m).getD (.status 96))
 
 /-- What the network may do about a mandatory IE error in a message without its own rule. -/
 inductive NetworkChoice where

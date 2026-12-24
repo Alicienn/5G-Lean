@@ -297,7 +297,7 @@ def fS : DFacts := { facts (some 74) with cellSnpn := true }
 #guard (h cfg 76 { facts (some 76) with cag := { authorizedCagId := true } }).1.tg.state == .deregistered .limitedService
 #guard (h cfg 76 { facts (some 76) with cag := { fromCagCell := true, received := some [4], inHplmnOrEhplmn := true, entryExists := true } }).2.contains (.ue (.cagReplaceList [4]))
 #guard (h { cfg with access := .nonThreeGpp } 76 { facts (some 76) with target := .nonThreeGpp }).2.contains .startT3502
-#guard (h { cfg with singleRegistration := true } 76).2.contains (.ue (.emm .eu3Deregistered))
+#guard (h { cfg with singleRegistration := true } 76).2.contains (.ue (.emm .eu3StatusDeregistered))
 
 -- #77, #78, #79, #93
 #guard (h cfg 77).2.contains .startT3502

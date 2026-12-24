@@ -32,7 +32,7 @@ Many sentences of the other clauses are modelled without a link, and many are no
 | 7.3.1, 7.3.2 | PDSCH and PDCCH | `Channels`, `LayerMap` | No contradiction found. The VRB-to-PRB mapping of 7.3.1.6 is modelled with TS 38.214 (`TS38214/VrbPrb`), without the offset of DCI format 1_0 in a common search space nor the bundle rules of that case. The interleaver does not enforce the allowed values of `L` and `R`. |
 | 7.3.3.1 | PBCH scrambling | `Channels` | Fixed: `pbchV` had no value for `L̄max` = 10 and 20 (shared spectrum); the text uses three bits for every `L̄max` above 4. |
 | 7.4.1.1, 7.4.1.2 | PDSCH DM-RS and PT-RS | `Dmrs*`, `Ptrs` | No contradiction found. Not modelled: PT-RS resource element offset table 7.4.1.2.2-1, the adjustments of the DM-RS positions. |
-| 7.4.1.4, 7.4.2, 7.4.3 | PBCH DM-RS, synchronisation signals, SS/PBCH block | `Sync` | No contradiction found. Not modelled: the PBCH mapping order. |
+| 7.4.1.4, 7.4.2, 7.4.3 | PBCH DM-RS, synchronisation signals, SS/PBCH block | `Sync`, `Pbch` | No contradiction found. The mapping order, added on 2026-12-24, agrees with py3gpp and srsRAN (scenario `E2E-PBCH`). Not modelled: block puncturing on 3 MHz carriers, `k_SSB`. |
 | 7.4.1.5 | CSI-RS | `CsiRsSeq`, `CsiRsWeights`, `CsiRsTable` | No contradiction found. |
 | 7.4.1.7 | Positioning reference signals | `Prs` | No contradiction found. Not modelled: the slot and muting conditions of 7.4.1.7.4. |
 | 7.4.4, 7.4.5 | Wake-up and low-power synchronisation signals | `LpssOok` | No contradiction found. Only the on-off keying sequences are modelled. |

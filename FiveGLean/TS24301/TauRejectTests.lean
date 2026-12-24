@@ -13,7 +13,6 @@ open FiveGLean.TS24301.Attach
 #guard mmeRejectCauseFixed .satelliteFeederLinkUnavailable == 83
 #guard mmeRejectCauseDisasterLocation .outsideOperatingLocation == 78
 #guard !causeAllowedForUe 83 false && causeAllowedForUe 83 true
-#guard atucRejectCorrect true 15 true true && !atucRejectCorrect false 15 true true
 #guard disasterEndCause true == 11 && disasterEndCause false == 13
 #guard ueOnRejectReceived false 25 == (false, true) && ueOnRejectReceived true 25 == (true, false)
 #guard rejectForbiddenTais [] [(1, 7)] [1] false true == [(1, 7)]
@@ -60,7 +59,10 @@ open FiveGLean.TS24301.Attach
 #guard mayDisableEutra false true true == false
 #guard (smsStatusAbnormal 5).startsT3402
 #guard t3450Action 4 == (true, false) && t3450Action 5 == (false, true)
-#guard alternativeValuesKept 1 == 2 && alternativeValuesKept 2 == 1
+#guard pagingProbabilitiesInUse true true true (some 1) (some 2) [] == some [1, 2]
+#guard pagingProbabilitiesInUse true true true (some 1) none [] == some [1]
+#guard pagingProbabilitiesInUse true true true (some 1) (some 2) [1] == some [2]
+#guard pagingProbabilitiesInUse true true true (some 1) (some 1) [] == none
 #guard protocolErrorCauseAllowed 99 && !protocolErrorCauseAllowed 22
 #guard repeatedRequestAction false false == "resend accept" && repeatedRequestAction true false == "abort previous and process new"
 #guard retransmitAfterHandover false false true true

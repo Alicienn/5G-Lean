@@ -103,24 +103,27 @@ def occasionsMatchSets (occasions : Nat) (prbSets : List (List Nat)) : Bool :=
 @[req "REQ-38331-6.3.5-020"]
 def numberOfCandidateOccasions (configured : Option Nat) : Nat := configured.getD 1
 
-/-- The resources near a reserved one that the UE may avoid: up to `n` before
-it when the reservation has higher priority (a smaller L1 value), and up to `m`
-after it when its symbols overlap the LBT of the resource. -/
+/-- The resources near a reserved one that the UE may avoid when
+`sl-Type1-LBT-BlockingOption1` is configured: up to `n` before it when the
+reservation has higher priority (a smaller L1 value), and up to `m` after it
+when its symbols overlap the LBT of the resource. -/
 @[req "REQ-38331-6.3.5-022"]
-def mayAvoid (n m reserved resource ownPriority reservedPriority : Nat)
+def mayAvoid (option1 : Bool) (n m reserved resource ownPriority reservedPriority : Nat)
     (overlapsLbt : Bool) : Bool :=
-  (decide (reservedPriority < ownPriority) &&
-      decide (resource < reserved ∧ reserved ≤ resource + n)) ||
-    (overlapsLbt && decide (reserved < resource ∧ resource ≤ reserved + m))
+  option1 &&
+    ((decide (reservedPriority < ownPriority) &&
+        decide (resource < reserved ∧ reserved ≤ resource + n)) ||
+      (overlapsLbt && decide (reserved < resource ∧ resource ≤ reserved + m)))
 
-theorem nothing_avoided_without_cause (n m r x p : Nat) : mayAvoid n m r x p p false = false := by
+theorem nothing_avoided_without_cause (o : Bool) (n m r x p : Nat) :
+    mayAvoid o n m r x p p false = false := by
   simp [mayAvoid]
 
-/-- Slots whose channel occupancy can be shared with the reservation are
-preferred. -/
+/-- With `sl-Type1-LBT-BlockingOption2` configured, the slots whose channel
+occupancy can be shared with the reservation come first. -/
 @[req "REQ-38331-6.3.5-023"]
-def preferred (sharesWith : Nat → Bool) (slots : List Nat) : List Nat :=
-  slots.filter sharesWith ++ slots.filter (fun s => !sharesWith s)
+def preferred (option2 : Bool) (sharesWith : Nat → Bool) (slots : List Nat) : List Nat :=
+  if option2 then slots.filter sharesWith ++ slots.filter (fun s => !sharesWith s) else slots
 
 @[req "REQ-38331-6.3.5-026"]
 def dynamicCoexistence {α : Type} (field : Option α) : Bool := field.isSome

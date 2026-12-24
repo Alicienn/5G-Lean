@@ -1473,6 +1473,7 @@ import FiveGLean.TS24501.MM.DeregUeProofs
 import FiveGLean.TS24501.MM.DeregUeTests
 import FiveGLean.TS24501.MM.DeregNet
 import FiveGLean.TS24501.MM.DeregNetProofs
+import FiveGLean.TS24501.MM.DeregClauses
 import FiveGLean.TS24501.MM.DeregNetTests
 import FiveGLean.TS24501.MM.SvcCore
 import FiveGLean.TS24501.MM.SvcRequest
@@ -1646,6 +1647,7 @@ import FiveGLean.TS38211.Sequences
 import FiveGLean.TS38211.Ofdm
 import FiveGLean.TS38211.Channels
 import FiveGLean.TS38211.Sync
+import FiveGLean.TS38211.Pbch
 import FiveGLean.TS38215.Meas
 import FiveGLean.TS38215.ApplTables
 import FiveGLean.TS38215.RefPoints
@@ -2016,6 +2018,8 @@ import FiveGLean.TS31102.Applications
 import FiveGLean.TS31102.Annexes
 import FiveGLean.TS31102.Tests
 import FiveGLean.E2E.Timed
+import FiveGLean.E2E.Pbch
+import FiveGLean.E2E.PbchVectors
 import FiveGLean.Interop.Aka
 import FiveGLean.Interop.Check
 import FiveGLean.Interop.Crypto

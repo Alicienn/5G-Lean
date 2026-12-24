@@ -77,27 +77,51 @@ structure Stored where
   deriving DecidableEq, Repr
 
 /-- Up to ten local and twenty extended entries are stored. -/
-@[req "REQ-24301-5.3.7-015"]
 def capacity : Nat × Nat := (10, 20)
 
-/-- A received list replaces the stored one, is stored and is given to the upper layers. -/
-@[req "REQ-24301-5.3.7-006", req "REQ-24301-5.3.7-007", req "REQ-24301-5.3.7-008",
-  req "REQ-24301-5.3.7-009"]
+/-- A received list replaces the stored one and is stored; both received lists are also passed
+on. -/
+@[req "REQ-24301-5.3.7-006", req "REQ-24301-5.3.7-007", req "REQ-24301-5.3.7-008"]
 def receive (s : Stored) (o : Offer) : Stored × (Option (List Nat) × Option (List Nat)) :=
   ({ localList := (o.localList.map (·.take capacity.1)).getD s.localList,
      extended := (o.extended.map (·.take capacity.2)).getD s.extended,
      validity := if o.extended.isSome then o.validity else s.validity },
    (o.localList, o.extended))
 
-/-- Without a new list the local list is kept unless the country changed, and the extended list
-follows its validity: deleted on a PLMN change for "PLMN only", on a country change else. -/
-@[req "REQ-24301-5.3.7-010", req "REQ-24301-5.3.7-011", req "REQ-24301-5.3.7-012",
-  req "REQ-24301-5.3.7-013"]
-def onRegistration (s : Stored) (plmnChanged countryChanged : Bool) : Stored :=
-  { s with
-    localList := if countryChanged then [] else s.localList
-    extended :=
-      if plmnChanged && (s.validity == .plmnOnly || countryChanged) then [] else s.extended }
+/-- What the upper layers are given. -/
+structure ToUpperLayers where
+  localList : Option (List Nat)
+  extended : Option (List Nat)
+  deriving DecidableEq, Repr
+
+/-- The upper layers get the received local list, the received extended list, or both. -/
+@[req "REQ-24301-5.3.7-009"]
+def toUpperLayers (o : Offer) : ToUpperLayers :=
+  { localList := o.localList, extended := o.extended }
+
+/-- A list of up to ten local and twenty extended entries from the network is stored whole. -/
+@[req "REQ-24301-5.3.7-015"]
+theorem receive_stores (s : Stored) (l e : List Nat) (v : Validity) (hl : l.length ≤ 10)
+    (he : e.length ≤ 20) :
+    (receive s ⟨some l, some e, v⟩).1.localList = l ∧
+      (receive s ⟨some l, some e, v⟩).1.extended = e := by
+  simp [receive, capacity, List.take_of_length_le hl, List.take_of_length_le he]
+
+/-- The stored local list after an accept message without one: kept, except after a registration
+in another country than that of the PLMN that sent it. -/
+@[req "REQ-24301-5.3.7-010"]
+def localAfterAccept (s : Stored) (o : Offer) (otherCountry : Bool) : Option (List Nat) :=
+  if o.localList.isNone then some (if otherCountry then [] else s.localList) else none
+
+/-- The stored extended list after an accept message without one: kept while the registered PLMN
+is the same; after a PLMN change, deleted when valid in that PLMN only, and otherwise kept except
+in another country. -/
+@[req "REQ-24301-5.3.7-011", req "REQ-24301-5.3.7-012", req "REQ-24301-5.3.7-013"]
+def extendedAfterAccept (s : Stored) (o : Offer) (plmnChanged otherCountry : Bool) :
+    Option (List Nat) :=
+  if o.extended.isNone then
+    some (if plmnChanged && (s.validity == .plmnOnly || otherCountry) then [] else s.extended)
+  else none
 
 /-- Both lists are deleted at switch off and USIM removal. -/
 @[req "REQ-24301-5.3.7-014"]
@@ -130,8 +154,7 @@ def onT3245Expiry (f : Forbidden) (disasterRoaming : Bool) : Forbidden :=
     invalidEps := false, invalidNonEps := false, t3245 := none }
 
 /-- Time left after a switch off with `t1` left and `t` elapsed. -/
-@[req "REQ-24301-5.3.7-018", req "REQ-24301-5.3.7-019", req "REQ-24301-5.3.7-020",
-  req "REQ-24301-5.3.7-021"]
+@[req "REQ-24301-5.3.7-020", req "REQ-24301-5.3.7-021"]
 def afterSwitchOn (t1 : Nat) : Option Nat → Option Nat
   | some t => if t < t1 then some (t1 - t) else none
   | none => some t1
@@ -171,11 +194,21 @@ def bump (maximum plmn : Nat) (l : List (Nat × Nat)) : List (Nat × Nat) :=
 /-- The causes that start T3247. -/
 def triggeringCauses : List Nat := [3, 6, 7, 8, 11, 12, 13, 14, 15, 31, 35, 36]
 
-/-- An unprotected reject before secure exchange starts T3247 with a random value between 30 and
-60 minutes, if not running. -/
+/-- The message in which an EMM cause arrives. -/
+inductive Rejecting where
+  | attachReject
+  | trackingAreaUpdateReject
+  | serviceReject
+  | otherMessage
+  deriving DecidableEq, Repr
+
+/-- An unprotected ATTACH, TRACKING AREA UPDATE or SERVICE REJECT received before secure exchange
+starts T3247, if not running, with a random value between 30 and 60 minutes. -/
 @[req "REQ-24301-5.3.7-027"]
-def startT3247 (secure isProtected running : Bool) (cause random : Nat) : Option Nat :=
-  if !secure && !isProtected && !running && triggeringCauses.contains cause then
+def startT3247 (m : Rejecting) (secure isProtected running : Bool) (cause random : Nat) :
+    Option Nat :=
+  if m != .otherMessage && !secure && !isProtected && !running &&
+      triggeringCauses.contains cause then
     some (30 + random % 31)
   else none
 
@@ -194,100 +227,187 @@ structure Registration where
   attemptCounter : Nat := 0
   deriving DecidableEq, Repr
 
-/-- What the UE does next. -/
-inductive Next where
-  | searchCell
-  | searchCellSamePlmn
-  | followProcedures
-  | discardOrSearch
+/-- The causes #3, #6, #7 and #8 about the USIM. -/
+def usimCauses : List Nat := [3, 6, 7, 8]
+
+/-- The UE maintains the event counter for GPRS services and it is below its maximum, for one of
+the USIM causes. `gprsMax` is `none` when the UE maintains no such counter. -/
+def gprsCounted (c : Counters) (gprsMax : Option Nat) (cause : Nat) : Bool :=
+  usimCauses.contains cause && gprsMax.any (c.invalidGprs < ·)
+
+/-- The count of the event: the GPRS counter goes up and, for #3, #6 and #8, the non-GPRS counter
+too while below its maximum. -/
+def countUsimEvent (c : Counters) (nonGprsMax : Option Nat) (cause : Nat) : Counters :=
+  { c with
+    invalidGprs := c.invalidGprs + 1
+    invalidNonGprs :=
+      if [3, 6, 8].contains cause && nonGprsMax.any (c.invalidNonGprs < ·) then
+        c.invalidNonGprs + 1
+      else c.invalidNonGprs }
+
+/-- The outcome of an unprotected reject. -/
+structure Outcome where
+  registration : Registration
+  proceedsPerGeneralClauses : Bool
+  searchesAnotherArea : Bool
   deriving DecidableEq, Repr
 
-/-- "EU3 ROAMING NOT ALLOWED": the identity and the TAI list are deleted. -/
-@[req "REQ-24301-5.3.7-029", req "REQ-24301-5.3.7-038"]
-def roamingNotAllowed (r : Registration) : Registration :=
-  { r with updateStatusNotAllowed := true, identityKept := false }
+/-- With the GPRS counter below its maximum, the UE may bar roaming, delete its identities, count
+the event, forbid the current tracking area and take limited service. -/
+@[req "REQ-24301-5.3.7-028", req "REQ-24301-5.3.7-029", req "REQ-24301-5.3.7-030",
+  req "REQ-24301-5.3.7-032"]
+def deregisterOnUsimCause (r : Registration) (gprsMax nonGprsMax : Option Nat)
+    (cause tai : Nat) : Option Outcome :=
+  if gprsCounted r.counters gprsMax cause then
+    some
+      { registration :=
+          { r with
+            updateStatusNotAllowed := true
+            identityKept := false
+            equivalentPlmns := if [3, 6, 8].contains cause then [] else r.equivalentPlmns
+            counters := countUsimEvent r.counters nonGprsMax cause
+            attemptCounter := 0
+            forbiddenTracking := tai :: r.forbiddenTracking
+            forbiddenForUnprotected := tai :: r.forbiddenForUnprotected
+            limitedService := true }
+        proceedsPerGeneralClauses := false
+        searchesAnotherArea := true }
+  else none
 
-/-- The current tracking area is stored as forbidden for roaming and remembered as such, and the
-UE has limited service. -/
-@[req "REQ-24301-5.3.7-032", req "REQ-24301-5.3.7-045"]
-def forbidTracking (r : Registration) (tai : Nat) : Registration :=
-  { r with
-    forbiddenTracking := tai :: r.forbiddenTracking
-    forbiddenForUnprotected := tai :: r.forbiddenForUnprotected
-    limitedService := true }
+/-- That alternative ends with a search for a cell in another tracking or location area. -/
+@[req "REQ-24301-5.3.7-033"]
+theorem deregisterOnUsimCause_searches (r : Registration) (g n : Option Nat) (cause tai : Nat)
+    (o : Outcome) (h : deregisterOnUsimCause r g n cause tai = some o) :
+    o.searchesAnotherArea = true := by
+  unfold deregisterOnUsimCause at h
+  split at h
+  · cases h; rfl
+  · cases h
 
-/-- Causes #3, #6, #7 and #8 with a GPRS event counter below its maximum: the count goes up
-and the UE either deregisters and searches another cell, or follows the general procedures. -/
-@[req "REQ-24301-5.3.7-028", req "REQ-24301-5.3.7-030", req "REQ-24301-5.3.7-035",
-  req "REQ-24301-5.3.7-033"]
-def onUsimCause (r : Registration) (maximum tai : Nat) (deregister : Bool) :
-    Registration × Next :=
-  if r.counters.invalidGprs < maximum then
-    let counted := { r with
-      counters := { r.counters with invalidGprs := r.counters.invalidGprs + 1 } }
-    if deregister then
-      (forbidTracking (roamingNotAllowed counted) tai, .searchCell)
-    else (counted, .followProcedures)
-  else (r, .followProcedures)
+/-- The other alternative proceeds by the general clauses, counting the event while the GPRS
+counter is below its maximum; without that the general clauses apply alone. -/
+@[req "REQ-24301-5.3.7-034", req "REQ-24301-5.3.7-035"]
+def proceedOnUsimCause (r : Registration) (gprsMax nonGprsMax : Option Nat) (cause : Nat) :
+    Option Outcome :=
+  if usimCauses.contains cause then
+    some
+      { registration :=
+          if gprsCounted r.counters gprsMax cause then
+            { r with counters := countUsimEvent r.counters nonGprsMax cause }
+          else r
+        proceedsPerGeneralClauses := true
+        searchesAnotherArea := false }
+  else none
 
-/-- Otherwise, and for #12, #13 and #15, the general procedures apply. -/
-@[req "REQ-24301-5.3.7-034", req "REQ-24301-5.3.7-036", req "REQ-24301-5.3.7-037",
-  req "REQ-24301-5.3.7-053"]
-def followsProcedures (cause : Nat) (counterBelowMaximum : Bool) : Bool :=
-  cause = 12 || cause = 13 || cause = 15 || cause = 80 ||
-    ((cause = 3 || cause = 6 || cause = 7 || cause = 8) && !counterBelowMaximum)
+/-- A reject in one of the three messages, without integrity protection and before the network
+has established secure exchange. -/
+def unprotectedReject (m : Rejecting) (secure isProtected : Bool) : Bool :=
+  m != .otherMessage && !secure && !isProtected
 
-/-- In single registration mode, cause #8 also deregisters the 5GMM side. -/
-@[req "REQ-24301-5.3.7-031"]
-def onCause8FiveG (r : Registration) (singleRegistration : Bool) (cause : Nat) : Registration :=
-  if singleRegistration && cause = 8 then { r with fiveGDeregistered := true } else r
+/-- After such a reject the general procedures apply to #12, #13, #15 and #80, and to the USIM
+causes without a GPRS counter below its maximum. #80 is not in the list of causes that introduces
+these actions although an item of that list treats it. -/
+@[req "REQ-24301-5.3.7-036" "REQ-24301-5.3.7-037" "REQ-24301-5.3.7-053"]
+def followsProcedures (m : Rejecting) (secure isProtected : Bool) (c : Counters)
+    (gprsMax : Option Nat) (cause : Nat) : Bool :=
+  unprotectedReject m secure isProtected &&
+    ([12, 13, 15, 80].contains cause || (usimCauses.contains cause && !gprsCounted c gprsMax cause))
 
-/-- At home, causes #11, #14, #35 and #36 forbid roaming, drop the equivalent PLMNs and reset the
-attempt counter. -/
-@[req "REQ-24301-5.3.7-039", req "REQ-24301-5.3.7-040"]
-def onHomeForbidden (r : Registration) : Registration :=
-  { roamingNotAllowed r with equivalentPlmns := [], attemptCounter := 0 }
+/-- The causes #11, #14, #35 and #36 about the PLMN. -/
+def plmnCauses : List Nat := [11, 14, 35, 36]
 
-/-- The GMM handling per cause, when A/Gb or Iu mode is supported: that of the same cause for
-#11 and #14, that of #11 for #35 and #36. -/
+/-- In the (E)HPLMN the UE bars roaming, deletes its identities and the equivalent PLMNs, resets
+the attempt counter and forbids the current tracking area. -/
+@[req "REQ-24301-5.3.7-038", req "REQ-24301-5.3.7-039", req "REQ-24301-5.3.7-040",
+  req "REQ-24301-5.3.7-045"]
+def onHomeReject (r : Registration) (home : Bool) (cause tai : Nat) : Option Registration :=
+  if home && plmnCauses.contains cause then
+    some
+      { r with
+        updateStatusNotAllowed := true
+        identityKept := false
+        equivalentPlmns := []
+        attemptCounter := 0
+        forbiddenTracking := tai :: r.forbiddenTracking
+        forbiddenForUnprotected := tai :: r.forbiddenForUnprotected
+        limitedService := true }
+  else none
+
+/-- The GMM handling when A/Gb or Iu mode is supported: that of the received cause for #11 and
+#14, that of #11 for #35 and #36. The result is the GMM cause whose handling applies. -/
 @[req "REQ-24301-5.3.7-041", req "REQ-24301-5.3.7-042"]
-def gmmCause (twoGOrThreeG : Bool) (cause : Nat) : Option Nat :=
-  if !twoGOrThreeG then none
+def gmmAsCause (home supportsGsmOrUmts : Bool) (cause : Nat) : Option Nat :=
+  if !home || !supportsGsmOrUmts then none
   else if cause = 11 ∨ cause = 14 then some cause
   else if cause = 35 ∨ cause = 36 then some 11
   else none
 
-/-- 5GMM handling in single registration mode: that of the received cause for #11 and #36, a
-deregistration for #14 and #35. -/
-@[req "REQ-24301-5.3.7-043", req "REQ-24301-5.3.7-044"]
-def fiveGHandling (singleRegistration : Bool) (cause : Nat) : Option (Nat ⊕ Unit) :=
-  if !singleRegistration then none
-  else if cause = 11 ∨ cause = 36 then some (.inl cause)
-  else if cause = 14 ∨ cause = 35 then some (.inr ())
+/-- In single registration mode #11 and #36 are handled in 5GMM as the same cause; the result is
+that 5GMM cause. -/
+@[req "REQ-24301-5.3.7-043"]
+def fiveGmmAsCause (home singleRegistration : Bool) (cause : Nat) : Option Nat :=
+  if home && singleRegistration && (cause = 11 ∨ cause = 36) then some cause else none
+
+/-- A deregistration on the 5GMM side for 3GPP access. -/
+structure FiveGmmDeregistration where
+  stateDeregistered : Bool
+  statusRoamingNotAllowed : Bool
+  attemptCountersReset : Bool
+  identitiesDeleted : Bool
+  deriving DecidableEq, Repr
+
+/-- In single registration mode, #8 with the GPRS counter below its maximum, and #14 or #35 in the
+(E)HPLMN, deregister 5GMM. -/
+@[req "REQ-24301-5.3.7-031", req "REQ-24301-5.3.7-044"]
+def fiveGmmDeregisters (singleRegistration counted home : Bool) (cause : Nat) :
+    Option FiveGmmDeregistration :=
+  if singleRegistration &&
+      ((counted && cause = 8) || (home && (cause = 14 || cause = 35))) then
+    some
+      { stateDeregistered := true, statusRoamingNotAllowed := true,
+        attemptCountersReset := true, identitiesDeleted := true }
   else none
 
-/-- The home handling ends with a search for a cell in the same PLMN. -/
-def homeSearch (_r : Registration) : Next := .searchCellSamePlmn
+/-- Outside the (E)HPLMN, #11, #35 and #36 count an attempt and #14 a PS attempt for the PLMN, in
+the lists that the UE maintains and below their maximum. -/
+@[req "REQ-24301-5.3.7-047", req "REQ-24301-5.3.7-048"]
+def countVisitedReject (c : Counters) (home : Bool) (attemptsMax psMax : Option Nat)
+    (plmn cause : Nat) : Counters :=
+  if home then c
+  else
+    { c with
+      attempts :=
+        if [11, 35, 36].contains cause then
+          (attemptsMax.map fun m => bump m plmn c.attempts).getD c.attempts
+        else c.attempts
+      psAttempts :=
+        if cause = 14 then (psMax.map fun m => bump m plmn c.psAttempts).getD c.psAttempts
+        else c.psAttempts }
 
-/-- Outside the home PLMN, #11, #35 and #36 bump the attempt counter and #14 the PS one. -/
-@[req "REQ-24301-5.3.7-047", req "REQ-24301-5.3.7-048", req "REQ-24301-5.3.7-054"]
-def onVisitedReject (c : Counters) (maximum plmn cause : Nat) : Counters :=
-  if cause = 11 ∨ cause = 35 ∨ cause = 36 then
-    { c with attempts := bump maximum plmn c.attempts }
-  else if cause = 14 then { c with psAttempts := bump maximum plmn c.psAttempts }
-  else if cause = 80 then { c with disaster := bump maximum plmn c.disaster }
+/-- For #80 in such a reject the attempt counter that the PLMN which sent it holds for the UE
+determined PLMN with disaster condition goes up while below the maximum. -/
+@[req "REQ-24301-5.3.7-054"]
+def onDisasterReject (m : Rejecting) (secure isProtected : Bool) (c : Counters)
+    (maximum sender cause : Nat) : Counters :=
+  if unprotectedReject m secure isProtected && cause = 80 then
+    { c with disaster := bump maximum sender c.disaster }
   else c
 
-/-- A CIoT UE may discard #31, else it bars roaming, forbids the tracking area and searches. -/
+/-- A UE that indicated CIoT support and does not discard #31 bars roaming, forbids the current
+tracking area and searches another one. -/
 @[req "REQ-24301-5.3.7-049", req "REQ-24301-5.3.7-050", req "REQ-24301-5.3.7-051",
   req "REQ-24301-5.3.7-052"]
-def onCause31 (r : Registration) (ciot discards : Bool) (tai : Nat) : Registration × Next :=
-  if ciot && !discards then
-    ({ r with
-        updateStatusNotAllowed := true
-        forbiddenTracking := tai :: r.forbiddenTracking
-        forbiddenForUnprotected := tai :: r.forbiddenForUnprotected }, .searchCell)
-  else (r, .discardOrSearch)
+def onCause31 (r : Registration) (ciot discards : Bool) (cause tai : Nat) : Option Outcome :=
+  if cause = 31 && ciot && !discards then
+    some
+      { registration :=
+          { r with
+            updateStatusNotAllowed := true
+            forbiddenTracking := tai :: r.forbiddenTracking
+            forbiddenForUnprotected := tai :: r.forbiddenForUnprotected }
+        proceedsPerGeneralClauses := false
+        searchesAnotherArea := true }
+  else none
 
 /-! ## Expiry of T3247 and removal of PLMNs -/
 
@@ -297,7 +417,7 @@ def permits (maximum : Nat) : Option Nat → Bool
   | some n => n < maximum
 
 /-- On expiry the tracking areas stored for unprotected rejects are removed. -/
-@[req "REQ-24301-5.3.7-055", req "REQ-24301-5.3.7-056"]
+@[req "REQ-24301-5.3.7-056"]
 def removeUnprotected (r : Registration) : Registration :=
   { r with
     forbiddenTracking := r.forbiddenTracking.filter (!r.forbiddenForUnprotected.contains ·)
@@ -320,10 +440,15 @@ def removeCounted (maximum : Nat) (counters : List (Nat × Nat)) (list : List Na
 def reenablesEutra (maximum : Nat) (counters : List (Nat × Nat)) (gprs : List Nat) : Bool :=
   (removeCounted maximum counters gprs).isEmpty
 
-/-- At switch off, and possibly at USIM removal, counted PLMNs leave the forbidden list. -/
-@[req "REQ-24301-5.3.7-063", req "REQ-24301-5.3.7-064"]
+/-- At switch off the counted PLMNs leave the forbidden list. -/
+@[req "REQ-24301-5.3.7-063"]
 def atSwitchOff (maximum : Nat) (c : Counters) (forbidden : List Nat) : List Nat :=
   removeCounted maximum c.attempts forbidden
+
+/-- At USIM removal the UE should do the same. -/
+@[req "REQ-24301-5.3.7-064"]
+def atUsimRemoval (maximum : Nat) (c : Counters) (forbidden : List Nat) : List Nat :=
+  atSwitchOff maximum c forbidden
 
 /-- A PLMN removed from the forbidden list has its counter reset. -/
 @[req "REQ-24301-5.3.7-065"]
@@ -333,11 +458,20 @@ def onPlmnRemoved (plmn : Nat) (c : Counters) : Counters :=
 /-! ## Properties -/
 
 /-- A counter at its maximum is not increased. -/
-theorem onUsimCause_bounded (r : Registration) (m t : Nat) (d : Bool)
-    (h : r.counters.invalidGprs ≤ m) : (onUsimCause r m t d).1.counters.invalidGprs ≤ m := by
-  unfold onUsimCause forbidTracking roamingNotAllowed
-  split
-  · split <;> (simp only; omega)
-  · exact h
+theorem proceedOnUsimCause_bounded (r : Registration) (m : Nat) (n : Option Nat) (cause : Nat)
+    (o : Outcome) (h : r.counters.invalidGprs ≤ m)
+    (ho : proceedOnUsimCause r (some m) n cause = some o) :
+    o.registration.counters.invalidGprs ≤ m := by
+  unfold proceedOnUsimCause at ho
+  split at ho
+  · cases ho
+    simp only
+    split
+    · rename_i hc
+      simp only [gprsCounted, Option.any_some, Bool.and_eq_true, decide_eq_true_eq] at hc
+      simp only [countUsimEvent]
+      omega
+    · exact h
+  · cases ho
 
 end FiveGLean.TS24301.General

@@ -138,20 +138,22 @@ def otherwiseAbsentValid (otherwiseApplies fieldPresent : Bool) : Bool :=
 
 theorem need_m_cannot_release {α : Type} (x : Option α) : conditionAbsent (some .m) x = x := rfl
 
-/-- A parent's absence releases its content only if it says so; without a need
-code on the parent, the codes of the child fields apply. -/
+/-- What a child field holds when its parent field is absent: the need code of
+the parent decides what that absence implies (`specified` is what the field
+description asks for under Need S), and without a need code on the parent the
+code of the child applies. -/
 @[req "REQ-38331-6.1.2-013" "REQ-38331-6.1.2-014"]
 def onAbsentParent {α : Type} (parent : Option Need) (child : Need) (held specified : Option α) :
     Option α :=
-  match parent with
-  | some .r => none
-  | some _ => held
-  | none => onAbsent .dedicated child held specified
+  onAbsent .dedicated (parent.getD child) held specified
 
 /-- A list without add/mod and release lists replaces the whole current list:
-every received entry is newly created. -/
+the current entries are deleted, and each received entry is created anew, that
+is applied to no held entry. -/
 @[req "REQ-38331-6.1.3-001"]
-def replaceList {α : Type} (_current received : List α) : List α := received
+def replaceList {α β : Type} (apply : Option β → α → β) (_current : List β)
+    (received : List α) : List β :=
+  received.map (apply none)
 
 /-- In a newly created entry `Need M` has nothing to keep, so it acts as
 `Need R`. -/

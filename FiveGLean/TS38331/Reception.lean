@@ -5,6 +5,7 @@ import FiveGLean.TS38331.LinkFailure
 import FiveGLean.Core.Spec
 import FiveGLean.TS38331.Bap
 import FiveGLean.TS38331.CellGroup
+import FiveGLean.TS38331.FullConfigRest
 import FiveGLean.TS38331.Conditional
 import FiveGLean.TS38331.IndirectPath
 import FiveGLean.TS38331.KeyUpdate
@@ -81,6 +82,8 @@ structure Config where
   cond : Conditional.Var := {}
   scgCond : Conditional.Var := {}
   ltm : Ltm.State := { configured := false }
+  /-- The LTM configuration of the SCG (NR-DC). -/
+  scgLtm : Ltm.State := { configured := false }
   reporting : ReconfigContent.Reporting := {}
   app : ReconfigContent.AppState := {}
   t348 : Bool := false
@@ -146,18 +149,6 @@ structure MeasIe where
   effectiveWindow : Option MeasCfg.SetupRelease := none
   speedState : Option Nat := none
 
-/-- The parts of an `nr-SCG` reconfiguration that this model applies. -/
-structure NrScgIe where
-  secondaryCellGroup : Option CellGroupIe := none
-  radioBearerConfig : Option Rbc.Config := none
-  measConfig : Option MeasIe := none
-
-/-- `mrdc-SecondaryCellGroupConfig`. -/
-inductive MrdcIe where
-  | release
-  | setupNr (releaseAndAdd : Bool) (scg : NrScgIe)
-  | setupEutra (releaseAndAdd : Bool) (container : Nat)
-
 /-- `iab-IP-AddressConfigurationList`. -/
 structure IabIe where
   release : List Nat := []
@@ -167,6 +158,13 @@ structure IabIe where
 structure ConditionalIe where
   remove : List Nat := []
   addMod : List Conditional.Update := []
+  /-- `scpac-ReferenceConfiguration`: setup with its value, or release. -/
+  referenceConfig : Option (Option Nat) := none
+  /-- `sk-CounterConfiguration`: the lists to add or modify and the
+  `securityCellSetId`s to release. -/
+  skCounterAddMod : List (Nat × List Nat) := []
+  skCounterRelease : List Nat := []
+  servingSecurityCellSetId : Option Nat := none
 
 /-- `ltm-Config` set to `setup`. -/
 structure LtmIe where
@@ -191,8 +189,17 @@ structure SidelinkIe where
   scheduled : Bool := false
   ueSelected : Bool := false
 
-/-- The content of an `RRCReconfiguration`. -/
-structure Message where
+/-- `sl-L2RelayUE-Config`: setup with the lists for U2N and U2U Remote UEs, or
+release. -/
+inductive RelayIe where
+  | setup (u2nRelease u2nAddMod u2uRelease u2uAddMod : List Nat)
+  | release
+  deriving Repr, DecidableEq
+
+/-- The content of an `RRCReconfiguration`, without
+`mrdc-SecondaryCellGroupConfig`: also what the message carried in `nr-SCG`
+holds. -/
+structure Content where
   /-- Applied by conditional reconfiguration execution upon cell selection while
   T311 was running. -/
   condExecAfterSelection : Bool := false
@@ -214,7 +221,6 @@ structure Message where
   /-- Applied by an LTM cell switch execution at all. -/
   ltmExecution : Bool := false
   secondaryCellGroup : Option CellGroupIe := none
-  mrdc : Option MrdcIe := none
   radioBearerConfig : Option Rbc.Config := none
   radioBearerConfig2 : Option Rbc.Config := none
   measConfig : Option MeasIe := none
@@ -232,8 +238,11 @@ structure Message where
   needForNcsgEutra : Option ReconfigContent.Sr := none
   onDemandSib : Option ReconfigContent.Sr := none
   sidelink : Option SidelinkIe := none
-  relay : Option RelayConfig.Setting := none
+  relay : Option RelayIe := none
+  /-- `sl-L2RemoteUE-Config` of an L2 U2N Remote UE: setup, or release. -/
   remote : Option (Option RelayConfig.RemoteConfig) := none
+  /-- `sl-L2RemoteUE-Config` of an L2 U2U Remote UE: its Relay UE lists. -/
+  remoteU2u : Option RelayConfig.Setting := none
   paging : Option (List Nat) := none
   v2xEutra : Option Nat := none
   fr2Gap : Option Nat := none
@@ -253,6 +262,16 @@ structure Message where
   `idleInactiveReportAllowed`. -/
   appLayerMeasConfig : Option Bool := none
 
+/-- `mrdc-SecondaryCellGroupConfig`. -/
+inductive MrdcIe where
+  | release
+  | setupNr (releaseAndAdd : Bool) (scg : Content)
+  | setupEutra (releaseAndAdd : Bool) (container : Nat)
+
+/-- The content of an `RRCReconfiguration`. -/
+structure Message extends Content where
+  mrdc : Option MrdcIe := none
+
 /-- What the procedures read of the context. -/
 structure Ctx where
   cellGroup : CellGroup.Ctx
@@ -262,8 +281,25 @@ structure Ctx where
   delayKept : Bool := false
   mrdc : ScgRelease.MrdcCtx
   rplmn : Nat := 0
+  /-- SL-RLC1 is established. -/
+  slRlc1 : Bool := false
+  /-- The L1 parameters that have a specified default value, and those for
+  which SIB1 provides a value. -/
+  l1Parameters : List Nat := []
+  sib1Parameters : List Nat := []
 
 /-! ## Outputs -/
+
+/-- A key used in the source SpCell of a DAPS handover: `KgNB`, or one of the
+AS keys derived from it. -/
+inductive SourceKey where
+  | kgnb
+  | asKey (k : KeyUpdate.AsKey)
+  deriving Repr, DecidableEq
+
+/-- `KgNB`, `KRRCenc`, `KRRCint`, `KUPint` and `KUPenc`. -/
+def sourceKeys : List SourceKey :=
+  [.kgnb, .asKey .rrcEnc, .asKey .rrcInt, .asKey .upInt, .asKey .upEnc]
 
 /-- Instructions of the reception procedure, to lower and upper layers or to
 procedures of other specifications. -/
@@ -275,8 +311,9 @@ inductive Out where
   | releaseDapsPdcp (lcid : Nat)
   | releaseSourceSrbPdcp (srb : Fin 7)
   | releaseSourceSrbRlc (srb : Fin 7)
+  | releaseSourceSrbLch (srb : Fin 7)
   | releaseSourcePhysical
-  | discardSourceKeys
+  | discardSourceKeys (keys : List SourceKey)
   | stopT348
   | reuseSourceSdapPdcp
   | group (mcg : Bool) (a : CellGroup.Action)
@@ -301,6 +338,13 @@ inductive Out where
   | upperReleaseAppLayer (id : Nat)
   | appLayer (clause : ReconfigContent.Act)
   | positioningAssistance
+  | srsAggregatedTransmission (config : Nat)
+  /-- The steps of the full configuration (5.3.5.11). -/
+  | releaseCommonConfiguration
+  | timerValue (timer : FullConfigRest.Timer) (source : FullConfigRest.Source)
+  | lowerDefault (step : FullConfigRest.Step)
+  | userPlaneRelease (session : Nat) (when_ : FullConfigRest.When)
+  | mbsUserPlaneRelease (session : Nat) (when_ : FullConfigRest.When)
 
 /-- A procedure result: the new configuration and the instructions. -/
 abbrev Step := Config × List Out
@@ -336,22 +380,33 @@ def conditionalCleanup (m : Message) : Stage := fun d =>
     ({ d with cond := keepSubsequent d.cond, scgCond := keepSubsequent d.scgCond }, [])
   else (d, [])
 
-/-- With `daps-SourceRelease` the source MAC is reset, and for each DAPS bearer
-the source RLC entity and logical channel are released and PDCP leaves DAPS. -/
-@[req "REQ-38331-5.3.5.3-003" "REQ-38331-5.3.5.3-004" "REQ-38331-5.3.5.3-005"]
+/-- The source MAC is reset, and for each DAPS bearer the source RLC entity and
+logical channel are released and PDCP leaves DAPS. -/
 def dapsReleaseBearers : Stage := fun d =>
   let daps := d.mcg.bearers.filter (·.daps)
   ({ d with mcg := { d.mcg with bearers := d.mcg.bearers.map (fun b => { b with daps := false }) } },
     .resetSourceMac :: .releaseSourceMacConfig :: daps.flatMap (fun b =>
       [.releaseSourceRlc b.lcid, .releaseSourceLch b.lcid, .releaseDapsPdcp b.lcid]))
 
-/-- Then, for each SRB, the source PDCP and RLC entities, the source physical
-channels and the source keys. -/
+/-- Then, for each SRB, the source PDCP and RLC entities and the logical
+channel, then the source physical channels and the source keys. -/
+def dapsReleaseSource : Stage := fun d =>
+  (d, d.bearers.srbs.flatMap (fun s =>
+      [.releaseSourceSrbPdcp s, .releaseSourceSrbRlc s, .releaseSourceSrbLch s]) ++
+    [.releaseSourcePhysical, .discardSourceKeys sourceKeys])
+
+/-- With `daps-SourceRelease`, the source MAC and the source side of every DAPS
+bearer go. -/
+@[req "REQ-38331-5.3.5.3-003" "REQ-38331-5.3.5.3-004" "REQ-38331-5.3.5.3-005"]
+def dapsBearersOnSourceRelease (m : Message) : Stage := fun d =>
+  if m.dapsSourceRelease then dapsReleaseBearers d else (d, [])
+
+/-- With `daps-SourceRelease`, the source SRB entities, physical channel
+configuration and keys go too. -/
 @[req "REQ-38331-5.3.5.3-006" "REQ-38331-5.3.5.3-007" "REQ-38331-5.3.5.3-008"
   "REQ-38331-5.3.5.3-009"]
-def dapsReleaseSource : Stage := fun d =>
-  (d, d.bearers.srbs.flatMap (fun s => [.releaseSourceSrbPdcp s, .releaseSourceSrbRlc s]) ++
-    [.releaseSourcePhysical, .discardSourceKeys])
+def dapsSourceOnSourceRelease (m : Message) : Stage := fun d =>
+  if m.dapsSourceRelease then dapsReleaseSource d else (d, [])
 
 /-- T348 stops when the configuration respects the restriction the UE asked
 for. -/
@@ -359,26 +414,66 @@ for. -/
 def stopT348 (m : Message) : Stage := fun d =>
   if d.t348 && m.t348WithinRestriction then ({ d with t348 := false }, [.stopT348]) else (d, [])
 
-/-- A full configuration releases every dedicated configuration except the
-radio bearers (their release per PDU session is 5.3.5.11). -/
-def fullConfiguration : Stage := fun d =>
-  ({ bearers := d.bearers, t348 := d.t348, app := d.app,
-     mcg := { hasMac := d.mcg.hasMac } }, [])
+/-- What the full configuration reads: whether the MCG `spCellConfig` has a
+`reconfigurationWithSync`, with `sl-PathSwitchConfig` or not, and whether the UE
+acts as L2 U2N Remote UE. -/
+def fullCtx (m : Message) (d : Config) : FullConfigRest.Ctx :=
+  let sync := m.masterCellGroup.bind (·.sync)
+  { syncReconfiguration := sync.isSome, pathSwitch := sync.any (·.pathSwitch.isSome),
+    remoteUe := d.remoteUeConfig, remoteAtTargetOrResume := d.remoteUeConfig && sync.isSome }
+
+/-- The DRBs and multicast MRBs of each PDU session and MBS session. -/
+def pduSessions (s : Rbc.State) : List FullConfigRest.Session :=
+  s.sdap.map fun p => ⟨p, (s.drbs.filter (·.pduSession = some p)).map (·.id.val)⟩
+
+def mbsSessions (s : Rbc.State) : List FullConfigRest.Session :=
+  s.mbsSdap.map fun p => ⟨p, (s.mrbs.filter (·.session = p)).map (·.id)⟩
+
+/-- The full configuration (5.3.5.11): the dedicated configuration goes except
+the SRB configurations and the logged and successful handover reports
+configurations; then the timers, the application layer measurements without
+`appLayerMeasConfig`, the lower layer and SRB defaults and the release of every
+PDU session's and MBS session's SDAP entity and bearers, told to upper layers
+for the sessions that the message does not add again. -/
+def fullConfiguration (c : Ctx) (m : Message) : Stage := fun d =>
+  let fc := fullCtx m d
+  let drbs := Rbc.releaseDrbs (d.bearers.drbs.map (·.id)) [] d.bearers
+  let mrbs := Rbc.releaseMrbs (drbs.1.mrbs.map (·.id)) drbs.1
+  let addedPdu := (m.radioBearerConfig.toList ++ m.radioBearerConfig2.toList).flatMap
+    fun r => r.drbAddMod.filterMap fun x => x.sdap.map (·.pduSession)
+  let addedMbs := (m.radioBearerConfig.toList ++ m.radioBearerConfig2.toList).flatMap
+    fun r => r.mrbAddMod.map (·.session)
+  let srbs := (m.radioBearerConfig.toList ++ m.radioBearerConfig2.toList).flatMap
+    fun r => r.srbAddMod.map (·.id.val)
+  let dropApp := m.appLayerMeasConfig.isNone
+  ({ bearers := { mrbs.1 with sdap := [], mbsSdap := [] }, t348 := d.t348,
+     app := if dropApp then {} else d.app,
+     mcg := { hasMac := d.mcg.hasMac }, remoteUeConfig := d.remoteUeConfig },
+    (if FullConfigRest.releasesCommon fc then [.releaseCommonConfiguration] else []) ++
+    (FullConfigRest.timers fc).map (fun t => .timerValue t.1 t.2) ++
+    (if dropApp then d.app.configs.map (fun a => .upperReleaseAppLayer a.id) else []) ++
+    (FullConfigRest.lowerDefaults fc c.l1Parameters c.sib1Parameters srbs).map .lowerDefault ++
+    d.bearers.sdap.map (fun p => .bearer (.releaseSdap p)) ++ drbs.2.map .bearer ++
+    d.bearers.mbsSdap.map (fun p => .bearer (.releaseMbsSdap p)) ++ mrbs.2.map .bearer ++
+    (FullConfigRest.pduSessionIndications fc (pduSessions d.bearers) addedPdu).map
+      (fun x => .userPlaneRelease x.1 x.2) ++
+    (FullConfigRest.mbsSessionIndications fc (mbsSessions d.bearers) addedMbs).map
+      (fun x => .mbsUserPlaneRelease x.1 x.2))
 
 /-- A handover from E-UTRA without `fullConfig` in 5GC re-uses the source SDAP
 and PDCP configurations; otherwise `fullConfig` runs the full configuration. -/
 @[req "REQ-38331-5.3.5.3-011" "REQ-38331-5.3.5.3-012"]
-def sourceOrFullConfiguration (m : Message) : Stage := fun d =>
+def sourceOrFullConfiguration (c : Ctx) (m : Message) : Stage := fun d =>
   if m.interRat && !m.fullConfig && m.connected5gc then (d, [.reuseSourceSdapPdcp])
-  else if !m.interRat && m.fullConfig then fullConfiguration d
+  else if !m.interRat && m.fullConfig then fullConfiguration c m d
   else (d, [])
 
 /-- The start of the procedure. -/
-def preamble (m : Message) : Stage :=
+def preamble (c : Ctx) (m : Message) : Stage :=
   (conditionalCleanup m).then <|
-  (if m.dapsSourceRelease then dapsReleaseBearers.then dapsReleaseSource
-    else fun d => (d, [])).then <|
-  (stopT348 m).then (sourceOrFullConfiguration m)
+  (dapsBearersOnSourceRelease m).then <|
+  (dapsSourceOnSourceRelease m).then <|
+  (stopT348 m).then (sourceOrFullConfiguration c m)
 
 /-! ## Cell groups (5.3.5.5.1) -/
 
@@ -482,12 +577,6 @@ def measSettings (ie : MeasIe) (s : MeasSettings) : MeasSettings :=
 def measConfig (c : Ctx) (ie : MeasIe) : Stage := fun d =>
   ({ d with meas := measLists c ie d.meas, measSettings := measSettings ie d.measSettings }, [])
 
-/-- The SCG configuration carried in `nr-SCG`. -/
-def nrScg (c : Ctx) (ie : NrScgIe) : Stage :=
-  (when_ ie.secondaryCellGroup (secondaryCellGroup c)).then <|
-  (when_ ie.radioBearerConfig (radioBearers c false)).then <|
-  when_ ie.measConfig (fun mc d => ({ d with scgMeas := measLists c mc d.scgMeas }, []))
-
 /-! ## MR-DC -/
 
 /-- MR-DC release (5.3.5.10): the SCG release, its measurement configuration
@@ -504,18 +593,6 @@ def mrdcRelease (c : Ctx) : Stage := fun d =>
     else d.cond
   ({ d with scg := r.1.scg, scgConfigured := false, scgCond := {}, scgMeas := {}, cond := cond },
     r.2.map .mrdc)
-
-/-- `mrdc-SecondaryCellGroupConfig`: release, or setup with an optional release
-first and the reconfiguration of the carried SCG message. -/
-@[req "REQ-38331-5.3.5.3-018" "REQ-38331-5.3.5.3-019" "REQ-38331-5.3.5.3-020"
-  "REQ-38331-5.3.5.3-021"]
-def secondary (c : Ctx) : MrdcIe → Stage
-  | .release => mrdcRelease c
-  | .setupNr releaseAndAdd scg =>
-    (if releaseAndAdd then mrdcRelease c else fun d => (d, [])).then (nrScg c scg)
-  | .setupEutra releaseAndAdd container =>
-    (if releaseAndAdd then mrdcRelease c else fun d => (d, [])).then
-      (fun d => (d, [.eutraScgReconfiguration container]))
 
 /-! ## The other parts -/
 
@@ -572,11 +649,18 @@ and updates (5.3.5.12a.1.2). -/
 def iabAddresses (ie : IabIe) : Stage := fun d =>
   ({ d with bap := ie.addMod.foldl Bap.addModAddress (Bap.releaseAddresses ie.release d.bap) }, [])
 
-/-- `conditionalReconfiguration` (5.3.5.13): removals, then additions and
-modifications. -/
+/-- `conditionalReconfiguration` (5.3.5.13.1): removals, additions and
+modifications, the subsequent CPAC reference configuration, the
+`sk-CounterList`s and the serving security cell set. -/
 @[req "REQ-38331-5.3.5.3-035"]
 def conditional (ie : ConditionalIe) : Stage := fun d =>
-  ({ d with cond := ie.addMod.foldl Conditional.addMod (Conditional.remove ie.remove d.cond) }, [])
+  let v := ie.addMod.foldl Conditional.addMod (Conditional.remove ie.remove d.cond)
+  let v := match ie.referenceConfig with
+    | some r => Conditional.referenceConfig r v
+    | none => v
+  let v := Conditional.skCounterLists ie.skCounterAddMod ie.skCounterRelease v
+  ({ d with cond := { v with servingSecurityCellSetId :=
+      ie.servingSecurityCellSetId <|> v.servingSecurityCellSetId } }, [])
 
 /-- The gap, NCSG and on demand SIB reporting fields, which the UE records
 (`ReconfigContent`). -/
@@ -596,21 +680,27 @@ def sidelinkProcedure (ie : SidelinkIe) : Stage := fun d =>
         SidelinkConfig.positioningAndCommon ie.ability f).map .sidelink) ++
       (SidelinkConfig.macActions ie.scheduled ie.ueSelected).map .sidelink)
 
+/-- The L2 U2N and U2U Relay UE configuration procedure (5.3.5.15). -/
+def relayUe : RelayIe → List RelayConfig.Action
+  | .setup rel add rel' add' =>
+    RelayConfig.u2nRelayConfig (.setup rel add) ++ RelayConfig.u2uRelayConfig (.setup rel' add')
+  | .release => RelayConfig.u2nRelayConfig .release
+
 /-- Relay and remote UE configurations (5.3.5.15, 5.3.5.16). -/
-def relayProcedures (m : Message) : Stage :=
+def relayProcedures (c : Ctx) (m : Message) : Stage :=
   (when_ m.relay (fun s d =>
-    ({ d with relayUeConfig := s != .release },
-      (RelayConfig.u2nRelayConfig s).map .relay))).then <|
-  when_ m.remote (fun r d =>
+    ({ d with relayUeConfig := s != .release }, (relayUe s).map .relay))).then <|
+  (when_ m.remote (fun r d =>
     ({ d with remoteUeConfig := r.isSome, srapRemote := match r with
-        | some c => d.srapRemote || c.srapConfig
+        | some x => d.srapRemote || x.srapConfig
         | none => false },
-      (RelayConfig.remoteConfig d.srapRemote false r).map .relay))
+      (RelayConfig.remoteConfig d.srapRemote c.slRlc1 r).map .relay))).then <|
+  when_ m.remoteU2u (fun s d => (d, (RelayConfig.u2uRemoteConfig s).map .relay))
 
 /-- Conditional, sidelink and relay parts. -/
 @[req "REQ-38331-5.3.5.3-045" "REQ-38331-5.3.5.3-046" "REQ-38331-5.3.5.3-047"]
-def sidelinkAndRelay (m : Message) : Stage :=
-  (when_ m.sidelink sidelinkProcedure).then (relayProcedures m)
+def sidelinkAndRelay (c : Ctx) (m : Message) : Stage :=
+  (when_ m.sidelink sidelinkProcedure).then (relayProcedures c m)
 
 /-- Dedicated paging, E-UTRA V2X configuration, FR2 UL gap and MUSIM gaps are
 handed to their procedures. -/
@@ -626,7 +716,7 @@ configurations outside the RPLMN, or all of them when reporting is not allowed,
 are released, then the configuration procedure runs. -/
 def appLayer (c : Ctx) (allowed : Bool) : Stage := fun d =>
   let a1 := ReconfigContent.releaseOutsidePlmn c.rplmn d.app
-  let a2 := if allowed then a1 else ReconfigContent.releaseNotAllowed a1
+  let a2 := ReconfigContent.releaseNotAllowed allowed a1
   let follow := ReconfigContent.appLayerFollowUp allowed (a2.configs.any (·.idleInactive))
   ({ d with app := a2 },
     (a2.released.drop d.app.released.length).map .upperReleaseAppLayer ++ follow.map .appLayer)
@@ -669,6 +759,16 @@ def ltmRelease (scg : Bool) : Stage := fun d =>
   let r := Ltm.releaseConfiguration scg d.ltm
   ({ d with ltm := r.1 }, r.2.map .ltm)
 
+/-- The LTM configuration procedure on the SCG configuration. -/
+def ltmConfigureScg (ie : LtmIe) : Stage := fun d =>
+  let r := ltmConfigure ie { d with ltm := d.scgLtm }
+  ({ d with scgLtm := r.1.ltm }, r.2)
+
+/-- The LTM configuration release procedure on the SCG configuration. -/
+def ltmReleaseScg : Stage := fun d =>
+  let r := ltmRelease true { d with ltm := d.scgLtm }
+  ({ d with scgLtm := r.1.ltm }, r.2)
+
 /-- `ltm-Config`. -/
 @[req "REQ-38331-5.3.5.3-068" "REQ-38331-5.3.5.3-069"]
 def ltm : SetupRelease LtmIe → Stage
@@ -681,27 +781,20 @@ of `sk-CounterList`s. -/
   "REQ-38331-5.3.5.3-073"]
 def ltmNrdc : SetupRelease LtmNrdcIe → Stage
   | .setup ie =>
-    (when_ ie.configurationScg ltmConfigure).then fun d =>
-      ({ d with ltm := Ltm.addSkLists ie.skCounterAddMod
-                  (Ltm.releaseSkLists ie.skCounterRelease d.ltm) }, [])
-  | .release => ltmRelease true
+    (when_ ie.configurationScg ltmConfigureScg).then fun d =>
+      ({ d with scgLtm := Ltm.addSkLists ie.skCounterAddMod
+                  (Ltm.releaseSkLists ie.skCounterRelease d.scgLtm) }, [])
+  | .release => ltmReleaseScg
 
-/-- `srs-PosResourceSetAggBW-CombinationList`: keep, or release, the
-configuration of the linked SRS resource sets. -/
+/-- `srs-PosResourceSetAggBW-CombinationList`: with `setup` the SRS for
+positioning is transmitted with the provided configuration of the linked
+resource sets; with `release` all of it goes. -/
 @[req "REQ-38331-5.3.5.3-074" "REQ-38331-5.3.5.3-075"]
 def srsAggregation : SetupRelease Nat → Stage
-  | .setup v => fun d => ({ d with srsAggregation := some v }, [])
+  | .setup v => fun d => ({ d with srsAggregation := some v }, [.srsAggregatedTransmission v])
   | .release => fun d => ({ d with srsAggregation := none }, [])
 
 /-! ## The procedure -/
-
-/-- The security part, which precedes the radio bearer part. -/
-def beforeBearers (c : Ctx) (m : Message) : Stage :=
-  (preamble m).then <|
-  (when_ m.masterCellGroup (masterCellGroup c)).then <|
-  (keys m).then <|
-  (when_ m.secondaryCellGroup (secondaryCellGroup c)).then <|
-  when_ m.mrdc (secondary c)
 
 /-- The radio bearers and every part after them. -/
 def afterKeys (c : Ctx) (m : Message) : Stage :=
@@ -713,7 +806,7 @@ def afterKeys (c : Ctx) (m : Message) : Stage :=
   (when_ m.iabIp iabAddresses).then <|
   (when_ m.conditional conditional).then <|
   (reportingFields m).then <|
-  (sidelinkAndRelay m).then <|
+  (sidelinkAndRelay c m).then <|
   (pagingAndGaps m).then <|
   (when_ m.appLayerMeasConfig (appLayer c)).then <|
   (positioningAndAerial m).then <|
@@ -721,6 +814,51 @@ def afterKeys (c : Ctx) (m : Message) : Stage :=
   (when_ m.ltm ltm).then <|
   (when_ m.ltmNrdc ltmNrdc).then <|
   when_ m.srsAggregation srsAggregation
+
+/-! ## The nr-SCG message and the order of the parts -/
+
+/-- The variables of the SCG, in the places of those of the MCG. -/
+def swapSides (d : Config) : Config :=
+  { d with meas := d.scgMeas, scgMeas := d.meas, cond := d.scgCond, scgCond := d.cond,
+           ltm := d.scgLtm, scgLtm := d.ltm }
+
+/-- Run `f` on the SCG variables. The model has one set of `measConfig`
+settings, kept for the MCG. -/
+def scgSide (f : Stage) : Stage := fun d =>
+  let r := f (swapSides d)
+  ({ swapSides r.1 with measSettings := d.measSettings }, r.2)
+
+/-- The RRC reconfiguration procedure for the message carried in `nr-SCG`, on
+the SCG variables. The DAPS release and the full configuration of the MCG are
+not part of such a message. -/
+def nrScg (c : Ctx) (msg : Content) : Stage :=
+  let m : Message := { toContent := msg }
+  scgSide <|
+  (conditionalCleanup m).then <|
+  (stopT348 m).then <|
+  (when_ m.masterCellGroup (masterCellGroup c)).then <|
+  (keys m).then <|
+  (when_ m.secondaryCellGroup (secondaryCellGroup c)).then (afterKeys c m)
+
+/-- `mrdc-SecondaryCellGroupConfig`: release, or setup with an optional release
+first and the reconfiguration of the carried SCG message. -/
+@[req "REQ-38331-5.3.5.3-018" "REQ-38331-5.3.5.3-019" "REQ-38331-5.3.5.3-020"
+  "REQ-38331-5.3.5.3-021"]
+def secondary (c : Ctx) : MrdcIe → Stage
+  | .release => mrdcRelease c
+  | .setupNr releaseAndAdd msg =>
+    (if releaseAndAdd then mrdcRelease c else fun d => (d, [])).then (nrScg c msg)
+  | .setupEutra releaseAndAdd container =>
+    (if releaseAndAdd then mrdcRelease c else fun d => (d, [])).then
+      (fun d => (d, [.eutraScgReconfiguration container]))
+
+/-- The security part, which precedes the radio bearer part. -/
+def beforeBearers (c : Ctx) (m : Message) : Stage :=
+  (preamble c m).then <|
+  (when_ m.masterCellGroup (masterCellGroup c)).then <|
+  (keys m).then <|
+  (when_ m.secondaryCellGroup (secondaryCellGroup c)).then <|
+  when_ m.mrdc (secondary c)
 
 /-- Reception of an `RRCReconfiguration` (5.3.5.3), also upon execution of a
 conditional reconfiguration or of an LTM cell switch, up to the completion
@@ -775,7 +913,8 @@ theorem no_key_update_after_bearers (c : Ctx) (m : Message) :
   refine .seq (.opt fun s d o h => by simp [conditional] at h) ?_
   refine .seq (fun d o h => by simp [reportingFields] at h) ?_
   refine .seq (.seq (.opt fun ie d o h => ?_) (.seq (.opt fun s d => map _ _ (fun _ => rfl))
-    (.opt fun r d => map _ _ (fun _ => rfl)))) ?_
+    (.seq (.opt fun r d => map _ _ (fun _ => rfl))
+      (.opt fun r d => map _ _ (fun _ => rfl))))) ?_
   · simp only [sidelinkProcedure, List.mem_append, List.mem_map, List.mem_flatMap] at h
     rcases h with (⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩) | ⟨_, _, rfl⟩ <;> rfl
   refine .seq (fun d o h => ?_) ?_
@@ -794,14 +933,19 @@ theorem no_key_update_after_bearers (c : Ctx) (m : Message) :
     fun ie d => map _ _ (fun _ => rfl)
   have ltmr : ∀ scg, Emits (fun o => o.isKey = false) (ltmRelease scg) :=
     fun scg d => map _ _ (fun _ => rfl)
+  have ltmcs : ∀ ie, Emits (fun o => o.isKey = false) (ltmConfigureScg ie) :=
+    fun ie d => map _ _ (fun _ => rfl)
+  have ltmrs : Emits (fun o => o.isKey = false) ltmReleaseScg :=
+    fun d => map _ _ (fun _ => rfl)
   refine .seq (.opt fun x => ?_) (.seq (.opt fun x => ?_) (.opt fun x => ?_))
   · cases x with
     | setup ie => exact ltmc ie
     | release => exact ltmr false
   · cases x with
-    | setup ie => exact .seq (.opt ltmc) (fun d o h => by simp at h)
-    | release => exact ltmr true
+    | setup ie => exact .seq (.opt ltmcs) (fun d o h => by simp at h)
+    | release => exact ltmrs
   · cases x <;> intro d o h <;> simp [srsAggregation] at h
+    subst h; rfl
 
 /-- `g` of the configuration is not changed by `f`. -/
 def Keeps {β : Type} (g : Config → β) (f : Stage) : Prop := ∀ d, g (f d).1 = g d
@@ -823,7 +967,7 @@ theorem receive_empty (c : Ctx) (d : Config) : receive c {} d = (d, []) := by
   have h : ∀ b : Bool, (b && (none : Option ReconfigContent.Sr) != some .release) = b := by
     intro b; cases b <;> rfl
   simp [receive, beforeBearers, afterKeys, preamble, bearersAndMeasurements, sidelinkAndRelay,
-    relayProcedures, indirectPaths, Stage.then, when_, conditionalCleanup, stopT348,
+    dapsBearersOnSourceRelease, dapsSourceOnSourceRelease, relayProcedures, indirectPaths, Stage.then, when_, conditionalCleanup, stopT348,
     sourceOrFullConfiguration, keys, nasDelivery, systemInformation, otherConfig, otherFeatures,
     reportingFields, pagingAndGaps, positioningAndAerial, ReconfigContent.updateOnDemandSib,
     ReconfigContent.updateEutraGapReporting, ReconfigContent.updateNrGapReporting,

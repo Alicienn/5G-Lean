@@ -113,7 +113,7 @@ def hasDefault (bs : List Bearer) (l : Nat) : Bool := bs.any fun b => b.ebi == l
 
 /-- A dedicated bearer context needs the default bearer it is linked to; it replaces any context
 with the same identity. -/
-@[req "REQ-24301-6.4.2.5-001" "REQ-24301-6.4.2.5-002" "REQ-24301-6.4.2.5-003"]
+@[req "REQ-24301-6.4.2.5-001" "REQ-24301-6.4.2.5-002"]
 def addDedicated (bs : List Bearer) (ebi l : Nat) : Option (List Bearer) :=
   if l != ebi && hasDefault bs l then some (⟨ebi, some l⟩ :: remove bs ebi) else none
 

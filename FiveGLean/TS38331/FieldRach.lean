@@ -258,8 +258,10 @@ else `startSymbolAndLengthMsgA-PO`. -/
 def msgATimeDomain {α : Type} (timeDomainAllocation startSymbolAndLength : Option α) : Option α :=
   timeDomainAllocation.or startSymbolAndLength
 
+/-- The alpha of MsgA PUSCH in hundredths (`alpha1` is 100, `alpha04` is 40):
+`msgA-Alpha`, else `msg3-Alpha` if configured, else 1. -/
 @[req "REQ-38331-6.3.2-215"]
-def msgAAlpha (msgA msg3 : Option Nat) : Nat := (msgA.orElse fun _ => msg3).getD 1
+def msgAAlpha (msgA msg3 : Option Nat) : Nat := (msgA.orElse fun _ => msg3).getD 100
 
 /-! ## Examples -/
 
@@ -270,6 +272,7 @@ def msgAAlpha (msgA msg3 : Option Nat) : Nat := (msgA.orElse fun _ => msg3).getD
 #guard preambleGroup 100 200 = .a
 #guard preambleGroup 200 200 = .a
 #guard preambleGroup 201 200 = .b
-#guard msgAAlpha none none = 1
+#guard msgAAlpha none none = 100
+#guard msgAAlpha none (some 40) = 40
 
 end FiveGLean.TS38331.FieldRach
