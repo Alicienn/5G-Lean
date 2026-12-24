@@ -530,4 +530,136 @@ theorem build_nssaaToBePerformed (c : AmfConfig) (f : ReqFacts) (r : Nat)
     split at hp <;> split at ha <;> simp_all
   simp [build, registrationResultIe, hn]
 
+/-- The partially allowed NSSAI is sent in the type 6 IE container to a UE
+supporting partial network slices. -/
+@[req "REQ-24501-5.5.1.2.4-208"]
+theorem build_partiallyAllowed_in_type6 (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (hc : f.caps.partialNssai = true)
+    (h : c.slice.partiallyAllowed.filter (· ∉ c.slice.replacedOutsideAos) ≠ []) :
+    (build c f r).type6.bind (·.partiallyAllowedNssai) =
+      some (c.slice.partiallyAllowed.filter (· ∉ c.slice.replacedOutsideAos)) := by
+  have hn : (nssaiIes c f).partiallyAllowed =
+      some (c.slice.partiallyAllowed.filter (· ∉ c.slice.replacedOutsideAos)) := by
+    simp only [nssaiIes, someIfNonempty, hc, ite_true]
+    rw [List.isEmpty_eq_false_iff.mpr h]
+    rfl
+  simp only [build, hn]
+  simp
+
+/-- A disaster condition that applies to a UE allowed to register for disaster
+roaming gives "no additional information" in the registration result IE. -/
+@[req "REQ-24501-5.5.1.2.4-351"]
+theorem build_disaster_noAdditionalInformation (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (applies allowed : Bool) (h : c.disasterRoamingAllowed = (applies && allowed))
+    (ha : applies = true) (hl : allowed = true) (hk : f.kind = .disasterRoaming) :
+    (build c f r).registrationResult.disaster = some .noAdditionalInformation := by
+  simp [build, registrationResultIe, disasterResultValue, hk, h, ha, hl]
+
+/-! ### The restriction on use of enhanced coverage -/
+
+/-- WB-N1 mode, CE mode B restricted. -/
+@[req "REQ-24501-5.5.1.2.4-281"]
+theorem restrictEc_ceModeB (c : AmfConfig) (f : ReqFacts) (hc : f.caps.restrictEc = true)
+    (hm : f.nbN1Mode = false) (h : c.features.restrictEc = .ceModeB) :
+    (networkFeatures c f).restrictEc = .ceModeB := by
+  simp [networkFeatures, restrictEcFor, hc, hm, h]
+
+/-- WB-N1 mode, both CE mode A and CE mode B restricted. -/
+@[req "REQ-24501-5.5.1.2.4-282"]
+theorem restrictEc_bothCeModes (c : AmfConfig) (f : ReqFacts) (hc : f.caps.restrictEc = true)
+    (hm : f.nbN1Mode = false) (h : c.features.restrictEc = .bothCeModes) :
+    (networkFeatures c f).restrictEc = .bothCeModes := by
+  simp [networkFeatures, restrictEcFor, hc, hm, h]
+
+/-- NB-N1 mode, use of enhanced coverage restricted. -/
+@[req "REQ-24501-5.5.1.2.4-283"]
+theorem restrictEc_nbN1 (c : AmfConfig) (f : ReqFacts) (hc : f.caps.restrictEc = true)
+    (hm : f.nbN1Mode = true) (h : c.features.restrictEc = .enhancedCoverage) :
+    (networkFeatures c f).restrictEc = .enhancedCoverage := by
+  simp [networkFeatures, restrictEcFor, hc, hm, h]
+
+/-! ### Features provided to the upper layers -/
+
+/-- A UE with IMS voice over PS session capability provides the three indicators to
+the upper layers. -/
+@[req "REQ-24501-5.5.1.2.4-262"]
+theorem upperLayers_ims (cfg : UeConfig) (m : RegistrationAccept) (n : NetworkFeatureSupport)
+    (hm : m.networkFeatureSupport = some n) (hc : cfg.imsVoicePsCapable = true) :
+    ∃ p, .provideToUpperLayers p ∈ featureActions cfg m ∧
+      p.imsVoPs = n.imsVoPs ∧ p.emc = n.emc ∧ p.emf = n.emf := by
+  refine ⟨upperLayerFeatures cfg n, by simp [featureActions, hm], ?_⟩
+  simp [upperLayerFeatures, hc]
+
+/-- A UE with LCS capability provides the location services indicator to the upper
+layers. -/
+@[req "REQ-24501-5.5.1.2.4-263"]
+theorem upperLayers_lcs (cfg : UeConfig) (m : RegistrationAccept) (n : NetworkFeatureSupport)
+    (hm : m.networkFeatureSupport = some n) (hc : cfg.lcsCapable = true) :
+    ∃ p, .provideToUpperLayers p ∈ featureActions cfg m ∧ p.lcs = n.lcs := by
+  refine ⟨upperLayerFeatures cfg n, by simp [featureActions, hm], ?_⟩
+  simp [upperLayerFeatures, hc]
+
+/-- A UE with ATSSS capability provides the network support for ATSSS to the upper
+layers. -/
+@[req "REQ-24501-5.5.1.2.4-264"]
+theorem upperLayers_atsss (cfg : UeConfig) (m : RegistrationAccept) (n : NetworkFeatureSupport)
+    (hm : m.networkFeatureSupport = some n) (hc : cfg.atsssCapable = true) :
+    ∃ p, .provideToUpperLayers p ∈ featureActions cfg m ∧ p.atsss = n.atsss := by
+  refine ⟨upperLayerFeatures cfg n, by simp [featureActions, hm], ?_⟩
+  simp [upperLayerFeatures, hc]
+
+/-- A UE supporting non-3GPP access path switching provides the network support for
+it to the upper layers. -/
+@[req "REQ-24501-5.5.1.2.4-266"]
+theorem upperLayers_naps (cfg : UeConfig) (m : RegistrationAccept) (n : NetworkFeatureSupport)
+    (hm : m.networkFeatureSupport = some n) (hc : cfg.napsCapable = true) :
+    ∃ p, .provideToUpperLayers p ∈ featureActions cfg m ∧ p.naps = n.naps := by
+  refine ⟨upperLayerFeatures cfg n, by simp [featureActions, hm], ?_⟩
+  simp [upperLayerFeatures, hc]
+
+/-! ### Local release after steering of roaming -/
+
+/-- The UE's actions contain the local release when the steering of roaming rules
+ask for it. -/
+theorem release_sent (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : releasesAfterSor cfg m = true) : .releaseN1Locally ∈ ueActions cfg u m := by
+  simp [ueActions, h]
+
+/-- Not in SNPN access operation mode: an expected SOR transparent container is
+absent and the UE seeks another PLMN, so it releases the connection. -/
+@[req "REQ-24501-5.5.1.2.4-300"]
+theorem release_sor_absent_plmn (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (usim me : Bool) (h : cfg.sorExpected = (if cfg.snpnAccessMode then me else usim))
+    (hs : cfg.snpnAccessMode = false) (hu : usim = true)
+    (hn : m.sorTransparentContainer = none) (ho : cfg.seeksOtherNet = true) :
+    .releaseN1Locally ∈ ueActions cfg u m := by
+  apply release_sent
+  simp [releasesAfterSor, hn, h, hs, hu, ho]
+
+/-- SNPN access operation mode: the ME expects the steering information, the
+container fails the integrity check and the UE seeks another SNPN, so it releases
+the connection, after the REGISTRATION COMPLETE. -/
+@[req "REQ-24501-5.5.1.2.4-301"]
+theorem release_sor_integrity_snpn (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (usim me : Bool) (h : cfg.sorExpected = (if cfg.snpnAccessMode then me else usim))
+    (hs : cfg.snpnAccessMode = true) (hme : me = true) (s : SorContainer)
+    (hc : m.sorTransparentContainer = some s) (hi : cfg.sorIntegrityOk = false)
+    (ho : cfg.seeksOtherNet = true) :
+    .releaseN1Locally ∈ ueActions cfg u m ∧
+      .sendRegistrationComplete (sorAck cfg m) ∈ ueActions cfg u m := by
+  refine ⟨release_sent cfg u m ?_, complete_sent cfg u m ?_⟩
+  · simp [releasesAfterSor, hc, hi, h, hs, hme, ho]
+  · simp [completeNeeded, hc]
+
+/-- SNPN access operation mode: the expected container is absent and the UE seeks
+another SNPN, so it releases the connection. -/
+@[req "REQ-24501-5.5.1.2.4-303" "REQ-24501-5.5.1.2.4-304"]
+theorem release_sor_absent_snpn (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (usim me : Bool) (h : cfg.sorExpected = (if cfg.snpnAccessMode then me else usim))
+    (hs : cfg.snpnAccessMode = true) (hme : me = true)
+    (hn : m.sorTransparentContainer = none) (ho : cfg.seeksOtherNet = true) :
+    .releaseN1Locally ∈ ueActions cfg u m := by
+  apply release_sent
+  simp [releasesAfterSor, hn, h, hs, hme, ho]
+
 end FiveGLean.TS24501.MM.Reg.Accept
