@@ -116,7 +116,7 @@ def JointTable.meaning {α : Type} (t : JointTable) (row : List Nat) (cell bwp :
 
 /-- A row of a valid table has one entry per indexed cell, the `i`-th entry is
 for the `i`-th cell, and it is read on the indicated bandwidth part. -/
-@[req "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467" "REQ-38331-6.3.2-470"]
+@[req "REQ-38331-6.3.2-467" "REQ-38331-6.3.2-470"]
 theorem JointTable.entry_per_cell {α : Type} (t : JointTable) (h : t.Valid = true)
     (hn : t.cells.Nodup) (row : List Nat) (hr : row ∈ t.rows) (i : Nat) (hi : i < t.cells.length)
     (bwp : Nat) (applicable : Nat → Nat → Nat → Option α) :
@@ -125,6 +125,22 @@ theorem JointTable.entry_per_cell {α : Type} (t : JointTable) (h : t.Valid = tr
         = (row[i]?).bind (applicable t.cells[i] bwp) := by
   refine ⟨by simpa using List.all_eq_true.mp h row hr, ?_⟩
   simp [JointTable.meaning, JointTable.entryFor, hn.idxOf_getElem i hi]
+
+/-- What a row of the joint SRS request table indicates for a cell. Unlike the
+other joint tables, this one has one entry for every cell of the scheduled cell
+list (`scheduledCellListDCI-1-3` for downlink, `scheduledCellListDCI-0-3` for
+uplink), and the entry is read on the indicated bandwidth part of the cell.
+`none` for a cell outside the list, or for a row of another length. -/
+@[req "REQ-38331-6.3.2-466"]
+def srsRequestIndication {α : Type} (scheduledCells row : List Nat) (cell bwp : Nat)
+    (applicable : Nat → Nat → Nat → Option α) : Option α :=
+  if row.length = scheduledCells.length then
+    (row[scheduledCells.idxOf cell]?).bind (applicable cell bwp)
+  else none
+
+#guard srsRequestIndication [5, 7, 9] [2, 0, 1] 9 3 (fun _ bwp i => some (bwp, i)) = some (3, 1)
+#guard srsRequestIndication [5, 7, 9] [2, 1] 9 3 (fun _ bwp i => some (bwp, i)) = none
+#guard srsRequestIndication [5, 7] [2, 1] 9 3 (fun _ bwp i => some (bwp, i)) = none
 
 /-- What a row of the joint rate matching table indicates for a cell: the bitmap
 at the position of the cell among the scheduled cells with a rate match pattern

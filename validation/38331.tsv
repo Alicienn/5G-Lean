@@ -7818,3 +7818,10 @@ link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.2.2-034	FiveGLean.TS38331.ListRu
 link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-167	FiveGLean.TS38331.ListRules.allowedType1	eef67cd51f8c683d	2b6246ee92a63b2b	36dd62fcbb402a2f	if type1Allowed then some (type1.filter listed.contains)
 link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.5-009	FiveGLean.TS38331.ListRules.allowedType1	2c2dd2b348b31335	2b6246ee92a63b2b	36dd62fcbb402a2f	if type1Allowed then some (type1.filter listed.contains)
 link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-11.2.3-006	FiveGLean.TS38331.MbsAndSi.mayOmitCandidateCells	7a9300d7b4773d80	646e47150ce27ef0	a028e0e188bf91a3	def mayOmitCandidateCells (changeOfNode : Bool) : Bool := !changeOfNode
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-465	FiveGLean.TS38331.Field.JointTable.rateMatchIndication	910050e12333b245	48e79410f064dbed	a588183842b5f413	some (part, bitmap / 2 % 2 == 1, bitmap % 2 == 1)
+link	38331-dadf9007-461015.k.f.c	hollow	REQ-38331-6.3.2-466	FiveGLean.TS38331.Field.JointTable.entry_per_cell	b385679126cbbbc7	64eba01895e7c2ed	15b99400a19e46ab	a row of the SRS request table must have one entry per cell of the scheduled cell list; the theorem counts only the cells flagged as having the feature of the table and nothing says that every listed 
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-467	FiveGLean.TS38331.Field.JointTable.entry_per_cell	689f0846232b6f40	64eba01895e7c2ed	15b99400a19e46ab	row.length = t.cells.length
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-470	FiveGLean.TS38331.Field.JointTable.entry_per_cell	8259d0051d1fec99	64eba01895e7c2ed	15b99400a19e46ab	t.meaning row t.cells[i] bwp applicable
+link	38331-dadf9007-461015.k.f.c	ok	REQ-38331-6.3.2-077	FiveGLean.TS38331.FieldSched.Type1.Valid	aef707c6f758144a	e7fdb46da54e24ec	3bfb77d05fce9307	g.allocation != .dynamicSwitch
+batch	38331-dadf9007-addb2b.k.f.c	aud-dadf9007	2026-12-24
+link	38331-dadf9007-addb2b.k.f.c	ok	REQ-38331-6.3.2-080	FiveGLean.TS38331.FieldSched.Type1.Valid	b9b096c061dc76cd	e7fdb46da54e24ec	3bfb77d05fce9307	g.uci == .semiStatic
