@@ -176,13 +176,14 @@ theorem offset_below_32 (b : Nat) (e : Bool) (h : b < 16) : ssbSubcarrierOffset 
 
 /-! ## `RRCReconfiguration` and `RRCResume` -/
 
-/-- More than 32 segments of one positioning SIB type are spread over several
+/-- The `dedicatedPosSysInfoDelivery` of each `RRCReconfiguration` message:
+more than 32 segments of one positioning SIB type are spread over several
 messages. -/
 @[req "REQ-38331-6.2.2-022" "REQ-38331-6.2.2-023"]
-def posSibMessages {α : Type} (segments : List α) : List (List α) :=
-  if segments.length ≤ 32 then [segments]
-  else segments.take 32 :: posSibMessages (segments.drop 32)
-termination_by segments.length
+def posSibMessages {α : Type} (segmentsOfSamePosSibType : List α) : List (List α) :=
+  if segmentsOfSamePosSibType.length ≤ 32 then [segmentsOfSamePosSibType]
+  else segmentsOfSamePosSibType.take 32 :: posSibMessages (segmentsOfSamePosSibType.drop 32)
+termination_by segmentsOfSamePosSibType.length
 decreasing_by simp; omega
 
 theorem pos_sib_messages_lossless {α : Type} (l : List α) : (posSibMessages l).flatten = l := by
@@ -207,11 +208,17 @@ inductive FlowControl where
   | both
   deriving Repr, DecidableEq
 
+/-- The flow control feedback that the IAB-node shall provide. -/
+structure FlowControlFeedback where
+  perBhRlcChannel : Bool
+  perRoutingId : Bool
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-6.2.2-024"]
-def feedbackKinds : FlowControl → Bool × Bool
-  | .perBhRlcChannel => (true, false)
-  | .perRoutingId => (false, true)
-  | .both => (true, true)
+def iabNodeFeedback : FlowControl → FlowControlFeedback
+  | .perBhRlcChannel => { perBhRlcChannel := true, perRoutingId := false }
+  | .perRoutingId => { perBhRlcChannel := false, perRoutingId := true }
+  | .both => { perBhRlcChannel := true, perRoutingId := true }
 
 structure Reconfiguration where
   radioBearerConfig : Bool := false
@@ -222,21 +229,28 @@ structure Reconfiguration where
   remoteUe : Bool := false
   deriving Repr, DecidableEq
 
-/-- In (NG)EN-DC `radioBearerConfig` comes only over SRB3, and SRB4 is not
-configured on an L2 remote UE. -/
-@[req "REQ-38331-6.2.2-027" "REQ-38331-6.2.2-028"]
+/-- In (NG)EN-DC `radioBearerConfig` comes only over SRB3. -/
+@[req "REQ-38331-6.2.2-027"]
 def Reconfiguration.Valid (r : Reconfiguration) : Prop :=
-  (r.enDc = true → r.radioBearerConfig = true → r.overSrb3 = true) ∧
-    (r.remoteUe = true → r.srb4 = false)
+  r.enDc = true → r.radioBearerConfig = true → r.overSrb3 = true
 
 instance : DecidablePred Reconfiguration.Valid := fun _ => by
   unfold Reconfiguration.Valid; infer_instance
 
+/-- The recommendation not to configure SRB4 on an L2 remote UE. -/
+@[req "REQ-38331-6.2.2-028"]
+def Reconfiguration.FollowsSrb4Recommendation (r : Reconfiguration) : Prop :=
+  r.remoteUe = true → r.srb4 = false
+
+instance : DecidablePred Reconfiguration.FollowsSrb4Recommendation := fun _ => by
+  unfold Reconfiguration.FollowsSrb4Recommendation; infer_instance
+
 /-- The logged CSI measurements after a reconfiguration: a reconfiguration with
 sync discards them unless it has `retainLoggedMeasurements`. -/
 @[req "REQ-38331-6.2.2-029"]
-def csiLogsAfter {α : Type} (withSync retainLoggedMeasurements : Bool) (logs : List α) : List α :=
-  if withSync && !retainLoggedMeasurements then [] else logs
+def csiLogsAfter {α : Type} (reconfigurationWithSync retainLoggedMeasurements : Bool)
+    (varCsiLogMeasReport : List α) : List α :=
+  if reconfigurationWithSync && !retainLoggedMeasurements then [] else varCsiLogMeasReport
 
 theorem retained_logs_survive {α : Type} (w : Bool) (l : List α) : csiLogsAfter w true l = l := by
   simp [csiLogsAfter]
@@ -264,16 +278,34 @@ inductive KgnbSource where
 def masterKeySource (keySetChangeIndicator : Option Bool) : Option KgnbSource :=
   keySetChangeIndicator.map fun change => if change then .kamf else .currentKgnbOrNh
 
-/-- The idle mode or reselection results that go into `RRCResumeComplete`. -/
-@[req "REQ-38331-6.2.2-037" "REQ-38331-6.2.2-039"]
-def resumeCompleteResults {α : Type} (requested : Bool) (available : Option α) : Option α :=
-  if requested then available else none
+/-- The measurement results that go into `RRCResumeComplete`. -/
+structure ResumeCompleteResults (α β : Type) where
+  idleInactiveMeasurements : Option α
+  reselectionMeasurements : Option β
+  deriving Repr, DecidableEq
 
-/-- What a resume restores from the UE Inactive AS Context: the field asks for
-it and the context has it stored. -/
+/-- The UE reports the idle/inactive and the reselection measurements that it
+is asked for and that are available. -/
+@[req "REQ-38331-6.2.2-037" "REQ-38331-6.2.2-039"]
+def resumeCompleteResults {α β : Type} (idleModeMeasurementReq reselectionMeasurementReq : Bool)
+    (availableIdleInactive : Option α) (availableReselection : Option β) :
+    ResumeCompleteResults α β :=
+  { idleInactiveMeasurements := if idleModeMeasurementReq then availableIdleInactive else none,
+    reselectionMeasurements := if reselectionMeasurementReq then availableReselection else none }
+
+/-- The MCG SCells and the SCG configurations of the UE Inactive AS Context. -/
+structure InactiveAsConfig (α β : Type) where
+  mcgSCells : Option α
+  scgConfiguration : Option β
+  deriving Repr, DecidableEq
+
+/-- A resume restores from the UE Inactive AS Context what the fields ask for
+and the context has stored. -/
 @[req "REQ-38331-6.2.2-040" "REQ-38331-6.2.2-041"]
-def restoredFromContext {α : Type} (restore : Bool) (stored : Option α) : Option α :=
-  if restore then stored else none
+def restoredOnResume {α β : Type} (restoreMcgSCells restoreScg : Bool)
+    (ueInactiveAsContext : InactiveAsConfig α β) : InactiveAsConfig α β :=
+  { mcgSCells := if restoreMcgSCells then ueInactiveAsContext.mcgSCells else none,
+    scgConfiguration := if restoreScg then ueInactiveAsContext.scgConfiguration else none }
 
 /-! ## `RRCRelease` -/
 
@@ -290,14 +322,27 @@ theorem last_used_cell_needs_security (p n : Bool) (o c : Nat) : lastUsedCell p 
 triggered by the NAS layer may carry `redirectedCarrierInfo`: based on the UE
 capability. `none` for any other release, a case that this rule does not limit. -/
 @[req "REQ-38331-6.2.2-033"]
-def mayRedirectAndSuspend (capable answersResume fromNas : Bool) : Option Bool :=
-  if answersResume && fromNas then some capable else none
+def mayRedirectAndSuspend (capabilityForRedirectedCarrierInfo rrcReleaseHasSuspendConfig
+    answersRrcResumeRequestOrResumeRequest1 resumeTriggeredByNasLayer : Bool) : Option Bool :=
+  if rrcReleaseHasSuspendConfig && answersRrcResumeRequestOrResumeRequest1
+      && resumeTriggeredByNasLayer then
+    some capabilityForRedirectedCarrierInfo
+  else none
+
+/-- What the UE may adjust by itself. -/
+structure AutonomousAdjustment where
+  timingAdvance : Bool
+  storedRsrp : Bool
+  deriving Repr, DecidableEq
 
 /-- The UE may adjust the timing advance and the stored RSRP by itself after a
 cell reselection within the validity area, when the field enables it. -/
 @[req "REQ-38331-6.2.2-035"]
-def mayAdjustTaAlone (enabled afterReselection inValidityArea : Bool) : Bool :=
-  enabled && afterReselection && inValidityArea
+def autonomousAdjustmentAllowed
+    (autonomousTaAdjustmentEnabled afterCellReselection withinValidityArea : Bool) :
+    AutonomousAdjustment :=
+  let allowed := autonomousTaAdjustmentEnabled && afterCellReselection && withinValidityArea
+  { timingAdvance := allowed, storedRsrp := allowed }
 
 /-- `resumeIndication` starts the resume procedure once the release is
 received. -/
@@ -316,43 +361,70 @@ inductive RxBranches where
   | two
   deriving Repr, DecidableEq
 
-/-- Which `cellBarred` field of the other number of receive branches a (e)RedCap
-UE ignores: the one for `n` branches is ignored by a UE with the other number
-when its own field says `notBarred`. -/
-@[req "REQ-38331-6.2.2-046" "REQ-38331-6.2.2-047" "REQ-38331-6.2.2-048"
-  "REQ-38331-6.2.2-049"]
-def ignoredBarringField (ue : RxBranches) (oneRxNotBarred twoRxNotBarred : Bool) :
-    Option RxBranches :=
-  match ue with
-  | .two => if twoRxNotBarred then some .one else none
-  | .one => if oneRxNotBarred then some .two else none
+/-- An eRedCap UE with one number of receive branches ignores the eRedCap
+barring field of the other number when its own field says `notBarred`; the
+result is the number of branches of the ignored field. -/
+@[req "REQ-38331-6.2.2-046" "REQ-38331-6.2.2-047"]
+def ignoredERedCapBarringField (eRedCapUeRxBranches : RxBranches)
+    (cellBarredERedCap1RxNotBarred cellBarredERedCap2RxNotBarred : Bool) : Option RxBranches :=
+  match eRedCapUeRxBranches with
+  | .two => if cellBarredERedCap2RxNotBarred then some .one else none
+  | .one => if cellBarredERedCap1RxNotBarred then some .two else none
 
-/-- `cellBarred2RxXR` and `intraFreqReselection2RxXR` are configured only on
-bands that mandate four receive antennas. -/
-@[req "REQ-38331-6.2.2-044" "REQ-38331-6.2.2-057"]
-def xrFieldValid (present bandMandates4Rx : Bool) : Bool := !present || bandMandates4Rx
+/-- The same for a RedCap UE and the RedCap barring fields. -/
+@[req "REQ-38331-6.2.2-048" "REQ-38331-6.2.2-049"]
+def ignoredRedCapBarringField (redCapUeRxBranches : RxBranches)
+    (cellBarredRedCap1RxNotBarred cellBarredRedCap2RxNotBarred : Bool) : Option RxBranches :=
+  match redCapUeRxBranches with
+  | .two => if cellBarredRedCap2RxNotBarred then some .one else none
+  | .one => if cellBarredRedCap1RxNotBarred then some .two else none
 
-/-- Whether a two antenna XR UE treats the cell as barred. Without
-`cellBarred2RxXR` on a band that mandates four antennas it is not barred; on
-another band this rule says nothing (`none`). -/
+/-- `cellBarred2RxXR` is configured only on bands that mandate four receive
+antennas. -/
+@[req "REQ-38331-6.2.2-044"]
+def cellBarred2RxXrValid (cellBarred2RxXrPresent bandMandates4Rx : Bool) : Bool :=
+  !cellBarred2RxXrPresent || bandMandates4Rx
+
+/-- `intraFreqReselection2RxXR` is configured only on bands that mandate four
+receive antennas. -/
+@[req "REQ-38331-6.2.2-057"]
+def intraFreqReselection2RxXrValid (intraFreqReselection2RxXrPresent bandMandates4Rx : Bool) :
+    Bool :=
+  !intraFreqReselection2RxXrPresent || bandMandates4Rx
+
+/-- Whether a 2Rx XR UE treats the cell as barred. Without `cellBarred2RxXR` on
+a band that mandates four antennas it is not barred; `none` for other UEs and
+bands, about which this rule says nothing. -/
 @[req "REQ-38331-6.2.2-045"]
-def xrTwoRxBarred (bandMandates4Rx : Bool) (field : Option Bool) : Option Bool :=
-  match field with
-  | some barred => some barred
-  | none => if bandMandates4Rx then some false else none
+def xrTwoRxBarred (twoRxXrUe bandMandates4Rx : Bool) (cellBarred2RxXr : Option Bool) :
+    Option Bool :=
+  if twoRxXrUe then
+    match cellBarred2RxXr with
+    | some barred => some barred
+    | none => if bandMandates4Rx then some false else none
+  else none
 
-theorem xr_not_barred_without_field : xrTwoRxBarred true none = some false := rfl
+theorem xr_not_barred_without_field : xrTwoRxBarred true true none = some false := rfl
 
+/-- The extended DRX cycles in use: for CN paging, and for RAN paging in
+milliseconds. -/
 structure Edrx where
-  idle : Bool := false
-  inactiveShort : Bool := false
-  inactiveLong : Bool := false
+  cnPagingCycleMs : Option Nat := none
+  ranPagingCycleMs : Option Nat := none
   deriving Repr, DecidableEq
 
-/-- Extended DRX stops where the cell does not allow it. -/
+/-- Extended DRX stops where the cell does not allow it: for CN paging without
+`eDRX-AllowedIdle`, for RAN paging with a cycle of at most 10.24 s without
+`eDRX-AllowedInactive-r17`, and with a longer one without `-r18`. -/
 @[req "REQ-38331-6.2.2-050" "REQ-38331-6.2.2-051" "REQ-38331-6.2.2-052"]
-def edrxAfter (allowedIdle allowedShort allowedLong : Bool) (e : Edrx) : Edrx :=
-  ⟨e.idle && allowedIdle, e.inactiveShort && allowedShort, e.inactiveLong && allowedLong⟩
+def edrxAfter (eDrxAllowedIdle eDrxAllowedInactiveR17 eDrxAllowedInactiveR18 : Bool)
+    (e : Edrx) : Edrx :=
+  { cnPagingCycleMs := if eDrxAllowedIdle then e.cnPagingCycleMs else none,
+    ranPagingCycleMs := e.ranPagingCycleMs.filter fun cycle =>
+      if cycle ≤ 10240 then eDrxAllowedInactiveR17 else eDrxAllowedInactiveR18 }
+
+#guard edrxAfter true true false ⟨none, some 10240⟩ = ⟨none, some 10240⟩
+#guard edrxAfter true true false ⟨none, some 20480⟩ = ⟨none, none⟩
 
 /-- The system information of a cell, the hyper SFN apart from the rest. -/
 structure SiContent where
@@ -397,33 +469,72 @@ def nrIdleDuties {α : Type} (setup : ConnDetail.CompleteCtx) (resume : ResumeCo
     (ConnDetail.measAvailability setup).1, ResumeContent.idleAnnouncement resume)
 
 @[req "REQ-38331-6.2.2-059"]
-def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.or legacy
+def accessCategory1Info {α : Type}
+    (uacAc1SelectAssistInfoR16 uacAccessCategory1SelectionAssistanceInfo : Option α) : Option α :=
+  uacAc1SelectAssistInfoR16.or uacAccessCategory1SelectionAssistanceInfo
 
 /-! ## `SidelinkUEInformationNR` -/
 
-/-- A list extension has one entry per entry of the base list, in the same
-order: the two are read entry by entry. -/
-@[req "REQ-38331-6.2.2-062" "REQ-38331-6.2.2-063"]
-def parallelList {α β : Type} (base : List α) (ext : Option (List β)) :
-    Option (List (α × Option β)) :=
-  ListRules.paired base ext
+/-- `sl-TxResourceReqList-v1700` has the entries of `sl-TxResourceReqList-r16`,
+in the same order. -/
+@[req "REQ-38331-6.2.2-062"]
+def slTxResourceReqLists {α β : Type} (slTxResourceReqListR16 : List α)
+    (slTxResourceReqListV1700 : Option (List β)) : Option (List (α × Option β)) :=
+  ListRules.paired slTxResourceReqListR16 slTxResourceReqListV1700
+
+/-- `sl-QoS-InfoList-v1800` has the entries of `sl-QoS-InfoList-r16`, in the same
+order. -/
+@[req "REQ-38331-6.2.2-063"]
+def slQosInfoLists {α β : Type} (slQosInfoListR16 : List α)
+    (slQosInfoListV1800 : Option (List β)) : Option (List (α × Option β)) :=
+  ListRules.paired slQosInfoListR16 slQosInfoListV1800
 
 /-- A list of synchronisation references goes with a list of interested
 frequencies: one entry per frequency, in the same order. `none` when the numbers
-differ, also when the references are left out. This is the rule of
-`sl-TypeTxSyncList` and of both positioning lists. -/
-@[req "REQ-38331-6.2.2-064" "REQ-38331-6.2.2-066" "REQ-38331-6.2.2-067"]
+differ, also when the references are left out. -/
 def syncList {α : Type} (interestedFreqList : List Nat) (syncTypes : List α) :
     Option (List (Nat × α)) :=
   if syncTypes.length = interestedFreqList.length then
     some (interestedFreqList.zip syncTypes)
   else none
 
-/-- The frequencies a sidelink field lists, for reception or for transmission,
-are among those of the matching list of interested frequencies. -/
-@[req "REQ-38331-6.2.2-061" "REQ-38331-6.2.2-065"]
-def subsetOfInterest (gapFrequencies interested : List Nat) : Bool :=
-  gapFrequencies.all interested.contains
+/-- `sl-TypeTxSyncList` has one entry per frequency of `sl-TxInterestedFreqList`. -/
+@[req "REQ-38331-6.2.2-064"]
+def slTypeTxSyncList {α : Type} (slTxInterestedFreqList : List Nat) (slTypeTxSync : List α) :
+    Option (List (Nat × α)) :=
+  syncList slTxInterestedFreqList slTypeTxSync
+
+/-- `sl-PosTypeTxSyncList` has one entry per frequency of
+`sl-PosTxInterestedFreqList`. -/
+@[req "REQ-38331-6.2.2-066"]
+def slPosTypeTxSyncList {α : Type} (slPosTxInterestedFreqList : List Nat)
+    (slPosTypeTxSync : List α) : Option (List (Nat × α)) :=
+  syncList slPosTxInterestedFreqList slPosTypeTxSync
+
+/-- `sl-PosTypeTxSyncList2` has one entry per frequency of
+`sl-PosTxInterestedFreqList2`. -/
+@[req "REQ-38331-6.2.2-067"]
+def slPosTypeTxSyncList2 {α : Type} (slPosTxInterestedFreqList2 : List Nat)
+    (slPosTypeTxSync2 : List α) : Option (List (Nat × α)) :=
+  syncList slPosTxInterestedFreqList2 slPosTypeTxSync2
+
+/-- The frequencies of one list are among those of another. -/
+def subsetOfInterest (listed interested : List Nat) : Bool :=
+  listed.all interested.contains
+
+/-- The frequencies of `sl-PosRxInterestedFreqList2` are among those of
+`sl-RxInterestedFreqList`. -/
+@[req "REQ-38331-6.2.2-061"]
+def posRxInterestedFreqList2Valid (slPosRxInterestedFreqList2 slRxInterestedFreqList : List Nat) :
+    Bool :=
+  subsetOfInterest slPosRxInterestedFreqList2 slRxInterestedFreqList
+
+/-- The frequencies of `sl-PosTxInterestedFreqList2` are among those of
+`sl-TxInterestedFreqList`. -/
+@[req "REQ-38331-6.2.2-065"]
+def posTxInterestedFreqList2Valid (slPosTxInterestedFreqList2 slTxInterestedFreqList : List Nat) :
+    Bool :=
+  subsetOfInterest slPosTxInterestedFreqList2 slTxInterestedFreqList
 
 /-! ## `UEAssistanceInformation` -/
 
@@ -433,9 +544,10 @@ structure Assistance where
   /-- `burstArrivalTime` is in this report or was reported before. -/
   burstArrivalReported : Bool := false
   jitter : Bool := false
-  /-- `pdu-SetIdentification` is true now or was set to true before for the same
-  QoS flow. -/
+  /-- `pdu-SetIdentification` is set to true in this report. -/
   pduSetIdentified : Bool := false
+  /-- `pdu-SetIdentification` was set to true before for the same QoS flow. -/
+  pduSetIdentifiedBefore : Bool := false
   psiIdentified : Bool := false
   deriving Repr, DecidableEq
 
@@ -446,7 +558,7 @@ identification. -/
 def Assistance.Valid (a : Assistance) : Prop :=
   (∀ s ∈ a.drxShort, ∀ l ∈ a.drxLong, l % s = 0) ∧
     (a.jitter = true → a.burstArrivalReported = true) ∧
-    (a.psiIdentified = true → a.pduSetIdentified = true)
+    (a.psiIdentified = true → a.pduSetIdentified = true ∨ a.pduSetIdentifiedBefore = true)
 
 instance : DecidablePred Assistance.Valid := fun _ => by unfold Assistance.Valid; infer_instance
 
@@ -491,8 +603,10 @@ def avoidedBandsRespected (avoided : List (List Nat)) (configured : List Nat) : 
 
 /-- Without the keep preference, the colliding gap of lower priority goes. -/
 @[req "REQ-38331-6.2.2-071"]
-def keptGaps (keepBoth : Bool) (higher lower : Nat) : List Nat :=
-  if keepBoth then [higher, lower] else [higher]
+def keptGaps (musimGapKeepPreference : Bool)
+    (higherPriorityCollidingGap lowerPriorityCollidingGap : Nat) : List Nat :=
+  if musimGapKeepPreference then [higherPriorityCollidingGap, lowerPriorityCollidingGap]
+  else [higherPriorityCollidingGap]
 
 /-! ## `UEInformationRequest` and `UEInformationResponse` -/
 
@@ -516,16 +630,62 @@ def allAsks : List Ask :=
 
 /-- The reports in `UEInformationResponse`: those that the request asks for and
 that the UE has. -/
-@[req "REQ-38331-6.2.2-076" "REQ-38331-6.2.2-077" "REQ-38331-6.2.2-079"]
 def reportsIn (requested available : Ask → Bool) : List Ask :=
   allAsks.filter fun a => requested a && available a
 
-@[req "REQ-38331-6.2.2-080" "REQ-38331-6.2.2-081" "REQ-38331-6.2.2-082"
-  "REQ-38331-6.2.2-083"]
 theorem reported_iff_requested_and_available (requested available : Ask → Bool) (a : Ask) :
     a ∈ reportsIn requested available ↔ requested a = true ∧ available a = true := by
   have : a ∈ allAsks := by cases a <;> decide
   simp [reportsIn, this]
+
+/-- The connection establishment failure report follows the request. -/
+@[req "REQ-38331-6.2.2-076"]
+theorem connection_failure_report_follows_request (requested available : Ask → Bool) :
+    Ask.connEstFail ∈ reportsIn requested available ↔
+      requested .connEstFail = true ∧ available .connEstFail = true :=
+  reported_iff_requested_and_available requested available .connEstFail
+
+/-- The logged CSI measurements report follows the request. -/
+@[req "REQ-38331-6.2.2-077"]
+theorem csi_log_report_follows_request (requested available : Ask → Bool) :
+    Ask.csiLog ∈ reportsIn requested available ↔
+      requested .csiLog = true ∧ available .csiLog = true :=
+  reported_iff_requested_and_available requested available .csiLog
+
+/-- The idle/inactive measurements report follows the request. -/
+@[req "REQ-38331-6.2.2-079"]
+theorem idle_measurement_report_follows_request (requested available : Ask → Bool) :
+    Ask.idleMeas ∈ reportsIn requested available ↔
+      requested .idleMeas = true ∧ available .idleMeas = true :=
+  reported_iff_requested_and_available requested available .idleMeas
+
+/-- The logged measurements report follows the request. -/
+@[req "REQ-38331-6.2.2-080"]
+theorem logged_measurement_report_follows_request (requested available : Ask → Bool) :
+    Ask.logMeas ∈ reportsIn requested available ↔
+      requested .logMeas = true ∧ available .logMeas = true :=
+  reported_iff_requested_and_available requested available .logMeas
+
+/-- The mobility history report follows the request. -/
+@[req "REQ-38331-6.2.2-081"]
+theorem mobility_history_report_follows_request (requested available : Ask → Bool) :
+    Ask.mobilityHistory ∈ reportsIn requested available ↔
+      requested .mobilityHistory = true ∧ available .mobilityHistory = true :=
+  reported_iff_requested_and_available requested available .mobilityHistory
+
+/-- The random access report follows the request. -/
+@[req "REQ-38331-6.2.2-082"]
+theorem random_access_report_follows_request (requested available : Ask → Bool) :
+    Ask.randomAccess ∈ reportsIn requested available ↔
+      requested .randomAccess = true ∧ available .randomAccess = true :=
+  reported_iff_requested_and_available requested available .randomAccess
+
+/-- The reselection measurements report follows the request. -/
+@[req "REQ-38331-6.2.2-083"]
+theorem reselection_measurement_report_follows_request (requested available : Ask → Bool) :
+    Ask.reselectionMeas ∈ reportsIn requested available ↔
+      requested .reselectionMeas = true ∧ available .reselectionMeas = true :=
+  reported_iff_requested_and_available requested available .reselectionMeas
 
 /-- The radio link failure, successful handover and successful PSCell change
 reports follow the request in the same way. -/
@@ -561,39 +721,45 @@ def flightPathReport (request : Option FlightPathRequest) (available : List WayP
 
 #guard flightPathReport (some ⟨1, false⟩) [⟨7, some 3⟩, ⟨8, none⟩] = some [⟨7, none⟩]
 
-/-- With no SSB above the consolidation threshold, or no threshold, the number
-of good SSBs is one. -/
+/-- With no SSB of the serving cell above `absThreshSS-BlocksConsolidation`, or
+no threshold, the `numberOfGoodSSB` of the serving cell is one. -/
 @[req "REQ-38331-6.2.2-087"]
-def numberOfGoodSsb (threshold : Option Int) (ssbs : List Int) : Nat :=
-  max 1 (match threshold with
-    | some t => (ssbs.filter fun s => decide (t < s)).length
+def servingCellNumberOfGoodSsb (absThreshSsBlocksConsolidation : Option Int)
+    (servingCellSsbQuantities : List Int) : Nat :=
+  max 1 (match absThreshSsBlocksConsolidation with
+    | some t => (servingCellSsbQuantities.filter fun q => decide (t < q)).length
     | none => 1)
 
-theorem at_least_one_good_ssb (t : Option Int) (s : List Int) : 1 ≤ numberOfGoodSsb t s :=
+theorem at_least_one_good_ssb (t : Option Int) (s : List Int) :
+    1 ≤ servingCellNumberOfGoodSsb t s :=
   Nat.le_max_left _ _
 
 /-- `perRAInfoList-v1660` and `-v1800` have one entry for each entry of
 `perRAInfoList-r16`, in the same order. -/
 @[req "REQ-38331-6.2.2-088"]
-def perRaInfoLists {α β γ : Type} (base : List α) (v1660 : Option (List β))
-    (v1800 : Option (List γ)) : Option (List (α × Option β) × List (α × Option γ)) :=
-  (ListRules.paired base v1660).bind fun a => (ListRules.paired base v1800).map (a, ·)
+def perRaInfoLists {α β γ : Type} (perRaInfoListR16 : List α)
+    (perRaInfoListV1660 : Option (List β)) (perRaInfoListV1800 : Option (List γ)) :
+    Option (List (α × Option β) × List (α × Option γ)) :=
+  (ListRules.paired perRaInfoListR16 perRaInfoListV1660).bind fun a =>
+    (ListRules.paired perRaInfoListR16 perRaInfoListV1800).map (a, ·)
 
-/-- Times are capped at 48 hours. -/
+/-- `timeSinceSdt-Execution` is capped at 172800 seconds. -/
 @[req "REQ-38331-6.2.2-089"]
-def cappedSeconds (s : Nat) : Nat := min s 172800
+def timeSinceSdtExecution (secondsSinceSdtExecution : Nat) : Nat :=
+  min secondsSinceSdtExecution 172800
 
-/-- Distances are reported in steps of 50 m, rounded down. -/
+/-- `distanceFromReference1` counts steps of 50 m, rounded down. -/
 @[req "REQ-38331-6.2.2-090"]
-def distanceStep (metres : Nat) : Nat := metres / 50
+def distanceFromReference1 (actualDistanceMetres : Nat) : Nat := actualDistanceMetres / 50
 
-theorem distance_rounded_down (m : Nat) : distanceStep m * 50 ≤ m := Nat.div_mul_le_self _ _
+theorem distance_rounded_down (m : Nat) : distanceFromReference1 m * 50 ≤ m :=
+  Nat.div_mul_le_self _ _
 
 /-! ## Examples -/
 
 #guard segmentsValid 9000 [⟨0, 9000⟩, ⟨1, 100⟩] = true
 #guard scope { area16 := some 1, cagList := some 2 } = .areas (some 1) (some 2)
-#guard numberOfGoodSsb (some (-90)) [-100, -95] = 1
+#guard servingCellNumberOfGoodSsb (some (-90)) [-100, -95] = 1
 #guard decide (Assistance.Valid { drxShort := some 8, drxLong := some 40 })
 
 end FiveGLean.TS38331.FieldMsg
