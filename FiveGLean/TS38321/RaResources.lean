@@ -80,7 +80,6 @@ def listMin (l : List Nat) : Nat := l.foldl min (l.headD 0)
 
 /-- Mixed Msg1 repetition for 2nd-RO with `sbfd-RACH-SingleConfig`: uses SBFD thresholds when
 configured, falling back to plain RSRP thresholds (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-063" "REQ-38321-5.1.1-064" "REQ-38321-5.1.1-065" "REQ-38321-5.1.1-066"]
 def msg1RepMixedSbfdSingle (f : RepFacts) : Msg1Rep :=
   let q := [8, 4, 2].filter fun x =>
     x ∈ f.bwpRepNumbers &&
@@ -91,7 +90,6 @@ def msg1RepMixedSbfdSingle (f : RepFacts) : Msg1Rep :=
 
 /-- Mixed Msg1 repetition for 2nd-RO with `sbfd-RACH-DualConfig`: uses SBFD thresholds only
 (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-067" "REQ-38321-5.1.1-068" "REQ-38321-5.1.1-069" "REQ-38321-5.1.1-070"]
 def msg1RepMixedSbfdDual (f : RepFacts) : Msg1Rep :=
   let q := [8, 4, 2].filter fun x =>
     x ∈ f.bwpRepNumbers &&
@@ -102,7 +100,6 @@ def msg1RepMixedSbfdDual (f : RepFacts) : Msg1Rep :=
 
 /-- Mixed Msg1 repetition when neither 2nd-RO SBFD mode applies: uses plain RSRP thresholds
 (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-071" "REQ-38321-5.1.1-072" "REQ-38321-5.1.1-073" "REQ-38321-5.1.1-074"]
 def msg1RepMixedPlain (f : RepFacts) : Msg1Rep :=
   let q := [8, 4, 2].filter fun x =>
     x ∈ f.bwpRepNumbers &&
@@ -124,7 +121,6 @@ def msg1RepMixed (f : RepFacts) (ro : RoType) : Msg1Rep :=
 
 /-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-SingleConfig` and at least one threshold
 configured: selects qualifying numbers among 8, 4, 2, else the lowest configured (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-076" "REQ-38321-5.1.1-077" "REQ-38321-5.1.1-078" "REQ-38321-5.1.1-079"]
 def msg1RepOnlySbfdSingleThr (f : RepFacts) : List Nat :=
   let q := [8, 4, 2].filter fun x =>
     match (f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x) with
@@ -133,14 +129,12 @@ def msg1RepOnlySbfdSingleThr (f : RepFacts) : List Nat :=
   if q.isEmpty then [listMin f.bwpRepNumbers] else q
 
 /-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-SingleConfig` (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-080"]
 def msg1RepOnlySbfdSingle (f : RepFacts) : Msg1Rep :=
   let any := [8, 4, 2].any fun x => ((f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x)).isSome
   { applicable := true, numbers := if any then msg1RepOnlySbfdSingleThr f else f.bwpRepNumbers.take 1 }
 
 /-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-DualConfig` and at least one SBFD threshold
 configured: selects qualifying numbers among 8, 4, 2, else the lowest configured (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-081" "REQ-38321-5.1.1-082" "REQ-38321-5.1.1-083" "REQ-38321-5.1.1-084"]
 def msg1RepOnlySbfdDualThr (f : RepFacts) : List Nat :=
   let q := [8, 4, 2].filter fun x =>
     match f.sbfdThr.get x with
@@ -149,14 +143,12 @@ def msg1RepOnlySbfdDualThr (f : RepFacts) : List Nat :=
   if q.isEmpty then [listMin f.bwpRepNumbers] else q
 
 /-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-DualConfig` (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-085"]
 def msg1RepOnlySbfdDual (f : RepFacts) : Msg1Rep :=
   let any := [8, 4, 2].any fun x => (f.sbfdThr.get x).isSome
   { applicable := true, numbers := if any then msg1RepOnlySbfdDualThr f else f.bwpRepNumbers.take 1 }
 
 /-- Only-repetition BWP, plain mode with at least one RSRP threshold configured: selects
 qualifying numbers among 8, 4, 2, else the lowest configured (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-086" "REQ-38321-5.1.1-087" "REQ-38321-5.1.1-088" "REQ-38321-5.1.1-089"]
 def msg1RepOnlyPlainThr (f : RepFacts) : List Nat :=
   let q := [8, 4, 2].filter fun x =>
     match f.rsrpThr.get x with
@@ -165,7 +157,6 @@ def msg1RepOnlyPlainThr (f : RepFacts) : List Nat :=
   if q.isEmpty then [listMin f.bwpRepNumbers] else q
 
 /-- Only-repetition BWP, plain mode (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-090"]
 def msg1RepOnlyPlain (f : RepFacts) : Msg1Rep :=
   let any := [8, 4, 2].any fun x => (f.rsrpThr.get x).isSome
   { applicable := true, numbers := if any then msg1RepOnlyPlainThr f else f.bwpRepNumbers.take 1 }
@@ -174,7 +165,6 @@ def msg1RepOnlyPlain (f : RepFacts) : Msg1Rep :=
 when thresholds are configured the numbers include those whose threshold is
 above the RSRP, else the lowest number configured for the BWP; without any
 threshold, the number configured for the BWP (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-075"]
 def msg1RepOnly (f : RepFacts) (ro : RoType) : Msg1Rep :=
   if ro == .second && f.sbfdSingle then msg1RepOnlySbfdSingle f
   else if ro == .second && f.sbfdDual then msg1RepOnlySbfdDual f
@@ -233,6 +223,341 @@ theorem siMsg1Rep_not_met (f : RepFacts) (h2 : f.siRep2 = false) (h4 : f.siRep4 
 theorem msg1RepOnly_applicable (f : RepFacts) (ro : RoType) : (msg1RepOnly f ro).applicable = true := by
   unfold msg1RepOnly msg1RepOnlySbfdSingle msg1RepOnlySbfdDual msg1RepOnlyPlain
   split <;> (try split) <;> rfl
+
+/-! ## The repetition rules, stated on `msg1RepDecision`
+
+The threshold functions above hold no mode condition of their own: the
+theorems below state each rule under the conditions that select it. -/
+
+private theorem isEmpty_false_of_mem {l : List Nat} {x : Nat} (h : x ∈ l) : l.isEmpty = false := by
+  cases l
+  · simp at h
+  · rfl
+
+/-- The BWP has sets with and without `msg1-Repetitions` and no contention-free
+resources were provided: the mixed rules decide. -/
+theorem msg1RepDecision_mixed (f : RepFacts) (ro : RoType) (hc : f.cfraProvided = false)
+    (hl : f.ltmCeCfra = false) (hm : f.msg1Mixed = true) :
+    msg1RepDecision f ro = msg1RepMixed f ro := by
+  simp [msg1RepDecision, hc, hl, hm]
+
+/-- The BWP has only sets with `msg1-Repetitions` and no number was indicated
+for contention-free resources: the only-repetition rules decide. -/
+theorem msg1RepDecision_only (f : RepFacts) (ro : RoType)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true) :
+    msg1RepDecision f ro = msg1RepOnly f ro := by
+  simp [msg1RepDecision, hn, hd, hm, ho]
+
+/-- Mixed BWP, second PRACH occasions with `sbfd-RACH-SingleConfig`: a number with a set in the BWP and a threshold
+above the RSRP makes Msg1 repetition applicable and is one of its numbers. -/
+@[req "REQ-38321-5.1.1-063" "REQ-38321-5.1.1-064" "REQ-38321-5.1.1-065"]
+theorem msg1Rep_mixed_sbfdSingle_includes (f : RepFacts) (x : Nat) (t : Int)
+    (hc : f.cfraProvided = false) (hl : f.ltmCeCfra = false) (hm : f.msg1Mixed = true)
+    (hs : f.sbfdSingle = true) (hx : x ∈ [8, 4, 2]) (hb : x ∈ f.bwpRepNumbers)
+    (ht : ((f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x)) = some t) (h : f.rsrp < t) :
+    (msg1RepDecision f .second).applicable = true ∧ x ∈ (msg1RepDecision f .second).numbers := by
+  have e : msg1RepMixed f .second = msg1RepMixedSbfdSingle f := by simp [msg1RepMixed, hs]
+  rw [msg1RepDecision_mixed f .second hc hl hm, e]
+  have hq : x ∈ (msg1RepMixedSbfdSingle f).numbers := List.mem_filter.2 ⟨hx, by simp only [ht, hb, h, decide_true, Bool.and_self]⟩
+  exact ⟨congrArg (!·) (isEmpty_false_of_mem hq), hq⟩
+
+/-- Mixed BWP, second PRACH occasions with `sbfd-RACH-SingleConfig`: when no configured threshold is above the RSRP, Msg1
+repetition is not applicable. -/
+@[req "REQ-38321-5.1.1-066"]
+theorem msg1Rep_mixed_sbfdSingle_none (f : RepFacts)
+    (hc : f.cfraProvided = false) (hl : f.ltmCeCfra = false) (hm : f.msg1Mixed = true)
+    (hs : f.sbfdSingle = true)
+    (hno : ∀ x ∈ [8, 4, 2], ∀ t, ((f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x)) = some t → t ≤ f.rsrp) :
+    (msg1RepDecision f .second).applicable = false := by
+  have e : msg1RepMixed f .second = msg1RepMixedSbfdSingle f := by simp [msg1RepMixed, hs]
+  rw [msg1RepDecision_mixed f .second hc hl hm, e]
+  have hq : (msg1RepMixedSbfdSingle f).numbers = [] := by
+    refine List.filter_eq_nil_iff.2 fun y hy => ?_
+    have := hno y hy
+    cases hg : ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)) with
+    | none => simp [*]
+    | some t => simp [*, Int.not_lt.2 (this t hg)]
+  exact congrArg (fun l => !l.isEmpty) hq
+
+/-- Mixed BWP, second PRACH occasions with `sbfd-RACH-DualConfig`: a number with a set in the BWP and a threshold
+above the RSRP makes Msg1 repetition applicable and is one of its numbers. -/
+@[req "REQ-38321-5.1.1-067" "REQ-38321-5.1.1-068" "REQ-38321-5.1.1-069"]
+theorem msg1Rep_mixed_sbfdDual_includes (f : RepFacts) (x : Nat) (t : Int)
+    (hc : f.cfraProvided = false) (hl : f.ltmCeCfra = false) (hm : f.msg1Mixed = true)
+    (hs : f.sbfdSingle = false) (hu : f.sbfdDual = true) (hx : x ∈ [8, 4, 2]) (hb : x ∈ f.bwpRepNumbers)
+    (ht : (f.sbfdThr.get x) = some t) (h : f.rsrp < t) :
+    (msg1RepDecision f .second).applicable = true ∧ x ∈ (msg1RepDecision f .second).numbers := by
+  have e : msg1RepMixed f .second = msg1RepMixedSbfdDual f := by simp [msg1RepMixed, hs, hu]
+  rw [msg1RepDecision_mixed f .second hc hl hm, e]
+  have hq : x ∈ (msg1RepMixedSbfdDual f).numbers := List.mem_filter.2 ⟨hx, by simp only [ht, hb, h, decide_true, Bool.and_self]⟩
+  exact ⟨congrArg (!·) (isEmpty_false_of_mem hq), hq⟩
+
+/-- Mixed BWP, second PRACH occasions with `sbfd-RACH-DualConfig`: when no configured threshold is above the RSRP, Msg1
+repetition is not applicable. -/
+@[req "REQ-38321-5.1.1-070"]
+theorem msg1Rep_mixed_sbfdDual_none (f : RepFacts)
+    (hc : f.cfraProvided = false) (hl : f.ltmCeCfra = false) (hm : f.msg1Mixed = true)
+    (hs : f.sbfdSingle = false) (hu : f.sbfdDual = true)
+    (hno : ∀ x ∈ [8, 4, 2], ∀ t, (f.sbfdThr.get x) = some t → t ≤ f.rsrp) :
+    (msg1RepDecision f .second).applicable = false := by
+  have e : msg1RepMixed f .second = msg1RepMixedSbfdDual f := by simp [msg1RepMixed, hs, hu]
+  rw [msg1RepDecision_mixed f .second hc hl hm, e]
+  have hq : (msg1RepMixedSbfdDual f).numbers = [] := by
+    refine List.filter_eq_nil_iff.2 fun y hy => ?_
+    have := hno y hy
+    cases hg : (f.sbfdThr.get y) with
+    | none => simp [*]
+    | some t => simp [*, Int.not_lt.2 (this t hg)]
+  exact congrArg (fun l => !l.isEmpty) hq
+
+/-- Mixed BWP, neither second-occasion SBFD mode: a number with a set in the BWP and a threshold
+above the RSRP makes Msg1 repetition applicable and is one of its numbers. -/
+@[req "REQ-38321-5.1.1-071" "REQ-38321-5.1.1-072" "REQ-38321-5.1.1-073"]
+theorem msg1Rep_mixed_plain_includes (f : RepFacts) (x : Nat) (t : Int)
+    (hc : f.cfraProvided = false) (hl : f.ltmCeCfra = false) (hm : f.msg1Mixed = true)
+    (ro : RoType) (hs : (ro == .second && f.sbfdSingle) = false)
+    (hu : (ro == .second && f.sbfdDual) = false) (hx : x ∈ [8, 4, 2]) (hb : x ∈ f.bwpRepNumbers)
+    (ht : (f.rsrpThr.get x) = some t) (h : f.rsrp < t) :
+    (msg1RepDecision f ro).applicable = true ∧ x ∈ (msg1RepDecision f ro).numbers := by
+  have e : msg1RepMixed f ro = msg1RepMixedPlain f := by simp [msg1RepMixed, hs, hu]
+  rw [msg1RepDecision_mixed f ro hc hl hm, e]
+  have hq : x ∈ (msg1RepMixedPlain f).numbers := List.mem_filter.2 ⟨hx, by simp only [ht, hb, h, decide_true, Bool.and_self]⟩
+  exact ⟨congrArg (!·) (isEmpty_false_of_mem hq), hq⟩
+
+/-- Mixed BWP, neither second-occasion SBFD mode: when no configured threshold is above the RSRP, Msg1
+repetition is not applicable. -/
+@[req "REQ-38321-5.1.1-074"]
+theorem msg1Rep_mixed_plain_none (f : RepFacts)
+    (hc : f.cfraProvided = false) (hl : f.ltmCeCfra = false) (hm : f.msg1Mixed = true)
+    (ro : RoType) (hs : (ro == .second && f.sbfdSingle) = false)
+    (hu : (ro == .second && f.sbfdDual) = false)
+    (hno : ∀ x ∈ [8, 4, 2], ∀ t, (f.rsrpThr.get x) = some t → t ≤ f.rsrp) :
+    (msg1RepDecision f ro).applicable = false := by
+  have e : msg1RepMixed f ro = msg1RepMixedPlain f := by simp [msg1RepMixed, hs, hu]
+  rw [msg1RepDecision_mixed f ro hc hl hm, e]
+  have hq : (msg1RepMixedPlain f).numbers = [] := by
+    refine List.filter_eq_nil_iff.2 fun y hy => ?_
+    have := hno y hy
+    cases hg : (f.rsrpThr.get y) with
+    | none => simp [*]
+    | some t => simp [*, Int.not_lt.2 (this t hg)]
+  exact congrArg (fun l => !l.isEmpty) hq
+
+/-- A BWP with only sets with `msg1-Repetitions`: Msg1 repetition is applicable. -/
+@[req "REQ-38321-5.1.1-075"]
+theorem msg1Rep_only_applicable (f : RepFacts) (ro : RoType)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true) :
+    (msg1RepDecision f ro).applicable = true := by
+  rw [msg1RepDecision_only f ro hn hd hm ho]
+  exact msg1RepOnly_applicable f ro
+
+/-- Only-repetition BWP, second PRACH occasions with `sbfd-RACH-SingleConfig`: a number whose threshold is configured
+and above the RSRP is one of the applicable numbers. -/
+@[req "REQ-38321-5.1.1-076" "REQ-38321-5.1.1-077" "REQ-38321-5.1.1-078"]
+theorem msg1Rep_only_sbfdSingle_includes (f : RepFacts) (x : Nat) (t : Int)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (hs : f.sbfdSingle = true) (hx : x ∈ [8, 4, 2])
+    (ht : ((f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x)) = some t) (h : f.rsrp < t) :
+    x ∈ (msg1RepDecision f .second).numbers := by
+  have e : msg1RepOnly f .second = msg1RepOnlySbfdSingle f := by simp [msg1RepOnly, hs]
+  rw [msg1RepDecision_only f .second hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)).isSome) = true :=
+    List.any_eq_true.2 ⟨x, hx, by simp only [ht, Option.isSome_some]⟩
+  have hq : x ∈ msg1RepOnlySbfdSingleThr f := by
+    have hf : x ∈ [8, 4, 2].filter (fun y =>
+        match ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)) with
+        | some t => decide (f.rsrp < t)
+        | none => false) := List.mem_filter.2 ⟨hx, by simp only [ht, h, decide_true]⟩
+    unfold msg1RepOnlySbfdSingleThr
+    simp only [isEmpty_false_of_mem hf]
+    exact hf
+  simpa only [msg1RepOnlySbfdSingle, hany, ite_true] using hq
+
+/-- Only-repetition BWP, second PRACH occasions with `sbfd-RACH-SingleConfig`: thresholds are configured but none is above
+the RSRP, so the number is the lowest one configured for the BWP. -/
+@[req "REQ-38321-5.1.1-079"]
+theorem msg1Rep_only_sbfdSingle_lowest (f : RepFacts) (x : Nat) (t : Int)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (hs : f.sbfdSingle = true) (hx : x ∈ [8, 4, 2])
+    (ht : ((f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x)) = some t)
+    (hno : ∀ y ∈ [8, 4, 2], ∀ u, ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)) = some u → u ≤ f.rsrp) :
+    (msg1RepDecision f .second).numbers = [listMin f.bwpRepNumbers] := by
+  have e : msg1RepOnly f .second = msg1RepOnlySbfdSingle f := by simp [msg1RepOnly, hs]
+  rw [msg1RepDecision_only f .second hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)).isSome) = true :=
+    List.any_eq_true.2 ⟨x, hx, by simp only [ht, Option.isSome_some]⟩
+  have hf : [8, 4, 2].filter (fun y =>
+      match ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)) with
+      | some u => decide (f.rsrp < u)
+      | none => false) = [] := by
+    refine List.filter_eq_nil_iff.2 fun y hy => ?_
+    have := hno y hy
+    cases hg : ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)) with
+    | none => simp [*]
+    | some u => simp [*, Int.not_lt.2 (this u hg)]
+  simp only [msg1RepOnlySbfdSingle, hany, ite_true, msg1RepOnlySbfdSingleThr, hf, List.isEmpty_nil]
+
+/-- Only-repetition BWP, second PRACH occasions with `sbfd-RACH-SingleConfig`: without any threshold the number is the one
+configured for the BWP. -/
+@[req "REQ-38321-5.1.1-080"]
+theorem msg1Rep_only_sbfdSingle_unconfigured (f : RepFacts)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (hs : f.sbfdSingle = true)
+    (hno : ∀ x ∈ [8, 4, 2], ((f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x)) = none) :
+    (msg1RepDecision f .second).numbers = f.bwpRepNumbers.take 1 := by
+  have e : msg1RepOnly f .second = msg1RepOnlySbfdSingle f := by simp [msg1RepOnly, hs]
+  rw [msg1RepDecision_only f .second hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => ((f.sbfdThr.get y).orElse (fun _ => f.rsrpThr.get y)).isSome) = false :=
+    List.any_eq_false.2 fun y hy => by
+      simp only [hno y hy, Option.isSome_none, Bool.false_eq_true, not_false_eq_true]
+  simp only [msg1RepOnlySbfdSingle, hany, Bool.false_eq_true, ite_false]
+
+/-- Only-repetition BWP, second PRACH occasions with `sbfd-RACH-DualConfig`: a number whose threshold is configured
+and above the RSRP is one of the applicable numbers. -/
+@[req "REQ-38321-5.1.1-081" "REQ-38321-5.1.1-082" "REQ-38321-5.1.1-083"]
+theorem msg1Rep_only_sbfdDual_includes (f : RepFacts) (x : Nat) (t : Int)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (hs : f.sbfdSingle = false) (hu : f.sbfdDual = true) (hx : x ∈ [8, 4, 2])
+    (ht : (f.sbfdThr.get x) = some t) (h : f.rsrp < t) :
+    x ∈ (msg1RepDecision f .second).numbers := by
+  have e : msg1RepOnly f .second = msg1RepOnlySbfdDual f := by simp [msg1RepOnly, hs, hu]
+  rw [msg1RepDecision_only f .second hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => (f.sbfdThr.get y).isSome) = true :=
+    List.any_eq_true.2 ⟨x, hx, by simp only [ht, Option.isSome_some]⟩
+  have hq : x ∈ msg1RepOnlySbfdDualThr f := by
+    have hf : x ∈ [8, 4, 2].filter (fun y =>
+        match (f.sbfdThr.get y) with
+        | some t => decide (f.rsrp < t)
+        | none => false) := List.mem_filter.2 ⟨hx, by simp only [ht, h, decide_true]⟩
+    unfold msg1RepOnlySbfdDualThr
+    simp only [isEmpty_false_of_mem hf]
+    exact hf
+  simpa only [msg1RepOnlySbfdDual, hany, ite_true] using hq
+
+/-- Only-repetition BWP, second PRACH occasions with `sbfd-RACH-DualConfig`: thresholds are configured but none is above
+the RSRP, so the number is the lowest one configured for the BWP. -/
+@[req "REQ-38321-5.1.1-084"]
+theorem msg1Rep_only_sbfdDual_lowest (f : RepFacts) (x : Nat) (t : Int)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (hs : f.sbfdSingle = false) (hu : f.sbfdDual = true) (hx : x ∈ [8, 4, 2])
+    (ht : (f.sbfdThr.get x) = some t)
+    (hno : ∀ y ∈ [8, 4, 2], ∀ u, (f.sbfdThr.get y) = some u → u ≤ f.rsrp) :
+    (msg1RepDecision f .second).numbers = [listMin f.bwpRepNumbers] := by
+  have e : msg1RepOnly f .second = msg1RepOnlySbfdDual f := by simp [msg1RepOnly, hs, hu]
+  rw [msg1RepDecision_only f .second hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => (f.sbfdThr.get y).isSome) = true :=
+    List.any_eq_true.2 ⟨x, hx, by simp only [ht, Option.isSome_some]⟩
+  have hf : [8, 4, 2].filter (fun y =>
+      match (f.sbfdThr.get y) with
+      | some u => decide (f.rsrp < u)
+      | none => false) = [] := by
+    refine List.filter_eq_nil_iff.2 fun y hy => ?_
+    have := hno y hy
+    cases hg : (f.sbfdThr.get y) with
+    | none => simp [*]
+    | some u => simp [*, Int.not_lt.2 (this u hg)]
+  simp only [msg1RepOnlySbfdDual, hany, ite_true, msg1RepOnlySbfdDualThr, hf, List.isEmpty_nil]
+
+/-- Only-repetition BWP, second PRACH occasions with `sbfd-RACH-DualConfig`: without any threshold the number is the one
+configured for the BWP. -/
+@[req "REQ-38321-5.1.1-085"]
+theorem msg1Rep_only_sbfdDual_unconfigured (f : RepFacts)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (hs : f.sbfdSingle = false) (hu : f.sbfdDual = true)
+    (hno : ∀ x ∈ [8, 4, 2], (f.sbfdThr.get x) = none) :
+    (msg1RepDecision f .second).numbers = f.bwpRepNumbers.take 1 := by
+  have e : msg1RepOnly f .second = msg1RepOnlySbfdDual f := by simp [msg1RepOnly, hs, hu]
+  rw [msg1RepDecision_only f .second hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => (f.sbfdThr.get y).isSome) = false :=
+    List.any_eq_false.2 fun y hy => by
+      simp only [hno y hy, Option.isSome_none, Bool.false_eq_true, not_false_eq_true]
+  simp only [msg1RepOnlySbfdDual, hany, Bool.false_eq_true, ite_false]
+
+/-- Only-repetition BWP, neither second-occasion SBFD mode: a number whose threshold is configured
+and above the RSRP is one of the applicable numbers. -/
+@[req "REQ-38321-5.1.1-086" "REQ-38321-5.1.1-087" "REQ-38321-5.1.1-088"]
+theorem msg1Rep_only_plain_includes (f : RepFacts) (x : Nat) (t : Int)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (ro : RoType) (hs : (ro == .second && f.sbfdSingle) = false)
+    (hu : (ro == .second && f.sbfdDual) = false) (hx : x ∈ [8, 4, 2])
+    (ht : (f.rsrpThr.get x) = some t) (h : f.rsrp < t) :
+    x ∈ (msg1RepDecision f ro).numbers := by
+  have e : msg1RepOnly f ro = msg1RepOnlyPlain f := by simp [msg1RepOnly, hs, hu]
+  rw [msg1RepDecision_only f ro hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => (f.rsrpThr.get y).isSome) = true :=
+    List.any_eq_true.2 ⟨x, hx, by simp only [ht, Option.isSome_some]⟩
+  have hq : x ∈ msg1RepOnlyPlainThr f := by
+    have hf : x ∈ [8, 4, 2].filter (fun y =>
+        match (f.rsrpThr.get y) with
+        | some t => decide (f.rsrp < t)
+        | none => false) := List.mem_filter.2 ⟨hx, by simp only [ht, h, decide_true]⟩
+    unfold msg1RepOnlyPlainThr
+    simp only [isEmpty_false_of_mem hf]
+    exact hf
+  simpa only [msg1RepOnlyPlain, hany, ite_true] using hq
+
+/-- Only-repetition BWP, neither second-occasion SBFD mode: thresholds are configured but none is above
+the RSRP, so the number is the lowest one configured for the BWP. -/
+@[req "REQ-38321-5.1.1-089"]
+theorem msg1Rep_only_plain_lowest (f : RepFacts) (x : Nat) (t : Int)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (ro : RoType) (hs : (ro == .second && f.sbfdSingle) = false)
+    (hu : (ro == .second && f.sbfdDual) = false) (hx : x ∈ [8, 4, 2])
+    (ht : (f.rsrpThr.get x) = some t)
+    (hno : ∀ y ∈ [8, 4, 2], ∀ u, (f.rsrpThr.get y) = some u → u ≤ f.rsrp) :
+    (msg1RepDecision f ro).numbers = [listMin f.bwpRepNumbers] := by
+  have e : msg1RepOnly f ro = msg1RepOnlyPlain f := by simp [msg1RepOnly, hs, hu]
+  rw [msg1RepDecision_only f ro hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => (f.rsrpThr.get y).isSome) = true :=
+    List.any_eq_true.2 ⟨x, hx, by simp only [ht, Option.isSome_some]⟩
+  have hf : [8, 4, 2].filter (fun y =>
+      match (f.rsrpThr.get y) with
+      | some u => decide (f.rsrp < u)
+      | none => false) = [] := by
+    refine List.filter_eq_nil_iff.2 fun y hy => ?_
+    have := hno y hy
+    cases hg : (f.rsrpThr.get y) with
+    | none => simp [*]
+    | some u => simp [*, Int.not_lt.2 (this u hg)]
+  simp only [msg1RepOnlyPlain, hany, ite_true, msg1RepOnlyPlainThr, hf, List.isEmpty_nil]
+
+/-- Only-repetition BWP, neither second-occasion SBFD mode: without any threshold the number is the one
+configured for the BWP. -/
+@[req "REQ-38321-5.1.1-090"]
+theorem msg1Rep_only_plain_unconfigured (f : RepFacts)
+    (hn : (f.ltmCeCfra && f.ltmCeRepNum != 0) = false)
+    (hd : (f.cfraProvided && f.dedicatedRepNum.isSome) = false)
+    (hm : f.msg1Mixed = false) (ho : f.msg1Only = true)
+    (ro : RoType) (hs : (ro == .second && f.sbfdSingle) = false)
+    (hu : (ro == .second && f.sbfdDual) = false)
+    (hno : ∀ x ∈ [8, 4, 2], (f.rsrpThr.get x) = none) :
+    (msg1RepDecision f ro).numbers = f.bwpRepNumbers.take 1 := by
+  have e : msg1RepOnly f ro = msg1RepOnlyPlain f := by simp [msg1RepOnly, hs, hu]
+  rw [msg1RepDecision_only f ro hn hd hm ho, e]
+  have hany : [8, 4, 2].any (fun y => (f.rsrpThr.get y).isSome) = false :=
+    List.any_eq_false.2 fun y hy => by
+      simp only [hno y hy, Option.isSome_none, Bool.false_eq_true, not_false_eq_true]
+  simp only [msg1RepOnlyPlain, hany, Bool.false_eq_true, ite_false]
 
 /-! ## `rach-ConfigAdapt` and availability of sets (clauses 5.1.1b, 5.1.1c) -/
 
@@ -350,7 +675,7 @@ def identifyByFeature (f : RaFeature) (cands : List RaSet) : List RaSet :=
 sets with Msg1 repetition and identical feature combination pick the highest repetition number;
 otherwise recurse on the identified sets (or on the previous candidates when none matched)
 (clause 5.1.1d). -/
-@[req "REQ-38321-5.1.1-104" "REQ-38321-5.1.1-105" "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
+@[req "REQ-38321-5.1.1-104" "REQ-38321-5.1.1-105"]
 def selectByPriorityStep (f : RaFeature) (cands : List RaSet)
     (cont : List RaSet → Option RaSet) : Option RaSet :=
   match identifyByFeature f cands with
@@ -368,7 +693,7 @@ selected, else the procedure is repeated on the identified sets with the
 remaining features; if none is identified it is repeated on the previous
 candidates. When all features are considered without a decision the first
 remaining candidate is used (the specification does not say; see AMB-9612). -/
-@[req "REQ-38321-5.1.1-103"]
+@[req "REQ-38321-5.1.1-103" "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
 def selectByPriority : List RaFeature → List RaSet → Option RaSet
   | [], cands => cands.head?
   | f :: rest, cands => selectByPriorityStep f cands (selectByPriority rest)
@@ -520,8 +845,6 @@ PRACH occasions if a set with the same feature combination (and the same or a
 higher repetition number when repeating) is available for it. The set is the
 one with the same repetition number if available, else the next higher
 (clause 5.1.4 and 5.1.5). -/
-@[req "REQ-38321-5.1.5-030" "REQ-38321-5.1.5-031" "REQ-38321-5.1.5-036"
-  "REQ-38321-5.1.5-037"]
 def roSwitch (roMax : Option Nat) (counter : Nat) (ro : RoType) (cfraOrSi : Bool)
     (cur : RaSet) (avail : List RaSet) (withRep : Bool) : Option RoSwitch :=
   match roMax with
@@ -554,7 +877,6 @@ theorem roSwitch_cfra (roMax counter ro cur avail withRep) :
 /-- Variable updates when switching `RO_TYPE` to 1st-RO: record the previous ramping step,
 re-initialize parameters from the selected set, re-initialize ramping step and `SCALING_FACTOR_BI`,
 and compute `POWER_OFFSET_RO_TYPE` under `sbfd-RACH-DualConfig` (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-032" "REQ-38321-5.1.5-033" "REQ-38321-5.1.5-034" "REQ-38321-5.1.5-035"]
 def applyRoSwitchToFirst (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
     (bfrCfgOnBwp ded : Bool) : RaVars :=
   let v1 : RaVars := { v with roType := .first, setId := some sw.newSet.id }
@@ -571,7 +893,6 @@ def applyRoSwitchToFirst (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : R
 /-- Variable updates when switching `RO_TYPE` to 2nd-RO: record the previous ramping step,
 re-initialize parameters from the selected set, re-initialize ramping step and `SCALING_FACTOR_BI`,
 and compute `POWER_OFFSET_RO_TYPE` under `sbfd-RACH-DualConfig` (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-038" "REQ-38321-5.1.5-039" "REQ-38321-5.1.5-040" "REQ-38321-5.1.5-041"]
 def applyRoSwitchToSecond (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
     (bfrCfgOnBwp ded : Bool) : RaVars :=
   let v1 : RaVars := { v with roType := .second, setId := some sw.newSet.id }
@@ -603,7 +924,6 @@ resources were provided and the counter equals `preambleTransMax-Msg1-Repetition
 higher repetition number and the same feature combination is selected (the one
 with the lowest such number) and the partition parameters are initialized from
 it (clauses 5.1.4, 5.1.5). -/
-@[req "REQ-38321-5.1.5-042"]
 def repSwitch (repMax : Option Nat) (counter : Nat) (cfraOrSi withRep : Bool) (cur : RaSet)
     (avail : List RaSet) : Option RaSet :=
   match repMax with
@@ -725,7 +1045,6 @@ occasions not before `now` that satisfy the constraints and that the MAC entity
 accepts (`gapOk`: it may take into account measurement and MUSIM gaps), take
 the earliest one's group of consecutive occasions and select one randomly with
 equal probability (the index `draw`, reduced modulo the group size). -/
-@[req "REQ-38321-5.1.2-035" "REQ-38321-5.1.2-052"]
 def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
   let cands := occs.filter fun o => decide (now ≤ o.time) && c.permits o && gapOk o
@@ -763,7 +1082,6 @@ def OccSet.start (s : OccSet) : Nat := (s.occs.map (·.time)).foldl min (s.occs.
 sets with the applicable repetition number whose occasions all satisfy the
 constraints and the gap rule, not before `now`; the earliest start wins, and
 among the sets starting then one is drawn at random. -/
-@[req "REQ-38321-5.1.2-034"]
 def nextOccasionSet (sets : List OccSet) (now : Nat) (repNum : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option OccSet :=
   let cands := sets.filter fun s =>
@@ -808,8 +1126,6 @@ def OccFacts.usable (o : OccFacts) (trig : RaTrigger) (rep : Msg1Rep) (p : Prach
 /-- The restrictions on the PRACH occasion for the selected SSB or CSI-RS (clause 5.1.2): the RO
 type and the mask in force; for SI and SIB1 requests also the association period; for a CSI-RS
 with contention-free resources the occasions of `ra-OccasionList`. -/
-@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033" "REQ-38321-5.1.2-036"
-  "REQ-38321-5.1.2-037"]
 def occasionConstraint (trig : RaTrigger) (ro : RoType) (ssb csi : Option Nat) (o : OccFacts) :
     OccConstraint :=
   let si := trig == .siRequest || trig == .sib1Request
@@ -822,6 +1138,7 @@ Random Access resources associated with Msg1 repetition, the first occasion of
 the next available set of occasions for its repetition number; otherwise the
 next available occasion. Occasions of `rach-ConfigAdapt` that are not
 applicable are not candidates. `none` when no occasion is available. -/
+@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033" "REQ-38321-5.1.2-037"]
 def chooseOccasion (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep) (setRepNum : Option Nat)
     (ssb csi : Option Nat) (o : OccFacts) : Option PrachOcc :=
   let c := occasionConstraint trig ro ssb csi o
@@ -875,7 +1192,6 @@ theorem chooseOccasion_adapt (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
 /-- The PUSCH occasion of a contention-free MSGA: among the occasions of
 `msgA-CFRA-PUSCH` corresponding to the PRACH slot of the selected occasion, the
 one given by `msgA-PUSCH-Resource-Index` of the selected SSB. -/
-@[req "REQ-38321-5.1.2-053"]
 def cfraPuschOccasion (f : MsgAPuschFacts) (prachSlot : Nat) : Option PuschOcc :=
   f.cfraResourceIndex.bind fun idx =>
     f.cfraOccasions.find? fun o => o.prachSlot == prachSlot && o.index == idx
@@ -883,7 +1199,6 @@ def cfraPuschOccasion (f : MsgAPuschFacts) (prachSlot : Nat) : Option PuschOcc :
 /-- The PUSCH occasion of a contention-based MSGA: the one the mapping of
 clause 8.1A of TS 38.213 gives for the selected preamble and PRACH slot; none
 when the pair is not mapped to a valid PUSCH occasion. -/
-@[req "REQ-38321-5.1.2-056"]
 def cbPuschOccasion (f : MsgAPuschFacts) (preamble prachSlot : Nat) : Option PuschOcc :=
   (f.cbMapping.find? fun e => e.1 == preamble && e.2.1 == prachSlot).map (·.2.2)
 
@@ -911,7 +1226,7 @@ and its HARQ information from it); otherwise in the occasion mapped to the
 preamble and PRACH occasion, using the PUSCH configuration of the selected
 group; the grant is delivered only when the pair is mapped to a valid PUSCH
 occasion (clause 5.1.2a). -/
-@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057"]
+@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057" "REQ-38321-5.1.2-053" "REQ-38321-5.1.2-056"]
 def msgAGrant (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)
     (preamble prachSlot : Nat) : Option MsgAGrant :=
   if contentionBased then
@@ -967,7 +1282,6 @@ structure WindowPlan where
 /-- `ra-ResponseWindow` plan for contention-free SpCell beam failure recovery: length from
 `BeamFailureRecoveryConfig`, anchored at the PDCCH occasion on NTN or first PDCCH after the
 preamble on TN, monitoring `recoverySearchSpaceId` for the C-RNTI (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-002" "REQ-38321-5.1.4-003" "REQ-38321-5.1.4-004"]
 def raWindowPlanBfr (ntn : Bool) : WindowPlan :=
   { config := .beamFailureRecoveryConfig,
     anchor := if ntn then .pdcchOccasion else .firstPdcchAfterPreamble,
@@ -976,7 +1290,6 @@ def raWindowPlanBfr (ntn : Bool) : WindowPlan :=
 /-- `ra-ResponseWindow` plan for non-terrestrial networks (non-BFR-CFRA): length from
 `RACH-ConfigCommon`, anchored at the PDCCH occasion after all repetitions when repeating or at
 the PDCCH occasion otherwise (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006" "REQ-38321-5.1.4-010"]
 def raWindowPlanCommonNtn (repetitions : Bool) : WindowPlan :=
   { config := .rachConfigCommon,
     anchor := if repetitions then .pdcchAfterAllRepetitions else .pdcchOccasion,
@@ -985,7 +1298,6 @@ def raWindowPlanCommonNtn (repetitions : Bool) : WindowPlan :=
 /-- `ra-ResponseWindow` plan for terrestrial networks (non-BFR-CFRA): handles Msg1 repetition
 end-of-repetitions anchor, `RACH-ConfigSIB1` for SIB1 requests, `RACH-ConfigCommon` otherwise,
 monitoring the RA-RNTI (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-007" "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
 def raWindowPlanCommonTn (repetitions sib1 : Bool) : WindowPlan :=
   if repetitions then
     { config := .rachConfigCommon, anchor := .firstPdcchAfterAllRepetitions, monitor := [.raRnti] }
@@ -1002,6 +1314,7 @@ request), monitoring the RA-RNTI: on a non-terrestrial network at the PDCCH
 occasion, from the end of all repetitions when repeating; on a terrestrial
 network at the first PDCCH occasion, from the end of all repetitions when
 repeating. -/
+@[req "REQ-38321-5.1.4-002" "REQ-38321-5.1.4-003" "REQ-38321-5.1.4-004"]
 def raResponseWindowPlan (bfrCfra ntn repetitions sib1 : Bool) : WindowPlan :=
   if bfrCfra then raWindowPlanBfr ntn
   else if ntn then raWindowPlanCommonNtn repetitions
@@ -1010,6 +1323,32 @@ def raResponseWindowPlan (bfrCfra ntn repetitions sib1 : Bool) : WindowPlan :=
 /-- `ra-ResponseWindow` for BFR CFRA always monitors the recovery search space for C-RNTI. -/
 theorem raResponseWindowPlan_bfr_monitor (ntn rep sib1 : Bool) :
     (raResponseWindowPlan true ntn rep sib1).monitor = [.recoverySearchSpaceCRnti] := rfl
+
+/-- Not a contention-free beam failure recovery, non-terrestrial network: the window of
+`RACH-ConfigCommon` starts at the PDCCH occasion (after all repetitions when the preamble is
+repeated) and the RA-RNTI is monitored. -/
+@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006" "REQ-38321-5.1.4-010"]
+theorem raResponseWindowPlan_ntn (sib1 : Bool) :
+    (raResponseWindowPlan false true true sib1).anchor = .pdcchAfterAllRepetitions ∧
+    (raResponseWindowPlan false true false sib1).anchor = .pdcchOccasion ∧
+    (∀ rep, (raResponseWindowPlan false true rep sib1).config = .rachConfigCommon ∧
+      (raResponseWindowPlan false true rep sib1).monitor = [.raRnti]) :=
+  ⟨rfl, rfl, fun _ => ⟨rfl, rfl⟩⟩
+
+/-- Not a contention-free beam failure recovery, terrestrial network: the window starts at the
+first PDCCH occasion, after all repetitions when the preamble is repeated, else from
+`RACH-ConfigSIB1` for a SIB1 request and from `RACH-ConfigCommon` otherwise. -/
+@[req "REQ-38321-5.1.4-007" "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
+theorem raResponseWindowPlan_tn (sib1 : Bool) :
+    (raResponseWindowPlan false false true sib1).anchor = .firstPdcchAfterAllRepetitions ∧
+    (raResponseWindowPlan false false false true).config = .rachConfigSib1 ∧
+    (raResponseWindowPlan false false false false).config = .rachConfigCommon ∧
+    (raResponseWindowPlan false false false sib1).anchor = .firstPdcchAfterPreamble ∧
+    (∀ rep, (raResponseWindowPlan false false rep sib1).monitor = [.raRnti]) := by
+  refine ⟨rfl, rfl, rfl, ?_, ?_⟩
+  · cases sib1 <;> rfl
+  · intro rep
+    cases rep <;> cases sib1 <;> rfl
 
 /-- `msgB-ResponseWindow` (clause 5.1.4a): starts at the PDCCH occasion of clause
 8.2A of TS 38.213, monitoring the MSGB-RNTI, and also the C-RNTI when a C-RNTI
