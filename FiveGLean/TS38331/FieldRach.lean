@@ -254,25 +254,24 @@ def msgAValue (configured : Option Nat) : Nat := configured.getD 0
 
 /-! ## MsgA PUSCH -/
 
-structure MsgA (α : Type) where
-  selectedBwp : Option α := none
-  initialBwp : Option α := none
-  redCapInitialBwp : Option α := none
-
 /-- Without `msgA-PUSCH-Config` for the selected UL BWP, that of the initial UL
 BWP is used. -/
 @[req "REQ-38331-6.3.2-210"]
 def msgAPuschConfig {α : Type} (selected initial : Option α) : Option α := selected.or initial
 
-/-- The group A resources of the selected BWP, else of the initial one (the
-RedCap-specific one for (e)RedCap UEs, when configured). -/
+/-- The MsgA PUSCH resources for preambles group A: those of the selected UL BWP,
+else those for group A of the initial UL BWP, or of the RedCap-specific initial
+UL BWP for (e)RedCap UEs when configured. -/
 @[req "REQ-38331-6.3.2-212"]
-def msgAResources {α : Type} (c : MsgA α) (redCap : Bool) : Option α :=
-  c.selectedBwp.orElse fun _ =>
-    if redCap then c.redCapInitialBwp.orElse fun _ => c.initialBwp else c.initialBwp
+def msgAGroupAResources {α : Type}
+    (groupAOfSelectedUlBwp groupAOfInitialUlBwp groupAOfRedCapInitialUlBwp : Option α)
+    (redCapOrERedCapUe : Bool) : Option α :=
+  groupAOfSelectedUlBwp.orElse fun _ =>
+    if redCapOrERedCapUe then groupAOfRedCapInitialUlBwp.orElse fun _ => groupAOfInitialUlBwp
+    else groupAOfInitialUlBwp
 
-theorem selected_bwp_wins {α : Type} (c : MsgA α) (r : Bool) (v : α) (h : c.selectedBwp = some v) :
-    msgAResources c r = some v := by simp [msgAResources, h]
+theorem selected_bwp_wins {α : Type} (i r : Option α) (u : Bool) (v : α) :
+    msgAGroupAResources (some v) i r u = some v := rfl
 
 /-- MsgA uses the PUSCH resources of the preamble group. -/
 @[req "REQ-38331-6.3.2-211" "REQ-38331-6.3.2-213"]
