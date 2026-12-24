@@ -371,7 +371,7 @@ def relSmfTriggerDecide (nonRoaming emergencyInactivityReport sliceUsageControlR
 
 /-- Slice- or AAA-triggered AMF `UpdateSMContext` release reasons (step 1f). -/
 @[req "REQ-23502-4.3.4.2-011" "REQ-23502-4.3.4.2-012"
-  "REQ-23502-4.3.4.2-013" "REQ-23502-4.3.4.2-017"]
+  "REQ-23502-4.3.4.2-013"]
 def relAmfSliceOrAuthReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .sliceInstanceUnavailable => needsN1
   | .nsReauthFailure => needsN1
@@ -380,7 +380,7 @@ def relAmfSliceOrAuthReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → B
   | _ => false
 
 /-- CIoT, MBSR, or MWAB-UE BH AMF `UpdateSMContext` release reasons (step 1f). -/
-@[req "REQ-23502-4.3.4.2-014" "REQ-23502-4.3.4.2-016"]
+@[req "REQ-23502-4.3.4.2-014"]
 def relAmfOptimizationOrAccessReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .cpOnlyNotApplicable => needsN1
   | .mbsrUnauthorized => needsN1
@@ -394,7 +394,6 @@ def relAmfMbsrReleaseAllowed (wasAuthorized isAuthorized : Bool) : Bool :=
   wasAuthorized && !isAuthorized
 
 /-- LADN service-area AMF `UpdateSMContext` release reasons (step 1f). -/
-@[req "REQ-23502-4.3.4.2-018" "REQ-23502-4.3.4.2-019"]
 def relAmfLadnReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
   | .noLadnServiceArea => needsN1
   | .ladnServiceAreaRemoved => needsN1
@@ -402,11 +401,28 @@ def relAmfLadnReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
 
 /-- Whether an AMF `UpdateSMContext` release indication (step 1f) is allowed when N1
 signalling is needed before releasing the SM context. -/
-@[req "REQ-23502-4.3.4.2-010"]
 def relAmfUpdateReleaseAllowed (needsN1 : Bool) (reason : RelAmfReleaseReason) : Bool :=
   relAmfSliceOrAuthReleaseAllowed needsN1 reason ||
   relAmfOptimizationOrAccessReleaseAllowed needsN1 reason ||
   relAmfLadnReleaseAllowed needsN1 reason
+
+/-- The cases in which the AMF may invoke `UpdateSMContext` with a release indication. The first
+four are examples of the case where N1 signalling is needed; the others are cases of their own,
+among them the MWAB-UE BH release and the congested or unavailable slice instance. -/
+@[req "REQ-23502-4.3.4.2-010" "REQ-23502-4.3.4.2-016" "REQ-23502-4.3.4.2-017"]
+def relAmfReleaseIndicationCase (needsN1 : Bool) : RelAmfReleaseReason → Bool
+  | .sliceInstanceUnavailable | .nsReauthFailure | .sliceAuthRevocation
+  | .cpOnlyNotApplicable => needsN1
+  | .mbsrUnauthorized | .mwabBhInvalid | .sliceCongestedOrUnavailable | .noLadnServiceArea
+  | .ladnServiceAreaRemoved => true
+
+/-- The AMF may invoke the release when there was no LADN service area for the DNN and S-NSSAI of
+the PDU Session and it now configures one, or when the session is subject to LADN per DNN and
+S-NSSAI and the service area is removed. -/
+@[req "REQ-23502-4.3.4.2-018" "REQ-23502-4.3.4.2-019"]
+def relAmfLadnAreaChangeRelease (hadArea configuresArea subjectToLadn areaRemoved : Bool) :
+    Bool :=
+  (!hadArea && configuresArea) || (subjectToLadn && areaRemoved)
 
 /-- Every AMF `UpdateSMContext` release reason requires N1 signalling to be needed. -/
 theorem relAmfUpdateReleaseAllowed_iff (needsN1 : Bool) (reason : RelAmfReleaseReason) :

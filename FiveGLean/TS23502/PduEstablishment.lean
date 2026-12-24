@@ -2720,23 +2720,24 @@ theorem pduEst_ran_nas_only_with_resources (info : PduEstN2SmInfo) (tuning : Opt
 and releases all resources. -/
 @[req "REQ-23502-4.3.2.2.1-115"]
 theorem pduEst_n2_up_failure_rejects (ctx : PduEstSmContext) (ran : PduEstRanResponse)
-    (upf : PduEstUpfState) (udm : PduEstUdmState)
+    (upPolicy : PduEstUpPolicy) (upf : PduEstUpfState) (udm : PduEstUdmState)
     (h : ran.upSetupFailed = true) :
-    (pduEstSmfHandleN2Response ctx ran .required upf udm).1.released = true ∧
-    (pduEstSmfHandleN2Response ctx ran .required upf udm).2.2.2 =
+    (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).1.released = true ∧
+    (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).2.2.2 =
       some (pduEstBuildRejectTransfer ctx.pduId .upResourceSetupFailed) := by
   simp [pduEstSmfHandleN2Response, h, pduEstSmfCleanupOnFailure]
 
 /-- Rejected QFIs returned by the (R)AN are removed from the SMF context's QoS profiles. -/
 @[req "REQ-23502-4.3.2.2.1-114"]
 theorem pduEst_rejected_qfis_released (ctx : PduEstSmContext) (ran : PduEstRanResponse)
-    (upf : PduEstUpfState) (udm : PduEstUdmState)
-    (h1 : ran.upSetupFailed = false) (h2 : ran.upEnforcementNotFulfilled = false)
+    (upPolicy : PduEstUpPolicy) (upf : PduEstUpfState) (udm : PduEstUdmState)
+    (h1 : ran.upSetupFailed = false)
+    (h2 : (ran.upEnforcementNotFulfilled && upPolicy == .required) = false)
     (qp : PduEstQosProfile)
-    (hm : qp ∈ (pduEstSmfHandleN2Response ctx ran .required upf udm).1.qosProfiles) :
+    (hm : qp ∈ (pduEstSmfHandleN2Response ctx ran upPolicy upf udm).1.qosProfiles) :
     qp.qfi ∉ ran.rejectedQfis := by
   simp only [pduEstSmfHandleN2Response, h1, h2, Bool.false_eq_true, ↓reduceIte,
-    Bool.false_and, List.mem_filter] at hm
+    List.mem_filter] at hm
   simpa using hm.2
 
 /-- Active MICO mode is deactivated at the UE upon an Emergency Request. -/
