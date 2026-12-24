@@ -25,6 +25,7 @@ structure Ue where
   attachWithImsi : Bool := false
   newPlmn : Bool := false
   hasLastTai : Bool := false
+  /-- The UE supports A/Gb mode or Iu mode. -/
   supportsGsm : Bool := false
   combined : Bool := false
   validLai : Bool := false

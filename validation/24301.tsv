@@ -3602,3 +3602,17 @@ link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.3.1-001	FiveGLean.TS24301.Codec.de
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-9.3.1-002	FiveGLean.TS24301.Codec.decodePdu	1f14c41eea9840cd	b9a06e4ae4f4a814	2d7294138fe2c9ef	| .ok m => .ok (.plain m)
 link	24301-2dd1f6f4-afb8cd.f.c	hollow	REQ-24301-9.7-001	FiveGLean.TS24301.Codec.decodePlain_refuses	8168ffd88af63f2b	7425cb7b75ab29dd	1dafad911c4c77eb	covers the secured message and SERVICE REQUEST but not EMM TRANSPORT
 link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-5.4.4.6-006	FiveGLean.TS24301.Identity.onAttachDuring	2d7b9dded3370ed2	5ab2f8c69c5160cd	2f74788949a485af	!attachPending || differs
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.27-001	FiveGLean.TS24301.Messages.tauWus	406ed77aeae0eba3	5ed17df601f34e56	746570b6708f815b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.27-002	FiveGLean.TS24301.Messages.tauWus	ab027538d68a0089	5ed17df601f34e56	746570b6708f815b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.27-003	FiveGLean.TS24301.Messages.tauWus	20764f8571b3e509	5ed17df601f34e56	746570b6708f815b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.27-004	FiveGLean.TS24301.Messages.tauWus	202e3fea348590ea	5ed17df601f34e56	746570b6708f815b	ieIf (wusGranted c) .wusAssistance
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.28-001	FiveGLean.TS24301.Messages.tauPaging	cf7def9605871516	bbac589c6d7a9458	1e339bb1efd93fa3	ieIf c.ueIncludedNbDrx .nbDrx
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.29-001	FiveGLean.TS24301.Messages.tauPaging	47b408bc2cd38d05	bbac589c6d7a9458	1e339bb1efd93fa3	c.supportsPagingCollisionControl && c.ueIncludedImsiOffset
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.34-001	FiveGLean.TS24301.Messages.tauSatellite	f0dcecadbc0288ab	23cb9507df8da32d	2e217ddaf71a4e37	ieIf c.needsUnavailabilityParameters .unavailability
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.26.36-001	FiveGLean.TS24301.Messages.tauSatellite	d9541021eabc2c25	23cb9507df8da32d	2e217ddaf71a4e37	ieIf c.needsStoreAndForwardParameters .storeAndForward
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.4.2-001	FiveGLean.TS24301.Messages.attachSignature	4e1ff81521cccfe0	482000eb29bd0610	9023c532bb22e223	u.holdsPtmsiSignature && u.holdsPtmsiRai && (u.tinPtmsi || u.tinDeleted)
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.4.2-002	FiveGLean.TS24301.Messages.attachSignature	d112ecb3b9d5928d	482000eb29bd0610	9023c532bb22e223	!withholdsOldIdentity u) .oldPtmsiSignature
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.4.3-001	FiveGLean.TS24301.Messages.attachAdditionalGuti	1ea77b21643c1d48	ea5d2bb5a54703a6	91eca279472663d7	u.tinPtmsi && u.holdsGuti && u.holdsPtmsiRai
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.4.3-002	FiveGLean.TS24301.Messages.attachAdditionalGuti	d112ecb3b9d5928d	ea5d2bb5a54703a6	91eca279472663d7	!withholdsOldIdentity u) .additionalGuti
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.4.4-001	FiveGLean.TS24301.Messages.attachHistory	13262e30d81a2017	9daac4a89d962489	ea1d77880fa45f83	ieIf u.hasLastTai .lastVisitedTai
+link	24301-2dd1f6f4-afb8cd.f.c	ok	REQ-24301-8.2.4.6-001	FiveGLean.TS24301.Messages.attachHistory	e57186cf7fd1db24	9daac4a89d962489	ea1d77880fa45f83	ieIf u.supportsGsm .msNetworkCapability

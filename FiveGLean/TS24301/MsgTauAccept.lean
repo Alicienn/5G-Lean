@@ -77,32 +77,63 @@ def tauSatellite (c : Accept) : List NetIe :=
   ieIf c.needsUnavailabilityParameters .unavailability ++
   ieIf c.needsStoreAndForwardParameters .storeAndForward
 
-@[req "REQ-24301-8.2.26.21-001",
-  req "REQ-24301-8.2.26.23-001",
-  req "REQ-24301-8.2.26.23-002",
-  req "REQ-24301-8.2.26.23-003"]
+/-! ### Permissions of TRACKING AREA UPDATE ACCEPT -/
+
+/-- T3448 may be offered when control plane congestion control is active and the UE supports the
+timer. -/
+@[req "REQ-24301-8.2.26.21-001"]
+def tauMayIncludeT3448 (c : Accept) : Bool := c.cpCongestionActive && c.ueSupportsT3448
+
+/-- T3447 may be offered when the UE indicated service gap control in the request and the EMM
+context holds a service gap time. -/
+@[req "REQ-24301-8.2.26.23-001" "REQ-24301-8.2.26.23-002" "REQ-24301-8.2.26.23-003"]
+def tauMayIncludeT3447 (c : Accept) : Bool := c.ueSupportsServiceGap && c.hasServiceGapTime
+
+/-- A capability identity may be assigned in WB-S1 mode with RACS on both sides. -/
+@[req "REQ-24301-8.2.26.25-001"]
+def tauMayIncludeCapabilityId (c : Accept) : Bool :=
+  c.wbS1 && c.bothSupportRacs && c.assignsCapabilityId
+
+/-- The deletion of the capability identities may be requested in WB-S1 mode with RACS on both
+sides. -/
+@[req "REQ-24301-8.2.26.26-001"]
+def tauMayIncludeCapabilityIdDeletion (c : Accept) : Bool :=
+  c.wbS1 && c.bothSupportRacs && c.deletesCapabilityIds
+
+/-- The additional update result may tell how a combined update succeeded, or a normal update
+requested for CIoT optimizations that succeeded for EPS services and "SMS only". -/
+@[req "REQ-24301-8.2.26.14-001" "REQ-24301-8.2.26.14-002" "REQ-24301-8.2.26.14-003"]
+def tauMayIncludeUpdateResult (c : Accept) : Bool :=
+  (c.combined && (c.successEpsAndNonEps || c.successSmsOnly)) ||
+    (!c.combined && c.ciotRequested && c.successSmsOnly)
+
+/-- The SMS services status may follow a normal update for EPS services and "SMS only" that
+succeeded for EPS services only. -/
+@[req "REQ-24301-8.2.26.19-001"]
+def tauMayIncludeSmsStatus (c : Accept) : Bool :=
+  !c.combined && c.smsOnlyRequested && c.successEpsOnly
+
+/-- An allowed PLMN may assign a new list of PLMNs for disaster conditions. -/
+@[req "REQ-24301-8.2.26.39-001"]
+def tauMayIncludeDisasterList (c : Accept) : Bool := c.allowedPlmn && c.hasNewDisasterList
+
+/-- A network that uses the back-off and service gap permissions. -/
 def tauBackoff (c : Accept) : List NetIe :=
-  ieIf (c.cpCongestionActive && c.ueSupportsT3448) .t3448 ++
-  ieIf (c.ueSupportsServiceGap && c.hasServiceGapTime) .t3447
+  ieIf (tauMayIncludeT3448 c) .t3448 ++ ieIf (tauMayIncludeT3447 c) .t3447
 
-@[req "REQ-24301-8.2.26.25-001",
-  req "REQ-24301-8.2.26.26-001"]
+/-- A network that assigns and deletes capability identities as permitted. -/
 def tauRacs (c : Accept) : List NetIe :=
-  ieIf (c.wbS1 && c.bothSupportRacs && c.assignsCapabilityId) .radioCapabilityId ++
-  ieIf (c.wbS1 && c.bothSupportRacs && c.deletesCapabilityIds) .radioCapabilityIdDeletion
+  ieIf (tauMayIncludeCapabilityId c) .radioCapabilityId ++
+  ieIf (tauMayIncludeCapabilityIdDeletion c) .radioCapabilityIdDeletion
 
-@[req "REQ-24301-8.2.26.14-001",
-  req "REQ-24301-8.2.26.14-002",
-  req "REQ-24301-8.2.26.14-003"]
+/-- A network that reports the additional update result when permitted. -/
 def tauUpdateResult (c : Accept) : List NetIe :=
-  ieIf ((c.combined && (c.successEpsAndNonEps || c.successSmsOnly)) ||
-    (c.ciotRequested && c.successSmsOnly)) .additionalUpdateResult
+  ieIf (tauMayIncludeUpdateResult c) .additionalUpdateResult
 
-@[req "REQ-24301-8.2.26.19-001",
-  req "REQ-24301-8.2.26.39-001"]
+/-- A network that sends the SMS services status and the disaster PLMN list when permitted. -/
 def tauOther (c : Accept) : List NetIe :=
-  ieIf (!c.combined && c.successEpsOnly) .smsServicesStatus ++
-  ieIf (c.allowedPlmn && c.hasNewDisasterList) .disasterPlmnList
+  ieIf (tauMayIncludeSmsStatus c) .smsServicesStatus ++
+  ieIf (tauMayIncludeDisasterList c) .disasterPlmnList
 
 /-- A periodic update needs no T3412 value unless the extended value is sent. -/
 theorem periodic_t3412_optional : (t3412Rule .periodic false).mandatory = false := rfl
