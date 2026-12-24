@@ -825,16 +825,18 @@ inductive RanQosFeature where
   | ecnL4sAtUpf
   deriving DecidableEq, Repr
 
-/-- The one feature the SMF requests for a QoS flow: ECN marking for L4S at the NG-RAN when
-it is used in the RAN, else congestion information monitoring when wanted, else the
-information for ECN marking at the UPF when the PSA UPF does the marking. -/
+/-- The feature the SMF requests for a QoS flow: at most one, the one it chooses (`choice`,
+possibly none), and only in its case: ECN marking for L4S in the RAN, congestion information
+monitoring, or ECN marking for L4S by the PSA UPF. -/
 @[req "REQ-23502-4.2.3.2-053" "REQ-23502-4.2.3.2-054"
   "REQ-23502-4.2.3.2-055" "REQ-23502-4.2.3.2-056"]
-def smfRanFeature (l4sInRan monitorCongestion l4sByPsaUpf : Bool) : RanQosFeature :=
-  if l4sInRan then .ecnL4sInRan
-  else if monitorCongestion then .congestionMonitoring
-  else if l4sByPsaUpf then .ecnL4sAtUpf
-  else .none
+def smfRanFeature (choice : RanQosFeature) (l4sInRan monitorCongestion l4sByPsaUpf : Bool) :
+    RanQosFeature :=
+  match choice with
+  | .none => .none
+  | .ecnL4sInRan => if l4sInRan then choice else .none
+  | .congestionMonitoring => if monitorCongestion then choice else .none
+  | .ecnL4sAtUpf => if l4sByPsaUpf then choice else .none
 
 /-- N2 SM information of one QoS flow. -/
 @[req "REQ-23502-4.2.3.2-052"]
@@ -861,13 +863,18 @@ theorem qosFlow_at_most_one (f : QosFlowN2) : f.requests.length ≤ 1 := by
   cases f.feature <;> simp
 
 /-- N2 SM information of one QoS flow towards the N3IWF or TNGF. -/
-@[req "REQ-23502-4.2.3.2-057" "REQ-23502-4.2.3.2-058"]
 structure QosFlowNon3gpp where
   /-- QoS Flow Identifier. -/
   qfi : Nat
   /-- ECN marking for L4S at the N3IWF or TNGF. -/
   ecnL4s : Bool := false
   deriving DecidableEq, Repr
+
+/-- What the SMF sends to the N3IWF or TNGF for one QoS flow: it may request ECN marking for
+L4S there (`requests`) when ECN marking for L4S is used in non-3GPP access. -/
+@[req "REQ-23502-4.2.3.2-057" "REQ-23502-4.2.3.2-058"]
+def smfNon3gppFlow (qfi : Nat) (l4sInNon3gpp requests : Bool) : QosFlowNon3gpp :=
+  { qfi := qfi, ecnL4s := l4sInNon3gpp && requests }
 
 /-- Response of the serving NG-RAN, as seen by the SMF. -/
 structure RanResponse where
