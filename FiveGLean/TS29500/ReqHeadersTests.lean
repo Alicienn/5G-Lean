@@ -151,6 +151,12 @@ def exCca : ClientCredentialsAssertion :=
 #guard checkClientCredentialsAssertion exCca (some 250) ≠ []
 #guard checkSourceNfClientCredentials exCca "54804518-4191-46b3-955c-ac631f953ed8" == []
 #guard checkSourceNfClientCredentials exCca "00000000-0000-0000-0000-000000000000" ≠ []
+#guard exCca.claimsJson.startsWith "{\"sub\":\"54804518-4191-46b3-955c-ac631f953ed8\",\"iat\":100,"
+#guard FiveGLean.TS29571.isValidJsonText exCca.claimsJson
+#guard FiveGLean.TS29571.isValidJsonText (exCca.joseHeaderJson "ES256")
+#guard Jwt.parse (exCca.compactSerialization "ES256" [1, 2, 3]) ==
+  some (exCca.toJwt "ES256" [1, 2, 3])
+#guard base64urlOfText "{}" == "e30"
 
 -- 5.2.3.2.12 & 5.2.3.2.20 NRF URI headers
 def exNrfParams : List NrfUriParam :=
@@ -198,6 +204,8 @@ def exPeer : NfPeerInfo :=
 #guard NfPeerInfo.parse exPeer.print == some exPeer
 #guard checkNfPeerInfo exPeer == []
 #guard checkNfPeerInfo { entries := [(.srcservinst, "s1")] } ≠ []
+#guard checkNfPeerInfoDest { entries := [(.dstscp, "SCP-nofqdn")] } ≠ []
+#guard checkNfPeerInfoFqdn { entries := [(.dstfqdn, "not an fqdn")] } true false false ≠ []
 #guard checkNfPeerInfo { entries := [(.srcscp, "SCP-a.org")] } (senderIsScp := false) ≠ []
 
 /-! ## Table 5.2.3.2.1-1: Request/response/forwarding checkers -/
