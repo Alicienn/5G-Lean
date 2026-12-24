@@ -5,6 +5,8 @@ import FiveGLean.Core.Spec
 import FiveGLean.TS38213.CellSearch
 import FiveGLean.TS38213.Type0PdcchExt
 import FiveGLean.TS38331.ListRules
+import FiveGLean.TS38331.Completion
+import FiveGLean.TS38331.ResumeContent
 
 /-!
 # TS 38.331 clause 6.2.2: field descriptions of the RRC messages
@@ -214,23 +216,15 @@ def csiLogsAfter {α : Type} (withSync retainLoggedMeasurements : Bool) (logs : 
 theorem retained_logs_survive {α : Type} (w : Bool) (l : List α) : csiLogsAfter w true l = l := by
   simp [csiLogsAfter]
 
-inductive CompleteMessage where
-  | reconfigurationComplete
-  | resumeComplete
-  deriving Repr, DecidableEq
-
-inductive Duty where
-  | reportInterruptionRequirements (message : CompleteMessage)
-  deriving Repr, DecidableEq
-
-/-- What `needForInterruptionConfigNR` of an `RRCReconfiguration` asks of the
-UE. -/
-@[req "REQ-38331-6.2.2-026"]
-def reconfigurationDuties (needForInterruption : Bool) : List Duty :=
-  if needForInterruption then
-    [.reportInterruptionRequirements .reconfigurationComplete,
-      .reportInterruptionRequirements .resumeComplete]
-  else []
+/-- What `needForInterruptionConfigNR` asks for: the interruption lists of
+`NeedForGapsInfoNR`, in `RRCReconfigurationComplete` (5.3.5.3) and in
+`RRCResumeComplete` (5.3.13.4). -/
+@[req "REQ-38331-6.2.2-026" "REQ-38331-6.2.2-038"]
+def interruptionReports (needForInterruption : Bool) (c : Completion.Ctx)
+    (m : Reception.Message) (d : Reception.Config) (gaps : List ResumeContent.GapEntry)
+    (interrupts : Nat → Bool) : List Completion.Item × List (Option Bool) :=
+  (Completion.gapInfo { c with interruptionEnabled := needForInterruption } m d,
+    ResumeContent.needForInterruption needForInterruption gaps interrupts)
 
 /-- The key that the new `KgNB` is derived from. -/
 inductive KgnbSource where
@@ -244,13 +238,6 @@ inductive KgnbSource where
 @[req "REQ-38331-6.2.2-025"]
 def masterKeySource (keySetChangeIndicator : Option Bool) : Option KgnbSource :=
   keySetChangeIndicator.map fun change => if change then .kamf else .currentKgnbOrNh
-
-@[req "REQ-38331-6.2.2-038"]
-def resumeDuties (needForInterruption : Bool) : List Duty :=
-  if needForInterruption then
-    [.reportInterruptionRequirements .reconfigurationComplete,
-      .reportInterruptionRequirements .resumeComplete]
-  else []
 
 /-- The idle mode or reselection results that go into `RRCResumeComplete`. -/
 @[req "REQ-38331-6.2.2-037" "REQ-38331-6.2.2-039"]
