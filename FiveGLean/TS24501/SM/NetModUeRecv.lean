@@ -148,13 +148,13 @@ def applyAlt (s : SessSnssai) : Option AltIe → SessSnssai
 
 /-- What the UE hands to the upper layers or to other entities. -/
 inductive UpperOut where
-  | ecsConfiguration
-  | dnsServers
+  | ecsConfiguration (info : Bytes)
+  | dnsServers (addresses : List Bytes)
   | easRediscovery (ind : EasInd)
-  | serviceLevelAa
+  | serviceLevelAa (contents : Slaa)
   | edcAllowed
   | edcRequired
-  | portManagement
+  | portManagement (contents : Bytes)
   | pcscfAddresses
   deriving DecidableEq, Repr
 
@@ -174,19 +174,16 @@ information container to the DS-TT. -/
 @[req "REQ-24501-6.3.2.3-077" "REQ-24501-6.3.2.3-095" "REQ-24501-6.3.2.3-096"
   "REQ-24501-6.3.2.3-097" "REQ-24501-6.3.2.3-098" "REQ-24501-6.3.2.3-099"
   "REQ-24501-6.3.2.3-100"]
-def upperOut (u : UeUpper) (easSupport : EasInd) (byUe : Bool) (c : Command) : List UpperOut :=
-  (if u.ecs && c.epco.ecs then [.ecsConfiguration] else []) ++
-  (if u.dns && c.epco.dns then [.dnsServers] else []) ++
+def upperOut (u : UeUpper) (easSupport : EasSupport) (byUe : Bool) (c : Command) :
+    List UpperOut :=
+  (if u.ecs then c.epco.ecs.toList.map .ecsConfiguration else []) ++
+  (if u.dns && !c.epco.dns.isEmpty then [.dnsServers c.epco.dns] else []) ++
   (match c.epco.eas with
-   | some i =>
-     if u.eas then
-       [.easRediscovery { noImpact := i.noImpact, v4 := i.v4 && easSupport.v4,
-                          v6 := i.v6 && easSupport.v6, fqdn := i.fqdn && easSupport.fqdn }]
-     else []
+   | some i => if u.eas then [.easRediscovery (i.restrict easSupport)] else []
    | none => []) ++
-  (if byUe && c.slaa.isSome then [.serviceLevelAa] else []) ++
+  (if byUe then c.slaa.toList.map .serviceLevelAa else []) ++
   (if u.edc && c.epco.edcAllowed then [.edcAllowed] else []) ++
   (if u.edc && c.epco.edcRequired then [.edcRequired] else []) ++
-  (if c.portContainer then [.portManagement] else [])
+  c.portContainer.toList.map .portManagement
 
 end FiveGLean.TS24501.SM.NetMod
