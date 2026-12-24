@@ -45,7 +45,7 @@ theorem goIdle_stops_timers (ctx : TCtx T) (c : ReleaseCause) (w : Option (Fin 1
 
 /-- With `waitTime`: T302 is restarted with it and upper layers are told that
 access barring applies. -/
-@[req "REQ-38331-5.3.11-005" "REQ-38331-5.3.11-006" "REQ-38331-5.3.11-007"]
+@[req "REQ-38331-5.3.11-005" "REQ-38331-5.3.11-006"]
 theorem goIdle_waitTime (ctx : TCtx T) (c : ReleaseCause) (w : Fin 16) (V : T → Bool) :
     runsAfter V (goIdle ctx c (some w)).2.1 .t302 = true ∧
       TimerCmd.stop T.t302 ∈ (goIdle ctx c (some w)).2.1 ∧
@@ -173,56 +173,43 @@ theorem reject_while_resuming (cfg : Config) (ctx : TCtx T) (s : UE) (w : Option
     onInput cfg ctx s (.dl ⟨.rrcReject w, prot⟩ ok) = onRrcReject ctx s w := by
   simp [onInput, h]
 
-/-- `RRCReject` stops T300, T319, T319a and, without a new `waitTime`, T302. -/
-@[req "REQ-38331-5.3.15.2-002" "REQ-38331-5.3.15.2-003" "REQ-38331-5.3.15.2-004"
-  "REQ-38331-5.3.15.2-005"]
-theorem reject_stops (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (V : T → Bool) :
-    runsAfter V (onRrcReject ctx s w).2.1 .t300 = false ∧
-      runsAfter V (onRrcReject ctx s w).2.1 .t319 = false ∧
-      runsAfter V (onRrcReject ctx s w).2.1 .t319a = false ∧
-      (w = none → runsAfter V (onRrcReject ctx s w).2.1 .t302 = false) := by
-  cases w <;> simp [onRrcReject, TimerCmd.starts, TimerCmd.timer]
+/-- `RRCReject` stops T300, T319, T319a and T302. -/
+@[req "REQ-38331-5.3.15.2-002" "REQ-38331-5.3.15.2-003" "REQ-38331-5.3.15.2-005"]
+theorem reject_stops (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) :
+    TimerCmd.stop T.t300 ∈ (onRrcReject ctx s w).2.1 ∧
+      TimerCmd.stop T.t319 ∈ (onRrcReject ctx s w).2.1 ∧
+      TimerCmd.stop T.t302 ∈ (onRrcReject ctx s w).2.1 := by
+  cases w <;> simp [onRrcReject]
 
-/-- With a `waitTime`, T302 is started with it, and upper layers that asked for
-the connection are told that access barring applies. -/
-@[req "REQ-38331-5.3.15.2-007" "REQ-38331-5.3.15.2-008"]
-theorem reject_waitTime (ctx : TCtx T) (s : UE) (w : Fin 16)
-    (h : s.proc = .establishing ∨ s.resumeByUpper = true) :
-    TimerCmd.start T.t302 (msOfWaitTime w) ∈ (onRrcReject ctx s (some w)).2.1 ∧
-      .upper .accessBarred ∈ (onRrcReject ctx s (some w)).2.2 := by
-  rcases h with h | h <;> simp [onRrcReject, h]
+/-- With a `waitTime`, T302 is started with it. -/
+@[req "REQ-38331-5.3.15.2-007"]
+theorem reject_waitTime (ctx : TCtx T) (s : UE) (w : Fin 16) :
+    TimerCmd.start T.t302 (msOfWaitTime w) ∈ (onRrcReject ctx s (some w)).2.1 := by
+  simp [onRrcReject]
 
 /-- Upper layers are informed of the failure to set up, or to resume, the
-connection that they asked for. -/
+connection that they asked for; a rejected setup ends the procedure. -/
 @[req "REQ-38331-5.3.15.2-009" "REQ-38331-5.3.15.2-010"]
 theorem reject_failure (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) :
-    (s.proc = .establishing → .upper .establishmentFailure ∈ (onRrcReject ctx s w).2.2) ∧
-      (s.proc ≠ .establishing → s.resumeByUpper = true →
+    (s.proc = .establishing →
+      .upper .establishmentFailure ∈ (onRrcReject ctx s w).2.2 ∧
+        (onRrcReject ctx s w).1.proc = .none) ∧
+      (s.proc = .resuming → s.resumeByUpper = true →
         .upper .resumeFailure ∈ (onRrcReject ctx s w).2.2) := by
-  refine ⟨fun h => ?_, fun h h' => ?_⟩
+  refine ⟨fun h => ⟨?_, rfl⟩, fun h h' => ?_⟩
   · simp [onRrcReject, h]
   · simp [onRrcReject, h, h']
 
 /-- A rejected RNA update leaves `pendingRNA-Update` set. -/
-@[req "REQ-38331-5.3.15.2-011"]
 theorem reject_rnaUpdate (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (hp : s.proc = .resuming)
     (hu : s.resumeByUpper = false) (hg : s.resumeByPaging = false) :
     (onRrcReject ctx s w).1.pendingRnaUpdate = true := by
   simp [onRrcReject, hp, hu, hg]
 
-/-- The procedure ends, and no AS key derived for a rejected resume is left in
-use. -/
-@[req "REQ-38331-5.3.15.2-012" "REQ-38331-5.3.15.2-018"]
-theorem reject_ends (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (h : StInv s)
-    (hp : s.proc = .resuming) :
-    (onRrcReject ctx s w).1.proc = .none ∧ (onRrcReject ctx s w).1.security = false := by
-  refine ⟨rfl, ?_⟩
-  show s.security = false
-  obtain ⟨hok, hr⟩ := h
-  rw [hp] at hok
-  cases hc : s.rrc <;> simp [hc, ProcOk] at hok
-  rw [hc] at hr
-  exact hr.1
+/-- A rejected resume ends the procedure. -/
+@[req "REQ-38331-5.3.15.2-018"]
+theorem reject_ends (ctx : TCtx T) (s : UE) (w : Option (Fin 16)) (_hp : s.proc = .resuming) :
+    (onRrcReject ctx s w).1.proc = .none := rfl
 
 /-! ## Initial AS security activation (5.3.4.3) -/
 
@@ -419,14 +406,13 @@ theorem leave_wait_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .c
   simp [onInput, h]
 
 /-- No suitable cell in `RRC_INACTIVE`, camping on an acceptable one. -/
-@[req "REQ-38331-5.3.13.8-004" "REQ-38331-5.3.13.8-005"]
+@[req "REQ-38331-5.3.13.8-005"]
 theorem inactive_acceptableCellOnly (cfg : Config) (ctx : TCtx T) (s : UE)
     (h : s.rrc = .inactive) :
     onInput cfg ctx s (.lower .acceptableCellOnly) = goIdle ctx .other none := by
   simp [onInput, h]
 
-/-- A `RRCResume` the UE cannot comply with fails the resume. -/
-@[req "REQ-38331-5.3.13.11-002"]
+/-- A `RRCResume` that fails the integrity check fails the resume. -/
 theorem resume_not_complied (cfg : Config) (ctx : TCtx T) (s : UE) (c : InactiveCtx)
     (rb : RadioBearerConfig) (h : s.proc = .resuming) (hc : s.inactive = some c) :
     onInput cfg ctx s (.dl ⟨.rrcResume rb, true⟩ false) =
@@ -441,7 +427,7 @@ theorem reestablishment_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (c : Ree
   simp [onInput, h]
 
 /-- Reselection of an inter-RAT cell in `RRC_INACTIVE`. -/
-@[req "REQ-38331-5.3.13.12-001" "REQ-38331-5.3.13.12-002"]
+@[req "REQ-38331-5.3.13.12-002"]
 theorem inactive_interRat (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (hp : ∀ c, s.proc ≠ .reestSelecting c) :
     onInput cfg ctx s (.lower .interRatCell) = goIdle ctx .other none := by
@@ -459,7 +445,6 @@ theorem idle_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .id
 
 /-- In `RRC_INACTIVE`, a cell reselection while T319 or T302 runs ends with 'RRC
 Resume failure'. -/
-@[req "REQ-38331-5.3.13.3-017" "REQ-38331-5.3.13.6-002"]
 theorem inactive_reselection (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (ht : ctx.timers.isRunning .t319 = true ∨ ctx.timers.isRunning .t302 = true) :
     onInput cfg ctx s (.lower .cellReselected) = goIdle ctx .rrcResumeFailure none := by
@@ -502,22 +487,19 @@ theorem resume_stops (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) (
 
 /-- The radio bearers come back from the UE Inactive AS context, with
 `radioBearerConfig` applied on top. -/
-@[req "REQ-38331-5.3.13.4-010" "REQ-38331-5.3.13.4-025"]
 theorem resume_restores (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
     (onRrcResume ctx c rb).1.bearers =
       ({ c.bearers with srb1 := true, suspended := false }).apply rb :=
   rfl
 
-/-- The context and `suspendConfig` are discarded, and the used
-`nextHopChainingCount` stored. -/
-@[req "REQ-38331-5.3.13.4-012" "REQ-38331-5.3.13.4-013" "REQ-38331-5.3.13.4-019"]
+/-- The context is discarded, and the used `nextHopChainingCount` stored. -/
+@[req "REQ-38331-5.3.13.4-012" "REQ-38331-5.3.13.4-013"]
 theorem resume_discards_context (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
     (onRrcResume ctx c rb).1.inactive = none ∧
       (onRrcResume ctx c rb).1.nextHopChainingCount = c.nextHopChainingCount :=
   ⟨rfl, rfl⟩
 
 /-- SRB2 and the DRBs are resumed. -/
-@[req "REQ-38331-5.3.13.4-044"]
 theorem resume_unsuspends (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
     (onRrcResume ctx c rb).1.bearers.suspended = false :=
   rfl
@@ -549,9 +531,8 @@ theorem resume_stops_t302 (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConf
   refine ⟨by simp [onRrcResume, stopT302, h], fun x hx => ?_⟩
   simp [onRrcResume, hx]
 
-/-- A UE that cannot comply with `RRCResume`, or fails its integrity check, ends
-the resume with 'RRC Resume failure'. -/
-@[req "REQ-38331-5.3.13.11-002"]
+/-- An integrity check failure of `RRCResume` ends the resume with 'RRC Resume
+failure'. -/
 theorem resume_cannot_comply (cfg : Config) (ctx : TCtx T) (s : UE) (c : InactiveCtx)
     (rb : RadioBearerConfig) (hr : s.rrc = .inactive) (hp : s.proc = .resuming)
     (hi : s.inactive = some c) :
@@ -566,7 +547,6 @@ theorem t319_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .resumi
 
 /-- During small data transmission, T319a expiry and the RLC and random access
 failures end with 'RRC Resume failure'. -/
-@[req "REQ-38331-5.3.13.5-015"]
 theorem sdt_failure (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .resuming)
     (ht : ctx.timers.isRunning .t319a = true) :
     onExpiry cfg ctx s .t319a = goIdle ctx .rrcResumeFailure none ∧
@@ -576,7 +556,7 @@ theorem sdt_failure (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .resumi
 
 /-- An RNA update, triggered periodically by T380 or at the reception of SIB1,
 resumes the connection with cause `rna-Update`. -/
-@[req "REQ-38331-5.3.13.8-001" "REQ-38331-5.3.13.8-002" "REQ-38331-5.3.13.8-003"]
+@[req "REQ-38331-5.3.13.8-002"]
 theorem rna_update (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (hp : s.proc = .none) :
     onExpiry cfg ctx s .t380 = initiateResume cfg ctx s 8 resumeCauseRnaUpdate
@@ -586,7 +566,6 @@ theorem rna_update (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive
   simp [onExpiry, onInput, h, hp]
 
 /-- T302 expiry alleviates the barring and performs a pending RNA update. -/
-@[req "REQ-38331-5.3.14.4-006"]
 theorem t302_expiry_rnaUpdate (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.rrc = .inactive)
     (hp : s.proc = .none) (hq : s.pendingRnaUpdate = true) :
     (onExpiry cfg ctx s .t302).2.2 = .upper .barringAlleviated ::

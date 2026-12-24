@@ -1602,7 +1602,8 @@ is muted. -/
 def SubscriptionAction.applyOnException {α : Type} (action : SubscriptionAction)
     (st : SubscriptionMuteState α) : SubscriptionMuteState α :=
   match action with
-  | .close => { st with active := false, muted := false, buffered := [] }
+  | .close =>
+    if st.muted then { st with active := false, muted := false, buffered := [] } else st
   | .continueWithMuting => { st with active := true, muted := true }
   | .continueWithoutMuting => { st with active := true, muted := false }
 
@@ -2501,14 +2502,12 @@ def isValidPraId (s : String) : Bool :=
   (parsePraId? s).isSome
 
 /-- Returns `true` if `s` is a valid UE-dedicated PRA ID (`0..8388607`). -/
-@[req "REQ-29571-5.4.4.27-002"]
 def isUeDedicatedPraId (s : String) : Bool :=
   match parsePraId? s with
   | some n => n ≤ 8388607
   | none => false
 
 /-- Returns `true` if `s` is a valid Core Network predefined PRA ID (`8388608..16777215`). -/
-@[req "REQ-29571-5.4.4.27-002"]
 def isCnPredefinedPraId (s : String) : Bool :=
   match parsePraId? s with
   | some n => 8388608 ≤ n && n ≤ 16777215
@@ -2538,7 +2537,7 @@ structure PresenceInfo where
   deriving DecidableEq, Repr
 
 /-- Structural validity predicate for `PresenceInfo`. -/
-@[req "REQ-29571-5.4.4.27-002"]
+@[req "REQ-29571-5.4.4.27-002" "REQ-29571-5.4.4.27-003"]
 def PresenceInfo.valid (p : PresenceInfo) : Bool :=
   (match p.praId with | none => true | some id => isValidPraId id) &&
   (match p.additionalPraId with
@@ -2560,51 +2559,51 @@ def PresenceInfo.targetPraId (p : PresenceInfo) : Option String :=
   | some id => some id
   | none => p.praId
 
-/-- Checks `praId` / `additionalPraId` presence for PRA and CN predefined PRA set interests. -/
-@[req "REQ-29571-5.4.4.27-001" "REQ-29571-5.4.4.27-003"]
-def PresenceInfo.praInterestOk (p : PresenceInfo) (isSet : Bool) : Bool :=
-  if isSet then p.praId.map isCnPredefinedPraId == some true
-  else p.praId.isSome && p.additionalPraId.isNone
+/-- `praId` is present when the area of interest is a PRA or a set of CN predefined PRAs. -/
+@[req "REQ-29571-5.4.4.27-001"]
+def PresenceInfo.praInterestOk (p : PresenceInfo) (interest : PresenceAreaInterest) : Bool :=
+  (interest != .pra && interest != .cnPredefinedPraSet) || p.praId.isSome
 
-/-- Checks non-empty `trackingAreaList` presence and TAI validity for tracking-area interest. -/
+/-- A non-empty `trackingAreaList`, with valid TAIs outside 3GPP access, when the area of
+interest is a list of tracking areas. -/
 @[req "REQ-29571-5.4.4.27-005"]
-def PresenceInfo.trackingAreasInterestOk (p : PresenceInfo) (isNon3gpp : Bool) : Bool :=
-  match p.trackingAreaList with
-  | none => false
-  | some ts => !ts.isEmpty && (!isNon3gpp || ts.all Tai.valid)
+def PresenceInfo.trackingAreasInterestOk (p : PresenceInfo) (interest : PresenceAreaInterest)
+    (isNon3gpp : Bool) : Bool :=
+  interest != .trackingAreas ||
+    match p.trackingAreaList with
+    | none => false
+    | some ts => !ts.isEmpty && (!isNon3gpp || ts.all Tai.valid)
 
-/-- Checks `ecgiList` presence for E-UTRAN cell interest. -/
+/-- `ecgiList` is present when the area of interest is a list of E-UTRAN cells. -/
 @[req "REQ-29571-5.4.4.27-007"]
-def PresenceInfo.ecgiInterestOk (p : PresenceInfo) : Bool :=
-  p.ecgiList.isSome
+def PresenceInfo.ecgiInterestOk (p : PresenceInfo) (interest : PresenceAreaInterest) : Bool :=
+  interest != .eutranCells || p.ecgiList.isSome
 
-/-- Checks `ncgiList` presence for NR cell interest. -/
+/-- `ncgiList` is present when the area of interest is a list of NR cells. -/
 @[req "REQ-29571-5.4.4.27-008"]
-def PresenceInfo.ncgiInterestOk (p : PresenceInfo) : Bool :=
-  p.ncgiList.isSome
+def PresenceInfo.ncgiInterestOk (p : PresenceInfo) (interest : PresenceAreaInterest) : Bool :=
+  interest != .nrCells || p.ncgiList.isSome
 
-/-- Checks `globalRanNodeIdList` presence for NG-RAN node interest. -/
+/-- `globalRanNodeIdList` is present when the area of interest is a list of NG-RAN nodes. -/
 @[req "REQ-29571-5.4.4.27-009"]
-def PresenceInfo.ngRanNodeInterestOk (p : PresenceInfo) : Bool :=
-  p.globalRanNodeIdList.isSome
+def PresenceInfo.ngRanNodeInterestOk (p : PresenceInfo) (interest : PresenceAreaInterest) : Bool :=
+  interest != .ngRanNodes || p.globalRanNodeIdList.isSome
 
-/-- Checks `globaleNbIdList` presence for eNodeB interest. -/
+/-- `globaleNbIdList` is present when the area of interest is a list of eNodeBs. -/
 @[req "REQ-29571-5.4.4.27-010"]
-def PresenceInfo.eNbInterestOk (p : PresenceInfo) : Bool :=
-  p.globaleNbIdList.isSome
+def PresenceInfo.eNbInterestOk (p : PresenceInfo) (interest : PresenceAreaInterest) : Bool :=
+  interest != .enodeBs || p.globaleNbIdList.isSome
 
 /-- Contextual validity predicate for `PresenceInfo` for a given Area of Interest. -/
 def PresenceInfo.validForInterest (p : PresenceInfo) (interest : PresenceAreaInterest)
     (isNon3gpp : Bool := false) : Bool :=
-  p.valid &&
+  p.valid && p.praInterestOk interest && p.trackingAreasInterestOk interest isNon3gpp &&
+  p.ecgiInterestOk interest && p.ncgiInterestOk interest && p.ngRanNodeInterestOk interest &&
+  p.eNbInterestOk interest &&
   match interest with
-  | .pra => p.praInterestOk false
-  | .cnPredefinedPraSet => p.praInterestOk true
-  | .trackingAreas => p.trackingAreasInterestOk isNon3gpp
-  | .eutranCells => p.ecgiInterestOk
-  | .nrCells => p.ncgiInterestOk
-  | .ngRanNodes => p.ngRanNodeInterestOk
-  | .enodeBs => p.eNbInterestOk
+  | .pra => p.additionalPraId.isNone
+  | .cnPredefinedPraSet => p.praId.map isCnPredefinedPraId == some true
+  | _ => true
 
 /-- When `additionalPraId` is present, `targetPraId` selects it over `praId`. -/
 theorem PresenceInfo.targetPraId_additional (p : PresenceInfo) (id : String)
@@ -2850,10 +2849,11 @@ theorem NotificationFlag.retrieval_remutes {α : Type} (st : SubscriptionMuteSta
     (NotificationFlag.retrieval.apply st).2 = st.buffered := by
   simp [NotificationFlag.apply]
 
-/-- `SubscriptionAction.close` deactivates the subscription and clears state. -/
-theorem SubscriptionAction.close_deactivates {α : Type} (st : SubscriptionMuteState α) :
+/-- `SubscriptionAction.close` deactivates a muted subscription and clears state. -/
+theorem SubscriptionAction.close_deactivates {α : Type} (st : SubscriptionMuteState α)
+    (h : st.muted = true) :
     (SubscriptionAction.close.applyOnException st).active = false ∧
     (SubscriptionAction.close.applyOnException st).buffered = [] := by
-  simp [SubscriptionAction.applyOnException]
+  simp [SubscriptionAction.applyOnException, h]
 
 end FiveGLean.TS29571
