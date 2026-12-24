@@ -195,11 +195,23 @@ def releaseAndLpwus (release lpwus : Option Bool) (s : State) : State :=
   let s1 := (release.map (fun b => set .releasePreference b s)).getD s
   (lpwus.map (fun b => set .lpwusOffset b s1)).getD s1
 
-/-- With `obtainCommonLocation`, every later report that can carry a location
-includes the detailed location that is available. -/
+/-- The later reports that carry detailed location information. -/
+inductive LocationReport where
+  | measurement
+  | rlf
+  | scgFailureInformation
+  | successfulHandover
+  | successfulPsCell
+  deriving Repr, DecidableEq
+
+/-- With `obtainCommonLocation`, the available detailed location goes into each
+of these later reports; into the successful PSCell change or addition report
+only if the field was received for the associated cell group. -/
 @[req "REQ-38331-5.3.5.9-025"]
-def reportedLocation (location : Option Nat) (s : State) : Option Nat :=
-  if .obtainCommonLocation ∈ s.configured then location else none
+def reportedLocation (report : LocationReport) (forThisCellGroup : Bool) (available : Option Nat)
+    (s : State) : Option Nat :=
+  if .obtainCommonLocation ∈ s.configured ∧ (report = .successfulPsCell → forThisCellGroup = true)
+  then available else none
 
 /-! ## MUSIM gaps -/
 
@@ -221,6 +233,9 @@ def musimGapConfig (setup : Bool) (release addMod : List Nat) (aperiodic : Bool)
       aperiodic := g.aperiodic || aperiodic }
   else {}
 
+#guard reportedLocation .rlf false (some 7) { configured := [.obtainCommonLocation] } = some 7
+#guard reportedLocation .successfulPsCell false (some 7)
+  { configured := [.obtainCommonLocation] } = none
 #guard (musimGapConfig true [1] [2] false { periodic := [1] }).periodic = [2]
 #guard (delayBudget false { configured := [.delayBudget], running := [.t342] }).running = []
 
