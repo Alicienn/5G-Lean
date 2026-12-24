@@ -439,10 +439,53 @@ def selectSdu (g : LcpGrant) (s : SduSlot) : SduSlot :=
 
 /-- Logical channel prioritization at RLC SDU granularity: the two rounds of `lcp`,
 with the segmentation rules of 5.4.3.1.3 (`sduServe`). -/
-@[req "REQ-38321-5.4.3.1.3-015"]
 def lcpSdu (hdr rem : Nat) (g : LcpGrant) (l : List SduSlot) : Nat × List SduSlot :=
   let r1 := passSdu hdr .first rem (sortSduSlots (l.map (selectSdu g)))
   passSdu hdr .second r1.1 (sortSduSlots r1.2)
+
+theorem sduServe_left_fills_room :
+    ∀ (zs : List Nat) (c room : Nat), zs.sum ≤ c → 0 < (sduServe zs c room).2.sum →
+      (sduServe zs c room).1 = room
+  | [], c, room, _, h => by simp [sduServe] at h
+  | z :: t, c, room, hc, h => by
+    simp only [List.sum_cons] at hc
+    by_cases h0 : c = 0 ∨ room = 0
+    · rw [sduServe_stop _ _ _ _ h0] at h ⊢
+      simp only [List.sum_cons] at h ⊢
+      omega
+    · by_cases hz : z ≤ room
+      · rw [sduServe_step _ _ _ _ h0 hz] at h ⊢
+        have ih := sduServe_left_fills_room t (c - z) (room - z) (by omega) h
+        simp only [ih]; omega
+      · rw [sduServe_cut _ _ _ _ h0 hz]
+
+theorem serveSdu_second_no_room (hdr rem : Nat) (s : SduSlot)
+    (h : 0 < (serveSdu hdr .second rem s).2.sdus.sum) :
+    (serveSdu hdr .second rem s).2.room hdr (serveSdu hdr .second rem s).1 = 0 := by
+  have hfill := sduServe_left_fills_room s.sdus s.sdus.sum (s.room hdr rem) (Nat.le_refl _)
+  have hcons := sduServe_conserve s.sdus s.sdus.sum (s.room hdr rem)
+  unfold serveSdu at h ⊢
+  simp only [SduSlot.credit] at h ⊢
+  by_cases h0 : (sduServe s.sdus s.sdus.sum (s.room hdr rem)).1 = 0
+  · simp only [h0, ite_true] at h ⊢
+    have := hfill (by omega)
+    omega
+  · simp only [h0, ite_false] at h ⊢
+    have h1 := hfill h
+    generalize (sduServe s.sdus s.sdus.sum (s.room hdr rem)).1 = t at h1 h0 ⊢
+    have h2 : s.served + t ≠ 0 := by omega
+    unfold SduSlot.room at h1 ⊢
+    simp only [h2, ite_false]
+    by_cases hs : s.served = 0
+    · simp only [hs, ite_true] at h1 ⊢
+      omega
+    · simp only [hs, ite_false] at h1 ⊢
+      omega
+
+theorem SduSlot.room_zero_of_le (hdr a b : Nat) (s : SduSlot) (h : s.room hdr a = 0)
+    (hab : b ≤ a) : s.room hdr b = 0 := by
+  unfold SduSlot.room at h ⊢
+  split at h <;> rename_i hs <;> simp only [hs, ite_true, ite_false] <;> omega
 
 /-- Bytes charged to the grant by a slot: payload plus one subheader. -/
 def SduSlot.cost (hdr : Nat) (s : SduSlot) : Nat := if s.served = 0 then 0 else s.served + hdr
@@ -497,6 +540,26 @@ theorem selectSdu_cost (hdr : Nat) (g : LcpGrant) (l : List SduSlot)
     have hs' : (selectSdu g s).served = 0 := by unfold selectSdu; split <;> simp [hs]
     simp only [List.map_cons, List.sum_cons, SduSlot.cost, hs', ite_true, Nat.zero_add]
     exact ih (fun x hx => h0 x (List.mem_cons_of_mem _ hx))
+
+theorem passSdu_second_no_room (hdr : Nat) :
+    ∀ (l : List SduSlot) (rem : Nat), ∀ s ∈ (passSdu hdr .second rem l).2, 0 < s.sdus.sum →
+      s.room hdr (passSdu hdr .second rem l).1 = 0
+  | [], rem, s, hs, _ => by simp [passSdu] at hs
+  | x :: t, rem, s, hs, hd => by
+    simp only [passSdu, List.mem_cons] at hs ⊢
+    rcases hs with rfl | hs
+    · exact SduSlot.room_zero_of_le hdr _ _ _ (serveSdu_second_no_room hdr rem x hd)
+        (passSdu_cost hdr .second t _).2
+    · exact passSdu_second_no_room hdr t _ s hs hd
+
+/-- The transmission of data is maximised: a channel keeps data after the allocation only
+when the grant has no room left for it. -/
+@[req "REQ-38321-5.4.3.1.3-015"]
+theorem lcpSdu_maximises_data (hdr rem : Nat) (g : LcpGrant) (l : List SduSlot) :
+    ∀ s ∈ (lcpSdu hdr rem g l).2, 0 < s.sdus.sum →
+      s.room hdr (lcpSdu hdr rem g l).1 = 0 := by
+  unfold lcpSdu
+  exact passSdu_second_no_room hdr _ _
 
 /-- The bytes allocated at SDU granularity, subheaders included, never exceed the
 grant. -/
@@ -683,7 +746,8 @@ def UlItem.pduClass : UlItem → Nat
   | .paddingBsrCe | .slPaddingBsrCe => 2
   | _ => 1
 
-/-- The order in which the items compete for room (5.4.3.1.3). -/
+/-- The order in which the items compete for room (5.4.3.1.3): highest priority first. -/
+@[req "REQ-38321-5.4.3.1.3-020"]
 def spaceOrder (items : List UlItem) : List UlItem :=
   items.mergeSort fun a b => decide (a.rank ≤ b.rank)
 

@@ -704,7 +704,6 @@ def UlItem.rankTierSlPadding : UlItem → Option Nat
   | _ => none
 
 /-- Position in the priority order (0 is the highest priority) (clause 5.4.3.1.3). -/
-@[req "REQ-38321-5.4.3.1.3-020"]
 def UlItem.rank (i : UlItem) : Nat :=
   (i.rankTierControl <|> i.rankTierStatus <|> i.rankTierBsrPhr <|>
    i.rankTierTimingSl <|> i.rankTierIabData <|> i.rankTierSlPadding).getD 20
@@ -754,22 +753,34 @@ structure SkipCtx where
   dataAvailableAnyLcg : Bool
   onlyPaddingBsr : Bool
 
-/-- The MAC PDU is not generated for the HARQ entity. -/
+/-- Whether a MAC PDU is generated for the HARQ entity. -/
+inductive MacPduForHarqEntity where
+  | notGenerated
+  | generated
+  deriving Repr, DecidableEq
+
+/-- Whether the MAC entity generates a MAC PDU for the HARQ entity: not in the two
+"skip uplink transmission" cases. -/
 @[req "REQ-38321-5.4.3.1.3-018" "REQ-38321-5.4.3.1.3-019"]
-def skipUplinkTx (c : SkipCtx) : Bool :=
+def skipUplinkTx (c : SkipCtx) : MacPduForHarqEntity :=
   let content :=
     c.zeroMacSdus && ((c.onlyPeriodicBsr && !c.dataAvailableAnyLcg) || c.onlyPaddingBsr)
-  if (c.enhancedSkipDynamic && c.gntCRnti) || (c.enhancedSkipConfigured && c.gntConfigured) then
-    !c.uciMultiplexed && !c.aperiodicCsi && content
-  else if (c.skipDynamic && c.gntCRnti) || c.gntConfigured then
-    !c.aperiodicCsi && content
-  else false
+  let skip :=
+    if (c.enhancedSkipDynamic && c.gntCRnti) || (c.enhancedSkipConfigured && c.gntConfigured) then
+      !c.uciMultiplexed && !c.aperiodicCsi && content
+    else if (c.skipDynamic && c.gntCRnti) || c.gntConfigured then
+      !c.aperiodicCsi && content
+    else false
+  if skip then .notGenerated else .generated
 
-/-- With a grant of at least 8 bytes (10 with eLCID) and data available and
-allowed, the MAC entity does not transmit only padding BSR and/or padding. -/
+/-- Whether the MAC entity may transmit a MAC PDU holding `items` (and padding).
+With a grant of at least 8 bytes (10 with eLCID) and data available and allowed, it
+does not transmit only padding BSR and/or padding. -/
 @[req "REQ-38321-5.4.3.1.3-016"]
-def mustCarryData (grantBytes : Nat) (eLcid : Bool) (dataAvailableAndAllowed : Bool) : Bool :=
-  dataAvailableAndAllowed && decide ((if eLcid then 10 else 8) ≤ grantBytes)
+def macPduTransmissionAllowed (grantBytes : Nat) (eLcid dataAvailableAndAllowed : Bool)
+    (items : List UlItem) : Bool :=
+  !(dataAvailableAndAllowed && decide ((if eLcid then 10 else 8) ≤ grantBytes)
+    && items.all fun i => i == .paddingBsrCe || i == .slPaddingBsrCe)
 
 /-! ## An executable LCP entity with persistent buckets -/
 
