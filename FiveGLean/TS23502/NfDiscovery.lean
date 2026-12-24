@@ -468,19 +468,23 @@ inductive BindingCarrier where
   deriving DecidableEq, Repr
 
 /-- To update the binding for notifications, the consumer may send a new
-subscription request or put it in a notification acknowledgement. -/
+subscription request, or put it in a notification acknowledgement, with the
+updated binding indication. -/
 @[req "REQ-23502-4.17.12.4-003"]
-def consumerUpdateCarrier (needed viaNewSubscription : Bool) : Option BindingCarrier :=
+def consumerUpdateCarrier (needed viaNewSubscription : Bool) (updated : Binding) :
+    Option (BindingCarrier × Binding) :=
   if needed then
-    some (if viaNewSubscription then .newSubscription else .notificationAck)
+    some (if viaNewSubscription then .newSubscription else .notificationAck, updated)
   else none
 
-/-- To update the binding of the subscription, the producer may use a
-notification request or the response to a subscription update. -/
+/-- To update the binding of the subscription, the producer may send the updated
+binding indication in a notification request or in the response to a
+subscription update. -/
 @[req "REQ-23502-4.17.12.4-006"]
-def producerUpdateCarrier (needed viaNotification : Bool) : Option BindingCarrier :=
+def producerUpdateCarrier (needed viaNotification : Bool) (updated : Binding) :
+    Option (BindingCarrier × Binding) :=
   if needed then
-    some (if viaNotification then .notificationRequest else .subscriptionUpdateResponse)
+    some (if viaNotification then .notificationRequest else .subscriptionUpdateResponse, updated)
   else none
 
 /-- A consumer may subscribe via another network function: the hops of the
