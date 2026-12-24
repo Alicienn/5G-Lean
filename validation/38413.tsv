@@ -3190,3 +3190,27 @@ link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.1.2-081	FiveGLean.TS38413.PduSes
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.3.2-069	FiveGLean.TS38413.PduSession.onHandover	eb042aa1daa7bda4	67303cf09493223c	ddf729b2d3dd242f	Sum.inl (finishModify cfg s (failEntries c p.entries) (fun _ => .fail c)).2.1
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.3.2-070	FiveGLean.TS38413.PduSession.onHandover	80d01c645292c734	67303cf09493223c	ddf729b2d3dd242f	Sum.inl (finishModify cfg s (failEntries c p.entries) (fun _ => .fail c)).2.1
 link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.3.2-071	FiveGLean.TS38413.PduSession.onHandover	ccd8106576dcd33a	67303cf09493223c	ddf729b2d3dd242f	rs ++ rm ++ [Sum.inr .startHandover]
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.4.2-001	FiveGLean.TS38413.PduSession.onNotify	4c6b2d0889d328c1	579ced5d9637e4cf	ea8646bddf21fdc7	[Sum.inl (Notify.toMsg ⟨s.ids, ni, ri, cfg.uliOpt⟩)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.4.2-002	FiveGLean.TS38413.PduSession.onNotify	5d98c2852673b612	579ced5d9637e4cf	ea8646bddf21fdc7	acc.2 ++ [Item.plain p.1 (cfg.codec.encNotify n)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.4.2-009	FiveGLean.TS38413.PduSession.onNotify	40febe1d28b83f88	579ced5d9637e4cf	ea8646bddf21fdc7	acc.2 ++ [Item.plain p.1 (cfg.codec.encNotifyRel p.2)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.4.2-011	FiveGLean.TS38413.PduSession.onNotify	9b76ee7dc044ed0f	579ced5d9637e4cf	ea8646bddf21fdc7	Notify.toMsg ⟨s.ids, ni, ri, cfg.uliOpt⟩
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.5.2-020	FiveGLean.TS38413.PduSession.onModInd	b66e0d3a3a2967bc	263731e7cb0e482d	9e963c1b684af30f	cfg.uliOpt⟩)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.1.2-064	FiveGLean.TS38413.PduSession.fwd	1a6d369f0b6dbeed	8452a2a7439c6bab	068f01dc0d5e5837	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.3.2-057	FiveGLean.TS38413.PduSession.fwd	b87ca8265a4e5591	8452a2a7439c6bab	068f01dc0d5e5837	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.4.2-012	FiveGLean.TS38413.PduSession.fwd	c10d779242be7213	8452a2a7439c6bab	068f01dc0d5e5837	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.5.2-001	FiveGLean.TS38413.PduSession.fwd	70d0ff7b12af2287	8452a2a7439c6bab	068f01dc0d5e5837	is.map fun i => AmfOut.toSmf ep i.id i.transfer ok
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.1.2-077	FiveGLean.TS38413.PduSession.uliOut	2415a2f708135b01	a149cc428626a3f8	ee04b50e235ab1cb	(u.map AmfOut.uli).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.2.2-008	FiveGLean.TS38413.PduSession.uliOut	2b6d3d4ee6929c8e	a149cc428626a3f8	ee04b50e235ab1cb	(u.map AmfOut.uli).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.3.2-066	FiveGLean.TS38413.PduSession.uliOut	004ef55ca5812494	a149cc428626a3f8	ee04b50e235ab1cb	(u.map AmfOut.uli).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.4.2-014	FiveGLean.TS38413.PduSession.uliOut	568d174ffc7c7835	a149cc428626a3f8	ee04b50e235ab1cb	(u.map AmfOut.uli).toList
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.1.2-067	FiveGLean.TS38413.PduSession.amfStep	8d4dbb509d09cfdf	acf0a3b4e743c9a2	01a760aafc9d2607	let sendAmbr := (!s.ambrSent || resendAmbr) && cfg.ueAmbr.isSome
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.5.2-011	FiveGLean.TS38413.PduSession.amfStep	02b0725bfb33ba97	acf0a3b4e743c9a2	01a760aafc9d2607	({ s with inds := rest }, [.inl (modCfmMsg ⟨s.ids, ok, bad, none⟩)])
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.5.2-012	FiveGLean.TS38413.PduSession.amfStep	f6c1a722cb307d85	acf0a3b4e743c9a2	01a760aafc9d2607	let ok := ids.filterMap fun i => match ans i with | .ok t => some (Item.plain i t) | _ => none
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.5.2-015	FiveGLean.TS38413.PduSession.amfStep	8a837e0623a00d59	acf0a3b4e743c9a2	01a760aafc9d2607	let bad := ids.filterMap fun i => match ans i with | .fail t => some (Item.plain i t) | _ => none
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.5.2-021	FiveGLean.TS38413.PduSession.amfStep	a240963786209d2b	acf0a3b4e743c9a2	01a760aafc9d2607	| .pduSessionResourceModifyIndication, .initiating =>
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.1.2-026	FiveGLean.TS38413.PduSession.integrity_not_needed	58a8b7af77e26698	12890b1f036dc7ed	f0f32afe934b7243	integrityPerformed cfg s = false
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.2.1.2-027	FiveGLean.TS38413.PduSession.ciphering_not_needed	b7c1d85685646cc4	dbeee1ca0757af8a	76bf4cf17a44c783	cipherPerformed cfg s = false
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.3.1.2-009	FiveGLean.TS38413.UeContext.recvIcsResp	82f7db96d2d70255	ef91f19236c075d2	8e9b84ee4f449787	.inr (.smfTransfer ok true), .inr (.smfTransfer ko false)
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.3.1.3-003	FiveGLean.TS38413.UeContext.recvIcsResp	8f9e1115b57bf1c6	ef91f19236c075d2	8e9b84ee4f449787	.inr .nasNotDelivered
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.3.2.2-002	FiveGLean.TS38413.UeContext.recvRelReq	2876a3625cf17820	d55fe0c08befd86e	dfe107e0200b3beb	then [.inr (.handlePduList ids)] else []
+link	38413-8f890115-ae2efe.f.c	ok	REQ-38413-8.3.2.2-003	FiveGLean.TS38413.UeContext.recvRelReq	fd58ce0c33d52e49	d55fe0c08befd86e	dfe107e0200b3beb	then [.inr .gwContextMayRelease] else []
