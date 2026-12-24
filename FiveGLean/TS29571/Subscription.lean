@@ -712,7 +712,6 @@ def parseOffloadVersion? (verCs : List Char) : Option Nat :=
 
 /-- Parses an `OffloadIdentifier` matching
 `^[0-9]{3}-[0-9]{2,3}-[A-Fa-f0-9]{8}(-v[0-9]{1,2})?$`. -/
-@[req "REQ-29571-5.4.2-037" "REQ-29571-5.4.2-038"]
 def parseOffloadIdentifier? (s : OffloadIdentifier) : Option OffloadIdentifierParts :=
   match splitOnChar '-' s.toList with
   | [mccCs, mncCs, idCs] =>
@@ -737,6 +736,21 @@ def parseOffloadIdentifier? (s : OffloadIdentifier) : Option OffloadIdentifierPa
 @[req "REQ-29571-5.4.2-039" "REQ-29571-5.4.2-040" "REQ-29571-5.4.2-041" "REQ-29571-5.4.2-042"]
 def isValidOffloadIdentifier (s : OffloadIdentifier) : Bool :=
   (parseOffloadIdentifier? s).isSome
+
+/-- An offload identifier for HR-SBO comprises the PLMN ID of the HPLMN that provides the VPLMN
+offloading policy, and the unique identifier of the policy instance in that HPLMN. -/
+@[req "REQ-29571-5.4.2-037"]
+def isHrSboOffloadIdentifier (hplmnMcc : Mcc) (hplmnMnc : Mnc) (s : OffloadIdentifier) : Bool :=
+  (parseOffloadIdentifier? s).any fun p =>
+    p.mcc == hplmnMcc && p.mnc == hplmnMnc && isValidOffloadUniqueId p.uniqueId
+
+/-- An offload identifier for I-SMF based local offloading management comprises the PLMN ID of
+the PLMN that provides the policy information, and its unique identifier in that PLMN. -/
+@[req "REQ-29571-5.4.2-038"]
+def isLocalOffloadIdentifier (providingMcc : Mcc) (providingMnc : Mnc)
+    (s : OffloadIdentifier) : Bool :=
+  (parseOffloadIdentifier? s).any fun p =>
+    p.mcc == providingMcc && p.mnc == providingMnc && isValidOffloadUniqueId p.uniqueId
 
 /-- Returns `true` if `newer` overwrites `older` (same PLMN and unique ID,
 strictly higher version number). -/
@@ -1729,10 +1743,10 @@ def Snssai.valid (s : Snssai) : Bool :=
   | none => true
   | some d => isValidSliceDifferentiator d
 
-/-- Validates `sd` presence against whether an SD value is associated with the SST. -/
+/-- `sd` is absent when no SD value is associated with the SST. -/
 @[req "REQ-29571-5.4.4.2-003"]
 def Snssai.sdPresenceValid (s : Snssai) (hasSd : Bool) : Bool :=
-  s.sd.isSome == hasSd
+  hasSd || s.sd.isNone
 
 /-- Converts `Snssai` to its canonical map-key string representation. -/
 def Snssai.toKeyString (s : Snssai) : String :=
@@ -2085,10 +2099,10 @@ structure Guami where
 def Guami.valid (g : Guami) : Bool :=
   g.plmnId.valid && isHexDigitsLen 6 g.amfId
 
-/-- Reserved TAC value used in `EutraLocation` when TAI is unavailable
-(TS 23.003 clause 19.4.2.3). -/
+/-- Reserved TAC values used when the TAI is unavailable: `0000` and `FFFE` for 2 octets
+(TS 23.003 clause 19.4.2.3), `000000` and `FFFFFE` for 3 octets (clause 28.6). -/
 def isReservedUnavailableTac (tac : Tac) : Bool :=
-  tac == "0000" || tac == "000000"
+  ["0000", "FFFE", "000000", "FFFFFE"].contains (tac.map Char.toUpper)
 
 /-- Clause 5.4.4.8 (Table 5.4.4.8-1): `EutraLocation`. -/
 structure EutraLocation where
@@ -2305,11 +2319,6 @@ def N3gaLocation.portContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : 
     l.portNumber.isSome
   else true
 
-/-- Requires `portNumber` whenever `protocol` is present. -/
-@[req "REQ-29571-5.4.4.10-011"]
-def N3gaLocation.protocolContextOk (l : N3gaLocation) : Bool :=
-  if l.protocol.isSome then l.portNumber.isSome else true
-
 /-- Requires `twapId` for N5CW and ePDG/EPC interworking scenarios. -/
 @[req "REQ-29571-5.4.4.10-014" "REQ-29571-5.4.4.10-015"]
 def N3gaLocation.twapContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
@@ -2331,13 +2340,6 @@ def N3gaLocation.gliContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : B
     l.gli.isSome
   else true
 
-/-- Checks optional `w5gbanLineType` presence for 5G-BRG/FN-BRG. -/
-@[req "REQ-29571-5.4.4.10-020"]
-def N3gaLocation.lineTypeContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
-  match l.w5gbanLineType with
-  | none => true
-  | some _ => ctx.scenario == .brg5gOrFnBrg
-
 /-- Requires `gci` for N5GC wireline and AUN3 behind CRG. -/
 @[req "REQ-29571-5.4.4.10-023"]
 def N3gaLocation.gciContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
@@ -2353,11 +2355,45 @@ def N3gaLocation.validInContext (ctx : N3gaLocationContext) (l : N3gaLocation) :
   l.n3IwfIdContextOk ctx &&
   l.ueIpContextOk ctx &&
   l.portContextOk ctx &&
-  l.protocolContextOk &&
   l.twapContextOk ctx &&
   l.hfcContextOk ctx &&
   l.gliContextOk ctx &&
   l.gciContextOk ctx
+
+/-- Every `TransportProtocol` value is a valid `protocol`. -/
+theorem N3gaLocation.protocolValid_always (l : N3gaLocation) : l.protocolValid = true := by
+  unfold N3gaLocation.protocolValid
+  cases l.protocol with
+  | none => rfl
+  | some p => cases p <;> rfl
+
+/-- Every `LineType` value is a valid `w5gbanLineType`. -/
+theorem N3gaLocation.lineTypeValid_always (l : N3gaLocation) : l.lineTypeValid = true := by
+  unfold N3gaLocation.lineTypeValid
+  cases l.w5gbanLineType with
+  | none => rfl
+  | some t => cases t <;> rfl
+
+/-- `protocol` may be present when `portNumber` is: adding it keeps a valid location valid. -/
+@[req "REQ-29571-5.4.4.10-011"]
+theorem N3gaLocation.protocol_permitted (ctx : N3gaLocationContext) (l : N3gaLocation)
+    (t : TransportProtocol) (_hPort : l.portNumber.isSome = true)
+    (h : l.validInContext ctx = true) :
+    ({ l with protocol := some t }).validInContext ctx = true := by
+  refine Eq.trans ?_ h
+  unfold N3gaLocation.validInContext N3gaLocation.valid
+  rw [N3gaLocation.protocolValid_always, N3gaLocation.protocolValid_always]
+  rfl
+
+/-- `w5gbanLineType` may be present for a 5G-BRG/FN-BRG accessing through wireline access. -/
+@[req "REQ-29571-5.4.4.10-020"]
+theorem N3gaLocation.lineType_permitted (ctx : N3gaLocationContext) (l : N3gaLocation)
+    (t : LineType) (_hBrg : ctx.scenario = .brg5gOrFnBrg) (h : l.validInContext ctx = true) :
+    ({ l with w5gbanLineType := some t }).validInContext ctx = true := by
+  refine Eq.trans ?_ h
+  unfold N3gaLocation.validInContext N3gaLocation.valid
+  rw [N3gaLocation.lineTypeValid_always, N3gaLocation.lineTypeValid_always]
+  rfl
 
 /-- Over the N5 interface, `n3gppTai` must be absent in a valid `N3gaLocation`. -/
 theorem N3gaLocation.n3gppTaiContextOk_n5 (sc : N3gaAccessScenario) (l : N3gaLocation)

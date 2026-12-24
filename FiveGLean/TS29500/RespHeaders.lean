@@ -2012,7 +2012,7 @@ theorem formUrlEncoded_roundtrip (bs : List UInt8) :
     (by decide) (fun _ => by decide) (fun h => h)
 
 /-- Encode a UTF-8 string as a URI component (clause 5.2.10.2, `%20` for space). -/
-@[req "REQ-29500-5.2.10.2-001" "REQ-29500-5.2.10.2-023"]
+@[req "REQ-29500-5.2.10.2-001" "REQ-29500-5.2.10.2-023" "REQ-29571-5.2.2-006"]
 def encodeUriComponent (s : String) : String :=
   String.ofList (percentEncodeBytes isUriComponentEncoded false s.toUTF8.toList)
 

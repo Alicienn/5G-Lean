@@ -119,7 +119,7 @@ again. -/
 @[req "REQ-24501-6.3.3.3-119" "REQ-24501-6.3.3.3-120" "REQ-24501-6.3.3.3-122"
   "REQ-24501-6.3.3.3-124" "REQ-24501-6.3.3.3-125" "REQ-24501-6.3.3.3-127" "REQ-24501-6.3.3.3-129"
   "REQ-24501-6.3.3.3-130" "REQ-24501-6.3.3.3-132" "REQ-24501-6.3.3.3-134" "REQ-24501-6.3.3.3-135"
-  "REQ-24501-6.3.3.3-137" "REQ-24501-6.3.3.3-151" "REQ-24501-6.3.3.3-152" "REQ-24501-6.3.3.3-153"]
+  "REQ-24501-6.3.3.3-137"]
 def onAuth (c : Ctx) (cmd : Cmd) (a : List AuthEntry) : List AuthEntry :=
   match cmd.cause == ModRel.Cause.authFailed, cmd.backoff with
   | true, some v =>

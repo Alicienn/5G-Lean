@@ -49,7 +49,6 @@ theorem effectOf_onlyAccess (i : UeInfo) (c : Cmd) (a : Access) (_hm : i.ma = tr
   · rfl
   · simp [hc, hu]
 
-@[req "REQ-24501-6.3.3.6-002"]
 theorem effectOf_otherAccess (i : UeInfo) (c : Cmd) (a b : Access) (hm : i.ma = true)
     (hn : c.cause ≠ ModRel.Cause.outOfLadnArea) (hc : c.accessType = some a) (hu : i.up = [b])
     (hne : b ≠ a) : effectOf i c = .alreadyReleased a := by
@@ -113,6 +112,23 @@ theorem effectOf_of_releaseAccess (cfg : Config) (st : UeSt) (c : Cmd) (acc : Ac
   | whole => simp [he] at h
   | oneAccess a => simp [he] at h; exact Or.inl (by rw [h])
   | alreadyReleased a => simp [he] at h; exact Or.inr (by rw [h])
+
+/-- An MA PDU session with user-plane resources on a single access that is not the one of the
+Access type IE: no error is reported, the command is processed and answered, and the resources on
+the indicated access are considered released. -/
+@[req "REQ-24501-6.3.3.6-002"]
+theorem rxCmd_other_access (cfg : Config) (st : UeSt) (c : Cmd) (a b : Access)
+    (h1 : c.psi = st.info.psi) (h2 : st.sess ≠ .pduSessionInactive) (h3 : c.pti ∉ st.retained)
+    (hn : c.cause ≠ ModRel.Cause.outOfLadnArea) (hm : st.info.ma = true)
+    (hc : c.accessType = some a) (hu : st.info.up = [b]) (hne : b ≠ a) :
+    Out.releaseAccess a ∈ (rxCmd cfg st c).2.2 ∧
+      Out.sendComplete c.psi c.pti ∈ (rxCmd cfg st c).2.2 ∧
+      ∀ cause, Out.sendStatus c.psi cause ∉ (rxCmd cfg st c).2.2 := by
+  have h2' : (st.sess == .pduSessionInactive) = false := by simpa using h2
+  have he := effectOf_otherAccess st.info c a b hm hn hc hu hne
+  refine ⟨by simp [rxCmd, h1, h2', h3, he], by simp [rxCmd, h1, h2', h3, he], ?_⟩
+  intro cause
+  simp [rxCmd, h1, h2', h3, he]
 
 /-- A command with cause #46 releases the PDU session. -/
 @[req "REQ-24501-6.3.3.2-013"]
@@ -178,7 +194,6 @@ theorem rxCmd_slice_timer_access (cfg : Config) (st : UeSt) (c : Cmd)
 
 /-- A command for a PDU session in state PDU SESSION INACTIVE is answered by a 5GSM STATUS with
 #43 and nothing else happens. -/
-@[req "REQ-24501-6.3.3.6-001"]
 theorem rxCmd_inactive (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     (h : st.sess = .pduSessionInactive) :
     rxCmd cfg st c = (st, [], [.sendStatus c.psi ModRel.Cause.invalidPsi]) := by
@@ -186,7 +201,6 @@ theorem rxCmd_inactive (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.inf
 
 /-- Every command for an active PDU session that is not a retransmission is answered by the PDU
 SESSION RELEASE COMPLETE with the PTI of the command. -/
-@[req "REQ-24501-6.3.3.3-156"]
 theorem rxCmd_complete (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     (h : st.sess ≠ .pduSessionInactive) :
     Out.sendComplete c.psi c.pti ∈ (rxCmd cfg st c).2.2 := by
@@ -256,15 +270,15 @@ theorem reestReq_alt (i : UeInfo) (c : Cmd) :
     (reestReq i c).alt = c.altSnssai ∧ (reestReq i c).snssai = i.bo.key.snssai := by
   simp [reestReq]
 
-/-- The service-level-AA response of #29 is forwarded to the upper layers. -/
+/-- The service-level-AA response of #29 is forwarded to the upper layers as received. -/
 @[req "REQ-24501-6.3.3.3-155"]
 theorem rxCmd_slaa (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     (h : st.sess ≠ .pduSessionInactive) (hr : c.pti ∉ st.retained)
-    (hc : c.cause = ModRel.Cause.authFailed) (hs : c.slaa.any (·.slarFailed) = true) :
-    Out.forwardSlaa ∈ (rxCmd cfg st c).2.2 := by
+    (hc : c.cause = ModRel.Cause.authFailed) (r : Slaa) (hs : c.slaa = some r)
+    (hf : r.slarFailed = true) :
+    Out.forwardSlaa r ∈ (rxCmd cfg st c).2.2 := by
   have h1 : (st.sess == .pduSessionInactive) = false := by simpa using h
-  have h2 : (st.retained.contains c.pti) = false := by simpa using hr
-  simp [rxCmd, hp, h1, hc, hs, hr, ModRel.Cause.authFailed]
+  simp [rxCmd, hp, h1, hc, hs, hf, hr, ModRel.Cause.authFailed, Option.filter]
 
 /-- No slice timer without an on-demand S-NSSAI. -/
 theorem sliceTimers_none (i : UeInfo) (e : Effect) (h : i.onDemandOthers = none) :

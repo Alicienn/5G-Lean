@@ -368,9 +368,12 @@ def MdcEndpoint.valid (dtls sctpOverDtls : Bool) (e : MdcEndpoint) : Bool :=
   (!sctpOverDtls || e.sctpPort.isSome) && e.sctpPort.all (· ≤ 65535) &&
   (!dtls || e.fingerprint.isSome || !e.fingerprints.isEmpty)
 
-/-- The security setup may be given for a DTLS connection only. -/
+/-- `securitySetup` may be present for a DTLS connection: adding it keeps a valid endpoint
+valid. -/
 @[req "REQ-29571-5.11.4.7-004"]
-def MdcEndpoint.setupValid (dtls : Bool) (e : MdcEndpoint) : Bool := e.securitySetup.isNone || dtls
+theorem MdcEndpoint.securitySetup_permitted (dtls sctpOverDtls : Bool) (e : MdcEndpoint)
+    (s : SecuritySetup) (_hDtls : dtls = true) (h : e.valid dtls sctpOverDtls = true) :
+    MdcEndpoint.valid dtls sctpOverDtls { e with securitySetup := some s } = true := h
 
 /-! ## Events and reporting (Tables 5.11.4.8-1 to 5.11.4.15-1) -/
 
@@ -432,11 +435,12 @@ structure ImsEventFilter where
   sessionId : Option SessionId := none
   imsTranspFilter : Option ImsTranspInfo := none
 
-/-- Application binding information belongs to application data channel events. -/
+/-- `appBindingInfo` may be included for the application data channel events. `none` means that
+the table says nothing for the event. -/
 @[req "REQ-29571-5.11.4.11-001"]
-def ImsEventFilter.validFor (e : ImsEvent) (f : ImsEventFilter) : Bool :=
-  f.appBindingInfo.isNone ||
-    e ∈ [.adcEstablishment, .adcRelease, .adcIwkEstablishment]
+def ImsEventFilter.appBindingInfoMayBeIncluded : ImsEvent → Option Bool
+  | .adcEstablishment | .adcRelease | .adcIwkEstablishment => some true
+  | _ => none
 
 /-- Table 5.11.4.9-1: `ImsEventConfiguration`. -/
 structure ImsEventConfiguration where

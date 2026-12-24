@@ -373,8 +373,7 @@ message is received. The PLMN or SNPN change, the inter-system change and the re
 over another access do not stop any timer. Running congestion timers survive a switch off
 (`restoreAfterPowerOff` gives the value); the generic back-off timers do not. -/
 @[req "REQ-24501-6.4.2.4.2-011" "REQ-24501-6.4.2.4.2-060" "REQ-24501-6.4.2.4.2-111"
-  "REQ-24501-6.4.2.4.3-028" "REQ-24501-6.3.3.3-039" "REQ-24501-6.3.3.3-070" "REQ-24501-6.3.3.3-102"
-  "REQ-24501-6.3.3.3-154"]
+  "REQ-24501-6.4.2.4.3-028" "REQ-24501-6.3.3.3-039" "REQ-24501-6.3.3.3-070" "REQ-24501-6.3.3.3-102"]
 def applyEvent (t : Table) : BoEvent → Table
   | .expired e => t.erase e
   | .switchOff => t.filter fun e => e.kind != .generic && e.status == .running

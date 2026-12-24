@@ -261,7 +261,6 @@ namespace TI
 /-- Values allowed by table 11.3: 0 to 6 without the extension; 7 to 127 with
 it, and the extension only when the protocol allows it (TIE values 0 to 6 are
 reserved, so a value below 7 never uses the extension). -/
-@[req "REQ-24007-11.2.3.1.3-002"]
 def WellFormed (extensionAllowed : Bool) (t : TI) : Prop :=
   t.value ≤ 6 ∨ (extensionAllowed = true ∧ 7 ≤ t.value ∧ t.value ≤ 127)
 
@@ -448,7 +447,7 @@ direction and SAP, the allowed message types and those implemented by the
 receiver. Analysis of the message stops at the first non-`ok` diagnosis, so
 the receiver is not forced to analyse the message further; the reaction is
 left to the protocol specification (clause 11.2.3.2.2). -/
-@[req "REQ-24007-11.2.3.2.2-002" "REQ-24007-11.2.3.2.2-003" "REQ-24007-11.2.3.2.2-005"]
+@[req "REQ-24007-11.2.3.2.2-005"]
 def diagnoseMessageType (p : L3Protocol) (usesLowerLayerTransport : Bool)
     (allowed implemented : UInt8 → Bool) (mt : UInt8) : MessageTypeDiagnosis :=
   if !checkDefaultBits p usesLowerLayerTransport mt then .notDefinedForPD
@@ -462,7 +461,7 @@ its default value (`0`, or `1` for SM, no default for RR) unless the entity uses
 the transmission functionality of the RR layer (send sequence number). Any
 other message type not in the protocol's list is "not defined for the PD",
 and analysis stops at the first non-`ok` diagnosis. -/
-@[req "REQ-24007-11.2.3.2.1-002" "REQ-24007-11.2.3.2.1-003" "REQ-24007-11.2.3.2.1-005"]
+@[req "REQ-24007-11.2.3.2.1-005"]
 def diagnoseMessageTypeRel98 (p : L3Protocol) (usesRrTransport : Bool)
     (allowed implemented : UInt8 → Bool) (mt : UInt8) : MessageTypeDiagnosis :=
   let bit7ok := usesRrTransport || p == .rr || (bit mt 7 == (p == .sm))
@@ -470,6 +469,57 @@ def diagnoseMessageTypeRel98 (p : L3Protocol) (usesRrTransport : Bool)
   else if !allowed mt then .notDefinedForPD
   else if !implemented mt then .notImplemented
   else .ok
+
+/-- The analysis of the message type that applies on a radio connection: clause
+11.2.3.2.1 when it started with a core network node of a Release 98 or older
+network, clause 11.2.3.2.2 otherwise. `usesTransport` says whether the entity
+uses the transmission functionality of the layer below (send sequence
+numbers). -/
+def diagnoseOnConnection (startedWithRel98OrOlder : Bool) (p : L3Protocol) (usesTransport : Bool)
+    (allowed implemented : UInt8 → Bool) (mt : UInt8) : MessageTypeDiagnosis :=
+  if startedWithRel98OrOlder then diagnoseMessageTypeRel98 p usesTransport allowed implemented mt
+  else diagnoseMessageType p usesTransport allowed implemented mt
+
+/-- Release 98 and older: bit 8 of the message type octet encoded as `1` is
+diagnosed as "message not defined for the PD". -/
+@[req "REQ-24007-11.2.3.2.1-002"]
+theorem diagnoseOnConnection_rel98_bit8 (p : L3Protocol) (usesTransport : Bool)
+    (allowed implemented : UInt8 → Bool) (mt : UInt8) (h : bit mt 8 = true) :
+    diagnoseOnConnection true p usesTransport allowed implemented mt = .notDefinedForPD := by
+  simp [diagnoseOnConnection, diagnoseMessageTypeRel98, h]
+
+/-- Release 98 and older, without the RR transmission functionality: bit 7 with
+another value than its default is diagnosed as "message not defined for the
+PD" (RR has no default). -/
+@[req "REQ-24007-11.2.3.2.1-003"]
+theorem diagnoseOnConnection_rel98_bit7 (p : L3Protocol) (allowed implemented : UInt8 → Bool)
+    (mt : UInt8) (hp : p ≠ .rr) (h : bit mt 7 ≠ (p == .sm)) :
+    diagnoseOnConnection true p false allowed implemented mt = .notDefinedForPD := by
+  simp [diagnoseOnConnection, diagnoseMessageTypeRel98, hp, h]
+
+/-- Release 99 and newer, without the transmission functionality of the RR or
+access stratum layer: bit 7 or bit 8 with another value than its default is
+diagnosed as "message not defined for the PD". -/
+@[req "REQ-24007-11.2.3.2.2-002"]
+theorem diagnoseOnConnection_rel99_bits (p : L3Protocol) (allowed implemented : UInt8 → Bool)
+    (mt : UInt8) (hp : p ≠ .rr)
+    (h : bit mt 8 ≠ defaultBit8 p ∨ ∃ b, defaultBit7? p = some b ∧ bit mt 7 ≠ b) :
+    diagnoseOnConnection false p false allowed implemented mt = .notDefinedForPD := by
+  have hbits : checkDefaultBits p false mt = false := by
+    rcases h with h | ⟨b, hb, h⟩
+    · simp [checkDefaultBits, hp, h]
+    · simp [checkDefaultBits, hp, hb, h]
+  simp [diagnoseOnConnection, diagnoseMessageType, hbits]
+
+/-- Release 99 and newer: an RR entity diagnoses bit 8 with another value than
+its default as "message not defined for the PD". -/
+@[req "REQ-24007-11.2.3.2.2-003"]
+theorem diagnoseOnConnection_rel99_rr_bit8 (usesTransport : Bool)
+    (allowed implemented : UInt8 → Bool) (mt : UInt8) (h : bit mt 8 ≠ defaultBit8 .rr) :
+    diagnoseOnConnection false .rr usesTransport allowed implemented mt = .notDefinedForPD := by
+  have hbits : checkDefaultBits .rr usesTransport mt = false := by
+    simp [checkDefaultBits, h]
+  simp [diagnoseOnConnection, diagnoseMessageType, hbits]
 
 /-! ## 5GS header (clause 11.2.3.1) -/
 
