@@ -33,15 +33,20 @@ theorem either_list_releases (c r e : List Nat) (t : Nat) (h : t ∈ r ∨ t ∈
   | inl h => exact hn.1 h
   | inr h => exact hn.2 h
 
-/-- During the SRS of a PUSCH-less SCell the UE may suspend the uplink of the
-indicated serving cell, one with PUSCH of the same cell group. -/
+/-- During SRS transmission on a PUSCH-less SCell (a serving cell without
+PUSCH), the UE may suspend the uplink of the serving cell that
+`srs-SwitchFromServCellIndex` indicates, a cell with PUSCH of the same cell
+group. -/
 @[req "REQ-38331-6.3.2-499" "REQ-38331-6.3.2-500"]
-def mayInterrupt (indicated cell : Nat) (hasPusch sameCellGroup srsOngoing : Bool) : Bool :=
-  indicated == cell && hasPusch && sameCellGroup && srsOngoing
+def mayInterrupt (indicated cell : Nat) (hasPusch sameCellGroup srsOngoing srsCellHasPusch : Bool) :
+    Bool :=
+  indicated == cell && hasPusch && sameCellGroup && srsOngoing && !srsCellHasPusch
+
+#guard mayInterrupt 3 3 true true true false
+#guard !mayInterrupt 3 3 true true true true
 
 /-- The SSB indices a bitmap says may be sent: bit `k` (from 1) stands for
 index `k - 1`. -/
-@[req "REQ-38331-6.3.2-511" "REQ-38331-6.3.2-512"]
 def ssbIndices (bits : List Bool) : List Nat :=
   (bits.mapIdx fun i b => (i, b)).filterMap fun p => if p.2 then some p.1 else none
 
@@ -59,6 +64,17 @@ theorem ssb_index_iff (bits : List Bool) (i : Nat) :
   · intro h
     obtain ⟨hi, hb⟩ := List.getElem?_eq_some_iff.mp h
     exact ⟨(i, true), ⟨i, hi, by rw [hb]⟩, rfl⟩
+
+/-- With shared spectrum channel access, bit `k` (from 1) of the bitmap stands
+for SS/PBCH block index `k - 1`: the UE assumes that the candidate blocks of
+that block index (candidate index modulo `N_SSB^QCL`, TS 38.213 clause 4.1) may
+be sent when the bit is 1, and that they are not sent when it is 0. -/
+@[req "REQ-38331-6.3.2-511" "REQ-38331-6.3.2-512"]
+def candidateMaySend (bits : List Bool) (nQcl candidate : Nat) : Bool :=
+  bits[candidate % nQcl]?.getD false
+
+#guard candidateMaySend [false, true] 2 5
+#guard !candidateMaySend [false, true] 2 4
 
 /-- The later periodicity field replaces the earlier one. -/
 @[req "REQ-38331-6.3.2-514"]
@@ -173,11 +189,18 @@ def resetForFullConfig (reset endToEndU2u : Bool) (d : SmallProc.SidelinkDestina
     SmallProc.SidelinkDestination :=
   if reset then SmallProc.sidelinkReset endToEndU2u d else d
 
-/-- The split delay budget of the first hop: an upper bound of the delay of
-each listed QoS flow. Each entry holds a `sl-QoS-FlowIdentity` and its own
-`sl-SplitPacketDelayBudget` in units of 0.5 ms; the result is in microseconds. -/
+/-- Whether the delay that a packet of a QoS flow experiences on the first PC5
+hop, between the L2 U2U Relay UE and the L2 U2U Remote UE, respects the split
+delay budget of that flow. Each entry holds a `sl-QoS-FlowIdentity` and its
+`sl-SplitPacketDelayBudget`, an upper bound in units of 0.5 ms. `none` for a
+flow that is not listed. -/
 @[req "REQ-38331-6.6.2-008"]
-def splitBudgetMicros (entries : List (Nat × Nat)) : List (Nat × Nat) :=
-  entries.map fun (flow, units) => (flow, units * 500)
+def withinSplitBudget (entries : List (Nat × Nat)) (flow firstHopDelayMicros : Nat) :
+    Option Bool :=
+  (entries.lookup flow).map fun units => decide (firstHopDelayMicros ≤ units * 500)
+
+#guard withinSplitBudget [(1, 4), (2, 10)] 2 5000 = some true
+#guard withinSplitBudget [(1, 4), (2, 10)] 1 2001 = some false
+#guard withinSplitBudget [(1, 4)] 3 0 = none
 
 end FiveGLean.TS38331.FieldRest
