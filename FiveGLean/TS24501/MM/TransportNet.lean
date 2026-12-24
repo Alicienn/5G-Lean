@@ -690,13 +690,11 @@ def upuIv (p : UpuFacts) : List DlAct :=
 
 /-- Case i): UE parameters update. At most one acknowledgement is sent. -/
 @[req "REQ-24501-5.4.5.3.3-028" "REQ-24501-5.4.5.3.3-029" "REQ-24501-5.4.5.3.3-030"
-  "REQ-24501-5.4.5.3.3-031" "REQ-24501-5.4.5.3.3-032" "REQ-24501-5.4.5.3.3-033"
-  "REQ-24501-5.4.5.3.3-034" "REQ-24501-5.4.5.3.3-035" "REQ-24501-5.4.5.3.3-036"
+  "REQ-24501-5.4.5.3.3-031" "REQ-24501-5.4.5.3.3-035" "REQ-24501-5.4.5.3.3-036"
   "REQ-24501-5.4.5.3.3-037" "REQ-24501-5.4.5.3.3-038" "REQ-24501-5.4.5.3.3-039"
   "REQ-24501-5.4.5.3.3-040" "REQ-24501-5.4.5.3.3-041" "REQ-24501-5.4.5.3.3-042"
   "REQ-24501-5.4.5.3.3-043" "REQ-24501-5.4.5.3.3-044" "REQ-24501-5.4.5.3.3-045"
-  "REQ-24501-5.4.5.3.3-046" "REQ-24501-5.4.5.3.3-047" "REQ-24501-5.4.5.3.3-048"
-  "REQ-24501-5.4.5.3.3-049" "REQ-24501-5.4.5.3.3-050"]
+  "REQ-24501-5.4.5.3.3-046" "REQ-24501-5.4.5.3.3-050"]
 def upuActs (p : UpuFacts) : List DlAct :=
   if !p.checksPass then [.discard .upuCheckFailed]
   else
@@ -704,6 +702,63 @@ def upuActs (p : UpuFacts) : List DlAct :=
     let rest := all.filter (· != DlAct.upuAck)
     [.upuStoreCounter, if p.protectedHeader then .upuUseProtectedHeader else .upuUseContainerHeader] ++
       (if all.any (· == DlAct.upuAck) then DlAct.upuAck :: rest else rest)
+
+/-- The steps of one re-registration after a UE parameters update. -/
+inductive ReRegStep where
+  /-- Wait until the emergency services over the access, if any, are completed. -/
+  | waitEmergencyServices (a : Access)
+  | releaseN1Locally (a : Access)
+  /-- Enter 5GMM-IDLE mode (over 3GPP access, 5GMM-CONNECTED mode with RRC inactive
+  indication is also accepted: `orRrcInactive`). -/
+  | enterIdle (a : Access) (orRrcInactive : Bool)
+  | deregister (a : Access)
+  | deleteGuti
+  /-- Delete the 5G-GUTI once the de-registration over the other access is completed. -/
+  | deleteGutiAfterDeregistration (other : Access)
+  | initialRegistration
+  deriving Repr, DecidableEq
+
+/-- The steps of the cases C1) to C3), in order. `deleteNow` is `false` when the 5G-GUTI
+waits for the de-registration over the other access. -/
+def reRegSteps : ReReg → Bool → List ReRegStep
+  | .via3gpp, deleteNow =>
+    [.waitEmergencyServices .threeGpp, .enterIdle .threeGpp true, .deregister .threeGpp,
+      if deleteNow then .deleteGuti else .deleteGutiAfterDeregistration .nonThreeGpp,
+      .initialRegistration]
+  | .viaNon3gpp, deleteNow =>
+    [.releaseN1Locally .nonThreeGpp, .enterIdle .nonThreeGpp false, .deregister .nonThreeGpp,
+      if deleteNow then .deleteGuti else .deleteGutiAfterDeregistration .threeGpp,
+      .initialRegistration]
+  | .viaNon3gppAfterEmergency, deleteNow =>
+    [.waitEmergencyServices .nonThreeGpp, .releaseN1Locally .nonThreeGpp,
+      .enterIdle .nonThreeGpp false, .deregister .nonThreeGpp,
+      if deleteNow then .deleteGuti else .deleteGutiAfterDeregistration .threeGpp,
+      .initialRegistration]
+  | .viaBoth, _ =>
+    [.waitEmergencyServices .threeGpp, .enterIdle .threeGpp true, .deregister .threeGpp,
+      .releaseN1Locally .nonThreeGpp, .enterIdle .nonThreeGpp false, .deregister .nonThreeGpp,
+      .deleteGuti, .initialRegistration]
+
+/-- The steps of the re-registrations that a list of actions asks for. -/
+def stepsOfActs (l : List DlAct) : List (List ReRegStep) :=
+  l.filterMap fun
+    | .upuReRegistration plan deleteNow => some (reRegSteps plan deleteNow)
+    | _ => none
+
+/-- Case i), routing indicator update data: with a REFRESH from the UICC and
+"re-registration requested", one procedure for each access the UE is registered over. -/
+@[req "REQ-24501-5.4.5.3.3-032" "REQ-24501-5.4.5.3.3-033" "REQ-24501-5.4.5.3.3-034"]
+def reRegistrationsI (p : UpuFacts) : List (List ReRegStep) :=
+  if p.checksPass && p.routingIndicatorData && p.refresh && p.regRequested then
+    stepsOfActs (reRegPlanI p)
+  else []
+
+/-- Case iv), ME routing indicator update data with "re-registration requested". -/
+@[req "REQ-24501-5.4.5.3.3-047" "REQ-24501-5.4.5.3.3-048" "REQ-24501-5.4.5.3.3-049"]
+def reRegistrationsIv (p : UpuFacts) : List (List ReRegStep) :=
+  if p.checksPass && p.meRoutingIndicatorData && p.regRequested then
+    stepsOfActs (reRegPlanIv p).toList
+  else []
 
 /-- The facts of the entries of "Multiple payloads": the DL NAS TRANSPORT that corresponds
 to an entry, with the optional IEs decoded by their IEIs. -/

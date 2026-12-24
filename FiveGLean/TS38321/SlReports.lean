@@ -177,8 +177,8 @@ def SlBsrState.any (s : SlBsrState) : Bool := s.regular || s.periodic || s.paddi
 becomes available, and either it has higher priority than the data in the logical channels of any
 LCG of the same Destination, or none of them has data. -/
 @[req "REQ-38321-5.22.1.6-002" "REQ-38321-5.22.1.6-003" "REQ-38321-5.22.1.6-004"]
-def slBsrRegularTrigger (newPriority : Nat) (others : List Nat) : Bool :=
-  others.isEmpty || others.all fun p => decide (newPriority < p)
+def slBsrRegularTrigger (mode1 : Bool) (newPriority : Nat) (others : List Nat) : Bool :=
+  mode1 && (others.isEmpty || others.all fun p => decide (newPriority < p))
 
 /-- Mapping restrictions of the logical channel that triggered an SL-BSR: `sl-AllowedSCS-List`
 and `sl-MaxPUSCH-Duration`, each when configured. -/
@@ -356,13 +356,15 @@ inductive SlBsrFormat where
   | truncatedPrioritized
   deriving Repr, DecidableEq
 
-/-- The LCG(s) of the Destination(s) are prioritized: `sl-PrioritizationThres` is configured and
+/-- The LCG(s) of the Destination(s) are prioritized: for a Regular or Periodic SL-BSR (`kind`),
+`sl-PrioritizationThres` is configured and
 the highest priority value of the channels with SL data is lower than it, and
 `ul-PrioritizationThres` is configured and the highest priority value of the channels with UL data
 is equal to or higher than it. -/
 @[req "REQ-38321-5.22.1.6-008"]
-def slPrioritizeLcgs (slThres ulThres : Option Nat) (slHighest : Nat) (ulHighest : Option Nat) :
-    Bool :=
+def slPrioritizeLcgs (kind : SlBsrKind) (slThres ulThres : Option Nat) (slHighest : Nat)
+    (ulHighest : Option Nat) : Bool :=
+  decide (kind ≠ .padding) &&
   (match slThres with | some t => decide (slHighest < t) | none => false) &&
     (match ulThres, ulHighest with | some t, some u => decide (t ≤ u) | _, _ => false)
 
@@ -446,9 +448,8 @@ value of the latency bound) if it is not running. -/
 def slRptStartCmds (latency : Nat) (running : Bool) : List (TimerCmd SlRptTimer) :=
   if running then [] else [.start .report latency]
 
-/-- Resources that accommodate the MAC CE: it is generated, the timer is stopped and the trigger
-is cancelled. -/
-@[req "REQ-38321-5.22.1.10.1-004" "REQ-38321-5.22.1.10.1-005" "REQ-38321-5.22.1.10.1-006"]
+/-- The effects of generating the report MAC CE: the timer is stopped and the trigger is
+cancelled (`slRptHandle` tests the conditions). -/
 def slRptGenerate : SlRptState × List (TimerCmd SlRptTimer) × List SlRptOutput :=
   ({ triggered := false }, [.stop .report], [.generateCe])
 
@@ -458,8 +459,10 @@ def slRptGenerate : SlRptState × List (TimerCmd SlRptTimer) × List SlRptOutput
 def slRptSr (srInMode1 mode1 : Bool) : List SlRptOutput :=
   if srInMode1 && mode1 then [.triggerSr] else []
 
-/-- Handler of a latency-bound report: when the timer expires the report is cancelled; otherwise
-see `slRptStartCmds`, `slRptGenerate` and `slRptSr`. -/
+/-- Handler of a latency-bound report: when the timer expires the report is cancelled. Otherwise,
+for a triggered report, if the SL-SCH resources accommodate the MAC CE, it is generated, the timer
+is stopped and the trigger cancelled (`slRptGenerate`); see also `slRptStartCmds` and `slRptSr`. -/
+@[req "REQ-38321-5.22.1.10.1-004" "REQ-38321-5.22.1.10.1-005" "REQ-38321-5.22.1.10.1-006"]
 def slRptHandle (latency : Nat) (srInMode1 : Bool) (mode1 : Bool) (ctx : TCtx SlRptTimer)
     (s : SlRptState) :
     TEvent SlRptInput SlRptTimer → SlRptState × List (TimerCmd SlRptTimer) × List SlRptOutput

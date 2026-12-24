@@ -223,9 +223,9 @@ structure Situation where
   keepOldNon3gppResources : Bool := false
   pagedNon3gpp : Bool := false
   allowedSessions : List AllowedSession := []
-  /-- The Allowed PDU session status as specified in clause 5.3.5.2, in a non-allowed
-  area. -/
-  allowedStatusNonAllowedArea : List Nat := []
+  /-- A UE configured for high priority access has received "High priority access UEs
+  are not exempt from service area restrictions". -/
+  highPriorityNotExempt : Bool := false
   enteredNewRegistrationArea : Bool := false
   networkSupportsUnavailability : Bool := false
   unavailabilityStartIncluded : Bool := false
@@ -512,13 +512,16 @@ def pduSessionStatusIe (cfg : Config) : Option Bytes :=
 
 /-- The Allowed PDU session status IE: included on a paging with access type
 non-3GPP; the sessions that are allowed over 3GPP access and not blocked by the
-3GPP PS data off status; as in clause 5.3.5.2 in a non-allowed area. -/
+3GPP PS data off status. In a non-allowed area (clause 5.3.5.2, not for a high
+priority UE unless it was told that it is not exempt) only a UE with an emergency
+PDU session indicates the sessions it allows; otherwise none is allowed. -/
 @[req "REQ-24501-5.5.1.3.2-072" "REQ-24501-5.5.1.3.2-073" "REQ-24501-5.5.1.3.2-074"
   "REQ-24501-5.5.1.3.2-075" "REQ-24501-8.2.6.13-001"]
 def allowedPduSessionStatus (cfg : Config) : Option (List Nat) :=
   let ts := cfg.sit.triggers
   if !cfg.sit.pagedNon3gpp || musimOrUnavail cfg ts then none
-  else if cfg.sit.nonAllowedArea then some cfg.sit.allowedStatusNonAllowedArea
+  else if cfg.sit.nonAllowedArea && (!cfg.sit.highPriority || cfg.sit.highPriorityNotExempt)
+      && !cfg.sit.activeEmergencyPdu then some []
   else some ((cfg.sit.allowedSessions.filter fun p => p.allowedOver3gpp && !(p.psDataOff && !p.usedForExemptService)).map (·.id))
 where
   musimOrUnavail (cfg : Config) (ts : List Trigger) : Bool :=

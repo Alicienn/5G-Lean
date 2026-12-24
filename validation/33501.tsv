@@ -1298,3 +1298,103 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-F.3-005	FiveGLean.TS33501.identity_b
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.1-002	FiveGLean.TS33501.mayAccess5g	4e9e5c2df19d2c00	965bbb1281cf8a5c	4c797c163a38454b	!afterSrvcc || reauthenticatedSince
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-001	FiveGLean.TS33501.amfSrvcc	459be6618621b8ca	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-002	FiveGLean.TS33501.amfSrvcc	008d718052c7e6e6	9818a02193d71069	8718275852b68faf	⟨kasmeSrvcc kamfKey (natBE 4 downlink), ngKsi, capability⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-J.1.1-003	FiveGLean.TS33501.srvcc_sends_derived_key	41491fb4dc215238	c46ee2f547bd8be1	1698da6d9b6e560f	the theorem only repeats the field assignment; it does not state that nothing else of K_AMF leaves the AMF
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-J.1.2-004	FiveGLean.TS33501.ue_receives_count_bits	b3dcdf10db4c47f0	95ae48feae3c0383	f540285b0fc51b0f	the downlink COUNT is a free parameter, not tied to the COUNT used to derive K_ASME_SRVCC
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-005	FiveGLean.TS33501.ue_receives_count_bits	97cab3f1eb50f9f7	95ae48feae3c0383	f540285b0fc51b0f	(gnbSrvccHoCommand (amfSrvccHoCommand downlink)).countLsb = downlink % 16
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-J.1.2-006	FiveGLean.TS33501.ueSrvcc	5b4d3b28db2130d0	f0cbcbd35bf6445e	b4856006eb26e3cb	kasmeSrvcc kamfKey (natBE 4 (ueSrvccEstimate stored lsb))
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-J.1.2-008	FiveGLean.TS33501.ueSrvcc	a7e57dc60a880134	f0cbcbd35bf6445e	b4856006eb26e3cb	the function returns eKSI with K_ASME_SRVCC; CK_SRVCC and IK_SRVCC never appear
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-L.3-002	FiveGLean.TS33501.tscUpPolicy	bfb4b699fbf08487	44cd45114bec5912	7795094267bf75eb	a constant policy; nothing sets it for a TSC enabled UE
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-L.3-001	FiveGLean.TS33501.tsc_data_protected	49d43b8445f06cf2	3d5d3e1d066ea25d	32b86138a596058f	only the activation flags; no key or protection mechanism of clause 6.6 appears
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-001	FiveGLean.TS33501.iabIkeAuth	c97e639fc5649fbc	91137eb254726fd8	01f1e3a9877b1873	| .configured id key => ⟨.keyId id, key⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-002	FiveGLean.TS33501.iabIkeAuth	14aa625fbfcade53	91137eb254726fd8	01f1e3a9877b1873	| .configured id key => ⟨.keyId id, key⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-004	FiveGLean.TS33501.iabIkeAuth	0796a3d9b17a2f1c	91137eb254726fd8	01f1e3a9877b1873	| .dynamic kgnb => ⟨.ipAddress duIp, kiab kgnb cuIp duIp⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-007	FiveGLean.TS33501.iabIkeAuth	0d664186cb4a786c	91137eb254726fd8	01f1e3a9877b1873	⟨.ipAddress duIp, kiab kgnb cuIp duIp⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-005	FiveGLean.TS33501.donorPsk	fd4ef3a7746beb59	9d9d5b70b70d7531	efd215f0f2bf4e0f	(contexts.lookup duIp).map fun kgnb
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.3.3.2-006	FiveGLean.TS33501.donorPsk	4b94032a80112e51	9d9d5b70b70d7531	efd215f0f2bf4e0f	kiab kgnb cuIp duIp
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-M.3.3.2-008	FiveGLean.TS33501.nodeSplitKeys	1f886e25d88ba915	93e252006c81bf30	90b183caa2e9810f	only the IAB-node side; the CU-CP side of the sentence is missing
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-M.3.3.2-009	FiveGLean.TS33501.split_cu_keys_agree	2fd093fe371be07d	af0118342618e73b	a8bdfd54c10fdb93	states that both ends hold the key, not that it is used to set up F1 with the CU-CP
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-M.3.3.2-010	FiveGLean.TS33501.split_cu_keys_agree	d79769408cdc7e65	af0118342618e73b	a8bdfd54c10fdb93	states the E1 transfer, not that the key is used to set up F1 with the CU-UP
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-M.5-002	FiveGLean.TS33501.migratedPsks	509e477c0cef8065	4af26deb85f4a7d7	e693e9c9905e37d7	| some k => (newIp, k) :: psks
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-001	FiveGLean.TS33501.redundant_sessions_same_policy	e0b42c55d07886d9	580184a430672707	cb9c17b07008e537	no PDU session and nothing sent to the MN
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-002	FiveGLean.TS33501.redundant_sessions_same_policy	c0c1020c422cc9be	580184a430672707	cb9c17b07008e537	repeats the definition (p, p); no case where the two sessions could differ
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-003	FiveGLean.TS33501.redundant_sessions_same_policy	dd7fa4b208936563	580184a430672707	cb9c17b07008e537	repeats the definition (p, p); no case where the sessions could differ
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2.2-004	FiveGLean.TS33501.SnInfo	c1b46df3999466b0	2a306101b1018608	62640c4815189a4b	a structure with a flag; nothing says the MN holds or can look up the capability
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-005	FiveGLean.TS33501.selectRedundantSn	b0044adc1bb70143	48e46d366bf991b9	11797e3881028123	p.integrity != .required || s.supportsUpIntegrity
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-009	FiveGLean.TS33501.mnEstablishFirst	966934b4d18ee57f	187f61be894ef8a2	5cf839e068aaf5a3	admitSession p c preferI preferC
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-010	FiveGLean.TS33501.mnEstablishFirst	037a9c6289b48ca5	187f61be894ef8a2	5cf839e068aaf5a3	fun a => ⟨p, a⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-007	FiveGLean.TS33501.mnToSn	20366dd48386ffcf	a3133b6fde182001	fd5b9f5443cc53d7	else .policy mn.policy
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-008	FiveGLean.TS33501.mnToSn	8bd407e3fd5fb142	a3133b6fde182001	fd5b9f5443cc53d7	if preferredAllowed then .activationStatus mn.applied
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-011	FiveGLean.TS33501.mnToSn	ffdc0ae9e6979d58	a3133b6fde182001	fd5b9f5443cc53d7	.activationStatus mn.applied
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-012	FiveGLean.TS33501.snActivate	b62eed79feef6875	e61055d286959bed	bb8d1229f437a847	| .activationStatus a => some a
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-N.2.2.2-006	FiveGLean.TS33501.redundant_same_activation	5ea8785f0fd639fc	873b6f7143f110d4	3dc761a1b124d413	a = mn.applied
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2-001	FiveGLean.TS33501.redundantPathProtection	0026a4ae0b369407	6f31bc4c38693795	1054f0302d6306b7	an alias of mandatory for any interface; neither N3, clause 9.3 nor a redundant path appears
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2-002	FiveGLean.TS33501.redundantPathProtection	0442174160a319ff	6f31bc4c38693795	1054f0302d6306b7	an alias of mandatory; no added path is compared with a single path
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-N.2.2-003	FiveGLean.TS33501.redundantPathProtection	83c2066b1d06bb8c	6f31bc4c38693795	1054f0302d6306b7	an alias of mandatory; neither the two N9 tunnels nor clause 9.9 appears
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-O.3-002	FiveGLean.TS33501.udmN5gcIndication	c469c6f34e615fbf	4a856a0d550d5107	65d9c68cd6d78793	⟨s.lacks5gKeyHierarchy⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.1-002	FiveGLean.TS33501.nswoChoice	ab1f5dfa5c483c9c	2b13f241af4366b1	9717755b9cc0d2af	(usim.or me).getD false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.1-003	FiveGLean.TS33501.nswoChoice	d4193df52f13f651	2b13f241af4366b1	9717755b9cc0d2af	if ueSupports && (usim.or me).getD false then .fiveG
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.1-004	FiveGLean.TS33501.nswoChoice	4bbff7ea28ad64fa	2b13f241af4366b1	9717755b9cc0d2af	else .epsAllowed
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.4-002	FiveGLean.TS33501.mayTryNswoWlan	0ecc13700b36ff68	ce50a37af7c43a95	404e3d8036b1488f	configured5gNswo && (advertisesHome || advertisedHasAgreement)
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-S.3.2-001	FiveGLean.TS33501.imsi_nswo_identity	a94a46f7858ccf79	e8146c4679c39c2f	82b18830c0ee7907	the identity is built with the 5G registration realm 5gc. instead of the 5G NSWO realm 5gc-nswo., and the theorem covers only the IMSI type
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-S.3.2-002	FiveGLean.TS33501.imsi_nswo_identity	9d61e29eefcadd8a	e8146c4679c39c2f	82b18830c0ee7907	the realm is the 5G registration realm 5gc. instead of 5gc-nswo.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-004	FiveGLean.TS33501.nswofRequest	4dab394f6b5f1f06	ba58a011dbad5fff	1ef42d09f9317623	⟨suci, "5G:NSWO", true⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-005	FiveGLean.TS33501.nswofRequest	379b417b0bc906c1	ba58a011dbad5fff	1ef42d09f9317623	"5G:NSWO"
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-006	FiveGLean.TS33501.ausfNswoGet	4ac27be3082a7e05	2e7e4d1a0e92988e	d20adbb936d6adb7	if r.nswoIndicator then some ⟨r.suci, r.accessNetworkId, true⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.2-001	FiveGLean.TS33501.udmNswo	9e2139f95834d571	78ec1d414139dfef	368e5b33cfd530ab	⟨.eapAkaPrime, av, supi⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-007	FiveGLean.TS33501.udmNswo	d2107484b67e8f3b	78ec1d414139dfef	368e5b33cfd530ab	(sidf r.suci).bind fun supi
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-009	FiveGLean.TS33501.udmNswo	aab236897314417a	78ec1d414139dfef	368e5b33cfd530ab	udmAvPrime v.rand v.autn v.xres v.ck v.ik (utf8 r.accessNetworkId)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-010	FiveGLean.TS33501.udmNswo	ef8cf49713d38010	78ec1d414139dfef	368e5b33cfd530ab	⟨.eapAkaPrime, av, supi⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-008	FiveGLean.TS33501.udm_deconceals_first	823e065a43eb4f1c	6cabf961307df4b1	17fd579c9c31b247	sidf r.suci = some o.supi
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-011	FiveGLean.TS33501.ausfNswoChallenge	84cf100ce1cf29a9	9bb72e7d6ac8cf4e	cecf85cbb4213c73	o.av.xres
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-012	FiveGLean.TS33501.ausfNswoChallenge	10dec1f4463e5007	9bb72e7d6ac8cf4e	cecf85cbb4213c73	.eapChallenge (packet o.av)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-013	FiveGLean.TS33501.nswofToWlan	bf49e3da2dac0a60	8650ba3da15ccd8f	ee52371778f56eab	| .eapChallenge p => some (.eapChallenge p)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-028	FiveGLean.TS33501.nswofToWlan	6e2d93dc63e8e956	8650ba3da15ccd8f	ee52371778f56eab	| .eapSuccess m => some (.eapSuccess m)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-021	FiveGLean.TS33501.nswofToAusf	245710b456221384	3a2e15be1c90ad71	341e3cab8a6e5133	| .eapResponse r => some (.eapResponse r)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-S.3.2-014	FiveGLean.TS33501.ueNswoChallenge	aab9bdbc30ff8e98	340299159fb054f4	fa1ed9665f7cf6af	the access network identity is a free parameter, not taken from the EAP message that carries RAND and AUTN
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-015	FiveGLean.TS33501.ueNswoChallenge	a566a3ec1c119a0c	340299159fb054f4	fa1ed9665f7cf6af	.ok res ck ik
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-016	FiveGLean.TS33501.ueNswoChallenge	a0bf13c13c4e9442	340299159fb054f4	fa1ed9665f7cf6af	ckIkPrime ck ik (utf8 accessNetworkId) (sqnXorAk autn)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-017	FiveGLean.TS33501.ueNswoChallenge	8de791cc3b5db628	340299159fb054f4	fa1ed9665f7cf6af	| .syncFailure a => .error (.syncFailure a)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-018	FiveGLean.TS33501.nswo_ue_response	5f83b00e67125ed7	241f7164b499e34f	9f5e33945dbd326b	k.msk = mskOf k.ck' k.ik'
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-019	FiveGLean.TS33501.nswo_ue_response	16cdde32807984fc	241f7164b499e34f	9f5e33945dbd326b	k.kausf = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-020	FiveGLean.TS33501.nswo_ue_response	2df636379990ea64	241f7164b499e34f	9f5e33945dbd326b	m = .eapResponse res
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-022	FiveGLean.TS33501.ausfNswoVerify	1fec3f28a0050551	d3054b43fa231bd0	62be473a46315dc7	if res == s.xres then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-023	FiveGLean.TS33501.ausfNswoVerify	c80d35c1db3e8c8e	d3054b43fa231bd0	62be473a46315dc7	mskOf s.ck' s.ik'
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-024	FiveGLean.TS33501.ausfNswoVerify	5365ad2688ddb02f	d3054b43fa231bd0	62be473a46315dc7	if includeSupi then some s.supi else none, none, false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-025	FiveGLean.TS33501.ausfNswoVerify	3562e165726bee79	d3054b43fa231bd0	62be473a46315dc7	.eapSuccess (mskOf s.ck' s.ik')
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-S.3.2-026	FiveGLean.TS33501.nswo_success_properties	d349fb860d58e283	b0cdcf7243e9b8ab	76153b0842b2bacb	o.supi = some s.supi ↔ b = true
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-S.3.2-027	FiveGLean.TS33501.nswo_success_properties	8e39ec534313e83e	b0cdcf7243e9b8ab	76153b0842b2bacb	a constant flag; nothing of the linking procedure of clause 6.1.4 appears
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-T.2-001	FiveGLean.TS33501.localExposureProtection	3248eba454b943e4	a4594fa7b86dcf8a	d9cd96b52014e84b	states only the protection, not that the UPF exposes through a local NEF
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-T.2-002	FiveGLean.TS33501.localExposureProtection	ba67503e112f4519	a4594fa7b86dcf8a	d9cd96b52014e84b	states only that nothing is mandated, not that the UPF exposes to the AF directly
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-T.2-003	FiveGLean.TS33501.localExposureProtection	e6486c0b6a879ef8	a4594fa7b86dcf8a	d9cd96b52014e84b	only the TLS transport; the mutual authentication and authorization of clause 12 are missing
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-T.3-001	FiveGLean.TS33501.eas_discovery_over_tls	f2b843fa6159a9c5	e1a1c2b85a0a0f66	9343f081a43f40c7	mandatory .ueEasdf = [.tls]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-T.3-002	FiveGLean.TS33501.eas_discovery_over_tls	8a59ac9f79c92d79	e1a1c2b85a0a0f66	9343f081a43f40c7	only properties of TLS; no authentication of the DNS server appears
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-T.4-001	FiveGLean.TS33501.eas_discovery_over_tls	b5a41ee00fadd3c5	e1a1c2b85a0a0f66	9343f081a43f40c7	mandatory .ueEasdf = [.tls]
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-T.4-002	FiveGLean.TS33501.eas_discovery_over_tls	8a59ac9f79c92d79	e1a1c2b85a0a0f66	9343f081a43f40c7	only properties of TLS; no authentication of the DNS server appears
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-T.5-004	FiveGLean.TS33501.measurementUsable	34d7955a7ff7ade2	1d9492491fe94a0c	9cdc6bc8b932d983	p.authentication && p.integrity && p.antiReplay
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-T.5-005	FiveGLean.TS33501.usable_measurement_protected	fc40fbf3e3626322	51430bb8b81d980e	f3a3faccf1605323	s = true → p.confidentiality = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-T.5-006	FiveGLean.TS33501.usable_measurement_protected	761372c85140c0fd	51430bb8b81d980e	f3a3faccf1605323	p.authentication = true ∧ p.integrity = true ∧ p.antiReplay = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-T.5-007	FiveGLean.TS33501.usable_measurement_protected	bb055c7a72692636	51430bb8b81d980e	f3a3faccf1605323	p.disclosedVulnerability = false ∧ p.blockedByOperator = false
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-V.2-003	FiveGLean.TS33501.Consent	68191d2bccbfb75a	3920716ff43e8617	17aee46bef43af8f	a structure with a field; nothing shows how the parameter is bound to the subscriber
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-V.2-004	FiveGLean.TS33501.Consent	044b50ab321576a4	3920716ff43e8617	17aee46bef43af8f	a structure with a field; nothing shows how the parameter is bound to the purpose
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-V.2-005	FiveGLean.TS33501.Consent	c33143fef6bc73d1	3920716ff43e8617	17aee46bef43af8f	a structure with a field; nothing uses the granted or refused value
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.2-006	FiveGLean.TS33501.effective	f4bcd5c4c802268b	cbd505aa10a74520	5e110acd4b30785b	c.since ≤ now && (c.revokedAt.map fun r => decide (now < r)).getD true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.3-005	FiveGLean.TS33501.granted_effective_until_revoked	254a30686c491775	d8e2552a7149b168	3d3d2a3ea924a55b	hr : c.revokedAt = none
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-V.2-002	FiveGLean.TS33501.UdmConsentData	b90f012991df41da	c357fda3b7400dbb	0f699e1e01f44fb0	a structure named after the UDM; nothing is stored or read
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.3-001	FiveGLean.TS33501.udmRetrieveConsent	6201d284ccab32ab	3ac4a21810b45e50	44b3e0a3cceb5dc7	udm.consents.filter fun c => c.subscriber == subscriber
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.3-002	FiveGLean.TS33501.processing_needs_grant	ac209914bec3f518	694b57bd51f1fa4a	0fac448894363517	c.granted = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.3-003	FiveGLean.TS33501.enforceConsent	459147c23e620974	a7759d478ff346b1	89b235f10703ae43	implicitPurpose.or (askPurpose ())
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.3-004	FiveGLean.TS33501.enforceConsent	7a1f68aea864a13c	a7759d478ff346b1	89b235f10703ae43	| none => false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.4-003	FiveGLean.TS33501.revocation_stops_processing	f4cd52806396f22d	033daebcd02a8ee8	76777b5061216ecb	mayProcess now (revokeConsent t s p l) s p = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.4-001	FiveGLean.TS33501.udmChangeSubscribers	a0f245b38482bbd4	83d98123e5b4c3bc	a6c3cd3194622c0f	enforcementPoint :: consumers.filter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.4-002	FiveGLean.TS33501.udmChangeSubscribers	0101bd37938085d4	83d98123e5b4c3bc	a6c3cd3194622c0f	consumers.filter fun c => !tracked.contains c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.4-004	FiveGLean.TS33501.informedByEnforcement	08e66b18348f3d4c	4b751d3d37ee0045	c4630dd9cef5efab	consumers.filter tracked.contains
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.4-005	FiveGLean.TS33501.haltOnRevocation	526949e45dc36a53	4485476128023f80	5971deb6cf016d53	processing := x.processing.filter (· != k)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-V.4-006	FiveGLean.TS33501.haltOnRevocation	416d2a7c848864dc	4485476128023f80	5971deb6cf016d53	| .delete => x.data.filter (·.1 != k)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.1-001	FiveGLean.TS33501.mbsUuSecurity	c4360797a3c85915	88998097613bad29	e64a0137ed3ef9c3	if sharedDelivery then ⟨false, false⟩
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-001	FiveGLean.TS33501.mbsfCreate	4d4a5554df6d9c62	cbf03d6884584a3a	3e5c71ba4484eb8f	if protect then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-002	FiveGLean.TS33501.mbsfCreate	a12f31c5a814e9c1	cbf03d6884584a3a	3e5c71ba4484eb8f	.mskToMbSmf session mskId msk
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-003	FiveGLean.TS33501.mbsfCreate	b180c1607255ae46	cbf03d6884584a3a	3e5c71ba4484eb8f	.mskToMbstf session mskId msk lifetime
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-007	FiveGLean.TS33501.mbsfCreate	145ab1283066988b	cbf03d6884584a3a	3e5c71ba4484eb8f	⟨session, mskId, msk, 1, mtkOfMbstf⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-W.4.1.2-004	FiveGLean.TS33501.mbstfNewMtk	523971b90c5e30e4	95b1178473421394	fe3638222a530a0f	no security policy decides the generation of a new MTK
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-005	FiveGLean.TS33501.mbstfNewMtk	5571d183f035565a	95b1178473421394	fe3638222a530a0f	.mtkMulticast (c.mtkId + 1) (protect c.msk mtk)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-W.4.1.2-006	FiveGLean.TS33501.mbstfNewMtk	9baa0c74b73aa066	95b1178473421394	fe3638222a530a0f	.mtkToMbsf c.sessionId (c.mtkId + 1) mtk
