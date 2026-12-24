@@ -47,12 +47,25 @@ structure MessageSegment where
   encodedRrcMessagePduSize : Nat
   deriving Repr, DecidableEq
 
-/-- Segments are transmitted with increasing numbers, so the receiver can
-concatenate them as they arrive, and each PDU fits in one PDCP SDU. -/
-@[req "REQ-38331-6.2.2-004" "REQ-38331-6.2.2-005" "REQ-38331-6.2.2-091"]
-def segmentsValid (pdcpSduSizeLimit : Nat) (transmitted : List MessageSegment) : Bool :=
-  transmitted.map (·.segmentNumber) == List.range transmitted.length
-    && transmitted.all fun s => s.encodedRrcMessagePduSize ≤ pdcpSduSizeLimit
+/-- The network transmits the segments of a DL DCCH message with continuously
+increasing `segmentNumber`. -/
+@[req "REQ-38331-6.2.2-004"]
+def dlSegmentsInOrder : (transmitted : List MessageSegment) → Bool
+  | [] => true
+  | [_] => true
+  | first :: second :: rest =>
+    second.segmentNumber == first.segmentNumber + 1 && dlSegmentsInOrder (second :: rest)
+
+/-- The segment in the container of a `DLDedicatedMessageSegment` is small enough
+for its RRC message PDU to fit in the PDCP SDU size limit. -/
+@[req "REQ-38331-6.2.2-005"]
+def dlSegmentContainerFits (pdcpSduSizeLimit : Nat) (dlSegment : MessageSegment) : Bool :=
+  dlSegment.encodedRrcMessagePduSize ≤ pdcpSduSizeLimit
+
+/-- The same for the segment in the container of a `ULDedicatedMessageSegment`. -/
+@[req "REQ-38331-6.2.2-091"]
+def ulSegmentContainerFits (pdcpSduSizeLimit : Nat) (ulSegment : MessageSegment) : Bool :=
+  ulSegment.encodedRrcMessagePduSize ≤ pdcpSduSizeLimit
 
 /-! ## `LoggedMeasurementConfiguration` -/
 
@@ -80,9 +93,10 @@ inductive Scope where
   | areas (publicArea : Option Nat) (nonPublic : Option Nat)
   deriving Repr, DecidableEq
 
-/-- Where the UE logs: SNPN or NTN lists take over; else the Release 17 area
-replaces the Release 16 one, and without a CAG list the same area serves both
-kinds of network. -/
+/-- Which list sets the cells the UE logs in: SNPN or NTN lists take over; else
+the Release 17 area replaces the Release 16 one, and without a CAG list the same
+area serves both kinds of network. The geographic restriction of an NTN list also
+applies next to an SNPN list (`loggingAllowedByNtnList`). -/
 @[req "REQ-38331-6.2.2-006" "REQ-38331-6.2.2-007" "REQ-38331-6.2.2-008"
   "REQ-38331-6.2.2-009"]
 def scope (a : LoggingArea) : Scope :=
@@ -93,10 +107,12 @@ def scope (a : LoggingArea) : Scope :=
     let area := a.area17.or a.area16
     .areas area (a.cagList.or area)
 
+/-- With `areaConfigurationNTN-List` the UE logs only inside the areas of the
+list, whatever other list is configured. `insideNtnList` says whether the UE is
+inside an area of a list. -/
 @[req "REQ-38331-6.2.2-011"]
-theorem ntn_area_only (a : LoggingArea) (l : Nat) (h₁ : a.snpnList = none)
-    (h₂ : a.ntnList = some l) : scope a = .ntn l := by
-  simp [scope, h₁, h₂]
+def loggingAllowedByNtnList (a : LoggingArea) (insideNtnList : Nat → Bool) : Bool :=
+  a.ntnList.all insideNtnList
 
 theorem release17_area_wins (a : LoggingArea) (x : Nat) (h₁ : a.snpnList = none)
     (h₂ : a.ntnList = none) (h₃ : a.area17 = some x) :
@@ -586,27 +602,41 @@ def RestrictedBand.allows (r : RestrictedBand) (c : ConfiguredBand) : Bool :=
     && r.maxBandwidthDl.all (decide <| c.bandwidthDl ≤ ·)
     && r.maxBandwidthUl.all (decide <| c.bandwidthUl ≤ ·)
 
+/-- The configured carriers contain the bands of an entry: a band that the entry
+lists twice stands for two carriers of that band (intra-band carrier
+aggregation). `configuredBands` has one element per carrier. -/
+def containsBands (entryBands configuredBands : List Nat) : Bool :=
+  entryBands.all fun b => entryBands.count b ≤ configuredBands.count b
+
+/-- Each restriction of an entry is met by a carrier of its own. -/
+def restrictionsMet : List RestrictedBand → List ConfiguredBand → Bool
+  | [], _ => true
+  | r :: rs, carriers =>
+    carriers.any fun c => c.band == r.band && r.allows c && restrictionsMet rs (carriers.erase c)
+
 /-- A configured combination that contains the bands of an entry of
 `musim-AffectedBandsList` stays within its MIMO layers and bandwidths. -/
 @[req "REQ-38331-6.2.2-068"]
 def affectedBandsRespected (affected : List (List RestrictedBand))
     (configured : List ConfiguredBand) : Bool :=
   affected.all fun entry =>
-    !(entry.all fun r => configured.any (·.band == r.band))
-      || entry.all fun r => configured.all fun c => c.band != r.band || r.allows c
+    !containsBands (entry.map (·.band)) (configured.map (·.band))
+      || restrictionsMet entry configured
+        && configured.all fun c =>
+          !(entry.any (·.band == c.band)) || entry.any fun r => r.band == c.band && r.allows c
 
 /-- No configured combination contains all bands of an entry of
 `musim-AvoidedBandsList`. -/
 @[req "REQ-38331-6.2.2-070"]
-def avoidedBandsRespected (avoided : List (List Nat)) (configured : List Nat) : Bool :=
-  avoided.all fun entry => !(entry.all configured.contains)
+def avoidedBandsRespected (avoided : List (List Nat)) (configuredBands : List Nat) : Bool :=
+  avoided.all fun entry => !containsBands entry configuredBands
 
-/-- Without the keep preference, the colliding gap of lower priority goes. -/
+/-- Without `musim-GapKeepPreference` only the colliding gap of higher priority
+is left. `none`: with the preference this rule says nothing. -/
 @[req "REQ-38331-6.2.2-071"]
-def keptGaps (musimGapKeepPreference : Bool)
-    (higherPriorityCollidingGap lowerPriorityCollidingGap : Nat) : List Nat :=
-  if musimGapKeepPreference then [higherPriorityCollidingGap, lowerPriorityCollidingGap]
-  else [higherPriorityCollidingGap]
+def gapsKeptWithoutPreference (musimGapKeepPreference : Bool)
+    (higherPriorityCollidingGap _lowerPriorityCollidingGap : Nat) : Option (List Nat) :=
+  if musimGapKeepPreference then none else some [higherPriorityCollidingGap]
 
 /-! ## `UEInformationRequest` and `UEInformationResponse` -/
 
@@ -757,7 +787,19 @@ theorem distance_rounded_down (m : Nat) : distanceFromReference1 m * 50 ≤ m :=
 
 /-! ## Examples -/
 
-#guard segmentsValid 9000 [⟨0, 9000⟩, ⟨1, 100⟩] = true
+#guard dlSegmentsInOrder [⟨0, 9000⟩, ⟨1, 100⟩]
+#guard !dlSegmentsInOrder [⟨1, 100⟩, ⟨0, 9000⟩]
+#guard dlSegmentContainerFits 9000 ⟨0, 9000⟩ && !ulSegmentContainerFits 9000 ⟨0, 9001⟩
+#guard loggingAllowedByNtnList { snpnList := some 1, ntnList := some 2 } (· == 2)
+#guard !loggingAllowedByNtnList { snpnList := some 1, ntnList := some 2 } (fun _ => false)
+#guard affectedBandsRespected [[⟨78, some 4, none, none, none⟩, ⟨78, some 2, none, none, none⟩]]
+  [⟨78, 8, 1, 100, 100⟩]
+#guard affectedBandsRespected [[⟨78, some 4, none, none, none⟩, ⟨78, some 2, none, none, none⟩]]
+  [⟨78, 4, 1, 100, 100⟩, ⟨78, 2, 1, 100, 100⟩]
+#guard !affectedBandsRespected [[⟨78, some 4, none, none, none⟩, ⟨78, some 2, none, none, none⟩]]
+  [⟨78, 4, 1, 100, 100⟩, ⟨78, 4, 1, 100, 100⟩]
+#guard avoidedBandsRespected [[78, 78]] [78]
+#guard !avoidedBandsRespected [[78, 78]] [78, 78]
 #guard scope { area16 := some 1, cagList := some 2 } = .areas (some 1) (some 2)
 #guard servingCellNumberOfGoodSsb (some (-90)) [-100, -95] = 1
 #guard decide (Assistance.Valid { drxShort := some 8, drxLong := some 40 })

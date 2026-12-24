@@ -18,13 +18,34 @@ open FiveGLean.Spec
 
 /-! ## Band combination lists -/
 
-/-- The later releases of a band combination list have one entry per entry of
-the list they extend, in the same order. -/
-@[req "REQ-38331-6.3.3-001" "REQ-38331-6.3.3-002" "REQ-38331-6.3.3-003"
-  "REQ-38331-6.3.3-004"]
-def combinationExtensions {α β : Type} (base : List α) (extensions : List (Option (List β))) :
-    Option (List (List (α × Option β))) :=
-  extensions.mapM (ListRules.paired base)
+/-- The later releases of `BandCombinationList` have one entry per entry of the
+list without suffix, in the same order. -/
+@[req "REQ-38331-6.3.3-001"]
+def bandCombinationListReleases {α β : Type} (bandCombinationList : List α)
+    (laterReleases : List (Option (List β))) : Option (List (List (α × Option β))) :=
+  laterReleases.mapM (ListRules.paired bandCombinationList)
+
+/-- `supportedBandCombinationListNEDC-Only-v1610` follows the entries of the
+`BandCombinationList` of `supportedBandCombinationListNEDC-Only`. -/
+@[req "REQ-38331-6.3.3-002"]
+def nedcOnlyListV1610 {α β : Type} (supportedBandCombinationListNedcOnly : List α)
+    (supportedBandCombinationListNedcOnlyV1610 : Option (List β)) :
+    Option (List (α × Option β)) :=
+  ListRules.paired supportedBandCombinationListNedcOnly supportedBandCombinationListNedcOnlyV1610
+
+/-- The same for `supportedBandCombinationListNEDC-Only-v15a0`. -/
+@[req "REQ-38331-6.3.3-003"]
+def nedcOnlyListV15a0 {α β : Type} (supportedBandCombinationListNedcOnly : List α)
+    (supportedBandCombinationListNedcOnlyV15a0 : Option (List β)) :
+    Option (List (α × Option β)) :=
+  ListRules.paired supportedBandCombinationListNedcOnly supportedBandCombinationListNedcOnlyV15a0
+
+/-- The later releases of `BandCombinationList-UplinkTxSwitch` have one entry per
+entry of `BandCombinationList-UplinkTxSwitch-r16`, in the same order. -/
+@[req "REQ-38331-6.3.3-004"]
+def uplinkTxSwitchListReleases {α β : Type} (bandCombinationListUplinkTxSwitchR16 : List α)
+    (laterReleases : List (Option (List β))) : Option (List (List (α × Option β))) :=
+  laterReleases.mapM (ListRules.paired bandCombinationListUplinkTxSwitchR16)
 
 /-- `supportedBandPairListNR-v1700` and `-v1900` follow the entries of
 `supportedBandPairListNR-r16`, in the same order. -/
@@ -47,12 +68,21 @@ def bandList {α β : Type} (supportedBandListNR : List α) (v16c0 : Option (Lis
     Option (List (α × Option β)) :=
   ListRules.paired supportedBandListNR v16c0
 
-/-- The releases of the switching pair lists a UE reports: the Release 16 list
-always, with the Release 17 one for 2Tx-2Tx switching and the Release 19 one for
-3Tx switching between two bands. -/
-@[req "REQ-38331-6.3.3-005" "REQ-38331-6.3.3-007"]
-def switchingListReleases (twoTxBoth threeTxTwoBands : Bool) : List Nat :=
-  [16] ++ (if twoTxBoth then [17] else []) ++ (if threeTxTwoBands then [19] else [])
+/-- A UE that supports 2Tx-2Tx switching includes both
+`supportedBandPairListNR-r16` and `-v1700`. -/
+@[req "REQ-38331-6.3.3-005"]
+def pairListsFor2Tx2Tx (supports2Tx2TxSwitching includesSupportedBandPairListNrR16
+    includesSupportedBandPairListNrV1700 : Bool) : Bool :=
+  !supports2Tx2TxSwitching
+    || includesSupportedBandPairListNrR16 && includesSupportedBandPairListNrV1700
+
+/-- A 3Tx UE that switches between two uplink bands with up to 2Tx per band
+indicates both `supportedBandPairListNR-r16` and `-v1900`. -/
+@[req "REQ-38331-6.3.3-007"]
+def pairListsFor3TxTwoBands (supports3TxSwitchingTwoBandsUpTo2TxPerBand
+    includesSupportedBandPairListNrR16 includesSupportedBandPairListNrV1900 : Bool) : Bool :=
+  !supports3TxSwitchingTwoBandsUpTo2TxPerBand
+    || includesSupportedBandPairListNrR16 && includesSupportedBandPairListNrV1900
 
 /-- All unordered pairs of the uplink bands. -/
 @[req "REQ-38331-6.3.3-009"]
@@ -210,10 +240,13 @@ def supportedCsiRsResourceListAltReported (codebookTypeSupported singleCc
 /-- The same for `supportedCSI-RS-ResourceExtList-r19` and
 `supportedCSI-RS-ResourceListPerCC-r19`. -/
 @[req "REQ-38331-6.3.3-022"]
-def supportedCsiRsResourceExtListReported (codebookTypeSupported singleCc
-    inCodebookParametersPerBand inCodebookParametersPerBC : Bool) : Bool :=
-  decide (CodebookReported codebookTypeSupported singleCc inCodebookParametersPerBand
-    inCodebookParametersPerBC)
+def supportedCsiRsResourceExtAndPerCcReported (codebookTypeSupported singleCc
+    extListInCodebookParametersPerBand extListInCodebookParametersPerBC
+    listPerCcInCodebookParametersPerBand listPerCcInCodebookParametersPerBC : Bool) : Bool :=
+  decide (CodebookReported codebookTypeSupported singleCc extListInCodebookParametersPerBand
+      extListInCodebookParametersPerBC)
+    && decide (CodebookReported codebookTypeSupported singleCc listPerCcInCodebookParametersPerBand
+      listPerCcInCodebookParametersPerBC)
 
 /-- The same for `supportedCSI-RS-ResourceHybridList-r19`. -/
 @[req "REQ-38331-6.3.3-023"]
@@ -273,18 +306,35 @@ theorem prune_subset {α : Type} (covers : α → α → Bool) (l : List α) :
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (ih x (List.mem_filter.mp hx).1)
 
-/-- At least one per-carrier feature set for each supported carrier, unless
-fewer are listed to add functionality. -/
-@[req "REQ-38331-6.3.3-026" "REQ-38331-6.3.3-028"]
-def enoughPerCc (ids carriers : Nat) (additional : Bool) : Bool := additional || carriers ≤ ids
+/-- At least one `FeatureSetDownlinkPerCC-Id` for each carrier supported according
+to `ca-BandwidthClassDL`, unless fewer are listed to add functionality. -/
+@[req "REQ-38331-6.3.3-026"]
+def enoughDownlinkPerCc (featureSetDownlinkPerCcIds carriersOfCaBandwidthClassDl : Nat)
+    (additionalFunctionality : Bool) : Bool :=
+  additionalFunctionality || carriersOfCaBandwidthClassDl ≤ featureSetDownlinkPerCcIds
 
-/-- Each configured carrier follows one of the listed feature sets. -/
-@[req "REQ-38331-6.3.3-027" "REQ-38331-6.3.3-029"]
-def carriersAllowed (ids configured : List Nat) : Bool := configured.all ids.contains
+/-- The same for `FeatureSetUplinkPerCC-Id` and `ca-BandwidthClassUL`. -/
+@[req "REQ-38331-6.3.3-028"]
+def enoughUplinkPerCc (featureSetUplinkPerCcIds carriersOfCaBandwidthClassUl : Nat)
+    (additionalFunctionality : Bool) : Bool :=
+  additionalFunctionality || carriersOfCaBandwidthClassUl ≤ featureSetUplinkPerCcIds
+
+/-- Each configured downlink carrier follows one of the listed
+`FeatureSetDownlinkPerCC-Id`. -/
+@[req "REQ-38331-6.3.3-027"]
+def downlinkCarriersAllowed (featureSetDownlinkPerCcIds configuredDownlinkCarriers : List Nat) :
+    Bool :=
+  configuredDownlinkCarriers.all featureSetDownlinkPerCcIds.contains
+
+/-- Each configured uplink carrier follows one of the listed
+`FeatureSetUplinkPerCC-Id`. -/
+@[req "REQ-38331-6.3.3-029"]
+def uplinkCarriersAllowed (featureSetUplinkPerCcIds configuredUplinkCarriers : List Nat) : Bool :=
+  configuredUplinkCarriers.all featureSetUplinkPerCcIds.contains
 
 theorem per_cc_order_irrelevant {ids ids' : List Nat} (h : ids.Perm ids') (c : List Nat) :
-    carriersAllowed ids c = carriersAllowed ids' c := by
-  unfold carriersAllowed
+    downlinkCarriersAllowed ids c = downlinkCarriersAllowed ids' c := by
+  unfold downlinkCarriersAllowed
   congr 1
   funext x
   rw [Bool.eq_iff_iff]
@@ -346,13 +396,24 @@ def reportedFr2 (f : Filter) (covered : Bool) (c : Combination) : Bool :=
   if c.fr2Group == some 5 then f.fallbackGroup5
   else !(f.fallbackGroup5 && covered && (c.fr2Group == some 2 || c.fr2Group == some 3))
 
-/-- Only on request does a UE that supports NE-DC, or NR-DC, indicate it in band
-combinations, and then it includes the feature set combinations applicable to
-it. -/
-@[req "REQ-38331-6.3.3-035" "REQ-38331-6.3.3-037"]
-def dualConnectivityReport (requested supported : Bool) (applicableFeatureSets : List Nat) :
-    Bool × List Nat :=
-  if requested && supported then (true, applicableFeatureSets) else (false, [])
+/-- What a band combination says about one kind of dual connectivity. -/
+structure DcIndication where
+  supportIndicated : Bool
+  featureSetCombinations : List Nat
+  deriving Repr, DecidableEq
+
+/-- `includeNE-DC`: only with it does a UE that supports NE-DC indicate it in a
+band combination and include the feature set combinations applicable to NE-DC. -/
+@[req "REQ-38331-6.3.3-035"]
+def neDcIndication (includeNeDc supportsNeDc : Bool) (neDcFeatureSetCombinations : List Nat) :
+    DcIndication :=
+  if includeNeDc && supportsNeDc then ⟨true, neDcFeatureSetCombinations⟩ else ⟨false, []⟩
+
+/-- `includeNR-DC`: the same for NR-DC. -/
+@[req "REQ-38331-6.3.3-037"]
+def nrDcIndication (includeNrDc supportsNrDc : Bool) (nrDcFeatureSetCombinations : List Nat) :
+    DcIndication :=
+  if includeNrDc && supportsNrDc then ⟨true, nrDcFeatureSetCombinations⟩ else ⟨false, []⟩
 
 /-- Whether support for UL Tx switching is indicated in a band combination:
 asked for, supported, and the combination applies to inter-band UL carrier
