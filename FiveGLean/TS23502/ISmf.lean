@@ -344,14 +344,21 @@ structure Offload where
   psas : List LocalPsa := []
   deriving DecidableEq, Repr
 
-/-- Several local PSAs may be inserted at one time behind a UL CL or Branching Point. -/
+/-- Whether a local PSA corresponds to a DNAI or, with multi-homing, to an IPv6
+prefix. -/
+def LocalPsa.identified (multiHoming : Bool) (p : LocalPsa) : Bool :=
+  p.dnai.isSome || (multiHoming && p.prefix_.isSome)
+
+/-- Several local PSAs may be inserted at one time behind a UL CL or Branching Point,
+each corresponding to a DNAI and/or, with multi-homing, an IPv6 prefix. -/
 @[req "REQ-23502-4.23.9.1-003"]
-def addPsas (o : Offload) (ulcl : Nat) (new : List LocalPsa) : Offload :=
-  { iUpf := ulcl, branching := some ulcl, psas := o.psas ++ new }
+def addPsas (o : Offload) (ulcl : Nat) (multiHoming : Bool) (new : List LocalPsa) : Offload :=
+  { iUpf := ulcl, branching := some ulcl,
+    psas := o.psas ++ new.filter (·.identified multiHoming) }
 
 /-- Added anchors keep the previous ones. -/
-theorem addPsas_keeps (o : Offload) (u : Nat) (n : List LocalPsa) (p : LocalPsa)
-    (h : p ∈ o.psas) : p ∈ (addPsas o u n).psas := by simp [addPsas, h]
+theorem addPsas_keeps (o : Offload) (u : Nat) (m : Bool) (n : List LocalPsa) (p : LocalPsa)
+    (h : p ∈ o.psas) : p ∈ (addPsas o u m n).psas := by simp [addPsas, h]
 
 /-- If needed, the CN Tunnel Info of the local N9 termination on PSA2 may be
 determined. -/

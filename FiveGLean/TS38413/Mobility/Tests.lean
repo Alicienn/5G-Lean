@@ -790,4 +790,17 @@ def psReq (uli : Nat) : NgMsg :=
 #guard !(rrcResumeCauseDirs cfg (psReq 0)).isEmpty
 #guard (rrcResumeCauseDirs cfg (psReq 1)).isEmpty
 
+-- The AMF is told which of RedCap and eRedCap was indicated (8.4.2.2, 8.4.4.2)
+def redCapKeys (rules : List Rule) (ep : EP) (kind : MsgKind) (id : Nat) : List String :=
+  (applyRules cfg.codec cfg.supports .amf rules
+    (Mobility.mkMsg ep kind [ie id .ignore (.enum 0)])).map (·.key)
+#guard redCapKeys pathSwitchRequestRules .pathSwitchRequest .initiating idRedCapIndication ==
+  ["prRedCap"]
+#guard redCapKeys pathSwitchRequestRules .pathSwitchRequest .initiating idERedCapIndication ==
+  ["prERedCap"]
+#guard redCapKeys handoverRequestAckRules .handoverResourceAllocation .successful
+  idRedCapIndication == ["haRedCap"]
+#guard redCapKeys handoverRequestAckRules .handoverResourceAllocation .successful
+  idERedCapIndication == ["haERedCap"]
+
 end FiveGLean.TS38413.Mobility.Tests

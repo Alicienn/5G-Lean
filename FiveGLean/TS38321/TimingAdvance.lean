@@ -401,11 +401,15 @@ def onCltmOneTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (rem : Nat) : Ta
   (s, [.start (.timeAlignmentTimer ptag) rem],
    [.applyStoredTimingAdvance ptag ((s.cltmStored c false).getD 0)])
 
-/-- CLTM switch triggered for a two-TAG candidate cell with the selected TAG's timer running. -/
+/-- CLTM switch triggered for a two-TAG candidate cell with the selected TAG's timer running:
+the stored value of that TAG is applied for the corresponding PTAG (`ptag` for the first TAG, the
+other PTAG for the second one) and its `timeAlignmentTimer` starts with the remaining time. -/
 @[req "REQ-38321-5.2-046" "REQ-38321-5.2-047"]
-def onCltmTwoTagStored (s : TaState) (ptag : TagId) (c : Fin 8) (tag2 : Bool) (rem : Nat) : TaStep :=
-  (s, [.start (.timeAlignmentTimer ptag) rem],
-   [.applyStoredTimingAdvance ptag ((s.cltmStored c tag2).getD 0)])
+def onCltmTwoTagStored (cfg : TaConfig) (s : TaState) (ptag : TagId) (c : Fin 8) (tag2 : Bool)
+    (rem : Nat) : TaStep :=
+  let g := if tag2 then (cfg.otherTag ptag).getD ptag else ptag
+  (s, [.start (.timeAlignmentTimer g) rem],
+   [.applyStoredTimingAdvance g ((s.cltmStored c tag2).getD 0)])
 
 /-- CLTM switch fallback when no stored TA timer runs but the UE measured the Timing Advance. -/
 @[req "REQ-38321-5.2-048" "REQ-38321-5.2-049"]
@@ -456,15 +460,18 @@ structure TwoTagResource where
   deriving Repr, DecidableEq
 
 /-- Resources cleared when the `timeAlignmentTimer` of TAG `g` expires on a two-TAG Serving Cell
-whose other TAG's timer is still running (clause 5.2). -/
+whose other TAG's timer is still running (clause 5.2); `none` when the Serving Cell of `g` has no
+other TAG or that TAG's timer is not running. -/
 @[req "REQ-38321-5.2-066" "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069"]
-def twoTagResourcesToClear (g : TagId) (dlAssignments ulGrants spCsiPusch : List TwoTagResource) :
-    List Nat × List Nat × List Nat × TaOutput :=
+def twoTagResourcesToClear (cfg : TaConfig) (ctx : TCtx TaTimer) (g : TagId)
+    (dlAssignments ulGrants spCsiPusch : List TwoTagResource) :
+    Option (List Nat × List Nat × List Nat × TaOutput) :=
+  if !(cfg.otherTag g).any fun o => ctx.timers.isRunning (.timeAlignmentTimer o) then none else
   let associated := fun (r : TwoTagResource) => !r.tciTags.isEmpty && r.tciTags.all (· == g)
-  ((dlAssignments.filter associated).map (·.id),
-   (ulGrants.filter associated).map (·.id),
-   (spCsiPusch.filter associated).map (·.id),
-   .maintainNta false g)
+  some ((dlAssignments.filter associated).map (·.id),
+    (ulGrants.filter associated).map (·.id),
+    (spCsiPusch.filter associated).map (·.id),
+    .maintainNta false g)
 
 /-- Expiry of `timeAlignmentTimer` of TAG `g` (clause 5.2). -/
 def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) : TaStep :=
@@ -613,7 +620,7 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
     let t := TaTimer.ltmTimeAlignmentTimer c second
     match ctx.timers.remaining t with
     | some rem =>
-      if twoTags then onCltmTwoTagStored s ptag c second rem
+      if twoTags then onCltmTwoTagStored cfg s ptag c second rem
       else onCltmOneTagStored s ptag c rem
     | none =>
       if measured then onCltmMeasuredFallback cfg s ptag
@@ -760,11 +767,17 @@ theorem cltmCandidateTac_stores_and_starts (cfg : TaConfig) (ctx : TCtx TaTimer)
 /-! ## Module checks -/
 
 example :
-    twoTagResourcesToClear 1
+    twoTagResourcesToClear { otherTag := fun _ => some 0 }
+      { timers := ⟨fun _ => some 5⟩, now := 0 } 1
       [{ id := 10, tciTags := [1, 1] }, { id := 11, tciTags := [1, 2] }]
       [{ id := 20, tciTags := [1] }]
       [{ id := 30, tciTags := [] }] =
-      ([10], [20], [], .maintainNta false 1) := by decide
+      some ([10], [20], [], .maintainNta false 1) := by decide
+
+example :
+    twoTagResourcesToClear { otherTag := fun _ => some 0 }
+      { timers := ⟨fun _ => none⟩, now := 0 } 1 [{ id := 10, tciTags := [1] }] [] [] =
+      none := by decide
 
 example :
     (onUlSyncIndication {} {} true).2.2 =

@@ -191,7 +191,7 @@ def rxCmd (cfg : Config) (st : UeSt) (c : Cmd) : Step :=
        | .oneAccess a | .alreadyReleased a => [.releaseAccess a]) ++
       (if mbsLeft st.info e then [.leaveMbs] else []) ++
       (if retain then [.retainPti c.pti] else []) ++
-      (if c.cause == ModRel.Cause.authFailed && c.slaa == some .slarFailed
+      (if c.cause == ModRel.Cause.authFailed && c.slaa.any (·.slarFailed)
        then [.forwardSlaa] else []) ++
       (sliceTimers st.info e).map .startSliceTimer ++
       [.sendComplete c.psi c.pti] ++

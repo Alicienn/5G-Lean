@@ -60,7 +60,7 @@ def req1 : Option Request := buildRequest {} newReq { chosenType := .ipv4, sscRe
 -- emergency
 def reqEm : Option Request :=
   buildRequest {} ⟨.new, true, .threeGpp⟩
-    { ipCapability := .ipv4v6, chosenType := .ipv4, sscRequest := some .mode3,
+    { ipCapability := .both, chosenType := .ipv4, sscRequest := some .mode3,
       chosenDnn := none, onboarding := false }
 #guard (reqEm.bind (·.sscMode)) = some .mode1
 #guard (reqEm.bind (·.sessionType)) = some .ipv4v6
@@ -236,6 +236,8 @@ def stored0 : Stored := {}
 -- IPv4v6 requested, IPv4 selected with #50: lockout
 #guard (handle accCfg newReq reqLit .ipv4v6 stored0 { acc1 with cause := some ⟨50⟩ }).lockout == .ipv4Only
 #guard (handle accCfg newReq reqLit .ipv4v6 stored0 acc1).inds.contains (.mayRequestOtherIpVersion .ipv6)
+#guard (otherSession .ipv4v6 reqLit.info acc1).map (·.type) = some .ipv6
+#guard (otherSession .ipv4 reqLit.info acc1).isNone
 #guard Lockout.ipv4Only.blocks .ipv6
 #guard !Lockout.ipv4Only.blocks .ipv4
 #guard (Lockout.ipv4Only.reset .switchOff) == .none
@@ -284,8 +286,15 @@ def accEbi : AcceptMsg :=
 
 def mbs1 : MbsRequest := ⟨.join, .tmgi [1, 2, 3, 4, 5, 6]⟩
 def mbs2 : MbsRequest := ⟨.leave, .ssmIpv4 [10, 0, 0, 1] [232, 1, 1, 1]⟩
-#guard (mbsContainer { mbs := some ⟨[mbs1, mbs2]⟩ }).map (·.sessions.map (·.op)) = some [.join, .join]
-#guard (mbsContainer { mbs := some ⟨[mbs1]⟩, mbsOutsideArea := fun _ => true }).isNone
+#guard (mbsContainer newReq { mbs := some ⟨[mbs1, mbs2]⟩ }).map (·.sessions.map (·.op)) = some [.join, .join]
+#guard (mbsContainer newReq { mbs := some ⟨[mbs1]⟩, mbsOutsideArea := fun _ => true }).isNone
+#guard (mbsContainer ⟨.maUpgrade, false, .threeGpp⟩ { mbs := some ⟨[mbs1]⟩ }).isSome
+#guard (mbsContainer ⟨.handover, false, .threeGpp⟩ { mbs := some ⟨[mbs1]⟩ }).isSome
+#guard (mbsContainer ⟨.handover, false, .nonThreeGpp⟩ { mbs := some ⟨[mbs1]⟩ }).isNone
+#guard (mbsContainer ⟨.maOtherAccess, false, .nonThreeGpp⟩ { mbs := some ⟨[mbs1]⟩ }).isNone
+#guard sessionType ⟨.new, true, .threeGpp⟩ { ipCapability := .v4Only } = some .ipv4
+#guard sessionType ⟨.new, true, .threeGpp⟩ { ipCapability := .unknown, emergencyIpPolicy := .ipv6 }
+  = some .ipv4v6
 #guard t3587AfterSwitchOn 10 4 == some 6
 #guard t3587AfterSwitchOn 10 10 == none
 #guard sdrcInUse false (some [1]) (some [2]) == some [1]

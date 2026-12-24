@@ -159,7 +159,7 @@ inductive Value where
 @[req "REQ-24501-6.4.1.4.2-002" "REQ-24501-6.4.1.4.2-006" "REQ-24501-6.4.1.4.2-014"
   "REQ-24501-6.4.1.4.2-026" "REQ-24501-6.4.1.4.2-028" "REQ-24501-6.4.1.4.2-034"
   "REQ-24501-6.4.1.4.2-048" "REQ-24501-6.4.1.4.2-050" "REQ-24501-6.4.1.4.2-052"
-  "REQ-24501-6.4.1.4.2-054" "REQ-24501-6.4.1.4.2-066" "REQ-24501-6.4.1.4.2-074"]
+  "REQ-24501-6.4.1.4.2-054"]
 def Store.apply (st : Store) (e : Entry) : Value → Store
   | .zero => st.stopKey e
   | .deactivated => st.deactivate e
@@ -187,11 +187,14 @@ def Store.snpnEntryUpdated (st : Store) (id sub : Nat) : Store :=
   st.filter fun e => !(e.nets.any fun l => decide (Net.snpn id sub ∈ l))
 
 /-- A PDU SESSION MODIFICATION COMMAND or PDU SESSION AUTHENTICATION COMMAND for the same DNN
-and S-NSSAI stops the timers of the key (T3396, T3584, T3585). -/
-def Store.networkCommand (st : Store) (dnn snssai : Option Nat) : Store :=
+and S-NSSAI stops the timers of the key (T3396, T3584, T3585). A T3585 timer that applies to the
+other access type only than the one of the command is not stopped. -/
+def Store.networkCommand (st : Store) (dnn snssai : Option Nat) (access3gpp : Bool := true) :
+    Store :=
+  let otherOnly : Access := if access3gpp then .onlyNon3gpp else .only3gpp
   st.filter fun e =>
     !((e.kind == .t3396 && e.dnn == dnn) || (e.kind == .t3584 && e.dnn == dnn && e.snssai == snssai)
-      || (e.kind == .t3585 && e.snssai == snssai))
+      || (e.kind == .t3585 && e.snssai == snssai && e.access != otherOnly))
 
 /-- Switch off: running T3396, T3584 and T3585 are saved with their remaining time; every other
 timer is lost. -/
@@ -310,6 +313,16 @@ def entryFor (cs : Cause5GSM) (r : RejInfo) : Entry :=
     n1Only := k == .general && !r.ratc
     status := .deactivated }
 
+/-- The timer value `v` of a REJECT applied to the store. With the CATBO bit the T3585 timer of
+`e` is for the access over which the REJECT is received only: the timers for that access and for
+both access types are stopped, a timer for the other access type only is kept. Without it, the
+timers of the key are stopped for every access type in the networks of `e`. -/
+@[req "REQ-24501-6.4.1.4.2-066" "REQ-24501-6.4.1.4.2-074"]
+def Store.applyOver (st : Store) (access3gpp catbo : Bool) (e : Entry) (v : Value) : Store :=
+  let otherOnly : Access := if access3gpp then .onlyNon3gpp else .only3gpp
+  let kept (x : Entry) := catbo && x.kind == .t3585 && x.access == otherOnly
+  st.filter kept ++ Store.apply (st.filter (fun x => !kept x)) e v
+
 /-- The effect of a reject on the store: nothing when the directive says to ignore the Back-off
 timer value IE; otherwise the timer for the value of the IE (`bo`), or for the SM Retry Timer value
 or 12 minutes for the causes that use it when the IE is absent. Emergency requests without a DNN
@@ -339,12 +352,7 @@ def Store.onReject (st : Store) (tickSeconds : Nat) (cs : Cause5GSM) (r : RejInf
     | none => if usesSmRetry cs r.isMa then some (.ticks (smRetryValue tickSeconds r)) else none
   match v with
   | none => st
-  | some v =>
-    let st' := if e.kind == .t3585 && !(r.catbo) then
-        -- both accesses: stop any T3585 of the other access for the same S-NSSAI
-        st.filter (fun x => !(x.kind == .t3585 && x.snssai == e.snssai && x.access != .both))
-      else st
-    Store.apply st' e v
+  | some v => Store.applyOver st r.access3gpp r.catbo e v
 
 /-- The 5GMM sublayer reports the request as not forwarded because the DNN is not supported or not
 subscribed in a slice; `v` is the timer value it provides (`none`: no value). A missing value or a

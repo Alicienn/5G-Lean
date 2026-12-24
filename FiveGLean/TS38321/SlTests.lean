@@ -104,8 +104,10 @@ def destH : SlDest := { id := 9, chans := [⟨lC, 100, 50⟩, ⟨lA, 100, 50⟩]
 #guard slMustCarryData 12 true == true
 #guard slMustCarryData 11 true == false
 #guard SlItem.scchData.rank < SlItem.csiReportCe.rank
-#guard slPrsDecision 2 100 80 3 [⟨lA, 50, 0⟩] == (true, 100)
-#guard slPrsDecision 2 40 80 3 [⟨lA, 50, 0⟩] == (false, 80)
+#guard slPrsDecision 2 100 80 true (some 3) [⟨lA, 50, 0⟩] == some (true, 100)
+#guard slPrsDecision 2 100 80 false (some 3) [⟨lA, 50, 0⟩] == none
+#guard slPrsDecision 2 100 80 true none [⟨lA, 50, 0⟩] == none
+#guard slPrsDecision 2 40 80 true (some 3) [⟨lA, 50, 0⟩] == some (false, 80)
 
 /-! ## Counter, keep probability and reselection check -/
 
@@ -264,8 +266,11 @@ def tRes := slTxGrant tEnt tG tCh
 #guard slMayTransmit { noUlConflict := false, cannotSimultaneous := true, ulThres := some 3, ulHighestPriority := 5,
                        slThres := some 4, slPriority := 2, ulMsg3OrPrioritized := true } == false
 
-#guard slPucchAck { taStopped := true } == .none
-#guard slPucchAck { ignoredNotActive := true } == .positive
+#guard slPucchAck { cellTagStopped := true } == .none
+#guard slPucchAck { twoTags := true, cellTagStopped := true } == .fromPsfch
+#guard slPucchAck { twoTags := true, tciTagStopped := true } == .none
+#guard slPucchAck { initialTxNotActive := true, grantIgnored := true } == .positive
+#guard slPucchAck { initialTxNotActive := true } == .fromPsfch
 #guard slPucchAck { pduObtained := false } == .positive
 #guard slPucchAck { lastNotPrioritized := true } == .negative
 #guard slPucchAck { feedbackDisabled := true, nextRetxRequired := false } == .positive
@@ -284,7 +289,8 @@ def dtx1 := (slDtxOccasion 2 dtx0 1 true).1
 #guard (slDtxOccasion 2 [(1, 1)] 1 true).2 == [.rlf]
 #guard (slDtxOccasion 2 [(1, 0)] 1 true).2 == []
 
-#guard slPrsTxInfo .bits12 0x123456 0xABCDEF .unicast 3 9 == { dstId := 0xABCDEF, srcId := 0x456, cast := .unicast, priority := 3, resourceId := 9 }
+#guard slPrsTxInfo true .bits12 0x123456 0xABCDEF .unicast 3 9 == some { dstId := 0xABCDEF, srcId := 0x456, cast := .unicast, priority := 3, resourceId := 9 }
+#guard slPrsTxInfo false .bits12 0x123456 0xABCDEF .unicast 3 9 == none
 #guard (slPrsTx true false true (some 2)).2 == some 1
 #guard (slPrsTx true false false (some 2)).2 == some 2        -- not the last transmission
 #guard (slPrsTx true false true (some 2)).1 == [.transmitSci, .generateTransmission]
@@ -331,9 +337,10 @@ def rrDec : SlRxEntity := { procs := [rDec.proc, {}], lastNdi := [(k1, true)] }
 /-! ## SL-BSR, SL-CSI and one-shot reports -/
 
 def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayTicks := 4 }).toMachine .canonical
-#guard slBsrRegularTrigger 2 [3, 5] == true
-#guard slBsrRegularTrigger 4 [3, 5] == false
-#guard slBsrRegularTrigger 4 [] == true
+#guard slBsrRegularTrigger false 2 [3, 5] == false
+#guard slBsrRegularTrigger true 2 [3, 5] == true
+#guard slBsrRegularTrigger true 4 [3, 5] == false
+#guard slBsrRegularTrigger true 4 [] == true
 -- Regular SL-BSR without UL resources triggers an SR; with resources it is generated and the timers start.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false)]).2
@@ -362,8 +369,9 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slBsrFormat false false true false 60 80 50 == .truncated
 #guard slBsrFormat false true true true 40 80 50 == .truncatedPrioritized
 #guard slBsrFormat false true false true 40 80 50 == .truncated
-#guard slPrioritizeLcgs (some 3) (some 4) 2 (some 5) == true
-#guard slPrioritizeLcgs (some 3) (some 4) 2 none == false
+#guard slPrioritizeLcgs .regular (some 3) (some 4) 2 (some 5) == true
+#guard slPrioritizeLcgs .padding (some 3) (some 4) 2 (some 5) == false
+#guard slPrioritizeLcgs .periodic (some 3) (some 4) 2 none == false
 #guard slTruncatedLcgs [1, 2, 3] 7 == [1, 2]
 #guard slTruncatedLcgs [1, 2, 3] 3 == []
 #guard slBsrFormat true false false false 90 80 50 == .allLcgs

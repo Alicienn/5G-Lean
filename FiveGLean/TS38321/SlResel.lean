@@ -230,7 +230,6 @@ inductive SlRselTrigger where
   | conflict (mu : Nat) (coex : Bool)
 
 /-- "Remove the resource(s) from the selected sidelink grant associated to the Sidelink process". -/
-@[req "REQ-38321-5.22.1.2-007"]
 def slRemove (grant : List SlOpp) (removed : SlOpp) : List SlOpp := grant.filter (· != removed)
 
 theorem slRemove_not_mem (grant : List SlOpp) (removed : SlOpp) : removed ∉ slRemove grant removed := by
@@ -394,6 +393,7 @@ def slReselApplies (mode2 : Bool) (c : SlRselCfg) (trig : SlRselTrigger) (remove
 
 /-- Re-selection of a removed resource: remove it from the grant, select randomly among the
 candidates, replace it. When no candidate exists the grant keeps the remaining resources. -/
+@[req "REQ-38321-5.22.1.2-003" "REQ-38321-5.22.1.2-007" "REQ-38321-5.22.1.2-012"]
 def slReselect (mode2 : Bool) (c : SlRselCfg) (trig : SlRselTrigger) (dedicatedPrs : Bool)
     (grant : List SlOpp) (removed : SlOpp) (univ : List SlOpp) (r : Nat) : List SlOpp :=
   if !slReselApplies mode2 c trig removed then grant else

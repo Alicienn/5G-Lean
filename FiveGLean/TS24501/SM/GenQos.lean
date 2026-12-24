@@ -353,21 +353,23 @@ def qosSetCount (establishedOverNon3gpp hasPdnConnection : Bool) : Nat :=
 
 /-- The set that a message received over a channel acts on. With one set, whichever access
 carries the message, the same set is modified or deleted (the UE supports modification or
-deletion via an access of what was created via the same or the other access). With two sets,
-the one maintained via non-3GPP access, and the one of the EPS bearer contexts, maintained via
-the Extended protocol configuration options of the PDN connection. -/
+deletion via an access of what was created via the same or the other access). With two sets
+(session established over non-3GPP access with a PDN connection as user-plane resource), set 0
+is the one maintained via non-3GPP access and set 1 the one of the EPS bearer contexts,
+maintained via the Extended protocol configuration options of the PDN connection. -/
 @[req "REQ-24501-6.2.5.2-001" "REQ-24501-6.2.5.2-003"]
-def setIndexFor (twoSets : Bool) : Channel → Nat
-  | .epcoViaPdn => if twoSets then 1 else 0
+def setIndexFor (establishedOverNon3gpp hasPdnConnection : Bool) : Channel → Nat
+  | .epcoViaPdn => qosSetCount establishedOverNon3gpp hasPdnConnection - 1
   | _ => 0
 
-theorem setIndexFor_single_set (c₁ c₂ : Channel) (h₁ : c₁ ≠ .epcoViaPdn) (h₂ : c₂ ≠ .epcoViaPdn) :
-    setIndexFor false c₁ = setIndexFor false c₂ := by
-  cases c₁ <;> cases c₂ <;> simp_all [setIndexFor]
+theorem setIndexFor_single_set (non3gpp pdn : Bool) (c₁ c₂ : Channel)
+    (h : ¬(non3gpp = true ∧ pdn = true)) :
+    setIndexFor non3gpp pdn c₁ = setIndexFor non3gpp pdn c₂ := by
+  cases non3gpp <;> cases pdn <;> cases c₁ <;> cases c₂ <;> simp_all [setIndexFor, qosSetCount]
 
-theorem setIndexFor_lt (b : Bool) (c : Channel) :
-    setIndexFor b c < qosSetCount b true := by
-  cases b <;> cases c <;> simp [setIndexFor, qosSetCount]
+theorem setIndexFor_lt (non3gpp pdn : Bool) (c : Channel) :
+    setIndexFor non3gpp pdn c < qosSetCount non3gpp pdn := by
+  cases non3gpp <;> cases pdn <;> cases c <;> simp [setIndexFor, qosSetCount]
 
 /-! ## Tests -/
 
@@ -419,7 +421,8 @@ private def derivedPort : QRule := ⟨.derived, 9, 80, [⟨.uplinkOnly, 0, [.loc
 #guard ulClassify .unstructured portMatcher
   [{ qri := 1, dqr := true, qfi := 3, precedence := 255, filters := [] }] [] 42 = .send 3
 #guard qosSetCount true true = 2 && qosSetCount true false = 1 && qosSetCount false true = 1
-#guard setIndexFor true .epcoViaPdn = 1 && setIndexFor true .nasOverNon3gpp = 0
+#guard setIndexFor true true .epcoViaPdn = 1 && setIndexFor true true .nasOverNon3gpp = 0
+#guard setIndexFor false true .epcoViaPdn = 0 && setIndexFor true false .epcoViaPdn = 0
 #guard gbrAveragingWindowMs none 99 (fun _ => none) = 2000
 #guard gbrAveragingWindowMs none 1 (fun q => if q = 1 then some 1500 else none) = 1500
 #guard gbrAveragingWindowMs (some 800) 1 (fun _ => some 1500) = 800

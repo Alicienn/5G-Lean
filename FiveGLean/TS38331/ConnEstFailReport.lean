@@ -59,7 +59,8 @@ def archive (s : Store) (f : Failure) : List Report :=
   | none => s.history
 
 /-- The counter restarts for another network or cell, and stops at 8. -/
-@[req "REQ-38331-5.3.3.7-006" "REQ-38331-5.3.3.7-013" "REQ-38331-5.3.13.5-003"]
+@[req "REQ-38331-5.3.3.7-006" "REQ-38331-5.3.3.7-013" "REQ-38331-5.3.13.5-003"
+  "REQ-38331-5.3.13.5-011"]
 def counter (s : Store) (f : Failure) : Nat :=
   match s.current with
   | some r =>
