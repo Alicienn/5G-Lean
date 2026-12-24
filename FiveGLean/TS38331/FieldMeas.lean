@@ -36,14 +36,19 @@ def assumedEutraPorts (presenceAntennaPort1 : Bool) : Nat :=
 def widebandAllowed (flag : Bool) (allowedBandwidthRb : Nat) : Bool :=
   !flag || decide (50 ≤ allowedBandwidthRb)
 
-/-- Without `rmtc-SubframeOffset` the UE takes a random offset below the
-periodicity; `draw` is the uniformly random choice. -/
+/-- The RMTC subframe offset of a frequency. For an inter-frequency measurement
+without `rmtc-SubframeOffset` the UE takes a random offset below the periodicity;
+`draw` is the uniformly random choice. `none`: the field is absent for another
+measurement, which this rule does not cover. -/
 @[req "REQ-38331-6.3.2-202"]
-def rmtcOffset (configured : Option Nat) {period : Nat} (draw : Fin period) : Nat :=
-  configured.getD draw.val
+def rmtcOffset (interFrequency : Bool) (configured : Option Nat) {period : Nat}
+    (draw : Fin period) : Option Nat :=
+  configured <|> if interFrequency then some draw.val else none
 
-theorem drawn_offset_in_period {period : Nat} (draw : Fin period) :
-    rmtcOffset none draw < period := draw.isLt
+theorem drawn_offset_in_period {period : Nat} (draw : Fin period) (o : Nat)
+    (h : rmtcOffset true none draw = some o) : o < period := by
+  simp [rmtcOffset] at h
+  exact h ▸ draw.isLt
 
 /-- The cells whose timing the UE may use to derive the SSB index of all
 neighbour cells on a frequency (`deriveSSB-IndexFromCell`). -/
@@ -64,10 +69,11 @@ def measObjectTimingCells (deriveSsbIndexFromCell : Bool) (own : Nat)
     | none => detected
   else [own]
 
-/-- With `deriveSSB-IndexFromCellInter` included, `deriveSSB-IndexFromCell` is
-true. -/
+/-- Whether the network follows the recommendation to set
+`deriveSSB-IndexFromCell` to true when `deriveSSB-IndexFromCellInter` is
+included. A configuration that does not follow it is still valid. -/
 @[req "REQ-38331-6.3.2-204"]
-def interDerivationValid (interIncluded deriveSsbIndexFromCell : Bool) : Bool :=
+def interDerivationAsRecommended (interIncluded deriveSsbIndexFromCell : Bool) : Bool :=
   !interIncluded || deriveSsbIndexFromCell
 
 /-! ## Reporting configurations -/
