@@ -174,11 +174,12 @@ structure SlBsrState where
 def SlBsrState.any (s : SlBsrState) : Bool := s.regular || s.periodic || s.padding
 
 /-- Regular SL-BSR trigger in mode 1: SL data of a logical channel of an LCG of a Destination
-becomes available, and either it has higher priority than the data in the logical channels of any
+(`newLcg`, `none` when the channel belongs to no LCG of a Destination) becomes available, and either it has higher priority than the data in the logical channels of any
 LCG of the same Destination, or none of them has data. -/
 @[req "REQ-38321-5.22.1.6-002" "REQ-38321-5.22.1.6-003" "REQ-38321-5.22.1.6-004"]
-def slBsrRegularTrigger (mode1 : Bool) (newPriority : Nat) (others : List Nat) : Bool :=
-  mode1 && (others.isEmpty || others.all fun p => decide (newPriority < p))
+def slBsrRegularTrigger (mode1 : Bool) (newLcg : Option Nat) (newPriority : Nat)
+    (others : List Nat) : Bool :=
+  mode1 && newLcg.isSome && (others.isEmpty || others.all fun p => decide (newPriority < p))
 
 /-- Mapping restrictions of the logical channel that triggered an SL-BSR: `sl-AllowedSCS-List`
 and `sl-MaxPUSCH-Duration`, each when configured. -/

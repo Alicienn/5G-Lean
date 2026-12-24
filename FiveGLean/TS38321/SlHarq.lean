@@ -350,7 +350,7 @@ neither obtained from the Msg3 or MSGA buffer (`ulFromMsg3OrMsgA`) nor prioritiz
 5.4.2.2 (`ulPrioritized`), and the sidelink transmission is prioritized over the uplink one
 (`slPrioritized`). Then PSFCH monitoring when HARQ feedback is enabled, and the PUCCH
 acknowledgement when `sl-PUCCH-Config` is configured. -/
-@[req "REQ-38321-5.22.1.3.1-006" "REQ-38321-5.22.1.3.1-011" "REQ-38321-5.22.1.3.1-012" "REQ-38321-5.22.1.3.1-013"
+@[req "REQ-38321-5.22.1.3.1-011" "REQ-38321-5.22.1.3.1-012" "REQ-38321-5.22.1.3.1-013"
   "REQ-38321-5.22.1.3.1-014"]
 def slGenerateTx (noUl simultaneous bothSimultaneous ulMacPdu ulFromMsg3OrMsgA ulPrioritized
     slPrioritized harqFeedback pucchConfigured : Bool) : List SlPhyOut :=

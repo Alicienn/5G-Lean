@@ -337,10 +337,11 @@ def rrDec : SlRxEntity := { procs := [rDec.proc, {}], lastNdi := [(k1, true)] }
 /-! ## SL-BSR, SL-CSI and one-shot reports -/
 
 def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayTicks := 4 }).toMachine .canonical
-#guard slBsrRegularTrigger false 2 [3, 5] == false
-#guard slBsrRegularTrigger true 2 [3, 5] == true
-#guard slBsrRegularTrigger true 4 [3, 5] == false
-#guard slBsrRegularTrigger true 4 [] == true
+#guard slBsrRegularTrigger false (some 1) 2 [3, 5] == false
+#guard slBsrRegularTrigger true (some 1) 2 [3, 5] == true
+#guard slBsrRegularTrigger true none 2 [3, 5] == false
+#guard slBsrRegularTrigger true (some 1) 4 [3, 5] == false
+#guard slBsrRegularTrigger true (some 1) 4 [] == true
 -- Regular SL-BSR without UL resources triggers an SR; with resources it is generated and the timers start.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false)]).2

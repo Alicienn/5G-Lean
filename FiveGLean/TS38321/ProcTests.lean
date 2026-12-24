@@ -62,6 +62,9 @@ def cfgRa : RaConfig := { preambleTransMax := 2, powerRampingStep := 2, raRespon
 #guard initialRoType (.pdcchOrder 3) { rachOccasionIndicator := true } == .second
 #guard initialRoType .other { sbfdConfigured := true, sbfdRoType := some true } == .second
 #guard initialRoType .other {} == .first
+-- A deactivated SCell: nothing is monitored for it, even by a monitoring scheduling cell.
+#guard !scellMonitorsPdcchForScell { activated := false } true
+#guard scellMonitorsPdcchForScell { activated := true } true
 #guard scellInitiationAllowed (.pdcchOrder 0) == false
 #guard scellInitiationAllowed (.pdcchOrder 7) == true
 #guard scellInitiationAllowed (.ltmCandidatePdcchOrder false 7) == true
@@ -647,9 +650,9 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard (roSwitch (some 2) 2 .first false setFirst [setFirst, setSecond] false).isNone
 #guard (roSwitch (some 2) 3 .first true setFirst [setFirst, setSecond] false).isNone
 -- NTN: the contention resolution timer starts after the round trip time.
-#guard (crTimerPlan false true).delayMs 20 == 20
-#guard (crTimerPlan false false).delayMs 20 == 0
-#guard (crTimerPlan true false).afterAllRepetitions
+#guard (crTimerStartPlan false true).delayMs 20 == 20
+#guard (crTimerStartPlan false false).delayMs 20 == 0
+#guard (crTimerStartPlan true false).afterAllRepetitions
 -- A PDCCH order for an LTM candidate cell completes the procedure after the preamble.
 #guard isDone (runRa cfgRa [ev (.initiate (.ltmCandidatePdcchOrder false 5) false {} facts1)]) true
 -- DAPS handover and LTM cell switch completion are indicated to the upper layers.
@@ -793,7 +796,7 @@ def cfgSib : RaConfig := { cfgRa with raResponseWindowSib1 := 20 }
   (.monitorRaResponse (raResponseWindowPlan false false false true))
 #guard hasOut (runRa cfgRa [ev (.initiate .other true {} facts1), ev .preambleTransmitted,
     ev (.rar { rapidMatches := true }), ev .msg3Transmitted])
-  (.monitorContentionResolution (crTimerPlan false false))
+  (.monitorContentionResolution (crTimerStartPlan false false))
 #guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2), ev .preambleTransmitted])
   (.monitorMsgB (msgBWindowPlan false))
 

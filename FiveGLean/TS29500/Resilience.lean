@@ -127,10 +127,10 @@ theorem canFormServiceSet_iff (l : List ServiceInstanceContext) :
 
 /-- The NRF used to reselect a consumer: the one of `3gpp-Sbi-Nrf-Uri-Callback` if the
 consumer provided it, else the configured one. -/
+@[req "REQ-29500-6.5.3.2-002"]
 def nrfForConsumerReselection (callbackHeader : List String) (configured : String) : String :=
   callbackHeader.head?.getD configured
 
-@[req "REQ-29500-6.5.3.2-002"]
 theorem nrfForConsumerReselection_spec (configured uri : String) (rest : List String) :
     nrfForConsumerReselection (uri :: rest) configured = uri ∧
     nrfForConsumerReselection [] configured = configured :=
@@ -164,12 +164,12 @@ structure ScpFollowedReply where
 
 /-- The response the SCP forwards: without `Location` from the new target, it adds
 `3gpp-Sbi-Target-apiRoot` with the apiRoot of the target URI. -/
+@[req "REQ-29500-6.10.9.1-006"]
 def scpFollowedReply (location : Option String) (targetRoot : ApiRoot) : ScpFollowedReply :=
   match location with
   | some l => { location := some l }
   | none => { location := none, targetApiRoot := some targetRoot }
 
-@[req "REQ-29500-6.10.9.1-006"]
 theorem scpFollowedReply_target (loc : Option String) (t : ApiRoot) (h : loc = none) :
     (scpFollowedReply loc t).targetApiRoot = some t := by
   subst h; rfl

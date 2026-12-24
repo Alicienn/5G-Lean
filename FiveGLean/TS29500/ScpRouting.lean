@@ -100,7 +100,6 @@ theorem seppForwards_nf_header (target sepp remoteSepp : ApiRoot) (scp : Option 
 
 /-- Telescopic FQDN and target header are served by the same SEPP at the same time, so NFs
 that were upgraded and NFs that were not can coexist. -/
-@[req "REQ-29500-6.1.4.3.1-009"]
 theorem sepp_serves_both_solutions (scpOrSepp a b : ApiRoot) :
     seppTarget { requestApiRoot := scpOrSepp, telescopicTarget := some a } = some a ∧
     seppTarget { requestApiRoot := scpOrSepp, targetHeader := some b } = some b := ⟨rfl, rfl⟩
@@ -207,9 +206,9 @@ theorem addressHop_scheme (next : ScpConfig) (p q : PseudoHeaders)
     cases next.scheme <;> simp [SbiScheme.print]
   · simp at h
 
-/-- `:authority` is that of the next SCP, or of the target instance: FQDN or IP address with
-`http`, an FQDN with `https`. -/
-@[req "REQ-29500-6.10.2.4-003" "REQ-29500-6.10.2.4-013" "REQ-29500-6.10.2.4-020"]
+/-- `:authority` is that of the next SCP: FQDN or IP address with `http`, an FQDN with
+`https`. -/
+@[req "REQ-29500-6.10.2.4-003" "REQ-29500-6.10.2.4-013"]
 theorem addressHop_authority (next : ScpConfig) (p q : PseudoHeaders)
     (h : addressHop next p = some q) :
     q.authority = some next.authority ∧ (next.scheme = .https → ∃ n, next.host = .fqdn n) := by
@@ -229,8 +228,16 @@ theorem addressHop_http (next : ScpConfig) (p : PseudoHeaders) (hs : next.scheme
   unfold addressHop ScpConfig.valid
   cases next.host <;> simp [hs]
 
+/-- Behind an SCP, `:authority` becomes the FQDN or IP address of the target NF service instance
+with `http`, and its FQDN with `https`; `none` for `https` to an IP address. -/
+@[req "REQ-29500-6.10.2.4-020"]
+def addressInstance (scheme : SbiScheme) (host : ScpHost) (port : Option Nat)
+    (p : PseudoHeaders) : Option PseudoHeaders :=
+  addressHop { scheme, host, port } p
+
 /-- Splits a callback URI into the apiRoot for `3gpp-Sbi-Target-apiRoot` and the path: only
 a prefix received earlier is treated as a deployment specific string. -/
+@[req "REQ-29500-6.10.2.4-005"]
 def splitCallback (scheme : SbiScheme) (host : String) (port : Option Nat) (fullPath : String)
     (learnedPrefix : Option String) : ApiRoot × String :=
   match learnedPrefix with
@@ -238,7 +245,6 @@ def splitCallback (scheme : SbiScheme) (host : String) (port : Option Nat) (full
   | some p => (⟨scheme, host, port, some p⟩, (fullPath.drop p.length).toString)
 
 /-- A client that received no information about a prefix assumes there is none. -/
-@[req "REQ-29500-6.10.2.4-005"]
 theorem splitCallback_unknown (s : SbiScheme) (h : String) (pt : Option Nat) (path : String) :
     (splitCallback s h pt path none).1.pathPrefix = none ∧
     (splitCallback s h pt path none).2 = path := ⟨rfl, rfl⟩
@@ -293,6 +299,7 @@ inductive ScpRouting where
   deriving DecidableEq, Repr
 
 /-- Which routing works, given whether TLS is used up to the SCP. -/
+@[req "REQ-29500-6.10.2.1-003"]
 def ScpRouting.usable (tls : Bool) : ScpRouting → Bool
   | .explicit => true
   | .interception => interceptionUsable tls
@@ -306,7 +313,6 @@ theorem tls_needs_explicit_routing (m : ScpRouting) (h : m.usable true = true) :
   · simp [ScpRouting.usable, interceptionUsable] at h
 
 /-- The explicit routing works with and without TLS. -/
-@[req "REQ-29500-6.10.2.1-003"]
 theorem explicit_routing_usable (tls : Bool) : ScpRouting.explicit.usable tls = true := rfl
 
 /-- The request of a consumer behind an unknown SCP, for a resource under an apiRoot. -/
@@ -794,8 +800,7 @@ theorem accessTokenScope_restricted (requested allowed : List String)
 
 /-- The problem details of an SCP whose token request the NRF rejected: the NRF's error,
 and optionally the request sent and the NRF's FQDN. -/
-@[req "REQ-29500-6.10.11.2.2-005" "REQ-29500-6.10.11.2.2-006" "REQ-29500-6.10.11.2.2-008"
-  "REQ-29500-6.10.11.2.2-009"]
+@[req "REQ-29500-6.10.11.2.2-006" "REQ-29500-6.10.11.2.2-008" "REQ-29500-6.10.11.2.2-009"]
 def denialAfterNrfReject (scpFqdn nrfFqdn nrfError sentRequest : String)
     (withRequest withNrfId : Bool) : AccessTokenDenied :=
   accessTokenDenied scpFqdn (some nrfError) (if withRequest then some sentRequest else none)
@@ -806,7 +811,6 @@ theorem denialAfterNrfReject_error (scp nrf err sent : String) (a b : Bool) :
     (denialAfterNrfReject scp nrf err sent a b).accessTokenError = some err := rfl
 
 /-- The request sent to the NRF and the NRF's FQDN may each be added. -/
-@[req "REQ-29500-6.10.11.2.2-007"]
 theorem denialAfterNrfReject_optional (scp nrf err sent : String) (a b : Bool) :
     (denialAfterNrfReject scp nrf err sent a b).accessTokenRequest =
       (if a then some sent else none) ∧
