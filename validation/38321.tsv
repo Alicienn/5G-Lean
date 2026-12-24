@@ -4406,3 +4406,28 @@ link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-010	FiveGLean.TS38321.genera
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-011	FiveGLean.TS38321.generateFeedback	69491fa7de4ffe56	6ded078b3e8ed8ca	e5f596c7f640bd6f	c.spsActiveEnabling && c.firstAfterActivation
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-012	FiveGLean.TS38321.generateFeedback	57f1ad86c5cd0ebb	6ded078b3e8ed8ca	e5f596c7f640bd6f	else if c.feedbackDisabled && !c.mbsMulticast then
 link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-013	FiveGLean.TS38321.generateFeedback	69491fa7de4ffe56	6ded078b3e8ed8ca	e5f596c7f640bd6f	else true
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-005	FiveGLean.TS38321.harqReceive	5a54d757be1b3c72	1f231d040059e30e	52d1c42b447b2aab	if new then [.attemptDecode]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-006	FiveGLean.TS38321.harqReceive	8a1640b208c16486	1f231d040059e30e	52d1c42b447b2aab	else if before then [] else [.combineAndDecode]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-007	FiveGLean.TS38321.harqReceive	f39f2ce7276d159f	1f231d040059e30e	52d1c42b447b2aab	if t.isBroadcastProcess then [.deliverToUpperLayers]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-008	FiveGLean.TS38321.harqReceive	64b56d64d5f3642e	1f231d040059e30e	52d1c42b447b2aab	else if !before then [.deliverToDisassembly]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-009	FiveGLean.TS38321.harqReceive	4c5995ff9769a438	1f231d040059e30e	52d1c42b447b2aab	else [.replaceSoftBuffer]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.2-014	FiveGLean.TS38321.harqReceive	d9506a7c42de7ead	1f231d040059e30e	52d1c42b447b2aab	prevNdi := if t.source == .tempCRnti then p.prevNdi
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.1-002	FiveGLean.TS38321.DlHarqEntity.receive	1aff16ea45ce7865	0c5a65c1e81ee6f6	880b4f701eab78c7	match e.procs[harqId]? with
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.2.1-003	FiveGLean.TS38321.DlHarqEntity.receive	1fc99ad20dbab6f9	0c5a65c1e81ee6f6	880b4f701eab78c7	let r := harqReceive e.broadcast t
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.5-002	FiveGLean.TS38321.pchReceive	3e1521e0fda09bd1	474d1fba9a3700e7	92a3efb012c0d40f	.attemptDecode :: (if decoded then [.deliverToUpperLayers] else [])
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.5-003	FiveGLean.TS38321.pchReceive	f39f2ce7276d159f	474d1fba9a3700e7	92a3efb012c0d40f	if decoded then [.deliverToUpperLayers] else []
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.6-002	FiveGLean.TS38321.bchReceive	92d1ab38948199be	4ac4944108fbe6e8	3d1aee6ea73d5937	.attemptDecode ::
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.6-003	FiveGLean.TS38321.bchReceive	f39f2ce7276d159f	4ac4944108fbe6e8	3d1aee6ea73d5937	if decoded then [.deliverToUpperLayers] else []
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.1-015	FiveGLean.TS38321.onBroadcastAssignment	592d2b9e40e3dfaf	8b2b34c66fc6c8c8	b1d893f5ab384eab	| .bcch => [.dedicatedBroadcastHarq harqId rv]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.1-017	FiveGLean.TS38321.onBroadcastAssignment	e787a74593183e88	8b2b34c66fc6c8c8	b1d893f5ab384eab	| .mcch => [.selectedHarq harqId rv]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.1-019	FiveGLean.TS38321.onBroadcastAssignment	43b41ebecd06e431	8b2b34c66fc6c8c8	b1d893f5ab384eab	| .mtch => [.presenceAndHarqInfo harqId]
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.13-002	FiveGLean.TS38321.disassembleKeep	42b98ffcb37f2d39	3709f46676ac3a56	6aa8f6150058678f	| .reserved :: r => false :: r.map (fun _ => false)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.13-004	FiveGLean.TS38321.disassembleKeep	5e5ce178b4c1235d	3709f46676ac3a56	6aa8f6150058678f	| .suspendedRb :: r => false :: disassembleKeep r
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.3-003	FiveGLean.TS38321.disassembleKeep	5e5ce178b4c1235d	3709f46676ac3a56	6aa8f6150058678f	| .notConfigured :: r => false :: disassembleKeep r
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.13-006	FiveGLean.TS38321.slDisassembleKeep	5e5ce178b4c1235d	7d4f21e5e7d78a40	3d538e7f07162647	| .notConfigured :: r => false :: slDisassembleKeep unicast r
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.13-008	FiveGLean.TS38321.slDisassembleKeep	42b98ffcb37f2d39	7d4f21e5e7d78a40	3d538e7f07162647	false :: (if unicast then r.map (fun _ => false) else slDisassembleKeep unicast r)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.3-001	FiveGLean.TS38321.disassembleDlPdu	e580981ad733dd1e	e0e86c0717acb197	fa146147b8d9f30f	(decodePdu .dl bs).map (demuxDl cfg)
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.3.3-001	FiveGLean.TS38321.disassembleMsgbPdu	e580981ad733dd1e	681d3368462aafb2	6c1e445bb8017007	(decodeMsgb bs).map fun p => { rars := p.subs, rest := demuxDl cfg p.tail }
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.7-013	FiveGLean.TS38321.shortStartNonInt	9387359ffd316ec5	37dd7ebd4b4f1344	4139ce73ba8a8837	modFloorEq ((counter * 10240 + subframeCount sfn sub : Nat) - (startOffset : Int)) num den 0
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.7-013	FiveGLean.TS38321.longStartNonInt	9387359ffd316ec5	213d2035bf804844	6e25e4054277870f	modFloorEq ((counter * 10240 + subframeCount sfn sub : Nat) : Int) num den startOffset
+link	38321-a8da6e26-62bd43.f.c	ok	REQ-38321-5.7-010	FiveGLean.TS38321.dlRttStart	2c863821dd4e1a19	1199d5218e56b876	b767527162cfc5ab	(if procFeedbackEnabled then RttMode.ntn ueGnbRtt else RttMode.noTimer)
