@@ -299,7 +299,7 @@ def rbrOnReceived (q : RbrQuery) : List RbrOutput := [.indicate q]
 
 /-- Trigger a Recommended bit rate query on upper-layer request if none is pending for the same
 logical channel and direction (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-006"]
+@[req "REQ-38321-5.18.10-006"]
 def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
   if s.pending.any (fun p => p.lcid == q.lcid && p.uplink == q.uplink) then s
   else { pending := s.pending ++ [q] }
@@ -307,7 +307,8 @@ def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
 /-- Serve pending Recommended bit rate queries on UL resources allocated for a new transmission:
 generate the MAC CE, start `bitRateQueryProhibitTimer`, and cancel each generated query
 (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009" "REQ-38321-5.18.10-010"]
+@[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009"
+  "REQ-38321-5.18.10-010"]
 def rbrOnUlNewTx (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat) :
     RbrState × List (TimerCmd (Fin 128)) × List RbrOutput :=
   let r := rbrServe cfg (fun l u => ctx.timers.isRunning (rbrTimer l u)) room s.pending
