@@ -225,7 +225,6 @@ def meOnPowerUp (createdWith : Octets) (found : Option Octets) (s : MeStoredSecu
 
 /-- The ngKSI: a type field (native or mapped) and a value field of three bits
 whose value `111` means that no K_AMF is available. -/
-@[req "REQ-33501-6.2.3.3-007"]
 def encodeNgKsi : Option Ksi → Bool × Fin 8
   | none => (false, 7)
   | some x => (x.tsc == .mapped, ⟨x.value.val, by omega⟩)

@@ -260,6 +260,16 @@ def initialNas (a : Access) (current : Option SecCtx) : InitialNas :=
 theorem no_context_signals_no_key (a : Access) :
     encodeNgKsi (initialNas a none).ksi = (false, 7) := rfl
 
+/-- A UE without a valid K_AMF sends the ngKSI value `111`, and the network may then initiate
+(re)authentication, which it does when its operator wishes. -/
+@[req "REQ-33501-6.2.3.3-007"]
+theorem no_valid_kamf_sends_111 (a : Access) (wishes : Bool)
+    (gutiContext : Option SeafUeContext) (suci : Octets) (snId : String) :
+    encodeNgKsi (initialNas a none).ksi = (false, 7) ∧
+      networkStartsKeySetting true wishes gutiContext suci snId =
+        (if wishes then some (seafRequest gutiContext suci snId) else none) := by
+  cases wishes <;> exact ⟨rfl, rfl⟩
+
 /-- A Registration Request protected with the current context. -/
 structure ProtectedRegistrationRequest where
   guti : Octets

@@ -33,7 +33,6 @@ inductive Destination where
 /-- An authentication vector never travels between SEAFs; non-current contexts
 stay inside the serving network domain; no unmodified 5G context goes to EPS
 (clause 6.3.1.4). -/
-@[req "REQ-33501-6.3.1.2-001" "REQ-33501-6.3.1.3-001"]
 def mayTransfer : SecurityData → Destination → Bool
   | .authenticationVector, _ => false
   | .nonCurrentContext, .sameServingNetwork => true
@@ -55,6 +54,20 @@ theorem transferred_data_deleted_at_old (old new : List SecurityData) (x : Secur
     x ∉ (transferTo old new x d).1 ∧ x ∈ (transferTo old new x d).2 := by
   simp [transferTo, h.1, h.2]
 
+/-- An authentication vector is never transmitted: the old entity keeps what it holds and the
+new one gets nothing. -/
+@[req "REQ-33501-6.3.1.2-001" "REQ-33501-6.3.1.3-001"]
+theorem vector_never_transferred (old new : List SecurityData) (d : Destination) :
+    transferTo old new .authenticationVector d = (old, new) := by
+  cases d <;> simp [transferTo, mayTransfer]
+
+/-- A non-current context is not transmitted to a different serving network domain. -/
+@[req "REQ-33501-6.3.1.3-001"]
+theorem noncurrent_stays_in_serving_network (old new : List SecurityData) (d : Destination)
+    (h : d ≠ .sameServingNetwork) :
+    transferTo old new .nonCurrentContext d = (old, new) := by
+  cases d <;> simp_all [transferTo, mayTransfer]
+
 /-- Unused vectors received from a legacy MME are dropped. -/
 @[req "REQ-33501-6.3.1.4-001"]
 def seafAcceptFromEps (received : List SecurityData) : List SecurityData :=
@@ -66,7 +79,6 @@ theorem eps_vectors_dropped (l : List SecurityData) :
 
 /-- One NAS security context shared by both accesses, with a single set of NAS keys and
 algorithms, and a pair of NAS COUNTs for each access. -/
-@[req "REQ-33501-6.3.2.2-007"]
 structure CommonNasContext where
   ksi : Ksi
   kamf : Octets
@@ -76,7 +88,6 @@ structure CommonNasContext where
   deriving Repr
 
 /-- The counters used on an access are the stored ones of that access. -/
-@[req "REQ-33501-6.3.2.2-005"]
 def CommonNasContext.counts (c : CommonNasContext) : Access → Tx × Rx
   | .threeGpp => c.threeGpp
   | .nonThreeGpp => c.nonThreeGpp
@@ -106,9 +117,27 @@ theorem first_registration_establishes_common (first later : CommonNasContext) :
       registrationContext (some (registrationContext none first)) later = first := ⟨rfl, rfl⟩
 
 /-- When a common context is available the UE takes it into use as it is. -/
-@[req "REQ-33501-6.3.2.2-004"]
 theorem registration_uses_common_context (c fresh : CommonNasContext) :
     registrationContext (some c) fresh = c := rfl
+
+/-- The common context keeps, for each access, the pair of NAS COUNTs stored for it, next to
+the single set of keys and algorithms. -/
+@[req "REQ-33501-6.3.2.2-007"]
+theorem common_context_stores_counts_of_each_access (c : CommonNasContext)
+    (threeGpp nonThreeGpp : Tx × Rx) :
+    let c' := (c.setCounts .threeGpp threeGpp).setCounts .nonThreeGpp nonThreeGpp
+    c'.counts .threeGpp = threeGpp ∧ c'.counts .nonThreeGpp = nonThreeGpp ∧
+      c'.kamf = c.kamf ∧ c'.algs = c.algs :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- On a Registration Request the AMF checks whether the UE is authenticated: whether it holds
+a security context for the 5G-GUTI in the request. A request with a SUCI has none. -/
+@[req "REQ-33501-6.3.2.2-002"]
+def amfCheckOnRegistration (held : List (Octets × CommonNasContext))
+    (request : RegistrationRequest) : Option CommonNasContext :=
+  match request.identity with
+  | .guti g => (held.find? (·.1 == g)).map (·.2)
+  | .suci _ => none
 
 /-- What the AMF holds for a 5G-GUTI: a security context exists only once the UE has been
 authenticated (`UePlmnContexts.establish` sets up none otherwise). -/
@@ -118,19 +147,17 @@ def amfContextForGuti (held : List (Nat × CommonNasContext)) (guti : Nat) :
 
 /-- On a Registration Request the AMF looks for a context of the 5G-GUTI to check whether
 the UE is authenticated, and may skip a new authentication run only when it holds one. -/
-@[req "REQ-33501-6.3.2.2-002" "REQ-33501-6.3.2.2-003"]
+@[req "REQ-33501-6.3.2.2-003"]
 def amfMaySkipAuthentication (held : List (Nat × CommonNasContext)) (guti : Nat) : Bool :=
   (amfContextForGuti held guti).isSome
 
 /-- The 5G security contexts of a UE, one per PLMN serving network, each with the NAS
 parameters of both access types. -/
-@[req "REQ-33501-6.4.2.1-002"]
 structure UePlmnContexts where
   contexts : List (String × CommonNasContext) := []
   deriving Repr
 
 /-- A context (`result`) is kept per PLMN and leaves the other PLMNs untouched. -/
-@[req "REQ-33501-6.3.2.1-001" "REQ-33501-6.4.2.1-001"]
 def UePlmnContexts.establish (s : UePlmnContexts) (plmn : String)
     (result : Option CommonNasContext) : UePlmnContexts :=
   match result with
@@ -182,11 +209,37 @@ theorem UePlmnContexts.get_establish_other (s : UePlmnContexts) (p q : String)
       simp [e, this]
     · simp [e]
 
-/-- The ME keeps the context of every PLMN on the USIM when it has the 5G parameters
-storage, otherwise in the non-volatile memory of the ME. -/
+/-- The UE keeps the contexts of two PLMNs side by side, and finds for each serving network
+its own one. -/
+@[req "REQ-33501-6.3.2.1-001" "REQ-33501-6.4.2.1-001"]
+theorem UePlmnContexts.two_plmns_two_contexts (s : UePlmnContexts) (p q : String)
+    (c d : CommonNasContext) (h : p ≠ q) :
+    ((s.establish p (some c)).establish q (some d)).get p = some c ∧
+      ((s.establish p (some c)).establish q (some d)).get q = some d := by
+  refine ⟨?_, get_establish _ q d⟩
+  rw [get_establish_other _ q p (some d) h.symm, get_establish]
+
+/-- The context that the UE maintains for a PLMN holds the whole set of parameters, with the
+NAS COUNTs of 3GPP access and those of non-3GPP access. -/
+@[req "REQ-33501-6.4.2.1-002"]
+theorem UePlmnContexts.maintained_context_is_complete (s : UePlmnContexts) (p : String)
+    (c : CommonNasContext) :
+    ((s.establish p (some c)).get p).map
+        (fun x => (x.ksi, x.kamf, x.algs, x.counts .threeGpp, x.counts .nonThreeGpp)) =
+      some (c.ksi, c.kamf, c.algs, c.threeGpp, c.nonThreeGpp) := by
+  rw [get_establish]
+  rfl
+
+/-- What the ME has written to the USIM and to its own non-volatile memory. -/
+structure UeContextMemories where
+  usim : List (String × CommonNasContext) := []
+  meNonVolatile : List (String × CommonNasContext) := []
+
+/-- The ME writes the context of every PLMN to the USIM when it has the 5G parameters storage,
+otherwise to its non-volatile memory. -/
 @[req "REQ-33501-6.3.2.1-003" "REQ-33501-6.3.2.1-004"]
-def UePlmnContexts.storedIn (usim5g : Bool) (s : UePlmnContexts) : List (String × Storage) :=
-  s.contexts.map fun x => (x.1, keyStorage usim5g)
+def UePlmnContexts.store (usim5g : Bool) (s : UePlmnContexts) : UeContextMemories :=
+  if usim5g then { usim := s.contexts } else { meNonVolatile := s.contexts }
 
 /-- What the home network keeps for a UE: the latest K_AUSF and the accesses over which the
 UE is registered. -/
