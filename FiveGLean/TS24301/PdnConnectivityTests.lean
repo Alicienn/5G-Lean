@@ -67,15 +67,25 @@ namespace FiveGLean.TS24301.Pdn
 #guard (emergencyDeactivation true .locally).map (·.performsTauWithBearerContextStatus) == some true
 #guard nbS1Release true true .exceptionData ⟨true, true⟩ == none
 #guard (nbS1Release true true .exceptionData ⟨true, false⟩).map (·.mandatory) == some true
-#guard onT3482Expiry true 1 == .informUpperLayers && onT3482Expiry false 4 == .resend
-#guard onT3482Expiry false 5 == .abort
-#guard maySendAfterAttachWithoutPdn false false true && !maySendAfterAttachWithoutPdn false false false
-#guard mayRetransmitImmediately true false && !mayRetransmitImmediately true true
-#guard identicalRequestAction false false == some .resendActivateRequest
-#guard differingRequestAction true false == some .deactivateLocallyOrReject55
-#guard emergencyRepeatAction true true == some .deactivateLocallyOrReject55
-#guard unknownHandoverCause .handover false == some 54 && unknownHandoverCause .initialRequest false == none
-#guard rejectCauseForFailure true false false == some 53 && rejectCauseForFailure false true true == some 31
-#guard lowPriorityRequestAllowed true false false == false && lowPriorityRequestAllowed true true false
+#guard (onT3482Expiry .emergency true 1).emergencyOptions.length == 2
+#guard (onT3482Expiry .initialRequest false 4).resendsRequest
+#guard (onT3482Expiry .initialRequest false 5).abortsProcedure
+#guard !maySendWhileT3447Runs true true true false false false
+#guard maySendWhileT3447Runs true true true true false false
+#guard maySendWhileT3447Runs false true true false false false
+#guard mayRetransmitAndRestartT3482 true true false && !mayRetransmitAndRestartT3482 true true true
+#guard onSameApnAndPdnTypeRequest true false false true == [.resendActivateRequest]
+#guard onSameApnAndPdnTypeRequest true true false false ==
+  [.deactivateLocallyAndProceed, .reject 55]
+#guard onRepeatedEmergencyRequest .emergency true false == [.resendActivateRequest]
+#guard handoverRejectCause .handover false true true == some 54
+#guard handoverRejectCause .handoverEmergency true false true == some 54
+#guard handoverRejectCause .initialRequest false false false == none
+#guard failureRejectCause true false true false false false == some 53
+#guard failureRejectCause false false false true true false == some 31
+#guard (lowPriorityOptions "a" .ipv4 .configuredForNasLowPriority "a"
+  .notConfiguredForNasLowPriority).length == 2
+#guard lowPriorityOptions "a" .ipv4 .configuredForNasLowPriority "b"
+  .notConfiguredForNasLowPriority == []
 
 end FiveGLean.TS24301.Pdn

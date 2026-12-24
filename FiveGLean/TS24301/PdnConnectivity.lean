@@ -558,76 +558,128 @@ def nbS1Release (nbS1 maxReached : Bool) (request : ResourceRequest) (p : NbPdn)
 
 /-! ## 6.5.1.5 Abnormal cases on the UE side -/
 
-/-- Action on the expiry of T3482. -/
-inductive T3482Action where
-  | informUpperLayers | resend | abort
+/-- What the UE may choose for a failed stand-alone emergency request. -/
+inductive EmergencyFallback where
+  | informUpperLayers
+  /-- Detach locally, if not detached already, and attempt an attach for emergency bearer
+  services. -/
+  | detachLocallyAndAttachForEmergency
   deriving DecidableEq, Repr
 
-/-- A stand-alone emergency request informs the upper layers; otherwise the request is resent and
-T3482 restarted, up to the fifth expiry, which aborts the procedure. -/
-@[req "REQ-24301-6.5.1.5-001" "REQ-24301-6.5.1.5-002" "REQ-24301-6.5.1.5-003" "REQ-24301-6.5.1.5-004"]
-def onT3482Expiry (emergencyStandalone : Bool) (expiryCount : Nat) : T3482Action :=
-  if emergencyStandalone then .informUpperLayers else if expiryCount ≥ 5 then .abort else .resend
+/-- What the UE does when T3482 expires. -/
+structure T3482Actions where
+  /-- One of these is chosen. -/
+  emergencyOptions : List EmergencyFallback := []
+  resendsRequest : Bool := false
+  resetsAndRestartsT3482 : Bool := false
+  abortsProcedure : Bool := false
+  releasesPti : Bool := false
+  newState : Option PtiState := none
+  deriving DecidableEq, Repr
 
-/-- After an attach without PDN connection in EMM-CONNECTED mode no request is sent, except for
-emergency bearer services, a UE using AC11 to 15, or after a network initiated message. -/
-@[req "REQ-24301-6.5.1.5-005" "REQ-24301-6.5.1.5-006" "REQ-24301-6.5.1.5-007" "REQ-24301-6.5.1.5-008"]
-def maySendAfterAttachWithoutPdn (emergency ac11to15 networkMessageReceived : Bool) : Bool :=
-  emergency || ac11to15 || networkMessageReceived
+/-- The `expiry`-th expiry of T3482. The first expiry of a stand-alone emergency request leaves a
+choice; otherwise the request is resent up to four times and the fifth expiry aborts. -/
+@[req "REQ-24301-6.5.1.5-001" "REQ-24301-6.5.1.5-002" "REQ-24301-6.5.1.5-003"
+  "REQ-24301-6.5.1.5-004"]
+def onT3482Expiry (rt : RequestType) (standalone : Bool) (expiry : Nat) : T3482Actions :=
+  if expiry == 1 && standalone && (rt == .emergency || rt == .handoverEmergency) then
+    { emergencyOptions := [.informUpperLayers, .detachLocallyAndAttachForEmergency] }
+  else if expiry < 5 then { resendsRequest := true, resetsAndRestartsT3482 := true }
+  else { abortsProcedure := true, releasesPti := true, newState := some .inactive }
 
-/-- Immediate retransmission over an existing NAS signalling connection when the previous
-transmission was not caused by a T3482 expiry. -/
+/-- While T3447 runs, a UE in EMM-CONNECTED mode that attached without PDN connection sends no
+PDN CONNECTIVITY REQUEST except for emergency bearer services, with AC11 to 15, or after a network
+initiated message. -/
+@[req "REQ-24301-6.5.1.5-005" "REQ-24301-6.5.1.5-006" "REQ-24301-6.5.1.5-007"
+  "REQ-24301-6.5.1.5-008"]
+def maySendWhileT3447Runs (t3447Running emmConnected attachedWithoutPdn emergencyRequested
+    configuredForAc11to15 networkSignallingReceived : Bool) : Bool :=
+  !(t3447Running && emmConnected && attachedWithoutPdn) || emergencyRequested ||
+    configuredForAc11to15 || networkSignallingReceived
+
+/-- Collision with the release of the NAS signalling connection: the UE may retransmit at once and
+restart T3482 when the procedure began over an existing connection and the previous transmission
+did not follow a T3482 expiry. -/
 @[req "REQ-24301-6.5.1.5-009" "REQ-24301-6.5.1.5-010" "REQ-24301-6.5.1.5-011"]
-def mayRetransmitImmediately (overExistingConnection previousDueToExpiry : Bool) : Bool :=
-  overExistingConnection && !previousDueToExpiry
+def mayRetransmitAndRestartT3482 (connectionReleasedBeforeCompletion startedOverExistingConnection
+    previousTransmissionDueToExpiry : Bool) : Bool :=
+  connectionReleasedBeforeCompletion && startedOverExistingConnection &&
+    !previousTransmissionDueToExpiry
 
 /-! ## 6.5.1.6 Abnormal cases on the network side -/
 
 /-- Action of the MME on a repeated or conflicting request. -/
 inductive NetworkAbnormalAction where
+  /-- Resend the ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST and continue the previous
+  procedure. -/
   | resendActivateRequest
-  | rejectWithCause (cause : Nat)
-  | deactivateLocallyOrReject55
+  /-- Deactivate the existing bearers without notification and proceed with the request. -/
+  | deactivateLocallyAndProceed
+  | reject (cause : Nat)
   deriving DecidableEq, Repr
 
-/-- Identical request IEs and no ACCEPT received: the ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST
-is resent and the previous procedure continues. -/
-@[req "REQ-24301-6.5.1.6-001"]
-def identicalRequestAction (iesDiffer acceptReceived : Bool) : Option NetworkAbnormalAction :=
-  if !iesDiffer && !acceptReceived then some .resendActivateRequest else none
+/-- A request with the APN and PDN type of an existing PDN connection: the permitted actions. -/
+@[req "REQ-24301-6.5.1.6-001" "REQ-24301-6.5.1.6-002"]
+def onSameApnAndPdnTypeRequest (sameAsExisting iesDiffer acceptReceived
+    multiplePdnAllowedForApn : Bool) : List NetworkAbnormalAction :=
+  if !sameAsExisting then []
+  else if !iesDiffer && !acceptReceived then [.resendActivateRequest]
+  else if iesDiffer && !multiplePdnAllowedForApn then [.deactivateLocallyAndProceed, .reject 55]
+  else []
 
-/-- Differing IEs where multiple PDN connections for an APN are not allowed: the old bearers may
-be deactivated locally or the request rejected with #55. -/
-@[req "REQ-24301-6.5.1.6-002"]
-def differingRequestAction (iesDiffer multiplePdnAllowed : Bool) : Option NetworkAbnormalAction :=
-  if iesDiffer && !multiplePdnAllowed then some .deactivateLocallyOrReject55 else none
-
-/-- An emergency request while the previous one is not accepted by the UE: resend; with an
-established emergency PDN connection: reject with #55 or deactivate locally. -/
+/-- A further request with request type "emergency". -/
 @[req "REQ-24301-6.5.1.6-003" "REQ-24301-6.5.1.6-004"]
-def emergencyRepeatAction (acceptReceivedForPrevious emergencyPdnExists : Bool) :
-    Option NetworkAbnormalAction :=
-  if emergencyPdnExists then some .deactivateLocallyOrReject55
-  else if !acceptReceivedForPrevious then some .resendActivateRequest else none
+def onRepeatedEmergencyRequest (rt : RequestType)
+    (previousEmergencyRequestUnaccepted emergencyPdnExists : Bool) : List NetworkAbnormalAction :=
+  if rt != .emergency then []
+  else if emergencyPdnExists then [.reject 55, .deactivateLocallyAndProceed]
+  else if previousEmergencyRequestUnaccepted then [.resendActivateRequest]
+  else []
 
-/-- A handover request for an unknown PDN connection is rejected with #54. -/
+/-- Rejection of a handover request for a PDN connection, or an emergency PDN GW, that the MME
+does not know. -/
 @[req "REQ-24301-6.5.1.6-005" "REQ-24301-6.5.1.6-008"]
-def unknownHandoverCause (rt : RequestType) (mmeKnowsPdn : Bool) : Option Nat :=
-  if rt == .handover && !mmeKnowsPdn then some 54 else none
+def handoverRejectCause (rt : RequestType) (mmeKnowsPdn mmeKnowsServingEmergencyPdnGw
+    emergencyPdnGwConfigured : Bool) : Option Nat :=
+  match rt with
+  | .handover => if !mmeKnowsPdn then some 54 else none
+  | .handoverEmergency =>
+    if !mmeKnowsServingEmergencyPdnGw || !emergencyPdnGwConfigured then some 54 else none
+  | _ => none
 
-/-- ESM information not received before the final expiry of T3489: #53; other failures are
-rejected with #31. -/
+/-- Missing ESM information gives #53; an additional request of a UE attached for emergency bearer
+services or for RLOS gives #31. -/
 @[req "REQ-24301-6.5.1.6-006" "REQ-24301-6.5.1.6-007" "REQ-24301-6.5.1.6-009"]
-def rejectCauseForFailure (esmInfoTransferFlag infoReceived otherFailure : Bool) : Option Nat :=
-  if esmInfoTransferFlag && !infoReceived then some 53 else if otherFailure then some 31 else none
+def failureRejectCause (esmInfoTransferFlag esmInfoReceived finalExpiryOfT3489 additionalRequest
+    attachedForEmergency attachedForRlos : Bool) : Option Nat :=
+  if esmInfoTransferFlag && finalExpiryOfT3489 && !esmInfoReceived then some 53
+  else if additionalRequest && (attachedForEmergency || attachedForRlos) then some 31
+  else none
 
 /-! ## 6.5.1.7 Low priority indicator -/
 
-/-- A request with the low priority indicator for an APN that already has a connection set up with
-the indicator: the UE sends the request with the same APN and PDN type, or after the existing
-connection is deactivated. -/
+/-- Value of the low priority indicator. -/
+inductive LowPriority where
+  | configuredForNasLowPriority | notConfiguredForNasLowPriority
+  deriving DecidableEq, Repr
+
+/-- What the UE may do when the upper layers request a second connection to an APN. -/
+inductive LowPriorityOption where
+  /-- A request with the APN and PDN type of the existing connection. -/
+  | sameApnAndPdnType (apn : String) (pdnType : PdnType)
+  /-- A request with the same APN after the existing connection is deactivated. -/
+  | sameApnAfterDeactivation (apn : String)
+  deriving DecidableEq, Repr
+
+/-- A connection made with the low priority indicator set, and a new request for its APN without
+it: the UE chooses one of these. -/
 @[req "REQ-24301-6.5.1.7-001" "REQ-24301-6.5.1.7-002" "REQ-24301-6.5.1.7-003"]
-def lowPriorityRequestAllowed (sameApnWithLowPriorityExists samePdnType deactivated : Bool) : Bool :=
-  !sameApnWithLowPriorityExists || samePdnType || deactivated
+def lowPriorityOptions (existingApn : String) (existingPdnType : PdnType)
+    (existingIndicator : LowPriority) (requestedApn : String)
+    (requestedIndicator : LowPriority) : List LowPriorityOption :=
+  if existingIndicator == .configuredForNasLowPriority &&
+      requestedIndicator == .notConfiguredForNasLowPriority && requestedApn == existingApn then
+    [.sameApnAndPdnType existingApn existingPdnType, .sameApnAfterDeactivation existingApn]
+  else []
 
 end FiveGLean.TS24301.Pdn
