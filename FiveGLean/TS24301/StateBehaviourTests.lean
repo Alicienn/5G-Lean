@@ -7,20 +7,28 @@ import FiveGLean.TS24301.StateBehaviour
 
 namespace FiveGLean.TS24301.States
 
-#guard atSwitchOn ⟨false, true, true, false, false, false, false, false⟩ = .noImsi
-#guard atSwitchOn ⟨true, true, true, false, false, false, false, false⟩ = .normalService
-#guard atSwitchOn ⟨true, true, false, false, false, false, false, false⟩ = .noCellAvailable
-#guard mayAttachNow .attach true = false
-#guard mayAttachNow .emergency true
-#guard attachInAttempting none false false = false
-#guard plmnSearch true 4 .attach = (0, some .attach)
+#guard substateAtSwitchOn ⟨true, false, true, true, false, false, false, false, false, false⟩ = none
+#guard noCellAfterSearch ⟨true, true, true, true, false, false, true, false, false, false⟩ =
+  some .noCellAvailable
+#guard normalServiceAttachDue .normalService .running = false
+#guard normalServiceAttachDue .normalService .justExpired
+#guard mayIgnoreTimerToAttach .attemptingToAttach .t3346 .emergency false
+#guard mayIgnoreTimerToAttach .attemptingToAttach .t3402 .emergency false = false
+#guard usesOfNonEpsRequest .attemptingToAttach false true = [.selectOtherRat]
+#guard mayAttachOnRequest .attemptingToAttach .rlosPdn false true = false
+#guard (deregPlmnSearch .plmnSearch true 4).map (·.attachAttempts) = some 0
 #guard leaveEcallInactive .paging = none
-#guard onReturn ⟨true, true, false, true, false, false, false, false⟩ = .attemptingToAttach
-#guard (normalDuties true).periodicUpdate = false
-#guard sendsUserData .limitedService = false
-#guard updateOnCondition ⟨false, false, false, false, false, false, false, false, true⟩
-#guard mayDetach false false = false
-#guard movesForCm false true = false
-#guard limitedMaySignal true false false false = false
+#guard cellSelectionOnReturn .registered .deregistered
+#guard returnByProcedure ⟨true, true, false, true, false, true, true, false, false, false, false⟩ =
+  some .plmnSearch
+#guard periodicUpdateDue .normalService true true = false
+#guard userDataAllowed .updateNeeded = false
+#guard userDataAllowed .limitedService
+#guard updateOnPaging .attemptingToUpdate ⟨.imsi, false⟩ = false
+#guard mayStartDetach .attemptingToUpdate .normalDetach false = false
+#guard movesForCmRequest .attemptingToUpdateMm false true = false
+#guard signallingAllowedIn .updateNeeded .serviceRequest .other = false
+#guard signallingAllowedIn .normalService .serviceRequest .other
+#guard respondsToPsPaging .attemptingToUpdateMm ⟨.imsi, true⟩ = false
 
 end FiveGLean.TS24301.States

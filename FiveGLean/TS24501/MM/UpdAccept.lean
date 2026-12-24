@@ -46,96 +46,69 @@ open FiveGLean.TS24501.MM.Reg.Accept (RegistrationAccept AmfConfig ReqFacts UeCo
 /-! ## Rules shared with the initial registration -/
 
 /-- The rule of `Reg.Accept.storeCapabilityOctets` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-004"]
 def storeCapabilityOctets := @Reg.Accept.storeCapabilityOctets
 
 /-- The rule of `Reg.Accept.serviceAreaIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
 def serviceAreaIe := @Reg.Accept.serviceAreaIe
 
 /-- The rule of `Reg.Accept.equivalentPlmnsIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-031" "REQ-24501-5.5.1.3.4-049"]
 def equivalentPlmnsIe := @Reg.Accept.equivalentPlmnsIe
 
 /-- The rule of `Reg.Accept.equivalentSnpnsIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-038" "REQ-24501-5.5.1.3.4-039" "REQ-24501-5.5.1.3.4-040"]
 def equivalentSnpnsIe := @Reg.Accept.equivalentSnpnsIe
 
 /-- The rule of `Reg.Accept.ladnIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-330" "REQ-24501-5.5.1.3.4-332" "REQ-24501-5.5.1.3.4-334"
-  "REQ-24501-5.5.1.3.4-335"]
 def ladnIes := @Reg.Accept.ladnIes
 
 /-- The rule of `Reg.Accept.lpWusStatusIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
 def lpWusStatusIe := @Reg.Accept.lpWusStatusIe
 
 /-- The rule of `Reg.Accept.cagIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-008" "REQ-24501-5.5.1.3.4-009"]
 def cagIe := @Reg.Accept.cagIe
 
 /-- The rule of `Reg.Accept.micoIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-053" "REQ-24501-5.5.1.3.4-054"]
 def micoIe := @Reg.Accept.micoIe
 
 /-- The rule of `Reg.Accept.t3324Ie` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-059"]
 def t3324Ie := @Reg.Accept.t3324Ie
 
 /-- The rule of `Reg.Accept.t3512Ie` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-061" "REQ-24501-5.5.1.3.4-062"]
 def t3512Ie := @Reg.Accept.t3512Ie
 
 /-- The rule of `Reg.Accept.nonThreeGppTimerIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-063"]
 def nonThreeGppTimerIe := @Reg.Accept.nonThreeGppTimerIe
 
 /-- The rule of `Reg.Accept.t3447Ie` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-399"]
 def t3447Ie := @Reg.Accept.t3447Ie
 
 /-- The rule of `Reg.Accept.t3448Ie` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-075"]
 def t3448Ie := @Reg.Accept.t3448Ie
 
 /-- The rule of `Reg.Accept.truncatedIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-077"]
 def truncatedIe := @Reg.Accept.truncatedIe
 
 /-- The rule of `Reg.Accept.disasterIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-095" "REQ-24501-5.5.1.3.4-096" "REQ-24501-5.5.1.3.4-097"]
 def disasterIes := @Reg.Accept.disasterIes
 
 /-- The rule of `Reg.Accept.forbiddenTaiIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-098" "REQ-24501-5.5.1.3.4-099" "REQ-24501-5.5.1.3.4-100"
-  "REQ-24501-5.5.1.3.4-101"]
 def forbiddenTaiIes := @Reg.Accept.forbiddenTaiIes
 
 /-- The rule of `Reg.Accept.ranTimingIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-102"]
 def ranTimingIe := @Reg.Accept.ranTimingIe
 
 /-- The rule of `Reg.Accept.featureAuthorizationIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-103" "REQ-24501-5.5.1.3.4-104" "REQ-24501-5.5.1.3.4-387"]
 def featureAuthorizationIe := @Reg.Accept.featureAuthorizationIe
 
 /-- The rule of `Reg.Accept.restrictEcFor` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-367" "REQ-24501-5.5.1.3.4-368" "REQ-24501-5.5.1.3.4-369"]
 def restrictEcFor := @Reg.Accept.restrictEcFor
 
 /-- The rule of `Reg.Accept.networkFeatures` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-064" "REQ-24501-5.5.1.3.4-065" "REQ-24501-5.5.1.3.4-066"
-  "REQ-24501-5.5.1.3.4-067" "REQ-24501-5.5.1.3.4-074" "REQ-24501-5.5.1.3.4-105"
-  "REQ-24501-5.5.1.3.4-106" "REQ-24501-5.5.1.3.4-107" "REQ-24501-5.5.1.3.4-345"
-  "REQ-24501-5.5.1.3.4-346" "REQ-24501-5.5.1.3.4-347" "REQ-24501-5.5.1.3.4-386"
-  "REQ-24501-5.5.1.3.4-403"]
 def networkFeatures := @Reg.Accept.networkFeatures
 
 /-- The rule of `Reg.Accept.drxIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-392" "REQ-24501-5.5.1.3.4-394" "REQ-24501-5.5.1.3.4-395"
-  "REQ-24501-5.5.1.3.4-396"]
 def drxIes := @Reg.Accept.drxIes
 
 /-- The rule of `Reg.Accept.atuIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-501" "REQ-24501-5.5.1.3.4-502"]
 def atuIe := @Reg.Accept.atuIe
 
 /-- The rule of `Reg.Accept.operatorCategoriesIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
@@ -145,180 +118,111 @@ def operatorCategoriesIe := @Reg.Accept.operatorCategoriesIe
 def inclusionModeIe := @Reg.Accept.inclusionModeIe
 
 /-- The rule of `Reg.Accept.cipheringIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-400"]
 def cipheringIe := @Reg.Accept.cipheringIe
 
 /-- The rule of `Reg.Accept.slicingIndicationIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-229"]
 def slicingIndicationIe := @Reg.Accept.slicingIndicationIe
 
 /-- The rule of `Reg.Accept.radioCapabilityIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-015"]
 def radioCapabilityIe := @Reg.Accept.radioCapabilityIe
 
 /-- The rule of `Reg.Accept.disasterResultValue` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-486"]
 def disasterResultValue := @Reg.Accept.disasterResultValue
 
 /-- The rule of `Reg.Accept.disasterPlmn` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-481" "REQ-24501-5.5.1.3.4-482" "REQ-24501-5.5.1.3.4-483"
-  "REQ-24501-5.5.1.3.4-484" "REQ-24501-5.5.1.3.4-485"]
 def disasterPlmn := @Reg.Accept.disasterPlmn
 
 /-- The rule of `Reg.Accept.registrationResultIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-160" "REQ-24501-5.5.1.3.4-164"]
 def registrationResultIe := @Reg.Accept.registrationResultIe
 
 /-- The rule of `Reg.Accept.mayStartOnboardingTimer` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
 def mayStartOnboardingTimer := @Reg.Accept.mayStartOnboardingTimer
 
 /-- The rule of `Reg.Accept.allowedList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-172" "REQ-24501-5.5.1.3.4-182" "REQ-24501-5.5.1.3.4-194"
-  "REQ-24501-5.5.1.3.4-198" "REQ-24501-5.5.1.3.4-199" "REQ-24501-5.5.1.3.4-245"
-  "REQ-24501-5.5.1.3.4-249" "REQ-24501-5.5.1.3.4-253"]
 def allowedList := @Reg.Accept.allowedList
 
 /-- The rule of `Reg.Accept.pendingList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-186" "REQ-24501-5.5.1.3.4-190" "REQ-24501-5.5.1.3.4-193"
-  "REQ-24501-5.5.1.3.4-201" "REQ-24501-5.5.1.3.4-257"]
 def pendingList := @Reg.Accept.pendingList
 
 /-- The rule of `Reg.Accept.rejectedList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-174" "REQ-24501-5.5.1.3.4-176" "REQ-24501-5.5.1.3.4-179"
-  "REQ-24501-5.5.1.3.4-180" "REQ-24501-5.5.1.3.4-202" "REQ-24501-5.5.1.3.4-203"
-  "REQ-24501-5.5.1.3.4-218" "REQ-24501-5.5.1.3.4-247" "REQ-24501-5.5.1.3.4-250"
-  "REQ-24501-5.5.1.3.4-251"]
 def rejectedList := @Reg.Accept.rejectedList
 
 /-- The rule of `Reg.Accept.configuredTrigger` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-210" "REQ-24501-5.5.1.3.4-211" "REQ-24501-5.5.1.3.4-212"
-  "REQ-24501-5.5.1.3.4-213"]
 def configuredTrigger := @Reg.Accept.configuredTrigger
 
 /-- The rule of `Reg.Accept.configuredIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-208" "REQ-24501-5.5.1.3.4-217"]
 def configuredIe := @Reg.Accept.configuredIe
 
 /-- The rule of `Reg.Accept.alternativeIe` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-283" "REQ-24501-5.5.1.3.4-284"]
 def alternativeIe := @Reg.Accept.alternativeIe
 
 /-- The rule of `Reg.Accept.nssaiIes` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-175" "REQ-24501-5.5.1.3.4-177" "REQ-24501-5.5.1.3.4-184"
-  "REQ-24501-5.5.1.3.4-185" "REQ-24501-5.5.1.3.4-187" "REQ-24501-5.5.1.3.4-189"
-  "REQ-24501-5.5.1.3.4-191" "REQ-24501-5.5.1.3.4-196" "REQ-24501-5.5.1.3.4-197"
-  "REQ-24501-5.5.1.3.4-206" "REQ-24501-5.5.1.3.4-221" "REQ-24501-5.5.1.3.4-223"
-  "REQ-24501-5.5.1.3.4-225" "REQ-24501-5.5.1.3.4-227" "REQ-24501-5.5.1.3.4-259"
-  "REQ-24501-5.5.1.3.4-279" "REQ-24501-5.5.1.3.4-288"]
 def nssaiIes := @Reg.Accept.nssaiIes
 
 /-- The rule of `Reg.Accept.amfOnComplete` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-152" "REQ-24501-5.5.1.3.4-153" "REQ-24501-5.5.1.3.4-154"
-  "REQ-24501-5.5.1.3.4-155"]
 def amfOnComplete := @Reg.Accept.amfOnComplete
 
 /-- The rule of `Reg.Accept.newTaiList` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-024"]
 def newTaiList := @Reg.Accept.newTaiList
 
 /-- The rule of `Reg.Accept.otherAccessUpdate` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-166" "REQ-24501-5.5.1.3.4-168"]
 def otherAccessUpdate := @Reg.Accept.otherAccessUpdate
 
 /-- The rule of `Reg.Accept.resetCounters` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-111" "REQ-24501-5.5.1.3.4-112" "REQ-24501-5.5.1.3.4-115"
-  "REQ-24501-5.5.1.3.4-116"]
 def resetCounters := @Reg.Accept.resetCounters
 
 /-- The rule of `Reg.Accept.counterActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-109" "REQ-24501-5.5.1.3.4-110" "REQ-24501-5.5.1.3.4-113"
-  "REQ-24501-5.5.1.3.4-114"]
 def counterActions := @Reg.Accept.counterActions
 
 /-- The rule of `Reg.Accept.timerActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-117" "REQ-24501-5.5.1.3.4-119" "REQ-24501-5.5.1.3.4-121"]
 def timerActions := @Reg.Accept.timerActions
 
 /-- The rule of `Reg.Accept.gutiActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-125"]
 def gutiActions := @Reg.Accept.gutiActions
 
 /-- The rule of `Reg.Accept.areaActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-052" "REQ-24501-5.5.1.3.4-331" "REQ-24501-5.5.1.3.4-333"]
 def areaActions := @Reg.Accept.areaActions
 
 /-- The rule of `Reg.Accept.forbiddenActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-050" "REQ-24501-5.5.1.3.4-489"]
 def forbiddenActions := @Reg.Accept.forbiddenActions
 
 /-- The rule of `Reg.Accept.maxUesActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-240" "REQ-24501-5.5.1.3.4-241" "REQ-24501-5.5.1.3.4-242"]
 def maxUesActions := @Reg.Accept.maxUesActions
 
 /-- The rule of `Reg.Accept.t3526Expiry` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-243"]
 def t3526Expiry := @Reg.Accept.t3526Expiry
 
 /-- The rule of `Reg.Accept.rejectedActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
 def rejectedActions := @Reg.Accept.rejectedActions
 
 /-- The rule of `Reg.Accept.nssaiActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-178" "REQ-24501-5.5.1.3.4-232" "REQ-24501-5.5.1.3.4-233"
-  "REQ-24501-5.5.1.3.4-234" "REQ-24501-5.5.1.3.4-261" "REQ-24501-5.5.1.3.4-262"
-  "REQ-24501-5.5.1.3.4-269" "REQ-24501-5.5.1.3.4-270" "REQ-24501-5.5.1.3.4-271"
-  "REQ-24501-5.5.1.3.4-272" "REQ-24501-5.5.1.3.4-273" "REQ-24501-5.5.1.3.4-274"
-  "REQ-24501-5.5.1.3.4-275" "REQ-24501-5.5.1.3.4-276" "REQ-24501-5.5.1.3.4-277"
-  "REQ-24501-5.5.1.3.4-278" "REQ-24501-5.5.1.3.4-281" "REQ-24501-5.5.1.3.4-287"
-  "REQ-24501-5.5.1.3.4-289"]
 def nssaiActions := @Reg.Accept.nssaiActions
 
 /-- The rule of `Reg.Accept.restrictActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
 def restrictActions := @Reg.Accept.restrictActions
 
 /-- The rule of `Reg.Accept.accessIdActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-370" "REQ-24501-5.5.1.3.4-371"
-  "REQ-24501-5.5.1.3.4-373" "REQ-24501-5.5.1.3.4-374"
-  "REQ-24501-5.5.1.3.4-376" "REQ-24501-5.5.1.3.4-377"
-  "REQ-24501-5.5.1.3.4-379" "REQ-24501-5.5.1.3.4-380"]
 def accessIdActions := @Reg.Accept.accessIdActions
 
 /-- The rule of `Reg.Accept.upperLayerFeatures` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-353" "REQ-24501-5.5.1.3.4-356" "REQ-24501-5.5.1.3.4-357"
-  "REQ-24501-5.5.1.3.4-360"]
 def upperLayerFeatures := @Reg.Accept.upperLayerFeatures
 
 /-- The rule of `Reg.Accept.featureActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-349" "REQ-24501-5.5.1.3.4-350" "REQ-24501-5.5.1.3.4-351"
-  "REQ-24501-5.5.1.3.4-358" "REQ-24501-5.5.1.3.4-361"]
 def featureActions := @Reg.Accept.featureActions
 
 /-- The rule of `Reg.Accept.cagActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-129" "REQ-24501-5.5.1.3.4-130" "REQ-24501-5.5.1.3.4-131"]
 def cagActions := @Reg.Accept.cagActions
 
 /-- The rule of `Reg.Accept.sorActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-437" "REQ-24501-5.5.1.3.4-438" "REQ-24501-5.5.1.3.4-444"
-  "REQ-24501-5.5.1.3.4-445" "REQ-24501-5.5.1.3.4-446" "REQ-24501-5.5.1.3.4-447"
-  "REQ-24501-5.5.1.3.4-448" "REQ-24501-5.5.1.3.4-449" "REQ-24501-5.5.1.3.4-450"
-  "REQ-24501-5.5.1.3.4-451"]
 def sorActions := @Reg.Accept.sorActions
 
 /-- The rule of `Reg.Accept.sorAck` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-441" "REQ-24501-5.5.1.3.4-442" "REQ-24501-5.5.1.3.4-443"]
 def sorAck := @Reg.Accept.sorAck
 
 /-- The rule of `Reg.Accept.miscActions` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-145" "REQ-24501-5.5.1.3.4-148" "REQ-24501-5.5.1.3.4-149"
-  "REQ-24501-5.5.1.3.4-150" "REQ-24501-5.5.1.3.4-425" "REQ-24501-5.5.1.3.4-426"
-  "REQ-24501-5.5.1.3.4-428" "REQ-24501-5.5.1.3.4-429" "REQ-24501-5.5.1.3.4-467" "REQ-24501-5.5.1.3.4-471"
-  "REQ-24501-5.5.1.3.4-472" "REQ-24501-5.5.1.3.4-476" "REQ-24501-5.5.1.3.4-478"
-  "REQ-24501-5.5.1.3.4-479" "REQ-24501-5.5.1.3.4-480"
-  "REQ-24501-5.5.1.3.4-503" "REQ-24501-5.5.1.3.4-504"]
 def miscActions := @Reg.Accept.miscActions
 
 /-- The rule of `Reg.Accept.completeNeeded` (clause 5.5.1.2.4), the same in clause 5.5.1.3.4. -/
-@[req "REQ-24501-5.5.1.3.4-126" "REQ-24501-5.5.1.3.4-127" "REQ-24501-5.5.1.3.4-141"
-  "REQ-24501-5.5.1.3.4-142" "REQ-24501-5.5.1.3.4-143" "REQ-24501-5.5.1.3.4-146"]
 def completeNeeded := @Reg.Accept.completeNeeded
 
 
@@ -1075,6 +979,7 @@ registration update. The IEs of the initial registration are those of
 TAI list (optional), the Unavailability configuration IE and the emergency
 registered bit (a UE not allowed to access with an emergency PDU session); the
 PDU session related IEs are added. -/
+@[req "REQ-24501-5.5.1.3.4-164"]
 def build (c : UpdConfig) (f : UpdFacts) (cellRat : Nat := 0) : UpdAccept :=
   let b := Reg.Accept.build c.base f.base cellRat
   let n := Reg.Accept.nssaiIes c.base f.base
@@ -1101,11 +1006,6 @@ def acceptWhenReady (c : UpdConfig) (f : UpdFacts) (cellRat : Nat := 0) : Option
 /-- The AMF starts T3550 and enters 5GMM-COMMON-PROCEDURE-INITIATED when the
 message contains an IE that must be acknowledged (the same IEs as for the initial
 registration). -/
-@[req "REQ-24501-5.5.1.3.4-010" "REQ-24501-5.5.1.3.4-011" "REQ-24501-5.5.1.3.4-014"
-  "REQ-24501-5.5.1.3.4-016" "REQ-24501-5.5.1.3.4-078" "REQ-24501-5.5.1.3.4-092"
-  "REQ-24501-5.5.1.3.4-207" "REQ-24501-5.5.1.3.4-220" "REQ-24501-5.5.1.3.4-224"
-  "REQ-24501-5.5.1.3.4-226" "REQ-24501-5.5.1.3.4-228" "REQ-24501-5.5.1.3.4-230"
-  "REQ-24501-5.5.1.3.4-280" "REQ-24501-5.5.1.3.4-286"]
 def startsT3550 (f : UpdFacts) (m : UpdAccept) : Bool := Reg.Accept.startsT3550 f.base m.base
 
 /-- The AMF after sending the REGISTRATION ACCEPT: as for the initial registration,

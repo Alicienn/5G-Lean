@@ -397,10 +397,7 @@ with the NID of another SNPN), with the other valid native 5G-GUTI in the
 Additional GUTI IE when two are held and one of them was assigned by the serving PLMN;
 when none of two native 5G-GUTIs was assigned by the serving PLMN, the one assigned over
 the access of the request is indicated (not in SNPN access operation mode). -/
-@[req "REQ-24501-5.5.1.3.2-038" "REQ-24501-5.5.1.3.2-039" "REQ-24501-5.5.1.3.2-040"
-  "REQ-24501-5.5.1.3.2-041" "REQ-24501-5.5.1.3.2-042" "REQ-24501-5.5.1.3.2-043"
-  "REQ-24501-5.5.1.3.2-044" "REQ-24501-5.5.1.3.2-045" "REQ-24501-5.5.1.3.2-046"
-  "REQ-24501-5.5.1.3.2-047"]
+@[req "REQ-24501-5.5.1.3.2-045" "REQ-24501-5.5.1.3.2-046" "REQ-24501-5.5.1.3.2-047"]
 def selectIdentityUpd (cfg : Config) (u : UeMm) : IdentitySel :=
   let base := Reg.Request.selectIdentity (identityConfig cfg) u .initial
   match base.identity, u.tg.guti, u.ntg.guti with
@@ -477,10 +474,10 @@ def uplinkExcluded (cfg : Config) (ts : List Trigger) : Bool :=
 
 /-- A PDU session is indicated in the Uplink data status IE. -/
 @[req "REQ-24501-5.5.1.3.2-060" "REQ-24501-5.5.1.3.2-061" "REQ-24501-5.5.1.3.2-062"
-  "REQ-24501-5.5.1.3.2-063" "REQ-24501-5.5.1.3.2-064" "REQ-24501-5.5.1.3.2-065"
-  "REQ-24501-5.5.1.3.2-066" "REQ-24501-5.5.1.3.2-068" "REQ-24501-5.5.1.3.2-131"
-  "REQ-24501-5.5.1.3.2-132" "REQ-24501-5.5.1.3.2-133" "REQ-24501-5.5.1.3.2-134"
-  "REQ-24501-5.5.1.3.2-135" "REQ-24501-5.5.1.3.2-136"]
+  "REQ-24501-5.5.1.3.2-064" "REQ-24501-5.5.1.3.2-065" "REQ-24501-5.5.1.3.2-066"
+  "REQ-24501-5.5.1.3.2-068" "REQ-24501-5.5.1.3.2-131" "REQ-24501-5.5.1.3.2-132"
+  "REQ-24501-5.5.1.3.2-133" "REQ-24501-5.5.1.3.2-134" "REQ-24501-5.5.1.3.2-135"
+  "REQ-24501-5.5.1.3.2-136"]
 def indicated (cfg : Config) (ts : List Trigger) (p : PduSession) : Bool :=
   let s := cfg.sit
   let fb := (ts.contains .o || ts.contains .f) && (p.activeBeforeIndication || p.pendingData || p.multicastRrcInactive)

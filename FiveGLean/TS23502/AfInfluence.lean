@@ -152,14 +152,17 @@ structure AfHrSboInfo where
   hrSboIndication : Bool := true
   deriving DecidableEq, Repr
 
-/-- When HR-SBO applies, the SMF provides the UPF (the L-PSA UPF for a V-SMF) with the HR-SBO
-indication, the SUPI and the HPLMN DNN and S-NSSAI of the PDU Session. -/
+/-- When HR-SBO applies, the V-SMF provides the L-PSA UPF with the HR-SBO
+indication, the SUPI and the HPLMN DNN and S-NSSAI of the PDU Session; the H-SMF
+may provide the same to the UPF. -/
 @[req "REQ-23502-4.3.6.1-006" "REQ-23502-4.3.6.5.4-001"]
-def afSmfInformUpfHrSbo (sender : AfSmfRole) (hrSboApplies : Bool) (ueIp supi dnn snssai : Nat) :
-    Option (AfSmfRole × AfHrSboInfo) :=
-  if hrSboApplies then
-    some (sender, { ueIp := ueIp, supi := supi, hplmnDnn := dnn, hplmnSnssai := snssai })
-  else none
+def afSmfInformUpfHrSbo (sender : AfSmfRole) (hrSboApplies hSmfChooses : Bool)
+    (ueIp supi dnn snssai : Nat) : Option (AfSmfRole × String × AfHrSboInfo) :=
+  let info : AfHrSboInfo := { ueIp, supi, hplmnDnn := dnn, hplmnSnssai := snssai }
+  if !hrSboApplies then none
+  else match sender with
+    | .vSmf => some (.vSmf, "L-PSA UPF", info)
+    | .hSmf => if hSmfChooses then some (.hSmf, "UPF", info) else none
 
 /-- For a private UE IP address, the NEF determines whether the request relates to HR-SBO from
 local configuration, or from the UPF, which holds what the V-SMF provided to it. -/
@@ -692,11 +695,11 @@ structure AfSubscriptionKey where
   hplmnId : Option Nat := none
   deriving DecidableEq, Repr
 
-/-- For a target "any UE", the V-SMF adds the HPLMN ID to the subscription Data Key. -/
+/-- For a target "any UE", the V-SMF may add the HPLMN ID to the subscription Data Key. -/
 @[req "REQ-23502-4.3.6.5.5-001"]
-def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe : Bool) (hplmnId : Nat) :
-    AfSubscriptionKey :=
-  if targetsAnyUe then { key with hplmnId := some hplmnId } else key
+def afVsmfSubscriptionKey (key : AfSubscriptionKey) (targetsAnyUe vsmfAddsIt : Bool)
+    (hplmnId : Nat) : AfSubscriptionKey :=
+  if targetsAnyUe && vsmfAddsIt then { key with hplmnId := some hplmnId } else key
 
 /-- Include requested HPLMN routing context in an AF influence request. -/
 @[req "REQ-23502-4.3.6.5.5-002"]

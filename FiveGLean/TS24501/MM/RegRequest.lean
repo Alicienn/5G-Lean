@@ -419,7 +419,8 @@ def eligible (cfg : Config) (u : UeMm) (onboarding : Bool) (g : Bytes) : Bool :=
 /-- The 5G-GUTI of the order same PLMN or SNPN, equivalent, any other, with the
 NID to add. -/
 @[req "REQ-24501-5.5.1.2.2-011" "REQ-24501-5.5.1.2.2-012" "REQ-24501-5.5.1.2.2-013"
-  "REQ-24501-5.5.1.2.2-014" "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016"]
+  "REQ-24501-5.5.1.2.2-014" "REQ-24501-5.5.1.2.2-015" "REQ-24501-5.5.1.2.2-016"
+  "REQ-24501-5.5.1.3.2-044"]
 def gutiChoice (cfg : Config) (u : UeMm) (onboarding : Bool) : Option (Bytes × Option Bytes) :=
   let c := (heldGutis u).filter (eligible cfg u onboarding)
   let pick (g : Bytes) : Bytes × Option Bytes := (g, if isSnpn u && !sameNet cfg u g then cfg.gutiNid g else none)
@@ -433,7 +434,8 @@ def gutiChoice (cfg : Config) (u : UeMm) (onboarding : Bool) : Option (Bytes × 
 /-- The Additional GUTI IE: the valid 5G-GUTI the UE holds, in the order same PLMN
 or SNPN, equivalent, any other (no further eligibility condition). -/
 @[req "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-008" "REQ-24501-5.5.1.2.2-009"
-  "REQ-24501-5.5.1.2.2-010"]
+  "REQ-24501-5.5.1.2.2-010" "REQ-24501-5.5.1.3.2-040" "REQ-24501-5.5.1.3.2-041"
+  "REQ-24501-5.5.1.3.2-042"]
 def additionalGutiOf (cfg : Config) (u : UeMm) : Option Bytes :=
   let c := heldGutis u
   match c.find? (sameNet cfg u) with
@@ -462,7 +464,7 @@ an equivalent or another PLMN or SNPN; e) the SUCI other than an onboarding
 SUCI, which is the stored one while T3519 runs; f) the PEI for emergency
 services; g) the onboarding SUCI for onboarding services in SNPN. -/
 @[req "REQ-24501-5.5.1.2.2-007" "REQ-24501-5.5.1.2.2-017" "REQ-24501-5.5.1.2.2-018"
-  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.2.2-021"]
+  "REQ-24501-5.5.1.2.2-019" "REQ-24501-5.5.1.2.2-021" "REQ-24501-5.5.1.3.2-043"]
 def selectIdentity (cfg : Config) (u : UeMm) (k : Kind) : IdentitySel :=
   let onb := k == .snpnOnboarding
   match (if cfg.storedSuciPreempts && !onb then u.suci else none) with

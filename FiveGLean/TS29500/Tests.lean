@@ -32,6 +32,7 @@ namespace FiveGLean.TS29500.Tests
 #guard hasValidUserAgentPattern "udm" ["UDM", "AMF"] == true
 #guard hasValidUserAgentPattern "SCP-scp1.example" ["UDM"] (mustBeScp := true) == true
 #guard hasValidUserAgentPattern "UDM-1" ["UDM"] (mustBeScp := true) == false
+#guard hasValidUserAgentPattern "SCP-scp1.example" ["UDM"] == false
 #guard hasValidUserAgentPattern "UNKNOWN-1" ["UDM"] == false
 
 #guard hasValidViaFormat "HTTP/2.0 SCP-scp1.5gc.example" == true
@@ -253,5 +254,9 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard canSendNewOptionalIe true false && !canSendNewOptionalIe false false
 #guard (checkServerStatusHeaders .get { status := 405 }) == [.missingAllowOn405]
 #guard (checkServerProblemDetails { status := 400 }) == [.missingProblemDetailsContentType 400]
+
+-- A response through an HTTP proxy and an SCP: only the SCP entry is checked.
+#guard checkResponseWarnings { relayedByScpOrSepp := true }
+  { status := 200, headers := [{ name := "via", value := "1.1 proxy, 2.0 SCP-scp1.example" }] } == []
 
 end FiveGLean.TS29500.Tests

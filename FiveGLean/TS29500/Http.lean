@@ -325,8 +325,8 @@ def splitFirstDash (s : String) : Option (String × String) :=
   | p :: rest => some (p, String.intercalate "-" rest)
 
 /-- Uppercase prefix check for `User-Agent` (Table 5.2.2.2-1):
-either the exact token or `<token>-<info>` where `<token>` is in `allowedNfTypes`
-or equals `"SCP"` (case-insensitive). -/
+either the exact token or `<token>-<info>` where `<token>` is `"SCP"` for a request originated
+by an SCP (`mustBeScp`) and an NF type of `allowedNfTypes` otherwise (case-insensitive). -/
 @[req "REQ-29500-5.2.2.2-004" "REQ-29500-5.2.2.2-007" "REQ-29500-5.2.2.2-008"]
 def hasValidUserAgentPattern (value : String) (allowedNfTypes : List String)
     (mustBeScp : Bool := false) : Bool :=
@@ -338,7 +338,7 @@ def hasValidUserAgentPattern (value : String) (allowedNfTypes : List String)
       | some (p, _) => p.toUpper
       | none => v.toUpper
     if mustBeScp then prefixTok == "SCP"
-    else prefixTok == "SCP" || allowedNfTypes.any (fun t => t.toUpper == prefixTok)
+    else allowedNfTypes.any (fun t => t.toUpper == prefixTok)
 
 /-- Check the `Via` header format recommended for SCP and SEPP (Table 5.2.2.2-2):
 `<protocol> <received-by>` where `<protocol>` is `"HTTP/2.0"` or `"2.0"` and
@@ -535,7 +535,6 @@ def checkRequestAuth (ctx : RequestContext) (req : HttpRequest) : List HeaderVio
   else []
 
 /-- Check `Content-Type` presence and `Content-Length` decimal syntax on a request. -/
-@[req "REQ-29500-5.2.2.2-016" "REQ-29500-5.2.2.2-017"]
 def checkRequestContent (ctx : RequestContext) (req : HttpRequest) : List HeaderViolation :=
   let vContentType :=
     if (ctx.hasBody || req.bodyMediaType.isSome) && !req.hasHeader "content-type" then
@@ -646,9 +645,11 @@ def checkResponse (ctx : ResponseContext) (resp : HttpResponse) : List HeaderVio
 def checkResponseWarnings (ctx : ResponseContext) (resp : HttpResponse) : List HeaderViolation :=
   let isError := resp.status >= 400 && resp.status < 600
   let wVia :=
-    match ctx.relayedByScpOrSepp, resp.headerValue "via" with
-    | true, some via => if hasValidViaFormat via then [] else [.invalidViaFormat via]
-    | _, _ => []
+    if ctx.relayedByScpOrSepp then
+      -- as for requests, only the entries naming an SCP or SEPP have the recommended format
+      (((lookupHeaders resp.headers "via").flatMap (·.splitOn ",")).filter claimsScpOrSepp).filterMap
+        (fun e => if hasValidViaFormat e then none else some (.invalidViaFormat e))
+    else []
   let wServer :=
     if ctx.originatedBy3gppEntity then
       match resp.headerValue "server" with

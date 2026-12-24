@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS37213.Energy
 import FiveGLean.TS38331.FieldPhy
 
 /-!
@@ -46,10 +47,19 @@ def transmitsSync (networkControlledSyncTx : Option Bool) (ownRule : Bool) : Boo
 def grantIndicesDistinct (data positioning : List Nat) : Bool :=
   positioning.all fun i => !data.contains i
 
-/-- UEs sharing a channel occupancy use the energy detection threshold
-configured for it. -/
+/-- The energy detection threshold of a UE that initiates a channel occupancy
+with other UEs, or that shares one (TS 37.213 clause 4.5.5): the configured
+UE-to-UE sharing threshold (in dBm) when the occupancy is shared and other
+technologies may be present, else the threshold `own` of the UE. -/
 @[req "REQ-38331-6.3.5-007" "REQ-38331-6.3.5-008"]
-def edThreshold (sharedOccupancy : Option Int) (own : Int) : Int := sharedOccupancy.getD own
+def edThreshold (noOtherTech sharesOrIndicates : Bool) (configured : Option Int)
+    (own : TS37213.MilliDb) : TS37213.MilliDb :=
+  match configured with
+  | some dBm => TS37213.slSharingMax noOtherTech sharesOrIndicates (dBm * 1000) own
+  | none => own
+
+#guard edThreshold false true (some (-72)) (-62000) = -72000
+#guard edThreshold true true (some (-72)) (-62000) = -62000
 
 /-- HARQ feedback on a logical channel needs PSFCH in some pool. -/
 @[req "REQ-38331-6.3.5-010"]
@@ -119,11 +129,18 @@ theorem nothing_avoided_without_cause (o : Bool) (n m r x p : Nat) :
     mayAvoid o n m r x p p false = false := by
   simp [mayAvoid]
 
-/-- With `sl-Type1-LBT-BlockingOption2` configured, the slots whose channel
-occupancy can be shared with the reservation come first. -/
+/-- With `sl-Type1-LBT-BlockingOption2` configured, the UE may put first the
+slots before the reserved one from which its channel occupancy can be shared with
+the reservation; `prioritize` is its choice. -/
 @[req "REQ-38331-6.3.5-023"]
-def preferred (option2 : Bool) (sharesWith : Nat → Bool) (slots : List Nat) : List Nat :=
-  if option2 then slots.filter sharesWith ++ slots.filter (fun s => !sharesWith s) else slots
+def preferred (option2 prioritize : Bool) (reserved : Nat) (sharesTo : Nat → Bool)
+    (slots : List Nat) : List Nat :=
+  let first := fun s => decide (s < reserved) && sharesTo s
+  if option2 && prioritize then slots.filter first ++ slots.filter (fun s => !first s)
+  else slots
+
+#guard preferred true true 5 (fun _ => true) [7, 3] = [3, 7]
+#guard preferred true false 5 (fun _ => true) [7, 3] = [7, 3]
 
 @[req "REQ-38331-6.3.5-026"]
 def dynamicCoexistence {α : Type} (field : Option α) : Bool := field.isSome

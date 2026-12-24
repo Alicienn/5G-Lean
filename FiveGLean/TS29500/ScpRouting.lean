@@ -730,7 +730,9 @@ def viaValue (receivedProtocol : String) : Relay → String
   | .scp f => receivedProtocol ++ " SCP-" ++ f
   | .sepp f => receivedProtocol ++ " SEPP-" ++ f
 
-/-- The `Via` header of a relayed message. -/
+/-- Clause 6.10.8.3: the `Via` header of a relayed message, among them an error response that
+an SCP or SEPP forwards: it gains the forwarder's entry. -/
+@[req "REQ-29500-6.10.8.3-001"]
 def insertVia (receivedProtocol : String) (r : Relay) (via : List String) : List String :=
   via ++ [viaValue receivedProtocol r]
 
@@ -796,7 +798,8 @@ theorem accessTokenScope_restricted (requested allowed : List String)
       some (" ".intercalate (requested.filter allowed.contains)) := by
   have : (requested.filter allowed.contains).isEmpty = false := by
     simpa [List.isEmpty_iff] using h
-  simp only [accessTokenScope, nrfGrant, this, Bool.false_eq_true, ↓reduceIte, Option.map_some]
+  simp only [accessTokenScope, nrfGrant, this, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+    Option.map_some]
 
 /-- The problem details of an SCP whose token request the NRF rejected: the NRF's error,
 and optionally the request sent and the NRF's FQDN. -/

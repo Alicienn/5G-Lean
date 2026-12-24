@@ -28,8 +28,8 @@ open FiveGLean.TS23502
   .untrustedNon3gpp (· != 2)).establishmentFlows == [1]
 #guard !AccessHandover.mayMove ⟨1, .threeGpp, [], [], true, true, true⟩ .untrustedNon3gpp
 
-#guard Handover.handoverTargetsAllowed .service true true == [.ngRan, .eutra5gc]
-#guard Handover.handoverTargetsAllowed .service true false == [.ngRan]
+#guard Handover.handoverTargetsAllowed .service true == [.ngRan, .eutra5gc]
+#guard Handover.handoverTargetsAllowed .service false == [.ngRan]
 #guard Handover.proceduresFor 4 4 true == [.n2]
 #guard Handover.proceduresFor 4 5 true == [.xn, .n2]
 #guard Handover.reattemptAfterHandover ⟨7, true⟩ .completed true == some 7

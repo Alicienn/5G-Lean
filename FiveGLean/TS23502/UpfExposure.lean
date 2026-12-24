@@ -86,14 +86,16 @@ def deadlineOk (delayTolerant : Bool) (deadline : Option Nat) (reportAt : Nat) :
 
 /-- Subscription of the SMF at the AMF for an area of interest. -/
 structure AoiSubscription where
+  ue : Nat
   areaOfInterest : List Nat
   deriving DecidableEq, Repr
 
 /-- The SMF may subscribe to the AMF about the UE moving into or out of the area of
 interest. -/
 @[req "REQ-23502-4.15.4.5.1-010"]
-def smfAoiSubscription (subscribe : Bool) (areaOfInterest : List Nat) : Option AoiSubscription :=
-  if subscribe then some ⟨areaOfInterest⟩ else none
+def smfAoiSubscription (subscribe : Bool) (ue : Nat) (areaOfInterest : List Nat) :
+    Option AoiSubscription :=
+  if subscribe then some ⟨ue, areaOfInterest⟩ else none
 
 /-- What happens to data not yet sent when the N4 session is released. -/
 structure Pending where
@@ -121,13 +123,20 @@ def finalNotification (p : Pending) (cause : Option Nat) : Final :=
   ⟨if p.remainingIndication || p.localPolicy then p.data else [],
     terminated, if terminated then cause else none⟩
 
-/-- With a Subscription termination reporting indication the UPF sends a last
+/-- The last Nupf_EventExposure_Notify of a subscription, to the event consumer. -/
+structure LastNotification where
+  consumer : Nat
+  subscriptionTerminated : Bool
+  cause : Option Nat
+  deriving DecidableEq, Repr
+
+/-- With a Subscription termination reporting indication the UPF sends the event consumer a last
 notification saying that the subscription ended, possibly with a cause. -/
 @[req "REQ-23502-4.15.4.5.7-003"]
-def lastNotification (p : Pending) (includeCause : Bool) (cause : Nat) :
-    Option (Bool × Option Nat) :=
+def lastNotification (p : Pending) (consumer : Nat) (includeCause : Bool) (cause : Nat) :
+    Option LastNotification :=
   if p.terminationIndication && !p.anyUe then
-    some (true, if includeCause then some cause else none)
+    some ⟨consumer, true, if includeCause then some cause else none⟩
   else none
 
 /-- The same rule when the subscription goes through the SMF. -/
