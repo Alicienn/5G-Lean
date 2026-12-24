@@ -2018,26 +2018,34 @@ def onT1Expiry (s : SessionProcState) (ep : PfcpEndpoint) (seq : SeqNum) (now : 
     else s1
   (s2, retrans)
 
+/-- A response answers the request of its own sequence number. A Version Not Supported
+Response may carry any sequence number, which the receiver ignores. -/
+@[req "REQ-29244-7.2.2.2-003"]
+def answersRequest (resp : Header) (requestSeq : Nat) : Bool :=
+  resp.messageType == msgTypeVersionNotSupportedResp || resp.sequence == requestSeq
+
 /-- Receive a Response message on endpoint `ep`.
 - Duplicate responses are discarded.
 - Unmatched responses (not matching an outstanding request) are discarded.
-- Matching responses acknowledge and settle the outstanding request. -/
+- Matching responses acknowledge and settle the outstanding request. A Version Not Supported
+  Response settles every outstanding request to that endpoint, since the peer supports none. -/
 def onReceiveResponse (s : SessionProcState) (ep : PfcpEndpoint) (respHdr : Header) :
     SessionProcState × Bool :=
   let key := (ep, respHdr.sequence)
-  if s.seenResponses.contains key then (s, false)
+  let vns := respHdr.messageType == msgTypeVersionNotSupportedResp
+  if !vns && s.seenResponses.contains key then (s, false)
   else
     let q := (assocLookup s.sendQueues ep).getD []
-    if !q.any (fun r => !r.acked && !r.failed && r.header.sequence == respHdr.sequence) then
+    if !q.any (fun r => !r.acked && !r.failed && answersRequest respHdr r.header.sequence) then
       (s, false)
     else
       let q' := q.map fun r =>
-        if !r.acked && !r.failed && r.header.sequence == respHdr.sequence then
+        if !r.acked && !r.failed && answersRequest respHdr r.header.sequence then
           { r with acked := true }
         else r
       ({ s with
          sendQueues := assocSet s.sendQueues ep q'
-         seenResponses := key :: s.seenResponses }, true)
+         seenResponses := if vns then s.seenResponses else key :: s.seenResponses }, true)
 
 /-! ## Clause 6.5: PFCP Messages Bundling -/
 
@@ -2534,11 +2542,12 @@ theorem buildMatchedResponseHeader_copies_seq (mt : Nat) (seid : Option Seid) (r
 /-- Duplicate responses are discarded without modifying state. -/
 @[req "REQ-29244-6.4-011"]
 theorem duplicate_response_discarded (s : SessionProcState) (ep : PfcpEndpoint)
-    (hdr : Header) (hseen : s.seenResponses.contains (ep, hdr.sequence) = true) :
+    (hdr : Header) (hseen : s.seenResponses.contains (ep, hdr.sequence) = true)
+    (hvns : hdr.messageType ≠ msgTypeVersionNotSupportedResp) :
     onReceiveResponse s ep hdr = (s, false) := by
   unfold onReceiveResponse
   dsimp only
-  rw [hseen]
+  rw [hseen, beq_eq_false_iff_ne.mpr hvns]
   rfl
 
 /-- Unmatched responses (no matching outstanding request) are discarded without
@@ -2547,12 +2556,12 @@ modifying state. -/
 theorem unmatched_response_discarded (s : SessionProcState) (ep : PfcpEndpoint)
     (hdr : Header) (hunseen : s.seenResponses.contains (ep, hdr.sequence) = false)
     (hnomatch : ((assocLookup s.sendQueues ep).getD []).any
-      (fun r => !r.acked && !r.failed && r.header.sequence == hdr.sequence) = false) :
+      (fun r => !r.acked && !r.failed && answersRequest hdr r.header.sequence) = false) :
     onReceiveResponse s ep hdr = (s, false) := by
   unfold onReceiveResponse
   dsimp only
   rw [hunseen, hnomatch]
-  rfl
+  simp
 
 /-- Bundling is forbidden when either peer has not enabled the bundling feature. -/
 theorem bundling_requires_mutual_feature (msgs : List BundledMsgEntry) :
@@ -2708,7 +2717,7 @@ theorem response_accepted_after_reuse (s s' : SessionProcState) (ep : PfcpEndpoi
     unfold onReceiveResponse
     dsimp only
     rw [hseen]
-    simp [assocLookup_set_self]
+    simp [assocLookup_set_self, answersRequest]
 
 /-- Accepted UP Session Report Response records delivery confirmation. -/
 theorem handleUpSessionReportResp_accepted (s : SessionProcState) (upSeid : Seid)

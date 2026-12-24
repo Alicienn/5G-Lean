@@ -522,20 +522,6 @@ theorem Header.validUsage_session_unavailable_iff (h : Header) :
     h.validUsage true false = true ↔ h.seid = some 0 := by
   simp [Header.validUsage]
 
-/-- Compare two headers for receipt, ignoring the sequence number on Version
-Not Supported Response messages (clause 7.2.2.2). -/
-@[req "REQ-29244-7.2.2.2-003"]
-def Header.matchesIgnoringSeqForVns (isVersionNotSupported : Bool) (expected actual : Header) : Bool :=
-  expected.messageType == actual.messageType &&
-  expected.seid == actual.seid &&
-  expected.priority == actual.priority &&
-  expected.followOn == actual.followOn &&
-  (isVersionNotSupported || expected.sequence == actual.sequence)
-
-theorem Header.matchesIgnoringSeqForVns_any_seq (h : Header) (seq' : Nat) :
-    Header.matchesIgnoringSeqForVns true h { h with sequence := seq' } = true := by
-  simp [Header.matchesIgnoringSeqForVns]
-
 /-- Kind of error response governed by clause 7.2.2.4.2. -/
 inductive ErrorResponseKind where
   /-- Received SEID is unknown: no session context exists. -/
