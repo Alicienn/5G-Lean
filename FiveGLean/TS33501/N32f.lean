@@ -506,10 +506,17 @@ structure Jws where
 
 /-- The RI signs its `modifiedDataToIntegrityProtect` object with its private
 key, producing a flattened JWS object. -/
-@[req "REQ-33501-13.2.4.6-001" "REQ-33501-13.2.4.6-002" "REQ-33501-13.2.4.6-003"
-  "REQ-33501-13.2.4.6-004"]
+@[req "REQ-33501-13.2.4.6-001" "REQ-33501-13.2.4.6-002" "REQ-33501-13.2.4.6-003"]
 def signModification (jws : Jws) (privateKey : String) (m : Modification) : Signed :=
   { body := m, signature := jws.sign privateKey m }
+
+/-- The Flattened JWS JSON Serialization: one JSON object with the members `protected` (the
+`alg` header), `payload` and `signature`, each base64url encoded. -/
+@[req "REQ-33501-13.2.4.6-004"]
+def flattenedJws (base64url : List UInt8 → String) (header : String → List UInt8)
+    (payload : Modification → List UInt8) (j : Signed) : List (String × String) :=
+  [("protected", base64url (header j.alg)), ("payload", base64url (payload j.body)),
+    ("signature", base64url j.signature)]
 
 /-- One JSON patch applied to the cleartext block: copies first, then values. -/
 def applyModification (c : List (String × (String ⊕ Nat))) (m : Modification) :
@@ -539,10 +546,17 @@ structure RiAgent where
   /-- The changes this RI wants, given the message as modified so far. -/
   changes : List (String × (String ⊕ Nat)) → List (String × String)
 
+/-- The `operations` an RI calculates: the changes it wants to the cleartext part that it
+recovers from the JWE object, restricted to those its modification policy allows, never on
+encrypted values. -/
+@[req "REQ-33501-13.2.4.1-008"]
+def riOperations (r : RiAgent) (policy : ModificationPolicy) (encrypted : List String)
+    (m : N32fMessage) : List (String × String) :=
+  (r.changes (currentClear m)).filter fun op => modificationAllowed policy encrypted op.1
+
 /-- An RI takes the cleartext part, computes its patch, binds it to the JWE tag,
 signs it, appends it and sends the message to the next hop. -/
-@[req "REQ-33501-13.2.4.1-008" "REQ-33501-13.2.4.1-009" "REQ-33501-13.2.4.1-010"
-  "REQ-33501-13.2.4.1-011"]
+@[req "REQ-33501-13.2.4.1-009" "REQ-33501-13.2.4.1-010" "REQ-33501-13.2.4.1-011"]
 def riProcess (jws : Jws) (r : RiAgent) (m : N32fMessage) : N32fMessage :=
   { m with
     nextHop := r.nextHop

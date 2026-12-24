@@ -1698,3 +1698,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-001	FiveGLean.TS33501.mod
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.5.1-002	FiveGLean.TS33501.modification	78fe5ea72ba726dc	3d15bc95bb23cc8f	255be0ef36a6e3cb	path and value pairs, not an RFC 6902 patch document
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-004	FiveGLean.TS33501.modification	72689224d0ac6d0c	3d15bc95bb23cc8f	255be0ef36a6e3cb	{ operations := if ops.isEmpty then none else some ops, identity, tag }
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-003	FiveGLean.TS33501.modification_without_patch	501ae58f963f1c92	489f204b1eb13748	823b807e23aa600f	(modification identity tag []).operations = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-006	FiveGLean.TS33501.boundTo	96f247050a391683	82f8be9b174252dc	56d35af7cbcc1df3	m.tag == tag
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.6-001	FiveGLean.TS33501.signModification	bc87816bf6e09021	7d4ba0b9d1979eb3	6c540abb5109c4d3	{ body := m, signature := jws.sign privateKey m }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.6-002	FiveGLean.TS33501.signModification	6fa0de163be38c63	7d4ba0b9d1979eb3	6c540abb5109c4d3	{ body := m, signature := jws.sign privateKey m }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.6-003	FiveGLean.TS33501.signModification	dc738c07360bb0f1	7d4ba0b9d1979eb3	6c540abb5109c4d3	{ body := m, signature := jws.sign privateKey m }
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.6-004	FiveGLean.TS33501.signModification	4969d7428dbb3c46	7d4ba0b9d1979eb3	6c540abb5109c4d3	a structure of members with no JSON serialization
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-13.2.4.1-008	FiveGLean.TS33501.riProcess	a787782c0907c151	37010c1eddb23a66	4b0480e7e5b6ba2f	the modification policy does not restrict the changes
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-009	FiveGLean.TS33501.riProcess	9640dd65d194337a	37010c1eddb23a66	4b0480e7e5b6ba2f	(modification r.name m.jwe.tag (r.changes (currentClear m)))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-010	FiveGLean.TS33501.riProcess	45435a8d6cf347f1	37010c1eddb23a66	4b0480e7e5b6ba2f	signModification jws r.privateKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-011	FiveGLean.TS33501.riProcess	0a57da743f35501a	37010c1eddb23a66	4b0480e7e5b6ba2f	nextHop := r.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-002	FiveGLean.TS33501.first_ri	7ce1052136e93c63	c2bc323f00afeff7	bbf3b687108809c7	(modification r.name m.jwe.tag (r.changes m.jwe.aad.clear))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-003	FiveGLean.TS33501.first_ri	50fe80631adb43e4	c2bc323f00afeff7	bbf3b687108809c7	(modification r.name m.jwe.tag (r.changes m.jwe.aad.clear))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-005	FiveGLean.TS33501.first_ri	15fb357f5b272e51	c2bc323f00afeff7	bbf3b687108809c7	(riProcess jws r m).mods = [signModification jws r.privateKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-006	FiveGLean.TS33501.first_ri	42a7377782f7ba95	c2bc323f00afeff7	bbf3b687108809c7	(riProcess jws r m).nextHop = r.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.1-005	FiveGLean.TS33501.ri_object	767a8196130e3031	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-004	FiveGLean.TS33501.ri_object	9ef78961a6017026	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-012	FiveGLean.TS33501.ri_object	10181071fdbd70f9	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-013	FiveGLean.TS33501.ri_object	072910a45451b308	22536385fe97d701	649dc6806cd6512f	(s.body.identity = r.name ∧ s.body.tag = m.jwe.tag)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-011	FiveGLean.TS33501.ri_appends_and_sends	074247544c931f1b	e0a685ecb230b663	033215a86cce0c9b	[signModification jws r.privateKey (modification r.name m.jwe.tag ops)]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-014	FiveGLean.TS33501.ri_appends_and_sends	ab6e8d931b9b8152	e0a685ecb230b663	033215a86cce0c9b	[signModification jws r.privateKey (modification r.name m.jwe.tag ops)]
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.8-015	FiveGLean.TS33501.ri_appends_and_sends	6c94704803f6fa2f	e0a685ecb230b663	033215a86cce0c9b	(riProcess jws r m).nextHop = r.nextHop
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-007	FiveGLean.TS33501.second_ri_on_patched	772c6c8772923580	ea49d22139e82c63	a121d683bbfb8d97	(r.changes (applyModification m.jwe.aad.clear a.body))
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.5.2-008	FiveGLean.TS33501.second_ri_on_patched	a445a4716273d571	ea49d22139e82c63	a121d683bbfb8d97	(riProcess jws r m).mods = [a, signModification jws r.privateKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-006	FiveGLean.TS33501.relay	1bc92a0a99668ed1	9e1c686975a1a747	ee665fe062e3d4d7	route.foldl (fun m r => riProcess jws r m) m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-007	FiveGLean.TS33501.relay	faaf1ee0bcc2d07f	9e1c686975a1a747	ee665fe062e3d4d7	route.foldl (fun m r => riProcess jws r m) m
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-13.2.4.1-013	FiveGLean.TS33501.relay_keeps_jwe	0cb2176157e474dd	e69c12f01a9aa093	addf36d547b68ab7	(relay jws route m).jwe = m.jwe
