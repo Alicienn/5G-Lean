@@ -68,9 +68,34 @@ structure InitialNasResponse where
 /-- Step 5: after the security mode procedure, or directly when steps 2 to 4 were omitted,
 the AMF sends its response to the complete initial NAS message, ciphered and integrity
 protected. -/
-@[req "REQ-33501-6.4.6-018" "REQ-33501-6.4.6-019"]
+@[req "REQ-33501-6.4.6-018"]
 def amfStep5 (initialMessage : Octets) : InitialNasResponse :=
   { answersTo := initialMessage, protection := { integrity := true, ciphered := true } }
+
+/-- The response of step 5 as it is sent, with the current context of the AMF. `encode` is the
+NAS encoding of the response. -/
+def amfSendStep5 (A : Algorithms) (context : SecCtx) (bearer : Fin 32)
+    (encode : InitialNasResponse → Octets) (initialMessage : Octets) : ProtectResult :=
+  protect A context bearer .downlink .integrityCiphered (encode (amfStep5 initialMessage))
+
+/-- That response leaves ciphered and under a NAS-MAC. -/
+@[req "REQ-33501-6.4.6-019"]
+theorem step5_response_protected (A : Algorithms) (context context' : SecCtx) (bearer : Fin 32)
+    (encode : InitialNasResponse → Octets) (initialMessage : Octets) (s : Sealed)
+    (h : amfSendStep5 A context bearer encode initialMessage = .ok s context') :
+    ∃ algs count, context.algs = some algs ∧
+      s.body = applyCipher A algs context.kamf count bearer .downlink
+        (encode (amfStep5 initialMessage)) ∧
+      s.mac = computeMac A algs context.kamf count bearer .downlink count.sqn s.body := by
+  unfold amfSendStep5 protect at h
+  split at h
+  · cases h
+  · rename_i algs ha
+    split at h
+    · cases h
+    · rename_i count tx' _
+      cases h
+      exact ⟨algs, count, ha, rfl, rfl⟩
 
 /-- The steps of the initial NAS message procedure that the AMF may omit: 2b is the
 authentication, 3 and 4 the security mode command and complete. -/
