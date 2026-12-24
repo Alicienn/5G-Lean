@@ -589,7 +589,6 @@ def modPcfApplyDeviceChange (change : ModNon3gppDeviceChange) (deviceId : Nat)
     else r
 
 /-- PCF step function producing updated PCC rules and policy indicators. -/
-@[req "REQ-23502-4.3.3.2-032"]
 def modPcfStep (inp : ModPcfInput) : ModPcfDecision :=
   let updatedRules :=
     match inp.trigger with
@@ -602,12 +601,31 @@ def modPcfStep (inp : ModPcfInput) : ModPcfDecision :=
     targetAccessRecorded := inp.targetAccessType
     afReconfigRequired := inp.trigger == .afTrafficRouting }
 
+/-- The PCF may make policy control decisions from its awareness of the URSP rule whose
+enforcement was reported. -/
+@[req "REQ-23502-4.3.3.2-032"]
+def modPcfDecideFromUrsp (reportedUrspRule : Option Nat)
+    (decideFor : Nat → List ModPccRule → List ModPccRule) (rules : List ModPccRule) :
+    List ModPccRule :=
+  match reportedUrspRule with
+  | some u => decideFor u rules
+  | none => rules
+
 /-- Build a pair of PCC rules with distinct QoS profiles for Expedited Transfer Indication. -/
-@[req "REQ-23502-4.3.3.2-014" "REQ-23502-4.3.3.2-041"]
+@[req "REQ-23502-4.3.3.2-014"]
 def modPcfExpeditedRules (idLow idHigh qfiLow qfiHigh : Nat)
     (pLow pHigh : ModQosProfile) : ModPccRule × ModPccRule :=
   ({ ruleId := idLow, qfi := qfiLow, profile := pLow, expeditedTransfer := some false },
    { ruleId := idHigh, qfi := qfiHigh, profile := pHigh, expeditedTransfer := some true })
+
+/-- For Expedited Transfer with Reflective QoS the PCF may provide two PCC rules with the
+Expedited Transfer Indication in their service data flow descriptions. -/
+@[req "REQ-23502-4.3.3.2-041"]
+def modPcfReflectiveExpedited (reflectiveQos provides : Bool) (idLow idHigh qfiLow qfiHigh : Nat)
+    (pLow pHigh : ModQosProfile) : Option (ModPccRule × ModPccRule) :=
+  if reflectiveQos && provides then
+    some (modPcfExpeditedRules idLow idHigh qfiLow qfiHigh pLow pHigh)
+  else none
 
 /-! ## (R)AN-initiated release & AMF-initiated indications (steps 1e, 1f, 1h) -/
 
@@ -697,13 +715,20 @@ def modSmfAreaUnsubscribe (unsubscribes subjectToAreaRestriction : Bool)
 
 /-- Determine whether step 2 (SMF-initiated SM Policy Association Modification) is needed.
 It may be skipped for triggers from step 1b (PCF) or step 1d (SMF). -/
-@[req "REQ-23502-4.3.3.2-030"]
 def modSmfNeedsPcfUpdate (dynamicPcc : Bool) (trigger : ModTriggerKind) : Bool :=
   if !dynamicPcc then false
   else
     match trigger with
     | .pcfInitiated | .smfInitiated _ => false
     | _ => true
+
+/-- The SM Policy Association step may be skipped when the modification was triggered by the PCF
+(step 1b) or by the SMF (step 1d). -/
+@[req "REQ-23502-4.3.3.2-030"]
+def modSmfSkipsPolicyStep (skips : Bool) (trigger : ModTriggerKind) : Bool :=
+  skips && match trigger with
+    | .pcfInitiated | .smfInitiated _ => true
+    | _ => false
 
 /-- SMF policy association update request sent to PCF in step 2. -/
 structure ModSmfPolicyUpdateReq where
@@ -726,10 +751,16 @@ def modSmfPolicyUpdate (pcfDeployed psDataOffEventProvisioned : Bool)
     else none
 
 /-- Local policy QoS profile decision when dynamic PCC is not deployed (step 2). -/
-@[req "REQ-23502-4.3.3.2-031"]
 def modSmfLocalPolicy (dynamicPcc : Bool) (requested : ModQosProfile) (allowChange : Bool) :
     Option ModQosProfile :=
   if !dynamicPcc && allowChange then some requested else none
+
+/-- Without dynamic PCC the SMF may apply local policy, which decides the QoS profile: the current
+one or another. -/
+@[req "REQ-23502-4.3.3.2-031"]
+def modSmfApplyLocalQosPolicy (dynamicPcc applies : Bool)
+    (localPolicy : ModQosProfile → ModQosProfile) (current : ModQosProfile) : ModQosProfile :=
+  if !dynamicPcc && applies then localPolicy current else current
 
 /-- SMF decision on whether to honor a UE segregation recommendation. -/
 @[req "REQ-23502-4.3.3.2-002"]
@@ -786,7 +817,6 @@ structure ModN4Request where
   deriving DecidableEq, Repr
 
 /-- N4 Session Modification Response from UPF (step 2b). -/
-@[req "REQ-23502-4.3.3.2-043"]
 structure ModN4Response where
   pduSessionId : Nat
   additionalCnTunnelInfo : Option Nat := none
@@ -795,9 +825,18 @@ structure ModN4Response where
 
 /-- Assign or remove a distinct N3 tunnel endpoint for a PCC rule carrying TSC Assistance
 Information. -/
-@[req "REQ-23502-4.3.3.2-034"]
 def modSmfN4DistinctN3 (pcc : ModPccRule) (tsnDistinctN3 : Option Bool) : Option Bool :=
   if pcc.tscAssistance then tsnDistinctN3 else none
+
+/-- After a PCF initiated modification that added a rule with a TSC Assistance Container, and
+with TSN interworking supported, the SMF may instruct the UPF to assign (`true`) or remove
+(`false`) a distinct N3 tunnel end point address for the flow. -/
+@[req "REQ-23502-4.3.3.2-034"]
+def modSmfInstructDistinctN3 (trigger : ModTriggerKind) (tsnInterworking : Bool)
+    (assignOrRemove : Option Bool) (pcc : ModPccRule) : Option (Nat × Bool) :=
+  if trigger == .pcfInitiated && pcc.tscAssistance && tsnInterworking then
+    assignOrRemove.map fun assign => (pcc.qfi, assign)
+  else none
 
 /-- Extract N6 Traffic Parameter measurement flag and DL periodicity for N4. -/
 @[req "REQ-23502-4.3.3.2-035"]
@@ -805,14 +844,66 @@ def modSmfN4N6Meas (pcc : ModPccRule) : Bool × Option Nat :=
   (pcc.n6TrafficMeasRequested, pcc.dlPeriodicity)
 
 /-- Determine PDU Set marking enable/stop flags for the UPF N4 rule. -/
-@[req "REQ-23502-4.3.3.2-036" "REQ-23502-4.3.3.2-040"]
 def modSmfN4PduSetMarking (enable stop : Bool) (protocolDescDl : Option Nat) : Bool × Bool :=
   (enable && protocolDescDl.isSome, stop)
 
+/-- What the SMF provides to the UPF for PDU Set based Handling. -/
+structure ModPduSetMarkingRequest where
+  qfi : Nat
+  protocolDescription : Option Nat
+  onPathN6Info : Option Nat
+  markPduSetInformation : Bool
+  deriving DecidableEq, Repr
+
+/-- With a Protocol Description and DL PDU Set QoS parameters in the PCC rule, an SMF that decides
+to enable marking provides the description, the On-path N6 information if available and the PDU
+Set Marking indication to the UPF. -/
+@[req "REQ-23502-4.3.3.2-036"]
+def modSmfRequestPduSetMarking (enables : Bool) (dlPduSetQos : Option Nat) (pcc : ModPccRule) :
+    Option ModPduSetMarkingRequest :=
+  if enables && pcc.protocolDescDl.isSome && dlPduSetQos.isSome then
+    some ⟨pcc.qfi, pcc.protocolDescDl, pcc.onPathN6Info, true⟩
+  else none
+
+/-- The indications on which the SMF may stop the PDU Set marking. -/
+inductive ModStopMarkingIndication where
+  | targetRanWithoutPduSetHandling
+  | fromRan
+  | fromPcf
+  deriving DecidableEq, Repr
+
+/-- With the marking activated for a flow, the SMF may request the UPF to stop it on an indication
+from the RAN or the PCF. The result is the QFI whose marking stops. -/
+@[req "REQ-23502-4.3.3.2-040"]
+def modSmfRequestStopMarking (activated requests : Bool)
+    (indication : Option ModStopMarkingIndication) (qfi : Nat) : Option Nat :=
+  if activated && indication.isSome && requests then some qfi else none
+
 /-- Determine Data Burst marking flags (End of Burst, Time to Next Burst, Data Burst Size). -/
-@[req "REQ-23502-4.3.3.2-037" "REQ-23502-4.3.3.2-038"]
 def modSmfN4BurstMarking (endOfBurst timeToNext dataBurstSize : Bool) : Bool × Bool × Bool :=
   (endOfBurst, timeToNext, dataBurstSize)
+
+/-- The data burst markings the SMF asks of the PSA UPF for a flow. -/
+structure ModBurstMarkingRequest where
+  qfi : Nat
+  endOfDataBurst : Bool := false
+  timeToNextBurst : Bool := false
+  dataBurstSize : Bool := false
+  deriving DecidableEq, Repr
+
+/-- An SMF that decides to enable End of Data Burst marking, Time to Next Burst marking or both
+requests the UPF to mark them. -/
+@[req "REQ-23502-4.3.3.2-037"]
+def modSmfRequestBurstMarking (endOfDataBurst timeToNextBurst : Bool) (qfi : Nat) :
+    Option ModBurstMarkingRequest :=
+  if endOfDataBurst || timeToNextBurst then
+    some { qfi := qfi, endOfDataBurst := endOfDataBurst, timeToNextBurst := timeToNextBurst }
+  else none
+
+/-- The SMF may instruct the UPF to identify and mark the Data Burst Size. -/
+@[req "REQ-23502-4.3.3.2-038"]
+def modSmfInstructBurstSize (instructs : Bool) (qfi : Nat) : Option ModBurstMarkingRequest :=
+  if instructs then some { qfi := qfi, dataBurstSize := true } else none
 
 /-- Forward Protocol Description and On-path N6 Signalling Information to the UPF. -/
 @[req "REQ-23502-4.3.3.2-039"]
@@ -848,12 +939,17 @@ def modSmfBuildN4Update (pduSessionId : Nat) (rules : List ModN4Rule) : ModN4Req
   { pduSessionId := pduSessionId, rules := rules }
 
 /-- UPF step function responding to an N4 Session Modification Request (step 2b). -/
-@[req "REQ-23502-4.3.3.2-043"]
 def modUpfStep (req : ModN4Request) (allocateRedundantCnTunnel : Bool)
     (availableN6Params : Option Nat) : ModN4Response :=
   { pduSessionId := req.pduSessionId
     additionalCnTunnelInfo := if allocateRedundantCnTunnel then some (req.pduSessionId + 100) else none
     n6TrafficParams := availableN6Params }
+
+/-- With N6 Traffic Parameters available, the response of the UPF to the SMF may include them. -/
+@[req "REQ-23502-4.3.3.2-043"]
+def modUpfIncludeN6Params (includes : Bool) (available : Option Nat) (response : ModN4Response) :
+    ModN4Response :=
+  { response with n6TrafficParams := if includes then available else none }
 
 /-- Per-flow information included in N2 SM information toward (R)AN (steps 3a/3b). -/
 structure ModN2FlowRequest where
