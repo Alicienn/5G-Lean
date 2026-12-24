@@ -39,6 +39,11 @@ self	38321-a8da6e26-62bd43.f.c	REQ-38321-5.3.1-002	FiveGLean.TS38321.onDlAssignm
 self	38321-a8da6e26-62bd43.f.c	REQ-38321-5.3.1-003	FiveGLean.TS38321.onDlAssignment
 self	38321-a8da6e26-62bd43.f.c	REQ-38321-5.3.1-007	FiveGLean.TS38321.onDlAssignment
 self	38321-a8da6e26-62bd43.f.c	REQ-38321-5.3.1-008	FiveGLean.TS38321.onDlAssignment
+self	38321-a8da6e26-6d17be.a.k.f.c	REQ-38321-5.18.20-002	FiveGLean.TS38321.PosGapState.onCommand
+self	38321-a8da6e26-6d17be.a.k.f.c	REQ-38321-5.18.21-002	FiveGLean.TS38321.PpwState.onCommand
+self	38321-a8da6e26-6d17be.a.k.f.c	REQ-38321-5.18.40-003	FiveGLean.TS38321.ulrcOnUlSch
+self	38321-a8da6e26-6d17be.a.k.f.c	REQ-38321-5.22.1.1-014	FiveGLean.TS38321.slIucCoexOk
+self	38321-a8da6e26-6d17be.a.k.f.c	REQ-38321-5.22.1.1-021	FiveGLean.TS38321.slCgPrsOccasionActions
 self	38321-a8da6e26-962b06.f.c	REQ-38321-5.22.1.6-003	FiveGLean.TS38321.slBsrRegularTrigger
 self	38321-a8da6e26-962b06.f.c	REQ-38321-5.22.1.6-004	FiveGLean.TS38321.slBsrRegularTrigger
 self	38321-a8da6e26-962b06.f.c	REQ-38321-5.4.4-008	FiveGLean.TS38321.srCancelBsrStep
