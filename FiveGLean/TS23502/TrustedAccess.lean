@@ -231,17 +231,46 @@ theorem selectNextTnan_once (s : TnanSelection) :
     (selectNextTnan s).2.fromReject = none ∧ (selectNextTnan s).2.stored = s.stored :=
   ⟨rfl, rfl⟩
 
-/-- Emergency registration over trusted access follows the untrusted procedure. -/
-@[req "REQ-23502-4.12.8-025"]
-def emergencySecurity (configuredUnauthenticated emergencyType skip authSucceeds : Bool) :
-    Bool × Bool :=
-  Untrusted.emergencySecurity configuredUnauthenticated emergencyType skip authSucceeds
+/-- The N2 request that gives the TNGF its key in an emergency registration. -/
+structure TngfContextSetup where
+  tngfKey : List UInt8
+  deriving DecidableEq, Repr
 
-/-- Deregistration over trusted access follows the untrusted procedure. -/
+/-- Emergency registration over trusted access follows the untrusted procedure, the TNGF and the
+TNGF key taking the place of the N3IWF and its key: authentication may be skipped or fail, and a
+registration that goes on gives the TNGF the derived key, or a created one without
+authentication. -/
+@[req "REQ-23502-4.12.8-025"]
+def trustedEmergencyRegistration (configuredUnauthenticated emergencyType skip authSucceeds : Bool)
+    (derivedTngfKey createdTngfKey : List UInt8) : Option TngfContextSetup :=
+  let security := Untrusted.emergencySecurity configuredUnauthenticated emergencyType skip
+    authSucceeds
+  if security.2 then
+    some ⟨(Untrusted.emergencyContextSetup (security.1 && authSucceeds) derivedTngfKey
+      createdTngfKey).n3iwfKey⟩
+  else none
+
+/-- What starts a deregistration over trusted access. -/
+inductive DeregistrationTrigger where
+  | ueInitiated
+  | networkInitiated
+  deriving DecidableEq, Repr
+
+/-- The steps of the deregistration over trusted access. -/
+inductive DeregistrationStep where
+  | deregistrationExchange (trigger : DeregistrationTrigger)
+  | amfToTngfContextReleaseCommand
+  | tngfToUeIkeDelete
+  | ueToTngfIkeDeleteResponse
+  | tngfToAmfContextReleaseComplete
+  deriving DecidableEq, Repr
+
+/-- Deregistration over trusted access runs the steps of the untrusted procedure, for a UE or a
+network initiated deregistration, with the TNGF in place of the N3IWF. -/
 @[req "REQ-23502-4.12.8-029"]
-def amfDeregister (cmConnected deregisterNow : Bool) (deregistrationType : Nat) :
-    Option Untrusted.AmfDeregistrationRequest :=
-  Untrusted.amfDeregister cmConnected deregisterNow deregistrationType
+def trustedDeregistration (trigger : DeregistrationTrigger) : List DeregistrationStep :=
+  [.deregistrationExchange trigger, .amfToTngfContextReleaseCommand, .tngfToUeIkeDelete,
+    .ueToTngfIkeDeleteResponse, .tngfToAmfContextReleaseComplete]
 
 /-- The Service Request over trusted access follows the untrusted one. -/
 @[req "REQ-23502-4.12.8-033"]
@@ -303,9 +332,15 @@ structure SmfContextRequest where
 def forwardToSmf (received : UplinkNasTransport) : SmfContextRequest :=
   ⟨received.identities, received.uli⟩
 
-/-- The ULI from the TNGF reaches the PCF through the SMF. -/
+/-- What the SMF reports to the PCF about the location of the UE. -/
+structure SmfToPcfLocationReport where
+  uli : Nat
+  deriving DecidableEq, Repr
+
+/-- The ULI from the TNGF goes to the SMF, which propagates it to the PCF. -/
 @[req "REQ-23502-4.12.8-046"]
-def uliForPcf (received : UplinkNasTransport) : Nat := (forwardToSmf received).uli
+def uliForPcf (received : UplinkNasTransport) : SmfToPcfLocationReport :=
+  ⟨(forwardToSmf received).uli⟩
 
 /-- Identities the TWIF may send to the AMF in the N2 Uplink NAS Transport. -/
 @[req "REQ-23502-4.12.8-082"]
