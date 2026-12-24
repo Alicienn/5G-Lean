@@ -454,4 +454,27 @@ theorem t3447_exceptions (c : UpdConfig) (f : UpdFacts)
     · exact Or.inr h
   simp [Upd.Accept.uplinkStatusIgnored, Upd.Accept.effectiveFollowOn, e]
 
+/-! ## The update accept at the UE, and MICO mode at the AMF -/
+
+/-- Upon the REGISTRATION ACCEPT of an update the UE resets the registration attempt
+counter and the service request attempt counter, enters 5GMM-REGISTERED and sets the
+5GS update status to 5U1 UPDATED. -/
+@[req "REQ-24501-5.5.1.3.4-108"]
+theorem upd_accept_updated (cfg : Upd.Accept.UeUpdConfig) (u : UeMm) (m : UpdAccept) :
+    (Upd.Accept.ueState cfg u m).registrationAttempts = 0 ∧
+      (Upd.Accept.ueState cfg u m).serviceRequestAttempts = 0 ∧
+      ((Upd.Accept.ueState cfg u m).acc cfg.base.access).state =
+        .registered (Upd.Accept.substateAfter cfg m) ∧
+      ((Upd.Accept.ueState cfg u m).acc cfg.base.access).updateStatus = .updated := by
+  simp only [Upd.Accept.ueState, Reg.Accept.ueState, Reg.Accept.finish, Reg.Accept.setLists]
+  split <;> split <;> cases ha : cfg.base.access <;>
+    simp [UeMm.modAcc, UeMm.setAcc, UeMm.acc, Reg.Accept.newAccessData]
+
+/-- A UE that does not include the MICO indication IE in its REGISTRATION REQUEST has
+MICO mode disabled by the AMF. -/
+@[req "REQ-24501-5.5.1.3.4-060"]
+theorem mico_disabled_without_indication (c : UpdConfig) (f : UpdFacts)
+    (h : f.base.micoRequested = none) : Upd.Accept.micoEnabledAfter c f = false := by
+  simp [Upd.Accept.micoEnabledAfter, Reg.Accept.micoIe, h]
+
 end FiveGLean.TS24501.MM.AcceptClauses

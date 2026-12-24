@@ -1748,7 +1748,8 @@ def newEquivalentSnpns (cfg : UeConfig) (m : RegistrationAccept) : List Bytes :=
 /-- The new TAI list: the received one, replacing the old one; "all PLMN
 registration area allocated" deletes it (all TAIs of the current PLMN are the
 registration area); unchanged if the message has neither. -/
-@[req "REQ-24501-5.5.1.2.4-006" "REQ-24501-5.5.1.3.4-024"]
+@[req "REQ-24501-5.5.1.2.4-006" "REQ-24501-5.5.1.3.4-024"
+  "REQ-24501-5.5.1.3.4-023"]
 def newTaiList (old : List Bytes) (m : RegistrationAccept) : List Bytes :=
   if (m.micoIndication.map (·.allPlmnRegistrationArea)).getD false then []
   else m.taiList.getD old

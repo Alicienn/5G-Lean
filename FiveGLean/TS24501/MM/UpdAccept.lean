@@ -531,7 +531,6 @@ def taiListIe (c : UpdConfig) (f : UpdFacts) (allowed : List Bytes) (mico : Opti
 /-- MICO mode is enabled after the procedure iff the REGISTRATION ACCEPT includes
 the MICO indication IE: a request without the MICO indication IE disables MICO mode
 if it was enabled. -/
-@[req "REQ-24501-5.5.1.3.4-060"]
 def micoEnabledAfter (c : UpdConfig) (f : UpdFacts) : Bool :=
   (Reg.Accept.micoIe c.base f.base).isSome
 
@@ -897,7 +896,6 @@ def epsBearerContextStatusIe (c : UpdConfig) : Option (List Nat) :=
 /-- The PDU sessions the AMF locally releases because their S-NSSAI is not in the
 requested NSSAI of the request (except for a PDU session in the AMF onboarding
 configuration data). -/
-@[req "REQ-24501-5.5.1.3.4-231"]
 def releasedForSlice (c : UpdConfig) (f : UpdFacts) : List Nat :=
   match f.base.requestedNssai with
   | none => []
@@ -1335,7 +1333,6 @@ def taiListWithoutForbidden (cfg : UeConfig) (m : RegistrationAccept) (l : List 
 registration (counters reset, lists replaced, 5G-GUTI and TAI list stored, SUCI
 deleted, 5U1 UPDATED, 5GMM-REGISTERED), without the forbidden TAIs of the message in
 the TAI list, and the service request attempt counter reset. -/
-@[req "REQ-24501-5.5.1.3.4-023" "REQ-24501-5.5.1.3.4-108"]
 def ueState (cfg : UeUpdConfig) (u : UeMm) (m : UpdAccept) : UeMm :=
   let u1 := Reg.Accept.ueState cfg.base u m.base
   let u2 : UeMm :=
@@ -1350,7 +1347,6 @@ def ueState (cfg : UeUpdConfig) (u : UeMm) (m : UpdAccept) : UeMm :=
 5.5.1.3.7): when the 5GS registration result is "3GPP access and non-3GPP access"
 but the UE is not registered to the other access, only the access where the message
 was received. -/
-@[req "REQ-24501-5.5.1.3.7-054"]
 def registeredAccesses (u : UeMm) (a : Access) (m : UpdAccept) : List Access :=
   Reg.Abnormal.registeredAccesses u a (m.base.registrationResult.access == .both)
 
